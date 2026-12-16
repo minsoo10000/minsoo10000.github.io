@@ -9,14 +9,14 @@ section,fieldset{min-width:0;margin:0;border:1px solid #35425d;border-radius:20p
 .row{display:grid;grid-template-columns:1.4fr 1fr .8fr;gap:8px;align-items:center;border-bottom:1px solid #334259;padding:10px 0;font-size:14px}.row:last-child{border:0}.row>*{min-width:0}.row label{cursor:pointer;display:flex;align-items:center;min-height:44px;gap:6px}input{accent-color:var(--c);font:inherit}input[type=text]{font-size:16px;border-radius:9px;border:1px solid #506485;padding:10px 5px;background:#0a1221;color:white;width:100%;text-align:center;min-height:44px}input[type=checkbox]{margin:0;width:20px;height:20px;flex:none}input:disabled{opacity:.46}input[aria-invalid=true]{border-color:#ff9586;background:#42212c}.warn{font-size:14px;color:#ffb8ac;margin:0}
 button{color:white;background:#22324a;border:1px solid #506485;border-radius:12px;min-height:46px;font:inherit;padding:8px 14px;cursor:pointer}button:hover{border-color:#7af4ce}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}.actions a{padding:10px}h2+p{margin-top:10px}#summary:focus{outline:2px solid #ffe589}.note{font-size:14px;margin:16px 0 22px}
 @media(max-width:730px){#cards{grid-template-columns:1fr}.pair{gap:12px}.row{font-size:13px}section .pair{grid-template-columns:1fr}strong{display:inline;margin-left:10px}}
-.langs{display:flex;flex-wrap:wrap;gap:5px 10px;margin:16px 0}.langs a{display:inline-flex;align-items:center;width:auto;min-height:44px;margin:0;border:1px solid #465571;border-radius:8px;font-size:14px;padding:6px 10px;background:#141e30}.langs a[aria-current]{background:#1d3b40;border-color:#7af4ce}.row{hyphens:auto}.target-wrap{margin-bottom:14px}.target-wrap input,.save-area input{max-width:260px;display:block}.save-area input[hidden]{display:none}.target-wrap small,.target-info{display:block}.save-area{margin:0 0 26px}.save-area button{margin:5px 4px 5px 0}.save-area label{display:block;margin-top:8px}.save-area select{display:block;background:#0a1221;color:white;border:1px solid #506485;min-height:44px;width:100%;max-width:340px;font:inherit;padding:6px}#save-note{margin:5px 0 0}#hp-err{margin:2px 0}</style></head><body><header><b>GAME TOOLS</b><a href="../game-tools/">Todas las calculadoras</a></header><nav class="langs" aria-label="Language / 언어"><a hreflang="ko" lang="ko" href="../../smash-legends/">한국어</a><a hreflang="en" lang="en" href="../../en/smash-legends/">English</a><a hreflang="ja" lang="ja" href="../../ja/smash-legends/">日本語</a><a hreflang="es" lang="es" href="../../es/smash-legends/" aria-current="page">Español</a><a hreflang="pt-BR" lang="pt-BR" href="../../pt-br/smash-legends/">Português (Brasil)</a></nav>
+.langs{display:flex;flex-wrap:wrap;gap:5px 10px;margin:16px 0}.langs a{display:inline-flex;align-items:center;width:auto;min-height:44px;margin:0;border:1px solid #465571;border-radius:8px;font-size:14px;padding:6px 10px;background:#141e30}.langs a[aria-current]{background:#1d3b40;border-color:#7af4ce}.row{hyphens:auto}.target-wrap{margin-bottom:14px}.target-wrap input,.save-area input{max-width:260px;display:block}.save-area input[hidden]{display:none}.target-wrap small,.target-info{display:block}.save-area{margin:0 0 26px}.save-area button{margin:5px 4px 5px 0}.save-area label{display:block;margin-top:8px}.save-area select{display:block;background:#0a1221;color:white;border:1px solid #506485;min-height:44px;width:100%;max-width:340px;font:inherit;padding:6px}#save-note{margin:5px 0 0}#hp-err{margin:2px 0}.extra-hit{margin:16px 0}.extra-hit label{display:block}.extra-hit select{background:#0a1221;color:white;font:inherit;min-height:44px;width:100%;border:1px solid #506485;border-radius:8px}.extra-hit p:last-child{margin:6px 0 0}@media(max-width:620px){.extra-hit .pair{grid-template-columns:1fr}}</style></head><body><header><b>GAME TOOLS</b><a href="../game-tools/">Todas las calculadoras</a></header><nav class="langs" aria-label="Language / 언어"><a hreflang="ko" lang="ko" href="../../smash-legends/">한국어</a><a hreflang="en" lang="en" href="../../en/smash-legends/">English</a><a hreflang="ja" lang="ja" href="../../ja/smash-legends/">日本語</a><a hreflang="es" lang="es" href="../../es/smash-legends/" aria-current="page">Español</a><a hreflang="pt-BR" lang="pt-BR" href="../../pt-br/smash-legends/">Português (Brasil)</a></nav>
 <main><h1>Smash Legends<br>Calculadora de combos</h1><p>Compara el daño de dos configuraciones. Los valores iniciales son <b>ejemplos ficticios</b>, no estadísticas reales.</p>
 <noscript>Activa JavaScript para calcular.</noscript>
 <div class="target-wrap"><label for="target">Opcional: salud del objetivo</label><input type="text" inputmode="numeric" id="target" maxlength="7" aria-describedby="hp-err hp-note"><p class="warn" id="hp-err"></p><small id="hp-note">Introduce la salud manualmente. Se supone que se repite el mismo combo sin curación. Con daño cero no se muestra un número de combos.</small></div><section id="summary" tabindex="-1" aria-live="polite" aria-atomic="true"><h2 id="headline">Daño estimado del combo</h2><div class="pair">
 <div class="a">Config. A<strong id="totalA">—</strong><div class="meter" aria-hidden="true"><i id="barA"></i></div><small id="infoA"></small><small class="target-info" id="targetA"></small></div><div class="b">Config. B<strong id="totalB">—</strong><div class="meter" aria-hidden="true"><i id="barB"></i></div><small id="infoB"></small><small class="target-info" id="targetB"></small></div>
 </div><small>La longitud de las barras es relativa al total más alto.</small></section>
 <p class="note">Pon 0 en los ataques no usados y marca los efectos activos. Introduce números enteros para el daño (0–99 999), los golpes y las acumulaciones (0–99). La bonificación admite 0–100 % con hasta dos decimales.</p>
-<div class="pair" id="cards"></div><div class="actions"><button id="copy" type="button">Copiar A a B</button><button id="reset" type="button">Restablecer ejemplos</button><a href="#summary">Ver resultados ↑</a></div>
+<div class="pair" id="cards"></div><section class="extra-hit" id="one-more-hit" aria-labelledby="extra-title"><h2 id="extra-title">¿Y si aciertas un golpe más?</h2><p>Ejemplo ficticio: un combo de 990 de daño estimado más un golpe básico de 110 tras las bonificaciones suma 1100. Contra un objetivo con 1000 de salud, comprueba si ese golpe alcanza el umbral. La vista previa no cambia el combo original ni los datos guardados.</p><div class="pair"><div><label for="extraA">A · Ataque para el golpe extra</label><select id="extraA"></select><p id="extraOutA" aria-live="polite"></p></div><div><label for="extraB">B · Ataque para el golpe extra</label><select id="extraB"></select><p id="extraOutB" aria-live="polite"></p></div></div></section><div class="actions"><button id="copy" type="button">Copiar A a B</button><button id="reset" type="button">Restablecer ejemplos</button><a href="#summary">Ver resultados ↑</a></div>
 <section class="save-area" aria-labelledby="save-title"><h2 id="save-title">Guardar y compartir</h2>
    <label for="save-name">Nombre del combo</label><input type="text" id="save-name" maxlength="45">
    <button id="save" type="button">Guardar en este dispositivo</button><label for="saved">Combos guardados</label><select id="saved"></select>
@@ -72,6 +72,7 @@ function update(){
  const A=read('A'),B=read('B'),max=Math.max(A?.cents||0,B?.cents||0);
  for(const [k,r] of Object.entries({A,B})){
   targetInfo(k,r);
+  extraHit(k,r);
   $('total'+k).textContent=r?fmt(r.cents/100):'—';
   $('bar'+k).style.width=(r&&max?r.cents*100/max:0)+'%';
   $('info'+k).textContent=r?r.hits+' golpes · base '+fmt(r.base)+' · +'+fmt(r.bp/100)+'%':'Comprueba los valores';
@@ -85,6 +86,23 @@ function init(copy){
   enabled[k].forEach((value,i)=>$(k+'on'+(3+i)).checked=copy?$('Aon'+(3+i)).checked:value);
  }
  update();
+}
+const extraLabels=["Total estimado", "El golpe alcanza la salud objetivo", "El combo original ya alcanza el objetivo", "Aún no alcanza la salud objetivo", "Ya está en el límite de 99 golpes"];
+function extraHit(k,r){
+ const node=$('extraOut'+k), j=Number($('extra'+k).value);
+ if(!r){node.textContent='—';return}
+ if(parse($(k+(2*j+1)).value,2*j+1)===99){node.textContent=extraLabels[4];return}
+ const add=parse($(k+(2*j)).value,2*j);
+ const cents=Math.floor(((r.base+add)*(10000+r.bp)+50)/100);
+ const raw=$('target').value;
+ const hp=/^\d{1,7}$/.test(raw)?Number(raw)*100:0;
+ const note=hp>0?' · '+extraLabels[r.cents>=hp?2:cents>=hp?1:3]:'';
+ node.textContent=extraLabels[0]+' '+fmt(cents/100)+' (+'+fmt((cents-r.cents)/100)+')'+note;
+}
+for(const k of 'AB'){
+ const select=$('extra'+k);
+ for(let j=0;j<3;j++)select.add(new Option(names[j],String(j)));
+ select.addEventListener('change',update);
 }
 $('cards').innerHTML=card('A')+card('B');
 $('cards').addEventListener('input',update);

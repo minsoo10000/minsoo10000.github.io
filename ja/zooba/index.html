@@ -37,14 +37,15 @@ output{display:block;background:#e7f6ee;padding:12px;border-radius:12px;white-sp
 aside{text-align:center;border:1px dashed #92aaa1;border-radius:14px;padding:20px;margin:22px 0}
 footer{padding-bottom:18px}
 #demoNote{color:#873a13;font-weight:bold}
-[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}</style>
+[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}.quick-link{display:inline-flex;min-height:44px;align-items:center;padding:0 12px;margin-bottom:10px;border-radius:10px;background:#e7f6ee;font-weight:700} #next-upgrade{scroll-margin-top:12px}</style>
 <a href="../game-tools/">← ゲームツール一覧</a>
 
 <nav aria-label="言語" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px"><a href="../../zooba/" lang="ko" hreflang="ko" style="display:inline-flex;align-items:center;min-height:44px">한국어</a><a href="../../en/zooba/" lang="en" hreflang="en" style="display:inline-flex;align-items:center;min-height:44px">English</a><a href="../../ja/zooba/" lang="ja" hreflang="ja" style="display:inline-flex;align-items:center;min-height:44px" aria-current="page">日本語</a><a href="../../es/zooba/" lang="es" hreflang="es" style="display:inline-flex;align-items:center;min-height:44px">Español</a><a href="../../pt-br/zooba/" lang="pt-BR" hreflang="pt-BR" style="display:inline-flex;align-items:center;min-height:44px">Português (Brasil)</a></nav>
 <header><strong>ZOOBA / ファンツール</strong><h1>Zooba 育成プランナー</h1>次のレベルまであとどれくらい必要？</header>
+<button id="quickJump" type="button" class="quick-link" hidden>次のレベルをすぐ確認 ↓</button>
 <noscript>計算するには JavaScript を有効にしてください。</noscript>
 <main>
-<section>
+<section id="next-upgrade" tabindex="-1">
 <h2>01　レベルアップ費用</h2>
 <p>ゲーム画面で各段階の残り費用を確認して入力してください。支払い済みの強化は含めないでください。</p>
 <div class="grid"><button id="demo">架空の例を表示</button><button id="reset">費用をリセット</button></div>
@@ -58,6 +59,7 @@ footer{padding-bottom:18px}
 <p>計算機の対応レベルは1～99です。トークンとコインは区切りなしの0以上、9桁以内の整数で入力してください。</p>
 <div class="row"><span>レベル</span><span>トークン</span><span>コイン</span></div>
 <div id="steps"></div>
+<h3>次の1レベル</h3><output id="nextDecision" aria-live="polite"></output>
 <output id="answer" aria-live="polite"></output>
 <h3>目標までの日数</h3><p>1日に得られる平均を0以上の整数で入力してください。両方の資源を同時に集める前提です。</p><div class="grid">
 <label>1日のキャラトークン<input id="dailyT" inputmode="numeric" value="0"></label>
@@ -80,7 +82,7 @@ footer{padding-bottom:18px}
 <output id="comparison" aria-live="polite"></output>
 </section>
 </main>
-<section style="margin-top:16px"><h2>架空の計算例と使い方</h2><p>架空の例（実際のゲーム費用ではありません）：25トークンと700コインが必要で、12トークンと600コインを持つなら、不足は13トークンと100コインです。1日に5トークンと50コインを得ると両方そろう目安は3日です。</p><h3>何を入力すればよいですか？</h3><p>現在と目標のレベル、所持しているキャラトークンとコインを入力してください。最新の全段階の費用表は提供していないため、ゲーム内で確認した未払い費用を入力してください。その資源が不要な場合だけ0を入力してください。</p></section>
+<section style="margin-top:16px"><h2>架空の計算例と使い方</h2><p>架空の例（実際のゲーム費用ではありません）：25トークンと700コインが必要で、12トークンと600コインを持つなら、不足は13トークンと100コインです。1日に5トークンと50コインを得ると両方そろう目安は3日です。</p><h3>何を入力すればよいですか？</h3><p>現在と目標のレベル、所持しているキャラトークンとコインを入力してください。最新の全段階の費用表は提供していないため、ゲーム内で確認した未払い費用を入力してください。その資源が不要な場合だけ0を入力してください。</p><h3>今すぐ上げる？ それとも貯める？</h3><p>今すぐ上げられるか確認するには、最初の行に費用を入力します。最初の段階が10トークンと200コインで、12トークンと600コインを持っていれば、すぐに上げられます。目標までの日数を見たい場合は、残りの未払い費用も入力してください。例は架空の数値です。</p></section>
 <aside>広告枠 · 未連携</aside>
 <footer>非公式ファンツールです。 <a href="https://wildlifestudios.com/games/zooba/news/introducing-the-zoo-drop/" rel="noreferrer">Wildlife Studios のゲーム内アイテム案内</a>ではキャラトークンとアイテム強化トークンを区別しています。この計算機はキャラトークンのみを扱います。最新の費用とステータスは手入力で、サーバーには送信しません。 <a href="../privacy/">プライバシー</a></footer>
 <script>
@@ -178,11 +180,25 @@ function capture(){
  for(let j=a;j<b;j++)v[5].push([read('cost'+j+'_0'),read('cost'+j+'_1')]);
  return schema(v)?v:null;
 }
+const quickText=["次のレベルをすぐ確認", "次の1レベル", "所持数と最初の段階の費用だけで確認できます。", "レベル{n}：今すぐ上げられます。", "レベル{n}までの不足：{t}トークン、{c}コイン。", "入力した目標レベルに達しています。", "目標までに時間がかかるのはキャラトークンです。", "目標までに時間がかかるのはコインです。", "両方を集める目安の日数は同じです。", "今すぐ上げる？ それとも貯める？", "今すぐ上げられるか確認するには、最初の行に費用を入力します。最初の段階が10トークンと200コインで、12トークンと600コインを持っていれば、すぐに上げられます。目標までの日数を見たい場合は、残りの未払い費用も入力してください。例は架空の数値です。"];
+function updateNext(){
+ const a=read('start','level'),b=read('end','level'), out=el('nextDecision');
+ if(a!==null&&a===b){out.textContent=quickText[5];return}
+ if(a===null||b===null||a>b){out.textContent=quickText[2];return}
+ const t=read('tokens'),c=read('coins'),x=read('cost'+a+'_0'),y=read('cost'+a+'_1');
+ if([t,c,x,y].includes(null)){out.textContent=quickText[2];return}
+ const missingT=Math.max(0,x-t),missingC=Math.max(0,y-c);
+ const prefix=example?document.getElementById('demoNote').textContent+' ': '';
+ out.textContent=prefix+quickText[missingT||missingC?4:3].replace('{n}',fmt(a+1)).replace('{t}',fmt(missingT)).replace('{c}',fmt(missingC));
+}
 function estimate(){
+ updateNext();
  const p=capture(),out=el('eta');
  if(!p){out.textContent=msg[5];return}
  const missing=p[3].map((held,i)=>Math.max(0,p[5].reduce((sum,v)=>sum+v[i],0)-held));
- out.textContent=missing.some((x,i)=>x>0&&p[4][i]===0)?msg[6]:msg[4].replace('{n}',fmt(Math.max(...missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i])))));
+ if(missing.some((x,i)=>x>0&&p[4][i]===0)){out.textContent=msg[6];return}
+ const [t,c]=missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i]));
+ out.textContent=msg[4].replace('{n}',fmt(Math.max(t,c)))+(t||c?'\n'+quickText[t===c?8:t>c?6:7]:'');
 }
 function stored(){
  try{
@@ -265,6 +281,8 @@ el('reset').onclick=()=>{
  estimate();
 };
 window.addEventListener('hashchange',watchLink);
+el('quickJump').hidden=false;
+el('quickJump').onclick=()=>el('next-upgrade').focus();
 listPlans();watchLink();estimate();
 
 </script>

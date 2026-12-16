@@ -37,14 +37,15 @@ output{display:block;background:#e7f6ee;padding:12px;border-radius:12px;white-sp
 aside{text-align:center;border:1px dashed #92aaa1;border-radius:14px;padding:20px;margin:22px 0}
 footer{padding-bottom:18px}
 #demoNote{color:#873a13;font-weight:bold}
-[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}</style>
+[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}.quick-link{display:inline-flex;min-height:44px;align-items:center;padding:0 12px;margin-bottom:10px;border-radius:10px;background:#e7f6ee;font-weight:700} #next-upgrade{scroll-margin-top:12px}</style>
 <a href="/ko/game-tools/">← 게임 도구 모음</a>
 
 <nav aria-label="언어" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px"><a href="../zooba/" lang="ko" hreflang="ko" style="display:inline-flex;align-items:center;min-height:44px" aria-current="page">한국어</a><a href="../en/zooba/" lang="en" hreflang="en" style="display:inline-flex;align-items:center;min-height:44px">English</a><a href="../ja/zooba/" lang="ja" hreflang="ja" style="display:inline-flex;align-items:center;min-height:44px">日本語</a><a href="../es/zooba/" lang="es" hreflang="es" style="display:inline-flex;align-items:center;min-height:44px">Español</a><a href="../pt-br/zooba/" lang="pt-BR" hreflang="pt-BR" style="display:inline-flex;align-items:center;min-height:44px">Português (Brasil)</a></nav>
 <header><strong>ZOOBA / FAN TOOLS</strong><h1>주바 성장 플래너</h1>다음 레벨까지 얼마나 더 필요할까요?</header>
+<button id="quickJump" type="button" class="quick-link" hidden>다음 레벨 바로 확인 ↓</button>
 <noscript>계산하려면 자바스크립트를 켜 주세요.</noscript>
 <main>
-<section>
+<section id="next-upgrade" tabindex="-1">
 <h2>01　레벨업 비용</h2>
 <p>게임 화면에서 확인한 단계별 잔여 비용을 입력하세요. 같은 비용을 두 번 더하지 않도록 이미 지불한 업그레이드는 빼 주세요.</p>
 <div class="grid"><button id="demo">가상 예시 보기</button><button id="reset">비용 초기화</button></div>
@@ -58,6 +59,7 @@ footer{padding-bottom:18px}
 <p>레벨은 계산기 기준 1~99입니다. 토큰과 코인은 쉼표 없이 0 이상 9자리 이내 정수로 입력하세요.</p>
 <div class="row"><span>레벨</span><span>토큰</span><span>코인</span></div>
 <div id="steps"></div>
+<h3>다음 한 단계</h3><output id="nextDecision" aria-live="polite"></output>
 <output id="answer" aria-live="polite"></output>
 <h3>성장 목표까지 걸리는 날</h3><p>꾸준히 얻는 양을 0 이상 정수로 적으세요. 두 재화를 동시에 모으는 기준입니다.</p><div class="grid">
 <label>하루 캐릭터 토큰<input id="dailyT" inputmode="numeric" value="0"></label>
@@ -80,7 +82,7 @@ footer{padding-bottom:18px}
 <output id="comparison" aria-live="polite"></output>
 </section>
 </main>
-<section style="margin-top:16px"><h2>가상 예시와 사용 안내</h2><p>가상 예시 (실제 게임 비용이 아닙니다): 토큰 25개와 코인 700개가 필요한데 12개와 600개를 보유 중이면 각각 13개와 100개가 부족합니다. 하루에 토큰 5개와 코인 50개를 모으면 두 재화가 모두 준비되는 예상 기간은 3일입니다.</p><h3>어떤 값을 넣나요?</h3><p>현재·목표 레벨과 지금 남은 캐릭터 토큰·코인을 적으세요. 최신 전체 단계 비용은 제공하지 않으므로 게임에서 확인한 미지불 비용을 입력하세요. 실제로 드는 재화가 없을 때만 0을 넣으세요.</p></section>
+<section style="margin-top:16px"><h2>가상 예시와 사용 안내</h2><p>가상 예시 (실제 게임 비용이 아닙니다): 토큰 25개와 코인 700개가 필요한데 12개와 600개를 보유 중이면 각각 13개와 100개가 부족합니다. 하루에 토큰 5개와 코인 50개를 모으면 두 재화가 모두 준비되는 예상 기간은 3일입니다.</p><h3>어떤 값을 넣나요?</h3><p>현재·목표 레벨과 지금 남은 캐릭터 토큰·코인을 적으세요. 최신 전체 단계 비용은 제공하지 않으므로 게임에서 확인한 미지불 비용을 입력하세요. 실제로 드는 재화가 없을 때만 0을 넣으세요.</p><h3>지금 레벨업할까요, 더 모을까요?</h3><p>다음 한 단계만 확인하려면 첫 줄의 비용을 적으세요. 예를 들어 첫 단계가 토큰 10개와 코인 200개, 보유량이 토큰 12개와 코인 600개라면 지금 레벨업할 수 있어요. 목표까지 모으는 기간은 나머지 미지불 단계의 비용도 채워 비교하세요. 예시 수치는 실제 게임 비용이 아닙니다.</p></section>
 <aside>광고 영역 · 아직 연결되지 않음</aside>
 <footer>비공식 팬 도구입니다. <a href="https://wildlifestudios.com/games/zooba/news/introducing-the-zoo-drop/" rel="noreferrer">Wildlife Studios의 재화 안내</a>에서는 캐릭터 토큰과 아이템 업그레이드 토큰을 구분합니다. 이 계산기는 캐릭터 토큰만 사용합니다. 최신 단계별 가격과 스탯은 직접 입력하며 서버로 보내지 않습니다. <a href="../privacy/">개인정보 안내</a></footer>
 <script>
@@ -178,11 +180,25 @@ function capture(){
  for(let j=a;j<b;j++)v[5].push([read('cost'+j+'_0'),read('cost'+j+'_1')]);
  return schema(v)?v:null;
 }
+const quickText=["다음 레벨 바로 확인", "다음 한 단계", "현재 보유량과 첫 단계 비용만 입력하면 확인할 수 있어요.", "다음 레벨 {n}: 지금 올릴 수 있어요.", "다음 레벨 {n}에 부족한 양: 토큰 {t}, 코인 {c}.", "이미 입력한 목표 레벨에 도달했어요.", "목표까지 더 오래 걸리는 재화: 캐릭터 토큰.", "목표까지 더 오래 걸리는 재화: 코인.", "두 재화를 모으는 예상 일수가 같아요.", "지금 레벨업할까요, 더 모을까요?", "다음 한 단계만 확인하려면 첫 줄의 비용을 적으세요. 예를 들어 첫 단계가 토큰 10개와 코인 200개, 보유량이 토큰 12개와 코인 600개라면 지금 레벨업할 수 있어요. 목표까지 모으는 기간은 나머지 미지불 단계의 비용도 채워 비교하세요. 예시 수치는 실제 게임 비용이 아닙니다."];
+function updateNext(){
+ const a=read('start','level'),b=read('end','level'), out=el('nextDecision');
+ if(a!==null&&a===b){out.textContent=quickText[5];return}
+ if(a===null||b===null||a>b){out.textContent=quickText[2];return}
+ const t=read('tokens'),c=read('coins'),x=read('cost'+a+'_0'),y=read('cost'+a+'_1');
+ if([t,c,x,y].includes(null)){out.textContent=quickText[2];return}
+ const missingT=Math.max(0,x-t),missingC=Math.max(0,y-c);
+ const prefix=example?document.getElementById('demoNote').textContent+' ': '';
+ out.textContent=prefix+quickText[missingT||missingC?4:3].replace('{n}',fmt(a+1)).replace('{t}',fmt(missingT)).replace('{c}',fmt(missingC));
+}
 function estimate(){
+ updateNext();
  const p=capture(),out=el('eta');
  if(!p){out.textContent=msg[5];return}
  const missing=p[3].map((held,i)=>Math.max(0,p[5].reduce((sum,v)=>sum+v[i],0)-held));
- out.textContent=missing.some((x,i)=>x>0&&p[4][i]===0)?msg[6]:msg[4].replace('{n}',fmt(Math.max(...missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i])))));
+ if(missing.some((x,i)=>x>0&&p[4][i]===0)){out.textContent=msg[6];return}
+ const [t,c]=missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i]));
+ out.textContent=msg[4].replace('{n}',fmt(Math.max(t,c)))+(t||c?'\n'+quickText[t===c?8:t>c?6:7]:'');
 }
 function stored(){
  try{
@@ -265,6 +281,8 @@ el('reset').onclick=()=>{
  estimate();
 };
 window.addEventListener('hashchange',watchLink);
+el('quickJump').hidden=false;
+el('quickJump').onclick=()=>el('next-upgrade').focus();
 listPlans();watchLink();estimate();
 
 </script>

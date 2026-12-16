@@ -84,6 +84,10 @@ footer a{display:inline-block;padding:11px 6px 11px 0}
 </details>
 </section>
 </main>
+<section id="deadlinePlanner"><h2>¿Puedes agotar los PV a tiempo?</h2><p>Usa los PV objetivo y las builds A y B de arriba. El primer impacto ocurre en el segundo 0. Compara un plazo de 0 a 600 s.</p>
+<label class="row">Límite de tiempo (s)<input id="deadline" min="0" max="600" step=".01" required type="number" inputmode="decimal" value="1"></label>
+<div id="deadlineOutput" role="status"></div>
+<p>Ejemplo ficticio: para 1500 PV y 5 disparos por segundo, entre el segundo 0 y el segundo 1 caben 6 disparos. Con al menos 6 balas en el cargador, cada disparo debe infligir 250 de daño. Si no indicas la pausa de recarga, solo se calcula el primer cargador. Se excluyen la armadura y los fallos.</p></section>
 <section>
 <h2>03　Bobinas para desbloquear mods</h2>
 <p>Planifica una ruta de mods, disponible desde el rango legendario. Los desbloqueos se comparten en la misma clase, así que no cuentes costes duplicados. Introduce 0 en pasos ya desbloqueados o no previstos.</p>
@@ -139,7 +143,34 @@ function stats(key){
 function valid(node){
  return [...node.querySelectorAll('input')].every(i=>i.validity.valid && (i.id.startsWith('l')&&i.value==='' ||  (i.step!=='1'||Number.isInteger(i.valueAsNumber)) && /^\d+(?:\.\d{1,2})?$/.test(i.value)));
 }
+const deadlineText=["¿Puedes agotar los PV a tiempo?", "Límite de tiempo (s)", "Usa los PV objetivo y las builds A y B de arriba. El primer impacto ocurre en el segundo 0. Compara un plazo de 0 a 600 s.", "Disparos dentro del plazo", "Daño mínimo por disparo", "Build actual", "Cumple el objetivo", "Fuera de plazo", "Falta la pausa de recarga", "Solo el primer cargador", "Introduce un plazo de 0 a 600 segundos con hasta dos decimales y revisa las builds de arriba.", "Ejemplo ficticio: para 1500 PV y 5 disparos por segundo, entre el segundo 0 y el segundo 1 caben 6 disparos. Con al menos 6 balas en el cargador, cada disparo debe infligir 250 de daño. Si no indicas la pausa de recarga, solo se calcula el primer cargador. Se excluyen la armadura y los fallos."];
+function deadlineStats(key,deadline){
+ const value=id=>Math.round($(id+key).valueAsNumber*100);
+ const f=value('f'), m=$('m'+key).valueAsNumber, gap=value('l');
+ const elapsed=n=>{
+  const swaps=Math.floor((n-1)/m);
+  return (n-1-swaps)*10000+(swaps?swaps*gap*f:0);
+ };
+ let lo=1,hi=Number.isFinite(gap)?deadline+1:Math.min(m,deadline+1);
+ while(lo<hi){
+  const mid=Math.floor((lo+hi+1)/2);
+  if(elapsed(mid)<=deadline*f)lo=mid;else hi=mid-1;
+ }
+ const hp=$('hp').valueAsNumber*100;
+ const possible=lo*value('d')>=hp;
+ const mayReload=!Number.isFinite(gap)&&lo===m&&elapsed(m)<deadline*f;
+ return [fmt(lo),fmt(Math.ceil(hp/lo)/100),deadlineText[possible?6:mayReload?8:7],mayReload];
+}
+function renderDeadline(){
+ const limit=$('deadline'),out=$('deadlineOutput'),t=deadlineText;
+ if(!limit.validity.valid||!/^\d+(?:\.\d{1,2})?$/.test(limit.value)||!valid(document.querySelector('main'))){out.textContent=t[10];return}
+ const a=deadlineStats('A',Math.round(limit.valueAsNumber*100)),b=deadlineStats('B',Math.round(limit.valueAsNumber*100));
+ const row=(n,x,y)=>'<span>'+n+'</span><b>'+x+'</b><b>'+y+'</b>';
+ out.innerHTML='<div class="panel">'+row('','A','B')+[3,4,5].map((n,i)=>row(t[n],a[i],b[i])).join('')+'</div>'+((a[3]||b[3])?'<p>'+[a[3]?'A':'',b[3]?'B':''].filter(Boolean).join(' / ')+' · '+t[9]+'</p>':'');
+}
+
 function render(){
+ renderDeadline();
  if(valid($('costs'))){
  const [have,...fees]=[0,1,2,3].map(i=>$('c'+i).valueAsNumber);
  const total=fees.reduce((a,b)=>a+b,0);

@@ -84,6 +84,10 @@ footer a{display:inline-block;padding:11px 6px 11px 0}
 </details>
 </section>
 </main>
+<section id="deadlinePlanner"><h2>制限時間内にHPを削り切れる？</h2><p>上の目標HPとビルドA・Bを使います。最初の命中は0秒として、0〜600秒で比較します。</p>
+<label class="row">制限時間（秒）<input id="deadline" min="0" max="600" step=".01" required type="number" inputmode="decimal" value="1"></label>
+<div id="deadlineOutput" role="status"></div>
+<p>架空の例：目標HP1,500で毎秒5発の場合、0秒から1秒までに6発撃てます。装弾数が6発以上なら、1発250ダメージが必要です。リロード間隔がない場合は最初のマガジンのみを計算します。装甲や外れは考慮しません。</p></section>
 <section>
 <h2>03　MOD解放コイル</h2>
 <p>レジェンドランクで利用できるMODの解放ルートを1本計画できます。解放は同じクラス内で共有されます。解放済みや対象外の段階は0を入力してください。</p>
@@ -139,7 +143,34 @@ function stats(key){
 function valid(node){
  return [...node.querySelectorAll('input')].every(i=>i.validity.valid && (i.id.startsWith('l')&&i.value==='' ||  (i.step!=='1'||Number.isInteger(i.valueAsNumber)) && /^\d+(?:\.\d{1,2})?$/.test(i.value)));
 }
+const deadlineText=["制限時間内にHPを削り切れる？", "制限時間（秒）", "上の目標HPとビルドA・Bを使います。最初の命中は0秒として、0〜600秒で比較します。", "時間内の発射数", "必要な1発のダメージ", "現在のビルド", "達成可能", "時間超過", "リロード間隔が必要", "最初のマガジンのみ", "制限時間は0〜600秒で小数第2位まで入力してください。上のビルド入力も確認してください。", "架空の例：目標HP1,500で毎秒5発の場合、0秒から1秒までに6発撃てます。装弾数が6発以上なら、1発250ダメージが必要です。リロード間隔がない場合は最初のマガジンのみを計算します。装甲や外れは考慮しません。"];
+function deadlineStats(key,deadline){
+ const value=id=>Math.round($(id+key).valueAsNumber*100);
+ const f=value('f'), m=$('m'+key).valueAsNumber, gap=value('l');
+ const elapsed=n=>{
+  const swaps=Math.floor((n-1)/m);
+  return (n-1-swaps)*10000+(swaps?swaps*gap*f:0);
+ };
+ let lo=1,hi=Number.isFinite(gap)?deadline+1:Math.min(m,deadline+1);
+ while(lo<hi){
+  const mid=Math.floor((lo+hi+1)/2);
+  if(elapsed(mid)<=deadline*f)lo=mid;else hi=mid-1;
+ }
+ const hp=$('hp').valueAsNumber*100;
+ const possible=lo*value('d')>=hp;
+ const mayReload=!Number.isFinite(gap)&&lo===m&&elapsed(m)<deadline*f;
+ return [fmt(lo),fmt(Math.ceil(hp/lo)/100),deadlineText[possible?6:mayReload?8:7],mayReload];
+}
+function renderDeadline(){
+ const limit=$('deadline'),out=$('deadlineOutput'),t=deadlineText;
+ if(!limit.validity.valid||!/^\d+(?:\.\d{1,2})?$/.test(limit.value)||!valid(document.querySelector('main'))){out.textContent=t[10];return}
+ const a=deadlineStats('A',Math.round(limit.valueAsNumber*100)),b=deadlineStats('B',Math.round(limit.valueAsNumber*100));
+ const row=(n,x,y)=>'<span>'+n+'</span><b>'+x+'</b><b>'+y+'</b>';
+ out.innerHTML='<div class="panel">'+row('','A','B')+[3,4,5].map((n,i)=>row(t[n],a[i],b[i])).join('')+'</div>'+((a[3]||b[3])?'<p>'+[a[3]?'A':'',b[3]?'B':''].filter(Boolean).join(' / ')+' · '+t[9]+'</p>':'');
+}
+
 function render(){
+ renderDeadline();
  if(valid($('costs'))){
  const [have,...fees]=[0,1,2,3].map(i=>$('c'+i).valueAsNumber);
  const total=fees.reduce((a,b)=>a+b,0);

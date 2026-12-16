@@ -37,14 +37,15 @@ output{display:block;background:#e7f6ee;padding:12px;border-radius:12px;white-sp
 aside{text-align:center;border:1px dashed #92aaa1;border-radius:14px;padding:20px;margin:22px 0}
 footer{padding-bottom:18px}
 #demoNote{color:#873a13;font-weight:bold}
-[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}</style>
+[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}.quick-link{display:inline-flex;min-height:44px;align-items:center;padding:0 12px;margin-bottom:10px;border-radius:10px;background:#e7f6ee;font-weight:700} #next-upgrade{scroll-margin-top:12px}</style>
 <a href="../game-tools/">← Ferramentas de jogos</a>
 
 <nav aria-label="Idiomas" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px"><a href="../../zooba/" lang="ko" hreflang="ko" style="display:inline-flex;align-items:center;min-height:44px">한국어</a><a href="../../en/zooba/" lang="en" hreflang="en" style="display:inline-flex;align-items:center;min-height:44px">English</a><a href="../../ja/zooba/" lang="ja" hreflang="ja" style="display:inline-flex;align-items:center;min-height:44px">日本語</a><a href="../../es/zooba/" lang="es" hreflang="es" style="display:inline-flex;align-items:center;min-height:44px">Español</a><a href="../../pt-br/zooba/" lang="pt-BR" hreflang="pt-BR" style="display:inline-flex;align-items:center;min-height:44px" aria-current="page">Português (Brasil)</a></nav>
 <header><strong>ZOOBA / FERRAMENTAS DE FÃS</strong><h1>Planejador de evolução do Zooba</h1>Quanto falta para subir de nível?</header>
+<button id="quickJump" type="button" class="quick-link" hidden>Conferir a próxima evolução ↓</button>
 <noscript>Ative o JavaScript para usar a calculadora.</noscript>
 <main>
-<section>
+<section id="next-upgrade" tabindex="-1">
 <h2>01　Custos de evolução</h2>
 <p>Digite os custos restantes de cada etapa conforme o jogo. Não inclua as melhorias já pagas.</p>
 <div class="grid"><button id="demo">Ver exemplo fictício</button><button id="reset">Zerar custos</button></div>
@@ -58,6 +59,7 @@ footer{padding-bottom:18px}
 <p>A calculadora aceita níveis de 1 a 99. Digite fichas e moedas como números inteiros de até 9 dígitos, sem separadores.</p>
 <div class="row"><span>Nível</span><span>Fichas</span><span>Moedas</span></div>
 <div id="steps"></div>
+<h3>Próxima evolução em resumo</h3><output id="nextDecision" aria-live="polite"></output>
 <output id="answer" aria-live="polite"></output>
 <h3>Dias até o objetivo</h3><p>Digite quanto ganha em média por dia em números inteiros. A estimativa pressupõe que você acumula os dois recursos ao mesmo tempo.</p><div class="grid">
 <label>Fichas de personagem por dia<input id="dailyT" inputmode="numeric" value="0"></label>
@@ -80,7 +82,7 @@ footer{padding-bottom:18px}
 <output id="comparison" aria-live="polite"></output>
 </section>
 </main>
-<section style="margin-top:16px"><h2>Exemplo e guia</h2><p>Exemplo fictício, não são valores do jogo: se você precisa de 25 fichas e 700 moedas e tem 12 fichas e 600 moedas, faltam 13 fichas e 100 moedas. Com 5 fichas e 50 moedas ao dia, você junta os dois recursos em 3 dias.</p><h3>Que valores devo inserir?</h3><p>Informe o nível atual e o desejado, as fichas de personagem e as moedas em mãos. Não há tabela completa de custos atuais; use o valor a pagar exibido no jogo. Digite zero apenas quando não precisar daquele recurso.</p></section>
+<section style="margin-top:16px"><h2>Exemplo e guia</h2><p>Exemplo fictício, não são valores do jogo: se você precisa de 25 fichas e 700 moedas e tem 12 fichas e 600 moedas, faltam 13 fichas e 100 moedas. Com 5 fichas e 50 moedas ao dia, você junta os dois recursos em 3 dias.</p><h3>Que valores devo inserir?</h3><p>Informe o nível atual e o desejado, as fichas de personagem e as moedas em mãos. Não há tabela completa de custos atuais; use o valor a pagar exibido no jogo. Digite zero apenas quando não precisar daquele recurso.</p><h3>Evoluir agora ou juntar mais?</h3><p>Para saber se já pode evoluir, preencha o custo da primeira linha. Se a etapa custa 10 fichas e 200 moedas e você tem 12 fichas e 600 moedas, já pode evoluir. Inclua as demais etapas pendentes para estimar quanto falta até o nível desejado. São valores fictícios, não custos reais do jogo.</p></section>
 <aside>Espaço publicitário · Ainda não conectado</aside>
 <footer>Ferramenta de fãs não oficial. <a href="https://wildlifestudios.com/games/zooba/news/introducing-the-zoo-drop/" rel="noreferrer">O guia de recursos da Wildlife Studios</a> distingue fichas de personagem de fichas de melhoria de itens. A calculadora usa apenas fichas de personagem. Digite à mão os custos e atributos atuais; os dados não são enviados a nenhum servidor. <a href="../privacy/">Privacidade</a></footer>
 <script>
@@ -178,11 +180,25 @@ function capture(){
  for(let j=a;j<b;j++)v[5].push([read('cost'+j+'_0'),read('cost'+j+'_1')]);
  return schema(v)?v:null;
 }
+const quickText=["Conferir a próxima evolução", "Próxima evolução em resumo", "Informe os saldos e apenas o custo da primeira etapa.", "Nível {n}: Já dá para evoluir.", "Faltam {t} fichas e {c} moedas para o nível {n}.", "Você já está no nível desejado.", "Para chegar ao objetivo, as fichas de personagem vão demorar mais.", "Para chegar ao objetivo, as moedas vão demorar mais.", "Os dois recursos levam o mesmo número de dias.", "Evoluir agora ou juntar mais?", "Para saber se já pode evoluir, preencha o custo da primeira linha. Se a etapa custa 10 fichas e 200 moedas e você tem 12 fichas e 600 moedas, já pode evoluir. Inclua as demais etapas pendentes para estimar quanto falta até o nível desejado. São valores fictícios, não custos reais do jogo."];
+function updateNext(){
+ const a=read('start','level'),b=read('end','level'), out=el('nextDecision');
+ if(a!==null&&a===b){out.textContent=quickText[5];return}
+ if(a===null||b===null||a>b){out.textContent=quickText[2];return}
+ const t=read('tokens'),c=read('coins'),x=read('cost'+a+'_0'),y=read('cost'+a+'_1');
+ if([t,c,x,y].includes(null)){out.textContent=quickText[2];return}
+ const missingT=Math.max(0,x-t),missingC=Math.max(0,y-c);
+ const prefix=example?document.getElementById('demoNote').textContent+' ': '';
+ out.textContent=prefix+quickText[missingT||missingC?4:3].replace('{n}',fmt(a+1)).replace('{t}',fmt(missingT)).replace('{c}',fmt(missingC));
+}
 function estimate(){
+ updateNext();
  const p=capture(),out=el('eta');
  if(!p){out.textContent=msg[5];return}
  const missing=p[3].map((held,i)=>Math.max(0,p[5].reduce((sum,v)=>sum+v[i],0)-held));
- out.textContent=missing.some((x,i)=>x>0&&p[4][i]===0)?msg[6]:msg[4].replace('{n}',fmt(Math.max(...missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i])))));
+ if(missing.some((x,i)=>x>0&&p[4][i]===0)){out.textContent=msg[6];return}
+ const [t,c]=missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i]));
+ out.textContent=msg[4].replace('{n}',fmt(Math.max(t,c)))+(t||c?'\n'+quickText[t===c?8:t>c?6:7]:'');
 }
 function stored(){
  try{
@@ -265,6 +281,8 @@ el('reset').onclick=()=>{
  estimate();
 };
 window.addEventListener('hashchange',watchLink);
+el('quickJump').hidden=false;
+el('quickJump').onclick=()=>el('next-upgrade').focus();
 listPlans();watchLink();estimate();
 
 </script>

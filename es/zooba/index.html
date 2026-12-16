@@ -37,14 +37,15 @@ output{display:block;background:#e7f6ee;padding:12px;border-radius:12px;white-sp
 aside{text-align:center;border:1px dashed #92aaa1;border-radius:14px;padding:20px;margin:22px 0}
 footer{padding-bottom:18px}
 #demoNote{color:#873a13;font-weight:bold}
-[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}</style>
+[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}.quick-link{display:inline-flex;min-height:44px;align-items:center;padding:0 12px;margin-bottom:10px;border-radius:10px;background:#e7f6ee;font-weight:700} #next-upgrade{scroll-margin-top:12px}</style>
 <a href="../game-tools/">← Herramientas de juegos</a>
 
 <nav aria-label="Idiomas" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px"><a href="../../zooba/" lang="ko" hreflang="ko" style="display:inline-flex;align-items:center;min-height:44px">한국어</a><a href="../../en/zooba/" lang="en" hreflang="en" style="display:inline-flex;align-items:center;min-height:44px">English</a><a href="../../ja/zooba/" lang="ja" hreflang="ja" style="display:inline-flex;align-items:center;min-height:44px">日本語</a><a href="../../es/zooba/" lang="es" hreflang="es" style="display:inline-flex;align-items:center;min-height:44px" aria-current="page">Español</a><a href="../../pt-br/zooba/" lang="pt-BR" hreflang="pt-BR" style="display:inline-flex;align-items:center;min-height:44px">Português (Brasil)</a></nav>
 <header><strong>ZOOBA / HERRAMIENTAS DE FANS</strong><h1>Planificador de mejoras de Zooba</h1>¿Cuánto te falta para subir de nivel?</header>
+<button id="quickJump" type="button" class="quick-link" hidden>Comprobar la próxima mejora ↓</button>
 <noscript>Activa JavaScript para usar la calculadora.</noscript>
 <main>
-<section>
+<section id="next-upgrade" tabindex="-1">
 <h2>01　Costes de mejora</h2>
 <p>Introduce el coste pendiente de cada paso que ves en el juego. No incluyas las mejoras ya pagadas.</p>
 <div class="grid"><button id="demo">Ver ejemplo ficticio</button><button id="reset">Restablecer costes</button></div>
@@ -58,6 +59,7 @@ footer{padding-bottom:18px}
 <p>La calculadora admite niveles del 1 al 99. Introduce fichas y monedas como enteros de hasta 9 dígitos, sin separadores.</p>
 <div class="row"><span>Nivel</span><span>Fichas</span><span>Monedas</span></div>
 <div id="steps"></div>
+<h3>La próxima mejora de un vistazo</h3><output id="nextDecision" aria-live="polite"></output>
 <output id="answer" aria-live="polite"></output>
 <h3>Días hasta el objetivo</h3><p>Introduce lo que ganas de media al día en números enteros. Se supone que consigues ambos recursos a la vez.</p><div class="grid">
 <label>Fichas de personaje al día<input id="dailyT" inputmode="numeric" value="0"></label>
@@ -80,7 +82,7 @@ footer{padding-bottom:18px}
 <output id="comparison" aria-live="polite"></output>
 </section>
 </main>
-<section style="margin-top:16px"><h2>Ejemplo y guía</h2><p>Ejemplo ficticio, no son valores del juego: Si necesitas 25 fichas y 700 monedas, y tienes 12 fichas y 600 monedas, te faltan 13 fichas y 100 monedas. A un ritmo de 5 fichas y 50 monedas al día, tardarás 3 días en reunir ambas.</p><h3>¿Qué valores debo introducir?</h3><p>Indica el nivel actual y el deseado, las fichas de personaje y las monedas que tienes. No disponemos de una tabla completa de costes actuales: usa lo que queda por pagar según el juego. Introduce cero solo si no necesitas ese recurso.</p></section>
+<section style="margin-top:16px"><h2>Ejemplo y guía</h2><p>Ejemplo ficticio, no son valores del juego: Si necesitas 25 fichas y 700 monedas, y tienes 12 fichas y 600 monedas, te faltan 13 fichas y 100 monedas. A un ritmo de 5 fichas y 50 monedas al día, tardarás 3 días en reunir ambas.</p><h3>¿Qué valores debo introducir?</h3><p>Indica el nivel actual y el deseado, las fichas de personaje y las monedas que tienes. No disponemos de una tabla completa de costes actuales: usa lo que queda por pagar según el juego. Introduce cero solo si no necesitas ese recurso.</p><h3>¿Mejorar ahora o seguir ahorrando?</h3><p>Para saber si puedes mejorar ya, rellena el coste de la primera fila. Si cuesta 10 fichas y 200 monedas y tienes 12 fichas y 600 monedas, puedes mejorar ahora. Añade los pasos pendientes para estimar cuánto tardarás en alcanzar tu objetivo. Son cifras ficticias, no costes reales del juego.</p></section>
 <aside>Espacio publicitario · Aún no conectado</aside>
 <footer>Herramienta de fans no oficial. <a href="https://wildlifestudios.com/games/zooba/news/introducing-the-zoo-drop/" rel="noreferrer">La guía de recursos de Wildlife Studios</a> distingue las fichas de personaje de las fichas de mejora de objetos. La calculadora solo usa fichas de personaje. Introduce a mano los costes y las estadísticas actuales; no se envían a ningún servidor. <a href="../privacy/">Privacidad</a></footer>
 <script>
@@ -178,11 +180,25 @@ function capture(){
  for(let j=a;j<b;j++)v[5].push([read('cost'+j+'_0'),read('cost'+j+'_1')]);
  return schema(v)?v:null;
 }
+const quickText=["Comprobar la próxima mejora", "La próxima mejora de un vistazo", "Introduce tus saldos y solo el coste del primer paso.", "Nivel {n}: Puedes mejorar ahora.", "Te faltan {t} fichas y {c} monedas para el nivel {n}.", "Ya estás en el nivel objetivo que introdujiste.", "Para alcanzar el objetivo, tardarás más en reunir las fichas de personaje.", "Para alcanzar el objetivo, tardarás más en reunir las monedas.", "Tardarás los mismos días en reunir ambos recursos.", "¿Mejorar ahora o seguir ahorrando?", "Para saber si puedes mejorar ya, rellena el coste de la primera fila. Si cuesta 10 fichas y 200 monedas y tienes 12 fichas y 600 monedas, puedes mejorar ahora. Añade los pasos pendientes para estimar cuánto tardarás en alcanzar tu objetivo. Son cifras ficticias, no costes reales del juego."];
+function updateNext(){
+ const a=read('start','level'),b=read('end','level'), out=el('nextDecision');
+ if(a!==null&&a===b){out.textContent=quickText[5];return}
+ if(a===null||b===null||a>b){out.textContent=quickText[2];return}
+ const t=read('tokens'),c=read('coins'),x=read('cost'+a+'_0'),y=read('cost'+a+'_1');
+ if([t,c,x,y].includes(null)){out.textContent=quickText[2];return}
+ const missingT=Math.max(0,x-t),missingC=Math.max(0,y-c);
+ const prefix=example?document.getElementById('demoNote').textContent+' ': '';
+ out.textContent=prefix+quickText[missingT||missingC?4:3].replace('{n}',fmt(a+1)).replace('{t}',fmt(missingT)).replace('{c}',fmt(missingC));
+}
 function estimate(){
+ updateNext();
  const p=capture(),out=el('eta');
  if(!p){out.textContent=msg[5];return}
  const missing=p[3].map((held,i)=>Math.max(0,p[5].reduce((sum,v)=>sum+v[i],0)-held));
- out.textContent=missing.some((x,i)=>x>0&&p[4][i]===0)?msg[6]:msg[4].replace('{n}',fmt(Math.max(...missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i])))));
+ if(missing.some((x,i)=>x>0&&p[4][i]===0)){out.textContent=msg[6];return}
+ const [t,c]=missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i]));
+ out.textContent=msg[4].replace('{n}',fmt(Math.max(t,c)))+(t||c?'\n'+quickText[t===c?8:t>c?6:7]:'');
 }
 function stored(){
  try{
@@ -265,6 +281,8 @@ el('reset').onclick=()=>{
  estimate();
 };
 window.addEventListener('hashchange',watchLink);
+el('quickJump').hidden=false;
+el('quickJump').onclick=()=>el('next-upgrade').focus();
 listPlans();watchLink();estimate();
 
 </script>

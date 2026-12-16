@@ -37,14 +37,15 @@ output{display:block;background:#e7f6ee;padding:12px;border-radius:12px;white-sp
 aside{text-align:center;border:1px dashed #92aaa1;border-radius:14px;padding:20px;margin:22px 0}
 footer{padding-bottom:18px}
 #demoNote{color:#873a13;font-weight:bold}
-[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}</style>
+[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}.quick-link{display:inline-flex;min-height:44px;align-items:center;padding:0 12px;margin-bottom:10px;border-radius:10px;background:#e7f6ee;font-weight:700} #next-upgrade{scroll-margin-top:12px}</style>
 <a href="/game-tools/">← Game tools</a>
 
 <nav aria-label="Languages" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px"><a href="../../zooba/" lang="ko" hreflang="ko" style="display:inline-flex;align-items:center;min-height:44px">한국어</a><a href="../../en/zooba/" lang="en" hreflang="en" style="display:inline-flex;align-items:center;min-height:44px" aria-current="page">English</a><a href="../../ja/zooba/" lang="ja" hreflang="ja" style="display:inline-flex;align-items:center;min-height:44px">日本語</a><a href="../../es/zooba/" lang="es" hreflang="es" style="display:inline-flex;align-items:center;min-height:44px">Español</a><a href="../../pt-br/zooba/" lang="pt-BR" hreflang="pt-BR" style="display:inline-flex;align-items:center;min-height:44px">Português (Brasil)</a></nav>
 <header><strong>ZOOBA / FAN TOOLS</strong><h1>Zooba upgrade planner</h1>How much more do you need for the next level?</header>
+<button id="quickJump" type="button" class="quick-link" hidden>Check your next upgrade ↓</button>
 <noscript>Enable JavaScript to use the calculator.</noscript>
 <main>
-<section>
+<section id="next-upgrade" tabindex="-1">
 <h2>01　Upgrade costs</h2>
 <p>Enter the remaining costs for each step as shown in the game. Leave out upgrades you already paid for.</p>
 <div class="grid"><button id="demo">Show fictional example</button><button id="reset">Reset costs</button></div>
@@ -58,6 +59,7 @@ footer{padding-bottom:18px}
 <p>This calculator accepts levels 1–99. Enter tokens and coins as whole numbers of up to 9 digits, without separators.</p>
 <div class="row"><span>Level</span><span>Tokens</span><span>Coins</span></div>
 <div id="steps"></div>
+<h3>Next level at a glance</h3><output id="nextDecision" aria-live="polite"></output>
 <output id="answer" aria-live="polite"></output>
 <h3>Days to your target</h3><p>Enter your average daily earnings as whole numbers. The estimate assumes you earn both resources at the same time.</p><div class="grid">
 <label>Character tokens per day<input id="dailyT" inputmode="numeric" value="0"></label>
@@ -80,7 +82,7 @@ footer{padding-bottom:18px}
 <output id="comparison" aria-live="polite"></output>
 </section>
 </main>
-<section style="margin-top:16px"><h2>Worked example and guide</h2><p>Fictional example, not game values: If you need 25 tokens and 700 coins and own 12 tokens and 600 coins, you are short 13 tokens and 100 coins. At 5 tokens and 50 coins a day, you will have enough of both in 3 days.</p><h3>Which values should I enter?</h3><p>Enter your current and target levels and your remaining character tokens and coins. A current full cost table is not provided; use the unpaid costs displayed in the game. Enter zero only when that resource is not needed.</p></section>
+<section style="margin-top:16px"><h2>Worked example and guide</h2><p>Fictional example, not game values: If you need 25 tokens and 700 coins and own 12 tokens and 600 coins, you are short 13 tokens and 100 coins. At 5 tokens and 50 coins a day, you will have enough of both in 3 days.</p><h3>Which values should I enter?</h3><p>Enter your current and target levels and your remaining character tokens and coins. A current full cost table is not provided; use the unpaid costs displayed in the game. Enter zero only when that resource is not needed.</p><h3>Upgrade now or keep saving?</h3><p>To check whether you can upgrade right now, enter the costs on the first row. If that step costs 10 tokens and 200 coins and you own 12 tokens and 600 coins, you can upgrade now. Add the remaining unpaid steps to compare against the time needed to reach your target. These are fictional values, not real game costs.</p></section>
 <aside>Ad space · Not connected yet</aside>
 <footer>Unofficial fan tool. <a href="https://wildlifestudios.com/games/zooba/news/introducing-the-zoo-drop/" rel="noreferrer">Wildlife Studios’ currency guide</a> distinguishes character tokens from item upgrade tokens. This calculator uses character tokens only. Enter current step costs and stats manually; nothing you enter is sent to a server. <a href="../privacy/">Privacy</a></footer>
 <script>
@@ -178,11 +180,25 @@ function capture(){
  for(let j=a;j<b;j++)v[5].push([read('cost'+j+'_0'),read('cost'+j+'_1')]);
  return schema(v)?v:null;
 }
+const quickText=["Check your next upgrade", "Next level at a glance", "Enter your balances and only the first step's costs to check.", "Level {n}: You can upgrade now.", "Still needed for level {n}: {t} tokens and {c} coins.", "You are already at the entered target level.", "Character tokens will take longer to earn for your target.", "Coins will take longer to earn for your target.", "Both resources take the same number of days to earn.", "Upgrade now or keep saving?", "To check whether you can upgrade right now, enter the costs on the first row. If that step costs 10 tokens and 200 coins and you own 12 tokens and 600 coins, you can upgrade now. Add the remaining unpaid steps to compare against the time needed to reach your target. These are fictional values, not real game costs."];
+function updateNext(){
+ const a=read('start','level'),b=read('end','level'), out=el('nextDecision');
+ if(a!==null&&a===b){out.textContent=quickText[5];return}
+ if(a===null||b===null||a>b){out.textContent=quickText[2];return}
+ const t=read('tokens'),c=read('coins'),x=read('cost'+a+'_0'),y=read('cost'+a+'_1');
+ if([t,c,x,y].includes(null)){out.textContent=quickText[2];return}
+ const missingT=Math.max(0,x-t),missingC=Math.max(0,y-c);
+ const prefix=example?document.getElementById('demoNote').textContent+' ': '';
+ out.textContent=prefix+quickText[missingT||missingC?4:3].replace('{n}',fmt(a+1)).replace('{t}',fmt(missingT)).replace('{c}',fmt(missingC));
+}
 function estimate(){
+ updateNext();
  const p=capture(),out=el('eta');
  if(!p){out.textContent=msg[5];return}
  const missing=p[3].map((held,i)=>Math.max(0,p[5].reduce((sum,v)=>sum+v[i],0)-held));
- out.textContent=missing.some((x,i)=>x>0&&p[4][i]===0)?msg[6]:msg[4].replace('{n}',fmt(Math.max(...missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i])))));
+ if(missing.some((x,i)=>x>0&&p[4][i]===0)){out.textContent=msg[6];return}
+ const [t,c]=missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i]));
+ out.textContent=msg[4].replace('{n}',fmt(Math.max(t,c)))+(t||c?'\n'+quickText[t===c?8:t>c?6:7]:'');
 }
 function stored(){
  try{
@@ -265,6 +281,8 @@ el('reset').onclick=()=>{
  estimate();
 };
 window.addEventListener('hashchange',watchLink);
+el('quickJump').hidden=false;
+el('quickJump').onclick=()=>el('next-upgrade').focus();
 listPlans();watchLink();estimate();
 
 </script>
