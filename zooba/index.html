@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zooba 주바 | 레벨업 비용과 캐릭터 비교</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:auto;padding:18px clamp(12px,3vw,34px);max-width:1050px;color:#103c34;background:#f6f6ee;font:16px/1.55 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+a{color:#06604d;text-underline-offset:4px}
+header{margin:18px 0;background:#113f39;border-radius:25px;padding:26px;color:white;position:relative;isolation:isolate;overflow:hidden}
+header:after{content:"";position:absolute;right:-45px;top:-40px;width:200px;height:200px;border-radius:50%;background:repeating-radial-gradient(circle,#226056 0 12px,transparent 12px 26px);z-index:-1}
+strong{color:#daff86;letter-spacing:2px;font-size:14px}
+h1,h2,p{margin:0 0 12px}h1{font-size:clamp(25px,4vw,38px);margin:6px 0}h2{font-size:21px}
+section{background:white;padding:clamp(14px,2vw,25px);border-radius:21px;border:1px solid #dae5dd}
+main{display:grid;gap:16px;align-items:start}
+@media(min-width:850px){main{grid-template-columns:1fr 1fr}}
+.grid,.row{display:grid;gap:8px;align-items:center;margin:10px 0;grid-template-columns:1fr 1fr}
+.row{grid-template-columns:66px 1fr 1fr;font-size:14px;text-align:center;font-weight:bold}
+input,button{font:inherit;border-radius:11px;min-height:46px;color:inherit;padding:8px}
+input{width:100%;font-size:16px;border:1px solid #7d9990;background:#f8fbf9;text-align:right;font-weight:500}
+label{font-size:14px;font-weight:bold}
+label input{margin-top:5px}
+button{cursor:pointer;background:#dcfa96;border:none;font-weight:bold}
+button+button{background:#edf2ee}
+:focus-visible{outline:3px solid #0067bf;outline-offset:1px}
+[aria-invalid=true]{border:2px solid #a93a1d}
+p,footer,aside{font-size:14px;color:#47615b}
+output{display:block;background:#e7f6ee;padding:12px;border-radius:12px;white-space:pre-line;font-weight:600;line-height:1.8;font-size:15px}
+aside{text-align:center;border:1px dashed #92aaa1;border-radius:14px;padding:20px;margin:22px 0}
+footer{padding-bottom:18px}
+#demoNote{color:#873a13;font-weight:bold}
+</style>
+<a href="../game-tools/">← 게임 도구 모음</a>
+<header><strong>ZOOBA / FAN TOOLS</strong><h1>주바 성장 플래너</h1>다음 레벨까지 얼마나 더 필요할까요?</header>
+<noscript>계산하려면 자바스크립트를 켜 주세요.</noscript>
+<main>
+<section>
+<h2>01　레벨업 비용</h2>
+<p>게임 화면에서 확인한 단계별 잔여 비용을 입력하세요. 같은 비용을 두 번 더하지 않도록 이미 지불한 업그레이드는 빼 주세요.</p>
+<div class="grid"><button id="demo">가상 예시 보기</button><button id="reset">비용 초기화</button></div>
+<p id="demoNote" hidden>가상 예시 모드 · 실제 게임 수치가 아닙니다.</p>
+<div class="grid">
+<label>현재 레벨<input id="start" inputmode="numeric" value="1"></label>
+<label>목표 레벨<input id="end" inputmode="numeric" value="3"></label>
+<label>보유 캐릭터 토큰<input id="tokens" inputmode="numeric" value="0"></label>
+<label>보유 코인<input id="coins" inputmode="numeric" value="0"></label>
+</div>
+<p>레벨은 계산기 기준 1~99입니다. 토큰과 코인은 쉼표 없이 0 이상 9자리 이내 정수로 입력하세요.</p>
+<div class="row"><span>레벨</span><span>토큰</span><span>코인</span></div>
+<div id="steps"></div>
+<output id="answer" aria-live="polite"></output>
+</section>
+<section>
+<h2>02　캐릭터 비교</h2>
+<p>같은 레벨과 장비 조건에서 수치를 옮겨 적으세요. 피해량은 같은 종류의 공격을 기준으로 비교하세요.</p>
+<div class="grid">
+<label>A 캐릭터<input id="nameA" placeholder="이름" maxlength="24"></label>
+<label>B 캐릭터<input id="nameB" placeholder="이름" maxlength="24"></label>
+</div>
+<div id="stats"></div>
+<p>0부터 999999까지, 소수 둘째 자리까지 가능합니다. 입력한 항목끼리만 비교합니다.</p>
+<output id="comparison" aria-live="polite"></output>
+</section>
+</main>
+<aside>광고 영역 · 아직 연결되지 않음</aside>
+<footer>비공식 팬 도구입니다. <a href="https://wildlifestudios.com/games/zooba/news/introducing-the-zoo-drop/" rel="noreferrer">Wildlife Studios의 재화 안내</a>에서는 캐릭터 토큰과 아이템 업그레이드 토큰을 구분합니다. 이 계산기는 캐릭터 토큰만 사용합니다. 최신 단계별 가격과 스탯은 직접 입력하며 서버로 보내지 않습니다.</footer>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
+const fields=['체력','피해량','이동 속도'];
+const data=new Map();
+let example=false, saved;
+function make(row,id,label,value='',decimal=false){
+ const input=document.createElement('input');
+ input.id=id;input.value=value;input.inputMode=decimal?'decimal':'numeric';
+ input.setAttribute('aria-label',label);row.append(input);return input;
+}
+function row(parent,label){
+ const r=document.createElement('div');r.className='row';
+ const tag=document.createElement('span');tag.textContent=label;r.append(tag);
+ el(parent).append(r);return r;
+}
+fields.forEach((field,i)=>{
+ const r=row('stats',field);
+ for(const slot of ['A','B'])make(r,slot+i,slot+' '+field,'',true);
+});
+function read(id,type='cost'){
+ const field=el(id),s=field.value.trim();
+ const valid=type==='level'?/^[1-9]\d?$/.test(s):type==='stat'?/^\d{1,6}(\.\d{1,2})?$/.test(s)&&Number(s)<=999999:/^\d{1,9}$/.test(s);
+ field.setAttribute('aria-invalid',String(!valid&&(type==='level'||s!=='')));
+ return valid?Number(s):null;
+}
+function draw(){
+ const a=read('start','level'),b=read('end','level');
+ el('steps').replaceChildren();
+ if(a!==null&&b!==null)for(let i=a;i<b;i++){
+  const label=i+' → '+(i+1),r=row('steps',label);
+  if(!data.has(i))data.set(i,['','']);
+  ['토큰','코인'].forEach((key,k)=>{
+   const input=make(r,'cost'+i+'_'+k,label+' '+key,data.get(i)[k]);
+   input.oninput=()=>data.get(i)[k]=input.value;
+  });
+ }
+ calculate();
+}
+function calculate(){
+ const a=read('start','level'),b=read('end','level'),t=read('tokens'),c=read('coins');
+ const show=text=>el('answer').textContent=(example?'가상 예시 · ':'')+text;
+ if(a===null||b===null||a>b)return show('레벨은 1~99, 목표는 현재 이상으로 입력하세요.');
+ if(t===null||c===null)return show('보유량 두 칸에 0 이상 9자리 이내 정수를 입력하세요.');
+ let total=0,cost=0,reach=a;
+ for(let i=a;i<b;i++){
+  const x=read('cost'+i+'_0'),y=read('cost'+i+'_1');
+  if(x===null||y===null)return show(i+' → '+(i+1)+' 비용 두 칸에 0 이상 9자리 이내 정수를 입력하세요.');
+  total+=x;cost+=y;if(total<=t&&cost<=c)reach=i+1;
+ }
+ show('현재 보유량으로 레벨 '+reach+'까지 가능\n필요 토큰 '+fmt(total)+' · 부족 '+fmt(Math.max(0,total-t))+'\n필요 코인 '+fmt(cost)+' · 부족 '+fmt(Math.max(0,cost-c)));
+}
+function compare(){
+ const out=[],a=el('nameA').value.trim(),b=el('nameB').value.trim();
+ fields.forEach((field,i)=>{
+  const x=read('A'+i,'stat'),y=read('B'+i,'stat');
+  if(['A','B'].some(k=>el(k+i).getAttribute('aria-invalid')==='true'))out.push(field+': 범위와 소수 자릿수를 확인하세요.');
+  else if(x!==null&&y!==null)out.push(field+': '+(x===y?'동일':(x>y?'A '+a:'B '+b)+' 수치가 '+fmt(Math.abs(x-y))+' 더 큼'));
+  else if(x!==null||y!==null)out.push(field+': 반대쪽 수치도 입력하세요.');
+ });
+ el('comparison').textContent=out.join('\n')||'A와 B에 수치를 넣으면 차이가 표시됩니다.';
+}
+const ids=['start','end','tokens','coins'];
+function load(values,entries){
+ ids.forEach((id,i)=>el(id).value=values[i]);data.clear();
+ for(const [i,pair] of entries)data.set(i,pair);
+ el('demoNote').hidden=!example;el('demo').textContent=example?'내 입력으로 복귀':'가상 예시 보기';draw();
+}
+el('demo').onclick=()=>{
+ if(!example){
+  saved=[ids.map(id=>el(id).value),Array.from(data)];example=true;
+  load([1,3,12,600],[[1,[10,200]],[2,[15,500]]]);
+ }else{example=false;load(...saved);}
+};
+el('reset').onclick=()=>{if(example)el('demo').click();else load([1,3,0,0],[])};
+for(const id of ['start','end'])el(id).oninput=draw;
+for(const id of ['tokens','coins','steps'])el(id).oninput=calculate;
+for(const id of ['nameA','nameB','stats'])el(id).oninput=compare;
+draw();compare();
+</script>
+</html>

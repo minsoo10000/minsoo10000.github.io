@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Bullet Echo 빌드 비교 · 모드 코일 계산기</title>
+<meta name="description" content="불릿 에코의 모드 전후 DPS, 체력 소진 시간, 관통과 유효 사거리 차이를 비교하고 필요한 코일을 계산하세요.">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#5ce7cd;--b:#ffbf69;--line:#314044}
+body{margin:auto;padding:0 clamp(12px,4vw,38px) 50px;max-width:1060px;background:#0b1215;color:#f6faf9;font:16px/1.6 Pretendard,system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+a{color:var(--a);text-underline-offset:4px}
+nav,header,.row,.head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav{padding:16px 0;border-bottom:1px solid var(--line);font-size:14px}
+nav a{text-decoration:none;padding:10px 0}
+header{padding:32px 0 20px;background:radial-gradient(ellipse at right,#143434,transparent 60%)}
+small,p,summary,footer,aside{color:#b6c7ca;font-size:14px}
+small{display:block}
+strong,.a{color:var(--a)}
+.b{color:var(--b)}
+header strong{letter-spacing:.15em;font:700 15px monospace}
+h1,h2,p{margin:0}
+h1{font-size:clamp(27px,5vw,44px);letter-spacing:-.045em}
+h2{font-size:20px;letter-spacing:-.03em}
+svg{width:124px;margin-right:3%}
+section{border:1px solid var(--line);border-radius:18px;background:#121e22;padding:clamp(12px,2vw,24px);margin-top:14px;min-width:0}
+main{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.panel{display:grid;grid-template-columns:1.4fr 1fr 1fr;align-items:center;text-align:right;gap:10px 8px;margin:12px 0;font-size:15px}
+.panel>:nth-child(3n+1){text-align:left}
+input,button{font:inherit;color:inherit;background:#0b1417;border:1px solid #526366;border-radius:9px;padding:9px;min-height:46px;font-size:16px}
+input{min-width:0;width:100%;text-align:right}
+input:invalid{border-color:#ff9581}
+button,summary{cursor:pointer}
+button{font-size:14px;background:#203337}
+button:hover{border-color:var(--a)}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.row{margin-top:14px}
+.row input{max-width:46%}
+.meter{height:9px;border-radius:7px;background:#28393d;overflow:hidden;margin-bottom:10px}
+i{display:block;height:100%;background:currentColor;border-radius:7px}
+.big{font-weight:750;font-size:24px}
+#results{margin:14px 0}
+#results .panel{padding:14px 0;border-block:1px solid var(--line)}
+details{margin-top:14px}
+summary{padding:10px 0;color:var(--a)}
+.coils{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+label{font-size:15px}
+.coils input{margin-top:5px}
+aside{margin:20px 0;border:1px dashed #465659;border-radius:12px;padding:28px 8px;text-align:center}
+footer{padding-top:14px}
+footer a{display:inline-block;padding:11px 6px 11px 0}
+@media(max-width:790px){main{display:block}.coils{grid-template-columns:1fr 1fr}}
+@media(max-width:525px){svg{display:none}.panel{font-size:14px;gap:9px 5px;grid-template-columns:1.15fr 1fr 1fr}input{padding:7px 4px}header{padding:22px 0 14px}}
+</style>
+<nav><a href="../game-tools/">← 게임 도구 모음</a><span>비공식 팬 도구</span></nav>
+<header><div><strong>BULLET ECHO</strong><h1>빌드 비교실</h1><p>모드 교체 전후, 화력과 사거리의 차이를 확인하세요.</p></div>
+<svg viewBox="0 0 120 100" aria-hidden="true" fill="none" stroke="#487070"><path d="M60 3 103 26V74L60 97 17 74V26ZM60 3V97M17 26 103 74M17 74 103 26M60 24 84 37V63L60 76 36 63V37Z"/><path d="M60 12 84 37 94 69 60 80 19 73 41 40Z" stroke="#5ce7cd" fill="#5ce7cd22" stroke-width="2"/><path d="M60 20 97 29 77 60 60 93 35 65 28 32Z" stroke="#ffbf69" fill="#ffbf6922" stroke-width="2"/></svg></header>
+<noscript>계산하려면 자바스크립트를 켜 주세요.</noscript>
+<form id="lab" autocomplete="off">
+<main>
+<section>
+<div class="head"><h2>01　빌드 수치</h2><button id="copy" type="button">A → B 복사</button></div>
+<p>초깃값은 가상 예시예요. 게임 내 최종 수치나 실측값을 넣으세요. 레이더 점수는 초당 횟수가 아니에요.</p>
+<div class="panel" id="fields"><span>항목</span><b class="a">A · 기준</b><b class="b">B · 변경</b></div>
+<label class="row">목표 체력 (HP)<input required id="hp" type="number" inputmode="numeric" min="1" max="1000000" value="1500"></label>
+<small>피해·횟수·관통·거리는 소수 둘째 자리까지, 나머지는 정수로 입력하세요. 최대 100만, 초당 횟수는 최대 100입니다.</small>
+</section>
+<section>
+<h2>02　화력 비교</h2>
+<div id="results" role="status" aria-atomic="true"></div>
+<p>방어구가 없는 상대에게 매번 같은 피해를 주는 가정입니다. 관통과 사거리는 표시값만 비교하며 피해에 곱하지 않아요.</p>
+<details><summary>계산식과 적용 범위</summary>
+<p>순간 DPS = 1회 체력 피해 × 초당 공격 횟수. 한 탄창 피해 = 1회 피해 × 탄창 내 횟수. 필요 횟수는 목표 체력 ÷ 1회 피해를 올림합니다. 첫 타격은 0초, 소진 시간은 (필요 횟수 − 1) ÷ 초당 횟수입니다. 한 탄창을 넘으면 재장전 시간이 필요해 시간을 표시하지 않습니다. 다중 타격은 한 번의 공격에서 합산한 피해를 넣으세요. 빗나감·회복·스킬·거리 보정은 제외합니다. 표시는 소수 둘째 자리 반올림입니다.</p>
+</details>
+</section>
+</main>
+<section>
+<h2>03　모드 해금 코일</h2>
+<p>전설 등급부터 열리는 모드 한 줄을 계획해 보세요. 같은 클래스가 해금을 공유하므로 중복 비용은 제외하세요. 이미 연 단계나 계획에 없는 단계는 0을 입력하세요.</p>
+<div class="coils" id="costs"></div>
+<div id="budget" role="status"></div>
+</section>
+<div class="row"><p>이 페이지는 입력값을 별도로 저장하거나 전송하지 않습니다.</p><button type="reset">예시로 초기화</button></div>
+</form>
+<aside>광고 영역 · 아직 연결되지 않음</aside>
+<footer>
+<b>자료 기준 · 2026.12.17 확인</b>
+<p>ZeptoLab 안내에 따르면 방어구 관통은 체력과 방어구에 들어가는 피해 배분에 영향을 주며 장애물 관통과 다릅니다. 참고 문서에 배분 공식과 최신 영웅별 수치·모드 비용표가 없어 자동 추정하지 않습니다. 패치가 다르면 게임 화면을 우선하세요.</p>
+<a href="https://zepto.helpshift.com/hc/en/10-bullet-echo/faq/1035-shooting-and-the-field-of-view/">공식 도움말 · 사격과 관통 ↗</a>
+<a href="https://zepto.helpshift.com/hc/en/10-bullet-echo/faq/1528-gun-mods-explained/">모드와 코일 ↗</a>
+<a href="https://zepto.helpshift.com/hc/en/10-bullet-echo/faq/1155-gear/">장비와 레벨 ↗</a>
+</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const specs=[
+ ['d','1회 체력 피해',120,150,.01,.01],
+ ['f','초당 횟수',5,4.5,.01,.01,100],
+ ['m','탄창 횟수',16,12,1,1],
+ ['p','방어구 관통',20,22,0,.01],
+ ['r','유효 사거리',300,280,0,.01]
+];
+function box(id,name,v,min=0,step=1,max=1000000){
+ return '<input type="number" required inputmode="'+(step===1?'numeric':'decimal')+'" aria-label="'+name+'" id="'+id+'" min="'+min+'" step="'+step+'" max="'+max+'" value="'+v+'">';
+}
+for(const [id,name,a,b,...limits] of specs){
+ $('fields').insertAdjacentHTML('beforeend','<span>'+name+'</span>'+box(id+'A','A '+name,a,...limits)+box(id+'B','B '+name,b,...limits));
+}
+['보유 코일','다음 단계 비용','두 번째 비용','세 번째 비용'].forEach((s,i)=>{
+ $('costs').insertAdjacentHTML('beforeend','<label>'+s+box('c'+i,s,[110,50,90,0][i])+'</label>');
+});
+const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
+const delta=n=>(n>0?'+':'')+fmt(n/100);
+function stats(key){
+ const read=id=>Math.round($(id+key).valueAsNumber*100);
+ const d=read('d'),f=read('f'),m=$('m'+key).valueAsNumber;
+ const hits=Math.ceil($('hp').valueAsNumber*100/d);
+ const time=(hits-1)*100/f;
+ const dps=d*f/10000;
+ return {dps,burst:d*m/100,hits,time:hits>m?'재장전 필요':fmt(time)+'초',p:read('p'),r:read('r')};
+}
+function valid(node){
+ return [...node.querySelectorAll('input')].every(i=>i.validity.valid && (i.step!=='1'||Number.isInteger(i.valueAsNumber)) && /^\d+(?:\.\d{1,2})?$/.test(i.value));
+}
+function render(){
+ if(valid($('costs'))){
+ const [have,...fees]=[0,1,2,3].map(i=>$('c'+i).valueAsNumber);
+ const total=fees.reduce((a,b)=>a+b,0);
+ $('budget').textContent='총 '+fmt(total)+' 코일 · '+(have<total?'부족 ':'잔여 ')+fmt(Math.abs(have-total));
+ }else $('budget').textContent='코일은 각 칸에 0~100만 사이의 정수로 입력하세요.';
+ if(!valid(document.querySelector('main'))){
+ $('results').textContent='입력값을 확인하세요. 관통·사거리만 0이 가능합니다. 빈칸·지수 표기는 사용할 수 없어요. 소수는 0.5처럼 입력하세요.';return;
+ }
+ const a=stats('A'),b=stats('B'),max=Math.max(a.dps,b.dps);
+ const meter=(key,v)=>'<div class="row '+key.toLowerCase()+'"><b>'+key+' · 순간 DPS</b><span class="big">'+(v<.005?'0.01 미만':fmt(v))+'</span></div><div class="meter"><i class="'+key.toLowerCase()+'" style="width:'+100*v/max+'%"></i></div>';
+ const row=(title,x,y)=>'<span>'+title+'</span><b>'+x+'</b><b>'+y+'</b>';
+ const diff=Math.round((b.dps/a.dps-1)*10000)/100;
+ $('results').innerHTML=meter('A',a.dps)+meter('B',b.dps)+'<p>A 대비 B의 순간 DPS <strong>'+(diff>0?'+':'')+fmt(diff)+'%</strong></p><div class="panel">'+row('예상치','A','B')+row('한 탄창 피해',fmt(a.burst),fmt(b.burst))+row('필요 횟수',fmt(a.hits),fmt(b.hits))+row('체력 소진',a.time,b.time)+'</div><b>B − A</b>　관통 '+delta(b.p-a.p)+' · 사거리 '+delta(b.r-a.r);
+}
+$('lab').addEventListener('input',render);
+$('lab').addEventListener('submit',event=>event.preventDefault());
+$('lab').addEventListener('reset',()=>setTimeout(render,0));
+$('copy').onclick=()=>{for(const [id] of specs)$(id+'B').value=$(id+'A').value;render()};
+render();
+</script>
+</html>

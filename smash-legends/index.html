@@ -1,0 +1,82 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>스매시 레전드 콤보 계산기 | Game Tools</title><style>*{box-sizing:border-box}body{margin:auto;padding:24px clamp(14px,4vw,48px);max-width:1100px;background:#0b101b;color:#f3f6ff;font:16px/1.6 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}a{color:#a6ddff;text-underline-offset:4px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #303749;padding-bottom:16px;font-size:14px}header b{letter-spacing:.14em;color:#7af4ce}h1{font-size:clamp(30px,5vw,54px);line-height:1.18;letter-spacing:-.055em;margin:38px 0 12px}h2{letter-spacing:-.035em;font-size:22px;margin:0}p,footer{color:#bac6da;margin:0 0 22px}aside{border:1px dashed #39455b;color:#aab7cd;margin:32px 0;padding:15px;text-align:center;font-size:13px;border-radius:12px}:focus-visible{outline:3px solid #ffe589;outline-offset:3px}footer{font-size:14px}
+section,fieldset{min-width:0;margin:0;border:1px solid #35425d;border-radius:20px;padding:clamp(14px,3vw,26px);background:#141e30}section{background:linear-gradient(125deg,#1a303b,#241e40)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}.meter{background:#090e1a;border-radius:9px;height:10px;margin-top:6px}.meter i{display:block;height:100%;background:var(--c);border-radius:inherit}.a{--c:#7af4ce}.b{--c:#c1acff}strong,legend{color:var(--c);font-weight:750;font-size:21px}strong{display:block;font-size:clamp(22px,4vw,38px);font-variant-numeric:tabular-nums}small{color:#c2cde0}fieldset{padding-top:10px}legend{padding:0 8px;background:#141e30;border-radius:10px}
+.row{display:grid;grid-template-columns:1.4fr 1fr .8fr;gap:8px;align-items:center;border-bottom:1px solid #334259;padding:10px 0;font-size:14px}.row:last-child{border:0}.row>*{min-width:0}.row label{cursor:pointer;display:flex;align-items:center;min-height:44px;gap:6px}input{accent-color:var(--c);font:inherit}input[type=text]{font-size:16px;border-radius:9px;border:1px solid #506485;padding:10px 5px;background:#0a1221;color:white;width:100%;text-align:center;min-height:44px}input[type=checkbox]{margin:0;width:20px;height:20px;flex:none}input:disabled{opacity:.46}input[aria-invalid=true]{border-color:#ff9586;background:#42212c}.warn{font-size:14px;color:#ffb8ac;margin:0}
+button{color:white;background:#22324a;border:1px solid #506485;border-radius:12px;min-height:46px;font:inherit;padding:8px 14px;cursor:pointer}button:hover{border-color:#7af4ce}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}.actions a{padding:10px}h2+p{margin-top:10px}#summary:focus{outline:2px solid #ffe589}.note{font-size:14px;margin:16px 0 22px}
+@media(max-width:730px){#cards{grid-template-columns:1fr}.pair{gap:12px}.row{font-size:13px}section .pair{grid-template-columns:1fr}strong{display:inline;margin-left:10px}}
+</style></head><body><header><b>GAME TOOLS</b><a href="../game-tools/">전체 계산기</a></header>
+<main><h1>스매시 레전드<br>콤보 계산기</h1><p>두 빌드의 피해량을 비교하세요. 초기값은 실제 레전드 수치가 아닌 <b>가상 예시</b>입니다.</p>
+<noscript>계산하려면 자바스크립트를 켜주세요.</noscript>
+<section id="summary" tabindex="-1" aria-live="polite" aria-atomic="true"><h2 id="headline">예상 콤보 피해량</h2><div class="pair">
+<div class="a">빌드 A<strong id="totalA">—</strong><div class="meter" aria-hidden="true"><i id="barA"></i></div><small id="infoA"></small></div><div class="b">빌드 B<strong id="totalB">—</strong><div class="meter" aria-hidden="true"><i id="barB"></i></div><small id="infoB"></small></div>
+</div><small>막대 길이는 더 큰 피해량을 기준으로 표시합니다.</small></section>
+<p class="note">사용하지 않는 공격은 횟수를 0으로, 적용할 효과는 체크하세요. 피해는 0~99,999, 횟수와 중첩은 0~99의 정수, 증가율은 0~100%로 소수 둘째 자리까지 입력할 수 있습니다.</p>
+<div class="pair" id="cards"></div><div class="actions"><button id="copy" type="button">A를 B에 복사</button><button id="reset" type="button">예시로 초기화</button><a href="#summary">결과 보기 ↑</a></div>
+<h2>계산 방식과 한계</h2><p>기본 합계는 공격별 1타 피해에 해당 적중 횟수를 곱해 더합니다. 예상 피해는 기본 합계 × (1 + 선택한 증가율 합계 ÷ 100)입니다. 룬 증가율만 중첩 수를 곱합니다. 예를 들어 5%를 두 번 중첩하면 10%로 봅니다.</p>
+<p>모든 효과가 콤보 내내 유지된다는 가정입니다. 고정 추가 피해, 방어, 조건부 발동, 곱연산, 실제 장착 제한과 중첩 한도는 반영하지 않습니다. 입력 한도는 도구 자체 기준입니다. 각 빌드의 총합은 소수 둘째 자리로 반올림 후 비교합니다.</p>
+<p class="note">참고: <a href="https://smashlegends.com/ko/5-21tue-update-notes_kr/">공식 5월 21일 업데이트 노트</a>의 각인·룬 설명. 2026.12.17 확인 기준 과거 자료이며, 계산식은 공식 규칙이 아닙니다. 최신 수치는 게임에서 확인하세요.</p></main><aside aria-label="광고">광고 영역 · 아직 연결되지 않음</aside><footer>비공식 팬 도구 · 게임사와 제휴하지 않습니다.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const names=['일반 공격','스킬','궁극기','룬','각인','스펠'];
+const defaults={A:[100,3,200,1,400,1,5,2,0,0],B:[100,3,200,1,400,1,3,2,6,4]};
+const enabled={A:[true,false,false],B:[true,true,false]};
+const limits=[99999,99,99999,99,99999,99,100,99,100,100];
+const percent=i=>[6,8,9].includes(i);
+function field(k,i,name){
+ return '<input type="text" autocomplete="off" inputmode="'+(percent(i)?'decimal':'numeric')+'" id="'+k+i+'" aria-label="빌드 '+k+' '+name+'" aria-describedby="err'+k+'">';
+}
+function card(k){
+ let html='<fieldset class="'+k.toLowerCase()+'"><legend>빌드 '+k+'</legend><div class="row"><b>콤보 구성</b><span>1타 피해</span><span>횟수</span></div>';
+ names.forEach((name,j)=>{
+  if(j===3)html+='<div class="row"><b>효과 적용</b><span>증가율 %</span><span>중첩</span></div>';
+  html+='<div class="row">'+(j<3?'<span>'+name+'</span>'+field(k,2*j,name+' 1타 피해')+field(k,2*j+1,name+' 횟수'):
+   '<label><input type="checkbox" id="'+k+'on'+j+'" aria-label="빌드 '+k+' '+name+' 적용">'+name+'</label>'+field(k,j===3?6:j+4,name+' 증가율 %')+(j===3?field(k,7,'룬 중첩'):'<span>—</span>'))+'</div>';
+ });
+ return html+'<p class="warn" id="err'+k+'" role="alert"></p></fieldset>';
+}
+function parse(raw,i){
+ if(!(percent(i)?/^\d{1,3}(?:[.,]\d{1,2})?$/:/^\d{1,5}$/).test(raw))return null;
+ const v=Number(raw.replace(',','.'));
+ return v<=limits[i]?(percent(i)?Math.round(v*100):v):null;
+}
+function compute(v){
+ const base=v[0]*v[1]+v[2]*v[3]+v[4]*v[5], bp=v[6]*v[7]+v[8]+v[9];
+ return {hits:v[1]+v[3]+v[5],base,bp,cents:Math.floor((base*(10000+bp)+50)/100)};
+}
+const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
+function read(k){
+ let errors=[];
+ const values=limits.map((max,i)=>{
+  const node=$(k+i);
+  node.disabled=i>=6&&!$(k+'on'+(i<8?3:i-4)).checked;
+  const value=node.disabled?0:parse(node.value,i);
+  node.setAttribute('aria-invalid',String(value===null));
+  if(value===null)errors.push(node.getAttribute('aria-label')+': 0~'+fmt(max)+(percent(i)?' (소수 둘째 자리까지)':' 정수'));
+  return value;
+ });
+ $('err'+k).textContent=errors.join(' / ');
+ return errors.length?null:compute(values);
+}
+function update(){
+ const A=read('A'),B=read('B'),max=Math.max(A?.cents||0,B?.cents||0);
+ for(const [k,r] of Object.entries({A,B})){
+  $('total'+k).textContent=r?fmt(r.cents/100):'—';
+  $('bar'+k).style.width=(r&&max?r.cents*100/max:0)+'%';
+  $('info'+k).textContent=r?r.hits+'타 · 기본 '+fmt(r.base)+' · +'+fmt(r.bp/100)+'%':'입력값 확인';
+ }
+ const diff=A&&B?B.cents-A.cents:null;
+ $('headline').textContent=diff===null?'표시된 값을 수정하세요':diff===0?'두 빌드의 예상 피해가 같아요':(diff>0?'B':'A')+'의 예상 피해가 '+fmt(Math.abs(diff)/100)+' 더 높아요';
+}
+function init(copy){
+ for(const k of copy?['B']:['A','B']){
+  defaults[k].forEach((value,i)=>$(k+i).value=copy?$('A'+i).value:value);
+  enabled[k].forEach((value,i)=>$(k+'on'+(3+i)).checked=copy?$('Aon'+(3+i)).checked:value);
+ }
+ update();
+}
+$('cards').innerHTML=card('A')+card('B');
+$('cards').addEventListener('input',update);
+$('reset').onclick=()=>init(false);
+$('copy').onclick=()=>init(true);
+init(false);
+</script></body></html>
