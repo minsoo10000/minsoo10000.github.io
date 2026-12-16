@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Bullet Echo ビルド比較・MODコイル計算</title>
+<meta name="description" content="Bullet EchoのDPS、HPを削り切る時間、アーマー貫通、有効射程を比較し、MODの必要コイル数を計算できます。">
+<link rel="canonical" href="https://minsoo10000.github.io/ja/bullet-echo/">
+<link rel="alternate" hreflang="ko" href="https://minsoo10000.github.io/bullet-echo/">
+<link rel="alternate" hreflang="en" href="https://minsoo10000.github.io/en/bullet-echo/">
+<link rel="alternate" hreflang="ja" href="https://minsoo10000.github.io/ja/bullet-echo/">
+<link rel="alternate" hreflang="es" href="https://minsoo10000.github.io/es/bullet-echo/">
+<link rel="alternate" hreflang="pt-BR" href="https://minsoo10000.github.io/pt-br/bullet-echo/">
+<link rel="alternate" hreflang="x-default" href="https://minsoo10000.github.io/bullet-echo/">
+<style>
+.languages{display:flex;gap:2px 12px;flex-wrap:wrap;margin:10px 0 0}.languages a{padding:9px 2px;min-height:44px}.languages [aria-current]{font-weight:800;color:#f6faf9;text-decoration:underline}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#5ce7cd;--b:#ffbf69;--line:#314044}
+body{margin:auto;padding:0 clamp(12px,4vw,38px) 50px;max-width:1060px;background:#0b1215;color:#f6faf9;font:16px/1.6 Pretendard,system-ui,sans-serif;word-break:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+a{color:var(--a);text-underline-offset:4px}
+nav,header,.row,.head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav{padding:16px 0;border-bottom:1px solid var(--line);font-size:14px}
+nav a{text-decoration:none;padding:10px 0}
+header{padding:32px 0 20px;background:radial-gradient(ellipse at right,#143434,transparent 60%)}
+small,p,summary,footer,aside{color:#b6c7ca;font-size:14px}
+small{display:block}
+strong,.a{color:var(--a)}
+.b{color:var(--b)}
+header strong{letter-spacing:.15em;font:700 15px monospace}
+h1,h2,p{margin:0}
+h1{font-size:clamp(27px,5vw,44px);letter-spacing:-.045em}
+h2{font-size:20px;letter-spacing:-.03em}
+svg{width:124px;margin-right:3%}
+section{border:1px solid var(--line);border-radius:18px;background:#121e22;padding:clamp(12px,2vw,24px);margin-top:14px;min-width:0}
+main{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.panel{display:grid;grid-template-columns:1.4fr 1fr 1fr;align-items:center;text-align:right;gap:10px 8px;margin:12px 0;font-size:15px}
+.panel>:nth-child(3n+1){text-align:left}
+input,button{font:inherit;color:inherit;background:#0b1417;border:1px solid #526366;border-radius:9px;padding:9px;min-height:46px;font-size:16px}
+input{min-width:0;width:100%;text-align:right}
+input:invalid{border-color:#ff9581}
+button,summary{cursor:pointer}
+button{font-size:14px;background:#203337}
+button:hover{border-color:var(--a)}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.row{margin-top:14px}
+.row input{max-width:46%}
+.meter{height:9px;border-radius:7px;background:#28393d;overflow:hidden;margin-bottom:10px}
+i{display:block;height:100%;background:currentColor;border-radius:7px}
+.big{font-weight:750;font-size:24px}
+#results{margin:14px 0}
+#results .panel{padding:14px 0;border-block:1px solid var(--line)}
+details{margin-top:14px}
+summary{padding:10px 0;color:var(--a)}
+.coils{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+label{font-size:15px}
+.coils input{margin-top:5px}
+aside{margin:20px 0;border:1px dashed #465659;border-radius:12px;padding:28px 8px;text-align:center}
+footer{padding-top:14px}
+footer a{display:inline-block;padding:11px 6px 11px 0}
+@media(max-width:790px){main{display:block}.coils{grid-template-columns:1fr 1fr}}
+@media(max-width:525px){svg{display:none}.panel{font-size:14px;gap:9px 5px;grid-template-columns:1.15fr 1fr 1fr}input{padding:7px 4px}header{padding:22px 0 14px}}
+#locker input,#locker select{max-width:100%;width:auto;text-align:left}#locker select{min-height:46px;font:inherit;background:#0b1417;color:inherit}#locker .row{justify-content:flex-start}
+</style>
+<nav><a href="../game-tools/">← ゲームツール</a><span>非公式ファンツール</span></nav>
+<div class="languages" role="navigation" aria-label="言語"><a href="../../bullet-echo/" lang="ko" hreflang="ko">한국어</a><a href="../../en/bullet-echo/" lang="en" hreflang="en">English</a><a href="../../ja/bullet-echo/" lang="ja" hreflang="ja" aria-current="page">日本語</a><a href="../../es/bullet-echo/" lang="es" hreflang="es">Español</a><a href="../../pt-br/bullet-echo/" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></div>
+<header><div><strong>BULLET ECHO</strong><h1>ビルド比較</h1><p>MODの付け替えで火力や射程がどう変わるか確認しましょう。</p></div>
+<svg viewBox="0 0 120 100" aria-hidden="true" fill="none" stroke="#487070"><path d="M60 3 103 26V74L60 97 17 74V26ZM60 3V97M17 26 103 74M17 74 103 26M60 24 84 37V63L60 76 36 63V37Z"/><path d="M60 12 84 37 94 69 60 80 19 73 41 40Z" stroke="#5ce7cd" fill="#5ce7cd22" stroke-width="2"/><path d="M60 20 97 29 77 60 60 93 35 65 28 32Z" stroke="#ffbf69" fill="#ffbf6922" stroke-width="2"/></svg></header>
+<noscript>計算するにはJavaScriptを有効にしてください。</noscript>
+<form id="lab" autocomplete="off">
+<main>
+<section>
+<div class="head"><h2>01　ビルドの数値</h2><button id="copy" type="button">A → Bにコピー</button></div>
+<p>初期値は架空の例です。ゲーム内の最終数値または実測値を入力してください。レーダーチャートの評価値は毎秒の発射数ではありません。</p>
+<div class="panel" id="fields"><span>項目</span><b class="a">A · 基準</b><b class="b">B · 変更後</b></div>
+<small>任意項目。最後の発射からリロード後の最初の発射までの実測値を使います。通常の射撃間隔は使いません。</small><label class="row">目標HP<input required id="hp" type="number" inputmode="numeric" min="1" max="1000000" value="1500"></label>
+<small>ダメージ、毎秒の発射数、貫通、射程は小数第2位まで、ほかは整数で入力してください。上限は100万、毎秒の発射数は100です。</small>
+</section>
+<section>
+<h2>02　火力の比較</h2>
+<div id="results" role="status" aria-atomic="true"></div>
+<p>装甲のない相手に毎回同じダメージを与える想定です。貫通と射程は入力値の差だけを表示し、ダメージには反映しません。</p>
+<details><summary>計算式と前提</summary>
+<p>瞬間DPS = 1発のHPダメージ × 毎秒の発射数。1マガジンのダメージ = 1発のダメージ × 装弾数。必要弾数は目標HP ÷ 1発のダメージを切り上げます。最初の命中は0秒、HPを削り切る時間は（必要弾数 − 1）÷ 毎秒の発射数です。リロードが必要なら、間隔を入力した場合に合計時間を表示します。多段攻撃は1回分の合計ダメージを入力してください。外れ、回復、スキル、距離補正は考慮しません。表示は小数第2位に丸めます。</p>
+</details>
+</section>
+</main>
+<section>
+<h2>03　MOD解放コイル</h2>
+<p>レジェンドランクで利用できるMODの解放ルートを1本計画できます。解放は同じクラス内で共有されます。解放済みや対象外の段階は0を入力してください。</p>
+<div class="coils" id="costs"></div>
+<div id="budget" role="status"></div>
+</section>
+<div class="row"><p>入力値は自動保存・送信されません。</p><button type="reset">サンプルに戻す</button></div>
+</form>
+<section id="locker"><h2>ブラウザー内の保存済みビルド</h2><p>名前とビルドはこのブラウザー内に保存されます。共有リンクに含まれるのは数値だけです。共有してよい数値のみ入力してください。</p>
+<div class="row"><label>名前 <input type="text" id="saveName" maxlength="40"></label><button id="saveBuild">保存</button><button id="shareBuild">リンクをコピー</button></div>
+<div class="row"><select id="builds" aria-label="ブラウザー内の保存済みビルド"></select><button id="loadBuild">読込</button><button id="deleteBuild">削除</button></div><p id="buildStatus" role="status"></p></section>
+<section><h2>計算例（架空の数値）</h2><p>120ダメージ × 毎秒5発 = 瞬間DPS600。HP1,500には13発必要で、最初の命中から最後まで2.4秒です。</p><details><summary>リロードを含めると？</summary><p>マガジンを交換するたびに、最後の発射から次の最初の発射までの間隔を加えます。継続DPSは1マガジンのダメージを、マガジン内の射撃間隔の合計とリロード間隔の和で割った値です。装甲の計算式やスキル効果は含みません。</p></details></section>
+<aside>広告枠 · 未接続</aside>
+<footer>
+<b>参考資料 · 2026年12月17日確認</b>
+<p>ZeptoLabによると、アーマー貫通はHPと装甲に入るダメージの配分に影響し、障害物貫通とは異なります。参考資料に配分式、最新のヒーロー数値、MOD費用の一覧はないため推定しません。バージョンが異なる場合はゲーム内の表示を優先してください。</p>
+<a href="https://zepto.helpshift.com/hc/en/10-bullet-echo/faq/1035-shooting-and-the-field-of-view/">公式ヘルプ · 射撃と貫通 ↗</a>
+<a href="https://zepto.helpshift.com/hc/en/10-bullet-echo/faq/1528-gun-mods-explained/">MODとコイル ↗</a>
+<a href="https://zepto.helpshift.com/hc/en/10-bullet-echo/faq/1155-gear/">装備とレベル ↗</a>
+<br><a href="../privacy/">プライバシー</a></footer>
+<script>
+'use strict';
+const ntext=["リロード間隔（秒）", "任意項目。最後の発射からリロード後の最初の発射までの実測値を使います。通常の射撃間隔は使いません。", "継続DPS", "ブラウザー内の保存済みビルド", "名前", "保存", "読込", "削除", "リンクをコピー", "名前とビルドはこのブラウザー内に保存されます。共有リンクに含まれるのは数値だけです。共有してよい数値のみ入力してください。", "保存しました。", "削除しました。", "読み込みました。", "リンクをコピーしました。", "入力値、ブラウザーの保存領域、クリップボードへのアクセスを確認してください。", "共有された数値を読み込みました。", "共有リンクが無効です。", "プライバシー", "計算例（架空の数値）", "120ダメージ × 毎秒5発 = 瞬間DPS600。HP1,500には13発必要で、最初の命中から最後まで2.4秒です。", "リロードを含めると？", "マガジンを交換するたびに、最後の発射から次の最初の発射までの間隔を加えます。継続DPSは1マガジンのダメージを、マガジン内の射撃間隔の合計とリロード間隔の和で割った値です。装甲の計算式やスキル効果は含みません。"];
+const $=id=>document.getElementById(id);
+const specs=[
+ ['d','1発のHPダメージ',120,150,.01,.01],
+ ['f','毎秒の発射数',5,4.5,.01,.01,100],
+ ['m','装弾数',16,12,1,1],
+ ['p','アーマー貫通',20,22,0,.01],
+ ['r','有効射程',300,280,0,.01]
+];
+function box(id,name,v,min=0,step=1,max=1000000){
+ return '<input type="number" '+(id.startsWith('l')?'':'required ')+'inputmode="'+(step===1?'numeric':'decimal')+'" aria-label="'+name+'" id="'+id+'" min="'+min+'" step="'+step+'" max="'+max+'" value="'+v+'">';
+}
+specs.push(['l',ntext[0],'','',.01,.01,600]);
+for(const [id,name,a,b,...limits] of specs){
+ $('fields').insertAdjacentHTML('beforeend','<span>'+name+'</span>'+box(id+'A','A '+name,a,...limits)+box(id+'B','B '+name,b,...limits));
+}
+['所持コイル','次の段階の費用','2段階目の費用','3段階目の費用'].forEach((s,i)=>{
+ $('costs').insertAdjacentHTML('beforeend','<label>'+s+box('c'+i,s,[110,50,90,0][i])+'</label>');
+});
+const fmt=n=>n.toLocaleString('ja-JP',{maximumFractionDigits:2});
+const delta=n=>(n>0?'+':'')+fmt(n/100);
+function stats(key){
+ const read=id=>Math.round($(id+key).valueAsNumber*100);
+ const d=read('d'),f=read('f'),m=$('m'+key).valueAsNumber;
+ const hits=Math.ceil($('hp').valueAsNumber*100/d);
+ const gap=read('l'),reloads=Math.floor((hits-1)/m);
+ const time=(hits-1-reloads)*100/f+reloads*(Number.isFinite(gap)?gap/100:0);
+ const dps=d*f/10000;
+ return {dps,burst:d*m/100,hits,sustain:Number.isFinite(gap)?fmt(d*m/((m-1)*10000/f+gap)):"—",time:hits>m&&!Number.isFinite(gap)?'要リロード':fmt(time)+'秒',p:read('p'),r:read('r')};
+}
+function valid(node){
+ return [...node.querySelectorAll('input')].every(i=>i.validity.valid && (i.id.startsWith('l')&&i.value==='' ||  (i.step!=='1'||Number.isInteger(i.valueAsNumber)) && /^\d+(?:\.\d{1,2})?$/.test(i.value)));
+}
+function render(){
+ if(valid($('costs'))){
+ const [have,...fees]=[0,1,2,3].map(i=>$('c'+i).valueAsNumber);
+ const total=fees.reduce((a,b)=>a+b,0);
+ $('budget').textContent='合計 '+fmt(total)+' コイル · '+(have<total?'不足 ':'残り ')+fmt(Math.abs(have-total));
+ }else $('budget').textContent='各コイル欄に0〜100万の整数を入力してください。';
+ if(!valid(document.querySelector('main'))){
+ $('results').textContent='入力を確認してください。0にできるのは貫通と射程だけです。空欄や指数表記は使えません。小数は0.5のように入力してください。';return;
+ }
+ const a=stats('A'),b=stats('B'),max=Math.max(a.dps,b.dps);
+ const meter=(key,v)=>'<div class="row '+key.toLowerCase()+'"><b>'+key+' · 瞬間DPS</b><span class="big">'+(v<.005?'0.01未満':fmt(v))+'</span></div><div class="meter"><i class="'+key.toLowerCase()+'" style="width:'+100*v/max+'%"></i></div>';
+ const row=(title,x,y)=>'<span>'+title+'</span><b>'+x+'</b><b>'+y+'</b>';
+ const diff=Math.round((b.dps/a.dps-1)*10000)/100;
+ $('results').innerHTML=meter('A',a.dps)+meter('B',b.dps)+'<p>瞬間DPSの変化（A → B） <strong>'+(diff>0?'+':'')+fmt(diff)+'%</strong></p><div class="panel">'+row('推定値','A','B')+row(ntext[2],a.sustain,b.sustain)+row('1マガジンのダメージ',fmt(a.burst),fmt(b.burst))+row('必要弾数',fmt(a.hits),fmt(b.hits))+row('HPを削り切る時間',a.time,b.time)+'</div><b>B − A</b>　貫通 '+delta(b.p-a.p)+' · 射程 '+delta(b.r-a.r);
+}
+$('lab').addEventListener('input',render);
+$('lab').addEventListener('submit',event=>event.preventDefault());
+$('lab').addEventListener('reset',()=>setTimeout(render,0));
+$('copy').onclick=()=>{for(const [id] of specs)$(id+'B').value=$(id+'A').value;render()};
+const announce=s=>{$('buildStatus').textContent=ntext[s]};
+const inputs=[...document.querySelectorAll('main input')];
+const key='bullet-echo-builds-v1';
+function validated(v){
+ return Array.isArray(v)&&v.length===inputs.length&&v.every((s,i)=>{
+  if(typeof s!=='string'||s.length>14)return false;
+  const field=inputs[i].cloneNode();
+  field.value=s;
+  return field.value===s&&field.validity.valid&&
+   (s===''&&!field.required||/^\d+(?:\.\d{1,2})?$/.test(s)&&(field.step!=='1'||Number.isInteger(field.valueAsNumber)));
+ });
+}
+function readBuilds(){
+ const raw=localStorage.getItem(key);
+ if(raw&&raw.length>12000)throw new Error('limit');
+ const records=raw?JSON.parse(raw):[];
+ if(!Array.isArray(records)||records.length>12||!records.every(x=>x&&typeof x.id==='string'&&/^[0-9a-f-]{36}$/.test(x.id)&&typeof x.n==='string'&&x.n.length<=40&&x.n.trim()&&validated(x.v))||new Set(records.map(x=>x.id)).size!==records.length)throw new Error('invalid');
+ return records;
+}
+function selection(){
+ const selected=!!$('builds').value;
+ $('loadBuild').disabled=!selected;
+ $('deleteBuild').disabled=!selected||!navigator.locks?.request;
+}
+function list(records,selected=$('builds').value){
+ $('builds').replaceChildren(new Option('—',''),...records.map(x=>new Option(x.n,x.id)));
+ $('builds').value=records.some(x=>x.id===selected)?selected:'';
+ selection();
+}
+$('builds').addEventListener('change',selection);
+addEventListener('storage',e=>{if(e.key===key||e.key===null){try{list(readBuilds())}catch{list([])}}});
+
+function apply(values){inputs.forEach((f,i)=>{f.value=values[i]});render()}
+const take=()=>inputs.map(f=>f.value);
+const safe=fn=>async()=>{try{await fn()}catch{announce(14)}};
+const mutate=fn=>{
+ if(!navigator.locks?.request)throw new Error('locking unavailable');
+ return navigator.locks.request(key,()=>fn(readBuilds()));
+};
+const write=records=>localStorage.setItem(key,JSON.stringify(records));
+$('saveBuild').onclick=safe(async()=>{
+ const v=take(),n=$('saveName').value.trim();
+ if(!validated(v)||!n||n.length>40)throw new Error('invalid');
+ await mutate(records=>{
+  if(records.length>=12)throw new Error('limit');
+  const id=crypto.randomUUID();
+  records.push({id,n,v});write(records);list(records,id);announce(10);
+ });
+});
+$('loadBuild').onclick=safe(()=>{
+ const id=$('builds').value,record=readBuilds().find(x=>x.id===id);
+ if(!record)throw new Error('missing');
+ apply(record.v);announce(12);
+});
+$('deleteBuild').onclick=safe(async()=>{
+ const id=$('builds').value;
+ await mutate(records=>{
+  const next=records.filter(x=>x.id!==id);
+  if(next.length===records.length)throw new Error('missing');
+  write(next);list(next,'');announce(11);
+ });
+});
+$('shareBuild').onclick=async()=>{
+ try{
+ const v=take();if(!validated(v))throw new Error('invalid');
+ const u=new URL(location.href);u.search='';u.hash='build='+encodeURIComponent(JSON.stringify(v));
+ await navigator.clipboard.writeText(u.href);announce(13);
+ }catch{announce(14)}
+};
+try{list(readBuilds())}catch{list([])}
+function shared(){
+if(!location.hash.startsWith('#build='))return;
+ try{
+ const h=location.hash;if(h.length>600)throw new Error('limit');
+ const v=JSON.parse(decodeURIComponent(h.slice(7)));if(!validated(v))throw new Error('invalid');
+ apply(v);announce(15);
+ }catch{announce(16)}
+}
+addEventListener('hashchange',shared);
+shared();render();
+
+</script>
+</html>

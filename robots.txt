@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://minsoo10000.github.io/sitemap.xml

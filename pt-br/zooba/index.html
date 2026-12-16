@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zooba | Custos de evolução e comparação de personagens</title>
+<meta name="description" content="Calcule as fichas e moedas que faltam para evoluir no Zooba, estime o tempo até o objetivo e compare vida, dano e velocidade.">
+<link rel="canonical" href="https://minsoo10000.github.io/pt-br/zooba/">
+<link rel="alternate" hreflang="ko" href="https://minsoo10000.github.io/zooba/">
+<link rel="alternate" hreflang="en" href="https://minsoo10000.github.io/en/zooba/">
+<link rel="alternate" hreflang="ja" href="https://minsoo10000.github.io/ja/zooba/">
+<link rel="alternate" hreflang="es" href="https://minsoo10000.github.io/es/zooba/">
+<link rel="alternate" hreflang="pt-BR" href="https://minsoo10000.github.io/pt-br/zooba/">
+<link rel="alternate" hreflang="x-default" href="https://minsoo10000.github.io/zooba/">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:auto;padding:18px clamp(12px,3vw,34px);max-width:1050px;color:#103c34;background:#f6f6ee;font:16px/1.55 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+a{color:#06604d;text-underline-offset:4px}
+header{margin:18px 0;background:#113f39;border-radius:25px;padding:26px;color:white;position:relative;isolation:isolate;overflow:hidden}
+header:after{content:"";position:absolute;right:-45px;top:-40px;width:200px;height:200px;border-radius:50%;background:repeating-radial-gradient(circle,#226056 0 12px,transparent 12px 26px);z-index:-1}
+strong{color:#daff86;letter-spacing:2px;font-size:14px}
+h1,h2,p{margin:0 0 12px}h1{font-size:clamp(25px,4vw,38px);margin:6px 0}h2{font-size:21px}
+section{background:white;padding:clamp(14px,2vw,25px);border-radius:21px;border:1px solid #dae5dd}
+main{display:grid;gap:16px;align-items:start}
+@media(min-width:850px){main{grid-template-columns:1fr 1fr}}
+.grid,.row{display:grid;gap:8px;align-items:center;margin:10px 0;grid-template-columns:1fr 1fr}
+.row{grid-template-columns:minmax(62px,.8fr) 1fr 1fr;font-size:14px;text-align:center;font-weight:bold}
+input,button{font:inherit;border-radius:11px;min-height:46px;color:inherit;padding:8px}
+input{width:100%;font-size:16px;border:1px solid #7d9990;background:#f8fbf9;text-align:right;font-weight:500}
+label{font-size:14px;font-weight:bold}
+label input{margin-top:5px}
+button{cursor:pointer;background:#dcfa96;border:none;font-weight:bold}
+button+button{background:#edf2ee}
+:focus-visible{outline:3px solid #0067bf;outline-offset:1px}
+[aria-invalid=true]{border:2px solid #a93a1d}
+p,footer,aside{font-size:14px;color:#47615b}
+output{display:block;background:#e7f6ee;padding:12px;border-radius:12px;white-space:pre-line;font-weight:600;line-height:1.8;font-size:15px}
+aside{text-align:center;border:1px dashed #92aaa1;border-radius:14px;padding:20px;margin:22px 0}
+footer{padding-bottom:18px}
+#demoNote{color:#873a13;font-weight:bold}
+[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}</style>
+<a href="../game-tools/">← Ferramentas de jogos</a>
+
+<nav aria-label="Idiomas" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px"><a href="../../zooba/" lang="ko" hreflang="ko" style="display:inline-flex;align-items:center;min-height:44px">한국어</a><a href="../../en/zooba/" lang="en" hreflang="en" style="display:inline-flex;align-items:center;min-height:44px">English</a><a href="../../ja/zooba/" lang="ja" hreflang="ja" style="display:inline-flex;align-items:center;min-height:44px">日本語</a><a href="../../es/zooba/" lang="es" hreflang="es" style="display:inline-flex;align-items:center;min-height:44px">Español</a><a href="../../pt-br/zooba/" lang="pt-BR" hreflang="pt-BR" style="display:inline-flex;align-items:center;min-height:44px" aria-current="page">Português (Brasil)</a></nav>
+<header><strong>ZOOBA / FERRAMENTAS DE FÃS</strong><h1>Planejador de evolução do Zooba</h1>Quanto falta para subir de nível?</header>
+<noscript>Ative o JavaScript para usar a calculadora.</noscript>
+<main>
+<section>
+<h2>01　Custos de evolução</h2>
+<p>Digite os custos restantes de cada etapa conforme o jogo. Não inclua as melhorias já pagas.</p>
+<div class="grid"><button id="demo">Ver exemplo fictício</button><button id="reset">Zerar custos</button></div>
+<p id="demoNote" hidden>Exemplo fictício · Os valores não são do jogo.</p>
+<div class="grid">
+<label>Nível atual<input id="start" inputmode="numeric" value="1"></label>
+<label>Nível desejado<input id="end" inputmode="numeric" value="3"></label>
+<label>Fichas de personagem em mãos<input id="tokens" inputmode="numeric" value="0"></label>
+<label>Moedas em mãos<input id="coins" inputmode="numeric" value="0"></label>
+</div>
+<p>A calculadora aceita níveis de 1 a 99. Digite fichas e moedas como números inteiros de até 9 dígitos, sem separadores.</p>
+<div class="row"><span>Nível</span><span>Fichas</span><span>Moedas</span></div>
+<div id="steps"></div>
+<output id="answer" aria-live="polite"></output>
+<h3>Dias até o objetivo</h3><p>Digite quanto ganha em média por dia em números inteiros. A estimativa pressupõe que você acumula os dois recursos ao mesmo tempo.</p><div class="grid">
+<label>Fichas de personagem por dia<input id="dailyT" inputmode="numeric" value="0"></label>
+<label>Moedas por dia<input id="dailyC" inputmode="numeric" value="0"></label></div><output id="eta" aria-live="polite"></output><h3>Salvar e compartilhar planos</h3><p>Salve até cinco planos neste navegador. Quem receber o link pode ver os valores da calculadora, mas não o nome do plano. Confira a URL antes de compartilhar.</p>
+<div class="grid"><label>Nome do plano<input id="planName" maxlength="36"></label><button id="savePlan">Salvar plano</button></div>
+<label>Planos salvos<select id="savedPlans" style="width:100%;min-height:46px"></select></label>
+<div class="grid"><button id="loadPlan">Carregar</button><button id="deletePlan">Excluir</button>
+<button id="sharePlan">Copiar link</button><button id="importPlan" hidden>Carregar plano compartilhado</button></div>
+<label id="shareField" hidden>Link para copiar manualmente<input id="shareURL" readonly></label><output id="planStatus" aria-live="polite" hidden></output>
+</section>
+<section>
+<h2>02　Comparação de personagens</h2>
+<p>Copie os atributos no mesmo nível e com equipamento equivalente. Compare o dano do mesmo tipo de ataque.</p>
+<div class="grid">
+<label>Personagem A<input id="nameA" placeholder="Nome" maxlength="24"></label>
+<label>Personagem B<input id="nameB" placeholder="Nome" maxlength="24"></label>
+</div>
+<div id="stats"></div>
+<p>Digite de 0 a 999999, com até duas casas decimais. Só os campos preenchidos nos dois lados são comparados.</p>
+<output id="comparison" aria-live="polite"></output>
+</section>
+</main>
+<section style="margin-top:16px"><h2>Exemplo e guia</h2><p>Exemplo fictício, não são valores do jogo: se você precisa de 25 fichas e 700 moedas e tem 12 fichas e 600 moedas, faltam 13 fichas e 100 moedas. Com 5 fichas e 50 moedas ao dia, você junta os dois recursos em 3 dias.</p><h3>Que valores devo inserir?</h3><p>Informe o nível atual e o desejado, as fichas de personagem e as moedas em mãos. Não há tabela completa de custos atuais; use o valor a pagar exibido no jogo. Digite zero apenas quando não precisar daquele recurso.</p></section>
+<aside>Espaço publicitário · Ainda não conectado</aside>
+<footer>Ferramenta de fãs não oficial. <a href="https://wildlifestudios.com/games/zooba/news/introducing-the-zoo-drop/" rel="noreferrer">O guia de recursos da Wildlife Studios</a> distingue fichas de personagem de fichas de melhoria de itens. A calculadora usa apenas fichas de personagem. Digite à mão os custos e atributos atuais; os dados não são enviados a nenhum servidor. <a href="../privacy/">Privacidade</a></footer>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString(document.documentElement.lang,{maximumFractionDigits:2});
+const fields=['Vida','Dano','Velocidade'];
+const data=new Map();
+let example=false, saved;
+function make(row,id,label,value='',decimal=false){
+ const input=document.createElement('input');
+ input.id=id;input.value=value;input.inputMode=decimal?'decimal':'numeric';
+ input.setAttribute('aria-label',label);row.append(input);return input;
+}
+function row(parent,label){
+ const r=document.createElement('div');r.className='row';
+ const tag=document.createElement('span');tag.textContent=label;r.append(tag);
+ el(parent).append(r);return r;
+}
+fields.forEach((field,i)=>{
+ const r=row('stats',field);
+ for(const slot of ['A','B'])make(r,slot+i,slot+' '+field,'',true);
+});
+function read(id,type='cost'){
+ const field=el(id),s=type==='stat'?field.value.trim().replace(',','.'):field.value.trim();
+ const valid=type==='level'?/^[1-9]\d?$/.test(s):type==='stat'?/^\d{1,6}(\.\d{1,2})?$/.test(s)&&Number(s)<=999999:/^\d{1,9}$/.test(s);
+ field.setAttribute('aria-invalid',String(!valid&&(type==='level'||s!=='')));
+ return valid?Number(s):null;
+}
+function draw(){
+ const a=read('start','level'),b=read('end','level');
+ el('steps').replaceChildren();
+ if(a!==null&&b!==null)for(let i=a;i<b;i++){
+  const label=i+' → '+(i+1),r=row('steps',label);
+  if(!data.has(i))data.set(i,['','']);
+  ['Fichas','Moedas'].forEach((key,k)=>{
+   const input=make(r,'cost'+i+'_'+k,label+' '+key,data.get(i)[k]);
+   input.oninput=()=>data.get(i)[k]=input.value;
+  });
+ }
+ calculate();
+}
+function calculate(){
+ const a=read('start','level'),b=read('end','level'),t=read('tokens'),c=read('coins');
+ const show=text=>el('answer').textContent=(example?'Exemplo fictício · ':'')+text;
+ if(a===null||b===null||a>b)return show('Digite níveis de 1 a 99. O nível desejado não pode ser menor que o atual.');
+ if(t===null||c===null)return show('Digite um número inteiro de até 9 dígitos em cada saldo.');
+ let total=0,cost=0,reach=a;
+ for(let i=a;i<b;i++){
+  const x=read('cost'+i+'_0'),y=read('cost'+i+'_1');
+  if(x===null||y===null)return show(i+' → '+(i+1)+': Digite um número inteiro de até 9 dígitos em cada campo de custo.');
+  total+=x;cost+=y;if(total<=t&&cost<=c)reach=i+1;
+ }
+ show('Nível que você pode alcançar com seu saldo: '+reach+'\nFichas necessárias: '+fmt(total)+' · Faltam: '+fmt(Math.max(0,total-t))+'\nMoedas necessárias: '+fmt(cost)+' · Faltam: '+fmt(Math.max(0,cost-c)));
+}
+function compare(){
+ const out=[],a=el('nameA').value.trim(),b=el('nameB').value.trim();
+ fields.forEach((field,i)=>{
+  const x=read('A'+i,'stat'),y=read('B'+i,'stat');
+  if(['A','B'].some(k=>el(k+i).getAttribute('aria-invalid')==='true'))out.push(field+': Confira o intervalo e o número de casas decimais.');
+  else if(x!==null&&y!==null)out.push(field+': '+(x===y?'Igual':(x>y?'A '+a:'B '+b)+' tem vantagem de '+fmt(Math.abs(x-y))+''));
+  else if(x!==null||y!==null)out.push(field+': Digite também o valor do outro personagem.');
+ });
+ el('comparison').textContent=out.join('\n')||'Digite valores para A e B para ver a diferença.';
+}
+const ids=['start','end','tokens','coins'];
+function load(values,entries){
+ ids.forEach((id,i)=>el(id).value=values[i]);data.clear();
+ for(const [i,pair] of entries)data.set(i,pair);
+ el('demoNote').hidden=!example;el('demo').textContent=example?'Voltar aos meus dados':'Ver exemplo fictício';draw();
+}
+el('demo').onclick=()=>{
+ if(!example){
+  saved=[ids.map(id=>el(id).value),Array.from(data)];example=true;
+  load([1,3,12,600],[[1,[10,200]],[2,[15,500]]]);
+ }else{example=false;load(...saved);}
+};
+el('reset').onclick=()=>{if(example)el('demo').click();else load([1,3,0,0],[])};
+for(const id of ['start','end'])el(id).oninput=draw;
+for(const id of ['tokens','coins','steps'])el(id).oninput=calculate;
+for(const id of ['nameA','nameB','stats'])el(id).oninput=compare;
+draw();compare();
+const msg=["Dias até o objetivo", "Fichas de personagem por dia", "Moedas por dia", "Digite quanto ganha em média por dia em números inteiros. A estimativa pressupõe que você acumula os dois recursos ao mesmo tempo.", "Prazo estimado: {n} dias", "Preencha os custos e os dois ganhos diários primeiro.", "Não dá para estimar se você não ganha diariamente um recurso que ainda falta.", "Salvar e compartilhar planos", "Salve até cinco planos neste navegador. Quem receber o link pode ver os valores da calculadora, mas não o nome do plano. Confira a URL antes de compartilhar.", "Nome do plano", "Salvar plano", "Planos salvos", "Carregar", "Excluir", "Copiar link", "Carregar plano compartilhado", "Link para copiar manualmente", "Preencha os custos e saldos e saia do modo de exemplo.", "Este navegador não conseguiu salvar o plano.", "Digite um nome. Você pode salvar até cinco planos.", "Plano salvo.", "Plano carregado.", "Plano excluído.", "Link copiado.", "Copie o link abaixo.", "Não foi encontrado um plano compartilhado válido.", "Calcule as fichas e moedas que faltam para evoluir no Zooba, estime o tempo até o objetivo e compare vida, dano e velocidade.", "Exemplo e guia", "Exemplo fictício, não são valores do jogo: se você precisa de 25 fichas e 700 moedas e tem 12 fichas e 600 moedas, faltam 13 fichas e 100 moedas. Com 5 fichas e 50 moedas ao dia, você junta os dois recursos em 3 dias.", "Que valores devo inserir?", "Informe o nível atual e o desejado, as fichas de personagem e as moedas em mãos. Não há tabela completa de custos atuais; use o valor a pagar exibido no jogo. Digite zero apenas quando não precisar daquele recurso.", "Privacidade", "A lista de planos mudou em outra aba. Escolha um plano na lista atualizada."];
+const daily=['dailyT','dailyC'];
+const storageKey='zooba-plans-v1';
+const feedback=i=>{el('planStatus').hidden=false;el('planStatus').textContent=msg[i]};
+const number=n=>Number.isSafeInteger(n)&&n>=0&&n<=999999999;
+const level=n=>number(n)&&n>0&&n<=99;
+const pair=p=>Array.isArray(p)&&p.length===2&&p.every(number);
+const schema=p=>Array.isArray(p)&&p.length===7&&p[0]===1&&level(p[1])&&level(p[2])&&p[2]>=p[1]&&pair(p[3])&&pair(p[4])&&Array.isArray(p[5])&&p[5].length===p[2]-p[1]&&p[5].every(pair)&&p[6]===0;
+function capture(){
+ const a=read('start','level'),b=read('end','level');
+ if(a===null||b===null||b<a)return null;
+ const v=[1,a,b,['tokens','coins'].map(id=>read(id)),daily.map(id=>read(id)),[],0];
+ for(let j=a;j<b;j++)v[5].push([read('cost'+j+'_0'),read('cost'+j+'_1')]);
+ return schema(v)?v:null;
+}
+function estimate(){
+ const p=capture(),out=el('eta');
+ if(!p){out.textContent=msg[5];return}
+ const missing=p[3].map((held,i)=>Math.max(0,p[5].reduce((sum,v)=>sum+v[i],0)-held));
+ out.textContent=missing.some((x,i)=>x>0&&p[4][i]===0)?msg[6]:msg[4].replace('{n}',fmt(Math.max(...missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i])))));
+}
+function stored(){
+ try{
+  const s=localStorage.getItem(storageKey)||'[]';
+  if(s.length>32768)return [];
+  const plans=JSON.parse(s);
+  if(!Array.isArray(plans)||plans.length>5)return [];
+  return plans.filter(p=>Array.isArray(p)&&p.length===2&&nameOK(p[0])&&schema(p[1]));
+ }catch{return []}
+}
+function nameOK(n){return typeof n==='string'&&n.trim().length>0&&n.length<=36&&!/[<>\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/u.test(n)}
+let displayedPlans;
+function listPlans(plans=stored()){
+ displayedPlans=JSON.stringify(plans);
+ el('savedPlans').replaceChildren(...plans.map(([name],i)=>new Option(name,String(i))));
+ for(const id of ['loadPlan','deletePlan'])el(id).disabled=plans.length===0;
+}
+function writePlans(plans){
+ try{localStorage.setItem(storageKey,JSON.stringify(plans));listPlans(plans);return true}
+ catch{feedback(18);return false}
+}
+function applyPlan(v){
+ if(!schema(v))return;
+ example=false;saved=undefined;
+ daily.forEach((id,i)=>el(id).value=v[4][i]);
+ load([v[1],v[2],...v[3]],v[5].map((row,i)=>[v[1]+i,row.slice()]));
+ estimate();feedback(21);
+}
+el('savePlan').onclick=()=>{
+ const p=capture();
+ if(example||!p){feedback(17);return}
+ const plans=stored(),name=el('planName').value.trim();
+ if(plans.length>=5||!nameOK(name)){feedback(19);return}
+ if(writePlans([...plans,[name,p]]))feedback(20);
+};
+el('loadPlan').onclick=()=>{
+ if(el('savedPlans').value==='')return;
+ const plans=stored();
+ if(JSON.stringify(plans)!==displayedPlans){listPlans(plans);feedback(32);return}
+ const p=plans[Number(el('savedPlans').value)];
+ if(p)applyPlan(p[1]);
+};
+el('deletePlan').onclick=()=>{
+ if(el('savedPlans').value==='')return;
+ const plans=stored(),i=Number(el('savedPlans').value);
+ if(JSON.stringify(plans)!==displayedPlans){listPlans(plans);feedback(32);return}
+ if(plans[i]&&writePlans(plans.filter((p,n)=>n!==i)))feedback(22);
+};
+el('sharePlan').onclick=async()=>{
+ el('shareField').hidden=true;el('shareURL').value='';
+ const p=capture();
+ if(example||!p){feedback(17);return}
+ const u=new URL(location.href);u.search='';
+ u.hash='plan='+encodeURIComponent(JSON.stringify(p));
+ el('shareURL').value=u.href;
+ try{await navigator.clipboard.writeText(u.href);feedback(23)}
+ catch{el('shareField').hidden=false;el('shareURL').select();feedback(24)}
+};
+function importLink(){
+ const hash=location.hash;
+ if(!hash.startsWith('#plan=')||hash.length>8192)return;
+ try{
+  const p=JSON.parse(decodeURIComponent(hash.slice(6)));
+  if(schema(p))return p;
+ }catch{}
+}
+function watchLink(){el('importPlan').hidden=!location.hash.startsWith('#plan=')}
+el('importPlan').onclick=()=>{const p=importLink();if(p)applyPlan(p);else feedback(25)};
+document.addEventListener('input',estimate);
+let originalDaily;
+el('demo').addEventListener('click',()=>{
+ if(example){originalDaily=daily.map(id=>el(id).value);daily.forEach(id=>el(id).value='0')}
+ else if(originalDaily)daily.forEach((id,i)=>el(id).value=originalDaily[i]);
+ estimate();
+});
+const resetCosts=el('reset').onclick;
+el('reset').onclick=()=>{
+ const wasExample=example;resetCosts();
+ if(!wasExample)daily.forEach(id=>el(id).value='0');
+ estimate();
+};
+window.addEventListener('hashchange',watchLink);
+listPlans();watchLink();estimate();
+
+</script>
+</html>

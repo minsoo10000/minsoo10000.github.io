@@ -1,21 +1,32 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>스매시 레전드 콤보 계산기 | Game Tools</title><style>*{box-sizing:border-box}body{margin:auto;padding:24px clamp(14px,4vw,48px);max-width:1100px;background:#0b101b;color:#f3f6ff;font:16px/1.6 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}a{color:#a6ddff;text-underline-offset:4px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #303749;padding-bottom:16px;font-size:14px}header b{letter-spacing:.14em;color:#7af4ce}h1{font-size:clamp(30px,5vw,54px);line-height:1.18;letter-spacing:-.055em;margin:38px 0 12px}h2{letter-spacing:-.035em;font-size:22px;margin:0}p,footer{color:#bac6da;margin:0 0 22px}aside{border:1px dashed #39455b;color:#aab7cd;margin:32px 0;padding:15px;text-align:center;font-size:13px;border-radius:12px}:focus-visible{outline:3px solid #ffe589;outline-offset:3px}footer{font-size:14px}
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="description" content="게임 데이터로 빌드와 성장 비용을 비교하는 비공식 계산기."><link rel="canonical" href="https://minsoo10000.github.io/smash-legends/"><link rel="alternate" hreflang="x-default" href="https://minsoo10000.github.io/smash-legends/">
+<link rel="alternate" hreflang="ko" href="https://minsoo10000.github.io/smash-legends/">
+<link rel="alternate" hreflang="en" href="https://minsoo10000.github.io/en/smash-legends/">
+<link rel="alternate" hreflang="ja" href="https://minsoo10000.github.io/ja/smash-legends/">
+<link rel="alternate" hreflang="es" href="https://minsoo10000.github.io/es/smash-legends/">
+<link rel="alternate" hreflang="pt-BR" href="https://minsoo10000.github.io/pt-br/smash-legends/">
+<title>스매시 레전드 콤보 계산기 | Game Tools</title><style>*{box-sizing:border-box}body{margin:auto;padding:24px clamp(14px,4vw,48px);max-width:1100px;background:#0b101b;color:#f3f6ff;font:16px/1.6 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}a{color:#a6ddff;text-underline-offset:4px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #303749;padding-bottom:16px;font-size:14px}header b{letter-spacing:.14em;color:#7af4ce}h1{font-size:clamp(30px,5vw,54px);line-height:1.18;letter-spacing:-.055em;margin:38px 0 12px}h2{letter-spacing:-.035em;font-size:22px;margin:0}p,footer{color:#bac6da;margin:0 0 22px}aside{border:1px dashed #39455b;color:#aab7cd;margin:32px 0;padding:15px;text-align:center;font-size:13px;border-radius:12px}:focus-visible{outline:3px solid #ffe589;outline-offset:3px}footer{font-size:14px}
 section,fieldset{min-width:0;margin:0;border:1px solid #35425d;border-radius:20px;padding:clamp(14px,3vw,26px);background:#141e30}section{background:linear-gradient(125deg,#1a303b,#241e40)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}.meter{background:#090e1a;border-radius:9px;height:10px;margin-top:6px}.meter i{display:block;height:100%;background:var(--c);border-radius:inherit}.a{--c:#7af4ce}.b{--c:#c1acff}strong,legend{color:var(--c);font-weight:750;font-size:21px}strong{display:block;font-size:clamp(22px,4vw,38px);font-variant-numeric:tabular-nums}small{color:#c2cde0}fieldset{padding-top:10px}legend{padding:0 8px;background:#141e30;border-radius:10px}
 .row{display:grid;grid-template-columns:1.4fr 1fr .8fr;gap:8px;align-items:center;border-bottom:1px solid #334259;padding:10px 0;font-size:14px}.row:last-child{border:0}.row>*{min-width:0}.row label{cursor:pointer;display:flex;align-items:center;min-height:44px;gap:6px}input{accent-color:var(--c);font:inherit}input[type=text]{font-size:16px;border-radius:9px;border:1px solid #506485;padding:10px 5px;background:#0a1221;color:white;width:100%;text-align:center;min-height:44px}input[type=checkbox]{margin:0;width:20px;height:20px;flex:none}input:disabled{opacity:.46}input[aria-invalid=true]{border-color:#ff9586;background:#42212c}.warn{font-size:14px;color:#ffb8ac;margin:0}
 button{color:white;background:#22324a;border:1px solid #506485;border-radius:12px;min-height:46px;font:inherit;padding:8px 14px;cursor:pointer}button:hover{border-color:#7af4ce}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}.actions a{padding:10px}h2+p{margin-top:10px}#summary:focus{outline:2px solid #ffe589}.note{font-size:14px;margin:16px 0 22px}
 @media(max-width:730px){#cards{grid-template-columns:1fr}.pair{gap:12px}.row{font-size:13px}section .pair{grid-template-columns:1fr}strong{display:inline;margin-left:10px}}
-</style></head><body><header><b>GAME TOOLS</b><a href="../game-tools/">전체 계산기</a></header>
+.langs{display:flex;flex-wrap:wrap;gap:5px 10px;margin:16px 0}.langs a{display:inline-flex;align-items:center;width:auto;min-height:44px;margin:0;border:1px solid #465571;border-radius:8px;font-size:14px;padding:6px 10px;background:#141e30}.langs a[aria-current]{background:#1d3b40;border-color:#7af4ce}.row{hyphens:auto}.target-wrap{margin-bottom:14px}.target-wrap input,.save-area input{max-width:260px;display:block}.save-area input[hidden]{display:none}.target-wrap small,.target-info{display:block}.save-area{margin:0 0 26px}.save-area button{margin:5px 4px 5px 0}.save-area label{display:block;margin-top:8px}.save-area select{display:block;background:#0a1221;color:white;border:1px solid #506485;min-height:44px;width:100%;max-width:340px;font:inherit;padding:6px}#save-note{margin:5px 0 0}#hp-err{margin:2px 0}</style></head><body><header><b>GAME TOOLS</b><a href="../game-tools/">전체 계산기</a></header><nav class="langs" aria-label="Language / 언어"><a hreflang="ko" lang="ko" href="../smash-legends/" aria-current="page">한국어</a><a hreflang="en" lang="en" href="../en/smash-legends/">English</a><a hreflang="ja" lang="ja" href="../ja/smash-legends/">日本語</a><a hreflang="es" lang="es" href="../es/smash-legends/">Español</a><a hreflang="pt-BR" lang="pt-BR" href="../pt-br/smash-legends/">Português (Brasil)</a></nav>
 <main><h1>스매시 레전드<br>콤보 계산기</h1><p>두 빌드의 피해량을 비교하세요. 초기값은 실제 레전드 수치가 아닌 <b>가상 예시</b>입니다.</p>
 <noscript>계산하려면 자바스크립트를 켜주세요.</noscript>
-<section id="summary" tabindex="-1" aria-live="polite" aria-atomic="true"><h2 id="headline">예상 콤보 피해량</h2><div class="pair">
-<div class="a">빌드 A<strong id="totalA">—</strong><div class="meter" aria-hidden="true"><i id="barA"></i></div><small id="infoA"></small></div><div class="b">빌드 B<strong id="totalB">—</strong><div class="meter" aria-hidden="true"><i id="barB"></i></div><small id="infoB"></small></div>
+<div class="target-wrap"><label for="target">선택: 대상 체력</label><input type="text" inputmode="numeric" id="target" maxlength="7" aria-describedby="hp-err hp-note"><p class="warn" id="hp-err"></p><small id="hp-note">대상 체력은 직접 입력하세요. 같은 콤보를 반복하고 회복이 없다고 가정합니다. 예상 피해가 0이면 필요 횟수는 표시하지 않습니다.</small></div><section id="summary" tabindex="-1" aria-live="polite" aria-atomic="true"><h2 id="headline">예상 콤보 피해량</h2><div class="pair">
+<div class="a">빌드 A<strong id="totalA">—</strong><div class="meter" aria-hidden="true"><i id="barA"></i></div><small id="infoA"></small><small class="target-info" id="targetA"></small></div><div class="b">빌드 B<strong id="totalB">—</strong><div class="meter" aria-hidden="true"><i id="barB"></i></div><small id="infoB"></small><small class="target-info" id="targetB"></small></div>
 </div><small>막대 길이는 더 큰 피해량을 기준으로 표시합니다.</small></section>
 <p class="note">사용하지 않는 공격은 횟수를 0으로, 적용할 효과는 체크하세요. 피해는 0~99,999, 횟수와 중첩은 0~99의 정수, 증가율은 0~100%로 소수 둘째 자리까지 입력할 수 있습니다.</p>
 <div class="pair" id="cards"></div><div class="actions"><button id="copy" type="button">A를 B에 복사</button><button id="reset" type="button">예시로 초기화</button><a href="#summary">결과 보기 ↑</a></div>
-<h2>계산 방식과 한계</h2><p>기본 합계는 공격별 1타 피해에 해당 적중 횟수를 곱해 더합니다. 예상 피해는 기본 합계 × (1 + 선택한 증가율 합계 ÷ 100)입니다. 룬 증가율만 중첩 수를 곱합니다. 예를 들어 5%를 두 번 중첩하면 10%로 봅니다.</p>
+<section class="save-area" aria-labelledby="save-title"><h2 id="save-title">저장 및 공유</h2>
+   <label for="save-name">조합 이름</label><input type="text" id="save-name" maxlength="45">
+   <button id="save" type="button">이 기기에 저장</button><label for="saved">저장된 조합</label><select id="saved"></select>
+   <button id="load-save" type="button">불러오기</button><button id="delete-save" type="button">선택 조합 삭제</button>
+   <button id="share" type="button">공유 링크 만들기</button><input type="text" readonly hidden id="share-url" aria-label="공유 URL"><p id="save-note" role="status"></p></section><h2>계산 예시</h2><p>가상의 일반 공격을 100 피해로 3번, 스킬을 200 피해로 1번 맞히면 기본 피해는 500입니다. 룬 +5%가 2중첩이면 예상 피해는 550입니다. 체력 1,000을 입력하면 콤보 후 450이 남으며 같은 콤보가 총 2번 필요합니다.</p><h2>실제 게임의 피해와 왜 다를 수 있나요?</h2><p>이 도구에서 각인은 입력한 비율 효과, 룬은 중첩 가능한 비율 효과, 스펠은 별도 비율 효과를 의미합니다. 실제 효과가 다르면 게임 화면을 기준으로 해주세요.</p><h2>계산 방식과 한계</h2><p>기본 합계는 공격별 1타 피해에 해당 적중 횟수를 곱해 더합니다. 예상 피해는 기본 합계 × (1 + 선택한 증가율 합계 ÷ 100)입니다. 룬 증가율만 중첩 수를 곱합니다. 예를 들어 5%를 두 번 중첩하면 10%로 봅니다.</p>
 <p>모든 효과가 콤보 내내 유지된다는 가정입니다. 고정 추가 피해, 방어, 조건부 발동, 곱연산, 실제 장착 제한과 중첩 한도는 반영하지 않습니다. 입력 한도는 도구 자체 기준입니다. 각 빌드의 총합은 소수 둘째 자리로 반올림 후 비교합니다.</p>
-<p class="note">참고: <a href="https://smashlegends.com/ko/5-21tue-update-notes_kr/">공식 5월 21일 업데이트 노트</a>의 각인·룬 설명. 2026.12.17 확인 기준 과거 자료이며, 계산식은 공식 규칙이 아닙니다. 최신 수치는 게임에서 확인하세요.</p></main><aside aria-label="광고">광고 영역 · 아직 연결되지 않음</aside><footer>비공식 팬 도구 · 게임사와 제휴하지 않습니다.</footer>
+<p class="note">참고: <a href="https://smashlegends.com/ko/5-21tue-update-notes_kr/">공식 5월 21일 업데이트 노트</a>의 각인·룬 설명. 2026.12.17 확인 기준 과거 자료이며, 계산식은 공식 규칙이 아닙니다. 최신 수치는 게임에서 확인하세요.</p></main><aside aria-label="광고">광고 영역 · 아직 연결되지 않음</aside><footer>비공식 팬 도구 · 게임사와 제휴하지 않습니다. <a href="../privacy/">개인정보 안내</a></footer>
 <script>
 'use strict';
+const L={"hpErr": "대상 체력은 0–9,999,999의 정수로 입력하세요.", "remaining": "남은 체력", "combos": "필요한 동일 콤보 수", "invalid": "이름과 모든 입력값을 확인하세요. 꺼진 효과도 저장·공유하려면 유효한 값이 필요합니다.", "full": "최대 12개입니다. 기존 조합을 삭제한 뒤 다시 저장하세요.", "saved": "이 브라우저에 저장했어요.", "loaded": "조합을 불러왔어요.", "deleted": "선택한 조합을 삭제했어요.", "unavailable": "브라우저 저장소를 사용할 수 없어요.", "share": "링크를 복사하세요. 링크에는 이름 없이 입력한 수치만 포함됩니다.", "fragment": "유효하지 않은 공유 링크입니다.", "missing": "이 조합은 다른 탭에서 이미 삭제됐어요."};
 const $=id=>document.getElementById(id);
 const names=['일반 공격','스킬','궁극기','룬','각인','스펠'];
 const defaults={A:[100,3,200,1,400,1,5,2,0,0],B:[100,3,200,1,400,1,3,2,6,4]};
@@ -60,6 +71,7 @@ function read(k){
 function update(){
  const A=read('A'),B=read('B'),max=Math.max(A?.cents||0,B?.cents||0);
  for(const [k,r] of Object.entries({A,B})){
+  targetInfo(k,r);
   $('total'+k).textContent=r?fmt(r.cents/100):'—';
   $('bar'+k).style.width=(r&&max?r.cents*100/max:0)+'%';
   $('info'+k).textContent=r?r.hits+'타 · 기본 '+fmt(r.base)+' · +'+fmt(r.bp/100)+'%':'입력값 확인';
@@ -79,4 +91,81 @@ $('cards').addEventListener('input',update);
 $('reset').onclick=()=>init(false);
 $('copy').onclick=()=>init(true);
 init(false);
+const stored='game-tools-smash-v2', note=$('save-note'), picks=$('saved'), nameBox=$('save-name');
+const tell=k=>{note.textContent=L[k]};
+function valid(d){
+ return d && ['A','B'].every(k=>Array.isArray(d[k])&&d[k].length===13&&d[k].every((v,i)=>i<10?typeof v==='string'&&parse(v,i)!==null:typeof v==='boolean'))&&typeof d.hp==='string'&&(d.hp===''||/^\d{1,7}$/.test(d.hp));
+}
+function snap(){
+ const d={hp:$('target').value};
+ for(const k of ['A','B'])d[k]=[...limits.map((_,i)=>$(k+i).value),...[3,4,5].map(i=>$(k+'on'+i).checked)];
+ return d;
+}
+function apply(d){
+ if(!valid(d))return false;
+ for(const k of ['A','B'])d[k].forEach((v,i)=>{if(i<10)$(k+i).value=v;else $(k+'on'+(i-7)).checked=v});
+ $('target').value=d.hp;update();return true;
+}
+function list(){
+ const raw=localStorage.getItem(stored);
+ if(raw===null)return [];
+ if(raw.length>24000)throw new Error('storage');
+ const arr=JSON.parse(raw);
+ return Array.isArray(arr)?arr.slice(0,12).filter(a=>a&&typeof a.name==='string'&&a.name.length>0&&a.name.length<=45&&typeof a.id==='string'&&/^[0-9a-f-]{36}$/.test(a.id)&&valid(a.data)):[];
+}
+function refresh(arr,selected=picks.value){
+ picks.replaceChildren();
+ for(const item of arr)picks.add(new Option(item.name,item.id));
+ if(arr.some(a=>a.id===selected))picks.value=selected;
+ $('load-save').disabled=arr.length===0;
+ $('delete-save').disabled=arr.length===0||!navigator.locks;
+}
+async function mutate(fn){
+ if(!navigator.locks||!crypto.randomUUID){tell('unavailable');return}
+ try{await navigator.locks.request(stored,()=>fn(list()))}catch{tell('unavailable')}
+}
+function commit(arr,selected,status){
+ localStorage.setItem(stored,JSON.stringify(arr));refresh(arr,selected);tell(status);
+}
+function save(){
+ const name=nameBox.value.trim(),data=snap();
+ if(!name||name.length>45||!valid(data)){tell('invalid');return}
+ mutate(arr=>{
+  if(arr.length>=12){refresh(arr);tell('full');return}
+  const id=crypto.randomUUID();arr.push({name,data,id});commit(arr,id,'saved');
+ });
+}
+$('save').onclick=save;
+$('load-save').onclick=()=>{
+ const id=picks.value;
+ try{const arr=list(),item=arr.find(a=>a.id===id);if(item&&apply(item.data))tell('loaded');else{refresh(arr);tell('missing')}}catch{tell('unavailable')}
+};
+$('delete-save').onclick=()=>{
+ const id=picks.value;if(!id)return;
+ mutate(arr=>{if(!arr.some(a=>a.id===id)){refresh(arr);tell('missing');return}
+ commit(arr.filter(a=>a.id!==id),'','deleted')});
+};
+if(!navigator.locks||!crypto.randomUUID)$('save').disabled=true;
+$('share').onclick=()=>{
+ const d=snap();if(!valid(d)){tell('invalid');return}
+ const u=new URL(location.href);u.search='';u.hash='combo='+encodeURIComponent(JSON.stringify(d));
+ const input=$('share-url');input.hidden=false;input.value=u.href;input.focus();input.select();tell('share');
+};
+function importHash(){
+ if(!location.hash.startsWith('#combo='))return;
+ try{if(location.hash.length>2500||!apply(JSON.parse(decodeURIComponent(location.hash.slice(7)))))tell('fragment');else tell('loaded')}catch{tell('fragment')}
+}
+try{refresh(list());if(!navigator.locks||!crypto.randomUUID)tell('unavailable')}catch{refresh([]);tell('unavailable')}
+window.addEventListener('hashchange',importHash);importHash();
+$('target').addEventListener('input',update);
+function targetInfo(k,r){
+ const t=$('target'),target=t.value;
+ const ok=target===''||/^\d{1,7}$/.test(target);
+ t.setAttribute('aria-invalid',String(!ok));
+ $('hp-err').textContent=ok?'':L.hpErr;
+ const dmg=Number(target)*100;
+ const combos=r&&r.cents>0&&dmg>0?Math.ceil(dmg/r.cents):null;
+ $('target'+k).textContent=ok&&r&&dmg>0?L.remaining+' '+fmt(Math.max(0,dmg-r.cents)/100)+' · '+L.combos+' '+(combos===null?'—':fmt(combos)):'';
+}
+
 </script></body></html>

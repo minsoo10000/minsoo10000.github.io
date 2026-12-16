@@ -3,6 +3,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zooba 주바 | 레벨업 비용과 캐릭터 비교</title>
+<meta name="description" content="Zooba 성장 계산기: 단계별 토큰·코인 비용으로 부족분과 소요 기간을 계산하고, 같은 조건의 캐릭터 체력·피해량·이동 속도를 비교하세요.">
+<link rel="canonical" href="https://minsoo10000.github.io/zooba/">
+<link rel="alternate" hreflang="ko" href="https://minsoo10000.github.io/zooba/">
+<link rel="alternate" hreflang="en" href="https://minsoo10000.github.io/en/zooba/">
+<link rel="alternate" hreflang="ja" href="https://minsoo10000.github.io/ja/zooba/">
+<link rel="alternate" hreflang="es" href="https://minsoo10000.github.io/es/zooba/">
+<link rel="alternate" hreflang="pt-BR" href="https://minsoo10000.github.io/pt-br/zooba/">
+<link rel="alternate" hreflang="x-default" href="https://minsoo10000.github.io/zooba/">
 <style>
 *{box-sizing:border-box;min-width:0}
 body{margin:auto;padding:18px clamp(12px,3vw,34px);max-width:1050px;color:#103c34;background:#f6f6ee;font:16px/1.55 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
@@ -15,7 +23,7 @@ section{background:white;padding:clamp(14px,2vw,25px);border-radius:21px;border:
 main{display:grid;gap:16px;align-items:start}
 @media(min-width:850px){main{grid-template-columns:1fr 1fr}}
 .grid,.row{display:grid;gap:8px;align-items:center;margin:10px 0;grid-template-columns:1fr 1fr}
-.row{grid-template-columns:66px 1fr 1fr;font-size:14px;text-align:center;font-weight:bold}
+.row{grid-template-columns:minmax(62px,.8fr) 1fr 1fr;font-size:14px;text-align:center;font-weight:bold}
 input,button{font:inherit;border-radius:11px;min-height:46px;color:inherit;padding:8px}
 input{width:100%;font-size:16px;border:1px solid #7d9990;background:#f8fbf9;text-align:right;font-weight:500}
 label{font-size:14px;font-weight:bold}
@@ -29,8 +37,10 @@ output{display:block;background:#e7f6ee;padding:12px;border-radius:12px;white-sp
 aside{text-align:center;border:1px dashed #92aaa1;border-radius:14px;padding:20px;margin:22px 0}
 footer{padding-bottom:18px}
 #demoNote{color:#873a13;font-weight:bold}
-</style>
+[hidden]{display:none!important}button:disabled{opacity:.55;cursor:default}</style>
 <a href="../game-tools/">← 게임 도구 모음</a>
+
+<nav aria-label="언어" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px"><a href="../zooba/" lang="ko" hreflang="ko" style="display:inline-flex;align-items:center;min-height:44px" aria-current="page">한국어</a><a href="../en/zooba/" lang="en" hreflang="en" style="display:inline-flex;align-items:center;min-height:44px">English</a><a href="../ja/zooba/" lang="ja" hreflang="ja" style="display:inline-flex;align-items:center;min-height:44px">日本語</a><a href="../es/zooba/" lang="es" hreflang="es" style="display:inline-flex;align-items:center;min-height:44px">Español</a><a href="../pt-br/zooba/" lang="pt-BR" hreflang="pt-BR" style="display:inline-flex;align-items:center;min-height:44px">Português (Brasil)</a></nav>
 <header><strong>ZOOBA / FAN TOOLS</strong><h1>주바 성장 플래너</h1>다음 레벨까지 얼마나 더 필요할까요?</header>
 <noscript>계산하려면 자바스크립트를 켜 주세요.</noscript>
 <main>
@@ -49,6 +59,14 @@ footer{padding-bottom:18px}
 <div class="row"><span>레벨</span><span>토큰</span><span>코인</span></div>
 <div id="steps"></div>
 <output id="answer" aria-live="polite"></output>
+<h3>성장 목표까지 걸리는 날</h3><p>꾸준히 얻는 양을 0 이상 정수로 적으세요. 두 재화를 동시에 모으는 기준입니다.</p><div class="grid">
+<label>하루 캐릭터 토큰<input id="dailyT" inputmode="numeric" value="0"></label>
+<label>하루 코인<input id="dailyC" inputmode="numeric" value="0"></label></div><output id="eta" aria-live="polite"></output><h3>성장 계획 보관·공유</h3><p>이 브라우저에 최대 5개를 저장할 수 있어요. 공유 링크를 받은 사람은 계산기 입력값을 볼 수 있지만 이름은 링크에 들어가지 않아요. 공유 전 URL에서 값을 확인하세요.</p>
+<div class="grid"><label>계획 이름<input id="planName" maxlength="36"></label><button id="savePlan">계획 저장</button></div>
+<label>저장한 계획<select id="savedPlans" style="width:100%;min-height:46px"></select></label>
+<div class="grid"><button id="loadPlan">불러오기</button><button id="deletePlan">삭제</button>
+<button id="sharePlan">공유 링크 복사</button><button id="importPlan" hidden>공유 링크 열기</button></div>
+<label id="shareField" hidden>직접 복사할 링크<input id="shareURL" readonly></label><output id="planStatus" aria-live="polite" hidden></output>
 </section>
 <section>
 <h2>02　캐릭터 비교</h2>
@@ -62,12 +80,13 @@ footer{padding-bottom:18px}
 <output id="comparison" aria-live="polite"></output>
 </section>
 </main>
+<section style="margin-top:16px"><h2>가상 예시와 사용 안내</h2><p>가상 예시 (실제 게임 비용이 아닙니다): 토큰 25개와 코인 700개가 필요한데 12개와 600개를 보유 중이면 각각 13개와 100개가 부족합니다. 하루에 토큰 5개와 코인 50개를 모으면 두 재화가 모두 준비되는 예상 기간은 3일입니다.</p><h3>어떤 값을 넣나요?</h3><p>현재·목표 레벨과 지금 남은 캐릭터 토큰·코인을 적으세요. 최신 전체 단계 비용은 제공하지 않으므로 게임에서 확인한 미지불 비용을 입력하세요. 실제로 드는 재화가 없을 때만 0을 넣으세요.</p></section>
 <aside>광고 영역 · 아직 연결되지 않음</aside>
-<footer>비공식 팬 도구입니다. <a href="https://wildlifestudios.com/games/zooba/news/introducing-the-zoo-drop/" rel="noreferrer">Wildlife Studios의 재화 안내</a>에서는 캐릭터 토큰과 아이템 업그레이드 토큰을 구분합니다. 이 계산기는 캐릭터 토큰만 사용합니다. 최신 단계별 가격과 스탯은 직접 입력하며 서버로 보내지 않습니다.</footer>
+<footer>비공식 팬 도구입니다. <a href="https://wildlifestudios.com/games/zooba/news/introducing-the-zoo-drop/" rel="noreferrer">Wildlife Studios의 재화 안내</a>에서는 캐릭터 토큰과 아이템 업그레이드 토큰을 구분합니다. 이 계산기는 캐릭터 토큰만 사용합니다. 최신 단계별 가격과 스탯은 직접 입력하며 서버로 보내지 않습니다. <a href="../privacy/">개인정보 안내</a></footer>
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
-const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
+const fmt=n=>n.toLocaleString(document.documentElement.lang,{maximumFractionDigits:2});
 const fields=['체력','피해량','이동 속도'];
 const data=new Map();
 let example=false, saved;
@@ -144,5 +163,109 @@ for(const id of ['start','end'])el(id).oninput=draw;
 for(const id of ['tokens','coins','steps'])el(id).oninput=calculate;
 for(const id of ['nameA','nameB','stats'])el(id).oninput=compare;
 draw();compare();
+const msg=["성장 목표까지 걸리는 날", "하루 캐릭터 토큰", "하루 코인", "꾸준히 얻는 양을 0 이상 정수로 적으세요. 두 재화를 동시에 모으는 기준입니다.", "예상 기간: {n}일", "비용과 하루 수입 두 칸을 먼저 입력하세요.", "필요한 재화의 하루 수입이 0이면 기간을 계산할 수 없어요.", "성장 계획 보관·공유", "이 브라우저에 최대 5개를 저장할 수 있어요. 공유 링크를 받은 사람은 계산기 입력값을 볼 수 있지만 이름은 링크에 들어가지 않아요. 공유 전 URL에서 값을 확인하세요.", "계획 이름", "계획 저장", "저장한 계획", "불러오기", "삭제", "공유 링크 복사", "공유 링크 열기", "직접 복사할 링크", "비용과 보유량을 완성하고 예시 모드를 종료하세요.", "이 브라우저에서 저장할 수 없어요.", "이름을 입력하세요. 최대 5개를 저장할 수 있어요.", "계획을 저장했어요.", "계획을 불러왔어요.", "계획을 삭제했어요.", "링크를 복사했어요.", "링크를 아래에서 복사하세요.", "유효한 공유 계획을 찾지 못했어요.", "Zooba 성장 계산기: 단계별 토큰·코인 비용으로 부족분과 소요 기간을 계산하고, 같은 조건의 캐릭터 체력·피해량·이동 속도를 비교하세요.", "가상 예시와 사용 안내", "가상 예시 (실제 게임 비용이 아닙니다): 토큰 25개와 코인 700개가 필요한데 12개와 600개를 보유 중이면 각각 13개와 100개가 부족합니다. 하루에 토큰 5개와 코인 50개를 모으면 두 재화가 모두 준비되는 예상 기간은 3일입니다.", "어떤 값을 넣나요?", "현재·목표 레벨과 지금 남은 캐릭터 토큰·코인을 적으세요. 최신 전체 단계 비용은 제공하지 않으므로 게임에서 확인한 미지불 비용을 입력하세요. 실제로 드는 재화가 없을 때만 0을 넣으세요.", "개인정보 안내", "다른 탭에서 계획 목록이 바뀌었어요. 새 목록에서 다시 선택하세요."];
+const daily=['dailyT','dailyC'];
+const storageKey='zooba-plans-v1';
+const feedback=i=>{el('planStatus').hidden=false;el('planStatus').textContent=msg[i]};
+const number=n=>Number.isSafeInteger(n)&&n>=0&&n<=999999999;
+const level=n=>number(n)&&n>0&&n<=99;
+const pair=p=>Array.isArray(p)&&p.length===2&&p.every(number);
+const schema=p=>Array.isArray(p)&&p.length===7&&p[0]===1&&level(p[1])&&level(p[2])&&p[2]>=p[1]&&pair(p[3])&&pair(p[4])&&Array.isArray(p[5])&&p[5].length===p[2]-p[1]&&p[5].every(pair)&&p[6]===0;
+function capture(){
+ const a=read('start','level'),b=read('end','level');
+ if(a===null||b===null||b<a)return null;
+ const v=[1,a,b,['tokens','coins'].map(id=>read(id)),daily.map(id=>read(id)),[],0];
+ for(let j=a;j<b;j++)v[5].push([read('cost'+j+'_0'),read('cost'+j+'_1')]);
+ return schema(v)?v:null;
+}
+function estimate(){
+ const p=capture(),out=el('eta');
+ if(!p){out.textContent=msg[5];return}
+ const missing=p[3].map((held,i)=>Math.max(0,p[5].reduce((sum,v)=>sum+v[i],0)-held));
+ out.textContent=missing.some((x,i)=>x>0&&p[4][i]===0)?msg[6]:msg[4].replace('{n}',fmt(Math.max(...missing.map((x,i)=>x===0?0:Math.ceil(x/p[4][i])))));
+}
+function stored(){
+ try{
+  const s=localStorage.getItem(storageKey)||'[]';
+  if(s.length>32768)return [];
+  const plans=JSON.parse(s);
+  if(!Array.isArray(plans)||plans.length>5)return [];
+  return plans.filter(p=>Array.isArray(p)&&p.length===2&&nameOK(p[0])&&schema(p[1]));
+ }catch{return []}
+}
+function nameOK(n){return typeof n==='string'&&n.trim().length>0&&n.length<=36&&!/[<>\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/u.test(n)}
+let displayedPlans;
+function listPlans(plans=stored()){
+ displayedPlans=JSON.stringify(plans);
+ el('savedPlans').replaceChildren(...plans.map(([name],i)=>new Option(name,String(i))));
+ for(const id of ['loadPlan','deletePlan'])el(id).disabled=plans.length===0;
+}
+function writePlans(plans){
+ try{localStorage.setItem(storageKey,JSON.stringify(plans));listPlans(plans);return true}
+ catch{feedback(18);return false}
+}
+function applyPlan(v){
+ if(!schema(v))return;
+ example=false;saved=undefined;
+ daily.forEach((id,i)=>el(id).value=v[4][i]);
+ load([v[1],v[2],...v[3]],v[5].map((row,i)=>[v[1]+i,row.slice()]));
+ estimate();feedback(21);
+}
+el('savePlan').onclick=()=>{
+ const p=capture();
+ if(example||!p){feedback(17);return}
+ const plans=stored(),name=el('planName').value.trim();
+ if(plans.length>=5||!nameOK(name)){feedback(19);return}
+ if(writePlans([...plans,[name,p]]))feedback(20);
+};
+el('loadPlan').onclick=()=>{
+ if(el('savedPlans').value==='')return;
+ const plans=stored();
+ if(JSON.stringify(plans)!==displayedPlans){listPlans(plans);feedback(32);return}
+ const p=plans[Number(el('savedPlans').value)];
+ if(p)applyPlan(p[1]);
+};
+el('deletePlan').onclick=()=>{
+ if(el('savedPlans').value==='')return;
+ const plans=stored(),i=Number(el('savedPlans').value);
+ if(JSON.stringify(plans)!==displayedPlans){listPlans(plans);feedback(32);return}
+ if(plans[i]&&writePlans(plans.filter((p,n)=>n!==i)))feedback(22);
+};
+el('sharePlan').onclick=async()=>{
+ el('shareField').hidden=true;el('shareURL').value='';
+ const p=capture();
+ if(example||!p){feedback(17);return}
+ const u=new URL(location.href);u.search='';
+ u.hash='plan='+encodeURIComponent(JSON.stringify(p));
+ el('shareURL').value=u.href;
+ try{await navigator.clipboard.writeText(u.href);feedback(23)}
+ catch{el('shareField').hidden=false;el('shareURL').select();feedback(24)}
+};
+function importLink(){
+ const hash=location.hash;
+ if(!hash.startsWith('#plan=')||hash.length>8192)return;
+ try{
+  const p=JSON.parse(decodeURIComponent(hash.slice(6)));
+  if(schema(p))return p;
+ }catch{}
+}
+function watchLink(){el('importPlan').hidden=!location.hash.startsWith('#plan=')}
+el('importPlan').onclick=()=>{const p=importLink();if(p)applyPlan(p);else feedback(25)};
+document.addEventListener('input',estimate);
+let originalDaily;
+el('demo').addEventListener('click',()=>{
+ if(example){originalDaily=daily.map(id=>el(id).value);daily.forEach(id=>el(id).value='0')}
+ else if(originalDaily)daily.forEach((id,i)=>el(id).value=originalDaily[i]);
+ estimate();
+});
+const resetCosts=el('reset').onclick;
+el('reset').onclick=()=>{
+ const wasExample=example;resetCosts();
+ if(!wasExample)daily.forEach(id=>el(id).value='0');
+ estimate();
+};
+window.addEventListener('hashchange',watchLink);
+listPlans();watchLink();estimate();
+
 </script>
 </html>

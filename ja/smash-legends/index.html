@@ -1,0 +1,171 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="description" content="ビルドや育成コスト、コンボダメージを比較できる非公式計算機。"><link rel="canonical" href="https://minsoo10000.github.io/ja/smash-legends/"><link rel="alternate" hreflang="x-default" href="https://minsoo10000.github.io/smash-legends/">
+<link rel="alternate" hreflang="ko" href="https://minsoo10000.github.io/smash-legends/">
+<link rel="alternate" hreflang="en" href="https://minsoo10000.github.io/en/smash-legends/">
+<link rel="alternate" hreflang="ja" href="https://minsoo10000.github.io/ja/smash-legends/">
+<link rel="alternate" hreflang="es" href="https://minsoo10000.github.io/es/smash-legends/">
+<link rel="alternate" hreflang="pt-BR" href="https://minsoo10000.github.io/pt-br/smash-legends/">
+<title>スマッシュレジェンド コンボ計算機 | Game Tools</title><style>*{box-sizing:border-box}body{margin:auto;padding:24px clamp(14px,4vw,48px);max-width:1100px;background:#0b101b;color:#f3f6ff;font:16px/1.6 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}a{color:#a6ddff;text-underline-offset:4px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #303749;padding-bottom:16px;font-size:14px}header b{letter-spacing:.14em;color:#7af4ce}h1{font-size:clamp(30px,5vw,54px);line-height:1.18;letter-spacing:-.055em;margin:38px 0 12px}h2{letter-spacing:-.035em;font-size:22px;margin:0}p,footer{color:#bac6da;margin:0 0 22px}aside{border:1px dashed #39455b;color:#aab7cd;margin:32px 0;padding:15px;text-align:center;font-size:13px;border-radius:12px}:focus-visible{outline:3px solid #ffe589;outline-offset:3px}footer{font-size:14px}
+section,fieldset{min-width:0;margin:0;border:1px solid #35425d;border-radius:20px;padding:clamp(14px,3vw,26px);background:#141e30}section{background:linear-gradient(125deg,#1a303b,#241e40)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}.meter{background:#090e1a;border-radius:9px;height:10px;margin-top:6px}.meter i{display:block;height:100%;background:var(--c);border-radius:inherit}.a{--c:#7af4ce}.b{--c:#c1acff}strong,legend{color:var(--c);font-weight:750;font-size:21px}strong{display:block;font-size:clamp(22px,4vw,38px);font-variant-numeric:tabular-nums}small{color:#c2cde0}fieldset{padding-top:10px}legend{padding:0 8px;background:#141e30;border-radius:10px}
+.row{display:grid;grid-template-columns:1.4fr 1fr .8fr;gap:8px;align-items:center;border-bottom:1px solid #334259;padding:10px 0;font-size:14px}.row:last-child{border:0}.row>*{min-width:0}.row label{cursor:pointer;display:flex;align-items:center;min-height:44px;gap:6px}input{accent-color:var(--c);font:inherit}input[type=text]{font-size:16px;border-radius:9px;border:1px solid #506485;padding:10px 5px;background:#0a1221;color:white;width:100%;text-align:center;min-height:44px}input[type=checkbox]{margin:0;width:20px;height:20px;flex:none}input:disabled{opacity:.46}input[aria-invalid=true]{border-color:#ff9586;background:#42212c}.warn{font-size:14px;color:#ffb8ac;margin:0}
+button{color:white;background:#22324a;border:1px solid #506485;border-radius:12px;min-height:46px;font:inherit;padding:8px 14px;cursor:pointer}button:hover{border-color:#7af4ce}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}.actions a{padding:10px}h2+p{margin-top:10px}#summary:focus{outline:2px solid #ffe589}.note{font-size:14px;margin:16px 0 22px}
+@media(max-width:730px){#cards{grid-template-columns:1fr}.pair{gap:12px}.row{font-size:13px}section .pair{grid-template-columns:1fr}strong{display:inline;margin-left:10px}}
+.langs{display:flex;flex-wrap:wrap;gap:5px 10px;margin:16px 0}.langs a{display:inline-flex;align-items:center;width:auto;min-height:44px;margin:0;border:1px solid #465571;border-radius:8px;font-size:14px;padding:6px 10px;background:#141e30}.langs a[aria-current]{background:#1d3b40;border-color:#7af4ce}.row{hyphens:auto}.target-wrap{margin-bottom:14px}.target-wrap input,.save-area input{max-width:260px;display:block}.save-area input[hidden]{display:none}.target-wrap small,.target-info{display:block}.save-area{margin:0 0 26px}.save-area button{margin:5px 4px 5px 0}.save-area label{display:block;margin-top:8px}.save-area select{display:block;background:#0a1221;color:white;border:1px solid #506485;min-height:44px;width:100%;max-width:340px;font:inherit;padding:6px}#save-note{margin:5px 0 0}#hp-err{margin:2px 0}</style></head><body><header><b>GAME TOOLS</b><a href="../game-tools/">計算機一覧</a></header><nav class="langs" aria-label="Language / 언어"><a hreflang="ko" lang="ko" href="../../smash-legends/">한국어</a><a hreflang="en" lang="en" href="../../en/smash-legends/">English</a><a hreflang="ja" lang="ja" href="../../ja/smash-legends/" aria-current="page">日本語</a><a hreflang="es" lang="es" href="../../es/smash-legends/">Español</a><a hreflang="pt-BR" lang="pt-BR" href="../../pt-br/smash-legends/">Português (Brasil)</a></nav>
+<main><h1>スマッシュレジェンド<br>コンボ計算機</h1><p>2つのビルドのダメージを比較できます。初期値は実際のレジェンドの数値ではなく<b>架空の例</b>です。</p>
+<noscript>計算にはJavaScriptを有効にしてください。</noscript>
+<div class="target-wrap"><label for="target">任意：相手のHP</label><input type="text" inputmode="numeric" id="target" maxlength="7" aria-describedby="hp-err hp-note"><p class="warn" id="hp-err"></p><small id="hp-note">相手のHPは手入力です。回復なしで同じコンボを繰り返す場合の目安です。ダメージが0の場合は回数を表示しません。</small></div><section id="summary" tabindex="-1" aria-live="polite" aria-atomic="true"><h2 id="headline">予想コンボダメージ</h2><div class="pair">
+<div class="a">ビルド A<strong id="totalA">—</strong><div class="meter" aria-hidden="true"><i id="barA"></i></div><small id="infoA"></small><small class="target-info" id="targetA"></small></div><div class="b">ビルド B<strong id="totalB">—</strong><div class="meter" aria-hidden="true"><i id="barB"></i></div><small id="infoB"></small><small class="target-info" id="targetB"></small></div>
+</div><small>バーの長さは大きい方の合計を基準に表示します。</small></section>
+<p class="note">使わない攻撃は回数を0にし、適用する効果にチェックを入れてください。ダメージは0〜99,999、回数と重複数は0〜99の整数、増加率は0〜100%（小数第2位まで）を入力できます。</p>
+<div class="pair" id="cards"></div><div class="actions"><button id="copy" type="button">AをBにコピー</button><button id="reset" type="button">例の値に戻す</button><a href="#summary">結果を見る ↑</a></div>
+<section class="save-area" aria-labelledby="save-title"><h2 id="save-title">保存と共有</h2>
+   <label for="save-name">コンボ名</label><input type="text" id="save-name" maxlength="45">
+   <button id="save" type="button">この端末に保存</button><label for="saved">保存済みコンボ</label><select id="saved"></select>
+   <button id="load-save" type="button">読み込む</button><button id="delete-save" type="button">選択したコンボを削除</button>
+   <button id="share" type="button">共有リンクを作る</button><input type="text" readonly hidden id="share-url" aria-label="共有URL"><p id="save-note" role="status"></p></section><h2>計算例</h2><p>架空の通常攻撃100ダメージを3回、スキル200ダメージを1回当てると基本ダメージは500です。+5%のルーンが2重で予想ダメージは550です。相手のHPが1,000なら450残り、同じコンボが計2回必要です。</p><h2>ゲーム内のダメージと異なるのはなぜですか？</h2><p>このツールでは刻印を割合増加、ルーンを重複可能な割合増加、スペルを別枠の割合増加として扱っています。実際の効果はゲーム画面で確認してください。</p><h2>計算方法と制限</h2><p>基本ダメージは各攻撃の1ヒットのダメージ×回数の合計です。予想ダメージは基本ダメージ×（1＋選んだ増加率の合計÷100）です。ルーンの増加率だけ重複数を掛けます。5%が2重なら10%です。</p>
+<p>効果はコンボ全体で続く前提です。固定追加ダメージ、防御、条件発動、乗算、実際の装備と重複の上限は反映しません。入力上限はツール独自のものです。合計は小数第2位に丸めて比較します。</p>
+<p class="note">参考：<a href="https://smashlegends.com/ko/5-21tue-update-notes_kr/">公式5月21日アップデートノート（韓国語）</a>の刻印・ルーンの説明。2026年12月17日時点の確認による過去資料です。この計算式は公式のものではありません。最新の数値はゲーム内で確認してください。</p></main><aside aria-label="広告">広告枠 · 未接続</aside><footer>非公式ファンツール · ゲーム運営元とは関係ありません。 <a href="../privacy/">プライバシーについて</a></footer>
+<script>
+'use strict';
+const L={"hpErr": "相手のHPを0〜9,999,999の整数で入力してください。", "remaining": "残りHP", "combos": "必要な同一コンボ数", "invalid": "名前と数値を確認してください。無効にした効果にも保存・共有には有効な数値が必要です。", "full": "上限は12件です。保存済みのものを削除してから保存してください。", "saved": "このブラウザーに保存しました。", "loaded": "コンボを読み込みました。", "deleted": "選んだコンボを削除しました。", "unavailable": "ブラウザーの保存領域を使用できません。", "share": "リンクをコピーしてください。名前は含まず、入力した数値だけを共有します。", "fragment": "無効な共有リンクです。", "missing": "このコンボは別のタブですでに削除されました。"};
+const $=id=>document.getElementById(id);
+const names=['通常攻撃','スキル','アルティメット','ルーン','刻印','スペル'];
+const defaults={A:[100,3,200,1,400,1,5,2,0,0],B:[100,3,200,1,400,1,3,2,6,4]};
+const enabled={A:[true,false,false],B:[true,true,false]};
+const limits=[99999,99,99999,99,99999,99,100,99,100,100];
+const percent=i=>[6,8,9].includes(i);
+function field(k,i,name){
+ return '<input type="text" autocomplete="off" inputmode="'+(percent(i)?'decimal':'numeric')+'" id="'+k+i+'" aria-label="ビルド '+k+' '+name+'" aria-describedby="err'+k+'">';
+}
+function card(k){
+ let html='<fieldset class="'+k.toLowerCase()+'"><legend>ビルド '+k+'</legend><div class="row"><b>コンボ構成</b><span>1ヒットのダメージ</span><span>回数</span></div>';
+ names.forEach((name,j)=>{
+  if(j===3)html+='<div class="row"><b>効果</b><span>増加率 %</span><span>重複数</span></div>';
+  html+='<div class="row">'+(j<3?'<span>'+name+'</span>'+field(k,2*j,name+' 1ヒットのダメージ')+field(k,2*j+1,name+' 回数'):
+   '<label><input type="checkbox" id="'+k+'on'+j+'" aria-label="ビルド '+k+' '+name+' を適用">'+name+'</label>'+field(k,j===3?6:j+4,name+' 増加率 %')+(j===3?field(k,7,'ルーン重複数'):'<span>—</span>'))+'</div>';
+ });
+ return html+'<p class="warn" id="err'+k+'" role="alert"></p></fieldset>';
+}
+function parse(raw,i){
+ if(!(percent(i)?/^\d{1,3}(?:[.,]\d{1,2})?$/:/^\d{1,5}$/).test(raw))return null;
+ const v=Number(raw.replace(',','.'));
+ return v<=limits[i]?(percent(i)?Math.round(v*100):v):null;
+}
+function compute(v){
+ const base=v[0]*v[1]+v[2]*v[3]+v[4]*v[5], bp=v[6]*v[7]+v[8]+v[9];
+ return {hits:v[1]+v[3]+v[5],base,bp,cents:Math.floor((base*(10000+bp)+50)/100)};
+}
+const fmt=n=>n.toLocaleString('ja-JP',{maximumFractionDigits:2});
+function read(k){
+ let errors=[];
+ const values=limits.map((max,i)=>{
+  const node=$(k+i);
+  node.disabled=i>=6&&!$(k+'on'+(i<8?3:i-4)).checked;
+  const value=node.disabled?0:parse(node.value,i);
+  node.setAttribute('aria-invalid',String(value===null));
+  if(value===null)errors.push(node.getAttribute('aria-label')+': 0~'+fmt(max)+(percent(i)?' (小数第2位まで)':' 整数'));
+  return value;
+ });
+ $('err'+k).textContent=errors.join(' / ');
+ return errors.length?null:compute(values);
+}
+function update(){
+ const A=read('A'),B=read('B'),max=Math.max(A?.cents||0,B?.cents||0);
+ for(const [k,r] of Object.entries({A,B})){
+  targetInfo(k,r);
+  $('total'+k).textContent=r?fmt(r.cents/100):'—';
+  $('bar'+k).style.width=(r&&max?r.cents*100/max:0)+'%';
+  $('info'+k).textContent=r?r.hits+'ヒット · 基本 '+fmt(r.base)+' · +'+fmt(r.bp/100)+'%':'入力値を確認';
+ }
+ const diff=A&&B?B.cents-A.cents:null;
+ $('headline').textContent=diff===null?'入力エラーを修正してください':diff===0?'予想ダメージは同じです':'ビルド '+(diff>0?'B':'A')+'の予想ダメージが '+fmt(Math.abs(diff)/100)+' 高いです';
+}
+function init(copy){
+ for(const k of copy?['B']:['A','B']){
+  defaults[k].forEach((value,i)=>$(k+i).value=copy?$('A'+i).value:value);
+  enabled[k].forEach((value,i)=>$(k+'on'+(3+i)).checked=copy?$('Aon'+(3+i)).checked:value);
+ }
+ update();
+}
+$('cards').innerHTML=card('A')+card('B');
+$('cards').addEventListener('input',update);
+$('reset').onclick=()=>init(false);
+$('copy').onclick=()=>init(true);
+init(false);
+const stored='game-tools-smash-v2', note=$('save-note'), picks=$('saved'), nameBox=$('save-name');
+const tell=k=>{note.textContent=L[k]};
+function valid(d){
+ return d && ['A','B'].every(k=>Array.isArray(d[k])&&d[k].length===13&&d[k].every((v,i)=>i<10?typeof v==='string'&&parse(v,i)!==null:typeof v==='boolean'))&&typeof d.hp==='string'&&(d.hp===''||/^\d{1,7}$/.test(d.hp));
+}
+function snap(){
+ const d={hp:$('target').value};
+ for(const k of ['A','B'])d[k]=[...limits.map((_,i)=>$(k+i).value),...[3,4,5].map(i=>$(k+'on'+i).checked)];
+ return d;
+}
+function apply(d){
+ if(!valid(d))return false;
+ for(const k of ['A','B'])d[k].forEach((v,i)=>{if(i<10)$(k+i).value=v;else $(k+'on'+(i-7)).checked=v});
+ $('target').value=d.hp;update();return true;
+}
+function list(){
+ const raw=localStorage.getItem(stored);
+ if(raw===null)return [];
+ if(raw.length>24000)throw new Error('storage');
+ const arr=JSON.parse(raw);
+ return Array.isArray(arr)?arr.slice(0,12).filter(a=>a&&typeof a.name==='string'&&a.name.length>0&&a.name.length<=45&&typeof a.id==='string'&&/^[0-9a-f-]{36}$/.test(a.id)&&valid(a.data)):[];
+}
+function refresh(arr,selected=picks.value){
+ picks.replaceChildren();
+ for(const item of arr)picks.add(new Option(item.name,item.id));
+ if(arr.some(a=>a.id===selected))picks.value=selected;
+ $('load-save').disabled=arr.length===0;
+ $('delete-save').disabled=arr.length===0||!navigator.locks;
+}
+async function mutate(fn){
+ if(!navigator.locks||!crypto.randomUUID){tell('unavailable');return}
+ try{await navigator.locks.request(stored,()=>fn(list()))}catch{tell('unavailable')}
+}
+function commit(arr,selected,status){
+ localStorage.setItem(stored,JSON.stringify(arr));refresh(arr,selected);tell(status);
+}
+function save(){
+ const name=nameBox.value.trim(),data=snap();
+ if(!name||name.length>45||!valid(data)){tell('invalid');return}
+ mutate(arr=>{
+  if(arr.length>=12){refresh(arr);tell('full');return}
+  const id=crypto.randomUUID();arr.push({name,data,id});commit(arr,id,'saved');
+ });
+}
+$('save').onclick=save;
+$('load-save').onclick=()=>{
+ const id=picks.value;
+ try{const arr=list(),item=arr.find(a=>a.id===id);if(item&&apply(item.data))tell('loaded');else{refresh(arr);tell('missing')}}catch{tell('unavailable')}
+};
+$('delete-save').onclick=()=>{
+ const id=picks.value;if(!id)return;
+ mutate(arr=>{if(!arr.some(a=>a.id===id)){refresh(arr);tell('missing');return}
+ commit(arr.filter(a=>a.id!==id),'','deleted')});
+};
+if(!navigator.locks||!crypto.randomUUID)$('save').disabled=true;
+$('share').onclick=()=>{
+ const d=snap();if(!valid(d)){tell('invalid');return}
+ const u=new URL(location.href);u.search='';u.hash='combo='+encodeURIComponent(JSON.stringify(d));
+ const input=$('share-url');input.hidden=false;input.value=u.href;input.focus();input.select();tell('share');
+};
+function importHash(){
+ if(!location.hash.startsWith('#combo='))return;
+ try{if(location.hash.length>2500||!apply(JSON.parse(decodeURIComponent(location.hash.slice(7)))))tell('fragment');else tell('loaded')}catch{tell('fragment')}
+}
+try{refresh(list());if(!navigator.locks||!crypto.randomUUID)tell('unavailable')}catch{refresh([]);tell('unavailable')}
+window.addEventListener('hashchange',importHash);importHash();
+$('target').addEventListener('input',update);
+function targetInfo(k,r){
+ const t=$('target'),target=t.value;
+ const ok=target===''||/^\d{1,7}$/.test(target);
+ t.setAttribute('aria-invalid',String(!ok));
+ $('hp-err').textContent=ok?'':L.hpErr;
+ const dmg=Number(target)*100;
+ const combos=r&&r.cents>0&&dmg>0?Math.ceil(dmg/r.cents):null;
+ $('target'+k).textContent=ok&&r&&dmg>0?L.remaining+' '+fmt(Math.max(0,dmg-r.cents)/100)+' · '+L.combos+' '+(combos===null?'—':fmt(combos)):'';
+}
+
+</script></body></html>
