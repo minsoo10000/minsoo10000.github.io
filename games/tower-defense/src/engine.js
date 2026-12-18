@@ -12,6 +12,8 @@
   // 6 = legends, myths and the first light: rare lanterns with a skill for the whole path (LG6).
   // 7 = lucky summons (LG7). 8 = the second summon of a run matches the first, so the first merge comes
   // in seconds, and now and then a summon is a sparkle (shiny) lantern, a look of its own to collect (LG8).
+  // 9 = 1-1's last waves are gentler and every adventure stage starts with at least half the lights.
+  //     Neither touches today's or this week's run, so those still make (and replay as) LG8 codes.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -947,6 +949,8 @@
     var mul = TUNE.hp * m.hpMul * (1 + (m.grow || TUNE.g1) * k + TUNE.g2 * k * k);
     if (st.endless) mul = m.hpMul * (1 + 0.09 * k + 0.0045 * k * k);
     // rules 2 campaign: +10% HP to balance tower combos (bot win rates stay near rules 1)
+    // rules 9: the very first stage (1-1) is gentler in its last waves, so a first-timer clears it
+    if (st.rules >= 9 && st.map === 0 && !st.endless && !st.daily && !st.week && k >= 5) mul *= FIRST_EASE;
     return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1) * (st.rules >= 4 ? (st.endless ? TUNE.r4end : TUNE.r4) * (1 + TUNE.r4g * k) : 1) * (st.rules >= 5 ? (st.endless ? TUNE.r5end : TUNE.r5) : 1);
   }
 
@@ -1010,6 +1014,7 @@
   // had. Losing ends the adventure; the next one starts again at 1-1 (stars and records stay).
   var CHAIN_GIFT = 60;           // gold every new stage adds to what you carried
   var CHAIN_HEAL = 5;            // lights back after a chapter boss
+  var FIRST_EASE = 0.7;          // rules 9: HP of 1-1's waves 6 on
   function chainHp(n, rules) { var a = rules >= 4 ? TUNE.c41 : TUNE.c1, b = rules >= 4 ? TUNE.c42 : TUNE.c2; return Math.round((1 + a * n + b * n * n) * 100) / 100; }
   // chain: { n: stages cleared in this adventure, gold, lives, bag: [{ t, l, s }], bonus: star gold every stage }
   function startChain(st, chain) {
@@ -1020,6 +1025,8 @@
       var mg = st.meta ? st.meta.gold : 0;
       st.gold = st.chain ? (chain.gold || 0) + CHAIN_GIFT + 5 * mg : st.gold + 20 * mg;
       st.lives = Math.max(1, Math.min(st.maxLives, chain.lives || st.maxLives));
+      // rules 9: every stage starts with at least half the garden's lights, so one leak at a low count can't end the next stage at once
+      if (st.rules >= 9) st.lives = Math.max(st.lives, Math.ceil(st.maxLives / 2));
       st.lives0 = st.lives;
       (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) { var h = { t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }; if (b.sh) h.sh = 1; st.hand.push(h); } });
       for (var k in (chain.kup || {})) if (TOWERS[k] && !TOWERS[k].special) st.kup[k] = Math.max(0, chain.kup[k] | 0);
