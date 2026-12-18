@@ -8,7 +8,8 @@
 | 경로 | 내용 |
 |---|---|
 | `index.html` | 게임 고르기 화면(게임마다 그림이 있는 큰 카드와 플레이 버튼, 맨 위 이어서 하기 카드, 오늘의 도전, 게임이 6개 이상이면 분류, 10개 이상이면 검색), 모든 게임 기록 백업·되살리기 |
-| `hub/` | 첫 화면 전용: `i18n.js`(한국어/영어 문구, 언어 고르기), `art.js`(카드 그림), 테스트(`npm test`, `npm run test:ui`) |
+| `hub/` | 첫 화면 전용: `i18n.js`(한국어/영어 문구, 언어 고르기), `art.js`(카드 그림), `stamps.js`(게임 상자 수첩 도장과 칭호, 첫 화면 저장 키), 테스트(`npm test`, `npm run test:ui`) |
+| `season.js` | 모든 게임이 같이 쓰는 계절 달력: `GameSeason.current()` → 지금 계절이나 축제 주간 (서버 없이 날짜로만, 매년 반복) |
 | `games.js` | 첫 화면에 나오는 게임 목록. **새 게임은 여기 항목 하나만 추가**하면 카드·최고 기록·백업에 들어갑니다(항목 형식은 파일 맨 위 설명) |
 | `sw.js` | 오프라인용 서비스 워커. `/games/` 안의 같은 사이트 요청만 다룸 |
 | `manifest.webmanifest`, `icons/` | 홈 화면에 추가(설치)용 |
@@ -19,6 +20,13 @@
 | `ci/games-tests.yml` | GitHub Actions 테스트 설정 (켜려면 `.github/workflows/`로 복사) |
 
 주사위 던전은 별도 저장소(`minsoo10000/dice-dungeon`, `/dice-dungeon/`)에 있고, 같은 사이트라 허브 백업에 함께 들어갑니다.
+
+## 백업, 수첩, 계절
+
+- 첫 화면의 백업 파일에는 `games.js`의 모든 `keys`와 첫 화면 기록(`games-box:*`, `gamebox:lang`)이 들어갑니다. 게임이 새 저장 키를 쓰면 `games.js`의 `keys`와 `hub/box.test.js`의 `KNOWN_SAVE_KEYS`에 같이 넣으세요. 빠지면 테스트가 실패합니다.
+- 백업한 지 30일이 지나면(한 번도 안 했으면 기록이 생긴 지 30일 뒤) 첫 화면에 알림이 뜹니다. "나중에"는 7일 동안 조용히 합니다.
+- 게임 상자 수첩: `hub/stamps.js`에 도장이 한 줄씩 있습니다. 각 게임의 저장 기록을 읽어서 찍히고, 한 번 찍히면 `games-box:stamps`에 날짜와 함께 남습니다. 도장 id는 바꾸거나 다시 쓰지 마세요.
+- 계절: 게임에서 쓰려면 `<script src="../season.js"></script>`를 넣고 `var s = window.GameSeason && GameSeason.current();`처럼 파일이 없어도 돌아가게 쓰세요. `key`(예: `winter-2026`)로 계절별 기록을 나누고, `modifier`는 제안일 뿐이라 써도 되고 안 써도 됩니다.
 
 ## 한국어 / 영어
 

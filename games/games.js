@@ -50,7 +50,7 @@
     {
       id: 'dice', name: '주사위 던전', en: 'Dice Dungeon', href: onPages ? '/dice-dungeon/' : 'https://claude.ai/artifact/9SJq6NXarBJqLtfrLbjPhA',
       cat: '로그라이크', tag: '주사위를 굴려 던전 아래로', tagEn: 'Roll the dice, dive deeper', color: '#9c8cff',
-      keys: ['diceDungeon.v1', 'diceDungeon.run'],
+      keys: ['diceDungeon.v1', 'diceDungeon.run', 'diceDungeon.map'],
       icon: '<rect width="64" height="64" rx="14" fill="#2a1f3a"/><g transform="rotate(-12 26 34)"><rect x="10" y="18" width="30" height="30" rx="7" fill="#f4eee4"/>' +
         '<g fill="#2a1f3a"><circle cx="18" cy="26" r="3"/><circle cx="32" cy="40" r="3"/><circle cx="25" cy="33" r="3"/></g></g>' +
         '<g transform="rotate(10 46 40)"><rect x="34" y="28" width="24" height="24" rx="6" fill="#9c8cff"/><g fill="#fff"><circle cx="41" cy="35" r="2.6"/><circle cx="51" cy="45" r="2.6"/></g></g>',

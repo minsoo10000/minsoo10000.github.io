@@ -50,6 +50,61 @@ h2 small{font-weight:800;font-size:12px;padding:1px 8px;border-radius:999px;back
 .today b{display:block;font-size:16px;font-weight:900}
 .today span.tt{font-size:14px;color:#7a4e30}
 .today .go{margin-left:auto;flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:999px;background:#ff8a5c;color:#fff;font-weight:900}
+/* season of the year (games/season.js) */
+.season{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:5px 14px 5px 5px;border-radius:999px;background:var(--ss,#fff);color:var(--si,#5a3418);font-size:14px;font-weight:800;box-shadow:0 3px 0 rgba(90,50,20,.08)}
+.season[hidden],.nudge[hidden],.book[hidden]{display:none}
+.season svg{width:30px;height:30px;flex:none}
+.season small{font-size:13px;font-weight:700;opacity:.8}
+/* backup reminder */
+.nudge{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px;padding:10px 10px 10px 14px;border-radius:18px;background:#fff;border:2px dashed #ffb37a;font-size:14px;font-weight:700;color:#7a4e30}
+.nudge .nt{flex:1 1 220px}
+.nudge .nb{display:flex;gap:4px;margin-left:auto}
+.nudge button{min-height:44px;padding:0 16px;border-radius:999px;border:0;font:inherit;font-size:14px;font-weight:900;cursor:pointer;background:#ff8a5c;color:#fff}
+.nudge button.ghost{background:transparent;color:var(--muted)}
+/* stamp notebook card */
+.book{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:12px 14px;border:0;border-radius:22px;background:linear-gradient(100deg,#e7f6ff,#f1e9ff);box-shadow:0 5px 0 #bccbf3,0 10px 24px rgba(60,40,120,.08);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:transform .15s ease}
+.book .pile{flex:none;display:flex;padding-left:10px}
+.book .pile svg{width:42px;height:42px;margin-left:-10px;border-radius:50%;background:#fff}
+.book .pile svg:nth-child(2n){transform:rotate(8deg)}
+.book .tx{flex:1}
+.book b{display:block;font-size:16px;font-weight:900}
+.book .tt{display:block;font-size:13px;color:#5a4a7a;font-weight:700}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.85);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8a7cf0,#ff8fb1)}
+.book .go{flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:999px;background:#7b6be0;color:#fff;font-weight:900;white-space:nowrap}
+/* notebook and new-stamp windows */
+dialog{width:min(580px,calc(100% - 20px));max-height:calc(100% - 28px);padding:0;border:0;border-radius:26px;background:#fffdf8;color:var(--ink);box-shadow:0 20px 60px rgba(60,30,0,.28);overscroll-behavior:contain}
+dialog::backdrop{background:rgba(60,35,15,.45)}
+.dlg{padding:16px 14px 18px}
+.dlg-top{display:flex;align-items:center;gap:8px;position:sticky;top:-16px;margin:-16px -14px 0;padding:16px 14px 8px;background:#fffdf8;z-index:1}
+.dlg-top h3{flex:1;margin:0;font-size:20px;font-weight:900}
+.x{flex:none;width:44px;height:44px;border-radius:999px;border:0;background:#fff1e0;color:var(--ink);font:inherit;font-size:22px;font-weight:900;cursor:pointer}
+.ttl{margin:0 0 4px;color:#6a55c8;font-weight:900;font-size:14px}
+.sec h4{margin:16px 2px 8px;font-size:15px;font-weight:900;display:flex;align-items:center;gap:6px}
+.sec h4 i{width:12px;height:12px;border-radius:4px;background:var(--c)}
+.sec h4 small{margin-left:auto;font-size:12px;color:var(--muted);font-weight:800}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.st{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:8px 4px 10px;border-radius:16px;background:#fff6ea}
+.st svg{width:54px;height:54px}
+.st svg.on{transform:rotate(-6deg)}
+.st b{font-size:13px;line-height:1.2;font-weight:900}
+.st small{font-size:11px;line-height:1.25;color:var(--muted)}
+.st.off{background:rgba(255,246,234,.5)}
+.st.off b{color:#a58e7b}
+.note{margin:16px 4px 0;font-size:12px;color:var(--muted);text-align:center}
+/* a new stamp drops in at the top without covering the page */
+.pop{position:fixed;z-index:20;top:calc(10px + var(--st));left:50%;width:min(420px,calc(100% - 20px));transform:translateX(-50%);padding:14px 12px 12px;border-radius:24px;background:#fffdf8;box-shadow:0 6px 0 #f5b96a,0 18px 50px rgba(60,30,0,.25);text-align:center;animation:drop .45s cubic-bezier(.2,.9,.3,1.2) both}
+.pop[hidden]{display:none}
+.pop h3{margin:0 0 10px;font-size:19px;font-weight:900}
+.pops{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:10px}
+.pops .st{flex:0 1 112px;background:#fff1d6;animation:press .7s cubic-bezier(.2,.9,.3,1.3) both}
+.pops .st svg{width:64px;height:64px}
+.pops .more{flex:none;font-weight:900;color:var(--muted)}
+.pb{display:flex;justify-content:center;gap:8px}
+.ok{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#7b6be0;color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.ok.ghost{background:#fff1e0;color:var(--ink);box-shadow:none}
+@keyframes drop{0%{transform:translate(-50%,-140%)}100%{transform:translate(-50%,0)}}
+@keyframes press{0%{transform:scale(2.2) rotate(-25deg);opacity:0}55%{transform:scale(.88) rotate(3deg);opacity:1}75%{transform:scale(1.05)}100%{transform:none;opacity:1}}
 /* filters */
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 0}
 .tools[hidden],.chips[hidden],#q[hidden]{display:none}
@@ -75,8 +130,8 @@ h2 small{font-weight:800;font-size:12px;padding:1px 8px;border-radius:999px;back
 .g.soon .me{background:#ffe6cc;color:#a06030}
 .badge{position:absolute;top:2px;right:2px;padding:3px 9px;border-radius:999px;background:#ff5f7e;color:#fff;font-size:11px;font-weight:900;box-shadow:0 2px 0 #c93d5a;transform:rotate(6deg)}
 a:focus-visible,button:focus-visible,#q:focus-visible{outline:3px solid #ff7a2f;outline-offset:3px}
-@media (hover:hover){.g:not(.soon):hover,.rc:hover,.today a:hover{transform:translateY(-3px) rotate(-.4deg)}}
-.g:not(.soon):active,.rc:active,.today a:active{transform:translateY(2px) scale(.98)}
+@media (hover:hover){.book:hover,.g:not(.soon):hover,.rc:hover,.today a:hover{transform:translateY(-3px) rotate(-.4deg)}}
+.book:active,.g:not(.soon):active,.rc:active,.today a:active{transform:translateY(2px) scale(.98)}
 .none{color:var(--muted);padding:24px 4px;text-align:center;font-weight:700}
 /* backups */
 .keep{margin-top:30px;padding:16px;border-radius:22px;background:rgba(255,255,255,.6);text-align:center}
@@ -99,12 +154,14 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
 @keyframes bnc{50%{transform:translateY(-16px)}}
 @keyframes bob{50%{transform:translateY(-4px)}}
 @media (min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px 16px}.g{padding:10px 10px 12px}.g b{font-size:19px}.rc .th{width:150px;height:100px}.rc b{font-size:24px}}
-@media (max-width:420px){.rc:not(.more .rc){flex-wrap:wrap}.rc:not(.more .rc) .th{width:96px;height:66px}.rc:not(.more .rc) .go{flex:1 1 100%;justify-content:center}}
+@media (max-width:420px){.book .pile svg:nth-child(n+3){display:none}.rc:not(.more .rc){flex-wrap:wrap}.rc:not(.more .rc) .th{width:96px;height:66px}.rc:not(.more .rc) .go{flex:1 1 100%;justify-content:center}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script src="games.js"></script>
 <script src="hub/i18n.js"></script>
 <script src="hub/art.js"></script>
+<script src="hub/stamps.js"></script>
+<script src="season.js"></script>
 <script>document.documentElement.lang = HubI18n.get();</script>
 </head>
 <body>
@@ -126,8 +183,11 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   </div>
 </header>
 <div class="wrap">
+  <div class="season" id="season" hidden></div>
+  <div class="nudge" id="nudge" role="status" hidden><span class="nt" id="nudgeTxt"></span><span class="nb"><button type="button" class="ghost" id="nudgeLater">나중에</button><button type="button" id="nudgeGo">지금 백업</button></span></div>
   <section id="recentBox" hidden><h2 id="contHead">이어서 하기</h2><div class="recent" id="recent"></div></section>
   <div class="today" id="today"></div>
+  <button type="button" class="book" id="book" hidden></button>
   <div class="tools" id="tools" hidden>
     <input id="q" type="search" placeholder="게임 이름으로 찾기" aria-label="게임 찾기" autocomplete="off" hidden>
     <div class="chips" id="chips" role="group" aria-label="분류" hidden></div>
@@ -144,7 +204,15 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     <p id="msg" role="status" aria-live="polite"></p>
   </div>
 </div>
-<footer class="wrap"><span id="foot">폰에서도 컴퓨터에서도 돼요. 한 번 열면 인터넷 없이도 할 수 있어요.</span> · v2026.12.18h</footer>
+<footer class="wrap"><span id="foot">폰에서도 컴퓨터에서도 돼요. 한 번 열면 인터넷 없이도 할 수 있어요.</span> · v2026.12.18i</footer>
+<dialog id="bookDlg" aria-labelledby="bookDlgHead"><div class="dlg">
+  <div class="dlg-top"><h3 id="bookDlgHead">게임 상자 수첩</h3><button type="button" class="x" id="bookX" aria-label="닫기">×</button></div>
+  <p class="ttl" id="bookTtl"></p><div id="bookRows"></div><p class="note" id="bookNote"></p>
+</div></dialog>
+<div class="pop" id="newPop" role="status" aria-live="polite" hidden>
+  <h3 id="newHead">새 도장을 받았어요!</h3><div class="pops" id="pops"></div>
+  <div class="pb"><button type="button" class="ok" id="newBook">수첩 보기</button><button type="button" class="ok ghost" id="newOk">좋아요</button></div>
+</div>
 <script>
 {
   const FILTER_AT = 6, SEARCH_AT = 10;          // show category chips / search once there are this many games
@@ -166,6 +234,97 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     return g.best ? I.record(lang, safe(() => g.best(read), ''), games) : '';
   };
   const trophy = m => m ? `<span class="me">${CUP}${esc(m)}</span>` : '';
+  const HK = window.HUB_KEYS || { recent: RECENT_KEY }, SB = window.hubStamps, STAMPS = window.HUB_STAMPS || [];
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const ymd = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  const ms = n => Date.UTC(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100);
+  const day = ymd(new Date()), DAY = 864e5;
+  const fromYmd = n => new Date(ms(n) + new Date(ms(n)).getTimezoneOffset() * 6e4);
+
+  // ---- the season of the year, from games/season.js (the hub works without it)
+  const SEASON_ART = {
+    spring: '<circle cx="15" cy="15" r="15" fill="#fff"/><g fill="#ff8fb1"><circle cx="15" cy="9" r="4.5"/><circle cx="21" cy="13.5" r="4.5"/><circle cx="18.6" cy="20.5" r="4.5"/><circle cx="11.4" cy="20.5" r="4.5"/><circle cx="9" cy="13.5" r="4.5"/></g><circle cx="15" cy="15" r="3" fill="#ffd34d"/>',
+    summer: '<circle cx="15" cy="15" r="15" fill="#fff"/><g stroke="#ffb020" stroke-width="2.4" stroke-linecap="round"><path d="M15 4v3M15 23v3M4 15h3M23 15h3M7.2 7.2l2.1 2.1M20.7 20.7l2.1 2.1M7.2 22.8l2.1-2.1M20.7 9.3l2.1-2.1"/></g><circle cx="15" cy="15" r="6" fill="#ffc531"/>',
+    autumn: '<circle cx="15" cy="15" r="15" fill="#fff"/><path d="M8 22C8 13 13 8 23 7c0 10-5 15-15 15z" fill="#f07a2a"/><path d="M8 22l9-9" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
+    winter: '<circle cx="15" cy="15" r="15" fill="#fff"/><g stroke="#5b82e8" stroke-width="2.2" stroke-linecap="round"><path d="M15 5v20M6.3 10l17.4 10M6.3 20l17.4-10M12.5 6.8L15 9l2.5-2.2M12.5 23.2L15 21l2.5 2.2"/></g>',
+    festival: '<circle cx="15" cy="15" r="15" fill="#fff"/><path d="M15 4l2.6 7.4L25 14l-7.4 2.6L15 24l-2.6-7.4L5 14l7.4-2.6z" fill="#ffc531"/><circle cx="23" cy="22" r="2" fill="#ff6f8f"/><circle cx="7" cy="22" r="1.6" fill="#7b6be0"/>'
+  };
+  const season = () => safe(() => window.GameSeason && window.GameSeason.current(new Date()), null);
+  function drawSeason() {
+    const c = season(), el = $('season');
+    if (!c) { el.hidden = true; return; }
+    const p = c.palette || {}, ok = v => /^#[0-9a-f]{3,8}$/i.test(v || '');
+    el.style.setProperty('--ss', ok(p.soft) ? p.soft : '#fff'); el.style.setProperty('--si', ok(p.ink) ? p.ink : '#5a3418');
+    el.innerHTML = `<svg viewBox="0 0 30 30" aria-hidden="true">${SEASON_ART[c.kind === 'festival' ? 'festival' : c.season] || SEASON_ART.festival}</svg><span>${esc(lang === 'en' ? c.nameEn : c.nameKo)} <small>· ${esc(c.daysLeft > 0 ? t('seasonDays', { n: c.daysLeft }) : t('seasonLast'))}</small></span>`;
+    el.hidden = false;
+  }
+  function noteSeason() {
+    const c = season(); if (!c || !c.seasonKey) return;
+    const v = obj(read(HK.seasons));
+    if (!v[c.seasonKey]) { v[c.seasonKey] = day; write(HK.seasons, v); }
+  }
+
+  // ---- backup reminder: a gentle card once progress has gone 30 days without a backup file
+  const hasProgress = () => games.some(g => (g.keys || []).some(k => safe(() => localStorage.getItem(k) != null, false)));
+  function drawNudge() {
+    const el = $('nudge');
+    if (!hasProgress() || !HK.backup) { el.hidden = true; return; }
+    let first = +read(HK.first) || 0; if (!first) { first = day; write(HK.first, day); }
+    const last = +read(HK.backup) || 0, later = +read(HK.later) || 0;
+    const since = last ? Math.floor((Date.now() - last) / DAY) : Math.round((ms(day) - ms(first)) / DAY);
+    el.hidden = !(since >= 30 && day >= later);
+    $('nudgeTxt').textContent = last ? t('nudge', { n: since }) : t('nudgeNever');
+  }
+  $('nudgeGo').onclick = () => $('bk').click();
+  $('nudgeLater').onclick = () => { write(HK.later, ymd(new Date(Date.now() + 7 * DAY))); $('nudge').hidden = true; };
+
+  // ---- 게임 상자 수첩: stamps from each game's own saved progress (games/hub/stamps.js)
+  const seen = () => obj(read(HK.stamps));
+  const stampGame = s => s.game === 'box' ? { id: 'box', name: t('bookBox'), color: '#ff9a52' } : games.find(g => g.id === s.game && !g.soon);
+  const shownStamps = () => STAMPS.filter(stampGame);
+  const sName = s => lang === 'en' ? s.en : s.ko;
+  const sCell = (s, got) => {
+    const g = stampGame(s), on = !!got;
+    return `<div class="st${on ? '' : ' off'}">${hubStampArt(s, colour(g), on)}<b>${esc(sName(s))}</b><small>${esc(on ? t('bookGot', { d: I.date(lang, fromYmd(got)) }) : (lang === 'en' ? s.hen : s.hko))}</small></div>`;
+  };
+  function drawBook() {
+    const el = $('book'); if (!SB || !STAMPS.length) { el.hidden = true; return; }
+    const have = seen(), all = shownStamps(), got = all.filter(s => have[s.id]);
+    const last = got.slice().sort((a, b) => (have[b.id] | 0) - (have[a.id] | 0)).slice(0, 3);
+    const pile = (last.length ? last : all.slice(0, 1)).map(s => hubStampArt(s, colour(stampGame(s)), last.length > 0)).join('');
+    el.innerHTML = `<span class="pile">${pile}</span><span class="tx"><b>${esc(t('bookHead'))}</b><span class="tt">${esc(got.length ? t('bookCount', { n: got.length, k: all.length }) + ' · ' + t('bookTitle', { t: SB.title(got.length, lang) }) : t('bookEmpty'))}</span><span class="bar"><i style="width:${Math.round(100 * got.length / Math.max(1, all.length))}%"></i></span></span><span class="go">${esc(t('bookOpen'))}</span>`;
+    el.hidden = false;
+    $('bookTtl').textContent = t('bookTitle', { t: SB.title(got.length, lang) }) + ' · ' + t('bookCount', { n: got.length, k: all.length });
+    const groups = games.filter(g => !g.soon).map(g => g.id).concat('box');
+    $('bookRows').innerHTML = groups.map(id => {
+      const list = all.filter(s => s.game === id); if (!list.length) return '';
+      const g = stampGame(list[0]), n = list.filter(s => have[s.id]).length;
+      return `<section class="sec" style="--c:${colour(g)}"><h4><i></i>${esc(id === 'box' ? g.name : nm(g))}<small>${n} / ${list.length}</small></h4><div class="stamps">${list.map(s => sCell(s, have[s.id])).join('')}</div></section>`;
+    }).join('');
+  }
+  const openDlg = d => { if (d.open) return; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); };
+  const closeDlg = d => { if (d.close) d.close(); else d.removeAttribute('open'); };
+  function checkStamps() {
+    if (!SB) return [];
+    const have = seen(), fresh = SB.earned(read).filter(id => !have[id] && STAMPS.some(s => s.id === id && stampGame(s)));
+    if (fresh.length) {
+      fresh.forEach(id => { have[id] = day; }); write(HK.stamps, have);
+      const list = fresh.map(id => STAMPS.find(s => s.id === id)), SHOW = 3;
+      $('newHead').textContent = fresh.length > 1 ? t('newHeadMany', { n: fresh.length }) : t('newHead');
+      $('pops').innerHTML = list.slice(0, SHOW).map((s, i) => sCell(s, day).replace('class="st"', `class="st" style="animation-delay:${(i * .22).toFixed(2)}s"`)).join('') +
+        (list.length > SHOW ? `<span class="more">${esc(t('newMore', { n: list.length - SHOW }))}</span>` : '');
+      $('newPop').hidden = false;
+    }
+    drawBook();
+    return fresh;
+  }
+  $('book').onclick = () => { drawBook(); openDlg($('bookDlg')); };
+  $('bookX').onclick = () => closeDlg($('bookDlg'));
+  $('newOk').onclick = () => { $('newPop').hidden = true; };
+  $('newBook').onclick = () => { $('newPop').hidden = true; $('book').click(); };
+  addEventListener('keydown', e => { if (e.key === 'Escape') $('newPop').hidden = true; });
+  $('bookDlg').addEventListener('click', e => { if (e.target === $('bookDlg')) closeDlg($('bookDlg')); });
 
   function recentIds() { const r = read(RECENT_KEY); return Array.isArray(r) ? r.filter(x => typeof x === 'string') : []; }
   function remember(id) {
@@ -201,6 +360,9 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     $('none').textContent = t('none');
     $('keepHead').textContent = t('keepHead'); $('keepNote').textContent = t('keepNote');
     $('bk').textContent = t('backup'); $('rs').textContent = t('restore');
+    $('nudgeGo').textContent = t('nudgeGo'); $('nudgeLater').textContent = t('nudgeLater');
+    $('bookDlgHead').textContent = t('bookHead'); $('bookX').setAttribute('aria-label', t('close'));
+    $('bookNote').textContent = t('bookNote'); $('newOk').textContent = t('newOk'); $('newBook').textContent = t('bookOpen');
     $('foot').textContent = t('footer');
   }
   function render(list) {
@@ -224,6 +386,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     $('chips').innerHTML = showChips ? [''].concat(cats).map(c => `<button type="button" data-c="${esc(c)}">${esc(c ? I.cat(lang, c) : t('allChip'))}</button>`).join('') : '';
     if (!showChips) cat = ''; if (!showQ) query = '';
     draw();
+    drawSeason(); drawBook(); drawNudge();
   }
   function setLang(l) { if (l === lang || I.LANGS.indexOf(l) < 0) return; lang = l; I.set(l); render(source); }
   $('langs').onclick = e => { const b = e.target.closest('button[data-l]'); if (b) setLang(b.dataset.l); };
@@ -232,21 +395,27 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   $('q').oninput = e => { query = e.target.value; draw(); };
   document.addEventListener('click', e => { const a = e.target.closest('a[data-id]'); if (a) remember(a.dataset.id); }, true);
   render(window.GAMES);
+  noteSeason(); checkStamps();
+  // coming back from a game with the Back button shows the page from memory: refresh records and stamps
+  addEventListener('pageshow', e => { if (e.persisted) { render(source); checkStamps(); } });
 
   // ---- backup of every game's saves on this site (all games share one origin)
-  const keys = () => [RECENT_KEY, I.KEY].concat(...games.map(g => g.keys || []));
-  const day = (d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate())(new Date());
+  // the hub's own keys go first (games/hub/stamps.js lists them), then every game's keys from games.js
+  const keys = () => [...new Set([RECENT_KEY, I.KEY].concat(Object.values(HK), ...games.map(g => g.keys || [])))];
+  const own = k => k === I.KEY || k.indexOf('games-box:') === 0;
   const msg = k => { $('msg').textContent = t(k); };
   $('bk').onclick = () => {
     const data = {};
     for (const k of keys()) { try { const v = localStorage.getItem(k); if (v != null) data[k] = v; } catch (e) {} }
-    if (!Object.keys(data).some(k => k !== RECENT_KEY && k !== I.KEY)) { msg('msgNone'); return; }
+    if (!Object.keys(data).some(k => !own(k))) { msg('msgNone'); return; }
     const text = JSON.stringify({ app: 'games-box', format: 1, createdAt: new Date().toISOString(), data }, null, 1);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     a.download = 'games-box-backup-' + day + '.json';
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     msg('msgSaved');
+    write(HK.backup, Date.now()); write(HK.later, 0);
+    drawNudge(); checkStamps();
   };
   $('rs').onclick = () => $('rf').click();
   $('rf').onchange = function () {
@@ -261,7 +430,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   };
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.Hub = { render, remember, setLang, lang: () => lang };
+  window.Hub = { render, remember, setLang, lang: () => lang, keys, checkStamps };
 }
 </script>
 </body>
