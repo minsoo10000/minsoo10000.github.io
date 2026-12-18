@@ -76,8 +76,8 @@
       }
     },
     {
-      id: 'ember', name: '모닥불 지킴이', en: 'Ember Keeper', href: 'auto-battle/index.html',
-      cat: '액션', tag: '내가 모닥불이 되어 몰려오는 적을 막는 자동 전투', tagEn: 'Be the campfire, hold off the night', color: '#ff7a45',
+      id: 'ember', name: '내가 모닥불', en: 'I Am the Campfire', href: 'auto-battle/index.html',
+      cat: '액션', tag: '가만히 타오르며 밤새 몰려오는 적을 막는 자동 전투', tagEn: 'Burn bright and hold off the night', color: '#ff7a45',
       keys: ['ember-keeper:v1'],
       icon: '<rect width="64" height="64" rx="14" fill="#2a1d1a"/><circle cx="32" cy="36" r="22" fill="#ff7a45" opacity=".16"/>' +
         '<rect x="18" y="47" width="28" height="5" rx="2.5" fill="#6b4226"/><path d="M32 14c7 9 12 15 10 24a10 10 0 0 1-20 0c-1-6 4-11 6-16 1 4 2 6 4 7 0-5-1-10 0-15z" fill="#ff7a45"/>' +
