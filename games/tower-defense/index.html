@@ -418,6 +418,24 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   .autoglow::before, #callBtn.autoglow:not(:disabled) { animation: none; }
   .autoglow::before { background: rgba(255, 90, 31, .75); }
 }
+
+/* sparkle lanterns, the book's progress, garden decorations */
+.hcard.shiny::before { content: ''; position: absolute; inset: -3px; border-radius: 18px; padding: 2px; background: conic-gradient(from var(--sa, 0deg), #ff8a8a, #ffcf6a, #fff27a, #8cf59a, #8fd8ff, #c9a6ff, #ff8a8a);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: shinyTurn 3s linear infinite; pointer-events: none; }
+@property --sa { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes shinyTurn { to { --sa: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .hcard.shiny::before { animation: none; } }
+.bookbar > div { flex: 1; }
+.bookbar .bar { height: 8px; border-radius: 999px; background: rgba(0, 0, 0, .3); margin: 6px 0 4px; overflow: hidden; }
+.bookbar .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #8cf59a, #ffcf5a); }
+.shinygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+.scell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); text-align: center; opacity: .5; }
+.scell.got { opacity: 1; border: 1.5px solid transparent; background: linear-gradient(var(--panel2), var(--panel2)) padding-box, conic-gradient(#ff8a8a, #ffcf6a, #fff27a, #8cf59a, #8fd8ff, #c9a6ff, #ff8a8a) border-box; }
+.scell canvas { width: 34px; height: 34px; }
+.scell .small { font-size: 11px; line-height: 1.2; word-break: keep-all; }
+.decoline { margin: -4px 0 0; color: var(--muted); font-size: 12.5px; text-align: center; }
+.decoNew { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 8px; padding: 6px 10px; border-radius: 14px; background: rgba(255, 207, 90, .1); border: 1px solid rgba(255, 207, 90, .3); font-size: 13px; text-align: left; }
+.decoNew canvas { flex: none; }
 </style>
 </head>
 <body>
@@ -448,6 +466,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     <h1 class="logo" data-i18n="app.title"></h1>
     <p class="tag" data-i18n="title.tag"></p>
     <div class="trophy" id="trophy"><svg><use href="#i-trophy"/></svg><span id="trophyText"></span></div>
+    <p class="decoline small" id="decoText"></p>
     <button class="big play" id="btnPlay"><span id="playLabel"></span><small id="playSub"></small></button>
     <div class="shardline"><svg><use href="#i-shard"/></svg><span id="shardText"></span></div>
     <div class="seachip" id="seaChip" hidden><b id="seaName"></b><span id="seaGift"></span><i id="seaMore"></i></div>
@@ -604,6 +623,8 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // 4 = random lanterns (LG4). 5 = short waves that grow denser, wave twists, new shadows, a boss every 5 waves (LG5).
   // 6 = legends, myths and the first light: rare lanterns with a skill for the whole path (LG6).
+  // 7 = lucky summons (LG7). 8 = the second summon of a run matches the first, so the first merge comes
+  // in seconds, and now and then a summon is a sparkle (shiny) lantern, a look of its own to collect (LG8).
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -1613,7 +1634,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       st.gold = st.chain ? (chain.gold || 0) + CHAIN_GIFT + 5 * mg : st.gold + 20 * mg;
       st.lives = Math.max(1, Math.min(st.maxLives, chain.lives || st.maxLives));
       st.lives0 = st.lives;
-      (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) st.hand.push({ t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }); });
+      (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) { var h = { t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }; if (b.sh) h.sh = 1; st.hand.push(h); } });
       for (var k in (chain.kup || {})) if (TOWERS[k] && !TOWERS[k].special) st.kup[k] = Math.max(0, chain.kup[k] | 0);
       for (k in (chain.kbr || {})) if (KUP_BRANCH && TOWERS[k] && Array.isArray(chain.kbr[k])) st.kbr[k] = chain.kbr[k].filter(function (b) { return KUP_BRANCH[b]; }).slice(0, Math.floor(st.kup[k] / 10 || 0));
       st.summons = Math.max(0, chain.summons | 0);
@@ -1871,6 +1892,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     return Math.round(lv.dmg != null ? lv.dmg / (lv.rate || 1) * (1 + (lv.multi || 0)) * (1 + 2 * (lv.crit || 0)) : (lv.dpsMax + lv.dpsMin) / 2);
   }
   var PITY = 10;
+  var SHINY = 1 / 40;   // rules 8: chance a summon is a sparkle lantern (looks only, kept through merges)
   function pityLeft(st) { return PITY - ((st.summons || 0) % PITY); }
   // light shards (permanent upgrade currency) for an adventure that cleared n stages: more the further it got
   function runShards(n) {
@@ -1904,6 +1926,11 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     if (srand(st) < luckChance(st)) g = 2;
     // no bad luck streaks: every 10th summon is at least two stars
     if (st.summons % PITY === 0) g = Math.max(g, 2);
+    // rules 8: the run's second summon is the first one's twin, so a merge is ready within seconds
+    if (st.rules >= 8) {
+      if (st.summons === 1) { st.ft = t; st.fg = g; }
+      else if (st.summons === 2 && st.ft && pool.indexOf(st.ft) >= 0) { t = st.ft; g = st.fg || 1; }
+    }
     var leg = null;
     if (st.rules >= 6) {
       if (legendOpen(st)) {
@@ -1914,9 +1941,10 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     var lucky = false;
     if (st.rules >= 7 && !leg && st.summons > PITY && srand(st) < luckyChance(st)) { var lg2 = luckyGrade(st); if (lg2 > g) { g = lg2; lucky = true; } }
     var item = { t: t, g: g, s: cost };
+    if (st.rules >= 8 && srand(st) < SHINY) item.sh = 1;
     st.hand.push(item);
     logMove(st, ['r']);
-    emit(st, { k: 'draw', type: t, g: g, pity: !leg && !lucky && st.summons % PITY === 0, legend: !!leg, lucky: lucky });
+    emit(st, { k: 'draw', type: t, g: g, pity: !leg && !lucky && st.summons % PITY === 0, legend: !!leg, lucky: lucky, shiny: !!item.sh });
     if (leg) legendBorn(st, leg, g, null, null, 'summon');
     return { ok: true, item: item };
   }
@@ -1954,9 +1982,10 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     if (!res) return null;
     into.type = res.t; into.g = res.g; into.lvl = Math.min(res.g, 3) - 1; into.spent += other.s;
     into.target = TOWERS[res.t].target; into.beam = 0; into.beamT = 0; into.cd = Math.max(into.cd, 0.2);
+    if (other.sh) into.sh = 1;   // a sparkle lantern stays a sparkle whatever it joins
     if (res.legend) { into.sk = 2; legendBorn(st, res.t, res.g, into.cx, into.cy, 'field'); }
     else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, x: into.cx, y: into.cy }); }
-    emit(st, { k: 'merge', x: into.cx, y: into.cy, type: res.t, g: res.g, recipe: res.recipe || null });
+    emit(st, { k: 'merge', x: into.cx, y: into.cy, type: res.t, g: res.g, recipe: res.recipe || null, shiny: !!into.sh });
     return res;
   }
   // set a lantern from the hand on a free tile, or onto a lantern it merges with
@@ -1973,7 +2002,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     if (err) return { ok: false, err: err };
     var it = st.hand.splice(hi, 1)[0], t = towerAt(st, x, y), res = null;
     if (t) res = combine(st, t, it);
-    else { t = newTower(st, it.t, it.g, x, y, it.s); st.stats.built++; emit(st, { k: 'build', x: t.cx, y: t.cy, type: t.type }); }
+    else { t = newTower(st, it.t, it.g, x, y, it.s); if (it.sh) t.sh = 1; st.stats.built++; emit(st, { k: 'build', x: t.cx, y: t.cy, type: t.type }); }
     relink(st);
     logMove(st, ['p', hi, x, y]);
     return { ok: true, tower: t, merged: res };
@@ -1991,7 +2020,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     var err = canMove(st, id, x, y);
     if (err) return { ok: false, err: err };
     var a = towerById(st, id), b = towerAt(st, x, y), res = null;
-    if (b) { st.towers.splice(st.towers.indexOf(a), 1); res = combine(st, b, { t: a.type, g: a.g, s: a.spent }); a = b; }
+    if (b) { st.towers.splice(st.towers.indexOf(a), 1); res = combine(st, b, { t: a.type, g: a.g, s: a.spent, sh: a.sh }); a = b; }
     else { a.x = x; a.y = y; a.cx = x + 0.5; a.cy = y + 0.5; a.beam = 0; a.beamT = 0; emit(st, { k: 'move', x: a.cx, y: a.cy }); }
     relink(st);
     logMove(st, ['m', id, x, y]);
@@ -2009,10 +2038,11 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     if (err) return { ok: false, err: err };
     var a = st.hand[i], b = st.hand[j], res = mergeResult(b, a, st);
     var it = { t: res.t, g: res.g, s: a.s + b.s };
+    if (a.sh || b.sh) it.sh = 1;
     st.hand[j] = it; st.hand.splice(i, 1);
     if (res.legend) legendBorn(st, res.t, res.g, null, null, 'hand');
     else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, hand: true }); }
-    emit(st, { k: 'merge', type: res.t, g: res.g, recipe: res.recipe || null, hand: true });
+    emit(st, { k: 'merge', type: res.t, g: res.g, recipe: res.recipe || null, hand: true, shiny: !!it.sh });
     logMove(st, ['h', i, j]);
     return { ok: true, item: it, index: j > i ? j - 1 : j, merged: res };
   }
@@ -2076,8 +2106,8 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   // a lantern's strength as one number (for sorting what the adventure carries)
   function power(it) { return dpow(2.1, it.g - 1) * (TOWERS[it.t].special ? 2 : 1); }
   function chainCarry4(st) {
-    var o = stageOf(st.map), bag = st.hand.map(function (b) { return { t: b.t, g: b.g, s: b.s }; });
-    st.towers.forEach(function (t) { bag.push({ t: t.type, g: t.g, s: t.spent }); });
+    var o = stageOf(st.map), bag = st.hand.map(function (b) { var c = { t: b.t, g: b.g, s: b.s }; if (b.sh) c.sh = 1; return c; });
+    st.towers.forEach(function (t) { var c = { t: t.type, g: t.g, s: t.spent }; if (t.sh) c.sh = 1; bag.push(c); });
     bag.sort(function (a, b) { return power(b) - power(a) || b.s - a.s; });
     var gold = st.gold;
     bag.slice(TUNE.bag).forEach(function (b) { gold += Math.floor(b.s * 0.7); });
@@ -2616,7 +2646,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   // LG1-<day>-<score>-<moves>-<check>          today's challenge, rules 1 (Dec 2026 launch)
   // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
   // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
-  // LG4- … LG7-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns), 5 (short, dense waves), 6 (legends), 7 (lucky summons)
+  // LG4- … LG8-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns), 5 (short, dense waves), 6 (legends), 7 (lucky summons), 8 (twin start, sparkle lanterns)
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
   var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1, l: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
@@ -2625,7 +2655,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     if (!st || !st.log || !(st.daily || st.week)) return '';
     var moves = st.log.map(function (m) { return m.map(function (x) { return typeof x === 'number' ? x.toString(36) : x; }).join('.'); }).join('_');
     var body = st.rules >= 4
-      ? 'LG' + Math.min(7, Math.max(4, st.rules)) + '-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
+      ? 'LG' + Math.min(8, Math.max(4, st.rules)) + '-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
       : st.rules >= 3 && !st.week
       ? 'LG3-d' + st.daily + '-' + runScore(st) + '-' + moves
       : st.rules >= 2
@@ -2638,7 +2668,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code), kind = 'd', rules = 1, key, score, mv, chk;
     if (m) { key = m[1]; score = m[2]; mv = m[3]; chk = m[4]; }
     else {
-      m = /^LG([234567])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
+      m = /^LG([2-8])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
       if (!m || (m[1] === '3' && m[2] !== 'd')) return null;
       rules = +m[1]; kind = m[2]; key = m[3]; score = m[4]; mv = m[5]; chk = m[6];
     }
@@ -2750,7 +2780,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, mergeResult: mergeResult, mergeTargets: mergeTargets,
-    kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
+    kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
     WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
@@ -2862,9 +2892,19 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       'resume': '이어서 지켜요 · 웨이브 {n}',
       'tip.0': '<b>소환</b>을 눌러 등불을 뽑아 보세요. 뽑은 등불은 아래 손에 모여요.',
       'tip.1': '손의 등불을 누른 뒤 <b>반짝이는 빈 칸</b>을 눌러 놓아요.',
-      'tip.2': '좋아요! 같은 등불 두 개를 겹치면 <b>별이 올라가요</b>. 준비되면 <b>웨이브 시작</b>!',
+      'tip.2': '같은 등불끼리 겹치면 <b>별이 올라가요</b>. 등불을 <b>빠르게 두 번</b> 누르면 짝과 바로 합쳐져요. 준비되면 <b>웨이브 시작</b>!',
       'tip.3': '잘 막았어요! <b>강화</b>를 누르면 한 종류의 등불이 모두 함께 세져요. 강화에는 끝이 없어요.',
       'tip.ok': '알겠어요', 'tip.skip': '건너뛰기',
+      'tip.m1': '좋아요! <b>소환</b>을 한 번 더 눌러요. 이번엔 <b>똑같은 등불</b>이 나와요.',
+      'tip.m2': '똑같은 등불이에요! <b>반짝이는 등불</b>을 누르면 둘이 합쳐져요.',
+      'tip.mergeYay': '첫 합치기! 별이 올라갔어요',
+      'game.shiny': '반짝이 등불!', 'game.shinyNew': '반짝이 도감 {a}/{b}', 'game.shinyTag': '반짝이',
+      'guide.book': '도감 {a} / {b}', 'guide.bookParts': '조합 {r}/{rb} · 전설 {l}/{lb} · 반짝이 {s}/{sb}',
+      'guide.shiny': '반짝이 등불 {a} / {b}', 'guide.shinyHow': '소환하면 아주 가끔 반짝이 등불이 나와요. 힘은 같지만 무지개빛으로 빛나고, 합쳐도 반짝임이 남아요. 반짝이로 만든 조합 등불과 전설도 도감에 들어가요.',
+      'title.deco': '정원 장식 {n}개 · 챕터를 깰 때마다 하나씩 늘어요', 'title.decoNone': '챕터를 깰 때마다 정원에 장식이 하나씩 생겨요',
+      'deco.new': '정원에 새 장식이 생겼어요!', 'deco.gold': '황금',
+      'deco.0': '꽃밭', 'deco.1': '버섯 가족', 'deco.2': '징검다리', 'deco.3': '돌 석등', 'deco.4': '작은 연못', 'deco.5': '풍경',
+      'deco.6': '나무 그네', 'deco.7': '반딧불 병', 'deco.8': '나무 벤치', 'deco.9': '꽃 아치', 'deco.10': '나비 떼', 'deco.11': '별빛 분수',
       'close': '닫기', 'back': '뒤로', 'locked': '잠김'
     },
     en: {
@@ -2953,9 +2993,19 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       'resume': 'Back in action · wave {n}',
       'tip.0': 'Tap <b>Summon</b> to get a lantern. New lanterns wait in your hand below.',
       'tip.1': 'Tap a lantern in your hand, then a <b>glowing empty tile</b> to set it down.',
-      'tip.2': 'Nice! Drop two identical lanterns together to <b>add a star</b>. Ready? Tap <b>Start Wave</b>!',
+      'tip.2': 'Two identical lanterns together <b>add a star</b>. <b>Double-tap</b> a lantern to merge it with its twin. Ready? Tap <b>Start Wave</b>!',
       'tip.3': 'Well held! <b>Upgrade</b> powers up every lantern of one kind at once, and it never caps out.',
       'tip.ok': 'Got it', 'tip.skip': 'Skip',
+      'tip.m1': 'Nice! Tap <b>Summon</b> once more. This one will be <b>the same lantern</b>.',
+      'tip.m2': 'A matching lantern! Tap the <b>glowing lantern</b> to merge the two.',
+      'tip.mergeYay': 'First merge! A star went up',
+      'game.shiny': 'Sparkle lantern!', 'game.shinyNew': 'Sparkle book {a}/{b}', 'game.shinyTag': 'Sparkle',
+      'guide.book': 'Book {a} / {b}', 'guide.bookParts': 'Recipes {r}/{rb} · Legends {l}/{lb} · Sparkles {s}/{sb}',
+      'guide.shiny': 'Sparkle lanterns {a} / {b}', 'guide.shinyHow': 'Once in a while a summon is a sparkle lantern. It is just as strong but shines in rainbow colours, and it keeps its sparkle when merged. Recipe lanterns and legends made from a sparkle count too.',
+      'title.deco': '{n} garden decorations · one more for every chapter', 'title.decoNone': 'Every chapter you clear adds a decoration to your garden',
+      'deco.new': 'A new decoration for your garden!', 'deco.gold': 'Golden',
+      'deco.0': 'Flower bed', 'deco.1': 'Mushroom family', 'deco.2': 'Stepping stones', 'deco.3': 'Stone lantern', 'deco.4': 'Little pond', 'deco.5': 'Wind chime',
+      'deco.6': 'Tree swing', 'deco.7': 'Firefly jar', 'deco.8': 'Wooden bench', 'deco.9': 'Flower arch', 'deco.10': 'Butterflies', 'deco.11': 'Starlight fountain',
       'close': 'Close', 'back': 'Back', 'locked': 'Locked'
     }
   };
@@ -3150,7 +3200,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   var BACKUP_FORMAT = 1;
 
   function defaults() {
-    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: true, foes: {}, legends: {}, sea: {} };
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: true, foes: {}, legends: {}, sea: {}, shiny: {} };
   }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
@@ -4143,6 +4193,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       items.sort(function (a, b) { return a.y - b.y; });
       items.forEach(function (it) {
         if (it.t) drawTower(ctx, it.t.type, it.t.lvl, it.t.cx * T, it.t.cy * T, T, it.t.aim, time + it.t.id, st.rules >= 4 ? { g: it.t.g, kup: LG.kupLv(st, it.t.type) } : null);
+        if (it.t && it.t.sh) drawShine(ctx, it.t.cx * T, (it.t.cy - 0.2) * T, T, time + it.t.id);
         if (it.t && self.spot && it.t.id === self.spot) drawSpot(ctx, it.t.cx * T, (it.t.cy - 0.62) * T, T, time);
         else if (it.e) drawE(it.e);
         else if (it.lamp) drawLamp(ctx, geo.goal.x * T, geo.goal.y * T, T, time, st.lives / st.maxLives, self.lampHurt);
@@ -4355,6 +4406,126 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     return self;
   }
 
+  // a sparkle lantern: a slow rainbow ring and four tiny stars turning around it
+  var RAINBOW = ['#ff8a8a', '#ffcf6a', '#fff27a', '#8cf59a', '#8fd8ff', '#c9a6ff'];
+  function drawShine(g, x, y, T, time) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 6; i++) {
+      var a0 = time * 0.9 + i * TAU / 6;
+      g.strokeStyle = hexA(RAINBOW[i], 0.55); g.lineWidth = Math.max(1.5, T * 0.05);
+      g.beginPath(); g.arc(x, y, T * 0.5, a0, a0 + TAU / 6 - 0.08); g.stroke();
+    }
+    for (var k = 0; k < 4; k++) {
+      var a = -time * 1.4 + k * TAU / 4, r = T * (0.5 + 0.06 * Math.sin(time * 3 + k)), sx = x + Math.cos(a) * r, sy = y + Math.sin(a) * r * 0.8;
+      var tw = 0.5 + 0.5 * Math.sin(time * 5 + k * 1.3), sz = T * (0.05 + 0.04 * tw);
+      g.fillStyle = hexA(RAINBOW[(k * 2 + Math.floor(time)) % 6], 0.6 + 0.4 * tw);
+      g.beginPath(); g.moveTo(sx, sy - sz * 2); g.lineTo(sx + sz * 0.6, sy - sz * 0.6); g.lineTo(sx + sz * 2, sy); g.lineTo(sx + sz * 0.6, sy + sz * 0.6);
+      g.lineTo(sx, sy + sz * 2); g.lineTo(sx - sz * 0.6, sy + sz * 0.6); g.lineTo(sx - sz * 2, sy); g.lineTo(sx - sz * 0.6, sy - sz * 0.6); g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+
+  // ---------------------------------------------------------------- garden decorations (title screen)
+  // k: which of the twelve, (x, y): where it stands on the ground, s: about its height, gold: the second round shines golden
+  function drawDeco(g, k, x, y, s, time, gold) {
+    g.save();
+    var G1 = gold ? '#f5c851' : null;
+    function c(col) { return G1 && col !== '#000' ? mixGold(col) : col; }
+    g.fillStyle = 'rgba(0,0,0,0.25)'; ell(g, x, y + s * 0.04, s * 0.45, s * 0.1); g.fill();
+    var sway = Math.sin(time * 1.4 + k) * s * 0.03;
+    if (k === 0) { // flower bed
+      [[-0.32, 0, '#ff8fb1'], [-0.1, -0.06, '#ffd36a'], [0.12, 0.02, '#b9a2ff'], [0.32, -0.04, '#ff9f6a'], [0.0, 0.08, '#8fd8ff']].forEach(function (f, i) {
+        var fx = x + f[0] * s + (i % 2 ? sway : -sway), fy = y + f[1] * s;
+        g.strokeStyle = c('#4f8a45'); g.lineWidth = Math.max(1, s * 0.04); g.beginPath(); g.moveTo(x + f[0] * s, y + s * 0.02); g.lineTo(fx, fy - s * 0.25); g.stroke();
+        for (var p = 0; p < 5; p++) { var a = p * TAU / 5; g.fillStyle = c(f[2]); circ(g, fx + Math.cos(a) * s * 0.07, fy - s * 0.25 + Math.sin(a) * s * 0.07, s * 0.06); g.fill(); }
+        g.fillStyle = c('#fff3b0'); circ(g, fx, fy - s * 0.25, s * 0.04); g.fill();
+      });
+    } else if (k === 1) { // mushroom family
+      [[-0.22, 0.55, '#ff7a6a'], [0.12, 0.8, '#ffb36a'], [0.34, 0.42, '#ff8fb1']].forEach(function (m) {
+        var mx = x + m[0] * s, h = m[1] * s;
+        g.fillStyle = c('#f4ead2'); rrect(g, mx - s * 0.06, y - h * 0.55, s * 0.12, h * 0.55, s * 0.04); g.fill();
+        g.fillStyle = c(m[2]); g.beginPath(); g.ellipse(mx, y - h * 0.55, h * 0.3, h * 0.24, 0, Math.PI, TAU); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.85)'; circ(g, mx - h * 0.1, y - h * 0.65, h * 0.04); g.fill(); circ(g, mx + h * 0.1, y - h * 0.62, h * 0.035); g.fill();
+      });
+    } else if (k === 2) { // stepping stones
+      [[-0.32, 0.02], [0, -0.04], [0.32, 0.03]].forEach(function (p) { g.fillStyle = c('#9aa4a0'); ell(g, x + p[0] * s, y + p[1] * s - s * 0.05, s * 0.14, s * 0.07); g.fill(); g.fillStyle = c('#c3ccc8'); ell(g, x + p[0] * s, y + p[1] * s - s * 0.07, s * 0.1, s * 0.045); g.fill(); });
+    } else if (k === 3) { // stone lantern
+      g.fillStyle = c('#8d958f'); rrect(g, x - s * 0.08, y - s * 0.5, s * 0.16, s * 0.5, s * 0.03); g.fill();
+      g.fillStyle = c('#a7afa9'); rrect(g, x - s * 0.2, y - s * 0.08, s * 0.4, s * 0.08, s * 0.02); g.fill();
+      g.fillStyle = c('#a7afa9'); rrect(g, x - s * 0.17, y - s * 0.78, s * 0.34, s * 0.3, s * 0.04); g.fill();
+      g.fillStyle = '#ffd36a'; rrect(g, x - s * 0.08, y - s * 0.72, s * 0.16, s * 0.16, s * 0.02); g.fill();
+      g.fillStyle = c('#7d857f'); g.beginPath(); g.moveTo(x - s * 0.28, y - s * 0.78); g.lineTo(x, y - s * 0.98); g.lineTo(x + s * 0.28, y - s * 0.78); g.closePath(); g.fill();
+      g.globalCompositeOperation = 'lighter'; drawGlow(g, '#ffcf6a', x, y - s * 0.64, s * 0.45, 0.35 + 0.1 * Math.sin(time * 2)); g.globalCompositeOperation = 'source-over';
+    } else if (k === 4) { // little pond
+      g.fillStyle = c('#5d7a6e'); ell(g, x, y - s * 0.06, s * 0.5, s * 0.17); g.fill();
+      g.fillStyle = c('#4aa3c8'); ell(g, x, y - s * 0.07, s * 0.44, s * 0.13); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 1; var rp = (time * 0.5) % 1;
+      ell(g, x - s * 0.1, y - s * 0.07, s * 0.08 + rp * s * 0.14, s * 0.03 + rp * s * 0.04); g.globalAlpha = 1 - rp; g.stroke(); g.globalAlpha = 1;
+      g.fillStyle = c('#6fbf6a'); ell(g, x + s * 0.2, y - s * 0.08, s * 0.08, s * 0.035); g.fill();
+    } else if (k === 5) { // wind chime on a little post
+      g.strokeStyle = c('#7a6142'); g.lineWidth = Math.max(1.5, s * 0.05);
+      g.beginPath(); g.moveTo(x - s * 0.18, y); g.lineTo(x - s * 0.18, y - s * 0.85); g.lineTo(x + s * 0.18, y - s * 0.85); g.stroke();
+      for (var w = 0; w < 3; w++) {
+        var wx = x + s * (0.04 + w * 0.07), sw2 = Math.sin(time * 2.2 + w) * s * 0.04;
+        g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(wx, y - s * 0.85); g.lineTo(wx + sw2, y - s * (0.55 - w * 0.05)); g.stroke();
+        g.fillStyle = c(['#8fd8ff', '#ffd36a', '#b9a2ff'][w]); rrect(g, wx + sw2 - s * 0.025, y - s * (0.55 - w * 0.05), s * 0.05, s * 0.16, s * 0.02); g.fill();
+      }
+    } else if (k === 6) { // tree with a swing
+      g.fillStyle = c('#7a6142'); rrect(g, x - s * 0.42, y - s * 0.75, s * 0.1, s * 0.75, s * 0.03); g.fill();
+      g.fillStyle = c('#3f7a4a'); circ(g, x - s * 0.35, y - s * 0.85, s * 0.3); g.fill(); circ(g, x - s * 0.1, y - s * 0.9, s * 0.25); g.fill();
+      var sx = x + s * 0.02 + Math.sin(time * 1.6) * s * 0.06;
+      g.strokeStyle = c('#d8c79a'); g.lineWidth = 1; g.beginPath(); g.moveTo(x - s * 0.06, y - s * 0.86); g.lineTo(sx - s * 0.08, y - s * 0.25); g.moveTo(x + s * 0.1, y - s * 0.86); g.lineTo(sx + s * 0.08, y - s * 0.25); g.stroke();
+      g.fillStyle = c('#a5794a'); rrect(g, sx - s * 0.12, y - s * 0.27, s * 0.24, s * 0.05, s * 0.02); g.fill();
+    } else if (k === 7) { // firefly jar
+      g.fillStyle = 'rgba(190,230,220,0.35)'; rrect(g, x - s * 0.16, y - s * 0.5, s * 0.32, s * 0.5, s * 0.08); g.fill();
+      g.strokeStyle = c('#cfe8e0'); g.lineWidth = 1; rrect(g, x - s * 0.16, y - s * 0.5, s * 0.32, s * 0.5, s * 0.08); g.stroke();
+      g.fillStyle = c('#a5794a'); rrect(g, x - s * 0.13, y - s * 0.58, s * 0.26, s * 0.08, s * 0.02); g.fill();
+      g.globalCompositeOperation = 'lighter';
+      for (var ff = 0; ff < 4; ff++) drawGlow(g, '#e8ff9a', x + Math.sin(time * 1.3 + ff * 2) * s * 0.08, y - s * (0.15 + 0.08 * ff) + Math.cos(time + ff) * s * 0.04, s * 0.09, 0.5 + 0.4 * Math.sin(time * 3 + ff));
+      g.globalCompositeOperation = 'source-over';
+    } else if (k === 8) { // wooden bench
+      g.fillStyle = c('#a5794a'); rrect(g, x - s * 0.4, y - s * 0.3, s * 0.8, s * 0.07, s * 0.02); g.fill();
+      rrect(g, x - s * 0.4, y - s * 0.52, s * 0.8, s * 0.07, s * 0.02); g.fill();
+      g.fillStyle = c('#7a5a36'); [-0.34, 0.3].forEach(function (lx) { rrect(g, x + lx * s, y - s * 0.52, s * 0.05, s * 0.52, s * 0.01); g.fill(); });
+    } else if (k === 9) { // flower arch
+      g.strokeStyle = c('#7a6142'); g.lineWidth = Math.max(2, s * 0.07);
+      g.beginPath(); g.moveTo(x - s * 0.35, y); g.lineTo(x - s * 0.35, y - s * 0.55); g.arc(x, y - s * 0.55, s * 0.35, Math.PI, TAU); g.lineTo(x + s * 0.35, y); g.stroke();
+      for (var fl = 0; fl < 9; fl++) { var fa = Math.PI + fl * Math.PI / 8; g.fillStyle = c(['#ff8fb1', '#fff3b0', '#ffb36a'][fl % 3]); circ(g, x + Math.cos(fa) * s * 0.35, y - s * 0.55 + Math.sin(fa) * s * 0.35, s * 0.06); g.fill(); }
+    } else if (k === 10) { // butterflies
+      for (var b = 0; b < 3; b++) {
+        var bx = x + Math.sin(time * 0.8 + b * 2.1) * s * 0.35, by = y - s * (0.4 + 0.15 * b) + Math.cos(time * 1.1 + b) * s * 0.1, fl2 = Math.abs(Math.sin(time * 9 + b)) * 0.8 + 0.2;
+        g.fillStyle = c(['#ffb36a', '#8fd8ff', '#ff8fb1'][b]);
+        ell(g, bx - s * 0.06 * fl2, by, s * 0.06 * fl2, s * 0.045); g.fill(); ell(g, bx + s * 0.06 * fl2, by, s * 0.06 * fl2, s * 0.045); g.fill();
+        g.fillStyle = '#3a3a3a'; ell(g, bx, by, s * 0.012, s * 0.04); g.fill();
+      }
+    } else { // starlight fountain
+      g.fillStyle = c('#a7afa9'); ell(g, x, y - s * 0.08, s * 0.42, s * 0.12); g.fill();
+      g.fillStyle = c('#4aa3c8'); ell(g, x, y - s * 0.1, s * 0.36, s * 0.08); g.fill();
+      g.fillStyle = c('#a7afa9'); rrect(g, x - s * 0.05, y - s * 0.5, s * 0.1, s * 0.42, s * 0.03); g.fill();
+      g.globalCompositeOperation = 'lighter';
+      for (var d = 0; d < 6; d++) { var dp = (time * 0.7 + d / 6) % 1, da = d * TAU / 6; drawGlow(g, '#bfe8ff', x + Math.cos(da) * s * 0.3 * dp, y - s * 0.52 + s * 0.45 * dp * dp - s * 0.2 * dp, s * 0.06, 0.8 * (1 - dp)); }
+      drawGlow(g, '#fff7c0', x, y - s * 0.55, s * 0.18, 0.5 + 0.3 * Math.sin(time * 3)); g.globalCompositeOperation = 'source-over';
+    }
+    if (gold) { g.globalCompositeOperation = 'lighter'; drawGlow(g, '#ffd36a', x, y - s * 0.35, s * 0.55, 0.18 + 0.08 * Math.sin(time * 2 + k)); g.globalCompositeOperation = 'source-over'; }
+    g.restore();
+  }
+  function mixGold(hex) {
+    if (hex.charAt(0) !== '#' || hex.length !== 7) return hex;
+    var r = parseInt(hex.slice(1, 3), 16), gg = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    r = Math.round(r * 0.45 + 245 * 0.55); gg = Math.round(gg * 0.45 + 200 * 0.55); b = Math.round(b * 0.45 + 81 * 0.55);
+    return 'rgb(' + r + ',' + gg + ',' + b + ')';
+  }
+  // the title garden: where each of the twelve stands on the 340 x 240 picture, kept clear of the lanterns and the path
+  var DECO_SPOTS = [[30, 118, 36], [308, 112, 36], [116, 164, 30], [22, 76, 40], [222, 176, 34], [320, 66, 38], [70, 42, 40], [256, 120, 30], [318, 182, 32], [170, 40, 36], [124, 112, 34], [272, 38, 30]];
+  function drawGardenDeco(g, n, w, h, time) {
+    if (!(n > 0)) return;
+    var order = [];
+    for (var i = 0; i < Math.min(n, DECO_SPOTS.length); i++) order.push(i);
+    order.sort(function (a, b) { return DECO_SPOTS[a][1] - DECO_SPOTS[b][1]; });
+    order.forEach(function (k) { var p = DECO_SPOTS[k]; drawDeco(g, k, p[0] * w / 340, p[1] * h / 240, p[2], time, n > k + DECO_SPOTS.length); });
+  }
+
   // small icon canvases (UI)
   function iconCanvas(cv, kind, type, lvl, grade) {
     var dpr = Math.min(3, root.devicePixelRatio || 1);
@@ -4383,7 +4554,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     drawLamp(g, geo.goal.x * T, geo.goal.y * T, T * 1.3, 0, 1, 0);
   }
 
-  root.LGR = { tierColor: tierColor, lanternColor: lanternColor, create: create, drawTower: drawTower, drawEnemy: drawEnemy, drawLamp: drawLamp, drawBackground: drawBackground, iconCanvas: iconCanvas, mapThumb: mapThumb, drawGlow: drawGlow };
+  root.LGR = { drawShine: drawShine, drawDeco: drawDeco, drawGardenDeco: drawGardenDeco, DECO_N: DECO_SPOTS.length, tierColor: tierColor, lanternColor: lanternColor, create: create, drawTower: drawTower, drawEnemy: drawEnemy, drawLamp: drawLamp, drawBackground: drawBackground, iconCanvas: iconCanvas, mapThumb: mapThumb, drawGlow: drawGlow };
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- ads.js ---- */
@@ -4470,7 +4641,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   var $ = function (id) { return doc.getElementById(id); };
   var t = I.t, N = function (n) { return I.num(n); };
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
-  var RULES = 7;
+  var RULES = 8;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -4561,6 +4732,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     g.strokeStyle = '#7a6142'; g.lineWidth = T * 0.62; g.lineCap = 'round';
     g.beginPath(); g.moveTo(-20, h * 0.88); g.quadraticCurveTo(w * 0.3, h * 0.66, w * 0.5, h * 0.82); g.quadraticCurveTo(w * 0.7, h * 0.98, w + 20, h * 0.8); g.stroke();
     var bob = function (k) { return Math.sin(time * 1.6 + k) * 3; };
+    LGR.drawGardenDeco(g, decoCount(), w, h, time);
     LGR.drawLamp(g, w / 2, h * 0.5 + bob(0) * 0.5, T * 1.55, time, 1, 0);
     LGR.drawTower(g, 'spark', 2, w * 0.18, h * 0.6 + bob(1), T, -0.5, time + 1.2);
     LGR.drawTower(g, 'frost', 1, w * 0.82, h * 0.6 + bob(2), T, -1, time + 0.7);
@@ -4593,8 +4765,10 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     $('trophy').classList.toggle('none', prog.bestStage < 0);
     $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
     $('shopInfo').textContent = N(prog.shards);
-    var nr = LG.RECIPES.filter(function (r) { return prog.recipes[r.id]; }).length;
-    $('guideInfo').textContent = nr + '/' + LG.RECIPES.length;
+    var bk = bookCount();
+    $('guideInfo').textContent = bk.a + '/' + bk.b;
+    var dn = decoCount();
+    $('decoText').textContent = dn ? t('title.deco', { n: N(dn) }) : t('title.decoNone');
     drawDaily(); drawWeekly(); drawSeason();
   }
   function savedRun() {
@@ -4673,7 +4847,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 
   // ------------------------------------------------------------ a friend's code
   function verifyCode(text) {
-    var m = /LG[1-7]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
+    var m = /LG[1-8]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
     var out = $('vOut'), go = $('vPlay');
     go.style.display = 'none'; G.challenge = null;
     if (!m) { out.textContent = t('vf.none'); return; }
@@ -4832,12 +5006,43 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   }
 
   // ------------------------------------------------------------ codex
+  // sparkle lanterns: every kind that can be met with a shine (base kinds, recipe lanterns, legends)
+  function shinyKinds() {
+    var out = LG.TOWER_ORDER.slice();
+    LG.RECIPES.forEach(function (r) { if (out.indexOf(r.out) < 0) out.push(r.out); });
+    if (LG.LEGEND_ORDER) LG.LEGEND_ORDER.forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); });
+    return out;
+  }
+  function shinyCount() { var ks = shinyKinds(); return { a: ks.filter(function (k) { return prog.shiny && prog.shiny[k]; }).length, b: ks.length }; }
+  // returns true the first time this kind shows up shining
+  function noteShiny(type) {
+    if (!prog.shiny) prog.shiny = {};
+    if (prog.shiny[type] || shinyKinds().indexOf(type) < 0) return false;
+    prog.shiny[type] = LG.dayKey(); saveProg(); return true;
+  }
+  // the whole book: recipes, legends and sparkle lanterns found so far
+  function bookCount() {
+    var r = LG.RECIPES.filter(function (x) { return prog.recipes[x.id]; }).length, l = RULES >= 6 ? LG.LEGEND_ORDER.filter(function (k) { return prog.legends && prog.legends[k]; }).length : 0, sh = shinyCount();
+    return { r: r, rb: LG.RECIPES.length, l: l, lb: RULES >= 6 ? LG.LEGEND_ORDER.length : 0, s: sh.a, sb: sh.b, a: r + l + sh.a, b: LG.RECIPES.length + (RULES >= 6 ? LG.LEGEND_ORDER.length : 0) + sh.b };
+  }
+  // garden decorations: one more for every chapter boss ever beaten (twelve kinds, then they turn golden)
+  var DECO_N = 12;
+  function decoCount() {
+    var n = 0;
+    for (var c = 1; c <= 9999; c++) { if (prog.cleared[LG.stageAt((c - 1) * LG.STAGE_N + LG.STAGE_N - 1)]) n = c; else break; }
+    return n;
+  }
   function fmtDay(k) {
     k = +k; var y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100;
     return t('fmt.day', { y: y, d: d, m: I.lang === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] : m });
   }
   function renderGuide() {
     var list = $('guideList'); list.innerHTML = '';
+    // the book's progress at the top: one bar for everything, then each part
+    var bk = bookCount(), pc = el('div', 'gitem bookbar');
+    pc.appendChild(el('div', null, '<b>' + esc(t('guide.book', { a: bk.a, b: bk.b })) + '</b><div class="bar"><i style="width:' + Math.round(100 * bk.a / Math.max(1, bk.b)) + '%"></i></div>' +
+      '<span class="small">' + esc(t('guide.bookParts', { r: bk.r, rb: bk.rb, l: bk.l, lb: bk.lb, s: bk.s, sb: bk.sb })) + '</span>'));
+    list.appendChild(pc);
     list.appendChild(el('div', 'gsec', t('guide.lanterns')));
     LG.TOWER_ORDER.forEach(function (type) {
       var d = I.tower(type), it = el('div', 'gitem');
@@ -4874,6 +5079,17 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
         list.appendChild(it);
       });
     }
+    var sc = shinyCount();
+    list.appendChild(el('div', 'gsec', t('guide.shiny', { a: sc.a, b: sc.b })));
+    list.appendChild(el('div', 'gitem', '<div class="small">' + t('guide.shinyHow') + '</div>'));
+    var sg = el('div', 'shinygrid');
+    shinyKinds().forEach(function (k) {
+      var got = !!(prog.shiny && prog.shiny[k]), cell = el('div', 'scell' + (got ? ' got' : ''));
+      cell.appendChild(got ? icon('tower', k, 34, 1) : silIcon(k));
+      cell.appendChild(el('span', 'small', got ? esc(tname(k)) : '?'));
+      sg.appendChild(cell);
+    });
+    list.appendChild(sg);
     list.appendChild(el('div', 'gsec', t('guide.foes')));
     Object.keys(LG.ENEMIES).forEach(function (type) {
       var d = LG.ENEMIES[type], e = I.enemy(type), it = el('div', 'gitem');
@@ -4980,6 +5196,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     st.towers.forEach(function (x) { if (seen[x.type + ':' + x.g] >= 2) spark.push(x.id); });
     var hint = null;
     if (G.tut === 1 && G.hand >= 0) hint = { x: 4, y: 5 };
+    if (G.tm === 2 && G.hand >= 0 && st.towers[0]) hint = { x: st.towers[0].x, y: st.towers[0].y };
     var ready = [];
     readyCombos(st).forEach(function (c) {
       var fa = c.a.f != null ? c.a.f : c.b.f != null ? c.b.f : null, fb = c.a.f != null && c.b.f != null ? c.b.f : null;
@@ -5022,6 +5239,12 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
         G.eggs[st.hand.length - 1] = { g: e.g, at: Date.now(), gold: !!e.legend || !!e.lucky || G.lnear };
         sfx('summon', G.multi ? { g: e.g, step: G.multi - 1 } : e.g); G.dirty = true;
         if (e.pity) toast(t('game.pityNow'));
+        if (e.shiny) {
+          var fresh = noteShiny(e.type), sc = shinyCount();
+          banner(t('game.shiny'), tname(e.type) + (fresh ? ' · ' + t('game.shinyNew', { a: sc.a, b: sc.b }) : ''));
+          sfx('great');
+          if (navigator.vibrate) try { navigator.vibrate([15, 25, 15, 25, 40]); } catch (x) { /* */ }
+        }
         if (e.lucky) {
           banner(t('game.lucky'), t('game.luckySub', { name: tname(e.type), n: N(e.g) }));
           sfx('merge', e.g);
@@ -5029,6 +5252,8 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
         }
       } else if (e.k === 'merge') {
         sfx('merge', e.g); G.dirty = true;
+        if (e.shiny) noteShiny(e.type);
+        if (G.tm) { G.tm = 0; banner(t('tip.mergeYay'), tname(e.type) + ' ★' + N(e.g)); if (navigator.vibrate) try { navigator.vibrate([20, 30, 50]); } catch (x) { /* */ } showTip(); }
       } else if (e.k === 'legend') {
         if (!prog.legends) prog.legends = {};
         var lrid = LG.LEGENDS[e.type].recipe;
@@ -5181,7 +5406,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     btn.classList.toggle('counting', left >= 0);
     btn.classList.toggle('autoglow', autoOn() && !st.result);
     btn.style.setProperty('--p', left >= 0 && G.autoLen ? (1 - left / G.autoLen).toFixed(3) : '0');
-    btn.classList.toggle('pulse', G.tut === 2);
+    btn.classList.toggle('pulse', G.tut === 2 && !G.tm);
     // summon button
     var sc = LG.summonCost(st), sb = $('bSummon');
     sb.disabled = st.gold < sc || !!st.result;
@@ -5204,7 +5429,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     var mt = t('game.multi', { n: Math.max(2, mn) });
     if ($('s10n').textContent !== mt) $('s10n').textContent = mt;
     $('s10Cost').innerHTML = '<svg><use href="#i-coin"/></svg>' + N(multiCost(st, Math.max(2, mn)));
-    sb.classList.toggle('pulse', G.tut === 0);
+    sb.classList.toggle('pulse', G.tut === 0 || G.tm === 1);
     // upgrade dot: something affordable
     var cheap = st.allowed.some(function (k) { return !LG.TOWERS[k].special && st.gold >= LG.kupCost(st, k); });
     $('kupDot').classList.toggle('on', cheap);
@@ -5307,7 +5532,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   }
   function refreshHand() {
     var st = G.st, wrap = $('hand');
-    var key = I.lang + '|' + G.hand + '|' + G.mode + G.tId + '|' + st.hand.map(function (h) { return h.t + h.g; }).join(',') + '|' + Object.keys(G.eggs).join(',') + '|' + comboKey(st);
+    var key = I.lang + '|' + G.hand + '|' + G.mode + G.tId + '|' + st.hand.map(function (h) { return h.t + h.g + (h.sh ? '*' : ''); }).join(',') + '|' + Object.keys(G.eggs).join(',') + '|' + comboKey(st);
     if (key === G.handKey) return;
     G.handKey = key;
     wrap.innerHTML = '';
@@ -5326,13 +5551,13 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     st.hand.forEach(function (h, i) {
       var egg = G.eggs[i];
       var mate = (held && i !== G.hand && LG.mergeResult(held, h, st)) || (selTw && LG.mergeResult({ t: selTw.type, g: selTw.g }, h, st));
-      var c = el('button', 'hcard g' + Math.min(h.g, 6) + (i === G.hand ? ' sel' : '') + (count[h.t + ':' + h.g] >= 2 ? ' twin' : '') + (egg ? ' egg' + (egg.gold ? ' goldegg' : '') : '') + (rcol[i] ? ' ready' : '') + (mate ? ' mate' : ''));
+      var c = el('button', 'hcard g' + Math.min(h.g, 6) + (i === G.hand ? ' sel' : '') + (count[h.t + ':' + h.g] >= 2 ? ' twin' : '') + (egg ? ' egg' + (egg.gold ? ' goldegg' : '') : '') + (rcol[i] ? ' ready' : '') + (mate ? ' mate' : '') + (h.sh ? ' shiny' : ''));
       if (rcol[i]) c.style.setProperty('--rc', rcol[i]);
       c.dataset.i = String(i);
       c.appendChild(icon('tower', h.t, 38, Math.min(h.g, 3) - 1, h.g));
       c.appendChild(el('span', 'gr', '★' + N(h.g)));
       if (egg) c.appendChild(el('span', 'shell'));
-      c.setAttribute('aria-label', tname(h.t) + ' ★' + h.g);
+      c.setAttribute('aria-label', (h.sh ? t('game.shinyTag') + ' ' : '') + tname(h.t) + ' ★' + h.g);
       c.onclick = function (ev) {
         if (ev.target && ev.target.classList && ev.target.classList.contains('hsell')) return;
         sfx('tap');
@@ -5340,7 +5565,8 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
         if (G.hand >= 0 && G.hand !== i && LG.canMergeHand(st, G.hand, i) === null) { doCombo({ a: { h: G.hand }, b: { h: i } }); return; }
         var tw = G.mode === 'tower' ? LG.towerById(st, G.tId) : null;
         if (tw && G.hand < 0 && LG.mergeResult({ t: tw.type, g: tw.g }, h, st)) { doCombo({ a: { h: i }, b: { f: tw.id, x: tw.x, y: tw.y } }); return; }
-        G.hand = G.hand === i ? -1 : i;
+        if (G.hand === i && Date.now() - (G.pickAt || 0) < 450 && quickMergeHand(i)) return;
+        G.hand = G.hand === i ? -1 : i; G.pickAt = Date.now();
         if (G.mode !== 'main') setMode('main');
         if (G.tut === 0 || G.tut === 1) { G.tut = 1; showTip(); }
         G.handKey = ''; refreshHand();
@@ -5365,7 +5591,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   function doSummon10() {
     var st = G.st, n = multiCount(st);
     if (n < 2 || G.multi || st.result) return;
-    if (G.tut === 0) { doSummon(); return; }
+    if (G.tut === 0 || G.tm === 1) { doSummon(); return; }
     var i = 0;
     (function next() {
       if (G.st !== st || st.result || i >= n || LG.canSummon(st)) { G.multi = 0; G.dirty = true; return; }
@@ -5378,6 +5604,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     if (!r.ok) { if (r.err === 'gold') toast(t('game.gold')); return; }
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (x) { /* */ }
     if (G.tut === 0) { G.tut = 1; G.hand = st.hand.length - 1; showTip(); }
+    else if (G.tm === 1) { G.tm = 2; G.hand = st.hand.length - 1; showTip(); }
     G.handKey = ''; G.dirty = true; saveRun();
   }
 
@@ -5538,6 +5765,27 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     if (r.ok) { G.tId = r.tower.id; G.hand = -1; G.eggs = {}; G.handKey = ''; $('tpSeg').dataset.k = ''; G.dirty = true; saveRun(); }
   }
 
+  // a quick second tap on a lantern in the hand: it joins its twin on the field (nearest first), else one in the hand
+  function quickMergeHand(i) {
+    var st = G.st, h = st.hand[i]; if (!h) return false;
+    var ps = partners(st, h);
+    if (ps.length) {
+      ps.sort(function (a, b) { return (a.type === h.t ? 0 : 1) - (b.type === h.t ? 0 : 1) || a.y - b.y || a.x - b.x; });
+      var r = LG.place(st, i, ps[0].x, ps[0].y);
+      if (!r.ok) return false;
+    } else {
+      var j = -1;
+      for (var k = 0; k < st.hand.length; k++) if (k !== i && LG.canMergeHand(st, i, k) === null) { j = k; break; }
+      if (j < 0) return false;
+      doCombo({ a: { h: i }, b: { h: j } });
+      return true;
+    }
+    G.hand = -1; G.handKey = ''; G.eggs = {}; G.dirty = true; sfx('tap');
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e2) { /* */ }
+    placeTip(); saveRun();
+    return true;
+  }
+
   // ------------------------------------------------------------ input
   function gateMsg(st, a, b) {
     for (var i = 0; i < LG.RECIPES.length; i++) {
@@ -5559,14 +5807,14 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       if (r.ok) {
         G.hand = -1; G.handKey = ''; G.dirty = true;
         if (navigator.vibrate) try { navigator.vibrate(12); } catch (e2) { /* */ }
-        if (G.tut === 1) { G.tut = 2; showTip(); } else placeTip();
+        if (G.tut === 1) { G.tut = 2; G.tm = twinNext(st) ? 1 : 0; showTip(); } else placeTip();
         saveRun();
       }
       return;
     }
     if (G.mode === 'tower' && G.tId) {
       var me = LG.towerById(st, G.tId);
-      if (at && at.id === G.tId) { setMode('main'); return; }
+      if (at && at.id === G.tId) { if (Date.now() - (G.selAt || 0) < 450 && mergePlan(st, at)) { quickMerge(); return; } setMode('main'); return; }
       if (me && (!at || LG.canMove(st, G.tId, x, y) === null)) {
         var e = LG.canMove(st, G.tId, x, y);
         if (e === null) { var m = LG.move(st, G.tId, x, y); if (m.ok) { G.tId = 0; $('tpSeg').dataset.k = ''; setMode('main'); G.dirty = true; saveRun(); sfx('tap'); } return; }
@@ -5574,7 +5822,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       }
       if (me && at && at.g === me.g && at.type !== me.type) toast(gateMsg(st, at.type, me.type));
     }
-    if (at) { G.tId = at.id; sfx('tap'); $('tpSeg').dataset.k = ''; setMode('tower'); G.tId = at.id; refreshTower(); return; }
+    if (at) { G.tId = at.id; G.selAt = Date.now(); sfx('tap'); $('tpSeg').dataset.k = ''; setMode('tower'); G.tId = at.id; refreshTower(); return; }
     if (G.mode !== 'main') setMode('main');
   }
 
@@ -5583,7 +5831,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     var tip = $('tip');
     if (G.tut < 0 || G.tut > 3) { tip.classList.remove('on'); return; }
     if (G.tut === 3 && G.st.rewarded < 1) { tip.classList.remove('on'); return; }
-    $('tipText').innerHTML = t('tip.' + G.tut);
+    $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : 'tip.' + G.tut);
     $('tipOk').style.display = G.tut === 3 ? '' : 'none';
     tip.classList.add('on');
     placeTip();
@@ -5602,7 +5850,9 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     tip.style.bottom = down ? '52px' : '';
     tip.classList.toggle('low', down);
   }
-  function endTut() { G.tut = -1; prog.tutorial = true; saveProg(); showTip(); }
+  function endTut() { G.tut = -1; G.tm = 0; prog.tutorial = true; saveProg(); showTip(); }
+  // rules 8: the run's next summon will be the first one's twin (the lesson then shows the merge)
+  function twinNext(st) { return st.rules >= 8 && st.summons === 1 && !!st.ft; }
 
   // ------------------------------------------------------------ the end of a stage or run
   function lossHtml(st) {
@@ -5635,7 +5885,9 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       sfx(st.result === 'lose' ? 'lose' : 'win');
     } else if (win) {
       var id = st.map, so = LG.stageOf(id), idx = LG.stageIndex(id), s = LG.stars(st);
+      var deco0 = decoCount();
       prog.cleared[id] = true; prog.stars[id] = Math.max(prog.stars[id] || 0, s);
+      var deco1 = decoCount();
       var newBest = idx > prog.bestStage; prog.bestStage = Math.max(prog.bestStage, idx);
       noteSeason(st);
       var chain = LG.chainCarry(st), next = LG.nextStage(id);
@@ -5646,6 +5898,14 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       $('eText').innerHTML = t('end.carry') + (newBest ? '<br><b>' + t('end.newBest') + '</b>' : '');
       if (so && so.n === LG.STAGE_N) {
         $('eUnlock').innerHTML = '<p class="tag" style="margin:4px 0 0">' + t('end.chapter', { c: N(so.chapter) }) + '</p>';
+        if (deco1 > deco0) {
+          var dk = (deco1 - 1) % DECO_N, gold = deco1 > DECO_N, dl = el('div', 'decoNew');
+          var dc = el('canvas'); dc.width = 112; dc.height = 84; dc.style.width = '56px'; dc.style.height = '42px';
+          var dg = dc.getContext('2d'); if (dg) { dg.scale(2, 2); LGR.drawDeco(dg, dk, 28, 30, 30, 1, gold); }
+          dl.appendChild(dc);
+          dl.appendChild(el('span', null, '<b>' + esc(t('deco.new')) + '</b><br>' + esc((gold ? t('deco.gold') + ' ' : '') + t('deco.' + dk))));
+          $('eUnlock').appendChild(dl);
+        }
         showTreasure(so.chapter);
       }
       endButtons([['eNext', t('end.next', { s: stageText(next) }), true], ['eMaps', t('end.toTitle')]]);

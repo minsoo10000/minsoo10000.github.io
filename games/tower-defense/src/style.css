@@ -407,3 +407,21 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   .autoglow::before, #callBtn.autoglow:not(:disabled) { animation: none; }
   .autoglow::before { background: rgba(255, 90, 31, .75); }
 }
+
+/* sparkle lanterns, the book's progress, garden decorations */
+.hcard.shiny::before { content: ''; position: absolute; inset: -3px; border-radius: 18px; padding: 2px; background: conic-gradient(from var(--sa, 0deg), #ff8a8a, #ffcf6a, #fff27a, #8cf59a, #8fd8ff, #c9a6ff, #ff8a8a);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: shinyTurn 3s linear infinite; pointer-events: none; }
+@property --sa { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes shinyTurn { to { --sa: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .hcard.shiny::before { animation: none; } }
+.bookbar > div { flex: 1; }
+.bookbar .bar { height: 8px; border-radius: 999px; background: rgba(0, 0, 0, .3); margin: 6px 0 4px; overflow: hidden; }
+.bookbar .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #8cf59a, #ffcf5a); }
+.shinygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+.scell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); text-align: center; opacity: .5; }
+.scell.got { opacity: 1; border: 1.5px solid transparent; background: linear-gradient(var(--panel2), var(--panel2)) padding-box, conic-gradient(#ff8a8a, #ffcf6a, #fff27a, #8cf59a, #8fd8ff, #c9a6ff, #ff8a8a) border-box; }
+.scell canvas { width: 34px; height: 34px; }
+.scell .small { font-size: 11px; line-height: 1.2; word-break: keep-all; }
+.decoline { margin: -4px 0 0; color: var(--muted); font-size: 12.5px; text-align: center; }
+.decoNew { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 8px; padding: 6px 10px; border-radius: 14px; background: rgba(255, 207, 90, .1); border: 1px solid rgba(255, 207, 90, .3); font-size: 13px; text-align: left; }
+.decoNew canvas { flex: none; }
