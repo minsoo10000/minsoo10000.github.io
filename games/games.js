@@ -1,0 +1,54 @@
+/* 작은 게임 상자 — the list of games on the main screen.
+ *
+ * To add a game: add ONE entry below (and put the game in its own folder under /games/).
+ *   id     unique, letters only; also used to remember "recently played"
+ *   name   Korean name shown on the card;  en: English name (optional, also searched)
+ *   href   link to the game (relative to /games/, or a full https address)
+ *   cat    one category word; the filter chips are made from these
+ *   tag    one short line under the name
+ *   color  card accent colour
+ *   icon   small square picture: inline SVG drawn on a 64x64 grid (keep it simple)
+ *   keys   localStorage keys the game saves to (the hub backup copies these)
+ *   best   optional function(read) → short text like "별 9개"; read(key) returns the parsed JSON or null
+ *   today  optional function(read) → { href, text } for the "오늘의 도전" bar
+ *   soon   true for a "곧 나와요" placeholder (not clickable)
+ * Order in this list = order on the screen.
+ */
+'use strict';
+(function (root) {
+  var onPages = typeof location !== 'undefined' && /github\.io$/.test(location.hostname);
+  root.GAMES = [
+    {
+      id: 'lantern', name: '등불 정원', en: 'Lantern Garden', href: 'tower-defense/index.html',
+      cat: '전략', tag: '등불로 그림자를 막는 타워 디펜스', color: '#ffb347',
+      keys: ['lantern-garden:v1', 'lantern-garden:v1:run'],
+      icon: '<rect width="64" height="64" rx="14" fill="#13302f"/><circle cx="32" cy="30" r="22" fill="#ffb347" opacity=".22"/>' +
+        '<rect x="22" y="16" width="20" height="28" rx="6" fill="#ffd77a"/><rect x="19" y="12" width="26" height="5" rx="2" fill="#3a2f22"/>' +
+        '<rect x="19" y="43" width="26" height="5" rx="2" fill="#3a2f22"/><ellipse cx="32" cy="30" rx="4" ry="7" fill="#fff6d8"/><rect x="30" y="48" width="4" height="8" fill="#3a2f22"/>',
+      best: function (read) {
+        var p = read('lantern-garden:v1'), n = 0;
+        if (p && p.stars) for (var k in p.stars) n += +p.stars[k] || 0;
+        return n ? '별 ' + n + '개' : '';
+      },
+      today: function (read) {
+        var p = read('lantern-garden:v1'), d = new Date(), day = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+        var opened = !!(p && p.cleared && p.cleared[0]), rec = p && p.daily && p.daily[day];
+        return { href: 'tower-defense/index.html' + (opened ? '#daily' : ''),
+          text: '등불 정원 · ' + (opened ? (rec ? '오늘 최고 웨이브 ' + (+rec.s || 0) : '오늘은 모두 같은 판이에요') : '첫 지도를 지키면 열려요') };
+      }
+    },
+    {
+      id: 'dice', name: '주사위 던전', en: 'Dice Dungeon', href: onPages ? '/dice-dungeon/' : 'https://claude.ai/artifact/9SJq6NXarBJqLtfrLbjPhA',
+      cat: '로그라이크', tag: '주사위를 굴려 던전 아래로', color: '#9c8cff',
+      keys: ['diceDungeon.v1', 'diceDungeon.run'],
+      icon: '<rect width="64" height="64" rx="14" fill="#2a1f3a"/><g transform="rotate(-12 26 34)"><rect x="10" y="18" width="30" height="30" rx="7" fill="#f4eee4"/>' +
+        '<g fill="#2a1f3a"><circle cx="18" cy="26" r="3"/><circle cx="32" cy="40" r="3"/><circle cx="25" cy="33" r="3"/></g></g>' +
+        '<g transform="rotate(10 46 40)"><rect x="34" y="28" width="24" height="24" rx="6" fill="#9c8cff"/><g fill="#fff"><circle cx="41" cy="35" r="2.6"/><circle cx="51" cy="45" r="2.6"/></g></g>',
+      best: function (read) {
+        var p = read('diceDungeon.v1');
+        return p && +p.best ? '최고 ' + (+p.best) + '층' : '';
+      }
+    },
+    { id: 'soon1', name: '다음 게임', cat: '', tag: '새 게임을 만들고 있어요', soon: true }
+  ];
+})(typeof window !== 'undefined' ? window : globalThis);

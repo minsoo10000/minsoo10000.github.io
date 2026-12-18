@@ -36,6 +36,34 @@ const server = http.createServer((req, res) => {
   ok(await pg.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; }), 'service worker active');
   const man = await pg.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
   ok(man.icons.length >= 2 && man.start_url === './', 'manifest has icons and a relative start');
+  ok(await pg.$$eval('.g.soon', l => l.length) >= 1, 'a "coming soon" card is shown');
+  ok(await pg.$eval('#recentBox', e => e.hidden) && await pg.$eval('#tools', e => e.hidden), 'no recent row or filters with nothing played and few games');
+
+  // recently played + personal best go on top
+  await pg.evaluate(() => localStorage.setItem('diceDungeon.v1', '{"best":6}'));
+  await pg.click('a.g[data-id="lantern"]'); await wait(600);
+  ok(/tower-defense/.test(pg.url()), 'a card opens its game');
+  await pg.goto(base, { waitUntil: 'networkidle0' });
+  ok(await pg.$$eval('#recent .rc', l => l.map(a => a.dataset.id).join()) === 'lantern', 'recently played game shows on top');
+  ok((await pg.$eval('a.g[data-id="dice"]', e => e.textContent)).includes('최고 6층'), 'personal best shows on the card');
+
+  // a long list: 30 games get category chips, search and a 2-column grid on a phone
+  const many = await pg.evaluate(() => {
+    const cats = ['전략', '퍼즐', '아케이드', '휴식'];
+    const list = window.GAMES.filter(g => !g.soon).concat(Array.from({ length: 28 }, (_, i) => ({ id: 'g' + i, name: '시험 게임 ' + i, href: 'tower-defense/index.html', cat: cats[i % 4], tag: '한 줄 설명', color: '#6cf', keys: [] })), [{ id: 's1', name: '다음 게임', tag: '곧', soon: true }]);
+    Hub.render(list);
+    const cols = getComputedStyle(document.getElementById('list')).gridTemplateColumns.split(' ').length;
+    return { cards: document.querySelectorAll('#list a.g').length, chips: !document.getElementById('chips').hidden, q: !document.getElementById('q').hidden, cols, wide: document.documentElement.scrollWidth > innerWidth };
+  });
+  ok(many.cards === 30 && many.chips && many.q, '30 games: all listed, with category chips and search');
+  ok(many.cols === 2 && !many.wide, 'phone shows 2 columns and nothing spills sideways');
+  await pg.evaluate(() => [...document.querySelectorAll('#chips button')].find(b => b.dataset.c === '퍼즐').click());
+  ok(await pg.$$eval('#list a.g', l => l.length) === 7 && await pg.$$eval('#list .g.soon', l => l.length) === 0, 'category chip filters the list');
+  await pg.evaluate(() => document.querySelector('#chips button[data-c=""]').click());
+  await pg.type('#q', '주사위');
+  ok(await pg.$$eval('#list a.g', l => l.map(a => a.dataset.id).join()) === 'dice', 'search finds a game by name');
+  await pg.evaluate(() => { const q = document.getElementById('q'); q.value = '없는게임'; q.dispatchEvent(new Event('input')); });
+  ok(!(await pg.$eval('#none', e => e.hidden)), 'empty search says so');
   await pg.reload({ waitUntil: 'networkidle0' }); await wait(300);
 
   await pg.setOfflineMode(true);
@@ -54,7 +82,7 @@ const server = http.createServer((req, res) => {
   await pg.click('#bk'); await wait(800);
   const files = fs.readdirSync(dl);
   const bk = files.length ? JSON.parse(fs.readFileSync(path.join(dl, files[0]), 'utf8')) : null;
-  ok(bk && bk.app === 'games-box' && bk.data['diceDungeon.v1'] && bk.data['lantern-garden:v1'], 'hub backup file holds both games');
+  ok(bk && bk.app === 'games-box' && bk.data['diceDungeon.v1'] && bk.data['lantern-garden:v1'] && bk.data['games-box:recent'], 'hub backup file holds both games and the recent list');
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close(); server.close();
   console.log(`\n${pass} passed, ${fail} failed`);
