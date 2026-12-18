@@ -102,7 +102,7 @@ fakeNow -= 40 * 3600e3; U.comeBack(); if (on('ovAway')) fail('clock going back s
 fakeNow += 40 * 3600e3 + 1000;
 play(30);
 const saved = JSON.parse(store['idle-adventure:v1']);
-if (saved.schema !== 2 || !saved.heroes.bori) fail('save broken');
+if (saved.schema !== 4 || !saved.heroes.bori) fail('save broken');
 if (store['gamebox:lang'] !== 'ko') fail('language choice not remembered');
 if (!(saved.heroes.bori.st >= 1)) fail('stars not saved');
 console.log('SMOKE OK');

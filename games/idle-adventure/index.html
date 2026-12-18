@@ -229,6 +229,68 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
 .quirk { font-style: italic; color: rgba(255, 240, 220, .72); }
 .sigcard { border: 1.5px solid var(--hc, #ffd36b); background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,0)); }
 .sigcard b { color: var(--hc, #ffd36b); font-size: 16px; }
+
+/* 2.2: week, season, night, bonds, outfits, the top-star moment */
+.titleWeek, .titleSeason { margin: 4px auto 0; font-size: 13px; max-width: 300px; line-height: 1.35; }
+.titleWeek { color: #ffe6a8; }
+.titleSeason { display: inline-block; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #fff; }
+.s-spring { --sc: #f4a6c0; } .s-summer { --sc: #6fc7e0; } .s-autumn { --sc: #e08a3a; } .s-winter { --sc: #a8c8f0; }
+.titleSeason[class*="s-"] { box-shadow: inset 0 0 0 1.5px var(--sc); }
+.card.season { border-left: 5px solid var(--sc, #c9a6ff); }
+.card.week { border-left: 5px solid #ffd36b; }
+.tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 4px; vertical-align: 2px; }
+.tag.night { background: #2b2f6a; color: #fff3c4; }
+.tag.season { background: #f3e2ff; color: #5a3f8a; }
+.boostCard { text-align: center; }
+.boostX { font-size: 34px; font-weight: 900; color: #7a4fc0; line-height: 1.1; letter-spacing: .5px; }
+.bondcard .story { margin: 6px 0 0; padding: 6px 10px; border-radius: 10px; background: rgba(255,214,150,.22); font-size: 13.5px; line-height: 1.45; }
+.bondcard .story.locked { background: rgba(0,0,0,.05); color: #8a7a6a; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge { display: inline-flex; flex-direction: column; padding: 6px 10px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px var(--sc, #ccc); }
+.moment { margin: 6px 0 10px; font-weight: 700; animation: momentIn 1.2s ease-out both; }
+.bloom { position: absolute; left: 50%; top: 22%; width: 260px; height: 260px; margin-left: -130px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,240,180,.75) 0%, rgba(255,220,140,.25) 40%, rgba(255,220,140,0) 70%); animation: bloomIn 1.6s ease-out both; }
+@keyframes bloomIn { 0% { opacity: 0; transform: scale(.4); } 40% { opacity: 1; } 100% { opacity: .55; transform: scale(1); } }
+@keyframes momentIn { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
+body.calm .bloom, body.calm .moment { animation: none; }
+#momentOk:disabled { opacity: .55; }
+
+/* auto on: a light runs round the border so it is clear at a glance (calm mode: a still glow) */
+.autoGlow { position: relative; overflow: hidden; isolation: isolate; }
+.autoGlow.on { box-shadow: 0 0 10px rgba(255, 211, 107, .45); }
+.autoGlow.on::before { content: ''; position: absolute; left: 50%; top: 50%; width: 300%; aspect-ratio: 1; margin: -150% 0 0 -150%; z-index: -2; pointer-events: none;
+  background: conic-gradient(from 0deg, rgba(255,211,107,0) 0deg, rgba(255,211,107,0) 230deg, #ffd36b 300deg, #fff6d0 330deg, #ffd36b 345deg, rgba(255,211,107,0) 360deg);
+  animation: autoSpin 2.6s linear infinite; }
+.autoGlow.on::after { content: ''; position: absolute; inset: 2.5px; border-radius: inherit; background: var(--glowBg, var(--card2)); z-index: -1; pointer-events: none; }
+@keyframes autoSpin { to { transform: rotate(360deg); } }
+body.calm .autoGlow.on::before { animation: none; background: #ffd36b; }
+.autoChip { position: absolute; left: 16px; top: 6px; z-index: 3; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--ink); background: rgba(43,30,26,.72); --glowBg: rgba(43,30,26,.9); }
+.autoChip:not(.on) { opacity: .7; color: var(--muted); }
+/* 2.3 synthesis: forge sheet, talent tags, awakening */
+.gtag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; color: #1e1410; background: var(--gc, #9aa0a6); margin: 2px 2px 0 0; white-space: nowrap; }
+.gtag.t5, .gtag.t6 { background: linear-gradient(90deg, #ff6f98, #ffd36b, #7fe3ff); box-shadow: 0 0 8px rgba(255, 160, 200, .6); }
+.awk { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #2b1e1a; background: #ffd36b; margin-right: 2px; }
+.pickrow { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; -webkit-overflow-scrolling: touch; }
+.pickrow .pk { flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 16px; background: var(--card2); color: var(--ink); border: 2px solid transparent; }
+.pickrow .pk.on { border-color: #ffd36b; box-shadow: 0 0 0 3px rgba(255, 211, 107, .25); }
+.pickrow .pk:disabled { opacity: .45; }
+.pickrow .pk canvas, .mslots .ms canvas { width: 54px; height: 54px; }
+.pickrow .pk .q { color: var(--muted); }
+.mslots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 8px; }
+.mslots .ms { min-height: 92px; border-radius: 18px; border: 2px dashed var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 26px; color: var(--muted); background: transparent; }
+.mslots .ms.on { border: 2px solid #ff9fc8; background: var(--card2); font-size: inherit; color: var(--ink); animation: msIn .35s ease-out; }
+@keyframes msIn { from { transform: scale(.8); opacity: .3; } to { transform: none; opacity: 1; } }
+.odds .orow { display: grid; grid-template-columns: 76px 1fr 52px; gap: 6px; align-items: center; font-size: 12.5px; margin-top: 4px; }
+.odds .orow i { display: block; height: 8px; border-radius: 6px; background: rgba(0, 0, 0, .25); overflow: hidden; }
+.odds .orow i b { display: block; height: 100%; border-radius: 6px; }
+.odds .orow em { font-style: normal; text-align: right; color: var(--muted); }
+.awkrow .bar { height: 7px; border-radius: 6px; background: rgba(0, 0, 0, .25); overflow: hidden; margin: 4px 0 2px; }
+.awkrow .bar i { display: block; height: 100%; background: #ffd36b; border-radius: 6px; }
+.forgecard { border: 1px solid rgba(255, 159, 200, .35); }
+.forgeEntry.glow { box-shadow: 0 0 0 2px #ff9fc8, 0 0 14px rgba(255, 159, 200, .45); }
+.forgeGot b { color: var(--gc, #fff); text-shadow: 0 0 12px var(--gc, transparent); font-size: 18px; }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+body.calm .mslots .ms.on { animation: none; }
 </style>
 </head>
 <body>
@@ -246,6 +308,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   <div class="stage">
     <canvas id="scene" width="360" height="210" aria-hidden="true"></canvas>
     <button id="ember" class="emberBtn hidden" data-ta="aria.ember" aria-label="반짝이는 불씨"><span></span></button>
+    <button id="autoChip" class="autoChip autoGlow on" data-act="auto"></button>
     <div id="dailyTag" class="dailyTag hidden"></div>
     <button class="leave round hidden" id="btnLeaveDaily" data-act="leaveDaily" data-ta="aria.close" aria-label="닫기">✕</button>
   </div>
@@ -276,6 +339,8 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       <canvas id="titleScene" width="320" height="200" aria-hidden="true"></canvas>
       <h1 data-t="app.title">모닥불 원정대</h1>
       <p data-t="title.tag"></p>
+      <p class="titleWeek" id="titleWeek"></p>
+      <p class="titleSeason" id="titleSeason"></p>
       <button class="big ready go" data-act="start" data-t="title.go">출발!</button>
       <div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div>
     </div>
@@ -296,6 +361,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     <label class="opt"><input type="checkbox" id="optFast"> <span data-t="set.fast">두 배 빠르게</span></label>
     <label class="opt"><input type="checkbox" id="optMotion"> <span data-t="set.motion">움직임 줄이기</span></label>
     <label class="opt"><input type="checkbox" id="optSell"> <span data-t="set.sell">자동 판매</span></label>
+    <label class="opt hidden" id="rowNight"><input type="checkbox" id="optNight"> <span data-t="set.night">밤 모습</span></label>
     <h3 data-t="set.backup">저장 백업</h3>
     <p class="small" data-t="set.backupNote"></p>
     <div class="row"><button class="ghost" id="btnExport" data-t="set.export">파일로 저장</button><button class="ghost" id="btnImport" data-t="set.import">파일 불러오기</button></div>
@@ -305,6 +371,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   </div></section>
   <div id="toast" class="toast hidden" role="status"></div>
 </div>
+<script src="../season.js"></script>
 <script src="../ads-config.js"></script>
 <script>/* ---- data.js ---- */
 /* 모닥불 원정대 (Campfire Company) — game data: roles, companions, regions, monsters, synergies, camp, daily rules, records.
@@ -565,7 +632,93 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     { id: 'st1000', name: '은하수', en: 'Milky Way', desc: '별빛 1,000개 모으기', descEn: 'Gather 1,000 starlight', stat: 'star', need: 1000, e: 16 }
   ];
 
-  var api = { ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
+
+  // ---------------------------------------------------------------- 2.2: the weekly rule, seasons, night, outfits, bonds
+  // One rule a week, picked from the date alone (weeks start on Monday). m: same keys as the daily rules, plus
+  // chest (more chests), star (more starlight from going home), bossHp, away (hours of full-speed time away), bond.
+  var WEEKLY = [
+    { id: 'gold',  name: '황금 주간', en: 'Golden Week', desc: '금화 +30%', descEn: '+30% gold', m: { gold: 0.3 } },
+    { id: 'chest', name: '보물 주간', en: 'Treasure Week', desc: '상자가 두 배로 자주 나와요', descEn: 'Chests show up twice as often', m: { chest: 1 } },
+    { id: 'breeze', name: '산들바람 주간', en: 'Breezy Week', desc: '모두 20% 빠르게', descEn: 'Everyone moves 20% faster', m: { swift: 0.2 } },
+    { id: 'star',  name: '별빛 주간', en: 'Starlight Week', desc: '귀환하면 별빛 +30%', descEn: '+30% starlight from going home', m: { star: 0.3 } },
+    { id: 'hunt',  name: '거인 사냥 주간', en: 'Giant Hunt Week', desc: '보스 체력 -25%', descEn: 'Bosses have 25% less health', m: { bossHp: -0.25 } },
+    { id: 'ember', name: '모닥불 주간', en: 'Campfire Week', desc: '쉬는 동안 전속력 시간 +4시간', descEn: '+4 hours of full-speed time away', m: { away: 4 } },
+    { id: 'spark', name: '불꽃 주간', en: 'Spark Week', desc: '기술 피해 +30%', descEn: '+30% skill damage', m: { skillDmg: 0.3 } },
+    { id: 'bond',  name: '우정 주간', en: 'Friendship Week', desc: '인연이 두 배로 쌓여요', descEn: 'Bonds grow twice as fast', m: { bond: 1 } }
+  ];
+  // Seasons follow the calendar: winter is Dec-Feb, spring Mar-May, summer Jun-Aug, autumn Sep-Nov. Each season one
+  // region (picked from the date) gets seasonal guests and a seasonal boss; beating that boss in season gives a badge.
+  var SEASONS = {
+    spring: { name: '봄', en: 'Spring', c: '#f4a6c0', tint: 'rgba(255,190,210,0.22)', fx: 'petal', mob: 'petal', boss: 'deer' },
+    summer: { name: '여름', en: 'Summer', c: '#6fc7e0', tint: 'rgba(255,230,140,0.18)', fx: 'sun', mob: 'melon', boss: 'shower' },
+    autumn: { name: '가을', en: 'Autumn', c: '#e08a3a', tint: 'rgba(230,140,60,0.22)', fx: 'leaf', mob: 'squirrel', boss: 'maple' },
+    winter: { name: '겨울', en: 'Winter', c: '#a8c8f0', tint: 'rgba(220,235,255,0.3)', fx: 'snow', mob: 'snowkid', boss: 'owlking' }
+  };
+  var SEASON_MOBS = {
+    petal:    { name: '꽃잎 정령', en: 'Petal Sprite', shape: 'blob', c: '#f6b8cc', hp: 0.9, atk: 1.0, spd: 1.5, season: 1 },
+    deer:     { name: '벚꽃 사슴', en: 'Blossom Stag', shape: 'beast', c: '#f2c4d4', hp: 1.0, atk: 1.0, spd: 1.9, boss: true, season: 1 },
+    melon:    { name: '수박 게', en: 'Melon Crab', shape: 'crab', c: '#6fbf5a', hp: 1.1, atk: 0.9, spd: 1.6, season: 1 },
+    shower:   { name: '소나기 구름', en: 'Rain Shower', shape: 'blob', c: '#9fb4d0', hp: 1.0, atk: 1.0, spd: 1.9, boss: true, season: 1 },
+    squirrel: { name: '도토리 다람쥐', en: 'Acorn Squirrel', shape: 'beast', c: '#b07a4a', hp: 0.9, atk: 1.1, spd: 1.2, season: 1 },
+    maple:    { name: '단풍 허수아비', en: 'Maple Scarecrow', shape: 'biped', c: '#d9653a', hp: 1.0, atk: 1.0, spd: 1.8, boss: true, season: 1 },
+    snowkid:  { name: '눈사람 꼬마', en: 'Snow Kid', shape: 'blob', c: '#f4f8fc', hp: 1.1, atk: 0.9, spd: 1.6, season: 1 },
+    owlking:  { name: '겨울 부엉이', en: 'Winter Owl', shape: 'flyer', c: '#c8d4e8', hp: 1.0, atk: 1.0, spd: 1.9, boss: true, season: 1 }
+  };
+  for (var smk in SEASON_MOBS) MOBS[smk] = SEASON_MOBS[smk];
+  // Starlight-only outfits: each opens after this many trips home, and any companion can wear any opened outfit.
+  var OUTFITS = [
+    { id: 'star',   name: '별빛 망토', en: 'Starlight Cloak', need: 2, c: '#3a4290', trim: '#ffe08a' },
+    { id: 'moon',   name: '달빛 옷',   en: 'Moonlight Coat', need: 4, c: '#d8dcf0', trim: '#9aa8e0' },
+    { id: 'aurora', name: '오로라 옷', en: 'Aurora Coat',    need: 6, c: '#4fc0a8', trim: '#c9a6ff' },
+    { id: 'comet',  name: '혜성 옷',   en: 'Comet Coat',     need: 8, c: '#ff8a5a', trim: '#fff1b8' },
+    { id: 'nebula', name: '성운 옷',   en: 'Nebula Coat',    need: 12, c: '#8a52c8', trim: '#ff9fc8' },
+    { id: 'dawn',   name: '첫새벽 옷', en: 'First Light Coat', need: 20, c: '#ffd6a0', trim: '#ff8fb0' }
+  ];
+  // Bonds: stages cleared together. Each of the first three steps opens a short story; after that the bond keeps
+  // climbing (x3 each step) and each step adds 2% to that companion.
+  var BOND_AT = [30, 300, 3000];
+  var BONDS = {
+    bori: [['보리가 처음으로 먼저 말을 걸었어요. "오늘 길, 내가 앞에 설게."', 'Barley spoke first for once. "I\'ll walk in front today."'], ['보리의 방패 안쪽에는 원정대 모두의 이름이 새겨져 있어요.', 'Inside Barley\'s shield, everyone\'s name is carved.'], ['"지키는 건 무섭지 않아. 너희가 뒤에 있으니까." 보리가 웃었어요.', '"Guarding isn\'t scary. You\'re behind me," Barley smiled.']],
+    doto: [['도토가 모은 도토리 하나를 슬쩍 건넸어요. 제일 반들반들한 걸로요.', 'Acorn slipped you an acorn. The shiniest one.'], ['도토의 주머니에는 지나온 지역마다 하나씩, 도토리가 열 개 넘게 있어요.', 'Acorn keeps one acorn from every region. The pouch is getting full.'], ['"다 모으면 숲을 하나 만들 거야. 우리 원정대 숲." 도토가 말했어요.', '"When I have enough, I\'ll plant a forest. Our company\'s forest," said Acorn.']],
+    saebyeok: [['새벽이 해 뜨는 쪽을 가리켰어요. "저기까지 가 보자."', 'Dawn pointed east. "Let\'s go that far."'], ['새벽은 화살마다 작은 별을 그려 넣어요. 빗나간 적이 없대요.', 'Dawn draws a tiny star on every arrow. None has missed, Dawn says.'], ['아무도 깨지 않은 새벽, 새벽이 모닥불 옆에 담요를 하나 더 덮어 줬어요.', 'Before anyone woke, Dawn laid one more blanket by the fire.']],
+    morae: [['모래가 돗자리 한쪽을 비워 뒀어요. 당신 자리래요.', 'Sandy left a spot on the picnic mat. Yours, Sandy says.'], ['모래의 간식 바구니는 바닥이 없는 것 같아요. 비결은 비밀이래요.', 'Sandy\'s snack basket never seems to run out. The trick is a secret.'], ['"바다에서 주운 조개야. 집에 가면 같이 걸어 두자." 모래가 말했어요.', '"A shell from the sea. Let\'s hang it up at home together," said Sandy.']],
+    sol: [['솔이 새 노래를 지었어요. 가사에 당신 이름이 나와요.', 'Pine wrote a new song. Your name is in it.'], ['솔의 노래는 매번 조금씩 달라요. 오늘은 별길 이야기였어요.', 'Pine\'s song changes every time. Today it was about the Starway.'], ['"끝나지 않는 노래를 부르고 싶어. 우리 여행처럼." 솔이 말했어요.', '"I want a song that never ends. Like our trip," said Pine.']],
+    noeul: [['노을이 해 질 녘 하늘을 한참 바라봤어요. 오늘은 분홍색이래요.', 'Glow watched the evening sky a long time. Pink today, Glow says.'], ['노을은 주문을 외우기 전에 꼭 숨을 한 번 고르고 웃어요.', 'Glow always takes a breath and smiles before a spell.'], ['"하늘 색을 다 모으면 너한테 하나씩 보여 줄게." 노을이 약속했어요.', '"Once I\'ve seen every sky color, I\'ll show you each one," Glow promised.']],
+    pado: [['파도가 반짝이는 단추를 주워 와서 자랑했어요.', 'Wave found a shiny button and showed it off.'], ['파도는 금화를 세다가 늘 하나를 원정대 몫으로 따로 둬요.', 'Counting gold, Wave always sets one coin aside for the company.'], ['"제일 반짝이는 건 결국 이 모닥불이더라." 파도가 말했어요.', '"Turns out the shiniest thing is this campfire," said Wave.']],
+    siru: [['시루가 낮잠에서 깨 하품하며 손을 흔들었어요.', 'Clay woke from a nap, yawned and waved.'], ['시루는 느긋해 보여도 원정대 모두의 발소리를 구별해요.', 'Clay looks lazy, but knows everyone by their footsteps.'], ['"서두르지 않아도 돼. 우린 어차피 끝까지 갈 거니까." 시루가 말했어요.', '"No need to rush. We\'re going all the way anyway," said Clay.']],
+    danbi: [['단비가 다친 곳 없냐고 조용히 물었어요.', 'Rain quietly asked if anyone was hurt.'], ['단비는 비 오는 날을 좋아해요. 다들 천막 안에 모이니까요.', 'Rain likes rainy days. Everyone gathers in the tent.'], ['"너희가 웃으면 나도 비가 그친 것 같아." 단비가 말했어요.', '"When you all laugh, it feels like the rain stopped," said Rain.']],
+    musoe: [['무쇠가 짐수레를 혼자 번쩍 들어 올렸어요. 다들 박수를 쳤어요.', 'Iron lifted the whole cart alone. Everyone clapped.'], ['무쇠의 팔에는 배에서 생긴 밧줄 자국이 남아 있어요.', 'Iron\'s arms still show rope marks from the ship.'], ['"무거운 건 내가 들게. 너흰 가벼운 마음만 들어." 무쇠가 말했어요.', '"I\'ll carry the heavy things. You just carry light hearts," said Iron.']],
+    byeolttong: [['별똥이 소원 하나를 빌어 줬어요. 내용은 비밀이에요.', 'Comet made a wish for you. What it was is a secret.'], ['별똥은 떨어지는 별을 셀 때마다 원정대 이름을 하나씩 붙여요.', 'Comet names each falling star after someone in the company.'], ['"내 소원은 벌써 이뤄졌어. 지금 여기 있잖아." 별똥이 말했어요.', '"My wish already came true. We\'re here, aren\'t we?" said Comet.']],
+    goyo: [['고요가 아무 말 없이 따뜻한 차를 건넸어요.', 'Hush handed you warm tea without a word.'], ['고요가 숨을 한 번 쉬면 바람도 잠시 멈추는 것 같아요.', 'When Hush breathes out, even the wind seems to pause.'], ['"말은 적어도 다 듣고 있어." 고요가 처음으로 길게 말했어요.', '"I don\'t say much, but I hear everything," Hush said, a long sentence for once.']],
+    bandi: [['반디가 어두운 길을 앞장서며 콧노래를 불렀어요.', 'Firefly led down the dark path, humming.'], ['반디는 밤마다 길 위에 작은 빛을 하나씩 남겨 둬요. 돌아올 때 보라고요.', 'Each night Firefly leaves a little light on the path, for the way back.'], ['"어두워도 괜찮아. 내가 빛날 테니까." 반디가 말했어요.', '"It\'s fine if it\'s dark. I\'ll glow," said Firefly.']],
+    neoul: [['너울이 물수제비를 다섯 번이나 튀겼어요.', 'Swell skipped a stone five times.'], ['너울은 적의 박자를 듣고 춤추듯 피해요. 원정대 노래 박자도 다 외웠대요.', 'Swell dodges to the foes\' rhythm, and knows every company song by heart.'], ['"물결은 돌아와. 나도 늘 여기로 돌아올 거야." 너울이 말했어요.', '"Waves come back. I\'ll always come back here too," said Swell.']],
+    ikki: [['이끼가 앉은 자리에 작은 꽃이 피었어요.', 'A tiny flower bloomed where Moss sat.'], ['이끼의 등은 폭신해서 다들 기대어 쉬어요. 이끼도 좋아해요.', 'Moss\'s back is soft, and everyone leans on it to rest. Moss likes that.'], ['"천천히 자라도 오래 가는 게 좋아." 이끼가 말했어요.', '"Growing slow but lasting long is best," said Moss.']],
+    hae: [['해가 아침부터 기지개를 켜며 "오늘도 한 방!"이라고 외쳤어요.', 'Sunny stretched and shouted, "One big hit today!"'], ['해 옆에 있으면 추운 지역에서도 손이 따뜻해요.', 'Next to Sunny, your hands stay warm even in the snow.'], ['"내가 뜨거운 건 너희를 데우려고 그런 거야." 해가 말했어요.', '"I\'m this warm to keep you all warm," said Sunny.']],
+    yunseul: [['윤슬이 물 위 반짝임으로 작은 거울을 만들어 줬어요.', 'Glimmer made you a little mirror from light on the water.'], ['윤슬의 거울에는 지나온 지역들이 차례로 비쳐요.', 'Glimmer\'s mirror shows every region you\'ve passed, one by one.'], ['"거울에 비친 우리, 처음보다 훨씬 많이 웃어." 윤슬이 말했어요.', '"In the mirror, we smile much more than at the start," said Glimmer.']],
+    gureum: [['구름이 바람이 부는 쪽으로 손을 흔들었어요.', 'Cloud waved toward the wind.'], ['구름은 어디서 왔는지 몰라도, 어디로 갈지는 원정대랑 정했대요.', 'Cloud doesn\'t know where it came from, but chose where to go: with the company.'], ['"흘러가다 머문 곳이 여기라서 다행이야." 구름이 말했어요.', '"I\'m glad this is where I drifted to," said Cloud.']],
+    bawi: [['바위가 낮잠에서 깨어 원정대가 다 있는지 하나씩 셌어요.', 'Boulder woke from a nap and counted everyone, one by one.'], ['바위가 걸으면 땅이 울려요. 그래서 다들 바위 뒤를 따라 걸어요.', 'When Boulder walks, the ground hums, so everyone follows in step.'], ['"난 움직이지 않아. 너희가 돌아올 곳이 되어 줄게." 바위가 말했어요.', '"I won\'t budge. I\'ll be the place you come back to," said Boulder.']],
+    byeori: [['벼리가 칼을 닦다가 짧게 고개를 끄덕였어요. 인사래요.', 'Edge nodded once while polishing the blade. That\'s hello.'], ['벼리는 말이 짧은 대신 약속은 꼭 지켜요.', 'Edge says little, but always keeps a promise.'], ['"끝까지 간다. 같이." 벼리가 말했어요. 그거면 충분했어요.', '"All the way. Together," said Edge. That was enough.']]
+  };
+
+  // 2.3 synthesis: talents a companion can get by melting three memory copies together. The kind is random; the tier
+  // climbs one step at a time with a chance that grows when the copies come from companions with strong skills.
+  var TALENTS = [
+    { id: 'blade', name: '칼끝 감각', en: 'Keen Blade', m: { atkPct: 0.06 }, desc: '공격 +{v}%', descEn: '+{v}% attack' },
+    { id: 'heart', name: '큰 심장', en: 'Big Heart', m: { hpPct: 0.08 }, desc: '체력 +{v}%', descEn: '+{v}% health' },
+    { id: 'keen', name: '매의 눈', en: 'Hawk Eye', m: { crit: 0.025 }, desc: '치명타 확률 +{v}%', descEn: '+{v}% critical chance' },
+    { id: 'quick', name: '재빠른 손', en: 'Quick Hands', m: { haste: 0.04 }, desc: '공격 속도 +{v}%', descEn: '+{v}% attack speed' },
+    { id: 'spark', name: '기술 불꽃', en: 'Skill Spark', m: { skillDmg: 0.1 }, desc: '기술 피해 +{v}%', descEn: '+{v}% skill damage' },
+    { id: 'lucky', name: '행운 주머니', en: 'Lucky Pouch', m: { gold: 0.06 }, desc: '금화 +{v}%', descEn: '+{v}% gold' },
+    { id: 'fierce', name: '사나운 일격', en: 'Fierce Strike', m: { cmul: 0.15 }, desc: '치명타 피해 +{v}%', descEn: '+{v}% critical damage' },
+    { id: 'warm', name: '따뜻한 손', en: 'Warm Hands', m: { heal: 0.08 }, desc: '치유량 +{v}%', descEn: '+{v}% healing' }
+  ];
+  var TALENT = {}; TALENTS.forEach(function (t) { TALENT[t.id] = t; });
+  // tier names; past the last one a tier reads as the last name plus a number, with no top
+  var TIERS = [
+    { name: '평범', en: 'Plain', c: '#9aa0a6' }, { name: '좋은', en: 'Good', c: '#5fae5a' }, { name: '희귀', en: 'Rare', c: '#4b8bd6' },
+    { name: '영웅', en: 'Heroic', c: '#a35fd0' }, { name: '전설', en: 'Legendary', c: '#e09a2b' }, { name: '신화', en: 'Mythic', c: '#ff6f98' }
+  ];
+  var api = { TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
     SYN: SYN, CAMP: CAMP, DAILY_RULES: DAILY_RULES, RARITY: RARITY, SLOTS: SLOTS, MATERIALS: MATERIALS, CHARMS: CHARMS, CHARM_IDS: CHARM_IDS, CHARM_PREF: CHARM_PREF, ACH: ACH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAD = api;
@@ -584,13 +737,39 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
 
   var STR = {
     ko: {
+      'home.boost': '지금 돌아가면 모두 ×{x} 강해져요', 'home.road': '돌아온 뒤 {s}까지는 한 번에 지나가요 (기억의 길)',
+      'home.wall': '보스마다 높은 벽이 있어요. 벽에 막히면 귀환이 벽을 넘게 해 줘요', 'home.unlock': '다음 귀환 선물: {what}',
+      'home.night': '{name}의 밤 모습', 'home.fit': '의상 「{name}」', 'home.bonusX': '영원한 힘 ×{a} → ×{b}',
+      'need.homeX': '귀환하면 모두 ×{x} 강해져요. 이 벽은 귀환으로 넘는 벽이에요',
+      'week.title': '이번 주 규칙', 'week.left': '{n}일 남음', 'week.line': '{name} · {desc}',
+      'season.title': '계절 원정', 'season.line': '{region}에 {mob}와 {boss}가 찾아왔어요', 'season.goal': '{s} 보스를 이기면 {season} 배지',
+      'season.got': '{season} 배지를 받았어요', 'season.badges': '계절 배지', 'season.none': '아직 없어요. 계절마다 하나씩 모을 수 있어요',
+      'season.chip': '{season} · {region}', 'season.at': '{s} 보스', 'toast.badge': '{season} 배지를 받았어요!',
+      'set.night': '귀환으로 연 밤 모습 보기',
+      'hero.bond': '인연 {n}단계', 'hero.bondNext': '함께 깬 단계 {a}/{b}', 'hero.bondPow': '힘 +{p}%',
+      'hero.stories': '이야기 조각', 'hero.storyLocked': '인연 {n}단계에서 열려요',
+      'hero.fit': '의상', 'hero.fitNone': '평소 옷', 'hero.fitLocked': '귀환 {n}번이면 열려요', 'hero.fitPick': '{name}의 의상',
+      'toast.bondStory': '{name}와 인연 {n}단계! 새 이야기 조각이 열렸어요', 'toast.bond': '{name}와 인연 {n}단계', 'toast.fit': '{name}: {fit}',
+      'away.bonds': '인연이 깊어진 동료 {n}명', 'away.badges': '계절 배지 {n}개',
+      'codex.tops': '가장 높은 별', 'codex.topLine': '{date} · {name} 별 {n}개', 'codex.topNone': '아직 기록이 없어요',
+      'star.moment': '아무도 닿지 못했던 높이예요', 'star.firstDay': '{date}, 처음으로 닿은 별',
+      'map.wall': '♛ 보스는 벽이에요. 막히면 귀환해서 넘어요', 'map.night': '밤', 'map.season': '계절 손님',
       'app.title': '모닥불 원정대',
       'title.tag': '모닥불 곁의 작은 원정대가 알아서 모험해요',
       'title.go': '출발!',
       'title.hub': '게임 상자로',
       'menu.party': '동료', 'menu.bag': '가방', 'menu.map': '지도', 'menu.camp': '캠프', 'menu.home': '귀환', 'menu.codex': '도감',
       'aria.settings': '설정', 'aria.close': '닫기', 'aria.ember': '반짝이는 불씨',
-      'chip.daily': '오늘의 던전 {i}/5',
+      'chip.daily': '오늘의 던전 {i}/5', 'chip.autoOn': '자동 진행', 'chip.autoOff': '자동 꺼짐',
+      'menu.forge': '합성 공방', 'forge.open': '합성 공방', 'forge.openN': '추억 조각 {n}개', 'forge.intro': '보스를 이기거나, 쉬다 오거나, 귀환하면 동료의 추억 조각이 모여요. 같은 동료 조각은 각성에, 아무 조각 3개는 재능 합성에 써요.',
+      'forge.target': '재능을 받을 동료', 'forge.now': '{name}의 지금 재능: {gift}', 'forge.noneYet': '{name}은 아직 재능이 없어요. 처음 나온 재능은 바로 붙어요.',
+      'forge.mats': '재료 조각 {n}개', 'forge.matsNote': '좋은 기술을 가진 동료의 조각일수록 높은 등급이 잘 나와요', 'forge.noCopies': '아직 조각이 없어요. 보스를 이기면 꼭 하나씩 생겨요.',
+      'forge.q': '기술 {q}', 'forge.auto': '좋은 조각으로 채우기', 'forge.clear': '비우기', 'forge.up': '한 등급씩 오를 확률 {p}%', 'forge.kindUp': '재료의 재능이 더 잘 나와요: {names}',
+      'forge.go': '합성하기', 'forge.result': '합성 결과', 'forge.got': '{name}에게 {gift}!', 'forge.choose': '어느 재능을 남길까요?', 'forge.keepNew': '새 재능 쓰기', 'forge.keepOld': '지금 재능 두기',
+      'forge.wait': '{name}의 새 재능을 고르는 중이에요', 'forge.old': '지금', 'forge.new': '새로', 'forge.awkTitle': '각성 (같은 동료 겹치기)', 'forge.awkNote': '같은 동료의 조각을 모아 겹치면 각성 단계가 오르고 힘이 10%씩 곱해져요. 끝이 없어요.',
+      'forge.awk': '각성 {n}', 'forge.awkNext': '조각 {a}/{b} · 다음 단계 힘 ×{p}', 'forge.awkGo': '각성', 'forge.hero': '추억 조각 ×{n} · 각성 {a}단계 (힘 ×{p})', 'forge.heroNoGift': '재능: 아직 없음',
+      'toast.awaken': '{name} 각성 {n}단계!', 'toast.copies': '추억 조각: {names}', 'toast.giftKept': '{name}의 재능을 정했어요', 'away.copies': '추억 조각 {n}개', 'home.copies': '추억 조각 {n}개를 챙겨 왔어요',
+      'r.boss': '보스 등장', 'r.crit': '치명타!', 'r.wave': '{a}/{b} 무리', 'r.go': '출발!',
       'main.grow': '모두 키우기', 'main.growSub': '모인 금화로 동료를 한꺼번에 키워요',
       'main.retry': '{s} 다시 도전', 'main.retrySub': '조금 강해졌어요. 다시 가 볼까요?',
       'main.wait': '금화 모으는 중', 'main.waitSub': '다음 성장까지 {g}',
@@ -679,12 +858,40 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     },
     en: {
       'app.title': 'Campfire Company',
+
+      'home.boost': 'Head home now and everyone gets ×{x} stronger', 'home.road': 'After that, stages up to {s} go by in one wave (the remembered road)',
+      'home.wall': 'Every boss is a tall wall. When one stops you, a trip home gets you over it', 'home.unlock': 'Next trip home brings: {what}',
+      'home.night': '{name} at night', 'home.fit': 'the "{name}" outfit', 'home.bonusX': 'Forever power ×{a} → ×{b}',
+      'need.homeX': 'Head home and everyone gets ×{x} stronger. This wall is one you pass by going home',
+      'week.title': 'This week', 'week.left': '{n} days left', 'week.line': '{name} · {desc}',
+      'season.title': 'Seasonal trip', 'season.line': '{mob} and {boss} have come to {region}', 'season.goal': 'Beat the boss at {s} for the {season} badge',
+      'season.got': '{season} badge earned', 'season.badges': 'Season badges', 'season.none': 'None yet. You can earn one each season',
+      'season.chip': '{season} · {region}', 'season.at': '{s} boss', 'toast.badge': 'You earned the {season} badge!',
+      'set.night': 'Show the night looks you opened',
+      'hero.bond': 'Bond level {n}', 'hero.bondNext': 'Stages together {a}/{b}', 'hero.bondPow': '+{p}% power',
+      'hero.stories': 'Story pieces', 'hero.storyLocked': 'Opens at bond level {n}',
+      'hero.fit': 'Outfit', 'hero.fitNone': 'Usual clothes', 'hero.fitLocked': 'Opens after {n} trips home', 'hero.fitPick': "{name}'s outfit",
+      'toast.bondStory': 'Bond level {n} with {name}! A new story piece', 'toast.bond': 'Bond level {n} with {name}', 'toast.fit': '{name}: {fit}',
+      'away.bonds': 'Bonds grew with {n} friends', 'away.badges': '{n} season badges',
+      'codex.tops': 'Highest stars', 'codex.topLine': '{date} · {name} reached {n} stars', 'codex.topNone': 'No record yet',
+      'star.moment': 'Higher than anyone has been', 'star.firstDay': '{date}, the first time this star was reached',
+      'map.wall': '♛ Bosses are walls. If one stops you, head home to pass it', 'map.night': 'Night', 'map.season': 'Seasonal guests',
       'title.tag': 'A tiny band of friends who adventure on their own',
       'title.go': "Let's go!",
       'title.hub': 'Game box',
       'menu.party': 'Party', 'menu.bag': 'Bag', 'menu.map': 'Map', 'menu.camp': 'Camp', 'menu.home': 'Home', 'menu.codex': 'Book',
       'aria.settings': 'Settings', 'aria.close': 'Close', 'aria.ember': 'Sparkling ember',
       'chip.daily': 'Daily {i}/5',
+      'chip.autoOn': 'Auto on', 'chip.autoOff': 'Auto off',
+      'menu.forge': 'Forge', 'forge.open': 'Forge', 'forge.openN': '{n} memory copies', 'forge.intro': 'Beating bosses, time away and trips home bring memory copies of your friends. Copies of one friend awaken them; any three copies melt into a talent.',
+      'forge.target': 'Who gets the talent', 'forge.now': "{name}'s talent now: {gift}", 'forge.noneYet': '{name} has no talent yet. The first one sticks right away.',
+      'forge.mats': '{n} copies to melt', 'forge.matsNote': 'Copies of friends with strong skills roll higher tiers more often', 'forge.noCopies': 'No copies yet. Every boss you beat gives one.',
+      'forge.q': 'skill {q}', 'forge.auto': 'Fill with the best', 'forge.clear': 'Empty', 'forge.up': '{p}% chance to climb each tier', 'forge.kindUp': 'Their talents show up more: {names}',
+      'forge.go': 'Melt', 'forge.result': 'Forge result', 'forge.got': '{gift} for {name}!', 'forge.choose': 'Which talent stays?', 'forge.keepNew': 'Use the new one', 'forge.keepOld': 'Keep the old one',
+      'forge.wait': 'Picking a talent for {name}', 'forge.old': 'Now', 'forge.new': 'New', 'forge.awkTitle': 'Awakening (stack the same friend)', 'forge.awkNote': 'Stack copies of the same friend to awaken them: each step multiplies their power by 1.1, with no top.',
+      'forge.awk': 'Awake {n}', 'forge.awkNext': 'Copies {a}/{b} · next step power ×{p}', 'forge.awkGo': 'Awaken', 'forge.hero': '{n} memory copies · awake {a} (power ×{p})', 'forge.heroNoGift': 'Talent: none yet',
+      'toast.awaken': '{name} awakened to step {n}!', 'toast.copies': 'Memory copies: {names}', 'toast.giftKept': "{name}'s talent is set", 'away.copies': '{n} memory copies', 'home.copies': 'Brought home {n} memory copies',
+      'r.boss': 'Boss!', 'r.crit': 'Critical!', 'r.wave': 'Pack {a}/{b}', 'r.go': 'Go!',
       'main.grow': 'Level everyone', 'main.growSub': 'Spend your gold on the whole party at once',
       'main.retry': 'Try {s} again', 'main.retrySub': "You're a bit stronger now. Give it another go?",
       'main.wait': 'Gathering gold', 'main.waitSub': '{g} more until the next level',
@@ -924,6 +1131,11 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function AS(n) { return pw(1.128, n - 1); }       // monster attack
   function GS(n) { return pw(1.10, n - 1); }        // gold
   function IP(n) { return pw(1.095, n - 1); }       // item power
+  // Walls: every region boss (stage 10, 20, 30, ...) is a gate. From that boss on, foes are WALL times tougher,
+  // so a single trip stalls at some boss, and the starlight from going home is what breaks through.
+  var TUNE = { wall: 5.5, starK: 0.25, gainA: 3, gainB: 1.13 };
+  function wallStep(n) { return Math.floor(Math.max(0, n) / REGION_FLOORS); }
+  function WALL(n) { return pw(TUNE.wall, wallStep(n)); }
   // companion growth: 9% a level, and every 5th level adds another 5% (the milestone)
   function growth(lv) { return Math.exp(Math.min(688, (lv - 1) * Math.log(1.09) + Math.floor(lv / 5) * Math.log(1.05))); }
   function msCount(lv, every) { return Math.floor(lv / every); }
@@ -951,6 +1163,34 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function stageCode(n) { var p = place(n); return p.endless ? '★' + p.f : (p.oi + 1) + '-' + p.f; }
   function regionIndex(id) { return RIDX[id]; }
   function maxFloor(d) { return (d.runBest | 0) + 1; }
+  function roadEnd(d) { return (d.returns | 0) > 0 ? Math.floor((+d.best || 0) * 0.6) : 0; }
+  function quickRoad(d, n) { return n <= roadEnd(d); }
+
+  // ---------------------------------------------------------------- the calendar: weekly rule and season
+  // Both come from the local date alone, so every player sees the same rule on the same day with no server.
+  var clockFn = function () { return Date.now(); };
+  function setClock(fn) { clockFn = typeof fn === 'function' ? fn : function () { return Date.now(); }; }
+  function nowMs() { var v = +clockFn(); return isFinite(v) ? v : Date.now(); }
+  function dayNum(ms) { var t = new Date(ms); return Math.floor(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5); }
+  // weeks start on Monday (1970-01-01 was a Thursday)
+  function weekKey(ms) { return Math.floor((dayNum(ms == null ? nowMs() : ms) + 3) / 7); }
+  // every run of len weeks shows each rule once, in an order shuffled from the date
+  function weekRule(ms) {
+    var k = weekKey(ms), n = D.WEEKLY.length, cyc = Math.floor(k / n), r = rng(hash('weeks', cyc)), ord = [];
+    for (var i = 0; i < n; i++) ord.push(i);
+    for (i = n - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = ord[i]; ord[i] = ord[j]; ord[j] = t; }
+    var w = D.WEEKLY[ord[((k % n) + n) % n]];
+    return { key: k, id: w.id, rule: w, m: w.m };
+  }
+  // the Monday a week starts on, as a Date (for showing 'until Sunday')
+  function weekStart(k) { return new Date((k * 7 - 3) * 864e5); }
+  var SEASON_KINDS = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+  function seasonAt(ms) {
+    var t = new Date(ms == null ? nowMs() : ms), m = t.getMonth(), kind = SEASON_KINDS[m], y = t.getFullYear() - (m <= 1 ? 1 : 0);   // winter Dec 2026 - Feb 2027 is '2026-winter'
+    var key = y + '-' + kind, oi = hash('season', key) % D.ORDER.length;
+    return { key: key, kind: kind, year: y, oi: oi, ri: RIDX[D.ORDER[oi]], def: D.SEASONS[kind], boss: D.SEASONS[kind].boss, mob: D.SEASONS[kind].mob };
+  }
+  function seasonStage(se) { return (se.oi + 1) * REGION_FLOORS; }
 
   // ---------------------------------------------------------------- party and stats
   function owned(d, id) { return !!d.heroes[id]; }
@@ -995,7 +1235,8 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     addMods(own, pp);
     var g = me.g || {}, w = g.w, a = g.a, c = g.c;
     if (c) { var o = {}; o[c.k] = c.v; addMods(own, o); }
-    var st = starOf(d, id), k = growth(lv) * starMul(st), gm = globalMul(d);
+    var gf = giftOf(d, id); if (gf) addMods(own, giftMods(gf));
+    var st = starOf(d, id), aw = awakeOf(d, id), k = growth(lv) * starMul(st) * bondMul(d, id) * awakeMul(aw), gm = globalMul(d);
     var hp = 60 * R.hp * k + (a ? a.v * R.hp : 0);
     hp *= (1 + (own.hpPct || 0) + (pm.allPct || 0) + (h.role === 'tank' ? (pm.tankHp || 0) : 0)) * gm;
     var atk = 10 * R.atk * k + (w ? w.v * R.atk : 0) + (c ? c.v2 * R.atk : 0);
@@ -1003,7 +1244,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     var ranged = h.role === 'ranger' || h.role === 'mage';
     var regen = Math.min(0.05, (pp.regen || 0) + (pm.regenAll || 0) - (pp.regen ? pp.regen / 2 : 0));
     return {
-      id: id, lv: lv, st: st, sr: sigRank(st), sig: h.sig.k, role: h.role, ranged: ranged,
+      id: id, lv: lv, st: st, aw: aw, gift: gf, sr: sigRank(st), sig: h.sig.k, role: h.role, ranged: ranged, fit: d.fit ? d.fit[id] || null : null,
       hp: Math.max(1, Math.round(sat(hp))), atk: Math.max(1, sat(atk)), def: sat(R.def + 0.25 * (lv - 1) + (a ? a.v2 : 0)),
       spd: R.spd / (1 + (own.haste || 0) + (pm.haste || 0)),
       crit: clamp(0.05 + (own.crit || 0) + (pm.crit || 0), 0, 0.9), cmul: 2 + (own.cmul || 0),
@@ -1022,16 +1263,18 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   }
   // starlight from going home, and records: both lift every companion for good
   function achCount(d) { var n = 0; for (var k in d.ach) if (d.ach[k]) n++; return n; }
-  function globalMul(d) { return (1 + 0.04 * (+d.star || 0)) * (1 + 0.02 * achCount(d)); }
+  function starPow(star) { return sat(1 + TUNE.starK * Math.max(0, +star || 0)); }
+  function globalMul(d, extraStar) { return sat(starPow((+d.star || 0) + (extraStar || 0)) * (1 + 0.02 * achCount(d))); }
   // a rough power that usually clears stage n (fitted from the pacing bot); shown as an estimate, never a gate
-  function needPower(n) { return Math.round(sat(NEED_A * pw(NEED_B, n - 1))); }
-  var NEED_A = 294, NEED_B = 1.112;
+  function needPower(n) { return Math.round(sat(NEED_A * pw(NEED_B, n - 1) * WALL(n))); }
+  var NEED_A = 92, NEED_B = 1.1334;
 
   // ---------------------------------------------------------------- battle
   function makeFoe(b, mobId, slot, boss) {
-    var M = D.MOBS[mobId], n = b.n, rule = b.rule ? b.rule.m : {};
-    var hp = 30 * M.hp * HS(n) * (1 + (rule.foeHp || 0)), atk = 6 * M.atk * AS(n) * (1 + (rule.foeAtk || 0));
-    if (boss) { hp *= 14; atk *= 2.1; }
+    var M = D.MOBS[mobId], n = b.n, rule = b.mods || {};
+    var wl = WALL(n);
+    var hp = 30 * M.hp * HS(n) * wl * (1 + (rule.foeHp || 0)), atk = 6 * M.atk * AS(n) * wl * (1 + (rule.foeAtk || 0));
+    if (boss) { hp *= 14 * Math.max(0.2, 1 + (rule.bossHp || 0)); atk *= 2.1; }
     hp = Math.max(1, Math.round(sat(hp)));
     return { mob: mobId, slot: slot, hp: hp, max: hp, atk: sat(atk), spd: M.spd, t: M.spd * (0.4 + 0.6 * b.rnd()), back: !!M.back, boss: !!boss,
       slam: boss ? 8 : 0, alive: true, gold: Math.max(1, Math.round(sat(2 * GS(n) * M.hp * (boss ? 15 : 1)))) };
@@ -1039,36 +1282,45 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function spawn(b) {
     var reg = b.place.region, last = b.wave === b.waves - 1, bossWave = b.bossFloor && last;
     var list = [];
-    if (b.rule && b.rule.m.single && !bossWave) list.push(reg.foes[Math.floor(b.rnd() * reg.foes.length)]);
+    var pick = function () { return b.season && b.rnd() < 0.4 ? b.season.mob : reg.foes[Math.floor(b.rnd() * reg.foes.length)]; };
+    if (b.mods.single && !bossWave) list.push(pick());
     else {
       var cnt = bossWave ? 1 : 2 + (b.place.f >= 4 ? 1 : 0) + (b.place.f >= 8 || reg.endless ? 1 : 0);
-      for (var i = 0; i < cnt; i++) list.push(reg.foes[Math.floor(b.rnd() * reg.foes.length)]);
+      for (var i = 0; i < cnt; i++) list.push(pick());
     }
     b.F = [];
     if (bossWave) { b.F.push(makeFoe(b, b.place.bossMob || reg.boss, 0, true)); }
     list.forEach(function (m) { b.F.push(makeFoe(b, m, b.F.length, false)); });
     b.ev.push({ k: 'wave', wave: b.wave, boss: bossWave });
   }
-  // opts: { daily: { key, i, ri, rule } }
+  // opts: { daily: { key, i, ri, rule }, week: weekRule(...), season: seasonAt(...), at: ms }
   function createBattle(d, n, opts) {
     opts = opts || {};
-    var ids = party(d), dl = opts.daily, rule = dl ? dl.rule : null;
+    var ids = party(d), dl = opts.daily, at = opts.at != null ? opts.at : nowMs();
+    var wk = opts.week || weekRule(at), se = opts.season || seasonAt(at);
+    var mods = {}; addMods(mods, wk.m); if (dl) addMods(mods, dl.rule.m);
+    var rule = { m: mods };
     var pl = place(n);
     if (dl) { pl = { n: n, ri: dl.ri, f: dl.i + 1, region: D.REGIONS[dl.ri], boss: dl.i === 4, bossMob: D.REGIONS[dl.ri].boss }; }
+    // the season's region: seasonal guests among the foes and the season's own boss
+    var inSeason = !dl && !pl.endless && pl.oi === se.oi;
+    if (inSeason) { pl = Object.assign({}, pl, { season: se }); if (pl.boss) pl.bossMob = se.boss; }
     var seed = hash('b', d.att = (d.att | 0) + 1, n, dl ? dl.key : '');
-    var b = { n: n, place: pl, mode: dl ? 'daily' : 'farm', daily: dl || null, rule: rule, seed: seed, rnd: rng(seed),
+    var b = { n: n, place: pl, mode: dl ? 'daily' : 'farm', daily: dl || null, rule: dl ? dl.rule : null, mods: mods, week: wk, season: inSeason ? se : null, seed: seed, rnd: rng(seed),
       wave: 0, waves: pl.boss ? 3 : 3, bossFloor: pl.boss, phase: 'enter', pt: 0, time: 0, ev: [], done: null,
       H: [], F: [], songT: 0, songV: 0, sureT: 0, tideT: 0, tideV: 0, growT: 0, growV: 0, liftT: 0, liftV: 0, revUsed: false, gold: 0, kills: 0, luck: d.camp.luck | 0, loot: [] };
     b.ip = itemPowerMul(d);
     if (dl) b.waves = dl.i === 4 ? 2 : 2;
+    // the remembered road: after a trip home, stages up to 60% of the all-time record go by in a single wave
+    else if (quickRoad(d, n)) { b.waves = 1; b.quick = true; }
     ids.forEach(function (id, i) {
       var s = heroStats(d, id, ids, rule);
       s.slot = i; s.max = s.hp; s.alive = true; s.t = s.spd * (0.3 + 0.5 * b.rnd()); s.cdMax = HERO[id].sig.cd * s.cdMul; s.cd = s.cdMax * (0.4 + 0.4 * b.rnd());
       s.shieldT = 0; b.H.push(s);
     });
     b.slow = b.H.length ? b.H[0].slow : 0;
-    b.goldMul = b.H.length ? b.H[0].gold : 1;
-    b.swift = rule && rule.m.swift ? rule.m.swift : 0;
+    b.goldMul = (b.H.length ? b.H[0].gold : 1) * (inSeason ? 1.25 : 1);
+    b.swift = mods.swift || 0;
     spawn(b);
     return b;
   }
@@ -1099,7 +1351,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       f.hp = 0; f.alive = false;
       var g = Math.max(1, Math.round(sat(f.gold * b.goldMul * (b.tideT > 0 ? b.tideV : 1))));
       b.gold = sat(b.gold + g); b.kills++;
-      b.ev.push({ k: 'kill', i: f.slot, mob: f.mob, boss: f.boss, gold: g, ri: b.place.ri, daily: b.mode === 'daily' });
+      b.ev.push({ k: 'kill', i: f.slot, from: h.slot, mob: f.mob, boss: f.boss, gold: g, ri: b.place.ri, daily: b.mode === 'daily' });
     }
   }
   function healHero(b, h, t, amt) {
@@ -1247,7 +1499,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       if (b.wave < b.waves - 1) { b.phase = 'between'; b.pt = 0; b.ev.push({ k: 'waveClear', wave: b.wave }); }
       else {
         b.phase = 'chest'; b.pt = 0;
-        if (b.mode === 'farm') b.loot = b.bossFloor ? [rollItem(b.rnd, b.n, b.luck, 1, b.ip), rollItem(b.rnd, b.n, b.luck, 0, b.ip)] : b.rnd() < CHEST ? [rollItem(b.rnd, b.n, b.luck, 0, b.ip)] : [];
+        if (b.mode === 'farm') b.loot = b.bossFloor ? [rollItem(b.rnd, b.n, b.luck, 1, b.ip), rollItem(b.rnd, b.n, b.luck, 0, b.ip)] : b.rnd() < CHEST * (1 + (b.mods.chest || 0)) ? [rollItem(b.rnd, b.n, b.luck, 0, b.ip)] : [];
         b.ev.push({ k: 'floorClear', loot: b.loot });
       }
     }
@@ -1362,10 +1614,12 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function nextStarAt(d) { return (Math.floor(Math.max(0, +d.best || 0) / STAR_STEP) + 1) * STAR_STEP; }
   function starOf(d, id) { var me = d.heroes[id], h = HERO[id], v = me ? +me.st : 0; return v >= 1 && isFinite(v) ? Math.floor(v) : (h ? h.tier : 1); }
   function starMul(st) { st = Math.max(1, Math.floor(+st || 1)); return st <= 4 ? D.TIERM[st] : sat(D.TIERM[4] * pw(STAR_K, st - 4)); }
+  // the first day each new highest star was reached, kept for the records page
+  function logTop(d, st, id) { if (!d.topLog) d.topLog = []; d.topLog.push({ st: st, id: id, day: dayKey(new Date(nowMs())) }); if (d.topLog.length > 200) d.topLog.shift(); }
   function joinStar(d, h) { return Math.max(h.tier, starCap(d)); }   // a companion met now arrives at the ceiling
   function raise(d, id, out) {
     var from = starOf(d, id), to = from + 1, top = to > (d.topStar | 0);
-    d.heroes[id].st = to; if (top) d.topStar = to;
+    d.heroes[id].st = to; if (top) { d.topStar = to; logTop(d, to, id); }
     out.push({ id: id, from: from, to: to, top: top });
   }
   // a boss win: on a new deepest boss every party member below the ceiling gains a star, on a replay the lowest one does
@@ -1401,13 +1655,34 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       if (d.heroes[h.id] || !canMeet(d, h)) return;
       var st = joinStar(d, h);
       d.heroes[h.id] = { lv: joinLevel(d), st: st, g: { w: null, a: null, c: null } };
-      if (st > (d.topStar | 0)) d.topStar = st;
+      if (st > (d.topStar | 0)) { d.topStar = st; logTop(d, st, h.id); }
       d.order.push(h.id); out.push(h.id);
       if (d.party.length < seats(d)) d.party.push(h.id);
     });
     return out;
   }
   function ownedCount(d) { return Object.keys(d.heroes).filter(function (id) { return HERO[id]; }).length; }
+
+  // ---------------------------------------------------------------- bonds, outfits, night (2.2)
+  // bond level L needs 30, 300, 3000 stages cleared together, then three times more for each level after that
+  function bondNeed(L) { return L <= 0 ? 0 : L <= D.BOND_AT.length ? D.BOND_AT[L - 1] : sat(D.BOND_AT[D.BOND_AT.length - 1] * pw(3, L - D.BOND_AT.length)); }
+  function bondLevel(d, id) { var c = d.bond ? +d.bond[id] || 0 : 0, L = 0; while (L < 2000 && c >= bondNeed(L + 1)) L++; return L; }
+  function bondMul(d, id) { return 1 + 0.02 * bondLevel(d, id); }
+  function addBond(d, ids, amt) {
+    var ups = []; if (!d.bond) d.bond = {};
+    ids.forEach(function (id) { var a = bondLevel(d, id); d.bond[id] = sat((+d.bond[id] || 0) + amt); var b = bondLevel(d, id); if (b > a) ups.push({ id: id, lv: b, story: b <= D.BOND_AT.length }); });
+    return ups;
+  }
+  // outfits open with trips home; nights open one region at a time, one per trip home, in walking order
+  function outfitsOpen(d) { return D.OUTFITS.filter(function (o) { return (d.returns | 0) >= o.need; }); }
+  function setFit(d, id, fit) {
+    if (!d.heroes[id]) return false; if (!d.fit) d.fit = {};
+    if (!fit) { delete d.fit[id]; return true; }
+    if (!outfitsOpen(d).some(function (o) { return o.id === fit; })) return false;
+    d.fit[id] = fit; return true;
+  }
+  function nightsOpen(d) { return Math.min(D.ORDER.length, d.returns | 0); }
+  function isNight(d, pl) { return !!pl && !pl.endless && d.nightOn !== false && pl.oi < nightsOpen(d); }
 
   // ---------------------------------------------------------------- camp
   function campDef(id) { for (var i = 0; i < D.CAMP.length; i++) if (D.CAMP[i].id === id) return D.CAMP[i]; return null; }
@@ -1442,10 +1717,15 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   // From stage 20 on, the company may go home: levels and gold start over, the run starts at stage 1,
   // and they bring back starlight that lifts everyone for good. Companions, gear, camp, embers and records stay.
   var RETURN_AT = 20;
-  function returnGain(d) { var r = d.runBest | 0; return r < RETURN_AT ? 0 : Math.floor(Math.pow(r / 10, 1.8)); }
+  // starlight grows by gainB for every stage past 20, so each boss further home brings back several times more
+  function gainAt(r) { r = Math.floor(+r || 0); return r < RETURN_AT ? 0 : Math.floor(sat(TUNE.gainA * pw(TUNE.gainB, r - RETURN_AT))); }
+  function returnGain(d) { var g = gainAt(d.runBest | 0), w = weekRule(nowMs()).m.star || 0; return g && w ? Math.floor(sat(g * (1 + w))) : g; }
+  // how much stronger everyone gets from going home now (1.8 means 80% stronger)
+  function homeBoost(d) { var g = returnGain(d); return g ? sat(globalMul(d, g) / globalMul(d)) : 1; }
   function canReturn(d) { return returnGain(d) > 0; }
-  function goHome(d, ups) {
+  function goHome(d, ups, copies) {
     var g = returnGain(d); if (!g) return 0;
+    var cp = dropCopies(d, rng(hash('home', d.returns | 0, d.created | 0)), homeCopies(d)); if (copies) cp.forEach(function (x) { copies.push(x); });
     d.star = sat((+d.star || 0) + g); d.returns = (d.returns | 0) + 1;
     d.runBest = 0; d.cur = 1; d.gold = 0;
     Object.keys(d.heroes).forEach(function (id) { if (HERO[id]) d.heroes[id].lv = 1; });
@@ -1453,6 +1733,79 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     checkAch(d);
     return g;
   }
+
+  // ---------------------------------------------------------------- synthesis (2.3)
+  // Memory copies of a companion drop from bosses (always the first time, now and then after), from time away and trips home.
+  // Three copies of the same companion awaken it one more step (no top). Any three copies can be melted into a talent
+  // for a companion: the kind is random and the tier climbs step by step, more often when the copies come from
+  // companions with strong skills (signature rank from stars, their own talent, their awakening).
+  var COPY_BOSS = 0.15, COPY_AWAY_H = 3, SYNTH_N = 3;
+  function copiesOf(d, id) { var v = d.copies ? +d.copies[id] : 0; return v > 0 && isFinite(v) ? Math.floor(v) : 0; }
+  function awakeOf(d, id) { var v = d.awake ? +d.awake[id] : 0; return v > 0 && isFinite(v) ? Math.floor(v) : 0; }
+  function awakeMul(a) { return sat(pw(1.1, Math.max(0, a | 0))); }
+  function awakeCost(a) { return sat(3 + 2 * Math.max(0, +a || 0)); }
+  function giftOf(d, id) { var g = d.gift && d.gift[id]; return g && D.TALENT[g.k] ? { k: g.k, t: Math.max(0, Math.floor(+g.t || 0)) } : null; }
+  function talentMul(t) { t = Math.max(0, Math.floor(+t || 0)); return sat((t + 1) * pw(1.3, t)); }
+  function giftMods(g) { var T = D.TALENT[g.k], m = {}, x = talentMul(g.t); for (var k in T.m) m[k] = T.m[k] * x; return m; }
+  function giftValue(g) { var T = D.TALENT[g.k], k = Object.keys(T.m)[0]; return Math.round(T.m[k] * talentMul(g.t) * 1000) / 10; }   // shown as a percent
+  function ownedIds(d) { return d.order.filter(function (id) { return d.heroes[id] && HERO[id]; }); }
+  function addCopies(d, id, n) { if (!d.copies) d.copies = {}; d.copies[id] = sat(copiesOf(d, id) + n); d.copyN = sat((+d.copyN || 0) + n); }
+  // n copies to random companions you have, most to the ones in the party. Returns [{id, n}].
+  function dropCopies(d, rnd, n) {
+    n = Math.max(0, Math.floor(+n || 0)); var ids = ownedIds(d), p = party(d), got = {}, out = [];
+    if (!n || !ids.length) return out;
+    var each = Math.min(n, 200);
+    for (var i = 0; i < each; i++) { var id = p.length && rnd() < 0.7 ? p[Math.floor(rnd() * p.length)] : ids[Math.floor(rnd() * ids.length)]; got[id] = (got[id] || 0) + 1; }
+    var rest = n - each; if (rest > 0) { var per = Math.floor(rest / ids.length); ids.forEach(function (id, j) { var v = per + (j < rest - per * ids.length ? 1 : 0); if (v) got[id] = (got[id] || 0) + v; }); }
+    Object.keys(got).forEach(function (id) { addCopies(d, id, got[id]); out.push({ id: id, n: got[id] }); });
+    return out;
+  }
+  function canAwaken(d, id) { return !!(d.heroes[id] && HERO[id]) && copiesOf(d, id) >= awakeCost(awakeOf(d, id)); }
+  function awaken(d, id) {
+    if (!canAwaken(d, id)) return 0;
+    var a = awakeOf(d, id); d.copies[id] = copiesOf(d, id) - awakeCost(a); if (!d.awake) d.awake = {}; d.awake[id] = a + 1;
+    return a + 1;
+  }
+  function skillQuality(d, id) { var g = giftOf(d, id); return (sigRank(starOf(d, id)) - 1) + (g ? g.t + 1 : 0) + 0.5 * awakeOf(d, id); }
+  // the chance to climb each tier step, and how likely each kind is, for these three materials
+  function synthOdds(d, mats) {
+    var q = 0, w = {}; D.TALENTS.forEach(function (t) { w[t.id] = 1; });
+    mats.forEach(function (id) { q += skillQuality(d, id); var g = giftOf(d, id); if (g) w[g.k] += 1.5; });
+    q = mats.length ? q / mats.length : 0;
+    var up = 0.3 + 0.5 * (1 - Math.exp(-q / 5)), tot = 0; for (var k in w) tot += w[k];
+    var kinds = {}; for (k in w) kinds[k] = w[k] / tot;
+    return { q: q, up: up, kinds: kinds };
+  }
+  function tierChance(up, t) { return Math.pow(up, t) * (1 - up); }
+  function needOf(mats) { var c = {}; mats.forEach(function (id) { c[id] = (c[id] || 0) + 1; }); return c; }
+  function canSynth(d, target, mats) {
+    if (!target || !d.heroes[target] || !HERO[target] || d.giftWait || !mats || mats.length !== SYNTH_N) return false;
+    var c = needOf(mats); for (var id in c) if (!d.heroes[id] || !HERO[id] || copiesOf(d, id) < c[id]) return false;
+    return true;
+  }
+  // the roll comes from the save itself, so closing the page does not change what you get
+  function synthesize(d, target, mats) {
+    if (!canSynth(d, target, mats)) return null;
+    var o = synthOdds(d, mats), rnd = rng(hash('synth', d.synthN | 0, d.created | 0, target)), c = needOf(mats), id;
+    for (id in c) d.copies[id] = copiesOf(d, id) - c[id];
+    var t = 0; while (t < 1e6 && rnd() < o.up) t++;
+    var x = rnd(), acc = 0, kind = D.TALENTS[0].id;
+    for (var i = 0; i < D.TALENTS.length; i++) { acc += o.kinds[D.TALENTS[i].id]; if (x < acc) { kind = D.TALENTS[i].id; break; } }
+    d.synthN = (d.synthN | 0) + 1; d.bestGift = Math.max(d.bestGift == null ? -1 : d.bestGift, t);
+    var res = { id: target, k: kind, t: t }, old = giftOf(d, target);
+    if (!d.gift) d.gift = {};
+    if (!old) { d.gift[target] = { k: kind, t: t }; res.kept = true; }
+    else d.giftWait = res;
+    res.old = old;
+    return res;
+  }
+  // with a talent already there, the player picks which one stays
+  function keepGift(d, takeNew) {
+    var w = d.giftWait; if (!w) return false;
+    if (takeNew && d.heroes[w.id]) d.gift[w.id] = { k: w.k, t: w.t };
+    d.giftWait = null; return true;
+  }
+  function homeCopies(d) { return 3 + Math.floor(Math.max(0, Math.min(1e6, +d.runBest || 0)) / 10); }
 
   // ---------------------------------------------------------------- records
   function statOf(d, s) {
@@ -1476,13 +1829,14 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
 
   // ---------------------------------------------------------------- the running game
   // G holds one save d and the battle in progress. step() is all the page and the time-away code call.
-  function session(d) { var G = { d: d, b: null, acc: 0, ev: [], quiet: false, retry: 0, retryN: 0, trainAcc: 0, log: [], boostT: 0, stuck: 0 }; begin(G, clamp(d.cur | 0, 1, maxFloor(d))); return G; }
+  // opt.at fixes the date the battles use (time away plays on the day the company comes back)
+  function session(d, opt) { var G = { d: d, b: null, acc: 0, ev: [], quiet: false, retry: 0, retryN: 0, trainAcc: 0, log: [], boostT: 0, stuck: 0, at: opt && opt.at != null ? opt.at : null }; begin(G, clamp(d.cur | 0, 1, maxFloor(d))); return G; }
   // the golden ember: tapping it doubles gold for a while; missing it costs nothing
   function boost(G, sec) { G.boostT = Math.max(G.boostT, sec || 30); }
   function begin(G, n, daily) {
     var d = G.d;
     if (!daily) d.cur = n;
-    G.b = createBattle(d, n, daily ? { daily: daily } : null);
+    G.b = createBattle(d, n, { daily: daily || null, at: G.at != null ? G.at : undefined });
     if (!G.quiet) push(G, G.b.ev); G.b.ev = [];
   }
   function push(G, evs) { for (var i = 0; i < evs.length; i++) G.ev.push(evs[i]); if (G.ev.length > 400) G.ev.splice(0, G.ev.length - 400); }
@@ -1538,10 +1892,18 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
         if (firstClear) { embers = 4 + 2 * Math.min(b.place.oi, 30); d.embers += embers; }
       }
       var ups = b.bossFloor ? starUps(d, firstClear) : [];
+      var bups = addBond(d, b.H.map(function (h) { return h.id; }), 1 + (b.mods.bond || 0));
+      if (b.season && b.bossFloor && !d.badges[b.season.key]) {
+        d.badges[b.season.key] = { day: dayKey(new Date(G.at != null ? G.at : nowMs())), ri: b.season.ri };
+        note(G, { k: 'badge', key: b.season.key, kind: b.season.kind });
+      }
+      var nc = b.bossFloor ? (firstClear ? 2 : b.rnd() < COPY_BOSS ? 1 : 0) : 0;
+      if (nc) note(G, { k: 'copies', got: dropCopies(d, b.rnd, nc), boss: b.bossFloor });
       b.loot.forEach(function (it) { it.id = d.itemN = (d.itemN | 0) + 1; loot.push(it); });
       var got = loot.map(function (it) { return { it: it, kept: gain(d, it) }; });
       note(G, { k: 'clear', n: n, first: firstClear, boss: b.bossFloor, gold: b.gold, loot: got, embers: embers });
       if (ups.length) note(G, { k: 'starUp', ups: ups });
+      bups.forEach(function (u) { note(G, { k: 'bond', id: u.id, lv: u.lv, story: u.story }); });
       checkJoins(d).forEach(function (id) { note(G, { k: 'join', id: id }); });
       if (G.retryN) { G.retry--; if (G.retry <= 0) { next = G.retryN; G.retryN = 0; } else next = n; }
       else if (d.auto && n + 1 <= maxFloor(d)) next = n + 1;
@@ -1577,7 +1939,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     if (!b) return;
     if (b.H.map(function (h) { return h.id; }).join() !== ids.join()) { if (b.mode === 'daily') begin(G, b.n, b.daily); else begin(G, clamp(d.cur, 1, maxFloor(d))); return 'restart'; }
     ids.forEach(function (id, i) {
-      var s = heroStats(d, id, ids, b.rule), h = b.H[i], r = h.max ? h.hp / h.max : 1;
+      var s = heroStats(d, id, ids, { m: b.mods }), h = b.H[i], r = h.max ? h.hp / h.max : 1;
       LIVE.forEach(function (k) { h[k] = s[k]; });
       h.max = s.hp; if (h.alive) h.hp = Math.max(1, Math.round(s.hp * r));
       h.cdMax = HERO[id].sig.cd * s.cdMul;
@@ -1598,9 +1960,11 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     if (!last || now <= last) return null;
     var secs = (now - last) / 1000;
     if (secs < 60) return null;
-    var full = capHours(d) * 3600, rate = slowRate(d);
+    var full = (capHours(d) + (weekRule(now).m.away || 0)) * 3600, rate = slowRate(d);
     var before = { gold: d.gold, kills: d.kills, best: d.best, embers: d.embers, star: d.star, clears: d.clears | 0 };
-    var G = session(d); G.quiet = true;
+    var G = session(d, { at: now }); G.quiet = true;
+    var bondBefore = {}; party(d).forEach(function (id) { bondBefore[id] = bondLevel(d, id); });
+    var copyGot = {};
     var played = Math.min(secs, opt.simMax || SIM_MAX), joined = [], ups = [], items = [], sold = { gold: 0, embers: 0, n: 0 };
     // seconds after the played part, counted as full-pace equivalents
     var fullTail = Math.max(0, Math.min(secs, full) - played), slowTail = Math.max(0, secs - Math.max(full, played));
@@ -1615,6 +1979,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     G.log.forEach(function (e) {
       if (e.k === 'join') joined.push(e.id);
       if (e.k === 'starUp') e.ups.forEach(function (u) { ups.push(u); });
+      if (e.k === 'copies') e.got.forEach(function (x) { copyGot[x.id] = (copyGot[x.id] || 0) + x.n; });
       if (e.k === 'clear') e.loot.forEach(function (x) { if (x.kept === 'bag') items.push(x.it); else { sold.gold = sat(sold.gold + x.kept.gold); sold.embers += x.kept.embers; sold.n++; } });
     });
     var span = t - (mark ? mark.t : 0);
@@ -1631,16 +1996,23 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
         d.gold = sat(d.gold + extra); sold.gold = sat(sold.gold + extra); sold.n = sat(sold.n + Math.round(nChest - real));
       }
       checkJoins(d).forEach(function (id) { joined.push(id); });
+      if (clears > 0) addBond(d, party(d), clears * (1 + (weekRule(now).m.bond || 0)));
       checkAch(d);
     }
+    // one copy for every few hours away at full pace (time past that keeps the slow pace, not more copies)
+    dropCopies(d, rng(hash('awayc', last, now)), Math.floor(Math.min(secs, full) / 3600 / COPY_AWAY_H)).forEach(function (x) { copyGot[x.id] = (copyGot[x.id] || 0) + x.n; });
+    var bonds = [], badges = [];
+    party(d).forEach(function (id) { var lv = bondLevel(d, id); if (bondBefore[id] != null && lv > bondBefore[id]) bonds.push({ id: id, from: bondBefore[id], lv: lv }); });
+    G.log.forEach(function (e) { if (e.k === 'badge') badges.push(e.key); });
     d.away = sat((d.away | 0) + Math.round(secs));
     d.cur = G.b.mode === 'farm' ? G.b.n : d.cur;
     return { secs: Math.round(secs), slowSecs: Math.max(0, secs - full), rate: rate, full: full, gold: sat(d.gold - before.gold), kills: d.kills - before.kills,
-      floors: d.best - before.best, best: d.best, embers: d.embers - before.embers, joined: joined, ups: ups, items: items, sold: sold, clears: (d.clears | 0) - before.clears };
+      floors: d.best - before.best, best: d.best, embers: d.embers - before.embers, joined: joined, ups: ups, items: items, sold: sold, clears: (d.clears | 0) - before.clears, bonds: bonds, badges: badges,
+      copies: Object.keys(copyGot).map(function (id) { return { id: id, n: copyGot[id] }; }) };
   }
 
   var api = {
-    T: T, D: D, HERO: HERO, BIG: BIG, STAGES: STAGES, rng: rng, hash: hash, sat: sat, pw: pw, place: place, stageCode: stageCode, regionIndex: regionIndex, maxFloor: maxFloor,
+    T: T, D: D, HERO: HERO, BIG: BIG, STAGES: STAGES, rng: rng, hash: hash, sat: sat, pw: pw, place: place, stageCode: stageCode, regionIndex: regionIndex, maxFloor: maxFloor, roadEnd: roadEnd, quickRoad: quickRoad,
     HS: HS, AS: AS, GS: GS, IP: IP, growth: growth, milestone: milestone, nextMilestone: nextMilestone, lookAt: lookAt,
     party: party, seats: seats, synergies: synergies, heroStats: heroStats, power: power, needPower: needPower, globalMul: globalMul, achCount: achCount,
     createBattle: createBattle, tick: tick, runBattle: runBattle,
@@ -1650,8 +2022,12 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP,
     levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,
     campCost: campCost, campEffect: campEffect, buyCamp: buyCamp, capHours: capHours, slowRate: slowRate, checkAch: checkAch, statOf: statOf,
-    RETURN_AT: RETURN_AT, returnGain: returnGain, canReturn: canReturn, goHome: goHome,
+    RETURN_AT: RETURN_AT, returnGain: returnGain, gainAt: gainAt, homeBoost: homeBoost, starPow: starPow, TUNE: TUNE, WALL: WALL, wallStep: wallStep, canReturn: canReturn, goHome: goHome,
     dayKey: dayKey, dailyPlan: dailyPlan,
+    setClock: setClock, nowMs: nowMs, weekKey: weekKey, weekRule: weekRule, weekStart: weekStart, seasonAt: seasonAt, seasonStage: seasonStage, dayNum: dayNum,
+    bondNeed: bondNeed, bondLevel: bondLevel, bondMul: bondMul, addBond: addBond, outfitsOpen: outfitsOpen, setFit: setFit, nightsOpen: nightsOpen, isNight: isNight,
+    copiesOf: copiesOf, awakeOf: awakeOf, awakeMul: awakeMul, awakeCost: awakeCost, giftOf: giftOf, talentMul: talentMul, giftMods: giftMods, giftValue: giftValue, addCopies: addCopies, dropCopies: dropCopies,
+    canAwaken: canAwaken, awaken: awaken, skillQuality: skillQuality, synthOdds: synthOdds, tierChance: tierChance, canSynth: canSynth, synthesize: synthesize, keepGift: keepGift, homeCopies: homeCopies, SYNTH_N: SYNTH_N,
     session: session, step: step, boost: boost, refresh: refresh, startDaily: startDaily, leaveDaily: leaveDaily, setFloor: setFloor, away: away
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -1669,7 +2045,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   'use strict';
   var D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.IAD;
   var KEY = 'idle-adventure:v1';
-  var SCHEMA = 2;
+  var SCHEMA = 4;
   var APP = 'idle-adventure';
   var BACKUP_FORMAT = 1;
 
@@ -1681,7 +2057,9 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       inv: [], itemN: 0, rare: -1, found: 0,
       best: 0, runBest: 0, star: 0, topStar: 0, returns: 0, started: false, cur: 1, auto: true, att: 0, clears: 0, wipes: 0, bosses: 0, kills: 0, maxLv: 1, away: 0,
       rk: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], mobs: {}, camp: {}, ach: {}, daily: {}, dailies: 0,
-      tutor: false, tutorOn: true, autoSell: true, sound: true, speed: 1, reduce: false, tut: false, seen: {}
+      tutor: false, tutorOn: true, autoSell: true, sound: true, speed: 1, reduce: false, tut: false, seen: {},
+      badges: {}, fit: {}, bond: {}, bondSeen: {}, topLog: [], nightOn: true, persist: false, weekSeen: 0,
+      copies: {}, awake: {}, gift: {}, giftWait: null, synthN: 0, bestGift: -1, copyN: 0
     };
   }
   var MIGRATIONS = {     // MIGRATIONS[n] turns a schema-n object into schema n+1
@@ -1690,9 +2068,20 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       d.runBest = typeof d.best === 'number' ? d.best : 0;
       d.star = 0; d.returns = 0; d.started = true;
       d.schema = 2; return d;
-    }
+    },
+    // 2 -> 3: region bosses became walls and starlight became much stronger. A player already deep in the map gets
+    // enough starlight that the place they stand stays as hard as it was (a little easier, in fact).
+    2: function (d) {
+      var best = Math.max(0, Math.min(1e5, Math.floor(+d.best || 0))), old = 1 + 0.04 * Math.max(0, +d.star || 0);
+      var ratio = best > 0 ? (92 / 294) * Math.pow(1.1334 / 1.112, best - 1) * Math.pow(5.5, Math.floor(best / 10)) : 1;
+      var want = old * Math.max(1, ratio);
+      var ns = Math.max(+d.star || 0, (want - 1) / 0.25); d.star = isFinite(ns) ? Math.min(1e300, ns) : 1e300;
+      d.schema = 3; return d;
+    },
+    // 3 -> 4: synthesis (memory copies, awakening, talents). New fields only, filled in below.
+    3: function (d) { d.schema = 4; return d; }
   };
-  var NUMS = ['created', 'lastSeen', 'gold', 'embers', 'itemN', 'found', 'best', 'runBest', 'star', 'returns', 'topStar', 'cur', 'att', 'clears', 'wipes', 'bosses', 'kills', 'maxLv', 'away', 'dailies'];
+  var NUMS = ['created', 'lastSeen', 'gold', 'embers', 'itemN', 'found', 'best', 'runBest', 'star', 'returns', 'topStar', 'cur', 'att', 'clears', 'wipes', 'bosses', 'kills', 'maxLv', 'away', 'dailies', 'weekSeen', 'synthN', 'bestGift', 'copyN'];
   // a number that is not a finite number becomes the default; huge values stop at 1e300
   function num(v, def) { v = +v; return v === v && Math.abs(v) !== Infinity ? Math.max(-1e300, Math.min(1e300, v)) : def; }
 
@@ -1743,6 +2132,18 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     d.cur = Math.max(1, Math.min(d.runBest + 1, Math.floor(d.cur) || 1));
     d.gold = Math.max(0, d.gold); d.embers = Math.max(0, d.embers);
     d.speed = d.speed === 2 ? 2 : 1;
+    // 2.2: outfits only for known companions and outfits, bonds as plain counts, badges and the top-star log kept small
+    Object.keys(d.fit).forEach(function (id) { if (!known[id] || !D.OUTFITS.some(function (o) { return o.id === d.fit[id]; })) delete d.fit[id]; });
+    Object.keys(d.bond).forEach(function (id) { if (!known[id]) delete d.bond[id]; else d.bond[id] = Math.max(0, num(d.bond[id], 0)); });
+    Object.keys(d.bondSeen).forEach(function (id) { if (!known[id]) delete d.bondSeen[id]; else d.bondSeen[id] = Math.max(0, Math.min(1e6, Math.floor(num(d.bondSeen[id], 0)))); });
+    Object.keys(d.badges).forEach(function (k) { if (!/^\d{4}-(spring|summer|autumn|winter)$/.test(k) || !isObj(d.badges[k])) delete d.badges[k]; });
+    d.topLog = d.topLog.filter(function (x) { return isObj(x) && isFinite(x.st) && isFinite(x.day); }).slice(-200);
+    d.nightOn = d.nightOn !== false; d.persist = !!d.persist;
+    // 2.3: copies and awakening as whole counts for known companions, talents only of known kinds
+    ['copies', 'awake'].forEach(function (f) { Object.keys(d[f]).forEach(function (id) { if (!known[id]) delete d[f][id]; else d[f][id] = Math.max(0, Math.min(1e300, Math.floor(num(d[f][id], 0)))); }); });
+    Object.keys(d.gift).forEach(function (id) { var g = d.gift[id]; if (!known[id] || !isObj(g) || !D.TALENT[g.k]) delete d.gift[id]; else d.gift[id] = { k: g.k, t: Math.max(0, Math.min(1e6, Math.floor(num(g.t, 0)))) }; });
+    var gw = d.giftWait; d.giftWait = isObj(gw) && known[gw.id] && D.TALENT[gw.k] ? { id: gw.id, k: gw.k, t: Math.max(0, Math.min(1e6, Math.floor(num(gw.t, 0)))) } : null;
+    d.synthN = Math.max(0, Math.floor(d.synthN)); d.bestGift = Math.max(-1, Math.floor(d.bestGift)); d.copyN = Math.max(0, d.copyN);
     return d;
   }
 
@@ -1890,12 +2291,16 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
 
 /* ---- render.js ---- */
 /* 모닥불 원정대 — the battle scene. One still side view: the camera never moves, zooms or shakes.
- * Characters bob gently, step forward to strike, flash when hit, and numbers float up. Drawn with plain canvas shapes. */
+ * 2.3: the party walks in, fighters run up and strike, arrows and spells fly, foes reel back and burst into coins,
+ * bosses land with a name plate and a big health bar, and signature skills slide a small banner across the top.
+ * Drawn with plain canvas shapes. Reduced motion keeps every fact on screen and drops the movement. */
 (function (root) {
   'use strict';
   var D = root.IAD, L = root.IAL;
   var W = 360, H = 210, GY = 158;
+  var FIT = {}; (D.OUTFITS || []).forEach(function (o) { FIT[o.id] = o; });
   var cv = null, cx = null, bg = {}, fx = [], anim = { h: {}, f: {} }, lastB = null, lastWave = -1, clock = 0, chest = null, banner = null, reduce = false;
+  var later = [], intro = null, cutin = null, enterT = 0, coinFly = [];
 
   function init(canvas) {
     cv = canvas; if (!cv || !cv.getContext) return;
@@ -1922,7 +2327,23 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function ease(k) { return 1 - Math.pow(1 - k, 3); }
 
   // ---------------------------------------------------------------- background, drawn once per region
-  function background(reg) {
+  // a region at night (opened by trips home): the day picture under a deep blue sky with stars, a moon and warm lights
+  function background(reg, night) {
+    if (!night) return dayBg(reg);
+    var key = reg.id + ':night'; if (bg[key]) return bg[key];
+    var day = dayBg(reg); if (!day) return null;
+    var c = root.document.createElement('canvas'); if (!c.getContext) return day;
+    c.width = day.width; c.height = day.height; var g = c.getContext('2d'); if (!g) return day;
+    var dpr = c.width / W; g.drawImage(day, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, 'rgba(14,16,48,0.78)'); sky.addColorStop(0.75, 'rgba(30,30,80,0.5)'); sky.addColorStop(1, 'rgba(20,18,40,0.45)');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    var r = mulberry(reg.id.length * 131 + 7);
+    for (var i = 0; i < 55; i++) { g.fillStyle = 'rgba(255,252,230,' + (0.35 + r() * 0.6) + ')'; g.fillRect(r() * W, r() * (GY - 50), 1.5, 1.5); }
+    circle(g, 58, 34, 13, '#f8f0cf'); circle(g, 52, 30, 11, 'rgba(14,16,48,0.85)');
+    for (i = 0; i < 14; i++) circle(g, r() * W, GY - 30 - r() * 70, 1.8, 'rgba(255,226,140,' + (0.35 + r() * 0.5) + ')');
+    bg[key] = c; return c;
+  }
+  function dayBg(reg) {
     if (bg[reg.id]) return bg[reg.id];
     var c = root.document.createElement('canvas'); if (!c.getContext) return null;
     var dpr = Math.min(3, root.devicePixelRatio || 1); c.width = W * dpr; c.height = H * dpr;
@@ -1957,19 +2378,29 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   }
 
   // ---------------------------------------------------------------- characters
-  function drawHero(g, h, x, y, a, s) {
-    var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1], sz = s * (H0.size || 1);
+  var TIERC = ['#9aa0a6', '#5fae5a', '#4b8bd6', '#a35fd0', '#e09a2b', '#ff6f98', '#7fe3ff'];
+  function drawHero(g, h, x, y, a, s, pose) {
+    var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1], sz = s * (H0.size || 1), fit = h.fit ? FIT[h.fit] : null, walk = pose && pose.walk != null && !reduce ? pose.walk : null;
+    if (fit) cloth = fit.c;
     g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(sz, sz);
+    if (pose && pose.lean) g.rotate(pose.lean);
+    // awakening: a warm ring under the feet, brighter with each step; a strong talent adds motes in its tier colour
+    var aw = h.aw | 0;
+    if (aw > 0) { var ap = reduce ? 0.5 : 0.5 + 0.3 * Math.sin(clock * 3 + x * 0.05); g.fillStyle = 'rgba(255,214,110,' + Math.min(0.5, 0.12 + aw * 0.04) * ap * 2 + ')'; g.beginPath(); g.ellipse(0, 1, 15 + Math.min(8, aw), 4.5, 0, 0, Math.PI * 2); g.fill(); }
+    if (h.gift && h.gift.t >= 3 && !reduce) { var tc = TIERC[Math.min(6, h.gift.t)]; for (var mi = 0; mi < 3; mi++) { var ma = clock * 1.6 + mi * 2.1; g.globalAlpha = a * (0.5 + 0.4 * Math.sin(ma * 2)); star(g, Math.cos(ma) * 13, -20 + Math.sin(ma) * 9, 1.6, tc); } g.globalAlpha = a; }
     g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 12, 3.5, 0, 0, Math.PI * 2); g.fill();
-    // legs, body
-    g.fillStyle = shade(cloth, -0.35); g.fillRect(-6, -9, 4, 9); g.fillRect(2, -9, 4, 9);
+    // legs (a little run cycle while moving), body
+    g.fillStyle = shade(cloth, -0.35);
+    if (walk != null) { var l1 = Math.sin(walk) * 3.5, l2 = -l1; g.fillRect(-6 + l1, -9 + Math.max(0, -l1) * 0.5, 4, 9 - Math.max(0, -l1) * 0.5); g.fillRect(2 + l2, -9 + Math.max(0, -l2) * 0.5, 4, 9 - Math.max(0, -l2) * 0.5); }
+    else { g.fillRect(-6, -9, 4, 9); g.fillRect(2, -9, 4, 9); }
     var lv = h.lv || 1, look = root.IA.lookAt(lv);
     if (look >= 3) { g.fillStyle = CAPES[Math.floor(lv / 25) % CAPES.length]; g.beginPath(); g.moveTo(-8, -25); g.lineTo(8, -25); g.lineTo(11, -5 + Math.sin(clock * 3) * (reduce ? 0 : 1)); g.lineTo(-13, -4); g.fill(); }
     roundRect(g, -9, -26, 18, 19, 6, cloth);
     if (look >= 1) { roundRect(g, -9, -27, 18, 5, 2.5, SCARF[Math.floor(lv / 5) % SCARF.length]); g.fillRect(-9, -24, 4, 8); }
     if (look >= 2) star(g, 4, -18, 3, '#ffe08a');
-    // weapon behind/in front by role
-    weapon(g, h.role, cloth);
+    if (fit) { g.fillStyle = fit.trim; g.fillRect(-9, -9, 18, 2); g.fillRect(-1, -26, 2, 17); if (!reduce) { var tw = 0.5 + 0.5 * Math.sin(clock * 3 + x * 0.1); g.globalAlpha = a * tw; star(g, -6, -21, 1.8, fit.trim); star(g, 6, -12, 1.4, fit.trim); g.globalAlpha = a; } }
+    // weapon behind/in front by role; mid-strike it swings
+    if (pose && pose.swing) { g.save(); g.translate(6, -18); g.rotate(pose.swing); g.translate(-6, 18); weapon(g, h.role, cloth); g.restore(); } else weapon(g, h.role, cloth);
     // head
     circle(g, 0, -33, 10, '#f6dcc0');
     g.fillStyle = hair; g.beginPath(); g.arc(0, -35, 10.5, Math.PI * 1.02, Math.PI * 1.98); g.fill();
@@ -2019,9 +2450,9 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function star(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); }
   function roundRect(g, x, y, w, h, r, c) { g.fillStyle = c; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill(); }
   function eyes(g, x, y, sp, big) { var r = big ? 2.6 : 2; circle(g, x - sp, y, r + 1, '#fff'); circle(g, x + sp, y, r + 1, '#fff'); circle(g, x - sp - 0.8, y, r * 0.7, '#222'); circle(g, x + sp - 0.8, y, r * 0.7, '#222'); }
-  function drawFoe(g, f, x, y, a, flash) {
+  function drawFoe(g, f, x, y, a, flash, sq) {
     var M = D.MOBS[f.mob], c = flash ? '#ffffff' : M.c, s = f.boss ? 1.9 : 1, t = clock;
-    g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s);
+    g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s * (1 + (sq || 0) * 0.12), s * (1 - (sq || 0) * 0.12));
     g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 13, 3.5, 0, 0, Math.PI * 2); g.fill();
     var sh = M.shape;
     if (sh === 'blob') { var sq = 1 + Math.sin(t * 3 + f.slot) * 0.04; g.fillStyle = c; g.beginPath(); g.ellipse(0, -10 * sq, 13 / sq, 10 * sq, 0, 0, Math.PI * 2); g.fill(); circle(g, -4, -15, 3, 'rgba(255,255,255,0.5)'); eyes(g, -3, -11, 4); }
@@ -2067,32 +2498,65 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       default: onFoes('ring');
     }
   }
-  function addFx(o) { fx.push(o); if (fx.length > 80) fx.shift(); }
+  function addFx(o) { fx.push(o); if (fx.length > 120) fx.shift(); }
+  // a hit lands when the blade, arrow or spell arrives, not when the swing starts
+  function defer(sec, fn) { if (!(sec > 0)) fn(); else later.push({ t: sec, fn: fn }); }
+  function foeHit(b, e) {
+    var f = b.F[e.i]; if (!f) return;
+    var p = foeXY(b, f), fa = anim.f[e.i] = anim.f[e.i] || {}; fa.flash = 0.12; fa.kb = e.crit ? 0.28 : 0.2;
+    addFx({ k: 'num', x: p.x + (Math.random() * 10 - 5), y: p.y - (f.boss ? 70 : 44), t: 0, dur: 0.95, text: String(e.v) + (e.crit ? '!' : ''), c: e.crit ? '#ffd54a' : '#ffffff', big: e.crit });
+    var from = b.H[e.from];
+    if (from && !from.ranged) addFx({ k: 'slash', x: p.x - 4, y: p.y - (f.boss ? 30 : 18), t: 0, dur: 0.22, s: (f.boss ? 1.5 : 1) * (e.crit ? 1.35 : 1), c: e.crit ? '#ffe07a' : '#ffffff' });
+    else addFx({ k: 'spark', x: p.x - 2, y: p.y - (f.boss ? 30 : 18), t: 0, dur: 0.3 });
+    if (e.crit) addFx({ k: 'label', x: p.x, y: p.y - (f.boss ? 86 : 60), t: 0, dur: 0.7, text: L.t('r.crit'), c: '#e09a2b' });
+  }
   function onEvents(G, evs) {
     var b = G.b; if (!b) return;
     evs.forEach(function (e) {
       var p;
       if (e.b && e.b !== b) return;
       if (e.k === 'hit') {
-        if (e.side === 'f') { var f = b.F[e.i]; if (!f) return; p = foeXY(b, f); (anim.f[e.i] = anim.f[e.i] || {}).flash = 0.12; addFx({ k: 'num', x: p.x + (Math.random() * 10 - 5), y: p.y - (f.boss ? 70 : 44), t: 0, dur: 0.9, text: String(e.v), c: e.crit ? '#ffd54a' : '#ffffff', big: e.crit }); }
-        else { p = heroPos(e.i); (anim.h[e.i] = anim.h[e.i] || {}).flash = 0.12; addFx({ k: 'num', x: p.x + (Math.random() * 8 - 4), y: p.y - 48, t: 0, dur: 0.9, text: String(e.v), c: '#ff9a8a' }); }
+        if (e.side === 'f') {
+          var fa = e.from != null && anim.h[e.from], wait = fa && fa.hitWait > 0 ? fa.hitWait : 0;
+          defer(wait, function () { foeHit(b, e); });
+        } else {
+          var fa2 = anim.f[e.from], wait2 = fa2 && fa2.hitWait > 0 ? fa2.hitWait : 0;
+          defer(wait2, function () { p = heroPos(e.i); var ha = anim.h[e.i] = anim.h[e.i] || {}; ha.flash = 0.12; ha.kb = 0.2; addFx({ k: 'num', x: p.x + (Math.random() * 8 - 4), y: p.y - 48, t: 0, dur: 0.9, text: String(e.v), c: '#ff9a8a' }); addFx({ k: 'claw', x: p.x + 4, y: p.y - 22, t: 0, dur: 0.28 }); });
+        }
       } else if (e.k === 'heal') { p = heroPos(e.i); addFx({ k: 'num', x: p.x, y: p.y - 50, t: 0, dur: 1, text: '+' + e.v, c: '#9cf0a8' }); addFx({ k: 'glow', x: p.x, y: p.y - 20, t: 0, dur: 0.5, c: 'rgba(160,255,180,' }); }
       else if (e.k === 'act') {
         if (e.side === 'h') {
           var a = anim.h[e.i] = anim.h[e.i] || {};
-          if (e.kind === 'melee') a.lunge = 0.22;
-          else if (e.kind === 'shot' && b.F[e.to]) { var hp = heroPos(e.i), tp = foeXY(b, b.F[e.to]); addFx({ k: 'arrow', x: hp.x + 10, y: hp.y - 20, x2: tp.x, y2: tp.y - 18, t: 0, dur: 0.22 }); a.lunge = 0.12; }
-          else if (e.kind === 'magic') { b.F.forEach(function (f) { if (f.alive) { var q = foeXY(b, f); addFx({ k: 'spark', x: q.x, y: q.y - 18, t: 0, dur: 0.4 }); } }); a.lunge = 0.1; }
-        } else { (anim.f[e.i] = anim.f[e.i] || {}).lunge = 0.22; }
+          var hp = heroPos(e.i), H1 = b.H[e.i];
+          if (e.kind === 'melee' && b.F[e.to]) {
+            var tp0 = foeXY(b, b.F[e.to]), role = H1 && H1.role;
+            if (role === 'warrior' && !reduce) { var dist = Math.max(0, tp0.x - 24 - hp.x), go = 0.12 + dist / 1400; a.dash = { t: 0, dur: go * 2 + 0.12, go: go, dist: dist }; a.hitWait = go; }
+            else { a.lunge = 0.22; a.hitWait = 0.08; }
+            a.swingT = 0.3;
+          } else if (e.kind === 'melee') a.lunge = 0.22;
+          else if (e.kind === 'shot' && b.F[e.to]) { var tp = foeXY(b, b.F[e.to]); addFx({ k: 'arrow', x: hp.x + 10, y: hp.y - 20, x2: tp.x, y2: tp.y - 18, t: 0, dur: 0.22 }); a.lunge = 0.12; a.hitWait = 0.2; a.pull = 0.18; }
+          else if (e.kind === 'magic') { b.F.forEach(function (f) { if (f.alive) { var q = foeXY(b, f); addFx({ k: 'orb', x: hp.x + 10, y: hp.y - 40, x2: q.x, y2: q.y - 18, t: 0, dur: 0.26, c: H1 ? H1.id : null }); } }); a.lunge = 0.1; a.hitWait = 0.24; a.cast = 0.3; }
+          else if (e.kind === 'heal' && b.H[e.to]) { var hq = heroPos(e.to); addFx({ k: 'orb', x: hp.x + 10, y: hp.y - 40, x2: hq.x, y2: hq.y - 24, t: 0, dur: 0.3, heal: 1 }); a.cast = 0.3; }
+        } else { var fa3 = anim.f[e.i] = anim.f[e.i] || {}; fa3.lunge = 0.26; fa3.hitWait = 0.1; }
       } else if (e.k === 'skill') {
         p = heroPos(e.i); var HH = e.id && root.IA.HERO[e.id];
         addFx({ k: 'label', x: p.x, y: p.y - 66, t: 0, dur: 1.2, text: HH && HH.sig ? L.sigName(HH, e.r) : L.skillName(e.role), c: HH ? HH.c[1] : null });
+        if (HH && HH.sig && (!cutin || cutin.t > 0.7)) cutin = { t: 0, dur: 1.1, id: e.id, text: L.sigName(HH, e.r), c: HH.c[1], h: b.H[e.i] };
+        (anim.h[e.i] = anim.h[e.i] || {}).cast = 0.45;
         if (HH && HH.sig) sigFx(b, e, p, HH); else if (e.role === 'healer') b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y - 16, t: 0, dur: 0.6, c: 'rgba(160,255,180,' }); } });
       } else if (e.k === 'slam') { b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y, t: 0, dur: 0.6, c: 'rgba(255,120,100,', flat: 1 }); } }); }
-      else if (e.k === 'kill') { var ff = b.F[e.i]; if (ff) { p = foeXY(b, ff); addFx({ k: 'coin', x: p.x, y: p.y - 20, t: 0, dur: 0.9 }); } (anim.f[e.i] = anim.f[e.i] || {}).die = 0; }
+      else if (e.k === 'kill') {
+        var ff = b.F[e.i], ka = anim.h[e.from] ? anim.h[e.from].hitWait || 0 : 0;
+        defer(ka, function () {
+          if (ff) { p = foeXY(b, ff); for (var pi = 0; pi < 7; pi++) addFx({ k: 'puff', x: p.x, y: p.y - (ff.boss ? 26 : 14), a: pi / 7 * Math.PI * 2, r: ff.boss ? 2 : 1, t: 0, dur: 0.5 });
+            var nC = ff.boss ? 6 : 2; for (var ci = 0; ci < nC; ci++) addFx({ k: 'coinFly', x: p.x + (ci - nC / 2) * 6, y: p.y - 20, t: -ci * 0.05, dur: 0.75 }); }
+          (anim.f[e.i] = anim.f[e.i] || {}).die = 0;
+        });
+      }
       else if (e.k === 'revive') { p = heroPos(e.i); addFx({ k: 'label', x: p.x, y: p.y - 64, t: 0, dur: 1.2, text: L.t('r.revive') }); addFx({ k: 'ring', x: p.x, y: p.y - 18, t: 0, dur: 0.8, c: 'rgba(200,230,255,' }); }
-      else if (e.k === 'floorClear') { if (e.loot && e.loot.length) chest = { t: 0, loot: e.loot }; if (b.bossFloor) banner = { t: 0, dur: 1.6, text: L.t('r.bossDown') }; }
-      else if (e.k === 'wave' && e.boss) { banner = { t: 0, dur: 1.6, text: L.t('r.bossUp') }; }
+      else if (e.k === 'floorClear') { if (e.loot && e.loot.length) chest = { t: 0, loot: e.loot }; if (b.bossFloor) banner = { t: 0, dur: 1.6, text: L.t('r.bossDown') }; b.H.forEach(function (h, i) { if (h.alive) (anim.h[i] = anim.h[i] || {}).hop = 0.5 + i * 0.06; }); }
+      else if (e.k === 'wave' && e.boss) { var bf = null; b.F.forEach(function (x) { if (x.boss) bf = x; }); intro = { t: 0, dur: 2.2, name: bf ? L.nm(D.MOBS[bf.mob]) : '' }; }
+      else if (e.k === 'waveClear') { b.H.forEach(function (h, i) { if (h.alive) (anim.h[i] = anim.h[i] || {}).hop = 0.45 + i * 0.05; }); }
       else if (e.k === 'wipe') { banner = { t: 0, dur: 1.8, text: L.t('r.wipe') }; }
     });
   }
@@ -2101,21 +2565,41 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function frame(G, dt) {
     if (!cx || !G || !G.b) return;
     var b = G.b, g = cx; clock += dt;
-    if (b !== lastB || b.wave !== lastWave) { if (b !== lastB) { anim.h = {}; chest = null; } anim.f = {}; lastB = b; lastWave = b.wave; }
-    var img = background(b.place.region);
+    if (b !== lastB || b.wave !== lastWave) { if (b !== lastB) { anim.h = {}; chest = null; later = []; enterT = b.wave === 0 ? 0.85 : 0; intro = null; } anim.f = {}; lastB = b; lastWave = b.wave; }
+    for (var li = later.length - 1; li >= 0; li--) { later[li].t -= dt; if (later[li].t <= 0) { var fnL = later[li].fn; later.splice(li, 1); fnL(); } }
+    if (enterT > 0) enterT = Math.max(0, enterT - dt);
+    var night = !!(G.d && root.IA.isNight && b.mode === 'farm' && root.IA.isNight(G.d, b.place));
+    var img = background(b.place.region, night);
     if (img) g.drawImage(img, 0, 0, W, H); else { g.fillStyle = b.place.region.sky[1]; g.fillRect(0, 0, W, H); }
+    if (b.season) seasonLayer(g, b.season, dt);
     // campfire behind the party
     var fl = reduce ? 0 : Math.sin(clock * 9) * 1.5;
     g.fillStyle = '#6b4a2a'; g.fillRect(8, GY - 2, 18, 4); circle(g, 17, GY - 9 - fl * 0.3, 6 + fl * 0.3, 'rgba(255,170,60,0.9)'); circle(g, 17, GY - 11 - fl * 0.5, 3.4, 'rgba(255,236,150,0.95)');
     // heroes
     b.H.forEach(function (h, i) {
-      var a = anim.h[i] || (anim.h[i] = {}), p = heroPos(i), bob = reduce ? 0 : Math.sin(clock * 2.4 + i) * 1.2, dx = 0;
+      var a = anim.h[i] || (anim.h[i] = {}), p = heroPos(i), bob = reduce ? 0 : Math.sin(clock * 2.4 + i) * 1.2, dx = 0, dy = 0, pose = {};
       if (a.lunge > 0) { dx = Math.sin((1 - a.lunge / 0.22) * Math.PI) * 9; a.lunge -= dt; }
+      if (a.hitWait > 0) a.hitWait -= dt;
+      // the run-up: out to the foe, a strike, and back to the line
+      if (a.dash) {
+        var ds = a.dash; ds.t += dt; var gT = ds.go, sT = 0.12;
+        if (ds.t < gT) { dx = ease(ds.t / gT) * ds.dist; pose.walk = ds.t * 30; pose.lean = 0.12; }
+        else if (ds.t < gT + sT) { dx = ds.dist; pose.swing = -1.4 + 2.2 * ((ds.t - gT) / sT); }
+        else if (ds.t < ds.dur) { var bk = (ds.t - gT - sT) / Math.max(0.01, ds.dur - gT - sT); dx = (1 - ease(bk)) * ds.dist; pose.walk = ds.t * 30; dy = -Math.sin(bk * Math.PI) * 4; }
+        else a.dash = null;
+      } else if (a.swingT > 0) { pose.swing = -1.2 + 2 * (1 - a.swingT / 0.3); a.swingT -= dt; }
+      if (a.pull > 0) { pose.lean = -0.08; a.pull -= dt; }
+      if (a.cast > 0) { dy -= Math.sin(a.cast / 0.45 * Math.PI) * 3; a.cast -= dt; }
+      if (a.kb > 0) { dx -= Math.sin(a.kb / 0.2 * Math.PI) * 5; a.kb -= dt; }
+      if (a.hop > 0 && !reduce) { dy -= Math.abs(Math.sin(a.hop / 0.5 * Math.PI * 2)) * 7; a.hop -= dt; }
+      if (enterT > 0) { var ek = enterT / 0.85; dx -= ease(ek) * (110 + i * 18) * (reduce ? 0 : 1); pose.walk = clock * 14 + i; }
+      if (!h.alive) pose = {};
       var alpha = h.alive ? 1 : 0.28;
       if (h.tauntT > 0 && h.alive) { g.strokeStyle = 'rgba(255,170,90,' + (0.45 + (reduce ? 0 : Math.sin(clock * 5) * 0.2)) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x + dx, p.y, 20, 6, 0, 0, Math.PI * 2); g.stroke(); }
       if (h.shieldT > 0) { g.strokeStyle = 'rgba(160,200,255,0.75)'; g.lineWidth = 2; g.beginPath(); g.arc(p.x + dx, p.y - 22, 22, 0, Math.PI * 2); g.stroke(); }
-      drawHero(g, h, p.x + dx, p.y + (h.alive ? bob : 6), alpha, 1);
-      if (a.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + (a.flash / 0.12 * 0.55) + ')'; circle(g, p.x + dx, p.y - 24, 14, null); a.flash -= dt; }
+      if (dx > 4 && pose.walk != null && !reduce && Math.random() < dt * 20) addFx({ k: 'dust', x: p.x + dx - 6, y: p.y, t: 0, dur: 0.4 });
+      drawHero(g, h, p.x + dx, p.y + (h.alive ? bob + dy : 6), alpha, 1, pose);
+      if (a.flash > 0) { g.fillStyle = 'rgba(255,120,110,' + (a.flash / 0.12 * 0.45) + ')'; circle(g, p.x + dx, p.y - 24, 14, null); a.flash -= dt; }
       if (h.alive) hpBar(g, p.x, p.y - 52, 26, h.hp, h.max, h.hp / h.max > 0.35 ? '#6fd17a' : '#f0a24a');
       if (h.alive && h.st) starTag(g, p.x, p.y - 57, h.st);
       if (h.alive) { var cdk = 1 - Math.max(0, h.cd) / h.cdMax; g.fillStyle = 'rgba(255,220,120,0.9)'; g.fillRect(p.x - 13, p.y - 47, 26 * cdk, 1.6); }
@@ -2132,12 +2616,17 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     b.F.forEach(function (f, i) {
       var a = anim.f[i] || (anim.f[i] = {}), p = foeXY(b, f), dx = 0, al = p.a == null ? 1 : p.a;
       if (!f.alive) { a.die = (a.die || 0) + dt; al = Math.max(0, 1 - a.die / 0.5); if (al <= 0) return; }
-      if (a.lunge > 0) { dx = -Math.sin((1 - a.lunge / 0.22) * Math.PI) * 9; a.lunge -= dt; }
-      drawFoe(g, f, p.x + dx, p.y + (f.alive ? 0 : a.die * 10), al, a.flash > 0);
+      if (a.lunge > 0) { dx = -Math.sin((1 - a.lunge / 0.26) * Math.PI) * 15; a.lunge -= dt; }
+      if (a.hitWait > 0) a.hitWait -= dt;
+      var sq = 0, dyF = 0;
+      if (a.kb > 0) { var kq = a.kb / 0.28; dx += Math.sin(kq * Math.PI) * 7; sq = reduce ? 0 : kq; a.kb -= dt; }
+      if (f.boss && intro && intro.t < 0.7 && !reduce) { var iq = intro.t / 0.7; dyF = -(1 - iq * iq) * 140; al = Math.min(al, 0.3 + iq); }
+      if (f.boss && intro && !intro.landed && intro.t >= 0.7) { intro.landed = true; addFx({ k: 'ring', x: p.x, y: p.y - 6, t: 0, dur: 0.7, c: 'rgba(230,210,180,', flat: 1, s: 2.2 }); for (var dj = 0; dj < 8; dj++) addFx({ k: 'puff', x: p.x, y: p.y - 4, a: Math.PI + dj / 7 * Math.PI, r: 1.6, t: 0, dur: 0.6 }); }
+      drawFoe(g, f, p.x + dx, p.y + dyF + (f.alive ? 0 : a.die * 10), al, a.flash > 0, sq);
       if (a.flash > 0) a.flash -= dt;
       if (f.alive && f.markT > 0) { g.fillStyle = 'rgba(255,140,200,' + (0.18 + (reduce ? 0 : Math.sin(clock * 4) * 0.08)) + ')'; circle(g, p.x, p.y - 18 * (f.boss ? 1.9 : 1), f.boss ? 30 : 17, null); }
       if (f.alive && f.stunT > 0) { g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e8f0ff'; g.fillText('z z', p.x + (reduce ? 0 : Math.sin(clock * 3) * 3), p.y - (f.boss ? 92 : 58)); }
-      if (f.alive && al > 0.6) hpBar(g, p.x, p.y - (f.boss ? 84 : 52), f.boss ? 60 : 26, f.hp, f.max, f.boss ? '#e0645a' : '#e88a6a');
+      if (f.alive && al > 0.6 && !f.boss) hpBar(g, p.x, p.y - 52, 26, f.hp, f.max, '#e88a6a');
     });
     // chest
     if (chest && (b.phase === 'chest' || chest.t < 1.4)) {
@@ -2148,7 +2637,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     // effects
     for (var j = fx.length - 1; j >= 0; j--) {
       var e = fx[j]; e.t += dt; var q = e.t / e.dur; if (q >= 1) { fx.splice(j, 1); continue; }
-      if (e.k === 'num') { g.globalAlpha = 1 - q * q; g.font = (e.big ? 'bold 15px ' : 'bold 12px ') + 'sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.strokeText(e.text, e.x, e.y - q * 18); g.fillStyle = e.c; g.fillText(e.text, e.x, e.y - q * 18); g.globalAlpha = 1; }
+      if (e.k === 'num') { var pop = reduce ? 1 : q < 0.12 ? 1.5 - q / 0.12 * 0.5 : 1; g.globalAlpha = 1 - q * q; g.font = 'bold ' + Math.round((e.big ? 16 : 12) * pop) + 'px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.strokeText(e.text, e.x, e.y - q * 18); g.fillStyle = e.c; g.fillText(e.text, e.x, e.y - q * 18); g.globalAlpha = 1; }
       else if (e.k === 'arrow') { var ax = e.x + (e.x2 - e.x) * q, ay = e.y + (e.y2 - e.y) * q - Math.sin(q * Math.PI) * 8; g.strokeStyle = '#f7ecd4'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax - 7, ay); g.lineTo(ax + 2, ay); g.stroke(); }
       else if (e.k === 'spark') { g.globalAlpha = 1 - q; star(g, e.x, e.y, 5 + q * 6, '#ffcf7a'); g.globalAlpha = 1; }
       else if (e.k === 'ring') { var rs = e.s || 1; g.strokeStyle = e.c + (1 - q) * 0.8 + ')'; g.lineWidth = 2.5; g.beginPath(); if (e.flat) g.ellipse(e.x, e.y + 14, (10 + q * 16) * rs, (3 + q * 5) * rs, 0, 0, Math.PI * 2); else g.arc(e.x, e.y, (8 + q * 16) * rs, 0, Math.PI * 2); g.stroke(); }
@@ -2158,13 +2647,70 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       else if (e.k === 'fall') { var fy = e.y - (1 - q) * 46; g.globalAlpha = Math.min(1, (1 - q) * 3); if (e.star) star(g, e.x + (1 - q) * 14, fy, 5 * (e.s || 1), '#ffe08a'); else { g.strokeStyle = e.c + '1)'; g.lineWidth = 2; g.beginPath(); g.moveTo(e.x + (1 - q) * 10, fy - 8); g.lineTo(e.x + (1 - q) * 10 - 3, fy); g.stroke(); } g.globalAlpha = 1; }
       else if (e.k === 'wave') { var ws = e.s || 1; g.strokeStyle = e.c + (1 - q) * 0.9 + ')'; g.lineWidth = 2.5; g.beginPath(); for (var wi = -14; wi <= 14; wi += 2) { var wx = e.x + wi * ws, wy = e.y + 10 - q * 8 + Math.sin(wi * 0.5 + q * 6) * 3; if (wi === -14) g.moveTo(wx, wy); else g.lineTo(wx, wy); } g.stroke(); }
       else if (e.k === 'glow') { g.fillStyle = e.c + (1 - q) * 0.35 + ')'; circle(g, e.x, e.y, 16, null); }
+      else if (e.k === 'slash') { if (q < 0) continue; var sr = 16 * (e.s || 1); g.strokeStyle = e.c; g.globalAlpha = 1 - q; g.lineWidth = 3.5 * (1 - q) + 1; g.beginPath(); g.arc(e.x - 6, e.y + 4, sr, -1.6 + q * 1.2, -0.2 + q * 1.2); g.stroke(); g.globalAlpha = 1; }
+      else if (e.k === 'claw') { g.strokeStyle = 'rgba(255,120,110,' + (1 - q) + ')'; g.lineWidth = 2; for (var cl = -1; cl <= 1; cl++) { g.beginPath(); g.moveTo(e.x + 6 + cl * 4, e.y - 8); g.lineTo(e.x - 4 + cl * 4, e.y + 6); g.stroke(); } }
+      else if (e.k === 'orb') { var ox = e.x + (e.x2 - e.x) * q, oy = e.y + (e.y2 - e.y) * q - Math.sin(q * Math.PI) * 12; var oc = e.heal ? '#9cf0a8' : '#ffcf7a'; g.globalAlpha = 0.35; circle(g, ox - (e.x2 - e.x) * 0.06, oy - (e.y2 - e.y) * 0.06, 3, oc); g.globalAlpha = 1; circle(g, ox, oy, 4, oc); circle(g, ox, oy, 1.8, '#ffffff'); if (q > 0.9 && !e.done) { e.done = 1; addFx({ k: e.heal ? 'glow' : 'spark', x: e.x2, y: e.y2, t: 0, dur: 0.35, c: 'rgba(160,255,180,' }); } }
+      else if (e.k === 'puff') { var pr = (6 + q * 16) * (e.r || 1); g.globalAlpha = (1 - q) * 0.7; circle(g, e.x + Math.cos(e.a) * pr, e.y + Math.sin(e.a) * pr * 0.6, (3.5 - q * 2) * (e.r || 1), '#f4ece0'); g.globalAlpha = 1; }
+      else if (e.k === 'dust') { g.globalAlpha = (1 - q) * 0.5; circle(g, e.x - q * 6, e.y - 2 - q * 4, 2 + q * 2, '#e8dcc8'); g.globalAlpha = 1; }
+      else if (e.k === 'coinFly') { if (q < 0) continue; var cq = ease(q), fx0 = e.x + (24 - e.x) * cq, fy0 = e.y + (14 - e.y) * cq - Math.sin(q * Math.PI) * 30; g.globalAlpha = q > 0.85 ? (1 - q) / 0.15 : 1; circle(g, fx0, fy0, 3.6, '#ffd54a'); circle(g, fx0 - 1, fy0 - 1, 1.4, '#fff4c0'); g.globalAlpha = 1; }
       else if (e.k === 'coin') { g.globalAlpha = 1 - q; circle(g, e.x, e.y - q * 22, 4, '#ffd54a'); circle(g, e.x - 1, e.y - q * 22 - 1, 1.6, '#fff4c0'); g.globalAlpha = 1; }
       else if (e.k === 'label') { g.globalAlpha = Math.min(1, (1 - q) * 3); g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = e.c ? shade(e.c, -0.55) : 'rgba(0,0,0,0.45)'; g.strokeText(e.text, e.x, e.y - q * 6); g.fillStyle = '#ffe9a8'; g.fillText(e.text, e.x, e.y - q * 6); g.globalAlpha = 1; }
     }
+    overlays(g, b, dt);
     if (banner) {
       banner.t += dt; var bq = banner.t / banner.dur;
       if (bq >= 1) banner = null;
       else { g.globalAlpha = Math.min(1, (1 - bq) * 3, bq * 6); roundRect(g, 80, 18, 200, 28, 14, 'rgba(30,26,40,0.6)'); g.fillStyle = '#fff4d8'; g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; g.fillText(banner.text, 180, 37); g.globalAlpha = 1; }
+    }
+  }
+  // over the scene: wave pips, the boss's own health bar, the boss's arrival, and a skill banner
+  function overlays(g, b, dt) {
+    if (b.waves > 1) for (var w = 0; w < b.waves; w++) { var px = W - 14 - (b.waves - 1 - w) * 11; g.fillStyle = w < b.wave ? 'rgba(255,220,140,0.95)' : w === b.wave ? '#ffffff' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(px, 10, w === b.wave ? 3.6 : 3, 0, Math.PI * 2); g.fill(); }
+    var boss = null; b.F.forEach(function (f) { if (f.boss && f.alive) boss = f; });
+    if (intro) {
+      intro.t += dt; var iq = intro.t / intro.dur;
+      if (iq >= 1) intro = null;
+      else {
+        var dim = Math.min(1, intro.t / 0.25, (1 - iq) * 3) * 0.32; g.fillStyle = 'rgba(16,10,24,' + dim + ')'; g.fillRect(0, 0, W, H);
+        var sl = reduce ? 0 : Math.max(0, 1 - intro.t / 0.35) * 160, al = Math.min(1, (1 - iq) * 4);
+        g.globalAlpha = al; roundRect(g, 96 + sl, 58, 168, 34, 10, 'rgba(120,34,40,0.88)'); roundRect(g, 96 + sl, 58, 168, 4, 2, '#ffd54a');
+        g.textAlign = 'center'; g.fillStyle = '#ffd9a0'; g.font = 'bold 10px sans-serif'; g.fillText(L.t('r.boss'), 180 + sl, 72); g.fillStyle = '#fff4e0'; g.font = 'bold 14px sans-serif'; g.fillText(intro.name, 180 + sl, 87); g.globalAlpha = 1;
+      }
+    }
+    if (boss) {
+      var bw = 200, bx = (W - bw) / 2, by = 18, k = Math.max(0, boss.hp / boss.max);
+      roundRect(g, bx - 2, by - 2, bw + 4, 11, 5, 'rgba(30,18,24,0.7)'); if (k > 0) roundRect(g, bx, by, Math.max(3, bw * k), 7, 4, '#e0645a'); roundRect(g, bx, by, Math.max(3, bw * k), 2.5, 2, 'rgba(255,255,255,0.35)');
+      g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.lineWidth = 2.5; g.strokeStyle = 'rgba(30,18,12,0.8)'; var bn = L.nm(D.MOBS[boss.mob]); g.strokeText(bn, W / 2, by + 19); g.fillStyle = '#ffe9c8'; g.fillText(bn, W / 2, by + 19);
+    }
+    if (cutin) {
+      cutin.t += dt; var cq = cutin.t / cutin.dur;
+      if (cq >= 1) cutin = null;
+      else {
+        var cy0 = boss ? 44 : 22, sx = reduce ? 0 : cq < 0.18 ? (1 - cq / 0.18) * -220 : cq > 0.82 ? (cq - 0.82) / 0.18 * 220 : 0;
+        g.save(); g.globalAlpha = reduce ? Math.min(1, (1 - cq) * 4) : 1; g.translate(sx, 0);
+        g.fillStyle = rgbaOf(cutin.c) + '0.85)'; g.beginPath(); g.moveTo(0, cy0); g.lineTo(170, cy0); g.lineTo(156, cy0 + 26); g.lineTo(0, cy0 + 26); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(0, cy0, 170, 2);
+        g.save(); g.beginPath(); g.rect(0, cy0, 44, 26); g.clip(); drawHero(g, cutin.h || { id: cutin.id, role: root.IA.HERO[cutin.id].role, lv: 1 }, 24, cy0 + 56, 1, 1.1); g.restore();
+        g.font = 'bold 13px sans-serif'; g.textAlign = 'left'; g.lineWidth = 3; g.strokeStyle = shade(cutin.c, -0.55); g.strokeText(cutin.text, 48, cy0 + 18); g.fillStyle = '#fff6dc'; g.fillText(cutin.text, 48, cy0 + 18);
+        g.restore();
+      }
+    }
+  }
+  // the season's region: a soft tint and slow drifting petals, sun motes, leaves or snow (none when motion is reduced)
+  var sfx = [], lookKind = null;
+  function setSeasonLook(kind) { lookKind = D.SEASONS && D.SEASONS[kind] ? kind : null; }
+  function seasonLayer(g, se, dt) {
+    var kind = lookKind || se.kind, def = D.SEASONS[kind]; if (!def) return;
+    g.fillStyle = def.tint; g.fillRect(0, 0, W, GY);
+    if (reduce) return;
+    if (sfx.length < 18 && Math.random() < dt * 5) sfx.push({ x: Math.random() * W, y: -6, t: 0, v: 14 + Math.random() * 14, w: Math.random() * 6 });
+    for (var i = sfx.length - 1; i >= 0; i--) {
+      var p = sfx[i]; p.t += dt; p.y += p.v * dt; var px = p.x + Math.sin(p.t * 1.6 + p.w) * 10;
+      if (p.y > GY + 6) { sfx.splice(i, 1); continue; }
+      if (def.fx === 'snow') circle(g, px, p.y, 1.8, 'rgba(255,255,255,0.85)');
+      else if (def.fx === 'petal') { g.fillStyle = 'rgba(255,180,205,0.85)'; g.beginPath(); g.ellipse(px, p.y, 2.6, 1.4, p.t * 2, 0, Math.PI * 2); g.fill(); }
+      else if (def.fx === 'leaf') { g.fillStyle = 'rgba(226,120,50,0.85)'; g.beginPath(); g.ellipse(px, p.y, 3, 1.6, p.t * 3, 0, Math.PI * 2); g.fill(); }
+      else { g.globalAlpha = 0.5 + 0.4 * Math.sin(p.t * 4); circle(g, px, p.y * 0.6, 1.4, '#fff3b0'); g.globalAlpha = 1; }
     }
   }
   // the title screen: the party sits around a big campfire under the night sky, sparks drifting up
@@ -2194,9 +2740,9 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       g.restore();
     });
   }
-  function reset() { fx = []; anim = { h: {}, f: {} }; lastB = null; chest = null; banner = null; }
+  function reset() { fx = []; sfx = []; anim = { h: {}, f: {} }; lastB = null; chest = null; banner = null; later = []; intro = null; cutin = null; enterT = 0; }
 
-  root.IAR = { title: title, init: init, resize: resize, frame: frame, onEvents: onEvents, reset: reset, setReduce: setReduce, drawHero: drawHero, drawFoe: drawFoe, W: W, H: H };
+  root.IAR = { peek: function () { return { intro: !!intro, cutin: !!cutin, kinds: fx.map(function (e) { return e.k; }), dash: Object.keys(anim.h).some(function (k) { return !!anim.h[k].dash; }) }; }, title: title, init: init, resize: resize, frame: frame, onEvents: onEvents, reset: reset, setReduce: setReduce, setSeasonLook: setSeasonLook, drawHero: drawHero, drawFoe: drawFoe, W: W, H: H };
 })(this);
 
 /* ---- ui.js ---- */
@@ -2227,6 +2773,25 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function quirkLine(id) { return '<span class="quirk">' + esc(L.quirk(H(id))) + '</span>'; }
   function inParty(id) { return IA.party(d).indexOf(id) >= 0; }
   function today() { return IA.dayKey(); }
+  function pad2(x) { return (x < 10 ? '0' : '') + x; }
+  function dateText(n) { n = +n || 0; var y = Math.floor(n / 10000), m = Math.floor(n / 100) % 100, dd = n % 100; return L.lang() === 'en' ? y + '-' + pad2(m) + '-' + pad2(dd) : y + '년 ' + m + '월 ' + dd + '일'; }
+  // the week's rule and the season come from the date alone; ../season.js (the game box's shared file) may set
+  // window.GameSeason, which only changes the look (tint, falling things, the season's name); the rules stay the date's
+  function weekNow() { return IA.weekRule(Date.now()); }
+  function weekLeft() { return Math.max(1, (IA.weekKey(Date.now()) + 1) * 7 - 3 - IA.dayNum(Date.now())); }
+  function seasonNow() { return IA.seasonAt(Date.now()); }
+  function hubSeason() {
+    var g = root.GameSeason, v = null, map = { spring: 'spring', '봄': 'spring', summer: 'summer', '여름': 'summer', autumn: 'autumn', fall: 'autumn', '가을': 'autumn', winter: 'winter', '겨울': 'winter' };
+    try {
+      if (typeof g === 'function') v = g(); else if (g && typeof g === 'object') v = typeof g.current === 'function' ? g.current(new Date()) : g; else v = g;
+      var name = null;
+      if (v && typeof v === 'object') { name = L.lang() === 'en' ? v.nameEn : v.nameKo; v = v.id || v.season || v.key || v.name; }
+      v = String(v || '').toLowerCase(); for (var k in map) if (v.indexOf(k) >= 0) return { kind: map[k], name: typeof name === 'string' && name.length < 40 ? name : null };
+    } catch (e) { }
+    return null;
+  }
+  function seasonLook() { var h = hubSeason(), se = seasonNow(); return { kind: h ? h.kind : se.kind, name: h && h.name ? h.name : nm(D.SEASONS[h ? h.kind : se.kind]) }; }
+  function regName(ri) { return nm(D.REGIONS[ri]); }
   // stars: up to five drawn one by one, past that a colored star and the number (the color deepens at 10, 20 and 50)
   function starBand(n) { return n <= 5 ? 1 : n < 10 ? 2 : n < 20 ? 3 : n < 50 ? 4 : 5; }
   function starText(n) { n = Math.max(1, Math.floor(n)); return n <= 5 ? new Array(n + 1).join('★') : '★' + fmt(n); }
@@ -2243,7 +2808,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       g.clearRect(0, 0, c.width, c.height);
       var id = c.getAttribute('data-hero'), mob = c.getAttribute('data-mob'), k = c.width / 108;
       g.save(); g.scale(k, k);
-      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1 }, 54, 98, 1, 1.55 / Math.max(1, h.size || 1)); }
+      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1, fit: d.fit && d.heroes[id] ? d.fit[id] : null, aw: d.heroes[id] ? IA.awakeOf(d, id) : 0, gift: d.heroes[id] ? IA.giftOf(d, id) : null }, 54, 98, 1, 1.55 / Math.max(1, h.size || 1)); }
       else { var M = D.MOBS[mob]; IAR.drawFoe(g, { mob: mob, slot: 0, boss: false }, 58, M.shape === 'flyer' || M.shape === 'eye' ? 118 : 92, 1, false); }
       g.restore();
       if (c.getAttribute('data-locked')) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,26,20,0.92)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
@@ -2266,6 +2831,15 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     doc.title = t('app.title');
     var lb = doc.querySelectorAll ? doc.querySelectorAll('[data-lang]') : [];
     for (i = 0; i < lb.length; i++) lb[i].classList.toggle('on', lb[i].getAttribute('data-lang') === L.lang());
+    titleInfo();
+  }
+  // the title screen names this week's rule and the season, so a returning player sees what is different this time
+  function titleInfo() {
+    var tw = $('titleWeek'), ts = $('titleSeason'); if (!tw || !ts) return;
+    var w = weekNow().rule, se = seasonNow(), lk = seasonLook();
+    tw.textContent = t('week.title') + ' · ' + t('week.line', { name: nm(w), desc: L.desc(w) });
+    ts.textContent = t('season.chip', { season: lk.name, region: regName(se.ri) });
+    ts.className = 'titleSeason s-' + lk.kind;
   }
   function setLang(code) { L.setLang(code); applyLang(); IAR.reset(); hud(); dots(); if (sheet) renderSheet(); }
 
@@ -2279,6 +2853,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     $('pillStar').classList.toggle('hidden', !(d.star > 0)); $('hStar').textContent = fmt(d.star);
     $('pillGold').classList.toggle('boost', G.boostT > 0);
     $('btnLeaveDaily').classList.toggle('hidden', b.mode !== 'daily');
+    var ac = $('autoChip'); if (ac) { ac.classList.toggle('on', !!d.auto); ac.classList.toggle('hidden', b.mode === 'daily'); ac.textContent = t(d.auto ? 'chip.autoOn' : 'chip.autoOff'); }
     var tag = $('dailyTag'); tag.classList.toggle('hidden', b.mode !== 'daily'); if (b.mode === 'daily') tag.textContent = nm(b.rule) + ' · ' + L.desc(b.rule);
     // the power bar shows only while a stage keeps sending the company back
     var stuck = G.stuck && b.mode === 'farm' ? G.stuck : 0, need = $('need');
@@ -2287,7 +2862,8 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       var pw = IA.power(d), np = IA.needPower(stuck);
       $('needFill').style.width = Math.min(100, Math.round(100 * pw / np)) + '%';
       $('needText').textContent = t('need.line', { s: IA.stageCode(stuck), p: fmt(pw), n: fmt(np) });
-      $('needHint').textContent = IA.canReturn(d) && pw < np * 0.5 ? t('need.home') : t('need.hint');
+      var hb = IA.canReturn(d) ? IA.homeBoost(d) : 1;
+      $('needHint').textContent = hb >= 2 && pw < np * 0.6 ? t('need.homeX', { x: fmtMul(hb) }) : IA.canReturn(d) && pw < np * 0.5 ? t('need.home') : t('need.hint');
     }
     mainButton();
   }
@@ -2307,7 +2883,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     $('dotCamp').classList.toggle('on', D.CAMP.some(function (c) { var k = IA.campCost(d, c.id); return k && d.embers >= k; }));
     var rec = d.daily[today()]; $('dotMap').classList.toggle('on', !(rec && rec.done));
     $('dotHome').classList.toggle('on', IA.canReturn(d) && !!G.stuck);
-    $('dotParty').classList.toggle('on', d.order.some(function (id) { return d.heroes[id] && !inParty(id); }) && IA.party(d).length < IA.seats(d));
+    $('dotParty').classList.toggle('on', d.order.some(function (id) { return d.heroes[id] && !inParty(id); }) && IA.party(d).length < IA.seats(d) || anyAwaken() || !!d.giftWait);
   }
   function markCosts(el) {
     el = el || $('sheetBody'); if (!el || !el.querySelectorAll) return;
@@ -2322,7 +2898,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function openSheet(name) { sheet = name; homeArm = false; renderSheet(); show('ovSheet'); }
   function renderSheet() {
     if (!sheet) return;
-    var html = sheet === 'party' ? partyHTML() : sheet === 'bag' ? bagHTML() : sheet === 'map' ? mapHTML() : sheet === 'camp' ? campHTML() : sheet === 'home' ? homeHTML() : codexHTML();
+    var html = sheet === 'party' ? partyHTML() : sheet === 'bag' ? bagHTML() : sheet === 'map' ? mapHTML() : sheet === 'camp' ? campHTML() : sheet === 'home' ? homeHTML() : sheet === 'forge' ? forgeHTML() : codexHTML();
     $('sheetTitle').textContent = t('menu.' + sheet);
     $('sheetBody').innerHTML = html; drawPortraits($('sheetBody')); markCosts(); sheetDirty = false;
   }
@@ -2334,10 +2910,11 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     ids.forEach(function (id) {
       var st = IA.heroStats(d, id, ids), lv = d.heroes[id].lv;
       s += '<div class="card hero">' + portraitHTML(id) + '<div class="info" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
-        '<div class="small">' + sigLine(id) + '</div><div class="small">' + quirkLine(id) + '</div>' +
+        '<div class="small">' + sigLine(id) + '</div><div class="small">' + quirkLine(id) + '</div>' + (IA.awakeOf(d, id) || IA.giftOf(d, id) ? '<div class="small">' + awakeTag(id) + ' ' + giftTag(IA.giftOf(d, id)) + '</div>' : '') +
         '<div class="small soft">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + ' · ' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</div><div class="gear">' + gearDots(id) + '</div></div>' + lvButton(id) + '</div>';
     });
-    s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('party.trainAll')) + '</button>' + (d.tutor ? '<button class="ghost" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button>' : '') + '</div>';
+    s += '<button class="slot forgeEntry' + (anyAwaken() ? ' glow' : '') + '" data-act="forgeOpen"><span class="gem dot" style="width:22px;height:22px;background:#ff6f98"></span><span><b>' + esc(t('forge.open')) + '</b> <span class="small">' + esc(t('forge.openN', { n: fmt(copiesTotal()) })) + '</span></span></button>';
+    s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('party.trainAll')) + '</button>' + (d.tutor ? '<button class="ghost autoGlow' + (d.tutorOn ? ' on' : '') + '" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button>' : '') + '</div>';
     s += '<h3>' + esc(t('party.syn')) + '</h3><div class="card">' + (syn.length ? syn.map(function (x) { return '<span class="syn">' + esc(nm(x.syn)) + ' · ' + esc(L.synDesc(x.syn, x.lvl)) + '</span>'; }).join('') : '<span class="small">' + esc(t('party.synNone')) + '</span>') + '</div>';
     var bench = d.order.filter(function (id) { return d.heroes[id] && H(id) && ids.indexOf(id) < 0; });
     s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>';
@@ -2373,15 +2950,17 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
 
   function mapHTML() {
     var s = '', key = today(), plan = IA.dailyPlan(key, d), rec = d.daily[key];
-    s += '<div class="row"><button class="ghost' + (d.auto ? ' on' : '') + '" data-act="auto">' + esc(t(d.auto ? 'map.autoOn' : 'map.autoOff')) + '</button></div>';
+    s += '<div class="row"><button class="ghost autoGlow' + (d.auto ? ' on' : '') + '" data-act="auto">' + esc(t(d.auto ? 'map.autoOn' : 'map.autoOff')) + '</button></div>';
     s += '<h3>' + esc(t('map.daily')) + '<span class="small">' + esc(t('map.dailyNote')) + '</span></h3><div class="card"><div class="reg"><div><b>' + esc(nm(D.REGIONS[plan.ri])) + ' · ' + esc(nm(plan.rule)) + '</b><div class="small">' + esc(L.desc(plan.rule)) + ' · ' + esc(t('map.dailyLen')) + '</div>' +
       '<div class="small">' + esc(rec && rec.done ? t('map.dailyDone') : t('map.dailyPrize') + (rec ? ' · ' + t('map.dailyReached', { n: rec.best }) : '')) + '</div></div>' +
       '<button class="btn" data-act="daily">' + esc(t(G.b.mode === 'daily' ? 'map.dailyIn' : 'map.dailyGo')) + '</button></div></div>';
-    s += '<h3>' + esc(t('map.regions')) + '<span class="small">' + esc(t('map.tapStage')) + '</span></h3>';
+    s += weekCard() + seasonCard();
+    s += '<h3>' + esc(t('map.regions')) + '<span class="small">' + esc(t('map.tapStage')) + '</span></h3><p class="small soft">' + esc(t('map.wall')) + '</p>';
     var rb = d.runBest | 0, top = Math.min(D.ORDER.length - 1, Math.floor(rb / 10));
     for (var oi = 0; oi <= top; oi++) {
       var ri = IA.regionIndex(D.ORDER[oi]), reg = D.REGIONS[ri], start = oi * 10 + 1, cleared = Math.max(0, Math.min(10, rb - oi * 10));
-      s += '<div class="card"><div class="reg"><b>' + (oi + 1) + '. ' + esc(nm(reg)) + '</b><span class="small">' + cleared + '/10</span></div>' + floorsHTML(start, rb);
+      var se0 = seasonNow(), tags = (IA.isNight(d, IA.place(start)) ? ' <span class="tag night">' + esc(t('map.night')) + '</span>' : '') + (se0.oi === oi ? ' <span class="tag season">' + esc(nm(D.SEASONS[se0.kind])) + '</span>' : '');
+      s += '<div class="card"><div class="reg"><b>' + (oi + 1) + '. ' + esc(nm(reg)) + tags + '</b><span class="small">' + cleared + '/10</span></div>' + floorsHTML(start, rb);
       s += bondsHTML(reg.id, ri) + '</div>';
     }
     if (rb >= IA.STAGES) {
@@ -2393,6 +2972,17 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     }
     if (d.best > rb) s += '<p class="small soft">' + esc(t('map.allTime', { s: IA.stageCode(d.best) })) + '</p>';
     return s;
+  }
+  function weekCard() {
+    var w = weekNow().rule;
+    return '<h3>' + esc(t('week.title')) + '<span class="small">' + esc(t('week.left', { n: weekLeft() })) + '</span></h3><div class="card week"><b>' + esc(nm(w)) + '</b><div class="small">' + esc(L.desc(w)) + '</div></div>';
+  }
+  function seasonCard() {
+    var se = seasonNow(), lk = seasonLook(), st = IA.seasonStage(se), got = d.badges && d.badges[se.key];
+    return '<h3>' + esc(t('season.title')) + '<span class="small">' + esc(lk.name) + '</span></h3><div class="card season s-' + lk.kind + '"><div class="reg"><div><b>' + esc(regName(se.ri)) + '</b>' +
+      '<div class="small">' + esc(t('season.line', { region: regName(se.ri), mob: nm(D.MOBS[se.mob]), boss: nm(D.MOBS[se.boss]) })) + '</div>' +
+      '<div class="small' + (got ? ' up' : '') + '">' + esc(got ? '✓ ' + t('season.got', { season: lk.name }) : t('season.goal', { s: IA.stageCode(st), season: lk.name })) + '</div></div>' +
+      '<button class="btn" data-act="floor" data-n="' + st + '"' + (st > IA.maxFloor(d) ? ' disabled' : '') + '>' + esc(t('season.at', { s: IA.stageCode(st) })) + '</button></div></div>';
   }
   function floorsHTML(start, rb) {
     var s = '<div class="floors">';
@@ -2427,20 +3017,29 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   }
 
   function homeHTML() {
-    var rb = d.runBest | 0, gain = IA.returnGain(d), now = Math.round((IA.globalMul(d) - 1) * 100);
+    var rb = d.runBest | 0, gain = IA.returnGain(d), now = IA.globalMul(d);
     var s = '<div class="homeArt">' + starSVG() + '</div>';
     s += '<p class="lead">' + esc(t('home.lead')) + '</p>';
-    s += '<div class="card"><div class="stat"><div><span>' + esc(t('home.star')) + '</span> ' + fmt(d.star) + '</div><div><span>' + esc(t('home.bonus')) + '</span> +' + fmt(now) + '%</div>' +
+    s += '<div class="card"><div class="stat"><div><span>' + esc(t('home.star')) + '</span> ' + fmt(d.star) + '</div><div><span>' + esc(t('home.bonus')) + '</span> ×' + fmtMul(now) + '</div>' +
       '<div><span>' + esc(t('home.returns')) + '</span> ' + fmt(d.returns) + '</div><div><span>' + esc(t('home.run')) + '</span> ' + esc(rb ? IA.stageCode(rb) : '-') + '</div></div></div>';
     if (!gain) {
       s += '<div class="card"><b>' + esc(t('home.notYet', { s: IA.stageCode(IA.RETURN_AT) })) + '</b><div class="bar"><i style="width:' + Math.min(100, 100 * rb / IA.RETURN_AT) + '%"></i></div></div>';
+      s += '<p class="small soft">' + esc(t('home.wall')) + '</p>';
       return s;
     }
-    var after = Math.round(((1 + 0.04 * (d.star + gain)) * (1 + 0.02 * IA.achCount(d)) - 1) * 100);
-    s += '<div class="card glow"><b>' + esc(t('home.gain', { n: fmt(gain) })) + '</b><div class="small">' + esc(t('home.after', { a: fmt(now), b: fmt(after) })) + '</div></div>';
-    s += '<ul class="tips"><li>' + esc(t('home.keep')) + '</li><li>' + esc(t('home.reset')) + '</li><li>' + esc(t('home.deeper')) + '</li></ul>';
+    var boost = IA.homeBoost(d), after = IA.globalMul(d, gain), road = Math.floor(Math.max(d.best | 0, rb) * 0.6), un = homeUnlocks();
+    s += '<div class="card glow boostCard"><div class="boostX">×' + esc(fmtMul(boost)) + '</div><b>' + esc(t('home.boost', { x: fmtMul(boost) })) + '</b><div class="small">' + esc(t('home.gain', { n: fmt(gain) })) + ' · ' + esc(t('home.bonusX', { a: fmtMul(now), b: fmtMul(after) })) + '</div>' +
+      (road >= 1 ? '<div class="small">' + esc(t('home.road', { s: IA.stageCode(road) })) + '</div>' : '') + (un ? '<div class="small up">' + esc(t('home.unlock', { what: un })) + '</div>' : '') + '</div>';
+    s += '<ul class="tips"><li>' + esc(t('home.keep')) + '</li><li>' + esc(t('home.reset')) + '</li><li>' + esc(t('home.wall')) + '</li><li>' + esc(t('home.deeper')) + '</li></ul>';
     s += '<button class="big' + (homeArm ? ' warm' : '') + '" data-act="home">' + esc(t(homeArm ? 'home.sure' : 'home.go')) + '</button>';
     return s;
+  }
+  // what the next trip home opens: a region's night look (one per trip, ten in all) and the outfits
+  function homeUnlocks() {
+    var r = (d.returns | 0) + 1, out = [];
+    if (r <= D.ORDER.length) out.push(t('home.night', { name: regName(IA.regionIndex(D.ORDER[r - 1])) }));
+    D.OUTFITS.forEach(function (o) { if (o.need === r) out.push(t('home.fit', { name: nm(o) })); });
+    return out.join(', ');
   }
   function starSVG() { return '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#4a3366"/><path d="M32 12l5.6 12.4 13.4 1.4-10 9 2.9 13.2L32 41.4 20.1 48l2.9-13.2-10-9 13.4-1.4z" fill="#ffd877"/></svg>'; }
 
@@ -2464,6 +3063,15 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       var shown = a.stat === 'rare' ? '' : ' · ' + fmt(Math.min(v, a.need)) + '/' + fmt(a.need);
       return '<div class="ach' + (done ? ' done' : '') + '"><span><b>' + esc(nm(a)) + '</b><br><span class="small">' + esc(L.desc(a)) + (done ? '' : shown) + '</span></span><span class="small">' + (done ? '✓' : esc(t('word.ember')) + ' ' + a.e) + '</span></div>';
     }).join('') + '</div>';
+    var tops = (d.topLog || []).slice(-12).reverse();
+    s += '<h3>' + esc(t('codex.tops')) + '</h3><div class="card">' + (tops.length ? tops.map(function (x) {
+      return '<div class="ach done"><span>' + starHTML(x.st) + ' ' + esc(t('codex.topLine', { date: dateText(x.day), name: H(x.id) ? nm(H(x.id)) : '?', n: fmt(x.st) })) + '</span></div>';
+    }).join('') : '<span class="small">' + esc(t('codex.topNone')) + '</span>') + '</div>';
+    var bk = Object.keys(d.badges || {}).sort();
+    s += '<h3>' + esc(t('season.badges')) + '<span class="small">' + bk.length + '</span></h3><div class="card badges">' + (bk.length ? bk.map(function (k) {
+      var kind = k.split('-')[1], b = d.badges[k];
+      return '<span class="badge s-' + kind + '"><b>' + esc(k.split('-')[0] + ' ' + nm(D.SEASONS[kind])) + '</b><span class="small">' + esc(regName(b.ri | 0)) + ' · ' + esc(dateText(b.day)) + '</span></span>';
+    }).join('') : '<span class="small">' + esc(t('season.none')) + '</span>') + '</div>';
     s += '<p class="small">' + esc(t('codex.totals', { k: fmt(d.kills), b: fmt(d.bosses), a: L.dur(d.away || 0) })) + '</p>';
     return s;
   }
@@ -2536,6 +3144,9 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     if (s.sold.n) rows.push({ html: esc(t('away.sold', { n: fmt(s.sold.n), g: fmt(s.sold.gold) })) });
     if (s.slowSecs > 0) rows.push({ html: '<span class="small">' + esc(t('away.slow', { h: fmt(IA.capHours(d)), p: Math.round(s.rate * 100) })) + '</span>' });
     if (s.joined.length) rows.push({ html: esc(t('away.joined', { n: s.joined.length })) });
+    var cpn = 0; (s.copies || []).forEach(function (x) { cpn += x.n; }); if (cpn) rows.push({ html: '<span class="gem dot" style="display:inline-block;width:14px;height:14px;background:#ff6f98"></span> ' + esc(t('away.copies', { n: fmt(cpn) })) });
+    if (s.bonds && s.bonds.length) rows.push({ html: '♥ ' + esc(t('away.bonds', { n: s.bonds.length })) });
+    if (s.badges && s.badges.length) rows.push({ html: esc(t('away.badges', { n: s.badges.length })), glow: true });
     if (s.ups && s.ups.length) rows.push({ html: starHTML(s.ups.reduce(function (m, u) { return Math.max(m, u.to); }, 1)) + ' ' + esc(t('away.stars', { n: s.ups.length })) });
     var body = '<h2>' + esc(t('away.title')) + '</h2><div class="chestBox opened">' + chestSVG() + '</div><ul class="loot">' +
       rows.map(function (r, i) { return '<li class="' + (r.glow ? 'glow ' : '') + '" style="animation-delay:' + (d.reduce ? 0 : i * 0.18) + 's">' + r.html + '</li>'; }).join('') + '</ul>' +
@@ -2566,15 +3177,18 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function showStars(ups) {
     var top = 0; ups.forEach(function (u) { if (u.to > top) top = u.to; });
     $('joinBody').classList.add('grand');
-    $('joinBody').innerHTML = '<h2>' + esc(t('star.upTitle')) + '</h2><div class="rays" aria-hidden="true"></div><p class="center reveal">' + starHTML(top, 'big') + '<br><b>' + esc(t('star.newTop', { n: fmt(top) })) + '</b></p>' +
+    $('joinBody').innerHTML = '<h2>' + esc(t('star.upTitle')) + '</h2><div class="rays" aria-hidden="true"></div><div class="bloom" aria-hidden="true"></div><p class="center reveal">' + starHTML(top, 'big') + '<br><b>' + esc(t('star.newTop', { n: fmt(top) })) + '</b></p>' +
+      '<p class="center moment">' + esc(t('star.moment')) + '<br><span class="small soft">' + esc(t('star.firstDay', { date: dateText(today()) })) + '</span></p>' +
       '<div class="ups">' + ups.slice(0, 6).map(function (u) {
         var r0 = IA.sigRank(u.from), r1 = IA.sigRank(u.to);
         return '<div class="up">' + portraitHTML(u.id) + '<div class="small">' + esc(nm(H(u.id))) + '</div><div class="small soft">' + starText(u.from) + ' → </div>' + starHTML(u.to) +
           (r1 > r0 ? '<div class="small sig" style="--hc:' + H(u.id).c[1] + '">' + esc(t('star.sigUp', { name: L.sigName(H(u.id), r1) })) + '</div>' : '') + '</div>';
       }).join('') + '</div>' +
       (ups.length > 6 ? '<p class="small center">' + esc(t('away.moreItems', { n: ups.length - 6 })) + '</p>' : '') +
-      '<button class="big ready" data-act="close">' + esc(t('word.nice')) + '</button>';
+      '<button class="big ready" data-act="close" id="momentOk">' + esc(t('word.nice')) + '</button>';
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
+    // a breath before it can be closed, so the moment is seen (the game keeps running underneath)
+    var ok = $('momentOk'); if (ok && !d.reduce) { ok.disabled = true; setTimeout(function () { ok.disabled = false; }, 1400); }
   }
   function starNews(ups) {
     if (!ups || !ups.length) return;
@@ -2600,6 +3214,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       '<div class="small soft">' + esc(t('hero.nextRank', { n: fmt(nrs), name: L.sigName(h, IA.sigRank(nrs)) })) + ' · ' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, IA.sigRank(nrs)))) + '</div></div>';
     s += '<p class="small"><b>' + esc(t('hero.gift')) + '</b> ' + esc(L.pd(h)) + (lv >= 50 ? ' ×' + (1 + 0.5 * Math.floor(lv / 50)) : '') +
       (du ? '<br><b>' + esc(t('hero.duo', { name: nm(H(mate)), syn: nm(du), d: L.synDesc(du, 0) })) + '</b> <span class="soft">(' + esc(t(inParty(id) && inParty(mate) ? 'hero.duoOn' : 'hero.duoOff')) + ')</span>' : '') + '</p>';
+    s += forgeCard(id) + bondHTML(id) + fitHTML(id);
     s += '<div class="stat"><div><span>' + esc(t('stat.hp')) + '</span> ' + fmt(st.hp) + '</div><div><span>' + esc(t('stat.atk')) + '</span> ' + fmt(st.atk) + '</div><div><span>' + esc(t('stat.def')) + '</span> ' + fmt(st.def) + '</div><div><span>' + esc(t('stat.spd')) + '</span> ' + st.spd.toFixed(2) + '</div><div><span>' + esc(t('stat.crit')) + '</span> ' + Math.round(st.crit * 100) + '%</div><div><span>' + esc(t('stat.skill')) + '</span> +' + Math.round(st.skillDmg * 100) + '%</div></div>';
     ['w', 'a', 'c'].forEach(function (sl) {
       var it = me.g[sl];
@@ -2612,6 +3227,21 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     s += '<button class="big" data-act="back">' + esc(t('word.close')) + '</button>';
     $('heroBody').innerHTML = s; drawPortraits($('heroBody')); show('ovHero'); heroOpen = id; markCosts($('heroBody'));
   }
+  function bondHTML(id) {
+    var bl = IA.bondLevel(d, id), c = +(d.bond && d.bond[id]) || 0, a = IA.bondNeed(bl), b = IA.bondNeed(bl + 1), lines = D.BONDS[id] || [];
+    if (!d.bondSeen) d.bondSeen = {}; d.bondSeen[id] = bl;
+    return '<div class="card bondcard"><div class="reg"><b>♥ ' + esc(t('hero.bond', { n: fmt(bl) })) + '</b><span class="small">' + esc(t('hero.bondPow', { p: fmt(bl * 2) })) + '</span></div>' +
+      '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, 100 * (c - a) / Math.max(1, b - a))) + '%"></i></div><div class="small soft">' + esc(t('hero.bondNext', { a: fmt(c), b: fmt(b) })) + '</div>' +
+      '<div class="small soft">' + esc(t('hero.stories')) + '</div>' + lines.map(function (x, i) {
+        return bl > i ? '<p class="story">' + esc(L.lang() === 'en' ? x[1] : x[0]) + '</p>' : '<p class="story locked small">' + esc(t('hero.storyLocked', { n: i + 1 })) + '</p>';
+      }).join('') + '</div>';
+  }
+  function fitDef(fid) { for (var i = 0; i < D.OUTFITS.length; i++) if (D.OUTFITS[i].id === fid) return D.OUTFITS[i]; return null; }
+  function fitHTML(id) {
+    var f = fitDef(d.fit && d.fit[id]), open0 = IA.outfitsOpen(d).length;
+    return '<button class="slot" data-act="fit" data-id="' + id + '"' + (open0 ? '' : ' disabled') + '><span class="gem dot" style="width:22px;height:22px;' + (f ? 'background:' + f.c + ';box-shadow:0 0 0 2px ' + f.trim : '') + '"></span><span><b>' + esc(t('hero.fit')) + '</b> ' +
+      (f ? esc(nm(f)) : '<span class="small">' + esc(open0 ? t('hero.fitNone') : t('hero.fitLocked', { n: D.OUTFITS[0].need })) + '</span>') + '</span></button>';
+  }
   function showPick(title, note, opts, cb) {
     pickCb = cb;
     $('pickBody').innerHTML = '<h2>' + esc(title) + '</h2>' + (note ? '<p class="small center">' + note + '</p>' : '') +
@@ -2622,6 +3252,92 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function showDone(html, kind) {
     $('doneBody').innerHTML = html + '<button class="big ready" data-act="doneOk" data-kind="' + kind + '">' + esc(t('word.nice')) + '</button><div class="adslot hidden" id="adDone"></div>';
     show('ovDone'); if (ADS) ADS.slot($('adDone'));
+  }
+
+
+  // ---------------------------------------------------------------- synthesis: memory copies, awakening, talents (2.3)
+  var forge = { target: null, mats: [] };
+  function ownedIds() { return d.order.filter(function (id) { return d.heroes[id] && H(id); }); }
+  function tierDef(tt) { return D.TIERS[Math.min(tt, D.TIERS.length - 1)]; }
+  function tierName(tt) { var n = nm(tierDef(tt)); return tt >= D.TIERS.length ? n + '+' + fmt(tt - D.TIERS.length + 1) : n; }
+  function giftName(g) { return tierName(g.t) + ' ' + nm(D.TALENT[g.k]); }
+  function pctText(v) { return v < 1000 ? String(Math.round(v * 10) / 10) : fmt(v); }
+  function giftLine(g) { var T = D.TALENT[g.k]; return (L.lang() === 'en' ? T.descEn : T.desc).replace('{v}', pctText(IA.giftValue(g))); }
+  function giftTag(g) { return g ? '<span class="gtag t' + Math.min(g.t, 6) + '" style="--gc:' + tierDef(g.t).c + '">' + esc(giftName(g)) + '</span>' : ''; }
+  function awakeTag(id) { var a = IA.awakeOf(d, id); return a ? '<span class="awk">' + esc(t('forge.awk', { n: fmt(a) })) + '</span>' : ''; }
+  function copiesTotal() { var n = 0; ownedIds().forEach(function (id) { n = IA.sat(n + IA.copiesOf(d, id)); }); return n; }
+  function anyAwaken() { return ownedIds().some(function (id) { return IA.canAwaken(d, id); }); }
+  function matLeft(id) { var used = 0; forge.mats.forEach(function (x) { if (x === id) used++; }); return IA.copiesOf(d, id) - used; }
+  function qText(id) { return String(Math.round(IA.skillQuality(d, id) * 10) / 10); }
+  function forgeClean() {
+    var ids = ownedIds();
+    if (!forge.target || ids.indexOf(forge.target) < 0) forge.target = IA.party(d)[0] || ids[0];
+    var keep = []; forge.mats.forEach(function (id) { var n = 0; keep.forEach(function (x) { if (x === id) n++; }); if (d.heroes[id] && IA.copiesOf(d, id) > n) keep.push(id); });
+    forge.mats = keep.slice(0, IA.SYNTH_N);
+  }
+  function forgeHTML() {
+    forgeClean();
+    var ids = ownedIds(), s = '<p class="small">' + esc(t('forge.intro')) + '</p>';
+    var w = d.giftWait;
+    if (w) s += '<div class="card glow">' + esc(t('forge.wait', { name: nm(H(w.id)) })) + '<div class="row"><button class="btn" data-act="forgeShow">' + esc(t('forge.choose')) + '</button></div></div>';
+    s += '<h3>' + esc(t('forge.target')) + '</h3><div class="pickrow">' + ids.map(function (id) {
+      return '<button class="pk' + (id === forge.target ? ' on' : '') + '" data-act="forgeTarget" data-id="' + id + '">' + portraitHTML(id) + '<span class="small">' + esc(nm(H(id))) + '</span>' + giftTag(IA.giftOf(d, id)) + '</button>';
+    }).join('') + '</div>';
+    var g = IA.giftOf(d, forge.target), tn = nm(H(forge.target));
+    s += '<div class="card small">' + (g ? esc(t('forge.now', { name: tn, gift: giftName(g) })) + ' · ' + esc(giftLine(g)) : esc(t('forge.noneYet', { name: tn }))) + '</div>';
+    s += '<h3>' + esc(t('forge.mats', { n: IA.SYNTH_N })) + '</h3><p class="small soft">' + esc(t('forge.matsNote')) + '</p><div class="mslots">';
+    for (var i = 0; i < IA.SYNTH_N; i++) {
+      var m = forge.mats[i];
+      s += m ? '<button class="ms on" data-act="forgeDrop" data-i="' + i + '">' + portraitHTML(m) + '<span class="small">' + esc(nm(H(m))) + '</span></button>' : '<span class="ms">+</span>';
+    }
+    s += '</div>';
+    var have = ids.filter(function (id) { return IA.copiesOf(d, id) > 0; }).sort(function (a, b) { return IA.skillQuality(d, b) - IA.skillQuality(d, a); });
+    if (!have.length) s += '<p class="small">' + esc(t('forge.noCopies')) + '</p>';
+    else {
+      s += '<div class="pickrow">' + have.map(function (id) {
+        var left = matLeft(id);
+        return '<button class="pk" data-act="forgeAdd" data-id="' + id + '"' + (left <= 0 || forge.mats.length >= IA.SYNTH_N ? ' disabled' : '') + '>' + portraitHTML(id) + '<span class="small">' + esc(nm(H(id))) + ' ×' + fmt(left) + '</span><span class="small q">' + esc(t('forge.q', { q: qText(id) })) + '</span>' + giftTag(IA.giftOf(d, id)) + '</button>';
+      }).join('') + '</div><div class="row"><button class="ghost" data-act="forgeAuto">' + esc(t('forge.auto')) + '</button><button class="ghost" data-act="forgeClear">' + esc(t('forge.clear')) + '</button></div>';
+    }
+    if (forge.mats.length === IA.SYNTH_N) {
+      var o = IA.synthOdds(d, forge.mats), rows = '', rest = 1;
+      for (var k = 0; k < D.TIERS.length; k++) {
+        var p = k < D.TIERS.length - 1 ? IA.tierChance(o.up, k) : rest; rest -= p;
+        var nmk = k < D.TIERS.length - 1 ? tierName(k) : tierName(k) + '+';
+        rows += '<div class="orow"><span style="color:' + D.TIERS[k].c + '">' + esc(nmk) + '</span><i><b style="width:' + Math.max(1, Math.min(100, p * 100)) + '%;background:' + D.TIERS[k].c + '"></b></i><em>' + (p * 100 < 0.1 ? '<0.1' : (Math.round(p * 1000) / 10)) + '%</em></div>';
+      }
+      var fav = D.TALENTS.filter(function (x) { return o.kinds[x.id] > 1.01 / D.TALENTS.length; }).map(function (x) { return nm(x); });
+      s += '<div class="card odds"><b class="small">' + esc(t('forge.up', { p: Math.round(o.up * 100) })) + '</b>' + rows + (fav.length ? '<div class="small soft">' + esc(t('forge.kindUp', { names: fav.join(', ') })) + '</div>' : '') + '</div>';
+    }
+    s += '<button class="big ready" data-act="forgeGo"' + (IA.canSynth(d, forge.target, forge.mats) ? '' : ' disabled') + '>' + esc(t('forge.go')) + '</button>';
+    s += '<h3>' + esc(t('forge.awkTitle')) + '</h3><p class="small soft">' + esc(t('forge.awkNote')) + '</p>';
+    var aw = ids.slice().sort(function (a, b) { return (IA.canAwaken(d, b) ? 1 : 0) - (IA.canAwaken(d, a) ? 1 : 0) || (inParty(b) ? 1 : 0) - (inParty(a) ? 1 : 0); });
+    s += aw.map(function (id) {
+      var a = IA.awakeOf(d, id), c = IA.awakeCost(a), hv = IA.copiesOf(d, id);
+      return '<div class="card hero awkrow">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + ' ' + awakeTag(id) + '</div><div class="bar"><i style="width:' + Math.min(100, 100 * hv / c) + '%"></i></div><div class="small soft">' +
+        esc(t('forge.awkNext', { a: fmt(hv), b: fmt(c), p: fmtMul(IA.awakeMul(a + 1)) })) + '</div></div><button class="btn' + (hv >= c ? ' ready' : '') + '" data-act="awaken" data-id="' + id + '"' + (hv >= c ? '' : ' disabled') + '>' + esc(t('forge.awkGo')) + '</button></div>';
+    }).join('');
+    return s;
+  }
+  // the hero sheet: copies, awakening and talent in one card
+  function forgeCard(id) {
+    var a = IA.awakeOf(d, id), g = IA.giftOf(d, id);
+    return '<div class="card forgecard"><div class="small"><b>' + esc(t('forge.hero', { n: fmt(IA.copiesOf(d, id)), a: fmt(a), p: fmtMul(IA.awakeMul(a)) })) + '</b></div><div class="small">' +
+      (g ? giftTag(g) + ' ' + esc(giftLine(g)) : esc(t('forge.heroNoGift'))) + '</div><div class="row"><button class="btn' + (IA.canAwaken(d, id) ? ' ready' : '') + '" data-act="awaken" data-id="' + id + '"' + (IA.canAwaken(d, id) ? '' : ' disabled') + '>' + esc(t('forge.awkGo')) +
+      '<small>' + fmt(IA.copiesOf(d, id)) + '/' + fmt(IA.awakeCost(a)) + '</small></button><button class="ghost" data-act="forgeOpen" data-id="' + id + '">' + esc(t('forge.open')) + '</button></div></div>';
+  }
+  // a reveal for one melt: the tier glows, and with a talent already there both stand side by side
+  function showForge(r) {
+    var g = { k: r.k, t: r.t }, big = r.t >= 3, nmT = nm(H(r.id));
+    var s = '<h2>' + esc(t('forge.result')) + '</h2>' + (big ? '<div class="rays" aria-hidden="true"></div>' : '') + portraitHTML(r.id, 'portrait') +
+      '<p class="center reveal forgeGot" style="--gc:' + tierDef(r.t).c + '"><b>' + esc(t('forge.got', { name: nmT, gift: giftName(g) })) + '</b><br><span class="small">' + esc(giftLine(g)) + '</span></p>';
+    if (r.old && !r.kept) {
+      s += '<p class="center small">' + esc(t('forge.choose')) + '</p><div class="cmp"><div class="card"><div class="small soft">' + esc(t('forge.old')) + '</div>' + giftTag(r.old) + '<div class="small">' + esc(giftLine(r.old)) + '</div></div>' +
+        '<div class="card glow"><div class="small soft">' + esc(t('forge.new')) + '</div>' + giftTag(g) + '<div class="small">' + esc(giftLine(g)) + '</div></div></div>' +
+        '<div class="row"><button class="big ready" data-act="forgeKeep" data-new="1">' + esc(t('forge.keepNew')) + '</button><button class="big" data-act="forgeKeep" data-new="0">' + esc(t('forge.keepOld')) + '</button></div>';
+    } else s += '<button class="big ready" data-act="forgeBack">' + esc(t('word.nice')) + '</button>';
+    $('joinBody').classList.toggle('grand', big);
+    $('joinBody').innerHTML = s; drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
   }
 
   // ---------------------------------------------------------------- milestones (every 5 levels)
@@ -2646,7 +3362,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     if (a === 'close') { closeAll(); return; }
     if (a === 'dismiss') { dismiss(); return; }
     if (a === 'back') { back(); return; }
-    if (a === 'start') { d.started = true; d.tut = true; save(); show(null); toast(t('start.hint'), 4200); return; }
+    if (a === 'start') { d.started = true; d.tut = true; save(); show(null); toast(t('start.hint'), 4200); askPersist(); return; }
     if (a === 'lang') { setLang(attr('lang')); return; }
     if (a === 'open') { openSheet(attr('sheet')); return; }
     if (a === 'trainAll') { var k = IA.train(d, 100000); if (!k) toast(t('toast.noGold')); else { toast(t('toast.trained', { n: fmt(k) })); liveRefresh(); IAA.soft(); } afterChange(); return; }
@@ -2660,6 +3376,28 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     if (a === 'tutor') { d.tutorOn = !d.tutorOn; toast(t(d.tutorOn ? 'toast.tutorOn' : 'toast.tutorOff')); afterChange(); return; }
     if (a === 'auto') { d.auto = !d.auto; if (d.auto && !G.retryN && G.b.mode === 'farm' && G.b.n <= d.runBest && G.b.phase !== 'fight') IA.setFloor(G, Math.min(d.runBest + 1, G.b.n + 1)); toast(t(d.auto ? 'toast.autoOn' : 'toast.autoOff')); afterChange(); return; }
     if (a === 'hero') { showHero(id); return; }
+    if (a === 'forgeOpen') { if (id) forge.target = id; heroOpen = null; openSheet('forge'); return; }
+    if (a === 'forgeTarget') { forge.target = id; renderSheet(); return; }
+    if (a === 'forgeAdd') { if (forge.mats.length < IA.SYNTH_N && matLeft(id) > 0) forge.mats.push(id); IAA.soft(); renderSheet(); return; }
+    if (a === 'forgeDrop') { forge.mats.splice(+attr('i'), 1); renderSheet(); return; }
+    if (a === 'forgeClear') { forge.mats = []; renderSheet(); return; }
+    if (a === 'forgeAuto') {
+      forge.mats = [];
+      ownedIds().sort(function (x, y) { return IA.skillQuality(d, y) - IA.skillQuality(d, x); }).forEach(function (x) { while (forge.mats.length < IA.SYNTH_N && matLeft(x) > 0) forge.mats.push(x); });
+      renderSheet(); return;
+    }
+    if (a === 'forgeGo') {
+      var fr = IA.synthesize(d, forge.target, forge.mats); if (!fr) return;
+      forge.mats = []; liveRefresh(); afterChange(); showForge(fr); return;
+    }
+    if (a === 'forgeShow') { var gw = d.giftWait; if (gw) showForge({ id: gw.id, k: gw.k, t: gw.t, old: IA.giftOf(d, gw.id), kept: false }); return; }
+    if (a === 'forgeKeep') { var wid = d.giftWait && d.giftWait.id; if (IA.keepGift(d, attr('new') === '1')) { liveRefresh(); toast(t('toast.giftKept', { name: nm(H(wid)) })); } afterChange(); openSheet('forge'); return; }
+    if (a === 'forgeBack') { openSheet('forge'); return; }
+    if (a === 'awaken') {
+      var an = IA.awaken(d, id); if (!an) return;
+      toast(t('toast.awaken', { name: nm(H(id)), n: fmt(an) }), 2800); IAA.join(); liveRefresh(); afterChange();
+      if (heroOpen === id && open === 'ovHero') showHero(id); return;
+    }
     if (a === 'meet') { toast(L.meetText(H(id)), 3200); return; }
     if (a === 'move') {
       var p = d.party.slice(0, IA.seats(d)), i = p.indexOf(id), j = i + (+attr('dir'));
@@ -2697,6 +3435,17 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       }), function (k) { IA.equip(d, who[k], itemId); liveRefresh(); afterChange(); back(); toast(t('toast.equipped', { name: nm(H(who[k])) })); });
       return;
     }
+    if (a === 'fit') {
+      var fo = [{ label: esc(t('hero.fitNone')), sub: '', fid: null }].concat(D.OUTFITS.map(function (o) {
+        var ok2 = (d.returns | 0) >= o.need;
+        return { label: '<span class="gem dot" style="display:inline-block;width:14px;height:14px;background:' + o.c + ';box-shadow:0 0 0 2px ' + o.trim + '"></span> ' + esc(nm(o)), sub: ok2 ? '' : esc(t('hero.fitLocked', { n: o.need })), disabled: !ok2, fid: o.id };
+      }));
+      showPick(t('hero.fitPick', { name: nm(H(id)) }), '', fo, function (k) {
+        if (IA.setFit(d, id, fo[k].fid)) { liveRefresh(); afterChange(); toast(t('toast.fit', { name: nm(H(id)), fit: fo[k].fid ? nm(fitDef(fo[k].fid)) : t('hero.fitNone') })); }
+        showHero(id);
+      });
+      return;
+    }
     if (a === 'pick') { var cb = pickCb; pickCb = null; if (cb) cb(+attr('i')); return; }
     if (a === 'sell') { var v = IA.salvage(d, +attr('item')); if (v) { toast(t('toast.sold', { g: fmt(v.gold) }) + (v.embers ? ' · ' + t('word.ember') + ' +' + v.embers : '')); IAA.coin(); } afterChange(); return; }
     if (a === 'autoEquip') { var m = IA.autoEquip(d); toast(m ? t('toast.autoEquip', { n: m }) : t('toast.bestOn')); if (m) liveRefresh(); afterChange(); return; }
@@ -2713,10 +3462,13 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     if (a === 'home') {
       if (!homeArm) { homeArm = true; renderSheet(); return; }
       homeArm = false;
-      var hu = [], gn = IA.goHome(d, hu); if (!gn) return;
+      var un0 = homeUnlocks(), hu = [], hc = [], gn = IA.goHome(d, hu, hc); if (!gn) return;
+      var hcn = 0; hc.forEach(function (x) { hcn += x.n; });
       G = IA.session(d); IAR.reset(); lastLv = {}; sheet = null; afterChange();
       showDone('<div class="homeArt">' + starSVG() + '</div><h2>' + esc(t('home.doneTitle')) + '</h2><p class="center">' + esc(t('home.doneLine', { n: fmt(gn), p: fmt(Math.round((IA.globalMul(d) - 1) * 100)) })) + '</p>' +
-        (hu.length ? '<p class="center small">' + starHTML(IA.starCap(d) - 2) + ' ' + esc(t('home.stars', { n: hu.length })) + '</p>' : ''), 'home');
+        (hu.length ? '<p class="center small">' + starHTML(IA.starCap(d) - 2) + ' ' + esc(t('home.stars', { n: hu.length })) + '</p>' : '') +
+        (hcn ? '<p class="center small">' + esc(t('home.copies', { n: fmt(hcn) })) + '</p>' : '') +
+        (un0 ? '<p class="center small up">' + esc(un0) + '</p>' : ''), 'home');
       IAA.join(); return;
     }
     if (a === 'openChest') { openChest(); return; }
@@ -2756,6 +3508,9 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       else if (e.k === 'dailyDone') { toast(e.first ? t('toast.dailyFirst', { name: L.itemName(e.reward.item) }) : t('toast.dailyAgain'), 3600); dirty = true; IAR.reset(); }
       else if (e.k === 'dailyEnd') { toast(t('toast.dailyEnd', { n: e.reached + 1 }), 3200); dirty = true; IAR.reset(); }
       else if (e.k === 'trained') { dirty = true; }
+      else if (e.k === 'bond') { if (e.story) toast(t('toast.bondStory', { name: nm(H(e.id)), n: fmt(e.lv) }), 3200); else if (e.lv % 5 === 0) toast(t('toast.bond', { name: nm(H(e.id)), n: fmt(e.lv) }), 2400); dirty = true; }
+      else if (e.k === 'copies') { if (e.got && e.got.length) toast(t('toast.copies', { names: e.got.map(function (x) { return nm(H(x.id)) + ' +' + x.n; }).join(', ') }), 2600); dirty = true; }
+      else if (e.k === 'badge') { toast(t('toast.badge', { season: seasonLook().name }), 3600); IAA.chest(); dirty = true; }
     });
     if (dirty) { sheetDirty = true; hud(); dots(); checkMilestones(); }
     if ((joinQ.length || starQ.length) && !open) nextOverlay();
@@ -2811,6 +3566,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   // ---------------------------------------------------------------- settings and backup
   function openSettings() {
     $('optSound').checked = d.sound; $('optFast').checked = d.speed === 2; $('optMotion').checked = d.reduce; $('optSell').checked = d.autoSell; $('ioMsg').textContent = '';
+    if ($('optNight')) { $('optNight').checked = d.nightOn !== false; $('rowNight').classList.toggle('hidden', !IA.nightsOpen(d)); }
     applyLang(); show('ovSettings');
   }
   function exportBackup() {
@@ -2847,6 +3603,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     $('optFast').addEventListener('change', function () { d.speed = $('optFast').checked ? 2 : 1; save(); });
     $('optMotion').addEventListener('change', function () { d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });
     $('optSell').addEventListener('change', function () { d.autoSell = $('optSell').checked; save(); });
+    if ($('optNight')) $('optNight').addEventListener('change', function () { d.nightOn = $('optNight').checked; save(); });
     $('btnExport').addEventListener('click', exportBackup);
     $('btnImport').addEventListener('click', function () { $('fileImport').click(); });
     $('fileImport').addEventListener('change', function () { var f = $('fileImport').files && $('fileImport').files[0]; if (f) importBackup(f); });
@@ -2863,6 +3620,11 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     IAR.setReduce(calm);
   }
 
+  // ask the browser once to keep this game's save when space runs low (no prompt in most browsers; the answer does not matter)
+  function askPersist() {
+    if (d.persist) return; d.persist = true; save();
+    try { var st = root.navigator && root.navigator.storage; if (st && st.persist) { var p = st.persist(); if (p && p.catch) p.catch(function () { }); } } catch (e) { }
+  }
   function boot() {
     var now = Date.now();
     if (!d.created) d.created = now;
@@ -2872,7 +3634,8 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     Object.keys(d.heroes).forEach(function (id) { lastLv[id] = d.heroes[id].lv; });
     IAR.init($('scene')); IAA.set(d.sound); setMotionClass();
     wire(); applyLang(); hud(); dots(); save();
-    if (!d.started) show('ovTitle'); else if (s) showAway(s); else show(null);
+    if (IAR.setSeasonLook) IAR.setSeasonLook(seasonLook().kind);
+    if (!d.started) show('ovTitle'); else { askPersist(); if (s) showAway(s); else show(null); }
     if (root.requestAnimationFrame) root.requestAnimationFrame(loop);
   }
   boot();

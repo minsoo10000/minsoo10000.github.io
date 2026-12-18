@@ -26,6 +26,7 @@
   <div class="stage">
     <canvas id="scene" width="360" height="210" aria-hidden="true"></canvas>
     <button id="ember" class="emberBtn hidden" data-ta="aria.ember" aria-label="반짝이는 불씨"><span></span></button>
+    <button id="autoChip" class="autoChip autoGlow on" data-act="auto"></button>
     <div id="dailyTag" class="dailyTag hidden"></div>
     <button class="leave round hidden" id="btnLeaveDaily" data-act="leaveDaily" data-ta="aria.close" aria-label="닫기">✕</button>
   </div>
@@ -56,6 +57,8 @@
       <canvas id="titleScene" width="320" height="200" aria-hidden="true"></canvas>
       <h1 data-t="app.title">모닥불 원정대</h1>
       <p data-t="title.tag"></p>
+      <p class="titleWeek" id="titleWeek"></p>
+      <p class="titleSeason" id="titleSeason"></p>
       <button class="big ready go" data-act="start" data-t="title.go">출발!</button>
       <div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div>
     </div>
@@ -76,6 +79,7 @@
     <label class="opt"><input type="checkbox" id="optFast"> <span data-t="set.fast">두 배 빠르게</span></label>
     <label class="opt"><input type="checkbox" id="optMotion"> <span data-t="set.motion">움직임 줄이기</span></label>
     <label class="opt"><input type="checkbox" id="optSell"> <span data-t="set.sell">자동 판매</span></label>
+    <label class="opt hidden" id="rowNight"><input type="checkbox" id="optNight"> <span data-t="set.night">밤 모습</span></label>
     <h3 data-t="set.backup">저장 백업</h3>
     <p class="small" data-t="set.backupNote"></p>
     <div class="row"><button class="ghost" id="btnExport" data-t="set.export">파일로 저장</button><button class="ghost" id="btnImport" data-t="set.import">파일 불러오기</button></div>
@@ -85,6 +89,7 @@
   </div></section>
   <div id="toast" class="toast hidden" role="status"></div>
 </div>
+<script src="../season.js"></script>
 <script src="../ads-config.js"></script>
 <script>/*JS*/</script>
 </body>
