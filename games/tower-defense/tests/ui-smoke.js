@@ -12,7 +12,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   let exe = process.env.CHROME_PATH, args = process.env.CI ? ['--no-sandbox'] : [];
   if (!exe) { const c = require('@sparticuz/chromium'); exe = await c.executablePath(); args = c.args; }
-  const browser = await pp.launch({ executablePath: exe, args, headless: true });
+  const browser = await pp.launch({ executablePath: exe, args, headless: true, timeout: 120000 });
   const errors = [];
   async function page(vp) {
     const pg = await browser.newPage();

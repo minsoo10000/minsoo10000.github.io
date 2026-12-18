@@ -25,7 +25,7 @@ const server = http.createServer((req, res) => {
   const base = 'http://127.0.0.1:' + server.address().port + '/games/';
   let exe = process.env.CHROME_PATH, args = process.env.CI ? ['--no-sandbox'] : [];
   if (!exe) { const c = require('@sparticuz/chromium'); exe = await c.executablePath(); args = c.args; }
-  const browser = await pp.launch({ executablePath: exe, args, headless: true });
+  const browser = await pp.launch({ executablePath: exe, args, headless: true, timeout: 120000 });
   const pg = await browser.newPage();
   const errors = [];
   pg.on('pageerror', e => errors.push(e.message));
