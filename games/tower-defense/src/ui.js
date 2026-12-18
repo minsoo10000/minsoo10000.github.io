@@ -275,7 +275,7 @@
     chip.style.setProperty('--sa', s.palette && s.palette.accent || '#e8a23c');
     $('seaName').textContent = seaName(s);
     $('seaGift').textContent = seaGift(s);
-    var more = s.daysLeft > 0 ? t('sea.left', { n: N(s.daysLeft + 1) }) : t('sea.lastDay');
+    var more = s.daysLeft > 0 ? t('sea.left', { n: N(s.daysLeft) }) : t('sea.lastDay');
     var best = prog.sea && prog.sea[s.seasonKey];
     if (best >= 0) more += ' · ' + t('sea.best', { s: stageText(LG.stageAt(best)) });
     $('seaMore').textContent = more;
@@ -439,6 +439,7 @@
     G.tut = first ? 0 : -1;
     showTip();
     $('hStage').textContent = st.adv ? stageText(st.map) : st.week ? t('title.weekly') : t('title.daily');
+    $('wpStage').textContent = $('hStage').textContent; // narrow phones show the stage here instead of the top bar
     if (st.wave > 0) toast(t('resume', { n: st.wave }));
     saveRun();
     G.last = 0;
@@ -458,7 +459,7 @@
     var w = wrap.clientWidth - 12, h = wrap.clientHeight - 8;
     var T = Math.max(20, Math.floor(Math.min(w / LG.COLS, h / LG.ROWS)));
     G.r.resize(T, Math.min(2.5, root.devicePixelRatio || 1));
-    $('tip').style.top = '8px';
+    placeTip();
   }
 
   // Waves start by themselves (unless turned off in settings): a short countdown once the last wave has fully
@@ -808,6 +809,7 @@
     G.readyKey = key;
     box.innerHTML = '';
     box.classList.toggle('on', !!(list.length || near));
+    document.body.classList.toggle('readyOn', box.classList.contains('on')); // the toast moves up so it never covers the strip
     if (list.length) {
       box.appendChild(el('span', 'rlabel', t('game.ready')));
       list.slice(0, 3).forEach(function (c) {
@@ -1093,7 +1095,7 @@
       if (r.ok) {
         G.hand = -1; G.handKey = ''; G.dirty = true;
         if (navigator.vibrate) try { navigator.vibrate(12); } catch (e2) { /* */ }
-        if (G.tut === 1) { G.tut = 2; showTip(); }
+        if (G.tut === 1) { G.tut = 2; showTip(); } else placeTip();
         saveRun();
       }
       return;
@@ -1120,7 +1122,21 @@
     $('tipText').innerHTML = t('tip.' + G.tut);
     $('tipOk').style.display = G.tut === 3 ? '' : 'none';
     tip.classList.add('on');
+    placeTip();
     G.dirty = true;
+  }
+  // The lesson card sits over the top of the board; on a phone that hides the top rows. When more lanterns
+  // stand under it than under the same strip at the bottom, it moves down (just above the ready strip).
+  function placeTip() {
+    var tip = $('tip'), board = $('board'), wrap = $('boardWrap');
+    if (!tip || !G.st || !G.r || !tip.classList.contains('on')) { if (tip) { tip.style.top = '8px'; tip.style.bottom = ''; } return; }
+    var T = G.r.T, b = board.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+    var h = tip.offsetHeight || 80, rows = Math.ceil((h + 8 - (b.top - w.top)) / T), top = 0, bottom = 0;
+    for (var i = 0; i < G.st.towers.length; i++) { var y = G.st.towers[i].y; if (y < rows) top++; if (y >= LG.ROWS - rows - 1) bottom++; }
+    var down = top > bottom;
+    tip.style.top = down ? 'auto' : '8px';
+    tip.style.bottom = down ? '52px' : '';
+    tip.classList.toggle('low', down);
   }
   function endTut() { G.tut = -1; prog.tutorial = true; saveProg(); showTip(); }
 

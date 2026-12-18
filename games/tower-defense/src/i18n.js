@@ -280,9 +280,30 @@
   }
 
   // ---------------------------------------------------------------- the API
-  function fill(s, v) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? v[k] : m; }); }
+  // Korean particles that follow a filled-in word change with its last sound: 불씨 싹과, 별빛 등불과; ★2가, ★3이.
+  // A string may be written with either form ('{a}와', '{a}과'); fill() picks the right one for the word.
+  var JOSA = { '을': ['을', '를'], '를': ['을', '를'], '이': ['이', '가'], '가': ['이', '가'], '은': ['은', '는'], '는': ['은', '는'], '과': ['과', '와'], '와': ['과', '와'], '으로': ['으로', '로'], '로': ['으로', '로'] };
+  var DIGIT_FINAL = { '0': 1, '1': 8, '2': 0, '3': 1, '4': 0, '5': 0, '6': 1, '7': 8, '8': 8, '9': 0 }; // 영 일 이 삼 사 오 육 칠 팔 구
+  function finalOf(word) {
+    var w = String(word).replace(/[\s)\]'"’”.!?]+$/, ''), c = w.charAt(w.length - 1), code = c.charCodeAt(0);
+    if (code >= 0xAC00 && code <= 0xD7A3) return (code - 0xAC00) % 28; // 0 = no final sound, 8 = ㄹ
+    if (DIGIT_FINAL[c] != null) return DIGIT_FINAL[c];
+    return -1; // unknown (latin letters, symbols): keep what the string says
+  }
+  function particle(word, p) {
+    var f = finalOf(word), pair = JOSA[p];
+    if (!pair || f < 0) return p;
+    if (pair[0] === '으로') return (f === 0 || f === 8) ? '로' : '으로';
+    return f ? pair[0] : pair[1];
+  }
+  function fill(s, v) {
+    return String(s).replace(/\{(\w+)\}(으로|로|을|를|이|가|은|는|과|와)?/g, function (m, k, p) {
+      if (!(v && v[k] != null)) return m;
+      return String(v[k]) + (p ? particle(v[k], p) : '');
+    });
+  }
   var I = {
-    KEY: KEY, LANGS: LANGS, S: S, EN: EN, detect: detect, num: num,
+    KEY: KEY, LANGS: LANGS, S: S, EN: EN, detect: detect, num: num, particle: particle,
     lang: stored() || detect(browserLangs()),
     set: function (l) {
       if (LANGS.indexOf(l) < 0) return I.lang;
