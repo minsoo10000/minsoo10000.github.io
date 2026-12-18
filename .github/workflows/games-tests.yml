@@ -20,6 +20,9 @@ jobs:
       - name: Logic, save and share-code tests (no packages)
         working-directory: games/tower-defense
         run: npm test
+      - name: 모닥불 원정대 logic, idle and save tests (no packages)
+        working-directory: games/idle-adventure
+        run: npm test
   browser:
     runs-on: ubuntu-latest
     steps:

@@ -31,7 +31,7 @@ const server = http.createServer((req, res) => {
   pg.on('pageerror', e => errors.push(e.message));
   await pg.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await pg.goto(base, { waitUntil: 'networkidle0' });
-  ok(await pg.$$eval('a.g', l => l.length) === 2, 'hub lists two games');
+  ok(await pg.$$eval('a.g', l => l.length) === 3, 'hub lists the three released games');
   ok((await pg.$eval('#today', e => e.textContent)).includes('오늘의 도전'), "hub shows today's challenge");
   ok(await pg.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; }), 'service worker active');
   const man = await pg.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
@@ -50,7 +50,7 @@ const server = http.createServer((req, res) => {
   // a long list: 30 games get category chips, search and a 2-column grid on a phone
   const many = await pg.evaluate(() => {
     const cats = ['전략', '퍼즐', '아케이드', '휴식'];
-    const list = window.GAMES.filter(g => !g.soon).concat(Array.from({ length: 28 }, (_, i) => ({ id: 'g' + i, name: '시험 게임 ' + i, href: 'tower-defense/index.html', cat: cats[i % 4], tag: '한 줄 설명', color: '#6cf', keys: [] })), [{ id: 's1', name: '다음 게임', tag: '곧', soon: true }]);
+    const list = window.GAMES.filter(g => !g.soon).concat(Array.from({ length: 30 - window.GAMES.filter(g => !g.soon).length }, (_, i) => ({ id: 'g' + i, name: '시험 게임 ' + i, href: 'tower-defense/index.html', cat: cats[i % 4], tag: '한 줄 설명', color: '#6cf', keys: [] })), [{ id: 's1', name: '다음 게임', tag: '곧', soon: true }]);
     Hub.render(list);
     const cols = getComputedStyle(document.getElementById('list')).gridTemplateColumns.split(' ').length;
     return { cards: document.querySelectorAll('#list a.g').length, chips: !document.getElementById('chips').hidden, q: !document.getElementById('q').hidden, cols, wide: document.documentElement.scrollWidth > innerWidth };
@@ -71,18 +71,20 @@ const server = http.createServer((req, res) => {
   ok((await pg.title()).includes('게임 상자'), 'hub opens offline');
   await pg.goto(base + 'tower-defense/index.html', { waitUntil: 'domcontentloaded' }); await wait(500);
   ok(await pg.evaluate(() => typeof LGUI === 'object' && document.getElementById('title').classList.contains('on')), 'lantern garden opens offline');
+  await pg.goto(base + 'idle-adventure/index.html', { waitUntil: 'domcontentloaded' }); await wait(500);
+  ok(await pg.evaluate(() => !!document.getElementById('scene') && document.title.includes('모닥불 원정대')), 'campfire company opens offline');
   await pg.setOfflineMode(false);
 
   // backup from the hub covers every game key on this site
   await pg.goto(base, { waitUntil: 'domcontentloaded' });
-  await pg.evaluate(() => { localStorage.setItem('diceDungeon.v1', '{"best":3}'); localStorage.setItem('lantern-garden:v1', '{"stars":{"0":2}}'); });
+  await pg.evaluate(() => { localStorage.setItem('diceDungeon.v1', '{"best":3}'); localStorage.setItem('lantern-garden:v1', '{"stars":{"0":2}}'); localStorage.setItem('idle-adventure:v1', '{"best":12}'); });
   const cdp = await pg.target().createCDPSession();
   const dl = fs.mkdtempSync('/tmp/hubdl-');
   await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
   await pg.click('#bk'); await wait(800);
   const files = fs.readdirSync(dl);
   const bk = files.length ? JSON.parse(fs.readFileSync(path.join(dl, files[0]), 'utf8')) : null;
-  ok(bk && bk.app === 'games-box' && bk.data['diceDungeon.v1'] && bk.data['lantern-garden:v1'] && bk.data['games-box:recent'], 'hub backup file holds both games and the recent list');
+  ok(bk && bk.app === 'games-box' && bk.data['diceDungeon.v1'] && bk.data['lantern-garden:v1'] && bk.data['idle-adventure:v1'] && bk.data['games-box:recent'], 'hub backup file holds every game and the recent list');
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close(); server.close();
   console.log(`\n${pass} passed, ${fail} failed`);

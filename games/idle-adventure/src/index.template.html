@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b2236">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="모닥불 원정대 — 동료를 모아 던전을 알아서 도는 느긋한 방치형 모험. 창을 닫아도 원정대는 모험을 계속해요.">
+<title>모닥불 원정대 · Campfire Company</title>
+<meta name="claude:search" content="방치형 모험 게임. 동료 원정대가 몰려오는 몬스터와 우두머리와 알아서 싸우고, 금화로 동료를 키우고 장비를 입히고, 지역을 넘어가며 새 동료 16명을 만난다. 창을 닫아도 최대 8시간 동안 모험이 이어진다. 오늘의 던전, 캠프 강화, 도감과 기록.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232b2236'/%3E%3Crect x='16' y='46' width='32' height='6' rx='3' fill='%238a5a2a'/%3E%3Cellipse cx='32' cy='36' rx='11' ry='14' fill='%23ffa53c'/%3E%3Cellipse cx='32' cy='40' rx='6' ry='8' fill='%23ffe08a'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="where"><b id="hFloor"></b><span id="hWave" class="small"></span></div>
+    <div class="money"><span class="gold" id="hGold">0</span><span class="ember" id="hEmber">0</span><button class="icon" id="btnSettings" aria-label="설정">⚙</button></div>
+  </header>
+  <div class="stage"><canvas id="scene" width="360" height="210" aria-label="원정대의 전투"></canvas>
+    <div id="dailyTag" class="dailyTag hidden"></div>
+  </div>
+  <div class="ctl">
+    <button class="pill" id="btnAuto"></button>
+    <button class="pill hidden" id="btnRetry"></button>
+    <button class="pill hidden" id="btnLeaveDaily">오늘의 던전 그만두기</button>
+    <span class="small" id="hPower"></span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button data-tab="party" class="on">원정대</button>
+    <button data-tab="bag">가방 <i id="bagDot"></i></button>
+    <button data-tab="map">지도 <i id="mapDot"></i></button>
+    <button data-tab="camp">캠프 <i id="campDot"></i></button>
+    <button data-tab="codex">도감</button>
+  </nav>
+  <main id="panel"></main>
+
+  <section id="ovAway" class="overlay"><div class="sheet" id="awayBody"></div></section>
+  <section id="ovJoin" class="overlay"><div class="sheet" id="joinBody"></div></section>
+  <section id="ovHero" class="overlay"><div class="sheet" id="heroBody"></div></section>
+  <section id="ovPick" class="overlay"><div class="sheet" id="pickBody"></div></section>
+  <section id="ovTut" class="overlay"><div class="sheet">
+    <h2>모닥불 원정대</h2>
+    <p>원정대는 <b>알아서 싸워요</b>. 지켜보기만 해도 돼요.</p>
+    <ul class="tips">
+      <li><b>금화</b>로 동료를 키우고, 상자에서 나온 <b>장비</b>를 입혀요.</li>
+      <li>층을 넘어가면 <b>새 동료</b>를 만나요. 같은 고향이나 잘 맞는 역할끼리 모이면 <b>짝 효과</b>가 생겨요.</li>
+      <li>져도 괜찮아요. 한 층 아래에서 힘을 기른 뒤 다시 도전해요.</li>
+      <li>창을 닫아도 원정대는 <b>최대 8시간</b> 동안 모험을 계속해요.</li>
+    </ul>
+    <button class="big" id="btnTutOk">출발</button>
+  </div></section>
+  <section id="ovSettings" class="overlay"><div class="sheet">
+    <h2>설정</h2>
+    <label class="opt"><input type="checkbox" id="optSound"> 소리</label>
+    <label class="opt"><input type="checkbox" id="optFast"> 2배 빠르게 보기</label>
+    <label class="opt"><input type="checkbox" id="optMotion"> 움직임 줄이기</label>
+    <label class="opt"><input type="checkbox" id="optSell"> 평범한 장비는 바로 금화로 바꾸기</label>
+    <h3>기록 옮기기</h3>
+    <p class="small">기록은 이 브라우저에만 있어요. 백업 파일로 다른 기기에 옮길 수 있어요.</p>
+    <div class="row"><button class="ghost" id="btnExport">백업 받기</button><button class="ghost" id="btnImport">백업 불러오기</button></div>
+    <input type="file" id="fileImport" accept=".json,application/json" class="hidden">
+    <p class="small" id="ioMsg"></p>
+    <p class="small" id="hubLink"></p>
+    <button class="big" id="btnSetClose">닫기</button>
+  </div></section>
+  <div id="toast" class="toast hidden"></div>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>
