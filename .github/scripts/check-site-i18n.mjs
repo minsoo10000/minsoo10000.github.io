@@ -97,6 +97,7 @@ for (const [file, p] of pages) {
   }
   if (p.lang !== 'ja' && (kana.test(p.visibleText.replace(/<a [^>]*hreflang="ja"[^>]*>[^<]*<\/a>/g, '')) || kana.test(p.codeStrings)))
     fail(f, `Japanese text left on a ${p.lang} page`);
+  if (/민수|minsu|ミンス/i.test(p.s)) fail(f, 'personal name (민수 / Minsu) is on the page');
   if (p.lang === 'ko' && !hangul.test(p.title + p.description)) fail(f, 'Korean page has no Korean title or description');
 }
 
