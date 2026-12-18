@@ -99,6 +99,7 @@ dialog::backdrop{background:rgba(60,35,15,.45)}
 .pops{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:10px}
 .pops .st{flex:0 1 112px;background:#fff1d6;animation:press .7s cubic-bezier(.2,.9,.3,1.3) both}
 .pops .st svg{width:64px;height:64px}
+.pops .st.still{animation:none}
 .pops .more{flex:none;font-weight:900;color:var(--muted)}
 .pb{display:flex;justify-content:center;gap:8px}
 .ok{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#7b6be0;color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
@@ -206,7 +207,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     <p id="msg" role="status" aria-live="polite"></p>
   </div>
 </div>
-<footer class="wrap"><span id="foot">폰에서도 컴퓨터에서도 돼요. 한 번 열면 인터넷 없이도 할 수 있어요.</span> · v2026.12.18k</footer>
+<footer class="wrap"><span id="foot">폰에서도 컴퓨터에서도 돼요. 한 번 열면 인터넷 없이도 할 수 있어요.</span> · v2026.12.18l</footer>
 <dialog id="bookDlg" aria-labelledby="bookDlgHead"><div class="dlg">
   <div class="dlg-top"><h3 id="bookDlgHead">게임 상자 수첩</h3><button type="button" class="x" id="bookX" aria-label="닫기">×</button></div>
   <p class="ttl" id="bookTtl"></p><div id="bookRows"></div><p class="note" id="bookNote"></p>
@@ -312,14 +313,21 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     const have = seen(), fresh = SB.earned(read).filter(id => !have[id] && STAMPS.some(s => s.id === id && stampGame(s)));
     if (fresh.length) {
       fresh.forEach(id => { have[id] = day; }); write(HK.stamps, have);
-      const list = fresh.map(id => STAMPS.find(s => s.id === id)), SHOW = 3;
-      $('newHead').textContent = fresh.length > 1 ? t('newHeadMany', { n: fresh.length }) : t('newHead');
-      $('pops').innerHTML = list.slice(0, SHOW).map((s, i) => sCell(s, day).replace('class="st"', `class="st" style="animation-delay:${(i * .22).toFixed(2)}s"`)).join('') +
-        (list.length > SHOW ? `<span class="more">${esc(t('newMore', { n: list.length - SHOW }))}</span>` : '');
+      popList = fresh.map(id => STAMPS.find(s => s.id === id));
+      drawPop(true);
       $('newPop').hidden = false;
     }
     drawBook();
     return fresh;
+  }
+  // the new-stamp card keeps what it showed, and is redrawn in the new language when the language changes
+  let popList = [];
+  function drawPop(animate) {
+    if (!popList.length) return;
+    const SHOW = 3, n = popList.length;
+    $('newHead').textContent = n > 1 ? t('newHeadMany', { n }) : t('newHead');
+    $('pops').innerHTML = popList.slice(0, SHOW).map((s, i) => animate ? sCell(s, day).replace('class="st"', `class="st" style="animation-delay:${(i * .22).toFixed(2)}s"`) : sCell(s, day).replace('class="st"', 'class="st still"')).join('') +
+      (n > SHOW ? `<span class="more">${esc(t('newMore', { n: n - SHOW }))}</span>` : '');
   }
   $('book').onclick = () => { drawBook(); openDlg($('bookDlg')); };
   $('bookX').onclick = () => closeDlg($('bookDlg'));
@@ -388,7 +396,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     $('chips').innerHTML = showChips ? [''].concat(cats).map(c => `<button type="button" data-c="${esc(c)}">${esc(c ? I.cat(lang, c) : t('allChip'))}</button>`).join('') : '';
     if (!showChips) cat = ''; if (!showQ) query = '';
     draw();
-    drawSeason(); drawBook(); drawNudge();
+    drawSeason(); drawBook(); drawNudge(); if (!$('newPop').hidden) drawPop(false);
   }
   function setLang(l) { if (l === lang || I.LANGS.indexOf(l) < 0) return; lang = l; I.set(l); render(source); }
   $('langs').onclick = e => { const b = e.target.closest('button[data-l]'); if (b) setLang(b.dataset.l); };
