@@ -1,0 +1,16 @@
+{
+  "name": "작은 게임 상자",
+  "short_name": "게임 상자",
+  "description": "브라우저에서 바로 하는 작은 게임 모음. 한 번 열면 인터넷 없이도 돼요.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1420",
+  "theme_color": "#0d1420",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
