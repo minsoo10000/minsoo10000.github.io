@@ -6,7 +6,7 @@
   var $ = function (id) { return doc.getElementById(id); };
   var t = I.t, N = function (n) { return I.num(n); };
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
-  var RULES = 4;
+  var RULES = 5;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -208,7 +208,7 @@
 
   // ------------------------------------------------------------ a friend's code
   function verifyCode(text) {
-    var m = /LG[1234]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
+    var m = /LG[1-5]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
     var out = $('vOut'), go = $('vPlay');
     go.style.display = 'none'; G.challenge = null;
     if (!m) { out.textContent = t('vf.none'); return; }
@@ -475,8 +475,13 @@
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i];
       if (e.k === 'wave') {
-        banner(t('wave.n', { n: e.n }), e.boss ? t('wave.boss') : st.rival && st.wave === st.rival.s + 1 ? t('wave.friend') : st.daily ? t('wave.daily') : st.week ? t('wave.weekly') : stageText(st.map) + ' · ' + I.map(st.map).name);
+        var tw5 = e.mod ? I.twist(e.mod) : null;
+        banner(t('wave.n', { n: e.n }), e.tier === 'boss' ? t('wave.bigBoss') : e.tier === 'mini' ? t('wave.mini') : tw5 ? tw5.name + ' · ' + tw5.desc : e.boss ? t('wave.boss') : st.rival && st.wave === st.rival.s + 1 ? t('wave.friend') : st.daily ? t('wave.daily') : st.week ? t('wave.weekly') : stageText(st.map) + ' · ' + I.map(st.map).name);
         sfx(e.boss ? 'boss' : 'wave'); G.dirty = true;
+      } else if (e.k === 'bossIn') {
+        banner(t('wave.bossIn', { name: I.enemy(e.type).name }), t(e.tier === 'boss' ? 'wave.tagBoss' : 'wave.tagMini'));
+        if (navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (x) { /* */ }
+        G.dirty = true;
       } else if (e.k === 'clear') {
         if (!st.result) banner(t('wave.clear', { n: e.n }), t('wave.gold', { n: N(e.gold) }));
         sfx('clear'); G.dirty = true; saveRun();
@@ -564,6 +569,11 @@
       var list = $('wpList'); list.innerHTML = '';
       var pv = LG.wavePreview(st, n), news = LG.newTypesIn(st, n);
       if (pv) {
+        // shadows only the newer rules bring are new the first time this player meets them
+        pv.forEach(function (g) { if ((g.type === 'wisp' || g.type === 'guard') && !(prog.foes && prog.foes[g.type]) && news.indexOf(g.type) < 0) news.push(g.type); });
+        var twi = LG.waveMod(st, n), tier = LG.waveTier(st, n);
+        if (tier) { var tc = el('button', 'foe twist boss', esc(t(tier === 'boss' ? 'wave.tagBoss' : 'wave.tagMini'))); tc.onclick = function () { toast(t(tier === 'boss' ? 'wave.bigBoss' : 'wave.mini')); }; list.appendChild(tc); }
+        else if (twi) { var tx = I.twist(twi.id), mc = el('button', 'foe twist', esc(tx.name)); mc.dataset.twist = twi.id; mc.onclick = function () { toast(tx.name + ' · ' + tx.desc); }; list.appendChild(mc); }
         pv.forEach(function (g) {
           var chip = el('button', 'foe' + (news.indexOf(g.type) >= 0 && g.type !== 'blot' ? ' new' : ''));
           chip.appendChild(icon('enemy', g.type, 24));
@@ -573,7 +583,11 @@
         });
         $('wpLabel').textContent = t('wave.next', { n: N(n) }) + (st.endless ? '' : t('wave.of', { n: tw }));
         news = news.filter(function (x) { return x !== 'blot'; });
-        if (news.length) toastLater(t('wave.newFoe', { list: news.map(function (x) { return I.enemy(x).name; }).join(', ') }));
+        if (news.length) {
+          toastLater(t('wave.newFoe', { list: news.map(function (x) { return I.enemy(x).name; }).join(', ') }));
+          if (!prog.foes) prog.foes = {};
+          news.forEach(function (x) { if (x === 'wisp' || x === 'guard') prog.foes[x] = LG.dayKey(); }); saveProg();
+        }
       } else { $('wpLabel').textContent = t('wave.last'); }
     }
     // call button

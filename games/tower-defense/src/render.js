@@ -4,7 +4,7 @@
   var LG = root.LG;
   var TAU = Math.PI * 2;
 
-  var EYE = { blot: '#ffe066', dart: '#ff9d5c', shell: '#d8e0e8', moth: '#e0b0ff', split: '#7cf0c0', mite: '#7cf0c0', mender: '#8be08b', brute: '#ff6b6b', lord: '#ff3b6b' };
+  var EYE = { blot: '#ffe066', dart: '#ff9d5c', shell: '#d8e0e8', moth: '#e0b0ff', split: '#7cf0c0', mite: '#7cf0c0', mender: '#8be08b', brute: '#ff6b6b', lord: '#ff3b6b', wisp: '#9ff3ff', guard: '#8fc8ff' };
   var GLOWC = { spark: '#ffb347', mortar: '#ffcf8a', frost: '#8fd8ff', needle: '#fff7c0', lens: '#ffe066', hive: '#ffcf3f' };
 
   function srand(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -293,6 +293,12 @@
     if (type === 'lord') {
       g.globalCompositeOperation = 'lighter'; drawGlow(g, '#8a3cff', x, y, r * 2.4, 0.5 + Math.sin(time * 3) * 0.15); g.globalCompositeOperation = 'source-over';
     }
+    if (type === 'wisp') {
+      g.globalCompositeOperation = 'lighter';
+      drawGlow(g, '#5fe0ff', x, y, r * 2.2, 0.55 + Math.sin(time * 9 + wob) * 0.15);
+      if (!o.icon) for (var tw = 1; tw <= 3; tw++) { drawGlow(g, '#3fb8ff', x - dx * r * tw * 0.8, y - dy * r * tw * 0.8, r * (1.2 - tw * 0.25), 0.3 / tw); }
+      g.globalCompositeOperation = 'source-over';
+    }
     // body blob
     var pts = 12;
     g.beginPath();
@@ -303,7 +309,7 @@
       if (i) g.lineTo(px, py); else g.moveTo(px, py);
     }
     var bg = g.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r * 1.1);
-    var rim = { blot: '#4a2a6a', dart: '#6a2a3a', shell: '#3a4048', moth: '#4a2a6a', split: '#1f5a4a', mite: '#1f5a4a', mender: '#2a5a3a', brute: '#6a1f2a', lord: '#4a1f6a' }[type];
+    var rim = { blot: '#4a2a6a', dart: '#6a2a3a', shell: '#3a4048', moth: '#4a2a6a', split: '#1f5a4a', mite: '#1f5a4a', mender: '#2a5a3a', brute: '#6a1f2a', lord: '#4a1f6a', wisp: '#1f6a7a', guard: '#24406a' }[type];
     bg.addColorStop(0, rim); bg.addColorStop(0.6, '#170e22'); bg.addColorStop(1, '#0a0610');
     g.fillStyle = bg; g.fill();
     if (type === 'shell') {
@@ -349,6 +355,14 @@
       g.fillStyle = 'rgba(143,216,255,0.28)'; circ(g, x, y, r * 1.05); g.fill();
       g.fillStyle = '#e6f8ff';
       for (k = 0; k < 3; k++) { var sa = time * 2 + k * 2.1; circ(g, x + Math.cos(sa) * r, y + Math.sin(sa) * r * 0.8, Math.max(1, r * 0.1)); g.fill(); }
+    }
+    if (type === 'guard') {
+      var sf = o.icon ? 1 : o.shFrac || 0;
+      if (sf > 0) {
+        g.strokeStyle = 'rgba(143,200,255,' + (0.35 + sf * 0.5) + ')'; g.lineWidth = Math.max(1.5, r * 0.22);
+        g.beginPath(); g.arc(x, y, r * 1.28, -Math.PI / 2 - Math.PI * sf, -Math.PI / 2 + Math.PI * sf); g.stroke();
+        g.fillStyle = 'rgba(143,200,255,' + (0.08 + sf * 0.12) + ')'; circ(g, x, y, r * 1.28); g.fill();
+      }
     }
     if (o.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + Math.min(0.7, o.flash * 6) + ')'; circ(g, x, y, r * 1.02); g.fill(); }
     if (o.hpFrac != null && o.hpFrac < 1) {
@@ -481,6 +495,14 @@
           case 'coin': text(e.x, e.y - 0.4, '+' + e.gold, '#ffcf5a', 0.34, -0.7); burst(e.x, e.y - 0.2, 6, '#ffd84a', 1.5, 0.04, 0.5); break;
           case 'heal': ring(e.x, e.y, e.r, '#8be08b', 0.5, 0.04); break;
           case 'summon': ring(e.x, e.y, 1.0, '#c9a2ff', 0.5, 0.08); burst(e.x, e.y, 10, '#8a3cff', 2, 0.06, 0.5); break;
+          case 'bossIn':
+            ring(e.x, e.y, e.tier === 'boss' ? 3.2 : 2.2, e.tier === 'boss' ? '#c9a2ff' : '#ff8a8a', 0.9, 0.16);
+            ring(e.x, e.y, 1.2, '#ffffff', 0.5, 0.1);
+            burst(e.x, e.y, e.tier === 'boss' ? 36 : 20, e.tier === 'boss' ? '#8a3cff' : '#ff6b6b', 3, 0.1, 0.8);
+            shake(e.tier === 'boss' ? 14 : 8); self.white = Math.max(self.white || 0, e.tier === 'boss' ? 0.3 : 0.15); self.hold = Math.max(self.hold, 0.1);
+            sound && sound('boss');
+            break;
+          case 'shieldBreak': ring(e.x, e.y, 0.8, '#8fc8ff', 0.35, 0.08); burst(e.x, e.y, 8, '#8fc8ff', 2, 0.05, 0.4); break;
           case 'fire': var fd = LG.TOWERS[e.type]; sound && sound('fire_' + (fd && fd.look ? fd.look : e.type)); break;
           case 'combo':
             var cc = LG.COMBO_BY_ID[e.id], ccol = cc ? cc.color : '#ffffff';
@@ -610,7 +632,7 @@
         else if (it.ghost) { ctx.globalAlpha = 0.6; drawTower(ctx, it.ghost.type, 0, (it.ghost.x + 0.5) * T, (it.ghost.y + 0.5) * T, T, -1.2, time); ctx.globalAlpha = 1; }
       });
       function drawE(e) {
-        drawEnemy(ctx, e.type, e.x * T, e.y * T, T, time, { wob: e.wob, dx: e.dx, dy: e.dy, slow: e.slow > 0, flash: e.flash, hpFrac: e.hp / e.maxHp });
+        drawEnemy(ctx, e.type, e.x * T, e.y * T, T, time, { wob: e.wob, dx: e.dx, dy: e.dy, slow: e.slow > 0, flash: e.flash, hpFrac: e.hp / e.maxHp, shFrac: e.shMax ? e.sh / e.shMax : 0 });
       }
       st.enemies.forEach(function (e) { if (e.flying) drawE(e); });
 

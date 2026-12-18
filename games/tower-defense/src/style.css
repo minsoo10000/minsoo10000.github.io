@@ -128,6 +128,8 @@ button:disabled { cursor: default; }
 .foe canvas { width: 30px; height: 30px; }
 .foe.new::after { content: '!'; position: absolute; top: -7px; right: -4px; font-size: 10px; background: var(--red); color: #fff; border-radius: 6px; padding: 1px 4px; }
 .foe .air { font-size: 10px; color: var(--blue); }
+.foe.twist { padding: 3px 10px; color: #ffd27a; background: rgba(255, 190, 90, .14); border-color: rgba(255, 190, 90, .45); font-size: 13px; }
+.foe.twist.boss { color: #ffb0c0; background: rgba(255, 90, 120, .16); border-color: rgba(255, 110, 140, .55); }
 #callBtn { height: 52px; border-radius: 14px; font-size: 17px; font-weight: 800; background: linear-gradient(180deg, #ffd27a, #f29d38); color: #2b1a06; box-shadow: 0 4px 0 #a8631d; display: flex; align-items: center; justify-content: center; gap: 8px; }
 #callBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #a8631d; }
 #callBtn:disabled { background: rgba(255, 255, 255, .08); color: var(--muted); box-shadow: none; }

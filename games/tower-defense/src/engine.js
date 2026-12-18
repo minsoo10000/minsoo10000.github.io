@@ -5,9 +5,10 @@
   'use strict';
 
   var COLS = 9, ROWS = 14;
-  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1 };
+  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75 };
   // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
+  // 4 = random lanterns (LG4). 5 = short waves that grow denser, wave twists, new shadows, a boss every 5 waves (LG5).
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -204,9 +205,12 @@
     mite:   { name: '꼬맹이', hp: 12, speed: 1.4, armor: 0, bounty: 1, leak: 1, r: 0.15, gap: 0.3, desc: '갈래이 조각' },
     mender: { name: '땜쟁이', hp: 50, speed: 0.9, armor: 0, bounty: 9, leak: 1, r: 0.27, gap: 1.4, heal: 0.1, healR: 1.6, healCd: 2.2, desc: '주변 적을 치료해요' },
     brute:  { name: '덩치', hp: 420, speed: 0.55, armor: 3, bounty: 60, leak: 5, r: 0.44, gap: 3, boss: true, desc: '체력이 많은 중간 보스' },
-    lord:   { name: '어둠군주', hp: 1400, speed: 0.42, armor: 6, bounty: 200, leak: 10, r: 0.54, gap: 5, boss: true, slowCap: 0.3, summon: 'blot', summonN: 2, summonCd: 5, desc: '보스 — 졸개를 부르고 둔화에 강해요' }
+    lord:   { name: '어둠군주', hp: 1400, speed: 0.42, armor: 6, bounty: 200, leak: 10, r: 0.54, gap: 5, boss: true, slowCap: 0.3, summon: 'blot', summonN: 2, summonCd: 5, desc: '보스 — 졸개를 부르고 둔화에 강해요' },
+    // rules 5 only: they come in later waves in place of their older cousins
+    wisp:   { name: '도깨비불', hp: 22, speed: 1.9, armor: 0, bounty: 6, leak: 1, r: 0.21, gap: 0.5, flying: true, slowCap: 0, desc: '빠르게 날아오고 느려지지 않아요' },
+    guard:  { name: '방패벌레', hp: 55, speed: 0.8, armor: 0, bounty: 8, leak: 1, r: 0.3, gap: 1.0, shield: 0.9, desc: '방패가 먼저 막아요. 잠깐 안 맞으면 방패가 다시 차요' }
   };
-  var CODE = { b: 'blot', d: 'dart', s: 'shell', m: 'moth', p: 'split', h: 'mender', X: 'brute', L: 'lord' };
+  var CODE = { b: 'blot', d: 'dart', s: 'shell', m: 'moth', p: 'split', h: 'mender', X: 'brute', L: 'lord', w: 'wisp', g: 'guard' };
 
   // Map layouts. Path from waypoints (tile coords, axis-aligned). Deco chars:
   // T tree, R rock, W water, M mushroom, F flowers (buildable deco), . grass.
@@ -744,13 +748,78 @@
   }
   function totalWaves(st) { return st.endless ? Infinity : getMap(st.map).waves.length; }
 
+  // ---------------------------------------------------------------- rules 5: short, dense, varied waves
+  // Every wave spawns inside a short window (about 16-22 s), so later waves get denser instead of longer.
+  // From wave 3 most waves carry a twist that is shown before the wave; newer shadows replace their
+  // older cousins as the adventure goes on; every 5th wave brings a mini boss and every 10th a boss.
+  var WMOD = {
+    swift: { name: '빠른 무리', desc: '모두 30% 빨라요, 체력은 조금 낮아요', spd: 1.3, hp: 0.85 },
+    hard:  { name: '단단한 껍질', desc: '모두 갑옷 +3', arm: 3 },
+    swarm: { name: '떼 지어', desc: '1.5배 많이, 체력은 낮게', cnt: 1.5, hp: 0.6 },
+    rush:  { name: '몰아치기', desc: '다섯씩 한꺼번에 몰려와요', pack: 5 }
+  };
+  var WMOD_ROLL = [null, null, 'swift', 'hard', 'swarm', 'rush'];
+  var W5_UNLOCK = { wisp: { stage: 4, wave: 8 }, guard: { stage: 11, wave: 12 } };
+  function w5Window(n) { return 16 + Math.min(n, 10) * 0.6; }
+  function w5Open(st, type, n) {
+    var u = W5_UNLOCK[type], i = st.endless ? -1 : stageIndex(st.map);
+    return i >= 0 ? i >= u.stage : n >= u.wave;
+  }
+  // { groups, mod, tier } for wave n (1-based); the same every time for a map, wave and day
+  function wavePlan(st, n) {
+    var groups = waveGroups(st, n).map(function (g) { return { type: g.type, count: g.count }; });
+    if (!(st.rules >= 5)) return { groups: groups, mod: null, tier: groups.some(function (g) { return ENEMIES[g.type].boss; }) ? 'boss' : null };
+    var r = { rng: hashSeed('w5:' + st.map + ':' + n + ':' + (st.salt || '')) };
+    var gentle = st.endless && n <= 3;
+    groups.forEach(function (g) {
+      var roll = rand(r);
+      if (gentle) return;
+      if (g.type === 'dart' && roll < 0.5 && w5Open(st, 'wisp', n)) { g.type = 'wisp'; g.count = Math.max(2, Math.round(g.count * 0.8)); }
+      else if (g.type === 'moth' && roll < 0.3 && w5Open(st, 'wisp', n)) { g.type = 'wisp'; }
+      else if (g.type === 'shell' && roll < 0.5 && w5Open(st, 'guard', n)) { g.type = 'guard'; g.count = Math.max(2, Math.round(g.count * 1.2)); }
+      else if (g.type === 'blot' && roll < 0.2 && w5Open(st, 'guard', n)) { g.type = 'guard'; g.count = Math.max(2, Math.round(g.count * 0.5)); }
+    });
+    var hasBoss = groups.some(function (g) { return ENEMIES[g.type].boss; }), tier = null;
+    var big = st.endless || (stageOf(st.map) || { chapter: 9 }).chapter >= 4;
+    if (n % 10 === 0) { tier = 'boss'; if (!hasBoss) groups.unshift(big ? { type: 'lord', count: 1 } : { type: 'brute', count: 2 }); }
+    else if (n % 5 === 0) { tier = 'mini'; if (!hasBoss) groups.unshift({ type: 'brute', count: 1 }); }
+    else if (hasBoss) tier = groups.some(function (g) { return g.type === 'lord'; }) ? 'boss' : 'mini';
+    var mod = n >= 3 && !tier && !gentle ? WMOD_ROLL[Math.floor(rand(r) * WMOD_ROLL.length)] : null;
+    if (mod === 'swarm') groups.forEach(function (g) { if (!ENEMIES[g.type].boss) g.count = Math.ceil(g.count * WMOD.swarm.cnt); });
+    return { groups: groups, mod: mod, tier: tier };
+  }
+  function waveMod(st, n) { if (n > totalWaves(st)) return null; var p = wavePlan(st, n); return p.mod ? { id: p.mod, name: WMOD[p.mod].name, desc: WMOD[p.mod].desc } : null; }
+  function waveTier(st, n) { return n > totalWaves(st) ? null : wavePlan(st, n).tier; }
+  // spawn times for one wave under rules 5: groups run side by side inside the window
+  function schedule5(st, plan, n, t0, scale) {
+    var geo = mapGeo(st.map), W = w5Window(n), mod = plan.mod ? WMOD[plan.mod] : {}, out = [], pathRot = 0, gi = 0;
+    var bossAt = t0 + Math.min(4, W * 0.25);
+    plan.groups.forEach(function (g) {
+      var def = ENEMIES[g.type], cnt = st.mut && st.mut.count ? Math.ceil(g.count * st.mut.count) : g.count;
+      if (def.boss) {
+        for (var b = 0; b < cnt; b++) out.push({ at: bossAt + b * Math.min(2.5, W * 0.6 / cnt), type: g.type, path: pathRot++ % geo.paths.length, scale: bossSoft(st, def, scale), wave: n, boss: plan.tier || 'mini' });
+        return;
+      }
+      var gap = def.gap * (geo.paths.length > 1 ? 0.75 : 1), start = t0 + gi * 1.6, room = Math.max(3, W - gi * 1.6);
+      var pack = mod.pack || (n >= 6 && gi === 0 ? 3 : 1), packs = Math.ceil(cnt / pack);
+      var span = Math.min((cnt - 1) * gap, room);
+      var pg = packs > 1 ? Math.max(0.05, span / (packs - 1)) : 0;
+      for (var i = 0; i < cnt; i++) {
+        var k = Math.floor(i / pack), j = i % pack;
+        out.push({ at: start + k * pg + j * 0.14, type: g.type, path: pathRot++ % geo.paths.length, scale: scale * (mod.hp || 1), wave: n, spd: mod.spd, arm: mod.arm });
+      }
+      gi++;
+    });
+    return out.map(function (q, i) { q.i = i; return q; }).sort(function (a, b) { return a.at - b.at || a.i - b.i; }).map(function (q) { delete q.i; return q; });
+  }
+
   function hpScale(st, n) {
     var m = getMap(st.map);
     var k = n - 1;
     var mul = TUNE.hp * m.hpMul * (1 + (m.grow || TUNE.g1) * k + TUNE.g2 * k * k);
     if (st.endless) mul = m.hpMul * (1 + 0.09 * k + 0.0045 * k * k);
     // rules 2 campaign: +10% HP to balance tower combos (bot win rates stay near rules 1)
-    return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1) * (st.rules >= 4 ? (st.endless ? TUNE.r4end : TUNE.r4) * (1 + TUNE.r4g * k) : 1);
+    return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1) * (st.rules >= 4 ? (st.endless ? TUNE.r4end : TUNE.r4) * (1 + TUNE.r4g * k) : 1) * (st.rules >= 5 ? (st.endless ? TUNE.r5end : TUNE.r5) : 1);
   }
 
   // ---------------------------------------------------------------- state
@@ -1241,10 +1310,16 @@
       }
     });
     st.gold += income; st.stats.earned += income;
+    var scale = hpScale(st, n);
+    if (st.rules >= 5) {
+      var plan = wavePlan(st, n);
+      schedule5(st, plan, n, st.time + 0.4, scale).forEach(function (q) { st.queue.push(q); });
+      emit(st, { k: 'wave', n: n, boss: !!plan.tier, tier: plan.tier, mod: plan.mod });
+      return { ok: true, bonus: bonus, income: income };
+    }
     var groups = waveGroups(st, n);
     var geo = mapGeo(st.map);
     var at = st.time + 0.4, pathRot = 0;
-    var scale = hpScale(st, n);
     groups.forEach(function (g) {
       var def = ENEMIES[g.type];
       var cnt = st.mut && st.mut.count ? Math.ceil(g.count * st.mut.count) : g.count;
@@ -1268,6 +1343,7 @@
       flying: !!def.flying, path: pathIdx, dist: dist || 0, x: 0, y: 0, slow: 0, slowT: 0, brittleT: 0,
       healCd: def.healCd || 0, summonCd: def.summonCd || 0, flash: 0, scale: scale, wob: rand(st) * 6.28
     };
+    if (def.shield) { e.sh = e.shMax = Math.round(hp * def.shield); e.shT = 0; }
     if (e.flying) {
       var s = geo.flyStarts[pathIdx % geo.flyStarts.length];
       e.fx = s.x; e.fy = s.y;
@@ -1307,6 +1383,12 @@
     var dmg = opt.pierce ? raw : Math.max(raw * 0.25, raw - e.armor);
     if (e.brittleT > 0) dmg *= 1 + e.brittleAmt;
     dmg = Math.max(0.5, dmg);
+    if (e.sh > 0) {
+      var ab = Math.min(e.sh, dmg); e.sh -= ab; e.shT = 2;
+      if (e.sh <= 0) emit(st, { k: 'shieldBreak', x: e.x, y: e.y });
+      if (dmg - ab <= 0) { e.flash = 0.12; if (!opt.quiet) emit(st, { k: 'hit', x: e.x, y: e.y, dmg: ab, kind: 'shield', id: e.id }); return ab; }
+      dmg -= ab;
+    }
     e.hp -= dmg;
     e.flash = 0.12;
     if (opt.tower) opt.tower.dealt += Math.min(dmg, dmg + e.hp);
@@ -1495,6 +1577,7 @@
       if (e.brittleT > 0) e.brittleT -= dt;
       if (e.flash > 0) e.flash -= dt;
       var def = ENEMIES[e.type];
+      if (def.shield) { if (e.shT > 0) e.shT -= dt; else if (e.sh < e.shMax) e.sh = Math.min(e.shMax, e.sh + e.shMax * 0.3 * dt); }
       e.dist += e.speed * (1 - e.slow) * dt;
       e.wob += dt * (3 + e.speed * 2);
       placeEnemy(st, e);
@@ -1537,7 +1620,10 @@
     // spawn
     while (st.queue.length && st.queue[0].at <= st.time) {
       var q = st.queue.shift();
-      spawnEnemy(st, q.type, q.path, q.scale, -0.4);
+      var ne = spawnEnemy(st, q.type, q.path, q.scale, -0.4);
+      if (q.spd) ne.speed *= q.spd;
+      if (q.arm) ne.armor += q.arm;
+      if (q.boss) emit(st, { k: 'bossIn', type: q.type, tier: q.boss, x: ne.x, y: ne.y, id: ne.id });
     }
     for (var i = 0; i < st.towers.length; i++) updateTower(st, st.towers[i], dt);
     updateShots(st, dt);
@@ -1570,11 +1656,11 @@
   // wave preview: summary of groups for wave n
   function wavePreview(st, n) {
     if (n > totalWaves(st)) return null;
-    var groups = waveGroups(st, n);
+    var plan = wavePlan(st, n), md = plan.mod ? WMOD[plan.mod] : {};
     var sc = hpScale(st, n);
-    return groups.map(function (g) {
+    return plan.groups.map(function (g) {
       var d = ENEMIES[g.type];
-      return { type: g.type, count: g.count, hp: Math.round(d.hp * bossSoft(st, d, sc)), name: d.name, flying: !!d.flying, boss: !!d.boss, armor: d.armor };
+      return { type: g.type, count: g.count, hp: Math.round(d.hp * (d.boss ? bossSoft(st, d, sc) : sc * (md.hp || 1))), name: d.name, flying: !!d.flying, boss: !!d.boss, armor: d.armor + (d.boss ? 0 : md.arm || 0), shield: d.shield ? Math.round(d.hp * sc * (md.hp || 1) * d.shield) : 0 };
     });
   }
 
@@ -1664,6 +1750,7 @@
   // LG1-<day>-<score>-<moves>-<check>          today's challenge, rules 1 (Dec 2026 launch)
   // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
   // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
+  // LG4- / LG5-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns) and 5 (short, dense waves)
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
   var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
@@ -1672,7 +1759,7 @@
     if (!st || !st.log || !(st.daily || st.week)) return '';
     var moves = st.log.map(function (m) { return m.map(function (x) { return typeof x === 'number' ? x.toString(36) : x; }).join('.'); }).join('_');
     var body = st.rules >= 4
-      ? 'LG4-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
+      ? 'LG' + (st.rules >= 5 ? 5 : 4) + '-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
       : st.rules >= 3 && !st.week
       ? 'LG3-d' + st.daily + '-' + runScore(st) + '-' + moves
       : st.rules >= 2
@@ -1685,7 +1772,7 @@
     var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code), kind = 'd', rules = 1, key, score, mv, chk;
     if (m) { key = m[1]; score = m[2]; mv = m[3]; chk = m[4]; }
     else {
-      m = /^LG([234])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
+      m = /^LG([2345])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
       if (!m || (m[1] === '3' && m[2] !== 'd')) return null;
       rules = +m[1]; kind = m[2]; key = m[3]; score = m[4]; mv = m[5]; chk = m[6];
     }
@@ -1779,7 +1866,7 @@
     mapGeo: mapGeo, getMap: getMap, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
     createGame: createGame, step: step, build: build, canBuild: canBuild, upgrade: upgrade, upgradeCost: upgradeCost,
     mergeHand: mergeHand, canMergeHand: canMergeHand, sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
-    earlyBonus: earlyBonus, totalWaves: totalWaves, wavePreview: wavePreview, newTypesIn: newTypesIn, stars: stars,
+    earlyBonus: earlyBonus, totalWaves: totalWaves, wavePreview: wavePreview, wavePlan: wavePlan, waveMod: waveMod, waveTier: waveTier, WMOD: WMOD, w5Window: w5Window, newTypesIn: newTypesIn, stars: stars,
     towerAt: towerAt, towerById: towerById, serialize: serialize, deserialize: deserialize,
     parseWave: parseWave, endlessWave: endlessWave, hpScale: hpScale,
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
