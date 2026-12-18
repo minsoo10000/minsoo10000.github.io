@@ -10,7 +10,7 @@
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
   var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, autoToastShown = false;
-  var ui = { stage: d.stage, hero: d.hero, heat: 0, ch: 0, hud: {} };
+  var ui = { stage: EKS.journeyNext(d).stage, hero: EKS.journeyNext(d).hero, heat: 0, ch: 0, hud: {} };
 
   var ICON = {
     bolt: ['빛', '#ffe58a'], orbit: ['등', '#ffc77a'], nova: ['폭', '#ff9a5a'], chain: ['번', '#a9d8ff'], frost: ['서', '#cfeaff'], mortar: ['돌', '#d9c3a0'], thorn: ['가', '#a8cf6a'],
@@ -41,11 +41,12 @@
   var NODE = [[11, 26], [35, 18], [61, 26], [86, 22], [82, 72], [57, 80], [32, 72], [12, 76]];
   function refreshTitle() {
     $('goldN').textContent = fmt(d.gold);
-    $('clearLine').textContent = d.cleared ? '스테이지 ' + d.cleared + '/' + EK.NSTAGES + ' · ★ ' + EKS.starCount(d) + '/' + (EK.NSTAGES * 3) : '첫 모닥불을 지켜 보세요';
-    if (!EKS.stageOpen(d, ui.stage)) ui.stage = EKS.nextStage(d);
-    if (!EKS.heroOpen(d, ui.hero)) ui.hero = 'k';
+    $('clearLine').textContent = d.cleared ? '가장 멀리 ' + EK.stageName(d.cleared) + ' · ★ ' + EKS.starCount(d) + '/' + (EK.NSTAGES * 3) : '1-1부터 모닥불을 지키며 나아가요';
+    var jn = EKS.journeyNext(d), runF = d.run && d.run.key.charAt(0) === 'F' && EK.parseKey(d.run.key);
+    ui.stage = runF ? runF.stage : jn.stage;
+    if (d.journey) ui.hero = d.journey.hero; else if (!EKS.heroOpen(d, ui.hero)) ui.hero = 'k';
     ui.heat = 0;
-    var maxCh = Math.ceil(EKS.nextStage(d) / EK.PER);
+    var maxCh = Math.max(Math.ceil(ui.stage / EK.PER), Math.ceil(EKS.nextStage(d) / EK.PER));
     if (!ui.ch || ui.ch > maxCh) ui.ch = Math.ceil(ui.stage / EK.PER);
     var ch = ui.ch, chd = EK.STAGES[ch - 1], first = (ch - 1) * EK.PER;
     $('chName').textContent = ch + '장 · ' + chd.name;
@@ -62,21 +63,23 @@
     var nxt = EKS.nextStage(d);
     for (var i = 1; i <= EK.PER; i++) {
       var no = first + i, open = EKS.stageOpen(d, no), stars = d.stars[no] | 0, boss = i === EK.PER;
-      var cls = 'node' + (boss ? ' boss' : '') + (stars ? ' done' : '') + (open ? '' : ' lock') + (no === nxt && d.cleared < EK.NSTAGES ? ' next' : '') + (no === ui.stage ? ' sel' : '');
+      var cls = 'node' + (boss ? ' boss' : '') + (stars ? ' done' : '') + (open ? '' : ' lock') + (no === ui.stage ? ' next sel' : '');
       html += '<button class="' + cls + '" data-stage="' + no + '" style="left:' + NODE[i - 1][0] + '%;top:' + NODE[i - 1][1] + '%" aria-label="' + esc(stName(no)) + (open ? ', 별 ' + stars + '개' : ', 잠김') + '">' +
         (boss ? '<b>' + (open ? '♛' : '·') + '</b>' : ch + '-' + i) + (open ? '<em>' + starStr(stars) + '</em>' : '') + '</button>';
     }
     $('stageMap').innerHTML = html;
     var info = EK.stageInfo(ui.stage), b = d.best[ui.stage];
-    $('stageBest').textContent = ui.stage > first && ui.stage <= first + EK.PER ? (stName(ui.stage) + ' · 웨이브 ' + info.waves + (b ? ' · 최고 ' + fmt(b.score) + '점' : '')) : '';
+    $('stageBest').textContent = d.journey ? (d.journeys + '번째 여정 · 지금 ' + EK.stageName(ui.stage) + (d.journey.carry ? ' · 레벨 ' + EK.parseCarry(d.journey.carry).lv : '')) :
+      (d.journeys ? '지난 여정 ' + (d.lastJourney ? EK.stageName(d.lastJourney) + '까지' : '1-1에서 멈춤') + (d.journeyBest ? ' · 가장 멀리 ' + EK.stageName(d.journeyBest) : '') : '불이 꺼지면 1-1부터 다시 가요. 야영지와 별은 남아요.');
     $('heroList').innerHTML = EK.HERO_IDS.map(function (id) {
       var h = EK.HEROES[id], open = EKS.heroOpen(d, id);
       return '<button class="chip' + (id === ui.hero ? ' on' : '') + (open ? '' : ' lock') + '" data-hero="' + id + '">' + esc(h.name) + '</button>';
     }).join('');
     var hh = EK.HEROES[ui.hero]; $('heroDesc').textContent = hh.d;
     var run = d.run && EK.parseKey(d.run.key);
-    $('btnPlay').textContent = run ? '이어 하기 · ' + runName(run) : '출발 · ' + EK.stageName(ui.stage) + (info.boss ? ' 보스' : '');
-    $('btnNew').classList.toggle('hidden', !run);
+    $('btnPlay').textContent = run && (run.mode === 'free' || !d.journey) ? '이어 하기 · ' + runName(run) : d.journey ? '여정 이어 가기 · ' + EK.stageName(ui.stage) + (info.boss ? ' 보스' : '') : '새 여정 · 1-1';
+    $('btnNew').textContent = ui.newArm ? '한 번 더 누르면 1-1부터 다시 가요' : '처음부터 새 여정';
+    $('btnNew').classList.toggle('hidden', !d.journey);
     var td = today(), dk = EK.dailyKey(td), dp = EK.parseKey(dk), dr = d.daily[String(td)];
     $('dailyInfo').textContent = dr ? '오늘 최고 ' + fmt(dr.score) + '점 · ' + dr.tries + '번 함' : EK.STAGES[dp.ch - 1].name + ' · ' + EK.HEROES[dp.hero].name;
     $('campDot').classList.toggle('hidden', !EKS.canBuyAny(d));
@@ -84,40 +87,53 @@
   }
   $('stageMap').addEventListener('click', function (e) {
     var t = e.target.closest ? e.target.closest('[data-stage]') : e.target; if (!t || !t.dataset.stage) return;
-    var s = +t.dataset.stage; if (!EKS.stageOpen(d, s)) { toast('앞 스테이지를 지키면 열려요'); return; }
-    ui.stage = s; d.stage = s; d.heatSel = 0; save(); refreshTitle();
+    var s = +t.dataset.stage, b = d.best[s], st0 = d.stars[s] | 0;
+    toast(EKS.stageOpen(d, s) && st0 ? stName(s) + ' · 별 ' + st0 + '개' + (b ? ' · 최고 ' + fmt(b.score) + '점' : '') + ' · 여정은 차례대로 가요' : '여정에서 앞 스테이지를 지키면 갈 수 있어요');
   });
   $('chPrev').addEventListener('click', function () { if (ui.ch > 1) { ui.ch--; refreshTitle(); } });
   $('chNext').addEventListener('click', function () { ui.ch++; refreshTitle(); });
-  $('heroList').addEventListener('click', function (e) { var t = e.target.closest ? e.target.closest('[data-hero]') : e.target; if (!t || !t.dataset.hero) return; var id = t.dataset.hero; if (!EKS.heroOpen(d, id)) { toast(EK.HEROES[id].need + '장 보스를 물리치면 열려요'); return; } ui.hero = id; d.hero = id; save(); refreshTitle(); });
+  $('heroList').addEventListener('click', function (e) { var t = e.target.closest ? e.target.closest('[data-hero]') : e.target; if (!t || !t.dataset.hero) return; var id = t.dataset.hero; if (d.journey && id !== d.journey.hero) { toast('지킴이는 새 여정을 시작할 때 고를 수 있어요'); return; } if (!EKS.heroOpen(d, id)) { toast(EK.HEROES[id].need + '장 보스를 물리치면 열려요'); return; } ui.hero = id; d.hero = id; save(); refreshTitle(); });
 
   // ---------------------------------------------------------------- runs
-  function freeKey() { return EK.freeKey(rndSeed(), ui.stage, ui.heat, ui.hero, d.camp); }
+  // a free run is always the next stage of the journey; with no journey going, a new one starts at 1-1
+  function journeyRun() {
+    if (!d.journey) EKS.startJourney(d, ui.hero);
+    var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
+    startRun(EK.freeKey(rndSeed(), j.stage, 0, j.hero, j.camp), null, j.carry);
+  }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
     closeO('pause'); closeO('result'); closeO('offer');
     lastT = 0; if (!looping) { looping = true; raf(loop); }
     saveRun();
   }
-  function startRun(key, ch) {
+  function startRun(key, ch, carry) {
     EKA.unlock();
-    challenge = ch || null; st = EK.newRun(key);
+    challenge = ch || null; st = EK.newRun(key, carry || null);
     if (!d.tut) { openO('tut'); }
     beginPlay();
-    banner(esc(st.mode === 'daily' ? '오늘의 모닥불' : stName(st.stageNo)) + '<small>' + esc(EK.HEROES[st.heroId].name) + (st.heat ? ' · 불길 ' + st.heat : '') + '</small>', 1600);
+    banner(esc(st.mode === 'daily' ? '오늘의 모닥불' : stName(st.stageNo)) + '<small>' + esc(EK.HEROES[st.heroId].name) + (st.carry ? ' · 레벨 ' + st.lv + ' · 모닥불 ' + Math.round(100 * st.hp / st.maxHp) + '%' : '') + '</small>', 1600);
   }
   function resumeRun() {
-    var r = null; if ((d.run.rs || 1) === EK.RULESET) { try { r = EK.replay(d.run.key, d.run.log, d.run.t); } catch (e) { r = null; } }
+    var r = null; if ((d.run.rs || 1) === EK.RULESET) { try { r = EK.replay(d.run.key, d.run.log, d.run.t, false, d.run.carry || null); } catch (e) { r = null; } }
     if (!r || r.bad || r.st.over) { d.run = null; save(); toast('이어 할 판을 찾지 못해 새로 시작해요'); refreshTitle(); return false; }
     challenge = d.run.ch != null ? { score: d.run.ch } : null;
     st = r.st; EKA.unlock(); beginPlay(); banner('이어서 해요', 1200); return true;
   }
   function saveRun() {
     if (!st || st.over) return;
-    d.run = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET }; save(); lastSave = Date.now();
+    d.run = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET, carry: st.carry || null }; save(); lastSave = Date.now();
   }
-  $('btnPlay').addEventListener('click', function () { if (d.run) { if (resumeRun()) return; } startRun(freeKey()); });
-  $('btnNew').addEventListener('click', function () { d.run = null; save(); startRun(freeKey()); });
+  $('btnPlay').addEventListener('click', function () {
+    ui.newArm = false;
+    if (d.run && (d.run.key.charAt(0) === 'F' || !d.journey)) { if (resumeRun()) return; }
+    journeyRun();
+  });
+  // ending a journey on purpose takes two taps, so a stray tap never throws one away
+  $('btnNew').addEventListener('click', function () {
+    if (!ui.newArm) { ui.newArm = true; refreshTitle(); root.setTimeout(function () { if (ui.newArm) { ui.newArm = false; refreshTitle(); } }, 3500); return; }
+    ui.newArm = false; EKS.endJourney(d); save(); refreshTitle(); toast('새 여정이에요. 1-1부터 가요');
+  });
   $('btnDaily').addEventListener('click', function () { if (d.run && /^D/.test(d.run.key) && d.run.key === EK.dailyKey(today())) { if (resumeRun()) return; } startRun(EK.dailyKey(today())); });
 
   // ---------------------------------------------------------------- loop
@@ -237,11 +253,19 @@
   $('btnLog').addEventListener('click', doLogBtn);
   $('btnAuto').addEventListener('click', function () { d.autoFlare = !d.autoFlare; save(); syncAuto(); toast(d.autoFlare ? '불꽃과 장작을 알아서 써요' : '불꽃과 장작을 직접 눌러요'); });
   $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 2 ? 1 : 2; save(); });
-  function pauseGame() { if (!st || st.over || paused) return; paused = true; saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml(); openO('pause'); }
+  function pauseGame() {
+    if (!st || st.over || paused) return; paused = true; saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
+    ui.quitArm = false; $('btnGiveUp').textContent = st.mode === 'free' && !challenge ? '여기서 여정 끝내기' : '이번 판 마치기';
+    openO('pause');
+  }
   $('btnPause').addEventListener('click', pauseGame);
   $('btnResume').addEventListener('click', function () { closeO('pause'); paused = false; lastT = 0; EKA.unlock(); });
   $('btnHome').addEventListener('click', function () { saveRun(); closeO('pause'); paused = false; st = null; show('title'); refreshTitle(); });
-  $('btnGiveUp').addEventListener('click', function () { closeO('pause'); paused = false; EK.quit(st); });
+  $('btnGiveUp').addEventListener('click', function () {
+    // ending a journey throws away the carried keeper, so it asks for a second tap
+    if (st.mode === 'free' && !challenge && !ui.quitArm) { ui.quitArm = true; $('btnGiveUp').textContent = '한 번 더 누르면 여정이 끝나요 (1-1부터)'; return; }
+    closeO('pause'); paused = false; EK.quit(st);
+  });
   doc.addEventListener('visibilitychange', function () { if (doc.hidden) { if (st && !st.over && $('play').classList.contains('on')) { if (!offerOpen) pauseGame(); else saveRun(); } } });
   root.addEventListener && root.addEventListener('pagehide', function () { if (st && !st.over) saveRun(); });
 
@@ -283,7 +307,7 @@
     var sum = EK.summary(st), code = EK.shareCode(st), out = null, news = [];
     ui.lastCode = code;
     if (challenge) { sum.gold = 0; d.run = null; save(); }
-    else { out = EKS.recordRun(d, sum, { code: code }); save(); if (out.newClear) { ui.stage = d.stage; ui.ch = 0; } }
+    else { out = EKS.recordRun(d, sum, { code: code }); save(); ui.ch = 0; }
     var name = runName(sum);
     $('resTitle').textContent = sum.won ? '모닥불을 지켰어요' : sum.quit ? '여기까지 했어요' : '불이 꺼졌지만 괜찮아요';
     $('resSub').textContent = name + ' · ' + EK.HEROES[sum.hero].name + (sum.heat ? ' · 불길 ' + sum.heat : '');
@@ -298,6 +322,9 @@
       if (out.newCodex.length) news.push('도감에 새로 올랐어요: ' + out.newCodex.slice(0, 6).join(', ') + (out.newCodex.length > 6 ? ' 외 ' + (out.newCodex.length - 6) : ''));
       if (sum.mode === 'daily' && out.dailyBest) news.push('오늘의 모닥불 최고 기록이에요.');
       if (sum.mode === 'free' && out.newBest && !out.newClear) news.push('이 스테이지 최고 기록이에요.');
+      if (out.journeyDone) news.push('40 스테이지 여정을 끝까지 마쳤어요! 다음 여정도 1-1부터 시작해요.');
+      else if (out.journeyEnd) news.push('이번 여정은 ' + (out.journeyReached ? EK.stageName(out.journeyReached) + '까지 지켰어요' : '1-1에서 멈췄어요') + (d.journeyBest > out.journeyReached ? ' (가장 멀리 간 여정은 ' + EK.stageName(d.journeyBest) + ')' : '') + '. 다음 여정은 1-1부터 가고, 야영지와 별은 그대로예요.');
+      else if (out.journeyNext) news.push('레벨 ' + sum.lv + ', 기술과 유물을 그대로 들고 ' + EK.stageName(out.journeyNext) + '로 가요. 쉬는 동안 모닥불이 ' + Math.round(100 * EK.TUNE.rest) + '% 되살아나요.');
     }
     var near = '';
     if (!sum.won && !sum.quit) {
@@ -308,11 +335,11 @@
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small">' +
-      ['모닥불 지키기', '불이 한 번도 꺼지지 않기', '모닥불이 절반보다 적게 다치기'].map(function (t, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + t; }).join('<br>') + '</p>' : '';
+      ['모닥불 지키기', '다시 타오르기를 쓰지 않기', '모닥불이 절반보다 적게 다치기'].map(function (t, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + t; }).join('<br>') + '</p>' : '';
     // after a win there is always somewhere to go next
-    ui.nextNo = sum.won && sum.mode === 'free' && !challenge && sum.stage < EK.NSTAGES && EKS.stageOpen(d, sum.stage + 1) ? sum.stage + 1 : 0;
-    $('btnAgain').textContent = ui.nextNo ? '다음 스테이지 · ' + EK.stageName(ui.nextNo) + (EK.stageInfo(ui.nextNo).boss ? ' 보스' : '') : '다시 하기';
-    $('btnRetry').classList.toggle('hidden', !ui.nextNo);
+    ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
+    $('btnAgain').textContent = ui.nextNo ? '다음 스테이지 · ' + EK.stageName(ui.nextNo) + (EK.stageInfo(ui.nextNo).boss ? ' 보스' : '') : sum.mode === 'free' && !challenge ? '새 여정 · 1-1' : '다시 하기';
+    $('btnRetry').classList.add('hidden');
     $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d));
     $('btnShare').classList.toggle('hidden', sum.quit);
     $('shareMsg').textContent = '';
@@ -322,13 +349,9 @@
   function again(next) {
     closeO('result');
     var p = EK.parseKey(st.key);
-    if (challenge) startRun(st.key, challenge);
+    if (challenge) startRun(st.key, challenge, st.carry);
     else if (p.mode === 'daily') startRun(st.key);
-    else {
-      var no = next && ui.nextNo ? ui.nextNo : p.stage;
-      ui.stage = no; d.stage = no; ui.ch = Math.ceil(no / EK.PER); save();
-      startRun(EK.freeKey(rndSeed(), no, 0, EKS.heroOpen(d, ui.hero) ? ui.hero : p.hero, d.camp));
-    }
+    else { ui.ch = 0; journeyRun(); }
   }
   $('btnAgain').addEventListener('click', function () { again(true); });
   $('btnRetry').addEventListener('click', function () { again(false); });
@@ -403,7 +426,7 @@
       var r = EKS.readBackup(fr.result);
       if (!r.ok) { $('backupMsg').textContent = '이 파일에서 모닥불 지킴이 기록을 찾지 못했어요.'; return; }
       try { Object.keys(r.entries).forEach(function (k) { LS.setItem(k, r.entries[k]); }); } catch (e) { }
-      d = load(); ui.stage = d.stage; ui.hero = d.hero; ui.heat = 0; ui.ch = 0;
+      d = load(); ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
       $('backupMsg').textContent = '되살렸어요. 금화 ' + fmt(d.gold) + ', 스테이지 ' + d.cleared + '/' + EK.NSTAGES + '.';
       refreshTitle();
     };
@@ -425,7 +448,7 @@
     if (!v.ok) { box.innerHTML = '<b>친구 기록</b><p class="small">' + esc(verifyText(v)) + '</p>'; box.classList.remove('hidden'); return; }
     box.innerHTML = '<b>친구가 보낸 도전</b><p class="small">' + esc(verifyText(v)) + '</p><div class="row2"><button class="ghost" id="btnChGo">같은 판 도전</button><button class="ghost" id="btnChNo">닫기</button></div>';
     box.classList.remove('hidden');
-    $('btnChGo') && $('btnChGo').addEventListener('click', function () { box.classList.add('hidden'); startRun(v.key, { score: v.score }); });
+    $('btnChGo') && $('btnChGo').addEventListener('click', function () { box.classList.add('hidden'); startRun(v.key, { score: v.score }, v.carry); });
     $('btnChNo') && $('btnChNo').addEventListener('click', function () { box.classList.add('hidden'); });
     ui.challengeV = v;
   }
@@ -439,6 +462,6 @@
     state: function () { return st; }, data: function () { return d; },
     tick: function (n) { for (var i = 0; i < n && st && !st.over && st.phase !== 'offer'; i++) EK.step(st); handleEv(); if (st && st.phase === 'offer' && !offerOpen) showOffer(); if (st && st.over && !resultShown) endRun(); },
     pick: function (i) { doPick(i); }, reroll: function () { $('btnReroll').click(); },
-    startChallenge: function () { if (ui.challengeV) startRun(ui.challengeV.key, { score: ui.challengeV.score }); }
+    startChallenge: function () { if (ui.challengeV) startRun(ui.challengeV.key, { score: ui.challengeV.score }, ui.challengeV.carry); }
   };
 })(typeof window !== 'undefined' ? window : this);

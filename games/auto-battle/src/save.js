@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   var EK = root.EK || (typeof require === 'function' ? require('./engine.js') : null);
-  var KEY = 'ember-keeper:v1', SCHEMA = 2, APP = 'ember-keeper', BACKUP_FORMAT = 1;
+  var KEY = 'ember-keeper:v1', SCHEMA = 3, APP = 'ember-keeper', BACKUP_FORMAT = 1;
 
   function defaults() {
     return {
@@ -15,7 +15,11 @@
       codexK: {}, codexS: {}, codexR: {}, codexF: {}, daily: {}, recent: [],
       sound: true, vib: false, nums: true, autoFlare: false, speed: 1, tut: false,
       hero: 'k', stage: 1, heatSel: 0,
-      run: null          // the run in progress: { key, log, t } so closing the page never loses it
+      run: null,         // the stage in progress: { key, log, t, carry } so closing the page never loses it
+      // the journey in progress: stages are played in a row from 1-1 and the keeper keeps its fire, level, skills and relics
+      // from one stage to the next (carry). When the fire goes out the journey ends and the next one starts again at 1-1.
+      journey: null,     // { hero, stage, carry, at } — stage is the next stage to play, carry is null only at 1-1
+      journeys: 0, journeyBest: 0, journeysDone: 0, lastJourney: 0
     };
   }
   var MIGRATIONS = {};   // MIGRATIONS[n] turns a schema-n object into schema n+1
@@ -29,6 +33,13 @@
     return d;
   };
 
+  // 2 -> 3: stages became one journey from 1-1. Records, stars, camp and gold stay. A stage left open is dropped,
+  // because a single stage can no longer be started on its own; a daily run left open stays.
+  MIGRATIONS[2] = function (d) {
+    if (d.run && typeof d.run.key === 'string' && d.run.key.charAt(0) === 'F') d.run = null;
+    d.journey = null; d.journeyBest = 0; d.journeys = 0; d.journeysDone = 0; d.lastJourney = 0;
+    return d;
+  };
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function migrate(raw) {
     var d = raw;
@@ -40,7 +51,14 @@
     var def = defaults();
     for (var k in def) {
       if (k === 'run') {
-        if (d.run != null && !(isObj(d.run) && typeof d.run.key === 'string' && typeof d.run.log === 'string' && typeof d.run.t === 'number' && EK.parseKey(d.run.key))) d.run = null;
+        if (d.run != null && !(isObj(d.run) && typeof d.run.key === 'string' && typeof d.run.log === 'string' && typeof d.run.t === 'number' && EK.parseKey(d.run.key) &&
+          (d.run.carry == null || EK.parseCarry(d.run.carry)))) d.run = null;
+        continue;
+      }
+      if (k === 'journey') {
+        var j = d.journey;
+        if (j != null && !isObj(j.camp)) j.camp = {};
+        if (j != null && !(isObj(j) && EK.HEROES[j.hero] && (j.stage | 0) >= 1 && (j.stage | 0) <= EK.NSTAGES && (j.stage === 1 ? j.carry == null : !!EK.parseCarry(j.carry)))) d.journey = null;
         continue;
       }
       if (d[k] == null || typeof d[k] !== typeof def[k] || Array.isArray(def[k]) !== Array.isArray(d[k])) d[k] = def[k];
@@ -68,6 +86,14 @@
   // heat 1 opens when the field is cleared, then each heat level opens the next one, up to 5
   function maxHeat(d, s) { if (s > d.cleared) return 0; return Math.min(5, ((d.heat[s] | 0) + 1)); }
 
+  // ---------------------------------------------------------------- journey
+  // what the next play button starts: { stage, hero, carry } — 1-1 with a fresh keeper when no journey is going
+  // camp upgrades are packed at the start of a journey: what you buy on the way is ready for the next one
+  function journeyNext(d) { return d.journey ? { stage: d.journey.stage, hero: d.journey.hero, carry: d.journey.carry || null, camp: copy(d.journey.camp) } : { stage: 1, hero: heroOpen(d, d.hero) ? d.hero : 'k', carry: null, camp: copy(d.camp) }; }
+  function copy(o) { var c = {}; for (var k in o) c[k] = o[k]; return c; }
+  function startJourney(d, hero) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: copy(d.camp) }; d.journeys++; d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
+  function endJourney(d) { if (d.journey) { d.lastJourney = d.journey.stage - 1; d.journeyBest = Math.max(d.journeyBest | 0, d.lastJourney); } d.journey = null; if (d.run && d.run.key.charAt(0) === 'F') d.run = null; }
+
   // ---------------------------------------------------------------- camp
   function campCost(d, id) { var c = campDefOf(id); if (!c) return 0; var l = d.camp[id] | 0; return l >= c.max ? 0 : c.cost[l]; }
   function campDefOf(id) { for (var i = 0; i < EK.CAMP.length; i++) if (EK.CAMP[i].id === id) return EK.CAMP[i]; return null; }
@@ -89,6 +115,15 @@
     if (sum.mode === 'free') {
       var b = d.best[sum.stage];
       if (!b || sum.score > b.score) { d.best[sum.stage] = { score: sum.score, wave: sum.wave, heat: sum.heat, hero: sum.hero }; out.newBest = !!b || sum.won; }
+      if (!extra.challenge) {
+        // the journey moves on after a kept stage and ends when the fire goes out (or the player stops it)
+        d.journeyBest = Math.max(d.journeyBest | 0, sum.stage - (sum.won ? 0 : 1));
+        if (sum.won && sum.stage < EK.NSTAGES) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}) }; out.journeyNext = sum.stage + 1; }
+        else {
+          d.journey = null; out.journeyEnd = true; out.journeyReached = sum.stage - (sum.won ? 0 : 1); d.lastJourney = out.journeyReached;
+          if (sum.won) { d.journeysDone++; out.journeyDone = true; }
+        }
+      }
       if (sum.won) {
         var had = d.stars[sum.stage] | 0;
         if (sum.stars > had) {
@@ -135,7 +170,7 @@
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
     heroOpen: heroOpen, stageOpen: stageOpen, nextStage: nextStage, starCount: starCount, chaptersDone: chaptersDone, maxHeat: maxHeat, campCost: campCost, buyCamp: buyCamp, canBuyAny: canBuyAny,
-    recordRun: recordRun, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
+    recordRun: recordRun, journeyNext: journeyNext, startJourney: startJourney, endJourney: endJourney, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EKS = api;
 })(typeof window !== 'undefined' ? window : this);

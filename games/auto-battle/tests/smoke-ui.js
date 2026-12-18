@@ -106,11 +106,13 @@ while (U.state() && !U.state().over && guard++ < 5000) { const s = U.state(); if
 if (!E.result.classList.contains('on')) fail('result not shown');
 console.log('result:', E.resTitle.textContent, '|', E.resScore.textContent, 'pts | gold', E.resGold.textContent, '|', E.resNews.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
 const d = U.data(); if (d.runs !== 1 || d.run) fail('run not recorded');
-// a win always offers the next stage; the stage map shows it
+// a win moves the journey on to the next stage; a loss sends the next journey back to 1-1
 if (U.state().won) {
   if (!/다음 스테이지 · 1-2/.test(E.btnAgain.textContent)) fail('no next-stage button: ' + E.btnAgain.textContent);
   if (!/★/.test(E.resStars.innerHTML)) fail('no stars on the result');
-  if (d.cleared !== 1 || d.stage !== 2) fail('progress not saved');
+  if (d.cleared !== 1 || !d.journey || d.journey.stage !== 2 || !d.journey.carry) fail('journey not moved on');
+} else {
+  if (!/새 여정 · 1-1/.test(E.btnAgain.textContent) || d.journey) fail('a lost journey should start again at 1-1: ' + E.btnAgain.textContent);
 }
 
 // share code verifies
@@ -131,6 +133,25 @@ if (U.data().stage === 5) fail('a locked stage was picked');
 // buy something in the camp if affordable
 const before = d.gold; E.campList.listeners.click[0]({ target: { dataset: { buy: 'g' }, parentNode: el('p') } });
 console.log('camp buy works:', U.data().gold < before || before < 15);
+// a journey in progress: the title offers to go on, the run starts with the carried keeper, and survives closing
+{
+  const B = require('../tools/bot.js'), a = B.play('F401.s1h0.k.-', {}), carry = T.summary(a).next, dd = U.data();
+  dd.journey = { hero: 'k', stage: 2, carry, at: 2, camp: {} }; dd.run = null; E.btnSettings.click(); E.btnSetClose.click();
+  if (!/여정 이어 가기 · 1-2/.test(E.btnPlay.textContent)) fail('title should offer the journey: ' + E.btnPlay.textContent);
+  E.heroList.listeners.click[0]({ target: { dataset: { hero: 'm' } } }); if (dd.journey.hero !== 'k') fail('hero changed mid-journey');
+  E.btnPlay.click(); E.btnTutOk && E.tut.classList.contains('on') && E.btnTutOk.click();
+  const js = U.state(); if (js.stageNo !== 2 || js.carry !== carry || js.lv !== a.lv) fail('journey stage did not carry the keeper');
+  guard = 0; while (js.phase !== 'fight' && guard++ < 400) { if (js.phase === 'offer') U.pick(0); else frames(1); }
+  frames(40); E.btnPause.click(); E.btnHome.click(); E.btnPlay.click();
+  const js2 = U.state(); if (js2.t !== js.t || js2.lv !== js.lv || js2.carry !== carry || Math.abs(js2.hp - js.hp) > 1e-9) fail('carried run did not resume the same');
+  E.btnPause.click(); E.btnGiveUp.click(); if (js2.over) fail('ending a journey should take a second tap');
+  if (!/한 번 더/.test(E.btnGiveUp.textContent)) fail('no second-tap prompt');
+  E.btnGiveUp.click(); U.tick(1);
+  if (!js2.over || dd.journey || !/새 여정 · 1-1/.test(E.btnAgain.textContent)) fail('ending the journey: ' + E.btnAgain.textContent);
+  if (!T.verify(T.shareCode(js2)).ok) fail('carried share code');
+  console.log('journey: title offers 1-2, keeper carried (level ' + js.lv + '), resume matches, ending it starts again at 1-1');
+  E.btnResHome.click(); if (!/새 여정 · 1-1/.test(E.btnPlay.textContent)) fail('title after a journey: ' + E.btnPlay.textContent);
+}
 // daily
 E.btnDaily.click(); if (!U.state() || U.state().mode !== 'daily') fail('daily did not start');
 console.log('daily key:', U.state().key);

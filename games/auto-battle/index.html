@@ -167,7 +167,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     </div>
     <div id="challengeBox" class="card hidden"></div>
     <button class="big" id="btnPlay">출발</button>
-    <button class="ghost hidden" id="btnNew">처음부터 새로 시작</button>
+    <button class="ghost hidden" id="btnNew">처음부터 새 여정</button>
     <button class="mode" id="btnDaily"><b>오늘의 모닥불</b><span id="dailyInfo" class="small"></span></button>
     <div class="row4">
       <button class="ghost" id="btnCamp">야영지<i id="campDot" class="dot hidden"></i></button>
@@ -219,7 +219,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     <div id="pauseBuild" class="small"></div>
     <button class="big" id="btnResume">계속</button>
     <button class="ghost" id="btnHome">처음 화면으로</button>
-    <button class="ghost" id="btnGiveUp">이번 판 마치기</button>
+    <button class="ghost" id="btnGiveUp">여기서 마치기 (여정 끝)</button>
   </section>
 
   <section id="result" class="overlay">
@@ -241,7 +241,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
 
   <section id="camp" class="overlay">
     <h2>야영지</h2>
-    <p class="small">금화로 지킴이를 키워요. 오늘의 모닥불에는 쓰이지 않아요. 금화 <b id="campGold"></b></p>
+    <p class="small">금화로 지킴이를 키워요. 여정 중에 올린 것은 다음 여정부터 함께해요. 오늘의 모닥불에는 쓰이지 않아요. 금화 <b id="campGold"></b></p>
     <div id="campList" class="list"></div>
     <button class="big" id="btnCampClose">닫기</button>
   </section>
@@ -280,12 +280,13 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
   <section id="tut" class="overlay">
     <h2>모닥불을 지켜요</h2>
     <ol class="tutList">
-      <li><b>가운데 모닥불을 지켜요.</b> 적은 사방에서 불로 다가와요. 불이 꺼지면 스테이지가 끝나요.</li>
+      <li><b>가운데 모닥불을 지켜요.</b> 적은 사방에서 불로 다가와요. 한 번은 다시 타오르지만, 그다음 불이 꺼지면 여정이 끝나요.</li>
       <li><b>지킴이는 알아서 싸워요.</b> 화면을 한 번 누르면 그 자리로 걸어가고, 한동안 가만두면 불 곁으로 돌아와요. 누른 채 끌 필요는 없어요.</li>
       <li><b>바닥에 금빛 방패 자리가 뜨면 거기를 눌러요.</b> 지킴이가 제때 서 있으면 큰 공격을 막아 내요. 놓쳐도 한 번에 크게 다치지는 않아요.</li>
       <li><b>불꽃</b>은 불 둘레 적을 한꺼번에 밀어내고, <b>장작</b>은 모닥불을 채워요. 버튼이 차면 누르세요. 자동으로 켜 두면 알아서 써요.</li>
       <li><b>불 가까이 떨어진 빛 조각과 금화는 저절로 모여요.</b> 멀리 떨어진 건 그쪽을 눌러 주우러 가요.</li>
-      <li><b>스테이지는 웨이브 3~4개로 짧아요.</b> 8번째마다 장 보스가 나와요. 불이 꺼지지 않고, 절반보다 적게 다치면 별 3개예요. 언제든 쉬기를 눌러 멈춰요.</li>
+      <li><b>스테이지를 지키면 레벨, 기술, 유물, 모닥불을 그대로 들고 다음 스테이지로 가요.</b> 불이 꺼지면 1-1부터 새 여정이에요. 야영지, 별, 기록은 남아서 갈 때마다 조금씩 강해져요.</li>
+      <li><b>스테이지는 웨이브 3~4개로 짧아요.</b> 8번째마다 장 보스가 나와요. 다시 타오르기를 쓰지 않고, 절반보다 적게 다치면 별 3개예요. 언제든 쉬기를 눌러 멈추고, 닫았다 열어도 이어 가요.</li>
     </ol>
     <button class="big" id="btnTutOk">알겠어요</button>
   </section>
@@ -309,7 +310,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
 (function (root) {
   'use strict';
   var W = 400, H = 720, FIREX = 200, FIREY = 360, HX = 200, HY = 394, TPS = 30, DT = 1 / 30;
-  var RULESET = 4;
+  var RULESET = 5;
   var GOLDM = 0.5, CROWD = 1.0, FSPD = 1.15;
   var HSPD = 3.2, PICKR = 40, PULLR = 96, FIRER = 20, KEEPR = 12, BLOCKR = 26, HOMER = 60, BACKT = 45, LOGCD = 600, LOGHEAL = 0.25, BURSTR = 92;
 
@@ -354,12 +355,14 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     drake: { name: '잿불 도마뱀왕', hp: 6800, spd: 15, dmg: 24, r: 32, xp: 0, range: 150, shoot: { every: 100, n: 9, spread: 1.2, dmg: 9, spd: 100 }, summon: { t: 'beetle', n: 3, every: 240 }, leap: { every: 210, wind: 34, fly: 18, r: 52, dmg: 18 }, d: '불씨를 넓게 뿜고, 원을 그린 곳으로 뛰어내려요.' }
   };
   var STAGES = [
-    { id: 1, name: '숲 가장자리', pool: [['rat', 5, 1], ['slime', 4, 1], ['bat', 2, 4]], elite: 'slime', boss: 'toad', hp: 1.2, dmg: 1 },
-    { id: 2, name: '이끼 늪', pool: [['slime', 4, 1], ['rat', 3, 1], ['bat', 3, 1], ['beetle', 2, 2], ['wisp', 2, 4]], elite: 'beetle', boss: 'crow', hp: 2.8, dmg: 1.3 },
-    { id: 3, name: '달빛 폐허', pool: [['rat', 3, 1], ['beetle', 3, 1], ['wisp', 3, 1], ['bat', 2, 1], ['golem', 1, 4]], elite: 'golem', boss: 'guard', hp: 5.6, dmg: 1.6 },
-    { id: 4, name: '서리 언덕', pool: [['bat', 4, 1], ['wisp', 3, 1], ['beetle', 3, 1], ['golem', 2, 3]], elite: 'wisp', boss: 'witch', hp: 8.2, dmg: 1.85 },
-    { id: 5, name: '잿빛 산', pool: [['rat', 3, 1], ['bat', 3, 1], ['beetle', 3, 1], ['wisp', 3, 1], ['golem', 2, 2]], elite: 'golem', boss: 'drake', hp: 13.5, dmg: 2.2 }
+    { id: 1, name: '숲 가장자리', pool: [['rat', 5, 1], ['slime', 4, 1], ['bat', 2, 4]], elite: 'slime', boss: 'toad', hp: 1.3, dmg: 1.1 },
+    { id: 2, name: '이끼 늪', pool: [['slime', 4, 1], ['rat', 3, 1], ['bat', 3, 1], ['beetle', 2, 2], ['wisp', 2, 4]], elite: 'beetle', boss: 'crow', hp: 7.5, dmg: 2.8 },
+    { id: 3, name: '달빛 폐허', pool: [['rat', 3, 1], ['beetle', 3, 1], ['wisp', 3, 1], ['bat', 2, 1], ['golem', 1, 4]], elite: 'golem', boss: 'guard', hp: 18, dmg: 3.7 },
+    { id: 4, name: '서리 언덕', pool: [['bat', 4, 1], ['wisp', 3, 1], ['beetle', 3, 1], ['golem', 2, 3]], elite: 'wisp', boss: 'witch', hp: 25, dmg: 4 },
+    { id: 5, name: '잿빛 산', pool: [['rat', 3, 1], ['bat', 3, 1], ['beetle', 3, 1], ['wisp', 3, 1], ['golem', 2, 2]], elite: 'golem', boss: 'drake', hp: 34, dmg: 4.3 }
   ];
+  // the daily run is a single stage with a ready-made build, so it keeps its own fixed strength
+  var DAILY = { hp: 2.8, dmg: 1.3 }, BOSSREF = [1.2, 2.8, 5.6, 8.2, 13.5];
   var WAVES = 10;     // the effective wave scale tops out here
   // 40 short stages: 5 chapters of 8. Stages 1-2 of a chapter have 3 waves, 3-7 have 4, and stage 8 ends with the chapter boss.
   var PER = 8, NSTAGES = STAGES.length * PER;
@@ -481,9 +484,32 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
   function campDef(id) { for (var i = 0; i < CAMP.length; i++) if (CAMP[i].id === id) return CAMP[i]; return null; }
 
   // ------------------------------------------------------------ run
-  function newRun(key) {
+  // carry: what the keeper brings from the stage before on a journey (fire, level, skills, relics), as a carry string.
+  // A run with a carry starts with that build instead of the prep picks.
+  var TUNE = { rest: 0.2, xpFrom: 12, xp2: 0.6, boss: [1.4, 2.6, 2.9, 3.1, 3.1] };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
+  function makeCarry(st) {
+    var sk = st.order.map(function (id) { return id + ':' + st.skills[id]; }).join(','), hp = Math.max(1, Math.round(st.hp * 10));
+    return 'h' + hp + ';l' + st.lv + ';x' + Math.round(st.xp * 100) + ';s' + sk + ';r' + st.relics.join(',') + ';p' + (st.pendPicks | 0) + ';q' + (st.pendRelic | 0) + ';v' + Math.max(0, Math.min(9, st.revives | 0));
+  }
+  function parseCarry(str) {
+    var m = /^h(\d{1,6});l(\d{1,3});x(\d{1,7});s((?:[a-z]+:[1-9])(?:,[a-z]+:[1-9])*);r((?:[a-z]+(?:,[a-z]+)*)?);p(\d{1,2});q(\d{1,2});v(\d)$/.exec(String(str || ''));
+    if (!m) return null;
+    var c = { hp: +m[1] / 10, lv: +m[2], xp: +m[3] / 100, skills: {}, order: [], relics: m[5] ? m[5].split(',') : [], pp: +m[6], pr: +m[7], rv: +m[8] }, used = { w: 0, p: 0 }, ok = true;
+    if (c.lv < 1 || c.xp > needXp(c.lv) + 1) return null;
+    c.xp = Math.min(c.xp, needXp(c.lv) - 0.01);
+    m[4].split(',').forEach(function (x) {
+      var a = x.split(':'), id = a[0], L = +a[1];
+      if (!SK[id] || c.skills[id] || L > MAXL) { ok = false; return; }
+      c.skills[id] = L; c.order.push(id); used[SK[id].kind]++;
+    });
+    if (!ok || used.w > SLOTS.w || used.p > SLOTS.p) return null;
+    if (c.relics.some(function (id, i) { return !RELICS[id] || c.relics.indexOf(id) !== i; })) return null;
+    return c;
+  }
+  function newRun(key, carry) {
     var p = parseKey(key); if (!p) throw new Error('bad run key: ' + key);
-    var hero = HEROES[p.hero], pl = p.plan, stg = STAGES[pl.ch - 1], sc = STAGES[p.scale - 1];
+    var cr = null; if (carry) { cr = parseCarry(carry); if (!cr || p.mode !== 'free') throw new Error('bad carry: ' + carry); }
+    var hero = HEROES[p.hero], pl = p.plan, stg = STAGES[pl.ch - 1], sc = p.mode === 'daily' ? DAILY : STAGES[p.scale - 1];
     var st = {
       key: key, mode: p.mode, stageN: pl.ch, stageNo: p.stage, idx: pl.idx, waves: pl.waves, w0: pl.w0, bossStage: pl.boss, eliteW: pl.eliteW, weff: pl.w0, fell: 0, stars: 0, stage: stg, heat: p.heat, heroId: p.hero, camp: p.camp,
       hpMul: sc.hp * (1 + 0.15 * p.heat), dmgMul: sc.dmg * (1 + 0.1 * p.heat), scoreMul: 1 + 0.5 * p.heat,
@@ -491,10 +517,22 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
       t: 0, wave: 0, phase: 'rest', phaseT: 60, over: false, won: false,
       hp: 0, maxHp: 0, inv: 0, lv: 1, px: HX, py: HY, opx: HX, opy: HY, tx: -1, ty: -1, back: 0, face: 1, moving: 0, logCd: 200, blocks: 0, taps: 0, warns: [], xp: 0, gold: 0, kills: 0, score: 0, dmgDone: 0, hurt: 0,
       skills: {}, order: [], relics: [], syn: {}, cd: {}, flareCd: 90, autoFlare: false, flares: [],
+      bossMul: p.mode === 'daily' ? DAILY.hp / BOSSREF[pl.ch - 1] : (1 + 0.15 * p.heat) * TUNE.boss[pl.ch - 1],
       enemies: [], shots: [], foeShots: [], drops: [], patches: [], shells: [], spawnQ: [], nextId: 1,
       pendPicks: 0, pendRelic: 0, offer: null, rerolls: 1 + (p.camp.r | 0), revives: 1, flareCdMax: 300,
       chill: 0, boss: null, bossDone: false, waveClear: 0, seen: {}, picks: [], log: [], ev: [], noEv: false
     };
+    if (cr) {
+      // on a journey: the same keeper walks on, rests a little by the fire, and keeps everything it learned
+      st.carry = carry; st.lv = cr.lv; st.xp = cr.xp; st.skills = cr.skills; st.order = cr.order; st.relics = cr.relics; st.picks = cr.order.slice();
+      SYN.forEach(function (s) { if (lv(st, s.a) >= SYN_LV && lv(st, s.b) >= SYN_LV) st.syn[s.id] = 1; });
+      if (st.syn.insight) st.rerolls += 2;
+      st.revives = cr.rv;   // the fire flares up again only so often on one journey: used ones stay used
+      recalc(st); st.hp = Math.min(st.maxHp, cr.hp + st.maxHp * TUNE.rest);
+      st.pendPicks = cr.pp; st.pendRelic = cr.pr; st.prep = 0;
+      if (st.pendPicks || st.pendRelic) openOffer(st);
+      return st;
+    }
     st.skills[hero.start] = 1; st.order.push(hero.start); st.picks.push(hero.start);
     recalc(st); st.hp = st.maxHp;
     // later fields start with a few picks already made, so the first wave there is fair for a fresh keeper
@@ -562,7 +600,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     };
     var hp = b.hp * st.hpMul * (1 + 0.1 * (st.weff - 1));
     if (e.elite) { hp = (b.hp * 3 + 150) * st.hpMul * (1 + 0.1 * (st.weff - 1)); e.r = Math.round(e.r * 1.5); e.dmg *= 1.2; e.xp = 20; e.gold = 0; }
-    if (e.boss) { hp = b.hp * st.hpMul / st.stage.hp; e.def = b; st.boss = e; }
+    if (e.boss) { hp = b.hp * st.bossMul; e.def = b; st.boss = e; }
     e.hp = e.max = Math.round(hp);
     st.enemies.push(e); st.seen[s.boss ? 'b:' + s.t : 'f:' + s.t] = 1;
     ev(st, { k: 'spawn', x: e.x, y: e.y, boss: e.boss, elite: e.elite });
@@ -1044,7 +1082,8 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
       d.x += dx / dd * sp; d.y += dy / dd * sp;
     }
   }
-  function needXp(l) { return 5 + 4 * l; }
+  // past level 12 each level asks a little more, so a keeper carried along a journey keeps growing all the way instead of filling up early
+  function needXp(l) { var o = Math.max(0, l - TUNE.xpFrom); return 5 + 4 * l + TUNE.xp2 * o * o; }
   function gainXp(st, v) {
     st.xp += v * st.m.xp;
     while (st.xp >= needXp(st.lv)) { st.xp -= needXp(st.lv); st.lv++; st.pendPicks++; ev(st, { k: 'lvl', lv: st.lv }); }
@@ -1193,8 +1232,8 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
   function quit(st) { return input(st, 'q' + st.t); }
 
   // replay a log. upTo: stop once the log is used and the clock reaches this tick (for resuming).
-  function replay(key, log, upTo, keepEv) {
-    var st = newRun(key); st.noEv = !keepEv;
+  function replay(key, log, upTo, keepEv, carry) {
+    var st = newRun(key, carry); st.noEv = !keepEv;
     var L = typeof log === 'string' ? (log ? log.split(',') : []) : log.slice(), i = 0, guard = 0;
     while (!st.over && guard++ < 400000) {
       if (st.phase === 'offer') { if (i >= L.length) break; if (!input(st, L[i++])) return { st: st, bad: true }; continue; }
@@ -1208,7 +1247,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     return { st: st, bad: i < L.length, used: i };
   }
 
-  // ------------------------------------------------------------ share codes: EK3-<base64url of key|score|wave|log> (EK1, EK2 = earlier rules)
+  // ------------------------------------------------------------ share codes: EK4-<base64url of key|score|wave|log[|carry]> (EK1-EK3 = earlier rules)
   var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   function b64(s) {
     var out = '', i = 0;
@@ -1227,26 +1266,26 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     }
     return out;
   }
-  function shareCode(st) { return 'EK3-' + b64([st.key, st.score, st.waveClear, st.log.join(',')].join('|')); }
+  function shareCode(st) { var a = [st.key, st.score, st.waveClear, st.log.join(',')]; if (st.carry) a.push(st.carry); return 'EK4-' + b64(a.join('|')); }
   function decode(code) {
-    var str = String(code || '').trim(); if (/^EK[12]-[A-Za-z0-9_-]+$/.test(str)) return { old: true };
-    var m = /^EK3-([A-Za-z0-9_-]+)$/.exec(str); if (!m) return null;
+    var str = String(code || '').trim(); if (/^EK[123]-[A-Za-z0-9_-]+$/.test(str)) return { old: true };
+    var m = /^EK4-([A-Za-z0-9_-]+)$/.exec(str); if (!m) return null;
     var s = unb64(m[1]); if (!s) return null;
-    var p = s.split('|'); if (p.length !== 4 || !parseKey(p[0])) return null;
-    return { key: p[0], score: +p[1], wave: +p[2], log: p[3] };
+    var p = s.split('|'); if ((p.length !== 4 && p.length !== 5) || !parseKey(p[0]) || (p.length === 5 && !parseCarry(p[4]))) return null;
+    return { key: p[0], score: +p[1], wave: +p[2], log: p[3], carry: p[4] || null };
   }
   function verify(code) {
     var d = decode(code); if (!d) return { ok: false, why: 'code' }; if (d.old) return { ok: false, why: 'old' };
-    var r; try { r = replay(d.key, d.log); } catch (e) { return { ok: false, why: 'code' }; }
+    var r; try { r = replay(d.key, d.log, null, false, d.carry); } catch (e) { return { ok: false, why: 'code' }; }
     var st = r.st;
     if (r.bad || !st.over) return { ok: false, why: 'replay', key: d.key };
     var ok = st.score === d.score && st.waveClear === d.wave;
-    return { ok: ok, why: ok ? '' : 'mismatch', key: d.key, score: st.score, wave: st.waveClear, won: st.won, hero: st.heroId, stage: st.stageNo, ch: st.stageN, stars: st.stars, waves: st.waves, kills: st.kills, picks: st.picks.slice(), syn: Object.keys(st.syn), mode: st.mode };
+    return { ok: ok, why: ok ? '' : 'mismatch', key: d.key, carry: d.carry, score: st.score, wave: st.waveClear, won: st.won, hero: st.heroId, stage: st.stageNo, ch: st.stageN, stars: st.stars, waves: st.waves, kills: st.kills, picks: st.picks.slice(), syn: Object.keys(st.syn), mode: st.mode };
   }
 
   function summary(st) {
     return {
-      key: st.key, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
+      key: st.key, camp: st.camp, carry: st.carry || null, next: st.won && st.mode === 'free' ? makeCarry(st) : null, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
       wave: st.waveClear, score: st.score, kills: st.kills, gold: Math.floor(st.gold), lv: st.lv, secs: Math.round(st.t / TPS),
       picks: st.picks.slice(), syn: Object.keys(st.syn), relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
     };
@@ -1256,7 +1295,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     W: W, H: H, HX: HX, HY: HY, TPS: TPS, HSPD: HSPD, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, KEEPR: KEEPR, BLOCKR: BLOCKR, PICKR: PICKR, PULLR: PULLR, BURSTR: BURSTR, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
     HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS,
-    parseKey: parseKey, freeKey: freeKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
+    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
     newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, flare: flare, setAuto: setAuto, quit: quit, go: go, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },
     replay: replay, shareCode: shareCode, decode: decode, verify: verify, summary: summary, synHint: synHint, needXp: needXp, lv: lv,
@@ -1278,7 +1317,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
 (function (root) {
   'use strict';
   var EK = root.EK || (typeof require === 'function' ? require('./engine.js') : null);
-  var KEY = 'ember-keeper:v1', SCHEMA = 2, APP = 'ember-keeper', BACKUP_FORMAT = 1;
+  var KEY = 'ember-keeper:v1', SCHEMA = 3, APP = 'ember-keeper', BACKUP_FORMAT = 1;
 
   function defaults() {
     return {
@@ -1286,7 +1325,11 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
       codexK: {}, codexS: {}, codexR: {}, codexF: {}, daily: {}, recent: [],
       sound: true, vib: false, nums: true, autoFlare: false, speed: 1, tut: false,
       hero: 'k', stage: 1, heatSel: 0,
-      run: null          // the run in progress: { key, log, t } so closing the page never loses it
+      run: null,         // the stage in progress: { key, log, t, carry } so closing the page never loses it
+      // the journey in progress: stages are played in a row from 1-1 and the keeper keeps its fire, level, skills and relics
+      // from one stage to the next (carry). When the fire goes out the journey ends and the next one starts again at 1-1.
+      journey: null,     // { hero, stage, carry, at } — stage is the next stage to play, carry is null only at 1-1
+      journeys: 0, journeyBest: 0, journeysDone: 0, lastJourney: 0
     };
   }
   var MIGRATIONS = {};   // MIGRATIONS[n] turns a schema-n object into schema n+1
@@ -1300,6 +1343,13 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     return d;
   };
 
+  // 2 -> 3: stages became one journey from 1-1. Records, stars, camp and gold stay. A stage left open is dropped,
+  // because a single stage can no longer be started on its own; a daily run left open stays.
+  MIGRATIONS[2] = function (d) {
+    if (d.run && typeof d.run.key === 'string' && d.run.key.charAt(0) === 'F') d.run = null;
+    d.journey = null; d.journeyBest = 0; d.journeys = 0; d.journeysDone = 0; d.lastJourney = 0;
+    return d;
+  };
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function migrate(raw) {
     var d = raw;
@@ -1311,7 +1361,14 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     var def = defaults();
     for (var k in def) {
       if (k === 'run') {
-        if (d.run != null && !(isObj(d.run) && typeof d.run.key === 'string' && typeof d.run.log === 'string' && typeof d.run.t === 'number' && EK.parseKey(d.run.key))) d.run = null;
+        if (d.run != null && !(isObj(d.run) && typeof d.run.key === 'string' && typeof d.run.log === 'string' && typeof d.run.t === 'number' && EK.parseKey(d.run.key) &&
+          (d.run.carry == null || EK.parseCarry(d.run.carry)))) d.run = null;
+        continue;
+      }
+      if (k === 'journey') {
+        var j = d.journey;
+        if (j != null && !isObj(j.camp)) j.camp = {};
+        if (j != null && !(isObj(j) && EK.HEROES[j.hero] && (j.stage | 0) >= 1 && (j.stage | 0) <= EK.NSTAGES && (j.stage === 1 ? j.carry == null : !!EK.parseCarry(j.carry)))) d.journey = null;
         continue;
       }
       if (d[k] == null || typeof d[k] !== typeof def[k] || Array.isArray(def[k]) !== Array.isArray(d[k])) d[k] = def[k];
@@ -1339,6 +1396,14 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
   // heat 1 opens when the field is cleared, then each heat level opens the next one, up to 5
   function maxHeat(d, s) { if (s > d.cleared) return 0; return Math.min(5, ((d.heat[s] | 0) + 1)); }
 
+  // ---------------------------------------------------------------- journey
+  // what the next play button starts: { stage, hero, carry } — 1-1 with a fresh keeper when no journey is going
+  // camp upgrades are packed at the start of a journey: what you buy on the way is ready for the next one
+  function journeyNext(d) { return d.journey ? { stage: d.journey.stage, hero: d.journey.hero, carry: d.journey.carry || null, camp: copy(d.journey.camp) } : { stage: 1, hero: heroOpen(d, d.hero) ? d.hero : 'k', carry: null, camp: copy(d.camp) }; }
+  function copy(o) { var c = {}; for (var k in o) c[k] = o[k]; return c; }
+  function startJourney(d, hero) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: copy(d.camp) }; d.journeys++; d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
+  function endJourney(d) { if (d.journey) { d.lastJourney = d.journey.stage - 1; d.journeyBest = Math.max(d.journeyBest | 0, d.lastJourney); } d.journey = null; if (d.run && d.run.key.charAt(0) === 'F') d.run = null; }
+
   // ---------------------------------------------------------------- camp
   function campCost(d, id) { var c = campDefOf(id); if (!c) return 0; var l = d.camp[id] | 0; return l >= c.max ? 0 : c.cost[l]; }
   function campDefOf(id) { for (var i = 0; i < EK.CAMP.length; i++) if (EK.CAMP[i].id === id) return EK.CAMP[i]; return null; }
@@ -1360,6 +1425,15 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     if (sum.mode === 'free') {
       var b = d.best[sum.stage];
       if (!b || sum.score > b.score) { d.best[sum.stage] = { score: sum.score, wave: sum.wave, heat: sum.heat, hero: sum.hero }; out.newBest = !!b || sum.won; }
+      if (!extra.challenge) {
+        // the journey moves on after a kept stage and ends when the fire goes out (or the player stops it)
+        d.journeyBest = Math.max(d.journeyBest | 0, sum.stage - (sum.won ? 0 : 1));
+        if (sum.won && sum.stage < EK.NSTAGES) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}) }; out.journeyNext = sum.stage + 1; }
+        else {
+          d.journey = null; out.journeyEnd = true; out.journeyReached = sum.stage - (sum.won ? 0 : 1); d.lastJourney = out.journeyReached;
+          if (sum.won) { d.journeysDone++; out.journeyDone = true; }
+        }
+      }
       if (sum.won) {
         var had = d.stars[sum.stage] | 0;
         if (sum.stars > had) {
@@ -1406,7 +1480,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
     heroOpen: heroOpen, stageOpen: stageOpen, nextStage: nextStage, starCount: starCount, chaptersDone: chaptersDone, maxHeat: maxHeat, campCost: campCost, buyCamp: buyCamp, canBuyAny: canBuyAny,
-    recordRun: recordRun, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
+    recordRun: recordRun, journeyNext: journeyNext, startJourney: startJourney, endJourney: endJourney, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EKS = api;
 })(typeof window !== 'undefined' ? window : this);
@@ -1951,7 +2025,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
   var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, autoToastShown = false;
-  var ui = { stage: d.stage, hero: d.hero, heat: 0, ch: 0, hud: {} };
+  var ui = { stage: EKS.journeyNext(d).stage, hero: EKS.journeyNext(d).hero, heat: 0, ch: 0, hud: {} };
 
   var ICON = {
     bolt: ['빛', '#ffe58a'], orbit: ['등', '#ffc77a'], nova: ['폭', '#ff9a5a'], chain: ['번', '#a9d8ff'], frost: ['서', '#cfeaff'], mortar: ['돌', '#d9c3a0'], thorn: ['가', '#a8cf6a'],
@@ -1982,11 +2056,12 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
   var NODE = [[11, 26], [35, 18], [61, 26], [86, 22], [82, 72], [57, 80], [32, 72], [12, 76]];
   function refreshTitle() {
     $('goldN').textContent = fmt(d.gold);
-    $('clearLine').textContent = d.cleared ? '스테이지 ' + d.cleared + '/' + EK.NSTAGES + ' · ★ ' + EKS.starCount(d) + '/' + (EK.NSTAGES * 3) : '첫 모닥불을 지켜 보세요';
-    if (!EKS.stageOpen(d, ui.stage)) ui.stage = EKS.nextStage(d);
-    if (!EKS.heroOpen(d, ui.hero)) ui.hero = 'k';
+    $('clearLine').textContent = d.cleared ? '가장 멀리 ' + EK.stageName(d.cleared) + ' · ★ ' + EKS.starCount(d) + '/' + (EK.NSTAGES * 3) : '1-1부터 모닥불을 지키며 나아가요';
+    var jn = EKS.journeyNext(d), runF = d.run && d.run.key.charAt(0) === 'F' && EK.parseKey(d.run.key);
+    ui.stage = runF ? runF.stage : jn.stage;
+    if (d.journey) ui.hero = d.journey.hero; else if (!EKS.heroOpen(d, ui.hero)) ui.hero = 'k';
     ui.heat = 0;
-    var maxCh = Math.ceil(EKS.nextStage(d) / EK.PER);
+    var maxCh = Math.max(Math.ceil(ui.stage / EK.PER), Math.ceil(EKS.nextStage(d) / EK.PER));
     if (!ui.ch || ui.ch > maxCh) ui.ch = Math.ceil(ui.stage / EK.PER);
     var ch = ui.ch, chd = EK.STAGES[ch - 1], first = (ch - 1) * EK.PER;
     $('chName').textContent = ch + '장 · ' + chd.name;
@@ -2003,21 +2078,23 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     var nxt = EKS.nextStage(d);
     for (var i = 1; i <= EK.PER; i++) {
       var no = first + i, open = EKS.stageOpen(d, no), stars = d.stars[no] | 0, boss = i === EK.PER;
-      var cls = 'node' + (boss ? ' boss' : '') + (stars ? ' done' : '') + (open ? '' : ' lock') + (no === nxt && d.cleared < EK.NSTAGES ? ' next' : '') + (no === ui.stage ? ' sel' : '');
+      var cls = 'node' + (boss ? ' boss' : '') + (stars ? ' done' : '') + (open ? '' : ' lock') + (no === ui.stage ? ' next sel' : '');
       html += '<button class="' + cls + '" data-stage="' + no + '" style="left:' + NODE[i - 1][0] + '%;top:' + NODE[i - 1][1] + '%" aria-label="' + esc(stName(no)) + (open ? ', 별 ' + stars + '개' : ', 잠김') + '">' +
         (boss ? '<b>' + (open ? '♛' : '·') + '</b>' : ch + '-' + i) + (open ? '<em>' + starStr(stars) + '</em>' : '') + '</button>';
     }
     $('stageMap').innerHTML = html;
     var info = EK.stageInfo(ui.stage), b = d.best[ui.stage];
-    $('stageBest').textContent = ui.stage > first && ui.stage <= first + EK.PER ? (stName(ui.stage) + ' · 웨이브 ' + info.waves + (b ? ' · 최고 ' + fmt(b.score) + '점' : '')) : '';
+    $('stageBest').textContent = d.journey ? (d.journeys + '번째 여정 · 지금 ' + EK.stageName(ui.stage) + (d.journey.carry ? ' · 레벨 ' + EK.parseCarry(d.journey.carry).lv : '')) :
+      (d.journeys ? '지난 여정 ' + (d.lastJourney ? EK.stageName(d.lastJourney) + '까지' : '1-1에서 멈춤') + (d.journeyBest ? ' · 가장 멀리 ' + EK.stageName(d.journeyBest) : '') : '불이 꺼지면 1-1부터 다시 가요. 야영지와 별은 남아요.');
     $('heroList').innerHTML = EK.HERO_IDS.map(function (id) {
       var h = EK.HEROES[id], open = EKS.heroOpen(d, id);
       return '<button class="chip' + (id === ui.hero ? ' on' : '') + (open ? '' : ' lock') + '" data-hero="' + id + '">' + esc(h.name) + '</button>';
     }).join('');
     var hh = EK.HEROES[ui.hero]; $('heroDesc').textContent = hh.d;
     var run = d.run && EK.parseKey(d.run.key);
-    $('btnPlay').textContent = run ? '이어 하기 · ' + runName(run) : '출발 · ' + EK.stageName(ui.stage) + (info.boss ? ' 보스' : '');
-    $('btnNew').classList.toggle('hidden', !run);
+    $('btnPlay').textContent = run && (run.mode === 'free' || !d.journey) ? '이어 하기 · ' + runName(run) : d.journey ? '여정 이어 가기 · ' + EK.stageName(ui.stage) + (info.boss ? ' 보스' : '') : '새 여정 · 1-1';
+    $('btnNew').textContent = ui.newArm ? '한 번 더 누르면 1-1부터 다시 가요' : '처음부터 새 여정';
+    $('btnNew').classList.toggle('hidden', !d.journey);
     var td = today(), dk = EK.dailyKey(td), dp = EK.parseKey(dk), dr = d.daily[String(td)];
     $('dailyInfo').textContent = dr ? '오늘 최고 ' + fmt(dr.score) + '점 · ' + dr.tries + '번 함' : EK.STAGES[dp.ch - 1].name + ' · ' + EK.HEROES[dp.hero].name;
     $('campDot').classList.toggle('hidden', !EKS.canBuyAny(d));
@@ -2025,40 +2102,53 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
   }
   $('stageMap').addEventListener('click', function (e) {
     var t = e.target.closest ? e.target.closest('[data-stage]') : e.target; if (!t || !t.dataset.stage) return;
-    var s = +t.dataset.stage; if (!EKS.stageOpen(d, s)) { toast('앞 스테이지를 지키면 열려요'); return; }
-    ui.stage = s; d.stage = s; d.heatSel = 0; save(); refreshTitle();
+    var s = +t.dataset.stage, b = d.best[s], st0 = d.stars[s] | 0;
+    toast(EKS.stageOpen(d, s) && st0 ? stName(s) + ' · 별 ' + st0 + '개' + (b ? ' · 최고 ' + fmt(b.score) + '점' : '') + ' · 여정은 차례대로 가요' : '여정에서 앞 스테이지를 지키면 갈 수 있어요');
   });
   $('chPrev').addEventListener('click', function () { if (ui.ch > 1) { ui.ch--; refreshTitle(); } });
   $('chNext').addEventListener('click', function () { ui.ch++; refreshTitle(); });
-  $('heroList').addEventListener('click', function (e) { var t = e.target.closest ? e.target.closest('[data-hero]') : e.target; if (!t || !t.dataset.hero) return; var id = t.dataset.hero; if (!EKS.heroOpen(d, id)) { toast(EK.HEROES[id].need + '장 보스를 물리치면 열려요'); return; } ui.hero = id; d.hero = id; save(); refreshTitle(); });
+  $('heroList').addEventListener('click', function (e) { var t = e.target.closest ? e.target.closest('[data-hero]') : e.target; if (!t || !t.dataset.hero) return; var id = t.dataset.hero; if (d.journey && id !== d.journey.hero) { toast('지킴이는 새 여정을 시작할 때 고를 수 있어요'); return; } if (!EKS.heroOpen(d, id)) { toast(EK.HEROES[id].need + '장 보스를 물리치면 열려요'); return; } ui.hero = id; d.hero = id; save(); refreshTitle(); });
 
   // ---------------------------------------------------------------- runs
-  function freeKey() { return EK.freeKey(rndSeed(), ui.stage, ui.heat, ui.hero, d.camp); }
+  // a free run is always the next stage of the journey; with no journey going, a new one starts at 1-1
+  function journeyRun() {
+    if (!d.journey) EKS.startJourney(d, ui.hero);
+    var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
+    startRun(EK.freeKey(rndSeed(), j.stage, 0, j.hero, j.camp), null, j.carry);
+  }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
     closeO('pause'); closeO('result'); closeO('offer');
     lastT = 0; if (!looping) { looping = true; raf(loop); }
     saveRun();
   }
-  function startRun(key, ch) {
+  function startRun(key, ch, carry) {
     EKA.unlock();
-    challenge = ch || null; st = EK.newRun(key);
+    challenge = ch || null; st = EK.newRun(key, carry || null);
     if (!d.tut) { openO('tut'); }
     beginPlay();
-    banner(esc(st.mode === 'daily' ? '오늘의 모닥불' : stName(st.stageNo)) + '<small>' + esc(EK.HEROES[st.heroId].name) + (st.heat ? ' · 불길 ' + st.heat : '') + '</small>', 1600);
+    banner(esc(st.mode === 'daily' ? '오늘의 모닥불' : stName(st.stageNo)) + '<small>' + esc(EK.HEROES[st.heroId].name) + (st.carry ? ' · 레벨 ' + st.lv + ' · 모닥불 ' + Math.round(100 * st.hp / st.maxHp) + '%' : '') + '</small>', 1600);
   }
   function resumeRun() {
-    var r = null; if ((d.run.rs || 1) === EK.RULESET) { try { r = EK.replay(d.run.key, d.run.log, d.run.t); } catch (e) { r = null; } }
+    var r = null; if ((d.run.rs || 1) === EK.RULESET) { try { r = EK.replay(d.run.key, d.run.log, d.run.t, false, d.run.carry || null); } catch (e) { r = null; } }
     if (!r || r.bad || r.st.over) { d.run = null; save(); toast('이어 할 판을 찾지 못해 새로 시작해요'); refreshTitle(); return false; }
     challenge = d.run.ch != null ? { score: d.run.ch } : null;
     st = r.st; EKA.unlock(); beginPlay(); banner('이어서 해요', 1200); return true;
   }
   function saveRun() {
     if (!st || st.over) return;
-    d.run = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET }; save(); lastSave = Date.now();
+    d.run = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET, carry: st.carry || null }; save(); lastSave = Date.now();
   }
-  $('btnPlay').addEventListener('click', function () { if (d.run) { if (resumeRun()) return; } startRun(freeKey()); });
-  $('btnNew').addEventListener('click', function () { d.run = null; save(); startRun(freeKey()); });
+  $('btnPlay').addEventListener('click', function () {
+    ui.newArm = false;
+    if (d.run && (d.run.key.charAt(0) === 'F' || !d.journey)) { if (resumeRun()) return; }
+    journeyRun();
+  });
+  // ending a journey on purpose takes two taps, so a stray tap never throws one away
+  $('btnNew').addEventListener('click', function () {
+    if (!ui.newArm) { ui.newArm = true; refreshTitle(); root.setTimeout(function () { if (ui.newArm) { ui.newArm = false; refreshTitle(); } }, 3500); return; }
+    ui.newArm = false; EKS.endJourney(d); save(); refreshTitle(); toast('새 여정이에요. 1-1부터 가요');
+  });
   $('btnDaily').addEventListener('click', function () { if (d.run && /^D/.test(d.run.key) && d.run.key === EK.dailyKey(today())) { if (resumeRun()) return; } startRun(EK.dailyKey(today())); });
 
   // ---------------------------------------------------------------- loop
@@ -2178,11 +2268,19 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
   $('btnLog').addEventListener('click', doLogBtn);
   $('btnAuto').addEventListener('click', function () { d.autoFlare = !d.autoFlare; save(); syncAuto(); toast(d.autoFlare ? '불꽃과 장작을 알아서 써요' : '불꽃과 장작을 직접 눌러요'); });
   $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 2 ? 1 : 2; save(); });
-  function pauseGame() { if (!st || st.over || paused) return; paused = true; saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml(); openO('pause'); }
+  function pauseGame() {
+    if (!st || st.over || paused) return; paused = true; saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
+    ui.quitArm = false; $('btnGiveUp').textContent = st.mode === 'free' && !challenge ? '여기서 여정 끝내기' : '이번 판 마치기';
+    openO('pause');
+  }
   $('btnPause').addEventListener('click', pauseGame);
   $('btnResume').addEventListener('click', function () { closeO('pause'); paused = false; lastT = 0; EKA.unlock(); });
   $('btnHome').addEventListener('click', function () { saveRun(); closeO('pause'); paused = false; st = null; show('title'); refreshTitle(); });
-  $('btnGiveUp').addEventListener('click', function () { closeO('pause'); paused = false; EK.quit(st); });
+  $('btnGiveUp').addEventListener('click', function () {
+    // ending a journey throws away the carried keeper, so it asks for a second tap
+    if (st.mode === 'free' && !challenge && !ui.quitArm) { ui.quitArm = true; $('btnGiveUp').textContent = '한 번 더 누르면 여정이 끝나요 (1-1부터)'; return; }
+    closeO('pause'); paused = false; EK.quit(st);
+  });
   doc.addEventListener('visibilitychange', function () { if (doc.hidden) { if (st && !st.over && $('play').classList.contains('on')) { if (!offerOpen) pauseGame(); else saveRun(); } } });
   root.addEventListener && root.addEventListener('pagehide', function () { if (st && !st.over) saveRun(); });
 
@@ -2224,7 +2322,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     var sum = EK.summary(st), code = EK.shareCode(st), out = null, news = [];
     ui.lastCode = code;
     if (challenge) { sum.gold = 0; d.run = null; save(); }
-    else { out = EKS.recordRun(d, sum, { code: code }); save(); if (out.newClear) { ui.stage = d.stage; ui.ch = 0; } }
+    else { out = EKS.recordRun(d, sum, { code: code }); save(); ui.ch = 0; }
     var name = runName(sum);
     $('resTitle').textContent = sum.won ? '모닥불을 지켰어요' : sum.quit ? '여기까지 했어요' : '불이 꺼졌지만 괜찮아요';
     $('resSub').textContent = name + ' · ' + EK.HEROES[sum.hero].name + (sum.heat ? ' · 불길 ' + sum.heat : '');
@@ -2239,6 +2337,9 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
       if (out.newCodex.length) news.push('도감에 새로 올랐어요: ' + out.newCodex.slice(0, 6).join(', ') + (out.newCodex.length > 6 ? ' 외 ' + (out.newCodex.length - 6) : ''));
       if (sum.mode === 'daily' && out.dailyBest) news.push('오늘의 모닥불 최고 기록이에요.');
       if (sum.mode === 'free' && out.newBest && !out.newClear) news.push('이 스테이지 최고 기록이에요.');
+      if (out.journeyDone) news.push('40 스테이지 여정을 끝까지 마쳤어요! 다음 여정도 1-1부터 시작해요.');
+      else if (out.journeyEnd) news.push('이번 여정은 ' + (out.journeyReached ? EK.stageName(out.journeyReached) + '까지 지켰어요' : '1-1에서 멈췄어요') + (d.journeyBest > out.journeyReached ? ' (가장 멀리 간 여정은 ' + EK.stageName(d.journeyBest) + ')' : '') + '. 다음 여정은 1-1부터 가고, 야영지와 별은 그대로예요.');
+      else if (out.journeyNext) news.push('레벨 ' + sum.lv + ', 기술과 유물을 그대로 들고 ' + EK.stageName(out.journeyNext) + '로 가요. 쉬는 동안 모닥불이 ' + Math.round(100 * EK.TUNE.rest) + '% 되살아나요.');
     }
     var near = '';
     if (!sum.won && !sum.quit) {
@@ -2249,11 +2350,11 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small">' +
-      ['모닥불 지키기', '불이 한 번도 꺼지지 않기', '모닥불이 절반보다 적게 다치기'].map(function (t, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + t; }).join('<br>') + '</p>' : '';
+      ['모닥불 지키기', '다시 타오르기를 쓰지 않기', '모닥불이 절반보다 적게 다치기'].map(function (t, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + t; }).join('<br>') + '</p>' : '';
     // after a win there is always somewhere to go next
-    ui.nextNo = sum.won && sum.mode === 'free' && !challenge && sum.stage < EK.NSTAGES && EKS.stageOpen(d, sum.stage + 1) ? sum.stage + 1 : 0;
-    $('btnAgain').textContent = ui.nextNo ? '다음 스테이지 · ' + EK.stageName(ui.nextNo) + (EK.stageInfo(ui.nextNo).boss ? ' 보스' : '') : '다시 하기';
-    $('btnRetry').classList.toggle('hidden', !ui.nextNo);
+    ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
+    $('btnAgain').textContent = ui.nextNo ? '다음 스테이지 · ' + EK.stageName(ui.nextNo) + (EK.stageInfo(ui.nextNo).boss ? ' 보스' : '') : sum.mode === 'free' && !challenge ? '새 여정 · 1-1' : '다시 하기';
+    $('btnRetry').classList.add('hidden');
     $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d));
     $('btnShare').classList.toggle('hidden', sum.quit);
     $('shareMsg').textContent = '';
@@ -2263,13 +2364,9 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
   function again(next) {
     closeO('result');
     var p = EK.parseKey(st.key);
-    if (challenge) startRun(st.key, challenge);
+    if (challenge) startRun(st.key, challenge, st.carry);
     else if (p.mode === 'daily') startRun(st.key);
-    else {
-      var no = next && ui.nextNo ? ui.nextNo : p.stage;
-      ui.stage = no; d.stage = no; ui.ch = Math.ceil(no / EK.PER); save();
-      startRun(EK.freeKey(rndSeed(), no, 0, EKS.heroOpen(d, ui.hero) ? ui.hero : p.hero, d.camp));
-    }
+    else { ui.ch = 0; journeyRun(); }
   }
   $('btnAgain').addEventListener('click', function () { again(true); });
   $('btnRetry').addEventListener('click', function () { again(false); });
@@ -2344,7 +2441,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
       var r = EKS.readBackup(fr.result);
       if (!r.ok) { $('backupMsg').textContent = '이 파일에서 모닥불 지킴이 기록을 찾지 못했어요.'; return; }
       try { Object.keys(r.entries).forEach(function (k) { LS.setItem(k, r.entries[k]); }); } catch (e) { }
-      d = load(); ui.stage = d.stage; ui.hero = d.hero; ui.heat = 0; ui.ch = 0;
+      d = load(); ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
       $('backupMsg').textContent = '되살렸어요. 금화 ' + fmt(d.gold) + ', 스테이지 ' + d.cleared + '/' + EK.NSTAGES + '.';
       refreshTitle();
     };
@@ -2366,7 +2463,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     if (!v.ok) { box.innerHTML = '<b>친구 기록</b><p class="small">' + esc(verifyText(v)) + '</p>'; box.classList.remove('hidden'); return; }
     box.innerHTML = '<b>친구가 보낸 도전</b><p class="small">' + esc(verifyText(v)) + '</p><div class="row2"><button class="ghost" id="btnChGo">같은 판 도전</button><button class="ghost" id="btnChNo">닫기</button></div>';
     box.classList.remove('hidden');
-    $('btnChGo') && $('btnChGo').addEventListener('click', function () { box.classList.add('hidden'); startRun(v.key, { score: v.score }); });
+    $('btnChGo') && $('btnChGo').addEventListener('click', function () { box.classList.add('hidden'); startRun(v.key, { score: v.score }, v.carry); });
     $('btnChNo') && $('btnChNo').addEventListener('click', function () { box.classList.add('hidden'); });
     ui.challengeV = v;
   }
@@ -2380,7 +2477,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
     state: function () { return st; }, data: function () { return d; },
     tick: function (n) { for (var i = 0; i < n && st && !st.over && st.phase !== 'offer'; i++) EK.step(st); handleEv(); if (st && st.phase === 'offer' && !offerOpen) showOffer(); if (st && st.over && !resultShown) endRun(); },
     pick: function (i) { doPick(i); }, reroll: function () { $('btnReroll').click(); },
-    startChallenge: function () { if (ui.challengeV) startRun(ui.challengeV.key, { score: ui.challengeV.score }); }
+    startChallenge: function () { if (ui.challengeV) startRun(ui.challengeV.key, { score: ui.challengeV.score }, ui.challengeV.carry); }
   };
 })(typeof window !== 'undefined' ? window : this);
 </script>

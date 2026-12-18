@@ -217,29 +217,33 @@ test('shooters and bosses step in over time, so a short-range build always finis
 test('share codes verify; a changed score does not', () => {
   const st = B.play('F5.s1h0.k.-', {}), code = T.shareCode(st), v = T.verify(code);
   ok(v.ok); eq(v.score, st.score); eq(v.wave, st.waveClear);
-  ok(/^EK3-/.test(code));
-  const d = T.decode(code), bad = 'EK3-' + Buffer.from([d.key, d.score + 10, d.wave, d.log].join('|')).toString('base64url');
-  eq(T.verify(bad).why, 'mismatch'); eq(T.verify('nope').why, 'code'); eq(T.verify('EK3-@@').why, 'code');
+  ok(/^EK4-/.test(code));
+  const d = T.decode(code), bad = 'EK4-' + Buffer.from([d.key, d.score + 10, d.wave, d.log].join('|')).toString('base64url');
+  eq(T.verify(bad).why, 'mismatch'); eq(T.verify('nope').why, 'code'); eq(T.verify('EK4-@@').why, 'code');
 });
 test('codes made with the shipped rules still verify; codes from earlier rules say so', () => {
-  const fx = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'ek3-codes.json'), 'utf8'));
+  const fx = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'ek4-codes.json'), 'utf8'));
   eq(fx.ruleset, T.RULESET);
   fx.codes.forEach(c => { const v = T.verify(c.code); ok(v.ok, c.key + ' no longer verifies (' + v.why + ')'); eq(v.score, c.score); });
   ok(fx.codes.some(c => /g\d+:/.test(T.decode(c.code).log)), 'a fixture with field taps');
   ok(fx.codes.some(c => /(^|,)l\d+/.test(T.decode(c.code).log)), 'a fixture with a log');
-  ['ek1-codes.json', 'ek2-codes.json'].forEach(f => { const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')); old.codes.forEach(c => eq(T.verify(c.code).why, 'old')); });
+  ['ek1-codes.json', 'ek2-codes.json', 'ek3-codes.json'].forEach(f => { const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')); old.codes.forEach(c => eq(T.verify(c.code).why, 'old')); });
 });
 test('save: garbage, old and newer data all load safely', () => {
   const d0 = S.migrate('not json'); eq(d0.schema, S.SCHEMA); eq(d0.gold, 0); eq(d0.hero, 'k');
   const d1 = S.migrate({ schema: 2, gold: 55.7, camp: { h: 9, zz: 2 }, hero: 's', stage: 20, cleared: 3, stars: { 1: 3, 2: 9, 3: 0, 77: 2 }, future: { x: 1 }, run: { key: 'bad', log: '', t: 0 } });
   eq(d1.gold, 55); eq(d1.camp.h, 5); eq(d1.hero, 'k', 'locked hero falls back'); eq(d1.stage, 1, 'locked stage falls back'); eq(d1.future, { x: 1 }, 'unknown fields kept'); eq(d1.run, null);
   eq(d1.stars, { 1: 3, 2: 3 }, 'stars are 1 to 3 on real stages');
-  const d2 = S.migrate({ schema: 2, run: { key: 'F1.s1h0.k.-', log: 'p0', t: 40 } }); eq(d2.run.t, 40);
+  const d2 = S.migrate({ schema: 2, run: { key: 'D20261218', log: 'p0', t: 40 } }); eq(d2.run.t, 40, 'an open daily run survives the journey update');
+  eq(S.migrate({ schema: 2, cleared: 5, run: { key: 'F1.s3h0.k.-', log: 'p0', t: 40 } }).run, null, 'a lone stage left open is dropped');
+  const d3 = S.migrate({ schema: 3, journey: { hero: 'k', stage: 1, carry: null, camp: {} }, run: { key: 'F1.s1h0.k.-', log: 'p0', t: 40, carry: null } }); eq(d3.run.t, 40); eq(d3.journey.stage, 1);
+  eq(S.migrate({ schema: 3, journey: { hero: 'k', stage: 5, carry: 'nonsense' } }).journey, null, 'a broken journey is dropped');
+  eq(S.migrate({ schema: 3, journey: { hero: 'q', stage: 1 } }).journey, null);
 });
 test('a save from the five-field version becomes chapters: a kept field counts as its whole chapter', () => {
   const old = { schema: 1, gold: 300, cleared: 2, heat: { 1: 2 }, best: { 1: { score: 9000, wave: 10, heat: 0, hero: 'k' } }, hero: 'm', stage: 3, run: { key: 'F1.s2h0.k.-', log: '', t: 5 } };
   const d = S.migrate(old);
-  eq(d.schema, 2); eq(d.cleared, 16); eq(d.stage, 17); eq(d.gold, 300); eq(d.hero, 'm');
+  eq(d.schema, S.SCHEMA); eq(d.cleared, 16); eq(d.stage, 17); eq(d.journey, null); eq(d.gold, 300); eq(d.hero, 'm');
   eq(Object.keys(d.stars).length, 16); eq(d.stars[16], 1); eq(d.best, {}); eq(d.best1[1].score, 9000, 'old records kept'); eq(d.heat1, { 1: 2 }); eq(d.run, null);
   ok(S.heroOpen(d, 'l') && !S.heroOpen(d, 's'));
 });
@@ -275,24 +279,58 @@ test('backup round-trip, also from a whole-hub backup', () => {
   const hub = JSON.stringify({ app: 'games-box', data: { [S.KEY]: store[S.KEY], other: '1' } });
   ok(S.readBackup(hub).ok); eq(S.readBackup('{}').err, 'shape'); eq(S.readBackup('{"data":{}}').err, 'empty');
 });
-test('balance stays in its band (bot, 30 runs each)', () => {
-  const w = r => parseFloat(r.win), full = 'h5d5x5g5r3f3b2s1', mid = 'h3d3x3g3r2f2b1s1';
-  const s1 = B.run(1, 0, 'k', '-', 30, true), s1idle = B.run(1, 0, 'k', '-', 30, true, { idle: true });
-  const s24 = B.run(24, 0, 'k', mid, 30, true), s24idle = B.run(24, 0, 'k', mid, 30, true, { idle: true });
-  const s40 = B.run(40, 0, 'k', '-', 30, true), s40m = B.run(40, 0, 'k', full, 30, true);
-  ok(w(s1) >= 90, 'stage 1-1 should be gentle, got ' + s1.win);
-  ok(w(s1idle) >= 70, 'stage 1-1 forgives even no taps at all, got ' + s1idle.win);
-  ok(w(s24) >= 65, 'with a middling camp the chapter 3 boss is fair, got ' + s24.win);
-  ok(w(s24) - w(s24idle) >= 15, 'a few well-timed taps matter: ' + s24.win + ' vs ' + s24idle.win + ' with no taps');
-  ok(w(s40) <= 30, 'the last boss needs the camp, got ' + s40.win);
-  ok(w(s40m) >= 35 && w(s40m) <= 90, 'with a full camp the last boss is a real fight, got ' + s40m.win);
-  ok(parseFloat(s24.tapsPerWave) <= 6 && parseFloat(s40m.tapsPerWave) <= 9, 'a few taps per wave, never constant: ' + s24.tapsPerWave + ' / ' + s40m.tapsPerWave);
-  ok(parseFloat(s1.mins) < 2.5 && parseFloat(s40m.mins) < 4.5, 'stages stay short: ' + s1.mins + ' / ' + s40m.mins + ' min');
-  ok(s40m.logChars < 6000, 'share codes stay short enough: ' + s40m.logChars);
+test('carry: what a stage leaves behind starts the next one, and nothing else gets in', () => {
+  const a = B.play('F301.s1h0.k.-', {}); ok(a.won); const sum = T.summary(a), c = sum.next;
+  ok(/^h\d+;l\d+;x\d+;s[a-z:0-9,]+;r[a-z,]*;p\d+;q\d+;v\d$/.test(c), c);
+  const b = T.newRun('F302.s2h0.k.-', c), p = T.parseCarry(c);
+  eq(b.lv, a.lv); eq(b.skills, a.skills); eq(b.relics, a.relics); eq(b.order, a.order); eq(b.revives, a.revives);
+  eq(Math.round(b.hp), Math.round(Math.min(b.maxHp, p.hp + b.maxHp * T.TUNE.rest)), 'the fire rests a little between stages');
+  ok(b.prep === 0, 'no ready-made picks on a journey');
+  eq(T.makeCarry(T.newRun('F303.s3h0.k.-', c)).split(';').slice(1, 7), c.split(';').slice(1, 7));
+  [c.replace('sbolt', 'szzz'), c.replace(/l\d+/, 'l0'), c.replace(/;v\d/, ''), 'h10;l1;x0;sbolt:9;r;p0;q0;v1', 'h10;l1;x0;sbolt:1,bolt:2;r;p0;q0;v1',
+    'h10;l1;x0;sbolt:1,orbit:1,nova:1,chain:1,frost:1;r;p0;q0;v1', 'h10;l1;x0;sbolt:1;rstar,star;p0;q0;v1'].forEach(x => ok(!T.parseCarry(x), 'refused: ' + x));
+  let threw = false; try { T.newRun('D20261218', c); } catch (e) { threw = true; } ok(threw, 'the daily run takes no carry');
 });
-test('a whole journey from nothing reaches stage 40 with a few tries to spare (casual bot)', () => {
-  const c = B.campaign(7, {}); eq(c.stages.length, 40); ok(c.stages[39].stars >= 1);
-  ok(c.tries <= 70, 'tries ' + c.tries); ok(c.mins >= 60 && c.mins <= 180, 'minutes ' + c.mins);
+test('a carried stage replays and its share code verifies with the carry', () => {
+  const a = B.play('F311.s1h0.k.-', {}), c = T.summary(a).next, b = B.play('F312.s2h0.k.-', { carry: c });
+  const code = T.shareCode(b), v = T.verify(code); ok(v.ok, v.why); eq(v.score, b.score); eq(v.carry, c);
+  const r = T.replay(b.key, b.log.join(','), null, false, c); eq(r.st.score, b.score);
+  const other = T.replay(b.key, b.log.join(','), null, false, null); ok(other.bad || other.st.score !== b.score || other.st.lv !== b.lv, 'the carry is part of the run');
+});
+test('pending picks and the revive carry over; a used revive stays used', () => {
+  const st = T.newRun('F321.s1h0.k.-'); st.noEv = true; runTo(st, s => s.phase === 'fight');
+  st.pendPicks = 2; st.revives = 0; st.hp = 30; const c = T.makeCarry(st);
+  const n = T.newRun('F322.s2h0.k.-', c); eq(n.phase, 'offer'); eq(n.offer.left, 1); eq(n.revives, 0);
+});
+test('journey: a kept stage moves the journey on; the fire going out sends the next one back to 1-1', () => {
+  const d = S.defaults(); d.camp = { h: 2 }; S.startJourney(d, 'k'); eq(d.journeys, 1); eq(S.journeyNext(d).stage, 1);
+  d.camp = { h: 3 }; eq(S.journeyNext(d).camp, { h: 2 }, 'camp bought on the way waits for the next journey');
+  const a = B.play(T.freeKey(9, 1, 0, 'k', { h: 2 }), {}); ok(a.won);
+  let out = S.recordRun(d, T.summary(a), {}); eq(out.journeyNext, 2); eq(d.journey.stage, 2); eq(d.journey.carry, T.summary(a).next); eq(d.journey.camp, { h: 2 });
+  const j = S.journeyNext(d), b = T.newRun(T.freeKey(10, j.stage, 0, j.hero, j.camp), j.carry); T.quit(b);
+  out = S.recordRun(d, T.summary(b), {}); ok(out.journeyEnd); eq(out.journeyReached, 1); eq(d.journey, null); eq(d.lastJourney, 1); eq(d.journeyBest, 1);
+  eq(S.journeyNext(d).stage, 1); eq(S.journeyNext(d).carry, null); eq(S.journeyNext(d).camp, { h: 3 }); eq(d.stars[1] >= 1, true, 'stars stay'); eq(d.cleared, 1);
+  S.startJourney(d, 'k'); d.journey.stage = 40; d.journey.carry = T.summary(a).next;
+  out = S.recordRun(d, Object.assign(T.summary(a), { stage: 40, key: 'F1.s40h0.k.-' }), {}); ok(out.journeyDone); eq(d.journeysDone, 1); eq(d.journey, null);
+  S.startJourney(d, 'k'); S.endJourney(d); eq(d.journey, null); eq(d.journeys, 3);
+  const dd = S.defaults(); S.startJourney(dd, 'k'); S.recordRun(dd, Object.assign(T.summary(a), { mode: 'daily', key: 'D20261218' }), {}); eq(dd.journey.stage, 1, 'the daily run leaves the journey alone');
+});
+test('balance stays in its band (bot, 8 journeys each)', () => {
+  const full = 'h5d5x5g5r3f3b2s1', w = r => parseFloat(r.win);
+  const s1 = B.run(1, 0, 'k', '-', 30, true), s1idle = B.run(1, 0, 'k', '-', 30, true, { idle: true });
+  ok(w(s1) >= 90, 'stage 1-1 should be gentle, got ' + s1.win); ok(w(s1idle) >= 70, 'stage 1-1 forgives even no taps at all, got ' + s1idle.win);
+  const J = (c, o) => { const r = []; for (let i = 1; i <= 8; i++) r.push(B.journey(i, c, o)); return r; }, med = r => r.map(x => x.reach).sort((a, b) => a - b)[4], done = r => r.filter(x => x.done).length;
+  const fresh = J('-', {}), fc = J(full, {}), fi = J(full, { idle: true });
+  ok(med(fresh) >= 10 && med(fresh) <= 30 && done(fresh) === 0, 'a first journey with no camp ends around chapter 2-4: ' + fresh.map(x => x.reach));
+  ok(done(fc) >= 2 && done(fc) <= 7, 'with a full camp the whole journey is reachable but not certain: ' + fc.map(x => x.reach));
+  ok(med(fi) < med(fc) && done(fi) < done(fc), 'a few well-timed taps matter: ' + fi.map(x => x.reach) + ' with no taps');
+  const all = fresh.concat(fc), tpw = all.reduce((a, x) => a + x.tapsPerWave, 0) / all.length, mps = all.reduce((a, x) => a + x.secs, 0) / all.reduce((a, x) => a + x.stages, 0) / 60;
+  ok(tpw <= 6, 'a few taps per wave, never constant: ' + tpw.toFixed(1)); ok(mps < 3, 'stages stay short: ' + mps.toFixed(2) + ' min');
+  ok(Math.max.apply(null, all.map(x => x.logMax)) < 6000, 'share codes stay short enough');
+});
+test('journeys from nothing: the camp grows and a few tries reach the end (casual bot)', () => {
+  const c = B.journeys(7, {}, 12); ok(c.done, 'not done in 12 journeys: ' + c.reach);
+  ok(c.journeys >= 2 && c.journeys <= 8, 'journeys ' + c.journeys + ': ' + c.reach); ok(c.mins >= 120 && c.mins <= 480, 'minutes ' + c.mins);
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

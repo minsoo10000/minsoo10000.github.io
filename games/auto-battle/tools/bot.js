@@ -25,7 +25,7 @@ function bestPick(st) { let b = 0, bs = -1; st.offer.ch.forEach((id, i) => { con
 function mulberry(a) { return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function play(key, opts) {
   opts = opts || {};
-  const st = T.newRun(key); st.noEv = true;
+  const st = T.newRun(key, opts.carry || null); st.noEv = true;
   const r = mulberry(T.hashS(key + '/bot'));
   const care = opts.sharp ? { miss: 0.05, d0: 3, d1: 8, loot: 0.6 } : { miss: 0.4, d0: 8, d1: 22, loot: 0.25 };
   const seen = new Map(), lootSeen = new Set();
@@ -102,10 +102,39 @@ function campaign(seed, opts, upTo) {
   return { stages: out, tries, mins: Math.round(secs / 60), camp: T.campStr(d.camp), gold: d.goldTotal };
 }
 function bestHero(d) { return 'k'; }
-module.exports = { play, run, campaign };
+// one journey with a fixed camp: stages in a row from 1-1, carrying the keeper, until the fire goes out or 5-8 is kept
+function journey(seed, campS, opts) {
+  let carry = null, no = 1, secs = 0, taps = 0, waves = 0, logMax = 0;
+  for (; no <= T.NSTAGES; no++) {
+    const st = play(T.freeKey(seed * 7919 + no * 101, no, 0, (opts && opts.hero) || 'k', camp(campS)), Object.assign({}, opts || {}, { carry }));
+    secs += st.t / 30; taps += st.taps; waves += Math.max(1, st.wave); logMax = Math.max(logMax, st.log.join(',').length);
+    if (!st.won) break; carry = T.summary(st).next;
+  }
+  return { reach: no - 1, done: no > T.NSTAGES, secs, stages: Math.min(no, T.NSTAGES), tapsPerWave: taps / waves, logMax };
+}
+// journeys: every journey starts at 1-1 with a fresh keeper and carries the build stage to stage until the fire goes out.
+// Gold is spent on the camp after every stage (cheapest first); it takes effect from the next journey, like in the game. Returns how many journeys it took to keep all 40.
+function buyAll(S, d) { while (true) { const c = T.CAMP.map(x => ({ id: x.id, k: S.campCost(d, x.id) })).filter(x => x.k && x.k <= d.gold).sort((a, b) => a.k - b.k)[0]; if (!c) break; S.buyCamp(d, c.id); } }
+function journeys(seed, opts, maxJ) {
+  const S = require('../src/save.js'); const d = S.defaults(); const reach = [], campAt = [], goldAt = []; let secs = 0, stages = 0, n = 0, done = false;
+  while (!done && n < (maxJ || 60)) {
+    n++; S.startJourney(d, bestHero(d));
+    while (d.journey) {
+      const j = S.journeyNext(d), o = Object.assign({}, opts || {}, { carry: j.carry });
+      const st = play(T.freeKey(seed * 131 + (++stages) * 7919, j.stage, 0, j.hero, j.camp), o);
+      secs += st.t / 30; const out = S.recordRun(d, T.summary(st)); buyAll(S, d);
+      if (out.journeyEnd) { reach.push(out.journeyReached); campAt.push(T.campStr(d.camp)); goldAt.push(d.goldTotal); if (out.journeyDone) done = true; }
+    }
+  }
+  return { journeys: n, done, reach, campAt, goldAt, mins: Math.round(secs / 60), stages, camp: T.campStr(d.camp), gold: d.goldTotal, stars: S.starCount(d) };
+}
+module.exports = { play, run, campaign, journey, journeys };
 if (require.main === module) {
   const n = +arg('n', 100);
-  if (arg('campaign')) {
+  if (arg('journey')) {
+    const n2 = +arg('journey', 3);
+    for (let i = 0; i < n2; i++) { const c = journeys(i + 1, { idle: !!arg('idle'), sharp: !!arg('sharp') }, +arg('max', 60)); console.log(JSON.stringify({ journeys: c.journeys, done: c.done, mins: c.mins, stages: c.stages, camp: c.camp, stars: c.stars })); console.log(' reached: ' + c.reach.join(' ')); }
+  } else if (arg('campaign')) {
     const n2 = +arg('campaign', 3), upTo = +arg('upto', 40);
     for (let i = 0; i < n2; i++) { const c = campaign(i + 1, { idle: !!arg('idle'), sharp: !!arg('sharp') }, upTo); console.log(JSON.stringify({ tries: c.tries, mins: c.mins, camp: c.camp, gold: c.gold, reached: c.stages.length })); console.log(' ' + c.stages.map(x => x.no + ':' + x.tries + (x.stars ? '*' + x.stars : '')).join(' ')); }
   } else if (arg('daily')) {

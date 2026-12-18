@@ -14,7 +14,7 @@
 (function (root) {
   'use strict';
   var W = 400, H = 720, FIREX = 200, FIREY = 360, HX = 200, HY = 394, TPS = 30, DT = 1 / 30;
-  var RULESET = 4;
+  var RULESET = 5;
   var GOLDM = 0.5, CROWD = 1.0, FSPD = 1.15;
   var HSPD = 3.2, PICKR = 40, PULLR = 96, FIRER = 20, KEEPR = 12, BLOCKR = 26, HOMER = 60, BACKT = 45, LOGCD = 600, LOGHEAL = 0.25, BURSTR = 92;
 
@@ -59,12 +59,14 @@
     drake: { name: '잿불 도마뱀왕', hp: 6800, spd: 15, dmg: 24, r: 32, xp: 0, range: 150, shoot: { every: 100, n: 9, spread: 1.2, dmg: 9, spd: 100 }, summon: { t: 'beetle', n: 3, every: 240 }, leap: { every: 210, wind: 34, fly: 18, r: 52, dmg: 18 }, d: '불씨를 넓게 뿜고, 원을 그린 곳으로 뛰어내려요.' }
   };
   var STAGES = [
-    { id: 1, name: '숲 가장자리', pool: [['rat', 5, 1], ['slime', 4, 1], ['bat', 2, 4]], elite: 'slime', boss: 'toad', hp: 1.2, dmg: 1 },
-    { id: 2, name: '이끼 늪', pool: [['slime', 4, 1], ['rat', 3, 1], ['bat', 3, 1], ['beetle', 2, 2], ['wisp', 2, 4]], elite: 'beetle', boss: 'crow', hp: 2.8, dmg: 1.3 },
-    { id: 3, name: '달빛 폐허', pool: [['rat', 3, 1], ['beetle', 3, 1], ['wisp', 3, 1], ['bat', 2, 1], ['golem', 1, 4]], elite: 'golem', boss: 'guard', hp: 5.6, dmg: 1.6 },
-    { id: 4, name: '서리 언덕', pool: [['bat', 4, 1], ['wisp', 3, 1], ['beetle', 3, 1], ['golem', 2, 3]], elite: 'wisp', boss: 'witch', hp: 8.2, dmg: 1.85 },
-    { id: 5, name: '잿빛 산', pool: [['rat', 3, 1], ['bat', 3, 1], ['beetle', 3, 1], ['wisp', 3, 1], ['golem', 2, 2]], elite: 'golem', boss: 'drake', hp: 13.5, dmg: 2.2 }
+    { id: 1, name: '숲 가장자리', pool: [['rat', 5, 1], ['slime', 4, 1], ['bat', 2, 4]], elite: 'slime', boss: 'toad', hp: 1.3, dmg: 1.1 },
+    { id: 2, name: '이끼 늪', pool: [['slime', 4, 1], ['rat', 3, 1], ['bat', 3, 1], ['beetle', 2, 2], ['wisp', 2, 4]], elite: 'beetle', boss: 'crow', hp: 7.5, dmg: 2.8 },
+    { id: 3, name: '달빛 폐허', pool: [['rat', 3, 1], ['beetle', 3, 1], ['wisp', 3, 1], ['bat', 2, 1], ['golem', 1, 4]], elite: 'golem', boss: 'guard', hp: 18, dmg: 3.7 },
+    { id: 4, name: '서리 언덕', pool: [['bat', 4, 1], ['wisp', 3, 1], ['beetle', 3, 1], ['golem', 2, 3]], elite: 'wisp', boss: 'witch', hp: 25, dmg: 4 },
+    { id: 5, name: '잿빛 산', pool: [['rat', 3, 1], ['bat', 3, 1], ['beetle', 3, 1], ['wisp', 3, 1], ['golem', 2, 2]], elite: 'golem', boss: 'drake', hp: 34, dmg: 4.3 }
   ];
+  // the daily run is a single stage with a ready-made build, so it keeps its own fixed strength
+  var DAILY = { hp: 2.8, dmg: 1.3 }, BOSSREF = [1.2, 2.8, 5.6, 8.2, 13.5];
   var WAVES = 10;     // the effective wave scale tops out here
   // 40 short stages: 5 chapters of 8. Stages 1-2 of a chapter have 3 waves, 3-7 have 4, and stage 8 ends with the chapter boss.
   var PER = 8, NSTAGES = STAGES.length * PER;
@@ -186,9 +188,32 @@
   function campDef(id) { for (var i = 0; i < CAMP.length; i++) if (CAMP[i].id === id) return CAMP[i]; return null; }
 
   // ------------------------------------------------------------ run
-  function newRun(key) {
+  // carry: what the keeper brings from the stage before on a journey (fire, level, skills, relics), as a carry string.
+  // A run with a carry starts with that build instead of the prep picks.
+  var TUNE = { rest: 0.2, xpFrom: 12, xp2: 0.6, boss: [1.4, 2.6, 2.9, 3.1, 3.1] };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
+  function makeCarry(st) {
+    var sk = st.order.map(function (id) { return id + ':' + st.skills[id]; }).join(','), hp = Math.max(1, Math.round(st.hp * 10));
+    return 'h' + hp + ';l' + st.lv + ';x' + Math.round(st.xp * 100) + ';s' + sk + ';r' + st.relics.join(',') + ';p' + (st.pendPicks | 0) + ';q' + (st.pendRelic | 0) + ';v' + Math.max(0, Math.min(9, st.revives | 0));
+  }
+  function parseCarry(str) {
+    var m = /^h(\d{1,6});l(\d{1,3});x(\d{1,7});s((?:[a-z]+:[1-9])(?:,[a-z]+:[1-9])*);r((?:[a-z]+(?:,[a-z]+)*)?);p(\d{1,2});q(\d{1,2});v(\d)$/.exec(String(str || ''));
+    if (!m) return null;
+    var c = { hp: +m[1] / 10, lv: +m[2], xp: +m[3] / 100, skills: {}, order: [], relics: m[5] ? m[5].split(',') : [], pp: +m[6], pr: +m[7], rv: +m[8] }, used = { w: 0, p: 0 }, ok = true;
+    if (c.lv < 1 || c.xp > needXp(c.lv) + 1) return null;
+    c.xp = Math.min(c.xp, needXp(c.lv) - 0.01);
+    m[4].split(',').forEach(function (x) {
+      var a = x.split(':'), id = a[0], L = +a[1];
+      if (!SK[id] || c.skills[id] || L > MAXL) { ok = false; return; }
+      c.skills[id] = L; c.order.push(id); used[SK[id].kind]++;
+    });
+    if (!ok || used.w > SLOTS.w || used.p > SLOTS.p) return null;
+    if (c.relics.some(function (id, i) { return !RELICS[id] || c.relics.indexOf(id) !== i; })) return null;
+    return c;
+  }
+  function newRun(key, carry) {
     var p = parseKey(key); if (!p) throw new Error('bad run key: ' + key);
-    var hero = HEROES[p.hero], pl = p.plan, stg = STAGES[pl.ch - 1], sc = STAGES[p.scale - 1];
+    var cr = null; if (carry) { cr = parseCarry(carry); if (!cr || p.mode !== 'free') throw new Error('bad carry: ' + carry); }
+    var hero = HEROES[p.hero], pl = p.plan, stg = STAGES[pl.ch - 1], sc = p.mode === 'daily' ? DAILY : STAGES[p.scale - 1];
     var st = {
       key: key, mode: p.mode, stageN: pl.ch, stageNo: p.stage, idx: pl.idx, waves: pl.waves, w0: pl.w0, bossStage: pl.boss, eliteW: pl.eliteW, weff: pl.w0, fell: 0, stars: 0, stage: stg, heat: p.heat, heroId: p.hero, camp: p.camp,
       hpMul: sc.hp * (1 + 0.15 * p.heat), dmgMul: sc.dmg * (1 + 0.1 * p.heat), scoreMul: 1 + 0.5 * p.heat,
@@ -196,10 +221,22 @@
       t: 0, wave: 0, phase: 'rest', phaseT: 60, over: false, won: false,
       hp: 0, maxHp: 0, inv: 0, lv: 1, px: HX, py: HY, opx: HX, opy: HY, tx: -1, ty: -1, back: 0, face: 1, moving: 0, logCd: 200, blocks: 0, taps: 0, warns: [], xp: 0, gold: 0, kills: 0, score: 0, dmgDone: 0, hurt: 0,
       skills: {}, order: [], relics: [], syn: {}, cd: {}, flareCd: 90, autoFlare: false, flares: [],
+      bossMul: p.mode === 'daily' ? DAILY.hp / BOSSREF[pl.ch - 1] : (1 + 0.15 * p.heat) * TUNE.boss[pl.ch - 1],
       enemies: [], shots: [], foeShots: [], drops: [], patches: [], shells: [], spawnQ: [], nextId: 1,
       pendPicks: 0, pendRelic: 0, offer: null, rerolls: 1 + (p.camp.r | 0), revives: 1, flareCdMax: 300,
       chill: 0, boss: null, bossDone: false, waveClear: 0, seen: {}, picks: [], log: [], ev: [], noEv: false
     };
+    if (cr) {
+      // on a journey: the same keeper walks on, rests a little by the fire, and keeps everything it learned
+      st.carry = carry; st.lv = cr.lv; st.xp = cr.xp; st.skills = cr.skills; st.order = cr.order; st.relics = cr.relics; st.picks = cr.order.slice();
+      SYN.forEach(function (s) { if (lv(st, s.a) >= SYN_LV && lv(st, s.b) >= SYN_LV) st.syn[s.id] = 1; });
+      if (st.syn.insight) st.rerolls += 2;
+      st.revives = cr.rv;   // the fire flares up again only so often on one journey: used ones stay used
+      recalc(st); st.hp = Math.min(st.maxHp, cr.hp + st.maxHp * TUNE.rest);
+      st.pendPicks = cr.pp; st.pendRelic = cr.pr; st.prep = 0;
+      if (st.pendPicks || st.pendRelic) openOffer(st);
+      return st;
+    }
     st.skills[hero.start] = 1; st.order.push(hero.start); st.picks.push(hero.start);
     recalc(st); st.hp = st.maxHp;
     // later fields start with a few picks already made, so the first wave there is fair for a fresh keeper
@@ -267,7 +304,7 @@
     };
     var hp = b.hp * st.hpMul * (1 + 0.1 * (st.weff - 1));
     if (e.elite) { hp = (b.hp * 3 + 150) * st.hpMul * (1 + 0.1 * (st.weff - 1)); e.r = Math.round(e.r * 1.5); e.dmg *= 1.2; e.xp = 20; e.gold = 0; }
-    if (e.boss) { hp = b.hp * st.hpMul / st.stage.hp; e.def = b; st.boss = e; }
+    if (e.boss) { hp = b.hp * st.bossMul; e.def = b; st.boss = e; }
     e.hp = e.max = Math.round(hp);
     st.enemies.push(e); st.seen[s.boss ? 'b:' + s.t : 'f:' + s.t] = 1;
     ev(st, { k: 'spawn', x: e.x, y: e.y, boss: e.boss, elite: e.elite });
@@ -749,7 +786,8 @@
       d.x += dx / dd * sp; d.y += dy / dd * sp;
     }
   }
-  function needXp(l) { return 5 + 4 * l; }
+  // past level 12 each level asks a little more, so a keeper carried along a journey keeps growing all the way instead of filling up early
+  function needXp(l) { var o = Math.max(0, l - TUNE.xpFrom); return 5 + 4 * l + TUNE.xp2 * o * o; }
   function gainXp(st, v) {
     st.xp += v * st.m.xp;
     while (st.xp >= needXp(st.lv)) { st.xp -= needXp(st.lv); st.lv++; st.pendPicks++; ev(st, { k: 'lvl', lv: st.lv }); }
@@ -898,8 +936,8 @@
   function quit(st) { return input(st, 'q' + st.t); }
 
   // replay a log. upTo: stop once the log is used and the clock reaches this tick (for resuming).
-  function replay(key, log, upTo, keepEv) {
-    var st = newRun(key); st.noEv = !keepEv;
+  function replay(key, log, upTo, keepEv, carry) {
+    var st = newRun(key, carry); st.noEv = !keepEv;
     var L = typeof log === 'string' ? (log ? log.split(',') : []) : log.slice(), i = 0, guard = 0;
     while (!st.over && guard++ < 400000) {
       if (st.phase === 'offer') { if (i >= L.length) break; if (!input(st, L[i++])) return { st: st, bad: true }; continue; }
@@ -913,7 +951,7 @@
     return { st: st, bad: i < L.length, used: i };
   }
 
-  // ------------------------------------------------------------ share codes: EK3-<base64url of key|score|wave|log> (EK1, EK2 = earlier rules)
+  // ------------------------------------------------------------ share codes: EK4-<base64url of key|score|wave|log[|carry]> (EK1-EK3 = earlier rules)
   var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   function b64(s) {
     var out = '', i = 0;
@@ -932,26 +970,26 @@
     }
     return out;
   }
-  function shareCode(st) { return 'EK3-' + b64([st.key, st.score, st.waveClear, st.log.join(',')].join('|')); }
+  function shareCode(st) { var a = [st.key, st.score, st.waveClear, st.log.join(',')]; if (st.carry) a.push(st.carry); return 'EK4-' + b64(a.join('|')); }
   function decode(code) {
-    var str = String(code || '').trim(); if (/^EK[12]-[A-Za-z0-9_-]+$/.test(str)) return { old: true };
-    var m = /^EK3-([A-Za-z0-9_-]+)$/.exec(str); if (!m) return null;
+    var str = String(code || '').trim(); if (/^EK[123]-[A-Za-z0-9_-]+$/.test(str)) return { old: true };
+    var m = /^EK4-([A-Za-z0-9_-]+)$/.exec(str); if (!m) return null;
     var s = unb64(m[1]); if (!s) return null;
-    var p = s.split('|'); if (p.length !== 4 || !parseKey(p[0])) return null;
-    return { key: p[0], score: +p[1], wave: +p[2], log: p[3] };
+    var p = s.split('|'); if ((p.length !== 4 && p.length !== 5) || !parseKey(p[0]) || (p.length === 5 && !parseCarry(p[4]))) return null;
+    return { key: p[0], score: +p[1], wave: +p[2], log: p[3], carry: p[4] || null };
   }
   function verify(code) {
     var d = decode(code); if (!d) return { ok: false, why: 'code' }; if (d.old) return { ok: false, why: 'old' };
-    var r; try { r = replay(d.key, d.log); } catch (e) { return { ok: false, why: 'code' }; }
+    var r; try { r = replay(d.key, d.log, null, false, d.carry); } catch (e) { return { ok: false, why: 'code' }; }
     var st = r.st;
     if (r.bad || !st.over) return { ok: false, why: 'replay', key: d.key };
     var ok = st.score === d.score && st.waveClear === d.wave;
-    return { ok: ok, why: ok ? '' : 'mismatch', key: d.key, score: st.score, wave: st.waveClear, won: st.won, hero: st.heroId, stage: st.stageNo, ch: st.stageN, stars: st.stars, waves: st.waves, kills: st.kills, picks: st.picks.slice(), syn: Object.keys(st.syn), mode: st.mode };
+    return { ok: ok, why: ok ? '' : 'mismatch', key: d.key, carry: d.carry, score: st.score, wave: st.waveClear, won: st.won, hero: st.heroId, stage: st.stageNo, ch: st.stageN, stars: st.stars, waves: st.waves, kills: st.kills, picks: st.picks.slice(), syn: Object.keys(st.syn), mode: st.mode };
   }
 
   function summary(st) {
     return {
-      key: st.key, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
+      key: st.key, camp: st.camp, carry: st.carry || null, next: st.won && st.mode === 'free' ? makeCarry(st) : null, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
       wave: st.waveClear, score: st.score, kills: st.kills, gold: Math.floor(st.gold), lv: st.lv, secs: Math.round(st.t / TPS),
       picks: st.picks.slice(), syn: Object.keys(st.syn), relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
     };
@@ -961,7 +999,7 @@
     W: W, H: H, HX: HX, HY: HY, TPS: TPS, HSPD: HSPD, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, KEEPR: KEEPR, BLOCKR: BLOCKR, PICKR: PICKR, PULLR: PULLR, BURSTR: BURSTR, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
     HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS,
-    parseKey: parseKey, freeKey: freeKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
+    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
     newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, flare: flare, setAuto: setAuto, quit: quit, go: go, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },
     replay: replay, shareCode: shareCode, decode: decode, verify: verify, summary: summary, synHint: synHint, needXp: needXp, lv: lv,
