@@ -110,7 +110,7 @@ test('a whole run ends and its share code verifies; tampering fails', () => {
   eq(B.replay(st.key, st.log.join('')).score, st.score, 'replay');
 });
 test('frozen codes from this ruleset still verify', () => {
-  for (const name of ['bb1-codes.json', 'bb1-stage-codes.json', 'bb1-journey-codes.json']) {
+  for (const name of ['bb1-codes.json', 'bb1-stage-codes.json', 'bb1-journey-codes.json', 'bb1-endless-codes.json']) {
     const f = path.join(__dirname, 'fixtures', name); ok(fs.existsSync(f), 'run node tools/make-fixtures.js');
     for (const c of JSON.parse(fs.readFileSync(f, 'utf8'))) { const v = B.verify(c.code); ok(v.ok && v.score === c.score, c.key); }
   }
@@ -118,7 +118,7 @@ test('frozen codes from this ruleset still verify', () => {
 test('numbered stages: 80, eight lands, a boss every 10th', () => {
   eq(B.STAGE_COUNT, 80); eq(new Set(B.LANDS).size, 8);
   const bosses = []; for (let n = 1; n <= 80; n++) if (B.stageInfo(n).boss) bosses.push(n);
-  eq(bosses, [10, 20, 30, 40, 50, 60, 70, 80]); eq(B.stageInfo(81), null); eq(B.stageInfo(0), null);
+  eq(bosses, [10, 20, 30, 40, 50, 60, 70, 80]); eq(B.stageInfo(0), null); eq([B.stageInfo(81).land, B.stageInfo(81).lap, B.stageInfo(90).boss, B.stageInfo(161).land, B.stageInfo(175).land], ['meadow', 1, true, 'meadow', 'cave']); eq(B.newGame(B.stageKey(81, B.BASE_POOL)), null, 'old single stages stop at 80');
   eq([B.stageInfo(1).land, B.stageInfo(11).land, B.stageInfo(71).land], ['meadow', 'cave', 'stars']);
   eq([B.stageInfo(5).waves, B.stageInfo(10).waves], [2, 1]);
 });
@@ -226,6 +226,30 @@ test('save: the journey moves on with each clear, a fall sends it back to 1, rec
   const d2 = S.migrate(null); d2.missions = []; S.recordRun(d2, B.summary(s1), {}); eq([d2.journey, d2.stageTop], [null, 0]);
   // a broken saved journey is dropped on load
   eq(S.migrate(JSON.stringify({ journey: { key: 5 } })).journey, null); eq(S.migrate(JSON.stringify({ journey: { key: 'C3.2zz.0000.307.', n: 3 } })).journey.n, 3);
+});
+test('endless journey keys: shop levels with no top, stages past 80, bad keys refused', () => {
+  const k = B.journeyKey(1, B.BASE_POOL, { power: 40, balls: 12, hearts: 7, reroll: 1 }), s = B.newGame(k);
+  eq([s.power, s.balls, s.hearts, s.maxHearts, s.ballCap, s.rerolls, s.jv], [41, 17, 10, 10, 42, 1, 2]);
+  const k2 = B.journeyKey(250, B.BASE_POOL, { power: 3 }, { hearts: 2, balls: 25, ups: ['power', 'fire', 'power', 'heart'] }), s2 = B.newGame(k2);
+  eq([s2.stageNo, s2.world, s2.power, s2.maxHearts, s2.specials], [250, 'meadow', 6, 4, ['fire']]);
+  eq(B.newGame(k2.replace('.2-p.', '.5-p.')), null, 'more hearts than the max');
+  eq(B.newGame(B.journeyKey(2, B.BASE_POOL, {}, { hearts: 3, balls: 5, ups: ['power', 'power'] })), null, 'more picks than allowed');
+  eq(B.newGame(B.journeyKey(5, B.BASE_POOL, {}, { hearts: 3, balls: 31, ups: [] })), null, 'past the ball limit');
+  eq(B.newGame('J05.2zz.0-0-0-0.3-5.'), null, 'leading zero'); eq(B.newGame('J1.2zz.0-0-0-2.3-5.'), null, 'reroll 0 or 1');
+  ok(B.newGame(B.journeyKey(1, B.BASE_POOL)).ents.length > 0);
+  const st = B.newGame(B.journeyKey(80, B.BASE_POOL)); st.over = true; st.cause = 'clear'; ok(/^J81\./.test(B.nextChainKey(st)), '80 leads to 81');
+  const hp = n => B.newGame(B.journeyKey(n, B.BASE_POOL)).ents.filter(e => B.FOES[e.t].kind === 'm').reduce((t, e) => t + e.hp, 0);
+  ok(hp(161) > hp(81) * 2 && hp(81) > hp(41) * 2, 'keeps getting tougher');
+});
+test('endless shop: every level costs more, candy grows with the stage and the candy level', () => {
+  const d = S.migrate(null); d.candy = 1e9; let last = 0;
+  for (let i = 0; i < 60; i++) { const c = S.jCost(d, 'power'); ok(c > last || c === last && i > 0, 'rising ' + i); last = c; ok(S.jBuy(d, 'power')); }
+  eq(d.jshop.power, 60, 'no top'); eq(S.journeyLv(d).power, 60);
+  const d2 = S.migrate(null); eq(S.jBuy(d2, 'power'), false, 'needs candy'); eq(S.jBuy(d2, 'nope'), false);
+  const sum = n => ({ coins: 10, stagesCleared: 2, cause: 'clear', stageNo: n });
+  ok(S.journeyCandy(d2, sum(60)) > S.journeyCandy(d2, sum(5)) * 3, 'further pays more');
+  d2.jshop.candy = 5; eq(S.journeyCandy(d2, sum(5)), Math.round((10 + 4 + 16) * 1.5));
+  eq(S.migrate(JSON.stringify({ shop: { power: 3, balls: 2 }, jshop: { power: 4 } })).jshop.power, 7, 'old capped journey power moves over');
 });
 test('index.html is built from src', () => {
   const { build } = require('../tools/build.js');
