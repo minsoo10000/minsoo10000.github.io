@@ -65,7 +65,7 @@
 
   <section id="pause" class="overlay">
     <h2>쉬는 중</h2>
-    <p class="small">판은 그대로 저장돼요. 언제든 이어서 하면 돼요.</p>
+    <p class="small" id="pauseNote">판은 그대로 저장돼요. 언제든 이어서 하면 돼요.</p>
     <button class="big" id="btnResume">이어 하기</button>
     <button class="ghost" id="btnHome">처음 화면으로 (저장됨)</button>
     <button class="ghost" id="btnGiveUp">여기서 마치고 보상 받기</button>
@@ -91,14 +91,14 @@
        2. 손을 떼면 공이 차례로 날아가 벽과 몬스터에 튕겨요.<br>
        3. 공이 다 돌아오면 몬스터가 한 줄 내려와요. 맨 아래까지 오면 하트 하나를 잃어요.<br>
        4. <b>+1</b> 구슬을 지나가면 공이 늘어나요. 한 판을 깨면 강화 하나를 골라요.<br>
-       스테이지는 짧아요. 깨면 바로 다음 스테이지로 가요.<br>
+       스테이지는 짧아요. 깨면 하트, 공, 강화를 그대로 들고 다음 스테이지로 가요. 하트를 다 잃으면 스테이지 1부터 다시예요. 사탕, 상점 강화, 별은 남아요.<br>
        5. 몬스터는 내가 쏠 때만 움직여요. 천천히 해도 돼요.</p>
     <button class="big" id="btnTutOk">알겠어요</button>
   </section>
 
   <section id="map" class="screen">
     <div class="head"><button class="icon" data-back>뒤로</button><h2>지도</h2></div>
-    <p class="small">스테이지를 깨면 다음 번호가 열려요. 땅마다 10번째는 두목이에요. 별은 하트를 잃지 않을수록 많이 받아요.</p>
+    <p class="small">스테이지는 1부터 차례로 가요. 하트, 공, 강화는 다음 스테이지로 이어지고, 하트를 다 잃으면 1부터 다시예요. 땅마다 10번째는 두목이고, 두목을 쓰러뜨리면 하트가 다 차요. 별과 최고 기록은 남아요.</p>
     <div id="stageMap"></div>
     <h3>자유 원정</h3>
     <p class="small">다섯 판을 이어 가며 강화를 모으는 긴 원정이에요. 스테이지에서 땅 두목을 넘기면 그 다음 땅도 열려요.</p>

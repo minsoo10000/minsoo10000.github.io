@@ -110,7 +110,7 @@ test('a whole run ends and its share code verifies; tampering fails', () => {
   eq(B.replay(st.key, st.log.join('')).score, st.score, 'replay');
 });
 test('frozen codes from this ruleset still verify', () => {
-  for (const name of ['bb1-codes.json', 'bb1-stage-codes.json']) {
+  for (const name of ['bb1-codes.json', 'bb1-stage-codes.json', 'bb1-journey-codes.json']) {
     const f = path.join(__dirname, 'fixtures', name); ok(fs.existsSync(f), 'run node tools/make-fixtures.js');
     for (const c of JSON.parse(fs.readFileSync(f, 'utf8'))) { const v = B.verify(c.code); ok(v.ok && v.score === c.score, c.key); }
   }
@@ -184,6 +184,48 @@ test('save: backup round trip, also from a whole game-box backup', () => {
   const text = S.makeBackup(k => store[k] || null, 0), b = S.readBackup(text); ok(b.ok); eq(JSON.parse(b.entries['bounce-brigade:v1']).runs, 7);
   const hub = JSON.stringify({ app: 'games-box', format: 1, data: { 'tiny-grove:v1': '{}', 'bounce-brigade:v1': '{"runs":3}' } });
   const h = S.readBackup(hub); ok(h.ok); eq(Object.keys(h.entries), ['bounce-brigade:v1']); eq(S.readBackup('nope').ok, false);
+});
+test('journey keys: carry rebuilt from the key, bad carries refused', () => {
+  const k1 = B.chainKey(1, B.BASE_POOL), s1 = B.newGame(k1);
+  eq([s1.stageNo, s1.chain, s1.hearts, s1.balls, s1.ups.length], [1, true, 3, 5, 0]);
+  const k = B.chainKey(12, B.BASE_POOL, { hearts: 1 }, { hearts: 2, balls: 17, ups: ['power', 'fire', 'heart'] }), s = B.newGame(k);
+  eq([s.hearts, s.maxHearts, s.balls, s.power, s.specials], [2, 5, 17, 2, ['fire']]);
+  eq(B.newGame(B.chainKey(2, B.BASE_POOL, {}, { hearts: 3, balls: 9, ups: ['power', 'power'] })), null, 'more picks than stage 2 allows');
+  eq(B.newGame(B.chainKey(5, B.BASE_POOL, {}, { hearts: 4, balls: 9, ups: [] })), null, 'more hearts than the max');
+  eq(B.newGame(B.chainKey(5, B.BASE_POOL, { balls: 3 }, { hearts: 3, balls: 6, ups: [] })), null, 'fewer balls than you start with');
+  eq(B.newGame(B.chainKey(5, B.BASE_POOL, {}, { hearts: 3, balls: 9, ups: ['heavy'] })), null, 'a pick outside the pool');
+  eq(B.newGame('C05.2zz.0000.307.'), null, 'leading zero'); eq(B.newGame('C81.2zz.0000.307.'), null, 'past the last stage');
+  eq(B.picksBefore(11), 9); eq(B.picksBefore(1), 0);
+});
+test('journey: a clear hands on hearts, balls and picks; a boss refills the hearts; balls stop at 30', () => {
+  const bot = require('../tools/bot.js');
+  const st = bot.play(B.chainKey(1, B.BASE_POOL), 'careful', 3); eq(st.cause, 'clear');
+  const nx = B.parseKey(B.nextChainKey(st));
+  eq([nx.stageNo, nx.carry.balls, nx.carry.ups, nx.carry.hearts], [2, st.balls, st.ups, Math.min(st.maxHearts, st.hearts + 1)]);
+  eq(B.summary(st).next, B.nextChainKey(st));
+  const b = B.newGame(B.chainKey(10, B.BASE_POOL, {}, { hearts: 1, balls: 20, ups: Array(9).fill('power') })); b.over = true; b.cause = 'clear';
+  eq(B.parseKey(B.nextChainKey(b)).carry.hearts, b.maxHearts, 'boss stage refills');
+  const free = B.newGame(KEY); free.over = true; free.cause = 'clear'; eq(B.nextChainKey(free), '', 'only journeys hand on');
+  const c = B.newGame(B.chainKey(30, B.BASE_POOL, {}, { hearts: 3, balls: 30, ups: [] }));
+  c.ents = [{ id: 900, t: 'ball', col: 3, row: 7, w: 1, h: 1, hp: 0, max: 0, shield: 0, frozen: 0, skip: 0 }]; B.rebuild(c);
+  const before = c.balls; B.shoot(c, UP); eq(c.balls >= before && c.balls <= 30, true, 'cap');
+  eq(B.newGame(B.chainKey(40, B.BASE_POOL)).ents.filter(e => B.FOES[e.t].kind === 'm').reduce((t, e) => t + e.hp, 0) > B.newGame(B.chainKey(2, B.BASE_POOL)).ents.filter(e => B.FOES[e.t].kind === 'm').reduce((t, e) => t + e.hp, 0) * 20, true, 'later stages much tougher');
+});
+test('save: the journey moves on with each clear, a fall sends it back to 1, records stay', () => {
+  const d = S.migrate(null); d.missions = [];
+  const bot = require('../tools/bot.js');
+  const s1 = bot.play(B.chainKey(1, B.BASE_POOL), 'careful', 3);
+  const o1 = S.recordRun(d, B.summary(s1), { journey: true });
+  eq([d.journey.n, d.journey.key, d.stageTop, o1.journeyBest], [2, B.nextChainKey(s1), 1, 1]);
+  eq(S.journeyStage(d), 2);
+  const s2 = B.newGame(d.journey.key); B.quit(s2);
+  const o2 = S.recordRun(d, B.summary(s2), { journey: true });
+  eq([d.journey, o2.journeyEnd, d.stageTop, d.journeys, S.journeyStage(d), d.journeyBest], [null, 2, 1, 1, 1, 1]);
+  ok(d.stageStars[1] >= 1, 'stars stay');
+  // a friend's journey code played from the verify screen doesn't touch yours
+  const d2 = S.migrate(null); d2.missions = []; S.recordRun(d2, B.summary(s1), {}); eq([d2.journey, d2.stageTop], [null, 0]);
+  // a broken saved journey is dropped on load
+  eq(S.migrate(JSON.stringify({ journey: { key: 5 } })).journey, null); eq(S.migrate(JSON.stringify({ journey: { key: 'C3.2zz.0000.307.', n: 3 } })).journey.n, 3);
 });
 test('index.html is built from src', () => {
   const { build } = require('../tools/build.js');
