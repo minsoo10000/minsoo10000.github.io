@@ -37,7 +37,7 @@ function progress(runs, prof) {
   const S = require('../src/save.js'), d = S.defaults(); S.fillMissions(d);
   const log = [], firstClear = {};
   for (let i = 0; i < runs; i++) {
-    const key = B.freeKey(5000 + i * 97, S.unlockedUps(d, B.BASE_POOL), d.world, d.shop, S.starOf(d, d.world));
+    const key = B.freeKey(5000 + i * 97, S.unlockedUps(d, B.BASE_POOL), d.world, S.journeyLv(d), S.starOf(d, d.world));
     const st = play(key, prof, 11 + i), out = S.recordRun(d, B.summary(st), {});
     if (st.cause === 'clear' && !firstClear[st.world]) firstClear[st.world] = i + 1;
     if (out.newWorld) d.world = out.newWorld;
@@ -45,8 +45,8 @@ function progress(runs, prof) {
       let pickW = null; for (const w of S.WORLD_ORDER) if ((d.starClear[w] | 0) <= S.STARS && (!pickW || (d.starClear[w] | 0) < (d.starClear[pickW] | 0))) pickW = w;
       if (pickW) { d.world = pickW; d.starSel[pickW] = S.starsOpen(d, pickW); }
     }
-    for (const id of ['balls', 'hearts', 'coins', 'reroll']) while (S.buy(d, id, B.SHOP[id].max)) {}
-    if ([5, 10, 20, 30, 40, 60, 80].includes(i + 1)) log.push({ run: i + 1, rank: S.rankOf(d.xp).name, world: d.world, stars: Object.values(d.starClear).reduce((a, b) => a + b, 0), candy: d.candy, shop: Object.values(d.shop).reduce((a, b) => a + b, 0), missionsDone: d.missionsDone });
+    for (;;) { let best = null; for (const id of S.JTRACK_IDS) if (!best || S.jCost(d, id) < S.jCost(d, best)) best = id; if (!S.jBuy(d, best)) break; }
+    if ([5, 10, 20, 30, 40, 60, 80].includes(i + 1)) log.push({ run: i + 1, rank: S.rankOf(d.xp).name, world: d.world, stars: Object.values(d.starClear).reduce((a, b) => a + b, 0), candy: d.candy, shop: Object.values(d.jshop).reduce((a, b) => a + b, 0), missionsDone: d.missionsDone });
   }
   return { prof, firstClear, log };
 }
@@ -78,7 +78,6 @@ function endless(prof, tries, seed, cap) {
     }
     d.journey = null;
     for (;;) { let best = null; for (const id of S.JTRACK_IDS) if (!best || S.jCost(d, id) < S.jCost(d, best)) best = id; if (!S.jBuy(d, best)) break; }
-    S.buy(d, 'reroll', 1);
     rows.push({ try: a, reached: last, shots, candy: earned, levels: Object.assign({}, d.jshop) });
   }
   return rows;

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" id="htmlRoot">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,40 +15,35 @@
 <div id="app">
 
   <section id="title" class="screen on">
-    <h1 class="logo">통통 원정대</h1>
-    <p class="tag">손가락으로 조준하고 놓으면 공이 날아가요.<br>천천히 겨눠도 돼요. 몬스터는 내가 쏠 때만 움직여요.</p>
-    <div id="rankCard" class="card">
-      <div class="rankTop"><b id="rankName"></b><span id="candyLine" class="small"></span></div>
-      <div class="bar"><i id="rankBar"></i></div>
-      <div id="rankNext" class="small"></div>
+    <div class="titleTop">
+      <span class="chip" id="rankChip"><b id="rankName"></b><span class="bar"><i id="rankBar"></i></span></span>
+      <span class="chip candy" id="candyLine"></span>
     </div>
-    <div id="missionCard" class="card"><div class="mHead"><b>임무</b><span class="small" id="swapHint"></span></div><div id="missionList"></div></div>
-    <div id="challengeBox" class="card hidden"></div>
-    <button class="big" id="btnPlay"><span id="playLabel">스테이지 1</span><small id="playSub"></small></button>
+    <canvas id="titleArt" width="720" height="360" aria-hidden="true"></canvas>
+    <h1 class="logo" data-t="통통 원정대">통통 원정대</h1>
+    <button class="big play" id="btnPlay"><span id="playLabel" data-t="놀기">놀기</span><small id="playSub"></small></button>
     <div id="resumeBox" class="small hidden"></div>
-    <div class="row">
-      <button class="ghost" id="btnMap">지도</button>
-      <button class="ghost" id="btnShop">상점 <span id="shopDot"></span></button>
-      <button class="ghost" id="btnCodex">도감</button>
+    <p id="bestLine" class="trophy"></p>
+    <div class="iconRow">
+      <button class="ibtn" id="btnMap"><span class="ic">🗺️</span><span data-t="지도">지도</span></button>
+      <button class="ibtn" id="btnShop"><span class="ic">🍬</span><span data-t="상점">상점</span><i id="shopDot"></i></button>
+      <button class="ibtn" id="btnDaily"><span class="ic">☀️</span><span data-t="오늘">오늘</span></button>
+      <button class="ibtn" id="btnRun"><span class="ic">🎈</span><span data-t="자유">자유</span></button>
+      <button class="ibtn" id="btnCodex"><span class="ic">📖</span><span data-t="도감">도감</span></button>
+      <button class="ibtn" id="btnSettings"><span class="ic">⚙️</span><span data-t="설정">설정</span></button>
     </div>
-    <div class="modes">
-      <button class="mode" id="btnRun"><b>자유 원정</b><span id="runInfo"></span></button>
-      <button class="mode" id="btnDaily"><b>오늘의 원정</b><span id="dailyInfo"></span></button>
-    </div>
-    <p id="bestLine" class="small"></p>
-    <div class="row">
-      <button class="ghost" id="btnVerify">기록 확인</button>
-      <button class="ghost" id="btnSettings">설정</button>
-    </div>
+    <details id="missionCard" class="card"><summary><b data-t="임무">임무</b> <span class="small" id="missionCount"></span></summary>
+      <div class="small" id="rankNext"></div><div id="missionList"></div><div class="small" id="swapHint"></div></details>
+    <div id="challengeBox" class="card hidden"></div>
     <p class="small" id="hubLink"></p>
   </section>
 
   <section id="play" class="screen">
     <div class="hud">
       <div class="hudL"><div id="hHearts"></div><div id="hStage" class="small"></div></div>
-      <div class="hudR"><div id="hScore">0</div><button id="btnPause" class="icon" aria-label="잠깐 쉬기">쉬기</button></div>
+      <div class="hudR"><div id="hScore">0</div><button id="btnPause" class="icon" aria-label="잠깐 쉬기" data-t="쉬기" data-ta="잠깐 쉬기">쉬기</button></div>
     </div>
-    <div id="arenaWrap"><canvas id="arena" aria-label="원정 판"></canvas></div>
+    <div id="arenaWrap"><canvas id="arena" aria-label="원정 판" data-ta="원정 판"></canvas></div>
     <div class="tools">
       <span class="small" id="hBalls"></span>
       <span class="small" id="hHint"></span>
@@ -57,18 +52,18 @@
   </section>
 
   <section id="pick" class="overlay">
-    <h2 id="pickTitle">판 깨기!</h2>
+    <h2 id="pickTitle"></h2>
     <p class="small" id="pickSub"></p>
     <div id="pickCards"></div>
-    <button class="ghost" id="btnReroll">다시 뽑기</button>
+    <button class="ghost" id="btnReroll" data-t="다시 뽑기">다시 뽑기</button>
   </section>
 
   <section id="pause" class="overlay">
-    <h2>쉬는 중</h2>
-    <p class="small" id="pauseNote">판은 그대로 저장돼요. 언제든 이어서 하면 돼요.</p>
-    <button class="big" id="btnResume">이어 하기</button>
-    <button class="ghost" id="btnHome">처음 화면으로 (저장됨)</button>
-    <button class="ghost" id="btnGiveUp">여기서 마치고 보상 받기</button>
+    <h2 data-t="쉬는 중">쉬는 중</h2>
+    <p class="small" id="pauseNote"></p>
+    <button class="big" id="btnResume" data-t="이어 하기">이어 하기</button>
+    <button class="ghost" id="btnHome" data-t="처음 화면으로 (저장됨)">처음 화면으로 (저장됨)</button>
+    <button class="ghost" id="btnGiveUp"></button>
   </section>
 
   <section id="result" class="overlay">
@@ -76,80 +71,79 @@
     <h2 id="resTitle"></h2>
     <div id="resScore">0</div>
     <p id="resWhy" class="small"></p>
+    <div id="resAd" class="adslot"></div>
     <div id="resStats"></div>
     <div id="resMissions"></div>
     <div id="resRank"></div>
     <div id="resNew" class="small"></div>
-    <button class="big" id="btnAgain">다시 떠나기</button>
-    <div class="row"><button class="ghost hidden" id="btnRetry">다시 하기</button><button class="ghost" id="btnShare">친구에게 도전장</button><button class="ghost" id="btnMenu">처음 화면</button></div>
+    <button class="big" id="btnAgain"></button>
+    <div class="row"><button class="ghost hidden" id="btnRetry" data-t="다시 하기">다시 하기</button><button class="ghost" id="btnShare" data-t="친구에게 도전장">친구에게 도전장</button><button class="ghost" id="btnMenu" data-t="처음 화면">처음 화면</button></div>
     <p id="shareMsg" class="small"></p>
   </section>
 
   <section id="tut" class="overlay">
-    <h2>이렇게 해요</h2>
-    <p>1. 판 아무 곳이나 누른 채로 쏠 곳을 겨눠요. 점선이 공이 갈 길이에요.<br>
-       2. 손을 떼면 공이 차례로 날아가 벽과 몬스터에 튕겨요.<br>
+    <h2 data-t="이렇게 해요">이렇게 해요</h2>
+    <p data-th="tut1">1. 판 아무 곳이나 누른 채로 쏠 곳을 겨눠요. 점선이 공이 갈 길이에요.<br>
+       2. 손을 떼면 공이 차례로 날아가 벽돌처럼 꽉 찬 몬스터들 사이를 튕기며 와르르 부숴요.<br>
        3. 공이 다 돌아오면 몬스터가 한 줄 내려와요. 맨 아래까지 오면 하트 하나를 잃어요.<br>
-       4. <b>+1</b> 구슬을 지나가면 공이 늘어나요. 한 판을 깨면 강화 하나를 골라요.<br>
-       스테이지는 짧아요. 깨면 하트, 공, 강화를 그대로 들고 다음 스테이지로 가요. 하트를 다 잃으면 스테이지 1부터 다시예요. 사탕, 상점 강화, 별은 남아서 강화할수록 더 멀리 가요. 스테이지는 끝이 없어요.<br>
-       5. 몬스터는 내가 쏠 때만 움직여요. 천천히 해도 돼요.</p>
-    <button class="big" id="btnTutOk">알겠어요</button>
+       4. <b>+1</b> 구슬은 공을, 반짝이는 <b>별 칸</b>은 그 한 발 피해를 두 배로, <b>새싹 칸</b>은 보물 상자를 키워 줘요.<br>
+       5. 깨면 하트, 공, 강화를 들고 다음 스테이지로 가요. 하트를 다 잃으면 1부터예요. 사탕으로 상점에서 강화하면 더 멀리 가요. 강화도 스테이지도 끝이 없어요.</p>
+    <button class="big" id="btnTutOk" data-t="알겠어요">알겠어요</button>
   </section>
 
   <section id="map" class="screen">
-    <div class="head"><button class="icon" data-back>뒤로</button><h2>지도</h2></div>
-    <p class="small">스테이지는 1부터 차례로 가요. 하트, 공, 강화는 다음 스테이지로 이어지고, 하트를 다 잃으면 1부터 다시예요. 땅마다 10번째는 두목이고, 두목을 쓰러뜨리면 하트가 다 차요. 별과 최고 기록은 남아요. 80 다음에는 땅이 다시 돌면서 끝없이 이어져요.</p>
+    <div class="head"><button class="icon" data-back data-t="뒤로">뒤로</button><h2 data-t="지도">지도</h2></div>
+    <p class="small" data-t="스테이지는 1부터 차례로 가요. 하트, 공, 강화는 다음 스테이지로 이어지고, 하트를 다 잃으면 1부터 다시예요. 땅마다 10번째는 두목이에요. 80 다음에도 끝없이 이어져요.">스테이지는 1부터 차례로 가요. 하트, 공, 강화는 다음 스테이지로 이어지고, 하트를 다 잃으면 1부터 다시예요. 땅마다 10번째는 두목이에요. 80 다음에도 끝없이 이어져요.</p>
     <div id="stageMap"></div>
-    <h3>자유 원정</h3>
-    <p class="small">다섯 판을 이어 가며 강화를 모으는 긴 원정이에요. 스테이지에서 땅 두목을 넘기면 그 다음 땅도 열려요.</p>
+    <h3 data-t="자유 원정">자유 원정</h3>
+    <p class="small" data-t="다섯 판을 이어 가며 강화를 모으는 원정이에요. 깨면 별이 하나씩 더 열리고, 별에는 끝이 없어요.">다섯 판을 이어 가며 강화를 모으는 원정이에요. 깨면 별이 하나씩 더 열리고, 별에는 끝이 없어요.</p>
     <div id="mapList" class="list"></div>
-    <h3>판 색</h3>
+    <h3 data-t="판 색">판 색</h3>
     <div id="themeList" class="list"></div>
   </section>
 
   <section id="shop" class="screen">
-    <div class="head"><button class="icon" data-back>뒤로</button><h2>상점</h2></div>
-    <p class="small">사탕 <b id="candyNow"></b>개. 스테이지를 깰수록, 멀리 갈수록 많이 받아요.</p>
-    <h3>스테이지 도전 강화</h3>
-    <p class="small">끝이 없어요. 한 단계 올릴 때마다 값이 조금씩 올라요. 다음 도전부터 적용돼요.</p>
+    <div class="head"><button class="icon" data-back data-t="뒤로">뒤로</button><h2 data-t="상점">상점</h2></div>
+    <p class="chip candy big2">🍬 <b id="candyNow"></b></p>
+    <p class="small" data-t="스테이지를 깰수록, 멀리 갈수록 사탕을 많이 받아요. 강화는 끝이 없고 한 단계 올릴 때마다 값이 조금씩 올라요. 스테이지 도전과 자유 원정 모두에 쓰여요.">스테이지를 깰수록, 멀리 갈수록 사탕을 많이 받아요. 강화는 끝이 없고 한 단계 올릴 때마다 값이 조금씩 올라요. 스테이지 도전과 자유 원정 모두에 쓰여요.</p>
     <div id="jshopList" class="list"></div>
-    <h3>자유 원정 강화</h3>
-    <p class="small">자유 원정에 쓰여요. 오늘의 원정과 도전장 판에는 적용되지 않아요.</p>
-    <div id="shopList" class="list"></div>
   </section>
 
   <section id="codex" class="screen">
-    <div class="head"><button class="icon" data-back>뒤로</button><h2>도감</h2></div>
-    <h3>몬스터</h3><div id="codexFoes" class="grid3"></div>
-    <h3>공과 강화</h3><div id="codexUps" class="grid"></div>
-    <h3>숨은 짝</h3><div id="codexSyn" class="grid"></div>
-    <h3>두목</h3><div id="codexBoss" class="grid"></div>
+    <div class="head"><button class="icon" data-back data-t="뒤로">뒤로</button><h2 data-t="도감">도감</h2></div>
+    <h3 data-t="몬스터">몬스터</h3><div id="codexFoes" class="grid3"></div>
+    <h3 data-t="공과 강화">공과 강화</h3><div id="codexUps" class="grid"></div>
+    <h3 data-t="숨은 짝">숨은 짝</h3><div id="codexSyn" class="grid"></div>
+    <h3 data-t="두목">두목</h3><div id="codexBoss" class="grid"></div>
   </section>
 
   <section id="verify" class="screen">
-    <div class="head"><button class="icon" data-back>뒤로</button><h2>기록 확인</h2></div>
-    <p class="small">친구가 보낸 도전장 코드를 붙여 넣으면, 같은 원정을 처음부터 다시 돌려 점수가 맞는지 확인해요.</p>
+    <div class="head"><button class="icon" data-back data-t="뒤로">뒤로</button><h2 data-t="기록 확인">기록 확인</h2></div>
+    <p class="small" data-t="친구가 보낸 도전장 코드를 붙여 넣으면, 같은 원정을 처음부터 다시 돌려 점수가 맞는지 확인해요.">친구가 보낸 도전장 코드를 붙여 넣으면, 같은 원정을 처음부터 다시 돌려 점수가 맞는지 확인해요.</p>
     <textarea id="verifyIn" rows="5" placeholder="BB1-..."></textarea>
-    <button class="big" id="btnDoVerify">확인하기</button>
+    <button class="big" id="btnDoVerify" data-t="확인하기">확인하기</button>
     <p id="verifyOut"></p>
-    <button class="ghost hidden" id="btnTryIt">이 원정 해 보기</button>
+    <button class="ghost hidden" id="btnTryIt" data-t="이 원정 해 보기">이 원정 해 보기</button>
   </section>
 
   <section id="settings" class="screen">
-    <div class="head"><button class="icon" data-back>뒤로</button><h2>설정</h2></div>
-    <label class="tog"><input type="checkbox" id="setSound"> 소리</label>
-    <label class="tog"><input type="checkbox" id="setVib"> 진동 (맞힐 때 아주 살짝)</label>
-    <label class="tog"><input type="checkbox" id="setMotion"> 반짝임과 튀는 조각</label>
-    <button class="ghost" id="btnTut">처음 설명 다시 보기</button>
-    <h3>백업</h3>
-    <p class="small">기록을 파일로 내려받거나 다시 불러와요. 게임 상자 전체 백업 파일도 읽을 수 있어요.</p>
-    <div class="row"><button class="ghost" id="btnBackup">백업 내려받기</button><button class="ghost" id="btnRestore">백업 불러오기</button></div>
+    <div class="head"><button class="icon" data-back data-t="뒤로">뒤로</button><h2 data-t="설정">설정</h2></div>
+    <div class="langRow"><span data-t="언어">언어</span><button class="ghost" id="langKo">한국어</button><button class="ghost" id="langEn">English</button></div>
+    <label class="tog"><input type="checkbox" id="setSound"> <span data-t="소리">소리</span></label>
+    <label class="tog"><input type="checkbox" id="setVib"> <span data-t="진동 (맞힐 때 아주 살짝)">진동 (맞힐 때 아주 살짝)</span></label>
+    <label class="tog"><input type="checkbox" id="setMotion"> <span data-t="반짝임과 튀는 조각">반짝임과 튀는 조각</span></label>
+    <button class="ghost" id="btnTut" data-t="처음 설명 다시 보기">처음 설명 다시 보기</button>
+    <button class="ghost" id="btnVerify" data-t="기록 확인">기록 확인</button>
+    <h3 data-t="백업">백업</h3>
+    <p class="small" data-t="기록을 파일로 내려받거나 다시 불러와요. 게임 상자 전체 백업 파일도 읽을 수 있어요.">기록을 파일로 내려받거나 다시 불러와요. 게임 상자 전체 백업 파일도 읽을 수 있어요.</p>
+    <div class="row"><button class="ghost" id="btnBackup" data-t="백업 내려받기">백업 내려받기</button><button class="ghost" id="btnRestore" data-t="백업 불러오기">백업 불러오기</button></div>
     <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
     <p id="backupMsg" class="small"></p>
   </section>
 
   <div id="toast" class="hidden"></div>
 </div>
+<script src="../ads-config.js"></script>
 <script>/*JS*/</script>
 </body>
 </html>

@@ -93,6 +93,10 @@
       best: function (read) {
         var p = read('bounce-brigade:v1');
         return p && +p.stageTop ? '최고 ' + (+p.stageTop) + '단계' : '';
+      },
+      bestEn: function (read) {
+        var p = read('bounce-brigade:v1');
+        return p && +p.stageTop ? 'Best: stage ' + (+p.stageTop) : '';
       }
     },
     { id: 'soon1', name: '다음 게임', en: 'Next game', cat: '', tag: '새 게임을 만들고 있어요', tagEn: 'A new game is on the way', soon: true }

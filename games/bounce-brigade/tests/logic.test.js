@@ -6,7 +6,7 @@ let pass = 0, fail = 0;
 function test(name, f) { try { f(); pass++; console.log('ok', name); } catch (e) { fail++; console.log('FAIL', name, '\n     ', e.message); } }
 function eq(a, b, m) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((m || '') + ' expected ' + JSON.stringify(b) + ' got ' + JSON.stringify(a)); }
 function ok(v, m) { if (!v) throw new Error(m || 'not ok'); }
-const KEY = B.freeKey(12345, B.BASE_POOL, 'meadow', {});
+const KEY = B.freeKeyF(12345, B.BASE_POOL, 'meadow', {});
 // an empty board with one guard far away, so the stage doesn't end by itself
 function board(...ents) {
   const st = B.newGame(KEY); st.spawnLeft = 0; st.bossDue = 0; st.balls = 1; st.lx = 140;
@@ -18,10 +18,10 @@ const find = (st, id) => st.ents.find(e => e.id === id);
 
 test('keys: daily, free, stars, bad keys', () => {
   ok(B.newGame('D20261218'), 'daily'); eq(B.newGame('D20260231'), null, 'no Feb 31');
-  const k = B.freeKey(777, B.UP_IDS, 'snow', { balls: 2, reroll: 1 }, 3), st = B.newGame(k);
+  const k = B.freeKeyF(777, B.UP_IDS, 'snow', { balls: 2, reroll: 1 }, 3), st = B.newGame(k);
   eq([st.world, st.star, st.balls, st.rerolls, st.pool.length], ['snow', 3, 8, 1, B.UP_IDS.length]);
-  eq(B.freeKey(777, B.UP_IDS, 'snow', { balls: 2, reroll: 1 }, 0).endsWith('.2010'), true, 'star 0 adds nothing to the key');
-  eq(B.newGame(B.freeKey(1, B.BASE_POOL, 'meadow', {})).star, 0);
+  eq(B.freeKeyF(777, B.UP_IDS, 'snow', { balls: 2, reroll: 1 }, 0).endsWith('.2010'), true, 'star 0 adds nothing to the key');
+  eq(B.newGame(B.freeKeyF(1, B.BASE_POOL, 'meadow', {})).star, 0);
   eq(B.newGame('F1.m1.9000'), null, 'shop over max'); eq(B.newGame('F1.m1.0000'), null, 'pool must hold the base');
   eq(B.newGame('F1.m' + B.poolMask(B.BASE_POOL).toString(36) + '.00006'), null, 'star 6 does not exist');
 });
@@ -94,12 +94,12 @@ test('special balls go first and synergies light up', () => {
   eq(st.specials, ['fire', 'ice']); eq(st.syn, ['steam']);
 });
 test('reroll only with the shop upgrade', () => {
-  const st = B.newGame(B.freeKey(9, B.BASE_POOL, 'meadow', { reroll: 1 })); st.phase = 'pick'; st.rerollsLeft = 1; st.offer = ['more', 'power', 'fire'];
+  const st = B.newGame(B.freeKeyF(9, B.BASE_POOL, 'meadow', { reroll: 1 })); st.phase = 'pick'; st.rerollsLeft = 1; st.offer = ['more', 'power', 'fire'];
   ok(B.input(st, 'R')); ok(!B.input(st, 'R'), 'one per stage');
   const s2 = B.newGame(KEY); s2.phase = 'pick'; s2.offer = ['more', 'power', 'fire']; ok(!B.input(s2, 'R'));
 });
 test('stars make monsters tougher', () => {
-  const a = B.newGame(B.freeKey(5, B.BASE_POOL, 'cave', {}, 0)), b = B.newGame(B.freeKey(5, B.BASE_POOL, 'cave', {}, 5));
+  const a = B.newGame(B.freeKeyF(5, B.BASE_POOL, 'cave', {}, 0)), b = B.newGame(B.freeKeyF(5, B.BASE_POOL, 'cave', {}, 5));
   const hp = s => s.ents.reduce((t, e) => t + e.hp, 0); ok(hp(b) > hp(a) * 1.8, hp(a) + ' vs ' + hp(b));
 });
 test('a whole run ends and its share code verifies; tampering fails', () => {
@@ -110,7 +110,7 @@ test('a whole run ends and its share code verifies; tampering fails', () => {
   eq(B.replay(st.key, st.log.join('')).score, st.score, 'replay');
 });
 test('frozen codes from this ruleset still verify', () => {
-  for (const name of ['bb1-codes.json', 'bb1-stage-codes.json', 'bb1-journey-codes.json', 'bb1-endless-codes.json']) {
+  for (const name of ['bb1-codes.json', 'bb1-stage-codes.json', 'bb1-journey-codes.json', 'bb1-endless-codes.json', 'bb1-dense-codes.json']) {
     const f = path.join(__dirname, 'fixtures', name); ok(fs.existsSync(f), 'run node tools/make-fixtures.js');
     for (const c of JSON.parse(fs.readFileSync(f, 'utf8'))) { const v = B.verify(c.code); ok(v.ok && v.score === c.score, c.key); }
   }
@@ -228,17 +228,17 @@ test('save: the journey moves on with each clear, a fall sends it back to 1, rec
   eq(S.migrate(JSON.stringify({ journey: { key: 5 } })).journey, null); eq(S.migrate(JSON.stringify({ journey: { key: 'C3.2zz.0000.307.', n: 3 } })).journey.n, 3);
 });
 test('endless journey keys: shop levels with no top, stages past 80, bad keys refused', () => {
-  const k = B.journeyKey(1, B.BASE_POOL, { power: 40, balls: 12, hearts: 7, reroll: 1 }), s = B.newGame(k);
+  const k = B.journeyKeyJ(1, B.BASE_POOL, { power: 40, balls: 12, hearts: 7, reroll: 1 }), s = B.newGame(k);
   eq([s.power, s.balls, s.hearts, s.maxHearts, s.ballCap, s.rerolls, s.jv], [41, 17, 10, 10, 42, 1, 2]);
-  const k2 = B.journeyKey(250, B.BASE_POOL, { power: 3 }, { hearts: 2, balls: 25, ups: ['power', 'fire', 'power', 'heart'] }), s2 = B.newGame(k2);
+  const k2 = B.journeyKeyJ(250, B.BASE_POOL, { power: 3 }, { hearts: 2, balls: 25, ups: ['power', 'fire', 'power', 'heart'] }), s2 = B.newGame(k2);
   eq([s2.stageNo, s2.world, s2.power, s2.maxHearts, s2.specials], [250, 'meadow', 6, 4, ['fire']]);
   eq(B.newGame(k2.replace('.2-p.', '.5-p.')), null, 'more hearts than the max');
-  eq(B.newGame(B.journeyKey(2, B.BASE_POOL, {}, { hearts: 3, balls: 5, ups: ['power', 'power'] })), null, 'more picks than allowed');
-  eq(B.newGame(B.journeyKey(5, B.BASE_POOL, {}, { hearts: 3, balls: 31, ups: [] })), null, 'past the ball limit');
+  eq(B.newGame(B.journeyKeyJ(2, B.BASE_POOL, {}, { hearts: 3, balls: 5, ups: ['power', 'power'] })), null, 'more picks than allowed');
+  eq(B.newGame(B.journeyKeyJ(5, B.BASE_POOL, {}, { hearts: 3, balls: 31, ups: [] })), null, 'past the ball limit');
   eq(B.newGame('J05.2zz.0-0-0-0.3-5.'), null, 'leading zero'); eq(B.newGame('J1.2zz.0-0-0-2.3-5.'), null, 'reroll 0 or 1');
-  ok(B.newGame(B.journeyKey(1, B.BASE_POOL)).ents.length > 0);
-  const st = B.newGame(B.journeyKey(80, B.BASE_POOL)); st.over = true; st.cause = 'clear'; ok(/^J81\./.test(B.nextChainKey(st)), '80 leads to 81');
-  const hp = n => B.newGame(B.journeyKey(n, B.BASE_POOL)).ents.filter(e => B.FOES[e.t].kind === 'm').reduce((t, e) => t + e.hp, 0);
+  ok(B.newGame(B.journeyKeyJ(1, B.BASE_POOL)).ents.length > 0);
+  const st = B.newGame(B.journeyKeyJ(80, B.BASE_POOL)); st.over = true; st.cause = 'clear'; ok(/^K81\./.test(B.nextChainKey(st)), "80 leads to 81, as a new K key");
+  const hp = n => B.newGame(B.journeyKeyJ(n, B.BASE_POOL)).ents.filter(e => B.FOES[e.t].kind === 'm').reduce((t, e) => t + e.hp, 0);
   ok(hp(161) > hp(81) * 2 && hp(81) > hp(41) * 2, 'keeps getting tougher');
 });
 test('endless shop: every level costs more, candy grows with the stage and the candy level', () => {
@@ -250,6 +250,86 @@ test('endless shop: every level costs more, candy grows with the stage and the c
   ok(S.journeyCandy(d2, sum(60)) > S.journeyCandy(d2, sum(5)) * 3, 'further pays more');
   d2.jshop.candy = 5; eq(S.journeyCandy(d2, sum(5)), Math.round((10 + 4 + 16) * 1.5));
   eq(S.migrate(JSON.stringify({ shop: { power: 3, balls: 2 }, jshop: { power: 4 } })).jshop.power, 7, 'old capped journey power moves over');
+});
+// ---------------------------------------------------------------- the packed field (K, G and E keys)
+const Lg = require('../src/i18n.js'), ADS = require('../src/ads.js');
+const KK = (n, lv, carry) => B.journeyKey(n, B.BASE_POOL, lv || {}, carry);
+const ms = st => st.ents.filter(e => !e.dead && B.FOES[e.t].kind === 'm');
+test('packed field: rows run nearly wall to wall, with a star cell every stage', () => {
+  for (let n = 1; n <= 40; n += 3) {
+    const st = B.newGame(KK(n)); ok(st && st.dense, 'K is the packed field ' + n);
+    const rows = {}; st.ents.forEach(e => { if (!e.dead) rows[e.row] = (rows[e.row] || 0) + e.w; });
+    const full = Object.values(rows).filter(c => c >= 5).length; ok(full >= 2, 'at least two packed rows at stage ' + n);
+    eq(st.ents.filter(e => e.star).length, 1, 'one star cell');
+  }
+  ok(B.newGame(B.dailyKey('20261218')).dense && /^E/.test(B.dailyKey('20261218')));
+  ok(B.newGame(B.freeKey(7, B.BASE_POOL, 'meadow', { power: 2 }, 3)).dense, 'G free trip');
+  ok(!B.newGame(B.freeKeyF(7, B.BASE_POOL, 'meadow', {}, 0)).dense, 'old F stays as it was');
+});
+test('star cell doubles the whole volley, sprout cell grows crates', () => {
+  const st = B.newGame(KK(3)); const star = st.ents.find(e => e.star);
+  st.volley = { mult: 1, hits: 0, dmg: 0, kills: 0, firstDone: true, balls: [] };
+  B.hitBy(st, { type: 'n', w: 1, hits: 0 }, star); eq(st.volley.mult, 2); ok(st.events.some(e => e.k === 'starcell'));
+  const st2 = B.newGame(KK(3)); const m = ms(st2)[0]; m.sprout = 1; st2.volley = { mult: 1, hits: 0, dmg: 0, kills: 0, firstDone: true, balls: [] };
+  const before = st2.ents.filter(e => !e.dead && e.t === 'crate').length;
+  st2.ents.filter(e => e.row < 3 && e !== m).forEach(e => { e.dead = true; }); B.rebuild(st2);
+  B.hitBy(st2, { type: 'n', w: 1, hits: 0 }, m);
+  ok(st2.ents.filter(e => !e.dead && e.t === 'crate').length > 0 && st2.events.some(e => e.k === 'sprout'), 'crates grew (' + before + ')');
+});
+test('ball levels: picking a ball again levels it, every 5 levels a new look and one more copy, no top', () => {
+  const st = B.newGame(KK(2));
+  for (let i = 0; i < 12; i++) B.applyUp(st, 'fire');
+  eq([st.bl.fire, st.specials.filter(s => s === 'fire').length, B.ballTier(12), B.ballCopies(12)], [12, 1, 2, 3]);
+  ok(B.lvMul(12) === 6.5 && B.lvMul(1e6) > 1e5, 'damage keeps growing');
+  const st2 = B.newGame(KK(1200, {}, { hearts: 3, balls: 5, counts: { fire: 1000 } }));
+  eq(st2.bl.fire, 1000, 'a thousand levels from a key'); eq(B.ballCopies(1000), 201);
+});
+test('past 60 balls they share out: fewer flying, same total', () => {
+  const st = B.newGame(KK(2)); st.balls = 5000; st.specials = ['fire']; st.bl = { fire: 50 };
+  const w = B.ballListW(st); ok(w.types.length <= B.MAXPHYS + 2, 'bounded ' + w.types.length);
+  eq(w.w.reduce((a, b) => a + b, 0), (5000 - 1) + B.ballCopies(50), 'every ball still counts');
+});
+test('extreme values: huge stage, shop and picks stay finite and quick', () => {
+  const t0 = Date.now();
+  const big = KK(1e15, { power: 1e9, balls: 1e6, hearts: 1e5, reroll: 50 }, { hearts: 9e4, balls: 1e7, counts: { power: 1e8, more: 1e6, fire: 5e5, heart: 1e4 } });
+  const st = B.newGame(big); ok(st, 'key accepted');
+  ok(isFinite(st.power) && isFinite(st.balls) && st.ents.every(e => isFinite(e.hp) && e.hp >= 0), 'all finite');
+  for (let i = 0; i < 3 && !st.over; i++) { if (st.phase === 'pick') B.input(st, 'X'); else B.shoot(st, 60 + i * 20); }
+  ok(isFinite(st.score) && st.ents.every(e => isFinite(e.hp)), 'still finite after shots');
+  ok(Date.now() - t0 < 4000, 'quick: ' + (Date.now() - t0) + ' ms');
+  const d = S.migrate(JSON.stringify({ jshop: { power: 1e12, balls: 1e300 }, xp: 1e30, candy: 1e20, stageTop: 1e15, journeyBest: 1e15 }));
+  ok(isFinite(S.jCost(d, 'power')) || S.jCost(d, 'power') === Infinity); eq(S.jCost(d, 'balls'), Infinity);
+  const r = S.rankOf(1e30); ok(r.level > 1e13 && isFinite(r.into) && r.band === '전설');
+  ok(S.journeyLv(d).power === 1e12);
+  eq([Lg.fmt(12345, 'ko'), Lg.fmt(123456789, 'ko'), Lg.fmt(12345, 'en'), Lg.fmt(1e300, 'ko'), Lg.fmt(Infinity, 'en')], ['1.23만', '1.23억', '12.3K', '1e300', '∞']);
+});
+test('English: every Korean text the game shows has an English line', () => {
+  const keys = require('./i18n-keys.js')(path.join(__dirname, '..'));
+  const miss = [...keys].filter(k => !Object.prototype.hasOwnProperty.call(Lg.EN, k));
+  eq(miss, [], 'missing English');
+  ok(Lg.TH.tut1.ko.length > 50 && Lg.TH.tut1.en.length > 50);
+  eq([Lg.detect(['ko-KR', 'en']), Lg.detect(['en-US', 'ko']), Lg.detect(['ja']), Lg.detect(['ko'])], ['ko', 'en', 'en', 'ko']);
+  Lg.set('en'); eq(Lg.T('스테이지 {n} 깸!', { n: 3 }), 'Stage 3 cleared!'); Lg.set('ko'); eq(Lg.T('스테이지 {n} 깸!', { n: 3 }), '스테이지 3 깸!');
+  const tpl = fs.readFileSync(path.join(__dirname, '../src/index.template.html'), 'utf8');
+  ok(tpl.includes('<html lang="ko"'), 'html lang set');
+});
+test('ads: off by default, never while playing, never early, never twice in 3 minutes', () => {
+  let t = 0; ADS._reset(); ADS.clock = () => t; global.window = undefined;
+  eq(ADS.enabled(), false, 'no config, no ads'); t = 1e9; eq(ADS.breakAt('death'), false);
+  const g = (typeof globalThis !== 'undefined' ? globalThis : global); g.GAMEBOX_ADS = { enabled: true, client: 'ca-pub-1234567890' };
+  const calls = []; g.adBreak = o => calls.push(o.type); g.document = undefined;
+  ADS._reset(); t = 0; ADS.init();
+  t = 60e3; eq(ADS.breakAt('death'), false, 'not in the first minutes');
+  t = 5 * 60e3; ADS.playing(true); eq(ADS.breakAt('death'), false, 'never during play'); eq(ADS.slot({}), false, 'no unit during play');
+  ADS.playing(false); eq(ADS.breakAt('next'), true, 'a break after a stage'); eq(calls, ['next']);
+  t += 60e3; eq(ADS.breakAt('death'), false, 'not again so soon');
+  t += 3 * 60e3; eq(ADS.breakAt('death'), true); eq(ADS.breakAt('reward'), false, 'no reward ads');
+  delete g.GAMEBOX_ADS; delete g.adBreak; ADS._reset(); ADS.clock = null;
+  ok(!fs.readFileSync(path.join(__dirname, '../src/ui.js'), 'utf8').match(/breakAt\([^)]*\)[^\n]*phase/), 'no break tied to play');
+});
+test('no names of people in the game', () => {
+  const all = ['ui.js', 'engine.js', 'save.js', 'i18n.js', 'index.template.html'].map(f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('');
+  ok(!/민수|minsu|minsoo/i.test(all));
 });
 test('index.html is built from src', () => {
   const { build } = require('../tools/build.js');

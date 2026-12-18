@@ -35,6 +35,7 @@
   function gate(ms) { var t = Date.now(); if (t - last < ms) return false; last = t; return true; }
   root.BBA = {
     set: function (v) { on = !!v; },
+    hold: function (h) { try { if (ctx) { if (h) ctx.suspend(); else ctx.resume(); } } catch (e) {} },
     unlock: function () { ensure(); },
     shoot: function () { note(0, 0.12, 0.1, 0, 'triangle', 220); },
     hit: function (combo) { if (!gate(28)) return; note(Math.min(12, combo % 13), 0.16, 0.12, 0, 'triangle'); },
@@ -50,6 +51,8 @@
     pick: function () { note(4, 0.3, 0.12); note(7, 0.4, 0.1, 0.08); },
     boss: function () { [0, 2, 4, 7, 9, 12].forEach(function (s, i) { note(s, 0.7, 0.1, i * 0.08); }); thud(0.5, 0.2, 400); },
     clear: function () { [0, 4, 7, 12].forEach(function (s, i) { note(s, 0.8, 0.1, i * 0.12); }); },
+    star: function () { [7, 9, 12].forEach(function (s, i) { note(s, 0.3, 0.1, i * 0.05, 'triangle', 440); }); },
+    crunch: function (n) { if (!gate(22)) return; thud(0.06, 0.1, 1800 + Math.min(10, n) * 120); note(Math.min(12, 3 + (n % 10)), 0.1, 0.07, 0, 'square', 330); },
     end: function () { [7, 4, 2, 0].forEach(function (s, i) { note(s, 0.9, 0.08, i * 0.16); }); }
   };
 })(typeof window !== 'undefined' ? window : this);

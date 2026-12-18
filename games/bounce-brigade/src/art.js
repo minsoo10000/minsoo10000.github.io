@@ -117,9 +117,17 @@
       eyes(g, cx, y + h * 0.55, s * 0.7, blink);
     }
   }
-  function ball(g, type, x, y, r) {
-    g.fillStyle = BALL_COL[type] || '#fff'; circ(g, x, y, r); g.fill();
+  // tier = every 5 ball levels the ball grows rings and a glow; w > 1 = a glowing ball that counts for several
+  var TIER_COL = ['#ffffff', '#ffe08a', '#7cf0ff', '#ff9bf0', '#b8ff6b', '#ffd34d'];
+  function ball(g, type, x, y, r, tier, w) {
+    tier = tier || 0;
+    if (tier > 0 || w > 1) {
+      var gr = r + 2 + Math.min(6, tier) + (w > 1 ? 1.5 : 0);
+      g.globalAlpha = (g.globalAlpha || 1) * 0.35; g.fillStyle = w > 1 ? '#fff6c2' : BALL_COL[type] || '#fff'; circ(g, x, y, gr); g.fill(); g.globalAlpha = Math.min(1, (g.globalAlpha || 0.35) / 0.35);
+    }
+    g.fillStyle = BALL_COL[type] || '#fff'; circ(g, x, y, r + Math.min(2, tier * 0.5)); g.fill();
     if (type !== 'n') { g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1; g.stroke(); }
+    for (var i = 1; i <= Math.min(5, tier); i++) { g.strokeStyle = TIER_COL[i]; g.lineWidth = 1; circ(g, x, y, r + 1 + i * 1.3); g.stroke(); }
   }
   // small picture for a card: an upgrade, a ball type or a monster
   function icon(g, id, size, world) {
