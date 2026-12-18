@@ -368,6 +368,32 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(await sp.$eval('#seaChip', e => !e.hidden && e.innerText.includes('겨울 불빛 축제') && e.innerText.includes('금화 +20%') && e.innerText.includes('8일')), 'season chip: name, gift and days left');
   await sp.evaluate(() => LGUI.startStage(LG.stageAt(0), null)); await wait(150);
   ok(await sp.evaluate(() => LGUI.G.st.sea && LGUI.G.st.sea.stat === 'gold' && LGUI.G.st.sea.mult === 1.2 && LGUI.G.st.sea.key === 'winter-2026'), 'the adventure takes the season gift');
+  const multi = await sp.evaluate(async () => {
+    const st = LGUI.G.st; LGUI.G.tut = -1; st.gold = 1e7; st.hand.length = 0; LGUI.G.dirty = true;
+    await new Promise(r => setTimeout(r, 120));
+    const label = document.getElementById('s10n').textContent, on = !document.getElementById('bSummon10').disabled;
+    const h0 = st.hand.length; document.getElementById('bSummon10').click();
+    await new Promise(r => setTimeout(r, 400)); const mid = st.hand.length;
+    await new Promise(r => setTimeout(r, 1500));
+    return { label, on, mid: mid - h0, all: st.hand.length - h0 };
+  });
+  ok(multi.on && multi.label === '×10' && multi.mid > 0 && multi.mid < 10 && multi.all === 10, 'ten summons crack one by one: ' + JSON.stringify(multi));
+  const gauge = await sp.evaluate(async () => {
+    const st = LGUI.G.st, el = document.getElementById('lgGauge'); const before = el.hidden;
+    st.chain = 99; st.lpity = 600; LGUI.G.dirty = true; await new Promise(r => setTimeout(r, 120));
+    return { before, shown: !el.hidden, near: el.classList.contains('near'), f: +getComputedStyle(el).getPropertyValue('--f'), text: document.getElementById('pityText').textContent };
+  });
+  ok(gauge.before && gauge.shown && gauge.near && gauge.f === 1 && gauge.text.includes('전설 100%'), 'the legend gauge shows once legends open and shines near the top: ' + JSON.stringify(gauge));
+  await sp.evaluate(() => { const st = LGUI.G.st; st.chain = 0; st.lpity = 0; });
+  const praise = await sp.evaluate(() => {
+    const r = LGUI.G.r, n0 = r.texts.length;
+    r.events([{ k: 'kill', x: 3, y: 3, type: LG.ENEMY_ORDER ? LG.ENEMY_ORDER[0] : Object.keys(LG.ENEMIES)[0], gold: 1, r: 0.3, near: true, tw: 0 }], null);
+    const near = r.texts.slice(n0).some(x => x.s === '아슬아슬!');
+    const tw = LGUI.G.st.towers[0] || { id: 7, cx: 2, cy: 2 };
+    r.setSpot(tw.id, tw.cx, tw.cy);
+    return { near, spot: r.spot === tw.id && r.texts.some(x => x.s === '명당!') };
+  });
+  ok(praise.near && praise.spot, 'close calls and the best spot get their praise');
   const luckyBanner = await sp.evaluate(async () => {
     const st = LGUI.G.st;
     st.meta = Object.assign({}, st.meta || {}, { lucky: 1e9 }); st.gold = 1e9; st.summons = 20;

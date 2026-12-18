@@ -241,8 +241,23 @@ button:disabled { cursor: default; }
 .summon b { font-size: 16px; }
 .summon span { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; }
 .summon span svg { width: 13px; height: 13px; }
-.summon i { font-style: normal; font-size: 10px; opacity: .75; }
+.summon i { font-style: normal; font-size: 10px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 4px; }
 .summon:active { transform: translateY(2px); box-shadow: 0 2px 0 #5e3fa8; }
+.summon { position: relative; overflow: hidden; }
+.summon > b, .summon > span, .summon > i { position: relative; z-index: 1; }
+.summon10 { flex: 0 0 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4px; background: linear-gradient(180deg, #f3e3ff, #c3a2f5); color: #20103a; box-shadow: 0 4px 0 #5e3fa8; }
+.summon10 b { font-size: 14px; }
+.summon10 span { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; }
+.summon10 span svg { width: 10px; height: 10px; }
+.summon10:active { transform: translateY(2px); box-shadow: 0 2px 0 #5e3fa8; }
+.summon10:disabled { background: rgba(255, 255, 255, .08); color: var(--muted); box-shadow: none; }
+.lgauge { position: absolute; inset: 0; z-index: 0; pointer-events: none; font-style: normal; }
+.lgauge u { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--f, 0) * 100%); background: linear-gradient(90deg, rgba(255, 231, 160, .15), rgba(255, 190, 40, .55)); box-shadow: inset -2px 0 0 #ffd84a; transition: width .3s; }
+.lgauge.near u { background: linear-gradient(90deg, rgba(255, 243, 196, .3), rgba(255, 216, 74, .75)); animation: lgnear 1s ease-in-out infinite; }
+@keyframes lgnear { 50% { opacity: .6; } }
+.hcard.goldegg { box-shadow: 0 0 0 2px #ffd84a, 0 0 12px #ffd84a; animation: goldshiver .5s ease-in-out 2; }
+@keyframes goldshiver { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .lgauge.near u, .hcard.goldegg { animation: none; } }
 .summon:disabled { background: rgba(255, 255, 255, .08); color: var(--muted); box-shadow: none; }
 .kupbtn { flex: .8; position: relative; background: rgba(139, 224, 139, .14); color: var(--green); border: 1px solid rgba(139, 224, 139, .35); font-size: 15px; }
 .kupbtn i { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--green); display: none; }

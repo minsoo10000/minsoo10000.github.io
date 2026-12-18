@@ -534,9 +534,26 @@
       self.bg = c; self.bgKey = key;
     }
 
-    self.reset = function () { self.bolts = []; self.flakes = []; self.tint = null; self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
+    self.reset = function () { self.spot = 0; self.bolts = []; self.flakes = []; self.tint = null; self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
     function shake(n) { self.shake = Math.max(self.shake, n * self.shakeMul); }
 
+    // the best spot of the last wave: a small gold tag above that lantern
+    function drawSpot(g, x, y, T, time) {
+      var s = root.LGI ? root.LGI.t('praise.spotTag') : 'Best spot', fs = Math.round(T * 0.24);
+      g.save();
+      g.font = '800 ' + fs + 'px system-ui, sans-serif';
+      var w = g.measureText(s).width + fs * 1.4, h = fs * 1.45, bob = Math.sin(time * 2.4) * T * 0.03;
+      g.fillStyle = 'rgba(40,24,8,0.82)'; g.strokeStyle = '#ffd84a'; g.lineWidth = Math.max(1, T * 0.03);
+      g.beginPath(); if (g.roundRect) g.roundRect(x - w / 2, y - h / 2 + bob, w, h, h / 2); else g.rect(x - w / 2, y - h / 2 + bob, w, h);
+      g.fill(); g.stroke();
+      g.fillStyle = '#ffd84a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('★ ' + s, x, y + bob + fs * 0.04);
+      g.restore();
+    }
+    self.setSpot = function (id, x, y) {
+      self.spot = id || 0;
+      if (id) { text(x, y - 0.9, root.LGI ? root.LGI.t('praise.spot') : 'Best spot!', '#ffd84a', 0.42, -0.5); ring(x, y, 1.1, 'rgba(255,216,74,0.85)', 0.5, 0.07); }
+    };
     function text(x, y, s, color, size, vy) {
       if (self.texts.length > 70) self.texts.shift();
       self.texts.push({ x: x, y: y, s: s, c: color, size: size || 0.32, life: 0.9, max: 0.9, vy: vy == null ? -0.9 : vy });
@@ -569,6 +586,13 @@
             if (self.streak >= 4 && self.streak % 4 === 0) text(e.x, e.y - 0.6, root.LGI ? root.LGI.t('streak', { n: self.streak }) : self.streak + '연속!', '#ffe7a0', 0.36, -0.9);
             if (e.boss) { shake(10); ring(e.x, e.y, 2.5, '#c9a2ff', 0.8, 0.12); self.hold = Math.max(self.hold, 0.12); self.white = 0.25; }
             if (e.boss) { sound && sound('bossdie'); } else { sound && sound('kill', self.streak); }
+            // a foe stopped in the last tenth of the path: a close call, praised at most every 2.5 s
+            if (e.near && self.time - (self.lastNear || -9) > 2.5) {
+              self.lastNear = self.time;
+              text(e.x, e.y - 0.75, root.LGI ? root.LGI.t('praise.near') : 'Close!', '#ffd84a', 0.46, -0.6);
+              ring(e.x, e.y, 0.9, 'rgba(255,216,74,0.9)', 0.35, 0.07);
+              sound && sound('praise');
+            }
             break;
           case 'boom':
             ring(e.x, e.y, e.r, '#ffb35a', 0.35, 0.1);
@@ -782,6 +806,7 @@
       items.sort(function (a, b) { return a.y - b.y; });
       items.forEach(function (it) {
         if (it.t) drawTower(ctx, it.t.type, it.t.lvl, it.t.cx * T, it.t.cy * T, T, it.t.aim, time + it.t.id, st.rules >= 4 ? { g: it.t.g, kup: LG.kupLv(st, it.t.type) } : null);
+        if (it.t && self.spot && it.t.id === self.spot) drawSpot(ctx, it.t.cx * T, (it.t.cy - 0.62) * T, T, time);
         else if (it.e) drawE(it.e);
         else if (it.lamp) drawLamp(ctx, geo.goal.x * T, geo.goal.y * T, T, time, st.lives / st.maxLives, self.lampHurt);
         else if (it.ghost) { ctx.globalAlpha = 0.6; drawTower(ctx, it.ghost.type, 0, (it.ghost.x + 0.5) * T, (it.ghost.y + 0.5) * T, T, -1.2, time); ctx.globalAlpha = 1; }
