@@ -14,7 +14,7 @@
 
   var GG = B.geoOf(null);      // the board size of the game on screen (old keys 7 x 9, new ones 10 x 13)
   var st = null, challenge = null, paused = false, aiming = false, aimK = -1, frame = 0, flyFrames = 0, combo = 0;
-  var fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null };
+  var fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null, wash: 0 };
   var timeouts = [];
   function later(f, ms) { timeouts.push(window.setTimeout(f, ms)); }
 
@@ -80,7 +80,7 @@
     var seed = Math.floor(Math.random() * 2147483647);
     return B.freeKey(seed, S.unlockedUps(d, B.BASE_POOL), d.world, S.journeyLv(d), S.starOf(d, d.world));
   }
-  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null }; combo = 0; flyFrames = 0; aiming = false; aimK = -1; }
+  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; aiming = false; aimK = -1; }
   // starting something new while another saved run waits: that run ends as a rest stop (half rewards), never lost silently
   function closeSaved() {
     var old = B.replay(d.run.key, d.run.log); d.run = null;
@@ -111,7 +111,11 @@
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && d.journey.key[0] === 'P' && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && d.journey.key[0] === 'Q' && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && d.journey.key[0] === 'P' && B.newGame('Q' + d.journey.key.slice(1))) {
+      // a journey from the 10 x 13 field: the same stage, hearts, balls, forks and treasures, now on the brick wall
+      d.journey = { key: 'Q' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
+    }
     if (d.journey && 'KJC'.indexOf(d.journey.key[0]) >= 0) {
       // a journey from an older version: carry it onto the big field, same stage, same hearts, balls and picks
       var old = B.parseKey(d.journey.key);
@@ -219,11 +223,12 @@
     for (var i = 0; i < ev.length; i++) {
       var e = ev[i], c;
       switch (e.k) {
-        case 'hit': c = centerOf(e.id); fx.flash[e.id] = 1; combo++; if (!st.dense || fx.texts.length < 30) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo); break;
+        case 'hit': c = centerOf(e.id); fx.flash[e.id] = 1; combo++; if (!WALL() && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo); break;
         case 'shield': fx.flash[e.id] = 0.6; A.shield(); break;
         case 'kill':
           c = centerOf(e.id); var en = findEnt(e.id), kc = st.volley ? st.volley.kills : 0;
-          burst(c[0], c[1], FOE_TINT[en ? en.t : 'slime'], st.dense ? 14 : 10, st.dense); ring(c[0], c[1], FOE_TINT[en ? en.t : 'slime']);
+          if (WALL()) burst(c[0], c[1], en ? wallCol(en) : '#7fe3d0', 4);
+          else { burst(c[0], c[1], FOE_TINT[en ? en.t : 'slime'], st.dense ? 14 : 10, st.dense); ring(c[0], c[1], FOE_TINT[en ? en.t : 'slime']); }
           if (st.dense) { burst(c[0], c[1], CANDY[kc % CANDY.length], 3); A.crunch(kc); } else A.kill(combo);
           vib(8); break;
         case 'coins': c = centerOf(e.id); burst(c[0], c[1], '#f2c94c', 12); floatText(c[0], c[1] - 14, T('+{n} 동전', { n: fmt(e.n) }), '#ffd34d'); A.coin(); break;
@@ -239,7 +244,8 @@
         case 'split': break;
         case 'arm': c = centerOf(e.id); floatText(c[0], c[1] - 16, T('한 번 더!'), '#ff9a7a', 1); ring(c[0], c[1], '#ff7a5a'); break;
         case 'blast': c = centerOf(e.id); burst(c[0], c[1], '#ff7a3d', 30, true); ring(c[0], c[1], '#ffb84d'); floatText(c[0], c[1] - 20, T('펑!'), '#ffb84d', 1); A.boom(); vib(20); break;
-        case 'crit': c = centerOf(e.id); if (fx.texts.length < 40) floatText(c[0], c[1] - 22, T('치명타!'), '#ff6bd6', 1); break;
+        case 'crumble': banner(T('와르르 무너져요!')); fx.wash = 1; A.boss(); vib(40); break;
+        case 'crit': c = centerOf(e.id); if (fx.texts.length < (WALL() ? 8 : 40)) floatText(c[0], c[1] - 22, T('치명타!'), '#ff6bd6', 1); break;
         case 'branch': toast(T('{ball}: {name}', { ball: T(B.UPS[e.id].name), name: T(B.BRANCHES[e.pick].name) }), 2200); break;
         case 'relic': toast(T('보물 {icon} {name}', { icon: B.RELICS[e.id].icon, name: T(B.RELICS[e.id].name) }), 2400); break;
         case 'hurt': fx.hurt = 1; A.hurt(); vib(30); break;
@@ -256,7 +262,7 @@
     var bl = B.ballListW(st), seen = {}, order = [];
     for (var i = 0; i < bl.types.length; i++) { var ty = bl.types[i]; if (!(ty in seen)) { seen[ty] = 0; order.push(ty); } seen[ty] += bl.w[i]; }
     var more = order.length > 4; order = order.slice(0, 4);
-    var item = 38, width = 30 + order.length * item + (more ? 10 : 0), y = GG.H - GG.CELL / 2;
+    var item = 38, width = 30 + order.length * item + (more ? 10 : 0), y = GG.H - (GG.H - GG.ROWS * GG.CELL) / 2;
     var x0 = lx > GG.W / 2 ? 6 : GG.W - 6 - width;
     g.fillStyle = 'rgba(10, 14, 30, 0.45)'; ART.rr(g, x0, y - 10, width, 20, 10); g.fill();
     label(T('다음'), x0 + 15, y + 4, 10, '#c9d3ff');
@@ -270,6 +276,70 @@
   // what a ball gains when it wakes up at level 5 (packed field)
   var AWAKE = { fire: '양옆 블록도 태워요', ice: '얼어붙은 몬스터는 피해 두 배', thunder: '번개가 3번마다 쳐요', split: '두 번 쪼개져요', pierce: '무엇이든 뚫고 지나가요', heavy: '앞뒤 양옆까지 부숴요' };
 
+  // ---- the brick wall (30 across): bricks too small for numbers, so a brick's colour tells how tough it is
+  function WALL() { return GG.CELL < 20; }
+  var WALL_RAMP = ['#bdf5e6', '#7fe3d0', '#6cc7f0', '#7f9cf5', '#a97ff2', '#d873e0', '#f2709a', '#f25a5a'];
+  var wallMax = 1;
+  function wallLevel(e) { var f = Math.max(0, Math.min(1, e.hp / wallMax)); return Math.min(7, Math.floor(Math.pow(f, 0.7) * 8)); }
+  function wallCol(e) { var f = B.FOES[e.t]; return f.kind === 'c' ? '#f2c94c' : f.kind === 'o' ? '#ffffff' : WALL_RAMP[wallLevel(e)]; }
+  function drawWall(t) {
+    var i, e, f, rc, mx = 1;
+    for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (!e.dead && B.FOES[e.t].kind === 'm' && !B.FOES[e.t].boss && e.hp > mx) mx = e.hp; }
+    wallMax = mx;
+    var buckets = [[], [], [], [], [], [], [], []], crates = [], orbs = [], marks = [], flashes = [], shields = [], danger = [];
+    for (i = 0; i < st.ents.length; i++) {
+      e = st.ents[i]; if (e.dead) continue; f = B.FOES[e.t]; if (f.boss) continue;
+      rc = entRect(e);
+      if (f.kind === 'o') { orbs.push([rc, e.t]); continue; }
+      if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed) || (e.bombc && !e.blown)) marks.push([rc, e]);
+      else if (f.kind === 'c') crates.push(rc);
+      else buckets[wallLevel(e)].push(rc);
+      if (fx.flash[e.id]) flashes.push([rc, fx.flash[e.id]]);
+      if (e.shield > 0) shields.push(rc);
+      if (f.kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen) danger.push(rc);
+    }
+    for (var b = 0; b < 8; b++) {
+      if (!buckets[b].length) continue;
+      g.fillStyle = WALL_RAMP[b];
+      for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
+    }
+    g.fillStyle = 'rgba(0, 0, 0, 0.22)';     // a thin shade on each brick's lower edge so the wall reads as bricks
+    for (b = 0; b < 8; b++) for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; g.fillRect(rc.x, rc.y + rc.h - 2, rc.w, 2); }
+    if (crates.length) { g.fillStyle = '#f2c94c'; for (i = 0; i < crates.length; i++) { rc = crates[i]; g.fillRect(rc.x, rc.y, rc.w, rc.h); } g.fillStyle = '#a7731f'; for (i = 0; i < crates.length; i++) { rc = crates[i]; g.fillRect(rc.x, rc.y + rc.h / 2 - 1, rc.w, 2); } }
+    for (i = 0; i < marks.length; i++) {
+      rc = marks[i][0]; e = marks[i][1];
+      var col = e.star ? '#ffe14d' : e.sprout ? '#9ff08a' : (e.armed && Math.sin(t * 14) > 0 ? '#ffd0a0' : '#ff5a3c');
+      g.fillStyle = col; g.fillRect(rc.x - 1, rc.y - 1, rc.w + 2, rc.h + 2);
+      g.font = 'bold ' + (CELLPX() - 3) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = e.star ? '#7a5a00' : e.sprout ? '#1f5a1a' : '#ffffff';
+      g.fillText(e.star ? '★' : e.sprout ? '♣' : (e.armed ? '!' : '●'), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5);
+    }
+    g.textBaseline = 'alphabetic';
+    for (i = 0; i < orbs.length; i++) { rc = orbs[i][0]; g.fillStyle = orbs[i][1] === 'heart' ? '#ff7aa2' : '#ffffff'; ART.circ(g, rc.x + rc.w / 2, rc.y + rc.h / 2, rc.w / 2 - 0.5); g.fill(); }
+    if (shields.length) { g.strokeStyle = 'rgba(120, 200, 255, 0.95)'; g.lineWidth = 1.2; for (i = 0; i < shields.length; i++) { rc = shields[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
+    if (danger.length) { g.strokeStyle = 'rgba(255, 110, 110, ' + (0.6 + 0.4 * Math.sin(t * 6)) + ')'; g.lineWidth = 1.2; for (i = 0; i < danger.length; i++) { rc = danger[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
+    for (i = 0; i < flashes.length; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.9, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
+    // while aiming: the brick the shot hits first shows its number
+    if (st.phase === 'aim' && aiming && aimK >= 0) {
+      var pts = B.traceAim(st, aimK, 1);
+      if (pts.length > 1) {
+        var hx = pts[1][0], hy = pts[1][1], best = null, bd = 1e9;
+        for (i = 0; i < st.ents.length; i++) {
+          e = st.ents[i]; if (e.dead || B.FOES[e.t].kind === 'o') continue; rc = entRect(e);
+          var dx = Math.max(rc.x - hx, 0, hx - rc.x - rc.w), dy = Math.max(rc.y - hy, 0, hy - rc.y - rc.h), dd = dx * dx + dy * dy;
+          if (dd < bd) { bd = dd; best = e; }
+        }
+        if (best && bd < 64 && !B.FOES[best.t].boss) {
+          rc = entRect(best);
+          g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.strokeRect(rc.x - 1, rc.y - 1, rc.w + 2, rc.h + 2);
+          var ly0 = rc.y > 20 ? rc.y - 4 : rc.y + rc.h + 13;
+          label(fmt(Math.ceil(best.hp)) + (best.shield > 0 ? ' +' + fmt(best.shield) : ''), rc.x + rc.w / 2, ly0, 12, '#ffffff');
+        }
+      }
+    }
+  }
+  function CELLPX() { return GG.CELL; }
+
   function draw(dt) {
     if (!g || !st) return;
     g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
@@ -278,15 +348,16 @@
     g.fillStyle = getVar('--arena', '#1b2342'); g.fillRect(0, 0, GG.W, GG.H);
     if (LAND_TINT[st.world]) { g.fillStyle = LAND_TINT[st.world]; g.fillRect(0, 0, GG.W, GG.H); }
     g.fillStyle = getVar('--arena2', '#222c52');
-    for (var r = 0; r < GG.ROWS; r++) for (var c = 0; c < GG.COLS; c++) if ((r + c) % 2 === 0) g.fillRect(c * CELL, r * CELL, CELL, CELL);
+    if (!WALL()) for (var r = 0; r < GG.ROWS; r++) for (var c = 0; c < GG.COLS; c++) if ((r + c) % 2 === 0) g.fillRect(c * CELL, r * CELL, CELL, CELL);
     // the line monsters must not cross
     g.fillStyle = 'rgba(255, 110, 110, ' + (0.1 + fx.hurt * 0.35) + ')'; g.fillRect(0, GG.ROWS * CELL - 2, GG.W, 3);
     if (fx.hurt > 0) { var grd = g.createLinearGradient ? g.createLinearGradient(0, GG.H - 70, 0, GG.H) : null; if (grd) { grd.addColorStop(0, 'rgba(255,90,110,0)'); grd.addColorStop(1, 'rgba(255,90,110,' + (fx.hurt * 0.35) + ')'); g.fillStyle = grd; g.fillRect(0, GG.H - 70, GG.W, 70); } }
     // zap lines
     for (var z = 0; z < fx.zap.length; z++) { var zz = fx.zap[z]; g.fillStyle = 'rgba(255, 230, 90, ' + (zz.life * 0.5) + ')'; g.fillRect(0, zz.row * CELL + CELL / 2 - 3, GG.W, 6); }
-    // monsters, crates, orbs
+    // monsters, crates, orbs (the brick wall draws its small bricks in one quick pass)
+    if (WALL()) drawWall(t);
     for (var i = 0; i < st.ents.length; i++) {
-      var e = st.ents[i]; if (e.dead) continue;
+      var e = st.ents[i]; if (e.dead || (WALL() && !B.FOES[e.t].boss)) continue;
       var o = fx.disp[e.id] || { a: 1 }, rc = entRect(e);
       g.globalAlpha = o.a == null ? 1 : o.a;
       ART.foe(g, e.t, rc.x, rc.y, rc.w, rc.h, t, { flash: fx.flash[e.id] || 0, frozen: e.frozen }, st.world);
@@ -344,7 +415,7 @@
         g.fillStyle = 'rgba(10, 14, 30, 0.55)'; ART.rr(g, GG.W / 2 - 92, 4, 184, 26, 13); g.fill();
         label(T('{hits}번 맞힘 · 피해 {dmg}', { hits: fmt(v.hits), dmg: fmt(v.dmg) }) + (v.mult > 1 ? ' ×' + fmt(v.mult) : ''), GG.W / 2, 22, 13, '#ffd34d');
       }
-      if (v.kills >= 5) { var cs = Math.min(30, 14 + v.kills * 0.5); label(T('{n}마리 와르르!', { n: fmt(v.kills) }), GG.W / 2, GG.H - 70, cs, CANDY[v.kills % CANDY.length]); }
+      if (v.kills >= (WALL() ? 10 : 5)) { var cs = WALL() ? Math.min(40, 14 + Math.sqrt(v.kills) * 2.4) : Math.min(30, 14 + v.kills * 0.5); label(T('{n}마리 와르르!', { n: fmt(v.kills) }), GG.W / 2, GG.H - 70, cs, CANDY[v.kills % CANDY.length]); }
     } else if (fx.meter) {
       var m = fx.meter, sz = 18 + Math.min(16, String(m.dmg).length * 2);
       g.globalAlpha = Math.max(0, Math.min(1, m.life));
@@ -363,6 +434,7 @@
     g.globalAlpha = 1;
     for (var w = 0; w < fx.texts.length; w++) { var tx = fx.texts[w]; g.globalAlpha = Math.max(0, Math.min(1, tx.life * 1.5)); label(tx.t, tx.x, tx.y, tx.big ? 15 : 12, tx.c); }
     g.globalAlpha = 1;
+    if (fx.wash > 0) { g.fillStyle = 'rgba(255, 244, 214, ' + (fx.wash * 0.35) + ')'; g.fillRect(0, 0, GG.W, GG.H); }
     if (fx.banner) {
       g.globalAlpha = Math.max(0, Math.min(1, fx.banner.life));
       g.fillStyle = 'rgba(10, 14, 30, 0.6)'; g.fillRect(0, GG.H / 2 - 26, GG.W, 52);
@@ -442,6 +514,7 @@
       for (var rq = fx.rings.length - 1; rq >= 0; rq--) { var rg = fx.rings[rq]; rg.r += 1.6; rg.life -= 0.05; if (rg.life <= 0) fx.rings.splice(rq, 1); }
       if (fx.meter && st.phase !== 'fly') { fx.meter.life -= 0.014; if (fx.meter.life <= 0) fx.meter = null; }
       if (fx.hurt > 0) fx.hurt = Math.max(0, fx.hurt - 0.02);
+      if (fx.wash > 0) fx.wash = Math.max(0, fx.wash - 0.03);
       if (fx.banner) { fx.banner.life -= 0.016; if (fx.banner.life <= 0) fx.banner = null; }
       draw();
     }

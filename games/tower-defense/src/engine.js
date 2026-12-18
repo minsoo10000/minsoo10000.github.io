@@ -1153,6 +1153,24 @@
     logMove(st, ['m', id, x, y]);
     return { ok: true, tower: a, merged: res };
   }
+  // merge two lanterns that are both still waiting in the hand: hand[i] joins hand[j]
+  function canMergeHand(st, i, j) {
+    if (st.result) return 'over';
+    var a = st.hand && st.hand[i], b = st.hand && st.hand[j];
+    if (!a || !b || i === j) return 'none';
+    return mergeResult(b, a, st) ? null : 'nomerge';
+  }
+  function mergeHand(st, i, j) {
+    var err = canMergeHand(st, i, j);
+    if (err) return { ok: false, err: err };
+    var a = st.hand[i], b = st.hand[j], res = mergeResult(b, a, st);
+    var it = { t: res.t, g: res.g, s: a.s + b.s };
+    st.hand[j] = it; st.hand.splice(i, 1);
+    if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, hand: true }); }
+    emit(st, { k: 'merge', type: res.t, g: res.g, recipe: res.recipe || null, hand: true });
+    logMove(st, ['h', i, j]);
+    return { ok: true, item: it, index: j > i ? j - 1 : j, merged: res };
+  }
   // every lantern pair that would merge right now (for hints and the bot)
   function mergeTargets(st, item) {
     return st.towers.filter(function (t) { return mergeResult({ t: t.type, g: t.g }, item, st); });
@@ -1647,7 +1665,7 @@
   // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
   // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
-  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1 }, TGT = ['first', 'last', 'strong', 'close'];
+  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
   function runScore(st) { return dailyScore(st); }
   function shareCode(st) {
@@ -1730,6 +1748,7 @@
     if (op === 'k') return kindUpgrade(st, TOWER_ORDER[m[2]]);
     if (op === 'x') return sellHand(st, m[2]);
     if (op === 'q') return pickBranch(st, TOWER_ORDER[m[2]], m[3]);
+    if (op === 'h') return mergeHand(st, m[2], m[3]);
   }
   function logMove(st, mv) { if (st.log && st.log.length < 5000) st.log.push([st.tick || 0].concat(mv)); }
 
@@ -1759,7 +1778,7 @@
     TOWERS: TOWERS, TOWER_ORDER: TOWER_ORDER, ENEMIES: ENEMIES, MAPS: MAPS,
     mapGeo: mapGeo, getMap: getMap, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
     createGame: createGame, step: step, build: build, canBuild: canBuild, upgrade: upgrade, upgradeCost: upgradeCost,
-    sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
+    mergeHand: mergeHand, canMergeHand: canMergeHand, sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
     earlyBonus: earlyBonus, totalWaves: totalWaves, wavePreview: wavePreview, newTypesIn: newTypesIn, stars: stars,
     towerAt: towerAt, towerById: towerById, serialize: serialize, deserialize: deserialize,
     parseWave: parseWave, endlessWave: endlessWave, hpScale: hpScale,

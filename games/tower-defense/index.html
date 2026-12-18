@@ -143,6 +143,9 @@ button:disabled { cursor: default; }
 #callBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #a8631d; }
 #callBtn:disabled { background: rgba(255, 255, 255, .08); color: var(--muted); box-shadow: none; }
 #callBtn .bonus { font-size: 12px; background: rgba(0, 0, 0, .15); padding: 2px 6px; border-radius: 8px; }
+#callBtn { position: relative; overflow: hidden; }
+#callBtn .auto { font-size: 11px; font-weight: 700; opacity: .8; }
+#callBtn.counting::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--p, 0) * 100%); background: rgba(43, 26, 6, .45); border-radius: 0 4px 4px 0; }
 
 .cards { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
 .cards::-webkit-scrollbar { display: none; }
@@ -292,6 +295,22 @@ button:disabled { cursor: default; }
   .hcard .shell { animation-duration: .01s; }
   #banner.show { animation-duration: 1.2s; }
 }
+
+/* combinations ready right now: a strip at the bottom of the board, one tap each */
+#ready { position: absolute; left: 6px; right: 6px; bottom: 6px; display: none; gap: 6px; align-items: center; overflow-x: auto; pointer-events: none; z-index: 3; }
+#ready.on { display: flex; }
+#ready .rlabel { flex: none; font-size: 11px; font-weight: 800; color: #fff3c4; background: rgba(20, 16, 10, .72); padding: 4px 8px; border-radius: 10px; }
+#ready .rchip { flex: none; pointer-events: auto; display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 8px 0 6px; border-radius: 18px; background: rgba(20, 16, 10, .78); border: 2px solid var(--rc, #ffe066); box-shadow: 0 0 10px var(--rc, #ffe066); color: #fff; }
+#ready .rchip.recipe { animation: rbob 1.1s ease-in-out infinite; }
+#ready .rchip.dim { border-style: dashed; box-shadow: none; opacity: .85; }
+#ready .rchip i { font-style: normal; font-size: 12px; opacity: .8; }
+#ready .rchip .qm { width: 24px; text-align: center; font-size: 16px; color: #ffe7a0; }
+#ready .rchip .rg { font-size: 11px; font-weight: 800; margin-left: 2px; color: #fff3c4; }
+#ready canvas.sil { filter: brightness(0) drop-shadow(0 0 2px rgba(255, 255, 255, .7)); opacity: .75; }
+@keyframes rbob { 50% { transform: translateY(-3px); } }
+.hcard.ready { border-color: var(--rc); box-shadow: 0 0 10px var(--rc); }
+.hcard.mate { border-color: #fff3c4; box-shadow: 0 0 0 2px #fff3c4, 0 0 14px #ffd27a; animation: rbob 0.9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { #ready .rchip.recipe, .hcard.mate { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -367,6 +386,7 @@ button:disabled { cursor: default; }
     <div id="boardWrap">
       <canvas id="board"></canvas>
       <div id="banner"></div>
+      <div id="ready" aria-live="polite"></div>
       <div id="tip"><div class="box"><p id="tipText"></p><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none" data-i18n="tip.ok"></button><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
     </div>
     <div id="bottom">
@@ -399,6 +419,7 @@ button:disabled { cursor: default; }
     <div class="toggle"><span data-i18n="set.sound"></span><button class="sw" id="pSound" data-i18n-aria="set.sound"></button></div>
     <div class="toggle"><span data-i18n="set.dmg"></span><button class="sw" id="pDmg" data-i18n-aria="set.dmg"></button></div>
     <div class="toggle"><span data-i18n="set.shake"></span><button class="sw" id="pShake" data-i18n-aria="set.shake"></button></div>
+    <div class="toggle"><span data-i18n="set.auto"></span><button class="sw" id="pAuto" data-i18n-aria="set.auto"></button></div>
     <button class="ghost" id="pRestart" data-i18n="pause.giveUp"></button>
     <button class="ghost" id="pQuit" data-i18n="pause.quit"></button>
   </div></div>
@@ -419,6 +440,7 @@ button:disabled { cursor: default; }
     <div class="toggle"><span data-i18n="set.sound"></span><button class="sw" id="sSound" data-i18n-aria="set.sound"></button></div>
     <div class="toggle"><span data-i18n="set.dmg"></span><button class="sw" id="sDmg" data-i18n-aria="set.dmg"></button></div>
     <div class="toggle"><span data-i18n="set.shake"></span><button class="sw" id="sShake" data-i18n-aria="set.shake"></button></div>
+    <div class="toggle"><span data-i18n="set.auto"></span><button class="sw" id="sAuto" data-i18n-aria="set.auto"></button></div>
     <button class="ghost" id="sBackup" data-i18n="set.backup"></button>
     <button class="ghost" id="sVerify" data-i18n="set.verify"></button>
     <button class="ghost" id="sReset" data-i18n="set.reset"></button>
@@ -1606,6 +1628,24 @@ button:disabled { cursor: default; }
     logMove(st, ['m', id, x, y]);
     return { ok: true, tower: a, merged: res };
   }
+  // merge two lanterns that are both still waiting in the hand: hand[i] joins hand[j]
+  function canMergeHand(st, i, j) {
+    if (st.result) return 'over';
+    var a = st.hand && st.hand[i], b = st.hand && st.hand[j];
+    if (!a || !b || i === j) return 'none';
+    return mergeResult(b, a, st) ? null : 'nomerge';
+  }
+  function mergeHand(st, i, j) {
+    var err = canMergeHand(st, i, j);
+    if (err) return { ok: false, err: err };
+    var a = st.hand[i], b = st.hand[j], res = mergeResult(b, a, st);
+    var it = { t: res.t, g: res.g, s: a.s + b.s };
+    st.hand[j] = it; st.hand.splice(i, 1);
+    if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, hand: true }); }
+    emit(st, { k: 'merge', type: res.t, g: res.g, recipe: res.recipe || null, hand: true });
+    logMove(st, ['h', i, j]);
+    return { ok: true, item: it, index: j > i ? j - 1 : j, merged: res };
+  }
   // every lantern pair that would merge right now (for hints and the bot)
   function mergeTargets(st, item) {
     return st.towers.filter(function (t) { return mergeResult({ t: t.type, g: t.g }, item, st); });
@@ -2100,7 +2140,7 @@ button:disabled { cursor: default; }
   // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
   // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
-  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1 }, TGT = ['first', 'last', 'strong', 'close'];
+  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
   function runScore(st) { return dailyScore(st); }
   function shareCode(st) {
@@ -2183,6 +2223,7 @@ button:disabled { cursor: default; }
     if (op === 'k') return kindUpgrade(st, TOWER_ORDER[m[2]]);
     if (op === 'x') return sellHand(st, m[2]);
     if (op === 'q') return pickBranch(st, TOWER_ORDER[m[2]], m[3]);
+    if (op === 'h') return mergeHand(st, m[2], m[3]);
   }
   function logMove(st, mv) { if (st.log && st.log.length < 5000) st.log.push([st.tick || 0].concat(mv)); }
 
@@ -2212,7 +2253,7 @@ button:disabled { cursor: default; }
     TOWERS: TOWERS, TOWER_ORDER: TOWER_ORDER, ENEMIES: ENEMIES, MAPS: MAPS,
     mapGeo: mapGeo, getMap: getMap, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
     createGame: createGame, step: step, build: build, canBuild: canBuild, upgrade: upgrade, upgradeCost: upgradeCost,
-    sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
+    mergeHand: mergeHand, canMergeHand: canMergeHand, sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
     earlyBonus: earlyBonus, totalWaves: totalWaves, wavePreview: wavePreview, newTypesIn: newTypesIn, stars: stars,
     towerAt: towerAt, towerById: towerById, serialize: serialize, deserialize: deserialize,
     parseWave: parseWave, endlessWave: endlessWave, hpScale: hpScale,
@@ -2273,12 +2314,12 @@ button:disabled { cursor: default; }
       'meta.now': '지금 {a} → 다음 {b}',
       'hud.wave': '웨이브', 'hud.speed': '속도', 'hud.sound': '소리', 'hud.pause': '일시정지',
       'game.summon': '소환', 'game.summonCost': '소환 {n}', 'game.pity': '{n}번 뒤 ★2 보장', 'game.pityNow': '이번엔 ★2 보장!',
-      'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.coming': '그림자가 오는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
+      'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.auto': '{n}초 뒤 자동', 'game.coming': '그림자가 오는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
       'game.handEmpty': '소환을 눌러 등불을 뽑아요', 'game.handHint': '등불을 고르고 빈 칸이나 같은 등불을 눌러요',
       'game.placeHere': '여기에 놓기', 'game.sellHand': '판매 +{n}', 'game.sold': '+{n} 골드',
       'game.merge': '합치기', 'game.sell': '판매 +{n}', 'game.sellSure': '정말 팔까요?', 'game.moveHint': '빈 칸을 누르면 옮기고, 같은 등불을 누르면 합쳐요',
       'game.noMerge': '이 둘은 합칠 수 없어요', 'game.noTile': '여기엔 놓을 수 없어요', 'game.gold': '골드가 부족해요', 'game.gate': '두 등불 모두 강화 Lv{n}이 되면 합칠 수 있어요',
-      'game.recipeNear': '조합 {name} 재료 {a}/{b}', 'game.recipeNew': '새 조합!', 'game.recipeFound': '조합식 발견! 도감 {a}/{b}',
+      'game.recipeNear': '조합 {name} 재료 {a}/{b}', 'game.ready': '지금 가능', 'game.mergeTo': '합치기 → {c}', 'game.readyMore': '+{n}개 더', 'game.comboAria': '{a} + {b} → {c} 바로 합치기', 'game.needPiece': '{a}와 짝이 될 재료가 하나 더 필요해요', 'game.recipeNew': '새 조합!', 'game.recipeFound': '조합식 발견! 도감 {a}/{b}',
       'game.stats.dmg': '피해', 'game.stats.dps': '초당 피해', 'game.stats.rate': '속도', 'game.stats.range': '사거리', 'game.stats.slow': '둔화', 'game.stats.income': '수입', 'game.stats.splash': '범위', 'game.stats.kills': '처치', 'game.stats.dealt': '누적 피해',
       'game.grade': '★{g}', 'game.air': '하늘',
       'kup.title': '종류별 강화', 'kup.lv': 'Lv {n}', 'kup.next': 'Lv {n}까지 {k}', 'kup.cost': '{n}', 'kup.max': '',
@@ -2300,7 +2341,7 @@ button:disabled { cursor: default; }
       'end.tip.ground': '길이 꺾이는 곳에 등불을 모으면 같은 적을 더 오래 때려요.',
       'end.tip.armor': '껍질이의 갑옷에 막혔어요. 햇살 렌즈 계열이 갑옷을 무시해요.',
       'pause.title': '잠시 멈춤', 'pause.resume': '계속하기', 'pause.quit': '처음 화면으로', 'pause.giveUp': '모험 그만두기', 'pause.giveUpSure': '한 번 더 누르면 모험이 끝나요',
-      'set.title': '설정', 'set.sound': '소리', 'set.dmg': '피해 숫자 보기', 'set.shake': '화면 흔들림', 'set.lang': '언어 · Language',
+      'set.title': '설정', 'set.sound': '소리', 'set.dmg': '피해 숫자 보기', 'set.shake': '화면 흔들림', 'set.auto': '웨이브 자동 시작', 'set.lang': '언어 · Language',
       'set.backup': '기록 백업 · 가져오기', 'set.verify': '친구 기록 확인', 'set.reset': '진행 기록 지우기', 'set.resetSure': '한 번 더 누르면 모두 지워져요', 'set.resetDone': '지웠어요', 'set.close': '닫기',
       'set.about': '등불 정원 v{v} · 그림과 소리 모두 코드로 만든 오리지널 게임 · 인터넷 없이도 돼요',
       'bk.title': '기록 백업', 'bk.note': '진행 기록은 이 기기의 브라우저에만 있어요. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 파일로 저장해 두세요.',
@@ -2351,12 +2392,12 @@ button:disabled { cursor: default; }
       'meta.now': 'Now {a} → next {b}',
       'hud.wave': 'Wave', 'hud.speed': 'Speed', 'hud.sound': 'Sound', 'hud.pause': 'Pause',
       'game.summon': 'Summon', 'game.summonCost': 'Summon {n}', 'game.pity': '★2 guaranteed in {n}', 'game.pityNow': 'This one is ★2 for sure!',
-      'game.upgrade': 'Upgrade', 'game.call': 'Start Wave', 'game.next': 'Next Wave', 'game.early': 'Call early +{n}', 'game.coming': 'Shadows incoming…', 'game.lastWave': 'Final wave underway',
+      'game.upgrade': 'Upgrade', 'game.call': 'Start Wave', 'game.next': 'Next Wave', 'game.early': 'Call early +{n}', 'game.auto': 'auto in {n}s', 'game.coming': 'Shadows incoming…', 'game.lastWave': 'Final wave underway',
       'game.handEmpty': 'Tap Summon to get a lantern', 'game.handHint': 'Pick a lantern, then tap an empty tile or a matching lantern',
       'game.placeHere': 'Place here', 'game.sellHand': 'Sell +{n}', 'game.sold': '+{n} gold',
       'game.merge': 'Merge', 'game.sell': 'Sell +{n}', 'game.sellSure': 'Sell it?', 'game.moveHint': 'Tap an empty tile to move, or a matching lantern to merge',
       'game.noMerge': 'These two can\'t merge', 'game.noTile': 'Can\'t place it here', 'game.gold': 'Not enough gold', 'game.gate': 'Both kinds need upgrade Lv{n} to merge',
-      'game.recipeNear': 'Recipe {name}: {a}/{b} ingredients', 'game.recipeNew': 'New recipe!', 'game.recipeFound': 'Recipe found! Codex {a}/{b}',
+      'game.recipeNear': 'Recipe {name}: {a}/{b} ingredients', 'game.ready': 'Ready now', 'game.mergeTo': 'Merge → {c}', 'game.readyMore': '+{n} more', 'game.comboAria': 'Combine {a} + {b} → {c} now', 'game.needPiece': '{a} needs one more ingredient to pair with', 'game.recipeNew': 'New recipe!', 'game.recipeFound': 'Recipe found! Codex {a}/{b}',
       'game.stats.dmg': 'Damage', 'game.stats.dps': 'DPS', 'game.stats.rate': 'Speed', 'game.stats.range': 'Range', 'game.stats.slow': 'Slow', 'game.stats.income': 'Income', 'game.stats.splash': 'Splash', 'game.stats.kills': 'Defeats', 'game.stats.dealt': 'Total dmg',
       'game.grade': '★{g}', 'game.air': 'Air',
       'kup.title': 'Kind Upgrades', 'kup.lv': 'Lv {n}', 'kup.next': '{k} to Lv {n}', 'kup.cost': '{n}', 'kup.max': '',
@@ -2378,7 +2419,7 @@ button:disabled { cursor: default; }
       'end.tip.ground': 'Lanterns grouped at the bends of the path hit each shadow for longer.',
       'end.tip.armor': 'Armored shells held out. Sun Lens lanterns ignore armor.',
       'pause.title': 'Paused', 'pause.resume': 'Resume', 'pause.quit': 'Home', 'pause.giveUp': 'End adventure', 'pause.giveUpSure': 'Tap again to end the adventure',
-      'set.title': 'Settings', 'set.sound': 'Sound', 'set.dmg': 'Damage numbers', 'set.shake': 'Screen shake', 'set.lang': 'Language · 언어',
+      'set.title': 'Settings', 'set.sound': 'Sound', 'set.dmg': 'Damage numbers', 'set.shake': 'Screen shake', 'set.auto': 'Auto-start waves', 'set.lang': 'Language · 언어',
       'set.backup': 'Back up · restore', 'set.verify': 'Check a friend\'s score', 'set.reset': 'Erase progress', 'set.resetSure': 'Tap again to erase everything', 'set.resetDone': 'Erased', 'set.close': 'Close',
       'set.about': 'Lantern Garden v{v} · an original game, art and sound all made in code · works offline',
       'bk.title': 'Backup', 'bk.note': 'Your progress lives only in this browser. Save a file before clearing browser data or switching devices.',
@@ -2561,7 +2602,7 @@ button:disabled { cursor: default; }
   var BACKUP_FORMAT = 1;
 
   function defaults() {
-    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0 };
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: true };
   }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
@@ -2577,6 +2618,7 @@ button:disabled { cursor: default; }
     },
     // v4 (random lanterns): light shards and permanent upgrades meta[key] = level (no cap), the adventure in progress
     // run = { at: stage id, chain }, the furthest stage index reached, and the recipe book recipes[id] = YYYYMMDD first found.
+    // (waves start by themselves by default: autoWave is filled in as true for every older save by defaults() below)
     3: function (d) {
       if (typeof d.shards !== 'number' || !(d.shards >= 0)) d.shards = 0;
       if (!isObj(d.meta)) d.meta = {};
@@ -3185,6 +3227,7 @@ button:disabled { cursor: default; }
             break;
           case 'pulse': ring(e.x, e.y, e.r, e.tint || '#8fd8ff', 0.5, 0.05); burst(e.x, e.y, 5, '#e6f8ff', 1.2, 0.035, 0.5); break;
           case 'merge':
+            if (e.hand) break;
             var mc = lanternColor(e.type);
             ring(e.x, e.y, 1.1, mc, 0.5, 0.1); ring(e.x, e.y, 0.6, '#ffffff', 0.3, 0.06);
             burst(e.x, e.y - 0.2, 18 + Math.min(20, e.g * 2), mc, 2.6, 0.055, 0.6);
@@ -3192,6 +3235,7 @@ button:disabled { cursor: default; }
             self.hold = Math.max(self.hold, 0.05); shake(2);
             break;
           case 'recipe':
+            if (e.hand) { self.white = 0.12; break; }
             var rr = LG.RECIPE_BY_ID[e.id], rc = rr ? lanternColor(rr.out) : '#ffffff';
             ring(e.x, e.y, 2.2, rc, 1, 0.14); ring(e.x, e.y, 1.2, '#ffffff', 0.6, 0.08);
             burst(e.x, e.y, 40, rc, 3.4, 0.07, 0.9);
@@ -3289,6 +3333,25 @@ button:disabled { cursor: default; }
       if (ui && ui.spark) ui.spark.forEach(function (id) {
         var t = LG.towerById(st, id); if (!t) return;
         for (var q = 0; q < 2; q++) { var sa = time * 2.4 + id * 1.7 + q * Math.PI; drawGlow(ctx, '#fff7d0', (t.cx + Math.cos(sa) * 0.33) * T, (t.cy - 0.25 + Math.sin(sa * 1.3) * 0.2) * T, T * 0.12, 0.5 + 0.5 * Math.sin(time * 6 + q + id)); }
+      });
+      // combinations ready right now: each pair wears its result's colour, with a bouncing arrow and a line between
+      if (ui && ui.ready) ui.ready.forEach(function (p, pi) {
+        var a = LG.towerById(st, p.a), b = p.b != null ? LG.towerById(st, p.b) : null;
+        ctx.globalCompositeOperation = 'source-over';
+        [a, b].forEach(function (t) {
+          if (!t) return;
+          var pulse = 0.55 + 0.35 * Math.sin(time * 5 + pi);
+          ctx.strokeStyle = hexA(p.col, pulse); ctx.lineWidth = Math.max(2, T * 0.07);
+          ctx.beginPath(); ctx.arc(t.cx * T, (t.cy - 0.05) * T, T * 0.47, 0, Math.PI * 2); ctx.stroke();
+          var by = (t.cy - 0.78 - 0.08 * Math.abs(Math.sin(time * 4 + pi))) * T;
+          ctx.fillStyle = hexA(p.col, 0.95);
+          ctx.beginPath(); ctx.moveTo(t.cx * T - T * 0.13, by - T * 0.1); ctx.lineTo(t.cx * T + T * 0.13, by - T * 0.1); ctx.lineTo(t.cx * T, by + T * 0.06); ctx.closePath(); ctx.fill();
+        });
+        if (a && b) {
+          ctx.strokeStyle = hexA(p.col, 0.5); ctx.lineWidth = T * 0.06; ctx.setLineDash([T * 0.1, T * 0.1]); ctx.lineDashOffset = -time * T * 0.6;
+          ctx.beginPath(); ctx.moveTo(a.cx * T, a.cy * T); ctx.lineTo(b.cx * T, b.cy * T); ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.globalCompositeOperation = 'lighter';
       });
       self.flies.forEach(function (f) {
         var fx = (f.x + Math.sin(time * f.s + f.p) * 0.6) * T, fy = (f.y + Math.cos(time * f.s * 0.8 + f.p) * 0.5) * T;
@@ -3470,7 +3533,7 @@ button:disabled { cursor: default; }
     drawLamp(g, geo.goal.x * T, geo.goal.y * T, T * 1.3, 0, 1, 0);
   }
 
-  root.LGR = { create: create, drawTower: drawTower, drawEnemy: drawEnemy, drawLamp: drawLamp, drawBackground: drawBackground, iconCanvas: iconCanvas, mapThumb: mapThumb, drawGlow: drawGlow };
+  root.LGR = { lanternColor: lanternColor, create: create, drawTower: drawTower, drawEnemy: drawEnemy, drawLamp: drawLamp, drawBackground: drawBackground, iconCanvas: iconCanvas, mapThumb: mapThumb, drawGlow: drawGlow };
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- ads.js ---- */
@@ -3603,10 +3666,12 @@ button:disabled { cursor: default; }
     $('pSound').classList.toggle('on', prog.sound); $('sSound').classList.toggle('on', prog.sound);
     $('pDmg').classList.toggle('on', prog.dmg); $('sDmg').classList.toggle('on', prog.dmg);
     $('pShake').classList.toggle('on', prog.shake); $('sShake').classList.toggle('on', prog.shake);
+    $('pAuto').classList.toggle('on', autoOn()); $('sAuto').classList.toggle('on', autoOn());
     Array.prototype.forEach.call($('sLang').children, function (b) { b.classList.toggle('on', b.dataset.l === I.lang); });
   }
   function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
   function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); }
+  function toggleAuto() { prog.autoWave = !autoOn(); saveProg(); setSoundIcons(); G.autoAt = null; G.dirty = true; }
   function toggleDmg() { prog.dmg = !prog.dmg; saveProg(); setSoundIcons(); if (G.r) G.r.showDamage = prog.dmg; }
   function el(tag, cls, html) { var e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function icon(kind, type, size, lvl, g) {
@@ -3919,8 +3984,9 @@ button:disabled { cursor: default; }
   var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
 
   function startGame(st) {
+    G.autoAt = null; G.autoLen = 0;
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
-    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.picks = []; lastPreviewKey = '';
+    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
     G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
     $('bSpeed').textContent = G.speed + '×';
@@ -3954,6 +4020,22 @@ button:disabled { cursor: default; }
     $('tip').style.top = '8px';
   }
 
+  // Waves start by themselves (unless turned off in settings): a short countdown once the last wave has fully
+  // come out, cut short when the board is clear. Calling early still pays the early bonus while foes remain.
+  // The first wave waits longer so there is time to summon and place, and the first lessons wait for a tap.
+  var AUTO = { first: 10, gap: 12, clear: 4 };
+  function autoOn() { return prog.autoWave !== false; }
+  function autoLeft(st) { return G.autoAt == null ? -1 : Math.max(0, G.autoAt - st.time); }
+  function autoTick(st) {
+    if (!autoOn() || (G.tut >= 0 && G.tut < 3) || st.result || !LG.canCallWave(st)) { G.autoAt = null; return; }
+    if (G.autoAt == null) { G.autoLen = st.wave === 0 ? AUTO.first : st.enemies.length ? AUTO.gap : AUTO.clear; G.autoAt = st.time + G.autoLen; }
+    else if (st.wave > 0 && !st.enemies.length && G.autoAt - st.time > AUTO.clear) { G.autoLen = AUTO.clear; G.autoAt = st.time + AUTO.clear; }
+    if (st.time >= G.autoAt) {
+      G.autoAt = null;
+      var r = LG.callWave(st);
+      if (r.ok) { G.dirty = true; saveRun(); }
+    }
+  }
   function frame(ts) {
     G.raf = requestAnimationFrame(frame);
     if (!onScreen('game') || !G.st) { G.last = ts; return; }
@@ -3965,6 +4047,7 @@ button:disabled { cursor: default; }
       var n = 0;
       while (G.acc >= LG.DT && n < 4 * G.speed + 2) { LG.step(st, LG.DT); G.acc -= LG.DT; n++; }
       if (n >= 4 * G.speed + 2) G.acc = 0;
+      autoTick(st);
     }
     handleEvents(st.events);
     st.events.length = 0;
@@ -3991,7 +4074,12 @@ button:disabled { cursor: default; }
     st.towers.forEach(function (x) { if (seen[x.type + ':' + x.g] >= 2) spark.push(x.id); });
     var hint = null;
     if (G.tut === 1 && G.hand >= 0) hint = { x: 4, y: 5 };
-    return { sel: s, targets: targets, spark: spark, hint: hint, free: G.hand >= 0 };
+    var ready = [];
+    readyCombos(st).forEach(function (c) {
+      var fa = c.a.f != null ? c.a.f : c.b.f != null ? c.b.f : null, fb = c.a.f != null && c.b.f != null ? c.b.f : null;
+      if (fa != null) ready.push({ a: fa, b: fb, col: LGR.lanternColor(c.res.t) });
+    });
+    return { sel: s, targets: targets, spark: spark, hint: hint, free: G.hand >= 0, ready: ready };
   }
 
   function handleEvents(evs) {
@@ -4105,8 +4193,12 @@ button:disabled { cursor: default; }
     // call button
     var btn = $('callBtn'), can = LG.canCallWave(st), bonus = LG.earlyBonus(st);
     btn.disabled = !can;
-    var label = !can ? (st.wave >= tw ? t('game.lastWave') : t('game.coming')) : (st.wave === 0 ? t('game.call') : t('game.next')) + (bonus ? ' <span class="bonus">' + t('game.early', { n: N(bonus) }) + '</span>' : '');
+    var left = can ? autoLeft(st) : -1;
+    var label = !can ? (st.wave >= tw ? t('game.lastWave') : t('game.coming')) : (st.wave === 0 ? t('game.call') : t('game.next')) + (bonus ? ' <span class="bonus">' + t('game.early', { n: N(bonus) }) + '</span>' : '') +
+      (left >= 0 ? ' <span class="auto">' + t('game.auto', { n: Math.ceil(left) }) + '</span>' : '');
     if (btn.innerHTML !== label) btn.innerHTML = label;
+    btn.classList.toggle('counting', left >= 0);
+    btn.style.setProperty('--p', left >= 0 && G.autoLen ? (1 - left / G.autoLen).toFixed(3) : '0');
     btn.classList.toggle('pulse', G.tut === 2);
     // summon button
     var sc = LG.summonCost(st), sb = $('bSummon');
@@ -4120,6 +4212,7 @@ button:disabled { cursor: default; }
     $('kupDot').classList.toggle('on', cheap);
     $('bKup').classList.toggle('pulse', G.tut === 3);
     refreshHand();
+    refreshReady();
   }
   function recipeHint(st) {
     var have = {};
@@ -4133,9 +4226,77 @@ button:disabled { cursor: default; }
     }
     return null;
   }
+  // ------------------------------------------------------------ combinations ready right now (hand and field)
+  function comboKey(st) {
+    return st.hand.map(function (h) { return h.t + h.g; }).join(',') + '|' + st.towers.map(function (x) { return x.id + x.type + x.g; }).join(',') + '|' + JSON.stringify(st.kup || {}) + '|' + I.lang + '|' + Object.keys(prog.recipes).length;
+  }
+  function readyCombos(st) {
+    var k = comboKey(st);
+    if (G.combo && G.combo.key === k) return G.combo.list;
+    var items = [];
+    st.hand.forEach(function (h, i) { items.push({ id: 'h' + i, h: i, t: h.t, g: h.g }); });
+    st.towers.forEach(function (x) { items.push({ id: 'f' + x.id, f: x.id, t: x.type, g: x.g, x: x.x, y: x.y }); });
+    var all = [];
+    for (var i = 0; i < items.length; i++) for (var j = i + 1; j < items.length; j++) {
+      var res = LG.mergeResult(items[i], items[j], st);
+      if (res) all.push({ a: items[i], b: items[j], res: res });
+    }
+    // recipes first, then the strongest; each lantern shows up in one suggestion only
+    all.sort(function (p, q) { return (q.res.recipe ? 1 : 0) - (p.res.recipe ? 1 : 0) || q.res.g - p.res.g; });
+    var used = {}, list = [];
+    all.forEach(function (c) { if (used[c.a.id] || used[c.b.id]) return; used[c.a.id] = used[c.b.id] = 1; list.push(c); });
+    G.combo = { key: k, list: list, total: all.length };
+    return list;
+  }
+  function doCombo(c) {
+    var st = G.st, a = c.a, b = c.b, r;
+    if (a.h != null && b.h != null) r = LG.mergeHand(st, a.h, b.h);
+    else if (a.h != null || b.h != null) { var hh = a.h != null ? a : b, ff = a.h != null ? b : a; r = LG.place(st, hh.h, ff.x, ff.y); }
+    else r = LG.move(st, a.f, b.x, b.y);
+    if (r && r.ok) { G.hand = -1; G.eggs = {}; G.handKey = ''; G.readyKey = ''; if (G.mode === 'tower') setMode('main'); G.dirty = true; saveRun(); if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* */ } }
+    return r;
+  }
+  function silIcon(type) { var c = icon('tower', type, 24, 0, 1); c.className = 'sil'; return c; }
+  function refreshReady() {
+    var st = G.st, box = $('ready'), list = st.result ? [] : readyCombos(st);
+    var near = !list.length && !st.result ? recipeHint(st) : null;
+    var key = list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + I.lang;
+    if (key === G.readyKey) return;
+    G.readyKey = key;
+    box.innerHTML = '';
+    box.classList.toggle('on', !!(list.length || near));
+    if (list.length) {
+      box.appendChild(el('span', 'rlabel', t('game.ready')));
+      list.slice(0, 3).forEach(function (c) {
+        var b = el('button', 'rchip' + (c.res.recipe ? ' recipe' : ''));
+        b.style.setProperty('--rc', LGR.lanternColor(c.res.t));
+        b.appendChild(icon('tower', c.a.t, 24, Math.min(c.a.g, 3) - 1, c.a.g));
+        b.appendChild(el('i', '', '+'));
+        b.appendChild(icon('tower', c.b.t, 24, Math.min(c.b.g, 3) - 1, c.b.g));
+        b.appendChild(el('i', '', '→'));
+        var known = !c.res.recipe || prog.recipes[c.res.recipe];
+        if (known) b.appendChild(icon('tower', c.res.t, 26, Math.min(c.res.g, 3) - 1, c.res.g)); else b.appendChild(el('b', 'qm', '?'));
+        b.appendChild(el('span', 'rg', '★' + N(c.res.g)));
+        var rname = known ? tname(c.res.t) : t('guide.unknown');
+        b.setAttribute('aria-label', t('game.comboAria', { a: tname(c.a.t) + ' ★' + c.a.g, b: tname(c.b.t) + ' ★' + c.b.g, c: rname + ' ★' + c.res.g }));
+        b.onclick = function () { sfx('tap'); doCombo(c); };
+        box.appendChild(b);
+      });
+      if (list.length > 3) box.appendChild(el('span', 'rlabel', t('game.readyMore', { n: list.length - 3 })));
+    } else if (near) {
+      var have = {}; st.hand.forEach(function (h) { have[h.t] = 1; }); st.towers.forEach(function (x) { have[x.type] = 1; });
+      var got = have[near.r.a] ? near.r.a : near.r.b, miss = got === near.r.a ? near.r.b : near.r.a;
+      var nb = el('button', 'rchip dim');
+      nb.appendChild(icon('tower', got, 24, 0, 1)); nb.appendChild(el('i', '', '+')); nb.appendChild(silIcon(miss)); nb.appendChild(el('i', '', '→')); nb.appendChild(el('b', 'qm', '?'));
+      nb.appendChild(el('span', 'rg', near.n + '/2'));
+      nb.setAttribute('aria-label', t('game.needPiece', { a: tname(got) }));
+      nb.onclick = function () { toast(t('game.needPiece', { a: tname(got) })); };
+      box.appendChild(nb);
+    }
+  }
   function refreshHand() {
     var st = G.st, wrap = $('hand');
-    var key = I.lang + '|' + G.hand + '|' + st.hand.map(function (h) { return h.t + h.g; }).join(',') + '|' + Object.keys(G.eggs).join(',') + '|' + st.towers.length;
+    var key = I.lang + '|' + G.hand + '|' + G.mode + G.tId + '|' + st.hand.map(function (h) { return h.t + h.g; }).join(',') + '|' + Object.keys(G.eggs).join(',') + '|' + comboKey(st);
     if (key === G.handKey) return;
     G.handKey = key;
     wrap.innerHTML = '';
@@ -4147,9 +4308,15 @@ button:disabled { cursor: default; }
     var count = {};
     st.hand.forEach(function (h) { var k = h.t + ':' + h.g; count[k] = (count[k] || 0) + 1; });
     st.towers.forEach(function (x) { var k = x.type + ':' + x.g; count[k] = (count[k] || 0) + 1; });
+    // hand lanterns in a ready combination wear its colour; with one picked up, the ones it can join glow
+    var rcol = {};
+    readyCombos(st).forEach(function (c) { [c.a, c.b].forEach(function (x) { if (x.h != null) rcol[x.h] = LGR.lanternColor(c.res.t); }); });
+    var held = G.hand >= 0 ? st.hand[G.hand] : null, selTw = G.mode === 'tower' ? LG.towerById(st, G.tId) : null;
     st.hand.forEach(function (h, i) {
       var egg = G.eggs[i];
-      var c = el('button', 'hcard g' + Math.min(h.g, 6) + (i === G.hand ? ' sel' : '') + (count[h.t + ':' + h.g] >= 2 ? ' twin' : '') + (egg ? ' egg' : ''));
+      var mate = (held && i !== G.hand && LG.mergeResult(held, h, st)) || (selTw && LG.mergeResult({ t: selTw.type, g: selTw.g }, h, st));
+      var c = el('button', 'hcard g' + Math.min(h.g, 6) + (i === G.hand ? ' sel' : '') + (count[h.t + ':' + h.g] >= 2 ? ' twin' : '') + (egg ? ' egg' : '') + (rcol[i] ? ' ready' : '') + (mate ? ' mate' : ''));
+      if (rcol[i]) c.style.setProperty('--rc', rcol[i]);
       c.dataset.i = String(i);
       c.appendChild(icon('tower', h.t, 38, Math.min(h.g, 3) - 1, h.g));
       c.appendChild(el('span', 'gr', '★' + N(h.g)));
@@ -4158,6 +4325,10 @@ button:disabled { cursor: default; }
       c.onclick = function (ev) {
         if (ev.target && ev.target.classList && ev.target.classList.contains('hsell')) return;
         sfx('tap');
+        // a lantern already picked up from the hand, or one picked on the field, joins this one if they combine
+        if (G.hand >= 0 && G.hand !== i && LG.canMergeHand(st, G.hand, i) === null) { doCombo({ a: { h: G.hand }, b: { h: i } }); return; }
+        var tw = G.mode === 'tower' ? LG.towerById(st, G.tId) : null;
+        if (tw && G.hand < 0 && LG.mergeResult({ t: tw.type, g: tw.g }, h, st)) { doCombo({ a: { h: i }, b: { f: tw.id, x: tw.x, y: tw.y } }); return; }
         G.hand = G.hand === i ? -1 : i;
         if (G.mode !== 'main') setMode('main');
         if (G.tut === 0 || G.tut === 1) { G.tut = 1; showTip(); }
@@ -4171,8 +4342,6 @@ button:disabled { cursor: default; }
       }
       wrap.appendChild(c);
     });
-    var hint = recipeHint(st);
-    if (hint) wrap.appendChild(el('span', 'small handnote', t('game.recipeNear', { name: prog.recipes[hint.r.id] ? tname(hint.r.out) : t('guide.unknown'), a: hint.n, b: 2 })));
   }
   function doSummon() {
     var st = G.st, r = LG.summon(st);
@@ -4262,16 +4431,29 @@ button:disabled { cursor: default; }
     }
     var sb = $('tpSell');
     sb.textContent = sb.dataset.arm === String(tw.id) ? t('game.sellSure') : t('game.sell', { n: N(LG.sellValue(tw)) });
-    $('tpMerge').disabled = !partners(st, { t: tw.type, g: tw.g }, tw.id).length;
+    var mp = mergePlan(st, tw), mres = mp ? LG.mergeResult({ t: tw.type, g: tw.g }, mp.item, st) : null;
+    $('tpMerge').disabled = !mp;
+    var mlabel = mres ? t('game.mergeTo', { c: (!mres.recipe || prog.recipes[mres.recipe] ? tname(mres.t) : t('guide.unknown')) + ' ★' + N(mres.g) }) : t('game.merge');
+    if ($('tpMerge').textContent !== mlabel) $('tpMerge').textContent = mlabel;
   }
   // one tap merge: the nearest partner flies onto this lantern
+  // what one tap on Merge would pull onto this lantern: the nearest field partner (twins first), else one from the hand
+  function mergePlan(st, tw) {
+    var me = { t: tw.type, g: tw.g };
+    var ps = partners(st, me, tw.id);
+    if (ps.length) {
+      ps.sort(function (a, b) { return (a.type === tw.type ? 0 : 1) - (b.type === tw.type ? 0 : 1) || Math.hypot(a.x - tw.x, a.y - tw.y) - Math.hypot(b.x - tw.x, b.y - tw.y); });
+      return { tower: ps[0], item: { t: ps[0].type, g: ps[0].g } };
+    }
+    for (var i = 0; i < st.hand.length; i++) if (LG.mergeResult(me, st.hand[i], st)) return { hand: i, item: st.hand[i] };
+    return null;
+  }
   function quickMerge() {
     var st = G.st, tw = LG.towerById(st, G.tId); if (!tw) return;
-    var ps = partners(st, { t: tw.type, g: tw.g }, tw.id);
-    if (!ps.length) { toast(t('game.noMerge')); return; }
-    ps.sort(function (a, b) { return (a.type === tw.type ? 0 : 1) - (b.type === tw.type ? 0 : 1) || Math.hypot(a.x - tw.x, a.y - tw.y) - Math.hypot(b.x - tw.x, b.y - tw.y); });
-    var r = LG.move(st, ps[0].id, tw.x, tw.y);
-    if (r.ok) { G.tId = r.tower.id; $('tpSeg').dataset.k = ''; G.dirty = true; saveRun(); }
+    var mp = mergePlan(st, tw);
+    if (!mp) { toast(t('game.noMerge')); return; }
+    var r = mp.tower ? LG.move(st, mp.tower.id, tw.x, tw.y) : LG.place(st, mp.hand, tw.x, tw.y);
+    if (r.ok) { G.tId = r.tower.id; G.hand = -1; G.eggs = {}; G.handKey = ''; $('tpSeg').dataset.k = ''; G.dirty = true; saveRun(); }
   }
 
   // ------------------------------------------------------------ input
@@ -4305,7 +4487,7 @@ button:disabled { cursor: default; }
       if (at && at.id === G.tId) { setMode('main'); return; }
       if (me && (!at || LG.canMove(st, G.tId, x, y) === null)) {
         var e = LG.canMove(st, G.tId, x, y);
-        if (e === null) { var m = LG.move(st, G.tId, x, y); if (m.ok) { G.tId = m.tower.id; $('tpSeg').dataset.k = ''; G.dirty = true; saveRun(); sfx('tap'); } return; }
+        if (e === null) { var m = LG.move(st, G.tId, x, y); if (m.ok) { G.tId = 0; $('tpSeg').dataset.k = ''; setMode('main'); G.dirty = true; saveRun(); sfx('tap'); } return; }
         if (!at) { setMode('main'); return; }
       }
       if (me && at && at.g === me.g && at.type !== me.type) toast(gateMsg(st, at.type, me.type));
@@ -4464,6 +4646,7 @@ button:disabled { cursor: default; }
     $('guideBack').onclick = function () { show('title'); };
     $('shopBack').onclick = function () { show('title'); };
     $('sClose').onclick = function () { $('setOv').classList.remove('on'); drawTitle(); };
+    $('sAuto').onclick = toggleAuto; $('pAuto').onclick = toggleAuto;
     $('sSound').onclick = toggleSound; $('pSound').onclick = toggleSound; $('bSound').onclick = toggleSound;
     $('sDmg').onclick = toggleDmg; $('pDmg').onclick = toggleDmg;
     $('sReset').onclick = function () {
@@ -4543,7 +4726,7 @@ button:disabled { cursor: default; }
     }
   }
 
-  root.LGUI = { G: G, startGame: startGame, startAdventure: startAdventure, startStage: startStage, startDaily: startDaily, startWeekly: startWeekly, startChallenge: startChallenge, endGame: endGame, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode, setLang: setLang, doSummon: doSummon, quickMerge: quickMerge };
+  root.LGUI = { G: G, startGame: startGame, startAdventure: startAdventure, startStage: startStage, startDaily: startDaily, startWeekly: startWeekly, startChallenge: startChallenge, endGame: endGame, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode, setLang: setLang, doSummon: doSummon, quickMerge: quickMerge, readyCombos: function () { return readyCombos(G.st); }, doCombo: doCombo };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', wire); else wire();
 })(window);
 </script>

@@ -42,6 +42,7 @@
       "숨은 짝: {name}": "Secret combo: {name}",
       "{hits}번 맞힘 · 피해 {dmg}": "{hits} hits · {dmg} damage",
       "{n}마리 와르르!": "{n} knocked out!",
+      "와르르 무너져요!": "The wall comes tumbling down!",
       "피해 {dmg}": "{dmg} damage",
       "{hits}번 맞힘": "{hits} hits",
       "{n}마리": "{n} down",

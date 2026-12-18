@@ -110,7 +110,7 @@ test('a whole run ends and its share code verifies; tampering fails', () => {
   eq(B.replay(st.key, st.log.join('')).score, st.score, 'replay');
 });
 test('frozen codes from this ruleset still verify', () => {
-  for (const name of ['bb1-codes.json', 'bb1-stage-codes.json', 'bb1-journey-codes.json', 'bb1-endless-codes.json', 'bb1-dense-codes.json', 'bb1-big-codes.json']) {
+  for (const name of ['bb1-codes.json', 'bb1-stage-codes.json', 'bb1-journey-codes.json', 'bb1-endless-codes.json', 'bb1-dense-codes.json', 'bb1-big-codes.json', 'bb1-wall-codes.json']) {
     const f = path.join(__dirname, 'fixtures', name); ok(fs.existsSync(f), 'run node tools/make-fixtures.js');
     for (const c of JSON.parse(fs.readFileSync(f, 'utf8'))) { const v = B.verify(c.code); ok(v.ok && v.score === c.score, c.key); }
   }
@@ -237,7 +237,7 @@ test('endless journey keys: shop levels with no top, stages past 80, bad keys re
   eq(B.newGame(B.journeyKeyJ(5, B.BASE_POOL, {}, { hearts: 3, balls: 31, ups: [] })), null, 'past the ball limit');
   eq(B.newGame('J05.2zz.0-0-0-0.3-5.'), null, 'leading zero'); eq(B.newGame('J1.2zz.0-0-0-2.3-5.'), null, 'reroll 0 or 1');
   ok(B.newGame(B.journeyKeyJ(1, B.BASE_POOL)).ents.length > 0);
-  const st = B.newGame(B.journeyKeyJ(80, B.BASE_POOL)); st.over = true; st.cause = 'clear'; ok(/^P81\./.test(B.nextChainKey(st)), "80 leads to 81, as a big-field P key");
+  const st = B.newGame(B.journeyKeyJ(80, B.BASE_POOL)); st.over = true; st.cause = 'clear'; ok(/^Q81\./.test(B.nextChainKey(st)), "80 leads to 81, as a brick-wall Q key");
   const hp = n => B.newGame(B.journeyKeyJ(n, B.BASE_POOL)).ents.filter(e => B.FOES[e.t].kind === 'm').reduce((t, e) => t + e.hp, 0);
   ok(hp(161) > hp(81) * 2 && hp(81) > hp(41) * 2, 'keeps getting tougher');
 });
@@ -332,18 +332,40 @@ test('no names of people in the game', () => {
   ok(!/민수|minsu|minsoo/i.test(all));
 });
 // ---------------------------------------------------------------- the big field (P, H and N keys)
-const PK = (n, lv, carry) => B.journeyKey(n, B.BASE_POOL, lv || {}, carry);
+const PK = (n, lv, carry) => B.journeyKeyP(n, B.BASE_POOL, lv || {}, carry);
 test('big field: 10 x 13, every board starts with at least 30 blocks, old keys keep the old board', () => {
   let low = 1e9;
   for (let n = 1; n <= 200; n++) { const st = B.newGame(PK(n)); ok(st && st.big && st.dense, 'P is the big field ' + n); low = Math.min(low, ms(st).length); }
-  for (let s = 1; s <= 40; s++) { low = Math.min(low, ms(B.newGame(B.freeKey(s * 77, B.BASE_POOL, 'cave', {}, 0))).length); low = Math.min(low, ms(B.newGame(B.dailyKey(20261200 + (s % 28) + 1))).length); }
+  for (let s = 1; s <= 40; s++) { low = Math.min(low, ms(B.newGame(B.freeKeyH(s * 77, B.BASE_POOL, 'cave', {}, 0))).length); low = Math.min(low, ms(B.newGame(B.dailyKeyN(20261200 + (s % 28) + 1))).length); }
   ok(low >= 30, 'fewest blocks on a fresh board: ' + low);
   const st = B.newGame(PK(1)); eq([B.geoOf(st).COLS, B.geoOf(st).ROWS], [10, 13]);
   eq([B.geoOf(B.newGame(KK(1))).COLS, B.COLS], [7, 7], 'K stays 7 wide');
-  ok(/^P1\./.test(PK(1)) && /^H/.test(B.freeKey(1, B.BASE_POOL, 'meadow', {}, 0)) && /^N/.test(B.dailyKey(20261218)));
+  ok(/^P1\./.test(PK(1)) && /^H/.test(B.freeKeyH(1, B.BASE_POOL, 'meadow', {}, 0)) && /^N/.test(B.dailyKeyN(20261218)));
   // a boss stage still has the boss in the middle
   const bs = B.newGame(PK(10)); let n = 0; while (!bs.ents.some(e => e.t === 'boss') && n++ < 5) B.shoot(bs, 90);
   const boss = bs.ents.find(e => e.t === 'boss'); ok(boss && boss.col === 3, 'boss centred');
+});
+test('brick wall: 30 across, 36 deep, hundreds of bricks; 10 x 13 keys keep their field', () => {
+  let low = 1e9, high = 0;
+  for (let n = 1; n <= 120; n++) { const st = B.newGame(B.journeyKey(n, B.BASE_POOL)); ok(st && st.big === 2, 'Q is the wall ' + n); const c = ms(st).length; low = Math.min(low, c); high = Math.max(high, c); }
+  for (let s = 1; s <= 30; s++) { low = Math.min(low, ms(B.newGame(B.freeKey(s * 77, B.BASE_POOL, 'cave', {}, 0))).length); low = Math.min(low, ms(B.newGame(B.dailyKey(20261200 + (s % 28) + 1))).length); }
+  ok(low >= 140, 'fewest bricks on a fresh wall: ' + low);
+  const g = B.geoOf(B.newGame(B.journeyKey(1, B.BASE_POOL))); eq([g.COLS, g.ROWS, g.CELL], [30, 36, 12]);
+  ok(/^Q1\./.test(B.journeyKey(1, B.BASE_POOL)) && /^W/.test(B.freeKey(1, B.BASE_POOL, 'meadow', {}, 0)) && /^U/.test(B.dailyKey(20261218)));
+  eq([B.geoOf(B.newGame(B.journeyKeyP(1, B.BASE_POOL))).COLS, B.geoOf(B.newGame(B.dailyKeyN(20261218))).COLS], [10, 10], 'P and N stay 10 wide');
+  // a full row of 30 shows up on every fresh wall
+  const st = B.newGame(B.journeyKey(1, B.BASE_POOL)); const rows = {}; ms(st).forEach(e => { rows[e.row] = (rows[e.row] || 0) + 1; });
+  ok(Math.max.apply(null, Object.values(rows)) >= 25, 'a row holds 25 or more bricks');
+  // the boss: 8 wide, 4 deep, in the middle
+  const bs = B.newGame(B.journeyKey(10, B.BASE_POOL)); let n = 0; while (!bs.ents.some(e => e.t === 'boss') && n++ < 5) B.shoot(bs, 90);
+  const boss = bs.ents.find(e => e.t === 'boss'); ok(boss && boss.w === 8 && boss.h === 4 && boss.col === 11, 'boss 8 x 4 centred');
+});
+test('brick wall: the last few bricks crumble on their own once the waves are done', () => {
+  const st = B.newGame(B.journeyKey(2, B.BASE_POOL)); st.spawnLeft = 0;
+  const all = ms(st); const keep = Math.max(3, Math.round(st.waveBricks * B.TUNE.wCrumble));
+  all.slice(keep).forEach(e => { e.dead = true; });
+  let shots = 0; while (!st.over && st.stage === 1 && shots++ < 3 && ms(st).length) B.shoot(st, 90);
+  ok(st.events.some(e => e.k === 'crumble') || ms(st).length === 0, 'the rest fell');
 });
 test('bomb cells: the first hit arms it, the second bursts it and hurts the 3 x 3 around', () => {
   const st = B.newGame(PK(3)); const bomb = st.ents.find(e => e.bombc); ok(bomb, 'a bomb cell on the board');
@@ -372,7 +394,7 @@ test('boss treasure: after a boss on the journey, one of three, kept for the res
   const st = B.newGame(PK(10)); st.ents = []; st.spawnLeft = 0; st.bossDue = 0; B.rebuild(st); B.shoot(st, 90);
   eq([st.phase, st.offerKind, st.offer.length, st.over], ['pick', 'relic', 3, false]);
   const r = st.offer[0]; ok(B.input(st, 'X')); eq([st.over, st.cause, st.rel[r]], [true, 'clear', 1]);
-  const nk = B.nextChainKey(st); ok(/^P11\./.test(nk), nk); eq(B.newGame(nk).rel[r], 1, 'carried');
+  const nk = B.nextChainKey(st); ok(/^Q11\./.test(nk), nk); eq(B.newGame(nk).rel[r], 1, 'carried');
   const s3 = B.newGame(PK(31, {}, { hearts: 4, balls: 5, rel: { might: 2, heart: 1 } }));
   eq([s3.dmgMul, s3.maxHearts], [2.25, 4]);
   eq(B.newGame(PK(5, {}, { hearts: 3, balls: 5, rel: { might: 1 } })), null, 'no treasure before the first boss');

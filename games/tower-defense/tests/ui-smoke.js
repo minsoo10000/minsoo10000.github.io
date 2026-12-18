@@ -73,9 +73,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await tapTile(pg, placed.x, placed.y);
   ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 2), 'placing a twin on its pair merges into ★2');
   // one-tap merge from the lantern panel
-  await pg.evaluate(p => { const st = LGUI.G.st; st.hand.push({ t: p.type, g: 2, s: 80 }); }, placed);
+  await pg.evaluate(p => { const st = LGUI.G.st; st.hand.push({ t: p.type, g: 2, s: 80 }); LGUI.G.dirty = true; }, placed);
   await tapTile(pg, tiles[1][0], tiles[1][1]); // nothing selected: an empty tile does nothing
-  await click(pg, '#hand .hcard'); await wait(60);
+  await pg.waitForSelector('#hand .hcard'); await click(pg, '#hand .hcard'); await wait(60);
   await tapTile(pg, tiles[2][0], tiles[2][1]);
   ok(await pg.evaluate(() => LGUI.G.st.towers.length) === 2, 'a second lantern placed elsewhere');
   await tapTile(pg, placed.x, placed.y);
@@ -83,6 +83,42 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click(pg, '#tpMerge'); await wait(80);
   ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 3), 'merge button pulls the pair together into ★3');
   await click(pg, '#tpClose');
+  // moving a lantern to an empty tile drops the selection
+  const mv = await pg.evaluate(() => { const t = LGUI.G.st.towers[0]; return { x: t.x, y: t.y }; });
+  const to = (await freeTiles(pg))[0];
+  await tapTile(pg, mv.x, mv.y);
+  ok(await pg.evaluate(() => LGUI.G.mode) === 'tower', 'tapping a lantern selects it');
+  await tapTile(pg, to[0], to[1]); await wait(60);
+  ok(await pg.evaluate(t => { const w = LGUI.G.st.towers[0]; return w.x === t[0] && w.y === t[1]; }, to) && await pg.evaluate(() => LGUI.G.mode === 'main' && !LGUI.G.tId), 'after moving, the lantern is no longer selected');
+  // combinations ready right now: a strip on the board, merges in the hand, the field glows
+  const keepTowers = await pg.evaluate(() => JSON.stringify(LGUI.G.st.towers));
+  await pg.evaluate(() => { const st = LGUI.G.st; st.towers.length = 0; st.hand = [{ t: 'spark', g: 1, s: 20 }, { t: 'spark', g: 1, s: 20 }]; LGUI.G.hand = -1; LGUI.G.handKey = ''; LGUI.G.dirty = true; });
+  await wait(150);
+  ok(await pg.$eval('#ready', e => e.classList.contains('on')) && (await pg.$$eval('#ready .rchip', l => l.length)) === 1 && /지금 가능/.test(await text(pg, '#ready')), 'a "ready now" strip shows the combination');
+  ok((await pg.$$eval('#hand .hcard.ready', l => l.length)) === 2, 'both hand lanterns in it wear its colour');
+  await click(pg, '#ready .rchip'); await wait(120);
+  ok(await pg.evaluate(() => LGUI.G.st.hand.length === 1 && LGUI.G.st.hand[0].g === 2 && LGUI.G.st.towers.length === 0), 'one tap on the strip merges two lanterns still in the hand');
+  await pg.evaluate(() => { const st = LGUI.G.st; st.hand = [{ t: 'spark', g: 2, s: 40 }, { t: 'needle', g: 1, s: 20 }, { t: 'spark', g: 2, s: 40 }]; LGUI.G.handKey = ''; LGUI.G.dirty = true; });
+  await wait(120);
+  await click(pg, '#hand .hcard[data-i="0"]'); await wait(80);
+  ok((await pg.$$eval('#hand .hcard.mate', l => l.map(e => e.dataset.i))).join() === '2', 'with one picked up, its hand partner glows');
+  await click(pg, '#hand .hcard[data-i="2"]'); await wait(120);
+  ok(await pg.evaluate(() => { const h = LGUI.G.st.hand; return h.length === 2 && h.some(x => x.t === 'spark' && x.g === 3) && LGUI.G.hand === -1; }), 'tapping one hand lantern and then its twin merges them in the hand');
+  await pg.evaluate(() => { const st = LGUI.G.st; st.hand = [{ t: 'spark', g: 1, s: 20 }]; LGUI.prog().recipes = {}; LGUI.G.handKey = ''; LGUI.G.dirty = true; });
+  await wait(150);
+  ok((await pg.$$eval('#ready .rchip.dim canvas.sil', l => l.length)) === 1 && /1\/2/.test(await text(pg, '#ready')), 'a recipe one piece short shows the missing piece as a silhouette, 1/2');
+  // a lantern on the field and one in the hand: picking the field one and tapping the hand one combines them
+  const ft = (await freeTiles(pg))[0];
+  await pg.evaluate(t => { const st = LGUI.G.st; st.hand = [{ t: 'frost', g: 1, s: 20 }, { t: 'spark', g: 1, s: 20 }]; LG.place(st, 1, t[0], t[1]); LGUI.G.handKey = ''; LGUI.G.dirty = true; }, ft);
+  await wait(120);
+  ok(await pg.evaluate(() => LGUI.readyCombos().some(c => c.res.recipe === 'r-ember')), 'a hand lantern and a field lantern that make a recipe are listed');
+  await tapTile(pg, ft[0], ft[1]); await wait(80);
+  ok(!(await pg.$eval('#tpMerge', b => b.disabled)) && /→/.test(await text(pg, '#tpMerge')), 'a field lantern with a partner only in the hand can still merge, and the button shows the result');
+  await click(pg, '#tpMerge'); await wait(150);
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].type === 'ember' && LGUI.G.st.hand.length === 0), 'merge pulls the hand lantern into the field one');
+  await click(pg, '#tpClose');
+  await pg.evaluate(t => { const st = LGUI.G.st; st.towers = JSON.parse(t); st.hand = []; LGUI.G.handKey = ''; LGUI.G.dirty = true; LGUI.G.combo = null; }, keepTowers);
+  await wait(100);
 
   // kind upgrades: instant feedback, milestones and a great success can never fail
   await pg.evaluate(() => { LGUI.G.st.gold += 100000; });
@@ -111,6 +147,25 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await wait(3000);
   ok(await pg.evaluate(() => LGUI.G.st.stats.kills) > 0, 'lanterns light up the blots');
   ok(await pg.evaluate(() => GameAds.log.length) === 0, 'no ad break is even asked for during play');
+
+  // waves start by themselves after a short countdown; summoning still works; the setting turns it off
+  ok(await pg.evaluate(() => LGUI.prog().autoWave === true), 'waves start by themselves by default');
+  await pg.evaluate(() => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; st.gold += 500; LGUI.G.autoAt = null; });
+  await wait(150);
+  const w0 = await pg.evaluate(() => LGUI.G.st.wave);
+  ok(await pg.$eval('#callBtn', b => b.classList.contains('counting') && /초 뒤 자동/.test(b.textContent) && !b.disabled), 'a countdown shows on the wave button, which still calls at once');
+  const h0 = await pg.evaluate(() => LGUI.G.st.hand.length);
+  await click(pg, '#bSummon'); await wait(80);
+  ok(await pg.evaluate(() => LGUI.G.st.hand.length) === h0 + 1, 'summoning works during the countdown');
+  await wait(2200);
+  ok(await pg.evaluate(() => LGUI.G.st.wave) === w0 + 1, 'the next wave comes by itself once the board is clear');
+  await click(pg, '#bPause'); await wait(50); await click(pg, '#pAuto'); await click(pg, '#pResume');
+  ok(await pg.evaluate(() => LGUI.prog().autoWave === false), 'auto start can be turned off from pause');
+  await pg.evaluate(() => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; });
+  const w1 = await pg.evaluate(() => LGUI.G.st.wave); await wait(2200);
+  ok(await pg.evaluate(() => LGUI.G.st.wave) === w1 && !(await pg.$eval('#callBtn', b => b.classList.contains('counting'))), 'with auto off, waves wait for a tap');
+  await click(pg, '#bPause'); await wait(50); await click(pg, '#pAuto'); await click(pg, '#pResume');
+  ok(await pg.evaluate(() => LGUI.prog().autoWave === true), 'and back on');
 
   // pause, sound, give up needs two taps
   await click(pg, '#bPause'); await wait(50);

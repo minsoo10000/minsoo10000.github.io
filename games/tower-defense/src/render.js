@@ -451,6 +451,7 @@
             break;
           case 'pulse': ring(e.x, e.y, e.r, e.tint || '#8fd8ff', 0.5, 0.05); burst(e.x, e.y, 5, '#e6f8ff', 1.2, 0.035, 0.5); break;
           case 'merge':
+            if (e.hand) break;
             var mc = lanternColor(e.type);
             ring(e.x, e.y, 1.1, mc, 0.5, 0.1); ring(e.x, e.y, 0.6, '#ffffff', 0.3, 0.06);
             burst(e.x, e.y - 0.2, 18 + Math.min(20, e.g * 2), mc, 2.6, 0.055, 0.6);
@@ -458,6 +459,7 @@
             self.hold = Math.max(self.hold, 0.05); shake(2);
             break;
           case 'recipe':
+            if (e.hand) { self.white = 0.12; break; }
             var rr = LG.RECIPE_BY_ID[e.id], rc = rr ? lanternColor(rr.out) : '#ffffff';
             ring(e.x, e.y, 2.2, rc, 1, 0.14); ring(e.x, e.y, 1.2, '#ffffff', 0.6, 0.08);
             burst(e.x, e.y, 40, rc, 3.4, 0.07, 0.9);
@@ -555,6 +557,25 @@
       if (ui && ui.spark) ui.spark.forEach(function (id) {
         var t = LG.towerById(st, id); if (!t) return;
         for (var q = 0; q < 2; q++) { var sa = time * 2.4 + id * 1.7 + q * Math.PI; drawGlow(ctx, '#fff7d0', (t.cx + Math.cos(sa) * 0.33) * T, (t.cy - 0.25 + Math.sin(sa * 1.3) * 0.2) * T, T * 0.12, 0.5 + 0.5 * Math.sin(time * 6 + q + id)); }
+      });
+      // combinations ready right now: each pair wears its result's colour, with a bouncing arrow and a line between
+      if (ui && ui.ready) ui.ready.forEach(function (p, pi) {
+        var a = LG.towerById(st, p.a), b = p.b != null ? LG.towerById(st, p.b) : null;
+        ctx.globalCompositeOperation = 'source-over';
+        [a, b].forEach(function (t) {
+          if (!t) return;
+          var pulse = 0.55 + 0.35 * Math.sin(time * 5 + pi);
+          ctx.strokeStyle = hexA(p.col, pulse); ctx.lineWidth = Math.max(2, T * 0.07);
+          ctx.beginPath(); ctx.arc(t.cx * T, (t.cy - 0.05) * T, T * 0.47, 0, Math.PI * 2); ctx.stroke();
+          var by = (t.cy - 0.78 - 0.08 * Math.abs(Math.sin(time * 4 + pi))) * T;
+          ctx.fillStyle = hexA(p.col, 0.95);
+          ctx.beginPath(); ctx.moveTo(t.cx * T - T * 0.13, by - T * 0.1); ctx.lineTo(t.cx * T + T * 0.13, by - T * 0.1); ctx.lineTo(t.cx * T, by + T * 0.06); ctx.closePath(); ctx.fill();
+        });
+        if (a && b) {
+          ctx.strokeStyle = hexA(p.col, 0.5); ctx.lineWidth = T * 0.06; ctx.setLineDash([T * 0.1, T * 0.1]); ctx.lineDashOffset = -time * T * 0.6;
+          ctx.beginPath(); ctx.moveTo(a.cx * T, a.cy * T); ctx.lineTo(b.cx * T, b.cy * T); ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.globalCompositeOperation = 'lighter';
       });
       self.flies.forEach(function (f) {
         var fx = (f.x + Math.sin(time * f.s + f.p) * 0.6) * T, fy = (f.y + Math.cos(time * f.s * 0.8 + f.p) * 0.5) * T;
@@ -736,5 +757,5 @@
     drawLamp(g, geo.goal.x * T, geo.goal.y * T, T * 1.3, 0, 1, 0);
   }
 
-  root.LGR = { create: create, drawTower: drawTower, drawEnemy: drawEnemy, drawLamp: drawLamp, drawBackground: drawBackground, iconCanvas: iconCanvas, mapThumb: mapThumb, drawGlow: drawGlow };
+  root.LGR = { lanternColor: lanternColor, create: create, drawTower: drawTower, drawEnemy: drawEnemy, drawLamp: drawLamp, drawBackground: drawBackground, iconCanvas: iconCanvas, mapThumb: mapThumb, drawGlow: drawGlow };
 })(typeof window !== 'undefined' ? window : this);
