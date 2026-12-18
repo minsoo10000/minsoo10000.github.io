@@ -503,6 +503,24 @@
     }
     return n;
   }
+  // Read-only projection of the same cheapest-first purchases as train().
+  // Shadow only mutable levels; gear, party and economy inputs remain untouched.
+  function trainPreview(d, limit) {
+    var ids = party(d), shadow = Object.assign({}, d), counts = {}, n = 0;
+    shadow.heroes = Object.assign({}, d.heroes);
+    ids.forEach(function (id) { shadow.heroes[id] = Object.assign({}, d.heroes[id]); });
+    limit = Math.max(0, Math.min(100000, limit == null ? 100000 : Math.floor(+limit || 0)));
+    var before = power(d);
+    while (n < limit) {
+      var best = null, bc = Infinity;
+      ids.forEach(function (id) { var c = levelCost(shadow, id); if (c < bc) { bc = c; best = id; } });
+      if (!best || shadow.gold < bc) break;
+      levelUp(shadow, best); counts[best] = (counts[best] || 0) + 1; n++;
+    }
+    var beneficiaries = ids.filter(function (id) { return counts[id]; }).map(function (id) { return { id: id, n: counts[id] }; });
+    beneficiaries.sort(function (a, b) { return b.n - a.n || ids.indexOf(a.id) - ids.indexOf(b.id); });
+    return { n: n, spent: d.gold - shadow.gold, gold: shadow.gold, before: before, after: power(shadow), heroes: beneficiaries, capped: n === limit && limit > 0 };
+  }
   // ---------------------------------------------------------------- stars
   // Every companion carries stars. How high stars may climb grows with the deepest stage ever reached, with no top:
   // 3 to start and one more for every 20 stages. Boss wins lift the party toward that ceiling, companions met later
@@ -979,7 +997,7 @@
     gain: gain, equip: equip, unequip: unequip, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
     sigRank: sigRank, nextRankStar: nextRankStar, sigInfo: sigInfo,
     starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP, GOLDEN: GOLDEN, GOLDEN_X: GOLDEN_X, makeFoe: makeFoe,
-    levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,
+    levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, trainPreview: trainPreview, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,
     campCost: campCost, campEffect: campEffect, buyCamp: buyCamp, capHours: capHours, slowRate: slowRate, checkAch: checkAch, statOf: statOf,
     RETURN_AT: RETURN_AT, returnGain: returnGain, gainAt: gainAt, homeBoost: homeBoost, starPow: starPow, TUNE: TUNE, WALL: WALL, wallStep: wallStep, canReturn: canReturn, goHome: goHome,
     dayKey: dayKey, dailyPlan: dailyPlan,

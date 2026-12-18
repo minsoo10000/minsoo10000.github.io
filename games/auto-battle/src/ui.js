@@ -279,6 +279,11 @@
     if (!d.praise) return; EKA.record(); praise(t('praise.record'), t(st.mode === 'daily' ? 'praise.recordDaily' : 'praise.recordStage'), 'record');
   }
   function handleEv() {
+    var blocks = 0, perfect = false, burst = false;
+    st.ev.forEach(function (e) { if (e.k === 'guard') blocks++; if (e.k === 'perfect') perfect = true; if (e.k === 'flareWarn') burst = true; });
+    // Report only events the engine actually produced; never promise an avoided hit.
+    if (burst && blocks && !perfect) toast(t('flare.resultBlock', { n: num(blocks) }));
+
     for (var i = 0; i < st.ev.length; i++) {
       var e = st.ev[i];
       switch (e.k) {
@@ -326,6 +331,14 @@
     setW($('hXp'), 'xp', Math.min(100, 100 * st.xp / EK.needXp(st.lv)).toFixed(1) + '%');
     setT($('hLv'), 'lv', 'Lv ' + num(st.lv));
     setT($('hGold'), 'g', num(st.gold));
+    var situation = EK.flareSituation(st), goal = t('goal.skill', { n: num(st.lv + 1), xp: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
+    if (st.phase === 'fight' && !st.over) {
+      if (situation.auto) goal = t('flare.situationAuto');
+      else if (situation.blocks) goal = t(situation.ready ? 'flare.situationBlock' : 'flare.situationWait', { n: num(situation.blocks), d: situation.direction ? t('flare.dir.' + situation.direction) : t('flare.dir.field'), s: num(situation.cooldown) });
+      else if (situation.ready && situation.nearby) goal = t('flare.situationNear', { n: num(situation.nearby) });
+    }
+    setT($('nextGoal'), 'goal', goal);
+    var gh = $('nextGoal').offsetHeight; if (ui.goalHeight !== gh) { ui.goalHeight = gh; fit(); }
     var bb = st.boss && st.boss.hp > 0;
     if (ui.hud.boss !== bb) { ui.hud.boss = bb; $('bossBar').classList.toggle('hidden', !bb); }
     if (bb) { setT($('bossName'), 'bn', nm.boss(st.stage.boss)); setW($('bossHp'), 'bh', (100 * st.boss.hp / st.boss.max).toFixed(1) + '%'); }
@@ -359,7 +372,7 @@
   function fit() {
     if (!$('play').classList.contains('on')) return;
     var ins = null;
-    try { var pr = $('play').getBoundingClientRect(), hr = ($('bestLine').classList.contains('hidden') ? $('hudRow') : $('bestLine')).getBoundingClientRect(), sr = $('skillRow').getBoundingClientRect(); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr.top + 2 }; } catch (e) { ins = null; }
+    try { var pr = $('play').getBoundingClientRect(), hr = ($('bestLine').classList.contains('hidden') ? $('nextGoal') : $('bestLine')).getBoundingClientRect(), sr = $('skillRow').getBoundingClientRect(); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr.top + 2 }; } catch (e) { ins = null; }
     fitB = $('skillRow').offsetHeight; EKR.resize(ins);
   }
   root.addEventListener && root.addEventListener('resize', fit);

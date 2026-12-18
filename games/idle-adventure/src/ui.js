@@ -133,6 +133,9 @@
       need.classList.toggle('ready', ready);
       $('needHint').textContent = needHintText(d, stuck, pw, np, hb, stuckFor(stuck));
     }
+    var next = null, nextCost = Infinity;
+    IA.party(d).forEach(function (id) { var cost = IA.levelCost(d, id); if (cost < nextCost) { next = id; nextCost = cost; } });
+    $('nextGoal').textContent = next && b.mode !== 'daily' ? t('goal.upgrade', { name: nm(H(next)), lv: fmt(d.heroes[next].lv + 1), gold: fmt(Math.max(0, nextCost - d.gold)) }) : t('goal.daily');
     mainButton();
   }
   // 2.5.1: how long the company has been held at the same wall (seconds), so the hint can say more the longer it lasts
@@ -157,9 +160,15 @@
   function callHome() { return !!(G.stuck && G.b && G.b.mode === 'farm' && IA.canReturn(d) && IA.power(d) < IA.needPower(G.stuck) && stuckFor(G.stuck) >= STUCK_HOME); }
   function homeBub() { var b = doc.querySelector && doc.querySelector('.dock [data-sheet="home"] .bub'); return b || null; }
   // one big button: grow everyone when there is gold, try the hard stage again when waiting on it, otherwise show the gold filling up
+  var trainCacheKey = '', trainCache = null;
+  function trainingPreview() {
+    var key = JSON.stringify([d.gold, IA.party(d).map(function (id) { return [id, d.heroes[id].lv, IA.levelCost(d, id)]; }), IA.power(d)]);
+    if (key !== trainCacheKey || !trainCache) { trainCacheKey = key; trainCache = IA.trainPreview(d, 100000); }
+    return trainCache;
+  }
   function mainButton() {
     var B = $('btnMain'), c = cheapest(), st;
-    if (d.gold >= c) st = { act: 'trainAll', label: t('main.grow'), sub: t('main.growSub'), ready: true, fill: 1 };
+    if (d.gold >= c) st = { act: 'trainAll', label: t('main.grow'), sub: t('train.preview', { n: fmt(trainingPreview().n), name: nm(H(trainingPreview().heroes[0].id)), p: fmt(trainingPreview().before), q: fmt(trainingPreview().after) }), ready: true, fill: 1 };
     else if (G.stuck && G.b.mode === 'farm' && G.b.n !== G.stuck) st = { act: 'retry', label: t('main.retry', { s: IA.stageCode(G.stuck) }), sub: t('main.retrySub'), ready: true, fill: 1 };
     else st = { act: 'wait', label: t('main.wait'), sub: t('main.waitSub', { g: fmt(c - d.gold) }), ready: false, fill: c > 0 ? Math.min(1, d.gold / c) : 0 };
     B.setAttribute('data-act', st.act); B.classList.toggle('ready', st.ready);
@@ -481,6 +490,10 @@
     IA.shinyNew(d).forEach(function (id) { if (joinQ.indexOf(id) >= 0) return; rows.push({ html: '<span class="shinyMark inl">✦</span> ' + esc(t('away.shiny', { name: nm(H(id)), x: fmtMul(IA.SHINY_X) })), glow: true }); IA.shinyTold(d, id); });
     if (s.newDay) rows.push({ html: '<span class="ico flag"></span>' + esc(t('away.day', { n: fmt(d.days | 0) })) });
     var can = IA.canDouble(d, s, Date.now());
+    // Away rewards were applied and saved before this panel. Only project the
+    // existing wallet here; closing follows the existing reveal/party queue.
+    var growth = IA.trainPreview(d, 100000);
+    if (growth.n) rows.push({ html: esc(t('train.return', { n: fmt(growth.n), p: fmt(growth.before), q: fmt(growth.after) })) });
     var body = '<h2>' + esc(t('away.title')) + '</h2><div class="chestBox opened"><div class="rays" aria-hidden="true"></div>' + chestSVG() + '</div>' +
       '<div class="bigGold" id="awayBig"><span class="ico coin"></span><b id="awayGold" data-count="' + s.gold + '">0</b><span class="dblTag" id="dblTag">×2</span><div class="small">' + esc(t('away.big')) + '</div></div><ul class="loot">' +
       rows.map(function (r, i) { return '<li class="' + (r.glow ? 'glow ' : '') + '" style="animation-delay:' + (d.reduce ? 0 : i * 0.18) + 's">' + r.html + '</li>'; }).join('') + '</ul>' +
@@ -761,7 +774,7 @@
     if (a === 'start') { d.started = true; d.tut = true; save(); show(null); toast(t('start.hint'), 4200); askPersist(); return; }
     if (a === 'lang') { setLang(attr('lang')); return; }
     if (a === 'open') { openSheet(attr('sheet')); return; }
-    if (a === 'trainAll') { var pw0 = IA.power(d), k = IA.train(d, 100000); if (!k) toast(t('toast.noGold')); else { if (!showPower(pw0, IA.power(d))) toast(t('toast.trained', { n: fmt(k) })); liveRefresh(); IAA.soft(); } afterChange(); return; }
+    if (a === 'trainAll') { var pw0 = IA.power(d), k = IA.train(d, 100000); if (!k) toast(t('toast.noGold')); else { showPower(pw0, IA.power(d)); toast(t('train.result', { n: fmt(k), p: fmt(pw0), q: fmt(IA.power(d)) }), 3200); liveRefresh(); IAA.soft(); } afterChange(); return; }
     if (a === 'wait') { toast(t('toast.wait'), 2600); return; }
     if (a === 'retry') { if (G.stuck) { IA.setFloor(G, G.stuck); IAR.reset(); hud(); } return; }
     if (a === 'lv' || a === 'lv10') {

@@ -730,20 +730,57 @@
     return hit;
   }
 
-  // ---------------------------------------------------------------- aim guide (no damage)
-  function traceAim(st, k, bounces) {
-    var d = AIM[k], x = st.lx, y = H - R - 1, vx = d[0] * 4, vy = d[1] * 4, pts = [[x, y]], b = 0, n = 0;
-    bounces = bounces || 1;
-    while (n++ < 600) {
-      var nx = x + vx, ny = y + vy, hitX = false, hitY = false;
-      if (nx < R || nx > W - R) hitX = true; else if (solidHit(st, nx, y)) hitX = true;
-      if (!hitX) x = nx; else vx = -vx;
-      if (ny < R) hitY = true; else if (solidHit(st, x, ny)) hitY = true;
-      if (!hitY) y = ny; else vy = -vy;
-      if (hitX || hitY) { pts.push([x, y]); if (++b >= bounces) return pts; }
-      if (y > H - R) { pts.push([x, y]); return pts; }
+  // Geometry shared with real movement. Reflect overshoot, never clamp or skip a sub-step.
+  function reflectedNext(value, velocity, low, high) {
+    var next = value + velocity;
+    return next < low ? low + (low - next) : next > high ? high - (next - high) : next;
+  }
+  // Read-only guide for the first actual ball, with exactly the launch position, type speed,
+  // x-then-y collision order and radius used by moveBall. Later guide segments assume
+  // unchanged bricks (damage/piercing/collecting are intentionally not predicted).
+  function aimPreview(st, k, bounces) {
+    if (!st || !AIM[k]) return null;
+    // A pending sweep changes the board before the first ball launches. Simulate only
+    // that existing start-of-volley step on a private clone, then read its resulting grid.
+    var list;
+    if (st.det && st.sweep > 0) { st = clone(st); startVolley(st, k); list = st.volley.list; }
+    else list = st.dense ? ballListW(st).types : ballList(st);
+    var type = list[0] || 'n';
+    var sp = (type === 'heavy' ? SPEED * 0.8 : SPEED) / SUB;
+    var x = st.lx, y = H - R - 0.5, vx = AIM[k][0] * sp, vy = AIM[k][1] * sp;
+    var pts = [[x, y]], first = null, count = 0;
+    bounces = Math.max(1, Math.min(3, bounces | 0));
+    for (var n = 0; n < 6000; n++) {
+      var raw = x + vx, wallX = raw < R || raw > W - R;
+      var nx = reflectedNext(x, vx, R, W - R);
+      if (wallX) vx = -vx;
+      var ex = solidHit(st, nx, y);
+      if (ex) vx = -vx; else x = nx;
+      // A vertical wall is an earlier contact than y in this same sub-step.
+      if (wallX || ex) {
+        var cx = nx;
+        if (!first) first = { kind: wallX ? 'wall' : 'brick', id: wallX ? null : ex.id, hp: wallX ? null : ex.hp, shield: wallX ? null : (ex.shield || 0), x: cx, y: y, axis: 'x', step: n };
+        pts.push([cx, y]);
+        if (++count >= bounces) return { points: pts, first: first, type: type };
+      }
+      raw = y + vy;
+      var wallY = raw < R, ny = wallY ? reflectedNext(y, vy, R, Infinity) : raw;
+      if (wallY) vy = -vy;
+      var ey = solidHit(st, x, ny);
+      if (ey) vy = -vy; else y = ny;
+      if (wallY || ey) {
+        var cy = ny;
+        if (!first) first = { kind: wallY ? 'wall' : 'brick', id: wallY ? null : ey.id, hp: wallY ? null : ey.hp, shield: wallY ? null : (ey.shield || 0), x: x, y: cy, axis: 'y', step: n };
+        pts.push([x, cy]);
+        if (++count >= bounces) return { points: pts, first: first, type: type };
+      }
+      if (y >= H - R && vy > 0) break;
     }
-    pts.push([x, y]); return pts;
+    pts.push([x, y]); return { points: pts, first: first, type: type };
+  }
+  function traceAim(st, k, bounces) {
+    var preview = aimPreview(st, k, bounces || 1);
+    return preview ? preview.points : [];
   }
 
   // ---------------------------------------------------------------- the volley
@@ -902,14 +939,14 @@
   function moveBall(st, b) {
     var orbs = [], e, through;
     for (var s = 0; s < SUB; s++) {
-      var nx = b.x + b.vx;
-      if (nx < R) { nx = R + (R - nx); b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
-      else if (nx > W - R) { nx = (W - R) - (nx - (W - R)); b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
+      var rawX = b.x + b.vx, nx = reflectedNext(b.x, b.vx, R, W - R);
+      if (rawX < R) { b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
+      else if (rawX > W - R) { b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
       e = solidHit(st, nx, b.y, orbs);
       if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vx = -b.vx; else b.x = nx; } else b.x = nx;
-      var ny = b.y + b.vy;
-      if (ny < R) { ny = R + (R - ny); b.vy = -b.vy; b.wb = (b.wb | 0) + 1; }
+      var rawY = b.y + b.vy, ny = rawY < R ? reflectedNext(b.y, b.vy, R, Infinity) : rawY;
+      if (rawY < R) { b.vy = -b.vy; b.wb = (b.wb | 0) + 1; }
       e = solidHit(st, b.x, ny, orbs);
       if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vy = -b.vy; else b.y = ny; } else b.y = ny;
@@ -1196,11 +1233,11 @@
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,
     poolMask: poolMask, maskPool: maskPool, newGame: newGame, input: input, shoot: shoot, stepVolley: stepVolley, runVolley: runVolley,
-    quit: quit, aimFor: aimFor, aimCode: aimCode, traceAim: traceAim, summary: summary, shareCode: shareCode, parseShare: parseShare,
+    quit: quit, aimFor: aimFor, aimCode: aimCode, traceAim: traceAim, aimPreview: aimPreview, summary: summary, shareCode: shareCode, parseShare: parseShare,
     replay: replay, verify: verify, tokens: tokens, clone: clone, rebuild: rebuild, difficulty: difficulty, hashSeed: hashSeed, monstersLeft: monstersLeft
   };
   // every call that takes a game first switches to that game's board size
-  ['newGame', 'input', 'shoot', 'stepVolley', 'runVolley', 'quit', 'traceAim', 'summary', 'clone', 'rebuild', 'hitBy', 'applyUp', 'ballListW', 'monstersLeft', 'difficulty', 'nextChainKey'].forEach(function (n) {
+  ['newGame', 'input', 'shoot', 'stepVolley', 'runVolley', 'quit', 'traceAim', 'aimPreview', 'summary', 'clone', 'rebuild', 'hitBy', 'applyUp', 'ballListW', 'monstersLeft', 'difficulty', 'nextChainKey'].forEach(function (n) {
     var f = api[n]; api[n] = function (st) { if (st && typeof st === 'object') geo(st); return f.apply(null, arguments); };
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

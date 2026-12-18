@@ -470,7 +470,7 @@
   var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, legendQ: [], tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
 
   function startGame(st) {
-    G.autoAt = null; G.autoLen = 0;
+    G.autoAt = null; G.autoLen = 0; lastGoalKey = '';
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
     G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
@@ -698,8 +698,18 @@
     bn.classList.remove('show'); void bn.offsetWidth; bn.classList.add('show');
   }
 
+  var lastGoalKey = '';
   function hud() {
     var st = G.st;
+    var tw = LG.totalWaves(st), next = st.wave + 1;
+    var goalKey = G.tut === 1 ? 'goal.place' : G.tut === 2 && G.tm === 1 ? 'goal.twin' : G.tut === 2 && G.tm === 2 ? 'goal.merge' : !st.towers.length ? 'goal.summon' : st.wave === 0 ? 'goal.wave' : st.rewarded >= st.wave ? 'goal.clear' : 'goal.defend';
+    var goalCache = [st.map, st.salt, st.wave, goalKey, I.lang].join(':');
+    if (goalCache !== lastGoalKey) {
+    lastGoalKey = goalCache;
+    var preview = (goalKey === 'goal.wave' || goalKey === 'goal.clear') && (st.endless || next <= tw) ? LG.wavePreview(st, next) : null;
+    var goalText = t(goalKey, { n: N(st.wave) }) + (preview && preview.length ? ' · ' + t('goal.next', { enemy: I.enemy(preview[0].type).name }) : '');
+    if ($('nextGoal').textContent !== goalText) { $('nextGoal').textContent = goalText; resize(); }
+    }
     if (st.gold !== G.lastGold) {
       if (G.lastGold >= 0 && st.gold > G.lastGold) bump($('hGold'), 'bump');
       G.lastGold = st.gold; $('hGold').lastChild.textContent = N(st.gold); G.dirty = true;
@@ -812,9 +822,38 @@
     var cheap = st.allowed.some(function (k) { return !LG.TOWERS[k].special && st.gold >= LG.kupCost(st, k); });
     $('kupDot').classList.toggle('on', cheap);
     $('bKup').classList.toggle('pulse', G.tut === 3);
+    refreshFormations();
     refreshHand();
     refreshReady();
   }
+  function formationSlot(st, i) { return st.formations && Array.isArray(st.formations) ? st.formations[i] : null; }
+  function refreshFormations() {
+    var st = G.st, ready = LG.formationReady(st);
+    $('formationPanel').hidden = G.tut >= 0 && G.tut < 4;
+    $('formationHint').textContent = t(ready ? 'formation.hint' : 'formation.busy');
+    ['A', 'B'].forEach(function (label, i) {
+      $('saveFormation' + label).disabled = !ready || !st.towers.length;
+      var layout = formationSlot(st, i), err = layout ? LG.checkFormation(st, layout) : 'empty';
+      var b = $('useFormation' + label); b.disabled = !!err;
+      b.textContent = t(layout && err === 'changed' ? 'formation.changed' : 'formation.use' + label);
+    });
+  }
+  function saveFormation(i) {
+    var st = G.st, layout = st && LG.captureFormation(st); if (!layout) return;
+    if (!Array.isArray(st.formations)) st.formations = [];
+    st.formations[i] = layout; saveRun(); G.dirty = true; refreshFormations(); toast(t('formation.saved', { slot: i ? 'B' : 'A' }));
+  }
+  function useFormation(i) {
+    var st = G.st; if (!st) return;
+    var r = LG.restoreFormation(st, formationSlot(st, i));
+    if (!r.ok) { toast(t('formation.invalid')); return; }
+    G.dirty = true; G.handKey = ''; G.readyKey = ''; saveRun(); refreshPanels(); sfx('tap'); toast(t('formation.restored', { slot: i ? 'B' : 'A' }));
+  }
+  ['A', 'B'].forEach(function (label, i) {
+    $('saveFormation' + label).onclick = function () { saveFormation(i); };
+    $('useFormation' + label).onclick = function () { useFormation(i); };
+  });
+  $('formationPanel').addEventListener('toggle', resize);
   function recipeHint(st) {
     var have = {};
     st.hand.forEach(function (h) { have[h.t] = 1; });
@@ -1459,7 +1498,7 @@
       var r = board.getBoundingClientRect();
       return { x: Math.floor((cx - r.left) * LG.COLS / r.width), y: Math.floor((cy - r.top) * LG.ROWS / r.height) };
     }
-    function clearDrag() { down = null; G.drag = null; board.classList.remove('dragging'); }
+    function clearDrag() { down = null; G.drag = null; $('dragPreview').hidden = true; board.classList.remove('dragging'); }
     board.addEventListener('pointerdown', function (e) {
       if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !onScreen('game') || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
       var p = tileAt(e.clientX, e.clientY), tw = LG.towerAt(G.st, p.x, p.y);
@@ -1471,7 +1510,15 @@
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 10) down.moved = true;
       if (down.moved && down.tower) {
         var p = tileAt(e.clientX, e.clientY);
+        if (G.drag && G.drag.x === p.x && G.drag.y === p.y) return;
         G.drag = { x: p.x, y: p.y }; board.classList.add('dragging');
+        var st = G.st, moving = st.towers.find(function (tw) { return tw.id === down.tower; });
+        var label = $('dragPreview'); label.hidden = true;
+        if (!moving || !LG.isBuildable(st.map, p.x, p.y) || (moving.x === p.x && moving.y === p.y)) return;
+        var other = LG.towerAt(st, p.x, p.y);
+        var from = LG.coveredPathSegments(st, moving, moving.x, moving.y), to = LG.coveredPathSegments(st, moving, p.x, p.y);
+        label.textContent = t(other ? 'drag.swapPreview' : 'drag.movePreview', { name: other ? tname(other.type) : '' }) + ' · ' + t(to > from ? 'drag.more' : 'drag.count', { a: N(from), b: N(to) });
+        label.hidden = false;
       }
     });
     board.addEventListener('pointerup', function (e) {

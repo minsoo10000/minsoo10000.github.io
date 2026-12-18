@@ -848,6 +848,33 @@
     for (var i = 0; i < st.warns.length; i++) { var w = st.warns[i]; if (w.k !== 'spawn' && w.T - w.t <= t) return true; }
     return false;
   }
+  // Display-only snapshot: exact cancellable sources, real nearby enemies and direction.
+  // This never starts an action, consumes randomness or changes the combat timeline.
+  function flareSituation(st) {
+    var n = 0, nearby = 0, source = null, nearest = Infinity, radius = burstR(st);
+    function consider(x, y) {
+      if (!isFinite(x) || !isFinite(y)) return;
+      var distance = dist2(x, y, FIREX, FIREY);
+      if (!source || distance < nearest || (distance === nearest && (x < source.x || (x === source.x && y < source.y)))) {
+        nearest = distance; source = { x: x, y: y };
+      }
+    }
+    st.warns.forEach(function (w) {
+      if (w.k !== 'spawn' && w.fn === 'ice') { n++; consider(w.x, w.y); }
+    });
+    st.enemies.forEach(function (e) {
+      if (e.hp <= 0) return;
+      if (dist2(e.x, e.y, FIREX, FIREY) <= (radius + e.r) * (radius + e.r)) nearby++;
+      if (e.cs > 0 || e.ct > 0 || e.slamT > 0 || e.lp) { n++; consider(e.x, e.y); }
+    });
+    var direction = null;
+    if (source && nearest > 0) {
+      var dx = source.x - FIREX, dy = source.y - FIREY;
+      direction = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    }
+    return { ready: !st.over && st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare, auto: !!st.autoFlare,
+      blocks: n, nearby: nearby, direction: direction, cooldown: Math.max(0, Math.ceil(st.flareCd / TPS)) };
+  }
   function tickFlare(st) {
     if (st.flareCd > 0) st.flareCd--;
     else if (st.autoFlare && (nearFire(st, burstR(st)) >= 5 || threat(st, 4))) doFlare(st);
@@ -1118,7 +1145,7 @@
   }
 
   var api = {
-    W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
+    W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, flareSituation: flareSituation, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
     HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG, PERFECT: PERFECT,
     parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,

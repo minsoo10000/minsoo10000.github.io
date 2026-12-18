@@ -5,6 +5,8 @@
   'use strict';
   var KEY = 'gamebox:lang';
   var EN = {
+      '이번 한 발: {hits}명중 · {kills}처치 · {dmg}피해': 'Last shot: {hits} hits · {kills} defeats · {dmg} damage',
+      '바닥에 가까운 몬스터부터 노려요': 'Aim at the monsters nearest the bottom first',
       "등급 {n}에 열려요: {what}": "Opens at rank {n}: {what}",
       "다른 임무로 바꾸기": "Swap for another quest",
       "바꾸기": "Swap",

@@ -171,3 +171,5 @@ details.card summary::-webkit-details-marker { display: none; }
 .adslot:empty { display: none; }
 @media (max-width: 360px) { .iconRow { grid-template-columns: repeat(3, 1fr); } .play { min-width: 220px; font-size: 22px; } }
 @media (prefers-reduced-motion: reduce) { body.motion .play { animation: none; } .play:active { transform: none; } }
+
+.icon{min-width:44px;min-height:44px}.tools{flex-wrap:wrap}#hHint{line-height:1.4;overflow-wrap:anywhere}

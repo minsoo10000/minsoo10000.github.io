@@ -362,6 +362,7 @@ body.calm .chestBox .rays, body.calm .campSvg .tw, body.calm .campSvg .flick, bo
 .bub.call { box-shadow: 0 3px 0 #24170f, 0 0 0 2.5px #ffd36b, 0 0 14px rgba(255, 211, 107, .75); animation: breathe 2.2s ease-in-out infinite; }
 body.calm .bub.call { animation: none; }
 @media (prefers-reduced-motion: reduce) { .bub.call { animation: none; } }
+.nextGoal{padding:7px 12px;font-size:13px;line-height:1.4;color:#ffe0a6;overflow-wrap:anywhere}.round{min-width:44px;min-height:44px}
 </style>
 </head>
 <body>
@@ -391,6 +392,7 @@ body.calm .bub.call { animation: none; }
     <div class="small" id="needHint"></div>
   </div>
 
+  <div class="nextGoal" id="nextGoal" aria-live="off"></div>
   <button class="main" id="btnMain" data-act="trainAll">
     <span class="mainFill" id="mainFill"></span>
     <span class="mainLabel" id="mainLabel"></span>
@@ -810,6 +812,11 @@ body.calm .bub.call { animation: none; }
 
   var STR = {
     ko: {
+      'train.preview': '총 {n}회 · {name} 중심 · 전투력 {p} → {q}',
+      'train.result': '{n}회 강화 · 전투력 {p} → {q}',
+      'train.return': '계속한 뒤 모두 키우기: {n}회 가능 · 전투력 {p} → {q}',
+      'goal.upgrade': '다음 성장 · {name} Lv {lv}까지 금화 {gold} 더',
+      'goal.daily': '오늘의 목표 · 원정대가 쓰러지기 전까지 더 멀리',
       'home.boost': '지금 돌아가면 모두 ×{x} 강해져요', 'home.road': '돌아온 뒤 {s}까지는 한 번에 지나가요 (기억의 길)',
       'home.wall': '보스마다 높은 벽이 있어요. 벽에 막히면 귀환이 벽을 넘게 해 줘요', 'home.unlock': '다음 귀환 선물: {what}',
       'home.night': '{name}의 밤 모습', 'home.fit': '의상 「{name}」', 'home.bonusX': '영원한 힘 ×{a} → ×{b}',
@@ -937,6 +944,11 @@ body.calm .bub.call { animation: none; }
       'dur.d': '{n}일', 'dur.h': '{n}시간', 'dur.m': '{n}분', 'dur.s': '{n}초'
     },
     en: {
+      'train.preview': '{n} levels · mainly {name} · Power {p} → {q}',
+      'train.result': '{n} levels bought · Power {p} → {q}',
+      'train.return': 'After Continue, Grow everyone: {n} levels available · Power {p} → {q}',
+      'goal.upgrade': 'Next upgrade · {name} Lv {lv}, {gold} more gold',
+      'goal.daily': 'Today’s goal · see how far your company can go',
       'app.title': 'Campfire Company',
 
       'home.boost': 'Head home now and everyone gets ×{x} stronger', 'home.road': 'After that, stages up to {s} go by in one wave (the remembered road)',
@@ -1708,6 +1720,24 @@ body.calm .bub.call { animation: none; }
     }
     return n;
   }
+  // Read-only projection of the same cheapest-first purchases as train().
+  // Shadow only mutable levels; gear, party and economy inputs remain untouched.
+  function trainPreview(d, limit) {
+    var ids = party(d), shadow = Object.assign({}, d), counts = {}, n = 0;
+    shadow.heroes = Object.assign({}, d.heroes);
+    ids.forEach(function (id) { shadow.heroes[id] = Object.assign({}, d.heroes[id]); });
+    limit = Math.max(0, Math.min(100000, limit == null ? 100000 : Math.floor(+limit || 0)));
+    var before = power(d);
+    while (n < limit) {
+      var best = null, bc = Infinity;
+      ids.forEach(function (id) { var c = levelCost(shadow, id); if (c < bc) { bc = c; best = id; } });
+      if (!best || shadow.gold < bc) break;
+      levelUp(shadow, best); counts[best] = (counts[best] || 0) + 1; n++;
+    }
+    var beneficiaries = ids.filter(function (id) { return counts[id]; }).map(function (id) { return { id: id, n: counts[id] }; });
+    beneficiaries.sort(function (a, b) { return b.n - a.n || ids.indexOf(a.id) - ids.indexOf(b.id); });
+    return { n: n, spent: d.gold - shadow.gold, gold: shadow.gold, before: before, after: power(shadow), heroes: beneficiaries, capped: n === limit && limit > 0 };
+  }
   // ---------------------------------------------------------------- stars
   // Every companion carries stars. How high stars may climb grows with the deepest stage ever reached, with no top:
   // 3 to start and one more for every 20 stages. Boss wins lift the party toward that ceiling, companions met later
@@ -2184,7 +2214,7 @@ body.calm .bub.call { animation: none; }
     gain: gain, equip: equip, unequip: unequip, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
     sigRank: sigRank, nextRankStar: nextRankStar, sigInfo: sigInfo,
     starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP, GOLDEN: GOLDEN, GOLDEN_X: GOLDEN_X, makeFoe: makeFoe,
-    levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,
+    levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, trainPreview: trainPreview, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,
     campCost: campCost, campEffect: campEffect, buyCamp: buyCamp, capHours: capHours, slowRate: slowRate, checkAch: checkAch, statOf: statOf,
     RETURN_AT: RETURN_AT, returnGain: returnGain, gainAt: gainAt, homeBoost: homeBoost, starPow: starPow, TUNE: TUNE, WALL: WALL, wallStep: wallStep, canReturn: canReturn, goHome: goHome,
     dayKey: dayKey, dailyPlan: dailyPlan,
@@ -3098,6 +3128,9 @@ body.calm .bub.call { animation: none; }
       need.classList.toggle('ready', ready);
       $('needHint').textContent = needHintText(d, stuck, pw, np, hb, stuckFor(stuck));
     }
+    var next = null, nextCost = Infinity;
+    IA.party(d).forEach(function (id) { var cost = IA.levelCost(d, id); if (cost < nextCost) { next = id; nextCost = cost; } });
+    $('nextGoal').textContent = next && b.mode !== 'daily' ? t('goal.upgrade', { name: nm(H(next)), lv: fmt(d.heroes[next].lv + 1), gold: fmt(Math.max(0, nextCost - d.gold)) }) : t('goal.daily');
     mainButton();
   }
   // 2.5.1: how long the company has been held at the same wall (seconds), so the hint can say more the longer it lasts
@@ -3122,9 +3155,15 @@ body.calm .bub.call { animation: none; }
   function callHome() { return !!(G.stuck && G.b && G.b.mode === 'farm' && IA.canReturn(d) && IA.power(d) < IA.needPower(G.stuck) && stuckFor(G.stuck) >= STUCK_HOME); }
   function homeBub() { var b = doc.querySelector && doc.querySelector('.dock [data-sheet="home"] .bub'); return b || null; }
   // one big button: grow everyone when there is gold, try the hard stage again when waiting on it, otherwise show the gold filling up
+  var trainCacheKey = '', trainCache = null;
+  function trainingPreview() {
+    var key = JSON.stringify([d.gold, IA.party(d).map(function (id) { return [id, d.heroes[id].lv, IA.levelCost(d, id)]; }), IA.power(d)]);
+    if (key !== trainCacheKey || !trainCache) { trainCacheKey = key; trainCache = IA.trainPreview(d, 100000); }
+    return trainCache;
+  }
   function mainButton() {
     var B = $('btnMain'), c = cheapest(), st;
-    if (d.gold >= c) st = { act: 'trainAll', label: t('main.grow'), sub: t('main.growSub'), ready: true, fill: 1 };
+    if (d.gold >= c) st = { act: 'trainAll', label: t('main.grow'), sub: t('train.preview', { n: fmt(trainingPreview().n), name: nm(H(trainingPreview().heroes[0].id)), p: fmt(trainingPreview().before), q: fmt(trainingPreview().after) }), ready: true, fill: 1 };
     else if (G.stuck && G.b.mode === 'farm' && G.b.n !== G.stuck) st = { act: 'retry', label: t('main.retry', { s: IA.stageCode(G.stuck) }), sub: t('main.retrySub'), ready: true, fill: 1 };
     else st = { act: 'wait', label: t('main.wait'), sub: t('main.waitSub', { g: fmt(c - d.gold) }), ready: false, fill: c > 0 ? Math.min(1, d.gold / c) : 0 };
     B.setAttribute('data-act', st.act); B.classList.toggle('ready', st.ready);
@@ -3446,6 +3485,10 @@ body.calm .bub.call { animation: none; }
     IA.shinyNew(d).forEach(function (id) { if (joinQ.indexOf(id) >= 0) return; rows.push({ html: '<span class="shinyMark inl">✦</span> ' + esc(t('away.shiny', { name: nm(H(id)), x: fmtMul(IA.SHINY_X) })), glow: true }); IA.shinyTold(d, id); });
     if (s.newDay) rows.push({ html: '<span class="ico flag"></span>' + esc(t('away.day', { n: fmt(d.days | 0) })) });
     var can = IA.canDouble(d, s, Date.now());
+    // Away rewards were applied and saved before this panel. Only project the
+    // existing wallet here; closing follows the existing reveal/party queue.
+    var growth = IA.trainPreview(d, 100000);
+    if (growth.n) rows.push({ html: esc(t('train.return', { n: fmt(growth.n), p: fmt(growth.before), q: fmt(growth.after) })) });
     var body = '<h2>' + esc(t('away.title')) + '</h2><div class="chestBox opened"><div class="rays" aria-hidden="true"></div>' + chestSVG() + '</div>' +
       '<div class="bigGold" id="awayBig"><span class="ico coin"></span><b id="awayGold" data-count="' + s.gold + '">0</b><span class="dblTag" id="dblTag">×2</span><div class="small">' + esc(t('away.big')) + '</div></div><ul class="loot">' +
       rows.map(function (r, i) { return '<li class="' + (r.glow ? 'glow ' : '') + '" style="animation-delay:' + (d.reduce ? 0 : i * 0.18) + 's">' + r.html + '</li>'; }).join('') + '</ul>' +
@@ -3726,7 +3769,7 @@ body.calm .bub.call { animation: none; }
     if (a === 'start') { d.started = true; d.tut = true; save(); show(null); toast(t('start.hint'), 4200); askPersist(); return; }
     if (a === 'lang') { setLang(attr('lang')); return; }
     if (a === 'open') { openSheet(attr('sheet')); return; }
-    if (a === 'trainAll') { var pw0 = IA.power(d), k = IA.train(d, 100000); if (!k) toast(t('toast.noGold')); else { if (!showPower(pw0, IA.power(d))) toast(t('toast.trained', { n: fmt(k) })); liveRefresh(); IAA.soft(); } afterChange(); return; }
+    if (a === 'trainAll') { var pw0 = IA.power(d), k = IA.train(d, 100000); if (!k) toast(t('toast.noGold')); else { showPower(pw0, IA.power(d)); toast(t('train.result', { n: fmt(k), p: fmt(pw0), q: fmt(IA.power(d)) }), 3200); liveRefresh(); IAA.soft(); } afterChange(); return; }
     if (a === 'wait') { toast(t('toast.wait'), 2600); return; }
     if (a === 'retry') { if (G.stuck) { IA.setFloor(G, G.stuck); IAR.reset(); hud(); } return; }
     if (a === 'lv' || a === 'lv10') {

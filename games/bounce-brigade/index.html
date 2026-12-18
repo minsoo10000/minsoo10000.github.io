@@ -182,6 +182,8 @@ details.card summary::-webkit-details-marker { display: none; }
 .adslot:empty { display: none; }
 @media (max-width: 360px) { .iconRow { grid-template-columns: repeat(3, 1fr); } .play { min-width: 220px; font-size: 22px; } }
 @media (prefers-reduced-motion: reduce) { body.motion .play { animation: none; } .play:active { transform: none; } }
+
+.icon{min-width:44px;min-height:44px}.tools{flex-wrap:wrap}#hHint{line-height:1.4;overflow-wrap:anywhere}
 </style>
 </head>
 <body class="theme-base motion">
@@ -1125,20 +1127,57 @@ details.card summary::-webkit-details-marker { display: none; }
     return hit;
   }
 
-  // ---------------------------------------------------------------- aim guide (no damage)
-  function traceAim(st, k, bounces) {
-    var d = AIM[k], x = st.lx, y = H - R - 1, vx = d[0] * 4, vy = d[1] * 4, pts = [[x, y]], b = 0, n = 0;
-    bounces = bounces || 1;
-    while (n++ < 600) {
-      var nx = x + vx, ny = y + vy, hitX = false, hitY = false;
-      if (nx < R || nx > W - R) hitX = true; else if (solidHit(st, nx, y)) hitX = true;
-      if (!hitX) x = nx; else vx = -vx;
-      if (ny < R) hitY = true; else if (solidHit(st, x, ny)) hitY = true;
-      if (!hitY) y = ny; else vy = -vy;
-      if (hitX || hitY) { pts.push([x, y]); if (++b >= bounces) return pts; }
-      if (y > H - R) { pts.push([x, y]); return pts; }
+  // Geometry shared with real movement. Reflect overshoot, never clamp or skip a sub-step.
+  function reflectedNext(value, velocity, low, high) {
+    var next = value + velocity;
+    return next < low ? low + (low - next) : next > high ? high - (next - high) : next;
+  }
+  // Read-only guide for the first actual ball, with exactly the launch position, type speed,
+  // x-then-y collision order and radius used by moveBall. Later guide segments assume
+  // unchanged bricks (damage/piercing/collecting are intentionally not predicted).
+  function aimPreview(st, k, bounces) {
+    if (!st || !AIM[k]) return null;
+    // A pending sweep changes the board before the first ball launches. Simulate only
+    // that existing start-of-volley step on a private clone, then read its resulting grid.
+    var list;
+    if (st.det && st.sweep > 0) { st = clone(st); startVolley(st, k); list = st.volley.list; }
+    else list = st.dense ? ballListW(st).types : ballList(st);
+    var type = list[0] || 'n';
+    var sp = (type === 'heavy' ? SPEED * 0.8 : SPEED) / SUB;
+    var x = st.lx, y = H - R - 0.5, vx = AIM[k][0] * sp, vy = AIM[k][1] * sp;
+    var pts = [[x, y]], first = null, count = 0;
+    bounces = Math.max(1, Math.min(3, bounces | 0));
+    for (var n = 0; n < 6000; n++) {
+      var raw = x + vx, wallX = raw < R || raw > W - R;
+      var nx = reflectedNext(x, vx, R, W - R);
+      if (wallX) vx = -vx;
+      var ex = solidHit(st, nx, y);
+      if (ex) vx = -vx; else x = nx;
+      // A vertical wall is an earlier contact than y in this same sub-step.
+      if (wallX || ex) {
+        var cx = nx;
+        if (!first) first = { kind: wallX ? 'wall' : 'brick', id: wallX ? null : ex.id, hp: wallX ? null : ex.hp, shield: wallX ? null : (ex.shield || 0), x: cx, y: y, axis: 'x', step: n };
+        pts.push([cx, y]);
+        if (++count >= bounces) return { points: pts, first: first, type: type };
+      }
+      raw = y + vy;
+      var wallY = raw < R, ny = wallY ? reflectedNext(y, vy, R, Infinity) : raw;
+      if (wallY) vy = -vy;
+      var ey = solidHit(st, x, ny);
+      if (ey) vy = -vy; else y = ny;
+      if (wallY || ey) {
+        var cy = ny;
+        if (!first) first = { kind: wallY ? 'wall' : 'brick', id: wallY ? null : ey.id, hp: wallY ? null : ey.hp, shield: wallY ? null : (ey.shield || 0), x: x, y: cy, axis: 'y', step: n };
+        pts.push([x, cy]);
+        if (++count >= bounces) return { points: pts, first: first, type: type };
+      }
+      if (y >= H - R && vy > 0) break;
     }
-    pts.push([x, y]); return pts;
+    pts.push([x, y]); return { points: pts, first: first, type: type };
+  }
+  function traceAim(st, k, bounces) {
+    var preview = aimPreview(st, k, bounces || 1);
+    return preview ? preview.points : [];
   }
 
   // ---------------------------------------------------------------- the volley
@@ -1297,14 +1336,14 @@ details.card summary::-webkit-details-marker { display: none; }
   function moveBall(st, b) {
     var orbs = [], e, through;
     for (var s = 0; s < SUB; s++) {
-      var nx = b.x + b.vx;
-      if (nx < R) { nx = R + (R - nx); b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
-      else if (nx > W - R) { nx = (W - R) - (nx - (W - R)); b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
+      var rawX = b.x + b.vx, nx = reflectedNext(b.x, b.vx, R, W - R);
+      if (rawX < R) { b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
+      else if (rawX > W - R) { b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
       e = solidHit(st, nx, b.y, orbs);
       if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vx = -b.vx; else b.x = nx; } else b.x = nx;
-      var ny = b.y + b.vy;
-      if (ny < R) { ny = R + (R - ny); b.vy = -b.vy; b.wb = (b.wb | 0) + 1; }
+      var rawY = b.y + b.vy, ny = rawY < R ? reflectedNext(b.y, b.vy, R, Infinity) : rawY;
+      if (rawY < R) { b.vy = -b.vy; b.wb = (b.wb | 0) + 1; }
       e = solidHit(st, b.x, ny, orbs);
       if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vy = -b.vy; else b.y = ny; } else b.y = ny;
@@ -1591,11 +1630,11 @@ details.card summary::-webkit-details-marker { display: none; }
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,
     poolMask: poolMask, maskPool: maskPool, newGame: newGame, input: input, shoot: shoot, stepVolley: stepVolley, runVolley: runVolley,
-    quit: quit, aimFor: aimFor, aimCode: aimCode, traceAim: traceAim, summary: summary, shareCode: shareCode, parseShare: parseShare,
+    quit: quit, aimFor: aimFor, aimCode: aimCode, traceAim: traceAim, aimPreview: aimPreview, summary: summary, shareCode: shareCode, parseShare: parseShare,
     replay: replay, verify: verify, tokens: tokens, clone: clone, rebuild: rebuild, difficulty: difficulty, hashSeed: hashSeed, monstersLeft: monstersLeft
   };
   // every call that takes a game first switches to that game's board size
-  ['newGame', 'input', 'shoot', 'stepVolley', 'runVolley', 'quit', 'traceAim', 'summary', 'clone', 'rebuild', 'hitBy', 'applyUp', 'ballListW', 'monstersLeft', 'difficulty', 'nextChainKey'].forEach(function (n) {
+  ['newGame', 'input', 'shoot', 'stepVolley', 'runVolley', 'quit', 'traceAim', 'aimPreview', 'summary', 'clone', 'rebuild', 'hitBy', 'applyUp', 'ballListW', 'monstersLeft', 'difficulty', 'nextChainKey'].forEach(function (n) {
     var f = api[n]; api[n] = function (st) { if (st && typeof st === 'object') geo(st); return f.apply(null, arguments); };
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -2158,6 +2197,8 @@ details.card summary::-webkit-details-marker { display: none; }
   'use strict';
   var KEY = 'gamebox:lang';
   var EN = {
+      '이번 한 발: {hits}명중 · {kills}처치 · {dmg}피해': 'Last shot: {hits} hits · {kills} defeats · {dmg} damage',
+      '바닥에 가까운 몬스터부터 노려요': 'Aim at the monsters nearest the bottom first',
       "등급 {n}에 열려요: {what}": "Opens at rank {n}: {what}",
       "다른 임무로 바꾸기": "Swap for another quest",
       "바꾸기": "Swap",
@@ -2737,7 +2778,8 @@ details.card summary::-webkit-details-marker { display: none; }
     if (st.dense) st.specials.forEach(function (u) { sp += ' · ' + T(B.UPS[u].name) + ' Lv ' + fmt(st.bl[u] || 1); });
     else if (st.specials.length) sp = ' (' + T('특별 {n}', { n: st.specials.length }) + ')';
     $('hBalls').textContent = T('공 {n}개', { n: fmt(st.balls) }) + (st.power > 1 ? ' · ' + T('힘 {n}', { n: fmt(st.power) }) : '') + sp;
-    $('hHint').textContent = st.phase === 'aim' ? (st.shots === 0 ? T('누른 채로 겨누고, 떼면 쏴요') : '') : st.phase === 'fly' ? T('탭하면 빨리 감기') : '';
+    var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
+    $('hHint').textContent = st.phase === 'aim' ? (danger ? T('바닥에 가까운 몬스터부터 노려요') : T('누른 채로 겨누고, 떼면 쏴요')) : st.phase === 'fly' ? T('탭하면 빨리 감기') : '';
   }
 
   // ---------------------------------------------------------------- canvas
@@ -2942,24 +2984,14 @@ details.card summary::-webkit-details-marker { display: none; }
       g.textBaseline = 'alphabetic';
     }
     for (i = 0; i < flashes.length; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.9, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
-    // while aiming: the brick the shot hits first shows its number
-    if (st.phase === 'aim' && aiming && aimK >= 0) {
-      var pts = B.traceAim(st, aimK, 1);
-      if (pts.length > 1) {
-        var hx = pts[1][0], hy = pts[1][1], best = null, bd = 1e9;
-        for (i = 0; i < st.ents.length; i++) {
-          e = st.ents[i]; if (e.dead || B.FOES[e.t].kind === 'o') continue; rc = entRect(e);
-          var dx = Math.max(rc.x - hx, 0, hx - rc.x - rc.w), dy = Math.max(rc.y - hy, 0, hy - rc.y - rc.h), dd = dx * dx + dy * dy;
-          if (dd < bd) { bd = dd; best = e; }
-        }
-        if (best && bd < 64 && !B.FOES[best.t].boss) {
-          rc = entRect(best);
-          g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.strokeRect(rc.x - 1, rc.y - 1, rc.w + 2, rc.h + 2);
-          var ly0 = rc.y > 20 ? rc.y - 4 : rc.y + rc.h + 13;
-          label(fmt(Math.ceil(best.hp)) + (best.shield > 0 ? ' +' + fmt(best.shield) : ''), rc.x + rc.w / 2, ly0, 12, '#ffffff');
-        }
-      }
+
+  }
+  var aimCache = null;
+  function currentAimPreview() {
+    if (!aimCache || aimCache.st !== st || aimCache.k !== aimK || aimCache.shots !== st.shots || aimCache.grid !== st.grid || aimCache.lx !== st.lx || aimCache.sweep !== st.sweep || aimCache.guide !== st.guide) {
+      aimCache = { st: st, k: aimK, shots: st.shots, grid: st.grid, lx: st.lx, sweep: st.sweep, guide: st.guide, value: B.aimPreview(st, aimK, st.guide ? 3 : 1) };
     }
+    return aimCache.value;
   }
   function CELLPX() { return GG.CELL; }
   function aliveMonsters() { var n = 0; if (st) for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && B.FOES[e.t].kind === 'm' && !B.FOES[e.t].boss) n++; } return n; }
@@ -3044,13 +3076,24 @@ details.card summary::-webkit-details-marker { display: none; }
       }
     }
     // aim guide and launcher
-    var lx = st.lx, ly = GG.H - GG.R - 1;
+    var lx = st.lx, ly = GG.H - GG.R - 0.5;
     if (st.phase === 'aim' && aiming && aimK >= 0) {
-      var pts = B.traceAim(st, aimK, st.guide ? 3 : 1);
+      var preview = currentAimPreview(), pts = preview.points;
       g.fillStyle = 'rgba(255, 255, 255, 0.75)';
       for (var p = 1; p < pts.length; p++) {
         var ax = pts[p - 1][0], ay = pts[p - 1][1], bx = pts[p][0], by = pts[p][1], len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
         for (var s = 8; s < len; s += 12) { ART.circ(g, ax + (bx - ax) * s / len, ay + (by - ay) * s / len, p === 1 ? 2.2 : 1.6); g.fill(); }
+      }
+      var contact = preview.first, target = contact && contact.kind === 'brick' ? findEnt(contact.id) : null;
+      if (contact) {
+        g.strokeStyle = '#ffd34d'; g.lineWidth = 2;
+        ART.circ(g, contact.x, contact.y, 5); g.stroke();
+      }
+      if (target && !target.dead) {
+        var tr = entRect(target);
+        g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
+        g.strokeRect(tr.x - 1, tr.y - 1, tr.w + 2, tr.h + 2);
+        labelIn(fmt(Math.ceil(contact.hp)) + (contact.shield > 0 ? ' +' + fmt(contact.shield) : ''), tr.x + tr.w / 2, tr.y > 20 ? tr.y - 4 : tr.y + tr.h + 13, 12, '#ffffff');
       }
     }
     drawSlots();
@@ -3072,17 +3115,12 @@ details.card summary::-webkit-details-marker { display: none; }
         label(T('{hits}번 맞힘 · 피해 {dmg}', { hits: fmt(v.hits), dmg: fmt(v.dmg) }) + (v.mult > 1 ? ' ×' + fmt(v.mult) : ''), GG.W / 2, 22, 13, '#ffd34d');
       }
       if (v.kills >= (WALL() ? 10 : 5)) { var cs = WALL() ? Math.min(40, 14 + Math.sqrt(v.kills) * 2.4) : Math.min(30, 14 + v.kills * 0.5); label(T('{n}마리 와르르!', { n: fmt(v.kills) }), GG.W / 2, GG.H - 70, cs, CANDY[v.kills % CANDY.length]); }
-    } else if (fx.meter) {
-      var m = fx.meter, sz = 18 + Math.min(16, String(m.dmg).length * 2);
-      g.globalAlpha = Math.max(0, Math.min(1, m.life));
-      if (m.dmg > 0) {
-        g.fillStyle = 'rgba(10, 14, 30, 0.6)'; ART.rr(g, GG.W / 2 - 110, GG.H / 2 - 40, 220, m.best ? 76 : 58, 16); g.fill();
-        label(T('피해 {dmg}', { dmg: fmt(m.dmg) }), GG.W / 2, GG.H / 2 - 4, sz, '#ffd34d');
-        label(T('{hits}번 맞힘', { hits: fmt(m.hits) }) + (m.kills ? ' · ' + T('{n}마리', { n: fmt(m.kills) }) : ''), GG.W / 2, GG.H / 2 + 14, 12, '#ffffff');
-        if (m.best) label(T('최고 한 발!'), GG.W / 2, GG.H / 2 + 31, 14, '#7ce0c3');
-      }
-      g.globalAlpha = 1;
+    } else if (fx.meter && !aiming) {
+      var m = fx.meter;
+      g.fillStyle = 'rgba(10, 14, 30, 0.72)'; ART.rr(g, 8, 4, GG.W - 16, 30, 10); g.fill();
+      labelIn(T('이번 한 발: {hits}명중 · {kills}처치 · {dmg}피해', { hits: fmt(m.hits), kills: fmt(m.kills), dmg: fmt(m.dmg) }), GG.W / 2, 24, 11, m.best ? '#7ce0c3' : '#ffd34d');
     }
+
     for (var ri2 = 0; ri2 < fx.rings.length; ri2++) { var rg = fx.rings[ri2]; g.globalAlpha = Math.max(0, rg.life); g.strokeStyle = rg.c; g.lineWidth = 2; ART.circ(g, rg.x, rg.y, rg.r); g.stroke(); }
     g.globalAlpha = 1;
     // particles and words
@@ -3175,7 +3213,7 @@ details.card summary::-webkit-details-marker { display: none; }
       for (var q = fx.texts.length - 1; q >= 0; q--) { var tx = fx.texts[q]; tx.y -= 0.4; tx.life -= 0.022; if (tx.life <= 0) fx.texts.splice(q, 1); }
       for (var z = fx.zap.length - 1; z >= 0; z--) { fx.zap[z].life -= 0.06; if (fx.zap[z].life <= 0) fx.zap.splice(z, 1); }
       for (var rq = fx.rings.length - 1; rq >= 0; rq--) { var rg = fx.rings[rq]; rg.r += 1.6; rg.life -= 0.05; if (rg.life <= 0) fx.rings.splice(rq, 1); }
-      if (fx.meter && st.phase !== 'fly') { fx.meter.life -= 0.014; if (fx.meter.life <= 0) fx.meter = null; }
+      // Last-shot strip is hidden as soon as aiming starts; no timer or game-state changes.
       if (fx.hurt > 0) fx.hurt = Math.max(0, fx.hurt - 0.02);
       if (fx.slotFlash) for (var sf = 0; sf < 7; sf++) if (fx.slotFlash[sf] > 0) fx.slotFlash[sf] = Math.max(0, fx.slotFlash[sf] - 0.05);
       giftTick();

@@ -460,6 +460,13 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   .ph .preview .foe.twist { padding: 2px 8px; font-size: 12px; }
 }
 .foe.more { padding: 3px 9px; font-size: 13px; color: var(--muted); }
+/* Readable goal without blocking the board or its tutorial. */
+.nextGoal{flex:none;padding:5px 10px;font-size:12px;line-height:1.4;color:#ffe4ac;background:#203332;overflow-wrap:anywhere}
+#hud .iconbtn{width:44px;height:44px;min-width:44px;min-height:44px}
+@media(max-width:440px){#hud{flex-wrap:wrap;gap:4px}#hud .stagetag{margin-left:auto}#hud .sp{display:none}}
+
+.dragPreview{position:absolute;left:8px;right:8px;top:5px;z-index:4;pointer-events:none;background:#182d28ee;color:#fff1c9;border-radius:8px;padding:5px 8px;font-size:12px;line-height:1.35;text-align:center;overflow-wrap:anywhere}
+.formationPanel{flex:none;border:1px solid var(--line);border-radius:12px;padding:0 8px;margin:4px 8px;color:var(--text)}.formationPanel summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:13px}.formationHint{font-size:12px;line-height:1.4;margin:2px 0 8px;color:#c7d9d0}.formationRow{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}.formationRow button{min-height:44px;padding:5px;font-size:12px;border-radius:8px;background:#28473d;color:#fff;border:1px solid #56776a}.formationRow button:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -534,8 +541,10 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       <button class="iconbtn" id="bSound" data-i18n-aria="hud.sound"><svg><use href="#i-snd-off"/></svg></button>
       <button class="iconbtn" id="bPause" data-i18n-aria="hud.pause"><svg><use href="#i-pause"/></svg></button>
     </div>
+    <div id="nextGoal" class="nextGoal" aria-live="off"></div>
     <div id="boardWrap">
       <canvas id="board"></canvas>
+      <div id="dragPreview" class="dragPreview" hidden></div>
       <div id="banner"></div>
       <div id="ready" aria-live="polite"></div>
       <div id="tip"><div class="box"><p id="tipText"></p><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none" data-i18n="tip.ok"></button><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
@@ -543,6 +552,10 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     <div id="bottom">
       <div class="panel on" id="mainPanel">
         <div class="ph"><span class="wpStage" id="wpStage"></span><span id="wpLabel"></span><div class="preview" id="wpList"></div></div>
+        <details id="formationPanel" class="formationPanel"><summary data-i18n="formation.title"></summary>
+          <p id="formationHint" class="formationHint"></p>
+          <div class="formationRow"><button id="saveFormationA" data-i18n="formation.saveA"></button><button id="useFormationA" data-i18n="formation.useA"></button><button id="saveFormationB" data-i18n="formation.saveB"></button><button id="useFormationB" data-i18n="formation.useB"></button></div>
+        </details>
         <div class="hand" id="hand"></div>
         <div class="act3"><button class="summon" id="bSummon"><b data-i18n="game.summon"></b><span id="summonCost"></span><i id="pityText"></i><em class="lgauge" id="lgGauge" hidden><u></u></em></button><button class="summon10" id="bSummon10"><b id="s10n"></b><span id="s10Cost"></span></button><button class="kupbtn" id="bKup"><b data-i18n="game.upgrade"></b><i id="kupDot"></i></button><button id="callBtn"></button></div>
       </div>
@@ -2098,6 +2111,55 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     }
     return best;
   }
+  // Formation bookmarks are optional run metadata, never stat or economy modifiers.
+  // Restoring emits the same z actions as individual non-merging drags, so old replay rules stay intact.
+  function coveredPathSegments(st, t, x, y) {
+    // Relink / swap on a shadow with its own towers, discovery and event lists.
+    // The combat state, replay and RNG stay untouched even if the move reveals a new combo.
+    if (x !== t.x || y !== t.y) {
+      var shadow = Object.assign({}, st, {
+        towers: st.towers.map(function (tower) { return Object.assign({}, tower); }),
+        found: (st.found || []).slice(), events: [], log: null
+      });
+      var move = rearrange(shadow, t.id, x, y);
+      if (!move.ok) return 0;
+      st = shadow; t = move.tower;
+    }
+    var r = effLv(st, t).range, count = 0;
+    mapGeo(st.map).paths.forEach(function (path) {
+      path.segs.forEach(function (seg) {
+        var ox = x + .5 - seg.ax, oy = y + .5 - seg.ay;
+        var d = Math.max(0, Math.min(seg.len, ox * seg.dx + oy * seg.dy));
+        if (inRange({ cx: x + .5, cy: y + .5 }, { x: seg.ax + d * seg.dx, y: seg.ay + d * seg.dy }, r)) count++;
+      });
+    });
+    return count;
+  }
+  function formationReady(st) { return !!(st && st.rules >= 4 && !st.result && !st.enemies.length && !st.queue.length); }
+  function captureFormation(st) {
+    if (!formationReady(st) || !st.towers.length) return null;
+    return st.towers.map(function (t) { return [t.id, t.x, t.y, t.type, t.g]; });
+  }
+  function checkFormation(st, layout) {
+    if (!formationReady(st)) return 'busy';
+    if (!Array.isArray(layout) || !layout.length || layout.length > COLS * ROWS || layout.length !== st.towers.length) return 'changed';
+    var ids = {}, tiles = {};
+    for (var i = 0; i < layout.length; i++) {
+      var p = layout[i];
+      if (!Array.isArray(p) || p.length !== 5 || !Number.isInteger(p[0]) || !Number.isInteger(p[1]) || !Number.isInteger(p[2])) return 'changed';
+      var t = towerById(st, p[0]), key = p[1] + ',' + p[2];
+      if (!t || ids[p[0]] || tiles[key] || t.type !== p[3] || t.g !== p[4] || !isBuildable(st.map, p[1], p[2])) return 'changed';
+      ids[p[0]] = tiles[key] = true;
+    }
+    return null;
+  }
+  function restoreFormation(st, layout) {
+    var err = checkFormation(st, layout); if (err) return { ok: false, err: err };
+    if (st.log && st.log.length + layout.length > 5000) return { ok: false, err: 'log' };
+    var count = 0;
+    layout.forEach(function (p) { var t = towerById(st, p[0]); if (t.x !== p[1] || t.y !== p[2]) { rearrange(st, p[0], p[1], p[2]); count++; } });
+    return { ok: true, moved: count };
+  }
   // merge two lanterns that are both still waiting in the hand: hand[i] joins hand[j]
   function canMergeHand(st, i, j) {
     if (st.result) return 'over';
@@ -2852,7 +2914,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
-    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, mergeResult: mergeResult, mergeTargets: mergeTargets,
+    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
@@ -2880,6 +2942,17 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   // ---------------------------------------------------------------- UI words
   var S = {
     ko: {
+      'goal.place': '손패에서 등불을 골라 빈 칸에 배치하세요', 'goal.twin': '같은 등불을 한 번 더 소환하세요', 'goal.merge': '합치기 버튼으로 두 등불을 강화하세요',
+      'goal.clear': '웨이브 {n} 방어 완료', 'goal.next': '다음 적: {enemy}',
+      'drag.swapPreview': '{name}와 자리 교환', 'drag.movePreview': '빈 칸으로 이동', 'drag.more': '사거리와 겹치는 길 구간 증가 {a} → {b}', 'drag.count': '사거리와 겹치는 길 구간 {a} → {b}',
+      'formation.title': '전술 배치 A / B', 'formation.hint': '적이 없을 때 저장 · 배치를 바꿔 보고 한 번에 되돌려요. 등불을 합치거나 팔면 다시 저장하세요.',
+      'formation.busy': '전투가 끝나면 전술 배치를 저장하거나 불러올 수 있어요.',
+      'formation.saveA': 'A 저장', 'formation.useA': 'A 배치', 'formation.saveB': 'B 저장', 'formation.useB': 'B 배치',
+      'formation.changed': '다시 저장', 'formation.saved': '배치 {slot} 저장 완료', 'formation.restored': '배치 {slot} 적용 완료',
+      'formation.invalid': '등불이 바뀌었거나 전투 중이에요. 적이 없을 때 다시 저장하세요.',
+      'goal.summon': '첫 목표 · 등불을 소환하면 빈 칸에 바로 놓여요',
+      'goal.wave': '준비 완료 · 웨이브 시작을 눌러 첫 보상을 모아요',
+      'goal.defend': '웨이브 {n}을 지키고 등불을 키워요',
       'app.title': '등불 정원', 'app.sub': 'Lantern Garden',
       'app.desc': '등불을 뽑고, 합치고, 끝없이 키워서 밤의 정원을 지키는 랜덤 디펜스',
       'lang.toggle': 'EN', 'lang.name': '한국어', 'lang.switched': '한국어로 바꿨어요',
@@ -2981,6 +3054,17 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       'close': '닫기', 'back': '뒤로', 'locked': '잠김'
     },
     en: {
+      'goal.place': 'Choose a lantern from your hand and place it on an empty tile', 'goal.twin': 'Summon one more matching lantern', 'goal.merge': 'Use Merge to upgrade the pair',
+      'goal.clear': 'Wave {n} cleared', 'goal.next': 'Next enemy: {enemy}',
+      'drag.swapPreview': 'Swap with {name}', 'drag.movePreview': 'Move to an empty tile', 'drag.more': 'More path segments in range: {a} → {b}', 'drag.count': 'Path segments in range: {a} → {b}',
+      'formation.title': 'Tactical layouts A / B', 'formation.hint': 'Save between waves, try a new layout, then restore in one tap. Save again after merging or selling lanterns.',
+      'formation.busy': 'Save or restore your tactical layout after the battle ends.',
+      'formation.saveA': 'Save A', 'formation.useA': 'Place A', 'formation.saveB': 'Save B', 'formation.useB': 'Place B',
+      'formation.changed': 'Save again', 'formation.saved': 'Layout {slot} saved', 'formation.restored': 'Layout {slot} restored',
+      'formation.invalid': 'Lanterns changed or battle is active. Save again between waves.',
+      'goal.summon': 'First goal · summon a lantern onto an empty tile',
+      'goal.wave': 'Ready · start the wave and earn your first reward',
+      'goal.defend': 'Defend wave {n} and grow your lanterns',
       'app.title': 'Lantern Garden', 'app.sub': '등불 정원',
       'app.desc': 'A cozy random defense: summon lanterns, merge them, and grow them forever to guard the night garden',
       'lang.toggle': '한', 'lang.name': 'English', 'lang.switched': 'Switched to English',
@@ -5185,7 +5269,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, legendQ: [], tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
 
   function startGame(st) {
-    G.autoAt = null; G.autoLen = 0;
+    G.autoAt = null; G.autoLen = 0; lastGoalKey = '';
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
     G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
@@ -5413,8 +5497,18 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     bn.classList.remove('show'); void bn.offsetWidth; bn.classList.add('show');
   }
 
+  var lastGoalKey = '';
   function hud() {
     var st = G.st;
+    var tw = LG.totalWaves(st), next = st.wave + 1;
+    var goalKey = G.tut === 1 ? 'goal.place' : G.tut === 2 && G.tm === 1 ? 'goal.twin' : G.tut === 2 && G.tm === 2 ? 'goal.merge' : !st.towers.length ? 'goal.summon' : st.wave === 0 ? 'goal.wave' : st.rewarded >= st.wave ? 'goal.clear' : 'goal.defend';
+    var goalCache = [st.map, st.salt, st.wave, goalKey, I.lang].join(':');
+    if (goalCache !== lastGoalKey) {
+    lastGoalKey = goalCache;
+    var preview = (goalKey === 'goal.wave' || goalKey === 'goal.clear') && (st.endless || next <= tw) ? LG.wavePreview(st, next) : null;
+    var goalText = t(goalKey, { n: N(st.wave) }) + (preview && preview.length ? ' · ' + t('goal.next', { enemy: I.enemy(preview[0].type).name }) : '');
+    if ($('nextGoal').textContent !== goalText) { $('nextGoal').textContent = goalText; resize(); }
+    }
     if (st.gold !== G.lastGold) {
       if (G.lastGold >= 0 && st.gold > G.lastGold) bump($('hGold'), 'bump');
       G.lastGold = st.gold; $('hGold').lastChild.textContent = N(st.gold); G.dirty = true;
@@ -5527,9 +5621,38 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     var cheap = st.allowed.some(function (k) { return !LG.TOWERS[k].special && st.gold >= LG.kupCost(st, k); });
     $('kupDot').classList.toggle('on', cheap);
     $('bKup').classList.toggle('pulse', G.tut === 3);
+    refreshFormations();
     refreshHand();
     refreshReady();
   }
+  function formationSlot(st, i) { return st.formations && Array.isArray(st.formations) ? st.formations[i] : null; }
+  function refreshFormations() {
+    var st = G.st, ready = LG.formationReady(st);
+    $('formationPanel').hidden = G.tut >= 0 && G.tut < 4;
+    $('formationHint').textContent = t(ready ? 'formation.hint' : 'formation.busy');
+    ['A', 'B'].forEach(function (label, i) {
+      $('saveFormation' + label).disabled = !ready || !st.towers.length;
+      var layout = formationSlot(st, i), err = layout ? LG.checkFormation(st, layout) : 'empty';
+      var b = $('useFormation' + label); b.disabled = !!err;
+      b.textContent = t(layout && err === 'changed' ? 'formation.changed' : 'formation.use' + label);
+    });
+  }
+  function saveFormation(i) {
+    var st = G.st, layout = st && LG.captureFormation(st); if (!layout) return;
+    if (!Array.isArray(st.formations)) st.formations = [];
+    st.formations[i] = layout; saveRun(); G.dirty = true; refreshFormations(); toast(t('formation.saved', { slot: i ? 'B' : 'A' }));
+  }
+  function useFormation(i) {
+    var st = G.st; if (!st) return;
+    var r = LG.restoreFormation(st, formationSlot(st, i));
+    if (!r.ok) { toast(t('formation.invalid')); return; }
+    G.dirty = true; G.handKey = ''; G.readyKey = ''; saveRun(); refreshPanels(); sfx('tap'); toast(t('formation.restored', { slot: i ? 'B' : 'A' }));
+  }
+  ['A', 'B'].forEach(function (label, i) {
+    $('saveFormation' + label).onclick = function () { saveFormation(i); };
+    $('useFormation' + label).onclick = function () { useFormation(i); };
+  });
+  $('formationPanel').addEventListener('toggle', resize);
   function recipeHint(st) {
     var have = {};
     st.hand.forEach(function (h) { have[h.t] = 1; });
@@ -6174,7 +6297,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       var r = board.getBoundingClientRect();
       return { x: Math.floor((cx - r.left) * LG.COLS / r.width), y: Math.floor((cy - r.top) * LG.ROWS / r.height) };
     }
-    function clearDrag() { down = null; G.drag = null; board.classList.remove('dragging'); }
+    function clearDrag() { down = null; G.drag = null; $('dragPreview').hidden = true; board.classList.remove('dragging'); }
     board.addEventListener('pointerdown', function (e) {
       if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !onScreen('game') || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
       var p = tileAt(e.clientX, e.clientY), tw = LG.towerAt(G.st, p.x, p.y);
@@ -6186,7 +6309,15 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 10) down.moved = true;
       if (down.moved && down.tower) {
         var p = tileAt(e.clientX, e.clientY);
+        if (G.drag && G.drag.x === p.x && G.drag.y === p.y) return;
         G.drag = { x: p.x, y: p.y }; board.classList.add('dragging');
+        var st = G.st, moving = st.towers.find(function (tw) { return tw.id === down.tower; });
+        var label = $('dragPreview'); label.hidden = true;
+        if (!moving || !LG.isBuildable(st.map, p.x, p.y) || (moving.x === p.x && moving.y === p.y)) return;
+        var other = LG.towerAt(st, p.x, p.y);
+        var from = LG.coveredPathSegments(st, moving, moving.x, moving.y), to = LG.coveredPathSegments(st, moving, p.x, p.y);
+        label.textContent = t(other ? 'drag.swapPreview' : 'drag.movePreview', { name: other ? tname(other.type) : '' }) + ' · ' + t(to > from ? 'drag.more' : 'drag.count', { a: N(from), b: N(to) });
+        label.hidden = false;
       }
     });
     board.addEventListener('pointerup', function (e) {

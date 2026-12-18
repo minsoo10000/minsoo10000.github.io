@@ -1461,6 +1461,55 @@
     }
     return best;
   }
+  // Formation bookmarks are optional run metadata, never stat or economy modifiers.
+  // Restoring emits the same z actions as individual non-merging drags, so old replay rules stay intact.
+  function coveredPathSegments(st, t, x, y) {
+    // Relink / swap on a shadow with its own towers, discovery and event lists.
+    // The combat state, replay and RNG stay untouched even if the move reveals a new combo.
+    if (x !== t.x || y !== t.y) {
+      var shadow = Object.assign({}, st, {
+        towers: st.towers.map(function (tower) { return Object.assign({}, tower); }),
+        found: (st.found || []).slice(), events: [], log: null
+      });
+      var move = rearrange(shadow, t.id, x, y);
+      if (!move.ok) return 0;
+      st = shadow; t = move.tower;
+    }
+    var r = effLv(st, t).range, count = 0;
+    mapGeo(st.map).paths.forEach(function (path) {
+      path.segs.forEach(function (seg) {
+        var ox = x + .5 - seg.ax, oy = y + .5 - seg.ay;
+        var d = Math.max(0, Math.min(seg.len, ox * seg.dx + oy * seg.dy));
+        if (inRange({ cx: x + .5, cy: y + .5 }, { x: seg.ax + d * seg.dx, y: seg.ay + d * seg.dy }, r)) count++;
+      });
+    });
+    return count;
+  }
+  function formationReady(st) { return !!(st && st.rules >= 4 && !st.result && !st.enemies.length && !st.queue.length); }
+  function captureFormation(st) {
+    if (!formationReady(st) || !st.towers.length) return null;
+    return st.towers.map(function (t) { return [t.id, t.x, t.y, t.type, t.g]; });
+  }
+  function checkFormation(st, layout) {
+    if (!formationReady(st)) return 'busy';
+    if (!Array.isArray(layout) || !layout.length || layout.length > COLS * ROWS || layout.length !== st.towers.length) return 'changed';
+    var ids = {}, tiles = {};
+    for (var i = 0; i < layout.length; i++) {
+      var p = layout[i];
+      if (!Array.isArray(p) || p.length !== 5 || !Number.isInteger(p[0]) || !Number.isInteger(p[1]) || !Number.isInteger(p[2])) return 'changed';
+      var t = towerById(st, p[0]), key = p[1] + ',' + p[2];
+      if (!t || ids[p[0]] || tiles[key] || t.type !== p[3] || t.g !== p[4] || !isBuildable(st.map, p[1], p[2])) return 'changed';
+      ids[p[0]] = tiles[key] = true;
+    }
+    return null;
+  }
+  function restoreFormation(st, layout) {
+    var err = checkFormation(st, layout); if (err) return { ok: false, err: err };
+    if (st.log && st.log.length + layout.length > 5000) return { ok: false, err: 'log' };
+    var count = 0;
+    layout.forEach(function (p) { var t = towerById(st, p[0]); if (t.x !== p[1] || t.y !== p[2]) { rearrange(st, p[0], p[1], p[2]); count++; } });
+    return { ok: true, moved: count };
+  }
   // merge two lanterns that are both still waiting in the hand: hand[i] joins hand[j]
   function canMergeHand(st, i, j) {
     if (st.result) return 'over';
@@ -2215,7 +2264,7 @@
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
-    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, mergeResult: mergeResult, mergeTargets: mergeTargets,
+    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,

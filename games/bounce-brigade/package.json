@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node tools/build.js",
     "check": "node tools/build.js --check",
-    "test": "node tools/build.js --check && node tests/logic.test.js && node tests/smoke-ui.js",
+    "test": "node tools/build.js --check && node tests/logic.test.js && node tests/aim-preview.test.js && node tests/smoke-ui.js",
     "sim": "node tools/bot.js",
     "sim:progress": "node tools/bot.js --progress 80",
     "sim:stages": "node tools/bot.js --stages 3 --shop x",

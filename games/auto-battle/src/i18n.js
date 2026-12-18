@@ -78,6 +78,14 @@
   // ------------------------------------------------------------------ words on screen
   // {a}, {b} ... are filled in by t(key, {a: ...}). Keep both languages side by side.
   var S = {
+    'flare.situationAuto': ['자동 폭발 켜짐 · 직접 쓰려면 자동 해제', 'Auto burst on · turn off Auto for manual timing'],
+    'flare.situationBlock': ['가까운 위협 {d} · 전체 차단 대상 {n} · 폭발 준비', 'Nearest threat {d} · {n} interrupt targets in all · Burst ready'],
+    'flare.situationWait': ['가까운 위협 {d} · 전체 차단 대상 {n} · 폭발 {s}초 후', 'Nearest threat {d} · {n} targets in all · Burst in {s}s'],
+    'flare.situationNear': ['폭발 범위 안 적 {n} · 직접 정리할 수 있어요', '{n} foes in burst range · Burst is ready'],
+    'flare.resultBlock': ['공격 {n}회 차단', 'Interrupted {n} attacks'],
+    'flare.dir.left': ['왼쪽', 'on the left'], 'flare.dir.right': ['오른쪽', 'on the right'],
+    'flare.dir.up': ['위쪽', 'above'], 'flare.dir.down': ['아래쪽', 'below'], 'flare.dir.field': ['전장', 'on the field'],
+    'goal.skill': ['다음 기술 선택 · Lv {n}까지 경험치 {xp}', 'Next skill choice · {xp} XP to Lv {n}'],
     'title': ['내가 모닥불', 'I Am the Campfire'],
     'tag': ['내가 모닥불, 싸움은 불꽃이 알아서', 'You are the campfire. It fights on its own.'],
     'meta.desc': ['내가 모닥불: 내가 모닥불이 되어 사방에서 오는 적을 알아서 태우는 느긋한 자동 전투. 레벨이 오를 때마다 기술을 골라 끝없이 커져요.', 'I Am the Campfire: a relaxed auto-battler where you are the campfire. It burns foes from every side on its own; pick a skill at every level up and grow without end.'],

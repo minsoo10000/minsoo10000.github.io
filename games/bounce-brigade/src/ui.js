@@ -172,7 +172,8 @@
     if (st.dense) st.specials.forEach(function (u) { sp += ' · ' + T(B.UPS[u].name) + ' Lv ' + fmt(st.bl[u] || 1); });
     else if (st.specials.length) sp = ' (' + T('특별 {n}', { n: st.specials.length }) + ')';
     $('hBalls').textContent = T('공 {n}개', { n: fmt(st.balls) }) + (st.power > 1 ? ' · ' + T('힘 {n}', { n: fmt(st.power) }) : '') + sp;
-    $('hHint').textContent = st.phase === 'aim' ? (st.shots === 0 ? T('누른 채로 겨누고, 떼면 쏴요') : '') : st.phase === 'fly' ? T('탭하면 빨리 감기') : '';
+    var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
+    $('hHint').textContent = st.phase === 'aim' ? (danger ? T('바닥에 가까운 몬스터부터 노려요') : T('누른 채로 겨누고, 떼면 쏴요')) : st.phase === 'fly' ? T('탭하면 빨리 감기') : '';
   }
 
   // ---------------------------------------------------------------- canvas
@@ -377,24 +378,14 @@
       g.textBaseline = 'alphabetic';
     }
     for (i = 0; i < flashes.length; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.9, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
-    // while aiming: the brick the shot hits first shows its number
-    if (st.phase === 'aim' && aiming && aimK >= 0) {
-      var pts = B.traceAim(st, aimK, 1);
-      if (pts.length > 1) {
-        var hx = pts[1][0], hy = pts[1][1], best = null, bd = 1e9;
-        for (i = 0; i < st.ents.length; i++) {
-          e = st.ents[i]; if (e.dead || B.FOES[e.t].kind === 'o') continue; rc = entRect(e);
-          var dx = Math.max(rc.x - hx, 0, hx - rc.x - rc.w), dy = Math.max(rc.y - hy, 0, hy - rc.y - rc.h), dd = dx * dx + dy * dy;
-          if (dd < bd) { bd = dd; best = e; }
-        }
-        if (best && bd < 64 && !B.FOES[best.t].boss) {
-          rc = entRect(best);
-          g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.strokeRect(rc.x - 1, rc.y - 1, rc.w + 2, rc.h + 2);
-          var ly0 = rc.y > 20 ? rc.y - 4 : rc.y + rc.h + 13;
-          label(fmt(Math.ceil(best.hp)) + (best.shield > 0 ? ' +' + fmt(best.shield) : ''), rc.x + rc.w / 2, ly0, 12, '#ffffff');
-        }
-      }
+
+  }
+  var aimCache = null;
+  function currentAimPreview() {
+    if (!aimCache || aimCache.st !== st || aimCache.k !== aimK || aimCache.shots !== st.shots || aimCache.grid !== st.grid || aimCache.lx !== st.lx || aimCache.sweep !== st.sweep || aimCache.guide !== st.guide) {
+      aimCache = { st: st, k: aimK, shots: st.shots, grid: st.grid, lx: st.lx, sweep: st.sweep, guide: st.guide, value: B.aimPreview(st, aimK, st.guide ? 3 : 1) };
     }
+    return aimCache.value;
   }
   function CELLPX() { return GG.CELL; }
   function aliveMonsters() { var n = 0; if (st) for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && B.FOES[e.t].kind === 'm' && !B.FOES[e.t].boss) n++; } return n; }
@@ -479,13 +470,24 @@
       }
     }
     // aim guide and launcher
-    var lx = st.lx, ly = GG.H - GG.R - 1;
+    var lx = st.lx, ly = GG.H - GG.R - 0.5;
     if (st.phase === 'aim' && aiming && aimK >= 0) {
-      var pts = B.traceAim(st, aimK, st.guide ? 3 : 1);
+      var preview = currentAimPreview(), pts = preview.points;
       g.fillStyle = 'rgba(255, 255, 255, 0.75)';
       for (var p = 1; p < pts.length; p++) {
         var ax = pts[p - 1][0], ay = pts[p - 1][1], bx = pts[p][0], by = pts[p][1], len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
         for (var s = 8; s < len; s += 12) { ART.circ(g, ax + (bx - ax) * s / len, ay + (by - ay) * s / len, p === 1 ? 2.2 : 1.6); g.fill(); }
+      }
+      var contact = preview.first, target = contact && contact.kind === 'brick' ? findEnt(contact.id) : null;
+      if (contact) {
+        g.strokeStyle = '#ffd34d'; g.lineWidth = 2;
+        ART.circ(g, contact.x, contact.y, 5); g.stroke();
+      }
+      if (target && !target.dead) {
+        var tr = entRect(target);
+        g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
+        g.strokeRect(tr.x - 1, tr.y - 1, tr.w + 2, tr.h + 2);
+        labelIn(fmt(Math.ceil(contact.hp)) + (contact.shield > 0 ? ' +' + fmt(contact.shield) : ''), tr.x + tr.w / 2, tr.y > 20 ? tr.y - 4 : tr.y + tr.h + 13, 12, '#ffffff');
       }
     }
     drawSlots();
@@ -507,17 +509,12 @@
         label(T('{hits}번 맞힘 · 피해 {dmg}', { hits: fmt(v.hits), dmg: fmt(v.dmg) }) + (v.mult > 1 ? ' ×' + fmt(v.mult) : ''), GG.W / 2, 22, 13, '#ffd34d');
       }
       if (v.kills >= (WALL() ? 10 : 5)) { var cs = WALL() ? Math.min(40, 14 + Math.sqrt(v.kills) * 2.4) : Math.min(30, 14 + v.kills * 0.5); label(T('{n}마리 와르르!', { n: fmt(v.kills) }), GG.W / 2, GG.H - 70, cs, CANDY[v.kills % CANDY.length]); }
-    } else if (fx.meter) {
-      var m = fx.meter, sz = 18 + Math.min(16, String(m.dmg).length * 2);
-      g.globalAlpha = Math.max(0, Math.min(1, m.life));
-      if (m.dmg > 0) {
-        g.fillStyle = 'rgba(10, 14, 30, 0.6)'; ART.rr(g, GG.W / 2 - 110, GG.H / 2 - 40, 220, m.best ? 76 : 58, 16); g.fill();
-        label(T('피해 {dmg}', { dmg: fmt(m.dmg) }), GG.W / 2, GG.H / 2 - 4, sz, '#ffd34d');
-        label(T('{hits}번 맞힘', { hits: fmt(m.hits) }) + (m.kills ? ' · ' + T('{n}마리', { n: fmt(m.kills) }) : ''), GG.W / 2, GG.H / 2 + 14, 12, '#ffffff');
-        if (m.best) label(T('최고 한 발!'), GG.W / 2, GG.H / 2 + 31, 14, '#7ce0c3');
-      }
-      g.globalAlpha = 1;
+    } else if (fx.meter && !aiming) {
+      var m = fx.meter;
+      g.fillStyle = 'rgba(10, 14, 30, 0.72)'; ART.rr(g, 8, 4, GG.W - 16, 30, 10); g.fill();
+      labelIn(T('이번 한 발: {hits}명중 · {kills}처치 · {dmg}피해', { hits: fmt(m.hits), kills: fmt(m.kills), dmg: fmt(m.dmg) }), GG.W / 2, 24, 11, m.best ? '#7ce0c3' : '#ffd34d');
     }
+
     for (var ri2 = 0; ri2 < fx.rings.length; ri2++) { var rg = fx.rings[ri2]; g.globalAlpha = Math.max(0, rg.life); g.strokeStyle = rg.c; g.lineWidth = 2; ART.circ(g, rg.x, rg.y, rg.r); g.stroke(); }
     g.globalAlpha = 1;
     // particles and words
@@ -610,7 +607,7 @@
       for (var q = fx.texts.length - 1; q >= 0; q--) { var tx = fx.texts[q]; tx.y -= 0.4; tx.life -= 0.022; if (tx.life <= 0) fx.texts.splice(q, 1); }
       for (var z = fx.zap.length - 1; z >= 0; z--) { fx.zap[z].life -= 0.06; if (fx.zap[z].life <= 0) fx.zap.splice(z, 1); }
       for (var rq = fx.rings.length - 1; rq >= 0; rq--) { var rg = fx.rings[rq]; rg.r += 1.6; rg.life -= 0.05; if (rg.life <= 0) fx.rings.splice(rq, 1); }
-      if (fx.meter && st.phase !== 'fly') { fx.meter.life -= 0.014; if (fx.meter.life <= 0) fx.meter = null; }
+      // Last-shot strip is hidden as soon as aiming starts; no timer or game-state changes.
       if (fx.hurt > 0) fx.hurt = Math.max(0, fx.hurt - 0.02);
       if (fx.slotFlash) for (var sf = 0; sf < 7; sf++) if (fx.slotFlash[sf] > 0) fx.slotFlash[sf] = Math.max(0, fx.slotFlash[sf] - 0.05);
       giftTick();

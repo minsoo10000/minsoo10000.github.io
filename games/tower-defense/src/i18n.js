@@ -15,6 +15,17 @@
   // ---------------------------------------------------------------- UI words
   var S = {
     ko: {
+      'goal.place': '손패에서 등불을 골라 빈 칸에 배치하세요', 'goal.twin': '같은 등불을 한 번 더 소환하세요', 'goal.merge': '합치기 버튼으로 두 등불을 강화하세요',
+      'goal.clear': '웨이브 {n} 방어 완료', 'goal.next': '다음 적: {enemy}',
+      'drag.swapPreview': '{name}와 자리 교환', 'drag.movePreview': '빈 칸으로 이동', 'drag.more': '사거리와 겹치는 길 구간 증가 {a} → {b}', 'drag.count': '사거리와 겹치는 길 구간 {a} → {b}',
+      'formation.title': '전술 배치 A / B', 'formation.hint': '적이 없을 때 저장 · 배치를 바꿔 보고 한 번에 되돌려요. 등불을 합치거나 팔면 다시 저장하세요.',
+      'formation.busy': '전투가 끝나면 전술 배치를 저장하거나 불러올 수 있어요.',
+      'formation.saveA': 'A 저장', 'formation.useA': 'A 배치', 'formation.saveB': 'B 저장', 'formation.useB': 'B 배치',
+      'formation.changed': '다시 저장', 'formation.saved': '배치 {slot} 저장 완료', 'formation.restored': '배치 {slot} 적용 완료',
+      'formation.invalid': '등불이 바뀌었거나 전투 중이에요. 적이 없을 때 다시 저장하세요.',
+      'goal.summon': '첫 목표 · 등불을 소환하면 빈 칸에 바로 놓여요',
+      'goal.wave': '준비 완료 · 웨이브 시작을 눌러 첫 보상을 모아요',
+      'goal.defend': '웨이브 {n}을 지키고 등불을 키워요',
       'app.title': '등불 정원', 'app.sub': 'Lantern Garden',
       'app.desc': '등불을 뽑고, 합치고, 끝없이 키워서 밤의 정원을 지키는 랜덤 디펜스',
       'lang.toggle': 'EN', 'lang.name': '한국어', 'lang.switched': '한국어로 바꿨어요',
@@ -116,6 +127,17 @@
       'close': '닫기', 'back': '뒤로', 'locked': '잠김'
     },
     en: {
+      'goal.place': 'Choose a lantern from your hand and place it on an empty tile', 'goal.twin': 'Summon one more matching lantern', 'goal.merge': 'Use Merge to upgrade the pair',
+      'goal.clear': 'Wave {n} cleared', 'goal.next': 'Next enemy: {enemy}',
+      'drag.swapPreview': 'Swap with {name}', 'drag.movePreview': 'Move to an empty tile', 'drag.more': 'More path segments in range: {a} → {b}', 'drag.count': 'Path segments in range: {a} → {b}',
+      'formation.title': 'Tactical layouts A / B', 'formation.hint': 'Save between waves, try a new layout, then restore in one tap. Save again after merging or selling lanterns.',
+      'formation.busy': 'Save or restore your tactical layout after the battle ends.',
+      'formation.saveA': 'Save A', 'formation.useA': 'Place A', 'formation.saveB': 'Save B', 'formation.useB': 'Place B',
+      'formation.changed': 'Save again', 'formation.saved': 'Layout {slot} saved', 'formation.restored': 'Layout {slot} restored',
+      'formation.invalid': 'Lanterns changed or battle is active. Save again between waves.',
+      'goal.summon': 'First goal · summon a lantern onto an empty tile',
+      'goal.wave': 'Ready · start the wave and earn your first reward',
+      'goal.defend': 'Defend wave {n} and grow your lanterns',
       'app.title': 'Lantern Garden', 'app.sub': '등불 정원',
       'app.desc': 'A cozy random defense: summon lanterns, merge them, and grow them forever to guard the night garden',
       'lang.toggle': '한', 'lang.name': 'English', 'lang.switched': 'Switched to English',

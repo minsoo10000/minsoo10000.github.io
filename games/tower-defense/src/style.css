@@ -449,3 +449,10 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   .ph .preview .foe.twist { padding: 2px 8px; font-size: 12px; }
 }
 .foe.more { padding: 3px 9px; font-size: 13px; color: var(--muted); }
+/* Readable goal without blocking the board or its tutorial. */
+.nextGoal{flex:none;padding:5px 10px;font-size:12px;line-height:1.4;color:#ffe4ac;background:#203332;overflow-wrap:anywhere}
+#hud .iconbtn{width:44px;height:44px;min-width:44px;min-height:44px}
+@media(max-width:440px){#hud{flex-wrap:wrap;gap:4px}#hud .stagetag{margin-left:auto}#hud .sp{display:none}}
+
+.dragPreview{position:absolute;left:8px;right:8px;top:5px;z-index:4;pointer-events:none;background:#182d28ee;color:#fff1c9;border-radius:8px;padding:5px 8px;font-size:12px;line-height:1.35;text-align:center;overflow-wrap:anywhere}
+.formationPanel{flex:none;border:1px solid var(--line);border-radius:12px;padding:0 8px;margin:4px 8px;color:var(--text)}.formationPanel summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:13px}.formationHint{font-size:12px;line-height:1.4;margin:2px 0 8px;color:#c7d9d0}.formationRow{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}.formationRow button{min-height:44px;padding:5px;font-size:12px;border-radius:8px;background:#28473d;color:#fff;border:1px solid #56776a}.formationRow button:disabled{opacity:.45}

@@ -351,3 +351,4 @@ body.calm .chestBox .rays, body.calm .campSvg .tw, body.calm .campSvg .flick, bo
 .bub.call { box-shadow: 0 3px 0 #24170f, 0 0 0 2.5px #ffd36b, 0 0 14px rgba(255, 211, 107, .75); animation: breathe 2.2s ease-in-out infinite; }
 body.calm .bub.call { animation: none; }
 @media (prefers-reduced-motion: reduce) { .bub.call { animation: none; } }
+.nextGoal{padding:7px 12px;font-size:13px;line-height:1.4;color:#ffe0a6;overflow-wrap:anywhere}.round{min-width:44px;min-height:44px}

@@ -10,6 +10,11 @@
 
   var STR = {
     ko: {
+      'train.preview': '총 {n}회 · {name} 중심 · 전투력 {p} → {q}',
+      'train.result': '{n}회 강화 · 전투력 {p} → {q}',
+      'train.return': '계속한 뒤 모두 키우기: {n}회 가능 · 전투력 {p} → {q}',
+      'goal.upgrade': '다음 성장 · {name} Lv {lv}까지 금화 {gold} 더',
+      'goal.daily': '오늘의 목표 · 원정대가 쓰러지기 전까지 더 멀리',
       'home.boost': '지금 돌아가면 모두 ×{x} 강해져요', 'home.road': '돌아온 뒤 {s}까지는 한 번에 지나가요 (기억의 길)',
       'home.wall': '보스마다 높은 벽이 있어요. 벽에 막히면 귀환이 벽을 넘게 해 줘요', 'home.unlock': '다음 귀환 선물: {what}',
       'home.night': '{name}의 밤 모습', 'home.fit': '의상 「{name}」', 'home.bonusX': '영원한 힘 ×{a} → ×{b}',
@@ -137,6 +142,11 @@
       'dur.d': '{n}일', 'dur.h': '{n}시간', 'dur.m': '{n}분', 'dur.s': '{n}초'
     },
     en: {
+      'train.preview': '{n} levels · mainly {name} · Power {p} → {q}',
+      'train.result': '{n} levels bought · Power {p} → {q}',
+      'train.return': 'After Continue, Grow everyone: {n} levels available · Power {p} → {q}',
+      'goal.upgrade': 'Next upgrade · {name} Lv {lv}, {gold} more gold',
+      'goal.daily': 'Today’s goal · see how far your company can go',
       'app.title': 'Campfire Company',
 
       'home.boost': 'Head home now and everyone gets ×{x} stronger', 'home.road': 'After that, stages up to {s} go by in one wave (the remembered road)',
