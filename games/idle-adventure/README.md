@@ -35,6 +35,10 @@
 - 생김새: 동료마다 다른 머리 장식(투구, 도토리 모자, 깃털, 뿔, 혜성, 구름…)과 체격(바위는 크고 별똥은 작다).
 - 전투: 기술을 쓰면 머리 위에 기술 이름과 등급이 동료 색으로 뜨고, 기술마다 다른 연출(방어막, 낙하 별, 물결, 땅울림 고리, 기절한 적 위 z z, 표식 빛, 끌어당김 고리, 반딧불·바람·새싹 효과). 화면은 흔들리지 않고, 차분한 화면 설정에서는 계속 움직이는 효과를 끈다.
 
+## 창 닫기 (2.1.1)
+- 모든 창 위쪽 오른쪽에 ✕가 있고, 창을 아래로 내려도 그 자리에 붙어 있다. 창 바깥 어두운 곳 누르기, Escape, 휴대폰 뒤로 가기로도 닫힌다(동료·장비 창은 동료 목록으로 돌아간다).
+- 창 높이는 vh가 아니라 지금 보이는 화면 기준이라 아이폰 Safari 주소창이 있어도 창 윗부분이 화면 밖으로 밀리지 않는다.
+
 ## 귀환 (별빛)
 - 20단계부터 원정대를 집으로 보낼 수 있다. 레벨·금화·이번 원정 단계는 처음부터, 동료·장비·야영지·불씨·기록·별은 그대로. 별빛 1당 모두 영구히 +4%. 두 번 눌러 확인.
 
@@ -61,12 +65,12 @@
 - src/ads.js 광고 자리, src/audio.js 합성 소리, src/render.js 캔버스 그림, src/ui.js 화면
 - tools/build.js src를 합쳐 index.html 생성 (`--check`는 최신인지 확인)
 - tools/bot.js 진행 속도 봇 (`--hours N` 계속 켜 둔 경우, `--home` 막히면 귀환, `--idle` 하루 세 번 들르는 경우, `--fit` 필요한 힘 곡선 맞추기)
-- tests/logic.test.js 규칙·별·귀환·자리 비운 동안·저장, tests/i18n.test.js 두 언어 키 짝·빠진 글자, tests/ads.test.js 광고 꺼짐·시점, tests/extreme.test.js 아주 큰 값, tests/render.test.js 동료 20명 머리 장식·기술 연출을 엄격한 가짜 캔버스로 그려 보기, tests/smoke-ui.js 가짜 화면에서 실제 index.html 돌려 보기
+- tests/logic.test.js 규칙·별·귀환·자리 비운 동안·저장, tests/i18n.test.js 두 언어 키 짝·빠진 글자, tests/ads.test.js 광고 꺼짐·시점, tests/extreme.test.js 아주 큰 값, tests/render.test.js 동료 20명 머리 장식·기술 연출을 엄격한 가짜 캔버스로 그려 보기, tests/panels.test.js 모든 창을 열고 ✕·바깥 누르기·Escape·뒤로 가기로 닫아 보기와 375×667·390×844 화면에서 긴 창의 ✕가 화면 안에 있는지 CSS 규칙으로 계산, tests/smoke-ui.js 가짜 화면에서 실제 index.html 돌려 보기
 
 ## 명령
 ```
 node tools/build.js
-npm test        # build --check, logic, i18n, ads, extreme, render, smoke
+npm test        # build --check, logic, i18n, ads, extreme, render, panels, smoke
 node tools/bot.js --hours 30
 node tools/bot.js --hours 30 --home
 node tools/bot.js --idle
