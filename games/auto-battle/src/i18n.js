@@ -1,0 +1,355 @@
+/* 모닥불 지킴이 / Ember Keeper — words in Korean and English.
+ * The language comes from the browser (Korean -> ko, anything else -> en) unless the player picked one; the pick is kept
+ * under 'gamebox:lang', shared with the 작은 게임 상자 hub so one choice covers every game.
+ * Game data (skills, relics, foes ...) keeps its Korean words in engine.js; the English ones live here, keyed by id.
+ * tests/logic.test.js fails if any key is missing in either language.
+ */
+(function (root) {
+  'use strict';
+  var EK = root.EK || (typeof require === 'function' ? require('./engine.js') : null);
+  var LANG_KEY = 'gamebox:lang', LANGS = ['ko', 'en'];
+
+  // ------------------------------------------------------------------ English names for game data
+  var EN = {
+    hero: {
+      k: ['Dawn Flame', 'Starts with Light Arrow. A little sturdier.'],
+      m: ['Moss Flame', 'Starts with Ember Burst. Area +10%.'],
+      l: ['Lantern Flame', 'Starts with Circling Lanterns. Slowly burns back up.'],
+      s: ['Storm Flame', 'Starts with Chain Lightning. Crit +8%.'],
+      t: ['Thorn Flame', 'Starts with Thorn Traps. Armor +1.']
+    },
+    sk: {
+      bolt: ['Light Arrow', ['Shoots light arrows at the nearest foe', 'Arrow damage +4', 'One more arrow', 'Damage +4, shoots faster', 'One more arrow']],
+      orbit: ['Circling Lanterns', ['Two lanterns circle you and bonk whatever they touch', 'Lantern damage +3', 'One more lantern', 'Damage +3, spins faster', 'One more lantern']],
+      nova: ['Ember Burst', ['Every 3 s embers burst and push nearby foes back', 'More damage and range', 'Bursts more often', 'More damage and range', 'More often, and harder']],
+      chain: ['Chain Lightning', ['Lightning hops between foes 3 times', '1 more hop, damage +5', '1 more hop, and more often', '1 more hop, damage +5', '1 more hop, and more often']],
+      frost: ['Frost Ring', ['Foes near you slow down and slowly freeze', 'The ring grows wider', 'Slower and stingier', 'The ring grows wider', 'Slower and stingier']],
+      mortar: ['Pebble Toss', ['Lobs stones where foes bunch up', 'Damage +10', 'Throws more often', 'Damage +10, bigger splash', 'One more stone']],
+      thorn: ['Thorn Traps', ['Drops thorn traps on the paths foes take', 'Damage +2, lasts longer', 'Drops them more often', 'Damage +2, wider', 'More often, lasts longer']],
+      armor: ['Sturdy Armor', ['Fire HP +15, armor +1', 'Fire HP +15, armor +1', 'Fire HP +15, armor +1', 'Fire HP +15, armor +1', 'Fire HP +15, armor +1']],
+      haste: ['Quick Hands', ['All skill cooldowns -8%', 'Cooldowns -8% more', 'Cooldowns -8% more', 'Cooldowns -8% more', 'Cooldowns -8% more']],
+      might: ['Sharp Edge', ['All damage +12%', 'Damage +12% more', 'Damage +12% more', 'Damage +12% more', 'Damage +12% more']],
+      wisdom: ['Insight', ['XP +15%', 'XP +15% more', 'XP +15% more', 'XP +15% more', 'XP +15% more']],
+      regen: ['Warm Breath', ['The fire heals 0.5 every second', 'Healing +0.5', 'Healing +0.5', 'Healing +0.5', 'Healing +0.5']],
+      luck: ['Lucky Star', ['Crit chance +6% (double damage)', 'Crit +6%', 'Crit +6%', 'Crit +6%', 'Crit +6%']],
+      area: ['Wide Glow', ['All ranges +12%', 'Range +12% more', 'Range +12% more', 'Range +12% more', 'Range +12% more']],
+      hunter: ['Hunter', ['Gold +20%, and foes drop gold more often', 'Gold +20%', 'Gold +20%', 'Gold +20%', 'Gold +20%']]
+    },
+    relic: {
+      feather: ['Phoenix Feather', 'One more revive'], star: ['Star Shard', 'All damage +15%'], shell: ['Turtle Shell', 'Damage taken -20%'],
+      boots: ['Wind Boots', 'All cooldowns -10%'], purse: ['Golden Purse', 'Gold +50%'], bonfire: ['Great Bonfire', 'Fire HP +40 and a full heal'],
+      map: ['Old Map', 'Shows 4 choices from now on'], frostheart: ['Frost Heart', 'Every foe is 15% slower'], crown: ['Ember Crown', 'Burst cooldown -40%, double damage'],
+      lens: ['Crystal Lens', 'Crit chance +10%'], seed: ['Seed of Wisdom', 'XP +25%']
+    },
+    foe: {
+      rat: ['Shadow Rat', 'Quick and frail. Comes in packs.'], slime: ['Moss Blob', 'Slow, but a little tough.'], bat: ['Night Bat', 'Flutters in on a wobble.'],
+      beetle: ['Horn Beetle', 'Draws a line on the ground and charges the fire. A burst breaks it.'],
+      wisp: ['Will-o\'-Wisp', 'Throws embers at the fire from afar.'],
+      golem: ['Rock Lump', 'Very tough. When it draws a circle, a burst breaks it.']
+    },
+    boss: {
+      toad: ['Bog Toad King', 'Marks where it will land with a circle. A burst breaks it.'],
+      crow: ['Shadow Crow', 'Fans out feathers and calls in bats.'],
+      guard: ['Stone Warden', 'Comes close, draws a big circle and slams the ground.'],
+      witch: ['Frost Witch', 'Draws ice circles, and a cold wind briefly slows your skills.'],
+      drake: ['Cinder Drake', 'Sprays embers wide and leaps onto circled spots.']
+    },
+    syn: {
+      pierce: ['Piercing Light', 'Light arrows pass through 2 more foes'], bigorb: ['Big Lantern', 'One more lantern, circling wider'],
+      icefire: ['Icefire', 'Ember Burst briefly freezes foes, and frozen foes take 30% more'], storm: ['Storm Chain', 'Lightning hops 2 more times, crit +10%'],
+      barrage: ['Barrage', 'Throws one more stone'], rime: ['Rime Thorns', 'Foes on thorn traps nearly stop'],
+      hearth: ['Hearth Hug', 'The fire heals 30% after each wave, armor +2'], zap: ['Zap Arrow', 'Arrow hits spark lightning to a neighbor'],
+      flamelamp: ['Flame Lantern', 'Lanterns pop in small blasts when they hit'], golden: ['Golden Touch', 'Crit kills drop one more coin'],
+      spikeshell: ['Spike Shell', 'Stones leave thorn traps where they land'], insight: ['Eureka', 'Rerolls +2']
+    },
+    place: ['Forest Edge', 'Mossy Bog', 'Moonlit Ruins', 'Frost Hills', 'Ash Mountain'],
+    camp: {
+      d: ['Sharp Blades', 'All damage +15%'], h: ['Thick Logs', 'Fire HP +15'], x: ['Study', 'XP +10%'], g: ['Gold Pouch', 'Gold +12%'],
+      f: ['Quick Spark', 'Burst cooldown -8%'], b: ['Fire\'s Breath', 'More fire when it flares back up'], r: ['Reroll', '+1 reroll every stage'],
+      s: ['Head Start', 'Pick one more skill when a journey begins']
+    },
+    filler: {
+      ember: ['Add Embers', 'All damage +8% (stacks forever)'], grow: ['Grow the Fire', 'Fire HP +15 (stacks forever)'],
+      heal: ['Dry Kindling', 'Heal the fire 30%'], coins: ['Little Coin Sack', 'Gold +12']
+    },
+    evo: { bolt: 'Starlight Lance', orbit: 'Sunflower Lanterns', nova: 'Little Sun', chain: 'Thunder Crown', frost: 'Winter Heart', mortar: 'Meteor Shower', thorn: 'Bramble Wood' }
+  };
+
+  // ------------------------------------------------------------------ words on screen
+  // {a}, {b} ... are filled in by t(key, {a: ...}). Keep both languages side by side.
+  var S = {
+    'title': ['모닥불 지킴이', 'Ember Keeper'],
+    'tag': ['내가 모닥불, 싸움은 불꽃이 알아서', 'You are the campfire. It fights on its own.'],
+    'meta.desc': ['모닥불 지킴이: 내가 모닥불이 되어 사방에서 오는 적을 알아서 태우는 느긋한 자동 전투. 레벨이 오를 때마다 기술을 골라 끝없이 커져요.', 'Ember Keeper: a relaxed auto-battler where you are the campfire. It burns foes from every side on its own; pick a skill at every level up and grow without end.'],
+    'play.start': ['시작', 'Play'],
+    'play.continue': ['이어 하기', 'Continue'],
+    'play.journey': ['이어 가기', 'Keep going'],
+    'play.sub.first': ['한 번 누르면 바로 시작해요', 'One tap and you\'re in'],
+    'play.sub.new': ['1-1부터 · {a}', 'From 1-1 · {a}'],
+    'map.endlessPage': ['끝없는 길 {a}–{b}', 'Endless Road {a}–{b}'],
+    'ad.label': ['광고', 'Ad'],
+    'set.lang.ko': ['한국어', '한국어'], 'set.lang.en': ['English', 'English'],
+    'btn.newJourney': ['처음부터 새 여정', 'Start a fresh journey'],
+    'btn.newJourneyArm': ['한 번 더 누르면 1-1부터 다시 가요', 'Tap again to restart from 1-1'],
+    'ic.camp': ['야영지', 'Camp'], 'ic.codex': ['도감', 'Book'], 'ic.daily': ['오늘', 'Daily'], 'ic.settings': ['설정', 'Settings'],
+    'chip.best': ['최고 {a}', 'Best {a}'],
+    'chip.bestNone': ['첫 여정', 'First trip'],
+    'chip.mastery': ['숙련 {a}', 'Mastery {a}'],
+    'map.title': ['여정 지도', 'Journey map'],
+    'map.prev': ['앞 장', 'Previous'], 'map.next': ['다음 장', 'Next'], 'map.aria': ['스테이지 지도', 'Stage map'],
+    'map.chapter': ['{a}장 · {b}', 'Ch. {a} · {b}'],
+    'map.endless': ['끝없는 길 {a}', 'Endless Road {a}'],
+    'map.stars': ['★ {a}/{b} · 보스 {c}', '★ {a}/{b} · Boss: {c}'],
+    'map.node.open': [', 별 {a}개', ', {a} stars'], 'map.node.lock': [', 잠김', ', locked'],
+    'map.tip.open': ['{a} · 별 {b}개{c} · 여정은 차례대로 가요', '{a} · {b} stars{c} · journeys go in order'],
+    'map.tip.best': [' · 최고 {a}점', ' · best {a}'],
+    'map.tip.lock': ['여정에서 앞 스테이지를 지키면 갈 수 있어요', 'Keep the stage before it on a journey to get here'],
+    'journey.now': ['{a}번째 여정 · 지금 {b}{c}', 'Journey {a} · now at {b}{c}'],
+    'journey.lv': [' · 레벨 {a}', ' · Lv {a}'],
+    'journey.last': ['지난 여정 {a}', 'Last journey: {a}'],
+    'journey.lastTo': ['{a}까지', 'reached {a}'],
+    'journey.lastNone': ['1-1에서 멈춤', 'stopped at 1-1'],
+    'journey.farthest': [' · 가장 멀리 {a}', ' · farthest {a}'],
+    'journey.hint': ['불이 꺼지면 1-1부터 다시 가요. 야영지와 별은 남아요.', 'If the fire goes out you start again at 1-1. Camp and stars stay.'],
+    'hero.title': ['불꽃', 'Flame'],
+    'hero.locked': ['{a}장 보스를 물리치면 열려요', 'Beat the chapter {a} boss to unlock'],
+    'hero.journeyLock': ['불꽃은 새 여정을 시작할 때 고를 수 있어요', 'You can pick a flame when a new journey starts'],
+    'daily.title': ['오늘의 모닥불', 'Today\'s Campfire'],
+    'daily.best': ['오늘 최고 {a}점 · {b}번 함', 'Best today {a} · {b} tries'],
+    'daily.info': ['{a} · {b}', '{a} · {b}'],
+    'hub.back': ['작은 게임 상자로 돌아가기', 'Back to the Little Game Box'],
+    'stage.boss': [' 보스', ' Boss'],
+    'banner.lv': [' · 레벨 {a} · 모닥불 {b}%', ' · Lv {a} · fire {b}%'],
+    'resume.fail': ['이어 할 판을 찾지 못해 새로 시작해요', 'Couldn\'t find the saved run, so starting fresh'],
+    'resume.ok': ['이어서 해요', 'Picking up where you left off'],
+    'newJourney.toast': ['새 여정이에요. 1-1부터 가요', 'Fresh journey. Off to 1-1'],
+    'wave.boss': ['마지막 웨이브', 'Final wave'],
+    'wave.bossSub': ['{a} 다가와요', '{a} is coming'],
+    'wave.n': ['웨이브 {a}', 'Wave {a}'],
+    'wave.elite': ['빛나는 강한 적이 섞여 와요', 'Glowing tough foes are mixed in'],
+    'syn.toast': ['짝 효과: {a} · {b}', 'Combo: {a} · {b}'],
+    'revive': ['모닥불이 다시 타올랐어요', 'The fire flared back up'],
+    'revive.sub': ['한 번 더 지킬 수 있어요', 'You get one more go'],
+    'chest.drop': ['보물 상자! 웨이브가 끝나면 열어요', 'A treasure chest! It opens after the wave'],
+    'chill': ['찬 바람에 기술이 잠깐 느려져요', 'A cold wind slows your skills for a moment'],
+    'hud.prep': ['준비', 'Get ready'],
+    'hud.wave': ['웨이브 {a}/{b}', 'Wave {a}/{b}'],
+    'hud.fire': ['모닥불 {a} / {b}', 'Fire {a} / {b}'],
+    'hud.auto.on': ['자동 켜짐', 'Auto on'], 'hud.auto.off': ['자동 꺼짐', 'Auto off'],
+    'hud.pause': ['쉬기', 'Pause'], 'hud.log': ['장작', 'Log'], 'hud.flare': ['폭발', 'Burst'],
+    'hud.canvas': ['싸움터. 가운데 모닥불이 나예요. 알아서 싸우니 누를 곳은 아래 버튼 두 개뿐이에요.', 'The battlefield. You are the campfire in the middle. It fights on its own; the two buttons below are all you press.'],
+    'flare.auto': ['자동이 켜져 있어서 폭발이 알아서 터져요', 'Auto is on, so the burst goes off by itself'],
+    'flare.wait': ['폭발이 다시 모이는 중이에요', 'The burst is still charging'],
+    'log.auto': ['자동이 켜져 있어서 장작도 알아서 넣어요', 'Auto is on, so logs go in by themselves'],
+    'log.wait': ['장작을 말리는 중이에요', 'The log is still drying'],
+    'log.full': ['모닥불이 이미 활활 타요', 'The fire is already roaring'],
+    'auto.on': ['폭발과 장작을 알아서 써요', 'Burst and logs now go by themselves'],
+    'auto.off': ['폭발과 장작을 직접 눌러요', 'You press burst and logs yourself'],
+    'pause.title': ['잠깐 쉬어요', 'Taking a breather'],
+    'pause.sub': ['지금 판은 저장돼요. 창을 닫아도 이어서 할 수 있어요.', 'This run is saved. Close the page any time and pick it up later.'],
+    'pause.resume': ['계속', 'Keep going'], 'pause.home': ['처음 화면으로', 'Back to title'],
+    'pause.endJourney': ['여기서 여정 끝내기', 'End this journey here'],
+    'pause.endRun': ['이번 판 마치기', 'End this run'],
+    'pause.endArm': ['한 번 더 누르면 여정이 끝나요 (1-1부터)', 'Tap again to end the journey (back to 1-1)'],
+    'offer.chest': ['보물 상자!', 'Treasure chest!'],
+    'offer.chestSub': ['무엇이 나올까요?', 'What\'s inside?'],
+    'offer.chestSub1': ['보상 1개', '1 reward'],
+    'offer.chestSubN': ['보상 {a}개!', '{a} rewards!'],
+    'offer.chestTake': ['받기', 'Take it all'],
+    'offer.relic': ['유물을 골라요', 'Pick a relic'],
+    'offer.relicSub': ['유물을 하나 고르세요. 이번 여정 내내 함께해요.', 'Pick one relic. It stays with you all journey.'],
+    'offer.prep': ['출발 준비', 'Ready to go'],
+    'offer.prepSub': ['앞 스테이지에서 익힌 기술을 골라요.', 'Pick the skills you learned on the way.'],
+    'offer.lvl': ['레벨이 올랐어요', 'Level up!'],
+    'offer.lvlSub': ['하나를 고르세요.', 'Pick one.'],
+    'offer.more': [' 이어서 {a}번 더 골라요.', ' {a} more to pick after this.'],
+    'offer.reroll': ['다시 뽑기', 'Reroll'], 'offer.build': ['지금 기술', 'My build'],
+    'offer.relicTag': ['유물', 'Relic'],
+    'offer.new.w': ['새 공격', 'New attack'], 'offer.new.p': ['새 강화', 'New boost'],
+    'offer.lvUp': ['Lv {a} → {b}', 'Lv {a} → {b}'],
+    'offer.synDone': ['짝 효과 완성: {a}', 'Completes combo: {a}'],
+    'offer.synWith': ['짝 효과 {b} · {a}도 Lv {c}면 완성', 'Combo {b} · needs {a} at Lv {c} too'],
+    'offer.evoHint': ['진화할 수 있어요! 상자에서 나와요', 'Ready to evolve! It comes from a chest'],
+    'rw.E': ['진화! {a} → {b}', 'Evolved! {a} → {b}'],
+    'rw.R': ['유물 하나 고르기', 'Pick a relic'],
+    'rw.L': ['{a} +1레벨', '{a} +1 level'],
+    'rw.G': ['금화 +{a}', '+{a} gold'],
+    'rw.H': ['모닥불 30% 회복', 'Fire heals 30%'],
+    'evolve.banner': ['진화!', 'Evolved!'],
+    'build.syn': ['짝 효과: {a}', 'Combos: {a}'], 'build.rel': ['유물: {a}', 'Relics: {a}'],
+    'build.line': ['모닥불 {a}/{b} · 다시 뽑기 {c} · 다시 타오르기 {d}', 'Fire {a}/{b} · rerolls {c} · revives {d}'],
+    'build.evo': ['진화', 'evolved'],
+    'res.win': ['모닥불을 지켰어요', 'You kept the fire!'],
+    'res.quit': ['여기까지 했어요', 'That\'s where you stopped'],
+    'res.lose': ['불이 꺼졌지만 괜찮아요', 'The fire went out, and that\'s okay'],
+    'res.points': ['점', 'points'], 'res.gold': ['금화', 'gold'],
+    'res.stats': ['웨이브 {a}/{b} · 쓰러뜨린 적 {c} · 레벨 {d} · {e}분 {f}초', 'Wave {a}/{b} · foes beaten {c} · Lv {d} · {e}m {f}s'],
+    'res.chBeat': ['친구 기록 {a}점을 넘었어요!', 'You beat your friend\'s {a}!'],
+    'res.chShort': ['친구 기록 {a}점까지 {b}점 남았어요. 도전 판은 금화와 진행에 들어가지 않아요.', '{b} short of your friend\'s {a}. Challenge runs don\'t count toward gold or progress.'],
+    'res.chapter': ['{a}장을 모두 지켰어요! 다음 장이 열렸어요.', 'Chapter {a} cleared! The next one is open.'],
+    'res.all40': ['40 스테이지를 모두 지켰어요! 이제 끝없는 길이 이어져요.', 'All 40 stages kept! The Endless Road goes on from here.'],
+    'res.stars': ['새 별 {a}개 · 금화 +{b}', '{a} new stars · +{b} gold'],
+    'res.hero': ['새 불꽃: {a} · {b}', 'New flame: {a} · {b}'],
+    'res.codex': ['도감에 새로 올랐어요: {a}', 'New in your book: {a}'],
+    'res.codexMore': [' 외 {a}', ' and {a} more'],
+    'res.dailyBest': ['오늘의 모닥불 최고 기록이에요.', 'Your best Daily today.'],
+    'res.stageBest': ['이 스테이지 최고 기록이에요.', 'Your best on this stage.'],
+    'res.journeyDone': ['40 스테이지 여정을 마쳤어요! 여정은 끝없는 길로 계속 이어져요.', 'You finished all 40 stages! The journey keeps going down the Endless Road.'],
+    'res.journeyEnd': ['이번 여정은 {a}. 다음 여정은 1-1부터 가고, 야영지와 별은 그대로예요.', 'This journey {a}. The next starts at 1-1; your camp and stars stay.'],
+    'res.journeyTo': ['{a}까지 지켰어요', 'reached {a}'],
+    'res.journeyNone': ['1-1에서 멈췄어요', 'stopped at 1-1'],
+    'res.journeyFar': [' (가장 멀리 간 여정은 {a})', ' (your farthest: {a})'],
+    'res.journeyNext': ['다음은 {b}. 레벨 {a}, 기술과 유물을 그대로 들고 가요. 쉬는 동안 모닥불이 {c}% 되살아나요.', 'Next up: {b}. You keep Lv {a}, your skills and relics. The fire recovers {c}% while you rest.'],
+    'res.mastery': ['숙련 레벨 {a}! 다음 여정부터 피해와 모닥불이 더 강해요.', 'Mastery {a}! Damage and fire are stronger from your next journey.'],
+    'res.nearBoss': ['보스 체력이 {a}% 남았었어요. 거의 다 왔어요.', 'The boss had {a}% left. So close!'],
+    'res.nearWave': ['마지막 웨이브까지 {a}개 남았었어요.', '{a} waves from the end.'],
+    'res.nearCamp': ['야영지에서 올릴 수 있어요: {a}', 'Ready to upgrade at camp: {a}'],
+    'res.star1': ['모닥불 지키기', 'Keep the fire'], 'res.star2': ['다시 타오르기를 쓰지 않기', 'No revives'], 'res.star3': ['모닥불이 절반보다 적게 다치기', 'Fire loses less than half'],
+    'res.next': ['다음 스테이지 · {a}', 'Next stage · {a}'],
+    'res.newJourney': ['새 여정 · 1-1', 'New journey · 1-1'],
+    'res.again': ['다시 하기', 'Play again'],
+    'res.camp': ['야영지', 'Camp'], 'res.share': ['기록 공유', 'Share'], 'res.home': ['처음으로', 'Title'],
+    'share.msg': ['모닥불 지킴이 {a} · {b}점 · 같은 판으로 도전해 보세요: {c}', 'Ember Keeper {a} · {b} points · try the same run: {c}'],
+    'share.done': ['링크를 복사했어요. 친구가 열면 같은 판으로 도전하고 기록도 확인할 수 있어요.', 'Link copied. Your friend can play the exact same run and check your score.'],
+    'camp.title': ['야영지', 'Camp'],
+    'camp.sub': ['금화로 모닥불을 키워요. 끝없이 올릴 수 있어요. 여정 중에 올린 것은 다음 여정부터 함께해요.', 'Spend gold to grow stronger. No limits. Upgrades bought mid-journey kick in next journey.'],
+    'camp.gold': ['금화', 'Gold'],
+    'camp.lv': ['Lv {a}', 'Lv {a}'],
+    'camp.buy': ['{a} 금화', '{a} gold'],
+    'camp.bought': ['올렸어요: {a} Lv {b}', 'Upgraded: {a} Lv {b}'],
+    'camp.mastery': ['숙련', 'Mastery'],
+    'camp.masteryD': ['여정에서 스테이지를 지킬 때마다 올라요. 레벨마다 피해와 모닥불 +3%. 다음 레벨까지 {a}', 'Grows each time you keep a stage on a journey. +3% damage and fire per level. {a} to next level'],
+    'camp.revive': ['다시 타오를 때 모닥불 {a}%', 'Revives with {a}% fire'],
+    'close': ['닫기', 'Close'],
+    'codex.title': ['도감', 'Book'],
+    'codex.sk': ['기술', 'Skills'], 'codex.syn': ['짝 효과', 'Combos'], 'codex.rel': ['유물', 'Relics'], 'codex.foe': ['적', 'Foes'],
+    'codex.w': ['공격', 'attack'], 'codex.p': ['강화', 'boost'],
+    'codex.synNeed': ['{a} + {b} (둘 다 Lv {c})', '{a} + {b} (both Lv {c})'],
+    'codex.evo': ['진화: {a} (Lv {b} + 짝 효과, 상자에서)', 'Evolves into {a} (Lv {b} + its combo, from a chest)'],
+    'codex.relHidden': ['강한 적과 보스가 남긴 보물 상자에서 나와요', 'Found in chests from tough foes and bosses'],
+    'codex.boss': ['보스', 'boss'], 'codex.unseen': ['아직 만나지 않았어요', 'Not met yet'],
+    'set.title': ['설정', 'Settings'],
+    'set.sound': ['소리', 'Sound'], 'set.vib': ['진동 (되는 기기만)', 'Vibration (where supported)'], 'set.nums': ['피해 숫자 보기', 'Show damage numbers'],
+    'set.auto': ['폭발과 장작 자동으로 쓰기', 'Use burst and logs automatically'],
+    'set.lang': ['언어', 'Language'],
+    'set.backup': ['기록 옮기기', 'Move your save'],
+    'set.export': ['백업 파일 저장', 'Save a backup file'], 'set.import': ['백업 불러오기', 'Load a backup'],
+    'set.tut': ['도움말 보기', 'How to play'],
+    'set.verify': ['기록 코드 확인', 'Check a score code'],
+    'set.stats': ['지금까지 {a}판 · 지킨 판 {b} · 쓰러뜨린 적 {c} · 모은 금화 {d}', '{a} runs · {b} kept · {c} foes beaten · {d} gold earned'],
+    'backup.saved': ['백업 파일을 저장했어요.', 'Backup saved.'],
+    'backup.fail': ['이 기기에서는 파일을 저장하지 못했어요.', 'Couldn\'t save a file on this device.'],
+    'backup.bad': ['이 파일에서 모닥불 지킴이 기록을 찾지 못했어요.', 'No Ember Keeper save in that file.'],
+    'backup.ok': ['되살렸어요. 금화 {a}, 스테이지 {b}.', 'Restored. {a} gold, farthest stage {b}.'],
+    'verify.title': ['기록 확인', 'Check a score'],
+    'verify.sub': ['친구가 보낸 기록 코드를 붙여 넣으면, 같은 판을 처음부터 다시 돌려서 점수가 맞는지 확인해요.', 'Paste a code from a friend. The run is replayed from the start to check the score.'],
+    'verify.go': ['확인', 'Check'],
+    'verify.old': ['예전 규칙의 기록이라 지금은 다시 돌려 볼 수 없어요.', 'That code is from an older version and can\'t be replayed now.'],
+    'verify.mismatch': ['판을 다시 돌려 보니 점수가 달라요 (다시 돌린 점수 {a}점). 코드가 바뀌었을 수 있어요.', 'The replay gives a different score ({a}). The code may have been changed.'],
+    'verify.replay': ['이 코드로는 판을 끝까지 다시 돌릴 수 없어요.', 'This code can\'t be replayed to the end.'],
+    'verify.shape': ['기록 코드 모양이 아니에요.', 'That doesn\'t look like a score code.'],
+    'verify.ok': ['맞는 기록이에요. {a} · {b} · 웨이브 {c}/{d} · {e}점{f}', 'Checks out. {a} · {b} · wave {c}/{d} · {e} points{f}'],
+    'verify.won': [' · 지켰어요', ' · kept'],
+    'verify.daily': ['오늘의 모닥불({a})', 'Daily ({a})'],
+    'ch.friend': ['친구 기록', 'Friend\'s score'],
+    'ch.title': ['친구가 보낸 도전', 'A challenge from a friend'],
+    'ch.go': ['같은 판 도전', 'Play the same run'],
+    'tut.title': ['내가 모닥불이에요', 'You are the campfire'],
+    'tut.1': ['<b>가운데 모닥불이 나예요.</b> 적은 사방에서 불로 다가와요. 한 번은 다시 타오르지만, 그다음 불이 꺼지면 여정이 끝나요.', '<b>You are the campfire in the middle.</b> Foes come at you from every side. You flare back up once; after that, if the fire goes out, the journey ends.'],
+    'tut.2': ['<b>싸움은 알아서 해요.</b> 쓰러뜨린 적이 남긴 빛을 모아 레벨이 오르면, 그 자리에서 기술 3개 중 하나를 골라요.', '<b>You fight on your own.</b> Fallen foes leave light; each level up you pick 1 of 3 skills on the spot.'],
+    'tut.3': ['<b>바닥에 붉은 표시가 뜨면 큰 공격이 와요.</b> <b>폭발</b>을 누르면 표시된 공격을 모두 끊어요.', '<b>A red mark on the ground means a big attack is coming.</b> Press <b>Burst</b> to break every marked attack.'],
+    'tut.4': ['<b>폭발</b>은 둘레 적도 태우고, <b>장작</b>은 모닥불을 채워요. 자동으로 켜 두면 알아서 써요.', '<b>Burst</b> also burns foes close by, and a <b>log</b> refills the fire. Turn on Auto and both go by themselves.'],
+    'tut.5': ['<b>강한 적과 보스는 보물 상자를 남겨요.</b> 1개, 가끔 3개, 드물게 5개 보상이 나와요. Lv 5 공격 기술에 짝 효과가 있으면 상자에서 진화해요.', '<b>Tough foes and bosses drop chests.</b> One reward, sometimes 3, rarely 5. A Lv 5 attack with its combo can evolve from a chest.'],
+    'tut.6': ['<b>스테이지를 지키면 레벨과 기술을 그대로 들고 다음으로 가요.</b> 불이 꺼지면 1-1부터 새 여정. 야영지 강화와 숙련은 끝없이 남아요.', '<b>Keep a stage and carry your level and skills to the next.</b> If the fire goes out, a new journey starts at 1-1. Camp upgrades and mastery stay forever.'],
+    'tut.7': ['<b>40 스테이지 뒤에는 끝없는 길이 이어져요.</b> 기술 레벨도, 야영지도, 숙련도 끝이 없어요.', '<b>After stage 40 the Endless Road goes on.</b> Skill levels, camp and mastery have no limit either.'],
+    'tut.ok': ['알겠어요', 'Got it'],
+    'coach.1': ['싸움은 알아서 해요. 지켜보기만 해도 돼요', 'You fight on your own. Just watch'],
+    'coach.2': ['붉은 표시가 떴어요. 폭발을 누르면 끊어요', 'A marked attack! Press Burst to break it'],
+    'coach.3': ['레벨이 올랐어요. 하나 골라요', 'Level up! Pick one'],
+    'fx.block': ['끊었다!', 'Broken!'],
+    'skill.over.w': ['피해 +20% 더', 'Damage +20% more'],
+    'skill.over.wMile': ['이정표! 피해 +20%, 거기에 30% 더', 'Milestone! Damage +20%, then 30% more'],
+    'skill.over.might': ['모든 피해 +12% 더', 'All damage +12% more'], 'skill.over.wisdom': ['경험치 +15% 더', 'XP +15% more'],
+    'skill.over.hunter': ['금화 +20% 더', 'Gold +20% more'], 'skill.over.regen': ['회복 +0.5 더', 'Healing +0.5 more'],
+    'skill.over.armor': ['모닥불 체력 +15 더', 'Fire HP +15 more'], 'skill.over.other': ['모든 피해 +6% 더', 'All damage +6% more'],
+    'num.many': ['아주 많이', 'a whole lot']
+  };
+
+  var lang = 'ko';
+  function detect() {
+    var nav = root.navigator || {}, list = [].concat(nav.languages || [], nav.language || []);
+    for (var i = 0; i < list.length; i++) { var l = String(list[i] || '').toLowerCase(); if (l) return l.indexOf('ko') === 0 ? 'ko' : 'en'; }
+    return 'en';
+  }
+  function init(storage) {
+    var saved = null; try { saved = storage && storage.getItem(LANG_KEY); } catch (e) { }
+    lang = LANGS.indexOf(saved) >= 0 ? saved : detect();
+    return lang;
+  }
+  function set(l, storage) { if (LANGS.indexOf(l) < 0) return; lang = l; try { storage && storage.setItem(LANG_KEY, l); } catch (e) { } }
+  function ix() { return lang === 'ko' ? 0 : 1; }
+  function t(key, v) {
+    var e = S[key]; var s = e ? e[ix()] : key;
+    if (v) s = s.replace(/\{([a-z])\}/g, function (m, k) { return v[k] != null ? v[k] : ''; });
+    return s;
+  }
+  // big numbers: 만/억/조/경... in Korean, K/M/B/T/Qa... in English, then 1.23e60
+  var KO_U = ['', '만', '억', '조', '경', '해', '자', '양', '구', '간', '정', '재', '극'];
+  var EN_U = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc', 'Ud', 'Dd', 'Td', 'Qad', 'Qid'];
+  function commas(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function num(n) {
+    n = +n || 0; if (!isFinite(n)) return t('num.many');
+    var neg = n < 0, out; n = Math.floor(Math.abs(n));
+    var ko = lang === 'ko', step = ko ? 4 : 3, units = ko ? KO_U : EN_U, small = ko ? 1e4 : 1e5;
+    if (n < small) out = commas(n);
+    else {
+      var u = Math.floor(Math.log10(n) / step);
+      if (u >= units.length) out = n.toPrecision(3).replace('+', '');
+      else {
+        var v = n / Math.pow(10, step * u); if (v >= Math.pow(10, step)) { v /= Math.pow(10, step); u++; }
+        if (u >= units.length) out = n.toPrecision(3).replace('+', '');
+        else out = (v >= 100 ? String(Math.floor(v)) : v >= 10 ? String(Math.floor(v * 10) / 10) : String(Math.floor(v * 100) / 100)) + units[u];
+      }
+    }
+    return (neg ? '-' : '') + out;
+  }
+  // ---- game data in the current language
+  function pick(ko, en) { return lang === 'ko' ? ko : en; }
+  var nm = {
+    hero: function (id) { return pick(EK.HEROES[id].name, EN.hero[id][0]); },
+    heroD: function (id) { return pick(EK.HEROES[id].d, EN.hero[id][1]); },
+    sk: function (id) { return pick(EK.SK[id].name, EN.sk[id][0]); },
+    relic: function (id) { return pick(EK.RELICS[id].name, EN.relic[id][0]); },
+    relicD: function (id) { return pick(EK.RELICS[id].d, EN.relic[id][1]); },
+    foe: function (id) { return pick(EK.FOES[id].name, EN.foe[id][0]); },
+    foeD: function (id) { return pick(EK.FOES[id].d, EN.foe[id][1]); },
+    boss: function (id) { return pick(EK.BOSSES[id].name, EN.boss[id][0]); },
+    bossD: function (id) { return pick(EK.BOSSES[id].d, EN.boss[id][1]); },
+    syn: function (id) { var s = synDef(id); return pick(s.name, EN.syn[id][0]); },
+    synD: function (id) { var s = synDef(id); return pick(s.d, EN.syn[id][1]); },
+    place: function (ch) { return pick(EK.STAGES[ch - 1].name, EN.place[ch - 1]); },
+    camp: function (id) { return pick(campDef(id).name, EN.camp[id][0]); },
+    campD: function (id) { return pick(campDef(id).d, EN.camp[id][1]); },
+    filler: function (id) { return pick(EK.FILLERS[id].name, EN.filler[id][0]); },
+    fillerD: function (id) { return pick(EK.FILLERS[id].d, EN.filler[id][1]); },
+    evo: function (id) { return pick(EK.EVO[id].name, EN.evo[id]); }
+  };
+  function synDef(id) { for (var i = 0; i < EK.SYN.length; i++) if (EK.SYN[i].id === id) return EK.SYN[i]; return null; }
+  function campDef(id) { for (var i = 0; i < EK.CAMP.length; i++) if (EK.CAMP[i].id === id) return EK.CAMP[i]; return null; }
+  // what the next level of a skill does (level L is the one it has now; 0 means new)
+  function skillDesc(id, L) {
+    var sk = EK.SK[id];
+    if (L < EK.MAXL) return pick(sk.d[L], EN.sk[id][1][L]);
+    if (sk.kind === 'w') return t((L + 1) % 5 === 0 ? 'skill.over.wMile' : 'skill.over.w');
+    return t(S['skill.over.' + id] ? 'skill.over.' + id : 'skill.over.other');
+  }
+  // the name a weapon goes by (its evolved name once evolved)
+  function skName(st, id) { return st && st.evo && st.evo[id] ? nm.evo(id) : nm.sk(id); }
+  // stage names: "숲 가장자리 1-3" / "Forest Edge 1-3"; past 40 "끝없는 길 5" / "Endless Road 5"
+  function stageShort(no) { var i = EK.stageInfo(no); return i.endless ? t('map.endless', { a: no - EK.NSTAGES }) : i.ch + '-' + i.idx; }
+  function stageName(no) { var i = EK.stageInfo(no); return (i.endless ? stageShort(no) + ' · ' + nm.place(i.ch) : nm.place(i.ch) + ' ' + stageShort(no)) + (i.boss ? t('stage.boss') : ''); }
+
+  var api = { LANG_KEY: LANG_KEY, LANGS: LANGS, S: S, EN: EN, init: init, set: set, detect: detect, get lang() { return lang; }, t: t, num: num, nm: nm, skillDesc: skillDesc, skName: skName, stageShort: stageShort, stageName: stageName };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.EKL = api;
+})(typeof window !== 'undefined' ? window : this);

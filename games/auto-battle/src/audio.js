@@ -49,6 +49,9 @@
     nova: function () { if (gate('nova', 200)) hush(0.22, 0.07, 1100); },
     revive: function () { [0, 4, 7, 12].forEach(function (s, i) { note(Math.min(9, s / 2 | 0), 0.7, 0.1, i * 0.1); }); },
     win: function () { [0, 2, 4, 7, 9].forEach(function (s, i) { note(s, 1.0, 0.1, i * 0.13); }); },
+    // a chest: one rising note per reward as it is revealed, higher each time; 5 rewards end on a little fanfare
+    chest: function (i, n) { note(Math.min(9, 2 + i * 2), 0.32, 0.1, 0, 'triangle', 440); if (i === n - 1 && n >= 3) [4, 7, 9].forEach(function (s, k) { note(s, 0.6, 0.08, 0.12 + k * 0.09, 'sine', 660); }); },
+    evolve: function () { hush(0.5, 0.14, 1400); [0, 4, 7, 9].forEach(function (s, i) { note(s, 0.9, 0.11, 0.1 + i * 0.1, 'triangle', 330); }); },
     lose: function () { [4, 2, 0].forEach(function (s, i) { note(s, 0.9, 0.08, i * 0.18, 'triangle'); }); }
   };
 })(typeof window !== 'undefined' ? window : this);

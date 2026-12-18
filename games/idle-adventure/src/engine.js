@@ -6,8 +6,11 @@
   var D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.IAD;
   var T = 0.1;                 // seconds per tick
   var REGION_FLOORS = 10;
+  var STAGES = D.ORDER.length * REGION_FLOORS;   // 100 numbered stages, then the endless Starway
   var CHEST = 0.3;             // chance of a chest on an ordinary floor
+  var BIG = 1e300;             // every number stops growing here, so nothing turns into Infinity or NaN
   var HERO = {}; D.HEROES.forEach(function (h) { HERO[h.id] = h; });
+  var RIDX = {}; D.REGIONS.forEach(function (r, i) { RIDX[r.id] = i; });
 
   // ---------------------------------------------------------------- numbers
   function rng(seed) {
@@ -16,20 +19,40 @@
   }
   function hash() { var h = 2166136261 >>> 0, s = Array.prototype.join.call(arguments, '|'); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function HS(n) { return Math.pow(1.155, n - 1); }       // monster life
-  function AS(n) { return Math.pow(1.125, n - 1); }       // monster attack
-  function GS(n) { return Math.pow(1.10, n - 1); }        // gold
-  function IP(n) { return Math.pow(1.095, n - 1); }        // item power
-  function growth(lv) { return Math.pow(1.09, lv - 1); }
+  function sat(x) { return x !== x ? 0 : x > BIG ? BIG : x < -BIG ? -BIG : x; }
+  // base^e without overflow: stops near 1e299 so a few more multiplications still fit
+  function pw(base, e) { var l = e * Math.log(base); return l > 688 ? Math.exp(688) : Math.exp(l); }
+  function HS(n) { return pw(1.155, n - 1); }       // monster life
+  function AS(n) { return pw(1.125, n - 1); }       // monster attack
+  function GS(n) { return pw(1.10, n - 1); }        // gold
+  function IP(n) { return pw(1.095, n - 1); }       // item power
+  // companion growth: 9% a level, and every 5th level adds another 5% (the milestone)
+  function growth(lv) { return Math.exp(Math.min(688, (lv - 1) * Math.log(1.09) + Math.floor(lv / 5) * Math.log(1.05))); }
+  function msCount(lv, every) { return Math.floor(lv / every); }
+  // what changes at a milestone level (every 5): 'passive' every 50, 'skill' every 25, otherwise stats; plus a new look at 5, 10, 25, 50, 100, 200...
+  function milestone(lv) {
+    if (lv < 5 || lv % 5) return null;
+    return { lv: lv, kind: lv % 50 === 0 ? 'passive' : lv % 25 === 0 ? 'skill' : 'stats', look: lookAt(lv) !== lookAt(lv - 1) };
+  }
+  function nextMilestone(lv) { return (Math.floor(lv / 5) + 1) * 5; }
+  // 0 none, 1 scarf (5), 2 badge (10), 3 cape (25), 4 crown (50), 5 aura (100), 6+ one more aura ring every 100
+  function lookAt(lv) { return lv >= 100 ? 5 + Math.floor(lv / 100) - 1 : lv >= 50 ? 4 : lv >= 25 ? 3 : lv >= 10 ? 2 : lv >= 5 ? 1 : 0; }
 
   // ---------------------------------------------------------------- places
+  // stage n: 1..100 walk ten regions (n = 10 is a boss), 101+ is the endless Starway with a boss every 10th floor.
+  // ri is the region's index in D.REGIONS (what the save counts by); oi its place in the walking order; f the stage inside it.
   function place(n) {
-    var ri = Math.floor((n - 1) / REGION_FLOORS), f = (n - 1) % REGION_FLOORS + 1;
-    var reg = D.REGIONS[Math.min(ri, D.REGIONS.length - 1)];
-    return { n: n, ri: Math.min(ri, D.REGIONS.length - 1), f: reg.endless ? n - 60 : f, region: reg, boss: f === REGION_FLOORS };
+    if (n > STAGES) {
+      var reg = D.REGIONS[RIDX[D.ENDLESS]], f = n - STAGES, boss = f % REGION_FLOORS === 0;
+      return { n: n, ri: RIDX[D.ENDLESS], oi: D.ORDER.length, f: f, region: reg, boss: boss, endless: true,
+        bossMob: reg.bosses[Math.floor(f / REGION_FLOORS - 1) % reg.bosses.length] };
+    }
+    var oi = Math.floor((n - 1) / REGION_FLOORS), ff = (n - 1) % REGION_FLOORS + 1, id = D.ORDER[oi], r = D.REGIONS[RIDX[id]];
+    return { n: n, ri: RIDX[id], oi: oi, f: ff, region: r, boss: ff === REGION_FLOORS, endless: false, bossMob: r.boss };
   }
-  function floorName(n) { var p = place(n); return p.region.name + ' ' + p.f + '층' + (p.boss ? ' · 우두머리' : ''); }
-  function maxFloor(d) { return d.best + 1; }
+  function stageCode(n) { var p = place(n); return p.endless ? '★' + p.f : (p.oi + 1) + '-' + p.f; }
+  function regionIndex(id) { return RIDX[id]; }
+  function maxFloor(d) { return (d.runBest | 0) + 1; }
 
   // ---------------------------------------------------------------- party and stats
   function owned(d, id) { return !!d.heroes[id]; }
@@ -44,7 +67,7 @@
       else if (s.kind === 'pair') { if (roles[s.k[0]] && roles[s.k[1]]) lvl = 0; }
       else if (s.kind === 'twice') { if ((roles[s.k] || 0) >= 2) lvl = 0; }
       else if (s.kind === 'distinct') { if (Object.keys(roles).length >= s.k) lvl = 0; }
-      if (lvl >= 0) out.push({ id: s.id, name: s.name, desc: s.desc[lvl], v: s.v[lvl], lvl: lvl });
+      if (lvl >= 0) out.push({ id: s.id, syn: s, v: s.v[lvl], lvl: lvl });
     });
     return out;
   }
@@ -61,49 +84,58 @@
       if (p.regen) addMods(m, { regenAll: p.regen / 2 });
     });
     synergies(ids).forEach(function (s) { addMods(m, s.v); });
-    addMods(m, { gold: 0.1 * (d.camp.purse | 0) });
+    addMods(m, { gold: campEffect(d, 'purse') });
     if (rule) addMods(m, rule.m);
     return m;
   }
   function heroStats(d, id, ids, rule) {
     var h = HERO[id], R = D.ROLES[h.role], me = d.heroes[id] || { lv: 1, g: {} }, lv = me.lv, pm = partyMods(d, ids || [id], rule);
-    var own = {}; addMods(own, h.p);
+    // every 50 levels the companion's own gift grows by half again
+    var own = {}, pm50 = 1 + 0.5 * msCount(lv, 50), pp = {};
+    for (var pk in h.p) pp[pk] = h.p[pk] * pm50;
+    addMods(own, pp);
     var g = me.g || {}, w = g.w, a = g.a, c = g.c;
     if (c) { var o = {}; o[c.k] = c.v; addMods(own, o); }
-    var k = growth(lv) * D.TIERM[h.tier];
+    var st = starOf(d, id), k = growth(lv) * starMul(st), gm = globalMul(d);
     var hp = 60 * R.hp * k + (a ? a.v * R.hp : 0);
-    hp *= 1 + (own.hpPct || 0) + (pm.allPct || 0) + (h.role === 'tank' ? (pm.tankHp || 0) : 0);
+    hp *= (1 + (own.hpPct || 0) + (pm.allPct || 0) + (h.role === 'tank' ? (pm.tankHp || 0) : 0)) * gm;
     var atk = 10 * R.atk * k + (w ? w.v * R.atk : 0) + (c ? c.v2 * R.atk : 0);
-    atk *= 1 + (own.atkPct || 0) + (pm.atkPct || 0) + (pm.allPct || 0);
+    atk *= (1 + (own.atkPct || 0) + (pm.atkPct || 0) + (pm.allPct || 0)) * gm;
     var ranged = h.role === 'ranger' || h.role === 'mage';
-    var regen = (h.p.regen || 0) + (pm.regenAll || 0) - (h.p.regen ? h.p.regen / 2 : 0);
+    var regen = Math.min(0.05, (pp.regen || 0) + (pm.regenAll || 0) - (pp.regen ? pp.regen / 2 : 0));
     return {
-      id: id, name: h.name, role: h.role, ranged: ranged,
-      hp: Math.round(hp), atk: Math.max(1, atk), def: R.def + 0.25 * (lv - 1) + (a ? a.v2 : 0),
+      id: id, lv: lv, st: st, role: h.role, ranged: ranged,
+      hp: Math.max(1, Math.round(sat(hp))), atk: Math.max(1, sat(atk)), def: sat(R.def + 0.25 * (lv - 1) + (a ? a.v2 : 0)),
       spd: R.spd / (1 + (own.haste || 0) + (pm.haste || 0)),
       crit: clamp(0.05 + (own.crit || 0) + (pm.crit || 0), 0, 0.9), cmul: 2 + (own.cmul || 0),
       heal: Math.max(0.2, 1 + (own.heal || 0) + (pm.heal || 0)),
-      skillDmg: (own.skillDmg || 0) + (pm.skillDmg || 0), rangedDmg: ranged ? (pm.rangedDmg || 0) : 0,
+      skillDmg: (own.skillDmg || 0) + (pm.skillDmg || 0) + 0.25 * msCount(lv, 25), rangedDmg: ranged ? (pm.rangedDmg || 0) : 0,
       cdMul: Math.max(0.4, 1 - (pm.cd || 0)), dmgTaken: Math.max(0.4, 1 + (own.dmgTaken || 0) + (pm.dmgTaken || 0)),
-      execute: own.execute || 0, echo: own.echo || 0, regen: regen, revive: own.revive || 0,
-      gold: 1 + (own.gold || 0) + (pm.gold || 0), slow: pm.slow || 0
+      execute: own.execute || 0, echo: Math.min(0.9, own.echo || 0), regen: regen, revive: Math.min(1, own.revive || 0),
+      gold: (1 + (own.gold || 0) + (pm.gold || 0)) * gm, slow: Math.min(0.6, pm.slow || 0)
     };
   }
   function power(d, ids) {
     ids = ids || party(d);
     var p = 0;
     ids.forEach(function (id) { var s = heroStats(d, id, ids); p += s.atk * (1 + s.crit * (s.cmul - 1)) / s.spd * 6 + s.hp / 8 * (60 + s.def) / 60; });
-    return Math.round(p);
+    return Math.round(sat(p));
   }
+  // starlight from going home, and records: both lift every companion for good
+  function achCount(d) { var n = 0; for (var k in d.ach) if (d.ach[k]) n++; return n; }
+  function globalMul(d) { return (1 + 0.04 * (+d.star || 0)) * (1 + 0.02 * achCount(d)); }
+  // a rough power that usually clears stage n (fitted from the pacing bot); shown as an estimate, never a gate
+  function needPower(n) { return Math.round(sat(NEED_A * pw(NEED_B, n - 1))); }
+  var NEED_A = 175, NEED_B = 1.119;
 
   // ---------------------------------------------------------------- battle
   function makeFoe(b, mobId, slot, boss) {
     var M = D.MOBS[mobId], n = b.n, rule = b.rule ? b.rule.m : {};
     var hp = 30 * M.hp * HS(n) * (1 + (rule.foeHp || 0)), atk = 6 * M.atk * AS(n) * (1 + (rule.foeAtk || 0));
     if (boss) { hp *= 14; atk *= 2.1; }
-    hp = Math.round(hp);
-    return { mob: mobId, slot: slot, hp: hp, max: hp, atk: atk, spd: M.spd, t: M.spd * (0.4 + 0.6 * b.rnd()), back: !!M.back, boss: !!boss,
-      slam: boss ? 8 : 0, alive: true, gold: Math.max(1, Math.round(2 * GS(n) * M.hp * (boss ? 15 : 1))) };
+    hp = Math.max(1, Math.round(sat(hp)));
+    return { mob: mobId, slot: slot, hp: hp, max: hp, atk: sat(atk), spd: M.spd, t: M.spd * (0.4 + 0.6 * b.rnd()), back: !!M.back, boss: !!boss,
+      slam: boss ? 8 : 0, alive: true, gold: Math.max(1, Math.round(sat(2 * GS(n) * M.hp * (boss ? 15 : 1)))) };
   }
   function spawn(b) {
     var reg = b.place.region, last = b.wave === b.waves - 1, bossWave = b.bossFloor && last;
@@ -114,7 +146,7 @@
       for (var i = 0; i < cnt; i++) list.push(reg.foes[Math.floor(b.rnd() * reg.foes.length)]);
     }
     b.F = [];
-    if (bossWave) { b.F.push(makeFoe(b, reg.boss, 0, true)); }
+    if (bossWave) { b.F.push(makeFoe(b, b.place.bossMob || reg.boss, 0, true)); }
     list.forEach(function (m) { b.F.push(makeFoe(b, m, b.F.length, false)); });
     b.ev.push({ k: 'wave', wave: b.wave, boss: bossWave });
   }
@@ -123,11 +155,12 @@
     opts = opts || {};
     var ids = party(d), dl = opts.daily, rule = dl ? dl.rule : null;
     var pl = place(n);
-    if (dl) { pl = { n: n, ri: dl.ri, f: dl.i + 1, region: D.REGIONS[dl.ri], boss: dl.i === 4 }; }
+    if (dl) { pl = { n: n, ri: dl.ri, f: dl.i + 1, region: D.REGIONS[dl.ri], boss: dl.i === 4, bossMob: D.REGIONS[dl.ri].boss }; }
     var seed = hash('b', d.att = (d.att | 0) + 1, n, dl ? dl.key : '');
     var b = { n: n, place: pl, mode: dl ? 'daily' : 'farm', daily: dl || null, rule: rule, seed: seed, rnd: rng(seed),
       wave: 0, waves: pl.boss ? 3 : 3, bossFloor: pl.boss, phase: 'enter', pt: 0, time: 0, ev: [], done: null,
       H: [], F: [], songT: 0, songV: 0, revUsed: false, gold: 0, kills: 0, luck: d.camp.luck | 0, loot: [] };
+    b.ip = itemPowerMul(d);
     if (dl) b.waves = dl.i === 4 ? 2 : 2;
     ids.forEach(function (id, i) {
       var s = heroStats(d, id, ids, rule);
@@ -154,13 +187,13 @@
     var dmg = h.atk * mult * (1 + (b.songT > 0 ? b.songV : 0)) * (1 + h.rangedDmg) * (skill ? 1 + h.skillDmg : 1);
     if (h.execute && f.hp < f.max * 0.5) dmg *= 1 + h.execute;
     var crit = b.rnd() < h.crit; if (crit) dmg *= h.cmul;
-    dmg = Math.max(1, Math.round(dmg));
+    dmg = Math.max(1, Math.round(sat(dmg)));
     f.hp -= dmg;
     b.ev.push({ k: 'hit', side: 'f', i: f.slot, v: dmg, crit: crit, from: h.slot });
     if (f.hp <= 0) {
       f.hp = 0; f.alive = false;
-      var g = Math.max(1, Math.round(f.gold * b.goldMul));
-      b.gold += g; b.kills++;
+      var g = Math.max(1, Math.round(sat(f.gold * b.goldMul)));
+      b.gold = sat(b.gold + g); b.kills++;
       b.ev.push({ k: 'kill', i: f.slot, mob: f.mob, boss: f.boss, gold: g, ri: b.place.ri, daily: b.mode === 'daily' });
     }
   }
@@ -171,8 +204,8 @@
   }
   function hurtHero(b, f, h, mult) {
     if (!h || !h.alive) return;
-    var dmg = f.atk * mult * 60 / (60 + h.def) * h.dmgTaken * (h.shieldT > 0 ? 0.5 : 1);
-    dmg = Math.max(1, Math.round(dmg));
+    var dmg = f.atk * mult * (60 / (60 + h.def)) * h.dmgTaken * (h.shieldT > 0 ? 0.5 : 1);
+    dmg = Math.max(1, Math.round(sat(dmg)));
     h.hp -= dmg;
     b.ev.push({ k: 'hit', side: 'h', i: h.slot, v: dmg, from: f.slot });
     if (h.hp <= 0) {
@@ -193,7 +226,7 @@
     else if (r === 'ranger') { for (var i = 0; i < 3; i++) hurtFoe(b, h, weakFoe(b), 0.9, true); }
     else if (r === 'mage') { alive(b.F).forEach(function (f) { hurtFoe(b, h, f, 2.2, true); }); }
     else if (r === 'bard') { b.songT = 6; b.songV = 0.3; }
-    b.ev.push({ k: 'skill', i: h.slot, role: r, name: D.ROLES[r].skill.name });
+    b.ev.push({ k: 'skill', i: h.slot, role: r });
     return true;
   }
   function heroAct(b, h) {
@@ -237,7 +270,7 @@
       if (b.wave < b.waves - 1) { b.phase = 'between'; b.pt = 0; b.ev.push({ k: 'waveClear', wave: b.wave }); }
       else {
         b.phase = 'chest'; b.pt = 0;
-        if (b.mode === 'farm') b.loot = b.bossFloor ? [rollItem(b.rnd, b.n, b.luck, 1), rollItem(b.rnd, b.n, b.luck, 0)] : b.rnd() < CHEST ? [rollItem(b.rnd, b.n, b.luck, 0)] : [];
+        if (b.mode === 'farm') b.loot = b.bossFloor ? [rollItem(b.rnd, b.n, b.luck, 1, b.ip), rollItem(b.rnd, b.n, b.luck, 0, b.ip)] : b.rnd() < CHEST ? [rollItem(b.rnd, b.n, b.luck, 0, b.ip)] : [];
         b.ev.push({ k: 'floorClear', loot: b.loot });
       }
     }
@@ -247,29 +280,21 @@
 
   // ---------------------------------------------------------------- loot
   function rollRarity(rnd, n, luck, min) {
-    var L = 1 + 0.12 * (luck | 0), x = rnd();
+    var L = 1 + 0.12 * (luck | 0) + 0.25 * msCount(luck | 0, 5), x = rnd();
     var p4 = (0.002 + n * 0.0001) * L, p3 = (0.012 + n * 0.0004) * L, p2 = (0.06 + n * 0.0012) * L, p1 = 0.3;
     var r = x < p4 ? 4 : x < p4 + p3 ? 3 : x < p4 + p3 + p2 ? 2 : x < p4 + p3 + p2 + p1 ? 1 : 0;
     return Math.max(r, min | 0);
   }
-  function makeItem(d, rnd, n, min) { var it = rollItem(rnd, n, d.camp.luck, min); it.id = d.itemN = (d.itemN | 0) + 1; return it; }
-  function rollItem(rnd, n, luck, min) {
-    var slots = ['w', 'a', 'c'], s = slots[Math.floor(rnd() * 3)], r = rollRarity(rnd, n, luck, min), Rm = D.RARITY[r].m, P = IP(n);
+  // the clover charm also makes gear a little stronger: +3% a level, +10% more every 5th
+  function itemPowerMul(d) { var l = d.camp.luck | 0; return (1 + 0.03 * l) * pw(1.1, msCount(l, 5)); }
+  function makeItem(d, rnd, n, min) { var it = rollItem(rnd, n, d.camp.luck, min, itemPowerMul(d)); it.id = d.itemN = (d.itemN | 0) + 1; return it; }
+  function rollItem(rnd, n, luck, min, ip) {
+    var slots = ['w', 'a', 'c'], s = slots[Math.floor(rnd() * 3)], r = rollRarity(rnd, n, luck, min), Rm = D.RARITY[r].m, P = sat(IP(n) * (ip || 1));
     var it = { id: 0, s: s, r: r, l: n };
-    if (s === 'w') it.v = Math.round(4 * P * Rm);
-    else if (s === 'a') { it.v = Math.round(22 * P * Rm); it.v2 = Math.round((2 + n * 0.15) * Rm); }
-    else { it.k = D.CHARM_IDS[Math.floor(rnd() * D.CHARM_IDS.length)]; it.v = Math.round(D.CHARMS[it.k].per * (r + 1) * 100) / 100; it.v2 = Math.round(1.5 * P * Rm); }
+    if (s === 'w') it.v = Math.round(sat(4 * P * Rm));
+    else if (s === 'a') { it.v = Math.round(sat(22 * P * Rm)); it.v2 = Math.round(Math.min(1e6, (2 + n * 0.15) * Rm)); }
+    else { it.k = D.CHARM_IDS[Math.floor(rnd() * D.CHARM_IDS.length)]; it.v = Math.round(D.CHARMS[it.k].per * (r + 1) * 100) / 100; it.v2 = Math.round(sat(1.5 * P * Rm)); }
     return it;
-  }
-  function itemName(it) {
-    var mat = D.MATERIALS[Math.min(D.MATERIALS.length - 1, Math.floor((it.l - 1) / 8))];
-    var noun = it.s === 'c' ? D.CHARMS[it.k].name + '의 부적' : it.s === 'w' ? '무기' : '갑옷';
-    return D.RARITY[it.r].name + ' ' + mat + ' ' + noun;
-  }
-  function itemLine(it) {
-    if (it.s === 'w') return '공격 +' + it.v;
-    if (it.s === 'a') return '체력 +' + it.v + ' · 방어 +' + it.v2;
-    return D.CHARMS[it.k].desc(it.v) + ' · 공격 +' + it.v2;
   }
   function itemScore(it, role) {
     if (!it) return 0;
@@ -278,19 +303,19 @@
     if (it.s === 'a') return it.v * R.hp + it.v2 * 4;
     return it.v2 * R.atk * 10 + it.v * 400 * (D.CHARM_PREF[role] === it.k ? 1.6 : 1);
   }
-  function invCap(d) { return 30 + 10 * (d.camp.cart | 0); }
-  function salvageValue(it) { return { gold: Math.round(6 * IP(it.l) * D.RARITY[it.r].m * D.RARITY[it.r].m), embers: [0, 0, 0, 1, 3][it.r] }; }
+  function invCap(d) { var l = d.camp.cart | 0; return 30 + 10 * l + 20 * msCount(l, 5); }
+  function salvageValue(it) { return { gold: Math.round(sat(6 * IP(it.l) * D.RARITY[it.r].m * D.RARITY[it.r].m)), embers: [0, 0, 0, 1, 3][it.r] }; }
   function salvage(d, itemId) {
     var i = indexOfItem(d, itemId); if (i < 0) return null;
     var it = d.inv.splice(i, 1)[0], v = salvageValue(it);
-    d.gold += v.gold; d.embers += v.embers; return v;
+    d.gold = sat(d.gold + v.gold); d.embers = sat(d.embers + v.embers); return v;
   }
   function indexOfItem(d, id) { for (var i = 0; i < d.inv.length; i++) if (d.inv[i].id === id) return i; return -1; }
   // put a new item in the bag; returns 'bag' or what it was turned into when the bag is full or auto-sell is on
   function gain(d, it) {
     if (it.r > d.rare) d.rare = it.r;
     d.found = (d.found | 0) + 1;
-    if ((d.autoSell && it.r === 0) || d.inv.length >= invCap(d)) { var v = salvageValue(it); d.gold += v.gold; d.embers += v.embers; return v; }
+    if ((d.autoSell && it.r === 0) || d.inv.length >= invCap(d)) { var v = salvageValue(it); d.gold = sat(d.gold + v.gold); d.embers = sat(d.embers + v.embers); return v; }
     d.inv.push(it); return 'bag';
   }
   function equip(d, heroId, itemId) {
@@ -333,12 +358,12 @@
   function levelCost(d, id) { return levelCostAt(d, id, d.heroes[id].lv); }
   function levelCostAt(d, id, lv) {
     var h = HERO[id];
-    return Math.max(1, Math.round(10 * Math.pow(1.14, lv - 1) * (1 + 0.15 * (h.tier - 1)) * (1 - 0.04 * (d.camp.drill | 0))));
+    return Math.max(1, Math.round(sat(10 * pw(1.14, lv - 1) * (1 + 0.15 * (h.tier - 1)) * campEffect(d, 'drill'))));
   }
   function levelUp(d, id) {
     if (!d.heroes[id]) return false;
     var c = levelCost(d, id); if (d.gold < c) return false;
-    d.gold -= c; d.heroes[id].lv++; if (d.heroes[id].lv > d.maxLv) d.maxLv = d.heroes[id].lv; return true;
+    d.gold = Math.max(0, d.gold - c); d.heroes[id].lv++; if (d.heroes[id].lv > d.maxLv) d.maxLv = d.heroes[id].lv; return true;
   }
   // spends gold on the party, always lifting whoever is cheapest; returns levels bought
   function train(d, limit) {
@@ -351,26 +376,55 @@
     }
     return n;
   }
+  // ---------------------------------------------------------------- stars
+  // Every companion carries stars. How high stars may climb grows with the deepest stage ever reached, with no top:
+  // 3 to start and one more for every 20 stages. Boss wins lift the party toward that ceiling, companions met later
+  // arrive with more stars, and going home lifts the bench too. Each star makes a companion stronger.
+  var STAR_STEP = 20, STAR_K = 1.12;
+  function starCap(d) { return 3 + Math.floor(Math.max(0, Math.min(BIG, +d.best || 0)) / STAR_STEP); }
+  function nextStarAt(d) { return (Math.floor(Math.max(0, +d.best || 0) / STAR_STEP) + 1) * STAR_STEP; }
+  function starOf(d, id) { var me = d.heroes[id], h = HERO[id], v = me ? +me.st : 0; return v >= 1 && isFinite(v) ? Math.floor(v) : (h ? h.tier : 1); }
+  function starMul(st) { st = Math.max(1, Math.floor(+st || 1)); return st <= 4 ? D.TIERM[st] : sat(D.TIERM[4] * pw(STAR_K, st - 4)); }
+  function joinStar(d, h) { return Math.max(h.tier, starCap(d)); }   // a companion met now arrives at the ceiling
+  function raise(d, id, out) {
+    var from = starOf(d, id), to = from + 1, top = to > (d.topStar | 0);
+    d.heroes[id].st = to; if (top) d.topStar = to;
+    out.push({ id: id, from: from, to: to, top: top });
+  }
+  // a boss win: on a new deepest boss every party member below the ceiling gains a star, on a replay the lowest one does
+  function starUps(d, newBest) {
+    var cap = starCap(d), out = [];
+    var ids = party(d).filter(function (id) { return starOf(d, id) < cap; });
+    if (!ids.length) return out;
+    if (!newBest) { ids.sort(function (a, b) { return starOf(d, a) - starOf(d, b) || d.order.indexOf(a) - d.order.indexOf(b); }); ids = [ids[0]]; }
+    ids.forEach(function (id) { raise(d, id, out); });
+    return out;
+  }
+  // going home: everyone left behind catches up to two stars under the ceiling
+  function benchCatchUp(d) {
+    var floor = starCap(d) - 2, out = [];
+    d.order.forEach(function (id) { if (d.heroes[id] && HERO[id]) while (starOf(d, id) < floor) raise(d, id, out); });
+    return out;
+  }
+  function topStar(d) { var m = 1; Object.keys(d.heroes).forEach(function (id) { if (HERO[id]) m = Math.max(m, starOf(d, id)); }); return m; }
+
   function joinLevel(d) { var ids = party(d), s = 0; ids.forEach(function (id) { s += d.heroes[id].lv; }); return Math.max(1, Math.round(ids.length ? s / ids.length : 1)); }
-  function tokens(d, ri) { return Math.floor((d.rk[ri] | 0) / 10); }
+  function tokens(d, ri) { return Math.floor((+d.rk[ri] || 0) / 10); }
+  // a bond companion waits in a region: reach it, then gather tokens there (1 token per 10 foes)
   function canMeet(d, h) {
     var m = h.meet;
     if (m.t === 'start') return true;
     if (m.t === 'clear') return d.best >= m.n;
-    if (m.t === 'bond') return d.best >= m.r * 10 + 1 && tokens(d, m.r) >= m.need;
+    if (m.t === 'bond') return d.best >= D.ORDER.indexOf(m.r) * REGION_FLOORS + 1 && tokens(d, RIDX[m.r]) >= m.need;
     return false;
-  }
-  function meetText(h) {
-    var m = h.meet;
-    if (m.t === 'start') return '처음부터 함께';
-    if (m.t === 'clear') return floorName(m.n) + '을 지나면 만나요';
-    return D.REGIONS[m.r].name + '에서 적을 물리쳐 인연 ' + m.need + '개 모으기';
   }
   function checkJoins(d) {
     var out = [];
     D.HEROES.forEach(function (h) {
       if (d.heroes[h.id] || !canMeet(d, h)) return;
-      d.heroes[h.id] = { lv: joinLevel(d), g: { w: null, a: null, c: null } };
+      var st = joinStar(d, h);
+      d.heroes[h.id] = { lv: joinLevel(d), st: st, g: { w: null, a: null, c: null } };
+      if (st > (d.topStar | 0)) d.topStar = st;
       d.order.push(h.id); out.push(h.id);
       if (d.party.length < seats(d)) d.party.push(h.id);
     });
@@ -380,14 +434,48 @@
 
   // ---------------------------------------------------------------- camp
   function campDef(id) { for (var i = 0; i < D.CAMP.length; i++) if (D.CAMP[i].id === id) return D.CAMP[i]; return null; }
-  function campCost(d, id) { var c = campDef(id), l = d.camp[id] | 0; return !c || l >= c.max ? 0 : c.cost[l]; }
+  // embers for the next level; 0 means there is nothing more to buy (only the two one-time features end)
+  function campCost(d, id) {
+    var c = campDef(id), l = d.camp[id] | 0; if (!c) return 0;
+    if (c.feature) return l >= 1 ? 0 : c.base;
+    return Math.max(1, Math.round(sat(c.base * pw(c.grow, l))));
+  }
+  // what an upgrade does at level l (default: the level owned)
+  function campEffect(d, id, l) {
+    if (l == null) l = d.camp[id] | 0;
+    var five = msCount(l, 5);
+    if (id === 'purse') return 0.1 * l + 0.25 * five;                       // extra gold, 0.1 = +10%
+    if (id === 'drill') return pw(0.96, l) * pw(0.9, five);                 // growth cost multiplier
+    if (id === 'fire') return 8 + 2 * l + 4 * five;                         // hours of full-speed time away
+    if (id === 'lantern') return 1 - 0.7 * pw(0.9, l) * pw(0.85, five);     // pace after those hours (0.3 to almost 1)
+    if (id === 'cart') return 30 + 10 * l + 20 * five;                      // bag size
+    if (id === 'luck') return 0.12 * l + 0.25 * five;                       // better rarity, +0.12 = +12%
+    return l;
+  }
   function buyCamp(d, id) {
     var c = campCost(d, id); if (!c || d.embers < c) return false;
     d.embers -= c; d.camp[id] = (d.camp[id] | 0) + 1;
     if (id === 'tutor') d.tutor = true;
     return true;
   }
-  function capHours(d) { return 8 + 2 * (d.camp.fire | 0); }
+  function capHours(d) { return campEffect(d, 'fire'); }
+  function slowRate(d) { return campEffect(d, 'lantern'); }
+
+  // ---------------------------------------------------------------- going home (prestige)
+  // From stage 20 on, the company may go home: levels and gold start over, the run starts at stage 1,
+  // and they bring back starlight that lifts everyone for good. Companions, gear, camp, embers and records stay.
+  var RETURN_AT = 20;
+  function returnGain(d) { var r = d.runBest | 0; return r < RETURN_AT ? 0 : Math.floor(Math.pow(r / 10, 1.8)); }
+  function canReturn(d) { return returnGain(d) > 0; }
+  function goHome(d, ups) {
+    var g = returnGain(d); if (!g) return 0;
+    d.star = sat((+d.star || 0) + g); d.returns = (d.returns | 0) + 1;
+    d.runBest = 0; d.cur = 1; d.gold = 0;
+    Object.keys(d.heroes).forEach(function (id) { if (HERO[id]) d.heroes[id].lv = 1; });
+    var up = benchCatchUp(d); if (ups) up.forEach(function (u) { ups.push(u); });
+    checkAch(d);
+    return g;
+  }
 
   // ---------------------------------------------------------------- records
   function statOf(d, s) {
@@ -403,15 +491,17 @@
   // ---------------------------------------------------------------- daily dungeon
   function dayKey(date) { date = date || new Date(); return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate(); }
   function dailyPlan(key, d) {
-    var s = hash('daily', key), reach = Math.max(1, Math.min(6, Math.floor(d.best / 10) + 1));
-    var ri = s % reach, rule = D.DAILY_RULES[(s >>> 8) % D.DAILY_RULES.length];
-    var base = Math.max(1, d.best - 3);
+    var s = hash('daily', key), reach = Math.max(1, Math.min(D.ORDER.length, Math.floor(d.best / 10) + 1));
+    var ri = RIDX[D.ORDER[s % reach]], rule = D.DAILY_RULES[(s >>> 8) % D.DAILY_RULES.length];
+    var base = Math.max(1, (d.runBest | 0) - 3);
     return { key: key, ri: ri, rule: rule, base: base };
   }
 
   // ---------------------------------------------------------------- the running game
   // G holds one save d and the battle in progress. step() is all the page and the time-away code call.
-  function session(d) { var G = { d: d, b: null, acc: 0, ev: [], quiet: false, retry: 0, retryN: 0, trainAcc: 0, log: [] }; begin(G, clamp(d.cur | 0, 1, maxFloor(d))); return G; }
+  function session(d) { var G = { d: d, b: null, acc: 0, ev: [], quiet: false, retry: 0, retryN: 0, trainAcc: 0, log: [], boostT: 0, stuck: 0 }; begin(G, clamp(d.cur | 0, 1, maxFloor(d))); return G; }
+  // the golden ember: tapping it doubles gold for a while; missing it costs nothing
+  function boost(G, sec) { G.boostT = Math.max(G.boostT, sec || 30); }
   function begin(G, n, daily) {
     var d = G.d;
     if (!daily) d.cur = n;
@@ -427,8 +517,9 @@
     for (var i = 0; i < b.ev.length; i++) {
       var e = b.ev[i]; e.b = b;
       if (e.k === 'kill') {
-        d.gold += e.gold; d.kills++; d.mobs[e.mob] = (d.mobs[e.mob] | 0) + 1;
-        if (!e.daily) d.rk[e.ri] = (d.rk[e.ri] | 0) + 1;
+        if (G.boostT > 0) { e.gold = sat(e.gold * 2); e.boost = 1; }
+        d.gold = sat(d.gold + e.gold); d.kills++; d.mobs[e.mob] = (d.mobs[e.mob] | 0) + 1;
+        if (!e.daily) d.rk[e.ri] = (+d.rk[e.ri] || 0) + 1;
       }
     }
     if (!G.quiet) push(G, b.ev);
@@ -462,19 +553,24 @@
       d.clears = (d.clears | 0) + 1;
       var firstClear = n > d.best;
       if (firstClear) d.best = n;
+      if (n > (d.runBest | 0)) d.runBest = n;
+      if (G.stuck === n) G.stuck = 0;
       var loot = [], embers = 0;
       if (b.bossFloor) {
         d.bosses = (d.bosses | 0) + 1;
-        if (firstClear) { embers = 4 + 2 * Math.min(b.place.ri, 6); d.embers += embers; }
+        if (firstClear) { embers = 4 + 2 * Math.min(b.place.oi, 30); d.embers += embers; }
       }
+      var ups = b.bossFloor ? starUps(d, firstClear) : [];
       b.loot.forEach(function (it) { it.id = d.itemN = (d.itemN | 0) + 1; loot.push(it); });
       var got = loot.map(function (it) { return { it: it, kept: gain(d, it) }; });
       note(G, { k: 'clear', n: n, first: firstClear, boss: b.bossFloor, gold: b.gold, loot: got, embers: embers });
+      if (ups.length) note(G, { k: 'starUp', ups: ups });
       checkJoins(d).forEach(function (id) { note(G, { k: 'join', id: id }); });
       if (G.retryN) { G.retry--; if (G.retry <= 0) { next = G.retryN; G.retryN = 0; } else next = n; }
       else if (d.auto && n + 1 <= maxFloor(d)) next = n + 1;
     } else {
       d.wipes = (d.wipes | 0) + 1;
+      if (n === maxFloor(d)) G.stuck = n;
       note(G, { k: 'retreat', n: n });
       if (n > 1) { next = n - 1; if (d.auto) { G.retryN = n; G.retry = 6; } }
     }
@@ -487,6 +583,7 @@
   // advance the game by sec seconds of game time
   function step(G, sec) {
     G.acc += sec;
+    if (G.boostT > 0) G.boostT = Math.max(0, G.boostT - sec);
     var guard = 0;
     while (G.acc >= T - 1e-9 && guard++ < 1e7) {
       G.acc -= T;
@@ -497,7 +594,7 @@
   }
 
   // after a level-up or new gear: update the fighters in place (same party) or restart the floor (party changed)
-  var LIVE = ['atk', 'def', 'spd', 'crit', 'cmul', 'heal', 'skillDmg', 'rangedDmg', 'dmgTaken', 'execute', 'echo', 'regen', 'revive', 'gold', 'slow'];
+  var LIVE = ['st', 'atk', 'def', 'spd', 'crit', 'cmul', 'heal', 'skillDmg', 'rangedDmg', 'dmgTaken', 'execute', 'echo', 'regen', 'revive', 'gold', 'slow'];
   function refresh(G) {
     var b = G.b, d = G.d, ids = party(d);
     if (!b) return;
@@ -513,17 +610,24 @@
   }
 
   // ---------------------------------------------------------------- time away
-  var SIM_MAX = 2 * 3600;   // seconds played out tick by tick; the rest is counted from the pace of the last hour
+  // Time away never stops. The first capHours() hours play at full speed; after that the company keeps going at
+  // slowRate() of that pace, forever. Up to SIM_MAX is played out tick by tick; the rest follows the pace of the last hour.
+  var SIM_MAX = 2 * 3600;
+  var CHEST_ITEMS = 300;    // at most this many separate items come back; the rest of the chests arrive as gold
   // d.lastSeen is ms. Returns a summary and changes d, or null when there is nothing to give.
   function away(d, now, opt) {
     opt = opt || {};
     var last = +d.lastSeen || 0; d.lastSeen = now;
     if (!last || now <= last) return null;
-    var secs = Math.min((now - last) / 1000, capHours(d) * 3600);
+    var secs = (now - last) / 1000;
     if (secs < 60) return null;
-    var before = { gold: d.gold, kills: d.kills, best: d.best, embers: d.embers, heroes: Object.keys(d.heroes), found: d.found | 0, clears: d.clears | 0 };
+    var full = capHours(d) * 3600, rate = slowRate(d);
+    var before = { gold: d.gold, kills: d.kills, best: d.best, embers: d.embers, star: d.star, clears: d.clears | 0 };
     var G = session(d); G.quiet = true;
-    var played = Math.min(secs, opt.simMax || SIM_MAX), tail = secs - played, joined = [], items = [], sold = { gold: 0, embers: 0, n: 0 };
+    var played = Math.min(secs, opt.simMax || SIM_MAX), joined = [], ups = [], items = [], sold = { gold: 0, embers: 0, n: 0 };
+    // seconds after the played part, counted as full-pace equivalents
+    var fullTail = Math.max(0, Math.min(secs, full) - played), slowTail = Math.max(0, secs - Math.max(full, played));
+    var tail = fullTail + slowTail * rate;
     var mark = null, markT = Math.max(0, played - 3600);
     var t = 0;
     while (t < played) {
@@ -533,35 +637,44 @@
     }
     G.log.forEach(function (e) {
       if (e.k === 'join') joined.push(e.id);
-      if (e.k === 'clear') e.loot.forEach(function (x) { if (x.kept === 'bag') items.push(x.it); else { sold.gold += x.kept.gold; sold.embers += x.kept.embers; sold.n++; } });
+      if (e.k === 'starUp') e.ups.forEach(function (u) { ups.push(u); });
+      if (e.k === 'clear') e.loot.forEach(function (x) { if (x.kept === 'bag') items.push(x.it); else { sold.gold = sat(sold.gold + x.kept.gold); sold.embers += x.kept.embers; sold.n++; } });
     });
     var span = t - (mark ? mark.t : 0);
     if (tail > 0 && span > 0) {
       var k = tail / span;
-      var g = Math.round((d.gold - mark.gold) * k), kills = Math.round((d.kills - mark.kills) * k), clears = Math.round(((d.clears | 0) - mark.clears) * k);
-      d.gold += Math.max(0, g); d.kills += Math.max(0, kills); d.clears = (d.clears | 0) + Math.max(0, clears);
-      for (var ri = 0; ri < d.rk.length; ri++) d.rk[ri] += Math.max(0, Math.round((d.rk[ri] - mark.rk[ri]) * k));
-      var rnd = rng(hash('away', last, now)), nChest = Math.round(Math.max(0, clears) * CHEST), n = Math.max(1, d.cur - 1);
-      for (var c = 0; c < nChest; c++) { var it = makeItem(d, rnd, n, 0), kept = gain(d, it); if (kept === 'bag') items.push(it); else { sold.gold += kept.gold; sold.embers += kept.embers; sold.n++; } }
+      var g = sat((d.gold - mark.gold) * k), kills = Math.round(sat((d.kills - mark.kills) * k)), clears = Math.round(sat(((d.clears | 0) - mark.clears) * k));
+      d.gold = sat(d.gold + Math.max(0, g)); d.kills = sat(d.kills + Math.max(0, kills)); d.clears = sat((d.clears | 0) + Math.max(0, clears));
+      for (var ri = 0; ri < d.rk.length; ri++) d.rk[ri] = sat(d.rk[ri] + Math.max(0, Math.round((d.rk[ri] - (mark.rk[ri] || 0)) * k)));
+      var rnd = rng(hash('away', last, now)), nChest = Math.max(0, clears) * CHEST, n = Math.max(1, d.cur - 1);
+      var real = Math.min(CHEST_ITEMS, Math.round(nChest));
+      for (var c = 0; c < real; c++) { var it = makeItem(d, rnd, n, 0), kept = gain(d, it); if (kept === 'bag') items.push(it); else { sold.gold = sat(sold.gold + kept.gold); sold.embers += kept.embers; sold.n++; } }
+      if (nChest > real) {   // many chests: the rest are sold as plain gear on the way home
+        var extra = sat((nChest - real) * salvageValue({ l: n, r: 0 }).gold);
+        d.gold = sat(d.gold + extra); sold.gold = sat(sold.gold + extra); sold.n = sat(sold.n + Math.round(nChest - real));
+      }
       checkJoins(d).forEach(function (id) { joined.push(id); });
       checkAch(d);
     }
-    d.away = (d.away | 0) + Math.round(secs);
+    d.away = sat((d.away | 0) + Math.round(secs));
     d.cur = G.b.mode === 'farm' ? G.b.n : d.cur;
-    return { secs: Math.round(secs), capped: (now - last) / 1000 > capHours(d) * 3600, gold: d.gold - before.gold, kills: d.kills - before.kills,
-      floors: d.best - before.best, best: d.best, embers: d.embers - before.embers, joined: joined, items: items, sold: sold, clears: (d.clears | 0) - before.clears };
+    return { secs: Math.round(secs), slowSecs: Math.max(0, secs - full), rate: rate, full: full, gold: sat(d.gold - before.gold), kills: d.kills - before.kills,
+      floors: d.best - before.best, best: d.best, embers: d.embers - before.embers, joined: joined, ups: ups, items: items, sold: sold, clears: (d.clears | 0) - before.clears };
   }
 
   var api = {
-    T: T, D: D, HERO: HERO, rng: rng, hash: hash, place: place, floorName: floorName, maxFloor: maxFloor, HS: HS, AS: AS, GS: GS, IP: IP,
-    party: party, seats: seats, synergies: synergies, heroStats: heroStats, power: power,
+    T: T, D: D, HERO: HERO, BIG: BIG, STAGES: STAGES, rng: rng, hash: hash, sat: sat, pw: pw, place: place, stageCode: stageCode, regionIndex: regionIndex, maxFloor: maxFloor,
+    HS: HS, AS: AS, GS: GS, IP: IP, growth: growth, milestone: milestone, nextMilestone: nextMilestone, lookAt: lookAt,
+    party: party, seats: seats, synergies: synergies, heroStats: heroStats, power: power, needPower: needPower, globalMul: globalMul, achCount: achCount,
     createBattle: createBattle, tick: tick, runBattle: runBattle,
-    makeItem: makeItem, rollItem: rollItem, itemName: itemName, itemLine: itemLine, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
+    makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
     gain: gain, equip: equip, unequip: unequip, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
-    levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, tokens: tokens, canMeet: canMeet, meetText: meetText, checkJoins: checkJoins, ownedCount: ownedCount,
-    campCost: campCost, buyCamp: buyCamp, capHours: capHours, checkAch: checkAch, statOf: statOf,
+    starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP,
+    levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,
+    campCost: campCost, campEffect: campEffect, buyCamp: buyCamp, capHours: capHours, slowRate: slowRate, checkAch: checkAch, statOf: statOf,
+    RETURN_AT: RETURN_AT, returnGain: returnGain, canReturn: canReturn, goHome: goHome,
     dayKey: dayKey, dailyPlan: dailyPlan,
-    session: session, step: step, refresh: refresh, startDaily: startDaily, leaveDaily: leaveDaily, setFloor: setFloor, away: away
+    session: session, step: step, boost: boost, refresh: refresh, startDaily: startDaily, leaveDaily: leaveDaily, setFloor: setFloor, away: away
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IA = api;

@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   var EK = root.EK || (typeof require === 'function' ? require('./engine.js') : null);
-  var KEY = 'ember-keeper:v1', SCHEMA = 3, APP = 'ember-keeper', BACKUP_FORMAT = 1;
+  var KEY = 'ember-keeper:v1', SCHEMA = 4, APP = 'ember-keeper', BACKUP_FORMAT = 1;
 
   function defaults() {
     return {
@@ -19,7 +19,8 @@
       // the journey in progress: stages are played in a row from 1-1 and the keeper keeps its fire, level, skills and relics
       // from one stage to the next (carry). When the fire goes out the journey ends and the next one starts again at 1-1.
       journey: null,     // { hero, stage, carry, at } — stage is the next stage to play, carry is null only at 1-1
-      journeys: 0, journeyBest: 0, journeysDone: 0, lastJourney: 0
+      journeys: 0, journeyBest: 0, journeysDone: 0, lastJourney: 0,
+      mxp: 0             // mastery: every kept stage adds its number; the mastery level ('a' in the key) grows without end
     };
   }
   var MIGRATIONS = {};   // MIGRATIONS[n] turns a schema-n object into schema n+1
@@ -40,6 +41,15 @@
     d.journey = null; d.journeyBest = 0; d.journeys = 0; d.journeysDone = 0; d.lastJourney = 0;
     return d;
   };
+  // 3 -> 4: camp upgrades lost their top and the road goes on past 5-8. Camp levels and records stay. Mastery starts from the stages
+  // already kept (each counts its number once). The journey in progress keeps going; only an open stage restarts, because the
+  // foes on it changed. The carried keeper gains the new stack field (nothing stacked yet).
+  MIGRATIONS[3] = function (d) {
+    if (d.run && typeof d.run.key === 'string' && d.run.key.charAt(0) === 'F') d.run = null;
+    if (d.journey && typeof d.journey.carry === 'string' && !/;k\d/.test(d.journey.carry)) d.journey.carry += ';k0,0;e';
+    var c = Math.max(0, Math.min(40, d.cleared | 0)); d.mxp = c * (c + 1) / 2;
+    return d;
+  };
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function migrate(raw) {
     var d = raw;
@@ -58,16 +68,16 @@
       if (k === 'journey') {
         var j = d.journey;
         if (j != null && !isObj(j.camp)) j.camp = {};
-        if (j != null && !(isObj(j) && EK.HEROES[j.hero] && (j.stage | 0) >= 1 && (j.stage | 0) <= EK.NSTAGES && (j.stage === 1 ? j.carry == null : !!EK.parseCarry(j.carry)))) d.journey = null;
+        if (j != null && !(isObj(j) && EK.HEROES[j.hero] && (j.stage | 0) >= 1 && (j.stage | 0) <= EK.MAXSTAGE && (j.stage === 1 ? j.carry == null : !!EK.parseCarry(j.carry)))) d.journey = null;
         continue;
       }
       if (d[k] == null || typeof d[k] !== typeof def[k] || Array.isArray(def[k]) !== Array.isArray(d[k])) d[k] = def[k];
     }
     d.schema = Math.max(v, SCHEMA);
-    d.cleared = Math.max(0, Math.min(EK.NSTAGES, d.cleared | 0));
-    for (var sk in d.stars) { var sv = d.stars[sk] | 0; if (!(+sk >= 1 && +sk <= EK.NSTAGES) || sv < 1) delete d.stars[sk]; else d.stars[sk] = Math.min(3, sv); }
-    d.gold = Math.max(0, Math.floor(d.gold));
-    EK.CAMP.forEach(function (c) { var l = d.camp[c.id] | 0; if (l < 0 || l > c.max) l = Math.max(0, Math.min(c.max, l)); if (l) d.camp[c.id] = l; else delete d.camp[c.id]; });
+    d.cleared = Math.max(0, Math.min(EK.MAXSTAGE, d.cleared | 0));
+    for (var sk in d.stars) { var sv = d.stars[sk] | 0; if (!(+sk >= 1 && +sk <= EK.MAXSTAGE) || sv < 1) delete d.stars[sk]; else d.stars[sk] = Math.min(3, sv); }
+    d.gold = Math.max(0, Math.floor(d.gold)); d.mxp = Math.max(0, Math.floor(d.mxp));
+    EK.CAMP.forEach(function (c) { var l = Math.max(0, Math.min(EK.CAMP_MAX, d.camp[c.id] | 0)); if (l) d.camp[c.id] = l; else delete d.camp[c.id]; });
     if (!heroOpen(d, d.hero)) d.hero = 'k';
     if (!stageOpen(d, d.stage)) d.stage = 1;
     d.heatSel = Math.max(0, Math.min(maxHeat(d, d.stage), d.heatSel | 0));
@@ -80,8 +90,11 @@
   // heroes open as chapters are finished (a chapter is finished when its boss stage is kept)
   function chaptersDone(d) { return Math.floor(d.cleared / EK.PER); }
   function heroOpen(d, id) { var h = EK.HEROES[id]; return !!h && chaptersDone(d) >= h.need; }
-  function stageOpen(d, s) { return s >= 1 && s <= EK.NSTAGES && s <= d.cleared + 1; }
-  function nextStage(d) { return Math.min(EK.NSTAGES, d.cleared + 1); }
+  function stageOpen(d, s) { return s >= 1 && s <= EK.MAXSTAGE && s <= d.cleared + 1; }
+  function nextStage(d) { return Math.min(EK.MAXSTAGE, d.cleared + 1); }
+  function mastery(d) { return EK.masteryLevel(d.mxp | 0); }
+  // the camp a new journey packs: bought upgrades plus the mastery level
+  function packCamp(d) { var c = copy(d.camp), a = Math.min(EK.CAMP_MAX, mastery(d)); if (a) c.a = a; return c; }
   function starCount(d, ch) { var n = 0; for (var k in d.stars) if (!ch || Math.ceil(k / EK.PER) === ch) n += d.stars[k] | 0; return n; }
   // heat 1 opens when the field is cleared, then each heat level opens the next one, up to 5
   function maxHeat(d, s) { if (s > d.cleared) return 0; return Math.min(5, ((d.heat[s] | 0) + 1)); }
@@ -89,13 +102,14 @@
   // ---------------------------------------------------------------- journey
   // what the next play button starts: { stage, hero, carry } — 1-1 with a fresh keeper when no journey is going
   // camp upgrades are packed at the start of a journey: what you buy on the way is ready for the next one
-  function journeyNext(d) { return d.journey ? { stage: d.journey.stage, hero: d.journey.hero, carry: d.journey.carry || null, camp: copy(d.journey.camp) } : { stage: 1, hero: heroOpen(d, d.hero) ? d.hero : 'k', carry: null, camp: copy(d.camp) }; }
+  function journeyNext(d) { return d.journey ? { stage: d.journey.stage, hero: d.journey.hero, carry: d.journey.carry || null, camp: copy(d.journey.camp) } : { stage: 1, hero: heroOpen(d, d.hero) ? d.hero : 'k', carry: null, camp: packCamp(d) }; }
   function copy(o) { var c = {}; for (var k in o) c[k] = o[k]; return c; }
-  function startJourney(d, hero) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: copy(d.camp) }; d.journeys++; d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
+  function startJourney(d, hero) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: packCamp(d) }; d.journeys++; d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
   function endJourney(d) { if (d.journey) { d.lastJourney = d.journey.stage - 1; d.journeyBest = Math.max(d.journeyBest | 0, d.lastJourney); } d.journey = null; if (d.run && d.run.key.charAt(0) === 'F') d.run = null; }
 
   // ---------------------------------------------------------------- camp
-  function campCost(d, id) { var c = campDefOf(id); if (!c) return 0; var l = d.camp[id] | 0; return l >= c.max ? 0 : c.cost[l]; }
+  // no top: each level costs more than the last (see EK.CAMP base and grow); 999 is only the most a key can carry
+  function campCost(d, id) { var c = campDefOf(id); if (!c) return 0; var l = d.camp[id] | 0; return l >= EK.CAMP_MAX ? 0 : EK.campCostAt(id, l); }
   function campDefOf(id) { for (var i = 0; i < EK.CAMP.length; i++) if (EK.CAMP[i].id === id) return EK.CAMP[i]; return null; }
   function buyCamp(d, id) { var c = campCost(d, id); if (!c || d.gold < c) return false; d.gold -= c; d.camp[id] = (d.camp[id] | 0) + 1; return true; }
   function canBuyAny(d) { return EK.CAMP.some(function (c) { var k = campCost(d, c.id); return k && d.gold >= k; }); }
@@ -107,33 +121,35 @@
     d.runs++; d.kills += sum.kills; d.secs += sum.secs; if (sum.won) d.wins++;
     d.gold += sum.gold; d.goldTotal += sum.gold;
     sum.picks.forEach(function (p) {
-      if (p.indexOf('R:') === 0) { var r = p.slice(2); if (!d.codexR[r]) { d.codexR[r] = 1; out.newCodex.push(EK.RELICS[r].name); } }
-      else if (!d.codexK[p]) { d.codexK[p] = 1; out.newCodex.push(EK.SK[p].name); }
+      if (p.indexOf('R:') === 0) { var r = p.slice(2); if (!d.codexR[r]) { d.codexR[r] = 1; out.newCodex.push('r:' + r); } }
+      else if (!d.codexK[p]) { d.codexK[p] = 1; out.newCodex.push('k:' + p); }
     });
-    sum.syn.forEach(function (s) { if (!d.codexS[s]) { d.codexS[s] = 1; out.newCodex.push(synName(s)); } });
+    sum.syn.forEach(function (s) { if (!d.codexS[s]) { d.codexS[s] = 1; out.newCodex.push('s:' + s); } });
     sum.seen.forEach(function (f) { if (!d.codexF[f]) { d.codexF[f] = 1; } });
     if (sum.mode === 'free') {
       var b = d.best[sum.stage];
       if (!b || sum.score > b.score) { d.best[sum.stage] = { score: sum.score, wave: sum.wave, heat: sum.heat, hero: sum.hero }; out.newBest = !!b || sum.won; }
       if (!extra.challenge) {
         // the journey moves on after a kept stage and ends when the fire goes out (or the player stops it)
+        // after 5-8 the road goes on without end; keeping 5-8 counts as a finished journey
         d.journeyBest = Math.max(d.journeyBest | 0, sum.stage - (sum.won ? 0 : 1));
-        if (sum.won && sum.stage < EK.NSTAGES) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}) }; out.journeyNext = sum.stage + 1; }
-        else {
-          d.journey = null; out.journeyEnd = true; out.journeyReached = sum.stage - (sum.won ? 0 : 1); d.lastJourney = out.journeyReached;
-          if (sum.won) { d.journeysDone++; out.journeyDone = true; }
+        if (sum.won) {
+          var m0 = mastery(d); d.mxp += sum.stage; out.mxp = sum.stage; if (mastery(d) > m0) out.masteryUp = mastery(d);
+          if (sum.stage === EK.NSTAGES) { d.journeysDone++; out.journeyDone = true; }
         }
+        if (sum.won && sum.stage < EK.MAXSTAGE) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}) }; out.journeyNext = sum.stage + 1; }
+        else { d.journey = null; out.journeyEnd = true; out.journeyReached = sum.stage - (sum.won ? 0 : 1); d.lastJourney = out.journeyReached; }
       }
       if (sum.won) {
         var had = d.stars[sum.stage] | 0;
         if (sum.stars > had) {
           out.newStars = sum.stars - had; d.stars[sum.stage] = sum.stars;
-          out.starGold = out.newStars * (4 + 2 * Math.ceil(sum.stage / EK.PER)); d.gold += out.starGold; d.goldTotal += out.starGold;
+          out.starGold = out.newStars * (4 + 2 * Math.min(10, Math.ceil(sum.stage / EK.PER))); d.gold += out.starGold; d.goldTotal += out.starGold;
         }
         if (sum.stage > d.cleared) {
           var before = EK.HERO_IDS.filter(function (h) { return heroOpen(d, h); });
           d.cleared = sum.stage; out.newClear = sum.stage;
-          if (sum.stage % EK.PER === 0) out.chapterDone = sum.stage / EK.PER;
+          if (sum.stage % EK.PER === 0 && sum.stage <= EK.NSTAGES) out.chapterDone = sum.stage / EK.PER;
           d.stage = nextStage(d);
           EK.HERO_IDS.forEach(function (h) { if (heroOpen(d, h) && before.indexOf(h) < 0) out.newHeroes.push(h); });
         }
@@ -169,7 +185,7 @@
   }
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
-    heroOpen: heroOpen, stageOpen: stageOpen, nextStage: nextStage, starCount: starCount, chaptersDone: chaptersDone, maxHeat: maxHeat, campCost: campCost, buyCamp: buyCamp, canBuyAny: canBuyAny,
+    heroOpen: heroOpen, stageOpen: stageOpen, nextStage: nextStage, starCount: starCount, chaptersDone: chaptersDone, maxHeat: maxHeat, campCost: campCost, buyCamp: buyCamp, canBuyAny: canBuyAny, mastery: mastery, packCamp: packCamp,
     recordRun: recordRun, journeyNext: journeyNext, startJourney: startJourney, endJourney: endJourney, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EKS = api;

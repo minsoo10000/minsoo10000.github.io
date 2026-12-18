@@ -36,7 +36,8 @@ test('personal bests read from each game save', () => {
   assert.strictEqual(by.dice.best(read), '최고 7층');
   assert.strictEqual(by.lantern.best(() => null), '');
   assert.strictEqual(by.dice.best(() => null), '');
-  assert.strictEqual(by.company.best(read), '최고 23층');
+  assert.strictEqual(by.company.best(read), '최고 23단계');
+  assert.strictEqual(by.company.bestEn(read), 'Best: stage 23');
   assert.strictEqual(by.company.best(() => null), '');
   assert.strictEqual(by.ember.best(read), '최고 12단계');
   assert.strictEqual(by.ember.best(() => null), '');

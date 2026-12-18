@@ -8,14 +8,15 @@ function eq(a, b, m) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Er
 function ok(v, m) { if (!v) throw new Error(m || 'not ok'); }
 function runTo(st, cond, limit) { let g = 0; while (!st.over && !cond(st) && g++ < (limit || 200000)) { if (st.phase === 'offer') T.pick(st, 0); else T.step(st); } return st; }
 
-test('run keys parse, round-trip and refuse bad input', () => {
+test('run keys parse, round-trip and refuse bad input; the road goes on past 5-8', () => {
   const k = T.freeKey(42, 3, 2, 'm', { h: 2, d: 1 });
-  eq(k, 'F42.s3h2.m.h2d1');
-  const p = T.parseKey(k); eq([p.mode, p.stage, p.heat, p.hero, p.camp], ['free', 3, 2, 'm', { h: 2, d: 1 }]);
+  eq(k, 'F42.s3h2.m.d1h2');
+  const p = T.parseKey(k); eq([p.mode, p.stage, p.heat, p.hero, p.camp.h, p.camp.d], ['free', 3, 2, 'm', 2, 1]);
   eq(T.freeKey(1, 1, 0, 'k', {}), 'F1.s1h0.k.-');
-  ok(!T.parseKey('F1.s41h0.k.-'), 'stage 41'); ok(!T.parseKey('F1.s0h0.k.-'), 'stage 0'); ok(!T.parseKey('F1.s07h0.k.-'), 'stage 07');
+  ok(T.parseKey('F1.s41h0.k.-'), 'stage 41 is the endless road'); ok(T.parseKey('F1.s500h0.k.-'), 'stage 500');
+  ok(!T.parseKey('F1.s0h0.k.-'), 'stage 0'); ok(!T.parseKey('F1.s07h0.k.-'), 'stage 07'); ok(!T.parseKey('F1.s100000h0.k.-'), 'a stage no one can reach');
   const p40 = T.parseKey('F1.s40h0.k.-'); eq([p40.ch, p40.plan.idx, p40.plan.boss], [5, 8, true]); ok(!T.parseKey('F1.s1h6.k.-'), 'heat 6'); ok(!T.parseKey('F1.s1h0.z.-'), 'hero z');
-  ok(!T.parseKey('F1.s1h0.k.h9'), 'camp over max'); ok(!T.parseKey('F1.s1h0.k.h1h1'), 'camp twice'); ok(!T.parseKey('F1.s1h0.k.q1'), 'unknown camp');
+  ok(T.parseKey('F1.s1h0.k.h40d77'), 'camp levels have no top'); ok(!T.parseKey('F1.s1h0.k.h1h1'), 'camp twice'); ok(!T.parseKey('F1.s1h0.k.q1'), 'unknown camp');
   ok(T.parseKey('D20261218')); ok(!T.parseKey('D20261332')); ok(!T.parseKey('D20250229'));
 });
 test('the daily run is the same for everyone and ignores camp upgrades', () => {
@@ -35,12 +36,12 @@ test('same key and same inputs give the same run; replay from the log matches', 
   eq([a.score, a.kills, a.t, a.waveClear], [b.score, b.kills, b.t, b.waveClear]);
   const r = T.replay(a.key, a.log); ok(!r.bad && r.st.over); eq([r.st.score, r.st.t, r.st.kills], [a.score, a.t, a.kills]);
 });
-test('a fresh keeper starts with the hero weapon; later stages start with prep picks', () => {
+test('a fresh fire starts with the hero weapon; later stages start with prep picks', () => {
   const s1 = T.newRun('F1.s1h0.k.-'); eq(s1.skills, { bolt: 1 }); eq(s1.phase, 'rest');
   const s9 = T.newRun('F1.s9h0.t.-'); eq(s9.skills, { thorn: 1 }); eq(s9.phase, 'offer'); eq(s9.pendPicks, 3);
   eq(T.newRun('F1.s3h0.k.-').pendPicks, 2); eq(T.newRun('F1.s16h0.k.-').pendPicks, 10); eq(T.newRun('F1.s40h0.k.-').pendPicks, 19);
   const sc = T.newRun('F1.s1h0.k.s1'); eq(sc.phase, 'offer'); eq(sc.pendPicks, 1);
-  eq(T.newRun('F1.s1h0.k.h3').maxHp, 140); eq(T.newRun('F1.s1h0.k.r2').rerolls, 3);
+  eq(T.newRun('F1.s1h0.k.h3').maxHp, 155); eq(T.newRun('F1.s1h0.k.r2').rerolls, 3);
 });
 test('stages are short: 3 or 4 waves, a strong foe on wave 3 of stages x-4 and x-7, the chapter boss on the last wave of x-8', () => {
   eq([1, 2, 3, 4, 7, 8, 9, 40].map(n => T.stageInfo(n).waves), [3, 3, 4, 4, 4, 4, 3, 4]);
@@ -55,23 +56,20 @@ test('stages are short: 3 or 4 waves, a strong foe on wave 3 of stages x-4 and x
   ok(boss && b.won, 'chapter boss'); eq(b.waveClear, 4);
   const c = runIt('F57.s1h0.k.-', () => {}); ok(c.won); eq(c.waveClear, 3);
 });
-test('picks raise levels, respect 4 attack and 4 helper slots, and offers fill up when nothing is left', () => {
-  const st = T.newRun('F3.s1h0.k.-');
-  ['orbit', 'nova', 'chain'].forEach(id => { st.skills[id] = 1; st.order.push(id); });
-  st.pendPicks = 1; st.phase = 'offer'; st.offer = null;
-  for (let i = 0; i < 200; i++) { const ch = st.ro && T.SK_IDS; void ch; }
-  // roll many offers: no fifth weapon may appear
+test('picks raise levels, respect 4 attack and 4 helper slots, and offers fill up when nothing new is left', () => {
   for (let i = 0; i < 60; i++) {
     const s = T.newRun('F' + i + '.s1h0.k.-'); ['orbit', 'nova', 'chain'].forEach(id => { s.skills[id] = 1; s.order.push(id); });
-    s.pendPicks = 1; s.phase = 'rest'; s.wave = 1;
-    // force an offer the same way the engine does
-    s.phase = 'offer'; s.offer = { kind: 'skill', ch: [], left: 0 };
+    s.pendPicks = 1; s.wave = 1; s.phase = 'offer'; s.offer = { kind: 'skill', ch: [], left: 0 };
     T.reroll(s);
     s.offer.ch.forEach(id => ok(!(T.SK[id] && T.SK[id].kind === 'w' && !s.skills[id]), 'offered a fifth weapon: ' + id));
   }
   const full = T.newRun('F9.s1h0.k.-'); T.SK_IDS.forEach(id => { if (!full.skills[id]) full.order.push(id); full.skills[id] = 5; });
-  full.phase = 'offer'; full.offer = { kind: 'skill', ch: [], left: 0 }; full.rerolls = 1; T.reroll(full);
-  eq(full.offer.ch.sort(), ['coins', 'heal', 'heal'].sort());
+  let grow = 0;
+  for (let i = 0; i < 20; i++) {
+    full.phase = 'offer'; full.offer = { kind: 'skill', ch: [], left: 0 }; full.rerolls = 1; T.reroll(full);
+    full.offer.ch.forEach(id => { ok(full.skills[id] || T.FILLERS[id], 'offered ' + id); if (id === 'ember' || id === 'grow') grow++; });
+  }
+  ok(grow > 0, 'the endless fillers come up');
 });
 test('combos switch on when both skills reach Lv 2, and the hint says so first', () => {
   const st = T.newRun('F4.s1h0.k.-'); st.pendPicks = 3;
@@ -113,19 +111,13 @@ test('a log feeds the fire a quarter of its strength, then needs a long wait; au
   const s2 = T.newRun('F9.s1h0.k.-'); s2.noEv = true; T.setAuto(s2, true); runTo(s2, s => s.phase === 'fight' && s.logCd === 0);
   s2.hp = s2.maxHp * 0.3; ok(!T.addLog(s2), 'the button is off while auto is on'); T.step(s2); ok(s2.hp > s2.maxHp * 0.5, 'auto fed the fire');
 });
-test('one tap sends the keeper there at a steady pace; left far from the fire it walks back by itself', () => {
-  const st = T.newRun('F21.s1h0.k.-'); st.noEv = true; runTo(st, s => s.phase === 'fight');
-  st.enemies.forEach(e => { e.frz = 9999; }); st.spawnQ = [];
-  const x0 = st.px, y0 = st.py;
-  ok(T.go(st, x0 + 150, y0)); ok(!T.input(st, 'g' + st.t + ':999:10'), 'outside the field is refused'); ok(!T.input(st, 'g' + st.t), 'a tap needs a spot');
-  for (let i = 0; i < 10; i++) T.step(st);
-  ok(Math.abs(st.px - x0 - 10 * T.HSPD) < 1e-9 && Math.abs(st.py - y0) < 1e-9, 'walked right ' + (st.px - x0));
-  ok(st.log.some(x => /^g\d+:\d+:\d+$/.test(x)));
-  T.go(st, 5, 5); for (let i = 0; i < 400 && st.tx >= 0; i++) T.step(st);
-  ok(st.px >= 12 && st.py >= 18, 'stays inside the field');
-  for (let i = 0; i < 400; i++) T.step(st);
-  ok(Math.hypot(st.px - T.HX, st.py - T.HY) < 1, 'back by the fire, no tap needed');
-  const r = T.replay(st.key, st.log, st.t); eq([r.st.px, r.st.py], [st.px, st.py]);
+test('the fire never moves: there is nothing to walk to, and a field tap is not an input', () => {
+  const st = B.play('F21.s2h0.k.-', {}); let moved = 0;
+  ok(T.go === undefined, 'no walking');
+  const r = T.replay(st.key, st.log, null); ok(!r.bad); eq([r.st.px, r.st.py], [T.FIREX, T.FIREY]); void moved;
+  const s2 = T.newRun('F21.s1h0.k.-'); s2.noEv = true; runTo(s2, s => s.phase === 'fight');
+  ok(!T.input(s2, 'g' + s2.t + ':100:100'), 'a field tap is refused'); ok(!s2.log.some(x => /^g/.test(x)));
+  ok(!T.verify('EK6-' + Buffer.from(['F1.s1h0.k.-', 0, 0, 'g5:100:100'].join('|')).toString('base64url')).ok, 'an old field tap in a code does not verify');
 });
 test('resuming mid-wave rebuilds exactly the same field', () => {
   const st = T.newRun('F31.s2h0.s.-'); st.noEv = true; T.setAuto(st, true);
@@ -134,7 +126,7 @@ test('resuming mid-wave rebuilds exactly the same field', () => {
   eq(JSON.stringify(r.st.enemies.map(e => [e.id, e.x, e.y, e.hp])), JSON.stringify(st.enemies.map(e => [e.id, e.x, e.y, e.hp])));
   eq([r.st.hp, r.st.xp, r.st.gold, r.st.flareCd], [st.hp, st.xp, st.gold, st.flareCd]);
 });
-function biteNow(st) { st.px = st.opx = 30; st.py = st.opy = 600; st.tx = -1; st.back = 0; const e = st.enemies.find(x => x.hp > 0 && !x.boss); e.x = T.FIREX + T.FIRER + e.r - 3; e.y = T.FIREY; e.atk = 0; e.wind = 0; e.frz = 0; e.dmg = 50; e.hp = e.max = 1e6; return e; }
+function biteNow(st) { const e = st.enemies.find(x => x.hp > 0 && !x.boss); e.x = T.FIREX + T.FIRER + e.r - 3; e.y = T.FIREY; e.atk = 0; e.wind = 0; e.frz = 0; e.dmg = 50; e.hp = e.max = 1e6; return e; }
 test('the fire going out once flares it back to half with foes pushed back; going out again ends the run', () => {
   const st = T.newRun('F6.s1h0.k.-'); st.noEv = true;
   runTo(st, s => s.phase === 'fight' && s.enemies.length > 0);
@@ -143,39 +135,33 @@ test('the fire going out once flares it back to half with foes pushed back; goin
   ok(st.enemies.every(e => e.boss || Math.hypot(e.x - T.FIREX, e.y - T.FIREY) >= 140), 'pushed back');
   st.inv = 0; st.hp = 1; biteNow(st); runTo(st, s => s.over, 60); ok(st.over && !st.won);
 });
-test('bites go for the fire: a foe swells first, one bite never takes more than a quarter, and the keeper is a wall', () => {
+test('bites go for the fire: a foe swells first, and one bite never takes more than a quarter', () => {
   const st = T.newRun('F23.s1h0.k.-'); st.noEv = true; runTo(st, s => s.phase === 'fight' && s.enemies.length > 0);
   st.enemies.slice(1).forEach(e => { e.x = 5; e.y = 5; e.frz = 9999; }); st.spawnQ = [];
   const e = biteNow(st); e.dmg = 999;
   T.step(st); ok(e.wind > 0, 'winding up'); eq(st.hurt, 0, 'no harm before the swell ends');
   for (let i = 0; i < 20; i++) T.step(st);
   ok(st.hurt > 0, 'the fire was bitten'); ok(st.hurt <= st.maxHp * 0.25 + 1e-9, 'one bite never takes more than a quarter: ' + st.hurt);
-  const s2 = T.newRun('F23.s1h0.k.-'); s2.noEv = true; runTo(s2, s => s.phase === 'fight' && s.enemies.length > 0);
-  s2.enemies.slice(1).forEach(x => { x.x = 5; x.y = 5; x.frz = 9999; }); s2.spawnQ = [];
-  const f = s2.enemies[0]; f.hp = f.max = 1e6; f.x = T.FIREX + 140; f.y = T.FIREY; f.frz = 0;
-  s2.px = s2.opx = T.FIREX + 70; s2.py = s2.opy = T.FIREY; s2.tx = -1; s2.back = -9999;
-  let closest = 1e9; for (let i = 0; i < 40; i++) { T.step(s2); closest = Math.min(closest, Math.hypot(f.x - s2.px, f.y - s2.py)); }
-  ok(closest >= f.r + T.KEEPR - 0.5, 'walked through the keeper: ' + closest.toFixed(1));
 });
-test('marked attacks come with a gold shield spot; the keeper on it blocks the hit, missing it costs the fire a little', () => {
+test('marked attacks are drawn first; a burst breaks them, and without one they land for a little', () => {
   const st = T.newRun('F24.s1h0.k.-'); st.noEv = true; runTo(st, s => s.phase === 'fight');
   st.enemies.forEach(e => { e.x = 5; e.y = 5; e.frz = 9999; e.hp = e.max = 1e6; }); st.spawnQ = [{ at: 1e9, t: 'rat', x: 5, y: 5 }];
-  const spot = { x: T.FIREX + 24, y: T.FIREY - 10 };
-  st.warns.push({ k: 'circle', x: spot.x, y: spot.y, r: 34, T: 40, t: 0, fn: 'ice', dmg: 20, c: 'ice', bx: spot.x, by: spot.y, br: T.BLOCKR });
-  ok(T.go(st, spot.x, spot.y)); for (let i = 0; i < 45; i++) T.step(st);
-  eq([st.blocks, st.hurt], [1, 0]);
-  st.warns.push({ k: 'circle', x: spot.x, y: spot.y, r: 34, T: 20, t: 0, fn: 'ice', dmg: 20, c: 'ice', bx: spot.x, by: spot.y, br: T.BLOCKR });
-  T.go(st, 30, 600); for (let i = 0; i < 25; i++) T.step(st);
-  eq(st.blocks, 1); ok(st.hurt > 0 && st.hurt <= st.maxHp * 0.25, 'missed: ' + st.hurt);
-  const sh = B.play('F25.s20h0.k.h5d5x5', { sharp: true }); ok(sh.blocks >= 3, 'a sharp player blocks on a chapter 3 stage: ' + sh.blocks);
+  const w = { k: 'circle', x: T.FIREX + 24, y: T.FIREY - 10, r: 34, T: 40, t: 0, fn: 'ice', dmg: 20, c: 'ice' };
+  st.warns.push(w); ok(T.threat(st, 99), 'a mark near the fire is a threat');
+  st.flareCd = 0; ok(T.flare(st)); for (let i = 0; i < 45; i++) T.step(st);
+  ok(!st.warns.includes(w), 'the mark is gone'); eq([st.blocks, st.hurt], [1, 0]);
+  st.warns.push({ k: 'circle', x: T.FIREX + 24, y: T.FIREY - 10, r: 34, T: 20, t: 0, fn: 'ice', dmg: 20, c: 'ice' });
+  for (let i = 0; i < 25; i++) T.step(st);
+  eq(st.blocks, 1); ok(st.hurt > 0 && st.hurt <= st.maxHp * 0.25, 'landed: ' + st.hurt);
+  const sh = B.play('D20261221', { sharp: true }); ok(sh.blocks >= 3, 'a sharp player breaks marks on a boss day: ' + sh.blocks);
 });
 test('charges, slams, leaps and ice are marked on the ground before they land', () => {
-  const seen = { line: 0, circle: 0, ice: 0 }, keys = ['F31.s10h0.k.h5d5', 'F32.s20h0.k.h5d5', 'F33.s32h0.k.h5d5x5', 'F34.s8h0.k.h5d5'];
+  const seen = { line: 0, circle: 0, ice: 0 }, keys = ['F31.s10h0.k.h5d5', 'F32.s20h0.k.h5d5', 'F33.s32h0.k.d12h12x8', 'F34.s8h0.k.h5d5'];
   keys.forEach(k => {
     const st = T.newRun(k); st.noEv = true; T.setAuto(st, true); st.revives = 99; let g = 0;
-    while (!st.over && g++ < 60000) { if (st.phase === 'offer') { T.pick(st, 0); continue; } T.step(st); st.warns.forEach(w => { if (w.k === 'line') seen.line++; if (w.k === 'circle') seen.circle++; if (w.fn === 'ice') seen.ice++; if ((w.k === 'line' || w.k === 'circle') && w.bx == null) seen.noSpot = (seen.noSpot || 0) + 1; }); }
+    while (!st.over && g++ < 60000) { if (st.phase === 'offer') { T.pick(st, 0); continue; } T.step(st); st.warns.forEach(w => { if (w.k === 'line') seen.line++; if (w.k === 'circle') seen.circle++; if (w.fn === 'ice') seen.ice++; }); }
   });
-  ok(seen.line && seen.circle && seen.ice && !seen.noSpot, JSON.stringify(seen));
+  ok(seen.line && seen.circle && seen.ice, JSON.stringify(seen));
 });
 test('nothing ever appears close to the fire', () => {
   const st = T.newRun('F41.s2h0.k.-'); st.noEv = true; T.setAuto(st, true); let g = 0, close = 0;
@@ -186,20 +172,19 @@ test('nothing ever appears close to the fire', () => {
   }
   eq(close, 0);
 });
-test('loot near the fire flies in by itself; far loot waits for a tap; hearts feed the fire; the strong foe leaves a chest', () => {
+test('all loot flies to the fire by itself, far loot too; hearts feed the fire; the strong foe leaves a chest', () => {
   const st = T.newRun('F51.s1h0.k.-'); st.noEv = true; runTo(st, s => s.phase === 'fight');
   st.enemies.forEach(e => { e.x = 5; e.y = 700; e.frz = 9999; e.hp = e.max = 1e6; }); st.spawnQ = [{ at: 1e9, t: 'rat', x: 5, y: 5 }];
   const g0 = st.gold; st.drops.push({ k: 'coin', x: T.FIREX + 60, y: T.FIREY - 30, ox: 0, oy: 0, v: 1, age: 20 });
   for (let i = 0; i < 40; i++) T.step(st); ok(st.gold > g0, 'near the fire it came by itself');
-  const far = { k: 'coin', x: 30, y: 40, ox: 0, oy: 0, v: 1, age: 20 }; st.drops.push(far);
-  for (let i = 0; i < 60; i++) T.step(st); ok(st.drops.includes(far), 'far loot waits');
-  const g1 = st.gold; T.go(st, 30, 40); for (let i = 0; i < 160; i++) T.step(st); ok(st.gold > g1 && !st.drops.includes(far), 'one tap fetched it');
-  st.hp = st.maxHp / 2; st.drops.push({ k: 'heart', x: st.px, y: st.py + 5, ox: 0, oy: 0, v: 1, age: 20 }); const h0 = st.hp; T.step(st); T.step(st);
+  const far = { k: 'coin', x: 30, y: 40, ox: 0, oy: 0, v: 1, age: 20 }; st.drops.push(far); const g1 = st.gold;
+  for (let i = 0; i < 160; i++) T.step(st); ok(st.gold > g1 && !st.drops.includes(far), 'far loot came too, no tap');
+  st.hp = st.maxHp / 2; st.drops.push({ k: 'heart', x: T.FIREX, y: T.FIREY + 5, ox: 0, oy: 0, v: 1, age: 20 }); const h0 = st.hp; T.step(st); T.step(st);
   ok(st.hp > h0 + st.maxHp * 0.07, 'a heart feeds the fire');
   const st2 = T.newRun('F52.s4h0.k.h5d5'); st2.noEv = true; T.setAuto(st2, true);
   runTo(st2, s => s.wave === 3 && s.drops.some(d => d.k === 'chest'));
-  ok(st2.drops.some(d => d.k === 'chest'), 'chest on the ground'); eq(st2.pendRelic, 0);
-  runTo(st2, s => s.phase === 'offer'); eq(st2.offer.kind, 'relic');
+  ok(st2.drops.some(d => d.k === 'chest'), 'chest on the ground');
+  runTo(st2, s => s.phase === 'offer' && s.offer.kind === 'chest'); eq(st2.offer.kind, 'chest'); ok(st2.offer.rw.length >= 1);
 });
 test('the fire gets no free warmth: only logs, hearts and skills feed it', () => {
   const st = T.newRun('F61.s1h0.k.-'); st.noEv = true; runTo(st, s => s.phase === 'fight');
@@ -217,26 +202,26 @@ test('shooters and bosses step in over time, so a short-range build always finis
 test('share codes verify; a changed score does not', () => {
   const st = B.play('F5.s1h0.k.-', {}), code = T.shareCode(st), v = T.verify(code);
   ok(v.ok); eq(v.score, st.score); eq(v.wave, st.waveClear);
-  ok(/^EK4-/.test(code));
-  const d = T.decode(code), bad = 'EK4-' + Buffer.from([d.key, d.score + 10, d.wave, d.log].join('|')).toString('base64url');
-  eq(T.verify(bad).why, 'mismatch'); eq(T.verify('nope').why, 'code'); eq(T.verify('EK4-@@').why, 'code');
+  ok(/^EK6-/.test(code));
+  const d = T.decode(code), bad = 'EK6-' + Buffer.from([d.key, d.score + 10, d.wave, d.log].join('|')).toString('base64url');
+  eq(T.verify(bad).why, 'mismatch'); eq(T.verify('nope').why, 'code'); eq(T.verify('EK6-@@').why, 'code');
 });
 test('codes made with the shipped rules still verify; codes from earlier rules say so', () => {
-  const fx = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'ek4-codes.json'), 'utf8'));
+  const fx = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'ek6-codes.json'), 'utf8'));
   eq(fx.ruleset, T.RULESET);
   fx.codes.forEach(c => { const v = T.verify(c.code); ok(v.ok, c.key + ' no longer verifies (' + v.why + ')'); eq(v.score, c.score); });
-  ok(fx.codes.some(c => /g\d+:/.test(T.decode(c.code).log)), 'a fixture with field taps');
+  ok(fx.codes.some(c => /(^|,)f\d+/.test(T.decode(c.code).log)), 'a fixture with a burst');
   ok(fx.codes.some(c => /(^|,)l\d+/.test(T.decode(c.code).log)), 'a fixture with a log');
-  ['ek1-codes.json', 'ek2-codes.json', 'ek3-codes.json'].forEach(f => { const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')); old.codes.forEach(c => eq(T.verify(c.code).why, 'old')); });
+  ['ek1-codes.json', 'ek2-codes.json', 'ek3-codes.json', 'ek4-codes.json'].forEach(f => { const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')); old.codes.forEach(c => eq(T.verify(c.code).why, 'old')); });
 });
 test('save: garbage, old and newer data all load safely', () => {
   const d0 = S.migrate('not json'); eq(d0.schema, S.SCHEMA); eq(d0.gold, 0); eq(d0.hero, 'k');
   const d1 = S.migrate({ schema: 2, gold: 55.7, camp: { h: 9, zz: 2 }, hero: 's', stage: 20, cleared: 3, stars: { 1: 3, 2: 9, 3: 0, 77: 2 }, future: { x: 1 }, run: { key: 'bad', log: '', t: 0 } });
-  eq(d1.gold, 55); eq(d1.camp.h, 5); eq(d1.hero, 'k', 'locked hero falls back'); eq(d1.stage, 1, 'locked stage falls back'); eq(d1.future, { x: 1 }, 'unknown fields kept'); eq(d1.run, null);
-  eq(d1.stars, { 1: 3, 2: 3 }, 'stars are 1 to 3 on real stages');
+  eq(d1.gold, 55); eq(d1.camp.h, 9, 'camp levels have no top'); eq(d1.hero, 'k', 'locked hero falls back'); eq(d1.stage, 1, 'locked stage falls back'); eq(d1.future, { x: 1 }, 'unknown fields kept'); eq(d1.run, null);
+  eq(d1.stars, { 1: 3, 2: 3, 77: 2 }, 'stars are 1 to 3, and stage 77 is real on the endless road');
   const d2 = S.migrate({ schema: 2, run: { key: 'D20261218', log: 'p0', t: 40 } }); eq(d2.run.t, 40, 'an open daily run survives the journey update');
   eq(S.migrate({ schema: 2, cleared: 5, run: { key: 'F1.s3h0.k.-', log: 'p0', t: 40 } }).run, null, 'a lone stage left open is dropped');
-  const d3 = S.migrate({ schema: 3, journey: { hero: 'k', stage: 1, carry: null, camp: {} }, run: { key: 'F1.s1h0.k.-', log: 'p0', t: 40, carry: null } }); eq(d3.run.t, 40); eq(d3.journey.stage, 1);
+  const d3 = S.migrate({ schema: 3, journey: { hero: 'k', stage: 1, carry: null, camp: {} }, run: { key: 'F1.s1h0.k.-', log: 'p0', t: 40, carry: null } }); eq(d3.run, null, 'a stage left open under the old foes restarts'); eq(d3.journey.stage, 1);
   eq(S.migrate({ schema: 3, journey: { hero: 'k', stage: 5, carry: 'nonsense' } }).journey, null, 'a broken journey is dropped');
   eq(S.migrate({ schema: 3, journey: { hero: 'q', stage: 1 } }).journey, null);
 });
@@ -265,11 +250,12 @@ test('daily records keep the best score and count tries, without touching field 
   S.recordRun(d, Object.assign({ score: 500 }, base), { code: 'A' }); S.recordRun(d, Object.assign({ score: 300 }, base), { code: 'B' });
   eq(d.daily['20261218'].score, 500); eq(d.daily['20261218'].code, 'A'); eq(d.daily['20261218'].tries, 2); eq(d.cleared, 0);
 });
-test('camp upgrades cost gold and stop at their max', () => {
+test('camp upgrades cost gold, grow in price and have no top', () => {
   const d = S.defaults(); d.gold = 100;
-  ok(S.buyCamp(d, 'g')); eq(d.gold, 85); eq(d.camp.g, 1);
-  ok(S.buyCamp(d, 'g')); eq(d.gold, 50);
-  ok(!S.buyCamp(d, 's'), 'not enough gold'); d.gold = 1000; ok(S.buyCamp(d, 's')); ok(!S.buyCamp(d, 's'), 'max 1');
+  ok(S.buyCamp(d, 'g')); eq(d.gold, 70); eq(d.camp.g, 1);
+  ok(S.buyCamp(d, 'g')); eq(d.gold, 26);
+  ok(!S.buyCamp(d, 's'), 'not enough gold'); d.gold = 1000; ok(S.buyCamp(d, 's')); eq(d.gold, 880); ok(S.buyCamp(d, 's'), 'a second level, no max'); eq(d.gold, 658);
+  d.camp.d = 5000; d.gold = 1e300; ok(S.buyCamp(d, 'd')); eq(d.camp.d, 5001); ok(Number.isFinite(d.gold));
   ok(!S.buyCamp(d, 'nope'));
 });
 test('backup round-trip, also from a whole-hub backup', () => {
@@ -281,14 +267,16 @@ test('backup round-trip, also from a whole-hub backup', () => {
 });
 test('carry: what a stage leaves behind starts the next one, and nothing else gets in', () => {
   const a = B.play('F301.s1h0.k.-', {}); ok(a.won); const sum = T.summary(a), c = sum.next;
-  ok(/^h\d+;l\d+;x\d+;s[a-z:0-9,]+;r[a-z,]*;p\d+;q\d+;v\d$/.test(c), c);
+  ok(/^h\d+;l\d+;x\d+;s[a-z:0-9,]+;r[a-z,]*;p\d+;q\d+;v\d+;k\d+,\d+;e[a-z,]*$/.test(c), c);
   const b = T.newRun('F302.s2h0.k.-', c), p = T.parseCarry(c);
   eq(b.lv, a.lv); eq(b.skills, a.skills); eq(b.relics, a.relics); eq(b.order, a.order); eq(b.revives, a.revives);
   eq(Math.round(b.hp), Math.round(Math.min(b.maxHp, p.hp + b.maxHp * T.TUNE.rest)), 'the fire rests a little between stages');
   ok(b.prep === 0, 'no ready-made picks on a journey');
   eq(T.makeCarry(T.newRun('F303.s3h0.k.-', c)).split(';').slice(1, 7), c.split(';').slice(1, 7));
-  [c.replace('sbolt', 'szzz'), c.replace(/l\d+/, 'l0'), c.replace(/;v\d/, ''), 'h10;l1;x0;sbolt:9;r;p0;q0;v1', 'h10;l1;x0;sbolt:1,bolt:2;r;p0;q0;v1',
-    'h10;l1;x0;sbolt:1,orbit:1,nova:1,chain:1,frost:1;r;p0;q0;v1', 'h10;l1;x0;sbolt:1;rstar,star;p0;q0;v1'].forEach(x => ok(!T.parseCarry(x), 'refused: ' + x));
+  const tail = ';k0,0;e';
+  [c.replace('sbolt', 'szzz'), c.replace(/l\d+/, 'l0'), c.replace(/;v\d+/, ''), 'h10;l1;x0;sbolt:0;r;p0;q0;v1' + tail, 'h10;l1;x0;sbolt:1,bolt:2;r;p0;q0;v1' + tail,
+    'h10;l1;x0;sbolt:1,orbit:1,nova:1,chain:1,frost:1;r;p0;q0;v1' + tail, 'h10;l1;x0;sbolt:1;rstar,star;p0;q0;v1' + tail, 'h10;l1;x0;sbolt:1;r;p0;q0;v1;k0,0;ezzz'].forEach(x => ok(!T.parseCarry(x), 'refused: ' + x));
+  ok(T.parseCarry('h10;l30;x0;sbolt:40,might:12;r;p0;q0;v1;k25,9;e'), 'levels past 5 carry');
   let threw = false; try { T.newRun('D20261218', c); } catch (e) { threw = true; } ok(threw, 'the daily run takes no carry');
 });
 test('a carried stage replays and its share code verifies with the carry', () => {
@@ -302,7 +290,7 @@ test('pending picks and the revive carry over; a used revive stays used', () => 
   st.pendPicks = 2; st.revives = 0; st.hp = 30; const c = T.makeCarry(st);
   const n = T.newRun('F322.s2h0.k.-', c); eq(n.phase, 'offer'); eq(n.offer.left, 1); eq(n.revives, 0);
 });
-test('journey: a kept stage moves the journey on; the fire going out sends the next one back to 1-1', () => {
+test('journey: a kept stage moves the journey on; the fire going out sends the next one back to 1-1; 5-8 counts as done and the road goes on', () => {
   const d = S.defaults(); d.camp = { h: 2 }; S.startJourney(d, 'k'); eq(d.journeys, 1); eq(S.journeyNext(d).stage, 1);
   d.camp = { h: 3 }; eq(S.journeyNext(d).camp, { h: 2 }, 'camp bought on the way waits for the next journey');
   const a = B.play(T.freeKey(9, 1, 0, 'k', { h: 2 }), {}); ok(a.won);
@@ -311,26 +299,103 @@ test('journey: a kept stage moves the journey on; the fire going out sends the n
   out = S.recordRun(d, T.summary(b), {}); ok(out.journeyEnd); eq(out.journeyReached, 1); eq(d.journey, null); eq(d.lastJourney, 1); eq(d.journeyBest, 1);
   eq(S.journeyNext(d).stage, 1); eq(S.journeyNext(d).carry, null); eq(S.journeyNext(d).camp, { h: 3 }); eq(d.stars[1] >= 1, true, 'stars stay'); eq(d.cleared, 1);
   S.startJourney(d, 'k'); d.journey.stage = 40; d.journey.carry = T.summary(a).next;
-  out = S.recordRun(d, Object.assign(T.summary(a), { stage: 40, key: 'F1.s40h0.k.-' }), {}); ok(out.journeyDone); eq(d.journeysDone, 1); eq(d.journey, null);
+  out = S.recordRun(d, Object.assign(T.summary(a), { stage: 40, key: 'F1.s40h0.k.-' }), {}); ok(out.journeyDone); eq(d.journeysDone, 1); eq(d.journey.stage, 41, 'the endless road goes on');
+  S.endJourney(d); eq(d.journey, null); eq(d.lastJourney, 40);
   S.startJourney(d, 'k'); S.endJourney(d); eq(d.journey, null); eq(d.journeys, 3);
   const dd = S.defaults(); S.startJourney(dd, 'k'); S.recordRun(dd, Object.assign(T.summary(a), { mode: 'daily', key: 'D20261218' }), {}); eq(dd.journey.stage, 1, 'the daily run leaves the journey alone');
 });
 test('balance stays in its band (bot, 8 journeys each)', () => {
-  const full = 'h5d5x5g5r3f3b2s1', w = r => parseFloat(r.win);
+  const camp = 'd9h10x8g9f6b5r4s3a14', w = r => parseFloat(r.win);
   const s1 = B.run(1, 0, 'k', '-', 30, true), s1idle = B.run(1, 0, 'k', '-', 30, true, { idle: true });
-  ok(w(s1) >= 90, 'stage 1-1 should be gentle, got ' + s1.win); ok(w(s1idle) >= 70, 'stage 1-1 forgives even no taps at all, got ' + s1idle.win);
+  ok(w(s1) >= 90, 'stage 1-1 should be gentle, got ' + s1.win); ok(w(s1idle) >= 70, 'stage 1-1 forgives even no presses at all, got ' + s1idle.win);
   const J = (c, o) => { const r = []; for (let i = 1; i <= 8; i++) r.push(B.journey(i, c, o)); return r; }, med = r => r.map(x => x.reach).sort((a, b) => a - b)[4], done = r => r.filter(x => x.done).length;
-  const fresh = J('-', {}), fc = J(full, {}), fi = J(full, { idle: true });
-  ok(med(fresh) >= 10 && med(fresh) <= 30 && done(fresh) === 0, 'a first journey with no camp ends around chapter 2-4: ' + fresh.map(x => x.reach));
-  ok(done(fc) >= 2 && done(fc) <= 7, 'with a full camp the whole journey is reachable but not certain: ' + fc.map(x => x.reach));
-  ok(med(fi) < med(fc) && done(fi) < done(fc), 'a few well-timed taps matter: ' + fi.map(x => x.reach) + ' with no taps');
+  const fresh = J('-', {}), fi = J('-', { idle: true }), fc = J(camp, {});
+  ok(med(fresh) >= 8 && med(fresh) <= 16 && done(fresh) === 0, 'a first journey with no camp ends around stage 10: ' + fresh.map(x => x.reach));
+  ok(done(fc) >= 2 && done(fc) <= 7, 'with a grown camp the whole journey is reachable but not certain: ' + fc.map(x => x.reach));
+  ok(med(fi) <= med(fresh), 'a few well-timed presses help: ' + fi.map(x => x.reach) + ' with none');
   const all = fresh.concat(fc), tpw = all.reduce((a, x) => a + x.tapsPerWave, 0) / all.length, mps = all.reduce((a, x) => a + x.secs, 0) / all.reduce((a, x) => a + x.stages, 0) / 60;
-  ok(tpw <= 6, 'a few taps per wave, never constant: ' + tpw.toFixed(1)); ok(mps < 3, 'stages stay short: ' + mps.toFixed(2) + ' min');
+  ok(tpw <= 6, 'a few presses per wave, never constant: ' + tpw.toFixed(1)); ok(mps < 3, 'stages stay short: ' + mps.toFixed(2) + ' min');
   ok(Math.max.apply(null, all.map(x => x.logMax)) < 6000, 'share codes stay short enough');
 });
-test('journeys from nothing: the camp grows and a few tries reach the end (casual bot)', () => {
-  const c = B.journeys(7, {}, 12); ok(c.done, 'not done in 12 journeys: ' + c.reach);
-  ok(c.journeys >= 2 && c.journeys <= 8, 'journeys ' + c.journeys + ': ' + c.reach); ok(c.mins >= 120 && c.mins <= 480, 'minutes ' + c.mins);
+test('journeys from nothing: the camp grows and 5 to 10 journeys reach the end (casual bot)', () => {
+  const c = B.journeys(7, {}, 14); ok(c.done, 'not done in 14 journeys: ' + c.reach);
+  ok(c.journeys >= 4 && c.journeys <= 10, 'journeys ' + c.journeys + ': ' + c.reach); ok(c.mins >= 180 && c.mins <= 540, 'minutes ' + c.mins);
+});
+test('a level-up during a wave opens the pick right away, and the same fight goes on after it', () => {
+  const st = T.newRun('F81.s1h0.k.-'); st.noEv = true; T.setAuto(st, true); let g = 0;
+  while (!st.over && g++ < 100000 && !(st.phase === 'offer' && st.midFight)) { if (st.phase === 'offer') T.pick(st, 0); else T.step(st); }
+  ok(st.midFight, 'a pick opened mid-wave'); eq(st.offer.kind, 'skill'); const w = st.wave, wt = st.waveT, ids = st.enemies.map(e => e.id).join();
+  while (st.phase === 'offer') T.pick(st, 0);
+  eq([st.phase, st.wave, st.waveT, st.midFight], ['fight', w, wt, 0]); eq(st.enemies.map(e => e.id).join(), ids, 'the same foes are still there');
+  for (let i = 0; i < 60; i++) T.step(st);
+  const r = T.replay(st.key, st.log, st.t); ok(!r.bad); eq([r.st.lv, r.st.t, r.st.score, r.st.kills], [st.lv, st.t, st.score, st.kills]);
+});
+test('a chest opens its rewards one by one; a Lv 5 weapon with its combo on can evolve and hits twice as hard', () => {
+  const st = T.newRun('F91.s1h0.k.-'); st.noEv = true; T.setAuto(st, true); runTo(st, s => s.phase === 'fight');
+  st.skills.bolt = 5; if (!st.skills.might) { st.skills.might = 2; st.order.push('might'); } else st.skills.might = Math.max(2, st.skills.might); st.syn.pierce = 1;
+  eq(T.evoReady(st), ['bolt']); const m0 = T.wMul(st, 'bolt');
+  st.drops.push({ k: 'chest', x: T.FIREX + 30, y: T.FIREY, ox: 0, oy: 0, v: 1, age: 20 });
+  runTo(st, s => s.phase === 'offer' && s.offer.kind === 'chest');
+  eq(st.offer.kind, 'chest'); eq(st.offer.rw[0], 'E:bolt', 'a ready evolution comes first'); T.pick(st, 0);
+  ok(st.evo.bolt, 'evolved'); ok(T.wMul(st, 'bolt') >= m0 * 2 - 1e-9, 'twice as hard ' + m0 + ' -> ' + T.wMul(st, 'bolt'));
+  ok(/;e[a-z,]*bolt/.test(T.makeCarry(st)), 'the evolution carries to the next stage');
+});
+test('no caps and nothing breaks at huge values: stages, camp, levels, carry, numbers, saves', () => {
+  const big = T.freeKey(9, 99999, 5, 'k', { d: 999999, h: 999999, x: 999999, g: 999999, f: 999999, a: 999999 });
+  ok(T.parseKey(big), big);
+  const st = T.newRun(big, 'h99999999;l900;x0;sbolt:500,might:300,orbit:80;r;p0;q0;v1;k300,300;e'); st.noEv = true; T.setAuto(st, true);
+  for (let i = 0; i < 4000 && !st.over; i++) { if (st.phase === 'offer') T.pick(st, 0); else T.step(st); }
+  [st.hp, st.maxHp, st.score, st.gold, st.xp, st.lv].forEach(n => ok(Number.isFinite(n), 'finite: ' + n));
+  st.enemies.forEach(e => ok(Number.isFinite(e.hp) && Number.isFinite(e.x) && Number.isFinite(e.y), 'foe ' + e.hp));
+  const c = T.makeCarry(st); ok(!/NaN|Infinity|e\+/.test(c) && T.parseCarry(c), c.slice(0, 80));
+  eq(T.powi(2, 10), 1024); eq(T.powi(2, -2), 0.25); eq(T.powi(7, 0), 1); ok(Math.abs(T.powi(1.43, 7) - 1.43 ** 7) < 1e-9);
+  ok(T.campCostAt('d', 999998) <= T.BIG && T.campCostAt('d', 3) === Math.round(40 * T.powi(1.43, 3)));
+  eq(T.fmtBig(1234), '1,234'); eq(T.fmtBig(12345), '1.23만'); eq(T.fmtBig(3e8), '3억'); ok(/e300$/.test(T.fmtBig(1e300)), T.fmtBig(1e300)); eq(T.fmtBig(Infinity), '아주 많이');
+  const I = require('../src/i18n.js'), l0 = I.lang;
+  I.set('en'); eq(I.num(123456), '123K'); eq(I.num(2.5e9), '2.5B'); ok(/e/.test(I.num(1e200)), I.num(1e200)); eq(I.num(NaN), '0');
+  I.set('ko'); eq(I.num(123456), '12.3만'); I.set(l0);
+  ok(T.masteryLevel(1e15) > 1000, 'mastery keeps growing');
+  const d = S.migrate({ schema: 4, gold: 1e308, camp: { d: 999999, h: 123456 }, cleared: 99999, mxp: 1e20, journey: { hero: 'k', stage: 500, carry: c, at: 500, camp: { d: 999999 } } });
+  eq(d.camp.d, 999999); eq(d.cleared, 99999); ok(Number.isFinite(d.gold) && d.journey && d.journey.stage === 500);
+});
+test('every word on screen has Korean and English', () => {
+  const I = require('../src/i18n.js'), src = f => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
+  for (const k in I.S) ok(Array.isArray(I.S[k]) && I.S[k].length === 2 && I.S[k][0] && I.S[k][1], 'key ' + k);
+  const both = (o, id, n) => ok(o && o[id] && (n == null || o[id].length === n), 'English missing: ' + id);
+  T.HERO_IDS.forEach(id => both(I.EN.hero, id, 2));
+  T.SK_IDS.forEach(id => { both(I.EN.sk, id, 2); eq(I.EN.sk[id][1].length, T.SK[id].d.length, 'levels of ' + id); });
+  T.RELIC_IDS.forEach(id => both(I.EN.relic, id, 2)); Object.keys(T.FOES).forEach(id => both(I.EN.foe, id, 2)); Object.keys(T.BOSSES).forEach(id => both(I.EN.boss, id, 2));
+  T.SYN.forEach(s => both(I.EN.syn, s.id, 2)); T.CAMP.filter(c => c.id !== 'a').forEach(c => both(I.EN.camp, c.id, 2)); Object.keys(T.FILLERS).forEach(id => both(I.EN.filler, id, 2));
+  Object.keys(T.EVO).forEach(id => both(I.EN.evo, id)); eq(I.EN.place.length, T.STAGES.length);
+  const used = new Set(); (src('ui.js') + src('render.js')).replace(/\bt\(\s*'([^']+)'\s*[,)]/g, (m, k) => used.add(k));
+  ok(used.size > 50, 'found ' + used.size + ' words'); used.forEach(k => ok(I.S[k], 'missing key ' + k));
+  src('index.template.html').replace(/data-i18n(?:-[a-z]+)?="([^"]+)"/g, (m, k) => ok(I.S[k], 'missing key in page: ' + k));
+  ok(!/[\uac00-\ud7a3]/.test(src('ui.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'ui.js shows Korean words that are not in i18n.js');
+  const mem = v => ({ getItem: () => v, setItem: () => {} });
+  eq(I.init(mem('en')), 'en'); eq(I.init(mem('ko')), 'ko'); eq(I.init(mem('xx')), 'en', 'no browser language means English'); eq(I.LANG_KEY, 'gamebox:lang');
+  I.set('en'); eq(I.stageShort(41), I.t('map.endless', { a: 1 })); ok(!/[\uac00-\ud7a3]/.test(I.stageName(13) + I.nm.sk('bolt') + I.skillDesc('bolt', 7)), 'English words stay English'); I.set('ko');
+});
+test('a save from before the endless road keeps its camp and journey; mastery starts from the stages already kept', () => {
+  const d = S.migrate({ schema: 3, gold: 50, camp: { h: 5, d: 5 }, cleared: 12, stars: { 1: 3 }, journey: { hero: 'k', stage: 4, carry: 'h100;l3;x0;sbolt:2;r;p0;q0;v1', at: 4, camp: { h: 5 } }, run: { key: 'F1.s4h0.k.h5', log: 'p0', t: 40, carry: null } });
+  eq(d.schema, 4); eq([d.camp.h, d.camp.d], [5, 5]); eq(d.mxp, 78); eq(d.run, null, 'an open stage restarts');
+  ok(d.journey && d.journey.stage === 4 && /;k0,0;e$/.test(d.journey.carry) && T.parseCarry(d.journey.carry), 'the journey goes on');
+});
+test('ads: off by default; when on, never during play, never in the first 3 minutes, one break per 3 minutes, no reward ads', () => {
+  const GA = require('../src/ads.js'), ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui.js'), 'utf8');
+  ok(!GA.enabled, 'off with no ads-config'); ok(!GA.breakAt('death', 'x')); eq(GA._log[GA._log.length - 1].why, 'off');
+  ok(!GA.make({ GAMEBOX_ADS: { enabled: true, client: 'nope' } }).enabled, 'a bad client id stays off');
+  ok(!GA.make({ GAMEBOX_ADS: { enabled: false, client: 'ca-pub-1234567890' } }).enabled, 'enabled:false stays off');
+  let now = 0, paused = 0; const calls = [];
+  const win = { GAMEBOX_ADS: { enabled: true, client: 'ca-pub-1234567890', gapMs: 1000 }, adBreak: o => { calls.push(o); o.beforeAd(); o.afterAd(); o.adBreakDone(); } };
+  const a = GA.make(win, () => now); a.onPause(() => paused++); ok(a.enabled);
+  now = 60000; ok(!a.breakAt('death')); eq(a._log[0].why, 'early');
+  now = 200000; a.setPlaying(true); ok(!a.breakAt('death')); eq(a._log[1].why, 'playing');
+  a.setPlaying(false); ok(a.breakAt('death', 'fire-out')); eq(paused, 1, 'sound pauses for the ad');
+  now = 300000; ok(!a.breakAt('next')); eq(a._log[3].why, 'gap', 'the gap stays 3 minutes even if asked for less');
+  now = 380000; ok(a.breakAt('result')); now = 700000; ok(!a.breakAt('reward')); eq(a._log[5].why, 'kind');
+  ok(calls.every(c => c.type === 'next'), 'never a reward ad'); eq(calls.length, 2);
+  ok(/GA\.setPlaying\(true\)/.test(ui), 'the game says when play starts');
+  (ui.match(/breakAt\('([a-z]+)'/g) || []).forEach(m => ok(/'(death|next|result)'/.test(m), m));
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

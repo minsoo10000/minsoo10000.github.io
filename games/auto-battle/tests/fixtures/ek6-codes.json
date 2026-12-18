@@ -1,0 +1,48 @@
+{
+ "ruleset": 7,
+ "codes": [
+  {
+   "key": "F12345.s1h0.k.-",
+   "score": 2500,
+   "wave": 3,
+   "won": true,
+   "code": "EK6-RjEyMzQ1LnMxaDAuay4tfDI1MDB8M3xhMDoxOjAscDEscDIscDE"
+  },
+  {
+   "key": "F777.s13h1.m.h2d1",
+   "score": 45,
+   "wave": 0,
+   "won": false,
+   "code": "EK6-Rjc3Ny5zMTNoMS5tLmgyZDF8NDV8MHxwMSxwMixwMixwMixwMSxwMCxwMSxmMjYxLGwzODQsZjU2MQ"
+  },
+  {
+   "key": "D20261218",
+   "score": 3950,
+   "wave": 2,
+   "won": false,
+   "code": "EK6-RDIwMjYxMjE4fDM5NTB8MnxwMixwMCxwMCxwMCxwMCxwMCxwMSxwMCxhMDoxOjAscDEscDAscDIscDAscDIscDEscDAscDE"
+  },
+  {
+   "key": "F4242.s16h0.l.h3d3x2",
+   "score": 20,
+   "wave": 0,
+   "won": false,
+   "code": "EK6-RjQyNDIuczE2aDAubC5oM2QzeDJ8MjB8MHxwMixwMSxwMixwMSxwMSxwMSxwMCxwMixwMSxwMCxhMDoxOjA"
+  },
+  {
+   "key": "F99.s1h0.k.-",
+   "score": 2750,
+   "wave": 3,
+   "won": true,
+   "code": "EK6-Rjk5LnMxaDAuay4tfDI3NTB8M3xmMzk5LHAwLGY2OTksZjEyMTcscDAsZjE1MTcsbDE4NzAsZjE5MDEscDA"
+  },
+  {
+   "key": "F5151.s2h0.k.-",
+   "carry": "h1100;l4;x1500;sbolt:1,mortar:1,thorn:2;r;p0;q0;v1;k0,0;e",
+   "score": 3310,
+   "wave": 3,
+   "won": true,
+   "code": "EK6-RjUxNTEuczJoMC5rLi18MzMxMHwzfGEwOjE6MCxwMSxwMCxwMXxoMTEwMDtsNDt4MTUwMDtzYm9sdDoxLG1vcnRhcjoxLHRob3JuOjI7cjtwMDtxMDt2MTtrMCwwO2U"
+  }
+ ]
+}

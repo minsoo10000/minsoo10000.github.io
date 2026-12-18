@@ -1,56 +1,80 @@
-/* 모닥불 지킴이 — screens, input, the game loop. */
+/* Ember Keeper — screens, input, the game loop. Every word on screen comes from EKL (src/i18n.js), so this file holds no Korean text. */
 (function (root) {
   'use strict';
-  var EK = root.EK, EKS = root.EKS, EKR = root.EKR, EKA = root.EKA, doc = root.document;
+  var EK = root.EK, EKS = root.EKS, EKR = root.EKR, EKA = root.EKA, EKL = root.EKL, GA = root.GameAds, doc = root.document;
+  var t = EKL.t, num = EKL.num, nm = EKL.nm;
   var $ = function (id) { return doc.getElementById(id); };
   var LS = null; try { LS = root.localStorage; } catch (e) { }
+  EKL.init(LS);
   function load() { var raw = null; try { raw = LS && LS.getItem(EKS.KEY); } catch (e) { } return EKS.migrate(raw); }
   var d = load();
   function save() { try { LS && LS.setItem(EKS.KEY, JSON.stringify(d)); } catch (e) { } }
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
-  var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, autoToastShown = false;
+  var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, coach = null;
   var ui = { stage: EKS.journeyNext(d).stage, hero: EKS.journeyNext(d).hero, heat: 0, ch: 0, hud: {} };
+  var calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  var ICON = {
-    bolt: ['빛', '#ffe58a'], orbit: ['등', '#ffc77a'], nova: ['폭', '#ff9a5a'], chain: ['번', '#a9d8ff'], frost: ['서', '#cfeaff'], mortar: ['돌', '#d9c3a0'], thorn: ['가', '#a8cf6a'],
-    armor: ['갑', '#b8c2d0'], haste: ['손', '#9fe3c9'], might: ['예', '#ff9f9f'], wisdom: ['깨', '#c9b8ff'], regen: ['숨', '#ffb8d0'], luck: ['운', '#ffe08a'], area: ['넓', '#ffd2a0'], hunter: ['사', '#ffd34d'],
-    heal: ['차', '#f0c0a0'], coins: ['금', '#ffd34d']
-  };
-  function icon(id) { var c = ICON[id] || (EK.RELICS[id] ? ['유', '#e8c46a'] : ['?', '#aaa']); return '<i class="ic" style="background:' + c[1] + '">' + c[0] + '</i>'; }
+  var COL = { bolt: '#ffe58a', orbit: '#ffc77a', nova: '#ff9a5a', chain: '#a9d8ff', frost: '#cfeaff', mortar: '#d9c3a0', thorn: '#a8cf6a', armor: '#b8c2d0', haste: '#9fe3c9', might: '#ff9f9f', wisdom: '#c9b8ff', regen: '#ffb8d0', luck: '#ffe08a', area: '#ffd2a0', hunter: '#ffd34d' };
+  var FILL = { ember: ['✦', '#ffb07a'], grow: ['▲', '#ff9a5a'], heal: ['+', '#f0c0a0'], coins: ['●', '#ffd34d'] };
+  var CAMPIC = { d: '🗡️', h: '🪵', x: '📘', g: '👛', f: '🔥', b: '💨', r: '🎲', s: '⭐' };
+  function icon(id) {
+    var c = '#aaa', ch = '?';
+    if (EK.SK[id]) { c = COL[id]; ch = nm.sk(id).charAt(0); } else if (EK.RELICS[id]) { c = '#e8c46a'; ch = '◆'; } else if (FILL[id]) { ch = FILL[id][0]; c = FILL[id][1]; }
+    return '<i class="ic" style="background:' + c + '">' + esc(ch) + '</i>';
+  }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function fmt(n) { return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
-  function today() { var t = new Date(); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); }
-  function josa(w, a, b) { var c = String(w).charCodeAt(String(w).length - 1); return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); }
+  function today() { var x = new Date(); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); }
   function rndSeed() { return Math.floor(Math.random() * 4294967295) >>> 0; }
 
   function show(id) { ['title', 'play'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
   function openO(id) { $(id).classList.add('on'); }
   function closeO(id) { $(id).classList.remove('on'); }
   var toastT = 0;
-  function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { t.classList.remove('on'); }, 2200); }
+  function toast(msg) { var x = $('toast'); x.textContent = msg; x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
   var bannerT = 0;
-  function banner(html, ms) { var b = $('banner'); b.innerHTML = html; b.classList.add('on'); root.clearTimeout(bannerT); bannerT = root.setTimeout(function () { b.classList.remove('on'); }, ms || 1400); }
+  function banner(html, ms, cls) { var b = $('banner'); b.innerHTML = html; b.className = 'banner on' + (cls ? ' ' + cls : ''); b.classList.add('on'); root.clearTimeout(bannerT); bannerT = root.setTimeout(function () { b.classList.remove('on'); }, ms || 1400); }
+
+  // ---------------------------------------------------------------- language
+  function applyLang() {
+    var de = doc.documentElement; if (de) de.lang = EKL.lang;
+    try { doc.title = EKL.lang === 'ko' ? t('title') + ' · Ember Keeper' : 'Ember Keeper · ' + EKL.S.title[0]; } catch (e) { }
+    if ($('metaDesc') && $('metaDesc').setAttribute) $('metaDesc').setAttribute('content', t('meta.desc'));
+    if (doc.querySelectorAll) {
+      Array.prototype.forEach.call(doc.querySelectorAll('[data-i18n]'), function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+      Array.prototype.forEach.call(doc.querySelectorAll('[data-i18n-html]'), function (el) { el.innerHTML = t(el.getAttribute('data-i18n-html')); });
+    }
+    $('cv').setAttribute('aria-label', t('hud.canvas'));
+    $('btnPause').setAttribute('aria-label', t('hud.pause'));
+    $('chPrev').setAttribute('aria-label', t('map.prev')); $('chNext').setAttribute('aria-label', t('map.next')); $('stageMap').setAttribute('aria-label', t('map.aria'));
+    $('langKo').classList.toggle('on', EKL.lang === 'ko'); $('langEn').classList.toggle('on', EKL.lang === 'en');
+  }
+  function setLang(l) { EKL.set(l, LS); applyLang(); refreshTitle(); statsLine(); if (st) { ui.hud = {}; picksShown = -1; } }
+  $('langKo').addEventListener('click', function () { setLang('ko'); });
+  $('langEn').addEventListener('click', function () { setLang('en'); });
 
   // ---------------------------------------------------------------- title
-  // stage names: chapter name and its number, like "숲 가장자리 1-3"
-  function stName(no) { var i = EK.stageInfo(no); return EK.STAGES[i.ch - 1].name + ' ' + EK.stageName(no) + (i.boss ? ' 보스' : ''); }
-  function runName(o) { return o.mode === 'daily' ? '오늘의 모닥불' : stName(o.stage); }
+  var stName = EKL.stageName;
+  function runName(o) { return o.mode === 'daily' ? t('daily.title') : stName(o.stage); }
   function starStr(n) { var s = ''; for (var i = 0; i < 3; i++) s += i < n ? '★' : '<s>★</s>'; return s; }
   // nodes sit on a fixed winding path: four along the top, four back along the bottom, the boss at the end
   var NODE = [[11, 26], [35, 18], [61, 26], [86, 22], [82, 72], [57, 80], [32, 72], [12, 76]];
+  var NCH = EK.NSTAGES / EK.PER;
+  function bossOfPage(ch) { return EK.STAGES[EK.stageInfo(ch * EK.PER).ch - 1].boss; }
   function refreshTitle() {
-    $('goldN').textContent = fmt(d.gold);
-    $('clearLine').textContent = d.cleared ? '가장 멀리 ' + EK.stageName(d.cleared) + ' · ★ ' + EKS.starCount(d) + '/' + (EK.NSTAGES * 3) : '1-1부터 모닥불을 지키며 나아가요';
+    $('goldN').textContent = num(d.gold);
+    var best = Math.max(d.journeyBest | 0, d.cleared | 0);
+    $('bestN').textContent = best ? t('chip.best', { a: EKL.stageShort(best) }) : t('chip.bestNone');
+    var mst = EKS.mastery(d); $('mastN').textContent = t('chip.mastery', { a: num(mst) }); $('mastPill').classList.toggle('hidden', !mst);
     var jn = EKS.journeyNext(d), runF = d.run && d.run.key.charAt(0) === 'F' && EK.parseKey(d.run.key);
     ui.stage = runF ? runF.stage : jn.stage;
     if (d.journey) ui.hero = d.journey.hero; else if (!EKS.heroOpen(d, ui.hero)) ui.hero = 'k';
     ui.heat = 0;
     var maxCh = Math.max(Math.ceil(ui.stage / EK.PER), Math.ceil(EKS.nextStage(d) / EK.PER));
     if (!ui.ch || ui.ch > maxCh) ui.ch = Math.ceil(ui.stage / EK.PER);
-    var ch = ui.ch, chd = EK.STAGES[ch - 1], first = (ch - 1) * EK.PER;
-    $('chName').textContent = ch + '장 · ' + chd.name;
-    $('chStars').textContent = '★ ' + EKS.starCount(d, ch) + '/' + (EK.PER * 3) + ' · 보스 ' + EK.BOSSES[chd.boss].name;
+    var ch = ui.ch, first = (ch - 1) * EK.PER, endless = ch > NCH;
+    $('chName').textContent = endless ? t('map.endlessPage', { a: first + 1 - EK.NSTAGES, b: first + EK.PER - EK.NSTAGES }) : t('map.chapter', { a: ch, b: nm.place(ch) });
+    $('chStars').textContent = t('map.stars', { a: EKS.starCount(d, ch), b: EK.PER * 3, c: nm.boss(bossOfPage(ch)) });
     $('chPrev').disabled = ch <= 1; $('chNext').disabled = ch >= maxCh;
     var path = '', lit = '';
     NODE.forEach(function (p, i) {
@@ -58,41 +82,50 @@
       var q = NODE[i - 1], seg = 'M' + q[0] + ' ' + q[1] + 'L' + p[0] + ' ' + p[1];
       if (d.cleared >= first + i) lit += seg; else path += seg;
     });
-    var html = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + path + '" stroke="#3a4a60" stroke-width="1.2" stroke-dasharray="2 2" fill="none" vector-effect="non-scaling-stroke"/>' +
+    var html = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + path + '" stroke="#5a4a40" stroke-width="1.2" stroke-dasharray="2 2" fill="none" vector-effect="non-scaling-stroke"/>' +
       '<path d="' + lit + '" stroke="#c9873e" stroke-width="2.4" fill="none" vector-effect="non-scaling-stroke"/></svg>';
-    var nxt = EKS.nextStage(d);
     for (var i = 1; i <= EK.PER; i++) {
       var no = first + i, open = EKS.stageOpen(d, no), stars = d.stars[no] | 0, boss = i === EK.PER;
       var cls = 'node' + (boss ? ' boss' : '') + (stars ? ' done' : '') + (open ? '' : ' lock') + (no === ui.stage ? ' next sel' : '');
-      html += '<button class="' + cls + '" data-stage="' + no + '" style="left:' + NODE[i - 1][0] + '%;top:' + NODE[i - 1][1] + '%" aria-label="' + esc(stName(no)) + (open ? ', 별 ' + stars + '개' : ', 잠김') + '">' +
-        (boss ? '<b>' + (open ? '♛' : '·') + '</b>' : ch + '-' + i) + (open ? '<em>' + starStr(stars) + '</em>' : '') + '</button>';
+      html += '<button class="' + cls + '" data-stage="' + no + '" style="left:' + NODE[i - 1][0] + '%;top:' + NODE[i - 1][1] + '%" aria-label="' + esc(stName(no)) + esc(open ? t('map.node.open', { a: stars }) : t('map.node.lock')) + '">' +
+        (boss ? '<b>' + (open ? '♛' : '·') + '</b>' : endless ? (no - EK.NSTAGES) : ch + '-' + i) + (open ? '<em>' + starStr(stars) + '</em>' : '') + '</button>';
     }
     $('stageMap').innerHTML = html;
-    var info = EK.stageInfo(ui.stage), b = d.best[ui.stage];
-    $('stageBest').textContent = d.journey ? (d.journeys + '번째 여정 · 지금 ' + EK.stageName(ui.stage) + (d.journey.carry ? ' · 레벨 ' + EK.parseCarry(d.journey.carry).lv : '')) :
-      (d.journeys ? '지난 여정 ' + (d.lastJourney ? EK.stageName(d.lastJourney) + '까지' : '1-1에서 멈춤') + (d.journeyBest ? ' · 가장 멀리 ' + EK.stageName(d.journeyBest) : '') : '불이 꺼지면 1-1부터 다시 가요. 야영지와 별은 남아요.');
+    $('stageBest').textContent = d.journey ? t('journey.now', { a: d.journeys, b: stName(ui.stage), c: d.journey.carry ? t('journey.lv', { a: EK.parseCarry(d.journey.carry).lv }) : '' }) :
+      d.journeys ? t('journey.last', { a: d.lastJourney ? t('journey.lastTo', { a: EKL.stageShort(d.lastJourney) }) : t('journey.lastNone') }) + (d.journeyBest ? t('journey.farthest', { a: EKL.stageShort(d.journeyBest) }) : '') : t('journey.hint');
+    $('heroCard').classList.toggle('hidden', !!d.journey);
     $('heroList').innerHTML = EK.HERO_IDS.map(function (id) {
-      var h = EK.HEROES[id], open = EKS.heroOpen(d, id);
-      return '<button class="chip' + (id === ui.hero ? ' on' : '') + (open ? '' : ' lock') + '" data-hero="' + id + '">' + esc(h.name) + '</button>';
+      return '<button class="chip' + (id === ui.hero ? ' on' : '') + (EKS.heroOpen(d, id) ? '' : ' lock') + '" data-hero="' + id + '">' + esc(nm.hero(id)) + '</button>';
     }).join('');
-    var hh = EK.HEROES[ui.hero]; $('heroDesc').textContent = hh.d;
-    var run = d.run && EK.parseKey(d.run.key);
-    $('btnPlay').textContent = run && (run.mode === 'free' || !d.journey) ? '이어 하기 · ' + runName(run) : d.journey ? '여정 이어 가기 · ' + EK.stageName(ui.stage) + (info.boss ? ' 보스' : '') : '새 여정 · 1-1';
-    $('btnNew').textContent = ui.newArm ? '한 번 더 누르면 1-1부터 다시 가요' : '처음부터 새 여정';
+    $('heroDesc').textContent = nm.heroD(ui.hero);
+    // one big button: it always does the obvious next thing
+    var run = d.run && EK.parseKey(d.run.key), main, sub;
+    if (run && (run.mode === 'free' || !d.journey)) { main = t('play.continue'); sub = runName(run); }
+    else if (d.journey) { main = t('play.journey'); sub = stName(ui.stage) + (d.journey.carry ? t('journey.lv', { a: EK.parseCarry(d.journey.carry).lv }) : ''); }
+    else if (!d.runs) { main = t('play.start'); sub = t('play.sub.first'); }
+    else { main = t('play.start'); sub = t('play.sub.new', { a: nm.hero(ui.hero) }); }
+    $('playMain').textContent = main; $('playSub').textContent = sub; $('btnPlay').setAttribute('aria-label', main + ' · ' + sub);
+    $('btnNew').textContent = ui.newArm ? t('btn.newJourneyArm') : t('btn.newJourney');
     $('btnNew').classList.toggle('hidden', !d.journey);
-    var td = today(), dk = EK.dailyKey(td), dp = EK.parseKey(dk), dr = d.daily[String(td)];
-    $('dailyInfo').textContent = dr ? '오늘 최고 ' + fmt(dr.score) + '점 · ' + dr.tries + '번 함' : EK.STAGES[dp.ch - 1].name + ' · ' + EK.HEROES[dp.hero].name;
+    var td = today(), dr = d.daily[String(td)];
+    $('dailyDot').classList.toggle('hidden', !!dr);
+    $('btnDaily').setAttribute('aria-label', t('daily.title') + (dr ? ' · ' + t('daily.best', { a: num(dr.score), b: dr.tries }) : ''));
     $('campDot').classList.toggle('hidden', !EKS.canBuyAny(d));
-    if (root.location && /\/games\//.test(root.location.pathname || '')) $('hubLink').innerHTML = '<a href="../">작은 게임 상자로 돌아가기</a>';
+    if (root.location && /\/games\//.test(root.location.pathname || '')) $('hubLink').innerHTML = '<a href="../">' + esc(t('hub.back')) + '</a>';
   }
   $('stageMap').addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-stage]') : e.target; if (!t || !t.dataset.stage) return;
-    var s = +t.dataset.stage, b = d.best[s], st0 = d.stars[s] | 0;
-    toast(EKS.stageOpen(d, s) && st0 ? stName(s) + ' · 별 ' + st0 + '개' + (b ? ' · 최고 ' + fmt(b.score) + '점' : '') + ' · 여정은 차례대로 가요' : '여정에서 앞 스테이지를 지키면 갈 수 있어요');
+    var x = e.target.closest ? e.target.closest('[data-stage]') : e.target; if (!x || !x.dataset.stage) return;
+    var s = +x.dataset.stage, b = d.best[s], s0 = d.stars[s] | 0;
+    toast(EKS.stageOpen(d, s) && s0 ? t('map.tip.open', { a: stName(s), b: s0, c: b ? t('map.tip.best', { a: num(b.score) }) : '' }) : t('map.tip.lock'));
   });
   $('chPrev').addEventListener('click', function () { if (ui.ch > 1) { ui.ch--; refreshTitle(); } });
   $('chNext').addEventListener('click', function () { ui.ch++; refreshTitle(); });
-  $('heroList').addEventListener('click', function (e) { var t = e.target.closest ? e.target.closest('[data-hero]') : e.target; if (!t || !t.dataset.hero) return; var id = t.dataset.hero; if (d.journey && id !== d.journey.hero) { toast('지킴이는 새 여정을 시작할 때 고를 수 있어요'); return; } if (!EKS.heroOpen(d, id)) { toast(EK.HEROES[id].need + '장 보스를 물리치면 열려요'); return; } ui.hero = id; d.hero = id; save(); refreshTitle(); });
+  $('heroList').addEventListener('click', function (e) {
+    var x = e.target.closest ? e.target.closest('[data-hero]') : e.target; if (!x || !x.dataset.hero) return; var id = x.dataset.hero;
+    if (d.journey && id !== d.journey.hero) { toast(t('hero.journeyLock')); return; }
+    if (!EKS.heroOpen(d, id)) { toast(t('hero.locked', { a: EK.HEROES[id].need })); return; }
+    ui.hero = id; d.hero = id; save(); refreshTitle();
+  });
 
   // ---------------------------------------------------------------- runs
   // a free run is always the next stage of the journey; with no journey going, a new one starts at 1-1
@@ -103,22 +136,25 @@
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
-    closeO('pause'); closeO('result'); closeO('offer');
+    closeO('pause'); closeO('result'); closeO('offer'); $('adWrap').classList.add('hidden');
+    GA.setPlaying(true);
     lastT = 0; if (!looping) { looping = true; raf(loop); }
     saveRun();
   }
   function startRun(key, ch, carry) {
     EKA.unlock();
     challenge = ch || null; st = EK.newRun(key, carry || null);
-    if (!d.tut) { openO('tut'); }
+    // a first-time player starts with one tap; three short hints show up as the moments come
+    coach = d.tut ? null : { w: 0, o: 0 };
     beginPlay();
-    banner(esc(st.mode === 'daily' ? '오늘의 모닥불' : stName(st.stageNo)) + '<small>' + esc(EK.HEROES[st.heroId].name) + (st.carry ? ' · 레벨 ' + st.lv + ' · 모닥불 ' + Math.round(100 * st.hp / st.maxHp) + '%' : '') + '</small>', 1600);
+    banner(esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + '</small>' +
+      (coach ? '<small>' + esc(t('coach.1')) + '</small>' : ''), coach ? 2600 : 1600);
   }
   function resumeRun() {
     var r = null; if ((d.run.rs || 1) === EK.RULESET) { try { r = EK.replay(d.run.key, d.run.log, d.run.t, false, d.run.carry || null); } catch (e) { r = null; } }
-    if (!r || r.bad || r.st.over) { d.run = null; save(); toast('이어 할 판을 찾지 못해 새로 시작해요'); refreshTitle(); return false; }
-    challenge = d.run.ch != null ? { score: d.run.ch } : null;
-    st = r.st; EKA.unlock(); beginPlay(); banner('이어서 해요', 1200); return true;
+    if (!r || r.bad || r.st.over) { d.run = null; save(); toast(t('resume.fail')); refreshTitle(); return false; }
+    challenge = d.run.ch != null ? { score: d.run.ch } : null; coach = null;
+    st = r.st; EKA.unlock(); beginPlay(); banner(esc(t('resume.ok')), 1200); return true;
   }
   function saveRun() {
     if (!st || st.over) return;
@@ -132,7 +168,7 @@
   // ending a journey on purpose takes two taps, so a stray tap never throws one away
   $('btnNew').addEventListener('click', function () {
     if (!ui.newArm) { ui.newArm = true; refreshTitle(); root.setTimeout(function () { if (ui.newArm) { ui.newArm = false; refreshTitle(); } }, 3500); return; }
-    ui.newArm = false; EKS.endJourney(d); save(); refreshTitle(); toast('새 여정이에요. 1-1부터 가요');
+    ui.newArm = false; EKS.endJourney(d); save(); refreshTitle(); toast(t('newJourney.toast'));
   });
   $('btnDaily').addEventListener('click', function () { if (d.run && /^D/.test(d.run.key) && d.run.key === EK.dailyKey(today())) { if (resumeRun()) return; } startRun(EK.dailyKey(today())); });
 
@@ -159,13 +195,12 @@
     if (live && Date.now() - lastSave > 5000) saveRun();
   }
   function handleEv() {
-    var bossName = null;
     for (var i = 0; i < st.ev.length; i++) {
       var e = st.ev[i];
       switch (e.k) {
         case 'wave':
-          if (e.boss) { bossName = EK.BOSSES[st.stage.boss].name; banner('마지막 웨이브<small>' + esc(josa(bossName, '이', '가')) + ' 다가와요</small>', 2000); }
-          else banner('웨이브 ' + e.w + (e.w === st.eliteW ? '<small>빛나는 강한 적이 섞여 와요</small>' : ''), 1200);
+          if (e.boss) banner(esc(t('wave.boss')) + '<small>' + esc(t('wave.bossSub', { a: nm.boss(st.stage.boss) })) + '</small>', 2000);
+          else banner(esc(t('wave.n', { a: e.w })) + (e.w === st.eliteW ? '<small>' + esc(t('wave.elite')) + '</small>' : ''), 1200);
           EKA.wave(e.boss); saveRun(); break;
         case 'clear': EKA.clear(); break;
         case 'hit': EKA.hit(e.crit); break;
@@ -174,207 +209,272 @@
         case 'lvl': EKA.lvl(); break;
         case 'nova': EKA.nova(); break;
         case 'flareWarn': EKA.flare(); break;
-        case 'syn': EKA.syn(); var s = synDef(e.id); if (s) toast('짝 효과: ' + s.name + ' · ' + s.d); break;
+        case 'syn': EKA.syn(); toast(t('syn.toast', { a: nm.syn(e.id), b: nm.synD(e.id) })); break;
         case 'hurt': EKA.hurt(); if (d.vib && root.navigator && root.navigator.vibrate && Date.now() - vibAt > 400) { vibAt = Date.now(); try { root.navigator.vibrate(12); } catch (x) { } } break;
-        case 'revive': EKA.revive(); banner('모닥불이 다시 타올랐어요<small>한 번 더 지킬 수 있어요</small>', 1800); break;
-        case 'guard': EKA.lvl(); break;
+        case 'revive': EKA.revive(); banner(esc(t('revive')) + '<small>' + esc(t('revive.sub')) + '</small>', 1800); break;
+        case 'guard': EKA.lvl(); if (coach && !coach.g) { coach.g = 1; } break;
         case 'log': EKA.pick(); break;
-        case 'chest': toast('보물 상자! 웨이브가 끝나면 유물을 골라요'); break;
-        case 'chill': banner('<small>찬 바람에 기술이 잠깐 느려져요</small>', 1200); break;
+        case 'warn': if (coach && !coach.w) { coach.w = 1; banner('<small>' + esc(t('coach.2')) + '</small>', 2200); } break;
+        case 'chest': toast(t('chest.drop')); break;
+        case 'evolve': EKA.evolve(); picksShown = -1; banner(esc(t('evolve.banner')) + '<small>' + esc(nm.sk(e.id)) + ' → ' + esc(nm.evo(e.id)) + '</small>', 2400, 'evo'); break;
+        case 'chill': banner('<small>' + esc(t('chill')) + '</small>', 1200); break;
         case 'win': EKA.win(); break;
         case 'lose': EKA.lose(); break;
       }
     }
   }
-  function synDef(id) { for (var i = 0; i < EK.SYN.length; i++) if (EK.SYN[i].id === id) return EK.SYN[i]; return null; }
   function setW(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.style.width = v; } }
   function setT(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.textContent = v; } }
   function hud() {
-    setT($('hWave'), 'w', st.wave ? '웨이브 ' + st.wave + '/' + st.waves : '준비');
-    setT($('hStage'), 's', st.mode === 'daily' ? '오늘의 모닥불' : stName(st.stageNo));
+    setT($('hWave'), 'w', st.wave ? t('hud.wave', { a: st.wave, b: st.waves }) : t('hud.prep'));
+    setT($('hStage'), 's', runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo }));
     setW($('hHp'), 'hp', Math.max(0, 100 * st.hp / st.maxHp).toFixed(1) + '%');
-    setT($('hHpT'), 'hpt', '모닥불 ' + Math.ceil(Math.max(0, st.hp)) + ' / ' + st.maxHp);
-    setW($('hXp'), 'xp', (100 * st.xp / EK.needXp(st.lv)).toFixed(1) + '%');
-    setT($('hGold'), 'g', fmt(st.gold));
+    setT($('hHpT'), 'hpt', t('hud.fire', { a: num(Math.ceil(Math.max(0, st.hp))), b: num(st.maxHp) }));
+    setW($('hXp'), 'xp', Math.min(100, 100 * st.xp / EK.needXp(st.lv)).toFixed(1) + '%');
+    setT($('hLv'), 'lv', 'Lv ' + num(st.lv));
+    setT($('hGold'), 'g', num(st.gold));
     var bb = st.boss && st.boss.hp > 0;
     if (ui.hud.boss !== bb) { ui.hud.boss = bb; $('bossBar').classList.toggle('hidden', !bb); }
-    if (bb) { setT($('bossName'), 'bn', st.boss.def.name); setW($('bossHp'), 'bh', (100 * st.boss.hp / st.boss.max).toFixed(1) + '%'); }
+    if (bb) { setT($('bossName'), 'bn', nm.boss(st.stage.boss)); setW($('bossHp'), 'bh', (100 * st.boss.hp / st.boss.max).toFixed(1) + '%'); }
     var fr = 1 - st.flareCd / (st.flareCdMax || 1);
     setW($('flareFill'), 'ff', (100 * Math.max(0, Math.min(1, fr))).toFixed(0) + '%');
     var rd = EK.canFlare(st) || (st.autoFlare && st.flareCd <= 0); if (ui.hud.fr !== rd) { ui.hud.fr = rd; $('btnFlare').classList.toggle('ready', rd); }
+    // a marked attack is on the field and the burst could break it: the button glows a little more
+    var ur = rd && !st.autoFlare && EK.threat(st, 999); if (ui.hud.ur !== ur) { ui.hud.ur = ur; $('btnFlare').classList.toggle('urge', ur); }
     setW($('logFill'), 'lf', (100 * Math.max(0, Math.min(1, 1 - st.logCd / EK.LOGCD))).toFixed(0) + '%');
     var lr = st.phase === 'fight' && st.logCd <= 0; if (ui.hud.lr !== lr) { ui.hud.lr = lr; $('btnLog').classList.toggle('ready', lr); }
-    setT($('btnAuto'), 'au', d.autoFlare ? '자동 켜짐' : '자동 꺼짐');
+    setT($('btnAuto'), 'au', t(d.autoFlare ? 'hud.auto.on' : 'hud.auto.off'));
     setT($('btnSpeed'), 'sp', (d.speed || 1) + '×');
     if (picksShown !== st.picks.length) { picksShown = st.picks.length; renderSkills(); }
   }
+  function synSkills() { var o = {}; Object.keys(st.syn).forEach(function (id) { var s = synDef(id); o[s.a] = o[s.b] = 1; }); return o; }
   function renderSkills() {
-    var synSk = {}; Object.keys(st.syn).forEach(function (id) { var s = synDef(id); synSk[s.a] = synSk[s.b] = 1; });
-    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (synSk[id] ? ' syn' : '') + '">' + icon(id) + esc(EK.SK[id].name) + ' ' + st.skills[id] + '</span>'; }).join('') +
-      st.relics.map(function (id) { return '<span class="sk">' + icon(id) + esc(EK.RELICS[id].name) + '</span>'; }).join('');
+    var syn = synSkills();
+    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (syn[id] ? ' syn' : '') + (st.evo[id] ? ' evo' : '') + '">' + icon(id) + esc(EKL.skName(st, id)) + ' ' + num(st.skills[id]) + '</span>'; }).join('') +
+      ['ember', 'grow'].map(function (id) { return st.stk[id] ? '<span class="sk">' + icon(id) + '×' + num(st.stk[id]) + '</span>' : ''; }).join('') +
+      st.relics.map(function (id) { return '<span class="sk">' + icon(id) + esc(nm.relic(id)) + '</span>'; }).join('');
   }
+  function synDef(id) { for (var i = 0; i < EK.SYN.length; i++) if (EK.SYN[i].id === id) return EK.SYN[i]; return null; }
   // the canvas fills the play screen; the renderer fits the field inside it
   function fit() { if (!$('play').classList.contains('on')) return; EKR.resize(); }
   root.addEventListener && root.addEventListener('resize', fit);
   root.addEventListener && root.addEventListener('orientationchange', function () { root.setTimeout(fit, 250); });
 
-  // ---------------------------------------------------------------- one tap sends the keeper there (no holding, no dragging)
-  function tapField(clientX, clientY) {
-    if (!st || paused || st.over || st.phase === 'offer') return;
-    var p = EKR.toField(clientX, clientY);
-    p.x = Math.max(0, Math.min(EK.W, p.x)); p.y = Math.max(0, Math.min(EK.H, p.y));
-    if (EK.go(st, p.x, p.y)) EKR.ping(p.x, p.y);
-    EKA.unlock();
-  }
+  // ---------------------------------------------------------------- the field itself needs no taps: you are the fire, it fights on its own
   var cvEl = $('cv');
-  if (root.PointerEvent) cvEl.addEventListener('pointerdown', function (e) { if (e.isPrimary === false) return; e.preventDefault && e.preventDefault(); tapField(e.clientX, e.clientY); });
-  else cvEl.addEventListener('touchstart', function (e) { var t = e.changedTouches[0]; e.preventDefault(); tapField(t.clientX, t.clientY); }, { passive: false });
+  if (root.PointerEvent) cvEl.addEventListener('pointerdown', function () { EKA.unlock(); });
+  else cvEl.addEventListener('touchstart', function () { EKA.unlock(); }, { passive: true });
   root.addEventListener && root.addEventListener('keydown', function (e) {
     if (!st || !$('play').classList.contains('on')) return;
-    if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { doFlareBtn(); e.preventDefault && e.preventDefault(); }
+    if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { if (st.phase === 'offer' && st.offer && st.offer.kind === 'chest') takeChest(); else doFlareBtn(); e.preventDefault && e.preventDefault(); }
     else if (e.key === 'l' || e.key === 'L' || e.key === 'e' || e.key === 'E') doLogBtn();
     else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') pauseGame();
   });
   function doFlareBtn() {
     if (!st || paused || st.over) return;
-    if (st.autoFlare) { toast('자동이 켜져 있어서 불꽃이 알아서 터져요'); return; }
-    if (!EK.canFlare(st)) { if (st.phase === 'fight') toast('불꽃이 다시 모이는 중이에요'); return; }
+    if (st.autoFlare) { toast(t('flare.auto')); return; }
+    if (!EK.canFlare(st)) { if (st.phase === 'fight') toast(t('flare.wait')); return; }
     EK.flare(st);
   }
   function doLogBtn() {
     if (!st || paused || st.over) return;
-    if (st.autoFlare) { toast('자동이 켜져 있어서 장작도 알아서 넣어요'); return; }
+    if (st.autoFlare) { toast(t('log.auto')); return; }
     if (st.phase !== 'fight') return;
-    if (st.logCd > 0) { toast('장작을 말리는 중이에요'); return; }
-    if (st.hp >= st.maxHp) { toast('모닥불이 이미 활활 타요'); return; }
+    if (st.logCd > 0) { toast(t('log.wait')); return; }
+    if (st.hp >= st.maxHp) { toast(t('log.full')); return; }
     EK.addLog(st);
   }
   $('btnFlare').addEventListener('click', doFlareBtn);
   $('btnLog').addEventListener('click', doLogBtn);
-  $('btnAuto').addEventListener('click', function () { d.autoFlare = !d.autoFlare; save(); syncAuto(); toast(d.autoFlare ? '불꽃과 장작을 알아서 써요' : '불꽃과 장작을 직접 눌러요'); });
+  $('btnAuto').addEventListener('click', function () { d.autoFlare = !d.autoFlare; save(); syncAuto(); toast(t(d.autoFlare ? 'auto.on' : 'auto.off')); });
   $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 2 ? 1 : 2; save(); });
   function pauseGame() {
     if (!st || st.over || paused) return; paused = true; saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
-    ui.quitArm = false; $('btnGiveUp').textContent = st.mode === 'free' && !challenge ? '여기서 여정 끝내기' : '이번 판 마치기';
+    ui.quitArm = false; $('btnGiveUp').textContent = t(st.mode === 'free' && !challenge ? 'pause.endJourney' : 'pause.endRun');
     openO('pause');
   }
   $('btnPause').addEventListener('click', pauseGame);
   $('btnResume').addEventListener('click', function () { closeO('pause'); paused = false; lastT = 0; EKA.unlock(); });
-  $('btnHome').addEventListener('click', function () { saveRun(); closeO('pause'); paused = false; st = null; show('title'); refreshTitle(); });
+  function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); }
+  $('btnHome').addEventListener('click', function () { saveRun(); closeO('pause'); paused = false; goHome(); });
   $('btnGiveUp').addEventListener('click', function () {
     // ending a journey throws away the carried keeper, so it asks for a second tap
-    if (st.mode === 'free' && !challenge && !ui.quitArm) { ui.quitArm = true; $('btnGiveUp').textContent = '한 번 더 누르면 여정이 끝나요 (1-1부터)'; return; }
+    if (st.mode === 'free' && !challenge && !ui.quitArm) { ui.quitArm = true; $('btnGiveUp').textContent = t('pause.endArm'); return; }
     closeO('pause'); paused = false; EK.quit(st);
   });
   doc.addEventListener('visibilitychange', function () { if (doc.hidden) { if (st && !st.over && $('play').classList.contains('on')) { if (!offerOpen) pauseGame(); else saveRun(); } } });
   root.addEventListener && root.addEventListener('pagehide', function () { if (st && !st.over) saveRun(); });
+  // an ad break (only ever between runs) pauses the sound, and the game if one is somehow open
+  GA.onPause(function () { if (st && !st.over && $('play').classList.contains('on')) pauseGame(); EKA.pause(); });
 
   // ---------------------------------------------------------------- picking
   function showOffer() {
     offerOpen = true;
-    var o = st.offer, relic = o.kind === 'relic', prep = st.wave === 0;
-    $('offerTitle').textContent = relic ? '보물 상자를 열었어요' : prep ? '출발 준비' : '레벨이 올랐어요';
-    $('offerSub').textContent = (relic ? '유물을 하나 고르세요. 이번 판 내내 함께해요.' : prep ? '앞 스테이지에서 익힌 기술을 골라요.' : '하나를 고르세요.') + (o.left > 0 ? ' 이어서 ' + o.left + '번 더 골라요.' : '');
+    var o = st.offer, chest = o.kind === 'chest';
+    $('offerCards').classList.toggle('hidden', chest); $('chestBox').classList.toggle('hidden', !chest);
+    $('btnChestTake').classList.toggle('hidden', !chest); $('offerTools').classList.toggle('hidden', chest);
+    $('buildBox').classList.add('hidden');
+    if (chest) { showChest(o); openO('offer'); return; }
+    var relic = o.kind === 'relic', prep = st.wave === 0;
+    $('offerTitle').textContent = t(relic ? 'offer.relic' : prep ? 'offer.prep' : 'offer.lvl');
+    var sub = t(relic ? 'offer.relicSub' : prep ? 'offer.prepSub' : 'offer.lvlSub') + (o.left > 0 ? t('offer.more', { a: o.left }) : '');
+    if (coach && !coach.o && !relic) { coach.o = 1; sub = t('coach.3') + ' · ' + sub; }
+    $('offerSub').textContent = sub;
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
-      if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(EK.RELICS[id].name) + '</b><span class="lv">유물</span><p>' + esc(EK.RELICS[id].d) + '</p></div></button>';
-      if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(EK.FILLERS[id].name) + '</b><p>' + esc(EK.FILLERS[id].d) + '</p></div></button>';
-      var L = EK.lv(st, id), sk = EK.SK[id], hints = EK.synHint(st, id);
-      return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(sk.name) + '</b><span class="lv">' + (L ? 'Lv ' + L + ' → ' + (L + 1) : '새 ' + (sk.kind === 'w' ? '공격' : '강화')) + '</span><p>' + esc(sk.d[L]) + '</p>' +
-        hints.map(function (h) { return '<div class="hint' + (h.done ? ' done' : '') + '">' + (h.done ? '짝 효과 완성: ' + esc(h.name) : '짝: ' + esc(h.with) + '와 함께 ' + esc(h.name)) + '</div>'; }).join('') + '</div></button>';
+      if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p></div></button>';
+      if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
+      var L = EK.lvAll(st, id), sk = EK.SK[id], hints = EK.synHint(st, id);
+      var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.EVO_LV && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
+      return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(L), b: num(L + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(EKL.skillDesc(id, L)) + '</p>' +
+        hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
+        (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</div></button>';
     }).join('');
     $('rerollN').textContent = st.rerolls; $('btnReroll').disabled = st.rerolls <= 0; $('btnReroll').style.opacity = st.rerolls > 0 ? 1 : 0.45;
-    $('buildBox').classList.add('hidden');
     openO('offer');
   }
+  // a chest: the reward slots spin and stop one by one, each a little higher in pitch; a tap shows the rest at once
+  var chestT = 0;
+  function rwInfo(rw) {
+    var k = rw.charAt(0), id = rw.slice(2);
+    if (k === 'E') return { ic: '<b>✨</b>', txt: t('rw.E', { a: nm.sk(id), b: nm.evo(id) }), evo: 1 };
+    if (k === 'R') return { ic: '<b>◆</b>', txt: t('rw.R') };
+    if (k === 'L') return { ic: icon(id), txt: t('rw.L', { a: EKL.skName(st, id) }) };
+    if (k === 'G') return { ic: '<b>●</b>', txt: t('rw.G', { a: num(10 * st.depth * st.m.gold) }) };
+    return { ic: '<b>♥</b>', txt: t('rw.H') };
+  }
+  function drawChest() {
+    var o = ui.chest, n = o.rw.length;
+    $('chestBox').innerHTML = '<div class="chestHead" style="flex-basis:100%">' + (o.big ? '👑' : '🎁') + '</div>' + o.rw.map(function (rw, i) {
+      if (i >= o.shown) return '<div class="slot' + (calm ? '' : ' spin') + '"><b>?</b></div>';
+      var r = rwInfo(rw); return '<div class="slot got' + (r.evo ? ' evo' : '') + '">' + r.ic + '<span>' + esc(r.txt) + '</span></div>';
+    }).join('');
+    if (o.shown >= n) $('offerSub').textContent = n > 1 ? t('offer.chestSubN', { a: n }) : t('offer.chestSub1');
+  }
+  function revealNext() {
+    var o = ui.chest; if (!o || !offerOpen || st.offer !== o.offer || o.shown >= o.rw.length) return;
+    EKA.chest(o.shown, o.rw.length); o.shown++; drawChest();
+    if (o.shown < o.rw.length) chestT = root.setTimeout(revealNext, 420);
+  }
+  function showChest(o) {
+    root.clearTimeout(chestT);
+    ui.chest = { offer: o, rw: o.rw, big: o.big, shown: calm ? o.rw.length : 0 };
+    $('offerTitle').textContent = t('offer.chest'); $('offerSub').textContent = t('offer.chestSub');
+    drawChest();
+    if (!calm) chestT = root.setTimeout(revealNext, 380); else EKA.chest(o.rw.length - 1, o.rw.length);
+  }
+  function revealAll() { var o = ui.chest; if (!o) return; root.clearTimeout(chestT); if (o.shown < o.rw.length) { o.shown = o.rw.length; EKA.chest(o.shown - 1, o.shown); drawChest(); } }
+  function takeChest() {
+    var o = ui.chest;
+    if (o && o.offer === st.offer && o.shown < o.rw.length) { revealAll(); return; }
+    root.clearTimeout(chestT); ui.chest = null; doPick(0);
+  }
+  $('chestBox').addEventListener('click', revealAll);
+  $('btnChestTake').addEventListener('click', takeChest);
   $('offerCards').addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-i]') : e.target; if (!t || t.dataset.i == null) return;
-    doPick(+t.dataset.i);
+    var x = e.target.closest ? e.target.closest('[data-i]') : e.target; if (!x || x.dataset.i == null) return;
+    doPick(+x.dataset.i);
   });
   function doPick(i) { if (!st || st.phase !== 'offer') return; if (EK.pick(st, i)) { EKA.pick(); closeO('offer'); offerOpen = false; picksShown = -1; saveRun(); handleEv(); } }
   $('btnReroll').addEventListener('click', function () { if (st && EK.reroll(st)) { offerOpen = false; showOffer(); saveRun(); } });
   $('btnBuild').addEventListener('click', function () { var b = $('buildBox'); b.innerHTML = buildHtml(); b.classList.toggle('hidden'); });
   function buildHtml() {
     if (!st) return '';
-    var s = st.order.map(function (id) { return esc(EK.SK[id].name) + ' ' + st.skills[id]; }).join(' · ');
-    var syn = Object.keys(st.syn).map(function (id) { return esc(synDef(id).name); }).join(', ');
-    var rel = st.relics.map(function (id) { return esc(EK.RELICS[id].name); }).join(', ');
-    return '<div>' + s + '</div>' + (syn ? '<div>짝 효과: ' + syn + '</div>' : '') + (rel ? '<div>유물: ' + rel + '</div>' : '') + '<div>모닥불 ' + Math.ceil(st.hp) + '/' + st.maxHp + ' · 다시 뽑기 ' + st.rerolls + ' · 다시 타오르기 ' + st.revives + '</div>';
+    var s = st.order.map(function (id) { return esc(EKL.skName(st, id)) + ' ' + num(st.skills[id]) + (st.evo[id] ? ' (' + esc(t('build.evo')) + ')' : ''); }).join(' · ');
+    var syn = Object.keys(st.syn).map(function (id) { return nm.syn(id); }).join(', ');
+    var rel = st.relics.map(function (id) { return nm.relic(id); }).join(', ');
+    return '<div>' + s + '</div>' + (syn ? '<div>' + esc(t('build.syn', { a: syn })) + '</div>' : '') + (rel ? '<div>' + esc(t('build.rel', { a: rel })) + '</div>' : '') +
+      '<div>' + esc(t('build.line', { a: num(Math.ceil(st.hp)), b: num(st.maxHp), c: st.rerolls, d: st.revives })) + '</div>';
   }
 
   // ---------------------------------------------------------------- result
+  function codexName(c) { var k = c.charAt(0), id = c.slice(2); return k === 'k' ? nm.sk(id) : k === 's' ? nm.syn(id) : k === 'r' ? nm.relic(id) : id; }
   function endRun() {
-    resultShown = true; offerOpen = false; closeO('offer');
+    resultShown = true; offerOpen = false; closeO('offer'); root.clearTimeout(chestT);
+    GA.setPlaying(false);
     var sum = EK.summary(st), code = EK.shareCode(st), out = null, news = [];
     ui.lastCode = code;
     if (challenge) { sum.gold = 0; d.run = null; save(); }
     else { out = EKS.recordRun(d, sum, { code: code }); save(); ui.ch = 0; }
-    var name = runName(sum);
-    $('resTitle').textContent = sum.won ? '모닥불을 지켰어요' : sum.quit ? '여기까지 했어요' : '불이 꺼졌지만 괜찮아요';
-    $('resSub').textContent = name + ' · ' + EK.HEROES[sum.hero].name + (sum.heat ? ' · 불길 ' + sum.heat : '');
-    $('resScore').textContent = fmt(sum.score); $('resGold').textContent = '+' + fmt(sum.gold);
-    $('resStats').innerHTML = '웨이브 ' + sum.wave + '/' + sum.waves + ' · 쓰러뜨린 적 ' + fmt(sum.kills) + ' · 레벨 ' + sum.lv + ' · ' + Math.floor(sum.secs / 60) + '분 ' + (sum.secs % 60) + '초<br>' +
-      st.order.map(function (id) { return esc(EK.SK[id].name) + ' ' + st.skills[id]; }).join(' · ');
-    if (challenge) news.push(sum.score > challenge.score ? '친구 기록 ' + fmt(challenge.score) + '점을 넘었어요!' : '친구 기록 ' + fmt(challenge.score) + '점까지 ' + fmt(challenge.score - sum.score) + '점 남았어요. 도전 판은 금화와 진행에 들어가지 않아요.');
+    if (!d.tut) { d.tut = true; save(); }
+    coach = null;
+    $('resTitle').textContent = t(sum.won ? 'res.win' : sum.quit ? 'res.quit' : 'res.lose');
+    $('resSub').textContent = runName(sum) + ' · ' + nm.hero(sum.hero);
+    $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold);
+    $('resStats').innerHTML = esc(t('res.stats', { a: sum.wave, b: sum.waves, c: num(sum.kills), d: num(sum.lv), e: Math.floor(sum.secs / 60), f: sum.secs % 60 })) + '<br>' +
+      st.order.map(function (id) { return esc(EKL.skName(st, id)) + ' ' + num(st.skills[id]); }).join(' · ');
+    if (challenge) news.push(sum.score > challenge.score ? t('res.chBeat', { a: num(challenge.score) }) : t('res.chShort', { a: num(challenge.score), b: num(challenge.score - sum.score) }));
     if (out) {
-      if (out.chapterDone) news.push(out.chapterDone < EK.STAGES.length ? out.chapterDone + '장을 모두 지켰어요! ' + (out.chapterDone + 1) + '장 ' + josa(EK.STAGES[out.chapterDone].name, '이', '가') + ' 열렸어요.' : '40 스테이지를 모두 지켰어요! 별 3개를 모아 보세요.');
-      if (out.starGold) news.push('새 별 ' + out.newStars + '개 · 금화 +' + out.starGold);
-      out.newHeroes.forEach(function (h) { news.push('새 지킴이: ' + EK.HEROES[h].name + ' · ' + EK.HEROES[h].d); });
-      if (out.newCodex.length) news.push('도감에 새로 올랐어요: ' + out.newCodex.slice(0, 6).join(', ') + (out.newCodex.length > 6 ? ' 외 ' + (out.newCodex.length - 6) : ''));
-      if (sum.mode === 'daily' && out.dailyBest) news.push('오늘의 모닥불 최고 기록이에요.');
-      if (sum.mode === 'free' && out.newBest && !out.newClear) news.push('이 스테이지 최고 기록이에요.');
-      if (out.journeyDone) news.push('40 스테이지 여정을 끝까지 마쳤어요! 다음 여정도 1-1부터 시작해요.');
-      else if (out.journeyEnd) news.push('이번 여정은 ' + (out.journeyReached ? EK.stageName(out.journeyReached) + '까지 지켰어요' : '1-1에서 멈췄어요') + (d.journeyBest > out.journeyReached ? ' (가장 멀리 간 여정은 ' + EK.stageName(d.journeyBest) + ')' : '') + '. 다음 여정은 1-1부터 가고, 야영지와 별은 그대로예요.');
-      else if (out.journeyNext) news.push('레벨 ' + sum.lv + ', 기술과 유물을 그대로 들고 ' + EK.stageName(out.journeyNext) + '로 가요. 쉬는 동안 모닥불이 ' + Math.round(100 * EK.TUNE.rest) + '% 되살아나요.');
+      if (out.chapterDone) news.push(out.chapterDone < NCH ? t('res.chapter', { a: out.chapterDone }) : t('res.all40'));
+      if (out.starGold) news.push(t('res.stars', { a: out.newStars, b: num(out.starGold) }));
+      out.newHeroes.forEach(function (h) { news.push(t('res.hero', { a: nm.hero(h), b: nm.heroD(h) })); });
+      if (out.newCodex.length) news.push(t('res.codex', { a: out.newCodex.slice(0, 6).map(codexName).join(', ') }) + (out.newCodex.length > 6 ? t('res.codexMore', { a: out.newCodex.length - 6 }) : ''));
+      if (out.masteryUp) news.push(t('res.mastery', { a: num(out.masteryUp) }));
+      if (sum.mode === 'daily' && out.dailyBest) news.push(t('res.dailyBest'));
+      if (sum.mode === 'free' && out.newBest && !out.newClear) news.push(t('res.stageBest'));
+      if (out.journeyDone) news.push(t('res.journeyDone'));
+      else if (out.journeyEnd) news.push(t('res.journeyEnd', { a: (out.journeyReached ? t('res.journeyTo', { a: EKL.stageShort(out.journeyReached) }) : t('res.journeyNone')) + (d.journeyBest > out.journeyReached ? t('res.journeyFar', { a: EKL.stageShort(d.journeyBest) }) : '') }));
+      else if (out.journeyNext) news.push(t('res.journeyNext', { a: num(sum.lv), b: stName(out.journeyNext), c: Math.round(100 * EK.TUNE.rest) }));
     }
     var near = '';
     if (!sum.won && !sum.quit) {
       var boss = st.enemies.filter(function (e) { return e.boss && e.hp > 0; })[0];
-      if (boss) near = '보스 체력이 ' + Math.max(1, Math.round(100 * boss.hp / boss.max)) + '% 남았었어요. 거의 다 왔어요.';
-      else if (sum.wave >= 1 && sum.waves - sum.wave <= 2) near = '마지막 웨이브까지 ' + (sum.waves - sum.wave) + '개 남았었어요.';
-      var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + '야영지에서 ' + josa(c.name, '을', '를') + ' 올릴 수 있어요.';
+      if (boss) near = t('res.nearBoss', { a: Math.max(1, Math.round(100 * boss.hp / boss.max)) });
+      else if (sum.wave >= 1 && sum.waves - sum.wave <= 2) near = t('res.nearWave', { a: sum.waves - sum.wave });
+      var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small">' +
-      ['모닥불 지키기', '다시 타오르기를 쓰지 않기', '모닥불이 절반보다 적게 다치기'].map(function (t, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + t; }).join('<br>') + '</p>' : '';
+      ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + esc(t(k)); }).join('<br>') + '</p>' : '';
     // after a win there is always somewhere to go next
     ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
-    $('btnAgain').textContent = ui.nextNo ? '다음 스테이지 · ' + EK.stageName(ui.nextNo) + (EK.stageInfo(ui.nextNo).boss ? ' 보스' : '') : sum.mode === 'free' && !challenge ? '새 여정 · 1-1' : '다시 하기';
+    $('btnAgain').textContent = ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');
     $('btnRetry').classList.add('hidden');
     $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d));
     $('btnShare').classList.toggle('hidden', sum.quit);
     $('shareMsg').textContent = '';
     openO('result');
+    // ads, only now that the run is over: a break when the fire goes out, a small unit at the bottom of the result if the site set one up
+    ui.lost = !sum.won && !sum.quit && !challenge;
+    if (ui.lost) GA.breakAt('death', 'fire-out');
+    $('adWrap').classList.toggle('hidden', !GA.slot($('adSlot')));
   }
-  function cheapestCamp() { var best = null, bc = 1e9; EK.CAMP.forEach(function (c) { var k = EKS.campCost(d, c.id); if (k && k <= d.gold && k < bc) { bc = k; best = c; } }); return best; }
-  function again(next) {
-    closeO('result');
+  function cheapestCamp() { var best = null, bc = Infinity; EK.CAMP.forEach(function (c) { var k = EKS.campCost(d, c.id); if (k && k <= d.gold && k < bc) { bc = k; best = c; } }); return best; }
+  function again() {
+    closeO('result'); $('adWrap').classList.add('hidden');
     var p = EK.parseKey(st.key);
+    // between two stages of a journey there may be a short break (the ad module keeps them rare)
+    if (!challenge && p.mode === 'free' && ui.nextNo && ui.nextNo % 2 === 1) GA.breakAt('next', 'stage-' + ui.nextNo);
     if (challenge) startRun(st.key, challenge, st.carry);
     else if (p.mode === 'daily') startRun(st.key);
     else { ui.ch = 0; journeyRun(); }
   }
-  $('btnAgain').addEventListener('click', function () { again(true); });
-  $('btnRetry').addEventListener('click', function () { again(false); });
-  $('btnResHome').addEventListener('click', function () { closeO('result'); st = null; challenge = null; show('title'); refreshTitle(); });
+  $('btnAgain').addEventListener('click', again);
+  $('btnRetry').addEventListener('click', again);
+  $('btnResHome').addEventListener('click', function () { closeO('result'); goHome(); });
   $('btnResCamp').addEventListener('click', function () { renderCamp(); openO('camp'); });
   $('btnShare').addEventListener('click', function () {
     var base = root.location ? String(root.location.href).split('#')[0] : '', link = base + '#c=' + ui.lastCode;
-    var msg = '모닥불 지킴이 ' + $('resSub').textContent + ' · ' + $('resScore').textContent + '점 · 같은 판으로 도전해 보세요: ' + link;
-    var done = function () { $('shareMsg').textContent = '링크를 복사했어요. 친구가 열면 같은 판으로 도전하고 기록도 확인할 수 있어요. #c=' + ui.lastCode; };
+    var msg = t('share.msg', { a: $('resSub').textContent, b: $('resScore').textContent, c: link });
+    var done = function () { $('shareMsg').textContent = t('share.done') + ' #c=' + ui.lastCode; };
     try { root.navigator.clipboard.writeText(msg).then(done, function () { $('shareMsg').textContent = msg; }); } catch (e) { $('shareMsg').textContent = msg; }
   });
 
-  // ---------------------------------------------------------------- camp
+  // ---------------------------------------------------------------- camp (no top: every level costs a little more)
   function renderCamp() {
-    $('campGold').textContent = fmt(d.gold);
-    $('campList').innerHTML = EK.CAMP.map(function (c) {
-      var l = d.camp[c.id] | 0, k = EKS.campCost(d, c.id), pips = '';
-      for (var i = 0; i < c.max; i++) pips += '<i class="' + (i < l ? 'on' : '') + '"></i>';
-      return '<div class="item"><span></span><div><b>' + esc(c.name) + '</b><span class="pips">' + pips + '</span><p>' + esc(c.d) + '</p></div>' +
-        (k ? '<button class="buy" data-buy="' + c.id + '"' + (d.gold < k ? ' disabled' : '') + '>' + k + ' 금화</button>' : '<span class="small">다 올렸어요</span>') + '</div>';
-    }).join('');
+    $('campGold').textContent = num(d.gold);
+    var m = EKS.mastery(d), need = Math.max(0, 10 * (m + 1) * (m + 2) - d.mxp);
+    $('campList').innerHTML = '<div class="item"><i class="ic" style="background:#c9b8ff">✦</i><div><b>' + esc(t('camp.mastery')) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(m) })) + '</span><p>' + esc(t('camp.masteryD', { a: num(need) })) + '</p></div><span></span></div>' +
+      EK.CAMP.map(function (c) {
+        var l = d.camp[c.id] | 0, k = EKS.campCost(d, c.id);
+        var extra = c.id === 'b' ? ' · ' + t('camp.revive', { a: Math.round(100 * (1 - 0.5 * Math.pow(0.8, l))) }) : '';
+        return '<div class="item"><i class="ic" style="background:#3a2a1c">' + CAMPIC[c.id] + '</i><div><b>' + esc(nm.camp(c.id)) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(l) })) + '</span><p>' + esc(nm.campD(c.id) + extra) + '</p></div>' +
+          (k ? '<button class="buy" data-buy="' + c.id + '"' + (d.gold < k ? ' disabled' : '') + '>' + esc(t('camp.buy', { a: num(k) })) + '</button>' : '<span></span>') + '</div>';
+      }).join('');
   }
-  $('campList').addEventListener('click', function (e) { var t = e.target; if (!t || !t.dataset || !t.dataset.buy) return; if (EKS.buyCamp(d, t.dataset.buy)) { save(); renderCamp(); toast('올렸어요: ' + t.parentNode.querySelector('b').textContent); } });
+  $('campList').addEventListener('click', function (e) {
+    var x = e.target; if (!x || !x.dataset || !x.dataset.buy) return; var id = x.dataset.buy;
+    if (EKS.buyCamp(d, id)) { save(); renderCamp(); toast(t('camp.bought', { a: nm.camp(id), b: num(d.camp[id]) })); }
+  });
   $('btnCamp').addEventListener('click', function () { renderCamp(); openO('camp'); });
   $('btnCampClose').addEventListener('click', function () { closeO('camp'); refreshTitle(); $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d)); });
 
@@ -382,18 +482,22 @@
   var codexTab = 'sk';
   function renderCodex() {
     var h = '';
-    if (codexTab === 'sk') h = EK.SK_IDS.map(function (id) { var s = EK.SK[id], seen = d.codexK[id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(id) + '<div><b>' + esc(s.name) + '</b> <span class="small">' + (s.kind === 'w' ? '공격' : '강화') + '</span><p>' + esc(s.d[0]) + '</p></div><span></span></div>'; }).join('');
-    else if (codexTab === 'syn') h = EK.SYN.map(function (s) { var seen = d.codexS[s.id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(s.a) + '<div><b>' + (seen ? esc(s.name) : '???') + '</b><p>' + esc(EK.SK[s.a].name) + ' + ' + esc(EK.SK[s.b].name) + ' (둘 다 Lv ' + EK.SYN_LV + ')' + (seen ? ' · ' + esc(s.d) : '') + '</p></div>' + icon(s.b) + '</div>'; }).join('');
-    else if (codexTab === 'rel') h = EK.RELIC_IDS.map(function (id) { var seen = d.codexR[id], r = EK.RELICS[id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(id) + '<div><b>' + (seen ? esc(r.name) : '???') + '</b><p>' + (seen ? esc(r.d) : '강한 적이 남긴 보물 상자에서 나와요') + '</p></div><span></span></div>'; }).join('');
+    if (codexTab === 'sk') h = EK.SK_IDS.map(function (id) {
+      var s = EK.SK[id], seen = d.codexK[id];
+      return '<div class="item' + (seen ? '' : ' off') + '">' + icon(id) + '<div><b>' + esc(nm.sk(id)) + '</b> <span class="small">' + esc(t(s.kind === 'w' ? 'codex.w' : 'codex.p')) + '</span><p>' + esc(EKL.skillDesc(id, 0)) +
+        (EK.EVO[id] ? '<br>' + esc(t('codex.evo', { a: nm.evo(id), b: EK.EVO_LV })) : '') + '</p></div><span></span></div>';
+    }).join('');
+    else if (codexTab === 'syn') h = EK.SYN.map(function (s) { var seen = d.codexS[s.id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(s.a) + '<div><b>' + (seen ? esc(nm.syn(s.id)) : '???') + '</b><p>' + esc(t('codex.synNeed', { a: nm.sk(s.a), b: nm.sk(s.b), c: EK.SYN_LV })) + (seen ? ' · ' + esc(nm.synD(s.id)) : '') + '</p></div>' + icon(s.b) + '</div>'; }).join('');
+    else if (codexTab === 'rel') h = EK.RELIC_IDS.map(function (id) { var seen = d.codexR[id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(id) + '<div><b>' + (seen ? esc(nm.relic(id)) : '???') + '</b><p>' + esc(seen ? nm.relicD(id) : t('codex.relHidden')) + '</p></div><span></span></div>'; }).join('');
     else {
-      var all = Object.keys(EK.FOES).map(function (t) { return ['f:' + t, t, EK.FOES[t]]; }).concat(Object.keys(EK.BOSSES).map(function (t) { return ['b:' + t, t, EK.BOSSES[t]]; }));
-      h = all.map(function (a) { var seen = d.codexF[a[0]]; return '<div class="item' + (seen ? '' : ' off') + '"><canvas width="72" height="72" data-foe="' + (seen ? a[1] : '') + '"></canvas><div><b>' + (seen ? esc(a[2].name) : '???') + '</b>' + (a[0][0] === 'b' ? ' <span class="small">보스</span>' : '') + '<p>' + (seen ? esc(a[2].d) : '아직 만나지 않았어요') + '</p></div><span></span></div>'; }).join('');
+      var all = Object.keys(EK.FOES).map(function (x) { return ['f:' + x, x, nm.foe(x), nm.foeD(x)]; }).concat(Object.keys(EK.BOSSES).map(function (x) { return ['b:' + x, x, nm.boss(x), nm.bossD(x)]; }));
+      h = all.map(function (a) { var seen = d.codexF[a[0]]; return '<div class="item' + (seen ? '' : ' off') + '"><canvas width="72" height="72" data-foe="' + (seen ? a[1] : '') + '"></canvas><div><b>' + (seen ? esc(a[2]) : '???') + '</b>' + (a[0][0] === 'b' ? ' <span class="small">' + esc(t('codex.boss')) + '</span>' : '') + '<p>' + esc(seen ? a[3] : t('codex.unseen')) + '</p></div><span></span></div>'; }).join('');
     }
     $('codexBody').innerHTML = h;
     if (codexTab === 'foe' && $('codexBody').querySelectorAll) Array.prototype.forEach.call($('codexBody').querySelectorAll('canvas[data-foe]'), function (c) { if (c.dataset.foe && c.getContext) EKR.foeIcon(c, c.dataset.foe); });
     Array.prototype.forEach.call($('codexTabs').children, function (b) { b.classList.toggle('on', b.dataset.tab === codexTab); });
   }
-  $('codexTabs').addEventListener('click', function (e) { var t = e.target; if (t && t.dataset && t.dataset.tab) { codexTab = t.dataset.tab; renderCodex(); } });
+  $('codexTabs').addEventListener('click', function (e) { var x = e.target; if (x && x.dataset && x.dataset.tab) { codexTab = x.dataset.tab; renderCodex(); } });
   $('btnCodex').addEventListener('click', function () { renderCodex(); openO('codex'); });
   $('btnCodexClose').addEventListener('click', function () { closeO('codex'); });
 
@@ -402,10 +506,10 @@
   bindOpt('optSound', 'sound', function () { EKA.set(d.sound); });
   bindOpt('optVib', 'vib'); bindOpt('optNums', 'nums'); bindOpt('optAuto', 'autoFlare');
   EKA.set(d.sound);
+  function statsLine() { $('statsLine').textContent = t('set.stats', { a: num(d.runs), b: num(d.wins), c: num(d.kills), d: num(d.goldTotal) }); }
   $('btnSettings').addEventListener('click', function () {
     ['optSound', 'optVib', 'optNums', 'optAuto'].forEach(function (id) { $(id).checked = !!d[{ optSound: 'sound', optVib: 'vib', optNums: 'nums', optAuto: 'autoFlare' }[id]]; });
-    $('statsLine').textContent = '지금까지 ' + d.runs + '판 · 지킨 판 ' + d.wins + ' · 쓰러뜨린 적 ' + fmt(d.kills) + ' · 모은 금화 ' + fmt(d.goldTotal);
-    $('backupMsg').textContent = ''; openO('settings');
+    statsLine(); $('backupMsg').textContent = ''; openO('settings');
   });
   $('btnSetClose').addEventListener('click', function () { closeO('settings'); refreshTitle(); });
   $('btnTutAgain').addEventListener('click', function () { closeO('settings'); openO('tut'); });
@@ -415,8 +519,8 @@
     try {
       var blob = new root.Blob([text], { type: 'application/json' }), a = doc.createElement('a');
       a.href = root.URL.createObjectURL(blob); a.download = 'ember-keeper-backup-' + today() + '.json'; doc.body.appendChild(a); a.click(); doc.body.removeChild(a);
-      $('backupMsg').textContent = '백업 파일을 저장했어요.';
-    } catch (e) { $('backupMsg').textContent = '이 기기에서는 파일을 저장하지 못했어요.'; }
+      $('backupMsg').textContent = t('backup.saved');
+    } catch (e) { $('backupMsg').textContent = t('backup.fail'); }
   });
   $('btnImport').addEventListener('click', function () { $('fileIn').click(); });
   $('fileIn').addEventListener('change', function () {
@@ -424,10 +528,10 @@
     var fr = new root.FileReader();
     fr.onload = function () {
       var r = EKS.readBackup(fr.result);
-      if (!r.ok) { $('backupMsg').textContent = '이 파일에서 모닥불 지킴이 기록을 찾지 못했어요.'; return; }
+      if (!r.ok) { $('backupMsg').textContent = t('backup.bad'); return; }
       try { Object.keys(r.entries).forEach(function (k) { LS.setItem(k, r.entries[k]); }); } catch (e) { }
       d = load(); ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
-      $('backupMsg').textContent = '되살렸어요. 금화 ' + fmt(d.gold) + ', 스테이지 ' + d.cleared + '/' + EK.NSTAGES + '.';
+      $('backupMsg').textContent = t('backup.ok', { a: num(d.gold), b: d.cleared ? EKL.stageShort(d.cleared) : '1-1' });
       refreshTitle();
     };
     fr.readAsText(f);
@@ -435,18 +539,18 @@
 
   // ---------------------------------------------------------------- verify + challenge links
   function verifyText(v) {
-    if (!v.ok) return v.why === 'old' ? '예전 방식(가만히 서서 싸우던 때)의 기록이라 지금은 다시 돌려 볼 수 없어요.' : v.why === 'mismatch' ? '판을 다시 돌려 보니 점수가 달라요 (다시 돌린 점수 ' + fmt(v.score) + '점). 코드가 바뀌었을 수 있어요.' : v.why === 'replay' ? '이 코드로는 판을 끝까지 다시 돌릴 수 없어요.' : '기록 코드 모양이 아니에요.';
-    return '맞는 기록이에요. ' + (v.mode === 'daily' ? '오늘의 모닥불(' + v.key.slice(1) + ')' : stName(v.stage)) + ' · ' + EK.HEROES[v.hero].name + ' · 웨이브 ' + v.wave + '/' + v.waves + ' · ' + fmt(v.score) + '점' + (v.won ? ' · 지켰어요' : '');
+    if (!v.ok) return v.why === 'old' ? t('verify.old') : v.why === 'mismatch' ? t('verify.mismatch', { a: num(v.score) }) : v.why === 'replay' ? t('verify.replay') : t('verify.shape');
+    return t('verify.ok', { a: v.mode === 'daily' ? t('verify.daily', { a: v.key.slice(1) }) : stName(v.stage), b: nm.hero(v.hero), c: v.wave, d: v.waves, e: num(v.score), f: v.won ? t('verify.won') : '' });
   }
-  $('btnVerify').addEventListener('click', function () { $('verifyOut').textContent = ''; openO('verify'); });
+  $('btnVerify').addEventListener('click', function () { closeO('settings'); $('verifyOut').textContent = ''; openO('verify'); });
   $('btnVerifyClose').addEventListener('click', function () { closeO('verify'); });
   $('btnVerifyGo').addEventListener('click', function () { var v = EK.verify($('verifyIn').value); $('verifyOut').textContent = verifyText(v); });
   function readHash() {
     var h = root.location ? String(root.location.hash || '') : '', m = /#c=(EK\d-[A-Za-z0-9_-]+)/.exec(h);
     if (!m) return;
     var v = EK.verify(m[1]), box = $('challengeBox');
-    if (!v.ok) { box.innerHTML = '<b>친구 기록</b><p class="small">' + esc(verifyText(v)) + '</p>'; box.classList.remove('hidden'); return; }
-    box.innerHTML = '<b>친구가 보낸 도전</b><p class="small">' + esc(verifyText(v)) + '</p><div class="row2"><button class="ghost" id="btnChGo">같은 판 도전</button><button class="ghost" id="btnChNo">닫기</button></div>';
+    if (!v.ok) { box.innerHTML = '<b>' + esc(t('ch.friend')) + '</b><p class="small">' + esc(verifyText(v)) + '</p>'; box.classList.remove('hidden'); return; }
+    box.innerHTML = '<b>' + esc(t('ch.title')) + '</b><p class="small">' + esc(verifyText(v)) + '</p><div class="row2"><button class="ghost" id="btnChGo">' + esc(t('ch.go')) + '</button><button class="ghost" id="btnChNo">' + esc(t('close')) + '</button></div>';
     box.classList.remove('hidden');
     $('btnChGo') && $('btnChGo').addEventListener('click', function () { box.classList.add('hidden'); startRun(v.key, { score: v.score }, v.carry); });
     $('btnChNo') && $('btnChNo').addEventListener('click', function () { box.classList.add('hidden'); });
@@ -454,6 +558,7 @@
   }
 
   EKR.init($('cv'));
+  applyLang();
   refreshTitle();
   readHash();
 
@@ -461,7 +566,7 @@
   root.EKUI = {
     state: function () { return st; }, data: function () { return d; },
     tick: function (n) { for (var i = 0; i < n && st && !st.over && st.phase !== 'offer'; i++) EK.step(st); handleEv(); if (st && st.phase === 'offer' && !offerOpen) showOffer(); if (st && st.over && !resultShown) endRun(); },
-    pick: function (i) { doPick(i); }, reroll: function () { $('btnReroll').click(); },
+    pick: function (i) { doPick(i); }, reroll: function () { $('btnReroll').click(); }, setLang: setLang, takeChest: function () { takeChest(); },
     startChallenge: function () { if (ui.challengeV) startRun(ui.challengeV.key, { score: ui.challengeV.score }, ui.challengeV.carry); }
   };
 })(typeof window !== 'undefined' ? window : this);

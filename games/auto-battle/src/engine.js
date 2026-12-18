@@ -1,9 +1,9 @@
 /* 모닥불 지킴이 (Ember Keeper) — rules and simulation. Deterministic, no DOM.
- * A campfire burns in the middle of a fixed field (no camera). Foes walk in from every side toward the fire;
- * the stage is lost only if the fire goes out. The keeper fights on its own beside the fire. The player taps
- * now and then: tap a spot once and the keeper walks there (to block a marked attack or fetch far loot, then
- * it walks back), and two buttons that fill up over time (a fire burst, a log for the fire). Between waves the
- * player picks 1 of 3 skills.
+ * You are the campfire. It burns in the middle of a fixed field (no camera) and fights on its own: foes walk in
+ * from every side, the fire's skills hit them, and the stage is lost only if the fire goes out. Each kill drops
+ * light; every level up the player picks 1 of 3 upgrades, so the build grows until fire fills the screen.
+ * The only buttons fill up over time: a fire burst (burns what is close and breaks every marked attack on the
+ * field) and a log (the fire grows back a quarter). Both can be left on auto.
  *
  * Determinism rules (so a share code made on one phone replays the same on another):
  *  - fixed 30 ticks per second, every input is logged with the tick it happened on
@@ -13,10 +13,10 @@
  */
 (function (root) {
   'use strict';
-  var W = 400, H = 720, FIREX = 200, FIREY = 360, HX = 200, HY = 394, TPS = 30, DT = 1 / 30;
-  var RULESET = 5;
+  var W = 400, H = 720, FIREX = 200, FIREY = 360, HX = FIREX, HY = FIREY, TPS = 30, DT = 1 / 30;
+  var RULESET = 7;
   var GOLDM = 0.5, CROWD = 1.0, FSPD = 1.15;
-  var HSPD = 3.2, PICKR = 40, PULLR = 96, FIRER = 20, KEEPR = 12, BLOCKR = 26, HOMER = 60, BACKT = 45, LOGCD = 600, LOGHEAL = 0.25, BURSTR = 92;
+  var FIRER = 22, LOGCD = 600, LOGHEAL = 0.25, BURSTR = 100;
 
   // ------------------------------------------------------------ angle table (deterministic)
   var AN = 256, COS = [], SIN = [];
@@ -41,18 +41,20 @@
     };
   }
   function ri(r, n) { return Math.floor(r() * n); }
+  // b to a whole power by repeated squaring: only * and /, so it gives the same bits in every browser
+  function powi(b, n) { n = Math.floor(n); if (n < 0) return 1 / powi(b, -n); var r = 1; while (n > 0) { if (n % 2) r *= b; b *= b; n = Math.floor(n / 2); } return r; }
 
   // ------------------------------------------------------------ data
   var FOES = {
     rat:    { name: '그림자 쥐',  hp: 9,   spd: 46, dmg: 4,  r: 8,  xp: 1, gold: 0.22, d: '빠르고 약해요. 떼로 와요.' },
     slime:  { name: '이끼 방울',  hp: 22,  spd: 26, dmg: 6,  r: 11, xp: 2, gold: 0.28, d: '느리지만 조금 단단해요.' },
     bat:    { name: '밤 박쥐',    hp: 11,  spd: 56, dmg: 4,  r: 8,  xp: 1, gold: 0.22, wob: 1, d: '흔들흔들 날아와요.' },
-    beetle: { name: '뿔 딱정벌레', hp: 46,  spd: 20, dmg: 9,  r: 13, xp: 3, gold: 0.4, armor: 2, charge: { range: 150, every: 230, wind: 26, spd: 6.5, dur: 24 }, d: '땅에 선을 긋고 모닥불로 돌진해요. 금빛 방패 자리에서 막아요.' },
-    wisp:   { name: '도깨비불',   hp: 18,  spd: 32, dmg: 6,  r: 9,  xp: 2, gold: 0.34, range: 125, shoot: 96, d: '멀리서 모닥불에 불씨를 던져요. 지킴이가 길목에 서면 막아요.' },
-    golem:  { name: '돌 덩이',    hp: 110, spd: 13, dmg: 10, r: 18, xp: 6, gold: 0.8, armor: 4, slam: { every: 210, range: 46, wind: 32, dmg: 12 }, d: '아주 단단해요. 원을 그리면 방패 자리로 지킴이를 보내요.' }
+    beetle: { name: '뿔 딱정벌레', hp: 46,  spd: 20, dmg: 9,  r: 13, xp: 3, gold: 0.4, armor: 2, charge: { range: 150, every: 230, wind: 26, spd: 6.5, dur: 24 }, d: '땅에 선을 긋고 모닥불로 돌진해요. 불꽃 폭발로 끊어요.' },
+    wisp:   { name: '도깨비불',   hp: 18,  spd: 32, dmg: 6,  r: 9,  xp: 2, gold: 0.34, range: 125, shoot: 96, d: '멀리서 모닥불에 불씨를 던져요.' },
+    golem:  { name: '돌 덩이',    hp: 110, spd: 13, dmg: 10, r: 18, xp: 6, gold: 0.8, armor: 4, slam: { every: 210, range: 46, wind: 32, dmg: 12 }, d: '아주 단단해요. 원을 그리면 불꽃 폭발로 끊어요.' }
   };
   var BOSSES = {
-    toad:  { name: '늪 두꺼비왕',  hp: 1050,  spd: 15, dmg: 13, r: 28, xp: 0, summon: { t: 'slime', n: 3, every: 240 }, leap: { every: 170, wind: 34, fly: 16, r: 44, dmg: 14 }, d: '뛰어내릴 자리에 원을 그려요. 방패 자리에서 받아내요.' },
+    toad:  { name: '늪 두꺼비왕',  hp: 1050,  spd: 15, dmg: 13, r: 28, xp: 0, summon: { t: 'slime', n: 3, every: 240 }, leap: { every: 170, wind: 34, fly: 16, r: 44, dmg: 14 }, d: '뛰어내릴 자리에 원을 그려요. 불꽃 폭발로 끊어요.' },
     crow:  { name: '까마귀 그림자', hp: 2250, spd: 22, dmg: 13, r: 24, xp: 0, range: 150, shoot: { every: 120, n: 5, spread: 0.6, dmg: 7, spd: 95 }, summon: { t: 'bat', n: 4, every: 210 }, d: '깃털을 부채꼴로 날리고 박쥐를 불러요.' },
     guard: { name: '돌 수호자',   hp: 4200, spd: 12, dmg: 22, r: 30, xp: 0, armor: 3, slam: { every: 150, range: 95, wind: 40, dmg: 16 }, summon: { t: 'golem', n: 1, every: 330 }, d: '가까이 오면 큰 원을 그리고 땅을 내려쳐요.' },
     witch: { name: '서리 마녀',   hp: 5700, spd: 18, dmg: 17, r: 24, xp: 0, range: 165, shoot: { every: 96, n: 7, spread: 0.9, dmg: 8, spd: 85 }, summon: { t: 'wisp', n: 3, every: 270 }, chill: { every: 300, dur: 120 }, ice: { every: 230, n: 3, r: 34, wind: 48, dmg: 10 }, d: '얼음 원을 그리고, 찬 바람으로 기술을 잠깐 느리게 해요.' },
@@ -69,13 +71,24 @@
   var DAILY = { hp: 2.8, dmg: 1.3 }, BOSSREF = [1.2, 2.8, 5.6, 8.2, 13.5];
   var WAVES = 10;     // the effective wave scale tops out here
   // 40 short stages: 5 chapters of 8. Stages 1-2 of a chapter have 3 waves, 3-7 have 4, and stage 8 ends with the chapter boss.
-  var PER = 8, NSTAGES = STAGES.length * PER;
+  // After 5-8 the journey goes on along the endless road (stage 41, 42, ...): the five places come round again, the foes keep growing.
+  var PER = 8, NSTAGES = STAGES.length * PER, MAXSTAGE = 99999;   // 99999 is only how far a key can name; nobody reaches it
   function stageInfo(no) {
-    var ch = Math.ceil(no / PER), idx = (no - 1) % PER + 1, boss = idx === PER;
-    return { no: no, ch: ch, idx: idx, waves: idx <= 2 ? 3 : 4, w0: idx, boss: boss, eliteW: (idx === 4 || idx === 7) ? 3 : 0, scale: ch,
-      picks: 3 * (ch - 1) + Math.floor(1.1 * (idx - 1)) };
+    var depth = Math.ceil(no / PER), ch = (depth - 1) % STAGES.length + 1, idx = (no - 1) % PER + 1, boss = idx === PER, endless = no > NSTAGES;
+    return { no: no, ch: ch, depth: depth, endless: endless, idx: idx, waves: idx <= 2 && !endless ? 3 : 4, w0: idx, boss: boss, eliteW: (idx === 4 || idx === 7) ? 3 : 0, scale: ch,
+      picks: 3 * (Math.min(depth, 5) - 1) + Math.floor(1.1 * (idx - 1)) };
   }
-  function stageName(no) { var i = stageInfo(no); return i.ch + '-' + i.idx; }
+  function stageName(no) { var i = stageInfo(no); return i.endless ? '끝없는 길 ' + (no - NSTAGES) : i.ch + '-' + i.idx; }
+  // how strong foes are on stage no of a journey: a step up with each place, then past 5-8 a little more on every stage, without end
+  // BIG keeps every value finite however far the road goes, so the maths never turns into Infinity or NaN
+  var BIG = 1e250;
+  function foeHp(no) { var d = Math.ceil(no / PER); return no <= NSTAGES ? TUNE.hpA[d - 1] : Math.min(BIG, TUNE.hpA[4] * powi(TUNE.hpG, no - NSTAGES)); }
+  // on the endless road every boss comes back as strong as the 5-8 boss, and a little stronger on each stage after it
+  function bossScale(no, ch) {
+    if (no <= NSTAGES) return TUNE.boss[ch - 1];
+    return Math.min(BIG, TUNE.boss[4] * BOSSES[STAGES[4].boss].hp / BOSSES[STAGES[ch - 1].boss].hp * powi(TUNE.hpG, no - NSTAGES));
+  }
+  function foeDmg(no) { var d = Math.ceil(no / PER); return no <= NSTAGES ? TUNE.dmA[d - 1] : Math.min(BIG, TUNE.dmA[4] * powi(TUNE.dmG, no - NSTAGES)); }
 
   var SK = {
     bolt:   { name: '빛 화살',   kind: 'w', d: ['가장 가까운 적에게 빛 화살을 쏴요', '화살 피해 +4', '화살 1개 더', '피해 +4, 더 빨리 쏴요', '화살 1개 더'] },
@@ -97,6 +110,8 @@
   var SK_IDS = Object.keys(SK);
   var MAXL = 5, SLOTS = { w: 4, p: 4 };
   var FILLERS = {
+    ember: { name: '불씨 더하기', d: '모든 피해 +8% (몇 번이고 쌓여요)' },
+    grow: { name: '모닥불 키우기', d: '모닥불 체력 +15 (몇 번이고 쌓여요)' },
     heal: { name: '마른 장작', d: '모닥불 30% 회복' },
     coins: { name: '작은 금화 자루', d: '금화 +12' }
   };
@@ -115,6 +130,13 @@
     { id: 'insight', a: 'wisdom', b: 'haste', name: '깨달음', d: '다시 뽑기 +2' }
   ];
   var SYN_LV = 2;
+  // evolution: a weapon at Lv 5 or more whose combo is on can evolve when a chest says so. It hits twice as hard and
+  // takes a new name; nothing else about it changes, so the field stays readable.
+  var EVO = {
+    bolt: { name: '별빛 창' }, orbit: { name: '해바라기 등불' }, nova: { name: '작은 태양' }, chain: { name: '천둥 왕관' },
+    frost: { name: '겨울 심장' }, mortar: { name: '유성 비' }, thorn: { name: '가시 숲' }
+  };
+  var EVO_LV = 5;
   var RELICS = {
     feather: { name: '불사조 깃털', d: '한 번 더 되살아나요' },
     star: { name: '별 조각', d: '모든 피해 +15%' },
@@ -124,30 +146,49 @@
     bonfire: { name: '큰 모닥불', d: '모닥불 체력 +40, 모두 회복' },
     map: { name: '오래된 지도', d: '앞으로 고를 때 4개를 보여 줘요' },
     frostheart: { name: '서리 심장', d: '모든 적이 15% 느려져요' },
-    crown: { name: '불씨 왕관', d: '불꽃 대기 -40%, 피해 2배' },
+    crown: { name: '불씨 왕관', d: '폭발 대기 -40%, 피해 2배' },
     lens: { name: '수정 렌즈', d: '치명타 확률 +10%' },
     seed: { name: '지혜의 씨앗', d: '경험치 +25%' }
   };
   var RELIC_IDS = Object.keys(RELICS);
   var HEROES = {
-    k: { name: '견습 기사',   start: 'bolt',  hp: 110, need: 0, d: '빛 화살로 시작해요. 모닥불이 조금 더 튼튼해요.' },
-    m: { name: '숲 마법사',   start: 'nova',  hp: 95,  area: 0.1, need: 1, d: '불씨 폭발로 시작해요. 범위 +10%.' },
-    l: { name: '등불지기',    start: 'orbit', hp: 100, regen: 0.4, need: 2, d: '회전 등불로 시작해요. 모닥불이 조금씩 차요.' },
-    s: { name: '번개 순례자', start: 'chain', hp: 95,  crit: 0.08, need: 3, d: '번개 사슬로 시작해요. 치명타 +8%.' },
-    t: { name: '가시 정원사', start: 'thorn', hp: 105, armor: 1, need: 4, d: '가시 덫으로 시작해요. 방어 +1.' }
+    k: { name: '새벽 불꽃', start: 'bolt',  hp: 110, need: 0, d: '빛 화살로 시작해요. 조금 더 튼튼해요.' },
+    m: { name: '이끼 불꽃', start: 'nova',  hp: 95,  area: 0.1, need: 1, d: '불씨 폭발로 시작해요. 범위 +10%.' },
+    l: { name: '등불 불꽃', start: 'orbit', hp: 100, regen: 0.4, need: 2, d: '회전 등불로 시작해요. 조금씩 다시 타올라요.' },
+    s: { name: '번개 불꽃', start: 'chain', hp: 95,  crit: 0.08, need: 3, d: '번개 사슬로 시작해요. 치명타 +8%.' },
+    t: { name: '가시 불꽃', start: 'thorn', hp: 105, armor: 1, need: 4, d: '가시 덫으로 시작해요. 방어 +1.' }
   };
   var HERO_IDS = Object.keys(HEROES);
+  // Camp upgrades have no top: every level costs a bit more than the one before and adds the same again.
+  // cost(level) = base * grow^level. 'a' is the keeper's mastery level (earned by keeping stages, never bought); it rides in the key like the camp.
   var CAMP = [
-    { id: 'h', name: '굵은 통나무', d: '모닥불 체력 +10', max: 5, cost: [20, 40, 70, 110, 160] },
-    { id: 'd', name: '날카로운 날', d: '모든 피해 +6%', max: 5, cost: [25, 50, 85, 130, 190] },
-    { id: 'x', name: '배움', d: '경험치 +8%', max: 5, cost: [20, 40, 70, 110, 160] },
-    { id: 'g', name: '금화 주머니', d: '금화 +10%', max: 5, cost: [15, 35, 60, 95, 140] },
-    { id: 'r', name: '다시 뽑기', d: '판마다 다시 뽑기 +1', max: 3, cost: [30, 70, 130] },
-    { id: 'f', name: '불꽃 손', d: '불꽃 대기 -12%', max: 3, cost: [30, 70, 120] },
-    { id: 'b', name: '모닥불 숨결', d: '다시 타오를 때 체력 +20%', max: 2, cost: [50, 120] },
-    { id: 's', name: '첫 선택', d: '첫 웨이브 전에 기술 하나 고르기', max: 1, cost: [60] }
+    { id: 'd', name: '날카로운 날', d: '모든 피해 +15%', base: 40, grow: 1.43 },
+    { id: 'h', name: '굵은 통나무', d: '모닥불 체력 +15', base: 30, grow: 1.41 },
+    { id: 'x', name: '배움', d: '경험치 +10%', base: 50, grow: 1.47 },
+    { id: 'g', name: '금화 주머니', d: '금화 +12%', base: 30, grow: 1.45 },
+    { id: 'f', name: '불꽃 손', d: '불꽃 폭발 대기 -8%', base: 60, grow: 1.55 },
+    { id: 'b', name: '모닥불 숨결', d: '다시 타오를 때 체력이 더 많이', base: 80, grow: 1.65 },
+    { id: 'r', name: '다시 뽑기', d: '스테이지마다 다시 뽑기 +1', base: 80, grow: 1.75 },
+    { id: 's', name: '첫 선택', d: '여정을 시작할 때 기술 하나 더 고르기', base: 120, grow: 1.85 }
   ];
-  var CAMP_IDS = CAMP.map(function (c) { return c.id; });
+  var CAMP_IDS = CAMP.map(function (c) { return c.id; }), KEY_IDS = CAMP_IDS.concat(['a']), CAMP_MAX = 999999;   // only how many digits a key can carry
+  function campCostAt(id, l) { var c = campDef(id); return c ? Math.min(BIG, Math.round(c.base * powi(c.grow, l))) : 0; }
+  // mastery: 'a' level from all the stages ever kept (each kept stage gives its number); level n needs 20n more than n-1,
+  // so level L needs 10*L*(L+1) in all
+  function masteryLevel(xp) { xp = Math.max(0, +xp || 0); var l = Math.floor((Math.sqrt(1 + 0.4 * xp) - 1) / 2); while (l > 0 && 10 * l * (l + 1) > xp) l--; while (10 * (l + 1) * (l + 2) <= xp) l++; return Math.min(CAMP_MAX, l); }
+  // big numbers in Korean units: 12,345 -> 1.23만, then 억, 조, 경 ... and past those 1.2e52
+  var UNITS = ['', '만', '억', '조', '경', '해', '자', '양', '구', '간', '정', '재', '극'];
+  function fmtBig(n) {
+    n = +n || 0; if (!isFinite(n)) return '아주 많이';
+    var neg = n < 0, out; n = Math.floor(Math.abs(n));
+    if (n < 1e4) out = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    else {
+      var u = Math.min(UNITS.length - 1, Math.floor(Math.log10(n) / 4)), v = n / powi(10, 4 * u);
+      if (v >= 1e4) out = n.toPrecision(3).replace('+', '');
+      else out = (v >= 1000 ? String(Math.floor(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : v >= 100 ? String(Math.floor(v)) : v >= 10 ? String(Math.floor(v * 10) / 10) : String(Math.floor(v * 100) / 100)) + UNITS[u];
+    }
+    return (neg ? '-' : '') + out;
+  }
 
   // ------------------------------------------------------------ keys
   // F<seed>.s<stage>h<heat>.<hero>.<camp levels like h2d1 or ->   free run (camp upgrades count)
@@ -159,7 +200,7 @@
     var dim = [31, (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
     return d <= dim;
   }
-  function campStr(c) { var s = ''; CAMP_IDS.forEach(function (id) { if (c && c[id] > 0) s += id + c[id]; }); return s || '-'; }
+  function campStr(c) { var s = ''; KEY_IDS.forEach(function (id) { if (c && c[id] > 0) s += id + Math.min(CAMP_MAX, c[id] | 0); }); return s || '-'; }
   function freeKey(seed, stage, heat, hero, camp) { return 'F' + (seed >>> 0) + '.s' + stage + 'h' + heat + '.' + hero + '.' + campStr(camp); }
   function dailyKey(n) { return 'D' + n; }
   function parseKey(k) {
@@ -172,13 +213,13 @@
       return { mode: 'daily', seed: hashS(k), stage: (dch - 1) * PER + 6, ch: dch, heat: 0, hero: HERO_IDS[Math.floor(dn / 5) % HERO_IDS.length], camp: {}, scale: 2, date: n,
         plan: { ch: dch, idx: 6, waves: 5, w0: 6, boss: true, eliteW: 3, scale: 2, picks: 3 + 5 } };
     }
-    m = /^F(\d{1,10})\.s([1-9]|[1-3]\d|40)h([0-5])\.([a-z])\.((?:[a-z]\d)+|-)$/.exec(k);
+    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)$/.exec(k);
     if (!m || +m[1] > 4294967295 || !HEROES[m[4]]) return null;
     var camp = {};
     if (m[5] !== '-') {
-      var re = /([a-z])(\d)/g, x;
+      var re = /([a-z])(\d+)/g, x;
       while ((x = re.exec(m[5]))) {
-        var c = campDef(x[1]); if (!c || +x[2] < 1 || +x[2] > c.max || camp[x[1]]) return null;
+        if (KEY_IDS.indexOf(x[1]) < 0 || camp[x[1]]) return null;
         camp[x[1]] = +x[2];
       }
     }
@@ -190,40 +231,42 @@
   // ------------------------------------------------------------ run
   // carry: what the keeper brings from the stage before on a journey (fire, level, skills, relics), as a carry string.
   // A run with a carry starts with that build instead of the prep picks.
-  var TUNE = { rest: 0.2, xpFrom: 12, xp2: 0.6, boss: [1.4, 2.6, 2.9, 3.1, 3.1] };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
+  var TUNE = { rest: 0.2, xpFrom: 12, xp2: 0.6, hpA: [1.3, 24, 78, 170, 315], dmA: [1.1, 4.2, 6, 7.2, 8.6], boss: [1.4, 2.6, 2.9, 3.1, 3.1], hpG: 1.05, dmG: 1.02, goldK: 0.6 };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
   function makeCarry(st) {
     var sk = st.order.map(function (id) { return id + ':' + st.skills[id]; }).join(','), hp = Math.max(1, Math.round(st.hp * 10));
-    return 'h' + hp + ';l' + st.lv + ';x' + Math.round(st.xp * 100) + ';s' + sk + ';r' + st.relics.join(',') + ';p' + (st.pendPicks | 0) + ';q' + (st.pendRelic | 0) + ';v' + Math.max(0, Math.min(9, st.revives | 0));
+    return 'h' + hp + ';l' + st.lv + ';x' + Math.round(st.xp * 100) + ';s' + sk + ';r' + st.relics.join(',') + ';p' + (st.pendPicks | 0) + ';q' + (st.pendRelic | 0) + ';v' + Math.max(0, st.revives | 0) + ';k' + st.stk.ember + ',' + st.stk.grow + ';e' + Object.keys(st.evo).sort().join(',');
   }
   function parseCarry(str) {
-    var m = /^h(\d{1,6});l(\d{1,3});x(\d{1,7});s((?:[a-z]+:[1-9])(?:,[a-z]+:[1-9])*);r((?:[a-z]+(?:,[a-z]+)*)?);p(\d{1,2});q(\d{1,2});v(\d)$/.exec(String(str || ''));
+    // no tops here either: levels, stacks and the fire's size can grow as far as a number goes
+    var m = /^h(\d{1,17});l(\d{1,6});x(\d{1,17});s((?:[a-z]+:[1-9]\d{0,5})(?:,[a-z]+:[1-9]\d{0,5})*);r((?:[a-z]+(?:,[a-z]+)*)?);p(\d{1,5});q(\d{1,5});v(\d{1,5});k(\d{1,7}),(\d{1,7});e((?:[a-z]+(?:,[a-z]+)*)?)$/.exec(String(str || ''));
     if (!m) return null;
-    var c = { hp: +m[1] / 10, lv: +m[2], xp: +m[3] / 100, skills: {}, order: [], relics: m[5] ? m[5].split(',') : [], pp: +m[6], pr: +m[7], rv: +m[8] }, used = { w: 0, p: 0 }, ok = true;
+    var c = { hp: +m[1] / 10, lv: +m[2], xp: +m[3] / 100, skills: {}, order: [], relics: m[5] ? m[5].split(',') : [], pp: +m[6], pr: +m[7], rv: +m[8], ember: +m[9], grow: +m[10], evo: m[11] ? m[11].split(',') : [] }, used = { w: 0, p: 0 }, ok = true;
     if (c.lv < 1 || c.xp > needXp(c.lv) + 1) return null;
     c.xp = Math.min(c.xp, needXp(c.lv) - 0.01);
     m[4].split(',').forEach(function (x) {
       var a = x.split(':'), id = a[0], L = +a[1];
-      if (!SK[id] || c.skills[id] || L > MAXL) { ok = false; return; }
+      if (!SK[id] || c.skills[id]) { ok = false; return; }
       c.skills[id] = L; c.order.push(id); used[SK[id].kind]++;
     });
     if (!ok || used.w > SLOTS.w || used.p > SLOTS.p) return null;
     if (c.relics.some(function (id, i) { return !RELICS[id] || c.relics.indexOf(id) !== i; })) return null;
+    if (c.evo.some(function (id, i) { return !EVO[id] || c.evo.indexOf(id) !== i || (c.skills[id] | 0) < EVO_LV; })) return null;
     return c;
   }
   function newRun(key, carry) {
     var p = parseKey(key); if (!p) throw new Error('bad run key: ' + key);
     var cr = null; if (carry) { cr = parseCarry(carry); if (!cr || p.mode !== 'free') throw new Error('bad carry: ' + carry); }
-    var hero = HEROES[p.hero], pl = p.plan, stg = STAGES[pl.ch - 1], sc = p.mode === 'daily' ? DAILY : STAGES[p.scale - 1];
+    var hero = HEROES[p.hero], pl = p.plan, stg = STAGES[pl.ch - 1], sc = p.mode === 'daily' ? DAILY : { hp: foeHp(p.stage), dmg: foeDmg(p.stage) };
     var st = {
-      key: key, mode: p.mode, stageN: pl.ch, stageNo: p.stage, idx: pl.idx, waves: pl.waves, w0: pl.w0, bossStage: pl.boss, eliteW: pl.eliteW, weff: pl.w0, fell: 0, stars: 0, stage: stg, heat: p.heat, heroId: p.hero, camp: p.camp,
+      key: key, mode: p.mode, stageN: pl.ch, depth: pl.depth || pl.ch, endless: !!pl.endless, stageNo: p.stage, idx: pl.idx, waves: pl.waves, w0: pl.w0, bossStage: pl.boss, eliteW: pl.eliteW, weff: pl.w0, fell: 0, stars: 0, stage: stg, heat: p.heat, heroId: p.hero, camp: p.camp,
       hpMul: sc.hp * (1 + 0.15 * p.heat), dmgMul: sc.dmg * (1 + 0.1 * p.heat), scoreMul: 1 + 0.5 * p.heat,
       ro: rng(hashS(key + '/offer')), rc: rng(hashS(key + '/combat')),
       t: 0, wave: 0, phase: 'rest', phaseT: 60, over: false, won: false,
-      hp: 0, maxHp: 0, inv: 0, lv: 1, px: HX, py: HY, opx: HX, opy: HY, tx: -1, ty: -1, back: 0, face: 1, moving: 0, logCd: 200, blocks: 0, taps: 0, warns: [], xp: 0, gold: 0, kills: 0, score: 0, dmgDone: 0, hurt: 0,
+      hp: 0, maxHp: 0, inv: 0, lv: 1, px: FIREX, py: FIREY, logCd: 200, blocks: 0, taps: 0, warns: [], xp: 0, gold: 0, kills: 0, score: 0, dmgDone: 0, hurt: 0,
       skills: {}, order: [], relics: [], syn: {}, cd: {}, flareCd: 90, autoFlare: false, flares: [],
-      bossMul: p.mode === 'daily' ? DAILY.hp / BOSSREF[pl.ch - 1] : (1 + 0.15 * p.heat) * TUNE.boss[pl.ch - 1],
+      bossMul: p.mode === 'daily' ? DAILY.hp / BOSSREF[pl.ch - 1] : (1 + 0.15 * p.heat) * bossScale(p.stage, pl.ch),
       enemies: [], shots: [], foeShots: [], drops: [], patches: [], shells: [], spawnQ: [], nextId: 1,
-      pendPicks: 0, pendRelic: 0, offer: null, rerolls: 1 + (p.camp.r | 0), revives: 1, flareCdMax: 300,
+      pendPicks: 0, pendRelic: 0, offer: null, rerolls: 1 + (p.camp.r | 0), revives: 1, stk: { ember: 0, grow: 0 }, evo: {}, pendChest: [], ending: false, flareCdMax: 300,
       chill: 0, boss: null, bossDone: false, waveClear: 0, seen: {}, picks: [], log: [], ev: [], noEv: false
     };
     if (cr) {
@@ -231,7 +274,7 @@
       st.carry = carry; st.lv = cr.lv; st.xp = cr.xp; st.skills = cr.skills; st.order = cr.order; st.relics = cr.relics; st.picks = cr.order.slice();
       SYN.forEach(function (s) { if (lv(st, s.a) >= SYN_LV && lv(st, s.b) >= SYN_LV) st.syn[s.id] = 1; });
       if (st.syn.insight) st.rerolls += 2;
-      st.revives = cr.rv;   // the fire flares up again only so often on one journey: used ones stay used
+      st.revives = cr.rv; st.stk = { ember: cr.ember, grow: cr.grow }; cr.evo.forEach(function (id) { st.evo[id] = 1; });   // the fire flares up again only so often on one journey: used ones stay used
       recalc(st); st.hp = Math.min(st.maxHp, cr.hp + st.maxHp * TUNE.rest);
       st.pendPicks = cr.pp; st.pendRelic = cr.pr; st.prep = 0;
       if (st.pendPicks || st.pendRelic) openOffer(st);
@@ -240,27 +283,42 @@
     st.skills[hero.start] = 1; st.order.push(hero.start); st.picks.push(hero.start);
     recalc(st); st.hp = st.maxHp;
     // later fields start with a few picks already made, so the first wave there is fair for a fresh keeper
-    st.pendPicks = pl.picks + (p.camp.s ? 1 : 0); st.prep = st.pendPicks;
+    st.pendPicks = pl.picks + (p.camp.s | 0); st.prep = st.pendPicks;
     if (st.pendPicks) openOffer(st);
     return st;
   }
-  function lv(st, id) { return st.skills[id] | 0; }
+  // skills have no top level. Levels 1-5 each change how the skill works (SK[id].d); every level after that makes it
+  // stronger the same way again: a weapon hits 20% harder, might/wisdom/hunter/regen/armor keep adding their own amount,
+  // and haste/luck/area (which would break past a point) add 6% to all damage instead.
+  function lv(st, id) { return Math.min(MAXL, st.skills[id] | 0); }
+  function lvAll(st, id) { return st.skills[id] | 0; }
+  function over(st, id) { return Math.max(0, (st.skills[id] | 0) - MAXL); }
+  // past Lv 5 a weapon hits 20% harder per level, and every 5th level (10, 15, ...) is a milestone worth 30% more on top.
+  // An evolved weapon hits twice as hard.
+  function wMul(st, id) { var L = st.skills[id] | 0, o = Math.max(0, L - MAXL); return (1 + 0.2 * o) * powi(1.3, Math.floor(o / 5)) * (st.evo[id] ? 2 : 1); }
+  function evoReady(st) { return Object.keys(EVO).filter(function (id) { return !st.evo[id] && (st.skills[id] | 0) >= EVO_LV && SYN.some(function (s) { return (s.a === id || s.b === id) && st.syn[s.id]; }); }); }
+  function skillDesc(id, L) {
+    var sk = SK[id]; if (!sk) return '';
+    if (L < MAXL) return sk.d[L];
+    if (sk.kind === 'w') return (L + 1) % 5 === 0 ? '이정표! 피해 +20%, 거기에 30% 더' : '피해 +20% 더';
+    return { might: '모든 피해 +12% 더', wisdom: '경험치 +15% 더', hunter: '금화 +20% 더', regen: '회복 +0.5 더', armor: '모닥불 체력 +15 더' }[id] || '모든 피해 +6% 더';
+  }
   function hasR(st, id) { return st.relics.indexOf(id) >= 0; }
   function recalc(st) {
     var h = HEROES[st.heroId], c = st.camp, m = {};
-    m.dmg = (1 + 0.12 * lv(st, 'might') + 0.06 * (c.d | 0)) * (hasR(st, 'star') ? 1.15 : 1);
+    m.dmg = (1 + 0.12 * lvAll(st, 'might') + 0.15 * (c.d | 0) + 0.08 * st.stk.ember + 0.06 * (over(st, 'haste') + over(st, 'luck') + over(st, 'area'))) * (1 + 0.03 * (c.a | 0)) * (hasR(st, 'star') ? 1.15 : 1);
     var cdr = 1; for (var i = 0; i < lv(st, 'haste'); i++) cdr *= 0.92; if (hasR(st, 'boots')) cdr *= 0.9;
     m.cdr = cdr;
     m.area = 1 + 0.12 * lv(st, 'area') + (h.area || 0);
     m.crit = 0.05 + 0.06 * lv(st, 'luck') + (h.crit || 0) + (st.syn.storm ? 0.1 : 0) + (hasR(st, 'lens') ? 0.1 : 0);
     m.armor = lv(st, 'armor') + (h.armor || 0) + (st.syn.hearth ? 2 : 0);
-    m.regen = 0.5 * lv(st, 'regen') + (h.regen || 0);
-    m.xp = 1 + 0.15 * lv(st, 'wisdom') + 0.08 * (c.x | 0) + (hasR(st, 'seed') ? 0.25 : 0);
-    m.gold = (1 + 0.2 * lv(st, 'hunter') + 0.1 * (c.g | 0)) * (hasR(st, 'purse') ? 1.5 : 1);
+    m.regen = 0.5 * lvAll(st, 'regen') + (h.regen || 0);
+    m.xp = 1 + 0.15 * lvAll(st, 'wisdom') + 0.1 * (c.x | 0) + (hasR(st, 'seed') ? 0.25 : 0);
+    m.gold = (1 + 0.2 * lvAll(st, 'hunter') + 0.12 * (c.g | 0)) * (hasR(st, 'purse') ? 1.5 : 1);
     m.taken = hasR(st, 'shell') ? 0.8 : 1;
-    m.flareCd = Math.round(300 * (1 - 0.12 * (c.f | 0)) * (hasR(st, 'crown') ? 0.6 : 1));
+    m.flareCd = Math.max(45, Math.round(300 * powi(0.92, c.f | 0) * (hasR(st, 'crown') ? 0.6 : 1)));
     var old = st.maxHp;
-    st.maxHp = h.hp + 10 * (c.h | 0) + 15 * lv(st, 'armor') + (hasR(st, 'bonfire') ? 40 : 0);
+    st.maxHp = Math.round((h.hp + 15 * (c.h | 0) + 15 * lvAll(st, 'armor') + 15 * st.stk.grow + (hasR(st, 'bonfire') ? 40 : 0)) * (1 + 0.03 * (c.a | 0)));
     if (old && st.maxHp > old) st.hp += st.maxHp - old;
     st.m = m;
   }
@@ -269,7 +327,7 @@
   // ------------------------------------------------------------ waves
   function startWave(st) {
     st.wave++; st.phase = 'fight'; st.phaseT = 0; st.waveT = 0;
-    var r = rng(hashS(st.key + '/wave' + st.wave)), sn = st.stageN, stg = st.stage;
+    var r = rng(hashS(st.key + '/wave' + st.wave)), sn = Math.min(st.depth, 7), stg = st.stage;
     var w = st.weff = Math.min(WAVES, st.w0 + st.wave - 1);
     var boss = st.bossStage && st.wave === st.waves, n = Math.round((9 + 3 * (w - 1) + 2 * (sn - 1)) * CROWD);
     if (boss) n = Math.floor(n / 2);
@@ -326,39 +384,15 @@
       if (++w.t < w.T) continue;
       st.warns.splice(i, 1);
       if (w.fn === 'ice') {
-        if (blocked(st, w)) { block(st, w.bx, w.by, null); }
-        else if (dist2(FIREX, FIREY, w.x, w.y) <= (w.r + FIRER) * (w.r + FIRER)) hurtFire(st, w.dmg, w.x, w.y);
+        if (dist2(FIREX, FIREY, w.x, w.y) <= (w.r + FIRER) * (w.r + FIRER)) hurtFire(st, w.dmg, w.x, w.y);
         ev(st, { k: 'iceBurst', x: w.x, y: w.y, r: w.r });
       }
     }
   }
-  // a big marked attack is caught when the keeper stands on its shield spot when it lands
-  function blocked(st, w) { return w.bx != null && dist2(st.px, st.py, w.bx, w.by) <= (w.br || BLOCKR) * (w.br || BLOCKR); }
-  function block(st, x, y, e) {
-    st.blocks++; st.score += Math.round(40 * st.scoreMul);
-    if (e && e.hp > 0) { e.frz = Math.max(e.frz, e.boss ? 45 : 60); e.wind = 0; hit(st, e, 12 + 2 * st.lv, 'block', true); }
-    ev(st, { k: 'guard', x: x, y: y });
-  }
-  function moveHero(st) {
-    st.opx = st.px; st.opy = st.py;
-    // after an errand the keeper walks back to the fire by itself
-    if (st.tx < 0 && dist2(st.px, st.py, FIREX, FIREY) > HOMER * HOMER && ++st.back >= BACKT) { st.tx = HX; st.ty = HY; st.home = 1; }
-    var vx = 0, vy = 0;
-    if (st.tx >= 0) {
-      var dx = st.tx - st.px, dy = st.ty - st.py, d = Math.sqrt(dx * dx + dy * dy), sp = HSPD * (st.chill > 0 ? 0.85 : 1);
-      if (d <= sp) { st.px = st.tx; st.py = st.ty; st.tx = -1; st.back = 0; st.home = 0; }
-      else { vx = dx / d * sp; vy = dy / d * sp; }
-    }
-    st.moving = vx || vy ? 1 : 0;
-    if (vx > 0.2) st.face = 1; else if (vx < -0.2) st.face = -1;
-    st.px = Math.max(12, Math.min(W - 12, st.px + vx)); st.py = Math.max(18, Math.min(H - 12, st.py + vy));
-  }
-
   // ------------------------------------------------------------ step
   function step(st) {
     if (st.over || st.phase === 'offer') return;
     st.t++;
-    moveHero(st);
     tickWarns(st); if (st.over) return;
     if (st.phase === 'rest') { if (--st.phaseT <= 0) startWave(st); tickDrops(st, true); return; }
     if (st.phase === 'collect') {
@@ -382,6 +416,11 @@
     if (st.over) return;
     tickDrops(st, false);
     st.enemies = st.enemies.filter(function (e) { return e.hp > 0; });
+    // a level up mid-wave: the field holds still while you pick 1 of 3, then the fight goes on where it was
+    if (st.pendPicks > 0 && (st.spawnQ.length || st.enemies.length)) {
+      st.midFight = 1; st.phase = 'offer'; st.offer = { kind: 'skill', ch: rollSkills(st, offerSize(st)), left: st.pendPicks - 1 };
+      return;
+    }
     if (!st.spawnQ.length && !st.enemies.length) {
       st.phase = 'collect'; st.phaseT = 24; st.waveClear = st.wave; st.foeShots = []; st.warns = [];
       st.score += Math.round(100 * st.weff * st.scoreMul);
@@ -390,15 +429,15 @@
   }
   function endWave(st) {
     if (st.syn.hearth) st.hp = Math.min(st.maxHp, st.hp + st.maxHp * 0.3);
-    st.gold += GOLDM * (3 + st.stageN) * st.m.gold;
-    if (st.wave >= st.waves) { finish(st, true); return; }
-    if (st.pendPicks || st.pendRelic) openOffer(st);
+    st.gold += GOLDM * (3 + (st.mode === 'free' ? TUNE.goldK * st.stageNo : st.stageN)) * st.m.gold;   // further along the journey, more gold each wave
+    if (st.wave >= st.waves) { if (st.pendChest.length || st.pendRelic) { st.ending = true; openOffer(st); } else finish(st, true); return; }
+    if (st.pendPicks || st.pendRelic || st.pendChest.length) openOffer(st);
     else { st.phase = 'rest'; st.phaseT = 60; }
   }
   function finish(st, won) {
     st.over = true; st.won = won; st.phase = 'over';
     // stars: 1 for keeping the fire, 1 more for never falling, 1 more for taking less than half your health in hurt, all told
-    if (won) { st.stars = 1 + (st.fell ? 0 : 1) + (st.hurt < st.maxHp / 2 ? 1 : 0); st.score += Math.round((600 + 150 * st.idx) * st.stageN * st.scoreMul) + 300 * st.stars; }
+    if (won) { st.stars = 1 + (st.fell ? 0 : 1) + (st.hurt < st.maxHp / 2 ? 1 : 0); st.score += Math.round((600 + 150 * st.idx) * st.depth * st.scoreMul) + 300 * st.stars; }
     st.gold = Math.floor(st.gold);
     ev(st, { k: won ? 'win' : 'lose' });
   }
@@ -442,17 +481,10 @@
         a.x -= ddx * push * fa * 0.5; a.y -= ddy * push * fa * 0.5; c.x += ddx * push * fc * 0.5; c.y += ddy * push * fc * 0.5;
       }
     }
-    // the keeper is a wall: foes walk around it, which is how standing in their way guards the fire
-    for (i = 0; i < es.length; i++) {
-      var g = es[i]; if (g.hp <= 0 || g.air) continue;
-      var gx = g.x - st.px, gy = g.y - st.py, gr = g.r + KEEPR, gq = gx * gx + gy * gy;
-      if (gq < gr * gr && gq > 0) { var gd = Math.sqrt(gq); g.x = st.px + gx / gd * gr; g.y = st.py + gy / gd * gr; }
-    }
     for (i = 0; i < es.length; i++) { es[i].x = Math.max(2, Math.min(W - 2, es[i].x)); es[i].y = Math.max(2, Math.min(H - 2, es[i].y)); }
   }
-  // every attack that can really hurt is shown first: a swell before a bite, a line before a charge, a circle before a slam or a leap
   // every attack that can really hurt is shown first: a swell before a bite, a line before a charge, a circle before a slam or a leap.
-  // Bites hit the fire. Big attacks come with a shield spot: the keeper standing there when it lands catches it.
+  // A fire burst breaks every marked attack on the field (the foe flinches and is stunned); one that lands hurts the fire.
   function busy(st, e, b, d, ux, uy) {
     var reach = FIRER + e.r - 2;
     if (e.wind > 0) {
@@ -462,7 +494,6 @@
     if (e.cs > 0) { if (--e.cs === 0) e.ct = b.charge.dur; return true; }
     if (e.ct > 0) {
       e.ct--; e.x += e.cvx; e.y += e.cvy;
-      if (dist2(e.x, e.y, st.px, st.py) < (e.r + KEEPR + 4) * (e.r + KEEPR + 4)) { e.ct = 0; block(st, st.px, st.py, e); return true; }
       if (dist2(e.x, e.y, FIREX, FIREY) < (e.r + FIRER) * (e.r + FIRER)) { e.ct = 0; e.atk = 36; hurtFire(st, e.dmg * 1.3, e.x, e.y); return true; }
       if (e.x < 4 || e.x > W - 4 || e.y < 4 || e.y > H - 4) e.ct = 0;
       return true;
@@ -472,31 +503,27 @@
       if (lp.t > L.wind) { var q = Math.min(1, (lp.t - L.wind) / L.fly); e.x = lp.x0 + (lp.tx - lp.x0) * q; e.y = lp.y0 + (lp.ty - lp.y0) * q; e.air = 1; }
       if (lp.t >= L.wind + L.fly) {
         e.lp = null; e.air = 0;
-        if (blocked(st, lp.w)) block(st, lp.tx, lp.ty, e);
-        else if (dist2(FIREX, FIREY, lp.tx, lp.ty) <= (L.r + FIRER) * (L.r + FIRER)) hurtFire(st, L.dmg * st.dmgMul, lp.tx, lp.ty);
+        if (dist2(FIREX, FIREY, lp.tx, lp.ty) <= (L.r + FIRER) * (L.r + FIRER)) hurtFire(st, L.dmg * st.dmgMul, lp.tx, lp.ty);
         ev(st, { k: 'slam', x: lp.tx, y: lp.ty, r: L.r });
       }
       return true;
     }
     if (e.slamT > 0) {
       if (--e.slamT === 0) {
-        if (blocked(st, e.slw)) block(st, e.x, e.y, e);
-        else if (dist2(e.x, e.y, FIREX, FIREY) <= (b.slam.range + FIRER) * (b.slam.range + FIRER)) hurtFire(st, b.slam.dmg * st.dmgMul, e.x, e.y);
+        if (dist2(e.x, e.y, FIREX, FIREY) <= (b.slam.range + FIRER) * (b.slam.range + FIRER)) hurtFire(st, b.slam.dmg * st.dmgMul, e.x, e.y);
         ev(st, { k: 'slam', x: e.x, y: e.y, r: b.slam.range });
       }
       return true;
     }
     if (b.charge && !e.boss && ++e.cc >= b.charge.every && d < b.charge.range && d > reach + 30) {
       var C = b.charge; e.cc = 0; e.cs = C.wind; e.cvx = ux * C.spd; e.cvy = uy * C.spd;
-      // the shield spot sits on the line, a step out from the fire
-      var bx = FIREX - ux * (FIRER + 26), by = FIREY - uy * (FIRER + 26);
-      addWarn(st, { k: 'line', x: e.x, y: e.y, x2: FIREX - ux * FIRER, y2: FIREY - uy * FIRER, r: e.r, T: C.wind, e: e, bx: bx, by: by, br: BLOCKR });
+      addWarn(st, { k: 'line', x: e.x, y: e.y, x2: FIREX - ux * FIRER, y2: FIREY - uy * FIRER, r: e.r, T: C.wind, e: e });
       ev(st, { k: 'warn' });
       return true;
     }
     if (b.slam && ++e.sc >= b.slam.every && d <= b.slam.range + FIRER) {
       e.sc = 0; e.slamT = b.slam.wind;
-      e.slw = addWarn(st, { k: 'circle', x: e.x, y: e.y, r: b.slam.range, T: b.slam.wind, e: e, c: 'slam', bx: e.x, by: e.y, br: e.r + KEEPR + 14 });
+      addWarn(st, { k: 'circle', x: e.x, y: e.y, r: b.slam.range, T: b.slam.wind, e: e, c: 'slam' });
       ev(st, { k: 'warn' });
       return true;
     }
@@ -504,7 +531,7 @@
       // lands just off the fire, on its own side
       var tx = FIREX - ux * 30, ty = FIREY - uy * 30;
       e.lc = 0; e.lp = { t: 0, x0: e.x, y0: e.y, tx: tx, ty: ty };
-      e.lp.w = addWarn(st, { k: 'circle', x: tx, y: ty, r: b.leap.r, T: b.leap.wind + b.leap.fly, e: e, c: 'slam', bx: tx, by: ty, br: BLOCKR });
+      addWarn(st, { k: 'circle', x: tx, y: ty, r: b.leap.r, T: b.leap.wind + b.leap.fly, e: e, c: 'slam' });
       ev(st, { k: 'warn' });
       return true;
     }
@@ -530,7 +557,7 @@
       for (var i = 0; i < b.ice.n; i++) {
         var a = ri(st.rc, AN), rr = i ? 50 + ri(st.rc, 40) : 10 + ri(st.rc, 14);
         var x = Math.max(20, Math.min(W - 20, FIREX + COS[a] * rr)), y = Math.max(20, Math.min(H - 20, FIREY + SIN[a] * rr));
-        addWarn(st, { k: 'circle', x: x, y: y, r: b.ice.r, T: b.ice.wind + i * 14, fn: 'ice', dmg: b.ice.dmg * st.dmgMul, c: 'ice', bx: x, by: y, br: BLOCKR });
+        addWarn(st, { k: 'circle', x: x, y: y, r: b.ice.r, T: b.ice.wind + i * 14, fn: 'ice', dmg: b.ice.dmg * st.dmgMul, c: 'ice' });
       }
       ev(st, { k: 'warn' });
     }
@@ -549,7 +576,7 @@
     if (st.hp <= 0) {
       if (st.revives > 0) {
         // the fire flares back up once and pushes everything away from it
-        st.revives--; st.fell++; st.hp = st.maxHp * (0.5 + 0.2 * (st.camp.b | 0)); st.inv = 60;
+        st.revives--; st.fell++; st.hp = st.maxHp * (1 - 0.5 * powi(0.8, st.camp.b | 0)); st.inv = 60;
         st.enemies.forEach(function (o) {
           o.wind = 0; o.cs = 0; o.ct = 0;
           if (o.boss) return;
@@ -567,9 +594,10 @@
   function hit(st, e, base, src, noCrit) {
     if (e.hp <= 0) return 0;
     var crit = !noCrit && st.rc() < st.m.crit; st.lastCrit = crit; var d = base * st.m.dmg * (crit ? 2 : 1);
+    if (SK[src] && SK[src].kind === 'w') d *= wMul(st, src);
     if (e.frz > 0 && st.syn.icefire) d *= 1.3;
     if (e.armor) d *= 1 - Math.min(0.5, e.armor * 0.08);
-    d = Math.max(1, d);
+    d = Math.min(BIG, Math.max(1, d));
     d = Math.round(d * 10) / 10;
     e.hp -= d; e.flash = 4; st.dmgDone += d;
     // small knock-back so every hit is felt (not while charging or leaping)
@@ -583,10 +611,10 @@
   }
   function kill(st, e, crit) {
     st.kills++;
-    st.score += Math.round((e.boss ? 1500 * st.stageN : e.elite ? 200 : 10 * Math.max(1, e.xp)) * st.scoreMul);
+    st.score += Math.round((e.boss ? 1500 * st.depth : e.elite ? 200 : 10 * Math.max(1, e.xp)) * st.scoreMul);
     ev(st, { k: 'die', x: e.x, y: e.y, t: e.t, boss: e.boss, elite: e.elite, r: e.r });
     if (e.xp) st.drops.push({ k: 'gem', x: e.x, y: e.y, ox: e.x, oy: e.y, v: e.xp, age: 0 });
-    var gc = GOLDM * e.gold * (1 + 0.15 * lv(st, 'hunter'));
+    var gc = GOLDM * e.gold * (1 + 0.15 * lvAll(st, 'hunter'));
     if (e.boss) gc = 30; else if (e.elite) gc = 10;
     var n = Math.floor(gc); if (st.rc() < gc - n) n++;
     if (crit && st.syn.golden) n++;
@@ -594,6 +622,7 @@
     if (!e.boss && !e.elite && st.rc() < 0.03) st.drops.push({ k: 'heart', x: e.x, y: e.y + 4, ox: e.x, oy: e.y, v: 1, age: 0 });
     if (e.elite) { st.drops.push({ k: 'chest', x: e.x, y: e.y, ox: e.x, oy: e.y, v: 1, age: 0 }); ev(st, { k: 'chest', x: e.x, y: e.y }); }
     if (e.boss) {
+      st.drops.push({ k: 'chest', x: e.x, y: e.y, ox: e.x, oy: e.y, v: 2, age: 0 }); ev(st, { k: 'chest', x: e.x, y: e.y, boss: true });
       st.boss = null; st.bossDone = true; st.spawnQ = []; st.foeShots = []; st.warns = [];
       st.enemies.forEach(function (o) { if (o.hp > 0 && o !== e) { o.hp = 0; ev(st, { k: 'fade', x: o.x, y: o.y, t: o.t, r: o.r }); } });
     }
@@ -759,28 +788,23 @@
     for (i = st.foeShots.length - 1; i >= 0; i--) {
       var f = st.foeShots[i]; f.ox = f.x; f.oy = f.y; f.x += f.vx; f.y += f.vy;
       if (f.life-- <= 0) { st.foeShots.splice(i, 1); continue; }
-      // the keeper soaks up any spark that touches it; the rest burn the fire
-      if (dist2(f.x, f.y, st.px, st.py) < (KEEPR + 3) * (KEEPR + 3)) { ev(st, { k: 'block', x: f.x, y: f.y }); st.foeShots.splice(i, 1); continue; }
       if (dist2(f.x, f.y, FIREX, FIREY) < FIRER * FIRER) { hurtFire(st, f.dmg, f.x, f.y); st.foeShots.splice(i, 1); }
     }
   }
   function tickDrops(st, all) {
-    var R = PICKR * (1 + 0.1 * lv(st, 'wisdom')), P = PULLR * (1 + 0.1 * lv(st, 'wisdom'));
+    // everything the foes drop flies to the fire by itself; nothing waits for a tap
     for (var i = st.drops.length - 1; i >= 0; i--) {
       var d = st.drops[i]; d.age++; d.ox = d.x; d.oy = d.y;
-      if (d.k === 'heart' && !all && d.age > 450) { st.drops.splice(i, 1); continue; }
       if (d.age < 10 && !all) continue;
-      var dx = st.px - d.x, dy = st.py - d.y, dd = Math.sqrt(dx * dx + dy * dy) || 1;
-      // loot near the fire, or near the keeper, flies over by itself; far loot waits for a tap; when a wave ends everything comes
-      if (!all && !d.pull) { if (dd > R && dist2(d.x, d.y, FIREX, FIREY) > P * P) continue; d.pull = 1; }
-      d.pa = (d.pa || 0) + 1;
-      var sp = Math.min(14, (all ? 4 : 2.5) + d.pa * 0.35);
-      if (dd <= sp + 7) {
+      var dx = FIREX - d.x, dy = FIREY - d.y, dd = Math.sqrt(dx * dx + dy * dy) || 1;
+      d.pa = (d.pa || 0) + 1; d.pull = 1;
+      var sp = Math.min(16, (all ? 5 : 3) + d.pa * 0.4);
+      if (dd <= sp + FIRER - 6) {
         st.drops.splice(i, 1);
         if (d.k === 'gem') gainXp(st, d.v);
         else if (d.k === 'coin') { st.gold += d.v * st.m.gold; ev(st, { k: 'coin' }); }
         else if (d.k === 'heart') { st.hp = Math.min(st.maxHp, st.hp + 4 + st.maxHp * 0.1); ev(st, { k: 'heal', x: FIREX, y: FIREY }); }
-        else if (d.k === 'chest') { st.pendRelic++; ev(st, { k: 'relicGet', x: st.px, y: st.py }); }
+        else if (d.k === 'chest') { st.pendChest.push(d.v); ev(st, { k: 'relicGet', x: FIREX, y: FIREY }); }
         continue;
       }
       d.x += dx / dd * sp; d.y += dy / dd * sp;
@@ -793,25 +817,44 @@
     while (st.xp >= needXp(st.lv)) { st.xp -= needXp(st.lv); st.lv++; st.pendPicks++; ev(st, { k: 'lvl', lv: st.lv }); }
   }
 
-  // ------------------------------------------------------------ the keeper's own flare (tap)
   // ------------------------------------------------------------ the two buttons: a fire burst and a log for the fire
+  function burstR(st) { return BURSTR * st.m.area; }
+  // a marked attack on the field, about to land within t ticks (the auto burst and the bots look for these)
+  function threat(st, t) {
+    for (var i = 0; i < st.warns.length; i++) { var w = st.warns[i]; if (w.k !== 'spawn' && w.T - w.t <= t) return true; }
+    return false;
+  }
   function tickFlare(st) {
     if (st.flareCd > 0) st.flareCd--;
-    else if (st.autoFlare && nearFire(st, BURSTR) >= 4) doFlare(st);
+    else if (st.autoFlare && (nearFire(st, burstR(st)) >= 5 || threat(st, 4))) doFlare(st);
     for (var i = st.flares.length - 1; i >= 0; i--) {
       var f = st.flares[i];
       if (--f.t <= 0) {
-        aoe(st, FIREX, FIREY, BURSTR, (20 + 5 * st.lv) * (hasR(st, 'crown') ? 2 : 1), 'flare');
-        ev(st, { k: 'flare', x: FIREX, y: FIREY, r: BURSTR });
+        aoe(st, FIREX, FIREY, burstR(st), (20 + 5 * st.lv) * (hasR(st, 'crown') ? 2 : 1), 'flare');
+        ev(st, { k: 'flare', x: FIREX, y: FIREY, r: burstR(st) });
         st.flares.splice(i, 1);
       }
     }
   }
   function nearFire(st, r) { var n = 0; st.enemies.forEach(function (e) { if (e.hp > 0 && dist2(e.x, e.y, FIREX, FIREY) <= (r + e.r) * (r + e.r)) n += e.boss ? 4 : e.elite ? 2 : 1; }); return n; }
+  // the burst flashes across the whole field at once: every marked attack is broken and its foe stunned for a moment,
+  // sparks in the air go out; then the fire bursts and burns what is close
   function doFlare(st) {
     st.flareCd = st.flareCdMax = st.m.flareCd;
     st.flares.push({ t: 8 });
-    ev(st, { k: 'flareWarn', x: FIREX, y: FIREY, r: BURSTR });
+    var n = 0;
+    st.enemies.forEach(function (e) {
+      if (e.hp <= 0) return;
+      if (e.wind > 0 || e.cs > 0 || e.ct > 0 || e.slamT > 0 || e.lp) {
+        if (e.cs > 0 || e.ct > 0 || e.slamT > 0 || e.lp) { n++; ev(st, { k: 'guard', x: e.x, y: e.y }); }
+        e.wind = 0; e.cs = 0; e.ct = 0; e.slamT = 0; e.lp = null; e.air = 0; e.atk = 20;
+        e.frz = Math.max(e.frz, e.boss ? 24 : 50);
+      }
+    });
+    st.warns = st.warns.filter(function (w) { if (w.fn === 'ice') { n++; ev(st, { k: 'guard', x: w.x, y: w.y }); } return w.k === 'spawn'; });
+    st.foeShots = [];
+    if (n) { st.blocks += n; st.score += Math.round(40 * n * st.scoreMul); }
+    ev(st, { k: 'flareWarn', x: FIREX, y: FIREY, r: burstR(st) });
   }
   function doLog(st) {
     st.logCd = LOGCD;
@@ -822,14 +865,14 @@
   function synOf(id) { return SYN.filter(function (s) { return s.a === id || s.b === id; }); }
   function slotsUsed(st, kind) { return st.order.filter(function (id) { return SK[id].kind === kind; }).length; }
   function canTake(st, id) {
-    var L = lv(st, id); if (L >= MAXL) return false;
+    var L = lvAll(st, id);
     if (L === 0 && slotsUsed(st, SK[id].kind) >= SLOTS[SK[id].kind]) return false;
     return true;
   }
   function rollSkills(st, n) {
     var cand = SK_IDS.filter(function (id) { return canTake(st, id); }), out = [];
     var wts = cand.map(function (id) {
-      var w = lv(st, id) ? 3 : 2;
+      var w = lvAll(st, id) >= MAXL ? 1 : lv(st, id) ? 3 : 2;
       synOf(id).forEach(function (s) { var other = s.a === id ? s.b : s.a; if (lv(st, other) && !st.syn[s.id]) w += 1; });
       return w;
     });
@@ -838,7 +881,9 @@
       var x = st.ro() * tw, k = 0; for (; k < cand.length - 1; k++) { x -= wts[k]; if (x < 0) break; }
       out.push(cand[k]); cand.splice(k, 1); wts.splice(k, 1);
     }
-    var fill = ['heal', 'coins']; while (out.length < n) out.push(fill[out.length % 2]);
+    // once the slots are full and every skill is past Lv 5, the fire itself can grow too; these stack without end
+    var fill = st.hp < st.maxHp * 0.5 ? ['heal', 'ember', 'grow', 'coins'] : ['ember', 'grow', 'heal', 'coins'], fi = 0; while (out.length < n) out.push(fill[fi++ % fill.length]);
+    if (out.length && out.every(function (id) { return !SK[id] || lvAll(st, id) >= MAXL; }) && out.indexOf('ember') < 0 && out.indexOf('grow') < 0) out[out.length - 1] = st.hp < st.maxHp * 0.5 ? 'grow' : 'ember';
     return out;
   }
   function rollRelics(st, n) {
@@ -848,19 +893,49 @@
     return out;
   }
   function offerSize(st) { return hasR(st, 'map') ? 4 : 3; }
+  // a chest: 1 reward, sometimes 3, now and then 5 (a boss chest gives 3 or 5). An evolution that is ready always comes first,
+  // then a relic choice if any are left, then levels for skills you have, gold or a warm fire.
+  function rollChest(st, big) {
+    var r = st.ro(), n = big ? (r < 0.15 ? 5 : 3) : (r < 0.05 ? 5 : r < 0.3 ? 3 : 1), out = [], evo = evoReady(st);
+    if (evo.length) out.push('E:' + evo[ri(st.ro, evo.length)]);
+    if (out.length < n && RELIC_IDS.some(function (id) { return !hasR(st, id); }) && st.ro() < 0.6) out.push('R');
+    while (out.length < n) {
+      var x = st.ro();
+      if (x < 0.6 && st.order.length) out.push('L:' + st.order[ri(st.ro, st.order.length)]);
+      else if (x < 0.85) out.push('G');
+      else out.push('H');
+    }
+    return out;
+  }
+  function applyReward(st, rw) {
+    var k = rw.charAt(0), id = rw.slice(2);
+    if (k === 'E') { st.evo[id] = 1; recalc(st); ev(st, { k: 'evolve', id: id }); }
+    else if (k === 'R') st.pendRelic++;
+    else if (k === 'L') applyChoice(st, id);
+    else if (k === 'G') st.gold += 10 * st.depth * st.m.gold;
+    else if (k === 'H') { st.hp = Math.min(st.maxHp, st.hp + st.maxHp * 0.3); ev(st, { k: 'heal' }); }
+  }
   function openOffer(st) {
     st.phase = 'offer';
-    if (st.pendRelic) st.offer = { kind: 'relic', ch: rollRelics(st, 3), left: st.pendRelic + st.pendPicks - 1 };
+    if (st.pendChest.length) { var v = st.pendChest[0]; st.offer = { kind: 'chest', big: v > 1, rw: rollChest(st, v > 1), ch: ['open'], left: 0 }; ev(st, { k: 'chestOpen', n: st.offer.rw.length }); }
+    else if (st.pendRelic) st.offer = { kind: 'relic', ch: rollRelics(st, 3), left: st.pendRelic + st.pendPicks - 1 };
     else st.offer = { kind: 'skill', ch: rollSkills(st, offerSize(st)), left: st.pendPicks - 1 };
   }
   function closeOffer(st) {
-    if (st.offer.kind === 'relic') st.pendRelic--; else st.pendPicks--;
+    if (st.offer.kind === 'chest') st.pendChest.shift(); else if (st.offer.kind === 'relic') st.pendRelic--; else st.pendPicks--;
     st.offer = null;
-    if (st.pendRelic || st.pendPicks) openOffer(st);
+    if (st.midFight) {
+      if (st.pendPicks) st.offer = { kind: 'skill', ch: rollSkills(st, offerSize(st)), left: st.pendPicks - 1 };
+      else { st.midFight = 0; st.phase = 'fight'; }
+      return;
+    }
+    if (st.ending) { if (st.pendChest.length || st.pendRelic) openOffer(st); else finish(st, true); return; }
+    if (st.pendRelic || st.pendPicks || st.pendChest.length) openOffer(st);
     else { st.phase = 'rest'; st.phaseT = st.wave === 0 ? 30 : 60; }
   }
   function applyChoice(st, id) {
     if (id === 'heal') { st.hp = Math.min(st.maxHp, st.hp + st.maxHp * 0.3); ev(st, { k: 'heal' }); }
+    else if (id === 'ember' || id === 'grow') { st.stk[id]++; recalc(st); }
     else if (id === 'coins') { st.gold += 12; }
     else if (RELICS[id]) {
       st.relics.push(id); st.picks.push('R:' + id);
@@ -899,29 +974,25 @@
     if (st.phase === 'offer') {
       if (c === 'p') {
         var i = +inp.slice(1); if (!(i >= 0 && i < st.offer.ch.length)) return false;
-        applyChoice(st, st.offer.ch[i]); st.log.push(inp); closeOffer(st); return true;
+        if (st.offer.kind === 'chest') st.offer.rw.forEach(function (rw) { applyReward(st, rw); }); else applyChoice(st, st.offer.ch[i]);
+        st.log.push(inp); closeOffer(st); return true;
       }
       if (c === 'r') {
-        if (st.rerolls <= 0) return false;
+        if (st.rerolls <= 0 || st.offer.kind === 'chest') return false;
         st.rerolls--; st.log.push('r');
         st.offer.ch = st.offer.kind === 'relic' ? rollRelics(st, 3) : rollSkills(st, offerSize(st));
         return true;
       }
       return false;
     }
-    var m = /^([faqgl])(\d+)(?::(\d+):(\d+))?$/.exec(inp); if (!m || +m[2] !== st.t) return false;
-    if (c === 'g') {
-      var gx = +m[3], gy = +m[4]; if (m[3] == null || !(gx >= 0 && gx <= W && gy >= 0 && gy <= H)) return false;
-      st.tx = Math.max(12, Math.min(W - 12, gx)); st.ty = Math.max(18, Math.min(H - 12, gy)); st.back = 0; st.home = 0; st.taps++;
-      st.log.push(inp); return true;
-    }
+    var m = /^([faql])(\d+)(?::(\d+):(\d+))?$/.exec(inp); if (!m || +m[2] !== st.t) return false;
     if (c === 'f') {
       if (st.phase !== 'fight' || st.flareCd > 0 || st.autoFlare || m[3] != null) return false;
-      doFlare(st); st.log.push(inp); return true;
+      doFlare(st); st.taps++; st.log.push(inp); return true;
     }
     if (c === 'l') {
       if (st.phase !== 'fight' || st.logCd > 0 || st.autoFlare || m[3] != null || st.hp >= st.maxHp) return false;
-      doLog(st); st.log.push(inp); return true;
+      doLog(st); st.taps++; st.log.push(inp); return true;
     }
     if (c === 'a') { st.autoFlare = m[3] === '1' || (m[3] == null && !st.autoFlare); st.log.push('a' + st.t + ':' + (st.autoFlare ? 1 : 0) + ':0'); return true; }
     if (c === 'q') { st.log.push(inp); finish(st, false); st.quit = true; return true; }
@@ -931,7 +1002,6 @@
   function reroll(st) { return input(st, 'r'); }
   function flare(st) { return input(st, 'f' + st.t); }
   function addLog(st) { return input(st, 'l' + st.t); }
-  function go(st, x, y) { return input(st, 'g' + st.t + ':' + Math.max(0, Math.min(W, Math.round(x))) + ':' + Math.max(0, Math.min(H, Math.round(y)))); }
   function setAuto(st, on) { return input(st, 'a' + st.t + ':' + (on ? 1 : 0) + ':0'); }
   function quit(st) { return input(st, 'q' + st.t); }
 
@@ -970,10 +1040,10 @@
     }
     return out;
   }
-  function shareCode(st) { var a = [st.key, st.score, st.waveClear, st.log.join(',')]; if (st.carry) a.push(st.carry); return 'EK4-' + b64(a.join('|')); }
+  function shareCode(st) { var a = [st.key, st.score, st.waveClear, st.log.join(',')]; if (st.carry) a.push(st.carry); return 'EK6-' + b64(a.join('|')); }
   function decode(code) {
-    var str = String(code || '').trim(); if (/^EK[123]-[A-Za-z0-9_-]+$/.test(str)) return { old: true };
-    var m = /^EK4-([A-Za-z0-9_-]+)$/.exec(str); if (!m) return null;
+    var str = String(code || '').trim(); if (/^EK[1-5]-[A-Za-z0-9_-]+$/.test(str)) return { old: true };
+    var m = /^EK6-([A-Za-z0-9_-]+)$/.exec(str); if (!m) return null;
     var s = unb64(m[1]); if (!s) return null;
     var p = s.split('|'); if ((p.length !== 4 && p.length !== 5) || !parseKey(p[0]) || (p.length === 5 && !parseCarry(p[4]))) return null;
     return { key: p[0], score: +p[1], wave: +p[2], log: p[3], carry: p[4] || null };
@@ -996,11 +1066,11 @@
   }
 
   var api = {
-    W: W, H: H, HX: HX, HY: HY, TPS: TPS, HSPD: HSPD, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, KEEPR: KEEPR, BLOCKR: BLOCKR, PICKR: PICKR, PULLR: PULLR, BURSTR: BURSTR, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
+    W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
-    HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS,
+    HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, BIG: BIG,
     parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
-    newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, flare: flare, setAuto: setAuto, quit: quit, go: go, addLog: addLog,
+    newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, flare: flare, setAuto: setAuto, quit: quit, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },
     replay: replay, shareCode: shareCode, decode: decode, verify: verify, summary: summary, synHint: synHint, needXp: needXp, lv: lv,
     nearFire: nearFire,

@@ -1,4 +1,4 @@
-// Balance bot for 모닥불 지킴이. Plays many runs with a sensible pick strategy and a few taps per wave (--idle: never taps).
+// Balance bot for 모닥불 지킴이. Plays many runs with a sensible pick strategy (--sharp: presses the buttons well, --idle: never presses).
 // node tools/bot.js [--stage 1] [--heat 0] [--hero k] [--camp h2d2] [--n 200] [--all] [--daily 20]
 'use strict';
 const T = require('../src/engine.js');
@@ -7,7 +7,11 @@ const RELIC_PREF = ['star', 'shell', 'feather', 'bonfire', 'boots', 'lens', 'fro
 function scoreChoice(st, id) {
   if (id === 'heal') return st.hp < st.maxHp * 0.6 ? 6 : 0.5;
   if (id === 'coins') return 0.4;
+  if (id === 'ember') return 1.2;
+  if (id === 'grow') return st.hp < st.maxHp * 0.6 ? 1.3 : 1;
   if (T.RELICS[id]) return 20 - RELIC_PREF.indexOf(id);
+  if (!T.SK[id]) return 0;
+  if (T.lvAll(st, id) >= T.MAXL) return T.SK[id].kind === 'w' ? 1.5 : 1;
   const L = T.lv(st, id), sk = T.SK[id];
   let s = 0;
   if (sk.kind === 'w') s = L ? 5 + L * 0.3 : (st.order.filter(x => T.SK[x].kind === 'w').length < 3 ? 6 : 2);
@@ -18,60 +22,29 @@ function scoreChoice(st, id) {
 }
 function bestPick(st) { let b = 0, bs = -1; st.offer.ch.forEach((id, i) => { const s = scoreChoice(st, id); if (s > bs) { bs = s; b = i; } }); return { i: b, s: bs }; }
 // three players:
-//  casual (default): leaves the buttons on auto, notices a gold shield spot only some of the time and a bit late,
-//                    and now and then taps a chest or heart lying far from the fire.
-//  sharp (--sharp):  answers almost every shield spot quickly, and presses the two buttons itself.
-//  idle (--idle):    never taps the field at all (buttons on auto).
-function mulberry(a) { return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+//  casual (default): leaves both buttons on auto.
+//  sharp (--sharp):  presses the two buttons itself: the burst right before a marked attack lands or when foes crowd the fire.
+//  idle (--idle):    never presses anything (auto off too).
 function play(key, opts) {
   opts = opts || {};
   const st = T.newRun(key, opts.carry || null); st.noEv = true;
-  const r = mulberry(T.hashS(key + '/bot'));
-  const care = opts.sharp ? { miss: 0.05, d0: 3, d1: 8, loot: 0.6 } : { miss: 0.4, d0: 8, d1: 22, loot: 0.25 };
-  const seen = new Map(), lootSeen = new Set();
-  let autoSet = false, guard = 0, nextLoot = 0;
+  let autoSet = false, guard = 0;
   while (!st.over && guard++ < 300000) {
     if (st.phase === 'offer') {
       const b = bestPick(st);
-      if (b.s < 2 && st.rerolls > 0) T.reroll(st); else T.pick(st, b.i);
+      if (b.s < 2 && st.rerolls > 0 && st.offer.kind !== 'chest') T.reroll(st); else T.pick(st, b.i);
       continue;
     }
-    if (!autoSet) { if (!opts.sharp) T.setAuto(st, true); autoSet = true; }
-    if (!opts.idle) {
-      // shield spots: decide once per warning whether and when to tap it
-      let tapped = false;
-      for (const w of st.warns) {
-        if (w.bx == null) continue;
-        let p = seen.get(w);
-        if (!p) { p = { at: st.t + care.d0 + Math.floor(r() * (care.d1 - care.d0)), skip: r() < care.miss, done: false }; seen.set(w, p); }
-        if (!p.done && !p.skip && st.t >= p.at && !tapped) {
-          p.done = true;
-          const there = Math.hypot(st.px - w.bx, st.py - w.by) < w.br - 6, going = st.tx >= 0 && Math.hypot(st.tx - w.bx, st.ty - w.by) < w.br - 6;
-          if (!there && !going) { tapped = true; T.go(st, w.bx, w.by); }
-        }
-      }
-      if (seen.size > 200) for (const k of seen.keys()) { if (!st.warns.includes(k)) seen.delete(k); }
-      // far loot: a chest, or a heart when the fire is low, now and then
-      if (!tapped && st.t >= nextLoot && st.phase === 'fight' && !st.warns.some(w => w.bx != null)) {
-        for (const d of st.drops) {
-          if (lootSeen.has(d)) continue;
-          const far = Math.hypot(d.x - T.FIREX, d.y - T.FIREY) > T.PULLR;
-          const want = d.k === 'chest' || (d.k === 'heart' && st.hp < st.maxHp * 0.7);
-          if (!far || !want) continue;
-          lootSeen.add(d);
-          if (r() < care.loot) { T.go(st, d.x, d.y); nextLoot = st.t + 60; break; }
-        }
-      }
-      if (opts.sharp) {
-        if (T.canFlare(st) && T.nearFire(st, T.BURSTR) >= 3) T.flare(st);
-        if (T.canLog(st) && st.hp < st.maxHp * 0.6) T.addLog(st);
-      }
+    if (!autoSet) { if (!opts.sharp && !opts.idle) T.setAuto(st, true); autoSet = true; }
+    if (opts.sharp) {
+      if (T.canFlare(st) && (T.threat(st, 5) || T.nearFire(st, T.burstR(st)) >= 4)) T.flare(st);
+      if (T.canLog(st) && st.hp < st.maxHp * 0.6) T.addLog(st);
     }
     T.step(st);
   }
   return st;
 }
-function camp(str) { const c = {}; if (str && str !== '-') str.replace(/([a-z])(\d)/g, (_, a, b) => c[a] = +b); return c; }
+function camp(str) { const c = {}; if (str && str !== '-') str.replace(/([a-z])(\d+)/g, (_, a, b) => c[a] = +b); return c; }
 function run(stage, heat, hero, campS, n, quiet, opts) {
   let wins = 0, waves = 0, gold = 0, secs = 0, lv = 0, syn = 0, ms = 0, logn = 0, hurt = 0, stars = 0, taps = 0, wv = 0, blocks = 0; const dist = {};
   for (let i = 0; i < n; i++) {
@@ -117,13 +90,17 @@ function journey(seed, campS, opts) {
 function buyAll(S, d) { while (true) { const c = T.CAMP.map(x => ({ id: x.id, k: S.campCost(d, x.id) })).filter(x => x.k && x.k <= d.gold).sort((a, b) => a.k - b.k)[0]; if (!c) break; S.buyCamp(d, c.id); } }
 function journeys(seed, opts, maxJ) {
   const S = require('../src/save.js'); const d = S.defaults(); const reach = [], campAt = [], goldAt = []; let secs = 0, stages = 0, n = 0, done = false;
-  while (!done && n < (maxJ || 60)) {
+  // opts.after: once 5-8 is kept, play this many more journeys down the endless road (reach goes past 40)
+  const after = (opts && opts.after) | 0; let extra = 0;
+  while ((!done || extra++ < after) && n < (maxJ || 60)) {
     n++; S.startJourney(d, bestHero(d));
     while (d.journey) {
       const j = S.journeyNext(d), o = Object.assign({}, opts || {}, { carry: j.carry });
       const st = play(T.freeKey(seed * 131 + (++stages) * 7919, j.stage, 0, j.hero, j.camp), o);
       secs += st.t / 30; const out = S.recordRun(d, T.summary(st)); buyAll(S, d);
-      if (out.journeyEnd) { reach.push(out.journeyReached); campAt.push(T.campStr(d.camp)); goldAt.push(d.goldTotal); if (out.journeyDone) done = true; }
+      if (out.journeyDone && !done) { done = true; if (!after) { S.endJourney(d); out.journeyEnd = true; out.journeyReached = T.NSTAGES; } }
+      if (d.journey && d.journey.stage > 200) { out.journeyReached = d.journey.stage - 1; S.endJourney(d); out.journeyEnd = true; }
+      if (out.journeyEnd) { reach.push(out.journeyReached); campAt.push(T.campStr(d.camp) + '/a' + S.mastery(d)); goldAt.push(d.goldTotal); }
     }
   }
   return { journeys: n, done, reach, campAt, goldAt, mins: Math.round(secs / 60), stages, camp: T.campStr(d.camp), gold: d.goldTotal, stars: S.starCount(d) };
