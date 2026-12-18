@@ -425,3 +425,5 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .decoline { margin: -4px 0 0; color: var(--muted); font-size: 12.5px; text-align: center; }
 .decoNew { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 8px; padding: 6px 10px; border-radius: 14px; background: rgba(255, 207, 90, .1); border: 1px solid rgba(255, 207, 90, .3); font-size: 13px; text-align: left; }
 .decoNew canvas { flex: none; }
+
+#board.dragging { cursor: grabbing; }

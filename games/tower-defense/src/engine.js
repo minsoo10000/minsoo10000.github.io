@@ -1420,6 +1420,23 @@
     logMove(st, ['m', id, x, y]);
     return { ok: true, tower: a, merged: res };
   }
+  // Explicit rearrangement never merges: dragging onto an occupied tile swaps both lanterns.
+  // Existing m actions retain their exact merge semantics for old saves and replays.
+  function rearrange(st, id, x, y) {
+    if (!st || st.result) return { ok: false, err: 'over' };
+    var a = towerById(st, id);
+    if (!a) return { ok: false, err: 'none' };
+    if (!Number.isInteger(x) || !Number.isInteger(y) || !isBuildable(st.map, x, y)) return { ok: false, err: 'tile' };
+    var b = towerAt(st, x, y);
+    if (b === a) return { ok: false, err: 'same' };
+    var ox = a.x, oy = a.y;
+    if (b) { b.x = ox; b.y = oy; b.cx = ox + .5; b.cy = oy + .5; b.beam = 0; b.beamT = 0; }
+    a.x = x; a.y = y; a.cx = x + .5; a.cy = y + .5; a.beam = 0; a.beamT = 0;
+    relink(st);
+    emit(st, { k: 'move', x: a.cx, y: a.cy });
+    logMove(st, ['z', id, x, y]);
+    return { ok: true, tower: a, swapped: !!b };
+  }
   // merge two lanterns that are both still waiting in the hand: hand[i] joins hand[j]
   function canMergeHand(st, i, j) {
     if (st.result) return 'over';
@@ -2042,7 +2059,7 @@
   // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
   // LG4- … LG8-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns), 5 (short, dense waves), 6 (legends), 7 (lucky summons), 8 (twin start, sparkle lanterns)
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
-  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1, l: 1 }, TGT = ['first', 'last', 'strong', 'close'];
+  var OPS = { z: 1, b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1, l: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
   function runScore(st) { return dailyScore(st); }
   function shareCode(st) {
@@ -2130,6 +2147,7 @@
     if (op === 'r') return summon(st);
     if (op === 'p') return place(st, m[2], m[3], m[4]);
     if (op === 'm') return move(st, m[2], m[3], m[4]);
+    if (op === 'z') return rearrange(st, m[2], m[3], m[4]);
     if (op === 'k') return kindUpgrade(st, TOWER_ORDER[m[2]]);
     if (op === 'x') return sellHand(st, m[2]);
     if (op === 'q') return pickBranch(st, TOWER_ORDER[m[2]], m[3]);
@@ -2173,7 +2191,7 @@
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
-    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, mergeResult: mergeResult, mergeTargets: mergeTargets,
+    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,

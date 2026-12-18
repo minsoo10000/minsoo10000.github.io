@@ -436,6 +436,8 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .decoline { margin: -4px 0 0; color: var(--muted); font-size: 12.5px; text-align: center; }
 .decoNew { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 8px; padding: 6px 10px; border-radius: 14px; background: rgba(255, 207, 90, .1); border: 1px solid rgba(255, 207, 90, .3); font-size: 13px; text-align: left; }
 .decoNew canvas { flex: none; }
+
+#board.dragging { cursor: grabbing; }
 </style>
 </head>
 <body>
@@ -2026,6 +2028,23 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     logMove(st, ['m', id, x, y]);
     return { ok: true, tower: a, merged: res };
   }
+  // Explicit rearrangement never merges: dragging onto an occupied tile swaps both lanterns.
+  // Existing m actions retain their exact merge semantics for old saves and replays.
+  function rearrange(st, id, x, y) {
+    if (!st || st.result) return { ok: false, err: 'over' };
+    var a = towerById(st, id);
+    if (!a) return { ok: false, err: 'none' };
+    if (!Number.isInteger(x) || !Number.isInteger(y) || !isBuildable(st.map, x, y)) return { ok: false, err: 'tile' };
+    var b = towerAt(st, x, y);
+    if (b === a) return { ok: false, err: 'same' };
+    var ox = a.x, oy = a.y;
+    if (b) { b.x = ox; b.y = oy; b.cx = ox + .5; b.cy = oy + .5; b.beam = 0; b.beamT = 0; }
+    a.x = x; a.y = y; a.cx = x + .5; a.cy = y + .5; a.beam = 0; a.beamT = 0;
+    relink(st);
+    emit(st, { k: 'move', x: a.cx, y: a.cy });
+    logMove(st, ['z', id, x, y]);
+    return { ok: true, tower: a, swapped: !!b };
+  }
   // merge two lanterns that are both still waiting in the hand: hand[i] joins hand[j]
   function canMergeHand(st, i, j) {
     if (st.result) return 'over';
@@ -2648,7 +2667,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
   // LG4- … LG8-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns), 5 (short, dense waves), 6 (legends), 7 (lucky summons), 8 (twin start, sparkle lanterns)
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
-  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1, l: 1 }, TGT = ['first', 'last', 'strong', 'close'];
+  var OPS = { z: 1, b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1, l: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
   function runScore(st) { return dailyScore(st); }
   function shareCode(st) {
@@ -2736,6 +2755,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     if (op === 'r') return summon(st);
     if (op === 'p') return place(st, m[2], m[3], m[4]);
     if (op === 'm') return move(st, m[2], m[3], m[4]);
+    if (op === 'z') return rearrange(st, m[2], m[3], m[4]);
     if (op === 'k') return kindUpgrade(st, TOWER_ORDER[m[2]]);
     if (op === 'x') return sellHand(st, m[2]);
     if (op === 'q') return pickBranch(st, TOWER_ORDER[m[2]], m[3]);
@@ -2779,7 +2799,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
-    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, mergeResult: mergeResult, mergeTargets: mergeTargets,
+    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
@@ -2840,7 +2860,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.auto': '{n}초 뒤 자동', 'game.coming': '그림자가 오는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
       'game.handEmpty': '소환을 눌러 등불을 뽑아요', 'game.handHint': '등불을 고르고 빈 칸이나 같은 등불을 눌러요',
       'game.placeHere': '여기에 놓기', 'game.sellHand': '판매 +{n}', 'game.sold': '+{n} 골드',
-      'game.merge': '합치기', 'game.sell': '판매 +{n}', 'game.sellSure': '정말 팔까요?', 'game.moveHint': '빈 칸을 누르면 옮기고, 같은 등불을 누르면 합쳐요',
+      'game.merge': '합치기', 'game.sell': '판매 +{n}', 'game.sellSure': '정말 팔까요?', 'game.moveHint': '드래그로 이동·자리 교환 · 누르기는 선택·합치기 · 키보드: 등불 선택 후 Shift+방향키',
       'game.noMerge': '이 둘은 합칠 수 없어요', 'game.noTile': '여기엔 놓을 수 없어요', 'game.gold': '골드가 부족해요', 'game.gate': '두 등불 모두 강화 Lv{n}이 되면 합칠 수 있어요',
       'game.recipeNear': '조합 {name} 재료 {a}/{b}', 'game.ready': '지금 가능', 'game.mergeTo': '합치기 → {c}', 'game.readyMore': '+{n}개 더', 'game.comboAria': '{a} + {b} → {c} 바로 합치기', 'game.needPiece': '{a}와 짝이 될 재료가 하나 더 필요해요', 'game.recipeNew': '새 조합!', 'game.recipeFound': '조합식 발견! 도감 {a}/{b}',
       'game.stats.dmg': '피해', 'game.stats.dps': '초당 피해', 'game.stats.rate': '속도', 'game.stats.range': '사거리', 'game.stats.slow': '둔화', 'game.stats.income': '수입', 'game.stats.splash': '범위', 'game.stats.kills': '처치', 'game.stats.dealt': '누적 피해',
@@ -2890,13 +2910,13 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       'day.label': '{m}월 {d}일', 'week.label': '{y}년 {w}주차',
       'daily.info': '{map} · {mod} · {rec}', 'daily.rec': '최고 웨이브 {n}', 'daily.noRec': '아직 기록 없음',
       'resume': '이어서 지켜요 · 웨이브 {n}',
-      'tip.0': '<b>소환</b>을 눌러 등불을 뽑아 보세요. 뽑은 등불은 아래 손에 모여요.',
+      'tip.0': '<b>소환</b>을 눌러 등불을 뽑아 보세요. 빈 칸에 바로 놓여요. 정원이 가득 차면 아래 손에 보관해요.',
       'tip.1': '손의 등불을 누른 뒤 <b>반짝이는 빈 칸</b>을 눌러 놓아요.',
       'tip.2': '같은 등불끼리 겹치면 <b>별이 올라가요</b>. 등불을 <b>빠르게 두 번</b> 누르면 짝과 바로 합쳐져요. 준비되면 <b>웨이브 시작</b>!',
       'tip.3': '잘 막았어요! <b>강화</b>를 누르면 한 종류의 등불이 모두 함께 세져요. 강화에는 끝이 없어요.',
       'tip.ok': '알겠어요', 'tip.skip': '건너뛰기',
       'tip.m1': '좋아요! <b>소환</b>을 한 번 더 눌러요. 이번엔 <b>똑같은 등불</b>이 나와요.',
-      'tip.m2': '똑같은 등불이에요! <b>반짝이는 등불</b>을 누르면 둘이 합쳐져요.',
+      'tip.m2': '똑같은 등불이에요! 아래 <b>합치기</b>를 누르면 둘이 합쳐져요.',
       'tip.mergeYay': '첫 합치기! 별이 올라갔어요',
       'game.shiny': '반짝이 등불!', 'game.shinyNew': '반짝이 도감 {a}/{b}', 'game.shinyTag': '반짝이',
       'guide.book': '도감 {a} / {b}', 'guide.bookParts': '조합 {r}/{rb} · 전설 {l}/{lb} · 반짝이 {s}/{sb}',
@@ -2941,7 +2961,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       'game.upgrade': 'Upgrade', 'game.call': 'Start Wave', 'game.next': 'Next Wave', 'game.early': 'Call early +{n}', 'game.auto': 'auto in {n}s', 'game.coming': 'Shadows incoming…', 'game.lastWave': 'Final wave underway',
       'game.handEmpty': 'Tap Summon to get a lantern', 'game.handHint': 'Pick a lantern, then tap an empty tile or a matching lantern',
       'game.placeHere': 'Place here', 'game.sellHand': 'Sell +{n}', 'game.sold': '+{n} gold',
-      'game.merge': 'Merge', 'game.sell': 'Sell +{n}', 'game.sellSure': 'Sell it?', 'game.moveHint': 'Tap an empty tile to move, or a matching lantern to merge',
+      'game.merge': 'Merge', 'game.sell': 'Sell +{n}', 'game.sellSure': 'Sell it?', 'game.moveHint': 'Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow',
       'game.noMerge': 'These two can\'t merge', 'game.noTile': 'Can\'t place it here', 'game.gold': 'Not enough gold', 'game.gate': 'Both kinds need upgrade Lv{n} to merge',
       'game.recipeNear': 'Recipe {name}: {a}/{b} ingredients', 'game.ready': 'Ready now', 'game.mergeTo': 'Merge → {c}', 'game.readyMore': '+{n} more', 'game.comboAria': 'Combine {a} + {b} → {c} now', 'game.needPiece': '{a} needs one more ingredient to pair with', 'game.recipeNew': 'New recipe!', 'game.recipeFound': 'Recipe found! Codex {a}/{b}',
       'game.stats.dmg': 'Damage', 'game.stats.dps': 'DPS', 'game.stats.rate': 'Speed', 'game.stats.range': 'Range', 'game.stats.slow': 'Slow', 'game.stats.income': 'Income', 'game.stats.splash': 'Splash', 'game.stats.kills': 'Defeats', 'game.stats.dealt': 'Total dmg',
@@ -2991,13 +3011,13 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       'day.label': '{mon} {d}', 'week.label': 'Week {w}, {y}',
       'daily.info': '{map} · {mod} · {rec}', 'daily.rec': 'best wave {n}', 'daily.noRec': 'no score yet',
       'resume': 'Back in action · wave {n}',
-      'tip.0': 'Tap <b>Summon</b> to get a lantern. New lanterns wait in your hand below.',
+      'tip.0': 'Tap <b>Summon</b> to get a lantern. It appears on a free tile. A full garden keeps it in your hand below.',
       'tip.1': 'Tap a lantern in your hand, then a <b>glowing empty tile</b> to set it down.',
       'tip.2': 'Two identical lanterns together <b>add a star</b>. <b>Double-tap</b> a lantern to merge it with its twin. Ready? Tap <b>Start Wave</b>!',
       'tip.3': 'Well held! <b>Upgrade</b> powers up every lantern of one kind at once, and it never caps out.',
       'tip.ok': 'Got it', 'tip.skip': 'Skip',
       'tip.m1': 'Nice! Tap <b>Summon</b> once more. This one will be <b>the same lantern</b>.',
-      'tip.m2': 'A matching lantern! Tap the <b>glowing lantern</b> to merge the two.',
+      'tip.m2': 'A matching lantern! Select a lantern, then tap <b>Merge</b> to combine the two.',
       'tip.mergeYay': 'First merge! A star went up',
       'game.shiny': 'Sparkle lantern!', 'game.shinyNew': 'Sparkle book {a}/{b}', 'game.shinyTag': 'Sparkle',
       'guide.book': 'Book {a} / {b}', 'guide.bookParts': 'Recipes {r}/{rb} · Legends {l}/{lb} · Sparkles {s}/{sb}',
@@ -5202,7 +5222,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       var fa = c.a.f != null ? c.a.f : c.b.f != null ? c.b.f : null, fb = c.a.f != null && c.b.f != null ? c.b.f : null;
       if (fa != null) ready.push({ a: fa, b: fb, col: LGR.lanternColor(c.res.t) });
     });
-    return { sel: s, targets: targets, spark: spark, hint: hint, free: G.hand >= 0, ready: ready };
+    return { sel: s, targets: targets, spark: spark, hint: G.drag || hint, free: G.hand >= 0, ready: ready };
   }
 
   function handleEvents(evs) {
@@ -5603,8 +5623,21 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     var st = G.st, r = LG.summon(st);
     if (!r.ok) { if (r.err === 'gold') toast(t('game.gold')); return; }
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (x) { /* */ }
-    if (G.tut === 0) { G.tut = 1; G.hand = st.hand.length - 1; showTip(); }
-    else if (G.tm === 1) { G.tm = 2; G.hand = st.hand.length - 1; showTip(); }
+    // Use ordinary placement actions so existing deterministic replay rules stay unchanged.
+    var placed = null, hi = st.hand.length - 1;
+    for (var y = 0; y < LG.ROWS && !placed; y++) for (var x = 0; x < LG.COLS; x++) {
+      if (LG.isBuildable(st.map, x, y) && !LG.towerAt(st, x, y)) { placed = LG.place(st, hi, x, y); break; }
+    }
+    if (placed && placed.ok) {
+      G.hand = -1;
+      if (G.tut === 0) { G.tut = 2; G.tm = twinNext(st) ? 1 : 0; showTip(); }
+      else if (G.tm === 1) { G.tm = 2; G.tId = placed.tower.id; setMode('tower'); showTip(); }
+      placeTip();
+    } else {
+      G.hand = hi; // A full garden never destroys the summon: keep it in the existing hand.
+      if (G.tut === 0) { G.tut = 1; showTip(); }
+      else if (G.tm === 1) { G.tm = 2; showTip(); }
+    }
     G.handKey = ''; G.dirty = true; saveRun();
   }
 
@@ -6049,11 +6082,47 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     $('tipSkip').onclick = endTut; $('tipOk').onclick = endTut;
 
     var board = $('board'), down = null;
-    board.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
+    function tileAt(cx, cy) {
+      var r = board.getBoundingClientRect();
+      return { x: Math.floor((cx - r.left) * LG.COLS / r.width), y: Math.floor((cy - r.top) * LG.ROWS / r.height) };
+    }
+    function clearDrag() { down = null; G.drag = null; board.classList.remove('dragging'); }
+    board.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !onScreen('game') || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
+      var p = tileAt(e.clientX, e.clientY), tw = LG.towerAt(G.st, p.x, p.y);
+      down = { x: e.clientX, y: e.clientY, id: e.pointerId, st: G.st, tower: tw && tw.id, moved: false };
+      try { board.setPointerCapture(e.pointerId); } catch (ignored) { clearDrag(); }
+    });
+    board.addEventListener('pointermove', function (e) {
+      if (!down || e.pointerId !== down.id) return;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 10) down.moved = true;
+      if (down.moved && down.tower) {
+        var p = tileAt(e.clientX, e.clientY);
+        G.drag = { x: p.x, y: p.y }; board.classList.add('dragging');
+      }
+    });
     board.addEventListener('pointerup', function (e) {
-      if (!down) return;
-      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 14) boardTap(e.clientX, e.clientY);
-      down = null;
+      if (!down || e.pointerId !== down.id) return;
+      var d = down, p = tileAt(e.clientX, e.clientY); clearDrag();
+      if (d.st !== G.st || G.st.result || G.paused || !onScreen('game') || doc.querySelector('.overlay.on')) return;
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) boardTap(e.clientX, e.clientY);
+      else if (d.tower && p.x >= 0 && p.x < LG.COLS && p.y >= 0 && p.y < LG.ROWS) {
+        var r = LG.rearrange(G.st, d.tower, p.x, p.y);
+        if (r.ok) { G.hand = -1; G.tId = r.tower.id; G.selAt = 0; setMode('tower'); G.dirty = true; placeTip(); saveRun(); }
+      }
+    });
+    board.addEventListener('pointercancel', clearDrag);
+    board.addEventListener('lostpointercapture', clearDrag);
+    root.addEventListener('blur', clearDrag);
+    board.tabIndex = 0;
+    board.addEventListener('keydown', function (e) {
+      var dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      if (!e.shiftKey || !dirs[e.key] || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
+      var tw = LG.towerById(G.st, G.tId) || G.st.towers[0];
+      if (!tw) return;
+      e.preventDefault(); e.stopPropagation();
+      var d = dirs[e.key], r = LG.rearrange(G.st, tw.id, tw.x + d[0], tw.y + d[1]);
+      if (r.ok) { G.hand = -1; G.tId = tw.id; setMode('tower'); G.dirty = true; placeTip(); saveRun(); }
     });
     root.addEventListener('resize', function () { resize(); });
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });

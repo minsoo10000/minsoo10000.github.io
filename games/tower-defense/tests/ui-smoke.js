@@ -68,24 +68,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(spLook.n === 8 && spLook.uniq === 8 && spLook.diff, 'each of the 8 special lanterns draws its own look');
   ok(await pg.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(); const bt = document.getElementById('bottom').getBoundingClientRect(); return b.bottom <= bt.top + 1 && b.right <= innerWidth && b.left >= 0; }), 'board fits above the bottom panel');
 
-  // summon, place, merge
+  // Summons now go straight onto free tiles; the lesson still leads to an explicit merge.
   const g0 = await pg.evaluate(() => LGUI.G.st.gold), cost = await pg.evaluate(() => LG.summonCost(LGUI.G.st));
   await click(pg, '#bSummon'); await wait(120);
-  ok(await pg.evaluate(() => LGUI.G.st.hand.length) === 1 && await pg.evaluate(() => LGUI.G.st.gold) === g0 - cost, 'summon puts a lantern in the hand and costs gold');
-  ok(await pg.$$eval('#hand .hcard', l => l.length) === 1 && await pg.$$eval('#hand .hcard.egg', l => l.length) === 1, 'the new lantern hatches from an egg');
-  ok(await pg.evaluate(() => LGUI.G.hand) === 0 && await pg.evaluate(() => LGUI.G.tut) === 1, 'first summon is picked up for placing');
+  ok(await pg.evaluate(() => LGUI.G.st.hand.length === 0 && LGUI.G.st.towers.length === 1) && await pg.evaluate(() => LGUI.G.st.gold) === g0 - cost, 'summon directly places one lantern and charges once');
+  ok(await pg.evaluate(() => LGUI.G.hand === -1 && LGUI.G.tut === 2 && LGUI.G.tm === 1), 'first summon advances directly past manual placement');
   const tiles = await freeTiles(pg);
-  await tapTile(pg, tiles[0][0], tiles[0][1]);
-  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.hand.length === 0), 'tapping a tile places the lantern');
-  // the first merge comes within seconds: the second summon is the first one's twin and the lesson shows the merge
-  ok(await pg.evaluate(() => LGUI.G.tut === 2 && LGUI.G.tm === 1) && /한 번 더/.test(await text(pg, '#tipText')) && await pg.$eval('#bSummon', b => b.classList.contains('pulse')) && !(await pg.$eval('#callBtn', b => b.classList.contains('pulse'))), 'after the first lantern the lesson asks for one more summon (Summon glows, not the wave)');
   const lessonAt = Date.now();
-  await pg.$eval('#bSummon', b => b.click()); await wait(150);
-  const twin = await pg.evaluate(() => { const st = LGUI.G.st, a = st.towers[0], h = st.hand[0]; return { same: !!h && h.t === a.type && h.g === a.g, picked: LGUI.G.hand === 0, tm: LGUI.G.tm, x: a.x, y: a.y }; });
-  ok(twin.same && twin.picked && twin.tm === 2 && /합쳐져요/.test(await text(pg, '#tipText')), 'the second summon is the same lantern, already picked up, and the lesson points at its pair');
-  await tapTile(pg, twin.x, twin.y); await wait(120);
-  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 2 && LGUI.G.tm === 0) && Date.now() - lessonAt < 10000, 'one tap on the glowing pair merges them: the first ★2');
-  ok(/첫 합치기/.test(await pg.evaluate(() => document.body.textContent)) && /두 번/.test(await text(pg, '#tipText')) && await pg.$eval('#callBtn', b => b.classList.contains('pulse')), 'a cheer for the first merge, then the lesson teaches the double tap and moves on to the wave');
+  await click(pg, '#bSummon'); await wait(150);
+  ok(await pg.evaluate(() => { const [a,b] = LGUI.G.st.towers; return a.type === b.type && a.g === b.g && LGUI.G.tm === 2 && LGUI.G.mode === 'tower'; }), 'second matching lantern is placed and merge control is selected');
+  await click(pg, '#tpMerge'); await wait(120);
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 2 && LGUI.G.tm === 0) && Date.now() - lessonAt < 10000, 'explicit Merge completes the first two-star lesson');
+  await click(pg, '#tpClose'); await wait(80);
   // two matching lanterns merge into a ★2
   const placed = await pg.evaluate(() => { const t = LGUI.G.st.towers[0]; LGUI.G.st.hand.push({ t: t.type, g: t.g, s: 40 }); LGUI.G.dirty = true; return { type: t.type, g: t.g, x: t.x, y: t.y }; });
   await wait(150);
@@ -197,9 +191,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await wait(150);
   const w0 = await pg.evaluate(() => LGUI.G.st.wave);
   ok(await pg.$eval('#callBtn', b => b.classList.contains('counting') && /초 뒤 자동/.test(b.textContent) && !b.disabled), 'a countdown shows on the wave button, which still calls at once');
-  const h0 = await pg.evaluate(() => LGUI.G.st.hand.length);
+  const h0 = await pg.evaluate(() => LGUI.G.st.hand.length + LGUI.G.st.towers.length);
   await click(pg, '#bSummon'); await wait(80);
-  ok(await pg.evaluate(() => LGUI.G.st.hand.length) === h0 + 1, 'summoning works during the countdown');
+  ok(await pg.evaluate(() => LGUI.G.st.hand.length + LGUI.G.st.towers.length) === h0 + 1, 'summoning works during the countdown');
   await wait(2200);
   ok(await pg.evaluate(() => LGUI.G.st.wave) === w0 + 1, 'the next wave comes by itself once the board is clear');
   await click(pg, '#bPause'); await wait(50); await click(pg, '#pAuto'); await click(pg, '#pResume');
@@ -418,10 +412,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const st = LGUI.G.st; LGUI.G.tut = -1; st.gold = 1e7; st.hand.length = 0; LGUI.G.dirty = true;
     await new Promise(r => setTimeout(r, 120));
     const label = document.getElementById('s10n').textContent, on = !document.getElementById('bSummon10').disabled;
-    const h0 = st.hand.length; document.getElementById('bSummon10').click();
-    await new Promise(r => setTimeout(r, 400)); const mid = st.hand.length;
+    const h0 = st.hand.length + st.towers.length; document.getElementById('bSummon10').click();
+    await new Promise(r => setTimeout(r, 400)); const mid = st.hand.length + st.towers.length;
     await new Promise(r => setTimeout(r, 1500));
-    return { label, on, mid: mid - h0, all: st.hand.length - h0 };
+    return { label, on, mid: mid - h0, all: st.hand.length + st.towers.length - h0 };
   });
   ok(multi.on && multi.label === '×10' && multi.mid > 0 && multi.mid < 10 && multi.all === 10, 'ten summons crack one by one: ' + JSON.stringify(multi));
   const gauge = await sp.evaluate(async () => {
