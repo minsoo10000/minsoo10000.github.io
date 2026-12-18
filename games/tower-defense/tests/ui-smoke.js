@@ -312,6 +312,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     ok((await text(pg, '#vOut')).includes('진짜'), 'an old friend code still checks out: ' + f);
   }
 
+  // the golden run replays to the same bits in the browser as in Node
+  const golden = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'golden-lg6.json'), 'utf8'));
+  const gb = await pg.evaluate(c => { const r = LG.replayShare(c); return { score: r.score, wave: r.st.wave, fp: LG.fingerprint(r.st), bits: [LG.dpow(1.22, 50), LG.dpow(17.3, 0.3), LG.dexp(-3.7), LG.dlog(1234.5), LG.datan2(-2, 3)] }; }, golden.code);
+  ok(gb.score === golden.score && gb.wave === golden.wave, 'golden run: same score and wave in the browser');
+  ok(gb.fp === golden.fp, 'golden run: same state fingerprint in the browser (' + gb.fp + ')');
+  ok(JSON.stringify(gb.bits) === JSON.stringify([20796.561452884667, 2.351872808254736, 0.02472352647033939, 7.118421308785234, -0.5880026035475675]), 'portable math: same bits in the browser');
+
   // backups and old saves
   const backup = await pg.evaluate(() => LGS.makeBackup(k => localStorage.getItem(k)));
   await pg.evaluate(() => { localStorage.removeItem('lantern-garden:v1'); localStorage.removeItem('lantern-garden:v1:run'); }); await pg.goto(FILE); await wait(300);
