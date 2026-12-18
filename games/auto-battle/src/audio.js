@@ -1,4 +1,4 @@
-/* 모닥불 지킴이 — soft sounds. Synthesized with WebAudio, no files, quiet by design, rate-limited so swarms stay calm. */
+/* 내가 모닥불 — soft sounds. Synthesized with WebAudio, no files, quiet by design, rate-limited so swarms stay calm. */
 (function (root) {
   'use strict';
   var ctx = null, master = null, on = true, last = {};

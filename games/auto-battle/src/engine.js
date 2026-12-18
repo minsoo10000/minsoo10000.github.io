@@ -1,4 +1,4 @@
-/* 모닥불 지킴이 (Ember Keeper) — rules and simulation. Deterministic, no DOM.
+/* 내가 모닥불 (I Am the Campfire, once Ember Keeper) — rules and simulation. Deterministic, no DOM.
  * You are the campfire. It burns in the middle of a fixed field (no camera) and fights on its own: foes walk in
  * from every side, the fire's skills hit them, and the stage is lost only if the fire goes out. Each kill drops
  * light; every level up the player picks 1 of 3 upgrades, so the build grows until fire fills the screen.

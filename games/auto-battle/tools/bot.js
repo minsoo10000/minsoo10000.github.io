@@ -1,4 +1,4 @@
-// Balance bot for 모닥불 지킴이. Plays many runs with a sensible pick strategy (--sharp: presses the buttons well, --idle: never presses).
+// Balance bot for 내가 모닥불. Plays many runs with a sensible pick strategy (--sharp: presses the buttons well, --idle: never presses).
 // node tools/bot.js [--stage 1] [--heat 0] [--hero k] [--camp h2d2] [--n 200] [--all] [--daily 20]
 'use strict';
 const T = require('../src/engine.js');

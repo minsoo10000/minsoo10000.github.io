@@ -77,7 +77,7 @@ const server = http.createServer((req, res) => {
   await pg.goto(base + 'idle-adventure/index.html', { waitUntil: 'domcontentloaded' }); await wait(500);
   ok(await pg.evaluate(() => !!document.getElementById('scene') && document.title.includes('모닥불 원정대')), 'campfire company opens offline');
   await pg.goto(base + 'auto-battle/index.html', { waitUntil: 'domcontentloaded' }); await wait(500);
-  ok(await pg.evaluate(() => document.title.includes('모닥불 지킴이') && document.body.children.length > 0), 'ember keeper opens offline');
+  ok(await pg.evaluate(() => document.title.includes('내가 모닥불') && document.body.children.length > 0), 'I Am the Campfire (ember keeper) opens offline');
   await pg.goto(base + 'bounce-brigade/index.html', { waitUntil: 'domcontentloaded' }); await wait(500);
   ok(await pg.evaluate(() => document.title.includes('통통 원정대') && document.body.children.length > 0), 'bounce brigade opens offline');
   await pg.setOfflineMode(false);
