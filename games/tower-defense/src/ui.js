@@ -372,7 +372,7 @@
   function startGame(st) {
     G.autoAt = null; G.autoLen = 0;
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
-    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.picks = []; lastPreviewKey = '';
+    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
     G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
     $('bSpeed').textContent = G.speed + '×';
@@ -460,7 +460,12 @@
     st.towers.forEach(function (x) { if (seen[x.type + ':' + x.g] >= 2) spark.push(x.id); });
     var hint = null;
     if (G.tut === 1 && G.hand >= 0) hint = { x: 4, y: 5 };
-    return { sel: s, targets: targets, spark: spark, hint: hint, free: G.hand >= 0 };
+    var ready = [];
+    readyCombos(st).forEach(function (c) {
+      var fa = c.a.f != null ? c.a.f : c.b.f != null ? c.b.f : null, fb = c.a.f != null && c.b.f != null ? c.b.f : null;
+      if (fa != null) ready.push({ a: fa, b: fb, col: LGR.lanternColor(c.res.t) });
+    });
+    return { sel: s, targets: targets, spark: spark, hint: hint, free: G.hand >= 0, ready: ready };
   }
 
   function handleEvents(evs) {
@@ -593,6 +598,7 @@
     $('kupDot').classList.toggle('on', cheap);
     $('bKup').classList.toggle('pulse', G.tut === 3);
     refreshHand();
+    refreshReady();
   }
   function recipeHint(st) {
     var have = {};
@@ -606,9 +612,77 @@
     }
     return null;
   }
+  // ------------------------------------------------------------ combinations ready right now (hand and field)
+  function comboKey(st) {
+    return st.hand.map(function (h) { return h.t + h.g; }).join(',') + '|' + st.towers.map(function (x) { return x.id + x.type + x.g; }).join(',') + '|' + JSON.stringify(st.kup || {}) + '|' + I.lang + '|' + Object.keys(prog.recipes).length;
+  }
+  function readyCombos(st) {
+    var k = comboKey(st);
+    if (G.combo && G.combo.key === k) return G.combo.list;
+    var items = [];
+    st.hand.forEach(function (h, i) { items.push({ id: 'h' + i, h: i, t: h.t, g: h.g }); });
+    st.towers.forEach(function (x) { items.push({ id: 'f' + x.id, f: x.id, t: x.type, g: x.g, x: x.x, y: x.y }); });
+    var all = [];
+    for (var i = 0; i < items.length; i++) for (var j = i + 1; j < items.length; j++) {
+      var res = LG.mergeResult(items[i], items[j], st);
+      if (res) all.push({ a: items[i], b: items[j], res: res });
+    }
+    // recipes first, then the strongest; each lantern shows up in one suggestion only
+    all.sort(function (p, q) { return (q.res.recipe ? 1 : 0) - (p.res.recipe ? 1 : 0) || q.res.g - p.res.g; });
+    var used = {}, list = [];
+    all.forEach(function (c) { if (used[c.a.id] || used[c.b.id]) return; used[c.a.id] = used[c.b.id] = 1; list.push(c); });
+    G.combo = { key: k, list: list, total: all.length };
+    return list;
+  }
+  function doCombo(c) {
+    var st = G.st, a = c.a, b = c.b, r;
+    if (a.h != null && b.h != null) r = LG.mergeHand(st, a.h, b.h);
+    else if (a.h != null || b.h != null) { var hh = a.h != null ? a : b, ff = a.h != null ? b : a; r = LG.place(st, hh.h, ff.x, ff.y); }
+    else r = LG.move(st, a.f, b.x, b.y);
+    if (r && r.ok) { G.hand = -1; G.eggs = {}; G.handKey = ''; G.readyKey = ''; if (G.mode === 'tower') setMode('main'); G.dirty = true; saveRun(); if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* */ } }
+    return r;
+  }
+  function silIcon(type) { var c = icon('tower', type, 24, 0, 1); c.className = 'sil'; return c; }
+  function refreshReady() {
+    var st = G.st, box = $('ready'), list = st.result ? [] : readyCombos(st);
+    var near = !list.length && !st.result ? recipeHint(st) : null;
+    var key = list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + I.lang;
+    if (key === G.readyKey) return;
+    G.readyKey = key;
+    box.innerHTML = '';
+    box.classList.toggle('on', !!(list.length || near));
+    if (list.length) {
+      box.appendChild(el('span', 'rlabel', t('game.ready')));
+      list.slice(0, 3).forEach(function (c) {
+        var b = el('button', 'rchip' + (c.res.recipe ? ' recipe' : ''));
+        b.style.setProperty('--rc', LGR.lanternColor(c.res.t));
+        b.appendChild(icon('tower', c.a.t, 24, Math.min(c.a.g, 3) - 1, c.a.g));
+        b.appendChild(el('i', '', '+'));
+        b.appendChild(icon('tower', c.b.t, 24, Math.min(c.b.g, 3) - 1, c.b.g));
+        b.appendChild(el('i', '', '→'));
+        var known = !c.res.recipe || prog.recipes[c.res.recipe];
+        if (known) b.appendChild(icon('tower', c.res.t, 26, Math.min(c.res.g, 3) - 1, c.res.g)); else b.appendChild(el('b', 'qm', '?'));
+        b.appendChild(el('span', 'rg', '★' + N(c.res.g)));
+        var rname = known ? tname(c.res.t) : t('guide.unknown');
+        b.setAttribute('aria-label', t('game.comboAria', { a: tname(c.a.t) + ' ★' + c.a.g, b: tname(c.b.t) + ' ★' + c.b.g, c: rname + ' ★' + c.res.g }));
+        b.onclick = function () { sfx('tap'); doCombo(c); };
+        box.appendChild(b);
+      });
+      if (list.length > 3) box.appendChild(el('span', 'rlabel', t('game.readyMore', { n: list.length - 3 })));
+    } else if (near) {
+      var have = {}; st.hand.forEach(function (h) { have[h.t] = 1; }); st.towers.forEach(function (x) { have[x.type] = 1; });
+      var got = have[near.r.a] ? near.r.a : near.r.b, miss = got === near.r.a ? near.r.b : near.r.a;
+      var nb = el('button', 'rchip dim');
+      nb.appendChild(icon('tower', got, 24, 0, 1)); nb.appendChild(el('i', '', '+')); nb.appendChild(silIcon(miss)); nb.appendChild(el('i', '', '→')); nb.appendChild(el('b', 'qm', '?'));
+      nb.appendChild(el('span', 'rg', near.n + '/2'));
+      nb.setAttribute('aria-label', t('game.needPiece', { a: tname(got) }));
+      nb.onclick = function () { toast(t('game.needPiece', { a: tname(got) })); };
+      box.appendChild(nb);
+    }
+  }
   function refreshHand() {
     var st = G.st, wrap = $('hand');
-    var key = I.lang + '|' + G.hand + '|' + st.hand.map(function (h) { return h.t + h.g; }).join(',') + '|' + Object.keys(G.eggs).join(',') + '|' + st.towers.length;
+    var key = I.lang + '|' + G.hand + '|' + G.mode + G.tId + '|' + st.hand.map(function (h) { return h.t + h.g; }).join(',') + '|' + Object.keys(G.eggs).join(',') + '|' + comboKey(st);
     if (key === G.handKey) return;
     G.handKey = key;
     wrap.innerHTML = '';
@@ -620,9 +694,15 @@
     var count = {};
     st.hand.forEach(function (h) { var k = h.t + ':' + h.g; count[k] = (count[k] || 0) + 1; });
     st.towers.forEach(function (x) { var k = x.type + ':' + x.g; count[k] = (count[k] || 0) + 1; });
+    // hand lanterns in a ready combination wear its colour; with one picked up, the ones it can join glow
+    var rcol = {};
+    readyCombos(st).forEach(function (c) { [c.a, c.b].forEach(function (x) { if (x.h != null) rcol[x.h] = LGR.lanternColor(c.res.t); }); });
+    var held = G.hand >= 0 ? st.hand[G.hand] : null, selTw = G.mode === 'tower' ? LG.towerById(st, G.tId) : null;
     st.hand.forEach(function (h, i) {
       var egg = G.eggs[i];
-      var c = el('button', 'hcard g' + Math.min(h.g, 6) + (i === G.hand ? ' sel' : '') + (count[h.t + ':' + h.g] >= 2 ? ' twin' : '') + (egg ? ' egg' : ''));
+      var mate = (held && i !== G.hand && LG.mergeResult(held, h, st)) || (selTw && LG.mergeResult({ t: selTw.type, g: selTw.g }, h, st));
+      var c = el('button', 'hcard g' + Math.min(h.g, 6) + (i === G.hand ? ' sel' : '') + (count[h.t + ':' + h.g] >= 2 ? ' twin' : '') + (egg ? ' egg' : '') + (rcol[i] ? ' ready' : '') + (mate ? ' mate' : ''));
+      if (rcol[i]) c.style.setProperty('--rc', rcol[i]);
       c.dataset.i = String(i);
       c.appendChild(icon('tower', h.t, 38, Math.min(h.g, 3) - 1, h.g));
       c.appendChild(el('span', 'gr', '★' + N(h.g)));
@@ -631,6 +711,10 @@
       c.onclick = function (ev) {
         if (ev.target && ev.target.classList && ev.target.classList.contains('hsell')) return;
         sfx('tap');
+        // a lantern already picked up from the hand, or one picked on the field, joins this one if they combine
+        if (G.hand >= 0 && G.hand !== i && LG.canMergeHand(st, G.hand, i) === null) { doCombo({ a: { h: G.hand }, b: { h: i } }); return; }
+        var tw = G.mode === 'tower' ? LG.towerById(st, G.tId) : null;
+        if (tw && G.hand < 0 && LG.mergeResult({ t: tw.type, g: tw.g }, h, st)) { doCombo({ a: { h: i }, b: { f: tw.id, x: tw.x, y: tw.y } }); return; }
         G.hand = G.hand === i ? -1 : i;
         if (G.mode !== 'main') setMode('main');
         if (G.tut === 0 || G.tut === 1) { G.tut = 1; showTip(); }
@@ -644,8 +728,6 @@
       }
       wrap.appendChild(c);
     });
-    var hint = recipeHint(st);
-    if (hint) wrap.appendChild(el('span', 'small handnote', t('game.recipeNear', { name: prog.recipes[hint.r.id] ? tname(hint.r.out) : t('guide.unknown'), a: hint.n, b: 2 })));
   }
   function doSummon() {
     var st = G.st, r = LG.summon(st);
@@ -735,16 +817,29 @@
     }
     var sb = $('tpSell');
     sb.textContent = sb.dataset.arm === String(tw.id) ? t('game.sellSure') : t('game.sell', { n: N(LG.sellValue(tw)) });
-    $('tpMerge').disabled = !partners(st, { t: tw.type, g: tw.g }, tw.id).length;
+    var mp = mergePlan(st, tw), mres = mp ? LG.mergeResult({ t: tw.type, g: tw.g }, mp.item, st) : null;
+    $('tpMerge').disabled = !mp;
+    var mlabel = mres ? t('game.mergeTo', { c: (!mres.recipe || prog.recipes[mres.recipe] ? tname(mres.t) : t('guide.unknown')) + ' ★' + N(mres.g) }) : t('game.merge');
+    if ($('tpMerge').textContent !== mlabel) $('tpMerge').textContent = mlabel;
   }
   // one tap merge: the nearest partner flies onto this lantern
+  // what one tap on Merge would pull onto this lantern: the nearest field partner (twins first), else one from the hand
+  function mergePlan(st, tw) {
+    var me = { t: tw.type, g: tw.g };
+    var ps = partners(st, me, tw.id);
+    if (ps.length) {
+      ps.sort(function (a, b) { return (a.type === tw.type ? 0 : 1) - (b.type === tw.type ? 0 : 1) || Math.hypot(a.x - tw.x, a.y - tw.y) - Math.hypot(b.x - tw.x, b.y - tw.y); });
+      return { tower: ps[0], item: { t: ps[0].type, g: ps[0].g } };
+    }
+    for (var i = 0; i < st.hand.length; i++) if (LG.mergeResult(me, st.hand[i], st)) return { hand: i, item: st.hand[i] };
+    return null;
+  }
   function quickMerge() {
     var st = G.st, tw = LG.towerById(st, G.tId); if (!tw) return;
-    var ps = partners(st, { t: tw.type, g: tw.g }, tw.id);
-    if (!ps.length) { toast(t('game.noMerge')); return; }
-    ps.sort(function (a, b) { return (a.type === tw.type ? 0 : 1) - (b.type === tw.type ? 0 : 1) || Math.hypot(a.x - tw.x, a.y - tw.y) - Math.hypot(b.x - tw.x, b.y - tw.y); });
-    var r = LG.move(st, ps[0].id, tw.x, tw.y);
-    if (r.ok) { G.tId = r.tower.id; $('tpSeg').dataset.k = ''; G.dirty = true; saveRun(); }
+    var mp = mergePlan(st, tw);
+    if (!mp) { toast(t('game.noMerge')); return; }
+    var r = mp.tower ? LG.move(st, mp.tower.id, tw.x, tw.y) : LG.place(st, mp.hand, tw.x, tw.y);
+    if (r.ok) { G.tId = r.tower.id; G.hand = -1; G.eggs = {}; G.handKey = ''; $('tpSeg').dataset.k = ''; G.dirty = true; saveRun(); }
   }
 
   // ------------------------------------------------------------ input
@@ -1017,6 +1112,6 @@
     }
   }
 
-  root.LGUI = { G: G, startGame: startGame, startAdventure: startAdventure, startStage: startStage, startDaily: startDaily, startWeekly: startWeekly, startChallenge: startChallenge, endGame: endGame, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode, setLang: setLang, doSummon: doSummon, quickMerge: quickMerge };
+  root.LGUI = { G: G, startGame: startGame, startAdventure: startAdventure, startStage: startStage, startDaily: startDaily, startWeekly: startWeekly, startChallenge: startChallenge, endGame: endGame, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode, setLang: setLang, doSummon: doSummon, quickMerge: quickMerge, readyCombos: function () { return readyCombos(G.st); }, doCombo: doCombo };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', wire); else wire();
 })(window);

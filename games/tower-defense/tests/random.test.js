@@ -113,6 +113,38 @@ test('move a lantern and sell one from the hand', () => {
   assert.ok(LG.towerAt(st, to[0], to[1]));
 });
 
+console.log('merging in the hand');
+test('two twins waiting in the hand merge into one more star without touching the field', () => {
+  const st = first(); st.hand = [{ t: 'spark', g: 2, s: 40 }, { t: 'needle', g: 1, s: 20 }, { t: 'spark', g: 2, s: 50 }];
+  assert.strictEqual(LG.canMergeHand(st, 0, 1), 'nomerge');
+  const r = LG.mergeHand(st, 0, 2);
+  assert.ok(r.ok && r.index === 1);
+  assert.deepStrictEqual(st.hand, [{ t: 'needle', g: 1, s: 20 }, { t: 'spark', g: 3, s: 90 }]);
+  assert.strictEqual(st.towers.length, 0);
+  assert.ok(st.events.some(e => e.k === 'merge' && e.hand && e.g === 3));
+});
+test('a recipe works in the hand too and goes in the recipe book once', () => {
+  const st = first(); st.hand = [{ t: 'spark', g: 1, s: 20 }, { t: 'frost', g: 1, s: 20 }, { t: 'frost', g: 1, s: 20 }, { t: 'spark', g: 1, s: 20 }];
+  assert.ok(LG.mergeHand(st, 1, 0).ok);
+  assert.strictEqual(st.hand[0].t, 'ember');
+  assert.ok(LG.mergeHand(st, 2, 1).ok);
+  assert.deepStrictEqual(st.recipes, ['r-ember']);
+  assert.strictEqual(st.events.filter(e => e.k === 'recipe').length, 1);
+});
+test('a hand merge is in the replay: a daily with one checks out', () => {
+  const day = 20261219, st = LG.dailyGame(day, 4);
+  st.gold = 1e6;
+  let i = 0; while (i++ < 40) { LG.summon(st); const h = st.hand; let done = false;
+    for (let a = 0; a < h.length && !done; a++) for (let b = 0; b < h.length && !done; b++) if (a !== b && LG.canMergeHand(st, a, b) === null) { LG.mergeHand(st, a, b); done = true; }
+    if (st.log.some(m => m[1] === 'h')) break; }
+  assert.ok(st.log.some(m => m[1] === 'h'), 'made a hand merge');
+  const [x, y] = free(st); LG.place(st, 0, x, y);
+  let g = 0;
+  while (!st.result && g++ < 300000) { if (LG.canCallWave(st) && st.enemies.length === 0) LG.callWave(st); LG.step(st, LG.DT); st.events.length = 0; }
+  const v = LG.verifyShare(LG.shareCode(st));
+  assert.ok(v.ok, JSON.stringify(v));
+});
+
 console.log('kind upgrades');
 test('upgrades never fail, sometimes jump two levels, and have no cap', () => {
   const st = first(); st.gold = 1e15;
