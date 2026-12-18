@@ -1,0 +1,257 @@
+/* 통통 원정대 — save data: schema version, migration, ranks, missions, shop, map, codex, backup. Pure logic, no DOM.
+ * Same long-life rules as the rest of 작은 게임 상자:
+ *  - The storage key never changes ('bounce-brigade:v1'); the schema number lives inside the data.
+ *  - Every schema change adds one step to MIGRATIONS. Steps only add or rename fields, never drop data.
+ *  - Unknown fields are kept, so a save written by a newer version survives an older one.
+ */
+(function (root) {
+  'use strict';
+  var KEY = 'bounce-brigade:v1';
+  var SCHEMA = 1;
+  var APP = 'bounce-brigade';
+  var BACKUP_FORMAT = 1;
+  var WORLD_ORDER = ['meadow', 'cave', 'snow', 'castle'];
+
+  function defaults() {
+    return {
+      schema: SCHEMA, runs: 0, best: 0, xp: 0, candy: 0, shop: {},
+      killsTotal: 0, cratesTotal: 0, coinsTotal: 0, stagesTotal: 0, bossTotal: 0, shotsTotal: 0,
+      world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0,
+      codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, daily: {}, recent: [],
+      sound: true, vib: false, motion: true, speed: 1, theme: 'base', tut: false,
+      missions: [], missionN: 0, missionsDone: 0, swapReady: true,
+      run: null
+    };
+  }
+  var MIGRATIONS = {};
+
+  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  function migrate(raw) {
+    var d = raw;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } }
+    if (!isObj(d)) d = defaults();
+    d = JSON.parse(JSON.stringify(d));
+    var v = typeof d.schema === 'number' && d.schema >= 1 ? Math.floor(d.schema) : 1;
+    while (v < SCHEMA) { d = MIGRATIONS[v](d); v++; }
+    var def = defaults();
+    for (var k in def) {
+      if (k === 'run') { if (d.run != null && !(isObj(d.run) && typeof d.run.key === 'string' && typeof d.run.log === 'string')) d.run = null; continue; }
+      if (d[k] == null || typeof d[k] !== typeof def[k] || Array.isArray(def[k]) !== Array.isArray(d[k])) d[k] = def[k];
+    }
+    d.schema = Math.max(v, SCHEMA);
+    d.missions = d.missions.filter(function (m) { return isObj(m) && TPL[m.t]; });
+    fillMissions(d);
+    if (!worldOpen(d, d.world)) d.world = 'meadow';
+    for (var w in d.worldClear) if (d.worldClear[w] && !(d.starClear[w] >= 1)) d.starClear[w] = 1;
+    if (!unlocked(d, d.theme, 'theme')) d.theme = 'base';
+    if ([1, 2, 3].indexOf(d.speed) < 0) d.speed = 1;
+    return d;
+  }
+  function trimKeys(o, keep) { var ks = Object.keys(o).sort(); while (ks.length > keep) delete o[ks.shift()]; }
+
+  // ---------------------------------------------------------------- ranks
+  function xpFor(level) { return 100 + 60 * (level - 1); }
+  function rankOf(xp) {
+    var l = 1, left = Math.max(0, xp | 0);
+    while (left >= xpFor(l)) { left -= xpFor(l); l++; }
+    return { level: l, into: left, need: xpFor(l), name: rankName(l) };
+  }
+  var BANDS = [[1, '신입'], [3, '견습'], [5, '대원'], [8, '숙련'], [11, '조장'], [15, '대장'], [20, '전설']];
+  function rankName(l) { var n = BANDS[0][1], k = 0; for (var i = 0; i < BANDS.length; i++) if (l >= BANDS[i][0]) { n = BANDS[i][1]; k = l - BANDS[i][0] + 1; } return n + ' ' + k; }
+
+  // what each rank opens. Worlds open on the map by beating the world before.
+  var UNLOCKS = [
+    { rank: 2,  id: 'thunder', kind: 'up',    name: '번개 공 강화' },
+    { rank: 3,  id: 'sunset',  kind: 'theme', name: '노을 색' },
+    { rank: 4,  id: 'pierce',  kind: 'up',    name: '뚫기 공 강화' },
+    { rank: 6,  id: 'heavy',   kind: 'up',    name: '쇠공 강화' },
+    { rank: 7,  id: 'night',   kind: 'theme', name: '밤 색' },
+    { rank: 10, id: 'mint',    kind: 'theme', name: '박하 색' },
+    { rank: 14, id: 'gold',    kind: 'theme', name: '금빛 색' }
+  ];
+  function unlockFor(kind, id) { for (var i = 0; i < UNLOCKS.length; i++) if (UNLOCKS[i].kind === kind && UNLOCKS[i].id === id) return UNLOCKS[i]; return null; }
+  function unlocked(d, id, kind) {
+    if (id === 'base') return true;
+    var u = unlockFor(kind, id);
+    return !!u && rankOf(d.xp).level >= u.rank;
+  }
+  function unlockedUps(d, base) {
+    var pool = base.slice(), lv = rankOf(d.xp).level;
+    for (var i = 0; i < UNLOCKS.length; i++) if (UNLOCKS[i].kind === 'up' && lv >= UNLOCKS[i].rank) pool.push(UNLOCKS[i].id);
+    return pool;
+  }
+  function nextUnlock(d) {
+    var lv = rankOf(d.xp).level;
+    for (var i = 0; i < UNLOCKS.length; i++) if (UNLOCKS[i].rank > lv) return UNLOCKS[i];
+    return null;
+  }
+  // stars: after beating a world you can go back deeper, star 1 to 5. Clearing star n opens star n+1.
+  var STARS = 5;
+  function starsOpen(d, w) { return Math.min(STARS, d.starClear[w] | 0); }
+  function starOf(d, w) { return Math.max(0, Math.min(starsOpen(d, w), d.starSel[w] | 0)); }
+  // free expedition worlds open by beating the world before, or by passing that land's boss in the numbered stages
+  function worldOpen(d, w) { var i = WORLD_ORDER.indexOf(w); if (i < 0) return false; return i === 0 || !!d.worldClear[WORLD_ORDER[i - 1]] || (d.stageTop | 0) >= i * 10; }
+
+  // ---------------------------------------------------------------- numbered stages
+  var STAGE_COUNT = 80, GIFT_EVERY = 15, GIFT_CANDY = 40;
+  function stageOpen(d, n) { return n >= 1 && n <= STAGE_COUNT && n <= (d.stageTop | 0) + 1; }
+  function nextStage(d) { return Math.min(STAGE_COUNT, (d.stageTop | 0) + 1); }
+  function starTotal(d) { var t = 0; for (var k in d.stageStars) t += d.stageStars[k] | 0; return t; }
+
+  // ---------------------------------------------------------------- shop (bought with candy)
+  var COST = [80, 240, 600, 1200, 2000];
+  function shopCost(d, id, max) { var lv = d.shop[id] | 0; return lv >= max ? 0 : COST[lv]; }
+  function buy(d, id, max) {
+    var c = shopCost(d, id, max);
+    if (!c || d.candy < c) return false;
+    d.candy -= c; d.shop[id] = (d.shop[id] | 0) + 1; return true;
+  }
+
+  // ---------------------------------------------------------------- missions
+  // Three at a time. Finishing one gives XP and candy and brings the next, a little bigger. No timers, nothing expires.
+  var TPL = {
+    kills:   { scope: 'run',   steps: [15, 30, 50, 70, 90, 120],        text: '한 원정에서 몬스터 {n}마리 쓰러뜨리기' },
+    crates:  { scope: 'run',   steps: [3, 5, 8, 10, 14, 18],             text: '한 원정에서 상자 {n}개 열기' },
+    stages:  { scope: 'run',   steps: [2, 3, 4, 5, 5, 5],                text: '한 원정에서 {n}판 깨기' },
+    volley:  { scope: 'run',   steps: [20, 40, 70, 110, 160, 220],       text: '한 번 쏴서 피해 {n} 주기' },
+    balls:   { scope: 'run',   steps: [10, 14, 18, 22, 26, 30],          text: '공을 {n}개까지 늘리기' },
+    boss:    { scope: 'run',   steps: [1, 1, 1, 1, 1, 1],                text: '두목 쓰러뜨리기' },
+    special: { scope: 'run',   steps: [1, 2, 2, 3, 3, 4],                text: '한 원정에서 특별한 공 {n}개 모으기' },
+    syn:     { scope: 'run',   steps: [1, 1, 1, 2, 2, 2],                text: '숨은 짝 {n}개 켜기' },
+    safe:    { scope: 'run',   steps: [2, 3, 3, 4, 5, 5],                text: '하트를 잃지 않고 {n}판 깨기' },
+    tkills:  { scope: 'total', steps: [60, 150, 300, 500, 800, 1200],    text: '모두 몬스터 {n}마리' },
+    tcoins:  { scope: 'total', steps: [30, 80, 160, 300, 500, 800],      text: '모두 동전 {n}개 모으기' },
+    daily:   { scope: 'run',   steps: [1, 1, 1, 1, 1, 1],                text: '오늘의 원정 한 번 가기' }
+  };
+  var TPL_IDS = Object.keys(TPL);
+  function hashN(s) { var h = 2166136261 >>> 0; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  function target(t, tier) {
+    var st = TPL[t].steps, n = st[Math.min(tier, st.length - 1)];
+    if (tier >= st.length && TPL[t].scope === 'total') n = Math.round(n * (1 + 0.35 * (tier - st.length + 1)));
+    if (tier >= st.length && (t === 'volley' || t === 'kills')) n = Math.round(n * (1 + 0.2 * (tier - st.length + 1)));
+    return n;
+  }
+  function newMission(d) {
+    var n = d.missionN++, tier = Math.floor(n / 4), used = d.missions.map(function (m) { return m.t; });
+    var h = hashN('m' + n), t = null;
+    for (var k = 0; k < TPL_IDS.length; k++) {
+      var c = TPL_IDS[(h + k * 5) % TPL_IDS.length];
+      if (used.indexOf(c) >= 0) continue;
+      if (n < 3 && (c === 'syn' || c === 'boss' || c === 'safe' || c === 'special')) continue;   // first three stay simple
+      t = c; break;
+    }
+    return { t: t, need: target(t, tier), have: 0, tier: tier };
+  }
+  function fillMissions(d) { while (d.missions.length < 3) d.missions.push(newMission(d)); }
+  function fmtN(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function missionText(m) { return TPL[m.t].text.replace('{n}', fmtN(m.need)); }
+  function reward(m) { return { xp: 40 + 15 * m.tier, candy: 15 + 8 * m.tier }; }
+  function missionValue(m, sum) {
+    switch (m.t) {
+      case 'kills':   return sum.kills;
+      case 'crates':  return sum.crates;
+      case 'stages':  return sum.stagesCleared;
+      case 'volley':  return sum.bestVolley;
+      case 'balls':   return sum.balls;
+      case 'boss':    return sum.bossKills;
+      case 'special': return (sum.specials || []).length;
+      case 'syn':     return (sum.syn || []).length;
+      case 'safe':    return sum.heartsLost === 0 ? sum.stagesCleared : (sum.safeStages | 0);
+      case 'tkills':  return m.have + sum.kills;
+      case 'tcoins':  return m.have + sum.coins;
+      case 'daily':   return sum.mode === 'daily' ? 1 : 0;
+    }
+    return 0;
+  }
+  function swapMission(d, i) {
+    if (!d.swapReady || !d.missions[i]) return false;
+    var old = d.missions.splice(i, 1)[0], m = newMission(d);
+    m.tier = old.tier; m.need = target(m.t, old.tier);
+    d.missions.splice(i, 0, m); d.swapReady = false; return true;
+  }
+
+  // ---------------------------------------------------------------- after a run
+  function runXp(sum) { return Math.min(150 + 20 * (sum.star | 0), 10 + (18 + 4 * (sum.star | 0)) * sum.stagesCleared + Math.floor(sum.kills / 6)); }
+  function runCandy(sum) { return sum.coins + (4 + 3 * (sum.star | 0)) * sum.stagesCleared + (sum.cause === 'clear' ? 20 : 0); }
+  function recordRun(d, sum, extra) {
+    extra = extra || {};
+    var r0 = rankOf(d.xp).level;
+    var out = { newBest: false, prevBest: d.best, newFoes: [], newBalls: [], newSyn: [], newUps: [], newUnlocks: [], newWorld: null, done: [], xp: 0, candy: 0, rankUp: 0 };
+    d.runs++; d.killsTotal += sum.kills; d.cratesTotal += sum.crates; d.coinsTotal += sum.coins; d.stagesTotal += sum.stagesCleared;
+    d.bossTotal += sum.bossKills; d.shotsTotal += sum.shots;
+    (sum.seen || []).forEach(function (f) { if (!d.codexF[f]) { d.codexF[f] = 1; out.newFoes.push(f); } });
+    for (var f in sum.killed) d.codexK[f] = (d.codexK[f] | 0) + sum.killed[f];
+    (sum.specials || []).forEach(function (b) { if (!d.codexB[b]) { d.codexB[b] = 1; out.newBalls.push(b); } });
+    (sum.ups || []).forEach(function (u) { if (!d.codexU[u]) { d.codexU[u] = 1; out.newUps.push(u); } });
+    (sum.syn || []).forEach(function (s) { if (!d.codexS[s]) { d.codexS[s] = 1; out.newSyn.push(s); } });
+    if (sum.mode === 'free') {
+      if (sum.score > d.best) { d.best = sum.score; out.newBest = out.prevBest > 0; }
+      var w = sum.world;
+      if (sum.score > (d.worldBest[w] || 0)) d.worldBest[w] = sum.score;
+      if (sum.stagesCleared > (d.worldStage[w] || 0)) d.worldStage[w] = sum.stagesCleared;
+      if (sum.cause === 'clear' && !d.worldClear[w]) {
+        d.worldClear[w] = 1;
+        var nx = WORLD_ORDER[WORLD_ORDER.indexOf(w) + 1]; if (nx) out.newWorld = nx;
+      }
+      if (sum.cause === 'clear' && (sum.star | 0) + 1 > (d.starClear[w] | 0)) { d.starClear[w] = (sum.star | 0) + 1; if (sum.star + 1 <= STARS) out.newStar = sum.star + 1; }
+    }
+    if (sum.mode === 'stage' && sum.stageNo) {
+      var n = sum.stageNo, before = d.stageStars[n] | 0;
+      if (sum.cause === 'clear') {
+        out.stageClear = n; out.stars = sum.stars; out.starsBefore = before;
+        if (sum.stars > before) d.stageStars[n] = sum.stars;
+        if (n > (d.stageTop | 0)) { d.stageTop = n; out.newStage = n + 1 <= STAGE_COUNT ? n + 1 : 0; }
+        // a little candy for every 15 stars, given once
+        var gifts = Math.floor(starTotal(d) / GIFT_EVERY);
+        if (gifts > (d.starGifts | 0)) { out.starGift = (gifts - (d.starGifts | 0)) * GIFT_CANDY; out.candy += out.starGift; d.starGifts = gifts; }
+      }
+      if (sum.score > d.best) { d.best = sum.score; out.newBest = out.prevBest > 0; }
+    }
+    if (sum.mode === 'daily' && extra.day) {
+      var rec = d.daily[extra.day];
+      if (!rec || sum.score > rec.s) { d.daily[extra.day] = { s: sum.score, c: extra.code || '' }; out.newDaily = true; }
+      trimKeys(d.daily, 120);
+    }
+    d.recent.push(sum.score); if (d.recent.length > 20) d.recent.shift();
+    var x = runXp(sum), c = runCandy(sum);
+    if (sum.cause === 'quit') { x = Math.floor(x / 2); c = Math.floor(c / 2); }
+    out.xp += x; out.candy += c;
+    for (var i = 0; i < d.missions.length; i++) {
+      var m = d.missions[i], v = missionValue(m, sum);
+      if (v >= m.need) {
+        var rw = reward(m); out.xp += rw.xp; out.candy += rw.candy; d.missionsDone++;
+        out.done.push({ text: missionText(m), xp: rw.xp, candy: rw.candy });
+        d.missions.splice(i, 1); i--;
+      } else if (TPL[m.t].scope === 'total') m.have = v;
+    }
+    fillMissions(d); d.swapReady = true;
+    d.xp += out.xp; d.candy += out.candy; d.run = null;
+    var r1 = rankOf(d.xp).level; out.rankUp = r1 - r0;
+    for (var j = 0; j < UNLOCKS.length; j++) if (UNLOCKS[j].rank > r0 && UNLOCKS[j].rank <= r1) out.newUnlocks.push(UNLOCKS[j]);
+    return out;
+  }
+
+  // ---------------------------------------------------------------- backup
+  function makeBackup(get, now) {
+    var data = {}, v = get(KEY); if (v != null) data[KEY] = String(v);
+    return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
+  }
+  function readBackup(text) {
+    var b;
+    try { b = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, err: 'json' }; }
+    if (!isObj(b) || !isObj(b.data)) return { ok: false, err: 'shape' };
+    var v = b.data[KEY];   // also works on a whole-hub backup (app: 'games-box')
+    if (v == null) return { ok: false, err: 'empty' };
+    if (typeof v !== 'string' || v.length > 2e6) return { ok: false, err: 'value' };
+    var e = {}; e[KEY] = JSON.stringify(migrate(v));
+    return { ok: true, entries: e, createdAt: b.createdAt || '' };
+  }
+
+  var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, WORLD_ORDER: WORLD_ORDER, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
+    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
+    recordRun: recordRun, rankOf: rankOf, xpFor: xpFor, rankName: rankName, TPL: TPL, missionText: missionText, missionValue: missionValue,
+    reward: reward, fillMissions: fillMissions, swapMission: swapMission, shopCost: shopCost, buy: buy, COST: COST,
+    runXp: runXp, runCandy: runCandy, makeBackup: makeBackup, readBackup: readBackup };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.BBS = api;
+})(typeof window !== 'undefined' ? window : this);

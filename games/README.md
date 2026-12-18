@@ -13,6 +13,8 @@
 | `manifest.webmanifest`, `icons/` | 홈 화면에 추가(설치)용 |
 | `tower-defense/` | 등불 정원. `index.html`은 `src/`를 합친 빌드 결과 한 파일 |
 | `idle-adventure/` | 모닥불 원정대(방치형 모험). `index.html`은 `src/`를 합친 빌드 결과 한 파일, 테스트는 `npm test` |
+| `auto-battle/` | 모닥불 지킴이(자동 전투, 40단계). `index.html`은 `src/`를 합친 빌드 결과 한 파일, 테스트는 `npm test` |
+| `bounce-brigade/` | 통통 원정대(공 튕기기 원정, 80단계). `index.html`은 `src/`를 합친 빌드 결과 한 파일, 테스트는 `npm test` |
 | `ci/games-tests.yml` | GitHub Actions 테스트 설정 (켜려면 `.github/workflows/`로 복사) |
 
 주사위 던전은 별도 저장소(`minsoo10000/dice-dungeon`, `/dice-dungeon/`)에 있고, 같은 사이트라 허브 백업에 함께 들어갑니다.

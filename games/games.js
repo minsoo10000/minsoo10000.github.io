@@ -61,6 +61,30 @@
         return p && +p.best ? '최고 ' + (+p.best) + '층' : '';
       }
     },
+    {
+      id: 'ember', name: '모닥불 지킴이', en: 'Ember Keeper', href: 'auto-battle/index.html',
+      cat: '액션', tag: '눌러서 움직이며 모닥불을 지키는 자동 전투', color: '#ff7a45',
+      keys: ['ember-keeper:v1'],
+      icon: '<rect width="64" height="64" rx="14" fill="#2a1d1a"/><circle cx="32" cy="36" r="22" fill="#ff7a45" opacity=".16"/>' +
+        '<rect x="18" y="47" width="28" height="5" rx="2.5" fill="#6b4226"/><path d="M32 18c6 8 11 13 11 20a11 11 0 0 1-22 0c0-5 3-8 5-11 1 4 3 5 4 5-1-5 0-10 2-14z" fill="#ff7a45"/>' +
+        '<path d="M32 32c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z" fill="#ffe08a"/><path d="M50 20l4 4-12 12-4-4z" fill="#cfd8e6"/><rect x="38" y="34" width="5" height="5" rx="1" fill="#8a5a2a" transform="rotate(45 40 36)"/>',
+      best: function (read) {
+        var p = read('ember-keeper:v1');
+        return p && +p.cleared ? '최고 ' + (+p.cleared) + '단계' : '';
+      }
+    },
+    {
+      id: 'bounce', name: '통통 원정대', en: 'Bounce Brigade', href: 'bounce-brigade/index.html',
+      cat: '캐주얼', tag: '공을 튕겨 몬스터를 물리치는 원정', color: '#5ec8ff',
+      keys: ['bounce-brigade:v1'],
+      icon: '<rect width="64" height="64" rx="14" fill="#16263a"/><path d="M10 50 L26 22 L40 40" stroke="#5ec8ff" stroke-width="2.5" fill="none" stroke-dasharray="3 3"/>' +
+        '<circle cx="40" cy="40" r="7" fill="#fff6d8"/><circle cx="38" cy="38" r="2" fill="#5ec8ff"/><rect x="42" y="12" width="12" height="12" rx="3" fill="#9be15d"/>' +
+        '<rect x="48" y="28" width="10" height="10" rx="3" fill="#ff8fb1"/><circle cx="46" cy="17" r="1.6" fill="#16263a"/><circle cx="50" cy="17" r="1.6" fill="#16263a"/>',
+      best: function (read) {
+        var p = read('bounce-brigade:v1');
+        return p && +p.stageTop ? '최고 ' + (+p.stageTop) + '단계' : '';
+      }
+    },
     { id: 'soon1', name: '다음 게임', cat: '', tag: '새 게임을 만들고 있어요', soon: true }
   ];
 })(typeof window !== 'undefined' ? window : globalThis);

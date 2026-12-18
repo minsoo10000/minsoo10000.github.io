@@ -1,0 +1,40 @@
+{
+ "ruleset": 4,
+ "codes": [
+  {
+   "key": "F12345.s1h0.k.-",
+   "score": 2800,
+   "wave": 3,
+   "won": true,
+   "code": "EK3-RjEyMzQ1LnMxaDAuay4tfDI4MDB8M3xhMDoxOjAscDEscDI"
+  },
+  {
+   "key": "F777.s13h1.m.h2d1",
+   "score": 11835,
+   "wave": 4,
+   "won": true,
+   "code": "EK3-Rjc3Ny5zMTNoMS5tLmgyZDF8MTE4MzV8NHxwMSxwMixwMixwMixwMSxwMCxwMSxmMzczLGc2MzY6MTc1OjM5OCxmNjczLHAwLHAxLGcxMjU3OjEyOTo0NjMsZjEzNDMsZzE3MDc6MjMyOjM5MyxmMTczMyxnMTgyMDoxOTI6MzE1LHAxLHAxLGYyNTA3LGcyODE0OjE3MDozMjUsZzI4MTg6MjEyOjQwNCxmMjg0MCxnMjkwOToxNjk6MzI2LHAwLHAyLGYzNDg5LGczNzU3OjE3MDozOTUsZjM4MjA"
+  },
+  {
+   "key": "D20261218",
+   "score": 2410,
+   "wave": 1,
+   "won": false,
+   "code": "EK3-RDIwMjYxMjE4fDI0MTB8MXxwMixwMCxwMCxwMCxwMCxwMCxwMSxwMCxhMDoxOjAsZzMyMjoxNjU6MzMxLGc3MjY6MjM2OjM4OSxnOTAxOjI2NjozNjIsZzkwOToxNTY6NDA5LGcxMzk1OjE4OToyOTUsZzE0MDA6MjI5OjMwMSxnMTQzOToyNjY6MzUzLGcxNDcwOjE0MTozODksZzE2ODg6MTkwOjMyNCxwMSxwMCxwMixwMCxnMjQwODoyMzA6Mzk1LGcyNDc2OjIwMDo0MDYsZzI1ODM6MTYzOjMwNixnMjYyMjoxOTY6NDA2LGcyNjMzOjEzNTozNDY"
+  },
+  {
+   "key": "F4242.s16h0.l.h3d3x2",
+   "score": 13330,
+   "wave": 4,
+   "won": true,
+   "code": "EK3-RjQyNDIuczE2aDAubC5oM2QzeDJ8MTMzMzB8NHxwMixwMSxwMixwMSxwMSxwMSxwMCxwMixwMSxwMCxhMDoxOjAsZzM4MjoyMjU6MzIyLGc1NzE6MTg5OjMxNSxnNjc5OjIxNTozMTcsZzg4NDoxNTE6Mjc2LHAyLHAxLHAxLHAwLHAxLHAwLGcyNzk3OjI0NjozNTUsZzI4ODY6MjI0OjM5OSxwMCxwMA"
+  },
+  {
+   "key": "F99.s1h0.k.-",
+   "score": 2750,
+   "wave": 3,
+   "won": true,
+   "code": "EK3-Rjk5LnMxaDAuay4tfDI3NTB8M3xmNDU0LHAwLGYxMTkxLGYxNDkxLHAwLGYxODc1LGwxODc4"
+  }
+ ]
+}
