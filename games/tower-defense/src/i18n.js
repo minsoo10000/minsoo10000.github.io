@@ -1,0 +1,316 @@
+/* 등불 정원 — Korean and English. The choice is shared with the whole game box (localStorage 'gamebox:lang').
+ * First visit: the browser's own language list decides (any Korean → ko, otherwise en). */
+(function (root) {
+  'use strict';
+  var KEY = 'gamebox:lang', LANGS = ['ko', 'en'];
+
+  function detect(langs) {
+    langs = langs || [];
+    for (var i = 0; i < langs.length; i++) if (/^ko\b/i.test(String(langs[i]))) return 'ko';
+    return 'en';
+  }
+  function stored() { try { var v = root.localStorage && root.localStorage.getItem(KEY); return LANGS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
+  function browserLangs() { var n = root.navigator || {}; return n.languages && n.languages.length ? n.languages : [n.language || n.userLanguage || '']; }
+
+  // ---------------------------------------------------------------- UI words
+  var S = {
+    ko: {
+      'app.title': '등불 정원', 'app.sub': 'Lantern Garden',
+      'app.desc': '등불을 뽑고, 합치고, 끝없이 키워서 밤의 정원을 지키는 랜덤 디펜스',
+      'lang.toggle': 'EN', 'lang.name': '한국어', 'lang.switched': '한국어로 바꿨어요',
+      'title.tag': '등불을 뽑고 합쳐서 정원을 지켜요',
+      'title.start': '모험 시작', 'title.continue': '이어서 모험', 'title.firstTime': '한 번 눌러 바로 시작',
+      'title.best': '최고 {s}', 'title.bestNone': '첫 모험을 떠나 볼까요?', 'title.shards': '빛 조각 {n}',
+      'title.daily': '오늘의 지도', 'title.weekly': '이번 주', 'title.shop': '강화', 'title.guide': '도감', 'title.map': '지도', 'title.settings': '설정',
+      'title.locked': '1-1을 지키면 열려요', 'title.hub': '← 게임 목록',
+      'title.runAt': '{s} 단계부터',
+      'maps.title': '모험 지도', 'maps.chapter': '챕터 {c}', 'maps.boss': '보스', 'maps.reached': '가 본 곳', 'maps.here': '지금 여기',
+      'maps.note': '모험은 1-1부터 이어서 가요. 지면 처음부터 다시 시작하지만, 별·강화·도감은 그대로 남아요.',
+      'maps.go': '이 모험 이어가기', 'maps.start': '모험 시작', 'maps.notYet': '아직 못 가 본 곳', 'maps.stars': '별 {n}',
+      'maps.waves': '웨이브 {n}', 'maps.endless': '끝없는 밤',
+      'guide.title': '도감', 'guide.lanterns': '등불', 'guide.recipes': '조합식 {a} / {b}', 'guide.foes': '그림자', 'guide.help': '도움말',
+      'guide.recipeHow': '서로 다른 두 등불(같은 별)을 겹치면 특별한 등불이 돼요. 처음 만든 조합은 여기에 남아요.',
+      'guide.unknown': '???', 'guide.gate': '두 등불 모두 강화 Lv{n} 필요', 'guide.abilities': '강화 능력',
+      'guide.helpText': '소환으로 등불을 뽑아 빈 칸에 놓아요. 같은 등불 두 개를 겹치면 별이 하나 올라가요(끝이 없어요). 종류별 강화는 그 종류의 모든 등불을 함께 키워요. 5레벨마다 새 능력, 10레벨마다 셋 중 하나를 골라요.',
+      'guide.hp': '체력 {n}', 'guide.armor': '갑옷 {n}',
+      'shop.title': '영구 강화', 'shop.note': '모험이 끝날 때마다 빛 조각을 받아요. 더 멀리 갈수록 더 많이 받아요. 강화에는 끝이 없어요.',
+      'shop.buy': '강화 · {n}', 'shop.poor': '빛 조각 {n} 필요', 'shop.lv': 'Lv {n}', 'shop.bought': '{name} Lv {n}!',
+      'meta.pow.name': '등불의 힘', 'meta.pow.desc': '모든 등불 피해 +10% (레벨마다)',
+      'meta.gold.name': '든든한 주머니', 'meta.gold.desc': '시작 골드 +20, 다음 단계마다 +5 (레벨마다)',
+      'meta.life.name': '큰 심장', 'meta.life.desc': '등불 심장 +2 (레벨마다)',
+      'meta.luck.name': '행운', 'meta.luck.desc': '소환할 때 별 2개가 나올 확률이 올라가요',
+      'meta.bounty.name': '반짝 사냥', 'meta.bounty.desc': '처치 골드 +4% (레벨마다)',
+      'meta.now': '지금 {a} → 다음 {b}',
+      'hud.wave': '웨이브', 'hud.speed': '속도', 'hud.sound': '소리', 'hud.pause': '일시정지',
+      'game.summon': '소환', 'game.summonCost': '소환 {n}', 'game.pity': '{n}번 뒤 ★2 보장', 'game.pityNow': '이번엔 ★2 보장!',
+      'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.coming': '그림자가 오는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
+      'game.handEmpty': '소환을 눌러 등불을 뽑아요', 'game.handHint': '등불을 고르고 빈 칸이나 같은 등불을 눌러요',
+      'game.placeHere': '여기에 놓기', 'game.sellHand': '판매 +{n}', 'game.sold': '+{n} 골드',
+      'game.merge': '합치기', 'game.sell': '판매 +{n}', 'game.sellSure': '정말 팔까요?', 'game.moveHint': '빈 칸을 누르면 옮기고, 같은 등불을 누르면 합쳐요',
+      'game.noMerge': '이 둘은 합칠 수 없어요', 'game.noTile': '여기엔 놓을 수 없어요', 'game.gold': '골드가 부족해요', 'game.gate': '두 등불 모두 강화 Lv{n}이 되면 합칠 수 있어요',
+      'game.recipeNear': '조합 {name} 재료 {a}/{b}', 'game.recipeNew': '새 조합!', 'game.recipeFound': '조합식 발견! 도감 {a}/{b}',
+      'game.stats.dmg': '피해', 'game.stats.dps': '초당 피해', 'game.stats.rate': '속도', 'game.stats.range': '사거리', 'game.stats.slow': '둔화', 'game.stats.income': '수입', 'game.stats.splash': '범위', 'game.stats.kills': '처치', 'game.stats.dealt': '누적 피해',
+      'game.grade': '★{g}', 'game.air': '하늘',
+      'kup.title': '종류별 강화', 'kup.lv': 'Lv {n}', 'kup.next': 'Lv {n}까지 {k}', 'kup.cost': '{n}', 'kup.max': '',
+      'kup.great': '대성공! +2 레벨', 'kup.done': '{name} Lv {n}', 'kup.dmg': '피해 {a} → {b}',
+      'kup.milestone': '새 능력: {ab}', 'kup.star': '별 등급 상승!', 'kup.pick': '하나를 골라요', 'kup.pickTitle': '{name} Lv {n} 보너스',
+      'kup.owned': '이 종류 등불 {n}개', 'kup.none': '아직 이 종류 등불이 없어요',
+      'wave.n': '웨이브 {n}', 'wave.clear': '웨이브 {n} 클리어', 'wave.gold': '+{n} 골드', 'wave.boss': '큰 그림자가 다가와요!', 'wave.next': '다음: 웨이브 {n}', 'wave.of': ' / {n}', 'wave.last': '마지막 웨이브예요', 'wave.lastHint': '남은 그림자를 모두 막으면 승리!', 'wave.newFoe': '새 적이 와요: {list}',
+      'wave.friend': '친구 기록을 넘는 웨이브!', 'wave.daily': '오늘의 도전', 'wave.weekly': '이번 주 규칙', 'wave.endless': '끝없는 밤',
+      'combo.found': '새 짝꿍 발견!', 'combo.any': '짝꿍!', 'streak': '{n}연속!', 'early': '일찍 불러서 +{n} 골드',
+      'end.stageWin': '{s} 지켰어요!', 'end.next': '다음 단계 {s}', 'end.carry': '등불·골드·강화가 그대로 이어져요',
+      'end.runOver': '모험 끝', 'end.reached': '{s}까지 갔어요', 'end.shards': '빛 조각 +{n}', 'end.newBest': '새 최고 기록!',
+      'end.again': '다시 모험', 'end.toShop': '영구 강화하러 가기', 'end.toTitle': '처음 화면', 'end.share': '기록 공유하기', 'end.retry': '다시 하기',
+      'end.chapter': '챕터 {c} 모두 지킴!', 'end.treasure': '보물 하나를 골라요',
+      'tr.gold': '골드 +{n}', 'tr.heal': '등불 심장 모두 회복', 'tr.lantern': '★2 등불 2개',
+      'end.dailyOver': '오늘의 도전 끝', 'end.weeklyOver': '이번 주 규칙 끝', 'end.waves': '웨이브 {n}까지 버텼어요', 'end.dayBest': '이날 최고 기록!', 'end.weekBest': '이번 주 최고 기록!', 'end.bestWas': '최고: 웨이브 {n}',
+      'end.beatFriend': '친구를 이겼어요!', 'end.missFriend': '친구 기록에 못 미쳤어요',
+      'end.lostAt': '웨이브 {n}에서 등불 {k}개를 잃었어요', 'end.bossLeft': '{name} 체력이 {p}%만 남아 있었어요. 아까워요!', 'end.leftWaves': '끝까지 {n}웨이브만 남았었어요',
+      'end.tip.air': '하늘로 오는 그늘나방이 많이 샜어요. 강화로 하늘 공격을 키워 보세요.',
+      'end.tip.ground': '길이 꺾이는 곳에 등불을 모으면 같은 적을 더 오래 때려요.',
+      'end.tip.armor': '껍질이의 갑옷에 막혔어요. 햇살 렌즈 계열이 갑옷을 무시해요.',
+      'pause.title': '잠시 멈춤', 'pause.resume': '계속하기', 'pause.quit': '처음 화면으로', 'pause.giveUp': '모험 그만두기', 'pause.giveUpSure': '한 번 더 누르면 모험이 끝나요',
+      'set.title': '설정', 'set.sound': '소리', 'set.dmg': '피해 숫자 보기', 'set.shake': '화면 흔들림', 'set.lang': '언어 · Language',
+      'set.backup': '기록 백업 · 가져오기', 'set.verify': '친구 기록 확인', 'set.reset': '진행 기록 지우기', 'set.resetSure': '한 번 더 누르면 모두 지워져요', 'set.resetDone': '지웠어요', 'set.close': '닫기',
+      'set.about': '등불 정원 v{v} · 그림과 소리 모두 코드로 만든 오리지널 게임 · 인터넷 없이도 돼요',
+      'bk.title': '기록 백업', 'bk.note': '진행 기록은 이 기기의 브라우저에만 있어요. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 파일로 저장해 두세요.',
+      'bk.export': '파일로 저장', 'bk.copy': '글자로 복사', 'bk.place': '백업 글자를 여기에 붙여 넣어도 돼요', 'bk.file': '파일에서 가져오기', 'bk.import': '붙여 넣은 글자 가져오기',
+      'bk.saved': '백업 파일을 저장했어요', 'bk.saveFail': '파일 저장이 안 되면 글자로 복사해 주세요', 'bk.copied': '백업 글자를 복사했어요. 메모장 같은 곳에 보관하세요', 'bk.pasteFirst': '먼저 백업 글자를 붙여 넣어 주세요',
+      'bk.empty': '등불 정원 기록이 없는 백업이에요', 'bk.bad': '백업 내용을 읽을 수 없어요', 'bk.loaded': '기록을 가져왔어요',
+      'vf.title': '친구 기록 확인', 'vf.note': '친구가 보낸 오늘의 도전이나 이번 주 규칙 기록 코드를 붙여 넣으면, 같은 판을 처음부터 다시 돌려서 점수가 진짜인지 확인해요.',
+      'vf.check': '확인하기', 'vf.play': '같은 판으로 도전하기 · 목표 웨이브 {n}', 'vf.none': '기록 코드를 찾지 못했어요.', 'vf.running': '같은 판을 다시 돌려 보는 중…', 'vf.broken': '코드가 깨졌거나 잘못됐어요.',
+      'vf.ok': '진짜 기록이에요: 웨이브 {n}', 'vf.bad': '다시 돌려 보니 웨이브 {a}까지만 가요 (주장: {b})', 'vf.mine': '내 기록: 웨이브 {n}', 'vf.dayHead': '{d} 도전 · {mod}', 'vf.weekHead': '{w} 규칙 · {mod}',
+      'copy.fail': '복사가 안 돼요. 직접 복사해 주세요', 'copy.shared': '기록을 복사했어요. 친구에게 붙여 넣어 보내세요',
+      'share.text': '🏮 등불 정원 {title}\n웨이브 {n}까지 버텼어요. 같은 판으로 이겨 볼래요?\n{url}',
+      'day.label': '{m}월 {d}일', 'week.label': '{y}년 {w}주차',
+      'daily.info': '{map} · {mod} · {rec}', 'daily.rec': '최고 웨이브 {n}', 'daily.noRec': '아직 기록 없음',
+      'resume': '이어서 지켜요 · 웨이브 {n}',
+      'tip.0': '<b>소환</b>을 눌러 등불을 뽑아 보세요. 뽑은 등불은 아래 손에 모여요.',
+      'tip.1': '손의 등불을 누른 뒤 <b>반짝이는 빈 칸</b>을 눌러 놓아요.',
+      'tip.2': '좋아요! 같은 등불 두 개를 겹치면 <b>별이 올라가요</b>. 준비되면 <b>웨이브 시작</b>!',
+      'tip.3': '잘 막았어요! <b>강화</b>를 누르면 한 종류의 등불이 모두 함께 세져요. 강화에는 끝이 없어요.',
+      'tip.ok': '알겠어요', 'tip.skip': '건너뛰기',
+      'close': '닫기', 'back': '뒤로', 'locked': '잠김'
+    },
+    en: {
+      'app.title': 'Lantern Garden', 'app.sub': '등불 정원',
+      'app.desc': 'A cozy random defense: summon lanterns, merge them, and grow them forever to guard the night garden',
+      'lang.toggle': '한', 'lang.name': 'English', 'lang.switched': 'Switched to English',
+      'title.tag': 'Summon, merge and grow lanterns to guard the garden',
+      'title.start': 'Start Adventure', 'title.continue': 'Continue', 'title.firstTime': 'One tap and you\'re in',
+      'title.best': 'Best {s}', 'title.bestNone': 'Ready for your first adventure?', 'title.shards': '{n} light shards',
+      'title.daily': 'Daily', 'title.weekly': 'Weekly', 'title.shop': 'Upgrades', 'title.guide': 'Codex', 'title.map': 'Map', 'title.settings': 'Settings',
+      'title.locked': 'Opens after stage 1-1', 'title.hub': '← All games',
+      'title.runAt': 'from stage {s}',
+      'maps.title': 'Adventure Map', 'maps.chapter': 'Chapter {c}', 'maps.boss': 'Boss', 'maps.reached': 'Visited', 'maps.here': 'You are here',
+      'maps.note': 'Every adventure runs on from 1-1. If you fall, you start over, but your stars, upgrades and codex stay.',
+      'maps.go': 'Continue this adventure', 'maps.start': 'Start Adventure', 'maps.notYet': 'Not visited yet', 'maps.stars': '{n} stars',
+      'maps.waves': '{n} waves', 'maps.endless': 'Endless Night',
+      'guide.title': 'Codex', 'guide.lanterns': 'Lanterns', 'guide.recipes': 'Recipes {a} / {b}', 'guide.foes': 'Shadows', 'guide.help': 'How to play',
+      'guide.recipeHow': 'Drop two different lanterns with the same stars onto each other to make a special lantern. Every recipe you discover is kept here.',
+      'guide.unknown': '???', 'guide.gate': 'Both lanterns need upgrade Lv{n}', 'guide.abilities': 'Upgrade skills',
+      'guide.helpText': 'Summon lanterns and set them on empty tiles. Drop two identical lanterns together to add a star, with no limit. Upgrading a kind powers up every lantern of that kind. Every 5 levels unlocks a skill, and every 10 levels you pick one of three bonuses.',
+      'guide.hp': 'HP {n}', 'guide.armor': 'Armor {n}',
+      'shop.title': 'Forever Upgrades', 'shop.note': 'Every adventure pays out light shards, and going further pays more. These upgrades never cap out.',
+      'shop.buy': 'Upgrade · {n}', 'shop.poor': 'Need {n} shards', 'shop.lv': 'Lv {n}', 'shop.bought': '{name} Lv {n}!',
+      'meta.pow.name': 'Lantern Power', 'meta.pow.desc': '+10% damage for every lantern (per level)',
+      'meta.gold.name': 'Deep Pockets', 'meta.gold.desc': '+20 starting gold and +5 every new stage (per level)',
+      'meta.life.name': 'Big Heart', 'meta.life.desc': '+2 heart lights (per level)',
+      'meta.luck.name': 'Lucky Star', 'meta.luck.desc': 'Better odds of a 2-star summon',
+      'meta.bounty.name': 'Sparkle Hunt', 'meta.bounty.desc': '+4% gold per defeat (per level)',
+      'meta.now': 'Now {a} → next {b}',
+      'hud.wave': 'Wave', 'hud.speed': 'Speed', 'hud.sound': 'Sound', 'hud.pause': 'Pause',
+      'game.summon': 'Summon', 'game.summonCost': 'Summon {n}', 'game.pity': '★2 guaranteed in {n}', 'game.pityNow': 'This one is ★2 for sure!',
+      'game.upgrade': 'Upgrade', 'game.call': 'Start Wave', 'game.next': 'Next Wave', 'game.early': 'Call early +{n}', 'game.coming': 'Shadows incoming…', 'game.lastWave': 'Final wave underway',
+      'game.handEmpty': 'Tap Summon to get a lantern', 'game.handHint': 'Pick a lantern, then tap an empty tile or a matching lantern',
+      'game.placeHere': 'Place here', 'game.sellHand': 'Sell +{n}', 'game.sold': '+{n} gold',
+      'game.merge': 'Merge', 'game.sell': 'Sell +{n}', 'game.sellSure': 'Sell it?', 'game.moveHint': 'Tap an empty tile to move, or a matching lantern to merge',
+      'game.noMerge': 'These two can\'t merge', 'game.noTile': 'Can\'t place it here', 'game.gold': 'Not enough gold', 'game.gate': 'Both kinds need upgrade Lv{n} to merge',
+      'game.recipeNear': 'Recipe {name}: {a}/{b} ingredients', 'game.recipeNew': 'New recipe!', 'game.recipeFound': 'Recipe found! Codex {a}/{b}',
+      'game.stats.dmg': 'Damage', 'game.stats.dps': 'DPS', 'game.stats.rate': 'Speed', 'game.stats.range': 'Range', 'game.stats.slow': 'Slow', 'game.stats.income': 'Income', 'game.stats.splash': 'Splash', 'game.stats.kills': 'Defeats', 'game.stats.dealt': 'Total dmg',
+      'game.grade': '★{g}', 'game.air': 'Air',
+      'kup.title': 'Kind Upgrades', 'kup.lv': 'Lv {n}', 'kup.next': '{k} to Lv {n}', 'kup.cost': '{n}', 'kup.max': '',
+      'kup.great': 'Great success! +2 levels', 'kup.done': '{name} Lv {n}', 'kup.dmg': 'Damage {a} → {b}',
+      'kup.milestone': 'New skill: {ab}', 'kup.star': 'Star rank up!', 'kup.pick': 'Pick one', 'kup.pickTitle': '{name} Lv {n} bonus',
+      'kup.owned': '{n} of this kind on the field', 'kup.none': 'None of this kind yet',
+      'wave.n': 'Wave {n}', 'wave.clear': 'Wave {n} cleared', 'wave.gold': '+{n} gold', 'wave.boss': 'A big shadow is coming!', 'wave.next': 'Next: wave {n}', 'wave.of': ' / {n}', 'wave.last': 'This is the final wave', 'wave.lastHint': 'Stop every last shadow to win!', 'wave.newFoe': 'New shadows: {list}',
+      'wave.friend': 'This wave beats your friend!', 'wave.daily': 'Daily Challenge', 'wave.weekly': 'Weekly Rule', 'wave.endless': 'Endless Night',
+      'combo.found': 'New buddy pair!', 'combo.any': 'Buddies!', 'streak': '{n} in a row!', 'early': 'Called early: +{n} gold',
+      'end.stageWin': 'Stage {s} saved!', 'end.next': 'Next stage {s}', 'end.carry': 'Your lanterns, gold and upgrades come along',
+      'end.runOver': 'Adventure over', 'end.reached': 'You reached {s}', 'end.shards': '+{n} light shards', 'end.newBest': 'New best!',
+      'end.again': 'New Adventure', 'end.toShop': 'Spend shards', 'end.toTitle': 'Home', 'end.share': 'Share result', 'end.retry': 'Play again',
+      'end.chapter': 'Chapter {c} complete!', 'end.treasure': 'Pick a treasure',
+      'tr.gold': '+{n} gold', 'tr.heal': 'Refill all heart lights', 'tr.lantern': 'Two ★2 lanterns',
+      'end.dailyOver': 'Daily Challenge done', 'end.weeklyOver': 'Weekly Rule done', 'end.waves': 'You held out to wave {n}', 'end.dayBest': 'Best of the day!', 'end.weekBest': 'Best this week!', 'end.bestWas': 'Best: wave {n}',
+      'end.beatFriend': 'You beat your friend!', 'end.missFriend': 'Just short of your friend',
+      'end.lostAt': 'Wave {n} cost you {k} heart lights', 'end.bossLeft': '{name} had only {p}% HP left. So close!', 'end.leftWaves': 'Only {n} waves to go',
+      'end.tip.air': 'Lots of flying moths got through. Upgrades that boost air attacks help.',
+      'end.tip.ground': 'Lanterns grouped at the bends of the path hit each shadow for longer.',
+      'end.tip.armor': 'Armored shells held out. Sun Lens lanterns ignore armor.',
+      'pause.title': 'Paused', 'pause.resume': 'Resume', 'pause.quit': 'Home', 'pause.giveUp': 'End adventure', 'pause.giveUpSure': 'Tap again to end the adventure',
+      'set.title': 'Settings', 'set.sound': 'Sound', 'set.dmg': 'Damage numbers', 'set.shake': 'Screen shake', 'set.lang': 'Language · 언어',
+      'set.backup': 'Back up · restore', 'set.verify': 'Check a friend\'s score', 'set.reset': 'Erase progress', 'set.resetSure': 'Tap again to erase everything', 'set.resetDone': 'Erased', 'set.close': 'Close',
+      'set.about': 'Lantern Garden v{v} · an original game, art and sound all made in code · works offline',
+      'bk.title': 'Backup', 'bk.note': 'Your progress lives only in this browser. Save a file before clearing browser data or switching devices.',
+      'bk.export': 'Save to file', 'bk.copy': 'Copy as text', 'bk.place': 'You can paste backup text here', 'bk.file': 'Load from file', 'bk.import': 'Load pasted text',
+      'bk.saved': 'Backup file saved', 'bk.saveFail': 'If saving a file fails, copy it as text instead', 'bk.copied': 'Backup copied. Keep it somewhere safe', 'bk.pasteFirst': 'Paste your backup text first',
+      'bk.empty': 'That backup has no Lantern Garden progress', 'bk.bad': 'Couldn\'t read that backup', 'bk.loaded': 'Progress restored',
+      'vf.title': 'Check a friend\'s score', 'vf.note': 'Paste a Daily or Weekly code from a friend. The game replays the same run from the start to check the score is real.',
+      'vf.check': 'Check', 'vf.play': 'Play the same run · beat wave {n}', 'vf.none': 'No score code found.', 'vf.running': 'Replaying the run…', 'vf.broken': 'That code is broken or wrong.',
+      'vf.ok': 'It\'s real: wave {n}', 'vf.bad': 'The replay only reaches wave {a} (claimed {b})', 'vf.mine': 'Your best: wave {n}', 'vf.dayHead': '{d} challenge · {mod}', 'vf.weekHead': '{w} rule · {mod}',
+      'copy.fail': 'Copy failed. Please copy it by hand', 'copy.shared': 'Copied! Paste it to a friend',
+      'share.text': '🏮 Lantern Garden {title}\nI held out to wave {n}. Can you beat it on the same run?\n{url}',
+      'day.label': '{mon} {d}', 'week.label': 'Week {w}, {y}',
+      'daily.info': '{map} · {mod} · {rec}', 'daily.rec': 'best wave {n}', 'daily.noRec': 'no score yet',
+      'resume': 'Back in action · wave {n}',
+      'tip.0': 'Tap <b>Summon</b> to get a lantern. New lanterns wait in your hand below.',
+      'tip.1': 'Tap a lantern in your hand, then a <b>glowing empty tile</b> to set it down.',
+      'tip.2': 'Nice! Drop two identical lanterns together to <b>add a star</b>. Ready? Tap <b>Start Wave</b>!',
+      'tip.3': 'Well held! <b>Upgrade</b> powers up every lantern of one kind at once, and it never caps out.',
+      'tip.ok': 'Got it', 'tip.skip': 'Skip',
+      'close': 'Close', 'back': 'Back', 'locked': 'Locked'
+    }
+  };
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  // ---------------------------------------------------------------- game data in English (Korean lives in the engine)
+  var EN = {
+    tower: {
+      spark: ['Ember Sprout', 'Fast single shots · hits air', 'A little lantern that flicks quick sparks. Cheap and good anywhere.'],
+      mortar: ['Acorn Cannon', 'Splash · ground only', 'Lobs acorns that burst on a whole group. Can\'t reach the sky.'],
+      frost: ['Frost Bloom', 'Slows everything nearby', 'Puffs cold pollen that slows shadows around it.'],
+      needle: ['Dandelion Sniper', 'Long range · double vs air', 'Fires seed needles from far away. Flyers take double.'],
+      lens: ['Sun Lens', 'Armor-piercing beam', 'A beam that heats up the longer it stays on one shadow. Melts right through shells.'],
+      hive: ['Honey Hive', 'Income · light attack', 'Brings back honey (gold) every wave, and its bees sting nearby shadows.'],
+      ember: ['Frost Ember', 'Fast shots that slow', 'A spark with a chill in it. Shadows it hits slow down.'],
+      meteor: ['Shooting Star Cannon', 'Long-range splash · ground only', 'Drops falling stars on far-off groups with a sniper\'s eye.'],
+      prism: ['Rainbow Lens', 'Armor-piercing beam · long range', 'Gathers light from seven colors to burn strong shadows from afar.'],
+      blizzard: ['Blizzard Bloom', 'Big slow · makes shadows fragile', 'Scatters acorn-sized snowflakes that slow and weaken everything nearby.'],
+      swarm: ['Bee Swarm Lantern', 'Very fast attacks · income', 'Spark-carrying bees sting nonstop and bring a little honey each wave.'],
+      honeypot: ['Sunny Honey Pot', 'Big income · beam', 'A honey pot full of sunshine. Earns lots of honey and shines a gentle beam.'],
+      sun: ['Tiny Sun', 'Huge beam · huge range', 'A little sun rising over the garden. Its beam melts any armor from far away.'],
+      aurora: ['Aurora', 'Wide slow · big weaken', 'A curtain of night sky that slows every shadow and makes them very fragile.']
+    },
+    enemy: {
+      blot: ['Blot', 'An ordinary inky shadow'], dart: ['Dart', 'Very fast'], shell: ['Shell', 'Armor 5: weak hits barely scratch it'],
+      moth: ['Shade Moth', 'Flies straight over the path'], split: ['Splitter', 'Breaks into three Mites when defeated'], mite: ['Mite', 'A Splitter piece'],
+      mender: ['Mender', 'Heals shadows nearby'], brute: ['Brute', 'A tough mini boss'], lord: ['Shadow Lord', 'Boss: calls minions and shrugs off slows']
+    },
+    chapter: [['Mossy Woods', 'The first night'], ['Mushroom Pass', 'Winged shadows'], ['Brookside Village', 'Two streams'], ['Firefly Marsh', 'The night deepens'], ['Gate of Shadows', 'Land of the Shadow Lord'], ['Dawn Hill', 'Before the morning']],
+    beyond: ['Beyond the Stars {k}', 'The endless night'],
+    map: [['Mossy Trail', 'The first night'], ['Mushroom Pass', 'Winged shadows'], ['Brook Bridge', 'Two paths'], ['Firefly Marsh', 'A winding marsh path'], ['Gate of Shadows', 'The last night']],
+    words: { '이끼': 'Moss', '버섯': 'Mushroom', '개울': 'Brook', '반딧불': 'Firefly', '바위': 'Rock',
+      '오솔길': 'Trail', '굽이길': 'Bend', '산책길': 'Stroll', '언덕길': 'Hill Road', '샛길': 'Byway', '구불길': 'Winding Way', '미로길': 'Maze Path', '먼 길': 'Long Road', '갈림길': 'Crossroads', '두 갈래 길': 'Forked Path',
+      '오늘의 정원': 'Today\'s garden', '챕터 보스': 'Chapter boss', '중간 보스': 'Mid boss' },
+    dmod: { calm: ['Quiet Night', 'No special rule'], hard: ['Tough Shadows', 'Shadows +20% HP'], rich: ['Lush Garden', '+150 starting gold'], thin: ['Faint Light', 'Only 10 heart lights'] },
+    wmod: { gold: ['Golden Shadows', '1.5× gold per defeat, shadows +15% HP'], fog: ['Thick Fog', 'All lantern range −15%, +120 starting gold'], swarm: ['Swarm Night', '1.5× shadows, each with −35% HP'],
+      rush: ['Busy Shadows', 'Shadows +20% speed, +100 starting gold'], bond: ['Buddy Night', 'Buddy pair effects doubled'], glass: ['Glass Lanterns', '5 heart lights, +250 starting gold'] },
+    combo: { steam: ['Frost Flame', 'Ember Sprout sparks briefly slow what they hit (20%).'], icenut: ['Ice Acorn', 'Acorn Cannon blasts are 25% wider.'], focus: ['Focus', 'Sniper range +0.6, Lens range +0.3.'],
+      spotter: ['High Lookout', 'Acorn Cannon damage +20%.'], icelens: ['Ice Lens', 'Sun Lens heats up 40% faster.'], frostpin: ['Frost Needle', 'Sniper hits make shadows take 15% more damage for a moment.'],
+      escort: ['Bee Escort', 'Ember Sprout attack speed +20%.'], sunhoney: ['Sun Honey', 'Honey Hive income +30%.'], bonfire: ['Bonfire', 'Ember Sprouts side by side give each other +3% damage (up to +6%).'] },
+    ability: {
+      spark: [['Sparkle Pop', '15% chance of triple damage'], ['Twin Sparks', 'Hits 2 shadows at once'], ['Quick Wick', 'Attack speed +20%'], ['Scorch', 'Shadows hit take 10% more damage'], ['Triple Sparks', 'Hits 3 shadows at once'], ['Firestorm', '30% chance of triple damage']],
+      mortar: [['Big Acorn', 'Blast area +20%'], ['Cracked Shell', 'Shadows hit take 15% more damage'], ['Heavy Acorn', 'Damage +25%'], ['High Battery', 'Range +0.6'], ['Acorn Rain', 'Blast area +30%'], ['Bullseye', '20% chance of triple damage']],
+      frost: [['Long Winter', 'Slow lasts 0.5s longer'], ['Ice Crack', 'Shadows take 10% more damage'], ['Cold Wind', 'Area +0.4'], ['Cold Snap', 'Slow +10%'], ['Ice Thorns', 'Damage ×2'], ['Shatter', 'Shadows take 15% more damage']],
+      needle: [['Shell Piercer', 'Ignores armor'], ['Weak Spot', '25% chance of triple damage'], ['Far Sight', 'Range +0.8'], ['Bird Hunter', '3× damage to flyers'], ['Twin Needles', 'Hits 2 shadows at once'], ['One Shot', '40% chance of triple damage']],
+      lens: [['Quick Heat', 'Heats up 40% faster'], ['Wide Lens', 'Range +0.4'], ['Dazzle', 'Lit shadows slow by 20%'], ['Ever Warm', 'Starts half heated'], ['Big Lens', 'Range +0.5'], ['Melting Light', 'Lit shadows take 20% more damage']],
+      hive: [['Busy Bees', 'Income +30%'], ['Swift Bees', 'Attack speed +30%'], ['Flower Field', 'Income +40%'], ['Bee Swarm', 'Hits 3 shadows at once'], ['Honey Store', 'Income +50%'], ['Flower Trail', 'Range +0.6']]
+    },
+    branch: [['Wider', 'Range +0.3'], ['Faster', 'Attack speed +15%'], ['Stronger', 'Damage +30%']],
+    titles: ['', 'Shining', 'Radiant', 'Legendary']
+  };
+
+  // ---------------------------------------------------------------- big numbers
+  var KO_U = ['', '만', '억', '조', '경', '해', '자', '양', '구', '간', '정', '재', '극'];
+  var EN_U = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+  function trimNum(v) { return v >= 100 ? String(Math.floor(v)) : v >= 10 ? (Math.floor(v * 10) / 10).toFixed(1).replace(/\.0$/, '') : (Math.floor(v * 100) / 100).toFixed(2).replace(/\.?0+$/, ''); }
+  function sci(n) { var e = Math.floor(Math.log10(n)), m = n / Math.pow(10, e); if (m >= 9.995) { m = 1; e++; } return m.toFixed(2) + 'e' + e; }
+  function num(n, lang) {
+    lang = lang === 'ko' || lang === 'en' ? lang : I.lang;
+    if (typeof n !== 'number' || n !== n) return '0';
+    if (!isFinite(n)) return '∞';
+    var neg = n < 0; n = Math.abs(n);
+    var s;
+    if (n < 10000) s = Math.floor(n).toLocaleString('en-US');
+    else if (lang === 'ko') {
+      var k = Math.floor(Math.log10(n) / 4);
+      s = k < KO_U.length ? trimNum(n / Math.pow(10, 4 * k)) + KO_U[k] : sci(n);
+      if (s.indexOf('e') < 0 && Number(s.replace(/[^\d.]/g, '')) >= 10000 && k + 1 < KO_U.length) s = '1' + KO_U[k + 1];
+    } else {
+      var j = Math.floor(Math.log10(n) / 3);
+      s = j < EN_U.length ? trimNum(n / Math.pow(10, 3 * j)) + EN_U[j] : sci(n);
+      if (s.indexOf('e') < 0 && Number(s.replace(/[^\d.]/g, '')) >= 1000 && j + 1 < EN_U.length) s = '1' + EN_U[j + 1];
+    }
+    return (neg ? '-' : '') + s;
+  }
+
+  // ---------------------------------------------------------------- the API
+  function fill(s, v) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? v[k] : m; }); }
+  var I = {
+    KEY: KEY, LANGS: LANGS, S: S, EN: EN, detect: detect, num: num,
+    lang: stored() || detect(browserLangs()),
+    set: function (l) {
+      if (LANGS.indexOf(l) < 0) return I.lang;
+      I.lang = l;
+      try { root.localStorage && root.localStorage.setItem(KEY, l); } catch (e) { /* private mode */ }
+      return l;
+    },
+    t: function (key, v) { var d = S[I.lang] || S.ko; return fill(d[key] != null ? d[key] : (S.ko[key] != null ? S.ko[key] : key), v); },
+    has: function (key, lang) { return S[lang || I.lang][key] != null; },
+    // names of game things in the current language
+    tower: function (id) {
+      var d = root.LG && root.LG.TOWERS[id];
+      if (I.lang === 'en' && EN.tower[id]) return { name: EN.tower[id][0], role: EN.tower[id][1], desc: EN.tower[id][2] };
+      return d ? { name: d.name, role: d.role, desc: d.desc } : { name: id, role: '', desc: '' };
+    },
+    enemy: function (id) {
+      var d = root.LG && root.LG.ENEMIES[id];
+      if (I.lang === 'en' && EN.enemy[id]) return { name: EN.enemy[id][0], desc: EN.enemy[id][1] };
+      return d ? { name: d.name, desc: d.desc } : { name: id, desc: '' };
+    },
+    chapter: function (c) {
+      var LG = root.LG, d = LG.chapterDef ? LG.chapterDef(c) : LG.CHAPTERS[c - 1];
+      if (I.lang !== 'en') return { name: d.name, sub: d.sub };
+      if (c <= EN.chapter.length) return { name: EN.chapter[c - 1][0], sub: EN.chapter[c - 1][1] };
+      return { name: fill(EN.beyond[0], { k: num(c - EN.chapter.length) }), sub: EN.beyond[1] };
+    },
+    word: function (ko) { if (I.lang !== 'en') return ko; return EN.words[ko] || ko; },
+    map: function (id) {
+      var LG = root.LG, m = LG.getMap(id);
+      if (!m) return { name: '', sub: '' };
+      if (I.lang !== 'en') return { name: m.name, sub: m.sub };
+      if (typeof id === 'number' && EN.map[id]) return { name: EN.map[id][0], sub: EN.map[id][1] };
+      var name = m.name.split(' '), first = name.shift();
+      var en = I.word(first) + ' ' + I.word(name.join(' '));
+      var sub = m.stage ? (EN.words[m.sub] || I.chapter(m.chapter).name) : I.word(m.sub);
+      return { name: en, sub: sub };
+    },
+    dmod: function (mod) { return I.lang === 'en' && EN.dmod[mod.id] ? { name: EN.dmod[mod.id][0], desc: EN.dmod[mod.id][1] } : { name: mod.name, desc: mod.desc || '' }; },
+    wmod: function (mod) { return I.lang === 'en' && EN.wmod[mod.id] ? { name: EN.wmod[mod.id][0], desc: EN.wmod[mod.id][1] } : { name: mod.name, desc: mod.desc || '' }; },
+    combo: function (c) { return I.lang === 'en' && EN.combo[c.id] ? { name: EN.combo[c.id][0], desc: EN.combo[c.id][1] } : { name: c.name, desc: c.desc }; },
+    ability: function (type, i) { var a = root.LG.KUP_ABIL[type][i]; return I.lang === 'en' ? { name: EN.ability[type][i][0], desc: EN.ability[type][i][1] } : { name: a[0], desc: a[1] }; },
+    abilityByName: function (type, ko) { var L = root.LG.KUP_ABIL[type]; for (var i = 0; i < L.length; i++) if (L[i][0] === ko) return I.ability(type, i); return { name: ko, desc: '' }; },
+    branch: function (i) { var b = root.LG.KUP_BRANCH[i]; return I.lang === 'en' ? { name: EN.branch[i][0], desc: EN.branch[i][1] } : { name: b[0], desc: b[1] }; },
+    title: function (L) {
+      var s = Math.floor(L / 50);
+      if (s) return '★' + num(s) + ' ';
+      var i = Math.min(3, Math.floor(L / 10));
+      return I.lang === 'en' ? (EN.titles[i] ? EN.titles[i] + ' ' : '') : (root.LG.KUP_TITLES ? (root.LG.KUP_TITLES[i] ? root.LG.KUP_TITLES[i] + ' ' : '') : '');
+    },
+    stage: function (id) { var o = root.LG.stageOf(id); return o ? num(o.chapter) + '-' + o.n : ''; },
+    day: function (day) { var m = Math.floor(day / 100) % 100, d = day % 100; return fill(I.t('day.label'), { m: m, d: d, mon: MONTHS[m - 1] }); },
+    week: function (wk) { return fill(I.t('week.label'), { y: Math.floor(wk / 100), w: wk % 100 }); },
+    // fills [data-i18n] text, [data-i18n-aria] labels and [data-i18n-ph] placeholders
+    apply: function (doc) {
+      doc = doc || root.document; if (!doc) return;
+      doc.documentElement.setAttribute('lang', I.lang);
+      Array.prototype.forEach.call(doc.querySelectorAll('[data-i18n]'), function (e) { e.innerHTML = I.t(e.getAttribute('data-i18n'), { v: e.getAttribute('data-v') || '' }); });
+      Array.prototype.forEach.call(doc.querySelectorAll('[data-i18n-aria]'), function (e) { e.setAttribute('aria-label', I.t(e.getAttribute('data-i18n-aria'))); });
+      Array.prototype.forEach.call(doc.querySelectorAll('[data-i18n-ph]'), function (e) { e.setAttribute('placeholder', I.t(e.getAttribute('data-i18n-ph'))); });
+      doc.title = I.lang === 'en' ? 'Lantern Garden · 등불 정원' : '등불 정원 · Lantern Garden';
+      var md = doc.querySelector('meta[name="description"]'); if (md) md.setAttribute('content', I.t('app.desc'));
+    }
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = I;
+  else root.LGI = I;
+})(typeof window !== 'undefined' ? window : this);

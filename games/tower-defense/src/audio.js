@@ -46,9 +46,19 @@
     clear: function () { [523, 659, 784].forEach(function (f, i) { tone(f, f, 0.18, 'triangle', 0.12, i * 0.08); }); },
     win: function () { [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, f, 0.22, 'triangle', 0.14, i * 0.11); }); },
     lose: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, f * 0.98, 0.3, 'triangle', 0.14, i * 0.18); }); },
-    tap: function () { tone(700, 700, 0.03, 'sine', 0.05); }
+    tap: function () { tone(700, 700, 0.03, 'sine', 0.05); },
+    // a summon pops like an egg; better stars ring higher and longer
+    summon: function (g) { g = Math.min(6, g || 1); noise(0.05, 2500, 0.06); [0, 1, 2].slice(0, Math.min(3, g)).forEach(function (k) { var f = 600 * Math.pow(1.25, k + g - 1); tone(f, f * 1.02, 0.1 + g * 0.02, 'triangle', 0.1, 0.04 + k * 0.06); }); },
+    merge: function (g) { var f = 440 * Math.pow(2, Math.min(24, (g || 2) * 2) / 12); tone(f * 0.5, f, 0.12, 'sine', 0.14); tone(f, f * 1.5, 0.16, 'triangle', 0.1, 0.08); },
+    // every upgrade climbs one step of a pentatonic scale; the scale climbs forever by wrapping each two octaves
+    kup: function (lvl) {
+      var SC = [0, 2, 4, 7, 9], n = Math.max(0, (lvl || 1) - 1) % 10, f = 392 * Math.pow(2, (Math.floor(n / 5) * 12 + SC[n % 5]) / 12);
+      tone(f, f * 1.01, 0.12, 'triangle', 0.13); tone(f * 2, f * 2.02, 0.1, 'sine', 0.05, 0.04);
+      if (lvl % 5 === 0) [1.25, 1.5, 2].forEach(function (m, i) { tone(f * m, f * m, 0.18, 'triangle', 0.1, 0.1 + i * 0.07); });
+    },
+    great: function () { [1047, 1319, 1568, 2093].forEach(function (f, i) { tone(f, f * 1.01, 0.14, 'triangle', 0.09, 0.12 + i * 0.05); }); noise(0.2, 5000, 0.04, 0.1); }
   };
-  var GAP = { crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
+  var GAP = { kup: 0.04, summon: 0.04, crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
   var Audio = {
     get on() { return on; },
     set: function (v) {

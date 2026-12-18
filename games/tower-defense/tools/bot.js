@@ -68,6 +68,18 @@ function makeBot(st, skill, rnd) {
     return n ? h / n : 40;
   }
   function act() {
+    // adventure: set the carried lanterns down first (they are free)
+    let bg = 40;
+    while (st.bag && st.bag.length && bg-- > 0) {
+      const it = st.bag[0], airW = hasFlyersSoon(st) ? 1.6 : 0.4;
+      let best = null, bv = -1;
+      for (const [x, y] of tiles) {
+        if (LG.towerAt(st, x, y)) continue;
+        const v = valueOf(it.t, it.l, x, y, airW) * (skill === 'casual' ? 0.5 + rnd() : 1);
+        if (v > bv) { bv = v; best = [x, y]; }
+      }
+      if (!best || !LG.build(st, it.t, best[0], best[1]).ok) break;
+    }
     let guard = 20;
     while (guard-- > 0) {
       const airW = hasFlyersSoon(st) ? 1.6 : 0.4;
@@ -116,12 +128,103 @@ function makeBot(st, skill, rnd) {
   return { act };
 }
 
+
+// rules 4: lanterns come at random. Merge what merges, set the rest on the best free tiles, then spend
+// gold on more summons or on a kind's upgrade, whichever buys more power.
+function makeBot4(st, skill, rnd) {
+  const cov = coverage(st.map);
+  const tiles = [];
+  for (let y = 0; y < LG.ROWS; y++) for (let x = 0; x < LG.COLS; x++) if (LG.isBuildable(st.map, x, y)) tiles.push([x, y]);
+  const covCache = {};
+  function covAt(r, x, y) { const k = r.toFixed(2) + ':' + x + ',' + y; return covCache[k] || (covCache[k] = cov(x, y, r)); }
+  function tileValue(type, g, x, y, airW) {
+    const def = LG.TOWERS[type], lv = LG.gradeLv(st, { type, g, lvl: Math.min(g, 3) - 1 }), c = covAt(lv.range, x, y);
+    return (def.ground ? c.g : 0) + c.a * airW * (def.air ? (type === 'needle' ? 2 : 1) : 0.6);
+  }
+  function airW() { return hasFlyersSoon(st) ? 1.6 : 0.5; }
+  function bestTile(type, g) {
+    let best = null, bv = -1; const aw = airW();
+    for (const [x, y] of tiles) {
+      if (LG.towerAt(st, x, y)) continue;
+      const v = tileValue(type, g, x, y, aw) * (skill === 'casual' ? 0.4 + rnd() * 1.2 : 1);
+      if (v > bv) { bv = v; best = [x, y, v]; }
+    }
+    return best;
+  }
+  function baseShare(type, out, w) {
+    const d = LG.TOWERS[type];
+    if (!d.special) { out[type] = (out[type] || 0) + w; return; }
+    baseShare(d.from[0], out, w / 2); baseShare(d.from[1], out, w / 2);
+  }
+  function mergeBoard() {
+    let guard = 30;
+    while (guard-- > 0) {
+      let pick = null;
+      const T = st.towers;
+      for (let i = 0; i < T.length && !pick; i++) for (let j = i + 1; j < T.length; j++) {
+        const r = LG.mergeResult({ t: T[i].type, g: T[i].g }, { t: T[j].type, g: T[j].g });
+        if (!r) continue;
+        if (skill === 'casual' && rnd() < 0.4) continue;
+        const aw = airW(), vi = tileValue(r.t, r.g, T[i].x, T[i].y, aw), vj = tileValue(r.t, r.g, T[j].x, T[j].y, aw);
+        pick = vi >= vj ? [T[j], T[i]] : [T[i], T[j]];
+        break;
+      }
+      if (!pick) return;
+      if (!LG.move(st, pick[0].id, pick[1].x, pick[1].y).ok) return;
+    }
+  }
+  function placeHand() {
+    let guard = 20;
+    while (st.hand.length && guard-- > 0) {
+      let hi = 0;
+      st.hand.forEach((it, i) => { if (it.g > st.hand[hi].g) hi = i; });
+      const it = st.hand[hi];
+      const ts = LG.mergeTargets(st, it).filter(t => skill !== 'casual' || rnd() < 0.7);
+      if (ts.length) {
+        const aw = airW();
+        ts.sort((a, b) => tileValue(it.t, it.g, b.x, b.y, aw) - tileValue(it.t, it.g, a.x, a.y, aw));
+        if (LG.place(st, hi, ts[0].x, ts[0].y).ok) continue;
+      }
+      const b = bestTile(it.t, it.g);
+      if (!b || !LG.place(st, hi, b[0], b[1]).ok) return;
+    }
+  }
+  function spend() {
+    let guard = 40;
+    while (guard-- > 0) {
+      const sc = LG.summonCost(st), canS = st.hand.length < LG.HAND_MAX;
+      const share = {};
+      st.towers.forEach(t => baseShare(t.type, share, Math.pow(2.1, t.g - 1)));
+      let bestK = null, bkv = 0;
+      for (const type of LG.TOWER_ORDER) {
+        if (!share[type]) continue;
+        const L = st.kup[type] || 0, c = LG.kupCost(st, type);
+        // milestones (abilities) are worth a little extra
+        const v = share[type] * (LG.kupPow(L + 1) / LG.kupPow(L) - 1 + ((L + 1) % 5 === 0 && L < 30 ? 0.15 : 0)) / c;
+        if (v > bkv) { bkv = v; bestK = type; }
+      }
+      const sv = canS ? 1.1 / sc : 0;
+      let doSummon;
+      if (skill === 'casual') doSummon = canS && (rnd() < 0.75 || !bestK);
+      else doSummon = sv >= bkv;
+      if (doSummon) { if (st.gold < sc || !LG.summon(st).ok) return; placeHand(); mergeBoard(); }
+      else if (bestK) { if (st.gold < LG.kupCost(st, bestK) || !LG.kindUpgrade(st, bestK).ok) return; }
+      else return;
+    }
+  }
+  function picks() {
+    for (const type of LG.TOWER_ORDER) while (LG.kupPicks(st, type) > 0) LG.pickBranch(st, type, skill === 'casual' ? Math.floor(rnd() * 3) : 2);
+  }
+  function act() { picks(); placeHand(); mergeBoard(); spend(); picks(); }
+  return { act };
+}
+
 function playGame(mapIdx, seed, skill, opts) {
   opts = opts || {};
   let s = seed >>> 0;
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const st = opts.state || LG.createGame(mapIdx, { seed, endless: opts.endless, towers: opts.towers });
-  const bot = makeBot(st, skill, rnd);
+  const bot = st.rules >= 4 ? makeBot4(st, skill, rnd) : makeBot(st, skill, rnd);
   let t = 0, lastAct = 0;
   const maxT = opts.endless ? 60 * 60 : 60 * 40;
   while (!st.result && t < maxT) {

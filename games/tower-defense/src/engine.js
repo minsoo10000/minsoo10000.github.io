@@ -5,7 +5,7 @@
   'use strict';
 
   var COLS = 9, ROWS = 14;
-  var TUNE = { hp: 1, g1: 0.075, g2: 0.003 };
+  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1 };
   // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
@@ -90,6 +90,93 @@
     }
   };
   var TOWER_ORDER = ['spark', 'mortar', 'frost', 'needle', 'lens', 'hive'];
+  // how each lantern attacks (the six first lanterns keep their own code paths)
+  var KIND = { spark: 'shot', mortar: 'arc', frost: 'pulse', needle: 'shot', lens: 'beam', hive: 'shot' };
+
+  // ---------------------------------------------------------------- rules 4: lanterns come at random
+  // A summon gives a random lantern (star 1) into the hand. Two of the same lantern and star become one
+  // lantern a star higher, with no top star. Some pairs of different lanterns at the same star make a
+  // special lantern (a recipe); specials merge and craft further. Each kind of lantern can be made
+  // stronger with gold without end, and the garden's own growth (shards) carries between adventures.
+  var SPECIALS = {
+    ember: { name: '서리 불씨', role: '빠른 공격 · 맞으면 느려짐', air: true, ground: true, color: '#9fe3ff', target: 'first', kind: 'shot', shot: 'spark', look: 'spark', tint: '#8fd8ff',
+      desc: '얼음 기운이 서린 불씨. 맞은 적이 잠깐 느려져요.',
+      levels: [{ cost: 0, dmg: 13, rate: 0.44, range: 2.6, chill: 0.3 }, { cost: 0, dmg: 24, rate: 0.38, range: 2.8, chill: 0.35 }, { cost: 0, dmg: 44, rate: 0.32, range: 3.0, chill: 0.4 }] },
+    meteor: { name: '별똥 포', role: '먼 범위 공격 · 지상만', air: false, ground: true, color: '#ffb070', target: 'first', kind: 'arc', look: 'mortar', tint: '#f4f1a8',
+      desc: '저격탑의 눈으로 멀리 있는 무리에 별똥을 떨어뜨려요.',
+      levels: [{ cost: 0, dmg: 50, rate: 1.7, range: 3.8, splash: 1.0 }, { cost: 0, dmg: 95, rate: 1.6, range: 4.1, splash: 1.1 }, { cost: 0, dmg: 175, rate: 1.45, range: 4.4, splash: 1.25 }] },
+    prism: { name: '무지개 렌즈', role: '갑옷 무시 광선 · 긴 사거리', air: true, ground: true, color: '#e6b3ff', target: 'strong', kind: 'beam', look: 'lens', tint: '#d8a8ff',
+      desc: '빛을 일곱 갈래로 모아 강한 적을 오래, 멀리서 비춰요.',
+      levels: [{ cost: 0, dpsMin: 16, dpsMax: 100, ramp: 1.4, range: 3.4 }, { cost: 0, dpsMin: 28, dpsMax: 170, ramp: 1.3, range: 3.7 }, { cost: 0, dpsMin: 48, dpsMax: 300, ramp: 1.2, range: 4.0 }] },
+    blizzard: { name: '눈보라 꽃', role: '강한 둔화 · 더 아프게', air: true, ground: true, color: '#cfefff', target: 'first', kind: 'pulse', look: 'frost', tint: '#c98b4f',
+      desc: '도토리만 한 눈송이를 흩뿌려 주변 적을 크게 늦추고 약하게 만들어요.',
+      levels: [{ cost: 0, dmg: 10, rate: 1.0, range: 2.3, slow: 0.45, slowDur: 1.8, brittle: 0.15 }, { cost: 0, dmg: 18, rate: 0.95, range: 2.5, slow: 0.5, slowDur: 1.9, brittle: 0.2 }, { cost: 0, dmg: 30, rate: 0.9, range: 2.8, slow: 0.55, slowDur: 2.0, brittle: 0.25 }] },
+    swarm: { name: '벌떼 등불', role: '아주 빠른 공격 · 수입', air: true, ground: true, color: '#ffd84a', target: 'close', kind: 'shot', shot: 'hive', look: 'hive', tint: '#ffb347',
+      desc: '불씨를 문 벌떼가 쉴 새 없이 쏘고, 웨이브마다 꿀도 조금 벌어요.',
+      levels: [{ cost: 0, dmg: 9, rate: 0.3, range: 2.2, income: 10 }, { cost: 0, dmg: 17, rate: 0.27, range: 2.4, income: 18 }, { cost: 0, dmg: 30, rate: 0.24, range: 2.6, income: 30 }] },
+    honeypot: { name: '햇살 꿀단지', role: '큰 수입 · 광선', air: true, ground: true, color: '#ffc83a', target: 'first', kind: 'beam', look: 'hive', tint: '#ffe066',
+      desc: '햇살을 머금은 꿀단지. 웨이브마다 꿀을 많이 벌고 약한 광선도 쏴요.',
+      levels: [{ cost: 0, dpsMin: 8, dpsMax: 50, ramp: 1.6, range: 2.6, income: 22 }, { cost: 0, dpsMin: 14, dpsMax: 90, ramp: 1.5, range: 2.8, income: 40 }, { cost: 0, dpsMin: 24, dpsMax: 160, ramp: 1.4, range: 3.0, income: 65 }] },
+    sun: { name: '작은 해님', role: '아주 강한 광선 · 아주 긴 사거리', air: true, ground: true, color: '#ffef9a', target: 'strong', kind: 'beam', look: 'lens', tint: '#ff9a3c',
+      desc: '정원에 뜬 작은 해. 어떤 갑옷도 녹이는 광선을 멀리까지 쏴요.',
+      levels: [{ cost: 0, dpsMin: 40, dpsMax: 260, ramp: 1.0, range: 4.4 }, { cost: 0, dpsMin: 70, dpsMax: 450, ramp: 0.9, range: 4.7 }, { cost: 0, dpsMin: 120, dpsMax: 780, ramp: 0.8, range: 5.0 }] },
+    aurora: { name: '오로라', role: '넓은 둔화 · 큰 약화', air: true, ground: true, color: '#9cffd8', target: 'first', kind: 'pulse', look: 'frost', tint: '#9cffd8',
+      desc: '밤하늘의 커튼이 넓게 내려와 모든 적을 늦추고 아주 약하게 만들어요.',
+      levels: [{ cost: 0, dmg: 30, rate: 0.8, range: 3.0, slow: 0.55, slowDur: 2.0, brittle: 0.3 }, { cost: 0, dmg: 55, rate: 0.75, range: 3.2, slow: 0.6, slowDur: 2.1, brittle: 0.35 }, { cost: 0, dmg: 95, rate: 0.7, range: 3.5, slow: 0.6, slowDur: 2.2, brittle: 0.4 }] }
+  };
+  var SPECIAL_ORDER = ['ember', 'meteor', 'prism', 'blizzard', 'swarm', 'honeypot', 'sun', 'aurora'];
+  SPECIAL_ORDER.forEach(function (k) { var d = SPECIALS[k]; d.special = true; TOWERS[k] = d; KIND[k] = d.kind; });
+  var RECIPES = [
+    { id: 'r-ember', gate: 0, a: 'spark', b: 'frost', out: 'ember' },
+    { id: 'r-meteor', gate: 0, a: 'mortar', b: 'needle', out: 'meteor' },
+    { id: 'r-prism', gate: 5, a: 'lens', b: 'needle', out: 'prism' },
+    { id: 'r-blizzard', gate: 5, a: 'frost', b: 'mortar', out: 'blizzard' },
+    { id: 'r-swarm', gate: 0, a: 'spark', b: 'hive', out: 'swarm' },
+    { id: 'r-honeypot', gate: 5, a: 'lens', b: 'hive', out: 'honeypot' },
+    { id: 'r-sun', gate: 20, a: 'meteor', b: 'prism', out: 'sun' },
+    { id: 'r-aurora', gate: 15, a: 'blizzard', b: 'ember', out: 'aurora' }
+  ];
+  var RECIPE_BY_ID = {}; RECIPES.forEach(function (r) { RECIPE_BY_ID[r.id] = r; SPECIALS[r.out].from = [r.a, r.b]; });
+  var GRADE_MUL = 2.2;            // power per star past the third
+
+  // Upgrades per kind never end. Every level is +12% power; every 5th level is a milestone that opens a
+  // new ability (to Lv30), then +10% more power each; every 10th level offers a pick of 3; every 50th
+  // level is a star title (power x1.5). Sometimes an upgrade is a great success (+2 levels).
+  var KUP_ABIL = {
+    spark: [['불꽃 튀김', '15% 확률로 3배 피해', { crit: 0.15 }], ['두 갈래 불씨', '적 2마리를 함께 쏴요', { multi: 1 }], ['빠른 심지', '공격 속도 +20%', { rate: 1.2 }], ['그을림', '맞은 적이 10% 더 아프게 맞아요', { brit: 0.1 }], ['세 갈래 불씨', '적 3마리를 함께 쏴요', { multi: 2 }], ['불꽃 폭풍', '30% 확률로 3배 피해', { crit: 0.3 }]],
+    mortar: [['큰 도토리', '터지는 범위 +20%', { splash: 1.2 }], ['금 가는 껍질', '맞은 적이 15% 더 아프게 맞아요', { brit: 0.15 }], ['무거운 도토리', '피해 +25%', { dmg: 1.25 }], ['높은 포대', '사거리 +0.6', { range: 0.6 }], ['도토리 비', '터지는 범위 +30%', { splash: 1.3 }], ['명중', '20% 확률로 3배 피해', { crit: 0.2 }]],
+    frost: [['긴 겨울', '둔화가 0.5초 더 가요', { slowDur: 0.5 }], ['얼음 금', '맞은 적이 10% 더 아프게 맞아요', { brittle: 0.1 }], ['찬 바람', '범위 +0.4', { range: 0.4 }], ['한파', '둔화 +10%', { slow: 0.1 }], ['얼음 가시', '피해 2배', { dmg: 2 }], ['깨지는 얼음', '15% 더 아프게 맞아요', { brittle: 0.15 }]],
+    needle: [['껍질 뚫기', '갑옷을 무시해요', { pierce: 1 }], ['급소', '25% 확률로 3배 피해', { crit: 0.25 }], ['먼 시야', '사거리 +0.8', { range: 0.8 }], ['새 사냥', '나는 적에게 3배', { airMul: 3 }], ['쌍 바늘', '적 2마리를 함께 쏴요', { multi: 1 }], ['한 방', '40% 확률로 3배 피해', { crit: 0.4 }]],
+    lens: [['빠른 달굼', '40% 더 빨리 뜨거워져요', { ramp: 0.6 }], ['넓은 렌즈', '사거리 +0.4', { range: 0.4 }], ['눈부심', '비춘 적이 20% 느려져요', { chill: 0.2 }], ['식지 않는 빛', '처음부터 반쯤 뜨거워요', { warm: 0.5 }], ['큰 렌즈', '사거리 +0.5', { range: 0.5 }], ['녹이는 빛', '비춘 적이 20% 더 아프게 맞아요', { brit: 0.2 }]],
+    hive: [['부지런한 벌', '수입 +30%', { income: 1.3 }], ['날쌘 벌', '공격 속도 +30%', { rate: 1.3 }], ['꽃밭', '수입 +40%', { income: 1.4 }], ['벌떼', '적 3마리를 함께 쏴요', { multi: 2 }], ['꿀 창고', '수입 +50%', { income: 1.5 }], ['넓은 꽃길', '사거리 +0.6', { range: 0.6 }]]
+  };
+  var KUP_BRANCH = [['넓게', '사거리 +0.3', { range: 0.3 }], ['빠르게', '공격 속도 +15%', { rate: 1.15 }], ['강하게', '피해 +30%', { dmg: 1.3 }]];
+  var KUP_TITLES = ['', '빛나는', '눈부신', '전설의'];
+  // power from a kind's level (not counting abilities)
+  function kupPow(L) { return (1 + 0.12 * L) * Math.pow(1.1, Math.max(0, Math.floor((L - 30) / 5))) * Math.pow(1.5, Math.floor(L / 50)); }
+  function kupStar(L) { return Math.floor(L / 50); }
+  function kupTitle(L) { var s = kupStar(L); return s ? '★' + s + ' ' : KUP_TITLES[Math.min(3, Math.floor(L / 10))]; }
+  // the milestone this level reached (5, 10, ...), or 0
+  function kupMilestone(L) { return L > 0 && L % 5 === 0 ? L : 0; }
+  function nextMilestone(L) { return (Math.floor(L / 5) + 1) * 5; }
+  function applyMod(o, m) {
+    for (var k in m) {
+      var v = m[k];
+      if (k === 'dmg') { if (o.dmg != null) o.dmg *= v; if (o.dpsMax != null) { o.dpsMin *= v; o.dpsMax *= v; } }
+      else if (k === 'rate') { if (o.rate) o.rate /= v; }
+      else if (k === 'range') o.range += v;
+      else if (k === 'splash') { if (o.splash) o.splash *= v; }
+      else if (k === 'income') { if (o.income) o.income = Math.round(o.income * v); }
+      else if (k === 'ramp') { if (o.ramp) o.ramp *= v; }
+      else if (k === 'slow') { if (o.slow != null) o.slow = Math.min(0.75, o.slow + v); }
+      else if (k === 'slowDur') { if (o.slowDur) o.slowDur += v; }
+      else if (k === 'brittle') { if (o.slow != null) o.brittle = (o.brittle || 0) + v; }
+      else if (k === 'crit' || k === 'chill' || k === 'brit' || k === 'warm') o[k] = Math.max(o[k] || 0, v);
+      else if (k === 'multi') o.multi = Math.max(o.multi || 0, v);
+      else if (k === 'pierce') o.pierce = 1;
+      else if (k === 'airMul') o.airMul = Math.max(o.airMul || 1, v);
+    }
+  }
 
   // ---------------------------------------------------------------- combos (rules 2+)
   // Two towers on neighbouring tiles (diagonals count) link up. Each combo changes one or both towers.
@@ -481,10 +568,139 @@
     var f = Math.pow(len / 30, 0.5) * Math.pow(s.near / 52, 0.3);
     return Math.round(1.5 * Math.max(0.85, Math.min(1.2, f)) * 100) / 100;
   }
-  var genCache = {};
+  // ---------------------------------------------------------------- campaign stages
+  // 6 chapters x 10 stages. In chapters 1-5 the first stage is the hand-made map of the same name
+  // (its id stays the number 0-4, so old saves keep their stars and towers). The other stages are
+  // made from their id ('s<chapter>-<stage>') with the same map maker as today's challenge, so they
+  // are the same on every device and never change (a test freezes every stage).
+  var CHAPTERS = [
+    { name: '이끼 숲', sub: '첫 번째 밤', theme: 0, hp: 1.45, gold: 210, pool: 'bds', mid: '', boss: 'X1' },
+    { name: '버섯 고개', sub: '날개 달린 그림자', theme: 1, hp: 1.7, gold: 230, pool: 'bdsmp', mid: 'X1', boss: 'X1 p4' },
+    { name: '개울 마을', sub: '두 갈래 물길', theme: 2, hp: 1.8, gold: 250, pool: 'bdsmph', mid: 'X1', boss: 'X2 h3' },
+    { name: '반딧불 늪', sub: '깊어지는 밤', theme: 3, hp: 1.9, gold: 270, pool: 'bdsmph', mid: 'X1', boss: 'L1' },
+    { name: '어둠의 문', sub: '어둠군주의 땅', theme: 4, hp: 1.6, gold: 300, pool: 'bdsmph', mid: 'X2', boss: 'L1 X1' },
+    { name: '새벽 언덕', sub: '아침이 오기 전', theme: -1, hp: 1.7, gold: 320, pool: 'bdsmph', mid: 'L1', boss: 'L2' }
+  ];
+  var STAGE_N = 10;
+  // shadow HP for each made stage, found once with tools/calibrate-stages.js (the good bot wins 8 of 8,
+  // the casual bot most tries). Frozen here so a stage never gets harder after people have played it.
+  var STAGE_HP = {
+    's1-2': 1.31, 's1-3': 1.78, 's1-4': 1.52, 's1-5': 1.87, 's1-6': 1.61, 's1-7': 1.42, 's1-8': 1.53, 's1-9': 1.73, 's1-10': 2,
+    's2-2': 1.58, 's2-3': 1.82, 's2-4': 1.82, 's2-5': 1.69, 's2-6': 1.83, 's2-7': 2.09, 's2-8': 1.88, 's2-9': 1.86, 's2-10': 1.88,
+    's3-2': 1.5, 's3-3': 1.56, 's3-4': 2, 's3-5': 1.88, 's3-6': 2.06, 's3-7': 1.75, 's3-8': 2.22, 's3-9': 1.79, 's3-10': 2.12,
+    's4-2': 1.61, 's4-3': 2.12, 's4-4': 1.8, 's4-5': 1.52, 's4-6': 2.12, 's4-7': 1.88, 's4-8': 2.27, 's4-9': 1.85, 's4-10': 2.43,
+    's5-2': 1.38, 's5-3': 1.48, 's5-4': 2.02, 's5-5': 1.55, 's5-6': 2.05, 's5-7': 1.55, 's5-8': 1.96, 's5-9': 1.91, 's5-10': 2.02,
+    's6-1': 1.8, 's6-2': 1.68, 's6-3': 1.48, 's6-4': 2.14, 's6-5': 1.69, 's6-6': 2.14, 's6-7': 2.09, 's6-8': 2.12, 's6-9': 1.85,
+    's6-10': 1.21
+  };
+  var STAGE_WORDS = { single: ['굽이길', '산책길', '언덕길', '샛길'], long: ['구불길', '미로길', '먼 길'], fork: ['갈림길', '두 갈래 길'] };
+  var STAGES = [];
+  CHAPTERS.forEach(function (ch, ci) {
+    for (var k = 1; k <= STAGE_N; k++) STAGES.push(k === 1 && ci < MAPS.length ? ci : 's' + (ci + 1) + '-' + k);
+  });
+  // Past the sixth chapter the night goes on: chapters 7, 8, ... are made the same way and never end.
+  var MAX_CHAPTER = 1e12;          // no end in practice
+  function chapterDef(c) {
+    if (c <= CHAPTERS.length) return CHAPTERS[c - 1];
+    var k = c - CHAPTERS.length;
+    return { name: '별빛 너머 ' + k, sub: '끝없는 밤', theme: -1, hp: 1.7, gold: 320, pool: 'bdsmph', mid: 'L1', boss: 'L' + Math.min(4, 1 + Math.floor(k / 3)) + ' X' + Math.min(3, 1 + Math.floor(k / 4)), endless: true };
+  }
+  function stageIndex(id) {
+    if (typeof id === 'number') return id >= 0 && id < MAPS.length && id === Math.floor(id) ? id * STAGE_N : -1;
+    var mm = /^s(\d{1,13})-(\d{1,2})$/.exec(String(id));
+    if (!mm) return -1;
+    var c = +mm[1], k = +mm[2];
+    if (c < 1 || c > MAX_CHAPTER || k < 1 || k > STAGE_N || String(c) !== mm[1] || String(k) !== mm[2]) return -1;
+    if (k === 1 && c <= MAPS.length) return -1;   // the first stage of chapters 1-5 is a hand-made map
+    return (c - 1) * STAGE_N + k - 1;
+  }
+  function stageAt(i) {
+    if (i < 0) return null;
+    if (i < STAGES.length) return STAGES[i];
+    return 's' + (Math.floor(i / STAGE_N) + 1) + '-' + (i % STAGE_N + 1);
+  }
+  // { chapter, n: 1-10, index } or null for maps outside the campaign (today's map)
+  function stageOf(id) {
+    var i = stageIndex(id);
+    return i < 0 ? null : { chapter: Math.floor(i / STAGE_N) + 1, n: i % STAGE_N + 1, index: i, endless: i >= STAGES.length };
+  }
+  function chapterTowers(c) {
+    if (c > MAPS.length) c = MAPS.length;
+    var m = MAPS[Math.min(c, MAPS.length) - 1], t = m.towers.slice();
+    if (m.unlock) t.push(m.unlock);
+    return TOWER_ORDER.filter(function (x) { return t.indexOf(x) >= 0; });
+  }
+  var UNIT = { b: 1, d: 0.8, s: 2.4, m: 1.2, p: 2, h: 3 };
+  function stageWaves(st, c, k) {
+    var ch = chapterDef(c), pool = ch.pool.split(''), n = 5 + Math.ceil(k / 2) + Math.floor((Math.min(c, 9) - 1) / 2), out = [];
+    for (var i = 1; i <= n; i++) {
+      var budget = (6 + 2.3 * i) * (1 + 0.12 * (c - 1)) * (1 + 0.03 * (k - 2));
+      var groups = i <= 2 ? 1 : i >= n - 1 ? 3 : 2, used = {}, toks = [];
+      // the first two waves of a stage stay light: no armour, splitters or healers
+      var pool2 = i <= 2 ? pool.filter(function (t) { return t === 'b' || t === 'd' || t === 'm'; }) : pool;
+      for (var g = 0; g < groups; g++) {
+        var t = pickOf(st, pool2), guard = 0;
+        while (used[t] && guard++ < 8) t = pickOf(st, pool2);
+        if (used[t]) continue;
+        used[t] = 1;
+        toks.push(t + Math.max(2, Math.round(budget / groups / UNIT[t])));
+      }
+      if (i === n && k === STAGE_N && ch.boss) toks = [ch.boss].concat(toks.slice(0, 2));
+      else if (i === n && k === 5 && ch.mid) toks = [ch.mid].concat(toks.slice(0, 2));
+      out.push(toks.join(' '));
+    }
+    return out;
+  }
+  function genStage(id) {
+    var mm = /^s(\d{1,13})-(\d{1,2})$/.exec(id), c = +mm[1], k = +mm[2], ch = chapterDef(c);
+    var st = { rng: hashSeed('stage:' + id) }, m = null, stats = null, tries = 0;
+    for (; tries < 60; tries++) {
+      var lay = genLayout(st);
+      if (!lay) continue;
+      var theme = ch.theme >= 0 ? GEN_THEMES[ch.theme] : pickOf(st, GEN_THEMES);
+      m = { paths: lay.paths, deco: genDeco(st, lay.paths, theme, lay.goal), theme: theme };
+      stats = genStats(m);
+      if (genOk(m, stats)) break;
+      m = null;
+    }
+    if (!m) { // not expected: the stage test checks every stage passes
+      m = { paths: [[[1, -1], [1, 3], [7, 3], [7, 7], [1, 7], [1, 11], [4, 11], [4, 12]]], deco: [], theme: GEN_THEMES[0] };
+      stats = genStats(m);
+    }
+    var long = Math.max.apply(null, stats.lens);
+    var kind = m.paths.length > 1 ? 'fork' : long >= 36 ? 'long' : 'single';
+    var ws = { rng: hashSeed('stage-waves:' + id) };
+    return {
+      id: id, name: m.theme.name + ' ' + pickOf(st, STAGE_WORDS[kind]), sub: k === STAGE_N ? '챕터 보스' : k === 5 && ch.mid ? '중간 보스' : ch.name,
+      gen: true, stage: true, chapter: c, n: k, tint: m.theme.tint, theme: m.theme.id,
+      gold: ch.gold, lives: 20, hpMul: STAGE_HP[id] || Math.round(ch.hp * genHp(stats) / 1.5 * (1 + 0.025 * (k - 2)) * (ch.endless ? Math.min(1e250, Math.pow(1.22, c - CHAPTERS.length)) : 1) * 100) / 100,
+      endlessCh: !!ch.endless,
+      unlock: null, towers: chapterTowers(c), paths: m.paths, deco: m.deco, waves: stageWaves(ws, c, k), stats: stats, tries: tries
+    };
+  }
+  // a stage is open when the one before it is cleared, or a later one already is
+  // (saves from before the chapters keep every map they had). cleared: the save's cleared object.
+  function stageOpen(cleared, id) {
+    var i = stageIndex(id), far = -1;
+    if (i < 0) return false;
+    if (i === 0 || cleared[stageAt(i - 1)]) return true;
+    if (i >= STAGES.length) return false;
+    STAGES.forEach(function (sid, j) { if (cleared[sid]) far = j; });
+    return i <= far;
+  }
+  function nextStage(id) {
+    var i = stageIndex(id);
+    return i >= 0 && i + 1 < MAX_CHAPTER * STAGE_N ? stageAt(i + 1) : null;
+  }
+  var genCache = {}, genKeys = [];
   // map id: a number for the campaign maps, 'gYYYYMMDD' for a day's generated map
   function getMap(id) {
     if (typeof id === 'number') return MAPS[id];
+    if (/^s\d{1,13}-\d{1,2}$/.test(String(id))) {
+      if (stageIndex(id) < 0) return undefined;
+      if (!genCache[id]) { genKeys.push(id); if (genKeys.length > 300) delete genCache[genKeys.shift()]; genCache[id] = genStage(id); }
+      return genCache[id];
+    }
     var k = /^g(\d{8})$/.exec(String(id));
     if (!k || !validDayKey(k[1])) return undefined;
     return genCache[id] || (genCache[id] = genMap(+k[1]));
@@ -534,7 +750,7 @@
     var mul = TUNE.hp * m.hpMul * (1 + (m.grow || TUNE.g1) * k + TUNE.g2 * k * k);
     if (st.endless) mul = m.hpMul * (1 + 0.09 * k + 0.0045 * k * k);
     // rules 2 campaign: +10% HP to balance tower combos (bot win rates stay near rules 1)
-    return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1);
+    return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1) * (st.rules >= 4 ? (st.endless ? TUNE.r4end : TUNE.r4) * (1 + TUNE.r4g * k) : 1);
   }
 
   // ---------------------------------------------------------------- state
@@ -542,7 +758,7 @@
     opts = opts || {};
     var m = getMap(mapIdx);
     mapGeo(mapIdx);
-    return {
+    var st = {
       v: 1,
       rules: opts.rules || RULES,
       map: mapIdx,
@@ -573,6 +789,71 @@
       stats: { kills: 0, leaked: 0, earned: 0, built: 0, leakType: {}, leakWave: {} },
       allowed: (opts.towers || m.towers).slice()
     };
+    if (st.rules >= 4) {
+      // random lanterns: the hand, its own dice (so summons never change the fight), upgrades per kind
+      st.hand = []; st.srng = hashSeed('summon:' + st.rng); st.summons = 0; st.kup = {}; st.kbr = {}; st.recipes = []; st.pv = 1;
+      st.meta = opts.meta ? cleanMeta(opts.meta) : null;
+      if (st.meta) {
+        st.maxLives += 2 * st.meta.life; st.lives = st.maxLives;
+        if (!opts.chain) st.gold += 20 * st.meta.gold;
+      }
+    }
+    if (opts.chain) startChain(st, opts.chain);
+    return st;
+  }
+
+  // ---------------------------------------------------------------- the adventure (stages in a row)
+  // In the adventure the garden's lights, gold and lanterns go with you from stage to stage. Each map
+  // is different, so lanterns travel in a bag: they can be set down again for free, at the level they
+  // had. Losing ends the adventure; the next one starts again at 1-1 (stars and records stay).
+  var CHAIN_GIFT = 60;           // gold every new stage adds to what you carried
+  var CHAIN_HEAL = 5;            // lights back after a chapter boss
+  function chainHp(n, rules) { var a = rules >= 4 ? TUNE.c41 : TUNE.c1, b = rules >= 4 ? TUNE.c42 : TUNE.c2; return Math.round((1 + a * n + b * n * n) * 100) / 100; }
+  // chain: { n: stages cleared in this adventure, gold, lives, bag: [{ t, l, s }], bonus: star gold every stage }
+  function startChain(st, chain) {
+    st.chain = chain.n || 0;
+    st.chainBonus = chain.bonus || 0;
+    st.hpMul = chainHp(st.chain, st.rules);
+    if (st.rules >= 4) {
+      var mg = st.meta ? st.meta.gold : 0;
+      st.gold = st.chain ? (chain.gold || 0) + CHAIN_GIFT + 5 * mg : st.gold + 20 * mg;
+      st.lives = Math.max(1, Math.min(st.maxLives, chain.lives || st.maxLives));
+      st.lives0 = st.lives;
+      (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) st.hand.push({ t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }); });
+      for (var k in (chain.kup || {})) if (TOWERS[k] && !TOWERS[k].special) st.kup[k] = Math.max(0, chain.kup[k] | 0);
+      for (k in (chain.kbr || {})) if (KUP_BRANCH && TOWERS[k] && Array.isArray(chain.kbr[k])) st.kbr[k] = chain.kbr[k].filter(function (b) { return KUP_BRANCH[b]; }).slice(0, Math.floor(st.kup[k] / 10 || 0));
+      st.summons = Math.max(0, chain.summons | 0);
+      st.pv++;
+      return;
+    }
+    st.gold = (chain.gold || 0) + (st.chain ? CHAIN_GIFT : 0) + (chain.bonus || 0) + (st.chain ? 0 : st.gold);
+    // every chapter boss ever beaten makes the garden 3 lights bigger in later adventures
+    st.maxLives += 3 * Math.max(0, Math.min(CHAPTERS.length, chain.memory | 0));
+    st.chainMemory = chain.memory | 0;
+    st.lives = Math.max(1, Math.min(st.maxLives, chain.lives || st.maxLives));
+    st.lives0 = st.lives;
+    st.bag = [];
+    (chain.bag || []).forEach(function (b) {
+      if (TOWERS[b.t] && st.allowed.indexOf(b.t) >= 0) st.bag.push({ t: b.t, l: Math.min(b.l | 0, TOWERS[b.t].levels.length - 1), s: b.s | 0 });
+      else st.gold += b.s | 0;   // a lantern this stage can't use is paid back in full
+    });
+  }
+  function bagItem(st, type) {
+    var best = -1;
+    (st.bag || []).forEach(function (b, i) { if (b.t === type && (best < 0 || b.l > st.bag[best].l)) best = i; });
+    return best;
+  }
+  // what goes on to the next stage after a win
+  function chainCarry(st) {
+    if (st.rules >= 4) return chainCarry4(st);
+    var o = stageOf(st.map), bag = (st.bag || []).map(function (b) { return { t: b.t, l: b.l, s: b.s }; });
+    st.towers.forEach(function (t) { bag.push({ t: t.type, l: t.lvl, s: t.spent }); });
+    bag.sort(function (a, b) { return b.s - a.s; });
+    // the bag holds the strongest lanterns; the rest are sold as usual, and gold carried has a ceiling
+    var gold = st.gold;
+    bag.slice(TUNE.bag).forEach(function (b) { gold += Math.floor(b.s * 0.7); });
+    bag = bag.slice(0, TUNE.bag);
+    return { n: (st.chain || 0) + 1, bonus: st.chainBonus || 0, memory: st.chainMemory || 0, gold: Math.min(gold, TUNE.carry), lives: Math.min(st.maxLives, st.lives + (o && o.n === STAGE_N ? CHAIN_HEAL : 0)), bag: bag };
   }
 
   function emit(st, ev) { if (st.events.length < 400) st.events.push(ev); }
@@ -587,9 +868,35 @@
   }
 
   // tower level stats with combo effects applied (rules 2+); weekly range mutator too
+  // rules 4: stats from the star (no top star), the kind's gold upgrades and the garden's growth
+  var LVC = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function gradeLv(st, t) {
+    var L = TOWERS[t.type].levels, g = Math.max(1, t.g || t.lvl + 1), base = L[Math.min(g, L.length) - 1], o = {};
+    for (var k in base) o[k] = base[k];
+    var extra = g - L.length, kl = kupLv(st, t.type), p = kupPow(kl) * metaPow(st);
+    if (extra > 0) {
+      p *= Math.pow(GRADE_MUL, extra);
+      o.range += Math.min(1.2, 0.12 * extra);
+      if (o.splash) o.splash *= 1 + Math.min(0.4, 0.04 * extra);
+      if (o.income) o.income = Math.round(o.income * (1 + 0.45 * extra));
+    }
+    if (o.dmg != null) o.dmg *= p;
+    if (o.dpsMax != null) { o.dpsMin *= p; o.dpsMax *= p; }
+    // abilities and picks belong to the six first kinds; specials grow by their parents' levels
+    var ab = KUP_ABIL[t.type];
+    if (ab) {
+      for (var i = 0; i < ab.length && (i + 1) * 5 <= kl; i++) applyMod(o, ab[i][2]);
+      (st.kbr && st.kbr[t.type] || []).forEach(function (b) { applyMod(o, KUP_BRANCH[b][2]); });
+    }
+    return o;
+  }
   function effLv(st, t) {
-    var lv = TOWERS[t.type].levels[t.lvl], fx = t.fx, rm = st.mut && st.mut.range;
-    if (!fx && !rm) return lv;
+    if (st.rules >= 4) {
+      var c = LVC && LVC.get(t);
+      if (c && c.k === st.pv) return c.v;
+    }
+    var lv = st.rules >= 4 ? gradeLv(st, t) : TOWERS[t.type].levels[t.lvl], fx = t.fx, rm = st.mut && st.mut.range;
+    if (!fx && !rm) { if (st.rules >= 4 && LVC) LVC.set(t, { k: st.pv, v: lv }); return lv; }
     var o = {};
     for (var k in lv) o[k] = lv[k];
     if (fx) {
@@ -601,8 +908,10 @@
       if (fx.ramp && o.ramp) o.ramp = o.ramp / fx.ramp;
       if (fx.chill) o.chill = fx.chill;
       if (fx.brit) o.brit = fx.brit;
+      if (fx.income && o.income && st.rules >= 4) o.income = o.income * fx.income;
     }
     if (rm) o.range = o.range * rm;
+    if (st.rules >= 4 && LVC) LVC.set(t, { k: st.pv, v: o });
     return o;
   }
   function neighbours(a, b) { return a !== b && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1; }
@@ -624,6 +933,7 @@
   }
   // Recompute every tower's combo effects. Called after build/sell; deterministic (towers in build order).
   function relink(st) {
+    st.pv = (st.pv || 0) + 1;
     if (!(st.rules >= 2)) return;
     var T = st.towers, links = [], mul = st.mut && st.mut.combo || 1;
     for (var i = 0; i < T.length; i++) T[i].fx = null;
@@ -661,20 +971,22 @@
 
   function canBuild(st, type, x, y) {
     if (st.result) return 'over';
+    if (st.rules >= 4) return 'random';
     if (!TOWERS[type]) return 'type';
     if (st.allowed.indexOf(type) < 0) return 'locked';
     if (!isBuildable(st.map, x, y)) return 'tile';
     if (towerAt(st, x, y)) return 'occupied';
-    if (st.gold < TOWERS[type].levels[0].cost) return 'gold';
+    if (st.gold < TOWERS[type].levels[0].cost && bagItem(st, type) < 0) return 'gold';
     return null;
   }
 
   function build(st, type, x, y) {
     var err = canBuild(st, type, x, y);
     if (err) return { ok: false, err: err };
-    var cost = TOWERS[type].levels[0].cost;
-    st.gold -= cost;
-    var t = { id: st.nextId++, type: type, x: x, y: y, cx: x + 0.5, cy: y + 0.5, lvl: 0, spent: cost, cd: 0.2, target: TOWERS[type].target, beam: 0, beamT: 0, aim: -Math.PI / 2, dealt: 0, kills: 0 };
+    var cost = TOWERS[type].levels[0].cost, lvl = 0, bi = bagItem(st, type);
+    if (bi >= 0) { lvl = st.bag[bi].l; cost = st.bag[bi].s; st.bag.splice(bi, 1); }  // from the bag: free, at its level
+    else st.gold -= cost;
+    var t = { id: st.nextId++, type: type, x: x, y: y, cx: x + 0.5, cy: y + 0.5, lvl: lvl, spent: cost, cd: 0.2, target: TOWERS[type].target, beam: 0, beamT: 0, aim: -Math.PI / 2, dealt: 0, kills: 0 };
     st.towers.push(t);
     st.stats.built++;
     relink(st);
@@ -690,6 +1002,7 @@
   function upgrade(st, id) {
     var t = towerById(st, id);
     if (!t || st.result) return { ok: false, err: 'none' };
+    if (st.rules >= 4) return { ok: false, err: 'random' };
     var c = upgradeCost(t);
     if (c == null) return { ok: false, err: 'max' };
     if (st.gold < c) return { ok: false, err: 'gold' };
@@ -715,6 +1028,173 @@
     if (t && t.target !== mode && TGT.indexOf(mode) >= 0) { t.target = mode; logMove(st, ['t', id, TGT.indexOf(mode)]); }
   }
 
+
+  // ---------------------------------------------------------------- rules 4 actions
+  var HAND_MAX = Infinity;         // the hand never fills up
+  var META_KEYS = ['pow', 'gold', 'life', 'luck', 'bounty'];
+  function cleanMeta(m) { var o = {}; META_KEYS.forEach(function (k) { o[k] = Math.max(0, Math.floor(+m[k] || 0)); }); return o; }
+  function metaPow(st) { return st.meta ? 1 + 0.1 * st.meta.pow : 1; }
+  function luckChance(st) { var l = st.meta ? st.meta.luck : 0; return l / (l + 25); }
+  function srand(st) { var o = { rng: st.srng }, v = rand(o); st.srng = o.rng; return v; }
+  // a special's upgrade level is the average of the kinds it was made from
+  function kupLv(st, type) {
+    var d = TOWERS[type];
+    if (!d) return 0;
+    if (d.special) return (kupLv(st, d.from[0]) + kupLv(st, d.from[1])) / 2;
+    return (st.kup && st.kup[type]) || 0;
+  }
+  function kupCost(st, type) { var l = (st.kup && st.kup[type]) || 0; return Math.round(30 + 12 * l + 0.6 * l * l); }
+  // picks still owed for a kind (one at Lv10, Lv20, ...)
+  function kupPicks(st, type) { return Math.max(0, Math.floor(((st.kup && st.kup[type]) || 0) / 10) - ((st.kbr && st.kbr[type]) || []).length); }
+  function pickBranch(st, type, b) {
+    if (st.result || !(kupPicks(st, type) > 0) || !KUP_BRANCH[b]) return { ok: false };
+    st.kbr[type] = (st.kbr[type] || []).concat([b]); st.pv++;
+    logMove(st, ['q', TOWER_ORDER.indexOf(type), b]);
+    emit(st, { k: 'branch', type: type, b: b });
+    return { ok: true };
+  }
+  // a sample of the kind's power, for the before/after number
+  function kindDmg(st, type) {
+    var lv = gradeLv(st, { type: type, g: 1, lvl: 0 });
+    return Math.round(lv.dmg != null ? lv.dmg / (lv.rate || 1) * (1 + (lv.multi || 0)) * (1 + 2 * (lv.crit || 0)) : (lv.dpsMax + lv.dpsMin) / 2);
+  }
+  var PITY = 10;
+  function pityLeft(st) { return PITY - ((st.summons || 0) % PITY); }
+  // light shards (permanent upgrade currency) for an adventure that cleared n stages: more the further it got
+  function runShards(n) {
+    n = Math.max(0, Math.floor(n) || 0);
+    var F = Math.floor(n / STAGE_N), r = n - F * STAGE_N;
+    return 2 * n + STAGE_N * F * (F + 1) / 2 + r * (F + 1) + 5 * F;
+  }
+  function metaCost(L) { L = Math.max(0, L | 0); return 8 + 4 * L + L * L; }
+  function summonCost(st) { return 40 + 4 * Math.min(st.summons || 0, 40) + Math.max(0, (st.summons || 0) - 40); }
+  function canSummon(st) {
+    if (st.result) return 'over';
+    if (!(st.rules >= 4)) return 'rules';
+    if (st.gold < summonCost(st)) return 'gold';
+    return null;
+  }
+  function summon(st) {
+    var err = canSummon(st);
+    if (err) return { ok: false, err: err };
+    var cost = summonCost(st), pool = st.allowed.filter(function (t) { return !TOWERS[t].special; });
+    st.gold -= cost; st.summons++;
+    var t = pool[Math.floor(srand(st) * pool.length)], g = 1;
+    if (srand(st) < luckChance(st)) g = 2;
+    // no bad luck streaks: every 10th summon is at least two stars
+    if (st.summons % PITY === 0) g = Math.max(g, 2);
+    var item = { t: t, g: g, s: cost };
+    st.hand.push(item);
+    logMove(st, ['r']);
+    emit(st, { k: 'draw', type: t, g: g, pity: st.summons % PITY === 0 });
+    return { ok: true, item: item };
+  }
+  // what two lanterns become together, or null
+  // a recipe opens when both kinds it uses have reached its level (specials: their parents' average)
+  function recipeOpen(st, r) { return !r.gate || (kupLv(st, r.a) >= r.gate && kupLv(st, r.b) >= r.gate); }
+  function mergeResult(a, b, st) {
+    if (a.g !== b.g) return null;
+    if (a.t === b.t) return { t: a.t, g: a.g + 1, merge: true };
+    for (var i = 0; i < RECIPES.length; i++) {
+      var r = RECIPES[i];
+      if ((r.a === a.t && r.b === b.t) || (r.a === b.t && r.b === a.t)) return !st || recipeOpen(st, r) ? { t: r.out, g: a.g, recipe: r.id } : null;
+    }
+    return null;
+  }
+  function newTower(st, type, g, x, y, spent) {
+    var t = { id: st.nextId++, type: type, x: x, y: y, cx: x + 0.5, cy: y + 0.5, g: g, lvl: Math.min(g, 3) - 1, spent: spent, cd: 0.2, target: TOWERS[type].target, beam: 0, beamT: 0, aim: -Math.PI / 2, dealt: 0, kills: 0 };
+    st.towers.push(t);
+    return t;
+  }
+  function combine(st, into, other) {
+    var res = mergeResult({ t: into.type, g: into.g }, { t: other.t, g: other.g }, st);
+    if (!res) return null;
+    into.type = res.t; into.g = res.g; into.lvl = Math.min(res.g, 3) - 1; into.spent += other.s;
+    into.target = TOWERS[res.t].target; into.beam = 0; into.beamT = 0; into.cd = Math.max(into.cd, 0.2);
+    if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, x: into.cx, y: into.cy }); }
+    emit(st, { k: 'merge', x: into.cx, y: into.cy, type: res.t, g: res.g, recipe: res.recipe || null });
+    return res;
+  }
+  // set a lantern from the hand on a free tile, or onto a lantern it merges with
+  function canPlace(st, hi, x, y) {
+    if (st.result) return 'over';
+    var it = st.hand && st.hand[hi];
+    if (!it) return 'none';
+    var t = towerAt(st, x, y);
+    if (t) return mergeResult({ t: t.type, g: t.g }, it, st) ? null : 'nomerge';
+    return isBuildable(st.map, x, y) ? null : 'tile';
+  }
+  function place(st, hi, x, y) {
+    var err = canPlace(st, hi, x, y);
+    if (err) return { ok: false, err: err };
+    var it = st.hand.splice(hi, 1)[0], t = towerAt(st, x, y), res = null;
+    if (t) res = combine(st, t, it);
+    else { t = newTower(st, it.t, it.g, x, y, it.s); st.stats.built++; emit(st, { k: 'build', x: t.cx, y: t.cy, type: t.type }); }
+    relink(st);
+    logMove(st, ['p', hi, x, y]);
+    return { ok: true, tower: t, merged: res };
+  }
+  // move a placed lantern to a free tile, or onto another lantern it merges with
+  function canMove(st, id, x, y) {
+    if (st.result) return 'over';
+    var a = towerById(st, id); if (!a) return 'none';
+    var b = towerAt(st, x, y);
+    if (b === a) return 'same';
+    if (b) return mergeResult({ t: b.type, g: b.g }, { t: a.type, g: a.g }, st) ? null : 'nomerge';
+    return isBuildable(st.map, x, y) ? null : 'tile';
+  }
+  function move(st, id, x, y) {
+    var err = canMove(st, id, x, y);
+    if (err) return { ok: false, err: err };
+    var a = towerById(st, id), b = towerAt(st, x, y), res = null;
+    if (b) { st.towers.splice(st.towers.indexOf(a), 1); res = combine(st, b, { t: a.type, g: a.g, s: a.spent }); a = b; }
+    else { a.x = x; a.y = y; a.cx = x + 0.5; a.cy = y + 0.5; a.beam = 0; a.beamT = 0; emit(st, { k: 'move', x: a.cx, y: a.cy }); }
+    relink(st);
+    logMove(st, ['m', id, x, y]);
+    return { ok: true, tower: a, merged: res };
+  }
+  // every lantern pair that would merge right now (for hints and the bot)
+  function mergeTargets(st, item) {
+    return st.towers.filter(function (t) { return mergeResult({ t: t.type, g: t.g }, item, st); });
+  }
+  function kindUpgrade(st, type) {
+    if (st.result || !(st.rules >= 4) || TOWER_ORDER.indexOf(type) < 0) return { ok: false, err: 'none' };
+    var c = kupCost(st, type);
+    if (st.gold < c) return { ok: false, err: 'gold' };
+    var before = kindDmg(st, type), from = st.kup[type] || 0;
+    // a great success now and then: two levels at once (never a failure)
+    var great = srand(st) < 0.1;
+    st.gold -= c; st.kup[type] = from + (great ? 2 : 1); st.pv++;
+    var to = st.kup[type], ms = 0;
+    for (var l = from + 1; l <= to; l++) if (kupMilestone(l)) ms = l;
+    // the kind feels it at once: every lantern of it fires straight away
+    st.towers.forEach(function (t) { if (t.type === type || (TOWERS[t.type].special && kupLv(st, t.type) > 0)) { t.cd = 0; if (t.type === type) emit(st, { k: 'kupfx', x: t.cx, y: t.cy, type: type }); } });
+    logMove(st, ['k', TOWER_ORDER.indexOf(type)]);
+    var ab = ms && ms <= 30 ? KUP_ABIL[type][ms / 5 - 1] : null;
+    emit(st, { k: 'kup', type: type, lvl: to, great: great, ms: ms, ab: ab ? ab[0] : null, star: kupStar(to) > kupStar(from), before: before, after: kindDmg(st, type), pick: kupPicks(st, type) > 0 });
+    return { ok: true, lvl: to, great: great, milestone: ms };
+  }
+  function sellHand(st, hi) {
+    var it = st.hand && st.hand[hi];
+    if (!it || st.result) return { ok: false };
+    var v = Math.floor(it.s * 0.7);
+    st.hand.splice(hi, 1); st.gold += v;
+    logMove(st, ['x', hi]);
+    return { ok: true, gold: v };
+  }
+  // a lantern's strength as one number (for sorting what the adventure carries)
+  function power(it) { return Math.pow(2.1, it.g - 1) * (TOWERS[it.t].special ? 2 : 1); }
+  function chainCarry4(st) {
+    var o = stageOf(st.map), bag = st.hand.map(function (b) { return { t: b.t, g: b.g, s: b.s }; });
+    st.towers.forEach(function (t) { bag.push({ t: t.type, g: t.g, s: t.spent }); });
+    bag.sort(function (a, b) { return power(b) - power(a) || b.s - a.s; });
+    var gold = st.gold;
+    bag.slice(TUNE.bag).forEach(function (b) { gold += Math.floor(b.s * 0.7); });
+    var kup = {}, kbr = {}; for (var k in st.kup) kup[k] = st.kup[k];
+    for (k in st.kbr) kbr[k] = st.kbr[k].slice();
+    return { n: (st.chain || 0) + 1, gold: Math.min(gold, TUNE.carry), lives: Math.min(st.maxLives, st.lives + (o && o.n === STAGE_N ? CHAIN_HEAL : 0)), bag: bag.slice(0, TUNE.bag), kup: kup, kbr: kbr, summons: st.summons || 0 };
+  }
+
   function canCallWave(st) {
     if (st.result) return false;
     if (st.wave >= totalWaves(st)) return false;
@@ -735,8 +1215,9 @@
     // hive income
     var income = 0;
     st.towers.forEach(function (t) {
-      if (t.type === 'hive') {
-        var inc = Math.round(TOWERS.hive.levels[t.lvl].income * (t.fx && t.fx.income || 1));
+      var lvI = st.rules >= 4 ? effLv(st, t) : TOWERS[t.type].levels[t.lvl];
+      if (lvI.income) {
+        var inc = Math.round(lvI.income * (st.rules >= 4 ? 1 : (t.fx && t.fx.income || 1)));
         income += inc;
         emit(st, { k: 'coin', x: t.cx, y: t.cy, gold: inc });
       }
@@ -750,7 +1231,7 @@
       var def = ENEMIES[g.type];
       var cnt = st.mut && st.mut.count ? Math.ceil(g.count * st.mut.count) : g.count;
       for (var i = 0; i < cnt; i++) {
-        st.queue.push({ at: at, type: g.type, path: pathRot % geo.paths.length, scale: scale, wave: n });
+        st.queue.push({ at: at, type: g.type, path: pathRot % geo.paths.length, scale: bossSoft(st, def, scale), wave: n });
         pathRot++;
         at += def.gap * (geo.paths.length > 1 ? 0.75 : 1);
       }
@@ -763,7 +1244,7 @@
   function spawnEnemy(st, type, pathIdx, scale, dist, x, y) {
     var def = ENEMIES[type];
     var geo = mapGeo(st.map);
-    var hp = Math.round(def.hp * scale);
+    var hp = Math.min(1e300, Math.round(def.hp * scale));
     var e = {
       id: st.nextId++, type: type, hp: hp, maxHp: hp, armor: def.armor, speed: def.speed * (st.mut && st.mut.speed || 1),
       flying: !!def.flying, path: pathIdx, dist: dist || 0, x: 0, y: 0, slow: 0, slowT: 0, brittleT: 0,
@@ -819,6 +1300,7 @@
   function kill(st, e, tower) {
     var def = ENEMIES[e.type];
     var bounty = st.mut && st.mut.bounty ? Math.round(def.bounty * st.mut.bounty) : def.bounty;
+    if (st.meta && st.meta.bounty) bounty = Math.round(bounty * (1 + 0.04 * st.meta.bounty));
     st.gold += bounty; st.stats.earned += bounty; st.stats.kills++;
     if (tower) tower.kills++;
     emit(st, { k: 'kill', x: e.x, y: e.y, type: e.type, gold: bounty, r: def.r, boss: !!def.boss });
@@ -835,13 +1317,15 @@
     var dx = e.x - t.cx, dy = e.y - t.cy;
     return dx * dx + dy * dy <= r * r;
   }
-  function canHit(def, e) { return e.flying ? def.air : def.ground; }
+  // rules 4: every lantern can reach the sky (ground-only ones at 60%), so a draw is never useless
+  var AIR4 = 0.6;
+  function canHit(def, e, st) { return e.flying ? def.air || (st && st.rules >= 4) : def.ground; }
 
   function pickTarget(st, t, def, lv) {
     var best = null, bestV = 0;
     for (var i = 0; i < st.enemies.length; i++) {
       var e = st.enemies[i];
-      if (e.hp <= 0 || !canHit(def, e) || !inRange(t, e, lv.range)) continue;
+      if (e.hp <= 0 || !canHit(def, e, st) || !inRange(t, e, lv.range)) continue;
       if (e.dist < 0 && !e.flying) continue;
       var v;
       if (t.target === 'first') v = -remaining(st, e);
@@ -859,9 +1343,9 @@
   }
 
   function updateTower(st, t, dt) {
-    var def = TOWERS[t.type], lv = effLv(st, t);
+    var def = TOWERS[t.type], lv = effLv(st, t), kind = KIND[t.type];
     t.cd -= dt;
-    if (t.type === 'lens') {
+    if (kind === 'beam') {
       var cur = t.beam ? enemyById(st, t.beam) : null;
       if (!cur || cur.hp <= 0 || !inRange(t, cur, lv.range + 0.15)) {
         var nt = pickTarget(st, t, def, lv);
@@ -870,7 +1354,9 @@
         cur = nt; t.beam = nt.id;
       }
       t.beamT += dt;
-      var f = Math.min(1, t.beamT / lv.ramp);
+      var f = Math.min(1, (lv.warm || 0) + t.beamT / lv.ramp);
+      if (lv.chill) { var cap0 = ENEMIES[cur.type].slowCap, cs0 = Math.min(lv.chill, cap0 != null ? cap0 : 1); if (cs0 >= cur.slow || cur.slowT <= 0) cur.slow = cs0; cur.slowT = Math.max(cur.slowT, 0.3); }
+      if (lv.brit) { cur.brittleAmt = Math.max(cur.brittleT > 0 ? cur.brittleAmt || 0 : 0, lv.brit); cur.brittleT = Math.max(cur.brittleT, 0.5); }
       var dps = lv.dpsMin + (lv.dpsMax - lv.dpsMin) * f;
       t.aim = Math.atan2(cur.y - t.cy, cur.x - t.cx);
       damage(st, cur, dps * dt, { pierce: true, tower: t, quiet: true });
@@ -879,7 +1365,7 @@
       return;
     }
     if (t.cd > 0) return;
-    if (t.type === 'frost') {
+    if (kind === 'pulse') {
       var any = false;
       for (var i = 0; i < st.enemies.length; i++) {
         var e = st.enemies[i];
@@ -892,24 +1378,37 @@
         if (lv.brittle) { e.brittleT = lv.slowDur; e.brittleAmt = lv.brittle; }
         damage(st, e, lv.dmg, { tower: t, kind: 'frost', quiet: true });
       }
-      if (any) { emit(st, { k: 'pulse', x: t.cx, y: t.cy, r: lv.range, type: 'frost' }); t.cd = lv.rate; }
+      if (any) { emit(st, { k: 'pulse', x: t.cx, y: t.cy, r: lv.range, type: 'frost', tint: def.special ? def.color : null }); t.cd = lv.rate; }
       return;
     }
     var tg = pickTarget(st, t, def, lv);
     if (!tg) return;
     t.cd = lv.rate;
     t.aim = Math.atan2(tg.y - t.cy, tg.x - t.cx);
-    if (t.type === 'mortar') {
+    // critical hits come in a fixed, even pattern (no dice), so replays stay exact
+    var crit = 1;
+    if (lv.crit) { t.nshot = (t.nshot || 0) + 1; if ((t.nshot * 0.6180339887) % 1 < lv.crit) { crit = 3; emit(st, { k: 'crit', x: tg.x, y: tg.y }); } }
+    if (kind === 'arc') {
       var fl = 0.6;
       var p = predict(st, tg, fl);
-      st.shots.push({ k: 'arc', sx: t.cx, sy: t.cy, tx: p.x, ty: p.y, t: 0, dur: fl, dmg: lv.dmg, splash: lv.splash, tower: t.id });
+      st.shots.push({ k: 'arc', sx: t.cx, sy: t.cy, tx: p.x, ty: p.y, t: 0, dur: fl, dmg: lv.dmg * crit, splash: lv.splash, tower: t.id, brit: lv.brit || 0 });
     } else {
-      var spd = t.type === 'needle' ? 16 : t.type === 'hive' ? 6 : 10;
-      var dmg = lv.dmg;
-      var shot = { k: t.type, x: t.cx, y: t.cy, target: tg.id, spd: spd, dmg: dmg, airMul: lv.airMul || 1, tower: t.id, lx: tg.x, ly: tg.y };
-      if (lv.chill) shot.chill = lv.chill;
-      if (lv.brit) shot.brit = lv.brit;
-      st.shots.push(shot);
+      var sk = def.shot || t.type;
+      var spd = sk === 'needle' ? 16 : sk === 'hive' ? 6 : 10;
+      var tgs = [tg];
+      if (lv.multi) {
+        // more targets: the next ones the lantern would have picked
+        var others = st.enemies.filter(function (e) { return e !== tg && e.hp > 0 && canHit(def, e, st) && inRange(t, e, lv.range) && (e.dist >= 0 || e.flying); });
+        others.sort(function (a, b) { return remaining(st, a) - remaining(st, b); });
+        tgs = tgs.concat(others.slice(0, lv.multi));
+      }
+      tgs.forEach(function (e) {
+        var shot = { k: sk, x: t.cx, y: t.cy, target: e.id, spd: spd, dmg: lv.dmg * crit, airMul: lv.airMul || 1, tower: t.id, lx: e.x, ly: e.y };
+        if (lv.chill) shot.chill = lv.chill;
+        if (lv.brit) shot.brit = lv.brit;
+        if (lv.pierce) shot.pierce = 1;
+        st.shots.push(shot);
+      });
     }
     emit(st, { k: 'fire', type: t.type, x: t.cx, y: t.cy, lvl: t.lvl });
   }
@@ -925,11 +1424,12 @@
           var hitAny = 0;
           for (var j = 0; j < st.enemies.length; j++) {
             var e = st.enemies[j];
-            if (e.hp <= 0 || e.flying) continue;
+            if (e.hp <= 0 || (e.flying && !(st.rules >= 4))) continue;
             var d = Math.hypot(e.x - s.tx, e.y - s.ty);
             if (d <= s.splash + ENEMIES[e.type].r * 0.5) {
               var fall = d < s.splash * 0.4 ? 1 : 0.65;
-              damage(st, e, s.dmg * fall, { tower: tw, kind: 'boom' });
+              if (s.brit) { e.brittleAmt = e.brittleT > 0 ? Math.max(e.brittleAmt || 0, s.brit) : s.brit; e.brittleT = Math.max(e.brittleT, 1.5); }
+              damage(st, e, s.dmg * fall * (e.flying ? AIR4 : 1), { tower: tw, kind: 'boom' });
               hitAny++;
             }
           }
@@ -947,7 +1447,7 @@
         if (tg && tg.hp > 0) {
           if (s.chill) { var cap = ENEMIES[tg.type].slowCap; var cs = Math.min(s.chill, cap != null ? cap : 1); if (cs > tg.slow || tg.slowT <= 0) tg.slow = Math.max(tg.slow, cs); tg.slowT = Math.max(tg.slowT, 0.8); }
           if (s.brit) { tg.brittleAmt = tg.brittleT > 0 ? Math.max(tg.brittleAmt || 0, s.brit) : s.brit; tg.brittleT = Math.max(tg.brittleT, 1.5); }
-          damage(st, tg, s.dmg * (tg.flying ? s.airMul : 1), { tower: tw, kind: s.k });
+          damage(st, tg, s.dmg * (tg.flying ? (TOWERS[s.k].air ? s.airMul : AIR4) : 1), { tower: tw, kind: s.k, pierce: !!s.pierce });
         }
         else if (!tg || tg.hp <= 0) {
           // retarget a nearby enemy so shots aren't wasted
@@ -1040,10 +1540,14 @@
 
   function stars(st) {
     if (st.result !== 'win') return 0;
+    if (st.lives0 != null) { var lost = st.lives0 - st.lives; return lost <= 0 ? 3 : lost <= 5 ? 2 : 1; }
     if (st.lives >= st.maxLives) return 3;
     if (st.lives >= st.maxLives * 0.5) return 2;
     return 1;
   }
+
+  // in the adventure bosses grow more slowly than the rest, so a chapter boss is a big fight, not a wall
+  function bossSoft(st, def, scale) { return st.chain != null && def.boss && st.hpMul > 1 ? scale / Math.pow(st.hpMul, 1 - TUNE.boss) : scale; }
 
   // wave preview: summary of groups for wave n
   function wavePreview(st, n) {
@@ -1052,16 +1556,18 @@
     var sc = hpScale(st, n);
     return groups.map(function (g) {
       var d = ENEMIES[g.type];
-      return { type: g.type, count: g.count, hp: Math.round(d.hp * sc), name: d.name, flying: !!d.flying, boss: !!d.boss, armor: d.armor };
+      return { type: g.type, count: g.count, hp: Math.round(d.hp * bossSoft(st, d, sc)), name: d.name, flying: !!d.flying, boss: !!d.boss, armor: d.armor };
     });
   }
 
   function newTypesIn(st, n) {
-    if (st.endless || n < 1 || n > MAPS[st.map].waves.length) return [];
+    var at = stageIndex(st.map), m = getMap(st.map);
+    if (st.endless || at < 0 || n < 1 || n > m.waves.length) return [];
     var seen = {};
-    for (var i = 0; i < st.map; i++) MAPS[i].waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
-    for (var k = 1; k < n; k++) parseWave(MAPS[st.map].waves[k - 1]).forEach(function (g) { seen[g.type] = 1; });
-    return parseWave(MAPS[st.map].waves[n - 1]).map(function (g) { return g.type; }).filter(function (t, i, a) { return !seen[t] && a.indexOf(t) === i; });
+    // every enemy from the stages before this one counts as already seen
+    for (var i = 0; i < at; i++) getMap(STAGES[i]).waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
+    for (var k = 1; k < n; k++) parseWave(m.waves[k - 1]).forEach(function (g) { seen[g.type] = 1; });
+    return parseWave(m.waves[n - 1]).map(function (g) { return g.type; }).filter(function (t, i, a) { return !seen[t] && a.indexOf(t) === i; });
   }
 
   // ---------------------------------------------------------------- today's challenge
@@ -1129,9 +1635,9 @@
     var mod = WEEK_MODS[Math.floor(rand(st) * WEEK_MODS.length)];
     return { week: week, map: map, towers: TOWER_ORDER.slice(), mod: mod, seed: hashSeed('weekly-seed:' + week) };
   }
-  function weeklyGame(week) {
+  function weeklyGame(week, rules) {
     var r = weeklyRule(week);
-    var st = createGame(r.map, { endless: true, seed: r.seed, salt: 'w' + week, week: week, towers: r.towers, mut: r.mod.mut, rules: 2 });
+    var st = createGame(r.map, { endless: true, seed: r.seed, salt: 'w' + week, week: week, towers: r.towers, mut: r.mod.mut, rules: rules >= 4 ? rules : 2 });
     st.log = [];
     return st;
   }
@@ -1141,13 +1647,15 @@
   // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
   // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
-  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1 }, TGT = ['first', 'last', 'strong', 'close'];
+  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
   function runScore(st) { return dailyScore(st); }
   function shareCode(st) {
     if (!st || !st.log || !(st.daily || st.week)) return '';
     var moves = st.log.map(function (m) { return m.map(function (x) { return typeof x === 'number' ? x.toString(36) : x; }).join('.'); }).join('_');
-    var body = st.rules >= 3 && !st.week
+    var body = st.rules >= 4
+      ? 'LG4-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
+      : st.rules >= 3 && !st.week
       ? 'LG3-d' + st.daily + '-' + runScore(st) + '-' + moves
       : st.rules >= 2
         ? 'LG2-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
@@ -1159,7 +1667,7 @@
     var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code), kind = 'd', rules = 1, key, score, mv, chk;
     if (m) { key = m[1]; score = m[2]; mv = m[3]; chk = m[4]; }
     else {
-      m = /^LG([23])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
+      m = /^LG([234])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
       if (!m || (m[1] === '3' && m[2] !== 'd')) return null;
       rules = +m[1]; kind = m[2]; key = m[3]; score = m[4]; mv = m[5]; chk = m[6];
     }
@@ -1176,7 +1684,7 @@
   }
   // the fresh starting state a code was played from
   function gameFor(p) {
-    if (p.kind === 'w') return weeklyGame(p.week);
+    if (p.kind === 'w') return weeklyGame(p.week, p.rules);
     return dailyGame(p.day, p.rules);
   }
   // Re-simulates the shared run. Returns { ok, score, claimed, day|week, rule }; ok means the moves really reach the claimed score.
@@ -1216,11 +1724,17 @@
     if (op === 's') return sell(st, m[2]);
     if (op === 't') return setTargeting(st, m[2], TGT[m[3]]);
     if (op === 'c') return callWave(st);
+    if (op === 'r') return summon(st);
+    if (op === 'p') return place(st, m[2], m[3], m[4]);
+    if (op === 'm') return move(st, m[2], m[3], m[4]);
+    if (op === 'k') return kindUpgrade(st, TOWER_ORDER[m[2]]);
+    if (op === 'x') return sellHand(st, m[2]);
+    if (op === 'q') return pickBranch(st, TOWER_ORDER[m[2]], m[3]);
   }
   function logMove(st, mv) { if (st.log && st.log.length < 5000) st.log.push([st.tick || 0].concat(mv)); }
 
   // serialization (state is plain data; drop transient events)
-  function serialize(st) { var c = JSON.parse(JSON.stringify(st)); c.events = []; return JSON.stringify(c); }
+  function serialize(st) { var c = JSON.parse(JSON.stringify(st)); c.events = []; delete c.pv; return JSON.stringify(c); }
   function deserialize(s) {
     var st = JSON.parse(s);
     if (!st || st.v !== 1 || !getMap(st.map)) return null;
@@ -1232,6 +1746,7 @@
     if (st.mut === undefined) st.mut = null;
     if (!st.found) st.found = [];
     if (!st.links) st.links = [];
+    if (st.rules >= 4) { if (!st.hand) st.hand = []; if (!st.kup) st.kup = {}; if (!st.kbr) st.kbr = {}; if (!st.recipes) st.recipes = []; st.pv = 1; }
     if (!st.stats.leakType) { st.stats.leakType = {}; st.stats.leakWave = {}; }
     st.events = [];
     mapGeo(st.map);
@@ -1242,7 +1757,7 @@
   var api = {
     COLS: COLS, ROWS: ROWS, DT: DT, TUNE: TUNE,
     TOWERS: TOWERS, TOWER_ORDER: TOWER_ORDER, ENEMIES: ENEMIES, MAPS: MAPS,
-    mapGeo: mapGeo, getMap: getMap, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
+    mapGeo: mapGeo, getMap: getMap, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
     createGame: createGame, step: step, build: build, canBuild: canBuild, upgrade: upgrade, upgradeCost: upgradeCost,
     sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
     earlyBonus: earlyBonus, totalWaves: totalWaves, wavePreview: wavePreview, newTypesIn: newTypesIn, stars: stars,
@@ -1250,7 +1765,9 @@
     parseWave: parseWave, endlessWave: endlessWave, hpScale: hpScale,
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, applyMove: applyMove, TARGETS: TGT,
-    RULES: RULES, COMBOS: COMBOS, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
+    RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
+    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, mergeResult: mergeResult, mergeTargets: mergeTargets,
+    kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

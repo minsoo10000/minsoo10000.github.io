@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
-const js = ['engine.js', 'save.js', 'audio.js', 'render.js', 'ui.js'].map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
+const js = ['engine.js', 'i18n.js', 'save.js', 'audio.js', 'render.js', 'ads.js', 'ui.js'].map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
 let html = src('index.template.html');
 const pkg = require('../package.json');
 html = html.split('__VERSION__').join(pkg.version);

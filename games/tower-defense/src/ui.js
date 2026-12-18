@@ -1,10 +1,12 @@
-/* 등불 정원 — UI, input, game loop, save. */
+/* 등불 정원 — UI, input, game loop, save. Random lanterns (rules 4): summon, place, merge, upgrade by kind. */
 (function (root) {
   'use strict';
-  var LG = root.LG, LGR = root.LGR, SND = root.LGA, LGS = root.LGS;
+  var LG = root.LG, LGR = root.LGR, SND = root.LGA, LGS = root.LGS, I = root.LGI, ADS = root.GameAds;
   var doc = root.document;
   var $ = function (id) { return doc.getElementById(id); };
+  var t = I.t, N = function (n) { return I.num(n); };
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
+  var RULES = 4;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -13,115 +15,151 @@
   var prog = loadProg();
   function loadProg() {
     var raw = lsGet(KEY), d = LGS.migrate(raw);
-    // screen shake starts off for people who asked their device for less motion
+    // older saves: the furthest stage reached comes from the cleared stages
+    for (var id in d.cleared) { var ix = LG.stageIndex(/^\d+$/.test(id) ? +id : id); if (ix > d.bestStage) d.bestStage = ix; }
+    if (d.run && (d.run.at == null || !LG.getMap(d.run.at))) d.run = null;
     if (!/"shake"/.test(raw || '')) { try { if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) d.shake = false; } catch (e) { /* */ } }
     return d;
   }
   var persistAsked = false;
   function saveProg() {
     lsSet(KEY, JSON.stringify(LGS.trimDaily(prog)));
-    // ask the browser not to clear this site's storage on its own (standard API; may be ignored)
     if (!persistAsked) { persistAsked = true; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) { /* */ } }
   }
-  function unlockedTowers() {
-    var u = ['spark', 'mortar'];
-    LG.MAPS.forEach(function (m, i) { if (prog.cleared[i] && m.unlock) u.push(m.unlock); });
-    return LG.TOWER_ORDER.filter(function (t) { return u.indexOf(t) >= 0; });
-  }
-  function mapOpen(i) { return i === 0 || !!prog.cleared[i - 1]; }
+  function reduced() { try { return root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function opened() { return prog.bestStage >= 0 || !!prog.cleared[0]; }
+  function stageText(id) { return I.stage(id); }
 
   // ------------------------------------------------------------ helpers
   var toastT = 0;
   function toast(msg) {
-    var t = $('toast'); t.textContent = msg; t.classList.add('on');
-    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 1800);
+    var e = $('toast'); e.textContent = msg; e.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, 1900);
   }
+  var toastLaterT = 0;
+  function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { toast(m); }, 350); }
+  var SCREENS = ['title', 'maps', 'guide', 'shop', 'game'];
   function show(id) {
-    ['title', 'maps', 'guide', 'game'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
+    SCREENS.forEach(function (s) { $(s).classList.toggle('on', s === id); });
+    if (ADS) ADS.setPlaying(id === 'game' && G.st && !G.st.result && !G.paused);
     if (id === 'title') drawTitle();
   }
-  function bump(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function onScreen(id) { return $(id).classList.contains('on'); }
+  function bump(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
   function sfx(n, a) { SND.play(n, a); }
   function setSoundIcons() {
     $('bSound').innerHTML = '<svg><use href="#i-snd-' + (prog.sound ? 'on' : 'off') + '"/></svg>';
     $('pSound').classList.toggle('on', prog.sound); $('sSound').classList.toggle('on', prog.sound);
     $('pDmg').classList.toggle('on', prog.dmg); $('sDmg').classList.toggle('on', prog.dmg);
     $('pShake').classList.toggle('on', prog.shake); $('sShake').classList.toggle('on', prog.shake);
+    Array.prototype.forEach.call($('sLang').children, function (b) { b.classList.toggle('on', b.dataset.l === I.lang); });
   }
   function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
   function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); }
   function toggleDmg() { prog.dmg = !prog.dmg; saveProg(); setSoundIcons(); if (G.r) G.r.showDamage = prog.dmg; }
   function el(tag, cls, html) { var e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
-  function icon(kind, type, size, lvl) {
+  function icon(kind, type, size, lvl, g) {
     var c = doc.createElement('canvas'); c.style.width = c.style.height = size + 'px';
-    requestAnimationFrame(function () { LGR.iconCanvas(c, kind, type, lvl); });
+    requestAnimationFrame(function () { LGR.iconCanvas(c, kind, type, lvl, g); });
     return c;
   }
-  function fmt(n) { return Math.round(n).toLocaleString('ko-KR'); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function tname(type) { return I.tower(type).name; }
+
+  // ------------------------------------------------------------ language
+  function setLang(l) {
+    I.set(l); I.apply(doc); setSoundIcons();
+    if (onScreen('title')) drawTitle();
+    if (onScreen('maps')) renderMaps(MV.chap);
+    if (onScreen('guide')) renderGuide();
+    if (onScreen('shop')) renderShop();
+    if (onScreen('game') && G.st) { lastPreviewKey = ''; G.handKey = ''; G.kupKey = ''; G.dirty = true; hud(); }
+    toast(t('lang.switched'));
+  }
 
   // ------------------------------------------------------------ title
-  function drawTitle() {
+  var TA = { raf: 0, time: 0, last: 0 };
+  function drawTitleArt(time) {
     var cv = $('titleArt'); var dpr = Math.min(2.5, root.devicePixelRatio || 1);
-    var w = 340, h = 240; cv.width = w * dpr; cv.height = h * dpr;
-    var g = cv.getContext('2d'); if (!g) return; g.scale(dpr, dpr);
+    var w = 340, h = 240;
+    if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+    var g = cv.getContext('2d'); if (!g) return;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     var T = 46;
-    var gr = g.createRadialGradient(w / 2, h * 0.55, 10, w / 2, h * 0.55, w * 0.6);
-    gr.addColorStop(0, 'rgba(40,80,55,0.9)'); gr.addColorStop(1, 'rgba(11,20,24,0)');
+    var gr = g.createRadialGradient(w / 2, h * 0.55, 10, w / 2, h * 0.55, w * 0.62);
+    gr.addColorStop(0, 'rgba(70,120,80,0.95)'); gr.addColorStop(0.6, 'rgba(30,62,52,0.6)'); gr.addColorStop(1, 'rgba(20,38,42,0)');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#4f4130'; g.lineWidth = T * 0.7; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(-20, h * 0.86); g.quadraticCurveTo(w * 0.3, h * 0.62, w * 0.5, h * 0.8); g.quadraticCurveTo(w * 0.7, h * 0.98, w + 20, h * 0.78); g.stroke();
-    LGR.drawLamp(g, w / 2, h * 0.5, T * 1.5, 0.3, 1, 0);
-    LGR.drawTower(g, 'spark', 2, w * 0.2, h * 0.55, T, -0.5, 1.2);
-    LGR.drawTower(g, 'frost', 1, w * 0.8, h * 0.55, T, -1, 0.7);
-    LGR.drawTower(g, 'needle', 1, w * 0.33, h * 0.3, T * 0.8, -1, 0.2);
-    LGR.drawTower(g, 'hive', 0, w * 0.68, h * 0.3, T * 0.8, -1, 0.4);
-    LGR.drawEnemy(g, 'blot', w * 0.1, h * 0.86, T, 0.2, { dx: 1, dy: 0 });
-    LGR.drawEnemy(g, 'shell', w * 0.88, h * 0.82, T, 0.6, { dx: -1, dy: 0 });
-    LGR.drawEnemy(g, 'moth', w * 0.93, h * 0.25, T, 0.3, { dx: -1, dy: 0.3, wob: 0.3 });
+    // a soft round hill and a winding path
+    g.fillStyle = 'rgba(60,110,70,0.55)'; g.beginPath(); g.ellipse(w / 2, h * 1.02, w * 0.62, h * 0.38, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#7a6142'; g.lineWidth = T * 0.62; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-20, h * 0.88); g.quadraticCurveTo(w * 0.3, h * 0.66, w * 0.5, h * 0.82); g.quadraticCurveTo(w * 0.7, h * 0.98, w + 20, h * 0.8); g.stroke();
+    var bob = function (k) { return Math.sin(time * 1.6 + k) * 3; };
+    LGR.drawLamp(g, w / 2, h * 0.5 + bob(0) * 0.5, T * 1.55, time, 1, 0);
+    LGR.drawTower(g, 'spark', 2, w * 0.18, h * 0.6 + bob(1), T, -0.5, time + 1.2);
+    LGR.drawTower(g, 'frost', 1, w * 0.82, h * 0.6 + bob(2), T, -1, time + 0.7);
+    LGR.drawTower(g, 'needle', 1, w * 0.32, h * 0.3 + bob(3), T * 0.8, -1, time + 0.2);
+    LGR.drawTower(g, 'hive', 0, w * 0.68, h * 0.3 + bob(4), T * 0.8, -1, time + 0.4);
+    // fireflies
+    g.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 9; i++) {
+      var fx = w * (0.1 + 0.8 * ((i * 0.37) % 1)) + Math.sin(time * (0.6 + i * 0.1) + i) * 14;
+      var fy = h * (0.15 + 0.55 * ((i * 0.61) % 1)) + Math.cos(time * (0.5 + i * 0.07) + i * 2) * 10;
+      LGR.drawGlow(g, '#e8ff9a', fx, fy, 7, 0.45 + 0.4 * Math.sin(time * 2 + i * 1.7));
+    }
+    g.globalCompositeOperation = 'source-over';
+    LGR.drawEnemy(g, 'blot', w * 0.08 + (reduced() ? 0 : (time * 6) % 30), h * 0.86, T * 0.9, time, { dx: 1, dy: 0, wob: time });
+  }
+  function titleLoop(ts) {
+    if (!onScreen('title')) { TA.raf = 0; return; }
+    var dt = TA.last ? Math.min(0.05, (ts - TA.last) / 1000) : 0; TA.last = ts; TA.time += dt;
+    drawTitleArt(TA.time);
+    TA.raf = requestAnimationFrame(titleLoop);
+  }
+  function drawTitle() {
+    I.apply(doc);
+    if (reduced()) drawTitleArt(0.5); else if (!TA.raf) { TA.last = 0; TA.raf = requestAnimationFrame(titleLoop); }
+    var saved = savedRun(), adv = saved && saved.adv ? saved : null;
+    var at = adv ? adv.map : prog.run ? prog.run.at : null;
+    $('playLabel').textContent = at != null ? t('title.continue') : t('title.start');
+    $('playSub').textContent = at != null ? t('title.runAt', { s: stageText(at) }) + (adv ? ' · ' + t('hud.wave') + ' ' + adv.wave : '') : opened() ? '' : t('title.firstTime');
+    $('trophyText').textContent = prog.bestStage >= 0 ? t('title.best', { s: stageText(LG.stageAt(prog.bestStage)) }) : t('title.bestNone');
+    $('trophy').classList.toggle('none', prog.bestStage < 0);
+    $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
+    $('shopInfo').textContent = N(prog.shards);
+    var nr = LG.RECIPES.filter(function (r) { return prog.recipes[r.id]; }).length;
+    $('guideInfo').textContent = nr + '/' + LG.RECIPES.length;
+    drawDaily(); drawWeekly();
+  }
+  function savedRun() {
     var run = lsGet(RUN_KEY), st = run && LG.deserialize(run);
-    var b = $('btnContinue');
-    if (st && !st.result) { b.style.display = ''; b.textContent = '이어하기 · ' + (st.daily ? '오늘의 도전' : st.week ? '이번 주 규칙' : LG.getMap(st.map).name + (st.endless ? ' 무한' : '')) + ' 웨이브 ' + st.wave; }
-    else b.style.display = 'none';
-    drawDaily();
-    drawWeekly();
+    return st && !st.result && st.rules >= 4 ? st : null;
   }
 
-  // ------------------------------------------------------------ today's challenge
-  function dayLabel(day) { return Math.floor(day / 100) % 100 + '월 ' + day % 100 + '일'; }
+  // ------------------------------------------------------------ today's map and the weekly rule
   function drawDaily() {
-    var day = LG.dayKey(), r = LG.dailyRule(day), rec = prog.daily[day];
-    var b = $('btnDaily'), info = $('dailyInfo');
-    var cv = $('dailyMap');
-    if (!prog.cleared[0]) { b.disabled = true; $('dailyLabel').textContent = '오늘의 도전'; cv.style.display = 'none'; info.textContent = '첫 지도를 지키면 열려요'; return; }
-    b.disabled = false;
-    $('dailyLabel').textContent = '오늘의 도전 · ' + dayLabel(day);
-    // a small look at today's own map (tomorrow's stays a surprise)
+    var day = LG.dayKey(), r = LG.dailyRule(day, RULES), rec = prog.daily[day];
+    var b = $('btnDaily'), cv = $('dailyMap');
+    b.disabled = !opened();
+    if (!opened()) { $('dailyInfo').textContent = t('title.locked'); cv.style.display = 'none'; return; }
     cv.style.display = '';
     if (cv.getAttribute('data-map') !== String(r.map)) { cv.setAttribute('data-map', String(r.map)); requestAnimationFrame(function () { LGR.mapThumb(cv, r.map); }); }
-    info.textContent = '오늘의 지도 ' + LG.getMap(r.map).name + ' · ' + r.mod.name + ' · ' + (rec ? '오늘 최고 웨이브 ' + rec.s : '아직 기록 없음');
+    $('dailyInfo').textContent = rec ? t('daily.rec', { n: N(rec.s) }) : I.dmod(r.mod).name;
   }
   function startDaily() {
-    var day = LG.dayKey();
-    var run = LG.deserialize(lsGet(RUN_KEY) || 'null');
-    if (run && run.daily === day && !run.rival && !run.result) { startGame(run.map, {}, run); return; }
-    startGame(0, { daily: day });
+    var day = LG.dayKey(), run = savedRun();
+    if (run && run.daily === day && !run.rival) { startGame(run); return; }
+    startGame(LG.dailyGame(day, RULES));
   }
-  function weekLabel(wk) { return Math.floor(wk / 100) + '년 ' + wk % 100 + '주차'; }
   function drawWeekly() {
     var wk = LG.weekKey(), r = LG.weeklyRule(wk), rec = prog.weekly[wk];
-    var b = $('btnWeekly'), info = $('weeklyInfo');
-    if (!prog.cleared[0]) { b.disabled = true; b.textContent = '이번 주 규칙'; info.textContent = ''; return; }
-    b.disabled = false;
-    b.textContent = '이번 주 규칙 · ' + r.mod.name;
-    info.textContent = LG.getMap(r.map).name + ' · ' + r.mod.desc + ' · ' + (rec ? '이번 주 최고 웨이브 ' + rec.s : '아직 기록 없음');
+    $('btnWeekly').disabled = !opened();
+    $('weeklyInfo').textContent = !opened() ? '' : rec ? t('daily.rec', { n: N(rec.s) }) : I.wmod(r.mod).name;
   }
   function startWeekly() {
-    var wk = LG.weekKey();
-    var run = LG.deserialize(lsGet(RUN_KEY) || 'null');
-    if (run && run.week === wk && !run.rival && !run.result) { startGame(run.map, {}, run); return; }
-    startGame(0, { week: wk });
+    var wk = LG.weekKey(), run = savedRun();
+    if (run && run.week === wk && !run.rival) { startGame(run); return; }
+    startGame(LG.weeklyGame(wk, RULES));
   }
-  // records for today's challenge and the weekly rule (both re-playable from a code)
   function recordRun(st) {
     var sc = LG.runScore(st), book = st.week ? prog.weekly : prog.daily, key = st.week || st.daily, rec = book[key], code = LG.shareCode(st);
     var isNew = !rec || sc > rec.s;
@@ -129,20 +167,20 @@
     return { score: sc, best: isNew ? sc : rec.s, isNew: isNew, code: code };
   }
   function runTitle(st) {
-    if (st.week) { var w = LG.weeklyRule(st.week); return '이번 주 규칙 ' + weekLabel(st.week) + '\n' + LG.getMap(w.map).name + ' · ' + w.mod.name; }
-    var r = LG.dailyRule(st.daily, st.rules); return '오늘의 도전 ' + dayLabel(st.daily) + '\n' + LG.getMap(r.map).name + ' · ' + r.mod.name;
+    if (st.week) { var w = LG.weeklyRule(st.week); return t('wave.weekly') + ' ' + I.week(st.week) + ' · ' + I.wmod(w.mod).name; }
+    var r = LG.dailyRule(st.daily, st.rules); return t('wave.daily') + ' ' + I.day(st.daily) + ' · ' + I.dmod(r.mod).name;
   }
   function shareText(st, sc, code) {
     var url = root.location.href.split('#')[0] + '#v=' + code;
-    return '🏮 등불 정원 ' + runTitle(st) + '\n웨이브 ' + sc + '까지 버텼어요. 같은 판으로 이겨 볼래요?\n' + url;
+    return t('share.text', { title: runTitle(st), n: sc, url: url });
   }
-  function copyText(t, okMsg) {
-    function fallback() { var ta = $('bText'); ta.value = t; ta.select(); try { doc.execCommand('copy'); toast(okMsg); } catch (e) { toast('복사가 안 돼요. 직접 복사해 주세요'); } }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast(okMsg); }, fallback); else fallback();
+  function copyText(text, okMsg) {
+    function fallback() { var ta = $('bText'); ta.value = text; ta.select(); try { doc.execCommand('copy'); toast(okMsg); } catch (e) { toast(t('copy.fail')); } }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fallback); else fallback();
   }
   function shareResult(text) {
-    if (navigator.share) { navigator.share({ text: text }).catch(function () { /* user closed */ }); return; }
-    copyText(text, '기록을 복사했어요. 친구에게 붙여 넣어 보내세요');
+    if (navigator.share) { navigator.share({ text: text }).catch(function () { /* closed */ }); return; }
+    copyText(text, t('copy.shared'));
   }
 
   // ------------------------------------------------------------ backup
@@ -154,159 +192,220 @@
       var a = doc.createElement('a'); a.href = URL.createObjectURL(blob);
       a.download = 'lantern-garden-backup-' + LG.dayKey() + '.json';
       doc.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-      toast('백업 파일을 저장했어요');
-    } catch (e) { toast('파일 저장이 안 되면 글자로 복사해 주세요'); }
+      toast(t('bk.saved'));
+    } catch (e) { toast(t('bk.saveFail')); }
   }
   function importBackup(text) {
     var r = LGS.readBackup(text);
-    if (!r.ok) { toast(r.err === 'empty' ? '등불 정원 기록이 없는 백업이에요' : '백업 내용을 읽을 수 없어요'); return false; }
+    if (!r.ok) { toast(r.err === 'empty' ? t('bk.empty') : t('bk.bad')); return false; }
     for (var k in r.entries) lsSet(k, r.entries[k]);
     prog = loadProg(); SND.set(prog.sound); setSoundIcons(); drawTitle();
-    toast('기록을 가져왔어요');
+    toast(t('bk.loaded'));
     return true;
   }
 
-  // ------------------------------------------------------------ verify a friend's code
+  // ------------------------------------------------------------ a friend's code
   function verifyCode(text) {
-    var m = /LG[123]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
+    var m = /LG[1234]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
     var out = $('vOut'), go = $('vPlay');
     go.style.display = 'none'; G.challenge = null;
-    if (!m) { out.textContent = '기록 코드를 찾지 못했어요.'; return; }
-    out.textContent = '같은 판을 다시 돌려 보는 중…';
+    if (!m) { out.textContent = t('vf.none'); return; }
+    out.textContent = t('vf.running');
     setTimeout(function () {
       var v = LG.verifyShare(m[0]);
-      if (v.err) { out.textContent = '코드가 깨졌거나 잘못됐어요.'; return; }
-      var head = (v.kind === 'w' ? weekLabel(v.week) + ' 규칙 · ' + v.rule.mod.name : dayLabel(v.day) + ' 도전 · ' + v.rule.mod.name) + ' · ' + LG.getMap(v.rule.map).name;
+      if (v.err) { out.textContent = t('vf.broken'); return; }
+      var mapName = I.map(v.rule.map).name;
+      var head = (v.kind === 'w' ? t('vf.weekHead', { w: I.week(v.week), mod: I.wmod(v.rule.mod).name }) : t('vf.dayHead', { d: I.day(v.day), mod: I.dmod(v.rule.mod).name })) + ' · ' + esc(mapName);
       var mine = v.kind === 'w' ? prog.weekly[v.week] : prog.daily[v.day];
-      out.innerHTML = head + '<br>' + (v.ok ? '✅ 진짜 기록이에요: <b>웨이브 ' + v.claimed + '</b>' : '❌ 다시 돌려 보니 웨이브 ' + v.score + '까지만 가요 (주장: ' + v.claimed + ')') +
-        (mine ? '<br>내 기록: 웨이브 ' + mine.s : '');
-      // the same run can be played again: friend's verified score becomes the target
-      G.challenge = { kind: v.kind, rules: v.rules, day: v.day, week: v.week, score: v.ok ? v.claimed : v.score };
-      go.textContent = '같은 판으로 도전하기 · 목표 웨이브 ' + (G.challenge.score + 1);
-      go.style.display = '';
+      out.innerHTML = head + '<br>' + (v.ok ? '✅ ' + t('vf.ok', { n: '<b>' + v.claimed + '</b>' }) : '❌ ' + t('vf.bad', { a: v.score, b: v.claimed })) + (mine ? '<br>' + t('vf.mine', { n: mine.s }) : '');
+      if (v.rules >= 4) {
+        G.challenge = { kind: v.kind, rules: v.rules, day: v.day, week: v.week, score: v.ok ? v.claimed : v.score };
+        go.textContent = t('vf.play', { n: G.challenge.score + 1 });
+        go.style.display = '';
+      }
     }, 30);
   }
   function startChallenge(c) {
     $('verifyOv').classList.remove('on');
-    startGame(0, { daily: c.kind === 'd' ? c.day : 0, week: c.kind === 'w' ? c.week : 0, rules: c.rules, rival: { s: c.score } });
+    var st = c.kind === 'w' ? LG.weeklyGame(c.week, c.rules) : LG.dailyGame(c.day, c.rules);
+    st.rival = { s: c.score };
+    startGame(st);
   }
 
-  // ------------------------------------------------------------ maps
-  function renderMaps() {
-    var list = $('mapList'); list.innerHTML = '';
-    var total = 0;
-    LG.MAPS.forEach(function (m, i) {
-      var open = mapOpen(i), s = prog.stars[i] || 0; total += s;
-      var card = el('div', 'mapcard' + (open ? '' : ' locked'));
-      var cv = doc.createElement('canvas'); card.appendChild(cv);
-      var info = el('div', 'info');
-      info.appendChild(el('h3', null, (i + 1) + '. ' + m.name));
-      info.appendChild(el('div', 'sub', m.sub + ' · 웨이브 ' + m.waves.length));
-      info.appendChild(el('div', 'stars', [0, 1, 2].map(function (k) { return '<span class="' + (k < s ? '' : 'off') + '">★</span>'; }).join('')));
-      if (m.unlock && !prog.cleared[i]) info.appendChild(el('div', 'newtower', '지키면 새 등불: ' + LG.TOWERS[m.unlock].name));
-      if (prog.best[i]) info.appendChild(el('div', 'sub', '무한 모드 최고: 웨이브 ' + prog.best[i]));
-      var btns = el('div', 'btns');
-      var play = el('button', null, open ? '지키기' : '잠김');
-      play.disabled = !open;
-      play.onclick = function () { sfx('tap'); startGame(i, {}); };
-      btns.appendChild(play);
-      if (prog.cleared[i]) {
-        var en = el('button', 'alt', '무한 모드');
-        en.onclick = function () { sfx('tap'); startGame(i, { endless: true }); };
-        btns.appendChild(en);
-      }
-      info.appendChild(btns);
-      card.appendChild(info);
-      list.appendChild(card);
-      requestAnimationFrame(function () { LGR.mapThumb(cv, i); });
+  // ------------------------------------------------------------ the adventure
+  function startAdventure() {
+    var run = savedRun();
+    if (run && run.adv) { startGame(run); return; }
+    if (prog.run && prog.run.at != null && LG.getMap(prog.run.at)) { startStage(prog.run.at, prog.run.chain); return; }
+    startStage(LG.stageAt(0), null);
+  }
+  function startStage(id, chain) {
+    var st = LG.createGame(id, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, rules: RULES, meta: prog.meta, chain: chain || undefined });
+    st.adv = 1;
+    startGame(st);
+  }
+  function giveUp() {
+    var st = G.st; if (!st || st.result) return;
+    st.result = 'lose'; st.quit = 1;
+    $('pauseOv').classList.remove('on'); G.paused = false;
+    endGame();
+  }
+
+  // ------------------------------------------------------------ map of the adventure (to look at; every adventure starts at 1-1)
+  var NODE_POS = [[18, 11], [50, 11], [82, 11], [82, 36], [50, 36], [18, 36], [18, 61], [50, 61], [82, 61], [50, 87]];
+  var MV = { chap: 1, sel: null };
+  function maxChap() { return Math.max(LG.CHAPTERS.length, Math.floor(Math.max(0, prog.bestStage + 1) / LG.STAGE_N) + 1); }
+  function renderMaps(chap, sel) {
+    var here = prog.run ? prog.run.at : null, hereI = here != null ? LG.stageIndex(here) : -1;
+    if (!chap) chap = hereI >= 0 ? Math.floor(hereI / LG.STAGE_N) + 1 : Math.max(1, Math.floor(Math.max(0, prog.bestStage) / LG.STAGE_N) + 1);
+    chap = Math.max(1, Math.min(maxChap(), chap));
+    MV.chap = chap;
+    var ids = []; for (var k = 0; k < LG.STAGE_N; k++) ids.push(LG.stageAt((chap - 1) * LG.STAGE_N + k));
+    if (!sel || ids.indexOf(sel) < 0) sel = here != null && ids.indexOf(here) >= 0 ? here : ids[0];
+    MV.sel = sel;
+    var total = 0; for (var s in prog.stars) total += prog.stars[s] || 0;
+    $('starTotal').textContent = '★ ' + N(total);
+    var cd = I.chapter(chap), cs = 0, done = 0;
+    ids.forEach(function (id) { cs += prog.stars[id] || 0; if (LG.stageIndex(id) <= prog.bestStage) done++; });
+    $('chapName').textContent = t('maps.chapter', { c: N(chap) }) + ' · ' + cd.name;
+    $('chapInfo').textContent = done + ' / ' + ids.length + ' · ★ ' + cs;
+    $('chapPrev').disabled = chap <= 1; $('chapNext').disabled = chap >= maxChap();
+    var path = $('stagePath'); path.innerHTML = '';
+    var svg = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">';
+    for (k = 1; k < ids.length; k++) {
+      var a = NODE_POS[k - 1], b = NODE_POS[k];
+      svg += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" class="' + (LG.stageIndex(ids[k - 1]) <= prog.bestStage ? 'lit' : '') + '"/>';
+    }
+    path.insertAdjacentHTML('beforeend', svg + '</svg>');
+    ids.forEach(function (id, k) {
+      var idx = LG.stageIndex(id), st = prog.stars[id] || 0, boss = k === LG.STAGE_N - 1, seen = idx <= prog.bestStage + 1;
+      var n = el('button', 'snode' + (idx <= prog.bestStage ? ' done' : '') + (seen ? '' : ' locked') + (boss ? ' boss' : '') + (id === sel ? ' sel' : '') + (id === here ? ' next' : ''),
+        '<b>' + (boss ? t('maps.boss') : chap + '-' + (k + 1)) + '</b><i>' + [0, 1, 2].map(function (q) { return q < st ? '★' : '☆'; }).join('') + '</i>');
+      n.style.left = NODE_POS[k][0] + '%'; n.style.top = NODE_POS[k][1] + '%';
+      n.dataset.stage = String(id);
+      n.setAttribute('aria-label', stageText(id) + ' ' + I.map(id).name);
+      n.onclick = function () { sfx('tap'); renderMaps(chap, id); };
+      path.appendChild(n);
     });
-    $('starTotal').textContent = '★ ' + total + ' / ' + LG.MAPS.length * 3;
+    var list = $('mapList'); list.innerHTML = '';
+    var m = LG.getMap(sel), mi = I.map(sel), idx = LG.stageIndex(sel);
+    var card = el('div', 'mapcard' + (idx <= prog.bestStage + 1 ? '' : ' locked'));
+    var cv = doc.createElement('canvas'); card.appendChild(cv);
+    var info = el('div', 'info');
+    info.appendChild(el('h3', null, esc(stageText(sel) + '. ' + mi.name)));
+    info.appendChild(el('div', 'sub', esc(mi.sub) + ' · ' + t('maps.waves', { n: m.waves.length })));
+    info.appendChild(el('div', 'stars', [0, 1, 2].map(function (q) { return '<span class="' + (q < (prog.stars[sel] || 0) ? '' : 'off') + '">★</span>'; }).join('')));
+    info.appendChild(el('div', 'sub', sel === here ? t('maps.here') : idx <= prog.bestStage ? t('maps.reached') : t('maps.notYet')));
+    card.appendChild(info); list.appendChild(card);
+    requestAnimationFrame(function () { LGR.mapThumb(cv, sel); });
+    $('mapsPlay').textContent = here != null || savedRun() ? t('maps.go') : t('maps.start');
   }
 
-  // ------------------------------------------------------------ guide
+  // ------------------------------------------------------------ permanent upgrades
+  function metaEffect(k, L) {
+    if (k === 'pow') return '+' + N(10 * L) + '%';
+    if (k === 'gold') return '+' + N(20 * L);
+    if (k === 'life') return '+' + N(2 * L);
+    if (k === 'luck') return Math.round(L / (L + 25) * 100) + '%';
+    return '+' + N(4 * L) + '%';
+  }
+  function renderShop() {
+    $('shopShards').textContent = N(prog.shards);
+    var list = $('shopList'); list.innerHTML = '';
+    LG.META_KEYS.forEach(function (k) {
+      var L = prog.meta[k] || 0, c = LG.metaCost(L);
+      var it = el('div', 'gitem shopitem');
+      it.appendChild(el('span', 'mbadge m-' + k, '<svg><use href="#i-' + ({ pow: 'lamp', gold: 'coin', life: 'lamp', luck: 'shard', bounty: 'coin' })[k] + '"/></svg>'));
+      it.appendChild(el('div', null, '<b>' + t('meta.' + k + '.name') + '</b> <span class="lv">' + t('shop.lv', { n: N(L) }) + '</span><br>' + t('meta.' + k + '.desc') + '<br><span class="up">' + t('meta.now', { a: metaEffect(k, L), b: metaEffect(k, L + 1) }) + '</span>'));
+      var b = el('button', 'buy', prog.shards >= c ? t('shop.buy', { n: N(c) }) : t('shop.poor', { n: N(c) }));
+      b.disabled = prog.shards < c;
+      b.onclick = function () {
+        if (prog.shards < c) return;
+        prog.shards -= c; prog.meta[k] = L + 1; saveProg(); sfx('kup', L + 1);
+        toast(t('shop.bought', { name: t('meta.' + k + '.name'), n: N(L + 1) }));
+        renderShop();
+      };
+      it.appendChild(b);
+      list.appendChild(it);
+    });
+  }
+
+  // ------------------------------------------------------------ codex
   function renderGuide() {
     var list = $('guideList'); list.innerHTML = '';
-    var un = unlockedTowers();
-    list.appendChild(el('div', 'gsec', '등불'));
-    LG.TOWER_ORDER.forEach(function (t) {
-      var d = LG.TOWERS[t], lock = un.indexOf(t) < 0;
-      var it = el('div', 'gitem' + (lock ? ' lock' : ''));
-      it.appendChild(icon('tower', t, 46, 2));
-      var by = '';
-      if (lock) LG.MAPS.forEach(function (m) { if (m.unlock === t) by = m.name + '을(를) 지키면 해금'; });
-      it.appendChild(el('div', null, '<b>' + d.name + '</b> · ' + d.role + ' · ' + d.levels[0].cost + '골드<br>' + (lock ? by : d.desc)));
+    list.appendChild(el('div', 'gsec', t('guide.lanterns')));
+    LG.TOWER_ORDER.forEach(function (type) {
+      var d = I.tower(type), it = el('div', 'gitem');
+      it.appendChild(icon('tower', type, 46, 2));
+      var ab = LG.KUP_ABIL[type].map(function (a, i) { return 'Lv' + (i + 1) * 5 + ' ' + esc(I.ability(type, i).name); }).join(' · ');
+      it.appendChild(el('div', null, '<b>' + esc(d.name) + '</b> · ' + esc(d.role) + '<br>' + esc(d.desc) + '<br><span class="small">' + t('guide.abilities') + ': ' + ab + '</span>'));
       list.appendChild(it);
     });
-    list.appendChild(el('div', 'gsec', '그림자'));
-    Object.keys(LG.ENEMIES).forEach(function (t) {
-      var d = LG.ENEMIES[t];
-      var it = el('div', 'gitem');
-      it.appendChild(icon('enemy', t, 46));
-      it.appendChild(el('div', null, '<b>' + d.name + '</b> · 체력 ' + d.hp + (d.armor ? ' · 갑옷 ' + d.armor : '') + '<br>' + d.desc));
+    var found = LG.RECIPES.filter(function (r) { return prog.recipes[r.id]; }).length;
+    list.appendChild(el('div', 'gsec', t('guide.recipes', { a: found, b: LG.RECIPES.length })));
+    list.appendChild(el('div', 'gitem', '<div class="small">' + t('guide.recipeHow') + '</div>'));
+    LG.RECIPES.forEach(function (r) {
+      var got = !!prog.recipes[r.id], it = el('div', 'gitem' + (got ? '' : ' lock'));
+      it.appendChild(icon('tower', r.a, 34, 1)); it.appendChild(el('span', 'plus', '+'));
+      it.appendChild(icon('tower', r.b, 34, 1)); it.appendChild(el('span', 'plus', '='));
+      it.appendChild(got ? icon('tower', r.out, 40, 1) : el('span', 'qq', '?'));
+      var o = I.tower(r.out);
+      it.appendChild(el('div', null, (got ? '<b>' + esc(o.name) + '</b> · ' + esc(o.role) : '<b>' + t('guide.unknown') + '</b>') + '<br>' + esc(tname(r.a)) + ' + ' + esc(tname(r.b)) + (r.gate ? '<br><span class="small">' + t('guide.gate', { n: r.gate }) + '</span>' : '')));
       list.appendChild(it);
     });
-    var nf = LG.COMBOS.filter(function (c) { return prog.codex[c.id]; }).length;
-    list.appendChild(el('div', 'gsec', '등불 조합 ' + nf + ' / ' + LG.COMBOS.length));
-    list.appendChild(el('div', 'gitem', '<div class="small">두 등불을 바로 옆 칸(대각선 포함)에 세우면 이어져요. 처음 찾은 조합은 여기에 기록돼요.</div>'));
-    LG.COMBOS.forEach(function (c) {
-      var got = !!prog.codex[c.id];
-      var it = el('div', 'gitem' + (got ? '' : ' lock'));
-      it.appendChild(icon('tower', c.a, 34, 1));
-      it.appendChild(icon('tower', got ? c.b : c.a === c.b ? c.b : c.a, 34, 1));
-      it.appendChild(el('div', null, got ? '<b>' + c.name + '</b> · ' + LG.TOWERS[c.a].name + ' + ' + LG.TOWERS[c.b].name + '<br>' + c.desc : '<b>???</b> · ' + LG.TOWERS[c.a].name + ' 옆에 어떤 등불을 두면…?'));
+    list.appendChild(el('div', 'gsec', t('guide.foes')));
+    Object.keys(LG.ENEMIES).forEach(function (type) {
+      var d = LG.ENEMIES[type], e = I.enemy(type), it = el('div', 'gitem');
+      it.appendChild(icon('enemy', type, 46));
+      it.appendChild(el('div', null, '<b>' + esc(e.name) + '</b> · ' + t('guide.hp', { n: d.hp }) + (d.armor ? ' · ' + t('guide.armor', { n: d.armor }) : '') + '<br>' + esc(e.desc)));
       list.appendChild(it);
     });
-    list.appendChild(el('div', 'gsec', '도움말'));
-    list.appendChild(el('div', 'gitem', '<div>빈 칸을 눌러 등불을 세우고, 등불을 눌러 강화하거나 팔 수 있어요. 앞 웨이브가 다 나온 뒤 다음 웨이브를 일찍 부르면 보너스 골드를 받아요. 갑옷은 한 번 맞을 때마다 피해를 그만큼 줄여요. 햇살 렌즈는 갑옷을 무시해요.</div>'));
+    list.appendChild(el('div', 'gsec', t('guide.help')));
+    list.appendChild(el('div', 'gitem', '<div>' + t('guide.helpText') + '</div>'));
   }
 
   // ------------------------------------------------------------ game
-  var G = { st: null, r: null, speed: 1, paused: false, mode: 'wave', sel: null, bType: null, tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false };
+  var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
 
-  function startGame(mapIdx, opts, restored) {
-    var m = LG.getMap(mapIdx);
-    var st = restored || (opts.week ? LG.weeklyGame(opts.week) : opts.daily ? LG.dailyGame(opts.daily, opts.rules) : LG.createGame(mapIdx, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, endless: !!opts.endless, towers: opts.endless ? unlockedTowers() : m.towers }));
-    if (!restored && opts.rival) st.rival = opts.rival;
-    mapIdx = st.map; m = LG.getMap(mapIdx);
-    G.st = st; G.opts = { endless: st.endless };
-    G.speed = 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0; G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1;
-    if (!G.r) { G.r = LGR.create($('board')); }
+  function startGame(st) {
+    G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
+    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.picks = []; lastPreviewKey = '';
+    if (!G.r) G.r = LGR.create($('board'));
     G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
-    $('bSpeed').textContent = '1×';
-    $('pauseOv').classList.remove('on'); $('endOv').classList.remove('on');
-    setMode('wave');
+    $('bSpeed').textContent = G.speed + '×';
+    ['pauseOv', 'endOv', 'pickOv'].forEach(function (o) { $(o).classList.remove('on'); });
+    setMode('main');
     show('game');
     resize();
-    G.tut = (!prog.tutorial && mapIdx === 0 && !st.endless && st.wave === 0 && st.towers.length === 0) ? 0 : -1;
+    var first = st.adv && LG.stageIndex(st.map) === 0 && !st.chain && st.wave === 0 && st.towers.length === 0 && !prog.tutorial;
+    G.tut = first ? 0 : -1;
     showTip();
-    if (!restored) lsDel(RUN_KEY); else toast('이어서 지켜요 · 웨이브 ' + st.wave);
+    $('hStage').textContent = st.adv ? stageText(st.map) : st.week ? t('title.weekly') : t('title.daily');
+    if (st.wave > 0) toast(t('resume', { n: st.wave }));
     saveRun();
     G.last = 0;
+    if (ADS) ADS.setPlaying(true);
     if (!G.raf) G.raf = requestAnimationFrame(frame);
   }
 
   function saveRun() {
     var st = G.st; if (!st) return;
     if (st.result) { lsDel(RUN_KEY); return; }
-    if (st.wave === 0 && st.towers.length === 0) return;
     lsSet(RUN_KEY, LG.serialize(st));
   }
 
   function resize() {
-    if (!G.r || !$('game').classList.contains('on')) return;
+    if (!G.r || !onScreen('game')) return;
     var wrap = $('boardWrap');
     var w = wrap.clientWidth - 12, h = wrap.clientHeight - 8;
     var T = Math.max(20, Math.floor(Math.min(w / LG.COLS, h / LG.ROWS)));
-    var dpr = Math.min(2.5, root.devicePixelRatio || 1);
-    G.r.resize(T, dpr);
-    var bh = $('board').getBoundingClientRect();
+    G.r.resize(T, Math.min(2.5, root.devicePixelRatio || 1));
     $('tip').style.top = '8px';
-    void bh;
   }
 
   function frame(ts) {
     G.raf = requestAnimationFrame(frame);
-    if (!$('game').classList.contains('on') || !G.st) { G.last = ts; return; }
+    if (!onScreen('game') || !G.st) { G.last = ts; return; }
     var dt = G.last ? Math.min(0.1, (ts - G.last) / 1000) : 0.016; G.last = ts;
     var st = G.st;
     if (G.r.hold > 0 && !G.paused) { G.r.hold -= dt; G.acc = 0; }
@@ -323,56 +422,78 @@
     hud();
   }
 
+  // pairs that can merge right now: lanterns with a twin (same kind and stars) or an open recipe partner
+  function partners(st, item, skipId) {
+    return st.towers.filter(function (x) { return x.id !== skipId && LG.mergeResult({ t: x.type, g: x.g }, item, st); });
+  }
   function uiState() {
-    var s = null, ghost = null;
-    if (G.mode === 'build' && G.sel) {
-      var def = LG.TOWERS[G.bType];
-      s = { x: G.sel.x, y: G.sel.y, range: def ? LG.effLv(G.st, { type: G.bType, lvl: 0 }).range : 0 };
-      if (def) ghost = { type: G.bType, x: G.sel.x, y: G.sel.y };
-    } else if (G.mode === 'tower') {
-      var t = LG.towerById(G.st, G.tId);
-      if (t) s = { x: t.x, y: t.y, range: LG.effLv(G.st, t).range };
+    var st = G.st, s = null, targets = [], spark = [];
+    if (G.hand >= 0 && st.hand[G.hand]) targets = partners(st, st.hand[G.hand]).map(function (x) { return x.id; });
+    else if (G.mode === 'tower') {
+      var tw = LG.towerById(st, G.tId);
+      if (tw) { s = { x: tw.x, y: tw.y, range: LG.effLv(st, tw).range }; targets = partners(st, { t: tw.type, g: tw.g }, tw.id).map(function (x) { return x.id; }); }
     }
+    // twins sparkle so merges are easy to spot
+    var seen = {};
+    st.towers.forEach(function (x) { var k = x.type + ':' + x.g; seen[k] = (seen[k] || 0) + 1; });
+    st.hand.forEach(function (h) { var k = h.t + ':' + h.g; seen[k] = (seen[k] || 0) + 1; });
+    st.towers.forEach(function (x) { if (seen[x.type + ':' + x.g] >= 2) spark.push(x.id); });
     var hint = null;
-    if (G.tut === 0) hint = { x: 4, y: 5 };
-    return { sel: s, ghost: ghost, hint: hint };
+    if (G.tut === 1 && G.hand >= 0) hint = { x: 4, y: 5 };
+    return { sel: s, targets: targets, spark: spark, hint: hint, free: G.hand >= 0 };
   }
 
   function handleEvents(evs) {
     if (!evs.length) return;
+    var st = G.st;
     G.r.events(evs, function (n, a) { sfx(n, a); });
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i];
       if (e.k === 'wave') {
-        banner('웨이브 ' + e.n, e.boss ? '큰 그림자가 다가와요!' : (G.st.rival && G.st.wave === G.st.rival.s + 1 ? '친구 기록을 넘는 웨이브!' : G.st.daily ? (G.st.wave === 1 && LG.getMap(G.st.map).gen ? '오늘의 지도 · ' + LG.getMap(G.st.map).name : '오늘의 도전') : G.st.week ? '이번 주 규칙' : G.st.endless ? '무한 모드' : LG.MAPS[G.st.map].name));
-        sfx(e.boss ? 'boss' : 'wave');
-        G.dirty = true;
+        banner(t('wave.n', { n: e.n }), e.boss ? t('wave.boss') : st.rival && st.wave === st.rival.s + 1 ? t('wave.friend') : st.daily ? t('wave.daily') : st.week ? t('wave.weekly') : stageText(st.map) + ' · ' + I.map(st.map).name);
+        sfx(e.boss ? 'boss' : 'wave'); G.dirty = true;
       } else if (e.k === 'clear') {
-        if (!G.st.result) banner('웨이브 ' + e.n + ' 클리어', '+' + e.gold + ' 골드');
-        sfx('clear');
-        G.dirty = true;
-        saveRun();
+        if (!st.result) banner(t('wave.clear', { n: e.n }), t('wave.gold', { n: N(e.gold) }));
+        sfx('clear'); G.dirty = true; saveRun();
         if (G.tut === 3) showTip();
       } else if (e.k === 'leak') {
         bump($('hLives'), 'hurt');
         if (navigator.vibrate) try { navigator.vibrate(40); } catch (x) { /* */ }
+      } else if (e.k === 'draw') {
+        G.eggs[st.hand.length - 1] = { g: e.g, at: Date.now() };
+        sfx('summon', e.g); G.dirty = true;
+        if (e.pity) toast(t('game.pityNow'));
+      } else if (e.k === 'merge') {
+        sfx('merge', e.g); G.dirty = true;
+      } else if (e.k === 'recipe') {
+        var nf = 0; if (!prog.recipes[e.id]) { prog.recipes[e.id] = LG.dayKey(); saveProg(); }
+        LG.RECIPES.forEach(function (r) { if (prog.recipes[r.id]) nf++; });
+        var r = LG.RECIPE_BY_ID[e.id];
+        banner(t('game.recipeNew'), (r ? tname(r.out) + ' · ' : '') + t('game.recipeFound', { a: nf, b: LG.RECIPES.length }));
+        sfx('combo');
+      } else if (e.k === 'kup') {
+        var nm = tname(e.type);
+        sfx('kup', e.lvl);
+        if (e.great) sfx('great');
+        var sub = t('kup.dmg', { a: N(e.before), b: N(e.after) });
+        if (e.ms && e.ab) banner(t('kup.milestone', { ab: I.abilityByName(e.type, e.ab).name }), t('kup.done', { name: nm, n: N(e.lvl) }) + ' · ' + sub);
+        else if (e.star) banner(t('kup.star'), I.title(e.lvl) + nm + ' · ' + sub);
+        else if (e.great) banner(t('kup.great'), t('kup.done', { name: nm, n: N(e.lvl) }) + ' · ' + sub);
+        else toast(t('kup.done', { name: nm, n: N(e.lvl) }) + ' · ' + sub);
+        if (e.pick) { G.picks.push(e.type); setTimeout(openPick, 650); }
+        G.dirty = true;
       } else if (e.k === 'combo') {
         var c = LG.COMBO_BY_ID[e.id];
-        if (c && !prog.codex[c.id]) {
-          prog.codex[c.id] = LG.dayKey(); saveProg();
-          var nf = Object.keys(prog.codex).filter(function (k) { return LG.COMBO_BY_ID[k]; }).length;
-          banner('새 조합 발견!', c.name + ' · 도감 ' + nf + '/' + LG.COMBOS.length);
-          toastLater(c.name + ': ' + c.desc);
-        } else if (c) toast('조합: ' + c.name);
+        if (c && !prog.codex[c.id]) { prog.codex[c.id] = LG.dayKey(); saveProg(); banner(t('combo.found'), I.combo(c).name); }
         G.dirty = true;
       } else if (e.k === 'early') {
-        toast('일찍 불러서 +' + e.gold + ' 골드');
+        toast(t('early', { n: N(e.gold) }));
       }
     }
   }
 
   function banner(a, b) {
-    var bn = $('banner'); bn.innerHTML = a + (b ? '<small>' + b + '</small>' : '');
+    var bn = $('banner'); bn.innerHTML = esc(a) + (b ? '<small>' + esc(b) + '</small>' : '');
     bn.classList.remove('show'); void bn.offsetWidth; bn.classList.add('show');
   }
 
@@ -380,320 +501,396 @@
     var st = G.st;
     if (st.gold !== G.lastGold) {
       if (G.lastGold >= 0 && st.gold > G.lastGold) bump($('hGold'), 'bump');
-      G.lastGold = st.gold; $('hGold').lastChild.textContent = fmt(st.gold); G.dirty = true;
+      G.lastGold = st.gold; $('hGold').lastChild.textContent = N(st.gold); G.dirty = true;
     }
-    if (st.lives !== G.lastLives) { G.lastLives = st.lives; $('hLives').lastChild.textContent = st.lives; }
+    if (st.lives !== G.lastLives) { G.lastLives = st.lives; $('hLives').lastChild.textContent = N(st.lives); }
     var tw = LG.totalWaves(st);
-    var wtxt = st.endless ? String(st.wave) : st.wave + '/' + tw;
+    var wtxt = st.endless ? N(st.wave) : st.wave + '/' + tw;
     if ($('hWave').lastChild.textContent !== wtxt) $('hWave').lastChild.textContent = wtxt;
-    var qState = st.queue.length > 0 ? 1 : 0;
-    if (qState !== G.lastWave) { G.lastWave = qState; G.dirty = true; }
+    var q = st.queue.length > 0 ? 1 : 0;
+    if (q !== G.lastWave) { G.lastWave = q; G.dirty = true; }
+    for (var k in G.eggs) if (Date.now() - G.eggs[k].at > 800) { delete G.eggs[k]; G.dirty = true; G.handKey = ''; }
     if (G.dirty) { G.dirty = false; refreshPanels(); }
   }
 
   // ------------------------------------------------------------ panels
   function setMode(m) {
     G.mode = m;
-    $('wavePanel').classList.toggle('on', m === 'wave');
-    $('buildPanel').classList.toggle('on', m === 'build');
+    $('mainPanel').classList.toggle('on', m === 'main');
+    $('kupPanel').classList.toggle('on', m === 'kup');
     $('towerPanel').classList.toggle('on', m === 'tower');
-    if (m === 'build') buildCards();
+    if (m !== 'tower') G.tId = 0;
+    G.kupKey = ''; $('tpSell').dataset.arm = '';
     refreshPanels();
   }
-
   function refreshPanels() {
     if (!G.st) return;
-    if (G.mode === 'wave') refreshWave();
-    else if (G.mode === 'build') refreshBuild();
+    if (G.mode === 'main') refreshMain();
+    else if (G.mode === 'kup') refreshKup();
     else if (G.mode === 'tower') refreshTower();
   }
 
   var lastPreviewKey = '';
-  function refreshWave() {
+  function refreshMain() {
     var st = G.st, tw = LG.totalWaves(st), n = st.wave + 1;
-    var btn = $('callBtn');
-    var key = st.map + ':' + n + ':' + st.endless;
+    var key = st.map + ':' + n + ':' + st.endless + ':' + I.lang;
     if (key !== lastPreviewKey) {
       lastPreviewKey = key;
       var list = $('wpList'); list.innerHTML = '';
-      var pv = LG.wavePreview(st, n);
-      var news = LG.newTypesIn(st, n);
+      var pv = LG.wavePreview(st, n), news = LG.newTypesIn(st, n);
       if (pv) {
         pv.forEach(function (g) {
           var chip = el('button', 'foe' + (news.indexOf(g.type) >= 0 && g.type !== 'blot' ? ' new' : ''));
-          chip.appendChild(icon('enemy', g.type, 30));
-          chip.appendChild(el('span', null, '×' + g.count + (g.flying ? ' <span class="air">하늘</span>' : '')));
-          chip.onclick = function () { var d = LG.ENEMIES[g.type]; toast(d.name + ' · 체력 ' + g.hp + (g.armor ? ' · 갑옷 ' + g.armor : '') + ' — ' + d.desc); };
+          chip.appendChild(icon('enemy', g.type, 24));
+          chip.appendChild(el('span', null, '×' + g.count + (g.flying ? ' <span class="air">' + t('game.air') + '</span>' : '')));
+          chip.onclick = function () { var d = I.enemy(g.type); toast(d.name + ' · ' + t('guide.hp', { n: N(g.hp) }) + (g.armor ? ' · ' + t('guide.armor', { n: g.armor }) : '') + ' · ' + d.desc); };
           list.appendChild(chip);
         });
-        $('wpLabel').textContent = '다음: 웨이브 ' + n + (st.endless ? '' : ' / ' + tw);
-        news = news.filter(function (t) { return t !== 'blot'; });
-        if (news.length) toastLater('새 적이 와요: ' + news.map(function (t) { return LG.ENEMIES[t].name + ' — ' + LG.ENEMIES[t].desc; }).join(', '));
-      } else {
-        $('wpLabel').textContent = '마지막 웨이브예요';
-        list.appendChild(el('span', 'small', '남은 그림자를 모두 막으면 승리!'));
-      }
+        $('wpLabel').textContent = t('wave.next', { n: N(n) }) + (st.endless ? '' : t('wave.of', { n: tw }));
+        news = news.filter(function (x) { return x !== 'blot'; });
+        if (news.length) toastLater(t('wave.newFoe', { list: news.map(function (x) { return I.enemy(x).name; }).join(', ') }));
+      } else { $('wpLabel').textContent = t('wave.last'); }
     }
-    var can = LG.canCallWave(st);
+    // call button
+    var btn = $('callBtn'), can = LG.canCallWave(st), bonus = LG.earlyBonus(st);
     btn.disabled = !can;
-    var bonus = LG.earlyBonus(st);
-    if (!can) btn.innerHTML = st.wave >= tw ? '마지막 웨이브 진행 중' : '그림자가 오는 중…';
-    else btn.innerHTML = (st.wave === 0 ? '웨이브 시작' : '다음 웨이브') + (bonus ? ' <span class="bonus">일찍 부르면 +' + bonus + '</span>' : '');
-    $('wpHint').textContent = st.wave === 0 ? '빈 칸을 눌러 등불 세우기' : '';
+    var label = !can ? (st.wave >= tw ? t('game.lastWave') : t('game.coming')) : (st.wave === 0 ? t('game.call') : t('game.next')) + (bonus ? ' <span class="bonus">' + t('game.early', { n: N(bonus) }) + '</span>' : '');
+    if (btn.innerHTML !== label) btn.innerHTML = label;
+    btn.classList.toggle('pulse', G.tut === 2);
+    // summon button
+    var sc = LG.summonCost(st), sb = $('bSummon');
+    sb.disabled = st.gold < sc || !!st.result;
+    $('summonCost').innerHTML = '<svg><use href="#i-coin"/></svg>' + N(sc);
+    var pl = LG.pityLeft(st);
+    $('pityText').textContent = pl === 1 ? t('game.pityNow') : t('game.pity', { n: pl });
+    sb.classList.toggle('pulse', G.tut === 0);
+    // upgrade dot: something affordable
+    var cheap = st.allowed.some(function (k) { return !LG.TOWERS[k].special && st.gold >= LG.kupCost(st, k); });
+    $('kupDot').classList.toggle('on', cheap);
+    $('bKup').classList.toggle('pulse', G.tut === 3);
+    refreshHand();
   }
-  var toastLaterT = 0;
-  function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { toast(m); }, 350); }
-
-  function buildCards() {
-    var wrap = $('bpCards'); wrap.innerHTML = '';
-    var allowed = G.st.allowed;
-    if (!G.bType || allowed.indexOf(G.bType) < 0) G.bType = allowed[0];
-    allowed.forEach(function (t, i) {
-      var d = LG.TOWERS[t];
-      var c = el('button', 'tcard'); c.dataset.t = t;
-      c.appendChild(icon('tower', t, 34));
-      c.appendChild(el('span', 'c', String(d.levels[0].cost)));
-      c.onclick = function () {
-        if (G.bType === t) { tryBuild(); return; }
-        G.bType = t; sfx('tap'); refreshBuild();
-      };
-      wrap.appendChild(c);
-      void i;
-    });
-  }
-  function statText(type, lv, next) {
-    var a = LG.TOWERS[type].levels[lv], b = next != null ? LG.TOWERS[type].levels[next] : null;
-    function f(label, key, fn) {
-      var va = fn ? fn(a) : a[key];
-      if (va == null) return '';
-      var s = label + ' <b>' + va + '</b>';
-      if (b) { var vb = fn ? fn(b) : b[key]; if (vb !== va) s += ' <span class="up">→ ' + vb + '</span>'; }
-      return s;
+  function recipeHint(st) {
+    var have = {};
+    st.hand.forEach(function (h) { have[h.t] = 1; });
+    st.towers.forEach(function (x) { have[x.type] = 1; });
+    for (var i = 0; i < LG.RECIPES.length; i++) {
+      var r = LG.RECIPES[i];
+      if (prog.recipes[r.id] || !LG.recipeOpen(st, r)) continue;
+      var n = (have[r.a] ? 1 : 0) + (have[r.b] ? 1 : 0);
+      if (n >= 1) return { r: r, n: n };
     }
-    var parts = [];
-    if (type === 'lens') parts.push(f('초당 피해', null, function (l) { return l.dpsMin + '~' + l.dpsMax; }));
-    else if (type === 'frost') { parts.push(f('둔화', null, function (l) { return Math.round(l.slow * 100) + '%'; })); parts.push(f('피해', 'dmg')); }
-    else parts.push(f('피해', 'dmg'));
-    if (type === 'mortar') parts.push(f('범위', 'splash'));
-    if (type === 'hive') parts.push(f('수입', 'income'));
-    if (type !== 'lens' && type !== 'frost') parts.push(f('속도', null, function (l) { return (1 / l.rate).toFixed(1) + '/초'; }));
-    parts.push(f('사거리', 'range'));
-    return parts.filter(Boolean).join(' · ');
+    return null;
   }
-  function refreshBuild() {
-    var st = G.st, t = G.bType, d = LG.TOWERS[t];
-    Array.prototype.forEach.call($('bpCards').children, function (c) {
-      var cost = LG.TOWERS[c.dataset.t].levels[0].cost;
-      c.classList.toggle('sel', c.dataset.t === t);
-      c.classList.toggle('poor', st.gold < cost);
+  function refreshHand() {
+    var st = G.st, wrap = $('hand');
+    var key = I.lang + '|' + G.hand + '|' + st.hand.map(function (h) { return h.t + h.g; }).join(',') + '|' + Object.keys(G.eggs).join(',') + '|' + st.towers.length;
+    if (key === G.handKey) return;
+    G.handKey = key;
+    wrap.innerHTML = '';
+    if (!st.hand.length) {
+      var rh = recipeHint(st);
+      wrap.appendChild(el('span', 'small handnote', rh ? t('game.recipeNear', { name: t('guide.unknown'), a: rh.n, b: 2 }) : t('game.handEmpty')));
+      return;
+    }
+    var count = {};
+    st.hand.forEach(function (h) { var k = h.t + ':' + h.g; count[k] = (count[k] || 0) + 1; });
+    st.towers.forEach(function (x) { var k = x.type + ':' + x.g; count[k] = (count[k] || 0) + 1; });
+    st.hand.forEach(function (h, i) {
+      var egg = G.eggs[i];
+      var c = el('button', 'hcard g' + Math.min(h.g, 6) + (i === G.hand ? ' sel' : '') + (count[h.t + ':' + h.g] >= 2 ? ' twin' : '') + (egg ? ' egg' : ''));
+      c.dataset.i = String(i);
+      c.appendChild(icon('tower', h.t, 38, Math.min(h.g, 3) - 1, h.g));
+      c.appendChild(el('span', 'gr', '★' + N(h.g)));
+      if (egg) c.appendChild(el('span', 'shell'));
+      c.setAttribute('aria-label', tname(h.t) + ' ★' + h.g);
+      c.onclick = function (ev) {
+        if (ev.target && ev.target.classList && ev.target.classList.contains('hsell')) return;
+        sfx('tap');
+        G.hand = G.hand === i ? -1 : i;
+        if (G.mode !== 'main') setMode('main');
+        if (G.tut === 0 || G.tut === 1) { G.tut = 1; showTip(); }
+        G.handKey = ''; refreshHand();
+      };
+      if (i === G.hand) {
+        var sell = el('span', 'hsell', t('game.sellHand', { n: N(Math.floor(h.s * 0.7)) }));
+        sell.setAttribute('role', 'button');
+        sell.onclick = function (ev) { ev.stopPropagation(); var r = LG.sellHand(st, i); if (r.ok) { toast(t('game.sold', { n: N(r.gold) })); G.hand = -1; G.handKey = ''; saveRun(); G.dirty = true; } };
+        c.appendChild(sell);
+      }
+      wrap.appendChild(c);
     });
-    var cb = G.sel ? LG.combosAt(st, t, G.sel.x, G.sel.y) : [];
-    var cbHtml = cb.length ? '<br><span class="combo">✨ ' + cb.map(function (id) { return prog.codex[id] ? '조합 ' + LG.COMBO_BY_ID[id].name : '새 조합이 생길 것 같아요!'; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(' · ') + '</span>' : '';
-    $('bpDesc').innerHTML = '<b>' + d.name + '</b> · ' + d.role + '<br>' + statText(t, 0) + '<br>' + d.desc + cbHtml;
-    var cost = d.levels[0].cost, b = $('bpBuild');
-    b.disabled = st.gold < cost;
-    b.textContent = st.gold < cost ? '골드 부족 · ' + cost : '설치 · ' + cost;
+    var hint = recipeHint(st);
+    if (hint) wrap.appendChild(el('span', 'small handnote', t('game.recipeNear', { name: prog.recipes[hint.r.id] ? tname(hint.r.out) : t('guide.unknown'), a: hint.n, b: 2 })));
   }
-  function tryBuild() {
-    var st = G.st;
-    var r = LG.build(st, G.bType, G.sel.x, G.sel.y);
-    if (!r.ok) { toast(r.err === 'gold' ? '골드가 부족해요' : '여기엔 세울 수 없어요'); return; }
-    if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* */ }
-    G.tId = r.tower.id;
-    setMode('wave');
-    if (G.tut === 0 || G.tut === 1) { G.tut = 2; showTip(); }
-    saveRun();
+  function doSummon() {
+    var st = G.st, r = LG.summon(st);
+    if (!r.ok) { if (r.err === 'gold') toast(t('game.gold')); return; }
+    if (navigator.vibrate) try { navigator.vibrate(10); } catch (x) { /* */ }
+    if (G.tut === 0) { G.tut = 1; G.hand = st.hand.length - 1; showTip(); }
+    G.handKey = ''; G.dirty = true; saveRun();
   }
 
+  // ------------------------------------------------------------ upgrades by kind
+  function refreshKup() {
+    var st = G.st;
+    $('kupGold').lastChild.textContent = N(st.gold);
+    var key = I.lang + '|' + st.gold + '|' + JSON.stringify(st.kup) + '|' + st.towers.length;
+    if (key === G.kupKey) return;
+    G.kupKey = key;
+    var list = $('kupList'); list.innerHTML = '';
+    st.allowed.filter(function (k) { return !LG.TOWERS[k].special; }).forEach(function (k) {
+      var L = st.kup[k] || 0, c = LG.kupCost(st, k), nx = LG.nextMilestone(L);
+      var mine = st.towers.filter(function (x) { return x.type === k || (LG.TOWERS[x.type].from && LG.TOWERS[x.type].from.indexOf(k) >= 0); }).length;
+      var abI = nx <= 30 ? nx / 5 - 1 : -1;
+      var row = el('button', 'kuprow' + (st.gold >= c ? '' : ' poor'));
+      row.dataset.k = k;
+      row.appendChild(icon('tower', k, 36, Math.min(2, Math.floor(L / 10)), 1 + Math.floor(L / 10)));
+      row.appendChild(el('div', 'kt', '<b>' + esc(I.title(L) + tname(k)) + '</b> <span class="lv">' + t('kup.lv', { n: N(L) }) + '</span><br><span class="small">' +
+        t('kup.next', { n: N(nx), k: N(nx - L) }) + (abI >= 0 ? ' · ' + esc(I.ability(k, abI).name) : '') + ' · ' + (mine ? t('kup.owned', { n: mine }) : t('kup.none')) + '</span>'));
+      row.appendChild(el('span', 'kc', '<svg><use href="#i-coin"/></svg>' + N(c)));
+      row.onclick = function () {
+        var r = LG.kindUpgrade(st, k);
+        if (!r.ok) { toast(t('game.gold')); return; }
+        if (G.tut === 3) endTut();
+        G.kupKey = ''; G.dirty = true; saveRun();
+      };
+      list.appendChild(row);
+    });
+  }
+  function openPick() {
+    var st = G.st; if (!st || st.result || $('pickOv').classList.contains('on')) return;
+    var type = null;
+    while (G.picks.length && !type) { var k = G.picks.shift(); if (LG.kupPicks(st, k) > 0) type = k; }
+    if (!type) return;
+    G.paused = true; if (ADS) ADS.setPlaying(false);
+    $('pickTitle').textContent = t('kup.pickTitle', { name: tname(type), n: N(st.kup[type]) });
+    var list = $('pickList'); list.innerHTML = '';
+    LG.KUP_BRANCH.forEach(function (b, i) {
+      var br = I.branch(i), btn = el('button', 'ghost pick', '<b>' + esc(br.name) + '</b><br><span class="small">' + esc(br.desc) + '</span>');
+      btn.onclick = function () {
+        LG.pickBranch(st, type, i); sfx('upgrade');
+        $('pickOv').classList.remove('on'); G.paused = false; if (ADS) ADS.setPlaying(true);
+        G.kupKey = ''; G.dirty = true; saveRun();
+        if (LG.kupPicks(st, type) > 0) G.picks.unshift(type);
+        if (G.picks.length) setTimeout(openPick, 200);
+      };
+      list.appendChild(btn);
+    });
+    $('pickOv').classList.add('on');
+  }
+
+  // ------------------------------------------------------------ a placed lantern
+  function statText(st, tw) {
+    var lv = LG.effLv(st, tw), p = [];
+    if (lv.dpsMax != null) p.push(t('game.stats.dps') + ' <b>' + N(lv.dpsMin) + '~' + N(lv.dpsMax) + '</b>');
+    else if (lv.dmg != null) p.push(t('game.stats.dmg') + ' <b>' + N(lv.dmg) + '</b>');
+    if (lv.slow) p.push(t('game.stats.slow') + ' <b>' + Math.round(lv.slow * 100) + '%</b>');
+    if (lv.splash) p.push(t('game.stats.splash') + ' <b>' + (Math.round(lv.splash * 10) / 10) + '</b>');
+    if (lv.income) p.push(t('game.stats.income') + ' <b>' + N(lv.income) + '</b>');
+    if (lv.rate) p.push(t('game.stats.rate') + ' <b>' + (1 / lv.rate).toFixed(1) + '/s</b>');
+    p.push(t('game.stats.range') + ' <b>' + (Math.round(lv.range * 10) / 10) + '</b>');
+    p.push(t('game.stats.kills') + ' <b>' + N(tw.kills) + '</b>');
+    return p.join(' · ');
+  }
   function refreshTower() {
-    var st = G.st, t = LG.towerById(st, G.tId);
-    if (!t) { setMode('wave'); return; }
-    var d = LG.TOWERS[t.type], L = d.levels.length;
-    $('tpName').textContent = d.name;
-    $('tpPips').textContent = '★'.repeat(t.lvl + 1) + '☆'.repeat(L - 1 - t.lvl);
-    var nxt = t.lvl + 1 < L ? t.lvl + 1 : null;
-    var tc = LG.towerCombos(st, t);
-    $('tpStats').innerHTML = statText(t.type, t.lvl, nxt) + ' · 처치 <b>' + t.kills + '</b> · 누적 피해 <b>' + fmt(t.dealt) + '</b>' +
-      (tc.length ? '<br><span class="combo">✨ ' + tc.map(function (id) { return LG.COMBO_BY_ID[id].name; }).join(' · ') + '</span>' : '');
-    var seg = $('tpSeg');
-    var modes = t.type === 'frost' ? [] : [['first', '앞'], ['strong', '강한'], ['close', '가까운']];
-    var key = t.id + ':' + t.target;
+    var st = G.st, tw = LG.towerById(st, G.tId);
+    if (!tw) { setMode('main'); return; }
+    $('tpName').textContent = I.title(LG.kupLv(st, tw.type)) + tname(tw.type);
+    $('tpPips').textContent = '★' + N(tw.g);
+    $('tpStats').innerHTML = statText(st, tw) + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
+    var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
-      seg.dataset.k = key; seg.innerHTML = '';
-      seg.style.display = modes.length ? '' : 'none';
+      seg.dataset.k = key; seg.innerHTML = ''; seg.style.display = modes.length ? '' : 'none';
       modes.forEach(function (m) {
-        var b = el('button', t.target === m[0] ? 'on' : '', m[1]);
-        b.onclick = function () { LG.setTargeting(st, t.id, m[0]); sfx('tap'); refreshTower(); saveRun(); };
+        var b = el('button', tw.target === m[0] ? 'on' : '', m[1]);
+        b.onclick = function () { LG.setTargeting(st, tw.id, m[0]); sfx('tap'); refreshTower(); saveRun(); };
         seg.appendChild(b);
       });
     }
-    var c = LG.upgradeCost(t), up = $('tpUp');
-    if (c == null) { up.disabled = true; up.textContent = '최고 단계'; }
-    else { up.disabled = st.gold < c; up.textContent = (st.gold < c ? '골드 부족 · ' : '강화 · ') + c; }
-    $('tpSell').textContent = '판매 +' + LG.sellValue(t);
+    var sb = $('tpSell');
+    sb.textContent = sb.dataset.arm === String(tw.id) ? t('game.sellSure') : t('game.sell', { n: N(LG.sellValue(tw)) });
+    $('tpMerge').disabled = !partners(st, { t: tw.type, g: tw.g }, tw.id).length;
+  }
+  // one tap merge: the nearest partner flies onto this lantern
+  function quickMerge() {
+    var st = G.st, tw = LG.towerById(st, G.tId); if (!tw) return;
+    var ps = partners(st, { t: tw.type, g: tw.g }, tw.id);
+    if (!ps.length) { toast(t('game.noMerge')); return; }
+    ps.sort(function (a, b) { return (a.type === tw.type ? 0 : 1) - (b.type === tw.type ? 0 : 1) || Math.hypot(a.x - tw.x, a.y - tw.y) - Math.hypot(b.x - tw.x, b.y - tw.y); });
+    var r = LG.move(st, ps[0].id, tw.x, tw.y);
+    if (r.ok) { G.tId = r.tower.id; $('tpSeg').dataset.k = ''; G.dirty = true; saveRun(); }
   }
 
   // ------------------------------------------------------------ input
+  function gateMsg(st, a, b) {
+    for (var i = 0; i < LG.RECIPES.length; i++) {
+      var r = LG.RECIPES[i];
+      if (((r.a === a && r.b === b) || (r.a === b && r.b === a)) && !LG.recipeOpen(st, r)) return t('game.gate', { n: r.gate });
+    }
+    return t('game.noMerge');
+  }
   function boardTap(cx, cy) {
     var st = G.st; if (!st || st.result) return;
-    var rect = $('board').getBoundingClientRect();
-    var T = G.r.T;
+    var rect = $('board').getBoundingClientRect(), T = G.r.T;
     var x = Math.floor((cx - rect.left) / T), y = Math.floor((cy - rect.top) / T);
     if (x < 0 || y < 0 || x >= LG.COLS || y >= LG.ROWS) return;
-    var t = LG.towerAt(st, x, y);
-    if (t) { G.tId = t.id; G.sel = null; sfx('tap'); $('tpSeg').dataset.k = ''; setMode('tower'); return; }
-    if (LG.isBuildable(st.map, x, y)) {
-      var again = G.mode === 'build' && G.sel && G.sel.x === x && G.sel.y === y;
-      G.sel = { x: x, y: y }; sfx('tap');
-      if (again) { tryBuild(); return; }
-      setMode('build');
-      if (G.tut === 0) { G.tut = 1; showTip(); }
+    var at = LG.towerAt(st, x, y);
+    if (G.hand >= 0 && st.hand[G.hand]) {
+      var it = st.hand[G.hand], err = LG.canPlace(st, G.hand, x, y);
+      if (err) { if (err === 'nomerge' && at) toast(at.g !== it.g ? t('game.noMerge') : gateMsg(st, at.type, it.t)); else if (!at) toast(t('game.noTile')); if (at && err === 'nomerge') { /* keep the hand */ } return; }
+      var r = LG.place(st, G.hand, x, y);
+      if (r.ok) {
+        G.hand = -1; G.handKey = ''; G.dirty = true;
+        if (navigator.vibrate) try { navigator.vibrate(12); } catch (e2) { /* */ }
+        if (G.tut === 1) { G.tut = 2; showTip(); }
+        saveRun();
+      }
       return;
     }
-    if (G.mode !== 'wave') setMode('wave');
+    if (G.mode === 'tower' && G.tId) {
+      var me = LG.towerById(st, G.tId);
+      if (at && at.id === G.tId) { setMode('main'); return; }
+      if (me && (!at || LG.canMove(st, G.tId, x, y) === null)) {
+        var e = LG.canMove(st, G.tId, x, y);
+        if (e === null) { var m = LG.move(st, G.tId, x, y); if (m.ok) { G.tId = m.tower.id; $('tpSeg').dataset.k = ''; G.dirty = true; saveRun(); sfx('tap'); } return; }
+        if (!at) { setMode('main'); return; }
+      }
+      if (me && at && at.g === me.g && at.type !== me.type) toast(gateMsg(st, at.type, me.type));
+    }
+    if (at) { G.tId = at.id; sfx('tap'); $('tpSeg').dataset.k = ''; setMode('tower'); G.tId = at.id; refreshTower(); return; }
+    if (G.mode !== 'main') setMode('main');
   }
 
   // ------------------------------------------------------------ tutorial
-  var TIPS = [
-    '그림자들이 흙길을 따라 아래 <b>등불 심장</b>으로 와요. 반짝이는 칸을 눌러 등불을 세워 보세요.',
-    '<b>불씨 싹</b>을 고르고 <b>설치</b>를 누르세요. 같은 카드를 한 번 더 눌러도 세워져요. <b>도토리 포</b>는 땅 위의 여러 적을 한 번에 맞혀요.',
-    '좋아요! 골드가 남으면 하나 더 세워도 돼요. 준비되면 아래 <b>웨이브 시작</b>을 누르세요. 다음에 올 적은 버튼 위에 미리 보여요.',
-    '잘 막았어요! 세운 등불을 누르면 <b>강화</b>하거나 팔 수 있어요. 적이 다 나오기 전이라도 다음 웨이브를 일찍 부르면 보너스 골드를 받아요.'
-  ];
   function showTip() {
     var tip = $('tip');
-    if (G.tut < 0 || G.tut >= TIPS.length) { tip.classList.remove('on'); return; }
+    if (G.tut < 0 || G.tut > 3) { tip.classList.remove('on'); return; }
     if (G.tut === 3 && G.st.rewarded < 1) { tip.classList.remove('on'); return; }
-    $('tipText').innerHTML = TIPS[G.tut];
+    $('tipText').innerHTML = t('tip.' + G.tut);
     $('tipOk').style.display = G.tut === 3 ? '' : 'none';
     tip.classList.add('on');
+    G.dirty = true;
   }
   function endTut() { G.tut = -1; prog.tutorial = true; saveProg(); showTip(); }
 
-  // ------------------------------------------------------------ end
-  // what to say about a loss: where it broke and one concrete thing to try
-  var LEAK_TIP = {
-    moth: ['needle', '하늘로 오는 그늘나방이 많이 샜어요. 민들레 저격탑이나 불씨 싹을 등불 심장 가까이에 두세요.'],
-    dart: ['frost', '날쌘이가 빨리 빠져나갔어요. 서리꽃으로 늦추면 다른 등불이 더 오래 때려요.'],
-    mite: ['mortar', '꼬맹이 떼가 샜어요. 도토리 포가 한 번에 여러 마리를 맞혀요.'],
-    split: ['mortar', '갈래이가 갈라진 뒤가 문제였어요. 도토리 포로 조각까지 한 번에 맞혀 보세요.'],
-    shell: ['lens', '껍질이의 갑옷에 막혔어요. 햇살 렌즈는 갑옷을 무시해요.'],
-    mender: ['needle', '땜쟁이가 동료를 고쳤어요. 저격탑 표적을 "강한"으로 두고 먼저 잡아 보세요.'],
-    brute: ['lens', '덩치가 끝까지 갔어요. 강화한 렌즈나 저격탑을 길이 꺾이는 곳에 모아 보세요.'],
-    lord: ['lens', '어둠군주가 버텼어요. 서리꽃은 군주에게 약하니 렌즈와 저격탑에 골드를 모으세요.'],
-    blot: ['spark', '길이 꺾이는 곳에 등불을 모으면 같은 적을 더 오래 때려요.']
-  };
+  // ------------------------------------------------------------ the end of a stage or run
   function lossHtml(st) {
     var r = LG.runReport(st), out = [];
-    if (r.worstWaveN) out.push('<b>웨이브 ' + r.worstWave + '</b>에서 등불 ' + r.worstWaveN + '개를 잃었어요');
-    if (r.boss && r.boss.frac < 0.35) out.push(LG.ENEMIES[r.boss.type].name + ' 체력이 <b>' + Math.max(1, Math.round(r.boss.frac * 100)) + '%</b>만 남아 있었어요. 아까워요!');
-    else if (!st.endless && r.left > 0 && r.left <= 3) out.push('끝까지 <b>' + r.left + '웨이브</b>만 남았었어요');
-    var tip = r.topLeak && LEAK_TIP[r.topLeak];
-    if (tip) out.push('<span class="small">' + (st.allowed.indexOf(tip[0]) >= 0 || r.topLeak === 'blot' ? tip[1] : LG.ENEMIES[r.topLeak].name + '이(가) 제일 많이 샜어요. 다음 지도의 새 등불이 도와줄 거예요.') + '</span>');
+    if (r.worstWaveN) out.push(t('end.lostAt', { n: r.worstWave, k: r.worstWaveN }));
+    if (r.boss && r.boss.frac < 0.35) out.push(t('end.bossLeft', { name: I.enemy(r.boss.type).name, p: Math.max(1, Math.round(r.boss.frac * 100)) }));
+    else if (!st.endless && r.left > 0 && r.left <= 3) out.push(t('end.leftWaves', { n: r.left }));
+    if (r.topLeak) out.push('<span class="small">' + (r.topLeak === 'moth' ? t('end.tip.air') : r.topLeak === 'shell' ? t('end.tip.armor') : t('end.tip.ground')) + '</span>');
     return out.join('<br>');
   }
-  // the nearest thing still to unlock or beat, so the next run has a reason
-  function nextGoals(st) {
-    var g = [], i = st.map;
-    if (!st.endless && !st.daily && !st.week) {
-      if (!prog.cleared[i] && LG.MAPS[i].unlock) g.push('이 지도를 지키면 새 등불 <b>' + LG.TOWERS[LG.MAPS[i].unlock].name + '</b>');
-      else if (!prog.cleared[i]) g.push('이 지도를 지키면 <b>무한 모드</b>가 열려요');
-      else if ((prog.stars[i] || 0) < 3) g.push('별 3개까지: 등불을 하나도 잃지 않기');
-    }
-    if (st.endless && !st.daily && !st.week) {
-      var best = prog.best[i] || 0, sc = LG.runScore(st);
-      if (sc < best) g.push('최고 기록 웨이브 ' + best + '까지 <b>' + (best - sc) + '웨이브</b>');
-    }
-    if (st.rival) {
-      var me = LG.runScore(st);
-      g.push(me > st.rival.s ? '친구 기록 웨이브 ' + st.rival.s + '를 <b>넘었어요!</b> 기록을 보내 보세요' : '친구 기록 웨이브 ' + st.rival.s + '까지 <b>' + (st.rival.s - me + 1) + '웨이브</b> 더');
-    }
-    var miss = LG.COMBOS.filter(function (c) { return !prog.codex[c.id]; });
-    if (miss.length) {
-      var h = miss[(LG.dayKey() + (typeof st.map === 'number' ? st.map : 7)) % miss.length];
-      g.push('조합 도감 ' + (LG.COMBOS.length - miss.length) + '/' + LG.COMBOS.length + ' · 힌트: <b>' + LG.TOWERS[h.a].name + '</b> 옆에 무엇을 두면…?');
-    }
-    return g.slice(0, 2);
+  function endButtons(list) {
+    // list: [[id, label, big]]
+    ['eNext', 'eRetry', 'eMaps'].forEach(function (id) { $(id).style.display = 'none'; });
+    var dlg = $('eMaps').parentNode;
+    list.forEach(function (b) { var e = $(b[0]); e.style.display = ''; e.textContent = b[1]; e.className = b[2] ? 'big' : 'ghost'; dlg.appendChild(e); });
   }
   function endGame() {
     var st = G.st; if (G.ended) return; G.ended = true;
     lsDel(RUN_KEY);
-    var win = st.result === 'win', i = st.map, m = LG.getMap(i);
-    var unlockHtml = '', firstClear = false, retryFirst = !win;
-    $('eNext').style.display = 'none'; $('eShare').style.display = 'none';
+    if (ADS) ADS.setPlaying(false);
+    $('eShare').style.display = 'none'; $('treasure').style.display = 'none'; $('eStars').innerHTML = ''; $('eUnlock').innerHTML = '';
+    var win = st.result === 'win';
     if (st.daily || st.week) {
       var dr = recordRun(st);
-      $('eTitle').textContent = st.rival ? (dr.score > st.rival.s ? '친구를 이겼어요!' : '친구 기록에 못 미쳤어요') : st.week ? '이번 주 규칙 끝' : '오늘의 도전 끝';
-      $('eStars').innerHTML = '';
-      $('eText').innerHTML = (st.week ? weekLabel(st.week) + ' 규칙' : dayLabel(st.daily)) + ' · <b>웨이브 ' + dr.score + '</b>까지 버텼어요' +
-        (dr.isNew ? '<br>' + (st.week ? '이번 주' : '이날') + ' 최고 기록!' : '<br>최고: 웨이브 ' + dr.best) +
-        (st.result === 'lose' ? '<br>' + lossHtml(st) : '');
+      $('eTitle').textContent = st.rival ? (dr.score > st.rival.s ? t('end.beatFriend') : t('end.missFriend')) : st.week ? t('end.weeklyOver') : t('end.dailyOver');
+      $('eText').innerHTML = t('end.waves', { n: '<b>' + N(dr.score) + '</b>' }) + '<br>' + (dr.isNew ? (st.week ? t('end.weekBest') : t('end.dayBest')) : t('end.bestWas', { n: N(dr.best) })) + (st.result === 'lose' ? '<br>' + lossHtml(st) : '');
       if (dr.code) { $('eShare').style.display = ''; G.share = shareText(st, dr.score, dr.code); }
+      endButtons([['eRetry', t('end.retry'), true], ['eMaps', t('end.toTitle')]]);
+      G.after = 'result';
       sfx(st.result === 'lose' ? 'lose' : 'win');
-    } else if (st.endless) {
-      var sc = LG.runScore(st);
-      var best = Math.max(prog.best[i] || 0, sc);
-      var isNew = best > (prog.best[i] || 0);
-      prog.best[i] = best; saveProg();
-      $('eTitle').textContent = isNew ? '새 최고 기록!' : '등불이 꺼졌어요';
-      $('eStars').innerHTML = '';
-      $('eText').innerHTML = '무한 모드 · <b>웨이브 ' + sc + '</b>까지 버텼어요' + (isNew ? '' : '<br>최고 기록: 웨이브 ' + best) + '<br>' + lossHtml(st);
-      sfx('lose');
     } else if (win) {
-      var s = LG.stars(st);
-      firstClear = !prog.cleared[i];
-      prog.cleared[i] = true; prog.stars[i] = Math.max(prog.stars[i] || 0, s); saveProg();
-      $('eTitle').textContent = '정원을 지켰어요!';
+      var id = st.map, so = LG.stageOf(id), idx = LG.stageIndex(id), s = LG.stars(st);
+      prog.cleared[id] = true; prog.stars[id] = Math.max(prog.stars[id] || 0, s);
+      var newBest = idx > prog.bestStage; prog.bestStage = Math.max(prog.bestStage, idx);
+      var chain = LG.chainCarry(st), next = LG.nextStage(id);
+      prog.run = { at: next, chain: chain };
+      saveProg();
+      $('eTitle').textContent = t('end.stageWin', { s: stageText(id) });
       $('eStars').innerHTML = [0, 1, 2].map(function (k) { return '<span class="' + (k < s ? '' : 'off') + '" style="animation-delay:' + (0.15 + k * 0.2) + 's">★</span>'; }).join('');
-      $('eText').innerHTML = '남은 등불 ' + st.lives + '/' + st.maxLives + ' · 처치 ' + st.stats.kills + (s < 3 ? '<br><span class="small">별 3개: 등불을 하나도 잃지 않기</span>' : '');
-      if (firstClear && m.unlock) unlockHtml = '<div class="toggle" style="justify-content:flex-start;gap:10px" id="eUnlockRow"><span>새 등불 해금: <b>' + LG.TOWERS[m.unlock].name + '</b><br><span class="small">' + LG.TOWERS[m.unlock].role + '</span></span></div>';
-      if (firstClear) unlockHtml += '<p class="small" style="margin:6px 0 0">이 지도의 무한 모드가 열렸어요.</p>';
-      if (firstClear && i === 0) unlockHtml += '<p class="small" style="margin:4px 0 0">오늘의 도전과 이번 주 규칙도 열렸어요.</p>';
-      if (i + 1 < LG.MAPS.length) { $('eNext').style.display = ''; }
-      else unlockHtml += '<p class="tag" style="margin:8px 0 0">모든 밤을 지켜냈어요. 아침이 와요!</p>';
+      $('eText').innerHTML = t('end.carry') + (newBest ? '<br><b>' + t('end.newBest') + '</b>' : '');
+      if (so && so.n === LG.STAGE_N) {
+        $('eUnlock').innerHTML = '<p class="tag" style="margin:4px 0 0">' + t('end.chapter', { c: N(so.chapter) }) + '</p>';
+        showTreasure(so.chapter);
+      }
+      endButtons([['eNext', t('end.next', { s: stageText(next) }), true], ['eMaps', t('end.toTitle')]]);
+      G.after = 'next';
       sfx('win');
     } else {
-      $('eTitle').textContent = '등불이 꺼졌어요';
-      $('eStars').innerHTML = '';
-      $('eText').innerHTML = '웨이브 ' + st.wave + ' / ' + LG.totalWaves(st) + '에서 멈췄어요.<br>' + lossHtml(st);
+      // the adventure ends: light shards for how far it got, then back to 1-1 next time
+      var cleared = st.chain || 0, sh = LG.runShards(cleared);
+      prog.shards += sh; prog.run = null; prog.runs = (prog.runs || 0) + 1;
+      saveProg();
+      $('eTitle').textContent = t('end.runOver');
+      $('eText').innerHTML = t('end.reached', { s: '<b>' + stageText(st.map) + '</b>' }) + '<br><span class="shardline"><svg><use href="#i-shard"/></svg>' + t('end.shards', { n: N(sh) }) + '</span>' + (st.quit ? '' : '<br>' + lossHtml(st));
+      var canBuy = LG.META_KEYS.some(function (k) { return prog.shards >= LG.metaCost(prog.meta[k] || 0); });
+      endButtons(canBuy ? [['eRetry', t('end.toShop'), true], ['eNext', t('end.again')], ['eMaps', t('end.toTitle')]] : [['eNext', t('end.again'), true], ['eMaps', t('end.toTitle')]]);
+      G.after = canBuy ? 'death-shop' : 'death';
       sfx('lose');
     }
-    var goals = nextGoals(st);
-    $('eUnlock').innerHTML = unlockHtml + (goals.length ? '<div class="goals">' + goals.map(function (x) { return '<p>' + x + '</p>'; }).join('') + '</div>' : '');
-    var row = $('eUnlockRow'); if (row) row.insertBefore(icon('tower', m.unlock, 46, 1), row.firstChild);
-    // after a loss the quickest way back in is the biggest button
-    var retry = $('eRetry');
-    retry.className = retryFirst ? 'big' : 'ghost';
-    retry.textContent = retryFirst ? '바로 다시 하기' : '다시 하기';
-    var dlg = retry.parentNode;
-    if (retryFirst) dlg.insertBefore(retry, $('eShare')); else dlg.insertBefore(retry, $('eMaps'));
+    if (ADS) ADS.slot($('adSlot'));
     $('endOv').classList.add('on');
-    if (retryFirst) setTimeout(function () { try { retry.focus({ preventScroll: true }); } catch (e) { /* */ } }, 50);
+    if (ADS) ADS.breakAt(win && !st.daily && !st.week ? 'next' : (st.daily || st.week) ? 'result' : 'death', 'lantern-garden');
+  }
+  function showTreasure(chap) {
+    var box = $('treasure'); box.innerHTML = ''; box.style.display = 'flex';
+    box.appendChild(el('p', 'small', t('end.treasure')));
+    var gold = 150 * chap, eNext = $('eNext');
+    eNext.disabled = true;
+    [['gold', t('tr.gold', { n: N(gold) })], ['heal', t('tr.heal')], ['lantern', t('tr.lantern')]].forEach(function (o) {
+      var b = el('button', 'ghost', esc(o[1]));
+      b.onclick = function () {
+        var ch = prog.run.chain;
+        if (o[0] === 'gold') ch.gold += gold;
+        else if (o[0] === 'heal') ch.lives = 1e9;
+        else { var pool = LG.TOWER_ORDER.filter(function (k) { return !LG.TOWERS[k].special; }); for (var i = 0; i < 2; i++) ch.bag.push({ t: pool[Math.floor(Math.random() * pool.length)], g: 2, s: 80 }); }
+        saveProg(); sfx('upgrade');
+        box.innerHTML = '<p class="tag" style="margin:0">✓ ' + esc(o[1]) + '</p>';
+        eNext.disabled = false;
+      };
+      box.appendChild(b);
+    });
+  }
+  function afterEnd(action) {
+    $('endOv').classList.remove('on');
+    var st = G.st;
+    if (action === 'next') {
+      if (st.daily || st.week) { startGame(st.week ? LG.weeklyGame(st.week, RULES) : LG.dailyGame(st.daily, RULES)); if (st.rival) G.st.rival = st.rival; return; }
+      if (st.result === 'win' && prog.run) startStage(prog.run.at, prog.run.chain); else startStage(LG.stageAt(0), null);
+    } else if (action === 'retry') {
+      if (st.daily || st.week) { var n2 = st.week ? LG.weeklyGame(st.week, RULES) : LG.dailyGame(st.daily, RULES); if (st.rival) n2.rival = st.rival; startGame(n2); return; }
+      renderShop(); show('shop');
+    } else { show('title'); }
   }
 
   // ------------------------------------------------------------ pause
   function pause(on) {
     if (!G.st || G.st.result) return;
     G.paused = on;
+    if (ADS) ADS.setPlaying(!on);
     $('pauseOv').classList.toggle('on', on);
+    $('pRestart').dataset.arm = ''; $('pRestart').textContent = t('pause.giveUp');
     setSoundIcons();
     if (on) { saveRun(); SND.suspend(); } else SND.resume();
   }
 
-  function retryRun() {
-    var st = G.st;
-    startGame(st.map, { endless: st.endless, daily: st.daily, week: st.week, rules: st.rules, rival: st.rival });
-  }
-
   // ------------------------------------------------------------ wire up
   function wire() {
-    $('btnPlay').onclick = function () { sfx('tap'); renderMaps(); show('maps'); };
-    $('btnContinue').onclick = function () {
-      var st = LG.deserialize(lsGet(RUN_KEY) || 'null');
-      if (st) startGame(st.map, {}, st); else drawTitle();
-    };
-    $('btnGuide').onclick = function () { renderGuide(); show('guide'); };
-    $('btnSettings').onclick = function () { setSoundIcons(); $('sReset').textContent = '진행 기록 지우기'; $('setOv').classList.add('on'); };
+    I.apply(doc);
+    if (ADS) ADS.hooks({ pause: function () { SND.suspend(); }, resume: function () { SND.resume(); } });
+    $('btnPlay').onclick = function () { sfx('tap'); startAdventure(); };
+    $('mapsPlay').onclick = function () { sfx('tap'); startAdventure(); };
+    $('btnMap').onclick = function () { sfx('tap'); renderMaps(); show('maps'); };
+    $('btnShop').onclick = function () { sfx('tap'); renderShop(); show('shop'); };
+    $('btnGuide').onclick = function () { sfx('tap'); renderGuide(); show('guide'); };
+    $('btnLang').onclick = function () { setLang(I.lang === 'ko' ? 'en' : 'ko'); };
+    Array.prototype.forEach.call($('sLang').children, function (b) { b.onclick = function () { setLang(b.dataset.l); }; });
+    $('btnSettings').onclick = function () { setSoundIcons(); $('sReset').dataset.arm = ''; $('sReset').textContent = t('set.reset'); $('setOv').classList.add('on'); };
     $('btnDaily').onclick = function () { sfx('tap'); startDaily(); };
     $('btnWeekly').onclick = function () { sfx('tap'); startWeekly(); };
     $('vPlay').onclick = function () { if (G.challenge) startChallenge(G.challenge); };
@@ -701,8 +898,8 @@
     $('eShare').onclick = function () { if (G.share) shareResult(G.share); };
     $('sBackup').onclick = function () { $('setOv').classList.remove('on'); $('bText').value = ''; $('backupOv').classList.add('on'); };
     $('bExport').onclick = exportBackup;
-    $('bCopy').onclick = function () { var t = LGS.makeBackup(lsGet); $('bText').value = t; copyText(t, '백업 글자를 복사했어요. 메모장 같은 곳에 보관하세요'); };
-    $('bImport').onclick = function () { if ($('bText').value.trim()) importBackup($('bText').value); else toast('먼저 백업 글자를 붙여 넣어 주세요'); };
+    $('bCopy').onclick = function () { var x = LGS.makeBackup(lsGet); $('bText').value = x; copyText(x, t('bk.copied')); };
+    $('bImport').onclick = function () { if ($('bText').value.trim()) importBackup($('bText').value); else toast(t('bk.pasteFirst')); };
     $('bFileBtn').onclick = function () { $('bFile').click(); };
     $('bFile').onchange = function () {
       var f = this.files && this.files[0]; if (!f) return;
@@ -714,41 +911,45 @@
     $('vClose').onclick = function () { $('verifyOv').classList.remove('on'); };
     $('mapsBack').onclick = function () { show('title'); };
     $('guideBack').onclick = function () { show('title'); };
+    $('shopBack').onclick = function () { show('title'); };
     $('sClose').onclick = function () { $('setOv').classList.remove('on'); drawTitle(); };
     $('sSound').onclick = toggleSound; $('pSound').onclick = toggleSound; $('bSound').onclick = toggleSound;
     $('sDmg').onclick = toggleDmg; $('pDmg').onclick = toggleDmg;
     $('sReset').onclick = function () {
       var b = $('sReset');
-      if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = '한 번 더 누르면 모두 지워져요'; return; }
+      if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = t('set.resetSure'); return; }
       b.dataset.arm = ''; var snd = prog.sound;
       lsDel(KEY); lsDel(RUN_KEY); prog = loadProg(); prog.sound = snd; saveProg();
-      b.textContent = '지웠어요'; toast('진행 기록을 지웠어요');
+      b.textContent = t('set.resetDone'); toast(t('set.resetDone'));
     };
     $('bSpeed').onclick = function () { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('bSpeed').textContent = G.speed + '×'; sfx('tap'); };
     $('bPause').onclick = function () { pause(true); };
     $('pResume').onclick = function () { pause(false); };
-    $('pRestart').onclick = function () { pause(false); retryRun(); };
-    $('pQuit').onclick = function () { saveRun(); G.paused = false; $('pauseOv').classList.remove('on'); renderMaps(); show('maps'); };
-    $('eRetry').onclick = function () { sfx('tap'); retryRun(); };
-    $('eMaps').onclick = function () { $('endOv').classList.remove('on'); renderMaps(); show('maps'); };
-    $('eNext').onclick = function () { startGame(G.st.map + 1, {}); };
+    $('pRestart').onclick = function () {
+      var b = $('pRestart');
+      if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = t('pause.giveUpSure'); return; }
+      giveUp();
+    };
+    $('pQuit').onclick = function () { saveRun(); G.paused = false; $('pauseOv').classList.remove('on'); show('title'); };
+    $('eNext').onclick = function () { sfx('tap'); afterEnd('next'); };
+    $('eRetry').onclick = function () { sfx('tap'); afterEnd('retry'); };
+    $('eMaps').onclick = function () { afterEnd('title'); };
+    $('chapPrev').onclick = function () { if (MV.chap > 1) { sfx('tap'); renderMaps(MV.chap - 1); } };
+    $('chapNext').onclick = function () { if (MV.chap < maxChap()) { sfx('tap'); renderMaps(MV.chap + 1); } };
     $('callBtn').onclick = function () {
       var r = LG.callWave(G.st);
-      if (r.ok) { if (G.mode !== 'wave') setMode('wave'); G.dirty = true; if (G.tut === 2) { G.tut = 3; showTip(); } }
+      if (r.ok) { G.dirty = true; if (G.tut === 2) { G.tut = 3; showTip(); } saveRun(); }
     };
-    $('bpClose').onclick = function () { G.sel = null; setMode('wave'); };
-    $('tpClose').onclick = function () { setMode('wave'); };
-    $('bpBuild').onclick = tryBuild;
-    $('tpUp').onclick = function () {
-      var r = LG.upgrade(G.st, G.tId);
-      if (!r.ok) toast(r.err === 'gold' ? '골드가 부족해요' : '이미 최고 단계예요');
-      else { refreshTower(); saveRun(); }
-    };
+    $('bSummon').onclick = doSummon;
+    $('bKup').onclick = function () { sfx('tap'); G.hand = -1; G.handKey = ''; setMode('kup'); };
+    $('kupClose').onclick = function () { setMode('main'); };
+    $('tpClose').onclick = function () { setMode('main'); };
+    $('tpMerge').onclick = quickMerge;
     $('tpSell').onclick = function () {
       var b = $('tpSell');
-      if (b.dataset.arm !== String(G.tId)) { b.dataset.arm = String(G.tId); b.textContent = '정말 팔까요?'; return; }
+      if (b.dataset.arm !== String(G.tId)) { b.dataset.arm = String(G.tId); refreshTower(); return; }
       b.dataset.arm = '';
-      LG.sell(G.st, G.tId); setMode('wave'); saveRun();
+      LG.sell(G.st, G.tId); setMode('main'); saveRun();
     };
     $('tipSkip').onclick = endTut; $('tipOk').onclick = endTut;
 
@@ -760,34 +961,29 @@
       down = null;
     });
     root.addEventListener('resize', function () { resize(); });
-    doc.addEventListener('visibilitychange', function () { if (doc.hidden && $('game').classList.contains('on')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });
     root.addEventListener('pagehide', saveRun);
     doc.addEventListener('keydown', function (e) {
-      if (!$('game').classList.contains('on') || !G.st) return;
-      if ($('endOv').classList.contains('on')) { if (e.key === 'r' || e.key === 'R') $('eRetry').click(); return; }
+      if (!onScreen('game') || !G.st) return;
+      if ($('endOv').classList.contains('on')) return;
       if (e.key === ' ') { e.preventDefault(); $('callBtn').click(); }
-      else if (e.key === 'p' || e.key === 'Escape') { if (G.mode !== 'wave' && e.key === 'Escape') setMode('wave'); else pause(!G.paused); }
+      else if (e.key === 's') doSummon();
+      else if (e.key === 'u') $('bKup').click();
+      else if (e.key === 'p' || e.key === 'Escape') { if (G.mode !== 'main' && e.key === 'Escape') setMode('main'); else pause(!G.paused); }
       else if (e.key === 'f') $('bSpeed').click();
-      else if (G.mode === 'build' && /^[1-6]$/.test(e.key)) { var t = G.st.allowed[+e.key - 1]; if (t) { G.bType = t; refreshBuild(); } }
-      else if (e.key === 'Enter' && G.mode === 'build') tryBuild();
-      else if (e.key === 'u' && G.mode === 'tower') $('tpUp').click();
     });
-    if (/\/tower-defense\/?/.test(root.location.pathname) || root.location.search.indexOf('hub=1') >= 0) {
-      $('hubLink').innerHTML = '<a href="../index.html" style="color:var(--muted)">← 게임 목록으로</a>';
-    }
+    if (/\/tower-defense\/?/.test(root.location.pathname) || root.location.search.indexOf('hub=1') >= 0) $('hubLink').style.display = '';
     SND.set(prog.sound);
     setSoundIcons();
     drawTitle();
-    // links: #daily opens today's challenge, #v=CODE checks a friend's result
     function route() {
       var h = root.location.hash || '';
       if (/^#v=/.test(h)) { $('vText').value = decodeURIComponent(h.slice(3)); $('verifyOv').classList.add('on'); verifyCode($('vText').value); }
-      else if (h === '#daily' && prog.cleared[0] && !$('game').classList.contains('on')) startDaily();
-      else if (h === '#weekly' && prog.cleared[0] && !$('game').classList.contains('on')) startWeekly();
+      else if (h === '#daily' && opened() && !onScreen('game')) startDaily();
+      else if (h === '#weekly' && opened() && !onScreen('game')) startWeekly();
     }
     route();
     root.addEventListener('hashchange', route);
-    // offline play: register the games service worker when served over http(s)
     if ('serviceWorker' in navigator && /^https?:$/.test(root.location.protocol) && /\/tower-defense\/?/.test(root.location.pathname)) {
       try { navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {}); } catch (e) { /* */ }
       [['manifest', '../manifest.webmanifest'], ['apple-touch-icon', '../icons/apple-touch-icon.png']].forEach(function (l) {
@@ -796,6 +992,6 @@
     }
   }
 
-  root.LGUI = { G: G, startGame: startGame, startDaily: startDaily, startWeekly: startWeekly, startChallenge: startChallenge, endGame: endGame, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode };
+  root.LGUI = { G: G, startGame: startGame, startAdventure: startAdventure, startStage: startStage, startDaily: startDaily, startWeekly: startWeekly, startChallenge: startChallenge, endGame: endGame, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode, setLang: setLang, doSummon: doSummon, quickMerge: quickMerge };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', wire); else wire();
 })(window);
