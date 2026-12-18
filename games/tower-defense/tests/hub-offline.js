@@ -23,7 +23,7 @@ const server = http.createServer((req, res) => {
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + server.address().port + '/games/';
-  let exe = process.env.CHROME_PATH, args = [];
+  let exe = process.env.CHROME_PATH, args = process.env.CI ? ['--no-sandbox'] : [];
   if (!exe) { const c = require('@sparticuz/chromium'); exe = await c.executablePath(); args = c.args; }
   const browser = await pp.launch({ executablePath: exe, args, headless: true });
   const pg = await browser.newPage();
