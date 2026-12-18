@@ -81,3 +81,7 @@ node tools/bot.js --endless 10         # 처음 저장부터 10번 도전, 도�
 2. games/games.js 목록에 통통 원정대 카드 추가, 백업 KEYS 에 `bounce-brigade:v1` 과 `gamebox:lang` 추가
 3. sw.js CORE 에 `games/bounce-brigade/` 추가하고 VERSION 올리기
 4. CI 워크플로에 `node games/bounce-brigade/tools/build.js --check && node games/bounce-brigade/tests/logic.test.js && node games/bounce-brigade/tests/smoke-ui.js` 추가
+
+
+## Varied first-round journey (2026-12-19)
+Fresh journeys now start with an I1 key: the lower three rows still break in one hit, while the upper two rows introduce six shield beetles, six two-hit slow golems and four extra exploding bugs (nine in the upper rows total) alongside the original stars, bomb cells, crates and slimes. The layout is deterministic and consumes no additional random numbers. The second round and all later rounds still use the same T keys and rules. Old T saves and BB1 replay codes retain their original opening exactly; I1 saves/replays resume without conversion. Daily, weekly, free and old-key modes are unchanged.

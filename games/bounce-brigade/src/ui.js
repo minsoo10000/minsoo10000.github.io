@@ -117,7 +117,7 @@
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && d.journey.key[0] === 'T' && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && 'TI'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
     if (d.journey && 'PQR'.indexOf(d.journey.key[0]) >= 0 && B.newGame('T' + d.journey.key.slice(1))) {
       // a journey from the 10 x 13 field or an earlier brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules (taller bricks)
       d.journey = { key: 'T' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;

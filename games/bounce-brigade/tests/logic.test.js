@@ -351,7 +351,7 @@ test('brick wall: 30 across, 36 deep, hundreds of bricks; 10 x 13 keys keep thei
   for (let s = 1; s <= 30; s++) { low = Math.min(low, ms(B.newGame(B.freeKeyX(s * 77, B.BASE_POOL, 'cave', {}, 0))).length); low = Math.min(low, ms(B.newGame(B.dailyKeyV(20261200 + (s % 28) + 1))).length); }
   ok(low >= 140, 'fewest bricks on a fresh wall: ' + low);
   const g = B.geoOf(B.newGame(B.journeyKeyR(1, B.BASE_POOL))); eq([g.COLS, g.ROWS, g.CELL, g.CH], [30, 36, 12, 12]);
-  ok(/^T1\./.test(B.journeyKey(1, B.BASE_POOL)) && /^M/.test(B.freeKey(1, B.BASE_POOL, 'meadow', {}, 0)) && /^L/.test(B.dailyKey(20261218)));
+  ok(/^I1\./.test(B.journeyKey(1, B.BASE_POOL)) && /^M/.test(B.freeKey(1, B.BASE_POOL, 'meadow', {}, 0)) && /^L/.test(B.dailyKey(20261218)));
   eq([B.geoOf(B.newGame(B.journeyKeyP(1, B.BASE_POOL))).COLS, B.geoOf(B.newGame(B.dailyKeyN(20261218))).COLS], [10, 10], 'P and N stay 10 wide');
   // a full row of 30 shows up on every fresh wall
   const st = B.newGame(B.journeyKey(1, B.BASE_POOL)); const rows = {}; ms(st).forEach(e => { rows[e.row] = (rows[e.row] || 0) + 1; });
@@ -442,8 +442,8 @@ test('tall wall (phone check): T / M / L / Z keys use taller bricks, early stage
   const nk = B.nextChainKey(st); ok(/^T3\./.test(nk), nk); ok(B.newGame(nk).balls >= balls, 'carried');
   const run = bot.play(B.journeyKey(3, B.BASE_POOL), 'casual', 9); ok(B.verify(B.shareCode(run)).ok, 'a short stage with its end pick verifies');
 });
-test('first board: on stage 1 of the journey every brick breaks in one hit, so any first shot breaks 5 or more', () => {
-  const s1 = B.newGame(B.journeyKey(1, B.BASE_POOL)); ok(ms(s1).every(e => e.hp === 1), 'all one hit');
+test('legacy T first board stays one hit and the new first board still breaks 5 or more', () => {
+  const s1 = B.newGame(B.journeyKeyT(1, B.BASE_POOL)); ok(ms(s1).every(e => e.hp === 1), 'legacy T all one hit');
   ok(ms(B.newGame(B.journeyKey(2, B.BASE_POOL))).some(e => e.hp > 1), 'stage 2 is back to normal');
   ok(ms(B.newGame(B.journeyKeyR(1, B.BASE_POOL))).some(e => e.hp > 1), 'old R keys keep their first board');
   for (const lv of [{}, { balls: 3 }, { power: 5 }]) {
