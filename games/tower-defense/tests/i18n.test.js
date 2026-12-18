@@ -144,5 +144,25 @@ test('big numbers read well in both languages and never break', () => {
   I.set('ko');
 });
 
+test('Korean particles follow the word they come after (불씨 싹과, 별빛 등불과, ★2가, Lv3이)', () => {
+  I.set('ko');
+  assert.strictEqual(I.t('game.needPiece', { a: '불씨 싹' }), '불씨 싹과 짝이 될 재료가 하나 더 필요해요');
+  assert.strictEqual(I.t('game.needPiece', { a: '별빛 등불' }), '별빛 등불과 짝이 될 재료가 하나 더 필요해요');
+  assert.strictEqual(I.t('game.needPiece', { a: '서리 나비' }), '서리 나비와 짝이 될 재료가 하나 더 필요해요');
+  assert.strictEqual(I.t('game.luckySub', { name: '불씨 싹', n: 2 }), '불씨 싹 ★2가 바로 나왔어요');
+  assert.strictEqual(I.t('game.luckySub', { name: '불씨 싹', n: 3 }), '불씨 싹 ★3이 바로 나왔어요');
+  assert.strictEqual(I.t('game.gate', { n: 10 }), '두 등불 모두 강화 Lv10이 되면 합칠 수 있어요');
+  assert.strictEqual(I.particle('길', '으로'), '로', 'ㄹ takes 로');
+  assert.strictEqual(I.particle('숲', '로'), '으로');
+  assert.strictEqual(I.particle('Ember', '와'), '와', 'unknown sounds keep the written form');
+  for (const name of Object.keys(LG.TOWERS).map(k => LG.TOWERS[k].name)) {
+    const last = name.charCodeAt(name.length - 1), hasFinal = (last - 0xAC00) % 28 !== 0;
+    assert.ok(I.t('game.needPiece', { a: name }).startsWith(name + (hasFinal ? '과 ' : '와 ')), name);
+  }
+  I.set('en');
+  assert.strictEqual(I.t('game.needPiece', { a: 'Ember Sprout' }), 'Ember Sprout needs one more ingredient to pair with');
+  I.set('ko');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

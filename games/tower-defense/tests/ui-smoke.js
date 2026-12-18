@@ -50,6 +50,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // one tap starts the adventure at 1-1
   await click(pg, '#btnPlay'); await wait(250);
   ok(await pg.$eval('#game', e => e.classList.contains('on')), 'one tap starts the game');
+  { // phone top bar: a big gold number stays on one line and every button fits on screen; the stage moves below
+    const hud = await pg.evaluate(() => { const st = LGUI.G.st, g0 = st.gold; st.gold = 123456789; LGUI.G.dirty = true; return new Promise(res => setTimeout(() => { const kids = [...document.getElementById('hud').children].filter(e => e.offsetParent); const o = { right: Math.max(...kids.map(e => e.getBoundingClientRect().right)), goldH: document.getElementById('hGold').getBoundingClientRect().height, stage: document.getElementById('wpStage').offsetParent ? document.getElementById('wpStage').textContent : '' }; st.gold = g0; LGUI.G.dirty = true; res(o); }, 250)); });
+    ok(hud.right <= 390 && hud.goldH < 40 && hud.stage === '1-1', 'phone top bar fits on one line and the stage shows above the hand: ' + JSON.stringify(hud));
+  }
   ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 7), 'adventure starts at stage 1-1 with random lanterns');
   ok(await pg.evaluate(() => GameAds.isPlaying()), 'the game tells the ads module that play is on');
   ok(await pg.$eval('#tip', e => e.classList.contains('on')), 'tutorial tip shows on first play');
@@ -365,7 +369,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const stub = { version: 1, current: () => s }; Object.defineProperty(window, 'GameSeason', { get: () => stub, set: () => {}, configurable: true });
   });
   await sp.goto(FILE); await wait(300);
-  ok(await sp.$eval('#seaChip', e => !e.hidden && e.innerText.includes('겨울 불빛 축제') && e.innerText.includes('금화 +20%') && e.innerText.includes('8일')), 'season chip: name, gift and days left');
+  ok(await sp.$eval('#seaChip', e => !e.hidden && e.innerText.includes('겨울 불빛 축제') && e.innerText.includes('금화 +20%') && e.innerText.includes('7일 남음')), 'season chip: name, gift and days left (same count as the hub)');
   await sp.evaluate(() => LGUI.startStage(LG.stageAt(0), null)); await wait(150);
   ok(await sp.evaluate(() => LGUI.G.st.sea && LGUI.G.st.sea.stat === 'gold' && LGUI.G.st.sea.mult === 1.2 && LGUI.G.st.sea.key === 'winter-2026'), 'the adventure takes the season gift');
   const multi = await sp.evaluate(async () => {

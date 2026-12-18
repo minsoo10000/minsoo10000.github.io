@@ -30,12 +30,17 @@
   function rnd(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   function init(canvas) { cv = canvas; ctx = cv.getContext('2d'); resize(); }
-  // the canvas covers the whole play screen; the W x H field is scaled to fit inside it and centred
-  function resize() {
+  // the canvas covers the whole play screen; the W x H field is scaled to fit between the top bar and the buttons
+  // (ins.t, ins.b in CSS px), so nothing on the field passes under them; the space around it is drawn as more forest
+  var insT = 0, insB = 0;
+  function resize(ins) {
     if (!cv) return;
     cw = cv.clientWidth || W; ch = cv.clientHeight || H; dpr = Math.min(3, root.devicePixelRatio || 1);
-    scale = Math.min(cw / W, ch / H); offX = (cw - W * scale) / 2; offY = (ch - H * scale) / 2;
-    ext = { x0: -offX / scale, y0: -offY / scale, x1: W + offX / scale, y1: H + offY / scale };
+    if (ins) { insT = Math.max(0, +ins.t || 0); insB = Math.max(0, +ins.b || 0); }
+    var t = insT, b = insB; if (t + b > ch * 0.4) { t = 0; b = 0; }
+    var ah = ch - t - b;
+    scale = Math.min(cw / W, ah / H); offX = (cw - W * scale) / 2; offY = t + (ah - H * scale) / 2;
+    ext = { x0: -offX / scale, y0: -offY / scale, x1: W + offX / scale, y1: H + (ch - offY - H * scale) / scale };
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     bg = null;
   }

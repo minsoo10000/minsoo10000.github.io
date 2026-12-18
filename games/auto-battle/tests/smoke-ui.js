@@ -132,6 +132,13 @@ if (badNums) fail('non-finite numbers passed to canvas after tapping: ' + badNum
   }
   console.log('praise (' + s.mode + '): ' + E.praise.innerHTML.replace(/<[^>]+>/g, ' ') + ' / ' + E.multi.textContent);
 }
+// the field fits between the top bar and the buttons: nothing on it passes under them (56 px top bar, 110 px of buttons)
+{
+  R.resize({ t: 56, b: 110 }); const Lf = R.layout();
+  if (Lf.offY < 56 - 0.5 || Lf.offY + T.H * Lf.scale > Lf.ch - 110 + 0.5 || Lf.offX < -0.5) fail('field overlaps the bars: ' + JSON.stringify(Lf));
+  console.log('field between the bars: top ' + Lf.offY.toFixed(0) + ', bottom ' + (Lf.offY + T.H * Lf.scale).toFixed(0) + ' of ' + Lf.ch);
+  R.resize({ t: 0, b: 0 });
+}
 // pause, go home, resume: the field must be the same
 E.btnPause.click(); if (!E.pause.classList.contains('on')) fail('pause overlay');
 const saved = JSON.parse(store['ember-keeper:v1']);

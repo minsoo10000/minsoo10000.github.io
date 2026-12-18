@@ -107,6 +107,24 @@ button:disabled { cursor: default; }
 @keyframes hurt { 30% { background: rgba(255, 80, 80, .5); transform: translateX(-3px); } 60% { transform: translateX(3px); } }
 #hud .sp { flex: 1; }
 #hud .iconbtn { width: 38px; height: 38px; font-weight: 800; font-size: 14px; }
+/* phones: numbers never wrap ("1.23억" stays on one line) and the round buttons keep their shape */
+.stat { white-space: nowrap; flex: none; }
+#hud .iconbtn, #hud .stagetag { flex: none; }
+@media (max-width: 470px) {
+  #hud { gap: 4px; padding: 0 6px; }
+  .stat { padding: 4px 7px; gap: 4px; font-size: 15px; }
+  .stat svg { width: 16px; height: 16px; }
+  #hud .iconbtn { width: 34px; height: 34px; }
+}
+@media (max-width: 410px) {
+  #hud .stagetag { display: none; }
+  .ph .wpStage { display: inline-block; }
+}
+@media (max-width: 350px) {
+  .stat { padding: 3px 5px; gap: 3px; font-size: 14px; }
+  .stat svg { width: 14px; height: 14px; }
+  #hud .iconbtn { width: 31px; height: 31px; }
+}
 #boardWrap { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
 #board { display: block; border-radius: 14px; box-shadow: 0 10px 40px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .06); touch-action: none; }
 #banner { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); pointer-events: none; text-align: center; font-weight: 800; font-size: 26px; text-shadow: 0 3px 16px rgba(0, 0, 0, .8); opacity: 0; white-space: nowrap; }
@@ -199,6 +217,7 @@ button:disabled { cursor: default; }
 
 #toast { position: absolute; left: 50%; bottom: calc(232px + var(--safe-b)); transform: translateX(-50%); background: rgba(0, 0, 0, .82); border: 1px solid var(--line); padding: 8px 14px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; max-width: 90%; text-align: center; }
 #toast.on { opacity: 1; }
+body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 
 @media (min-width: 700px) {
   .screen { border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
@@ -216,6 +235,7 @@ button:disabled { cursor: default; }
 /* ---------- random lanterns: hand, summon, upgrades */
 .ph .preview { padding-top: 0; }
 #wpLabel { flex: none; white-space: nowrap; }
+.wpStage { display: none; flex: none; margin-right: 6px; font-size: 12px; font-weight: 800; color: #ffe7a0; padding: 2px 7px; border-radius: 999px; background: rgba(255, 207, 90, .12); white-space: nowrap; }
 .hand { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-height: 58px; align-items: center; padding-top: 6px; }
 .hand::-webkit-scrollbar { display: none; }
 .handnote { flex: none; padding: 0 4px; }

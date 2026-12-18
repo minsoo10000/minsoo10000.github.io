@@ -5,7 +5,9 @@
 (function (root) {
   'use strict';
   var D = root.IAD, L = root.IAL;
-  var W = 360, H = 210, GY = 158;
+  // the scene is 360 wide; the picture itself is 210 tall (BH). On tall phones the canvas grows upward (H up to 500)
+  // and the extra band above is sky, so the ground, the party and the foes never move or shrink.
+  var W = 360, BH = 210, H = 210, TOP = 0, GY = 158, cssW = 0, cssH = 0, sizeAcc = 0;
   var FIT = {}; (D.OUTFITS || []).forEach(function (o) { FIT[o.id] = o; });
   var cv = null, cx = null, bg = {}, fx = [], anim = { h: {}, f: {} }, lastB = null, lastWave = -1, clock = 0, chest = null, banner = null, reduce = false;
   var later = [], intro = null, cutin = null, enterT = 0, coinFly = [];
@@ -17,13 +19,17 @@
   }
   function resize() {
     if (!cv || !cx) return;
-    var dpr = Math.min(3, root.devicePixelRatio || 1);
+    var dpr = Math.min(3, root.devicePixelRatio || 1), w = +cv.clientWidth || 0, h = +cv.clientHeight || 0;
+    cssW = w; cssH = h;
+    var nh = w > 0 && h > 0 ? Math.round(W * h / w) : BH; nh = Math.max(BH, Math.min(500, nh));
+    if (nh !== H) { H = nh; TOP = H - BH; for (var k in bg) if (k.indexOf(':top') > 0) delete bg[k]; }
     cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function setReduce(v) { reduce = !!v; }
 
   // ---------------------------------------------------------------- positions
-  function heroPos(i) { return { x: 152 - i * 29, y: GY + (i % 2 ? 9 : 0) }; }
+  // the line of friends fits inside the picture however many seats there are (the last one used to stand half outside)
+  function heroPos(i) { var n = lastB && lastB.H ? lastB.H.length : 5, sp = n > 1 ? Math.min(29, 122 / (n - 1)) : 29; return { x: 152 - i * sp, y: GY + (i % 2 ? 9 : 0) }; }
   function foeXY(b, f) {
     var n = b.F.length, bossWave = b.F[0] && b.F[0].boss, p;
     if (f.boss) p = { x: 266, y: GY + 2 };
@@ -43,8 +49,8 @@
     var c = root.document.createElement('canvas'); if (!c.getContext) return day;
     c.width = day.width; c.height = day.height; var g = c.getContext('2d'); if (!g) return day;
     var dpr = c.width / W; g.drawImage(day, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, 'rgba(14,16,48,0.78)'); sky.addColorStop(0.75, 'rgba(30,30,80,0.5)'); sky.addColorStop(1, 'rgba(20,18,40,0.45)');
-    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    var sky = g.createLinearGradient(0, 0, 0, BH); sky.addColorStop(0, 'rgba(14,16,48,0.78)'); sky.addColorStop(0.75, 'rgba(30,30,80,0.5)'); sky.addColorStop(1, 'rgba(20,18,40,0.45)');
+    g.fillStyle = sky; g.fillRect(0, 0, W, BH);
     var r = mulberry(reg.id.length * 131 + 7);
     for (var i = 0; i < 55; i++) { g.fillStyle = 'rgba(255,252,230,' + (0.35 + r() * 0.6) + ')'; g.fillRect(r() * W, r() * (GY - 50), 1.5, 1.5); }
     circle(g, 58, 34, 13, '#f8f0cf'); circle(g, 52, 30, 11, 'rgba(14,16,48,0.85)');
@@ -54,10 +60,10 @@
   function dayBg(reg) {
     if (bg[reg.id]) return bg[reg.id];
     var c = root.document.createElement('canvas'); if (!c.getContext) return null;
-    var dpr = Math.min(3, root.devicePixelRatio || 1); c.width = W * dpr; c.height = H * dpr;
+    var dpr = Math.min(3, root.devicePixelRatio || 1); c.width = W * dpr; c.height = BH * dpr;
     var g = c.getContext('2d'); if (!g) return null; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     var sky = g.createLinearGradient(0, 0, 0, GY); sky.addColorStop(0, reg.sky[0]); sky.addColorStop(1, reg.sky[1]);
-    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    g.fillStyle = sky; g.fillRect(0, 0, W, BH);
     var r = mulberry(reg.id.length * 977 + reg.id.charCodeAt(0));
     var dark = reg.deco === 'cave' || reg.deco === 'stars' || reg.deco === 'castle' || reg.deco === 'mire';
     if (reg.deco === 'stars') { for (var i = 0; i < 60; i++) { g.fillStyle = 'rgba(255,255,240,' + (0.3 + r() * 0.6) + ')'; g.fillRect(r() * W, r() * (GY - 20), 1.4, 1.4); } circle(g, 300, 40, 16, '#f4eccb'); circle(g, 306, 36, 14, reg.sky[0]); }
@@ -70,11 +76,28 @@
     if (reg.deco === 'dunes') { circle(g, 290, 52, 22, 'rgba(255,230,170,0.85)'); for (i = 0; i < 4; i++) { g.fillStyle = 'rgba(214,150,90,' + (0.3 + i * 0.12) + ')'; g.beginPath(); g.ellipse(i * 110 + r() * 30, GY + 4, 110, 34 - i * 4, 0, Math.PI, 2 * Math.PI); g.fill(); } for (i = 0; i < 3; i++) { var kx = 40 + i * 130 + r() * 30; g.fillStyle = 'rgba(80,130,70,0.6)'; roundRect(g, kx, GY - 34, 7, 30, 3, 'rgba(80,130,70,0.6)'); roundRect(g, kx - 7, GY - 26, 6, 12, 3, 'rgba(80,130,70,0.6)'); } }
     if (reg.deco === 'mire') { for (i = 0; i < 8; i++) { var rx = i * 48 + r() * 20; g.fillStyle = 'rgba(40,60,40,0.55)'; g.fillRect(rx, GY - 60 - r() * 30, 3, 70); circle(g, rx + 1, GY - 64 - r() * 20, 4, 'rgba(110,80,50,0.7)'); } for (i = 0; i < 25; i++) circle(g, r() * W, r() * (GY - 30), 1.6, 'rgba(220,240,120,' + (0.3 + r() * 0.5) + ')'); g.fillStyle = 'rgba(90,120,90,0.4)'; g.beginPath(); g.ellipse(180, GY + 2, 120, 8, 0, 0, Math.PI * 2); g.fill(); }
     if (reg.deco === 'clouds') { for (i = 0; i < 7; i++) { g.fillStyle = 'rgba(255,255,255,0.8)'; cloud(g, r() * W, 20 + r() * 80); } g.fillStyle = 'rgba(200,210,240,0.6)'; for (i = 0; i < 3; i++) { var ck = 60 + i * 120; g.fillRect(ck, GY - 80, 26, 80); g.beginPath(); g.moveTo(ck - 4, GY - 80); g.lineTo(ck + 13, GY - 100); g.lineTo(ck + 30, GY - 80); g.fill(); } }
-    var gr = g.createLinearGradient(0, GY - 6, 0, H); gr.addColorStop(0, reg.ground); gr.addColorStop(1, shade(reg.ground, -0.25));
-    g.fillStyle = gr; g.fillRect(0, GY - 6, W, H);
+    var gr = g.createLinearGradient(0, GY - 6, 0, BH); gr.addColorStop(0, reg.ground); gr.addColorStop(1, shade(reg.ground, -0.25));
+    g.fillStyle = gr; g.fillRect(0, GY - 6, W, BH);
     g.fillStyle = dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
     for (i = 0; i < 30; i++) g.fillRect(r() * W, GY + r() * 50, 6 + r() * 10, 2);
     bg[reg.id] = c; return c;
+  }
+  // the sky above the picture on tall screens: the region's own sky running a little deeper, with clouds or stars
+  function topBand(reg, night) {
+    if (TOP <= 0) return null;
+    var key = reg.id + (night ? ':n' : ':d') + ':top' + TOP; if (bg[key]) return bg[key];
+    var c = root.document.createElement('canvas'); if (!c.getContext) return null;
+    var dpr = Math.min(3, root.devicePixelRatio || 1); c.width = W * dpr; c.height = Math.max(1, TOP) * dpr + dpr;
+    var g = c.getContext('2d'); if (!g) return null; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var cave = reg.deco === 'cave', dark = cave || reg.deco === 'stars' || reg.deco === 'castle' || reg.deco === 'mire' || night;
+    var top0 = cave ? '#1d222b' : shade(reg.sky[0], dark ? -0.35 : -0.12);
+    var sk = g.createLinearGradient(0, 0, 0, TOP + 1); sk.addColorStop(0, top0); sk.addColorStop(1, reg.sky[0]);
+    g.fillStyle = sk; g.fillRect(0, 0, W, TOP + 1);
+    if (night) { g.fillStyle = 'rgba(14,16,48,0.78)'; g.fillRect(0, 0, W, TOP + 1); }
+    var r = mulberry(reg.id.length * 53 + TOP);
+    if (dark) { for (var i = 0; i < Math.round(TOP / 3); i++) { g.fillStyle = 'rgba(255,252,230,' + (0.25 + r() * 0.6) + ')'; g.fillRect(r() * W, r() * TOP, 1.4, 1.4); } }
+    else { g.fillStyle = 'rgba(255,255,255,0.55)'; for (i = 0; i < Math.max(1, Math.round(TOP / 70)); i++) cloud(g, r() * (W - 30), 18 + r() * Math.max(10, TOP - 36)); }
+    bg[key] = c; return c;
   }
   function cloud(g, x, y) { circle(g, x, y, 10, null); circle(g, x + 12, y - 4, 12, null); circle(g, x + 25, y, 9, null); }
   function mulberry(a) { return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -281,8 +304,11 @@
     for (var li = later.length - 1; li >= 0; li--) { later[li].t -= dt; if (later[li].t <= 0) { var fnL = later[li].fn; later.splice(li, 1); fnL(); } }
     if (enterT > 0) enterT = Math.max(0, enterT - dt);
     var night = !!(G.d && root.IA.isNight && b.mode === 'farm' && root.IA.isNight(G.d, b.place));
+    sizeAcc += dt; if (sizeAcc > 0.5) { sizeAcc = 0; if (cv && (+cv.clientWidth !== cssW || +cv.clientHeight !== cssH)) resize(); }
     var img = background(b.place.region, night);
-    if (img) g.drawImage(img, 0, 0, W, H); else { g.fillStyle = b.place.region.sky[1]; g.fillRect(0, 0, W, H); }
+    g.save();
+    if (TOP > 0) { var band = topBand(b.place.region, night); if (band) g.drawImage(band, 0, 0, W, TOP + 1); else { g.fillStyle = b.place.region.sky[0]; g.fillRect(0, 0, W, TOP + 1); } g.translate(0, TOP); }
+    if (img) g.drawImage(img, 0, 0, W, BH); else { g.fillStyle = b.place.region.sky[1]; g.fillRect(0, 0, W, BH); }
     if (b.season) seasonLayer(g, b.season, dt);
     // campfire behind the party
     var fl = reduce ? 0 : Math.sin(clock * 9) * 1.5;
@@ -304,9 +330,11 @@
       if (a.cast > 0) { dy -= Math.sin(a.cast / 0.45 * Math.PI) * 3; a.cast -= dt; }
       if (a.kb > 0) { dx -= Math.sin(a.kb / 0.2 * Math.PI) * 5; a.kb -= dt; }
       if (a.hop > 0 && !reduce) { dy -= Math.abs(Math.sin(a.hop / 0.5 * Math.PI * 2)) * 7; a.hop -= dt; }
-      if (enterT > 0) { var ek = enterT / 0.85; dx -= ease(ek) * (110 + i * 18) * (reduce ? 0 : 1); pose.walk = clock * 14 + i; }
+      // walking in at the start of a stage: from just inside the left edge, fading in, so nobody stands half outside the picture
+      var inA = 1; if (enterT > 0) { var ek = enterT / 0.85; dx -= ease(ek) * Math.min(110 + i * 18, Math.max(0, p.x - 18)) * (reduce ? 0 : 1); inA = reduce ? 1 : Math.min(1, 1.25 - ek); pose.walk = clock * 14 + i; }
+      if (p.x + dx < 18) dx = 18 - p.x;
       if (!h.alive) pose = {};
-      var alpha = h.alive ? 1 : 0.28;
+      var alpha = (h.alive ? 1 : 0.28) * inA;
       if (h.tauntT > 0 && h.alive) { g.strokeStyle = 'rgba(255,170,90,' + (0.45 + (reduce ? 0 : Math.sin(clock * 5) * 0.2)) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x + dx, p.y, 20, 6, 0, 0, Math.PI * 2); g.stroke(); }
       if (h.shieldT > 0) { g.strokeStyle = 'rgba(160,200,255,0.75)'; g.lineWidth = 2; g.beginPath(); g.arc(p.x + dx, p.y - 22, 22, 0, Math.PI * 2); g.stroke(); }
       if (dx > 4 && pose.walk != null && !reduce && Math.random() < dt * 20) addFx({ k: 'dust', x: p.x + dx - 6, y: p.y, t: 0, dur: 0.4 });
@@ -374,6 +402,7 @@
       if (bq >= 1) banner = null;
       else { g.globalAlpha = Math.min(1, (1 - bq) * 3, bq * 6); roundRect(g, 80, 18, 200, 28, 14, 'rgba(30,26,40,0.6)'); g.fillStyle = '#fff4d8'; g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; g.fillText(banner.text, 180, 37); g.globalAlpha = 1; }
     }
+    g.restore();
   }
   // over the scene: wave pips, the boss's own health bar, the boss's arrival, and a skill banner
   function overlays(g, b, dt) {
@@ -383,7 +412,7 @@
       intro.t += dt; var iq = intro.t / intro.dur;
       if (iq >= 1) intro = null;
       else {
-        var dim = Math.min(1, intro.t / 0.25, (1 - iq) * 3) * 0.32; g.fillStyle = 'rgba(16,10,24,' + dim + ')'; g.fillRect(0, 0, W, H);
+        var dim = Math.min(1, intro.t / 0.25, (1 - iq) * 3) * 0.32; g.fillStyle = 'rgba(16,10,24,' + dim + ')'; g.fillRect(0, -TOP, W, H);
         var sl = reduce ? 0 : Math.max(0, 1 - intro.t / 0.35) * 160, al = Math.min(1, (1 - iq) * 4);
         g.globalAlpha = al; roundRect(g, 96 + sl, 58, 168, 34, 10, 'rgba(120,34,40,0.88)'); roundRect(g, 96 + sl, 58, 168, 4, 2, '#ffd54a');
         g.textAlign = 'center'; g.fillStyle = '#ffd9a0'; g.font = 'bold 10px sans-serif'; g.fillText(L.t('r.boss'), 180 + sl, 72); g.fillStyle = '#fff4e0'; g.font = 'bold 14px sans-serif'; g.fillText(intro.name, 180 + sl, 87); g.globalAlpha = 1;
@@ -413,9 +442,9 @@
   function setSeasonLook(kind) { lookKind = D.SEASONS && D.SEASONS[kind] ? kind : null; }
   function seasonLayer(g, se, dt) {
     var kind = lookKind || se.kind, def = D.SEASONS[kind]; if (!def) return;
-    g.fillStyle = def.tint; g.fillRect(0, 0, W, GY);
+    g.fillStyle = def.tint; g.fillRect(0, -TOP, W, GY + TOP);
     if (reduce) return;
-    if (sfx.length < 18 && Math.random() < dt * 5) sfx.push({ x: Math.random() * W, y: -6, t: 0, v: 14 + Math.random() * 14, w: Math.random() * 6 });
+    if (sfx.length < 18 && Math.random() < dt * 5) sfx.push({ x: Math.random() * W, y: -6 - TOP, t: 0, v: 14 + Math.random() * 14, w: Math.random() * 6 });
     for (var i = sfx.length - 1; i >= 0; i--) {
       var p = sfx[i]; p.t += dt; p.y += p.v * dt; var px = p.x + Math.sin(p.t * 1.6 + p.w) * 10;
       if (p.y > GY + 6) { sfx.splice(i, 1); continue; }
@@ -454,5 +483,5 @@
   }
   function reset() { fx = []; sfx = []; anim = { h: {}, f: {} }; lastB = null; chest = null; banner = null; later = []; intro = null; cutin = null; enterT = 0; }
 
-  root.IAR = { peek: function () { return { intro: !!intro, cutin: !!cutin, kinds: fx.map(function (e) { return e.k; }), dash: Object.keys(anim.h).some(function (k) { return !!anim.h[k].dash; }) }; }, title: title, init: init, resize: resize, frame: frame, onEvents: onEvents, reset: reset, setReduce: setReduce, setSeasonLook: setSeasonLook, drawHero: drawHero, drawFoe: drawFoe, W: W, H: H };
+  root.IAR = { peek: function () { return { H: H, TOP: TOP, heroX: lastB && lastB.H ? lastB.H.map(function (h, i) { return heroPos(i).x; }) : [], intro: !!intro, cutin: !!cutin, kinds: fx.map(function (e) { return e.k; }), dash: Object.keys(anim.h).some(function (k) { return !!anim.h[k].dash; }) }; }, title: title, init: init, resize: resize, frame: frame, onEvents: onEvents, reset: reset, setReduce: setReduce, setSeasonLook: setSeasonLook, drawHero: drawHero, drawFoe: drawFoe, W: W, H: H };
 })(this);
