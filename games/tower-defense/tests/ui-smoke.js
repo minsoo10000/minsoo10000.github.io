@@ -9,6 +9,7 @@ const FILE = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
 let pass = 0, fail = 0;
 const ok = (c, name) => { if (c) { pass++; console.log('  ok  ' + name); } else { fail++; console.log('  FAIL ' + name); } };
+const NO_SEASON = !fs.existsSync(path.resolve(__dirname, '..', '..', 'season.js'));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
@@ -21,7 +22,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await pg.setViewport(vp);
     if (langs) await pg.evaluateOnNewDocument(l => { Object.defineProperty(navigator, 'languages', { get: () => l }); Object.defineProperty(navigator, 'language', { get: () => l[0] }); }, langs);
     pg.on('pageerror', e => errors.push(e.message));
-    pg.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    // until the game box calendar (games/season.js) is deployed, the optional <script> for it fails to load; that's fine
+    pg.on('console', m => { if (m.type() === 'error' && !(NO_SEASON && /Failed to load resource/.test(m.text()))) errors.push(m.text()); });
     return pg;
   }
   const click = (pg, sel) => pg.$eval(sel, e => e.click());
@@ -150,6 +152,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // waves start by themselves after a short countdown; summoning still works; the setting turns it off
   ok(await pg.evaluate(() => LGUI.prog().autoWave === true), 'waves start by themselves by default');
+  ok(await pg.$eval('#callBtn', b => b.classList.contains('autoglow') && getComputedStyle(b, '::before').content !== 'none'), 'auto on: a light runs around the wave button');
   await pg.evaluate(() => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; st.gold += 500; LGUI.G.autoAt = null; });
   await wait(150);
   const w0 = await pg.evaluate(() => LGUI.G.st.wave);
@@ -161,6 +164,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(await pg.evaluate(() => LGUI.G.st.wave) === w0 + 1, 'the next wave comes by itself once the board is clear');
   await click(pg, '#bPause'); await wait(50); await click(pg, '#pAuto'); await click(pg, '#pResume');
   ok(await pg.evaluate(() => LGUI.prog().autoWave === false), 'auto start can be turned off from pause');
+  await wait(80);
+  ok(await pg.$eval('#callBtn', b => !b.classList.contains('autoglow')) && await pg.$eval('#pAuto', b => !b.classList.contains('autoglow')), 'auto off: no light on the border');
   await pg.evaluate(() => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; });
   const w1 = await pg.evaluate(() => LGUI.G.st.wave); await wait(2200);
   ok(await pg.evaluate(() => LGUI.G.st.wave) === w1 && !(await pg.$eval('#callBtn', b => b.classList.contains('counting'))), 'with auto off, waves wait for a tap');
@@ -337,6 +342,27 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await pg.reload(); await wait(300);
   ok(/[0-9]/.test(await text(pg, '#shardText')) && !/NaN|undefined/.test(await text(pg, '#trophyText')), 'huge numbers on the title stay readable');
   await pg.close();
+
+  // ---------------------------------------------------------------- seasons from ../season.js (optional)
+  const plain = await page({ width: 390, height: 844 }, ['ko']);
+  await plain.goto(FILE); await wait(300);
+  ok(await plain.evaluate(() => !!window.GameSeason === !document.getElementById('seaChip').hidden), 'the season chip shows only when the calendar file is there');
+  await plain.close();
+  const sp = await page({ width: 390, height: 844, isMobile: true, hasTouch: true }, ['ko']);
+  await sp.evaluateOnNewDocument(() => {
+    const s = { id: 'lights', key: 'lights-2026', kind: 'festival', season: 'winter', seasonKey: 'winter-2026', nameKo: '겨울 불빛 축제', nameEn: 'Winter Lights',
+      palette: { accent: '#e0483e' }, modifier: { id: 'lights', stat: 'gold', mult: 1.2, ko: '반짝이는 선물: 금화 +20%', en: 'Twinkling gifts: +20% gold' }, daysLeft: 7 };
+    const stub = { version: 1, current: () => s }; Object.defineProperty(window, 'GameSeason', { get: () => stub, set: () => {}, configurable: true });
+  });
+  await sp.goto(FILE); await wait(300);
+  ok(await sp.$eval('#seaChip', e => !e.hidden && e.innerText.includes('겨울 불빛 축제') && e.innerText.includes('금화 +20%') && e.innerText.includes('8일')), 'season chip: name, gift and days left');
+  await sp.evaluate(() => LGUI.startStage(LG.stageAt(0), null)); await wait(150);
+  ok(await sp.evaluate(() => LGUI.G.st.sea && LGUI.G.st.sea.stat === 'gold' && LGUI.G.st.sea.mult === 1.2 && LGUI.G.st.sea.key === 'winter-2026'), 'the adventure takes the season gift');
+  await sp.evaluate(() => { LGUI.G.st.lives = 0; }); await wait(1300);
+  await sp.$eval('#eMaps', b => b.click()); await wait(150);
+  ok(await sp.$eval('#seaMore', e => e.textContent.includes('이번 계절 최고')), 'the season keeps its own best');
+  ok(await sp.evaluate(() => !LG.dailyGame(20261218, 6).sea), "today's map has no season gift");
+  await sp.close();
 
   // ---------------------------------------------------------------- an English browser
   const en = await page({ width: 390, height: 844, isMobile: true, hasTouch: true }, ['en-US', 'en']);

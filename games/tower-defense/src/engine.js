@@ -255,7 +255,7 @@
   // a summon can bring a legend once the garden is past its first two chapters (or wave 20 of the endless)
   function legendOpen(st) { return st.rules >= 6 && ((st.chain || 0) >= TUNE.lopen || (st.endless && st.wave >= 20)); }
   function legendChance(st) {
-    var p = st.lpity || 0, l = st.meta ? st.meta.luck : 0;
+    var p = st.lpity || 0, l = metaLuck(st);
     return p < TUNE.lp0 ? 0 : Math.min(1, TUNE.lp1 * (p - TUNE.lp0 + 1) * (1 + 0.02 * l));
   }
   var GRADE_MUL = 2.2;            // power per star past the third
@@ -988,6 +988,10 @@
         if (!opts.chain) st.gold += 20 * st.meta.gold;
       }
     }
+    if (opts.season && !st.daily && !st.week) {
+      st.sea = cleanSeason(opts.season);
+      if (st.sea && st.sea.stat === 'hp') { st.maxLives = Math.round(st.maxLives * st.sea.mult); st.lives = st.maxLives; }
+    }
     if (opts.chain) startChain(st, opts.chain);
     return st;
   }
@@ -1069,6 +1073,7 @@
     for (var k in base) o[k] = base[k];
     var extra = g - L.length, kl = kupLv(st, t.type), p = kupPow(kl) * metaPow(st);
     if (TOWERS[t.type].legend) p *= lupPow(lupLv(st, t.type));
+    if (st.sea && st.sea.stat === 'speed' && o.rate) o.rate = o.rate / st.sea.mult;
     if (extra > 0) {
       p *= dpow(GRADE_MUL, extra);
       o.range += Math.min(1.2, 0.12 * extra);
@@ -1230,7 +1235,18 @@
   var META_KEYS = ['pow', 'gold', 'life', 'luck', 'bounty'];
   function cleanMeta(m) { var o = {}; META_KEYS.forEach(function (k) { o[k] = Math.max(0, Math.floor(+m[k] || 0)); }); return o; }
   function metaPow(st) { return st.meta ? 1 + 0.1 * st.meta.pow : 1; }
-  function luckChance(st) { var l = st.meta ? st.meta.luck : 0; return l / (l + 25); }
+  function luckChance(st) { var l = metaLuck(st); return l / (l + 25); }
+  // ---------------------------------------------------------------- seasons (adventure only)
+  // The game box calendar (../season.js) may give the adventure a small seasonal gift: more gold, faster lanterns,
+  // more lights or more luck. Daily and weekly runs never get it, so shared codes stay the same for everyone.
+  var SEA_STATS = { gold: 1, speed: 1, hp: 1, luck: 1, xp: 1, drops: 1 };
+  function cleanSeason(s) {
+    if (!s || !SEA_STATS[s.stat] || !(s.mult >= 1) || !(s.mult <= 1.5)) return null;
+    return { id: String(s.id || '').slice(0, 20), key: String(s.key || '').slice(0, 30), stat: s.stat, mult: Math.round(s.mult * 100) / 100 };
+  }
+  function seaMult(st, stat) { return st.sea && st.sea.stat === stat ? st.sea.mult : 1; }
+  // a luck season counts as extra luck levels: +10% = 1 level, +20% = 2
+  function metaLuck(st) { return (st.meta ? st.meta.luck : 0) + Math.round((seaMult(st, 'luck') - 1) * 10); }
   function srand(st) { var o = { rng: st.srng }, v = rand(o); st.srng = o.rng; return v; }
   // a special's upgrade level is the average of the kinds it was made from
   function kupLv(st, type) {
@@ -1488,6 +1504,7 @@
         emit(st, { k: 'coin', x: t.cx, y: t.cy, gold: inc });
       }
     });
+    if (st.sea) income = Math.round(income * seaMult(st, 'gold'));
     st.gold += income; st.stats.earned += income;
     var scale = hpScale(st, n);
     if (st.rules >= 5) {
@@ -1580,6 +1597,7 @@
     var def = ENEMIES[e.type];
     var bounty = st.mut && st.mut.bounty ? Math.round(def.bounty * st.mut.bounty) : def.bounty;
     if (st.meta && st.meta.bounty) bounty = Math.round(bounty * (1 + 0.04 * st.meta.bounty));
+    if (st.sea) bounty = Math.round(bounty * seaMult(st, 'gold'));
     st.gold += bounty; st.stats.earned += bounty; st.stats.kills++;
     if (tower) tower.kills++;
     emit(st, { k: 'kill', x: e.x, y: e.y, type: e.type, gold: bounty, r: def.r, boss: !!def.boss });
@@ -1870,7 +1888,7 @@
     }
     if (st.queue.length === 0 && st.enemies.length === 0 && st.wave > st.rewarded) {
       st.rewarded = st.wave;
-      var b = 20 + st.wave * 3;
+      var b = Math.round((20 + st.wave * 3) * seaMult(st, 'gold'));
       st.gold += b; st.stats.earned += b;
       emit(st, { k: 'clear', n: st.wave, gold: b });
       if (st.wave >= totalWaves(st)) { st.result = 'win'; emit(st, { k: 'win' }); }
@@ -2116,7 +2134,7 @@
     towerAt: towerAt, towerById: towerById, serialize: serialize, deserialize: deserialize,
     parseWave: parseWave, endlessWave: endlessWave, hpScale: hpScale,
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
-    shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
+    shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,

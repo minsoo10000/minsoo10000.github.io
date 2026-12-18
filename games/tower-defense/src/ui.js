@@ -53,6 +53,7 @@
     $('pDmg').classList.toggle('on', prog.dmg); $('sDmg').classList.toggle('on', prog.dmg);
     $('pShake').classList.toggle('on', prog.shake); $('sShake').classList.toggle('on', prog.shake);
     $('pAuto').classList.toggle('on', autoOn()); $('sAuto').classList.toggle('on', autoOn());
+    $('pAuto').classList.toggle('autoglow', autoOn()); $('sAuto').classList.toggle('autoglow', autoOn());
     Array.prototype.forEach.call($('sLang').children, function (b) { b.classList.toggle('on', b.dataset.l === I.lang); });
   }
   function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
@@ -130,7 +131,7 @@
     $('shopInfo').textContent = N(prog.shards);
     var nr = LG.RECIPES.filter(function (r) { return prog.recipes[r.id]; }).length;
     $('guideInfo').textContent = nr + '/' + LG.RECIPES.length;
-    drawDaily(); drawWeekly();
+    drawDaily(); drawWeekly(); drawSeason();
   }
   function savedRun() {
     var run = lsGet(RUN_KEY), st = run && LG.deserialize(run);
@@ -242,9 +243,42 @@
     startStage(LG.stageAt(0), null);
   }
   function startStage(id, chain) {
-    var st = LG.createGame(id, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, rules: RULES, meta: prog.meta, chain: chain || undefined });
+    var sea = seasonNow();
+    var st = LG.createGame(id, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, rules: RULES, meta: prog.meta, chain: chain || undefined,
+      season: sea ? { id: sea.id, key: sea.seasonKey, stat: sea.modifier.stat, mult: sea.modifier.mult } : undefined });
     st.adv = 1;
     startGame(st);
+    if (st.sea && !(chain && chain.n)) toastLater(t('sea.start', { name: seaName(sea), gift: seaGift(sea) }));
+  }
+  // ------------------------------------------------------------ seasons from the game box calendar (optional file)
+  function seasonNow() {
+    try {
+      var s = root.GameSeason && root.GameSeason.current && root.GameSeason.current();
+      return s && s.modifier && s.seasonKey ? s : null;
+    } catch (e) { return null; }
+  }
+  function seaName(s) { return I.lang === 'en' ? s.nameEn : s.nameKo; }
+  function seaGift(s) { return (I.lang === 'en' ? s.modifier.en : s.modifier.ko) || ''; }
+  function noteSeason(st) {
+    if (!st.sea || !st.sea.key || st.daily || st.week) return;
+    var i = LG.stageIndex(st.map); if (!(i >= 0)) return;
+    prog.sea = prog.sea || {};
+    var keys = Object.keys(prog.sea);
+    if (keys.length > 40) keys.sort().slice(0, keys.length - 40).forEach(function (k) { delete prog.sea[k]; });
+    if (!(prog.sea[st.sea.key] >= i)) prog.sea[st.sea.key] = i;
+  }
+  function drawSeason() {
+    var s = seasonNow(), chip = $('seaChip');
+    if (!chip) return;
+    if (!s) { chip.hidden = true; return; }
+    chip.hidden = false;
+    chip.style.setProperty('--sa', s.palette && s.palette.accent || '#e8a23c');
+    $('seaName').textContent = seaName(s);
+    $('seaGift').textContent = seaGift(s);
+    var more = s.daysLeft > 0 ? t('sea.left', { n: N(s.daysLeft + 1) }) : t('sea.lastDay');
+    var best = prog.sea && prog.sea[s.seasonKey];
+    if (best >= 0) more += ' · ' + t('sea.best', { s: stageText(LG.stageAt(best)) });
+    $('seaMore').textContent = more;
   }
   function giveUp() {
     var st = G.st; if (!st || st.result) return;
@@ -660,6 +694,7 @@
       (left >= 0 ? ' <span class="auto">' + t('game.auto', { n: Math.ceil(left) }) + '</span>' : '');
     if (btn.innerHTML !== label) btn.innerHTML = label;
     btn.classList.toggle('counting', left >= 0);
+    btn.classList.toggle('autoglow', autoOn() && !st.result);
     btn.style.setProperty('--p', left >= 0 && G.autoLen ? (1 - left / G.autoLen).toFixed(3) : '0');
     btn.classList.toggle('pulse', G.tut === 2);
     // summon button
@@ -1068,6 +1103,7 @@
       var id = st.map, so = LG.stageOf(id), idx = LG.stageIndex(id), s = LG.stars(st);
       prog.cleared[id] = true; prog.stars[id] = Math.max(prog.stars[id] || 0, s);
       var newBest = idx > prog.bestStage; prog.bestStage = Math.max(prog.bestStage, idx);
+      noteSeason(st);
       var chain = LG.chainCarry(st), next = LG.nextStage(id);
       prog.run = { at: next, chain: chain };
       saveProg();
@@ -1084,6 +1120,8 @@
     } else {
       // the adventure ends: light shards for how far it got, then back to 1-1 next time
       var cleared = st.chain || 0, sh = LG.runShards(cleared);
+      if (st.sea && (st.sea.stat === 'xp' || st.sea.stat === 'drops')) sh = Math.round(sh * st.sea.mult);
+      noteSeason(st);
       prog.shards += sh; prog.run = null; prog.runs = (prog.runs || 0) + 1;
       saveProg();
       $('eTitle').textContent = t('end.runOver');
