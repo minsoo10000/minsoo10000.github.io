@@ -69,5 +69,18 @@ test('big numbers: 만/억/조 in Korean, K/M/B in English, e-notation past that
   L.setLang('ko');
 });
 
+test('every signature skill and personality line has an English twin with the same numbers', () => {
+  const ph = x => (x.match(/\{[a-z]\}/g) || []).sort().join('');
+  D.HEROES.forEach(h => {
+    const s = h.sig;
+    if (!s.name || !s.en || !s.desc || !s.descEn) throw new Error('missing text for ' + h.id);
+    if (ph(s.desc) !== ph(s.descEn)) throw new Error('numbers differ in ' + h.id + ': ' + ph(s.desc) + ' / ' + ph(s.descEn));
+    if (!h.quirk || !h.quirkEn || /[가-힣]/.test(h.quirkEn + s.en + s.descEn)) throw new Error('quirk/English for ' + h.id);
+    [1, 4, 30].forEach(r => { L.setLang('en'); const a = L.sigDesc(h, IA.sigInfo(s.k, r)); L.setLang('ko'); const b = L.sigDesc(h, IA.sigInfo(s.k, r));
+      if (/\{|NaN|undefined/.test(a + b)) throw new Error('unfilled ' + h.id + ' r' + r + ': ' + a); });
+  });
+  L.setLang('ko');
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

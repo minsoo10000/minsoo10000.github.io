@@ -17,8 +17,12 @@
   var toastT = 0;
   function toast(msg, ms) { var el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.add('hidden'); }, ms || 2400); }
   function H(id) { return IA.HERO[id]; }
-  function stars(h) { return h.tier >= 4 ? '★★★★' : h.tier === 3 ? '★★★' : h.tier === 2 ? '★★' : '★'; }
-  function roleLine(id) { var h = H(id); return nm(D.ROLES[h.role]) + ' · ' + t('hero.from', { o: nm(D.ORIGINS[h.origin]) }) + ' · ' + stars(h); }
+  function roleLine(id) { var h = H(id); return nm(D.ROLES[h.role]) + ' · ' + t('hero.from', { o: nm(D.ORIGINS[h.origin]) }); }
+  // each companion's own skill, at the rank their stars give, and their best friend (a pair bonus when both go)
+  function rankOf(id) { return IA.sigRank(IA.starOf(d, id)); }
+  function sigLine(id) { return '<span class="sig" style="--hc:' + H(id).c[1] + '">' + esc(L.sigName(H(id), rankOf(id))) + '</span>'; }
+  function duoOf(id) { var out = null; D.SYN.forEach(function (x) { if (x.kind === 'duo' && x.k.indexOf(id) >= 0) out = x; }); return out; }
+  function quirkLine(id) { return '<span class="quirk">' + esc(L.quirk(H(id))) + '</span>'; }
   function inParty(id) { return IA.party(d).indexOf(id) >= 0; }
   function today() { return IA.dayKey(); }
   // stars: up to five drawn one by one, past that a colored star and the number (the color deepens at 10, 20 and 50)
@@ -37,7 +41,7 @@
       g.clearRect(0, 0, c.width, c.height);
       var id = c.getAttribute('data-hero'), mob = c.getAttribute('data-mob'), k = c.width / 108;
       g.save(); g.scale(k, k);
-      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1 }, 54, 98, 1, 1.55); }
+      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1 }, 54, 98, 1, 1.55 / Math.max(1, h.size || 1)); }
       else { var M = D.MOBS[mob]; IAR.drawFoe(g, { mob: mob, slot: 0, boss: false }, 58, M.shape === 'flyer' || M.shape === 'eye' ? 118 : 92, 1, false); }
       g.restore();
       if (c.getAttribute('data-locked')) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,26,20,0.92)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
@@ -128,8 +132,8 @@
     ids.forEach(function (id) {
       var st = IA.heroStats(d, id, ids), lv = d.heroes[id].lv;
       s += '<div class="card hero">' + portraitHTML(id) + '<div class="info" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
-        '<div class="small">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + '</div>' +
-        '<div class="small soft">' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</div><div class="gear">' + gearDots(id) + '</div></div>' + lvButton(id) + '</div>';
+        '<div class="small">' + sigLine(id) + '</div><div class="small">' + quirkLine(id) + '</div>' +
+        '<div class="small soft">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + ' · ' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</div><div class="gear">' + gearDots(id) + '</div></div>' + lvButton(id) + '</div>';
     });
     s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('party.trainAll')) + '</button>' + (d.tutor ? '<button class="ghost" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button>' : '') + '</div>';
     s += '<h3>' + esc(t('party.syn')) + '</h3><div class="card">' + (syn.length ? syn.map(function (x) { return '<span class="syn">' + esc(nm(x.syn)) + ' · ' + esc(L.synDesc(x.syn, x.lvl)) + '</span>'; }).join('') : '<span class="small">' + esc(t('party.synNone')) + '</span>') + '</div>';
@@ -137,7 +141,7 @@
     s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>';
     if (bench.length) {
       s += '<div class="bench">' + bench.map(function (id) {
-        return '<div class="card hero" data-act="hero" data-id="' + id + '">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div></div></div>';
+        return '<div class="card hero" data-act="hero" data-id="' + id + '">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div><div class="small">' + sigLine(id) + '</div></div></div>';
       }).join('') + '</div>';
     } else s += '<p class="small">' + esc(nextMeetLine()) + '</p>';
     return s;
@@ -320,8 +324,9 @@
     var sn = IA.starOf(d, id), grand = sn >= 4 && sn >= (d.topStar | 0);
     $('joinBody').className = grand ? 'grand' : '';
     $('joinBody').innerHTML = '<h2>' + esc(t('join.title', { name: nm(h) })) + '</h2>' + (grand ? '<div class="rays" aria-hidden="true"></div>' : '') + portraitHTML(id, 'portrait') +
-      '<p class="center reveal">' + starHTML(sn, 'big') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p><p class="center"><b>' + esc(roleLine(id)) + '</b></p>' +
-      '<p class="small center">' + esc(L.pd(h)) + ' · ' + esc(t('hero.skill')) + ' ' + esc(nm(D.ROLES[h.role].skill)) + ': ' + esc(L.desc(D.ROLES[h.role].skill)) + '</p>' +
+      '<p class="center reveal">' + starHTML(sn, 'big') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p><p class="center"><b>' + esc(roleLine(id)) + '</b></p><p class="center">' + quirkLine(id) + '</p>' +
+      '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
+      '<p class="small center">' + esc(L.pd(h)) + '</p>' +
       '<p class="small center">' + esc(t(here ? 'join.inParty' : 'join.bench')) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
       '<button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>';
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
@@ -331,7 +336,11 @@
     var top = 0; ups.forEach(function (u) { if (u.to > top) top = u.to; });
     $('joinBody').className = 'grand';
     $('joinBody').innerHTML = '<h2>' + esc(t('star.upTitle')) + '</h2><div class="rays" aria-hidden="true"></div><p class="center reveal">' + starHTML(top, 'big') + '<br><b>' + esc(t('star.newTop', { n: fmt(top) })) + '</b></p>' +
-      '<div class="ups">' + ups.slice(0, 6).map(function (u) { return '<div class="up">' + portraitHTML(u.id) + '<div class="small">' + esc(nm(H(u.id))) + '</div><div class="small soft">' + starText(u.from) + ' → </div>' + starHTML(u.to) + '</div>'; }).join('') + '</div>' +
+      '<div class="ups">' + ups.slice(0, 6).map(function (u) {
+        var r0 = IA.sigRank(u.from), r1 = IA.sigRank(u.to);
+        return '<div class="up">' + portraitHTML(u.id) + '<div class="small">' + esc(nm(H(u.id))) + '</div><div class="small soft">' + starText(u.from) + ' → </div>' + starHTML(u.to) +
+          (r1 > r0 ? '<div class="small sig" style="--hc:' + H(u.id).c[1] + '">' + esc(t('star.sigUp', { name: L.sigName(H(u.id), r1) })) + '</div>' : '') + '</div>';
+      }).join('') + '</div>' +
       (ups.length > 6 ? '<p class="small center">' + esc(t('away.moreItems', { n: ups.length - 6 })) + '</p>' : '') +
       '<button class="big ready" data-act="close">' + esc(t('word.nice')) + '</button>';
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
@@ -339,7 +348,10 @@
   function starNews(ups) {
     if (!ups || !ups.length) return;
     if (ups.some(function (u) { return u.top; })) { starQ.push(ups); return; }
-    if (ups.length <= 2) ups.forEach(function (u) { toast(t('toast.starUp', { name: nm(H(u.id)), n: fmt(u.to) }), 2800); });
+    if (ups.length <= 2) ups.forEach(function (u) {
+      var r1 = IA.sigRank(u.to);
+      toast(t('toast.starUp', { name: nm(H(u.id)), n: fmt(u.to) }) + (r1 > IA.sigRank(u.from) ? ' ' + t('star.sigUp', { name: L.sigName(H(u.id), r1) }) : ''), 3000);
+    });
     else toast(t('away.stars', { n: ups.length }), 2800);
   }
   function fmtMul(v) { return v < 10 ? (Math.round(v * 100) / 100).toString() : fmt(v); }
@@ -351,7 +363,12 @@
     var s = '<h2>' + esc(nm(h)) + ' <span class="small">Lv ' + fmt(me.lv) + '</span></h2>' + portraitHTML(id, 'portrait') + '<p class="center small">' + esc(roleLine(id)) + '</p>' +
       '<p class="center small">' + starHTML(sn) + ' ' + esc(t('star.power', { p: fmtMul(IA.starMul(sn)) })) + (inParty(id) ? '' : '<br><span class="soft">' + esc(t('star.bench')) + '</span>') + '</p>';
     s += '<div class="card glow small"><b>' + esc(t('hero.nextIn', { n: nx - lv })) + '</b> · ' + esc(L.milestoneText(ms)) + '</div>';
-    s += '<p class="small"><b>' + esc(t('hero.gift')) + '</b> ' + esc(L.pd(h)) + (lv >= 50 ? ' ×' + (1 + 0.5 * Math.floor(lv / 50)) : '') + '<br><b>' + esc(t('hero.skill')) + ' · ' + esc(nm(R.skill)) + '</b> ' + esc(L.desc(R.skill)) + ' (' + esc(t('hero.every', { s: Math.round(st.cdMul * R.skill.cd) })) + ')</p>';
+    var rk = rankOf(id), nrs = IA.nextRankStar(sn), du = duoOf(id), mate = du ? (du.k[0] === id ? du.k[1] : du.k[0]) : null;
+    s += '<p class="center">' + quirkLine(id) + '</p>';
+    s += '<div class="card sigcard" style="--hc:' + h.c[1] + '"><div class="small soft">' + esc(t('hero.sig')) + '</div><b>' + esc(L.sigName(h, rk)) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rk))) + ' (' + esc(t('hero.every', { s: Math.round(st.cdMul * h.sig.cd) })) + ')</div>' +
+      '<div class="small soft">' + esc(t('hero.nextRank', { n: fmt(nrs), name: L.sigName(h, IA.sigRank(nrs)) })) + ' · ' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, IA.sigRank(nrs)))) + '</div></div>';
+    s += '<p class="small"><b>' + esc(t('hero.gift')) + '</b> ' + esc(L.pd(h)) + (lv >= 50 ? ' ×' + (1 + 0.5 * Math.floor(lv / 50)) : '') +
+      (du ? '<br><b>' + esc(t('hero.duo', { name: nm(H(mate)), syn: nm(du), d: L.synDesc(du, 0) })) + '</b> <span class="soft">(' + esc(t(inParty(id) && inParty(mate) ? 'hero.duoOn' : 'hero.duoOff')) + ')</span>' : '') + '</p>';
     s += '<div class="stat"><div><span>' + esc(t('stat.hp')) + '</span> ' + fmt(st.hp) + '</div><div><span>' + esc(t('stat.atk')) + '</span> ' + fmt(st.atk) + '</div><div><span>' + esc(t('stat.def')) + '</span> ' + fmt(st.def) + '</div><div><span>' + esc(t('stat.spd')) + '</span> ' + st.spd.toFixed(2) + '</div><div><span>' + esc(t('stat.crit')) + '</span> ' + Math.round(st.crit * 100) + '%</div><div><span>' + esc(t('stat.skill')) + '</span> +' + Math.round(st.skillDmg * 100) + '%</div></div>';
     ['w', 'a', 'c'].forEach(function (sl) {
       var it = me.g[sl];

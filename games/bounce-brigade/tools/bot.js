@@ -8,7 +8,7 @@ const runs = +(args.find(a => /^\d+$/.test(a)) || 16);
 const opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 const PROFILES = { careful: 19, casual: 4, novice: 2 };
 function lcg(s) { return () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296; }
-function danger(st) { let d = 0; for (const e of st.ents) if (!e.dead && B.FOES[e.t].kind === 'm') d += Math.max(0, e.row + e.h - 5) * (e.hp + e.shield); return d; }
+function danger(st) { const top = B.geoOf(st).ROWS - 4; let d = 0; for (const e of st.ents) if (!e.dead && B.FOES[e.t].kind === 'm') d += Math.max(0, e.row + e.h - top) * (e.hp + e.shield); return d; }
 function value(c) { return c.score - c.heartsLost * 400 - danger(c) * 2 - (c.over && c.cause === 'out' ? 1e6 : 0); }
 function chooseAim(st, prof, rnd) {
   const n = PROFILES[prof]; let best = 90, bv = -Infinity;
@@ -20,7 +20,7 @@ function chooseAim(st, prof, rnd) {
   return best;
 }
 function pickUp(st, rnd) {
-  const pref = ['more', 'power', 'fire', 'heart', 'split', 'ice', 'thunder', 'heavy', 'pierce', 'first', 'lucky', 'guide'];
+  const pref = st.offerKind === 'branch' ? ['a', 'b', 'c'] : st.offerKind === 'relic' ? ['might', 'pouch', 'heart', 'boom', 'star'] : ['more', 'power', 'fire', 'heart', 'split', 'ice', 'thunder', 'heavy', 'pierce', 'first', 'lucky', 'guide'];
   if (rnd() < 0.4) return 'XYZ'[Math.floor(rnd() * st.offer.length)];
   let bi = 0, bp = 99; st.offer.forEach((u, i) => { const p = pref.indexOf(u); if (p < bp) { bp = p; bi = i; } });
   return 'XYZ'[bi];

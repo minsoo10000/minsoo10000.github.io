@@ -65,6 +65,8 @@
       'star.why': '보스를 이기면 원정대의 별이 올라요. 더 깊이 갈수록 별 한계도 끝없이 올라가요.',
       'star.bench': '집에 다녀오면 쉬던 동료도 별을 따라잡아요.', 'join.stars': '별 {n}개로 왔어요', 'join.grand': '가장 빛나는 동료예요!',
       'toast.starUp': '{name} 별 {n}개!', 'away.stars': '별이 오른 동료 {n}번', 'home.stars': '쉬던 동료 {n}번 별이 올랐어요',
+      'syn.duo': '{a} · {b}', 'hero.sig': '고유 기술', 'hero.nextRank': '별 {n}개가 되면 {name}', 'hero.duo': '단짝 {name} · {syn}: {d}',
+      'hero.duoOn': '함께 있어요', 'hero.duoOff': '같이 데려가면 켜져요', 'star.sigUp': '이제 {name}!',
       'join.level': '레벨 {n}부터 시작해요.', 'join.ok': '반가워요',
       'pick.swap': '{name}과 바꿀 동료', 'pick.swapNote': '고른 동료는 쉬러 가요', 'pick.unequip': '빼기',
       'pick.unequipNote': '가방으로 돌아가요', 'pick.slot': '{name}의 {slot}', 'pick.now': '지금:', 'pick.none': '없음',
@@ -157,6 +159,8 @@
       'star.why': 'Beating a boss raises your party\'s stars. The deeper you go, the higher stars can climb, with no top.',
       'star.bench': 'Going home lets friends on the bench catch up on stars.', 'join.stars': 'Arrived with {n} stars', 'join.grand': 'Your brightest friend yet!',
       'toast.starUp': '{name} reached {n} stars!', 'away.stars': 'Stars went up {n} times', 'home.stars': 'Friends on the bench gained {n} stars',
+      'syn.duo': '{a} & {b}', 'hero.sig': 'Signature', 'hero.nextRank': 'At {n} stars: {name}', 'hero.duo': 'Best friend {name} · {syn}: {d}',
+      'hero.duoOn': 'together now', 'hero.duoOff': 'bring them both to turn it on', 'star.sigUp': 'Now {name}!',
       'join.level': 'Starting at level {n}.', 'join.ok': 'Welcome!',
       'pick.swap': 'Who makes room for {name}?', 'pick.swapNote': 'They go rest on the bench', 'pick.unequip': 'Take off',
       'pick.unequipNote': 'Goes back to the bag', 'pick.slot': "{name}'s {slot}", 'pick.now': 'Now:', 'pick.none': 'nothing',
@@ -295,13 +299,24 @@
     if (syn.kind === 'origin') return t('syn.origin', { o: nm(D.ORIGINS[syn.k]), n: syn.lv.join('/') });
     if (syn.kind === 'pair') return t('syn.pair', { a: nm(D.ROLES[syn.k[0]]), b: nm(D.ROLES[syn.k[1]]) });
     if (syn.kind === 'twice') return t('syn.twice', { a: nm(D.ROLES[syn.k]) });
+    if (syn.kind === 'duo') return t('syn.duo', { a: nm(IA().HERO[syn.k[0]]), b: nm(IA().HERO[syn.k[1]]) });
     return t('syn.distinct', { n: syn.k });
   }
   function skillName(role) { return nm(DD().ROLES[role].skill); }
+  // signature skills: name with its rank in roman numerals (I to X, then a number), description with this rank's numbers
+  var ROMAN = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'];
+  function rankMark(r) { r = Math.max(1, Math.floor(r)); return r <= 10 ? ROMAN[r] : fmt(r); }
+  function num1(v) { return v >= 1e4 ? fmt(v) : String(Math.round(v * 100) / 100); }
+  function sigName(h, r) { return nm(h.sig) + (r ? ' ' + rankMark(r) : ''); }
+  function sigDesc(h, info) {
+    var s = desc(h.sig);
+    return s.replace(/\{(a|b|p)\}/g, function (m, k) { return info && info[k] != null ? num1(info[k]) : m; });
+  }
+  function quirk(h) { return cur === 'en' ? h.quirkEn : h.quirk; }
 
   var api = { KEY: KEY, LANGS: LANGS, STR: STR, detect: detect, lang: lang, setLang: setLang, t: t, nm: nm, desc: desc, pd: pd, fmt: fmt, dur: dur,
     floorName: floorName, itemName: itemName, itemLine: itemLine, meetText: meetText, campDesc: campDesc, milestoneText: milestoneText,
-    synDesc: synDesc, synAll: synAll, synCond: synCond, skillName: skillName };
+    synDesc: synDesc, synAll: synAll, synCond: synCond, skillName: skillName, sigName: sigName, sigDesc: sigDesc, rankMark: rankMark, quirk: quirk };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAL = api;
 })(this);

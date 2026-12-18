@@ -219,6 +219,12 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 @keyframes spin { to { transform: rotate(360deg); } }
 body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
 @media (prefers-reduced-motion: reduce) { #joinBody .rays, .stars.big { animation: none; } }
+
+/* each companion's own skill, colored with their own color */
+.sig { color: var(--hc, #ffd36b); font-weight: 800; }
+.quirk { font-style: italic; color: rgba(255, 240, 220, .72); }
+.sigcard { border: 1.5px solid var(--hc, #ffd36b); background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,0)); }
+.sigcard b { color: var(--hc, #ffd36b); font-size: 16px; }
 </style>
 </head>
 <body>
@@ -338,6 +344,62 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     { id: 'byeori', name: '벼리',  en: 'Edge',    role: 'warrior', origin: 'forest',   tier: 4, c: ['#2e4a3a', '#d9c36a'], p: { crit: 0.15, cmul: 0.5 }, pd: '치명타 +15%, 치명 피해 2.5배', pdEn: '+15% critical chance, critical hits deal 2.5×', meet: { t: 'clear', n: 100 } }
   ];
 
+  // Each companion's own signature skill (used in place of the role's skill), a line of personality, a look of their own
+  // and a size. Skills grow in ranks as stars rise (ranks at 3, 5 and 8 stars, then every 4 stars, no top): numbers in
+  // {a} {b} come from engine.sigInfo, {p} is the rank's power multiplier.
+  var SIGS = {
+    bori:  { k: 'bulwark', cd: 13, name: '보리 방벽', en: 'Barley Wall', desc: '모두 {a}초 동안 받는 피해 절반, 체력 {b}% 회복', descEn: 'Whole party takes half damage for {a} s and heals {b}%' },
+    doto:  { k: 'rush', cd: 8, name: '도토리 돌진', en: 'Acorn Rush', desc: '맨 앞 적을 {a}번 연달아 쳐요 (위력 ×{p})', descEn: 'Hits the front foe {a} times in a row (power ×{p})' },
+    saebyeok: { k: 'volley', cd: 8, name: '새벽 화살비', en: 'Dawn Arrows', desc: '화살 {a}발이 적들에게 흩어져 내려요 (위력 ×{p})', descEn: '{a} arrows rain across the foes (power ×{p})' },
+    morae: { k: 'picnic', cd: 10, name: '모래밭 소풍', en: 'Beach Picnic', desc: '모두 치유하고 4초 동안 공격 +{b}%', descEn: 'Heals everyone, then +{b}% attack for 4 s' },
+    sol:   { k: 'song', cd: 14, name: '모닥불 노래', en: 'Campfire Tune', desc: '6초 동안 모두의 공격 +{a}%', descEn: 'Everyone +{a}% attack for 6 s' },
+    noeul: { k: 'dusk', cd: 12, name: '노을빛 표식', en: 'Sunset Mark', desc: '모든 적에게 피해, 5초 동안 적이 받는 피해 +{b}%', descEn: 'Hits every foe; for 5 s foes take +{b}% damage' },
+    pado:  { k: 'tide', cd: 10, name: '보물 밀물', en: 'Treasure Tide', desc: '모든 적을 쓸고 6초 동안 금화 ×{a}', descEn: 'Sweeps every foe; gold ×{a} for 6 s' },
+    siru:  { k: 'pin', cd: 9, name: '진흙 화살', en: 'Mud Arrow', desc: '가장 약한 적을 쏘고 {a}초 동안 묶어요', descEn: 'Shoots the weakest foe and pins it for {a} s' },
+    danbi: { k: 'rain', cd: 11, name: '단비 내리기', en: 'Gentle Rain', desc: '쓰러진 동료를 체력 {b}%로 일으켜요. 없으면 모두 치유', descEn: 'Lifts a fallen friend back up at {b}% health, or heals everyone' },
+    musoe: { k: 'anchor', cd: 12, name: '닻 내리기', en: 'Drop Anchor', desc: '{a}초 동안 모든 적을 끌어당기고 받은 피해의 {b}%를 되돌려요', descEn: 'Draws every foe for {a} s and returns {b}% of the damage' },
+    byeolttong: { k: 'meteor', cd: 11, name: '별똥 소나기', en: 'Comet Shower', desc: '별똥 {a}개가 떨어져요 (위력 ×{p})', descEn: '{a} comets fall on the foes (power ×{p})' },
+    goyo:  { k: 'still', cd: 15, name: '고요한 숨', en: 'Quiet Breath', desc: '다른 동료들의 기술을 {a}초 앞당겨요', descEn: "Brings everyone else's skill {a} s sooner" },
+    bandi: { k: 'firefly', cd: 12, name: '반딧불 길잡이', en: 'Firefly Guide', desc: '{a}초 동안 모두의 공격이 치명타', descEn: "Every friend's hits are critical for {a} s" },
+    neoul: { k: 'riptide', cd: 12, name: '되돌이 물결', en: 'Riptide', desc: '모든 적에게 피해, 공격을 {a}초 늦춰요', descEn: 'Hits every foe and delays their attacks by {a} s' },
+    ikki:  { k: 'grow', cd: 12, name: '이끼 이불', en: 'Moss Blanket', desc: '5초 동안 모두 매초 체력 {a}% 회복', descEn: 'Everyone heals {a}% health a second for 5 s' },
+    hae:   { k: 'sunburst', cd: 10, name: '한낮 일격', en: 'Noon Strike', desc: '맨 앞 적에게 공격력 {a}배 일격 (위력 ×{p})', descEn: 'One blow of {a}× attack on the front foe (power ×{p})' },
+    yunseul: { k: 'mirror', cd: 10, name: '물비늘 거울', en: 'Ripple Mirror', desc: '모두 치유, 가장 다친 동료는 {a}초 동안 보호', descEn: 'Heals everyone and shields the most hurt friend for {a} s' },
+    gureum: { k: 'lift', cd: 14, name: '구름 바람', en: 'Cloud Breeze', desc: '6초 동안 모두의 공격 속도 +{a}%', descEn: 'Everyone attacks {a}% faster for 6 s' },
+    bawi:  { k: 'quake', cd: 13, name: '바위 쿵', en: 'Rock Stomp', desc: '모든 적에게 피해, {a}초 동안 기절 (보스는 절반)', descEn: 'Hits every foe and stuns them for {a} s (bosses half)' },
+    byeori: { k: 'edge', cd: 9, name: '끝맺음', en: 'Final Edge', desc: '체력 {b}% 아래인 적은 단번에, 아니면 공격력 3배', descEn: 'Ends a foe under {b}% health at once, else 3× attack' }
+  };
+  var QUIRKS = {
+    bori: ['문을 지키듯 원정대를 지켜요. 말보다 어깨가 먼저 나가요.', 'Guards the party like a front door. Shoulders first, words later.'],
+    doto: ['도토리를 모으는 게 취미. 싸움도 모으듯 몰아쳐요.', 'Collects acorns for fun, and hits in bunches too.'],
+    saebyeok: ['해 뜨기 전에 일어나 화살 깃을 하나씩 다듬어요.', 'Up before sunrise, trimming every arrow feather.'],
+    morae: ['어디서든 돗자리를 펴고 간식을 나눠 줘요.', 'Spreads a picnic blanket anywhere and shares snacks.'],
+    sol: ['노래 가사를 자꾸 바꿔 불러요. 그래도 다들 따라 불러요.', 'Keeps changing the lyrics, and everyone sings along anyway.'],
+    noeul: ['해 질 녘이 제일 좋대요. 주문도 그때 제일 잘 돼요.', 'Loves the hour before dark. Spells work best then too.'],
+    pado: ['반짝이는 건 다 주워 와요. 금화 냄새를 맡아요.', 'Picks up anything shiny. Can smell gold.'],
+    siru: ['느긋하지만 한번 노린 적은 놓치지 않아요.', 'Slow to start, but never lets a target go.'],
+    danbi: ['조용히 와서 모두를 살피고 조용히 가요.', 'Arrives quietly, checks on everyone, leaves quietly.'],
+    musoe: ['배에서 자라 무거운 것만 보면 들어 보고 싶어해요.', 'Grew up on ships and wants to lift anything heavy.'],
+    byeolttong: ['소원 빌 일이 있으면 언제든 부르래요.', 'Says to call any time you need a wish.'],
+    goyo: ['말수가 적어요. 숨 한 번에 모두가 차분해져요.', 'Few words. One breath and everyone calms down.'],
+    bandi: ['밤길 안내가 특기. 어두울수록 신나요.', 'Best guide at night. The darker, the happier.'],
+    neoul: ['물결처럼 왔다 갔다. 적의 박자를 흐트러뜨려요.', 'Comes and goes like the tide, throwing foes off beat.'],
+    ikki: ['어디에 앉든 그 자리가 폭신해져요.', 'Wherever they sit, the ground turns soft.'],
+    hae: ['늘 한낮처럼 뜨거워요. 한 방이면 충분하대요.', 'Always as hot as noon. One blow is plenty, they say.'],
+    yunseul: ['물 위 반짝임을 모아 거울을 만들어요.', 'Makes mirrors out of the sparkles on water.'],
+    gureum: ['바람 따라 흘러왔어요. 모두의 발걸음이 가벼워져요.', 'Drifted in on the wind. Everyone walks lighter.'],
+    bawi: ['움직이면 땅이 울려요. 낮잠도 아주 길어요.', 'The ground shakes when they move. Naps are very long.'],
+    byeori: ['칼날처럼 말도 짧아요. 끝맺음이 깔끔해요.', 'Words as short as the blade. Always a clean finish.']
+  };
+  // hat: a little head piece so everyone reads differently at a glance; size: body scale
+  var LOOKS = {
+    bori: ['helm', 1.08], doto: ['acorn', 0.95], saebyeok: ['feather', 0.96], morae: ['sunhat', 1], sol: ['leaf', 1], noeul: ['ribbon', 1],
+    pado: ['bandana', 1.02], siru: ['beanie', 1], danbi: ['drop', 0.97], musoe: ['horns', 1.1], byeolttong: ['comet', 0.92], goyo: ['band', 1],
+    bandi: ['antenna', 0.93], neoul: ['shell', 1], ikki: ['moss', 1.04], hae: ['crest', 1.03], yunseul: ['pearl', 0.98], gureum: ['cloud', 1],
+    bawi: ['rock', 1.18], byeori: ['tail', 1]
+  };
+  HEROES.forEach(function (h) { h.sig = SIGS[h.id]; h.quirk = QUIRKS[h.id][0]; h.quirkEn = QUIRKS[h.id][1]; h.hat = LOOKS[h.id][0]; h.size = LOOKS[h.id][1]; });
+
   // shape: blob | shroom | flyer | biped | beast | crab | eye. back: hits the back row. hp/atk are multipliers.
   var MOBS = {
     jelly:   { name: '이슬 방울', en: 'Dewdrop', shape: 'blob', c: '#7cc6d6', hp: 0.8, atk: 0.8, spd: 1.6 },
@@ -409,7 +471,17 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     { id: 'wall', name: '든든한 앞뒤', en: 'Front and Back', kind: 'pair', k: ['tank', 'healer'], desc: ['방패의 체력 +25%'], descEn: ['Guards get +25% health'], v: [{ tankHp: 0.25 }] },
     { id: 'blades', name: '쌍검', en: 'Twin Blades', kind: 'twice', k: 'warrior', desc: ['치명타 확률 +10%'], descEn: ['+10% critical chance'], v: [{ crit: 0.1 }] },
     { id: 'volley', name: '멀리서 함께', en: 'Volley', kind: 'pair', k: ['ranger', 'mage'], desc: ['궁수·마법사 피해 +15%'], descEn: ['Archers and mages +15% damage'], v: [{ rangedDmg: 0.15 }] },
-    { id: 'mixed', name: '고른 원정대', en: 'Well Rounded', kind: 'distinct', k: 4, desc: ['역할이 4가지 이상이면 모든 피해·체력 +8%'], descEn: ['4+ different roles: +8% damage and health'], v: [{ allPct: 0.08 }] }
+    { id: 'mixed', name: '고른 원정대', en: 'Well Rounded', kind: 'distinct', k: 4, desc: ['역할이 4가지 이상이면 모든 피해·체력 +8%'], descEn: ['4+ different roles: +8% damage and health'], v: [{ allPct: 0.08 }] },
+    { id: 'duo_neighbors', name: '오랜 이웃', en: 'Old Neighbors', kind: 'duo', k: ['bori', 'doto'], desc: ['모든 피해·체력 +6%'], descEn: ['+6% damage and health'], v: [{ allPct: 0.06 }] },
+    { id: 'duo_dawn', name: '밤과 새벽', en: 'Night and Dawn', kind: 'duo', k: ['saebyeok', 'bandi'], desc: ['치명타 확률 +10%'], descEn: ['+10% critical chance'], v: [{ crit: 0.1 }] },
+    { id: 'duo_beach', name: '바닷가 소풍', en: 'Seaside Picnic', kind: 'duo', k: ['morae', 'pado'], desc: ['금화 +20%'], descEn: ['+20% gold'], v: [{ gold: 0.2 }] },
+    { id: 'duo_sky', name: '하늘 끝', en: 'Edge of the Sky', kind: 'duo', k: ['noeul', 'hae'], desc: ['기술 피해 +30%'], descEn: ['+30% skill damage'], v: [{ skillDmg: 0.3 }] },
+    { id: 'duo_song', name: '같은 노래', en: 'Same Song', kind: 'duo', k: ['sol', 'goyo'], desc: ['기술 대기 -15%'], descEn: ['Skills 15% faster'], v: [{ cd: 0.15 }] },
+    { id: 'duo_hills', name: '산 사람들', en: 'Hill Folk', kind: 'duo', k: ['siru', 'bawi'], desc: ['받는 피해 -10%'], descEn: ['10% less damage taken'], v: [{ dmgTaken: -0.1 }] },
+    { id: 'duo_cloud', name: '비구름', en: 'Raincloud', kind: 'duo', k: ['danbi', 'gureum'], desc: ['치유량 +25%'], descEn: ['+25% healing'], v: [{ heal: 0.25 }] },
+    { id: 'duo_grove', name: '녹슨 숲', en: 'Rusty Grove', kind: 'duo', k: ['musoe', 'ikki'], desc: ['모두 매초 체력 0.5% 회복'], descEn: ['Everyone heals 0.5% a second'], v: [{ regenAll: 0.005 }] },
+    { id: 'duo_comet', name: '별똥 물결', en: 'Comet Swell', kind: 'duo', k: ['byeolttong', 'neoul'], desc: ['궁수·마법사 피해 +20%'], descEn: ['Archers and mages +20% damage'], v: [{ rangedDmg: 0.2 }] },
+    { id: 'duo_shine', name: '빛나는 칼날', en: 'Shining Edge', kind: 'duo', k: ['yunseul', 'byeori'], desc: ['공격 +15%'], descEn: ['+15% attack'], v: [{ atkPct: 0.15 }] }
   ];
 
   // Bought with embers. Every upgrade except the two features goes on forever: each level costs a little more,
@@ -563,6 +635,8 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       'star.why': '보스를 이기면 원정대의 별이 올라요. 더 깊이 갈수록 별 한계도 끝없이 올라가요.',
       'star.bench': '집에 다녀오면 쉬던 동료도 별을 따라잡아요.', 'join.stars': '별 {n}개로 왔어요', 'join.grand': '가장 빛나는 동료예요!',
       'toast.starUp': '{name} 별 {n}개!', 'away.stars': '별이 오른 동료 {n}번', 'home.stars': '쉬던 동료 {n}번 별이 올랐어요',
+      'syn.duo': '{a} · {b}', 'hero.sig': '고유 기술', 'hero.nextRank': '별 {n}개가 되면 {name}', 'hero.duo': '단짝 {name} · {syn}: {d}',
+      'hero.duoOn': '함께 있어요', 'hero.duoOff': '같이 데려가면 켜져요', 'star.sigUp': '이제 {name}!',
       'join.level': '레벨 {n}부터 시작해요.', 'join.ok': '반가워요',
       'pick.swap': '{name}과 바꿀 동료', 'pick.swapNote': '고른 동료는 쉬러 가요', 'pick.unequip': '빼기',
       'pick.unequipNote': '가방으로 돌아가요', 'pick.slot': '{name}의 {slot}', 'pick.now': '지금:', 'pick.none': '없음',
@@ -655,6 +729,8 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       'star.why': 'Beating a boss raises your party\'s stars. The deeper you go, the higher stars can climb, with no top.',
       'star.bench': 'Going home lets friends on the bench catch up on stars.', 'join.stars': 'Arrived with {n} stars', 'join.grand': 'Your brightest friend yet!',
       'toast.starUp': '{name} reached {n} stars!', 'away.stars': 'Stars went up {n} times', 'home.stars': 'Friends on the bench gained {n} stars',
+      'syn.duo': '{a} & {b}', 'hero.sig': 'Signature', 'hero.nextRank': 'At {n} stars: {name}', 'hero.duo': 'Best friend {name} · {syn}: {d}',
+      'hero.duoOn': 'together now', 'hero.duoOff': 'bring them both to turn it on', 'star.sigUp': 'Now {name}!',
       'join.level': 'Starting at level {n}.', 'join.ok': 'Welcome!',
       'pick.swap': 'Who makes room for {name}?', 'pick.swapNote': 'They go rest on the bench', 'pick.unequip': 'Take off',
       'pick.unequipNote': 'Goes back to the bag', 'pick.slot': "{name}'s {slot}", 'pick.now': 'Now:', 'pick.none': 'nothing',
@@ -793,13 +869,24 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     if (syn.kind === 'origin') return t('syn.origin', { o: nm(D.ORIGINS[syn.k]), n: syn.lv.join('/') });
     if (syn.kind === 'pair') return t('syn.pair', { a: nm(D.ROLES[syn.k[0]]), b: nm(D.ROLES[syn.k[1]]) });
     if (syn.kind === 'twice') return t('syn.twice', { a: nm(D.ROLES[syn.k]) });
+    if (syn.kind === 'duo') return t('syn.duo', { a: nm(IA().HERO[syn.k[0]]), b: nm(IA().HERO[syn.k[1]]) });
     return t('syn.distinct', { n: syn.k });
   }
   function skillName(role) { return nm(DD().ROLES[role].skill); }
+  // signature skills: name with its rank in roman numerals (I to X, then a number), description with this rank's numbers
+  var ROMAN = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'];
+  function rankMark(r) { r = Math.max(1, Math.floor(r)); return r <= 10 ? ROMAN[r] : fmt(r); }
+  function num1(v) { return v >= 1e4 ? fmt(v) : String(Math.round(v * 100) / 100); }
+  function sigName(h, r) { return nm(h.sig) + (r ? ' ' + rankMark(r) : ''); }
+  function sigDesc(h, info) {
+    var s = desc(h.sig);
+    return s.replace(/\{(a|b|p)\}/g, function (m, k) { return info && info[k] != null ? num1(info[k]) : m; });
+  }
+  function quirk(h) { return cur === 'en' ? h.quirkEn : h.quirk; }
 
   var api = { KEY: KEY, LANGS: LANGS, STR: STR, detect: detect, lang: lang, setLang: setLang, t: t, nm: nm, desc: desc, pd: pd, fmt: fmt, dur: dur,
     floorName: floorName, itemName: itemName, itemLine: itemLine, meetText: meetText, campDesc: campDesc, milestoneText: milestoneText,
-    synDesc: synDesc, synAll: synAll, synCond: synCond, skillName: skillName };
+    synDesc: synDesc, synAll: synAll, synCond: synCond, skillName: skillName, sigName: sigName, sigDesc: sigDesc, rankMark: rankMark, quirk: quirk };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAL = api;
 })(this);
@@ -829,8 +916,8 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function sat(x) { return x !== x ? 0 : x > BIG ? BIG : x < -BIG ? -BIG : x; }
   // base^e without overflow: stops near 1e299 so a few more multiplications still fit
   function pw(base, e) { var l = e * Math.log(base); return l > 688 ? Math.exp(688) : Math.exp(l); }
-  function HS(n) { return pw(1.155, n - 1); }       // monster life
-  function AS(n) { return pw(1.125, n - 1); }       // monster attack
+  function HS(n) { return pw(1.16, n - 1); }       // monster life
+  function AS(n) { return pw(1.128, n - 1); }       // monster attack
   function GS(n) { return pw(1.10, n - 1); }        // gold
   function IP(n) { return pw(1.095, n - 1); }       // item power
   // companion growth: 9% a level, and every 5th level adds another 5% (the milestone)
@@ -874,6 +961,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       else if (s.kind === 'pair') { if (roles[s.k[0]] && roles[s.k[1]]) lvl = 0; }
       else if (s.kind === 'twice') { if ((roles[s.k] || 0) >= 2) lvl = 0; }
       else if (s.kind === 'distinct') { if (Object.keys(roles).length >= s.k) lvl = 0; }
+      else if (s.kind === 'duo') { if (ids.indexOf(s.k[0]) >= 0 && ids.indexOf(s.k[1]) >= 0) lvl = 0; }
       if (lvl >= 0) out.push({ id: s.id, syn: s, v: s.v[lvl], lvl: lvl });
     });
     return out;
@@ -911,7 +999,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     var ranged = h.role === 'ranger' || h.role === 'mage';
     var regen = Math.min(0.05, (pp.regen || 0) + (pm.regenAll || 0) - (pp.regen ? pp.regen / 2 : 0));
     return {
-      id: id, lv: lv, st: st, role: h.role, ranged: ranged,
+      id: id, lv: lv, st: st, sr: sigRank(st), sig: h.sig.k, role: h.role, ranged: ranged,
       hp: Math.max(1, Math.round(sat(hp))), atk: Math.max(1, sat(atk)), def: sat(R.def + 0.25 * (lv - 1) + (a ? a.v2 : 0)),
       spd: R.spd / (1 + (own.haste || 0) + (pm.haste || 0)),
       crit: clamp(0.05 + (own.crit || 0) + (pm.crit || 0), 0, 0.9), cmul: 2 + (own.cmul || 0),
@@ -933,7 +1021,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function globalMul(d) { return (1 + 0.04 * (+d.star || 0)) * (1 + 0.02 * achCount(d)); }
   // a rough power that usually clears stage n (fitted from the pacing bot); shown as an estimate, never a gate
   function needPower(n) { return Math.round(sat(NEED_A * pw(NEED_B, n - 1))); }
-  var NEED_A = 175, NEED_B = 1.119;
+  var NEED_A = 294, NEED_B = 1.112;
 
   // ---------------------------------------------------------------- battle
   function makeFoe(b, mobId, slot, boss) {
@@ -966,12 +1054,12 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     var seed = hash('b', d.att = (d.att | 0) + 1, n, dl ? dl.key : '');
     var b = { n: n, place: pl, mode: dl ? 'daily' : 'farm', daily: dl || null, rule: rule, seed: seed, rnd: rng(seed),
       wave: 0, waves: pl.boss ? 3 : 3, bossFloor: pl.boss, phase: 'enter', pt: 0, time: 0, ev: [], done: null,
-      H: [], F: [], songT: 0, songV: 0, revUsed: false, gold: 0, kills: 0, luck: d.camp.luck | 0, loot: [] };
+      H: [], F: [], songT: 0, songV: 0, sureT: 0, tideT: 0, tideV: 0, growT: 0, growV: 0, liftT: 0, liftV: 0, revUsed: false, gold: 0, kills: 0, luck: d.camp.luck | 0, loot: [] };
     b.ip = itemPowerMul(d);
     if (dl) b.waves = dl.i === 4 ? 2 : 2;
     ids.forEach(function (id, i) {
       var s = heroStats(d, id, ids, rule);
-      s.slot = i; s.max = s.hp; s.alive = true; s.t = s.spd * (0.3 + 0.5 * b.rnd()); s.cdMax = D.ROLES[s.role].skill.cd * s.cdMul; s.cd = s.cdMax * (0.4 + 0.4 * b.rnd());
+      s.slot = i; s.max = s.hp; s.alive = true; s.t = s.spd * (0.3 + 0.5 * b.rnd()); s.cdMax = HERO[id].sig.cd * s.cdMul; s.cd = s.cdMax * (0.4 + 0.4 * b.rnd());
       s.shieldT = 0; b.H.push(s);
     });
     b.slow = b.H.length ? b.H[0].slow : 0;
@@ -985,6 +1073,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function weakFoe(b) { var w = null; b.F.forEach(function (f) { if (f.alive && (!w || f.hp < w.hp)) w = f; }); return w; }
   function heroTarget(b, back) {
     var a = alive(b.H); if (!a.length) return null;
+    for (var j = 0; j < a.length; j++) if (a[j].tauntT > 0) return a[j];
     if (back) { var half = a.slice(Math.floor(a.length / 2)); return half[Math.floor(b.rnd() * half.length)]; }
     for (var i = 0; i < a.length; i++) if (a[i].role === 'tank') return a[i];
     return a[0];
@@ -993,13 +1082,18 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     if (!f || !f.alive) return;
     var dmg = h.atk * mult * (1 + (b.songT > 0 ? b.songV : 0)) * (1 + h.rangedDmg) * (skill ? 1 + h.skillDmg : 1);
     if (h.execute && f.hp < f.max * 0.5) dmg *= 1 + h.execute;
-    var crit = b.rnd() < h.crit; if (crit) dmg *= h.cmul;
+    if (f.markT > 0) dmg *= 1 + f.markV;
+    var crit = b.sureT > 0 || b.rnd() < h.crit; if (crit) dmg *= h.cmul;
+    dealRaw(b, h, f, dmg, crit);
+  }
+  function dealRaw(b, h, f, dmg, crit) {
+    if (!f || !f.alive) return;
     dmg = Math.max(1, Math.round(sat(dmg)));
     f.hp -= dmg;
-    b.ev.push({ k: 'hit', side: 'f', i: f.slot, v: dmg, crit: crit, from: h.slot });
+    b.ev.push({ k: 'hit', side: 'f', i: f.slot, v: dmg, crit: !!crit, from: h.slot });
     if (f.hp <= 0) {
       f.hp = 0; f.alive = false;
-      var g = Math.max(1, Math.round(sat(f.gold * b.goldMul)));
+      var g = Math.max(1, Math.round(sat(f.gold * b.goldMul * (b.tideT > 0 ? b.tideV : 1))));
       b.gold = sat(b.gold + g); b.kills++;
       b.ev.push({ k: 'kill', i: f.slot, mob: f.mob, boss: f.boss, gold: g, ri: b.place.ri, daily: b.mode === 'daily' });
     }
@@ -1015,6 +1109,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     dmg = Math.max(1, Math.round(sat(dmg)));
     h.hp -= dmg;
     b.ev.push({ k: 'hit', side: 'h', i: h.slot, v: dmg, from: f.slot });
+    if (h.tauntT > 0 && h.reflV) dealRaw(b, h, f, dmg * h.reflV + h.atk * 0.3 * h.reflV, false);
     if (h.hp <= 0) {
       h.hp = 0; h.alive = false; b.ev.push({ k: 'down', i: h.slot });
       if (!b.revUsed) {
@@ -1024,16 +1119,79 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     }
   }
   function injured(b, below) { var w = null; b.H.forEach(function (x) { if (x.alive && x.hp < x.max * below && (!w || x.hp / x.max < w.hp / w.max)) w = x; }); return w; }
+  // ---------------------------------------------------------------- signature skills
+  // Every companion has a skill of their own. Its rank comes from stars: 1 to start, 2 at 3 stars, 3 at 5, 4 at 8,
+  // then one more every 4 stars, forever. Counts and lengths grow to a sensible size; power (p) keeps growing.
+  function sigRank(st) { st = Math.max(1, Math.floor(+st || 1)); return st < 3 ? 1 : st < 5 ? 2 : st < 8 ? 3 : 4 + Math.floor((st - 8) / 4); }
+  function nextRankStar(st) { st = Math.max(1, Math.floor(+st || 1)); return st < 3 ? 3 : st < 5 ? 5 : st < 8 ? 8 : 8 + 4 * (Math.floor((st - 8) / 4) + 1); }
+  function sigInfo(k, r) {
+    r = Math.max(1, Math.min(BIG, Math.floor(+r || 1)));
+    var p = sat(1 + 0.25 * (r - 1)), m = function (v, cap) { return Math.min(cap, v); };
+    switch (k) {
+      case 'bulwark': return { a: m(3 + r, 12), b: m(5 * r, 60), p: p };
+      case 'rush': return { a: m(2 + r, 12), p: p };
+      case 'volley': return { a: m(3 + r, 14), p: p };
+      case 'picnic': return { b: m(10 * r, 80), p: p };
+      case 'song': return { a: m(20 + 10 * r, 150), p: p };
+      case 'dusk': return { b: m(10 * r, 60), p: p };
+      case 'tide': return { a: m(1 + 0.5 * r, 5), p: p };
+      case 'pin': return { a: m(1.5 + r, 8), p: p };
+      case 'rain': return { b: m(20 + 10 * r, 100), p: p };
+      case 'anchor': return { a: m(3 + r, 10), b: m(30 * r, 300), p: p };
+      case 'meteor': return { a: m(3 + r, 14), p: p };
+      case 'still': return { a: m(2 + r, 9), p: p };
+      case 'firefly': return { a: m(2.5 + 0.5 * r, 8), p: p };
+      case 'riptide': return { a: m(1 + 0.5 * r, 4), p: p };
+      case 'grow': return { a: m(1 + r, 8), p: p };
+      case 'sunburst': return { a: m(3 + r, 12), p: p };
+      case 'mirror': return { a: m(2 + r, 10), p: p };
+      case 'lift': return { a: m(20 + 10 * r, 120), p: p };
+      case 'quake': return { a: m(1 + 0.5 * r, 5), p: p };
+      case 'edge': return { b: m(20 + 5 * r, 60), p: p };
+    }
+    return { p: p };
+  }
+  function anyFoe(b) { var a = alive(b.F); return a.length ? a[Math.floor(b.rnd() * a.length)] : null; }
   function useSkill(b, h) {
-    var r = h.role;
-    if (r === 'healer') { if (!injured(b, 0.8)) return false; alive(b.H).forEach(function (x) { healHero(b, h, x, h.atk * 1.5 * h.heal); }); }
-    else if (!frontFoe(b)) return false;
-    else if (r === 'tank') { h.shieldT = 6; }
-    else if (r === 'warrior') { alive(b.F).forEach(function (f) { hurtFoe(b, h, f, 1.6, true); }); }
-    else if (r === 'ranger') { for (var i = 0; i < 3; i++) hurtFoe(b, h, weakFoe(b), 0.9, true); }
-    else if (r === 'mage') { alive(b.F).forEach(function (f) { hurtFoe(b, h, f, 2.2, true); }); }
-    else if (r === 'bard') { b.songT = 6; b.songV = 0.3; }
-    b.ev.push({ k: 'skill', i: h.slot, role: r });
+    var k = h.sig, x = sigInfo(k, h.sr), p = x.p, heal = h.atk * h.heal * p;
+    var needFoe = k !== 'rain' && k !== 'grow';
+    if (needFoe && !frontFoe(b)) return false;
+    var i, f;
+    switch (k) {
+      case 'bulwark': alive(b.H).forEach(function (o) { o.shieldT = Math.max(o.shieldT, x.a); healHero(b, h, o, o.max * x.b / 100); }); break;
+      case 'rush': for (i = 0; i < x.a; i++) hurtFoe(b, h, frontFoe(b), 1.0 * p, true); break;
+      case 'volley': for (i = 0; i < x.a; i++) hurtFoe(b, h, anyFoe(b), 0.8 * p, true); break;
+      case 'picnic': alive(b.H).forEach(function (o) { healHero(b, h, o, heal * 1.5); }); b.songV = b.songT > 0 ? Math.max(b.songV, x.b / 100) : x.b / 100; b.songT = Math.max(b.songT, 4); break;
+      case 'song': b.songV = b.songT > 0 ? Math.max(b.songV, x.a / 100) : x.a / 100; b.songT = 6; break;
+      case 'dusk': alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 1.8 * p, true); if (o.alive) { o.markT = 5; o.markV = x.b / 100; } }); break;
+      case 'tide': b.tideT = 6; b.tideV = Math.max(b.tideV, x.a); alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 1.2 * p, true); }); break;
+      case 'pin': f = weakFoe(b); hurtFoe(b, h, f, 2 * p, true); if (f && f.alive) f.stunT = Math.max(f.stunT || 0, f.boss ? x.a / 2 : x.a); break;
+      case 'rain':
+        var down = null; b.H.forEach(function (o) { if (!o.alive && !down) down = o; });
+        if (down) { down.alive = true; down.hp = Math.max(1, Math.round(down.max * Math.min(1, x.b / 100))); b.ev.push({ k: 'revive', i: down.slot, from: h.slot }); }
+        else { if (!injured(b, 0.85)) return false; alive(b.H).forEach(function (o) { healHero(b, h, o, heal * 1.3); }); }
+        break;
+      case 'anchor': h.tauntT = x.a; h.reflV = x.b / 100 * p; h.shieldT = Math.max(h.shieldT, 2); break;
+      case 'meteor': for (i = 0; i < x.a; i++) hurtFoe(b, h, anyFoe(b), 1.3 * p, true); break;
+      case 'still': b.H.forEach(function (o) { if (o !== h && o.alive) o.cd = Math.max(0.2, o.cd - x.a); }); break;
+      case 'firefly': b.sureT = Math.max(b.sureT, x.a); break;
+      case 'riptide': alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 1.4 * p, true); if (o.alive) o.t += x.a; }); break;
+      case 'grow': if (!injured(b, 0.9)) return false; b.growV = x.a / 100; b.growT = 5; break;
+      case 'sunburst': hurtFoe(b, h, frontFoe(b), x.a * p, true); break;
+      case 'mirror':
+        alive(b.H).forEach(function (o) { healHero(b, h, o, heal); });
+        var w = injured(b, 1.01) || alive(b.H)[0]; if (w) { w.shieldT = Math.max(w.shieldT, x.a); healHero(b, h, w, heal); }
+        break;
+      case 'lift': b.liftT = 6; b.liftV = x.a / 100; break;
+      case 'quake': alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 1.0 * p, true); if (o.alive) o.stunT = Math.max(o.stunT || 0, o.boss ? x.a / 2 : x.a); }); break;
+      case 'edge':
+        f = weakFoe(b);
+        if (f && !f.boss && f.hp < f.max * x.b / 100) dealRaw(b, h, f, f.hp, true);
+        else hurtFoe(b, h, f, 3 * p, true);
+        break;
+      default: return false;
+    }
+    b.ev.push({ k: 'skill', i: h.slot, role: h.role, sig: k, id: h.id, r: h.sr });
     return true;
   }
   function heroAct(b, h) {
@@ -1057,17 +1215,25 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     if (b.phase === 'chest') { b.pt += T; if (b.pt >= 1.6) b.done = 'clear'; return; }
     if (b.phase === 'wipe') { b.pt += T; if (b.pt >= 1.8) b.done = 'wipe'; return; }
     if (b.songT > 0) b.songT -= sp;
-    var i, h, f;
+    if (b.sureT > 0) b.sureT -= sp;
+    if (b.tideT > 0) b.tideT -= sp;
+    if (b.growT > 0) b.growT -= sp;
+    if (b.liftT > 0) b.liftT -= sp;
+    var i, h, f, lift = b.liftT > 0 ? 1 + b.liftV : 1, grow = b.growT > 0 ? b.growV : 0;
     for (i = 0; i < b.H.length; i++) {
       h = b.H[i]; if (!h.alive) continue;
-      if (h.regen && h.hp < h.max) h.hp = Math.min(h.max, h.hp + h.max * h.regen * sp);
+      var rg = (h.regen || 0) + grow;
+      if (rg && h.hp < h.max) h.hp = Math.min(h.max, h.hp + h.max * rg * sp);
       if (h.shieldT > 0) h.shieldT -= sp;
+      if (h.tauntT > 0) h.tauntT -= sp;
       h.cd -= sp; if (h.cd <= 0 && useSkill(b, h)) h.cd = h.cdMax;
-      h.t -= sp; if (h.t <= 0) { heroAct(b, h); h.t += h.spd; }
+      h.t -= sp * lift; if (h.t <= 0) { heroAct(b, h); h.t += h.spd; }
       if (!frontFoe(b)) break;
     }
     for (i = 0; i < b.F.length; i++) {
       f = b.F[i]; if (!f.alive) continue;
+      if (f.markT > 0) f.markT -= sp;
+      if (f.stunT > 0) { f.stunT -= sp; continue; }
       f.t -= sp * (1 - b.slow);
       if (f.t <= 0) { var tg = heroTarget(b, f.back); if (tg) { b.ev.push({ k: 'act', side: 'f', i: f.slot, to: tg.slot }); hurtHero(b, f, tg, 1); } f.t += f.spd; }
       if (f.boss) { f.slam -= sp; if (f.slam <= 0) { f.slam = 8; b.ev.push({ k: 'slam', i: f.slot }); alive(b.H).forEach(function (x) { hurtHero(b, f, x, 0.7); }); } }
@@ -1401,7 +1567,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   }
 
   // after a level-up or new gear: update the fighters in place (same party) or restart the floor (party changed)
-  var LIVE = ['st', 'atk', 'def', 'spd', 'crit', 'cmul', 'heal', 'skillDmg', 'rangedDmg', 'dmgTaken', 'execute', 'echo', 'regen', 'revive', 'gold', 'slow'];
+  var LIVE = ['st', 'sr', 'atk', 'def', 'spd', 'crit', 'cmul', 'heal', 'skillDmg', 'rangedDmg', 'dmgTaken', 'execute', 'echo', 'regen', 'revive', 'gold', 'slow'];
   function refresh(G) {
     var b = G.b, d = G.d, ids = party(d);
     if (!b) return;
@@ -1410,7 +1576,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       var s = heroStats(d, id, ids, b.rule), h = b.H[i], r = h.max ? h.hp / h.max : 1;
       LIVE.forEach(function (k) { h[k] = s[k]; });
       h.max = s.hp; if (h.alive) h.hp = Math.max(1, Math.round(s.hp * r));
-      h.cdMax = D.ROLES[h.role].skill.cd * s.cdMul;
+      h.cdMax = HERO[id].sig.cd * s.cdMul;
     });
     b.goldMul = b.H[0].gold; b.slow = b.H[0].slow;
     return 'live';
@@ -1476,6 +1642,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     createBattle: createBattle, tick: tick, runBattle: runBattle,
     makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
     gain: gain, equip: equip, unequip: unequip, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
+    sigRank: sigRank, nextRankStar: nextRankStar, sigInfo: sigInfo,
     starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP,
     levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,
     campCost: campCost, campEffect: campEffect, buyCamp: buyCamp, capHours: capHours, slowRate: slowRate, checkAch: checkAch, statOf: statOf,
@@ -1787,8 +1954,8 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
 
   // ---------------------------------------------------------------- characters
   function drawHero(g, h, x, y, a, s) {
-    var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1];
-    g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s);
+    var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1], sz = s * (H0.size || 1);
+    g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(sz, sz);
     g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 12, 3.5, 0, 0, Math.PI * 2); g.fill();
     // legs, body
     g.fillStyle = shade(cloth, -0.35); g.fillRect(-6, -9, 4, 9); g.fillRect(2, -9, 4, 9);
@@ -1805,9 +1972,36 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     g.fillRect(-10, -37, 4, 8);
     g.fillStyle = '#3a2c28'; g.fillRect(3, -34, 2, 3); g.fillRect(-2, -34, 2, 3);
     g.fillStyle = 'rgba(230,120,110,0.5)'; g.fillRect(4, -30, 3, 1.5);
-    if (look >= 4) { g.fillStyle = '#ffd54a'; g.beginPath(); g.moveTo(-6, -44); g.lineTo(-6, -50); g.lineTo(-3, -47); g.lineTo(0, -52); g.lineTo(3, -47); g.lineTo(6, -50); g.lineTo(6, -44); g.fill(); }
+    if (H0.hat) hat(g, H0.hat, hair, cloth);
+    if (look >= 4) { g.save(); g.translate(0, H0.hat ? -7 : 0); g.fillStyle = '#ffd54a'; g.beginPath(); g.moveTo(-6, -44); g.lineTo(-6, -50); g.lineTo(-3, -47); g.lineTo(0, -52); g.lineTo(3, -47); g.lineTo(6, -50); g.lineTo(6, -44); g.fill(); g.restore(); }
     if (look >= 5) { var rings = Math.min(4, look - 4), pulse = reduce ? 0 : Math.sin(clock * 2) * 1.5; g.lineWidth = 1.4; for (var ri = 0; ri < rings; ri++) { g.strokeStyle = 'rgba(255,225,140,' + (0.55 - ri * 0.1) + ')'; g.beginPath(); g.ellipse(0, -2, 14 + ri * 4 + pulse, 4 + ri, 0, 0, Math.PI * 2); g.stroke(); } }
     g.restore();
+  }
+  // every companion wears their own little hat, so the party reads at a glance
+  function hat(g, k, hair, cloth) {
+    var t = reduce ? 0 : clock;
+    switch (k) {
+      case 'helm': g.fillStyle = '#a9b3bf'; g.beginPath(); g.arc(0, -35, 11.5, Math.PI, 2 * Math.PI); g.fill(); g.fillRect(-12, -36, 24, 3); g.fillStyle = '#8a94a0'; g.fillRect(-1.2, -46, 2.4, 10); break;
+      case 'acorn': g.fillStyle = '#8a5a2a'; g.beginPath(); g.ellipse(0, -41, 11, 6, 0, Math.PI, 2 * Math.PI); g.fill(); g.fillRect(-11, -42, 22, 3); g.fillStyle = '#6a4220'; g.fillRect(-1, -51, 2.2, 5); break;
+      case 'feather': g.fillStyle = cloth; g.fillRect(-10, -42, 20, 3); g.fillStyle = '#fff6e8'; g.beginPath(); g.moveTo(5, -42); g.quadraticCurveTo(14, -52 + Math.sin(t * 2) * 0.8, 9, -58); g.quadraticCurveTo(8, -50, 5, -42); g.fill(); break;
+      case 'sunhat': g.fillStyle = '#e8c878'; g.beginPath(); g.ellipse(0, -41, 17, 4, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(0, -41, 8, Math.PI, 2 * Math.PI); g.fill(); g.fillStyle = '#e2553f'; g.fillRect(-8, -43, 16, 2); break;
+      case 'leaf': g.fillStyle = '#5fb05a'; g.save(); g.translate(1, -45); g.rotate(-0.5 + Math.sin(t * 1.5) * 0.08); g.beginPath(); g.ellipse(0, -6, 3.5, 7, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#3f7f3a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -11); g.stroke(); g.restore(); break;
+      case 'ribbon': g.fillStyle = '#ff8fb0'; g.beginPath(); g.moveTo(6, -42); g.lineTo(1, -47); g.lineTo(1, -37); g.fill(); g.beginPath(); g.moveTo(6, -42); g.lineTo(11, -47); g.lineTo(11, -37); g.fill(); circle(g, 6, -42, 2, '#ff6f98'); break;
+      case 'bandana': g.fillStyle = '#e2553f'; g.beginPath(); g.arc(0, -36, 10.8, Math.PI * 1.05, Math.PI * 1.95); g.fill(); g.fillRect(-11, -38, 22, 3); g.beginPath(); g.moveTo(-10, -37); g.lineTo(-17, -33 + Math.sin(t * 4) * 1); g.lineTo(-15, -38); g.fill(); break;
+      case 'beanie': g.fillStyle = cloth; g.beginPath(); g.arc(0, -37, 11, Math.PI, 2 * Math.PI); g.fill(); g.fillStyle = shade(cloth, 0.3); g.fillRect(-11, -38, 22, 3.5); circle(g, 0, -49, 3, '#fff6e8'); break;
+      case 'drop': g.fillStyle = '#7cc6f0'; g.beginPath(); g.moveTo(0, -56); g.quadraticCurveTo(6, -48, 0, -45); g.quadraticCurveTo(-6, -48, 0, -56); g.fill(); circle(g, -1.5, -49, 1.2, '#e8f8ff'); break;
+      case 'horns': g.fillStyle = '#f0e6d0'; for (var hs = -1; hs <= 1; hs += 2) { g.beginPath(); g.moveTo(hs * 6, -42); g.quadraticCurveTo(hs * 14, -46, hs * 12, -53); g.quadraticCurveTo(hs * 10, -46, hs * 3, -43); g.fill(); } break;
+      case 'comet': g.fillStyle = 'rgba(255,224,138,0.45)'; g.beginPath(); g.moveTo(-12, -44); g.lineTo(3, -51); g.lineTo(3, -46); g.fill(); star(g, 4, -49, 5 + Math.sin(t * 3) * 0.6, '#ffe08a'); break;
+      case 'band': g.fillStyle = shade(cloth, -0.1); g.fillRect(-10.5, -40, 21, 3); circle(g, 0, -38.5, 2.2, '#8fe3ff'); break;
+      case 'antenna': g.strokeStyle = '#3a2c28'; g.lineWidth = 1; for (var as = -1; as <= 1; as += 2) { g.beginPath(); g.moveTo(as * 3, -44); g.lineTo(as * 6, -52); g.stroke(); circle(g, as * 6, -53 + Math.sin(t * 4 + as) * 0.8, 2, '#ffe08a'); } break;
+      case 'shell': g.fillStyle = '#f2c6b0'; g.beginPath(); g.moveTo(-6, -43); g.lineTo(0, -52); g.lineTo(6, -43); g.fill(); g.strokeStyle = '#d99a80'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-3, -44); g.lineTo(0, -51); g.moveTo(3, -44); g.lineTo(0, -51); g.stroke(); break;
+      case 'moss': circle(g, -5, -44, 3.5, '#6f9f4a'); circle(g, 0, -46, 4, '#7fb05a'); circle(g, 5, -44, 3.5, '#6f9f4a'); circle(g, 2, -48, 1.4, '#ffe08a'); break;
+      case 'crest': g.fillStyle = '#ff9a3a'; g.beginPath(); g.moveTo(-5, -43); g.quadraticCurveTo(-3, -52, 0, -56 + Math.sin(t * 6) * 1); g.quadraticCurveTo(3, -52, 5, -43); g.fill(); g.fillStyle = '#ffe08a'; g.beginPath(); g.moveTo(-2, -43); g.quadraticCurveTo(0, -48, 0, -50); g.quadraticCurveTo(1, -47, 2, -43); g.fill(); break;
+      case 'pearl': for (var pi = 0; pi < 5; pi++) circle(g, -8 + pi * 4, -42 - Math.sin(pi / 4 * Math.PI) * 2, 1.8, '#f4f0ff'); break;
+      case 'cloud': circle(g, -5, -46, 4, '#ffffff'); circle(g, 1, -48, 5, '#ffffff'); circle(g, 6, -45.5, 3.5, '#ffffff'); break;
+      case 'rock': g.fillStyle = '#9a948a'; g.beginPath(); g.moveTo(-7, -42); g.lineTo(-4, -50); g.lineTo(3, -51); g.lineTo(7, -43); g.fill(); g.fillStyle = '#b8b2a8'; g.fillRect(-2, -49, 3, 2); break;
+      case 'tail': g.fillStyle = hair; g.beginPath(); g.ellipse(-12, -36 + Math.sin(t * 2) * 0.6, 4, 7, 0.5, 0, Math.PI * 2); g.fill(); star(g, -9, -42, 3, '#ffe08a'); break;
+    }
   }
   var SCARF = ['#e2553f', '#f2b134', '#4fa35a', '#3f7fd0', '#9a5fd0'], CAPES = ['#8a2f3a', '#2f4f8a', '#2f7a4f', '#6a3f8a'];
   function weapon(g, role, cloth) {
@@ -1849,6 +2043,26 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     g.fillStyle = 'rgba(0,0,0,0.28)'; roundRect(g, x - w / 2, y, w, 4, 2, 'rgba(0,0,0,0.28)');
     if (v > 0) roundRect(g, x - w / 2, y, Math.max(2, w * v / max), 4, 2, col);
   }
+  // each signature skill gets its own look, tinted with its owner's colour and bigger with rank
+  function rgbaOf(hex) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ','; }
+  function sigFx(b, e, p, HH) {
+    var col = rgbaOf(HH.c[1]), big = 1 + Math.min(0.8, ((e.r || 1) - 1) * 0.12), k = e.sig;
+    var onFoes = function (kind, extra) { b.F.forEach(function (f) { if (f.alive) { var q = foeXY(b, f); addFx(Object.assign({ k: kind, x: q.x, y: q.y - 16, t: 0, dur: 0.6, c: col, s: big }, extra || {})); } }); };
+    var onHeroes = function (kind, extra) { b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx(Object.assign({ k: kind, x: q.x, y: q.y - 18, t: 0, dur: 0.7, c: col, s: big }, extra || {})); } }); };
+    var front = function () { for (var j = 0; j < b.F.length; j++) if (b.F[j].alive) return foeXY(b, b.F[j]); return null; }, q;
+    switch (k) {
+      case 'bulwark': case 'mirror': onHeroes('ring'); addFx({ k: 'dome', x: p.x, y: p.y - 20, t: 0, dur: 0.9, c: col, s: big }); break;
+      case 'picnic': case 'rain': onHeroes('rise', { text: k === 'rain' ? '✦' : '♥' }); break;
+      case 'song': case 'lift': case 'still': case 'firefly': case 'grow': onHeroes('rise', { text: k === 'song' ? '♪' : k === 'lift' ? '≋' : k === 'still' ? '◌' : k === 'grow' ? '❀' : '✧' }); break;
+      case 'anchor': addFx({ k: 'dome', x: p.x, y: p.y - 20, t: 0, dur: 1, c: col, s: big * 1.3 }); break;
+      case 'rush': case 'sunburst': case 'edge': q = front(); if (q) addFx({ k: 'burst', x: q.x, y: q.y - 18, t: 0, dur: 0.6, c: col, s: big * (k === 'sunburst' ? 1.5 : 1) }); break;
+      case 'volley': case 'meteor': b.F.forEach(function (f) { if (f.alive) { var r = foeXY(b, f); addFx({ k: 'fall', x: r.x, y: r.y - 16, t: 0, dur: 0.55, c: col, s: big, star: k === 'meteor' }); } }); break;
+      case 'pin': q = front(); if (q) addFx({ k: 'arrow', x: p.x + 10, y: p.y - 20, x2: q.x, y2: q.y - 18, t: 0, dur: 0.25 }); break;
+      case 'quake': onFoes('ring', { flat: 1, y0: 0 }); break;
+      case 'tide': case 'riptide': onFoes('wave'); break;
+      default: onFoes('ring');
+    }
+  }
   function addFx(o) { fx.push(o); if (fx.length > 80) fx.shift(); }
   function onEvents(G, evs) {
     var b = G.b; if (!b) return;
@@ -1867,9 +2081,9 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
           else if (e.kind === 'magic') { b.F.forEach(function (f) { if (f.alive) { var q = foeXY(b, f); addFx({ k: 'spark', x: q.x, y: q.y - 18, t: 0, dur: 0.4 }); } }); a.lunge = 0.1; }
         } else { (anim.f[e.i] = anim.f[e.i] || {}).lunge = 0.22; }
       } else if (e.k === 'skill') {
-        p = heroPos(e.i); addFx({ k: 'label', x: p.x, y: p.y - 64, t: 0, dur: 1.1, text: L.skillName(e.role) });
-        if (e.role === 'warrior' || e.role === 'mage') b.F.forEach(function (f) { if (f.alive) { var q = foeXY(b, f); addFx({ k: 'ring', x: q.x, y: q.y - 14, t: 0, dur: 0.5, c: e.role === 'mage' ? 'rgba(255,180,90,' : 'rgba(255,255,255,' }); } });
-        if (e.role === 'healer') b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y - 16, t: 0, dur: 0.6, c: 'rgba(160,255,180,' }); } });
+        p = heroPos(e.i); var HH = e.id && root.IA.HERO[e.id];
+        addFx({ k: 'label', x: p.x, y: p.y - 66, t: 0, dur: 1.2, text: HH && HH.sig ? L.sigName(HH, e.r) : L.skillName(e.role), c: HH ? HH.c[1] : null });
+        if (HH && HH.sig) sigFx(b, e, p, HH); else if (e.role === 'healer') b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y - 16, t: 0, dur: 0.6, c: 'rgba(160,255,180,' }); } });
       } else if (e.k === 'slam') { b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y, t: 0, dur: 0.6, c: 'rgba(255,120,100,', flat: 1 }); } }); }
       else if (e.k === 'kill') { var ff = b.F[e.i]; if (ff) { p = foeXY(b, ff); addFx({ k: 'coin', x: p.x, y: p.y - 20, t: 0, dur: 0.9 }); } (anim.f[e.i] = anim.f[e.i] || {}).die = 0; }
       else if (e.k === 'revive') { p = heroPos(e.i); addFx({ k: 'label', x: p.x, y: p.y - 64, t: 0, dur: 1.2, text: L.t('r.revive') }); addFx({ k: 'ring', x: p.x, y: p.y - 18, t: 0, dur: 0.8, c: 'rgba(200,230,255,' }); }
@@ -1894,12 +2108,20 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       var a = anim.h[i] || (anim.h[i] = {}), p = heroPos(i), bob = reduce ? 0 : Math.sin(clock * 2.4 + i) * 1.2, dx = 0;
       if (a.lunge > 0) { dx = Math.sin((1 - a.lunge / 0.22) * Math.PI) * 9; a.lunge -= dt; }
       var alpha = h.alive ? 1 : 0.28;
+      if (h.tauntT > 0 && h.alive) { g.strokeStyle = 'rgba(255,170,90,' + (0.45 + (reduce ? 0 : Math.sin(clock * 5) * 0.2)) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x + dx, p.y, 20, 6, 0, 0, Math.PI * 2); g.stroke(); }
       if (h.shieldT > 0) { g.strokeStyle = 'rgba(160,200,255,0.75)'; g.lineWidth = 2; g.beginPath(); g.arc(p.x + dx, p.y - 22, 22, 0, Math.PI * 2); g.stroke(); }
       drawHero(g, h, p.x + dx, p.y + (h.alive ? bob : 6), alpha, 1);
       if (a.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + (a.flash / 0.12 * 0.55) + ')'; circle(g, p.x + dx, p.y - 24, 14, null); a.flash -= dt; }
       if (h.alive) hpBar(g, p.x, p.y - 52, 26, h.hp, h.max, h.hp / h.max > 0.35 ? '#6fd17a' : '#f0a24a');
       if (h.alive && h.st) starTag(g, p.x, p.y - 57, h.st);
       if (h.alive) { var cdk = 1 - Math.max(0, h.cd) / h.cdMax; g.fillStyle = 'rgba(255,220,120,0.9)'; g.fillRect(p.x - 13, p.y - 47, 26 * cdk, 1.6); }
+    });
+    if (!reduce && (b.sureT > 0 || b.liftT > 0 || b.tideT > 0 || b.growT > 0)) b.H.forEach(function (h, i) {
+      if (!h.alive) return; var q = heroPos(i), w = clock * 3 + i * 1.7;
+      if (b.sureT > 0) { g.globalAlpha = 0.5 + Math.sin(w * 2) * 0.4; circle(g, q.x - 12 + Math.sin(w) * 4, q.y - 30 + Math.cos(w) * 6, 1.6, '#fff6a0'); g.globalAlpha = 1; }
+      if (b.liftT > 0) { g.strokeStyle = 'rgba(220,240,255,0.5)'; g.lineWidth = 1; var lx = q.x - 18 + ((clock * 40 + i * 13) % 30); g.beginPath(); g.moveTo(lx, q.y - 10); g.lineTo(lx + 8, q.y - 10); g.stroke(); }
+      if (b.growT > 0) { g.fillStyle = 'rgba(120,200,110,0.7)'; g.beginPath(); g.ellipse(q.x + Math.sin(w) * 8, q.y - 4 - ((clock * 10 + i * 5) % 14), 2, 3.5, w, 0, Math.PI * 2); g.fill(); }
+      if (b.tideT > 0 && i === 0) { g.globalAlpha = 0.6; circle(g, 240 + Math.sin(w) * 30, GY - 40 - ((clock * 15) % 30), 2.2, '#ffd54a'); g.globalAlpha = 1; }
     });
     if (b.songT > 0 && !reduce) { for (var n = 0; n < 3; n++) { var nx = 40 + ((clock * 30 + n * 40) % 120), ny = GY - 70 - Math.sin(clock * 3 + n) * 6; g.fillStyle = 'rgba(255,220,120,0.8)'; g.font = '12px sans-serif'; g.fillText('♪', nx, ny); } }
     // foes
@@ -1909,6 +2131,8 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       if (a.lunge > 0) { dx = -Math.sin((1 - a.lunge / 0.22) * Math.PI) * 9; a.lunge -= dt; }
       drawFoe(g, f, p.x + dx, p.y + (f.alive ? 0 : a.die * 10), al, a.flash > 0);
       if (a.flash > 0) a.flash -= dt;
+      if (f.alive && f.markT > 0) { g.fillStyle = 'rgba(255,140,200,' + (0.18 + (reduce ? 0 : Math.sin(clock * 4) * 0.08)) + ')'; circle(g, p.x, p.y - 18 * (f.boss ? 1.9 : 1), f.boss ? 30 : 17, null); }
+      if (f.alive && f.stunT > 0) { g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e8f0ff'; g.fillText('z z', p.x + (reduce ? 0 : Math.sin(clock * 3) * 3), p.y - (f.boss ? 92 : 58)); }
       if (f.alive && al > 0.6) hpBar(g, p.x, p.y - (f.boss ? 84 : 52), f.boss ? 60 : 26, f.hp, f.max, f.boss ? '#e0645a' : '#e88a6a');
     });
     // chest
@@ -1923,10 +2147,15 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       if (e.k === 'num') { g.globalAlpha = 1 - q * q; g.font = (e.big ? 'bold 15px ' : 'bold 12px ') + 'sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.strokeText(e.text, e.x, e.y - q * 18); g.fillStyle = e.c; g.fillText(e.text, e.x, e.y - q * 18); g.globalAlpha = 1; }
       else if (e.k === 'arrow') { var ax = e.x + (e.x2 - e.x) * q, ay = e.y + (e.y2 - e.y) * q - Math.sin(q * Math.PI) * 8; g.strokeStyle = '#f7ecd4'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax - 7, ay); g.lineTo(ax + 2, ay); g.stroke(); }
       else if (e.k === 'spark') { g.globalAlpha = 1 - q; star(g, e.x, e.y, 5 + q * 6, '#ffcf7a'); g.globalAlpha = 1; }
-      else if (e.k === 'ring') { g.strokeStyle = e.c + (1 - q) * 0.8 + ')'; g.lineWidth = 2.5; g.beginPath(); if (e.flat) g.ellipse(e.x, e.y, 10 + q * 16, 3 + q * 5, 0, 0, Math.PI * 2); else g.arc(e.x, e.y, 8 + q * 16, 0, Math.PI * 2); g.stroke(); }
+      else if (e.k === 'ring') { var rs = e.s || 1; g.strokeStyle = e.c + (1 - q) * 0.8 + ')'; g.lineWidth = 2.5; g.beginPath(); if (e.flat) g.ellipse(e.x, e.y + 14, (10 + q * 16) * rs, (3 + q * 5) * rs, 0, 0, Math.PI * 2); else g.arc(e.x, e.y, (8 + q * 16) * rs, 0, Math.PI * 2); g.stroke(); }
+      else if (e.k === 'dome') { var ds = e.s || 1; g.fillStyle = e.c + (1 - q) * 0.22 + ')'; g.strokeStyle = e.c + (1 - q) * 0.8 + ')'; g.lineWidth = 2; g.beginPath(); g.arc(e.x, e.y, (18 + q * 10) * ds, 0, Math.PI * 2); g.fill(); g.stroke(); }
+      else if (e.k === 'rise') { g.globalAlpha = 1 - q; g.font = 'bold ' + Math.round(12 * (e.s || 1)) + 'px sans-serif'; g.textAlign = 'center'; g.fillStyle = e.c + '1)'; g.fillText(e.text, e.x + Math.sin(q * 6) * 3, e.y - 10 - q * 20); g.globalAlpha = 1; }
+      else if (e.k === 'burst') { var bs = (e.s || 1) * (10 + q * 18); g.strokeStyle = e.c + (1 - q) + ')'; g.lineWidth = 2.5; g.beginPath(); for (var bi = 0; bi < 8; bi++) { var ba = bi * Math.PI / 4; g.moveTo(e.x + Math.cos(ba) * bs * 0.4, e.y + Math.sin(ba) * bs * 0.4); g.lineTo(e.x + Math.cos(ba) * bs, e.y + Math.sin(ba) * bs); } g.stroke(); }
+      else if (e.k === 'fall') { var fy = e.y - (1 - q) * 46; g.globalAlpha = Math.min(1, (1 - q) * 3); if (e.star) star(g, e.x + (1 - q) * 14, fy, 5 * (e.s || 1), '#ffe08a'); else { g.strokeStyle = e.c + '1)'; g.lineWidth = 2; g.beginPath(); g.moveTo(e.x + (1 - q) * 10, fy - 8); g.lineTo(e.x + (1 - q) * 10 - 3, fy); g.stroke(); } g.globalAlpha = 1; }
+      else if (e.k === 'wave') { var ws = e.s || 1; g.strokeStyle = e.c + (1 - q) * 0.9 + ')'; g.lineWidth = 2.5; g.beginPath(); for (var wi = -14; wi <= 14; wi += 2) { var wx = e.x + wi * ws, wy = e.y + 10 - q * 8 + Math.sin(wi * 0.5 + q * 6) * 3; if (wi === -14) g.moveTo(wx, wy); else g.lineTo(wx, wy); } g.stroke(); }
       else if (e.k === 'glow') { g.fillStyle = e.c + (1 - q) * 0.35 + ')'; circle(g, e.x, e.y, 16, null); }
       else if (e.k === 'coin') { g.globalAlpha = 1 - q; circle(g, e.x, e.y - q * 22, 4, '#ffd54a'); circle(g, e.x - 1, e.y - q * 22 - 1, 1.6, '#fff4c0'); g.globalAlpha = 1; }
-      else if (e.k === 'label') { g.globalAlpha = Math.min(1, (1 - q) * 3); g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.strokeText(e.text, e.x, e.y - q * 6); g.fillStyle = '#ffe9a8'; g.fillText(e.text, e.x, e.y - q * 6); g.globalAlpha = 1; }
+      else if (e.k === 'label') { g.globalAlpha = Math.min(1, (1 - q) * 3); g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = e.c ? shade(e.c, -0.55) : 'rgba(0,0,0,0.45)'; g.strokeText(e.text, e.x, e.y - q * 6); g.fillStyle = '#ffe9a8'; g.fillText(e.text, e.x, e.y - q * 6); g.globalAlpha = 1; }
     }
     if (banner) {
       banner.t += dt; var bq = banner.t / banner.dur;
@@ -1986,8 +2215,12 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   var toastT = 0;
   function toast(msg, ms) { var el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.add('hidden'); }, ms || 2400); }
   function H(id) { return IA.HERO[id]; }
-  function stars(h) { return h.tier >= 4 ? '★★★★' : h.tier === 3 ? '★★★' : h.tier === 2 ? '★★' : '★'; }
-  function roleLine(id) { var h = H(id); return nm(D.ROLES[h.role]) + ' · ' + t('hero.from', { o: nm(D.ORIGINS[h.origin]) }) + ' · ' + stars(h); }
+  function roleLine(id) { var h = H(id); return nm(D.ROLES[h.role]) + ' · ' + t('hero.from', { o: nm(D.ORIGINS[h.origin]) }); }
+  // each companion's own skill, at the rank their stars give, and their best friend (a pair bonus when both go)
+  function rankOf(id) { return IA.sigRank(IA.starOf(d, id)); }
+  function sigLine(id) { return '<span class="sig" style="--hc:' + H(id).c[1] + '">' + esc(L.sigName(H(id), rankOf(id))) + '</span>'; }
+  function duoOf(id) { var out = null; D.SYN.forEach(function (x) { if (x.kind === 'duo' && x.k.indexOf(id) >= 0) out = x; }); return out; }
+  function quirkLine(id) { return '<span class="quirk">' + esc(L.quirk(H(id))) + '</span>'; }
   function inParty(id) { return IA.party(d).indexOf(id) >= 0; }
   function today() { return IA.dayKey(); }
   // stars: up to five drawn one by one, past that a colored star and the number (the color deepens at 10, 20 and 50)
@@ -2006,7 +2239,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       g.clearRect(0, 0, c.width, c.height);
       var id = c.getAttribute('data-hero'), mob = c.getAttribute('data-mob'), k = c.width / 108;
       g.save(); g.scale(k, k);
-      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1 }, 54, 98, 1, 1.55); }
+      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1 }, 54, 98, 1, 1.55 / Math.max(1, h.size || 1)); }
       else { var M = D.MOBS[mob]; IAR.drawFoe(g, { mob: mob, slot: 0, boss: false }, 58, M.shape === 'flyer' || M.shape === 'eye' ? 118 : 92, 1, false); }
       g.restore();
       if (c.getAttribute('data-locked')) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,26,20,0.92)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
@@ -2097,8 +2330,8 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     ids.forEach(function (id) {
       var st = IA.heroStats(d, id, ids), lv = d.heroes[id].lv;
       s += '<div class="card hero">' + portraitHTML(id) + '<div class="info" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
-        '<div class="small">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + '</div>' +
-        '<div class="small soft">' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</div><div class="gear">' + gearDots(id) + '</div></div>' + lvButton(id) + '</div>';
+        '<div class="small">' + sigLine(id) + '</div><div class="small">' + quirkLine(id) + '</div>' +
+        '<div class="small soft">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + ' · ' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</div><div class="gear">' + gearDots(id) + '</div></div>' + lvButton(id) + '</div>';
     });
     s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('party.trainAll')) + '</button>' + (d.tutor ? '<button class="ghost" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button>' : '') + '</div>';
     s += '<h3>' + esc(t('party.syn')) + '</h3><div class="card">' + (syn.length ? syn.map(function (x) { return '<span class="syn">' + esc(nm(x.syn)) + ' · ' + esc(L.synDesc(x.syn, x.lvl)) + '</span>'; }).join('') : '<span class="small">' + esc(t('party.synNone')) + '</span>') + '</div>';
@@ -2106,7 +2339,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>';
     if (bench.length) {
       s += '<div class="bench">' + bench.map(function (id) {
-        return '<div class="card hero" data-act="hero" data-id="' + id + '">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div></div></div>';
+        return '<div class="card hero" data-act="hero" data-id="' + id + '">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div><div class="small">' + sigLine(id) + '</div></div></div>';
       }).join('') + '</div>';
     } else s += '<p class="small">' + esc(nextMeetLine()) + '</p>';
     return s;
@@ -2289,8 +2522,9 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     var sn = IA.starOf(d, id), grand = sn >= 4 && sn >= (d.topStar | 0);
     $('joinBody').className = grand ? 'grand' : '';
     $('joinBody').innerHTML = '<h2>' + esc(t('join.title', { name: nm(h) })) + '</h2>' + (grand ? '<div class="rays" aria-hidden="true"></div>' : '') + portraitHTML(id, 'portrait') +
-      '<p class="center reveal">' + starHTML(sn, 'big') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p><p class="center"><b>' + esc(roleLine(id)) + '</b></p>' +
-      '<p class="small center">' + esc(L.pd(h)) + ' · ' + esc(t('hero.skill')) + ' ' + esc(nm(D.ROLES[h.role].skill)) + ': ' + esc(L.desc(D.ROLES[h.role].skill)) + '</p>' +
+      '<p class="center reveal">' + starHTML(sn, 'big') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p><p class="center"><b>' + esc(roleLine(id)) + '</b></p><p class="center">' + quirkLine(id) + '</p>' +
+      '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
+      '<p class="small center">' + esc(L.pd(h)) + '</p>' +
       '<p class="small center">' + esc(t(here ? 'join.inParty' : 'join.bench')) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
       '<button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>';
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
@@ -2300,7 +2534,11 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     var top = 0; ups.forEach(function (u) { if (u.to > top) top = u.to; });
     $('joinBody').className = 'grand';
     $('joinBody').innerHTML = '<h2>' + esc(t('star.upTitle')) + '</h2><div class="rays" aria-hidden="true"></div><p class="center reveal">' + starHTML(top, 'big') + '<br><b>' + esc(t('star.newTop', { n: fmt(top) })) + '</b></p>' +
-      '<div class="ups">' + ups.slice(0, 6).map(function (u) { return '<div class="up">' + portraitHTML(u.id) + '<div class="small">' + esc(nm(H(u.id))) + '</div><div class="small soft">' + starText(u.from) + ' → </div>' + starHTML(u.to) + '</div>'; }).join('') + '</div>' +
+      '<div class="ups">' + ups.slice(0, 6).map(function (u) {
+        var r0 = IA.sigRank(u.from), r1 = IA.sigRank(u.to);
+        return '<div class="up">' + portraitHTML(u.id) + '<div class="small">' + esc(nm(H(u.id))) + '</div><div class="small soft">' + starText(u.from) + ' → </div>' + starHTML(u.to) +
+          (r1 > r0 ? '<div class="small sig" style="--hc:' + H(u.id).c[1] + '">' + esc(t('star.sigUp', { name: L.sigName(H(u.id), r1) })) + '</div>' : '') + '</div>';
+      }).join('') + '</div>' +
       (ups.length > 6 ? '<p class="small center">' + esc(t('away.moreItems', { n: ups.length - 6 })) + '</p>' : '') +
       '<button class="big ready" data-act="close">' + esc(t('word.nice')) + '</button>';
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
@@ -2308,7 +2546,10 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function starNews(ups) {
     if (!ups || !ups.length) return;
     if (ups.some(function (u) { return u.top; })) { starQ.push(ups); return; }
-    if (ups.length <= 2) ups.forEach(function (u) { toast(t('toast.starUp', { name: nm(H(u.id)), n: fmt(u.to) }), 2800); });
+    if (ups.length <= 2) ups.forEach(function (u) {
+      var r1 = IA.sigRank(u.to);
+      toast(t('toast.starUp', { name: nm(H(u.id)), n: fmt(u.to) }) + (r1 > IA.sigRank(u.from) ? ' ' + t('star.sigUp', { name: L.sigName(H(u.id), r1) }) : ''), 3000);
+    });
     else toast(t('away.stars', { n: ups.length }), 2800);
   }
   function fmtMul(v) { return v < 10 ? (Math.round(v * 100) / 100).toString() : fmt(v); }
@@ -2320,7 +2561,12 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     var s = '<h2>' + esc(nm(h)) + ' <span class="small">Lv ' + fmt(me.lv) + '</span></h2>' + portraitHTML(id, 'portrait') + '<p class="center small">' + esc(roleLine(id)) + '</p>' +
       '<p class="center small">' + starHTML(sn) + ' ' + esc(t('star.power', { p: fmtMul(IA.starMul(sn)) })) + (inParty(id) ? '' : '<br><span class="soft">' + esc(t('star.bench')) + '</span>') + '</p>';
     s += '<div class="card glow small"><b>' + esc(t('hero.nextIn', { n: nx - lv })) + '</b> · ' + esc(L.milestoneText(ms)) + '</div>';
-    s += '<p class="small"><b>' + esc(t('hero.gift')) + '</b> ' + esc(L.pd(h)) + (lv >= 50 ? ' ×' + (1 + 0.5 * Math.floor(lv / 50)) : '') + '<br><b>' + esc(t('hero.skill')) + ' · ' + esc(nm(R.skill)) + '</b> ' + esc(L.desc(R.skill)) + ' (' + esc(t('hero.every', { s: Math.round(st.cdMul * R.skill.cd) })) + ')</p>';
+    var rk = rankOf(id), nrs = IA.nextRankStar(sn), du = duoOf(id), mate = du ? (du.k[0] === id ? du.k[1] : du.k[0]) : null;
+    s += '<p class="center">' + quirkLine(id) + '</p>';
+    s += '<div class="card sigcard" style="--hc:' + h.c[1] + '"><div class="small soft">' + esc(t('hero.sig')) + '</div><b>' + esc(L.sigName(h, rk)) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rk))) + ' (' + esc(t('hero.every', { s: Math.round(st.cdMul * h.sig.cd) })) + ')</div>' +
+      '<div class="small soft">' + esc(t('hero.nextRank', { n: fmt(nrs), name: L.sigName(h, IA.sigRank(nrs)) })) + ' · ' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, IA.sigRank(nrs)))) + '</div></div>';
+    s += '<p class="small"><b>' + esc(t('hero.gift')) + '</b> ' + esc(L.pd(h)) + (lv >= 50 ? ' ×' + (1 + 0.5 * Math.floor(lv / 50)) : '') +
+      (du ? '<br><b>' + esc(t('hero.duo', { name: nm(H(mate)), syn: nm(du), d: L.synDesc(du, 0) })) + '</b> <span class="soft">(' + esc(t(inParty(id) && inParty(mate) ? 'hero.duoOn' : 'hero.duoOff')) + ')</span>' : '') + '</p>';
     s += '<div class="stat"><div><span>' + esc(t('stat.hp')) + '</span> ' + fmt(st.hp) + '</div><div><span>' + esc(t('stat.atk')) + '</span> ' + fmt(st.atk) + '</div><div><span>' + esc(t('stat.def')) + '</span> ' + fmt(st.def) + '</div><div><span>' + esc(t('stat.spd')) + '</span> ' + st.spd.toFixed(2) + '</div><div><span>' + esc(t('stat.crit')) + '</span> ' + Math.round(st.crit * 100) + '%</div><div><span>' + esc(t('stat.skill')) + '</span> +' + Math.round(st.skillDmg * 100) + '%</div></div>';
     ['w', 'a', 'c'].forEach(function (sl) {
       var it = me.g[sl];

@@ -22,8 +22,8 @@
   function sat(x) { return x !== x ? 0 : x > BIG ? BIG : x < -BIG ? -BIG : x; }
   // base^e without overflow: stops near 1e299 so a few more multiplications still fit
   function pw(base, e) { var l = e * Math.log(base); return l > 688 ? Math.exp(688) : Math.exp(l); }
-  function HS(n) { return pw(1.155, n - 1); }       // monster life
-  function AS(n) { return pw(1.125, n - 1); }       // monster attack
+  function HS(n) { return pw(1.16, n - 1); }       // monster life
+  function AS(n) { return pw(1.128, n - 1); }       // monster attack
   function GS(n) { return pw(1.10, n - 1); }        // gold
   function IP(n) { return pw(1.095, n - 1); }       // item power
   // companion growth: 9% a level, and every 5th level adds another 5% (the milestone)
@@ -67,6 +67,7 @@
       else if (s.kind === 'pair') { if (roles[s.k[0]] && roles[s.k[1]]) lvl = 0; }
       else if (s.kind === 'twice') { if ((roles[s.k] || 0) >= 2) lvl = 0; }
       else if (s.kind === 'distinct') { if (Object.keys(roles).length >= s.k) lvl = 0; }
+      else if (s.kind === 'duo') { if (ids.indexOf(s.k[0]) >= 0 && ids.indexOf(s.k[1]) >= 0) lvl = 0; }
       if (lvl >= 0) out.push({ id: s.id, syn: s, v: s.v[lvl], lvl: lvl });
     });
     return out;
@@ -104,7 +105,7 @@
     var ranged = h.role === 'ranger' || h.role === 'mage';
     var regen = Math.min(0.05, (pp.regen || 0) + (pm.regenAll || 0) - (pp.regen ? pp.regen / 2 : 0));
     return {
-      id: id, lv: lv, st: st, role: h.role, ranged: ranged,
+      id: id, lv: lv, st: st, sr: sigRank(st), sig: h.sig.k, role: h.role, ranged: ranged,
       hp: Math.max(1, Math.round(sat(hp))), atk: Math.max(1, sat(atk)), def: sat(R.def + 0.25 * (lv - 1) + (a ? a.v2 : 0)),
       spd: R.spd / (1 + (own.haste || 0) + (pm.haste || 0)),
       crit: clamp(0.05 + (own.crit || 0) + (pm.crit || 0), 0, 0.9), cmul: 2 + (own.cmul || 0),
@@ -126,7 +127,7 @@
   function globalMul(d) { return (1 + 0.04 * (+d.star || 0)) * (1 + 0.02 * achCount(d)); }
   // a rough power that usually clears stage n (fitted from the pacing bot); shown as an estimate, never a gate
   function needPower(n) { return Math.round(sat(NEED_A * pw(NEED_B, n - 1))); }
-  var NEED_A = 175, NEED_B = 1.119;
+  var NEED_A = 294, NEED_B = 1.112;
 
   // ---------------------------------------------------------------- battle
   function makeFoe(b, mobId, slot, boss) {
@@ -159,12 +160,12 @@
     var seed = hash('b', d.att = (d.att | 0) + 1, n, dl ? dl.key : '');
     var b = { n: n, place: pl, mode: dl ? 'daily' : 'farm', daily: dl || null, rule: rule, seed: seed, rnd: rng(seed),
       wave: 0, waves: pl.boss ? 3 : 3, bossFloor: pl.boss, phase: 'enter', pt: 0, time: 0, ev: [], done: null,
-      H: [], F: [], songT: 0, songV: 0, revUsed: false, gold: 0, kills: 0, luck: d.camp.luck | 0, loot: [] };
+      H: [], F: [], songT: 0, songV: 0, sureT: 0, tideT: 0, tideV: 0, growT: 0, growV: 0, liftT: 0, liftV: 0, revUsed: false, gold: 0, kills: 0, luck: d.camp.luck | 0, loot: [] };
     b.ip = itemPowerMul(d);
     if (dl) b.waves = dl.i === 4 ? 2 : 2;
     ids.forEach(function (id, i) {
       var s = heroStats(d, id, ids, rule);
-      s.slot = i; s.max = s.hp; s.alive = true; s.t = s.spd * (0.3 + 0.5 * b.rnd()); s.cdMax = D.ROLES[s.role].skill.cd * s.cdMul; s.cd = s.cdMax * (0.4 + 0.4 * b.rnd());
+      s.slot = i; s.max = s.hp; s.alive = true; s.t = s.spd * (0.3 + 0.5 * b.rnd()); s.cdMax = HERO[id].sig.cd * s.cdMul; s.cd = s.cdMax * (0.4 + 0.4 * b.rnd());
       s.shieldT = 0; b.H.push(s);
     });
     b.slow = b.H.length ? b.H[0].slow : 0;
@@ -178,6 +179,7 @@
   function weakFoe(b) { var w = null; b.F.forEach(function (f) { if (f.alive && (!w || f.hp < w.hp)) w = f; }); return w; }
   function heroTarget(b, back) {
     var a = alive(b.H); if (!a.length) return null;
+    for (var j = 0; j < a.length; j++) if (a[j].tauntT > 0) return a[j];
     if (back) { var half = a.slice(Math.floor(a.length / 2)); return half[Math.floor(b.rnd() * half.length)]; }
     for (var i = 0; i < a.length; i++) if (a[i].role === 'tank') return a[i];
     return a[0];
@@ -186,13 +188,18 @@
     if (!f || !f.alive) return;
     var dmg = h.atk * mult * (1 + (b.songT > 0 ? b.songV : 0)) * (1 + h.rangedDmg) * (skill ? 1 + h.skillDmg : 1);
     if (h.execute && f.hp < f.max * 0.5) dmg *= 1 + h.execute;
-    var crit = b.rnd() < h.crit; if (crit) dmg *= h.cmul;
+    if (f.markT > 0) dmg *= 1 + f.markV;
+    var crit = b.sureT > 0 || b.rnd() < h.crit; if (crit) dmg *= h.cmul;
+    dealRaw(b, h, f, dmg, crit);
+  }
+  function dealRaw(b, h, f, dmg, crit) {
+    if (!f || !f.alive) return;
     dmg = Math.max(1, Math.round(sat(dmg)));
     f.hp -= dmg;
-    b.ev.push({ k: 'hit', side: 'f', i: f.slot, v: dmg, crit: crit, from: h.slot });
+    b.ev.push({ k: 'hit', side: 'f', i: f.slot, v: dmg, crit: !!crit, from: h.slot });
     if (f.hp <= 0) {
       f.hp = 0; f.alive = false;
-      var g = Math.max(1, Math.round(sat(f.gold * b.goldMul)));
+      var g = Math.max(1, Math.round(sat(f.gold * b.goldMul * (b.tideT > 0 ? b.tideV : 1))));
       b.gold = sat(b.gold + g); b.kills++;
       b.ev.push({ k: 'kill', i: f.slot, mob: f.mob, boss: f.boss, gold: g, ri: b.place.ri, daily: b.mode === 'daily' });
     }
@@ -208,6 +215,7 @@
     dmg = Math.max(1, Math.round(sat(dmg)));
     h.hp -= dmg;
     b.ev.push({ k: 'hit', side: 'h', i: h.slot, v: dmg, from: f.slot });
+    if (h.tauntT > 0 && h.reflV) dealRaw(b, h, f, dmg * h.reflV + h.atk * 0.3 * h.reflV, false);
     if (h.hp <= 0) {
       h.hp = 0; h.alive = false; b.ev.push({ k: 'down', i: h.slot });
       if (!b.revUsed) {
@@ -217,16 +225,79 @@
     }
   }
   function injured(b, below) { var w = null; b.H.forEach(function (x) { if (x.alive && x.hp < x.max * below && (!w || x.hp / x.max < w.hp / w.max)) w = x; }); return w; }
+  // ---------------------------------------------------------------- signature skills
+  // Every companion has a skill of their own. Its rank comes from stars: 1 to start, 2 at 3 stars, 3 at 5, 4 at 8,
+  // then one more every 4 stars, forever. Counts and lengths grow to a sensible size; power (p) keeps growing.
+  function sigRank(st) { st = Math.max(1, Math.floor(+st || 1)); return st < 3 ? 1 : st < 5 ? 2 : st < 8 ? 3 : 4 + Math.floor((st - 8) / 4); }
+  function nextRankStar(st) { st = Math.max(1, Math.floor(+st || 1)); return st < 3 ? 3 : st < 5 ? 5 : st < 8 ? 8 : 8 + 4 * (Math.floor((st - 8) / 4) + 1); }
+  function sigInfo(k, r) {
+    r = Math.max(1, Math.min(BIG, Math.floor(+r || 1)));
+    var p = sat(1 + 0.25 * (r - 1)), m = function (v, cap) { return Math.min(cap, v); };
+    switch (k) {
+      case 'bulwark': return { a: m(3 + r, 12), b: m(5 * r, 60), p: p };
+      case 'rush': return { a: m(2 + r, 12), p: p };
+      case 'volley': return { a: m(3 + r, 14), p: p };
+      case 'picnic': return { b: m(10 * r, 80), p: p };
+      case 'song': return { a: m(20 + 10 * r, 150), p: p };
+      case 'dusk': return { b: m(10 * r, 60), p: p };
+      case 'tide': return { a: m(1 + 0.5 * r, 5), p: p };
+      case 'pin': return { a: m(1.5 + r, 8), p: p };
+      case 'rain': return { b: m(20 + 10 * r, 100), p: p };
+      case 'anchor': return { a: m(3 + r, 10), b: m(30 * r, 300), p: p };
+      case 'meteor': return { a: m(3 + r, 14), p: p };
+      case 'still': return { a: m(2 + r, 9), p: p };
+      case 'firefly': return { a: m(2.5 + 0.5 * r, 8), p: p };
+      case 'riptide': return { a: m(1 + 0.5 * r, 4), p: p };
+      case 'grow': return { a: m(1 + r, 8), p: p };
+      case 'sunburst': return { a: m(3 + r, 12), p: p };
+      case 'mirror': return { a: m(2 + r, 10), p: p };
+      case 'lift': return { a: m(20 + 10 * r, 120), p: p };
+      case 'quake': return { a: m(1 + 0.5 * r, 5), p: p };
+      case 'edge': return { b: m(20 + 5 * r, 60), p: p };
+    }
+    return { p: p };
+  }
+  function anyFoe(b) { var a = alive(b.F); return a.length ? a[Math.floor(b.rnd() * a.length)] : null; }
   function useSkill(b, h) {
-    var r = h.role;
-    if (r === 'healer') { if (!injured(b, 0.8)) return false; alive(b.H).forEach(function (x) { healHero(b, h, x, h.atk * 1.5 * h.heal); }); }
-    else if (!frontFoe(b)) return false;
-    else if (r === 'tank') { h.shieldT = 6; }
-    else if (r === 'warrior') { alive(b.F).forEach(function (f) { hurtFoe(b, h, f, 1.6, true); }); }
-    else if (r === 'ranger') { for (var i = 0; i < 3; i++) hurtFoe(b, h, weakFoe(b), 0.9, true); }
-    else if (r === 'mage') { alive(b.F).forEach(function (f) { hurtFoe(b, h, f, 2.2, true); }); }
-    else if (r === 'bard') { b.songT = 6; b.songV = 0.3; }
-    b.ev.push({ k: 'skill', i: h.slot, role: r });
+    var k = h.sig, x = sigInfo(k, h.sr), p = x.p, heal = h.atk * h.heal * p;
+    var needFoe = k !== 'rain' && k !== 'grow';
+    if (needFoe && !frontFoe(b)) return false;
+    var i, f;
+    switch (k) {
+      case 'bulwark': alive(b.H).forEach(function (o) { o.shieldT = Math.max(o.shieldT, x.a); healHero(b, h, o, o.max * x.b / 100); }); break;
+      case 'rush': for (i = 0; i < x.a; i++) hurtFoe(b, h, frontFoe(b), 1.0 * p, true); break;
+      case 'volley': for (i = 0; i < x.a; i++) hurtFoe(b, h, anyFoe(b), 0.8 * p, true); break;
+      case 'picnic': alive(b.H).forEach(function (o) { healHero(b, h, o, heal * 1.5); }); b.songV = b.songT > 0 ? Math.max(b.songV, x.b / 100) : x.b / 100; b.songT = Math.max(b.songT, 4); break;
+      case 'song': b.songV = b.songT > 0 ? Math.max(b.songV, x.a / 100) : x.a / 100; b.songT = 6; break;
+      case 'dusk': alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 1.8 * p, true); if (o.alive) { o.markT = 5; o.markV = x.b / 100; } }); break;
+      case 'tide': b.tideT = 6; b.tideV = Math.max(b.tideV, x.a); alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 1.2 * p, true); }); break;
+      case 'pin': f = weakFoe(b); hurtFoe(b, h, f, 2 * p, true); if (f && f.alive) f.stunT = Math.max(f.stunT || 0, f.boss ? x.a / 2 : x.a); break;
+      case 'rain':
+        var down = null; b.H.forEach(function (o) { if (!o.alive && !down) down = o; });
+        if (down) { down.alive = true; down.hp = Math.max(1, Math.round(down.max * Math.min(1, x.b / 100))); b.ev.push({ k: 'revive', i: down.slot, from: h.slot }); }
+        else { if (!injured(b, 0.85)) return false; alive(b.H).forEach(function (o) { healHero(b, h, o, heal * 1.3); }); }
+        break;
+      case 'anchor': h.tauntT = x.a; h.reflV = x.b / 100 * p; h.shieldT = Math.max(h.shieldT, 2); break;
+      case 'meteor': for (i = 0; i < x.a; i++) hurtFoe(b, h, anyFoe(b), 1.3 * p, true); break;
+      case 'still': b.H.forEach(function (o) { if (o !== h && o.alive) o.cd = Math.max(0.2, o.cd - x.a); }); break;
+      case 'firefly': b.sureT = Math.max(b.sureT, x.a); break;
+      case 'riptide': alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 1.4 * p, true); if (o.alive) o.t += x.a; }); break;
+      case 'grow': if (!injured(b, 0.9)) return false; b.growV = x.a / 100; b.growT = 5; break;
+      case 'sunburst': hurtFoe(b, h, frontFoe(b), x.a * p, true); break;
+      case 'mirror':
+        alive(b.H).forEach(function (o) { healHero(b, h, o, heal); });
+        var w = injured(b, 1.01) || alive(b.H)[0]; if (w) { w.shieldT = Math.max(w.shieldT, x.a); healHero(b, h, w, heal); }
+        break;
+      case 'lift': b.liftT = 6; b.liftV = x.a / 100; break;
+      case 'quake': alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 1.0 * p, true); if (o.alive) o.stunT = Math.max(o.stunT || 0, o.boss ? x.a / 2 : x.a); }); break;
+      case 'edge':
+        f = weakFoe(b);
+        if (f && !f.boss && f.hp < f.max * x.b / 100) dealRaw(b, h, f, f.hp, true);
+        else hurtFoe(b, h, f, 3 * p, true);
+        break;
+      default: return false;
+    }
+    b.ev.push({ k: 'skill', i: h.slot, role: h.role, sig: k, id: h.id, r: h.sr });
     return true;
   }
   function heroAct(b, h) {
@@ -250,17 +321,25 @@
     if (b.phase === 'chest') { b.pt += T; if (b.pt >= 1.6) b.done = 'clear'; return; }
     if (b.phase === 'wipe') { b.pt += T; if (b.pt >= 1.8) b.done = 'wipe'; return; }
     if (b.songT > 0) b.songT -= sp;
-    var i, h, f;
+    if (b.sureT > 0) b.sureT -= sp;
+    if (b.tideT > 0) b.tideT -= sp;
+    if (b.growT > 0) b.growT -= sp;
+    if (b.liftT > 0) b.liftT -= sp;
+    var i, h, f, lift = b.liftT > 0 ? 1 + b.liftV : 1, grow = b.growT > 0 ? b.growV : 0;
     for (i = 0; i < b.H.length; i++) {
       h = b.H[i]; if (!h.alive) continue;
-      if (h.regen && h.hp < h.max) h.hp = Math.min(h.max, h.hp + h.max * h.regen * sp);
+      var rg = (h.regen || 0) + grow;
+      if (rg && h.hp < h.max) h.hp = Math.min(h.max, h.hp + h.max * rg * sp);
       if (h.shieldT > 0) h.shieldT -= sp;
+      if (h.tauntT > 0) h.tauntT -= sp;
       h.cd -= sp; if (h.cd <= 0 && useSkill(b, h)) h.cd = h.cdMax;
-      h.t -= sp; if (h.t <= 0) { heroAct(b, h); h.t += h.spd; }
+      h.t -= sp * lift; if (h.t <= 0) { heroAct(b, h); h.t += h.spd; }
       if (!frontFoe(b)) break;
     }
     for (i = 0; i < b.F.length; i++) {
       f = b.F[i]; if (!f.alive) continue;
+      if (f.markT > 0) f.markT -= sp;
+      if (f.stunT > 0) { f.stunT -= sp; continue; }
       f.t -= sp * (1 - b.slow);
       if (f.t <= 0) { var tg = heroTarget(b, f.back); if (tg) { b.ev.push({ k: 'act', side: 'f', i: f.slot, to: tg.slot }); hurtHero(b, f, tg, 1); } f.t += f.spd; }
       if (f.boss) { f.slam -= sp; if (f.slam <= 0) { f.slam = 8; b.ev.push({ k: 'slam', i: f.slot }); alive(b.H).forEach(function (x) { hurtHero(b, f, x, 0.7); }); } }
@@ -594,7 +673,7 @@
   }
 
   // after a level-up or new gear: update the fighters in place (same party) or restart the floor (party changed)
-  var LIVE = ['st', 'atk', 'def', 'spd', 'crit', 'cmul', 'heal', 'skillDmg', 'rangedDmg', 'dmgTaken', 'execute', 'echo', 'regen', 'revive', 'gold', 'slow'];
+  var LIVE = ['st', 'sr', 'atk', 'def', 'spd', 'crit', 'cmul', 'heal', 'skillDmg', 'rangedDmg', 'dmgTaken', 'execute', 'echo', 'regen', 'revive', 'gold', 'slow'];
   function refresh(G) {
     var b = G.b, d = G.d, ids = party(d);
     if (!b) return;
@@ -603,7 +682,7 @@
       var s = heroStats(d, id, ids, b.rule), h = b.H[i], r = h.max ? h.hp / h.max : 1;
       LIVE.forEach(function (k) { h[k] = s[k]; });
       h.max = s.hp; if (h.alive) h.hp = Math.max(1, Math.round(s.hp * r));
-      h.cdMax = D.ROLES[h.role].skill.cd * s.cdMul;
+      h.cdMax = HERO[id].sig.cd * s.cdMul;
     });
     b.goldMul = b.H[0].gold; b.slow = b.H[0].slow;
     return 'live';
@@ -669,6 +748,7 @@
     createBattle: createBattle, tick: tick, runBattle: runBattle,
     makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
     gain: gain, equip: equip, unequip: unequip, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
+    sigRank: sigRank, nextRankStar: nextRankStar, sigInfo: sigInfo,
     starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP,
     levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,
     campCost: campCost, campEffect: campEffect, buyCamp: buyCamp, capHours: capHours, slowRate: slowRate, checkAch: checkAch, statOf: statOf,

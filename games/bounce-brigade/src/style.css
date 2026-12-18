@@ -65,6 +65,7 @@ h3 { width: 100%; max-width: 420px; margin: 14px 0 4px; font-size: 15px; color: 
 #pickCards { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 380px; }
 .pcard { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
 .pcard canvas { width: 48px; height: 48px; flex: none; }
+.pcard .relicIcon { width: 48px; flex: none; font-size: 36px; line-height: 48px; text-align: center; }
 .pcard b { font-size: 18px; }
 .pcard p { margin: 3px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
 .pcard .tagn { font-size: 11px; font-weight: 800; color: #2a1c05; background: var(--acc2); border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }

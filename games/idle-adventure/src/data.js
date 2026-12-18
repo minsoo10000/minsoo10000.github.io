@@ -39,6 +39,62 @@
     { id: 'byeori', name: '벼리',  en: 'Edge',    role: 'warrior', origin: 'forest',   tier: 4, c: ['#2e4a3a', '#d9c36a'], p: { crit: 0.15, cmul: 0.5 }, pd: '치명타 +15%, 치명 피해 2.5배', pdEn: '+15% critical chance, critical hits deal 2.5×', meet: { t: 'clear', n: 100 } }
   ];
 
+  // Each companion's own signature skill (used in place of the role's skill), a line of personality, a look of their own
+  // and a size. Skills grow in ranks as stars rise (ranks at 3, 5 and 8 stars, then every 4 stars, no top): numbers in
+  // {a} {b} come from engine.sigInfo, {p} is the rank's power multiplier.
+  var SIGS = {
+    bori:  { k: 'bulwark', cd: 13, name: '보리 방벽', en: 'Barley Wall', desc: '모두 {a}초 동안 받는 피해 절반, 체력 {b}% 회복', descEn: 'Whole party takes half damage for {a} s and heals {b}%' },
+    doto:  { k: 'rush', cd: 8, name: '도토리 돌진', en: 'Acorn Rush', desc: '맨 앞 적을 {a}번 연달아 쳐요 (위력 ×{p})', descEn: 'Hits the front foe {a} times in a row (power ×{p})' },
+    saebyeok: { k: 'volley', cd: 8, name: '새벽 화살비', en: 'Dawn Arrows', desc: '화살 {a}발이 적들에게 흩어져 내려요 (위력 ×{p})', descEn: '{a} arrows rain across the foes (power ×{p})' },
+    morae: { k: 'picnic', cd: 10, name: '모래밭 소풍', en: 'Beach Picnic', desc: '모두 치유하고 4초 동안 공격 +{b}%', descEn: 'Heals everyone, then +{b}% attack for 4 s' },
+    sol:   { k: 'song', cd: 14, name: '모닥불 노래', en: 'Campfire Tune', desc: '6초 동안 모두의 공격 +{a}%', descEn: 'Everyone +{a}% attack for 6 s' },
+    noeul: { k: 'dusk', cd: 12, name: '노을빛 표식', en: 'Sunset Mark', desc: '모든 적에게 피해, 5초 동안 적이 받는 피해 +{b}%', descEn: 'Hits every foe; for 5 s foes take +{b}% damage' },
+    pado:  { k: 'tide', cd: 10, name: '보물 밀물', en: 'Treasure Tide', desc: '모든 적을 쓸고 6초 동안 금화 ×{a}', descEn: 'Sweeps every foe; gold ×{a} for 6 s' },
+    siru:  { k: 'pin', cd: 9, name: '진흙 화살', en: 'Mud Arrow', desc: '가장 약한 적을 쏘고 {a}초 동안 묶어요', descEn: 'Shoots the weakest foe and pins it for {a} s' },
+    danbi: { k: 'rain', cd: 11, name: '단비 내리기', en: 'Gentle Rain', desc: '쓰러진 동료를 체력 {b}%로 일으켜요. 없으면 모두 치유', descEn: 'Lifts a fallen friend back up at {b}% health, or heals everyone' },
+    musoe: { k: 'anchor', cd: 12, name: '닻 내리기', en: 'Drop Anchor', desc: '{a}초 동안 모든 적을 끌어당기고 받은 피해의 {b}%를 되돌려요', descEn: 'Draws every foe for {a} s and returns {b}% of the damage' },
+    byeolttong: { k: 'meteor', cd: 11, name: '별똥 소나기', en: 'Comet Shower', desc: '별똥 {a}개가 떨어져요 (위력 ×{p})', descEn: '{a} comets fall on the foes (power ×{p})' },
+    goyo:  { k: 'still', cd: 15, name: '고요한 숨', en: 'Quiet Breath', desc: '다른 동료들의 기술을 {a}초 앞당겨요', descEn: "Brings everyone else's skill {a} s sooner" },
+    bandi: { k: 'firefly', cd: 12, name: '반딧불 길잡이', en: 'Firefly Guide', desc: '{a}초 동안 모두의 공격이 치명타', descEn: "Every friend's hits are critical for {a} s" },
+    neoul: { k: 'riptide', cd: 12, name: '되돌이 물결', en: 'Riptide', desc: '모든 적에게 피해, 공격을 {a}초 늦춰요', descEn: 'Hits every foe and delays their attacks by {a} s' },
+    ikki:  { k: 'grow', cd: 12, name: '이끼 이불', en: 'Moss Blanket', desc: '5초 동안 모두 매초 체력 {a}% 회복', descEn: 'Everyone heals {a}% health a second for 5 s' },
+    hae:   { k: 'sunburst', cd: 10, name: '한낮 일격', en: 'Noon Strike', desc: '맨 앞 적에게 공격력 {a}배 일격 (위력 ×{p})', descEn: 'One blow of {a}× attack on the front foe (power ×{p})' },
+    yunseul: { k: 'mirror', cd: 10, name: '물비늘 거울', en: 'Ripple Mirror', desc: '모두 치유, 가장 다친 동료는 {a}초 동안 보호', descEn: 'Heals everyone and shields the most hurt friend for {a} s' },
+    gureum: { k: 'lift', cd: 14, name: '구름 바람', en: 'Cloud Breeze', desc: '6초 동안 모두의 공격 속도 +{a}%', descEn: 'Everyone attacks {a}% faster for 6 s' },
+    bawi:  { k: 'quake', cd: 13, name: '바위 쿵', en: 'Rock Stomp', desc: '모든 적에게 피해, {a}초 동안 기절 (보스는 절반)', descEn: 'Hits every foe and stuns them for {a} s (bosses half)' },
+    byeori: { k: 'edge', cd: 9, name: '끝맺음', en: 'Final Edge', desc: '체력 {b}% 아래인 적은 단번에, 아니면 공격력 3배', descEn: 'Ends a foe under {b}% health at once, else 3× attack' }
+  };
+  var QUIRKS = {
+    bori: ['문을 지키듯 원정대를 지켜요. 말보다 어깨가 먼저 나가요.', 'Guards the party like a front door. Shoulders first, words later.'],
+    doto: ['도토리를 모으는 게 취미. 싸움도 모으듯 몰아쳐요.', 'Collects acorns for fun, and hits in bunches too.'],
+    saebyeok: ['해 뜨기 전에 일어나 화살 깃을 하나씩 다듬어요.', 'Up before sunrise, trimming every arrow feather.'],
+    morae: ['어디서든 돗자리를 펴고 간식을 나눠 줘요.', 'Spreads a picnic blanket anywhere and shares snacks.'],
+    sol: ['노래 가사를 자꾸 바꿔 불러요. 그래도 다들 따라 불러요.', 'Keeps changing the lyrics, and everyone sings along anyway.'],
+    noeul: ['해 질 녘이 제일 좋대요. 주문도 그때 제일 잘 돼요.', 'Loves the hour before dark. Spells work best then too.'],
+    pado: ['반짝이는 건 다 주워 와요. 금화 냄새를 맡아요.', 'Picks up anything shiny. Can smell gold.'],
+    siru: ['느긋하지만 한번 노린 적은 놓치지 않아요.', 'Slow to start, but never lets a target go.'],
+    danbi: ['조용히 와서 모두를 살피고 조용히 가요.', 'Arrives quietly, checks on everyone, leaves quietly.'],
+    musoe: ['배에서 자라 무거운 것만 보면 들어 보고 싶어해요.', 'Grew up on ships and wants to lift anything heavy.'],
+    byeolttong: ['소원 빌 일이 있으면 언제든 부르래요.', 'Says to call any time you need a wish.'],
+    goyo: ['말수가 적어요. 숨 한 번에 모두가 차분해져요.', 'Few words. One breath and everyone calms down.'],
+    bandi: ['밤길 안내가 특기. 어두울수록 신나요.', 'Best guide at night. The darker, the happier.'],
+    neoul: ['물결처럼 왔다 갔다. 적의 박자를 흐트러뜨려요.', 'Comes and goes like the tide, throwing foes off beat.'],
+    ikki: ['어디에 앉든 그 자리가 폭신해져요.', 'Wherever they sit, the ground turns soft.'],
+    hae: ['늘 한낮처럼 뜨거워요. 한 방이면 충분하대요.', 'Always as hot as noon. One blow is plenty, they say.'],
+    yunseul: ['물 위 반짝임을 모아 거울을 만들어요.', 'Makes mirrors out of the sparkles on water.'],
+    gureum: ['바람 따라 흘러왔어요. 모두의 발걸음이 가벼워져요.', 'Drifted in on the wind. Everyone walks lighter.'],
+    bawi: ['움직이면 땅이 울려요. 낮잠도 아주 길어요.', 'The ground shakes when they move. Naps are very long.'],
+    byeori: ['칼날처럼 말도 짧아요. 끝맺음이 깔끔해요.', 'Words as short as the blade. Always a clean finish.']
+  };
+  // hat: a little head piece so everyone reads differently at a glance; size: body scale
+  var LOOKS = {
+    bori: ['helm', 1.08], doto: ['acorn', 0.95], saebyeok: ['feather', 0.96], morae: ['sunhat', 1], sol: ['leaf', 1], noeul: ['ribbon', 1],
+    pado: ['bandana', 1.02], siru: ['beanie', 1], danbi: ['drop', 0.97], musoe: ['horns', 1.1], byeolttong: ['comet', 0.92], goyo: ['band', 1],
+    bandi: ['antenna', 0.93], neoul: ['shell', 1], ikki: ['moss', 1.04], hae: ['crest', 1.03], yunseul: ['pearl', 0.98], gureum: ['cloud', 1],
+    bawi: ['rock', 1.18], byeori: ['tail', 1]
+  };
+  HEROES.forEach(function (h) { h.sig = SIGS[h.id]; h.quirk = QUIRKS[h.id][0]; h.quirkEn = QUIRKS[h.id][1]; h.hat = LOOKS[h.id][0]; h.size = LOOKS[h.id][1]; });
+
   // shape: blob | shroom | flyer | biped | beast | crab | eye. back: hits the back row. hp/atk are multipliers.
   var MOBS = {
     jelly:   { name: '이슬 방울', en: 'Dewdrop', shape: 'blob', c: '#7cc6d6', hp: 0.8, atk: 0.8, spd: 1.6 },
@@ -110,7 +166,17 @@
     { id: 'wall', name: '든든한 앞뒤', en: 'Front and Back', kind: 'pair', k: ['tank', 'healer'], desc: ['방패의 체력 +25%'], descEn: ['Guards get +25% health'], v: [{ tankHp: 0.25 }] },
     { id: 'blades', name: '쌍검', en: 'Twin Blades', kind: 'twice', k: 'warrior', desc: ['치명타 확률 +10%'], descEn: ['+10% critical chance'], v: [{ crit: 0.1 }] },
     { id: 'volley', name: '멀리서 함께', en: 'Volley', kind: 'pair', k: ['ranger', 'mage'], desc: ['궁수·마법사 피해 +15%'], descEn: ['Archers and mages +15% damage'], v: [{ rangedDmg: 0.15 }] },
-    { id: 'mixed', name: '고른 원정대', en: 'Well Rounded', kind: 'distinct', k: 4, desc: ['역할이 4가지 이상이면 모든 피해·체력 +8%'], descEn: ['4+ different roles: +8% damage and health'], v: [{ allPct: 0.08 }] }
+    { id: 'mixed', name: '고른 원정대', en: 'Well Rounded', kind: 'distinct', k: 4, desc: ['역할이 4가지 이상이면 모든 피해·체력 +8%'], descEn: ['4+ different roles: +8% damage and health'], v: [{ allPct: 0.08 }] },
+    { id: 'duo_neighbors', name: '오랜 이웃', en: 'Old Neighbors', kind: 'duo', k: ['bori', 'doto'], desc: ['모든 피해·체력 +6%'], descEn: ['+6% damage and health'], v: [{ allPct: 0.06 }] },
+    { id: 'duo_dawn', name: '밤과 새벽', en: 'Night and Dawn', kind: 'duo', k: ['saebyeok', 'bandi'], desc: ['치명타 확률 +10%'], descEn: ['+10% critical chance'], v: [{ crit: 0.1 }] },
+    { id: 'duo_beach', name: '바닷가 소풍', en: 'Seaside Picnic', kind: 'duo', k: ['morae', 'pado'], desc: ['금화 +20%'], descEn: ['+20% gold'], v: [{ gold: 0.2 }] },
+    { id: 'duo_sky', name: '하늘 끝', en: 'Edge of the Sky', kind: 'duo', k: ['noeul', 'hae'], desc: ['기술 피해 +30%'], descEn: ['+30% skill damage'], v: [{ skillDmg: 0.3 }] },
+    { id: 'duo_song', name: '같은 노래', en: 'Same Song', kind: 'duo', k: ['sol', 'goyo'], desc: ['기술 대기 -15%'], descEn: ['Skills 15% faster'], v: [{ cd: 0.15 }] },
+    { id: 'duo_hills', name: '산 사람들', en: 'Hill Folk', kind: 'duo', k: ['siru', 'bawi'], desc: ['받는 피해 -10%'], descEn: ['10% less damage taken'], v: [{ dmgTaken: -0.1 }] },
+    { id: 'duo_cloud', name: '비구름', en: 'Raincloud', kind: 'duo', k: ['danbi', 'gureum'], desc: ['치유량 +25%'], descEn: ['+25% healing'], v: [{ heal: 0.25 }] },
+    { id: 'duo_grove', name: '녹슨 숲', en: 'Rusty Grove', kind: 'duo', k: ['musoe', 'ikki'], desc: ['모두 매초 체력 0.5% 회복'], descEn: ['Everyone heals 0.5% a second'], v: [{ regenAll: 0.005 }] },
+    { id: 'duo_comet', name: '별똥 물결', en: 'Comet Swell', kind: 'duo', k: ['byeolttong', 'neoul'], desc: ['궁수·마법사 피해 +20%'], descEn: ['Archers and mages +20% damage'], v: [{ rangedDmg: 0.2 }] },
+    { id: 'duo_shine', name: '빛나는 칼날', en: 'Shining Edge', kind: 'duo', k: ['yunseul', 'byeori'], desc: ['공격 +15%'], descEn: ['+15% attack'], v: [{ atkPct: 0.15 }] }
   ];
 
   // Bought with embers. Every upgrade except the two features goes on forever: each level costs a little more,
