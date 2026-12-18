@@ -1675,7 +1675,7 @@
         if (lv.brittle) { e.brittleT = lv.slowDur; e.brittleAmt = lv.brittle; }
         damage(st, e, lv.dmg, { tower: t, kind: 'frost', quiet: true });
       }
-      if (any) { emit(st, { k: 'pulse', x: t.cx, y: t.cy, r: lv.range, type: 'frost', tint: def.special ? def.color : null }); t.cd = lv.rate; }
+      if (any) { emit(st, { k: 'pulse', x: t.cx, y: t.cy, r: lv.range, type: 'frost', tw: t.type, tint: def.special ? def.color : null }); t.cd = lv.rate; }
       return;
     }
     var tg = pickTarget(st, t, def, lv);
