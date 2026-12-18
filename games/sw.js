@@ -4,11 +4,11 @@
  * Only same-origin GET requests inside this folder are handled; nothing else (ads, other sites) is touched.
  */
 'use strict';
-const VERSION = '2026-12-18.9';
+const VERSION = '2026-12-18.10';
 const PREFIX = 'games-box-';
 const CACHE = PREFIX + VERSION;
 const CORE = [
-  './', './index.html', './games.js', './manifest.webmanifest',
+  './', './index.html', './games.js', './hub/i18n.js', './hub/art.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   './tower-defense/', './tower-defense/index.html',
   './idle-adventure/', './idle-adventure/index.html',

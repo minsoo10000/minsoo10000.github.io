@@ -5,13 +5,16 @@
  *   name   Korean name shown on the card;  en: English name (optional, also searched)
  *   href   link to the game (relative to /games/, or a full https address)
  *   cat    one category word; the filter chips are made from these
- *   tag    one short line under the name
+ *   tag    one short line under the name;  tagEn: the same line in English (the hub shows it to English players)
  *   color  card accent colour
  *   icon   small square picture: inline SVG drawn on a 64x64 grid (keep it simple)
  *   keys   localStorage keys the game saves to (the hub backup copies these)
  *   best   optional function(read) → short text like "별 9개"; read(key) returns the parsed JSON or null
  *   today  optional function(read) → { href, text } for the "오늘의 도전" bar
  *   soon   true for a "곧 나와요" placeholder (not clickable)
+ *   isNew  optional true: a small "NEW" sticker on the card
+ * English: the hub (hub/i18n.js) turns best()/today() text like "최고 12단계" into English; a new text shape needs a line in
+ * its RECORDS list, or give the game its own bestEn(read). hub/i18n.test.js checks every game has en + tagEn.
  * Order in this list = order on the screen.
  */
 'use strict';
@@ -20,7 +23,7 @@
   root.GAMES = [
     {
       id: 'lantern', name: '등불 정원', en: 'Lantern Garden', href: 'tower-defense/index.html',
-      cat: '전략', tag: '등불로 그림자를 막는 타워 디펜스', color: '#ffb347',
+      cat: '전략', tag: '등불로 그림자를 막는 타워 디펜스', tagEn: 'Light lanterns, hold back the shadows', color: '#ffb347',
       keys: ['lantern-garden:v1', 'lantern-garden:v1:run'],
       icon: '<rect width="64" height="64" rx="14" fill="#13302f"/><circle cx="32" cy="30" r="22" fill="#ffb347" opacity=".22"/>' +
         '<rect x="22" y="16" width="20" height="28" rx="6" fill="#ffd77a"/><rect x="19" y="12" width="26" height="5" rx="2" fill="#3a2f22"/>' +
@@ -39,7 +42,7 @@
     },
     {
       id: 'dice', name: '주사위 던전', en: 'Dice Dungeon', href: onPages ? '/dice-dungeon/' : 'https://claude.ai/artifact/9SJq6NXarBJqLtfrLbjPhA',
-      cat: '로그라이크', tag: '주사위를 굴려 던전 아래로', color: '#9c8cff',
+      cat: '로그라이크', tag: '주사위를 굴려 던전 아래로', tagEn: 'Roll the dice, dive deeper', color: '#9c8cff',
       keys: ['diceDungeon.v1', 'diceDungeon.run'],
       icon: '<rect width="64" height="64" rx="14" fill="#2a1f3a"/><g transform="rotate(-12 26 34)"><rect x="10" y="18" width="30" height="30" rx="7" fill="#f4eee4"/>' +
         '<g fill="#2a1f3a"><circle cx="18" cy="26" r="3"/><circle cx="32" cy="40" r="3"/><circle cx="25" cy="33" r="3"/></g></g>' +
@@ -51,7 +54,7 @@
     },
     {
       id: 'company', name: '모닥불 원정대', en: 'Campfire Company', href: 'idle-adventure/index.html',
-      cat: '방치형', tag: '창을 닫아도 원정대가 모험해요', color: '#ffa53c',
+      cat: '방치형', tag: '창을 닫아도 원정대가 모험해요', tagEn: "Your party keeps exploring while you're away", color: '#ffa53c',
       keys: ['idle-adventure:v1'],
       icon: '<rect width="64" height="64" rx="14" fill="#2b2236"/><circle cx="32" cy="38" r="20" fill="#ffa53c" opacity=".18"/>' +
         '<rect x="20" y="46" width="24" height="5" rx="2.5" fill="#8a5a2a"/><ellipse cx="32" cy="38" rx="8" ry="11" fill="#ffa53c"/><ellipse cx="32" cy="41" rx="4" ry="6" fill="#ffe08a"/>' +
@@ -63,7 +66,7 @@
     },
     {
       id: 'ember', name: '모닥불 지킴이', en: 'Ember Keeper', href: 'auto-battle/index.html',
-      cat: '액션', tag: '눌러서 움직이며 모닥불을 지키는 자동 전투', color: '#ff7a45',
+      cat: '액션', tag: '눌러서 움직이며 모닥불을 지키는 자동 전투', tagEn: 'Tap to move, guard the campfire', color: '#ff7a45',
       keys: ['ember-keeper:v1'],
       icon: '<rect width="64" height="64" rx="14" fill="#2a1d1a"/><circle cx="32" cy="36" r="22" fill="#ff7a45" opacity=".16"/>' +
         '<rect x="18" y="47" width="28" height="5" rx="2.5" fill="#6b4226"/><path d="M32 18c6 8 11 13 11 20a11 11 0 0 1-22 0c0-5 3-8 5-11 1 4 3 5 4 5-1-5 0-10 2-14z" fill="#ff7a45"/>' +
@@ -75,7 +78,7 @@
     },
     {
       id: 'bounce', name: '통통 원정대', en: 'Bounce Brigade', href: 'bounce-brigade/index.html',
-      cat: '캐주얼', tag: '공을 튕겨 몬스터를 물리치는 원정', color: '#5ec8ff',
+      cat: '캐주얼', tag: '공을 튕겨 몬스터를 물리치는 원정', tagEn: 'Bounce balls, bop monsters', color: '#5ec8ff',
       keys: ['bounce-brigade:v1'],
       icon: '<rect width="64" height="64" rx="14" fill="#16263a"/><path d="M10 50 L26 22 L40 40" stroke="#5ec8ff" stroke-width="2.5" fill="none" stroke-dasharray="3 3"/>' +
         '<circle cx="40" cy="40" r="7" fill="#fff6d8"/><circle cx="38" cy="38" r="2" fill="#5ec8ff"/><rect x="42" y="12" width="12" height="12" rx="3" fill="#9be15d"/>' +
@@ -85,6 +88,6 @@
         return p && +p.stageTop ? '최고 ' + (+p.stageTop) + '단계' : '';
       }
     },
-    { id: 'soon1', name: '다음 게임', cat: '', tag: '새 게임을 만들고 있어요', soon: true }
+    { id: 'soon1', name: '다음 게임', en: 'Next game', cat: '', tag: '새 게임을 만들고 있어요', tagEn: 'A new game is on the way', soon: true }
   ];
 })(typeof window !== 'undefined' ? window : globalThis);

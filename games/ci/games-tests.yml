@@ -30,6 +30,9 @@ jobs:
       - name: 통통 원정대 logic, save and screen tests (no packages)
         working-directory: games/bounce-brigade
         run: npm test
+      - name: Hub Korean/English words and game list (no packages)
+        working-directory: games/hub
+        run: npm test
   browser:
     runs-on: ubuntu-latest
     steps:
@@ -42,3 +45,6 @@ jobs:
         run: |
           npm install --no-save puppeteer-core@23
           CHROME_PATH="$(command -v google-chrome || command -v chromium)" npm run test:ui
+      - name: Hub in a browser (English/Korean, language switch, phone and computer layout)
+        working-directory: games/hub
+        run: NODE_PATH=../tower-defense/node_modules CHROME_PATH="$(command -v google-chrome || command -v chromium)" node ui.test.js

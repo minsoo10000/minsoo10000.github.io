@@ -29,6 +29,8 @@ const server = http.createServer((req, res) => {
   const pg = await browser.newPage();
   const errors = [];
   pg.on('pageerror', e => errors.push(e.message));
+  // the hub picks Korean or English from the browser; this test reads the Korean words (hub/ui.test.js covers English)
+  await pg.evaluateOnNewDocument(() => { Object.defineProperty(navigator, 'languages', { get: () => ['ko-KR', 'ko'] }); Object.defineProperty(navigator, 'language', { get: () => 'ko-KR' }); });
   await pg.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await pg.goto(base, { waitUntil: 'networkidle0' });
   ok(await pg.$$eval('a.g', l => l.length) === 5, 'hub lists the five released games');
