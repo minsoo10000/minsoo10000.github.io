@@ -77,7 +77,7 @@ b { font-weight: 800; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { transform: translateY(40px); } }
 .sheet { width: 100%; max-width: 480px; max-height: 88vh; max-height: calc(100% - env(safe-area-inset-top) - 14px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; position: relative; background: var(--bg2); border-radius: 28px 28px 0 0; padding: 14px 16px calc(env(safe-area-inset-bottom) + 18px); }
-.sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: 0; z-index: 5; background: var(--bg2); margin: -14px -16px 4px; padding: 12px 16px 8px; border-radius: 28px 28px 0 0; }
+.sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -14px; z-index: 5; background: var(--bg2); margin: -14px -16px 4px; padding: 24px 16px 8px; border-radius: 28px 28px 0 0; }
 /* the close button stays at the top right of every sheet, even while scrolling */
 .sheetHead .round { width: 44px; height: 44px; font-size: 18px; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .sheetHead.slim { height: 0; padding: 0; margin: 0; background: none; top: 0; justify-content: flex-end; }
@@ -169,7 +169,7 @@ h3 .small { font-weight: 400; }
 .stat span { color: var(--muted); }
 .slot { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 16px; background: var(--card); margin-bottom: 6px; width: 100%; text-align: left; }
 .portrait { display: block; margin: 0 auto; width: 96px; height: 96px; }
-.toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 96px); transform: translateX(-50%); max-width: 92%; background: rgba(40, 24, 20, .94); color: var(--ink); padding: 10px 16px; border-radius: 18px; font-size: 14px; font-weight: 700; z-index: 20; box-shadow: 0 6px 18px rgba(0,0,0,.35); text-align: center; animation: popIn .25s; }
+.toast { pointer-events: none; position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 96px); transform: translateX(-50%); max-width: 92%; background: rgba(40, 24, 20, .94); color: var(--ink); padding: 10px 16px; border-radius: 18px; font-size: 14px; font-weight: 700; z-index: 20; box-shadow: 0 6px 18px rgba(0,0,0,.35); text-align: center; animation: popIn .25s; }
 .adslot { margin-top: 12px; min-height: 0; }
 a { color: var(--acc2); }
 
@@ -197,7 +197,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 .stars.b3 { color: #8fe3ff; box-shadow: 0 0 0 1.5px rgba(143, 227, 255, .6); letter-spacing: 0; }
 .stars.b4 { color: #c9a6ff; box-shadow: 0 0 0 1.5px rgba(201, 166, 255, .7), 0 0 8px rgba(201, 166, 255, .5); letter-spacing: 0; }
 .stars.b5 { color: #fff; background: linear-gradient(90deg, #ff8a5c, #ffd36b, #7fe0a8, #8fbaff, #d69bff); text-shadow: 0 1px 2px rgba(0,0,0,.5); letter-spacing: 0; }
-.stars.big { font-size: 20px; line-height: 28px; padding: 2px 12px; animation: pop .5s cubic-bezier(.3,1.6,.5,1) both; }
+.stars.starBig { max-width: 100%; box-sizing: border-box; font-size: 20px; line-height: 28px; padding: 2px 12px; animation: pop .5s cubic-bezier(.3,1.6,.5,1) both; }
 .grid4 .cx .pw { display: block; margin-bottom: 8px; }
 .starcap { line-height: 1.6; }
 .ups { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 8px 0 12px; }
@@ -211,8 +211,8 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 #joinBody.grand h2 { color: #ffd36b; }
 #joinBody > *:not(.rays) { position: relative; }
 @keyframes spin { to { transform: rotate(360deg); } }
-body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
-@media (prefers-reduced-motion: reduce) { #joinBody .rays, .stars.big { animation: none; } }
+body.calm #joinBody .rays, body.calm .stars.starBig { animation: none; }
+@media (prefers-reduced-motion: reduce) { #joinBody .rays, .stars.starBig { animation: none; } }
 
 /* each companion's own skill, colored with their own color */
 .sig { color: var(--hc, #ffd36b); font-weight: 800; }
@@ -343,3 +343,11 @@ body.calm .cheer .ch, body.calm .starRow i.lit, body.calm .need.burst, body.calm
 .shinyLine { color: #fff2a8; }
 body.calm .chestBox .rays, body.calm .campSvg .tw, body.calm .campSvg .flick, body.calm .shinyMark, body.calm .bigGold b { animation: none; }
 @media (prefers-reduced-motion: reduce) { .chestBox .rays, .campSvg .tw, .campSvg .flick, .shinyMark, .bigGold b { animation: none; } }
+
+/* 2.5.1: a toast never blocks a tap; with a window open it shows at the bottom, away from the window's ✕ */
+.toast.low { top: auto; bottom: calc(env(safe-area-inset-bottom) + 18px); }
+
+/* 2.5.1: the 귀환 button glows when the company has been held at a wall for a while and going home is open */
+.bub.call { box-shadow: 0 3px 0 #24170f, 0 0 0 2.5px #ffd36b, 0 0 14px rgba(255, 211, 107, .75); animation: breathe 2.2s ease-in-out infinite; }
+body.calm .bub.call { animation: none; }
+@media (prefers-reduced-motion: reduce) { .bub.call { animation: none; } }

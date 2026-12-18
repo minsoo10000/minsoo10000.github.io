@@ -54,7 +54,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const hud = await pg.evaluate(() => { const st = LGUI.G.st, g0 = st.gold; st.gold = 123456789; LGUI.G.dirty = true; return new Promise(res => setTimeout(() => { const kids = [...document.getElementById('hud').children].filter(e => e.offsetParent); const o = { right: Math.max(...kids.map(e => e.getBoundingClientRect().right)), goldH: document.getElementById('hGold').getBoundingClientRect().height, stage: document.getElementById('wpStage').offsetParent ? document.getElementById('wpStage').textContent : '' }; st.gold = g0; LGUI.G.dirty = true; res(o); }, 250)); });
     ok(hud.right <= 390 && hud.goldH < 40 && hud.stage === '1-1', 'phone top bar fits on one line and the stage shows above the hand: ' + JSON.stringify(hud));
   }
-  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 8), 'adventure starts at stage 1-1 with random lanterns');
+  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 9), 'adventure starts at stage 1-1 with random lanterns');
   ok(await pg.evaluate(() => GameAds.isPlaying()), 'the game tells the ads module that play is on');
   ok(await pg.$eval('#tip', e => e.classList.contains('on')), 'tutorial tip shows on first play');
   const T = await pg.evaluate(() => LGUI.G.r.T);
@@ -279,17 +279,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const p1 = await pg.evaluate(() => LGUI.prog());
   ok(p1.bestStage === 0 && p1.run && p1.run.at === 's1-2' && p1.run.chain && p1.run.chain.bag.length > 0, 'progress saved and the run carries on to 1-2');
   ok((await pg.$eval('#eNext', b => b.className)) === 'big' && (await text(pg, '#eNext')).includes('1-2'), 'big next-stage button');
+  ok(/다음 단계는 등불 심장 \d+개로 시작해요/.test(await text(pg, '#eText')), 'the stage-clear screen says how many hearts the next stage starts with');
   ok(await pg.evaluate(() => GameAds.log.length === 1 && GameAds.log[0].kind === 'next' && GameAds.log[0].playing === false), 'the one ad break request comes between stages, not during play');
   await click(pg, '#eNext'); await wait(250);
   ok(await pg.evaluate(() => LGUI.G.st.map === 's1-2' && LGUI.G.st.chain === 1 && LGUI.G.st.hand.length > 40 && LGUI.G.st.kup && Object.keys(LGUI.G.st.kup).length > 0), 'stage 1-2 starts with every lantern and upgrade carried over, ready in the hand');
 
   // lose: light shards, back to 1-1, the shop
-  await pg.evaluate(() => { LGUI.G.st.lives = 0; LGUI.G.st.wave = Math.max(1, LGUI.G.st.wave); });
+  await pg.evaluate(() => { LGUI.G.st.lives = 0; LGUI.G.st.wave = Math.max(3, LGUI.G.st.wave); });
   await wait(1500);
   ok((await text(pg, '#eTitle')) === '모험 끝', 'losing ends the adventure');
-  const p2 = await pg.evaluate(() => LGUI.prog());
-  ok(p2.shards === await pg.evaluate(() => LG.runShards(1)) && p2.shards > 0 && p2.run === null, 'light shards paid out and the next adventure starts again at 1-1');
-  ok((await text(pg, '#eText')).includes('빛 조각'), 'the loss screen shows the shards');
+  const p2 = await pg.evaluate(() => LGUI.prog()), lostWave = await pg.evaluate(() => LGUI.G.st.wave);
+  ok(p2.shards === await pg.evaluate(() => LG.runShards(1)) + lostWave && p2.shards > 0 && p2.run === null, 'light shards paid out (stages cleared + one per wave reached) and the next adventure starts again at 1-1');
+  ok((await text(pg, '#eText')).includes('빛 조각') && (await text(pg, '#eText')).includes('웨이브 ' + lostWave + '개 버틴 몫'), 'the loss screen shows the shards and the share from the waves held');
   ok(await pg.evaluate(() => GameAds.log.some(l => l.kind === 'death' && !l.playing) && GameAds.log.every(l => !l.playing)), 'every ad break request comes outside play');
   ok(await pg.$eval('#eNext', b => b.style.display !== 'none' && b.className === 'big') && await pg.$eval('#eRetry', b => b.style.display === 'none'), 'with too few shards to buy anything, the big button starts again');
   await click(pg, '#eMaps'); await wait(150);
@@ -345,12 +346,35 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click(pg, '#eMaps'); await wait(200);
   ok(/정원 장식 1개/.test(await text(pg, '#decoText')), 'the title counts one decoration');
   await pg.evaluate(() => { const p = LGUI.prog(); delete p.cleared['s1-10']; delete p.stars['s1-10']; p.bestStage = 0; }); // the checks below expect only 1-1 cleared
+  ok(await pg.evaluate(() => [...document.querySelectorAll('#title .mode b, #title .mode i')].every(e => !e.offsetParent || e.scrollWidth <= e.clientWidth + 1)), 'no title tile cuts its name or note');
+
+  // round 2 phone check: the boss's health is in the wave chip (not over the garden), top buttons are 40px,
+  // and the next-wave chips all fit on a phone
+  await pg.evaluate(() => { LGUI.startStage('s4-9', { n: 5, gold: 500, lives: 20, bag: [] }); LGUI.G.tut = -1; });
+  await wait(200);
+  await pg.evaluate(() => { const st = LGUI.G.st; st.wave = LG.totalWaves(st) - 2; LGUI.G.dirty = true; });
+  await wait(200);
+  ok(await pg.evaluate(() => { const l = document.getElementById('wpList'); return l.scrollWidth <= l.clientWidth + 1 && l.children.length >= 2; }), 'the next-wave chips fit on a phone screen (extra kinds fold into +N)');
+  ok(await pg.evaluate(() => ['bSpeed', 'bSound', 'bPause'].every(id => { const b = document.getElementById(id).getBoundingClientRect(); return b.width >= 40 && b.height >= 40; })), 'speed, sound and pause are at least 40px');
+  await pg.evaluate(() => { LGUI.startStage('s1-10', { n: 9, gold: 500, lives: 20, bag: [] }); LGUI.G.tut = -1; });
+  await wait(150);
+  await pg.evaluate(() => { const st = LGUI.G.st; st.wave = LG.totalWaves(st) - 1; st.queue.length = 0; st.enemies.length = 0; LG.callWave(st); });
+  for (let i = 0; i < 80 && !(await pg.evaluate(() => LGUI.G.st.enemies.some(e => LG.ENEMIES[e.type].boss))); i++) await wait(100);
+  await pg.evaluate(() => { LGUI.G.st.enemies.forEach(e => { if (LG.ENEMIES[e.type].boss) e.hp = e.maxHp * 0.5; }); });
+  await wait(200);
+  ok(await pg.$eval('#hWave', h => h.classList.contains('boss') && /50%/.test(h.textContent) && h.getBoundingClientRect().right <= document.getElementById('bSpeed').getBoundingClientRect().left), 'a boss shows its health in the wave chip above the garden: ' + await text(pg, '#hWave'));
+  await pg.evaluate(() => { LGUI.G.st.enemies.length = 0; LGUI.G.st.queue.length = 0; });
+  await wait(150);
+  ok(await pg.$eval('#hWave', h => !h.classList.contains('boss')), 'the wave chip goes back once the boss is gone');
+  await pg.evaluate(() => { LGUI.G.st.quit = 1; LGUI.G.st.result = 'lose'; LGUI.prog().run = null; LGUI.prog().shards = 0; });
+  await wait(300);
+  await click(pg, '#eMaps'); await wait(200);
 
   // today's map, a share code, a friend's code
   ok(await pg.$eval('#btnDaily', b => !b.disabled), "today's map opens after the first stage");
   await click(pg, '#btnDaily'); await wait(200);
   const dInfo = await pg.evaluate(() => ({ d: LGUI.G.st.daily, k: LG.dayKey(), r: LGUI.G.st.rules, m: LGUI.G.st.map }));
-  ok(dInfo.d === dInfo.k && dInfo.r === 8 && dInfo.m === 'g' + dInfo.k, "today's run is today's own map with random lanterns");
+  ok(dInfo.d === dInfo.k && dInfo.r === 9 && dInfo.m === 'g' + dInfo.k, "today's run is today's own map with random lanterns");
   await pg.evaluate(() => { const st = LGUI.G.st; st.gold = 9999; LG.summon(st); LG.summon(st); LG.callWave(st); });
   await wait(300);
   await pg.evaluate(() => { LGUI.G.st.lives = 0; }); await wait(1500);

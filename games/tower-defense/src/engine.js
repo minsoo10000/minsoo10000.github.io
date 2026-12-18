@@ -12,6 +12,8 @@
   // 6 = legends, myths and the first light: rare lanterns with a skill for the whole path (LG6).
   // 7 = lucky summons (LG7). 8 = the second summon of a run matches the first, so the first merge comes
   // in seconds, and now and then a summon is a sparkle (shiny) lantern, a look of its own to collect (LG8).
+  // 9 = 1-1's last waves are gentler and every adventure stage starts with at least half the lights.
+  //     Neither touches today's or this week's run, so those still make (and replay as) LG8 codes.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -947,6 +949,8 @@
     var mul = TUNE.hp * m.hpMul * (1 + (m.grow || TUNE.g1) * k + TUNE.g2 * k * k);
     if (st.endless) mul = m.hpMul * (1 + 0.09 * k + 0.0045 * k * k);
     // rules 2 campaign: +10% HP to balance tower combos (bot win rates stay near rules 1)
+    // rules 9: the very first stage (1-1) is gentler in its last waves, so a first-timer clears it
+    if (st.rules >= 9 && st.map === 0 && !st.endless && !st.daily && !st.week && k >= 5) mul *= FIRST_EASE;
     return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1) * (st.rules >= 4 ? (st.endless ? TUNE.r4end : TUNE.r4) * (1 + TUNE.r4g * k) : 1) * (st.rules >= 5 ? (st.endless ? TUNE.r5end : TUNE.r5) : 1);
   }
 
@@ -1010,6 +1014,7 @@
   // had. Losing ends the adventure; the next one starts again at 1-1 (stars and records stay).
   var CHAIN_GIFT = 60;           // gold every new stage adds to what you carried
   var CHAIN_HEAL = 5;            // lights back after a chapter boss
+  var FIRST_EASE = 0.7;          // rules 9: HP of 1-1's waves 6 on
   function chainHp(n, rules) { var a = rules >= 4 ? TUNE.c41 : TUNE.c1, b = rules >= 4 ? TUNE.c42 : TUNE.c2; return Math.round((1 + a * n + b * n * n) * 100) / 100; }
   // chain: { n: stages cleared in this adventure, gold, lives, bag: [{ t, l, s }], bonus: star gold every stage }
   function startChain(st, chain) {
@@ -1020,6 +1025,8 @@
       var mg = st.meta ? st.meta.gold : 0;
       st.gold = st.chain ? (chain.gold || 0) + CHAIN_GIFT + 5 * mg : st.gold + 20 * mg;
       st.lives = Math.max(1, Math.min(st.maxLives, chain.lives || st.maxLives));
+      // rules 9: every stage starts with at least half the garden's lights, so one leak at a low count can't end the next stage at once
+      if (st.rules >= 9) st.lives = Math.max(st.lives, Math.ceil(st.maxLives / 2));
       st.lives0 = st.lives;
       (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) { var h = { t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }; if (b.sh) h.sh = 1; st.hand.push(h); } });
       for (var k in (chain.kup || {})) if (TOWERS[k] && !TOWERS[k].special) st.kup[k] = Math.max(0, chain.kup[k] | 0);
@@ -1429,6 +1436,30 @@
     emit(st, { k: 'move', x: a.cx, y: a.cy });
     logMove(st, ['z', id, x, y]);
     return { ok: true, tower: a, swapped: !!b };
+  }
+  // Where a fresh summon lands on its own (the game places it for the player): the free tile whose reach
+  // covers the most path, so a player who never moves a lantern still has it working. Ties go to the
+  // earliest tile, top row first. Not a move itself: the game then calls place() with this tile, so
+  // replays and share codes stay exactly as before. Returns { x, y } or null when the garden is full.
+  var autoCov = {};
+  function autoTile(st, type, g) {
+    var geo = mapGeo(st.map), key = String(st.map), pts = autoCov[key];
+    if (!pts) {
+      pts = [];
+      geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.push(pathPos(p, d)); });
+      if (Object.keys(autoCov).length > 40) autoCov = {};
+      autoCov[key] = pts;
+    }
+    var r = 1.5;
+    try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range; } catch (e) { /* default reach */ }
+    var best = null, bv = -1, cx, cy, n, k, q;
+    for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
+      if (!isBuildable(st.map, x, y) || towerAt(st, x, y)) continue;
+      cx = x + 0.5; cy = y + 0.5; n = 0;
+      for (k = 0; k < pts.length; k++) { q = pts[k]; if ((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy) <= r * r) n++; }
+      if (n > bv) { bv = n; best = { x: x, y: y }; }
+    }
+    return best;
   }
   // merge two lanterns that are both still waiting in the hand: hand[i] joins hand[j]
   function canMergeHand(st, i, j) {
@@ -2184,7 +2215,7 @@
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
-    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, mergeResult: mergeResult, mergeTargets: mergeTargets,
+    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,

@@ -50,6 +50,8 @@
       'need.line': '{s} · 우리 힘 {p} / 필요한 힘 약 {n}',
       'need.hint': '동료를 키우거나 장비를 바꾸면 넘을 수 있어요',
       'need.home': '귀환해서 별빛을 받으면 훨씬 빨라져요',
+      'need.early': '앞 판에서 금화를 모아 키우면 넘을 수 있어요. 귀환은 {s}까지 가면 열려요',
+      'need.slow': '조금 긴 벽이에요. 켜 두거나 쉬다 와도 금화가 쌓여요. 귀환은 {s}까지 가면 열려요',
       'start.hint': '원정대가 알아서 싸워요. 금화가 모이면 큰 버튼을 눌러 주세요',
       'word.ember': '불씨', 'word.close': '닫기', 'word.nice': '좋아요', 'word.gold': '금화', 'word.star': '별빛',
       'stat.hp': '체력', 'stat.atk': '공격', 'stat.def': '방어', 'stat.spd': '공격 간격', 'stat.crit': '치명타', 'stat.skill': '기술 피해',
@@ -177,6 +179,8 @@
       'need.line': '{s} · our power {p} / needed about {n}',
       'need.hint': 'Level up or swap gear to get past it',
       'need.home': 'Going home for starlight makes this much faster',
+      'need.early': 'Gather gold on earlier stages and level up to pass. Going home opens once you reach {s}',
+      'need.slow': 'A long wall. Leave it running or take a break, the gold keeps coming. Going home opens at {s}',
       'start.hint': 'Your party fights on its own. When gold piles up, tap the big button',
       'word.ember': 'Embers', 'word.close': 'Close', 'word.nice': 'Nice!', 'word.gold': 'Gold', 'word.star': 'Starlight',
       'stat.hp': 'HP', 'stat.atk': 'ATK', 'stat.def': 'DEF', 'stat.spd': 'Swing time', 'stat.crit': 'Crit', 'stat.skill': 'Skill dmg',
@@ -287,9 +291,22 @@
   // ---------------------------------------------------------------- words
   function t(key, p) {
     var s = STR[cur][key]; if (s == null) s = STR.ko[key]; if (s == null) return key;
-    if (p) s = s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] != null ? String(p[k]) : m; });
+    if (p) {
+      // Korean particles follow the word put in: 모래가 / 새벽이, 보리와 / 해솔과 (2.5.1)
+      if (cur === 'ko' || STR[cur][key] == null) s = s.replace(/\{(\w+)\}(이|가|은|는|을|를|과|와)(?=[^가-힣]|의|$)/g, function (m, k, j) { return p[k] != null ? '{' + k + '}' + josa(String(p[k]), j) : m; });
+      s = s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] != null ? String(p[k]) : m; });
+    }
     return s;
   }
+  var JOSA = { '이': ['이', '가'], '가': ['이', '가'], '은': ['은', '는'], '는': ['은', '는'], '을': ['을', '를'], '를': ['을', '를'], '과': ['과', '와'], '와': ['과', '와'] };
+  // true when the word ends in a final consonant (받침); digits are read the Korean way; other letters keep the written particle
+  function batchim(w) {
+    w = String(w).replace(/[\s)\]'"!?.,·]+$/, ''); var c = w.charCodeAt(w.length - 1);
+    if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 !== 0;
+    if (c >= 48 && c <= 57) return '0136789'.indexOf(w.charAt(w.length - 1)) >= 0;
+    return null;
+  }
+  function josa(word, j) { var b = batchim(word), pair = JOSA[j]; return b == null || !pair ? j : pair[b ? 0 : 1]; }
   function nm(o) { if (!o) return ''; return cur === 'en' && o.en ? o.en : (o.name || ''); }
   function desc(o) { if (!o) return ''; return cur === 'en' && o.descEn != null ? o.descEn : (o.desc || ''); }
   function pd(h) { return cur === 'en' ? h.pdEn : h.pd; }
@@ -378,7 +395,7 @@
   }
   function quirk(h) { return cur === 'en' ? h.quirkEn : h.quirk; }
 
-  var api = { KEY: KEY, LANGS: LANGS, STR: STR, detect: detect, lang: lang, setLang: setLang, t: t, nm: nm, desc: desc, pd: pd, fmt: fmt, dur: dur,
+  var api = { KEY: KEY, LANGS: LANGS, STR: STR, detect: detect, lang: lang, setLang: setLang, t: t, josa: josa, nm: nm, desc: desc, pd: pd, fmt: fmt, dur: dur,
     floorName: floorName, itemName: itemName, itemLine: itemLine, meetText: meetText, campDesc: campDesc, milestoneText: milestoneText,
     synDesc: synDesc, synAll: synAll, synCond: synCond, skillName: skillName, sigName: sigName, sigDesc: sigDesc, rankMark: rankMark, quirk: quirk };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -558,6 +558,24 @@
       if (self.texts.length > 70) self.texts.shift();
       self.texts.push({ x: x, y: y, s: s, c: color, size: size || 0.32, life: 0.9, max: 0.9, vy: vy == null ? -0.9 : vy });
     }
+    // damage numbers: hits on the same shadow close together add up into one number that keeps rising,
+    // and a new number never starts on top of another one, so a crowd at the entrance stays readable
+    function dmgText(e) {
+      var k, t, near = 0;
+      for (k = self.texts.length - 1; k >= 0; k--) {
+        t = self.texts[k];
+        if (t.dm == null || t.max - t.life > 0.35) continue;
+        if (e.id != null && t.id === e.id) {
+          t.dm += e.dmg; t.s = String(Math.round(t.dm)); t.life = Math.min(t.max, t.life + 0.15);
+          if (t.dm >= 60) { t.c = '#ffd27a'; t.size = 0.38; }
+          return;
+        }
+        if (Math.abs(t.x - e.x) < 0.6 && Math.abs(t.y - (e.y - 0.3)) < 0.35 + near * 0.3) near++;
+      }
+      if (self.texts.length > 70) self.texts.shift();
+      var big = e.dmg >= 60;
+      self.texts.push({ x: e.x + (Math.random() - 0.5) * 0.3, y: e.y - 0.3 - Math.min(3, near) * 0.3, s: String(Math.round(e.dmg)), c: big ? '#ffd27a' : '#ffffff', size: big ? 0.38 : 0.28, life: 0.9, max: 0.9, vy: -0.9, dm: e.dmg, id: e.id });
+    }
     function burst(x, y, n, color, spd, size, life) {
       for (var i = 0; i < n; i++) {
         if (self.fx.length > 420) self.fx.shift();
@@ -575,7 +593,7 @@
             var col = e.kind === 'spark' ? '#ffb347' : e.kind === 'needle' ? '#fff7c0' : e.kind === 'beam' ? '#ffe066' : e.kind === 'hive' ? '#ffd84a' : e.kind === 'boom' ? '#ffcf8a' : '#ffffff';
             if (e.kind !== 'boom') burst(e.x, e.y, 3, col, 1.6, 0.045, 0.3);
             if (e.dmg >= 60 && e.kind !== 'beam') { ring(e.x, e.y, 0.55, '#ffffff', 0.18, 0.09); shake(1.5); sound && sound('crit'); }
-            if (self.showDamage && e.dmg >= 1) text(e.x + (Math.random() - 0.5) * 0.3, e.y - 0.3, String(Math.round(e.dmg)), e.dmg >= 60 ? '#ffd27a' : '#ffffff', e.dmg >= 60 ? 0.38 : 0.28);
+            if (self.showDamage && e.dmg >= 1) dmgText(e);
             break;
           case 'kill':
             burst(e.x, e.y, e.boss ? 40 : 10, '#3a2050', e.boss ? 3.5 : 2.2, e.boss ? 0.12 : 0.07, 0.6);
@@ -1002,17 +1020,6 @@
       if (self.white > 0) {
         ctx.fillStyle = 'rgba(255,255,255,' + self.white * 0.6 + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20);
         self.white = Math.max(0, self.white - dt * 1.5);
-      }
-      // boss health bar
-      var boss = null;
-      st.enemies.forEach(function (e) { if (LG.ENEMIES[e.type].boss && (!boss || e.maxHp > boss.maxHp)) boss = e; });
-      if (boss) {
-        var bw = LG.COLS * T * 0.7, bx = (LG.COLS * T - bw) / 2, by = T * 0.22, bh = Math.max(6, T * 0.2);
-        ctx.fillStyle = 'rgba(0,0,0,0.55)'; rrect(ctx, bx - 3, by - 3, bw + 6, bh + 6, bh); ctx.fill();
-        ctx.fillStyle = '#c9a2ff'; rrect(ctx, bx, by, Math.max(bh, bw * boss.hp / boss.maxHp), bh, bh / 2); ctx.fill();
-        ctx.font = '800 ' + Math.round(T * 0.26) + 'px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
-        ctx.fillText((root.LGI ? root.LGI.enemy(boss.type).name : LG.ENEMIES[boss.type].name) + ' ' + Math.ceil(boss.hp / boss.maxHp * 100) + '%', LG.COLS * T / 2, by + bh + 4);
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     };

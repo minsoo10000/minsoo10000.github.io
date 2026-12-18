@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const T = require('../src/engine.js'), B = require('./bot.js');
-const out = path.join(__dirname, '..', 'tests', 'fixtures', 'ek6-codes.json');
+const out = path.join(__dirname, '..', 'tests', 'fixtures', 'ek7-codes.json');
 if (fs.existsSync(out)) { console.error('fixtures exist; delete the file first if the rules changed on purpose'); process.exit(1); }
 const keys = ['F12345.s1h0.k.-', 'F777.s13h1.m.h2d1', 'D20261218', 'F4242.s16h0.l.h3d3x2'];
 const codes = keys.map((k, i) => { const st = B.play(k, { sharp: i === 1 }); return { key: k, score: st.score, wave: st.waveClear, won: st.won, code: T.shareCode(st) }; });

@@ -291,4 +291,37 @@ test('2.4.1 layout: the scene fills tall phones (no big gap under the button) an
   ok(w >= 320, 'width');
 }));
 
+test('2.5.1 phone check: toast clear of the ✕, right particles, help at the first wall, 귀환 glows, star band and map button fit', () => {
+  closeAllNow(); const dd = d(), G = U.G(), L = win.IAL;
+  // 1. a toast never blocks a tap, and with a window open it moves to the bottom, away from the ✕
+  ok(/pointer-events:\s*none/.test(rule('.toast')), 'toast must let taps through');
+  const low = rule('.toast.low'); ok(/top:\s*auto/.test(low) && /bottom:/.test(low), 'low toast sits at the bottom');
+  doc.querySelector('[data-sheet="map"]').click(); flush(); U._toast('hello', 1000); ok($('toast').classList.contains('low'), 'toast goes low while the map is open');
+  closeAllNow(); U._toast('hello', 1000); ok(!$('toast').classList.contains('low'), 'back to the top with nothing open');
+  // 2. Korean particles follow the name: 모래가, 새벽이
+  L.setLang('ko'); ok(L.t('join.title', { name: '모래' }) === '모래가 합류했어요!', L.t('join.title', { name: '모래' })); ok(L.t('join.title', { name: '새벽' }) === '새벽이 합류했어요!', 'batchim name');
+  Object.keys(IA.HERO).forEach(id => { const n = L.nm(IA.HERO[id]), s = L.t('join.title', { name: n }); ok(s.indexOf(n + L.josa(n, '이')) === 0, s); });
+  // 3. stuck at 1-10 before going home opens: the hint says how to pass and that going home opens at 2-10; later, after a long stall, it says so kindly
+  const keep = { runBest: dd.runBest, cur: G.b.n, mode: G.b.mode }; let clock = 1e12; IA.setClock(() => clock);
+  dd.runBest = 10; G.stuck = 10; G.b.mode = 'farm'; G.b.n = 9; const np0 = IA.needPower; IA.needPower = () => IA.power(dd) * 3;
+  U._hud(); let h = $('needHint').textContent; ok(h.indexOf(IA.stageCode(IA.RETURN_AT)) >= 0 && h.indexOf('금화') >= 0, 'early wall hint: ' + h);
+  clock += 200e3; U._hud(); h = $('needHint').textContent; ok(h.indexOf('쉬다') >= 0 && h.indexOf(IA.stageCode(IA.RETURN_AT)) >= 0, 'long stall hint: ' + h);
+  // once going home is open and the company stays held for a minute, the hint points home and the 귀환 button glows
+  dd.runBest = 25; G.stuck = 30; U._hud(); U._dots(); const bub = doc.querySelector('.dock [data-sheet="home"] .bub');
+  ok(!bub.classList.contains('call'), 'no glow at first');
+  clock += 61e3; U._hud(); U._dots(); ok(bub.classList.contains('call'), '귀환 glows after a minute'); ok(/귀환/.test($('needHint').textContent), 'hint points home: ' + $('needHint').textContent);
+  ok(/animation:\s*breathe/.test(rule('.bub.call')) && /#ffd36b/.test(rule('.bub.call')), 'glow style');
+  G.stuck = 0; U._hud(); U._dots(); ok(!bub.classList.contains('call'), 'glow goes away once through');
+  IA.needPower = np0; IA.setClock(null); dd.runBest = keep.runBest; G.b.mode = keep.mode; G.b.n = keep.cur;
+  // 4. the big star band is its own class, not the full-width .big button style that pushed it off the screen
+  const id = Object.keys(dd.heroes)[1]; U._showJoin(id); const band = $('joinBody').querySelector('.stars.starBig');
+  ok(band && !band.classList.contains('big'), 'star band uses starBig'); ok(/max-width:\s*100%/.test(rule('.stars.starBig')) && !/width:\s*100%/.test(rule('.stars.starBig').replace(/max-width:\s*100%/, '')), 'band stays inside');
+  closeAllNow();
+  // 5. the sticky top row sticks where it already sits (offset = its own negative margin), so it never covers the first row (the map auto button)
+  const head = rule('.sheetHead'), mt = (decl(head, 'margin') || '').split(/\s+/)[0];
+  ok(decl(head, 'top') === mt && mt === '-14px', 'sticky offset ' + decl(head, 'top') + ' vs margin ' + mt);
+  ok(/padding:\s*14px/.test(rule('.sheet')), 'sheet padding the head offset is built on');
+  const pad = +((decl(head, 'padding') || '').split(/\s+/)[0] || '0').replace('px', ''); ok(pad - 14 >= 8, 'room above the ✕ when stuck: ' + (pad - 14));
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

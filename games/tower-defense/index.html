@@ -438,6 +438,28 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .decoNew canvas { flex: none; }
 
 #board.dragging { cursor: grabbing; }
+
+/* round 2 phone check */
+/* title tiles: a long name or note wraps onto a second line instead of being cut ("오늘의 지도", "1-1을 지키면 열려요") */
+.mode b, .mode i { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; text-align: center; line-height: 1.2; overflow: visible; text-overflow: clip; }
+.mode b { font-size: 12px; }
+.mode i { font-size: 10.5px; }
+/* top buttons at least 40px to tap, and the boss's health in the wave chip (not over the garden) */
+@media (max-width: 470px) { #hud .iconbtn { width: 40px; height: 40px; } }
+@media (max-width: 350px) { #hud .iconbtn { width: 36px; height: 36px; } }
+#hWave.boss { background: linear-gradient(90deg, rgba(201, 162, 255, .55) var(--bp, 100%), rgba(0, 0, 0, .35) var(--bp, 100%)); border-color: rgba(201, 162, 255, .7); color: #fff; max-width: 132px; }
+#hWave.boss span { overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+/* "N번 뒤 ★2 보장" readable */
+.summon i { font-size: 11.5px; opacity: .85; }
+/* next-wave preview: smaller chips on a phone; what still doesn't fit folds into a "+N" chip (ui.js fitPreview) */
+@media (max-width: 470px) {
+  .ph { gap: 6px; }
+  .ph .preview { gap: 4px; }
+  .ph .preview .foe { padding: 2px 6px 2px 2px; font-size: 13px; gap: 2px; }
+  .ph .preview .foe canvas { width: 24px; height: 24px; }
+  .ph .preview .foe.twist { padding: 2px 8px; font-size: 12px; }
+}
+.foe.more { padding: 3px 9px; font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -627,6 +649,8 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   // 6 = legends, myths and the first light: rare lanterns with a skill for the whole path (LG6).
   // 7 = lucky summons (LG7). 8 = the second summon of a run matches the first, so the first merge comes
   // in seconds, and now and then a summon is a sparkle (shiny) lantern, a look of its own to collect (LG8).
+  // 9 = 1-1's last waves are gentler and every adventure stage starts with at least half the lights.
+  //     Neither touches today's or this week's run, so those still make (and replay as) LG8 codes.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -1562,6 +1586,8 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     var mul = TUNE.hp * m.hpMul * (1 + (m.grow || TUNE.g1) * k + TUNE.g2 * k * k);
     if (st.endless) mul = m.hpMul * (1 + 0.09 * k + 0.0045 * k * k);
     // rules 2 campaign: +10% HP to balance tower combos (bot win rates stay near rules 1)
+    // rules 9: the very first stage (1-1) is gentler in its last waves, so a first-timer clears it
+    if (st.rules >= 9 && st.map === 0 && !st.endless && !st.daily && !st.week && k >= 5) mul *= FIRST_EASE;
     return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1) * (st.rules >= 4 ? (st.endless ? TUNE.r4end : TUNE.r4) * (1 + TUNE.r4g * k) : 1) * (st.rules >= 5 ? (st.endless ? TUNE.r5end : TUNE.r5) : 1);
   }
 
@@ -1625,6 +1651,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   // had. Losing ends the adventure; the next one starts again at 1-1 (stars and records stay).
   var CHAIN_GIFT = 60;           // gold every new stage adds to what you carried
   var CHAIN_HEAL = 5;            // lights back after a chapter boss
+  var FIRST_EASE = 0.7;          // rules 9: HP of 1-1's waves 6 on
   function chainHp(n, rules) { var a = rules >= 4 ? TUNE.c41 : TUNE.c1, b = rules >= 4 ? TUNE.c42 : TUNE.c2; return Math.round((1 + a * n + b * n * n) * 100) / 100; }
   // chain: { n: stages cleared in this adventure, gold, lives, bag: [{ t, l, s }], bonus: star gold every stage }
   function startChain(st, chain) {
@@ -1635,6 +1662,8 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       var mg = st.meta ? st.meta.gold : 0;
       st.gold = st.chain ? (chain.gold || 0) + CHAIN_GIFT + 5 * mg : st.gold + 20 * mg;
       st.lives = Math.max(1, Math.min(st.maxLives, chain.lives || st.maxLives));
+      // rules 9: every stage starts with at least half the garden's lights, so one leak at a low count can't end the next stage at once
+      if (st.rules >= 9) st.lives = Math.max(st.lives, Math.ceil(st.maxLives / 2));
       st.lives0 = st.lives;
       (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) { var h = { t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }; if (b.sh) h.sh = 1; st.hand.push(h); } });
       for (var k in (chain.kup || {})) if (TOWERS[k] && !TOWERS[k].special) st.kup[k] = Math.max(0, chain.kup[k] | 0);
@@ -2044,6 +2073,30 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     emit(st, { k: 'move', x: a.cx, y: a.cy });
     logMove(st, ['z', id, x, y]);
     return { ok: true, tower: a, swapped: !!b };
+  }
+  // Where a fresh summon lands on its own (the game places it for the player): the free tile whose reach
+  // covers the most path, so a player who never moves a lantern still has it working. Ties go to the
+  // earliest tile, top row first. Not a move itself: the game then calls place() with this tile, so
+  // replays and share codes stay exactly as before. Returns { x, y } or null when the garden is full.
+  var autoCov = {};
+  function autoTile(st, type, g) {
+    var geo = mapGeo(st.map), key = String(st.map), pts = autoCov[key];
+    if (!pts) {
+      pts = [];
+      geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.push(pathPos(p, d)); });
+      if (Object.keys(autoCov).length > 40) autoCov = {};
+      autoCov[key] = pts;
+    }
+    var r = 1.5;
+    try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range; } catch (e) { /* default reach */ }
+    var best = null, bv = -1, cx, cy, n, k, q;
+    for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
+      if (!isBuildable(st.map, x, y) || towerAt(st, x, y)) continue;
+      cx = x + 0.5; cy = y + 0.5; n = 0;
+      for (k = 0; k < pts.length; k++) { q = pts[k]; if ((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy) <= r * r) n++; }
+      if (n > bv) { bv = n; best = { x: x, y: y }; }
+    }
+    return best;
   }
   // merge two lanterns that are both still waiting in the hand: hand[i] joins hand[j]
   function canMergeHand(st, i, j) {
@@ -2799,7 +2852,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
-    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, mergeResult: mergeResult, mergeTargets: mergeTargets,
+    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
@@ -2880,11 +2933,11 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       'leg.f.cd': '{a}→{b}초마다', 'leg.f.chain': '번개 {a}→{b}마리', 'leg.f.echo': '빛 {a}→{b}번', 'leg.f.slowT': '멈춤 {a}→{b}초', 'leg.f.push': '밀기 {a}→{b}칸',
       'leg.chance': '전설 {p}%', 'leg.near': '{name} 재료 {a}/2',
       'guide.legends': '전설 등불 {a} / {b}', 'guide.legendHow': '★4 이상인 두 특별 등불을 겹치면 전설이 돼요. 전설 둘은 신화로, 신화 둘은 태초의 빛으로. 전설은 저마다 길 전체를 흔드는 스킬이 있고, 스킬 강화에는 끝이 없어요.',
-      'wave.n': '웨이브 {n}', 'wave.clear': '웨이브 {n} 클리어', 'wave.gold': '+{n} 골드', 'wave.boss': '큰 그림자가 다가와요!', 'wave.next': '다음: 웨이브 {n}', 'wave.of': ' / {n}', 'wave.last': '마지막 웨이브예요', 'wave.lastHint': '남은 그림자를 모두 막으면 승리!', 'wave.newFoe': '새 적이 와요: {list}', 'wave.mini': '중간 보스 웨이브', 'wave.bigBoss': '보스 웨이브', 'wave.bossIn': '{name} 등장!', 'wave.tagMini': '중간 보스', 'wave.tagBoss': '보스',
+      'wave.n': '웨이브 {n}', 'wave.clear': '웨이브 {n} 클리어', 'wave.gold': '+{n} 골드', 'wave.boss': '큰 그림자가 다가와요!', 'wave.next': '다음: 웨이브 {n}', 'wave.of': ' / {n}', 'wave.nextShort': '다음 {n}', 'wave.moreFoes': '그림자 {n}종류 더 보기', 'wave.last': '마지막 웨이브예요', 'wave.lastHint': '남은 그림자를 모두 막으면 승리!', 'wave.newFoe': '새 적이 와요: {list}', 'wave.mini': '중간 보스 웨이브', 'wave.bigBoss': '보스 웨이브', 'wave.bossIn': '{name} 등장!', 'wave.tagMini': '중간 보스', 'wave.tagBoss': '보스',
       'wave.friend': '친구 기록을 넘는 웨이브!', 'wave.daily': '오늘의 도전', 'wave.weekly': '이번 주 규칙', 'wave.endless': '끝없는 밤',
       'combo.found': '새 짝꿍 발견!', 'combo.any': '짝꿍!', 'streak': '{n}연속!', 'praise.near': '아슬아슬!', 'praise.spot': '명당!', 'praise.spotTag': '명당', 'game.multi': '×{n}', 'early': '일찍 불러서 +{n} 골드',
-      'end.stageWin': '{s} 지켰어요!', 'end.next': '다음 단계 {s}', 'end.carry': '등불·골드·강화가 그대로 이어져요',
-      'end.runOver': '모험 끝', 'end.reached': '{s}까지 갔어요', 'end.shards': '빛 조각 +{n}', 'end.newBest': '새 최고 기록!',
+      'end.stageWin': '{s} 지켰어요!', 'end.next': '다음 단계 {s}', 'end.carry': '등불·골드·강화가 그대로 이어져요', 'end.nextLives': '다음 단계는 등불 심장 {n}개로 시작해요',
+      'end.runOver': '모험 끝', 'end.reached': '{s}까지 갔어요', 'end.shards': '빛 조각 +{n}', 'end.shardWaves': '(웨이브 {n}개 버틴 몫 포함)', 'end.newBest': '새 최고 기록!',
       'end.again': '다시 모험', 'end.toShop': '영구 강화하러 가기', 'end.toTitle': '처음 화면', 'end.share': '기록 공유하기', 'end.retry': '다시 하기',
       'end.chapter': '챕터 {c} 모두 지킴!', 'end.treasure': '보물 하나를 골라요',
       'tr.gold': '골드 +{n}', 'tr.heal': '등불 심장 모두 회복', 'tr.lantern': '★2 등불 2개',
@@ -2981,11 +3034,11 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       'leg.f.cd': 'every {a}→{b}s', 'leg.f.chain': 'lightning {a}→{b}', 'leg.f.echo': 'light {a}→{b} bursts', 'leg.f.slowT': 'stop {a}→{b}s', 'leg.f.push': 'push {a}→{b} tiles',
       'leg.chance': 'Legend {p}%', 'leg.near': '{name} parts {a}/2',
       'guide.legends': 'Legendary lanterns {a} / {b}', 'guide.legendHow': 'Overlap two special lanterns at ★4 or more to make a legend. Two legends make a myth, two myths the first light. Every legend has a skill that shakes the whole path, and its skill upgrades never end.',
-      'wave.n': 'Wave {n}', 'wave.clear': 'Wave {n} cleared', 'wave.gold': '+{n} gold', 'wave.boss': 'A big shadow is coming!', 'wave.next': 'Next: wave {n}', 'wave.of': ' / {n}', 'wave.last': 'This is the final wave', 'wave.lastHint': 'Stop every last shadow to win!', 'wave.newFoe': 'New shadows: {list}', 'wave.mini': 'Mini boss wave', 'wave.bigBoss': 'Boss wave', 'wave.bossIn': '{name} is here!', 'wave.tagMini': 'Mini boss', 'wave.tagBoss': 'Boss',
+      'wave.n': 'Wave {n}', 'wave.clear': 'Wave {n} cleared', 'wave.gold': '+{n} gold', 'wave.boss': 'A big shadow is coming!', 'wave.next': 'Next: wave {n}', 'wave.of': ' / {n}', 'wave.nextShort': 'Next {n}', 'wave.moreFoes': 'Show {n} more kinds of shadow', 'wave.last': 'This is the final wave', 'wave.lastHint': 'Stop every last shadow to win!', 'wave.newFoe': 'New shadows: {list}', 'wave.mini': 'Mini boss wave', 'wave.bigBoss': 'Boss wave', 'wave.bossIn': '{name} is here!', 'wave.tagMini': 'Mini boss', 'wave.tagBoss': 'Boss',
       'wave.friend': 'This wave beats your friend!', 'wave.daily': 'Daily Challenge', 'wave.weekly': 'Weekly Rule', 'wave.endless': 'Endless Night',
       'combo.found': 'New buddy pair!', 'combo.any': 'Buddies!', 'streak': '{n} in a row!', 'praise.near': 'Close call!', 'praise.spot': 'Best spot!', 'praise.spotTag': 'Best spot', 'game.multi': '×{n}', 'early': 'Called early: +{n} gold',
-      'end.stageWin': 'Stage {s} saved!', 'end.next': 'Next stage {s}', 'end.carry': 'Your lanterns, gold and upgrades come along',
-      'end.runOver': 'Adventure over', 'end.reached': 'You reached {s}', 'end.shards': '+{n} light shards', 'end.newBest': 'New best!',
+      'end.stageWin': 'Stage {s} saved!', 'end.next': 'Next stage {s}', 'end.carry': 'Your lanterns, gold and upgrades come along', 'end.nextLives': 'The next stage starts with {n} heart lights',
+      'end.runOver': 'Adventure over', 'end.reached': 'You reached {s}', 'end.shards': '+{n} light shards', 'end.shardWaves': '(includes {n} for the waves you held)', 'end.newBest': 'New best!',
       'end.again': 'New Adventure', 'end.toShop': 'Spend shards', 'end.toTitle': 'Home', 'end.share': 'Share result', 'end.retry': 'Play again',
       'end.chapter': 'Chapter {c} complete!', 'end.treasure': 'Pick a treasure',
       'tr.gold': '+{n} gold', 'tr.heal': 'Refill all heart lights', 'tr.lantern': 'Two ★2 lanterns',
@@ -3965,6 +4018,24 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       if (self.texts.length > 70) self.texts.shift();
       self.texts.push({ x: x, y: y, s: s, c: color, size: size || 0.32, life: 0.9, max: 0.9, vy: vy == null ? -0.9 : vy });
     }
+    // damage numbers: hits on the same shadow close together add up into one number that keeps rising,
+    // and a new number never starts on top of another one, so a crowd at the entrance stays readable
+    function dmgText(e) {
+      var k, t, near = 0;
+      for (k = self.texts.length - 1; k >= 0; k--) {
+        t = self.texts[k];
+        if (t.dm == null || t.max - t.life > 0.35) continue;
+        if (e.id != null && t.id === e.id) {
+          t.dm += e.dmg; t.s = String(Math.round(t.dm)); t.life = Math.min(t.max, t.life + 0.15);
+          if (t.dm >= 60) { t.c = '#ffd27a'; t.size = 0.38; }
+          return;
+        }
+        if (Math.abs(t.x - e.x) < 0.6 && Math.abs(t.y - (e.y - 0.3)) < 0.35 + near * 0.3) near++;
+      }
+      if (self.texts.length > 70) self.texts.shift();
+      var big = e.dmg >= 60;
+      self.texts.push({ x: e.x + (Math.random() - 0.5) * 0.3, y: e.y - 0.3 - Math.min(3, near) * 0.3, s: String(Math.round(e.dmg)), c: big ? '#ffd27a' : '#ffffff', size: big ? 0.38 : 0.28, life: 0.9, max: 0.9, vy: -0.9, dm: e.dmg, id: e.id });
+    }
     function burst(x, y, n, color, spd, size, life) {
       for (var i = 0; i < n; i++) {
         if (self.fx.length > 420) self.fx.shift();
@@ -3982,7 +4053,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
             var col = e.kind === 'spark' ? '#ffb347' : e.kind === 'needle' ? '#fff7c0' : e.kind === 'beam' ? '#ffe066' : e.kind === 'hive' ? '#ffd84a' : e.kind === 'boom' ? '#ffcf8a' : '#ffffff';
             if (e.kind !== 'boom') burst(e.x, e.y, 3, col, 1.6, 0.045, 0.3);
             if (e.dmg >= 60 && e.kind !== 'beam') { ring(e.x, e.y, 0.55, '#ffffff', 0.18, 0.09); shake(1.5); sound && sound('crit'); }
-            if (self.showDamage && e.dmg >= 1) text(e.x + (Math.random() - 0.5) * 0.3, e.y - 0.3, String(Math.round(e.dmg)), e.dmg >= 60 ? '#ffd27a' : '#ffffff', e.dmg >= 60 ? 0.38 : 0.28);
+            if (self.showDamage && e.dmg >= 1) dmgText(e);
             break;
           case 'kill':
             burst(e.x, e.y, e.boss ? 40 : 10, '#3a2050', e.boss ? 3.5 : 2.2, e.boss ? 0.12 : 0.07, 0.6);
@@ -4410,17 +4481,6 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
         ctx.fillStyle = 'rgba(255,255,255,' + self.white * 0.6 + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20);
         self.white = Math.max(0, self.white - dt * 1.5);
       }
-      // boss health bar
-      var boss = null;
-      st.enemies.forEach(function (e) { if (LG.ENEMIES[e.type].boss && (!boss || e.maxHp > boss.maxHp)) boss = e; });
-      if (boss) {
-        var bw = LG.COLS * T * 0.7, bx = (LG.COLS * T - bw) / 2, by = T * 0.22, bh = Math.max(6, T * 0.2);
-        ctx.fillStyle = 'rgba(0,0,0,0.55)'; rrect(ctx, bx - 3, by - 3, bw + 6, bh + 6, bh); ctx.fill();
-        ctx.fillStyle = '#c9a2ff'; rrect(ctx, bx, by, Math.max(bh, bw * boss.hp / boss.maxHp), bh, bh / 2); ctx.fill();
-        ctx.font = '800 ' + Math.round(T * 0.26) + 'px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
-        ctx.fillText((root.LGI ? root.LGI.enemy(boss.type).name : LG.ENEMIES[boss.type].name) + ' ' + Math.ceil(boss.hp / boss.maxHp * 100) + '%', LG.COLS * T / 2, by + bh + 4);
-      }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     };
     return self;
@@ -4661,7 +4721,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   var $ = function (id) { return doc.getElementById(id); };
   var t = I.t, N = function (n) { return I.num(n); };
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
-  var RULES = 8;
+  var RULES = 9;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -5362,7 +5422,17 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     if (st.lives !== G.lastLives) { G.lastLives = st.lives; $('hLives').lastChild.textContent = N(st.lives); }
     var tw = LG.totalWaves(st);
     var wtxt = st.endless ? N(st.wave) : st.wave + '/' + tw;
-    if ($('hWave').lastChild.textContent !== wtxt) $('hWave').lastChild.textContent = wtxt;
+    // a boss's health shows in the wave chip above the garden, so it never covers a row of lanterns
+    var boss = null;
+    st.enemies.forEach(function (e) { if (LG.ENEMIES[e.type].boss && (!boss || e.maxHp > boss.maxHp)) boss = e; });
+    var hw = $('hWave');
+    if (boss) {
+      var bp = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+      wtxt = I.enemy(boss.type).name + ' ' + Math.ceil(bp * 100) + '%';
+      hw.style.setProperty('--bp', (bp * 100).toFixed(1) + '%');
+    }
+    if (hw.classList.contains('boss') !== !!boss) hw.classList.toggle('boss', !!boss);
+    if (hw.lastChild.textContent !== wtxt) hw.lastChild.textContent = wtxt;
     var q = st.queue.length > 0 ? 1 : 0;
     if (q !== G.lastWave) { G.lastWave = q; G.dirty = true; }
     for (var k in G.eggs) if (Date.now() - G.eggs[k].at > 800) { delete G.eggs[k]; G.dirty = true; G.handKey = ''; }
@@ -5407,7 +5477,10 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
           chip.onclick = function () { var d = I.enemy(g.type); toast(d.name + ' · ' + t('guide.hp', { n: N(g.hp) }) + (g.armor ? ' · ' + t('guide.armor', { n: g.armor }) : '') + ' · ' + d.desc); };
           list.appendChild(chip);
         });
-        $('wpLabel').textContent = t('wave.next', { n: N(n) }) + (st.endless ? '' : t('wave.of', { n: tw }));
+        // phones: a shorter label ("다음 7/10"), and chips that would run off the screen fold into one "+N" chip
+        var narrow = root.matchMedia && root.matchMedia('(max-width: 470px)').matches;
+        $('wpLabel').textContent = narrow ? t('wave.nextShort', { n: N(n) }) + (st.endless ? '' : '/' + tw) : t('wave.next', { n: N(n) }) + (st.endless ? '' : t('wave.of', { n: tw }));
+        fitPreview(list, pv);
         news = news.filter(function (x) { return x !== 'blot'; });
         if (news.length) {
           toastLater(t('wave.newFoe', { list: news.map(function (x) { return I.enemy(x).name; }).join(', ') }));
@@ -5624,10 +5697,9 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     if (!r.ok) { if (r.err === 'gold') toast(t('game.gold')); return; }
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (x) { /* */ }
     // Use ordinary placement actions so existing deterministic replay rules stay unchanged.
-    var placed = null, hi = st.hand.length - 1;
-    for (var y = 0; y < LG.ROWS && !placed; y++) for (var x = 0; x < LG.COLS; x++) {
-      if (LG.isBuildable(st.map, x, y) && !LG.towerAt(st, x, y)) { placed = LG.place(st, hi, x, y); break; }
-    }
+    // it lands on the free tile that reaches the most path (not simply the top-left one), so it defends at once
+    var placed = null, hi = st.hand.length - 1, at = LG.autoTile(st, st.hand[hi].t, st.hand[hi].g);
+    if (at) placed = LG.place(st, hi, at.x, at.y);
     if (placed && placed.ok) {
       G.hand = -1;
       if (G.tut === 0) { G.tut = 2; G.tm = twinNext(st) ? 1 : 0; showTip(); }
@@ -5896,6 +5968,19 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
     if (r.topLeak) out.push('<span class="small">' + (r.topLeak === 'moth' ? t('end.tip.air') : r.topLeak === 'shell' ? t('end.tip.armor') : t('end.tip.ground')) + '</span>');
     return out.join('<br>');
   }
+  function fitPreview(list, pv) {
+    if (!list.clientWidth || list.scrollWidth <= list.clientWidth + 1) return;
+    var chips = [].slice.call(list.querySelectorAll('.foe:not(.twist)')), hidden = [];
+    var more = el('button', 'foe more', '');
+    list.appendChild(more);
+    while (chips.length > 1 && list.scrollWidth > list.clientWidth + 1) {
+      var c = chips.pop(); hidden.unshift(pv[chips.length]); c.remove();
+      more.textContent = '+' + hidden.length;
+    }
+    if (!hidden.length) { more.remove(); return; }
+    more.setAttribute('aria-label', t('wave.moreFoes', { n: hidden.length }));
+    more.onclick = function () { toast(hidden.map(function (g) { return I.enemy(g.type).name + ' ×' + g.count; }).join(' · ')); };
+  }
   function endButtons(list) {
     // list: [[id, label, big]]
     ['eNext', 'eRetry', 'eMaps'].forEach(function (id) { $(id).style.display = 'none'; });
@@ -5928,7 +6013,9 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       saveProg();
       $('eTitle').textContent = t('end.stageWin', { s: stageText(id) });
       $('eStars').innerHTML = [0, 1, 2].map(function (k) { return '<span class="' + (k < s ? '' : 'off') + '" style="animation-delay:' + (0.15 + k * 0.2) + 's">★</span>'; }).join('');
-      $('eText').innerHTML = t('end.carry') + (newBest ? '<br><b>' + t('end.newBest') + '</b>' : '');
+      // the hearts the next stage starts with (rules 9 tops them up to half), so a low count is never a surprise
+      var nextLives = Math.min(st.maxLives, st.rules >= 9 ? Math.max(chain.lives, Math.ceil(st.maxLives / 2)) : chain.lives);
+      $('eText').innerHTML = t('end.carry') + (next ? '<br><span id="eNextLives">' + t('end.nextLives', { n: '<b>' + N(nextLives) + '</b>' }) + '</span>' : '') + (newBest ? '<br><b>' + t('end.newBest') + '</b>' : '');
       if (so && so.n === LG.STAGE_N) {
         $('eUnlock').innerHTML = '<p class="tag" style="margin:4px 0 0">' + t('end.chapter', { c: N(so.chapter) }) + '</p>';
         if (deco1 > deco0) {
@@ -5946,13 +6033,14 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       sfx('win');
     } else {
       // the adventure ends: light shards for how far it got, then back to 1-1 next time
-      var cleared = st.chain || 0, sh = LG.runShards(cleared);
+      // plus one shard for every wave reached on the stage it ended on, so even a first loss at 1-1 leaves something to spend
+      var cleared = st.chain || 0, waveSh = Math.max(0, st.wave | 0), sh = LG.runShards(cleared) + waveSh;
       if (st.sea && (st.sea.stat === 'xp' || st.sea.stat === 'drops')) sh = Math.round(sh * st.sea.mult);
       noteSeason(st);
       prog.shards += sh; prog.run = null; prog.runs = (prog.runs || 0) + 1;
       saveProg();
       $('eTitle').textContent = t('end.runOver');
-      $('eText').innerHTML = t('end.reached', { s: '<b>' + stageText(st.map) + '</b>' }) + '<br><span class="shardline"><svg><use href="#i-shard"/></svg>' + t('end.shards', { n: N(sh) }) + '</span>' + (st.quit ? '' : '<br>' + lossHtml(st));
+      $('eText').innerHTML = t('end.reached', { s: '<b>' + stageText(st.map) + '</b>' }) + '<br><span class="shardline"><svg><use href="#i-shard"/></svg>' + t('end.shards', { n: N(sh) }) + (waveSh ? ' <span class="small">' + esc(t('end.shardWaves', { n: N(waveSh) })) + '</span>' : '') + '</span>' + (st.quit ? '' : '<br>' + lossHtml(st));
       var canBuy = LG.META_KEYS.some(function (k) { return prog.shards >= LG.metaCost(prog.meta[k] || 0); });
       endButtons(canBuy ? [['eRetry', t('end.toShop'), true], ['eNext', t('end.again')], ['eMaps', t('end.toTitle')]] : [['eNext', t('end.again'), true], ['eMaps', t('end.toTitle')]]);
       G.after = canBuy ? 'death-shop' : 'death';
@@ -5972,7 +6060,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
       b.onclick = function () {
         var ch = prog.run.chain;
         if (o[0] === 'gold') ch.gold += gold;
-        else if (o[0] === 'heal') ch.lives = 1e9;
+        else if (o[0] === 'heal') { ch.lives = 1e9; var nl = $('eNextLives'); if (nl && G.st) nl.innerHTML = t('end.nextLives', { n: '<b>' + N(G.st.maxLives) + '</b>' }); }
         else { var pool = LG.TOWER_ORDER.filter(function (k) { return !LG.TOWERS[k].special; }); for (var i = 0; i < 2; i++) ch.bag.push({ t: pool[Math.floor(Math.random() * pool.length)], g: 2, s: 80 }); }
         saveProg(); sfx('upgrade');
         box.innerHTML = '<p class="tag" style="margin:0">✓ ' + esc(o[1]) + '</p>';

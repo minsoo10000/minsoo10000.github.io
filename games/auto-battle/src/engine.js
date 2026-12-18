@@ -14,7 +14,7 @@
 (function (root) {
   'use strict';
   var W = 400, H = 720, FIREX = 200, FIREY = 360, HX = FIREX, HY = FIREY, TPS = 30, DT = 1 / 30;
-  var RULESET = 7;
+  var RULESET = 8;   // 8: chapter 1 foes grow tougher stage by stage (v3.5.1)
   var GOLDM = 0.5, CROWD = 1.0, FSPD = 1.15;
   var FIRER = 22, LOGCD = 600, LOGHEAL = 0.25, BURSTR = 100;
 
@@ -82,7 +82,8 @@
   // how strong foes are on stage no of a journey: a step up with each place, then past 5-8 a little more on every stage, without end
   // BIG keeps every value finite however far the road goes, so the maths never turns into Infinity or NaN
   var BIG = 1e250;
-  function foeHp(no) { var d = Math.ceil(no / PER); return no <= NSTAGES ? TUNE.hpA[d - 1] : Math.min(BIG, TUNE.hpA[4] * powi(TUNE.hpG, no - NSTAGES)); }
+  // chapter 1 gets a little tougher stage by stage (1-1 as before), so early on the fire is touched now and then
+  function foeHp(no) { var d = Math.ceil(no / PER); return no <= NSTAGES ? TUNE.hpA[d - 1] * (d === 1 ? 1 + TUNE.ch1 * ((no - 1) % PER) : 1) : Math.min(BIG, TUNE.hpA[4] * powi(TUNE.hpG, no - NSTAGES)); }
   // on the endless road every boss comes back as strong as the 5-8 boss, and a little stronger on each stage after it
   function bossScale(no, ch) {
     if (no <= NSTAGES) return TUNE.boss[ch - 1];
@@ -244,7 +245,7 @@
   // ------------------------------------------------------------ run
   // carry: what the keeper brings from the stage before on a journey (fire, level, skills, relics), as a carry string.
   // A run with a carry starts with that build instead of the prep picks.
-  var TUNE = { rest: 0.2, xpFrom: 12, xp2: 0.6, hpA: [1.3, 24, 78, 170, 315], dmA: [1.1, 4.2, 6, 7.2, 8.6], boss: [1.4, 2.6, 2.9, 3.1, 3.1], hpG: 1.05, dmG: 1.02, goldK: 0.6 };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
+  var TUNE = { rest: 0.2, xpFrom: 12, xp2: 0.6, hpA: [1.3, 24, 78, 170, 315], dmA: [1.1, 4.2, 6, 7.2, 8.6], boss: [1.4, 2.6, 2.9, 3.1, 3.1], hpG: 1.05, dmG: 1.02, goldK: 0.6, ch1: 0.7 };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
   function makeCarry(st) {
     var sk = st.order.map(function (id) { return id + ':' + st.skills[id]; }).join(','), hp = Math.max(1, Math.round(st.hp * 10));
     return 'h' + hp + ';l' + st.lv + ';x' + Math.round(st.xp * 100) + ';s' + sk + ';r' + st.relics.join(',') + ';p' + (st.pendPicks | 0) + ';q' + (st.pendRelic | 0) + ';v' + Math.max(0, st.revives | 0) + ';k' + st.stk.ember + ',' + st.stk.grow + ';e' + Object.keys(st.evo).sort().join(',') + baseStr(st);
@@ -1072,7 +1073,7 @@
     return { st: st, bad: i < L.length, used: i };
   }
 
-  // ------------------------------------------------------------ share codes: EK4-<base64url of key|score|wave|log[|carry]> (EK1-EK3 = earlier rules)
+  // ------------------------------------------------------------ share codes: EK7-<base64url of key|score|wave|log[|carry]> (EK1-EK6 = earlier rules)
   var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   function b64(s) {
     var out = '', i = 0;
@@ -1091,10 +1092,10 @@
     }
     return out;
   }
-  function shareCode(st) { var a = [st.key, st.score, st.waveClear, st.log.join(',')]; if (st.carry) a.push(st.carry); return 'EK6-' + b64(a.join('|')); }
+  function shareCode(st) { var a = [st.key, st.score, st.waveClear, st.log.join(',')]; if (st.carry) a.push(st.carry); return 'EK7-' + b64(a.join('|')); }
   function decode(code) {
-    var str = String(code || '').trim(); if (/^EK[1-5]-[A-Za-z0-9_-]+$/.test(str)) return { old: true };
-    var m = /^EK6-([A-Za-z0-9_-]+)$/.exec(str); if (!m) return null;
+    var str = String(code || '').trim(); if (/^EK[1-6]-[A-Za-z0-9_-]+$/.test(str)) return { old: true };
+    var m = /^EK7-([A-Za-z0-9_-]+)$/.exec(str); if (!m) return null;
     var s = unb64(m[1]); if (!s) return null;
     var p = s.split('|'); if ((p.length !== 4 && p.length !== 5) || !parseKey(p[0]) || (p.length === 5 && !parseCarry(p[4]))) return null;
     return { key: p[0], score: +p[1], wave: +p[2], log: p[3], carry: p[4] || null };

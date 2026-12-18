@@ -15,7 +15,7 @@
   // ---------------------------------------------------------------- helpers
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var toastT = 0;
-  function toast(msg, ms) { var el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.add('hidden'); }, ms || 2400); }
+  function toast(msg, ms) { var el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); el.classList.toggle('low', !!open && open !== 'ovTitle'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.add('hidden'); }, ms || 2400); }
   function H(id) { return IA.HERO[id]; }
   function roleLine(id) { var h = H(id); return nm(D.ROLES[h.role]) + ' · ' + t('hero.from', { o: nm(D.ORIGINS[h.origin]) }); }
   // each companion's own skill, at the rank their stars give, and their best friend (a pair bonus when both go)
@@ -131,10 +131,31 @@
       }
       G.needWas = { s: stuck, ready: ready };
       need.classList.toggle('ready', ready);
-      $('needHint').textContent = ready ? t('need.ready') : hb >= 2 && pw < np * 0.6 ? t('need.homeX', { x: fmtMul(hb) }) : IA.canReturn(d) && pw < np * 0.5 ? t('need.home') : t('need.hint');
+      $('needHint').textContent = needHintText(d, stuck, pw, np, hb, stuckFor(stuck));
     }
     mainButton();
   }
+  // 2.5.1: how long the company has been held at the same wall (seconds), so the hint can say more the longer it lasts
+  var STUCK_HOME = 60, STUCK_SLOW = 180, stuckMark = null;
+  function stuckFor(s) {
+    if (!s) { stuckMark = null; return 0; }
+    var now = IA.nowMs(); if (!stuckMark || stuckMark.s !== s) stuckMark = { s: s, at: now };
+    return Math.max(0, (now - stuckMark.at) / 1000);
+  }
+  // before going home opens (the first walls), the hint says how to pass and when going home opens; after, it points home
+  function needHintText(d, stuck, pw, np, hb, secs) {
+    if (pw >= np) return t('need.ready');
+    if (IA.canReturn(d)) {
+      if (hb >= 2 && pw < np * 0.6) return t('need.homeX', { x: fmtMul(hb) });
+      if (pw < np * 0.5 || secs >= STUCK_HOME) return t('need.home');
+      return t('need.hint');
+    }
+    var at = IA.stageCode(IA.RETURN_AT);
+    if (stuck < IA.RETURN_AT) return t(secs >= STUCK_SLOW && pw < np * 0.8 ? 'need.slow' : 'need.early', { s: at });
+    return t('need.hint');
+  }
+  function callHome() { return !!(G.stuck && G.b && G.b.mode === 'farm' && IA.canReturn(d) && IA.power(d) < IA.needPower(G.stuck) && stuckFor(G.stuck) >= STUCK_HOME); }
+  function homeBub() { var b = doc.querySelector && doc.querySelector('.dock [data-sheet="home"] .bub'); return b || null; }
   // one big button: grow everyone when there is gold, try the hard stage again when waiting on it, otherwise show the gold filling up
   function mainButton() {
     var B = $('btnMain'), c = cheapest(), st;
@@ -151,6 +172,8 @@
     $('dotCamp').classList.toggle('on', D.CAMP.some(function (c) { var k = IA.campCost(d, c.id); return k && d.embers >= k; }));
     var rec = d.daily[today()]; $('dotMap').classList.toggle('on', !(rec && rec.done));
     $('dotHome').classList.toggle('on', IA.canReturn(d) && !!G.stuck);
+    // 2.5.1: when the company has been held at a wall for a minute and going home is open, the 귀환 button glows
+    var hb2 = homeBub(); if (hb2) hb2.classList.toggle('call', callHome());
     $('dotParty').classList.toggle('on', d.order.some(function (id) { return d.heroes[id] && !inParty(id); }) && IA.party(d).length < IA.seats(d) || anyAwaken() || !!d.giftWait);
   }
   function markCosts(el) {
@@ -386,6 +409,7 @@
   var OVS = ['ovSheet', 'ovAway', 'ovJoin', 'ovHero', 'ovPick', 'ovSettings', 'ovDone', 'ovTitle'];
   function show(id) {
     OVS.forEach(function (o) { var el = $(o); if (el) el.classList.toggle('on', o === id); }); open = id; if (ADS) ADS.setPlaying(!id);
+    var te = $('toast'); if (te) te.classList.toggle('low', !!id && id !== 'ovTitle');
     if (id && id !== 'ovTitle') { closeBtn(id); histOpen(); } else if (!id) histClose();
   }
   // every sheet gets a close button that stays on screen; sheets built from scratch get a small one at the top right
@@ -477,7 +501,7 @@
     var sn = IA.starOf(d, id), grand = sn >= 4 && sn >= (d.topStar | 0);
     $('joinBody').classList.toggle('grand', !!grand);
     $('joinBody').innerHTML = '<h2>' + esc(t('join.title', { name: nm(h) })) + '</h2>' + (grand ? '<div class="rays" aria-hidden="true"></div>' : '') + portraitHTML(id, 'portrait') +
-      '<p class="center reveal">' + starHTML(sn, 'big') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p>' + (IA.shinyOf(d, id) ? '<p class="center shinyLine"><span class="shinyMark inl">✦</span> <b>' + esc(t('join.shiny', { x: fmtMul(IA.SHINY_X) })) + '</b></p>' : '') + '<p class="center"><b>' + esc(roleLine(id)) + '</b></p><p class="center">' + quirkLine(id) + '</p>' +
+      '<p class="center reveal">' + starHTML(sn, 'starBig') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p>' + (IA.shinyOf(d, id) ? '<p class="center shinyLine"><span class="shinyMark inl">✦</span> <b>' + esc(t('join.shiny', { x: fmtMul(IA.SHINY_X) })) + '</b></p>' : '') + '<p class="center"><b>' + esc(roleLine(id)) + '</b></p><p class="center">' + quirkLine(id) + '</p>' +
       '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
       '<p class="small center">' + esc(L.pd(h)) + '</p>' +
       '<p class="small center">' + esc(t(here ? 'join.inParty' : 'join.bench')) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
@@ -489,7 +513,7 @@
   function showStars(ups) {
     var top = 0; ups.forEach(function (u) { if (u.to > top) top = u.to; });
     $('joinBody').classList.add('grand');
-    $('joinBody').innerHTML = '<h2>' + esc(t('star.upTitle')) + '</h2><div class="rays" aria-hidden="true"></div><div class="bloom" aria-hidden="true"></div><p class="center reveal">' + starHTML(top, 'big') + '<br><b>' + esc(t('star.newTop', { n: fmt(top) })) + '</b></p>' +
+    $('joinBody').innerHTML = '<h2>' + esc(t('star.upTitle')) + '</h2><div class="rays" aria-hidden="true"></div><div class="bloom" aria-hidden="true"></div><p class="center reveal">' + starHTML(top, 'starBig') + '<br><b>' + esc(t('star.newTop', { n: fmt(top) })) + '</b></p>' +
       '<p class="center moment">' + esc(t('star.moment')) + '<br><span class="small soft">' + esc(t('star.firstDay', { date: dateText(today()) })) + '</span></p>' +
       '<div class="ups">' + ups.slice(0, 6).map(function (u) {
         var r0 = IA.sigRank(u.from), r1 = IA.sigRank(u.to);
@@ -1037,5 +1061,5 @@
   boot();
 
   // for tests
-  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin, _starNews: starNews, _cheerTick: cheerTick, _hud: hud, _drain: drain, _cheer: function () { return cheerOn ? cheerOn.kind : null; }, _cheerQ: function () { return cheerQ.length; }, _cheerReset: function () { cheerLast = {}; cheerClear(); } };
+  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin, _starNews: starNews, _cheerTick: cheerTick, _hud: hud, _dots: dots, _toast: toast, _drain: drain, _cheer: function () { return cheerOn ? cheerOn.kind : null; }, _cheerQ: function () { return cheerQ.length; }, _cheerReset: function () { cheerLast = {}; cheerClear(); } };
 })(this);

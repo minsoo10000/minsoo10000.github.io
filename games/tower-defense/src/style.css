@@ -427,3 +427,25 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .decoNew canvas { flex: none; }
 
 #board.dragging { cursor: grabbing; }
+
+/* round 2 phone check */
+/* title tiles: a long name or note wraps onto a second line instead of being cut ("오늘의 지도", "1-1을 지키면 열려요") */
+.mode b, .mode i { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; text-align: center; line-height: 1.2; overflow: visible; text-overflow: clip; }
+.mode b { font-size: 12px; }
+.mode i { font-size: 10.5px; }
+/* top buttons at least 40px to tap, and the boss's health in the wave chip (not over the garden) */
+@media (max-width: 470px) { #hud .iconbtn { width: 40px; height: 40px; } }
+@media (max-width: 350px) { #hud .iconbtn { width: 36px; height: 36px; } }
+#hWave.boss { background: linear-gradient(90deg, rgba(201, 162, 255, .55) var(--bp, 100%), rgba(0, 0, 0, .35) var(--bp, 100%)); border-color: rgba(201, 162, 255, .7); color: #fff; max-width: 132px; }
+#hWave.boss span { overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+/* "N번 뒤 ★2 보장" readable */
+.summon i { font-size: 11.5px; opacity: .85; }
+/* next-wave preview: smaller chips on a phone; what still doesn't fit folds into a "+N" chip (ui.js fitPreview) */
+@media (max-width: 470px) {
+  .ph { gap: 6px; }
+  .ph .preview { gap: 4px; }
+  .ph .preview .foe { padding: 2px 6px 2px 2px; font-size: 13px; gap: 2px; }
+  .ph .preview .foe canvas { width: 24px; height: 24px; }
+  .ph .preview .foe.twist { padding: 2px 8px; font-size: 12px; }
+}
+.foe.more { padding: 3px 9px; font-size: 13px; color: var(--muted); }

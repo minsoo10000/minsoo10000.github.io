@@ -143,10 +143,21 @@ function makeBot4(st, skill, rnd) {
   }
   function airW() { return hasFlyersSoon(st) ? 1.6 : 0.5; }
   function bestTile(type, g) {
+    if (skill === 'drop') {
+      // the game itself places a summon (LG.autoTile, as in ui.js doSummon); this player never moves it.
+      // OLD=1: the first free tile, top row first (the game before round 2)
+      if (process.env.OLD) { for (const [x, y] of tiles) if (!LG.towerAt(st, x, y)) return [x, y, 1]; }
+      const a = LG.autoTile(st, type, g); if (a) return [a.x, a.y, 1];
+    }
+    if (skill === 'path') {
+      // a first-timer: any free tile right beside the path, no thought about range or corners
+      const near = tiles.filter(([x, y]) => !LG.towerAt(st, x, y) && covAt(1.1, x, y).g > 0);
+      if (near.length) { const p = near[Math.floor(rnd() * near.length)]; return [p[0], p[1], 1]; }
+    }
     let best = null, bv = -1; const aw = airW();
     for (const [x, y] of tiles) {
       if (LG.towerAt(st, x, y)) continue;
-      const v = tileValue(type, g, x, y, aw) * (skill === 'casual' ? 0.4 + rnd() * 1.2 : 1);
+      const v = tileValue(type, g, x, y, aw) * (skill === 'casual' || skill === 'naive' ? 0.4 + rnd() * 1.2 : 1);
       if (v > bv) { bv = v; best = [x, y, v]; }
     }
     return best;
@@ -216,7 +227,9 @@ function makeBot4(st, skill, rnd) {
       if (bestL && blv > bkv) { bkv = blv; bestK = 'L:' + bestL; }
       const sv = canS ? 1.1 / sc : 0;
       let doSummon;
-      if (skill === 'casual') doSummon = canS && (rnd() < 0.75 || !bestK);
+      // naive: a first-time player who only summons, places and merges (no kind upgrades)
+      if (skill === 'naive' || skill === 'path' || skill === 'drop') { if (!canS) return; doSummon = true; }
+      else if (skill === 'casual') doSummon = canS && (rnd() < 0.75 || !bestK);
       else doSummon = sv >= bkv;
       if (doSummon) { if (st.gold < sc || !LG.summon(st).ok) return; placeHand(); mergeBoard(); }
       else if (bestK && bestK.startsWith('L:')) { if (!LG.legendUpgrade(st, bestK.slice(2)).ok) return; }
@@ -237,11 +250,19 @@ function playGame(mapIdx, seed, skill, opts) {
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const st = opts.state || LG.createGame(mapIdx, { seed, endless: opts.endless, towers: opts.towers });
   const bot = st.rules >= 4 ? makeBot4(st, skill, rnd) : makeBot(st, skill, rnd);
-  let t = 0, lastAct = 0;
+  let t = 0, lastAct = 0, autoAt = null;
   const maxT = opts.endless ? 60 * 60 : 60 * 40;
   while (!st.result && t < maxT) {
-    if (t - lastAct >= 0.5) { bot.act(); lastAct = t; }
-    if (LG.canCallWave(st) && st.enemies.length === 0) { bot.act(); LG.callWave(st); }
+    if (t - lastAct >= (opts.actEvery || 0.5)) { bot.act(); lastAct = t; }
+    if (opts.auto) {
+      // the game's automatic waves (ui.js AUTO): 10 s before the first, then 12 s while enemies are out, 4 s once the path is clear
+      if (!LG.canCallWave(st)) autoAt = null;
+      else {
+        if (autoAt == null) autoAt = t + (st.wave === 0 ? 10 : st.enemies.length ? 12 : 4);
+        else if (st.wave > 0 && !st.enemies.length && autoAt - t > 4) autoAt = t + 4;
+        if (t >= autoAt) { autoAt = null; if (!opts.actEvery) bot.act(); LG.callWave(st); }
+      }
+    } else if (LG.canCallWave(st) && st.enemies.length === 0) { bot.act(); LG.callWave(st); }
     else if (opts.early && LG.canCallWave(st) && st.enemies.length < 3) LG.callWave(st);
     LG.step(st, LG.DT);
     st.events.length = 0;
