@@ -27,7 +27,7 @@ const doc = { getElementById: i => E[i] || null, createElement: t => el(t), quer
 const store = {};
 const timers = [];
 const win = { document: doc, localStorage: { getItem: k => k in store ? store[k] : null, setItem: (k, v) => store[k] = String(v), removeItem: k => delete store[k] },
-  location: { hash: '', pathname: '/games/bounce-brigade/', href: 'https://x/games/bounce-brigade/' }, navigator: { vibrate() {}, clipboard: { writeText: () => Promise.resolve() } },
+  location: { hash: '', pathname: '/games/bounce-brigade/', href: 'https://x/games/bounce-brigade/' }, navigator: { languages: ['ko-KR', 'en'], vibrate() {}, clipboard: { writeText: () => Promise.resolve() } },
   innerWidth: 390, innerHeight: 844, devicePixelRatio: 3, getComputedStyle: () => ({ getPropertyValue: () => '' }), addEventListener() {},
   setTimeout: (f) => { timers.push(f); return timers.length; }, clearTimeout() {}, console, Math, Date, JSON, Object, Array, String, Number, Promise, Error, encodeURIComponent, decodeURIComponent };
 win.window = win;
@@ -39,7 +39,8 @@ const fail = m => { console.error('SMOKE FAIL:', m); process.exit(1); };
 if (!U) fail('BBUI missing');
 if (!E.title.classList.contains('on')) fail('title not shown');
 // first start shows the tutorial, then the run
-E.btnPlay.click(); if (!E.tut.classList.contains('on')) fail('tutorial not shown'); E.btnTutOk.click();
+E.btnPlay.click(); if (E.tut.classList.contains('on')) fail('first play should start at once, not behind the tutorial');
+if (!/겨누고/.test(E.toast.textContent)) fail('first play hint missing');
 let st = U.state(); if (!st || !E.play.classList.contains('on')) fail('run did not start');
 // one real touch: press, drag, release, then let the animation play frame by frame
 const arena = E.arena, sc = parseFloat(arena.style.width) / B.W;
@@ -100,13 +101,13 @@ playOut(400); console.log('star run:', U.state().cause, U.state().score);
 const bot = require('../tools/bot.js'), BE = require('../src/engine.js'); let seed = 5; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
 function playSmart(limit) { let c = 0; while (U.state() && !U.state().over && c++ < limit) { const s = U.state(); if (s.phase === 'pick') { U.pick(0); continue; } U.aim(bot.chooseAim(s, 'careful', rnd)); flush(); } flush(); }
 const dj = U.data(); dj.journey = null; dj.stageTop = 0; dj.run = null;
-U.startJourney(); if (!/^J1\./.test(U.state().key) || !U.state().journeyRun) fail('journey did not start at stage 1');
+U.startJourney(); if (!/^K1\./.test(U.state().key) || !U.state().journeyRun) fail('journey did not start at stage 1');
 playSmart(200);
 if (U.state().cause !== 'clear') fail('careful aim could not clear stage 1');
 const end1 = U.state();
 console.log('stage 1:', E.resTitle.textContent, '|', E.resBadge.innerHTML.replace(/<[^>]+>/g, ''), '| next button:', E.btnAgain.textContent, '|', E.resStats.innerHTML.replace(/<[^>]+>/g, ' ').trim());
 E.btnAgain.click(); const s2 = U.state();
-if (s2.stageNo !== 2 || s2.balls !== end1.balls || s2.ups.join() !== end1.ups.join() || s2.hearts !== Math.min(end1.maxHearts, end1.hearts + 1)) fail('stage 2 did not carry hearts, balls and picks');
+if (s2.stageNo !== 2 || s2.balls !== end1.balls || JSON.stringify(s2.counts) !== JSON.stringify(end1.counts) || s2.hearts !== Math.min(end1.maxHearts, end1.hearts + 1)) fail('stage 2 did not carry hearts, balls and picks');
 console.log('stage 2 carries: hearts', s2.hearts + '/' + s2.maxHearts, 'balls', s2.balls, 'picks', s2.ups.join(',') || '-');
 U.aim(90); flush();
 if (U.startFree()) fail('started something else while a journey stage waits');
@@ -137,11 +138,23 @@ if ((U.data().jshop.power | 0) !== ps + 2) fail('endless shop did not buy');
 // a journey saved by the version with a last stage carries over
 U.data().run = null; U.data().journey = { key: BE.chainKey(5, BE.BASE_POOL, {}, { hearts: 2, balls: 9, ups: ['power', 'fire'] }), n: 5 };
 U.startJourney(); console.log('old journey carried over:', U.state().key);
-if (!/^J5\./.test(U.state().key) || U.state().hearts !== 2 || U.state().specials.join() !== 'fire') fail('old journey not carried over');
+if (!/^K5\./.test(U.state().key) || U.state().hearts !== 2 || U.state().specials.join() !== 'fire') fail('old journey not carried over');
 U.quit();
 // a save from the single-stage version: its half-played stage resumes, then leads into the journey
 E.btnMenu.click(); U.data().run = { key: BE.stageKey(5, BE.BASE_POOL), log: '' }; U.data().journey = null;
 E.btnPlay.click(); if (U.state().key[0] !== 'S') fail('old stage save did not resume');
-U.quit(); E.btnAgain.click(); if (!/^J1\./.test(U.state().key)) fail('old stage result should lead into the journey');
+U.quit(); E.btnAgain.click(); if (!/^K1\./.test(U.state().key)) fail('old stage result should lead into the journey');
 console.log('old stage save: resumed, then', E.resTitle.textContent ? 'journey started at stage 1' : '');
+// language: the settings toggle switches every text and remembers the choice for the whole game box
+E.btnMenu.click(); E.btnSettings.click(); E.langKo.click();
+if (store['gamebox:lang'] !== 'ko' || win.BBL.lang() !== 'ko') fail('language not saved');
+E.btnMenu.click(); console.log('title in Korean:', E.playLabel.textContent, '/', E.bestLine.textContent);
+if (!/[\uac00-\ud7a3]/.test(E.playLabel.textContent)) fail('Korean title text');
+E.btnSettings.click(); E.langEn.click(); E.btnMenu.click(); console.log('title in English:', E.playLabel.textContent, '/', E.bestLine.textContent);
+if (/[\uac00-\ud7a3]/.test(E.playLabel.textContent + E.bestLine.textContent + E.playSub.textContent)) fail('Korean left in English title');
+// ads: no config here, so nothing is ever asked for, and play marks the board as busy
+if (win.GameAds.enabled()) fail('ads should be off without a config');
+E.btnPlay.click(); if (!win.GameAds._state.playing) fail('ads should know a board is being played'); U.quit();
+if (win.GameAds._state.playing) fail('result screen is not play');
+if (win.GameAds._state.log.length) fail('an ad was asked for with ads off');
 console.log('SMOKE OK');

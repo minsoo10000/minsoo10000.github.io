@@ -41,7 +41,10 @@
     d.schema = Math.max(v, SCHEMA);
     d.missions = d.missions.filter(function (m) { return isObj(m) && TPL[m.t]; });
     fillMissions(d);
-    if (d.shop.power) { d.jshop.power = (d.jshop.power | 0) + (d.shop.power | 0); delete d.shop.power; }   // the capped journey power became the endless one
+    // the old capped shop became the endless one: every level bought there moves across, nothing is lost
+    var MOVE = { power: 'power', balls: 'balls', hearts: 'hearts', reroll: 'reroll', coins: 'candy' };
+    for (var mk in MOVE) if (d.shop[mk] > 0) { d.jshop[MOVE[mk]] = num(d.jshop[MOVE[mk]]) + num(d.shop[mk]); delete d.shop[mk]; }
+    for (var jk in d.jshop) d.jshop[jk] = num(d.jshop[jk]);
     if (d.journey != null && !(isObj(d.journey) && typeof d.journey.key === 'string' && d.journey.n >= 1)) d.journey = null;
     if (!worldOpen(d, d.world)) d.world = 'meadow';
     for (var w in d.worldClear) if (d.worldClear[w] && !(d.starClear[w] >= 1)) d.starClear[w] = 1;
@@ -49,17 +52,25 @@
     if ([1, 2, 3].indexOf(d.speed) < 0) d.speed = 1;
     return d;
   }
+  function num(v) { v = Math.floor(+v); return v > 0 && isFinite(v) ? v : 0; }
   function trimKeys(o, keep) { var ks = Object.keys(o).sort(); while (ks.length > keep) delete o[ks.shift()]; }
 
   // ---------------------------------------------------------------- ranks
   function xpFor(level) { return 100 + 60 * (level - 1); }
+  function xpTo(level) { return 100 * (level - 1) + 30 * (level - 1) * (level - 2); }
   function rankOf(xp) {
-    var l = 1, left = Math.max(0, xp | 0);
-    while (left >= xpFor(l)) { left -= xpFor(l); l++; }
-    return { level: l, into: left, need: xpFor(l), name: rankName(l) };
+    var left = num(xp);
+    // xp to reach level l is 100(l-1) + 30(l-1)(l-2); solve it so even a huge total takes no time
+    var l = Math.max(1, Math.floor(1 + (-70 + Math.sqrt(4900 + 120 * left)) / 60));
+    while (l > 1 && xpTo(l) > left) l--;
+    while (xpTo(l + 1) <= left) l++;
+    left -= xpTo(l);
+    var bs = band(l);
+    return { level: l, into: left, need: xpFor(l), name: bs[0] + ' ' + bs[1], band: bs[0], sub: bs[1] };
   }
   var BANDS = [[1, '신입'], [3, '견습'], [5, '대원'], [8, '숙련'], [11, '조장'], [15, '대장'], [20, '전설']];
-  function rankName(l) { var n = BANDS[0][1], k = 0; for (var i = 0; i < BANDS.length; i++) if (l >= BANDS[i][0]) { n = BANDS[i][1]; k = l - BANDS[i][0] + 1; } return n + ' ' + k; }
+  function band(l) { var n = BANDS[0][1], k = 0; for (var i = 0; i < BANDS.length; i++) if (l >= BANDS[i][0]) { n = BANDS[i][1]; k = l - BANDS[i][0] + 1; } return [n, k]; }
+  function rankName(l) { var b = band(l); return b[0] + ' ' + b[1]; }
 
   // what each rank opens. Worlds open on the map by beating the world before.
   var UNLOCKS = [
@@ -89,47 +100,49 @@
   }
   // stars: after beating a world you can go back deeper, star 1 to 5. Clearing star n opens star n+1.
   var STARS = 5;
-  function starsOpen(d, w) { return Math.min(STARS, d.starClear[w] | 0); }
-  function starOf(d, w) { return Math.max(0, Math.min(starsOpen(d, w), d.starSel[w] | 0)); }
+  function starsOpen(d, w) { return num(d.starClear[w]); }
+  function starOf(d, w) { return Math.max(0, Math.min(starsOpen(d, w), num(d.starSel[w]))); }
   // free expedition worlds open by beating the world before, or by passing that land's boss in the numbered stages
-  function worldOpen(d, w) { var i = WORLD_ORDER.indexOf(w); if (i < 0) return false; return i === 0 || !!d.worldClear[WORLD_ORDER[i - 1]] || (d.stageTop | 0) >= i * 10; }
+  function worldOpen(d, w) { var i = WORLD_ORDER.indexOf(w); if (i < 0) return false; return i === 0 || !!d.worldClear[WORLD_ORDER[i - 1]] || num(d.stageTop) >= i * 10; }
 
   // ---------------------------------------------------------------- numbered stages
   var STAGE_COUNT = 80, GIFT_EVERY = 15, GIFT_CANDY = 40;
-  function stageOpen(d, n) { return n >= 1 && n <= STAGE_COUNT && n <= (d.stageTop | 0) + 1; }
-  function nextStage(d) { return Math.min(STAGE_COUNT, (d.stageTop | 0) + 1); }
-  function journeyStage(d) { return d.journey && d.journey.key ? d.journey.n | 0 : 1; }
-  function starTotal(d) { var t = 0; for (var k in d.stageStars) t += d.stageStars[k] | 0; return t; }
+  function stageOpen(d, n) { return n >= 1 && n <= STAGE_COUNT && n <= num(d.stageTop) + 1; }
+  function nextStage(d) { return Math.min(STAGE_COUNT, num(d.stageTop) + 1); }
+  function journeyStage(d) { return d.journey && d.journey.key ? num(d.journey.n) : 1; }
+  function starTotal(d) { var t = 0; for (var k in d.stageStars) t += num(d.stageStars[k]); return t; }
 
   // ---------------------------------------------------------------- shop (bought with candy)
   var COST = [80, 240, 600, 1200, 2000];
   var JCOST = [300, 900, 1800, 3000, 4500];     // the journey's starting power costs more, it lasts many tries
-  function shopCost(d, id, max) { var lv = d.shop[id] | 0; return lv >= max ? 0 : (id === 'power' ? JCOST : COST)[lv]; }
+  function shopCost(d, id, max) { var lv = num(d.shop[id]); return lv >= max ? 0 : (id === 'power' ? JCOST : COST)[lv]; }
   function buy(d, id, max) {
     var c = shopCost(d, id, max);
     if (!c || d.candy < c) return false;
-    d.candy -= c; d.shop[id] = (d.shop[id] | 0) + 1; return true;
+    d.candy -= c; d.shop[id] = num(d.shop[id]) + 1; return true;
   }
 
   // the journey's own upgrades: no top, each level costs a bit more than the last
   var JTRACKS = {
-    power:  { name: '힘',          text: '모든 공이 1 더 아프게',       base: 30,  mul: 1.18 },
-    balls:  { name: '시작 공',      text: '처음 공 +1, 공 한도 +1',      base: 40,  mul: 1.2 },
+    power:  { name: '힘',          text: '모든 공 피해 ×1.2 (곱해져요)', base: 30,  mul: 1.18 },
+    balls:  { name: '시작 공',      text: '처음 공 +1',                 base: 40,  mul: 1.2 },
     hearts: { name: '하트',        text: '최대 하트 +1',               base: 120, mul: 1.5 },
-    candy:  { name: '사탕 보너스',  text: '스테이지에서 받는 사탕 +10%', base: 60,  mul: 1.25 }
+    candy:  { name: '사탕 보너스',  text: '받는 사탕 +10%',             base: 60,  mul: 1.25 },
+    reroll: { name: '다시 뽑기',    text: '판마다 강화 다시 뽑기 +1번',  base: 150, mul: 1.6 }
   };
-  var JTRACK_IDS = ['power', 'balls', 'hearts', 'candy'];
+  var JTRACK_IDS = ['power', 'balls', 'hearts', 'candy', 'reroll'];
   function jCost(d, id) {
-    var t = JTRACKS[id], c = t.base * Math.pow(t.mul, d.jshop[id] | 0);
+    var t = JTRACKS[id], c = t.base * Math.pow(t.mul, num(d.jshop[id]));
+    if (!isFinite(c)) return Infinity;      // only past 10^308 candy, the one number a computer can't hold
     var mag = Math.pow(10, Math.max(0, Math.floor(Math.log(c) / Math.LN10) - 1));
     return Math.round(c / mag) * mag;      // two leading digits, easy to read
   }
-  function jBuy(d, id) { if (!JTRACKS[id]) return false; var c = jCost(d, id); if (d.candy < c) return false; d.candy -= c; d.jshop[id] = (d.jshop[id] | 0) + 1; return true; }
-  function journeyLv(d) { return { power: d.jshop.power | 0, balls: d.jshop.balls | 0, hearts: d.jshop.hearts | 0, reroll: d.shop.reroll ? 1 : 0 }; }
+  function jBuy(d, id) { if (!JTRACKS[id]) return false; var c = jCost(d, id); if (d.candy < c) return false; d.candy -= c; d.jshop[id] = num(d.jshop[id]) + 1; return true; }
+  function journeyLv(d) { return { power: num(d.jshop.power), balls: num(d.jshop.balls), hearts: num(d.jshop.hearts), reroll: num(d.jshop.reroll) }; }
   // candy from one journey stage: more the further you are
   function journeyCandy(d, sum) {
     var base = sum.coins + 2 * sum.stagesCleared + (sum.cause === 'clear' ? 6 + 2 * sum.stageNo : 0);
-    return Math.round(base * (1 + 0.1 * (d.jshop.candy | 0)));
+    return Math.round(base * (1 + 0.1 * num(d.jshop.candy)));
   }
 
   // ---------------------------------------------------------------- missions
@@ -181,7 +194,7 @@
       case 'boss':    return sum.bossKills;
       case 'special': return (sum.specials || []).length;
       case 'syn':     return (sum.syn || []).length;
-      case 'safe':    return sum.heartsLost === 0 ? sum.stagesCleared : (sum.safeStages | 0);
+      case 'safe':    return sum.heartsLost === 0 ? sum.stagesCleared : num(sum.safeStages);
       case 'tkills':  return m.have + sum.kills;
       case 'tcoins':  return m.have + sum.coins;
       case 'daily':   return sum.mode === 'daily' ? 1 : 0;
@@ -196,8 +209,8 @@
   }
 
   // ---------------------------------------------------------------- after a run
-  function runXp(sum) { return Math.min(150 + 20 * (sum.star | 0), 10 + (18 + 4 * (sum.star | 0)) * sum.stagesCleared + Math.floor(sum.kills / 6)); }
-  function runCandy(sum) { return sum.coins + (4 + 3 * (sum.star | 0)) * sum.stagesCleared + (sum.cause === 'clear' ? 20 : 0); }
+  function runXp(sum) { return 10 + (18 + 4 * num(sum.star)) * sum.stagesCleared + Math.floor(sum.kills / 6); }
+  function runCandy(sum) { return sum.coins + (4 + 3 * num(sum.star)) * sum.stagesCleared + (sum.cause === 'clear' ? 20 : 0); }
   function recordRun(d, sum, extra) {
     extra = extra || {};
     var r0 = rankOf(d.xp).level;
@@ -205,7 +218,7 @@
     d.runs++; d.killsTotal += sum.kills; d.cratesTotal += sum.crates; d.coinsTotal += sum.coins; d.stagesTotal += sum.stagesCleared;
     d.bossTotal += sum.bossKills; d.shotsTotal += sum.shots;
     (sum.seen || []).forEach(function (f) { if (!d.codexF[f]) { d.codexF[f] = 1; out.newFoes.push(f); } });
-    for (var f in sum.killed) d.codexK[f] = (d.codexK[f] | 0) + sum.killed[f];
+    for (var f in sum.killed) d.codexK[f] = num(d.codexK[f]) + sum.killed[f];
     (sum.specials || []).forEach(function (b) { if (!d.codexB[b]) { d.codexB[b] = 1; out.newBalls.push(b); } });
     (sum.ups || []).forEach(function (u) { if (!d.codexU[u]) { d.codexU[u] = 1; out.newUps.push(u); } });
     (sum.syn || []).forEach(function (s) { if (!d.codexS[s]) { d.codexS[s] = 1; out.newSyn.push(s); } });
@@ -218,27 +231,27 @@
         d.worldClear[w] = 1;
         var nx = WORLD_ORDER[WORLD_ORDER.indexOf(w) + 1]; if (nx) out.newWorld = nx;
       }
-      if (sum.cause === 'clear' && (sum.star | 0) + 1 > (d.starClear[w] | 0)) { d.starClear[w] = (sum.star | 0) + 1; if (sum.star + 1 <= STARS) out.newStar = sum.star + 1; }
+      if (sum.cause === 'clear' && num(sum.star) + 1 > num(d.starClear[w])) { d.starClear[w] = num(sum.star) + 1; out.newStar = num(sum.star) + 1; }
     }
     // a journey stage counts for stars and the journey only when it was played as your own journey (not a friend's code)
     if (sum.mode === 'stage' && sum.stageNo && (!sum.chain || extra.journey)) {
-      var n = sum.stageNo, before = d.stageStars[n] | 0;
+      var n = sum.stageNo, before = num(d.stageStars[n]);
       if (sum.cause === 'clear') {
         out.stageClear = n; out.stars = sum.stars; out.starsBefore = before;
         if (sum.stars > before) d.stageStars[n] = sum.stars;
-        if (n > (d.stageTop | 0)) { d.stageTop = n; out.newStage = n + 1 <= STAGE_COUNT ? n + 1 : 0; }
+        if (n > num(d.stageTop)) { d.stageTop = n; out.newStage = n + 1 <= STAGE_COUNT ? n + 1 : 0; }
         // a little candy for every 15 stars, given once
         var gifts = Math.floor(starTotal(d) / GIFT_EVERY);
-        if (gifts > (d.starGifts | 0)) { out.starGift = (gifts - (d.starGifts | 0)) * GIFT_CANDY; out.candy += out.starGift; d.starGifts = gifts; }
+        if (gifts > num(d.starGifts)) { out.starGift = (gifts - num(d.starGifts)) * GIFT_CANDY; out.candy += out.starGift; d.starGifts = gifts; }
       }
       if (sum.score > d.best) { d.best = sum.score; out.newBest = out.prevBest > 0; }
       // the journey: a cleared stage hands its key on; falling or giving up sends the next journey back to stage 1
       if (sum.chain) {
-        if (sum.cause === 'clear' && n > (d.journeyBest | 0)) { out.journeyBest = n; d.journeyBest = n; }
+        if (sum.cause === 'clear' && n > num(d.journeyBest)) { out.journeyBest = n; d.journeyBest = n; }
         if (sum.cause === 'clear' && sum.next) d.journey = { key: sum.next, n: n + 1 };
         else {
-          d.journey = null; d.journeys = (d.journeys | 0) + 1;
-          if (sum.cause === 'clear') { out.journeyWin = true; d.journeyWins = (d.journeyWins | 0) + 1; }
+          d.journey = null; d.journeys = num(d.journeys) + 1;
+          if (sum.cause === 'clear') { out.journeyWin = true; d.journeyWins = num(d.journeyWins) + 1; }
           else out.journeyEnd = n;
         }
       }
@@ -249,14 +262,14 @@
       trimKeys(d.daily, 120);
     }
     d.recent.push(sum.score); if (d.recent.length > 20) d.recent.shift();
-    var x = runXp(sum), c = sum.jv === 2 && extra.journey ? journeyCandy(d, sum) : runCandy(sum);
+    var x = runXp(sum), c = sum.jv >= 2 && extra.journey ? journeyCandy(d, sum) : Math.round(runCandy(sum) * (1 + 0.1 * num(d.jshop.candy)));
     if (sum.cause === 'quit') { x = Math.floor(x / 2); c = Math.floor(c / 2); }
     out.xp += x; out.candy += c;
     for (var i = 0; i < d.missions.length; i++) {
       var m = d.missions[i], v = missionValue(m, sum);
       if (v >= m.need) {
         var rw = reward(m); out.xp += rw.xp; out.candy += rw.candy; d.missionsDone++;
-        out.done.push({ text: missionText(m), xp: rw.xp, candy: rw.candy });
+        out.done.push({ text: missionText(m), m: m, xp: rw.xp, candy: rw.candy });
         d.missions.splice(i, 1); i--;
       } else if (TPL[m.t].scope === 'total') m.have = v;
     }
@@ -285,7 +298,7 @@
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, WORLD_ORDER: WORLD_ORDER, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
     UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
-    recordRun: recordRun, rankOf: rankOf, xpFor: xpFor, rankName: rankName, TPL: TPL, missionText: missionText, missionValue: missionValue,
+    recordRun: recordRun, rankOf: rankOf, xpFor: xpFor, rankName: rankName, BANDS: BANDS, TPL: TPL, missionText: missionText, missionValue: missionValue,
     reward: reward, fillMissions: fillMissions, swapMission: swapMission, shopCost: shopCost, buy: buy, COST: COST,
     runXp: runXp, runCandy: runCandy, makeBackup: makeBackup, readBackup: readBackup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -81,9 +81,9 @@
   // numbered stages: 8 lands x 10, the 10th of each land is its boss
   var LANDS = ['meadow', 'cave', 'snow', 'castle', 'desert', 'sea', 'volcano', 'stars'];
   var PER_LAND = 10, STAGE_COUNT = LANDS.length * PER_LAND;
-  var STAGE_MAX = 99999;     // the journey never ends: after 80 the lands come round again, tougher each time
+  var STAGE_MAX = Number.MAX_SAFE_INTEGER;     // the journey never ends: after 80 the lands come round again, tougher each time
   function stageInfo(n) {
-    n = n | 0; if (!(n >= 1 && n <= STAGE_MAX)) return null;
+    n = Math.floor(+n); if (!(n >= 1 && n <= STAGE_MAX)) return null;
     var li = Math.floor((n - 1) / PER_LAND) % LANDS.length, idx = (n - 1) % PER_LAND + 1, boss = idx === PER_LAND;
     return { n: n, land: LANDS[li], landIdx: li, idx: idx, boss: boss, waves: boss ? 1 : 2, lap: Math.floor((n - 1) / STAGE_COUNT) };
   }
@@ -94,7 +94,11 @@
     // the stage journey (C keys): one long run from stage 1, hearts, balls and upgrades carry over, falling sends you back to 1
     cHp: 3.6, cGrow: 0.3, cExp: 1.75, cWave: 1.4, cBoss: 1, cHeal: 1, cHealBoss: 9, cOrb: 0.18, cCap: 30,
     // the endless journey (J keys): shop levels have no top, so the stages keep getting tougher with no top either
-    jHp: 6, jGrow: 0.3, jExp: 1.95, jWave: 1.5, jBoss: 1, jOrb: 0.18, jCap: 30 };
+    jHp: 6, jGrow: 0.3, jExp: 1.95, jWave: 1.5, jBoss: 1, jOrb: 0.18, jCap: 30,
+    // the packed field (K, G and E keys): rows wall to wall, softer blocks, nothing has a top
+    kHp: 6, kGrow: 0.3, kExp: 1.95, kWave: 1.5, kBoss: 1, kOrb: 0.3, kDense: 0.3, kBomb: 0.07, kPre: 4, kRows: 3, kPow: 1.11, kShop: 1.2,
+    gStar: 0.3, gExp: 1.95 };
+  var MAXPHYS = 60;          // most balls drawn and simulated at once; past that each ball glows and counts for several
 
   // ---------------------------------------------------------------- balls and upgrades
   var BALLS = {
@@ -159,8 +163,35 @@
   var BASE_MASK = poolMask(BASE_POOL);
   function parseKey(key) {
     key = String(key || '');
-    var m = /^D(\d{8})$/.exec(key);
-    if (m) { if (!validDayKey(m[1])) return null; return { mode: 'daily', seed: hashSeed('day' + m[1]), world: dailyWorld(+m[1]), pool: BASE_POOL.slice(), shop: {}, day: +m[1] }; }
+    var m = /^([DE])(\d{8})$/.exec(key);
+    if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: m[1] === 'E' ? 1 : 0, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
+    // K<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>: the packed endless journey, no field has a top
+    m = /^K(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)$/.exec(key);
+    if (m) {
+      var ki = stageInfo(+m[1]), kmask = parseInt(m[2], 36); if (!ki || String(+m[1]) !== m[1]) return null;
+      if ((kmask & BASE_MASK) !== BASE_MASK || kmask >= (1 << UP_IDS.length)) return null;
+      var klv = { power: parseInt(m[3], 36), balls: parseInt(m[4], 36), hearts: parseInt(m[5], 36), reroll: parseInt(m[6], 36) };
+      var kcnt = m[9] ? m[9].split('_') : [];
+      if (kcnt.length && kcnt.length !== UP_IDS.length) return null;
+      var kpool = maskPool(kmask), kcounts = {}, ktotal = 0;
+      for (var kq = 0; kq < kcnt.length; kq++) {
+        if (!/^[0-9a-z]{1,11}$/.test(kcnt[kq])) return null;
+        var kc = parseInt(kcnt[kq], 36); ktotal += kc;
+        if (kc && kpool.indexOf(UP_IDS[kq]) < 0) return null;
+        if (kc) kcounts[UP_IDS[kq]] = kc;
+      }
+      if (ktotal > picksBefore(ki.n)) return null;
+      return { mode: 'stage', chain: true, jv: 3, dense: 1, seed: hashSeed('stage' + ki.n), world: ki.land, pool: kpool, shop: { reroll: klv.reroll }, lv: klv, stageNo: ki.n,
+        carry: { hearts: parseInt(m[7], 36), balls: parseInt(m[8], 36), counts: kcounts } };
+    }
+    // G<seed>.<world><pool>.<power>-<balls>-<hearts>-<rerolls>.<star>: the packed free expedition, endless shop levels, stars with no top
+    m = /^G([0-9a-z]{1,7})\.([mcsk])([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})$/.exec(key);
+    if (m) {
+      var gmask = parseInt(m[3], 36);
+      if ((gmask & BASE_MASK) !== BASE_MASK || gmask >= (1 << UP_IDS.length)) return null;
+      var glv = { power: parseInt(m[4], 36), balls: parseInt(m[5], 36), hearts: parseInt(m[6], 36), reroll: parseInt(m[7], 36) };
+      return { mode: 'free', dense: 1, seed: parseInt(m[1], 36), world: worldByChar(m[2]), pool: maskPool(gmask), shop: { reroll: glv.reroll }, lv: glv, star: parseInt(m[8], 36) };
+    }
     m = /^S(\d{1,3})\.([0-9a-z]{1,4})\.([0-9]{4})$/.exec(key);
     if (m) {
       var si = stageInfo(+m[1]), smask = parseInt(m[2], 36); if (!si || si.n > STAGE_COUNT || String(+m[1]) !== m[1]) return null;
@@ -210,7 +241,7 @@
     for (var i = 0; i < SHOP_IDS.length; i++) { var v = +m[4].charAt(i); if (v > SHOP[SHOP_IDS[i]].max) return null; if (v) shop[SHOP_IDS[i]] = v; }
     return { mode: 'free', seed: seed, world: worldByChar(m[2]), pool: maskPool(mask), shop: shop, star: m[5] ? +m[5] : 0 };
   }
-  function dailyKey(k) { return 'D' + k; }
+  function dailyKey(k) { return 'E' + k; }
   // the journey: how many upgrade picks can have come before stage n (one in every stage but a boss stage)
   function picksBefore(n) { return (n - 1) - Math.floor((n - 1) / PER_LAND); }
   function pad2(v) { var s = (v | 0).toString(36); return s.length < 2 ? '0' + s : s; }
@@ -221,7 +252,7 @@
       Math.max(1, Math.min(35, h)).toString(36) + pad2(Math.min(1295, b)) + '.' + ups.map(function (u) { return UP_IDS.indexOf(u).toString(36); }).join('');
   }
   // the endless journey. lv = shop levels { power, balls, hearts, reroll }, all without a top except reroll (0 or 1)
-  function journeyKey(n, pool, lv, carry) {
+  function journeyKeyJ(n, pool, lv, carry) {
     lv = lv || {};
     var h = carry ? carry.hearts : 3 + (lv.hearts | 0), b = carry ? carry.balls : 5 + (lv.balls | 0), ups = carry ? carry.ups : [];
     var counts = UP_IDS.map(function (u) { var c = 0; for (var i = 0; i < ups.length; i++) if (ups[i] === u) c++; return c; });
@@ -229,19 +260,38 @@
     return 'J' + n + '.' + poolMask(pool).toString(36) + '.' + [lv.power | 0, lv.balls | 0, lv.hearts | 0].map(function (v) { return Math.min(46655, v).toString(36); }).join('-') + '-' + (lv.reroll ? 1 : 0) +
       '.' + Math.max(1, Math.min(46655, h)).toString(36) + '-' + Math.min(46655, b).toString(36) + '.' + (any ? counts.map(function (c) { return c.toString(36); }).join('_') : '');
   }
+  function b36(v) { v = Math.max(0, Math.floor(+v || 0)); return v.toString(36); }
+  // the packed endless journey. lv = shop levels { power, balls, hearts, reroll }, none of them has a top
+  function journeyKey(n, pool, lv, carry) {
+    lv = lv || {};
+    var h = carry ? carry.hearts : 3 + (+lv.hearts || 0), b = carry ? carry.balls : 5 + (+lv.balls || 0);
+    var counts = {}, k;
+    if (carry && carry.counts) for (k in carry.counts) counts[k] = carry.counts[k];
+    else if (carry && carry.ups) for (var i = 0; i < carry.ups.length; i++) counts[carry.ups[i]] = (counts[carry.ups[i]] || 0) + 1;
+    var any = false; for (k in counts) if (counts[k] > 0) any = true;
+    return 'K' + n + '.' + poolMask(pool).toString(36) + '.' + [lv.power, lv.balls, lv.hearts, lv.reroll].map(b36).join('-') +
+      '.' + b36(Math.max(1, h)) + '-' + b36(b) + '.' + (any ? UP_IDS.map(function (u) { return b36(counts[u] || 0); }).join('_') : '');
+  }
+  function countsOf(ups) { var c = {}; for (var i = 0; i < ups.length; i++) c[ups[i]] = (c[ups[i]] || 0) + 1; return c; }
   // after a cleared journey stage: the key of the next one, with what you carry
   function nextChainKey(st) {
     if (!st || !st.chain || !st.over || st.cause !== 'clear') return '';
     var boss = stageInfo(st.stageNo).boss, h = Math.min(st.maxHearts, st.hearts + (boss ? TUNE.cHealBoss : TUNE.cHeal));
-    if (st.jv === 2) return st.stageNo >= STAGE_MAX ? '' : journeyKey(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, ups: st.ups });
+    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : journeyKey(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups) });
     if (st.stageNo >= STAGE_COUNT) return '';
     return chainKey(st.stageNo + 1, st.pool, st.shop, { hearts: h, balls: st.balls, ups: st.ups });
   }
   function stageKey(n, pool, shop) { shop = shop || {}; return 'S' + n + '.' + poolMask(pool).toString(36) + '.' + SHOP_IDS.map(function (i) { return shop[i] | 0; }).join(''); }
   // star 1..5 = a deeper run of a world you already beat (monsters a bit tougher). Star 0 adds nothing to the key, so old keys stay the same.
-  function freeKey(seed, pool, world, shop, star) {
+  function freeKeyF(seed, pool, world, shop, star) {
     shop = shop || {}; star = Math.max(0, Math.min(STARS, star | 0));
     return 'F' + (seed >>> 0).toString(36) + '.' + WORLDS[world].c + poolMask(pool).toString(36) + '.' + SHOP_IDS.map(function (i) { return shop[i] | 0; }).join('') + (star ? star : '');
+  }
+
+  // the packed free expedition: lv = the endless shop levels, star = how deep (no top)
+  function freeKey(seed, pool, world, lv, star) {
+    lv = lv || {};
+    return 'G' + (seed >>> 0).toString(36) + '.' + WORLDS[world].c + poolMask(pool).toString(36) + '.' + [lv.power, lv.balls, lv.hearts, lv.reroll].map(b36).join('-') + '.' + b36(star);
   }
 
   // ---------------------------------------------------------------- new run
@@ -249,22 +299,30 @@
     var p = parseKey(key); if (!p) return null;
     var st = {
       key: key, mode: p.mode, world: p.world, pool: p.pool, shop: p.shop, day: p.day || 0, star: p.star || 0,
-      stageNo: p.stageNo || 0, chain: !!p.chain, jv: p.jv || (p.chain ? 1 : 0), lv: p.lv || null, ballCap: 0, waves: STAGES, bossAt: STAGES, stars: 0,
+      stageNo: p.stageNo || 0, chain: !!p.chain, jv: p.jv || (p.chain ? 1 : 0), lv: p.lv || null, ballCap: 0, dense: p.dense | 0, counts: {}, waves: STAGES, bossAt: STAGES, stars: 0,
       rs: p.seed, rp: (p.seed ^ 0x9e3779b9) >>> 0, rb: (p.seed ^ 0x85ebca6b) >>> 0,
       stage: 1, turn: 0, spawnLeft: 0, phase: 'aim', over: false, cause: '',
       hearts: 3 + (p.shop.hearts | 0), maxHearts: 3 + (p.shop.hearts | 0),
       balls: 6 + (p.shop.balls | 0), power: 1, specials: [], ups: [], syn: [], firstX: 0, guide: 0, lucky: 0,
-      rerolls: p.shop.reroll | 0, rerollsLeft: 0, coinMult: 1 + 0.25 * (p.shop.coins | 0),
-      lx: W / 2, ents: [], nextId: 1, grid: null, offer: null,
+      rerolls: +p.shop.reroll || 0, rerollsLeft: 0, coinMult: 1 + 0.25 * (p.shop.coins | 0),
+      lx: W / 2, ents: [], nextId: 1, bl: {}, grid: null, offer: null,
       score: 0, coins: 0, kills: 0, crates: 0, hits: 0, dmgTotal: 0, stagesCleared: 0, bossKills: 0,
-      shots: 0, heartsLost: 0, bestVolley: 0, orbs: 0, seen: {}, killed: {}, log: [], volley: null, events: []
+      shots: 0, heartsLost: 0, bestVolley: 0, bestCombo: 0, orbs: 0, seen: {}, killed: {}, log: [], volley: null, events: []
     };
     if (p.stageNo) {
       var si = stageInfo(p.stageNo);
       st.waves = si.waves; st.bossAt = si.boss ? 1 : 0;
       st.balls = 5 + Math.floor((si.n - 1) * TUNE.sBall) + (p.shop.balls | 0);
     }
-    if (p.jv === 2) {
+    if (p.dense && p.mode === 'free') {
+      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 6 + p.lv.balls; st.dmgMul = Math.min(BIG, Math.pow(TUNE.kShop, p.lv.power));
+    }
+    if (p.jv === 3) {
+      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 5 + p.lv.balls; st.dmgMul = Math.min(BIG, Math.pow(TUNE.kShop, p.lv.power));
+      applyCounts(st, p.carry.counts);
+      if (p.carry.hearts > st.maxHearts || p.carry.balls < st.balls) return null;
+      st.hearts = p.carry.hearts; st.balls = p.carry.balls; st.events = [];
+    } else if (p.jv === 2) {
       st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.ballCap = TUNE.jCap + p.lv.balls;
       st.balls = 5 + p.lv.balls; st.power = 1 + p.lv.power;
       for (var ju = 0; ju < p.carry.ups.length; ju++) applyUp(st, p.carry.ups[ju]);
@@ -285,17 +343,24 @@
     return WORLD_IDS.indexOf(st.world) * 3 + st.stage;      // 1..14
   }
   function addEnt(st, t, col, row, hp, w, h) {
-    var f = FOES[t], e = { id: st.nextId++, t: t, col: col, row: row, w: w || 1, h: h || 1, hp: hp | 0, max: hp | 0, shield: 0, frozen: 0, skip: 0 };
+    hp = Math.floor(Math.min(hp, BIG)) || 0;     // past 10^300 a computer can't count, so the number holds there
+    var f = FOES[t], e = { id: st.nextId++, t: t, col: col, row: row, w: w || 1, h: h || 1, hp: hp, max: hp, shield: 0, frozen: 0, skip: 0 };
     if (f.shield) { e.shield = Math.max(1, Math.round(hp * f.shield)); }
     st.ents.push(e); st.seen[t] = 1; return e;
   }
   function rowHp(st, turnIdx) {
+    if (st.jv === 3) return (TUNE.kHp + (st.stage - 1) * TUNE.kWave + turnIdx * TUNE.hpT) * kGrow(st.stageNo) * TUNE.kDense;
+    if (st.dense) { var gw = WORLD_IDS.indexOf(st.world);
+      return (TUNE.hp0 + (st.stage - 1) * TUNE.hpS + turnIdx * TUNE.hpT) * (1 + TUNE.hpW * gw) * starGrow(st.star) * TUNE.kDense; }
     if (st.jv === 2) return (TUNE.jHp + (st.stage - 1) * TUNE.jWave + turnIdx * TUNE.hpT) * journeyGrow(st.stageNo);
     if (st.chain) return (TUNE.cHp + (st.stage - 1) * TUNE.cWave + turnIdx * TUNE.hpT) * chainGrow(st.stageNo);
     if (st.stageNo) return (TUNE.sHp + (st.stage - 1) * TUNE.sWave + turnIdx * TUNE.hpT) * (1 + TUNE.sGrow * (st.stageNo - 1));
     var wi = WORLD_IDS.indexOf(st.world);
     return (TUNE.hp0 + (st.stage - 1) * TUNE.hpS + turnIdx * TUNE.hpT) * (1 + TUNE.hpW * wi) * (1 + TUNE.star * (st.star | 0));
   }
+  var BIG = 1e300, SCORE_TOP = 9e20;   // the largest numbers a share code and a computer can carry
+  function kGrow(n) { return Math.pow(1 + TUNE.kGrow * (n - 1), TUNE.kExp) * Math.pow(TUNE.kPow, n - 1); }
+  function starGrow(s) { return Math.pow(1 + TUNE.gStar * (s || 0), TUNE.gExp); }
   function journeyGrow(n) { return Math.pow(1 + TUNE.jGrow * (n - 1), TUNE.jExp); }
   function chainGrow(n) { return Math.pow(1 + TUNE.cGrow * (n - 1), TUNE.cExp); }
   function pick(st, mix) {
@@ -304,7 +369,42 @@
     for (k in mix) { r -= mix[k]; if (r < 0) return k; }
     return 'slime';
   }
+  // a sprout cell: hitting it grows treasure crates in empty spots near the top
+  function sprout(st, e) {
+    var grown = 0;
+    for (var r = 0; r < 3 && grown < 3; r++) for (var c = 0; c < COLS && grown < 3; c++) {
+      var cc = (c + e.id) % COLS; if (occupied(st, cc, r)) continue;
+      addEnt(st, 'crate', cc, r, Math.max(1, Math.round(rowHp(st, 0) * 0.3))); grown++;
+    }
+    rebuild(st); st.events.push({ k: 'sprout', id: e.id, n: grown });
+  }
+  // one or two special cells a stage: a star cell doubles the volley that hits it, a sprout cell grows crates
+  function markCells(st) {
+    var ms = st.ents.filter(function (e) { return !e.dead && FOES[e.t].kind === 'm' && !e.star && !e.sprout && e.w === 1; });
+    if (!ms.length) return;
+    ms[ri(st, 'rs', ms.length)].star = 1;
+    if (rand(st, 'rs') < 0.6) { var m2 = ms[ri(st, 'rs', ms.length)]; if (!m2.star) m2.sprout = 1; }
+  }
+  // the packed field: a row runs wall to wall with at most two gaps, and a gap may hold an orb
+  function spawnDense(st, row) {
+    var w = WORLDS[st.world], cols = [0, 1, 2, 3, 4, 5, 6];
+    for (var i = cols.length - 1; i > 0; i--) { var j = ri(st, 'rs', i + 1), t = cols[i]; cols[i] = cols[j]; cols[j] = t; }
+    var g = rand(st, 'rs'), gaps = g < 0.3 ? 0 : g < 0.8 ? 1 : 2;
+    var base = rowHp(st, Math.min(st.turn, 9));
+    for (i = gaps; i < 7; i++) {
+      var c = cols[i]; if (occupied(st, c, row)) continue;
+      var t2 = rand(st, 'rs') < TUNE.kBomb ? 'bomb' : pick(st, w.mix);
+      addEnt(st, t2, c, row, Math.max(1, Math.round(base * FOES[t2].hp * (0.8 + rand(st, 'rs') * 0.4))));
+    }
+    for (i = 0; i < gaps; i++) {
+      if (occupied(st, cols[i], row)) continue;
+      var o = rand(st, 'rs');
+      if (o < TUNE.kOrb + (st.lucky ? 0.2 : 0)) addEnt(st, 'ball', cols[i], row, 0);
+      else if (o > 0.93) addEnt(st, 'heart', cols[i], row, 0);
+    }
+  }
   function spawnRow(st, row) {
+    if (st.dense) return spawnDense(st, row);
     var d = difficulty(st), w = WORLDS[st.world], cols = [0, 1, 2, 3, 4, 5, 6];
     for (var i = cols.length - 1; i > 0; i--) { var j = ri(st, 'rs', i + 1), t = cols[i]; cols[i] = cols[j]; cols[j] = t; }
     var n = 2 + ri(st, 'rs', 3) + (d > 5 ? 1 : 0) + (d > 10 ? 1 : 0);
@@ -329,6 +429,13 @@
     var boss = st.stage === st.bossAt;
     st.spawnLeft = boss ? 6 : st.stageNo ? 2 + ((st.stage > 1 && (st.stageNo - 1) % PER_LAND >= 5) ? 1 : 0) : 4 + Math.floor(st.stage / 2);
     st.bossDue = boss ? 1 : 0; st.helpers = 0;
+    if (st.dense) {
+      st.spawnLeft = boss ? 8 : TUNE.kRows + (st.stageNo && st.stage > 1 && (st.stageNo - 1) % PER_LAND >= 5 ? 1 : 0) + (st.stageNo ? 0 : Math.floor(st.stage / 2));
+      var pre = boss ? TUNE.kPre - 1 : TUNE.kPre;
+      for (var pr = 0; pr < pre; pr++) { if (pr) shiftDown(st, true); spawnRow(st, 0); st.turn++; }
+      markCells(st);
+      st.phase = 'aim'; rebuild(st); return;
+    }
     // two rows already on the board, the newer one on top
     spawnRow(st, 1); st.turn++; shiftDown(st, true); spawnRow(st, 1); st.turn++;
     if (!boss) { shiftDown(st, true); spawnRow(st, 1); st.turn++; }
@@ -336,7 +443,7 @@
     rebuild(st);
   }
   function placeBoss(st) {
-    var w = WORLDS[st.world], hp = st.jv === 2 ? Math.round(w.bossHp * TUNE.jBoss * 0.65 * journeyGrow(st.stageNo)) : st.chain ? Math.round(w.bossHp * TUNE.cBoss * 0.65 * chainGrow(st.stageNo)) : st.stageNo ? Math.round(w.bossHp * TUNE.sBoss * (0.6 + 0.012 * st.stageNo)) : Math.round(w.bossHp * TUNE.boss * (1 + 0.05 * (st.balls - 6)) * (st.power > 1 ? 1 + 0.25 * (st.power - 1) : 1) * (1 + TUNE.star * (st.star | 0)));
+    var w = WORLDS[st.world], hp = st.jv === 3 ? Math.round(w.bossHp * TUNE.kBoss * 0.65 * kGrow(st.stageNo)) : st.dense ? Math.round(w.bossHp * TUNE.boss * (1 + 0.35 * WORLD_IDS.indexOf(st.world)) * 0.5 * starGrow(st.star)) : st.jv === 2 ? Math.round(w.bossHp * TUNE.jBoss * 0.65 * journeyGrow(st.stageNo)) : st.chain ? Math.round(w.bossHp * TUNE.cBoss * 0.65 * chainGrow(st.stageNo)) : st.stageNo ? Math.round(w.bossHp * TUNE.sBoss * (0.6 + 0.012 * st.stageNo)) : Math.round(w.bossHp * TUNE.boss * (1 + 0.05 * (st.balls - 6)) * (st.power > 1 ? 1 + 0.25 * (st.power - 1) : 1) * (1 + TUNE.star * (st.star | 0)));
     // clear the 3x2 top middle for the boss
     st.ents = st.ents.filter(function (e) { return !(e.row <= 1 && e.col + e.w > 2 && e.col < 5); });
     var b = addEnt(st, 'boss', 2, 0, hp, 3, 2); b.name = w.boss; st.bossDue = 0; st.boss = b.id;
@@ -387,25 +494,40 @@
   function synOn(st, id) { return st.syn.indexOf(id) >= 0; }
   function ballList(st) {
     var list = [];
+    if (st.dense) return ballListW(st).types;
     for (var i = 0; i < st.specials.length; i++) list.push(st.specials[i]);
     while (list.length < st.balls) list.push('n');
     return list;
   }
+  // every ball you have flies; past MAXPHYS they share out into glowing balls that each count for several
+  function ballListW(st) {
+    var cnt = {}, order = [], total = 0, i;
+    for (i = 0; i < st.specials.length; i++) { var s = st.specials[i]; if (!cnt[s]) { cnt[s] = ballCopies(st.bl[s]); order.push(s); } }
+    for (i = 0; i < order.length; i++) total += cnt[order[i]];
+    var normals = Math.max(0, st.balls - st.specials.length); if (normals) { cnt.n = normals; order.push('n'); total += normals; }
+    var types = [], w = [];
+    if (total <= MAXPHYS) { for (i = 0; i < order.length; i++) for (var j = 0; j < cnt[order[i]]; j++) { types.push(order[i]); w.push(1); } return { types: types, w: w }; }
+    for (i = 0; i < order.length; i++) {
+      var t = order[i], c = cnt[t], slots = Math.max(1, Math.min(c, Math.floor(MAXPHYS * c / total))), base = Math.floor(c / slots), extra = c - base * slots;
+      for (j = 0; j < slots; j++) { types.push(t); w.push(base + (j < extra ? 1 : 0)); }
+    }
+    return { types: types, w: w };
+  }
   function startVolley(st, k) {
-    var d = AIM[k], list = ballList(st);
-    st.volley = { k: k, dx: d[0], dy: d[1], list: list, launched: 0, balls: [], steps: 0, landX: -1, dmg: 0, kills: 0, firstDone: false, sinceLaunch: LAUNCH_GAP };
+    var d = AIM[k], bl = st.dense ? ballListW(st) : null, list = bl ? bl.types : ballList(st);
+    st.volley = { k: k, dx: d[0], dy: d[1], list: list, wts: bl ? bl.w : null, mult: 1, hits: 0, launched: 0, balls: [], steps: 0, landX: -1, dmg: 0, kills: 0, firstDone: false, sinceLaunch: LAUNCH_GAP };
     st.phase = 'fly'; st.shots++; st.events = [];
   }
   function newBall(st, v, type, x, y, dx, dy) {
     var sp = type === 'heavy' ? SPEED * 0.8 : SPEED;
-    var b = { type: type, x: x, y: y, vx: dx * sp / SUB, vy: dy * sp / SUB, steps: 0, done: false, hits: 0, split: type === 'split' ? 1 : 0 };
+    var b = { type: type, x: x, y: y, vx: dx * sp / SUB, vy: dy * sp / SUB, steps: 0, done: false, hits: 0, split: type === 'split' ? 1 : 0, w: 1 };
     v.balls.push(b); return b;
   }
   function damage(st, e, amount, src) {
     if (e.dead || FOES[e.t].kind === 'o') return 0;
     if (e.shield > 0) { var s = Math.min(e.shield, amount); e.shield -= s; amount -= s; st.events.push({ k: 'shield', id: e.id, n: s }); if (amount <= 0) return 0; }
     var dealt = Math.min(e.hp, amount);
-    e.hp -= dealt; st.dmgTotal += dealt; st.score += dealt; if (st.volley) st.volley.dmg += dealt;
+    e.hp -= dealt; if (e.hp < 1e-9) e.hp = 0; st.dmgTotal += dealt; st.score = Math.min(SCORE_TOP, st.score + Math.round(dealt)); if (st.volley) st.volley.dmg += dealt;
     st.events.push({ k: 'hit', id: e.id, n: dealt, src: src || 'n' });
     if (e.hp <= 0) kill(st, e);
     return dealt;
@@ -420,7 +542,7 @@
       st.events.push({ k: 'coins', id: e.id, n: c });
       if (synOn(st, 'clover') && st.crates % 5 === 0 && st.hearts < st.maxHearts) { st.hearts++; st.events.push({ k: 'heal', id: e.id }); }
     } else {
-      st.kills++; st.score += f.boss ? 1000 : 5; if (st.volley) st.volley.kills++;
+      st.kills++; st.score += f.boss ? 1000 : 5; if (st.volley) { st.volley.kills++; if (st.volley.kills > st.bestCombo) st.bestCombo = st.volley.kills; }
       if (f.boss) {
         st.bossKills++;
         st.events.push({ k: 'bossdown', id: e.id });
@@ -430,7 +552,7 @@
       if (f.boom) {
         st.events.push({ k: 'boom', id: e.id });
         for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
-          var n = at(st, e.col + dc, e.row + dr); if (n && n !== e) damage(st, n, f.boom + st.power - 1, 'boom');
+          var n = at(st, e.col + dc, e.row + dr); if (n && n !== e) damage(st, n, f.boom + st.power - 1 + (st.dense ? Math.ceil(e.max * 0.8) : 0), 'boom');
         }
       }
     }
@@ -441,28 +563,44 @@
     var v = st.volley, amt = st.power;
     if (b.type === 'fire') amt += 1;
     if (b.type === 'heavy') amt = 3 + (st.power - 1);
+    amt *= b.w;
+    var L = st.dense && b.type !== 'n' ? st.bl[b.type] || 1 : 0, awake = L >= 5;
+    if (L) amt = Math.round(amt * lvMul(L));
+    if (st.dense) {
+      if (e.frozen && st.bl.ice >= 5) amt *= 2;                    // awakened ice: frozen monsters take double
+      if (e.star && !e.starUsed) { e.starUsed = 1; v.mult *= 2; st.events.push({ k: 'starcell', id: e.id, mult: v.mult }); }
+      if (e.sprout && !e.sproutUsed) { e.sproutUsed = 1; sprout(st, e); }
+      amt = Math.min(BIG, amt * v.mult * (st.dmgMul || 1));
+      amt = amt > 9 ? Math.round(amt) : Math.round(amt * 100) / 100;
+    }
     if (!v.firstDone && st.firstX && FOES[e.t].kind !== 'o') { amt *= 3; v.firstDone = true; st.events.push({ k: 'first', id: e.id }); }
-    st.hits++; b.hits++;
+    st.hits++; b.hits++; v.hits++;
     var killed = damage(st, e, amt, b.type) > 0 && e.dead;
+    if (awake && (b.type === 'fire' || b.type === 'heavy')) {        // awakened fire and iron: the blocks beside it take half
+      var nbs = b.type === 'fire' ? [[-1, 0], [1, 0]] : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (var q = 0; q < nbs.length; q++) { var o2 = at(st, e.col + nbs[q][0], e.row + nbs[q][1]); if (o2 && o2 !== e && !o2.dead) damage(st, o2, Math.ceil(amt / 2), b.type); }
+    }
     if ((b.type === 'ice' || (b.type === 'fire' && synOn(st, 'steam'))) && !e.dead && FOES[e.t].kind === 'm') { e.frozen = 1; st.events.push({ k: 'freeze', id: e.id }); }
     if (b.type === 'thunder') {
-      var every = synOn(st, 'chain') ? 3 : 5;
+      var every = synOn(st, 'chain') || (st.dense && st.bl.thunder >= 5) ? 3 : 5;
       if (b.hits % every === 0) {
         st.events.push({ k: 'zap', row: e.row });
-        for (var c = 0; c < COLS; c++) { var o = at(st, c, e.row); if (o && o !== e) damage(st, o, 1, 'thunder'); }
+        for (var c = 0; c < COLS; c++) { var o = at(st, c, e.row); if (o && o !== e) damage(st, o, st.dense ? st.power * b.w : 1, 'thunder'); }
       }
     }
-    if (b.split === 1) {
+    if (b.split === 1 || (b.split === 2 && st.dense && st.bl.split >= 5 && !b.split2)) {
+      if (b.split === 2) b.split2 = 1;
       b.split = 2;
       var nb = newBall(st, v, 'n', b.x, b.y, -b.vx / (SPEED / SUB), b.vy / (SPEED / SUB));
-      nb.temp = 1; st.events.push({ k: 'split' });
+      nb.temp = 1; nb.w = b.w; st.events.push({ k: 'split' });
     }
+    if (b.type === 'pierce' && awake && FOES[e.t].kind === 'm') return true;   // awakened pierce goes through everything
     return killed && (b.type === 'pierce' || (b.type === 'heavy' && synOn(st, 'cannon')));
   }
   function collect(st, e) {
     if (e.dead) return;
     e.dead = true; st.orbs++;
-    if (e.t === 'ball') { if (st.chain && st.balls >= st.ballCap) st.score += 50; else st.balls++; st.events.push({ k: 'orb', id: e.id }); }
+    if (e.t === 'ball') { if (st.chain && st.ballCap && st.balls >= st.ballCap) st.score += 50; else st.balls++; st.events.push({ k: 'orb', id: e.id }); }
     else if (e.t === 'heart') { if (st.hearts < st.maxHearts) st.hearts++; else st.score += 50; st.events.push({ k: 'heal', id: e.id }); }
     rebuild(st);
   }
@@ -491,7 +629,7 @@
     var v = st.volley; if (!v || st.phase !== 'fly') return true;
     v.steps++;
     if (v.launched < v.list.length) {
-      if (++v.sinceLaunch >= LAUNCH_GAP) { v.sinceLaunch = 0; newBall(st, v, v.list[v.launched++], st.lx, H - R - 0.5, v.dx, v.dy); }
+      if (++v.sinceLaunch >= LAUNCH_GAP) { v.sinceLaunch = 0; var nb0 = newBall(st, v, v.list[v.launched], st.lx, H - R - 0.5, v.dx, v.dy); if (v.wts) nb0.w = v.wts[v.launched]; v.launched++; }
     }
     var alive = 0;
     for (var i = 0; i < v.balls.length; i++) {
@@ -506,8 +644,10 @@
   function runVolley(st) { var n = 0; while (!stepVolley(st) && n++ < 100000) { /* go */ } }
 
   // ---------------------------------------------------------------- after the volley
+  // on the packed field a whole row arrives at once, so a row costs one heart (two with a golem or the boss), not one per monster
+  function hurtMax(st) { var h = st.hurtMax || 1; st.hurtMax = 0; return h; }
   function shiftDown(st, quiet) {
-    var hurt = 0;
+    var hurt = 0; st.hurtMax = 0;
     for (var i = 0; i < st.ents.length; i++) {
       var e = st.ents[i]; if (e.dead) continue;
       var f = FOES[e.t];
@@ -517,21 +657,22 @@
       e.row++;
       if (e.row + e.h > ROWS) {
         if (f.kind === 'm') {
-          hurt += f.dmg; st.events.push({ k: 'hurt', id: e.id, n: f.dmg });
+          hurt += f.dmg; st.hurtMax = Math.max(st.hurtMax || 0, f.dmg); st.events.push({ k: 'hurt', id: e.id, n: f.dmg });
           if (f.boss) { e.row = 0; continue; }      // the boss steps back to the top instead of leaving
         }
         e.dead = true;
       }
     }
+    if (hurt && st.dense) hurt = hurtMax(st);
     if (hurt) { st.hearts = Math.max(0, st.hearts - hurt); st.heartsLost += hurt; }
   }
   function monstersLeft(st) { for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'm') return true; } return false; }
   function endVolley(st) {
     var v = st.volley;
     if (v.landX >= 0) st.lx = Math.max(R + 2, Math.min(W - R - 2, v.landX));
-    if (v.dmg > st.bestVolley) st.bestVolley = v.dmg;
+    var rec = v.dmg > st.bestVolley; if (rec) st.bestVolley = v.dmg;
     st.volley = null;
-    st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills });
+    st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills, hits: v.hits, mult: v.mult, best: rec });
     endTurn(st);
   }
   function endTurn(st) {
@@ -543,7 +684,7 @@
       if (st.hearts <= 0) { rebuild(st); return finish(st, 'out'); }
       if (st.bossDue && st.turn >= 2) { placeBoss(st); }
       else if (st.spawnLeft > 0) { spawnRow(st, 0); st.spawnLeft--; }
-      else if (st.stage === st.bossAt && st.helpers < 5 && monstersLeft(st) && st.turn % 3 === 0) { st.helpers++; spawnRow(st, 0); }   // the boss calls a few helpers
+      else if (st.stage === st.bossAt && st.helpers < 5 && monstersLeft(st) && st.turn % (st.dense ? 2 : 3) === 0) { st.helpers++; spawnRow(st, 0); }   // the boss calls a few helpers
       st.turn++;
       rebuild(st);
       if (monstersLeft(st) || st.spawnLeft > 0 || st.bossDue) { st.phase = 'aim'; return; }
@@ -554,7 +695,7 @@
     // crates and orbs left on the board open by themselves
     for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'c') kill(st, e); }
     st.ents = []; rebuild(st);
-    st.stagesCleared++; if (!st.heartsLost) st.safeStages = st.stagesCleared; st.score += 100 * st.stage + 50 * difficulty(st) + 60 * st.stage * (st.star | 0);
+    st.stagesCleared++; if (!st.heartsLost) st.safeStages = st.stagesCleared; st.score += 100 * st.stage + 50 * difficulty(st) + 60 * st.stage * (st.star || 0);
     st.events.push({ k: 'clear', stage: st.stage });
     if (st.stage >= st.waves) {
       st.score += 200 * st.hearts;
@@ -567,7 +708,7 @@
   function makeOffer(st) {
     var pool = st.pool.filter(function (u) {
       if (u === 'guide' && st.guide) return false;
-      if (u === 'more' && st.chain && st.balls >= st.ballCap) return false;
+      if (u === 'more' && st.chain && st.ballCap && st.balls >= st.ballCap) return false;
       if (u === 'first' && st.firstX) return false;
       if (u === 'lucky' && st.lucky) return false;
       return true;
@@ -575,15 +716,43 @@
     while (offer.length < 3 && pool.length) { var j = ri(st, 'rp', pool.length); offer.push(pool.splice(j, 1)[0]); }
     st.offer = offer; st.phase = 'pick';
   }
-  function applyUp(st, u) {
+  function applyUp(st, u, counted) {
     st.ups.push(u);
-    if (u === 'more') st.balls = st.chain ? Math.max(st.balls, Math.min(st.ballCap, st.balls + 2)) : st.balls + 2;
+    if (st.jv === 3 && !counted) st.counts[u] = (st.counts[u] || 0) + 1;
+    if (u === 'more') st.balls = st.chain && st.ballCap ? Math.max(st.balls, Math.min(st.ballCap, st.balls + 2)) : st.balls + 2;
     else if (u === 'power') st.power++;
     else if (u === 'heart') { st.maxHearts++; st.hearts = Math.min(st.maxHearts, st.hearts + 1); }
     else if (u === 'lucky') st.lucky = 1;
     else if (u === 'first') st.firstX = 1;
     else if (u === 'guide') st.guide = 1;
+    else if (UPS[u].ball && st.dense) {
+      // the packed field: a ball you already have levels up instead (no top). Every 5 levels it changes look and gets one more copy; at 5 it wakes up
+      if (!st.bl[u]) st.specials.push(u);
+      st.bl[u] = (st.bl[u] || 0) + 1;
+      if (st.bl[u] % 5 === 0) st.events.push({ k: 'ballup', id: u, lv: st.bl[u] });
+    }
     else if (UPS[u].ball) { st.specials.push(u); if (st.specials.length > st.balls) st.balls = st.specials.length; }
+    synCheck(st);
+  }
+  function lvMul(L) { return 1 + 0.5 * ((L || 1) - 1); }
+  function ballCopies(L) { return 1 + Math.floor((L || 1) / 5); }
+  function ballTier(L) { return Math.floor((L || 1) / 5); }
+  // many picks at once (a journey key carries counts, not a list): the same as applying them one by one, in UP_IDS order
+  function applyCounts(st, counts) {
+    for (var i = 0; i < UP_IDS.length; i++) {
+      var u = UP_IDS[i], c = counts[u] || 0; if (!c) continue;
+      st.counts[u] = (st.counts[u] || 0) + c;
+      if (c <= 64) { for (var j = 0; j < c; j++) applyUp(st, u, true); continue; }
+      st.ups.push(u);
+      if (u === 'more') st.balls += 2 * c;
+      else if (u === 'power') st.power += c;
+      else if (u === 'heart') { st.maxHearts += c; st.hearts = Math.min(st.maxHearts, st.hearts + c); }
+      else if (u === 'lucky') st.lucky = 1; else if (u === 'first') st.firstX = 1; else if (u === 'guide') st.guide = 1;
+      else if (UPS[u].ball) { if (!st.bl[u]) st.specials.push(u); st.bl[u] = (st.bl[u] || 0) + c; }
+      synCheck(st);
+    }
+  }
+  function synCheck(st) {
     for (var i = 0; i < SYN_IDS.length; i++) {
       var s = SYNERGIES[SYN_IDS[i]];
       if (st.syn.indexOf(SYN_IDS[i]) < 0 && has(st, s.need[0]) && has(st, s.need[1])) { st.syn.push(SYN_IDS[i]); st.events.push({ k: 'syn', id: SYN_IDS[i] }); }
@@ -620,10 +789,10 @@
   function shoot(st, k) { if (!input(st, aimCode(k))) return false; runVolley(st); return true; }
   function quit(st) { if (!st || st.over) return false; finish(st, 'quit'); return true; }
   function summary(st) {
-    return { mode: st.mode, world: st.world, star: st.star | 0, stageNo: st.stageNo | 0, chain: !!st.chain, jv: st.jv | 0, power0: st.lv ? 1 + st.lv.power : 1, next: nextChainKey(st), maxHearts: st.maxHearts, stars: st.stars | 0, waves: st.waves, score: st.score, cause: st.cause, stagesCleared: st.stagesCleared, stage: st.stage,
+    return { mode: st.mode, world: st.world, star: st.star || 0, stageNo: st.stageNo | 0, chain: !!st.chain, jv: st.jv | 0, power0: st.lv ? 1 + st.lv.power : 1, dmgMul: st.dmgMul || 1, next: nextChainKey(st), maxHearts: st.maxHearts, stars: st.stars | 0, waves: st.waves, score: st.score, cause: st.cause, stagesCleared: st.stagesCleared, stage: st.stage,
       kills: st.kills, crates: st.crates, coins: st.coins, hits: st.hits, shots: st.shots, bossKills: st.bossKills, safeStages: st.safeStages | 0, bestVolley: st.bestVolley,
-      balls: st.balls, power: st.power, orbs: st.orbs, heartsLost: st.heartsLost, hearts: st.hearts, ups: st.ups.slice(), syn: st.syn.slice(),
-      specials: st.specials.slice(), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
+      balls: st.balls, power: st.power, orbs: st.orbs, dense: st.dense | 0, bestCombo: st.bestCombo | 0, heartsLost: st.heartsLost, hearts: st.hearts, ups: st.ups.slice(), syn: st.syn.slice(),
+      specials: st.specials.slice(), bl: JSON.parse(JSON.stringify(st.bl || {})), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
   }
 
   // ---------------------------------------------------------------- share and verify
@@ -634,7 +803,7 @@
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-(D\d{8}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,10})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DE]\d{8}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -653,7 +822,7 @@
   function verify(code) {
     var p = parseShare(code); if (!p) return { ok: false, err: 'code' };
     var st = replay(p.key, p.log); if (!st) return { ok: false, err: 'moves', key: p.key };
-    return { ok: st.over && st.score === p.score, score: st.score, claimed: p.score, key: p.key, mode: st.mode, world: st.world, star: st.star | 0, stageNo: st.stageNo | 0, stars: st.stars | 0, stages: st.stagesCleared, state: st };
+    return { ok: st.over && st.score === p.score, score: st.score, claimed: p.score, key: p.key, mode: st.mode, world: st.world, star: st.star || 0, stageNo: st.stageNo | 0, stars: st.stars | 0, stages: st.stagesCleared, state: st };
   }
   function clone(st) {
     var c = JSON.parse(JSON.stringify(st, function (k, v) { return k === 'grid' ? undefined : v; }));
@@ -661,7 +830,7 @@
   }
 
   var api = {
-    RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: COLS, ROWS: ROWS, CELL: CELL, W: W, H: H, R: R, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
+    RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: COLS, ROWS: ROWS, CELL: CELL, W: W, H: H, R: R, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,

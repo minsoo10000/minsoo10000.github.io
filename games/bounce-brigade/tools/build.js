@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
-const FILES = ['engine.js', 'save.js', 'audio.js', 'art.js', 'ui.js'];
+const FILES = ['ads.js', 'engine.js', 'save.js', 'audio.js', 'art.js', 'i18n.js', 'ui.js'];
 function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
