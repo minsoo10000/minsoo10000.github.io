@@ -154,7 +154,7 @@ test('going home: needs stage 20, gives starlight, keeps friends and gear, start
   ok(Object.values(d.heroes).every(h => h.lv === 1)); eq(d.heroes.doto.g.w.id, 9); ok(d.heroes.morae, 'friends stay');
   ok(IA.globalMul(d) > 1, 'starlight lifts everyone'); eq(IA.maxFloor(d), 1);
   d.heroes.bori.lv = 40; d.heroes.doto.lv = 40; d.heroes.saebyeok.lv = 40; d.heroes.morae.lv = 40; ok(IA.power(d) > p0, 'same levels are stronger after going home');
-  const far = fresh(); reach(far, 100); ok(IA.returnGain(far) > gain * 2, 'deeper trips give much more');
+  const far = fresh(); reach(far, 100); ok(IA.returnGain(far) > gain, 'deeper trips still improve the softened reward');
 });
 test('stars: the ceiling climbs every 20 stages with no top, and each star makes a companion stronger', () => {
   const d = fresh();

@@ -368,6 +368,7 @@
     var boost = IA.homeBoost(d), after = IA.globalMul(d, gain), road = Math.floor(Math.max(d.best | 0, rb) * 0.6), un = homeUnlocks();
     s += '<div class="card glow boostCard"><div class="boostX">×' + esc(fmtMul(boost)) + '</div><b>' + esc(t('home.boost', { x: fmtMul(boost) })) + '</b><div class="small">' + esc(t('home.gain', { n: fmt(gain) })) + ' · ' + esc(t('home.bonusX', { a: fmtMul(now), b: fmtMul(after) })) + '</div>' +
       (road >= 1 ? '<div class="small">' + esc(t('home.road', { s: IA.stageCode(road) })) + '</div>' : '') + (un ? '<div class="small up">' + esc(t('home.unlock', { what: un })) + '</div>' : '') + '</div>';
+    if (IA.returnGain(d) < IA.returnPotential(d)) s += '<p class="small soft" data-home-balanced>' + esc(t('home.diminish')) + '</p>';
     s += '<ul class="tips"><li>' + esc(t('home.keep')) + '</li><li>' + esc(t('home.reset')) + '</li><li>' + esc(t('home.wall')) + '</li><li>' + esc(t('home.deeper')) + '</li></ul>';
     s += '<button class="big' + (homeArm ? ' warm' : '') + '" data-act="home">' + esc(t(homeArm ? 'home.sure' : 'home.go')) + '</button>';
     return s;

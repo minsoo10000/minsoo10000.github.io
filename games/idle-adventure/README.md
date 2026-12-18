@@ -155,3 +155,9 @@ node tools/bot.js --idle --home --days 30
 - 귀환하지 않으면 21일이 지나도 39단계(40단계 벽 앞)에 머문다.
 - 계속 켜 둔 경우 귀환 없이: 20단계 약 3.7시간, 그 뒤 30단계 벽에서 거의 멈춤. 막히면 귀환하면 약 45시간에 100단계(귀환 약 16번).
 - 귀환 뒤 예전 단계까지 다시 오는 데: 켜 둔 상태 8~36분, 하루 세 번 들르면 다음 방문 때.
+
+
+## Return reward correction (2026-12-19)
+- Ordinary returns retain their stage-earned starlight. If an unusually deep run is far ahead of current permanent strength, the excess has diminishing returns: unchanged through +200% permanent power, approaching +400% per trip. The budget scales with already-earned starlight, not a global power cap. This stops stage 130 on a first return from awarding 2,068,950 starlight / x517,238.5 at once; the same new trip earns 16 / x5.
+- Existing earned starlight, companions, gear, levels, records and save format are not rewritten or confiscated. This correction changes future return rewards only. No automatic reversal is attempted without the previous save.
+- The return screen explicitly distinguishes its permanent-stat multiplier from present combat power (levels still restart at 1) and the completed screen labels the total cumulative bonus.

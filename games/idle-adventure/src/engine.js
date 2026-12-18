@@ -636,7 +636,16 @@
   var RETURN_AT = 20;
   // starlight grows by gainB for every stage past 20, so each boss further home brings back several times more
   function gainAt(r) { r = Math.floor(+r || 0); return r < RETURN_AT ? 0 : Math.floor(sat(TUNE.gainA * pw(TUNE.gainB, r - RETURN_AT))); }
-  function returnGain(d) { var g = gainAt(d.runBest | 0), w = weekRule(nowMs()).m.star || 0; return g && w ? Math.floor(sat(g * (1 + w))) : g; }
+  function returnPotential(d) { var g = gainAt(d.runBest | 0), w = weekRule(nowMs()).m.star || 0; return g && w ? Math.floor(sat(g * (1 + w))) : g; }
+  // Reward the ordinary trip unchanged. If an old/deep first run is far ahead of its
+  // camp, soften the excess instead of applying an exponential windfall at once.
+  // This is a per-trip budget, not a total cap: it grows with already earned stars.
+  // Up to +200% permanent power is unchanged; the excess approaches +400% per trip.
+  function returnGain(d) {
+    var g = returnPotential(d), star = Math.max(0, +d.star || 0), knee = sat(2 * (star + 1 / TUNE.starK));
+    if (g <= knee || !isFinite(knee) || knee <= 0) return g;
+    return Math.floor(sat(knee + knee * (1 - Math.exp(-(g - knee) / knee))));
+  }
   // how much stronger everyone gets from going home now (1.8 means 80% stronger)
   function homeBoost(d) { var g = returnGain(d); return g ? sat(globalMul(d, g) / globalMul(d)) : 1; }
   function canReturn(d) { return returnGain(d) > 0; }
@@ -999,7 +1008,7 @@
     starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP, GOLDEN: GOLDEN, GOLDEN_X: GOLDEN_X, makeFoe: makeFoe,
     levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, trainPreview: trainPreview, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,
     campCost: campCost, campEffect: campEffect, buyCamp: buyCamp, capHours: capHours, slowRate: slowRate, checkAch: checkAch, statOf: statOf,
-    RETURN_AT: RETURN_AT, returnGain: returnGain, gainAt: gainAt, homeBoost: homeBoost, starPow: starPow, TUNE: TUNE, WALL: WALL, wallStep: wallStep, canReturn: canReturn, goHome: goHome,
+    RETURN_AT: RETURN_AT, returnGain: returnGain, returnPotential: returnPotential, gainAt: gainAt, homeBoost: homeBoost, starPow: starPow, TUNE: TUNE, WALL: WALL, wallStep: wallStep, canReturn: canReturn, goHome: goHome,
     dayKey: dayKey, dailyPlan: dailyPlan,
     setClock: setClock, nowMs: nowMs, weekKey: weekKey, weekRule: weekRule, weekStart: weekStart, seasonAt: seasonAt, seasonStage: seasonStage, dayNum: dayNum,
     bondNeed: bondNeed, bondLevel: bondLevel, bondMul: bondMul, addBond: addBond, outfitsOpen: outfitsOpen, setFit: setFit, nightsOpen: nightsOpen, isNight: isNight,
