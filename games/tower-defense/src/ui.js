@@ -52,10 +52,12 @@
     $('pSound').classList.toggle('on', prog.sound); $('sSound').classList.toggle('on', prog.sound);
     $('pDmg').classList.toggle('on', prog.dmg); $('sDmg').classList.toggle('on', prog.dmg);
     $('pShake').classList.toggle('on', prog.shake); $('sShake').classList.toggle('on', prog.shake);
+    $('pAuto').classList.toggle('on', autoOn()); $('sAuto').classList.toggle('on', autoOn());
     Array.prototype.forEach.call($('sLang').children, function (b) { b.classList.toggle('on', b.dataset.l === I.lang); });
   }
   function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
   function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); }
+  function toggleAuto() { prog.autoWave = !autoOn(); saveProg(); setSoundIcons(); G.autoAt = null; G.dirty = true; }
   function toggleDmg() { prog.dmg = !prog.dmg; saveProg(); setSoundIcons(); if (G.r) G.r.showDamage = prog.dmg; }
   function el(tag, cls, html) { var e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function icon(kind, type, size, lvl, g) {
@@ -368,6 +370,7 @@
   var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
 
   function startGame(st) {
+    G.autoAt = null; G.autoLen = 0;
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
     G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.picks = []; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
@@ -403,6 +406,22 @@
     $('tip').style.top = '8px';
   }
 
+  // Waves start by themselves (unless turned off in settings): a short countdown once the last wave has fully
+  // come out, cut short when the board is clear. Calling early still pays the early bonus while foes remain.
+  // The first wave waits longer so there is time to summon and place, and the first lessons wait for a tap.
+  var AUTO = { first: 10, gap: 12, clear: 4 };
+  function autoOn() { return prog.autoWave !== false; }
+  function autoLeft(st) { return G.autoAt == null ? -1 : Math.max(0, G.autoAt - st.time); }
+  function autoTick(st) {
+    if (!autoOn() || (G.tut >= 0 && G.tut < 3) || st.result || !LG.canCallWave(st)) { G.autoAt = null; return; }
+    if (G.autoAt == null) { G.autoLen = st.wave === 0 ? AUTO.first : st.enemies.length ? AUTO.gap : AUTO.clear; G.autoAt = st.time + G.autoLen; }
+    else if (st.wave > 0 && !st.enemies.length && G.autoAt - st.time > AUTO.clear) { G.autoLen = AUTO.clear; G.autoAt = st.time + AUTO.clear; }
+    if (st.time >= G.autoAt) {
+      G.autoAt = null;
+      var r = LG.callWave(st);
+      if (r.ok) { G.dirty = true; saveRun(); }
+    }
+  }
   function frame(ts) {
     G.raf = requestAnimationFrame(frame);
     if (!onScreen('game') || !G.st) { G.last = ts; return; }
@@ -414,6 +433,7 @@
       var n = 0;
       while (G.acc >= LG.DT && n < 4 * G.speed + 2) { LG.step(st, LG.DT); G.acc -= LG.DT; n++; }
       if (n >= 4 * G.speed + 2) G.acc = 0;
+      autoTick(st);
     }
     handleEvents(st.events);
     st.events.length = 0;
@@ -554,8 +574,12 @@
     // call button
     var btn = $('callBtn'), can = LG.canCallWave(st), bonus = LG.earlyBonus(st);
     btn.disabled = !can;
-    var label = !can ? (st.wave >= tw ? t('game.lastWave') : t('game.coming')) : (st.wave === 0 ? t('game.call') : t('game.next')) + (bonus ? ' <span class="bonus">' + t('game.early', { n: N(bonus) }) + '</span>' : '');
+    var left = can ? autoLeft(st) : -1;
+    var label = !can ? (st.wave >= tw ? t('game.lastWave') : t('game.coming')) : (st.wave === 0 ? t('game.call') : t('game.next')) + (bonus ? ' <span class="bonus">' + t('game.early', { n: N(bonus) }) + '</span>' : '') +
+      (left >= 0 ? ' <span class="auto">' + t('game.auto', { n: Math.ceil(left) }) + '</span>' : '');
     if (btn.innerHTML !== label) btn.innerHTML = label;
+    btn.classList.toggle('counting', left >= 0);
+    btn.style.setProperty('--p', left >= 0 && G.autoLen ? (1 - left / G.autoLen).toFixed(3) : '0');
     btn.classList.toggle('pulse', G.tut === 2);
     // summon button
     var sc = LG.summonCost(st), sb = $('bSummon');
@@ -913,6 +937,7 @@
     $('guideBack').onclick = function () { show('title'); };
     $('shopBack').onclick = function () { show('title'); };
     $('sClose').onclick = function () { $('setOv').classList.remove('on'); drawTitle(); };
+    $('sAuto').onclick = toggleAuto; $('pAuto').onclick = toggleAuto;
     $('sSound').onclick = toggleSound; $('pSound').onclick = toggleSound; $('bSound').onclick = toggleSound;
     $('sDmg').onclick = toggleDmg; $('pDmg').onclick = toggleDmg;
     $('sReset').onclick = function () {

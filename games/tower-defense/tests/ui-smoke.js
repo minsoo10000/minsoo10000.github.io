@@ -112,6 +112,25 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(await pg.evaluate(() => LGUI.G.st.stats.kills) > 0, 'lanterns light up the blots');
   ok(await pg.evaluate(() => GameAds.log.length) === 0, 'no ad break is even asked for during play');
 
+  // waves start by themselves after a short countdown; summoning still works; the setting turns it off
+  ok(await pg.evaluate(() => LGUI.prog().autoWave === true), 'waves start by themselves by default');
+  await pg.evaluate(() => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; st.gold += 500; });
+  await wait(150);
+  const w0 = await pg.evaluate(() => LGUI.G.st.wave);
+  ok(await pg.$eval('#callBtn', b => b.classList.contains('counting') && /초 뒤 자동/.test(b.textContent) && !b.disabled), 'a countdown shows on the wave button, which still calls at once');
+  const h0 = await pg.evaluate(() => LGUI.G.st.hand.length);
+  await click(pg, '#bSummon'); await wait(80);
+  ok(await pg.evaluate(() => LGUI.G.st.hand.length) === h0 + 1, 'summoning works during the countdown');
+  await wait(2200);
+  ok(await pg.evaluate(() => LGUI.G.st.wave) === w0 + 1, 'the next wave comes by itself once the board is clear');
+  await click(pg, '#bPause'); await wait(50); await click(pg, '#pAuto'); await click(pg, '#pResume');
+  ok(await pg.evaluate(() => LGUI.prog().autoWave === false), 'auto start can be turned off from pause');
+  await pg.evaluate(() => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; });
+  const w1 = await pg.evaluate(() => LGUI.G.st.wave); await wait(2200);
+  ok(await pg.evaluate(() => LGUI.G.st.wave) === w1 && !(await pg.$eval('#callBtn', b => b.classList.contains('counting'))), 'with auto off, waves wait for a tap');
+  await click(pg, '#bPause'); await wait(50); await click(pg, '#pAuto'); await click(pg, '#pResume');
+  ok(await pg.evaluate(() => LGUI.prog().autoWave === true), 'and back on');
+
   // pause, sound, give up needs two taps
   await click(pg, '#bPause'); await wait(50);
   ok(await pg.$eval('#pauseOv', e => e.classList.contains('on')), 'pause overlay');
