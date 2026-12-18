@@ -40,6 +40,8 @@
     // a kill soon after another climbs one step each time, so a sweep of the field rises like a scale
     kill: function (n) { if (gate('kill', 60)) { hush(0.09, 0.08, 1600); if (n > 1) note(Math.min(9, n - 2), 0.1, 0.045, 0, 'triangle', 520); } },
     perfect: function () { [7, 9].forEach(function (s, i) { note(s, 0.35, 0.09, i * 0.06, 'sine', 660); }); },
+    // a chest grade climbing a step; the last step rings a little longer
+    grade: function (i, top) { note(Math.min(9, 1 + i * 2), top ? 0.4 : 0.14, top ? 0.09 : 0.06, 0, top ? 'triangle' : 'sine', 520); },
     record: function () { [4, 7, 9].forEach(function (s, i) { note(s, 0.4, 0.08, i * 0.08, 'triangle', 440); }); },
     coin: function () { if (gate('coin', 90)) note(7, 0.12, 0.05, 0, 'sine', 880); },
     lvl: function () { note(4, 0.25, 0.1); note(7, 0.3, 0.09, 0.07); },

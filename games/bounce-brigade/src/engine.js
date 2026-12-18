@@ -207,7 +207,7 @@
     // the brick wall (Q, W and U keys): 30 x 36, a dozen rows down at the start, more bombs and star cells, bigger blasts
     wHp: 0.8, wPow: 1.045, wPre: 7, wRows: 1, wBombs: 8, wBlast: 1.5, wStars: 2, wGaps: 5, wRad: 2, wBossW: 8, wBossH: 4, wOrb: 0.08, wCrumble: 0.12,
     // the tall-brick wall (newest keys): early stages start with fewer rows and only one wall, so stage 1 ends in a handful of shots
-    tShortTo: 5, tPre0: 3, tPreEvery: 3, tPreLess: 1 };
+    tShortTo: 5, tPre0: 3, tPreEvery: 3, tPreLess: 1, tSoftRows: 9, tFirstRows: 5, slotPts: 2 };
   // the week's rule (Y keys): one small twist to the brick wall, the same for everyone that week, picked from the date alone
   var WEEK_RULES = {
     bombs:   { name: '폭탄 두 배',      text: '폭탄 칸이 두 배로 깔려요',            k: 'Bombs',   mul: 2 },
@@ -529,7 +529,7 @@
     var st = {
       key: key, mode: p.mode, world: p.world, pool: p.pool, shop: p.shop, day: p.day || 0, star: p.star || 0,
       stageNo: p.stageNo || 0, chain: !!p.chain, jv: p.jv || (p.chain ? 1 : 0), lv: p.lv || null, ballCap: 0, dense: p.dense | 0, big: p.big | 0, tall: p.tall | 0, det: p.det | 0, rule: p.rule || '', sweep: 0, awk: {}, br: {}, rel: {}, offerKind: '', counts: {}, waves: STAGES, bossAt: STAGES, stars: 0,
-      rs: p.seed, rp: (p.seed ^ 0x9e3779b9) >>> 0, rb: (p.seed ^ 0x85ebca6b) >>> 0,
+      seed0: p.seed >>> 0, rs: p.seed, rp: (p.seed ^ 0x9e3779b9) >>> 0, rb: (p.seed ^ 0x85ebca6b) >>> 0,
       stage: 1, turn: 0, spawnLeft: 0, phase: 'aim', over: false, cause: '',
       hearts: 3 + (p.shop.hearts | 0), maxHearts: 3 + (p.shop.hearts | 0),
       balls: 6 + (p.shop.balls | 0), power: 1, specials: [], ups: [], syn: [], firstX: 0, guide: 0, lucky: 0,
@@ -583,6 +583,12 @@
     var f = FOES[t], e = { id: st.nextId++, t: t, col: col, row: row, w: w || 1, h: h || 1, hp: hp, max: hp, shield: 0, frozen: 0, skip: 0 };
     if (f.shield) { e.shield = Math.max(1, Math.round(hp * f.shield)); }
     st.ents.push(e); st.seen[t] = 1; return e;
+  }
+  // the very first board of a journey: the lowest rows break in one hit, so the first shot always breaks a handful
+  function softFirst(st) {
+    var low = -1, i, e;
+    for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'm' && e.row > low) low = e.row; }
+    for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'm' && e.h === 1 && e.row > low - TUNE.tSoftRows) { e.hp = e.max = 1; e.shield = 0; } }
   }
   function rowHp(st, turnIdx) {
     var bm = st.big ? bigGrow(st) : 1;
@@ -679,8 +685,10 @@
       var pre = st.big ? (st.tall ? Math.max(1, tb(st, 'Pre') - TUNE.tPreLess) : tb(st, 'Pre')) : boss ? TUNE.kPre - 1 : TUNE.kPre;
       // the tall wall is 30 rows, not 36: a row fewer to start, and its early stages start lower still
       if (st.big && st.tall && st.stageNo && !boss) pre = Math.min(pre, TUNE.tPre0 + Math.floor((st.stageNo - 1) / TUNE.tPreEvery));
+      if (st.big && st.tall && st.chain && st.stageNo === 1 && st.stage === 1) pre = TUNE.tFirstRows;   // the first board: more rows, but every brick breaks in one hit
       for (var pr = 0; pr < pre; pr++) { if (pr) shiftDown(st, true); spawnRow(st, 0); st.turn++; }
       markCells(st);
+      if (st.tall && st.chain && st.stageNo === 1 && st.stage === 1) softFirst(st);
       st.waveBricks = st.ents.filter(function (e) { return FOES[e.t].kind === 'm'; }).length;
       st.phase = 'aim'; rebuild(st); return;
     }
@@ -923,12 +931,28 @@
     var alive = 0;
     for (var i = 0; i < v.balls.length; i++) {
       var b = v.balls[i]; if (b.done) continue;
-      if (moveBall(st, b)) { if (v.landX < 0 && !b.temp) v.landX = b.x; }
+      if (moveBall(st, b)) { if (v.landX < 0 && !b.temp) v.landX = b.x; if (st.tall && !b.temp) floorSlot(st, v, b); }
       else alive++;
     }
     if (v.steps > 6000) for (i = 0; i < v.balls.length; i++) v.balls[i].done = true, alive = 0;
     if (alive === 0 && v.launched >= v.list.length) { endVolley(st); return true; }
     return false;
+  }
+  // the floor of the tall wall: seven slots marked x1, x2 or x3. A ball that lands scores its hits times the slot under it.
+  // The pattern turns one step each stage. Score only: hearts, balls and candy are the same wherever a ball lands.
+  var SLOT_BASE = [1, 2, 1, 3, 1, 2, 1];
+  function slotsOf(st) {
+    if (!st || !st.tall) return null;
+    var turn = ((st.stageNo || 0) + (st.stage || 1) - 1 + (st.seed0 % 7)) % 7, out = [];
+    for (var i = 0; i < 7; i++) out.push(SLOT_BASE[(i + turn) % 7]);
+    return out;
+  }
+  function slotAt(st, x) { var sl = slotsOf(st); if (!sl) return 0; var i = Math.floor(x / (W / 7)); return sl[Math.max(0, Math.min(6, i))]; }
+  function floorSlot(st, v, b) {
+    if (!b.hits) return;
+    var m = slotAt(st, b.x), pts = Math.min(BIG, b.hits * m * TUNE.slotPts * Math.max(1, st.stageNo || 1));
+    st.score = Math.min(BIG, st.score + pts); v.slotPts = (v.slotPts || 0) + pts; if (m === 3) v.slot3 = (v.slot3 || 0) + 1;
+    st.events.push({ k: 'slot', x: b.x, m: m, pts: pts });
   }
   function runVolley(st) { var n = 0; while (!stepVolley(st) && n++ < 100000) { /* go */ } }
 
@@ -961,7 +985,7 @@
     if (v.landX >= 0) st.lx = Math.max(R + 2, Math.min(W - R - 2, v.landX));
     var rec = v.dmg > st.bestVolley; if (rec) st.bestVolley = v.dmg;
     st.volley = null;
-    st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills, hits: v.hits, mult: v.mult, best: rec });
+    st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills, hits: v.hits, mult: v.mult, best: rec, slotPts: v.slotPts || 0, slot3: v.slot3 || 0 });
     // praise only: one volley cleared every monster that was on the board (3 or more, not counting a sweep shot)
     if (v.startM >= 3 && !v.swept && !monstersLeft(st)) st.events.push({ k: 'oneclear', n: v.startM });
     endTurn(st);
@@ -1165,7 +1189,7 @@
   }
 
   var api = {
-    RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf,
+    RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
     BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
     weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,

@@ -145,6 +145,14 @@
     return Math.round(base * (1 + 0.1 * num(d.jshop.candy)));
   }
 
+  // the surprise present: every 30 seconds of play, a tap takes about half a stage's candy
+  var SURPRISE_EVERY = 30;
+  function surpriseCandy(d, stageNo) {
+    var n = Math.max(1, Math.floor(num(stageNo)) || 1);
+    return Math.max(3, Math.round((3 + n) * (1 + 0.1 * num(d.jshop && d.jshop.candy))));
+  }
+  function takeSurprise(d, stageNo) { var c = surpriseCandy(d, stageNo); d.candy = num(d.candy) + c; d.surprises = num(d.surprises) + 1; return c; }
+
   // ---------------------------------------------------------------- missions
   // Three at a time. Finishing one gives XP and candy and brings the next, a little bigger. No timers, nothing expires.
   var TPL = {
@@ -302,7 +310,7 @@
   }
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, WORLD_ORDER: WORLD_ORDER, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
-    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
+    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, SURPRISE_EVERY: SURPRISE_EVERY, surpriseCandy: surpriseCandy, takeSurprise: takeSurprise, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
     recordRun: recordRun, rankOf: rankOf, xpFor: xpFor, rankName: rankName, BANDS: BANDS, TPL: TPL, missionText: missionText, missionValue: missionValue,
     reward: reward, fillMissions: fillMissions, swapMission: swapMission, shopCost: shopCost, buy: buy, COST: COST,
     runXp: runXp, runCandy: runCandy, makeBackup: makeBackup, readBackup: readBackup };

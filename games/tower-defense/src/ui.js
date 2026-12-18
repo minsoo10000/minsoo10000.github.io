@@ -6,7 +6,7 @@
   var $ = function (id) { return doc.getElementById(id); };
   var t = I.t, N = function (n) { return I.num(n); };
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
-  var RULES = 7;
+  var RULES = 8;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -97,6 +97,7 @@
     g.strokeStyle = '#7a6142'; g.lineWidth = T * 0.62; g.lineCap = 'round';
     g.beginPath(); g.moveTo(-20, h * 0.88); g.quadraticCurveTo(w * 0.3, h * 0.66, w * 0.5, h * 0.82); g.quadraticCurveTo(w * 0.7, h * 0.98, w + 20, h * 0.8); g.stroke();
     var bob = function (k) { return Math.sin(time * 1.6 + k) * 3; };
+    LGR.drawGardenDeco(g, decoCount(), w, h, time);
     LGR.drawLamp(g, w / 2, h * 0.5 + bob(0) * 0.5, T * 1.55, time, 1, 0);
     LGR.drawTower(g, 'spark', 2, w * 0.18, h * 0.6 + bob(1), T, -0.5, time + 1.2);
     LGR.drawTower(g, 'frost', 1, w * 0.82, h * 0.6 + bob(2), T, -1, time + 0.7);
@@ -129,8 +130,10 @@
     $('trophy').classList.toggle('none', prog.bestStage < 0);
     $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
     $('shopInfo').textContent = N(prog.shards);
-    var nr = LG.RECIPES.filter(function (r) { return prog.recipes[r.id]; }).length;
-    $('guideInfo').textContent = nr + '/' + LG.RECIPES.length;
+    var bk = bookCount();
+    $('guideInfo').textContent = bk.a + '/' + bk.b;
+    var dn = decoCount();
+    $('decoText').textContent = dn ? t('title.deco', { n: N(dn) }) : t('title.decoNone');
     drawDaily(); drawWeekly(); drawSeason();
   }
   function savedRun() {
@@ -209,7 +212,7 @@
 
   // ------------------------------------------------------------ a friend's code
   function verifyCode(text) {
-    var m = /LG[1-7]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
+    var m = /LG[1-8]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
     var out = $('vOut'), go = $('vPlay');
     go.style.display = 'none'; G.challenge = null;
     if (!m) { out.textContent = t('vf.none'); return; }
@@ -368,12 +371,43 @@
   }
 
   // ------------------------------------------------------------ codex
+  // sparkle lanterns: every kind that can be met with a shine (base kinds, recipe lanterns, legends)
+  function shinyKinds() {
+    var out = LG.TOWER_ORDER.slice();
+    LG.RECIPES.forEach(function (r) { if (out.indexOf(r.out) < 0) out.push(r.out); });
+    if (LG.LEGEND_ORDER) LG.LEGEND_ORDER.forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); });
+    return out;
+  }
+  function shinyCount() { var ks = shinyKinds(); return { a: ks.filter(function (k) { return prog.shiny && prog.shiny[k]; }).length, b: ks.length }; }
+  // returns true the first time this kind shows up shining
+  function noteShiny(type) {
+    if (!prog.shiny) prog.shiny = {};
+    if (prog.shiny[type] || shinyKinds().indexOf(type) < 0) return false;
+    prog.shiny[type] = LG.dayKey(); saveProg(); return true;
+  }
+  // the whole book: recipes, legends and sparkle lanterns found so far
+  function bookCount() {
+    var r = LG.RECIPES.filter(function (x) { return prog.recipes[x.id]; }).length, l = RULES >= 6 ? LG.LEGEND_ORDER.filter(function (k) { return prog.legends && prog.legends[k]; }).length : 0, sh = shinyCount();
+    return { r: r, rb: LG.RECIPES.length, l: l, lb: RULES >= 6 ? LG.LEGEND_ORDER.length : 0, s: sh.a, sb: sh.b, a: r + l + sh.a, b: LG.RECIPES.length + (RULES >= 6 ? LG.LEGEND_ORDER.length : 0) + sh.b };
+  }
+  // garden decorations: one more for every chapter boss ever beaten (twelve kinds, then they turn golden)
+  var DECO_N = 12;
+  function decoCount() {
+    var n = 0;
+    for (var c = 1; c <= 9999; c++) { if (prog.cleared[LG.stageAt((c - 1) * LG.STAGE_N + LG.STAGE_N - 1)]) n = c; else break; }
+    return n;
+  }
   function fmtDay(k) {
     k = +k; var y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100;
     return t('fmt.day', { y: y, d: d, m: I.lang === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] : m });
   }
   function renderGuide() {
     var list = $('guideList'); list.innerHTML = '';
+    // the book's progress at the top: one bar for everything, then each part
+    var bk = bookCount(), pc = el('div', 'gitem bookbar');
+    pc.appendChild(el('div', null, '<b>' + esc(t('guide.book', { a: bk.a, b: bk.b })) + '</b><div class="bar"><i style="width:' + Math.round(100 * bk.a / Math.max(1, bk.b)) + '%"></i></div>' +
+      '<span class="small">' + esc(t('guide.bookParts', { r: bk.r, rb: bk.rb, l: bk.l, lb: bk.lb, s: bk.s, sb: bk.sb })) + '</span>'));
+    list.appendChild(pc);
     list.appendChild(el('div', 'gsec', t('guide.lanterns')));
     LG.TOWER_ORDER.forEach(function (type) {
       var d = I.tower(type), it = el('div', 'gitem');
@@ -410,6 +444,17 @@
         list.appendChild(it);
       });
     }
+    var sc = shinyCount();
+    list.appendChild(el('div', 'gsec', t('guide.shiny', { a: sc.a, b: sc.b })));
+    list.appendChild(el('div', 'gitem', '<div class="small">' + t('guide.shinyHow') + '</div>'));
+    var sg = el('div', 'shinygrid');
+    shinyKinds().forEach(function (k) {
+      var got = !!(prog.shiny && prog.shiny[k]), cell = el('div', 'scell' + (got ? ' got' : ''));
+      cell.appendChild(got ? icon('tower', k, 34, 1) : silIcon(k));
+      cell.appendChild(el('span', 'small', got ? esc(tname(k)) : '?'));
+      sg.appendChild(cell);
+    });
+    list.appendChild(sg);
     list.appendChild(el('div', 'gsec', t('guide.foes')));
     Object.keys(LG.ENEMIES).forEach(function (type) {
       var d = LG.ENEMIES[type], e = I.enemy(type), it = el('div', 'gitem');
@@ -516,6 +561,7 @@
     st.towers.forEach(function (x) { if (seen[x.type + ':' + x.g] >= 2) spark.push(x.id); });
     var hint = null;
     if (G.tut === 1 && G.hand >= 0) hint = { x: 4, y: 5 };
+    if (G.tm === 2 && G.hand >= 0 && st.towers[0]) hint = { x: st.towers[0].x, y: st.towers[0].y };
     var ready = [];
     readyCombos(st).forEach(function (c) {
       var fa = c.a.f != null ? c.a.f : c.b.f != null ? c.b.f : null, fb = c.a.f != null && c.b.f != null ? c.b.f : null;
@@ -558,6 +604,12 @@
         G.eggs[st.hand.length - 1] = { g: e.g, at: Date.now(), gold: !!e.legend || !!e.lucky || G.lnear };
         sfx('summon', G.multi ? { g: e.g, step: G.multi - 1 } : e.g); G.dirty = true;
         if (e.pity) toast(t('game.pityNow'));
+        if (e.shiny) {
+          var fresh = noteShiny(e.type), sc = shinyCount();
+          banner(t('game.shiny'), tname(e.type) + (fresh ? ' · ' + t('game.shinyNew', { a: sc.a, b: sc.b }) : ''));
+          sfx('great');
+          if (navigator.vibrate) try { navigator.vibrate([15, 25, 15, 25, 40]); } catch (x) { /* */ }
+        }
         if (e.lucky) {
           banner(t('game.lucky'), t('game.luckySub', { name: tname(e.type), n: N(e.g) }));
           sfx('merge', e.g);
@@ -565,6 +617,8 @@
         }
       } else if (e.k === 'merge') {
         sfx('merge', e.g); G.dirty = true;
+        if (e.shiny) noteShiny(e.type);
+        if (G.tm) { G.tm = 0; banner(t('tip.mergeYay'), tname(e.type) + ' ★' + N(e.g)); if (navigator.vibrate) try { navigator.vibrate([20, 30, 50]); } catch (x) { /* */ } showTip(); }
       } else if (e.k === 'legend') {
         if (!prog.legends) prog.legends = {};
         var lrid = LG.LEGENDS[e.type].recipe;
@@ -717,7 +771,7 @@
     btn.classList.toggle('counting', left >= 0);
     btn.classList.toggle('autoglow', autoOn() && !st.result);
     btn.style.setProperty('--p', left >= 0 && G.autoLen ? (1 - left / G.autoLen).toFixed(3) : '0');
-    btn.classList.toggle('pulse', G.tut === 2);
+    btn.classList.toggle('pulse', G.tut === 2 && !G.tm);
     // summon button
     var sc = LG.summonCost(st), sb = $('bSummon');
     sb.disabled = st.gold < sc || !!st.result;
@@ -740,7 +794,7 @@
     var mt = t('game.multi', { n: Math.max(2, mn) });
     if ($('s10n').textContent !== mt) $('s10n').textContent = mt;
     $('s10Cost').innerHTML = '<svg><use href="#i-coin"/></svg>' + N(multiCost(st, Math.max(2, mn)));
-    sb.classList.toggle('pulse', G.tut === 0);
+    sb.classList.toggle('pulse', G.tut === 0 || G.tm === 1);
     // upgrade dot: something affordable
     var cheap = st.allowed.some(function (k) { return !LG.TOWERS[k].special && st.gold >= LG.kupCost(st, k); });
     $('kupDot').classList.toggle('on', cheap);
@@ -843,7 +897,7 @@
   }
   function refreshHand() {
     var st = G.st, wrap = $('hand');
-    var key = I.lang + '|' + G.hand + '|' + G.mode + G.tId + '|' + st.hand.map(function (h) { return h.t + h.g; }).join(',') + '|' + Object.keys(G.eggs).join(',') + '|' + comboKey(st);
+    var key = I.lang + '|' + G.hand + '|' + G.mode + G.tId + '|' + st.hand.map(function (h) { return h.t + h.g + (h.sh ? '*' : ''); }).join(',') + '|' + Object.keys(G.eggs).join(',') + '|' + comboKey(st);
     if (key === G.handKey) return;
     G.handKey = key;
     wrap.innerHTML = '';
@@ -862,13 +916,13 @@
     st.hand.forEach(function (h, i) {
       var egg = G.eggs[i];
       var mate = (held && i !== G.hand && LG.mergeResult(held, h, st)) || (selTw && LG.mergeResult({ t: selTw.type, g: selTw.g }, h, st));
-      var c = el('button', 'hcard g' + Math.min(h.g, 6) + (i === G.hand ? ' sel' : '') + (count[h.t + ':' + h.g] >= 2 ? ' twin' : '') + (egg ? ' egg' + (egg.gold ? ' goldegg' : '') : '') + (rcol[i] ? ' ready' : '') + (mate ? ' mate' : ''));
+      var c = el('button', 'hcard g' + Math.min(h.g, 6) + (i === G.hand ? ' sel' : '') + (count[h.t + ':' + h.g] >= 2 ? ' twin' : '') + (egg ? ' egg' + (egg.gold ? ' goldegg' : '') : '') + (rcol[i] ? ' ready' : '') + (mate ? ' mate' : '') + (h.sh ? ' shiny' : ''));
       if (rcol[i]) c.style.setProperty('--rc', rcol[i]);
       c.dataset.i = String(i);
       c.appendChild(icon('tower', h.t, 38, Math.min(h.g, 3) - 1, h.g));
       c.appendChild(el('span', 'gr', '★' + N(h.g)));
       if (egg) c.appendChild(el('span', 'shell'));
-      c.setAttribute('aria-label', tname(h.t) + ' ★' + h.g);
+      c.setAttribute('aria-label', (h.sh ? t('game.shinyTag') + ' ' : '') + tname(h.t) + ' ★' + h.g);
       c.onclick = function (ev) {
         if (ev.target && ev.target.classList && ev.target.classList.contains('hsell')) return;
         sfx('tap');
@@ -876,7 +930,8 @@
         if (G.hand >= 0 && G.hand !== i && LG.canMergeHand(st, G.hand, i) === null) { doCombo({ a: { h: G.hand }, b: { h: i } }); return; }
         var tw = G.mode === 'tower' ? LG.towerById(st, G.tId) : null;
         if (tw && G.hand < 0 && LG.mergeResult({ t: tw.type, g: tw.g }, h, st)) { doCombo({ a: { h: i }, b: { f: tw.id, x: tw.x, y: tw.y } }); return; }
-        G.hand = G.hand === i ? -1 : i;
+        if (G.hand === i && Date.now() - (G.pickAt || 0) < 450 && quickMergeHand(i)) return;
+        G.hand = G.hand === i ? -1 : i; G.pickAt = Date.now();
         if (G.mode !== 'main') setMode('main');
         if (G.tut === 0 || G.tut === 1) { G.tut = 1; showTip(); }
         G.handKey = ''; refreshHand();
@@ -901,7 +956,7 @@
   function doSummon10() {
     var st = G.st, n = multiCount(st);
     if (n < 2 || G.multi || st.result) return;
-    if (G.tut === 0) { doSummon(); return; }
+    if (G.tut === 0 || G.tm === 1) { doSummon(); return; }
     var i = 0;
     (function next() {
       if (G.st !== st || st.result || i >= n || LG.canSummon(st)) { G.multi = 0; G.dirty = true; return; }
@@ -914,6 +969,7 @@
     if (!r.ok) { if (r.err === 'gold') toast(t('game.gold')); return; }
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (x) { /* */ }
     if (G.tut === 0) { G.tut = 1; G.hand = st.hand.length - 1; showTip(); }
+    else if (G.tm === 1) { G.tm = 2; G.hand = st.hand.length - 1; showTip(); }
     G.handKey = ''; G.dirty = true; saveRun();
   }
 
@@ -1074,6 +1130,27 @@
     if (r.ok) { G.tId = r.tower.id; G.hand = -1; G.eggs = {}; G.handKey = ''; $('tpSeg').dataset.k = ''; G.dirty = true; saveRun(); }
   }
 
+  // a quick second tap on a lantern in the hand: it joins its twin on the field (nearest first), else one in the hand
+  function quickMergeHand(i) {
+    var st = G.st, h = st.hand[i]; if (!h) return false;
+    var ps = partners(st, h);
+    if (ps.length) {
+      ps.sort(function (a, b) { return (a.type === h.t ? 0 : 1) - (b.type === h.t ? 0 : 1) || a.y - b.y || a.x - b.x; });
+      var r = LG.place(st, i, ps[0].x, ps[0].y);
+      if (!r.ok) return false;
+    } else {
+      var j = -1;
+      for (var k = 0; k < st.hand.length; k++) if (k !== i && LG.canMergeHand(st, i, k) === null) { j = k; break; }
+      if (j < 0) return false;
+      doCombo({ a: { h: i }, b: { h: j } });
+      return true;
+    }
+    G.hand = -1; G.handKey = ''; G.eggs = {}; G.dirty = true; sfx('tap');
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e2) { /* */ }
+    placeTip(); saveRun();
+    return true;
+  }
+
   // ------------------------------------------------------------ input
   function gateMsg(st, a, b) {
     for (var i = 0; i < LG.RECIPES.length; i++) {
@@ -1095,14 +1172,14 @@
       if (r.ok) {
         G.hand = -1; G.handKey = ''; G.dirty = true;
         if (navigator.vibrate) try { navigator.vibrate(12); } catch (e2) { /* */ }
-        if (G.tut === 1) { G.tut = 2; showTip(); } else placeTip();
+        if (G.tut === 1) { G.tut = 2; G.tm = twinNext(st) ? 1 : 0; showTip(); } else placeTip();
         saveRun();
       }
       return;
     }
     if (G.mode === 'tower' && G.tId) {
       var me = LG.towerById(st, G.tId);
-      if (at && at.id === G.tId) { setMode('main'); return; }
+      if (at && at.id === G.tId) { if (Date.now() - (G.selAt || 0) < 450 && mergePlan(st, at)) { quickMerge(); return; } setMode('main'); return; }
       if (me && (!at || LG.canMove(st, G.tId, x, y) === null)) {
         var e = LG.canMove(st, G.tId, x, y);
         if (e === null) { var m = LG.move(st, G.tId, x, y); if (m.ok) { G.tId = 0; $('tpSeg').dataset.k = ''; setMode('main'); G.dirty = true; saveRun(); sfx('tap'); } return; }
@@ -1110,7 +1187,7 @@
       }
       if (me && at && at.g === me.g && at.type !== me.type) toast(gateMsg(st, at.type, me.type));
     }
-    if (at) { G.tId = at.id; sfx('tap'); $('tpSeg').dataset.k = ''; setMode('tower'); G.tId = at.id; refreshTower(); return; }
+    if (at) { G.tId = at.id; G.selAt = Date.now(); sfx('tap'); $('tpSeg').dataset.k = ''; setMode('tower'); G.tId = at.id; refreshTower(); return; }
     if (G.mode !== 'main') setMode('main');
   }
 
@@ -1119,7 +1196,7 @@
     var tip = $('tip');
     if (G.tut < 0 || G.tut > 3) { tip.classList.remove('on'); return; }
     if (G.tut === 3 && G.st.rewarded < 1) { tip.classList.remove('on'); return; }
-    $('tipText').innerHTML = t('tip.' + G.tut);
+    $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : 'tip.' + G.tut);
     $('tipOk').style.display = G.tut === 3 ? '' : 'none';
     tip.classList.add('on');
     placeTip();
@@ -1138,7 +1215,9 @@
     tip.style.bottom = down ? '52px' : '';
     tip.classList.toggle('low', down);
   }
-  function endTut() { G.tut = -1; prog.tutorial = true; saveProg(); showTip(); }
+  function endTut() { G.tut = -1; G.tm = 0; prog.tutorial = true; saveProg(); showTip(); }
+  // rules 8: the run's next summon will be the first one's twin (the lesson then shows the merge)
+  function twinNext(st) { return st.rules >= 8 && st.summons === 1 && !!st.ft; }
 
   // ------------------------------------------------------------ the end of a stage or run
   function lossHtml(st) {
@@ -1171,7 +1250,9 @@
       sfx(st.result === 'lose' ? 'lose' : 'win');
     } else if (win) {
       var id = st.map, so = LG.stageOf(id), idx = LG.stageIndex(id), s = LG.stars(st);
+      var deco0 = decoCount();
       prog.cleared[id] = true; prog.stars[id] = Math.max(prog.stars[id] || 0, s);
+      var deco1 = decoCount();
       var newBest = idx > prog.bestStage; prog.bestStage = Math.max(prog.bestStage, idx);
       noteSeason(st);
       var chain = LG.chainCarry(st), next = LG.nextStage(id);
@@ -1182,6 +1263,14 @@
       $('eText').innerHTML = t('end.carry') + (newBest ? '<br><b>' + t('end.newBest') + '</b>' : '');
       if (so && so.n === LG.STAGE_N) {
         $('eUnlock').innerHTML = '<p class="tag" style="margin:4px 0 0">' + t('end.chapter', { c: N(so.chapter) }) + '</p>';
+        if (deco1 > deco0) {
+          var dk = (deco1 - 1) % DECO_N, gold = deco1 > DECO_N, dl = el('div', 'decoNew');
+          var dc = el('canvas'); dc.width = 112; dc.height = 84; dc.style.width = '56px'; dc.style.height = '42px';
+          var dg = dc.getContext('2d'); if (dg) { dg.scale(2, 2); LGR.drawDeco(dg, dk, 28, 30, 30, 1, gold); }
+          dl.appendChild(dc);
+          dl.appendChild(el('span', null, '<b>' + esc(t('deco.new')) + '</b><br>' + esc((gold ? t('deco.gold') + ' ' : '') + t('deco.' + dk))));
+          $('eUnlock').appendChild(dl);
+        }
         showTreasure(so.chapter);
       }
       endButtons([['eNext', t('end.next', { s: stageText(next) }), true], ['eMaps', t('end.toTitle')]]);

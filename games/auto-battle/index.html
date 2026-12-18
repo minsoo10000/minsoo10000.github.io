@@ -245,6 +245,17 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 /* upgraded weapons: a small gold star before the name (two once evolved) */
 .tier { font-style: normal; color: #ffd27a; margin-right: 2px; font-size: 0.9em; }
 .sk.up { border-color: #c9a24a; }
+
+/* v3.5: the record line under the top bar, the chest grade, kept thin and calm */
+.bestLine { margin-top: 3px; font-size: 11px; line-height: 14px; text-align: center; color: #cfe2f2; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000; }
+.bestLine.past { color: #ffd34d; opacity: 1; }
+.chestHead .grade { display: block; margin-top: 2px; font-size: 15px; font-weight: 800; letter-spacing: .04em; transition: color .15s; }
+.chestHead { transition: filter .15s; }
+.chestHead.g0 .grade { color: #e8e8e8; } .chestHead.g1 .grade { color: #6fdc7a; } .chestHead.g2 .grade { color: #5aa8ff; } .chestHead.g3 .grade { color: #b67cff; } .chestHead.g4 .grade { color: #ffc94a; }
+.chestHead.g1 { filter: drop-shadow(0 0 8px rgba(111,220,122,.55)); } .chestHead.g2 { filter: drop-shadow(0 0 10px rgba(90,168,255,.6)); }
+.chestHead.g3 { filter: drop-shadow(0 0 12px rgba(182,124,255,.65)); } .chestHead.g4 { filter: drop-shadow(0 0 16px rgba(255,201,74,.8)); }
+.chestHead.stop .grade { animation: pop .3s ease-out; }
+@media (prefers-reduced-motion: reduce) { .chestHead.stop .grade { animation: none; } }
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -322,6 +333,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
         <div class="hudM"><div class="hp"><i id="hHp"></i><span id="hHpT"></span></div><div class="xp"><i id="hXp"></i><span id="hLv">Lv 1</span></div></div>
         <div class="hudR"><span class="coin">●</span><b id="hGold">0</b><button id="btnPause" class="icon">II</button></div>
       </div>
+      <div id="bestLine" class="bestLine hidden" aria-live="off"></div>
       <div id="bossBar" class="boss hidden"><span id="bossName"></span><div><i id="bossHp"></i></div></div>
     </div>
     <div class="bottom">
@@ -1746,7 +1758,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   // camp upgrades are packed at the start of a journey: what you buy on the way is ready for the next one
   function journeyNext(d, week) { return d.journey ? { stage: d.journey.stage, hero: d.journey.hero, carry: d.journey.carry || null, camp: copy(d.journey.camp), week: d.journey.week | 0 } : { stage: 1, hero: heroOpen(d, d.hero) ? d.hero : 'k', carry: null, camp: packCamp(d), week: week | 0 }; }
   function copy(o) { var c = {}; for (var k in o) c[k] = o[k]; return c; }
-  function startJourney(d, hero, week) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: packCamp(d), week: (week | 0) >= 1 && (week | 0) <= 6 ? week | 0 : 0 }; d.journeys++; d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
+  function startJourney(d, hero, week) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: packCamp(d), week: (week | 0) >= 1 && (week | 0) <= 6 ? week | 0 : 0, b0: d.journeyBest | 0 }; d.journeys++; /* b0: the record this journey set out to beat */ d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
   function endJourney(d) { if (d.journey) { d.lastJourney = d.journey.stage - 1; d.journeyBest = Math.max(d.journeyBest | 0, d.lastJourney); } d.journey = null; if (d.run && d.run.key.charAt(0) === 'F') d.run = null; }
 
   // ---------------------------------------------------------------- camp
@@ -1781,7 +1793,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
           var m0 = mastery(d); d.mxp += sum.stage; out.mxp = sum.stage; if (mastery(d) > m0) out.masteryUp = mastery(d);
           if (sum.stage === EK.NSTAGES) { d.journeysDone++; out.journeyDone = true; }
         }
-        if (sum.won && sum.stage < EK.MAXSTAGE) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}), week: d.journey ? d.journey.week | 0 : sum.week | 0 }; out.journeyNext = sum.stage + 1; }
+        if (sum.won && sum.stage < EK.MAXSTAGE) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}), week: d.journey ? d.journey.week | 0 : sum.week | 0, b0: d.journey && d.journey.b0 != null ? d.journey.b0 | 0 : undefined }; out.journeyNext = sum.stage + 1; }
         else { d.journey = null; out.journeyEnd = true; out.journeyReached = sum.stage - (sum.won ? 0 : 1); d.lastJourney = out.journeyReached; }
       }
       if (sum.won) {
@@ -1968,10 +1980,17 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     'syn.toast': ['짝 효과: {a} · {b}', 'Combo: {a} · {b}'],
     'syn.upW': ['{a} → {b}', '{a} → {b}'], 'syn.upSub': ['무기 업그레이드! Lv {c} → Lv 1, 힘은 그대로 · {a}', 'Weapon upgraded! Lv {c} → Lv 1, same strength · {a}'],
     'evo.lv': ['Lv {a} → Lv 1 · 힘은 그대로, 피해 2배', 'Lv {a} → Lv 1 · same strength, double damage'],
+    'best.toNew': ['지난 최고 {a} · 신기록까지 웨이브 {b}개', 'Best so far {a} · {b} waves to a new record'], 'best.past': ['신기록 달리는 중 · 지난 최고 {a}', 'On a new record · past {a}'],
+    'best.score': ['오늘 최고 점수까지 {a}점', '{a} points to today\'s best'], 'best.scorePast': ['오늘 최고 점수를 넘는 중', 'Past today\'s best'],
+    'praise.journey': ['신기록!', 'New record!'], 'praise.journeySub': ['처음 와 보는 곳까지 왔어요', 'Farther than you have ever gone'],
+    'grade.0': ['보통', 'Common'], 'grade.1': ['고급', 'Uncommon'], 'grade.2': ['희귀', 'Rare'], 'grade.3': ['영웅', 'Epic'], 'grade.4': ['전설', 'Legendary'],
+    'tier.up': ['불꽃이 한 단계 커졌어요', 'Your fire grew a step'], 'tier.sub': ['{a} 불꽃 · 불 Lv {b}', '{a} flame · Fire Lv {b}'], 'tier.round': [' {a}바퀴째', ', round {a}'],
+    'tier.c0': ['주황', 'Orange'], 'tier.c1': ['노랑', 'Yellow'], 'tier.c2': ['하양', 'White'], 'tier.c3': ['파랑', 'Blue'], 'tier.c4': ['보라', 'Violet'], 'tier.c5': ['초록', 'Green'], 'tier.c6': ['분홍', 'Pink'], 'tier.c7': ['금빛', 'Golden'],
     'praise.perfect': ['딱 맞춤!', 'Perfect timing!'], 'praise.perfectSub': ['공격 직전에 끊었어요', 'Broken just before it landed'],
     'praise.multi': ['{a}마리!', '{a} at once!'],
     'praise.clutch': ['기사회생!', 'What a comeback!'], 'praise.clutchSub': ['거의 꺼졌던 불로 버텼어요', 'The fire nearly went out, and held'],
     'praise.record': ['신기록!', 'New record!'], 'praise.recordStage': ['이 스테이지 최고 점수를 넘었어요', 'Past your best on this stage'], 'praise.recordDaily': ['오늘의 최고 점수를 넘었어요', 'Past today\'s best'],
+    'res.journeyRecord': ['신기록! 처음으로 {a}까지 깼어요 (지난 최고 {b})', 'New record! You cleared {a} for the first time (best was {b})'],
     'res.clutch': ['기사회생! 불이 10% 아래로 내려갔다가 이겼어요.', 'Comeback! The fire fell below 10% and still won.'],
     'set.praise': ['칭찬 문구 보기', 'Show praise'],
     'revive': ['모닥불이 다시 타올랐어요', 'The fire flared back up'],
@@ -2272,6 +2291,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     // a kill soon after another climbs one step each time, so a sweep of the field rises like a scale
     kill: function (n) { if (gate('kill', 60)) { hush(0.09, 0.08, 1600); if (n > 1) note(Math.min(9, n - 2), 0.1, 0.045, 0, 'triangle', 520); } },
     perfect: function () { [7, 9].forEach(function (s, i) { note(s, 0.35, 0.09, i * 0.06, 'sine', 660); }); },
+    // a chest grade climbing a step; the last step rings a little longer
+    grade: function (i, top) { note(Math.min(9, 1 + i * 2), top ? 0.4 : 0.14, top ? 0.09 : 0.06, 0, top ? 'triangle' : 'sine', 520); },
     record: function () { [4, 7, 9].forEach(function (s, i) { note(s, 0.4, 0.08, i * 0.08, 'triangle', 440); }); },
     coin: function () { if (gate('coin', 90)) note(7, 0.12, 0.05, 0, 'sine', 880); },
     lvl: function () { note(4, 0.25, 0.1); note(7, 0.3, 0.09, 0.07); },
@@ -2413,6 +2434,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
         case 'flare': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: e.r, t: 0, T: 16, c: '#ff8a3c', w: 6, fill: true }); puff(e.x, e.y, '#ffb46b', 16, 80); break;
         case 'slam': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: e.r, t: 0, T: 14, c: '#e0c9a6', w: 6 }); break;
         case 'hurt': hurtT = 10; break;
+        case 'lvl': if (fireTier(e.lv) > fireTier(e.lv - 1)) { tierC = tierCol(fireTier(e.lv), st.heroId)[1]; if (!calmMode) tierT = 40; } break;
         case 'revive': reviveT = 60; fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: 150, t: 0, T: 24, c: '#ffe08a', w: 8 }); break;
         case 'chill': chillT = 120; break;
         case 'block': puff(e.x, e.y, '#ffe9b0', 3, 30); break;
@@ -2566,6 +2588,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     if (hurtT > 0) { hurtT -= dtf; edgeTint('rgba(255,90,90,', 0.22 * Math.max(0, hurtT) / 10); }
     if (chillT > 0 || st.chill > 0) { chillT -= dtf; edgeTint('rgba(160,210,255,', 0.25); }
     if (reviveT > 0) reviveT -= dtf;
+    if (tierT > 0) tierT -= dtf;
   }
   function wxNew(kind, any) {
     var x0 = ext.x0, x1 = ext.x1, y0 = ext.y0, y1 = ext.y1, r = Math.random;
@@ -2659,10 +2682,22 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     });
   }
   // how big the fire has grown: with its level, its evolved skills and its relics, from 0 at the start to about 1.4 late on
+  // the fire's colour steps up every 5 levels: its own colour, then yellow, white, blue, violet, green, pink, gold; past gold the
+  // colours come round again and each round adds a glowing ring (no top). Looks only.
+  var TIER_COL = [null, ['#ffb43c', '#ffe066', '#fffbe0'], ['#ffd98a', '#fff6dc', '#ffffff'], ['#3f86ff', '#9fd0ff', '#f0fbff'], ['#8a5cff', '#d0a8ff', '#fff0ff'],
+    ['#22b886', '#9ff0c8', '#f0fff6'], ['#ff5ca8', '#ffb0d8', '#fff0f8'], ['#e0a020', '#ffe27a', '#fffbe8']];
+  function fireTier(lv) { return Math.max(0, Math.floor(((lv | 0) - 1) / 5)); }
+  function tierCol(tier, heroId) { return tier <= 0 ? HERO_COL[heroId] || HERO_COL.k : TIER_COL[(tier - 1) % 7 + 1]; }
+  function tierRound(tier) { return tier <= 0 ? 0 : Math.floor((tier - 1) / 7); }
+  var tierT = 0, tierC = '#fff';
   function grow(st) { var ev = Object.keys(st.evo || {}).length; return Math.min(1.4, 0.035 * Math.max(0, st.lv - 1) + 0.12 * ev + 0.02 * st.relics.length); }
   // the player: a campfire with a small face, on a ring of logs. It grows with the build and dims as its health drops.
   function drawFire(st, t, f, cOver) {
-    var x = FX, y = FY + 6, g = grow(st), k = (0.6 + 0.55 * f) * (1 + 0.55 * g), c = cOver || HERO_COL[st.heroId] || HERO_COL.k;
+    var tier = fireTier(st.lv), x = FX, y = FY + 6, g = grow(st), k = (0.6 + 0.55 * f) * (1 + 0.55 * g), c = cOver || tierCol(tier, st.heroId);
+    // each full round of colours leaves a ring around the fire (three at most are drawn), and a level-up to a new colour sends one out
+    var rounds = Math.min(3, tierRound(tier));
+    for (var rr = 0; rr < rounds; rr++) { ctx.strokeStyle = TIER_COL[(rr * 3) % 7 + 1][0] + '88'; ctx.lineWidth = 1.5; circ(x, y - 10, 36 + 8 * g + rr * 7 + (calmMode ? 0 : Math.sin(t * 2 + rr) * 1.5)); ctx.stroke(); }
+    if (tierT > 0) { var tq = 1 - tierT / 40; ctx.strokeStyle = tierC; ctx.globalAlpha = 1 - tq; ctx.lineWidth = 5 * (1 - tq) + 1; circ(x, y - 10, 30 + 120 * tq); ctx.stroke(); ctx.globalAlpha = 1; }
     // an evolved fire keeps a soft halo in the colour of its latest evolution, and small sparks of every evolution it has
     var evs = Object.keys(st.evo || {});
     if (evs.length) {
@@ -2694,6 +2729,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     ctx.strokeStyle = '#3a1a0a'; ctx.lineWidth = 1.3; ctx.beginPath();
     if (f > 0.4) ctx.arc(x, ey + 3, 2.4, 0.15 * Math.PI, 0.85 * Math.PI); else { ctx.moveTo(x - 2, ey + 4.5); ctx.lineTo(x + 2, ey + 4.5); }
     ctx.stroke();
+    // the fire's level under it, in its colour
+    if (!cOver) { ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillText('Lv ' + st.lv, x + 1, y + 19 + 3 * g); ctx.fillStyle = (tierCol(tier, st.heroId))[1]; ctx.fillText('Lv ' + st.lv, x, y + 18 + 3 * g); }
     if (st.inv > 0 && Math.floor(t * 10) % 2) { ctx.strokeStyle = 'rgba(255,230,150,0.7)'; ctx.lineWidth = 1.5; circ(x, y - 10, 26 + 8 * g); ctx.stroke(); }
   }
   function drawPatch(p, t, st) {
@@ -2831,7 +2868,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     (SHAPES[t] || SHAPES.slime)(r, 1, {}); g.restore(); ctx = keep;
   }
 
-  root.EKR = { init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER };
+  root.EKR = { init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER, fireTier: fireTier, tierCol: tierCol, TIER_COL: TIER_COL };
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- ui.js ---- */
@@ -2996,7 +3033,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
     closeO('pause'); closeO('result'); closeO('offer'); $('adWrap').classList.add('hidden'); holdUntil = 0; $('evoMoment').classList.remove('on');
-    $('praise').classList.remove('on'); $('multi').classList.remove('on'); killN = 0; killT = -99; praiseAt = {}; recordBase();
+    $('praise').classList.remove('on'); $('multi').classList.remove('on'); killN = 0; killT = -99; praiseAt = {}; recordBase(); bestSetup(); pendTier = 0; fit();
     GA.setPlaying(true);
     lastT = 0; if (!looping) { looping = true; raf(loop); }
     saveRun();
@@ -3080,6 +3117,34 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     var b = st.mode === 'free' ? d.best[st.stageNo] : st.mode === 'daily' ? d.daily[String(today())] : null;
     recBase = b && b.score > 0 ? b.score : 0; recShown = !recBase || st.score > recBase;
   }
+  // a thin line under the top bar: how far the record of the last journeys still is, and a short cheer the moment it falls
+  // journey: waves left until a stage never cleared before is cleared; daily: points to today's best. Shown for the whole run or not at all, so the field never moves
+  var bl = null, pendTier = 0, pendLv = 1;
+  function bestSetup() {
+    bl = null;
+    var jr = st.mode === 'free' && !challenge && d.journey && st.stageNo === d.journey.stage;
+    if (jr) { var b0 = d.journey.b0 != null ? d.journey.b0 | 0 : d.journeyBest | 0; if (b0 > 0) { bl = { k: 'j', b0: b0, T: b0 + 1, key: '' }; recShown = true; } }
+    else if (st.mode === 'daily' && recBase > 0) bl = { k: 's' };
+    var el = $('bestLine'); el.classList.toggle('hidden', !bl); el.classList.remove('past'); el.textContent = ''; ui.hud.bl = null; ui.hud.blp = null;
+  }
+  function bestUpdate() {
+    if (!bl) return; var txt, past = false;
+    if (bl.k === 'j') {
+      if (st.stageNo > bl.T || (st.stageNo === bl.T && st.won)) { past = true; txt = t('best.past', { a: EKL.stageShort(bl.b0) }); }
+      else {
+        var key = st.stageNo + '/' + st.waveClear;
+        if (bl.key !== key) { bl.key = key; var r = st.waves - st.waveClear; for (var s2 = st.stageNo + 1; s2 <= bl.T; s2++) r += EK.stageInfo(s2).waves; bl.r = r; }
+        txt = t('best.toNew', { a: EKL.stageShort(bl.b0), b: num(bl.r) });
+      }
+    } else { past = st.score > recBase; txt = past ? t('best.scorePast') : t('best.score', { a: num(recBase - st.score) }); }
+    var el = $('bestLine'); setT(el, 'bl', txt); if (ui.hud.blp !== past) { ui.hud.blp = past; el.classList.toggle('past', past); }
+  }
+  // the fire grew a colour step: say so once the level-up choice is closed, so the banner is not hidden under the cards
+  function tierName(tier) { var nmT = t('tier.c' + (tier <= 0 ? 0 : (tier - 1) % 7 + 1)), r = tier <= 0 ? 0 : Math.floor((tier - 1) / 7); return r ? nmT + t('tier.round', { a: num(r + 1) }) : nmT; }
+  function tierBanner() {
+    if (!pendTier || offerOpen || st.phase === 'offer' || st.over) return; var tr = pendTier; pendTier = 0;
+    banner(esc(t('tier.up')) + '<small>' + esc(t('tier.sub', { a: tierName(tr), b: num(pendLv) })) + '</small>', 1800);
+  }
   function checkRecord() {
     if (recShown || st.over || st.score <= recBase) return; recShown = true;
     if (!d.praise) return; EKA.record(); praise(t('praise.record'), t(st.mode === 'daily' ? 'praise.recordDaily' : 'praise.recordStage'), 'record');
@@ -3097,7 +3162,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
         case 'die': killN = st.t - killT <= 30 ? killN + 1 : 1; killT = st.t; EKA.kill(killN); if (killN >= 3) showMulti(killN); break;
         case 'perfect': EKA.perfect(); praise(t('praise.perfect'), t('praise.perfectSub'), 'perfect'); break;
         case 'coin': EKA.coin(); break;
-        case 'lvl': EKA.lvl(); break;
+        case 'lvl': EKA.lvl(); if (EKR.fireTier(e.lv) > EKR.fireTier(e.lv - 1)) { pendTier = EKR.fireTier(e.lv); pendLv = e.lv; } break;
         case 'nova': EKA.nova(); break;
         case 'flareWarn': EKA.flare(); break;
         case 'syn': EKA.syn(); var sd = synDef(e.id);
@@ -3113,7 +3178,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
         case 'chest': toast(t('chest.drop')); break;
         case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
         case 'chill': banner('<small>' + esc(t('chill')) + '</small>', 1200); break;
-        case 'win': EKA.win(); if (st.lowFr < 0.1 && d.praise) banner(esc(t('praise.clutch')) + '<small>' + esc(t('praise.clutchSub')) + '</small>', 2400, 'evo'); break;
+        case 'win': EKA.win(); if (bl && bl.k === 'j' && st.stageNo === bl.T && d.praise) { EKA.record(); praise(t('praise.journey'), t('praise.journeySub'), 'record'); }
+          if (st.lowFr < 0.1 && d.praise) banner(esc(t('praise.clutch')) + '<small>' + esc(t('praise.clutchSub')) + '</small>', 2400, 'evo'); break;
         case 'lose': EKA.lose(); break;
       }
     }
@@ -3144,7 +3210,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     setT($('btnAuto'), 'au', t(d.autoFlare ? 'hud.auto.on' : 'hud.auto.off'));
     // while auto is on, a light runs round the button's edge so it is plain at a glance
     if (ui.hud.auOn !== !!d.autoFlare) { ui.hud.auOn = !!d.autoFlare; syncGlow(); $('btnAuto').setAttribute('aria-pressed', String(!!d.autoFlare)); }
-    checkRecord();
+    checkRecord(); bestUpdate(); tierBanner();
     setT($('btnSpeed'), 'sp', (d.speed || 1) + '×');
     if (picksShown !== st.picks.length) { picksShown = st.picks.length; renderSkills(); }
   }
@@ -3164,7 +3230,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   function fit() {
     if (!$('play').classList.contains('on')) return;
     var ins = null;
-    try { var pr = $('play').getBoundingClientRect(), hr = $('hudRow').getBoundingClientRect(), sr = $('skillRow').getBoundingClientRect(); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr.top + 2 }; } catch (e) { ins = null; }
+    try { var pr = $('play').getBoundingClientRect(), hr = ($('bestLine').classList.contains('hidden') ? $('hudRow') : $('bestLine')).getBoundingClientRect(), sr = $('skillRow').getBoundingClientRect(); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr.top + 2 }; } catch (e) { ins = null; }
     fitB = $('skillRow').offsetHeight; EKR.resize(ins);
   }
   root.addEventListener && root.addEventListener('resize', fit);
@@ -3255,13 +3321,26 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     if (k === 'G') return { ic: '<b>●</b>', txt: t('rw.G', { a: num(10 * st.depth * st.m.gold) }) };
     return { ic: '<b>♥</b>', txt: t('rw.H') };
   }
+  // the chest's grade: its colour climbs white, green, blue, purple, gold one step at a time and stops; what is inside is the same as before
+  // (the grade only names how good the chest already is: more rewards and an evolution make a better grade)
+  var GRADE_N = 5;
+  function chestGrade(o) {
+    var n = o.rw.length, g = n >= 5 ? 4 : (o.big && n >= 3) ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : 0;
+    if (o.rw.some(function (rw) { return rw.charAt(0) === 'E'; })) g++;
+    return Math.min(GRADE_N - 1, g);
+  }
   function drawChest() {
-    var o = ui.chest, n = o.rw.length;
-    $('chestBox').innerHTML = '<div class="chestHead" style="flex-basis:100%">' + (o.big ? '👑' : '🎁') + '</div>' + o.rw.map(function (rw, i) {
-      if (i >= o.shown) return '<div class="slot' + (calm ? '' : ' spin') + '"><b>?</b></div>';
+    var o = ui.chest, n = o.rw.length, gs = o.step >= o.g;
+    $('chestBox').innerHTML = '<div class="chestHead g' + o.step + (gs ? ' stop' : '') + '" style="flex-basis:100%">' + (o.big ? '👑' : '🎁') + '<span class="grade">' + esc(t('grade.' + o.step)) + '</span></div>' + o.rw.map(function (rw, i) {
+      if (i >= o.shown) return '<div class="slot' + (calm || !gs ? '' : ' spin') + '"><b>?</b></div>';
       var r = rwInfo(rw); return '<div class="slot got' + (r.evo ? ' evo' : '') + '">' + r.ic + '<span>' + esc(r.txt) + '</span></div>';
     }).join('');
     if (o.shown >= n) $('offerSub').textContent = n > 1 ? t('offer.chestSubN', { a: n }) : t('offer.chestSub1');
+  }
+  function climb() {
+    var o = ui.chest; if (!o || !offerOpen || st.offer !== o.offer) return;
+    if (o.step < o.g) { o.step++; EKA.grade(o.step, o.step >= o.g); drawChest(); }
+    chestT = root.setTimeout(o.step < o.g ? climb : revealNext, o.step < o.g ? 220 : 420);
   }
   function revealNext() {
     var o = ui.chest; if (!o || !offerOpen || st.offer !== o.offer || o.shown >= o.rw.length) return;
@@ -3271,14 +3350,15 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   function showChest(o) {
     root.clearTimeout(chestT);
     ui.chest = { offer: o, rw: o.rw, big: o.big, shown: calm ? o.rw.length : 0 };
+    ui.chest.g = chestGrade(ui.chest); ui.chest.step = calm ? ui.chest.g : 0;
     $('offerTitle').textContent = t('offer.chest'); $('offerSub').textContent = t('offer.chestSub');
     drawChest();
-    if (!calm) chestT = root.setTimeout(revealNext, 380); else EKA.chest(o.rw.length - 1, o.rw.length);
+    if (!calm) chestT = root.setTimeout(ui.chest.g > 0 ? climb : revealNext, 380); else EKA.chest(o.rw.length - 1, o.rw.length);
   }
-  function revealAll() { var o = ui.chest; if (!o) return; root.clearTimeout(chestT); if (o.shown < o.rw.length) { o.shown = o.rw.length; EKA.chest(o.shown - 1, o.shown); drawChest(); } }
+  function revealAll() { var o = ui.chest; if (!o) return; root.clearTimeout(chestT); if (o.shown < o.rw.length || o.step < o.g) { o.step = o.g; o.shown = o.rw.length; EKA.chest(o.shown - 1, o.shown); drawChest(); } }
   function takeChest() {
     var o = ui.chest;
-    if (o && o.offer === st.offer && o.shown < o.rw.length) { revealAll(); return; }
+    if (o && o.offer === st.offer && (o.shown < o.rw.length || o.step < o.g)) { revealAll(); return; }
     root.clearTimeout(chestT); ui.chest = null; doPick(0);
   }
   $('chestBox').addEventListener('click', revealAll);
@@ -3327,6 +3407,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
       if (sum.mode === 'daily' && out.dailyBest) news.push(t('res.dailyBest'));
       if (sum.mode === 'free' && out.newBest && !out.newClear) news.push(t('res.stageBest'));
       if (sum.won && sum.close) news.push(t('res.clutch'));
+      if (sum.won && bl && bl.k === 'j' && sum.stage === bl.T) news.unshift(t('res.journeyRecord', { a: EKL.stageShort(bl.T), b: EKL.stageShort(bl.b0) }));
       if (out.journeyDone) news.push(t('res.journeyDone'));
       else if (out.journeyEnd) news.push(t('res.journeyEnd', { a: (out.journeyReached ? t('res.journeyTo', { a: EKL.stageShort(out.journeyReached) }) : t('res.journeyNone')) + (d.journeyBest > out.journeyReached ? t('res.journeyFar', { a: EKL.stageShort(d.journeyBest) }) : '') }));
       else if (out.journeyNext) news.push(t('res.journeyNext', { a: num(sum.lv), b: stName(out.journeyNext), c: Math.round(100 * EK.TUNE.rest) }));

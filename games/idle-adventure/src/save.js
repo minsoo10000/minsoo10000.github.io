@@ -22,7 +22,8 @@
       rk: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], mobs: {}, camp: {}, ach: {}, daily: {}, dailies: 0,
       tutor: false, tutorOn: true, autoSell: true, cheers: true, recRun: 0, sound: true, speed: 1, reduce: false, tut: false, seen: {},
       badges: {}, fit: {}, bond: {}, bondSeen: {}, topLog: [], nightOn: true, persist: false, weekSeen: 0,
-      copies: {}, awake: {}, gift: {}, giftWait: null, synthN: 0, bestGift: -1, copyN: 0
+      copies: {}, awake: {}, gift: {}, giftWait: null, synthN: 0, bestGift: -1, copyN: 0,
+      shiny: {}, days: 0, lastDay: 0, dbl: 0
     };
   }
   var MIGRATIONS = {     // MIGRATIONS[n] turns a schema-n object into schema n+1
@@ -44,7 +45,7 @@
     // 3 -> 4: synthesis (memory copies, awakening, talents). New fields only, filled in below.
     3: function (d) { d.schema = 4; return d; }
   };
-  var NUMS = ['created', 'lastSeen', 'gold', 'embers', 'itemN', 'found', 'best', 'runBest', 'star', 'returns', 'topStar', 'cur', 'att', 'clears', 'wipes', 'bosses', 'kills', 'maxLv', 'away', 'dailies', 'weekSeen', 'synthN', 'bestGift', 'copyN', 'recRun'];
+  var NUMS = ['created', 'lastSeen', 'gold', 'embers', 'itemN', 'found', 'best', 'runBest', 'star', 'returns', 'topStar', 'cur', 'att', 'clears', 'wipes', 'bosses', 'kills', 'maxLv', 'away', 'dailies', 'weekSeen', 'synthN', 'bestGift', 'copyN', 'recRun', 'days', 'lastDay', 'dbl'];
   // a number that is not a finite number becomes the default; huge values stop at 1e300
   function num(v, def) { v = +v; return v === v && Math.abs(v) !== Infinity ? Math.max(-1e300, Math.min(1e300, v)) : def; }
 
@@ -106,6 +107,10 @@
     ['copies', 'awake'].forEach(function (f) { Object.keys(d[f]).forEach(function (id) { if (!known[id]) delete d[f][id]; else d[f][id] = Math.max(0, Math.min(1e300, Math.floor(num(d[f][id], 0)))); }); });
     Object.keys(d.gift).forEach(function (id) { var g = d.gift[id]; if (!known[id] || !isObj(g) || !D.TALENT[g.k]) delete d.gift[id]; else d.gift[id] = { k: g.k, t: Math.max(0, Math.min(1e6, Math.floor(num(g.t, 0)))) }; });
     var gw = d.giftWait; d.giftWait = isObj(gw) && known[gw.id] && D.TALENT[gw.k] ? { id: gw.id, k: gw.k, t: Math.max(0, Math.min(1e6, Math.floor(num(gw.t, 0)))) } : null;
+    // 2.5: sparkle companions (1 new, 2 told) for known companions only; days with the company
+    Object.keys(d.shiny).forEach(function (id) { var v = d.shiny[id]; if (!known[id] || (v !== 1 && v !== 2)) { if (known[id] && v) d.shiny[id] = 2; else delete d.shiny[id]; } });
+    d.days = Math.max(0, Math.floor(d.days)); if (!d.days) d.days = Object.keys(d.daily).length;
+    d.lastDay = Math.max(0, Math.floor(d.lastDay)); d.dbl = Math.max(0, Math.floor(d.dbl));
     d.synthN = Math.max(0, Math.floor(d.synthN)); d.bestGift = Math.max(-1, Math.floor(d.bestGift)); d.copyN = Math.max(0, d.copyN);
     return d;
   }

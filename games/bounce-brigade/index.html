@@ -68,7 +68,12 @@ h3 { width: 100%; max-width: 420px; margin: 14px 0 4px; font-size: 15px; color: 
 #hHearts { font-size: 20px; letter-spacing: 2px; color: #ff7aa2; min-height: 26px; }
 #hHearts .e { color: rgba(255, 255, 255, 0.2); }
 #hScore { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
-#arenaWrap { flex: 1; width: 100%; display: flex; align-items: flex-start; justify-content: center; min-height: 0; }
+#arenaWrap { flex: 1; width: 100%; display: flex; align-items: flex-start; justify-content: center; min-height: 0; position: relative; }
+/* the surprise present: a round glowing button that bobs gently; one tap takes it */
+.gift { position: absolute; width: 52px; height: 52px; border-radius: 50%; border: 2px solid rgba(255, 225, 120, 0.9); background: radial-gradient(circle, rgba(255, 236, 160, 0.95) 0%, rgba(255, 170, 70, 0.85) 70%); font-size: 26px; line-height: 1; padding: 0; z-index: 5; box-shadow: 0 0 18px rgba(255, 210, 90, 0.85); animation: giftBob 1.2s ease-in-out infinite; cursor: pointer; touch-action: manipulation; }
+.gift.hidden { display: none; }
+@keyframes giftBob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .gift { animation: none; } }
 #arena { border-radius: 16px; background: var(--arena); touch-action: none; display: block; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
 .tools { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 440px; gap: 8px; }
 #hHint { flex: 1; }
@@ -209,7 +214,7 @@ details.card summary::-webkit-details-marker { display: none; }
       <div class="hudL"><div id="hHearts"></div><div id="hStage" class="small"></div></div>
       <div class="hudR"><div id="hScore">0</div><button id="btnPause" class="icon" aria-label="잠깐 쉬기" data-t="쉬기" data-ta="잠깐 쉬기">쉬기</button></div>
     </div>
-    <div id="arenaWrap"><canvas id="arena" aria-label="원정 판" data-ta="원정 판"></canvas></div>
+    <div id="arenaWrap"><canvas id="arena" aria-label="원정 판" data-ta="원정 판"></canvas><button id="gift" class="gift hidden" aria-label="깜짝 선물" data-ta="깜짝 선물">🎁</button></div>
     <div class="tools">
       <span class="small" id="hBalls"></span>
       <span class="small" id="hHint"></span>
@@ -593,7 +598,7 @@ details.card summary::-webkit-details-marker { display: none; }
     // the brick wall (Q, W and U keys): 30 x 36, a dozen rows down at the start, more bombs and star cells, bigger blasts
     wHp: 0.8, wPow: 1.045, wPre: 7, wRows: 1, wBombs: 8, wBlast: 1.5, wStars: 2, wGaps: 5, wRad: 2, wBossW: 8, wBossH: 4, wOrb: 0.08, wCrumble: 0.12,
     // the tall-brick wall (newest keys): early stages start with fewer rows and only one wall, so stage 1 ends in a handful of shots
-    tShortTo: 5, tPre0: 3, tPreEvery: 3, tPreLess: 1 };
+    tShortTo: 5, tPre0: 3, tPreEvery: 3, tPreLess: 1, tSoftRows: 9, tFirstRows: 5, slotPts: 2 };
   // the week's rule (Y keys): one small twist to the brick wall, the same for everyone that week, picked from the date alone
   var WEEK_RULES = {
     bombs:   { name: '폭탄 두 배',      text: '폭탄 칸이 두 배로 깔려요',            k: 'Bombs',   mul: 2 },
@@ -915,7 +920,7 @@ details.card summary::-webkit-details-marker { display: none; }
     var st = {
       key: key, mode: p.mode, world: p.world, pool: p.pool, shop: p.shop, day: p.day || 0, star: p.star || 0,
       stageNo: p.stageNo || 0, chain: !!p.chain, jv: p.jv || (p.chain ? 1 : 0), lv: p.lv || null, ballCap: 0, dense: p.dense | 0, big: p.big | 0, tall: p.tall | 0, det: p.det | 0, rule: p.rule || '', sweep: 0, awk: {}, br: {}, rel: {}, offerKind: '', counts: {}, waves: STAGES, bossAt: STAGES, stars: 0,
-      rs: p.seed, rp: (p.seed ^ 0x9e3779b9) >>> 0, rb: (p.seed ^ 0x85ebca6b) >>> 0,
+      seed0: p.seed >>> 0, rs: p.seed, rp: (p.seed ^ 0x9e3779b9) >>> 0, rb: (p.seed ^ 0x85ebca6b) >>> 0,
       stage: 1, turn: 0, spawnLeft: 0, phase: 'aim', over: false, cause: '',
       hearts: 3 + (p.shop.hearts | 0), maxHearts: 3 + (p.shop.hearts | 0),
       balls: 6 + (p.shop.balls | 0), power: 1, specials: [], ups: [], syn: [], firstX: 0, guide: 0, lucky: 0,
@@ -969,6 +974,12 @@ details.card summary::-webkit-details-marker { display: none; }
     var f = FOES[t], e = { id: st.nextId++, t: t, col: col, row: row, w: w || 1, h: h || 1, hp: hp, max: hp, shield: 0, frozen: 0, skip: 0 };
     if (f.shield) { e.shield = Math.max(1, Math.round(hp * f.shield)); }
     st.ents.push(e); st.seen[t] = 1; return e;
+  }
+  // the very first board of a journey: the lowest rows break in one hit, so the first shot always breaks a handful
+  function softFirst(st) {
+    var low = -1, i, e;
+    for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'm' && e.row > low) low = e.row; }
+    for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'm' && e.h === 1 && e.row > low - TUNE.tSoftRows) { e.hp = e.max = 1; e.shield = 0; } }
   }
   function rowHp(st, turnIdx) {
     var bm = st.big ? bigGrow(st) : 1;
@@ -1065,8 +1076,10 @@ details.card summary::-webkit-details-marker { display: none; }
       var pre = st.big ? (st.tall ? Math.max(1, tb(st, 'Pre') - TUNE.tPreLess) : tb(st, 'Pre')) : boss ? TUNE.kPre - 1 : TUNE.kPre;
       // the tall wall is 30 rows, not 36: a row fewer to start, and its early stages start lower still
       if (st.big && st.tall && st.stageNo && !boss) pre = Math.min(pre, TUNE.tPre0 + Math.floor((st.stageNo - 1) / TUNE.tPreEvery));
+      if (st.big && st.tall && st.chain && st.stageNo === 1 && st.stage === 1) pre = TUNE.tFirstRows;   // the first board: more rows, but every brick breaks in one hit
       for (var pr = 0; pr < pre; pr++) { if (pr) shiftDown(st, true); spawnRow(st, 0); st.turn++; }
       markCells(st);
+      if (st.tall && st.chain && st.stageNo === 1 && st.stage === 1) softFirst(st);
       st.waveBricks = st.ents.filter(function (e) { return FOES[e.t].kind === 'm'; }).length;
       st.phase = 'aim'; rebuild(st); return;
     }
@@ -1309,12 +1322,28 @@ details.card summary::-webkit-details-marker { display: none; }
     var alive = 0;
     for (var i = 0; i < v.balls.length; i++) {
       var b = v.balls[i]; if (b.done) continue;
-      if (moveBall(st, b)) { if (v.landX < 0 && !b.temp) v.landX = b.x; }
+      if (moveBall(st, b)) { if (v.landX < 0 && !b.temp) v.landX = b.x; if (st.tall && !b.temp) floorSlot(st, v, b); }
       else alive++;
     }
     if (v.steps > 6000) for (i = 0; i < v.balls.length; i++) v.balls[i].done = true, alive = 0;
     if (alive === 0 && v.launched >= v.list.length) { endVolley(st); return true; }
     return false;
+  }
+  // the floor of the tall wall: seven slots marked x1, x2 or x3. A ball that lands scores its hits times the slot under it.
+  // The pattern turns one step each stage. Score only: hearts, balls and candy are the same wherever a ball lands.
+  var SLOT_BASE = [1, 2, 1, 3, 1, 2, 1];
+  function slotsOf(st) {
+    if (!st || !st.tall) return null;
+    var turn = ((st.stageNo || 0) + (st.stage || 1) - 1 + (st.seed0 % 7)) % 7, out = [];
+    for (var i = 0; i < 7; i++) out.push(SLOT_BASE[(i + turn) % 7]);
+    return out;
+  }
+  function slotAt(st, x) { var sl = slotsOf(st); if (!sl) return 0; var i = Math.floor(x / (W / 7)); return sl[Math.max(0, Math.min(6, i))]; }
+  function floorSlot(st, v, b) {
+    if (!b.hits) return;
+    var m = slotAt(st, b.x), pts = Math.min(BIG, b.hits * m * TUNE.slotPts * Math.max(1, st.stageNo || 1));
+    st.score = Math.min(BIG, st.score + pts); v.slotPts = (v.slotPts || 0) + pts; if (m === 3) v.slot3 = (v.slot3 || 0) + 1;
+    st.events.push({ k: 'slot', x: b.x, m: m, pts: pts });
   }
   function runVolley(st) { var n = 0; while (!stepVolley(st) && n++ < 100000) { /* go */ } }
 
@@ -1347,7 +1376,7 @@ details.card summary::-webkit-details-marker { display: none; }
     if (v.landX >= 0) st.lx = Math.max(R + 2, Math.min(W - R - 2, v.landX));
     var rec = v.dmg > st.bestVolley; if (rec) st.bestVolley = v.dmg;
     st.volley = null;
-    st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills, hits: v.hits, mult: v.mult, best: rec });
+    st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills, hits: v.hits, mult: v.mult, best: rec, slotPts: v.slotPts || 0, slot3: v.slot3 || 0 });
     // praise only: one volley cleared every monster that was on the board (3 or more, not counting a sweep shot)
     if (v.startM >= 3 && !v.swept && !monstersLeft(st)) st.events.push({ k: 'oneclear', n: v.startM });
     endTurn(st);
@@ -1551,7 +1580,7 @@ details.card summary::-webkit-details-marker { display: none; }
   }
 
   var api = {
-    RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf,
+    RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
     BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
     weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
@@ -1717,6 +1746,14 @@ details.card summary::-webkit-details-marker { display: none; }
     return Math.round(base * (1 + 0.1 * num(d.jshop.candy)));
   }
 
+  // the surprise present: every 30 seconds of play, a tap takes about half a stage's candy
+  var SURPRISE_EVERY = 30;
+  function surpriseCandy(d, stageNo) {
+    var n = Math.max(1, Math.floor(num(stageNo)) || 1);
+    return Math.max(3, Math.round((3 + n) * (1 + 0.1 * num(d.jshop && d.jshop.candy))));
+  }
+  function takeSurprise(d, stageNo) { var c = surpriseCandy(d, stageNo); d.candy = num(d.candy) + c; d.surprises = num(d.surprises) + 1; return c; }
+
   // ---------------------------------------------------------------- missions
   // Three at a time. Finishing one gives XP and candy and brings the next, a little bigger. No timers, nothing expires.
   var TPL = {
@@ -1874,7 +1911,7 @@ details.card summary::-webkit-details-marker { display: none; }
   }
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, WORLD_ORDER: WORLD_ORDER, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
-    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
+    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, SURPRISE_EVERY: SURPRISE_EVERY, surpriseCandy: surpriseCandy, takeSurprise: takeSurprise, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
     recordRun: recordRun, rankOf: rankOf, xpFor: xpFor, rankName: rankName, BANDS: BANDS, TPL: TPL, missionText: missionText, missionValue: missionValue,
     reward: reward, fillMissions: fillMissions, swapMission: swapMission, shopCost: shopCost, buy: buy, COST: COST,
     runXp: runXp, runCandy: runCandy, makeBackup: makeBackup, readBackup: readBackup };
@@ -1940,6 +1977,8 @@ details.card summary::-webkit-details-marker { display: none; }
     chord: function (k) { var r = Math.min(14, 2 * k); [0, 4, 7, 12].forEach(function (s, i) { tone(r + s, 0.5, 0.09, i * 0.03, 'triangle', 440); }); },
     trick: function () { [0, 7, 12, 16].forEach(function (s, i) { tone(s, 0.25, 0.09, i * 0.05, 'triangle', 523); }); },
     shield: function () { if (!gate(40)) return; note(7, 0.1, 0.07, 0, 'square', 440); },
+    slot: function (m) { if (m < 2 || !gate(70)) return; note(m === 3 ? 12 : 9, 0.14, m === 3 ? 0.09 : 0.06, 0, 'triangle', 523); },
+    gift: function () { [0, 4, 7, 12, 16].forEach(function (s, i) { note(s, 0.3, 0.09, i * 0.05, 'triangle', 523); }); },
     coin: function () { note(9, 0.12, 0.1); note(12, 0.18, 0.09, 0.06); },
     orb: function () { note(4, 0.2, 0.12); note(7, 0.25, 0.1, 0.05); note(11, 0.3, 0.08, 0.1); },
     boom: function () { thud(0.35, 0.22, 500); },
@@ -2156,6 +2195,8 @@ details.card summary::-webkit-details-marker { display: none; }
       "잘 쏜 한 발 칭찬 (묘기!, 한 발 정리!)": "Praise for great shots (Trick shot!, One-shot clear!)",
       "{n}타!": "{n} hits!",
       "묘기!": "Trick shot!",
+      "깜짝 선물! 🍬 +{n}": "Surprise gift! 🍬 +{n}",
+      "깜짝 선물": "Surprise gift",
       "한 발 정리!": "One-shot clear!",
       "신기록! 지난 최고 스테이지 {n}을 넘었어요": "New record! You passed your old best, stage {n}",
       "두목 체력이 {p}% 남았어요. 조금만 더!": "The boss had only {p}% health left. So close!",
@@ -2752,6 +2793,12 @@ details.card summary::-webkit-details-marker { display: none; }
             A.chord(Math.round(Math.log(combo / 50) / Math.LN2)); if (praiseOn()) floatText(GG.W / 2, 40, T('{n}타!', { n: fmt(combo) }), '#ffe14d', 1);
           }
           break;
+        case 'slot': {
+          var si0 = Math.max(0, Math.min(6, Math.floor(e.x / (GG.W / 7))));
+          fx.slotFlash = fx.slotFlash || [0, 0, 0, 0, 0, 0, 0]; fx.slotFlash[si0] = 1;
+          if (e.m >= 2 && fx.texts.length < 24) floatText(Math.max(22, Math.min(GG.W - 22, e.x)), GG.ROWS * GG.CH - 6, '×' + e.m + ' +' + fmt(e.pts), e.m === 3 ? '#ffd54a' : '#8fd8ff', e.m === 3 ? 1 : 0);
+          A.slot(e.m); break;
+        }
         case 'trick': if (praiseOn()) { floatText(Math.max(30, Math.min(GG.W - 30, e.x)), Math.max(24, e.y - 12), T('묘기!'), '#ffe14d', 1); burst(e.x, e.y, '#ffe14d', 10); A.trick(); } break;
         case 'oneclear': if (praiseOn()) { banner(T('한 발 정리!')); fx.wash = Math.max(fx.wash, 0.6); A.trick(); vib(30); } break;
         case 'shield': fx.flash[e.id] = 0.6; A.shield(); break;
@@ -2789,6 +2836,18 @@ details.card summary::-webkit-details-marker { display: none; }
         case 'clear': A.clear(); break;
         case 'volley': peakLeft = Math.max(peakLeft, aliveMonsters()); fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
       }
+    }
+  }
+  // the floor of the tall wall: seven slots, x1 x2 x3. A ball that lands there scores its hits times the slot.
+  var SLOT_COL = { 1: 'rgba(200, 210, 240, ', 2: 'rgba(110, 200, 255, ', 3: 'rgba(255, 210, 70, ' };
+  function drawSlots() {
+    var sl = B.slotsOf(st); if (!sl) return;
+    var top = GG.ROWS * GG.CH, h = GG.H - top, w = GG.W / 7, fl = fx.slotFlash || [];
+    for (var i = 0; i < 7; i++) {
+      var m = sl[i], x = i * w, f = fl[i] || 0, base = SLOT_COL[m];
+      g.fillStyle = base + (m === 1 ? 0.03 : m === 2 ? 0.07 : 0.11) + f * 0.35 + ')'; g.fillRect(x + 1, top + 1, w - 2, h - 1);
+      g.fillStyle = base + (m === 1 ? 0.35 : 0.85) + ')'; g.fillRect(x + 3, GG.H - 3, w - 6, 3);
+      label('×' + m, x + w / 2, GG.H - 6, m === 3 ? 10 : 9, base + (m === 1 ? 0.5 : 0.95) + ')');
     }
   }
   // the next volley, in firing order: special balls first, then the plain ones, on the side away from the launcher
@@ -2974,6 +3033,7 @@ details.card summary::-webkit-details-marker { display: none; }
         for (var s = 8; s < len; s += 12) { ART.circ(g, ax + (bx - ax) * s / len, ay + (by - ay) * s / len, p === 1 ? 2.2 : 1.6); g.fill(); }
       }
     }
+    drawSlots();
     if (st.phase === 'aim' || st.phase === 'pick') {
       var s0 = st.specials[0];
       ART.ball(g, s0 || 'n', lx, ly, GG.R + 1, s0 && st.dense ? B.ballTier(st.bl[s0]) : 0);
@@ -3097,6 +3157,8 @@ details.card summary::-webkit-details-marker { display: none; }
       for (var rq = fx.rings.length - 1; rq >= 0; rq--) { var rg = fx.rings[rq]; rg.r += 1.6; rg.life -= 0.05; if (rg.life <= 0) fx.rings.splice(rq, 1); }
       if (fx.meter && st.phase !== 'fly') { fx.meter.life -= 0.014; if (fx.meter.life <= 0) fx.meter = null; }
       if (fx.hurt > 0) fx.hurt = Math.max(0, fx.hurt - 0.02);
+      if (fx.slotFlash) for (var sf = 0; sf < 7; sf++) if (fx.slotFlash[sf] > 0) fx.slotFlash[sf] = Math.max(0, fx.slotFlash[sf] - 0.05);
+      giftTick();
       if (fx.wash > 0) fx.wash = Math.max(0, fx.wash - 0.03);
       if (fx.sweepY > 0) fx.sweepY = Math.max(0, fx.sweepY - 14);
       if (fx.banner) { fx.banner.life -= 0.016; if (fx.banner.life <= 0) fx.banner = null; }
@@ -3104,6 +3166,33 @@ details.card summary::-webkit-details-marker { display: none; }
     }
     if ($('title').classList.contains('on')) titleArt();
     if (window.requestAnimationFrame) window.requestAnimationFrame(tick);
+  }
+
+  // ---------------------------------------------------------------- surprise present
+  // Every 30 seconds of play a small present floats up over the empty part of the board for 8 seconds. One tap takes it.
+  // It is candy for the shop, outside the run itself, so share codes and replays never see it. Missing one costs nothing.
+  var GIFT_STAY = 8, gift = { t: 0, on: false, life: 0, last: 0 };
+  function hideGift() { gift.on = false; var el = $('gift'); if (el) el.classList.add('hidden'); }
+  function showGift() {
+    var el = $('gift'), c = $('arena'); if (!el || !c) return;
+    gift.on = true; gift.life = GIFT_STAY; gift.t = 0;
+    var fx0 = 0.18 + Math.random() * 0.64, fy0 = 0.42 + Math.random() * 0.2;
+    el.style.left = Math.round(c.offsetLeft + c.offsetWidth * fx0 - 26) + 'px';
+    el.style.top = Math.round(c.offsetTop + c.offsetHeight * fy0 - 26) + 'px';
+    el.classList.remove('hidden'); A.star();
+  }
+  function giftTick() {
+    var now = Date.now(), dt = gift.last ? Math.min(0.25, (now - gift.last) / 1000) : 0; gift.last = now;
+    var live = st && !st.over && !paused && !document.hidden && $('play').classList.contains('on') && st.phase !== 'pick';
+    if (!live) { if (gift.on) hideGift(); return; }
+    if (gift.on) { gift.life -= dt; if (gift.life <= 0) hideGift(); return; }
+    gift.t += dt;
+    if (gift.t >= S.SURPRISE_EVERY) showGift();
+  }
+  function takeGift() {
+    if (!gift.on || !st) return false;
+    hideGift(); var c = S.takeSurprise(d, st.stageNo || 1); save();
+    A.gift(); toast(T('깜짝 선물! 🍬 +{n}', { n: fmt(c) }), 1800); return c;
   }
 
   // ---------------------------------------------------------------- playing
@@ -3399,6 +3488,7 @@ details.card summary::-webkit-details-marker { display: none; }
   on('btnGiveUp', function () { paused = false; quit(); });
   on('btnSpeed', function () { d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings(); });
   on('btnReroll', function () { reroll(); });
+  on('gift', function () { takeGift(); });
   on('btnRetry', function () { if (st && st.stageNo && !st.chain) start(st.key); });
   on('btnRun', function () { if (d.run) resume(); else startFree(); });
   on('btnAgain', function () {
@@ -3475,7 +3565,8 @@ details.card summary::-webkit-details-marker { display: none; }
 
   window.BBUI = {
     start: start, startFree: startFree, resume: resume, state: function () { return st; }, data: function () { return d; },
-    startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, showPick: showPick, reroll: reroll, quit: quit, finish: finish, tick: tick, show: show
+    startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, showPick: showPick, reroll: reroll, quit: quit, finish: finish, tick: tick, show: show,
+    gift: { show: showGift, take: takeGift, tick: giftTick, state: function () { return gift; } }
   };
 })();
 </script>

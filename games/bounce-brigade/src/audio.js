@@ -55,6 +55,8 @@
     chord: function (k) { var r = Math.min(14, 2 * k); [0, 4, 7, 12].forEach(function (s, i) { tone(r + s, 0.5, 0.09, i * 0.03, 'triangle', 440); }); },
     trick: function () { [0, 7, 12, 16].forEach(function (s, i) { tone(s, 0.25, 0.09, i * 0.05, 'triangle', 523); }); },
     shield: function () { if (!gate(40)) return; note(7, 0.1, 0.07, 0, 'square', 440); },
+    slot: function (m) { if (m < 2 || !gate(70)) return; note(m === 3 ? 12 : 9, 0.14, m === 3 ? 0.09 : 0.06, 0, 'triangle', 523); },
+    gift: function () { [0, 4, 7, 12, 16].forEach(function (s, i) { note(s, 0.3, 0.09, i * 0.05, 'triangle', 523); }); },
     coin: function () { note(9, 0.12, 0.1); note(12, 0.18, 0.09, 0.06); },
     orb: function () { note(4, 0.2, 0.12); note(7, 0.25, 0.1, 0.05); note(11, 0.3, 0.08, 0.1); },
     boom: function () { thud(0.35, 0.22, 500); },

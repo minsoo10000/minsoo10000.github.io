@@ -234,3 +234,14 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 /* upgraded weapons: a small gold star before the name (two once evolved) */
 .tier { font-style: normal; color: #ffd27a; margin-right: 2px; font-size: 0.9em; }
 .sk.up { border-color: #c9a24a; }
+
+/* v3.5: the record line under the top bar, the chest grade, kept thin and calm */
+.bestLine { margin-top: 3px; font-size: 11px; line-height: 14px; text-align: center; color: #cfe2f2; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000; }
+.bestLine.past { color: #ffd34d; opacity: 1; }
+.chestHead .grade { display: block; margin-top: 2px; font-size: 15px; font-weight: 800; letter-spacing: .04em; transition: color .15s; }
+.chestHead { transition: filter .15s; }
+.chestHead.g0 .grade { color: #e8e8e8; } .chestHead.g1 .grade { color: #6fdc7a; } .chestHead.g2 .grade { color: #5aa8ff; } .chestHead.g3 .grade { color: #b67cff; } .chestHead.g4 .grade { color: #ffc94a; }
+.chestHead.g1 { filter: drop-shadow(0 0 8px rgba(111,220,122,.55)); } .chestHead.g2 { filter: drop-shadow(0 0 10px rgba(90,168,255,.6)); }
+.chestHead.g3 { filter: drop-shadow(0 0 12px rgba(182,124,255,.65)); } .chestHead.g4 { filter: drop-shadow(0 0 16px rgba(255,201,74,.8)); }
+.chestHead.stop .grade { animation: pop .3s ease-out; }
+@media (prefers-reduced-motion: reduce) { .chestHead.stop .grade { animation: none; } }

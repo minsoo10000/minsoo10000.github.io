@@ -10,6 +10,8 @@
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // 4 = random lanterns (LG4). 5 = short waves that grow denser, wave twists, new shadows, a boss every 5 waves (LG5).
   // 6 = legends, myths and the first light: rare lanterns with a skill for the whole path (LG6).
+  // 7 = lucky summons (LG7). 8 = the second summon of a run matches the first, so the first merge comes
+  // in seconds, and now and then a summon is a sparkle (shiny) lantern, a look of its own to collect (LG8).
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -1019,7 +1021,7 @@
       st.gold = st.chain ? (chain.gold || 0) + CHAIN_GIFT + 5 * mg : st.gold + 20 * mg;
       st.lives = Math.max(1, Math.min(st.maxLives, chain.lives || st.maxLives));
       st.lives0 = st.lives;
-      (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) st.hand.push({ t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }); });
+      (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) { var h = { t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }; if (b.sh) h.sh = 1; st.hand.push(h); } });
       for (var k in (chain.kup || {})) if (TOWERS[k] && !TOWERS[k].special) st.kup[k] = Math.max(0, chain.kup[k] | 0);
       for (k in (chain.kbr || {})) if (KUP_BRANCH && TOWERS[k] && Array.isArray(chain.kbr[k])) st.kbr[k] = chain.kbr[k].filter(function (b) { return KUP_BRANCH[b]; }).slice(0, Math.floor(st.kup[k] / 10 || 0));
       st.summons = Math.max(0, chain.summons | 0);
@@ -1277,6 +1279,7 @@
     return Math.round(lv.dmg != null ? lv.dmg / (lv.rate || 1) * (1 + (lv.multi || 0)) * (1 + 2 * (lv.crit || 0)) : (lv.dpsMax + lv.dpsMin) / 2);
   }
   var PITY = 10;
+  var SHINY = 1 / 40;   // rules 8: chance a summon is a sparkle lantern (looks only, kept through merges)
   function pityLeft(st) { return PITY - ((st.summons || 0) % PITY); }
   // light shards (permanent upgrade currency) for an adventure that cleared n stages: more the further it got
   function runShards(n) {
@@ -1310,6 +1313,11 @@
     if (srand(st) < luckChance(st)) g = 2;
     // no bad luck streaks: every 10th summon is at least two stars
     if (st.summons % PITY === 0) g = Math.max(g, 2);
+    // rules 8: the run's second summon is the first one's twin, so a merge is ready within seconds
+    if (st.rules >= 8) {
+      if (st.summons === 1) { st.ft = t; st.fg = g; }
+      else if (st.summons === 2 && st.ft && pool.indexOf(st.ft) >= 0) { t = st.ft; g = st.fg || 1; }
+    }
     var leg = null;
     if (st.rules >= 6) {
       if (legendOpen(st)) {
@@ -1320,9 +1328,10 @@
     var lucky = false;
     if (st.rules >= 7 && !leg && st.summons > PITY && srand(st) < luckyChance(st)) { var lg2 = luckyGrade(st); if (lg2 > g) { g = lg2; lucky = true; } }
     var item = { t: t, g: g, s: cost };
+    if (st.rules >= 8 && srand(st) < SHINY) item.sh = 1;
     st.hand.push(item);
     logMove(st, ['r']);
-    emit(st, { k: 'draw', type: t, g: g, pity: !leg && !lucky && st.summons % PITY === 0, legend: !!leg, lucky: lucky });
+    emit(st, { k: 'draw', type: t, g: g, pity: !leg && !lucky && st.summons % PITY === 0, legend: !!leg, lucky: lucky, shiny: !!item.sh });
     if (leg) legendBorn(st, leg, g, null, null, 'summon');
     return { ok: true, item: item };
   }
@@ -1360,9 +1369,10 @@
     if (!res) return null;
     into.type = res.t; into.g = res.g; into.lvl = Math.min(res.g, 3) - 1; into.spent += other.s;
     into.target = TOWERS[res.t].target; into.beam = 0; into.beamT = 0; into.cd = Math.max(into.cd, 0.2);
+    if (other.sh) into.sh = 1;   // a sparkle lantern stays a sparkle whatever it joins
     if (res.legend) { into.sk = 2; legendBorn(st, res.t, res.g, into.cx, into.cy, 'field'); }
     else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, x: into.cx, y: into.cy }); }
-    emit(st, { k: 'merge', x: into.cx, y: into.cy, type: res.t, g: res.g, recipe: res.recipe || null });
+    emit(st, { k: 'merge', x: into.cx, y: into.cy, type: res.t, g: res.g, recipe: res.recipe || null, shiny: !!into.sh });
     return res;
   }
   // set a lantern from the hand on a free tile, or onto a lantern it merges with
@@ -1379,7 +1389,7 @@
     if (err) return { ok: false, err: err };
     var it = st.hand.splice(hi, 1)[0], t = towerAt(st, x, y), res = null;
     if (t) res = combine(st, t, it);
-    else { t = newTower(st, it.t, it.g, x, y, it.s); st.stats.built++; emit(st, { k: 'build', x: t.cx, y: t.cy, type: t.type }); }
+    else { t = newTower(st, it.t, it.g, x, y, it.s); if (it.sh) t.sh = 1; st.stats.built++; emit(st, { k: 'build', x: t.cx, y: t.cy, type: t.type }); }
     relink(st);
     logMove(st, ['p', hi, x, y]);
     return { ok: true, tower: t, merged: res };
@@ -1397,7 +1407,7 @@
     var err = canMove(st, id, x, y);
     if (err) return { ok: false, err: err };
     var a = towerById(st, id), b = towerAt(st, x, y), res = null;
-    if (b) { st.towers.splice(st.towers.indexOf(a), 1); res = combine(st, b, { t: a.type, g: a.g, s: a.spent }); a = b; }
+    if (b) { st.towers.splice(st.towers.indexOf(a), 1); res = combine(st, b, { t: a.type, g: a.g, s: a.spent, sh: a.sh }); a = b; }
     else { a.x = x; a.y = y; a.cx = x + 0.5; a.cy = y + 0.5; a.beam = 0; a.beamT = 0; emit(st, { k: 'move', x: a.cx, y: a.cy }); }
     relink(st);
     logMove(st, ['m', id, x, y]);
@@ -1415,10 +1425,11 @@
     if (err) return { ok: false, err: err };
     var a = st.hand[i], b = st.hand[j], res = mergeResult(b, a, st);
     var it = { t: res.t, g: res.g, s: a.s + b.s };
+    if (a.sh || b.sh) it.sh = 1;
     st.hand[j] = it; st.hand.splice(i, 1);
     if (res.legend) legendBorn(st, res.t, res.g, null, null, 'hand');
     else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, hand: true }); }
-    emit(st, { k: 'merge', type: res.t, g: res.g, recipe: res.recipe || null, hand: true });
+    emit(st, { k: 'merge', type: res.t, g: res.g, recipe: res.recipe || null, hand: true, shiny: !!it.sh });
     logMove(st, ['h', i, j]);
     return { ok: true, item: it, index: j > i ? j - 1 : j, merged: res };
   }
@@ -1482,8 +1493,8 @@
   // a lantern's strength as one number (for sorting what the adventure carries)
   function power(it) { return dpow(2.1, it.g - 1) * (TOWERS[it.t].special ? 2 : 1); }
   function chainCarry4(st) {
-    var o = stageOf(st.map), bag = st.hand.map(function (b) { return { t: b.t, g: b.g, s: b.s }; });
-    st.towers.forEach(function (t) { bag.push({ t: t.type, g: t.g, s: t.spent }); });
+    var o = stageOf(st.map), bag = st.hand.map(function (b) { var c = { t: b.t, g: b.g, s: b.s }; if (b.sh) c.sh = 1; return c; });
+    st.towers.forEach(function (t) { var c = { t: t.type, g: t.g, s: t.spent }; if (t.sh) c.sh = 1; bag.push(c); });
     bag.sort(function (a, b) { return power(b) - power(a) || b.s - a.s; });
     var gold = st.gold;
     bag.slice(TUNE.bag).forEach(function (b) { gold += Math.floor(b.s * 0.7); });
@@ -2022,7 +2033,7 @@
   // LG1-<day>-<score>-<moves>-<check>          today's challenge, rules 1 (Dec 2026 launch)
   // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
   // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
-  // LG4- … LG7-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns), 5 (short, dense waves), 6 (legends), 7 (lucky summons)
+  // LG4- … LG8-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns), 5 (short, dense waves), 6 (legends), 7 (lucky summons), 8 (twin start, sparkle lanterns)
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
   var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1, l: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
@@ -2031,7 +2042,7 @@
     if (!st || !st.log || !(st.daily || st.week)) return '';
     var moves = st.log.map(function (m) { return m.map(function (x) { return typeof x === 'number' ? x.toString(36) : x; }).join('.'); }).join('_');
     var body = st.rules >= 4
-      ? 'LG' + Math.min(7, Math.max(4, st.rules)) + '-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
+      ? 'LG' + Math.min(8, Math.max(4, st.rules)) + '-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
       : st.rules >= 3 && !st.week
       ? 'LG3-d' + st.daily + '-' + runScore(st) + '-' + moves
       : st.rules >= 2
@@ -2044,7 +2055,7 @@
     var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code), kind = 'd', rules = 1, key, score, mv, chk;
     if (m) { key = m[1]; score = m[2]; mv = m[3]; chk = m[4]; }
     else {
-      m = /^LG([234567])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
+      m = /^LG([2-8])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
       if (!m || (m[1] === '3' && m[2] !== 'd')) return null;
       rules = +m[1]; kind = m[2]; key = m[3]; score = m[4]; mv = m[5]; chk = m[6];
     }
@@ -2156,7 +2167,7 @@
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, mergeResult: mergeResult, mergeTargets: mergeTargets,
-    kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
+    kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
     WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed

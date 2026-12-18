@@ -119,6 +119,7 @@
         case 'flare': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: e.r, t: 0, T: 16, c: '#ff8a3c', w: 6, fill: true }); puff(e.x, e.y, '#ffb46b', 16, 80); break;
         case 'slam': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: e.r, t: 0, T: 14, c: '#e0c9a6', w: 6 }); break;
         case 'hurt': hurtT = 10; break;
+        case 'lvl': if (fireTier(e.lv) > fireTier(e.lv - 1)) { tierC = tierCol(fireTier(e.lv), st.heroId)[1]; if (!calmMode) tierT = 40; } break;
         case 'revive': reviveT = 60; fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: 150, t: 0, T: 24, c: '#ffe08a', w: 8 }); break;
         case 'chill': chillT = 120; break;
         case 'block': puff(e.x, e.y, '#ffe9b0', 3, 30); break;
@@ -272,6 +273,7 @@
     if (hurtT > 0) { hurtT -= dtf; edgeTint('rgba(255,90,90,', 0.22 * Math.max(0, hurtT) / 10); }
     if (chillT > 0 || st.chill > 0) { chillT -= dtf; edgeTint('rgba(160,210,255,', 0.25); }
     if (reviveT > 0) reviveT -= dtf;
+    if (tierT > 0) tierT -= dtf;
   }
   function wxNew(kind, any) {
     var x0 = ext.x0, x1 = ext.x1, y0 = ext.y0, y1 = ext.y1, r = Math.random;
@@ -365,10 +367,22 @@
     });
   }
   // how big the fire has grown: with its level, its evolved skills and its relics, from 0 at the start to about 1.4 late on
+  // the fire's colour steps up every 5 levels: its own colour, then yellow, white, blue, violet, green, pink, gold; past gold the
+  // colours come round again and each round adds a glowing ring (no top). Looks only.
+  var TIER_COL = [null, ['#ffb43c', '#ffe066', '#fffbe0'], ['#ffd98a', '#fff6dc', '#ffffff'], ['#3f86ff', '#9fd0ff', '#f0fbff'], ['#8a5cff', '#d0a8ff', '#fff0ff'],
+    ['#22b886', '#9ff0c8', '#f0fff6'], ['#ff5ca8', '#ffb0d8', '#fff0f8'], ['#e0a020', '#ffe27a', '#fffbe8']];
+  function fireTier(lv) { return Math.max(0, Math.floor(((lv | 0) - 1) / 5)); }
+  function tierCol(tier, heroId) { return tier <= 0 ? HERO_COL[heroId] || HERO_COL.k : TIER_COL[(tier - 1) % 7 + 1]; }
+  function tierRound(tier) { return tier <= 0 ? 0 : Math.floor((tier - 1) / 7); }
+  var tierT = 0, tierC = '#fff';
   function grow(st) { var ev = Object.keys(st.evo || {}).length; return Math.min(1.4, 0.035 * Math.max(0, st.lv - 1) + 0.12 * ev + 0.02 * st.relics.length); }
   // the player: a campfire with a small face, on a ring of logs. It grows with the build and dims as its health drops.
   function drawFire(st, t, f, cOver) {
-    var x = FX, y = FY + 6, g = grow(st), k = (0.6 + 0.55 * f) * (1 + 0.55 * g), c = cOver || HERO_COL[st.heroId] || HERO_COL.k;
+    var tier = fireTier(st.lv), x = FX, y = FY + 6, g = grow(st), k = (0.6 + 0.55 * f) * (1 + 0.55 * g), c = cOver || tierCol(tier, st.heroId);
+    // each full round of colours leaves a ring around the fire (three at most are drawn), and a level-up to a new colour sends one out
+    var rounds = Math.min(3, tierRound(tier));
+    for (var rr = 0; rr < rounds; rr++) { ctx.strokeStyle = TIER_COL[(rr * 3) % 7 + 1][0] + '88'; ctx.lineWidth = 1.5; circ(x, y - 10, 36 + 8 * g + rr * 7 + (calmMode ? 0 : Math.sin(t * 2 + rr) * 1.5)); ctx.stroke(); }
+    if (tierT > 0) { var tq = 1 - tierT / 40; ctx.strokeStyle = tierC; ctx.globalAlpha = 1 - tq; ctx.lineWidth = 5 * (1 - tq) + 1; circ(x, y - 10, 30 + 120 * tq); ctx.stroke(); ctx.globalAlpha = 1; }
     // an evolved fire keeps a soft halo in the colour of its latest evolution, and small sparks of every evolution it has
     var evs = Object.keys(st.evo || {});
     if (evs.length) {
@@ -400,6 +414,8 @@
     ctx.strokeStyle = '#3a1a0a'; ctx.lineWidth = 1.3; ctx.beginPath();
     if (f > 0.4) ctx.arc(x, ey + 3, 2.4, 0.15 * Math.PI, 0.85 * Math.PI); else { ctx.moveTo(x - 2, ey + 4.5); ctx.lineTo(x + 2, ey + 4.5); }
     ctx.stroke();
+    // the fire's level under it, in its colour
+    if (!cOver) { ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillText('Lv ' + st.lv, x + 1, y + 19 + 3 * g); ctx.fillStyle = (tierCol(tier, st.heroId))[1]; ctx.fillText('Lv ' + st.lv, x, y + 18 + 3 * g); }
     if (st.inv > 0 && Math.floor(t * 10) % 2) { ctx.strokeStyle = 'rgba(255,230,150,0.7)'; ctx.lineWidth = 1.5; circ(x, y - 10, 26 + 8 * g); ctx.stroke(); }
   }
   function drawPatch(p, t, st) {
@@ -537,5 +553,5 @@
     (SHAPES[t] || SHAPES.slime)(r, 1, {}); g.restore(); ctx = keep;
   }
 
-  root.EKR = { init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER };
+  root.EKR = { init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER, fireTier: fireTier, tierCol: tierCol, TIER_COL: TIER_COL };
 })(typeof window !== 'undefined' ? window : this);

@@ -54,7 +54,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const hud = await pg.evaluate(() => { const st = LGUI.G.st, g0 = st.gold; st.gold = 123456789; LGUI.G.dirty = true; return new Promise(res => setTimeout(() => { const kids = [...document.getElementById('hud').children].filter(e => e.offsetParent); const o = { right: Math.max(...kids.map(e => e.getBoundingClientRect().right)), goldH: document.getElementById('hGold').getBoundingClientRect().height, stage: document.getElementById('wpStage').offsetParent ? document.getElementById('wpStage').textContent : '' }; st.gold = g0; LGUI.G.dirty = true; res(o); }, 250)); });
     ok(hud.right <= 390 && hud.goldH < 40 && hud.stage === '1-1', 'phone top bar fits on one line and the stage shows above the hand: ' + JSON.stringify(hud));
   }
-  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 7), 'adventure starts at stage 1-1 with random lanterns');
+  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 8), 'adventure starts at stage 1-1 with random lanterns');
   ok(await pg.evaluate(() => GameAds.isPlaying()), 'the game tells the ads module that play is on');
   ok(await pg.$eval('#tip', e => e.classList.contains('on')), 'tutorial tip shows on first play');
   const T = await pg.evaluate(() => LGUI.G.r.T);
@@ -77,16 +77,24 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const tiles = await freeTiles(pg);
   await tapTile(pg, tiles[0][0], tiles[0][1]);
   ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.hand.length === 0), 'tapping a tile places the lantern');
-  ok(await pg.evaluate(() => LGUI.G.tut) === 2, 'tutorial moves on to calling the wave');
+  // the first merge comes within seconds: the second summon is the first one's twin and the lesson shows the merge
+  ok(await pg.evaluate(() => LGUI.G.tut === 2 && LGUI.G.tm === 1) && /한 번 더/.test(await text(pg, '#tipText')) && await pg.$eval('#bSummon', b => b.classList.contains('pulse')) && !(await pg.$eval('#callBtn', b => b.classList.contains('pulse'))), 'after the first lantern the lesson asks for one more summon (Summon glows, not the wave)');
+  const lessonAt = Date.now();
+  await pg.$eval('#bSummon', b => b.click()); await wait(150);
+  const twin = await pg.evaluate(() => { const st = LGUI.G.st, a = st.towers[0], h = st.hand[0]; return { same: !!h && h.t === a.type && h.g === a.g, picked: LGUI.G.hand === 0, tm: LGUI.G.tm, x: a.x, y: a.y }; });
+  ok(twin.same && twin.picked && twin.tm === 2 && /합쳐져요/.test(await text(pg, '#tipText')), 'the second summon is the same lantern, already picked up, and the lesson points at its pair');
+  await tapTile(pg, twin.x, twin.y); await wait(120);
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 2 && LGUI.G.tm === 0) && Date.now() - lessonAt < 10000, 'one tap on the glowing pair merges them: the first ★2');
+  ok(/첫 합치기/.test(await pg.evaluate(() => document.body.textContent)) && /두 번/.test(await text(pg, '#tipText')) && await pg.$eval('#callBtn', b => b.classList.contains('pulse')), 'a cheer for the first merge, then the lesson teaches the double tap and moves on to the wave');
   // two matching lanterns merge into a ★2
   const placed = await pg.evaluate(() => { const t = LGUI.G.st.towers[0]; LGUI.G.st.hand.push({ t: t.type, g: t.g, s: 40 }); LGUI.G.dirty = true; return { type: t.type, g: t.g, x: t.x, y: t.y }; });
   await wait(150);
   ok(await pg.$$eval('#hand .hcard.twin', l => l.length) === 1, 'a lantern with a twin sparkles in the hand');
   await click(pg, '#hand .hcard'); await wait(80);
   await tapTile(pg, placed.x, placed.y);
-  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 2), 'placing a twin on its pair merges into ★2');
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 3), 'placing a twin on its pair merges into ★3');
   // one-tap merge from the lantern panel
-  await pg.evaluate(p => { const st = LGUI.G.st; st.hand.push({ t: p.type, g: 2, s: 80 }); LGUI.G.dirty = true; }, placed);
+  await pg.evaluate(p => { const st = LGUI.G.st; st.hand.push({ t: p.type, g: 3, s: 80 }); LGUI.G.dirty = true; }, placed);
   await tapTile(pg, tiles[1][0], tiles[1][1]); // nothing selected: an empty tile does nothing
   await pg.waitForSelector('#hand .hcard'); await click(pg, '#hand .hcard'); await wait(60);
   await tapTile(pg, tiles[2][0], tiles[2][1]);
@@ -94,7 +102,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await tapTile(pg, placed.x, placed.y);
   ok(await pg.evaluate(() => LGUI.G.mode) === 'tower' && !(await pg.$eval('#tpMerge', b => b.disabled)), 'tapping a lantern opens its panel with merge ready');
   await click(pg, '#tpMerge'); await wait(80);
-  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 3), 'merge button pulls the pair together into ★3');
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 4), 'merge button pulls the pair together into ★4');
   await click(pg, '#tpClose');
   // moving a lantern to an empty tile drops the selection
   const mv = await pg.evaluate(() => { const t = LGUI.G.st.towers[0]; return { x: t.x, y: t.y }; });
@@ -117,6 +125,27 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok((await pg.$$eval('#hand .hcard.mate', l => l.map(e => e.dataset.i))).join() === '2', 'with one picked up, its hand partner glows');
   await click(pg, '#hand .hcard[data-i="2"]'); await wait(120);
   ok(await pg.evaluate(() => { const h = LGUI.G.st.hand; return h.length === 2 && h.some(x => x.t === 'spark' && x.g === 3) && LGUI.G.hand === -1; }), 'tapping one hand lantern and then its twin merges them in the hand');
+  { // two quick taps merge: on a field lantern, and on a hand lantern (its twin on the field first, else in the hand)
+    const keep = await pg.evaluate(() => JSON.stringify({ t: LGUI.G.st.towers, h: LGUI.G.st.hand }));
+    const ft = await freeTiles(pg);
+    await pg.evaluate((a, b) => { const st = LGUI.G.st; st.towers.length = 0; st.hand = [{ t: 'frost', g: 1, s: 20 }, { t: 'frost', g: 1, s: 20 }]; LG.place(st, 0, a[0], a[1]); LG.place(st, 0, b[0], b[1]); LGUI.G.handKey = ''; LGUI.G.dirty = true; }, ft[0], ft[5]);
+    await tapTile(pg, ft[0][0], ft[0][1]); await tapTile(pg, ft[0][0], ft[0][1]); await wait(120);
+    ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 2), 'two quick taps on a field lantern merge it with its twin');
+    await wait(600); if (await pg.evaluate(() => LGUI.G.mode === 'tower')) { await tapTile(pg, ft[0][0], ft[0][1]); await wait(600); }
+    await tapTile(pg, ft[0][0], ft[0][1]); await wait(600); await tapTile(pg, ft[0][0], ft[0][1]); await wait(120);
+    ok(await pg.evaluate(() => LGUI.G.mode === 'main' && LGUI.G.st.towers.length === 1), 'two slow taps only select and drop the selection, as before');
+    await pg.evaluate(() => { const st = LGUI.G.st; st.hand = [{ t: 'needle', g: 1, s: 20 }, { t: 'frost', g: 2, s: 40 }]; LGUI.G.hand = -1; LGUI.G.handKey = ''; LGUI.G.dirty = true; });
+    await wait(120);
+    const cardAt = i => pg.$eval('#hand .hcard[data-i="' + i + '"]', e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    let c = await cardAt(1); await pg.touchscreen.tap(c[0], c[1]); await wait(60); await pg.touchscreen.tap(c[0], c[1]); await wait(150);
+    ok(await pg.evaluate(() => LGUI.G.st.hand.length === 1 && LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 3 && LGUI.G.hand === -1), 'two quick taps on a hand lantern drop it onto its twin on the field');
+    await pg.evaluate(() => { const st = LGUI.G.st; st.hand = [{ t: 'needle', g: 1, s: 20 }, { t: 'needle', g: 1, s: 20, sh: 1 }]; LGUI.G.hand = -1; LGUI.G.handKey = ''; LGUI.G.dirty = true; });
+    await wait(150);
+    ok(await pg.$$eval('#hand .hcard.shiny', l => l.length) === 1, 'a sparkle lantern wears a rainbow frame in the hand');
+    c = await cardAt(0); await pg.touchscreen.tap(c[0], c[1]); await wait(60); await pg.touchscreen.tap(c[0], c[1]); await wait(150);
+    ok(await pg.evaluate(() => { const h = LGUI.G.st.hand; return h.length === 1 && h[0].g === 2 && h[0].sh === 1 && !!LGUI.prog().shiny.needle; }), 'with no twin on the field the hand pair merges, the sparkle stays and goes in the book');
+    await pg.evaluate(k => { const o = JSON.parse(k); LGUI.G.st.towers = o.t; LGUI.G.st.hand = o.h; LG.relink(LGUI.G.st); LGUI.G.handKey = ''; LGUI.G.dirty = true; }, keep);
+  }
   await pg.evaluate(() => { const st = LGUI.G.st; st.hand = [{ t: 'spark', g: 1, s: 20 }]; LGUI.prog().recipes = {}; LGUI.G.handKey = ''; LGUI.G.dirty = true; });
   await wait(150);
   ok((await pg.$$eval('#ready .rchip.dim canvas.sil', l => l.length)) === 1 && /1\/2/.test(await text(pg, '#ready')), 'a recipe one piece short shows the missing piece as a silhouette, 1/2');
@@ -297,7 +326,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => { delete LGUI.prog().legends[LG.LEGEND_ORDER[0]]; });
   ok(guide.includes('???') || guide.includes('아직 모르는'), 'recipes stay hidden until found');
   ok(await pg.$$eval('#guideList .gitem', l => l.length) >= 20, 'codex lists lanterns, recipes and foes');
+  ok(/도감 \d+ \/ \d+/.test(await text(pg, '#guideList .bookbar')) && /반짝이 1\/\d+/.test(await text(pg, '#guideList .bookbar')) && await pg.$$eval('#guideList .scell.got', l => l.length) === 1, 'the book shows its progress on top, sparkles included');
   await click(pg, '#guideBack');
+  ok(/\d+\/\d+/.test(await text(pg, '#guideInfo')) && /챕터를 깰 때마다/.test(await text(pg, '#decoText')), 'the title counts the book and explains garden decorations');
 
   // language toggle: everything changes and the choice is shared with the hub
   await click(pg, '#btnLang'); await wait(150);
@@ -310,17 +341,28 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click(pg, '#btnLang'); await wait(100);
   ok(await pg.evaluate(() => document.documentElement.lang) === 'ko', 'and back to Korean');
 
+  // beating a chapter boss adds a garden decoration, shown on the stage-clear screen and in the title picture
+  await pg.evaluate(() => { LGUI.startGame(LG.createGame('s1-10', { seed: 3, rules: 8 })); });
+  await wait(150);
+  await pg.evaluate(() => { LGUI.G.st.result = 'win'; LGUI.endGame(); });
+  await wait(200);
+  ok(/새 장식/.test(await text(pg, '#eUnlock')) && /꽃밭/.test(await text(pg, '#eUnlock')) && await pg.$$eval('#eUnlock .decoNew canvas', l => l.length) === 1, 'a chapter boss win shows the new garden decoration');
+  await pg.evaluate(() => { LGUI.prog().run = null; });
+  await click(pg, '#eMaps'); await wait(200);
+  ok(/정원 장식 1개/.test(await text(pg, '#decoText')), 'the title counts one decoration');
+  await pg.evaluate(() => { const p = LGUI.prog(); delete p.cleared['s1-10']; delete p.stars['s1-10']; p.bestStage = 0; }); // the checks below expect only 1-1 cleared
+
   // today's map, a share code, a friend's code
   ok(await pg.$eval('#btnDaily', b => !b.disabled), "today's map opens after the first stage");
   await click(pg, '#btnDaily'); await wait(200);
   const dInfo = await pg.evaluate(() => ({ d: LGUI.G.st.daily, k: LG.dayKey(), r: LGUI.G.st.rules, m: LGUI.G.st.map }));
-  ok(dInfo.d === dInfo.k && dInfo.r === 7 && dInfo.m === 'g' + dInfo.k, "today's run is today's own map with random lanterns");
+  ok(dInfo.d === dInfo.k && dInfo.r === 8 && dInfo.m === 'g' + dInfo.k, "today's run is today's own map with random lanterns");
   await pg.evaluate(() => { const st = LGUI.G.st; st.gold = 9999; LG.summon(st); LG.summon(st); LG.callWave(st); });
   await wait(300);
   await pg.evaluate(() => { LGUI.G.st.lives = 0; }); await wait(1500);
   ok(await pg.$eval('#eShare', b => b.style.display !== 'none'), 'share button after the daily run');
   const shared = await pg.evaluate(() => LGUI.G.share || '');
-  ok(/#v=LG7-d\d{8}-\d+-/.test(shared), 'share text carries a check link');
+  ok(/#v=LG8-d\d{8}-\d+-/.test(shared), 'share text carries a check link');
   const code = shared.split('#v=')[1].split(/\s/)[0];
   await pg.goto(FILE + '#v=' + code); await wait(1200);
   ok((await text(pg, '#vOut')).includes('진짜'), 'a friend code re-simulates the run');

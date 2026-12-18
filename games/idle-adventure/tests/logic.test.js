@@ -461,5 +461,44 @@ test('2.4 golden monsters: about 1 in 100, same strength, ten times the gold, ne
   ok(typeof b.grnd === 'function' && b.grnd !== b.rnd, 'golden rolls use their own dice, so the fight rolls stay the same');
 });
 
+test('2.5 sparkling friends: ×1.15 power, kept going home, rare rolls with their own dice', () => {
+  const d = fresh(); strong(d, 30); reach(d, 40); d.cur = 40;
+  const a = IA.heroStats(d, 'bori', d.party).atk; ok(IA.setShiny(d, 'bori'), 'sparkles'); ok(!IA.setShiny(d, 'bori'), 'only once');
+  const b = IA.heroStats(d, 'bori', d.party).atk; ok(Math.abs(b / a - IA.SHINY_X) < 1e-9, 'power ×' + IA.SHINY_X + ' got ' + b / a);
+  eq(IA.shinyNew(d), ['bori']); IA.shinyTold(d, 'bori'); eq(IA.shinyNew(d), []); eq(d.shiny.bori, 2);
+  eq(IA.collection(d), { have: 4, all: 20, shiny: 1 });
+  IA.goHome(d); ok(IA.shinyOf(d, 'bori'), 'going home keeps the sparkle');
+  // each copy has a small chance; the same copies give the same answer
+  const x = clone(d), y = clone(d); eq(IA.rollShiny(x, 'doto', 5, 123), IA.rollShiny(y, 'doto', 5, 123));
+  let hits = 0; for (let i = 0; i < 4000; i++) { const z = fresh(); own(z, 'doto'); if (IA.rollShiny(z, 'doto', 1, i)) hits++; }
+  ok(hits > 4000 * IA.SHINY_COPY * 0.6 && hits < 4000 * IA.SHINY_COPY * 1.4, 'about ' + IA.SHINY_COPY * 100 + '% per copy, got ' + hits);
+  ok(!IA.rollShiny(fresh(), 'nobody', 60, 1), 'unknown friend never sparkles');
+  const big = IA.heroStats(d, 'bori', d.party); ok(isFinite(big.atk) && big.shiny === true, 'fight entry knows it sparkles');
+});
+test('2.5 coming back: the chest can be taken ×2 once a day after 30 minutes away, free', () => {
+  const d = fresh(), now = new Date(2026, 11, 18, 12).getTime(), s = { secs: 3600, gold: 100, copies: [{ id: 'bori', n: 2 }] };
+  d.gold = 100; ok(IA.canDouble(d, s, now));
+  eq(IA.doubleAway(d, s, now), { gold: 100, copies: 2 }); eq(d.gold, 200); eq(IA.copiesOf(d, 'bori'), 2);
+  eq(IA.doubleAway(d, s, now + 3600e3), null, 'not twice the same day');
+  ok(IA.canDouble(d, s, new Date(2026, 11, 19, 9).getTime()), 'again the next day');
+  ok(!IA.canDouble(fresh(), { secs: 600, gold: 100, copies: [] }, now), 'not after only 10 minutes');
+  ok(!IA.canDouble(fresh(), { secs: 9e4, gold: 0, copies: [] }, now), 'nothing to double');
+});
+test('2.5 the camp picture grows with days, upgrades and friends, and the level has no top', () => {
+  const d = fresh(), t0 = new Date(2026, 11, 18, 10).getTime();
+  ok(IA.markDay(d, t0)); ok(!IA.markDay(d, t0 + 3600e3), 'same day counts once'); ok(IA.markDay(d, t0 + 86400e3)); eq(d.days, 2);
+  const L0 = IA.campLook(d); eq(L0.flowers, 2); eq(L0.trees, 0); eq(IA.campNext(d), { k: 'flower', n: 3 });
+  d.days = 400; d.camp = { fire: 50, lantern: 50, cart: 50, purse: 50, seat: 1, tutor: 1 }; ['saebyeok', 'morae', 'goyo', 'bandi', 'haru'].forEach(id => own(d, id));
+  const L1 = IA.campLook(d); eq([L1.flowers, L1.trees, L1.tents, L1.fire, L1.lanterns, L1.crates, L1.purse], [14, 5, 2, 6, 8, 4, 5]);
+  ok(L1.bench && L1.sign && L1.treeH <= 2.2, 'bench, sign, trees stay drawable');
+  const lv = IA.campLevel(d); d.days = 1e6; d.camp.fire = 1e6; ok(IA.campLevel(d) > lv && isFinite(IA.campLevel(d)), 'the level keeps counting');
+  eq(IA.campNext(d).k, 'lv');
+});
+test('2.5 saves: sparkle, days and the ×2 day load safely from old and broken saves', () => {
+  const old = fresh(); delete old.shiny; delete old.days; delete old.lastDay; delete old.dbl; old.daily = { 20261216: { best: 1 }, 20261217: { best: 2 }, 20261218: { best: 3 } };
+  const m = S.migrate(JSON.stringify(old)); eq(m.days, 3); eq(m.shiny, {}); eq(m.dbl, 0);
+  const bad = fresh(); bad.shiny = { bori: 1, nobody: 1, doto: 'x', saebyeok: 7 }; bad.days = 'lots'; bad.dbl = NaN;
+  const n = S.migrate(JSON.stringify(bad)); eq(n.shiny, { bori: 1, doto: 2, saebyeok: 2 }); ok(n.days >= 0 && n.dbl === 0);
+});
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

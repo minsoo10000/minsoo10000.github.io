@@ -186,12 +186,24 @@ console.log('camp buy works:', U.data().gold < before || before < 15);
 // a journey in progress: the title offers to go on, the run starts with the carried keeper, and survives closing
 {
   const B = require('../tools/bot.js'), a = B.play('F401.s1h0.k.-', {}), carry = T.summary(a).next, dd = U.data();
-  dd.journey = { hero: 'k', stage: 2, carry, at: 2, camp: {} }; dd.run = null; E.btnSettings.click(); E.btnSetClose.click();
+  dd.journey = { hero: 'k', stage: 2, carry, at: 2, camp: {}, b0: 3 }; dd.run = null; E.btnSettings.click(); E.btnSetClose.click();
   if (!/이어 가기/.test(E.playMain.textContent) || !/1-2/.test(E.playSub.textContent)) fail('title should offer the journey: ' + E.playMain.textContent + ' ' + E.playSub.textContent);
   E.heroList.listeners.click[0]({ target: { dataset: { hero: 'm' } } }); if (dd.journey.hero !== 'k') fail('hero changed mid-journey');
   E.btnPlay.click(); E.btnTutOk && E.tut.classList.contains('on') && E.btnTutOk.click();
   const js = U.state(); if (js.stageNo !== 2 || js.carry !== carry || js.lv !== a.lv) fail('journey stage did not carry the keeper');
   guard = 0; while (js.phase !== 'fight' && guard++ < 400) { if (js.phase === 'offer') U.pick(0); else frames(1); }
+  frames(1);
+  { // the record line: this journey set out to beat 1-3, so a new record is clearing 1-4; waves left = rest of 1-2 + all of 1-3 and 1-4
+    const left = js.waves - js.waveClear + T.stageInfo(3).waves + T.stageInfo(4).waves;
+    if (E.bestLine.classList.contains('hidden') || E.bestLine.textContent !== '지난 최고 1-3 · 신기록까지 웨이브 ' + left + '개') fail('record line: "' + E.bestLine.textContent + '" want ' + left);
+    console.log('record line: ' + E.bestLine.textContent);
+    // the fire's colour steps up at Lv 6: once no choice is open, a short banner names the new colour
+    js.ev.push({ k: 'lvl', lv: 6 }); const ph = js.phase; frames(1);
+    if (ph !== 'offer' && !/불꽃이 한 단계 커졌어요/.test(E.banner.innerHTML)) fail('fire tier banner: ' + E.banner.innerHTML);
+    if (!/노랑 불꽃/.test(E.banner.innerHTML) && ph !== 'offer') fail('tier colour name: ' + E.banner.innerHTML);
+    if (win.EKR.fireTier(5) !== 0 || win.EKR.fireTier(6) !== 1) fail('fire tier steps every 5 levels');
+    console.log('fire tier: ' + E.banner.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+  }
   frames(40); E.btnPause.click(); E.btnHome.click(); E.btnPlay.click();
   const js2 = U.state(); if (js2.t !== js.t || js2.lv !== js.lv || js2.carry !== carry || Math.abs(js2.hp - js.hp) > 1e-9) fail('carried run did not resume the same');
   E.btnPause.click(); E.btnGiveUp.click(); if (js2.over) fail('ending a journey should take a second tap');
@@ -233,6 +245,8 @@ console.log('burst and log buttons work; auto toggles');
   if ((E.chestBox.innerHTML.match(/class="slot/g) || []).length !== n || E.btnChestTake.classList.contains('hidden') || !E.offerCards.classList.contains('hidden')) fail('chest slots not drawn');
   const gold0 = s.gold, picks0 = s.log.length; U.takeChest();
   if (!/slot got/.test(E.chestBox.innerHTML) || s.log.length !== picks0) fail('first tap should reveal, not collect');
+  { const g = (E.chestBox.innerHTML.match(/chestHead g(\d) stop/) || [])[1]; if (g == null || !/보통|고급|희귀|영웅|전설/.test(E.chestBox.innerHTML)) fail('chest grade should stop on its colour: ' + E.chestBox.innerHTML.slice(0, 160));
+    if (n >= 3 && +g < 2) fail('a chest with ' + n + ' rewards is at least rare: ' + g); }
   U.takeChest(); if (s.log.length !== picks0 + 1 || (s.offer && s.offer.kind === 'chest' && s.pendChest.length)) fail('second tap should collect');
   console.log('chest: ' + n + ' rewards revealed then collected (' + E.chestBox.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) + ')');
 }
@@ -262,4 +276,18 @@ U.setLang('ko');
 }
 // challenge link
 win.location.hash = '#c=' + code;
+// beating the record this journey set out to beat: a cheer when the stage is won, a line on the result, and the line turns gold
+{
+  const B = require('../tools/bot.js'), a = B.play('F402.s1h0.k.-', {}), carry = T.summary(a).next, dd = U.data(), jb = dd.journeyBest;
+  dd.journey = { hero: 'k', stage: 2, carry, at: 2, camp: {}, b0: 1 }; dd.run = null; E.btnSettings.click(); E.btnSetClose.click();
+  E.btnPlay.click(); E.btnTutOk && E.tut.classList.contains('on') && E.btnTutOk.click();
+  const s = U.state(); let g = 0; while (!s.over && g++ < 6000) { s.hp = s.maxHp; if (s.phase === 'offer') { if (s.offer.kind === 'chest') U.takeChest(), U.takeChest(); else U.pick(0); } else U.tick(30); }
+  frames(1);
+  if (!s.won) fail('record stage was not won');
+  if (!/신기록! 처음으로 1-2까지 깼어요/.test(E.resNews.innerHTML)) fail('result should name the new record: ' + E.resNews.innerHTML);
+  if (!/신기록/.test(E.praise.innerHTML)) fail('the cheer when the record falls: ' + E.praise.innerHTML);
+  if (!E.bestLine.classList.contains('past') || !/신기록 달리는 중/.test(E.bestLine.textContent)) fail('the line turns gold: ' + E.bestLine.textContent);
+  console.log('record beaten: ' + E.bestLine.textContent + ' / ' + E.resNews.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60));
+  E.btnResHome.click(); dd.journey = null; dd.run = null; dd.journeyBest = jb;
+}
 console.log('smoke ok');

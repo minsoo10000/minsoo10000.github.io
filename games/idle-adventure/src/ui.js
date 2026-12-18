@@ -10,7 +10,7 @@
   var d = load(), G = null, sheet = null, lastFrame = 0, saveAcc = 0, uiAcc = 0, dotAcc = 9, joinQ = [], starQ = [], sheetDirty = false, open = null, pickCb = null;
   var heroOpen = null, lastLv = {}, adPause = false, homeArm = false, clock = 0;
   var ember = { next: 90, on: false, left: 0 };
-  function save() { d.lastSeen = Date.now(); try { LS && LS.setItem(IAS.KEY, JSON.stringify(d)); } catch (e) { } }
+  function save() { d.lastSeen = Date.now(); IA.markDay(d, d.lastSeen); try { LS && LS.setItem(IAS.KEY, JSON.stringify(d)); } catch (e) { } }
 
   // ---------------------------------------------------------------- helpers
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -50,7 +50,15 @@
   function starHTML(n, cls) { n = Math.max(1, Math.floor(n)); return '<b class="stars b' + starBand(n) + (cls ? ' ' + cls : '') + '" aria-label="' + esc(t('star.aria', { n: fmt(n) })) + '">' + starText(n) + '</b>'; }
   function portraitHTML(id, cls) {
     var c = '<canvas data-hero="' + id + '" width="108" height="108"' + (cls ? ' class="' + cls + '"' : '') + '></canvas>';
-    return '<span class="pw' + (cls ? ' pwBig' : '') + '">' + c + (d.heroes[id] ? starHTML(IA.starOf(d, id)) : '') + '</span>';
+    return '<span class="pw' + (cls ? ' pwBig' : '') + (IA.shinyOf(d, id) ? ' pwShiny' : '') + '">' + c + (d.heroes[id] ? starHTML(IA.starOf(d, id)) : '') + shinyMark(id) + '</span>';
+  }
+  function shinyMark(id) { return IA.shinyOf(d, id) ? '<i class="shinyMark" aria-label="' + esc(t('word.shiny')) + '">✦</i>' : ''; }
+  // 2.5: how many friends are met and how many sparkle
+  function collectHTML() {
+    var c = IA.collection(d);
+    return '<div class="card collect"><div class="nm"><b>' + esc(t('coll.title', { a: c.have, b: c.all })) + '</b> <span class="shinyCount">' + esc(t('coll.shiny', { n: c.shiny })) + '</span></div>' +
+      '<div class="bar"><i style="width:' + Math.min(100, 100 * c.have / c.all) + '%"></i></div><div class="bar shinyBar"><i style="width:' + Math.min(100, 100 * c.shiny / c.all) + '%"></i></div>' +
+      '<div class="small soft">' + esc(c.have >= c.all ? t('coll.all') : t('coll.note', { x: fmtMul(IA.SHINY_X) })) + '</div></div>';
   }
   function drawPortraits(rootEl) {
     if (!rootEl || !rootEl.querySelectorAll) return;
@@ -60,7 +68,7 @@
       g.clearRect(0, 0, c.width, c.height);
       var id = c.getAttribute('data-hero'), mob = c.getAttribute('data-mob'), k = c.width / 108;
       g.save(); g.scale(k, k);
-      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1, fit: d.fit && d.heroes[id] ? d.fit[id] : null, aw: d.heroes[id] ? IA.awakeOf(d, id) : 0, gift: d.heroes[id] ? IA.giftOf(d, id) : null }, 54, 98, 1, 1.55 / Math.max(1, h.size || 1)); }
+      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1, fit: d.fit && d.heroes[id] ? d.fit[id] : null, aw: d.heroes[id] ? IA.awakeOf(d, id) : 0, gift: d.heroes[id] ? IA.giftOf(d, id) : null, shiny: IA.shinyOf(d, id) }, 54, 98, 1, 1.55 / Math.max(1, h.size || 1)); }
       else { var M = D.MOBS[mob]; IAR.drawFoe(g, { mob: mob, slot: 0, boss: false }, 58, M.shape === 'flyer' || M.shape === 'eye' ? 118 : 92, 1, false); }
       g.restore();
       if (c.getAttribute('data-locked')) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,26,20,0.92)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
@@ -177,7 +185,7 @@
     s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('party.trainAll')) + '</button>' + (d.tutor ? '<button class="ghost autoGlow' + (d.tutorOn ? ' on' : '') + '" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button>' : '') + '</div>';
     s += '<h3>' + esc(t('party.syn')) + '</h3><div class="card">' + (syn.length ? syn.map(function (x) { return '<span class="syn">' + esc(nm(x.syn)) + ' · ' + esc(L.synDesc(x.syn, x.lvl)) + '</span>'; }).join('') : '<span class="small">' + esc(t('party.synNone')) + '</span>') + '</div>';
     var bench = d.order.filter(function (id) { return d.heroes[id] && H(id) && ids.indexOf(id) < 0; });
-    s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>';
+    s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>' + collectHTML();
     if (bench.length) {
       s += '<div class="bench">' + bench.map(function (id) {
         return '<div class="card hero" data-act="hero" data-id="' + id + '">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div><div class="small">' + sigLine(id) + '</div></div></div>';
@@ -265,6 +273,7 @@
 
   function campHTML() {
     var s = '<h3>' + esc(t('camp.title')) + '<span class="small">' + esc(t('word.ember')) + ' ' + fmt(d.embers) + '</span></h3>';
+    s += campPicture();
     s += '<p class="small">' + esc(t('camp.note')) + '</p>';
     D.CAMP.forEach(function (c) {
       var l = d.camp[c.id] | 0, cost = IA.campCost(d, c.id), five = !c.feature && (l + 1) % 5 === 0;
@@ -274,6 +283,43 @@
         (cost ? '<button class="btn" data-act="camp" data-id="' + c.id + '" data-ember="' + cost + '">' + esc(t('camp.up')) + '<small>' + esc(t('word.ember')) + ' ' + fmt(cost) + '</small></button>' : '<span class="small">' + esc(t('camp.done')) + '</span>') + '</div>';
     });
     return s;
+  }
+
+  // 2.5: the camp picture grows with the days played, the camp upgrades and the friends met
+  function campPicture() {
+    var L = IA.campLook(d), nx = IA.campNext(d);
+    return '<div class="card campPic">' + campSVG(L) + '<div class="campCap"><b>' + esc(t('camp.lv', { n: fmt(L.lv) })) + '</b> <span class="small">' + esc(t('camp.days', { n: fmt(L.days) })) + '</span></div>' +
+      '<div class="small up">' + esc(t('camp.next.' + nx.k, { n: nx.n })) + '</div><div class="small soft">' + esc(t('camp.grow')) + '</div></div>';
+  }
+  function campSVG(L) {
+    var o = '<svg class="campSvg" viewBox="0 0 320 150" role="img" aria-label="' + esc(t('camp.lv', { n: fmt(L.lv) })) + '">';
+    o += '<defs><linearGradient id="cpSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22305a"/><stop offset="1" stop-color="#5a4a7a"/></linearGradient>' +
+      '<radialGradient id="cpGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffcf6a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf6a" stop-opacity="0"/></radialGradient></defs>';
+    o += '<rect width="320" height="150" rx="12" fill="url(#cpSky)"/>';
+    var ST = [[24, 14], [70, 26], [118, 10], [205, 20], [252, 12], [298, 30], [160, 30], [40, 44]];
+    ST.forEach(function (p, i) { o += '<circle class="tw" style="animation-delay:' + (i * 0.4).toFixed(1) + 's" cx="' + p[0] + '" cy="' + p[1] + '" r="1.3" fill="#fff6d0"/>'; });
+    o += '<circle cx="268" cy="30" r="11" fill="#fff1c2"/><circle cx="273" cy="27" r="10" fill="url(#cpSky)"/>';
+    o += '<path d="M0 96 Q60 78 120 92 T240 88 T320 94 V150 H0Z" fill="#2f4a3a"/><path d="M0 112 Q80 100 160 108 T320 106 V150 H0Z" fill="#3e6a48"/>';
+    var TX = [26, 296, 52, 272, 8], th = 30 * L.treeH;
+    for (var i = 0; i < L.trees; i++) { var x = TX[i], y = 104 - (i % 2) * 4; o += '<rect x="' + (x - 2) + '" y="' + (y - 8) + '" width="4" height="10" fill="#6a4a2a"/><path d="M' + x + ' ' + (y - 8 - th).toFixed(1) + ' L' + (x - 12) + ' ' + (y - 6) + ' L' + (x + 12) + ' ' + (y - 6) + 'Z" fill="#2e6b3e"/><path d="M' + x + ' ' + (y - 14 - th * 0.7).toFixed(1) + ' L' + (x - 9) + ' ' + (y - 16) + ' L' + (x + 9) + ' ' + (y - 16) + 'Z" fill="#3b8250"/>'; }
+    var TN = [[112, 100, '#d9844a'], [208, 100, '#5a8fd0'], [82, 106, '#9a5fd0'], [238, 106, '#4fa35a'], [140, 92, '#e0b84a']];
+    for (i = 0; i < L.tents; i++) { var tn = TN[i]; o += '<path d="M' + tn[0] + ' ' + (tn[1] - 26) + ' L' + (tn[0] - 20) + ' ' + tn[1] + ' L' + (tn[0] + 20) + ' ' + tn[1] + 'Z" fill="' + tn[2] + '"/><path d="M' + tn[0] + ' ' + (tn[1] - 26) + ' L' + (tn[0] - 5) + ' ' + tn[1] + ' L' + (tn[0] + 5) + ' ' + tn[1] + 'Z" fill="rgba(0,0,0,.28)"/>'; }
+    if (L.lanterns) {
+      o += '<path d="M60 60 Q160 ' + (78 + L.lanterns) + ' 260 60" stroke="#3a2c28" stroke-width="1.2" fill="none"/><rect x="58" y="58" width="3" height="50" fill="#6a4a2a"/><rect x="259" y="58" width="3" height="50" fill="#6a4a2a"/>';
+      for (i = 0; i < L.lanterns; i++) { var lx = 60 + 200 * (i + 1) / (L.lanterns + 1), ly = 60 + (78 + L.lanterns - 60) * 2 * ((lx - 60) / 200) * (1 - (lx - 60) / 200) + 4; o += '<circle class="tw" style="animation-delay:' + (i * 0.3).toFixed(1) + 's" cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="3.2" fill="' + ['#ffcf6a', '#ff8fb0', '#8fe3ff'][i % 3] + '"/>'; }
+    }
+    for (i = 0; i < L.flags; i++) o += (i === 0 ? '<rect x="176" y="58" width="2" height="40" fill="#5a3a22"/>' : '') + '<path d="M178 ' + (60 + i * 7) + ' l12 3 l-12 3z" fill="' + ['#e2553f', '#f2b134', '#4fa35a', '#3f7fd0', '#9a5fd0'][i] + '"/>';
+    var fr = 8 + 2.5 * L.fire;
+    o += '<circle cx="160" cy="118" r="' + (fr * 3).toFixed(1) + '" fill="url(#cpGlow)"/><rect x="146" y="120" width="28" height="5" rx="2" fill="#6a4220" transform="rotate(-12 160 122)"/><rect x="146" y="120" width="28" height="5" rx="2" fill="#7a4e28" transform="rotate(12 160 122)"/>';
+    o += '<path class="flick" d="M160 ' + (120 - fr * 1.9).toFixed(1) + ' Q' + (160 + fr * 0.9).toFixed(1) + ' ' + (120 - fr * 0.6).toFixed(1) + ' 160 121 Q' + (160 - fr * 0.9).toFixed(1) + ' ' + (120 - fr * 0.6).toFixed(1) + ' 160 ' + (120 - fr * 1.9).toFixed(1) + 'Z" fill="#ff9a3a"/>';
+    o += '<path class="flick" style="animation-delay:.2s" d="M160 ' + (120 - fr * 1.2).toFixed(1) + ' Q' + (160 + fr * 0.5).toFixed(1) + ' ' + (120 - fr * 0.3).toFixed(1) + ' 160 121 Q' + (160 - fr * 0.5).toFixed(1) + ' ' + (120 - fr * 0.3).toFixed(1) + ' 160 ' + (120 - fr * 1.2).toFixed(1) + 'Z" fill="#ffe08a"/>';
+    if (L.cart) { o += '<rect x="250" y="112" width="40" height="16" rx="3" fill="#a9652f"/><circle cx="258" cy="130" r="6" fill="#4a3020"/><circle cx="282" cy="130" r="6" fill="#4a3020"/>'; for (i = 0; i < L.crates; i++) o += '<rect x="' + (254 + i * 9) + '" y="103" width="8" height="9" fill="#c98a4a" stroke="#7a4e28" stroke-width=".8"/>'; }
+    for (i = 0; i < L.purse; i++) o += '<ellipse cx="' + (42 + i * 3) + '" cy="' + (130 - i * 3) + '" rx="9" ry="3" fill="#f2c13a" stroke="#b8862a" stroke-width=".6"/>';
+    if (L.bench) o += '<rect x="196" y="126" width="26" height="4" rx="2" fill="#8a5a2a"/><rect x="199" y="130" width="3" height="6" fill="#6a4220"/><rect x="216" y="130" width="3" height="6" fill="#6a4220"/>';
+    if (L.sign) o += '<rect x="96" y="124" width="2.5" height="14" fill="#6a4220"/><rect x="88" y="118" width="18" height="9" rx="1.5" fill="#c98a4a"/>';
+    var FL = [[18, 136], [70, 140], [122, 138], [196, 142], [232, 136], [300, 140], [8, 124], [138, 146], [182, 136], [276, 146], [62, 126], [224, 124], [110, 146], [300, 126]];
+    for (i = 0; i < L.flowers; i++) o += '<circle cx="' + FL[i][0] + '" cy="' + FL[i][1] + '" r="2.2" fill="' + ['#ff8fb0', '#ffe08a', '#bfe7ff', '#ffffff'][i % 4] + '"/><circle cx="' + FL[i][0] + '" cy="' + FL[i][1] + '" r=".9" fill="#f2b134"/>';
+    return o + '</svg>';
   }
 
   function homeHTML() {
@@ -304,10 +350,10 @@
   function starSVG() { return '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#4a3366"/><path d="M32 12l5.6 12.4 13.4 1.4-10 9 2.9 13.2L32 41.4 20.1 48l2.9-13.2-10-9 13.4-1.4z" fill="#ffd877"/></svg>'; }
 
   function codexHTML() {
-    var s = '<h3>' + esc(t('codex.heroes')) + '<span class="small">' + IA.ownedCount(d) + '/' + D.HEROES.length + '</span></h3><div class="grid4">';
+    var s = '<h3>' + esc(t('codex.heroes')) + '<span class="small">' + IA.ownedCount(d) + '/' + D.HEROES.length + '</span></h3>' + collectHTML() + '<div class="grid4">';
     D.HEROES.forEach(function (h) {
       var own = !!d.heroes[h.id];
-      s += '<div class="cx" data-act="' + (own ? 'hero' : 'meet') + '" data-id="' + h.id + '"><span class="pw"><canvas data-hero="' + h.id + '" width="108" height="108"' + (own ? '' : ' data-locked="1"') + '></canvas>' + (own ? starHTML(IA.starOf(d, h.id)) : '') + '</span>' + (own ? esc(nm(h)) : '?') + '</div>';
+      s += '<div class="cx" data-act="' + (own ? 'hero' : 'meet') + '" data-id="' + h.id + '"><span class="pw"><canvas data-hero="' + h.id + '" width="108" height="108"' + (own ? '' : ' data-locked="1"') + '></canvas>' + (own ? starHTML(IA.starOf(d, h.id)) : '') + (own ? shinyMark(h.id) : '') + '</span>' + (own ? esc(nm(h)) : '?') + '</div>';
     });
     s += '</div><h3>' + esc(t('codex.foes')) + '<span class="small">' + esc(t('codex.foesNote')) + '</span></h3><div class="grid4">';
     Object.keys(D.MOBS).forEach(function (id) {
@@ -392,7 +438,6 @@
     var s = awayS; if (!s) return;
     IAA.chest();
     var rows = [];
-    rows.push({ k: 'gold', html: '<span class="ico coin"></span>' + esc(t('away.gold')) + ' <b data-count="' + s.gold + '">0</b>' });
     rows.push({ html: '<span class="ico sword"></span>' + esc(t('away.kills')) + ' <b>' + fmt(s.kills) + '</b>' + (s.clears ? ' · ' + esc(t('away.clears', { n: fmt(s.clears) })) : '') });
     if (s.floors > 0) rows.push({ html: '<span class="ico flag"></span>' + esc(t('away.floors', { n: s.floors, s: IA.stageCode(Math.max(1, s.best)) })) });
     if (s.embers > 0) rows.push({ html: '<span class="ico emb"></span>' + esc(t('word.ember')) + ' <b>+' + fmt(s.embers) + '</b>' });
@@ -408,17 +453,23 @@
     if (s.bonds && s.bonds.length) rows.push({ html: '♥ ' + esc(t('away.bonds', { n: s.bonds.length })) });
     if (s.badges && s.badges.length) rows.push({ html: esc(t('away.badges', { n: s.badges.length })), glow: true });
     if (s.ups && s.ups.length) rows.push({ html: starHTML(s.ups.reduce(function (m, u) { return Math.max(m, u.to); }, 1)) + ' ' + esc(t('away.stars', { n: s.ups.length })) });
-    var body = '<h2>' + esc(t('away.title')) + '</h2><div class="chestBox opened">' + chestSVG() + '</div><ul class="loot">' +
+    // 2.5: sparkle friends found while away, and the camp growing by a day
+    IA.shinyNew(d).forEach(function (id) { if (joinQ.indexOf(id) >= 0) return; rows.push({ html: '<span class="shinyMark inl">✦</span> ' + esc(t('away.shiny', { name: nm(H(id)), x: fmtMul(IA.SHINY_X) })), glow: true }); IA.shinyTold(d, id); });
+    if (s.newDay) rows.push({ html: '<span class="ico flag"></span>' + esc(t('away.day', { n: fmt(d.days | 0) })) });
+    var can = IA.canDouble(d, s, Date.now());
+    var body = '<h2>' + esc(t('away.title')) + '</h2><div class="chestBox opened"><div class="rays" aria-hidden="true"></div>' + chestSVG() + '</div>' +
+      '<div class="bigGold" id="awayBig"><span class="ico coin"></span><b id="awayGold" data-count="' + s.gold + '">0</b><span class="dblTag" id="dblTag">×2</span><div class="small">' + esc(t('away.big')) + '</div></div><ul class="loot">' +
       rows.map(function (r, i) { return '<li class="' + (r.glow ? 'glow ' : '') + '" style="animation-delay:' + (d.reduce ? 0 : i * 0.18) + 's">' + r.html + '</li>'; }).join('') + '</ul>' +
-      '<button class="big ready" data-act="awayOk">' + esc(t('away.ok')) + '</button><div class="adslot hidden" id="adAway"></div>';
+      '<div id="awayBtns">' + (can ? '<button class="big ready dbl" data-act="awayDbl">' + esc(t('away.dbl')) + '<small>' + esc(t('away.dblSub')) + '</small></button><button class="ghost wide" data-act="awayOk">' + esc(t('away.plain')) + '</button>' :
+        '<button class="big ready" data-act="awayOk">' + esc(t('away.ok')) + '</button><p class="small soft center">' + esc(t(s.secs < IA.DOUBLE_MIN ? 'away.dblShort' : 'away.dblUsed')) + '</p>') + '</div><div class="adslot hidden" id="adAway"></div>';
     $('awayBody').innerHTML = body; closeBtn('ovAway');
     var ab = $('awayBody'); countUp(ab.querySelector ? ab.querySelector('[data-count]') : null);
     if (ADS) ADS.slot($('adAway'));
   }
-  function countUp(el) {
-    if (!el) return; var to = +el.getAttribute('data-count'), t0 = 0;
+  function countUp(el, from) {
+    if (!el) return; var to = +el.getAttribute('data-count'), t0 = 0; from = +from || 0;
     if (d.reduce || !root.requestAnimationFrame) { el.textContent = '+' + fmt(to); return; }
-    function stepF(ts) { if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / 900), e = 1 - Math.pow(1 - k, 3); el.textContent = '+' + fmt(to * e); if (k < 1) root.requestAnimationFrame(stepF); }
+    function stepF(ts) { if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / 900), e = 1 - Math.pow(1 - k, 3); el.textContent = '+' + fmt(from + (to - from) * e); if (k < 1) root.requestAnimationFrame(stepF); }
     root.requestAnimationFrame(stepF);
   }
   function showJoin(id) {
@@ -426,11 +477,12 @@
     var sn = IA.starOf(d, id), grand = sn >= 4 && sn >= (d.topStar | 0);
     $('joinBody').classList.toggle('grand', !!grand);
     $('joinBody').innerHTML = '<h2>' + esc(t('join.title', { name: nm(h) })) + '</h2>' + (grand ? '<div class="rays" aria-hidden="true"></div>' : '') + portraitHTML(id, 'portrait') +
-      '<p class="center reveal">' + starHTML(sn, 'big') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p><p class="center"><b>' + esc(roleLine(id)) + '</b></p><p class="center">' + quirkLine(id) + '</p>' +
+      '<p class="center reveal">' + starHTML(sn, 'big') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p>' + (IA.shinyOf(d, id) ? '<p class="center shinyLine"><span class="shinyMark inl">✦</span> <b>' + esc(t('join.shiny', { x: fmtMul(IA.SHINY_X) })) + '</b></p>' : '') + '<p class="center"><b>' + esc(roleLine(id)) + '</b></p><p class="center">' + quirkLine(id) + '</p>' +
       '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
       '<p class="small center">' + esc(L.pd(h)) + '</p>' +
       '<p class="small center">' + esc(t(here ? 'join.inParty' : 'join.bench')) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
       '<button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>';
+    IA.shinyTold(d, id);
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
   }
   // a star going higher than any companion has had before gets the big reveal; smaller rises are a toast
@@ -792,6 +844,14 @@
       IAA.join(); return;
     }
     if (a === 'openChest') { openChest(); return; }
+    if (a === 'awayDbl') {
+      var dr = awayS ? IA.doubleAway(d, awayS, Date.now()) : null; if (!dr) return;
+      save(); hud(); dots(); IAA.cheer();
+      var gEl = $('awayGold'); if (gEl) { gEl.setAttribute('data-count', awayS.gold * 2); countUp(gEl, awayS.gold); }
+      var bg = $('awayBig'); if (bg && bg.classList) bg.classList.add('doubled');
+      $('awayBtns').innerHTML = '<p class="center up"><b>' + esc(t('away.dblDone')) + '</b></p><button class="big ready" data-act="awayOk">' + esc(t('away.ok')) + '</button>';
+      return;
+    }
     if (a === 'awayOk') { awayS = null; show(null); if (ADS) ADS.breakAt('result', 'chest'); nextOverlay(); return; }
     if (a === 'doneOk') { show(null); if (ADS) ADS.breakAt('result', attr('kind') || 'result'); nextOverlay(); return; }
   }
@@ -839,6 +899,13 @@
       else if (e.k === 'copies') { if (e.got && e.got.length) toast(t('toast.copies', { names: e.got.map(function (x) { return nm(H(x.id)) + ' +' + x.n; }).join(', ') }), 2600); dirty = true; }
       else if (e.k === 'badge') { toast(t('toast.badge', { season: seasonLook().name }), 3600); IAA.chest(); dirty = true; }
     });
+    // 2.5: a friend that just started to sparkle (a friend joining sparkling is told on its own card)
+    if (!open) IA.shinyNew(d).forEach(function (id) {
+      if (joinQ.indexOf(id) >= 0) return;
+      IA.shinyTold(d, id); dirty = true; IAA.cheer();
+      if (!cheer({ kind: 'shiny', html: '<canvas data-hero="' + id + '" width="108" height="108" class="chFace"></canvas><div class="chText"><b>' + esc(t('cheer.shiny')) + '</b><div class="small">' + esc(t('cheer.shinySub', { name: nm(H(id)), x: fmtMul(IA.SHINY_X) })) + '</div></div>', cls: 'chShiny', ms: 3200 }))
+        toast(t('cheer.shinySub', { name: nm(H(id)), x: fmtMul(IA.SHINY_X) }), 3200);
+    });
     if (dirty) { sheetDirty = true; hud(); dots(); checkMilestones(); }
     if ((joinQ.length || starQ.length) && !open) nextOverlay();
   }
@@ -884,8 +951,8 @@
     var now = Date.now(), gap = (now - (d.lastSeen || now)) / 1000;
     if (!d.started) { lastFrame = 0; return; }
     if (gap >= 60) {
-      var s = IA.away(d, now); G = IA.session(d); IAR.reset(); hud(); dots(); save();
-      if (s) showAway(s);
+      var nd = IA.markDay(d, now), s = IA.away(d, now); G = IA.session(d); IAR.reset(); hud(); dots(); save();
+      if (s) { s.newDay = nd; showAway(s); }
     } else if (gap > 1) { G.quiet = true; IA.step(G, gap * (d.speed === 2 ? 2 : 1)); G.quiet = false; G.ev = []; G.log.length = 0; }
     lastFrame = 0;
   }
@@ -956,7 +1023,8 @@
   function boot() {
     var now = Date.now();
     if (!d.created) d.created = now;
-    var s = d.lastSeen && d.started ? IA.away(d, now) : null;
+    var nd = IA.markDay(d, now), s = d.lastSeen && d.started ? IA.away(d, now) : null;
+    if (s) s.newDay = nd;
     d.lastSeen = now;
     G = IA.session(d);
     Object.keys(d.heroes).forEach(function (id) { lastLv[id] = d.heroes[id].lv; });
