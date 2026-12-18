@@ -177,3 +177,39 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
 #buildBox { background: var(--card); border-radius: 12px; padding: 10px; line-height: 1.6; }
 #pauseBuild { text-align: center; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .banner, .toast, .hp i, .xp i { transition: none; } .art *, .play, .slot, .slot b, .chestHead, .flare.urge { animation: none !important; } .art .sparks circle { opacity: 0; } }
+
+/* this week's rule and the season, under the play button */
+.weekCard { margin: 10px auto 2px; max-width: 360px; padding: 9px 12px; border-radius: 14px; background: rgba(255,200,120,0.08); border: 1px solid rgba(255,190,110,0.25); display: flex; flex-direction: column; gap: 2px; text-align: center; }
+.weekCard b { color: #ffd27a; font-size: 14px; } .weekCard span { font-size: 13px; color: #e8dccb; } .weekCard small { font-size: 12px; color: #b8aa98; }
+.weekCard small.season { color: #c9c0ff; }
+body[data-season="spring"] .weekCard small.season::before { content: '🌸 '; }
+body[data-season="summer"] .weekCard small.season::before { content: '🌿 '; }
+body[data-season="autumn"] .weekCard small.season::before { content: '🍂 '; }
+body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; }
+/* lock a skill card: it stays in the next offers until you take it */
+.ocw { display: grid; grid-template-columns: 1fr 44px; gap: 6px; align-items: stretch; }
+.lockb { border-radius: 12px; background: var(--card); border: 1.5px solid var(--line); font-size: 18px; min-height: 44px; }
+.lockb.on { border-color: #ffd27a; background: #3a2e18; }
+.ocard.locked { border-color: #ffd27a; }
+.lockHint { margin: 6px 0 0; min-height: 1em; }
+/* the evolution moment: a big name over the darkened field, in the evolution's colour; nothing moves the camera */
+.evoMoment { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: 0; transition: opacity .35s ease; width: 86%; }
+.evoMoment.on { opacity: 1; }
+.evoMoment small { display: block; color: #fff3d6; letter-spacing: .2em; font-size: 13px; }
+.evoMoment b { display: block; font-size: 30px; color: var(--evo, #fff1a0); text-shadow: 0 0 18px var(--evo, #fff1a0), 0 2px 0 rgba(0,0,0,.6); margin: 4px 0; }
+.evoMoment span { display: block; font-size: 13px; color: #e8dccb; }
+.evoMoment em { display: inline-block; margin-top: 8px; font-style: normal; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.1); color: #ffe7a8; }
+@media (prefers-reduced-motion: reduce) { .evoMoment { transition: none; } }
+.item.evoItem:not(.off) { border-color: var(--evo); box-shadow: inset 0 0 0 1px var(--evo); }
+
+/* auto on: a light runs round the button's edge (a turning conic light under a cover that leaves a 2px rim); with reduced motion it just glows */
+#btnAuto { overflow: hidden; isolation: isolate; }
+#btnAuto.autoOn { border-color: transparent; color: #ffe3c2; box-shadow: 0 0 10px rgba(255,170,90,0.45); }
+#btnAuto.autoOn::before { content: ''; position: absolute; z-index: -2; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(0deg);
+  background: conic-gradient(from 0deg, rgba(255,180,107,0) 0deg, rgba(255,180,107,0) 220deg, #ffb46b 300deg, #fff3d0 345deg, rgba(255,180,107,0) 360deg); animation: autoSpin 1.6s linear infinite; }
+#btnAuto.autoOn::after { content: ''; position: absolute; z-index: -1; inset: 2px; border-radius: 10px; background: #2a2218; }
+@keyframes autoSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #btnAuto.autoOn::before { animation: none; background: #ffb46b; } }
+/* upgraded weapons: a small gold star before the name (two once evolved) */
+.tier { font-style: normal; color: #ffd27a; margin-right: 2px; font-size: 0.9em; }
+.sk.up { border-color: #c9a24a; }

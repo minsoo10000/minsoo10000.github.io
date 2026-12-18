@@ -102,7 +102,7 @@ playOut(400); console.log('star run:', U.state().cause, U.state().score);
 const bot = require('../tools/bot.js'), BE = require('../src/engine.js'); let seed = 5; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
 function playSmart(limit) { let c = 0; while (U.state() && !U.state().over && c++ < limit) { const s = U.state(); if (s.phase === 'pick') { U.pick(0); continue; } U.aim(bot.chooseAim(s, 'careful', rnd)); flush(); } flush(); }
 const dj = U.data(); dj.journey = null; dj.stageTop = 0; dj.run = null;
-U.startJourney(); if (!/^Q1\./.test(U.state().key) || !U.state().journeyRun) fail('journey did not start at stage 1');
+U.startJourney(); if (!/^R1\./.test(U.state().key) || !U.state().journeyRun) fail('journey did not start at stage 1');
 playSmart(200);
 if (U.state().cause !== 'clear') fail('careful aim could not clear stage 1');
 const end1 = U.state();
@@ -145,12 +145,12 @@ if ((U.data().jshop.power | 0) !== ps + 2) fail('endless shop did not buy');
 // a journey saved by the version with a last stage carries over
 U.data().run = null; U.data().journey = { key: BE.chainKey(5, BE.BASE_POOL, {}, { hearts: 2, balls: 9, ups: ['power', 'fire'] }), n: 5 };
 U.startJourney(); console.log('old journey carried over:', U.state().key);
-if (!/^Q5\./.test(U.state().key) || U.state().hearts !== 2 || U.state().specials.join() !== 'fire') fail('old journey not carried over');
+if (!/^R5\./.test(U.state().key) || U.state().hearts !== 2 || U.state().specials.join() !== 'fire') fail('old journey not carried over');
 U.quit();
 // a save from the single-stage version: its half-played stage resumes, then leads into the journey
 E.btnMenu.click(); U.data().run = { key: BE.stageKey(5, BE.BASE_POOL), log: '' }; U.data().journey = null;
 E.btnPlay.click(); if (U.state().key[0] !== 'S') fail('old stage save did not resume');
-U.quit(); E.btnAgain.click(); if (!/^Q1\./.test(U.state().key)) fail('old stage result should lead into the journey');
+U.quit(); E.btnAgain.click(); if (!/^R1\./.test(U.state().key)) fail('old stage result should lead into the journey');
 console.log('old stage save: resumed, then', E.resTitle.textContent ? 'journey started at stage 1' : '');
 // language: the settings toggle switches every text and remembers the choice for the whole game box
 E.btnMenu.click(); E.btnSettings.click(); E.langKo.click();
@@ -164,4 +164,28 @@ if (win.GameAds.enabled()) fail('ads should be off without a config');
 E.btnPlay.click(); if (!win.GameAds._state.playing) fail('ads should know a board is being played'); U.quit();
 if (win.GameAds._state.playing) fail('result screen is not play');
 if (win.GameAds._state.log.length) fail('an ad was asked for with ads off');
+// weekly run: the title card's button starts this week's key (Y + Monday), with this week's rule
+E.btnMenu.click(); if (!/btnWeek/.test(E.weekBox.innerHTML)) fail('weekly card missing on the title');
+console.log('weekly card:', E.weekBox.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), '| season chip:', E.seasonChip.textContent);
+{ const b = el('btnWeek'); doc.l.click.forEach(f => f({ target: b })); }
+const ws = U.state(); if (!ws || ws.mode !== 'weekly' || !/^Y\d{8}$/.test(ws.key) || !ws.det || !ws.rule) fail('weekly button did not start a weekly run: ' + (ws && ws.key));
+// brick HP numbers and stripes: both settings draw without errors on the wall
+E.btnPause.click(); E.btnResume.click();
+E.setHpNums.checked = true; E.setHpMarks.checked = true; E.setHpNums.fire('change');
+if (!U.data().hpNums || !U.data().hpMarks) fail('HP settings not saved');
+{ const before = drawCalls; for (let i = 0; i < 3; i++) U.tick(); if (drawCalls - before < 50) fail('wall with HP numbers drew too little'); }
+// awakening: a ball reaching level 25 wakes up, and the next shot sweeps the board
+{ let c = 0; while (U.state().phase !== 'pick' && !U.state().over && c++ < 400) { U.aim(bot.chooseAim(U.state(), 'careful', rnd)); flush(); } }
+const as = U.state(); if (as.phase !== 'pick') fail('no pick reached on the weekly run');
+as.offer = ['fire', 'fire', 'fire']; as.offerKind = ''; if (!as.bl.fire) as.specials.push('fire'); as.bl.fire = 24;
+U.pick(0); flush();
+if (as.sweep !== 1 || as.awk.fire !== 1) fail('level 25 did not awaken the ball');
+const alive0 = as.ents.filter(e => !e.dead && B.FOES[e.t].kind !== 'o' && !B.FOES[e.t].boss).length;
+U.aim(bot.chooseAim(as, 'careful', rnd)); flush(); for (let i = 0; i < 5; i++) U.tick();
+if (as.sweep !== 0) fail('the sweep shot was not used');
+console.log('awakening sweep: bricks before', alive0, '-> after', as.ents.filter(e => !e.dead && B.FOES[e.t].kind !== 'o' && !B.FOES[e.t].boss).length);
+E.setHpNums.checked = false; E.setHpMarks.checked = false; E.setHpNums.fire('change'); U.quit();
+// the hub's season.js is optional: a GameSeason that throws or says nonsense still leaves a season on the title
+win.GameSeason = { current() { throw new Error('x'); } }; E.btnMenu.click();
+if (!E.seasonChip.textContent) fail('season chip empty without a working GameSeason');
 console.log('SMOKE OK');

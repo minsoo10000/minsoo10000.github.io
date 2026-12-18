@@ -136,6 +136,11 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
 .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 13px; }
 .chip .bar { width: 54px; height: 6px; }
 .chip.candy b, .chip.candy { color: #ffd6a0; font-weight: 800; }
+.chip.season:empty { display: none; }
+.card.week { display: flex; align-items: center; gap: 10px; }
+.card.week .wtxt { flex: 1; min-width: 0; }
+.card.week .wname { font-weight: 800; color: #ffe08a; }
+.card.week button { flex: none; }
 .chip.big2 { font-size: 18px; padding: 8px 16px; }
 #titleArt { width: 100%; max-width: 420px; height: auto; aspect-ratio: 2 / 1; border-radius: 24px; background: linear-gradient(180deg, rgba(255, 214, 160, 0.16), rgba(255, 143, 171, 0.10)); }
 #title .logo { font-size: 44px; color: #ffd166; text-shadow: 0 3px 0 rgba(150, 70, 20, 0.45); letter-spacing: 2px; }

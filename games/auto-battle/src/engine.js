@@ -137,6 +137,19 @@
     frost: { name: '겨울 심장' }, mortar: { name: '유성 비' }, thorn: { name: '가시 숲' }
   };
   var EVO_LV = 5;
+  // weekly rules: one rule for every stage of a journey started that week (Monday to Sunday, from the player's own date).
+  // The rule is written into the run key (.w<n>), so a run replays and verifies the same way any week. Each rule is mild:
+  // some give more, some change the shape of the waves.
+  var WEEKLY = [null,
+    { id: 'gold' }, { id: 'wise' }, { id: 'swarm' }, { id: 'spark' }, { id: 'lucky' }, { id: 'giant' }
+  ];
+  // which rule a date (yyyymmdd) falls in; weeks start on Monday and the six rules take turns
+  function weekRule(n) {
+    if (!validDate(n)) return null;
+    var dn = dayNum(Math.floor(n / 10000), Math.floor(n / 100) % 100, n % 100), off = dn - 2440588 + 3;   // 2440588 = 1970-01-01, a Thursday
+    var wk = Math.floor(off / 7), dow = off - wk * 7;   // 0 = Monday
+    return { id: (wk % 6) + 1, name: WEEKLY[(wk % 6) + 1].id, week: wk, daysLeft: 7 - dow };
+  }
   var RELICS = {
     feather: { name: '불사조 깃털', d: '한 번 더 되살아나요' },
     star: { name: '별 조각', d: '모든 피해 +15%' },
@@ -201,7 +214,7 @@
     return d <= dim;
   }
   function campStr(c) { var s = ''; KEY_IDS.forEach(function (id) { if (c && c[id] > 0) s += id + Math.min(CAMP_MAX, c[id] | 0); }); return s || '-'; }
-  function freeKey(seed, stage, heat, hero, camp) { return 'F' + (seed >>> 0) + '.s' + stage + 'h' + heat + '.' + hero + '.' + campStr(camp); }
+  function freeKey(seed, stage, heat, hero, camp, week) { return 'F' + (seed >>> 0) + '.s' + stage + 'h' + heat + '.' + hero + '.' + campStr(camp) + (week >= 1 && week <= 6 ? '.w' + week : ''); }
   function dailyKey(n) { return 'D' + n; }
   function parseKey(k) {
     if (typeof k !== 'string') return null;
@@ -213,7 +226,7 @@
       return { mode: 'daily', seed: hashS(k), stage: (dch - 1) * PER + 6, ch: dch, heat: 0, hero: HERO_IDS[Math.floor(dn / 5) % HERO_IDS.length], camp: {}, scale: 2, date: n,
         plan: { ch: dch, idx: 6, waves: 5, w0: 6, boss: true, eliteW: 3, scale: 2, picks: 3 + 5 } };
     }
-    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)$/.exec(k);
+    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?$/.exec(k);
     if (!m || +m[1] > 4294967295 || !HEROES[m[4]]) return null;
     var camp = {};
     if (m[5] !== '-') {
@@ -224,7 +237,7 @@
       }
     }
     var info = stageInfo(+m[2]);
-    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, scale: info.ch, plan: info };
+    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, scale: info.ch, plan: info };
   }
   function campDef(id) { for (var i = 0; i < CAMP.length; i++) if (CAMP[i].id === id) return CAMP[i]; return null; }
 
@@ -234,13 +247,16 @@
   var TUNE = { rest: 0.2, xpFrom: 12, xp2: 0.6, hpA: [1.3, 24, 78, 170, 315], dmA: [1.1, 4.2, 6, 7.2, 8.6], boss: [1.4, 2.6, 2.9, 3.1, 3.1], hpG: 1.05, dmG: 1.02, goldK: 0.6 };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
   function makeCarry(st) {
     var sk = st.order.map(function (id) { return id + ':' + st.skills[id]; }).join(','), hp = Math.max(1, Math.round(st.hp * 10));
-    return 'h' + hp + ';l' + st.lv + ';x' + Math.round(st.xp * 100) + ';s' + sk + ';r' + st.relics.join(',') + ';p' + (st.pendPicks | 0) + ';q' + (st.pendRelic | 0) + ';v' + Math.max(0, st.revives | 0) + ';k' + st.stk.ember + ',' + st.stk.grow + ';e' + Object.keys(st.evo).sort().join(',');
+    return 'h' + hp + ';l' + st.lv + ';x' + Math.round(st.xp * 100) + ';s' + sk + ';r' + st.relics.join(',') + ';p' + (st.pendPicks | 0) + ';q' + (st.pendRelic | 0) + ';v' + Math.max(0, st.revives | 0) + ';k' + st.stk.ember + ',' + st.stk.grow + ';e' + Object.keys(st.evo).sort().join(',') + baseStr(st);
   }
+  // upgraded weapons (a combo or an evolution renamed them) show their level again from Lv 1; the level below that is kept here.
+  // Only the shown number uses it: the weapon's strength is its whole level, so nothing is lost. Left out when there is none.
+  function baseStr(st) { var b = st.lvBase || {}, ks = st.order.filter(function (id) { return b[id] > 0; }); return ks.length ? ';b' + ks.map(function (id) { return id + ':' + b[id]; }).join(',') : ''; }
   function parseCarry(str) {
     // no tops here either: levels, stacks and the fire's size can grow as far as a number goes
-    var m = /^h(\d{1,17});l(\d{1,6});x(\d{1,17});s((?:[a-z]+:[1-9]\d{0,5})(?:,[a-z]+:[1-9]\d{0,5})*);r((?:[a-z]+(?:,[a-z]+)*)?);p(\d{1,5});q(\d{1,5});v(\d{1,5});k(\d{1,7}),(\d{1,7});e((?:[a-z]+(?:,[a-z]+)*)?)$/.exec(String(str || ''));
+    var m = /^h(\d{1,17});l(\d{1,6});x(\d{1,17});s((?:[a-z]+:[1-9]\d{0,5})(?:,[a-z]+:[1-9]\d{0,5})*);r((?:[a-z]+(?:,[a-z]+)*)?);p(\d{1,5});q(\d{1,5});v(\d{1,5});k(\d{1,7}),(\d{1,7});e((?:[a-z]+(?:,[a-z]+)*)?)(?:;b([a-z]+:[1-9]\d{0,5}(?:,[a-z]+:[1-9]\d{0,5})*))?$/.exec(String(str || ''));
     if (!m) return null;
-    var c = { hp: +m[1] / 10, lv: +m[2], xp: +m[3] / 100, skills: {}, order: [], relics: m[5] ? m[5].split(',') : [], pp: +m[6], pr: +m[7], rv: +m[8], ember: +m[9], grow: +m[10], evo: m[11] ? m[11].split(',') : [] }, used = { w: 0, p: 0 }, ok = true;
+    var c = { hp: +m[1] / 10, lv: +m[2], xp: +m[3] / 100, skills: {}, order: [], relics: m[5] ? m[5].split(',') : [], pp: +m[6], pr: +m[7], rv: +m[8], ember: +m[9], grow: +m[10], evo: m[11] ? m[11].split(',') : [], base: {} }, used = { w: 0, p: 0 }, ok = true;
     if (c.lv < 1 || c.xp > needXp(c.lv) + 1) return null;
     c.xp = Math.min(c.xp, needXp(c.lv) - 0.01);
     m[4].split(',').forEach(function (x) {
@@ -251,6 +267,8 @@
     if (!ok || used.w > SLOTS.w || used.p > SLOTS.p) return null;
     if (c.relics.some(function (id, i) { return !RELICS[id] || c.relics.indexOf(id) !== i; })) return null;
     if (c.evo.some(function (id, i) { return !EVO[id] || c.evo.indexOf(id) !== i || (c.skills[id] | 0) < EVO_LV; })) return null;
+    if (m[12]) m[12].split(',').forEach(function (x) { var a = x.split(':'); if (!c.skills[a[0]] || c.base[a[0]] || +a[1] >= c.skills[a[0]]) ok = false; else c.base[a[0]] = +a[1]; });
+    if (!ok) return null;
     return c;
   }
   function newRun(key, carry) {
@@ -259,7 +277,8 @@
     var hero = HEROES[p.hero], pl = p.plan, stg = STAGES[pl.ch - 1], sc = p.mode === 'daily' ? DAILY : { hp: foeHp(p.stage), dmg: foeDmg(p.stage) };
     var st = {
       key: key, mode: p.mode, stageN: pl.ch, depth: pl.depth || pl.ch, endless: !!pl.endless, stageNo: p.stage, idx: pl.idx, waves: pl.waves, w0: pl.w0, bossStage: pl.boss, eliteW: pl.eliteW, weff: pl.w0, fell: 0, stars: 0, stage: stg, heat: p.heat, heroId: p.hero, camp: p.camp,
-      hpMul: sc.hp * (1 + 0.15 * p.heat), dmgMul: sc.dmg * (1 + 0.1 * p.heat), scoreMul: 1 + 0.5 * p.heat,
+      week: p.week | 0, wk: WEEKLY[p.week | 0] ? WEEKLY[p.week | 0].id : '', lock: '', lvBase: {},
+      hpMul: sc.hp * (1 + 0.15 * p.heat) * (p.week === 3 ? 0.75 : p.week === 6 ? 1.35 : 1), dmgMul: sc.dmg * (1 + 0.1 * p.heat), scoreMul: 1 + 0.5 * p.heat,
       ro: rng(hashS(key + '/offer')), rc: rng(hashS(key + '/combat')),
       t: 0, wave: 0, phase: 'rest', phaseT: 60, over: false, won: false,
       hp: 0, maxHp: 0, inv: 0, lv: 1, px: FIREX, py: FIREY, logCd: 200, blocks: 0, taps: 0, warns: [], xp: 0, gold: 0, kills: 0, score: 0, dmgDone: 0, hurt: 0,
@@ -274,7 +293,7 @@
       st.carry = carry; st.lv = cr.lv; st.xp = cr.xp; st.skills = cr.skills; st.order = cr.order; st.relics = cr.relics; st.picks = cr.order.slice();
       SYN.forEach(function (s) { if (lv(st, s.a) >= SYN_LV && lv(st, s.b) >= SYN_LV) st.syn[s.id] = 1; });
       if (st.syn.insight) st.rerolls += 2;
-      st.revives = cr.rv; st.stk = { ember: cr.ember, grow: cr.grow }; cr.evo.forEach(function (id) { st.evo[id] = 1; });   // the fire flares up again only so often on one journey: used ones stay used
+      st.revives = cr.rv; st.stk = { ember: cr.ember, grow: cr.grow }; cr.evo.forEach(function (id) { st.evo[id] = 1; }); for (var bk in cr.base) st.lvBase[bk] = cr.base[bk];   // the fire flares up again only so often on one journey: used ones stay used
       recalc(st); st.hp = Math.min(st.maxHp, cr.hp + st.maxHp * TUNE.rest);
       st.pendPicks = cr.pp; st.pendRelic = cr.pr; st.prep = 0;
       if (st.pendPicks || st.pendRelic) openOffer(st);
@@ -316,7 +335,10 @@
     m.xp = 1 + 0.15 * lvAll(st, 'wisdom') + 0.1 * (c.x | 0) + (hasR(st, 'seed') ? 0.25 : 0);
     m.gold = (1 + 0.2 * lvAll(st, 'hunter') + 0.12 * (c.g | 0)) * (hasR(st, 'purse') ? 1.5 : 1);
     m.taken = hasR(st, 'shell') ? 0.8 : 1;
-    m.flareCd = Math.max(45, Math.round(300 * powi(0.92, c.f | 0) * (hasR(st, 'crown') ? 0.6 : 1)));
+    m.burst = 1;
+    if (st.wk === 'gold') m.gold *= 1.5; else if (st.wk === 'wise') m.xp *= 1.2; else if (st.wk === 'lucky') m.crit += 0.05;
+    else if (st.wk === 'giant') { m.xp *= 1.4; m.gold *= 1.4; } else if (st.wk === 'spark') m.burst = 1.2;
+    m.flareCd = Math.max(45, Math.round(300 * powi(0.92, c.f | 0) * (hasR(st, 'crown') ? 0.6 : 1) * (st.wk === 'spark' ? 0.7 : 1)));
     var old = st.maxHp;
     st.maxHp = Math.round((h.hp + 15 * (c.h | 0) + 15 * lvAll(st, 'armor') + 15 * st.stk.grow + (hasR(st, 'bonfire') ? 40 : 0)) * (1 + 0.03 * (c.a | 0)));
     if (old && st.maxHp > old) st.hp += st.maxHp - old;
@@ -329,7 +351,7 @@
     st.wave++; st.phase = 'fight'; st.phaseT = 0; st.waveT = 0;
     var r = rng(hashS(st.key + '/wave' + st.wave)), sn = Math.min(st.depth, 7), stg = st.stage;
     var w = st.weff = Math.min(WAVES, st.w0 + st.wave - 1);
-    var boss = st.bossStage && st.wave === st.waves, n = Math.round((9 + 3 * (w - 1) + 2 * (sn - 1)) * CROWD);
+    var boss = st.bossStage && st.wave === st.waves, n = Math.round((9 + 3 * (w - 1) + 2 * (sn - 1)) * CROWD * (st.wk === 'swarm' ? 1.3 : st.wk === 'giant' ? 0.7 : 1));
     if (boss) n = Math.floor(n / 2);
     var span = (11 + w) * TPS, pool = stg.pool.filter(function (p) { return w >= p[2]; }), tw = 0;
     pool.forEach(function (p) { tw += p[1]; });
@@ -818,7 +840,7 @@
   }
 
   // ------------------------------------------------------------ the two buttons: a fire burst and a log for the fire
-  function burstR(st) { return BURSTR * st.m.area; }
+  function burstR(st) { return BURSTR * st.m.area * st.m.burst; }
   // a marked attack on the field, about to land within t ticks (the auto burst and the bots look for these)
   function threat(st, t) {
     for (var i = 0; i < st.warns.length; i++) { var w = st.warns[i]; if (w.k !== 'spawn' && w.T - w.t <= t) return true; }
@@ -869,8 +891,10 @@
     if (L === 0 && slotsUsed(st, SK[id].kind) >= SLOTS[SK[id].kind]) return false;
     return true;
   }
+  // a locked choice (the lock button on a card) stays in the first slot of every skill offer, rerolls too, until it is picked
   function rollSkills(st, n) {
-    var cand = SK_IDS.filter(function (id) { return canTake(st, id); }), out = [];
+    var lk = st.lock && SK[st.lock] && canTake(st, st.lock) ? st.lock : '';
+    var cand = SK_IDS.filter(function (id) { return id !== lk && canTake(st, id); }), out = lk ? [lk] : [];
     var wts = cand.map(function (id) {
       var w = lvAll(st, id) >= MAXL ? 1 : lv(st, id) ? 3 : 2;
       synOf(id).forEach(function (s) { var other = s.a === id ? s.b : s.a; if (lv(st, other) && !st.syn[s.id]) w += 1; });
@@ -897,6 +921,7 @@
   // then a relic choice if any are left, then levels for skills you have, gold or a warm fire.
   function rollChest(st, big) {
     var r = st.ro(), n = big ? (r < 0.15 ? 5 : 3) : (r < 0.05 ? 5 : r < 0.3 ? 3 : 1), out = [], evo = evoReady(st);
+    if (st.wk === 'lucky' && n < 2) n = 2;
     if (evo.length) out.push('E:' + evo[ri(st.ro, evo.length)]);
     if (out.length < n && RELIC_IDS.some(function (id) { return !hasR(st, id); }) && st.ro() < 0.6) out.push('R');
     while (out.length < n) {
@@ -909,7 +934,7 @@
   }
   function applyReward(st, rw) {
     var k = rw.charAt(0), id = rw.slice(2);
-    if (k === 'E') { st.evo[id] = 1; recalc(st); ev(st, { k: 'evolve', id: id }); }
+    if (k === 'E') { var fr = st.skills[id] - (st.lvBase[id] | 0); st.evo[id] = 1; st.lvBase[id] = st.skills[id] - 1; recalc(st); ev(st, { k: 'evolve', id: id, from: fr }); }
     else if (k === 'R') st.pendRelic++;
     else if (k === 'L') applyChoice(st, id);
     else if (k === 'G') st.gold += 10 * st.depth * st.m.gold;
@@ -943,12 +968,16 @@
       recalc(st);
       if (id === 'bonfire') st.hp = st.maxHp;
     } else if (SK[id]) {
+      if (st.lock === id) st.lock = '';
       if (!st.skills[id]) st.order.push(id);
       st.skills[id] = (st.skills[id] | 0) + 1; st.picks.push(id);
       SYN.forEach(function (s) {
         if (!st.syn[s.id] && lv(st, s.a) >= SYN_LV && lv(st, s.b) >= SYN_LV) {
           st.syn[s.id] = 1; if (s.id === 'insight') st.rerolls += 2;
-          ev(st, { k: 'syn', id: s.id });
+          // a combo that leads with a weapon upgrades it: it takes the combo's name and its shown level starts again at 1
+          var up = SK[s.a].kind === 'w' && !st.evo[s.a], from = up ? st.skills[s.a] - (st.lvBase[s.a] | 0) : 0;
+          if (up) st.lvBase[s.a] = st.skills[s.a] - 1;
+          ev(st, { k: 'syn', id: s.id, from: from });
         }
       });
       recalc(st);
@@ -977,6 +1006,14 @@
         if (st.offer.kind === 'chest') st.offer.rw.forEach(function (rw) { applyReward(st, rw); }); else applyChoice(st, st.offer.ch[i]);
         st.log.push(inp); closeOffer(st); return true;
       }
+      if (c === 'k') {
+        // lock or unlock one skill card: it stays in every offer after this one (and through rerolls) until picked
+        var ki = +inp.slice(1); if (st.offer.kind !== 'skill' || !(ki >= 0 && ki < st.offer.ch.length) || inp !== 'k' + ki) return false;
+        var kid = st.offer.ch[ki]; if (!SK[kid]) return false;
+        st.lock = st.lock === kid ? '' : kid; st.log.push(inp);
+        if (st.lock) { st.offer.ch.splice(ki, 1); st.offer.ch.unshift(kid); }
+        return true;
+      }
       if (c === 'r') {
         if (st.rerolls <= 0 || st.offer.kind === 'chest') return false;
         st.rerolls--; st.log.push('r');
@@ -1000,6 +1037,7 @@
   }
   function pick(st, i) { return input(st, 'p' + i); }
   function reroll(st) { return input(st, 'r'); }
+  function lock(st, i) { return input(st, 'k' + i); }
   function flare(st) { return input(st, 'f' + st.t); }
   function addLog(st) { return input(st, 'l' + st.t); }
   function setAuto(st, on) { return input(st, 'a' + st.t + ':' + (on ? 1 : 0) + ':0'); }
@@ -1061,16 +1099,16 @@
     return {
       key: st.key, camp: st.camp, carry: st.carry || null, next: st.won && st.mode === 'free' ? makeCarry(st) : null, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
       wave: st.waveClear, score: st.score, kills: st.kills, gold: Math.floor(st.gold), lv: st.lv, secs: Math.round(st.t / TPS),
-      picks: st.picks.slice(), syn: Object.keys(st.syn), relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
+      picks: st.picks.slice(), syn: Object.keys(st.syn), evo: Object.keys(st.evo), week: st.week, relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
     };
   }
 
   var api = {
     W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
-    HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, BIG: BIG,
+    HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG,
     parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
-    newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, flare: flare, setAuto: setAuto, quit: quit, addLog: addLog,
+    newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, lock: lock, rollChest: rollChest, WEEKLY: WEEKLY, weekRule: weekRule, flare: flare, setAuto: setAuto, quit: quit, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },
     replay: replay, shareCode: shareCode, decode: decode, verify: verify, summary: summary, synHint: synHint, needXp: needXp, lv: lv,
     nearFire: nearFire,

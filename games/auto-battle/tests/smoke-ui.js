@@ -48,14 +48,29 @@ let now = 1000;
 function frames(n) { for (let i = 0; i < n; i++) { const q = rafQ; rafQ = []; now += 33; q.forEach(f => f(now)); } }
 // a first-time player gets in with one tap: no tutorial in the way, a short hint on the banner instead
 if (!/시작/.test(E.playMain.textContent) || !/한 번/.test(E.playSub.textContent)) fail('first-time title button: ' + E.playMain.textContent + ' / ' + E.playSub.textContent);
+// this week's rule and the season are on the title; a journey started now carries the rule in its stage key
+if (!/이번 주 규칙/.test(E.weekCard.innerHTML) || !/class="season"/.test(E.weekCard.innerHTML)) fail('no weekly rule on the title: ' + E.weekCard.innerHTML);
 E.btnPlay.click();
+if (!/\.w[1-6]$/.test(U.state().key) || U.state().key.slice(-1) !== String(T.weekRule(T.dailyKey ? +(U.state().key, (() => { const x = new Date(); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); })()) : 0).id)) fail('journey key without this week\'s rule: ' + U.state().key);
+console.log('weekly rule on the title and in the key: ' + U.state().key + ' · ' + E.weekCard.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
 if (E.tut.classList.contains('on')) fail('tutorial blocks the first run');
 if (!E.play.classList.contains('on')) fail('play screen not shown');
 if (!/알아서 해요/.test(E.banner.innerHTML)) fail('no first-run hint: ' + E.banner.innerHTML);
 if (win.GameAds.enabled) fail('ads should be off without a config');
 // play with real frames: the loop must advance the clock, picks come up between waves
-let guard = 0;
+let guard = 0, locked = false;
 while (U.state() && !U.state().over && guard++ < 40000) {
+  // lock a skill card once: it moves to the front and stays through a reroll
+  if (!locked && U.state().phase === 'offer' && U.state().offer.kind === 'skill' && U.state().offer.ch.length > 1 && T.SK[U.state().offer.ch[1]]) {
+    if (!E.offer.classList.contains('on')) frames(1);
+    const s0 = U.state(), id = s0.offer.ch[1], tap = i => ({ closest: sel => sel === '[data-lock]' ? { dataset: { lock: String(i) } } : null });
+    if (!/data-lock="1"/.test(E.offerCards.innerHTML)) fail('no lock button on skill cards');
+    E.offerCards.listeners.click[0]({ target: tap(1) });
+    if (s0.lock !== id || s0.offer.ch[0] !== id || !/🔒/.test(E.offerCards.innerHTML)) fail('lock did not take: ' + s0.lock + ' ' + s0.offer.ch);
+    if (s0.rerolls > 0) { U.reroll(); if (s0.offer.ch[0] !== id) fail('lock lost on reroll'); }
+    console.log('lock: ' + id + ' stays first' + (s0.rerolls >= 0 ? ' through a reroll' : '') + '; offer now ' + s0.offer.ch.join(','));
+    locked = true;
+  }
   const s = U.state();
   if (s.phase === 'offer') { if (!E.offer.classList.contains('on')) frames(1); U.pick(0); continue; }
   frames(1);
@@ -90,6 +105,16 @@ if (st1.log.length !== logN && st1.log.slice(logN).some(x => /^g/.test(x))) fail
 if (st1.px !== T.FIREX || st1.py !== T.FIREY) fail('the fire moved: ' + st1.px + ',' + st1.py);
 console.log('a field tap leaves the fire where it is: ' + st1.px + ',' + st1.py);
 if (badNums) fail('non-finite numbers passed to canvas after tapping: ' + badNums);
+// the evolution moment: the fight holds while the name comes up over a darkened field, and the frame stays finite
+{
+  const s = U.state(), t0 = s.t; s.ev.push({ k: 'evolve', id: 'bolt' }); frames(3);
+  if (!E.evoMoment.classList.contains('on') || !/진화/.test(E.evoMoment.innerHTML) || !/처음/.test(E.evoMoment.innerHTML)) fail('evolution moment: ' + E.evoMoment.innerHTML);
+  if (!/Lv \d+ → Lv 1/.test(E.evoMoment.innerHTML)) fail('evolution moment should say the level restarts: ' + E.evoMoment.innerHTML);
+  if (s.t > t0 + 2 && s.phase === 'fight') fail('the fight should hold during the evolution moment: ' + t0 + ' -> ' + s.t);
+  if (badNums) fail('non-finite numbers in the evolution moment');
+  const realNow = Date.now; Date.now = () => realNow() + 5000; frames(2); Date.now = realNow;
+  console.log('evolution moment: ' + E.evoMoment.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+}
 // pause, go home, resume: the field must be the same
 E.btnPause.click(); if (!E.pause.classList.contains('on')) fail('pause overlay');
 const saved = JSON.parse(store['ember-keeper:v1']);
@@ -130,7 +155,7 @@ E.stageMap.listeners.click[0]({ target: { dataset: { stage: '5' } } });
 if (U.data().stage === 5) fail('a locked stage was picked');
 // screens open without errors
 ['btnResCamp', 'btnCampClose', 'btnResHome', 'btnCamp', 'btnCampClose', 'btnCodex', 'btnCodexClose', 'btnSettings', 'btnSetClose', 'btnVerify', 'btnVerifyClose'].forEach(b => E[b].click());
-['sk', 'syn', 'rel', 'foe'].forEach(t => E.codexTabs.listeners.click[0]({ target: { dataset: { tab: t } } }));
+['sk', 'syn', 'evo', 'rel', 'foe'].forEach(t => E.codexTabs.listeners.click[0]({ target: { dataset: { tab: t } } }));
 // buy something in the camp if affordable
 const before = d.gold; E.campList.listeners.click[0]({ target: { dataset: { buy: 'g' }, parentNode: el('p') } });
 console.log('camp buy works:', U.data().gold < before || before < 15);
@@ -163,6 +188,8 @@ if (sd.autoFlare) { E.btnAuto.click(); frames(2); }
 sd.flareCd = 0; E.btnFlare.click(); if (!sd.log.some(x => /^f\d+$/.test(x))) fail('burst button');
 sd.logCd = 0; sd.hp = sd.maxHp / 2; E.btnLog.click(); if (!sd.log.some(x => /^l\d+$/.test(x)) || sd.hp <= sd.maxHp / 2) fail('log button');
 frames(3); E.btnAuto.click(); frames(2); if (!sd.autoFlare) fail('auto did not switch on');
+if (!E.btnAuto.classList.contains('autoOn')) fail('auto on should light the button edge');
+E.btnAuto.click(); frames(2); if (E.btnAuto.classList.contains('autoOn')) fail('auto off should drop the edge light'); E.btnAuto.click(); frames(2);
 if (badNums) fail('non-finite numbers after the buttons: ' + badNums);
 console.log('burst and log buttons work; auto toggles');
 
@@ -192,10 +219,23 @@ const hangul = /[\uAC00-\uD7A3]/;
 ['playMain', 'playSub', 'chName', 'chStars', 'stageBest', 'bestN', 'heroDesc'].forEach(id => { if (hangul.test(E[id].textContent)) fail('Korean left in English ' + id + ': ' + E[id].textContent); });
 if (hangul.test(E.stageMap.innerHTML.replace(/aria-label="[^"]*"/g, (m) => { if (hangul.test(m)) fail('Korean in English map label: ' + m); return ''; }))) fail('Korean in English map');
 E.btnCamp.click(); if (hangul.test(E.campList.innerHTML)) fail('Korean in English camp: ' + E.campList.innerHTML.slice(0, 200));
-['sk', 'syn', 'rel', 'foe'].forEach(tb => { E.codexTabs.listeners.click[0]({ target: { dataset: { tab: tb } } }); if (hangul.test(E.codexBody.innerHTML)) fail('Korean in English codex ' + tb); });
+if (hangul.test(E.weekCard.innerHTML)) fail('Korean in the English weekly card: ' + E.weekCard.innerHTML);
+['sk', 'syn', 'evo', 'rel', 'foe'].forEach(tb => { E.codexTabs.listeners.click[0]({ target: { dataset: { tab: tb } } }); if (hangul.test(E.codexBody.innerHTML)) fail('Korean in English codex ' + tb); });
 console.log('English: title "' + E.playMain.textContent + ' · ' + E.playSub.textContent + '", map "' + E.chName.textContent + '"');
 if (store['gamebox:lang'] !== 'en') fail('language not remembered under gamebox:lang');
 U.setLang('ko');
+// the shared season file is optional; any of its accepted shapes works, and anything else falls back to the month
+{
+  const month = U.season(); if (!/^(spring|summer|autumn|winter)$/.test(month)) fail('season without the file: ' + month);
+  [['autumn', 'autumn'], [() => 'Summer', 'summer'], [{ id: 'spring' }, 'spring'], [{ season: 'fall' }, 'autumn'], [{ current: () => ({ id: 'winter' }) }, 'winter'], [{ current() { throw new Error('x'); } }, month], ['monsoon', month], [42, month]]
+    .forEach(([g, want]) => { win.GameSeason = g; const got = U.season(); if (got !== want) fail('season shape ' + JSON.stringify(String(g)) + ' gave ' + got); });
+  delete win.GameSeason;
+  // every chapter's weather and every season draw cleanly, with and without reduced motion
+  const R2 = win.EKR; ['spring', 'summer', 'autumn', 'winter'].forEach(se => { R2.setSeason(se); [1, 2, 3, 4, 5, 9].forEach(n => { R2.setStage(n); frames(4); }); });
+  R2.setCalm(true); R2.setStage(2); frames(3); R2.setCalm(false);
+  if (badNums) fail('non-finite numbers in the weather: ' + badNums);
+  console.log('season: falls back to ' + month + ' without the file; 8 shapes checked; weather drawn for chapters 1-5 and the endless road');
+}
 // challenge link
 win.location.hash = '#c=' + code;
 console.log('smoke ok');

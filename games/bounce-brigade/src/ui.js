@@ -69,6 +69,11 @@
     var cb = $('challengeBox');
     if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>' + esc(T('친구의 도전장')) + '</b><div class="small">' + esc(T('{score}점. 같은 판으로 해 볼까요?', { score: fmt(challenge.score) })) + '</div><button class="ghost" id="btnChallenge">' + esc(T('도전하기')) + '</button>'; }
     else cb.classList.add('hidden');
+    var wk = B.mondayOf(B.dayKey()), wr = B.WEEK_RULES[B.weekRule(wk)], wb = d.weekly[wk];
+    $('weekBox').innerHTML = '<div class="wtxt"><div class="small">' + esc(T('이번 주 규칙 · 월요일에 바뀌어요')) + '</div><div class="wname">' + esc(T(wr.name)) + '</div><div class="small">' + esc(T(wr.text)) +
+      (wb ? ' · ' + esc(T('이번 주 최고 {n}', { n: fmt(wb.s) })) : '') + '</div></div><button class="ghost" id="btnWeek">' + esc(T('이번 주 원정')) + '</button>';
+    var sea = season();
+    $('seasonChip').textContent = sea ? SEASON_ICON[sea] + ' ' + T(SEASON_NAME[sea]) : '';
     var p = window.location.pathname || '';
     $('hubLink').innerHTML = p.indexOf('/games/') >= 0 ? '<a href="../" style="color:inherit">' + esc(T('작은 게임 상자로')) + '</a>' : '';
   }
@@ -111,10 +116,10 @@
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && d.journey.key[0] === 'Q' && B.newGame(d.journey.key)) return d.journey.key;
-    if (d.journey && d.journey.key[0] === 'P' && B.newGame('Q' + d.journey.key.slice(1))) {
-      // a journey from the 10 x 13 field: the same stage, hearts, balls, forks and treasures, now on the brick wall
-      d.journey = { key: 'Q' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
+    if (d.journey && d.journey.key[0] === 'R' && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && 'PQ'.indexOf(d.journey.key[0]) >= 0 && B.newGame('R' + d.journey.key.slice(1))) {
+      // a journey from the 10 x 13 field or the first brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules
+      d.journey = { key: 'R' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
     }
     if (d.journey && 'KJC'.indexOf(d.journey.key[0]) >= 0) {
       // a journey from an older version: carry it onto the big field, same stage, same hearts, balls and picks
@@ -160,7 +165,7 @@
     else h = '♥ ' + fmt(st.hearts) + '<span class="e">/' + fmt(st.maxHearts) + '</span>';
     $('hHearts').innerHTML = h;
     $('hStage').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + ' · ' + T(B.WORLDS[st.world].name) + (st.waves > 1 ? ' ' + st.stage + '/' + st.waves : '')
-      : T(B.WORLDS[st.world].name) + (st.star ? ' ★' + fmt(st.star) : '') + ' ' + st.stage + '/' + st.waves + (st.mode === 'daily' ? ' · ' + T('오늘의 원정') : '');
+      : T(B.WORLDS[st.world].name) + (st.star ? ' ★' + fmt(st.star) : '') + ' ' + st.stage + '/' + st.waves + (st.mode === 'daily' ? ' · ' + T('오늘의 원정') : st.mode === 'weekly' ? ' · ' + T('이번 주 원정') + ': ' + T(B.WEEK_RULES[st.rule].name) : '');
     $('hScore').textContent = fmt(st.score);
     var sp = '';
     if (st.dense) st.specials.forEach(function (u) { sp += ' · ' + T(B.UPS[u].name) + ' Lv ' + fmt(st.bl[u] || 1); });
@@ -244,6 +249,10 @@
         case 'split': break;
         case 'arm': c = centerOf(e.id); floatText(c[0], c[1] - 16, T('한 번 더!'), '#ff9a7a', 1); ring(c[0], c[1], '#ff7a5a'); break;
         case 'blast': c = centerOf(e.id); burst(c[0], c[1], '#ff7a3d', 30, true); ring(c[0], c[1], '#ffb84d'); floatText(c[0], c[1] - 20, T('펑!'), '#ffb84d', 1); A.boom(); vib(20); break;
+        case 'awaken': banner(T('{ball} 각성! {name}', { ball: T(B.UPS[e.id].name), name: awakeName(e.id, e.lv) })); fx.wash = 1; A.boss(); vib(40);
+          toast(T('다음 한 발이 판 전체를 쓸어요'), 2600); break;
+        case 'sweep': fx.wash = 1; fx.sweepY = GG.H; A.boom(); vib(30); break;
+        case 'swept': if (e.n) banner(T('{n}개를 한 번에!', { n: fmt(e.n) })); break;
         case 'crumble': banner(T('와르르 무너져요!')); fx.wash = 1; A.boss(); vib(40); break;
         case 'crit': c = centerOf(e.id); if (fx.texts.length < (WALL() ? 8 : 40)) floatText(c[0], c[1] - 22, T('치명타!'), '#ff6bd6', 1); break;
         case 'branch': toast(T('{ball}: {name}', { ball: T(B.UPS[e.id].name), name: T(B.BRANCHES[e.pick].name) }), 2200); break;
@@ -318,6 +327,15 @@
     for (i = 0; i < orbs.length; i++) { rc = orbs[i][0]; g.fillStyle = orbs[i][1] === 'heart' ? '#ff7aa2' : '#ffffff'; ART.circ(g, rc.x + rc.w / 2, rc.y + rc.h / 2, rc.w / 2 - 0.5); g.fill(); }
     if (shields.length) { g.strokeStyle = 'rgba(120, 200, 255, 0.95)'; g.lineWidth = 1.2; for (i = 0; i < shields.length; i++) { rc = shields[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
     if (danger.length) { g.strokeStyle = 'rgba(255, 110, 110, ' + (0.6 + 0.4 * Math.sin(t * 6)) + ')'; g.lineWidth = 1.2; for (i = 0; i < danger.length; i++) { rc = danger[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
+    if (d.hpMarks) {                          // stripes: one to four thin lines, more lines = tougher, so colour is not needed
+      g.fillStyle = 'rgba(20, 24, 48, 0.55)';
+      for (b = 0; b < 8; b++) { var lines = 1 + (b >> 1); for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; for (var li = 0; li < lines; li++) g.fillRect(rc.x + 1, rc.y + 1.5 + li * 2.2, rc.w - 2, 1); } }
+    }
+    if (d.hpNums) {
+      g.font = 'bold 6.5px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#10142a';
+      for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (e.dead || B.FOES[e.t].kind === 'o' || B.FOES[e.t].boss) continue; rc = entRect(e); g.fillText(tiny(Math.ceil(e.hp)), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5); }
+      g.textBaseline = 'alphabetic';
+    }
     for (i = 0; i < flashes.length; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.9, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
     // while aiming: the brick the shot hits first shows its number
     if (st.phase === 'aim' && aiming && aimK >= 0) {
@@ -339,6 +357,35 @@
     }
   }
   function CELLPX() { return GG.CELL; }
+  function tiny(n) {             // a number that fits a 10 px brick: 999, 1k, 12k, 3m ... then e21 and up
+    if (n < 1000) return String(n);
+    var u = ['k', 'm', 'b', 't'], i = -1;
+    while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
+    if (n < 1000) return Math.floor(n) + u[i];
+    return 'e' + Math.floor(Math.log(n) / Math.LN10 + 3 * (i + 1));
+  }
+  function awakeName(id, lv) {
+    var names = B.AWAKE_NAMES[id] || ['', ''], k = Math.floor(lv / 25);
+    return T(names[Math.min(1, k - 1)]) + (k > 2 ? ' ★' + fmt(k - 2) : '');
+  }
+  // ---- seasons: the hub's season.js (window.GameSeason) when it is there, else the month. Looks only, never the rules,
+  // so share codes stay the same in every season
+  var SEASON_NAME = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' }, SEASON_ICON = { spring: '🌸', summer: '🌊', autumn: '🍁', winter: '❄️' };
+  var SEASON_TINT = { spring: 'rgba(255, 170, 210, 0.06)', summer: 'rgba(90, 200, 255, 0.06)', autumn: 'rgba(255, 150, 60, 0.07)', winter: 'rgba(200, 230, 255, 0.08)' };
+  var seasonCache = null;
+  function season() {
+    if (seasonCache && seasonCache.at === frame >> 8) return seasonCache.v;
+    var v = null;
+    try {
+      var gs = window.GameSeason, x = gs && typeof gs.current === 'function' ? gs.current() : gs;
+      if (x && typeof x === 'object') x = x.id || x.season || x.key || x.name;
+      x = String(x || '').toLowerCase();
+      var map = { spring: 'spring', '봄': 'spring', summer: 'summer', '여름': 'summer', autumn: 'autumn', fall: 'autumn', '가을': 'autumn', winter: 'winter', '겨울': 'winter' };
+      for (var k in map) if (x.indexOf(k) >= 0) { v = map[k]; break; }
+    } catch (e) { v = null; }
+    if (!v) { var m = new Date().getMonth() + 1; v = m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; }
+    seasonCache = { at: frame >> 8, v: v }; return v;
+  }
 
   function draw(dt) {
     if (!g || !st) return;
@@ -347,6 +394,7 @@
     // arena
     g.fillStyle = getVar('--arena', '#1b2342'); g.fillRect(0, 0, GG.W, GG.H);
     if (LAND_TINT[st.world]) { g.fillStyle = LAND_TINT[st.world]; g.fillRect(0, 0, GG.W, GG.H); }
+    var sea0 = season(); if (sea0) { g.fillStyle = SEASON_TINT[sea0]; g.fillRect(0, 0, GG.W, GG.H); }
     g.fillStyle = getVar('--arena2', '#222c52');
     if (!WALL()) for (var r = 0; r < GG.ROWS; r++) for (var c = 0; c < GG.COLS; c++) if ((r + c) % 2 === 0) g.fillRect(c * CELL, r * CELL, CELL, CELL);
     // the line monsters must not cross
@@ -435,6 +483,7 @@
     for (var w = 0; w < fx.texts.length; w++) { var tx = fx.texts[w]; g.globalAlpha = Math.max(0, Math.min(1, tx.life * 1.5)); label(tx.t, tx.x, tx.y, tx.big ? 15 : 12, tx.c); }
     g.globalAlpha = 1;
     if (fx.wash > 0) { g.fillStyle = 'rgba(255, 244, 214, ' + (fx.wash * 0.35) + ')'; g.fillRect(0, 0, GG.W, GG.H); }
+    if (fx.sweepY > 0) { g.fillStyle = 'rgba(255, 225, 120, 0.55)'; g.fillRect(0, fx.sweepY - 10, GG.W, 10); g.fillStyle = 'rgba(255, 255, 255, 0.8)'; g.fillRect(0, fx.sweepY - 3, GG.W, 3); }
     if (fx.banner) {
       g.globalAlpha = Math.max(0, Math.min(1, fx.banner.life));
       g.fillStyle = 'rgba(10, 14, 30, 0.6)'; g.fillRect(0, GG.H / 2 - 26, GG.W, 52);
@@ -515,6 +564,7 @@
       if (fx.meter && st.phase !== 'fly') { fx.meter.life -= 0.014; if (fx.meter.life <= 0) fx.meter = null; }
       if (fx.hurt > 0) fx.hurt = Math.max(0, fx.hurt - 0.02);
       if (fx.wash > 0) fx.wash = Math.max(0, fx.wash - 0.03);
+      if (fx.sweepY > 0) fx.sweepY = Math.max(0, fx.sweepY - 14);
       if (fx.banner) { fx.banner.life -= 0.016; if (fx.banner.life <= 0) fx.banner = null; }
       draw();
     }
@@ -634,6 +684,8 @@
     lastOut = st;
     var sum = B.summary(st), code = B.shareCode(st);
     var out = S.recordRun(d, sum, { day: st.day, code: code, journey: !!st.journeyRun });
+    // after the first finished game, ask the browser to keep this save even when space runs low (no prompt in most browsers)
+    try { if (navigator.storage && navigator.storage.persist && !window.__bbPersist) { window.__bbPersist = 1; navigator.storage.persist().catch(function () {}); } } catch (e) { /* older browsers */ }
     var jr = st.chain && st.journeyRun;
     save(); A.end();
     var sn = { n: fmt(st.stageNo) };
@@ -645,7 +697,7 @@
     var stars = '';
     if (st.stageNo && st.cause === 'clear') { for (var si2 = 1; si2 <= 3; si2++) stars += si2 <= st.stars ? '★' : '<span class="e">★</span>'; }
     $('resBadge').innerHTML = stars ? '<div class="resStars">' + stars + '</div>' : '';
-    if (!stars) $('resBadge').textContent = out.newWorld ? T('새 땅이 열렸어요: {name}', { name: T(B.WORLDS[out.newWorld].name) }) : out.newStar ? T('{name} ★{n}이 열렸어요', { name: T(B.WORLDS[st.world].name), n: fmt(out.newStar) }) : out.newBest ? T('최고 기록!') : out.newDaily ? T('오늘의 원정 기록') : '';
+    if (!stars) $('resBadge').textContent = out.newWorld ? T('새 땅이 열렸어요: {name}', { name: T(B.WORLDS[out.newWorld].name) }) : out.newStar ? T('{name} ★{n}이 열렸어요', { name: T(B.WORLDS[st.world].name), n: fmt(out.newStar) }) : out.newBest ? T('최고 기록!') : out.newDaily ? T('오늘의 원정 기록') : out.newWeekly ? T('이번 주 원정 기록') : '';
     var canUp = S.JTRACK_IDS.filter(function (id) { return d.candy >= S.jCost(d, id); }).length;
     var why = jr && st.cause !== 'clear' ? T('다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.') + (out.journeyBest ? '' : ' ' + T('이번 기록 스테이지 {n}, 최고 {best}.', { n: fmt(st.stageNo - 1), best: fmt(d.journeyBest) })) + (canUp ? ' ' + T('지금 사탕으로 상점에서 강화할 수 있어요.') : '')
       : jr && st.stageNo === B.STAGE_COUNT ? T('별나라 두목까지 넘었어요! 81부터는 끝없는 길이에요. 땅이 다시 돌고 몬스터가 더 세져요.')
@@ -670,7 +722,7 @@
     $('btnShare').classList.toggle('hidden', !code);
     $('shareMsg').textContent = '';
     var hasNext = st.stageNo && st.cause === 'clear' && (st.chain ? !!sum.next : st.stageNo < B.STAGE_COUNT);
-    $('btnAgain').textContent = jr ? (hasNext ? T('다음 스테이지 {n}', { n: fmt(st.stageNo + 1) }) : T('스테이지 1부터 다시')) : st.mode === 'daily' ? T('오늘의 원정 다시') : st.stageNo ? T('스테이지 도전 {n}', { n: fmt(S.journeyStage(d)) }) : T('다시 떠나기');
+    $('btnAgain').textContent = jr ? (hasNext ? T('다음 스테이지 {n}', { n: fmt(st.stageNo + 1) }) : T('스테이지 1부터 다시')) : st.mode === 'daily' ? T('오늘의 원정 다시') : st.mode === 'weekly' ? T('이번 주 원정 다시') : st.stageNo ? T('스테이지 도전 {n}', { n: fmt(S.journeyStage(d)) }) : T('다시 떠나기');
     $('btnRetry').classList.toggle('hidden', !hasNext || !!st.chain);
     show('result');
     // ads only at a break, never during play; GameAds itself skips the first minutes and keeps 3 minutes between breaks
@@ -760,7 +812,7 @@
     paintIcons($('codex'));
   }
   function renderSettings() {
-    $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion;
+    $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setHpMarks').checked = !!d.hpMarks;
     $('langKo').classList.toggle('sel', L.lang() === 'ko'); $('langEn').classList.toggle('sel', L.lang() === 'en');
   }
   function setLang(l) { L.set(l); L.applyDom(document); renderSettings(); }
@@ -774,7 +826,7 @@
       if (v.ok) challenge = { key: v.key, score: v.score, world: v.world, code: code };
       else toast(T('도전장 코드가 맞지 않아요'));
     }
-    return h === '#daily' ? 'daily' : null;
+    return h === '#daily' ? 'daily' : h === '#weekly' ? 'weekly' : null;
   }
 
   // ---------------------------------------------------------------- wiring
@@ -805,7 +857,7 @@
   on('btnAgain', function () {
     if (st && st.chain && st.journeyRun) { startJourney(); return; }
     if (st && st.stageNo) { startJourney(); return; }     // an old single-stage save leads into the journey
-    if (st && st.mode === 'daily') start(st.key); else if (challenge && st && st.key === challenge.key) start(st.key); else startFree(); });
+    if (st && (st.mode === 'daily' || st.mode === 'weekly')) start(st.key); else if (challenge && st && st.key === challenge.key) start(st.key); else startFree(); });
   on('btnMenu', function () { st = null; show('title'); });
   on('btnTutOk', function () { show(st ? 'play' : 'title'); });
   on('btnTut', function () { show('tut'); });
@@ -843,9 +895,9 @@
     };
     r.readAsText(f);
   });
-  ['setSound', 'setVib', 'setMotion'].forEach(function (id) {
+  ['setSound', 'setVib', 'setMotion', 'setHpNums', 'setHpMarks'].forEach(function (id) {
     var e = $(id); if (!e) return;
-    e.addEventListener('change', function () { d.sound = $('setSound').checked; d.vib = $('setVib').checked; d.motion = $('setMotion').checked; save(); applySettings(); });
+    e.addEventListener('change', function () { d.sound = $('setSound').checked; d.vib = $('setVib').checked; d.motion = $('setMotion').checked; d.hpNums = $('setHpNums').checked; d.hpMarks = $('setHpMarks').checked; save(); applySettings(); });
   });
   // clicks inside lists
   document.addEventListener('click', function (ev) {
@@ -858,7 +910,8 @@
     b = t.closest('[data-star]'); if (b) { var ps = b.getAttribute('data-star').split(':'); if (S.worldOpen(d, ps[0])) { d.world = ps[0]; d.starSel[ps[0]] = +ps[1]; save(); renderMap(); } return; }
     b = t.closest('[data-theme]'); if (b) { var th = b.getAttribute('data-theme'); if (S.unlocked(d, th, 'theme')) { d.theme = th; save(); applySettings(); renderMap(); } return; }
     b = t.closest('[data-jbuy]'); if (b) { var jid = b.getAttribute('data-jbuy'); if (S.jBuy(d, jid)) { save(); renderShop(); toast(T(S.JTRACKS[jid].name) + ' Lv ' + fmt(d.jshop[jid]) + '!'); } return; }
-    b = t.closest('#btnChallenge'); if (b && challenge) { start(challenge.key); }
+    b = t.closest('#btnChallenge'); if (b && challenge) { start(challenge.key); return; }
+    b = t.closest('#btnWeek'); if (b) { A.unlock(); start(B.weeklyKey(B.dayKey())); }
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden && st && !st.over && $('play').classList.contains('on')) { paused = true; persist(); show('pause'); } });
   window.addEventListener && window.addEventListener('resize', function () { if (st) sizeArena(); });
@@ -870,6 +923,7 @@
   var go = readHash();
   show('title');
   if (go === 'daily') start(B.dailyKey(B.dayKey()));
+  else if (go === 'weekly') start(B.weeklyKey(B.dayKey()));
   if (window.requestAnimationFrame) window.requestAnimationFrame(tick);
 
   window.BBUI = {

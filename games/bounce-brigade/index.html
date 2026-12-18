@@ -147,6 +147,11 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
 .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 13px; }
 .chip .bar { width: 54px; height: 6px; }
 .chip.candy b, .chip.candy { color: #ffd6a0; font-weight: 800; }
+.chip.season:empty { display: none; }
+.card.week { display: flex; align-items: center; gap: 10px; }
+.card.week .wtxt { flex: 1; min-width: 0; }
+.card.week .wname { font-weight: 800; color: #ffe08a; }
+.card.week button { flex: none; }
 .chip.big2 { font-size: 18px; padding: 8px 16px; }
 #titleArt { width: 100%; max-width: 420px; height: auto; aspect-ratio: 2 / 1; border-radius: 24px; background: linear-gradient(180deg, rgba(255, 214, 160, 0.16), rgba(255, 143, 171, 0.10)); }
 #title .logo { font-size: 44px; color: #ffd166; text-shadow: 0 3px 0 rgba(150, 70, 20, 0.45); letter-spacing: 2px; }
@@ -176,6 +181,7 @@ details.card summary::-webkit-details-marker { display: none; }
     <div class="titleTop">
       <span class="chip" id="rankChip"><b id="rankName"></b><span class="bar"><i id="rankBar"></i></span></span>
       <span class="chip candy" id="candyLine"></span>
+      <span class="chip season" id="seasonChip"></span>
     </div>
     <canvas id="titleArt" width="720" height="360" aria-hidden="true"></canvas>
     <h1 class="logo" data-t="통통 원정대">통통 원정대</h1>
@@ -190,6 +196,7 @@ details.card summary::-webkit-details-marker { display: none; }
       <button class="ibtn" id="btnCodex"><span class="ic">📖</span><span data-t="도감">도감</span></button>
       <button class="ibtn" id="btnSettings"><span class="ic">⚙️</span><span data-t="설정">설정</span></button>
     </div>
+    <div id="weekBox" class="card week"></div>
     <details id="missionCard" class="card"><summary><b data-t="임무">임무</b> <span class="small" id="missionCount"></span></summary>
       <div class="small" id="rankNext"></div><div id="missionList"></div><div class="small" id="swapHint"></div></details>
     <div id="challengeBox" class="card hidden"></div>
@@ -290,6 +297,8 @@ details.card summary::-webkit-details-marker { display: none; }
     <label class="tog"><input type="checkbox" id="setSound"> <span data-t="소리">소리</span></label>
     <label class="tog"><input type="checkbox" id="setVib"> <span data-t="진동 (맞힐 때 아주 살짝)">진동 (맞힐 때 아주 살짝)</span></label>
     <label class="tog"><input type="checkbox" id="setMotion"> <span data-t="반짝임과 튀는 조각">반짝임과 튀는 조각</span></label>
+    <label class="tog"><input type="checkbox" id="setHpNums"> <span data-t="벽돌 체력 숫자 늘 보기">벽돌 체력 숫자 늘 보기</span></label>
+    <label class="tog"><input type="checkbox" id="setHpMarks"> <span data-t="색과 함께 줄무늬로 체력 보기 (줄이 많을수록 단단해요)">색과 함께 줄무늬로 체력 보기 (줄이 많을수록 단단해요)</span></label>
     <button class="ghost" id="btnTut" data-t="처음 설명 다시 보기">처음 설명 다시 보기</button>
     <button class="ghost" id="btnVerify" data-t="기록 확인">기록 확인</button>
     <h3 data-t="백업">백업</h3>
@@ -301,6 +310,7 @@ details.card summary::-webkit-details-marker { display: none; }
 
   <div id="toast" class="hidden"></div>
 </div>
+<script src="../season.js"></script>
 <script src="../ads-config.js"></script>
 <script>/* ---- ads.js ---- */
 /* Game box ads, the same small module in every game. Off unless ../ads-config.js sets
@@ -410,9 +420,100 @@ details.card summary::-webkit-details-marker { display: none; }
   var COLS, ROWS, CELL, W, H, R, GAP, curG = null;  // below the last row is the free strip with the launcher
   var SPEED = 5, SUB = 2;                          // units per step, sub-steps per step
   function gOf(st) { return st && st.big === 2 ? G5 : st && st.big ? G4 : G1; }
+  // R, X, V and Y keys (the newest) use fpow below, so every browser gets the same numbers; older keys keep Math.pow,
+  // so codes made with them still replay exactly as they did
+  var POW = Math.pow;
   function geo(st) {
+    POW = st && st.det ? fpow : Math.pow;
     var g = gOf(st); if (g === curG) return; curG = g;
     COLS = g.COLS; ROWS = g.ROWS; CELL = g.CELL; R = g.R; GAP = g.GAP; W = COLS * CELL; H = ROWS * CELL + g.STRIP;
+  }
+  // ---- pow that gives the same bits in every browser. Math.pow may differ in the last digit between browsers, so this
+  // is fdlibm's textbook pow written with + - * / and bit reads only (no Math function but sqrt and abs, which are exact).
+  // A test pins some of its results bit for bit.
+  var FP_DV = new DataView(new ArrayBuffer(8));
+  function fpHi(x) { FP_DV.setFloat64(0, x); return FP_DV.getInt32(0); }
+  function fpLo(x) { FP_DV.setFloat64(0, x); return FP_DV.getUint32(4); }
+  function fpWith(hi, lo) { FP_DV.setInt32(0, hi | 0); FP_DV.setUint32(4, lo >>> 0); return FP_DV.getFloat64(0); }
+  function fpLo0(x) { return fpWith(fpHi(x), 0); }
+  var FP_BP = [1.0, 1.5], FP_DPH = [0.0, 5.84962487220764160156e-01], FP_DPL = [0.0, 1.35003920212974897128e-08];
+  function fpow(x, y) {
+    var huge = 1e300, tiny = 1e-300, two53 = 9007199254740992.0;
+    var hx = fpHi(x), lx = fpLo(x), hy = fpHi(y), ly = fpLo(y), ix = hx & 0x7fffffff, iy = hy & 0x7fffffff;
+    var z, ax, zh, zl, ph, pl, y1, t1, t2, r, s, t, u, v, w, i, j, k, yisint, n;
+    if ((iy | ly) === 0) return 1;
+    if (hx === 0x3ff00000 && lx === 0) return 1;
+    if (ix > 0x7ff00000 || (ix === 0x7ff00000 && lx !== 0) || iy > 0x7ff00000 || (iy === 0x7ff00000 && ly !== 0)) return x + y;
+    yisint = 0;
+    if (hx < 0) {
+      if (iy >= 0x43400000) yisint = 2;
+      else if (iy >= 0x3ff00000) {
+        k = (iy >> 20) - 0x3ff;
+        if (k > 20) { j = ly >>> (52 - k); if (((j << (52 - k)) >>> 0) === ly) yisint = 2 - (j & 1); }
+        else if (ly === 0) { j = iy >> (20 - k); if ((j << (20 - k)) === iy) yisint = 2 - (j & 1); }
+      }
+    }
+    if (ly === 0) {
+      if (iy === 0x7ff00000) {
+        if (((ix - 0x3ff00000) | lx) === 0) return 1;
+        else if (ix >= 0x3ff00000) return hy >= 0 ? y : 0;
+        else return hy < 0 ? -y : 0;
+      }
+      if (iy === 0x3ff00000) return hy < 0 ? 1 / x : x;
+      if (hy === 0x40000000) return x * x;
+      if (hy === 0x3fe00000 && hx >= 0) return Math.sqrt(x);
+    }
+    ax = Math.abs(x);
+    if (lx === 0 && (ix === 0x7ff00000 || ix === 0 || ix === 0x3ff00000)) {
+      z = ax; if (hy < 0) z = 1 / z;
+      if (hx < 0) { if (((ix - 0x3ff00000) | yisint) === 0) z = NaN; else if (yisint === 1) z = -z; }
+      return z;
+    }
+    n = (hx >>> 31) - 1;
+    if ((n | yisint) === 0) return NaN;
+    s = 1; if ((n | (yisint - 1)) === 0) s = -1;
+    if (iy > 0x41e00000) {
+      if (iy > 0x43f00000) { if (ix <= 0x3fefffff) return hy < 0 ? huge * huge : tiny * tiny; if (ix >= 0x3ff00000) return hy > 0 ? huge * huge : tiny * tiny; }
+      if (ix < 0x3fefffff) return hy < 0 ? s * huge * huge : s * tiny * tiny;
+      if (ix > 0x3ff00000) return hy > 0 ? s * huge * huge : s * tiny * tiny;
+      t = ax - 1; w = (t * t) * (0.5 - t * (0.3333333333333333333333 - t * 0.25));
+      u = 1.44269502162933349609e+00 * t; v = t * 1.92596299112661746887e-08 - w * 1.44269504088896338700e+00;
+      t1 = fpLo0(u + v); t2 = v - (t1 - u);
+    } else {
+      var ss, s2, sh, sl, th, tl;
+      n = 0;
+      if (ix < 0x00100000) { ax *= two53; n -= 53; ix = fpHi(ax); }
+      n += (ix >> 20) - 0x3ff; j = ix & 0x000fffff; ix = j | 0x3ff00000;
+      if (j <= 0x3988E) k = 0; else if (j < 0xBB67A) k = 1; else { k = 0; n += 1; ix -= 0x00100000; }
+      ax = fpWith(ix, fpLo(ax));
+      u = ax - FP_BP[k]; v = 1 / (ax + FP_BP[k]); ss = u * v; sh = fpLo0(ss);
+      th = fpWith(((ix >> 1) | 0x20000000) + 0x00080000 + (k << 18), 0); tl = ax - (th - FP_BP[k]);
+      sl = v * ((u - sh * th) - sh * tl);
+      s2 = ss * ss;
+      r = s2 * s2 * (5.99999999999994648725e-01 + s2 * (4.28571428578550184252e-01 + s2 * (3.33333329818377432918e-01 + s2 * (2.72728123808534006489e-01 + s2 * (2.30660745775561754067e-01 + s2 * 2.06975017800338417784e-01)))));
+      r += sl * (sh + ss); s2 = sh * sh; th = fpLo0(3.0 + s2 + r); tl = r - ((th - 3.0) - s2);
+      u = sh * th; v = sl * th + tl * ss; ph = fpLo0(u + v); pl = v - (ph - u);
+      zh = 9.61796700954437255859e-01 * ph; zl = -7.02846165095275826516e-09 * ph + pl * 9.61796693925975554329e-01 + FP_DPL[k];
+      t = n; t1 = fpLo0(((zh + zl) + FP_DPH[k]) + t); t2 = zl - (((t1 - t) - FP_DPH[k]) - zh);
+    }
+    y1 = fpLo0(y); pl = (y - y1) * t1 + y * t2; ph = y1 * t1; z = pl + ph;
+    j = fpHi(z); i = fpLo(z);
+    if (j >= 0x40900000) { if (((j - 0x40900000) | i) !== 0) return s * huge * huge; if (pl + 8.0085662595372944372e-17 > z - ph) return s * huge * huge; }
+    else if ((j & 0x7fffffff) >= 0x4090cc00) { if (((j - 0xc090cc00) | i) !== 0) return s * tiny * tiny; if (pl <= z - ph) return s * tiny * tiny; }
+    i = j & 0x7fffffff; k = (i >> 20) - 0x3ff; n = 0;
+    if (i > 0x3fe00000) {
+      n = j + (0x00100000 >> (k + 1)); k = ((n & 0x7fffffff) >> 20) - 0x3ff;
+      t = fpWith(n & ~(0x000fffff >> k), 0); n = ((n & 0x000fffff) | 0x00100000) >> (20 - k);
+      if (j < 0) n = -n; ph -= t;
+    }
+    t = fpLo0(pl + ph); u = t * 6.93147182464599609375e-01; v = (pl - (t - ph)) * 6.93147180559945286227e-01 + t * -1.90465429995776804525e-09;
+    z = u + v; w = v - (z - u); t = z * z;
+    t1 = z - t * (1.66666666666666019037e-01 + t * (-2.77777777770155933842e-03 + t * (6.61375632143793436117e-05 + t * (-1.65339022054652515390e-06 + t * 4.13813679705723846039e-08))));
+    r = (z * t1) / (t1 - 2) - (w + z * w); z = 1 - (r - z);
+    j = fpHi(z) + (n << 20);
+    if ((j >> 20) <= 0) { while (n < 0) { var st2 = Math.max(n, -1000); z *= fpWith((st2 + 1023) << 20, 0); n -= st2; } }   // tiny results: scale by exact powers of two
+    else z = fpWith(j, fpLo(z));
+    return s * z;
   }
   geo(null);
   function geoOf(st) { var g = gOf(st); return { COLS: g.COLS, ROWS: g.ROWS, CELL: g.CELL, R: g.R, GAP: g.GAP, W: g.COLS * g.CELL, H: g.ROWS * g.CELL + g.STRIP }; }
@@ -486,7 +587,21 @@ details.card summary::-webkit-details-marker { display: none; }
     bHp: 1, bPow: 1.027, bPre: 5, bRows: 3, bBombs: 2, bBlast: 1.5, bStars: 0, bGaps: 2, bRad: 1, bBossW: 3, bBossH: 2,
     // the brick wall (Q, W and U keys): 30 x 36, a dozen rows down at the start, more bombs and star cells, bigger blasts
     wHp: 0.8, wPow: 1.045, wPre: 7, wRows: 1, wBombs: 8, wBlast: 1.5, wStars: 2, wGaps: 5, wRad: 2, wBossW: 8, wBossH: 4, wOrb: 0.08, wCrumble: 0.12 };
-  function tb(st, k) { return TUNE[(st.big === 2 ? 'w' : 'b') + k]; }
+  // the week's rule (Y keys): one small twist to the brick wall, the same for everyone that week, picked from the date alone
+  var WEEK_RULES = {
+    bombs:   { name: '폭탄 두 배',      text: '폭탄 칸이 두 배로 깔려요',            k: 'Bombs',   mul: 2 },
+    stars:   { name: '별 잔치',          text: '별 칸이 판마다 4개 더 있어요',        k: 'Stars',   add: 4 },
+    orbs:    { name: '공 구슬 풍년',     text: '빈칸에 공 구슬이 세 배로 놓여요',     k: 'Orb',     mul: 3 },
+    boom:    { name: '큰 폭발',          text: '폭탄이 한 칸 더 넓게 터져요',         k: 'Rad',     add: 1 },
+    crumble: { name: '잘 무너지는 벽',   text: '4분의 1만 남으면 와르르 무너져요',    k: 'Crumble', set: 0.25 },
+    gaps:    { name: '틈새 벽',          text: '줄마다 빈칸이 더 많아요',             k: 'Gaps',    set: 9 }
+  };
+  var WEEK_ORDER = ['bombs', 'gaps', 'stars', 'crumble', 'orbs', 'boom'];
+  function tb(st, k) {
+    var v = TUNE[(st.big === 2 ? 'w' : 'b') + k], r = st.rule && st.big === 2 ? WEEK_RULES[st.rule] : null;
+    if (r && r.k === k) v = r.set != null ? r.set : r.mul ? v * r.mul : v + r.add;
+    return v;
+  }
   var MAXPHYS = 60;          // most balls drawn and simulated at once; past that each ball glows and counts for several
 
   // ---------------------------------------------------------------- balls and upgrades
@@ -558,6 +673,12 @@ details.card summary::-webkit-details-marker { display: none; }
     return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === dd;
   }
   function dayNumber(k) { var y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100; return Math.round(Date.UTC(y, m - 1, d) / 864e5); }
+  function mondayOf(k) {         // the Monday on or before day k (yyyymmdd), as yyyymmdd
+    var y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100, t = new Date(Date.UTC(y, m - 1, d));
+    var back = (t.getUTCDay() + 6) % 7; t = new Date(Date.UTC(y, m - 1, d - back));
+    return t.getUTCFullYear() * 10000 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate();
+  }
+  function weekRule(k) { return WEEK_ORDER[((Math.floor(dayNumber(k) / 7) % WEEK_ORDER.length) + WEEK_ORDER.length) % WEEK_ORDER.length]; }
   function dailyWorld(k) { return WORLD_IDS[((dayNumber(k) % 4) + 4) % 4]; }
 
   // ---------------------------------------------------------------- run keys
@@ -568,12 +689,15 @@ details.card summary::-webkit-details-marker { display: none; }
   var BASE_MASK = poolMask(BASE_POOL);
   function parseKey(key) {
     key = String(key || '');
-    var m = /^([NU])(\d{8})$/.exec(key);
-    if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: 1, big: m[1] === 'U' ? 2 : 1, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
+    var m = /^([NUV])(\d{8})$/.exec(key);
+    if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: 1, big: m[1] === 'N' ? 1 : 2, det: m[1] === 'V' ? 1 : 0, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
+    // Y<monday>: the week's expedition, the brick wall with that week's rule
+    m = /^Y(\d{8})$/.exec(key);
+    if (m) { if (!validDayKey(m[1]) || mondayOf(+m[1]) !== +m[1]) return null; return { mode: 'weekly', dense: 1, big: 2, det: 1, rule: weekRule(+m[1]), seed: hashSeed('week' + m[1]), world: dailyWorld(+m[1]), pool: BASE_POOL.slice(), shop: {}, day: +m[1] }; }
     // P<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>.<branches>.<relics>: the big-field journey
-    m = /^([PQ])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    m = /^([PQR])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
     if (m) {
-      var pbig = m[1] === 'Q' ? 2 : 1; m.splice(1, 1);
+      var pbig = m[1] === 'P' ? 1 : 2, pdet = m[1] === 'R' ? 1 : 0; m.splice(1, 1);
       var pi = stageInfo(+m[1]), pmask = parseInt(m[2], 36); if (!pi || String(+m[1]) !== m[1]) return null;
       if ((pmask & BASE_MASK) !== BASE_MASK || pmask >= (1 << UP_IDS.length)) return null;
       var plv = { power: parseInt(m[3], 36), balls: parseInt(m[4], 36), hearts: parseInt(m[5], 36), reroll: parseInt(m[6], 36) };
@@ -595,17 +719,17 @@ details.card summary::-webkit-details-marker { display: none; }
           if (bt) pb[BALL_IDS[gi]] = arr;
         }
       }
-      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
+      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
         carry: { hearts: parseInt(m[7], 36), balls: parseInt(m[8], 36), counts: pc, br: pb, rel: pr } };
     }
     // H: the big-field free expedition, the same fields as G
-    m = /^([HW])([0-9a-z]{1,7})\.([mcsk])([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})$/.exec(key);
+    m = /^([HWX])([0-9a-z]{1,7})\.([mcsk])([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})$/.exec(key);
     if (m) {
-      var hbig = m[1] === 'W' ? 2 : 1; m.splice(1, 1);
+      var hbig = m[1] === 'H' ? 1 : 2, hdet = m[1] === 'X' ? 1 : 0; m.splice(1, 1);
       var hmask = parseInt(m[3], 36);
       if ((hmask & BASE_MASK) !== BASE_MASK || hmask >= (1 << UP_IDS.length)) return null;
       var hlv = { power: parseInt(m[4], 36), balls: parseInt(m[5], 36), hearts: parseInt(m[6], 36), reroll: parseInt(m[7], 36) };
-      return { mode: 'free', dense: 1, big: hbig, seed: parseInt(m[1], 36), world: worldByChar(m[2]), pool: maskPool(hmask), shop: { reroll: hlv.reroll }, lv: hlv, star: parseInt(m[8], 36) };
+      return { mode: 'free', dense: 1, big: hbig, det: hdet, seed: parseInt(m[1], 36), world: worldByChar(m[2]), pool: maskPool(hmask), shop: { reroll: hlv.reroll }, lv: hlv, star: parseInt(m[8], 36) };
     }
     m = /^([DE])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: m[1] === 'E' ? 1 : 0, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
@@ -702,7 +826,9 @@ details.card summary::-webkit-details-marker { display: none; }
   }
   function dailyKeyE(k) { return 'E' + k; }
   function dailyKeyN(k) { return 'N' + k; }
-  function dailyKey(k) { return 'U' + k; }
+  function dailyKeyU(k) { return 'U' + k; }
+  function dailyKey(k) { return 'V' + k; }
+  function weeklyKey(k) { return 'Y' + mondayOf(+k); }
   // the journey: how many upgrade picks can have come before stage n (one in every stage but a boss stage)
   function picksBefore(n) { return (n - 1) - Math.floor((n - 1) / PER_LAND); }
   function pad2(v) { var s = (v | 0).toString(36); return s.length < 2 ? '0' + s : s; }
@@ -734,7 +860,8 @@ details.card summary::-webkit-details-marker { display: none; }
       '.' + b36(Math.max(1, h)) + '-' + b36(b) + '.' + (any ? UP_IDS.map(function (u) { return b36(counts[u] || 0); }).join('_') : '');
   }
   // the big-field journey: the K fields plus the ball forks and the boss treasures. Q is the brick wall, P the 10 x 13 field
-  function journeyKey(n, pool, lv, carry) { return 'Q' + journeyKeyP(n, pool, lv, carry).slice(1); }
+  function journeyKey(n, pool, lv, carry) { return 'R' + journeyKeyP(n, pool, lv, carry).slice(1); }
+  function journeyKeyQ(n, pool, lv, carry) { return 'Q' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyP(n, pool, lv, carry) {
     lv = lv || {};
     var h = carry ? carry.hearts : 3 + (+lv.hearts || 0), b = carry ? carry.balls : 5 + (+lv.balls || 0);
@@ -762,7 +889,8 @@ details.card summary::-webkit-details-marker { display: none; }
   }
 
   // the packed free expedition: lv = the endless shop levels, star = how deep (no top). H is the big field, G the old one
-  function freeKey(seed, pool, world, lv, star) { return 'W' + freeKeyG(seed, pool, world, lv, star).slice(1); }
+  function freeKey(seed, pool, world, lv, star) { return 'X' + freeKeyG(seed, pool, world, lv, star).slice(1); }
+  function freeKeyW(seed, pool, world, lv, star) { return 'W' + freeKeyG(seed, pool, world, lv, star).slice(1); }
   function freeKeyH(seed, pool, world, lv, star) { return 'H' + freeKeyG(seed, pool, world, lv, star).slice(1); }
   function freeKeyG(seed, pool, world, lv, star) {
     lv = lv || {};
@@ -775,7 +903,7 @@ details.card summary::-webkit-details-marker { display: none; }
     geo(p);
     var st = {
       key: key, mode: p.mode, world: p.world, pool: p.pool, shop: p.shop, day: p.day || 0, star: p.star || 0,
-      stageNo: p.stageNo || 0, chain: !!p.chain, jv: p.jv || (p.chain ? 1 : 0), lv: p.lv || null, ballCap: 0, dense: p.dense | 0, big: p.big | 0, br: {}, rel: {}, offerKind: '', counts: {}, waves: STAGES, bossAt: STAGES, stars: 0,
+      stageNo: p.stageNo || 0, chain: !!p.chain, jv: p.jv || (p.chain ? 1 : 0), lv: p.lv || null, ballCap: 0, dense: p.dense | 0, big: p.big | 0, det: p.det | 0, rule: p.rule || '', sweep: 0, awk: {}, br: {}, rel: {}, offerKind: '', counts: {}, waves: STAGES, bossAt: STAGES, stars: 0,
       rs: p.seed, rp: (p.seed ^ 0x9e3779b9) >>> 0, rb: (p.seed ^ 0x85ebca6b) >>> 0,
       stage: 1, turn: 0, spawnLeft: 0, phase: 'aim', over: false, cause: '',
       hearts: 3 + (p.shop.hearts | 0), maxHearts: 3 + (p.shop.hearts | 0),
@@ -791,15 +919,15 @@ details.card summary::-webkit-details-marker { display: none; }
       st.balls = 5 + Math.floor((si.n - 1) * TUNE.sBall) + (p.shop.balls | 0);
     }
     if (p.dense && p.mode === 'free') {
-      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 6 + p.lv.balls; st.dmgMul = Math.min(BIG, Math.pow(TUNE.kShop, p.lv.power));
+      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 6 + p.lv.balls; st.dmgMul = Math.min(BIG, POW(TUNE.kShop, p.lv.power));
     }
     if (p.jv === 3) {
-      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 5 + p.lv.balls; st.dmgMul = Math.min(BIG, Math.pow(TUNE.kShop, p.lv.power));
+      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 5 + p.lv.balls; st.dmgMul = Math.min(BIG, POW(TUNE.kShop, p.lv.power));
       applyCounts(st, p.carry.counts);
       if (p.big) {
         for (var bk in p.carry.br) st.br[bk] = p.carry.br[bk].slice();
         for (var rk in p.carry.rel) st.rel[rk] = p.carry.rel[rk];
-        if (st.rel.might) st.dmgMul = Math.min(BIG, st.dmgMul * Math.pow(1.5, st.rel.might));
+        if (st.rel.might) st.dmgMul = Math.min(BIG, st.dmgMul * POW(1.5, st.rel.might));
         if (st.rel.heart) { st.maxHearts += st.rel.heart; st.hearts = st.maxHearts; }
       }
       if (p.carry.hearts > st.maxHearts || p.carry.balls < st.balls) return null;
@@ -842,11 +970,11 @@ details.card summary::-webkit-details-marker { display: none; }
     return (TUNE.hp0 + (st.stage - 1) * TUNE.hpS + turnIdx * TUNE.hpT) * (1 + TUNE.hpW * wi) * (1 + TUNE.star * (st.star | 0));
   }
   var BIG = 1e300, SCORE_TOP = 9e20;   // the largest numbers a share code and a computer can carry
-  function bigGrow(st) { return tb(st, 'Hp') * (st.stageNo ? Math.pow(tb(st, 'Pow'), st.stageNo - 1) : 1); }
-  function kGrow(n) { return Math.pow(1 + TUNE.kGrow * (n - 1), TUNE.kExp) * Math.pow(TUNE.kPow, n - 1); }
-  function starGrow(s) { return Math.pow(1 + TUNE.gStar * (s || 0), TUNE.gExp); }
-  function journeyGrow(n) { return Math.pow(1 + TUNE.jGrow * (n - 1), TUNE.jExp); }
-  function chainGrow(n) { return Math.pow(1 + TUNE.cGrow * (n - 1), TUNE.cExp); }
+  function bigGrow(st) { return tb(st, 'Hp') * (st.stageNo ? POW(tb(st, 'Pow'), st.stageNo - 1) : 1); }
+  function kGrow(n) { return POW(1 + TUNE.kGrow * (n - 1), TUNE.kExp) * POW(TUNE.kPow, n - 1); }
+  function starGrow(s) { return POW(1 + TUNE.gStar * (s || 0), TUNE.gExp); }
+  function journeyGrow(n) { return POW(1 + TUNE.jGrow * (n - 1), TUNE.jExp); }
+  function chainGrow(n) { return POW(1 + TUNE.cGrow * (n - 1), TUNE.cExp); }
   function pick(st, mix) {
     var tot = 0, k; for (k in mix) tot += mix[k];
     var r = rand(st, 'rs') * tot;
@@ -880,7 +1008,7 @@ details.card summary::-webkit-details-marker { display: none; }
     for (var i = 0; i < COLS; i++) cols.push(i);
     for (i = cols.length - 1; i > 0; i--) { var j = ri(st, 'rs', i + 1), t = cols[i]; cols[i] = cols[j]; cols[j] = t; }
     var g = rand(st, 'rs'), gaps = g < 0.3 ? 0 : g < 0.8 ? 1 : 2;
-    if (st.big === 2) gaps = ri(st, 'rs', TUNE.wGaps + 1);
+    if (st.big === 2) gaps = ri(st, 'rs', tb(st, 'Gaps') + 1);
     var base = rowHp(st, Math.min(st.turn, 9));
     for (i = gaps; i < COLS; i++) {
       var c = cols[i]; if (occupied(st, c, row)) continue;
@@ -890,7 +1018,7 @@ details.card summary::-webkit-details-marker { display: none; }
     for (i = 0; i < gaps; i++) {
       if (occupied(st, cols[i], row)) continue;
       var o = rand(st, 'rs');
-      if (o < (st.big === 2 ? TUNE.wOrb : TUNE.kOrb) + (st.lucky ? (st.big === 2 ? 0.05 : 0.2) : 0)) addEnt(st, 'ball', cols[i], row, 0);
+      if (o < (st.big === 2 ? tb(st, 'Orb') : TUNE.kOrb) + (st.lucky ? (st.big === 2 ? 0.05 : 0.2) : 0)) addEnt(st, 'ball', cols[i], row, 0);
       else if (o > 0.93) addEnt(st, 'heart', cols[i], row, 0);
     }
   }
@@ -1010,6 +1138,15 @@ details.card summary::-webkit-details-marker { display: none; }
     var d = AIM[k], bl = st.dense ? ballListW(st) : null, list = bl ? bl.types : ballList(st);
     st.volley = { k: k, dx: d[0], dy: d[1], list: list, wts: bl ? bl.w : null, mult: 1, hits: 0, launched: 0, balls: [], steps: 0, landX: -1, dmg: 0, kills: 0, firstDone: false, sinceLaunch: LAUNCH_GAP };
     st.phase = 'fly'; st.shots++; st.events = [];
+    if (st.det && st.sweep > 0) {
+      st.sweep--; var sw = 0;
+      st.events.push({ k: 'sweep' });
+      for (var i = 0; i < st.ents.length; i++) {
+        var e = st.ents[i]; if (e.dead || FOES[e.t].kind === 'o') continue;
+        damage(st, e, FOES[e.t].boss ? e.max * 0.15 : e.hp + (e.shield || 0), 'sweep'); if (e.dead) sw++;
+      }
+      st.events.push({ k: 'swept', n: sw });
+    }
   }
   function newBall(st, v, type, x, y, dx, dy) {
     var sp = type === 'heavy' ? SPEED * 0.8 : SPEED;
@@ -1061,7 +1198,7 @@ details.card summary::-webkit-details-marker { display: none; }
     if (L) amt = Math.round(amt * lvMul(L));
     var br = L && st.big ? st.br[b.type] : null, bombNow = false;
     if (br) {
-      if (br[0]) amt = Math.min(BIG, amt * Math.pow(2, br[0]));
+      if (br[0]) amt = Math.min(BIG, amt * POW(2, br[0]));
       if (br[2] && (b.hits + 1) % 4 === 0) { amt = Math.min(BIG, amt * (1 + 4 * br[2])); st.events.push({ k: 'crit', id: e.id }); }
     }
     if (e.bombc && !e.blown && FOES[e.t].kind === 'm') { if (e.armed) bombNow = true; else { e.armed = 1; st.events.push({ k: 'arm', id: e.id }); } }
@@ -1101,7 +1238,7 @@ details.card summary::-webkit-details-marker { display: none; }
   function blast(st, e0, amt) {
     var q = [e0]; e0.blown = 1;
     while (q.length) {
-      var e = q.shift(), hit = Math.min(BIG, Math.max(amt * 3, e.max * tb(st, 'Blast')) * (st.rel.boom ? Math.pow(2, st.rel.boom) : 1)), rad = tb(st, 'Rad');
+      var e = q.shift(), hit = Math.min(BIG, Math.max(amt * 3, e.max * tb(st, 'Blast')) * (st.rel.boom ? POW(2, st.rel.boom) : 1)), rad = tb(st, 'Rad');
       hit = hit > 9 ? Math.round(hit) : Math.ceil(hit);
       st.events.push({ k: 'blast', id: e.id });
       if (!e.dead) damage(st, e, e.hp, 'boom');
@@ -1194,7 +1331,7 @@ details.card summary::-webkit-details-marker { display: none; }
   function crumble(st) {
     if (st.big !== 2 || st.spawnLeft > 0 || st.bossDue || st.stage === st.bossAt) return;
     var left = st.ents.filter(function (e) { return !e.dead && FOES[e.t].kind === 'm'; });
-    if (!left.length || left.length > Math.max(3, Math.round((st.waveBricks || 0) * TUNE.wCrumble))) return;
+    if (!left.length || left.length > Math.max(3, Math.round((st.waveBricks || 0) * tb(st, 'Crumble')))) return;
     st.events.push({ k: 'crumble', n: left.length });
     for (var i = 0; i < left.length; i++) damage(st, left[i], left[i].hp + left[i].shield, 'boom');
   }
@@ -1267,10 +1404,13 @@ details.card summary::-webkit-details-marker { display: none; }
       if (!st.bl[u]) st.specials.push(u);
       st.bl[u] = (st.bl[u] || 0) + 1;
       if (st.bl[u] % 5 === 0) st.events.push({ k: 'ballup', id: u, lv: st.bl[u] });
+      // every 25 levels the ball awakens (newest keys): a name of its own and one shot that sweeps the whole board
+      if (st.det && !counted && st.bl[u] % 25 === 0) { st.sweep++; st.awk[u] = st.bl[u] / 25; st.events.push({ k: 'awaken', id: u, lv: st.bl[u] }); }
     }
     else if (UPS[u].ball) { st.specials.push(u); if (st.specials.length > st.balls) st.balls = st.specials.length; }
     synCheck(st);
   }
+  var AWAKE_NAMES = { fire: ['해돋이 불꽃', '불새'], ice: ['서리 왕관', '빙하'], thunder: ['천둥 북', '번개 용'], split: ['거울 쌍둥이', '별무리'], pierce: ['바람 화살', '유성'], heavy: ['산 울림', '대지 망치'] };
   function lvMul(L) { return 1 + 0.5 * ((L || 1) - 1); }
   function ballCopies(L) { return 1 + Math.floor((L || 1) / 5); }
   function ballTier(L) { return Math.floor((L || 1) / 5); }
@@ -1351,7 +1491,7 @@ details.card summary::-webkit-details-marker { display: none; }
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DENU]\d{8}|[PQ]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HW][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DENUVY]\d{8}|[PQR]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWX][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -1380,7 +1520,8 @@ details.card summary::-webkit-details-marker { display: none; }
 
   var api = {
     RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf,
-    BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
+    BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
+    weeklyKey: weeklyKey, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,
@@ -1416,7 +1557,7 @@ details.card summary::-webkit-details-marker { display: none; }
       schema: SCHEMA, runs: 0, best: 0, xp: 0, candy: 0, shop: {},
       killsTotal: 0, cratesTotal: 0, coinsTotal: 0, stagesTotal: 0, bossTotal: 0, shotsTotal: 0,
       world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0, jshop: {},
-      codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, daily: {}, recent: [],
+      codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, daily: {}, weekly: {}, recent: [], hpNums: false, hpMarks: false,
       sound: true, vib: false, motion: true, speed: 1, theme: 'base', tut: false,
       missions: [], missionN: 0, missionsDone: 0, swapReady: true,
       run: null
@@ -1654,6 +1795,11 @@ details.card summary::-webkit-details-marker { display: none; }
           else out.journeyEnd = n;
         }
       }
+    }
+    if (sum.mode === 'weekly' && extra.day) {
+      var wrec = d.weekly[extra.day];
+      if (!wrec || sum.score > wrec.s) { d.weekly[extra.day] = { s: sum.score, c: extra.code || '' }; out.newWeekly = true; }
+      trimKeys(d.weekly, 60);
     }
     if (sum.mode === 'daily' && extra.day) {
       var rec = d.daily[extra.day];
@@ -1895,6 +2041,10 @@ details.card summary::-webkit-details-marker { display: none; }
     g.fillStyle = BALL_COL[type] || '#fff'; circ(g, x, y, r + Math.min(2, tier * 0.5)); g.fill();
     if (type !== 'n') { g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1; g.stroke(); }
     for (var i = 1; i <= Math.min(5, tier); i++) { g.strokeStyle = TIER_COL[i]; g.lineWidth = 1; circ(g, x, y, r + 1 + i * 1.3); g.stroke(); }
+    if (tier >= 5) {                       // awakened (level 25): a thick gold crown ring, and a second white one at level 50
+      g.strokeStyle = '#ffd34d'; g.lineWidth = 1.6; circ(g, x, y, r + 8.5); g.stroke();
+      if (tier >= 10) { g.strokeStyle = '#ffffff'; g.lineWidth = 1; circ(g, x, y, r + 10.5); g.stroke(); }
+    }
   }
   // small picture for a card: an upgrade, a ball type or a monster
   function icon(g, id, size, world) {
@@ -1957,6 +2107,44 @@ details.card summary::-webkit-details-marker { display: none; }
       "{hits}번 맞힘 · 피해 {dmg}": "{hits} hits · {dmg} damage",
       "{n}마리 와르르!": "{n} knocked out!",
       "와르르 무너져요!": "The wall comes tumbling down!",
+      "벽돌 체력 숫자 늘 보기": "Always show brick HP numbers",
+      "색과 함께 줄무늬로 체력 보기 (줄이 많을수록 단단해요)": "Show HP with stripes too (more stripes, tougher brick)",
+      "이번 주 규칙 · 월요일에 바뀌어요": "This week's rule · changes every Monday",
+      "이번 주 최고 {n}": "Best this week {n}",
+      "이번 주 원정": "Weekly run",
+      "이번 주 원정 기록": "Weekly best!",
+      "이번 주 원정 다시": "Weekly run again",
+      "{ball} 각성! {name}": "{ball} awakens! {name}",
+      "다음 한 발이 판 전체를 쓸어요": "Your next shot sweeps the whole board",
+      "{n}개를 한 번에!": "{n} in one sweep!",
+      "봄": "Spring",
+      "여름": "Summer",
+      "가을": "Autumn",
+      "겨울": "Winter",
+      "폭탄 두 배": "Double bombs",
+      "폭탄 칸이 두 배로 깔려요": "Twice as many bomb blocks",
+      "별 잔치": "Star party",
+      "별 칸이 판마다 4개 더 있어요": "4 extra star blocks on every board",
+      "공 구슬 풍년": "Orb harvest",
+      "빈칸에 공 구슬이 세 배로 놓여요": "Three times as many ball orbs in the gaps",
+      "큰 폭발": "Big blasts",
+      "폭탄이 한 칸 더 넓게 터져요": "Bombs blast one block wider",
+      "잘 무너지는 벽": "Crumbly wall",
+      "4분의 1만 남으면 와르르 무너져요": "The wall collapses once only a quarter is left",
+      "틈새 벽": "Gappy wall",
+      "줄마다 빈칸이 더 많아요": "More gaps in every row",
+      "해돋이 불꽃": "Sunrise Flame",
+      "불새": "Phoenix",
+      "서리 왕관": "Frost Crown",
+      "빙하": "Glacier",
+      "천둥 북": "Thunder Drum",
+      "번개 용": "Lightning Dragon",
+      "거울 쌍둥이": "Mirror Twins",
+      "별무리": "Star Swarm",
+      "바람 화살": "Wind Arrow",
+      "유성": "Meteor",
+      "산 울림": "Mountain Echo",
+      "대지 망치": "Earth Hammer",
       "피해 {dmg}": "{dmg} damage",
       "{hits}번 맞힘": "{hits} hits",
       "{n}마리": "{n} down",
@@ -2344,6 +2532,11 @@ details.card summary::-webkit-details-marker { display: none; }
     var cb = $('challengeBox');
     if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>' + esc(T('친구의 도전장')) + '</b><div class="small">' + esc(T('{score}점. 같은 판으로 해 볼까요?', { score: fmt(challenge.score) })) + '</div><button class="ghost" id="btnChallenge">' + esc(T('도전하기')) + '</button>'; }
     else cb.classList.add('hidden');
+    var wk = B.mondayOf(B.dayKey()), wr = B.WEEK_RULES[B.weekRule(wk)], wb = d.weekly[wk];
+    $('weekBox').innerHTML = '<div class="wtxt"><div class="small">' + esc(T('이번 주 규칙 · 월요일에 바뀌어요')) + '</div><div class="wname">' + esc(T(wr.name)) + '</div><div class="small">' + esc(T(wr.text)) +
+      (wb ? ' · ' + esc(T('이번 주 최고 {n}', { n: fmt(wb.s) })) : '') + '</div></div><button class="ghost" id="btnWeek">' + esc(T('이번 주 원정')) + '</button>';
+    var sea = season();
+    $('seasonChip').textContent = sea ? SEASON_ICON[sea] + ' ' + T(SEASON_NAME[sea]) : '';
     var p = window.location.pathname || '';
     $('hubLink').innerHTML = p.indexOf('/games/') >= 0 ? '<a href="../" style="color:inherit">' + esc(T('작은 게임 상자로')) + '</a>' : '';
   }
@@ -2386,10 +2579,10 @@ details.card summary::-webkit-details-marker { display: none; }
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && d.journey.key[0] === 'Q' && B.newGame(d.journey.key)) return d.journey.key;
-    if (d.journey && d.journey.key[0] === 'P' && B.newGame('Q' + d.journey.key.slice(1))) {
-      // a journey from the 10 x 13 field: the same stage, hearts, balls, forks and treasures, now on the brick wall
-      d.journey = { key: 'Q' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
+    if (d.journey && d.journey.key[0] === 'R' && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && 'PQ'.indexOf(d.journey.key[0]) >= 0 && B.newGame('R' + d.journey.key.slice(1))) {
+      // a journey from the 10 x 13 field or the first brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules
+      d.journey = { key: 'R' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
     }
     if (d.journey && 'KJC'.indexOf(d.journey.key[0]) >= 0) {
       // a journey from an older version: carry it onto the big field, same stage, same hearts, balls and picks
@@ -2435,7 +2628,7 @@ details.card summary::-webkit-details-marker { display: none; }
     else h = '♥ ' + fmt(st.hearts) + '<span class="e">/' + fmt(st.maxHearts) + '</span>';
     $('hHearts').innerHTML = h;
     $('hStage').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + ' · ' + T(B.WORLDS[st.world].name) + (st.waves > 1 ? ' ' + st.stage + '/' + st.waves : '')
-      : T(B.WORLDS[st.world].name) + (st.star ? ' ★' + fmt(st.star) : '') + ' ' + st.stage + '/' + st.waves + (st.mode === 'daily' ? ' · ' + T('오늘의 원정') : '');
+      : T(B.WORLDS[st.world].name) + (st.star ? ' ★' + fmt(st.star) : '') + ' ' + st.stage + '/' + st.waves + (st.mode === 'daily' ? ' · ' + T('오늘의 원정') : st.mode === 'weekly' ? ' · ' + T('이번 주 원정') + ': ' + T(B.WEEK_RULES[st.rule].name) : '');
     $('hScore').textContent = fmt(st.score);
     var sp = '';
     if (st.dense) st.specials.forEach(function (u) { sp += ' · ' + T(B.UPS[u].name) + ' Lv ' + fmt(st.bl[u] || 1); });
@@ -2519,6 +2712,10 @@ details.card summary::-webkit-details-marker { display: none; }
         case 'split': break;
         case 'arm': c = centerOf(e.id); floatText(c[0], c[1] - 16, T('한 번 더!'), '#ff9a7a', 1); ring(c[0], c[1], '#ff7a5a'); break;
         case 'blast': c = centerOf(e.id); burst(c[0], c[1], '#ff7a3d', 30, true); ring(c[0], c[1], '#ffb84d'); floatText(c[0], c[1] - 20, T('펑!'), '#ffb84d', 1); A.boom(); vib(20); break;
+        case 'awaken': banner(T('{ball} 각성! {name}', { ball: T(B.UPS[e.id].name), name: awakeName(e.id, e.lv) })); fx.wash = 1; A.boss(); vib(40);
+          toast(T('다음 한 발이 판 전체를 쓸어요'), 2600); break;
+        case 'sweep': fx.wash = 1; fx.sweepY = GG.H; A.boom(); vib(30); break;
+        case 'swept': if (e.n) banner(T('{n}개를 한 번에!', { n: fmt(e.n) })); break;
         case 'crumble': banner(T('와르르 무너져요!')); fx.wash = 1; A.boss(); vib(40); break;
         case 'crit': c = centerOf(e.id); if (fx.texts.length < (WALL() ? 8 : 40)) floatText(c[0], c[1] - 22, T('치명타!'), '#ff6bd6', 1); break;
         case 'branch': toast(T('{ball}: {name}', { ball: T(B.UPS[e.id].name), name: T(B.BRANCHES[e.pick].name) }), 2200); break;
@@ -2593,6 +2790,15 @@ details.card summary::-webkit-details-marker { display: none; }
     for (i = 0; i < orbs.length; i++) { rc = orbs[i][0]; g.fillStyle = orbs[i][1] === 'heart' ? '#ff7aa2' : '#ffffff'; ART.circ(g, rc.x + rc.w / 2, rc.y + rc.h / 2, rc.w / 2 - 0.5); g.fill(); }
     if (shields.length) { g.strokeStyle = 'rgba(120, 200, 255, 0.95)'; g.lineWidth = 1.2; for (i = 0; i < shields.length; i++) { rc = shields[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
     if (danger.length) { g.strokeStyle = 'rgba(255, 110, 110, ' + (0.6 + 0.4 * Math.sin(t * 6)) + ')'; g.lineWidth = 1.2; for (i = 0; i < danger.length; i++) { rc = danger[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
+    if (d.hpMarks) {                          // stripes: one to four thin lines, more lines = tougher, so colour is not needed
+      g.fillStyle = 'rgba(20, 24, 48, 0.55)';
+      for (b = 0; b < 8; b++) { var lines = 1 + (b >> 1); for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; for (var li = 0; li < lines; li++) g.fillRect(rc.x + 1, rc.y + 1.5 + li * 2.2, rc.w - 2, 1); } }
+    }
+    if (d.hpNums) {
+      g.font = 'bold 6.5px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#10142a';
+      for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (e.dead || B.FOES[e.t].kind === 'o' || B.FOES[e.t].boss) continue; rc = entRect(e); g.fillText(tiny(Math.ceil(e.hp)), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5); }
+      g.textBaseline = 'alphabetic';
+    }
     for (i = 0; i < flashes.length; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.9, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
     // while aiming: the brick the shot hits first shows its number
     if (st.phase === 'aim' && aiming && aimK >= 0) {
@@ -2614,6 +2820,35 @@ details.card summary::-webkit-details-marker { display: none; }
     }
   }
   function CELLPX() { return GG.CELL; }
+  function tiny(n) {             // a number that fits a 10 px brick: 999, 1k, 12k, 3m ... then e21 and up
+    if (n < 1000) return String(n);
+    var u = ['k', 'm', 'b', 't'], i = -1;
+    while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
+    if (n < 1000) return Math.floor(n) + u[i];
+    return 'e' + Math.floor(Math.log(n) / Math.LN10 + 3 * (i + 1));
+  }
+  function awakeName(id, lv) {
+    var names = B.AWAKE_NAMES[id] || ['', ''], k = Math.floor(lv / 25);
+    return T(names[Math.min(1, k - 1)]) + (k > 2 ? ' ★' + fmt(k - 2) : '');
+  }
+  // ---- seasons: the hub's season.js (window.GameSeason) when it is there, else the month. Looks only, never the rules,
+  // so share codes stay the same in every season
+  var SEASON_NAME = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' }, SEASON_ICON = { spring: '🌸', summer: '🌊', autumn: '🍁', winter: '❄️' };
+  var SEASON_TINT = { spring: 'rgba(255, 170, 210, 0.06)', summer: 'rgba(90, 200, 255, 0.06)', autumn: 'rgba(255, 150, 60, 0.07)', winter: 'rgba(200, 230, 255, 0.08)' };
+  var seasonCache = null;
+  function season() {
+    if (seasonCache && seasonCache.at === frame >> 8) return seasonCache.v;
+    var v = null;
+    try {
+      var gs = window.GameSeason, x = gs && typeof gs.current === 'function' ? gs.current() : gs;
+      if (x && typeof x === 'object') x = x.id || x.season || x.key || x.name;
+      x = String(x || '').toLowerCase();
+      var map = { spring: 'spring', '봄': 'spring', summer: 'summer', '여름': 'summer', autumn: 'autumn', fall: 'autumn', '가을': 'autumn', winter: 'winter', '겨울': 'winter' };
+      for (var k in map) if (x.indexOf(k) >= 0) { v = map[k]; break; }
+    } catch (e) { v = null; }
+    if (!v) { var m = new Date().getMonth() + 1; v = m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; }
+    seasonCache = { at: frame >> 8, v: v }; return v;
+  }
 
   function draw(dt) {
     if (!g || !st) return;
@@ -2622,6 +2857,7 @@ details.card summary::-webkit-details-marker { display: none; }
     // arena
     g.fillStyle = getVar('--arena', '#1b2342'); g.fillRect(0, 0, GG.W, GG.H);
     if (LAND_TINT[st.world]) { g.fillStyle = LAND_TINT[st.world]; g.fillRect(0, 0, GG.W, GG.H); }
+    var sea0 = season(); if (sea0) { g.fillStyle = SEASON_TINT[sea0]; g.fillRect(0, 0, GG.W, GG.H); }
     g.fillStyle = getVar('--arena2', '#222c52');
     if (!WALL()) for (var r = 0; r < GG.ROWS; r++) for (var c = 0; c < GG.COLS; c++) if ((r + c) % 2 === 0) g.fillRect(c * CELL, r * CELL, CELL, CELL);
     // the line monsters must not cross
@@ -2710,6 +2946,7 @@ details.card summary::-webkit-details-marker { display: none; }
     for (var w = 0; w < fx.texts.length; w++) { var tx = fx.texts[w]; g.globalAlpha = Math.max(0, Math.min(1, tx.life * 1.5)); label(tx.t, tx.x, tx.y, tx.big ? 15 : 12, tx.c); }
     g.globalAlpha = 1;
     if (fx.wash > 0) { g.fillStyle = 'rgba(255, 244, 214, ' + (fx.wash * 0.35) + ')'; g.fillRect(0, 0, GG.W, GG.H); }
+    if (fx.sweepY > 0) { g.fillStyle = 'rgba(255, 225, 120, 0.55)'; g.fillRect(0, fx.sweepY - 10, GG.W, 10); g.fillStyle = 'rgba(255, 255, 255, 0.8)'; g.fillRect(0, fx.sweepY - 3, GG.W, 3); }
     if (fx.banner) {
       g.globalAlpha = Math.max(0, Math.min(1, fx.banner.life));
       g.fillStyle = 'rgba(10, 14, 30, 0.6)'; g.fillRect(0, GG.H / 2 - 26, GG.W, 52);
@@ -2790,6 +3027,7 @@ details.card summary::-webkit-details-marker { display: none; }
       if (fx.meter && st.phase !== 'fly') { fx.meter.life -= 0.014; if (fx.meter.life <= 0) fx.meter = null; }
       if (fx.hurt > 0) fx.hurt = Math.max(0, fx.hurt - 0.02);
       if (fx.wash > 0) fx.wash = Math.max(0, fx.wash - 0.03);
+      if (fx.sweepY > 0) fx.sweepY = Math.max(0, fx.sweepY - 14);
       if (fx.banner) { fx.banner.life -= 0.016; if (fx.banner.life <= 0) fx.banner = null; }
       draw();
     }
@@ -2909,6 +3147,8 @@ details.card summary::-webkit-details-marker { display: none; }
     lastOut = st;
     var sum = B.summary(st), code = B.shareCode(st);
     var out = S.recordRun(d, sum, { day: st.day, code: code, journey: !!st.journeyRun });
+    // after the first finished game, ask the browser to keep this save even when space runs low (no prompt in most browsers)
+    try { if (navigator.storage && navigator.storage.persist && !window.__bbPersist) { window.__bbPersist = 1; navigator.storage.persist().catch(function () {}); } } catch (e) { /* older browsers */ }
     var jr = st.chain && st.journeyRun;
     save(); A.end();
     var sn = { n: fmt(st.stageNo) };
@@ -2920,7 +3160,7 @@ details.card summary::-webkit-details-marker { display: none; }
     var stars = '';
     if (st.stageNo && st.cause === 'clear') { for (var si2 = 1; si2 <= 3; si2++) stars += si2 <= st.stars ? '★' : '<span class="e">★</span>'; }
     $('resBadge').innerHTML = stars ? '<div class="resStars">' + stars + '</div>' : '';
-    if (!stars) $('resBadge').textContent = out.newWorld ? T('새 땅이 열렸어요: {name}', { name: T(B.WORLDS[out.newWorld].name) }) : out.newStar ? T('{name} ★{n}이 열렸어요', { name: T(B.WORLDS[st.world].name), n: fmt(out.newStar) }) : out.newBest ? T('최고 기록!') : out.newDaily ? T('오늘의 원정 기록') : '';
+    if (!stars) $('resBadge').textContent = out.newWorld ? T('새 땅이 열렸어요: {name}', { name: T(B.WORLDS[out.newWorld].name) }) : out.newStar ? T('{name} ★{n}이 열렸어요', { name: T(B.WORLDS[st.world].name), n: fmt(out.newStar) }) : out.newBest ? T('최고 기록!') : out.newDaily ? T('오늘의 원정 기록') : out.newWeekly ? T('이번 주 원정 기록') : '';
     var canUp = S.JTRACK_IDS.filter(function (id) { return d.candy >= S.jCost(d, id); }).length;
     var why = jr && st.cause !== 'clear' ? T('다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.') + (out.journeyBest ? '' : ' ' + T('이번 기록 스테이지 {n}, 최고 {best}.', { n: fmt(st.stageNo - 1), best: fmt(d.journeyBest) })) + (canUp ? ' ' + T('지금 사탕으로 상점에서 강화할 수 있어요.') : '')
       : jr && st.stageNo === B.STAGE_COUNT ? T('별나라 두목까지 넘었어요! 81부터는 끝없는 길이에요. 땅이 다시 돌고 몬스터가 더 세져요.')
@@ -2945,7 +3185,7 @@ details.card summary::-webkit-details-marker { display: none; }
     $('btnShare').classList.toggle('hidden', !code);
     $('shareMsg').textContent = '';
     var hasNext = st.stageNo && st.cause === 'clear' && (st.chain ? !!sum.next : st.stageNo < B.STAGE_COUNT);
-    $('btnAgain').textContent = jr ? (hasNext ? T('다음 스테이지 {n}', { n: fmt(st.stageNo + 1) }) : T('스테이지 1부터 다시')) : st.mode === 'daily' ? T('오늘의 원정 다시') : st.stageNo ? T('스테이지 도전 {n}', { n: fmt(S.journeyStage(d)) }) : T('다시 떠나기');
+    $('btnAgain').textContent = jr ? (hasNext ? T('다음 스테이지 {n}', { n: fmt(st.stageNo + 1) }) : T('스테이지 1부터 다시')) : st.mode === 'daily' ? T('오늘의 원정 다시') : st.mode === 'weekly' ? T('이번 주 원정 다시') : st.stageNo ? T('스테이지 도전 {n}', { n: fmt(S.journeyStage(d)) }) : T('다시 떠나기');
     $('btnRetry').classList.toggle('hidden', !hasNext || !!st.chain);
     show('result');
     // ads only at a break, never during play; GameAds itself skips the first minutes and keeps 3 minutes between breaks
@@ -3035,7 +3275,7 @@ details.card summary::-webkit-details-marker { display: none; }
     paintIcons($('codex'));
   }
   function renderSettings() {
-    $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion;
+    $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setHpMarks').checked = !!d.hpMarks;
     $('langKo').classList.toggle('sel', L.lang() === 'ko'); $('langEn').classList.toggle('sel', L.lang() === 'en');
   }
   function setLang(l) { L.set(l); L.applyDom(document); renderSettings(); }
@@ -3049,7 +3289,7 @@ details.card summary::-webkit-details-marker { display: none; }
       if (v.ok) challenge = { key: v.key, score: v.score, world: v.world, code: code };
       else toast(T('도전장 코드가 맞지 않아요'));
     }
-    return h === '#daily' ? 'daily' : null;
+    return h === '#daily' ? 'daily' : h === '#weekly' ? 'weekly' : null;
   }
 
   // ---------------------------------------------------------------- wiring
@@ -3080,7 +3320,7 @@ details.card summary::-webkit-details-marker { display: none; }
   on('btnAgain', function () {
     if (st && st.chain && st.journeyRun) { startJourney(); return; }
     if (st && st.stageNo) { startJourney(); return; }     // an old single-stage save leads into the journey
-    if (st && st.mode === 'daily') start(st.key); else if (challenge && st && st.key === challenge.key) start(st.key); else startFree(); });
+    if (st && (st.mode === 'daily' || st.mode === 'weekly')) start(st.key); else if (challenge && st && st.key === challenge.key) start(st.key); else startFree(); });
   on('btnMenu', function () { st = null; show('title'); });
   on('btnTutOk', function () { show(st ? 'play' : 'title'); });
   on('btnTut', function () { show('tut'); });
@@ -3118,9 +3358,9 @@ details.card summary::-webkit-details-marker { display: none; }
     };
     r.readAsText(f);
   });
-  ['setSound', 'setVib', 'setMotion'].forEach(function (id) {
+  ['setSound', 'setVib', 'setMotion', 'setHpNums', 'setHpMarks'].forEach(function (id) {
     var e = $(id); if (!e) return;
-    e.addEventListener('change', function () { d.sound = $('setSound').checked; d.vib = $('setVib').checked; d.motion = $('setMotion').checked; save(); applySettings(); });
+    e.addEventListener('change', function () { d.sound = $('setSound').checked; d.vib = $('setVib').checked; d.motion = $('setMotion').checked; d.hpNums = $('setHpNums').checked; d.hpMarks = $('setHpMarks').checked; save(); applySettings(); });
   });
   // clicks inside lists
   document.addEventListener('click', function (ev) {
@@ -3133,7 +3373,8 @@ details.card summary::-webkit-details-marker { display: none; }
     b = t.closest('[data-star]'); if (b) { var ps = b.getAttribute('data-star').split(':'); if (S.worldOpen(d, ps[0])) { d.world = ps[0]; d.starSel[ps[0]] = +ps[1]; save(); renderMap(); } return; }
     b = t.closest('[data-theme]'); if (b) { var th = b.getAttribute('data-theme'); if (S.unlocked(d, th, 'theme')) { d.theme = th; save(); applySettings(); renderMap(); } return; }
     b = t.closest('[data-jbuy]'); if (b) { var jid = b.getAttribute('data-jbuy'); if (S.jBuy(d, jid)) { save(); renderShop(); toast(T(S.JTRACKS[jid].name) + ' Lv ' + fmt(d.jshop[jid]) + '!'); } return; }
-    b = t.closest('#btnChallenge'); if (b && challenge) { start(challenge.key); }
+    b = t.closest('#btnChallenge'); if (b && challenge) { start(challenge.key); return; }
+    b = t.closest('#btnWeek'); if (b) { A.unlock(); start(B.weeklyKey(B.dayKey())); }
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden && st && !st.over && $('play').classList.contains('on')) { paused = true; persist(); show('pause'); } });
   window.addEventListener && window.addEventListener('resize', function () { if (st) sizeArena(); });
@@ -3145,6 +3386,7 @@ details.card summary::-webkit-details-marker { display: none; }
   var go = readHash();
   show('title');
   if (go === 'daily') start(B.dailyKey(B.dayKey()));
+  else if (go === 'weekly') start(B.weeklyKey(B.dayKey()));
   if (window.requestAnimationFrame) window.requestAnimationFrame(tick);
 
   window.BBUI = {

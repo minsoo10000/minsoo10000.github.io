@@ -11,6 +11,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141a22'/%3E%3Cpath d='M32 12C40 24 46 30 44 40a12 12 0 0 1-24 0c-1-7 4-12 7-18 1 5 3 7 5 8 1-6-1-11 0-18z' fill='%23ff8a3c'/%3E%3Cpath d='M32 30c4 5 6 8 5 12a5 5 0 0 1-10 0c0-4 3-6 5-12z' fill='%23fff0a0'/%3E%3C/svg%3E">
 <style>/*CSS*/</style>
 <script src="../ads-config.js"></script>
+<!-- the game box's shared season (optional: when the file is missing the month decides) -->
+<script src="../season.js"></script>
 </head>
 <body>
 <div id="app">
@@ -45,6 +47,7 @@
     <h1 class="logo" data-i18n="title">모닥불 지킴이</h1>
     <p class="tag" data-i18n="tag">불은 지키고, 싸움은 기술이 알아서</p>
     <button class="play" id="btnPlay"><span id="playMain">시작</span><small id="playSub"></small></button>
+    <div class="weekCard" id="weekCard" aria-live="polite"></div>
     <div class="icons">
       <button class="rico" id="btnCamp"><span>⛺</span><em data-i18n="ic.camp">야영지</em><i id="campDot" class="dot hidden"></i></button>
       <button class="rico" id="btnCodex"><span>📖</span><em data-i18n="ic.codex">도감</em></button>
@@ -73,6 +76,7 @@
     <div id="field">
       <canvas id="cv"></canvas>
       <div id="banner" class="banner"></div>
+      <div id="evoMoment" class="evoMoment" aria-live="polite"></div>
     </div>
     <div class="hud">
       <div class="hudRow">
@@ -97,6 +101,7 @@
     <h2 id="offerTitle"></h2>
     <p class="small" id="offerSub"></p>
     <div id="offerCards"></div>
+    <p class="small lockHint" id="offerLockHint"></p>
     <div id="chestBox" class="chestBox hidden"></div>
     <button class="big hidden" id="btnChestTake" data-i18n="offer.chestTake">받기</button>
     <div class="row2" id="offerTools">
@@ -142,7 +147,7 @@
 
   <section id="codex" class="overlay">
     <h2 data-i18n="codex.title">도감</h2>
-    <div class="tabs" id="codexTabs"><button data-tab="sk" class="on" data-i18n="codex.sk">기술</button><button data-tab="syn" data-i18n="codex.syn">짝 효과</button><button data-tab="rel" data-i18n="codex.rel">유물</button><button data-tab="foe" data-i18n="codex.foe">적</button></div>
+    <div class="tabs" id="codexTabs"><button data-tab="sk" class="on" data-i18n="codex.sk">기술</button><button data-tab="syn" data-i18n="codex.syn">짝 효과</button><button data-tab="evo" data-i18n="codex.evoTab">진화</button><button data-tab="rel" data-i18n="codex.rel">유물</button><button data-tab="foe" data-i18n="codex.foe">적</button></div>
     <div id="codexBody" class="list"></div>
     <button class="big" id="btnCodexClose" data-i18n="close">닫기</button>
   </section>

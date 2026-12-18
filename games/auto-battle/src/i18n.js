@@ -128,6 +128,8 @@
     'wave.n': ['웨이브 {a}', 'Wave {a}'],
     'wave.elite': ['빛나는 강한 적이 섞여 와요', 'Glowing tough foes are mixed in'],
     'syn.toast': ['짝 효과: {a} · {b}', 'Combo: {a} · {b}'],
+    'syn.upW': ['{a} → {b}', '{a} → {b}'], 'syn.upSub': ['무기 업그레이드! Lv {c} → Lv 1, 힘은 그대로 · {a}', 'Weapon upgraded! Lv {c} → Lv 1, same strength · {a}'],
+    'evo.lv': ['Lv {a} → Lv 1 · 힘은 그대로, 피해 2배', 'Lv {a} → Lv 1 · same strength, double damage'],
     'revive': ['모닥불이 다시 타올랐어요', 'The fire flared back up'],
     'revive.sub': ['한 번 더 지킬 수 있어요', 'You get one more go'],
     'chest.drop': ['보물 상자! 웨이브가 끝나면 열어요', 'A treasure chest! It opens after the wave'],
@@ -176,6 +178,27 @@
     'rw.G': ['금화 +{a}', '+{a} gold'],
     'rw.H': ['모닥불 30% 회복', 'Fire heals 30%'],
     'evolve.banner': ['진화!', 'Evolved!'],
+    'evo.first': ['처음 만난 진화예요 · 도감에 오늘 날짜로 남아요', 'Your first time · the book keeps today\'s date'],
+    'evo.since': ['처음 만난 날: {a}', 'First seen: {a}'],
+    'week.title': ['이번 주 규칙 · {a}', 'This week · {a}'],
+    'week.n.gold': ['황금 주', 'Golden Week'], 'week.d.gold': ['금화 +50%', 'Gold +50%'],
+    'week.n.wise': ['배움의 주', 'Week of Learning'], 'week.d.wise': ['경험치 +20%', 'XP +20%'],
+    'week.n.swarm': ['무리의 주', 'Swarm Week'], 'week.d.swarm': ['적이 30% 많지만 25% 약해요', '30% more foes, each 25% weaker'],
+    'week.n.spark': ['불꽃의 주', 'Spark Week'], 'week.d.spark': ['폭발 대기 -30%, 폭발 범위 +20%', 'Burst cooldown -30%, burst reach +20%'],
+    'week.n.lucky': ['행운의 주', 'Lucky Week'], 'week.d.lucky': ['치명타 +5%, 작은 상자도 보상 2개 이상', 'Crit +5%, small chests give at least 2'],
+    'week.n.giant': ['거인의 주', 'Giant Week'], 'week.d.giant': ['적이 30% 적지만 35% 단단해요. 대신 하나하나 경험치·금화 +40%', '30% fewer foes, 35% tougher, each worth 40% more XP and gold'],
+    'week.left': ['새 여정에 적용돼요 · {a}일 뒤 월요일에 바뀌어요', 'Applies to new journeys · changes Monday, in {a} days'],
+    'week.journeyOld': ['지금 여정은 시작할 때 규칙({a})으로 이어가요', 'Your current journey keeps the rule it started with ({a})'],
+    'week.journeyNone': ['지금 여정은 규칙 없이 이어가요. 새 여정부터 적용돼요', 'Your current journey has no rule; the next one will'],
+    'season.spring': ['봄 · 꽃잎이 날려요', 'Spring · petals in the air'], 'season.summer': ['여름 · 반딧불이가 떠요', 'Summer · fireflies out'],
+    'season.autumn': ['가을 · 낙엽이 져요', 'Autumn · falling leaves'], 'season.winter': ['겨울 · 눈송이가 내려요', 'Winter · snowflakes'],
+    'offer.lock': ['이 기술 잠그기', 'Lock this skill'], 'offer.unlock': ['잠금 풀기', 'Unlock'],
+    'offer.lockHint': ['🔓를 누르면 그 기술이 다음 선택에도 남아요 (다시 뽑기를 해도)', 'Tap 🔓 to keep a skill for the next pick (rerolls too)'],
+    'offer.lockOn': ['{a} 잠금: 가져갈 때까지 계속 나와요', '{a} locked: it stays until you take it'],
+    'codex.evoTab': ['진화', 'Evolved'],
+    'codex.evoCount': ['진화 {a}/{b} · 처음 만난 날이 남아요', 'Evolutions {a}/{b} · each keeps the day you first saw it'],
+    'codex.evoGot': ['{a}에서 · {b}', 'from {a} · {b}'], 'codex.evoDayUnknown': ['날짜 모름', 'date unknown'],
+    'codex.evoHow': ['{a} Lv {b} + {c}과 짝 효과, 상자에서', '{a} Lv {b} + its combo with {c}, from a chest'],
     'build.syn': ['짝 효과: {a}', 'Combos: {a}'], 'build.rel': ['유물: {a}', 'Relics: {a}'],
     'build.line': ['모닥불 {a}/{b} · 다시 뽑기 {c} · 다시 타오르기 {d}', 'Fire {a}/{b} · rerolls {c} · revives {d}'],
     'build.evo': ['진화', 'evolved'],
@@ -225,7 +248,7 @@
     'codex.sk': ['기술', 'Skills'], 'codex.syn': ['짝 효과', 'Combos'], 'codex.rel': ['유물', 'Relics'], 'codex.foe': ['적', 'Foes'],
     'codex.w': ['공격', 'attack'], 'codex.p': ['강화', 'boost'],
     'codex.synNeed': ['{a} + {b} (둘 다 Lv {c})', '{a} + {b} (both Lv {c})'],
-    'codex.evo': ['진화: {a} (Lv {b} + 짝 효과, 상자에서)', 'Evolves into {a} (Lv {b} + its combo, from a chest)'],
+    'codex.evo': ['진화: {a} (짝 효과를 켜고 모두 합쳐 {b}레벨 이상 키우면 상자에서)', 'Evolves into {a} (with its combo on and {b}+ levels in all, from a chest)'],
     'codex.relHidden': ['강한 적과 보스가 남긴 보물 상자에서 나와요', 'Found in chests from tough foes and bosses'],
     'codex.boss': ['보스', 'boss'], 'codex.unseen': ['아직 만나지 않았어요', 'Not met yet'],
     'set.title': ['설정', 'Settings'],
@@ -344,12 +367,20 @@
     return t(S['skill.over.' + id] ? 'skill.over.' + id : 'skill.over.other');
   }
   // the name a weapon goes by (its evolved name once evolved)
-  function skName(st, id) { return st && st.evo && st.evo[id] ? nm.evo(id) : nm.sk(id); }
+  // the name a weapon goes by now: its evolved name once evolved; otherwise, once a combo that leads with it is on, the combo's
+  // name (가시 덫 + 서리 고리 -> 서리 가시), so the weapon reads as upgraded. Its level carries on; the partner keeps its own name.
+  function comboOf(st, id) {
+    if (!st || !st.syn || !EK.SK[id] || EK.SK[id].kind !== 'w') return '';
+    var ks = Object.keys(st.syn), out = '';
+    for (var i = 0; i < ks.length; i++) { var s = EK.SYN.filter(function (x) { return x.id === ks[i]; })[0]; if (s && s.a === id) out = s.id; }
+    return out;
+  }
+  function skName(st, id) { if (st && st.evo && st.evo[id]) return nm.evo(id); var c = comboOf(st, id); return c ? nm.syn(c) : nm.sk(id); }
   // stage names: "숲 가장자리 1-3" / "Forest Edge 1-3"; past 40 "끝없는 길 5" / "Endless Road 5"
   function stageShort(no) { var i = EK.stageInfo(no); return i.endless ? t('map.endless', { a: no - EK.NSTAGES }) : i.ch + '-' + i.idx; }
   function stageName(no) { var i = EK.stageInfo(no); return (i.endless ? stageShort(no) + ' · ' + nm.place(i.ch) : nm.place(i.ch) + ' ' + stageShort(no)) + (i.boss ? t('stage.boss') : ''); }
 
-  var api = { LANG_KEY: LANG_KEY, LANGS: LANGS, S: S, EN: EN, init: init, set: set, detect: detect, get lang() { return lang; }, t: t, num: num, nm: nm, skillDesc: skillDesc, skName: skName, stageShort: stageShort, stageName: stageName };
+  var api = { LANG_KEY: LANG_KEY, LANGS: LANGS, S: S, EN: EN, init: init, set: set, detect: detect, get lang() { return lang; }, t: t, num: num, nm: nm, skillDesc: skillDesc, skName: skName, comboOf: comboOf, stageShort: stageShort, stageName: stageName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EKL = api;
 })(typeof window !== 'undefined' ? window : this);

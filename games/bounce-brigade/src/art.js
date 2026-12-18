@@ -128,6 +128,10 @@
     g.fillStyle = BALL_COL[type] || '#fff'; circ(g, x, y, r + Math.min(2, tier * 0.5)); g.fill();
     if (type !== 'n') { g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1; g.stroke(); }
     for (var i = 1; i <= Math.min(5, tier); i++) { g.strokeStyle = TIER_COL[i]; g.lineWidth = 1; circ(g, x, y, r + 1 + i * 1.3); g.stroke(); }
+    if (tier >= 5) {                       // awakened (level 25): a thick gold crown ring, and a second white one at level 50
+      g.strokeStyle = '#ffd34d'; g.lineWidth = 1.6; circ(g, x, y, r + 8.5); g.stroke();
+      if (tier >= 10) { g.strokeStyle = '#ffffff'; g.lineWidth = 1; circ(g, x, y, r + 10.5); g.stroke(); }
+    }
   }
   // small picture for a card: an upgrade, a ball type or a monster
   function icon(g, id, size, world) {

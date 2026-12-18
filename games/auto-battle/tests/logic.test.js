@@ -397,5 +397,109 @@ test('ads: off by default; when on, never during play, never in the first 3 minu
   ok(/GA\.setPlaying\(true\)/.test(ui), 'the game says when play starts');
   (ui.match(/breakAt\('([a-z]+)'/g) || []).forEach(m => ok(/'(death|next|result)'/.test(m), m));
 });
+
+// ---------------------------------------------------------------- weekly rules, lock, evolution book, golden runs
+test('weekly rules: Monday to Sunday share one rule, the six rules take turns, the date alone decides', () => {
+  const mon = T.weekRule(20261214), fri = T.weekRule(20261218), sun = T.weekRule(20261220), next = T.weekRule(20261221);
+  eq([mon.id, fri.id, sun.id], [mon.id, mon.id, mon.id]); ok(next.id !== mon.id, 'Monday brings the next rule');
+  eq([mon.daysLeft, fri.daysLeft, sun.daysLeft, next.daysLeft], [7, 3, 1, 7]);
+  const ids = []; for (let w = 0; w < 6; w++) { const dt = new Date(Date.UTC(2026, 11, 14 + 7 * w)); ids.push(T.weekRule(dt.getUTCFullYear() * 10000 + (dt.getUTCMonth() + 1) * 100 + dt.getUTCDate()).id); }
+  eq(ids.slice().sort(), [1, 2, 3, 4, 5, 6]);
+  eq(T.weekRule(20270104).id, T.weekRule(20270110).id, 'across the new year'); ok(T.weekRule(20261231).week === T.weekRule(20270103).week, 'one week across the year end');
+  ok(!T.weekRule(20261332) && !T.weekRule(0), 'a bad date has no rule');
+  eq(T.WEEKLY.slice(1).map(w => w.id), ['gold', 'wise', 'swarm', 'spark', 'lucky', 'giant']);
+});
+test('weekly rules go in the run key: .w1-.w6, old keys mean no rule, codes with a rule verify', () => {
+  eq(T.freeKey(5, 2, 0, 'k', { h: 1 }, 4), 'F5.s2h0.k.h1.w4'); eq(T.freeKey(5, 2, 0, 'k', {}, 0), 'F5.s2h0.k.-'); eq(T.freeKey(5, 2, 0, 'k', {}, 9), 'F5.s2h0.k.-');
+  eq(T.parseKey('F5.s2h0.k.h1.w4').week, 4); eq(T.parseKey('F5.s2h0.k.-').week, 0);
+  ['F5.s2h0.k.-.w0', 'F5.s2h0.k.-.w7', 'F5.s2h0.k.-.w', 'F5.s2h0.k.-.w44', 'F5.s2h0.k.-w4'].forEach(k => ok(!T.parseKey(k), k));
+  eq(T.newRun('D20261218').week, 0, 'the daily run has no weekly rule');
+  const a = B.play('F77.s2h0.k.-.w5', {}); const v = T.verify(T.shareCode(a)); ok(v.ok, 'a week run verifies: ' + v.why); eq(v.key, 'F77.s2h0.k.-.w5');
+});
+test('each weekly rule does what its card says', () => {
+  const base = T.newRun('F9.s3h0.k.h2'), w = id => T.newRun('F9.s3h0.k.h2.w' + id);
+  ok(Math.abs(w(1).m.gold - base.m.gold * 1.5) < 1e-9, 'gold +50%'); ok(Math.abs(w(2).m.xp - base.m.xp * 1.2) < 1e-9, 'xp +20%');
+  ok(Math.abs(w(3).hpMul - base.hpMul * 0.75) < 1e-9, 'swarm: weaker'); ok(Math.abs(w(6).hpMul - base.hpMul * 1.35) < 1e-9, 'giant: tougher');
+  ok(Math.abs(w(6).m.xp - base.m.xp * 1.4) < 1e-9 && Math.abs(w(6).m.gold - base.m.gold * 1.4) < 1e-9, 'giant: worth more');
+  ok(w(4).m.flareCd < base.m.flareCd && Math.abs(T.burstR(w(4)) - T.burstR(base) * 1.2) < 1e-9, 'spark: quicker, wider burst');
+  ok(Math.abs(w(5).m.crit - base.m.crit - 0.05) < 1e-9, 'lucky: crit +5%');
+  // wave sizes: count every foe the first two waves bring
+  const foes = k => { const st = T.newRun(k); const seen = new Set(); let g = 0; while (!st.over && st.wave <= 2 && g++ < 60000) { if (st.phase === 'offer') T.pick(st, 0); else { T.step(st); st.enemies.forEach(e => seen.add(e.id)); st.hp = st.maxHp; } } return seen.size; };
+  const n0 = foes('F9.s3h0.k.h2'), n3 = foes('F9.s3h0.k.h2.w3'), n6 = foes('F9.s3h0.k.h2.w6');
+  ok(n3 > n0 * 1.15 && n6 < n0 * 0.85, 'swarm brings more foes, giant fewer: ' + [n0, n3, n6]);
+  const lucky = T.newRun('F9.s3h0.k.h2.w5'); let small = 99; for (let i = 0; i < 40; i++) small = Math.min(small, T.rollChest(lucky, false).length); ok(small >= 2, 'lucky: small chests give 2 or more');
+});
+test('weekly rules keep the first journey in the same band (fresh keeper, 8 seeds each)', () => {
+  for (let w = 0; w <= 6; w++) { const r = []; for (let s = 1; s <= 8; s++) r.push(B.journey(s, '-', { week: w }).reach); r.sort((a, b) => a - b); ok(r[4] >= 9 && r[4] <= 15, 'week ' + w + ' median ' + r[4] + ' (' + r + ')'); }
+});
+test('a journey keeps the rule it started with; saves clamp a bad rule', () => {
+  const d = S.defaults(); S.startJourney(d, 'k', 4); eq(d.journey.week, 4); eq(S.journeyNext(d).week, 4);
+  const a = B.play(T.freeKey(3, 1, 0, 'k', d.journey.camp, 4), {}); ok(a.won, 'stage 1 won'); S.recordRun(d, T.summary(a)); eq([d.journey.stage, d.journey.week], [2, 4]);
+  const e = S.defaults(); eq(S.journeyNext(e, 2).week, 2, 'no journey yet: this week'); S.startJourney(e, 'k', 9); eq(e.journey.week, 0);
+  const m = S.migrate(JSON.parse(JSON.stringify(Object.assign(S.defaults(), { journey: { hero: 'k', stage: 1, carry: null, at: 1, camp: {}, week: 'x' } })))); eq(m.journey.week, 0);
+});
+test('lock: a locked skill stays first through rerolls and later offers until taken; logs replay the same', () => {
+  let st = T.newRun('F21.s1h0.k.-'), g = 0, done = false;
+  while (!st.over && !done && g++ < 200000) {
+    if (st.phase !== 'offer') { T.step(st); continue; }
+    if (st.offer.kind !== 'skill' || st.offer.ch.length < 2 || !T.SK[st.offer.ch[1]] || st.rerolls < 1) { T.pick(st, 0); continue; }
+    const id = st.offer.ch[1];
+    ok(!T.input(st, 'k9') && !T.input(st, 'k01') && !T.input(st, 'kx'), 'bad lock inputs are refused');
+    ok(T.lock(st, 1), 'lock'); eq([st.lock, st.offer.ch[0]], [id, id]);
+    ok(T.reroll(st)); eq(st.offer.ch[0], id, 'stays through a reroll');
+    // take something else: the lock waits for the next skill offer
+    const other = st.offer.ch.findIndex(c => c !== id); T.pick(st, other); eq(st.lock, id);
+    runTo(st, s => s.phase === 'offer' && s.offer.kind === 'skill');
+    if (!st.over) { eq(st.offer.ch[0], id, 'still first in the next offer'); T.pick(st, 0); eq(st.lock, '', 'taking it clears the lock'); }
+    done = true;
+  }
+  ok(done, 'found an offer to lock');
+  runTo(st, () => false);
+  const r = T.replay(st.key, st.log); ok(!r.bad && r.st.over); eq([r.st.score, r.st.t, r.st.kills], [st.score, st.t, st.kills]);
+  ok(st.log.some(x => /^k\d$/.test(x)), 'the lock is in the log'); ok(T.verify(T.shareCode(st)).ok, 'and the share code verifies');
+  const c = T.newRun('F21.s1h0.k.-'); c.phase = 'offer'; c.offer = { kind: 'relic', ch: ['shell', 'crown', 'boots'], left: 0 }; ok(!T.input(c, 'k0'), 'no lock on relics');
+});
+test('the evolution book keeps the first day; a later evolution of the same kind keeps it', () => {
+  const d = S.defaults(); eq(d.codexE, {});
+  const sum = Object.assign(T.summary(B.play('F5.s1h0.k.-', {})), { evo: ['bolt'] });
+  const o1 = S.recordRun(d, sum, { day: '2026-12-18' }); eq(d.codexE, { bolt: '2026-12-18' }); ok(o1.newCodex.indexOf('e:bolt') >= 0);
+  const o2 = S.recordRun(d, sum, { day: '2026-12-25' }); eq(d.codexE.bolt, '2026-12-18'); ok(o2.newCodex.indexOf('e:bolt') < 0);
+  const m = S.migrate(JSON.parse(JSON.stringify(Object.assign(S.defaults(), { codexE: { bolt: '2026-12-18', nope: '2026-12-18', orbit: 3 } })))); eq(m.codexE, { bolt: '2026-12-18' });
+  const st = T.newRun('F5.s1h0.k.-'); st.evo.bolt = 1; eq(T.summary(st).evo, ['bolt']);
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui.js'), 'utf8'); ok(/day: isoDay\(\)/.test(ui), 'the game passes the day');
+});
+test('golden runs: fixed keys and inputs give exactly the recorded results (same on every device)', () => {
+  const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'golden.json'), 'utf8')); eq(G.ruleset, T.RULESET);
+  const fp = st => T.hashS(JSON.stringify([st.score, st.t, st.kills, st.hp, st.gold, st.xp, st.lv, st.enemies.map(e => [e.x, e.y, e.hp]), st.picks])) >>> 0;
+  G.runs.forEach(g => { const r = T.replay(g.key, g.log, null, false, g.carry); ok(!r.bad && r.st.over, g.key); eq([r.st.score, r.st.t, r.st.kills, r.st.waveClear, r.st.won, fp(r.st)], [g.score, g.t, g.kills, g.wave, g.won, g.hash], g.key); });
+  ok(G.runs.some(g => /\.w\d$/.test(g.key)) && G.runs.some(g => g.carry) && G.runs.some(g => g.key[0] === 'D'), 'covers a weekly rule, a carried keeper and the daily');
+});
+test('season and weather are looks only: the simulation never reads them', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'engine.js'), 'utf8');
+  ok(!/GameSeason|season|weather/i.test(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')), 'engine mentions season or weather');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui.js'), 'utf8'), tpl = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.template.html'), 'utf8');
+  ok(/<script src="\.\.\/season\.js"><\/script>/.test(tpl), 'the page asks for the shared season file'); ok(/root\.GameSeason/.test(ui) && /getMonth/.test(ui), 'reads it, falls back to the month');
+});
+test('a combo that leads with a weapon renames it (가시 덫 → 서리 가시), level kept; the partner keeps its name', () => {
+  const L = require('../src/i18n.js'); L.set && L.set('ko');
+  const st = T.newRun('F5.s1h0.k.-'); st.skills = { thorn: 3, frost: 2 }; st.order = ['thorn', 'frost']; st.syn = { rime: 1 };
+  eq([L.skName(st, 'thorn'), L.skName(st, 'frost'), L.comboOf(st, 'thorn')], ['서리 가시', '서리 고리', 'rime']);
+  st.evo.thorn = 1; eq(L.skName(st, 'thorn'), '가시 숲', 'an evolution name wins');
+  const p = T.newRun('F5.s1h0.k.-'); p.syn = { hearth: 1 }; eq(L.skName(p, 'regen'), L.nm.sk('regen'), 'passives keep their names');
+  ok(T.SYN.filter(s => T.SK[s.a].kind === 'w').length >= 8, 'most combos lead with a weapon');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui.js'), 'utf8'); ok(/syn\.upW/.test(ui), 'the combo banner names the upgrade');
+});
+test('a combo upgrade restarts the shown level at Lv 1 but keeps the strength; evolution does the same (★, ★★)', () => {
+  const G = require('./fixtures/golden.json'), g = G.runs.find(r => r.key[0] === 'D'), st = T.replay(g.key, g.log, null, false, g.carry).st;
+  ok(st.lvBase.bolt > 0 && st.syn.zap, 'the daily run upgrades its bolt');
+  eq([st.skills.bolt, T.shownLv(st, 'bolt'), T.tier(st, 'bolt'), T.tier(st, 'chain')], [5, 5 - st.lvBase.bolt, 1, 0], 'real level stays, shown level restarts');
+  const e = T.newRun('F5.s1h0.k.-'); e.skills = { thorn: 6 }; e.order = ['thorn']; e.lvBase = { thorn: 5 }; e.evo = { thorn: 1 };
+  eq([T.shownLv(e, 'thorn'), T.tier(e, 'thorn')], [1, 2], 'an evolved weapon wears two stars');
+  const c = T.makeCarry(st); ok(/;b[a-z]+:\d+$/.test(c), 'the carry keeps the upgrade');
+  const n = T.newRun('F12.s2h0.m.-', c); eq(n.lvBase, st.lvBase, 'the next stage shows the same levels');
+  ok(T.parseCarry(c.replace(/;b.*$/, '')) && !T.parseCarry(c.replace(/;b.*$/, ';bbolt:5')) && !T.parseCarry(c.replace(/;b.*$/, ';bnova:1')) && !T.parseCarry(c.replace(/;b.*$/, ';bbolt:1,bolt:1')), 'bad upgrade notes are refused');
+  const plain = T.newRun('F5.s1h0.k.-'); plain.skills = { bolt: 2 }; plain.order = ['bolt']; ok(/;e$/.test(T.makeCarry(plain)), 'a run with no upgrade writes the old carry, byte for byte');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui.js'), 'utf8'); ok(/EK\.shownLv/.test(ui) && /tierMark/.test(ui) && !/num\(st\.skills\[id\]\)/.test(ui), 'every level the player sees is the shown level');
+});
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);
