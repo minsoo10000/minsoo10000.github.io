@@ -66,27 +66,26 @@ function stages(tries, shopAt) {
   for (const l in res) for (const prof in res[l]) { const p = res[l][prof]; res[l][prof] = 'clear ' + Math.round(p.clear / p.n * 100) + '% 3star ' + Math.round(p.three / p.n * 100) + '% shots ' + q(p.shots, 0.5) + ' boss ' + p.bossClear + '/' + p.boss + (p.worst.length ? ' hard ' + p.worst.join(',') : ''); }
   return res;
 }
-// --journey N: N journeys from stage 1 with one shop level, carrying hearts, balls and picks until the hearts run out.
-function journey(prof, seed, shop, pool) {
-  let key = B.chainKey(1, pool || B.BASE_POOL, shop || {}), st = null, shots = 0, stars = 0, reached = 0;
-  const perLand = [];
-  while (key) {
-    st = play(key, prof, seed + st_n(key)); shots += st.shots; reached = st.stageNo;
-    if (st.cause !== 'clear') { reached = st.stageNo - 1; break; }
-    stars += st.stars; key = B.nextChainKey(st);
-    if (process.env.TRACE) console.error(prof, st.stageNo, 'shots', st.shots, 'hearts', st.hearts + '/' + st.maxHearts, 'balls', st.balls, 'power', st.power);
+// --endless TRIES [--prof casual]: one player from a fresh save. Each try runs from stage 1 until the hearts run out,
+// then the candy goes into the cheapest endless upgrade, again and again. Shows how far each try gets.
+function endless(prof, tries, seed, cap) {
+  const S = require('../src/save.js'), d = S.defaults(); S.fillMissions(d); const rows = [];
+  for (let a = 1; a <= tries; a++) {
+    let key = B.journeyKey(1, S.unlockedUps(d, B.BASE_POOL), S.journeyLv(d)), last = 0, shots = 0, earned = 0;
+    while (key) {
+      const st = play(key, prof, seed++); shots += st.shots; earned += S.recordRun(d, B.summary(st), { journey: true }).candy; last = st.stageNo;
+      if (st.cause !== 'clear' || st.stageNo >= cap) break; key = d.journey.key;
+    }
+    d.journey = null;
+    for (;;) { let best = null; for (const id of S.JTRACK_IDS) if (!best || S.jCost(d, id) < S.jCost(d, best)) best = id; if (!S.jBuy(d, best)) break; }
+    S.buy(d, 'reroll', 1);
+    rows.push({ try: a, reached: last, shots, candy: earned, levels: Object.assign({}, d.jshop) });
   }
-  return { reached, shots, stars, balls: st.balls, power: st.power, hearts: st.hearts, maxHearts: st.maxHearts };
+  return rows;
 }
-function st_n(key) { return +/^C(\d+)/.exec(key)[1] * 101; }
-module.exports.journey = journey;
-if (require.main === module && opt('--journey')) {
-  const n = +opt('--journey'), shopLv = +(opt('--lv') || 0);
-  const shop = { balls: Math.min(5, shopLv), hearts: Math.min(3, Math.ceil(shopLv / 2)), coins: Math.min(2, shopLv), reroll: shopLv ? 1 : 0 };
-  for (const prof of (opt('--prof') || 'casual,novice').split(',')) {
-    const R = []; for (let i = 0; i < n; i++) R.push(journey(prof, 17 + i * 1009, shop));
-    console.log(prof.padEnd(8), 'reached', R.map(r => r.reached).join(','), '| median', q(R.map(r => r.reached), 0.5), '| shots/stage', Math.round(q(R.map(r => r.shots / Math.max(1, r.reached)), 0.5)), '| end balls', q(R.map(r => r.balls), 0.5), 'power', q(R.map(r => r.power), 0.5));
-  }
+module.exports.endless = endless;
+if (require.main === module && opt('--endless')) {
+  for (const prof of (opt('--prof') || 'casual,novice').split(',')) for (const r of endless(prof, +opt('--endless'), 31, +(opt('--cap') || 130))) console.log(prof.padEnd(7), 'try', r.try, 'reached stage', r.reached, '| shots', r.shots, '| candy', r.candy, '| levels', JSON.stringify(r.levels));
 } else if (require.main === module && opt('--stages')) {
   const r = stages(+opt('--stages'), args.includes('--shop'));
   for (const l in r) console.log(l.padEnd(8), '|', r.l || '', Object.entries(r[l]).map(([k, v]) => k + ': ' + v).join(' | '));

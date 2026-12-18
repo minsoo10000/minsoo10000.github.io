@@ -55,18 +55,18 @@
     var w = B.WORLDS[d.world];
     var sw = S.starOf(d, d.world);
     var resumeOk = d.run && d.run.key && d.run.log;
-    var ns = S.journeyStage(d), si = B.stageInfo(ns), carry = d.journey ? (B.parseKey(d.journey.key) || {}).carry : null;
+    var ns = S.journeyStage(d), si = B.stageInfo(ns), jg = d.journey ? B.newGame(d.journey.key) : null, carry = jg ? { hearts: jg.hearts, balls: jg.balls, power: jg.power } : null;
     $('playLabel').textContent = resumeOk ? '이어서 하기' : '스테이지 ' + ns;
     $('playSub').textContent = resumeOk ? '하던 곳부터 그대로' : B.WORLDS[si.land].name + ' ' + si.idx + '/10' + (si.boss ? ' · 두목' : '') +
-      (carry ? ' · 하트 ' + carry.hearts + ' · 공 ' + carry.balls : (d.journeyBest ? ' · 최고 스테이지 ' + d.journeyBest : ' · 쓰러지면 1부터'));
+      (carry ? ' · 하트 ' + carry.hearts + ' · 공 ' + carry.balls + ' · 힘 ' + carry.power : (d.journeyBest ? ' · 최고 스테이지 ' + d.journeyBest : ' · 쓰러지면 1부터'));
     $('resumeBox').classList.toggle('hidden', !resumeOk);
     if (resumeOk) $('resumeBox').textContent = '하던 판이 저장돼 있어요. 누르면 그대로 이어서 해요.';
     $('btnRun').classList.toggle('hidden', !!resumeOk);
     $('runInfo').textContent = w.name + (sw ? ' ★' + sw : '') + ' · ' + (d.worldClear[d.world] ? '깬 별 ' + Math.max(0, (d.starClear[d.world] | 0) - 1) + '/' + S.STARS : '다섯 판 이어 가기');
     var day = B.dayKey(), rec = d.daily[day];
     $('dailyInfo').textContent = B.WORLDS[B.dailyWorld(day)].name + ', 모두 같은 판' + (rec ? ' · 오늘 ' + fmt(rec.s) + '점' : '');
-    $('bestLine').textContent = d.runs ? '최고 ' + fmt(d.best) + '점 · 원정 ' + d.runs + '번 · 두목 ' + d.bossTotal + '마리' : '';
-    var canBuy = B.SHOP_IDS.concat(B.JSHOP_IDS).some(function (id) { var c = S.shopCost(d, id, B.SHOP[id].max); return c && d.candy >= c; });
+    $('bestLine').textContent = d.runs ? (d.journeyBest ? '최고 스테이지 ' + d.journeyBest + ' · ' : '') + '최고 ' + fmt(d.best) + '점 · 두목 ' + d.bossTotal + '마리' : '';
+    var canBuy = S.JTRACK_IDS.some(function (id) { return d.candy >= S.jCost(d, id); }) || B.SHOP_IDS.some(function (id) { var c = S.shopCost(d, id, B.SHOP[id].max); return c && d.candy >= c; });
     $('shopDot').textContent = canBuy ? '●' : '';
     var cb = $('challengeBox');
     if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>친구의 도전장</b><div class="small">' + esc(B.WORLDS[challenge.world].name) + ' 원정에서 ' + fmt(challenge.score) + '점. 같은 판으로 해 볼까요?</div><button class="ghost" id="btnChallenge">도전하기</button>'; }
@@ -109,9 +109,21 @@
     begin(s, journey); return true;
   }
   function journeyKey() {
-    if (d.journey && B.newGame(d.journey.key)) return d.journey.key;
+    var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
+    if (d.journey && d.journey.key[0] === 'J' && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && d.journey.key[0] === 'C') {
+      // a journey from the version with a last stage: carry it into the endless one, same stage, same hearts, balls and picks
+      var old = B.parseKey(d.journey.key);
+      if (old) {
+        var g = B.newGame(B.journeyKey(old.stageNo, pool, lv, { hearts: 1, balls: 5 + lv.balls, ups: old.carry.ups.filter(function (u) { return pool.indexOf(u) >= 0; }) }));
+        if (g) {
+          var k = B.journeyKey(old.stageNo, pool, lv, { hearts: Math.min(g.maxHearts, old.carry.hearts), balls: Math.max(g.balls, Math.min(g.ballCap, old.carry.balls)), ups: g.ups });
+          if (B.newGame(k)) { d.journey = { key: k, n: old.stageNo }; return k; }
+        }
+      }
+    }
     d.journey = null;
-    return B.chainKey(1, S.unlockedUps(d, B.BASE_POOL), d.shop);
+    return B.journeyKey(1, pool, lv);
   }
   function startJourney() { if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
   function startFree() { return start(freeKey()); }
@@ -417,8 +429,10 @@
     if (st.stageNo && st.cause === 'clear') { for (var si2 = 1; si2 <= 3; si2++) stars += si2 <= st.stars ? '★' : '<span class="e">★</span>'; }
     $('resBadge').innerHTML = stars ? '<div class="resStars">' + stars + '</div>' : '';
     if (!stars) $('resBadge').textContent = out.newWorld ? '새 땅이 열렸어요: ' + B.WORLDS[out.newWorld].name : out.newStar ? B.WORLDS[st.world].name + ' ★' + out.newStar + '이 열렸어요' : out.newBest ? '최고 기록!' : out.newDaily ? '오늘의 원정 기록' : '';
-    var why = jr && st.cause !== 'clear' ? '다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.' + (out.journeyBest ? '' : ' 이번 기록 스테이지 ' + (st.stageNo - 1) + ', 최고 ' + d.journeyBest + '.')
+    var canUp = S.JTRACK_IDS.filter(function (id) { return d.candy >= S.jCost(d, id); }).length;
+    var why = jr && st.cause !== 'clear' ? '다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.' + (out.journeyBest ? '' : ' 이번 기록 스테이지 ' + (st.stageNo - 1) + ', 최고 ' + d.journeyBest + '.') + (canUp ? ' 지금 사탕으로 상점에서 강화할 수 있어요.' : '')
       : jr && out.journeyWin ? '별나라 두목까지 모두 넘었어요. 다음 도전은 다시 스테이지 1부터예요.'
+      : jr && st.stageNo === B.STAGE_COUNT ? '별나라 두목까지 넘었어요! 81부터는 끝없는 길이에요. 땅이 다시 돌고 몬스터가 더 세져요.'
       : st.stageNo ? (st.cause === 'clear' ? (st.stars < 3 ? '하트를 잃지 않으면 별 세 개예요.' : '하트 하나 안 잃고 깼어요.') + (out.starGift ? ' 별 ' + S.GIFT_EVERY + '개마다 주는 사탕 ' + out.starGift + '개를 받았어요.' : '') + (st.bossAt ? ' ' + B.WORLDS[st.world].boss + '를 쓰러뜨렸어요.' : '')
         : st.cause === 'quit' ? '여기까지의 보상을 절반 받았어요.' : '몬스터가 너무 많이 내려왔어요. 모은 동전과 경험치는 남아요.')
       : st.cause === 'clear' ? B.WORLDS[st.world].boss + '를 쓰러뜨렸어요. 남은 하트도 점수가 돼요.'
@@ -439,7 +453,7 @@
     $('resNew').innerHTML = news.slice(0, 6).join('<br>');
     $('btnShare').classList.toggle('hidden', !code);
     $('shareMsg').textContent = '';
-    var hasNext = st.stageNo && st.cause === 'clear' && st.stageNo < B.STAGE_COUNT;
+    var hasNext = st.stageNo && st.cause === 'clear' && (st.chain ? !!sum.next : st.stageNo < B.STAGE_COUNT);
     $('btnAgain').textContent = jr ? (hasNext ? '다음 스테이지 ' + (st.stageNo + 1) : '스테이지 1부터 다시') : st.mode === 'daily' ? '오늘의 원정 다시' : st.stageNo ? '스테이지 도전 ' + S.journeyStage(d) : '다시 떠나기';
     $('btnRetry').classList.toggle('hidden', !hasNext || !!st.chain);
     show('result');
@@ -460,6 +474,7 @@
       }
       html += '<div class="land"><div class="landHead"><b>' + esc(B.WORLDS[land].name) + '</b><span class="small">별 ' + got + '/30 · 두목 ' + esc(B.WORLDS[land].boss) + '</span></div><div class="sgrid">' + cells + '</div></div>';
     }
+    html += '<div class="land"><div class="landHead"><b>끝없는 길</b><span class="small">81부터 땅이 다시 돌고 몬스터가 계속 세져요' + (d.journeyBest > B.STAGE_COUNT ? ' · 최고 스테이지 ' + d.journeyBest : '') + '</span></div></div>';
     $('stageMap').innerHTML = html;
   }
   function renderMap() {
@@ -496,7 +511,12 @@
   }
   function renderShop() {
     $('candyNow').textContent = fmt(d.candy);
-    $('shopList').innerHTML = B.SHOP_IDS.concat(B.JSHOP_IDS).map(function (id) {
+    var jl = S.journeyLv(d), now = { power: '시작 힘 ' + (1 + jl.power), balls: '시작 공 ' + (5 + jl.balls), hearts: '시작 하트 ' + (3 + jl.hearts), candy: '사탕 +' + (10 * (d.jshop.candy | 0)) + '%' };
+    $('jshopList').innerHTML = S.JTRACK_IDS.map(function (id) {
+      var t = S.JTRACKS[id], lv = d.jshop[id] | 0, c = S.jCost(d, id);
+      return '<div class="item"><div class="it"><b>' + esc(t.name) + ' Lv ' + lv + '</b><span>' + esc(t.text) + ' · 지금 ' + esc(now[id]) + ' · 사탕 ' + fmt(c) + '개</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>올리기</button></div>';
+    }).join('');
+    $('shopList').innerHTML = B.SHOP_IDS.map(function (id) {
       var s = B.SHOP[id], lv = d.shop[id] | 0, c = S.shopCost(d, id, s.max), dots = '';
       for (var i = 0; i < s.max; i++) dots += i < lv ? '●' : '○';
       return '<div class="item"><div class="it"><b>' + esc(s.name) + '</b><span><span class="dots">' + dots + '</span>' + (c ? ' · 사탕 ' + c + '개' : ' · 다 배웠어요') + '</span></div><button class="act" data-buy="' + id + '"' + (c && d.candy >= c ? '' : ' disabled') + '>' + (c ? '사기' : '완료') + '</button></div>';
@@ -611,6 +631,7 @@
     b = t.closest('[data-stage]'); if (b) { startStage(+b.getAttribute('data-stage')); return; }
     b = t.closest('[data-star]'); if (b) { var ps = b.getAttribute('data-star').split(':'); if (S.worldOpen(d, ps[0])) { d.world = ps[0]; d.starSel[ps[0]] = +ps[1]; save(); renderMap(); } return; }
     b = t.closest('[data-theme]'); if (b) { var th = b.getAttribute('data-theme'); if (S.unlocked(d, th, 'theme')) { d.theme = th; save(); applySettings(); renderMap(); } return; }
+    b = t.closest('[data-jbuy]'); if (b) { var jid = b.getAttribute('data-jbuy'); if (S.jBuy(d, jid)) { save(); renderShop(); toast(S.JTRACKS[jid].name + ' Lv ' + d.jshop[jid] + '!'); } return; }
     b = t.closest('[data-buy]'); if (b) { var id = b.getAttribute('data-buy'); if (S.buy(d, id, B.SHOP[id].max)) { save(); renderShop(); toast('샀어요: ' + B.SHOP[id].name); } return; }
     b = t.closest('#btnChallenge'); if (b && challenge) { start(challenge.key); }
   });

@@ -10,6 +10,6 @@
     "sim": "node tools/bot.js",
     "sim:progress": "node tools/bot.js --progress 80",
     "sim:stages": "node tools/bot.js --stages 3 --shop x",
-    "sim:journey": "node tools/bot.js --journey 4 --lv 0"
+    "sim:endless": "node tools/bot.js --endless 10"
   }
 }

@@ -221,14 +221,14 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
        2. 손을 떼면 공이 차례로 날아가 벽과 몬스터에 튕겨요.<br>
        3. 공이 다 돌아오면 몬스터가 한 줄 내려와요. 맨 아래까지 오면 하트 하나를 잃어요.<br>
        4. <b>+1</b> 구슬을 지나가면 공이 늘어나요. 한 판을 깨면 강화 하나를 골라요.<br>
-       스테이지는 짧아요. 깨면 하트, 공, 강화를 그대로 들고 다음 스테이지로 가요. 하트를 다 잃으면 스테이지 1부터 다시예요. 사탕, 상점 강화, 별은 남아요.<br>
+       스테이지는 짧아요. 깨면 하트, 공, 강화를 그대로 들고 다음 스테이지로 가요. 하트를 다 잃으면 스테이지 1부터 다시예요. 사탕, 상점 강화, 별은 남아서 강화할수록 더 멀리 가요. 스테이지는 끝이 없어요.<br>
        5. 몬스터는 내가 쏠 때만 움직여요. 천천히 해도 돼요.</p>
     <button class="big" id="btnTutOk">알겠어요</button>
   </section>
 
   <section id="map" class="screen">
     <div class="head"><button class="icon" data-back>뒤로</button><h2>지도</h2></div>
-    <p class="small">스테이지는 1부터 차례로 가요. 하트, 공, 강화는 다음 스테이지로 이어지고, 하트를 다 잃으면 1부터 다시예요. 땅마다 10번째는 두목이고, 두목을 쓰러뜨리면 하트가 다 차요. 별과 최고 기록은 남아요.</p>
+    <p class="small">스테이지는 1부터 차례로 가요. 하트, 공, 강화는 다음 스테이지로 이어지고, 하트를 다 잃으면 1부터 다시예요. 땅마다 10번째는 두목이고, 두목을 쓰러뜨리면 하트가 다 차요. 별과 최고 기록은 남아요. 80 다음에는 땅이 다시 돌면서 끝없이 이어져요.</p>
     <div id="stageMap"></div>
     <h3>자유 원정</h3>
     <p class="small">다섯 판을 이어 가며 강화를 모으는 긴 원정이에요. 스테이지에서 땅 두목을 넘기면 그 다음 땅도 열려요.</p>
@@ -239,7 +239,12 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
 
   <section id="shop" class="screen">
     <div class="head"><button class="icon" data-back>뒤로</button><h2>상점</h2></div>
-    <p class="small">사탕 <b id="candyNow"></b>개. 원정에서 모은 동전과 임무로 받아요. 오늘의 원정과 도전장 판에는 적용되지 않아요.</p>
+    <p class="small">사탕 <b id="candyNow"></b>개. 스테이지를 깰수록, 멀리 갈수록 많이 받아요.</p>
+    <h3>스테이지 도전 강화</h3>
+    <p class="small">끝이 없어요. 한 단계 올릴 때마다 값이 조금씩 올라요. 다음 도전부터 적용돼요.</p>
+    <div id="jshopList" class="list"></div>
+    <h3>자유 원정 강화</h3>
+    <p class="small">자유 원정에 쓰여요. 오늘의 원정과 도전장 판에는 적용되지 않아요.</p>
     <div id="shopList" class="list"></div>
   </section>
 
@@ -359,17 +364,20 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
   // numbered stages: 8 lands x 10, the 10th of each land is its boss
   var LANDS = ['meadow', 'cave', 'snow', 'castle', 'desert', 'sea', 'volcano', 'stars'];
   var PER_LAND = 10, STAGE_COUNT = LANDS.length * PER_LAND;
+  var STAGE_MAX = 99999;     // the journey never ends: after 80 the lands come round again, tougher each time
   function stageInfo(n) {
-    n = n | 0; if (!(n >= 1 && n <= STAGE_COUNT)) return null;
-    var li = Math.floor((n - 1) / PER_LAND), idx = (n - 1) % PER_LAND + 1, boss = idx === PER_LAND;
-    return { n: n, land: LANDS[li], landIdx: li, idx: idx, boss: boss, waves: boss ? 1 : 2 };
+    n = n | 0; if (!(n >= 1 && n <= STAGE_MAX)) return null;
+    var li = Math.floor((n - 1) / PER_LAND) % LANDS.length, idx = (n - 1) % PER_LAND + 1, boss = idx === PER_LAND;
+    return { n: n, land: LANDS[li], landIdx: li, idx: idx, boss: boss, waves: boss ? 1 : 2, lap: Math.floor((n - 1) / STAGE_COUNT) };
   }
   var STAGES = 5, STARS = 5;
   var TUNE = { hp0: 3, hpS: 3.2, hpT: 0.8, hpW: 0.35, orb: 0.3, boss: 1, star: 0.2,
     // numbered stages: hp grows with the stage number, and so do the balls you start with
     sHp: 3.8, sGrow: 0.068, sWave: 1.6, sBall: 0.34, sBoss: 1,
     // the stage journey (C keys): one long run from stage 1, hearts, balls and upgrades carry over, falling sends you back to 1
-    cHp: 3.6, cGrow: 0.3, cExp: 1.75, cWave: 1.4, cBoss: 1, cHeal: 1, cHealBoss: 9, cOrb: 0.18, cCap: 30 };
+    cHp: 3.6, cGrow: 0.3, cExp: 1.75, cWave: 1.4, cBoss: 1, cHeal: 1, cHealBoss: 9, cOrb: 0.18, cCap: 30,
+    // the endless journey (J keys): shop levels have no top, so the stages keep getting tougher with no top either
+    jHp: 6, jGrow: 0.3, jExp: 1.95, jWave: 1.5, jBoss: 1, jOrb: 0.18, jCap: 30 };
 
   // ---------------------------------------------------------------- balls and upgrades
   var BALLS = {
@@ -438,7 +446,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     if (m) { if (!validDayKey(m[1])) return null; return { mode: 'daily', seed: hashSeed('day' + m[1]), world: dailyWorld(+m[1]), pool: BASE_POOL.slice(), shop: {}, day: +m[1] }; }
     m = /^S(\d{1,3})\.([0-9a-z]{1,4})\.([0-9]{4})$/.exec(key);
     if (m) {
-      var si = stageInfo(+m[1]), smask = parseInt(m[2], 36); if (!si || String(+m[1]) !== m[1]) return null;
+      var si = stageInfo(+m[1]), smask = parseInt(m[2], 36); if (!si || si.n > STAGE_COUNT || String(+m[1]) !== m[1]) return null;
       if ((smask & BASE_MASK) !== BASE_MASK || smask >= (1 << UP_IDS.length)) return null;
       var sshop = {};
       for (var q = 0; q < SHOP_IDS.length; q++) { var sv = +m[3].charAt(q); if (sv > SHOP[SHOP_IDS[q]].max) return null; if (sv) sshop[SHOP_IDS[q]] = sv; }
@@ -446,7 +454,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     }
     m = /^C(\d{1,3})\.([0-9a-z]{1,4})\.([0-9]{5})\.([1-9a-z])([0-9a-z]{2})\.([0-9ab]*)$/.exec(key);
     if (m) {
-      var ci = stageInfo(+m[1]), cmask = parseInt(m[2], 36); if (!ci || String(+m[1]) !== m[1]) return null;
+      var ci = stageInfo(+m[1]), cmask = parseInt(m[2], 36); if (!ci || ci.n > STAGE_COUNT || String(+m[1]) !== m[1]) return null;
       if ((cmask & BASE_MASK) !== BASE_MASK || cmask >= (1 << UP_IDS.length)) return null;
       var cshop = {};
       var cids = SHOP_IDS.concat(JSHOP_IDS);
@@ -457,6 +465,25 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
       for (cq = 0; cq < cups.length; cq++) if (cpool.indexOf(cups[cq]) < 0) return null;
       return { mode: 'stage', chain: true, seed: hashSeed('stage' + ci.n), world: ci.land, pool: cpool, shop: cshop, stageNo: ci.n,
         carry: { hearts: parseInt(m[4], 36), balls: parseInt(m[5], 36), ups: cups } };
+    }
+    // J<n>.<pool>.<power>-<balls>-<hearts>-<reroll>.<hearts now>-<balls now>.<pick counts, one per upgrade>
+    m = /^J(\d{1,5})\.([0-9a-z]{1,4})\.([0-9a-z]{1,3})-([0-9a-z]{1,3})-([0-9a-z]{1,3})-([01])\.([0-9a-z]{1,3})-([0-9a-z]{1,3})\.([0-9a-z_]*)$/.exec(key);
+    if (m) {
+      var ji = stageInfo(+m[1]), jmask = parseInt(m[2], 36); if (!ji || String(+m[1]) !== m[1]) return null;
+      if ((jmask & BASE_MASK) !== BASE_MASK || jmask >= (1 << UP_IDS.length)) return null;
+      var lv = { power: parseInt(m[3], 36), balls: parseInt(m[4], 36), hearts: parseInt(m[5], 36), reroll: +m[6] };
+      var cnt = m[9] ? m[9].split('_') : [];
+      if (cnt.length && cnt.length !== UP_IDS.length) return null;
+      var jpool = maskPool(jmask), jups = [], total = 0;
+      for (var jq = 0; jq < cnt.length; jq++) {
+        if (!/^[0-9a-z]{1,2}$/.test(cnt[jq])) return null;
+        var c = parseInt(cnt[jq], 36); total += c;
+        if (c && jpool.indexOf(UP_IDS[jq]) < 0) return null;
+        for (var r = 0; r < c; r++) jups.push(UP_IDS[jq]);
+      }
+      if (total > picksBefore(ji.n)) return null;
+      return { mode: 'stage', chain: true, jv: 2, seed: hashSeed('stage' + ji.n), world: ji.land, pool: jpool, shop: { reroll: lv.reroll }, lv: lv, stageNo: ji.n,
+        carry: { hearts: parseInt(m[7], 36), balls: parseInt(m[8], 36), ups: jups } };
     }
     m = /^F([0-9a-z]{1,7})\.([mcsk])([0-9a-z]{1,4})\.([0-9]{4})([1-5])?$/.exec(key);
     if (!m) return null;
@@ -476,10 +503,21 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     return 'C' + n + '.' + poolMask(pool).toString(36) + '.' + SHOP_IDS.concat(JSHOP_IDS).map(function (i) { return shop[i] | 0; }).join('') + '.' +
       Math.max(1, Math.min(35, h)).toString(36) + pad2(Math.min(1295, b)) + '.' + ups.map(function (u) { return UP_IDS.indexOf(u).toString(36); }).join('');
   }
+  // the endless journey. lv = shop levels { power, balls, hearts, reroll }, all without a top except reroll (0 or 1)
+  function journeyKey(n, pool, lv, carry) {
+    lv = lv || {};
+    var h = carry ? carry.hearts : 3 + (lv.hearts | 0), b = carry ? carry.balls : 5 + (lv.balls | 0), ups = carry ? carry.ups : [];
+    var counts = UP_IDS.map(function (u) { var c = 0; for (var i = 0; i < ups.length; i++) if (ups[i] === u) c++; return c; });
+    var any = counts.some(function (c) { return c > 0; });
+    return 'J' + n + '.' + poolMask(pool).toString(36) + '.' + [lv.power | 0, lv.balls | 0, lv.hearts | 0].map(function (v) { return Math.min(46655, v).toString(36); }).join('-') + '-' + (lv.reroll ? 1 : 0) +
+      '.' + Math.max(1, Math.min(46655, h)).toString(36) + '-' + Math.min(46655, b).toString(36) + '.' + (any ? counts.map(function (c) { return c.toString(36); }).join('_') : '');
+  }
   // after a cleared journey stage: the key of the next one, with what you carry
   function nextChainKey(st) {
-    if (!st || !st.chain || !st.over || st.cause !== 'clear' || st.stageNo >= STAGE_COUNT) return '';
+    if (!st || !st.chain || !st.over || st.cause !== 'clear') return '';
     var boss = stageInfo(st.stageNo).boss, h = Math.min(st.maxHearts, st.hearts + (boss ? TUNE.cHealBoss : TUNE.cHeal));
+    if (st.jv === 2) return st.stageNo >= STAGE_MAX ? '' : journeyKey(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, ups: st.ups });
+    if (st.stageNo >= STAGE_COUNT) return '';
     return chainKey(st.stageNo + 1, st.pool, st.shop, { hearts: h, balls: st.balls, ups: st.ups });
   }
   function stageKey(n, pool, shop) { shop = shop || {}; return 'S' + n + '.' + poolMask(pool).toString(36) + '.' + SHOP_IDS.map(function (i) { return shop[i] | 0; }).join(''); }
@@ -494,7 +532,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     var p = parseKey(key); if (!p) return null;
     var st = {
       key: key, mode: p.mode, world: p.world, pool: p.pool, shop: p.shop, day: p.day || 0, star: p.star || 0,
-      stageNo: p.stageNo || 0, chain: !!p.chain, waves: STAGES, bossAt: STAGES, stars: 0,
+      stageNo: p.stageNo || 0, chain: !!p.chain, jv: p.jv || (p.chain ? 1 : 0), lv: p.lv || null, ballCap: 0, waves: STAGES, bossAt: STAGES, stars: 0,
       rs: p.seed, rp: (p.seed ^ 0x9e3779b9) >>> 0, rb: (p.seed ^ 0x85ebca6b) >>> 0,
       stage: 1, turn: 0, spawnLeft: 0, phase: 'aim', over: false, cause: '',
       hearts: 3 + (p.shop.hearts | 0), maxHearts: 3 + (p.shop.hearts | 0),
@@ -509,9 +547,15 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
       st.waves = si.waves; st.bossAt = si.boss ? 1 : 0;
       st.balls = 5 + Math.floor((si.n - 1) * TUNE.sBall) + (p.shop.balls | 0);
     }
-    if (p.chain) {
+    if (p.jv === 2) {
+      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.ballCap = TUNE.jCap + p.lv.balls;
+      st.balls = 5 + p.lv.balls; st.power = 1 + p.lv.power;
+      for (var ju = 0; ju < p.carry.ups.length; ju++) applyUp(st, p.carry.ups[ju]);
+      if (p.carry.hearts > st.maxHearts || p.carry.balls < st.balls || p.carry.balls > Math.max(st.ballCap, st.balls)) return null;
+      st.hearts = p.carry.hearts; st.balls = p.carry.balls; st.events = [];
+    } else if (p.chain) {
       // rebuild what was carried: the same picks in the same order, then the hearts and balls you had
-      st.balls = 5 + (p.shop.balls | 0); st.power = 1 + (p.shop.power | 0);
+      st.balls = 5 + (p.shop.balls | 0); st.power = 1 + (p.shop.power | 0); st.ballCap = TUNE.cCap;
       for (var u = 0; u < p.carry.ups.length; u++) applyUp(st, p.carry.ups[u]);
       if (p.carry.hearts > st.maxHearts || p.carry.balls < st.balls) return null;
       st.hearts = p.carry.hearts; st.balls = p.carry.balls; st.events = [];
@@ -529,11 +573,13 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     st.ents.push(e); st.seen[t] = 1; return e;
   }
   function rowHp(st, turnIdx) {
+    if (st.jv === 2) return (TUNE.jHp + (st.stage - 1) * TUNE.jWave + turnIdx * TUNE.hpT) * journeyGrow(st.stageNo);
     if (st.chain) return (TUNE.cHp + (st.stage - 1) * TUNE.cWave + turnIdx * TUNE.hpT) * chainGrow(st.stageNo);
     if (st.stageNo) return (TUNE.sHp + (st.stage - 1) * TUNE.sWave + turnIdx * TUNE.hpT) * (1 + TUNE.sGrow * (st.stageNo - 1));
     var wi = WORLD_IDS.indexOf(st.world);
     return (TUNE.hp0 + (st.stage - 1) * TUNE.hpS + turnIdx * TUNE.hpT) * (1 + TUNE.hpW * wi) * (1 + TUNE.star * (st.star | 0));
   }
+  function journeyGrow(n) { return Math.pow(1 + TUNE.jGrow * (n - 1), TUNE.jExp); }
   function chainGrow(n) { return Math.pow(1 + TUNE.cGrow * (n - 1), TUNE.cExp); }
   function pick(st, mix) {
     var tot = 0, k; for (k in mix) tot += mix[k];
@@ -553,7 +599,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
       addEnt(st, t2, c, row, hp);
     }
     // a ball orb in most rows, a heart orb now and then
-    var orbChance = (st.chain ? TUNE.cOrb : TUNE.orb) + (st.lucky ? 0.2 : 0);
+    var orbChance = (st.jv === 2 ? TUNE.jOrb : st.chain ? TUNE.cOrb : TUNE.orb) + (st.lucky ? 0.2 : 0);
     if (used < 7 && rand(st, 'rs') < orbChance && !occupied(st, cols[used], row)) addEnt(st, 'ball', cols[used++], row, 0);
     if (used < 7 && rand(st, 'rs') < 0.07 && !occupied(st, cols[used], row)) addEnt(st, 'heart', cols[used++], row, 0);
   }
@@ -573,7 +619,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     rebuild(st);
   }
   function placeBoss(st) {
-    var w = WORLDS[st.world], hp = st.chain ? Math.round(w.bossHp * TUNE.cBoss * 0.65 * chainGrow(st.stageNo)) : st.stageNo ? Math.round(w.bossHp * TUNE.sBoss * (0.6 + 0.012 * st.stageNo)) : Math.round(w.bossHp * TUNE.boss * (1 + 0.05 * (st.balls - 6)) * (st.power > 1 ? 1 + 0.25 * (st.power - 1) : 1) * (1 + TUNE.star * (st.star | 0)));
+    var w = WORLDS[st.world], hp = st.jv === 2 ? Math.round(w.bossHp * TUNE.jBoss * 0.65 * journeyGrow(st.stageNo)) : st.chain ? Math.round(w.bossHp * TUNE.cBoss * 0.65 * chainGrow(st.stageNo)) : st.stageNo ? Math.round(w.bossHp * TUNE.sBoss * (0.6 + 0.012 * st.stageNo)) : Math.round(w.bossHp * TUNE.boss * (1 + 0.05 * (st.balls - 6)) * (st.power > 1 ? 1 + 0.25 * (st.power - 1) : 1) * (1 + TUNE.star * (st.star | 0)));
     // clear the 3x2 top middle for the boss
     st.ents = st.ents.filter(function (e) { return !(e.row <= 1 && e.col + e.w > 2 && e.col < 5); });
     var b = addEnt(st, 'boss', 2, 0, hp, 3, 2); b.name = w.boss; st.bossDue = 0; st.boss = b.id;
@@ -699,7 +745,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
   function collect(st, e) {
     if (e.dead) return;
     e.dead = true; st.orbs++;
-    if (e.t === 'ball') { if (st.chain && st.balls >= TUNE.cCap) st.score += 50; else st.balls++; st.events.push({ k: 'orb', id: e.id }); }
+    if (e.t === 'ball') { if (st.chain && st.balls >= st.ballCap) st.score += 50; else st.balls++; st.events.push({ k: 'orb', id: e.id }); }
     else if (e.t === 'heart') { if (st.hearts < st.maxHearts) st.hearts++; else st.score += 50; st.events.push({ k: 'heal', id: e.id }); }
     rebuild(st);
   }
@@ -804,7 +850,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
   function makeOffer(st) {
     var pool = st.pool.filter(function (u) {
       if (u === 'guide' && st.guide) return false;
-      if (u === 'more' && st.chain && st.balls >= TUNE.cCap) return false;
+      if (u === 'more' && st.chain && st.balls >= st.ballCap) return false;
       if (u === 'first' && st.firstX) return false;
       if (u === 'lucky' && st.lucky) return false;
       return true;
@@ -814,7 +860,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
   }
   function applyUp(st, u) {
     st.ups.push(u);
-    if (u === 'more') st.balls = st.chain ? Math.max(st.balls, Math.min(TUNE.cCap, st.balls + 2)) : st.balls + 2;
+    if (u === 'more') st.balls = st.chain ? Math.max(st.balls, Math.min(st.ballCap, st.balls + 2)) : st.balls + 2;
     else if (u === 'power') st.power++;
     else if (u === 'heart') { st.maxHearts++; st.hearts = Math.min(st.maxHearts, st.hearts + 1); }
     else if (u === 'lucky') st.lucky = 1;
@@ -857,7 +903,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
   function shoot(st, k) { if (!input(st, aimCode(k))) return false; runVolley(st); return true; }
   function quit(st) { if (!st || st.over) return false; finish(st, 'quit'); return true; }
   function summary(st) {
-    return { mode: st.mode, world: st.world, star: st.star | 0, stageNo: st.stageNo | 0, chain: !!st.chain, next: nextChainKey(st), maxHearts: st.maxHearts, stars: st.stars | 0, waves: st.waves, score: st.score, cause: st.cause, stagesCleared: st.stagesCleared, stage: st.stage,
+    return { mode: st.mode, world: st.world, star: st.star | 0, stageNo: st.stageNo | 0, chain: !!st.chain, jv: st.jv | 0, power0: st.lv ? 1 + st.lv.power : 1, next: nextChainKey(st), maxHearts: st.maxHearts, stars: st.stars | 0, waves: st.waves, score: st.score, cause: st.cause, stagesCleared: st.stagesCleared, stage: st.stage,
       kills: st.kills, crates: st.crates, coins: st.coins, hits: st.hits, shots: st.shots, bossKills: st.bossKills, safeStages: st.safeStages | 0, bestVolley: st.bestVolley,
       balls: st.balls, power: st.power, orbs: st.orbs, heartsLost: st.heartsLost, hearts: st.hearts, ups: st.ups.slice(), syn: st.syn.slice(),
       specials: st.specials.slice(), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
@@ -871,7 +917,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-(D\d{8}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*)-(\d{1,10})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-(D\d{8}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,10})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -898,7 +944,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
   }
 
   var api = {
-    RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: COLS, ROWS: ROWS, CELL: CELL, W: W, H: H, R: R, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, nextChainKey: nextChainKey, picksBefore: picksBefore,
+    RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: COLS, ROWS: ROWS, CELL: CELL, W: W, H: H, R: R, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,
@@ -929,7 +975,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     return {
       schema: SCHEMA, runs: 0, best: 0, xp: 0, candy: 0, shop: {},
       killsTotal: 0, cratesTotal: 0, coinsTotal: 0, stagesTotal: 0, bossTotal: 0, shotsTotal: 0,
-      world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0,
+      world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0, jshop: {},
       codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, daily: {}, recent: [],
       sound: true, vib: false, motion: true, speed: 1, theme: 'base', tut: false,
       missions: [], missionN: 0, missionsDone: 0, swapReady: true,
@@ -954,6 +1000,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     d.schema = Math.max(v, SCHEMA);
     d.missions = d.missions.filter(function (m) { return isObj(m) && TPL[m.t]; });
     fillMissions(d);
+    if (d.shop.power) { d.jshop.power = (d.jshop.power | 0) + (d.shop.power | 0); delete d.shop.power; }   // the capped journey power became the endless one
     if (d.journey != null && !(isObj(d.journey) && typeof d.journey.key === 'string' && d.journey.n >= 1)) d.journey = null;
     if (!worldOpen(d, d.world)) d.world = 'meadow';
     for (var w in d.worldClear) if (d.worldClear[w] && !(d.starClear[w] >= 1)) d.starClear[w] = 1;
@@ -1021,6 +1068,27 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     var c = shopCost(d, id, max);
     if (!c || d.candy < c) return false;
     d.candy -= c; d.shop[id] = (d.shop[id] | 0) + 1; return true;
+  }
+
+  // the journey's own upgrades: no top, each level costs a bit more than the last
+  var JTRACKS = {
+    power:  { name: '힘',          text: '모든 공이 1 더 아프게',       base: 30,  mul: 1.18 },
+    balls:  { name: '시작 공',      text: '처음 공 +1, 공 한도 +1',      base: 40,  mul: 1.2 },
+    hearts: { name: '하트',        text: '최대 하트 +1',               base: 120, mul: 1.5 },
+    candy:  { name: '사탕 보너스',  text: '스테이지에서 받는 사탕 +10%', base: 60,  mul: 1.25 }
+  };
+  var JTRACK_IDS = ['power', 'balls', 'hearts', 'candy'];
+  function jCost(d, id) {
+    var t = JTRACKS[id], c = t.base * Math.pow(t.mul, d.jshop[id] | 0);
+    var mag = Math.pow(10, Math.max(0, Math.floor(Math.log(c) / Math.LN10) - 1));
+    return Math.round(c / mag) * mag;      // two leading digits, easy to read
+  }
+  function jBuy(d, id) { if (!JTRACKS[id]) return false; var c = jCost(d, id); if (d.candy < c) return false; d.candy -= c; d.jshop[id] = (d.jshop[id] | 0) + 1; return true; }
+  function journeyLv(d) { return { power: d.jshop.power | 0, balls: d.jshop.balls | 0, hearts: d.jshop.hearts | 0, reroll: d.shop.reroll ? 1 : 0 }; }
+  // candy from one journey stage: more the further you are
+  function journeyCandy(d, sum) {
+    var base = sum.coins + 2 * sum.stagesCleared + (sum.cause === 'clear' ? 6 + 2 * sum.stageNo : 0);
+    return Math.round(base * (1 + 0.1 * (d.jshop.candy | 0)));
   }
 
   // ---------------------------------------------------------------- missions
@@ -1140,7 +1208,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
       trimKeys(d.daily, 120);
     }
     d.recent.push(sum.score); if (d.recent.length > 20) d.recent.shift();
-    var x = runXp(sum), c = runCandy(sum);
+    var x = runXp(sum), c = sum.jv === 2 && extra.journey ? journeyCandy(d, sum) : runCandy(sum);
     if (sum.cause === 'quit') { x = Math.floor(x / 2); c = Math.floor(c / 2); }
     out.xp += x; out.candy += c;
     for (var i = 0; i < d.missions.length; i++) {
@@ -1175,7 +1243,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
   }
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, WORLD_ORDER: WORLD_ORDER, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
-    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
+    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
     recordRun: recordRun, rankOf: rankOf, xpFor: xpFor, rankName: rankName, TPL: TPL, missionText: missionText, missionValue: missionValue,
     reward: reward, fillMissions: fillMissions, swapMission: swapMission, shopCost: shopCost, buy: buy, COST: COST,
     runXp: runXp, runCandy: runCandy, makeBackup: makeBackup, readBackup: readBackup };
@@ -1437,18 +1505,18 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     var w = B.WORLDS[d.world];
     var sw = S.starOf(d, d.world);
     var resumeOk = d.run && d.run.key && d.run.log;
-    var ns = S.journeyStage(d), si = B.stageInfo(ns), carry = d.journey ? (B.parseKey(d.journey.key) || {}).carry : null;
+    var ns = S.journeyStage(d), si = B.stageInfo(ns), jg = d.journey ? B.newGame(d.journey.key) : null, carry = jg ? { hearts: jg.hearts, balls: jg.balls, power: jg.power } : null;
     $('playLabel').textContent = resumeOk ? '이어서 하기' : '스테이지 ' + ns;
     $('playSub').textContent = resumeOk ? '하던 곳부터 그대로' : B.WORLDS[si.land].name + ' ' + si.idx + '/10' + (si.boss ? ' · 두목' : '') +
-      (carry ? ' · 하트 ' + carry.hearts + ' · 공 ' + carry.balls : (d.journeyBest ? ' · 최고 스테이지 ' + d.journeyBest : ' · 쓰러지면 1부터'));
+      (carry ? ' · 하트 ' + carry.hearts + ' · 공 ' + carry.balls + ' · 힘 ' + carry.power : (d.journeyBest ? ' · 최고 스테이지 ' + d.journeyBest : ' · 쓰러지면 1부터'));
     $('resumeBox').classList.toggle('hidden', !resumeOk);
     if (resumeOk) $('resumeBox').textContent = '하던 판이 저장돼 있어요. 누르면 그대로 이어서 해요.';
     $('btnRun').classList.toggle('hidden', !!resumeOk);
     $('runInfo').textContent = w.name + (sw ? ' ★' + sw : '') + ' · ' + (d.worldClear[d.world] ? '깬 별 ' + Math.max(0, (d.starClear[d.world] | 0) - 1) + '/' + S.STARS : '다섯 판 이어 가기');
     var day = B.dayKey(), rec = d.daily[day];
     $('dailyInfo').textContent = B.WORLDS[B.dailyWorld(day)].name + ', 모두 같은 판' + (rec ? ' · 오늘 ' + fmt(rec.s) + '점' : '');
-    $('bestLine').textContent = d.runs ? '최고 ' + fmt(d.best) + '점 · 원정 ' + d.runs + '번 · 두목 ' + d.bossTotal + '마리' : '';
-    var canBuy = B.SHOP_IDS.concat(B.JSHOP_IDS).some(function (id) { var c = S.shopCost(d, id, B.SHOP[id].max); return c && d.candy >= c; });
+    $('bestLine').textContent = d.runs ? (d.journeyBest ? '최고 스테이지 ' + d.journeyBest + ' · ' : '') + '최고 ' + fmt(d.best) + '점 · 두목 ' + d.bossTotal + '마리' : '';
+    var canBuy = S.JTRACK_IDS.some(function (id) { return d.candy >= S.jCost(d, id); }) || B.SHOP_IDS.some(function (id) { var c = S.shopCost(d, id, B.SHOP[id].max); return c && d.candy >= c; });
     $('shopDot').textContent = canBuy ? '●' : '';
     var cb = $('challengeBox');
     if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>친구의 도전장</b><div class="small">' + esc(B.WORLDS[challenge.world].name) + ' 원정에서 ' + fmt(challenge.score) + '점. 같은 판으로 해 볼까요?</div><button class="ghost" id="btnChallenge">도전하기</button>'; }
@@ -1491,9 +1559,21 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     begin(s, journey); return true;
   }
   function journeyKey() {
-    if (d.journey && B.newGame(d.journey.key)) return d.journey.key;
+    var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
+    if (d.journey && d.journey.key[0] === 'J' && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && d.journey.key[0] === 'C') {
+      // a journey from the version with a last stage: carry it into the endless one, same stage, same hearts, balls and picks
+      var old = B.parseKey(d.journey.key);
+      if (old) {
+        var g = B.newGame(B.journeyKey(old.stageNo, pool, lv, { hearts: 1, balls: 5 + lv.balls, ups: old.carry.ups.filter(function (u) { return pool.indexOf(u) >= 0; }) }));
+        if (g) {
+          var k = B.journeyKey(old.stageNo, pool, lv, { hearts: Math.min(g.maxHearts, old.carry.hearts), balls: Math.max(g.balls, Math.min(g.ballCap, old.carry.balls)), ups: g.ups });
+          if (B.newGame(k)) { d.journey = { key: k, n: old.stageNo }; return k; }
+        }
+      }
+    }
     d.journey = null;
-    return B.chainKey(1, S.unlockedUps(d, B.BASE_POOL), d.shop);
+    return B.journeyKey(1, pool, lv);
   }
   function startJourney() { if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
   function startFree() { return start(freeKey()); }
@@ -1799,8 +1879,10 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     if (st.stageNo && st.cause === 'clear') { for (var si2 = 1; si2 <= 3; si2++) stars += si2 <= st.stars ? '★' : '<span class="e">★</span>'; }
     $('resBadge').innerHTML = stars ? '<div class="resStars">' + stars + '</div>' : '';
     if (!stars) $('resBadge').textContent = out.newWorld ? '새 땅이 열렸어요: ' + B.WORLDS[out.newWorld].name : out.newStar ? B.WORLDS[st.world].name + ' ★' + out.newStar + '이 열렸어요' : out.newBest ? '최고 기록!' : out.newDaily ? '오늘의 원정 기록' : '';
-    var why = jr && st.cause !== 'clear' ? '다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.' + (out.journeyBest ? '' : ' 이번 기록 스테이지 ' + (st.stageNo - 1) + ', 최고 ' + d.journeyBest + '.')
+    var canUp = S.JTRACK_IDS.filter(function (id) { return d.candy >= S.jCost(d, id); }).length;
+    var why = jr && st.cause !== 'clear' ? '다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.' + (out.journeyBest ? '' : ' 이번 기록 스테이지 ' + (st.stageNo - 1) + ', 최고 ' + d.journeyBest + '.') + (canUp ? ' 지금 사탕으로 상점에서 강화할 수 있어요.' : '')
       : jr && out.journeyWin ? '별나라 두목까지 모두 넘었어요. 다음 도전은 다시 스테이지 1부터예요.'
+      : jr && st.stageNo === B.STAGE_COUNT ? '별나라 두목까지 넘었어요! 81부터는 끝없는 길이에요. 땅이 다시 돌고 몬스터가 더 세져요.'
       : st.stageNo ? (st.cause === 'clear' ? (st.stars < 3 ? '하트를 잃지 않으면 별 세 개예요.' : '하트 하나 안 잃고 깼어요.') + (out.starGift ? ' 별 ' + S.GIFT_EVERY + '개마다 주는 사탕 ' + out.starGift + '개를 받았어요.' : '') + (st.bossAt ? ' ' + B.WORLDS[st.world].boss + '를 쓰러뜨렸어요.' : '')
         : st.cause === 'quit' ? '여기까지의 보상을 절반 받았어요.' : '몬스터가 너무 많이 내려왔어요. 모은 동전과 경험치는 남아요.')
       : st.cause === 'clear' ? B.WORLDS[st.world].boss + '를 쓰러뜨렸어요. 남은 하트도 점수가 돼요.'
@@ -1821,7 +1903,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     $('resNew').innerHTML = news.slice(0, 6).join('<br>');
     $('btnShare').classList.toggle('hidden', !code);
     $('shareMsg').textContent = '';
-    var hasNext = st.stageNo && st.cause === 'clear' && st.stageNo < B.STAGE_COUNT;
+    var hasNext = st.stageNo && st.cause === 'clear' && (st.chain ? !!sum.next : st.stageNo < B.STAGE_COUNT);
     $('btnAgain').textContent = jr ? (hasNext ? '다음 스테이지 ' + (st.stageNo + 1) : '스테이지 1부터 다시') : st.mode === 'daily' ? '오늘의 원정 다시' : st.stageNo ? '스테이지 도전 ' + S.journeyStage(d) : '다시 떠나기';
     $('btnRetry').classList.toggle('hidden', !hasNext || !!st.chain);
     show('result');
@@ -1842,6 +1924,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
       }
       html += '<div class="land"><div class="landHead"><b>' + esc(B.WORLDS[land].name) + '</b><span class="small">별 ' + got + '/30 · 두목 ' + esc(B.WORLDS[land].boss) + '</span></div><div class="sgrid">' + cells + '</div></div>';
     }
+    html += '<div class="land"><div class="landHead"><b>끝없는 길</b><span class="small">81부터 땅이 다시 돌고 몬스터가 계속 세져요' + (d.journeyBest > B.STAGE_COUNT ? ' · 최고 스테이지 ' + d.journeyBest : '') + '</span></div></div>';
     $('stageMap').innerHTML = html;
   }
   function renderMap() {
@@ -1878,7 +1961,12 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
   }
   function renderShop() {
     $('candyNow').textContent = fmt(d.candy);
-    $('shopList').innerHTML = B.SHOP_IDS.concat(B.JSHOP_IDS).map(function (id) {
+    var jl = S.journeyLv(d), now = { power: '시작 힘 ' + (1 + jl.power), balls: '시작 공 ' + (5 + jl.balls), hearts: '시작 하트 ' + (3 + jl.hearts), candy: '사탕 +' + (10 * (d.jshop.candy | 0)) + '%' };
+    $('jshopList').innerHTML = S.JTRACK_IDS.map(function (id) {
+      var t = S.JTRACKS[id], lv = d.jshop[id] | 0, c = S.jCost(d, id);
+      return '<div class="item"><div class="it"><b>' + esc(t.name) + ' Lv ' + lv + '</b><span>' + esc(t.text) + ' · 지금 ' + esc(now[id]) + ' · 사탕 ' + fmt(c) + '개</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>올리기</button></div>';
+    }).join('');
+    $('shopList').innerHTML = B.SHOP_IDS.map(function (id) {
       var s = B.SHOP[id], lv = d.shop[id] | 0, c = S.shopCost(d, id, s.max), dots = '';
       for (var i = 0; i < s.max; i++) dots += i < lv ? '●' : '○';
       return '<div class="item"><div class="it"><b>' + esc(s.name) + '</b><span><span class="dots">' + dots + '</span>' + (c ? ' · 사탕 ' + c + '개' : ' · 다 배웠어요') + '</span></div><button class="act" data-buy="' + id + '"' + (c && d.candy >= c ? '' : ' disabled') + '>' + (c ? '사기' : '완료') + '</button></div>';
@@ -1993,6 +2081,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
     b = t.closest('[data-stage]'); if (b) { startStage(+b.getAttribute('data-stage')); return; }
     b = t.closest('[data-star]'); if (b) { var ps = b.getAttribute('data-star').split(':'); if (S.worldOpen(d, ps[0])) { d.world = ps[0]; d.starSel[ps[0]] = +ps[1]; save(); renderMap(); } return; }
     b = t.closest('[data-theme]'); if (b) { var th = b.getAttribute('data-theme'); if (S.unlocked(d, th, 'theme')) { d.theme = th; save(); applySettings(); renderMap(); } return; }
+    b = t.closest('[data-jbuy]'); if (b) { var jid = b.getAttribute('data-jbuy'); if (S.jBuy(d, jid)) { save(); renderShop(); toast(S.JTRACKS[jid].name + ' Lv ' + d.jshop[jid] + '!'); } return; }
     b = t.closest('[data-buy]'); if (b) { var id = b.getAttribute('data-buy'); if (S.buy(d, id, B.SHOP[id].max)) { save(); renderShop(); toast('샀어요: ' + B.SHOP[id].name); } return; }
     b = t.closest('#btnChallenge'); if (b && challenge) { start(challenge.key); }
   });

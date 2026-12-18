@@ -100,7 +100,7 @@ playOut(400); console.log('star run:', U.state().cause, U.state().score);
 const bot = require('../tools/bot.js'), BE = require('../src/engine.js'); let seed = 5; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
 function playSmart(limit) { let c = 0; while (U.state() && !U.state().over && c++ < limit) { const s = U.state(); if (s.phase === 'pick') { U.pick(0); continue; } U.aim(bot.chooseAim(s, 'careful', rnd)); flush(); } flush(); }
 const dj = U.data(); dj.journey = null; dj.stageTop = 0; dj.run = null;
-U.startJourney(); if (!/^C1\./.test(U.state().key) || !U.state().journeyRun) fail('journey did not start at stage 1');
+U.startJourney(); if (!/^J1\./.test(U.state().key) || !U.state().journeyRun) fail('journey did not start at stage 1');
 playSmart(200);
 if (U.state().cause !== 'clear') fail('careful aim could not clear stage 1');
 const end1 = U.state();
@@ -121,15 +121,27 @@ console.log('give up:', E.resTitle.textContent, '|', E.resWhy.textContent, '| bu
 if (U.data().journey || U.data().stageTop !== 1 || !(U.data().stageStars[1] > 0)) fail('giving up should end the journey and keep records');
 E.btnAgain.click(); if (U.state().stageNo !== 1) fail('next journey should start at stage 1');
 E.btnMenu.click(); console.log('title after a fall:', E.playLabel.textContent, '/', E.playSub.textContent);
-// the last stage: a strong carry beats the boss of 별나라 and ends the journey with a win
+// stage 80: a strong carry beats the boss of 별나라, and the journey goes on into the endless stages
 E.btnPlay.click(); U.quit(); const strong = { hearts: 9, balls: 30, ups: Array(45).fill('power').concat(Array(6).fill('heart'), ['fire', 'split', 'first']) };
-U.data().journey = { key: BE.chainKey(80, BE.BASE_POOL, {}, strong), n: 80 };
+U.data().journey = { key: BE.journeyKey(80, BE.BASE_POOL, { power: 60, balls: 10 }, Object.assign(strong, { balls: 40 })), n: 80 };
 U.startJourney(); console.log('stage 80 boss land:', U.state().world, U.state().bossAt === 1, 'power', U.state().power);
-playSmart(300); console.log('stage 80:', U.state().cause, '|', E.resTitle.textContent, '|', E.btnAgain.textContent);
-if (U.state().cause !== 'clear' || U.data().journey || !(U.data().journeyWins >= 1)) fail('last stage should finish the journey');
+playSmart(300); console.log('stage 80:', U.state().cause, '|', E.resTitle.textContent, '|', E.resWhy.textContent, '|', E.btnAgain.textContent);
+if (U.state().cause !== 'clear' || !U.data().journey || U.data().journey.n !== 81) fail('stage 80 should lead on to 81');
+E.btnAgain.click(); console.log('stage 81:', U.state().stageNo, U.state().world, '| hud:', E.hStage.textContent);
+if (U.state().stageNo !== 81) fail('stage 81 did not start');
+// the endless shop: buy power twice, the next journey starts stronger
+E.btnMenu.click(); U.data().candy = 1000; E.btnShop.click();
+console.log('shop:', E.jshopList.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160));
+const ps = U.data().jshop.power | 0; for (let i = 0; i < 2; i++) { const b = el('x'); b.attrs['data-jbuy'] = ''; b.getAttribute = () => 'power'; b.closest = sel => sel === '[data-jbuy]' ? b : null; doc.l.click.forEach(f => f({ target: b })); }
+if ((U.data().jshop.power | 0) !== ps + 2) fail('endless shop did not buy');
+// a journey saved by the version with a last stage carries over
+U.data().run = null; U.data().journey = { key: BE.chainKey(5, BE.BASE_POOL, {}, { hearts: 2, balls: 9, ups: ['power', 'fire'] }), n: 5 };
+U.startJourney(); console.log('old journey carried over:', U.state().key);
+if (!/^J5\./.test(U.state().key) || U.state().hearts !== 2 || U.state().specials.join() !== 'fire') fail('old journey not carried over');
+U.quit();
 // a save from the single-stage version: its half-played stage resumes, then leads into the journey
 E.btnMenu.click(); U.data().run = { key: BE.stageKey(5, BE.BASE_POOL), log: '' }; U.data().journey = null;
 E.btnPlay.click(); if (U.state().key[0] !== 'S') fail('old stage save did not resume');
-U.quit(); E.btnAgain.click(); if (!/^C1\./.test(U.state().key)) fail('old stage result should lead into the journey');
+U.quit(); E.btnAgain.click(); if (!/^J1\./.test(U.state().key)) fail('old stage result should lead into the journey');
 console.log('old stage save: resumed, then', E.resTitle.textContent ? 'journey started at stage 1' : '');
 console.log('SMOKE OK');

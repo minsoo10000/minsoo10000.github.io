@@ -16,7 +16,7 @@
     return {
       schema: SCHEMA, runs: 0, best: 0, xp: 0, candy: 0, shop: {},
       killsTotal: 0, cratesTotal: 0, coinsTotal: 0, stagesTotal: 0, bossTotal: 0, shotsTotal: 0,
-      world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0,
+      world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0, jshop: {},
       codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, daily: {}, recent: [],
       sound: true, vib: false, motion: true, speed: 1, theme: 'base', tut: false,
       missions: [], missionN: 0, missionsDone: 0, swapReady: true,
@@ -41,6 +41,7 @@
     d.schema = Math.max(v, SCHEMA);
     d.missions = d.missions.filter(function (m) { return isObj(m) && TPL[m.t]; });
     fillMissions(d);
+    if (d.shop.power) { d.jshop.power = (d.jshop.power | 0) + (d.shop.power | 0); delete d.shop.power; }   // the capped journey power became the endless one
     if (d.journey != null && !(isObj(d.journey) && typeof d.journey.key === 'string' && d.journey.n >= 1)) d.journey = null;
     if (!worldOpen(d, d.world)) d.world = 'meadow';
     for (var w in d.worldClear) if (d.worldClear[w] && !(d.starClear[w] >= 1)) d.starClear[w] = 1;
@@ -108,6 +109,27 @@
     var c = shopCost(d, id, max);
     if (!c || d.candy < c) return false;
     d.candy -= c; d.shop[id] = (d.shop[id] | 0) + 1; return true;
+  }
+
+  // the journey's own upgrades: no top, each level costs a bit more than the last
+  var JTRACKS = {
+    power:  { name: '힘',          text: '모든 공이 1 더 아프게',       base: 30,  mul: 1.18 },
+    balls:  { name: '시작 공',      text: '처음 공 +1, 공 한도 +1',      base: 40,  mul: 1.2 },
+    hearts: { name: '하트',        text: '최대 하트 +1',               base: 120, mul: 1.5 },
+    candy:  { name: '사탕 보너스',  text: '스테이지에서 받는 사탕 +10%', base: 60,  mul: 1.25 }
+  };
+  var JTRACK_IDS = ['power', 'balls', 'hearts', 'candy'];
+  function jCost(d, id) {
+    var t = JTRACKS[id], c = t.base * Math.pow(t.mul, d.jshop[id] | 0);
+    var mag = Math.pow(10, Math.max(0, Math.floor(Math.log(c) / Math.LN10) - 1));
+    return Math.round(c / mag) * mag;      // two leading digits, easy to read
+  }
+  function jBuy(d, id) { if (!JTRACKS[id]) return false; var c = jCost(d, id); if (d.candy < c) return false; d.candy -= c; d.jshop[id] = (d.jshop[id] | 0) + 1; return true; }
+  function journeyLv(d) { return { power: d.jshop.power | 0, balls: d.jshop.balls | 0, hearts: d.jshop.hearts | 0, reroll: d.shop.reroll ? 1 : 0 }; }
+  // candy from one journey stage: more the further you are
+  function journeyCandy(d, sum) {
+    var base = sum.coins + 2 * sum.stagesCleared + (sum.cause === 'clear' ? 6 + 2 * sum.stageNo : 0);
+    return Math.round(base * (1 + 0.1 * (d.jshop.candy | 0)));
   }
 
   // ---------------------------------------------------------------- missions
@@ -227,7 +249,7 @@
       trimKeys(d.daily, 120);
     }
     d.recent.push(sum.score); if (d.recent.length > 20) d.recent.shift();
-    var x = runXp(sum), c = runCandy(sum);
+    var x = runXp(sum), c = sum.jv === 2 && extra.journey ? journeyCandy(d, sum) : runCandy(sum);
     if (sum.cause === 'quit') { x = Math.floor(x / 2); c = Math.floor(c / 2); }
     out.xp += x; out.candy += c;
     for (var i = 0; i < d.missions.length; i++) {
@@ -262,7 +284,7 @@
   }
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, WORLD_ORDER: WORLD_ORDER, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
-    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
+    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
     recordRun: recordRun, rankOf: rankOf, xpFor: xpFor, rankName: rankName, TPL: TPL, missionText: missionText, missionValue: missionValue,
     reward: reward, fillMissions: fillMissions, swapMission: swapMission, shopCost: shopCost, buy: buy, COST: COST,
     runXp: runXp, runCandy: runCandy, makeBackup: makeBackup, readBackup: readBackup };
