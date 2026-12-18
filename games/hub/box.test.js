@@ -26,7 +26,7 @@ const KNOWN_SAVE_KEYS = [
   'lantern-garden:v1', 'lantern-garden:v1:run',                 // 등불 정원: records, run in progress
   'diceDungeon.v1', 'diceDungeon.run', 'diceDungeon.map',       // 주사위 던전: records, dungeon run, adventure map run
   'idle-adventure:v1',                                          // 모닥불 원정대
-  'ember-keeper:v1',                                            // 모닥불 지킴이
+  'ember-keeper:v1',                                            // 내가 모닥불 (옛 이름 모닥불 지킴이)
   'bounce-brigade:v1'                                           // 통통 원정대
 ];
 test('every known save key is in games.js, so the backup file holds it', () => {
