@@ -1,7 +1,7 @@
 /* 모닥불 지킴이 — drawing. Canvas 2D, all art drawn in code (no image files).
  * Calm by design: the field never moves, zooms or shakes. It fills the whole screen (scaled to fit, centred; any spare
- * room is painted as more forest floor). Every big attack is drawn on the ground first, with a gold shield spot
- * where the keeper can stand to block it.
+ * room is painted as more forest floor). The player is the campfire in the middle: a small fire spirit that grows
+ * bigger and brighter with its level and build. Every big attack is drawn on the ground first; a fire burst breaks it.
  */
 (function (root) {
   'use strict';
@@ -16,7 +16,8 @@
     4: { g1: '#2b3c50', g2: '#1a2534', dot: '#46607c', tree: '#142030', tree2: '#2b4560', rock: '#7d93ad', acc: '#cfe8ff' },
     5: { g1: '#3a2826', g2: '#231716', dot: '#55372f', tree: '#1a100f', tree2: '#3a2320', rock: '#5c4640', acc: '#ffa76b' }
   };
-  var HERO_COL = { k: ['#d9dee8', '#5b7bd5'], m: ['#5f9e5a', '#e9d27c'], l: ['#c98b4a', '#ffd27a'], s: ['#7a6ad6', '#bfe3ff'], t: ['#6f8f3a', '#d97a6a'] };
+  // each flame kind burns in its own colours: outer, middle, heart
+  var HERO_COL = { k: ['#ff7a2a', '#ffb43c', '#fff0a0'], m: ['#4fae5a', '#ffb43c', '#f2ffb0'], l: ['#ff9a3a', '#ffd27a', '#fff6d0'], s: ['#7a6ad6', '#9fd0ff', '#eef8ff'], t: ['#d0573a', '#8fc35a', '#fff0c0'] };
 
   function rnd(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -36,7 +37,7 @@
     return { x: (clientX - r.left - offX) / scale, y: (clientY - r.top - offY) / scale };
   }
   function layout() { return { scale: scale, offX: offX, offY: offY, cw: cw, ch: ch }; }
-  function ping(x, y) { pings.push({ x: x, y: y, t: 0 }); }
+  function ping() {}
   function setStage(n) { if (n !== stageN) { stageN = n; bg = null; } fx = []; nums = []; parts = []; }
 
   function makeBg() {
@@ -92,7 +93,7 @@
       e = st.ev[i];
       switch (e.k) {
         case 'hit':
-          if (opts.nums) nums.push({ x: e.x + (Math.random() - 0.5) * 8, y: e.y, v: e.d >= 10 ? Math.round(e.d) : Math.round(e.d * 10) / 10, crit: e.crit, t: 0 });
+          if (opts.nums) nums.push({ x: e.x + (Math.random() - 0.5) * 8, y: e.y, v: e.d >= 1e4 && root.EKL ? root.EKL.num(e.d) : e.d >= 10 ? Math.round(e.d) : Math.round(e.d * 10) / 10, crit: e.crit, t: 0 });
           if (nums.length > 40) nums.shift();
           puff(e.x, e.y + 6, e.crit ? '#ffe28a' : '#ffffff', e.crit ? 6 : 3, e.crit ? 55 : 38);
           break;
@@ -111,7 +112,8 @@
         case 'spawn': if (e.boss || e.elite) fx.push({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: e.boss ? 46 : 30, t: 0, T: 20, c: e.boss ? '#ff9a9a' : '#ffd86b', w: 3 }); break;
         case 'chest': fx.push({ k: 'chest', x: e.x, y: e.y, t: 0, T: 50 }); break;
         case 'lvl': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 40, t: 0, T: 18, c: '#9fd8ff', w: 3 }); break;
-        case 'guard': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: 44, t: 0, T: 18, c: '#ffe08a', w: 5 }); fx.push({ k: 'txt', x: e.x, y: e.y - 20, s: '막았다!', t: 0, T: 40 }); puff(e.x, e.y, '#fff1c2', 12, 60); break;
+        case 'evolve': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 160, t: 0, T: 36, c: '#fff1a0', w: 8 }); fx.push({ k: 'ring', x: hx, y: hy, r0: 4, r1: 110, t: 0, T: 28, c: '#ffb46b', w: 5 }); puff(hx, hy, '#fff1c2', 40, 140); break;
+        case 'guard': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: 44, t: 0, T: 18, c: '#ffe08a', w: 5 }); fx.push({ k: 'txt', x: e.x, y: e.y - 20, s: root.EKL ? root.EKL.t('fx.block') : '막았다!', t: 0, T: 40 }); puff(e.x, e.y, '#fff1c2', 12, 60); break;
         case 'log': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: 60, t: 0, T: 22, c: '#ffcf7a', w: 4, fill: true }); puff(e.x, e.y - 8, '#ffd27a', 18, 70); break;
         case 'iceBurst': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 6, r1: e.r, t: 0, T: 14, c: '#cfeeff', w: 5, fill: true }); puff(e.x, e.y, '#e8f8ff', 10, 50); break;
         case 'heal': if (e.x != null) { fx.push({ k: 'ring', x: e.x, y: e.y, r0: 6, r1: 26, t: 0, T: 16, c: '#8fe39a', w: 3 }); puff(e.x, e.y - 6, '#a8f0b0', 6, 30); } break;
@@ -134,8 +136,7 @@
     if (!bg) makeBg();
     var dtf = lastNow ? Math.min(3, (now - lastNow) / 16.7) : 1; lastNow = now;
     if (opts.paused) dtf = 0;
-    hx = st.opx + (st.px - st.opx) * alpha; hy = st.opy + (st.py - st.opy) * alpha;
-    if (st.moving) walkT += dtf; 
+    hx = FX; hy = FY;
     take(st, opts);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(bg, 0, 0);
@@ -143,19 +144,13 @@
     var tsec = now / 1000, i, e, hpF = Math.max(0, Math.min(1, st.hp / (st.maxHp || 1)));
     // fire light: bigger and warmer while the fire is strong
     var fl = 0.9 + 0.06 * Math.sin(tsec * 7.3) + 0.04 * Math.sin(tsec * 13.1);
-    var lg = ctx.createRadialGradient(FX, FY - 8, 6, FX, FY - 8, (90 + 110 * hpF) * fl);
+    var gr = grow(st), lg = ctx.createRadialGradient(FX, FY - 8, 6, FX, FY - 8, (90 + 110 * hpF) * fl * (0.8 + 0.5 * gr));
     lg.addColorStop(0, 'rgba(255,190,110,' + (0.12 + 0.22 * hpF) + ')'); lg.addColorStop(1, 'rgba(255,190,110,0)');
     ctx.fillStyle = lg; ctx.fillRect(ext.x0, ext.y0, ext.x1 - ext.x0, ext.y1 - ext.y0);
     // the burst's reach, faint; brighter when the burst is ready
     var bReady = st.phase === 'fight' && st.flareCd <= 0;
     ctx.strokeStyle = 'rgba(255,170,90,' + (bReady ? 0.32 : 0.1) + ')'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 8]); ctx.lineDashOffset = tsec * 6;
-    circ(FX, FY, EK.BURSTR); ctx.stroke(); ctx.setLineDash([]);
-    // where the keeper was sent
-    if (st.tx >= 0 && !st.over) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; ctx.setLineDash([2, 6]); ctx.beginPath(); ctx.moveTo(hx, hy + 6); ctx.lineTo(st.tx, st.ty); ctx.stroke(); ctx.setLineDash([]);
-      ctx.strokeStyle = 'rgba(255,255,255,' + (0.4 + 0.2 * Math.sin(tsec * 6)) + ')'; ctx.lineWidth = 1.5; ell2(st.tx, st.ty, 9, 4);
-    }
-    for (i = pings.length - 1; i >= 0; i--) { var pg = pings[i]; pg.t += dtf; if (pg.t > 18) { pings.splice(i, 1); continue; } ctx.strokeStyle = 'rgba(255,255,255,' + (0.6 * (1 - pg.t / 18)) + ')'; ctx.lineWidth = 2; circ(pg.x, pg.y, 4 + pg.t * 1.2); ctx.stroke(); }
+    circ(FX, FY, EK.burstR(st)); ctx.stroke(); ctx.setLineDash([]);
     // thorn patches
     st.patches.forEach(function (p) { drawPatch(p, tsec, st); });
     // frost aura
@@ -179,16 +174,14 @@
     st.shells.forEach(function (s) { var a = s.t / s.T; ctx.fillStyle = 'rgba(0,0,0,0.25)'; ell(ctx, s.tx, s.ty, 4 + 6 * a, 2 + 3 * a); ctx.strokeStyle = 'rgba(230,210,170,' + (0.25 + 0.3 * a) + ')'; ctx.lineWidth = 1; circ(s.tx, s.ty, s.r); ctx.stroke(); });
     // enemies, sorted by y so the lower ones stand in front
     var es = st.enemies.slice().sort(function (a, b) { return a.y - b.y; });
-    // the keeper and the fire stand in the same depth order as the foes
-    var heroDrawn = false, fireDrawn = false;
+    // the fire stands in the same depth order as the foes
+    var fireDrawn = false;
     for (i = 0; i < es.length; i++) {
       e = es[i]; if (e.hp <= 0) continue;
-      if (!fireDrawn && e.y > FY) { drawFire(tsec, hpF); fireDrawn = true; }
-      if (!heroDrawn && e.y > hy) { drawHero(st, tsec); heroDrawn = true; }
+      if (!fireDrawn && e.y > FY) { drawFire(st, tsec, hpF); fireDrawn = true; }
       drawFoe(e, alpha, tsec);
     }
-    if (!fireDrawn) drawFire(tsec, hpF);
-    if (!heroDrawn) drawHero(st, tsec);
+    if (!fireDrawn) drawFire(st, tsec, hpF);
     // lanterns
     if (st.orbs) st.orbs.forEach(function (o) {
       var g = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, 14); g.addColorStop(0, 'rgba(255,225,150,0.9)'); g.addColorStop(1, 'rgba(255,190,90,0)');
@@ -289,49 +282,38 @@
         ctx.strokeStyle = 'rgba(' + col + ',' + (0.5 + 0.3 * q) + ')'; ctx.lineWidth = 1.5; ctx.strokeRect(0, -w.r, L, w.r * 2);
         ctx.restore();
       }
-      if (w.bx != null) shieldSpot(w.bx, w.by, w.br, q, t);
     });
   }
-  // the gold spot where the keeper can stand to block a marked attack
-  function shieldSpot(x, y, r, q, t) {
-    var pulse = 0.5 + 0.5 * Math.sin(t * 9);
-    ctx.fillStyle = 'rgba(255,220,120,' + (0.10 + 0.10 * pulse) + ')'; circ(x, y, r); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,224,138,' + (0.65 + 0.3 * pulse) + ')'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 10; circ(x, y, r); ctx.stroke(); ctx.setLineDash([]);
-    // closing ring shows the time left
-    ctx.strokeStyle = 'rgba(255,240,190,0.8)'; ctx.lineWidth = 1.5; circ(x, y, Math.max(3, r * (1 - q) + 3)); ctx.stroke();
-    // a tiny shield mark
-    ctx.fillStyle = 'rgba(255,230,150,0.9)'; ctx.beginPath(); ctx.moveTo(x - 5, y - 6); ctx.lineTo(x + 5, y - 6); ctx.lineTo(x + 5, y); ctx.quadraticCurveTo(x + 4, y + 5, x, y + 7); ctx.quadraticCurveTo(x - 4, y + 5, x - 5, y); ctx.closePath(); ctx.fill();
-  }
-  function drawFire(t, f) {
-    var x = FX, y = FY, k = 0.55 + 0.65 * f;
-    if (hurtT > 0) { ctx.fillStyle = 'rgba(255,90,90,' + (0.25 * hurtT / 10) + ')'; circ(x, y - 6, 24); ctx.fill(); }
+  // how big the fire has grown: with its level, its evolved skills and its relics, from 0 at the start to about 1.4 late on
+  function grow(st) { var ev = Object.keys(st.evo || {}).length; return Math.min(1.4, 0.035 * Math.max(0, st.lv - 1) + 0.12 * ev + 0.02 * st.relics.length); }
+  // the player: a campfire with a small face, on a ring of logs. It grows with the build and dims as its health drops.
+  function drawFire(st, t, f) {
+    var x = FX, y = FY + 6, g = grow(st), k = (0.6 + 0.55 * f) * (1 + 0.55 * g), c = HERO_COL[st.heroId] || HERO_COL.k;
+    if (reviveT > 0) { ctx.fillStyle = 'rgba(255,224,138,' + (0.3 * reviveT / 60) + ')'; circ(x, y - 10, 34 * (1 + g * 0.4)); ctx.fill(); }
+    if (hurtT > 0) { ctx.fillStyle = 'rgba(255,90,90,' + (0.25 * hurtT / 10) + ')'; circ(x, y - 10, 28 * (1 + g * 0.4)); ctx.fill(); }
+    // logs and stones
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ell(ctx, x, y + 3, 22 + 6 * g, 7 + 2 * g);
+    ctx.strokeStyle = '#6b4526'; ctx.lineWidth = 5 + g * 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 16 - 4 * g, y + 2); ctx.lineTo(x + 12 + 4 * g, y - 4); ctx.moveTo(x + 16 + 4 * g, y + 2); ctx.lineTo(x - 12 - 4 * g, y - 4); ctx.stroke();
+    ctx.fillStyle = '#5a5f66'; for (var s = 0; s < 7; s++) { var a = s / 7 * TAU; circ(x + Math.cos(a) * (19 + 5 * g), y + Math.sin(a) * (6 + 2 * g), 3.2 + g); ctx.fill(); }
+    // three tongues of flame, then a brighter crown of sparks once it has grown
     for (var i = 0; i < 3; i++) {
-      var h = (14 + 4 * Math.sin(t * (6 + i) + i * 2)) * k * 1.25, w = (7 - i * 1.6) * (0.7 + 0.5 * f);
-      ctx.fillStyle = ['#ff7a2a', '#ffb43c', '#fff0a0'][i];
-      ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x - w * 0.6, y - h * 0.6, x + Math.sin(t * 5 + i) * 2, y - h); ctx.quadraticCurveTo(x + w * 0.6, y - h * 0.6, x + w, y); ctx.fill();
+      var h = (22 + 5 * Math.sin(t * (6 + i) + i * 2)) * k * (1 - i * 0.18), w = (12 - i * 3) * (0.7 + 0.45 * f) * (1 + 0.45 * g);
+      ctx.fillStyle = c[i];
+      ctx.beginPath(); ctx.moveTo(x - w, y - 2); ctx.quadraticCurveTo(x - w * 0.7, y - h * 0.6, x + Math.sin(t * 5 + i) * 2.5, y - h); ctx.quadraticCurveTo(x + w * 0.7, y - h * 0.6, x + w, y - 2); ctx.fill();
     }
-  }
-  function drawHero(st, t) {
-    var c = HERO_COL[st.heroId] || HERO_COL.k, mv = st.moving, step = mv ? Math.sin(walkT * 0.55) : 0;
-    var x = hx, y = hy - 2 + (mv ? -Math.abs(step) * 1.6 : Math.sin(t * 2.2) * 0.8);
-    if (mv && Math.random() < 0.08) parts.push({ x: x + (Math.random() - 0.5) * 6, y: y + 9, vx: 0, vy: -0.15, t: 0, T: 16, c: 'rgba(200,180,140,0.6)', s: 2 });
-    if (reviveT > 0) { ctx.fillStyle = 'rgba(255,224,138,' + (0.3 * reviveT / 60) + ')'; circ(x, y - 6, 22); ctx.fill(); }
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ell(ctx, x, hy + 7, 8, 3);
-    ctx.save(); ctx.translate(x, y); ctx.scale(st.face < 0 ? -1 : 1, 1);
-    // legs
-    ctx.strokeStyle = '#4a3a2a'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-2.5, 7); ctx.lineTo(-2.5 + step * 3, 11); ctx.moveTo(2.5, 7); ctx.lineTo(2.5 - step * 3, 11); ctx.stroke();
-    ctx.fillStyle = c[0]; ctx.beginPath(); ctx.moveTo(-7, 8); ctx.lineTo(-5, -6); ctx.lineTo(5, -6); ctx.lineTo(7, 8); ctx.fill();
-    ctx.fillStyle = c[1]; ctx.fillRect(-5, -2, 10, 2.5);
-    ctx.fillStyle = '#f2d2b0'; circ(1, -10, 5); ctx.fill();
-    ctx.fillStyle = c[0]; ctx.beginPath(); ctx.arc(1, -11, 5.6, Math.PI, TAU); ctx.fill();
-    ctx.fillStyle = '#2a2a2a'; ctx.fillRect(0.6, -10.5, 1.4, 1.6); ctx.fillRect(3.6, -10.5, 1.4, 1.6);
-    // staff with a tiny light, held forward
-    var sw = mv ? step * 1.5 : 0;
-    ctx.strokeStyle = '#7a5532'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(8, 8); ctx.lineTo(8 + sw, -14); ctx.stroke();
-    ctx.fillStyle = c[1]; circ(8 + sw, -15, 2.4 + 0.4 * Math.sin(t * 4)); ctx.fill();
-    ctx.restore();
-    if (st.inv > 0 && Math.floor(t * 10) % 2) { ctx.strokeStyle = 'rgba(255,230,150,0.7)'; ctx.lineWidth = 1.5; circ(x, y - 3, 14); ctx.stroke(); }
+    if (g > 0.3) for (var j = 0; j < Math.round(3 + 6 * g); j++) {
+      var sa = t * (1.2 + j * 0.13) + j * 1.7, sr = (16 + 10 * g) + 6 * Math.sin(t * 2 + j);
+      ctx.fillStyle = 'rgba(255,220,140,' + (0.35 + 0.3 * Math.sin(t * 4 + j)) + ')'; circ(x + Math.cos(sa) * sr, y - 14 * k + Math.sin(sa) * sr * 0.6, 1.6); ctx.fill();
+    }
+    // the face: two eyes that blink now and then, a small smile when it is doing well
+    var ey = y - 9 * k, blink = (Math.floor(t * 10) % 37) === 0 ? 0.2 : 1, es2 = 1.8 + 0.5 * g;
+    ctx.fillStyle = '#3a1a0a'; ctx.beginPath(); ctx.ellipse(x - 4 - g * 1.5, ey, es2, es2 * 1.3 * blink, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 4 + g * 1.5, ey, es2, es2 * 1.3 * blink, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#3a1a0a'; ctx.lineWidth = 1.3; ctx.beginPath();
+    if (f > 0.4) ctx.arc(x, ey + 3, 2.4, 0.15 * Math.PI, 0.85 * Math.PI); else { ctx.moveTo(x - 2, ey + 4.5); ctx.lineTo(x + 2, ey + 4.5); }
+    ctx.stroke();
+    if (st.inv > 0 && Math.floor(t * 10) % 2) { ctx.strokeStyle = 'rgba(255,230,150,0.7)'; ctx.lineWidth = 1.5; circ(x, y - 10, 26 + 8 * g); ctx.stroke(); }
   }
   function drawPatch(p, t, st) {
     var a = Math.min(1, p.life / 20);

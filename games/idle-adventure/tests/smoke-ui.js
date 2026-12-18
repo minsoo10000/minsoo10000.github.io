@@ -27,49 +27,82 @@ const U = win.IAUI, IA = win.IA, D = win.IAD;
 const fail = m => { console.error('SMOKE FAIL:', m); process.exit(1); };
 const btn = (data) => ({ dataset: data, getAttribute(k) { return k.startsWith('data-') ? (data[k.slice(5)] ?? null) : null; } });
 if (!U) fail('IAUI missing');
-if (!E.ovTut.classList.contains('on')) fail('first visit should show the welcome');
-E.btnTutOk.click();
-if (E.ovTut.classList.contains('on')) fail('welcome did not close');
+const on = id => E[id].classList.contains('on');
+// first visit: the title screen with one big button
+if (!on('ovTitle')) fail('first visit should show the title');
+U.act('start', btn({}));
+if (on('ovTitle') || U.open()) fail('one tap should start the game');
 let ts = 1000;
 function play(sec) { for (let i = 0; i < sec * 10; i++) { ts += 100; fakeNow += 100; U.loop(ts); } }
 play(90);
 let d = U.d();
-console.log('after 90 s: floor', U.G().b.n, 'best', d.best, 'gold', Math.round(d.gold), 'kills', d.kills, '| hud', E.hFloor.textContent, '/', E.hWave.textContent);
+console.log('after 90 s: stage', E.hStage.textContent, E.hRegion.textContent, '| gold', E.hGold.textContent, '| kills', d.kills, '| main button:', E.mainLabel.textContent, '/', E.mainSub.textContent);
 if (d.kills < 5) fail('the party did not fight');
-// grow, equip, tabs
-U.act('lv', btn({ id: 'bori' })); U.act('trainAll', btn({}));
-['party', 'bag', 'map', 'camp', 'codex'].forEach(t => { U.setTab(t); if (!E.panel.innerHTML.length) fail('empty tab ' + t); });
-console.log('tabs render: true');
+if (!E.mainLabel.textContent) fail('the main button has no words');
+// the big button grows everyone
+d.gold += 5000; U.act(E.btnMain.getAttribute ? 'trainAll' : 'trainAll', btn({}));
+if (!(d.heroes.bori.lv > 1)) fail('main button did not level up');
+// every round icon opens its sheet in both languages
+for (const lang of ['ko', 'en']) {
+  U.setLang(lang);
+  ['party', 'bag', 'map', 'camp', 'home', 'codex'].forEach(t => { U.openSheet(t); if (!E.sheetBody.innerHTML.length || !on('ovSheet')) fail('empty sheet ' + t); if (/undefined|NaN/.test(E.sheetBody.innerHTML)) fail(lang + ' sheet ' + t + ' shows undefined/NaN'); });
+  U.act('close', btn({}));
+}
+if (!/Level everyone|Gathering gold|Try/.test(E.mainLabel.textContent)) fail('English main button: ' + E.mainLabel.textContent);
+if (!/Campfire Company/.test(doc.title || '')) fail('English title not set: ' + doc.title);
+U.setLang('ko');
+console.log('sheets render in ko and en: true');
 play(600); d = U.d();
-console.log('after 11 min: best', d.best, IA.floorName(Math.max(1, d.best)), '| companions', Object.keys(d.heroes).length, '| bag', d.inv.length, '| embers', d.embers);
+console.log('after 11 min: best', d.best, IA.stageCode(Math.max(1, d.best)), '| companions', Object.keys(d.heroes).length, '| bag', d.inv.length, '| embers', d.embers);
 U.act('autoEquip', btn({})); U.act('sellSpare', btn({}));
-U.showHero('bori'); if (!E.ovHero.classList.contains('on')) fail('hero sheet did not open');
-U.act('slot', btn({ id: 'bori', slot: 'w' })); U.act('close', btn({}));
-if (d.inv.length) { U.act('equipPick', btn({ item: String(d.inv[0].id) })); if (E.ovPick.classList.contains('on')) U.act('pick', btn({ i: '0' })); }
+U.showHero('bori'); if (!on('ovHero')) fail('hero sheet did not open');
+if (/undefined|NaN/.test(E.heroBody.innerHTML)) fail('hero sheet shows undefined/NaN');
+U.act('lv10', btn({ id: 'bori' }));
+U.act('slot', btn({ id: 'bori', slot: 'w' })); U.act('back', btn({}));
+if (d.inv.length) { U.act('equipPick', btn({ item: String(d.inv[0].id) })); if (on('ovPick')) U.act('pick', btn({ i: '0' })); }
 U.act('move', btn({ id: d.party[1], dir: '-1' })); U.act('close', btn({}));
+// the golden ember
+U.ember.on = true; U.catchEmber(); if (!(U.G().boostT > 0)) fail('ember did not start the gold boost');
 // daily dungeon
 U.act('daily', btn({})); if (U.G().b.mode !== 'daily') fail('daily did not start');
 play(200); console.log('daily record:', JSON.stringify(d.daily), '| mode now', U.G().b.mode);
-// pick an earlier floor: auto turns off and the party stays there
-U.act('floor', btn({ n: '1' })); if (d.auto) fail('picking an old floor should turn auto off');
-play(40); if (U.G().b.n !== 1) fail('did not stay on floor 1');
-// buy something at camp if there are embers
-D.CAMP.forEach(c => U.act('camp', btn({ id: c.id })));
+// pick an earlier stage: auto turns off and the party stays there
+U.act('floor', btn({ n: '1' })); if (d.auto) fail('picking an old stage should turn auto off');
+play(40); if (U.G().b.n !== 1) fail('did not stay on stage 1');
+// stars: every card and the scene show them, boss wins raised them
+U.openSheet('party'); if ((E.sheetBody.innerHTML.match(/class="stars b/g) || []).length < IA.party(d).length + 1) fail('party cards should show stars');
+U.openSheet('codex'); if (!/class="stars b/.test(E.sheetBody.innerHTML)) fail('codex should show stars'); U.act('close', btn({}));
+console.log('stars:', IA.party(d).map(id => id + ' ' + IA.starOf(d, id)).join(', '), '| ceiling', IA.starCap(d), '| brightest ever', d.topStar);
+if (!(d.topStar > 2)) fail('boss wins should have raised stars by now');
+d.embers += 50; D.CAMP.forEach(c => U.act('camp', btn({ id: c.id })));
 console.log('camp:', JSON.stringify(d.camp));
-// close the page for 3 hours and come back
+// go home: two taps, a result sheet, and the trip starts over with starlight
+d.best = Math.max(d.best, 30); d.runBest = Math.max(d.runBest, 30);
+U.openSheet('home'); U.act('home', btn({})); if (!/한 번 더/.test(E.sheetBody.innerHTML)) fail('home needs a second tap');
+U.act('home', btn({})); if (!on('ovDone')) fail('home result not shown'); if (!(d.star > 0) || d.runBest !== 0) fail('going home did not work');
+console.log('home:', E.doneBody.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+U.act('doneOk', btn({ kind: 'home' }));
+let starShows = 0; while (U.open() === 'ovJoin') { if (/stars b/.test(E.joinBody.innerHTML)) starShows++; U.act('close', btn({})); }
+if (U.open()) fail('result did not close');
+if (win.GameAds.enabled) fail('ads must be off without a config');
+if (!win.GameAds._log.length || win.GameAds._log.some(x => x.shown)) fail('ad breaks should be asked for and refused while off');
+// close the page for 30 hours and come back: the chest
 const savedBefore = JSON.parse(store['idle-adventure:v1']);
 if (!savedBefore.lastSeen) fail('lastSeen not saved');
 const g0 = d.gold; d.auto = true;
-fakeNow += 3 * 3600e3; U.comeBack(); d = U.d();
-if (!E.ovAway.classList.contains('on')) fail('time-away summary not shown');
-console.log('away:', E.awayBody.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+fakeNow += 30 * 3600e3; U.comeBack(); d = U.d();
+if (!on('ovAway')) fail('treasure chest not shown');
+U.act('openChest', btn({}));
+console.log('chest:', E.awayBody.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+if (!/금화/.test(E.awayBody.innerHTML) || /undefined|NaN/.test(E.awayBody.innerHTML)) fail('chest contents');
 if (!(d.gold > g0)) fail('no gold from time away');
-U.act('close', btn({}));
+U.act('awayOk', btn({})); if (on('ovAway')) fail('chest did not close');
 // backwards clock gives nothing and breaks nothing
-fakeNow -= 5 * 3600e3; U.comeBack(); if (E.ovAway.classList.contains('on')) fail('clock going back should give nothing');
-fakeNow += 5 * 3600e3 + 1000;
+fakeNow -= 40 * 3600e3; U.comeBack(); if (on('ovAway')) fail('clock going back should give nothing');
+fakeNow += 40 * 3600e3 + 1000;
 play(30);
 const saved = JSON.parse(store['idle-adventure:v1']);
-if (saved.schema !== 1 || !saved.heroes.bori) fail('save broken');
-console.log('fmt:', U.fmt(12345), U.fmt(123456789), U.fmt(9999));
+if (saved.schema !== 2 || !saved.heroes.bori) fail('save broken');
+if (store['gamebox:lang'] !== 'ko') fail('language choice not remembered');
+if (!(saved.heroes.bori.st >= 1)) fail('stars not saved');
 console.log('SMOKE OK');

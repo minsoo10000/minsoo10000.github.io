@@ -68,12 +68,16 @@
         '<g fill="#cfc4e6"><circle cx="11" cy="32" r="4"/><rect x="7" y="37" width="8" height="12" rx="3"/><circle cx="53" cy="32" r="4"/><rect x="49" y="37" width="8" height="12" rx="3"/></g>',
       best: function (read) {
         var p = read('idle-adventure:v1');
-        return p && +p.best ? '최고 ' + (+p.best) + '층' : '';
+        return p && +p.best ? '최고 ' + (+p.best) + '단계' : '';
+      },
+      bestEn: function (read) {
+        var p = read('idle-adventure:v1');
+        return p && +p.best ? 'Best: stage ' + (+p.best) : '';
       }
     },
     {
       id: 'ember', name: '모닥불 지킴이', en: 'Ember Keeper', href: 'auto-battle/index.html',
-      cat: '액션', tag: '눌러서 움직이며 모닥불을 지키는 자동 전투', tagEn: 'Tap to move, guard the campfire', color: '#ff7a45',
+      cat: '액션', tag: '내가 모닥불이 되어 몰려오는 적을 막는 자동 전투', tagEn: 'Be the campfire, hold off the night', color: '#ff7a45',
       keys: ['ember-keeper:v1'],
       icon: '<rect width="64" height="64" rx="14" fill="#2a1d1a"/><circle cx="32" cy="36" r="22" fill="#ff7a45" opacity=".16"/>' +
         '<rect x="18" y="47" width="28" height="5" rx="2.5" fill="#6b4226"/><path d="M32 18c6 8 11 13 11 20a11 11 0 0 1-22 0c0-5 3-8 5-11 1 4 3 5 4 5-1-5 0-10 2-14z" fill="#ff7a45"/>' +
@@ -81,6 +85,10 @@
       best: function (read) {
         var p = read('ember-keeper:v1');
         return p && +p.cleared ? '최고 ' + (+p.cleared) + '단계' : '';
+      },
+      bestEn: function (read) {
+        var p = read('ember-keeper:v1');
+        return p && +p.cleared ? 'Best: stage ' + (+p.cleared) : '';
       }
     },
     {

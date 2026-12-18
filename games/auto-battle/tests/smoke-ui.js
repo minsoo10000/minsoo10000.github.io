@@ -35,7 +35,7 @@ const store = {};
 const timers = [];
 let rafQ = [];
 const win = { document: doc, localStorage: { getItem: k => k in store ? store[k] : null, setItem: (k, v) => store[k] = String(v), removeItem: k => delete store[k] },
-  location: { hash: '', pathname: '/games/ember-keeper/', href: 'https://x/games/ember-keeper/' }, navigator: { vibrate() {}, clipboard: { writeText: () => Promise.resolve() } },
+  location: { hash: '', pathname: '/games/ember-keeper/', href: 'https://x/games/ember-keeper/' }, navigator: { languages: ['ko-KR', 'en'], vibrate() {}, clipboard: { writeText: () => Promise.resolve() } },
   setTimeout: (f) => { timers.push(f); return timers.length; }, clearTimeout() {}, requestAnimationFrame: f => { rafQ.push(f); return rafQ.length; },
   innerHeight: 800, devicePixelRatio: 2, addEventListener() {}, PointerEvent: function () {}, console, Math, Date, JSON, Object, Array, String, Number, Promise, Error, Proxy, Set, encodeURIComponent, decodeURIComponent };
 win.window = win;
@@ -46,12 +46,13 @@ const U = win.EKUI, T = win.EK;
 if (!U || !T) fail('EKUI missing');
 let now = 1000;
 function frames(n) { for (let i = 0; i < n; i++) { const q = rafQ; rafQ = []; now += 33; q.forEach(f => f(now)); } }
-// first start shows the tutorial, the field draws, nothing advances until it is closed
+// a first-time player gets in with one tap: no tutorial in the way, a short hint on the banner instead
+if (!/시작/.test(E.playMain.textContent) || !/한 번/.test(E.playSub.textContent)) fail('first-time title button: ' + E.playMain.textContent + ' / ' + E.playSub.textContent);
 E.btnPlay.click();
-if (!E.tut.classList.contains('on')) fail('tutorial not shown');
-frames(5); if (U.state().t !== 0) fail('time moved behind the tutorial');
-E.btnTutOk.click();
+if (E.tut.classList.contains('on')) fail('tutorial blocks the first run');
 if (!E.play.classList.contains('on')) fail('play screen not shown');
+if (!/알아서 해요/.test(E.banner.innerHTML)) fail('no first-run hint: ' + E.banner.innerHTML);
+if (win.GameAds.enabled) fail('ads should be off without a config');
 // play with real frames: the loop must advance the clock, picks come up between waves
 let guard = 0;
 while (U.state() && !U.state().over && guard++ < 40000) {
@@ -79,15 +80,15 @@ const R = win.EKR;
   console.log('screen ' + w + 'x' + h + ': field ' + fw.toFixed(0) + 'x' + fh.toFixed(0) + ' (' + Math.round(100 * fw * fh / (w * h)) + '% of the screen), fire ' + (L.offX + T.FIREX * L.scale).toFixed(0) + ',' + (L.offY + T.FIREY * L.scale).toFixed(0));
 });
 if (badNums) fail('non-finite numbers passed to canvas after resize: ' + badNums);
-// one tap on the field sends the keeper there; no drag controls remain; the two buttons work
+// you are the fire: a tap on the field changes nothing (no walking, no drags); the fire stays in the middle
 const cvL = E.cv.listeners;
-if (!cvL.pointerdown || cvL.pointermove) fail('field should take taps, not drags');
-const L = R.layout(), px0 = st1.px, sx = L.offX + (st1.px + 90) * L.scale, sy = L.offY + st1.py * L.scale;
-cvL.pointerdown[0]({ pointerId: 7, isPrimary: true, clientX: sx, clientY: sy, preventDefault() {} });
-if (!st1.log.some(x => /^g\d+:\d+:\d+$/.test(x))) fail('tap was not logged');
+if (cvL.pointermove) fail('the field takes no drags');
+const L = R.layout(), logN = st1.log.length;
+if (cvL.pointerdown) cvL.pointerdown[0]({ pointerId: 7, isPrimary: true, clientX: L.offX + 300 * L.scale, clientY: L.offY + 200 * L.scale, preventDefault() {} });
 frames(12);
-if (!(st1.px > px0 + 20)) fail('tap did not move the keeper: ' + px0 + '→' + st1.px);
-console.log('a tap moves the keeper: x ' + px0.toFixed(1) + ' → ' + st1.px.toFixed(1) + ' (target ' + st1.tx + ')');
+if (st1.log.length !== logN && st1.log.slice(logN).some(x => /^g/.test(x))) fail('a field tap was logged');
+if (st1.px !== T.FIREX || st1.py !== T.FIREY) fail('the fire moved: ' + st1.px + ',' + st1.py);
+console.log('a field tap leaves the fire where it is: ' + st1.px + ',' + st1.py);
 if (badNums) fail('non-finite numbers passed to canvas after tapping: ' + badNums);
 // pause, go home, resume: the field must be the same
 E.btnPause.click(); if (!E.pause.classList.contains('on')) fail('pause overlay');
@@ -108,7 +109,7 @@ console.log('result:', E.resTitle.textContent, '|', E.resScore.textContent, 'pts
 const d = U.data(); if (d.runs !== 1 || d.run) fail('run not recorded');
 // a win moves the journey on to the next stage; a loss sends the next journey back to 1-1
 if (U.state().won) {
-  if (!/다음 스테이지 · 1-2/.test(E.btnAgain.textContent)) fail('no next-stage button: ' + E.btnAgain.textContent);
+  if (!/다음 스테이지 · .*1-2/.test(E.btnAgain.textContent)) fail('no next-stage button: ' + E.btnAgain.textContent);
   if (!/★/.test(E.resStars.innerHTML)) fail('no stars on the result');
   if (d.cleared !== 1 || !d.journey || d.journey.stage !== 2 || !d.journey.carry) fail('journey not moved on');
 } else {
@@ -122,7 +123,7 @@ console.log('share code verifies:', T.verify(code).ok);
 if (!T.verify(code).ok) fail('share code');
 E.btnResHome.click();
 const nodes = (E.stageMap.innerHTML.match(/class="node/g) || []).length, nextOn = /node[^"]*next[^"]*" data-stage="2"/.test(E.stageMap.innerHTML);
-console.log('stage map:', nodes, 'nodes, next stage glows:', nextOn, '|', E.chName.textContent, '|', E.btnPlay.textContent);
+console.log('stage map:', nodes, 'nodes, next stage glows:', nextOn, '|', E.chName.textContent, '|', E.playMain.textContent, E.playSub.textContent);
 if (nodes !== 8 || (U.data().cleared === 1 && !nextOn)) fail('stage map');
 E.chNext.click(); E.chPrev.click();
 E.stageMap.listeners.click[0]({ target: { dataset: { stage: '5' } } });
@@ -137,7 +138,7 @@ console.log('camp buy works:', U.data().gold < before || before < 15);
 {
   const B = require('../tools/bot.js'), a = B.play('F401.s1h0.k.-', {}), carry = T.summary(a).next, dd = U.data();
   dd.journey = { hero: 'k', stage: 2, carry, at: 2, camp: {} }; dd.run = null; E.btnSettings.click(); E.btnSetClose.click();
-  if (!/여정 이어 가기 · 1-2/.test(E.btnPlay.textContent)) fail('title should offer the journey: ' + E.btnPlay.textContent);
+  if (!/이어 가기/.test(E.playMain.textContent) || !/1-2/.test(E.playSub.textContent)) fail('title should offer the journey: ' + E.playMain.textContent + ' ' + E.playSub.textContent);
   E.heroList.listeners.click[0]({ target: { dataset: { hero: 'm' } } }); if (dd.journey.hero !== 'k') fail('hero changed mid-journey');
   E.btnPlay.click(); E.btnTutOk && E.tut.classList.contains('on') && E.btnTutOk.click();
   const js = U.state(); if (js.stageNo !== 2 || js.carry !== carry || js.lv !== a.lv) fail('journey stage did not carry the keeper');
@@ -150,7 +151,7 @@ console.log('camp buy works:', U.data().gold < before || before < 15);
   if (!js2.over || dd.journey || !/새 여정 · 1-1/.test(E.btnAgain.textContent)) fail('ending the journey: ' + E.btnAgain.textContent);
   if (!T.verify(T.shareCode(js2)).ok) fail('carried share code');
   console.log('journey: title offers 1-2, keeper carried (level ' + js.lv + '), resume matches, ending it starts again at 1-1');
-  E.btnResHome.click(); if (!/새 여정 · 1-1/.test(E.btnPlay.textContent)) fail('title after a journey: ' + E.btnPlay.textContent);
+  E.btnResHome.click(); if (!/시작/.test(E.playMain.textContent) || !/1-1/.test(E.playSub.textContent)) fail('title after a journey: ' + E.playMain.textContent + ' ' + E.playSub.textContent);
 }
 // daily
 E.btnDaily.click(); if (!U.state() || U.state().mode !== 'daily') fail('daily did not start');
@@ -164,6 +165,37 @@ sd.logCd = 0; sd.hp = sd.maxHp / 2; E.btnLog.click(); if (!sd.log.some(x => /^l\
 frames(3); E.btnAuto.click(); frames(2); if (!sd.autoFlare) fail('auto did not switch on');
 if (badNums) fail('non-finite numbers after the buttons: ' + badNums);
 console.log('burst and log buttons work; auto toggles');
+
+// ads: never while a run is being played, and off by default
+{
+  const GA = win.GameAds.make({ GAMEBOX_ADS: { enabled: true, client: 'ca-pub-1234567890' }, document: null, adsbygoogle: [] }, () => 0);
+  GA.setPlaying(true); if (GA.breakAt('death')) fail('ad break during play');
+  if (win.GameAds.breakAt('death')) fail('ad break with ads off');
+  if (!E.adWrap.classList.contains('hidden')) fail('ad slot shown with ads off');
+}
+// a chest: drop a boss chest at the keeper's feet; after the wave its slots spin, the button shows them all, a second tap collects
+{
+  const s = U.state(), paused0 = E.pause.classList.contains('on'); s.drops.push({ k: 'chest', x: s.px, y: s.py, ox: s.px, oy: s.py, v: 2, age: 0 });
+  let g = 0; while (!(s.phase === 'offer' && s.offer.kind === 'chest') && !s.over && g++ < 4000) { s.hp = s.maxHp; if (s.phase === 'offer') U.pick(0); else U.tick(30); }
+  if (s.over || !E.offer.classList.contains('on')) fail('chest offer did not open: ' + [s.over, s.phase, s.offer && s.offer.kind, s.pendChest, g, s.drops.length, paused0].join('/'));
+  const n = s.offer.rw.length; if (n < 3) fail('a boss chest gives 3 or 5 rewards: ' + n);
+  if ((E.chestBox.innerHTML.match(/class="slot/g) || []).length !== n || E.btnChestTake.classList.contains('hidden') || !E.offerCards.classList.contains('hidden')) fail('chest slots not drawn');
+  const gold0 = s.gold, picks0 = s.log.length; U.takeChest();
+  if (!/slot got/.test(E.chestBox.innerHTML) || s.log.length !== picks0) fail('first tap should reveal, not collect');
+  U.takeChest(); if (s.log.length !== picks0 + 1 || (s.offer && s.offer.kind === 'chest' && s.pendChest.length)) fail('second tap should collect');
+  console.log('chest: ' + n + ' rewards revealed then collected (' + E.chestBox.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) + ')');
+}
+// English: every screen redraws in English with no Korean left on the title or result
+U.setLang('en');
+if (!/Play|Continue|Keep going/.test(E.playMain.textContent)) fail('English title button: ' + E.playMain.textContent);
+const hangul = /[\uAC00-\uD7A3]/;
+['playMain', 'playSub', 'chName', 'chStars', 'stageBest', 'bestN', 'heroDesc'].forEach(id => { if (hangul.test(E[id].textContent)) fail('Korean left in English ' + id + ': ' + E[id].textContent); });
+if (hangul.test(E.stageMap.innerHTML.replace(/aria-label="[^"]*"/g, (m) => { if (hangul.test(m)) fail('Korean in English map label: ' + m); return ''; }))) fail('Korean in English map');
+E.btnCamp.click(); if (hangul.test(E.campList.innerHTML)) fail('Korean in English camp: ' + E.campList.innerHTML.slice(0, 200));
+['sk', 'syn', 'rel', 'foe'].forEach(tb => { E.codexTabs.listeners.click[0]({ target: { dataset: { tab: tb } } }); if (hangul.test(E.codexBody.innerHTML)) fail('Korean in English codex ' + tb); });
+console.log('English: title "' + E.playMain.textContent + ' · ' + E.playSub.textContent + '", map "' + E.chName.textContent + '"');
+if (store['gamebox:lang'] !== 'en') fail('language not remembered under gamebox:lang');
+U.setLang('ko');
 // challenge link
 win.location.hash = '#c=' + code;
 console.log('smoke ok');

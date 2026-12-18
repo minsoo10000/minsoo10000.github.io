@@ -28,6 +28,10 @@
   }
   root.IAA = {
     set: function (v) { on = !!v; },
+    // an ad break pauses every sound, then lets it go on
+    pause: function () { try { if (ctx && ctx.state === 'running') ctx.suspend(); } catch (e) { } },
+    resume: function () { try { if (ctx && on && ctx.state === 'suspended') ctx.resume(); } catch (e) { } },
+    ember: function () { var c = gate('ember', 0.4); if (c) [5, 7, 9, 12].forEach(function (s, i) { note(c, Math.min(9, s - 3), 0.3, 0.08, i * 0.06, 'triangle'); }); },
     unlock: function () { ensure(); },
     hit: function (crit) { var c = gate('hit', 0.09); if (c) { thump(c, crit ? 0.5 : 0.28); if (crit) note(c, 7, 0.15, 0.08, 0, 'triangle'); } },
     coin: function () { var c = gate('coin', 0.12); if (c) { note(c, 7, 0.12, 0.08, 0, 'triangle'); note(c, 9, 0.18, 0.06, 0.05, 'triangle'); } },

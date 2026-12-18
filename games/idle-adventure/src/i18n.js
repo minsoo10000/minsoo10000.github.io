@@ -1,0 +1,307 @@
+/* 모닥불 원정대 (Campfire Company) — Korean and English words, and big-number writing.
+ * Language: the saved choice in localStorage "gamebox:lang" (shared by the whole game box), else the browser's first
+ * language (ko → Korean, anything else → English). fmt() writes huge numbers short: 1.23만 / 4.5억 / 7조 … or 12.3K / 4.5M / 7B …,
+ * then e-notation, so no number ever breaks the screen. tests/i18n.test.js checks both tables have the same keys. */
+(function (root) {
+  'use strict';
+  var KEY = 'gamebox:lang', LANGS = ['ko', 'en'];
+  var IA = function () { return root.IA || (typeof module !== 'undefined' && module.exports ? require('./engine.js') : null); };
+  var DD = function () { return root.IAD || (typeof module !== 'undefined' && module.exports ? require('./data.js') : null); };
+
+  var STR = {
+    ko: {
+      'app.title': '모닥불 원정대',
+      'title.tag': '모닥불 곁의 작은 원정대가 알아서 모험해요',
+      'title.go': '출발!',
+      'title.hub': '게임 상자로',
+      'menu.party': '동료', 'menu.bag': '가방', 'menu.map': '지도', 'menu.camp': '캠프', 'menu.home': '귀환', 'menu.codex': '도감',
+      'aria.settings': '설정', 'aria.close': '닫기', 'aria.ember': '반짝이는 불씨',
+      'chip.daily': '오늘의 던전 {i}/5',
+      'main.grow': '모두 키우기', 'main.growSub': '모인 금화로 동료를 한꺼번에 키워요',
+      'main.retry': '{s} 다시 도전', 'main.retrySub': '조금 강해졌어요. 다시 가 볼까요?',
+      'main.wait': '금화 모으는 중', 'main.waitSub': '다음 성장까지 {g}',
+      'need.line': '{s} · 우리 힘 {p} / 필요한 힘 약 {n}',
+      'need.hint': '동료를 키우거나 장비를 바꾸면 넘을 수 있어요',
+      'need.home': '귀환해서 별빛을 받으면 훨씬 빨라져요',
+      'start.hint': '원정대가 알아서 싸워요. 금화가 모이면 큰 버튼을 눌러 주세요',
+      'word.ember': '불씨', 'word.close': '닫기', 'word.nice': '좋아요', 'word.gold': '금화', 'word.star': '별빛',
+      'stat.hp': '체력', 'stat.atk': '공격', 'stat.def': '방어', 'stat.spd': '공격 간격', 'stat.crit': '치명타', 'stat.skill': '기술 피해',
+      'hero.from': '{o} 출신', 'hero.grow': '키우기', 'hero.grow1': '1레벨', 'hero.grow10': '10레벨',
+      'hero.nextIn': '{n}레벨 뒤 변화', 'hero.gift': '고유 능력', 'hero.skill': '기술', 'hero.every': '{s}초마다',
+      'hero.empty': '비어 있어요', 'hero.front': '앞으로', 'hero.backward': '뒤로', 'hero.rest': '쉬게 하기',
+      'hero.add': '원정대에 넣기', 'hero.swap': '누구와 바꿀까요?',
+      'party.title': '원정대 {n}/{m}', 'party.front': '맨 위가 앞줄이에요', 'party.trainAll': '금화로 모두 키우기',
+      'party.tutorOn': '교관 훈련 켜짐', 'party.tutorOff': '교관 훈련 꺼짐', 'party.syn': '함께라서 강해요',
+      'party.synNone': '같은 출신이나 역할 조합을 맞추면 힘이 붙어요', 'party.bench': '쉬는 동료', 'party.met': '만난 동료 {n}/{m}',
+      'party.next': '다음 동료: {how}', 'party.all': '모든 동료를 만났어요',
+      'bag.title': '가방 {n}/{m}', 'bag.auto': '가장 좋은 것 끼기', 'bag.sellSpare': '남는 것 팔기',
+      'bag.note': '가방이 차면 새 장비는 자동으로 팔려요', 'bag.empty': '가방이 비었어요. 단계를 넘을 때 상자가 나와요',
+      'bag.better': '{name}에게 더 좋아요', 'bag.equip': '끼기', 'bag.sell': '팔기', 'bag.more': '그 밖에 {n}개 더',
+      'map.autoOn': '자동 전진 켜짐', 'map.autoOff': '자동 전진 꺼짐',
+      'map.daily': '오늘의 던전', 'map.dailyNote': '하루 한 번 특별 보상', 'map.dailyLen': '5단계',
+      'map.dailyDone': '오늘은 끝까지 갔어요. 내일 새 던전이 열려요', 'map.dailyPrize': '끝까지 가면 좋은 장비와 불씨',
+      'map.dailyReached': '{n}단계까지 갔어요', 'map.dailyGo': '들어가기', 'map.dailyIn': '진행 중',
+      'map.regions': '지역', 'map.tapStage': '단계를 눌러 그곳에서 싸워요', 'map.far': '가장 멀리 {n}층',
+      'map.nextRegion': '다음 지역: {name}', 'map.allTime': '역대 가장 멀리 간 곳: {s}',
+      'map.bond': '{name}과의 인연 {n}/{m}', 'map.bondDone': '{name}이 함께해요',
+      'camp.title': '캠프', 'camp.note': '불씨로 사는 성장은 끝이 없어요. 5레벨마다 크게 뛰어요',
+      'camp.five': '다음 레벨에서 크게 뛰어요!', 'camp.up': '올리기', 'camp.have': '갖췄어요', 'camp.done': '완료',
+      'home.lead': '원정대를 집으로 보내면 별빛을 받아요. 별빛은 모든 동료를 영원히 강하게 해요',
+      'home.star': '별빛', 'home.bonus': '영원한 힘', 'home.returns': '귀환', 'home.run': '이번 원정',
+      'home.notYet': '{s}까지 가면 귀환할 수 있어요', 'home.gain': '지금 돌아가면 별빛 +{n}',
+      'home.after': '영원한 힘 +{a}% → +{b}%', 'home.keep': '남아요: 동료, 장비, 캠프, 불씨, 별빛, 기록',
+      'home.reset': '처음부터: 단계 1-1, 금화, 동료 레벨', 'home.deeper': '더 멀리 갈수록 별빛이 훨씬 많아져요',
+      'home.go': '집으로 돌아가기', 'home.sure': '한 번 더 누르면 돌아가요',
+      'home.doneTitle': '다녀왔어요!', 'home.doneLine': '별빛 +{n}. 이제 모든 동료가 +{p}% 강해요',
+      'codex.heroes': '동료', 'codex.foes': '만난 적', 'codex.foesNote': '물리친 수', 'codex.records': '기록',
+      'codex.recBonus': '기록 {n}개 · 힘 +{p}%', 'codex.totals': '물리친 적 {k} · 보스 {b} · 쉬는 동안 모험 {a}',
+      'away.title': '보물 상자가 기다려요', 'away.time': '{d} 동안 모험했어요', 'away.open': '열어 보기',
+      'away.gold': '금화', 'away.kills': '물리친 적', 'away.clears': '단계 {n}번 통과', 'away.floors': '새 단계 {n}개 · 지금 {s}',
+      'away.moreItems': '장비 {n}개 더', 'away.sold': '가방이 차서 {n}개를 금화 {g}로 팔았어요',
+      'away.slow': '{h}시간이 지난 뒤로는 {p}% 속도로 계속 모았어요', 'away.joined': '새 동료 {n}명!', 'away.ok': '챙기기',
+      'join.title': '{name}이 합류했어요!', 'join.inParty': '원정대에 들어왔어요.', 'join.bench': '쉬는 동료로 기다려요.',
+      'star.aria': '별 {n}개', 'star.upTitle': '별이 올랐어요!', 'star.newTop': '처음 보는 별 {n}개!',
+      'star.cap': '별은 지금 {n}개까지 · {s}에 닿으면 하나 더', 'star.power': '별 힘 ×{p}',
+      'star.why': '보스를 이기면 원정대의 별이 올라요. 더 깊이 갈수록 별 한계도 끝없이 올라가요.',
+      'star.bench': '집에 다녀오면 쉬던 동료도 별을 따라잡아요.', 'join.stars': '별 {n}개로 왔어요', 'join.grand': '가장 빛나는 동료예요!',
+      'toast.starUp': '{name} 별 {n}개!', 'away.stars': '별이 오른 동료 {n}번', 'home.stars': '쉬던 동료 {n}번 별이 올랐어요',
+      'join.level': '레벨 {n}부터 시작해요.', 'join.ok': '반가워요',
+      'pick.swap': '{name}과 바꿀 동료', 'pick.swapNote': '고른 동료는 쉬러 가요', 'pick.unequip': '빼기',
+      'pick.unequipNote': '가방으로 돌아가요', 'pick.slot': '{name}의 {slot}', 'pick.now': '지금:', 'pick.none': '없음',
+      'pick.resting': '쉬는 중', 'pick.better': '더 좋아요',
+      'ms.toast': '{name} Lv {lv}! {what}',
+      'ms.stats': '능력치가 크게 올라요', 'ms.skill': '기술 피해 +25%', 'ms.passive': '고유 능력이 더 강해져요', 'ms.look': '새 모습',
+      'ms.l1': '목도리', 'ms.l2': '배지', 'ms.l3': '망토', 'ms.l4': '왕관', 'ms.l5': '빛나는 고리',
+      'toast.noGold': '금화가 조금 모자라요', 'toast.trained': '{n}번 성장했어요!', 'toast.wait': '원정대가 금화를 모으고 있어요',
+      'toast.tutorOn': '교관이 금화로 알아서 키워요', 'toast.tutorOff': '교관 훈련을 쉬어요',
+      'toast.autoOn': '이길 때마다 다음 단계로 가요', 'toast.autoOff': '지금 단계에 머물러요',
+      'toast.moved': '자리를 바꿨어요', 'toast.rest': '{name}이 쉬러 가요', 'toast.joined': '{name}이 원정대에 들어왔어요',
+      'toast.swapped': '바꿨어요', 'toast.noSlot': '가방에 {slot}가 없어요', 'toast.bagFull': '가방이 가득 찼어요',
+      'toast.equipped': '{name}이 꼈어요', 'toast.sold': '금화 +{g}', 'toast.autoEquip': '{n}개를 더 좋은 걸로 바꿨어요',
+      'toast.bestOn': '이미 가장 좋은 걸 끼고 있어요', 'toast.soldSpare': '{n}개 팔아서 금화 +{g}', 'toast.nothingToSell': '팔 게 없어요',
+      'toast.dailyIn': '오늘의 던전에 들어가요', 'toast.stay': '{s}에 머물러요', 'toast.camp': '{name} 올렸어요!',
+      'toast.record': '기록 달성: {name} · 불씨 +{e}', 'toast.bossFirst': '보스를 처음 물리쳤어요! 불씨 +{e}',
+      'toast.found': '좋은 장비: {name}', 'toast.retreat': '{s}는 아직 버거워요. 한 단계 쉬며 힘을 모아요',
+      'toast.dailyFirst': '오늘의 던전 완주! {name}', 'toast.dailyAgain': '다시 완주했어요. 보상은 내일 또',
+      'toast.dailyEnd': '{n}단계에서 멈췄어요. 내일 또 와요', 'toast.ember': '반짝! 30초 동안 금화 2배',
+      'set.title': '설정', 'set.lang': '언어', 'set.sound': '소리', 'set.fast': '두 배 빠르게', 'set.motion': '움직임 줄이기',
+      'set.sell': '가방이 차면 자동 판매', 'set.backup': '저장 백업', 'set.export': '파일로 저장', 'set.import': '파일 불러오기',
+      'set.backupNote': '이 기기의 브라우저에만 저장돼요. 기기를 바꿀 땐 파일로 옮겨 주세요',
+      'io.saved': '{name} 파일로 저장했어요', 'io.cannot': '이 브라우저에선 파일로 저장할 수 없어요', 'io.loaded': '불러왔어요. 다시 열어요',
+      'io.unreadable': '읽을 수 없는 파일이에요', 'io.shape': '모닥불 원정대 백업 파일이 아니에요', 'io.missing': '저장 내용이 비어 있어요',
+      'r.bossUp': '보스가 나타났어요!', 'r.bossDown': '보스를 물리쳤어요!', 'r.wipe': '모닥불로 돌아가 쉬어요', 'r.revive': '다시 일어나요',
+      'r.boost': '금화 2배!',
+      'meet.start': '처음부터 함께', 'meet.clear': '{s} ({r})을 지나면 만나요', 'meet.bond': '{r}에서 적을 물리쳐 인연 {n}개 모으기',
+      'floor.boss': '보스', 'floor.endless': '{r} {n}층',
+      'syn.origin': '{o} 출신 {n}명', 'syn.pair': '{a}+{b}', 'syn.twice': '{a} 2명', 'syn.distinct': '역할 {n}가지',
+      'camp.purse': '금화 +{p}%', 'camp.drill': '성장 비용 -{p}%', 'camp.fire': '쉬는 동안 {h}시간은 쉬지 않고 모아요',
+      'camp.lantern': '그 뒤로도 {p}% 속도로 끝없이 모아요', 'camp.cart': '가방 {n}칸', 'camp.luck': '좋은 장비 운 +{p}%',
+      'camp.tutor': '금화가 모이면 교관이 알아서 키워요', 'camp.seat': '다섯 번째 동료 자리',
+      'item.w': '{r} {m} 무기', 'item.a': '{r} {m} 갑옷', 'item.c': '{r} {m} {k}의 부적',
+      'item.lw': '공격 +{v}', 'item.la': '체력 +{v} · 방어 +{v2}', 'item.lc': '{k} +{p}% · 공격 +{v2}',
+      'dur.d': '{n}일', 'dur.h': '{n}시간', 'dur.m': '{n}분', 'dur.s': '{n}초'
+    },
+    en: {
+      'app.title': 'Campfire Company',
+      'title.tag': 'A tiny band of friends who adventure on their own',
+      'title.go': "Let's go!",
+      'title.hub': 'Game box',
+      'menu.party': 'Party', 'menu.bag': 'Bag', 'menu.map': 'Map', 'menu.camp': 'Camp', 'menu.home': 'Home', 'menu.codex': 'Book',
+      'aria.settings': 'Settings', 'aria.close': 'Close', 'aria.ember': 'Sparkling ember',
+      'chip.daily': 'Daily {i}/5',
+      'main.grow': 'Level everyone', 'main.growSub': 'Spend your gold on the whole party at once',
+      'main.retry': 'Try {s} again', 'main.retrySub': "You're a bit stronger now. Give it another go?",
+      'main.wait': 'Gathering gold', 'main.waitSub': '{g} more until the next level',
+      'need.line': '{s} · our power {p} / needed about {n}',
+      'need.hint': 'Level up or swap gear to get past it',
+      'need.home': 'Going home for starlight makes this much faster',
+      'start.hint': 'Your party fights on its own. When gold piles up, tap the big button',
+      'word.ember': 'Embers', 'word.close': 'Close', 'word.nice': 'Nice!', 'word.gold': 'Gold', 'word.star': 'Starlight',
+      'stat.hp': 'HP', 'stat.atk': 'ATK', 'stat.def': 'DEF', 'stat.spd': 'Swing time', 'stat.crit': 'Crit', 'stat.skill': 'Skill dmg',
+      'hero.from': 'from the {o}', 'hero.grow': 'Level up', 'hero.grow1': '+1 level', 'hero.grow10': '+10 levels',
+      'hero.nextIn': 'Something new in {n} levels', 'hero.gift': 'Gift', 'hero.skill': 'Skill', 'hero.every': 'every {s}s',
+      'hero.empty': 'Empty', 'hero.front': 'Forward', 'hero.backward': 'Back', 'hero.rest': 'Rest',
+      'hero.add': 'Add to party', 'hero.swap': 'Swap with…',
+      'party.title': 'Party {n}/{m}', 'party.front': 'Top of the list stands in front', 'party.trainAll': 'Level everyone with gold',
+      'party.tutorOn': 'Coach: on', 'party.tutorOff': 'Coach: off', 'party.syn': 'Better together',
+      'party.synNone': 'Match homelands or roles to unlock team bonuses', 'party.bench': 'Resting friends', 'party.met': 'Met {n}/{m}',
+      'party.next': 'Next friend: {how}', 'party.all': "You've met everyone",
+      'bag.title': 'Bag {n}/{m}', 'bag.auto': 'Wear the best', 'bag.sellSpare': 'Sell spares',
+      'bag.note': 'When the bag is full, new gear sells itself', 'bag.empty': 'Your bag is empty. Chests drop as you clear stages',
+      'bag.better': 'better for {name}', 'bag.equip': 'Wear', 'bag.sell': 'Sell', 'bag.more': '{n} more',
+      'map.autoOn': 'Auto-advance: on', 'map.autoOff': 'Auto-advance: off',
+      'map.daily': 'Daily dungeon', 'map.dailyNote': 'A special prize once a day', 'map.dailyLen': '5 stages',
+      'map.dailyDone': 'Done for today. A new dungeon opens tomorrow', 'map.dailyPrize': 'Reach the end for great gear and embers',
+      'map.dailyReached': 'Reached stage {n}', 'map.dailyGo': 'Enter', 'map.dailyIn': 'In progress',
+      'map.regions': 'Regions', 'map.tapStage': 'Tap a stage to fight there', 'map.far': 'Furthest: floor {n}',
+      'map.nextRegion': 'Next region: {name}', 'map.allTime': 'Furthest ever: {s}',
+      'map.bond': 'Bond with {name} {n}/{m}', 'map.bondDone': '{name} is with you',
+      'camp.title': 'Camp', 'camp.note': 'Ember upgrades never run out. Every 5th level is a big jump',
+      'camp.five': 'Big jump next level!', 'camp.up': 'Upgrade', 'camp.have': 'Owned', 'camp.done': 'Done',
+      'home.lead': 'Send the party home to earn starlight. Starlight makes every friend stronger forever',
+      'home.star': 'Starlight', 'home.bonus': 'Forever power', 'home.returns': 'Trips home', 'home.run': 'This trip',
+      'home.notYet': 'Reach {s} to head home', 'home.gain': 'Head home now for +{n} starlight',
+      'home.after': 'Forever power +{a}% → +{b}%', 'home.keep': 'Kept: friends, gear, camp, embers, starlight, records',
+      'home.reset': 'Starts over: stage 1-1, gold, friend levels', 'home.deeper': 'The further you go, the more starlight you get',
+      'home.go': 'Head home', 'home.sure': 'Tap again to head home',
+      'home.doneTitle': "We're home!", 'home.doneLine': '+{n} starlight. Every friend is now +{p}% stronger',
+      'codex.heroes': 'Friends', 'codex.foes': 'Monsters met', 'codex.foesNote': 'times defeated', 'codex.records': 'Records',
+      'codex.recBonus': '{n} records · +{p}% power', 'codex.totals': 'Foes {k} · Bosses {b} · Adventuring while away {a}',
+      'away.title': 'A treasure chest is waiting', 'away.time': 'Your party adventured for {d}', 'away.open': 'Open it',
+      'away.gold': 'Gold', 'away.kills': 'Foes defeated', 'away.clears': '{n} stages cleared', 'away.floors': '{n} new stages · now at {s}',
+      'away.moreItems': '{n} more pieces of gear', 'away.sold': 'The bag was full, so {n} items sold for {g} gold',
+      'away.slow': 'After {h} hours they kept going at {p}% speed', 'away.joined': '{n} new friends!', 'away.ok': 'Collect',
+      'join.title': '{name} joined you!', 'join.inParty': "They're in the party.", 'join.bench': "They're waiting on the bench.",
+      'star.aria': '{n} stars', 'star.upTitle': 'Stars went up!', 'star.newTop': 'First ever {n}-star friend!',
+      'star.cap': 'Stars go up to {n} for now · one more at {s}', 'star.power': 'Star power ×{p}',
+      'star.why': 'Beating a boss raises your party\'s stars. The deeper you go, the higher stars can climb, with no top.',
+      'star.bench': 'Going home lets friends on the bench catch up on stars.', 'join.stars': 'Arrived with {n} stars', 'join.grand': 'Your brightest friend yet!',
+      'toast.starUp': '{name} reached {n} stars!', 'away.stars': 'Stars went up {n} times', 'home.stars': 'Friends on the bench gained {n} stars',
+      'join.level': 'Starting at level {n}.', 'join.ok': 'Welcome!',
+      'pick.swap': 'Who makes room for {name}?', 'pick.swapNote': 'They go rest on the bench', 'pick.unequip': 'Take off',
+      'pick.unequipNote': 'Goes back to the bag', 'pick.slot': "{name}'s {slot}", 'pick.now': 'Now:', 'pick.none': 'nothing',
+      'pick.resting': 'resting', 'pick.better': 'better',
+      'ms.toast': '{name} Lv {lv}! {what}',
+      'ms.stats': 'big stat boost', 'ms.skill': 'skill damage +25%', 'ms.passive': 'gift gets stronger', 'ms.look': 'new look',
+      'ms.l1': 'scarf', 'ms.l2': 'badge', 'ms.l3': 'cape', 'ms.l4': 'crown', 'ms.l5': 'glowing halo',
+      'toast.noGold': 'Not quite enough gold', 'toast.trained': '{n} level-ups!', 'toast.wait': 'Your party is gathering gold',
+      'toast.tutorOn': 'The coach will spend gold for you', 'toast.tutorOff': 'Coach is taking a break',
+      'toast.autoOn': 'Moving to the next stage after each win', 'toast.autoOff': 'Staying on this stage',
+      'toast.moved': 'Moved', 'toast.rest': '{name} is resting', 'toast.joined': '{name} joined the party',
+      'toast.swapped': 'Swapped', 'toast.noSlot': 'No {slot} in the bag', 'toast.bagFull': 'The bag is full',
+      'toast.equipped': '{name} put it on', 'toast.sold': '+{g} gold', 'toast.autoEquip': 'Upgraded {n} pieces of gear',
+      'toast.bestOn': 'Already wearing the best', 'toast.soldSpare': 'Sold {n} for +{g} gold', 'toast.nothingToSell': 'Nothing to sell',
+      'toast.dailyIn': 'Into the daily dungeon', 'toast.stay': 'Staying at {s}', 'toast.camp': '{name} upgraded!',
+      'toast.record': 'Record: {name} · +{e} embers', 'toast.bossFirst': 'First win against this boss! +{e} embers',
+      'toast.found': 'Nice find: {name}', 'toast.retreat': '{s} is still tough. Resting a stage back to build up',
+      'toast.dailyFirst': 'Daily dungeon cleared! {name}', 'toast.dailyAgain': 'Cleared again. New prize tomorrow',
+      'toast.dailyEnd': 'Stopped at stage {n}. Come back tomorrow', 'toast.ember': 'Sparkle! Double gold for 30 seconds',
+      'set.title': 'Settings', 'set.lang': 'Language', 'set.sound': 'Sound', 'set.fast': 'Double speed', 'set.motion': 'Less motion',
+      'set.sell': 'Auto-sell when the bag is full', 'set.backup': 'Backup', 'set.export': 'Save to file', 'set.import': 'Load from file',
+      'set.backupNote': "Progress lives in this browser only. Use a file to move it to another device",
+      'io.saved': 'Saved as {name}', 'io.cannot': "This browser can't save files", 'io.loaded': 'Loaded. Restarting…',
+      'io.unreadable': "That file can't be read", 'io.shape': "That's not a Campfire Company backup", 'io.missing': 'That backup is empty',
+      'r.bossUp': 'A boss appears!', 'r.bossDown': 'Boss defeated!', 'r.wipe': 'Back to the campfire for a rest', 'r.revive': 'Back on their feet',
+      'r.boost': 'Double gold!',
+      'meet.start': 'With you from the start', 'meet.clear': 'Meet after clearing {s} ({r})', 'meet.bond': 'Collect {n} bond tokens by defeating foes in {r}',
+      'floor.boss': 'Boss', 'floor.endless': '{r} floor {n}',
+      'syn.origin': '{n} from the {o}', 'syn.pair': '{a} + {b}', 'syn.twice': '2 {a}s', 'syn.distinct': '{n} different roles',
+      'camp.purse': '+{p}% gold', 'camp.drill': 'Level-ups cost {p}% less', 'camp.fire': 'Full-speed adventuring for {h} hours while away',
+      'camp.lantern': 'After that, keeps going at {p}% speed forever', 'camp.cart': '{n} bag slots', 'camp.luck': '+{p}% gear luck',
+      'camp.tutor': 'The coach levels your party when gold piles up', 'camp.seat': 'A fifth seat in the party',
+      'item.w': '{r} {m} Blade', 'item.a': '{r} {m} Armor', 'item.c': '{r} {m} {k} Charm',
+      'item.lw': 'ATK +{v}', 'item.la': 'HP +{v} · DEF +{v2}', 'item.lc': '{k} +{p}% · ATK +{v2}',
+      'dur.d': '{n}d', 'dur.h': '{n}h', 'dur.m': '{n}m', 'dur.s': '{n}s'
+    }
+  };
+
+  // ---------------------------------------------------------------- language choice
+  function store() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function detect(nav) {
+    var list = (nav && (nav.languages && nav.languages.length ? nav.languages : [nav.language])) || [];
+    return String(list[0] || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en';
+  }
+  function initial() {
+    var s = store(), v = null;
+    try { v = s && s.getItem(KEY); } catch (e) { }
+    return LANGS.indexOf(v) >= 0 ? v : detect(root.navigator);
+  }
+  var cur = initial();
+  function lang() { return cur; }
+  function setLang(code) {
+    if (LANGS.indexOf(code) < 0) return cur;
+    cur = code;
+    var s = store(); try { s && s.setItem(KEY, code); } catch (e) { }
+    if (root.document) { if (root.document.documentElement) root.document.documentElement.lang = code; root.document.title = t('app.title'); }
+    return cur;
+  }
+
+  // ---------------------------------------------------------------- words
+  function t(key, p) {
+    var s = STR[cur][key]; if (s == null) s = STR.ko[key]; if (s == null) return key;
+    if (p) s = s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] != null ? String(p[k]) : m; });
+    return s;
+  }
+  function nm(o) { if (!o) return ''; return cur === 'en' && o.en ? o.en : (o.name || ''); }
+  function desc(o) { if (!o) return ''; return cur === 'en' && o.descEn != null ? o.descEn : (o.desc || ''); }
+  function pd(h) { return cur === 'en' ? h.pdEn : h.pd; }
+
+  // ---------------------------------------------------------------- numbers
+  var KO_U = ['', '만', '억', '조', '경', '해', '자', '양', '구', '간', '정', '재', '극'];
+  var EN_U = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+  function commas(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function short(v) { return v < 9.995 ? String(Math.round(v * 100) / 100) : v < 99.95 ? String(Math.round(v * 10) / 10) : commas(Math.round(v)); }
+  function sci(v) { var e = Math.floor(Math.log10(v)), m = v / Math.pow(10, e); if (m >= 9.995) { m = 1; e++; } return m.toFixed(2) + 'e' + e; }
+  function fmt(v, lc) {
+    v = +v; if (!isFinite(v) || v !== v) return v === Infinity ? '∞' : '0';
+    var neg = v < 0; v = Math.abs(v); var l = lc || cur, s;
+    if (l === 'ko') {
+      if (v < 1e4) s = v < 100 && v % 1 ? String(Math.round(v * 10) / 10) : commas(v);
+      else { var k = Math.floor(Math.log10(v) / 4); if (k >= KO_U.length) s = sci(v); else { var q = v / Math.pow(1e4, k); if (q >= 9999.5) { k++; q = v / Math.pow(1e4, k); } s = k >= KO_U.length ? sci(v) : short(q) + KO_U[k]; } }
+    } else {
+      if (v < 1e3) s = v < 100 && v % 1 ? String(Math.round(v * 10) / 10) : commas(v);
+      else { var j = Math.floor(Math.log10(v) / 3); if (j >= EN_U.length) s = sci(v); else { var r = v / Math.pow(1e3, j); if (r >= 999.5) { j++; r = v / Math.pow(1e3, j); } s = j >= EN_U.length ? sci(v) : short(r) + EN_U[j]; } }
+    }
+    return (neg ? '-' : '') + s;
+  }
+  function dur(secs) {
+    secs = Math.max(0, Math.round(+secs || 0));
+    var d = Math.floor(secs / 86400), h = Math.floor(secs % 86400 / 3600), m = Math.floor(secs % 3600 / 60), s = secs % 60, out = [];
+    if (d) out.push(t('dur.d', { n: fmt(d) })); if (h) out.push(t('dur.h', { n: h })); if (!d && m) out.push(t('dur.m', { n: m })); if (!d && !h && (s || !m)) out.push(t('dur.s', { n: s }));
+    return out.slice(0, 2).join(' ');
+  }
+
+  // ---------------------------------------------------------------- game words
+  function floorName(n) {
+    var A = IA(), p = A.place(n);
+    if (p.endless) return t('floor.endless', { r: nm(p.region), n: fmt(p.f) }) + (p.boss ? ' · ' + t('floor.boss') : '');
+    return nm(p.region) + ' ' + A.stageCode(n) + (p.boss ? ' · ' + t('floor.boss') : '');
+  }
+  function itemName(it) {
+    var D = DD(), mat = D.MATERIALS[Math.max(0, Math.min(D.MATERIALS.length - 1, Math.floor((it.l - 1) / 10)))];
+    return t('item.' + it.s, { r: nm(D.RARITY[it.r]), m: nm(mat), k: it.s === 'c' ? nm(D.CHARMS[it.k]) : '' });
+  }
+  function itemLine(it) {
+    var D = DD();
+    if (it.s === 'w') return t('item.lw', { v: fmt(it.v) });
+    if (it.s === 'a') return t('item.la', { v: fmt(it.v), v2: fmt(it.v2) });
+    return t('item.lc', { k: desc(D.CHARMS[it.k]), p: Math.round(it.v * 100), v2: fmt(it.v2) });
+  }
+  function meetText(h) {
+    var A = IA(), D = DD(), m = h.meet;
+    if (m.t === 'start') return t('meet.start');
+    if (m.t === 'clear') return t('meet.clear', { s: A.stageCode(m.n), r: nm(A.place(m.n).region) });
+    return t('meet.bond', { r: nm(D.REGIONS[A.regionIndex(m.r)]), n: m.need });
+  }
+  function campDesc(id, l) {
+    var A = IA(), d0 = { camp: {} }, v = A.campEffect(d0, id, l | 0), pct = function (x) { return fmt(Math.round(x * 100)); };
+    if (id === 'purse') return t('camp.purse', { p: pct(v) });
+    if (id === 'drill') return t('camp.drill', { p: Math.min(99.9, Math.round((1 - v) * 1000) / 10) });
+    if (id === 'fire') return t('camp.fire', { h: fmt(v) });
+    if (id === 'lantern') return t('camp.lantern', { p: Math.min(99.9, Math.round(v * 1000) / 10) });
+    if (id === 'cart') return t('camp.cart', { n: fmt(v) });
+    if (id === 'luck') return t('camp.luck', { p: pct(v) });
+    return t('camp.' + id);
+  }
+  function milestoneText(ms) {
+    var A = IA(), s = t('ms.' + ms.kind);
+    if (ms.look) { var k = A.lookAt(ms.lv); s += ' · ' + t('ms.look') + ': ' + t('ms.l' + Math.min(5, k)); }
+    return s;
+  }
+  function synDesc(syn, lvl) { var a = cur === 'en' ? syn.descEn : syn.desc; return a[Math.max(0, Math.min(a.length - 1, lvl | 0))]; }
+  function synAll(syn) { return (cur === 'en' ? syn.descEn : syn.desc).join(' / '); }
+  function synCond(syn) {
+    var D = DD();
+    if (syn.kind === 'origin') return t('syn.origin', { o: nm(D.ORIGINS[syn.k]), n: syn.lv.join('/') });
+    if (syn.kind === 'pair') return t('syn.pair', { a: nm(D.ROLES[syn.k[0]]), b: nm(D.ROLES[syn.k[1]]) });
+    if (syn.kind === 'twice') return t('syn.twice', { a: nm(D.ROLES[syn.k]) });
+    return t('syn.distinct', { n: syn.k });
+  }
+  function skillName(role) { return nm(DD().ROLES[role].skill); }
+
+  var api = { KEY: KEY, LANGS: LANGS, STR: STR, detect: detect, lang: lang, setLang: setLang, t: t, nm: nm, desc: desc, pd: pd, fmt: fmt, dur: dur,
+    floorName: floorName, itemName: itemName, itemLine: itemLine, meetText: meetText, campDesc: campDesc, milestoneText: milestoneText,
+    synDesc: synDesc, synAll: synAll, synCond: synCond, skillName: skillName };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.IAL = api;
+})(this);

@@ -1,8 +1,8 @@
 {
   "name": "ember-keeper",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "private": true,
-  "description": "모닥불 지킴이: 작은 게임 상자용 자동 전투 성장 게임, 모닥불을 지키는 40스테이지, 가끔 누르는 조작 (정적 HTML, 의존성 없음)",
+  "description": "모닥불 지킴이: 작은 게임 상자용 자동 전투 성장 게임. 내가 가운데 모닥불이 되어 몰려오는 적을 알아서 태우고, 레벨업마다 기술을 골라 불을 키워요. 40스테이지 + 끝없는 길, 한/영 (정적 HTML, 의존성 없음)",
   "scripts": {
     "build": "node tools/build.js",
     "check": "node tools/build.js --check",
@@ -10,6 +10,7 @@
     "sim": "node tools/bot.js",
     "sim:all": "node tools/bot.js --all",
     "sim:daily": "node tools/bot.js --daily 14",
-    "sim:campaign": "node tools/bot.js --campaign 3"
+    "sim:campaign": "node tools/bot.js --campaign 3",
+    "sim:journey": "node tools/bot.js --journey 6"
   }
 }

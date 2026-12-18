@@ -3,69 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2b2236">
+<meta name="theme-color" content="#2b1e1a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="모닥불 원정대 — 동료를 모아 던전을 알아서 도는 느긋한 방치형 모험. 창을 닫아도 원정대는 모험을 계속해요.">
-<title>모닥불 원정대 · Campfire Company</title>
-<meta name="claude:search" content="방치형 모험 게임. 동료 원정대가 몰려오는 몬스터와 우두머리와 알아서 싸우고, 금화로 동료를 키우고 장비를 입히고, 지역을 넘어가며 새 동료 16명을 만난다. 창을 닫아도 최대 8시간 동안 모험이 이어진다. 오늘의 던전, 캠프 강화, 도감과 기록.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232b2236'/%3E%3Crect x='16' y='46' width='32' height='6' rx='3' fill='%238a5a2a'/%3E%3Cellipse cx='32' cy='36' rx='11' ry='14' fill='%23ffa53c'/%3E%3Cellipse cx='32' cy='40' rx='6' ry='8' fill='%23ffe08a'/%3E%3C/svg%3E">
+<meta name="description" content="모닥불 원정대 (Campfire Company) — 동료를 모아 알아서 모험하는 느긋한 방치형 게임. A cozy idle adventure: your little party fights on its own, even while you're away.">
+<title>모닥불 원정대</title>
+<meta name="claude:search" content="방치형 모험 게임 / cozy idle adventure. 지역 10곳 × 10단계와 보스, 끝없는 별길. 동료 20명, 레벨과 캠프 강화에 끝이 없음, 5레벨마다 변화, 귀환(별빛 영구 보너스), 자리 비운 동안 모인 보물 상자. 한국어/English.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%233a2a24'/%3E%3Crect x='16' y='46' width='32' height='6' rx='3' fill='%238a5a2a'/%3E%3Cellipse cx='32' cy='36' rx='11' ry='14' fill='%23ffa53c'/%3E%3Cellipse cx='32' cy='40' rx='6' ry='8' fill='%23ffe08a'/%3E%3C/svg%3E">
 <style>/*CSS*/</style>
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <div class="where"><b id="hFloor"></b><span id="hWave" class="small"></span></div>
-    <div class="money"><span class="gold" id="hGold">0</span><span class="ember" id="hEmber">0</span><button class="icon" id="btnSettings" aria-label="설정">⚙</button></div>
+    <div class="chip" id="chip"><b id="hStage">1-1</b><span id="hRegion"></span></div>
+    <div class="pills">
+      <span class="pill gold" id="pillGold"><i class="ico coin"></i><b id="hGold">0</b></span>
+      <span class="pill"><i class="ico emb"></i><b id="hEmber">0</b></span>
+      <span class="pill hidden" id="pillStar"><i class="ico starI"></i><b id="hStar">0</b></span>
+      <button class="round" id="btnSettings" data-ta="aria.settings" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    </div>
   </header>
-  <div class="stage"><canvas id="scene" width="360" height="210" aria-label="원정대의 전투"></canvas>
-    <div id="dailyTag" class="dailyTag hidden"></div>
-  </div>
-  <div class="ctl">
-    <button class="pill" id="btnAuto"></button>
-    <button class="pill hidden" id="btnRetry"></button>
-    <button class="pill hidden" id="btnLeaveDaily">오늘의 던전 그만두기</button>
-    <span class="small" id="hPower"></span>
-  </div>
-  <nav class="tabs" role="tablist">
-    <button data-tab="party" class="on">원정대</button>
-    <button data-tab="bag">가방 <i id="bagDot"></i></button>
-    <button data-tab="map">지도 <i id="mapDot"></i></button>
-    <button data-tab="camp">캠프 <i id="campDot"></i></button>
-    <button data-tab="codex">도감</button>
-  </nav>
-  <main id="panel"></main>
 
-  <section id="ovAway" class="overlay"><div class="sheet" id="awayBody"></div></section>
-  <section id="ovJoin" class="overlay"><div class="sheet" id="joinBody"></div></section>
+  <div class="stage">
+    <canvas id="scene" width="360" height="210" aria-hidden="true"></canvas>
+    <button id="ember" class="emberBtn hidden" data-ta="aria.ember" aria-label="반짝이는 불씨"><span></span></button>
+    <div id="dailyTag" class="dailyTag hidden"></div>
+    <button class="leave round hidden" id="btnLeaveDaily" data-act="leaveDaily" data-ta="aria.close" aria-label="닫기">✕</button>
+  </div>
+
+  <div class="need hidden" id="need">
+    <div class="needTop" id="needText"></div>
+    <div class="bar"><i id="needFill"></i></div>
+    <div class="small" id="needHint"></div>
+  </div>
+
+  <button class="main" id="btnMain" data-act="trainAll">
+    <span class="mainFill" id="mainFill"></span>
+    <span class="mainLabel" id="mainLabel"></span>
+    <span class="mainSub" id="mainSub"></span>
+  </button>
+
+  <nav class="dock">
+    <button data-act="open" data-sheet="party"><span class="bub"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="12" r="5" fill="#ffcf9a"/><circle cx="21" cy="12" r="5" fill="#ffb38a"/><path d="M3 27c0-5 4-8 8-8s8 3 8 8z" fill="#f2884a"/><path d="M13 27c0-5 4-8 8-8s8 3 8 8z" fill="#e0603a"/></svg><i id="dotParty" class="dot"></i></span><span data-t="menu.party">동료</span></button>
+    <button data-act="open" data-sheet="bag"><span class="bub"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 11a6 6 0 0 1 12 0" stroke="#8a5a2a" stroke-width="2.6" fill="none"/><rect x="5" y="10" width="22" height="18" rx="7" fill="#c98a45"/><rect x="12" y="15" width="8" height="5" rx="2" fill="#ffd36b"/></svg><i id="dotBag" class="dot"></i></span><span data-t="menu.bag">가방</span></button>
+    <button data-act="open" data-sheet="map"><span class="bub"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 8l8-3 8 3 8-3v19l-8 3-8-3-8 3z" fill="#9fd08a"/><path d="M12 5v19M20 8v19" stroke="#6aa05a" stroke-width="1.6"/><circle cx="22" cy="14" r="3" fill="#e0603a"/></svg><i id="dotMap" class="dot"></i></span><span data-t="menu.map">지도</span></button>
+    <button data-act="open" data-sheet="camp"><span class="bub"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4L3 27h26z" fill="#e8a25a"/><path d="M16 12l-5 15h10z" fill="#7a4a2a"/><circle cx="25" cy="7" r="3" fill="#ffd36b"/></svg><i id="dotCamp" class="dot"></i></span><span data-t="menu.camp">캠프</span></button>
+    <button data-act="open" data-sheet="home"><span class="bub"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5l12 10v13H4V15z" fill="#a98ad8"/><rect x="13" y="19" width="6" height="9" rx="2" fill="#5a3f8a"/><path d="M16 7l1.5 3 3.3.4-2.4 2.2.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.2 3.3-.4z" fill="#ffe08a"/></svg><i id="dotHome" class="dot"></i></span><span data-t="menu.home">귀환</span></button>
+    <button data-act="open" data-sheet="codex"><span class="bub"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="4" width="20" height="24" rx="4" fill="#6ab0d8"/><rect x="10" y="9" width="12" height="3" rx="1.5" fill="#e8f4fa"/><rect x="10" y="15" width="9" height="3" rx="1.5" fill="#e8f4fa"/></svg></span><span data-t="menu.codex">도감</span></button>
+  </nav>
+
+  <section id="ovTitle" class="overlay title">
+    <div class="titleBox">
+      <canvas id="titleScene" width="320" height="200" aria-hidden="true"></canvas>
+      <h1 data-t="app.title">모닥불 원정대</h1>
+      <p data-t="title.tag"></p>
+      <button class="big ready go" data-act="start" data-t="title.go">출발!</button>
+      <div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div>
+    </div>
+  </section>
+  <section id="ovSheet" class="overlay"><div class="sheet">
+    <div class="sheetHead"><h2 id="sheetTitle"></h2><button class="round" data-act="close" data-ta="aria.close" aria-label="닫기">✕</button></div>
+    <div id="sheetBody"></div>
+  </div></section>
+  <section id="ovAway" class="overlay"><div class="sheet center" id="awayBody"></div></section>
+  <section id="ovJoin" class="overlay"><div class="sheet center" id="joinBody"></div></section>
   <section id="ovHero" class="overlay"><div class="sheet" id="heroBody"></div></section>
   <section id="ovPick" class="overlay"><div class="sheet" id="pickBody"></div></section>
-  <section id="ovTut" class="overlay"><div class="sheet">
-    <h2>모닥불 원정대</h2>
-    <p>원정대는 <b>알아서 싸워요</b>. 지켜보기만 해도 돼요.</p>
-    <ul class="tips">
-      <li><b>금화</b>로 동료를 키우고, 상자에서 나온 <b>장비</b>를 입혀요.</li>
-      <li>층을 넘어가면 <b>새 동료</b>를 만나요. 같은 고향이나 잘 맞는 역할끼리 모이면 <b>짝 효과</b>가 생겨요.</li>
-      <li>져도 괜찮아요. 한 층 아래에서 힘을 기른 뒤 다시 도전해요.</li>
-      <li>창을 닫아도 원정대는 <b>최대 8시간</b> 동안 모험을 계속해요.</li>
-    </ul>
-    <button class="big" id="btnTutOk">출발</button>
-  </div></section>
+  <section id="ovDone" class="overlay"><div class="sheet center" id="doneBody"></div></section>
   <section id="ovSettings" class="overlay"><div class="sheet">
-    <h2>설정</h2>
-    <label class="opt"><input type="checkbox" id="optSound"> 소리</label>
-    <label class="opt"><input type="checkbox" id="optFast"> 2배 빠르게 보기</label>
-    <label class="opt"><input type="checkbox" id="optMotion"> 움직임 줄이기</label>
-    <label class="opt"><input type="checkbox" id="optSell"> 평범한 장비는 바로 금화로 바꾸기</label>
-    <h3>기록 옮기기</h3>
-    <p class="small">기록은 이 브라우저에만 있어요. 백업 파일로 다른 기기에 옮길 수 있어요.</p>
-    <div class="row"><button class="ghost" id="btnExport">백업 받기</button><button class="ghost" id="btnImport">백업 불러오기</button></div>
+    <div class="sheetHead"><h2 data-t="set.title">설정</h2><button class="round" data-act="close" data-ta="aria.close" aria-label="닫기">✕</button></div>
+    <div class="langRow"><span data-t="set.lang">언어</span><div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div></div>
+    <label class="opt"><input type="checkbox" id="optSound"> <span data-t="set.sound">소리</span></label>
+    <label class="opt"><input type="checkbox" id="optFast"> <span data-t="set.fast">두 배 빠르게</span></label>
+    <label class="opt"><input type="checkbox" id="optMotion"> <span data-t="set.motion">움직임 줄이기</span></label>
+    <label class="opt"><input type="checkbox" id="optSell"> <span data-t="set.sell">자동 판매</span></label>
+    <h3 data-t="set.backup">저장 백업</h3>
+    <p class="small" data-t="set.backupNote"></p>
+    <div class="row"><button class="ghost" id="btnExport" data-t="set.export">파일로 저장</button><button class="ghost" id="btnImport" data-t="set.import">파일 불러오기</button></div>
     <input type="file" id="fileImport" accept=".json,application/json" class="hidden">
     <p class="small" id="ioMsg"></p>
-    <p class="small" id="hubLink"></p>
-    <button class="big" id="btnSetClose">닫기</button>
+    <a class="ghost hubLink hidden" id="hubLink" href="../" data-t="title.hub">게임 상자로</a>
   </div></section>
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
 </div>
+<script src="../ads-config.js"></script>
 <script>/*JS*/</script>
 </body>
 </html>
