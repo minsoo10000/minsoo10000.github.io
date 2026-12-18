@@ -1,0 +1,47 @@
+{
+ "dailyRule20261218": {
+  "day": 20261218,
+  "map": 2,
+  "towers": [
+   "spark",
+   "frost",
+   "needle",
+   "lens"
+  ],
+  "mod": {
+   "id": "rich",
+   "name": "풍성한 정원",
+   "desc": "시작 골드 +150",
+   "goldBonus": 150
+  },
+  "seed": 3832193766
+ },
+ "dailyRule20400229": {
+  "day": 20400229,
+  "map": 2,
+  "towers": [
+   "spark",
+   "mortar",
+   "frost",
+   "hive"
+  ],
+  "mod": {
+   "id": "rich",
+   "name": "풍성한 정원",
+   "desc": "시작 골드 +150",
+   "goldBonus": 150
+  },
+  "seed": 2472152207
+ },
+ "endless0w7": [
+  {
+   "type": "moth",
+   "count": 15
+  },
+  {
+   "type": "moth",
+   "count": 15
+  }
+ ],
+ "shareScore": 9
+}

@@ -160,6 +160,11 @@ button:disabled { cursor: default; }
 @media (min-width: 700px) {
   .screen { border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
 }
+
+/* backup / verify dialogs */
+.dialog textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:inherit;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:8px;resize:vertical;word-break:break-all}
+.dialog textarea:focus-visible,button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+#btnDaily[disabled]{opacity:.55}
 </style>
 </head>
 <body>
@@ -183,6 +188,8 @@ button:disabled { cursor: default; }
     <p class="tag">밤마다 그림자 얼룩들이 정원의 등불 심장을 꺼뜨리러 와요.<br>등불을 심고 키워서 아침까지 지켜 주세요.</p>
     <button class="big" id="btnPlay">정원으로</button>
     <button class="ghost" id="btnContinue" style="display:none">이어하기</button>
+    <button class="ghost daily" id="btnDaily">오늘의 도전</button>
+    <p class="small" id="dailyInfo" style="margin:-4px 0 0"></p>
     <div class="row">
       <button class="ghost" id="btnGuide" style="min-width:0;flex:1">도감</button>
       <button class="ghost" id="btnSettings" style="min-width:0;flex:1">설정</button>
@@ -248,6 +255,7 @@ button:disabled { cursor: default; }
     <div class="bigstars" id="eStars"></div>
     <p class="tag" id="eText" style="margin:0"></p>
     <div id="eUnlock"></div>
+    <button class="big" id="eShare" style="display:none">기록 공유하기</button>
     <button class="big" id="eNext">다음 지도</button>
     <button class="ghost" id="eRetry">다시 하기</button>
     <button class="ghost" id="eMaps">지도 고르기</button>
@@ -257,12 +265,34 @@ button:disabled { cursor: default; }
     <h2>설정</h2>
     <div class="toggle"><span>소리</span><button class="sw" id="sSound" aria-label="소리"></button></div>
     <div class="toggle"><span>피해 숫자 보기</span><button class="sw" id="sDmg" aria-label="피해 숫자"></button></div>
+    <button class="ghost" id="sBackup">기록 백업 · 가져오기</button>
+    <button class="ghost" id="sVerify">친구 기록 확인</button>
     <button class="ghost" id="sReset">진행 기록 지우기</button>
     <button class="big" id="sClose">닫기</button>
-    <p class="small">등불 정원 · 그림과 소리 모두 코드로 만든 오리지널 게임</p>
+    <p class="small">등불 정원 v1.1.0 · 그림과 소리 모두 코드로 만든 오리지널 게임 · 인터넷 없이도 돼요</p>
   </div></div>
 
-  <div id="toast"></div>
+  <div class="overlay" id="backupOv"><div class="dialog">
+    <h2>기록 백업</h2>
+    <p class="small" style="margin:0">진행 기록은 이 기기의 브라우저에만 있어요. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 파일로 저장해 두세요.</p>
+    <button class="big" id="bExport">파일로 저장</button>
+    <button class="ghost" id="bCopy">글자로 복사</button>
+    <textarea id="bText" rows="4" spellcheck="false" placeholder="백업 글자를 여기에 붙여 넣어도 돼요" aria-label="백업 내용"></textarea>
+    <div class="row"><button class="ghost" id="bFileBtn" style="min-width:0;flex:1">파일에서 가져오기</button><button class="ghost" id="bImport" style="min-width:0;flex:1">붙여 넣은 글자 가져오기</button></div>
+    <input type="file" id="bFile" accept=".json,application/json,text/plain" style="display:none">
+    <button class="big" id="bClose">닫기</button>
+  </div></div>
+
+  <div class="overlay" id="verifyOv"><div class="dialog">
+    <h2>친구 기록 확인</h2>
+    <p class="small" style="margin:0">친구가 보낸 오늘의 도전 기록 코드를 붙여 넣으면, 같은 판을 처음부터 다시 돌려서 점수가 진짜인지 확인해요.</p>
+    <textarea id="vText" rows="4" spellcheck="false" placeholder="LG1-..." aria-label="기록 코드"></textarea>
+    <button class="big" id="vCheck">확인하기</button>
+    <p class="tag" id="vOut" style="margin:0" aria-live="polite"></p>
+    <button class="ghost" id="vClose">닫기</button>
+  </div></div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
 </div>
 <script>/* ---- engine.js ---- */
 /* 등불 정원 (Lantern Garden) — game engine.
@@ -534,7 +564,7 @@ button:disabled { cursor: default; }
   }
 
   function isBuildable(mapIdx, x, y) {
-    if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return false;
+    if (!(x >= 0 && y >= 0 && x < COLS && y < ROWS) || x % 1 || y % 1) return false;
     var c = mapGeo(mapIdx).grid[y][x];
     return c === '.' || c === 'F';
   }
@@ -549,8 +579,9 @@ button:disabled { cursor: default; }
   }
 
   // Endless waves: procedural, deterministic per map+wave.
-  function endlessWave(mapIdx, n) {
-    var st = { rng: hashSeed('endless:' + mapIdx + ':' + n) };
+  // salt (daily challenge) changes the waves; no salt keeps the original endless waves unchanged.
+  function endlessWave(mapIdx, n, salt) {
+    var st = { rng: hashSeed('endless:' + mapIdx + ':' + n + (salt != null ? ':' + salt : '')) };
     var pool = ['blot', 'dart', 'shell', 'moth', 'split', 'mender'];
     var groups = [];
     if (n % 10 === 0) groups.push({ type: 'lord', count: Math.max(1, Math.floor(n / 20)) });
@@ -565,7 +596,7 @@ button:disabled { cursor: default; }
   }
 
   function waveGroups(st, n) { // n is 1-based
-    if (st.endless) return endlessWave(st.map, n);
+    if (st.endless) return endlessWave(st.map, n, st.salt);
     var m = MAPS[st.map];
     return parseWave(m.waves[n - 1]);
   }
@@ -576,7 +607,7 @@ button:disabled { cursor: default; }
     var k = n - 1;
     var mul = TUNE.hp * m.hpMul * (1 + (m.grow || TUNE.g1) * k + TUNE.g2 * k * k);
     if (st.endless) mul = m.hpMul * (1 + 0.09 * k + 0.0045 * k * k);
-    return mul * (st.hard ? 1.35 : 1);
+    return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1);
   }
 
   // ---------------------------------------------------------------- state
@@ -589,11 +620,15 @@ button:disabled { cursor: default; }
       map: mapIdx,
       endless: !!opts.endless,
       hard: !!opts.hard,
+      hpMul: opts.hpMul || 1,
       rng: (opts.seed != null ? opts.seed : 12345) >>> 0,
       time: 0,
-      gold: m.gold + (opts.endless ? 100 : 0),
-      lives: m.lives,
-      maxLives: m.lives,
+      gold: m.gold + (opts.endless ? 100 : 0) + (opts.goldBonus || 0),
+      lives: opts.lives || m.lives,
+      maxLives: opts.lives || m.lives,
+      salt: opts.salt != null ? opts.salt : null,
+      daily: opts.daily || 0,
+      tick: 0,
       wave: 0,
       rewarded: 0,
       queue: [],
@@ -637,6 +672,7 @@ button:disabled { cursor: default; }
     var t = { id: st.nextId++, type: type, x: x, y: y, cx: x + 0.5, cy: y + 0.5, lvl: 0, spent: cost, cd: 0.2, target: TOWERS[type].target, beam: 0, beamT: 0, aim: -Math.PI / 2, dealt: 0, kills: 0 };
     st.towers.push(t);
     st.stats.built++;
+    logMove(st, ['b', st.allowed.indexOf(type), x, y]);
     emit(st, { k: 'build', x: t.cx, y: t.cy, type: type });
     return { ok: true, tower: t };
   }
@@ -652,6 +688,7 @@ button:disabled { cursor: default; }
     if (c == null) return { ok: false, err: 'max' };
     if (st.gold < c) return { ok: false, err: 'gold' };
     st.gold -= c; t.spent += c; t.lvl++;
+    logMove(st, ['u', id]);
     emit(st, { k: 'upgrade', x: t.cx, y: t.cy, type: t.type, lvl: t.lvl });
     return { ok: true, tower: t };
   }
@@ -662,12 +699,13 @@ button:disabled { cursor: default; }
     var v = sellValue(t);
     st.gold += v;
     st.towers.splice(st.towers.indexOf(t), 1);
+    logMove(st, ['s', id]);
     emit(st, { k: 'sell', x: t.cx, y: t.cy, gold: v });
     return { ok: true, gold: v };
   }
   function setTargeting(st, id, mode) {
     var t = towerById(st, id);
-    if (t && (mode === 'first' || mode === 'strong' || mode === 'close' || mode === 'last')) t.target = mode;
+    if (t && t.target !== mode && TGT.indexOf(mode) >= 0) { t.target = mode; logMove(st, ['t', id, TGT.indexOf(mode)]); }
   }
 
   function canCallWave(st) {
@@ -684,6 +722,7 @@ button:disabled { cursor: default; }
     if (!canCallWave(st)) return { ok: false };
     var bonus = earlyBonus(st);
     if (bonus) { st.gold += bonus; st.stats.earned += bonus; emit(st, { k: 'early', gold: bonus }); }
+    logMove(st, ['c']);
     st.wave++;
     var n = st.wave;
     // hive income
@@ -959,6 +998,7 @@ button:disabled { cursor: default; }
     if (st.result) return;
     dt = dt || DT;
     st.time += dt;
+    st.tick = (st.tick || 0) + 1;
     // spawn
     while (st.queue.length && st.queue[0].at <= st.time) {
       var q = st.queue.shift();
@@ -1007,11 +1047,95 @@ button:disabled { cursor: default; }
     return parseWave(MAPS[st.map].waves[n - 1]).map(function (g) { return g.type; }).filter(function (t, i, a) { return !seen[t] && a.indexOf(t) === i; });
   }
 
+  // ---------------------------------------------------------------- today's challenge
+  // Same run for everyone on the same calendar date, computed from the date alone (no server).
+  // The player's moves are logged (tick + action) so a result can be re-simulated and checked.
+  var DAILY_MODS = [
+    { id: 'calm', name: '고요한 밤', desc: '특별한 규칙 없음' },
+    { id: 'hard', name: '단단한 그림자', desc: '그림자 체력 +20%', hpMul: 1.2 },
+    { id: 'rich', name: '풍성한 정원', desc: '시작 골드 +150', goldBonus: 150 },
+    { id: 'thin', name: '가느다란 불빛', desc: '등불 심장 10개', lives: 10 }
+  ];
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function validDayKey(k) {
+    k = +k; if (!(k >= 20000101 && k <= 99991231)) return false;
+    var y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100, t = new Date(y, m - 1, d);
+    return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d;
+  }
+  function dailyRule(day) {
+    var st = { rng: hashSeed('daily:' + day) };
+    var map = Math.floor(rand(st) * MAPS.length);
+    var pool = TOWER_ORDER.slice(), towers = [];
+    while (towers.length < 4) towers.push(pool.splice(Math.floor(rand(st) * pool.length), 1)[0]);
+    if (!towers.some(function (t) { return TOWERS[t].air && t !== 'hive'; })) towers[0] = 'spark';
+    towers = TOWER_ORDER.filter(function (t) { return towers.indexOf(t) >= 0; });
+    var mod = DAILY_MODS[Math.floor(rand(st) * DAILY_MODS.length)];
+    return { day: day, map: map, towers: towers, mod: mod, seed: hashSeed('daily-seed:' + day) };
+  }
+  function dailyGame(day) {
+    var r = dailyRule(day);
+    var st = createGame(r.map, { endless: true, seed: r.seed, salt: 'd' + day, daily: day, towers: r.towers, hpMul: r.mod.hpMul || 1, goldBonus: r.mod.goldBonus || 0, lives: r.mod.lives || 0 });
+    st.log = [];
+    return st;
+  }
+  // waves fully survived (the wave in progress at a loss does not count)
+  function dailyScore(st) { return Math.max(0, st.wave - (st.result === 'lose' || st.enemies.length || st.queue.length ? 1 : 0)); }
+
+  // Share code: LG1-<day>-<score>-<moves>-<check>. Moves are base36 "tick.op.a.b" joined by "_".
+  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1 }, TGT = ['first', 'last', 'strong', 'close'];
+  function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
+  function shareCode(st) {
+    if (!st || !st.daily || !st.log) return '';
+    var moves = st.log.map(function (m) { return m.map(function (x) { return typeof x === 'number' ? x.toString(36) : x; }).join('.'); }).join('_');
+    var body = 'LG1-' + st.daily + '-' + dailyScore(st) + '-' + moves;
+    return body + '-' + hashStr36(body);
+  }
+  function parseShare(code) {
+    code = String(code || '').replace(/\s+/g, '');
+    var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
+    if (!m) return null;
+    if (hashStr36(code.slice(0, code.length - m[4].length - 1)) !== m[4]) return null;
+    if (!validDayKey(m[1])) return null;
+    var moves = m[3] ? m[3].split('_').map(function (t) {
+      var p = t.split('.');
+      return [parseInt(p[0], 36), p[1]].concat(p.slice(2).map(function (x) { return parseInt(x, 36); }));
+    }) : [];
+    for (var i = 0; i < moves.length; i++) {
+      if (!(moves[i][0] >= 0) || !OPS[moves[i][1]] || (i && moves[i][0] < moves[i - 1][0])) return null;
+    }
+    return { day: +m[1], score: +m[2], moves: moves };
+  }
+  // Re-simulates the shared run. Returns { ok, score, claimed, day }; ok means the moves really reach the claimed score.
+  function verifyShare(code, maxSteps) {
+    var p = parseShare(code); if (!p) return { ok: false, err: 'code' };
+    var st = dailyGame(p.day), limit = maxSteps || 60 * 60 * 90, i = 0;
+    st.tick = 0;
+    while (!st.result && st.tick < limit) {
+      while (i < p.moves.length && p.moves[i][0] <= st.tick) { applyMove(st, p.moves[i]); i++; }
+      if (i >= p.moves.length && !st.enemies.length && !st.queue.length) break; // no more moves and nothing on the board
+      step(st, DT); st.events.length = 0;
+    }
+    var score = dailyScore(st);
+    return { ok: score >= p.score, score: score, claimed: p.score, day: p.day, rule: dailyRule(p.day) };
+  }
+  function applyMove(st, m) {
+    var op = m[1];
+    if (op === 'b') return build(st, st.allowed[m[2]], m[3], m[4]);
+    if (op === 'u') return upgrade(st, m[2]);
+    if (op === 's') return sell(st, m[2]);
+    if (op === 't') return setTargeting(st, m[2], TGT[m[3]]);
+    if (op === 'c') return callWave(st);
+  }
+  function logMove(st, mv) { if (st.log && st.log.length < 5000) st.log.push([st.tick || 0].concat(mv)); }
+
   // serialization (state is plain data; drop transient events)
   function serialize(st) { var c = JSON.parse(JSON.stringify(st)); c.events = []; return JSON.stringify(c); }
   function deserialize(s) {
     var st = JSON.parse(s);
     if (!st || st.v !== 1 || !MAPS[st.map]) return null;
+    if (st.salt === undefined) st.salt = null;   // saves made before the daily challenge existed
+    if (!st.daily) st.daily = 0;
+    if (!st.tick) st.tick = 0;
     st.events = [];
     mapGeo(st.map);
     return st;
@@ -1025,10 +1149,93 @@ button:disabled { cursor: default; }
     sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
     earlyBonus: earlyBonus, totalWaves: totalWaves, wavePreview: wavePreview, newTypesIn: newTypesIn, stars: stars,
     towerAt: towerAt, towerById: towerById, serialize: serialize, deserialize: deserialize,
-    parseWave: parseWave, hpScale: hpScale, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
+    parseWave: parseWave, endlessWave: endlessWave, hpScale: hpScale,
+    dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
+    shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, applyMove: applyMove, TARGETS: TGT, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LG = api;
+})(typeof window !== 'undefined' ? window : this);
+
+/* ---- save.js ---- */
+/* 등불 정원 — save data: schema version, migration, backup export/import. Pure logic, no DOM.
+ *
+ * Rules that keep old saves working for years:
+ *  - The storage key never changes ('lantern-garden:v1'); the schema number lives inside the data.
+ *  - Every schema change adds one step to MIGRATIONS. Steps only add or rename fields, never drop data.
+ *  - Unknown fields are kept as they are, so a save written by a newer version survives an older one.
+ */
+(function (root) {
+  'use strict';
+  var KEY = 'lantern-garden:v1', RUN_KEY = 'lantern-garden:v1:run';
+  var SCHEMA = 2;
+  var APP = 'lantern-garden';
+  var BACKUP_FORMAT = 1;
+
+  function defaults() {
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, sound: false, dmg: true, tutorial: false };
+  }
+
+  // MIGRATIONS[n] turns a schema-n object into schema n+1.
+  var MIGRATIONS = {
+    // v1 (Dec 2026 launch): no schema field. v2 adds today's-challenge records: daily[YYYYMMDD] = { s: score, c: share code }.
+    1: function (d) { if (!d.daily || typeof d.daily !== 'object') d.daily = {}; return d; }
+  };
+
+  // keep the newest N daily records so the save never grows without limit
+  function trimDaily(d, keep) {
+    var ks = Object.keys(d.daily || {}).sort();
+    while (ks.length > (keep || 120)) delete d.daily[ks.shift()];
+    return d;
+  }
+
+  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+
+  // Accepts whatever was stored (object, JSON text, null, garbage) and returns a current-schema object.
+  function migrate(raw) {
+    var d = raw;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } }
+    if (!isObj(d)) return defaults();
+    d = JSON.parse(JSON.stringify(d));
+    var v = typeof d.schema === 'number' && d.schema >= 1 ? Math.floor(d.schema) : 1;
+    while (v < SCHEMA) { d = MIGRATIONS[v](d); v++; }
+    var def = defaults();
+    for (var k in def) {
+      if (d[k] == null || typeof d[k] !== typeof def[k]) d[k] = def[k];
+    }
+    // keep the higher number if a newer version already wrote this save
+    d.schema = Math.max(v, SCHEMA);
+    return d;
+  }
+
+  // ---------------------------------------------------------------- backup
+  // A backup is plain JSON text, readable by people and by any future version.
+  function makeBackup(get, now) {
+    var data = {};
+    [KEY, RUN_KEY].forEach(function (k) { var v = get(k); if (v != null) data[k] = String(v); });
+    return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
+  }
+
+  // Returns { ok:true, entries:{key:value} } or { ok:false, err }
+  function readBackup(text) {
+    var b;
+    try { b = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, err: 'json' }; }
+    if (!isObj(b) || !isObj(b.data)) return { ok: false, err: 'shape' };
+    var entries = {}, n = 0;
+    // also accept a whole-hub backup (app: 'games-box') and pick out this game's keys
+    for (var k in b.data) {
+      if (k !== KEY && k !== RUN_KEY) continue;
+      if (typeof b.data[k] !== 'string' || b.data[k].length > 2e6) return { ok: false, err: 'value' };
+      entries[k] = b.data[k]; n++;
+    }
+    if (!n) return { ok: false, err: 'empty' };
+    if (entries[KEY] != null) entries[KEY] = JSON.stringify(migrate(entries[KEY]));
+    return { ok: true, entries: entries, createdAt: b.createdAt || '' };
+  }
+
+  var api = { KEY: KEY, RUN_KEY: RUN_KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, MIGRATIONS: MIGRATIONS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.LGS = api;
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- audio.js ---- */
@@ -1743,22 +1950,23 @@ button:disabled { cursor: default; }
 /* 등불 정원 — UI, input, game loop, save. */
 (function (root) {
   'use strict';
-  var LG = root.LG, LGR = root.LGR, SND = root.LGA;
+  var LG = root.LG, LGR = root.LGR, SND = root.LGA, LGS = root.LGS;
   var doc = root.document;
   var $ = function (id) { return doc.getElementById(id); };
-  var KEY = 'lantern-garden:v1', RUN_KEY = 'lantern-garden:v1:run';
+  var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { root.localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
   function lsDel(k) { try { root.localStorage.removeItem(k); } catch (e) { /* */ } }
   var prog = loadProg();
-  function loadProg() {
-    var d = { cleared: {}, stars: {}, best: {}, sound: false, dmg: true, tutorial: false };
-    try { var p = JSON.parse(lsGet(KEY) || 'null'); if (p && typeof p === 'object') for (var k in d) if (p[k] != null) d[k] = p[k]; } catch (e) { /* */ }
-    return d;
+  function loadProg() { return LGS.migrate(lsGet(KEY)); }
+  var persistAsked = false;
+  function saveProg() {
+    lsSet(KEY, JSON.stringify(LGS.trimDaily(prog)));
+    // ask the browser not to clear this site's storage on its own (standard API; may be ignored)
+    if (!persistAsked) { persistAsked = true; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) { /* */ } }
   }
-  function saveProg() { lsSet(KEY, JSON.stringify(prog)); }
   function unlockedTowers() {
     var u = ['spark', 'mortar'];
     LG.MAPS.forEach(function (m, i) { if (prog.cleared[i] && m.unlock) u.push(m.unlock); });
@@ -1814,8 +2022,82 @@ button:disabled { cursor: default; }
     LGR.drawEnemy(g, 'moth', w * 0.93, h * 0.25, T, 0.3, { dx: -1, dy: 0.3, wob: 0.3 });
     var run = lsGet(RUN_KEY), st = run && LG.deserialize(run);
     var b = $('btnContinue');
-    if (st && !st.result) { b.style.display = ''; b.textContent = '이어하기 · ' + LG.MAPS[st.map].name + (st.endless ? ' 무한' : '') + ' 웨이브 ' + st.wave; }
+    if (st && !st.result) { b.style.display = ''; b.textContent = '이어하기 · ' + (st.daily ? '오늘의 도전' : LG.MAPS[st.map].name + (st.endless ? ' 무한' : '')) + ' 웨이브 ' + st.wave; }
     else b.style.display = 'none';
+    drawDaily();
+  }
+
+  // ------------------------------------------------------------ today's challenge
+  function dayLabel(day) { return Math.floor(day / 100) % 100 + '월 ' + day % 100 + '일'; }
+  function drawDaily() {
+    var day = LG.dayKey(), r = LG.dailyRule(day), rec = prog.daily[day];
+    var b = $('btnDaily'), info = $('dailyInfo');
+    if (!prog.cleared[0]) { b.disabled = true; b.textContent = '오늘의 도전'; info.textContent = '첫 지도를 지키면 열려요'; return; }
+    b.disabled = false;
+    b.textContent = '오늘의 도전 · ' + dayLabel(day);
+    info.textContent = LG.MAPS[r.map].name + ' · ' + r.mod.name + ' · ' + (rec ? '오늘 최고 웨이브 ' + rec.s : '아직 기록 없음');
+  }
+  function startDaily() {
+    var day = LG.dayKey();
+    var run = LG.deserialize(lsGet(RUN_KEY) || 'null');
+    if (run && run.daily === day && !run.result) { startGame(run.map, {}, run); return; }
+    startGame(0, { daily: day });
+  }
+  function recordDaily(st) {
+    var sc = LG.dailyScore(st), rec = prog.daily[st.daily], code = LG.shareCode(st);
+    var isNew = !rec || sc > rec.s;
+    if (isNew) { prog.daily[st.daily] = { s: sc, c: code }; saveProg(); }
+    return { score: sc, best: isNew ? sc : rec.s, isNew: isNew, code: code };
+  }
+  function shareText(st, sc, code) {
+    var r = LG.dailyRule(st.daily);
+    var url = root.location.href.split('#')[0] + '#v=' + code;
+    return '🏮 등불 정원 오늘의 도전 ' + dayLabel(st.daily) + '\n' + LG.MAPS[r.map].name + ' · ' + r.mod.name + '\n웨이브 ' + sc + '까지 버텼어요\n' + url;
+  }
+  function copyText(t, okMsg) {
+    function fallback() { var ta = $('bText'); ta.value = t; ta.select(); try { doc.execCommand('copy'); toast(okMsg); } catch (e) { toast('복사가 안 돼요. 직접 복사해 주세요'); } }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast(okMsg); }, fallback); else fallback();
+  }
+  function shareResult(text) {
+    if (navigator.share) { navigator.share({ text: text }).catch(function () { /* user closed */ }); return; }
+    copyText(text, '기록을 복사했어요. 친구에게 붙여 넣어 보내세요');
+  }
+
+  // ------------------------------------------------------------ backup
+  function exportBackup() {
+    var text = LGS.makeBackup(lsGet);
+    $('bText').value = text;
+    try {
+      var blob = new Blob([text], { type: 'application/json' });
+      var a = doc.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'lantern-garden-backup-' + LG.dayKey() + '.json';
+      doc.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      toast('백업 파일을 저장했어요');
+    } catch (e) { toast('파일 저장이 안 되면 글자로 복사해 주세요'); }
+  }
+  function importBackup(text) {
+    var r = LGS.readBackup(text);
+    if (!r.ok) { toast(r.err === 'empty' ? '등불 정원 기록이 없는 백업이에요' : '백업 내용을 읽을 수 없어요'); return false; }
+    for (var k in r.entries) lsSet(k, r.entries[k]);
+    prog = loadProg(); SND.set(prog.sound); setSoundIcons(); drawTitle();
+    toast('기록을 가져왔어요');
+    return true;
+  }
+
+  // ------------------------------------------------------------ verify a friend's code
+  function verifyCode(text) {
+    var m = /LG1-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
+    var out = $('vOut');
+    if (!m) { out.textContent = '기록 코드를 찾지 못했어요.'; return; }
+    out.textContent = '같은 판을 다시 돌려 보는 중…';
+    setTimeout(function () {
+      var v = LG.verifyShare(m[0]);
+      if (v.err) { out.textContent = '코드가 깨졌거나 잘못됐어요.'; return; }
+      var head = dayLabel(v.day) + ' 도전 · ' + LG.MAPS[v.rule.map].name + ' · ' + v.rule.mod.name;
+      var mine = prog.daily[v.day];
+      out.innerHTML = head + '<br>' + (v.ok ? '✅ 진짜 기록이에요: <b>웨이브 ' + v.claimed + '</b>' : '❌ 다시 돌려 보니 웨이브 ' + v.score + '까지만 가요 (주장: ' + v.claimed + ')') +
+        (mine ? '<br>내 기록: 웨이브 ' + mine.s : '');
+    }, 30);
   }
 
   // ------------------------------------------------------------ maps
@@ -1881,7 +2163,8 @@ button:disabled { cursor: default; }
 
   function startGame(mapIdx, opts, restored) {
     var m = LG.MAPS[mapIdx];
-    var st = restored || LG.createGame(mapIdx, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, endless: !!opts.endless, towers: opts.endless ? unlockedTowers() : m.towers });
+    var st = restored || (opts.daily ? LG.dailyGame(opts.daily) : LG.createGame(mapIdx, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, endless: !!opts.endless, towers: opts.endless ? unlockedTowers() : m.towers }));
+    mapIdx = st.map; m = LG.MAPS[mapIdx];
     G.st = st; G.opts = { endless: st.endless };
     G.speed = 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0; G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1;
     if (!G.r) { G.r = LGR.create($('board')); }
@@ -1957,7 +2240,7 @@ button:disabled { cursor: default; }
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i];
       if (e.k === 'wave') {
-        banner('웨이브 ' + e.n, e.boss ? '큰 그림자가 다가와요!' : (G.st.endless ? '무한 모드' : LG.MAPS[G.st.map].name));
+        banner('웨이브 ' + e.n, e.boss ? '큰 그림자가 다가와요!' : (G.st.daily ? '오늘의 도전' : G.st.endless ? '무한 모드' : LG.MAPS[G.st.map].name));
         sfx(e.boss ? 'boss' : 'wave');
         G.dirty = true;
       } else if (e.k === 'clear') {
@@ -2176,7 +2459,18 @@ button:disabled { cursor: default; }
     lsDel(RUN_KEY);
     var win = st.result === 'win', i = st.map, m = LG.MAPS[i];
     var unlockHtml = '', firstClear = false;
-    $('eNext').style.display = 'none';
+    $('eNext').style.display = 'none'; $('eShare').style.display = 'none';
+    if (st.daily) {
+      var dr = recordDaily(st);
+      $('eTitle').textContent = '오늘의 도전 끝';
+      $('eStars').innerHTML = '';
+      $('eText').innerHTML = dayLabel(st.daily) + ' · <b>웨이브 ' + dr.score + '</b>까지 버텼어요' + (dr.isNew ? '<br>오늘 최고 기록!' : '<br>오늘 최고: 웨이브 ' + dr.best) + '<br><span class="small">같은 날에는 모두 같은 판이에요. 기록을 보내 친구와 겨뤄 보세요.</span>';
+      if (dr.code) { $('eShare').style.display = ''; G.share = shareText(st, dr.score, dr.code); }
+      sfx(st.result === 'lose' ? 'lose' : 'win');
+      $('eUnlock').innerHTML = '';
+      $('endOv').classList.add('on');
+      return;
+    }
     if (st.endless) {
       var best = Math.max(prog.best[i] || 0, st.wave - (st.result === 'lose' ? 1 : 0));
       var isNew = best > (prog.best[i] || 0);
@@ -2226,6 +2520,21 @@ button:disabled { cursor: default; }
     };
     $('btnGuide').onclick = function () { renderGuide(); show('guide'); };
     $('btnSettings').onclick = function () { setSoundIcons(); $('sReset').textContent = '진행 기록 지우기'; $('setOv').classList.add('on'); };
+    $('btnDaily').onclick = function () { sfx('tap'); startDaily(); };
+    $('eShare').onclick = function () { if (G.share) shareResult(G.share); };
+    $('sBackup').onclick = function () { $('setOv').classList.remove('on'); $('bText').value = ''; $('backupOv').classList.add('on'); };
+    $('bExport').onclick = exportBackup;
+    $('bCopy').onclick = function () { var t = LGS.makeBackup(lsGet); $('bText').value = t; copyText(t, '백업 글자를 복사했어요. 메모장 같은 곳에 보관하세요'); };
+    $('bImport').onclick = function () { if ($('bText').value.trim()) importBackup($('bText').value); else toast('먼저 백업 글자를 붙여 넣어 주세요'); };
+    $('bFileBtn').onclick = function () { $('bFile').click(); };
+    $('bFile').onchange = function () {
+      var f = this.files && this.files[0]; if (!f) return;
+      var rd = new FileReader(); rd.onload = function () { importBackup(String(rd.result)); }; rd.readAsText(f); this.value = '';
+    };
+    $('bClose').onclick = function () { $('backupOv').classList.remove('on'); drawTitle(); };
+    $('sVerify').onclick = function () { $('setOv').classList.remove('on'); $('vOut').textContent = ''; $('verifyOv').classList.add('on'); };
+    $('vCheck').onclick = function () { verifyCode($('vText').value); };
+    $('vClose').onclick = function () { $('verifyOv').classList.remove('on'); };
     $('mapsBack').onclick = function () { show('title'); };
     $('guideBack').onclick = function () { show('title'); };
     $('sClose').onclick = function () { $('setOv').classList.remove('on'); drawTitle(); };
@@ -2241,9 +2550,9 @@ button:disabled { cursor: default; }
     $('bSpeed').onclick = function () { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('bSpeed').textContent = G.speed + '×'; sfx('tap'); };
     $('bPause').onclick = function () { pause(true); };
     $('pResume').onclick = function () { pause(false); };
-    $('pRestart').onclick = function () { var st = G.st; pause(false); startGame(st.map, { endless: st.endless }); };
+    $('pRestart').onclick = function () { var st = G.st; pause(false); startGame(st.map, { endless: st.endless, daily: st.daily }); };
     $('pQuit').onclick = function () { saveRun(); G.paused = false; $('pauseOv').classList.remove('on'); renderMaps(); show('maps'); };
-    $('eRetry').onclick = function () { var st = G.st; startGame(st.map, { endless: st.endless }); };
+    $('eRetry').onclick = function () { var st = G.st; startGame(st.map, { endless: st.endless, daily: st.daily }); };
     $('eMaps').onclick = function () { $('endOv').classList.remove('on'); renderMaps(); show('maps'); };
     $('eNext').onclick = function () { startGame(G.st.map + 1, {}); };
     $('callBtn').onclick = function () {
@@ -2291,9 +2600,24 @@ button:disabled { cursor: default; }
     SND.set(prog.sound);
     setSoundIcons();
     drawTitle();
+    // links: #daily opens today's challenge, #v=CODE checks a friend's result
+    function route() {
+      var h = root.location.hash || '';
+      if (/^#v=/.test(h)) { $('vText').value = decodeURIComponent(h.slice(3)); $('verifyOv').classList.add('on'); verifyCode($('vText').value); }
+      else if (h === '#daily' && prog.cleared[0] && !$('game').classList.contains('on')) startDaily();
+    }
+    route();
+    root.addEventListener('hashchange', route);
+    // offline play: register the games service worker when served over http(s)
+    if ('serviceWorker' in navigator && /^https?:$/.test(root.location.protocol) && /\/tower-defense\/?/.test(root.location.pathname)) {
+      try { navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {}); } catch (e) { /* */ }
+      [['manifest', '../manifest.webmanifest'], ['apple-touch-icon', '../icons/apple-touch-icon.png']].forEach(function (l) {
+        var ln = doc.createElement('link'); ln.rel = l[0]; ln.href = l[1]; doc.head.appendChild(ln);
+      });
+    }
   }
 
-  root.LGUI = { G: G, startGame: startGame, prog: function () { return prog; }, boardTap: boardTap };
+  root.LGUI = { G: G, startGame: startGame, startDaily: startDaily, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', wire); else wire();
 })(window);
 </script>

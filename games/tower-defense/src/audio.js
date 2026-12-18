@@ -1,0 +1,68 @@
+/* 등불 정원 — tiny WebAudio synth. Muted by default; created on first unmute (user gesture). */
+(function (root) {
+  'use strict';
+  var ac = null, master = null, on = false, last = {}, noiseBuf = null;
+  function init() {
+    if (ac) return true;
+    var AC = root.AudioContext || root.webkitAudioContext;
+    if (!AC) return false;
+    ac = new AC(); master = ac.createGain(); master.gain.value = 0.32; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+    var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return true;
+  }
+  function tone(f0, f1, dur, type, vol, delay) {
+    var t = ac.currentTime + (delay || 0);
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(dur, freq, vol, delay) {
+    var t = ac.currentTime + (delay || 0);
+    var s = ac.createBufferSource(); s.buffer = noiseBuf;
+    var f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq || 800;
+    var g = ac.createGain(); g.gain.setValueAtTime(vol || 0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
+  }
+  var SFX = {
+    fire_spark: function () { tone(900, 500, 0.06, 'triangle', 0.06); },
+    fire_mortar: function () { tone(160, 70, 0.15, 'sine', 0.25); noise(0.08, 600, 0.08); },
+    fire_needle: function () { tone(1800, 900, 0.08, 'sine', 0.08); },
+    fire_hive: function () { tone(420, 380, 0.05, 'sawtooth', 0.02); },
+    fire_frost: function () { tone(1400, 2200, 0.15, 'sine', 0.04); },
+    boom: function () { noise(0.25, 500, 0.25); tone(90, 40, 0.25, 'sine', 0.3); },
+    kill: function () { tone(520, 260, 0.09, 'square', 0.05); },
+    bossdie: function () { noise(0.8, 300, 0.4); tone(200, 40, 0.8, 'sawtooth', 0.15); },
+    leak: function () { tone(220, 110, 0.3, 'sawtooth', 0.15); tone(160, 80, 0.35, 'square', 0.08, 0.05); },
+    build: function () { tone(500, 800, 0.08, 'triangle', 0.15); tone(800, 1100, 0.1, 'triangle', 0.12, 0.06); },
+    upgrade: function () { [660, 880, 1320].forEach(function (f, i) { tone(f, f * 1.01, 0.12, 'triangle', 0.14, i * 0.06); }); },
+    coin: function () { tone(1200, 1600, 0.08, 'square', 0.06); tone(1600, 2000, 0.1, 'square', 0.05, 0.05); },
+    wave: function () { tone(330, 330, 0.25, 'triangle', 0.15); tone(440, 440, 0.35, 'triangle', 0.15, 0.18); },
+    boss: function () { tone(110, 100, 0.8, 'sawtooth', 0.15); tone(116, 106, 0.8, 'sawtooth', 0.12); },
+    clear: function () { [523, 659, 784].forEach(function (f, i) { tone(f, f, 0.18, 'triangle', 0.12, i * 0.08); }); },
+    win: function () { [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, f, 0.22, 'triangle', 0.14, i * 0.11); }); },
+    lose: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, f * 0.98, 0.3, 'triangle', 0.14, i * 0.18); }); },
+    tap: function () { tone(700, 700, 0.03, 'sine', 0.05); }
+  };
+  var GAP = { fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
+  var Audio = {
+    get on() { return on; },
+    set: function (v) {
+      on = !!v;
+      if (on && init() && ac.state === 'suspended') ac.resume();
+      return on;
+    },
+    play: function (name) {
+      if (!on || !ac || !SFX[name]) return;
+      if (ac.state === 'suspended') { ac.resume(); return; }
+      var now = ac.currentTime;
+      if (GAP[name] && last[name] && now - last[name] < GAP[name]) return;
+      last[name] = now;
+      try { SFX[name](); } catch (e) { /* ignore */ }
+    },
+    suspend: function () { if (ac && ac.state === 'running') ac.suspend(); },
+    resume: function () { if (ac && on && ac.state === 'suspended') ac.resume(); }
+  };
+  root.LGA = Audio;
+})(typeof window !== 'undefined' ? window : this);

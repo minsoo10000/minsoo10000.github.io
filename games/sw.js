@@ -1,0 +1,50 @@
+/* 작은 게임 상자 — offline support for everything under /games/.
+ * Change VERSION on every release: the old cache is deleted and the new files are stored.
+ * Pages are fetched from the network first (so updates show up), and from the cache when offline.
+ * Only same-origin GET requests inside this folder are handled; nothing else (ads, other sites) is touched.
+ */
+'use strict';
+const VERSION = '2026-12-18.1';
+const PREFIX = 'games-box-';
+const CACHE = PREFIX + VERSION;
+const CORE = [
+  './', './index.html', './manifest.webmanifest',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
+  './tower-defense/', './tower-defense/index.html'
+];
+const SCOPE = new URL('./', self.location).pathname;
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)); }
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const res = await Promise.race([fetch(req), timeout(req.mode === 'navigate' ? 4000 : 8000)]);
+      if (res && res.ok && res.type === 'basic') cache.put(req, res.clone());
+      return res;
+    } catch (err) {
+      const hit = await cache.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      if (req.mode === 'navigate') {
+        const page = await cache.match(url.pathname.endsWith('/') ? url.pathname + 'index.html' : './index.html');
+        if (page) return page;
+      }
+      throw err;
+    }
+  })());
+});
