@@ -68,7 +68,7 @@ const server = http.createServer((req, res) => {
   await en.evaluate(() => { localStorage.setItem('gamebox:lang', 'en'); localStorage.setItem('ember-keeper:v1', '{"cleared":12}'); localStorage.setItem('diceDungeon.v1', '{"best":6}'); localStorage.setItem('games-box:recent', '["ember","dice"]'); });
   await en.reload({ waitUntil: 'networkidle0' });
   const cont = await en.$$eval('#recent .rc', l => l.map(a => a.dataset.id + ':' + a.textContent));
-  ok(cont.length === 2 && cont[0].startsWith('ember:') && cont[0].includes('Ember Keeper') && cont[0].includes('Best: stage 12') && cont[0].includes('Continue'), 'continue card: last game big with its best, in English');
+  ok(cont.length === 2 && cont[0].startsWith('ember:') && cont[0].includes('I Am the Campfire') && cont[0].includes('Best: stage 12') && cont[0].includes('Continue'), 'continue card: last game big with its best, in English');
   ok((await en.$eval('a.g[data-id="dice"]', e => e.textContent)).includes('Best: floor 6'), 'trophy on the card in English');
   ok(!(await wide(en)), 'phone with the continue card: nothing spills sideways');
 
