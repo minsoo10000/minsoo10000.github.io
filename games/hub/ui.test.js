@@ -80,6 +80,13 @@ const server = http.createServer((req, res) => {
   // new stamps drop in at the top, are remembered, and do not come back
   const pop = await en.$eval('#newPop', e => ({ shown: !e.hidden, text: e.textContent }));
   ok(pop.shown && pop.text.includes('Chapter 1 keeper') && !HANGUL.test(pop.text), 'new stamps pop up in English: ' + pop.text.replace(/\s+/g, ' ').slice(0, 90));
+  // on a phone the card sits over the switch, so press it the way a wider screen would
+  await en.$eval('#langs button[data-l="ko"]', b => b.click());
+  const popKo = await en.$eval('#newPop', e => ({ shown: !e.hidden, head: e.querySelector('#newHead').textContent, text: e.textContent }));
+  ok(popKo.shown && HANGUL.test(popKo.head) && !/[A-Za-z]{3}/.test(popKo.text), 'switching to 한 while the card is up redraws it all in Korean: ' + popKo.text.replace(/\s+/g, ' ').slice(0, 80));
+  await en.$eval('#langs button[data-l="en"]', b => b.click());
+  const popEn = await en.$eval('#newPop', e => ({ shown: !e.hidden, text: e.textContent }));
+  ok(popEn.shown && popEn.text.includes('Chapter 1 keeper') && !HANGUL.test(popEn.text), 'and back to EN redraws it in English, card still open');
   const seenIds = await en.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('games-box:stamps') || '{}')).sort().join());
   ok(seenIds === 'ek1,ek2', 'stamps are recorded as seen: ' + seenIds);
   await en.click('#newOk');
