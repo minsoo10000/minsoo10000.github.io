@@ -567,7 +567,7 @@
       var fa = c.a.f != null ? c.a.f : c.b.f != null ? c.b.f : null, fb = c.a.f != null && c.b.f != null ? c.b.f : null;
       if (fa != null) ready.push({ a: fa, b: fb, col: LGR.lanternColor(c.res.t) });
     });
-    return { sel: s, targets: targets, spark: spark, hint: hint, free: G.hand >= 0, ready: ready };
+    return { sel: s, targets: targets, spark: spark, hint: G.drag || hint, free: G.hand >= 0, ready: ready };
   }
 
   function handleEvents(evs) {
@@ -968,8 +968,21 @@
     var st = G.st, r = LG.summon(st);
     if (!r.ok) { if (r.err === 'gold') toast(t('game.gold')); return; }
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (x) { /* */ }
-    if (G.tut === 0) { G.tut = 1; G.hand = st.hand.length - 1; showTip(); }
-    else if (G.tm === 1) { G.tm = 2; G.hand = st.hand.length - 1; showTip(); }
+    // Use ordinary placement actions so existing deterministic replay rules stay unchanged.
+    var placed = null, hi = st.hand.length - 1;
+    for (var y = 0; y < LG.ROWS && !placed; y++) for (var x = 0; x < LG.COLS; x++) {
+      if (LG.isBuildable(st.map, x, y) && !LG.towerAt(st, x, y)) { placed = LG.place(st, hi, x, y); break; }
+    }
+    if (placed && placed.ok) {
+      G.hand = -1;
+      if (G.tut === 0) { G.tut = 2; G.tm = twinNext(st) ? 1 : 0; showTip(); }
+      else if (G.tm === 1) { G.tm = 2; G.tId = placed.tower.id; setMode('tower'); showTip(); }
+      placeTip();
+    } else {
+      G.hand = hi; // A full garden never destroys the summon: keep it in the existing hand.
+      if (G.tut === 0) { G.tut = 1; showTip(); }
+      else if (G.tm === 1) { G.tm = 2; showTip(); }
+    }
     G.handKey = ''; G.dirty = true; saveRun();
   }
 
@@ -1414,11 +1427,47 @@
     $('tipSkip').onclick = endTut; $('tipOk').onclick = endTut;
 
     var board = $('board'), down = null;
-    board.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
+    function tileAt(cx, cy) {
+      var r = board.getBoundingClientRect();
+      return { x: Math.floor((cx - r.left) * LG.COLS / r.width), y: Math.floor((cy - r.top) * LG.ROWS / r.height) };
+    }
+    function clearDrag() { down = null; G.drag = null; board.classList.remove('dragging'); }
+    board.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !onScreen('game') || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
+      var p = tileAt(e.clientX, e.clientY), tw = LG.towerAt(G.st, p.x, p.y);
+      down = { x: e.clientX, y: e.clientY, id: e.pointerId, st: G.st, tower: tw && tw.id, moved: false };
+      try { board.setPointerCapture(e.pointerId); } catch (ignored) { clearDrag(); }
+    });
+    board.addEventListener('pointermove', function (e) {
+      if (!down || e.pointerId !== down.id) return;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 10) down.moved = true;
+      if (down.moved && down.tower) {
+        var p = tileAt(e.clientX, e.clientY);
+        G.drag = { x: p.x, y: p.y }; board.classList.add('dragging');
+      }
+    });
     board.addEventListener('pointerup', function (e) {
-      if (!down) return;
-      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 14) boardTap(e.clientX, e.clientY);
-      down = null;
+      if (!down || e.pointerId !== down.id) return;
+      var d = down, p = tileAt(e.clientX, e.clientY); clearDrag();
+      if (d.st !== G.st || G.st.result || G.paused || !onScreen('game') || doc.querySelector('.overlay.on')) return;
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) boardTap(e.clientX, e.clientY);
+      else if (d.tower && p.x >= 0 && p.x < LG.COLS && p.y >= 0 && p.y < LG.ROWS) {
+        var r = LG.rearrange(G.st, d.tower, p.x, p.y);
+        if (r.ok) { G.hand = -1; G.tId = r.tower.id; G.selAt = 0; setMode('tower'); G.dirty = true; placeTip(); saveRun(); }
+      }
+    });
+    board.addEventListener('pointercancel', clearDrag);
+    board.addEventListener('lostpointercapture', clearDrag);
+    root.addEventListener('blur', clearDrag);
+    board.tabIndex = 0;
+    board.addEventListener('keydown', function (e) {
+      var dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      if (!e.shiftKey || !dirs[e.key] || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
+      var tw = LG.towerById(G.st, G.tId) || G.st.towers[0];
+      if (!tw) return;
+      e.preventDefault(); e.stopPropagation();
+      var d = dirs[e.key], r = LG.rearrange(G.st, tw.id, tw.x + d[0], tw.y + d[1]);
+      if (r.ok) { G.hand = -1; G.tId = tw.id; setMode('tower'); G.dirty = true; placeTip(); saveRun(); }
     });
     root.addEventListener('resize', function () { resize(); });
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });
