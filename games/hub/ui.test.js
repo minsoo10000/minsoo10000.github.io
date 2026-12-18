@@ -73,6 +73,7 @@ const server = http.createServer((req, res) => {
   ok(!(await wide(en)), 'phone with the continue card: nothing spills sideways');
 
   // the season of the year shows up top, in the page language
+  await en.bringToFront();                                   // clicks wait for paint, which a background tab never does
   const sea = await en.$eval('#season', e => ({ shown: !e.hidden, text: e.textContent }));
   ok(sea.shown && sea.text.length > 4 && !HANGUL.test(sea.text), 'season chip shows in English: ' + sea.text);
 
