@@ -345,3 +345,30 @@ button:disabled { cursor: default; }
 .rchip.legend { border-color: #ffd23c; box-shadow: 0 0 10px rgba(255, 210, 60, .5); }
 .gitem.legend { border-color: rgba(255, 210, 60, .4); }
 .kuprow canvas.sil, .gitem canvas.sil { filter: brightness(0) drop-shadow(0 0 2px rgba(255, 255, 255, .7)); opacity: .75; }
+
+/* the season from the game box calendar */
+.seachip { --sa: #e8a23c; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 8px; margin: 6px auto 0; padding: 6px 12px; max-width: 320px; border-radius: 14px; border: 1.5px solid var(--sa); background: color-mix(in srgb, var(--sa) 16%, transparent); font-size: 13px; line-height: 1.35; }
+.seachip[hidden] { display: none; }
+.seachip b { color: var(--sa); font-weight: 900; filter: brightness(1.35); }
+.seachip span { color: #f4ecd8; font-weight: 700; }
+.seachip i { flex-basis: 100%; font-style: normal; color: #b9ad94; font-size: 12px; }
+
+/* auto on: a light runs around the border (same look in every game box game, see games-hub/auto-glow.md) */
+@property --ga { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.autoglow { position: relative; }
+.autoglow::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 3.5px; pointer-events: none; z-index: 1;
+  background: conic-gradient(from var(--ga), transparent 0 50%, rgba(255, 90, 40, .55) 68%, #ff5a1f 80%, #fff 88%, #fff 90%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: autoglow 1.8s linear infinite;
+}
+#callBtn.autoglow:not(:disabled) { animation: autohalo 1.8s ease-in-out infinite; }
+#callBtn.autoglow:disabled::before { background: conic-gradient(from var(--ga), transparent 0 55%, rgba(255, 200, 90, .5) 75%, #ffe08a 87%, #fff 90%, transparent 96%); }
+.sw.autoglow::before { padding: 2.5px; background: conic-gradient(from var(--ga), transparent 0 55%, rgba(255, 255, 255, .4) 75%, #fff 88%, transparent 96%); }
+@keyframes autoglow { to { --ga: 360deg; } }
+@keyframes autohalo { 50% { box-shadow: 0 4px 0 #a8631d, 0 0 14px 3px rgba(255, 190, 80, .6); } }
+@media (prefers-reduced-motion: reduce) {
+  .autoglow::before, #callBtn.autoglow:not(:disabled) { animation: none; }
+  .autoglow::before { background: rgba(255, 90, 31, .75); }
+}

@@ -356,6 +356,33 @@ button:disabled { cursor: default; }
 .rchip.legend { border-color: #ffd23c; box-shadow: 0 0 10px rgba(255, 210, 60, .5); }
 .gitem.legend { border-color: rgba(255, 210, 60, .4); }
 .kuprow canvas.sil, .gitem canvas.sil { filter: brightness(0) drop-shadow(0 0 2px rgba(255, 255, 255, .7)); opacity: .75; }
+
+/* the season from the game box calendar */
+.seachip { --sa: #e8a23c; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 8px; margin: 6px auto 0; padding: 6px 12px; max-width: 320px; border-radius: 14px; border: 1.5px solid var(--sa); background: color-mix(in srgb, var(--sa) 16%, transparent); font-size: 13px; line-height: 1.35; }
+.seachip[hidden] { display: none; }
+.seachip b { color: var(--sa); font-weight: 900; filter: brightness(1.35); }
+.seachip span { color: #f4ecd8; font-weight: 700; }
+.seachip i { flex-basis: 100%; font-style: normal; color: #b9ad94; font-size: 12px; }
+
+/* auto on: a light runs around the border (same look in every game box game, see games-hub/auto-glow.md) */
+@property --ga { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.autoglow { position: relative; }
+.autoglow::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 3.5px; pointer-events: none; z-index: 1;
+  background: conic-gradient(from var(--ga), transparent 0 50%, rgba(255, 90, 40, .55) 68%, #ff5a1f 80%, #fff 88%, #fff 90%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: autoglow 1.8s linear infinite;
+}
+#callBtn.autoglow:not(:disabled) { animation: autohalo 1.8s ease-in-out infinite; }
+#callBtn.autoglow:disabled::before { background: conic-gradient(from var(--ga), transparent 0 55%, rgba(255, 200, 90, .5) 75%, #ffe08a 87%, #fff 90%, transparent 96%); }
+.sw.autoglow::before { padding: 2.5px; background: conic-gradient(from var(--ga), transparent 0 55%, rgba(255, 255, 255, .4) 75%, #fff 88%, transparent 96%); }
+@keyframes autoglow { to { --ga: 360deg; } }
+@keyframes autohalo { 50% { box-shadow: 0 4px 0 #a8631d, 0 0 14px 3px rgba(255, 190, 80, .6); } }
+@media (prefers-reduced-motion: reduce) {
+  .autoglow::before, #callBtn.autoglow:not(:disabled) { animation: none; }
+  .autoglow::before { background: rgba(255, 90, 31, .75); }
+}
 </style>
 </head>
 <body>
@@ -388,6 +415,7 @@ button:disabled { cursor: default; }
     <div class="trophy" id="trophy"><svg><use href="#i-trophy"/></svg><span id="trophyText"></span></div>
     <button class="big play" id="btnPlay"><span id="playLabel"></span><small id="playSub"></small></button>
     <div class="shardline"><svg><use href="#i-shard"/></svg><span id="shardText"></span></div>
+    <div class="seachip" id="seaChip" hidden><b id="seaName"></b><span id="seaGift"></span><i id="seaMore"></i></div>
     <div class="modes">
       <button class="mode" id="btnDaily"><span class="mi"><canvas id="dailyMap" aria-hidden="true"></canvas></span><b data-i18n="title.daily"></b><i id="dailyInfo"></i></button>
       <button class="mode" id="btnWeekly"><span class="mi"><svg><use href="#i-week"/></svg></span><b data-i18n="title.weekly"></b><i id="weeklyInfo"></i></button>
@@ -526,6 +554,7 @@ button:disabled { cursor: default; }
 
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
+<script src="../season.js"></script>
 <script src="../ads-config.js"></script>
 <script>/* ---- engine.js ---- */
 /* 등불 정원 (Lantern Garden) — game engine.
@@ -785,7 +814,7 @@ button:disabled { cursor: default; }
   // a summon can bring a legend once the garden is past its first two chapters (or wave 20 of the endless)
   function legendOpen(st) { return st.rules >= 6 && ((st.chain || 0) >= TUNE.lopen || (st.endless && st.wave >= 20)); }
   function legendChance(st) {
-    var p = st.lpity || 0, l = st.meta ? st.meta.luck : 0;
+    var p = st.lpity || 0, l = metaLuck(st);
     return p < TUNE.lp0 ? 0 : Math.min(1, TUNE.lp1 * (p - TUNE.lp0 + 1) * (1 + 0.02 * l));
   }
   var GRADE_MUL = 2.2;            // power per star past the third
@@ -1518,6 +1547,10 @@ button:disabled { cursor: default; }
         if (!opts.chain) st.gold += 20 * st.meta.gold;
       }
     }
+    if (opts.season && !st.daily && !st.week) {
+      st.sea = cleanSeason(opts.season);
+      if (st.sea && st.sea.stat === 'hp') { st.maxLives = Math.round(st.maxLives * st.sea.mult); st.lives = st.maxLives; }
+    }
     if (opts.chain) startChain(st, opts.chain);
     return st;
   }
@@ -1599,6 +1632,7 @@ button:disabled { cursor: default; }
     for (var k in base) o[k] = base[k];
     var extra = g - L.length, kl = kupLv(st, t.type), p = kupPow(kl) * metaPow(st);
     if (TOWERS[t.type].legend) p *= lupPow(lupLv(st, t.type));
+    if (st.sea && st.sea.stat === 'speed' && o.rate) o.rate = o.rate / st.sea.mult;
     if (extra > 0) {
       p *= dpow(GRADE_MUL, extra);
       o.range += Math.min(1.2, 0.12 * extra);
@@ -1760,7 +1794,18 @@ button:disabled { cursor: default; }
   var META_KEYS = ['pow', 'gold', 'life', 'luck', 'bounty'];
   function cleanMeta(m) { var o = {}; META_KEYS.forEach(function (k) { o[k] = Math.max(0, Math.floor(+m[k] || 0)); }); return o; }
   function metaPow(st) { return st.meta ? 1 + 0.1 * st.meta.pow : 1; }
-  function luckChance(st) { var l = st.meta ? st.meta.luck : 0; return l / (l + 25); }
+  function luckChance(st) { var l = metaLuck(st); return l / (l + 25); }
+  // ---------------------------------------------------------------- seasons (adventure only)
+  // The game box calendar (../season.js) may give the adventure a small seasonal gift: more gold, faster lanterns,
+  // more lights or more luck. Daily and weekly runs never get it, so shared codes stay the same for everyone.
+  var SEA_STATS = { gold: 1, speed: 1, hp: 1, luck: 1, xp: 1, drops: 1 };
+  function cleanSeason(s) {
+    if (!s || !SEA_STATS[s.stat] || !(s.mult >= 1) || !(s.mult <= 1.5)) return null;
+    return { id: String(s.id || '').slice(0, 20), key: String(s.key || '').slice(0, 30), stat: s.stat, mult: Math.round(s.mult * 100) / 100 };
+  }
+  function seaMult(st, stat) { return st.sea && st.sea.stat === stat ? st.sea.mult : 1; }
+  // a luck season counts as extra luck levels: +10% = 1 level, +20% = 2
+  function metaLuck(st) { return (st.meta ? st.meta.luck : 0) + Math.round((seaMult(st, 'luck') - 1) * 10); }
   function srand(st) { var o = { rng: st.srng }, v = rand(o); st.srng = o.rng; return v; }
   // a special's upgrade level is the average of the kinds it was made from
   function kupLv(st, type) {
@@ -2018,6 +2063,7 @@ button:disabled { cursor: default; }
         emit(st, { k: 'coin', x: t.cx, y: t.cy, gold: inc });
       }
     });
+    if (st.sea) income = Math.round(income * seaMult(st, 'gold'));
     st.gold += income; st.stats.earned += income;
     var scale = hpScale(st, n);
     if (st.rules >= 5) {
@@ -2110,6 +2156,7 @@ button:disabled { cursor: default; }
     var def = ENEMIES[e.type];
     var bounty = st.mut && st.mut.bounty ? Math.round(def.bounty * st.mut.bounty) : def.bounty;
     if (st.meta && st.meta.bounty) bounty = Math.round(bounty * (1 + 0.04 * st.meta.bounty));
+    if (st.sea) bounty = Math.round(bounty * seaMult(st, 'gold'));
     st.gold += bounty; st.stats.earned += bounty; st.stats.kills++;
     if (tower) tower.kills++;
     emit(st, { k: 'kill', x: e.x, y: e.y, type: e.type, gold: bounty, r: def.r, boss: !!def.boss });
@@ -2400,7 +2447,7 @@ button:disabled { cursor: default; }
     }
     if (st.queue.length === 0 && st.enemies.length === 0 && st.wave > st.rewarded) {
       st.rewarded = st.wave;
-      var b = 20 + st.wave * 3;
+      var b = Math.round((20 + st.wave * 3) * seaMult(st, 'gold'));
       st.gold += b; st.stats.earned += b;
       emit(st, { k: 'clear', n: st.wave, gold: b });
       if (st.wave >= totalWaves(st)) { st.result = 'win'; emit(st, { k: 'win' }); }
@@ -2646,7 +2693,7 @@ button:disabled { cursor: default; }
     towerAt: towerAt, towerById: towerById, serialize: serialize, deserialize: deserialize,
     parseWave: parseWave, endlessWave: endlessWave, hpScale: hpScale,
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
-    shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
+    shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
@@ -2681,7 +2728,7 @@ button:disabled { cursor: default; }
       'lang.toggle': 'EN', 'lang.name': '한국어', 'lang.switched': '한국어로 바꿨어요',
       'title.tag': '등불을 뽑고 합쳐서 정원을 지켜요',
       'title.start': '모험 시작', 'title.continue': '이어서 모험', 'title.firstTime': '한 번 눌러 바로 시작',
-      'title.best': '최고 {s}', 'title.bestNone': '첫 모험을 떠나 볼까요?', 'title.shards': '빛 조각 {n}',
+      'title.best': '최고 {s}', 'title.bestNone': '첫 모험을 떠나 볼까요?', 'title.shards': '빛 조각 {n}', 'sea.left': '{n}일 남음', 'sea.lastDay': '오늘까지', 'sea.best': '이번 계절 최고 {s}', 'sea.start': '{name}: {gift}',
       'title.daily': '오늘의 지도', 'title.weekly': '이번 주', 'title.shop': '강화', 'title.guide': '도감', 'title.map': '지도', 'title.settings': '설정',
       'title.locked': '1-1을 지키면 열려요', 'title.hub': '← 게임 목록',
       'title.runAt': '{s} 단계부터',
@@ -2770,7 +2817,7 @@ button:disabled { cursor: default; }
       'lang.toggle': '한', 'lang.name': 'English', 'lang.switched': 'Switched to English',
       'title.tag': 'Summon, merge and grow lanterns to guard the garden',
       'title.start': 'Start Adventure', 'title.continue': 'Continue', 'title.firstTime': 'One tap and you\'re in',
-      'title.best': 'Best {s}', 'title.bestNone': 'Ready for your first adventure?', 'title.shards': '{n} light shards',
+      'title.best': 'Best {s}', 'title.bestNone': 'Ready for your first adventure?', 'title.shards': '{n} light shards', 'sea.left': '{n} days left', 'sea.lastDay': 'last day', 'sea.best': 'best this season {s}', 'sea.start': '{name}: {gift}',
       'title.daily': 'Daily', 'title.weekly': 'Weekly', 'title.shop': 'Upgrades', 'title.guide': 'Codex', 'title.map': 'Map', 'title.settings': 'Settings',
       'title.locked': 'Opens after stage 1-1', 'title.hub': '← All games',
       'title.runAt': 'from stage {s}',
@@ -3024,7 +3071,7 @@ button:disabled { cursor: default; }
   var BACKUP_FORMAT = 1;
 
   function defaults() {
-    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: true, foes: {}, legends: {} };
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: true, foes: {}, legends: {}, sea: {} };
   }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
@@ -4204,6 +4251,7 @@ button:disabled { cursor: default; }
     $('pDmg').classList.toggle('on', prog.dmg); $('sDmg').classList.toggle('on', prog.dmg);
     $('pShake').classList.toggle('on', prog.shake); $('sShake').classList.toggle('on', prog.shake);
     $('pAuto').classList.toggle('on', autoOn()); $('sAuto').classList.toggle('on', autoOn());
+    $('pAuto').classList.toggle('autoglow', autoOn()); $('sAuto').classList.toggle('autoglow', autoOn());
     Array.prototype.forEach.call($('sLang').children, function (b) { b.classList.toggle('on', b.dataset.l === I.lang); });
   }
   function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
@@ -4281,7 +4329,7 @@ button:disabled { cursor: default; }
     $('shopInfo').textContent = N(prog.shards);
     var nr = LG.RECIPES.filter(function (r) { return prog.recipes[r.id]; }).length;
     $('guideInfo').textContent = nr + '/' + LG.RECIPES.length;
-    drawDaily(); drawWeekly();
+    drawDaily(); drawWeekly(); drawSeason();
   }
   function savedRun() {
     var run = lsGet(RUN_KEY), st = run && LG.deserialize(run);
@@ -4393,9 +4441,42 @@ button:disabled { cursor: default; }
     startStage(LG.stageAt(0), null);
   }
   function startStage(id, chain) {
-    var st = LG.createGame(id, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, rules: RULES, meta: prog.meta, chain: chain || undefined });
+    var sea = seasonNow();
+    var st = LG.createGame(id, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, rules: RULES, meta: prog.meta, chain: chain || undefined,
+      season: sea ? { id: sea.id, key: sea.seasonKey, stat: sea.modifier.stat, mult: sea.modifier.mult } : undefined });
     st.adv = 1;
     startGame(st);
+    if (st.sea && !(chain && chain.n)) toastLater(t('sea.start', { name: seaName(sea), gift: seaGift(sea) }));
+  }
+  // ------------------------------------------------------------ seasons from the game box calendar (optional file)
+  function seasonNow() {
+    try {
+      var s = root.GameSeason && root.GameSeason.current && root.GameSeason.current();
+      return s && s.modifier && s.seasonKey ? s : null;
+    } catch (e) { return null; }
+  }
+  function seaName(s) { return I.lang === 'en' ? s.nameEn : s.nameKo; }
+  function seaGift(s) { return (I.lang === 'en' ? s.modifier.en : s.modifier.ko) || ''; }
+  function noteSeason(st) {
+    if (!st.sea || !st.sea.key || st.daily || st.week) return;
+    var i = LG.stageIndex(st.map); if (!(i >= 0)) return;
+    prog.sea = prog.sea || {};
+    var keys = Object.keys(prog.sea);
+    if (keys.length > 40) keys.sort().slice(0, keys.length - 40).forEach(function (k) { delete prog.sea[k]; });
+    if (!(prog.sea[st.sea.key] >= i)) prog.sea[st.sea.key] = i;
+  }
+  function drawSeason() {
+    var s = seasonNow(), chip = $('seaChip');
+    if (!chip) return;
+    if (!s) { chip.hidden = true; return; }
+    chip.hidden = false;
+    chip.style.setProperty('--sa', s.palette && s.palette.accent || '#e8a23c');
+    $('seaName').textContent = seaName(s);
+    $('seaGift').textContent = seaGift(s);
+    var more = s.daysLeft > 0 ? t('sea.left', { n: N(s.daysLeft + 1) }) : t('sea.lastDay');
+    var best = prog.sea && prog.sea[s.seasonKey];
+    if (best >= 0) more += ' · ' + t('sea.best', { s: stageText(LG.stageAt(best)) });
+    $('seaMore').textContent = more;
   }
   function giveUp() {
     var st = G.st; if (!st || st.result) return;
@@ -4811,6 +4892,7 @@ button:disabled { cursor: default; }
       (left >= 0 ? ' <span class="auto">' + t('game.auto', { n: Math.ceil(left) }) + '</span>' : '');
     if (btn.innerHTML !== label) btn.innerHTML = label;
     btn.classList.toggle('counting', left >= 0);
+    btn.classList.toggle('autoglow', autoOn() && !st.result);
     btn.style.setProperty('--p', left >= 0 && G.autoLen ? (1 - left / G.autoLen).toFixed(3) : '0');
     btn.classList.toggle('pulse', G.tut === 2);
     // summon button
@@ -5219,6 +5301,7 @@ button:disabled { cursor: default; }
       var id = st.map, so = LG.stageOf(id), idx = LG.stageIndex(id), s = LG.stars(st);
       prog.cleared[id] = true; prog.stars[id] = Math.max(prog.stars[id] || 0, s);
       var newBest = idx > prog.bestStage; prog.bestStage = Math.max(prog.bestStage, idx);
+      noteSeason(st);
       var chain = LG.chainCarry(st), next = LG.nextStage(id);
       prog.run = { at: next, chain: chain };
       saveProg();
@@ -5235,6 +5318,8 @@ button:disabled { cursor: default; }
     } else {
       // the adventure ends: light shards for how far it got, then back to 1-1 next time
       var cleared = st.chain || 0, sh = LG.runShards(cleared);
+      if (st.sea && (st.sea.stat === 'xp' || st.sea.stat === 'drops')) sh = Math.round(sh * st.sea.mult);
+      noteSeason(st);
       prog.shards += sh; prog.run = null; prog.runs = (prog.runs || 0) + 1;
       saveProg();
       $('eTitle').textContent = t('end.runOver');
