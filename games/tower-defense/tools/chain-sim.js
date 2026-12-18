@@ -4,7 +4,7 @@
 'use strict';
 const LG = require('../src/engine.js');
 const { playGame } = require('./bot.js');
-for (const k of ['c1', 'c2', 'c41', 'c42', 'boss', 'bag', 'carry', 'r4', 'r4g']) if (process.env[k.toUpperCase()]) LG.TUNE[k] = +process.env[k.toUpperCase()];
+for (const k of ['c1', 'c2', 'c41', 'c42', 'boss', 'bag', 'carry', 'r4', 'r4g', 'r5', 'r5end']) if (process.env[k.toUpperCase()]) LG.TUNE[k] = +process.env[k.toUpperCase()];
 const tries = +process.argv[2] || 6, skill = process.argv[3] || 'good', ml = +process.argv[4] || 0, rules = +process.env.RULES || 4;
 const meta = {}; LG.META_KEYS.forEach(k => { meta[k] = ml; });
 const maxStage = +process.env.MAX || 200;

@@ -48,7 +48,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // one tap starts the adventure at 1-1
   await click(pg, '#btnPlay'); await wait(250);
   ok(await pg.$eval('#game', e => e.classList.contains('on')), 'one tap starts the game');
-  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 4), 'adventure starts at stage 1-1 with random lanterns');
+  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 5), 'adventure starts at stage 1-1 with random lanterns');
   ok(await pg.evaluate(() => GameAds.isPlaying()), 'the game tells the ads module that play is on');
   ok(await pg.$eval('#tip', e => e.classList.contains('on')), 'tutorial tip shows on first play');
   const T = await pg.evaluate(() => LGUI.G.r.T);
@@ -167,6 +167,21 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click(pg, '#bPause'); await wait(50); await click(pg, '#pAuto'); await click(pg, '#pResume');
   ok(await pg.evaluate(() => LGUI.prog().autoWave === true), 'and back on');
 
+  // the next wave's twist and boss waves show before the wave; a boss gets an entrance
+  const keepW = await pg.evaluate(() => LGUI.G.st.wave);
+  const twN = await pg.evaluate(() => { const st = LGUI.G.st; for (let n = 3; n <= LG.totalWaves(st); n++) if (LG.waveMod(st, n)) return n; return 0; });
+  await pg.evaluate(n => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; st.wave = st.rewarded = n - 1; LGUI.G.autoAt = null; LGUI.G.dirty = true; }, twN);
+  await wait(200);
+  ok(twN > 0 && await pg.evaluate(n => { const c = document.querySelector('#wpList .foe.twist'); return !!c && c.dataset.twist === LG.waveMod(LGUI.G.st, n).id && c.textContent.length > 1; }, twN), 'the next wave\'s twist shows before it comes');
+  await pg.evaluate(() => { const st = LGUI.G.st; st.wave = st.rewarded = 4; LGUI.G.autoAt = null; LGUI.G.dirty = true; });
+  await wait(200);
+  ok((await pg.$eval('#wpList .foe.twist.boss', e => e.textContent).catch(() => '')) === '중간 보스', 'wave 5 is marked as a mini boss wave');
+  await click(pg, '#callBtn');
+  let bossBanner = '';
+  for (let i = 0; i < 40 && !/등장/.test(bossBanner); i++) { await wait(100); bossBanner = await text(pg, '#banner'); }
+  ok(/덩치 등장!/.test(bossBanner), 'the mini boss arrives with its own banner: ' + bossBanner);
+  await pg.evaluate(w => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; st.wave = st.rewarded = w; st.lives = st.maxLives; LGUI.G.autoAt = null; LGUI.G.dirty = true; }, keepW);
+
   // pause, sound, give up needs two taps
   await click(pg, '#bPause'); await wait(50);
   ok(await pg.$eval('#pauseOv', e => e.classList.contains('on')), 'pause overlay');
@@ -254,13 +269,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(await pg.$eval('#btnDaily', b => !b.disabled), "today's map opens after the first stage");
   await click(pg, '#btnDaily'); await wait(200);
   const dInfo = await pg.evaluate(() => ({ d: LGUI.G.st.daily, k: LG.dayKey(), r: LGUI.G.st.rules, m: LGUI.G.st.map }));
-  ok(dInfo.d === dInfo.k && dInfo.r === 4 && dInfo.m === 'g' + dInfo.k, "today's run is today's own map with random lanterns");
+  ok(dInfo.d === dInfo.k && dInfo.r === 5 && dInfo.m === 'g' + dInfo.k, "today's run is today's own map with random lanterns");
   await pg.evaluate(() => { const st = LGUI.G.st; st.gold = 9999; LG.summon(st); LG.summon(st); LG.callWave(st); });
   await wait(300);
   await pg.evaluate(() => { LGUI.G.st.lives = 0; }); await wait(1500);
   ok(await pg.$eval('#eShare', b => b.style.display !== 'none'), 'share button after the daily run');
   const shared = await pg.evaluate(() => LGUI.G.share || '');
-  ok(/#v=LG4-d\d{8}-\d+-/.test(shared), 'share text carries a check link');
+  ok(/#v=LG5-d\d{8}-\d+-/.test(shared), 'share text carries a check link');
   const code = shared.split('#v=')[1].split(/\s/)[0];
   await pg.goto(FILE + '#v=' + code); await wait(1200);
   ok((await text(pg, '#vOut')).includes('진짜'), 'a friend code re-simulates the run');

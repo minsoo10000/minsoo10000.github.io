@@ -55,7 +55,7 @@
       'kup.great': '대성공! +2 레벨', 'kup.done': '{name} Lv {n}', 'kup.dmg': '피해 {a} → {b}',
       'kup.milestone': '새 능력: {ab}', 'kup.star': '별 등급 상승!', 'kup.pick': '하나를 골라요', 'kup.pickTitle': '{name} Lv {n} 보너스',
       'kup.owned': '이 종류 등불 {n}개', 'kup.none': '아직 이 종류 등불이 없어요',
-      'wave.n': '웨이브 {n}', 'wave.clear': '웨이브 {n} 클리어', 'wave.gold': '+{n} 골드', 'wave.boss': '큰 그림자가 다가와요!', 'wave.next': '다음: 웨이브 {n}', 'wave.of': ' / {n}', 'wave.last': '마지막 웨이브예요', 'wave.lastHint': '남은 그림자를 모두 막으면 승리!', 'wave.newFoe': '새 적이 와요: {list}',
+      'wave.n': '웨이브 {n}', 'wave.clear': '웨이브 {n} 클리어', 'wave.gold': '+{n} 골드', 'wave.boss': '큰 그림자가 다가와요!', 'wave.next': '다음: 웨이브 {n}', 'wave.of': ' / {n}', 'wave.last': '마지막 웨이브예요', 'wave.lastHint': '남은 그림자를 모두 막으면 승리!', 'wave.newFoe': '새 적이 와요: {list}', 'wave.mini': '중간 보스 웨이브', 'wave.bigBoss': '보스 웨이브', 'wave.bossIn': '{name} 등장!', 'wave.tagMini': '중간 보스', 'wave.tagBoss': '보스',
       'wave.friend': '친구 기록을 넘는 웨이브!', 'wave.daily': '오늘의 도전', 'wave.weekly': '이번 주 규칙', 'wave.endless': '끝없는 밤',
       'combo.found': '새 짝꿍 발견!', 'combo.any': '짝꿍!', 'streak': '{n}연속!', 'early': '일찍 불러서 +{n} 골드',
       'end.stageWin': '{s} 지켰어요!', 'end.next': '다음 단계 {s}', 'end.carry': '등불·골드·강화가 그대로 이어져요',
@@ -133,7 +133,7 @@
       'kup.great': 'Great success! +2 levels', 'kup.done': '{name} Lv {n}', 'kup.dmg': 'Damage {a} → {b}',
       'kup.milestone': 'New skill: {ab}', 'kup.star': 'Star rank up!', 'kup.pick': 'Pick one', 'kup.pickTitle': '{name} Lv {n} bonus',
       'kup.owned': '{n} of this kind on the field', 'kup.none': 'None of this kind yet',
-      'wave.n': 'Wave {n}', 'wave.clear': 'Wave {n} cleared', 'wave.gold': '+{n} gold', 'wave.boss': 'A big shadow is coming!', 'wave.next': 'Next: wave {n}', 'wave.of': ' / {n}', 'wave.last': 'This is the final wave', 'wave.lastHint': 'Stop every last shadow to win!', 'wave.newFoe': 'New shadows: {list}',
+      'wave.n': 'Wave {n}', 'wave.clear': 'Wave {n} cleared', 'wave.gold': '+{n} gold', 'wave.boss': 'A big shadow is coming!', 'wave.next': 'Next: wave {n}', 'wave.of': ' / {n}', 'wave.last': 'This is the final wave', 'wave.lastHint': 'Stop every last shadow to win!', 'wave.newFoe': 'New shadows: {list}', 'wave.mini': 'Mini boss wave', 'wave.bigBoss': 'Boss wave', 'wave.bossIn': '{name} is here!', 'wave.tagMini': 'Mini boss', 'wave.tagBoss': 'Boss',
       'wave.friend': 'This wave beats your friend!', 'wave.daily': 'Daily Challenge', 'wave.weekly': 'Weekly Rule', 'wave.endless': 'Endless Night',
       'combo.found': 'New buddy pair!', 'combo.any': 'Buddies!', 'streak': '{n} in a row!', 'early': 'Called early: +{n} gold',
       'end.stageWin': 'Stage {s} saved!', 'end.next': 'Next stage {s}', 'end.carry': 'Your lanterns, gold and upgrades come along',
@@ -194,7 +194,8 @@
     enemy: {
       blot: ['Blot', 'An ordinary inky shadow'], dart: ['Dart', 'Very fast'], shell: ['Shell', 'Armor 5: weak hits barely scratch it'],
       moth: ['Shade Moth', 'Flies straight over the path'], split: ['Splitter', 'Breaks into three Mites when defeated'], mite: ['Mite', 'A Splitter piece'],
-      mender: ['Mender', 'Heals shadows nearby'], brute: ['Brute', 'A tough mini boss'], lord: ['Shadow Lord', 'Boss: calls minions and shrugs off slows']
+      mender: ['Mender', 'Heals shadows nearby'], brute: ['Brute', 'A tough mini boss'], lord: ['Shadow Lord', 'Boss: calls minions and shrugs off slows'],
+      wisp: ['Wisp', 'Flies in fast and never slows down'], guard: ['Shieldbug', 'A shield takes the hits first and refills when left alone']
     },
     chapter: [['Mossy Woods', 'The first night'], ['Mushroom Pass', 'Winged shadows'], ['Brookside Village', 'Two streams'], ['Firefly Marsh', 'The night deepens'], ['Gate of Shadows', 'Land of the Shadow Lord'], ['Dawn Hill', 'Before the morning']],
     beyond: ['Beyond the Stars {k}', 'The endless night'],
@@ -202,6 +203,7 @@
     words: { '이끼': 'Moss', '버섯': 'Mushroom', '개울': 'Brook', '반딧불': 'Firefly', '바위': 'Rock',
       '오솔길': 'Trail', '굽이길': 'Bend', '산책길': 'Stroll', '언덕길': 'Hill Road', '샛길': 'Byway', '구불길': 'Winding Way', '미로길': 'Maze Path', '먼 길': 'Long Road', '갈림길': 'Crossroads', '두 갈래 길': 'Forked Path',
       '오늘의 정원': 'Today\'s garden', '챕터 보스': 'Chapter boss', '중간 보스': 'Mid boss' },
+    wtwist: { swift: ['Swift Pack', 'Everyone 30% faster, a little less HP'], hard: ['Hard Shells', 'Everyone +3 armor'], swarm: ['Swarm', '1.5× as many, less HP each'], rush: ['Rush', 'They charge in packs of five'] },
     dmod: { calm: ['Quiet Night', 'No special rule'], hard: ['Tough Shadows', 'Shadows +20% HP'], rich: ['Lush Garden', '+150 starting gold'], thin: ['Faint Light', 'Only 10 heart lights'] },
     wmod: { gold: ['Golden Shadows', '1.5× gold per defeat, shadows +15% HP'], fog: ['Thick Fog', 'All lantern range −15%, +120 starting gold'], swarm: ['Swarm Night', '1.5× shadows, each with −35% HP'],
       rush: ['Busy Shadows', 'Shadows +20% speed, +100 starting gold'], bond: ['Buddy Night', 'Buddy pair effects doubled'], glass: ['Glass Lanterns', '5 heart lights, +250 starting gold'] },
@@ -285,6 +287,7 @@
       var sub = m.stage ? (EN.words[m.sub] || I.chapter(m.chapter).name) : I.word(m.sub);
       return { name: en, sub: sub };
     },
+    twist: function (id) { var d = root.LG.WMOD[id]; if (!d) return { name: id, desc: '' }; return I.lang === 'en' && EN.wtwist[id] ? { name: EN.wtwist[id][0], desc: EN.wtwist[id][1] } : { name: d.name, desc: d.desc }; },
     dmod: function (mod) { return I.lang === 'en' && EN.dmod[mod.id] ? { name: EN.dmod[mod.id][0], desc: EN.dmod[mod.id][1] } : { name: mod.name, desc: mod.desc || '' }; },
     wmod: function (mod) { return I.lang === 'en' && EN.wmod[mod.id] ? { name: EN.wmod[mod.id][0], desc: EN.wmod[mod.id][1] } : { name: mod.name, desc: mod.desc || '' }; },
     combo: function (c) { return I.lang === 'en' && EN.combo[c.id] ? { name: EN.combo[c.id][0], desc: EN.combo[c.id][1] } : { name: c.name, desc: c.desc }; },
