@@ -317,7 +317,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
       <div id="multi" class="multi"></div>
     </div>
     <div class="hud">
-      <div class="hudRow">
+      <div class="hudRow" id="hudRow">
         <div class="hudL"><b id="hWave"></b><span id="hStage" class="small"></span></div>
         <div class="hudM"><div class="hp"><i id="hHp"></i><span id="hHpT"></span></div><div class="xp"><i id="hXp"></i><span id="hLv">Lv 1</span></div></div>
         <div class="hudR"><span class="coin">●</span><b id="hGold">0</b><button id="btnPause" class="icon">II</button></div>
@@ -2055,7 +2055,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     'res.chShort': ['친구 기록 {a}점까지 {b}점 남았어요. 도전 판은 금화와 진행에 들어가지 않아요.', '{b} short of your friend\'s {a}. Challenge runs don\'t count toward gold or progress.'],
     'res.chapter': ['{a}장을 모두 지켰어요! 다음 장이 열렸어요.', 'Chapter {a} cleared! The next one is open.'],
     'res.all40': ['40 스테이지를 모두 지켰어요! 이제 끝없는 길이 이어져요.', 'All 40 stages kept! The Endless Road goes on from here.'],
-    'res.stars': ['새 별 {a}개 · 금화 +{b}', '{a} new stars · +{b} gold'],
+    'res.stars': ['새 별 {a}개 · 별 보상 금화 {b}개도 위 금화에 들어 있어요', '{a} new stars · the gold above includes {b} for the stars'],
     'res.hero': ['새 불꽃: {a} · {b}', 'New flame: {a} · {b}'],
     'res.codex': ['도감에 새로 올랐어요: {a}', 'New in your book: {a}'],
     'res.codexMore': [' 외 {a}', ' and {a} more'],
@@ -2132,7 +2132,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     'tut.ok': ['알겠어요', 'Got it'],
     'coach.1': ['싸움은 알아서 해요. 지켜보기만 해도 돼요', 'You fight on your own. Just watch'],
     'coach.2': ['붉은 표시가 떴어요. 폭발을 누르면 끊어요', 'A marked attack! Press Burst to break it'],
-    'coach.3': ['레벨이 올랐어요. 하나 골라요', 'Level up! Pick one'],
+    'coach.3': ['카드를 누르면 바로 내 불에 붙어요', 'Tap a card and it joins your fire at once'],
     'fx.block': ['끊었다!', 'Broken!'],
     'skill.over.w': ['피해 +20% 더', 'Damage +20% more'],
     'skill.over.wMile': ['이정표! 피해 +20%, 거기에 30% 더', 'Milestone! Damage +20%, then 30% more'],
@@ -2324,12 +2324,17 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   function rnd(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   function init(canvas) { cv = canvas; ctx = cv.getContext('2d'); resize(); }
-  // the canvas covers the whole play screen; the W x H field is scaled to fit inside it and centred
-  function resize() {
+  // the canvas covers the whole play screen; the W x H field is scaled to fit between the top bar and the buttons
+  // (ins.t, ins.b in CSS px), so nothing on the field passes under them; the space around it is drawn as more forest
+  var insT = 0, insB = 0;
+  function resize(ins) {
     if (!cv) return;
     cw = cv.clientWidth || W; ch = cv.clientHeight || H; dpr = Math.min(3, root.devicePixelRatio || 1);
-    scale = Math.min(cw / W, ch / H); offX = (cw - W * scale) / 2; offY = (ch - H * scale) / 2;
-    ext = { x0: -offX / scale, y0: -offY / scale, x1: W + offX / scale, y1: H + offY / scale };
+    if (ins) { insT = Math.max(0, +ins.t || 0); insB = Math.max(0, +ins.b || 0); }
+    var t = insT, b = insB; if (t + b > ch * 0.4) { t = 0; b = 0; }
+    var ah = ch - t - b;
+    scale = Math.min(cw / W, ah / H); offX = (cw - W * scale) / 2; offY = t + (ah - H * scale) / 2;
+    ext = { x0: -offX / scale, y0: -offY / scale, x1: W + offX / scale, y1: H + (ch - offY - H * scale) / scale };
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     bg = null;
   }
@@ -3118,6 +3123,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   // the shared game box look: while auto is on, a light runs around the auto button, the burst it drives and the settings switch
   function syncGlow() { ['btnAuto', 'btnFlare', 'optAutoRow'].forEach(function (id) { $(id).classList.toggle('autoglow', !!d.autoFlare); }); }
   function hud() {
+    if ($('skillRow').offsetHeight !== fitB) fit();   // the skill row grew a line: make room
     setT($('hWave'), 'w', st.wave ? t('hud.wave', { a: st.wave, b: st.waves }) : t('hud.prep'));
     setT($('hStage'), 's', runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo }));
     setW($('hHp'), 'hp', Math.max(0, 100 * st.hp / st.maxHp).toFixed(1) + '%');
@@ -3153,7 +3159,14 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   function tierMark(st, id) { var k = EK.tier(st, id); return k ? '<em class="tier">' + (k > 1 ? '\u2605\u2605' : '\u2605') + '</em>' : ''; }
   function synDef(id) { for (var i = 0; i < EK.SYN.length; i++) if (EK.SYN[i].id === id) return EK.SYN[i]; return null; }
   // the canvas fills the play screen; the renderer fits the field inside it
-  function fit() { if (!$('play').classList.contains('on')) return; EKR.resize(); }
+  // the field sits between the top bar and the skill row above the buttons, so foes never pass under the buttons
+  var fitB = -1;
+  function fit() {
+    if (!$('play').classList.contains('on')) return;
+    var ins = null;
+    try { var pr = $('play').getBoundingClientRect(), hr = $('hudRow').getBoundingClientRect(), sr = $('skillRow').getBoundingClientRect(); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr.top + 2 }; } catch (e) { ins = null; }
+    fitB = $('skillRow').offsetHeight; EKR.resize(ins);
+  }
   root.addEventListener && root.addEventListener('resize', fit);
   root.addEventListener && root.addEventListener('orientationchange', function () { root.setTimeout(fit, 250); });
 
@@ -3301,7 +3314,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     coach = null;
     $('resTitle').textContent = t(sum.won ? 'res.win' : sum.quit ? 'res.quit' : 'res.lose');
     $('resSub').textContent = runName(sum) + ' · ' + nm.hero(sum.hero);
-    $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold);
+    $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold + (out && out.starGold ? out.starGold : 0));   // one gold number: the run's gold and the star reward together
     $('resStats').innerHTML = esc(t('res.stats', { a: sum.wave, b: sum.waves, c: num(sum.kills), d: num(sum.lv), e: Math.floor(sum.secs / 60), f: sum.secs % 60 })) + '<br>' +
       st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)); }).join(' · ');
     if (challenge) news.push(sum.score > challenge.score ? t('res.chBeat', { a: num(challenge.score) }) : t('res.chShort', { a: num(challenge.score), b: num(challenge.score - sum.score) }));

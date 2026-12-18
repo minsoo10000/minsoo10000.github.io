@@ -117,10 +117,10 @@
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && d.journey.key[0] === 'R' && B.newGame(d.journey.key)) return d.journey.key;
-    if (d.journey && 'PQ'.indexOf(d.journey.key[0]) >= 0 && B.newGame('R' + d.journey.key.slice(1))) {
-      // a journey from the 10 x 13 field or the first brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules
-      d.journey = { key: 'R' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
+    if (d.journey && d.journey.key[0] === 'T' && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && 'PQR'.indexOf(d.journey.key[0]) >= 0 && B.newGame('T' + d.journey.key.slice(1))) {
+      // a journey from the 10 x 13 field or an earlier brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules (taller bricks)
+      d.journey = { key: 'T' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
     }
     if (d.journey && 'KJC'.indexOf(d.journey.key[0]) >= 0) {
       // a journey from an older version: carry it onto the big field, same stage, same hearts, balls and picks
@@ -181,7 +181,7 @@
     cv = $('arena'); if (!cv || !cv.getContext) return;
     g = cv.getContext('2d'); if (!g) return;
     var vw = window.innerWidth || 380, vh = window.innerHeight || 700;
-    var availW = Math.min(vw - 24, 460), availH = Math.max(320, vh - 170);
+    var availW = Math.min(vw - 10, 460), availH = Math.max(320, vh - 170);    // the board runs nearly edge to edge on a phone
     scale = Math.min(availW / GG.W, availH / GG.H);
     dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.style.width = Math.round(GG.W * scale) + 'px'; cv.style.height = Math.round(GG.H * scale) + 'px';
@@ -192,15 +192,15 @@
     var seen = {};
     for (var i = 0; i < st.ents.length; i++) {
       var e = st.ents[i]; seen[e.id] = 1;
-      var ty = e.row * GG.CELL, o = fx.disp[e.id];
-      if (!o) fx.disp[e.id] = o = { y: snap ? ty : ty - GG.CELL * 0.6, a: snap ? 1 : 0 };
+      var ty = e.row * GG.CH, o = fx.disp[e.id];
+      if (!o) fx.disp[e.id] = o = { y: snap ? ty : ty - GG.CH * 0.6, a: snap ? 1 : 0 };
       o.ty = ty;
     }
     for (var k in fx.disp) if (!seen[k]) delete fx.disp[k];
   }
   function entRect(e) {
-    var o = fx.disp[e.id], y = o ? o.y : e.row * GG.CELL;
-    return { x: e.col * GG.CELL + 1, y: y + 1, w: e.w * GG.CELL - 2, h: e.h * GG.CELL - 2 };
+    var o = fx.disp[e.id], y = o ? o.y : e.row * GG.CH;
+    return { x: e.col * GG.CELL + 1, y: y + 1, w: e.w * GG.CELL - 2, h: e.h * GG.CH - 2 };
   }
   function findEnt(id) { for (var i = 0; i < st.ents.length; i++) if (st.ents[i].id === id) return st.ents[i]; return null; }
   function centerOf(id) {
@@ -278,7 +278,7 @@
     var bl = B.ballListW(st), seen = {}, order = [];
     for (var i = 0; i < bl.types.length; i++) { var ty = bl.types[i]; if (!(ty in seen)) { seen[ty] = 0; order.push(ty); } seen[ty] += bl.w[i]; }
     var more = order.length > 4; order = order.slice(0, 4);
-    var item = 38, width = 30 + order.length * item + (more ? 10 : 0), y = GG.H - (GG.H - GG.ROWS * GG.CELL) / 2;
+    var item = 38, width = 30 + order.length * item + (more ? 10 : 0), y = GG.H - (GG.H - GG.ROWS * GG.CH) / 2;
     var x0 = lx > GG.W / 2 ? 6 : GG.W - 6 - width;
     g.fillStyle = 'rgba(10, 14, 30, 0.45)'; ART.rr(g, x0, y - 10, width, 20, 10); g.fill();
     label(T('다음'), x0 + 15, y + 4, 10, '#c9d3ff');
@@ -294,7 +294,8 @@
 
   // ---- the brick wall (30 across): bricks too small for numbers, so a brick's colour tells how tough it is
   function WALL() { return GG.CELL < 20; }
-  var WALL_RAMP = ['#bdf5e6', '#7fe3d0', '#6cc7f0', '#7f9cf5', '#a97ff2', '#d873e0', '#f2709a', '#f25a5a'];
+  // weakest to toughest: each step differs in brightness or warmth (the old pink and red were too alike on a phone)
+  var WALL_RAMP = ['#d9fff1', '#8ee8c9', '#45c6d9', '#4a8cf0', '#7a5cf0', '#c04fd8', '#ff9a3c', '#e5303f'];
   var wallMax = 1;
   function wallLevel(e) { var f = Math.max(0, Math.min(1, e.hp / wallMax)); return Math.min(7, Math.floor(Math.pow(f, 0.7) * 8)); }
   function wallCol(e) { var f = B.FOES[e.t]; return f.kind === 'c' ? '#f2c94c' : f.kind === 'o' ? '#ffffff' : WALL_RAMP[wallLevel(e)]; }
@@ -407,7 +408,7 @@
     g.fillStyle = getVar('--arena2', '#222c52');
     if (!WALL()) for (var r = 0; r < GG.ROWS; r++) for (var c = 0; c < GG.COLS; c++) if ((r + c) % 2 === 0) g.fillRect(c * CELL, r * CELL, CELL, CELL);
     // the line monsters must not cross
-    g.fillStyle = 'rgba(255, 110, 110, ' + (0.1 + fx.hurt * 0.35) + ')'; g.fillRect(0, GG.ROWS * CELL - 2, GG.W, 3);
+    g.fillStyle = 'rgba(255, 110, 110, ' + (0.1 + fx.hurt * 0.35) + ')'; g.fillRect(0, GG.ROWS * GG.CH - 2, GG.W, 3);
     if (fx.hurt > 0) { var grd = g.createLinearGradient ? g.createLinearGradient(0, GG.H - 70, 0, GG.H) : null; if (grd) { grd.addColorStop(0, 'rgba(255,90,110,0)'); grd.addColorStop(1, 'rgba(255,90,110,' + (fx.hurt * 0.35) + ')'); g.fillStyle = grd; g.fillRect(0, GG.H - 70, GG.W, 70); } }
     // zap lines
     for (var z = 0; z < fx.zap.length; z++) { var zz = fx.zap[z]; g.fillStyle = 'rgba(255, 230, 90, ' + (zz.life * 0.5) + ')'; g.fillRect(0, zz.row * CELL + CELL / 2 - 3, GG.W, 6); }
@@ -458,14 +459,14 @@
     if (st.phase === 'aim' || st.phase === 'pick') {
       var s0 = st.specials[0];
       ART.ball(g, s0 || 'n', lx, ly, GG.R + 1, s0 && st.dense ? B.ballTier(st.bl[s0]) : 0);
-      label('×' + fmt(st.balls), lx, ly - 13, 12, '#ffffff');
+      labelIn('×' + fmt(st.balls), lx, ly - 13, 12, '#ffffff');
       if (st.dense && st.phase === 'aim') drawLineup(lx);
     }
     // balls
     if (st.volley) {
       var v = st.volley;
       for (var bi = 0; bi < v.balls.length; bi++) { var b = v.balls[bi]; if (!b.done) ART.ball(g, b.type, b.x, b.y, GG.R, st.dense && b.type !== 'n' ? B.ballTier(st.bl[b.type]) : 0, b.w); }
-      var left = v.list.length - v.launched; if (left > 0) label('×' + left, lx, ly - 13, 12, '#ffffff');
+      var left = v.list.length - v.launched; if (left > 0) labelIn('×' + left, lx, ly - 13, 12, '#ffffff');
       ART.ball(g, 'n', lx, ly, GG.R);
       // the damage meter: hits and damage climb with every bounce
       if (v.hits) {
@@ -505,6 +506,12 @@
     if (varCache[n] && varCache[n].theme === d.theme) return varCache[n].v;
     var v = f; try { v = (window.getComputedStyle(document.body).getPropertyValue(n) || '').trim() || f; } catch (e) { v = f; }
     varCache[n] = { theme: d.theme, v: v }; return v;
+  }
+  // a label that stays on the board: near a side wall it slides inward instead of being cut off
+  function labelIn(text, x, y, size, col) {
+    g.font = 'bold ' + size + 'px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    var w = (g.measureText(text).width || size) / 2 + 3;
+    label(text, Math.max(w, Math.min(GG.W - w, x)), y, size, col);
   }
   function label(text, x, y, size, col) {
     g.font = 'bold ' + size + 'px -apple-system, "Apple SD Gothic Neo", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
@@ -630,7 +637,7 @@
   function showPick() {
     if (!st || st.phase !== 'pick') return;
     if (st.offerKind) return showSpecialPick();
-    $('pickTitle').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + ' · ' + st.stage + '/' + st.waves + ' ' + T('깨기!') : T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + ' ' + T('깨기!');
+    $('pickTitle').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '') + ' ' + T('깨기!') : T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + ' ' + T('깨기!');
     $('pickSub').textContent = '♥ ' + fmt(st.hearts) + '/' + fmt(st.maxHearts) + ' · ' + T('다음 판에 가져갈 강화 하나를 골라요');
     var box = $('pickCards'); box.innerHTML = '';
     st.offer.forEach(function (u, i) {

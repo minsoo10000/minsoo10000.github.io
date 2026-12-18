@@ -85,5 +85,17 @@ test('2.4: golden monsters of every kind draw, and a golden kill shows its burst
   for (let i = 0; i < 900 && !seen; i++) { IA.step(G, 0.1); const ev = G.ev; G.ev = []; IAR.onEvents(G, ev); IAR.frame(G, 0.1); if (IAR.peek().kinds.filter(k => k === 'coinFly').length >= 10) seen = true; }
   if (!seen) throw new Error('no golden coin burst');
 });
+test('2.4.1: a tall phone grows the sky, keeps the ground, and a full party of five stands inside the picture', () => {
+  const tall = Object.assign(canvas(), { clientWidth: 370, clientHeight: 514 }); IAR.init(tall);
+  const d = IAS.migrate(null); d.tut = true;
+  const five = HEROES.slice(0, 5).map(h => h.id); five.forEach(id => { d.heroes[id] = { lv: 20, st: 3, g: { w: null, a: null, c: null } }; if (!d.order.includes(id)) d.order.push(id); });
+  d.party = five.slice(); d.camp.seat = 1;
+  const G = IA.session(d); IAR.reset();
+  for (let i = 0; i < 400; i++) { IA.step(G, 0.1); const ev = G.ev; G.ev = []; IAR.onEvents(G, ev); IAR.frame(G, 0.1); }
+  const pk = IAR.peek(); if (pk.H < 490 || pk.TOP !== pk.H - 210) throw new Error('tall scene ' + pk.H + '/' + pk.TOP);
+  if (G.b.H.length < 5) throw new Error('only ' + G.b.H.length + ' in the fight');
+  if (Math.min(...pk.heroX) < 24) throw new Error('leftmost friend at x ' + Math.min(...pk.heroX));
+  IAR.init(canvas());
+});
 test('calm mode draws too', () => { IAR.setReduce(true); const d = IAS.migrate(null); d.tut = true; const G = IA.session(d); for (let i = 0; i < 300; i++) { IA.step(G, 0.1); const ev = G.ev; G.ev = []; IAR.onEvents(G, ev); IAR.frame(G, 0.1); } IAR.setReduce(false); });
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

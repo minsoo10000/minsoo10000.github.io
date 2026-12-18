@@ -286,6 +286,7 @@
   // the shared game box look: while auto is on, a light runs around the auto button, the burst it drives and the settings switch
   function syncGlow() { ['btnAuto', 'btnFlare', 'optAutoRow'].forEach(function (id) { $(id).classList.toggle('autoglow', !!d.autoFlare); }); }
   function hud() {
+    if ($('skillRow').offsetHeight !== fitB) fit();   // the skill row grew a line: make room
     setT($('hWave'), 'w', st.wave ? t('hud.wave', { a: st.wave, b: st.waves }) : t('hud.prep'));
     setT($('hStage'), 's', runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo }));
     setW($('hHp'), 'hp', Math.max(0, 100 * st.hp / st.maxHp).toFixed(1) + '%');
@@ -321,7 +322,14 @@
   function tierMark(st, id) { var k = EK.tier(st, id); return k ? '<em class="tier">' + (k > 1 ? '\u2605\u2605' : '\u2605') + '</em>' : ''; }
   function synDef(id) { for (var i = 0; i < EK.SYN.length; i++) if (EK.SYN[i].id === id) return EK.SYN[i]; return null; }
   // the canvas fills the play screen; the renderer fits the field inside it
-  function fit() { if (!$('play').classList.contains('on')) return; EKR.resize(); }
+  // the field sits between the top bar and the skill row above the buttons, so foes never pass under the buttons
+  var fitB = -1;
+  function fit() {
+    if (!$('play').classList.contains('on')) return;
+    var ins = null;
+    try { var pr = $('play').getBoundingClientRect(), hr = $('hudRow').getBoundingClientRect(), sr = $('skillRow').getBoundingClientRect(); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr.top + 2 }; } catch (e) { ins = null; }
+    fitB = $('skillRow').offsetHeight; EKR.resize(ins);
+  }
   root.addEventListener && root.addEventListener('resize', fit);
   root.addEventListener && root.addEventListener('orientationchange', function () { root.setTimeout(fit, 250); });
 
@@ -469,7 +477,7 @@
     coach = null;
     $('resTitle').textContent = t(sum.won ? 'res.win' : sum.quit ? 'res.quit' : 'res.lose');
     $('resSub').textContent = runName(sum) + ' · ' + nm.hero(sum.hero);
-    $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold);
+    $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold + (out && out.starGold ? out.starGold : 0));   // one gold number: the run's gold and the star reward together
     $('resStats').innerHTML = esc(t('res.stats', { a: sum.wave, b: sum.waves, c: num(sum.kills), d: num(sum.lv), e: Math.floor(sum.secs / 60), f: sum.secs % 60 })) + '<br>' +
       st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)); }).join(' · ');
     if (challenge) news.push(sum.score > challenge.score ? t('res.chBeat', { a: num(challenge.score) }) : t('res.chShort', { a: num(challenge.score), b: num(challenge.score - sum.score) }));

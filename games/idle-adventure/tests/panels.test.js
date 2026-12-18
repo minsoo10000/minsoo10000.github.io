@@ -239,6 +239,16 @@ test('history does not pile up: open and close twenty times leaves no extra entr
 // ---------------------------------------------------------------- the layout rules on phone screens
 function rule(sel) { const m = css.match(new RegExp('(^|\\n)' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}')); return m ? m[2] : ''; }
 function decl(r, prop) { const all = [...r.matchAll(new RegExp('(?:^|;)\\s*' + prop + '\\s*:\\s*([^;]+)', 'g'))]; return all.length ? all[all.length - 1][1].trim() : null; }
+test('2.4.1 layout: the scene fills tall phones (no big gap under the button) and toasts sit below the auto chip', () => {
+  const st = rule('.stage'), sc = rule('#scene'), dock = rule('.dock'), to = rule('.toast');
+  ok(/flex:\s*1 1 0/.test(st), 'scene area takes the free height');
+  ok(/max-height:\s*calc\(\(min\(100vw, 480px\) - 20px\) \* 500 \/ 360\)/.test(st) && /min-height:\s*calc\(\(min\(100vw, 480px\) - 20px\) \* 210 \/ 360\)/.test(st), 'between the old picture and a tall one');
+  ok(/height:\s*100%/.test(sc) && !/aspect-ratio/.test(sc), 'canvas fills its area');
+  // iPhone 12–15: 844 tall, notch 47, home bar 34; header 38, button 74, dock about 84, three 10px gaps, 8+10 padding
+  const w = 390, h = 844, free = h - 47 - 8 - 34 - 10 - 38 - 74 - 84 - 30, maxH = (w - 20) * 500 / 360, used = Math.min(free, maxH);
+  ok(free - used < 40, 'gap left on a 390×844 phone: ' + Math.round(free - used) + 'px');
+  const tp = (decl(to, 'top') || '').match(/\+ (\d+)px/); ok(tp && +tp[1] >= 8 + 38 + 10 + 30, 'toast starts below the header and the auto chip');
+});
 [[375, 667, 20, 0, 'iPhone SE size'], [390, 844, 47, 34, 'iPhone 12–15 size']].forEach(([w, h, top, bottom, label]) => test(label + ' ' + w + '×' + h + ': a very long sheet starts below the notch, so its ✕ is on screen', () => {
   const ov = rule('.overlay'), sh = rule('.sheet'), head = rule('.sheetHead');
   ok(/position:\s*fixed/.test(ov) && /inset:\s*0/.test(ov), 'panels must cover the visible screen');
