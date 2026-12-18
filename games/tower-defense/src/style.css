@@ -302,3 +302,46 @@ button:disabled { cursor: default; }
 .hcard.ready { border-color: var(--rc); box-shadow: 0 0 10px var(--rc); }
 .hcard.mate { border-color: #fff3c4; box-shadow: 0 0 0 2px #fff3c4, 0 0 14px #ffd27a; animation: rbob 0.9s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { #ready .rchip.recipe, .hcard.mate { animation: none !important; } }
+
+/* ---------------- legends */
+.overlay.legend { background: radial-gradient(circle at 50% 42%, rgba(40, 24, 4, .55), rgba(0, 0, 0, .92) 70%); cursor: pointer; z-index: 30; }
+.overlay.legend.t2 { background: radial-gradient(circle at 50% 42%, rgba(50, 8, 40, .55), rgba(0, 0, 0, .92) 70%); }
+.overlay.legend.t3 { background: radial-gradient(circle at 50% 42%, rgba(60, 60, 70, .55), rgba(0, 0, 0, .94) 70%); }
+.lgbox { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; max-width: 340px; }
+.lgrays { position: absolute; left: 50%; top: 120px; width: 420px; height: 420px; margin: -210px 0 0 -210px; pointer-events: none; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, var(--tc, #ffd23c) 0 6deg, transparent 6deg 22deg); opacity: .18; -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%); }
+.overlay.legend.on .lgrays { animation: lgspin 9s linear infinite, lgfade 1.2s ease-out both; }
+.lgtier { font-weight: 900; font-size: 15px; letter-spacing: .12em; color: var(--tc, #ffd23c); text-shadow: 0 0 12px var(--tc, #ffd23c); }
+.overlay.legend.on .lgtier { animation: lgdrop .6s .1s ease-out both; }
+.lgicon { width: 132px; height: 132px; filter: drop-shadow(0 0 22px var(--lc, #fff)); }
+.lgicon canvas { width: 132px; height: 132px; }
+.overlay.legend.on .lgicon { animation: lgrise 1.1s cubic-bezier(.2, .9, .3, 1.2) both; }
+.lgname { font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 0 18px var(--lc, #fff); }
+.overlay.legend.on .lgname { animation: lgdrop .6s .55s ease-out both; }
+.lgdesc { font-size: 14px; color: #e8e3d6; line-height: 1.45; }
+.lgskill { font-size: 13px; color: #fff3c4; line-height: 1.5; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); }
+.overlay.legend.on .lgdesc, .overlay.legend.on .lgskill { animation: lgdrop .6s .8s ease-out both; }
+.lgtap { color: #b9b2a0; margin-top: 6px; }
+.overlay.legend.on .lgtap { animation: lgfade .6s 1.4s ease-out both; }
+@keyframes lgrise { 0% { opacity: 0; transform: translateY(60px) scale(.5); } 60% { opacity: 1; transform: translateY(-8px) scale(1.12); } 100% { transform: none; } }
+@keyframes lgdrop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes lgfade { from { opacity: 0; } }
+@keyframes lgspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .overlay.legend.on * { animation: none !important; } }
+.tier { font-weight: 900; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: rgba(255, 210, 60, .18); color: #ffd23c; }
+.tier.t2 { background: rgba(255, 111, 209, .18); color: #ff8adb; }
+.tier.t3 { background: rgba(255, 255, 255, .18); color: #fff; }
+.ksec { font-size: 12px; font-weight: 800; color: var(--muted); margin: 4px 2px 0; }
+.ksec.legend { color: #ffd23c; }
+.kuprow.legend { border-color: rgba(255, 210, 60, .6); background: linear-gradient(90deg, rgba(255, 210, 60, .14), rgba(0, 0, 0, .22)); }
+.kuprow.legend.t2 { border-color: rgba(255, 111, 209, .6); background: linear-gradient(90deg, rgba(255, 111, 209, .14), rgba(0, 0, 0, .22)); }
+.kuprow.legend.t3 { border-color: rgba(255, 255, 255, .7); background: linear-gradient(90deg, rgba(255, 255, 255, .16), rgba(0, 0, 0, .22)); }
+.kuprow.legend canvas { width: 40px; height: 40px; }
+.kuprow.lrec { opacity: .7; }
+.kuprow.lrec.near { opacity: 1; border-color: rgba(255, 210, 60, .45); }
+.kuprow .lparts { display: flex; align-items: center; gap: 2px; flex: none; }
+.kuprow .lparts canvas { width: 24px; height: 24px; }
+.kuprow .lparts i { font-style: normal; color: var(--muted); font-size: 11px; }
+.rchip.legend { border-color: #ffd23c; box-shadow: 0 0 10px rgba(255, 210, 60, .5); }
+.gitem.legend { border-color: rgba(255, 210, 60, .4); }
+.kuprow canvas.sil, .gitem canvas.sil { filter: brightness(0) drop-shadow(0 0 2px rgba(255, 255, 255, .7)); opacity: .75; }

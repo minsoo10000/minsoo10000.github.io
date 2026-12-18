@@ -6,7 +6,7 @@
   var $ = function (id) { return doc.getElementById(id); };
   var t = I.t, N = function (n) { return I.num(n); };
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
-  var RULES = 5;
+  var RULES = 6;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -208,7 +208,7 @@
 
   // ------------------------------------------------------------ a friend's code
   function verifyCode(text) {
-    var m = /LG[1-5]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
+    var m = /LG[1-6]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
     var out = $('vOut'), go = $('vPlay');
     go.style.display = 'none'; G.challenge = null;
     if (!m) { out.textContent = t('vf.none'); return; }
@@ -355,6 +355,21 @@
       it.appendChild(el('div', null, (got ? '<b>' + esc(o.name) + '</b> · ' + esc(o.role) : '<b>' + t('guide.unknown') + '</b>') + '<br>' + esc(tname(r.a)) + ' + ' + esc(tname(r.b)) + (r.gate ? '<br><span class="small">' + t('guide.gate', { n: r.gate }) + '</span>' : '')));
       list.appendChild(it);
     });
+    if (RULES >= 6) {
+      var lf = LG.LEGEND_ORDER.filter(function (k) { return prog.legends && prog.legends[k]; }).length;
+      list.appendChild(el('div', 'gsec', t('guide.legends', { a: lf, b: LG.LEGEND_ORDER.length })));
+      list.appendChild(el('div', 'gitem', '<div class="small">' + t('guide.legendHow') + '</div>'));
+      LG.LRECIPES.forEach(function (r) {
+        var got = !!(prog.legends && prog.legends[r.out]), d = LG.LEGENDS[r.out], it = el('div', 'gitem legend' + (got ? '' : ' lock'));
+        it.appendChild(icon('tower', r.a, 34, 2, r.min)); it.appendChild(el('span', 'plus', '+'));
+        it.appendChild(icon('tower', r.b, 34, 2, r.min)); it.appendChild(el('span', 'plus', '='));
+        it.appendChild(got ? icon('tower', r.out, 44, 2, r.min) : silIcon(r.out));
+        var o = I.tower(r.out);
+        it.appendChild(el('div', null, '<span class="tier t' + d.tier + '">' + esc(t('leg.tier.' + d.tier)) + '</span> ' + (got ? '<b>' + esc(o.name) + '</b><br>' + esc(o.desc) + '<br><span class="small">' + skillText(r.out, 0) + '</span>' : '<b>' + t('guide.unknown') + '</b>') +
+          '<br><span class="small">' + esc(tname(r.a) + ' ★' + r.min + ' + ' + tname(r.b) + ' ★' + r.min) + '</span>'));
+        list.appendChild(it);
+      });
+    }
     list.appendChild(el('div', 'gsec', t('guide.foes')));
     Object.keys(LG.ENEMIES).forEach(function (type) {
       var d = LG.ENEMIES[type], e = I.enemy(type), it = el('div', 'gitem');
@@ -367,7 +382,7 @@
   }
 
   // ------------------------------------------------------------ game
-  var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
+  var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, legendQ: [], tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
 
   function startGame(st) {
     G.autoAt = null; G.autoLen = 0;
@@ -495,6 +510,25 @@
         if (e.pity) toast(t('game.pityNow'));
       } else if (e.k === 'merge') {
         sfx('merge', e.g); G.dirty = true;
+      } else if (e.k === 'legend') {
+        if (!prog.legends) prog.legends = {};
+        var lrid = LG.LEGENDS[e.type].recipe;
+        if (!prog.legends[e.type]) prog.legends[e.type] = LG.dayKey();
+        if (e.how !== 'summon' && lrid && !prog.recipes[lrid]) prog.recipes[lrid] = LG.dayKey();
+        saveProg();
+        G.legendQ.push(e); setTimeout(showLegend, e.how === 'field' ? 450 : 150);
+        if (navigator.vibrate) try { navigator.vibrate([30, 40, 30, 40, 120]); } catch (x) { /* */ }
+        G.dirty = true; G.kupKey = '';
+      } else if (e.k === 'lskill') {
+        var sn = e.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + ');
+        banner(sn, tname(e.type) + (e.dmg > 0 ? ' · ' + t('leg.dmg', { n: N(e.dmg) }) : ''));
+        if (navigator.vibrate) try { navigator.vibrate(25); } catch (x) { /* */ }
+      } else if (e.k === 'lup') {
+        sfx('kup', e.lvl);
+        var ln = tname(e.type), lsub = t('kup.dmg', { a: N(e.before), b: N(e.after) });
+        if (e.ms) { banner(t('leg.upMs', { skill: LG.LEGENDS[e.type].skill.map(function (k) { return t('leg.sk.' + k); }).join(' + ') }), t('leg.upDone', { name: ln, n: N(e.lvl) }) + ' · ' + lsub); sfx('great'); }
+        else toast(t('leg.upDone', { name: ln, n: N(e.lvl) }) + ' · ' + lsub);
+        G.dirty = true;
       } else if (e.k === 'recipe') {
         var nf = 0; if (!prog.recipes[e.id]) { prog.recipes[e.id] = LG.dayKey(); saveProg(); }
         LG.RECIPES.forEach(function (r) { if (prog.recipes[r.id]) nf++; });
@@ -520,6 +554,34 @@
         toast(t('early', { n: N(e.gold) }));
       }
     }
+  }
+
+  // ------------------------------------------------------------ a legend arrives: the screen dims, it rises in light
+  function skillText(type, L) {
+    var d = LG.LEGENDS[type], sk = LG.lskillAt(type, L || 0);
+    return d.skill.map(function (k) {
+      return '<b>' + esc(t('leg.sk.' + k)) + '</b> · ' + esc(t('leg.skd.' + k, { n: k === 'chain' ? sk.chain : N(Math.round(sk.push * 10) / 10), s: N(Math.round(sk.slowT * 10) / 10) }));
+    }).join('<br>') + '<br><span class="small">' + esc(t('leg.every', { s: N(Math.round(sk.cd * 10) / 10) })) + '</span>';
+  }
+  function showLegend() {
+    var ov = $('legendOv');
+    if (!G.st || ov.classList.contains('on') || !G.legendQ.length) return;
+    var e = G.legendQ.shift(), d = LG.LEGENDS[e.type], tier = t('leg.tier.' + Math.min(3, d.tier));
+    G.paused = true; if (ADS) ADS.setPlaying(false);
+    ov.className = 'overlay legend on t' + Math.min(3, d.tier);
+    ov.style.setProperty('--lc', LGR.lanternColor(e.type)); ov.style.setProperty('--tc', LGR.tierColor(d.tier));
+    $('lgTier').textContent = e.how === 'summon' ? t('leg.summoned', { tier: tier }) : t('leg.born', { tier: tier });
+    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(icon('tower', e.type, 132, 2, e.g));
+    $('lgName').textContent = tname(e.type) + ' ★' + N(e.g);
+    $('lgDesc').textContent = I.tower(e.type).desc;
+    $('lgSkill').innerHTML = skillText(e.type, LG.lupLv(G.st, e.type));
+    G.legendAt = Date.now();
+  }
+  function closeLegend() {
+    if (Date.now() - (G.legendAt || 0) < 700) return;   // a stray tap can't skip the moment
+    $('legendOv').classList.remove('on');
+    G.paused = false; if (ADS) ADS.setPlaying(true);
+    if (G.legendQ.length) setTimeout(showLegend, 250);
   }
 
   function banner(a, b) {
@@ -605,7 +667,8 @@
     sb.disabled = st.gold < sc || !!st.result;
     $('summonCost').innerHTML = '<svg><use href="#i-coin"/></svg>' + N(sc);
     var pl = LG.pityLeft(st);
-    $('pityText').textContent = pl === 1 ? t('game.pityNow') : t('game.pity', { n: pl });
+    var lch = LG.legendOpen && LG.legendOpen(st) ? LG.legendChance(st) : 0;
+    $('pityText').textContent = (pl === 1 ? t('game.pityNow') : t('game.pity', { n: pl })) + (lch > 0 ? ' · ' + t('leg.chance', { p: N(Math.round(lch * 1000) / 10) }) : '');
     sb.classList.toggle('pulse', G.tut === 0);
     // upgrade dot: something affordable
     var cheap = st.allowed.some(function (k) { return !LG.TOWERS[k].special && st.gold >= LG.kupCost(st, k); });
@@ -623,6 +686,16 @@
       if (prog.recipes[r.id] || !LG.recipeOpen(st, r)) continue;
       var n = (have[r.a] ? 1 : 0) + (have[r.b] ? 1 : 0);
       if (n >= 1) return { r: r, n: n };
+    }
+    // legends: a part counts once it has the stars the recipe needs
+    if (st.rules >= 6) {
+      var hg = {};
+      st.hand.forEach(function (h) { hg[h.t] = Math.max(hg[h.t] || 0, h.g); });
+      st.towers.forEach(function (x) { hg[x.type] = Math.max(hg[x.type] || 0, x.g); });
+      for (i = 0; i < LG.LRECIPES.length; i++) {
+        var q = LG.LRECIPES[i], m = (hg[q.a] >= q.min ? 1 : 0) + (hg[q.b] >= q.min ? 1 : 0);
+        if (m === 1 && (hg[q.a] || 0) + (hg[q.b] || 0) > 0) return { r: q, n: m };
+      }
     }
     return null;
   }
@@ -642,7 +715,7 @@
       if (res) all.push({ a: items[i], b: items[j], res: res });
     }
     // recipes first, then the strongest; each lantern shows up in one suggestion only
-    all.sort(function (p, q) { return (q.res.recipe ? 1 : 0) - (p.res.recipe ? 1 : 0) || q.res.g - p.res.g; });
+    all.sort(function (p, q) { return (q.res.legend ? 2 : q.res.recipe ? 1 : 0) - (p.res.legend ? 2 : p.res.recipe ? 1 : 0) || q.res.g - p.res.g; });
     var used = {}, list = [];
     all.forEach(function (c) { if (used[c.a.id] || used[c.b.id]) return; used[c.a.id] = used[c.b.id] = 1; list.push(c); });
     G.combo = { key: k, list: list, total: all.length };
@@ -668,7 +741,7 @@
     if (list.length) {
       box.appendChild(el('span', 'rlabel', t('game.ready')));
       list.slice(0, 3).forEach(function (c) {
-        var b = el('button', 'rchip' + (c.res.recipe ? ' recipe' : ''));
+        var b = el('button', 'rchip' + (c.res.recipe ? ' recipe' : '') + (c.res.legend ? ' legend' : ''));
         b.style.setProperty('--rc', LGR.lanternColor(c.res.t));
         b.appendChild(icon('tower', c.a.t, 24, Math.min(c.a.g, 3) - 1, c.a.g));
         b.appendChild(el('i', '', '+'));
@@ -684,10 +757,12 @@
       });
       if (list.length > 3) box.appendChild(el('span', 'rlabel', t('game.readyMore', { n: list.length - 3 })));
     } else if (near) {
-      var have = {}; st.hand.forEach(function (h) { have[h.t] = 1; }); st.towers.forEach(function (x) { have[x.type] = 1; });
+      var have = {}, mn = near.r.min || 1; st.hand.forEach(function (h) { if (h.g >= mn) have[h.t] = 1; }); st.towers.forEach(function (x) { if (x.g >= mn) have[x.type] = 1; });
       var got = have[near.r.a] ? near.r.a : near.r.b, miss = got === near.r.a ? near.r.b : near.r.a;
-      var nb = el('button', 'rchip dim');
-      nb.appendChild(icon('tower', got, 24, 0, 1)); nb.appendChild(el('i', '', '+')); nb.appendChild(silIcon(miss)); nb.appendChild(el('i', '', '→')); nb.appendChild(el('b', 'qm', '?'));
+      var nb = el('button', 'rchip dim' + (near.r.min ? ' legend' : ''));
+      nb.appendChild(icon('tower', got, 24, 0, mn)); nb.appendChild(el('i', '', '+')); nb.appendChild(silIcon(miss)); nb.appendChild(el('i', '', '→'));
+      if (near.r.min && prog.legends && prog.legends[near.r.out]) nb.appendChild(icon('tower', near.r.out, 26, 2, mn)); else nb.appendChild(el('b', 'qm', '?'));
+      if (near.r.min) nb.appendChild(el('span', 'rg', '★' + N(mn)));
       nb.appendChild(el('span', 'rg', near.n + '/2'));
       nb.setAttribute('aria-label', t('game.needPiece', { a: tname(got) }));
       nb.onclick = function () { toast(t('game.needPiece', { a: tname(got) })); };
@@ -755,7 +830,7 @@
   function refreshKup() {
     var st = G.st;
     $('kupGold').lastChild.textContent = N(st.gold);
-    var key = I.lang + '|' + st.gold + '|' + JSON.stringify(st.kup) + '|' + st.towers.length;
+    var key = I.lang + '|' + st.gold + '|' + JSON.stringify(st.kup) + '|' + JSON.stringify(st.lup || {}) + '|' + st.towers.map(function (x) { return x.type + x.g; }).join(',') + '|' + st.hand.map(function (h) { return h.t + h.g; }).join(',');
     if (key === G.kupKey) return;
     G.kupKey = key;
     var list = $('kupList'); list.innerHTML = '';
@@ -776,6 +851,53 @@
         G.kupKey = ''; G.dirty = true; saveRun();
       };
       list.appendChild(row);
+    });
+    if (st.rules >= 6) legendRows(st, list);
+  }
+  // legends: the ones you own can grow their skill; the rest show how far their parts are
+  function legendRows(st, list) {
+    var hg = {};
+    st.hand.forEach(function (h) { hg[h.t] = Math.max(hg[h.t] || 0, h.g); });
+    st.towers.forEach(function (x) { hg[x.type] = Math.max(hg[x.type] || 0, x.g); });
+    list.appendChild(el('div', 'ksec legend', esc(t('leg.title'))));
+    LG.LRECIPES.slice().sort(function (a, b) { return (LG.ownsLegend(st, b.out) ? 1 : 0) - (LG.ownsLegend(st, a.out) ? 1 : 0); }).forEach(function (r) {
+      var type = r.out, d = LG.LEGENDS[type], known = prog.legends && prog.legends[type];
+      if (LG.ownsLegend(st, type)) {
+        var L = LG.lupLv(st, type), c = LG.lupCost(st, type), nx = (Math.floor(L / 5) + 1) * 5, a0 = LG.lskillAt(type, L), a1 = LG.lskillAt(type, nx), f = [];
+        if (a1.cd < a0.cd - 0.05) f.push(t('leg.f.cd', { a: N(Math.round(a0.cd * 10) / 10), b: N(Math.round(a1.cd * 10) / 10) }));
+        d.skill.forEach(function (k) {
+          if (k === 'chain') f.push(t('leg.f.chain', { a: a0.chain, b: a1.chain }));
+          if (k === 'burst' && a1.echo > a0.echo) f.push(t('leg.f.echo', { a: a0.echo, b: a1.echo }));
+          if (k === 'time') f.push(t('leg.f.slowT', { a: N(a0.slowT), b: N(a1.slowT) }));
+          if (k === 'stomp') f.push(t('leg.f.push', { a: N(Math.round(a0.push * 10) / 10), b: N(Math.round(a1.push * 10) / 10) }));
+        });
+        var row = el('button', 'kuprow legend t' + d.tier + (st.gold >= c ? '' : ' poor'));
+        row.dataset.l = type;
+        row.appendChild(icon('tower', type, 40, 2, hg[type] || r.min));
+        row.appendChild(el('div', 'kt', '<b>' + esc(tname(type)) + '</b> <span class="lv">' + t('leg.up', { n: N(L) }) + '</span><br><span class="small">' +
+          esc(t('leg.upNext', { n: N(nx), what: f.join(', ') })) + '</span>'));
+        row.appendChild(el('span', 'kc', '<svg><use href="#i-coin"/></svg>' + N(c)));
+        row.onclick = function () {
+          var res = LG.legendUpgrade(st, type);
+          if (!res.ok) { toast(t('game.gold')); return; }
+          G.kupKey = ''; G.dirty = true; saveRun();
+        };
+        list.appendChild(row);
+        return;
+      }
+      var n = (hg[r.a] >= r.min ? 1 : 0) + (hg[r.b] >= r.min ? 1 : 0);
+      var it = el('button', 'kuprow lrec' + (n ? ' near' : ''));
+      it.appendChild(known ? icon('tower', type, 34, 2, r.min) : silIcon(type));
+      var pa = el('span', 'lparts');
+      [r.a, r.b].forEach(function (x, i) {
+        if (i) pa.appendChild(el('i', '', '+'));
+        pa.appendChild(hg[x] >= r.min ? icon('tower', x, 24, 2, hg[x]) : silIcon(x));
+      });
+      it.appendChild(pa);
+      it.appendChild(el('div', 'kt', '<b>' + esc(known ? tname(type) : t('guide.unknown')) + '</b> <span class="lv">' + esc(t('leg.tier.' + d.tier)) + '</span><br><span class="small">' +
+        esc(tname(r.a) + ' + ' + tname(r.b) + ' · ' + t('leg.need', { g: r.min }) + ' · ' + t('leg.have', { a: n })) + '</span>'));
+      it.onclick = function () { toast(known ? tname(type) + ' · ' + d.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + ') : t('leg.note')); };
+      list.appendChild(it);
     });
   }
   function openPick() {
@@ -811,6 +933,11 @@
     if (lv.rate) p.push(t('game.stats.rate') + ' <b>' + (1 / lv.rate).toFixed(1) + '/s</b>');
     p.push(t('game.stats.range') + ' <b>' + (Math.round(lv.range * 10) / 10) + '</b>');
     p.push(t('game.stats.kills') + ' <b>' + N(tw.kills) + '</b>');
+    var ld = LG.LEGENDS && LG.LEGENDS[tw.type];
+    if (ld) {
+      var sk = LG.lskillAt(tw.type, LG.lupLv(st, tw.type));
+      p.push('<br><span class="tier t' + ld.tier + '">' + esc(t('leg.tier.' + ld.tier)) + '</span> ' + esc(t('leg.skillLine', { name: ld.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + '), s: N(Math.round(sk.cd * 10) / 10) })) + ' · <b>' + N(lv.sk * LG.TUNE.lsk) + '</b>');
+    }
     return p.join(' · ');
   }
   function refreshTower() {
@@ -1075,6 +1202,7 @@
       if (r.ok) { G.dirty = true; if (G.tut === 2) { G.tut = 3; showTip(); } saveRun(); }
     };
     $('bSummon').onclick = doSummon;
+    $('legendOv').onclick = function () { closeLegend(); };
     $('bKup').onclick = function () { sfx('tap'); G.hand = -1; G.handKey = ''; setMode('kup'); };
     $('kupClose').onclick = function () { setMode('main'); };
     $('tpClose').onclick = function () { setMode('main'); };

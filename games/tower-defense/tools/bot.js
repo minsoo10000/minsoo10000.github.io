@@ -159,15 +159,17 @@ function makeBot4(st, skill, rnd) {
   function mergeBoard() {
     let guard = 30;
     while (guard-- > 0) {
-      let pick = null;
+      let pick = null, pr = -1;
       const T = st.towers;
-      for (let i = 0; i < T.length && !pick; i++) for (let j = i + 1; j < T.length; j++) {
-        const r = LG.mergeResult({ t: T[i].type, g: T[i].g }, { t: T[j].type, g: T[j].g });
+      for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
+        const r = LG.mergeResult({ t: T[i].type, g: T[i].g }, { t: T[j].type, g: T[j].g }, st);
         if (!r) continue;
         if (skill === 'casual' && rnd() < 0.4) continue;
+        // legends first, then recipes, then twins
+        const prio = r.legend ? 2 : r.recipe ? 1 : 0;
+        if (prio <= pr) continue;
         const aw = airW(), vi = tileValue(r.t, r.g, T[i].x, T[i].y, aw), vj = tileValue(r.t, r.g, T[j].x, T[j].y, aw);
-        pick = vi >= vj ? [T[j], T[i]] : [T[i], T[j]];
-        break;
+        pick = vi >= vj ? [T[j], T[i]] : [T[i], T[j]]; pr = prio;
       }
       if (!pick) return;
       if (!LG.move(st, pick[0].id, pick[1].x, pick[1].y).ok) return;
@@ -181,8 +183,8 @@ function makeBot4(st, skill, rnd) {
       const it = st.hand[hi];
       const ts = LG.mergeTargets(st, it).filter(t => skill !== 'casual' || rnd() < 0.7);
       if (ts.length) {
-        const aw = airW();
-        ts.sort((a, b) => tileValue(it.t, it.g, b.x, b.y, aw) - tileValue(it.t, it.g, a.x, a.y, aw));
+        const aw = airW(), pri = t => { const r = LG.mergeResult({ t: t.type, g: t.g }, it, st); return r && r.legend ? 2 : r && r.recipe ? 1 : 0; };
+        ts.sort((a, b) => pri(b) - pri(a) || tileValue(it.t, it.g, b.x, b.y, aw) - tileValue(it.t, it.g, a.x, a.y, aw));
         if (LG.place(st, hi, ts[0].x, ts[0].y).ok) continue;
       }
       const b = bestTile(it.t, it.g);
@@ -203,11 +205,21 @@ function makeBot4(st, skill, rnd) {
         const v = share[type] * (LG.kupPow(L + 1) / LG.kupPow(L) - 1 + ((L + 1) % 5 === 0 && L < 30 ? 0.15 : 0)) / c;
         if (v > bkv) { bkv = v; bestK = type; }
       }
+      // legend upgrades: a legend counts like a big share of the garden
+      let bestL = null, blv = 0;
+      if (st.rules >= 6) for (const type of LG.LEGEND_ORDER) {
+        const w = st.towers.filter(t => t.type === type).reduce((a, t) => a + 3 * Math.pow(2.1, t.g - 1), 0);
+        if (!w) continue;
+        const c = LG.lupCost(st, type), v = w * 0.1 / c;
+        if (v > blv) { blv = v; bestL = type; }
+      }
+      if (bestL && blv > bkv) { bkv = blv; bestK = 'L:' + bestL; }
       const sv = canS ? 1.1 / sc : 0;
       let doSummon;
       if (skill === 'casual') doSummon = canS && (rnd() < 0.75 || !bestK);
       else doSummon = sv >= bkv;
       if (doSummon) { if (st.gold < sc || !LG.summon(st).ok) return; placeHand(); mergeBoard(); }
+      else if (bestK && bestK.startsWith('L:')) { if (!LG.legendUpgrade(st, bestK.slice(2)).ok) return; }
       else if (bestK) { if (st.gold < LG.kupCost(st, bestK) || !LG.kindUpgrade(st, bestK).ok) return; }
       else return;
     }

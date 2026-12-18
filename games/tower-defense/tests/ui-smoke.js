@@ -48,7 +48,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // one tap starts the adventure at 1-1
   await click(pg, '#btnPlay'); await wait(250);
   ok(await pg.$eval('#game', e => e.classList.contains('on')), 'one tap starts the game');
-  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 5), 'adventure starts at stage 1-1 with random lanterns');
+  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 6), 'adventure starts at stage 1-1 with random lanterns');
   ok(await pg.evaluate(() => GameAds.isPlaying()), 'the game tells the ads module that play is on');
   ok(await pg.$eval('#tip', e => e.classList.contains('on')), 'tutorial tip shows on first play');
   const T = await pg.evaluate(() => LGUI.G.r.T);
@@ -182,6 +182,32 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(/덩치 등장!/.test(bossBanner), 'the mini boss arrives with its own banner: ' + bossBanner);
   await pg.evaluate(w => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; st.wave = st.rewarded = w; st.lives = st.maxLives; LGUI.G.autoAt = null; LGUI.G.dirty = true; }, keepW);
 
+  // a legend: two ★4 specials in the hand show as a legend combination; making it dims the screen for its reveal
+  await pg.evaluate(() => { const st = LGUI.G.st; st.hand.push({ t: 'ember', g: 4, s: 0 }, { t: 'swarm', g: 4, s: 0 }); LGUI.G.handKey = ''; LGUI.G.readyKey = ''; LGUI.G.dirty = true; });
+  await wait(200);
+  ok(await pg.$eval('#ready', b => !!b.querySelector('.rchip.legend')), 'two ★4 specials of a legend recipe show as a legend combination');
+  await click(pg, '#ready .rchip.legend'); await wait(600);
+  ok(await pg.evaluate(() => document.getElementById('legendOv').classList.contains('on') && LGUI.G.paused && /전설/.test(document.getElementById('lgTier').textContent) && /천둥 사슴/.test(document.getElementById('lgName').textContent) && !!LGUI.prog().legends.storm), 'the legend rises in its own reveal, the game waits, and the book remembers it');
+  await wait(800); await click(pg, '#legendOv'); await wait(100);
+  ok(await pg.evaluate(() => !document.getElementById('legendOv').classList.contains('on') && !LGUI.G.paused), 'a tap closes the reveal and the game goes on');
+  await click(pg, '#bKup'); await wait(150);
+  ok(await pg.evaluate(() => !!document.querySelector('#kupList .kuprow.legend[data-l="storm"]') && document.querySelectorAll('#kupList .kuprow.lrec').length >= 3), 'the upgrade panel grows the legend\'s skill and shows the other legends\' parts');
+  await pg.evaluate(() => { LGUI.G.st.gold += 5000; });
+  await click(pg, '#kupList .kuprow.legend'); await wait(100);
+  ok(await pg.evaluate(() => LG.lupLv(LGUI.G.st, 'storm') === 1), 'a legend skill upgrade works');
+  await click(pg, '#kupClose'); await wait(80);
+  const lgFired = await pg.evaluate(() => {
+    const st = LGUI.G.st, i = st.hand.findIndex(h => h.t === 'storm');
+    let ok = false;
+    for (let y = 0; y < LG.ROWS && !ok; y++) for (let x = 0; x < LG.COLS && !ok; x++) if (LG.canPlace(st, i, x, y) === null && !LG.towerAt(st, x, y)) ok = LG.place(st, i, x, y).ok;
+    const tw = st.towers.find(t => t.type === 'storm'); tw.sk = 0.05;
+    const e = LG.spawnEnemy(st, 'blot', 0, 5, 2); return ok && !!e;
+  });
+  let skBanner = '';
+  for (let i = 0; i < 30 && !/번개 사슬/.test(skBanner); i++) { await wait(100); skBanner = await text(pg, '#banner'); }
+  ok(lgFired && /번개 사슬/.test(skBanner), 'its skill fires with its own banner: ' + skBanner);
+  await pg.evaluate(() => { const st = LGUI.G.st; st.towers = st.towers.filter(t => t.type !== 'storm'); st.enemies.length = 0; LGUI.G.dirty = true; });
+
   // pause, sound, give up needs two taps
   await click(pg, '#bPause'); await wait(50);
   ok(await pg.$eval('#pauseOv', e => e.classList.contains('on')), 'pause overlay');
@@ -269,13 +295,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(await pg.$eval('#btnDaily', b => !b.disabled), "today's map opens after the first stage");
   await click(pg, '#btnDaily'); await wait(200);
   const dInfo = await pg.evaluate(() => ({ d: LGUI.G.st.daily, k: LG.dayKey(), r: LGUI.G.st.rules, m: LGUI.G.st.map }));
-  ok(dInfo.d === dInfo.k && dInfo.r === 5 && dInfo.m === 'g' + dInfo.k, "today's run is today's own map with random lanterns");
+  ok(dInfo.d === dInfo.k && dInfo.r === 6 && dInfo.m === 'g' + dInfo.k, "today's run is today's own map with random lanterns");
   await pg.evaluate(() => { const st = LGUI.G.st; st.gold = 9999; LG.summon(st); LG.summon(st); LG.callWave(st); });
   await wait(300);
   await pg.evaluate(() => { LGUI.G.st.lives = 0; }); await wait(1500);
   ok(await pg.$eval('#eShare', b => b.style.display !== 'none'), 'share button after the daily run');
   const shared = await pg.evaluate(() => LGUI.G.share || '');
-  ok(/#v=LG5-d\d{8}-\d+-/.test(shared), 'share text carries a check link');
+  ok(/#v=LG6-d\d{8}-\d+-/.test(shared), 'share text carries a check link');
   const code = shared.split('#v=')[1].split(/\s/)[0];
   await pg.goto(FILE + '#v=' + code); await wait(1200);
   ok((await text(pg, '#vOut')).includes('진짜'), 'a friend code re-simulates the run');
