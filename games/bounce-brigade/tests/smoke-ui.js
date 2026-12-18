@@ -96,18 +96,40 @@ U.startFree(); U.aim(90); flush(); U.quit(); console.log('quit shows result:', E
 // a deeper star run
 d.world = 'meadow'; d.starSel.meadow = 3; U.startFree(); if (U.state().star !== 3) fail('star not used'); console.log('star run key:', U.state().key);
 playOut(400); console.log('star run:', U.state().cause, U.state().score);
-// numbered stages: clear one with a careful aim, then the next starts from one button
-const bot = require('../tools/bot.js'); let seed = 5; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+// the stage journey: clear stage 1, carry everything into stage 2, fall back to 1 when it ends
+const bot = require('../tools/bot.js'), BE = require('../src/engine.js'); let seed = 5; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
 function playSmart(limit) { let c = 0; while (U.state() && !U.state().over && c++ < limit) { const s = U.state(); if (s.phase === 'pick') { U.pick(0); continue; } U.aim(bot.chooseAim(s, 'careful', rnd)); flush(); } flush(); }
-U.data().stageTop = 0; U.startStage(1); playSmart(200);
+const dj = U.data(); dj.journey = null; dj.stageTop = 0; dj.run = null;
+U.startJourney(); if (!/^C1\./.test(U.state().key) || !U.state().journeyRun) fail('journey did not start at stage 1');
+playSmart(200);
 if (U.state().cause !== 'clear') fail('careful aim could not clear stage 1');
-console.log('stage 1:', E.resTitle.textContent, '|', E.resBadge.innerHTML.replace(/<[^>]+>/g, ''), '| next button:', E.btnAgain.textContent);
-E.btnAgain.click(); if (U.state().stageNo !== 2) fail('next stage did not start');
-playSmart(200); E.btnMenu.click(); E.btnMap.click();
-if (!/data-stage="3"/.test(E.stageMap.innerHTML) || !/sbtn[^"]*locked[^"]*" data-stage="4"/.test(E.stageMap.innerHTML)) fail('stage map wrong');
-console.log('stage map: stage 3 open, 4 locked; title button:', (E.btnMenu.click(), E.playLabel.textContent), '/', E.playSub.textContent);
-if (U.startStage(9)) fail('locked stage started');
-U.startStage(3); U.aim(90); flush(); U.startFree(); console.log('switching away keeps no half-played stage:', !!U.data().run && U.data().run.key[0] === 'F');
-const d10 = U.data(); d10.stageTop = 79; U.startStage(80); console.log('stage 80 boss land:', U.state().world, U.state().bossAt === 1);
-playSmart(300); console.log('stage 80:', U.state().cause, U.state().stars, 'stars');
+const end1 = U.state();
+console.log('stage 1:', E.resTitle.textContent, '|', E.resBadge.innerHTML.replace(/<[^>]+>/g, ''), '| next button:', E.btnAgain.textContent, '|', E.resStats.innerHTML.replace(/<[^>]+>/g, ' ').trim());
+E.btnAgain.click(); const s2 = U.state();
+if (s2.stageNo !== 2 || s2.balls !== end1.balls || s2.ups.join() !== end1.ups.join() || s2.hearts !== Math.min(end1.maxHearts, end1.hearts + 1)) fail('stage 2 did not carry hearts, balls and picks');
+console.log('stage 2 carries: hearts', s2.hearts + '/' + s2.maxHearts, 'balls', s2.balls, 'picks', s2.ups.join(',') || '-');
+U.aim(90); flush();
+if (U.startFree()) fail('started something else while a journey stage waits');
+E.btnMenu.click(); console.log('title button mid stage:', E.playLabel.textContent);
+E.btnMap.click();
+if (!/sbtn[^"]*next[^"]*" data-stage="2"/.test(E.stageMap.innerHTML) || !/sbtn[^"]*locked[^"]*" data-stage="3"/.test(E.stageMap.innerHTML)) fail('stage map wrong');
+if (U.startStage(1)) fail('map started stage 1 in the middle of a journey');
+E.btnPlay.click(); if (U.state().stageNo !== 2 || U.state().log.length !== 1) fail('resume lost the journey stage');
+E.btnPause.click(); console.log('pause says:', E.pauseNote.textContent, '/', E.btnGiveUp.textContent);
+E.btnGiveUp.click();
+console.log('give up:', E.resTitle.textContent, '|', E.resWhy.textContent, '| button:', E.btnAgain.textContent);
+if (U.data().journey || U.data().stageTop !== 1 || !(U.data().stageStars[1] > 0)) fail('giving up should end the journey and keep records');
+E.btnAgain.click(); if (U.state().stageNo !== 1) fail('next journey should start at stage 1');
+E.btnMenu.click(); console.log('title after a fall:', E.playLabel.textContent, '/', E.playSub.textContent);
+// the last stage: a strong carry beats the boss of 별나라 and ends the journey with a win
+E.btnPlay.click(); U.quit(); const strong = { hearts: 9, balls: 30, ups: Array(45).fill('power').concat(Array(6).fill('heart'), ['fire', 'split', 'first']) };
+U.data().journey = { key: BE.chainKey(80, BE.BASE_POOL, {}, strong), n: 80 };
+U.startJourney(); console.log('stage 80 boss land:', U.state().world, U.state().bossAt === 1, 'power', U.state().power);
+playSmart(300); console.log('stage 80:', U.state().cause, '|', E.resTitle.textContent, '|', E.btnAgain.textContent);
+if (U.state().cause !== 'clear' || U.data().journey || !(U.data().journeyWins >= 1)) fail('last stage should finish the journey');
+// a save from the single-stage version: its half-played stage resumes, then leads into the journey
+E.btnMenu.click(); U.data().run = { key: BE.stageKey(5, BE.BASE_POOL), log: '' }; U.data().journey = null;
+E.btnPlay.click(); if (U.state().key[0] !== 'S') fail('old stage save did not resume');
+U.quit(); E.btnAgain.click(); if (!/^C1\./.test(U.state().key)) fail('old stage result should lead into the journey');
+console.log('old stage save: resumed, then', E.resTitle.textContent ? 'journey started at stage 1' : '');
 console.log('SMOKE OK');

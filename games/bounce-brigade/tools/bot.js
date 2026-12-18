@@ -66,7 +66,28 @@ function stages(tries, shopAt) {
   for (const l in res) for (const prof in res[l]) { const p = res[l][prof]; res[l][prof] = 'clear ' + Math.round(p.clear / p.n * 100) + '% 3star ' + Math.round(p.three / p.n * 100) + '% shots ' + q(p.shots, 0.5) + ' boss ' + p.bossClear + '/' + p.boss + (p.worst.length ? ' hard ' + p.worst.join(',') : ''); }
   return res;
 }
-if (require.main === module && opt('--stages')) {
+// --journey N: N journeys from stage 1 with one shop level, carrying hearts, balls and picks until the hearts run out.
+function journey(prof, seed, shop, pool) {
+  let key = B.chainKey(1, pool || B.BASE_POOL, shop || {}), st = null, shots = 0, stars = 0, reached = 0;
+  const perLand = [];
+  while (key) {
+    st = play(key, prof, seed + st_n(key)); shots += st.shots; reached = st.stageNo;
+    if (st.cause !== 'clear') { reached = st.stageNo - 1; break; }
+    stars += st.stars; key = B.nextChainKey(st);
+    if (process.env.TRACE) console.error(prof, st.stageNo, 'shots', st.shots, 'hearts', st.hearts + '/' + st.maxHearts, 'balls', st.balls, 'power', st.power);
+  }
+  return { reached, shots, stars, balls: st.balls, power: st.power, hearts: st.hearts, maxHearts: st.maxHearts };
+}
+function st_n(key) { return +/^C(\d+)/.exec(key)[1] * 101; }
+module.exports.journey = journey;
+if (require.main === module && opt('--journey')) {
+  const n = +opt('--journey'), shopLv = +(opt('--lv') || 0);
+  const shop = { balls: Math.min(5, shopLv), hearts: Math.min(3, Math.ceil(shopLv / 2)), coins: Math.min(2, shopLv), reroll: shopLv ? 1 : 0 };
+  for (const prof of (opt('--prof') || 'casual,novice').split(',')) {
+    const R = []; for (let i = 0; i < n; i++) R.push(journey(prof, 17 + i * 1009, shop));
+    console.log(prof.padEnd(8), 'reached', R.map(r => r.reached).join(','), '| median', q(R.map(r => r.reached), 0.5), '| shots/stage', Math.round(q(R.map(r => r.shots / Math.max(1, r.reached)), 0.5)), '| end balls', q(R.map(r => r.balls), 0.5), 'power', q(R.map(r => r.power), 0.5));
+  }
+} else if (require.main === module && opt('--stages')) {
   const r = stages(+opt('--stages'), args.includes('--shop'));
   for (const l in r) console.log(l.padEnd(8), '|', r.l || '', Object.entries(r[l]).map(([k, v]) => k + ': ' + v).join(' | '));
 } else if (require.main === module && opt('--progress')) {

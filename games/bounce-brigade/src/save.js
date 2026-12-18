@@ -16,7 +16,7 @@
     return {
       schema: SCHEMA, runs: 0, best: 0, xp: 0, candy: 0, shop: {},
       killsTotal: 0, cratesTotal: 0, coinsTotal: 0, stagesTotal: 0, bossTotal: 0, shotsTotal: 0,
-      world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0,
+      world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0,
       codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, daily: {}, recent: [],
       sound: true, vib: false, motion: true, speed: 1, theme: 'base', tut: false,
       missions: [], missionN: 0, missionsDone: 0, swapReady: true,
@@ -41,6 +41,7 @@
     d.schema = Math.max(v, SCHEMA);
     d.missions = d.missions.filter(function (m) { return isObj(m) && TPL[m.t]; });
     fillMissions(d);
+    if (d.journey != null && !(isObj(d.journey) && typeof d.journey.key === 'string' && d.journey.n >= 1)) d.journey = null;
     if (!worldOpen(d, d.world)) d.world = 'meadow';
     for (var w in d.worldClear) if (d.worldClear[w] && !(d.starClear[w] >= 1)) d.starClear[w] = 1;
     if (!unlocked(d, d.theme, 'theme')) d.theme = 'base';
@@ -96,11 +97,13 @@
   var STAGE_COUNT = 80, GIFT_EVERY = 15, GIFT_CANDY = 40;
   function stageOpen(d, n) { return n >= 1 && n <= STAGE_COUNT && n <= (d.stageTop | 0) + 1; }
   function nextStage(d) { return Math.min(STAGE_COUNT, (d.stageTop | 0) + 1); }
+  function journeyStage(d) { return d.journey && d.journey.key ? d.journey.n | 0 : 1; }
   function starTotal(d) { var t = 0; for (var k in d.stageStars) t += d.stageStars[k] | 0; return t; }
 
   // ---------------------------------------------------------------- shop (bought with candy)
   var COST = [80, 240, 600, 1200, 2000];
-  function shopCost(d, id, max) { var lv = d.shop[id] | 0; return lv >= max ? 0 : COST[lv]; }
+  var JCOST = [300, 900, 1800, 3000, 4500];     // the journey's starting power costs more, it lasts many tries
+  function shopCost(d, id, max) { var lv = d.shop[id] | 0; return lv >= max ? 0 : (id === 'power' ? JCOST : COST)[lv]; }
   function buy(d, id, max) {
     var c = shopCost(d, id, max);
     if (!c || d.candy < c) return false;
@@ -195,7 +198,8 @@
       }
       if (sum.cause === 'clear' && (sum.star | 0) + 1 > (d.starClear[w] | 0)) { d.starClear[w] = (sum.star | 0) + 1; if (sum.star + 1 <= STARS) out.newStar = sum.star + 1; }
     }
-    if (sum.mode === 'stage' && sum.stageNo) {
+    // a journey stage counts for stars and the journey only when it was played as your own journey (not a friend's code)
+    if (sum.mode === 'stage' && sum.stageNo && (!sum.chain || extra.journey)) {
       var n = sum.stageNo, before = d.stageStars[n] | 0;
       if (sum.cause === 'clear') {
         out.stageClear = n; out.stars = sum.stars; out.starsBefore = before;
@@ -206,6 +210,16 @@
         if (gifts > (d.starGifts | 0)) { out.starGift = (gifts - (d.starGifts | 0)) * GIFT_CANDY; out.candy += out.starGift; d.starGifts = gifts; }
       }
       if (sum.score > d.best) { d.best = sum.score; out.newBest = out.prevBest > 0; }
+      // the journey: a cleared stage hands its key on; falling or giving up sends the next journey back to stage 1
+      if (sum.chain) {
+        if (sum.cause === 'clear' && n > (d.journeyBest | 0)) { out.journeyBest = n; d.journeyBest = n; }
+        if (sum.cause === 'clear' && sum.next) d.journey = { key: sum.next, n: n + 1 };
+        else {
+          d.journey = null; d.journeys = (d.journeys | 0) + 1;
+          if (sum.cause === 'clear') { out.journeyWin = true; d.journeyWins = (d.journeyWins | 0) + 1; }
+          else out.journeyEnd = n;
+        }
+      }
     }
     if (sum.mode === 'daily' && extra.day) {
       var rec = d.daily[extra.day];
@@ -248,7 +262,7 @@
   }
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, WORLD_ORDER: WORLD_ORDER, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
-    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
+    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
     recordRun: recordRun, rankOf: rankOf, xpFor: xpFor, rankName: rankName, TPL: TPL, missionText: missionText, missionValue: missionValue,
     reward: reward, fillMissions: fillMissions, swapMission: swapMission, shopCost: shopCost, buy: buy, COST: COST,
     runXp: runXp, runCandy: runCandy, makeBackup: makeBackup, readBackup: readBackup };

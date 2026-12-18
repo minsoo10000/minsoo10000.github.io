@@ -55,9 +55,10 @@
     var w = B.WORLDS[d.world];
     var sw = S.starOf(d, d.world);
     var resumeOk = d.run && d.run.key && d.run.log;
-    var ns = S.nextStage(d), si = B.stageInfo(ns);
+    var ns = S.journeyStage(d), si = B.stageInfo(ns), carry = d.journey ? (B.parseKey(d.journey.key) || {}).carry : null;
     $('playLabel').textContent = resumeOk ? '이어서 하기' : '스테이지 ' + ns;
-    $('playSub').textContent = resumeOk ? '하던 곳부터 그대로' : B.WORLDS[si.land].name + ' ' + si.idx + '/10' + (si.boss ? ' · 두목' : '') + ' · 별 ' + S.starTotal(d) + '/' + (B.STAGE_COUNT * 3);
+    $('playSub').textContent = resumeOk ? '하던 곳부터 그대로' : B.WORLDS[si.land].name + ' ' + si.idx + '/10' + (si.boss ? ' · 두목' : '') +
+      (carry ? ' · 하트 ' + carry.hearts + ' · 공 ' + carry.balls : (d.journeyBest ? ' · 최고 스테이지 ' + d.journeyBest : ' · 쓰러지면 1부터'));
     $('resumeBox').classList.toggle('hidden', !resumeOk);
     if (resumeOk) $('resumeBox').textContent = '하던 판이 저장돼 있어요. 누르면 그대로 이어서 해요.';
     $('btnRun').classList.toggle('hidden', !!resumeOk);
@@ -65,7 +66,7 @@
     var day = B.dayKey(), rec = d.daily[day];
     $('dailyInfo').textContent = B.WORLDS[B.dailyWorld(day)].name + ', 모두 같은 판' + (rec ? ' · 오늘 ' + fmt(rec.s) + '점' : '');
     $('bestLine').textContent = d.runs ? '최고 ' + fmt(d.best) + '점 · 원정 ' + d.runs + '번 · 두목 ' + d.bossTotal + '마리' : '';
-    var canBuy = B.SHOP_IDS.some(function (id) { var c = S.shopCost(d, id, B.SHOP[id].max); return c && d.candy >= c; });
+    var canBuy = B.SHOP_IDS.concat(B.JSHOP_IDS).some(function (id) { var c = S.shopCost(d, id, B.SHOP[id].max); return c && d.candy >= c; });
     $('shopDot').textContent = canBuy ? '●' : '';
     var cb = $('challengeBox');
     if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>친구의 도전장</b><div class="small">' + esc(B.WORLDS[challenge.world].name) + ' 원정에서 ' + fmt(challenge.score) + '점. 같은 판으로 해 볼까요?</div><button class="ghost" id="btnChallenge">도전하기</button>'; }
@@ -86,34 +87,50 @@
     if (old && !old.over && old.log.length) { B.quit(old); S.recordRun(d, B.summary(old), {}); toast('하던 판은 쉬어 가기로 마쳤어요'); }
     save();
   }
-  function begin(s) {
+  function begin(s, journey) {
     if (d.run && !(d.run.key === s.key && d.run.log === s.log.join(''))) closeSaved();
+    s.journeyRun = !!journey;
     st = s; paused = false; resetFx(); syncDisp(true);
-    d.run = { key: st.key, log: B.tokens ? st.log.join('') : '' }; save();
+    d.run = { key: st.key, log: st.log.join(''), journey: st.journeyRun }; save();
     banner(bannerText());
     show('play'); sizeArena(); hud();
     if (st.phase === 'pick') showPick();
     if (st.over) finish();
   }
-  function start(key) {
-    var s = B.newGame(key); if (!s) { toast('이 원정은 열 수 없어요'); return false; }
-    if (!d.tut) { d.tut = true; save(); begin(s); show('tut'); return true; }
-    begin(s); return true;
+  // a journey stage in the middle waits to be finished first, so a fall can't be dodged by starting something else
+  function journeyWaits(key) {
+    if (!d.run || !d.run.journey || d.run.key === key) return false;
+    toast('하던 스테이지 ' + (B.parseKey(d.run.key) || {}).stageNo + '를 먼저 이어서 해요'); return true;
   }
+  function start(key, journey) {
+    if (journeyWaits(key)) return false;
+    var s = B.newGame(key); if (!s) { toast('이 원정은 열 수 없어요'); return false; }
+    if (!d.tut) { d.tut = true; save(); begin(s, journey); show('tut'); return true; }
+    begin(s, journey); return true;
+  }
+  function journeyKey() {
+    if (d.journey && B.newGame(d.journey.key)) return d.journey.key;
+    d.journey = null;
+    return B.chainKey(1, S.unlockedUps(d, B.BASE_POOL), d.shop);
+  }
+  function startJourney() { if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
   function startFree() { return start(freeKey()); }
-  function stageKeyFor(n) { return B.stageKey(n, S.unlockedUps(d, B.BASE_POOL), d.shop); }
-  function startStage(n) { if (!S.stageOpen(d, n)) { toast('앞 스테이지를 먼저 깨요'); return false; } return start(stageKeyFor(n)); }
+  function startStage(n) {
+    var cur = S.journeyStage(d);
+    if (n === cur) return startJourney();
+    toast('스테이지는 1부터 차례로 가요. 지금은 스테이지 ' + cur + '예요'); return false;
+  }
   function resume() {
     if (!d.run) return false;
     var s = B.replay(d.run.key, d.run.log);
     if (!s || s.over) { d.run = null; save(); return startFree(); }
-    begin(s); toast('하던 원정을 이어서 해요'); return true;
+    begin(s, d.run && d.run.journey); toast('하던 곳부터 이어서 해요'); return true;
   }
   function bannerText() {
     if (st.stageNo) return '스테이지 ' + st.stageNo + (st.bossAt ? ' · 두목' : st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '');
     return B.WORLDS[st.world].name + ' ' + st.stage + '/' + st.waves + (st.stage === st.bossAt ? ' · 두목' : '');
   }
-  function persist() { if (st && !st.over) { d.run = { key: st.key, log: st.log.join('') }; save(); } }
+  function persist() { if (st && !st.over) { d.run = { key: st.key, log: st.log.join(''), journey: !!st.journeyRun }; save(); } }
 
   // ---------------------------------------------------------------- hud
   function hud() {
@@ -388,9 +405,11 @@
     if (!st || !st.over || lastOut === st) return;
     lastOut = st;
     var sum = B.summary(st), code = B.shareCode(st);
-    var out = S.recordRun(d, sum, { day: st.day, code: code });
+    var out = S.recordRun(d, sum, { day: st.day, code: code, journey: !!st.journeyRun });
+    var jr = st.chain && st.journeyRun;
     save(); A.end();
-    var title = st.stageNo ? (st.cause === 'clear' ? '스테이지 ' + st.stageNo + ' 깸!' : st.cause === 'quit' ? '쉬어 가기' : '스테이지 ' + st.stageNo + ', 다시 해 봐요')
+    var title = jr ? (out.journeyWin ? '모든 스테이지를 깼어요!' : st.cause === 'clear' ? '스테이지 ' + st.stageNo + ' 깸!' : st.cause === 'quit' ? '스테이지 ' + st.stageNo + '에서 멈췄어요' : '스테이지 ' + st.stageNo + '에서 쓰러졌어요')
+      : st.stageNo ? (st.cause === 'clear' ? '스테이지 ' + st.stageNo + ' 깸!' : st.cause === 'quit' ? '쉬어 가기' : '스테이지 ' + st.stageNo + ', 다시 해 봐요')
       : st.cause === 'clear' ? '원정 성공!' : st.cause === 'quit' ? '쉬어 가기' : '오늘은 여기까지';
     $('resTitle').textContent = title;
     $('resScore').textContent = fmt(st.score);
@@ -398,14 +417,16 @@
     if (st.stageNo && st.cause === 'clear') { for (var si2 = 1; si2 <= 3; si2++) stars += si2 <= st.stars ? '★' : '<span class="e">★</span>'; }
     $('resBadge').innerHTML = stars ? '<div class="resStars">' + stars + '</div>' : '';
     if (!stars) $('resBadge').textContent = out.newWorld ? '새 땅이 열렸어요: ' + B.WORLDS[out.newWorld].name : out.newStar ? B.WORLDS[st.world].name + ' ★' + out.newStar + '이 열렸어요' : out.newBest ? '최고 기록!' : out.newDaily ? '오늘의 원정 기록' : '';
-    var why = st.stageNo ? (st.cause === 'clear' ? (st.stars < 3 ? '하트를 잃지 않으면 별 세 개예요.' : '하트 하나 안 잃고 깼어요.') + (out.starGift ? ' 별 ' + S.GIFT_EVERY + '개마다 주는 사탕 ' + out.starGift + '개를 받았어요.' : '') + (st.bossAt ? ' ' + B.WORLDS[st.world].boss + '를 쓰러뜨렸어요.' : '')
+    var why = jr && st.cause !== 'clear' ? '다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.' + (out.journeyBest ? '' : ' 이번 기록 스테이지 ' + (st.stageNo - 1) + ', 최고 ' + d.journeyBest + '.')
+      : jr && out.journeyWin ? '별나라 두목까지 모두 넘었어요. 다음 도전은 다시 스테이지 1부터예요.'
+      : st.stageNo ? (st.cause === 'clear' ? (st.stars < 3 ? '하트를 잃지 않으면 별 세 개예요.' : '하트 하나 안 잃고 깼어요.') + (out.starGift ? ' 별 ' + S.GIFT_EVERY + '개마다 주는 사탕 ' + out.starGift + '개를 받았어요.' : '') + (st.bossAt ? ' ' + B.WORLDS[st.world].boss + '를 쓰러뜨렸어요.' : '')
         : st.cause === 'quit' ? '여기까지의 보상을 절반 받았어요.' : '몬스터가 너무 많이 내려왔어요. 모은 동전과 경험치는 남아요.')
       : st.cause === 'clear' ? B.WORLDS[st.world].boss + '를 쓰러뜨렸어요. 남은 하트도 점수가 돼요.'
       : st.cause === 'quit' ? '여기까지의 보상을 절반 받았어요.'
       : st.stagesCleared + '판을 깼어요. 모은 동전과 경험치는 그대로 남아요.';
     if (challenge && st.key === challenge.key) why += st.score >= challenge.score ? ' 친구 기록 ' + fmt(challenge.score) + '점을 넘었어요!' : ' 친구 기록까지 ' + fmt(challenge.score - st.score) + '점 남았어요.';
     $('resWhy').textContent = why;
-    $('resStats').innerHTML = [['깬 판', st.stagesCleared + '/' + st.waves], ['쓰러뜨림', st.kills], ['동전', st.coins], ['한 번 최고', st.bestVolley]]
+    $('resStats').innerHTML = (jr ? [['하트', st.hearts + '/' + st.maxHearts], ['공', st.balls], ['힘', st.power], ['동전', st.coins]] : [['깬 판', st.stagesCleared + '/' + st.waves], ['쓰러뜨림', st.kills], ['동전', st.coins], ['한 번 최고', st.bestVolley]])
       .map(function (x) { return '<div><b>' + esc(x[1]) + '</b>' + esc(x[0]) + '</div>'; }).join('');
     $('resMissions').innerHTML = out.done.map(function (m) { return '<div class="ok">임무 완료: ' + esc(m.text) + ' (+' + m.xp + ' XP)</div>'; }).join('');
     var r = S.rankOf(d.xp);
@@ -419,23 +440,23 @@
     $('btnShare').classList.toggle('hidden', !code);
     $('shareMsg').textContent = '';
     var hasNext = st.stageNo && st.cause === 'clear' && st.stageNo < B.STAGE_COUNT;
-    $('btnAgain').textContent = st.mode === 'daily' ? '오늘의 원정 다시' : hasNext ? '다음 스테이지 ' + (st.stageNo + 1) : st.stageNo ? '다시 하기' : '다시 떠나기';
-    $('btnRetry').classList.toggle('hidden', !hasNext);
+    $('btnAgain').textContent = jr ? (hasNext ? '다음 스테이지 ' + (st.stageNo + 1) : '스테이지 1부터 다시') : st.mode === 'daily' ? '오늘의 원정 다시' : st.stageNo ? '스테이지 도전 ' + S.journeyStage(d) : '다시 떠나기';
+    $('btnRetry').classList.toggle('hidden', !hasNext || !!st.chain);
     show('result');
   }
   function quit() { if (!st || st.over) return false; B.quit(st); finish(); return true; }
 
   // ---------------------------------------------------------------- other screens
   function renderStages() {
-    var html = '', next = S.nextStage(d);
+    var html = '', next = S.journeyStage(d), far = Math.max(next, (d.stageTop | 0) + 1);
     for (var li = 0; li < B.LANDS.length; li++) {
       var land = B.LANDS[li], first = li * B.PER_LAND + 1;
-      if (first > next + B.PER_LAND && li > 1) { html += '<div class="land"><div class="landHead"><b>' + esc(B.WORLDS[land].name) + '</b><span class="small">앞 땅 두목을 넘기면 보여요</span></div></div>'; break; }
+      if (first > far + B.PER_LAND && li > 1) { html += '<div class="land"><div class="landHead"><b>' + esc(B.WORLDS[land].name) + '</b><span class="small">앞 땅 두목을 넘기면 보여요</span></div></div>'; break; }
       var got = 0, cells = '';
       for (var n = first; n < first + B.PER_LAND; n++) {
         var sv = d.stageStars[n] | 0, open = S.stageOpen(d, n), info = B.stageInfo(n), str = '';
         got += sv; for (var k = 1; k <= 3; k++) str += k <= sv ? '★' : '';
-        cells += '<button class="sbtn' + (info.boss ? ' boss' : '') + (n === next && !(d.stageStars[n]) ? ' next' : '') + (open ? '' : ' locked') + '" data-stage="' + n + '">' + n + '<small>' + (info.boss && !sv ? '두목' : str) + '</small></button>';
+        cells += '<button class="sbtn' + (info.boss ? ' boss' : '') + (n === next ? ' next' : '') + (open || n === next ? '' : ' locked') + '" data-stage="' + n + '">' + n + '<small>' + (info.boss && !sv ? '두목' : str) + '</small></button>';
       }
       html += '<div class="land"><div class="landHead"><b>' + esc(B.WORLDS[land].name) + '</b><span class="small">별 ' + got + '/30 · 두목 ' + esc(B.WORLDS[land].boss) + '</span></div><div class="sgrid">' + cells + '</div></div>';
     }
@@ -475,7 +496,7 @@
   }
   function renderShop() {
     $('candyNow').textContent = fmt(d.candy);
-    $('shopList').innerHTML = B.SHOP_IDS.map(function (id) {
+    $('shopList').innerHTML = B.SHOP_IDS.concat(B.JSHOP_IDS).map(function (id) {
       var s = B.SHOP[id], lv = d.shop[id] | 0, c = S.shopCost(d, id, s.max), dots = '';
       for (var i = 0; i < s.max; i++) dots += i < lv ? '●' : '○';
       return '<div class="item"><div class="it"><b>' + esc(s.name) + '</b><span><span class="dots">' + dots + '</span>' + (c ? ' · 사탕 ' + c + '개' : ' · 다 배웠어요') + '</span></div><button class="act" data-buy="' + id + '"' + (c && d.candy >= c ? '' : ' disabled') + '>' + (c ? '사기' : '완료') + '</button></div>';
@@ -514,23 +535,30 @@
 
   // ---------------------------------------------------------------- wiring
   function on(id, f) { var e = $(id); if (e) e.addEventListener('click', function (ev) { A.unlock(); f(ev); }); }
-  on('btnPlay', function () { if (d.run) resume(); else startStage(S.nextStage(d)); });
+  on('btnPlay', function () { if (d.run) resume(); else startJourney(); });
   on('btnDaily', function () { start(B.dailyKey(B.dayKey())); });
   on('btnMap', function () { renderMap(); show('map'); });
   on('btnShop', function () { renderShop(); show('shop'); });
   on('btnCodex', function () { renderCodex(); show('codex'); });
   on('btnVerify', function () { $('verifyOut').textContent = ''; $('btnTryIt').classList.add('hidden'); show('verify'); });
   on('btnSettings', function () { renderSettings(); show('settings'); });
-  on('btnPause', function () { paused = true; show('pause'); });
+  on('btnPause', function () {
+    paused = true;
+    var j = st && st.chain && st.journeyRun;
+    $('pauseNote').textContent = j ? '판은 그대로 저장돼요. 여기서 마치면 다음 도전은 스테이지 1부터예요.' : '판은 그대로 저장돼요. 언제든 이어서 하면 돼요.';
+    $('btnGiveUp').textContent = j ? '여기서 마치기 (다음엔 1부터)' : '여기서 마치고 보상 받기';
+    show('pause');
+  });
   on('btnResume', function () { paused = false; show('play'); });
   on('btnHome', function () { paused = true; persist(); st = null; show('title'); });
   on('btnGiveUp', function () { paused = false; quit(); });
   on('btnSpeed', function () { d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings(); });
   on('btnReroll', function () { reroll(); });
-  on('btnRetry', function () { if (st && st.stageNo) startStage(st.stageNo); });
+  on('btnRetry', function () { if (st && st.stageNo && !st.chain) start(st.key); });
   on('btnRun', function () { if (d.run) resume(); else startFree(); });
   on('btnAgain', function () {
-    if (st && st.stageNo) { if (st.cause === 'clear' && st.stageNo < B.STAGE_COUNT) startStage(st.stageNo + 1); else startStage(st.stageNo); return; }
+    if (st && st.chain && st.journeyRun) { startJourney(); return; }
+    if (st && st.stageNo) { startJourney(); return; }     // an old single-stage save leads into the journey
     if (st && st.mode === 'daily') start(st.key); else if (challenge && st && st.key === challenge.key) start(st.key); else startFree(); });
   on('btnMenu', function () { st = null; show('title'); });
   on('btnTutOk', function () { show(st ? 'play' : 'title'); });
@@ -598,6 +626,6 @@
 
   window.BBUI = {
     start: start, startFree: startFree, resume: resume, state: function () { return st; }, data: function () { return d; },
-    startStage: startStage, aim: aimNow, pick: pick, reroll: reroll, quit: quit, finish: finish, tick: tick, show: show
+    startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, reroll: reroll, quit: quit, finish: finish, tick: tick, show: show
   };
 })();
