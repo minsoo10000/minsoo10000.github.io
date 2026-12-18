@@ -2234,7 +2234,7 @@ button:disabled { cursor: default; }
         if (lv.brittle) { e.brittleT = lv.slowDur; e.brittleAmt = lv.brittle; }
         damage(st, e, lv.dmg, { tower: t, kind: 'frost', quiet: true });
       }
-      if (any) { emit(st, { k: 'pulse', x: t.cx, y: t.cy, r: lv.range, type: 'frost', tint: def.special ? def.color : null }); t.cd = lv.rate; }
+      if (any) { emit(st, { k: 'pulse', x: t.cx, y: t.cy, r: lv.range, type: 'frost', tw: t.type, tint: def.special ? def.color : null }); t.cd = lv.rate; }
       return;
     }
     var tg = pickTarget(st, t, def, lv);
@@ -3421,13 +3421,99 @@ button:disabled { cursor: default; }
     g.lineTo(x + w / 2, base); g.closePath(); g.fill(); g.stroke();
   }
 
+  // ------------------------------------------------------------ special lanterns: each has its own sign above it
+  function star5(g, x, y, r, rot) {
+    g.beginPath();
+    for (var i = 0; i < 10; i++) { var a = rot + i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    g.closePath();
+  }
+  function flake(g, x, y, r, rot, w) {
+    g.lineWidth = w; g.lineCap = 'round'; g.beginPath();
+    for (var i = 0; i < 6; i++) {
+      var a = rot + i / 6 * TAU, ex = x + Math.cos(a) * r, ey = y + Math.sin(a) * r;
+      g.moveTo(x, y); g.lineTo(ex, ey);
+      var bx = x + Math.cos(a) * r * 0.6, by = y + Math.sin(a) * r * 0.6;
+      g.moveTo(bx, by); g.lineTo(bx + Math.cos(a + 0.7) * r * 0.3, by + Math.sin(a + 0.7) * r * 0.3);
+      g.moveTo(bx, by); g.lineTo(bx + Math.cos(a - 0.7) * r * 0.3, by + Math.sin(a - 0.7) * r * 0.3);
+    }
+    g.stroke();
+  }
+  var RAINBOW = ['#ff6b6b', '#ffb347', '#ffe066', '#7be38a', '#6cc8ff', '#8f8bff', '#d58bff'];
+  function drawSpecialMark(g, type, x, y, s, time) {
+    var cy = y - s * 0.6, i, a;
+    g.save();
+    // the sign floats above the lantern, half again as big so it reads at a glance
+    if (type !== 'ember') { g.translate(x, y - s * 0.5); g.scale(1.5, 1.5); g.translate(-x, -(y - s * 0.5) - s * 0.03); }
+    if (type === 'ember') {             // frost ember: ice shards circling a blue flame
+      for (i = 0; i < 3; i++) {
+        a = time * 1.6 + i / 3 * TAU;
+        var ix = x + Math.cos(a) * s * 0.3, iy = y - s * 0.22 + Math.sin(a) * s * 0.12;
+        g.fillStyle = i % 2 ? '#e6f8ff' : '#9fe3ff'; g.strokeStyle = 'rgba(40,90,130,0.7)'; g.lineWidth = Math.max(1, s * 0.015);
+        g.beginPath(); g.moveTo(ix, iy - s * 0.07); g.lineTo(ix + s * 0.035, iy); g.lineTo(ix, iy + s * 0.07); g.lineTo(ix - s * 0.035, iy); g.closePath(); g.fill(); g.stroke();
+      }
+    } else if (type === 'meteor') {     // shooting-star cannon: a star with a tail turns above it
+      a = time * 1.2;
+      var sx = x + Math.cos(a) * s * 0.16, sy = cy + s * 0.08 + Math.sin(a) * s * 0.05;
+      g.globalCompositeOperation = 'lighter';
+      for (i = 1; i <= 4; i++) { g.fillStyle = 'rgba(255,190,110,' + (0.35 - i * 0.07) + ')'; circ(g, x + Math.cos(a - i * 0.25) * s * 0.16, cy + s * 0.08 + Math.sin(a - i * 0.25) * s * 0.05, s * (0.05 - i * 0.008)); g.fill(); }
+      g.globalCompositeOperation = 'source-over';
+      g.fillStyle = '#fff1b0'; g.strokeStyle = '#c0661f'; g.lineWidth = Math.max(1, s * 0.02);
+      star5(g, sx, sy, s * 0.1, time * 2); g.fill(); g.stroke();
+    } else if (type === 'prism') {      // rainbow lens: a small rainbow over it
+      g.lineWidth = s * 0.028;
+      for (i = 0; i < RAINBOW.length; i++) { g.strokeStyle = RAINBOW[i]; g.beginPath(); g.arc(x, cy + s * 0.16, s * (0.3 - i * 0.028), Math.PI * 1.08, Math.PI * 1.92); g.stroke(); }
+      g.globalCompositeOperation = 'lighter'; drawGlow(g, '#ffffff', x + Math.cos(time * 2) * s * 0.2, cy, s * 0.08, 0.7);
+    } else if (type === 'blizzard') {   // snowstorm flower: a turning snowflake
+      g.strokeStyle = '#eaf8ff'; flake(g, x, cy + s * 0.04, s * 0.13, time * 0.8, Math.max(1, s * 0.028));
+      g.strokeStyle = 'rgba(120,190,255,0.8)'; flake(g, x, cy + s * 0.04, s * 0.07, -time * 0.8, Math.max(1, s * 0.018));
+    } else if (type === 'swarm') {      // bee lantern: a honeycomb badge with a crown of bees
+      g.fillStyle = '#ffcf3a'; g.strokeStyle = '#7a4a08'; g.lineWidth = Math.max(1, s * 0.02);
+      g.beginPath(); for (i = 0; i < 6; i++) { a = i / 6 * TAU + Math.PI / 6; g.lineTo(x + Math.cos(a) * s * 0.09, cy + s * 0.06 + Math.sin(a) * s * 0.09); } g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#7a4a08'; g.fillRect(x - s * 0.06, cy + s * 0.04, s * 0.12, s * 0.02); g.fillRect(x - s * 0.05, cy + s * 0.08, s * 0.1, s * 0.02);
+      for (i = 0; i < 4; i++) {
+        a = time * 3 + i / 4 * TAU;
+        var bx = x + Math.cos(a) * s * 0.2, by = cy + s * 0.06 + Math.sin(a) * s * 0.08;
+        g.fillStyle = '#ffd84a'; circ(g, bx, by, s * 0.03); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.7)'; circ(g, bx, by - s * 0.025, s * 0.02); g.fill();
+      }
+    } else if (type === 'honeypot') {   // sunny honey pot: a round jar with honey running down
+      var jy = cy + s * 0.06;
+      g.fillStyle = '#e8a23c'; g.strokeStyle = '#6b3a08'; g.lineWidth = Math.max(1, s * 0.02);
+      ell(g, x, jy, s * 0.11, s * 0.09); g.fill(); g.stroke();
+      g.fillStyle = '#8a5a2a'; g.fillRect(x - s * 0.08, jy - s * 0.12, s * 0.16, s * 0.04);
+      g.fillStyle = '#ffd23c'; ell(g, x, jy - s * 0.075, s * 0.085, s * 0.025); g.fill();
+      var drip = (time * 0.6) % 1;
+      g.fillStyle = '#ffc21a'; ell(g, x + s * 0.06, jy - s * 0.04 + drip * s * 0.1, s * 0.018, s * 0.03); g.fill();
+    } else if (type === 'sun') {        // little sun: a sun disc with turning rays
+      g.globalCompositeOperation = 'lighter'; drawGlow(g, '#ffb347', x, cy + s * 0.04, s * 0.3, 0.6); g.globalCompositeOperation = 'source-over';
+      g.fillStyle = '#ffcf3a';
+      for (i = 0; i < 10; i++) {
+        a = time * 0.7 + i / 10 * TAU;
+        g.beginPath(); g.moveTo(x + Math.cos(a - 0.15) * s * 0.1, cy + s * 0.04 + Math.sin(a - 0.15) * s * 0.1);
+        g.lineTo(x + Math.cos(a) * s * (0.19 + 0.02 * Math.sin(time * 4 + i)), cy + s * 0.04 + Math.sin(a) * s * (0.19 + 0.02 * Math.sin(time * 4 + i)));
+        g.lineTo(x + Math.cos(a + 0.15) * s * 0.1, cy + s * 0.04 + Math.sin(a + 0.15) * s * 0.1); g.closePath(); g.fill();
+      }
+      g.fillStyle = '#fff3b0'; g.strokeStyle = '#e07a1a'; g.lineWidth = Math.max(1, s * 0.02); circ(g, x, cy + s * 0.04, s * 0.09); g.fill(); g.stroke();
+    } else if (type === 'aurora') {     // aurora: three ribbons of light swaying
+      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      var cols = ['rgba(120,255,200,0.75)', 'rgba(110,200,255,0.65)', 'rgba(200,140,255,0.6)'];
+      for (i = 0; i < 3; i++) {
+        g.strokeStyle = cols[i]; g.lineWidth = s * 0.05;
+        g.beginPath();
+        for (var k = 0; k <= 8; k++) { var px = x - s * 0.26 + k * s * 0.065, py = cy + s * (0.02 + i * 0.06) + Math.sin(time * 2.2 + k * 0.8 + i) * s * 0.035; if (k) g.lineTo(px, py); else g.moveTo(px, py); }
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+
   // ------------------------------------------------------------ towers
   // the colour a lantern glows in, special lanterns included
   function lanternColor(type) { var d = LG.TOWERS[type]; return GLOWC[type] || (d && d.color) || '#ffe066'; }
   // opt.g: stars from merging (shown as dots up to 3, as a number above that); opt.kup: the kind's upgrade level (it grows and shines)
   function drawTower(g, type, lvl, x, y, T, aim, time, opt) {
     opt = opt || {};
-    var def = LG.TOWERS[type], tint = null;
+    var def = LG.TOWERS[type], tint = null, origType = type;
     if (def && def.look) { tint = def.tint; type = def.look; }
     var s = T, grade = opt.g || lvl + 1, kup = opt.kup || 0;
     if (!opt.noBase) {
@@ -3537,6 +3623,7 @@ button:disabled { cursor: default; }
       g.globalCompositeOperation = 'source-over';
     }
     if (def && def.legend) drawLegendMark(g, def, x, y, s, time);
+    else if (def && def.special) drawSpecialMark(g, origType, x, y, s, time);
     if (kup >= 20) {
       // a slow halo of motes for bright lanterns
       var nm = Math.min(6, 2 + Math.floor(kup / 20));
@@ -3684,7 +3771,7 @@ button:disabled { cursor: default; }
   // ------------------------------------------------------------ renderer
   function create(canvas) {
     var ctx = canvas.getContext('2d');
-    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', fx: [], rings: [], texts: [], bolts: [], tint: null, shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true, shakeMul: 1, hold: 0, streak: 0, lastKill: -9, white: 0 };
+    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', fx: [], rings: [], texts: [], bolts: [], flakes: [], tint: null, shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true, shakeMul: 1, hold: 0, streak: 0, lastKill: -9, white: 0 };
     var R = srand(4242);
     for (var i = 0; i < 16; i++) self.flies.push({ x: R() * LG.COLS, y: R() * LG.ROWS, p: R() * 10, s: 0.2 + R() * 0.3 });
 
@@ -3703,7 +3790,7 @@ button:disabled { cursor: default; }
       self.bg = c; self.bgKey = key;
     }
 
-    self.reset = function () { self.bolts = []; self.tint = null; self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
+    self.reset = function () { self.bolts = []; self.flakes = []; self.tint = null; self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
     function shake(n) { self.shake = Math.max(self.shake, n * self.shakeMul); }
 
     function text(x, y, s, color, size, vy) {
@@ -3746,7 +3833,16 @@ button:disabled { cursor: default; }
             shake(e.n >= 3 ? 4 : 2.5);
             sound && sound('boom');
             break;
-          case 'pulse': ring(e.x, e.y, e.r, e.tint || '#8fd8ff', 0.5, 0.05); burst(e.x, e.y, 5, '#e6f8ff', 1.2, 0.035, 0.5); break;
+          case 'pulse':
+            if (e.tw === 'blizzard') {
+              ring(e.x, e.y, e.r, '#eaf8ff', 0.55, 0.06); ring(e.x, e.y, e.r * 0.6, '#9fd8ff', 0.4, 0.04);
+              self.flakes.push({ x: e.x, y: e.y, r: e.r, life: 0.6, max: 0.6, rot: self.time });
+              burst(e.x, e.y, 8, '#ffffff', 1.6, 0.03, 0.6);
+            } else if (e.tw === 'aurora') {
+              ring(e.x, e.y, e.r, '#78ffc8', 0.6, 0.05); ring(e.x, e.y, e.r * 0.85, '#6ec8ff', 0.6, 0.04); ring(e.x, e.y, e.r * 0.7, '#c88cff', 0.6, 0.04);
+              burst(e.x, e.y, 6, '#b8ffe6', 1.2, 0.035, 0.6);
+            } else { ring(e.x, e.y, e.r, e.tint || '#8fd8ff', 0.5, 0.05); burst(e.x, e.y, 5, '#e6f8ff', 1.2, 0.035, 0.5); }
+            break;
           case 'merge':
             if (e.hand) break;
             var mc = lanternColor(e.type);
@@ -3964,32 +4060,78 @@ button:disabled { cursor: default; }
         var x1 = t.cx * T + Math.cos(t.aim) * T * 0.06, y1 = (t.cy - 0.2) * T, x2 = tg.x * T, y2 = (tg.y - (tg.flying ? 0.12 : 0)) * T;
         ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
-        ctx.strokeStyle = 'rgba(' + brgb + ',' + (0.25 + f * 0.35) + ')'; ctx.lineWidth = T * (0.08 + f * 0.14);
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        if (t.type === 'prism') {
+          // rainbow lens: the beam is split into bands that slide along it
+          var segs = 7, sh = (self.time * 3) % 1;
+          ctx.lineWidth = T * (0.08 + f * 0.12);
+          for (var si = 0; si < segs; si++) {
+            var u0 = Math.max(0, (si - 1 + sh) / segs), u1 = Math.min(1, (si + sh) / segs);
+            ctx.strokeStyle = hexA(RAINBOW[si % RAINBOW.length], 0.35 + f * 0.4);
+            ctx.beginPath(); ctx.moveTo(x1 + (x2 - x1) * u0, y1 + (y2 - y1) * u0); ctx.lineTo(x1 + (x2 - x1) * u1, y1 + (y2 - y1) * u1); ctx.stroke();
+          }
+        } else if (t.type === 'sun') {
+          // little sun: a wide golden beam with sparks running down it
+          ctx.strokeStyle = 'rgba(255,170,60,' + (0.2 + f * 0.3) + ')'; ctx.lineWidth = T * (0.16 + f * 0.22);
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          for (var sk = 0; sk < 3; sk++) { var u = (self.time * 1.8 + sk / 3) % 1; ctx.fillStyle = 'rgba(255,245,200,0.9)'; circ(ctx, x1 + (x2 - x1) * u, y1 + (y2 - y1) * u, T * 0.05); ctx.fill(); }
+        } else if (t.type === 'honeypot') {
+          // sunny honey pot: thick amber beam that wobbles like honey
+          ctx.strokeStyle = 'rgba(255,190,40,' + (0.3 + f * 0.35) + ')'; ctx.lineWidth = T * (0.1 + f * 0.14 + 0.03 * Math.sin(self.time * 6));
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 + T * 0.12 * Math.sin(self.time * 3), x2, y2); ctx.stroke();
+        } else {
+          ctx.strokeStyle = 'rgba(' + brgb + ',' + (0.25 + f * 0.35) + ')'; ctx.lineWidth = T * (0.08 + f * 0.14);
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
         ctx.strokeStyle = 'rgba(255,255,230,' + (0.6 + f * 0.4) + ')'; ctx.lineWidth = T * (0.025 + f * 0.04);
         ctx.stroke();
         drawGlow(ctx, bc, x2, y2, T * (0.3 + f * 0.35), 0.8);
         ctx.globalCompositeOperation = 'source-over';
       });
 
-      // shots
+      // shots (special lanterns shoot their own kind of shot)
+      var ttype = {};
+      st.towers.forEach(function (t) { ttype[t.id] = t.type; });
       st.shots.forEach(function (s) {
+        var from = ttype[s.tower];
         if (s.k === 'arc') {
           var p = Math.min(1, s.t / s.dur);
           var x = (s.sx + (s.tx - s.sx) * p) * T, yb = (s.sy + (s.ty - s.sy) * p) * T;
           var h = T * 1.3 * 4 * p * (1 - p);
           ctx.fillStyle = 'rgba(0,0,0,0.3)'; ell(ctx, x, yb, T * 0.08, T * 0.04); ctx.fill();
-          ctx.save(); ctx.translate(x, yb - h); ctx.rotate(p * 8);
-          ctx.fillStyle = '#c98b4f'; ell(ctx, 0, T * 0.02, T * 0.08, T * 0.1); ctx.fill();
-          ctx.fillStyle = '#6b4526'; ell(ctx, 0, -T * 0.06, T * 0.09, T * 0.05); ctx.fill();
-          ctx.restore();
+          if (from === 'meteor') {
+            // shooting-star cannon: a falling star with a tail
+            ctx.globalCompositeOperation = 'lighter';
+            for (var ti = 1; ti <= 5; ti++) {
+              var pq = Math.max(0, p - ti * 0.04), tx2 = (s.sx + (s.tx - s.sx) * pq) * T, ty2 = (s.sy + (s.ty - s.sy) * pq) * T - T * 1.3 * 4 * pq * (1 - pq);
+              ctx.fillStyle = 'rgba(255,190,110,' + (0.5 - ti * 0.09) + ')'; circ(ctx, tx2, ty2, T * (0.08 - ti * 0.012)); ctx.fill();
+            }
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#fff1b0'; ctx.strokeStyle = '#c0661f'; ctx.lineWidth = 1.5;
+            star5(ctx, x, yb - h, T * 0.11, p * 6); ctx.fill(); ctx.stroke();
+          } else {
+            ctx.save(); ctx.translate(x, yb - h); ctx.rotate(p * 8);
+            ctx.fillStyle = '#c98b4f'; ell(ctx, 0, T * 0.02, T * 0.08, T * 0.1); ctx.fill();
+            ctx.fillStyle = '#6b4526'; ell(ctx, 0, -T * 0.06, T * 0.09, T * 0.05); ctx.fill();
+            ctx.restore();
+          }
           if (p > 0.6) { ctx.strokeStyle = 'rgba(255,180,90,' + (p - 0.6) + ')'; ctx.lineWidth = 1.5; circ(ctx, s.tx * T, s.ty * T, s.splash * T * (1.3 - p * 0.3)); ctx.stroke(); }
           return;
         }
         var ang = Math.atan2(s.ly - s.y, s.lx - s.x);
         var x0 = s.x * T, y0 = (s.y - 0.15) * T;
         ctx.globalCompositeOperation = 'lighter';
-        if (s.k === 'spark') {
+        if (s.k === 'spark' && from === 'ember') {
+          // frost ember: a spinning ice shard with a cold trail
+          ctx.strokeStyle = 'rgba(150,220,255,0.55)'; ctx.lineWidth = T * 0.06; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 - Math.cos(ang) * T * 0.35, y0 - Math.sin(ang) * T * 0.35); ctx.stroke();
+          drawGlow(ctx, '#9fe3ff', x0, y0, T * 0.22, 0.8);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.save(); ctx.translate(x0, y0); ctx.rotate(ang);
+          ctx.fillStyle = '#eaf8ff'; ctx.strokeStyle = '#5aa8d8'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(T * 0.09, 0); ctx.lineTo(0, T * 0.035); ctx.lineTo(-T * 0.06, 0); ctx.lineTo(0, -T * 0.035); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        } else if (s.k === 'spark') {
           drawGlow(ctx, '#ffb347', x0, y0, T * 0.28, 0.9);
           ctx.strokeStyle = 'rgba(255,190,90,0.6)'; ctx.lineWidth = T * 0.06; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 - Math.cos(ang) * T * 0.3, y0 - Math.sin(ang) * T * 0.3); ctx.stroke();
@@ -3998,6 +4140,14 @@ button:disabled { cursor: default; }
           ctx.strokeStyle = 'rgba(255,255,235,0.95)'; ctx.lineWidth = T * 0.04; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 - Math.cos(ang) * T * 0.45, y0 - Math.sin(ang) * T * 0.45); ctx.stroke();
           drawGlow(ctx, '#fff7c0', x0, y0, T * 0.2, 0.8);
+        } else if (s.k === 'hive' && from === 'swarm') {
+          // bee lantern: a little bee with wings that buzz
+          var wz = Math.sin(time * 30 + s.tower) * T * 0.05;
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = 'rgba(255,255,255,0.75)'; ell(ctx, x0 + wz - T * 0.02, y0 - T * 0.045, T * 0.035, T * 0.02 + Math.abs(Math.sin(time * 40)) * T * 0.015); ctx.fill();
+          ctx.fillStyle = '#ffd84a'; ell(ctx, x0 + wz, y0, T * 0.06, T * 0.04, ang); ctx.fill();
+          ctx.strokeStyle = '#2b1a06'; ctx.lineWidth = Math.max(1, T * 0.018);
+          ctx.beginPath(); ctx.moveTo(x0 + wz - T * 0.01, y0 - T * 0.035); ctx.lineTo(x0 + wz - T * 0.01, y0 + T * 0.035); ctx.moveTo(x0 + wz + T * 0.02, y0 - T * 0.03); ctx.lineTo(x0 + wz + T * 0.02, y0 + T * 0.03); ctx.stroke();
         } else if (s.k === 'hive') {
           var wx = Math.sin(time * 30 + s.tower) * T * 0.05;
           drawGlow(ctx, '#ffd84a', x0 + wx, y0, T * 0.14, 0.6);
@@ -4019,6 +4169,16 @@ button:disabled { cursor: default; }
       });
       self.fx = keep; ctx.globalAlpha = 1;
       keep = [];
+      // snowflakes from the snowstorm flower's pulse
+      self.flakes = self.flakes.filter(function (fl) {
+        fl.life -= dt; if (fl.life <= 0) return false;
+        var q = 1 - fl.life / fl.max;
+        ctx.globalAlpha = Math.max(0, fl.life / fl.max);
+        ctx.strokeStyle = '#eaf8ff';
+        for (var fi = 0; fi < 6; fi++) { var fa = fi / 6 * TAU + fl.rot; flake(ctx, (fl.x + Math.cos(fa) * fl.r * (0.3 + 0.7 * q)) * T, (fl.y + Math.sin(fa) * fl.r * (0.3 + 0.7 * q)) * T, T * 0.12, fl.rot + q * 3, Math.max(1, T * 0.025)); }
+        ctx.globalAlpha = 1;
+        return true;
+      });
       // legend lightning: a jagged line through every shadow it hit, redrawn with new jags each frame
       self.bolts = self.bolts.filter(function (b) {
         b.life -= dt; if (b.life <= 0) return false;

@@ -55,6 +55,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(await pg.$eval('#tip', e => e.classList.contains('on')), 'tutorial tip shows on first play');
   const T = await pg.evaluate(() => LGUI.G.r.T);
   ok(T >= 30, 'board tile size ' + T + 'px on a phone');
+  const spLook = await pg.evaluate(() => {
+    const draw = (type) => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); LGR.drawTower(g, type, 1, 48, 56, 64, 0, 1.2); return c.toDataURL(); };
+    const base = LG.SPECIAL_ORDER.map(k => draw(LG.TOWERS[k].from ? LG.TOWERS[k].from[0] : 'arrow'));
+    const out = LG.SPECIAL_ORDER.map(draw);
+    return { n: out.length, uniq: new Set(out).size, diff: out.every((u, i) => u !== base[i]) };
+  });
+  ok(spLook.n === 8 && spLook.uniq === 8 && spLook.diff, 'each of the 8 special lanterns draws its own look');
   ok(await pg.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(); const bt = document.getElementById('bottom').getBoundingClientRect(); return b.bottom <= bt.top + 1 && b.right <= innerWidth && b.left >= 0; }), 'board fits above the bottom panel');
 
   // summon, place, merge
