@@ -1,0 +1,237 @@
+{
+ "schema": 1,
+ "created": 1797552000000,
+ "lastSeen": 1797555600000,
+ "gold": 40,
+ "embers": 3,
+ "heroes": {
+  "bori": {
+   "lv": 28,
+   "g": {
+    "w": {
+     "id": 23,
+     "s": "w",
+     "r": 1,
+     "l": 27,
+     "v": 55
+    },
+    "a": {
+     "id": 21,
+     "s": "a",
+     "r": 1,
+     "l": 25,
+     "v": 253,
+     "v2": 7
+    },
+    "c": {
+     "id": 17,
+     "s": "c",
+     "r": 1,
+     "l": 20,
+     "k": "heal",
+     "v": 0.14,
+     "v2": 11
+    }
+   }
+  },
+  "doto": {
+   "lv": 28,
+   "g": {
+    "w": {
+     "id": 9,
+     "s": "w",
+     "r": 1,
+     "l": 17,
+     "v": 22
+    },
+    "a": {
+     "id": 16,
+     "s": "a",
+     "r": 1,
+     "l": 19,
+     "v": 146,
+     "v2": 6
+    },
+    "c": {
+     "id": 15,
+     "s": "c",
+     "r": 1,
+     "l": 18,
+     "k": "heal",
+     "v": 0.14,
+     "v2": 9
+    }
+   }
+  },
+  "saebyeok": {
+   "lv": 28,
+   "g": {
+    "w": null,
+    "a": {
+     "id": 8,
+     "s": "a",
+     "r": 1,
+     "l": 12,
+     "v": 78,
+     "v2": 5
+    },
+    "c": {
+     "id": 14,
+     "s": "c",
+     "r": 1,
+     "l": 18,
+     "k": "gold",
+     "v": 0.1,
+     "v2": 9
+    }
+   }
+  },
+  "morae": {
+   "lv": 28,
+   "g": {
+    "w": null,
+    "a": null,
+    "c": {
+     "id": 6,
+     "s": "c",
+     "r": 1,
+     "l": 10,
+     "k": "heal",
+     "v": 0.14,
+     "v2": 4
+    }
+   }
+  },
+  "noeul": {
+   "lv": 6,
+   "g": {
+    "w": null,
+    "a": null,
+    "c": null
+   }
+  },
+  "pado": {
+   "lv": 9,
+   "g": {
+    "w": null,
+    "a": null,
+    "c": null
+   }
+  },
+  "siru": {
+   "lv": 16,
+   "g": {
+    "w": null,
+    "a": null,
+    "c": null
+   }
+  },
+  "danbi": {
+   "lv": 17,
+   "g": {
+    "w": null,
+    "a": null,
+    "c": null
+   }
+  },
+  "musoe": {
+   "lv": 19,
+   "g": {
+    "w": null,
+    "a": null,
+    "c": null
+   }
+  },
+  "byeolttong": {
+   "lv": 27,
+   "g": {
+    "w": null,
+    "a": null,
+    "c": null
+   }
+  }
+ },
+ "order": [
+  "bori",
+  "doto",
+  "saebyeok",
+  "morae",
+  "noeul",
+  "pado",
+  "siru",
+  "danbi",
+  "musoe",
+  "byeolttong"
+ ],
+ "party": [
+  "bori",
+  "doto",
+  "saebyeok",
+  "morae"
+ ],
+ "inv": [
+  {
+   "id": 13,
+   "s": "c",
+   "r": 1,
+   "l": 18,
+   "k": "hpPct",
+   "v": 0.1,
+   "v2": 9
+  }
+ ],
+ "itemN": 25,
+ "rare": 1,
+ "found": 25,
+ "best": 29,
+ "cur": 29,
+ "auto": true,
+ "att": 67,
+ "clears": 60,
+ "wipes": 6,
+ "bosses": 2,
+ "kills": 603,
+ "maxLv": 28,
+ "away": 0,
+ "rk": [
+  88,
+  228,
+  287,
+  0,
+  0,
+  0,
+  0
+ ],
+ "mobs": {
+  "moth": 30,
+  "shroom": 36,
+  "jelly": 21,
+  "turtle": 1,
+  "kite": 64,
+  "hare": 89,
+  "sprout": 74,
+  "scare": 1,
+  "bones": 104,
+  "crab": 95,
+  "gleam": 88
+ },
+ "camp": {
+  "purse": 1,
+  "fire": 1
+ },
+ "ach": {
+  "b1": 1,
+  "k100": 1,
+  "h6": 1
+ },
+ "daily": {},
+ "dailies": 0,
+ "tutor": false,
+ "tutorOn": true,
+ "autoSell": true,
+ "sound": true,
+ "speed": 1,
+ "reduce": false,
+ "tut": true,
+ "seen": {}
+}
