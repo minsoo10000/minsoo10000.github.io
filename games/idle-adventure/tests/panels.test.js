@@ -122,6 +122,7 @@ const openers = {
   'codex': () => doc.querySelector('[data-sheet="codex"]').click(),
   'companion page from the companions list': () => { doc.querySelector('[data-sheet="party"]').click(); const c = $('sheetBody').querySelector('[data-act="hero"]'); ok(c, 'no companion card to tap'); c.click(); return 'ovHero'; },
   'gear picker from a companion page': () => { const it = IA.makeItem(d(), Math.random, 5, 0); it.s = 'w'; d().inv.push(it); U.showHero('bori'); $('heroBody').querySelector('[data-act="slot"]').click(); return 'ovPick'; },
+  'outfit picker from a companion page': () => { d().returns = Math.max(d().returns | 0, 2); U.showHero('bori'); $('heroBody').querySelector('[data-act="fit"]').click(); return 'ovPick'; },
   'settings': () => dispatch($('btnSettings'), 'click'),
   'new companion': () => { U._showJoin(Object.keys(d().heroes)[1]); },
   'treasure chest after time away': () => { d().lastSeen = Date.now() - 5 * 3600e3; d().started = true; U.comeBack(); flush(); },
@@ -147,6 +148,53 @@ Object.keys(openers).forEach(name => Object.keys(ways).forEach(way => test(name 
   for (let k = 0; k < 10 && U.open() && U.open() !== id; k++) { const nx = U.open(); ways[way](nx); flush(); }
   ok(!U.open() && !anyOn().length, 'still open: ' + (U.open() || anyOn()));
 })));
+test('2.2: the week and the season on the title and map, bond and outfit on a companion, stars and badges in the codex', () => {
+  closeAllNow(); flush();
+  ok($('titleWeek').textContent.length > 4 && $('titleSeason').textContent.length > 2, 'title shows the week and the season');
+  doc.querySelector('[data-sheet="map"]').click(); flush();
+  ok($('sheetBody').querySelector('.week') && $('sheetBody').querySelector('.season'), 'map has the week and season cards'); closeAllNow();
+  d().returns = Math.max(d().returns | 0, 2); U.showHero('bori'); flush();
+  ok($('heroBody').querySelector('.bondcard'), 'companion page shows the bond');
+  $('heroBody').querySelector('[data-act="fit"]').click(); flush();
+  const opt = $('pickBody').querySelector('[data-i="1"]'); ok(opt && !opt.disabled, 'first outfit open after two trips home'); opt.click(); flush();
+  ok(d().fit.bori === 'star', 'outfit worn: ' + JSON.stringify(d().fit)); closeAllNow();
+  doc.querySelector('[data-sheet="codex"]').click(); flush(); ok($('sheetBody').querySelector('.badges'), 'codex lists season badges'); closeAllNow();
+  dispatch($('btnSettings'), 'click'); flush(); ok(!$('rowNight').classList.contains('hidden'), 'night switch shows once a night is open'); closeAllNow();
+  d().best = Math.max(d().best, 40); d().runBest = Math.max(d().runBest, 40); doc.querySelector('[data-sheet="home"]').click(); flush();
+  ok($('sheetBody').querySelector('.boostX'), 'the trip-home page shows how much stronger everyone gets'); closeAllNow();
+});
+test('the shared season file is optional: missing, broken or present, the title still reads', () => {
+  const lang = win.IAL.lang();
+  delete win.GameSeason; U.setLang('ko'); const plain = $('titleSeason').textContent; ok(plain.length > 2, 'no season without the file');
+  win.GameSeason = { current: () => { throw new Error('broken'); } }; U.setLang('ko'); ok($('titleSeason').textContent === plain, 'a broken file falls back to the date');
+  win.GameSeason = { current: () => ({ id: 'spring', nameKo: '봄 축제', nameEn: 'Spring Fair', palette: ['#f4a6c0'], modifier: {} }) }; U.setLang('ko');
+  ok(/봄 축제/.test($('titleSeason').textContent) && $('titleSeason').className.includes('s-spring'), 'the file names the season: ' + $('titleSeason').textContent);
+  win.GameSeason = 'winter'; U.setLang('en'); ok(/Winter/.test($('titleSeason').textContent), 'a plain word works too');
+  delete win.GameSeason; U.setLang(lang); closeAllNow();
+});
+test('auto on shows a light running round the border, on the main screen and on the map button', () => {
+  closeAllNow(); d().auto = true; U.loop(999999); flush();
+  ok($('autoChip').classList.contains('on') && $('autoChip').classList.contains('autoGlow'), 'chip glows while auto is on');
+  doc.querySelector('[data-sheet="map"]').click(); flush();
+  const mb = $('sheetBody').querySelector('[data-act="auto"]'); ok(mb.classList.contains('autoGlow') && mb.classList.contains('on'), 'map button glows');
+  closeAllNow(); $('autoChip').click(); flush(); U.loop(1999999); ok(!d().auto && !$('autoChip').classList.contains('on'), 'tapping the chip turns auto off and the light goes out');
+  $('autoChip').click(); flush(); U.loop(2999999); ok(d().auto && $('autoChip').classList.contains('on'), 'and back on');
+  ok(/\.autoGlow\.on::before[^}]*animation/.test(css) && /body\.calm \.autoGlow\.on::before[^}]*animation:\s*none/.test(css), 'the light turns, and stands still in calm mode');
+});
+test('2.3 forge: copies, awakening and a talent from the companion page and the forge sheet', () => {
+  closeAllNow(); const dd = d(); dd.giftWait = null; win.IA.addCopies(dd, 'bori', 3); win.IA.addCopies(dd, 'doto', 3);
+  doc.querySelector('[data-sheet="party"]').click(); flush(); ok($('sheetBody').querySelector('.forgeEntry'), 'party sheet has the forge entry');
+  U.showHero('bori'); flush(); ok($('heroBody').querySelector('.forgecard'), 'companion page shows copies and awakening');
+  const aw0 = win.IA.awakeOf(dd, 'bori'); $('heroBody').querySelector('.forgecard [data-act="awaken"]').click(); flush(); ok(win.IA.awakeOf(dd, 'bori') === aw0 + 1, 'awakened from the companion page');
+  $('heroBody').querySelector('[data-act="forgeOpen"]').click(); flush(); ok(U.open() === 'ovSheet' && $('sheetBody').querySelector('.mslots'), 'forge sheet opens');
+  $('sheetBody').querySelector('[data-act="forgeAuto"]').click(); flush();
+  ok($('sheetBody').querySelectorAll('.ms.on').length === 3 && $('sheetBody').querySelector('.odds'), 'three copies in, odds shown');
+  ok(/%/.test($('sheetBody').querySelector('.odds').textContent), 'odds as percents');
+  const go = $('sheetBody').querySelector('[data-act="forgeGo"]'); ok(!go.disabled, 'melt button ready'); go.click(); flush();
+  ok(U.open() === 'ovJoin' && $('joinBody').querySelector('.forgeGot'), 'result shows'); ok(win.IA.giftOf(dd, 'bori') || dd.giftWait, 'talent given');
+  const keep = $('joinBody').querySelector('[data-act="forgeKeep"],[data-act="forgeBack"]'); keep.click(); flush(); ok(U.open() === 'ovSheet' && !dd.giftWait, 'back at the forge with nothing waiting');
+  closeAllNow();
+});
 test('a new companion panel keeps its sheet look and a ✕ (it used to lose them)', () => {
   closeAllNow(); const id = Object.keys(d().heroes)[1]; U._showJoin(id);
   ok($('joinBody').classList.contains('sheet'), 'join panel lost its sheet class');

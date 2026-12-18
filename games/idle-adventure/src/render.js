@@ -1,10 +1,14 @@
 /* 모닥불 원정대 — the battle scene. One still side view: the camera never moves, zooms or shakes.
- * Characters bob gently, step forward to strike, flash when hit, and numbers float up. Drawn with plain canvas shapes. */
+ * 2.3: the party walks in, fighters run up and strike, arrows and spells fly, foes reel back and burst into coins,
+ * bosses land with a name plate and a big health bar, and signature skills slide a small banner across the top.
+ * Drawn with plain canvas shapes. Reduced motion keeps every fact on screen and drops the movement. */
 (function (root) {
   'use strict';
   var D = root.IAD, L = root.IAL;
   var W = 360, H = 210, GY = 158;
+  var FIT = {}; (D.OUTFITS || []).forEach(function (o) { FIT[o.id] = o; });
   var cv = null, cx = null, bg = {}, fx = [], anim = { h: {}, f: {} }, lastB = null, lastWave = -1, clock = 0, chest = null, banner = null, reduce = false;
+  var later = [], intro = null, cutin = null, enterT = 0, coinFly = [];
 
   function init(canvas) {
     cv = canvas; if (!cv || !cv.getContext) return;
@@ -31,7 +35,23 @@
   function ease(k) { return 1 - Math.pow(1 - k, 3); }
 
   // ---------------------------------------------------------------- background, drawn once per region
-  function background(reg) {
+  // a region at night (opened by trips home): the day picture under a deep blue sky with stars, a moon and warm lights
+  function background(reg, night) {
+    if (!night) return dayBg(reg);
+    var key = reg.id + ':night'; if (bg[key]) return bg[key];
+    var day = dayBg(reg); if (!day) return null;
+    var c = root.document.createElement('canvas'); if (!c.getContext) return day;
+    c.width = day.width; c.height = day.height; var g = c.getContext('2d'); if (!g) return day;
+    var dpr = c.width / W; g.drawImage(day, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, 'rgba(14,16,48,0.78)'); sky.addColorStop(0.75, 'rgba(30,30,80,0.5)'); sky.addColorStop(1, 'rgba(20,18,40,0.45)');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    var r = mulberry(reg.id.length * 131 + 7);
+    for (var i = 0; i < 55; i++) { g.fillStyle = 'rgba(255,252,230,' + (0.35 + r() * 0.6) + ')'; g.fillRect(r() * W, r() * (GY - 50), 1.5, 1.5); }
+    circle(g, 58, 34, 13, '#f8f0cf'); circle(g, 52, 30, 11, 'rgba(14,16,48,0.85)');
+    for (i = 0; i < 14; i++) circle(g, r() * W, GY - 30 - r() * 70, 1.8, 'rgba(255,226,140,' + (0.35 + r() * 0.5) + ')');
+    bg[key] = c; return c;
+  }
+  function dayBg(reg) {
     if (bg[reg.id]) return bg[reg.id];
     var c = root.document.createElement('canvas'); if (!c.getContext) return null;
     var dpr = Math.min(3, root.devicePixelRatio || 1); c.width = W * dpr; c.height = H * dpr;
@@ -66,19 +86,29 @@
   }
 
   // ---------------------------------------------------------------- characters
-  function drawHero(g, h, x, y, a, s) {
-    var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1], sz = s * (H0.size || 1);
+  var TIERC = ['#9aa0a6', '#5fae5a', '#4b8bd6', '#a35fd0', '#e09a2b', '#ff6f98', '#7fe3ff'];
+  function drawHero(g, h, x, y, a, s, pose) {
+    var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1], sz = s * (H0.size || 1), fit = h.fit ? FIT[h.fit] : null, walk = pose && pose.walk != null && !reduce ? pose.walk : null;
+    if (fit) cloth = fit.c;
     g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(sz, sz);
+    if (pose && pose.lean) g.rotate(pose.lean);
+    // awakening: a warm ring under the feet, brighter with each step; a strong talent adds motes in its tier colour
+    var aw = h.aw | 0;
+    if (aw > 0) { var ap = reduce ? 0.5 : 0.5 + 0.3 * Math.sin(clock * 3 + x * 0.05); g.fillStyle = 'rgba(255,214,110,' + Math.min(0.5, 0.12 + aw * 0.04) * ap * 2 + ')'; g.beginPath(); g.ellipse(0, 1, 15 + Math.min(8, aw), 4.5, 0, 0, Math.PI * 2); g.fill(); }
+    if (h.gift && h.gift.t >= 3 && !reduce) { var tc = TIERC[Math.min(6, h.gift.t)]; for (var mi = 0; mi < 3; mi++) { var ma = clock * 1.6 + mi * 2.1; g.globalAlpha = a * (0.5 + 0.4 * Math.sin(ma * 2)); star(g, Math.cos(ma) * 13, -20 + Math.sin(ma) * 9, 1.6, tc); } g.globalAlpha = a; }
     g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 12, 3.5, 0, 0, Math.PI * 2); g.fill();
-    // legs, body
-    g.fillStyle = shade(cloth, -0.35); g.fillRect(-6, -9, 4, 9); g.fillRect(2, -9, 4, 9);
+    // legs (a little run cycle while moving), body
+    g.fillStyle = shade(cloth, -0.35);
+    if (walk != null) { var l1 = Math.sin(walk) * 3.5, l2 = -l1; g.fillRect(-6 + l1, -9 + Math.max(0, -l1) * 0.5, 4, 9 - Math.max(0, -l1) * 0.5); g.fillRect(2 + l2, -9 + Math.max(0, -l2) * 0.5, 4, 9 - Math.max(0, -l2) * 0.5); }
+    else { g.fillRect(-6, -9, 4, 9); g.fillRect(2, -9, 4, 9); }
     var lv = h.lv || 1, look = root.IA.lookAt(lv);
     if (look >= 3) { g.fillStyle = CAPES[Math.floor(lv / 25) % CAPES.length]; g.beginPath(); g.moveTo(-8, -25); g.lineTo(8, -25); g.lineTo(11, -5 + Math.sin(clock * 3) * (reduce ? 0 : 1)); g.lineTo(-13, -4); g.fill(); }
     roundRect(g, -9, -26, 18, 19, 6, cloth);
     if (look >= 1) { roundRect(g, -9, -27, 18, 5, 2.5, SCARF[Math.floor(lv / 5) % SCARF.length]); g.fillRect(-9, -24, 4, 8); }
     if (look >= 2) star(g, 4, -18, 3, '#ffe08a');
-    // weapon behind/in front by role
-    weapon(g, h.role, cloth);
+    if (fit) { g.fillStyle = fit.trim; g.fillRect(-9, -9, 18, 2); g.fillRect(-1, -26, 2, 17); if (!reduce) { var tw = 0.5 + 0.5 * Math.sin(clock * 3 + x * 0.1); g.globalAlpha = a * tw; star(g, -6, -21, 1.8, fit.trim); star(g, 6, -12, 1.4, fit.trim); g.globalAlpha = a; } }
+    // weapon behind/in front by role; mid-strike it swings
+    if (pose && pose.swing) { g.save(); g.translate(6, -18); g.rotate(pose.swing); g.translate(-6, 18); weapon(g, h.role, cloth); g.restore(); } else weapon(g, h.role, cloth);
     // head
     circle(g, 0, -33, 10, '#f6dcc0');
     g.fillStyle = hair; g.beginPath(); g.arc(0, -35, 10.5, Math.PI * 1.02, Math.PI * 1.98); g.fill();
@@ -128,9 +158,9 @@
   function star(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); }
   function roundRect(g, x, y, w, h, r, c) { g.fillStyle = c; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill(); }
   function eyes(g, x, y, sp, big) { var r = big ? 2.6 : 2; circle(g, x - sp, y, r + 1, '#fff'); circle(g, x + sp, y, r + 1, '#fff'); circle(g, x - sp - 0.8, y, r * 0.7, '#222'); circle(g, x + sp - 0.8, y, r * 0.7, '#222'); }
-  function drawFoe(g, f, x, y, a, flash) {
+  function drawFoe(g, f, x, y, a, flash, sq) {
     var M = D.MOBS[f.mob], c = flash ? '#ffffff' : M.c, s = f.boss ? 1.9 : 1, t = clock;
-    g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s);
+    g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s * (1 + (sq || 0) * 0.12), s * (1 - (sq || 0) * 0.12));
     g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 13, 3.5, 0, 0, Math.PI * 2); g.fill();
     var sh = M.shape;
     if (sh === 'blob') { var sq = 1 + Math.sin(t * 3 + f.slot) * 0.04; g.fillStyle = c; g.beginPath(); g.ellipse(0, -10 * sq, 13 / sq, 10 * sq, 0, 0, Math.PI * 2); g.fill(); circle(g, -4, -15, 3, 'rgba(255,255,255,0.5)'); eyes(g, -3, -11, 4); }
@@ -176,32 +206,65 @@
       default: onFoes('ring');
     }
   }
-  function addFx(o) { fx.push(o); if (fx.length > 80) fx.shift(); }
+  function addFx(o) { fx.push(o); if (fx.length > 120) fx.shift(); }
+  // a hit lands when the blade, arrow or spell arrives, not when the swing starts
+  function defer(sec, fn) { if (!(sec > 0)) fn(); else later.push({ t: sec, fn: fn }); }
+  function foeHit(b, e) {
+    var f = b.F[e.i]; if (!f) return;
+    var p = foeXY(b, f), fa = anim.f[e.i] = anim.f[e.i] || {}; fa.flash = 0.12; fa.kb = e.crit ? 0.28 : 0.2;
+    addFx({ k: 'num', x: p.x + (Math.random() * 10 - 5), y: p.y - (f.boss ? 70 : 44), t: 0, dur: 0.95, text: String(e.v) + (e.crit ? '!' : ''), c: e.crit ? '#ffd54a' : '#ffffff', big: e.crit });
+    var from = b.H[e.from];
+    if (from && !from.ranged) addFx({ k: 'slash', x: p.x - 4, y: p.y - (f.boss ? 30 : 18), t: 0, dur: 0.22, s: (f.boss ? 1.5 : 1) * (e.crit ? 1.35 : 1), c: e.crit ? '#ffe07a' : '#ffffff' });
+    else addFx({ k: 'spark', x: p.x - 2, y: p.y - (f.boss ? 30 : 18), t: 0, dur: 0.3 });
+    if (e.crit) addFx({ k: 'label', x: p.x, y: p.y - (f.boss ? 86 : 60), t: 0, dur: 0.7, text: L.t('r.crit'), c: '#e09a2b' });
+  }
   function onEvents(G, evs) {
     var b = G.b; if (!b) return;
     evs.forEach(function (e) {
       var p;
       if (e.b && e.b !== b) return;
       if (e.k === 'hit') {
-        if (e.side === 'f') { var f = b.F[e.i]; if (!f) return; p = foeXY(b, f); (anim.f[e.i] = anim.f[e.i] || {}).flash = 0.12; addFx({ k: 'num', x: p.x + (Math.random() * 10 - 5), y: p.y - (f.boss ? 70 : 44), t: 0, dur: 0.9, text: String(e.v), c: e.crit ? '#ffd54a' : '#ffffff', big: e.crit }); }
-        else { p = heroPos(e.i); (anim.h[e.i] = anim.h[e.i] || {}).flash = 0.12; addFx({ k: 'num', x: p.x + (Math.random() * 8 - 4), y: p.y - 48, t: 0, dur: 0.9, text: String(e.v), c: '#ff9a8a' }); }
+        if (e.side === 'f') {
+          var fa = e.from != null && anim.h[e.from], wait = fa && fa.hitWait > 0 ? fa.hitWait : 0;
+          defer(wait, function () { foeHit(b, e); });
+        } else {
+          var fa2 = anim.f[e.from], wait2 = fa2 && fa2.hitWait > 0 ? fa2.hitWait : 0;
+          defer(wait2, function () { p = heroPos(e.i); var ha = anim.h[e.i] = anim.h[e.i] || {}; ha.flash = 0.12; ha.kb = 0.2; addFx({ k: 'num', x: p.x + (Math.random() * 8 - 4), y: p.y - 48, t: 0, dur: 0.9, text: String(e.v), c: '#ff9a8a' }); addFx({ k: 'claw', x: p.x + 4, y: p.y - 22, t: 0, dur: 0.28 }); });
+        }
       } else if (e.k === 'heal') { p = heroPos(e.i); addFx({ k: 'num', x: p.x, y: p.y - 50, t: 0, dur: 1, text: '+' + e.v, c: '#9cf0a8' }); addFx({ k: 'glow', x: p.x, y: p.y - 20, t: 0, dur: 0.5, c: 'rgba(160,255,180,' }); }
       else if (e.k === 'act') {
         if (e.side === 'h') {
           var a = anim.h[e.i] = anim.h[e.i] || {};
-          if (e.kind === 'melee') a.lunge = 0.22;
-          else if (e.kind === 'shot' && b.F[e.to]) { var hp = heroPos(e.i), tp = foeXY(b, b.F[e.to]); addFx({ k: 'arrow', x: hp.x + 10, y: hp.y - 20, x2: tp.x, y2: tp.y - 18, t: 0, dur: 0.22 }); a.lunge = 0.12; }
-          else if (e.kind === 'magic') { b.F.forEach(function (f) { if (f.alive) { var q = foeXY(b, f); addFx({ k: 'spark', x: q.x, y: q.y - 18, t: 0, dur: 0.4 }); } }); a.lunge = 0.1; }
-        } else { (anim.f[e.i] = anim.f[e.i] || {}).lunge = 0.22; }
+          var hp = heroPos(e.i), H1 = b.H[e.i];
+          if (e.kind === 'melee' && b.F[e.to]) {
+            var tp0 = foeXY(b, b.F[e.to]), role = H1 && H1.role;
+            if (role === 'warrior' && !reduce) { var dist = Math.max(0, tp0.x - 24 - hp.x), go = 0.12 + dist / 1400; a.dash = { t: 0, dur: go * 2 + 0.12, go: go, dist: dist }; a.hitWait = go; }
+            else { a.lunge = 0.22; a.hitWait = 0.08; }
+            a.swingT = 0.3;
+          } else if (e.kind === 'melee') a.lunge = 0.22;
+          else if (e.kind === 'shot' && b.F[e.to]) { var tp = foeXY(b, b.F[e.to]); addFx({ k: 'arrow', x: hp.x + 10, y: hp.y - 20, x2: tp.x, y2: tp.y - 18, t: 0, dur: 0.22 }); a.lunge = 0.12; a.hitWait = 0.2; a.pull = 0.18; }
+          else if (e.kind === 'magic') { b.F.forEach(function (f) { if (f.alive) { var q = foeXY(b, f); addFx({ k: 'orb', x: hp.x + 10, y: hp.y - 40, x2: q.x, y2: q.y - 18, t: 0, dur: 0.26, c: H1 ? H1.id : null }); } }); a.lunge = 0.1; a.hitWait = 0.24; a.cast = 0.3; }
+          else if (e.kind === 'heal' && b.H[e.to]) { var hq = heroPos(e.to); addFx({ k: 'orb', x: hp.x + 10, y: hp.y - 40, x2: hq.x, y2: hq.y - 24, t: 0, dur: 0.3, heal: 1 }); a.cast = 0.3; }
+        } else { var fa3 = anim.f[e.i] = anim.f[e.i] || {}; fa3.lunge = 0.26; fa3.hitWait = 0.1; }
       } else if (e.k === 'skill') {
         p = heroPos(e.i); var HH = e.id && root.IA.HERO[e.id];
         addFx({ k: 'label', x: p.x, y: p.y - 66, t: 0, dur: 1.2, text: HH && HH.sig ? L.sigName(HH, e.r) : L.skillName(e.role), c: HH ? HH.c[1] : null });
+        if (HH && HH.sig && (!cutin || cutin.t > 0.7)) cutin = { t: 0, dur: 1.1, id: e.id, text: L.sigName(HH, e.r), c: HH.c[1], h: b.H[e.i] };
+        (anim.h[e.i] = anim.h[e.i] || {}).cast = 0.45;
         if (HH && HH.sig) sigFx(b, e, p, HH); else if (e.role === 'healer') b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y - 16, t: 0, dur: 0.6, c: 'rgba(160,255,180,' }); } });
       } else if (e.k === 'slam') { b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y, t: 0, dur: 0.6, c: 'rgba(255,120,100,', flat: 1 }); } }); }
-      else if (e.k === 'kill') { var ff = b.F[e.i]; if (ff) { p = foeXY(b, ff); addFx({ k: 'coin', x: p.x, y: p.y - 20, t: 0, dur: 0.9 }); } (anim.f[e.i] = anim.f[e.i] || {}).die = 0; }
+      else if (e.k === 'kill') {
+        var ff = b.F[e.i], ka = anim.h[e.from] ? anim.h[e.from].hitWait || 0 : 0;
+        defer(ka, function () {
+          if (ff) { p = foeXY(b, ff); for (var pi = 0; pi < 7; pi++) addFx({ k: 'puff', x: p.x, y: p.y - (ff.boss ? 26 : 14), a: pi / 7 * Math.PI * 2, r: ff.boss ? 2 : 1, t: 0, dur: 0.5 });
+            var nC = ff.boss ? 6 : 2; for (var ci = 0; ci < nC; ci++) addFx({ k: 'coinFly', x: p.x + (ci - nC / 2) * 6, y: p.y - 20, t: -ci * 0.05, dur: 0.75 }); }
+          (anim.f[e.i] = anim.f[e.i] || {}).die = 0;
+        });
+      }
       else if (e.k === 'revive') { p = heroPos(e.i); addFx({ k: 'label', x: p.x, y: p.y - 64, t: 0, dur: 1.2, text: L.t('r.revive') }); addFx({ k: 'ring', x: p.x, y: p.y - 18, t: 0, dur: 0.8, c: 'rgba(200,230,255,' }); }
-      else if (e.k === 'floorClear') { if (e.loot && e.loot.length) chest = { t: 0, loot: e.loot }; if (b.bossFloor) banner = { t: 0, dur: 1.6, text: L.t('r.bossDown') }; }
-      else if (e.k === 'wave' && e.boss) { banner = { t: 0, dur: 1.6, text: L.t('r.bossUp') }; }
+      else if (e.k === 'floorClear') { if (e.loot && e.loot.length) chest = { t: 0, loot: e.loot }; if (b.bossFloor) banner = { t: 0, dur: 1.6, text: L.t('r.bossDown') }; b.H.forEach(function (h, i) { if (h.alive) (anim.h[i] = anim.h[i] || {}).hop = 0.5 + i * 0.06; }); }
+      else if (e.k === 'wave' && e.boss) { var bf = null; b.F.forEach(function (x) { if (x.boss) bf = x; }); intro = { t: 0, dur: 2.2, name: bf ? L.nm(D.MOBS[bf.mob]) : '' }; }
+      else if (e.k === 'waveClear') { b.H.forEach(function (h, i) { if (h.alive) (anim.h[i] = anim.h[i] || {}).hop = 0.45 + i * 0.05; }); }
       else if (e.k === 'wipe') { banner = { t: 0, dur: 1.8, text: L.t('r.wipe') }; }
     });
   }
@@ -210,21 +273,41 @@
   function frame(G, dt) {
     if (!cx || !G || !G.b) return;
     var b = G.b, g = cx; clock += dt;
-    if (b !== lastB || b.wave !== lastWave) { if (b !== lastB) { anim.h = {}; chest = null; } anim.f = {}; lastB = b; lastWave = b.wave; }
-    var img = background(b.place.region);
+    if (b !== lastB || b.wave !== lastWave) { if (b !== lastB) { anim.h = {}; chest = null; later = []; enterT = b.wave === 0 ? 0.85 : 0; intro = null; } anim.f = {}; lastB = b; lastWave = b.wave; }
+    for (var li = later.length - 1; li >= 0; li--) { later[li].t -= dt; if (later[li].t <= 0) { var fnL = later[li].fn; later.splice(li, 1); fnL(); } }
+    if (enterT > 0) enterT = Math.max(0, enterT - dt);
+    var night = !!(G.d && root.IA.isNight && b.mode === 'farm' && root.IA.isNight(G.d, b.place));
+    var img = background(b.place.region, night);
     if (img) g.drawImage(img, 0, 0, W, H); else { g.fillStyle = b.place.region.sky[1]; g.fillRect(0, 0, W, H); }
+    if (b.season) seasonLayer(g, b.season, dt);
     // campfire behind the party
     var fl = reduce ? 0 : Math.sin(clock * 9) * 1.5;
     g.fillStyle = '#6b4a2a'; g.fillRect(8, GY - 2, 18, 4); circle(g, 17, GY - 9 - fl * 0.3, 6 + fl * 0.3, 'rgba(255,170,60,0.9)'); circle(g, 17, GY - 11 - fl * 0.5, 3.4, 'rgba(255,236,150,0.95)');
     // heroes
     b.H.forEach(function (h, i) {
-      var a = anim.h[i] || (anim.h[i] = {}), p = heroPos(i), bob = reduce ? 0 : Math.sin(clock * 2.4 + i) * 1.2, dx = 0;
+      var a = anim.h[i] || (anim.h[i] = {}), p = heroPos(i), bob = reduce ? 0 : Math.sin(clock * 2.4 + i) * 1.2, dx = 0, dy = 0, pose = {};
       if (a.lunge > 0) { dx = Math.sin((1 - a.lunge / 0.22) * Math.PI) * 9; a.lunge -= dt; }
+      if (a.hitWait > 0) a.hitWait -= dt;
+      // the run-up: out to the foe, a strike, and back to the line
+      if (a.dash) {
+        var ds = a.dash; ds.t += dt; var gT = ds.go, sT = 0.12;
+        if (ds.t < gT) { dx = ease(ds.t / gT) * ds.dist; pose.walk = ds.t * 30; pose.lean = 0.12; }
+        else if (ds.t < gT + sT) { dx = ds.dist; pose.swing = -1.4 + 2.2 * ((ds.t - gT) / sT); }
+        else if (ds.t < ds.dur) { var bk = (ds.t - gT - sT) / Math.max(0.01, ds.dur - gT - sT); dx = (1 - ease(bk)) * ds.dist; pose.walk = ds.t * 30; dy = -Math.sin(bk * Math.PI) * 4; }
+        else a.dash = null;
+      } else if (a.swingT > 0) { pose.swing = -1.2 + 2 * (1 - a.swingT / 0.3); a.swingT -= dt; }
+      if (a.pull > 0) { pose.lean = -0.08; a.pull -= dt; }
+      if (a.cast > 0) { dy -= Math.sin(a.cast / 0.45 * Math.PI) * 3; a.cast -= dt; }
+      if (a.kb > 0) { dx -= Math.sin(a.kb / 0.2 * Math.PI) * 5; a.kb -= dt; }
+      if (a.hop > 0 && !reduce) { dy -= Math.abs(Math.sin(a.hop / 0.5 * Math.PI * 2)) * 7; a.hop -= dt; }
+      if (enterT > 0) { var ek = enterT / 0.85; dx -= ease(ek) * (110 + i * 18) * (reduce ? 0 : 1); pose.walk = clock * 14 + i; }
+      if (!h.alive) pose = {};
       var alpha = h.alive ? 1 : 0.28;
       if (h.tauntT > 0 && h.alive) { g.strokeStyle = 'rgba(255,170,90,' + (0.45 + (reduce ? 0 : Math.sin(clock * 5) * 0.2)) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x + dx, p.y, 20, 6, 0, 0, Math.PI * 2); g.stroke(); }
       if (h.shieldT > 0) { g.strokeStyle = 'rgba(160,200,255,0.75)'; g.lineWidth = 2; g.beginPath(); g.arc(p.x + dx, p.y - 22, 22, 0, Math.PI * 2); g.stroke(); }
-      drawHero(g, h, p.x + dx, p.y + (h.alive ? bob : 6), alpha, 1);
-      if (a.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + (a.flash / 0.12 * 0.55) + ')'; circle(g, p.x + dx, p.y - 24, 14, null); a.flash -= dt; }
+      if (dx > 4 && pose.walk != null && !reduce && Math.random() < dt * 20) addFx({ k: 'dust', x: p.x + dx - 6, y: p.y, t: 0, dur: 0.4 });
+      drawHero(g, h, p.x + dx, p.y + (h.alive ? bob + dy : 6), alpha, 1, pose);
+      if (a.flash > 0) { g.fillStyle = 'rgba(255,120,110,' + (a.flash / 0.12 * 0.45) + ')'; circle(g, p.x + dx, p.y - 24, 14, null); a.flash -= dt; }
       if (h.alive) hpBar(g, p.x, p.y - 52, 26, h.hp, h.max, h.hp / h.max > 0.35 ? '#6fd17a' : '#f0a24a');
       if (h.alive && h.st) starTag(g, p.x, p.y - 57, h.st);
       if (h.alive) { var cdk = 1 - Math.max(0, h.cd) / h.cdMax; g.fillStyle = 'rgba(255,220,120,0.9)'; g.fillRect(p.x - 13, p.y - 47, 26 * cdk, 1.6); }
@@ -241,12 +324,17 @@
     b.F.forEach(function (f, i) {
       var a = anim.f[i] || (anim.f[i] = {}), p = foeXY(b, f), dx = 0, al = p.a == null ? 1 : p.a;
       if (!f.alive) { a.die = (a.die || 0) + dt; al = Math.max(0, 1 - a.die / 0.5); if (al <= 0) return; }
-      if (a.lunge > 0) { dx = -Math.sin((1 - a.lunge / 0.22) * Math.PI) * 9; a.lunge -= dt; }
-      drawFoe(g, f, p.x + dx, p.y + (f.alive ? 0 : a.die * 10), al, a.flash > 0);
+      if (a.lunge > 0) { dx = -Math.sin((1 - a.lunge / 0.26) * Math.PI) * 15; a.lunge -= dt; }
+      if (a.hitWait > 0) a.hitWait -= dt;
+      var sq = 0, dyF = 0;
+      if (a.kb > 0) { var kq = a.kb / 0.28; dx += Math.sin(kq * Math.PI) * 7; sq = reduce ? 0 : kq; a.kb -= dt; }
+      if (f.boss && intro && intro.t < 0.7 && !reduce) { var iq = intro.t / 0.7; dyF = -(1 - iq * iq) * 140; al = Math.min(al, 0.3 + iq); }
+      if (f.boss && intro && !intro.landed && intro.t >= 0.7) { intro.landed = true; addFx({ k: 'ring', x: p.x, y: p.y - 6, t: 0, dur: 0.7, c: 'rgba(230,210,180,', flat: 1, s: 2.2 }); for (var dj = 0; dj < 8; dj++) addFx({ k: 'puff', x: p.x, y: p.y - 4, a: Math.PI + dj / 7 * Math.PI, r: 1.6, t: 0, dur: 0.6 }); }
+      drawFoe(g, f, p.x + dx, p.y + dyF + (f.alive ? 0 : a.die * 10), al, a.flash > 0, sq);
       if (a.flash > 0) a.flash -= dt;
       if (f.alive && f.markT > 0) { g.fillStyle = 'rgba(255,140,200,' + (0.18 + (reduce ? 0 : Math.sin(clock * 4) * 0.08)) + ')'; circle(g, p.x, p.y - 18 * (f.boss ? 1.9 : 1), f.boss ? 30 : 17, null); }
       if (f.alive && f.stunT > 0) { g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e8f0ff'; g.fillText('z z', p.x + (reduce ? 0 : Math.sin(clock * 3) * 3), p.y - (f.boss ? 92 : 58)); }
-      if (f.alive && al > 0.6) hpBar(g, p.x, p.y - (f.boss ? 84 : 52), f.boss ? 60 : 26, f.hp, f.max, f.boss ? '#e0645a' : '#e88a6a');
+      if (f.alive && al > 0.6 && !f.boss) hpBar(g, p.x, p.y - 52, 26, f.hp, f.max, '#e88a6a');
     });
     // chest
     if (chest && (b.phase === 'chest' || chest.t < 1.4)) {
@@ -257,7 +345,7 @@
     // effects
     for (var j = fx.length - 1; j >= 0; j--) {
       var e = fx[j]; e.t += dt; var q = e.t / e.dur; if (q >= 1) { fx.splice(j, 1); continue; }
-      if (e.k === 'num') { g.globalAlpha = 1 - q * q; g.font = (e.big ? 'bold 15px ' : 'bold 12px ') + 'sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.strokeText(e.text, e.x, e.y - q * 18); g.fillStyle = e.c; g.fillText(e.text, e.x, e.y - q * 18); g.globalAlpha = 1; }
+      if (e.k === 'num') { var pop = reduce ? 1 : q < 0.12 ? 1.5 - q / 0.12 * 0.5 : 1; g.globalAlpha = 1 - q * q; g.font = 'bold ' + Math.round((e.big ? 16 : 12) * pop) + 'px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.strokeText(e.text, e.x, e.y - q * 18); g.fillStyle = e.c; g.fillText(e.text, e.x, e.y - q * 18); g.globalAlpha = 1; }
       else if (e.k === 'arrow') { var ax = e.x + (e.x2 - e.x) * q, ay = e.y + (e.y2 - e.y) * q - Math.sin(q * Math.PI) * 8; g.strokeStyle = '#f7ecd4'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax - 7, ay); g.lineTo(ax + 2, ay); g.stroke(); }
       else if (e.k === 'spark') { g.globalAlpha = 1 - q; star(g, e.x, e.y, 5 + q * 6, '#ffcf7a'); g.globalAlpha = 1; }
       else if (e.k === 'ring') { var rs = e.s || 1; g.strokeStyle = e.c + (1 - q) * 0.8 + ')'; g.lineWidth = 2.5; g.beginPath(); if (e.flat) g.ellipse(e.x, e.y + 14, (10 + q * 16) * rs, (3 + q * 5) * rs, 0, 0, Math.PI * 2); else g.arc(e.x, e.y, (8 + q * 16) * rs, 0, Math.PI * 2); g.stroke(); }
@@ -267,13 +355,70 @@
       else if (e.k === 'fall') { var fy = e.y - (1 - q) * 46; g.globalAlpha = Math.min(1, (1 - q) * 3); if (e.star) star(g, e.x + (1 - q) * 14, fy, 5 * (e.s || 1), '#ffe08a'); else { g.strokeStyle = e.c + '1)'; g.lineWidth = 2; g.beginPath(); g.moveTo(e.x + (1 - q) * 10, fy - 8); g.lineTo(e.x + (1 - q) * 10 - 3, fy); g.stroke(); } g.globalAlpha = 1; }
       else if (e.k === 'wave') { var ws = e.s || 1; g.strokeStyle = e.c + (1 - q) * 0.9 + ')'; g.lineWidth = 2.5; g.beginPath(); for (var wi = -14; wi <= 14; wi += 2) { var wx = e.x + wi * ws, wy = e.y + 10 - q * 8 + Math.sin(wi * 0.5 + q * 6) * 3; if (wi === -14) g.moveTo(wx, wy); else g.lineTo(wx, wy); } g.stroke(); }
       else if (e.k === 'glow') { g.fillStyle = e.c + (1 - q) * 0.35 + ')'; circle(g, e.x, e.y, 16, null); }
+      else if (e.k === 'slash') { if (q < 0) continue; var sr = 16 * (e.s || 1); g.strokeStyle = e.c; g.globalAlpha = 1 - q; g.lineWidth = 3.5 * (1 - q) + 1; g.beginPath(); g.arc(e.x - 6, e.y + 4, sr, -1.6 + q * 1.2, -0.2 + q * 1.2); g.stroke(); g.globalAlpha = 1; }
+      else if (e.k === 'claw') { g.strokeStyle = 'rgba(255,120,110,' + (1 - q) + ')'; g.lineWidth = 2; for (var cl = -1; cl <= 1; cl++) { g.beginPath(); g.moveTo(e.x + 6 + cl * 4, e.y - 8); g.lineTo(e.x - 4 + cl * 4, e.y + 6); g.stroke(); } }
+      else if (e.k === 'orb') { var ox = e.x + (e.x2 - e.x) * q, oy = e.y + (e.y2 - e.y) * q - Math.sin(q * Math.PI) * 12; var oc = e.heal ? '#9cf0a8' : '#ffcf7a'; g.globalAlpha = 0.35; circle(g, ox - (e.x2 - e.x) * 0.06, oy - (e.y2 - e.y) * 0.06, 3, oc); g.globalAlpha = 1; circle(g, ox, oy, 4, oc); circle(g, ox, oy, 1.8, '#ffffff'); if (q > 0.9 && !e.done) { e.done = 1; addFx({ k: e.heal ? 'glow' : 'spark', x: e.x2, y: e.y2, t: 0, dur: 0.35, c: 'rgba(160,255,180,' }); } }
+      else if (e.k === 'puff') { var pr = (6 + q * 16) * (e.r || 1); g.globalAlpha = (1 - q) * 0.7; circle(g, e.x + Math.cos(e.a) * pr, e.y + Math.sin(e.a) * pr * 0.6, (3.5 - q * 2) * (e.r || 1), '#f4ece0'); g.globalAlpha = 1; }
+      else if (e.k === 'dust') { g.globalAlpha = (1 - q) * 0.5; circle(g, e.x - q * 6, e.y - 2 - q * 4, 2 + q * 2, '#e8dcc8'); g.globalAlpha = 1; }
+      else if (e.k === 'coinFly') { if (q < 0) continue; var cq = ease(q), fx0 = e.x + (24 - e.x) * cq, fy0 = e.y + (14 - e.y) * cq - Math.sin(q * Math.PI) * 30; g.globalAlpha = q > 0.85 ? (1 - q) / 0.15 : 1; circle(g, fx0, fy0, 3.6, '#ffd54a'); circle(g, fx0 - 1, fy0 - 1, 1.4, '#fff4c0'); g.globalAlpha = 1; }
       else if (e.k === 'coin') { g.globalAlpha = 1 - q; circle(g, e.x, e.y - q * 22, 4, '#ffd54a'); circle(g, e.x - 1, e.y - q * 22 - 1, 1.6, '#fff4c0'); g.globalAlpha = 1; }
       else if (e.k === 'label') { g.globalAlpha = Math.min(1, (1 - q) * 3); g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = e.c ? shade(e.c, -0.55) : 'rgba(0,0,0,0.45)'; g.strokeText(e.text, e.x, e.y - q * 6); g.fillStyle = '#ffe9a8'; g.fillText(e.text, e.x, e.y - q * 6); g.globalAlpha = 1; }
     }
+    overlays(g, b, dt);
     if (banner) {
       banner.t += dt; var bq = banner.t / banner.dur;
       if (bq >= 1) banner = null;
       else { g.globalAlpha = Math.min(1, (1 - bq) * 3, bq * 6); roundRect(g, 80, 18, 200, 28, 14, 'rgba(30,26,40,0.6)'); g.fillStyle = '#fff4d8'; g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; g.fillText(banner.text, 180, 37); g.globalAlpha = 1; }
+    }
+  }
+  // over the scene: wave pips, the boss's own health bar, the boss's arrival, and a skill banner
+  function overlays(g, b, dt) {
+    if (b.waves > 1) for (var w = 0; w < b.waves; w++) { var px = W - 14 - (b.waves - 1 - w) * 11; g.fillStyle = w < b.wave ? 'rgba(255,220,140,0.95)' : w === b.wave ? '#ffffff' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(px, 10, w === b.wave ? 3.6 : 3, 0, Math.PI * 2); g.fill(); }
+    var boss = null; b.F.forEach(function (f) { if (f.boss && f.alive) boss = f; });
+    if (intro) {
+      intro.t += dt; var iq = intro.t / intro.dur;
+      if (iq >= 1) intro = null;
+      else {
+        var dim = Math.min(1, intro.t / 0.25, (1 - iq) * 3) * 0.32; g.fillStyle = 'rgba(16,10,24,' + dim + ')'; g.fillRect(0, 0, W, H);
+        var sl = reduce ? 0 : Math.max(0, 1 - intro.t / 0.35) * 160, al = Math.min(1, (1 - iq) * 4);
+        g.globalAlpha = al; roundRect(g, 96 + sl, 58, 168, 34, 10, 'rgba(120,34,40,0.88)'); roundRect(g, 96 + sl, 58, 168, 4, 2, '#ffd54a');
+        g.textAlign = 'center'; g.fillStyle = '#ffd9a0'; g.font = 'bold 10px sans-serif'; g.fillText(L.t('r.boss'), 180 + sl, 72); g.fillStyle = '#fff4e0'; g.font = 'bold 14px sans-serif'; g.fillText(intro.name, 180 + sl, 87); g.globalAlpha = 1;
+      }
+    }
+    if (boss) {
+      var bw = 200, bx = (W - bw) / 2, by = 18, k = Math.max(0, boss.hp / boss.max);
+      roundRect(g, bx - 2, by - 2, bw + 4, 11, 5, 'rgba(30,18,24,0.7)'); if (k > 0) roundRect(g, bx, by, Math.max(3, bw * k), 7, 4, '#e0645a'); roundRect(g, bx, by, Math.max(3, bw * k), 2.5, 2, 'rgba(255,255,255,0.35)');
+      g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.lineWidth = 2.5; g.strokeStyle = 'rgba(30,18,12,0.8)'; var bn = L.nm(D.MOBS[boss.mob]); g.strokeText(bn, W / 2, by + 19); g.fillStyle = '#ffe9c8'; g.fillText(bn, W / 2, by + 19);
+    }
+    if (cutin) {
+      cutin.t += dt; var cq = cutin.t / cutin.dur;
+      if (cq >= 1) cutin = null;
+      else {
+        var cy0 = boss ? 44 : 22, sx = reduce ? 0 : cq < 0.18 ? (1 - cq / 0.18) * -220 : cq > 0.82 ? (cq - 0.82) / 0.18 * 220 : 0;
+        g.save(); g.globalAlpha = reduce ? Math.min(1, (1 - cq) * 4) : 1; g.translate(sx, 0);
+        g.fillStyle = rgbaOf(cutin.c) + '0.85)'; g.beginPath(); g.moveTo(0, cy0); g.lineTo(170, cy0); g.lineTo(156, cy0 + 26); g.lineTo(0, cy0 + 26); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(0, cy0, 170, 2);
+        g.save(); g.beginPath(); g.rect(0, cy0, 44, 26); g.clip(); drawHero(g, cutin.h || { id: cutin.id, role: root.IA.HERO[cutin.id].role, lv: 1 }, 24, cy0 + 56, 1, 1.1); g.restore();
+        g.font = 'bold 13px sans-serif'; g.textAlign = 'left'; g.lineWidth = 3; g.strokeStyle = shade(cutin.c, -0.55); g.strokeText(cutin.text, 48, cy0 + 18); g.fillStyle = '#fff6dc'; g.fillText(cutin.text, 48, cy0 + 18);
+        g.restore();
+      }
+    }
+  }
+  // the season's region: a soft tint and slow drifting petals, sun motes, leaves or snow (none when motion is reduced)
+  var sfx = [], lookKind = null;
+  function setSeasonLook(kind) { lookKind = D.SEASONS && D.SEASONS[kind] ? kind : null; }
+  function seasonLayer(g, se, dt) {
+    var kind = lookKind || se.kind, def = D.SEASONS[kind]; if (!def) return;
+    g.fillStyle = def.tint; g.fillRect(0, 0, W, GY);
+    if (reduce) return;
+    if (sfx.length < 18 && Math.random() < dt * 5) sfx.push({ x: Math.random() * W, y: -6, t: 0, v: 14 + Math.random() * 14, w: Math.random() * 6 });
+    for (var i = sfx.length - 1; i >= 0; i--) {
+      var p = sfx[i]; p.t += dt; p.y += p.v * dt; var px = p.x + Math.sin(p.t * 1.6 + p.w) * 10;
+      if (p.y > GY + 6) { sfx.splice(i, 1); continue; }
+      if (def.fx === 'snow') circle(g, px, p.y, 1.8, 'rgba(255,255,255,0.85)');
+      else if (def.fx === 'petal') { g.fillStyle = 'rgba(255,180,205,0.85)'; g.beginPath(); g.ellipse(px, p.y, 2.6, 1.4, p.t * 2, 0, Math.PI * 2); g.fill(); }
+      else if (def.fx === 'leaf') { g.fillStyle = 'rgba(226,120,50,0.85)'; g.beginPath(); g.ellipse(px, p.y, 3, 1.6, p.t * 3, 0, Math.PI * 2); g.fill(); }
+      else { g.globalAlpha = 0.5 + 0.4 * Math.sin(p.t * 4); circle(g, px, p.y * 0.6, 1.4, '#fff3b0'); g.globalAlpha = 1; }
     }
   }
   // the title screen: the party sits around a big campfire under the night sky, sparks drifting up
@@ -303,7 +448,7 @@
       g.restore();
     });
   }
-  function reset() { fx = []; anim = { h: {}, f: {} }; lastB = null; chest = null; banner = null; }
+  function reset() { fx = []; sfx = []; anim = { h: {}, f: {} }; lastB = null; chest = null; banner = null; later = []; intro = null; cutin = null; enterT = 0; }
 
-  root.IAR = { title: title, init: init, resize: resize, frame: frame, onEvents: onEvents, reset: reset, setReduce: setReduce, drawHero: drawHero, drawFoe: drawFoe, W: W, H: H };
+  root.IAR = { peek: function () { return { intro: !!intro, cutin: !!cutin, kinds: fx.map(function (e) { return e.k; }), dash: Object.keys(anim.h).some(function (k) { return !!anim.h[k].dash; }) }; }, title: title, init: init, resize: resize, frame: frame, onEvents: onEvents, reset: reset, setReduce: setReduce, setSeasonLook: setSeasonLook, drawHero: drawHero, drawFoe: drawFoe, W: W, H: H };
 })(this);

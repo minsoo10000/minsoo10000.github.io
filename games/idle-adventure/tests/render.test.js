@@ -47,5 +47,35 @@ for (let g = 0; g < HEROES.length; g += 4) {
     if (calls < frames * 20) throw new Error('scene barely drew');
   });
 }
+test('2.3: a boss floor plays like a game: run-ups, slashes, spells, coins, the boss landing and skill banners', () => {
+  ['warrior', 'mage'].forEach(() => {});
+  [false, true].forEach(calm => {
+    IAR.setReduce(calm); IAR.reset();
+    const d = IAS.migrate(null); d.tut = true; const ids = ['bori', 'doto', 'saebyeok', 'morae', 'noeul'];
+    ids.forEach((id, i) => { d.heroes[id] = { lv: 22, st: 9, g: { w: null, a: null, c: null } }; if (!d.order.includes(id)) d.order.push(id); });
+    d.awake = { bori: 3, doto: 12 }; d.gift = { bori: { k: 'blade', t: 5 }, doto: { k: 'keen', t: 9 }, saebyeok: { k: 'spark', t: 3 } };
+    d.party = ids.slice(0, 4); d.best = d.runBest = 30; d.cur = 10; d.auto = false; d.started = true;
+    const G = IA.session(d); const seen = new Set(); let intro = false, cut = false, dash = false, skills = 0;
+    for (let i = 0; i < 2400; i++) { IA.step(G, 0.033); const ev = G.ev; G.ev = []; if (G.log) G.log.length = 0; if (ev.some(e => e.k === 'skill')) skills++; IAR.onEvents(G, ev); IAR.frame(G, 0.033);
+      const pk = IAR.peek(); pk.kinds.forEach(k => seen.add(k)); intro = intro || pk.intro; cut = cut || pk.cutin; dash = dash || pk.dash; }
+    ['slash', 'puff', 'coinFly', 'num'].forEach(k => { if (!seen.has(k)) throw new Error((calm ? 'calm: ' : '') + 'no ' + k + ' in ' + [...seen].join(',')); });
+    if (!intro) throw new Error('no boss arrival'); if (!cut) throw new Error('no skill banner, skills ' + skills + ' floor ' + G.b.n + ' wipes ' + d.wipes + ' clears ' + d.clears);
+    if (!calm && !dash) throw new Error('warriors never ran up'); if (calm && dash) throw new Error('calm mode should not run');
+    if (!seen.has('orb') && !seen.has('arrow')) throw new Error('nothing flew');
+  });
+  IAR.setReduce(false); IAR.reset();
+});
+test('2.2: a night region, the season region with its guests, and outfits draw cleanly', () => {
+  const d = IAS.migrate(null); d.tut = true; d.returns = 10; ['bori', 'doto'].forEach(id => { d.heroes[id].lv = 3000; });
+  win.IAD.OUTFITS.forEach((o, i) => { const h = HEROES[i % HEROES.length]; IAR.drawHero(ctx(), { id: h.id, role: h.role, lv: 60, fit: o.id }, 54, 98, 1, 1.55); });
+  d.fit = { bori: 'aurora', doto: 'dawn' }; d.best = d.runBest = 100;
+  const se = IA.seasonAt(Date.now()); d.cur = IA.seasonStage(se);
+  ['spring', 'summer', 'autumn', 'winter', null].forEach(k => {
+    IAR.setSeasonLook(k); d.cur = IA.seasonStage(se); const G = IA.session(d); if (!G.b.season) throw new Error('not in season ' + JSON.stringify([se.oi, d.cur, G.b.n, G.b.mode, G.b.place.oi]));
+    for (let i = 0; i < 120; i++) { IA.step(G, 0.1); const ev = G.ev; G.ev = []; IAR.onEvents(G, ev); IAR.frame(G, 0.1); }
+  });
+  d.cur = 5; const G2 = IA.session(d); if (!IA.isNight(d, G2.b.place)) throw new Error('not night'); for (let i = 0; i < 60; i++) { IA.step(G2, 0.1); IAR.frame(G2, 0.1); }
+  IAR.reset();
+});
 test('calm mode draws too', () => { IAR.setReduce(true); const d = IAS.migrate(null); d.tut = true; const G = IA.session(d); for (let i = 0; i < 300; i++) { IA.step(G, 0.1); const ev = G.ev; G.ev = []; IAR.onEvents(G, ev); IAR.frame(G, 0.1); } IAR.setReduce(false); });
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

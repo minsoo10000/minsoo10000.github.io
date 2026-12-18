@@ -8,7 +8,7 @@
   'use strict';
   var D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.IAD;
   var KEY = 'idle-adventure:v1';
-  var SCHEMA = 2;
+  var SCHEMA = 4;
   var APP = 'idle-adventure';
   var BACKUP_FORMAT = 1;
 
@@ -20,7 +20,9 @@
       inv: [], itemN: 0, rare: -1, found: 0,
       best: 0, runBest: 0, star: 0, topStar: 0, returns: 0, started: false, cur: 1, auto: true, att: 0, clears: 0, wipes: 0, bosses: 0, kills: 0, maxLv: 1, away: 0,
       rk: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], mobs: {}, camp: {}, ach: {}, daily: {}, dailies: 0,
-      tutor: false, tutorOn: true, autoSell: true, sound: true, speed: 1, reduce: false, tut: false, seen: {}
+      tutor: false, tutorOn: true, autoSell: true, sound: true, speed: 1, reduce: false, tut: false, seen: {},
+      badges: {}, fit: {}, bond: {}, bondSeen: {}, topLog: [], nightOn: true, persist: false, weekSeen: 0,
+      copies: {}, awake: {}, gift: {}, giftWait: null, synthN: 0, bestGift: -1, copyN: 0
     };
   }
   var MIGRATIONS = {     // MIGRATIONS[n] turns a schema-n object into schema n+1
@@ -29,9 +31,20 @@
       d.runBest = typeof d.best === 'number' ? d.best : 0;
       d.star = 0; d.returns = 0; d.started = true;
       d.schema = 2; return d;
-    }
+    },
+    // 2 -> 3: region bosses became walls and starlight became much stronger. A player already deep in the map gets
+    // enough starlight that the place they stand stays as hard as it was (a little easier, in fact).
+    2: function (d) {
+      var best = Math.max(0, Math.min(1e5, Math.floor(+d.best || 0))), old = 1 + 0.04 * Math.max(0, +d.star || 0);
+      var ratio = best > 0 ? (92 / 294) * Math.pow(1.1334 / 1.112, best - 1) * Math.pow(5.5, Math.floor(best / 10)) : 1;
+      var want = old * Math.max(1, ratio);
+      var ns = Math.max(+d.star || 0, (want - 1) / 0.25); d.star = isFinite(ns) ? Math.min(1e300, ns) : 1e300;
+      d.schema = 3; return d;
+    },
+    // 3 -> 4: synthesis (memory copies, awakening, talents). New fields only, filled in below.
+    3: function (d) { d.schema = 4; return d; }
   };
-  var NUMS = ['created', 'lastSeen', 'gold', 'embers', 'itemN', 'found', 'best', 'runBest', 'star', 'returns', 'topStar', 'cur', 'att', 'clears', 'wipes', 'bosses', 'kills', 'maxLv', 'away', 'dailies'];
+  var NUMS = ['created', 'lastSeen', 'gold', 'embers', 'itemN', 'found', 'best', 'runBest', 'star', 'returns', 'topStar', 'cur', 'att', 'clears', 'wipes', 'bosses', 'kills', 'maxLv', 'away', 'dailies', 'weekSeen', 'synthN', 'bestGift', 'copyN'];
   // a number that is not a finite number becomes the default; huge values stop at 1e300
   function num(v, def) { v = +v; return v === v && Math.abs(v) !== Infinity ? Math.max(-1e300, Math.min(1e300, v)) : def; }
 
@@ -82,6 +95,18 @@
     d.cur = Math.max(1, Math.min(d.runBest + 1, Math.floor(d.cur) || 1));
     d.gold = Math.max(0, d.gold); d.embers = Math.max(0, d.embers);
     d.speed = d.speed === 2 ? 2 : 1;
+    // 2.2: outfits only for known companions and outfits, bonds as plain counts, badges and the top-star log kept small
+    Object.keys(d.fit).forEach(function (id) { if (!known[id] || !D.OUTFITS.some(function (o) { return o.id === d.fit[id]; })) delete d.fit[id]; });
+    Object.keys(d.bond).forEach(function (id) { if (!known[id]) delete d.bond[id]; else d.bond[id] = Math.max(0, num(d.bond[id], 0)); });
+    Object.keys(d.bondSeen).forEach(function (id) { if (!known[id]) delete d.bondSeen[id]; else d.bondSeen[id] = Math.max(0, Math.min(1e6, Math.floor(num(d.bondSeen[id], 0)))); });
+    Object.keys(d.badges).forEach(function (k) { if (!/^\d{4}-(spring|summer|autumn|winter)$/.test(k) || !isObj(d.badges[k])) delete d.badges[k]; });
+    d.topLog = d.topLog.filter(function (x) { return isObj(x) && isFinite(x.st) && isFinite(x.day); }).slice(-200);
+    d.nightOn = d.nightOn !== false; d.persist = !!d.persist;
+    // 2.3: copies and awakening as whole counts for known companions, talents only of known kinds
+    ['copies', 'awake'].forEach(function (f) { Object.keys(d[f]).forEach(function (id) { if (!known[id]) delete d[f][id]; else d[f][id] = Math.max(0, Math.min(1e300, Math.floor(num(d[f][id], 0)))); }); });
+    Object.keys(d.gift).forEach(function (id) { var g = d.gift[id]; if (!known[id] || !isObj(g) || !D.TALENT[g.k]) delete d.gift[id]; else d.gift[id] = { k: g.k, t: Math.max(0, Math.min(1e6, Math.floor(num(g.t, 0)))) }; });
+    var gw = d.giftWait; d.giftWait = isObj(gw) && known[gw.id] && D.TALENT[gw.k] ? { id: gw.id, k: gw.k, t: Math.max(0, Math.min(1e6, Math.floor(num(gw.t, 0)))) } : null;
+    d.synthN = Math.max(0, Math.floor(d.synthN)); d.bestGift = Math.max(-1, Math.floor(d.bestGift)); d.copyN = Math.max(0, d.copyN);
     return d;
   }
 

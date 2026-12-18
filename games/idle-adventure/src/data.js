@@ -256,7 +256,93 @@
     { id: 'st1000', name: '은하수', en: 'Milky Way', desc: '별빛 1,000개 모으기', descEn: 'Gather 1,000 starlight', stat: 'star', need: 1000, e: 16 }
   ];
 
-  var api = { ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
+
+  // ---------------------------------------------------------------- 2.2: the weekly rule, seasons, night, outfits, bonds
+  // One rule a week, picked from the date alone (weeks start on Monday). m: same keys as the daily rules, plus
+  // chest (more chests), star (more starlight from going home), bossHp, away (hours of full-speed time away), bond.
+  var WEEKLY = [
+    { id: 'gold',  name: '황금 주간', en: 'Golden Week', desc: '금화 +30%', descEn: '+30% gold', m: { gold: 0.3 } },
+    { id: 'chest', name: '보물 주간', en: 'Treasure Week', desc: '상자가 두 배로 자주 나와요', descEn: 'Chests show up twice as often', m: { chest: 1 } },
+    { id: 'breeze', name: '산들바람 주간', en: 'Breezy Week', desc: '모두 20% 빠르게', descEn: 'Everyone moves 20% faster', m: { swift: 0.2 } },
+    { id: 'star',  name: '별빛 주간', en: 'Starlight Week', desc: '귀환하면 별빛 +30%', descEn: '+30% starlight from going home', m: { star: 0.3 } },
+    { id: 'hunt',  name: '거인 사냥 주간', en: 'Giant Hunt Week', desc: '보스 체력 -25%', descEn: 'Bosses have 25% less health', m: { bossHp: -0.25 } },
+    { id: 'ember', name: '모닥불 주간', en: 'Campfire Week', desc: '쉬는 동안 전속력 시간 +4시간', descEn: '+4 hours of full-speed time away', m: { away: 4 } },
+    { id: 'spark', name: '불꽃 주간', en: 'Spark Week', desc: '기술 피해 +30%', descEn: '+30% skill damage', m: { skillDmg: 0.3 } },
+    { id: 'bond',  name: '우정 주간', en: 'Friendship Week', desc: '인연이 두 배로 쌓여요', descEn: 'Bonds grow twice as fast', m: { bond: 1 } }
+  ];
+  // Seasons follow the calendar: winter is Dec-Feb, spring Mar-May, summer Jun-Aug, autumn Sep-Nov. Each season one
+  // region (picked from the date) gets seasonal guests and a seasonal boss; beating that boss in season gives a badge.
+  var SEASONS = {
+    spring: { name: '봄', en: 'Spring', c: '#f4a6c0', tint: 'rgba(255,190,210,0.22)', fx: 'petal', mob: 'petal', boss: 'deer' },
+    summer: { name: '여름', en: 'Summer', c: '#6fc7e0', tint: 'rgba(255,230,140,0.18)', fx: 'sun', mob: 'melon', boss: 'shower' },
+    autumn: { name: '가을', en: 'Autumn', c: '#e08a3a', tint: 'rgba(230,140,60,0.22)', fx: 'leaf', mob: 'squirrel', boss: 'maple' },
+    winter: { name: '겨울', en: 'Winter', c: '#a8c8f0', tint: 'rgba(220,235,255,0.3)', fx: 'snow', mob: 'snowkid', boss: 'owlking' }
+  };
+  var SEASON_MOBS = {
+    petal:    { name: '꽃잎 정령', en: 'Petal Sprite', shape: 'blob', c: '#f6b8cc', hp: 0.9, atk: 1.0, spd: 1.5, season: 1 },
+    deer:     { name: '벚꽃 사슴', en: 'Blossom Stag', shape: 'beast', c: '#f2c4d4', hp: 1.0, atk: 1.0, spd: 1.9, boss: true, season: 1 },
+    melon:    { name: '수박 게', en: 'Melon Crab', shape: 'crab', c: '#6fbf5a', hp: 1.1, atk: 0.9, spd: 1.6, season: 1 },
+    shower:   { name: '소나기 구름', en: 'Rain Shower', shape: 'blob', c: '#9fb4d0', hp: 1.0, atk: 1.0, spd: 1.9, boss: true, season: 1 },
+    squirrel: { name: '도토리 다람쥐', en: 'Acorn Squirrel', shape: 'beast', c: '#b07a4a', hp: 0.9, atk: 1.1, spd: 1.2, season: 1 },
+    maple:    { name: '단풍 허수아비', en: 'Maple Scarecrow', shape: 'biped', c: '#d9653a', hp: 1.0, atk: 1.0, spd: 1.8, boss: true, season: 1 },
+    snowkid:  { name: '눈사람 꼬마', en: 'Snow Kid', shape: 'blob', c: '#f4f8fc', hp: 1.1, atk: 0.9, spd: 1.6, season: 1 },
+    owlking:  { name: '겨울 부엉이', en: 'Winter Owl', shape: 'flyer', c: '#c8d4e8', hp: 1.0, atk: 1.0, spd: 1.9, boss: true, season: 1 }
+  };
+  for (var smk in SEASON_MOBS) MOBS[smk] = SEASON_MOBS[smk];
+  // Starlight-only outfits: each opens after this many trips home, and any companion can wear any opened outfit.
+  var OUTFITS = [
+    { id: 'star',   name: '별빛 망토', en: 'Starlight Cloak', need: 2, c: '#3a4290', trim: '#ffe08a' },
+    { id: 'moon',   name: '달빛 옷',   en: 'Moonlight Coat', need: 4, c: '#d8dcf0', trim: '#9aa8e0' },
+    { id: 'aurora', name: '오로라 옷', en: 'Aurora Coat',    need: 6, c: '#4fc0a8', trim: '#c9a6ff' },
+    { id: 'comet',  name: '혜성 옷',   en: 'Comet Coat',     need: 8, c: '#ff8a5a', trim: '#fff1b8' },
+    { id: 'nebula', name: '성운 옷',   en: 'Nebula Coat',    need: 12, c: '#8a52c8', trim: '#ff9fc8' },
+    { id: 'dawn',   name: '첫새벽 옷', en: 'First Light Coat', need: 20, c: '#ffd6a0', trim: '#ff8fb0' }
+  ];
+  // Bonds: stages cleared together. Each of the first three steps opens a short story; after that the bond keeps
+  // climbing (x3 each step) and each step adds 2% to that companion.
+  var BOND_AT = [30, 300, 3000];
+  var BONDS = {
+    bori: [['보리가 처음으로 먼저 말을 걸었어요. "오늘 길, 내가 앞에 설게."', 'Barley spoke first for once. "I\'ll walk in front today."'], ['보리의 방패 안쪽에는 원정대 모두의 이름이 새겨져 있어요.', 'Inside Barley\'s shield, everyone\'s name is carved.'], ['"지키는 건 무섭지 않아. 너희가 뒤에 있으니까." 보리가 웃었어요.', '"Guarding isn\'t scary. You\'re behind me," Barley smiled.']],
+    doto: [['도토가 모은 도토리 하나를 슬쩍 건넸어요. 제일 반들반들한 걸로요.', 'Acorn slipped you an acorn. The shiniest one.'], ['도토의 주머니에는 지나온 지역마다 하나씩, 도토리가 열 개 넘게 있어요.', 'Acorn keeps one acorn from every region. The pouch is getting full.'], ['"다 모으면 숲을 하나 만들 거야. 우리 원정대 숲." 도토가 말했어요.', '"When I have enough, I\'ll plant a forest. Our company\'s forest," said Acorn.']],
+    saebyeok: [['새벽이 해 뜨는 쪽을 가리켰어요. "저기까지 가 보자."', 'Dawn pointed east. "Let\'s go that far."'], ['새벽은 화살마다 작은 별을 그려 넣어요. 빗나간 적이 없대요.', 'Dawn draws a tiny star on every arrow. None has missed, Dawn says.'], ['아무도 깨지 않은 새벽, 새벽이 모닥불 옆에 담요를 하나 더 덮어 줬어요.', 'Before anyone woke, Dawn laid one more blanket by the fire.']],
+    morae: [['모래가 돗자리 한쪽을 비워 뒀어요. 당신 자리래요.', 'Sandy left a spot on the picnic mat. Yours, Sandy says.'], ['모래의 간식 바구니는 바닥이 없는 것 같아요. 비결은 비밀이래요.', 'Sandy\'s snack basket never seems to run out. The trick is a secret.'], ['"바다에서 주운 조개야. 집에 가면 같이 걸어 두자." 모래가 말했어요.', '"A shell from the sea. Let\'s hang it up at home together," said Sandy.']],
+    sol: [['솔이 새 노래를 지었어요. 가사에 당신 이름이 나와요.', 'Pine wrote a new song. Your name is in it.'], ['솔의 노래는 매번 조금씩 달라요. 오늘은 별길 이야기였어요.', 'Pine\'s song changes every time. Today it was about the Starway.'], ['"끝나지 않는 노래를 부르고 싶어. 우리 여행처럼." 솔이 말했어요.', '"I want a song that never ends. Like our trip," said Pine.']],
+    noeul: [['노을이 해 질 녘 하늘을 한참 바라봤어요. 오늘은 분홍색이래요.', 'Glow watched the evening sky a long time. Pink today, Glow says.'], ['노을은 주문을 외우기 전에 꼭 숨을 한 번 고르고 웃어요.', 'Glow always takes a breath and smiles before a spell.'], ['"하늘 색을 다 모으면 너한테 하나씩 보여 줄게." 노을이 약속했어요.', '"Once I\'ve seen every sky color, I\'ll show you each one," Glow promised.']],
+    pado: [['파도가 반짝이는 단추를 주워 와서 자랑했어요.', 'Wave found a shiny button and showed it off.'], ['파도는 금화를 세다가 늘 하나를 원정대 몫으로 따로 둬요.', 'Counting gold, Wave always sets one coin aside for the company.'], ['"제일 반짝이는 건 결국 이 모닥불이더라." 파도가 말했어요.', '"Turns out the shiniest thing is this campfire," said Wave.']],
+    siru: [['시루가 낮잠에서 깨 하품하며 손을 흔들었어요.', 'Clay woke from a nap, yawned and waved.'], ['시루는 느긋해 보여도 원정대 모두의 발소리를 구별해요.', 'Clay looks lazy, but knows everyone by their footsteps.'], ['"서두르지 않아도 돼. 우린 어차피 끝까지 갈 거니까." 시루가 말했어요.', '"No need to rush. We\'re going all the way anyway," said Clay.']],
+    danbi: [['단비가 다친 곳 없냐고 조용히 물었어요.', 'Rain quietly asked if anyone was hurt.'], ['단비는 비 오는 날을 좋아해요. 다들 천막 안에 모이니까요.', 'Rain likes rainy days. Everyone gathers in the tent.'], ['"너희가 웃으면 나도 비가 그친 것 같아." 단비가 말했어요.', '"When you all laugh, it feels like the rain stopped," said Rain.']],
+    musoe: [['무쇠가 짐수레를 혼자 번쩍 들어 올렸어요. 다들 박수를 쳤어요.', 'Iron lifted the whole cart alone. Everyone clapped.'], ['무쇠의 팔에는 배에서 생긴 밧줄 자국이 남아 있어요.', 'Iron\'s arms still show rope marks from the ship.'], ['"무거운 건 내가 들게. 너흰 가벼운 마음만 들어." 무쇠가 말했어요.', '"I\'ll carry the heavy things. You just carry light hearts," said Iron.']],
+    byeolttong: [['별똥이 소원 하나를 빌어 줬어요. 내용은 비밀이에요.', 'Comet made a wish for you. What it was is a secret.'], ['별똥은 떨어지는 별을 셀 때마다 원정대 이름을 하나씩 붙여요.', 'Comet names each falling star after someone in the company.'], ['"내 소원은 벌써 이뤄졌어. 지금 여기 있잖아." 별똥이 말했어요.', '"My wish already came true. We\'re here, aren\'t we?" said Comet.']],
+    goyo: [['고요가 아무 말 없이 따뜻한 차를 건넸어요.', 'Hush handed you warm tea without a word.'], ['고요가 숨을 한 번 쉬면 바람도 잠시 멈추는 것 같아요.', 'When Hush breathes out, even the wind seems to pause.'], ['"말은 적어도 다 듣고 있어." 고요가 처음으로 길게 말했어요.', '"I don\'t say much, but I hear everything," Hush said, a long sentence for once.']],
+    bandi: [['반디가 어두운 길을 앞장서며 콧노래를 불렀어요.', 'Firefly led down the dark path, humming.'], ['반디는 밤마다 길 위에 작은 빛을 하나씩 남겨 둬요. 돌아올 때 보라고요.', 'Each night Firefly leaves a little light on the path, for the way back.'], ['"어두워도 괜찮아. 내가 빛날 테니까." 반디가 말했어요.', '"It\'s fine if it\'s dark. I\'ll glow," said Firefly.']],
+    neoul: [['너울이 물수제비를 다섯 번이나 튀겼어요.', 'Swell skipped a stone five times.'], ['너울은 적의 박자를 듣고 춤추듯 피해요. 원정대 노래 박자도 다 외웠대요.', 'Swell dodges to the foes\' rhythm, and knows every company song by heart.'], ['"물결은 돌아와. 나도 늘 여기로 돌아올 거야." 너울이 말했어요.', '"Waves come back. I\'ll always come back here too," said Swell.']],
+    ikki: [['이끼가 앉은 자리에 작은 꽃이 피었어요.', 'A tiny flower bloomed where Moss sat.'], ['이끼의 등은 폭신해서 다들 기대어 쉬어요. 이끼도 좋아해요.', 'Moss\'s back is soft, and everyone leans on it to rest. Moss likes that.'], ['"천천히 자라도 오래 가는 게 좋아." 이끼가 말했어요.', '"Growing slow but lasting long is best," said Moss.']],
+    hae: [['해가 아침부터 기지개를 켜며 "오늘도 한 방!"이라고 외쳤어요.', 'Sunny stretched and shouted, "One big hit today!"'], ['해 옆에 있으면 추운 지역에서도 손이 따뜻해요.', 'Next to Sunny, your hands stay warm even in the snow.'], ['"내가 뜨거운 건 너희를 데우려고 그런 거야." 해가 말했어요.', '"I\'m this warm to keep you all warm," said Sunny.']],
+    yunseul: [['윤슬이 물 위 반짝임으로 작은 거울을 만들어 줬어요.', 'Glimmer made you a little mirror from light on the water.'], ['윤슬의 거울에는 지나온 지역들이 차례로 비쳐요.', 'Glimmer\'s mirror shows every region you\'ve passed, one by one.'], ['"거울에 비친 우리, 처음보다 훨씬 많이 웃어." 윤슬이 말했어요.', '"In the mirror, we smile much more than at the start," said Glimmer.']],
+    gureum: [['구름이 바람이 부는 쪽으로 손을 흔들었어요.', 'Cloud waved toward the wind.'], ['구름은 어디서 왔는지 몰라도, 어디로 갈지는 원정대랑 정했대요.', 'Cloud doesn\'t know where it came from, but chose where to go: with the company.'], ['"흘러가다 머문 곳이 여기라서 다행이야." 구름이 말했어요.', '"I\'m glad this is where I drifted to," said Cloud.']],
+    bawi: [['바위가 낮잠에서 깨어 원정대가 다 있는지 하나씩 셌어요.', 'Boulder woke from a nap and counted everyone, one by one.'], ['바위가 걸으면 땅이 울려요. 그래서 다들 바위 뒤를 따라 걸어요.', 'When Boulder walks, the ground hums, so everyone follows in step.'], ['"난 움직이지 않아. 너희가 돌아올 곳이 되어 줄게." 바위가 말했어요.', '"I won\'t budge. I\'ll be the place you come back to," said Boulder.']],
+    byeori: [['벼리가 칼을 닦다가 짧게 고개를 끄덕였어요. 인사래요.', 'Edge nodded once while polishing the blade. That\'s hello.'], ['벼리는 말이 짧은 대신 약속은 꼭 지켜요.', 'Edge says little, but always keeps a promise.'], ['"끝까지 간다. 같이." 벼리가 말했어요. 그거면 충분했어요.', '"All the way. Together," said Edge. That was enough.']]
+  };
+
+  // 2.3 synthesis: talents a companion can get by melting three memory copies together. The kind is random; the tier
+  // climbs one step at a time with a chance that grows when the copies come from companions with strong skills.
+  var TALENTS = [
+    { id: 'blade', name: '칼끝 감각', en: 'Keen Blade', m: { atkPct: 0.06 }, desc: '공격 +{v}%', descEn: '+{v}% attack' },
+    { id: 'heart', name: '큰 심장', en: 'Big Heart', m: { hpPct: 0.08 }, desc: '체력 +{v}%', descEn: '+{v}% health' },
+    { id: 'keen', name: '매의 눈', en: 'Hawk Eye', m: { crit: 0.025 }, desc: '치명타 확률 +{v}%', descEn: '+{v}% critical chance' },
+    { id: 'quick', name: '재빠른 손', en: 'Quick Hands', m: { haste: 0.04 }, desc: '공격 속도 +{v}%', descEn: '+{v}% attack speed' },
+    { id: 'spark', name: '기술 불꽃', en: 'Skill Spark', m: { skillDmg: 0.1 }, desc: '기술 피해 +{v}%', descEn: '+{v}% skill damage' },
+    { id: 'lucky', name: '행운 주머니', en: 'Lucky Pouch', m: { gold: 0.06 }, desc: '금화 +{v}%', descEn: '+{v}% gold' },
+    { id: 'fierce', name: '사나운 일격', en: 'Fierce Strike', m: { cmul: 0.15 }, desc: '치명타 피해 +{v}%', descEn: '+{v}% critical damage' },
+    { id: 'warm', name: '따뜻한 손', en: 'Warm Hands', m: { heal: 0.08 }, desc: '치유량 +{v}%', descEn: '+{v}% healing' }
+  ];
+  var TALENT = {}; TALENTS.forEach(function (t) { TALENT[t.id] = t; });
+  // tier names; past the last one a tier reads as the last name plus a number, with no top
+  var TIERS = [
+    { name: '평범', en: 'Plain', c: '#9aa0a6' }, { name: '좋은', en: 'Good', c: '#5fae5a' }, { name: '희귀', en: 'Rare', c: '#4b8bd6' },
+    { name: '영웅', en: 'Heroic', c: '#a35fd0' }, { name: '전설', en: 'Legendary', c: '#e09a2b' }, { name: '신화', en: 'Mythic', c: '#ff6f98' }
+  ];
+  var api = { TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
     SYN: SYN, CAMP: CAMP, DAILY_RULES: DAILY_RULES, RARITY: RARITY, SLOTS: SLOTS, MATERIALS: MATERIALS, CHARMS: CHARMS, CHARM_IDS: CHARM_IDS, CHARM_PREF: CHARM_PREF, ACH: ACH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAD = api;
