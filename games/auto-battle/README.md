@@ -1,4 +1,6 @@
-# 모닥불 지킴이 / Ember Keeper
+# 내가 모닥불 / I Am the Campfire
+
+예전 이름은 모닥불 지킴이 / Ember Keeper예요. 이름만 바뀌었고 저장 키(`ember-keeper:v1`)와 도전 코드(`EK6-`)는 그대로라 기록이 그대로 이어져요.
 
 작은 게임 상자용 자동 전투 성장 게임. 정적 HTML 한 장(`index.html`), 외부 의존성 없음, 휴대폰 세로 한 손 플레이. 한국어/영어.
 
@@ -43,7 +45,7 @@
 - `src/engine.js` 규칙·시뮬레이션(30틱/초, 시드 난수, 기기마다 같은 결과 위해 `Math.pow` 등 대신 직접 계산한 `powi`·삼각함수 표. 테스트가 `Math.sin/cos/pow/random…` 사용을 막고, `tests/fixtures/golden.json`의 고정 판 3개(주간 규칙·이어 온 지킴이·오늘의 모닥불)가 점수·틱·처치 수·최종 상태 해시까지 정확히 같은지 확인해요)
 - `src/save.js` 저장(`ember-keeper:v1`, 스키마 4, 마이그레이션, 백업) · `src/i18n.js` 한/영 · `src/ads.js` 광고 · `src/render.js` 캔버스 · `src/audio.js` 효과음 · `src/ui.js` 화면 · `src/index.template.html` · `src/style.css`
 - `tools/build.js` → `index.html` 한 장, `tools/bot.js` 밸런스 봇, `tools/make-fixtures.js` 검증 코드 고정본
-- `tests/logic.test.js` 규칙·저장·언어·광고·큰 수·주간 규칙·잠금·진화 도감·고정 판·무기 업그레이드·칭찬 테스트(54), `tests/smoke-ui.js` 가짜 DOM 화면 흐름, `tests/fixtures/ek6-codes.json`(지금 규칙), `ek1`~`ek4`(예전 규칙, "예전 방식"으로 안내)
+- `tests/logic.test.js` 규칙·저장·언어·광고·큰 수·주간 규칙·잠금·진화 도감·고정 판·무기 업그레이드·칭찬 테스트(55), `tests/smoke-ui.js` 가짜 DOM 화면 흐름, `tests/fixtures/ek6-codes.json`(지금 규칙), `ek1`~`ek4`(예전 규칙, "예전 방식"으로 안내)
 
 ## 명령
 ```

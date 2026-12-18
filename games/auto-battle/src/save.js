@@ -1,4 +1,4 @@
-/* 모닥불 지킴이 — save data: schema version, migration, camp upgrades, unlocks, codex, daily records, backup.
+/* 내가 모닥불 — save data: schema version, migration, camp upgrades, unlocks, codex, daily records, backup.
  * Pure logic, no DOM. Same long-life rules as the rest of 작은 게임 상자:
  *  - The storage key never changes ('ember-keeper:v1'); the schema number lives inside the data.
  *  - Every schema change adds one step to MIGRATIONS. Steps only add or rename fields, never drop data.

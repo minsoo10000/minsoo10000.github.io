@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#20140f">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" id="metaDesc" content="모닥불 지킴이: 내가 모닥불이 되어 알아서 싸우는 느긋한 자동 전투. Ember Keeper: a relaxed auto-battler where you are the campfire.">
-<title>모닥불 지킴이 · Ember Keeper</title>
-<meta name="claude:search" content="세로 화면 자동 전투 성장 게임 Ember Keeper. 플레이어가 가운데 모닥불이 되어 사방에서 몰려오는 적과 저절로 싸우고, 레벨이 오를 때마다 기술 3개 중 하나를 고른다. 버튼은 폭발과 장작 두 개. 기술 15종과 진화 7종, 짝 효과 12종, 보물 상자, 유물, 40스테이지 뒤 끝없는 길, 상한 없는 야영지 강화와 숙련, 오늘의 모닥불, 한국어와 영어.">
+<meta name="description" id="metaDesc" content="내가 모닥불: 모닥불이 되어 알아서 싸우는 느긋한 자동 전투. I Am the Campfire: a relaxed auto-battler where you are the campfire.">
+<title>내가 모닥불 · I Am the Campfire</title>
+<meta name="claude:search" content="세로 화면 자동 전투 성장 게임 내가 모닥불(I Am the Campfire, 예전 이름 모닥불 지킴이). 플레이어가 가운데 모닥불이 되어 사방에서 몰려오는 적과 저절로 싸우고, 레벨이 오를 때마다 기술 3개 중 하나를 고른다. 버튼은 폭발과 장작 두 개. 기술 15종과 진화 7종, 짝 효과 12종, 보물 상자, 유물, 40스테이지 뒤 끝없는 길, 상한 없는 야영지 강화와 숙련, 오늘의 모닥불, 한국어와 영어.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141a22'/%3E%3Cpath d='M32 12C40 24 46 30 44 40a12 12 0 0 1-24 0c-1-7 4-12 7-18 1 5 3 7 5 8 1-6-1-11 0-18z' fill='%23ff8a3c'/%3E%3Cpath d='M32 30c4 5 6 8 5 12a5 5 0 0 1-10 0c0-4 3-6 5-12z' fill='%23fff0a0'/%3E%3C/svg%3E">
 <style>:root { --bg: #141a22; --card: #1e2733; --line: #2e3a4a; --tx: #eef2f7; --mut: #9aa8ba; --acc: #ffb46b; --acc2: #ff8a3c; --good: #8fd68a; --bad: #ff8f8f; --blue: #7fd4ff; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -280,7 +280,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
         <g class="foe f-r"><path d="M200 62l-14-6 6 10zM200 62l14-6-6 10z" fill="#4a3d66"/><circle cx="200" cy="63" r="6" fill="#5e4f80"/><circle cx="198" cy="62" r="1.1" fill="#ffe9a8"/><circle cx="202" cy="62" r="1.1" fill="#ffe9a8"/></g>
       </svg>
     </div>
-    <h1 class="logo" data-i18n="title">모닥불 지킴이</h1>
+    <h1 class="logo" data-i18n="title">내가 모닥불</h1>
     <p class="tag" data-i18n="tag">불은 지키고, 싸움은 기술이 알아서</p>
     <button class="play" id="btnPlay"><span id="playMain">시작</span><small id="playSub"></small></button>
     <div class="weekCard" id="weekCard" aria-live="polite"></div>
@@ -503,7 +503,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- engine.js ---- */
-/* 모닥불 지킴이 (Ember Keeper) — rules and simulation. Deterministic, no DOM.
+/* 내가 모닥불 (I Am the Campfire, once Ember Keeper) — rules and simulation. Deterministic, no DOM.
  * You are the campfire. It burns in the middle of a fixed field (no camera) and fights on its own: foes walk in
  * from every side, the fire's skills hit them, and the stage is lost only if the fire goes out. Each kill drops
  * light; every level up the player picks 1 of 3 upgrades, so the build grows until fire fills the screen.
@@ -1638,7 +1638,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- save.js ---- */
-/* 모닥불 지킴이 — save data: schema version, migration, camp upgrades, unlocks, codex, daily records, backup.
+/* 내가 모닥불 — save data: schema version, migration, camp upgrades, unlocks, codex, daily records, backup.
  * Pure logic, no DOM. Same long-life rules as the rest of 작은 게임 상자:
  *  - The storage key never changes ('ember-keeper:v1'); the schema number lives inside the data.
  *  - Every schema change adds one step to MIGRATIONS. Steps only add or rename fields, never drop data.
@@ -1836,7 +1836,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- i18n.js ---- */
-/* 모닥불 지킴이 / Ember Keeper — words in Korean and English.
+/* 내가 모닥불 / I Am the Campfire (once 모닥불 지킴이 / Ember Keeper; the save key and EK codes keep the old name) — words in Korean and English.
  * The language comes from the browser (Korean -> ko, anything else -> en) unless the player picked one; the pick is kept
  * under 'gamebox:lang', shared with the 작은 게임 상자 hub so one choice covers every game.
  * Game data (skills, relics, foes ...) keeps its Korean words in engine.js; the English ones live here, keyed by id.
@@ -1916,9 +1916,9 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   // ------------------------------------------------------------------ words on screen
   // {a}, {b} ... are filled in by t(key, {a: ...}). Keep both languages side by side.
   var S = {
-    'title': ['모닥불 지킴이', 'Ember Keeper'],
+    'title': ['내가 모닥불', 'I Am the Campfire'],
     'tag': ['내가 모닥불, 싸움은 불꽃이 알아서', 'You are the campfire. It fights on its own.'],
-    'meta.desc': ['모닥불 지킴이: 내가 모닥불이 되어 사방에서 오는 적을 알아서 태우는 느긋한 자동 전투. 레벨이 오를 때마다 기술을 골라 끝없이 커져요.', 'Ember Keeper: a relaxed auto-battler where you are the campfire. It burns foes from every side on its own; pick a skill at every level up and grow without end.'],
+    'meta.desc': ['내가 모닥불: 내가 모닥불이 되어 사방에서 오는 적을 알아서 태우는 느긋한 자동 전투. 레벨이 오를 때마다 기술을 골라 끝없이 커져요.', 'I Am the Campfire: a relaxed auto-battler where you are the campfire. It burns foes from every side on its own; pick a skill at every level up and grow without end.'],
     'play.start': ['시작', 'Play'],
     'play.continue': ['이어 하기', 'Continue'],
     'play.journey': ['이어 가기', 'Keep going'],
@@ -2076,7 +2076,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     'res.newJourney': ['새 여정 · 1-1', 'New journey · 1-1'],
     'res.again': ['다시 하기', 'Play again'],
     'res.camp': ['야영지', 'Camp'], 'res.share': ['기록 공유', 'Share'], 'res.home': ['처음으로', 'Title'],
-    'share.msg': ['모닥불 지킴이 {a} · {b}점 · 같은 판으로 도전해 보세요: {c}', 'Ember Keeper {a} · {b} points · try the same run: {c}'],
+    'share.msg': ['내가 모닥불 {a} · {b}점 · 같은 판으로 도전해 보세요: {c}', 'I Am the Campfire {a} · {b} points · try the same run: {c}'],
     'share.done': ['링크를 복사했어요. 친구가 열면 같은 판으로 도전하고 기록도 확인할 수 있어요.', 'Link copied. Your friend can play the exact same run and check your score.'],
     'camp.title': ['야영지', 'Camp'],
     'camp.sub': ['금화로 모닥불을 키워요. 끝없이 올릴 수 있어요. 여정 중에 올린 것은 다음 여정부터 함께해요.', 'Spend gold to grow stronger. No limits. Upgrades bought mid-journey kick in next journey.'],
@@ -2106,7 +2106,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     'set.stats': ['지금까지 {a}판 · 지킨 판 {b} · 쓰러뜨린 적 {c} · 모은 금화 {d}', '{a} runs · {b} kept · {c} foes beaten · {d} gold earned'],
     'backup.saved': ['백업 파일을 저장했어요.', 'Backup saved.'],
     'backup.fail': ['이 기기에서는 파일을 저장하지 못했어요.', 'Couldn\'t save a file on this device.'],
-    'backup.bad': ['이 파일에서 모닥불 지킴이 기록을 찾지 못했어요.', 'No Ember Keeper save in that file.'],
+    'backup.bad': ['이 파일에서 내가 모닥불 기록을 찾지 못했어요.', 'No I Am the Campfire save in that file.'],
     'backup.ok': ['되살렸어요. 금화 {a}, 스테이지 {b}.', 'Restored. {a} gold, farthest stage {b}.'],
     'verify.title': ['기록 확인', 'Check a score'],
     'verify.sub': ['친구가 보낸 기록 코드를 붙여 넣으면, 같은 판을 처음부터 다시 돌려서 점수가 맞는지 확인해요.', 'Paste a code from a friend. The run is replayed from the start to check the score.'],
@@ -2230,7 +2230,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- audio.js ---- */
-/* 모닥불 지킴이 — soft sounds. Synthesized with WebAudio, no files, quiet by design, rate-limited so swarms stay calm. */
+/* 내가 모닥불 — soft sounds. Synthesized with WebAudio, no files, quiet by design, rate-limited so swarms stay calm. */
 (function (root) {
   'use strict';
   var ctx = null, master = null, on = true, last = {};
@@ -2292,7 +2292,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- render.js ---- */
-/* 모닥불 지킴이 — drawing. Canvas 2D, all art drawn in code (no image files).
+/* 내가 모닥불 — drawing. Canvas 2D, all art drawn in code (no image files).
  * Calm by design: the field never moves, zooms or shakes. It fills the whole screen (scaled to fit, centred; any spare
  * room is painted as more forest floor). The player is the campfire in the middle: a small fire spirit that grows
  * bigger and brighter with its level and build. Every big attack is drawn on the ground first; a fire burst breaks it.
@@ -2830,7 +2830,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- ui.js ---- */
-/* Ember Keeper — screens, input, the game loop. Every word on screen comes from EKL (src/i18n.js), so this file holds no Korean text. */
+/* I Am the Campfire (Ember Keeper) — screens, input, the game loop. Every word on screen comes from EKL (src/i18n.js), so this file holds no Korean text. */
 (function (root) {
   'use strict';
   var EK = root.EK, EKS = root.EKS, EKR = root.EKR, EKA = root.EKA, EKL = root.EKL, GA = root.GameAds, doc = root.document;
@@ -2887,7 +2887,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   // ---------------------------------------------------------------- language
   function applyLang() {
     var de = doc.documentElement; if (de) de.lang = EKL.lang;
-    try { doc.title = EKL.lang === 'ko' ? t('title') + ' · Ember Keeper' : 'Ember Keeper · ' + EKL.S.title[0]; } catch (e) { }
+    try { doc.title = EKL.lang === 'ko' ? t('title') + ' · ' + EKL.S.title[1] : EKL.S.title[1] + ' · ' + EKL.S.title[0]; } catch (e) { }
     if ($('metaDesc') && $('metaDesc').setAttribute) $('metaDesc').setAttribute('content', t('meta.desc'));
     if (doc.querySelectorAll) {
       Array.prototype.forEach.call(doc.querySelectorAll('[data-i18n]'), function (el) { el.textContent = t(el.getAttribute('data-i18n')); });

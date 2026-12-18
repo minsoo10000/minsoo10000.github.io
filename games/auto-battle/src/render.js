@@ -1,4 +1,4 @@
-/* 모닥불 지킴이 — drawing. Canvas 2D, all art drawn in code (no image files).
+/* 내가 모닥불 — drawing. Canvas 2D, all art drawn in code (no image files).
  * Calm by design: the field never moves, zooms or shakes. It fills the whole screen (scaled to fit, centred; any spare
  * room is painted as more forest floor). The player is the campfire in the middle: a small fire spirit that grows
  * bigger and brighter with its level and build. Every big attack is drawn on the ground first; a fire burst breaks it.

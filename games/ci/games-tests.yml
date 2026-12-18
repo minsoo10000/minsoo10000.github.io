@@ -24,7 +24,7 @@ jobs:
       - name: 모닥불 원정대 logic, idle and save tests (no packages)
         working-directory: games/idle-adventure
         run: npm test
-      - name: 모닥불 지킴이 logic, save and screen tests (no packages)
+      - name: 내가 모닥불 logic, save and screen tests (no packages)
         working-directory: games/auto-battle
         run: npm test
       - name: 통통 원정대 logic, save and screen tests (no packages)

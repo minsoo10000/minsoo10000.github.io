@@ -1,4 +1,4 @@
-/* Ember Keeper — screens, input, the game loop. Every word on screen comes from EKL (src/i18n.js), so this file holds no Korean text. */
+/* I Am the Campfire (Ember Keeper) — screens, input, the game loop. Every word on screen comes from EKL (src/i18n.js), so this file holds no Korean text. */
 (function (root) {
   'use strict';
   var EK = root.EK, EKS = root.EKS, EKR = root.EKR, EKA = root.EKA, EKL = root.EKL, GA = root.GameAds, doc = root.document;
@@ -55,7 +55,7 @@
   // ---------------------------------------------------------------- language
   function applyLang() {
     var de = doc.documentElement; if (de) de.lang = EKL.lang;
-    try { doc.title = EKL.lang === 'ko' ? t('title') + ' · Ember Keeper' : 'Ember Keeper · ' + EKL.S.title[0]; } catch (e) { }
+    try { doc.title = EKL.lang === 'ko' ? t('title') + ' · ' + EKL.S.title[1] : EKL.S.title[1] + ' · ' + EKL.S.title[0]; } catch (e) { }
     if ($('metaDesc') && $('metaDesc').setAttribute) $('metaDesc').setAttribute('content', t('meta.desc'));
     if (doc.querySelectorAll) {
       Array.prototype.forEach.call(doc.querySelectorAll('[data-i18n]'), function (el) { el.textContent = t(el.getAttribute('data-i18n')); });

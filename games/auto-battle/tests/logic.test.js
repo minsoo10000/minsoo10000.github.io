@@ -1,4 +1,4 @@
-// Rule and save tests for 모닥불 지킴이. node tests/logic.test.js
+// Rule and save tests for 내가 모닥불. node tests/logic.test.js
 'use strict';
 const fs = require('fs'), path = require('path');
 const T = require('../src/engine.js'), S = require('../src/save.js'), B = require('../tools/bot.js');
@@ -512,6 +512,12 @@ test('praise: a burst by hand in the last 0.3 s before an attack lands is "perfe
   ok(a.ev.some(e => e.k === 'perfect'), 'just in time'); ok(!b.ev.some(e => e.k === 'perfect'), 'too early'); ok(c.flareCd > 0 && !c.ev.some(e => e.k === 'perfect'), 'auto bursts but never earns it');
   eq(a.score, b.score, 'praise adds no points, so challenge codes keep verifying');
   const G = require('./fixtures/golden.json'); G.runs.forEach(g => { const st = T.replay(g.key, g.log, null, false, g.carry).st, sm = T.summary(st); ok(st.lowFr <= 1 && typeof sm.close === 'boolean' && sm.close === st.lowFr < 0.1, g.key); });
+});
+test('the game is called 내가 모닥불 / I Am the Campfire everywhere; the save key and challenge codes keep the old name', () => {
+  const L = require('../src/i18n.js'), S = require('../src/save.js'), tpl = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.template.html'), 'utf8');
+  eq(L.S.title, ['내가 모닥불', 'I Am the Campfire']); ok(/<title>내가 모닥불 · I Am the Campfire<\/title>/.test(tpl) && !/모닥불 지킴이|Ember Keeper/.test(tpl.replace(/예전 이름 모닥불 지킴이/, '')), 'page title and meta');
+  ok(!Object.keys(L.S).some(k => L.S[k].some(v => /모닥불 지킴이|Ember Keeper/.test(v))), 'no old name on screen');
+  eq(S.KEY, 'ember-keeper:v1', 'records carry on');
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

@@ -1,4 +1,4 @@
-/* 모닥불 지킴이 / Ember Keeper — words in Korean and English.
+/* 내가 모닥불 / I Am the Campfire (once 모닥불 지킴이 / Ember Keeper; the save key and EK codes keep the old name) — words in Korean and English.
  * The language comes from the browser (Korean -> ko, anything else -> en) unless the player picked one; the pick is kept
  * under 'gamebox:lang', shared with the 작은 게임 상자 hub so one choice covers every game.
  * Game data (skills, relics, foes ...) keeps its Korean words in engine.js; the English ones live here, keyed by id.
@@ -78,9 +78,9 @@
   // ------------------------------------------------------------------ words on screen
   // {a}, {b} ... are filled in by t(key, {a: ...}). Keep both languages side by side.
   var S = {
-    'title': ['모닥불 지킴이', 'Ember Keeper'],
+    'title': ['내가 모닥불', 'I Am the Campfire'],
     'tag': ['내가 모닥불, 싸움은 불꽃이 알아서', 'You are the campfire. It fights on its own.'],
-    'meta.desc': ['모닥불 지킴이: 내가 모닥불이 되어 사방에서 오는 적을 알아서 태우는 느긋한 자동 전투. 레벨이 오를 때마다 기술을 골라 끝없이 커져요.', 'Ember Keeper: a relaxed auto-battler where you are the campfire. It burns foes from every side on its own; pick a skill at every level up and grow without end.'],
+    'meta.desc': ['내가 모닥불: 내가 모닥불이 되어 사방에서 오는 적을 알아서 태우는 느긋한 자동 전투. 레벨이 오를 때마다 기술을 골라 끝없이 커져요.', 'I Am the Campfire: a relaxed auto-battler where you are the campfire. It burns foes from every side on its own; pick a skill at every level up and grow without end.'],
     'play.start': ['시작', 'Play'],
     'play.continue': ['이어 하기', 'Continue'],
     'play.journey': ['이어 가기', 'Keep going'],
@@ -238,7 +238,7 @@
     'res.newJourney': ['새 여정 · 1-1', 'New journey · 1-1'],
     'res.again': ['다시 하기', 'Play again'],
     'res.camp': ['야영지', 'Camp'], 'res.share': ['기록 공유', 'Share'], 'res.home': ['처음으로', 'Title'],
-    'share.msg': ['모닥불 지킴이 {a} · {b}점 · 같은 판으로 도전해 보세요: {c}', 'Ember Keeper {a} · {b} points · try the same run: {c}'],
+    'share.msg': ['내가 모닥불 {a} · {b}점 · 같은 판으로 도전해 보세요: {c}', 'I Am the Campfire {a} · {b} points · try the same run: {c}'],
     'share.done': ['링크를 복사했어요. 친구가 열면 같은 판으로 도전하고 기록도 확인할 수 있어요.', 'Link copied. Your friend can play the exact same run and check your score.'],
     'camp.title': ['야영지', 'Camp'],
     'camp.sub': ['금화로 모닥불을 키워요. 끝없이 올릴 수 있어요. 여정 중에 올린 것은 다음 여정부터 함께해요.', 'Spend gold to grow stronger. No limits. Upgrades bought mid-journey kick in next journey.'],
@@ -268,7 +268,7 @@
     'set.stats': ['지금까지 {a}판 · 지킨 판 {b} · 쓰러뜨린 적 {c} · 모은 금화 {d}', '{a} runs · {b} kept · {c} foes beaten · {d} gold earned'],
     'backup.saved': ['백업 파일을 저장했어요.', 'Backup saved.'],
     'backup.fail': ['이 기기에서는 파일을 저장하지 못했어요.', 'Couldn\'t save a file on this device.'],
-    'backup.bad': ['이 파일에서 모닥불 지킴이 기록을 찾지 못했어요.', 'No Ember Keeper save in that file.'],
+    'backup.bad': ['이 파일에서 내가 모닥불 기록을 찾지 못했어요.', 'No I Am the Campfire save in that file.'],
     'backup.ok': ['되살렸어요. 금화 {a}, 스테이지 {b}.', 'Restored. {a} gold, farthest stage {b}.'],
     'verify.title': ['기록 확인', 'Check a score'],
     'verify.sub': ['친구가 보낸 기록 코드를 붙여 넣으면, 같은 판을 처음부터 다시 돌려서 점수가 맞는지 확인해요.', 'Paste a code from a friend. The run is replayed from the start to check the score.'],
