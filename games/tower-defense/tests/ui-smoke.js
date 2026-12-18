@@ -73,9 +73,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await tapTile(pg, placed.x, placed.y);
   ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 2), 'placing a twin on its pair merges into ★2');
   // one-tap merge from the lantern panel
-  await pg.evaluate(p => { const st = LGUI.G.st; st.hand.push({ t: p.type, g: 2, s: 80 }); }, placed);
+  await pg.evaluate(p => { const st = LGUI.G.st; st.hand.push({ t: p.type, g: 2, s: 80 }); LGUI.G.dirty = true; }, placed);
   await tapTile(pg, tiles[1][0], tiles[1][1]); // nothing selected: an empty tile does nothing
-  await click(pg, '#hand .hcard'); await wait(60);
+  await pg.waitForSelector('#hand .hcard'); await click(pg, '#hand .hcard'); await wait(60);
   await tapTile(pg, tiles[2][0], tiles[2][1]);
   ok(await pg.evaluate(() => LGUI.G.st.towers.length) === 2, 'a second lantern placed elsewhere');
   await tapTile(pg, placed.x, placed.y);
@@ -83,6 +83,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click(pg, '#tpMerge'); await wait(80);
   ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 3), 'merge button pulls the pair together into ★3');
   await click(pg, '#tpClose');
+  // moving a lantern to an empty tile drops the selection
+  const mv = await pg.evaluate(() => { const t = LGUI.G.st.towers[0]; return { x: t.x, y: t.y }; });
+  const to = (await freeTiles(pg))[0];
+  await tapTile(pg, mv.x, mv.y);
+  ok(await pg.evaluate(() => LGUI.G.mode) === 'tower', 'tapping a lantern selects it');
+  await tapTile(pg, to[0], to[1]); await wait(60);
+  ok(await pg.evaluate(t => { const w = LGUI.G.st.towers[0]; return w.x === t[0] && w.y === t[1]; }, to) && await pg.evaluate(() => LGUI.G.mode === 'main' && !LGUI.G.tId), 'after moving, the lantern is no longer selected');
 
   // kind upgrades: instant feedback, milestones and a great success can never fail
   await pg.evaluate(() => { LGUI.G.st.gold += 100000; });

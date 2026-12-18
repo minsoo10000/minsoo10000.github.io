@@ -403,16 +403,19 @@ details.card summary::-webkit-details-marker { display: none; }
 
   // ---------------------------------------------------------------- arena
   // two board sizes: the old 7 x 9 (every older key replays on it) and the big 10 x 13 field of the newest keys (P, H, N)
-  var G1 = { COLS: 7, ROWS: 9, CELL: 40, R: 5 }, G4 = { COLS: 10, ROWS: 13, CELL: 32, R: 4 };
-  var COLS, ROWS, CELL, W, H, R, curG = null;      // the last row + 1 is the free strip with the launcher
+  // three board sizes: the old 7 x 9 (every older key replays on it), the 10 x 13 field (P, H, N keys)
+  // and the brick wall, 30 wide and 36 deep with small bricks (Q, W, U keys, the newest)
+  var G1 = { COLS: 7, ROWS: 9, CELL: 40, R: 5, GAP: 2, STRIP: 40 }, G4 = { COLS: 10, ROWS: 13, CELL: 32, R: 4, GAP: 2, STRIP: 32 },
+    G5 = { COLS: 30, ROWS: 36, CELL: 12, R: 3, GAP: 1, STRIP: 28 };
+  var COLS, ROWS, CELL, W, H, R, GAP, curG = null;  // below the last row is the free strip with the launcher
   var SPEED = 5, SUB = 2;                          // units per step, sub-steps per step
+  function gOf(st) { return st && st.big === 2 ? G5 : st && st.big ? G4 : G1; }
   function geo(st) {
-    var g = st && st.big ? G4 : G1; if (g === curG) return; curG = g;
-    COLS = g.COLS; ROWS = g.ROWS; CELL = g.CELL; R = g.R; W = COLS * CELL; H = (ROWS + 1) * CELL;
+    var g = gOf(st); if (g === curG) return; curG = g;
+    COLS = g.COLS; ROWS = g.ROWS; CELL = g.CELL; R = g.R; GAP = g.GAP; W = COLS * CELL; H = ROWS * CELL + g.STRIP;
   }
   geo(null);
-  function geoOf(st) { var g = st && st.big ? G4 : G1; return { COLS: g.COLS, ROWS: g.ROWS, CELL: g.CELL, R: g.R, W: g.COLS * g.CELL, H: (g.ROWS + 1) * g.CELL }; }
-  var GAP = 2;                                      // space between blocks
+  function geoOf(st) { var g = gOf(st); return { COLS: g.COLS, ROWS: g.ROWS, CELL: g.CELL, R: g.R, GAP: g.GAP, W: g.COLS * g.CELL, H: g.ROWS * g.CELL + g.STRIP }; }
   var LAUNCH_GAP = 4;                               // steps between balls
   var AIMS = 181;                                   // aim index 0..180, left to right
 
@@ -480,7 +483,10 @@ details.card summary::-webkit-details-marker { display: none; }
     kHp: 6, kGrow: 0.3, kExp: 1.95, kWave: 1.5, kBoss: 1, kOrb: 0.3, kDense: 0.3, kBomb: 0.07, kPre: 4, kRows: 3, kPow: 1.11, kShop: 1.2,
     gStar: 0.3, gExp: 1.95,
     // the big field (P, H and N keys): 10 x 13, five rows already down, bomb cells, branches and relics
-    bHp: 1, bPow: 1.027, bPre: 5, bRows: 3, bBombs: 2, bBlast: 1.5 };
+    bHp: 1, bPow: 1.027, bPre: 5, bRows: 3, bBombs: 2, bBlast: 1.5, bStars: 0, bGaps: 2, bRad: 1, bBossW: 3, bBossH: 2,
+    // the brick wall (Q, W and U keys): 30 x 36, a dozen rows down at the start, more bombs and star cells, bigger blasts
+    wHp: 0.8, wPow: 1.045, wPre: 7, wRows: 1, wBombs: 8, wBlast: 1.5, wStars: 2, wGaps: 5, wRad: 2, wBossW: 8, wBossH: 4, wOrb: 0.08, wCrumble: 0.12 };
+  function tb(st, k) { return TUNE[(st.big === 2 ? 'w' : 'b') + k]; }
   var MAXPHYS = 60;          // most balls drawn and simulated at once; past that each ball glows and counts for several
 
   // ---------------------------------------------------------------- balls and upgrades
@@ -562,11 +568,12 @@ details.card summary::-webkit-details-marker { display: none; }
   var BASE_MASK = poolMask(BASE_POOL);
   function parseKey(key) {
     key = String(key || '');
-    var m = /^N(\d{8})$/.exec(key);
-    if (m) { if (!validDayKey(m[1])) return null; return { mode: 'daily', dense: 1, big: 1, seed: hashSeed('day' + m[1]), world: dailyWorld(+m[1]), pool: BASE_POOL.slice(), shop: {}, day: +m[1] }; }
+    var m = /^([NU])(\d{8})$/.exec(key);
+    if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: 1, big: m[1] === 'U' ? 2 : 1, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
     // P<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>.<branches>.<relics>: the big-field journey
-    m = /^P(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    m = /^([PQ])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
     if (m) {
+      var pbig = m[1] === 'Q' ? 2 : 1; m.splice(1, 1);
       var pi = stageInfo(+m[1]), pmask = parseInt(m[2], 36); if (!pi || String(+m[1]) !== m[1]) return null;
       if ((pmask & BASE_MASK) !== BASE_MASK || pmask >= (1 << UP_IDS.length)) return null;
       var plv = { power: parseInt(m[3], 36), balls: parseInt(m[4], 36), hearts: parseInt(m[5], 36), reroll: parseInt(m[6], 36) };
@@ -588,16 +595,17 @@ details.card summary::-webkit-details-marker { display: none; }
           if (bt) pb[BALL_IDS[gi]] = arr;
         }
       }
-      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: 1, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
+      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
         carry: { hearts: parseInt(m[7], 36), balls: parseInt(m[8], 36), counts: pc, br: pb, rel: pr } };
     }
     // H: the big-field free expedition, the same fields as G
-    m = /^H([0-9a-z]{1,7})\.([mcsk])([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})$/.exec(key);
+    m = /^([HW])([0-9a-z]{1,7})\.([mcsk])([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})$/.exec(key);
     if (m) {
+      var hbig = m[1] === 'W' ? 2 : 1; m.splice(1, 1);
       var hmask = parseInt(m[3], 36);
       if ((hmask & BASE_MASK) !== BASE_MASK || hmask >= (1 << UP_IDS.length)) return null;
       var hlv = { power: parseInt(m[4], 36), balls: parseInt(m[5], 36), hearts: parseInt(m[6], 36), reroll: parseInt(m[7], 36) };
-      return { mode: 'free', dense: 1, big: 1, seed: parseInt(m[1], 36), world: worldByChar(m[2]), pool: maskPool(hmask), shop: { reroll: hlv.reroll }, lv: hlv, star: parseInt(m[8], 36) };
+      return { mode: 'free', dense: 1, big: hbig, seed: parseInt(m[1], 36), world: worldByChar(m[2]), pool: maskPool(hmask), shop: { reroll: hlv.reroll }, lv: hlv, star: parseInt(m[8], 36) };
     }
     m = /^([DE])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: m[1] === 'E' ? 1 : 0, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
@@ -693,7 +701,8 @@ details.card summary::-webkit-details-marker { display: none; }
     return any ? BALL_IDS.map(function (k) { var a = br[k]; return a && (a[0] || a[1] || a[2]) ? a.map(b36).join('-') : ''; }).join('_') : '';
   }
   function dailyKeyE(k) { return 'E' + k; }
-  function dailyKey(k) { return 'N' + k; }
+  function dailyKeyN(k) { return 'N' + k; }
+  function dailyKey(k) { return 'U' + k; }
   // the journey: how many upgrade picks can have come before stage n (one in every stage but a boss stage)
   function picksBefore(n) { return (n - 1) - Math.floor((n - 1) / PER_LAND); }
   function pad2(v) { var s = (v | 0).toString(36); return s.length < 2 ? '0' + s : s; }
@@ -724,8 +733,9 @@ details.card summary::-webkit-details-marker { display: none; }
     return 'K' + n + '.' + poolMask(pool).toString(36) + '.' + [lv.power, lv.balls, lv.hearts, lv.reroll].map(b36).join('-') +
       '.' + b36(Math.max(1, h)) + '-' + b36(b) + '.' + (any ? UP_IDS.map(function (u) { return b36(counts[u] || 0); }).join('_') : '');
   }
-  // the big-field journey: the K fields plus the ball forks and the boss treasures
-  function journeyKey(n, pool, lv, carry) {
+  // the big-field journey: the K fields plus the ball forks and the boss treasures. Q is the brick wall, P the 10 x 13 field
+  function journeyKey(n, pool, lv, carry) { return 'Q' + journeyKeyP(n, pool, lv, carry).slice(1); }
+  function journeyKeyP(n, pool, lv, carry) {
     lv = lv || {};
     var h = carry ? carry.hearts : 3 + (+lv.hearts || 0), b = carry ? carry.balls : 5 + (+lv.balls || 0);
     var counts = {}, k;
@@ -752,7 +762,8 @@ details.card summary::-webkit-details-marker { display: none; }
   }
 
   // the packed free expedition: lv = the endless shop levels, star = how deep (no top). H is the big field, G the old one
-  function freeKey(seed, pool, world, lv, star) { return 'H' + freeKeyG(seed, pool, world, lv, star).slice(1); }
+  function freeKey(seed, pool, world, lv, star) { return 'W' + freeKeyG(seed, pool, world, lv, star).slice(1); }
+  function freeKeyH(seed, pool, world, lv, star) { return 'H' + freeKeyG(seed, pool, world, lv, star).slice(1); }
   function freeKeyG(seed, pool, world, lv, star) {
     lv = lv || {};
     return 'G' + (seed >>> 0).toString(36) + '.' + WORLDS[world].c + poolMask(pool).toString(36) + '.' + [lv.power, lv.balls, lv.hearts, lv.reroll].map(b36).join('-') + '.' + b36(star);
@@ -831,7 +842,7 @@ details.card summary::-webkit-details-marker { display: none; }
     return (TUNE.hp0 + (st.stage - 1) * TUNE.hpS + turnIdx * TUNE.hpT) * (1 + TUNE.hpW * wi) * (1 + TUNE.star * (st.star | 0));
   }
   var BIG = 1e300, SCORE_TOP = 9e20;   // the largest numbers a share code and a computer can carry
-  function bigGrow(st) { return TUNE.bHp * (st.stageNo ? Math.pow(TUNE.bPow, st.stageNo - 1) : 1); }
+  function bigGrow(st) { return tb(st, 'Hp') * (st.stageNo ? Math.pow(tb(st, 'Pow'), st.stageNo - 1) : 1); }
   function kGrow(n) { return Math.pow(1 + TUNE.kGrow * (n - 1), TUNE.kExp) * Math.pow(TUNE.kPow, n - 1); }
   function starGrow(s) { return Math.pow(1 + TUNE.gStar * (s || 0), TUNE.gExp); }
   function journeyGrow(n) { return Math.pow(1 + TUNE.jGrow * (n - 1), TUNE.jExp); }
@@ -860,8 +871,8 @@ details.card summary::-webkit-details-marker { display: none; }
     if (!st.big) return;
     // the big field: more star cells with the compass, and bomb cells that burst on their second hit
     var free = function () { return ms.filter(function (e) { return !e.star && !e.sprout && !e.bombc; }); };
-    for (var s = 0; s < (st.rel.star || 0); s++) { var f1 = free(); if (!f1.length) break; f1[ri(st, 'rs', f1.length)].star = 1; }
-    for (var b = 0; b < TUNE.bBombs + (st.rel.boom || 0); b++) { var f2 = free(); if (!f2.length) break; f2[ri(st, 'rs', f2.length)].bombc = 1; }
+    for (var s = 0; s < (st.rel.star || 0) + tb(st, 'Stars'); s++) { var f1 = free(); if (!f1.length) break; f1[ri(st, 'rs', f1.length)].star = 1; }
+    for (var b = 0; b < tb(st, 'Bombs') + (st.rel.boom || 0) * (st.big === 2 ? 3 : 1); b++) { var f2 = free(); if (!f2.length) break; f2[ri(st, 'rs', f2.length)].bombc = 1; }
   }
   // the packed field: a row runs wall to wall with at most two gaps, and a gap may hold an orb
   function spawnDense(st, row) {
@@ -869,6 +880,7 @@ details.card summary::-webkit-details-marker { display: none; }
     for (var i = 0; i < COLS; i++) cols.push(i);
     for (i = cols.length - 1; i > 0; i--) { var j = ri(st, 'rs', i + 1), t = cols[i]; cols[i] = cols[j]; cols[j] = t; }
     var g = rand(st, 'rs'), gaps = g < 0.3 ? 0 : g < 0.8 ? 1 : 2;
+    if (st.big === 2) gaps = ri(st, 'rs', TUNE.wGaps + 1);
     var base = rowHp(st, Math.min(st.turn, 9));
     for (i = gaps; i < COLS; i++) {
       var c = cols[i]; if (occupied(st, c, row)) continue;
@@ -878,7 +890,7 @@ details.card summary::-webkit-details-marker { display: none; }
     for (i = 0; i < gaps; i++) {
       if (occupied(st, cols[i], row)) continue;
       var o = rand(st, 'rs');
-      if (o < TUNE.kOrb + (st.lucky ? 0.2 : 0)) addEnt(st, 'ball', cols[i], row, 0);
+      if (o < (st.big === 2 ? TUNE.wOrb : TUNE.kOrb) + (st.lucky ? (st.big === 2 ? 0.05 : 0.2) : 0)) addEnt(st, 'ball', cols[i], row, 0);
       else if (o > 0.93) addEnt(st, 'heart', cols[i], row, 0);
     }
   }
@@ -909,10 +921,11 @@ details.card summary::-webkit-details-marker { display: none; }
     st.spawnLeft = boss ? 6 : st.stageNo ? 2 + ((st.stage > 1 && (st.stageNo - 1) % PER_LAND >= 5) ? 1 : 0) : 4 + Math.floor(st.stage / 2);
     st.bossDue = boss ? 1 : 0; st.helpers = 0;
     if (st.dense) {
-      st.spawnLeft = boss ? 8 : (st.big ? TUNE.bRows : TUNE.kRows) + (st.stageNo && st.stage > 1 && (st.stageNo - 1) % PER_LAND >= 5 ? 1 : 0) + (st.stageNo ? 0 : Math.floor(st.stage / 2));
-      var pre = st.big ? TUNE.bPre : boss ? TUNE.kPre - 1 : TUNE.kPre;
+      st.spawnLeft = boss ? 8 : (st.big ? tb(st, 'Rows') : TUNE.kRows) + (st.stageNo && st.stage > 1 && (st.stageNo - 1) % PER_LAND >= 5 ? 1 : 0) + (st.stageNo ? 0 : Math.floor(st.stage / 2));
+      var pre = st.big ? tb(st, 'Pre') : boss ? TUNE.kPre - 1 : TUNE.kPre;
       for (var pr = 0; pr < pre; pr++) { if (pr) shiftDown(st, true); spawnRow(st, 0); st.turn++; }
       markCells(st);
+      st.waveBricks = st.ents.filter(function (e) { return FOES[e.t].kind === 'm'; }).length;
       st.phase = 'aim'; rebuild(st); return;
     }
     // two rows already on the board, the newer one on top
@@ -924,9 +937,9 @@ details.card summary::-webkit-details-marker { display: none; }
   function placeBoss(st) {
     var w = WORLDS[st.world], hp = st.jv === 3 ? Math.round(Math.min(BIG, w.bossHp * TUNE.kBoss * 0.65 * kGrow(st.stageNo) * (st.big ? bigGrow(st) : 1))) : st.dense ? Math.round(w.bossHp * TUNE.boss * (1 + 0.35 * WORLD_IDS.indexOf(st.world)) * 0.5 * starGrow(st.star)) : st.jv === 2 ? Math.round(w.bossHp * TUNE.jBoss * 0.65 * journeyGrow(st.stageNo)) : st.chain ? Math.round(w.bossHp * TUNE.cBoss * 0.65 * chainGrow(st.stageNo)) : st.stageNo ? Math.round(w.bossHp * TUNE.sBoss * (0.6 + 0.012 * st.stageNo)) : Math.round(w.bossHp * TUNE.boss * (1 + 0.05 * (st.balls - 6)) * (st.power > 1 ? 1 + 0.25 * (st.power - 1) : 1) * (1 + TUNE.star * (st.star | 0)));
     // clear the 3x2 top middle for the boss
-    var bc = Math.floor((COLS - 3) / 2);
-    st.ents = st.ents.filter(function (e) { return !(e.row <= 1 && e.col + e.w > bc && e.col < bc + 3); });
-    var b = addEnt(st, 'boss', bc, 0, hp, 3, 2); b.name = w.boss; st.bossDue = 0; st.boss = b.id;
+    var bw = st.big ? tb(st, 'BossW') : 3, bh = st.big ? tb(st, 'BossH') : 2, bc = Math.floor((COLS - bw) / 2);
+    st.ents = st.ents.filter(function (e) { return !(e.row < bh && e.col + e.w > bc && e.col < bc + bw); });
+    var b = addEnt(st, 'boss', bc, 0, hp, bw, bh); b.name = w.boss; st.bossDue = 0; st.boss = b.id;
     return b;
   }
 
@@ -1088,11 +1101,11 @@ details.card summary::-webkit-details-marker { display: none; }
   function blast(st, e0, amt) {
     var q = [e0]; e0.blown = 1;
     while (q.length) {
-      var e = q.shift(), hit = Math.min(BIG, Math.max(amt * 3, e.max * TUNE.bBlast) * (st.rel.boom ? Math.pow(2, st.rel.boom) : 1));
+      var e = q.shift(), hit = Math.min(BIG, Math.max(amt * 3, e.max * tb(st, 'Blast')) * (st.rel.boom ? Math.pow(2, st.rel.boom) : 1)), rad = tb(st, 'Rad');
       hit = hit > 9 ? Math.round(hit) : Math.ceil(hit);
       st.events.push({ k: 'blast', id: e.id });
       if (!e.dead) damage(st, e, e.hp, 'boom');
-      for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+      for (var dr = -rad; dr <= rad; dr++) for (var dc = -rad; dc <= rad; dc++) {
         var n = at(st, e.col + dc, e.row + dr); if (!n || n === e || n.dead) continue;
         if (n.bombc && !n.blown && FOES[n.t].kind === 'm') { n.blown = 1; q.push(n); continue; }
         damage(st, n, hit, 'boom');
@@ -1177,8 +1190,17 @@ details.card summary::-webkit-details-marker { display: none; }
     st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills, hits: v.hits, mult: v.mult, best: rec });
     endTurn(st);
   }
+  // the brick wall: once the last rows are in and only a few bricks are left, they crumble by themselves
+  function crumble(st) {
+    if (st.big !== 2 || st.spawnLeft > 0 || st.bossDue || st.stage === st.bossAt) return;
+    var left = st.ents.filter(function (e) { return !e.dead && FOES[e.t].kind === 'm'; });
+    if (!left.length || left.length > Math.max(3, Math.round((st.waveBricks || 0) * TUNE.wCrumble))) return;
+    st.events.push({ k: 'crumble', n: left.length });
+    for (var i = 0; i < left.length; i++) damage(st, left[i], left[i].hp + left[i].shield, 'boom');
+  }
   function endTurn(st) {
     st.ents = st.ents.filter(function (e) { return !e.dead; });
+    crumble(st); st.ents = st.ents.filter(function (e) { return !e.dead; });
     var stageOver = !monstersLeft(st) && st.spawnLeft <= 0 && !st.bossDue;
     if (!stageOver) {
       shiftDown(st, false);
@@ -1329,7 +1351,7 @@ details.card summary::-webkit-details-marker { display: none; }
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DEN]\d{8}|P\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|H[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DENU]\d{8}|[PQ]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HW][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -1358,7 +1380,7 @@ details.card summary::-webkit-details-marker { display: none; }
 
   var api = {
     RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf,
-    BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
+    BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,
@@ -1934,6 +1956,7 @@ details.card summary::-webkit-details-marker { display: none; }
       "숨은 짝: {name}": "Secret combo: {name}",
       "{hits}번 맞힘 · 피해 {dmg}": "{hits} hits · {dmg} damage",
       "{n}마리 와르르!": "{n} knocked out!",
+      "와르르 무너져요!": "The wall comes tumbling down!",
       "피해 {dmg}": "{dmg} damage",
       "{hits}번 맞힘": "{hits} hits",
       "{n}마리": "{n} down",
@@ -2266,7 +2289,7 @@ details.card summary::-webkit-details-marker { display: none; }
 
   var GG = B.geoOf(null);      // the board size of the game on screen (old keys 7 x 9, new ones 10 x 13)
   var st = null, challenge = null, paused = false, aiming = false, aimK = -1, frame = 0, flyFrames = 0, combo = 0;
-  var fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null };
+  var fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null, wash: 0 };
   var timeouts = [];
   function later(f, ms) { timeouts.push(window.setTimeout(f, ms)); }
 
@@ -2332,7 +2355,7 @@ details.card summary::-webkit-details-marker { display: none; }
     var seed = Math.floor(Math.random() * 2147483647);
     return B.freeKey(seed, S.unlockedUps(d, B.BASE_POOL), d.world, S.journeyLv(d), S.starOf(d, d.world));
   }
-  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null }; combo = 0; flyFrames = 0; aiming = false; aimK = -1; }
+  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; aiming = false; aimK = -1; }
   // starting something new while another saved run waits: that run ends as a rest stop (half rewards), never lost silently
   function closeSaved() {
     var old = B.replay(d.run.key, d.run.log); d.run = null;
@@ -2363,7 +2386,11 @@ details.card summary::-webkit-details-marker { display: none; }
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && d.journey.key[0] === 'P' && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && d.journey.key[0] === 'Q' && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && d.journey.key[0] === 'P' && B.newGame('Q' + d.journey.key.slice(1))) {
+      // a journey from the 10 x 13 field: the same stage, hearts, balls, forks and treasures, now on the brick wall
+      d.journey = { key: 'Q' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
+    }
     if (d.journey && 'KJC'.indexOf(d.journey.key[0]) >= 0) {
       // a journey from an older version: carry it onto the big field, same stage, same hearts, balls and picks
       var old = B.parseKey(d.journey.key);
@@ -2471,11 +2498,12 @@ details.card summary::-webkit-details-marker { display: none; }
     for (var i = 0; i < ev.length; i++) {
       var e = ev[i], c;
       switch (e.k) {
-        case 'hit': c = centerOf(e.id); fx.flash[e.id] = 1; combo++; if (!st.dense || fx.texts.length < 30) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo); break;
+        case 'hit': c = centerOf(e.id); fx.flash[e.id] = 1; combo++; if (!WALL() && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo); break;
         case 'shield': fx.flash[e.id] = 0.6; A.shield(); break;
         case 'kill':
           c = centerOf(e.id); var en = findEnt(e.id), kc = st.volley ? st.volley.kills : 0;
-          burst(c[0], c[1], FOE_TINT[en ? en.t : 'slime'], st.dense ? 14 : 10, st.dense); ring(c[0], c[1], FOE_TINT[en ? en.t : 'slime']);
+          if (WALL()) burst(c[0], c[1], en ? wallCol(en) : '#7fe3d0', 4);
+          else { burst(c[0], c[1], FOE_TINT[en ? en.t : 'slime'], st.dense ? 14 : 10, st.dense); ring(c[0], c[1], FOE_TINT[en ? en.t : 'slime']); }
           if (st.dense) { burst(c[0], c[1], CANDY[kc % CANDY.length], 3); A.crunch(kc); } else A.kill(combo);
           vib(8); break;
         case 'coins': c = centerOf(e.id); burst(c[0], c[1], '#f2c94c', 12); floatText(c[0], c[1] - 14, T('+{n} 동전', { n: fmt(e.n) }), '#ffd34d'); A.coin(); break;
@@ -2491,7 +2519,8 @@ details.card summary::-webkit-details-marker { display: none; }
         case 'split': break;
         case 'arm': c = centerOf(e.id); floatText(c[0], c[1] - 16, T('한 번 더!'), '#ff9a7a', 1); ring(c[0], c[1], '#ff7a5a'); break;
         case 'blast': c = centerOf(e.id); burst(c[0], c[1], '#ff7a3d', 30, true); ring(c[0], c[1], '#ffb84d'); floatText(c[0], c[1] - 20, T('펑!'), '#ffb84d', 1); A.boom(); vib(20); break;
-        case 'crit': c = centerOf(e.id); if (fx.texts.length < 40) floatText(c[0], c[1] - 22, T('치명타!'), '#ff6bd6', 1); break;
+        case 'crumble': banner(T('와르르 무너져요!')); fx.wash = 1; A.boss(); vib(40); break;
+        case 'crit': c = centerOf(e.id); if (fx.texts.length < (WALL() ? 8 : 40)) floatText(c[0], c[1] - 22, T('치명타!'), '#ff6bd6', 1); break;
         case 'branch': toast(T('{ball}: {name}', { ball: T(B.UPS[e.id].name), name: T(B.BRANCHES[e.pick].name) }), 2200); break;
         case 'relic': toast(T('보물 {icon} {name}', { icon: B.RELICS[e.id].icon, name: T(B.RELICS[e.id].name) }), 2400); break;
         case 'hurt': fx.hurt = 1; A.hurt(); vib(30); break;
@@ -2508,7 +2537,7 @@ details.card summary::-webkit-details-marker { display: none; }
     var bl = B.ballListW(st), seen = {}, order = [];
     for (var i = 0; i < bl.types.length; i++) { var ty = bl.types[i]; if (!(ty in seen)) { seen[ty] = 0; order.push(ty); } seen[ty] += bl.w[i]; }
     var more = order.length > 4; order = order.slice(0, 4);
-    var item = 38, width = 30 + order.length * item + (more ? 10 : 0), y = GG.H - GG.CELL / 2;
+    var item = 38, width = 30 + order.length * item + (more ? 10 : 0), y = GG.H - (GG.H - GG.ROWS * GG.CELL) / 2;
     var x0 = lx > GG.W / 2 ? 6 : GG.W - 6 - width;
     g.fillStyle = 'rgba(10, 14, 30, 0.45)'; ART.rr(g, x0, y - 10, width, 20, 10); g.fill();
     label(T('다음'), x0 + 15, y + 4, 10, '#c9d3ff');
@@ -2522,6 +2551,70 @@ details.card summary::-webkit-details-marker { display: none; }
   // what a ball gains when it wakes up at level 5 (packed field)
   var AWAKE = { fire: '양옆 블록도 태워요', ice: '얼어붙은 몬스터는 피해 두 배', thunder: '번개가 3번마다 쳐요', split: '두 번 쪼개져요', pierce: '무엇이든 뚫고 지나가요', heavy: '앞뒤 양옆까지 부숴요' };
 
+  // ---- the brick wall (30 across): bricks too small for numbers, so a brick's colour tells how tough it is
+  function WALL() { return GG.CELL < 20; }
+  var WALL_RAMP = ['#bdf5e6', '#7fe3d0', '#6cc7f0', '#7f9cf5', '#a97ff2', '#d873e0', '#f2709a', '#f25a5a'];
+  var wallMax = 1;
+  function wallLevel(e) { var f = Math.max(0, Math.min(1, e.hp / wallMax)); return Math.min(7, Math.floor(Math.pow(f, 0.7) * 8)); }
+  function wallCol(e) { var f = B.FOES[e.t]; return f.kind === 'c' ? '#f2c94c' : f.kind === 'o' ? '#ffffff' : WALL_RAMP[wallLevel(e)]; }
+  function drawWall(t) {
+    var i, e, f, rc, mx = 1;
+    for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (!e.dead && B.FOES[e.t].kind === 'm' && !B.FOES[e.t].boss && e.hp > mx) mx = e.hp; }
+    wallMax = mx;
+    var buckets = [[], [], [], [], [], [], [], []], crates = [], orbs = [], marks = [], flashes = [], shields = [], danger = [];
+    for (i = 0; i < st.ents.length; i++) {
+      e = st.ents[i]; if (e.dead) continue; f = B.FOES[e.t]; if (f.boss) continue;
+      rc = entRect(e);
+      if (f.kind === 'o') { orbs.push([rc, e.t]); continue; }
+      if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed) || (e.bombc && !e.blown)) marks.push([rc, e]);
+      else if (f.kind === 'c') crates.push(rc);
+      else buckets[wallLevel(e)].push(rc);
+      if (fx.flash[e.id]) flashes.push([rc, fx.flash[e.id]]);
+      if (e.shield > 0) shields.push(rc);
+      if (f.kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen) danger.push(rc);
+    }
+    for (var b = 0; b < 8; b++) {
+      if (!buckets[b].length) continue;
+      g.fillStyle = WALL_RAMP[b];
+      for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
+    }
+    g.fillStyle = 'rgba(0, 0, 0, 0.22)';     // a thin shade on each brick's lower edge so the wall reads as bricks
+    for (b = 0; b < 8; b++) for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; g.fillRect(rc.x, rc.y + rc.h - 2, rc.w, 2); }
+    if (crates.length) { g.fillStyle = '#f2c94c'; for (i = 0; i < crates.length; i++) { rc = crates[i]; g.fillRect(rc.x, rc.y, rc.w, rc.h); } g.fillStyle = '#a7731f'; for (i = 0; i < crates.length; i++) { rc = crates[i]; g.fillRect(rc.x, rc.y + rc.h / 2 - 1, rc.w, 2); } }
+    for (i = 0; i < marks.length; i++) {
+      rc = marks[i][0]; e = marks[i][1];
+      var col = e.star ? '#ffe14d' : e.sprout ? '#9ff08a' : (e.armed && Math.sin(t * 14) > 0 ? '#ffd0a0' : '#ff5a3c');
+      g.fillStyle = col; g.fillRect(rc.x - 1, rc.y - 1, rc.w + 2, rc.h + 2);
+      g.font = 'bold ' + (CELLPX() - 3) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = e.star ? '#7a5a00' : e.sprout ? '#1f5a1a' : '#ffffff';
+      g.fillText(e.star ? '★' : e.sprout ? '♣' : (e.armed ? '!' : '●'), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5);
+    }
+    g.textBaseline = 'alphabetic';
+    for (i = 0; i < orbs.length; i++) { rc = orbs[i][0]; g.fillStyle = orbs[i][1] === 'heart' ? '#ff7aa2' : '#ffffff'; ART.circ(g, rc.x + rc.w / 2, rc.y + rc.h / 2, rc.w / 2 - 0.5); g.fill(); }
+    if (shields.length) { g.strokeStyle = 'rgba(120, 200, 255, 0.95)'; g.lineWidth = 1.2; for (i = 0; i < shields.length; i++) { rc = shields[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
+    if (danger.length) { g.strokeStyle = 'rgba(255, 110, 110, ' + (0.6 + 0.4 * Math.sin(t * 6)) + ')'; g.lineWidth = 1.2; for (i = 0; i < danger.length; i++) { rc = danger[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
+    for (i = 0; i < flashes.length; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.9, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
+    // while aiming: the brick the shot hits first shows its number
+    if (st.phase === 'aim' && aiming && aimK >= 0) {
+      var pts = B.traceAim(st, aimK, 1);
+      if (pts.length > 1) {
+        var hx = pts[1][0], hy = pts[1][1], best = null, bd = 1e9;
+        for (i = 0; i < st.ents.length; i++) {
+          e = st.ents[i]; if (e.dead || B.FOES[e.t].kind === 'o') continue; rc = entRect(e);
+          var dx = Math.max(rc.x - hx, 0, hx - rc.x - rc.w), dy = Math.max(rc.y - hy, 0, hy - rc.y - rc.h), dd = dx * dx + dy * dy;
+          if (dd < bd) { bd = dd; best = e; }
+        }
+        if (best && bd < 64 && !B.FOES[best.t].boss) {
+          rc = entRect(best);
+          g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.strokeRect(rc.x - 1, rc.y - 1, rc.w + 2, rc.h + 2);
+          var ly0 = rc.y > 20 ? rc.y - 4 : rc.y + rc.h + 13;
+          label(fmt(Math.ceil(best.hp)) + (best.shield > 0 ? ' +' + fmt(best.shield) : ''), rc.x + rc.w / 2, ly0, 12, '#ffffff');
+        }
+      }
+    }
+  }
+  function CELLPX() { return GG.CELL; }
+
   function draw(dt) {
     if (!g || !st) return;
     g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
@@ -2530,15 +2623,16 @@ details.card summary::-webkit-details-marker { display: none; }
     g.fillStyle = getVar('--arena', '#1b2342'); g.fillRect(0, 0, GG.W, GG.H);
     if (LAND_TINT[st.world]) { g.fillStyle = LAND_TINT[st.world]; g.fillRect(0, 0, GG.W, GG.H); }
     g.fillStyle = getVar('--arena2', '#222c52');
-    for (var r = 0; r < GG.ROWS; r++) for (var c = 0; c < GG.COLS; c++) if ((r + c) % 2 === 0) g.fillRect(c * CELL, r * CELL, CELL, CELL);
+    if (!WALL()) for (var r = 0; r < GG.ROWS; r++) for (var c = 0; c < GG.COLS; c++) if ((r + c) % 2 === 0) g.fillRect(c * CELL, r * CELL, CELL, CELL);
     // the line monsters must not cross
     g.fillStyle = 'rgba(255, 110, 110, ' + (0.1 + fx.hurt * 0.35) + ')'; g.fillRect(0, GG.ROWS * CELL - 2, GG.W, 3);
     if (fx.hurt > 0) { var grd = g.createLinearGradient ? g.createLinearGradient(0, GG.H - 70, 0, GG.H) : null; if (grd) { grd.addColorStop(0, 'rgba(255,90,110,0)'); grd.addColorStop(1, 'rgba(255,90,110,' + (fx.hurt * 0.35) + ')'); g.fillStyle = grd; g.fillRect(0, GG.H - 70, GG.W, 70); } }
     // zap lines
     for (var z = 0; z < fx.zap.length; z++) { var zz = fx.zap[z]; g.fillStyle = 'rgba(255, 230, 90, ' + (zz.life * 0.5) + ')'; g.fillRect(0, zz.row * CELL + CELL / 2 - 3, GG.W, 6); }
-    // monsters, crates, orbs
+    // monsters, crates, orbs (the brick wall draws its small bricks in one quick pass)
+    if (WALL()) drawWall(t);
     for (var i = 0; i < st.ents.length; i++) {
-      var e = st.ents[i]; if (e.dead) continue;
+      var e = st.ents[i]; if (e.dead || (WALL() && !B.FOES[e.t].boss)) continue;
       var o = fx.disp[e.id] || { a: 1 }, rc = entRect(e);
       g.globalAlpha = o.a == null ? 1 : o.a;
       ART.foe(g, e.t, rc.x, rc.y, rc.w, rc.h, t, { flash: fx.flash[e.id] || 0, frozen: e.frozen }, st.world);
@@ -2596,7 +2690,7 @@ details.card summary::-webkit-details-marker { display: none; }
         g.fillStyle = 'rgba(10, 14, 30, 0.55)'; ART.rr(g, GG.W / 2 - 92, 4, 184, 26, 13); g.fill();
         label(T('{hits}번 맞힘 · 피해 {dmg}', { hits: fmt(v.hits), dmg: fmt(v.dmg) }) + (v.mult > 1 ? ' ×' + fmt(v.mult) : ''), GG.W / 2, 22, 13, '#ffd34d');
       }
-      if (v.kills >= 5) { var cs = Math.min(30, 14 + v.kills * 0.5); label(T('{n}마리 와르르!', { n: fmt(v.kills) }), GG.W / 2, GG.H - 70, cs, CANDY[v.kills % CANDY.length]); }
+      if (v.kills >= (WALL() ? 10 : 5)) { var cs = WALL() ? Math.min(40, 14 + Math.sqrt(v.kills) * 2.4) : Math.min(30, 14 + v.kills * 0.5); label(T('{n}마리 와르르!', { n: fmt(v.kills) }), GG.W / 2, GG.H - 70, cs, CANDY[v.kills % CANDY.length]); }
     } else if (fx.meter) {
       var m = fx.meter, sz = 18 + Math.min(16, String(m.dmg).length * 2);
       g.globalAlpha = Math.max(0, Math.min(1, m.life));
@@ -2615,6 +2709,7 @@ details.card summary::-webkit-details-marker { display: none; }
     g.globalAlpha = 1;
     for (var w = 0; w < fx.texts.length; w++) { var tx = fx.texts[w]; g.globalAlpha = Math.max(0, Math.min(1, tx.life * 1.5)); label(tx.t, tx.x, tx.y, tx.big ? 15 : 12, tx.c); }
     g.globalAlpha = 1;
+    if (fx.wash > 0) { g.fillStyle = 'rgba(255, 244, 214, ' + (fx.wash * 0.35) + ')'; g.fillRect(0, 0, GG.W, GG.H); }
     if (fx.banner) {
       g.globalAlpha = Math.max(0, Math.min(1, fx.banner.life));
       g.fillStyle = 'rgba(10, 14, 30, 0.6)'; g.fillRect(0, GG.H / 2 - 26, GG.W, 52);
@@ -2694,6 +2789,7 @@ details.card summary::-webkit-details-marker { display: none; }
       for (var rq = fx.rings.length - 1; rq >= 0; rq--) { var rg = fx.rings[rq]; rg.r += 1.6; rg.life -= 0.05; if (rg.life <= 0) fx.rings.splice(rq, 1); }
       if (fx.meter && st.phase !== 'fly') { fx.meter.life -= 0.014; if (fx.meter.life <= 0) fx.meter = null; }
       if (fx.hurt > 0) fx.hurt = Math.max(0, fx.hurt - 0.02);
+      if (fx.wash > 0) fx.wash = Math.max(0, fx.wash - 0.03);
       if (fx.banner) { fx.banner.life -= 0.016; if (fx.banner.life <= 0) fx.banner = null; }
       draw();
     }

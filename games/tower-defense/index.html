@@ -4335,7 +4335,7 @@ button:disabled { cursor: default; }
       if (at && at.id === G.tId) { setMode('main'); return; }
       if (me && (!at || LG.canMove(st, G.tId, x, y) === null)) {
         var e = LG.canMove(st, G.tId, x, y);
-        if (e === null) { var m = LG.move(st, G.tId, x, y); if (m.ok) { G.tId = m.tower.id; $('tpSeg').dataset.k = ''; G.dirty = true; saveRun(); sfx('tap'); } return; }
+        if (e === null) { var m = LG.move(st, G.tId, x, y); if (m.ok) { G.tId = 0; $('tpSeg').dataset.k = ''; setMode('main'); G.dirty = true; saveRun(); sfx('tap'); } return; }
         if (!at) { setMode('main'); return; }
       }
       if (me && at && at.g === me.g && at.type !== me.type) toast(gateMsg(st, at.type, me.type));
