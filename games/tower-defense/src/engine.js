@@ -1232,7 +1232,7 @@
 
   // ---------------------------------------------------------------- rules 4 actions
   var HAND_MAX = Infinity;         // the hand never fills up
-  var META_KEYS = ['pow', 'gold', 'life', 'luck', 'bounty'];
+  var META_KEYS = ['pow', 'gold', 'life', 'luck', 'bounty', 'lucky'];
   function cleanMeta(m) { var o = {}; META_KEYS.forEach(function (k) { o[k] = Math.max(0, Math.floor(+m[k] || 0)); }); return o; }
   function metaPow(st) { return st.meta ? 1 + 0.1 * st.meta.pow : 1; }
   function luckChance(st) { var l = metaLuck(st); return l / (l + 25); }
@@ -1279,6 +1279,15 @@
     return 2 * n + STAGE_N * F * (F + 1) / 2 + r * (F + 1) + 5 * F;
   }
   function metaCost(L) { L = Math.max(0, L | 0); return 8 + 4 * L + L * L; }
+  // rules 7: a lucky summon now and then skips straight to a high grade (one below the best lantern you own,
+  // at least ★3), from the 11th summon of a run on. Its chance starts at 1% and the permanent Jackpot upgrade raises it with no top (it nears 50%).
+  function luckyChance(st) { var L = st.meta ? (st.meta.lucky || 0) : 0; return (1 + L * 0.5) / (100 + L); }
+  function luckyGrade(st) {
+    var best = 1, k;
+    for (k = 0; k < st.towers.length; k++) if (!(TOWERS[st.towers[k].type] || {}).legend) best = Math.max(best, st.towers[k].g || 1);
+    for (k = 0; k < st.hand.length; k++) if (!(TOWERS[st.hand[k].t] || {}).legend) best = Math.max(best, st.hand[k].g || 1);
+    return Math.max(3, best - 1);
+  }
   function summonCost(st) { return 40 + 4 * Math.min(st.summons || 0, 40) + Math.max(0, (st.summons || 0) - 40); }
   function canSummon(st) {
     if (st.result) return 'over';
@@ -1302,10 +1311,12 @@
         if (srand(st) < legendChance(st)) { leg = LEGEND_ORDER[Math.floor(srand(st) * 4)]; t = leg; g = 4; st.lpity = 0; }
       }
     }
+    var lucky = false;
+    if (st.rules >= 7 && !leg && st.summons > PITY && srand(st) < luckyChance(st)) { var lg2 = luckyGrade(st); if (lg2 > g) { g = lg2; lucky = true; } }
     var item = { t: t, g: g, s: cost };
     st.hand.push(item);
     logMove(st, ['r']);
-    emit(st, { k: 'draw', type: t, g: g, pity: !leg && st.summons % PITY === 0, legend: !!leg });
+    emit(st, { k: 'draw', type: t, g: g, pity: !leg && !lucky && st.summons % PITY === 0, legend: !!leg, lucky: lucky });
     if (leg) legendBorn(st, leg, g, null, null, 'summon');
     return { ok: true, item: item };
   }
@@ -2003,7 +2014,7 @@
   // LG1-<day>-<score>-<moves>-<check>          today's challenge, rules 1 (Dec 2026 launch)
   // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
   // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
-  // LG4- / LG5- / LG6-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns), 5 (short, dense waves), 6 (legends)
+  // LG4- … LG7-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns), 5 (short, dense waves), 6 (legends), 7 (lucky summons)
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
   var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1, l: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
@@ -2012,7 +2023,7 @@
     if (!st || !st.log || !(st.daily || st.week)) return '';
     var moves = st.log.map(function (m) { return m.map(function (x) { return typeof x === 'number' ? x.toString(36) : x; }).join('.'); }).join('_');
     var body = st.rules >= 4
-      ? 'LG' + Math.min(6, Math.max(4, st.rules)) + '-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
+      ? 'LG' + Math.min(7, Math.max(4, st.rules)) + '-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
       : st.rules >= 3 && !st.week
       ? 'LG3-d' + st.daily + '-' + runScore(st) + '-' + moves
       : st.rules >= 2
@@ -2025,7 +2036,7 @@
     var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code), kind = 'd', rules = 1, key, score, mv, chk;
     if (m) { key = m[1]; score = m[2]; mv = m[3]; chk = m[4]; }
     else {
-      m = /^LG([23456])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
+      m = /^LG([234567])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
       if (!m || (m[1] === '3' && m[2] !== 'd')) return null;
       rules = +m[1]; kind = m[2]; key = m[3]; score = m[4]; mv = m[5]; chk = m[6];
     }
@@ -2137,7 +2148,7 @@
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, mergeResult: mergeResult, mergeTargets: mergeTargets,
-    kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
+    kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
     WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed

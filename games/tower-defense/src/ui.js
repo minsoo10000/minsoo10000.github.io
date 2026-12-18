@@ -6,7 +6,7 @@
   var $ = function (id) { return doc.getElementById(id); };
   var t = I.t, N = function (n) { return I.num(n); };
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
-  var RULES = 6;
+  var RULES = 7;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -209,7 +209,7 @@
 
   // ------------------------------------------------------------ a friend's code
   function verifyCode(text) {
-    var m = /LG[1-6]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
+    var m = /LG[1-7]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
     var out = $('vOut'), go = $('vPlay');
     go.style.display = 'none'; G.challenge = null;
     if (!m) { out.textContent = t('vf.none'); return; }
@@ -343,6 +343,7 @@
     if (k === 'gold') return '+' + N(20 * L);
     if (k === 'life') return '+' + N(2 * L);
     if (k === 'luck') return Math.round(L / (L + 25) * 100) + '%';
+    if (k === 'lucky') { var lp = (1 + L * 0.5) / (100 + L) * 100; return (lp < 10 ? lp.toFixed(1) : Math.round(lp)) + '%'; }
     return '+' + N(4 * L) + '%';
   }
   function renderShop() {
@@ -351,7 +352,7 @@
     LG.META_KEYS.forEach(function (k) {
       var L = prog.meta[k] || 0, c = LG.metaCost(L);
       var it = el('div', 'gitem shopitem');
-      it.appendChild(el('span', 'mbadge m-' + k, '<svg><use href="#i-' + ({ pow: 'lamp', gold: 'coin', life: 'lamp', luck: 'shard', bounty: 'coin' })[k] + '"/></svg>'));
+      it.appendChild(el('span', 'mbadge m-' + k, '<svg><use href="#i-' + ({ pow: 'lamp', gold: 'coin', life: 'lamp', luck: 'shard', bounty: 'coin', lucky: 'shard' })[k] + '"/></svg>'));
       it.appendChild(el('div', null, '<b>' + t('meta.' + k + '.name') + '</b> <span class="lv">' + t('shop.lv', { n: N(L) }) + '</span><br>' + t('meta.' + k + '.desc') + '<br><span class="up">' + t('meta.now', { a: metaEffect(k, L), b: metaEffect(k, L + 1) }) + '</span>'));
       var b = el('button', 'buy', prog.shards >= c ? t('shop.buy', { n: N(c) }) : t('shop.poor', { n: N(c) }));
       b.disabled = prog.shards < c;
@@ -367,6 +368,10 @@
   }
 
   // ------------------------------------------------------------ codex
+  function fmtDay(k) {
+    k = +k; var y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100;
+    return t('fmt.day', { y: y, d: d, m: I.lang === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] : m });
+  }
   function renderGuide() {
     var list = $('guideList'); list.innerHTML = '';
     list.appendChild(el('div', 'gsec', t('guide.lanterns')));
@@ -400,7 +405,8 @@
         it.appendChild(got ? icon('tower', r.out, 44, 2, r.min) : silIcon(r.out));
         var o = I.tower(r.out);
         it.appendChild(el('div', null, '<span class="tier t' + d.tier + '">' + esc(t('leg.tier.' + d.tier)) + '</span> ' + (got ? '<b>' + esc(o.name) + '</b><br>' + esc(o.desc) + '<br><span class="small">' + skillText(r.out, 0) + '</span>' : '<b>' + t('guide.unknown') + '</b>') +
-          '<br><span class="small">' + esc(tname(r.a) + ' ★' + r.min + ' + ' + tname(r.b) + ' ★' + r.min) + '</span>'));
+          '<br><span class="small">' + esc(tname(r.a) + ' ★' + r.min + ' + ' + tname(r.b) + ' ★' + r.min) + '</span>' +
+          (got && +prog.legends[r.out] > 19000000 ? '<br><span class="small got">' + esc(t('guide.firstGot', { d: fmtDay(prog.legends[r.out]) })) + '</span>' : '')));
         list.appendChild(it);
       });
     }
@@ -542,6 +548,11 @@
         G.eggs[st.hand.length - 1] = { g: e.g, at: Date.now() };
         sfx('summon', e.g); G.dirty = true;
         if (e.pity) toast(t('game.pityNow'));
+        if (e.lucky) {
+          banner(t('game.lucky'), t('game.luckySub', { name: tname(e.type), n: N(e.g) }));
+          sfx('merge', e.g);
+          if (navigator.vibrate) try { navigator.vibrate([20, 30, 60]); } catch (x) { /* */ }
+        }
       } else if (e.k === 'merge') {
         sfx('merge', e.g); G.dirty = true;
       } else if (e.k === 'legend') {
