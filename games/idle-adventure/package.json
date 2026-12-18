@@ -1,6 +1,6 @@
 {
   "name": "idle-adventure",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "description": "\ubaa8\ub2e5\ubd88 \uc6d0\uc815\ub300 (Campfire Company): \uc791\uc740 \uac8c\uc784 \uc0c1\uc790\uc6a9 \ubc29\uce58\ud615 \ubaa8\ud5d8 (\uc815\uc801 HTML, \uc758\uc874\uc131 \uc5c6\uc74c, \ud55c\uad6d\uc5b4/\uc601\uc5b4)",
   "scripts": {

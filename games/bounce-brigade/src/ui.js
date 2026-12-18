@@ -13,7 +13,7 @@
   function nm(o) { return T(o.name); }
 
   var GG = B.geoOf(null);      // the board size of the game on screen (old keys 7 x 9, new ones 10 x 13)
-  var st = null, challenge = null, paused = false, aiming = false, aimK = -1, frame = 0, flyFrames = 0, combo = 0;
+  var st = null, challenge = null, paused = false, aiming = false, aimK = -1, frame = 0, flyFrames = 0, combo = 0, peakLeft = 0;
   var fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null, wash: 0 };
   var timeouts = [];
   function later(f, ms) { timeouts.push(window.setTimeout(f, ms)); }
@@ -110,6 +110,7 @@
   function start(key, journey) {
     if (journeyWaits(key)) return false;
     var s = B.newGame(key); if (!s) { toast(T('이 원정은 열 수 없어요')); return false; }
+    peakLeft = 0;
     // a first-time player is bouncing after one tap: no tutorial wall, just a short hint on the board (the full how-to is in settings)
     var first = !d.tut; if (first) { d.tut = true; save(); }
     begin(s, journey); if (first) toast(T('누른 채로 겨누고, 떼면 쏴요'), 4000); return true;
@@ -228,7 +229,13 @@
     for (var i = 0; i < ev.length; i++) {
       var e = ev[i], c;
       switch (e.k) {
-        case 'hit': c = centerOf(e.id); fx.flash[e.id] = 1; combo++; if (!WALL() && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo); break;
+        case 'hit': c = centerOf(e.id); fx.flash[e.id] = 1; combo++; if (!WALL() && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo);
+          if (combo >= 50 && combo % 50 === 0 && ((combo / 50) & (combo / 50 - 1)) === 0) {   // 50, 100, 200, 400 ... hits in one volley
+            A.chord(Math.round(Math.log(combo / 50) / Math.LN2)); if (praiseOn()) floatText(GG.W / 2, 40, T('{n}타!', { n: fmt(combo) }), '#ffe14d', 1);
+          }
+          break;
+        case 'trick': if (praiseOn()) { floatText(Math.max(30, Math.min(GG.W - 30, e.x)), Math.max(24, e.y - 12), T('묘기!'), '#ffe14d', 1); burst(e.x, e.y, '#ffe14d', 10); A.trick(); } break;
+        case 'oneclear': if (praiseOn()) { banner(T('한 발 정리!')); fx.wash = Math.max(fx.wash, 0.6); A.trick(); vib(30); } break;
         case 'shield': fx.flash[e.id] = 0.6; A.shield(); break;
         case 'kill':
           c = centerOf(e.id); var en = findEnt(e.id), kc = st.volley ? st.volley.kills : 0;
@@ -262,7 +269,7 @@
         case 'bossdown': c = centerOf(e.id); burst(c[0], c[1], '#ffd34d', 40, true); A.boss(); toast(T('두목을 쓰러뜨렸어요!'), 2200); break;
         case 'syn': toast(T('숨은 짝: {name}', { name: T(B.SYNERGIES[e.id].name) }) + ' · ' + T(B.SYNERGIES[e.id].text), 2600); break;
         case 'clear': A.clear(); break;
-        case 'volley': fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
+        case 'volley': peakLeft = Math.max(peakLeft, aliveMonsters()); fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
       }
     }
   }
@@ -357,6 +364,8 @@
     }
   }
   function CELLPX() { return GG.CELL; }
+  function aliveMonsters() { var n = 0; if (st) for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && B.FOES[e.t].kind === 'm' && !B.FOES[e.t].boss) n++; } return n; }
+  function praiseOn() { return d.praise !== false; }
   function tiny(n) {             // a number that fits a 10 px brick: 999, 1k, 12k, 3m ... then e21 and up
     if (n < 1000) return String(n);
     var u = ['k', 'm', 'b', 't'], i = -1;
@@ -679,11 +688,21 @@
 
   // ---------------------------------------------------------------- end of a run
   var lastOut = null;
+  // one line on how close it was, so the next try feels within reach: the boss, the last few bricks, or the best shot ever
+  function nearMiss(top) {
+    var boss = null, left = 0;
+    for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (e.dead) continue; var f = B.FOES[e.t]; if (f.boss) boss = e; else if (f.kind === 'm') left++; }
+    if (boss && boss.max > 0) return T('두목 체력이 {p}% 남았어요. 조금만 더!', { p: Math.max(1, Math.ceil(boss.hp / boss.max * 100)) });
+    if (left > 0 && peakLeft > 0 && left <= peakLeft * 0.25) return WALL() ? T('벽돌이 {n}개만 남아 있었어요. 거의 다 왔어요!', { n: fmt(left) }) : T('몬스터가 {n}마리만 남아 있었어요. 거의 다 왔어요!', { n: fmt(left) });
+    if (top > 0 && st.bestVolley > 0 && st.bestVolley < top && st.bestVolley >= top * 0.5) return T('최고 한 발까지 {n} 남았어요.', { n: fmt(top - st.bestVolley) });
+    return '';
+  }
   function finish() {
     if (!st || !st.over || lastOut === st) return;
     lastOut = st;
-    var sum = B.summary(st), code = B.shareCode(st);
+    var sum = B.summary(st), code = B.shareCode(st), oldBest = d.journeyBest | 0, oldTop = +d.topVolley || 0;
     var out = S.recordRun(d, sum, { day: st.day, code: code, journey: !!st.journeyRun });
+    if (st.bestVolley > oldTop) d.topVolley = st.bestVolley;
     // after the first finished game, ask the browser to keep this save even when space runs low (no prompt in most browsers)
     try { if (navigator.storage && navigator.storage.persist && !window.__bbPersist) { window.__bbPersist = 1; navigator.storage.persist().catch(function () {}); } } catch (e) { /* older browsers */ }
     var jr = st.chain && st.journeyRun;
@@ -707,6 +726,8 @@
       : st.cause === 'quit' ? T('여기까지의 보상을 절반 받았어요.')
       : T('{n}판을 깼어요. 모은 동전과 경험치는 그대로 남아요.', { n: st.stagesCleared });
     if (challenge && st.key === challenge.key) why += ' ' + (st.score >= challenge.score ? T('친구 기록 {n}점을 넘었어요!', { n: fmt(challenge.score) }) : T('친구 기록까지 {n}점 남았어요.', { n: fmt(challenge.score - st.score) }));
+    var near = st.cause !== 'clear' && st.cause !== 'quit' ? nearMiss(oldTop) : '';
+    if (near) why = near + ' ' + why;
     $('resWhy').textContent = why;
     $('resStats').innerHTML = (jr ? [[T('하트'), fmt(st.hearts) + '/' + fmt(st.maxHearts)], [T('공'), fmt(st.balls)], [T('최고 한 발'), fmt(st.bestVolley)], [T('한 번에 와르르'), fmt(st.bestCombo)]] : [[T('깬 판'), st.stagesCleared + '/' + st.waves], [T('쓰러뜨림'), fmt(st.kills)], [T('동전'), fmt(st.coins)], [T('최고 한 발'), fmt(st.bestVolley)]])
       .map(function (x) { return '<div><b>' + esc(x[1]) + '</b>' + esc(x[0]) + '</div>'; }).join('');
@@ -718,6 +739,7 @@
     out.newUnlocks.forEach(function (u) { news.push(esc(T('새로 열림')) + ': <b>' + esc(T(u.name)) + '</b>'); });
     out.newFoes.forEach(function (f) { news.push(esc(T('도감에 추가')) + ': ' + esc(T(B.FOES[f].name))); });
     out.newSyn.forEach(function (s) { news.push(esc(T('숨은 짝 발견')) + ': <b>' + esc(T(B.SYNERGIES[s].name)) + '</b>'); });
+    if (jr && st.cause === 'clear' && oldBest > 0 && st.stageNo === oldBest + 1) { news.unshift('🏆 <b>' + esc(T('신기록! 지난 최고 스테이지 {n}을 넘었어요', { n: fmt(oldBest) })) + '</b>'); A.star(); }
     $('resNew').innerHTML = news.slice(0, 6).join('<br>');
     $('btnShare').classList.toggle('hidden', !code);
     $('shareMsg').textContent = '';
@@ -812,7 +834,7 @@
     paintIcons($('codex'));
   }
   function renderSettings() {
-    $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setHpMarks').checked = !!d.hpMarks;
+    $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setPraise').checked = d.praise !== false; $('setHpMarks').checked = !!d.hpMarks;
     $('langKo').classList.toggle('sel', L.lang() === 'ko'); $('langEn').classList.toggle('sel', L.lang() === 'en');
   }
   function setLang(l) { L.set(l); L.applyDom(document); renderSettings(); }
@@ -895,9 +917,9 @@
     };
     r.readAsText(f);
   });
-  ['setSound', 'setVib', 'setMotion', 'setHpNums', 'setHpMarks'].forEach(function (id) {
+  ['setSound', 'setVib', 'setMotion', 'setHpNums', 'setHpMarks', 'setPraise'].forEach(function (id) {
     var e = $(id); if (!e) return;
-    e.addEventListener('change', function () { d.sound = $('setSound').checked; d.vib = $('setVib').checked; d.motion = $('setMotion').checked; d.hpNums = $('setHpNums').checked; d.hpMarks = $('setHpMarks').checked; save(); applySettings(); });
+    e.addEventListener('change', function () { d.sound = $('setSound').checked; d.vib = $('setVib').checked; d.motion = $('setMotion').checked; d.hpNums = $('setHpNums').checked; d.hpMarks = $('setHpMarks').checked; d.praise = $('setPraise').checked; save(); applySettings(); });
   });
   // clicks inside lists
   document.addEventListener('click', function (ev) {

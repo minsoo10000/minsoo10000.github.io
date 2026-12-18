@@ -165,14 +165,17 @@
   var NEED_A = 92, NEED_B = 1.1334;
 
   // ---------------------------------------------------------------- battle
+  var GOLDEN = 0.01, GOLDEN_X = 10;
   function makeFoe(b, mobId, slot, boss) {
     var M = D.MOBS[mobId], n = b.n, rule = b.mods || {};
     var wl = WALL(n);
     var hp = 30 * M.hp * HS(n) * wl * (1 + (rule.foeHp || 0)), atk = 6 * M.atk * AS(n) * wl * (1 + (rule.foeAtk || 0));
     if (boss) { hp *= 14 * Math.max(0.2, 1 + (rule.bossHp || 0)); atk *= 2.1; }
     hp = Math.max(1, Math.round(sat(hp)));
-    return { mob: mobId, slot: slot, hp: hp, max: hp, atk: sat(atk), spd: M.spd, t: M.spd * (0.4 + 0.6 * b.rnd()), back: !!M.back, boss: !!boss,
-      slam: boss ? 8 : 0, alive: true, gold: Math.max(1, Math.round(sat(2 * GS(n) * M.hp * (boss ? 15 : 1)))) };
+    // now and then a golden foe: just as strong, ten times the gold (its own dice, so the rest of the fight rolls the same)
+    var gold = !boss && b.grnd && b.grnd() < GOLDEN ? GOLDEN_X : 1;
+    return { golden: gold > 1, mob: mobId, slot: slot, hp: hp, max: hp, atk: sat(atk), spd: M.spd, t: M.spd * (0.4 + 0.6 * b.rnd()), back: !!M.back, boss: !!boss,
+      slam: boss ? 8 : 0, alive: true, gold: Math.max(1, Math.round(sat(2 * GS(n) * M.hp * (boss ? 15 : 1) * gold))) };
   }
   function spawn(b) {
     var reg = b.place.region, last = b.wave === b.waves - 1, bossWave = b.bossFloor && last;
@@ -186,7 +189,7 @@
     b.F = [];
     if (bossWave) { b.F.push(makeFoe(b, b.place.bossMob || reg.boss, 0, true)); }
     list.forEach(function (m) { b.F.push(makeFoe(b, m, b.F.length, false)); });
-    b.ev.push({ k: 'wave', wave: b.wave, boss: bossWave });
+    b.ev.push({ k: 'wave', wave: b.wave, boss: bossWave, golden: b.F.filter(function (x) { return x.golden; }).length });
   }
   // opts: { daily: { key, i, ri, rule }, week: weekRule(...), season: seasonAt(...), at: ms }
   function createBattle(d, n, opts) {
@@ -201,7 +204,7 @@
     var inSeason = !dl && !pl.endless && pl.oi === se.oi;
     if (inSeason) { pl = Object.assign({}, pl, { season: se }); if (pl.boss) pl.bossMob = se.boss; }
     var seed = hash('b', d.att = (d.att | 0) + 1, n, dl ? dl.key : '');
-    var b = { n: n, place: pl, mode: dl ? 'daily' : 'farm', daily: dl || null, rule: dl ? dl.rule : null, mods: mods, week: wk, season: inSeason ? se : null, seed: seed, rnd: rng(seed),
+    var b = { n: n, place: pl, mode: dl ? 'daily' : 'farm', daily: dl || null, rule: dl ? dl.rule : null, mods: mods, week: wk, season: inSeason ? se : null, seed: seed, rnd: rng(seed), grnd: rng(hash('golden', seed)),
       wave: 0, waves: pl.boss ? 3 : 3, bossFloor: pl.boss, phase: 'enter', pt: 0, time: 0, ev: [], done: null,
       H: [], F: [], songT: 0, songV: 0, sureT: 0, tideT: 0, tideV: 0, growT: 0, growV: 0, liftT: 0, liftV: 0, revUsed: false, gold: 0, kills: 0, luck: d.camp.luck | 0, loot: [] };
     b.ip = itemPowerMul(d);
@@ -246,7 +249,7 @@
       f.hp = 0; f.alive = false;
       var g = Math.max(1, Math.round(sat(f.gold * b.goldMul * (b.tideT > 0 ? b.tideV : 1))));
       b.gold = sat(b.gold + g); b.kills++;
-      b.ev.push({ k: 'kill', i: f.slot, from: h.slot, mob: f.mob, boss: f.boss, gold: g, ri: b.place.ri, daily: b.mode === 'daily' });
+      b.ev.push({ k: 'kill', i: f.slot, from: h.slot, mob: f.mob, boss: f.boss, golden: f.golden, gold: g, ri: b.place.ri, daily: b.mode === 'daily' });
     }
   }
   function healHero(b, h, t, amt) {
@@ -914,7 +917,7 @@
     makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
     gain: gain, equip: equip, unequip: unequip, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
     sigRank: sigRank, nextRankStar: nextRankStar, sigInfo: sigInfo,
-    starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP,
+    starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP, GOLDEN: GOLDEN, GOLDEN_X: GOLDEN_X, makeFoe: makeFoe,
     levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,
     campCost: campCost, campEffect: campEffect, buyCamp: buyCamp, capHours: capHours, slowRate: slowRate, checkAch: checkAch, statOf: statOf,
     RETURN_AT: RETURN_AT, returnGain: returnGain, gainAt: gainAt, homeBoost: homeBoost, starPow: starPow, TUNE: TUNE, WALL: WALL, wallStep: wallStep, canReturn: canReturn, goHome: goHome,

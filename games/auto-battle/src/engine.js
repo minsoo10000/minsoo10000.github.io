@@ -281,7 +281,7 @@
       hpMul: sc.hp * (1 + 0.15 * p.heat) * (p.week === 3 ? 0.75 : p.week === 6 ? 1.35 : 1), dmgMul: sc.dmg * (1 + 0.1 * p.heat), scoreMul: 1 + 0.5 * p.heat,
       ro: rng(hashS(key + '/offer')), rc: rng(hashS(key + '/combat')),
       t: 0, wave: 0, phase: 'rest', phaseT: 60, over: false, won: false,
-      hp: 0, maxHp: 0, inv: 0, lv: 1, px: FIREX, py: FIREY, logCd: 200, blocks: 0, taps: 0, warns: [], xp: 0, gold: 0, kills: 0, score: 0, dmgDone: 0, hurt: 0,
+      hp: 0, maxHp: 0, inv: 0, lv: 1, px: FIREX, py: FIREY, logCd: 200, blocks: 0, taps: 0, warns: [], xp: 0, gold: 0, kills: 0, score: 0, dmgDone: 0, hurt: 0, lowFr: 1,
       skills: {}, order: [], relics: [], syn: {}, cd: {}, flareCd: 90, autoFlare: false, flares: [],
       bossMul: p.mode === 'daily' ? DAILY.hp / BOSSREF[pl.ch - 1] : (1 + 0.15 * p.heat) * bossScale(p.stage, pl.ch),
       enemies: [], shots: [], foeShots: [], drops: [], patches: [], shells: [], spawnQ: [], nextId: 1,
@@ -594,6 +594,7 @@
     // forgiving: armor first, then no single blow takes more than a quarter of the fire, then a short safe moment
     var d = Math.min(Math.max(1, amount - st.m.armor) * st.m.taken, st.maxHp * 0.25);
     st.hp -= d; st.hurt += d; st.inv = 8;
+    if (st.hp / st.maxHp < st.lowFr) st.lowFr = st.hp / st.maxHp; // the lowest the fire got this stage (for the comeback praise)
     ev(st, { k: 'hurt', d: d, x: x, y: y });
     if (st.hp <= 0) {
       if (st.revives > 0) {
@@ -861,7 +862,18 @@
   function nearFire(st, r) { var n = 0; st.enemies.forEach(function (e) { if (e.hp > 0 && dist2(e.x, e.y, FIREX, FIREY) <= (r + e.r) * (r + e.r)) n += e.boss ? 4 : e.elite ? 2 : 1; }); return n; }
   // the burst flashes across the whole field at once: every marked attack is broken and its foe stunned for a moment,
   // sparks in the air go out; then the fire bursts and burns what is close
-  function doFlare(st) {
+  // a burst by hand that breaks an attack in its last PERFECT ticks (0.3 s) earns the timing praise; looks only, the score is the same
+  var PERFECT = 9;
+  function doFlare(st, hand) {
+    var near = 999;
+    if (hand) {
+      st.warns.forEach(function (w) { if (w.k !== 'spawn' && w.T - w.t < near) near = w.T - w.t; });
+      st.enemies.forEach(function (e) {
+        if (e.hp <= 0 || !(e.ct > 0)) return;
+        var sp = Math.sqrt(e.cvx * e.cvx + e.cvy * e.cvy), dd = Math.sqrt(dist2(e.x, e.y, FIREX, FIREY)) - e.r - FIRER;
+        if (sp > 0 && dd / sp < near) near = dd / sp;
+      });
+    }
     st.flareCd = st.flareCdMax = st.m.flareCd;
     st.flares.push({ t: 8 });
     var n = 0;
@@ -876,6 +888,7 @@
     st.warns = st.warns.filter(function (w) { if (w.fn === 'ice') { n++; ev(st, { k: 'guard', x: w.x, y: w.y }); } return w.k === 'spawn'; });
     st.foeShots = [];
     if (n) { st.blocks += n; st.score += Math.round(40 * n * st.scoreMul); }
+    if (hand && n && near <= PERFECT) ev(st, { k: 'perfect', n: n });
     ev(st, { k: 'flareWarn', x: FIREX, y: FIREY, r: burstR(st) });
   }
   function doLog(st) {
@@ -1025,7 +1038,7 @@
     var m = /^([faql])(\d+)(?::(\d+):(\d+))?$/.exec(inp); if (!m || +m[2] !== st.t) return false;
     if (c === 'f') {
       if (st.phase !== 'fight' || st.flareCd > 0 || st.autoFlare || m[3] != null) return false;
-      doFlare(st); st.taps++; st.log.push(inp); return true;
+      doFlare(st, true); st.taps++; st.log.push(inp); return true;
     }
     if (c === 'l') {
       if (st.phase !== 'fight' || st.logCd > 0 || st.autoFlare || m[3] != null || st.hp >= st.maxHp) return false;
@@ -1097,7 +1110,7 @@
 
   function summary(st) {
     return {
-      key: st.key, camp: st.camp, carry: st.carry || null, next: st.won && st.mode === 'free' ? makeCarry(st) : null, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
+      key: st.key, camp: st.camp, carry: st.carry || null, next: st.won && st.mode === 'free' ? makeCarry(st) : null, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, close: st.lowFr < 0.1, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
       wave: st.waveClear, score: st.score, kills: st.kills, gold: Math.floor(st.gold), lv: st.lv, secs: Math.round(st.t / TPS),
       picks: st.picks.slice(), syn: Object.keys(st.syn), evo: Object.keys(st.evo), week: st.week, relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
     };
@@ -1106,7 +1119,7 @@
   var api = {
     W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
-    HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG,
+    HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG, PERFECT: PERFECT,
     parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
     newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, lock: lock, rollChest: rollChest, WEEKLY: WEEKLY, weekRule: weekRule, flare: flare, setAuto: setAuto, quit: quit, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },

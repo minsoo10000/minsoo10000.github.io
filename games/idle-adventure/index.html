@@ -291,6 +291,34 @@ body.calm .autoGlow.on::before { animation: none; background: #ffd36b; }
 .forgeGot b { color: var(--gc, #fff); text-shadow: 0 0 12px var(--gc, transparent); font-size: 18px; }
 .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 body.calm .mslots .ms.on { animation: none; }
+
+/* 2.4 cheers: small cards over the top of the scene; no shake, no movement of the scene itself */
+.cheer { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); pointer-events: none; z-index: 3; }
+.cheer:not(.on) { display: none; }
+.cheer .ch { display: flex; align-items: center; gap: 9px; padding: 7px 13px; border-radius: 18px; background: rgba(40,24,20,.86); box-shadow: 0 4px 14px rgba(0,0,0,.35); font-size: 14px; animation: chIn .35s both; }
+.cheer .chText { min-width: 0; text-align: left; }
+.cheer .chText .small { color: var(--muted); font-size: 12.5px; }
+.cheer .chFace { width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--card2); }
+.cheer .chStar { box-shadow: 0 0 0 2px rgba(255,211,107,.55), 0 4px 14px rgba(0,0,0,.35); }
+.cheer .sig { color: var(--hc, #ffd36b) !important; font-weight: 800; }
+.cheer .chGold { background: linear-gradient(135deg, rgba(120,84,10,.92), rgba(70,46,8,.92)); box-shadow: 0 0 0 2px #ffd54a, 0 0 18px rgba(255,214,90,.5); }
+.cheer .chGold b, .cheer .chRecord b { color: #ffe39a; }
+.cheer .chRecord { box-shadow: 0 0 0 2px #ff9fc8, 0 0 18px rgba(255,159,200,.45); }
+.cheer .chReady { box-shadow: 0 0 0 2px #9cf0a8, 0 0 18px rgba(156,240,168,.45); }
+.cheer .chReady b { color: #c8ffd0; }
+.cheer .chPow .pwB { color: #ffe39a; font-variant-numeric: tabular-nums; }
+.starRow { letter-spacing: 0; }
+.starRow i { font-style: normal; display: inline-block; }
+.starRow i.had { opacity: .55; }
+.starRow i.lit { animation: starLit .45s both; }
+@keyframes chIn { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes starLit { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.45); text-shadow: 0 0 10px #fff3b0; } 100% { opacity: 1; transform: scale(1); } }
+.need.ready .bar i { background: linear-gradient(90deg, #7ee08e, #c8ffd0); }
+.need.burst { animation: needBurst .9s both; }
+.need.burst .bar i { animation: barBurst .9s both; }
+@keyframes needBurst { 0% { box-shadow: 0 0 0 0 rgba(156,240,168,.9); } 100% { box-shadow: 0 0 0 14px rgba(156,240,168,0); } }
+@keyframes barBurst { 0% { filter: brightness(1); } 30% { filter: brightness(1.9); } 100% { filter: brightness(1); } }
+body.calm .cheer .ch, body.calm .starRow i.lit, body.calm .need.burst, body.calm .need.burst .bar i { animation: none; }
 </style>
 </head>
 <body>
@@ -310,6 +338,7 @@ body.calm .mslots .ms.on { animation: none; }
     <button id="ember" class="emberBtn hidden" data-ta="aria.ember" aria-label="반짝이는 불씨"><span></span></button>
     <button id="autoChip" class="autoChip autoGlow on" data-act="auto"></button>
     <div id="dailyTag" class="dailyTag hidden"></div>
+    <div id="cheer" class="cheer" role="status" aria-live="polite"></div>
     <button class="leave round hidden" id="btnLeaveDaily" data-act="leaveDaily" data-ta="aria.close" aria-label="닫기">✕</button>
   </div>
 
@@ -361,6 +390,7 @@ body.calm .mslots .ms.on { animation: none; }
     <label class="opt"><input type="checkbox" id="optFast"> <span data-t="set.fast">두 배 빠르게</span></label>
     <label class="opt"><input type="checkbox" id="optMotion"> <span data-t="set.motion">움직임 줄이기</span></label>
     <label class="opt"><input type="checkbox" id="optSell"> <span data-t="set.sell">자동 판매</span></label>
+    <label class="opt"><input type="checkbox" id="optCheer"> <span data-t="set.cheer">칭찬 알림</span></label>
     <label class="opt hidden" id="rowNight"><input type="checkbox" id="optNight"> <span data-t="set.night">밤 모습</span></label>
     <h3 data-t="set.backup">저장 백업</h3>
     <p class="small" data-t="set.backupNote"></p>
@@ -773,6 +803,7 @@ body.calm .mslots .ms.on { animation: none; }
       'main.grow': '모두 키우기', 'main.growSub': '모인 금화로 동료를 한꺼번에 키워요',
       'main.retry': '{s} 다시 도전', 'main.retrySub': '조금 강해졌어요. 다시 가 볼까요?',
       'main.wait': '금화 모으는 중', 'main.waitSub': '다음 성장까지 {g}',
+      'cheer.starPow': '힘 ×{a} → ×{b}', 'cheer.starsMore': '그리고 {n}명 더 별이 올랐어요', 'cheer.power': '우리 힘 {a} → {b}', 'cheer.ready': '필요한 힘을 넘었어요!', 'cheer.readySub': '{s}에 다시 도전해 볼까요', 'need.ready': '필요한 힘을 넘었어요. 이제 갈 수 있어요!', 'cheer.golden': '금빛 몬스터!', 'cheer.goldenSub': '잡으면 금화 ×{x}', 'cheer.record': '신기록!', 'cheer.recordSub': '지난 최고 {s}를 넘었어요', 'set.cheer': '칭찬 알림 (별 카드·신기록·금빛 몬스터)', 'r.golden': '금화 ×10!',
       'need.line': '{s} · 우리 힘 {p} / 필요한 힘 약 {n}',
       'need.hint': '동료를 키우거나 장비를 바꾸면 넘을 수 있어요',
       'need.home': '귀환해서 별빛을 받으면 훨씬 빨라져요',
@@ -895,6 +926,7 @@ body.calm .mslots .ms.on { animation: none; }
       'main.grow': 'Level everyone', 'main.growSub': 'Spend your gold on the whole party at once',
       'main.retry': 'Try {s} again', 'main.retrySub': "You're a bit stronger now. Give it another go?",
       'main.wait': 'Gathering gold', 'main.waitSub': '{g} more until the next level',
+      'cheer.starPow': 'Power ×{a} → ×{b}', 'cheer.starsMore': 'and {n} more friends gained stars', 'cheer.power': 'Our power {a} → {b}', 'cheer.ready': 'Power is past the mark!', 'cheer.readySub': 'Try {s} again?', 'need.ready': 'Past the power you need. Onward!', 'cheer.golden': 'Golden monster!', 'cheer.goldenSub': 'Catch it for ×{x} gold', 'cheer.record': 'New record!', 'cheer.recordSub': 'Past your best, {s}', 'set.cheer': 'Cheers (star cards, records, golden monsters)', 'r.golden': '×10 gold!',
       'need.line': '{s} · our power {p} / needed about {n}',
       'need.hint': 'Level up or swap gear to get past it',
       'need.home': 'Going home for starlight makes this much faster',
@@ -1270,14 +1302,17 @@ body.calm .mslots .ms.on { animation: none; }
   var NEED_A = 92, NEED_B = 1.1334;
 
   // ---------------------------------------------------------------- battle
+  var GOLDEN = 0.01, GOLDEN_X = 10;
   function makeFoe(b, mobId, slot, boss) {
     var M = D.MOBS[mobId], n = b.n, rule = b.mods || {};
     var wl = WALL(n);
     var hp = 30 * M.hp * HS(n) * wl * (1 + (rule.foeHp || 0)), atk = 6 * M.atk * AS(n) * wl * (1 + (rule.foeAtk || 0));
     if (boss) { hp *= 14 * Math.max(0.2, 1 + (rule.bossHp || 0)); atk *= 2.1; }
     hp = Math.max(1, Math.round(sat(hp)));
-    return { mob: mobId, slot: slot, hp: hp, max: hp, atk: sat(atk), spd: M.spd, t: M.spd * (0.4 + 0.6 * b.rnd()), back: !!M.back, boss: !!boss,
-      slam: boss ? 8 : 0, alive: true, gold: Math.max(1, Math.round(sat(2 * GS(n) * M.hp * (boss ? 15 : 1)))) };
+    // now and then a golden foe: just as strong, ten times the gold (its own dice, so the rest of the fight rolls the same)
+    var gold = !boss && b.grnd && b.grnd() < GOLDEN ? GOLDEN_X : 1;
+    return { golden: gold > 1, mob: mobId, slot: slot, hp: hp, max: hp, atk: sat(atk), spd: M.spd, t: M.spd * (0.4 + 0.6 * b.rnd()), back: !!M.back, boss: !!boss,
+      slam: boss ? 8 : 0, alive: true, gold: Math.max(1, Math.round(sat(2 * GS(n) * M.hp * (boss ? 15 : 1) * gold))) };
   }
   function spawn(b) {
     var reg = b.place.region, last = b.wave === b.waves - 1, bossWave = b.bossFloor && last;
@@ -1291,7 +1326,7 @@ body.calm .mslots .ms.on { animation: none; }
     b.F = [];
     if (bossWave) { b.F.push(makeFoe(b, b.place.bossMob || reg.boss, 0, true)); }
     list.forEach(function (m) { b.F.push(makeFoe(b, m, b.F.length, false)); });
-    b.ev.push({ k: 'wave', wave: b.wave, boss: bossWave });
+    b.ev.push({ k: 'wave', wave: b.wave, boss: bossWave, golden: b.F.filter(function (x) { return x.golden; }).length });
   }
   // opts: { daily: { key, i, ri, rule }, week: weekRule(...), season: seasonAt(...), at: ms }
   function createBattle(d, n, opts) {
@@ -1306,7 +1341,7 @@ body.calm .mslots .ms.on { animation: none; }
     var inSeason = !dl && !pl.endless && pl.oi === se.oi;
     if (inSeason) { pl = Object.assign({}, pl, { season: se }); if (pl.boss) pl.bossMob = se.boss; }
     var seed = hash('b', d.att = (d.att | 0) + 1, n, dl ? dl.key : '');
-    var b = { n: n, place: pl, mode: dl ? 'daily' : 'farm', daily: dl || null, rule: dl ? dl.rule : null, mods: mods, week: wk, season: inSeason ? se : null, seed: seed, rnd: rng(seed),
+    var b = { n: n, place: pl, mode: dl ? 'daily' : 'farm', daily: dl || null, rule: dl ? dl.rule : null, mods: mods, week: wk, season: inSeason ? se : null, seed: seed, rnd: rng(seed), grnd: rng(hash('golden', seed)),
       wave: 0, waves: pl.boss ? 3 : 3, bossFloor: pl.boss, phase: 'enter', pt: 0, time: 0, ev: [], done: null,
       H: [], F: [], songT: 0, songV: 0, sureT: 0, tideT: 0, tideV: 0, growT: 0, growV: 0, liftT: 0, liftV: 0, revUsed: false, gold: 0, kills: 0, luck: d.camp.luck | 0, loot: [] };
     b.ip = itemPowerMul(d);
@@ -1351,7 +1386,7 @@ body.calm .mslots .ms.on { animation: none; }
       f.hp = 0; f.alive = false;
       var g = Math.max(1, Math.round(sat(f.gold * b.goldMul * (b.tideT > 0 ? b.tideV : 1))));
       b.gold = sat(b.gold + g); b.kills++;
-      b.ev.push({ k: 'kill', i: f.slot, from: h.slot, mob: f.mob, boss: f.boss, gold: g, ri: b.place.ri, daily: b.mode === 'daily' });
+      b.ev.push({ k: 'kill', i: f.slot, from: h.slot, mob: f.mob, boss: f.boss, golden: f.golden, gold: g, ri: b.place.ri, daily: b.mode === 'daily' });
     }
   }
   function healHero(b, h, t, amt) {
@@ -2019,7 +2054,7 @@ body.calm .mslots .ms.on { animation: none; }
     makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
     gain: gain, equip: equip, unequip: unequip, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
     sigRank: sigRank, nextRankStar: nextRankStar, sigInfo: sigInfo,
-    starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP,
+    starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP, GOLDEN: GOLDEN, GOLDEN_X: GOLDEN_X, makeFoe: makeFoe,
     levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,
     campCost: campCost, campEffect: campEffect, buyCamp: buyCamp, capHours: capHours, slowRate: slowRate, checkAch: checkAch, statOf: statOf,
     RETURN_AT: RETURN_AT, returnGain: returnGain, gainAt: gainAt, homeBoost: homeBoost, starPow: starPow, TUNE: TUNE, WALL: WALL, wallStep: wallStep, canReturn: canReturn, goHome: goHome,
@@ -2057,7 +2092,7 @@ body.calm .mslots .ms.on { animation: none; }
       inv: [], itemN: 0, rare: -1, found: 0,
       best: 0, runBest: 0, star: 0, topStar: 0, returns: 0, started: false, cur: 1, auto: true, att: 0, clears: 0, wipes: 0, bosses: 0, kills: 0, maxLv: 1, away: 0,
       rk: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], mobs: {}, camp: {}, ach: {}, daily: {}, dailies: 0,
-      tutor: false, tutorOn: true, autoSell: true, sound: true, speed: 1, reduce: false, tut: false, seen: {},
+      tutor: false, tutorOn: true, autoSell: true, cheers: true, recRun: 0, sound: true, speed: 1, reduce: false, tut: false, seen: {},
       badges: {}, fit: {}, bond: {}, bondSeen: {}, topLog: [], nightOn: true, persist: false, weekSeen: 0,
       copies: {}, awake: {}, gift: {}, giftWait: null, synthN: 0, bestGift: -1, copyN: 0
     };
@@ -2081,7 +2116,7 @@ body.calm .mslots .ms.on { animation: none; }
     // 3 -> 4: synthesis (memory copies, awakening, talents). New fields only, filled in below.
     3: function (d) { d.schema = 4; return d; }
   };
-  var NUMS = ['created', 'lastSeen', 'gold', 'embers', 'itemN', 'found', 'best', 'runBest', 'star', 'returns', 'topStar', 'cur', 'att', 'clears', 'wipes', 'bosses', 'kills', 'maxLv', 'away', 'dailies', 'weekSeen', 'synthN', 'bestGift', 'copyN'];
+  var NUMS = ['created', 'lastSeen', 'gold', 'embers', 'itemN', 'found', 'best', 'runBest', 'star', 'returns', 'topStar', 'cur', 'att', 'clears', 'wipes', 'bosses', 'kills', 'maxLv', 'away', 'dailies', 'weekSeen', 'synthN', 'bestGift', 'copyN', 'recRun'];
   // a number that is not a finite number becomes the default; huge values stop at 1e300
   function num(v, def) { v = +v; return v === v && Math.abs(v) !== Infinity ? Math.max(-1e300, Math.min(1e300, v)) : def; }
 
@@ -2210,6 +2245,7 @@ body.calm .mslots .ms.on { animation: none; }
     chest: function () { var c = gate('chest', 0.5); if (c) [4, 6, 8].forEach(function (s, i) { note(c, s, 0.4, 0.09, i * 0.08); }); },
     boss: function () { var c = gate('boss', 1); if (c) { note(c, 0, 0.8, 0.1, 0, 'triangle'); note(c, 2, 0.8, 0.08, 0.2, 'triangle'); } },
     join: function () { var c = gate('join', 1); if (c) [3, 5, 7, 9].forEach(function (s, i) { note(c, s, 0.6, 0.09, i * 0.1); }); },
+    cheer: function () { var c = gate('cheer', 0.8); if (c) [2, 4, 7, 9].forEach(function (s, i) { note(c, s, 0.35, 0.08, i * 0.07, 'triangle'); }); },
     soft: function () { var c = gate('soft', 0.6); if (c) { note(c, 4, 0.5, 0.06); note(c, 2, 0.6, 0.05, 0.15); } }
   };
 })(this);
@@ -2451,18 +2487,21 @@ body.calm .mslots .ms.on { animation: none; }
   function roundRect(g, x, y, w, h, r, c) { g.fillStyle = c; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill(); }
   function eyes(g, x, y, sp, big) { var r = big ? 2.6 : 2; circle(g, x - sp, y, r + 1, '#fff'); circle(g, x + sp, y, r + 1, '#fff'); circle(g, x - sp - 0.8, y, r * 0.7, '#222'); circle(g, x + sp - 0.8, y, r * 0.7, '#222'); }
   function drawFoe(g, f, x, y, a, flash, sq) {
-    var M = D.MOBS[f.mob], c = flash ? '#ffffff' : M.c, s = f.boss ? 1.9 : 1, t = clock;
+    var M = D.MOBS[f.mob], mc = f.golden ? '#f2c13a' : M.c, c = flash ? '#ffffff' : mc, s = f.boss ? 1.9 : 1, t = clock;
     g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s * (1 + (sq || 0) * 0.12), s * (1 - (sq || 0) * 0.12));
+    // a golden foe: same strength, ten times the gold, a warm glow and a few slow sparkles
+    if (f.golden) { g.fillStyle = 'rgba(255,214,90,' + (0.22 + (reduce ? 0 : Math.sin(t * 3) * 0.06)) + ')'; g.beginPath(); g.ellipse(0, -14, 22, 20, 0, 0, Math.PI * 2); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 13, 3.5, 0, 0, Math.PI * 2); g.fill();
     var sh = M.shape;
     if (sh === 'blob') { var sq = 1 + Math.sin(t * 3 + f.slot) * 0.04; g.fillStyle = c; g.beginPath(); g.ellipse(0, -10 * sq, 13 / sq, 10 * sq, 0, 0, Math.PI * 2); g.fill(); circle(g, -4, -15, 3, 'rgba(255,255,255,0.5)'); eyes(g, -3, -11, 4); }
     else if (sh === 'shroom') { g.fillStyle = '#f3e6cf'; g.fillRect(-5, -14, 10, 14); g.fillStyle = c; g.beginPath(); g.ellipse(0, -16, 14, 9, 0, Math.PI, 2 * Math.PI); g.fill(); circle(g, -5, -20, 2.4, '#fff'); circle(g, 5, -19, 2, '#fff'); eyes(g, -2, -8, 3); }
-    else if (sh === 'flyer') { var fl = Math.sin(t * 9 + f.slot) * 5, yy = -30 + Math.sin(t * 2 + f.slot) * 3; g.fillStyle = shade(M.c, -0.15); if (flash) g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-10, yy - 2, 10, 5 + fl * 0.3, -0.4, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(10, yy - 2, 10, 5 - fl * 0.3, 0.4, 0, Math.PI * 2); g.fill(); circle(g, 0, yy, 7, c); eyes(g, -2, yy - 1, 2.6); }
-    else if (sh === 'biped') { g.fillStyle = shade(M.c, -0.3); if (flash) g.fillStyle = '#fff'; g.fillRect(-6, -9, 4, 9); g.fillRect(2, -9, 4, 9); roundRect(g, -9, -26, 18, 19, 5, c); circle(g, 0, -33, 9.5, flash ? '#fff' : shade(M.c, 0.25)); eyes(g, -3, -34, 3.2); g.fillStyle = '#8a7a6a'; g.save(); g.translate(-11, -18); g.rotate(0.6); g.fillRect(-1.5, -16, 3, 16); g.restore(); }
-    else if (sh === 'beast') { g.fillStyle = c; g.beginPath(); g.ellipse(0, -11, 15, 9, 0, 0, Math.PI * 2); g.fill(); circle(g, -13, -16, 7.5, c); g.fillStyle = shade(M.c, -0.25); if (flash) g.fillStyle = '#fff'; g.fillRect(-10, -4, 4, 5); g.fillRect(6, -4, 4, 5); g.beginPath(); g.moveTo(-17, -21); g.lineTo(-14, -29); g.lineTo(-11, -21); g.fill(); eyes(g, -15, -17, 2.4); }
-    else if (sh === 'crab') { g.fillStyle = c; g.beginPath(); g.ellipse(0, -10, 14, 8, 0, 0, Math.PI * 2); g.fill(); circle(g, -15, -18, 5, c); circle(g, 15, -18, 5, c); g.fillStyle = shade(M.c, -0.3); for (var l = -1; l <= 1; l += 2) { g.fillRect(l * 8 - 1, -4, 2, 5); g.fillRect(l * 12 - 1, -4, 2, 5); } eyes(g, 0, -17, 4); }
+    else if (sh === 'flyer') { var fl = Math.sin(t * 9 + f.slot) * 5, yy = -30 + Math.sin(t * 2 + f.slot) * 3; g.fillStyle = shade(mc, -0.15); if (flash) g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-10, yy - 2, 10, 5 + fl * 0.3, -0.4, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(10, yy - 2, 10, 5 - fl * 0.3, 0.4, 0, Math.PI * 2); g.fill(); circle(g, 0, yy, 7, c); eyes(g, -2, yy - 1, 2.6); }
+    else if (sh === 'biped') { g.fillStyle = shade(mc, -0.3); if (flash) g.fillStyle = '#fff'; g.fillRect(-6, -9, 4, 9); g.fillRect(2, -9, 4, 9); roundRect(g, -9, -26, 18, 19, 5, c); circle(g, 0, -33, 9.5, flash ? '#fff' : shade(mc, 0.25)); eyes(g, -3, -34, 3.2); g.fillStyle = '#8a7a6a'; g.save(); g.translate(-11, -18); g.rotate(0.6); g.fillRect(-1.5, -16, 3, 16); g.restore(); }
+    else if (sh === 'beast') { g.fillStyle = c; g.beginPath(); g.ellipse(0, -11, 15, 9, 0, 0, Math.PI * 2); g.fill(); circle(g, -13, -16, 7.5, c); g.fillStyle = shade(mc, -0.25); if (flash) g.fillStyle = '#fff'; g.fillRect(-10, -4, 4, 5); g.fillRect(6, -4, 4, 5); g.beginPath(); g.moveTo(-17, -21); g.lineTo(-14, -29); g.lineTo(-11, -21); g.fill(); eyes(g, -15, -17, 2.4); }
+    else if (sh === 'crab') { g.fillStyle = c; g.beginPath(); g.ellipse(0, -10, 14, 8, 0, 0, Math.PI * 2); g.fill(); circle(g, -15, -18, 5, c); circle(g, 15, -18, 5, c); g.fillStyle = shade(mc, -0.3); for (var l = -1; l <= 1; l += 2) { g.fillRect(l * 8 - 1, -4, 2, 5); g.fillRect(l * 12 - 1, -4, 2, 5); } eyes(g, 0, -17, 4); }
     else if (sh === 'eye') { var ey = -28 + Math.sin(t * 2.2 + f.slot) * 3; circle(g, 0, ey, 11, c); circle(g, 0, ey, 6, '#fff'); circle(g, -1.5, ey, 3.2, '#222'); g.fillStyle = c; g.beginPath(); g.moveTo(-8, ey + 7); g.lineTo(0, ey + 16); g.lineTo(8, ey + 7); g.fill(); }
     if (f.boss) { star(g, 0, sh === 'flyer' || sh === 'eye' ? -48 : sh === 'biped' ? -47 : -24, 5, '#ffd54a'); }
+    if (f.golden) { for (var gi = 0; gi < 3; gi++) { var ga = (reduce ? 0 : t * 1.6) + gi * 2.1; star(g, Math.cos(ga) * 17, -18 + Math.sin(ga) * 12, 2.2, '#fff4c0'); } }
     g.restore();
   }
 
@@ -2549,7 +2588,8 @@ body.calm .mslots .ms.on { animation: none; }
         var ff = b.F[e.i], ka = anim.h[e.from] ? anim.h[e.from].hitWait || 0 : 0;
         defer(ka, function () {
           if (ff) { p = foeXY(b, ff); for (var pi = 0; pi < 7; pi++) addFx({ k: 'puff', x: p.x, y: p.y - (ff.boss ? 26 : 14), a: pi / 7 * Math.PI * 2, r: ff.boss ? 2 : 1, t: 0, dur: 0.5 });
-            var nC = ff.boss ? 6 : 2; for (var ci = 0; ci < nC; ci++) addFx({ k: 'coinFly', x: p.x + (ci - nC / 2) * 6, y: p.y - 20, t: -ci * 0.05, dur: 0.75 }); }
+            if (ff.golden) { addFx({ k: 'label', x: p.x, y: p.y - 60, t: 0, dur: 1.3, text: L.t('r.golden') }); addFx({ k: 'ring', x: p.x, y: p.y - 16, t: 0, dur: 0.7, c: 'rgba(255,214,90,' }); }
+            var nC = ff.boss ? 6 : ff.golden ? 12 : 2; for (var ci = 0; ci < nC; ci++) addFx({ k: 'coinFly', x: p.x + (ci - nC / 2) * 6, y: p.y - 20, t: -ci * 0.05, dur: 0.75 }); }
           (anim.f[e.i] = anim.f[e.i] || {}).die = 0;
         });
       }
@@ -2858,12 +2898,20 @@ body.calm .mslots .ms.on { animation: none; }
     // the power bar shows only while a stage keeps sending the company back
     var stuck = G.stuck && b.mode === 'farm' ? G.stuck : 0, need = $('need');
     need.classList.toggle('hidden', !stuck);
+    if (!stuck) G.needWas = null;
     if (stuck) {
       var pw = IA.power(d), np = IA.needPower(stuck);
       $('needFill').style.width = Math.min(100, Math.round(100 * pw / np)) + '%';
       $('needText').textContent = t('need.line', { s: IA.stageCode(stuck), p: fmt(pw), n: fmt(np) });
-      var hb = IA.canReturn(d) ? IA.homeBoost(d) : 1;
-      $('needHint').textContent = hb >= 2 && pw < np * 0.6 ? t('need.homeX', { x: fmtMul(hb) }) : IA.canReturn(d) && pw < np * 0.5 ? t('need.home') : t('need.hint');
+      var hb = IA.canReturn(d) ? IA.homeBoost(d) : 1, ready = pw >= np;
+      // the moment growth carries the power past what the stage needs: the bar lights up once
+      if (G.needWas && G.needWas.s === stuck && !G.needWas.ready && ready) {
+        need.classList.remove('burst'); void need.offsetWidth; need.classList.add('burst'); IAA.cheer();
+        plainCheer('ready', t('cheer.ready'), t('cheer.readySub', { s: IA.stageCode(stuck) }), 'chReady', 2600, 6);
+      }
+      G.needWas = { s: stuck, ready: ready };
+      need.classList.toggle('ready', ready);
+      $('needHint').textContent = ready ? t('need.ready') : hb >= 2 && pw < np * 0.6 ? t('need.homeX', { x: fmtMul(hb) }) : IA.canReturn(d) && pw < np * 0.5 ? t('need.home') : t('need.hint');
     }
     mainButton();
   }
@@ -3190,9 +3238,69 @@ body.calm .mslots .ms.on { animation: none; }
     // a breath before it can be closed, so the moment is seen (the game keeps running underneath)
     var ok = $('momentOk'); if (ok && !d.reduce) { ok.disabled = true; setTimeout(function () { ok.disabled = false; }, 1400); }
   }
+  // ---------------------------------------------------------------- cheers: small cards over the top of the scene
+  // They never stop the game, never take a tap, and wait while a window is open. Settings can turn them off.
+  var cheerQ = [], cheerOn = null, cheerLast = {};
+  function cheersOn() { return d.cheers !== false; }
+  function cheer(o) {
+    if (!cheersOn()) return false;
+    if (o.gap && cheerLast[o.kind] != null && clock - cheerLast[o.kind] < o.gap) return false;
+    cheerLast[o.kind] = clock;
+    if (o.replace) {
+      if (cheerOn && cheerOn.kind === o.kind) { showCheer(o); return true; }
+      for (var i = 0; i < cheerQ.length; i++) if (cheerQ[i].kind === o.kind) { cheerQ[i] = o; return true; }
+    }
+    if (cheerQ.length >= 6) cheerQ.shift();
+    cheerQ.push(o); if (!cheerOn) nextCheer(); return true;
+  }
+  function showCheer(o) {
+    var el = $('cheer'); if (!el) return;
+    el.innerHTML = '<div class="ch ' + (o.cls || '') + '">' + o.html + '</div>';
+    drawPortraits(el); el.classList.add('on');
+    cheerOn = { kind: o.kind, left: (o.ms || 2400) / 1000 };
+    if (o.after) o.after(el);
+  }
+  function nextCheer() { var o = cheerQ.shift(); if (o) showCheer(o); }
+  function cheerTick(dt) {
+    if (!cheerOn || open) return;
+    cheerOn.left -= dt;
+    if (cheerOn.left <= 0) { cheerOn = null; var el = $('cheer'); if (el) { el.classList.remove('on'); el.innerHTML = ''; } nextCheer(); }
+  }
+  function cheerClear() { cheerQ = []; cheerOn = null; var el = $('cheer'); if (el) { el.classList.remove('on'); el.innerHTML = ''; } }
+  // stars that light one at a time: the ones already had are dim, the new ones pop in order
+  function litStars(a, b) {
+    var lab = ' aria-label="' + esc(t('star.aria', { n: fmt(b) })) + '"', cls = 'stars b' + starBand(b) + ' starRow', dl = function (k) { return d.reduce ? 0 : (0.25 + k * 0.3).toFixed(2); };
+    if (b <= 5) { var s = ''; for (var i = 1; i <= b; i++) s += '<i class="' + (i > a ? 'lit' : 'had') + '"' + (i > a ? ' style="animation-delay:' + dl(i - a - 1) + 's"' : '') + '>★</i>'; return '<b class="' + cls + '"' + lab + '>' + s + '</b>'; }
+    return '<b class="' + cls + '"' + lab + '><i class="had">' + starText(a) + '</i> → <i class="lit" style="animation-delay:' + dl(0) + 's">' + starText(b) + '</i></b>';
+  }
+  function starCard(u) {
+    var h = H(u.id), r0 = IA.sigRank(u.from), r1 = IA.sigRank(u.to);
+    var line = r1 > r0 ? t('star.sigUp', { name: L.sigName(h, r1) }) : t('cheer.starPow', { a: fmtMul(IA.starMul(u.from)), b: fmtMul(IA.starMul(u.to)) });
+    return '<canvas data-hero="' + u.id + '" width="108" height="108" class="chFace"></canvas><div class="chText"><div><b>' + esc(nm(h)) + '</b> ' + litStars(u.from, u.to) + '</div><div class="small' + (r1 > r0 ? ' sig" style="--hc:' + h.c[1] : '') + '">' + esc(line) + '</div></div>';
+  }
+  function plainCheer(kind, title, sub, cls, ms, gap) {
+    return cheer({ kind: kind, html: '<div class="chText"><b>' + esc(title) + '</b>' + (sub ? '<div class="small">' + esc(sub) + '</div>' : '') + '</div>', cls: cls, ms: ms, gap: gap });
+  }
+  // "모두 키우기": the party's power counts up from before to after
+  function showPower(a, b) {
+    if (!(b > a)) return false;
+    return cheer({ kind: 'power', replace: true, cls: 'chPow', ms: 1700,
+      html: '<div class="chText"><b>' + esc(t('cheer.power', { a: fmt(a), b: '{B}' })).replace('{B}', '<span class="pwB" data-a="' + a + '" data-b="' + b + '">' + fmt(b) + '</span>') + '</b></div>',
+      after: function (el) {
+        var sp = el.querySelector ? el.querySelector('.pwB') : null; if (!sp || d.reduce || !root.requestAnimationFrame) return;
+        var t0 = 0; function f(ts) { if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / 600), e = 1 - Math.pow(1 - k, 3); sp.textContent = fmt(a + (b - a) * e); if (k < 1) root.requestAnimationFrame(f); }
+        root.requestAnimationFrame(f);
+      } });
+  }
   function starNews(ups) {
     if (!ups || !ups.length) return;
     if (ups.some(function (u) { return u.top; })) { starQ.push(ups); return; }
+    // each rise gets a small card with the friend's face, the new stars lighting in turn and what the star brings
+    if (cheersOn()) {
+      ups.slice(0, 3).forEach(function (u) { cheer({ kind: 'star', html: starCard(u), cls: 'chStar', ms: 3200 }); });
+      if (ups.length > 3) plainCheer('starMore', t('cheer.starsMore', { n: ups.length - 3 }), '', 'chStar', 2200);
+      return;
+    }
     if (ups.length <= 2) ups.forEach(function (u) {
       var r1 = IA.sigRank(u.to);
       toast(t('toast.starUp', { name: nm(H(u.id)), n: fmt(u.to) }) + (r1 > IA.sigRank(u.from) ? ' ' + t('star.sigUp', { name: L.sigName(H(u.id), r1) }) : ''), 3000);
@@ -3365,7 +3473,7 @@ body.calm .mslots .ms.on { animation: none; }
     if (a === 'start') { d.started = true; d.tut = true; save(); show(null); toast(t('start.hint'), 4200); askPersist(); return; }
     if (a === 'lang') { setLang(attr('lang')); return; }
     if (a === 'open') { openSheet(attr('sheet')); return; }
-    if (a === 'trainAll') { var k = IA.train(d, 100000); if (!k) toast(t('toast.noGold')); else { toast(t('toast.trained', { n: fmt(k) })); liveRefresh(); IAA.soft(); } afterChange(); return; }
+    if (a === 'trainAll') { var pw0 = IA.power(d), k = IA.train(d, 100000); if (!k) toast(t('toast.noGold')); else { if (!showPower(pw0, IA.power(d))) toast(t('toast.trained', { n: fmt(k) })); liveRefresh(); IAA.soft(); } afterChange(); return; }
     if (a === 'wait') { toast(t('toast.wait'), 2600); return; }
     if (a === 'retry') { if (G.stuck) { IA.setFloor(G, G.stuck); IAR.reset(); hud(); } return; }
     if (a === 'lv' || a === 'lv10') {
@@ -3464,7 +3572,7 @@ body.calm .mslots .ms.on { animation: none; }
       homeArm = false;
       var un0 = homeUnlocks(), hu = [], hc = [], gn = IA.goHome(d, hu, hc); if (!gn) return;
       var hcn = 0; hc.forEach(function (x) { hcn += x.n; });
-      G = IA.session(d); IAR.reset(); lastLv = {}; sheet = null; afterChange();
+      G = IA.session(d); IAR.reset(); cheerClear(); lastLv = {}; sheet = null; afterChange();
       showDone('<div class="homeArt">' + starSVG() + '</div><h2>' + esc(t('home.doneTitle')) + '</h2><p class="center">' + esc(t('home.doneLine', { n: fmt(gn), p: fmt(Math.round((IA.globalMul(d) - 1) * 100)) })) + '</p>' +
         (hu.length ? '<p class="center small">' + starHTML(IA.starCap(d) - 2) + ' ' + esc(t('home.stars', { n: hu.length })) + '</p>' : '') +
         (hcn ? '<p class="center small">' + esc(t('home.copies', { n: fmt(hcn) })) + '</p>' : '') +
@@ -3487,6 +3595,8 @@ body.calm .mslots .ms.on { animation: none; }
     IAR.onEvents(G, ev);
     var dirty = false;
     ev.forEach(function (e) {
+      if (e.k === 'wave' && e.golden) plainCheer('golden', t('cheer.golden'), t('cheer.goldenSub', { x: IA.GOLDEN_X }), 'chGold', 2400, 20);
+      if (e.k === 'kill' && e.golden) IAA.cheer();
       if (e.k === 'hit' && e.side === 'f') IAA.hit(e.crit);
       else if (e.k === 'kill') IAA.coin();
       else if (e.k === 'heal') IAA.heal();
@@ -3495,6 +3605,11 @@ body.calm .mslots .ms.on { animation: none; }
       else if (e.k === 'wave' && e.boss) IAA.boss();
       else if (e.k === 'clear') {
         dirty = true;
+        // once per trip: passing the deepest stage ever reached says so right away, not only at the end
+        if (e.first && (d.returns | 0) > 0 && (d.recRun | 0) !== (d.returns | 0)) {
+          d.recRun = d.returns | 0;
+          if (plainCheer('record', t('cheer.record'), t('cheer.recordSub', { s: IA.stageCode(e.n - 1) }), 'chRecord', 2800)) IAA.cheer();
+        }
         if (e.first && e.boss) {
           toast(t('toast.bossFirst', { e: e.embers }), 3000);
           // a first boss win is a natural pause: an ad break may show here (never mid-fight, rarely, and only when ads are on)
@@ -3543,7 +3658,7 @@ body.calm .mslots .ms.on { animation: none; }
     var dt = lastFrame ? Math.min(0.25, (ts - lastFrame) / 1000) : 0; lastFrame = ts; clock += dt;
     var mul = d.speed === 2 ? 2 : 1;
     if (d.started && !adPause) IA.step(G, dt * mul);
-    drain();
+    drain(); cheerTick(dt);
     if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
     else IAR.frame(G, adPause ? 0 : dt * mul);
     emberTick(dt);
@@ -3565,7 +3680,7 @@ body.calm .mslots .ms.on { animation: none; }
 
   // ---------------------------------------------------------------- settings and backup
   function openSettings() {
-    $('optSound').checked = d.sound; $('optFast').checked = d.speed === 2; $('optMotion').checked = d.reduce; $('optSell').checked = d.autoSell; $('ioMsg').textContent = '';
+    $('optSound').checked = d.sound; $('optFast').checked = d.speed === 2; $('optMotion').checked = d.reduce; $('optSell').checked = d.autoSell; if ($('optCheer')) $('optCheer').checked = d.cheers !== false; $('ioMsg').textContent = '';
     if ($('optNight')) { $('optNight').checked = d.nightOn !== false; $('rowNight').classList.toggle('hidden', !IA.nightsOpen(d)); }
     applyLang(); show('ovSettings');
   }
@@ -3603,6 +3718,7 @@ body.calm .mslots .ms.on { animation: none; }
     $('optFast').addEventListener('change', function () { d.speed = $('optFast').checked ? 2 : 1; save(); });
     $('optMotion').addEventListener('change', function () { d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });
     $('optSell').addEventListener('change', function () { d.autoSell = $('optSell').checked; save(); });
+    if ($('optCheer')) $('optCheer').addEventListener('change', function () { d.cheers = $('optCheer').checked; if (!d.cheers) cheerClear(); save(); });
     if ($('optNight')) $('optNight').addEventListener('change', function () { d.nightOn = $('optNight').checked; save(); });
     $('btnExport').addEventListener('click', exportBackup);
     $('btnImport').addEventListener('click', function () { $('fileImport').click(); });
@@ -3641,7 +3757,7 @@ body.calm .mslots .ms.on { animation: none; }
   boot();
 
   // for tests
-  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin };
+  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin, _starNews: starNews, _cheerTick: cheerTick, _hud: hud, _drain: drain, _cheer: function () { return cheerOn ? cheerOn.kind : null; }, _cheerQ: function () { return cheerQ.length; }, _cheerReset: function () { cheerLast = {}; cheerClear(); } };
 })(this);
 </script>
 </body>

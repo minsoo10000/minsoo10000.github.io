@@ -185,6 +185,12 @@ U.aim(bot.chooseAim(as, 'careful', rnd)); flush(); for (let i = 0; i < 5; i++) U
 if (as.sweep !== 0) fail('the sweep shot was not used');
 console.log('awakening sweep: bricks before', alive0, '-> after', as.ents.filter(e => !e.dead && B.FOES[e.t].kind !== 'o' && !B.FOES[e.t].boss).length);
 E.setHpNums.checked = false; E.setHpMarks.checked = false; E.setHpNums.fire('change'); U.quit();
+// a fall next to a half-beaten boss says how close it was; the praise setting saves
+E.btnMenu.click(); E.btnPlay.click();
+{ const s = U.state(); s.ents.push({ id: 9999, t: 'boss', col: 10, row: 2, w: 8, h: 4, hp: 12, max: 100, shield: 0, frozen: 0, skip: 0 }); s.over = true; s.cause = 'hearts'; s.phase = 'over'; U.finish(); }
+console.log('result line:', E.resWhy.textContent.slice(0, 60));
+if (!/12%/.test(E.resWhy.textContent)) fail('near-miss boss line missing');
+E.setPraise.checked = false; E.setPraise.fire('change'); if (U.data().praise !== false) fail('praise setting not saved'); E.setPraise.checked = true; E.setPraise.fire('change');
 // the hub's season.js is optional: a GameSeason that throws or says nonsense still leaves a season on the title
 win.GameSeason = { current() { throw new Error('x'); } }; E.btnMenu.click();
 if (!E.seasonChip.textContent) fail('season chip empty without a working GameSeason');

@@ -501,5 +501,17 @@ test('a combo upgrade restarts the shown level at Lv 1 but keeps the strength; e
   const plain = T.newRun('F5.s1h0.k.-'); plain.skills = { bolt: 2 }; plain.order = ['bolt']; ok(/;e$/.test(T.makeCarry(plain)), 'a run with no upgrade writes the old carry, byte for byte');
   const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui.js'), 'utf8'); ok(/EK\.shownLv/.test(ui) && /tierMark/.test(ui) && !/num\(st\.skills\[id\]\)/.test(ui), 'every level the player sees is the shown level');
 });
+test('praise: a burst by hand in the last 0.3 s before an attack lands is "perfect"; early or auto bursts are not; the score is the same', () => {
+  const mk = (left, auto) => {
+    const st = T.newRun('F8.s1h0.k.-'); st.noEv = true; runTo(st, s => s.phase === 'fight'); st.noEv = false; st.ev = [];
+    st.warns.push({ k: 'circle', x: 230, y: 360, r: 20, T: 30, t: 30 - left, fn: 'ice', dmg: 1, c: 'ice' }); st.flareCd = 0;
+    if (auto) { T.setAuto(st, true); T.step(st); } else ok(T.flare(st));
+    return st;
+  };
+  const a = mk(T.PERFECT), b = mk(T.PERFECT + 6), c = mk(3, true);
+  ok(a.ev.some(e => e.k === 'perfect'), 'just in time'); ok(!b.ev.some(e => e.k === 'perfect'), 'too early'); ok(c.flareCd > 0 && !c.ev.some(e => e.k === 'perfect'), 'auto bursts but never earns it');
+  eq(a.score, b.score, 'praise adds no points, so challenge codes keep verifying');
+  const G = require('./fixtures/golden.json'); G.runs.forEach(g => { const st = T.replay(g.key, g.log, null, false, g.carry).st, sm = T.summary(st); ok(st.lowFr <= 1 && typeof sm.close === 'boolean' && sm.close === st.lowFr < 0.1, g.key); });
+});
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

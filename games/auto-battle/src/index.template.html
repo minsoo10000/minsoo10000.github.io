@@ -77,6 +77,8 @@
       <canvas id="cv"></canvas>
       <div id="banner" class="banner"></div>
       <div id="evoMoment" class="evoMoment" aria-live="polite"></div>
+      <div id="praise" class="praise" aria-live="polite"></div>
+      <div id="multi" class="multi"></div>
     </div>
     <div class="hud">
       <div class="hudRow">
@@ -157,8 +159,9 @@
     <div class="opt lang"><span data-i18n="set.lang">언어</span><span class="seg"><button id="langKo">한국어</button><button id="langEn">English</button></span></div>
     <label class="opt"><input type="checkbox" id="optSound"> <span data-i18n="set.sound">소리</span></label>
     <label class="opt"><input type="checkbox" id="optVib"> <span data-i18n="set.vib">진동</span></label>
+    <label class="opt"><input type="checkbox" id="optPraise"> <span data-i18n="set.praise">칭찬 문구 보기</span></label>
     <label class="opt"><input type="checkbox" id="optNums"> <span data-i18n="set.nums">피해 숫자 보기</span></label>
-    <label class="opt"><input type="checkbox" id="optAuto"> <span data-i18n="set.auto">자동</span></label>
+    <label class="opt" id="optAutoRow"><input type="checkbox" id="optAuto"> <span data-i18n="set.auto">자동</span></label>
     <div class="row2"><button class="ghost" id="btnTutAgain" data-i18n="set.tut">도움말 보기</button><button class="ghost" id="btnVerify" data-i18n="set.verify">기록 코드 확인</button></div>
     <div class="cardHead"><b data-i18n="set.backup">기록 옮기기</b></div>
     <div class="row2"><button class="ghost" id="btnExport" data-i18n="set.export">백업 파일 저장</button><button class="ghost" id="btnImport" data-i18n="set.import">백업 불러오기</button></div>

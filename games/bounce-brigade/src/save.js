@@ -18,7 +18,7 @@
       killsTotal: 0, cratesTotal: 0, coinsTotal: 0, stagesTotal: 0, bossTotal: 0, shotsTotal: 0,
       world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0, jshop: {},
       codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, daily: {}, weekly: {}, recent: [], hpNums: false, hpMarks: false,
-      sound: true, vib: false, motion: true, speed: 1, theme: 'base', tut: false,
+      sound: true, vib: false, motion: true, praise: true, topVolley: 0, speed: 1, theme: 'base', tut: false,
       missions: [], missionN: 0, missionsDone: 0, swapReady: true,
       run: null
     };

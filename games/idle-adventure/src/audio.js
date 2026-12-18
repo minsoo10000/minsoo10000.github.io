@@ -40,6 +40,7 @@
     chest: function () { var c = gate('chest', 0.5); if (c) [4, 6, 8].forEach(function (s, i) { note(c, s, 0.4, 0.09, i * 0.08); }); },
     boss: function () { var c = gate('boss', 1); if (c) { note(c, 0, 0.8, 0.1, 0, 'triangle'); note(c, 2, 0.8, 0.08, 0.2, 'triangle'); } },
     join: function () { var c = gate('join', 1); if (c) [3, 5, 7, 9].forEach(function (s, i) { note(c, s, 0.6, 0.09, i * 0.1); }); },
+    cheer: function () { var c = gate('cheer', 0.8); if (c) [2, 4, 7, 9].forEach(function (s, i) { note(c, s, 0.35, 0.08, i * 0.07, 'triangle'); }); },
     soft: function () { var c = gate('soft', 0.6); if (c) { note(c, 4, 0.5, 0.06); note(c, 2, 0.6, 0.05, 0.15); } }
   };
 })(this);

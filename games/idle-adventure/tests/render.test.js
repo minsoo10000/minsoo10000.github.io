@@ -77,5 +77,13 @@ test('2.2: a night region, the season region with its guests, and outfits draw c
   d.cur = 5; const G2 = IA.session(d); if (!IA.isNight(d, G2.b.place)) throw new Error('not night'); for (let i = 0; i < 60; i++) { IA.step(G2, 0.1); IAR.frame(G2, 0.1); }
   IAR.reset();
 });
+test('2.4: golden monsters of every kind draw, and a golden kill shows its burst', () => {
+  Object.keys(win.IAD.MOBS).forEach(m => [false, true].forEach(fl => IAR.drawFoe(ctx(), { mob: m, slot: 0, golden: true, boss: false, alive: true }, 200, 150, 1, fl, 0.5)));
+  const d = IAS.migrate(null); d.tut = true; const G = IA.session(d); IAR.reset();
+  G.b.F.forEach(f => { f.golden = true; });
+  let seen = false;
+  for (let i = 0; i < 900 && !seen; i++) { IA.step(G, 0.1); const ev = G.ev; G.ev = []; IAR.onEvents(G, ev); IAR.frame(G, 0.1); if (IAR.peek().kinds.filter(k => k === 'coinFly').length >= 10) seen = true; }
+  if (!seen) throw new Error('no golden coin burst');
+});
 test('calm mode draws too', () => { IAR.setReduce(true); const d = IAS.migrate(null); d.tut = true; const G = IA.session(d); for (let i = 0; i < 300; i++) { IA.step(G, 0.1); const ev = G.ev; G.ev = []; IAR.onEvents(G, ev); IAR.frame(G, 0.1); } IAR.setReduce(false); });
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
