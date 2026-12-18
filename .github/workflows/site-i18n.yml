@@ -1,0 +1,20 @@
+# Language check for the calculator site (everything outside games/).
+# Fails when a page lost a language version, a translation drifted from the
+# others, or the language picker / remembered-choice script is missing.
+name: site language check
+on:
+  push:
+    paths-ignore: ['games/**']
+  pull_request:
+    paths-ignore: ['games/**']
+  workflow_dispatch:
+jobs:
+  i18n:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every page in Korean, English, Japanese, Spanish and Portuguese (no packages)
+        run: node .github/scripts/check-site-i18n.mjs
