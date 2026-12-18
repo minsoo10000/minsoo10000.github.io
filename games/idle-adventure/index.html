@@ -86,8 +86,12 @@ b { font-weight: 800; }
 .overlay.on .sheet { animation: rise .28s cubic-bezier(.2,.9,.3,1.2); }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { transform: translateY(40px); } }
-.sheet { width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--bg2); border-radius: 28px 28px 0 0; padding: 14px 16px calc(env(safe-area-inset-bottom) + 18px); }
-.sheetHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.sheet { width: 100%; max-width: 480px; max-height: 88vh; max-height: calc(100% - env(safe-area-inset-top) - 14px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; position: relative; background: var(--bg2); border-radius: 28px 28px 0 0; padding: 14px 16px calc(env(safe-area-inset-bottom) + 18px); }
+.sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: 0; z-index: 5; background: var(--bg2); margin: -14px -16px 4px; padding: 12px 16px 8px; border-radius: 28px 28px 0 0; }
+/* the close button stays at the top right of every sheet, even while scrolling */
+.sheetHead .round { width: 44px; height: 44px; font-size: 18px; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.sheetHead.slim { height: 0; padding: 0; margin: 0; background: none; top: 0; justify-content: flex-end; }
+.sheetHead.slim .round { position: absolute; right: -4px; top: 0; }
 .sheetHead h2 { margin: 0; text-align: left; }
 .sheet p { line-height: 1.55; margin: 6px 0; }
 h2 { margin: 4px 0 8px; font-size: 22px; text-align: center; }
@@ -2466,7 +2470,36 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
 
   // ---------------------------------------------------------------- overlays
   var OVS = ['ovSheet', 'ovAway', 'ovJoin', 'ovHero', 'ovPick', 'ovSettings', 'ovDone', 'ovTitle'];
-  function show(id) { OVS.forEach(function (o) { var el = $(o); if (el) el.classList.toggle('on', o === id); }); open = id; if (ADS) ADS.setPlaying(!id); }
+  function show(id) {
+    OVS.forEach(function (o) { var el = $(o); if (el) el.classList.toggle('on', o === id); }); open = id; if (ADS) ADS.setPlaying(!id);
+    if (id && id !== 'ovTitle') { closeBtn(id); histOpen(); } else if (!id) histClose();
+  }
+  // every sheet gets a close button that stays on screen; sheets built from scratch get a small one at the top right
+  function closeBtn(id) {
+    var ov = $(id), sh = ov && ov.querySelector ? ov.querySelector('.sheet') : null; if (!sh) return;
+    var first = sh.firstElementChild || (sh.children && sh.children[0]);
+    if (first && first.classList && first.classList.contains('sheetHead')) return;
+    var head = doc.createElement('div'); head.className = 'sheetHead slim';
+    head.innerHTML = '<button class="round" data-act="dismiss" aria-label="' + esc(t('aria.close')) + '">✕</button>';
+    if (sh.insertBefore) sh.insertBefore(head, first || null); else if (sh.appendChild) sh.appendChild(head);
+  }
+  // one way to close whatever is open: the ✕, a tap on the dark space around a sheet, Escape, or the phone's back gesture
+  function dismiss() {
+    if (!open || open === 'ovTitle') return false;
+    if (open === 'ovHero' || open === 'ovPick') back();
+    else if (open === 'ovAway') act('awayOk', null);
+    else if (open === 'ovDone') { var ok = $('doneBody').querySelector ? $('doneBody').querySelector('[data-act="doneOk"]') : null; act('doneOk', ok); }
+    else closeAll();
+    return true;
+  }
+  // the back gesture closes the sheet instead of leaving the game
+  var hist = { on: false, skip: false };
+  function histOpen() { if (hist.on || !root.history || !root.history.pushState) return; try { root.history.pushState({ ia: 1 }, ''); hist.on = true; } catch (e) { } }
+  function histClose() {
+    if (!hist.on) return;
+    root.setTimeout(function () { if (open || !hist.on) return; hist.on = false; hist.skip = true; try { root.history.back(); } catch (e) { hist.skip = false; } }, 0);
+  }
+  function onPop() { if (hist.skip) { hist.skip = false; return; } hist.on = false; dismiss(); }
   function closeAll() { if (open === 'ovSheet') sheet = null; heroOpen = null; show(null); nextOverlay(); }
   // closing the hero or pick sheet goes back to the menu sheet it came from
   function back() { if (sheet && (open === 'ovHero' || open === 'ovPick')) { heroOpen = null; renderSheet(); show('ovSheet'); } else closeAll(); }
@@ -2507,7 +2540,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     var body = '<h2>' + esc(t('away.title')) + '</h2><div class="chestBox opened">' + chestSVG() + '</div><ul class="loot">' +
       rows.map(function (r, i) { return '<li class="' + (r.glow ? 'glow ' : '') + '" style="animation-delay:' + (d.reduce ? 0 : i * 0.18) + 's">' + r.html + '</li>'; }).join('') + '</ul>' +
       '<button class="big ready" data-act="awayOk">' + esc(t('away.ok')) + '</button><div class="adslot hidden" id="adAway"></div>';
-    $('awayBody').innerHTML = body;
+    $('awayBody').innerHTML = body; closeBtn('ovAway');
     var ab = $('awayBody'); countUp(ab.querySelector ? ab.querySelector('[data-count]') : null);
     if (ADS) ADS.slot($('adAway'));
   }
@@ -2520,7 +2553,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   function showJoin(id) {
     var h = H(id), here = inParty(id);
     var sn = IA.starOf(d, id), grand = sn >= 4 && sn >= (d.topStar | 0);
-    $('joinBody').className = grand ? 'grand' : '';
+    $('joinBody').classList.toggle('grand', !!grand);
     $('joinBody').innerHTML = '<h2>' + esc(t('join.title', { name: nm(h) })) + '</h2>' + (grand ? '<div class="rays" aria-hidden="true"></div>' : '') + portraitHTML(id, 'portrait') +
       '<p class="center reveal">' + starHTML(sn, 'big') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p><p class="center"><b>' + esc(roleLine(id)) + '</b></p><p class="center">' + quirkLine(id) + '</p>' +
       '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
@@ -2532,7 +2565,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   // a star going higher than any companion has had before gets the big reveal; smaller rises are a toast
   function showStars(ups) {
     var top = 0; ups.forEach(function (u) { if (u.to > top) top = u.to; });
-    $('joinBody').className = 'grand';
+    $('joinBody').classList.add('grand');
     $('joinBody').innerHTML = '<h2>' + esc(t('star.upTitle')) + '</h2><div class="rays" aria-hidden="true"></div><p class="center reveal">' + starHTML(top, 'big') + '<br><b>' + esc(t('star.newTop', { n: fmt(top) })) + '</b></p>' +
       '<div class="ups">' + ups.slice(0, 6).map(function (u) {
         var r0 = IA.sigRank(u.from), r1 = IA.sigRank(u.to);
@@ -2611,6 +2644,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
     var attr = function (k) { return el && el.getAttribute ? el.getAttribute('data-' + k) : null; };
     IAA.unlock();
     if (a === 'close') { closeAll(); return; }
+    if (a === 'dismiss') { dismiss(); return; }
     if (a === 'back') { back(); return; }
     if (a === 'start') { d.started = true; d.tut = true; save(); show(null); toast(t('start.hint'), 4200); return; }
     if (a === 'lang') { setLang(attr('lang')); return; }
@@ -2804,6 +2838,9 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
       var el = e.target && e.target.closest ? e.target.closest('[data-act]') : null; if (!el || el.disabled) return;
       act(el.getAttribute('data-act'), el);
     });
+    OVS.forEach(function (o) { var ov = $(o); if (ov && o !== 'ovTitle') ov.addEventListener('click', function (e) { if (e.target === ov) dismiss(); }); });
+    doc.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && dismiss() && e.preventDefault) e.preventDefault(); });
+    if (root.addEventListener) root.addEventListener('popstate', onPop);
     $('btnSettings').addEventListener('click', openSettings);
     $('ember').addEventListener('click', catchEmber);
     $('optSound').addEventListener('change', function () { d.sound = $('optSound').checked; IAA.set(d.sound); save(); });
@@ -2841,7 +2878,7 @@ body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
   boot();
 
   // for tests
-  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember };
+  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin };
 })(this);
 </script>
 </body>
