@@ -707,7 +707,17 @@
     if (st.lives !== G.lastLives) { G.lastLives = st.lives; $('hLives').lastChild.textContent = N(st.lives); }
     var tw = LG.totalWaves(st);
     var wtxt = st.endless ? N(st.wave) : st.wave + '/' + tw;
-    if ($('hWave').lastChild.textContent !== wtxt) $('hWave').lastChild.textContent = wtxt;
+    // a boss's health shows in the wave chip above the garden, so it never covers a row of lanterns
+    var boss = null;
+    st.enemies.forEach(function (e) { if (LG.ENEMIES[e.type].boss && (!boss || e.maxHp > boss.maxHp)) boss = e; });
+    var hw = $('hWave');
+    if (boss) {
+      var bp = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+      wtxt = I.enemy(boss.type).name + ' ' + Math.ceil(bp * 100) + '%';
+      hw.style.setProperty('--bp', (bp * 100).toFixed(1) + '%');
+    }
+    if (hw.classList.contains('boss') !== !!boss) hw.classList.toggle('boss', !!boss);
+    if (hw.lastChild.textContent !== wtxt) hw.lastChild.textContent = wtxt;
     var q = st.queue.length > 0 ? 1 : 0;
     if (q !== G.lastWave) { G.lastWave = q; G.dirty = true; }
     for (var k in G.eggs) if (Date.now() - G.eggs[k].at > 800) { delete G.eggs[k]; G.dirty = true; G.handKey = ''; }
@@ -752,7 +762,10 @@
           chip.onclick = function () { var d = I.enemy(g.type); toast(d.name + ' · ' + t('guide.hp', { n: N(g.hp) }) + (g.armor ? ' · ' + t('guide.armor', { n: g.armor }) : '') + ' · ' + d.desc); };
           list.appendChild(chip);
         });
-        $('wpLabel').textContent = t('wave.next', { n: N(n) }) + (st.endless ? '' : t('wave.of', { n: tw }));
+        // phones: a shorter label ("다음 7/10"), and chips that would run off the screen fold into one "+N" chip
+        var narrow = root.matchMedia && root.matchMedia('(max-width: 470px)').matches;
+        $('wpLabel').textContent = narrow ? t('wave.nextShort', { n: N(n) }) + (st.endless ? '' : '/' + tw) : t('wave.next', { n: N(n) }) + (st.endless ? '' : t('wave.of', { n: tw }));
+        fitPreview(list, pv);
         news = news.filter(function (x) { return x !== 'blot'; });
         if (news.length) {
           toastLater(t('wave.newFoe', { list: news.map(function (x) { return I.enemy(x).name; }).join(', ') }));
@@ -969,10 +982,9 @@
     if (!r.ok) { if (r.err === 'gold') toast(t('game.gold')); return; }
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (x) { /* */ }
     // Use ordinary placement actions so existing deterministic replay rules stay unchanged.
-    var placed = null, hi = st.hand.length - 1;
-    for (var y = 0; y < LG.ROWS && !placed; y++) for (var x = 0; x < LG.COLS; x++) {
-      if (LG.isBuildable(st.map, x, y) && !LG.towerAt(st, x, y)) { placed = LG.place(st, hi, x, y); break; }
-    }
+    // it lands on the free tile that reaches the most path (not simply the top-left one), so it defends at once
+    var placed = null, hi = st.hand.length - 1, at = LG.autoTile(st, st.hand[hi].t, st.hand[hi].g);
+    if (at) placed = LG.place(st, hi, at.x, at.y);
     if (placed && placed.ok) {
       G.hand = -1;
       if (G.tut === 0) { G.tut = 2; G.tm = twinNext(st) ? 1 : 0; showTip(); }
@@ -1240,6 +1252,19 @@
     else if (!st.endless && r.left > 0 && r.left <= 3) out.push(t('end.leftWaves', { n: r.left }));
     if (r.topLeak) out.push('<span class="small">' + (r.topLeak === 'moth' ? t('end.tip.air') : r.topLeak === 'shell' ? t('end.tip.armor') : t('end.tip.ground')) + '</span>');
     return out.join('<br>');
+  }
+  function fitPreview(list, pv) {
+    if (!list.clientWidth || list.scrollWidth <= list.clientWidth + 1) return;
+    var chips = [].slice.call(list.querySelectorAll('.foe:not(.twist)')), hidden = [];
+    var more = el('button', 'foe more', '');
+    list.appendChild(more);
+    while (chips.length > 1 && list.scrollWidth > list.clientWidth + 1) {
+      var c = chips.pop(); hidden.unshift(pv[chips.length]); c.remove();
+      more.textContent = '+' + hidden.length;
+    }
+    if (!hidden.length) { more.remove(); return; }
+    more.setAttribute('aria-label', t('wave.moreFoes', { n: hidden.length }));
+    more.onclick = function () { toast(hidden.map(function (g) { return I.enemy(g.type).name + ' ×' + g.count; }).join(' · ')); };
   }
   function endButtons(list) {
     // list: [[id, label, big]]

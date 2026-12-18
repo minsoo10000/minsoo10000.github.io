@@ -26,7 +26,7 @@
     S('lg5', 'lantern', 'gem', '조합 책 완성', 'Recipe master', '조합 8개 알아내기', 'Find 8 recipes', function (r) { return size(LG(r).recipes) >= 8; }),
     S('lg6', 'lantern', 'cal', '오늘의 지도 7일', 'Seven daily maps', '오늘의 지도 7번 하기', 'Play 7 daily maps', function (r) { return size(LG(r).daily) >= 7; }),
 
-    S('dd1', 'dice', 'flag', '첫 승리', 'First victory', '던전 10층을 끝까지', 'Clear all 10 floors', function (r) { return num(DD(r).wins) >= 1; }),
+    S('dd1', 'dice', 'flag', '첫 승리', 'First victory', '모험 지도 첫 단계 깨기', 'Clear the first map stage', function (r) { return num(DD(r).chainBest) >= 1 || num(DD(r).wins) >= 1; }),
     S('dd2', 'dice', 'star', '모험 1장', 'Chapter 1 hero', '모험 지도 8단계 깨기', 'Clear 8 map stages', function (r) { return num(DD(r).chainBest) >= 8; }),
     S('dd3', 'dice', 'crown', '모험 완주', 'Map conqueror', '모험 지도 48단계 깨기', 'Clear all 48 map stages', function (r) { return num(DD(r).chainBest) >= 48 || num(DD(r).chainWins) >= 1; }),
     S('dd4', 'dice', 'fire', '끝없는 탑', 'Endless tower', '모험에서 60단계 넘기기', 'Pass stage 60 in one run', function (r) { return num(DD(r).chainBest) >= 60; }),

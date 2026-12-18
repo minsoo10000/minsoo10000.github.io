@@ -1437,6 +1437,30 @@
     logMove(st, ['z', id, x, y]);
     return { ok: true, tower: a, swapped: !!b };
   }
+  // Where a fresh summon lands on its own (the game places it for the player): the free tile whose reach
+  // covers the most path, so a player who never moves a lantern still has it working. Ties go to the
+  // earliest tile, top row first. Not a move itself: the game then calls place() with this tile, so
+  // replays and share codes stay exactly as before. Returns { x, y } or null when the garden is full.
+  var autoCov = {};
+  function autoTile(st, type, g) {
+    var geo = mapGeo(st.map), key = String(st.map), pts = autoCov[key];
+    if (!pts) {
+      pts = [];
+      geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.push(pathPos(p, d)); });
+      if (Object.keys(autoCov).length > 40) autoCov = {};
+      autoCov[key] = pts;
+    }
+    var r = 1.5;
+    try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range; } catch (e) { /* default reach */ }
+    var best = null, bv = -1, cx, cy, n, k, q;
+    for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
+      if (!isBuildable(st.map, x, y) || towerAt(st, x, y)) continue;
+      cx = x + 0.5; cy = y + 0.5; n = 0;
+      for (k = 0; k < pts.length; k++) { q = pts[k]; if ((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy) <= r * r) n++; }
+      if (n > bv) { bv = n; best = { x: x, y: y }; }
+    }
+    return best;
+  }
   // merge two lanterns that are both still waiting in the hand: hand[i] joins hand[j]
   function canMergeHand(st, i, j) {
     if (st.result) return 'over';
@@ -2191,7 +2215,7 @@
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
-    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, mergeResult: mergeResult, mergeTargets: mergeTargets,
+    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,

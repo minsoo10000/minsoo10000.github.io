@@ -143,6 +143,12 @@ function makeBot4(st, skill, rnd) {
   }
   function airW() { return hasFlyersSoon(st) ? 1.6 : 0.5; }
   function bestTile(type, g) {
+    if (skill === 'drop') {
+      // the game itself places a summon (LG.autoTile, as in ui.js doSummon); this player never moves it.
+      // OLD=1: the first free tile, top row first (the game before round 2)
+      if (process.env.OLD) { for (const [x, y] of tiles) if (!LG.towerAt(st, x, y)) return [x, y, 1]; }
+      const a = LG.autoTile(st, type, g); if (a) return [a.x, a.y, 1];
+    }
     if (skill === 'path') {
       // a first-timer: any free tile right beside the path, no thought about range or corners
       const near = tiles.filter(([x, y]) => !LG.towerAt(st, x, y) && covAt(1.1, x, y).g > 0);
@@ -222,7 +228,7 @@ function makeBot4(st, skill, rnd) {
       const sv = canS ? 1.1 / sc : 0;
       let doSummon;
       // naive: a first-time player who only summons, places and merges (no kind upgrades)
-      if (skill === 'naive' || skill === 'path') { if (!canS) return; doSummon = true; }
+      if (skill === 'naive' || skill === 'path' || skill === 'drop') { if (!canS) return; doSummon = true; }
       else if (skill === 'casual') doSummon = canS && (rnd() < 0.75 || !bestK);
       else doSummon = sv >= bkv;
       if (doSummon) { if (st.gold < sc || !LG.summon(st).ok) return; placeHand(); mergeBoard(); }

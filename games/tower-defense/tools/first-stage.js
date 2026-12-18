@@ -7,7 +7,7 @@ const LG = require('../src/engine.js');
 const { playGame } = require('./bot.js');
 const tries = +process.argv[2] || 60, rules = +process.env.RULES || 8;
 const id = LG.stageAt(0);
-for (const skill of ['good', 'casual', 'naive', 'path']) {
+for (const skill of ['good', 'casual', 'naive', 'path', 'drop']) {
   let win = 0, lives = 0; const lossWave = [];
   for (let k = 0; k < tries; k++) {
     const st = LG.createGame(id, { seed: 77 + k * 131, chain: { n: 0, gold: 0, lives: 0, bag: [] }, rules });
