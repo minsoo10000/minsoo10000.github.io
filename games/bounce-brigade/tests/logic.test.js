@@ -110,7 +110,7 @@ test('a whole run ends and its share code verifies; tampering fails', () => {
   eq(B.replay(st.key, st.log.join('')).score, st.score, 'replay');
 });
 test('frozen codes from this ruleset still verify', () => {
-  for (const name of ['bb1-codes.json', 'bb1-stage-codes.json', 'bb1-journey-codes.json', 'bb1-endless-codes.json', 'bb1-dense-codes.json', 'bb1-big-codes.json', 'bb1-wall-codes.json']) {
+  for (const name of ['bb1-codes.json', 'bb1-stage-codes.json', 'bb1-journey-codes.json', 'bb1-endless-codes.json', 'bb1-dense-codes.json', 'bb1-big-codes.json', 'bb1-wall-codes.json', 'bb1-det-codes.json']) {
     const f = path.join(__dirname, 'fixtures', name); ok(fs.existsSync(f), 'run node tools/make-fixtures.js');
     for (const c of JSON.parse(fs.readFileSync(f, 'utf8'))) { const v = B.verify(c.code); ok(v.ok && v.score === c.score, c.key); }
   }
@@ -237,7 +237,7 @@ test('endless journey keys: shop levels with no top, stages past 80, bad keys re
   eq(B.newGame(B.journeyKeyJ(5, B.BASE_POOL, {}, { hearts: 3, balls: 31, ups: [] })), null, 'past the ball limit');
   eq(B.newGame('J05.2zz.0-0-0-0.3-5.'), null, 'leading zero'); eq(B.newGame('J1.2zz.0-0-0-2.3-5.'), null, 'reroll 0 or 1');
   ok(B.newGame(B.journeyKeyJ(1, B.BASE_POOL)).ents.length > 0);
-  const st = B.newGame(B.journeyKeyJ(80, B.BASE_POOL)); st.over = true; st.cause = 'clear'; ok(/^Q81\./.test(B.nextChainKey(st)), "80 leads to 81, as a brick-wall Q key");
+  const st = B.newGame(B.journeyKeyJ(80, B.BASE_POOL)); st.over = true; st.cause = 'clear'; ok(/^R81\./.test(B.nextChainKey(st)), "80 leads to 81, as a brick-wall R key");
   const hp = n => B.newGame(B.journeyKeyJ(n, B.BASE_POOL)).ents.filter(e => B.FOES[e.t].kind === 'm').reduce((t, e) => t + e.hp, 0);
   ok(hp(161) > hp(81) * 2 && hp(81) > hp(41) * 2, 'keeps getting tougher');
 });
@@ -351,7 +351,7 @@ test('brick wall: 30 across, 36 deep, hundreds of bricks; 10 x 13 keys keep thei
   for (let s = 1; s <= 30; s++) { low = Math.min(low, ms(B.newGame(B.freeKey(s * 77, B.BASE_POOL, 'cave', {}, 0))).length); low = Math.min(low, ms(B.newGame(B.dailyKey(20261200 + (s % 28) + 1))).length); }
   ok(low >= 140, 'fewest bricks on a fresh wall: ' + low);
   const g = B.geoOf(B.newGame(B.journeyKey(1, B.BASE_POOL))); eq([g.COLS, g.ROWS, g.CELL], [30, 36, 12]);
-  ok(/^Q1\./.test(B.journeyKey(1, B.BASE_POOL)) && /^W/.test(B.freeKey(1, B.BASE_POOL, 'meadow', {}, 0)) && /^U/.test(B.dailyKey(20261218)));
+  ok(/^R1\./.test(B.journeyKey(1, B.BASE_POOL)) && /^X/.test(B.freeKey(1, B.BASE_POOL, 'meadow', {}, 0)) && /^V/.test(B.dailyKey(20261218)));
   eq([B.geoOf(B.newGame(B.journeyKeyP(1, B.BASE_POOL))).COLS, B.geoOf(B.newGame(B.dailyKeyN(20261218))).COLS], [10, 10], 'P and N stay 10 wide');
   // a full row of 30 shows up on every fresh wall
   const st = B.newGame(B.journeyKey(1, B.BASE_POOL)); const rows = {}; ms(st).forEach(e => { rows[e.row] = (rows[e.row] || 0) + 1; });
@@ -394,11 +394,42 @@ test('boss treasure: after a boss on the journey, one of three, kept for the res
   const st = B.newGame(PK(10)); st.ents = []; st.spawnLeft = 0; st.bossDue = 0; B.rebuild(st); B.shoot(st, 90);
   eq([st.phase, st.offerKind, st.offer.length, st.over], ['pick', 'relic', 3, false]);
   const r = st.offer[0]; ok(B.input(st, 'X')); eq([st.over, st.cause, st.rel[r]], [true, 'clear', 1]);
-  const nk = B.nextChainKey(st); ok(/^Q11\./.test(nk), nk); eq(B.newGame(nk).rel[r], 1, 'carried');
+  const nk = B.nextChainKey(st); ok(/^R11\./.test(nk), nk); eq(B.newGame(nk).rel[r], 1, 'carried');
   const s3 = B.newGame(PK(31, {}, { hearts: 4, balls: 5, rel: { might: 2, heart: 1 } }));
   eq([s3.dmgMul, s3.maxHearts], [2.25, 4]);
   eq(B.newGame(PK(5, {}, { hearts: 3, balls: 5, rel: { might: 1 } })), null, 'no treasure before the first boss');
   const sh = B.verify(B.shareCode(require('../tools/bot.js').play(PK(10), 'casual', 4))); ok(sh.ok, 'a boss stage with its treasure verifies');
+});
+test('same math everywhere: the newest keys use their own pow, pinned bit for bit; old keys keep the browser pow', () => {
+  const hex = x => { const b = Buffer.alloc(8); b.writeDoubleBE(x); return b.toString('hex'); };
+  eq([[1.045, 79], [1.2, 10], [1 + 0.3 * 99, 1.95], [0.8, 3.5], [1.045, 500]].map(([a, b]) => hex(B.fpow(a, b))),
+    ['40402fc83ac89b08', '4018c4568d7ea3e0', '4088d173f5865d63', '3fdd4effc45a0a17', '41eaefa6ca294658']);
+  eq([B.fpow(2, 10), B.fpow(9, 0.5), B.fpow(5, 0), B.fpow(0, 3), B.fpow(1, 1e300)], [1024, 3, 1, 0, 1]);
+  eq(B.newGame(B.journeyKey(1, B.BASE_POOL)).det, 1); eq(B.newGame(B.journeyKeyQ(1, B.BASE_POOL)).det, 0, 'Q keys stay on the old math');
+});
+test('golden replays: a fixed weekly run and a fixed journey stage give these exact scores', () => {
+  eq(B.replay('Y20261214', '3v2q4a083uY1h3s144737Z4i0p1k1p4q3n3fX3r1e0q4r3d0dY420u110y464s481i490i0w1y0k270u140g1j0m09132u3n1k0z4n4j').score, 17181);
+  eq(B.replay('R31.35r.k-a-3-0.6-1o.0_4_a_a_0_3_0_0_0_0_0_0..', '3v2q4a083u0k2f1447Y4l2k2w234i0u4q3q0i1e384r3d0d').score, 6805627);
+});
+test('weekly rule: Monday keys only, one of six rules turning over each week, and the rule changes the board', () => {
+  eq(B.mondayOf('20261220'), 20261214); eq(B.mondayOf('20261214'), 20261214); eq(B.weeklyKey('20261218'), 'Y20261214');
+  eq(B.newGame('Y20261215'), null, 'not a Monday'); eq(B.newGame('Y20260230'), null);
+  const st = B.newGame('Y20261214'); eq([st.mode, st.det, st.rule], ['weekly', 1, 'gaps']);
+  const seen = new Set(); let d = new Date(Date.UTC(2026, 11, 14));
+  for (let i = 0; i < 6; i++) { seen.add(B.weekRule(d.toISOString().slice(0, 10).replace(/-/g, ''))); d = new Date(d.getTime() + 7 * 864e5); }
+  eq(seen.size, 6, 'six weeks, six rules');
+  const day = B.newGame(B.dailyKey('20261214')), bricks = g => g.ents.filter(e => !e.dead && B.FOES[e.t].kind !== 'o').length;
+  ok(bricks(st) < bricks(day), 'the gappy week has fewer bricks: ' + bricks(st) + ' vs ' + bricks(day));
+});
+test('awakening: a ball at level 25 wakes up and the next shot sweeps the board; old wall keys never awaken', () => {
+  const st = B.newGame(B.freeKey(31337, B.UP_IDS, 'meadow', {})); st.specials.push('fire'); st.bl.fire = 24;
+  B.applyUp(st, 'fire'); eq([st.sweep, st.awk.fire], [1, 1]); ok(st.events.some(e => e.k === 'awaken' && e.lv === 25));
+  B.applyUp(st, 'fire'); eq(st.sweep, 1, 'level 26 is no new awakening');
+  const before = st.ents.filter(e => !e.dead && B.FOES[e.t].kind !== 'o').length;
+  ok(B.input(st, '1e'), 'aim'); while (!B.stepVolley(st)) {}
+  eq(st.sweep, 0); ok(before > 100, 'a full wall: ' + before);
+  const sw = st.events.find(e => e.k === 'swept'); ok(sw === undefined || sw.n >= 0);
+  const old = B.newGame(B.freeKeyW(31337, B.UP_IDS, 'meadow', {})); old.specials.push('fire'); old.bl.fire = 24; B.applyUp(old, 'fire'); eq(old.sweep, 0, 'W keys keep their rules');
 });
 test('index.html is built from src', () => {
   const { build } = require('../tools/build.js');

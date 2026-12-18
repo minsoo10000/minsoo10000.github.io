@@ -25,6 +25,23 @@
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function today() { var x = new Date(); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); }
+  function isoDay(n) { n = n || today(); var y = Math.floor(n / 10000), m = Math.floor(n / 100) % 100, dd = n % 100; return y + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; }
+  // this week's rule, from the player's own date (no server): it goes into every stage key of a journey started this week
+  function thisWeek() { return EK.weekRule(today()); }
+  // the season: ../season.js (the game box's shared season file) may set window.GameSeason. Accepted: a string, a function that
+  // returns one, or an object with .current() / .id / .season (any of those may also give an object with .id). Values: spring,
+  // summer, autumn (or fall), winter. If the file is missing or says something else, the month decides. Only the look changes.
+  function seasonNow() {
+    var g = root.GameSeason, v = null, S = ['spring', 'summer', 'autumn', 'winter'];
+    try {
+      if (typeof g === 'function') v = g(); else if (typeof g === 'string') v = g;
+      else if (g && typeof g === 'object') v = typeof g.current === 'function' ? g.current() : (g.id || g.season);
+      if (v && typeof v === 'object') v = v.id || v.season;
+    } catch (e) { v = null; }
+    v = typeof v === 'string' ? v.toLowerCase() : ''; if (v === 'fall') v = 'autumn';
+    if (S.indexOf(v) >= 0) return v;
+    var m = new Date().getMonth() + 1; return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter';
+  }
   function rndSeed() { return Math.floor(Math.random() * 4294967295) >>> 0; }
 
   function show(id) { ['title', 'play'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
@@ -111,6 +128,11 @@
     $('dailyDot').classList.toggle('hidden', !!dr);
     $('btnDaily').setAttribute('aria-label', t('daily.title') + (dr ? ' · ' + t('daily.best', { a: num(dr.score), b: dr.tries }) : ''));
     $('campDot').classList.toggle('hidden', !EKS.canBuyAny(d));
+    var wr = thisWeek(), jw = d.journey ? d.journey.week | 0 : 0, se = seasonNow();
+    $('weekCard').innerHTML = (wr ? '<b>' + esc(t('week.title', { a: t('week.n.' + EK.WEEKLY[wr.id].id) })) + '</b><span>' + esc(t('week.d.' + EK.WEEKLY[wr.id].id)) + '</span>' +
+      '<small>' + esc(d.journey && jw !== wr.id ? (jw ? t('week.journeyOld', { a: t('week.n.' + EK.WEEKLY[jw].id) }) : t('week.journeyNone')) : t('week.left', { a: wr.daysLeft })) + '</small>' : '') +
+      '<small class="season">' + esc(t('season.' + se)) + '</small>';
+    doc.body.setAttribute('data-season', se);
     if (root.location && /\/games\//.test(root.location.pathname || '')) $('hubLink').innerHTML = '<a href="../">' + esc(t('hub.back')) + '</a>';
   }
   $('stageMap').addEventListener('click', function (e) {
@@ -130,13 +152,13 @@
   // ---------------------------------------------------------------- runs
   // a free run is always the next stage of the journey; with no journey going, a new one starts at 1-1
   function journeyRun() {
-    if (!d.journey) EKS.startJourney(d, ui.hero);
+    if (!d.journey) EKS.startJourney(d, ui.hero, (thisWeek() || {}).id);
     var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
-    startRun(EK.freeKey(rndSeed(), j.stage, 0, j.hero, j.camp), null, j.carry);
+    startRun(EK.freeKey(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
-    closeO('pause'); closeO('result'); closeO('offer'); $('adWrap').classList.add('hidden');
+    closeO('pause'); closeO('result'); closeO('offer'); $('adWrap').classList.add('hidden'); holdUntil = 0; $('evoMoment').classList.remove('on');
     GA.setPlaying(true);
     lastT = 0; if (!looping) { looping = true; raf(loop); }
     saveRun();
@@ -147,7 +169,7 @@
     // a first-time player starts with one tap; three short hints show up as the moments come
     coach = d.tut ? null : { w: 0, o: 0 };
     beginPlay();
-    banner(esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + '</small>' +
+    banner(esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + '</small>' + (st.wk ? '<small>' + esc(t('week.n.' + st.wk)) + '</small>' : '') +
       (coach ? '<small>' + esc(t('coach.1')) + '</small>' : ''), coach ? 2600 : 1600);
   }
   function resumeRun() {
@@ -179,7 +201,7 @@
     raf(loop);
     if (!lastT) lastT = now;
     var dt = Math.min(100, now - lastT); lastT = now;
-    var live = !paused && !offerOpen && !$('tut').classList.contains('on') && st.phase !== 'offer' && !st.over;
+    var live = !paused && !offerOpen && !$('tut').classList.contains('on') && st.phase !== 'offer' && !st.over && Date.now() >= holdUntil;
     if (live) {
       syncAuto();
       acc += dt * (d.speed || 1);
@@ -193,6 +215,16 @@
     if (st.phase === 'offer' && !offerOpen) showOffer();
     if (st.over && !resultShown) endRun();
     if (live && Date.now() - lastSave > 5000) saveRun();
+  }
+  var holdUntil = 0, evoT = 0;
+  // the evolution moment: the fight holds for a breath while the field darkens and the name comes up; the book keeps the day
+  // the name a weapon had just before an upgrade: an earlier combo's name if it had one, else its own
+  function prevName(id, except) { var ks = Object.keys(st.syn), out = nm.sk(id); ks.forEach(function (k) { var s = synDef(k); if (k !== except && s && s.a === id) out = nm.syn(k); }); return out; }
+  function evoMoment(id, from) {
+    var first = !d.codexE[id], el = $('evoMoment');
+    el.innerHTML = '<small>' + esc(t('evolve.banner')) + '</small><b>' + esc(nm.evo(id)) + '</b><span>' + esc(prevName(id, '') + ' → ' + nm.evo(id)) + '<br>' + esc(t('evo.lv', { a: num(from || EK.EVO_LV) })) + '</span><em>' + esc(first ? t('evo.first') : t('evo.since', { a: d.codexE[id] })) + '</em>';
+    if (el.style.setProperty) el.style.setProperty('--evo', EKR.EVO_COL[id] || '#fff1a0'); el.classList.add('on');
+    holdUntil = Date.now() + 1500; root.clearTimeout(evoT); evoT = root.setTimeout(function () { el.classList.remove('on'); }, 2100);
   }
   function handleEv() {
     for (var i = 0; i < st.ev.length; i++) {
@@ -209,14 +241,18 @@
         case 'lvl': EKA.lvl(); break;
         case 'nova': EKA.nova(); break;
         case 'flareWarn': EKA.flare(); break;
-        case 'syn': EKA.syn(); toast(t('syn.toast', { a: nm.syn(e.id), b: nm.synD(e.id) })); break;
+        case 'syn': EKA.syn(); var sd = synDef(e.id);
+          // a combo that leads with a weapon upgrades that weapon's name and look: say so on the banner, level kept
+          if (sd && EKL.comboOf(st, sd.a) === e.id) banner(esc(t('syn.upW', { a: prevName(sd.a, e.id), b: nm.syn(e.id) })) + '<small>' + esc(t('syn.upSub', { a: nm.synD(e.id), c: num(e.from || 1) })) + '</small>', 2600, 'evo');
+          else toast(t('syn.toast', { a: nm.syn(e.id), b: nm.synD(e.id) }));
+          break;
         case 'hurt': EKA.hurt(); if (d.vib && root.navigator && root.navigator.vibrate && Date.now() - vibAt > 400) { vibAt = Date.now(); try { root.navigator.vibrate(12); } catch (x) { } } break;
         case 'revive': EKA.revive(); banner(esc(t('revive')) + '<small>' + esc(t('revive.sub')) + '</small>', 1800); break;
         case 'guard': EKA.lvl(); if (coach && !coach.g) { coach.g = 1; } break;
         case 'log': EKA.pick(); break;
         case 'warn': if (coach && !coach.w) { coach.w = 1; banner('<small>' + esc(t('coach.2')) + '</small>', 2200); } break;
         case 'chest': toast(t('chest.drop')); break;
-        case 'evolve': EKA.evolve(); picksShown = -1; banner(esc(t('evolve.banner')) + '<small>' + esc(nm.sk(e.id)) + ' → ' + esc(nm.evo(e.id)) + '</small>', 2400, 'evo'); break;
+        case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
         case 'chill': banner('<small>' + esc(t('chill')) + '</small>', 1200); break;
         case 'win': EKA.win(); break;
         case 'lose': EKA.lose(); break;
@@ -244,16 +280,20 @@
     setW($('logFill'), 'lf', (100 * Math.max(0, Math.min(1, 1 - st.logCd / EK.LOGCD))).toFixed(0) + '%');
     var lr = st.phase === 'fight' && st.logCd <= 0; if (ui.hud.lr !== lr) { ui.hud.lr = lr; $('btnLog').classList.toggle('ready', lr); }
     setT($('btnAuto'), 'au', t(d.autoFlare ? 'hud.auto.on' : 'hud.auto.off'));
+    // while auto is on, a light runs round the button's edge so it is plain at a glance
+    if (ui.hud.auOn !== !!d.autoFlare) { ui.hud.auOn = !!d.autoFlare; $('btnAuto').classList.toggle('autoOn', !!d.autoFlare); $('btnAuto').setAttribute('aria-pressed', String(!!d.autoFlare)); }
     setT($('btnSpeed'), 'sp', (d.speed || 1) + '×');
     if (picksShown !== st.picks.length) { picksShown = st.picks.length; renderSkills(); }
   }
   function synSkills() { var o = {}; Object.keys(st.syn).forEach(function (id) { var s = synDef(id); o[s.a] = o[s.b] = 1; }); return o; }
   function renderSkills() {
     var syn = synSkills();
-    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (syn[id] ? ' syn' : '') + (st.evo[id] ? ' evo' : '') + '">' + icon(id) + esc(EKL.skName(st, id)) + ' ' + num(st.skills[id]) + '</span>'; }).join('') +
+    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (syn[id] ? ' syn' : '') + (st.evo[id] ? ' evo' : '') + (EK.tier(st, id) ? ' up' : '') + '">' + icon(id) + tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)) + '</span>'; }).join('') +
       ['ember', 'grow'].map(function (id) { return st.stk[id] ? '<span class="sk">' + icon(id) + '×' + num(st.stk[id]) + '</span>' : ''; }).join('') +
       st.relics.map(function (id) { return '<span class="sk">' + icon(id) + esc(nm.relic(id)) + '</span>'; }).join('');
   }
+  // upgraded weapons wear a mark: one star after a combo upgrade, two once evolved
+  function tierMark(st, id) { var k = EK.tier(st, id); return k ? '<em class="tier">' + (k > 1 ? '\u2605\u2605' : '\u2605') + '</em>' : ''; }
   function synDef(id) { for (var i = 0; i < EK.SYN.length; i++) if (EK.SYN[i].id === id) return EK.SYN[i]; return null; }
   // the canvas fills the play screen; the renderer fits the field inside it
   function fit() { if (!$('play').classList.contains('on')) return; EKR.resize(); }
@@ -323,12 +363,15 @@
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
       if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p></div></button>';
       if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
-      var L = EK.lvAll(st, id), sk = EK.SK[id], hints = EK.synHint(st, id);
+      var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
       var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.EVO_LV && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
-      return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(L), b: num(L + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(EKL.skillDesc(id, L)) + '</p>' +
+      var locked = st.lock === id;
+      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(EKL.skillDesc(id, L)) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
-        (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</div></button>';
+        (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</div></button>' +
+        (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') + '</div>';
     }).join('');
+    $('offerLockHint').textContent = o.kind === 'skill' ? t(st.lock ? 'offer.lockOn' : 'offer.lockHint', { a: st.lock ? EKL.skName(st, st.lock) : '' }) : '';
     $('rerollN').textContent = st.rerolls; $('btnReroll').disabled = st.rerolls <= 0; $('btnReroll').style.opacity = st.rerolls > 0 ? 1 : 0.45;
     openO('offer');
   }
@@ -371,6 +414,8 @@
   $('chestBox').addEventListener('click', revealAll);
   $('btnChestTake').addEventListener('click', takeChest);
   $('offerCards').addEventListener('click', function (e) {
+    var lk = e.target.closest ? e.target.closest('[data-lock]') : null;
+    if (lk) { if (st && st.phase === 'offer' && EK.lock(st, +lk.dataset.lock)) { EKA.pick(); offerOpen = false; showOffer(); saveRun(); } return; }
     var x = e.target.closest ? e.target.closest('[data-i]') : e.target; if (!x || x.dataset.i == null) return;
     doPick(+x.dataset.i);
   });
@@ -379,7 +424,7 @@
   $('btnBuild').addEventListener('click', function () { var b = $('buildBox'); b.innerHTML = buildHtml(); b.classList.toggle('hidden'); });
   function buildHtml() {
     if (!st) return '';
-    var s = st.order.map(function (id) { return esc(EKL.skName(st, id)) + ' ' + num(st.skills[id]) + (st.evo[id] ? ' (' + esc(t('build.evo')) + ')' : ''); }).join(' · ');
+    var s = st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)) + (st.evo[id] ? ' (' + esc(t('build.evo')) + ')' : ''); }).join(' · ');
     var syn = Object.keys(st.syn).map(function (id) { return nm.syn(id); }).join(', ');
     var rel = st.relics.map(function (id) { return nm.relic(id); }).join(', ');
     return '<div>' + s + '</div>' + (syn ? '<div>' + esc(t('build.syn', { a: syn })) + '</div>' : '') + (rel ? '<div>' + esc(t('build.rel', { a: rel })) + '</div>' : '') +
@@ -387,21 +432,21 @@
   }
 
   // ---------------------------------------------------------------- result
-  function codexName(c) { var k = c.charAt(0), id = c.slice(2); return k === 'k' ? nm.sk(id) : k === 's' ? nm.syn(id) : k === 'r' ? nm.relic(id) : id; }
+  function codexName(c) { var k = c.charAt(0), id = c.slice(2); return k === 'k' ? nm.sk(id) : k === 's' ? nm.syn(id) : k === 'r' ? nm.relic(id) : k === 'e' ? nm.evo(id) : id; }
   function endRun() {
     resultShown = true; offerOpen = false; closeO('offer'); root.clearTimeout(chestT);
     GA.setPlaying(false);
     var sum = EK.summary(st), code = EK.shareCode(st), out = null, news = [];
     ui.lastCode = code;
     if (challenge) { sum.gold = 0; d.run = null; save(); }
-    else { out = EKS.recordRun(d, sum, { code: code }); save(); ui.ch = 0; }
+    else { out = EKS.recordRun(d, sum, { code: code, day: isoDay() }); save(); ui.ch = 0; }
     if (!d.tut) { d.tut = true; save(); }
     coach = null;
     $('resTitle').textContent = t(sum.won ? 'res.win' : sum.quit ? 'res.quit' : 'res.lose');
     $('resSub').textContent = runName(sum) + ' · ' + nm.hero(sum.hero);
     $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold);
     $('resStats').innerHTML = esc(t('res.stats', { a: sum.wave, b: sum.waves, c: num(sum.kills), d: num(sum.lv), e: Math.floor(sum.secs / 60), f: sum.secs % 60 })) + '<br>' +
-      st.order.map(function (id) { return esc(EKL.skName(st, id)) + ' ' + num(st.skills[id]); }).join(' · ');
+      st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)); }).join(' · ');
     if (challenge) news.push(sum.score > challenge.score ? t('res.chBeat', { a: num(challenge.score) }) : t('res.chShort', { a: num(challenge.score), b: num(challenge.score - sum.score) }));
     if (out) {
       if (out.chapterDone) news.push(out.chapterDone < NCH ? t('res.chapter', { a: out.chapterDone }) : t('res.all40'));
@@ -488,6 +533,14 @@
         (EK.EVO[id] ? '<br>' + esc(t('codex.evo', { a: nm.evo(id), b: EK.EVO_LV })) : '') + '</p></div><span></span></div>';
     }).join('');
     else if (codexTab === 'syn') h = EK.SYN.map(function (s) { var seen = d.codexS[s.id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(s.a) + '<div><b>' + (seen ? esc(nm.syn(s.id)) : '???') + '</b><p>' + esc(t('codex.synNeed', { a: nm.sk(s.a), b: nm.sk(s.b), c: EK.SYN_LV })) + (seen ? ' · ' + esc(nm.synD(s.id)) : '') + '</p></div>' + icon(s.b) + '</div>'; }).join('');
+    else if (codexTab === 'evo') {
+      var got = Object.keys(EK.EVO).filter(function (id) { return d.codexE[id]; }).length;
+      h = '<p class="small">' + esc(t('codex.evoCount', { a: got, b: Object.keys(EK.EVO).length })) + '</p>' + Object.keys(EK.EVO).map(function (id) {
+        var day = d.codexE[id], pair = EK.SYN.filter(function (s) { return s.a === id || s.b === id; })[0], other = pair ? (pair.a === id ? pair.b : pair.a) : '';
+        return '<div class="item evoItem' + (day ? '' : ' off') + '" style="--evo:' + (EKR.EVO_COL[id] || '#fff1a0') + '">' + icon(id) + '<div><b>' + (day ? esc(nm.evo(id)) : '???') + '</b><p>' +
+          esc(day ? t('codex.evoGot', { a: nm.sk(id), b: day === '?' ? t('codex.evoDayUnknown') : day }) : t('codex.evoHow', { a: nm.sk(id), b: EK.EVO_LV, c: other ? nm.sk(other) : '' })) + '</p></div><span>' + (day ? '✨' : '') + '</span></div>';
+      }).join('');
+    }
     else if (codexTab === 'rel') h = EK.RELIC_IDS.map(function (id) { var seen = d.codexR[id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(id) + '<div><b>' + (seen ? esc(nm.relic(id)) : '???') + '</b><p>' + esc(seen ? nm.relicD(id) : t('codex.relHidden')) + '</p></div><span></span></div>'; }).join('');
     else {
       var all = Object.keys(EK.FOES).map(function (x) { return ['f:' + x, x, nm.foe(x), nm.foeD(x)]; }).concat(Object.keys(EK.BOSSES).map(function (x) { return ['b:' + x, x, nm.boss(x), nm.bossD(x)]; }));
@@ -558,6 +611,7 @@
   }
 
   EKR.init($('cv'));
+  EKR.setCalm(calm); EKR.setSeason(seasonNow());
   applyLang();
   refreshTitle();
   readHash();
@@ -566,6 +620,7 @@
   root.EKUI = {
     state: function () { return st; }, data: function () { return d; },
     tick: function (n) { for (var i = 0; i < n && st && !st.over && st.phase !== 'offer'; i++) EK.step(st); handleEv(); if (st && st.phase === 'offer' && !offerOpen) showOffer(); if (st && st.over && !resultShown) endRun(); },
+    season: seasonNow,
     pick: function (i) { doPick(i); }, reroll: function () { $('btnReroll').click(); }, setLang: setLang, takeChest: function () { takeChest(); },
     startChallenge: function () { if (ui.challengeV) startRun(ui.challengeV.key, { score: ui.challengeV.score }, ui.challengeV.carry); }
   };

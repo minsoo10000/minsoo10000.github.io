@@ -18,6 +18,7 @@
     <div class="titleTop">
       <span class="chip" id="rankChip"><b id="rankName"></b><span class="bar"><i id="rankBar"></i></span></span>
       <span class="chip candy" id="candyLine"></span>
+      <span class="chip season" id="seasonChip"></span>
     </div>
     <canvas id="titleArt" width="720" height="360" aria-hidden="true"></canvas>
     <h1 class="logo" data-t="통통 원정대">통통 원정대</h1>
@@ -32,6 +33,7 @@
       <button class="ibtn" id="btnCodex"><span class="ic">📖</span><span data-t="도감">도감</span></button>
       <button class="ibtn" id="btnSettings"><span class="ic">⚙️</span><span data-t="설정">설정</span></button>
     </div>
+    <div id="weekBox" class="card week"></div>
     <details id="missionCard" class="card"><summary><b data-t="임무">임무</b> <span class="small" id="missionCount"></span></summary>
       <div class="small" id="rankNext"></div><div id="missionList"></div><div class="small" id="swapHint"></div></details>
     <div id="challengeBox" class="card hidden"></div>
@@ -132,6 +134,8 @@
     <label class="tog"><input type="checkbox" id="setSound"> <span data-t="소리">소리</span></label>
     <label class="tog"><input type="checkbox" id="setVib"> <span data-t="진동 (맞힐 때 아주 살짝)">진동 (맞힐 때 아주 살짝)</span></label>
     <label class="tog"><input type="checkbox" id="setMotion"> <span data-t="반짝임과 튀는 조각">반짝임과 튀는 조각</span></label>
+    <label class="tog"><input type="checkbox" id="setHpNums"> <span data-t="벽돌 체력 숫자 늘 보기">벽돌 체력 숫자 늘 보기</span></label>
+    <label class="tog"><input type="checkbox" id="setHpMarks"> <span data-t="색과 함께 줄무늬로 체력 보기 (줄이 많을수록 단단해요)">색과 함께 줄무늬로 체력 보기 (줄이 많을수록 단단해요)</span></label>
     <button class="ghost" id="btnTut" data-t="처음 설명 다시 보기">처음 설명 다시 보기</button>
     <button class="ghost" id="btnVerify" data-t="기록 확인">기록 확인</button>
     <h3 data-t="백업">백업</h3>
@@ -143,6 +147,7 @@
 
   <div id="toast" class="hidden"></div>
 </div>
+<script src="../season.js"></script>
 <script src="../ads-config.js"></script>
 <script>/*JS*/</script>
 </body>

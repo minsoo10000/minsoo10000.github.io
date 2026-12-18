@@ -17,6 +17,14 @@
     5: { g1: '#3a2826', g2: '#231716', dot: '#55372f', tree: '#1a100f', tree2: '#3a2320', rock: '#5c4640', acc: '#ffa76b' }
   };
   // each flame kind burns in its own colours: outer, middle, heart
+  // each evolution has its own colour: the fire bursts in it at the moment, and keeps a soft halo of it afterwards
+  var EVO_COL = { bolt: '#9fd8ff', orbit: '#ffe066', nova: '#fff6c8', chain: '#c9a6ff', frost: '#bff0ff', mortar: '#ff8a6a', thorn: '#8fe39a' };
+  // weather by chapter (visual only, nothing in the simulation): 1 drifting leaves, 2 rain and low mist, 3 slow fog, 4 snow, 5 rising ash.
+  // The season (from the hub's season file, or the month) adds a few of its own: spring petals, summer fireflies, autumn leaves, winter flakes.
+  var WEATHER = { 1: 'leaf', 2: 'rain', 3: 'fog', 4: 'snow', 5: 'ash' };
+  var season = '', calmMode = false, wx = [], evoM = null;
+  function setSeason(s) { season = s || ''; wx = []; }
+  function setCalm(b) { calmMode = !!b; if (calmMode) wx = []; }
   var HERO_COL = { k: ['#ff7a2a', '#ffb43c', '#fff0a0'], m: ['#4fae5a', '#ffb43c', '#f2ffb0'], l: ['#ff9a3a', '#ffd27a', '#fff6d0'], s: ['#7a6ad6', '#9fd0ff', '#eef8ff'], t: ['#d0573a', '#8fc35a', '#fff0c0'] };
 
   function rnd(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -38,7 +46,7 @@
   }
   function layout() { return { scale: scale, offX: offX, offY: offY, cw: cw, ch: ch }; }
   function ping() {}
-  function setStage(n) { if (n !== stageN) { stageN = n; bg = null; } fx = []; nums = []; parts = []; }
+  function setStage(n) { if (n !== stageN) { stageN = n; bg = null; wx = []; } fx = []; nums = []; parts = []; evoM = null; }
 
   function makeBg() {
     var p = PAL[stageN] || PAL[1], c = root.document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
@@ -112,7 +120,7 @@
         case 'spawn': if (e.boss || e.elite) fx.push({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: e.boss ? 46 : 30, t: 0, T: 20, c: e.boss ? '#ff9a9a' : '#ffd86b', w: 3 }); break;
         case 'chest': fx.push({ k: 'chest', x: e.x, y: e.y, t: 0, T: 50 }); break;
         case 'lvl': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 40, t: 0, T: 18, c: '#9fd8ff', w: 3 }); break;
-        case 'evolve': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 160, t: 0, T: 36, c: '#fff1a0', w: 8 }); fx.push({ k: 'ring', x: hx, y: hy, r0: 4, r1: 110, t: 0, T: 28, c: '#ffb46b', w: 5 }); puff(hx, hy, '#fff1c2', 40, 140); break;
+        case 'evolve': evoM = { id: e.id, at: 0, c: EVO_COL[e.id] || '#fff1a0' }; fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 160, t: 0, T: 36, c: '#fff1a0', w: 8 }); fx.push({ k: 'ring', x: hx, y: hy, r0: 4, r1: 110, t: 0, T: 28, c: '#ffb46b', w: 5 }); puff(hx, hy, '#fff1c2', 40, 140); break;
         case 'guard': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: 44, t: 0, T: 18, c: '#ffe08a', w: 5 }); fx.push({ k: 'txt', x: e.x, y: e.y - 20, s: root.EKL ? root.EKL.t('fx.block') : '막았다!', t: 0, T: 40 }); puff(e.x, e.y, '#fff1c2', 12, 60); break;
         case 'log': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: 60, t: 0, T: 22, c: '#ffcf7a', w: 4, fill: true }); puff(e.x, e.y - 8, '#ffd27a', 18, 70); break;
         case 'iceBurst': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 6, r1: e.r, t: 0, T: 14, c: '#cfeeff', w: 5, fill: true }); puff(e.x, e.y, '#e8f8ff', 10, 50); break;
@@ -232,6 +240,20 @@
       ctx.globalAlpha = 1 - pt.t / pt.T; ctx.fillStyle = pt.c; ctx.fillRect(pt.x - pt.s / 2, pt.y - pt.s / 2, pt.s, pt.s);
     }
     ctx.globalAlpha = 1;
+    drawWeather(st, tsec, dtf);
+    // the evolution moment: the field goes dark for a breath, the fire bursts in the evolution's colour and comes back changed (no camera move)
+    if (evoM) {
+      evoM.at += now - (evoM.last || now); evoM.last = now;
+      var eq = evoM.at / 1700; if (eq >= 1) evoM = null;
+      else {
+        var env = eq < 0.15 ? eq / 0.15 : eq > 0.7 ? (1 - eq) / 0.3 : 1;
+        ctx.fillStyle = 'rgba(6,4,10,' + (0.62 * env) + ')'; ctx.fillRect(ext.x0, ext.y0, ext.x1 - ext.x0, ext.y1 - ext.y0);
+        var er = calmMode ? 120 : 60 + 170 * easeOut(Math.min(1, eq * 1.6)), eg = ctx.createRadialGradient(FX, FY - 10, 4, FX, FY - 10, er);
+        eg.addColorStop(0, evoM.c); eg.addColorStop(0.35, evoM.c + '88'); eg.addColorStop(1, evoM.c + '00');
+        ctx.globalAlpha = env; ctx.fillStyle = eg; circ(FX, FY - 10, er); ctx.fill(); ctx.globalAlpha = 1;
+        drawFire(st, tsec, 1, [evoM.c, '#ffffff', '#ffffff']);
+      }
+    }
     // damage numbers
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (i = nums.length - 1; i >= 0; i--) {
@@ -245,6 +267,59 @@
     if (hurtT > 0) { hurtT -= dtf; edgeTint('rgba(255,90,90,', 0.22 * Math.max(0, hurtT) / 10); }
     if (chillT > 0 || st.chill > 0) { chillT -= dtf; edgeTint('rgba(160,210,255,', 0.25); }
     if (reviveT > 0) reviveT -= dtf;
+  }
+  function wxNew(kind, any) {
+    var x0 = ext.x0, x1 = ext.x1, y0 = ext.y0, y1 = ext.y1, r = Math.random;
+    var p = { k: kind, x: x0 + r() * (x1 - x0), y: any ? y0 + r() * (y1 - y0) : y0 - 10, s: 0.6 + r() * 0.8, ph: r() * TAU, life: 0 };
+    if (kind === 'ash') p.y = any ? p.y : y1 + 10;
+    if (kind === 'fog') { p.x = any ? p.x : x0 - 120; p.y = y0 + r() * (y1 - y0); }
+    if (kind === 'fly') { p.y = y0 + r() * (y1 - y0); }
+    return p;
+  }
+  function drawWeather(st, t, dtf) {
+    var kind = WEATHER[((stageN - 1) % 5 + 5) % 5 + 1] || 'leaf', sk = { spring: 'petal', summer: 'fly', autumn: 'leafA', winter: 'flake' }[season];
+    // a faint tint that stays even with reduced motion: rain and fog dim the field a little, snow brightens it
+    var tint = { rain: 'rgba(20,40,60,0.10)', fog: 'rgba(190,190,220,0.06)', snow: 'rgba(230,240,255,0.04)', ash: 'rgba(80,20,10,0.06)' }[kind];
+    if (tint) { ctx.fillStyle = tint; ctx.fillRect(ext.x0, ext.y0, ext.x1 - ext.x0, ext.y1 - ext.y0); }
+    if (calmMode) return;
+    var want = { leaf: 10, rain: 46, fog: 5, snow: 34, ash: 22 }[kind], wantS = sk ? 8 : 0, nK = 0, nS = 0, i, p;
+    for (i = 0; i < wx.length; i++) { if (wx[i].k === kind) nK++; else if (wx[i].k === sk) nS++; }
+    while (nK < want) { wx.push(wxNew(kind, true)); nK++; }
+    while (nS < wantS) { wx.push(wxNew(sk, true)); nS++; }
+    for (i = wx.length - 1; i >= 0; i--) {
+      p = wx[i]; if (p.k !== kind && p.k !== sk) { wx.splice(i, 1); continue; }
+      p.life += dtf; var out = false;
+      switch (p.k) {
+        case 'rain':
+          p.x += -1.2 * dtf; p.y += 9 * p.s * dtf;
+          ctx.strokeStyle = 'rgba(170,200,230,0.28)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 2, p.y - 10 * p.s); ctx.stroke();
+          out = p.y > ext.y1 + 12; break;
+        case 'snow': case 'flake':
+          p.x += Math.sin(t * 1.3 + p.ph) * 0.35 * dtf; p.y += 0.7 * p.s * dtf;
+          ctx.fillStyle = 'rgba(240,248,255,' + (p.k === 'flake' ? 0.55 : 0.7) + ')'; circ(p.x, p.y, 1.2 + p.s); ctx.fill();
+          out = p.y > ext.y1 + 6; break;
+        case 'ash':
+          p.x += Math.sin(t * 2 + p.ph) * 0.3 * dtf; p.y -= 0.6 * p.s * dtf;
+          ctx.fillStyle = 'rgba(255,' + (120 + Math.round(60 * p.s)) + ',70,' + (0.35 + 0.25 * Math.sin(t * 5 + p.ph)) + ')'; ctx.fillRect(p.x, p.y, 1.6, 1.6);
+          out = p.y < ext.y0 - 8; break;
+        case 'fog':
+          p.x += 0.25 * p.s * dtf;
+          var fg = ctx.createRadialGradient(p.x, p.y, 10, p.x, p.y, 120); fg.addColorStop(0, 'rgba(200,200,230,0.07)'); fg.addColorStop(1, 'rgba(200,200,230,0)');
+          ctx.fillStyle = fg; circ(p.x, p.y, 120); ctx.fill();
+          out = p.x > ext.x1 + 130; break;
+        case 'fly':
+          p.x += Math.sin(t * 0.7 + p.ph) * 0.4 * dtf; p.y += Math.cos(t * 0.9 + p.ph) * 0.3 * dtf;
+          var fa = 0.25 + 0.5 * Math.max(0, Math.sin(t * 2.2 + p.ph * 3));
+          ctx.fillStyle = 'rgba(220,255,140,' + (fa * 0.35) + ')'; circ(p.x, p.y, 5); ctx.fill(); ctx.fillStyle = 'rgba(240,255,190,' + fa + ')'; circ(p.x, p.y, 1.6); ctx.fill();
+          out = p.life > 900; break;
+        default: // leaf, leafA, petal
+          p.x += (Math.sin(t * 1.1 + p.ph) * 0.6 + 0.3) * dtf; p.y += 0.55 * p.s * dtf;
+          var col = p.k === 'petal' ? 'rgba(255,190,210,0.7)' : p.k === 'leafA' ? 'rgba(230,140,60,0.7)' : 'rgba(170,200,110,0.45)';
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(t * 2 + p.ph)); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 3 * p.s + 1, 1.5 * p.s + 0.6, 0, 0, TAU); ctx.fill(); ctx.restore();
+          out = p.y > ext.y1 + 8 || p.x > ext.x1 + 8;
+      }
+      if (out) wx[i] = wxNew(p.k, false);
+    }
   }
   function edgeTint(c, a) {
     var g = ctx.createRadialGradient(FX, FY, 180, FX, FY, 460); g.addColorStop(0, c + '0)'); g.addColorStop(1, c + a + ')');
@@ -287,8 +362,15 @@
   // how big the fire has grown: with its level, its evolved skills and its relics, from 0 at the start to about 1.4 late on
   function grow(st) { var ev = Object.keys(st.evo || {}).length; return Math.min(1.4, 0.035 * Math.max(0, st.lv - 1) + 0.12 * ev + 0.02 * st.relics.length); }
   // the player: a campfire with a small face, on a ring of logs. It grows with the build and dims as its health drops.
-  function drawFire(st, t, f) {
-    var x = FX, y = FY + 6, g = grow(st), k = (0.6 + 0.55 * f) * (1 + 0.55 * g), c = HERO_COL[st.heroId] || HERO_COL.k;
+  function drawFire(st, t, f, cOver) {
+    var x = FX, y = FY + 6, g = grow(st), k = (0.6 + 0.55 * f) * (1 + 0.55 * g), c = cOver || HERO_COL[st.heroId] || HERO_COL.k;
+    // an evolved fire keeps a soft halo in the colour of its latest evolution, and small sparks of every evolution it has
+    var evs = Object.keys(st.evo || {});
+    if (evs.length) {
+      var hc = EVO_COL[evs[evs.length - 1]] || '#fff1a0', hg = ctx.createRadialGradient(x, y - 12, 4, x, y - 12, 44 + 10 * g);
+      hg.addColorStop(0, hc + '55'); hg.addColorStop(1, hc + '00'); ctx.fillStyle = hg; circ(x, y - 12, 44 + 10 * g); ctx.fill();
+      for (var q = 0; q < evs.length; q++) { var qa = t * 0.9 + q * TAU / evs.length; ctx.fillStyle = EVO_COL[evs[q]] || '#fff'; circ(x + Math.cos(qa) * (30 + 6 * g), y - 12 + Math.sin(qa) * (12 + 3 * g), 2.2); ctx.fill(); }
+    }
     if (reviveT > 0) { ctx.fillStyle = 'rgba(255,224,138,' + (0.3 * reviveT / 60) + ')'; circ(x, y - 10, 34 * (1 + g * 0.4)); ctx.fill(); }
     if (hurtT > 0) { ctx.fillStyle = 'rgba(255,90,90,' + (0.25 * hurtT / 10) + ')'; circ(x, y - 10, 28 * (1 + g * 0.4)); ctx.fill(); }
     // logs and stones
@@ -318,8 +400,11 @@
   function drawPatch(p, t, st) {
     var a = Math.min(1, p.life / 20);
     ctx.globalAlpha = 0.85 * a;
-    ctx.fillStyle = st.syn.rime ? 'rgba(160,210,240,0.22)' : 'rgba(110,140,60,0.25)'; circ(p.x, p.y, p.r); ctx.fill();
-    ctx.fillStyle = st.syn.rime ? '#cfeaff' : '#8aa84a';
+    // with the frost combo (서리 가시) the traps turn to ice: pale blue ground, a frosted rim and white crystal spikes
+    var rime = !!st.syn.rime;
+    ctx.fillStyle = rime ? 'rgba(150,205,245,0.38)' : 'rgba(110,140,60,0.25)'; circ(p.x, p.y, p.r); ctx.fill();
+    if (rime) { ctx.strokeStyle = 'rgba(225,245,255,0.75)'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.lineDashOffset = t * 4; circ(p.x, p.y, p.r); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle = rime ? '#f2fbff' : '#8aa84a';
     for (var i = 0; i < 9; i++) {
       var an = i / 9 * TAU + p.x, rr = p.r * (0.3 + 0.55 * ((i * 37) % 10) / 10), sx = p.x + Math.cos(an) * rr, sy = p.y + Math.sin(an) * rr;
       ctx.beginPath(); ctx.moveTo(sx - 2.5, sy + 2); ctx.lineTo(sx, sy - 5); ctx.lineTo(sx + 2.5, sy + 2); ctx.fill();
@@ -447,5 +532,5 @@
     (SHAPES[t] || SHAPES.slime)(r, 1, {}); g.restore(); ctx = keep;
   }
 
-  root.EKR = { init: init, resize: resize, setStage: setStage, frame: frame, foeIcon: foeIcon, toField: toField, layout: layout, ping: ping, PAL: PAL };
+  root.EKR = { init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER };
 })(typeof window !== 'undefined' ? window : this);

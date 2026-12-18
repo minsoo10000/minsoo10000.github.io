@@ -13,6 +13,9 @@ module.exports = function (dir) {
   Object.values(B.FOES).forEach(f => add(f.name));
   Object.values(B.WORLDS).forEach(w => { add(w.name); add(w.boss); });
   Object.values(B.UPS).forEach(u => { add(u.name); add(u.text); });
+  Object.values(B.WEEK_RULES).forEach(r => { add(r.name); add(r.text); });
+  Object.values(B.AWAKE_NAMES).forEach(n => n.forEach(add));
+  ['봄', '여름', '가을', '겨울'].forEach(add);
   Object.values(B.SYNERGIES).forEach(s => { add(s.name); add(s.text); });
   Object.values(B.BRANCHES).forEach(s => { add(s.name); add(s.text); });
   Object.values(B.RELICS).forEach(s => { add(s.name); add(s.text); });

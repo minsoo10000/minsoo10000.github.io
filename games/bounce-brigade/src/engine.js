@@ -36,9 +36,100 @@
   var COLS, ROWS, CELL, W, H, R, GAP, curG = null;  // below the last row is the free strip with the launcher
   var SPEED = 5, SUB = 2;                          // units per step, sub-steps per step
   function gOf(st) { return st && st.big === 2 ? G5 : st && st.big ? G4 : G1; }
+  // R, X, V and Y keys (the newest) use fpow below, so every browser gets the same numbers; older keys keep Math.pow,
+  // so codes made with them still replay exactly as they did
+  var POW = Math.pow;
   function geo(st) {
+    POW = st && st.det ? fpow : Math.pow;
     var g = gOf(st); if (g === curG) return; curG = g;
     COLS = g.COLS; ROWS = g.ROWS; CELL = g.CELL; R = g.R; GAP = g.GAP; W = COLS * CELL; H = ROWS * CELL + g.STRIP;
+  }
+  // ---- pow that gives the same bits in every browser. Math.pow may differ in the last digit between browsers, so this
+  // is fdlibm's textbook pow written with + - * / and bit reads only (no Math function but sqrt and abs, which are exact).
+  // A test pins some of its results bit for bit.
+  var FP_DV = new DataView(new ArrayBuffer(8));
+  function fpHi(x) { FP_DV.setFloat64(0, x); return FP_DV.getInt32(0); }
+  function fpLo(x) { FP_DV.setFloat64(0, x); return FP_DV.getUint32(4); }
+  function fpWith(hi, lo) { FP_DV.setInt32(0, hi | 0); FP_DV.setUint32(4, lo >>> 0); return FP_DV.getFloat64(0); }
+  function fpLo0(x) { return fpWith(fpHi(x), 0); }
+  var FP_BP = [1.0, 1.5], FP_DPH = [0.0, 5.84962487220764160156e-01], FP_DPL = [0.0, 1.35003920212974897128e-08];
+  function fpow(x, y) {
+    var huge = 1e300, tiny = 1e-300, two53 = 9007199254740992.0;
+    var hx = fpHi(x), lx = fpLo(x), hy = fpHi(y), ly = fpLo(y), ix = hx & 0x7fffffff, iy = hy & 0x7fffffff;
+    var z, ax, zh, zl, ph, pl, y1, t1, t2, r, s, t, u, v, w, i, j, k, yisint, n;
+    if ((iy | ly) === 0) return 1;
+    if (hx === 0x3ff00000 && lx === 0) return 1;
+    if (ix > 0x7ff00000 || (ix === 0x7ff00000 && lx !== 0) || iy > 0x7ff00000 || (iy === 0x7ff00000 && ly !== 0)) return x + y;
+    yisint = 0;
+    if (hx < 0) {
+      if (iy >= 0x43400000) yisint = 2;
+      else if (iy >= 0x3ff00000) {
+        k = (iy >> 20) - 0x3ff;
+        if (k > 20) { j = ly >>> (52 - k); if (((j << (52 - k)) >>> 0) === ly) yisint = 2 - (j & 1); }
+        else if (ly === 0) { j = iy >> (20 - k); if ((j << (20 - k)) === iy) yisint = 2 - (j & 1); }
+      }
+    }
+    if (ly === 0) {
+      if (iy === 0x7ff00000) {
+        if (((ix - 0x3ff00000) | lx) === 0) return 1;
+        else if (ix >= 0x3ff00000) return hy >= 0 ? y : 0;
+        else return hy < 0 ? -y : 0;
+      }
+      if (iy === 0x3ff00000) return hy < 0 ? 1 / x : x;
+      if (hy === 0x40000000) return x * x;
+      if (hy === 0x3fe00000 && hx >= 0) return Math.sqrt(x);
+    }
+    ax = Math.abs(x);
+    if (lx === 0 && (ix === 0x7ff00000 || ix === 0 || ix === 0x3ff00000)) {
+      z = ax; if (hy < 0) z = 1 / z;
+      if (hx < 0) { if (((ix - 0x3ff00000) | yisint) === 0) z = NaN; else if (yisint === 1) z = -z; }
+      return z;
+    }
+    n = (hx >>> 31) - 1;
+    if ((n | yisint) === 0) return NaN;
+    s = 1; if ((n | (yisint - 1)) === 0) s = -1;
+    if (iy > 0x41e00000) {
+      if (iy > 0x43f00000) { if (ix <= 0x3fefffff) return hy < 0 ? huge * huge : tiny * tiny; if (ix >= 0x3ff00000) return hy > 0 ? huge * huge : tiny * tiny; }
+      if (ix < 0x3fefffff) return hy < 0 ? s * huge * huge : s * tiny * tiny;
+      if (ix > 0x3ff00000) return hy > 0 ? s * huge * huge : s * tiny * tiny;
+      t = ax - 1; w = (t * t) * (0.5 - t * (0.3333333333333333333333 - t * 0.25));
+      u = 1.44269502162933349609e+00 * t; v = t * 1.92596299112661746887e-08 - w * 1.44269504088896338700e+00;
+      t1 = fpLo0(u + v); t2 = v - (t1 - u);
+    } else {
+      var ss, s2, sh, sl, th, tl;
+      n = 0;
+      if (ix < 0x00100000) { ax *= two53; n -= 53; ix = fpHi(ax); }
+      n += (ix >> 20) - 0x3ff; j = ix & 0x000fffff; ix = j | 0x3ff00000;
+      if (j <= 0x3988E) k = 0; else if (j < 0xBB67A) k = 1; else { k = 0; n += 1; ix -= 0x00100000; }
+      ax = fpWith(ix, fpLo(ax));
+      u = ax - FP_BP[k]; v = 1 / (ax + FP_BP[k]); ss = u * v; sh = fpLo0(ss);
+      th = fpWith(((ix >> 1) | 0x20000000) + 0x00080000 + (k << 18), 0); tl = ax - (th - FP_BP[k]);
+      sl = v * ((u - sh * th) - sh * tl);
+      s2 = ss * ss;
+      r = s2 * s2 * (5.99999999999994648725e-01 + s2 * (4.28571428578550184252e-01 + s2 * (3.33333329818377432918e-01 + s2 * (2.72728123808534006489e-01 + s2 * (2.30660745775561754067e-01 + s2 * 2.06975017800338417784e-01)))));
+      r += sl * (sh + ss); s2 = sh * sh; th = fpLo0(3.0 + s2 + r); tl = r - ((th - 3.0) - s2);
+      u = sh * th; v = sl * th + tl * ss; ph = fpLo0(u + v); pl = v - (ph - u);
+      zh = 9.61796700954437255859e-01 * ph; zl = -7.02846165095275826516e-09 * ph + pl * 9.61796693925975554329e-01 + FP_DPL[k];
+      t = n; t1 = fpLo0(((zh + zl) + FP_DPH[k]) + t); t2 = zl - (((t1 - t) - FP_DPH[k]) - zh);
+    }
+    y1 = fpLo0(y); pl = (y - y1) * t1 + y * t2; ph = y1 * t1; z = pl + ph;
+    j = fpHi(z); i = fpLo(z);
+    if (j >= 0x40900000) { if (((j - 0x40900000) | i) !== 0) return s * huge * huge; if (pl + 8.0085662595372944372e-17 > z - ph) return s * huge * huge; }
+    else if ((j & 0x7fffffff) >= 0x4090cc00) { if (((j - 0xc090cc00) | i) !== 0) return s * tiny * tiny; if (pl <= z - ph) return s * tiny * tiny; }
+    i = j & 0x7fffffff; k = (i >> 20) - 0x3ff; n = 0;
+    if (i > 0x3fe00000) {
+      n = j + (0x00100000 >> (k + 1)); k = ((n & 0x7fffffff) >> 20) - 0x3ff;
+      t = fpWith(n & ~(0x000fffff >> k), 0); n = ((n & 0x000fffff) | 0x00100000) >> (20 - k);
+      if (j < 0) n = -n; ph -= t;
+    }
+    t = fpLo0(pl + ph); u = t * 6.93147182464599609375e-01; v = (pl - (t - ph)) * 6.93147180559945286227e-01 + t * -1.90465429995776804525e-09;
+    z = u + v; w = v - (z - u); t = z * z;
+    t1 = z - t * (1.66666666666666019037e-01 + t * (-2.77777777770155933842e-03 + t * (6.61375632143793436117e-05 + t * (-1.65339022054652515390e-06 + t * 4.13813679705723846039e-08))));
+    r = (z * t1) / (t1 - 2) - (w + z * w); z = 1 - (r - z);
+    j = fpHi(z) + (n << 20);
+    if ((j >> 20) <= 0) { while (n < 0) { var st2 = Math.max(n, -1000); z *= fpWith((st2 + 1023) << 20, 0); n -= st2; } }   // tiny results: scale by exact powers of two
+    else z = fpWith(j, fpLo(z));
+    return s * z;
   }
   geo(null);
   function geoOf(st) { var g = gOf(st); return { COLS: g.COLS, ROWS: g.ROWS, CELL: g.CELL, R: g.R, GAP: g.GAP, W: g.COLS * g.CELL, H: g.ROWS * g.CELL + g.STRIP }; }
@@ -112,7 +203,21 @@
     bHp: 1, bPow: 1.027, bPre: 5, bRows: 3, bBombs: 2, bBlast: 1.5, bStars: 0, bGaps: 2, bRad: 1, bBossW: 3, bBossH: 2,
     // the brick wall (Q, W and U keys): 30 x 36, a dozen rows down at the start, more bombs and star cells, bigger blasts
     wHp: 0.8, wPow: 1.045, wPre: 7, wRows: 1, wBombs: 8, wBlast: 1.5, wStars: 2, wGaps: 5, wRad: 2, wBossW: 8, wBossH: 4, wOrb: 0.08, wCrumble: 0.12 };
-  function tb(st, k) { return TUNE[(st.big === 2 ? 'w' : 'b') + k]; }
+  // the week's rule (Y keys): one small twist to the brick wall, the same for everyone that week, picked from the date alone
+  var WEEK_RULES = {
+    bombs:   { name: '폭탄 두 배',      text: '폭탄 칸이 두 배로 깔려요',            k: 'Bombs',   mul: 2 },
+    stars:   { name: '별 잔치',          text: '별 칸이 판마다 4개 더 있어요',        k: 'Stars',   add: 4 },
+    orbs:    { name: '공 구슬 풍년',     text: '빈칸에 공 구슬이 세 배로 놓여요',     k: 'Orb',     mul: 3 },
+    boom:    { name: '큰 폭발',          text: '폭탄이 한 칸 더 넓게 터져요',         k: 'Rad',     add: 1 },
+    crumble: { name: '잘 무너지는 벽',   text: '4분의 1만 남으면 와르르 무너져요',    k: 'Crumble', set: 0.25 },
+    gaps:    { name: '틈새 벽',          text: '줄마다 빈칸이 더 많아요',             k: 'Gaps',    set: 9 }
+  };
+  var WEEK_ORDER = ['bombs', 'gaps', 'stars', 'crumble', 'orbs', 'boom'];
+  function tb(st, k) {
+    var v = TUNE[(st.big === 2 ? 'w' : 'b') + k], r = st.rule && st.big === 2 ? WEEK_RULES[st.rule] : null;
+    if (r && r.k === k) v = r.set != null ? r.set : r.mul ? v * r.mul : v + r.add;
+    return v;
+  }
   var MAXPHYS = 60;          // most balls drawn and simulated at once; past that each ball glows and counts for several
 
   // ---------------------------------------------------------------- balls and upgrades
@@ -184,6 +289,12 @@
     return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === dd;
   }
   function dayNumber(k) { var y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100; return Math.round(Date.UTC(y, m - 1, d) / 864e5); }
+  function mondayOf(k) {         // the Monday on or before day k (yyyymmdd), as yyyymmdd
+    var y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100, t = new Date(Date.UTC(y, m - 1, d));
+    var back = (t.getUTCDay() + 6) % 7; t = new Date(Date.UTC(y, m - 1, d - back));
+    return t.getUTCFullYear() * 10000 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate();
+  }
+  function weekRule(k) { return WEEK_ORDER[((Math.floor(dayNumber(k) / 7) % WEEK_ORDER.length) + WEEK_ORDER.length) % WEEK_ORDER.length]; }
   function dailyWorld(k) { return WORLD_IDS[((dayNumber(k) % 4) + 4) % 4]; }
 
   // ---------------------------------------------------------------- run keys
@@ -194,12 +305,15 @@
   var BASE_MASK = poolMask(BASE_POOL);
   function parseKey(key) {
     key = String(key || '');
-    var m = /^([NU])(\d{8})$/.exec(key);
-    if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: 1, big: m[1] === 'U' ? 2 : 1, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
+    var m = /^([NUV])(\d{8})$/.exec(key);
+    if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: 1, big: m[1] === 'N' ? 1 : 2, det: m[1] === 'V' ? 1 : 0, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
+    // Y<monday>: the week's expedition, the brick wall with that week's rule
+    m = /^Y(\d{8})$/.exec(key);
+    if (m) { if (!validDayKey(m[1]) || mondayOf(+m[1]) !== +m[1]) return null; return { mode: 'weekly', dense: 1, big: 2, det: 1, rule: weekRule(+m[1]), seed: hashSeed('week' + m[1]), world: dailyWorld(+m[1]), pool: BASE_POOL.slice(), shop: {}, day: +m[1] }; }
     // P<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>.<branches>.<relics>: the big-field journey
-    m = /^([PQ])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    m = /^([PQR])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
     if (m) {
-      var pbig = m[1] === 'Q' ? 2 : 1; m.splice(1, 1);
+      var pbig = m[1] === 'P' ? 1 : 2, pdet = m[1] === 'R' ? 1 : 0; m.splice(1, 1);
       var pi = stageInfo(+m[1]), pmask = parseInt(m[2], 36); if (!pi || String(+m[1]) !== m[1]) return null;
       if ((pmask & BASE_MASK) !== BASE_MASK || pmask >= (1 << UP_IDS.length)) return null;
       var plv = { power: parseInt(m[3], 36), balls: parseInt(m[4], 36), hearts: parseInt(m[5], 36), reroll: parseInt(m[6], 36) };
@@ -221,17 +335,17 @@
           if (bt) pb[BALL_IDS[gi]] = arr;
         }
       }
-      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
+      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
         carry: { hearts: parseInt(m[7], 36), balls: parseInt(m[8], 36), counts: pc, br: pb, rel: pr } };
     }
     // H: the big-field free expedition, the same fields as G
-    m = /^([HW])([0-9a-z]{1,7})\.([mcsk])([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})$/.exec(key);
+    m = /^([HWX])([0-9a-z]{1,7})\.([mcsk])([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})$/.exec(key);
     if (m) {
-      var hbig = m[1] === 'W' ? 2 : 1; m.splice(1, 1);
+      var hbig = m[1] === 'H' ? 1 : 2, hdet = m[1] === 'X' ? 1 : 0; m.splice(1, 1);
       var hmask = parseInt(m[3], 36);
       if ((hmask & BASE_MASK) !== BASE_MASK || hmask >= (1 << UP_IDS.length)) return null;
       var hlv = { power: parseInt(m[4], 36), balls: parseInt(m[5], 36), hearts: parseInt(m[6], 36), reroll: parseInt(m[7], 36) };
-      return { mode: 'free', dense: 1, big: hbig, seed: parseInt(m[1], 36), world: worldByChar(m[2]), pool: maskPool(hmask), shop: { reroll: hlv.reroll }, lv: hlv, star: parseInt(m[8], 36) };
+      return { mode: 'free', dense: 1, big: hbig, det: hdet, seed: parseInt(m[1], 36), world: worldByChar(m[2]), pool: maskPool(hmask), shop: { reroll: hlv.reroll }, lv: hlv, star: parseInt(m[8], 36) };
     }
     m = /^([DE])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: m[1] === 'E' ? 1 : 0, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
@@ -328,7 +442,9 @@
   }
   function dailyKeyE(k) { return 'E' + k; }
   function dailyKeyN(k) { return 'N' + k; }
-  function dailyKey(k) { return 'U' + k; }
+  function dailyKeyU(k) { return 'U' + k; }
+  function dailyKey(k) { return 'V' + k; }
+  function weeklyKey(k) { return 'Y' + mondayOf(+k); }
   // the journey: how many upgrade picks can have come before stage n (one in every stage but a boss stage)
   function picksBefore(n) { return (n - 1) - Math.floor((n - 1) / PER_LAND); }
   function pad2(v) { var s = (v | 0).toString(36); return s.length < 2 ? '0' + s : s; }
@@ -360,7 +476,8 @@
       '.' + b36(Math.max(1, h)) + '-' + b36(b) + '.' + (any ? UP_IDS.map(function (u) { return b36(counts[u] || 0); }).join('_') : '');
   }
   // the big-field journey: the K fields plus the ball forks and the boss treasures. Q is the brick wall, P the 10 x 13 field
-  function journeyKey(n, pool, lv, carry) { return 'Q' + journeyKeyP(n, pool, lv, carry).slice(1); }
+  function journeyKey(n, pool, lv, carry) { return 'R' + journeyKeyP(n, pool, lv, carry).slice(1); }
+  function journeyKeyQ(n, pool, lv, carry) { return 'Q' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyP(n, pool, lv, carry) {
     lv = lv || {};
     var h = carry ? carry.hearts : 3 + (+lv.hearts || 0), b = carry ? carry.balls : 5 + (+lv.balls || 0);
@@ -388,7 +505,8 @@
   }
 
   // the packed free expedition: lv = the endless shop levels, star = how deep (no top). H is the big field, G the old one
-  function freeKey(seed, pool, world, lv, star) { return 'W' + freeKeyG(seed, pool, world, lv, star).slice(1); }
+  function freeKey(seed, pool, world, lv, star) { return 'X' + freeKeyG(seed, pool, world, lv, star).slice(1); }
+  function freeKeyW(seed, pool, world, lv, star) { return 'W' + freeKeyG(seed, pool, world, lv, star).slice(1); }
   function freeKeyH(seed, pool, world, lv, star) { return 'H' + freeKeyG(seed, pool, world, lv, star).slice(1); }
   function freeKeyG(seed, pool, world, lv, star) {
     lv = lv || {};
@@ -401,7 +519,7 @@
     geo(p);
     var st = {
       key: key, mode: p.mode, world: p.world, pool: p.pool, shop: p.shop, day: p.day || 0, star: p.star || 0,
-      stageNo: p.stageNo || 0, chain: !!p.chain, jv: p.jv || (p.chain ? 1 : 0), lv: p.lv || null, ballCap: 0, dense: p.dense | 0, big: p.big | 0, br: {}, rel: {}, offerKind: '', counts: {}, waves: STAGES, bossAt: STAGES, stars: 0,
+      stageNo: p.stageNo || 0, chain: !!p.chain, jv: p.jv || (p.chain ? 1 : 0), lv: p.lv || null, ballCap: 0, dense: p.dense | 0, big: p.big | 0, det: p.det | 0, rule: p.rule || '', sweep: 0, awk: {}, br: {}, rel: {}, offerKind: '', counts: {}, waves: STAGES, bossAt: STAGES, stars: 0,
       rs: p.seed, rp: (p.seed ^ 0x9e3779b9) >>> 0, rb: (p.seed ^ 0x85ebca6b) >>> 0,
       stage: 1, turn: 0, spawnLeft: 0, phase: 'aim', over: false, cause: '',
       hearts: 3 + (p.shop.hearts | 0), maxHearts: 3 + (p.shop.hearts | 0),
@@ -417,15 +535,15 @@
       st.balls = 5 + Math.floor((si.n - 1) * TUNE.sBall) + (p.shop.balls | 0);
     }
     if (p.dense && p.mode === 'free') {
-      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 6 + p.lv.balls; st.dmgMul = Math.min(BIG, Math.pow(TUNE.kShop, p.lv.power));
+      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 6 + p.lv.balls; st.dmgMul = Math.min(BIG, POW(TUNE.kShop, p.lv.power));
     }
     if (p.jv === 3) {
-      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 5 + p.lv.balls; st.dmgMul = Math.min(BIG, Math.pow(TUNE.kShop, p.lv.power));
+      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 5 + p.lv.balls; st.dmgMul = Math.min(BIG, POW(TUNE.kShop, p.lv.power));
       applyCounts(st, p.carry.counts);
       if (p.big) {
         for (var bk in p.carry.br) st.br[bk] = p.carry.br[bk].slice();
         for (var rk in p.carry.rel) st.rel[rk] = p.carry.rel[rk];
-        if (st.rel.might) st.dmgMul = Math.min(BIG, st.dmgMul * Math.pow(1.5, st.rel.might));
+        if (st.rel.might) st.dmgMul = Math.min(BIG, st.dmgMul * POW(1.5, st.rel.might));
         if (st.rel.heart) { st.maxHearts += st.rel.heart; st.hearts = st.maxHearts; }
       }
       if (p.carry.hearts > st.maxHearts || p.carry.balls < st.balls) return null;
@@ -468,11 +586,11 @@
     return (TUNE.hp0 + (st.stage - 1) * TUNE.hpS + turnIdx * TUNE.hpT) * (1 + TUNE.hpW * wi) * (1 + TUNE.star * (st.star | 0));
   }
   var BIG = 1e300, SCORE_TOP = 9e20;   // the largest numbers a share code and a computer can carry
-  function bigGrow(st) { return tb(st, 'Hp') * (st.stageNo ? Math.pow(tb(st, 'Pow'), st.stageNo - 1) : 1); }
-  function kGrow(n) { return Math.pow(1 + TUNE.kGrow * (n - 1), TUNE.kExp) * Math.pow(TUNE.kPow, n - 1); }
-  function starGrow(s) { return Math.pow(1 + TUNE.gStar * (s || 0), TUNE.gExp); }
-  function journeyGrow(n) { return Math.pow(1 + TUNE.jGrow * (n - 1), TUNE.jExp); }
-  function chainGrow(n) { return Math.pow(1 + TUNE.cGrow * (n - 1), TUNE.cExp); }
+  function bigGrow(st) { return tb(st, 'Hp') * (st.stageNo ? POW(tb(st, 'Pow'), st.stageNo - 1) : 1); }
+  function kGrow(n) { return POW(1 + TUNE.kGrow * (n - 1), TUNE.kExp) * POW(TUNE.kPow, n - 1); }
+  function starGrow(s) { return POW(1 + TUNE.gStar * (s || 0), TUNE.gExp); }
+  function journeyGrow(n) { return POW(1 + TUNE.jGrow * (n - 1), TUNE.jExp); }
+  function chainGrow(n) { return POW(1 + TUNE.cGrow * (n - 1), TUNE.cExp); }
   function pick(st, mix) {
     var tot = 0, k; for (k in mix) tot += mix[k];
     var r = rand(st, 'rs') * tot;
@@ -506,7 +624,7 @@
     for (var i = 0; i < COLS; i++) cols.push(i);
     for (i = cols.length - 1; i > 0; i--) { var j = ri(st, 'rs', i + 1), t = cols[i]; cols[i] = cols[j]; cols[j] = t; }
     var g = rand(st, 'rs'), gaps = g < 0.3 ? 0 : g < 0.8 ? 1 : 2;
-    if (st.big === 2) gaps = ri(st, 'rs', TUNE.wGaps + 1);
+    if (st.big === 2) gaps = ri(st, 'rs', tb(st, 'Gaps') + 1);
     var base = rowHp(st, Math.min(st.turn, 9));
     for (i = gaps; i < COLS; i++) {
       var c = cols[i]; if (occupied(st, c, row)) continue;
@@ -516,7 +634,7 @@
     for (i = 0; i < gaps; i++) {
       if (occupied(st, cols[i], row)) continue;
       var o = rand(st, 'rs');
-      if (o < (st.big === 2 ? TUNE.wOrb : TUNE.kOrb) + (st.lucky ? (st.big === 2 ? 0.05 : 0.2) : 0)) addEnt(st, 'ball', cols[i], row, 0);
+      if (o < (st.big === 2 ? tb(st, 'Orb') : TUNE.kOrb) + (st.lucky ? (st.big === 2 ? 0.05 : 0.2) : 0)) addEnt(st, 'ball', cols[i], row, 0);
       else if (o > 0.93) addEnt(st, 'heart', cols[i], row, 0);
     }
   }
@@ -636,6 +754,15 @@
     var d = AIM[k], bl = st.dense ? ballListW(st) : null, list = bl ? bl.types : ballList(st);
     st.volley = { k: k, dx: d[0], dy: d[1], list: list, wts: bl ? bl.w : null, mult: 1, hits: 0, launched: 0, balls: [], steps: 0, landX: -1, dmg: 0, kills: 0, firstDone: false, sinceLaunch: LAUNCH_GAP };
     st.phase = 'fly'; st.shots++; st.events = [];
+    if (st.det && st.sweep > 0) {
+      st.sweep--; var sw = 0;
+      st.events.push({ k: 'sweep' });
+      for (var i = 0; i < st.ents.length; i++) {
+        var e = st.ents[i]; if (e.dead || FOES[e.t].kind === 'o') continue;
+        damage(st, e, FOES[e.t].boss ? e.max * 0.15 : e.hp + (e.shield || 0), 'sweep'); if (e.dead) sw++;
+      }
+      st.events.push({ k: 'swept', n: sw });
+    }
   }
   function newBall(st, v, type, x, y, dx, dy) {
     var sp = type === 'heavy' ? SPEED * 0.8 : SPEED;
@@ -687,7 +814,7 @@
     if (L) amt = Math.round(amt * lvMul(L));
     var br = L && st.big ? st.br[b.type] : null, bombNow = false;
     if (br) {
-      if (br[0]) amt = Math.min(BIG, amt * Math.pow(2, br[0]));
+      if (br[0]) amt = Math.min(BIG, amt * POW(2, br[0]));
       if (br[2] && (b.hits + 1) % 4 === 0) { amt = Math.min(BIG, amt * (1 + 4 * br[2])); st.events.push({ k: 'crit', id: e.id }); }
     }
     if (e.bombc && !e.blown && FOES[e.t].kind === 'm') { if (e.armed) bombNow = true; else { e.armed = 1; st.events.push({ k: 'arm', id: e.id }); } }
@@ -727,7 +854,7 @@
   function blast(st, e0, amt) {
     var q = [e0]; e0.blown = 1;
     while (q.length) {
-      var e = q.shift(), hit = Math.min(BIG, Math.max(amt * 3, e.max * tb(st, 'Blast')) * (st.rel.boom ? Math.pow(2, st.rel.boom) : 1)), rad = tb(st, 'Rad');
+      var e = q.shift(), hit = Math.min(BIG, Math.max(amt * 3, e.max * tb(st, 'Blast')) * (st.rel.boom ? POW(2, st.rel.boom) : 1)), rad = tb(st, 'Rad');
       hit = hit > 9 ? Math.round(hit) : Math.ceil(hit);
       st.events.push({ k: 'blast', id: e.id });
       if (!e.dead) damage(st, e, e.hp, 'boom');
@@ -820,7 +947,7 @@
   function crumble(st) {
     if (st.big !== 2 || st.spawnLeft > 0 || st.bossDue || st.stage === st.bossAt) return;
     var left = st.ents.filter(function (e) { return !e.dead && FOES[e.t].kind === 'm'; });
-    if (!left.length || left.length > Math.max(3, Math.round((st.waveBricks || 0) * TUNE.wCrumble))) return;
+    if (!left.length || left.length > Math.max(3, Math.round((st.waveBricks || 0) * tb(st, 'Crumble')))) return;
     st.events.push({ k: 'crumble', n: left.length });
     for (var i = 0; i < left.length; i++) damage(st, left[i], left[i].hp + left[i].shield, 'boom');
   }
@@ -893,10 +1020,13 @@
       if (!st.bl[u]) st.specials.push(u);
       st.bl[u] = (st.bl[u] || 0) + 1;
       if (st.bl[u] % 5 === 0) st.events.push({ k: 'ballup', id: u, lv: st.bl[u] });
+      // every 25 levels the ball awakens (newest keys): a name of its own and one shot that sweeps the whole board
+      if (st.det && !counted && st.bl[u] % 25 === 0) { st.sweep++; st.awk[u] = st.bl[u] / 25; st.events.push({ k: 'awaken', id: u, lv: st.bl[u] }); }
     }
     else if (UPS[u].ball) { st.specials.push(u); if (st.specials.length > st.balls) st.balls = st.specials.length; }
     synCheck(st);
   }
+  var AWAKE_NAMES = { fire: ['해돋이 불꽃', '불새'], ice: ['서리 왕관', '빙하'], thunder: ['천둥 북', '번개 용'], split: ['거울 쌍둥이', '별무리'], pierce: ['바람 화살', '유성'], heavy: ['산 울림', '대지 망치'] };
   function lvMul(L) { return 1 + 0.5 * ((L || 1) - 1); }
   function ballCopies(L) { return 1 + Math.floor((L || 1) / 5); }
   function ballTier(L) { return Math.floor((L || 1) / 5); }
@@ -977,7 +1107,7 @@
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DENU]\d{8}|[PQ]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HW][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DENUVY]\d{8}|[PQR]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWX][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -1006,7 +1136,8 @@
 
   var api = {
     RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf,
-    BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
+    BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
+    weeklyKey: weeklyKey, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,
