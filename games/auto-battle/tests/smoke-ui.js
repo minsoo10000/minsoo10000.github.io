@@ -109,7 +109,7 @@ if (badNums) fail('non-finite numbers passed to canvas after tapping: ' + badNum
 {
   const s = U.state(), t0 = s.t; s.ev.push({ k: 'evolve', id: 'bolt' }); frames(3);
   if (!E.evoMoment.classList.contains('on') || !/진화/.test(E.evoMoment.innerHTML) || !/처음/.test(E.evoMoment.innerHTML)) fail('evolution moment: ' + E.evoMoment.innerHTML);
-  if (!/Lv \d+ → Lv 1/.test(E.evoMoment.innerHTML)) fail('evolution moment should say the level restarts: ' + E.evoMoment.innerHTML);
+  if (!/레벨 표시는 Lv 1부터 다시, 피해는 2배/.test(E.evoMoment.innerHTML)) fail('evolution moment should say the level count restarts: ' + E.evoMoment.innerHTML);
   if (s.t > t0 + 2 && s.phase === 'fight') fail('the fight should hold during the evolution moment: ' + t0 + ' -> ' + s.t);
   if (badNums) fail('non-finite numbers in the evolution moment');
   const realNow = Date.now; Date.now = () => realNow() + 5000; frames(2); Date.now = realNow;
@@ -183,6 +183,10 @@ if (U.data().stage === 5) fail('a locked stage was picked');
 // buy something in the camp if affordable
 const before = d.gold; E.campList.listeners.click[0]({ target: { dataset: { buy: 'g' }, parentNode: el('p') } });
 console.log('camp buy works:', U.data().gold < before || before < 15);
+{ // a purchase note sits at the top of the screen, so it never covers the last camp row
+  const dd = U.data(), g0 = dd.gold; dd.gold = 100000; E.campList.listeners.click[0]({ target: { dataset: { buy: 'g' }, parentNode: el('p') } });
+  if (!E.toast.classList.contains('top') || !E.toast.classList.contains('on')) fail('camp purchase note should sit at the top'); dd.gold = g0;
+}
 // a journey in progress: the title offers to go on, the run starts with the carried keeper, and survives closing
 {
   const B = require('../tools/bot.js'), a = B.play('F401.s1h0.k.-', {}), carry = T.summary(a).next, dd = U.data();

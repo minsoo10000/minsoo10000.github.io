@@ -49,7 +49,7 @@ test('stages are short: 3 or 4 waves, a strong foe on wave 3 of stages x-4 and x
   const runIt = (k, check) => { const st = T.newRun(k); st.noEv = true; T.setAuto(st, true); st.revives = 99; let g = 0;
     while (!st.over && g++ < 200000) { if (st.phase === 'offer') { check(st, 'offer'); T.pick(st, 0); continue; } T.step(st); check(st, 'step'); } return st; };
   let elite = 0, relic = 0;
-  const a = runIt('F55.s4h0.k.h5d5', (st, w) => { if (w === 'offer' && st.offer.kind === 'relic') relic++; if (st.enemies.some(e => e.elite)) { elite++; eq(st.wave, 3); } if (st.boss) throw new Error('no boss on 1-4'); });
+  const a = runIt('F56.s4h0.k.h5d5', (st, w) => { if (w === 'offer' && st.offer.kind === 'relic') relic++; if (st.enemies.some(e => e.elite)) { elite++; eq(st.wave, 3); } if (st.boss) throw new Error('no boss on 1-4'); });
   ok(elite && relic, [elite, relic].join()); ok(a.won); eq(a.waveClear, 4);
   let boss = 0;
   const b = runIt('F56.s8h0.k.h5d5', st => { if (st.boss) { boss++; eq(st.wave, 4); } if (st.enemies.some(e => e.elite)) throw new Error('no strong foe on 1-8'); });
@@ -117,7 +117,7 @@ test('the fire never moves: there is nothing to walk to, and a field tap is not 
   const r = T.replay(st.key, st.log, null); ok(!r.bad); eq([r.st.px, r.st.py], [T.FIREX, T.FIREY]); void moved;
   const s2 = T.newRun('F21.s1h0.k.-'); s2.noEv = true; runTo(s2, s => s.phase === 'fight');
   ok(!T.input(s2, 'g' + s2.t + ':100:100'), 'a field tap is refused'); ok(!s2.log.some(x => /^g/.test(x)));
-  ok(!T.verify('EK6-' + Buffer.from(['F1.s1h0.k.-', 0, 0, 'g5:100:100'].join('|')).toString('base64url')).ok, 'an old field tap in a code does not verify');
+  ok(!T.verify('EK7-' + Buffer.from(['F1.s1h0.k.-', 0, 0, 'g5:100:100'].join('|')).toString('base64url')).ok, 'an old field tap in a code does not verify');
 });
 test('resuming mid-wave rebuilds exactly the same field', () => {
   const st = T.newRun('F31.s2h0.s.-'); st.noEv = true; T.setAuto(st, true);
@@ -202,17 +202,17 @@ test('shooters and bosses step in over time, so a short-range build always finis
 test('share codes verify; a changed score does not', () => {
   const st = B.play('F5.s1h0.k.-', {}), code = T.shareCode(st), v = T.verify(code);
   ok(v.ok); eq(v.score, st.score); eq(v.wave, st.waveClear);
-  ok(/^EK6-/.test(code));
-  const d = T.decode(code), bad = 'EK6-' + Buffer.from([d.key, d.score + 10, d.wave, d.log].join('|')).toString('base64url');
-  eq(T.verify(bad).why, 'mismatch'); eq(T.verify('nope').why, 'code'); eq(T.verify('EK6-@@').why, 'code');
+  ok(/^EK7-/.test(code));
+  const d = T.decode(code), bad = 'EK7-' + Buffer.from([d.key, d.score + 10, d.wave, d.log].join('|')).toString('base64url');
+  eq(T.verify(bad).why, 'mismatch'); eq(T.verify('nope').why, 'code'); eq(T.verify('EK7-@@').why, 'code');
 });
 test('codes made with the shipped rules still verify; codes from earlier rules say so', () => {
-  const fx = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'ek6-codes.json'), 'utf8'));
+  const fx = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'ek7-codes.json'), 'utf8'));
   eq(fx.ruleset, T.RULESET);
   fx.codes.forEach(c => { const v = T.verify(c.code); ok(v.ok, c.key + ' no longer verifies (' + v.why + ')'); eq(v.score, c.score); });
   ok(fx.codes.some(c => /(^|,)f\d+/.test(T.decode(c.code).log)), 'a fixture with a burst');
   ok(fx.codes.some(c => /(^|,)l\d+/.test(T.decode(c.code).log)), 'a fixture with a log');
-  ['ek1-codes.json', 'ek2-codes.json', 'ek3-codes.json', 'ek4-codes.json'].forEach(f => { const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')); old.codes.forEach(c => eq(T.verify(c.code).why, 'old')); });
+  ['ek1-codes.json', 'ek2-codes.json', 'ek3-codes.json', 'ek4-codes.json', 'ek6-codes.json'].forEach(f => { const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8')); old.codes.forEach(c => eq(T.verify(c.code).why, 'old')); });
 });
 test('save: garbage, old and newer data all load safely', () => {
   const d0 = S.migrate('not json'); eq(d0.schema, S.SCHEMA); eq(d0.gold, 0); eq(d0.hero, 'k');
@@ -525,6 +525,14 @@ test('a journey keeps the record it set out to beat (b0), through every stage it
   S.recordRun(d, sum, {}); ok(d.journey && d.journey.stage === 2, 'journey moved on'); eq(d.journey.b0, 7, 'b0 carried');
   d.journeyBest = 9; eq(d.journey.b0, 7, 'the line keeps the old record while the journey goes on');
   const d2 = S.defaults(); d2.journey = { hero: 'k', stage: 2, carry: null, at: 2, camp: {} }; ok(S.journeyNext(d2).stage === 2, 'a journey saved before b0 existed still goes on');
+});
+test('chapter 1 grows tougher stage by stage (1-1 as before); later chapters and the daily are unchanged', () => {
+  eq(T.foeHp(1), 1.3); ok(T.foeHp(2) > T.foeHp(1) && T.foeHp(7) > T.foeHp(6) && T.foeHp(8) < T.foeHp(9), 'rises inside chapter 1, chapter 2 still a step up');
+  eq(T.foeHp(9), 24); eq(T.RULESET, 8);
+});
+test('every relic has its own icon on the relic choice', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui.js'), 'utf8'), m = /var REL = \{([\s\S]*?)\};/.exec(ui); ok(m, 'relic icon table');
+  const ids = [...m[1].matchAll(/(\w+): \['([^']+)'/g)]; eq(ids.map(x => x[1]).sort(), Object.keys(T.RELICS).sort()); eq(new Set(ids.map(x => x[2])).size, ids.length, 'all different');
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

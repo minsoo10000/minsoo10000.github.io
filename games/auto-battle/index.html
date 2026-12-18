@@ -113,14 +113,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .hud { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 4px) 8px 10px; background: linear-gradient(180deg, rgba(8,12,16,0.62), rgba(8,12,16,0)); pointer-events: none; }
 .hud button { pointer-events: auto; }
 .hudRow { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
-.hudL { display: flex; flex-direction: column; line-height: 1.1; text-shadow: 0 1px 2px #000; } .hudL b { font-size: 13px; } .hudL .small { font-size: 10px; color: #c9d3e0; }
+.hudL { display: flex; flex-direction: column; line-height: 1.1; text-shadow: 0 1px 2px #000; } .hudL b { font-size: 14px; } .hudL .small { font-size: 12px; color: #d6dee8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hudL { min-width: 0; max-width: 42vw; }
 .hudR { display: flex; align-items: center; gap: 3px; text-shadow: 0 1px 2px #000; } .coin { color: #ffd34d; font-size: 11px; } .hudR b { min-width: 24px; font-size: 13px; }
 .icon { padding: 6px 9px; border-radius: 10px; background: rgba(30,39,51,0.75); border: 1px solid rgba(70,85,105,0.8); font-size: 12px; margin-left: 4px; }
 .hp, .xp { position: relative; background: rgba(8,12,18,0.75); border-radius: 6px; overflow: hidden; }
-.hp { height: 13px; } .xp { height: 4px; margin-top: 2px; }
+.hp { height: 16px; } .xp { height: 4px; margin-top: 2px; }
 .hp i, .xp i, .boss i { position: absolute; left: 0; top: 0; bottom: 0; transition: width 0.15s; }
 .hp i { background: linear-gradient(90deg, #ff7a2a, #ffc46b); } .xp i { background: var(--blue); }
-.hp span { position: absolute; inset: 0; font-size: 10px; text-align: center; line-height: 13px; color: #fff; text-shadow: 0 1px 1px #000; }
+.hp span { position: absolute; inset: 0; font-size: 12px; font-weight: 600; text-align: center; line-height: 16px; color: #fff; text-shadow: 0 1px 1px #000; }
 .xp span { display: none; }
 .boss { margin-top: 4px; padding: 0 2px; } .boss span { font-size: 11px; color: #ffc9c9; text-shadow: 0 1px 2px #000; }
 .boss div { position: relative; height: 6px; background: rgba(8,12,18,0.75); border-radius: 4px; overflow: hidden; margin-top: 1px; } .boss i { background: linear-gradient(90deg, #c84a4a, #ff8f8f); }
@@ -183,6 +183,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
 .tutList { margin: 0; padding-left: 20px; line-height: 1.55; font-size: 15px; } .tutList li { margin-bottom: 8px; } .tutList b { color: #ffe3c2; }
 .toast { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 118px); transform: translateX(-50%); background: #2b3646; color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 9; max-width: 90%; text-align: center; }
 .toast.on { opacity: 1; }
+.toast.top { bottom: auto; top: calc(env(safe-area-inset-top) + 12px); }
 #challengeBox b { color: #ffe3c2; }
 #challengeBox .row2 { margin-top: 8px; }
 #buildBox { background: var(--card); border-radius: 12px; padding: 10px; line-height: 1.6; }
@@ -531,7 +532,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 (function (root) {
   'use strict';
   var W = 400, H = 720, FIREX = 200, FIREY = 360, HX = FIREX, HY = FIREY, TPS = 30, DT = 1 / 30;
-  var RULESET = 7;
+  var RULESET = 8;   // 8: chapter 1 foes grow tougher stage by stage (v3.5.1)
   var GOLDM = 0.5, CROWD = 1.0, FSPD = 1.15;
   var FIRER = 22, LOGCD = 600, LOGHEAL = 0.25, BURSTR = 100;
 
@@ -599,7 +600,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   // how strong foes are on stage no of a journey: a step up with each place, then past 5-8 a little more on every stage, without end
   // BIG keeps every value finite however far the road goes, so the maths never turns into Infinity or NaN
   var BIG = 1e250;
-  function foeHp(no) { var d = Math.ceil(no / PER); return no <= NSTAGES ? TUNE.hpA[d - 1] : Math.min(BIG, TUNE.hpA[4] * powi(TUNE.hpG, no - NSTAGES)); }
+  // chapter 1 gets a little tougher stage by stage (1-1 as before), so early on the fire is touched now and then
+  function foeHp(no) { var d = Math.ceil(no / PER); return no <= NSTAGES ? TUNE.hpA[d - 1] * (d === 1 ? 1 + TUNE.ch1 * ((no - 1) % PER) : 1) : Math.min(BIG, TUNE.hpA[4] * powi(TUNE.hpG, no - NSTAGES)); }
   // on the endless road every boss comes back as strong as the 5-8 boss, and a little stronger on each stage after it
   function bossScale(no, ch) {
     if (no <= NSTAGES) return TUNE.boss[ch - 1];
@@ -761,7 +763,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   // ------------------------------------------------------------ run
   // carry: what the keeper brings from the stage before on a journey (fire, level, skills, relics), as a carry string.
   // A run with a carry starts with that build instead of the prep picks.
-  var TUNE = { rest: 0.2, xpFrom: 12, xp2: 0.6, hpA: [1.3, 24, 78, 170, 315], dmA: [1.1, 4.2, 6, 7.2, 8.6], boss: [1.4, 2.6, 2.9, 3.1, 3.1], hpG: 1.05, dmG: 1.02, goldK: 0.6 };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
+  var TUNE = { rest: 0.2, xpFrom: 12, xp2: 0.6, hpA: [1.3, 24, 78, 170, 315], dmA: [1.1, 4.2, 6, 7.2, 8.6], boss: [1.4, 2.6, 2.9, 3.1, 3.1], hpG: 1.05, dmG: 1.02, goldK: 0.6, ch1: 0.7 };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
   function makeCarry(st) {
     var sk = st.order.map(function (id) { return id + ':' + st.skills[id]; }).join(','), hp = Math.max(1, Math.round(st.hp * 10));
     return 'h' + hp + ';l' + st.lv + ';x' + Math.round(st.xp * 100) + ';s' + sk + ';r' + st.relics.join(',') + ';p' + (st.pendPicks | 0) + ';q' + (st.pendRelic | 0) + ';v' + Math.max(0, st.revives | 0) + ';k' + st.stk.ember + ',' + st.stk.grow + ';e' + Object.keys(st.evo).sort().join(',') + baseStr(st);
@@ -1589,7 +1591,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     return { st: st, bad: i < L.length, used: i };
   }
 
-  // ------------------------------------------------------------ share codes: EK4-<base64url of key|score|wave|log[|carry]> (EK1-EK3 = earlier rules)
+  // ------------------------------------------------------------ share codes: EK7-<base64url of key|score|wave|log[|carry]> (EK1-EK6 = earlier rules)
   var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   function b64(s) {
     var out = '', i = 0;
@@ -1608,10 +1610,10 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     }
     return out;
   }
-  function shareCode(st) { var a = [st.key, st.score, st.waveClear, st.log.join(',')]; if (st.carry) a.push(st.carry); return 'EK6-' + b64(a.join('|')); }
+  function shareCode(st) { var a = [st.key, st.score, st.waveClear, st.log.join(',')]; if (st.carry) a.push(st.carry); return 'EK7-' + b64(a.join('|')); }
   function decode(code) {
-    var str = String(code || '').trim(); if (/^EK[1-5]-[A-Za-z0-9_-]+$/.test(str)) return { old: true };
-    var m = /^EK6-([A-Za-z0-9_-]+)$/.exec(str); if (!m) return null;
+    var str = String(code || '').trim(); if (/^EK[1-6]-[A-Za-z0-9_-]+$/.test(str)) return { old: true };
+    var m = /^EK7-([A-Za-z0-9_-]+)$/.exec(str); if (!m) return null;
     var s = unb64(m[1]); if (!s) return null;
     var p = s.split('|'); if ((p.length !== 4 && p.length !== 5) || !parseKey(p[0]) || (p.length === 5 && !parseCarry(p[4]))) return null;
     return { key: p[0], score: +p[1], wave: +p[2], log: p[3], carry: p[4] || null };
@@ -1978,8 +1980,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     'wave.n': ['웨이브 {a}', 'Wave {a}'],
     'wave.elite': ['빛나는 강한 적이 섞여 와요', 'Glowing tough foes are mixed in'],
     'syn.toast': ['짝 효과: {a} · {b}', 'Combo: {a} · {b}'],
-    'syn.upW': ['{a} → {b}', '{a} → {b}'], 'syn.upSub': ['무기 업그레이드! Lv {c} → Lv 1, 힘은 그대로 · {a}', 'Weapon upgraded! Lv {c} → Lv 1, same strength · {a}'],
-    'evo.lv': ['Lv {a} → Lv 1 · 힘은 그대로, 피해 2배', 'Lv {a} → Lv 1 · same strength, double damage'],
+    'syn.upW': ['{a} → {b}', '{a} → {b}'], 'syn.upSub': ['무기 업그레이드! 레벨 표시는 Lv 1부터 다시, Lv {c}까지 쌓은 힘은 그대로 · {a}', 'Weapon upgraded! The level count starts again at Lv 1, and what Lv {c} built stays · {a}'],
+    'evo.lv': ['레벨 표시는 Lv 1부터 다시, 피해는 2배', 'The level count starts again at Lv 1, and damage doubles'],
     'best.toNew': ['지난 최고 {a} · 신기록까지 웨이브 {b}개', 'Best so far {a} · {b} waves to a new record'], 'best.past': ['신기록 달리는 중 · 지난 최고 {a}', 'On a new record · past {a}'],
     'best.score': ['오늘 최고 점수까지 {a}점', '{a} points to today\'s best'], 'best.scorePast': ['오늘 최고 점수를 넘는 중', 'Past today\'s best'],
     'praise.journey': ['신기록!', 'New record!'], 'praise.journeySub': ['처음 와 보는 곳까지 왔어요', 'Farther than you have ever gone'],
@@ -2892,9 +2894,12 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   var COL = { bolt: '#ffe58a', orbit: '#ffc77a', nova: '#ff9a5a', chain: '#a9d8ff', frost: '#cfeaff', mortar: '#d9c3a0', thorn: '#a8cf6a', armor: '#b8c2d0', haste: '#9fe3c9', might: '#ff9f9f', wisdom: '#c9b8ff', regen: '#ffb8d0', luck: '#ffe08a', area: '#ffd2a0', hunter: '#ffd34d' };
   var FILL = { ember: ['✦', '#ffb07a'], grow: ['▲', '#ff9a5a'], heal: ['+', '#f0c0a0'], coins: ['●', '#ffd34d'] };
   var CAMPIC = { d: '🗡️', h: '🪵', x: '📘', g: '👛', f: '🔥', b: '💨', r: '🎲', s: '⭐' };
+  // each relic has its own picture and colour, so the relic choice is told apart at a glance
+  var REL = { feather: ['🪶', '#f08a5a'], star: ['⭐', '#6a5acd'], shell: ['🐢', '#4f9a6a'], boots: ['👟', '#5ab0d8'], purse: ['💰', '#c9a23a'], bonfire: ['🔥', '#d8643a'],
+    map: ['🗺️', '#a0805a'], frostheart: ['❄️', '#4a8ad8'], crown: ['👑', '#b0569a'], lens: ['🔍', '#5a7ab0'], seed: ['🌱', '#6aa04a'] };
   function icon(id) {
     var c = '#aaa', ch = '?';
-    if (EK.SK[id]) { c = COL[id]; ch = nm.sk(id).charAt(0); } else if (EK.RELICS[id]) { c = '#e8c46a'; ch = '◆'; } else if (FILL[id]) { ch = FILL[id][0]; c = FILL[id][1]; }
+    if (EK.SK[id]) { c = COL[id]; ch = nm.sk(id).charAt(0); } else if (EK.RELICS[id]) { c = (REL[id] || REL.star)[1]; ch = (REL[id] || ['◆'])[0]; } else if (FILL[id]) { ch = FILL[id][0]; c = FILL[id][1]; }
     return '<i class="ic" style="background:' + c + '">' + esc(ch) + '</i>';
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -2922,7 +2927,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   function openO(id) { $(id).classList.add('on'); }
   function closeO(id) { $(id).classList.remove('on'); }
   var toastT = 0;
-  function toast(msg) { var x = $('toast'); x.textContent = msg; x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
+  function toast(msg, top) { var x = $('toast'); x.textContent = msg; x.classList.toggle('top', !!top); x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
   var bannerT = 0;
   function banner(html, ms, cls) { var b = $('banner'); b.innerHTML = html; b.className = 'banner on' + (cls ? ' ' + cls : ''); b.classList.add('on'); root.clearTimeout(bannerT); bannerT = root.setTimeout(function () { b.classList.remove('on'); }, ms || 1400); }
 
@@ -3470,7 +3475,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   }
   $('campList').addEventListener('click', function (e) {
     var x = e.target; if (!x || !x.dataset || !x.dataset.buy) return; var id = x.dataset.buy;
-    if (EKS.buyCamp(d, id)) { save(); renderCamp(); toast(t('camp.bought', { a: nm.camp(id), b: num(d.camp[id]) })); }
+    if (EKS.buyCamp(d, id)) { save(); renderCamp(); toast(t('camp.bought', { a: nm.camp(id), b: num(d.camp[id]) }), true); /* at the top, so it never covers the list */ }
   });
   $('btnCamp').addEventListener('click', function () { renderCamp(); openO('camp'); });
   $('btnCampClose').addEventListener('click', function () { closeO('camp'); refreshTitle(); $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d)); });

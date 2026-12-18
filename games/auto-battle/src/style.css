@@ -102,14 +102,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .hud { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 4px) 8px 10px; background: linear-gradient(180deg, rgba(8,12,16,0.62), rgba(8,12,16,0)); pointer-events: none; }
 .hud button { pointer-events: auto; }
 .hudRow { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
-.hudL { display: flex; flex-direction: column; line-height: 1.1; text-shadow: 0 1px 2px #000; } .hudL b { font-size: 13px; } .hudL .small { font-size: 10px; color: #c9d3e0; }
+.hudL { display: flex; flex-direction: column; line-height: 1.1; text-shadow: 0 1px 2px #000; } .hudL b { font-size: 14px; } .hudL .small { font-size: 12px; color: #d6dee8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hudL { min-width: 0; max-width: 42vw; }
 .hudR { display: flex; align-items: center; gap: 3px; text-shadow: 0 1px 2px #000; } .coin { color: #ffd34d; font-size: 11px; } .hudR b { min-width: 24px; font-size: 13px; }
 .icon { padding: 6px 9px; border-radius: 10px; background: rgba(30,39,51,0.75); border: 1px solid rgba(70,85,105,0.8); font-size: 12px; margin-left: 4px; }
 .hp, .xp { position: relative; background: rgba(8,12,18,0.75); border-radius: 6px; overflow: hidden; }
-.hp { height: 13px; } .xp { height: 4px; margin-top: 2px; }
+.hp { height: 16px; } .xp { height: 4px; margin-top: 2px; }
 .hp i, .xp i, .boss i { position: absolute; left: 0; top: 0; bottom: 0; transition: width 0.15s; }
 .hp i { background: linear-gradient(90deg, #ff7a2a, #ffc46b); } .xp i { background: var(--blue); }
-.hp span { position: absolute; inset: 0; font-size: 10px; text-align: center; line-height: 13px; color: #fff; text-shadow: 0 1px 1px #000; }
+.hp span { position: absolute; inset: 0; font-size: 12px; font-weight: 600; text-align: center; line-height: 16px; color: #fff; text-shadow: 0 1px 1px #000; }
 .xp span { display: none; }
 .boss { margin-top: 4px; padding: 0 2px; } .boss span { font-size: 11px; color: #ffc9c9; text-shadow: 0 1px 2px #000; }
 .boss div { position: relative; height: 6px; background: rgba(8,12,18,0.75); border-radius: 4px; overflow: hidden; margin-top: 1px; } .boss i { background: linear-gradient(90deg, #c84a4a, #ff8f8f); }
@@ -172,6 +172,7 @@ textarea { width: 100%; border-radius: 12px; background: #0f151d; color: var(--t
 .tutList { margin: 0; padding-left: 20px; line-height: 1.55; font-size: 15px; } .tutList li { margin-bottom: 8px; } .tutList b { color: #ffe3c2; }
 .toast { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 118px); transform: translateX(-50%); background: #2b3646; color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 9; max-width: 90%; text-align: center; }
 .toast.on { opacity: 1; }
+.toast.top { bottom: auto; top: calc(env(safe-area-inset-top) + 12px); }
 #challengeBox b { color: #ffe3c2; }
 #challengeBox .row2 { margin-top: 8px; }
 #buildBox { background: var(--card); border-radius: 12px; padding: 10px; line-height: 1.6; }

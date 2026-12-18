@@ -46,6 +46,8 @@
       "잘 쏜 한 발 칭찬 (묘기!, 한 발 정리!)": "Praise for great shots (Trick shot!, One-shot clear!)",
       "{n}타!": "{n} hits!",
       "묘기!": "Trick shot!",
+      "다음 레벨 {a}": "Next level: {a}",
+      "지금 {b}": "now {b}",
       "깜짝 선물! 🍬 +{n}": "Surprise gift! 🍬 +{n}",
       "깜짝 선물": "Surprise gift",
       "한 발 정리!": "One-shot clear!",

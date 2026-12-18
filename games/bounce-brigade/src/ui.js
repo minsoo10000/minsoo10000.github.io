@@ -181,7 +181,7 @@
     cv = $('arena'); if (!cv || !cv.getContext) return;
     g = cv.getContext('2d'); if (!g) return;
     var vw = window.innerWidth || 380, vh = window.innerHeight || 700;
-    var availW = Math.min(vw - 10, 460), availH = Math.max(320, vh - 170);    // the board runs nearly edge to edge on a phone
+    var availW = Math.min(vw - 4, 460), availH = Math.max(320, vh - 170);    // the board runs nearly edge to edge on a phone
     scale = Math.min(availW / GG.W, availH / GG.H);
     dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.style.width = Math.round(GG.W * scale) + 'px'; cv.style.height = Math.round(GG.H * scale) + 'px';
@@ -200,6 +200,7 @@
   }
   function entRect(e) {
     var o = fx.disp[e.id], y = o ? o.y : e.row * GG.CH;
+    if (WALL() && !B.FOES[e.t].boss) return { x: e.col * GG.CELL + 0.5, y: y + 0.5, w: e.w * GG.CELL - 1, h: e.h * GG.CH - 1 };   // the wall: a thin 1 px seam, so each brick is as big as it can be
     return { x: e.col * GG.CELL + 1, y: y + 1, w: e.w * GG.CELL - 2, h: e.h * GG.CH - 2 };
   }
   function findEnt(id) { for (var i = 0; i < st.ents.length; i++) if (st.ents[i].id === id) return st.ents[i]; return null; }
@@ -317,6 +318,18 @@
   var wallMax = 1;
   function wallLevel(e) { var f = Math.max(0, Math.min(1, e.hp / wallMax)); return Math.min(7, Math.floor(Math.pow(f, 0.7) * 8)); }
   function wallCol(e) { var f = B.FOES[e.t]; return f.kind === 'c' ? '#f2c94c' : f.kind === 'o' ? '#ffffff' : WALL_RAMP[wallLevel(e)]; }
+  // the bricks are the monsters of the title screen: each gets two small eyes, and now and then one blinks
+  function drawEyes(buckets, t) {
+    var b, i, rc, ex = [], blink = [], tick = Math.floor(t * 10);
+    for (b = 0; b < 8; b++) for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; if (rc.w < 6) continue; ((tick + rc.id * 37) % 53 === 0 ? blink : ex).push(rc); }
+    if (!ex.length && !blink.length) return;
+    var w0 = (ex[0] || blink[0]).w, ew = Math.max(1.6, Math.min(2.6, w0 * 0.24)), eh = ew * 1.15, pw = ew * 0.55;
+    g.fillStyle = 'rgba(255, 255, 255, 0.95)';
+    for (i = 0; i < ex.length; i++) { rc = ex[i]; var ey = rc.y + rc.h * 0.3, cx = rc.x + rc.w / 2; g.fillRect(cx - ew - 0.9, ey, ew, eh); g.fillRect(cx + 0.9, ey, ew, eh); }
+    g.fillStyle = '#1b1530';
+    for (i = 0; i < ex.length; i++) { rc = ex[i]; var py = rc.y + rc.h * 0.3 + eh * 0.35, mx2 = rc.x + rc.w / 2; g.fillRect(mx2 - pw - 0.9, py, pw, eh * 0.6); g.fillRect(mx2 + 0.9 + ew - pw, py, pw, eh * 0.6); }
+    for (i = 0; i < blink.length; i++) { rc = blink[i]; var by = rc.y + rc.h * 0.3 + eh * 0.5, bx = rc.x + rc.w / 2; g.fillRect(bx - ew - 0.9, by, ew, 0.8); g.fillRect(bx + 0.9, by, ew, 0.8); }
+  }
   function drawWall(t) {
     var i, e, f, rc, mx = 1;
     for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (!e.dead && B.FOES[e.t].kind === 'm' && !B.FOES[e.t].boss && e.hp > mx) mx = e.hp; }
@@ -328,7 +341,7 @@
       if (f.kind === 'o') { orbs.push([rc, e.t]); continue; }
       if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed) || (e.bombc && !e.blown)) marks.push([rc, e]);
       else if (f.kind === 'c') crates.push(rc);
-      else buckets[wallLevel(e)].push(rc);
+      else { rc.id = e.id; buckets[wallLevel(e)].push(rc); }
       if (fx.flash[e.id]) flashes.push([rc, fx.flash[e.id]]);
       if (e.shield > 0) shields.push(rc);
       if (f.kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen) danger.push(rc);
@@ -340,6 +353,7 @@
     }
     g.fillStyle = 'rgba(0, 0, 0, 0.22)';     // a thin shade on each brick's lower edge so the wall reads as bricks
     for (b = 0; b < 8; b++) for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; g.fillRect(rc.x, rc.y + rc.h - 2, rc.w, 2); }
+    drawEyes(buckets, t);
     if (crates.length) { g.fillStyle = '#f2c94c'; for (i = 0; i < crates.length; i++) { rc = crates[i]; g.fillRect(rc.x, rc.y, rc.w, rc.h); } g.fillStyle = '#a7731f'; for (i = 0; i < crates.length; i++) { rc = crates[i]; g.fillRect(rc.x, rc.y + rc.h / 2 - 1, rc.w, 2); } }
     for (i = 0; i < marks.length; i++) {
       rc = marks[i][0]; e = marks[i][1];
@@ -755,6 +769,7 @@
   function finish() {
     if (!st || !st.over || lastOut === st) return;
     lastOut = st;
+    fx.banner = null; fx.texts = []; fx.meter = null; draw();     // no praise or banner left on the board behind the result
     var sum = B.summary(st), code = B.shareCode(st), oldBest = d.journeyBest | 0, oldTop = +d.topVolley || 0;
     var out = S.recordRun(d, sum, { day: st.day, code: code, journey: !!st.journeyRun });
     if (st.bestVolley > oldTop) d.topVolley = st.bestVolley;
@@ -868,7 +883,7 @@
     var ICON = { power: '⚡', balls: '●', hearts: '♥', candy: '🍬', reroll: '🔄' };
     $('jshopList').innerHTML = S.JTRACK_IDS.map(function (id) {
       var t = S.JTRACKS[id], lv = num(d.jshop[id]), c = S.jCost(d, id);
-      return '<div class="item"><div class="it"><b>' + ICON[id] + ' ' + esc(T(t.name)) + ' Lv ' + fmt(lv) + '</b><span>' + esc(T(t.text)) + ' · ' + esc(now[id]) + '</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>🍬 ' + fmt(c) + '</button></div>';
+      return '<div class="item"><div class="it"><b>' + ICON[id] + ' ' + esc(T(t.name)) + ' Lv ' + fmt(lv) + '</b><span>' + esc(T('다음 레벨 {a}', { a: T(t.text) })) + ' (' + esc(T('지금 {b}', { b: now[id] })) + ')</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>🍬 ' + fmt(c) + '</button></div>';
     }).join('');
   }
   function renderCodex() {

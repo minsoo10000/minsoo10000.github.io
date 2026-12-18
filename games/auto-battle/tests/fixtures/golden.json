@@ -1,17 +1,17 @@
 {
  "note": "Fixed runs and their exact results (score, ticks, kills, waves and a hash of the final state). If a change to engine.js moves any of these, every saved share code moves with it: bump RULESET and the share prefix instead of editing these numbers.",
- "ruleset": 7,
+ "ruleset": 8,
  "runs": [
   {
    "key": "F7001.s3h1.k.d2h3x1.w4",
    "carry": null,
-   "log": "p0,p2,p1,f487,p1,f972,p1,f1755,p0,f2488,p0",
+   "log": "p0,p1,f404,p2,p0,f1007,p1,f1804,p2,f2425,p0,f2645,l2740,f2855",
    "score": 6630,
-   "t": 2809,
+   "t": 2915,
    "kills": 78,
    "wave": 4,
    "won": true,
-   "hash": 3543883745
+   "hash": 1502037730
   },
   {
    "key": "D20261218",
@@ -29,11 +29,11 @@
    "carry": "h950;l4;x800;snova:2,chain:1,frost:1;r;p0;q0;v1;k0,0;e",
    "log": "a0:1:0,p0,p0",
    "score": 3120,
-   "t": 2243,
+   "t": 2315,
    "kills": 32,
    "wave": 3,
    "won": true,
-   "hash": 175668060
+   "hash": 1421798755
   }
  ]
 }
