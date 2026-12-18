@@ -6,6 +6,9 @@
 
   var COLS = 9, ROWS = 14;
   var TUNE = { hp: 1, g1: 0.075, g2: 0.003 };
+  // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
+  // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
+  var RULES = 2;
   var DT = 1 / 60;
 
   // ---------------------------------------------------------------- RNG
@@ -86,6 +89,23 @@
     }
   };
   var TOWER_ORDER = ['spark', 'mortar', 'frost', 'needle', 'lens', 'hive'];
+
+  // ---------------------------------------------------------------- combos (rules 2+)
+  // Two towers on neighbouring tiles (diagonals count) link up. Each combo changes one or both towers.
+  // fx keys: dmg (x), rate (x faster), range (+tiles), splash (x), income (x), ramp (x faster heat-up),
+  //          chill (shots slow by this much for a moment), brittle (shots make the target take this much more damage)
+  var COMBOS = [
+    { id: 'steam', a: 'spark', b: 'frost', name: '서리 불꽃', color: '#bfe8ff', desc: '불씨 싹의 불씨가 맞은 적을 잠깐 느리게 해요 (20%).', fx: { a: { chill: 0.2 } } },
+    { id: 'icenut', a: 'mortar', b: 'frost', name: '얼음 도토리', color: '#9fd8ff', desc: '도토리 포가 터지는 범위가 25% 넓어져요.', fx: { a: { splash: 1.25 } } },
+    { id: 'focus', a: 'needle', b: 'lens', name: '초점 맞추기', color: '#fff3a0', desc: '저격탑 사거리 +0.6, 렌즈 사거리 +0.3.', fx: { a: { range: 0.6 }, b: { range: 0.3 } } },
+    { id: 'spotter', a: 'mortar', b: 'needle', name: '높은 곳 관측', color: '#ffd9a0', desc: '도토리 포 피해 +20%.', fx: { a: { dmg: 1.2 } } },
+    { id: 'icelens', a: 'frost', b: 'lens', name: '얼음 렌즈', color: '#d6f4ff', desc: '햇살 렌즈가 40% 더 빨리 뜨거워져요.', fx: { b: { ramp: 1.4 } } },
+    { id: 'frostpin', a: 'needle', b: 'frost', name: '서리 바늘', color: '#e0f6ff', desc: '저격탑에 맞은 적이 잠깐 15% 더 아프게 맞아요.', fx: { a: { brit: 0.15 } } },
+    { id: 'escort', a: 'spark', b: 'hive', name: '벌 호위대', color: '#ffe27a', desc: '불씨 싹 공격 속도 +20%.', fx: { a: { rate: 1.2 } } },
+    { id: 'sunhoney', a: 'lens', b: 'hive', name: '햇살 꿀', color: '#ffd84a', desc: '꿀벌집 수입 +30%.', fx: { b: { income: 1.3 } } },
+    { id: 'bonfire', a: 'spark', b: 'spark', name: '모닥불', color: '#ffb347', desc: '불씨 싹끼리 붙어 있으면 서로 피해 +3% (최대 +6%).', fx: { a: { dmg: 1.03 }, b: { dmg: 1.03 } }, cap: { dmg: 1.06 } }
+  ];
+  var COMBO_BY_ID = {}; COMBOS.forEach(function (c) { COMBO_BY_ID[c.id] = c; });
 
   var ENEMIES = {
     blot:   { name: '얼룩이', hp: 32, speed: 1.0, armor: 0, bounty: 4, leak: 1, r: 0.27, gap: 0.8, desc: '평범한 그림자 얼룩' },
@@ -299,6 +319,9 @@
   }
 
   function waveGroups(st, n) { // n is 1-based
+    // rules 2: endless, daily and weekly runs open with 3 gentle waves (no armour, healers or splitters),
+    // so no day or week can be lost at wave 1 just by an unlucky draw
+    if (st.endless && st.rules >= 2 && n <= 3) return [{ type: 'blot', count: 6 + 3 * n }, { type: n === 3 ? 'moth' : 'dart', count: 3 + 2 * n }];
     if (st.endless) return endlessWave(st.map, n, st.salt);
     var m = MAPS[st.map];
     return parseWave(m.waves[n - 1]);
@@ -310,7 +333,8 @@
     var k = n - 1;
     var mul = TUNE.hp * m.hpMul * (1 + (m.grow || TUNE.g1) * k + TUNE.g2 * k * k);
     if (st.endless) mul = m.hpMul * (1 + 0.09 * k + 0.0045 * k * k);
-    return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1);
+    // rules 2 campaign: +10% HP to balance tower combos (bot win rates stay near rules 1)
+    return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1);
   }
 
   // ---------------------------------------------------------------- state
@@ -320,17 +344,22 @@
     mapGeo(mapIdx);
     return {
       v: 1,
+      rules: opts.rules || RULES,
       map: mapIdx,
       endless: !!opts.endless,
       hard: !!opts.hard,
       hpMul: opts.hpMul || 1,
       rng: (opts.seed != null ? opts.seed : 12345) >>> 0,
       time: 0,
-      gold: m.gold + (opts.endless ? 100 : 0) + (opts.goldBonus || 0),
-      lives: opts.lives || m.lives,
-      maxLives: opts.lives || m.lives,
+      gold: m.gold + (opts.endless ? 100 : 0) + (opts.goldBonus || 0) + (opts.mut && opts.mut.gold || 0),
+      lives: opts.lives || (opts.mut && opts.mut.lives) || m.lives,
+      maxLives: opts.lives || (opts.mut && opts.mut.lives) || m.lives,
       salt: opts.salt != null ? opts.salt : null,
       daily: opts.daily || 0,
+      week: opts.week || 0,
+      mut: opts.mut || null,
+      found: [],
+      links: [],
       tick: 0,
       wave: 0,
       rewarded: 0,
@@ -341,7 +370,7 @@
       nextId: 1,
       result: null,
       events: [],
-      stats: { kills: 0, leaked: 0, earned: 0, built: 0 },
+      stats: { kills: 0, leaked: 0, earned: 0, built: 0, leakType: {}, leakWave: {} },
       allowed: (opts.towers || m.towers).slice()
     };
   }
@@ -355,6 +384,79 @@
   function towerById(st, id) {
     for (var i = 0; i < st.towers.length; i++) if (st.towers[i].id === id) return st.towers[i];
     return null;
+  }
+
+  // tower level stats with combo effects applied (rules 2+); weekly range mutator too
+  function effLv(st, t) {
+    var lv = TOWERS[t.type].levels[t.lvl], fx = t.fx, rm = st.mut && st.mut.range;
+    if (!fx && !rm) return lv;
+    var o = {};
+    for (var k in lv) o[k] = lv[k];
+    if (fx) {
+      if (fx.dmg && o.dmg != null) o.dmg = o.dmg * fx.dmg;
+      if (fx.dmg && o.dpsMax != null) { o.dpsMin *= fx.dmg; o.dpsMax *= fx.dmg; }
+      if (fx.rate && o.rate) o.rate = o.rate / fx.rate;
+      if (fx.range) o.range = o.range + fx.range;
+      if (fx.splash && o.splash) o.splash = o.splash * fx.splash;
+      if (fx.ramp && o.ramp) o.ramp = o.ramp / fx.ramp;
+      if (fx.chill) o.chill = fx.chill;
+      if (fx.brit) o.brit = fx.brit;
+    }
+    if (rm) o.range = o.range * rm;
+    return o;
+  }
+  function neighbours(a, b) { return a !== b && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1; }
+  function combosBetween(ta, tb) {
+    var out = [];
+    for (var i = 0; i < COMBOS.length; i++) {
+      var c = COMBOS[i];
+      if (c.a === ta && c.b === tb) out.push({ c: c, flip: false });
+      else if (c.a === tb && c.b === ta) out.push({ c: c, flip: true });
+    }
+    return out;
+  }
+  function addFx(fx, add, cap, mul) {
+    for (var k in add) {
+      var v = add[k];
+      if (k === 'range' || k === 'chill' || k === 'brit') { v *= mul; fx[k] = k === 'range' ? (fx[k] || 0) + v : Math.max(fx[k] || 0, v); }
+      else { v = 1 + (v - 1) * mul; fx[k] = (fx[k] || 1) * v; if (cap && cap[k]) fx[k] = Math.min(fx[k], 1 + (cap[k] - 1) * mul); }
+    }
+  }
+  // Recompute every tower's combo effects. Called after build/sell; deterministic (towers in build order).
+  function relink(st) {
+    if (!(st.rules >= 2)) return;
+    var T = st.towers, links = [], mul = st.mut && st.mut.combo || 1;
+    for (var i = 0; i < T.length; i++) T[i].fx = null;
+    for (i = 0; i < T.length; i++) {
+      for (var j = i + 1; j < T.length; j++) {
+        var a = T[i], b = T[j];
+        if (!neighbours(a, b)) continue;
+        var cs = combosBetween(a.type, b.type);
+        for (var k = 0; k < cs.length; k++) {
+          var c = cs[k].c, ta = cs[k].flip ? b : a, tb = cs[k].flip ? a : b;
+          if (c.fx.a) { ta.fx = ta.fx || {}; addFx(ta.fx, c.fx.a, c.cap, mul); }
+          if (c.fx.b) { tb.fx = tb.fx || {}; addFx(tb.fx, c.fx.b, c.cap, mul); }
+          links.push([a.id, b.id, c.id]);
+          if (st.found.indexOf(c.id) < 0) { st.found.push(c.id); emit(st, { k: 'combo', id: c.id, x: (a.cx + b.cx) / 2, y: (a.cy + b.cy) / 2 }); }
+        }
+      }
+    }
+    st.links = links;
+  }
+  // combos a new tower of this type would make at (x,y) — for the build panel preview
+  function combosAt(st, type, x, y) {
+    if (!(st.rules >= 2)) return [];
+    var out = [], me = { x: x, y: y };
+    st.towers.forEach(function (t) {
+      if (!neighbours(me, t)) return;
+      combosBetween(type, t.type).forEach(function (r) { if (out.indexOf(r.c.id) < 0) out.push(r.c.id); });
+    });
+    return out;
+  }
+  function towerCombos(st, t) {
+    var out = [];
+    (st.links || []).forEach(function (l) { if ((l[0] === t.id || l[1] === t.id) && out.indexOf(l[2]) < 0) out.push(l[2]); });
+    return out;
   }
 
   function canBuild(st, type, x, y) {
@@ -375,6 +477,7 @@
     var t = { id: st.nextId++, type: type, x: x, y: y, cx: x + 0.5, cy: y + 0.5, lvl: 0, spent: cost, cd: 0.2, target: TOWERS[type].target, beam: 0, beamT: 0, aim: -Math.PI / 2, dealt: 0, kills: 0 };
     st.towers.push(t);
     st.stats.built++;
+    relink(st);
     logMove(st, ['b', st.allowed.indexOf(type), x, y]);
     emit(st, { k: 'build', x: t.cx, y: t.cy, type: type });
     return { ok: true, tower: t };
@@ -402,6 +505,7 @@
     var v = sellValue(t);
     st.gold += v;
     st.towers.splice(st.towers.indexOf(t), 1);
+    relink(st);
     logMove(st, ['s', id]);
     emit(st, { k: 'sell', x: t.cx, y: t.cy, gold: v });
     return { ok: true, gold: v };
@@ -432,7 +536,7 @@
     var income = 0;
     st.towers.forEach(function (t) {
       if (t.type === 'hive') {
-        var inc = TOWERS.hive.levels[t.lvl].income;
+        var inc = Math.round(TOWERS.hive.levels[t.lvl].income * (t.fx && t.fx.income || 1));
         income += inc;
         emit(st, { k: 'coin', x: t.cx, y: t.cy, gold: inc });
       }
@@ -444,7 +548,8 @@
     var scale = hpScale(st, n);
     groups.forEach(function (g) {
       var def = ENEMIES[g.type];
-      for (var i = 0; i < g.count; i++) {
+      var cnt = st.mut && st.mut.count ? Math.ceil(g.count * st.mut.count) : g.count;
+      for (var i = 0; i < cnt; i++) {
         st.queue.push({ at: at, type: g.type, path: pathRot % geo.paths.length, scale: scale, wave: n });
         pathRot++;
         at += def.gap * (geo.paths.length > 1 ? 0.75 : 1);
@@ -460,7 +565,7 @@
     var geo = mapGeo(st.map);
     var hp = Math.round(def.hp * scale);
     var e = {
-      id: st.nextId++, type: type, hp: hp, maxHp: hp, armor: def.armor, speed: def.speed,
+      id: st.nextId++, type: type, hp: hp, maxHp: hp, armor: def.armor, speed: def.speed * (st.mut && st.mut.speed || 1),
       flying: !!def.flying, path: pathIdx, dist: dist || 0, x: 0, y: 0, slow: 0, slowT: 0, brittleT: 0,
       healCd: def.healCd || 0, summonCd: def.summonCd || 0, flash: 0, scale: scale, wob: rand(st) * 6.28
     };
@@ -513,9 +618,10 @@
 
   function kill(st, e, tower) {
     var def = ENEMIES[e.type];
-    st.gold += def.bounty; st.stats.earned += def.bounty; st.stats.kills++;
+    var bounty = st.mut && st.mut.bounty ? Math.round(def.bounty * st.mut.bounty) : def.bounty;
+    st.gold += bounty; st.stats.earned += bounty; st.stats.kills++;
     if (tower) tower.kills++;
-    emit(st, { k: 'kill', x: e.x, y: e.y, type: e.type, gold: def.bounty, r: def.r, boss: !!def.boss });
+    emit(st, { k: 'kill', x: e.x, y: e.y, type: e.type, gold: bounty, r: def.r, boss: !!def.boss });
     if (def.splits) {
       for (var i = 0; i < def.splits; i++) {
         var back = (i - 1) * 0.22;
@@ -553,7 +659,7 @@
   }
 
   function updateTower(st, t, dt) {
-    var def = TOWERS[t.type], lv = def.levels[t.lvl];
+    var def = TOWERS[t.type], lv = effLv(st, t);
     t.cd -= dt;
     if (t.type === 'lens') {
       var cur = t.beam ? enemyById(st, t.beam) : null;
@@ -600,7 +706,10 @@
     } else {
       var spd = t.type === 'needle' ? 16 : t.type === 'hive' ? 6 : 10;
       var dmg = lv.dmg;
-      st.shots.push({ k: t.type, x: t.cx, y: t.cy, target: tg.id, spd: spd, dmg: dmg, airMul: lv.airMul || 1, tower: t.id, lx: tg.x, ly: tg.y });
+      var shot = { k: t.type, x: t.cx, y: t.cy, target: tg.id, spd: spd, dmg: dmg, airMul: lv.airMul || 1, tower: t.id, lx: tg.x, ly: tg.y };
+      if (lv.chill) shot.chill = lv.chill;
+      if (lv.brit) shot.brit = lv.brit;
+      st.shots.push(shot);
     }
     emit(st, { k: 'fire', type: t.type, x: t.cx, y: t.cy, lvl: t.lvl });
   }
@@ -635,7 +744,11 @@
       var dx = s.lx - s.x, dy = s.ly - s.y, dist = Math.hypot(dx, dy);
       var step = s.spd * dt;
       if (dist <= step + 0.08) {
-        if (tg && tg.hp > 0) damage(st, tg, s.dmg * (tg.flying ? s.airMul : 1), { tower: tw, kind: s.k });
+        if (tg && tg.hp > 0) {
+          if (s.chill) { var cap = ENEMIES[tg.type].slowCap; var cs = Math.min(s.chill, cap != null ? cap : 1); if (cs > tg.slow || tg.slowT <= 0) tg.slow = Math.max(tg.slow, cs); tg.slowT = Math.max(tg.slowT, 0.8); }
+          if (s.brit) { tg.brittleAmt = tg.brittleT > 0 ? Math.max(tg.brittleAmt || 0, s.brit) : s.brit; tg.brittleT = Math.max(tg.brittleT, 1.5); }
+          damage(st, tg, s.dmg * (tg.flying ? s.airMul : 1), { tower: tw, kind: s.k });
+        }
         else if (!tg || tg.hp <= 0) {
           // retarget a nearby enemy so shots aren't wasted
           var alt = null, ad = 0.7;
@@ -691,6 +804,7 @@
       if (remaining(st, e) <= 0) {
         e.hp = 0; e.leaked = true;
         st.lives -= def.leak; st.stats.leaked += def.leak;
+        if (st.stats.leakType) { st.stats.leakType[e.type] = (st.stats.leakType[e.type] || 0) + def.leak; st.stats.leakWave[st.wave] = (st.stats.leakWave[st.wave] || 0) + def.leak; }
         emit(st, { k: 'leak', x: geo.goal.x, y: geo.goal.y, n: def.leak, boss: !!def.boss });
       }
     }
@@ -775,52 +889,119 @@
     var mod = DAILY_MODS[Math.floor(rand(st) * DAILY_MODS.length)];
     return { day: day, map: map, towers: towers, mod: mod, seed: hashSeed('daily-seed:' + day) };
   }
-  function dailyGame(day) {
+  function dailyGame(day, rules) {
     var r = dailyRule(day);
-    var st = createGame(r.map, { endless: true, seed: r.seed, salt: 'd' + day, daily: day, towers: r.towers, hpMul: r.mod.hpMul || 1, goldBonus: r.mod.goldBonus || 0, lives: r.mod.lives || 0 });
+    var st = createGame(r.map, { endless: true, seed: r.seed, salt: 'd' + day, daily: day, towers: r.towers, hpMul: r.mod.hpMul || 1, goldBonus: r.mod.goldBonus || 0, lives: r.mod.lives || 0, rules: rules || RULES });
     st.log = [];
     return st;
   }
   // waves fully survived (the wave in progress at a loss does not count)
   function dailyScore(st) { return Math.max(0, st.wave - (st.result === 'lose' || st.enemies.length || st.queue.length ? 1 : 0)); }
 
-  // Share code: LG1-<day>-<score>-<moves>-<check>. Moves are base36 "tick.op.a.b" joined by "_".
+  // ---------------------------------------------------------------- weekly rule
+  // One special rule per week (Monday to Sunday, local calendar), chosen from the week number alone.
+  var WEEK_MODS = [
+    { id: 'gold', name: '황금 그림자', desc: '처치 골드 1.5배, 그림자 체력 +15%', mut: { bounty: 1.5, hp: 1.15 } },
+    { id: 'fog', name: '짙은 안개', desc: '모든 등불 사거리 -15%, 시작 골드 +120', mut: { range: 0.85, gold: 120 } },
+    { id: 'swarm', name: '떼거리 밤', desc: '그림자 수 1.5배, 하나하나는 체력 -35%', mut: { count: 1.5, hp: 0.65 } },
+    { id: 'rush', name: '바쁜 그림자', desc: '그림자 속도 +20%, 시작 골드 +100', mut: { speed: 1.2, gold: 100 } },
+    { id: 'bond', name: '단짝의 밤', desc: '등불 조합 효과 2배', mut: { combo: 2 } },
+    { id: 'glass', name: '유리 등불', desc: '등불 심장 5개, 시작 골드 +250', mut: { lives: 5, gold: 250 } }
+  ];
+  // ISO-style week key YYYYWW (week starts Monday; the year is the year of that week's Thursday)
+  function weekKey(d) {
+    d = d || new Date();
+    var t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var dow = (t.getDay() + 6) % 7; // Monday 0
+    t.setDate(t.getDate() - dow + 3); // Thursday of this week
+    var y = t.getFullYear(), jan4 = new Date(y, 0, 4);
+    var wk = 1 + Math.round(((t - jan4) / 86400000 - 3 + ((jan4.getDay() + 6) % 7)) / 7);
+    return y * 100 + wk;
+  }
+  function validWeekKey(k) { k = +k; var w = k % 100, y = Math.floor(k / 100); return y >= 2000 && y <= 9999 && w >= 1 && w <= 53; }
+  function weeklyRule(week) {
+    var st = { rng: hashSeed('weekly:' + week) };
+    var map = Math.floor(rand(st) * MAPS.length);
+    var mod = WEEK_MODS[Math.floor(rand(st) * WEEK_MODS.length)];
+    return { week: week, map: map, towers: TOWER_ORDER.slice(), mod: mod, seed: hashSeed('weekly-seed:' + week) };
+  }
+  function weeklyGame(week) {
+    var r = weeklyRule(week);
+    var st = createGame(r.map, { endless: true, seed: r.seed, salt: 'w' + week, week: week, towers: r.towers, mut: r.mod.mut, rules: 2 });
+    st.log = [];
+    return st;
+  }
+
+  // ---------------------------------------------------------------- share codes
+  // LG1-<day>-<score>-<moves>-<check>          today's challenge, rules 1 (Dec 2026 launch)
+  // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
+  // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
   var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
+  function runScore(st) { return dailyScore(st); }
   function shareCode(st) {
-    if (!st || !st.daily || !st.log) return '';
+    if (!st || !st.log || !(st.daily || st.week)) return '';
     var moves = st.log.map(function (m) { return m.map(function (x) { return typeof x === 'number' ? x.toString(36) : x; }).join('.'); }).join('_');
-    var body = 'LG1-' + st.daily + '-' + dailyScore(st) + '-' + moves;
+    var body = st.rules >= 2
+      ? 'LG2-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
+      : 'LG1-' + st.daily + '-' + runScore(st) + '-' + moves;
     return body + '-' + hashStr36(body);
   }
   function parseShare(code) {
     code = String(code || '').replace(/\s+/g, '');
-    var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
-    if (!m) return null;
-    if (hashStr36(code.slice(0, code.length - m[4].length - 1)) !== m[4]) return null;
-    if (!validDayKey(m[1])) return null;
-    var moves = m[3] ? m[3].split('_').map(function (t) {
+    var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code), kind = 'd', rules = 1, key, score, mv, chk;
+    if (m) { key = m[1]; score = m[2]; mv = m[3]; chk = m[4]; }
+    else {
+      m = /^LG2-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
+      if (!m) return null;
+      kind = m[1]; key = m[2]; score = m[3]; mv = m[4]; chk = m[5]; rules = 2;
+    }
+    if (hashStr36(code.slice(0, code.length - chk.length - 1)) !== chk) return null;
+    if (kind === 'd' ? (key.length !== 8 || !validDayKey(key)) : (key.length !== 6 || !validWeekKey(key))) return null;
+    var moves = mv ? mv.split('_').map(function (t) {
       var p = t.split('.');
       return [parseInt(p[0], 36), p[1]].concat(p.slice(2).map(function (x) { return parseInt(x, 36); }));
     }) : [];
     for (var i = 0; i < moves.length; i++) {
       if (!(moves[i][0] >= 0) || !OPS[moves[i][1]] || (i && moves[i][0] < moves[i - 1][0])) return null;
     }
-    return { day: +m[1], score: +m[2], moves: moves };
+    return { kind: kind, rules: rules, day: kind === 'd' ? +key : 0, week: kind === 'w' ? +key : 0, score: +score, moves: moves };
   }
-  // Re-simulates the shared run. Returns { ok, score, claimed, day }; ok means the moves really reach the claimed score.
+  // the fresh starting state a code was played from
+  function gameFor(p) {
+    if (p.kind === 'w') return weeklyGame(p.week);
+    return dailyGame(p.day, p.rules);
+  }
+  // Re-simulates the shared run. Returns { ok, score, claimed, day|week, rule }; ok means the moves really reach the claimed score.
   function verifyShare(code, maxSteps) {
     var p = parseShare(code); if (!p) return { ok: false, err: 'code' };
-    var st = dailyGame(p.day), limit = maxSteps || 60 * 60 * 90, i = 0;
+    var st = gameFor(p), limit = maxSteps || 60 * 60 * 90, i = 0;
     st.tick = 0;
     while (!st.result && st.tick < limit) {
       while (i < p.moves.length && p.moves[i][0] <= st.tick) { applyMove(st, p.moves[i]); i++; }
       if (i >= p.moves.length && !st.enemies.length && !st.queue.length) break; // no more moves and nothing on the board
       step(st, DT); st.events.length = 0;
     }
-    var score = dailyScore(st);
-    return { ok: score >= p.score, score: score, claimed: p.score, day: p.day, rule: dailyRule(p.day) };
+    var score = runScore(st);
+    return { ok: score >= p.score, score: score, claimed: p.score, kind: p.kind, rules: p.rules, day: p.day, week: p.week, rule: p.kind === 'w' ? weeklyRule(p.week) : dailyRule(p.day) };
   }
+
+  // ---------------------------------------------------------------- after a run
+  // What went wrong and how close it was, for the result screen.
+  function runReport(st) {
+    var lt = st.stats.leakType || {}, lw = st.stats.leakWave || {}, top = null, worst = 0, worstN = 0;
+    for (var k in lt) if (!top || lt[k] > lt[top]) top = k;
+    for (var w in lw) if (lw[w] > worstN) { worst = +w; worstN = lw[w]; }
+    var boss = null;
+    st.enemies.forEach(function (e) { if (ENEMIES[e.type].boss && (!boss || e.hp / e.maxHp < boss.frac)) boss = { type: e.type, frac: e.hp / e.maxHp }; });
+    var tw = totalWaves(st);
+    return {
+      wave: st.wave, total: tw, left: st.endless ? 0 : Math.max(0, tw - st.wave + (st.result === 'lose' ? 1 : 0)),
+      topLeak: top, topLeakN: top ? lt[top] : 0, worstWave: worst, worstWaveN: worstN,
+      lostLives: st.maxLives - st.lives, boss: boss, combos: (st.found || []).slice()
+    };
+  }
+
   function applyMove(st, m) {
     var op = m[1];
     if (op === 'b') return build(st, st.allowed[m[2]], m[3], m[4]);
@@ -839,8 +1020,15 @@
     if (st.salt === undefined) st.salt = null;   // saves made before the daily challenge existed
     if (!st.daily) st.daily = 0;
     if (!st.tick) st.tick = 0;
+    if (!st.rules) st.rules = 1;               // runs saved before combos keep the launch rules
+    if (!st.week) st.week = 0;
+    if (st.mut === undefined) st.mut = null;
+    if (!st.found) st.found = [];
+    if (!st.links) st.links = [];
+    if (!st.stats.leakType) { st.stats.leakType = {}; st.stats.leakWave = {}; }
     st.events = [];
     mapGeo(st.map);
+    if (st.rules >= 2) { var ev = st.events; relink(st); st.events = []; void ev; }
     return st;
   }
 
@@ -854,7 +1042,9 @@
     towerAt: towerAt, towerById: towerById, serialize: serialize, deserialize: deserialize,
     parseWave: parseWave, endlessWave: endlessWave, hpScale: hpScale,
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
-    shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, applyMove: applyMove, TARGETS: TGT, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
+    shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, applyMove: applyMove, TARGETS: TGT,
+    RULES: RULES, COMBOS: COMBOS, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
+    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LG = api;

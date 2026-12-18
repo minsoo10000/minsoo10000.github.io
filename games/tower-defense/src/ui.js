@@ -11,7 +11,12 @@
   function lsSet(k, v) { try { root.localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
   function lsDel(k) { try { root.localStorage.removeItem(k); } catch (e) { /* */ } }
   var prog = loadProg();
-  function loadProg() { return LGS.migrate(lsGet(KEY)); }
+  function loadProg() {
+    var raw = lsGet(KEY), d = LGS.migrate(raw);
+    // screen shake starts off for people who asked their device for less motion
+    if (!/"shake"/.test(raw || '')) { try { if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) d.shake = false; } catch (e) { /* */ } }
+    return d;
+  }
   var persistAsked = false;
   function saveProg() {
     lsSet(KEY, JSON.stringify(LGS.trimDaily(prog)));
@@ -36,12 +41,14 @@
     if (id === 'title') drawTitle();
   }
   function bump(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
-  function sfx(n) { SND.play(n); }
+  function sfx(n, a) { SND.play(n, a); }
   function setSoundIcons() {
     $('bSound').innerHTML = '<svg><use href="#i-snd-' + (prog.sound ? 'on' : 'off') + '"/></svg>';
     $('pSound').classList.toggle('on', prog.sound); $('sSound').classList.toggle('on', prog.sound);
     $('pDmg').classList.toggle('on', prog.dmg); $('sDmg').classList.toggle('on', prog.dmg);
+    $('pShake').classList.toggle('on', prog.shake); $('sShake').classList.toggle('on', prog.shake);
   }
+  function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
   function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); }
   function toggleDmg() { prog.dmg = !prog.dmg; saveProg(); setSoundIcons(); if (G.r) G.r.showDamage = prog.dmg; }
   function el(tag, cls, html) { var e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -73,9 +80,10 @@
     LGR.drawEnemy(g, 'moth', w * 0.93, h * 0.25, T, 0.3, { dx: -1, dy: 0.3, wob: 0.3 });
     var run = lsGet(RUN_KEY), st = run && LG.deserialize(run);
     var b = $('btnContinue');
-    if (st && !st.result) { b.style.display = ''; b.textContent = '이어하기 · ' + (st.daily ? '오늘의 도전' : LG.MAPS[st.map].name + (st.endless ? ' 무한' : '')) + ' 웨이브 ' + st.wave; }
+    if (st && !st.result) { b.style.display = ''; b.textContent = '이어하기 · ' + (st.daily ? '오늘의 도전' : st.week ? '이번 주 규칙' : LG.MAPS[st.map].name + (st.endless ? ' 무한' : '')) + ' 웨이브 ' + st.wave; }
     else b.style.display = 'none';
     drawDaily();
+    drawWeekly();
   }
 
   // ------------------------------------------------------------ today's challenge
@@ -91,19 +99,38 @@
   function startDaily() {
     var day = LG.dayKey();
     var run = LG.deserialize(lsGet(RUN_KEY) || 'null');
-    if (run && run.daily === day && !run.result) { startGame(run.map, {}, run); return; }
+    if (run && run.daily === day && !run.rival && !run.result) { startGame(run.map, {}, run); return; }
     startGame(0, { daily: day });
   }
-  function recordDaily(st) {
-    var sc = LG.dailyScore(st), rec = prog.daily[st.daily], code = LG.shareCode(st);
+  function weekLabel(wk) { return Math.floor(wk / 100) + '년 ' + wk % 100 + '주차'; }
+  function drawWeekly() {
+    var wk = LG.weekKey(), r = LG.weeklyRule(wk), rec = prog.weekly[wk];
+    var b = $('btnWeekly'), info = $('weeklyInfo');
+    if (!prog.cleared[0]) { b.disabled = true; b.textContent = '이번 주 규칙'; info.textContent = ''; return; }
+    b.disabled = false;
+    b.textContent = '이번 주 규칙 · ' + r.mod.name;
+    info.textContent = LG.MAPS[r.map].name + ' · ' + r.mod.desc + ' · ' + (rec ? '이번 주 최고 웨이브 ' + rec.s : '아직 기록 없음');
+  }
+  function startWeekly() {
+    var wk = LG.weekKey();
+    var run = LG.deserialize(lsGet(RUN_KEY) || 'null');
+    if (run && run.week === wk && !run.rival && !run.result) { startGame(run.map, {}, run); return; }
+    startGame(0, { week: wk });
+  }
+  // records for today's challenge and the weekly rule (both re-playable from a code)
+  function recordRun(st) {
+    var sc = LG.runScore(st), book = st.week ? prog.weekly : prog.daily, key = st.week || st.daily, rec = book[key], code = LG.shareCode(st);
     var isNew = !rec || sc > rec.s;
-    if (isNew) { prog.daily[st.daily] = { s: sc, c: code }; saveProg(); }
+    if (isNew) { book[key] = { s: sc, c: code }; saveProg(); }
     return { score: sc, best: isNew ? sc : rec.s, isNew: isNew, code: code };
   }
+  function runTitle(st) {
+    if (st.week) { var w = LG.weeklyRule(st.week); return '이번 주 규칙 ' + weekLabel(st.week) + '\n' + LG.MAPS[w.map].name + ' · ' + w.mod.name; }
+    var r = LG.dailyRule(st.daily); return '오늘의 도전 ' + dayLabel(st.daily) + '\n' + LG.MAPS[r.map].name + ' · ' + r.mod.name;
+  }
   function shareText(st, sc, code) {
-    var r = LG.dailyRule(st.daily);
     var url = root.location.href.split('#')[0] + '#v=' + code;
-    return '🏮 등불 정원 오늘의 도전 ' + dayLabel(st.daily) + '\n' + LG.MAPS[r.map].name + ' · ' + r.mod.name + '\n웨이브 ' + sc + '까지 버텼어요\n' + url;
+    return '🏮 등불 정원 ' + runTitle(st) + '\n웨이브 ' + sc + '까지 버텼어요. 같은 판으로 이겨 볼래요?\n' + url;
   }
   function copyText(t, okMsg) {
     function fallback() { var ta = $('bText'); ta.value = t; ta.select(); try { doc.execCommand('copy'); toast(okMsg); } catch (e) { toast('복사가 안 돼요. 직접 복사해 주세요'); } }
@@ -137,18 +164,27 @@
 
   // ------------------------------------------------------------ verify a friend's code
   function verifyCode(text) {
-    var m = /LG1-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
-    var out = $('vOut');
+    var m = /LG[12]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
+    var out = $('vOut'), go = $('vPlay');
+    go.style.display = 'none'; G.challenge = null;
     if (!m) { out.textContent = '기록 코드를 찾지 못했어요.'; return; }
     out.textContent = '같은 판을 다시 돌려 보는 중…';
     setTimeout(function () {
       var v = LG.verifyShare(m[0]);
       if (v.err) { out.textContent = '코드가 깨졌거나 잘못됐어요.'; return; }
-      var head = dayLabel(v.day) + ' 도전 · ' + LG.MAPS[v.rule.map].name + ' · ' + v.rule.mod.name;
-      var mine = prog.daily[v.day];
+      var head = (v.kind === 'w' ? weekLabel(v.week) + ' 규칙 · ' + v.rule.mod.name : dayLabel(v.day) + ' 도전 · ' + v.rule.mod.name) + ' · ' + LG.MAPS[v.rule.map].name;
+      var mine = v.kind === 'w' ? prog.weekly[v.week] : prog.daily[v.day];
       out.innerHTML = head + '<br>' + (v.ok ? '✅ 진짜 기록이에요: <b>웨이브 ' + v.claimed + '</b>' : '❌ 다시 돌려 보니 웨이브 ' + v.score + '까지만 가요 (주장: ' + v.claimed + ')') +
         (mine ? '<br>내 기록: 웨이브 ' + mine.s : '');
+      // the same run can be played again: friend's verified score becomes the target
+      G.challenge = { kind: v.kind, rules: v.rules, day: v.day, week: v.week, score: v.ok ? v.claimed : v.score };
+      go.textContent = '같은 판으로 도전하기 · 목표 웨이브 ' + (G.challenge.score + 1);
+      go.style.display = '';
     }, 30);
+  }
+  function startChallenge(c) {
+    $('verifyOv').classList.remove('on');
+    startGame(0, { daily: c.kind === 'd' ? c.day : 0, week: c.kind === 'w' ? c.week : 0, rules: c.rules, rival: { s: c.score } });
   }
 
   // ------------------------------------------------------------ maps
@@ -205,6 +241,17 @@
       it.appendChild(el('div', null, '<b>' + d.name + '</b> · 체력 ' + d.hp + (d.armor ? ' · 갑옷 ' + d.armor : '') + '<br>' + d.desc));
       list.appendChild(it);
     });
+    var nf = LG.COMBOS.filter(function (c) { return prog.codex[c.id]; }).length;
+    list.appendChild(el('div', 'gsec', '등불 조합 ' + nf + ' / ' + LG.COMBOS.length));
+    list.appendChild(el('div', 'gitem', '<div class="small">두 등불을 바로 옆 칸(대각선 포함)에 세우면 이어져요. 처음 찾은 조합은 여기에 기록돼요.</div>'));
+    LG.COMBOS.forEach(function (c) {
+      var got = !!prog.codex[c.id];
+      var it = el('div', 'gitem' + (got ? '' : ' lock'));
+      it.appendChild(icon('tower', c.a, 34, 1));
+      it.appendChild(icon('tower', got ? c.b : c.a === c.b ? c.b : c.a, 34, 1));
+      it.appendChild(el('div', null, got ? '<b>' + c.name + '</b> · ' + LG.TOWERS[c.a].name + ' + ' + LG.TOWERS[c.b].name + '<br>' + c.desc : '<b>???</b> · ' + LG.TOWERS[c.a].name + ' 옆에 어떤 등불을 두면…?'));
+      list.appendChild(it);
+    });
     list.appendChild(el('div', 'gsec', '도움말'));
     list.appendChild(el('div', 'gitem', '<div>빈 칸을 눌러 등불을 세우고, 등불을 눌러 강화하거나 팔 수 있어요. 앞 웨이브가 다 나온 뒤 다음 웨이브를 일찍 부르면 보너스 골드를 받아요. 갑옷은 한 번 맞을 때마다 피해를 그만큼 줄여요. 햇살 렌즈는 갑옷을 무시해요.</div>'));
   }
@@ -214,12 +261,13 @@
 
   function startGame(mapIdx, opts, restored) {
     var m = LG.MAPS[mapIdx];
-    var st = restored || (opts.daily ? LG.dailyGame(opts.daily) : LG.createGame(mapIdx, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, endless: !!opts.endless, towers: opts.endless ? unlockedTowers() : m.towers }));
+    var st = restored || (opts.week ? LG.weeklyGame(opts.week) : opts.daily ? LG.dailyGame(opts.daily, opts.rules) : LG.createGame(mapIdx, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, endless: !!opts.endless, towers: opts.endless ? unlockedTowers() : m.towers }));
+    if (!restored && opts.rival) st.rival = opts.rival;
     mapIdx = st.map; m = LG.MAPS[mapIdx];
     G.st = st; G.opts = { endless: st.endless };
     G.speed = 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0; G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1;
     if (!G.r) { G.r = LGR.create($('board')); }
-    G.r.reset(); G.r.showDamage = prog.dmg;
+    G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
     $('bSpeed').textContent = '1×';
     $('pauseOv').classList.remove('on'); $('endOv').classList.remove('on');
     setMode('wave');
@@ -257,7 +305,8 @@
     if (!$('game').classList.contains('on') || !G.st) { G.last = ts; return; }
     var dt = G.last ? Math.min(0.1, (ts - G.last) / 1000) : 0.016; G.last = ts;
     var st = G.st;
-    if (!G.paused && !st.result) {
+    if (G.r.hold > 0 && !G.paused) { G.r.hold -= dt; G.acc = 0; }
+    else if (!G.paused && !st.result) {
       G.acc += dt * G.speed;
       var n = 0;
       while (G.acc >= LG.DT && n < 4 * G.speed + 2) { LG.step(st, LG.DT); G.acc -= LG.DT; n++; }
@@ -265,7 +314,7 @@
     }
     handleEvents(st.events);
     st.events.length = 0;
-    if (st.result && !G.endTimer) { var me = st; G.endTimer = setTimeout(function () { if (G.st === me) endGame(); }, 900); }
+    if (st.result && !G.endTimer) { var me = st; G.endTimer = setTimeout(function () { if (G.st === me) endGame(); }, 700); }
     G.r.draw(st, uiState(), G.paused ? 0 : dt * Math.min(G.speed, 2));
     hud();
   }
@@ -274,11 +323,11 @@
     var s = null, ghost = null;
     if (G.mode === 'build' && G.sel) {
       var def = LG.TOWERS[G.bType];
-      s = { x: G.sel.x, y: G.sel.y, range: def ? def.levels[0].range : 0 };
+      s = { x: G.sel.x, y: G.sel.y, range: def ? LG.effLv(G.st, { type: G.bType, lvl: 0 }).range : 0 };
       if (def) ghost = { type: G.bType, x: G.sel.x, y: G.sel.y };
     } else if (G.mode === 'tower') {
       var t = LG.towerById(G.st, G.tId);
-      if (t) s = { x: t.x, y: t.y, range: LG.TOWERS[t.type].levels[t.lvl].range };
+      if (t) s = { x: t.x, y: t.y, range: LG.effLv(G.st, t).range };
     }
     var hint = null;
     if (G.tut === 0) hint = { x: 4, y: 5 };
@@ -287,11 +336,11 @@
 
   function handleEvents(evs) {
     if (!evs.length) return;
-    G.r.events(evs, function (n) { sfx(n); });
+    G.r.events(evs, function (n, a) { sfx(n, a); });
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i];
       if (e.k === 'wave') {
-        banner('웨이브 ' + e.n, e.boss ? '큰 그림자가 다가와요!' : (G.st.daily ? '오늘의 도전' : G.st.endless ? '무한 모드' : LG.MAPS[G.st.map].name));
+        banner('웨이브 ' + e.n, e.boss ? '큰 그림자가 다가와요!' : (G.st.rival && G.st.wave === G.st.rival.s + 1 ? '친구 기록을 넘는 웨이브!' : G.st.daily ? '오늘의 도전' : G.st.week ? '이번 주 규칙' : G.st.endless ? '무한 모드' : LG.MAPS[G.st.map].name));
         sfx(e.boss ? 'boss' : 'wave');
         G.dirty = true;
       } else if (e.k === 'clear') {
@@ -303,6 +352,15 @@
       } else if (e.k === 'leak') {
         bump($('hLives'), 'hurt');
         if (navigator.vibrate) try { navigator.vibrate(40); } catch (x) { /* */ }
+      } else if (e.k === 'combo') {
+        var c = LG.COMBO_BY_ID[e.id];
+        if (c && !prog.codex[c.id]) {
+          prog.codex[c.id] = LG.dayKey(); saveProg();
+          var nf = Object.keys(prog.codex).filter(function (k) { return LG.COMBO_BY_ID[k]; }).length;
+          banner('새 조합 발견!', c.name + ' · 도감 ' + nf + '/' + LG.COMBOS.length);
+          toastLater(c.name + ': ' + c.desc);
+        } else if (c) toast('조합: ' + c.name);
+        G.dirty = true;
       } else if (e.k === 'early') {
         toast('일찍 불러서 +' + e.gold + ' 골드');
       }
@@ -425,7 +483,9 @@
       c.classList.toggle('sel', c.dataset.t === t);
       c.classList.toggle('poor', st.gold < cost);
     });
-    $('bpDesc').innerHTML = '<b>' + d.name + '</b> · ' + d.role + '<br>' + statText(t, 0) + '<br>' + d.desc;
+    var cb = G.sel ? LG.combosAt(st, t, G.sel.x, G.sel.y) : [];
+    var cbHtml = cb.length ? '<br><span class="combo">✨ ' + cb.map(function (id) { return prog.codex[id] ? '조합 ' + LG.COMBO_BY_ID[id].name : '새 조합이 생길 것 같아요!'; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(' · ') + '</span>' : '';
+    $('bpDesc').innerHTML = '<b>' + d.name + '</b> · ' + d.role + '<br>' + statText(t, 0) + '<br>' + d.desc + cbHtml;
     var cost = d.levels[0].cost, b = $('bpBuild');
     b.disabled = st.gold < cost;
     b.textContent = st.gold < cost ? '골드 부족 · ' + cost : '설치 · ' + cost;
@@ -448,7 +508,9 @@
     $('tpName').textContent = d.name;
     $('tpPips').textContent = '★'.repeat(t.lvl + 1) + '☆'.repeat(L - 1 - t.lvl);
     var nxt = t.lvl + 1 < L ? t.lvl + 1 : null;
-    $('tpStats').innerHTML = statText(t.type, t.lvl, nxt) + ' · 처치 <b>' + t.kills + '</b> · 누적 피해 <b>' + fmt(t.dealt) + '</b>';
+    var tc = LG.towerCombos(st, t);
+    $('tpStats').innerHTML = statText(t.type, t.lvl, nxt) + ' · 처치 <b>' + t.kills + '</b> · 누적 피해 <b>' + fmt(t.dealt) + '</b>' +
+      (tc.length ? '<br><span class="combo">✨ ' + tc.map(function (id) { return LG.COMBO_BY_ID[id].name; }).join(' · ') + '</span>' : '');
     var seg = $('tpSeg');
     var modes = t.type === 'frost' ? [] : [['first', '앞'], ['strong', '강한'], ['close', '가까운']];
     var key = t.id + ':' + t.target;
@@ -505,30 +567,73 @@
   function endTut() { G.tut = -1; prog.tutorial = true; saveProg(); showTip(); }
 
   // ------------------------------------------------------------ end
+  // what to say about a loss: where it broke and one concrete thing to try
+  var LEAK_TIP = {
+    moth: ['needle', '하늘로 오는 그늘나방이 많이 샜어요. 민들레 저격탑이나 불씨 싹을 등불 심장 가까이에 두세요.'],
+    dart: ['frost', '날쌘이가 빨리 빠져나갔어요. 서리꽃으로 늦추면 다른 등불이 더 오래 때려요.'],
+    mite: ['mortar', '꼬맹이 떼가 샜어요. 도토리 포가 한 번에 여러 마리를 맞혀요.'],
+    split: ['mortar', '갈래이가 갈라진 뒤가 문제였어요. 도토리 포로 조각까지 한 번에 맞혀 보세요.'],
+    shell: ['lens', '껍질이의 갑옷에 막혔어요. 햇살 렌즈는 갑옷을 무시해요.'],
+    mender: ['needle', '땜쟁이가 동료를 고쳤어요. 저격탑 표적을 "강한"으로 두고 먼저 잡아 보세요.'],
+    brute: ['lens', '덩치가 끝까지 갔어요. 강화한 렌즈나 저격탑을 길이 꺾이는 곳에 모아 보세요.'],
+    lord: ['lens', '어둠군주가 버텼어요. 서리꽃은 군주에게 약하니 렌즈와 저격탑에 골드를 모으세요.'],
+    blot: ['spark', '길이 꺾이는 곳에 등불을 모으면 같은 적을 더 오래 때려요.']
+  };
+  function lossHtml(st) {
+    var r = LG.runReport(st), out = [];
+    if (r.worstWaveN) out.push('<b>웨이브 ' + r.worstWave + '</b>에서 등불 ' + r.worstWaveN + '개를 잃었어요');
+    if (r.boss && r.boss.frac < 0.35) out.push(LG.ENEMIES[r.boss.type].name + ' 체력이 <b>' + Math.max(1, Math.round(r.boss.frac * 100)) + '%</b>만 남아 있었어요. 아까워요!');
+    else if (!st.endless && r.left > 0 && r.left <= 3) out.push('끝까지 <b>' + r.left + '웨이브</b>만 남았었어요');
+    var tip = r.topLeak && LEAK_TIP[r.topLeak];
+    if (tip) out.push('<span class="small">' + (st.allowed.indexOf(tip[0]) >= 0 || r.topLeak === 'blot' ? tip[1] : LG.ENEMIES[r.topLeak].name + '이(가) 제일 많이 샜어요. 다음 지도의 새 등불이 도와줄 거예요.') + '</span>');
+    return out.join('<br>');
+  }
+  // the nearest thing still to unlock or beat, so the next run has a reason
+  function nextGoals(st) {
+    var g = [], i = st.map;
+    if (!st.endless && !st.daily && !st.week) {
+      if (!prog.cleared[i] && LG.MAPS[i].unlock) g.push('이 지도를 지키면 새 등불 <b>' + LG.TOWERS[LG.MAPS[i].unlock].name + '</b>');
+      else if (!prog.cleared[i]) g.push('이 지도를 지키면 <b>무한 모드</b>가 열려요');
+      else if ((prog.stars[i] || 0) < 3) g.push('별 3개까지: 등불을 하나도 잃지 않기');
+    }
+    if (st.endless && !st.daily && !st.week) {
+      var best = prog.best[i] || 0, sc = LG.runScore(st);
+      if (sc < best) g.push('최고 기록 웨이브 ' + best + '까지 <b>' + (best - sc) + '웨이브</b>');
+    }
+    if (st.rival) {
+      var me = LG.runScore(st);
+      g.push(me > st.rival.s ? '친구 기록 웨이브 ' + st.rival.s + '를 <b>넘었어요!</b> 기록을 보내 보세요' : '친구 기록 웨이브 ' + st.rival.s + '까지 <b>' + (st.rival.s - me + 1) + '웨이브</b> 더');
+    }
+    var miss = LG.COMBOS.filter(function (c) { return !prog.codex[c.id]; });
+    if (miss.length) {
+      var h = miss[(LG.dayKey() + st.map) % miss.length];
+      g.push('조합 도감 ' + (LG.COMBOS.length - miss.length) + '/' + LG.COMBOS.length + ' · 힌트: <b>' + LG.TOWERS[h.a].name + '</b> 옆에 무엇을 두면…?');
+    }
+    return g.slice(0, 2);
+  }
   function endGame() {
     var st = G.st; if (G.ended) return; G.ended = true;
     lsDel(RUN_KEY);
     var win = st.result === 'win', i = st.map, m = LG.MAPS[i];
-    var unlockHtml = '', firstClear = false;
+    var unlockHtml = '', firstClear = false, retryFirst = !win;
     $('eNext').style.display = 'none'; $('eShare').style.display = 'none';
-    if (st.daily) {
-      var dr = recordDaily(st);
-      $('eTitle').textContent = '오늘의 도전 끝';
+    if (st.daily || st.week) {
+      var dr = recordRun(st);
+      $('eTitle').textContent = st.rival ? (dr.score > st.rival.s ? '친구를 이겼어요!' : '친구 기록에 못 미쳤어요') : st.week ? '이번 주 규칙 끝' : '오늘의 도전 끝';
       $('eStars').innerHTML = '';
-      $('eText').innerHTML = dayLabel(st.daily) + ' · <b>웨이브 ' + dr.score + '</b>까지 버텼어요' + (dr.isNew ? '<br>오늘 최고 기록!' : '<br>오늘 최고: 웨이브 ' + dr.best) + '<br><span class="small">같은 날에는 모두 같은 판이에요. 기록을 보내 친구와 겨뤄 보세요.</span>';
+      $('eText').innerHTML = (st.week ? weekLabel(st.week) + ' 규칙' : dayLabel(st.daily)) + ' · <b>웨이브 ' + dr.score + '</b>까지 버텼어요' +
+        (dr.isNew ? '<br>' + (st.week ? '이번 주' : '이날') + ' 최고 기록!' : '<br>최고: 웨이브 ' + dr.best) +
+        (st.result === 'lose' ? '<br>' + lossHtml(st) : '');
       if (dr.code) { $('eShare').style.display = ''; G.share = shareText(st, dr.score, dr.code); }
       sfx(st.result === 'lose' ? 'lose' : 'win');
-      $('eUnlock').innerHTML = '';
-      $('endOv').classList.add('on');
-      return;
-    }
-    if (st.endless) {
-      var best = Math.max(prog.best[i] || 0, st.wave - (st.result === 'lose' ? 1 : 0));
+    } else if (st.endless) {
+      var sc = LG.runScore(st);
+      var best = Math.max(prog.best[i] || 0, sc);
       var isNew = best > (prog.best[i] || 0);
       prog.best[i] = best; saveProg();
-      $('eTitle').textContent = '등불이 꺼졌어요';
+      $('eTitle').textContent = isNew ? '새 최고 기록!' : '등불이 꺼졌어요';
       $('eStars').innerHTML = '';
-      $('eText').innerHTML = '무한 모드 · <b>웨이브 ' + st.wave + '</b>까지 버텼어요' + (isNew ? '<br>새 최고 기록!' : '<br>최고 기록: 웨이브 ' + best);
+      $('eText').innerHTML = '무한 모드 · <b>웨이브 ' + sc + '</b>까지 버텼어요' + (isNew ? '' : '<br>최고 기록: 웨이브 ' + best) + '<br>' + lossHtml(st);
       sfx('lose');
     } else if (win) {
       var s = LG.stars(st);
@@ -536,21 +641,30 @@
       prog.cleared[i] = true; prog.stars[i] = Math.max(prog.stars[i] || 0, s); saveProg();
       $('eTitle').textContent = '정원을 지켰어요!';
       $('eStars').innerHTML = [0, 1, 2].map(function (k) { return '<span class="' + (k < s ? '' : 'off') + '" style="animation-delay:' + (0.15 + k * 0.2) + 's">★</span>'; }).join('');
-      $('eText').innerHTML = '남은 등불 ' + st.lives + '/' + st.maxLives + ' · 처치 ' + st.stats.kills + '<br><span class="small">별 3개: 등불을 하나도 잃지 않기</span>';
+      $('eText').innerHTML = '남은 등불 ' + st.lives + '/' + st.maxLives + ' · 처치 ' + st.stats.kills + (s < 3 ? '<br><span class="small">별 3개: 등불을 하나도 잃지 않기</span>' : '');
       if (firstClear && m.unlock) unlockHtml = '<div class="toggle" style="justify-content:flex-start;gap:10px" id="eUnlockRow"><span>새 등불 해금: <b>' + LG.TOWERS[m.unlock].name + '</b><br><span class="small">' + LG.TOWERS[m.unlock].role + '</span></span></div>';
       if (firstClear) unlockHtml += '<p class="small" style="margin:6px 0 0">이 지도의 무한 모드가 열렸어요.</p>';
+      if (firstClear && i === 0) unlockHtml += '<p class="small" style="margin:4px 0 0">오늘의 도전과 이번 주 규칙도 열렸어요.</p>';
       if (i + 1 < LG.MAPS.length) { $('eNext').style.display = ''; }
       else unlockHtml += '<p class="tag" style="margin:8px 0 0">모든 밤을 지켜냈어요. 아침이 와요!</p>';
       sfx('win');
     } else {
       $('eTitle').textContent = '등불이 꺼졌어요';
       $('eStars').innerHTML = '';
-      $('eText').innerHTML = '웨이브 ' + st.wave + ' / ' + LG.totalWaves(st) + '에서 멈췄어요.<br><span class="small">팁: 적 아이콘을 눌러 정보를 보고, 하늘 적에는 공중 공격 등불을 세워 보세요.</span>';
+      $('eText').innerHTML = '웨이브 ' + st.wave + ' / ' + LG.totalWaves(st) + '에서 멈췄어요.<br>' + lossHtml(st);
       sfx('lose');
     }
-    $('eUnlock').innerHTML = unlockHtml;
+    var goals = nextGoals(st);
+    $('eUnlock').innerHTML = unlockHtml + (goals.length ? '<div class="goals">' + goals.map(function (x) { return '<p>' + x + '</p>'; }).join('') + '</div>' : '');
     var row = $('eUnlockRow'); if (row) row.insertBefore(icon('tower', m.unlock, 46, 1), row.firstChild);
+    // after a loss the quickest way back in is the biggest button
+    var retry = $('eRetry');
+    retry.className = retryFirst ? 'big' : 'ghost';
+    retry.textContent = retryFirst ? '바로 다시 하기' : '다시 하기';
+    var dlg = retry.parentNode;
+    if (retryFirst) dlg.insertBefore(retry, $('eShare')); else dlg.insertBefore(retry, $('eMaps'));
     $('endOv').classList.add('on');
+    if (retryFirst) setTimeout(function () { try { retry.focus({ preventScroll: true }); } catch (e) { /* */ } }, 50);
   }
 
   // ------------------------------------------------------------ pause
@@ -560,6 +674,11 @@
     $('pauseOv').classList.toggle('on', on);
     setSoundIcons();
     if (on) { saveRun(); SND.suspend(); } else SND.resume();
+  }
+
+  function retryRun() {
+    var st = G.st;
+    startGame(st.map, { endless: st.endless, daily: st.daily, week: st.week, rules: st.rules, rival: st.rival });
   }
 
   // ------------------------------------------------------------ wire up
@@ -572,6 +691,9 @@
     $('btnGuide').onclick = function () { renderGuide(); show('guide'); };
     $('btnSettings').onclick = function () { setSoundIcons(); $('sReset').textContent = '진행 기록 지우기'; $('setOv').classList.add('on'); };
     $('btnDaily').onclick = function () { sfx('tap'); startDaily(); };
+    $('btnWeekly').onclick = function () { sfx('tap'); startWeekly(); };
+    $('vPlay').onclick = function () { if (G.challenge) startChallenge(G.challenge); };
+    $('sShake').onclick = toggleShake; $('pShake').onclick = toggleShake;
     $('eShare').onclick = function () { if (G.share) shareResult(G.share); };
     $('sBackup').onclick = function () { $('setOv').classList.remove('on'); $('bText').value = ''; $('backupOv').classList.add('on'); };
     $('bExport').onclick = exportBackup;
@@ -583,7 +705,7 @@
       var rd = new FileReader(); rd.onload = function () { importBackup(String(rd.result)); }; rd.readAsText(f); this.value = '';
     };
     $('bClose').onclick = function () { $('backupOv').classList.remove('on'); drawTitle(); };
-    $('sVerify').onclick = function () { $('setOv').classList.remove('on'); $('vOut').textContent = ''; $('verifyOv').classList.add('on'); };
+    $('sVerify').onclick = function () { $('setOv').classList.remove('on'); $('vOut').textContent = ''; $('vPlay').style.display = 'none'; $('verifyOv').classList.add('on'); };
     $('vCheck').onclick = function () { verifyCode($('vText').value); };
     $('vClose').onclick = function () { $('verifyOv').classList.remove('on'); };
     $('mapsBack').onclick = function () { show('title'); };
@@ -601,9 +723,9 @@
     $('bSpeed').onclick = function () { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('bSpeed').textContent = G.speed + '×'; sfx('tap'); };
     $('bPause').onclick = function () { pause(true); };
     $('pResume').onclick = function () { pause(false); };
-    $('pRestart').onclick = function () { var st = G.st; pause(false); startGame(st.map, { endless: st.endless, daily: st.daily }); };
+    $('pRestart').onclick = function () { pause(false); retryRun(); };
     $('pQuit').onclick = function () { saveRun(); G.paused = false; $('pauseOv').classList.remove('on'); renderMaps(); show('maps'); };
-    $('eRetry').onclick = function () { var st = G.st; startGame(st.map, { endless: st.endless, daily: st.daily }); };
+    $('eRetry').onclick = function () { sfx('tap'); retryRun(); };
     $('eMaps').onclick = function () { $('endOv').classList.remove('on'); renderMaps(); show('maps'); };
     $('eNext').onclick = function () { startGame(G.st.map + 1, {}); };
     $('callBtn').onclick = function () {
@@ -638,6 +760,7 @@
     root.addEventListener('pagehide', saveRun);
     doc.addEventListener('keydown', function (e) {
       if (!$('game').classList.contains('on') || !G.st) return;
+      if ($('endOv').classList.contains('on')) { if (e.key === 'r' || e.key === 'R') $('eRetry').click(); return; }
       if (e.key === ' ') { e.preventDefault(); $('callBtn').click(); }
       else if (e.key === 'p' || e.key === 'Escape') { if (G.mode !== 'wave' && e.key === 'Escape') setMode('wave'); else pause(!G.paused); }
       else if (e.key === 'f') $('bSpeed').click();
@@ -656,6 +779,7 @@
       var h = root.location.hash || '';
       if (/^#v=/.test(h)) { $('vText').value = decodeURIComponent(h.slice(3)); $('verifyOv').classList.add('on'); verifyCode($('vText').value); }
       else if (h === '#daily' && prog.cleared[0] && !$('game').classList.contains('on')) startDaily();
+      else if (h === '#weekly' && prog.cleared[0] && !$('game').classList.contains('on')) startWeekly();
     }
     route();
     root.addEventListener('hashchange', route);
@@ -668,6 +792,6 @@
     }
   }
 
-  root.LGUI = { G: G, startGame: startGame, startDaily: startDaily, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode };
+  root.LGUI = { G: G, startGame: startGame, startDaily: startDaily, startWeekly: startWeekly, startChallenge: startChallenge, endGame: endGame, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', wire); else wire();
 })(window);

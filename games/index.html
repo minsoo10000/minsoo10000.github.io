@@ -8,54 +8,65 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="claude:search" content="작은 게임 상자는 브라우저에서 바로 하는 작은 게임들을 한곳에 모은 게임 선택 페이지입니다. 카드를 눌러 밤의 정원 타워 디펜스 등불 정원이나 주사위 로그라이크 주사위 던전을 골라 플레이합니다. 밤하늘 색 바탕에 게임마다 그린 표지 그림이 있는 아케이드 게임 목록 같은 모습입니다.">
+<meta name="claude:search" content="작은 게임 상자는 브라우저에서 바로 하는 작은 게임들을 한곳에 모은 게임 선택 페이지입니다. 작은 카드 격자에서 게임을 골라 바로 플레이하고, 최근에 한 게임과 내 최고 기록이 위에 모입니다. 게임이 많아지면 분류와 검색으로 찾습니다. 밤하늘 색 바탕의 앱 서랍 같은 게임 목록입니다.">
 <style>
 :root{color-scheme:dark;--bg:#0d1420;--bg2:#141f30;--card:#17243a;--line:rgba(220,230,255,.12);--ink:#eef2fa;--muted:#a3b1c9;--gold:#ffcf5a;--violet:#9c8cff;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
-body{word-break:keep-all;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{word-break:keep-all;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .sky{position:fixed;inset:0;z-index:-1;background:radial-gradient(120% 60% at 50% -10%,#24345a 0%,#141f30 45%,#0d1420 80%)}
 .sky svg{width:100%;height:100%}
-header{padding:calc(28px + var(--st)) calc(20px + var(--sr)) 8px calc(20px + var(--sl));max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:14px}
-header svg{flex:none;width:56px;height:56px}
-h1{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;letter-spacing:-.5px}
-header p{margin:4px 0 0;color:var(--muted);font-size:15px}
-main{max-width:1040px;margin:0 auto;padding:16px calc(16px + var(--sr)) calc(32px + var(--sb)) calc(16px + var(--sl));display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
-.g{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;color:inherit;text-decoration:none;box-shadow:0 12px 30px rgba(0,0,0,.35);transition:transform .15s ease,box-shadow .15s ease}
-.g:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.45)}
-.g:active{transform:scale(.98)}
-.g:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.cov{aspect-ratio:16/10;display:block;width:100%;height:auto}
-.info{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
-.info h2{margin:0;font-size:22px;line-height:1.2}
-.info h2 small{font-size:13px;color:var(--muted);font-weight:500;margin-left:6px}
-.info p{margin:0;color:var(--muted);font-size:15px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:8px}
-.tags{display:flex;flex-wrap:wrap;gap:6px}
-.tags span{font-size:13px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted)}
-.tags span.me{background:rgba(255,207,90,.14);color:var(--gold)}
-.play{flex:none;min-height:44px;padding:0 20px;border-radius:14px;display:inline-flex;align-items:center;font-weight:700;font-size:16px;background:var(--gold);color:#2b1d00}
-.g.soon{box-shadow:none;background:transparent;border:2px dashed var(--line);cursor:default}
-.g.soon:hover{transform:none}
-.g.soon .cov{aspect-ratio:16/5}
-.g.soon .play{background:rgba(255,255,255,.07);color:var(--muted)}
-footer{max-width:1040px;margin:0 auto;padding:0 20px calc(28px + var(--sb));color:var(--muted);font-size:13px;text-align:center}
-.today{max-width:1040px;margin:4px auto 0;padding:0 calc(16px + var(--sr)) 0 calc(16px + var(--sl))}
-.today a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:linear-gradient(90deg,rgba(255,207,90,.16),rgba(156,140,255,.12));border:1px solid var(--line);color:inherit;text-decoration:none}
-.today a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.today b{font-size:17px}.today span{color:var(--muted);font-size:14px}.today .go{margin-left:auto;flex:none;font-weight:700;color:var(--gold)}
-.keep{max-width:1040px;margin:0 auto;padding:0 20px 18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.keep button{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
-.keep button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding-left:calc(16px + var(--sl));padding-right:calc(16px + var(--sr))}
+header{padding-top:calc(22px + var(--st));padding-bottom:6px;display:flex;align-items:center;gap:12px}
+header svg{flex:none;width:48px;height:48px}
+h1{margin:0;font-size:clamp(28px,7vw,40px);line-height:1.05;letter-spacing:-.5px}
+header p{margin:3px 0 0;color:var(--muted);font-size:14px}
+h2{font-size:15px;color:var(--muted);font-weight:600;margin:18px 0 8px;display:flex;align-items:baseline;gap:8px}
+h2 small{font-weight:500;font-size:13px}
+.today a{display:flex;align-items:center;gap:12px;padding:11px 14px;margin-top:6px;border-radius:16px;background:linear-gradient(90deg,rgba(255,207,90,.16),rgba(156,140,255,.12));border:1px solid var(--line);color:inherit;text-decoration:none}
+.today b{font-size:16px}.today span{color:var(--muted);font-size:14px}.today .go{margin-left:auto;flex:none;font-weight:700;color:var(--gold)}
+.recent{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:none}
+.recent::-webkit-scrollbar{display:none}
+.rc{flex:0 0 auto;width:min(78%,280px);scroll-snap-align:start;display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c,var(--gold));color:inherit;text-decoration:none}
+.rc .ic{width:52px;height:52px}
+.rc b{display:block;font-size:17px;line-height:1.2}
+.rc span{color:var(--muted);font-size:13px}
+.rc .me{color:var(--gold)}
+.rc .go{margin-left:auto;flex:none;font-weight:700;color:var(--gold);font-size:15px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 2px}
+.tools[hidden],.chips[hidden],#q[hidden]{display:none}
+#q{flex:1 1 180px;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1 1 100%}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--gold);color:#2b1d00;border-color:var(--gold);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.g{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;position:relative;transition:transform .12s ease}
+.g::after{content:"";position:absolute;left:12px;right:12px;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--c,transparent)}
+.g:active{transform:scale(.97)}
+.g .ic{width:52px;height:52px}
+.g b{font-size:16px;line-height:1.25}
+.g .tg{color:var(--muted);font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.g .me{margin-top:auto;align-self:flex-start;font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,207,90,.14);color:var(--gold)}
+.g.soon{background:transparent;border:2px dashed var(--line);cursor:default}
+.g.soon .ic{opacity:.5}
+.g.soon .me{background:rgba(255,255,255,.07);color:var(--muted)}
+.ic{flex:none;display:block;border-radius:14px}
+a:focus-visible,button:focus-visible,#q:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (hover:hover){.g:not(.soon):hover,.rc:hover{transform:translateY(-2px)}}
+.none{color:var(--muted);padding:20px 4px;text-align:center}
+.keep{padding-top:22px;padding-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.keep button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 #msg{min-height:20px;text-align:center;color:var(--gold);font-size:14px;margin:0 0 8px}
-@media (prefers-reduced-motion:reduce){.g{transition:none}.tw{animation:none!important}}
-.tw{animation:tw 3s ease-in-out infinite}
-@keyframes tw{50%{opacity:.25}}
+footer{padding-bottom:calc(26px + var(--sb));color:var(--muted);font-size:13px;text-align:center}
+@media (min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.g{padding:14px}}
+@media (prefers-reduced-motion:reduce){.g,.rc{transition:none}}
 </style>
+<script src="games.js"></script>
 </head>
 <body>
 <div class="sky" aria-hidden="true"><svg id="stars" preserveAspectRatio="none"></svg></div>
-<header>
+<header class="wrap">
   <svg viewBox="0 0 64 64" aria-hidden="true">
     <defs><radialGradient id="bx" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient></defs>
     <circle cx="32" cy="24" r="22" fill="url(#bx)" opacity=".55"/>
@@ -67,93 +78,86 @@ footer{max-width:1040px;margin:0 auto;padding:0 20px calc(28px + var(--sb));colo
   </svg>
   <div><h1>작은 게임 상자</h1><p>골라서 바로 하는 작은 게임들</p></div>
 </header>
-<div class="today" id="today"></div>
-<main id="list"></main>
-<div class="keep">
+<div class="wrap">
+  <div class="today" id="today"></div>
+  <section id="recentBox" hidden><h2>최근에 한 게임</h2><div class="recent" id="recent"></div></section>
+  <div class="tools" id="tools" hidden>
+    <input id="q" type="search" placeholder="게임 이름으로 찾기" aria-label="게임 찾기" autocomplete="off" hidden>
+    <div class="chips" id="chips" role="group" aria-label="분류" hidden></div>
+  </div>
+  <h2 id="allHead">모든 게임 <small id="count"></small></h2>
+  <main class="grid" id="list"></main>
+  <p class="none" id="none" hidden>찾는 게임이 없어요.</p>
+</div>
+<div class="keep wrap">
   <button type="button" id="bk">모든 게임 기록 백업</button>
   <button type="button" id="rs">백업에서 되살리기</button>
   <input type="file" id="rf" accept=".json,application/json,text/plain" hidden>
 </div>
 <p id="msg" role="status" aria-live="polite"></p>
-<footer>폰에서도 컴퓨터에서도 돼요. 한 번 열면 인터넷 없이도 할 수 있어요. 진행 기록은 이 기기에만 저장되니 가끔 백업해 두세요. · v2026.12.18</footer>
+<footer class="wrap">폰에서도 컴퓨터에서도 돼요. 한 번 열면 인터넷 없이도 할 수 있어요. 진행 기록은 이 기기에만 저장되니 가끔 백업해 두세요. · v2026.12.18b</footer>
 <script>
 {
-  const onPages = /github\.io$/.test(location.hostname);
-  const covers = {
-    lantern: `<svg class="cov" viewBox="0 0 320 200" role="img" aria-label="밤의 정원 길 위로 그림자 얼룩들이 걸어오고 등불들이 빛나는 그림">
-      <defs>
-        <linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16303a"/><stop offset="1" stop-color="#0b1a1c"/></linearGradient>
-        <radialGradient id="lg2"><stop offset="0" stop-color="#ffd77a" stop-opacity=".85"/><stop offset=".4" stop-color="#ffb347" stop-opacity=".3"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
-        <radialGradient id="lg3"><stop offset="0" stop-color="#9ff7d4" stop-opacity=".7"/><stop offset="1" stop-color="#9ff7d4" stop-opacity="0"/></radialGradient>
-      </defs>
-      <rect width="320" height="200" fill="url(#lg1)"/>
-      <g fill="#10262b"><circle cx="20" cy="40" r="40"/><circle cx="300" cy="30" r="46"/><circle cx="310" cy="160" r="34"/><circle cx="10" cy="180" r="30"/></g>
-      <path d="M-10 52 H110 V140 H220 V70 H330" fill="none" stroke="#3b3428" stroke-width="34" stroke-linejoin="round"/>
-      <path d="M-10 52 H110 V140 H220 V70 H330" fill="none" stroke="#5a4c38" stroke-width="26" stroke-linejoin="round"/>
-      <g fill="#6d5c44"><circle cx="40" cy="48" r="2"/><circle cx="104" cy="90" r="2"/><circle cx="150" cy="144" r="2"/><circle cx="216" cy="110" r="2"/><circle cx="260" cy="66" r="2"/></g>
-      <circle cx="165" cy="100" r="60" fill="url(#lg2)"/>
-      <g transform="translate(165 104)">
-        <path d="M-12 26h24l-4-6h-16z" fill="#2a2a30"/><rect x="-2" y="-4" width="4" height="24" fill="#2a2a30"/>
-        <rect x="-11" y="-30" width="22" height="28" rx="6" fill="#ffd77a"/><rect x="-11" y="-30" width="22" height="28" rx="6" fill="none" stroke="#3a2f22" stroke-width="3"/>
-        <rect x="-14" y="-34" width="28" height="5" rx="2" fill="#3a2f22"/><circle cy="-16" r="6" fill="#fff6d8"/>
-      </g>
-      <g transform="translate(62 96)"><circle r="20" fill="url(#lg2)"/><path d="M-9 10h18l-3-5h-12z" fill="#2c3b30"/><path d="M0 4c-5-6-3-14 0-20 3 6 5 14 0 20z" fill="#ffb347"/><path d="M0 2c-2-4-1-8 0-11 1 3 2 7 0 11z" fill="#fff1b0"/></g>
-      <g transform="translate(268 112)"><circle r="22" fill="url(#lg3)"/><g fill="#bff7ff"><ellipse rx="3" ry="9"/><ellipse rx="3" ry="9" transform="rotate(60)"/><ellipse rx="3" ry="9" transform="rotate(120)"/></g><circle r="3" fill="#fff"/></g>
-      <g><path d="M232 60c8-12 26-12 30 0 6 4 4 16-4 16h-24c-8 0-8-10-2-16z" fill="#131018"/><circle cx="242" cy="66" r="4" fill="#fff"/><circle cx="252" cy="66" r="4" fill="#fff"/><circle cx="243" cy="67" r="2" fill="#131018"/><circle cx="253" cy="67" r="2" fill="#131018"/></g>
-      <g><path d="M282 58c6-10 20-10 24 0 5 4 3 14-3 14h-19c-7 0-7-9-2-14z" fill="#1c1626"/><circle cx="290" cy="63" r="3.4" fill="#fff"/><circle cx="298" cy="63" r="3.4" fill="#fff"/><circle cx="290" cy="64" r="1.6" fill="#1c1626"/><circle cx="298" cy="64" r="1.6" fill="#1c1626"/></g>
-      <g transform="translate(140 30)"><path d="M0 0c-10-8-22-6-24 2 8 2 16 2 24-2zM0 0c10-8 22-6 24 2-8 2-16 2-24-2z" fill="#2a2140"/><ellipse rx="5" ry="8" fill="#1a1426"/><circle cx="-2" cy="-2" r="1.6" fill="#ffd"/><circle cx="2" cy="-2" r="1.6" fill="#ffd"/></g>
-      <g fill="#d8ff9a"><circle class="tw" cx="30" cy="120" r="2"/><circle class="tw" cx="200" cy="30" r="1.8" style="animation-delay:1s"/><circle class="tw" cx="120" cy="180" r="2" style="animation-delay:2s"/><circle class="tw" cx="290" cy="186" r="1.6" style="animation-delay:.5s"/><circle class="tw" cx="80" cy="20" r="1.5" style="animation-delay:1.5s"/></g>
-    </svg>`,
-    dice: `<svg class="cov" viewBox="0 0 320 200" role="img" aria-label="횃불이 비추는 돌벽 던전 앞에서 주사위 두 개가 굴러가는 그림">
-      <defs>
-        <radialGradient id="dg1" cx=".5" cy=".55" r=".7"><stop offset="0" stop-color="#3a2a52"/><stop offset="1" stop-color="#140f20"/></radialGradient>
-        <radialGradient id="dg2"><stop offset="0" stop-color="#ffb04a" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
-        <pattern id="br" width="40" height="22" patternUnits="userSpaceOnUse"><rect width="40" height="22" fill="none"/><path d="M0 21.5H40M20 0V11M0 10.5H40M0 11V22M40 11V22" stroke="#120d1c" stroke-width="2" fill="none"/></pattern>
-      </defs>
-      <rect width="320" height="200" fill="url(#dg1)"/>
-      <rect width="320" height="140" fill="url(#br)" opacity=".8"/>
-      <path d="M0 140h320v60H0z" fill="#1d1530"/><path d="M0 140h320" stroke="#4a3a66" stroke-width="2"/>
-      <path d="M130 140V78a30 30 0 0 1 60 0v62z" fill="#0a0712"/><path d="M130 140V78a30 30 0 0 1 60 0v62" fill="none" stroke="#4a3a66" stroke-width="4"/>
-      <g transform="translate(60 70)"><circle r="44" fill="url(#dg2)"/><rect x="-3" y="0" width="6" height="26" fill="#4b3424"/><path d="M0-22c-9 10-8 20 0 22 8-2 9-12 0-22z" fill="#ff8a2a"/><path d="M0-12c-4 5-4 10 0 11 4-1 4-6 0-11z" fill="#ffe08a"/></g>
-      <g transform="translate(262 70)"><circle r="44" fill="url(#dg2)"/><rect x="-3" y="0" width="6" height="26" fill="#4b3424"/><path d="M0-22c-9 10-8 20 0 22 8-2 9-12 0-22z" fill="#ff8a2a"/><path d="M0-12c-4 5-4 10 0 11 4-1 4-6 0-11z" fill="#ffe08a"/></g>
-      <ellipse cx="160" cy="170" rx="90" ry="10" fill="#000" opacity=".35"/>
-      <g transform="translate(118 132) rotate(-14)"><rect x="-28" y="-28" width="56" height="56" rx="12" fill="#f4eee4"/><rect x="-28" y="18" width="56" height="10" rx="5" fill="#d7cbb8"/><g fill="#2a1f3a"><circle cx="-13" cy="-13" r="5"/><circle cx="13" cy="-13" r="5"/><circle r="5"/><circle cx="-13" cy="13" r="5"/><circle cx="13" cy="13" r="5"/></g></g>
-      <g transform="translate(200 138) rotate(10)"><rect x="-24" y="-24" width="48" height="48" rx="10" fill="#9c8cff"/><rect x="-24" y="15" width="48" height="9" rx="4.5" fill="#7a68e6"/><g fill="#fff"><circle cx="-11" cy="-11" r="4.5"/><circle cx="11" cy="11" r="4.5"/><circle r="4.5"/></g></g>
-      <g stroke="#ffcf5a" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="M72 120h-18M76 134h-26M70 148h-14"/></g>
-      <g fill="#ffcf5a"><path d="M250 100l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z"/></g>
-    </svg>`,
-    soon: `<svg class="cov" viewBox="0 0 320 200" role="img" aria-label="빈 카드">
-      <g fill="none" stroke="rgba(220,230,255,.25)" stroke-width="3" stroke-linecap="round"><path d="M160 70v60M130 100h60"/></g>
-    </svg>`
-  };
-  let tdStars = 0;
-  try { const p = JSON.parse(localStorage.getItem('lantern-garden:v1') || 'null'); if (p && p.stars) for (const k in p.stars) tdStars += +p.stars[k] || 0; } catch (e) {}
-  const games = [
-    { id: 'lantern', name: '등불 정원', en: 'Lantern Garden', href: 'tower-defense/index.html',
-      pitch: '밤의 정원에 등불을 심어 그림자들을 막아내는 타워 디펜스', tags: ['타워 디펜스', '맵 5개'], me: tdStars ? '별 ' + tdStars + '개' : '' },
-    { id: 'dice', name: '주사위 던전', en: 'Dice Dungeon', href: onPages ? '/dice-dungeon/' : 'https://claude.ai/artifact/9SJq6NXarBJqLtfrLbjPhA',
-      pitch: '주사위를 굴려 싸우며 던전 아래로 내려가는 로그라이크', tags: ['로그라이크', '주사위'] },
-    { id: 'soon', name: '다음 게임', pitch: '새 게임을 만들고 있어요', tags: [], soon: true }
-  ];
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  document.getElementById('list').innerHTML = games.map(g => g.soon
-    ? `<div class="g soon" aria-disabled="true">${covers.soon}<div class="info"><h2>${esc(g.name)}</h2><p>${esc(g.pitch)}</p><div class="row"><div class="tags"></div><span class="play">준비 중</span></div></div></div>`
-    : `<a class="g" href="${esc(g.href)}">${covers[g.id]}<div class="info"><h2>${esc(g.name)}<small>${esc(g.en)}</small></h2><p>${esc(g.pitch)}</p><div class="row"><div class="tags">${g.tags.map(t => `<span>${esc(t)}</span>`).join('')}${g.me ? `<span class="me">${esc(g.me)}</span>` : ''}</div><span class="play">플레이</span></div></div></a>`
-  ).join('');
-  // ---- today's challenge (same run for everyone on the same date; the game itself works out the rules)
-  const now = new Date(), day = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-  let tdProg = null; try { tdProg = JSON.parse(localStorage.getItem('lantern-garden:v1') || 'null'); } catch (e) {}
-  const rec = tdProg && tdProg.daily && tdProg.daily[day];
-  const opened = !!(tdProg && tdProg.cleared && tdProg.cleared[0]);
-  document.getElementById('today').innerHTML = `<a href="tower-defense/index.html${opened ? '#daily' : ''}"><div><b>오늘의 도전 · ${now.getMonth() + 1}월 ${now.getDate()}일</b><br><span>등불 정원 · ${opened ? (rec ? '오늘 최고 웨이브 ' + (+rec.s || 0) : '오늘은 모두 같은 판이에요') : '첫 지도를 지키면 열려요'}</span></div><span class="go">도전 ›</span></a>`;
+  const FILTER_AT = 6, SEARCH_AT = 10;          // show category chips / search once there are this many games
+  const RECENT_KEY = 'games-box:recent', RECENT_MAX = 6;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
+  const icon = g => `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true">${g.icon || `<rect width="64" height="64" rx="14" fill="${esc(g.color || '#24345a')}" opacity=".5"/><path d="M32 20v24M20 32h24" stroke="rgba(220,230,255,.5)" stroke-width="4" stroke-linecap="round"/>`}</svg>`;
+  const best = g => g.best ? safe(() => g.best(read), '') : '';
+  let games = [], cat = '', query = '';
+
+  function recentIds() { const r = read(RECENT_KEY); return Array.isArray(r) ? r.filter(x => typeof x === 'string') : []; }
+  function remember(id) {
+    const r = [id].concat(recentIds().filter(x => x !== id)).slice(0, RECENT_MAX);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(r)); } catch (e) {}
+  }
+  const card = g => g.soon
+    ? `<div class="g soon" aria-disabled="true">${icon(g)}<b>${esc(g.name)}</b><span class="tg">${esc(g.tag)}</span><span class="me">곧 나와요</span></div>`
+    : `<a class="g" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${esc(g.color || 'transparent')}">${icon(g)}<b>${esc(g.name)}</b><span class="tg">${esc(g.tag)}</span>${(m => m ? `<span class="me">${esc(m)}</span>` : '')(best(g))}</a>`;
+
+  function draw() {
+    const play = games.filter(g => !g.soon), q = query.trim().toLowerCase();
+    const shown = games.filter(g => (!cat || g.cat === cat) && (!q || [g.name, g.en, g.tag, g.cat].join(' ').toLowerCase().includes(q)))
+      .filter(g => !g.soon || (!cat && !q));
+    $('list').innerHTML = shown.map(card).join('');
+    $('none').hidden = shown.length > 0;
+    $('count').textContent = play.length + '개' + (shown.filter(g => !g.soon).length !== play.length ? ' 중 ' + shown.filter(g => !g.soon).length + '개' : '');
+    $('chips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === cat)));
+  }
+  function render(list) {
+    games = (list || []).filter(g => g && g.id && g.name && (g.soon || g.href));
+    const play = games.filter(g => !g.soon);
+    // recently played, with personal bests
+    const byId = {}; play.forEach(g => { byId[g.id] = g; });
+    const rec = recentIds().map(id => byId[id]).filter(Boolean);
+    $('recentBox').hidden = !rec.length;
+    $('recent').innerHTML = rec.map(g => { const m = best(g); return `<a class="rc" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${esc(g.color || 'var(--gold)')}">${icon(g)}<div><b>${esc(g.name)}</b><span class="${m ? 'me' : ''}">${esc(m || g.tag)}</span></div><span class="go">이어서 ›</span></a>`; }).join('');
+    // today's challenge: the first game that offers one
+    const t = play.map(g => g.today ? safe(() => g.today(read), null) : null).find(Boolean), now = new Date();
+    $('today').innerHTML = t ? `<a href="${esc(t.href)}"><div><b>오늘의 도전 · ${now.getMonth() + 1}월 ${now.getDate()}일</b><br><span>${esc(t.text)}</span></div><span class="go">도전 ›</span></a>` : '';
+    // filter and search only once the list is long
+    const cats = [...new Set(play.map(g => g.cat).filter(Boolean))];
+    const showChips = play.length >= FILTER_AT && cats.length > 1, showQ = play.length >= SEARCH_AT;
+    $('chips').hidden = !showChips; $('q').hidden = !showQ; $('tools').hidden = !(showChips || showQ);
+    $('chips').innerHTML = showChips ? [''].concat(cats).map(c => `<button type="button" data-c="${esc(c)}">${esc(c || '전체')}</button>`).join('') : '';
+    if (!showChips) cat = ''; if (!showQ) query = '';
+    draw();
+  }
+  $('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c || ''; draw(); };
+  $('q').oninput = e => { query = e.target.value; draw(); };
+  document.addEventListener('click', e => { const a = e.target.closest('a[data-id]'); if (a) remember(a.dataset.id); }, true);
+  render(window.GAMES);
 
   // ---- backup of every game's saves on this site (all games share one origin)
-  const KEYS = ['lantern-garden:v1', 'lantern-garden:v1:run', 'diceDungeon.v1', 'diceDungeon.run'];
-  const msg = t => { document.getElementById('msg').textContent = t; };
-  document.getElementById('bk').onclick = () => {
+  const keys = () => [RECENT_KEY].concat(...games.map(g => g.keys || []));
+  const day = (d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate())(new Date());
+  const msg = t => { $('msg').textContent = t; };
+  $('bk').onclick = () => {
     const data = {};
-    for (const k of KEYS) { try { const v = localStorage.getItem(k); if (v != null) data[k] = v; } catch (e) {} }
-    if (!Object.keys(data).length) { msg('아직 저장된 기록이 없어요.'); return; }
+    for (const k of keys()) { try { const v = localStorage.getItem(k); if (v != null) data[k] = v; } catch (e) {} }
+    if (!Object.keys(data).some(k => k !== RECENT_KEY)) { msg('아직 저장된 기록이 없어요.'); return; }
     const text = JSON.stringify({ app: 'games-box', format: 1, createdAt: new Date().toISOString(), data }, null, 1);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -161,13 +165,13 @@ footer{max-width:1040px;margin:0 auto;padding:0 20px calc(28px + var(--sb));colo
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     msg('백업 파일을 저장했어요. 다른 기기에서는 "백업에서 되살리기"로 불러오세요.');
   };
-  document.getElementById('rs').onclick = () => document.getElementById('rf').click();
-  document.getElementById('rf').onchange = function () {
+  $('rs').onclick = () => $('rf').click();
+  $('rf').onchange = function () {
     const f = this.files && this.files[0]; this.value = ''; if (!f) return;
     f.text().then(t => {
       let b; try { b = JSON.parse(t); } catch (e) { msg('백업 파일을 읽을 수 없어요.'); return; }
       const data = b && typeof b.data === 'object' ? b.data : null; let n = 0;
-      if (data) for (const k of KEYS) if (typeof data[k] === 'string' && data[k].length < 2e6) { try { localStorage.setItem(k, data[k]); n++; } catch (e) {} }
+      if (data) for (const k of keys()) if (typeof data[k] === 'string' && data[k].length < 2e6) { try { localStorage.setItem(k, data[k]); n++; } catch (e) {} }
       msg(n ? '기록을 되살렸어요.' : '이 파일에는 게임 기록이 없어요.');
       if (n) setTimeout(() => location.reload(), 700);
     });
@@ -175,10 +179,11 @@ footer{max-width:1040px;margin:0 auto;padding:0 20px calc(28px + var(--sb));colo
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-  const sv = document.getElementById('stars');
+  const sv = $('stars');
   let r = 7, rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, s = '';
   for (let i = 0; i < 70; i++) s += `<circle cx="${(rnd() * 100).toFixed(1)}%" cy="${(rnd() * 70).toFixed(1)}%" r="${(rnd() * 1.2 + .3).toFixed(2)}" fill="#fff" opacity="${(rnd() * .5 + .2).toFixed(2)}"/>`;
   sv.innerHTML = s;
+  window.Hub = { render, remember };
 }
 </script>
 </body>

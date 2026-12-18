@@ -1,11 +1,11 @@
 {
   "name": "lantern-garden",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "등불 정원 — original mobile tower defense web game (static, no build needed to serve)",
   "scripts": {
     "build": "node tools/build.js",
-    "test": "node tests/logic.test.js && node tests/longevity.test.js && node tools/check-build.js",
+    "test": "node tests/logic.test.js && node tests/longevity.test.js && node tests/replay.test.js && node tests/hub-list.test.js && node tools/check-build.js",
     "test:ui": "node tests/ui-smoke.js && node tests/hub-offline.js",
     "sim": "node tools/sim.js 30 --endless"
   },

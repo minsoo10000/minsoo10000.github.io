@@ -165,6 +165,9 @@ button:disabled { cursor: default; }
 .dialog textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:inherit;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:8px;resize:vertical;word-break:break-all}
 .dialog textarea:focus-visible,button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
 #btnDaily[disabled]{opacity:.55}
+.combo{color:#ffe7a0;font-weight:700}
+.goals{margin-top:8px;padding:8px 12px;border-radius:12px;background:rgba(255,231,160,.08);border:1px solid rgba(255,231,160,.2);text-align:left}
+.goals p{margin:4px 0;font-size:14px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -190,6 +193,8 @@ button:disabled { cursor: default; }
     <button class="ghost" id="btnContinue" style="display:none">이어하기</button>
     <button class="ghost daily" id="btnDaily">오늘의 도전</button>
     <p class="small" id="dailyInfo" style="margin:-4px 0 0"></p>
+    <button class="ghost daily" id="btnWeekly">이번 주 규칙</button>
+    <p class="small" id="weeklyInfo" style="margin:-4px 0 0"></p>
     <div class="row">
       <button class="ghost" id="btnGuide" style="min-width:0;flex:1">도감</button>
       <button class="ghost" id="btnSettings" style="min-width:0;flex:1">설정</button>
@@ -246,6 +251,7 @@ button:disabled { cursor: default; }
     <button class="big" id="pResume">계속하기</button>
     <div class="toggle"><span>소리</span><button class="sw" id="pSound" aria-label="소리"></button></div>
     <div class="toggle"><span>피해 숫자 보기</span><button class="sw" id="pDmg" aria-label="피해 숫자"></button></div>
+    <div class="toggle"><span>화면 흔들림</span><button class="sw" id="pShake" aria-label="화면 흔들림"></button></div>
     <button class="ghost" id="pRestart">처음부터 다시</button>
     <button class="ghost" id="pQuit">지도 고르기로</button>
   </div></div>
@@ -265,11 +271,12 @@ button:disabled { cursor: default; }
     <h2>설정</h2>
     <div class="toggle"><span>소리</span><button class="sw" id="sSound" aria-label="소리"></button></div>
     <div class="toggle"><span>피해 숫자 보기</span><button class="sw" id="sDmg" aria-label="피해 숫자"></button></div>
+    <div class="toggle"><span>화면 흔들림</span><button class="sw" id="sShake" aria-label="화면 흔들림"></button></div>
     <button class="ghost" id="sBackup">기록 백업 · 가져오기</button>
     <button class="ghost" id="sVerify">친구 기록 확인</button>
     <button class="ghost" id="sReset">진행 기록 지우기</button>
     <button class="big" id="sClose">닫기</button>
-    <p class="small">등불 정원 v1.1.0 · 그림과 소리 모두 코드로 만든 오리지널 게임 · 인터넷 없이도 돼요</p>
+    <p class="small">등불 정원 v1.2.0 · 그림과 소리 모두 코드로 만든 오리지널 게임 · 인터넷 없이도 돼요</p>
   </div></div>
 
   <div class="overlay" id="backupOv"><div class="dialog">
@@ -285,10 +292,11 @@ button:disabled { cursor: default; }
 
   <div class="overlay" id="verifyOv"><div class="dialog">
     <h2>친구 기록 확인</h2>
-    <p class="small" style="margin:0">친구가 보낸 오늘의 도전 기록 코드를 붙여 넣으면, 같은 판을 처음부터 다시 돌려서 점수가 진짜인지 확인해요.</p>
-    <textarea id="vText" rows="4" spellcheck="false" placeholder="LG1-..." aria-label="기록 코드"></textarea>
+    <p class="small" style="margin:0">친구가 보낸 오늘의 도전이나 이번 주 규칙 기록 코드를 붙여 넣으면, 같은 판을 처음부터 다시 돌려서 점수가 진짜인지 확인해요. 확인한 뒤 같은 판으로 도전할 수도 있어요.</p>
+    <textarea id="vText" rows="4" spellcheck="false" placeholder="LG2-..." aria-label="기록 코드"></textarea>
     <button class="big" id="vCheck">확인하기</button>
     <p class="tag" id="vOut" style="margin:0" aria-live="polite"></p>
+    <button class="big" id="vPlay" style="display:none">같은 판으로 도전하기</button>
     <button class="ghost" id="vClose">닫기</button>
   </div></div>
 
@@ -303,6 +311,9 @@ button:disabled { cursor: default; }
 
   var COLS = 9, ROWS = 14;
   var TUNE = { hp: 1, g1: 0.075, g2: 0.003 };
+  // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
+  // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
+  var RULES = 2;
   var DT = 1 / 60;
 
   // ---------------------------------------------------------------- RNG
@@ -383,6 +394,23 @@ button:disabled { cursor: default; }
     }
   };
   var TOWER_ORDER = ['spark', 'mortar', 'frost', 'needle', 'lens', 'hive'];
+
+  // ---------------------------------------------------------------- combos (rules 2+)
+  // Two towers on neighbouring tiles (diagonals count) link up. Each combo changes one or both towers.
+  // fx keys: dmg (x), rate (x faster), range (+tiles), splash (x), income (x), ramp (x faster heat-up),
+  //          chill (shots slow by this much for a moment), brittle (shots make the target take this much more damage)
+  var COMBOS = [
+    { id: 'steam', a: 'spark', b: 'frost', name: '서리 불꽃', color: '#bfe8ff', desc: '불씨 싹의 불씨가 맞은 적을 잠깐 느리게 해요 (20%).', fx: { a: { chill: 0.2 } } },
+    { id: 'icenut', a: 'mortar', b: 'frost', name: '얼음 도토리', color: '#9fd8ff', desc: '도토리 포가 터지는 범위가 25% 넓어져요.', fx: { a: { splash: 1.25 } } },
+    { id: 'focus', a: 'needle', b: 'lens', name: '초점 맞추기', color: '#fff3a0', desc: '저격탑 사거리 +0.6, 렌즈 사거리 +0.3.', fx: { a: { range: 0.6 }, b: { range: 0.3 } } },
+    { id: 'spotter', a: 'mortar', b: 'needle', name: '높은 곳 관측', color: '#ffd9a0', desc: '도토리 포 피해 +20%.', fx: { a: { dmg: 1.2 } } },
+    { id: 'icelens', a: 'frost', b: 'lens', name: '얼음 렌즈', color: '#d6f4ff', desc: '햇살 렌즈가 40% 더 빨리 뜨거워져요.', fx: { b: { ramp: 1.4 } } },
+    { id: 'frostpin', a: 'needle', b: 'frost', name: '서리 바늘', color: '#e0f6ff', desc: '저격탑에 맞은 적이 잠깐 15% 더 아프게 맞아요.', fx: { a: { brit: 0.15 } } },
+    { id: 'escort', a: 'spark', b: 'hive', name: '벌 호위대', color: '#ffe27a', desc: '불씨 싹 공격 속도 +20%.', fx: { a: { rate: 1.2 } } },
+    { id: 'sunhoney', a: 'lens', b: 'hive', name: '햇살 꿀', color: '#ffd84a', desc: '꿀벌집 수입 +30%.', fx: { b: { income: 1.3 } } },
+    { id: 'bonfire', a: 'spark', b: 'spark', name: '모닥불', color: '#ffb347', desc: '불씨 싹끼리 붙어 있으면 서로 피해 +3% (최대 +6%).', fx: { a: { dmg: 1.03 }, b: { dmg: 1.03 } }, cap: { dmg: 1.06 } }
+  ];
+  var COMBO_BY_ID = {}; COMBOS.forEach(function (c) { COMBO_BY_ID[c.id] = c; });
 
   var ENEMIES = {
     blot:   { name: '얼룩이', hp: 32, speed: 1.0, armor: 0, bounty: 4, leak: 1, r: 0.27, gap: 0.8, desc: '평범한 그림자 얼룩' },
@@ -596,6 +624,9 @@ button:disabled { cursor: default; }
   }
 
   function waveGroups(st, n) { // n is 1-based
+    // rules 2: endless, daily and weekly runs open with 3 gentle waves (no armour, healers or splitters),
+    // so no day or week can be lost at wave 1 just by an unlucky draw
+    if (st.endless && st.rules >= 2 && n <= 3) return [{ type: 'blot', count: 6 + 3 * n }, { type: n === 3 ? 'moth' : 'dart', count: 3 + 2 * n }];
     if (st.endless) return endlessWave(st.map, n, st.salt);
     var m = MAPS[st.map];
     return parseWave(m.waves[n - 1]);
@@ -607,7 +638,8 @@ button:disabled { cursor: default; }
     var k = n - 1;
     var mul = TUNE.hp * m.hpMul * (1 + (m.grow || TUNE.g1) * k + TUNE.g2 * k * k);
     if (st.endless) mul = m.hpMul * (1 + 0.09 * k + 0.0045 * k * k);
-    return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1);
+    // rules 2 campaign: +10% HP to balance tower combos (bot win rates stay near rules 1)
+    return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1);
   }
 
   // ---------------------------------------------------------------- state
@@ -617,17 +649,22 @@ button:disabled { cursor: default; }
     mapGeo(mapIdx);
     return {
       v: 1,
+      rules: opts.rules || RULES,
       map: mapIdx,
       endless: !!opts.endless,
       hard: !!opts.hard,
       hpMul: opts.hpMul || 1,
       rng: (opts.seed != null ? opts.seed : 12345) >>> 0,
       time: 0,
-      gold: m.gold + (opts.endless ? 100 : 0) + (opts.goldBonus || 0),
-      lives: opts.lives || m.lives,
-      maxLives: opts.lives || m.lives,
+      gold: m.gold + (opts.endless ? 100 : 0) + (opts.goldBonus || 0) + (opts.mut && opts.mut.gold || 0),
+      lives: opts.lives || (opts.mut && opts.mut.lives) || m.lives,
+      maxLives: opts.lives || (opts.mut && opts.mut.lives) || m.lives,
       salt: opts.salt != null ? opts.salt : null,
       daily: opts.daily || 0,
+      week: opts.week || 0,
+      mut: opts.mut || null,
+      found: [],
+      links: [],
       tick: 0,
       wave: 0,
       rewarded: 0,
@@ -638,7 +675,7 @@ button:disabled { cursor: default; }
       nextId: 1,
       result: null,
       events: [],
-      stats: { kills: 0, leaked: 0, earned: 0, built: 0 },
+      stats: { kills: 0, leaked: 0, earned: 0, built: 0, leakType: {}, leakWave: {} },
       allowed: (opts.towers || m.towers).slice()
     };
   }
@@ -652,6 +689,79 @@ button:disabled { cursor: default; }
   function towerById(st, id) {
     for (var i = 0; i < st.towers.length; i++) if (st.towers[i].id === id) return st.towers[i];
     return null;
+  }
+
+  // tower level stats with combo effects applied (rules 2+); weekly range mutator too
+  function effLv(st, t) {
+    var lv = TOWERS[t.type].levels[t.lvl], fx = t.fx, rm = st.mut && st.mut.range;
+    if (!fx && !rm) return lv;
+    var o = {};
+    for (var k in lv) o[k] = lv[k];
+    if (fx) {
+      if (fx.dmg && o.dmg != null) o.dmg = o.dmg * fx.dmg;
+      if (fx.dmg && o.dpsMax != null) { o.dpsMin *= fx.dmg; o.dpsMax *= fx.dmg; }
+      if (fx.rate && o.rate) o.rate = o.rate / fx.rate;
+      if (fx.range) o.range = o.range + fx.range;
+      if (fx.splash && o.splash) o.splash = o.splash * fx.splash;
+      if (fx.ramp && o.ramp) o.ramp = o.ramp / fx.ramp;
+      if (fx.chill) o.chill = fx.chill;
+      if (fx.brit) o.brit = fx.brit;
+    }
+    if (rm) o.range = o.range * rm;
+    return o;
+  }
+  function neighbours(a, b) { return a !== b && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1; }
+  function combosBetween(ta, tb) {
+    var out = [];
+    for (var i = 0; i < COMBOS.length; i++) {
+      var c = COMBOS[i];
+      if (c.a === ta && c.b === tb) out.push({ c: c, flip: false });
+      else if (c.a === tb && c.b === ta) out.push({ c: c, flip: true });
+    }
+    return out;
+  }
+  function addFx(fx, add, cap, mul) {
+    for (var k in add) {
+      var v = add[k];
+      if (k === 'range' || k === 'chill' || k === 'brit') { v *= mul; fx[k] = k === 'range' ? (fx[k] || 0) + v : Math.max(fx[k] || 0, v); }
+      else { v = 1 + (v - 1) * mul; fx[k] = (fx[k] || 1) * v; if (cap && cap[k]) fx[k] = Math.min(fx[k], 1 + (cap[k] - 1) * mul); }
+    }
+  }
+  // Recompute every tower's combo effects. Called after build/sell; deterministic (towers in build order).
+  function relink(st) {
+    if (!(st.rules >= 2)) return;
+    var T = st.towers, links = [], mul = st.mut && st.mut.combo || 1;
+    for (var i = 0; i < T.length; i++) T[i].fx = null;
+    for (i = 0; i < T.length; i++) {
+      for (var j = i + 1; j < T.length; j++) {
+        var a = T[i], b = T[j];
+        if (!neighbours(a, b)) continue;
+        var cs = combosBetween(a.type, b.type);
+        for (var k = 0; k < cs.length; k++) {
+          var c = cs[k].c, ta = cs[k].flip ? b : a, tb = cs[k].flip ? a : b;
+          if (c.fx.a) { ta.fx = ta.fx || {}; addFx(ta.fx, c.fx.a, c.cap, mul); }
+          if (c.fx.b) { tb.fx = tb.fx || {}; addFx(tb.fx, c.fx.b, c.cap, mul); }
+          links.push([a.id, b.id, c.id]);
+          if (st.found.indexOf(c.id) < 0) { st.found.push(c.id); emit(st, { k: 'combo', id: c.id, x: (a.cx + b.cx) / 2, y: (a.cy + b.cy) / 2 }); }
+        }
+      }
+    }
+    st.links = links;
+  }
+  // combos a new tower of this type would make at (x,y) — for the build panel preview
+  function combosAt(st, type, x, y) {
+    if (!(st.rules >= 2)) return [];
+    var out = [], me = { x: x, y: y };
+    st.towers.forEach(function (t) {
+      if (!neighbours(me, t)) return;
+      combosBetween(type, t.type).forEach(function (r) { if (out.indexOf(r.c.id) < 0) out.push(r.c.id); });
+    });
+    return out;
+  }
+  function towerCombos(st, t) {
+    var out = [];
+    (st.links || []).forEach(function (l) { if ((l[0] === t.id || l[1] === t.id) && out.indexOf(l[2]) < 0) out.push(l[2]); });
+    return out;
   }
 
   function canBuild(st, type, x, y) {
@@ -672,6 +782,7 @@ button:disabled { cursor: default; }
     var t = { id: st.nextId++, type: type, x: x, y: y, cx: x + 0.5, cy: y + 0.5, lvl: 0, spent: cost, cd: 0.2, target: TOWERS[type].target, beam: 0, beamT: 0, aim: -Math.PI / 2, dealt: 0, kills: 0 };
     st.towers.push(t);
     st.stats.built++;
+    relink(st);
     logMove(st, ['b', st.allowed.indexOf(type), x, y]);
     emit(st, { k: 'build', x: t.cx, y: t.cy, type: type });
     return { ok: true, tower: t };
@@ -699,6 +810,7 @@ button:disabled { cursor: default; }
     var v = sellValue(t);
     st.gold += v;
     st.towers.splice(st.towers.indexOf(t), 1);
+    relink(st);
     logMove(st, ['s', id]);
     emit(st, { k: 'sell', x: t.cx, y: t.cy, gold: v });
     return { ok: true, gold: v };
@@ -729,7 +841,7 @@ button:disabled { cursor: default; }
     var income = 0;
     st.towers.forEach(function (t) {
       if (t.type === 'hive') {
-        var inc = TOWERS.hive.levels[t.lvl].income;
+        var inc = Math.round(TOWERS.hive.levels[t.lvl].income * (t.fx && t.fx.income || 1));
         income += inc;
         emit(st, { k: 'coin', x: t.cx, y: t.cy, gold: inc });
       }
@@ -741,7 +853,8 @@ button:disabled { cursor: default; }
     var scale = hpScale(st, n);
     groups.forEach(function (g) {
       var def = ENEMIES[g.type];
-      for (var i = 0; i < g.count; i++) {
+      var cnt = st.mut && st.mut.count ? Math.ceil(g.count * st.mut.count) : g.count;
+      for (var i = 0; i < cnt; i++) {
         st.queue.push({ at: at, type: g.type, path: pathRot % geo.paths.length, scale: scale, wave: n });
         pathRot++;
         at += def.gap * (geo.paths.length > 1 ? 0.75 : 1);
@@ -757,7 +870,7 @@ button:disabled { cursor: default; }
     var geo = mapGeo(st.map);
     var hp = Math.round(def.hp * scale);
     var e = {
-      id: st.nextId++, type: type, hp: hp, maxHp: hp, armor: def.armor, speed: def.speed,
+      id: st.nextId++, type: type, hp: hp, maxHp: hp, armor: def.armor, speed: def.speed * (st.mut && st.mut.speed || 1),
       flying: !!def.flying, path: pathIdx, dist: dist || 0, x: 0, y: 0, slow: 0, slowT: 0, brittleT: 0,
       healCd: def.healCd || 0, summonCd: def.summonCd || 0, flash: 0, scale: scale, wob: rand(st) * 6.28
     };
@@ -810,9 +923,10 @@ button:disabled { cursor: default; }
 
   function kill(st, e, tower) {
     var def = ENEMIES[e.type];
-    st.gold += def.bounty; st.stats.earned += def.bounty; st.stats.kills++;
+    var bounty = st.mut && st.mut.bounty ? Math.round(def.bounty * st.mut.bounty) : def.bounty;
+    st.gold += bounty; st.stats.earned += bounty; st.stats.kills++;
     if (tower) tower.kills++;
-    emit(st, { k: 'kill', x: e.x, y: e.y, type: e.type, gold: def.bounty, r: def.r, boss: !!def.boss });
+    emit(st, { k: 'kill', x: e.x, y: e.y, type: e.type, gold: bounty, r: def.r, boss: !!def.boss });
     if (def.splits) {
       for (var i = 0; i < def.splits; i++) {
         var back = (i - 1) * 0.22;
@@ -850,7 +964,7 @@ button:disabled { cursor: default; }
   }
 
   function updateTower(st, t, dt) {
-    var def = TOWERS[t.type], lv = def.levels[t.lvl];
+    var def = TOWERS[t.type], lv = effLv(st, t);
     t.cd -= dt;
     if (t.type === 'lens') {
       var cur = t.beam ? enemyById(st, t.beam) : null;
@@ -897,7 +1011,10 @@ button:disabled { cursor: default; }
     } else {
       var spd = t.type === 'needle' ? 16 : t.type === 'hive' ? 6 : 10;
       var dmg = lv.dmg;
-      st.shots.push({ k: t.type, x: t.cx, y: t.cy, target: tg.id, spd: spd, dmg: dmg, airMul: lv.airMul || 1, tower: t.id, lx: tg.x, ly: tg.y });
+      var shot = { k: t.type, x: t.cx, y: t.cy, target: tg.id, spd: spd, dmg: dmg, airMul: lv.airMul || 1, tower: t.id, lx: tg.x, ly: tg.y };
+      if (lv.chill) shot.chill = lv.chill;
+      if (lv.brit) shot.brit = lv.brit;
+      st.shots.push(shot);
     }
     emit(st, { k: 'fire', type: t.type, x: t.cx, y: t.cy, lvl: t.lvl });
   }
@@ -932,7 +1049,11 @@ button:disabled { cursor: default; }
       var dx = s.lx - s.x, dy = s.ly - s.y, dist = Math.hypot(dx, dy);
       var step = s.spd * dt;
       if (dist <= step + 0.08) {
-        if (tg && tg.hp > 0) damage(st, tg, s.dmg * (tg.flying ? s.airMul : 1), { tower: tw, kind: s.k });
+        if (tg && tg.hp > 0) {
+          if (s.chill) { var cap = ENEMIES[tg.type].slowCap; var cs = Math.min(s.chill, cap != null ? cap : 1); if (cs > tg.slow || tg.slowT <= 0) tg.slow = Math.max(tg.slow, cs); tg.slowT = Math.max(tg.slowT, 0.8); }
+          if (s.brit) { tg.brittleAmt = tg.brittleT > 0 ? Math.max(tg.brittleAmt || 0, s.brit) : s.brit; tg.brittleT = Math.max(tg.brittleT, 1.5); }
+          damage(st, tg, s.dmg * (tg.flying ? s.airMul : 1), { tower: tw, kind: s.k });
+        }
         else if (!tg || tg.hp <= 0) {
           // retarget a nearby enemy so shots aren't wasted
           var alt = null, ad = 0.7;
@@ -988,6 +1109,7 @@ button:disabled { cursor: default; }
       if (remaining(st, e) <= 0) {
         e.hp = 0; e.leaked = true;
         st.lives -= def.leak; st.stats.leaked += def.leak;
+        if (st.stats.leakType) { st.stats.leakType[e.type] = (st.stats.leakType[e.type] || 0) + def.leak; st.stats.leakWave[st.wave] = (st.stats.leakWave[st.wave] || 0) + def.leak; }
         emit(st, { k: 'leak', x: geo.goal.x, y: geo.goal.y, n: def.leak, boss: !!def.boss });
       }
     }
@@ -1072,52 +1194,119 @@ button:disabled { cursor: default; }
     var mod = DAILY_MODS[Math.floor(rand(st) * DAILY_MODS.length)];
     return { day: day, map: map, towers: towers, mod: mod, seed: hashSeed('daily-seed:' + day) };
   }
-  function dailyGame(day) {
+  function dailyGame(day, rules) {
     var r = dailyRule(day);
-    var st = createGame(r.map, { endless: true, seed: r.seed, salt: 'd' + day, daily: day, towers: r.towers, hpMul: r.mod.hpMul || 1, goldBonus: r.mod.goldBonus || 0, lives: r.mod.lives || 0 });
+    var st = createGame(r.map, { endless: true, seed: r.seed, salt: 'd' + day, daily: day, towers: r.towers, hpMul: r.mod.hpMul || 1, goldBonus: r.mod.goldBonus || 0, lives: r.mod.lives || 0, rules: rules || RULES });
     st.log = [];
     return st;
   }
   // waves fully survived (the wave in progress at a loss does not count)
   function dailyScore(st) { return Math.max(0, st.wave - (st.result === 'lose' || st.enemies.length || st.queue.length ? 1 : 0)); }
 
-  // Share code: LG1-<day>-<score>-<moves>-<check>. Moves are base36 "tick.op.a.b" joined by "_".
+  // ---------------------------------------------------------------- weekly rule
+  // One special rule per week (Monday to Sunday, local calendar), chosen from the week number alone.
+  var WEEK_MODS = [
+    { id: 'gold', name: '황금 그림자', desc: '처치 골드 1.5배, 그림자 체력 +15%', mut: { bounty: 1.5, hp: 1.15 } },
+    { id: 'fog', name: '짙은 안개', desc: '모든 등불 사거리 -15%, 시작 골드 +120', mut: { range: 0.85, gold: 120 } },
+    { id: 'swarm', name: '떼거리 밤', desc: '그림자 수 1.5배, 하나하나는 체력 -35%', mut: { count: 1.5, hp: 0.65 } },
+    { id: 'rush', name: '바쁜 그림자', desc: '그림자 속도 +20%, 시작 골드 +100', mut: { speed: 1.2, gold: 100 } },
+    { id: 'bond', name: '단짝의 밤', desc: '등불 조합 효과 2배', mut: { combo: 2 } },
+    { id: 'glass', name: '유리 등불', desc: '등불 심장 5개, 시작 골드 +250', mut: { lives: 5, gold: 250 } }
+  ];
+  // ISO-style week key YYYYWW (week starts Monday; the year is the year of that week's Thursday)
+  function weekKey(d) {
+    d = d || new Date();
+    var t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var dow = (t.getDay() + 6) % 7; // Monday 0
+    t.setDate(t.getDate() - dow + 3); // Thursday of this week
+    var y = t.getFullYear(), jan4 = new Date(y, 0, 4);
+    var wk = 1 + Math.round(((t - jan4) / 86400000 - 3 + ((jan4.getDay() + 6) % 7)) / 7);
+    return y * 100 + wk;
+  }
+  function validWeekKey(k) { k = +k; var w = k % 100, y = Math.floor(k / 100); return y >= 2000 && y <= 9999 && w >= 1 && w <= 53; }
+  function weeklyRule(week) {
+    var st = { rng: hashSeed('weekly:' + week) };
+    var map = Math.floor(rand(st) * MAPS.length);
+    var mod = WEEK_MODS[Math.floor(rand(st) * WEEK_MODS.length)];
+    return { week: week, map: map, towers: TOWER_ORDER.slice(), mod: mod, seed: hashSeed('weekly-seed:' + week) };
+  }
+  function weeklyGame(week) {
+    var r = weeklyRule(week);
+    var st = createGame(r.map, { endless: true, seed: r.seed, salt: 'w' + week, week: week, towers: r.towers, mut: r.mod.mut, rules: 2 });
+    st.log = [];
+    return st;
+  }
+
+  // ---------------------------------------------------------------- share codes
+  // LG1-<day>-<score>-<moves>-<check>          today's challenge, rules 1 (Dec 2026 launch)
+  // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
+  // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
   var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
+  function runScore(st) { return dailyScore(st); }
   function shareCode(st) {
-    if (!st || !st.daily || !st.log) return '';
+    if (!st || !st.log || !(st.daily || st.week)) return '';
     var moves = st.log.map(function (m) { return m.map(function (x) { return typeof x === 'number' ? x.toString(36) : x; }).join('.'); }).join('_');
-    var body = 'LG1-' + st.daily + '-' + dailyScore(st) + '-' + moves;
+    var body = st.rules >= 2
+      ? 'LG2-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
+      : 'LG1-' + st.daily + '-' + runScore(st) + '-' + moves;
     return body + '-' + hashStr36(body);
   }
   function parseShare(code) {
     code = String(code || '').replace(/\s+/g, '');
-    var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
-    if (!m) return null;
-    if (hashStr36(code.slice(0, code.length - m[4].length - 1)) !== m[4]) return null;
-    if (!validDayKey(m[1])) return null;
-    var moves = m[3] ? m[3].split('_').map(function (t) {
+    var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code), kind = 'd', rules = 1, key, score, mv, chk;
+    if (m) { key = m[1]; score = m[2]; mv = m[3]; chk = m[4]; }
+    else {
+      m = /^LG2-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
+      if (!m) return null;
+      kind = m[1]; key = m[2]; score = m[3]; mv = m[4]; chk = m[5]; rules = 2;
+    }
+    if (hashStr36(code.slice(0, code.length - chk.length - 1)) !== chk) return null;
+    if (kind === 'd' ? (key.length !== 8 || !validDayKey(key)) : (key.length !== 6 || !validWeekKey(key))) return null;
+    var moves = mv ? mv.split('_').map(function (t) {
       var p = t.split('.');
       return [parseInt(p[0], 36), p[1]].concat(p.slice(2).map(function (x) { return parseInt(x, 36); }));
     }) : [];
     for (var i = 0; i < moves.length; i++) {
       if (!(moves[i][0] >= 0) || !OPS[moves[i][1]] || (i && moves[i][0] < moves[i - 1][0])) return null;
     }
-    return { day: +m[1], score: +m[2], moves: moves };
+    return { kind: kind, rules: rules, day: kind === 'd' ? +key : 0, week: kind === 'w' ? +key : 0, score: +score, moves: moves };
   }
-  // Re-simulates the shared run. Returns { ok, score, claimed, day }; ok means the moves really reach the claimed score.
+  // the fresh starting state a code was played from
+  function gameFor(p) {
+    if (p.kind === 'w') return weeklyGame(p.week);
+    return dailyGame(p.day, p.rules);
+  }
+  // Re-simulates the shared run. Returns { ok, score, claimed, day|week, rule }; ok means the moves really reach the claimed score.
   function verifyShare(code, maxSteps) {
     var p = parseShare(code); if (!p) return { ok: false, err: 'code' };
-    var st = dailyGame(p.day), limit = maxSteps || 60 * 60 * 90, i = 0;
+    var st = gameFor(p), limit = maxSteps || 60 * 60 * 90, i = 0;
     st.tick = 0;
     while (!st.result && st.tick < limit) {
       while (i < p.moves.length && p.moves[i][0] <= st.tick) { applyMove(st, p.moves[i]); i++; }
       if (i >= p.moves.length && !st.enemies.length && !st.queue.length) break; // no more moves and nothing on the board
       step(st, DT); st.events.length = 0;
     }
-    var score = dailyScore(st);
-    return { ok: score >= p.score, score: score, claimed: p.score, day: p.day, rule: dailyRule(p.day) };
+    var score = runScore(st);
+    return { ok: score >= p.score, score: score, claimed: p.score, kind: p.kind, rules: p.rules, day: p.day, week: p.week, rule: p.kind === 'w' ? weeklyRule(p.week) : dailyRule(p.day) };
   }
+
+  // ---------------------------------------------------------------- after a run
+  // What went wrong and how close it was, for the result screen.
+  function runReport(st) {
+    var lt = st.stats.leakType || {}, lw = st.stats.leakWave || {}, top = null, worst = 0, worstN = 0;
+    for (var k in lt) if (!top || lt[k] > lt[top]) top = k;
+    for (var w in lw) if (lw[w] > worstN) { worst = +w; worstN = lw[w]; }
+    var boss = null;
+    st.enemies.forEach(function (e) { if (ENEMIES[e.type].boss && (!boss || e.hp / e.maxHp < boss.frac)) boss = { type: e.type, frac: e.hp / e.maxHp }; });
+    var tw = totalWaves(st);
+    return {
+      wave: st.wave, total: tw, left: st.endless ? 0 : Math.max(0, tw - st.wave + (st.result === 'lose' ? 1 : 0)),
+      topLeak: top, topLeakN: top ? lt[top] : 0, worstWave: worst, worstWaveN: worstN,
+      lostLives: st.maxLives - st.lives, boss: boss, combos: (st.found || []).slice()
+    };
+  }
+
   function applyMove(st, m) {
     var op = m[1];
     if (op === 'b') return build(st, st.allowed[m[2]], m[3], m[4]);
@@ -1136,8 +1325,15 @@ button:disabled { cursor: default; }
     if (st.salt === undefined) st.salt = null;   // saves made before the daily challenge existed
     if (!st.daily) st.daily = 0;
     if (!st.tick) st.tick = 0;
+    if (!st.rules) st.rules = 1;               // runs saved before combos keep the launch rules
+    if (!st.week) st.week = 0;
+    if (st.mut === undefined) st.mut = null;
+    if (!st.found) st.found = [];
+    if (!st.links) st.links = [];
+    if (!st.stats.leakType) { st.stats.leakType = {}; st.stats.leakWave = {}; }
     st.events = [];
     mapGeo(st.map);
+    if (st.rules >= 2) { var ev = st.events; relink(st); st.events = []; void ev; }
     return st;
   }
 
@@ -1151,7 +1347,9 @@ button:disabled { cursor: default; }
     towerAt: towerAt, towerById: towerById, serialize: serialize, deserialize: deserialize,
     parseWave: parseWave, endlessWave: endlessWave, hpScale: hpScale,
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
-    shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, applyMove: applyMove, TARGETS: TGT, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
+    shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, applyMove: applyMove, TARGETS: TGT,
+    RULES: RULES, COMBOS: COMBOS, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
+    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LG = api;
@@ -1168,24 +1366,33 @@ button:disabled { cursor: default; }
 (function (root) {
   'use strict';
   var KEY = 'lantern-garden:v1', RUN_KEY = 'lantern-garden:v1:run';
-  var SCHEMA = 2;
+  var SCHEMA = 3;
   var APP = 'lantern-garden';
   var BACKUP_FORMAT = 1;
 
   function defaults() {
-    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, sound: false, dmg: true, tutorial: false };
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false };
   }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
   var MIGRATIONS = {
     // v1 (Dec 2026 launch): no schema field. v2 adds today's-challenge records: daily[YYYYMMDD] = { s: score, c: share code }.
-    1: function (d) { if (!d.daily || typeof d.daily !== 'object') d.daily = {}; return d; }
+    1: function (d) { if (!d.daily || typeof d.daily !== 'object') d.daily = {}; return d; },
+    // v3 adds weekly-rule records weekly[YYYYWW] = { s, c }, the combo codex codex[id] = YYYYMMDD first found, and the screen-shake setting.
+    2: function (d) {
+      if (!isObj(d.weekly)) d.weekly = {};
+      if (!isObj(d.codex)) d.codex = {};
+      if (typeof d.shake !== 'boolean') d.shake = true;
+      return d;
+    }
   };
 
   // keep the newest N daily records so the save never grows without limit
   function trimDaily(d, keep) {
     var ks = Object.keys(d.daily || {}).sort();
     while (ks.length > (keep || 120)) delete d.daily[ks.shift()];
+    ks = Object.keys(d.weekly || {}).sort();
+    while (ks.length > 104) delete d.weekly[ks.shift()];
     return d;
   }
 
@@ -1273,7 +1480,10 @@ button:disabled { cursor: default; }
     fire_hive: function () { tone(420, 380, 0.05, 'sawtooth', 0.02); },
     fire_frost: function () { tone(1400, 2200, 0.15, 'sine', 0.04); },
     boom: function () { noise(0.25, 500, 0.25); tone(90, 40, 0.25, 'sine', 0.3); },
-    kill: function () { tone(520, 260, 0.09, 'square', 0.05); },
+    // kills close together climb in pitch (n = kills in a row), capped so it never gets shrill
+    kill: function (n) { var f = 520 * Math.pow(1.06, Math.min(12, n || 0)); tone(f, f * 0.5, 0.09, 'square', 0.05); if (n >= 5 && n % 5 === 0) tone(f * 2, f * 2.2, 0.12, 'triangle', 0.06, 0.03); },
+    combo: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, f * 1.01, 0.16, 'triangle', 0.12, i * 0.07); }); tone(2349, 2637, 0.3, 'sine', 0.05, 0.28); },
+    crit: function () { tone(1600, 700, 0.07, 'square', 0.05); noise(0.05, 3000, 0.05); },
     bossdie: function () { noise(0.8, 300, 0.4); tone(200, 40, 0.8, 'sawtooth', 0.15); },
     leak: function () { tone(220, 110, 0.3, 'sawtooth', 0.15); tone(160, 80, 0.35, 'square', 0.08, 0.05); },
     build: function () { tone(500, 800, 0.08, 'triangle', 0.15); tone(800, 1100, 0.1, 'triangle', 0.12, 0.06); },
@@ -1286,7 +1496,7 @@ button:disabled { cursor: default; }
     lose: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, f * 0.98, 0.3, 'triangle', 0.14, i * 0.18); }); },
     tap: function () { tone(700, 700, 0.03, 'sine', 0.05); }
   };
-  var GAP = { fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
+  var GAP = { crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
   var Audio = {
     get on() { return on; },
     set: function (v) {
@@ -1294,13 +1504,13 @@ button:disabled { cursor: default; }
       if (on && init() && ac.state === 'suspended') ac.resume();
       return on;
     },
-    play: function (name) {
+    play: function (name, arg) {
       if (!on || !ac || !SFX[name]) return;
       if (ac.state === 'suspended') { ac.resume(); return; }
       var now = ac.currentTime;
       if (GAP[name] && last[name] && now - last[name] < GAP[name]) return;
       last[name] = now;
-      try { SFX[name](); } catch (e) { /* ignore */ }
+      try { SFX[name](arg); } catch (e) { /* ignore */ }
     },
     suspend: function () { if (ac && ac.state === 'running') ac.suspend(); },
     resume: function () { if (ac && on && ac.state === 'suspended') ac.resume(); }
@@ -1669,7 +1879,7 @@ button:disabled { cursor: default; }
   // ------------------------------------------------------------ renderer
   function create(canvas) {
     var ctx = canvas.getContext('2d');
-    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', fx: [], rings: [], texts: [], shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true };
+    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', fx: [], rings: [], texts: [], shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true, shakeMul: 1, hold: 0, streak: 0, lastKill: -9, white: 0 };
     var R = srand(4242);
     for (var i = 0; i < 16; i++) self.flies.push({ x: R() * LG.COLS, y: R() * LG.ROWS, p: R() * 10, s: 0.2 + R() * 0.3 });
 
@@ -1688,7 +1898,8 @@ button:disabled { cursor: default; }
       self.bg = c; self.bgKey = key;
     }
 
-    self.reset = function () { self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; };
+    self.reset = function () { self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
+    function shake(n) { self.shake = Math.max(self.shake, n * self.shakeMul); }
 
     function text(x, y, s, color, size, vy) {
       if (self.texts.length > 70) self.texts.shift();
@@ -1710,25 +1921,29 @@ button:disabled { cursor: default; }
           case 'hit':
             var col = e.kind === 'spark' ? '#ffb347' : e.kind === 'needle' ? '#fff7c0' : e.kind === 'beam' ? '#ffe066' : e.kind === 'hive' ? '#ffd84a' : e.kind === 'boom' ? '#ffcf8a' : '#ffffff';
             if (e.kind !== 'boom') burst(e.x, e.y, 3, col, 1.6, 0.045, 0.3);
+            if (e.dmg >= 60 && e.kind !== 'beam') { ring(e.x, e.y, 0.55, '#ffffff', 0.18, 0.09); shake(1.5); sound && sound('crit'); }
             if (self.showDamage && e.dmg >= 1) text(e.x + (Math.random() - 0.5) * 0.3, e.y - 0.3, String(Math.round(e.dmg)), e.dmg >= 60 ? '#ffd27a' : '#ffffff', e.dmg >= 60 ? 0.38 : 0.28);
             break;
           case 'kill':
             burst(e.x, e.y, e.boss ? 40 : 10, '#3a2050', e.boss ? 3.5 : 2.2, e.boss ? 0.12 : 0.07, 0.6);
             burst(e.x, e.y, e.boss ? 16 : 5, EYE[e.type], 2.5, 0.04, 0.5);
             text(e.x, e.y - 0.2, '+' + e.gold, '#ffcf5a', 0.3, -0.7);
-            if (e.boss) { self.shake = Math.max(self.shake, 10); ring(e.x, e.y, 2.5, '#c9a2ff', 0.8, 0.12); }
-            sound && sound(e.boss ? 'bossdie' : 'kill');
+            ring(e.x, e.y, (e.r || 0.25) * 1.6, 'rgba(255,255,255,0.8)', 0.22, 0.05);
+            self.streak = self.time - self.lastKill < 0.6 ? self.streak + 1 : 0; self.lastKill = self.time;
+            if (self.streak >= 4 && self.streak % 4 === 0) text(e.x, e.y - 0.6, self.streak + '연속!', '#ffe7a0', 0.36, -0.9);
+            if (e.boss) { shake(10); ring(e.x, e.y, 2.5, '#c9a2ff', 0.8, 0.12); self.hold = Math.max(self.hold, 0.12); self.white = 0.25; }
+            if (e.boss) { sound && sound('bossdie'); } else { sound && sound('kill', self.streak); }
             break;
           case 'boom':
             ring(e.x, e.y, e.r, '#ffb35a', 0.35, 0.1);
             burst(e.x, e.y, 12, '#c98b4f', 2.5, 0.06, 0.45);
             burst(e.x, e.y, 6, '#ffe2a0', 3, 0.04, 0.3);
-            self.shake = Math.max(self.shake, 2.5);
+            shake(e.n >= 3 ? 4 : 2.5);
             sound && sound('boom');
             break;
           case 'pulse': ring(e.x, e.y, e.r, '#8fd8ff', 0.5, 0.05); burst(e.x, e.y, 5, '#e6f8ff', 1.2, 0.035, 0.5); break;
           case 'leak':
-            self.shake = Math.max(self.shake, e.boss ? 14 : 6); self.flash = 0.35; self.lampHurt = 0.8;
+            shake(e.boss ? 14 : 6); self.flash = 0.35; self.lampHurt = 0.8; if (e.boss) self.hold = Math.max(self.hold, 0.1);
             burst(e.x, e.y - 0.3, 14, '#ff6b6b', 2.5, 0.06, 0.5);
             text(e.x, e.y - 0.8, '-' + e.n, '#ff6b6b', 0.4, -0.6);
             sound && sound('leak');
@@ -1740,6 +1955,14 @@ button:disabled { cursor: default; }
           case 'heal': ring(e.x, e.y, e.r, '#8be08b', 0.5, 0.04); break;
           case 'summon': ring(e.x, e.y, 1.0, '#c9a2ff', 0.5, 0.08); burst(e.x, e.y, 10, '#8a3cff', 2, 0.06, 0.5); break;
           case 'fire': sound && sound('fire_' + e.type); break;
+          case 'combo':
+            var cc = LG.COMBO_BY_ID[e.id], ccol = cc ? cc.color : '#ffffff';
+            ring(e.x, e.y, 1.6, ccol, 0.9, 0.1); ring(e.x, e.y, 0.9, '#ffffff', 0.5, 0.06);
+            burst(e.x, e.y, 26, ccol, 3, 0.06, 0.8);
+            text(e.x, e.y - 0.7, cc ? cc.name : '조합!', ccol, 0.42, -0.6);
+            self.hold = Math.max(self.hold, 0.08); shake(3);
+            sound && sound('combo');
+            break;
         }
       }
     };
@@ -1797,6 +2020,18 @@ button:disabled { cursor: default; }
         var on = 0.5 + 0.5 * Math.sin(time * 2 + f.p * 3);
         drawGlow(ctx, '#d4ff7a', fx, fy, T * 0.18, on * 0.8);
       });
+      // combo links between neighbouring towers
+      if (st.links && st.links.length) {
+        st.links.forEach(function (l, li) {
+          var a = LG.towerById(st, l[0]), b = LG.towerById(st, l[1]), c = LG.COMBO_BY_ID[l[2]];
+          if (!a || !b || !c) return;
+          var pulse = 0.35 + 0.25 * Math.sin(time * 4 + li);
+          ctx.strokeStyle = hexA(c.color, pulse); ctx.lineWidth = T * 0.07; ctx.lineCap = 'round';
+          ctx.setLineDash([T * 0.08, T * 0.12]); ctx.lineDashOffset = -time * T * 0.5;
+          ctx.beginPath(); ctx.moveTo(a.cx * T, (a.cy + 0.25) * T); ctx.lineTo(b.cx * T, (b.cy + 0.25) * T); ctx.stroke();
+          ctx.setLineDash([]);
+        });
+      }
       ctx.globalCompositeOperation = 'source-over';
 
       // sorted entities: towers + ground enemies + lamp
@@ -1910,6 +2145,21 @@ button:disabled { cursor: default; }
         ctx.fillStyle = 'rgba(255,40,40,' + self.flash * 0.5 + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20);
         self.flash = Math.max(0, self.flash - dt);
       }
+      if (self.white > 0) {
+        ctx.fillStyle = 'rgba(255,255,255,' + self.white * 0.6 + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20);
+        self.white = Math.max(0, self.white - dt * 1.5);
+      }
+      // boss health bar
+      var boss = null;
+      st.enemies.forEach(function (e) { if (LG.ENEMIES[e.type].boss && (!boss || e.maxHp > boss.maxHp)) boss = e; });
+      if (boss) {
+        var bw = LG.COLS * T * 0.7, bx = (LG.COLS * T - bw) / 2, by = T * 0.22, bh = Math.max(6, T * 0.2);
+        ctx.fillStyle = 'rgba(0,0,0,0.55)'; rrect(ctx, bx - 3, by - 3, bw + 6, bh + 6, bh); ctx.fill();
+        ctx.fillStyle = '#c9a2ff'; rrect(ctx, bx, by, Math.max(bh, bw * boss.hp / boss.maxHp), bh, bh / 2); ctx.fill();
+        ctx.font = '800 ' + Math.round(T * 0.26) + 'px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
+        ctx.fillText(LG.ENEMIES[boss.type].name + ' ' + Math.ceil(boss.hp / boss.maxHp * 100) + '%', LG.COLS * T / 2, by + bh + 4);
+      }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     };
     return self;
@@ -1960,7 +2210,12 @@ button:disabled { cursor: default; }
   function lsSet(k, v) { try { root.localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
   function lsDel(k) { try { root.localStorage.removeItem(k); } catch (e) { /* */ } }
   var prog = loadProg();
-  function loadProg() { return LGS.migrate(lsGet(KEY)); }
+  function loadProg() {
+    var raw = lsGet(KEY), d = LGS.migrate(raw);
+    // screen shake starts off for people who asked their device for less motion
+    if (!/"shake"/.test(raw || '')) { try { if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) d.shake = false; } catch (e) { /* */ } }
+    return d;
+  }
   var persistAsked = false;
   function saveProg() {
     lsSet(KEY, JSON.stringify(LGS.trimDaily(prog)));
@@ -1985,12 +2240,14 @@ button:disabled { cursor: default; }
     if (id === 'title') drawTitle();
   }
   function bump(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
-  function sfx(n) { SND.play(n); }
+  function sfx(n, a) { SND.play(n, a); }
   function setSoundIcons() {
     $('bSound').innerHTML = '<svg><use href="#i-snd-' + (prog.sound ? 'on' : 'off') + '"/></svg>';
     $('pSound').classList.toggle('on', prog.sound); $('sSound').classList.toggle('on', prog.sound);
     $('pDmg').classList.toggle('on', prog.dmg); $('sDmg').classList.toggle('on', prog.dmg);
+    $('pShake').classList.toggle('on', prog.shake); $('sShake').classList.toggle('on', prog.shake);
   }
+  function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
   function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); }
   function toggleDmg() { prog.dmg = !prog.dmg; saveProg(); setSoundIcons(); if (G.r) G.r.showDamage = prog.dmg; }
   function el(tag, cls, html) { var e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -2022,9 +2279,10 @@ button:disabled { cursor: default; }
     LGR.drawEnemy(g, 'moth', w * 0.93, h * 0.25, T, 0.3, { dx: -1, dy: 0.3, wob: 0.3 });
     var run = lsGet(RUN_KEY), st = run && LG.deserialize(run);
     var b = $('btnContinue');
-    if (st && !st.result) { b.style.display = ''; b.textContent = '이어하기 · ' + (st.daily ? '오늘의 도전' : LG.MAPS[st.map].name + (st.endless ? ' 무한' : '')) + ' 웨이브 ' + st.wave; }
+    if (st && !st.result) { b.style.display = ''; b.textContent = '이어하기 · ' + (st.daily ? '오늘의 도전' : st.week ? '이번 주 규칙' : LG.MAPS[st.map].name + (st.endless ? ' 무한' : '')) + ' 웨이브 ' + st.wave; }
     else b.style.display = 'none';
     drawDaily();
+    drawWeekly();
   }
 
   // ------------------------------------------------------------ today's challenge
@@ -2040,19 +2298,38 @@ button:disabled { cursor: default; }
   function startDaily() {
     var day = LG.dayKey();
     var run = LG.deserialize(lsGet(RUN_KEY) || 'null');
-    if (run && run.daily === day && !run.result) { startGame(run.map, {}, run); return; }
+    if (run && run.daily === day && !run.rival && !run.result) { startGame(run.map, {}, run); return; }
     startGame(0, { daily: day });
   }
-  function recordDaily(st) {
-    var sc = LG.dailyScore(st), rec = prog.daily[st.daily], code = LG.shareCode(st);
+  function weekLabel(wk) { return Math.floor(wk / 100) + '년 ' + wk % 100 + '주차'; }
+  function drawWeekly() {
+    var wk = LG.weekKey(), r = LG.weeklyRule(wk), rec = prog.weekly[wk];
+    var b = $('btnWeekly'), info = $('weeklyInfo');
+    if (!prog.cleared[0]) { b.disabled = true; b.textContent = '이번 주 규칙'; info.textContent = ''; return; }
+    b.disabled = false;
+    b.textContent = '이번 주 규칙 · ' + r.mod.name;
+    info.textContent = LG.MAPS[r.map].name + ' · ' + r.mod.desc + ' · ' + (rec ? '이번 주 최고 웨이브 ' + rec.s : '아직 기록 없음');
+  }
+  function startWeekly() {
+    var wk = LG.weekKey();
+    var run = LG.deserialize(lsGet(RUN_KEY) || 'null');
+    if (run && run.week === wk && !run.rival && !run.result) { startGame(run.map, {}, run); return; }
+    startGame(0, { week: wk });
+  }
+  // records for today's challenge and the weekly rule (both re-playable from a code)
+  function recordRun(st) {
+    var sc = LG.runScore(st), book = st.week ? prog.weekly : prog.daily, key = st.week || st.daily, rec = book[key], code = LG.shareCode(st);
     var isNew = !rec || sc > rec.s;
-    if (isNew) { prog.daily[st.daily] = { s: sc, c: code }; saveProg(); }
+    if (isNew) { book[key] = { s: sc, c: code }; saveProg(); }
     return { score: sc, best: isNew ? sc : rec.s, isNew: isNew, code: code };
   }
+  function runTitle(st) {
+    if (st.week) { var w = LG.weeklyRule(st.week); return '이번 주 규칙 ' + weekLabel(st.week) + '\n' + LG.MAPS[w.map].name + ' · ' + w.mod.name; }
+    var r = LG.dailyRule(st.daily); return '오늘의 도전 ' + dayLabel(st.daily) + '\n' + LG.MAPS[r.map].name + ' · ' + r.mod.name;
+  }
   function shareText(st, sc, code) {
-    var r = LG.dailyRule(st.daily);
     var url = root.location.href.split('#')[0] + '#v=' + code;
-    return '🏮 등불 정원 오늘의 도전 ' + dayLabel(st.daily) + '\n' + LG.MAPS[r.map].name + ' · ' + r.mod.name + '\n웨이브 ' + sc + '까지 버텼어요\n' + url;
+    return '🏮 등불 정원 ' + runTitle(st) + '\n웨이브 ' + sc + '까지 버텼어요. 같은 판으로 이겨 볼래요?\n' + url;
   }
   function copyText(t, okMsg) {
     function fallback() { var ta = $('bText'); ta.value = t; ta.select(); try { doc.execCommand('copy'); toast(okMsg); } catch (e) { toast('복사가 안 돼요. 직접 복사해 주세요'); } }
@@ -2086,18 +2363,27 @@ button:disabled { cursor: default; }
 
   // ------------------------------------------------------------ verify a friend's code
   function verifyCode(text) {
-    var m = /LG1-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
-    var out = $('vOut');
+    var m = /LG[12]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
+    var out = $('vOut'), go = $('vPlay');
+    go.style.display = 'none'; G.challenge = null;
     if (!m) { out.textContent = '기록 코드를 찾지 못했어요.'; return; }
     out.textContent = '같은 판을 다시 돌려 보는 중…';
     setTimeout(function () {
       var v = LG.verifyShare(m[0]);
       if (v.err) { out.textContent = '코드가 깨졌거나 잘못됐어요.'; return; }
-      var head = dayLabel(v.day) + ' 도전 · ' + LG.MAPS[v.rule.map].name + ' · ' + v.rule.mod.name;
-      var mine = prog.daily[v.day];
+      var head = (v.kind === 'w' ? weekLabel(v.week) + ' 규칙 · ' + v.rule.mod.name : dayLabel(v.day) + ' 도전 · ' + v.rule.mod.name) + ' · ' + LG.MAPS[v.rule.map].name;
+      var mine = v.kind === 'w' ? prog.weekly[v.week] : prog.daily[v.day];
       out.innerHTML = head + '<br>' + (v.ok ? '✅ 진짜 기록이에요: <b>웨이브 ' + v.claimed + '</b>' : '❌ 다시 돌려 보니 웨이브 ' + v.score + '까지만 가요 (주장: ' + v.claimed + ')') +
         (mine ? '<br>내 기록: 웨이브 ' + mine.s : '');
+      // the same run can be played again: friend's verified score becomes the target
+      G.challenge = { kind: v.kind, rules: v.rules, day: v.day, week: v.week, score: v.ok ? v.claimed : v.score };
+      go.textContent = '같은 판으로 도전하기 · 목표 웨이브 ' + (G.challenge.score + 1);
+      go.style.display = '';
     }, 30);
+  }
+  function startChallenge(c) {
+    $('verifyOv').classList.remove('on');
+    startGame(0, { daily: c.kind === 'd' ? c.day : 0, week: c.kind === 'w' ? c.week : 0, rules: c.rules, rival: { s: c.score } });
   }
 
   // ------------------------------------------------------------ maps
@@ -2154,6 +2440,17 @@ button:disabled { cursor: default; }
       it.appendChild(el('div', null, '<b>' + d.name + '</b> · 체력 ' + d.hp + (d.armor ? ' · 갑옷 ' + d.armor : '') + '<br>' + d.desc));
       list.appendChild(it);
     });
+    var nf = LG.COMBOS.filter(function (c) { return prog.codex[c.id]; }).length;
+    list.appendChild(el('div', 'gsec', '등불 조합 ' + nf + ' / ' + LG.COMBOS.length));
+    list.appendChild(el('div', 'gitem', '<div class="small">두 등불을 바로 옆 칸(대각선 포함)에 세우면 이어져요. 처음 찾은 조합은 여기에 기록돼요.</div>'));
+    LG.COMBOS.forEach(function (c) {
+      var got = !!prog.codex[c.id];
+      var it = el('div', 'gitem' + (got ? '' : ' lock'));
+      it.appendChild(icon('tower', c.a, 34, 1));
+      it.appendChild(icon('tower', got ? c.b : c.a === c.b ? c.b : c.a, 34, 1));
+      it.appendChild(el('div', null, got ? '<b>' + c.name + '</b> · ' + LG.TOWERS[c.a].name + ' + ' + LG.TOWERS[c.b].name + '<br>' + c.desc : '<b>???</b> · ' + LG.TOWERS[c.a].name + ' 옆에 어떤 등불을 두면…?'));
+      list.appendChild(it);
+    });
     list.appendChild(el('div', 'gsec', '도움말'));
     list.appendChild(el('div', 'gitem', '<div>빈 칸을 눌러 등불을 세우고, 등불을 눌러 강화하거나 팔 수 있어요. 앞 웨이브가 다 나온 뒤 다음 웨이브를 일찍 부르면 보너스 골드를 받아요. 갑옷은 한 번 맞을 때마다 피해를 그만큼 줄여요. 햇살 렌즈는 갑옷을 무시해요.</div>'));
   }
@@ -2163,12 +2460,13 @@ button:disabled { cursor: default; }
 
   function startGame(mapIdx, opts, restored) {
     var m = LG.MAPS[mapIdx];
-    var st = restored || (opts.daily ? LG.dailyGame(opts.daily) : LG.createGame(mapIdx, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, endless: !!opts.endless, towers: opts.endless ? unlockedTowers() : m.towers }));
+    var st = restored || (opts.week ? LG.weeklyGame(opts.week) : opts.daily ? LG.dailyGame(opts.daily, opts.rules) : LG.createGame(mapIdx, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, endless: !!opts.endless, towers: opts.endless ? unlockedTowers() : m.towers }));
+    if (!restored && opts.rival) st.rival = opts.rival;
     mapIdx = st.map; m = LG.MAPS[mapIdx];
     G.st = st; G.opts = { endless: st.endless };
     G.speed = 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0; G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1;
     if (!G.r) { G.r = LGR.create($('board')); }
-    G.r.reset(); G.r.showDamage = prog.dmg;
+    G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
     $('bSpeed').textContent = '1×';
     $('pauseOv').classList.remove('on'); $('endOv').classList.remove('on');
     setMode('wave');
@@ -2206,7 +2504,8 @@ button:disabled { cursor: default; }
     if (!$('game').classList.contains('on') || !G.st) { G.last = ts; return; }
     var dt = G.last ? Math.min(0.1, (ts - G.last) / 1000) : 0.016; G.last = ts;
     var st = G.st;
-    if (!G.paused && !st.result) {
+    if (G.r.hold > 0 && !G.paused) { G.r.hold -= dt; G.acc = 0; }
+    else if (!G.paused && !st.result) {
       G.acc += dt * G.speed;
       var n = 0;
       while (G.acc >= LG.DT && n < 4 * G.speed + 2) { LG.step(st, LG.DT); G.acc -= LG.DT; n++; }
@@ -2214,7 +2513,7 @@ button:disabled { cursor: default; }
     }
     handleEvents(st.events);
     st.events.length = 0;
-    if (st.result && !G.endTimer) { var me = st; G.endTimer = setTimeout(function () { if (G.st === me) endGame(); }, 900); }
+    if (st.result && !G.endTimer) { var me = st; G.endTimer = setTimeout(function () { if (G.st === me) endGame(); }, 700); }
     G.r.draw(st, uiState(), G.paused ? 0 : dt * Math.min(G.speed, 2));
     hud();
   }
@@ -2223,11 +2522,11 @@ button:disabled { cursor: default; }
     var s = null, ghost = null;
     if (G.mode === 'build' && G.sel) {
       var def = LG.TOWERS[G.bType];
-      s = { x: G.sel.x, y: G.sel.y, range: def ? def.levels[0].range : 0 };
+      s = { x: G.sel.x, y: G.sel.y, range: def ? LG.effLv(G.st, { type: G.bType, lvl: 0 }).range : 0 };
       if (def) ghost = { type: G.bType, x: G.sel.x, y: G.sel.y };
     } else if (G.mode === 'tower') {
       var t = LG.towerById(G.st, G.tId);
-      if (t) s = { x: t.x, y: t.y, range: LG.TOWERS[t.type].levels[t.lvl].range };
+      if (t) s = { x: t.x, y: t.y, range: LG.effLv(G.st, t).range };
     }
     var hint = null;
     if (G.tut === 0) hint = { x: 4, y: 5 };
@@ -2236,11 +2535,11 @@ button:disabled { cursor: default; }
 
   function handleEvents(evs) {
     if (!evs.length) return;
-    G.r.events(evs, function (n) { sfx(n); });
+    G.r.events(evs, function (n, a) { sfx(n, a); });
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i];
       if (e.k === 'wave') {
-        banner('웨이브 ' + e.n, e.boss ? '큰 그림자가 다가와요!' : (G.st.daily ? '오늘의 도전' : G.st.endless ? '무한 모드' : LG.MAPS[G.st.map].name));
+        banner('웨이브 ' + e.n, e.boss ? '큰 그림자가 다가와요!' : (G.st.rival && G.st.wave === G.st.rival.s + 1 ? '친구 기록을 넘는 웨이브!' : G.st.daily ? '오늘의 도전' : G.st.week ? '이번 주 규칙' : G.st.endless ? '무한 모드' : LG.MAPS[G.st.map].name));
         sfx(e.boss ? 'boss' : 'wave');
         G.dirty = true;
       } else if (e.k === 'clear') {
@@ -2252,6 +2551,15 @@ button:disabled { cursor: default; }
       } else if (e.k === 'leak') {
         bump($('hLives'), 'hurt');
         if (navigator.vibrate) try { navigator.vibrate(40); } catch (x) { /* */ }
+      } else if (e.k === 'combo') {
+        var c = LG.COMBO_BY_ID[e.id];
+        if (c && !prog.codex[c.id]) {
+          prog.codex[c.id] = LG.dayKey(); saveProg();
+          var nf = Object.keys(prog.codex).filter(function (k) { return LG.COMBO_BY_ID[k]; }).length;
+          banner('새 조합 발견!', c.name + ' · 도감 ' + nf + '/' + LG.COMBOS.length);
+          toastLater(c.name + ': ' + c.desc);
+        } else if (c) toast('조합: ' + c.name);
+        G.dirty = true;
       } else if (e.k === 'early') {
         toast('일찍 불러서 +' + e.gold + ' 골드');
       }
@@ -2374,7 +2682,9 @@ button:disabled { cursor: default; }
       c.classList.toggle('sel', c.dataset.t === t);
       c.classList.toggle('poor', st.gold < cost);
     });
-    $('bpDesc').innerHTML = '<b>' + d.name + '</b> · ' + d.role + '<br>' + statText(t, 0) + '<br>' + d.desc;
+    var cb = G.sel ? LG.combosAt(st, t, G.sel.x, G.sel.y) : [];
+    var cbHtml = cb.length ? '<br><span class="combo">✨ ' + cb.map(function (id) { return prog.codex[id] ? '조합 ' + LG.COMBO_BY_ID[id].name : '새 조합이 생길 것 같아요!'; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(' · ') + '</span>' : '';
+    $('bpDesc').innerHTML = '<b>' + d.name + '</b> · ' + d.role + '<br>' + statText(t, 0) + '<br>' + d.desc + cbHtml;
     var cost = d.levels[0].cost, b = $('bpBuild');
     b.disabled = st.gold < cost;
     b.textContent = st.gold < cost ? '골드 부족 · ' + cost : '설치 · ' + cost;
@@ -2397,7 +2707,9 @@ button:disabled { cursor: default; }
     $('tpName').textContent = d.name;
     $('tpPips').textContent = '★'.repeat(t.lvl + 1) + '☆'.repeat(L - 1 - t.lvl);
     var nxt = t.lvl + 1 < L ? t.lvl + 1 : null;
-    $('tpStats').innerHTML = statText(t.type, t.lvl, nxt) + ' · 처치 <b>' + t.kills + '</b> · 누적 피해 <b>' + fmt(t.dealt) + '</b>';
+    var tc = LG.towerCombos(st, t);
+    $('tpStats').innerHTML = statText(t.type, t.lvl, nxt) + ' · 처치 <b>' + t.kills + '</b> · 누적 피해 <b>' + fmt(t.dealt) + '</b>' +
+      (tc.length ? '<br><span class="combo">✨ ' + tc.map(function (id) { return LG.COMBO_BY_ID[id].name; }).join(' · ') + '</span>' : '');
     var seg = $('tpSeg');
     var modes = t.type === 'frost' ? [] : [['first', '앞'], ['strong', '강한'], ['close', '가까운']];
     var key = t.id + ':' + t.target;
@@ -2454,30 +2766,73 @@ button:disabled { cursor: default; }
   function endTut() { G.tut = -1; prog.tutorial = true; saveProg(); showTip(); }
 
   // ------------------------------------------------------------ end
+  // what to say about a loss: where it broke and one concrete thing to try
+  var LEAK_TIP = {
+    moth: ['needle', '하늘로 오는 그늘나방이 많이 샜어요. 민들레 저격탑이나 불씨 싹을 등불 심장 가까이에 두세요.'],
+    dart: ['frost', '날쌘이가 빨리 빠져나갔어요. 서리꽃으로 늦추면 다른 등불이 더 오래 때려요.'],
+    mite: ['mortar', '꼬맹이 떼가 샜어요. 도토리 포가 한 번에 여러 마리를 맞혀요.'],
+    split: ['mortar', '갈래이가 갈라진 뒤가 문제였어요. 도토리 포로 조각까지 한 번에 맞혀 보세요.'],
+    shell: ['lens', '껍질이의 갑옷에 막혔어요. 햇살 렌즈는 갑옷을 무시해요.'],
+    mender: ['needle', '땜쟁이가 동료를 고쳤어요. 저격탑 표적을 "강한"으로 두고 먼저 잡아 보세요.'],
+    brute: ['lens', '덩치가 끝까지 갔어요. 강화한 렌즈나 저격탑을 길이 꺾이는 곳에 모아 보세요.'],
+    lord: ['lens', '어둠군주가 버텼어요. 서리꽃은 군주에게 약하니 렌즈와 저격탑에 골드를 모으세요.'],
+    blot: ['spark', '길이 꺾이는 곳에 등불을 모으면 같은 적을 더 오래 때려요.']
+  };
+  function lossHtml(st) {
+    var r = LG.runReport(st), out = [];
+    if (r.worstWaveN) out.push('<b>웨이브 ' + r.worstWave + '</b>에서 등불 ' + r.worstWaveN + '개를 잃었어요');
+    if (r.boss && r.boss.frac < 0.35) out.push(LG.ENEMIES[r.boss.type].name + ' 체력이 <b>' + Math.max(1, Math.round(r.boss.frac * 100)) + '%</b>만 남아 있었어요. 아까워요!');
+    else if (!st.endless && r.left > 0 && r.left <= 3) out.push('끝까지 <b>' + r.left + '웨이브</b>만 남았었어요');
+    var tip = r.topLeak && LEAK_TIP[r.topLeak];
+    if (tip) out.push('<span class="small">' + (st.allowed.indexOf(tip[0]) >= 0 || r.topLeak === 'blot' ? tip[1] : LG.ENEMIES[r.topLeak].name + '이(가) 제일 많이 샜어요. 다음 지도의 새 등불이 도와줄 거예요.') + '</span>');
+    return out.join('<br>');
+  }
+  // the nearest thing still to unlock or beat, so the next run has a reason
+  function nextGoals(st) {
+    var g = [], i = st.map;
+    if (!st.endless && !st.daily && !st.week) {
+      if (!prog.cleared[i] && LG.MAPS[i].unlock) g.push('이 지도를 지키면 새 등불 <b>' + LG.TOWERS[LG.MAPS[i].unlock].name + '</b>');
+      else if (!prog.cleared[i]) g.push('이 지도를 지키면 <b>무한 모드</b>가 열려요');
+      else if ((prog.stars[i] || 0) < 3) g.push('별 3개까지: 등불을 하나도 잃지 않기');
+    }
+    if (st.endless && !st.daily && !st.week) {
+      var best = prog.best[i] || 0, sc = LG.runScore(st);
+      if (sc < best) g.push('최고 기록 웨이브 ' + best + '까지 <b>' + (best - sc) + '웨이브</b>');
+    }
+    if (st.rival) {
+      var me = LG.runScore(st);
+      g.push(me > st.rival.s ? '친구 기록 웨이브 ' + st.rival.s + '를 <b>넘었어요!</b> 기록을 보내 보세요' : '친구 기록 웨이브 ' + st.rival.s + '까지 <b>' + (st.rival.s - me + 1) + '웨이브</b> 더');
+    }
+    var miss = LG.COMBOS.filter(function (c) { return !prog.codex[c.id]; });
+    if (miss.length) {
+      var h = miss[(LG.dayKey() + st.map) % miss.length];
+      g.push('조합 도감 ' + (LG.COMBOS.length - miss.length) + '/' + LG.COMBOS.length + ' · 힌트: <b>' + LG.TOWERS[h.a].name + '</b> 옆에 무엇을 두면…?');
+    }
+    return g.slice(0, 2);
+  }
   function endGame() {
     var st = G.st; if (G.ended) return; G.ended = true;
     lsDel(RUN_KEY);
     var win = st.result === 'win', i = st.map, m = LG.MAPS[i];
-    var unlockHtml = '', firstClear = false;
+    var unlockHtml = '', firstClear = false, retryFirst = !win;
     $('eNext').style.display = 'none'; $('eShare').style.display = 'none';
-    if (st.daily) {
-      var dr = recordDaily(st);
-      $('eTitle').textContent = '오늘의 도전 끝';
+    if (st.daily || st.week) {
+      var dr = recordRun(st);
+      $('eTitle').textContent = st.rival ? (dr.score > st.rival.s ? '친구를 이겼어요!' : '친구 기록에 못 미쳤어요') : st.week ? '이번 주 규칙 끝' : '오늘의 도전 끝';
       $('eStars').innerHTML = '';
-      $('eText').innerHTML = dayLabel(st.daily) + ' · <b>웨이브 ' + dr.score + '</b>까지 버텼어요' + (dr.isNew ? '<br>오늘 최고 기록!' : '<br>오늘 최고: 웨이브 ' + dr.best) + '<br><span class="small">같은 날에는 모두 같은 판이에요. 기록을 보내 친구와 겨뤄 보세요.</span>';
+      $('eText').innerHTML = (st.week ? weekLabel(st.week) + ' 규칙' : dayLabel(st.daily)) + ' · <b>웨이브 ' + dr.score + '</b>까지 버텼어요' +
+        (dr.isNew ? '<br>' + (st.week ? '이번 주' : '이날') + ' 최고 기록!' : '<br>최고: 웨이브 ' + dr.best) +
+        (st.result === 'lose' ? '<br>' + lossHtml(st) : '');
       if (dr.code) { $('eShare').style.display = ''; G.share = shareText(st, dr.score, dr.code); }
       sfx(st.result === 'lose' ? 'lose' : 'win');
-      $('eUnlock').innerHTML = '';
-      $('endOv').classList.add('on');
-      return;
-    }
-    if (st.endless) {
-      var best = Math.max(prog.best[i] || 0, st.wave - (st.result === 'lose' ? 1 : 0));
+    } else if (st.endless) {
+      var sc = LG.runScore(st);
+      var best = Math.max(prog.best[i] || 0, sc);
       var isNew = best > (prog.best[i] || 0);
       prog.best[i] = best; saveProg();
-      $('eTitle').textContent = '등불이 꺼졌어요';
+      $('eTitle').textContent = isNew ? '새 최고 기록!' : '등불이 꺼졌어요';
       $('eStars').innerHTML = '';
-      $('eText').innerHTML = '무한 모드 · <b>웨이브 ' + st.wave + '</b>까지 버텼어요' + (isNew ? '<br>새 최고 기록!' : '<br>최고 기록: 웨이브 ' + best);
+      $('eText').innerHTML = '무한 모드 · <b>웨이브 ' + sc + '</b>까지 버텼어요' + (isNew ? '' : '<br>최고 기록: 웨이브 ' + best) + '<br>' + lossHtml(st);
       sfx('lose');
     } else if (win) {
       var s = LG.stars(st);
@@ -2485,21 +2840,30 @@ button:disabled { cursor: default; }
       prog.cleared[i] = true; prog.stars[i] = Math.max(prog.stars[i] || 0, s); saveProg();
       $('eTitle').textContent = '정원을 지켰어요!';
       $('eStars').innerHTML = [0, 1, 2].map(function (k) { return '<span class="' + (k < s ? '' : 'off') + '" style="animation-delay:' + (0.15 + k * 0.2) + 's">★</span>'; }).join('');
-      $('eText').innerHTML = '남은 등불 ' + st.lives + '/' + st.maxLives + ' · 처치 ' + st.stats.kills + '<br><span class="small">별 3개: 등불을 하나도 잃지 않기</span>';
+      $('eText').innerHTML = '남은 등불 ' + st.lives + '/' + st.maxLives + ' · 처치 ' + st.stats.kills + (s < 3 ? '<br><span class="small">별 3개: 등불을 하나도 잃지 않기</span>' : '');
       if (firstClear && m.unlock) unlockHtml = '<div class="toggle" style="justify-content:flex-start;gap:10px" id="eUnlockRow"><span>새 등불 해금: <b>' + LG.TOWERS[m.unlock].name + '</b><br><span class="small">' + LG.TOWERS[m.unlock].role + '</span></span></div>';
       if (firstClear) unlockHtml += '<p class="small" style="margin:6px 0 0">이 지도의 무한 모드가 열렸어요.</p>';
+      if (firstClear && i === 0) unlockHtml += '<p class="small" style="margin:4px 0 0">오늘의 도전과 이번 주 규칙도 열렸어요.</p>';
       if (i + 1 < LG.MAPS.length) { $('eNext').style.display = ''; }
       else unlockHtml += '<p class="tag" style="margin:8px 0 0">모든 밤을 지켜냈어요. 아침이 와요!</p>';
       sfx('win');
     } else {
       $('eTitle').textContent = '등불이 꺼졌어요';
       $('eStars').innerHTML = '';
-      $('eText').innerHTML = '웨이브 ' + st.wave + ' / ' + LG.totalWaves(st) + '에서 멈췄어요.<br><span class="small">팁: 적 아이콘을 눌러 정보를 보고, 하늘 적에는 공중 공격 등불을 세워 보세요.</span>';
+      $('eText').innerHTML = '웨이브 ' + st.wave + ' / ' + LG.totalWaves(st) + '에서 멈췄어요.<br>' + lossHtml(st);
       sfx('lose');
     }
-    $('eUnlock').innerHTML = unlockHtml;
+    var goals = nextGoals(st);
+    $('eUnlock').innerHTML = unlockHtml + (goals.length ? '<div class="goals">' + goals.map(function (x) { return '<p>' + x + '</p>'; }).join('') + '</div>' : '');
     var row = $('eUnlockRow'); if (row) row.insertBefore(icon('tower', m.unlock, 46, 1), row.firstChild);
+    // after a loss the quickest way back in is the biggest button
+    var retry = $('eRetry');
+    retry.className = retryFirst ? 'big' : 'ghost';
+    retry.textContent = retryFirst ? '바로 다시 하기' : '다시 하기';
+    var dlg = retry.parentNode;
+    if (retryFirst) dlg.insertBefore(retry, $('eShare')); else dlg.insertBefore(retry, $('eMaps'));
     $('endOv').classList.add('on');
+    if (retryFirst) setTimeout(function () { try { retry.focus({ preventScroll: true }); } catch (e) { /* */ } }, 50);
   }
 
   // ------------------------------------------------------------ pause
@@ -2509,6 +2873,11 @@ button:disabled { cursor: default; }
     $('pauseOv').classList.toggle('on', on);
     setSoundIcons();
     if (on) { saveRun(); SND.suspend(); } else SND.resume();
+  }
+
+  function retryRun() {
+    var st = G.st;
+    startGame(st.map, { endless: st.endless, daily: st.daily, week: st.week, rules: st.rules, rival: st.rival });
   }
 
   // ------------------------------------------------------------ wire up
@@ -2521,6 +2890,9 @@ button:disabled { cursor: default; }
     $('btnGuide').onclick = function () { renderGuide(); show('guide'); };
     $('btnSettings').onclick = function () { setSoundIcons(); $('sReset').textContent = '진행 기록 지우기'; $('setOv').classList.add('on'); };
     $('btnDaily').onclick = function () { sfx('tap'); startDaily(); };
+    $('btnWeekly').onclick = function () { sfx('tap'); startWeekly(); };
+    $('vPlay').onclick = function () { if (G.challenge) startChallenge(G.challenge); };
+    $('sShake').onclick = toggleShake; $('pShake').onclick = toggleShake;
     $('eShare').onclick = function () { if (G.share) shareResult(G.share); };
     $('sBackup').onclick = function () { $('setOv').classList.remove('on'); $('bText').value = ''; $('backupOv').classList.add('on'); };
     $('bExport').onclick = exportBackup;
@@ -2532,7 +2904,7 @@ button:disabled { cursor: default; }
       var rd = new FileReader(); rd.onload = function () { importBackup(String(rd.result)); }; rd.readAsText(f); this.value = '';
     };
     $('bClose').onclick = function () { $('backupOv').classList.remove('on'); drawTitle(); };
-    $('sVerify').onclick = function () { $('setOv').classList.remove('on'); $('vOut').textContent = ''; $('verifyOv').classList.add('on'); };
+    $('sVerify').onclick = function () { $('setOv').classList.remove('on'); $('vOut').textContent = ''; $('vPlay').style.display = 'none'; $('verifyOv').classList.add('on'); };
     $('vCheck').onclick = function () { verifyCode($('vText').value); };
     $('vClose').onclick = function () { $('verifyOv').classList.remove('on'); };
     $('mapsBack').onclick = function () { show('title'); };
@@ -2550,9 +2922,9 @@ button:disabled { cursor: default; }
     $('bSpeed').onclick = function () { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('bSpeed').textContent = G.speed + '×'; sfx('tap'); };
     $('bPause').onclick = function () { pause(true); };
     $('pResume').onclick = function () { pause(false); };
-    $('pRestart').onclick = function () { var st = G.st; pause(false); startGame(st.map, { endless: st.endless, daily: st.daily }); };
+    $('pRestart').onclick = function () { pause(false); retryRun(); };
     $('pQuit').onclick = function () { saveRun(); G.paused = false; $('pauseOv').classList.remove('on'); renderMaps(); show('maps'); };
-    $('eRetry').onclick = function () { var st = G.st; startGame(st.map, { endless: st.endless, daily: st.daily }); };
+    $('eRetry').onclick = function () { sfx('tap'); retryRun(); };
     $('eMaps').onclick = function () { $('endOv').classList.remove('on'); renderMaps(); show('maps'); };
     $('eNext').onclick = function () { startGame(G.st.map + 1, {}); };
     $('callBtn').onclick = function () {
@@ -2587,6 +2959,7 @@ button:disabled { cursor: default; }
     root.addEventListener('pagehide', saveRun);
     doc.addEventListener('keydown', function (e) {
       if (!$('game').classList.contains('on') || !G.st) return;
+      if ($('endOv').classList.contains('on')) { if (e.key === 'r' || e.key === 'R') $('eRetry').click(); return; }
       if (e.key === ' ') { e.preventDefault(); $('callBtn').click(); }
       else if (e.key === 'p' || e.key === 'Escape') { if (G.mode !== 'wave' && e.key === 'Escape') setMode('wave'); else pause(!G.paused); }
       else if (e.key === 'f') $('bSpeed').click();
@@ -2605,6 +2978,7 @@ button:disabled { cursor: default; }
       var h = root.location.hash || '';
       if (/^#v=/.test(h)) { $('vText').value = decodeURIComponent(h.slice(3)); $('verifyOv').classList.add('on'); verifyCode($('vText').value); }
       else if (h === '#daily' && prog.cleared[0] && !$('game').classList.contains('on')) startDaily();
+      else if (h === '#weekly' && prog.cleared[0] && !$('game').classList.contains('on')) startWeekly();
     }
     route();
     root.addEventListener('hashchange', route);
@@ -2617,7 +2991,7 @@ button:disabled { cursor: default; }
     }
   }
 
-  root.LGUI = { G: G, startGame: startGame, startDaily: startDaily, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode };
+  root.LGUI = { G: G, startGame: startGame, startDaily: startDaily, startWeekly: startWeekly, startChallenge: startChallenge, endGame: endGame, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', wire); else wire();
 })(window);
 </script>

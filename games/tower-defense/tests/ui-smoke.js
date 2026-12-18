@@ -12,7 +12,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   let exe = process.env.CHROME_PATH, args = process.env.CI ? ['--no-sandbox'] : [];
   if (!exe) { const c = require('@sparticuz/chromium'); exe = await c.executablePath(); args = c.args; }
-  const browser = await pp.launch({ executablePath: exe, args, headless: true });
+  const browser = await pp.launch({ executablePath: exe, args, headless: true, timeout: 120000 });
   const errors = [];
   async function page(vp) {
     const pg = await browser.newPage();
@@ -132,7 +132,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => { LGUI.G.st.lives = 0; }); await wait(1500);
   ok(await pg.$eval('#eShare', b => b.style.display !== 'none'), 'share button after the daily run');
   const shared = await pg.evaluate(() => LGUI.G.share || '');
-  ok(/#v=LG1-\d{8}-\d+-/.test(shared), 'share text carries a check link');
+  ok(/#v=LG2-d\d{8}-\d+-/.test(shared), 'share text carries a check link');
   ok(await pg.evaluate(() => !!LGUI.prog().daily[LG.dayKey()]), "today's record saved");
   const fixture = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'share-20261218.txt'), 'utf8').trim();
   await pg.goto(FILE + '#v=' + fixture); await wait(800);
@@ -151,6 +151,43 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click(pg, '#bCopy'); await wait(100);
   ok((await pg.$eval('#bText', e => e.value)).includes('"app": "lantern-garden"'), 'backup text shown for copying');
   await click(pg, '#bClose');
+
+  // replay features: weekly rule, combos + codex, result screen, friend challenge, shake toggle
+  await pg.goto(FILE); await wait(300);
+  ok(await pg.$eval('#btnWeekly', b => !b.disabled) && (await pg.$eval('#weeklyInfo', e => e.textContent)).length > 3, 'weekly rule button and its rule text');
+  await click(pg, '#btnWeekly'); await wait(200);
+  const wk = await pg.evaluate(() => ({ w: LGUI.G.st.week, k: LG.weekKey(), m: !!LGUI.G.st.mut, r: LGUI.G.st.rules }));
+  ok(wk.w === wk.k && wk.m && wk.r === 2, "this week's run uses this week's mutator");
+  await pg.evaluate(() => { const st = LGUI.G.st; let got = 0;
+    for (let y = 0; y < LG.ROWS && got < 2; y++) for (let x = 0; x < LG.COLS - 1 && got < 2; x++) {
+      if (LG.isBuildable(st.map, x, y) && LG.isBuildable(st.map, x + 1, y)) { st.gold = 9999; LG.build(st, 'spark', x, y); LG.build(st, 'frost', x + 1, y); got = 2; }
+    } });
+  await wait(300);
+  ok(await pg.evaluate(() => !!LGUI.prog().codex.steam), 'a first combo is saved to the codex');
+  ok((await pg.$eval('#banner', e => e.textContent)).includes('조합') || (await pg.$eval('#toast', e => e.textContent)).includes('조합'), 'combo discovery is announced');
+  await pg.evaluate(() => { LGUI.G.st.lives = 0; }); await wait(1500);
+  ok(await pg.$eval('#endOv', e => e.classList.contains('on')), 'weekly run ends');
+  ok(await pg.$eval('#eRetry', b => b.classList.contains('big') || b.textContent.includes('바로')), 'big instant retry button');
+  ok(await pg.$$eval('#eUnlock .goals p', l => l.length) >= 1, 'result screen shows next goals');
+  const wShare = await pg.evaluate(() => LGUI.G.share || '');
+  ok(/#v=LG2-w\d{6}-\d+-/.test(wShare), 'weekly share link');
+  await pg.keyboard.press('r'); await wait(300);
+  ok(await pg.evaluate(() => !LGUI.G.st.result && LGUI.G.st.week === LG.weekKey() && LGUI.G.st.towers.length === 0), 'R key restarts the same weekly run');
+  await click(pg, '#bPause'); await click(pg, '#pQuit'); await wait(100); await click(pg, '#mapsBack');
+  await click(pg, '#btnGuide'); await wait(150);
+  ok((await pg.$eval('#guideList', e => e.textContent)).includes('???'), 'codex keeps unfound combos hidden');
+  ok((await pg.$eval('#guideList', e => e.textContent)).includes(await pg.evaluate(() => LG.COMBO_BY_ID.steam.name)), 'codex shows the found combo');
+  await click(pg, '#guideBack');
+  const lg2 = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'share-lg2-weekly-202651.txt'), 'utf8').trim();
+  await pg.goto(FILE + '#v=' + lg2); await wait(1500);
+  ok(await pg.$eval('#vPlay', b => b.style.display !== 'none'), 'friend link offers the same-run challenge');
+  await click(pg, '#vPlay'); await wait(300);
+  ok(await pg.evaluate(() => LGUI.G.st.week === 202651 && LGUI.G.st.rival && LGUI.G.st.rival.s > 0), 'challenge starts the same week with the friend score');
+  await click(pg, '#bPause');
+  const sh0 = await pg.evaluate(() => LGUI.prog().shake);
+  await click(pg, '#pShake'); await wait(50);
+  ok(await pg.evaluate(s => LGUI.prog().shake === !s && LGUI.G.r.shakeMul === (s ? 0 : 1), sh0), 'screen shake can be turned off');
+  await click(pg, '#pShake'); await click(pg, '#pResume');
 
   // desktop and small phone layouts
   for (const vp of [{ width: 1280, height: 800 }, { width: 360, height: 640, isMobile: true, hasTouch: true }]) {

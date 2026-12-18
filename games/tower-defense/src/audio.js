@@ -32,7 +32,10 @@
     fire_hive: function () { tone(420, 380, 0.05, 'sawtooth', 0.02); },
     fire_frost: function () { tone(1400, 2200, 0.15, 'sine', 0.04); },
     boom: function () { noise(0.25, 500, 0.25); tone(90, 40, 0.25, 'sine', 0.3); },
-    kill: function () { tone(520, 260, 0.09, 'square', 0.05); },
+    // kills close together climb in pitch (n = kills in a row), capped so it never gets shrill
+    kill: function (n) { var f = 520 * Math.pow(1.06, Math.min(12, n || 0)); tone(f, f * 0.5, 0.09, 'square', 0.05); if (n >= 5 && n % 5 === 0) tone(f * 2, f * 2.2, 0.12, 'triangle', 0.06, 0.03); },
+    combo: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, f * 1.01, 0.16, 'triangle', 0.12, i * 0.07); }); tone(2349, 2637, 0.3, 'sine', 0.05, 0.28); },
+    crit: function () { tone(1600, 700, 0.07, 'square', 0.05); noise(0.05, 3000, 0.05); },
     bossdie: function () { noise(0.8, 300, 0.4); tone(200, 40, 0.8, 'sawtooth', 0.15); },
     leak: function () { tone(220, 110, 0.3, 'sawtooth', 0.15); tone(160, 80, 0.35, 'square', 0.08, 0.05); },
     build: function () { tone(500, 800, 0.08, 'triangle', 0.15); tone(800, 1100, 0.1, 'triangle', 0.12, 0.06); },
@@ -45,7 +48,7 @@
     lose: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, f * 0.98, 0.3, 'triangle', 0.14, i * 0.18); }); },
     tap: function () { tone(700, 700, 0.03, 'sine', 0.05); }
   };
-  var GAP = { fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
+  var GAP = { crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
   var Audio = {
     get on() { return on; },
     set: function (v) {
@@ -53,13 +56,13 @@
       if (on && init() && ac.state === 'suspended') ac.resume();
       return on;
     },
-    play: function (name) {
+    play: function (name, arg) {
       if (!on || !ac || !SFX[name]) return;
       if (ac.state === 'suspended') { ac.resume(); return; }
       var now = ac.currentTime;
       if (GAP[name] && last[name] && now - last[name] < GAP[name]) return;
       last[name] = now;
-      try { SFX[name](); } catch (e) { /* ignore */ }
+      try { SFX[name](arg); } catch (e) { /* ignore */ }
     },
     suspend: function () { if (ac && ac.state === 'running') ac.suspend(); },
     resume: function () { if (ac && on && ac.state === 'suspended') ac.resume(); }
