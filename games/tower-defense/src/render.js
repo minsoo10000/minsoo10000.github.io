@@ -140,18 +140,27 @@
   }
 
   // ------------------------------------------------------------ towers
+  // the colour a lantern glows in, special lanterns included
+  function lanternColor(type) { var d = LG.TOWERS[type]; return GLOWC[type] || (d && d.color) || '#ffe066'; }
+  // opt.g: stars from merging (shown as dots up to 3, as a number above that); opt.kup: the kind's upgrade level (it grows and shines)
   function drawTower(g, type, lvl, x, y, T, aim, time, opt) {
     opt = opt || {};
-    var s = T;
+    var def = LG.TOWERS[type], tint = null;
+    if (def && def.look) { tint = def.tint; type = def.look; }
+    var s = T, grade = opt.g || lvl + 1, kup = opt.kup || 0;
     if (!opt.noBase) {
       g.fillStyle = 'rgba(0,0,0,0.35)'; ell(g, x, y + s * 0.28, s * 0.38, s * 0.13); g.fill();
-      g.fillStyle = '#34413d'; ell(g, x, y + s * 0.2, s * 0.34, s * 0.15); g.fill();
-      g.fillStyle = '#4f625c'; ell(g, x, y + s * 0.16, s * 0.3, s * 0.12); g.fill();
-      for (var p = 0; p <= lvl; p++) {
-        g.fillStyle = '#ffcf5a'; circ(g, x + (p - lvl / 2) * s * 0.13, y + s * 0.33, s * 0.035); g.fill();
+      g.fillStyle = kup >= 30 ? '#5a4a2a' : '#34413d'; ell(g, x, y + s * 0.2, s * 0.34, s * 0.15); g.fill();
+      g.fillStyle = kup >= 30 ? '#8a7440' : kup >= 10 ? '#5d7a6e' : '#4f625c'; ell(g, x, y + s * 0.16, s * 0.3, s * 0.12); g.fill();
+      if (tint) { g.strokeStyle = hexA(tint, 0.9); g.lineWidth = Math.max(1, s * 0.035); ell(g, x, y + s * 0.16, s * 0.3, s * 0.12); g.stroke(); }
+      if (grade <= 3) {
+        for (var p = 0; p < grade; p++) { g.fillStyle = '#ffcf5a'; circ(g, x + (p - (grade - 1) / 2) * s * 0.13, y + s * 0.33, s * 0.035); g.fill(); }
       }
     }
-    var L = lvl;
+    // a lantern grows a little with every ten kind levels, up to a third bigger
+    var grow = 1 + Math.min(0.33, Math.floor(kup / 10) * 0.05);
+    if (grow > 1) { g.save(); g.translate(x, y + s * 0.15); g.scale(grow, grow); g.translate(-x, -(y + s * 0.15)); }
+    var L = Math.min(lvl, 2);
     if (type === 'spark') {
       g.strokeStyle = '#4fa35a'; g.lineWidth = s * 0.06; g.lineCap = 'round';
       g.beginPath(); g.moveTo(x, y + s * 0.15); g.quadraticCurveTo(x - s * 0.06, y - s * 0.02, x, y - s * 0.16); g.stroke();
@@ -238,6 +247,24 @@
         g.fillStyle = '#ffd84a'; circ(g, bx2, by2, s * 0.035); g.fill();
         g.fillStyle = 'rgba(255,255,255,0.6)'; circ(g, bx2, by2 - s * 0.03, s * 0.025); g.fill();
       }
+    }
+    if (grow > 1) g.restore();
+    if (tint) {
+      g.globalCompositeOperation = 'lighter';
+      drawGlow(g, tint, x, y - s * 0.18, s * 0.42, 0.55 + 0.15 * Math.sin(time * 3));
+      g.globalCompositeOperation = 'source-over';
+    }
+    if (kup >= 20) {
+      // a slow halo of motes for bright lanterns
+      var nm = Math.min(6, 2 + Math.floor(kup / 20));
+      for (var m = 0; m < nm; m++) { var ma = time * 0.9 + m / nm * TAU; g.fillStyle = kup >= 50 ? '#fff3b0' : '#ffe08a'; circ(g, x + Math.cos(ma) * s * 0.36, y - s * 0.12 + Math.sin(ma) * s * 0.14, s * 0.022); g.fill(); }
+    }
+    if (!opt.noBase && grade > 3) {
+      var lab = '★' + (grade >= 1e6 ? (root.LGI ? root.LGI.num(grade) : grade) : grade);
+      g.font = '800 ' + Math.round(s * 0.22) + 'px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = Math.max(2, s * 0.06); g.strokeStyle = 'rgba(0,0,0,0.7)'; g.strokeText(lab, x, y + s * 0.36);
+      g.fillStyle = grade >= 6 ? '#ffd27a' : '#fff3c4'; g.fillText(lab, x, y + s * 0.36);
     }
   }
 
@@ -411,7 +438,7 @@
             text(e.x, e.y - 0.2, '+' + e.gold, '#ffcf5a', 0.3, -0.7);
             ring(e.x, e.y, (e.r || 0.25) * 1.6, 'rgba(255,255,255,0.8)', 0.22, 0.05);
             self.streak = self.time - self.lastKill < 0.6 ? self.streak + 1 : 0; self.lastKill = self.time;
-            if (self.streak >= 4 && self.streak % 4 === 0) text(e.x, e.y - 0.6, self.streak + '연속!', '#ffe7a0', 0.36, -0.9);
+            if (self.streak >= 4 && self.streak % 4 === 0) text(e.x, e.y - 0.6, root.LGI ? root.LGI.t('streak', { n: self.streak }) : self.streak + '연속!', '#ffe7a0', 0.36, -0.9);
             if (e.boss) { shake(10); ring(e.x, e.y, 2.5, '#c9a2ff', 0.8, 0.12); self.hold = Math.max(self.hold, 0.12); self.white = 0.25; }
             if (e.boss) { sound && sound('bossdie'); } else { sound && sound('kill', self.streak); }
             break;
@@ -422,7 +449,24 @@
             shake(e.n >= 3 ? 4 : 2.5);
             sound && sound('boom');
             break;
-          case 'pulse': ring(e.x, e.y, e.r, '#8fd8ff', 0.5, 0.05); burst(e.x, e.y, 5, '#e6f8ff', 1.2, 0.035, 0.5); break;
+          case 'pulse': ring(e.x, e.y, e.r, e.tint || '#8fd8ff', 0.5, 0.05); burst(e.x, e.y, 5, '#e6f8ff', 1.2, 0.035, 0.5); break;
+          case 'merge':
+            var mc = lanternColor(e.type);
+            ring(e.x, e.y, 1.1, mc, 0.5, 0.1); ring(e.x, e.y, 0.6, '#ffffff', 0.3, 0.06);
+            burst(e.x, e.y - 0.2, 18 + Math.min(20, e.g * 2), mc, 2.6, 0.055, 0.6);
+            text(e.x, e.y - 0.6, '★' + (root.LGI ? root.LGI.num(e.g) : e.g), '#fff3c4', 0.4, -0.8);
+            self.hold = Math.max(self.hold, 0.05); shake(2);
+            break;
+          case 'recipe':
+            var rr = LG.RECIPE_BY_ID[e.id], rc = rr ? lanternColor(rr.out) : '#ffffff';
+            ring(e.x, e.y, 2.2, rc, 1, 0.14); ring(e.x, e.y, 1.2, '#ffffff', 0.6, 0.08);
+            burst(e.x, e.y, 40, rc, 3.4, 0.07, 0.9);
+            if (rr) text(e.x, e.y - 0.9, root.LGI ? root.LGI.tower(rr.out).name : rr.out, rc, 0.42, -0.6);
+            self.hold = Math.max(self.hold, 0.12); self.white = 0.15; shake(4);
+            break;
+          case 'kupfx': ring(e.x, e.y, 0.95, lanternColor(e.type), 0.5, 0.08); burst(e.x, e.y - 0.3, 10, '#ffe7a0', 2.2, 0.045, 0.55); break;
+          case 'move': ring(e.x, e.y, 0.6, '#ffe7a0', 0.3, 0.05); break;
+          case 'crit': ring(e.x, e.y, 0.5, '#ffffff', 0.2, 0.08); break;
           case 'leak':
             shake(e.boss ? 14 : 6); self.flash = 0.35; self.lampHurt = 0.8; if (e.boss) self.hold = Math.max(self.hold, 0.1);
             burst(e.x, e.y - 0.3, 14, '#ff6b6b', 2.5, 0.06, 0.5);
@@ -435,12 +479,12 @@
           case 'coin': text(e.x, e.y - 0.4, '+' + e.gold, '#ffcf5a', 0.34, -0.7); burst(e.x, e.y - 0.2, 6, '#ffd84a', 1.5, 0.04, 0.5); break;
           case 'heal': ring(e.x, e.y, e.r, '#8be08b', 0.5, 0.04); break;
           case 'summon': ring(e.x, e.y, 1.0, '#c9a2ff', 0.5, 0.08); burst(e.x, e.y, 10, '#8a3cff', 2, 0.06, 0.5); break;
-          case 'fire': sound && sound('fire_' + e.type); break;
+          case 'fire': var fd = LG.TOWERS[e.type]; sound && sound('fire_' + (fd && fd.look ? fd.look : e.type)); break;
           case 'combo':
             var cc = LG.COMBO_BY_ID[e.id], ccol = cc ? cc.color : '#ffffff';
             ring(e.x, e.y, 1.6, ccol, 0.9, 0.1); ring(e.x, e.y, 0.9, '#ffffff', 0.5, 0.06);
             burst(e.x, e.y, 26, ccol, 3, 0.06, 0.8);
-            text(e.x, e.y - 0.7, cc ? cc.name : '조합!', ccol, 0.42, -0.6);
+            text(e.x, e.y - 0.7, cc && root.LGI ? root.LGI.combo(cc).name : cc ? cc.name : '!', ccol, 0.42, -0.6);
             self.hold = Math.max(self.hold, 0.08); shake(3);
             sound && sound('combo');
             break;
@@ -486,6 +530,14 @@
         ctx.strokeStyle = s.bad ? '#ff6b6b' : '#ffe7a0'; ctx.lineWidth = Math.max(2, T * 0.05);
         rrect(ctx, s.x * T + T * 0.05, s.y * T + T * 0.05, T * 0.9, T * 0.9, T * 0.2); ctx.stroke();
       }
+      if (ui && ui.targets && ui.targets.length) {
+        var tp = 0.5 + 0.5 * Math.sin(time * 6);
+        ui.targets.forEach(function (id) {
+          var t = LG.towerById(st, id); if (!t) return;
+          ctx.strokeStyle = 'rgba(160,255,190,' + (0.5 + tp * 0.5) + ')'; ctx.lineWidth = Math.max(2, T * 0.06);
+          rrect(ctx, t.x * T + T * 0.05, t.y * T + T * 0.05, T * 0.9, T * 0.9, T * 0.25); ctx.stroke();
+        });
+      }
       if (ui && ui.hint) {
         var hp = 0.5 + Math.sin(time * 5) * 0.5;
         ctx.strokeStyle = 'rgba(255,231,160,' + (0.4 + hp * 0.6) + ')'; ctx.lineWidth = Math.max(2, T * 0.06);
@@ -495,7 +547,15 @@
 
       // tower glows
       ctx.globalCompositeOperation = 'lighter';
-      st.towers.forEach(function (t) { drawGlow(ctx, GLOWC[t.type], t.cx * T, (t.cy - 0.15) * T, T * (0.75 + t.lvl * 0.15), 0.32 + 0.06 * Math.sin(time * 3 + t.id)); });
+      st.towers.forEach(function (t) {
+        var kl = st.rules >= 4 ? LG.kupLv(st, t.type) : 0;
+        drawGlow(ctx, lanternColor(t.type), t.cx * T, (t.cy - 0.15) * T, T * (0.75 + Math.min(2, t.lvl) * 0.15 + Math.min(0.5, kl / 100)), 0.32 + Math.min(0.2, kl / 200) + 0.06 * Math.sin(time * 3 + t.id));
+      });
+      // lanterns that can merge right now twinkle; the ones a held lantern can join glow
+      if (ui && ui.spark) ui.spark.forEach(function (id) {
+        var t = LG.towerById(st, id); if (!t) return;
+        for (var q = 0; q < 2; q++) { var sa = time * 2.4 + id * 1.7 + q * Math.PI; drawGlow(ctx, '#fff7d0', (t.cx + Math.cos(sa) * 0.33) * T, (t.cy - 0.25 + Math.sin(sa * 1.3) * 0.2) * T, T * 0.12, 0.5 + 0.5 * Math.sin(time * 6 + q + id)); }
+      });
       self.flies.forEach(function (f) {
         var fx = (f.x + Math.sin(time * f.s + f.p) * 0.6) * T, fy = (f.y + Math.cos(time * f.s * 0.8 + f.p) * 0.5) * T;
         var on = 0.5 + 0.5 * Math.sin(time * 2 + f.p * 3);
@@ -523,7 +583,7 @@
       if (ui && ui.ghost) items.push({ y: ui.ghost.y + 0.5, ghost: ui.ghost });
       items.sort(function (a, b) { return a.y - b.y; });
       items.forEach(function (it) {
-        if (it.t) drawTower(ctx, it.t.type, it.t.lvl, it.t.cx * T, it.t.cy * T, T, it.t.aim, time + it.t.id);
+        if (it.t) drawTower(ctx, it.t.type, it.t.lvl, it.t.cx * T, it.t.cy * T, T, it.t.aim, time + it.t.id, st.rules >= 4 ? { g: it.t.g, kup: LG.kupLv(st, it.t.type) } : null);
         else if (it.e) drawE(it.e);
         else if (it.lamp) drawLamp(ctx, geo.goal.x * T, geo.goal.y * T, T, time, st.lives / st.maxLives, self.lampHurt);
         else if (it.ghost) { ctx.globalAlpha = 0.6; drawTower(ctx, it.ghost.type, 0, (it.ghost.x + 0.5) * T, (it.ghost.y + 0.5) * T, T, -1.2, time); ctx.globalAlpha = 1; }
@@ -535,20 +595,22 @@
 
       // beams
       st.towers.forEach(function (t) {
-        if (t.type !== 'lens' || !t.beam) return;
+        var bd = LG.TOWERS[t.type];
+        if (!t.beam || !bd || bd.kind !== 'beam') return;
         var tg = null;
         for (var i = 0; i < st.enemies.length; i++) if (st.enemies[i].id === t.beam) { tg = st.enemies[i]; break; }
         if (!tg) return;
-        var lv = LG.TOWERS.lens.levels[t.lvl];
-        var f = Math.min(1, t.beamT / lv.ramp);
+        var lv = LG.effLv(st, t);
+        var f = Math.min(1, t.beamT / (lv.ramp || 1));
+        var bc = lanternColor(t.type), bn = parseInt(bc.slice(1), 16), brgb = (bn >> 16 & 255) + ',' + (bn >> 8 & 255) + ',' + (bn & 255);
         var x1 = t.cx * T + Math.cos(t.aim) * T * 0.06, y1 = (t.cy - 0.2) * T, x2 = tg.x * T, y2 = (tg.y - (tg.flying ? 0.12 : 0)) * T;
         ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
-        ctx.strokeStyle = 'rgba(255,200,80,' + (0.25 + f * 0.35) + ')'; ctx.lineWidth = T * (0.08 + f * 0.14);
+        ctx.strokeStyle = 'rgba(' + brgb + ',' + (0.25 + f * 0.35) + ')'; ctx.lineWidth = T * (0.08 + f * 0.14);
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,255,230,' + (0.6 + f * 0.4) + ')'; ctx.lineWidth = T * (0.025 + f * 0.04);
         ctx.stroke();
-        drawGlow(ctx, '#ffe066', x2, y2, T * (0.3 + f * 0.35), 0.8);
+        drawGlow(ctx, bc, x2, y2, T * (0.3 + f * 0.35), 0.8);
         ctx.globalCompositeOperation = 'source-over';
       });
 
@@ -639,7 +701,7 @@
         ctx.fillStyle = '#c9a2ff'; rrect(ctx, bx, by, Math.max(bh, bw * boss.hp / boss.maxHp), bh, bh / 2); ctx.fill();
         ctx.font = '800 ' + Math.round(T * 0.26) + 'px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
-        ctx.fillText(LG.ENEMIES[boss.type].name + ' ' + Math.ceil(boss.hp / boss.maxHp * 100) + '%', LG.COLS * T / 2, by + bh + 4);
+        ctx.fillText((root.LGI ? root.LGI.enemy(boss.type).name : LG.ENEMIES[boss.type].name) + ' ' + Math.ceil(boss.hp / boss.maxHp * 100) + '%', LG.COLS * T / 2, by + bh + 4);
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     };
@@ -647,15 +709,15 @@
   }
 
   // small icon canvases (UI)
-  function iconCanvas(cv, kind, type, lvl) {
+  function iconCanvas(cv, kind, type, lvl, grade) {
     var dpr = Math.min(3, root.devicePixelRatio || 1);
     var w = cv.clientWidth || parseInt(cv.style.width, 10) || 40;
     cv.width = w * dpr; cv.height = w * dpr;
     var g = cv.getContext('2d'); if (!g) return;
     g.scale(dpr, dpr);
     if (kind === 'tower') {
-      g.globalCompositeOperation = 'lighter'; drawGlow(g, GLOWC[type], w / 2, w * 0.45, w * 0.5, 0.35); g.globalCompositeOperation = 'source-over';
-      drawTower(g, type, lvl || 0, w / 2, w * 0.58, w * 0.95, -1.0, 1.3);
+      g.globalCompositeOperation = 'lighter'; drawGlow(g, lanternColor(type), w / 2, w * 0.45, w * 0.5, 0.35); g.globalCompositeOperation = 'source-over';
+      drawTower(g, type, Math.min(2, lvl || 0), w / 2, w * 0.58, w * 0.95, -1.0, 1.3, { noBase: !!grade, g: grade });
     } else {
       var def = LG.ENEMIES[type];
       var T = w / (def.r * 2.9 + (def.flying ? 0.5 : 0.25));

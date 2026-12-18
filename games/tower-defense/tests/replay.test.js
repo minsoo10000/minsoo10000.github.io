@@ -31,16 +31,16 @@ function rich(opts) { const st = LG.createGame(0, Object.assign({ endless: true,
 console.log('save schema 3');
 test('a schema-2 save gains weekly, codex and shake and keeps its data', () => {
   const d = LGS.migrate({ schema: 2, stars: { 0: 3 }, daily: { 20261218: { best: 9 } }, sound: true });
-  assert.strictEqual(d.schema, 3);
+  assert.strictEqual(d.schema, LGS.SCHEMA);
   assert.deepStrictEqual(d.weekly, {});
   assert.deepStrictEqual(d.codex, {});
   assert.strictEqual(d.shake, true);
   assert.deepStrictEqual(d.stars, { 0: 3 });
   assert.strictEqual(d.daily[20261218].best, 9);
 });
-test('the launch v1 save reaches schema 3 in one go', () => {
+test('the launch v1 save reaches the current schema in one go', () => {
   const d = LGS.migrate(fx('save-v1.json'));
-  assert.strictEqual(d.schema, 3);
+  assert.strictEqual(d.schema, LGS.SCHEMA);
   assert.deepStrictEqual(d.codex, {});
   assert.strictEqual(d.futureField, 'keep me');
 });

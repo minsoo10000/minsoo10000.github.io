@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0b1418">
+<meta name="theme-color" content="#14262a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="등불 정원 — 밤의 정원을 그림자에게서 지키는 타워디펜스">
+<meta name="description" content="Lantern Garden · 등불 정원">
 <title>등불 정원 · Lantern Garden</title>
-<meta name="claude:search" content="등불 정원(Lantern Garden)은 밤의 정원을 배경으로 한 모바일 세로형 타워 디펜스 게임입니다. 길을 따라 걸어오는 잉크 얼룩 그림자들을 막기 위해 등불 타워 여섯 종을 심고 업그레이드합니다. 어두운 숲, 반딧불, 따뜻한 빛이 감도는 그림체이며 맵 다섯 개와 무한 모드가 있습니다.">
+<meta name="claude:search" content="등불 정원(Lantern Garden)은 밤의 정원을 배경으로 한 모바일 세로형 랜덤 디펜스 게임입니다. 등불을 랜덤으로 소환해 빈 칸에 놓고, 같은 등불을 합쳐 별을 올리고, 조합식으로 특별한 등불을 만들며, 종류별 강화와 영구 강화에 끝이 없습니다. 모험은 끝없이 이어지는 단계로 진행됩니다. 한국어와 영어를 지원합니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1418'/%3E%3Ccircle cx='32' cy='30' r='20' fill='%23ffb347' opacity='.25'/%3E%3Crect x='22' y='16' width='20' height='28' rx='5' fill='%23ffd27a'/%3E%3Crect x='20' y='12' width='24' height='5' rx='2' fill='%232d2a26'/%3E%3Crect x='20' y='43' width='24' height='5' rx='2' fill='%232d2a26'/%3E%3Cellipse cx='32' cy='30' rx='4' ry='7' fill='%23fff'/%3E%3C/svg%3E">
 <style>/*CSS*/</style>
 </head>
@@ -23,33 +23,50 @@
       <symbol id="i-snd-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
       <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#ffd27a"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" stroke="#ffd27a" stroke-width="1.8" fill="none"/><rect x="10.5" y="13" width="3" height="4" fill="#e9a640"/><rect x="7.5" y="17" width="9" height="3" rx="1.5" fill="#c98b2a"/></symbol>
+      <symbol id="i-shard" viewBox="0 0 24 24"><path d="M12 2l5 8-5 12-5-12z" fill="#b9e8ff"/><path d="M12 2l5 8h-10z" fill="#e8f8ff"/><path d="M12 22l-5-12h5z" fill="#8fc8f0"/></symbol>
+      <symbol id="i-week" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3" fill="#8fd8ff"/><rect x="4" y="5" width="16" height="5" rx="2" fill="#4f9fcf"/><circle cx="9" cy="14" r="1.6" fill="#163040"/><circle cx="15" cy="14" r="1.6" fill="#163040"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5c3-1 6-1 8 1v14c-2-2-5-2-8-1z" fill="#ffcf8a"/><path d="M20 5c-3-1-6-1-8 1v14c2-2 5-2 8-1z" fill="#ffb347"/></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#9be08b"/><path d="M9 4v14M15 6v14" stroke="#4f8a45" stroke-width="1.5"/><circle cx="12" cy="11" r="2" fill="#ff8a5c"/></symbol>
     </defs>
   </svg>
 
   <section id="title" class="screen on">
-    <canvas id="titleArt" width="340" height="240"></canvas>
-    <h1 class="logo">등불 정원</h1>
-    <p class="tag">밤마다 그림자 얼룩들이 정원의 등불 심장을 꺼뜨리러 와요.<br>등불을 심고 키워서 아침까지 지켜 주세요.</p>
-    <button class="big" id="btnPlay">정원으로</button>
-    <button class="ghost" id="btnContinue" style="display:none">이어하기</button>
-    <button class="ghost daily" id="btnDaily"><canvas id="dailyMap" aria-hidden="true"></canvas><span id="dailyLabel">오늘의 도전</span></button>
-    <p class="small" id="dailyInfo" style="margin:-4px 0 0"></p>
-    <button class="ghost daily" id="btnWeekly">이번 주 규칙</button>
-    <p class="small" id="weeklyInfo" style="margin:-4px 0 0"></p>
-    <div class="row">
-      <button class="ghost" id="btnGuide" style="min-width:0;flex:1">도감</button>
-      <button class="ghost" id="btnSettings" style="min-width:0;flex:1">설정</button>
+    <div class="ttop"><a id="hubLink" class="hubpill" href="../index.html" style="display:none" data-i18n="title.hub"></a><span class="sp"></span>
+      <button class="pill" id="btnLang" aria-label="Language" data-i18n="lang.toggle"></button>
+      <button class="iconbtn round" id="btnSettings" data-i18n-aria="title.settings"><svg><use href="#i-gear"/></svg></button></div>
+    <div class="hero"><canvas id="titleArt" width="340" height="240" aria-hidden="true"></canvas></div>
+    <h1 class="logo" data-i18n="app.title"></h1>
+    <p class="tag" data-i18n="title.tag"></p>
+    <div class="trophy" id="trophy"><svg><use href="#i-trophy"/></svg><span id="trophyText"></span></div>
+    <button class="big play" id="btnPlay"><span id="playLabel"></span><small id="playSub"></small></button>
+    <div class="shardline"><svg><use href="#i-shard"/></svg><span id="shardText"></span></div>
+    <div class="modes">
+      <button class="mode" id="btnDaily"><span class="mi"><canvas id="dailyMap" aria-hidden="true"></canvas></span><b data-i18n="title.daily"></b><i id="dailyInfo"></i></button>
+      <button class="mode" id="btnWeekly"><span class="mi"><svg><use href="#i-week"/></svg></span><b data-i18n="title.weekly"></b><i id="weeklyInfo"></i></button>
+      <button class="mode" id="btnShop"><span class="mi"><svg><use href="#i-shard"/></svg></span><b data-i18n="title.shop"></b><i id="shopInfo"></i></button>
+      <button class="mode" id="btnGuide"><span class="mi"><svg><use href="#i-book"/></svg></span><b data-i18n="title.guide"></b><i id="guideInfo"></i></button>
+      <button class="mode" id="btnMap"><span class="mi"><svg><use href="#i-map"/></svg></span><b data-i18n="title.map"></b><i></i></button>
     </div>
-    <p class="small" id="hubLink"></p>
   </section>
 
   <section id="maps" class="screen">
-    <div class="topbar"><button class="iconbtn" id="mapsBack" aria-label="뒤로"><svg><use href="#i-back"/></svg></button><h2>지도 고르기</h2><span class="small" id="starTotal"></span></div>
+    <div class="topbar"><button class="iconbtn" id="mapsBack" data-i18n-aria="back"><svg><use href="#i-back"/></svg></button><h2 data-i18n="maps.title"></h2><span class="small" id="starTotal"></span></div>
+    <div id="chapBar"><button class="iconbtn" id="chapPrev" aria-label="&lt;"><svg><use href="#i-back"/></svg></button><div><h3 id="chapName"></h3><span class="small" id="chapInfo"></span></div><button class="iconbtn flip" id="chapNext" aria-label="&gt;"><svg><use href="#i-back"/></svg></button></div>
+    <div id="stagePath"></div>
     <div id="mapList" style="display:flex;flex-direction:column;gap:10px"></div>
+    <p class="small" data-i18n="maps.note" style="text-align:center;margin:0"></p>
+    <button class="big" id="mapsPlay"></button>
+  </section>
+
+  <section id="shop" class="screen">
+    <div class="topbar"><button class="iconbtn" id="shopBack" data-i18n-aria="back"><svg><use href="#i-back"/></svg></button><h2 data-i18n="shop.title"></h2><span class="shardline sm"><svg><use href="#i-shard"/></svg><span id="shopShards"></span></span></div>
+    <p class="small" data-i18n="shop.note" style="margin:0"></p>
+    <div id="shopList" style="display:flex;flex-direction:column;gap:8px"></div>
   </section>
 
   <section id="guide" class="screen">
-    <div class="topbar"><button class="iconbtn" id="guideBack" aria-label="뒤로"><svg><use href="#i-back"/></svg></button><h2>도감</h2></div>
+    <div class="topbar"><button class="iconbtn" id="guideBack" data-i18n-aria="back"><svg><use href="#i-back"/></svg></button><h2 data-i18n="guide.title"></h2></div>
     <div id="guideList" style="display:flex;flex-direction:column;gap:8px"></div>
   </section>
 
@@ -59,42 +76,48 @@
       <div class="stat" id="hGold"><svg><use href="#i-coin"/></svg><span>0</span></div>
       <div class="stat" id="hWave"><svg><use href="#i-wave"/></svg><span>0/10</span></div>
       <div class="sp"></div>
-      <button class="iconbtn" id="bSpeed" aria-label="속도">1×</button>
-      <button class="iconbtn" id="bSound" aria-label="소리"><svg><use href="#i-snd-off"/></svg></button>
-      <button class="iconbtn" id="bPause" aria-label="일시정지"><svg><use href="#i-pause"/></svg></button>
+      <span class="stagetag" id="hStage"></span>
+      <button class="iconbtn" id="bSpeed" data-i18n-aria="hud.speed">1×</button>
+      <button class="iconbtn" id="bSound" data-i18n-aria="hud.sound"><svg><use href="#i-snd-off"/></svg></button>
+      <button class="iconbtn" id="bPause" data-i18n-aria="hud.pause"><svg><use href="#i-pause"/></svg></button>
     </div>
     <div id="boardWrap">
       <canvas id="board"></canvas>
       <div id="banner"></div>
-      <div id="tip"><div class="box"><p id="tipText"></p><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none">알겠어요</button><button id="tipSkip">건너뛰기</button></div></div></div>
+      <div id="tip"><div class="box"><p id="tipText"></p><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none" data-i18n="tip.ok"></button><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
     </div>
     <div id="bottom">
-      <div class="panel on" id="wavePanel">
-        <div class="ph"><span id="wpLabel">다음 웨이브</span><span class="sp"></span><span id="wpHint"></span></div>
-        <div class="preview" id="wpList"></div>
-        <button id="callBtn">웨이브 시작</button>
+      <div class="panel on" id="mainPanel">
+        <div class="ph"><span id="wpLabel"></span><div class="preview" id="wpList"></div></div>
+        <div class="hand" id="hand"></div>
+        <div class="act3"><button class="summon" id="bSummon"><b data-i18n="game.summon"></b><span id="summonCost"></span><i id="pityText"></i></button><button class="kupbtn" id="bKup"><b data-i18n="game.upgrade"></b><i id="kupDot"></i></button><button id="callBtn"></button></div>
       </div>
-      <div class="panel" id="buildPanel">
-        <div class="cards" id="bpCards"></div>
-        <div class="tdesc" id="bpDesc"></div>
-        <div class="act"><button class="close" id="bpClose" aria-label="닫기" style="flex:0 0 40px;height:40px">✕</button><button class="go" id="bpBuild">설치</button></div>
+      <div class="panel" id="kupPanel">
+        <div class="ph"><b data-i18n="kup.title"></b><span class="sp"></span><span class="stat sm" id="kupGold"><svg><use href="#i-coin"/></svg><span></span></span><button class="close" id="kupClose" data-i18n-aria="close">✕</button></div>
+        <div class="kuplist" id="kupList"></div>
       </div>
       <div class="panel" id="towerPanel">
-        <div class="ph"><b id="tpName"></b><span class="pips" id="tpPips"></span><span class="sp"></span><div class="seg" id="tpSeg"></div><button class="close" id="tpClose" aria-label="닫기">✕</button></div>
+        <div class="ph"><b id="tpName"></b><span class="pips" id="tpPips"></span><span class="sp"></span><div class="seg" id="tpSeg"></div><button class="close" id="tpClose" data-i18n-aria="close">✕</button></div>
         <div class="statline" id="tpStats"></div>
-        <div class="act"><button class="sell" id="tpSell">판매</button><button class="go" id="tpUp">강화</button></div>
+        <div class="act"><button class="sell" id="tpSell"></button><button class="go" id="tpMerge" data-i18n="game.merge"></button></div>
       </div>
     </div>
   </section>
 
+  <div class="overlay" id="pickOv"><div class="dialog">
+    <h2 id="pickTitle"></h2>
+    <p class="small" data-i18n="kup.pick" style="margin:0"></p>
+    <div id="pickList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div></div>
+
   <div class="overlay" id="pauseOv"><div class="dialog">
-    <h2>잠시 멈춤</h2>
-    <button class="big" id="pResume">계속하기</button>
-    <div class="toggle"><span>소리</span><button class="sw" id="pSound" aria-label="소리"></button></div>
-    <div class="toggle"><span>피해 숫자 보기</span><button class="sw" id="pDmg" aria-label="피해 숫자"></button></div>
-    <div class="toggle"><span>화면 흔들림</span><button class="sw" id="pShake" aria-label="화면 흔들림"></button></div>
-    <button class="ghost" id="pRestart">처음부터 다시</button>
-    <button class="ghost" id="pQuit">지도 고르기로</button>
+    <h2 data-i18n="pause.title"></h2>
+    <button class="big" id="pResume" data-i18n="pause.resume"></button>
+    <div class="toggle"><span data-i18n="set.sound"></span><button class="sw" id="pSound" data-i18n-aria="set.sound"></button></div>
+    <div class="toggle"><span data-i18n="set.dmg"></span><button class="sw" id="pDmg" data-i18n-aria="set.dmg"></button></div>
+    <div class="toggle"><span data-i18n="set.shake"></span><button class="sw" id="pShake" data-i18n-aria="set.shake"></button></div>
+    <button class="ghost" id="pRestart" data-i18n="pause.giveUp"></button>
+    <button class="ghost" id="pQuit" data-i18n="pause.quit"></button>
   </div></div>
 
   <div class="overlay" id="endOv"><div class="dialog">
@@ -102,47 +125,48 @@
     <div class="bigstars" id="eStars"></div>
     <p class="tag" id="eText" style="margin:0"></p>
     <div id="eUnlock"></div>
-    <button class="big" id="eShare" style="display:none">기록 공유하기</button>
-    <button class="big" id="eNext">다음 지도</button>
-    <button class="ghost" id="eRetry">다시 하기</button>
-    <button class="ghost" id="eMaps">지도 고르기</button>
+    <div id="treasure" style="display:none;flex-direction:column;gap:8px"></div><div id="adSlot" class="adslot"></div><button class="big" id="eShare" style="display:none" data-i18n="end.share"></button>
+    <button class="big" id="eNext"></button>
+    <button class="ghost" id="eRetry"></button>
+    <button class="ghost" id="eMaps" data-i18n="end.toTitle"></button>
   </div></div>
 
   <div class="overlay" id="setOv"><div class="dialog">
-    <h2>설정</h2>
-    <div class="toggle"><span>소리</span><button class="sw" id="sSound" aria-label="소리"></button></div>
-    <div class="toggle"><span>피해 숫자 보기</span><button class="sw" id="sDmg" aria-label="피해 숫자"></button></div>
-    <div class="toggle"><span>화면 흔들림</span><button class="sw" id="sShake" aria-label="화면 흔들림"></button></div>
-    <button class="ghost" id="sBackup">기록 백업 · 가져오기</button>
-    <button class="ghost" id="sVerify">친구 기록 확인</button>
-    <button class="ghost" id="sReset">진행 기록 지우기</button>
-    <button class="big" id="sClose">닫기</button>
-    <p class="small">등불 정원 v__VERSION__ · 그림과 소리 모두 코드로 만든 오리지널 게임 · 인터넷 없이도 돼요</p>
+    <h2 data-i18n="set.title"></h2><div class="toggle"><span data-i18n="set.lang"></span><div class="seg" id="sLang"><button data-l="ko">한국어</button><button data-l="en">English</button></div></div>
+    <div class="toggle"><span data-i18n="set.sound"></span><button class="sw" id="sSound" data-i18n-aria="set.sound"></button></div>
+    <div class="toggle"><span data-i18n="set.dmg"></span><button class="sw" id="sDmg" data-i18n-aria="set.dmg"></button></div>
+    <div class="toggle"><span data-i18n="set.shake"></span><button class="sw" id="sShake" data-i18n-aria="set.shake"></button></div>
+    <button class="ghost" id="sBackup" data-i18n="set.backup"></button>
+    <button class="ghost" id="sVerify" data-i18n="set.verify"></button>
+    <button class="ghost" id="sReset" data-i18n="set.reset"></button>
+    <button class="big" id="sClose" data-i18n="set.close"></button>
+    <p class="small" data-i18n="set.about" data-v="__VERSION__"></p>
   </div></div>
 
   <div class="overlay" id="backupOv"><div class="dialog">
-    <h2>기록 백업</h2>
-    <p class="small" style="margin:0">진행 기록은 이 기기의 브라우저에만 있어요. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 파일로 저장해 두세요.</p>
-    <button class="big" id="bExport">파일로 저장</button>
-    <button class="ghost" id="bCopy">글자로 복사</button>
-    <textarea id="bText" rows="4" spellcheck="false" placeholder="백업 글자를 여기에 붙여 넣어도 돼요" aria-label="백업 내용"></textarea>
-    <div class="row"><button class="ghost" id="bFileBtn" style="min-width:0;flex:1">파일에서 가져오기</button><button class="ghost" id="bImport" style="min-width:0;flex:1">붙여 넣은 글자 가져오기</button></div>
+    <h2 data-i18n="bk.title"></h2>
+    <p class="small" style="margin:0" data-i18n="bk.note"></p>
+    <button class="big" id="bExport" data-i18n="bk.export"></button>
+    <button class="ghost" id="bCopy" data-i18n="bk.copy"></button>
+    <textarea id="bText" rows="4" spellcheck="false" data-i18n-ph="bk.place" aria-label="backup"></textarea>
+    <div class="row"><button class="ghost" id="bFileBtn" style="min-width:0;flex:1" data-i18n="bk.file"></button><button class="ghost" id="bImport" style="min-width:0;flex:1" data-i18n="bk.import"></button></div>
     <input type="file" id="bFile" accept=".json,application/json,text/plain" style="display:none">
-    <button class="big" id="bClose">닫기</button>
+    <button class="big" id="bClose" data-i18n="close"></button>
   </div></div>
 
   <div class="overlay" id="verifyOv"><div class="dialog">
-    <h2>친구 기록 확인</h2>
-    <p class="small" style="margin:0">친구가 보낸 오늘의 도전이나 이번 주 규칙 기록 코드를 붙여 넣으면, 같은 판을 처음부터 다시 돌려서 점수가 진짜인지 확인해요. 확인한 뒤 같은 판으로 도전할 수도 있어요.</p>
-    <textarea id="vText" rows="4" spellcheck="false" placeholder="LG3-..." aria-label="기록 코드"></textarea>
-    <button class="big" id="vCheck">확인하기</button>
+    <h2 data-i18n="vf.title"></h2>
+    <p class="small" style="margin:0" data-i18n="vf.note"></p>
+    <textarea id="vText" rows="4" spellcheck="false" placeholder="LG4-..." aria-label="code"></textarea>
+    <button class="big" id="vCheck" data-i18n="vf.check"></button>
     <p class="tag" id="vOut" style="margin:0" aria-live="polite"></p>
-    <button class="big" id="vPlay" style="display:none">같은 판으로 도전하기</button>
-    <button class="ghost" id="vClose">닫기</button>
+    <button class="big" id="vPlay" style="display:none"></button>
+    <button class="ghost" id="vClose" data-i18n="close"></button>
   </div></div>
 
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
+<script src="../ads-config.js"></script>
 <script>/*JS*/</script>
 </body>
 </html>

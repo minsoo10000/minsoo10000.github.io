@@ -23,19 +23,26 @@
   root.GAMES = [
     {
       id: 'lantern', name: '등불 정원', en: 'Lantern Garden', href: 'tower-defense/index.html',
-      cat: '전략', tag: '등불로 그림자를 막는 타워 디펜스', tagEn: 'Light lanterns, hold back the shadows', color: '#ffb347',
+      cat: '전략', tag: '랜덤 등불을 소환하고 합쳐 끝없이 키우는 디펜스', tagEn: 'Summon, merge and grow lanterns without end', color: '#ffb347', isNew: true,
       keys: ['lantern-garden:v1', 'lantern-garden:v1:run'],
       icon: '<rect width="64" height="64" rx="14" fill="#13302f"/><circle cx="32" cy="30" r="22" fill="#ffb347" opacity=".22"/>' +
         '<rect x="22" y="16" width="20" height="28" rx="6" fill="#ffd77a"/><rect x="19" y="12" width="26" height="5" rx="2" fill="#3a2f22"/>' +
         '<rect x="19" y="43" width="26" height="5" rx="2" fill="#3a2f22"/><ellipse cx="32" cy="30" rx="4" ry="7" fill="#fff6d8"/><rect x="30" y="48" width="4" height="8" fill="#3a2f22"/>',
+      // the furthest stage reached in the adventure (no cap: chapters go on forever), else the stars of an older save
       best: function (read) {
         var p = read('lantern-garden:v1'), n = 0;
+        if (p && +p.bestStage >= 0) return '최고 ' + (Math.floor(+p.bestStage) + 1) + '단계';
         if (p && p.stars) for (var k in p.stars) n += +p.stars[k] || 0;
         return n ? '별 ' + n + '개' : '';
       },
+      bestEn: function (read) {
+        var p = read('lantern-garden:v1');
+        if (p && +p.bestStage >= 0) { var i = Math.floor(+p.bestStage); return 'Best: stage ' + (Math.floor(i / 10) + 1) + '-' + (i % 10 + 1); }
+        return '';
+      },
       today: function (read) {
         var p = read('lantern-garden:v1'), d = new Date(), day = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-        var opened = !!(p && p.cleared && p.cleared[0]), rec = p && p.daily && p.daily[day];
+        var opened = !!(p && ((+p.bestStage >= 0) || (p.cleared && p.cleared[0]))), rec = p && p.daily && p.daily[day];
         return { href: 'tower-defense/index.html' + (opened ? '#daily' : ''),
           text: '등불 정원 · ' + (opened ? (rec ? '오늘 최고 웨이브 ' + (+rec.s || 0) : '오늘의 새 지도가 기다려요') : '첫 지도를 지키면 열려요') };
       }

@@ -8,12 +8,12 @@
 (function (root) {
   'use strict';
   var KEY = 'lantern-garden:v1', RUN_KEY = 'lantern-garden:v1:run';
-  var SCHEMA = 3;
+  var SCHEMA = 4;
   var APP = 'lantern-garden';
   var BACKUP_FORMAT = 1;
 
   function defaults() {
-    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false };
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0 };
   }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
@@ -25,6 +25,16 @@
       if (!isObj(d.weekly)) d.weekly = {};
       if (!isObj(d.codex)) d.codex = {};
       if (typeof d.shake !== 'boolean') d.shake = true;
+      return d;
+    },
+    // v4 (random lanterns): light shards and permanent upgrades meta[key] = level (no cap), the adventure in progress
+    // run = { at: stage id, chain }, the furthest stage index reached, and the recipe book recipes[id] = YYYYMMDD first found.
+    3: function (d) {
+      if (typeof d.shards !== 'number' || !(d.shards >= 0)) d.shards = 0;
+      if (!isObj(d.meta)) d.meta = {};
+      if (!isObj(d.recipes)) d.recipes = {};
+      if (typeof d.bestStage !== 'number') d.bestStage = -1;
+      if (!isObj(d.run)) d.run = null;
       return d;
     }
   };
@@ -52,6 +62,9 @@
     for (var k in def) {
       if (d[k] == null || typeof d[k] !== typeof def[k]) d[k] = def[k];
     }
+    // numbers must stay finite and non-negative whatever was stored
+    if (!isFinite(d.shards) || d.shards < 0) d.shards = d.shards === Infinity ? Number.MAX_VALUE : 0;
+    for (var mk in d.meta) { var mv = d.meta[mk]; if (typeof mv !== 'number' || !isFinite(mv) || mv < 0) d.meta[mk] = 0; else d.meta[mk] = Math.floor(mv); }
     // keep the higher number if a newer version already wrote this save
     d.schema = Math.max(v, SCHEMA);
     return d;

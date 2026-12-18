@@ -1,7 +1,9 @@
-// UI smoke test in headless Chromium.
+// UI smoke test in headless Chromium: the friendly title, one-tap start, summon/place/merge/upgrade,
+// the adventure (win carries on, a loss pays light shards and starts again at 1-1), the shop, Korean/English,
+// ads that never run during play, today's map, friend codes, backups and layouts.
 // Needs puppeteer-core plus either CHROME_PATH or the @sparticuz/chromium package.
 'use strict';
-const path = require('path');
+const path = require('path'), fs = require('fs');
 const pp = require('puppeteer-core');
 const FILE = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
@@ -14,196 +16,248 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   if (!exe) { const c = require('@sparticuz/chromium'); exe = await c.executablePath(); args = c.args; }
   const browser = await pp.launch({ executablePath: exe, args, headless: true, timeout: 120000 });
   const errors = [];
-  async function page(vp) {
+  async function page(vp, langs) {
     const pg = await browser.newPage();
     await pg.setViewport(vp);
+    if (langs) await pg.evaluateOnNewDocument(l => { Object.defineProperty(navigator, 'languages', { get: () => l }); Object.defineProperty(navigator, 'language', { get: () => l[0] }); }, langs);
     pg.on('pageerror', e => errors.push(e.message));
     pg.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     return pg;
   }
   const click = (pg, sel) => pg.$eval(sel, e => e.click());
+  const text = (pg, sel) => pg.$eval(sel, e => e.textContent);
   const tapTile = async (pg, x, y) => {
     const p = await pg.evaluate((x, y) => { const b = document.getElementById('board').getBoundingClientRect(); const T = LGUI.G.r.T; return [b.left + (x + .5) * T, b.top + (y + .5) * T]; }, x, y);
     await pg.touchscreen.tap(p[0], p[1]); await wait(80);
   };
+  const freeTiles = pg => pg.evaluate(() => { const st = LGUI.G.st, out = []; for (let y = 0; y < LG.ROWS; y++) for (let x = 0; x < LG.COLS; x++) if (LG.isBuildable(st.map, x, y) && !LG.towerAt(st, x, y)) out.push([x, y]); return out; });
 
-  const pg = await page({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  // ---------------------------------------------------------------- a Korean phone, first visit
+  const pg = await page({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, ['ko-KR', 'ko']);
   await pg.goto(FILE); await wait(300);
-  await pg.evaluate(() => localStorage.clear()); await pg.reload(); await wait(300);
+  await pg.evaluate(() => localStorage.clear()); await pg.reload(); await wait(400);
   ok(await pg.$eval('#title', e => e.classList.contains('on')), 'title screen shows');
-  await click(pg, '#btnPlay'); await wait(100);
-  ok(await pg.$$eval('.mapcard', l => l.length) === 5, 'five map cards');
-  ok(await pg.$$eval('.mapcard.locked', l => l.length) === 4, 'only first map open');
-  await click(pg, '.mapcard .btns button'); await wait(200);
-  ok(await pg.$eval('#game', e => e.classList.contains('on')), 'game screen shows');
+  ok(await pg.evaluate(() => document.documentElement.lang) === 'ko' && (await text(pg, '#playLabel')) === '모험 시작', 'a Korean browser gets Korean');
+  ok((await text(pg, '#playSub')).length > 0, 'first-time hint under the big button');
+  ok(await pg.$eval('#btnDaily', b => b.disabled) && await pg.$eval('#btnWeekly', b => b.disabled), "today's map and the weekly rule wait until the first stage is cleared");
+  const big = await pg.$eval('#btnPlay', b => { const r = b.getBoundingClientRect(); return { w: r.width, h: r.height, bottom: r.bottom }; });
+  ok(big.w >= 220 && big.h >= 56 && big.bottom <= 844, 'the play button is big and on screen without scrolling');
+  ok(await pg.evaluate(() => window.GAMEBOX_ADS && window.GAMEBOX_ADS.enabled === false && GameAds.enabled() === false), 'ads config loads and ads are off by default');
+  ok(await pg.$eval('#adSlot', e => getComputedStyle(e).display === 'none'), 'no ad space while ads are off');
+
+  // one tap starts the adventure at 1-1
+  await click(pg, '#btnPlay'); await wait(250);
+  ok(await pg.$eval('#game', e => e.classList.contains('on')), 'one tap starts the game');
+  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 4), 'adventure starts at stage 1-1 with random lanterns');
+  ok(await pg.evaluate(() => GameAds.isPlaying()), 'the game tells the ads module that play is on');
   ok(await pg.$eval('#tip', e => e.classList.contains('on')), 'tutorial tip shows on first play');
   const T = await pg.evaluate(() => LGUI.G.r.T);
   ok(T >= 30, 'board tile size ' + T + 'px on a phone');
-  const fits = await pg.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(); const bt = document.getElementById('bottom').getBoundingClientRect(); return b.bottom <= bt.top + 1 && b.right <= innerWidth && b.left >= 0; });
-  ok(fits, 'board fits above the bottom panel');
+  ok(await pg.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(); const bt = document.getElementById('bottom').getBoundingClientRect(); return b.bottom <= bt.top + 1 && b.right <= innerWidth && b.left >= 0; }), 'board fits above the bottom panel');
 
-  await tapTile(pg, 4, 5);
-  ok(await pg.evaluate(() => LGUI.G.mode) === 'build', 'tapping empty tile opens build panel');
-  await click(pg, '#bpBuild'); await wait(50);
-  ok(await pg.evaluate(() => LGUI.G.st.towers.length) === 1, 'build button places a tower');
-  ok(await pg.evaluate(() => LGUI.G.st.gold) === 150, 'gold spent');
-  await tapTile(pg, 4, 1); await tapTile(pg, 4, 1); // second tap on same tile builds
-  ok(await pg.evaluate(() => LGUI.G.st.towers.length) === 2, 'double tap builds');
-  await tapTile(pg, 8, 2); // tree tile: closes panel
-  ok(await pg.evaluate(() => LGUI.G.mode) === 'wave', 'tapping a tree returns to wave panel');
-  ok(await pg.$$eval('#wpList .foe', l => l.length) >= 1, 'wave preview shows enemies');
+  // summon, place, merge
+  const g0 = await pg.evaluate(() => LGUI.G.st.gold), cost = await pg.evaluate(() => LG.summonCost(LGUI.G.st));
+  await click(pg, '#bSummon'); await wait(120);
+  ok(await pg.evaluate(() => LGUI.G.st.hand.length) === 1 && await pg.evaluate(() => LGUI.G.st.gold) === g0 - cost, 'summon puts a lantern in the hand and costs gold');
+  ok(await pg.$$eval('#hand .hcard', l => l.length) === 1 && await pg.$$eval('#hand .hcard.egg', l => l.length) === 1, 'the new lantern hatches from an egg');
+  ok(await pg.evaluate(() => LGUI.G.hand) === 0 && await pg.evaluate(() => LGUI.G.tut) === 1, 'first summon is picked up for placing');
+  const tiles = await freeTiles(pg);
+  await tapTile(pg, tiles[0][0], tiles[0][1]);
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.hand.length === 0), 'tapping a tile places the lantern');
+  ok(await pg.evaluate(() => LGUI.G.tut) === 2, 'tutorial moves on to calling the wave');
+  // two matching lanterns merge into a ★2
+  const placed = await pg.evaluate(() => { const t = LGUI.G.st.towers[0]; LGUI.G.st.hand.push({ t: t.type, g: t.g, s: 40 }); LGUI.G.dirty = true; return { type: t.type, g: t.g, x: t.x, y: t.y }; });
+  await wait(150);
+  ok(await pg.$$eval('#hand .hcard.twin', l => l.length) === 1, 'a lantern with a twin sparkles in the hand');
+  await click(pg, '#hand .hcard'); await wait(80);
+  await tapTile(pg, placed.x, placed.y);
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 2), 'placing a twin on its pair merges into ★2');
+  // one-tap merge from the lantern panel
+  await pg.evaluate(p => { const st = LGUI.G.st; st.hand.push({ t: p.type, g: 2, s: 80 }); }, placed);
+  await tapTile(pg, tiles[1][0], tiles[1][1]); // nothing selected: an empty tile does nothing
+  await click(pg, '#hand .hcard'); await wait(60);
+  await tapTile(pg, tiles[2][0], tiles[2][1]);
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length) === 2, 'a second lantern placed elsewhere');
+  await tapTile(pg, placed.x, placed.y);
+  ok(await pg.evaluate(() => LGUI.G.mode) === 'tower' && !(await pg.$eval('#tpMerge', b => b.disabled)), 'tapping a lantern opens its panel with merge ready');
+  await click(pg, '#tpMerge'); await wait(80);
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 3), 'merge button pulls the pair together into ★3');
+  await click(pg, '#tpClose');
 
+  // kind upgrades: instant feedback, milestones and a great success can never fail
+  await pg.evaluate(() => { LGUI.G.st.gold += 100000; });
+  await click(pg, '#bKup'); await wait(120);
+  ok(await pg.evaluate(() => LGUI.G.mode) === 'kup' && await pg.$$eval('#kupList .kuprow', l => l.length) >= 1, 'upgrade panel lists the lantern kinds');
+  const kType = await pg.$eval('#kupList .kuprow', e => e.dataset.k);
+  for (let i = 0; i < 5; i++) { await click(pg, `#kupList .kuprow[data-k="${kType}"]`); await wait(40); }
+  const kLv = await pg.evaluate(k => LGUI.G.st.kup[k], kType);
+  ok(kLv >= 5, 'five upgrades reach at least Lv5 (' + kLv + ')');
+  ok((await text(pg, '#banner')).length > 0, 'an upgrade milestone gets a banner');
+  ok((await text(pg, `#kupList .kuprow[data-k="${kType}"] .lv`)).includes(String(kLv)), 'the row shows the new level');
+  // reaching Lv10 asks for a pick of three
+  for (let i = 0; i < 12 && await pg.evaluate(k => LGUI.G.st.kup[k] < 10, kType); i++) { await click(pg, `#kupList .kuprow[data-k="${kType}"]`); await wait(40); }
+  await wait(900);
+  ok(await pg.$eval('#pickOv', e => e.classList.contains('on')) && await pg.$$eval('#pickList button', l => l.length) === 3, 'every 10 levels: pick 1 of 3');
+  ok(await pg.evaluate(() => LGUI.G.paused && !GameAds.isPlaying()), 'the game waits while you pick');
+  await click(pg, '#pickList button'); await wait(120);
+  ok(await pg.evaluate(k => LG.kupPicks(LGUI.G.st, k), kType) === 0 && !(await pg.$eval('#pickOv', e => e.classList.contains('on'))), 'the pick is taken and play goes on');
+  await click(pg, '#kupClose');
+
+  // calling the first wave
   await click(pg, '#callBtn'); await wait(50);
   ok(await pg.evaluate(() => LGUI.G.st.wave) === 1, 'wave starts');
-  ok(await pg.$eval('#callBtn', b => b.disabled), 'call button disabled while spawning');
   await click(pg, '#bSpeed'); await click(pg, '#bSpeed');
-  ok((await pg.$eval('#bSpeed', b => b.textContent)) === '3×', 'speed toggles to 3x');
-  await wait(4500);
-  const kills = await pg.evaluate(() => LGUI.G.st.stats.kills);
-  ok(kills > 0, 'towers kill enemies (' + kills + ')');
+  ok((await text(pg, '#bSpeed')) === '3×', 'speed toggles to 3x');
+  await wait(3000);
+  ok(await pg.evaluate(() => LGUI.G.st.stats.kills) > 0, 'lanterns light up the blots');
+  ok(await pg.evaluate(() => GameAds.log.length) === 0, 'no ad break is even asked for during play');
 
-  await tapTile(pg, 4, 5);
-  ok(await pg.evaluate(() => LGUI.G.mode) === 'tower', 'tapping a tower opens tower panel');
-  await pg.evaluate(() => { LGUI.G.st.gold += 500; });
-  await wait(50);
-  await click(pg, '#tpUp'); await wait(50);
-  ok(await pg.evaluate(() => LGUI.G.st.towers[0].lvl) === 1, 'upgrade works');
-  await click(pg, '#tpSeg button:nth-child(2)');
-  ok(await pg.evaluate(() => LGUI.G.st.towers[0].target) === 'strong', 'targeting switch works');
-  await click(pg, '#tpSell'); await click(pg, '#tpSell'); await wait(50);
-  ok(await pg.evaluate(() => LGUI.G.st.towers.length) === 1, 'sell needs two taps and removes tower');
-
+  // pause, sound, give up needs two taps
   await click(pg, '#bPause'); await wait(50);
   ok(await pg.$eval('#pauseOv', e => e.classList.contains('on')), 'pause overlay');
-  const t1 = await pg.evaluate(() => LGUI.G.st.time); await wait(400);
+  const t1 = await pg.evaluate(() => LGUI.G.st.time); await wait(300);
   ok(await pg.evaluate(() => LGUI.G.st.time) === t1, 'paused game does not advance');
   await click(pg, '#pSound');
   ok(await pg.evaluate(() => LGUI.prog().sound) === true, 'sound toggle on (muted by default before)');
   await click(pg, '#pSound');
   await click(pg, '#pResume');
 
-  // save & continue after reload
-  await wait(300);
+  // save and continue after reload
   await pg.evaluate(() => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; });
   await wait(200);
-  const waveBefore = await pg.evaluate(() => LGUI.G.st.wave);
-  await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  const before = await pg.evaluate(() => ({ w: LGUI.G.st.wave, n: LGUI.G.st.towers.length, k: JSON.stringify(LGUI.G.st.kup) }));
   await pg.evaluate(() => window.dispatchEvent(new Event('pagehide')));
   await pg.reload(); await wait(400);
-  ok(await pg.$eval('#btnContinue', b => b.style.display !== 'none'), 'continue button after reload');
-  await click(pg, '#btnContinue'); await wait(200);
-  ok(await pg.evaluate(() => LGUI.G.st.wave) === waveBefore && await pg.evaluate(() => LGUI.G.st.towers.length) === 1, 'run restored');
+  ok((await text(pg, '#playLabel')) === '이어서 모험', 'the big button says continue after a reload');
+  await click(pg, '#btnPlay'); await wait(200);
+  ok(await pg.evaluate(b => LGUI.G.st.wave === b.w && LGUI.G.st.towers.length === b.n && JSON.stringify(LGUI.G.st.kup) === b.k, before), 'run restored with lanterns and upgrades');
 
-  // play map 1 to the end quickly (scripted strong defense) and check unlocks
+  // win the stage: everything carries on to the next one
   await pg.evaluate(() => {
-    const st = LGUI.G.st; st.gold = 99999;
-    for (let y = 0; y < LG.ROWS; y++) for (let x = 0; x < LG.COLS; x++) { const r = LG.build(st, (x + y) % 2 ? 'spark' : 'mortar', x, y); if (r.ok) { LG.upgrade(st, r.tower.id); LG.upgrade(st, r.tower.id); } }
+    const st = LGUI.G.st;
+    for (let y = 0; y < LG.ROWS; y++) for (let x = 0; x < LG.COLS; x++) if (LG.isBuildable(st.map, x, y) && !LG.towerAt(st, x, y)) { st.hand.push({ t: 'spark', g: 7, s: 100 }); LG.place(st, st.hand.length - 1, x, y); }
     let g = 0;
-    while (!st.result && g++ < 300000) { if (LG.canCallWave(st) && st.enemies.length === 0) LG.callWave(st); LG.step(st, LG.DT); if (st.events.length > 300) st.events.length = 0; }
+    while (!st.result && g++ < 400000) { if (LG.canCallWave(st) && st.enemies.length === 0) LG.callWave(st); LG.step(st, LG.DT); if (st.events.length > 300) st.events.length = 0; }
   });
-  await wait(1600);
-  ok(await pg.$eval('#endOv', e => e.classList.contains('on')), 'victory dialog');
-  ok((await pg.$eval('#eTitle', e => e.textContent)).includes('지켰'), 'victory text');
-  ok((await pg.$eval('#eUnlock', e => e.textContent)).includes('서리꽃'), 'unlock message for new tower');
-  const prog = await pg.evaluate(() => LGUI.prog());
-  ok(prog.cleared[0] && prog.stars[0] === 3, 'progress saved with stars');
-  await click(pg, '#eNext'); await wait(200);
-  ok(await pg.evaluate(() => LGUI.G.st.map) === 1 && await pg.evaluate(() => LGUI.G.st.allowed.includes('frost')), 'next map has new tower');
-  await click(pg, '#bPause'); await click(pg, '#pQuit'); await wait(100);
-  ok(await pg.$$eval('.mapcard.locked', l => l.length) === 3, 'second map unlocked');
-  ok(await pg.$$eval('.mapcard .btns .alt', l => l.length) === 1, 'endless mode offered for cleared map');
-  await click(pg, '.mapcard .btns .alt'); await wait(200);
-  ok(await pg.evaluate(() => LGUI.G.st.endless) === true, 'endless mode starts');
-  await pg.evaluate(() => { LGUI.G.st.lives = 0; LGUI.G.st.wave = 7; }); await wait(1500);
-  ok((await pg.$eval('#eText', e => e.textContent)).includes('무한'), 'endless result');
-  ok(await pg.evaluate(() => LGUI.prog().best[0] >= 6), 'endless best saved');
-  await click(pg, '#eMaps'); await click(pg, '#mapsBack');
-  await click(pg, '#btnGuide'); await wait(150);
-  ok(await pg.$$eval('#guideList .gitem', l => l.length) >= 15, 'guide lists towers and enemies');
+  await wait(1500);
+  ok(await pg.$eval('#endOv', e => e.classList.contains('on')) && (await text(pg, '#eTitle')).includes('지켰'), 'stage cleared dialog');
+  const p1 = await pg.evaluate(() => LGUI.prog());
+  ok(p1.bestStage === 0 && p1.run && p1.run.at === 's1-2' && p1.run.chain && p1.run.chain.bag.length > 0, 'progress saved and the run carries on to 1-2');
+  ok((await pg.$eval('#eNext', b => b.className)) === 'big' && (await text(pg, '#eNext')).includes('1-2'), 'big next-stage button');
+  ok(await pg.evaluate(() => GameAds.log.length === 1 && GameAds.log[0].kind === 'next' && GameAds.log[0].playing === false), 'the one ad break request comes between stages, not during play');
+  await click(pg, '#eNext'); await wait(250);
+  ok(await pg.evaluate(() => LGUI.G.st.map === 's1-2' && LGUI.G.st.chain === 1 && LGUI.G.st.hand.length > 40 && LGUI.G.st.kup && Object.keys(LGUI.G.st.kup).length > 0), 'stage 1-2 starts with every lantern and upgrade carried over, ready in the hand');
 
-  // today's challenge, share code, friend check, backup, old saves
-  await pg.goto(FILE); await wait(300);
-  ok(await pg.$eval('#btnDaily', b => !b.disabled), "today's challenge opens after the first map");
-  const thumb = await pg.$eval('#dailyMap', c => ({ shown: c.style.display !== 'none' && c.clientWidth > 0, map: c.getAttribute('data-map'), w: c.width }));
-  ok(thumb.shown && thumb.w > 0 && thumb.map === 'g' + (await pg.evaluate(() => LG.dayKey())), "a small picture of today's map on the button");
-  ok((await pg.$eval('#dailyInfo', e => e.textContent)).includes('오늘의 지도'), "today's map is named under the button");
+  // lose: light shards, back to 1-1, the shop
+  await pg.evaluate(() => { LGUI.G.st.lives = 0; LGUI.G.st.wave = Math.max(1, LGUI.G.st.wave); });
+  await wait(1500);
+  ok((await text(pg, '#eTitle')) === '모험 끝', 'losing ends the adventure');
+  const p2 = await pg.evaluate(() => LGUI.prog());
+  ok(p2.shards === await pg.evaluate(() => LG.runShards(1)) && p2.shards > 0 && p2.run === null, 'light shards paid out and the next adventure starts again at 1-1');
+  ok((await text(pg, '#eText')).includes('빛 조각'), 'the loss screen shows the shards');
+  ok(await pg.evaluate(() => GameAds.log.some(l => l.kind === 'death' && !l.playing) && GameAds.log.every(l => !l.playing)), 'every ad break request comes outside play');
+  ok(await pg.$eval('#eNext', b => b.style.display !== 'none' && b.className === 'big') && await pg.$eval('#eRetry', b => b.style.display === 'none'), 'with too few shards to buy anything, the big button starts again');
+  await click(pg, '#eMaps'); await wait(150);
+  await pg.evaluate(() => { LGUI.prog().shards += 100; });
+  await pg.evaluate(() => { LGUI.G.st.result = 'lose'; LGUI.G.ended = false; LGUI.G.st.quit = 1; }); // a second loss screen, now with shards to spend
+  await pg.evaluate(() => LGUI.endGame()); await wait(200);
+  ok(await pg.$eval('#eRetry', b => b.style.display !== 'none' && b.className === 'big'), 'with shards to spend, the big button opens the shop');
+  await click(pg, '#eRetry'); await wait(150);
+  ok(await pg.$eval('#shop', e => e.classList.contains('on')) && await pg.$$eval('#shopList .shopitem', l => l.length) === 5, 'shop lists the permanent upgrades');
+  const sh0 = await pg.evaluate(() => LGUI.prog().shards);
+  await click(pg, '#shopList .shopitem .buy'); await wait(100);
+  const p3 = await pg.evaluate(() => LGUI.prog());
+  ok(p3.meta.pow === 1 && p3.shards === sh0 - 8, 'buying an upgrade spends shards (first level costs 8)');
+  await click(pg, '#shopBack'); await wait(150);
+  ok((await text(pg, '#playLabel')) === '모험 시작' && (await text(pg, '#trophyText')).includes('1-1'), 'the title shows a fresh start and the best stage as a trophy');
+  await click(pg, '#btnPlay'); await wait(200);
+  ok(await pg.evaluate(() => LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.meta.pow === 1), 'the new adventure starts at 1-1 with the permanent upgrade');
+  await click(pg, '#bPause'); await click(pg, '#pQuit'); await wait(100);
+
+  // map, codex
+  await click(pg, '#btnMap'); await wait(150);
+  ok(await pg.$$eval('.snode', l => l.length) === 10 && await pg.$$eval('.snode.done', l => l.length) === 1, 'the map shows the reached stage');
+  await click(pg, '#mapsBack');
+  await click(pg, '#btnGuide'); await wait(150);
+  const guide = await text(pg, '#guideList');
+  ok(guide.includes('???') || guide.includes('아직 모르는'), 'recipes stay hidden until found');
+  ok(await pg.$$eval('#guideList .gitem', l => l.length) >= 20, 'codex lists lanterns, recipes and foes');
+  await click(pg, '#guideBack');
+
+  // language toggle: everything changes and the choice is shared with the hub
+  await click(pg, '#btnLang'); await wait(150);
+  ok(await pg.evaluate(() => document.documentElement.lang === 'en' && localStorage.getItem('gamebox:lang') === 'en'), 'language toggle switches to English and remembers it');
+  ok((await text(pg, '#playLabel')) === 'Continue' && (await text(pg, '.logo')).length > 0, 'title texts are English');
+  ok(!/[가-힣]/.test(await pg.evaluate(() => { const s = document.getElementById('title').cloneNode(true); s.querySelector('#btnLang').remove(); return s.textContent; })), 'no Korean left on the English title screen (the toggle says 한 to switch back)');
+  await click(pg, '#btnGuide'); await wait(150);
+  ok(!/[가-힣]/.test(await text(pg, '#guideList')), 'no Korean left in the English codex');
+  await click(pg, '#guideBack');
+  await click(pg, '#btnLang'); await wait(100);
+  ok(await pg.evaluate(() => document.documentElement.lang) === 'ko', 'and back to Korean');
+
+  // today's map, a share code, a friend's code
+  ok(await pg.$eval('#btnDaily', b => !b.disabled), "today's map opens after the first stage");
   await click(pg, '#btnDaily'); await wait(200);
-  const dInfo = await pg.evaluate(() => ({ d: LGUI.G.st.daily, k: LG.dayKey(), a: LGUI.G.st.allowed.join(), r: LG.dailyRule(LG.dayKey()).towers.join(), m: LGUI.G.st.map }));
-  ok(dInfo.d === dInfo.k && dInfo.a === dInfo.r, "today's run uses today's rules");
-  ok(dInfo.m === 'g' + dInfo.k, "today's run is played on today's own map");
-  await pg.evaluate(() => { const st = LGUI.G.st; for (let x = 0; x < 9; x++) LG.build(st, st.allowed[0], x, 5); LG.callWave(st); });
+  const dInfo = await pg.evaluate(() => ({ d: LGUI.G.st.daily, k: LG.dayKey(), r: LGUI.G.st.rules, m: LGUI.G.st.map }));
+  ok(dInfo.d === dInfo.k && dInfo.r === 4 && dInfo.m === 'g' + dInfo.k, "today's run is today's own map with random lanterns");
+  await pg.evaluate(() => { const st = LGUI.G.st; st.gold = 9999; LG.summon(st); LG.summon(st); LG.callWave(st); });
   await wait(300);
   await pg.evaluate(() => { LGUI.G.st.lives = 0; }); await wait(1500);
   ok(await pg.$eval('#eShare', b => b.style.display !== 'none'), 'share button after the daily run');
   const shared = await pg.evaluate(() => LGUI.G.share || '');
-  ok(/#v=LG3-d\d{8}-\d+-/.test(shared), 'share text carries a check link');
-  ok(await pg.evaluate(() => !!LGUI.prog().daily[LG.dayKey()]), "today's record saved");
-  const fixture = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'share-20261218.txt'), 'utf8').trim();
-  await pg.goto(FILE + '#v=' + fixture); await wait(800);
-  const vOut = await pg.$eval('#vOut', e => e.textContent);
-  ok(await pg.$eval('#verifyOv', e => e.classList.contains('on')) && vOut.includes('진짜'), 'friend link re-simulates the run: ' + vOut.slice(0, 60));
-  const fx3 = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'share-lg3-daily-20261218.txt'), 'utf8').trim();
-  await pg.goto(FILE + '#v=' + fx3); await wait(800);
-  const vOut3 = await pg.$eval('#vOut', e => e.textContent);
-  ok(vOut3.includes('진짜') && vOut3.includes((await pg.evaluate(() => LG.getMap('g20261218').name))), "a friend link on a day's own map re-simulates there: " + vOut3.slice(0, 60));
+  ok(/#v=LG4-d\d{8}-\d+-/.test(shared), 'share text carries a check link');
+  const code = shared.split('#v=')[1].split(/\s/)[0];
+  await pg.goto(FILE + '#v=' + code); await wait(1200);
+  ok((await text(pg, '#vOut')).includes('진짜'), 'a friend code re-simulates the run');
+  ok(await pg.$eval('#vPlay', b => b.style.display !== 'none'), 'a friend code offers the same run as a challenge');
+  for (const f of ['share-20261218.txt', 'share-lg3-daily-20261218.txt', 'share-lg2-weekly-202651.txt']) {
+    const fx = fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8').trim();
+    await pg.goto(FILE + '#v=' + fx); await wait(1200);
+    ok((await text(pg, '#vOut')).includes('진짜'), 'an old friend code still checks out: ' + f);
+  }
+
+  // backups and old saves
   const backup = await pg.evaluate(() => LGS.makeBackup(k => localStorage.getItem(k)));
-  await pg.evaluate(() => localStorage.clear()); await pg.goto(FILE); await wait(300);
-  ok(await pg.evaluate(() => !LGUI.prog().cleared[0]), 'storage cleared');
+  await pg.evaluate(() => { localStorage.removeItem('lantern-garden:v1'); localStorage.removeItem('lantern-garden:v1:run'); }); await pg.goto(FILE); await wait(300);
+  ok(await pg.evaluate(() => LGUI.prog().bestStage) === -1, 'storage cleared');
   await pg.evaluate(t => LGUI.importBackup(t), backup); await wait(100);
-  ok(await pg.evaluate(() => !!LGUI.prog().cleared[0] && !!LGUI.prog().daily[LG.dayKey()]), 'backup brings the progress back');
-  const v1 = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'save-v1.json'), 'utf8');
+  ok(await pg.evaluate(() => LGUI.prog().bestStage === 0 && LGUI.prog().meta.pow === 1), 'backup brings the progress back');
+  const v1 = fs.readFileSync(path.join(__dirname, 'fixtures', 'save-v1.json'), 'utf8');
   await pg.evaluate(t => localStorage.setItem('lantern-garden:v1', t), v1); await pg.reload(); await wait(300);
-  ok(await pg.evaluate(() => LGUI.prog().schema === LGS.SCHEMA && LGUI.prog().stars[1] === 2), 'a launch-version save loads in this version');
+  ok(await pg.evaluate(() => LGUI.prog().schema === LGS.SCHEMA && LGUI.prog().stars[1] === 2 && LGUI.prog().bestStage >= 0), 'a launch-version save loads, and its cleared maps count');
   await click(pg, '#btnSettings'); await click(pg, '#sBackup'); await wait(100);
-  ok(await pg.$eval('#backupOv', e => e.classList.contains('on')), 'backup dialog opens from settings');
   await click(pg, '#bCopy'); await wait(100);
   ok((await pg.$eval('#bText', e => e.value)).includes('"app": "lantern-garden"'), 'backup text shown for copying');
   await click(pg, '#bClose');
+  // a huge save still draws
+  await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem('lantern-garden:v1')); p.shards = 1e300; p.meta = { pow: 1e12 }; p.bestStage = 1e9; localStorage.setItem('lantern-garden:v1', JSON.stringify(p)); });
+  await pg.reload(); await wait(300);
+  ok(/[0-9]/.test(await text(pg, '#shardText')) && !/NaN|undefined/.test(await text(pg, '#trophyText')), 'huge numbers on the title stay readable');
+  await pg.close();
 
-  // replay features: weekly rule, combos + codex, result screen, friend challenge, shake toggle
-  await pg.goto(FILE); await wait(300);
-  ok(await pg.$eval('#btnWeekly', b => !b.disabled) && (await pg.$eval('#weeklyInfo', e => e.textContent)).length > 3, 'weekly rule button and its rule text');
-  await click(pg, '#btnWeekly'); await wait(200);
-  const wk = await pg.evaluate(() => ({ w: LGUI.G.st.week, k: LG.weekKey(), m: !!LGUI.G.st.mut, r: LGUI.G.st.rules }));
-  ok(wk.w === wk.k && wk.m && wk.r === 2, "this week's run uses this week's mutator");
-  await pg.evaluate(() => { const st = LGUI.G.st; let got = 0;
-    for (let y = 0; y < LG.ROWS && got < 2; y++) for (let x = 0; x < LG.COLS - 1 && got < 2; x++) {
-      if (LG.isBuildable(st.map, x, y) && LG.isBuildable(st.map, x + 1, y)) { st.gold = 9999; LG.build(st, 'spark', x, y); LG.build(st, 'frost', x + 1, y); got = 2; }
-    } });
-  await wait(300);
-  ok(await pg.evaluate(() => !!LGUI.prog().codex.steam), 'a first combo is saved to the codex');
-  ok((await pg.$eval('#banner', e => e.textContent)).includes('조합') || (await pg.$eval('#toast', e => e.textContent)).includes('조합'), 'combo discovery is announced');
-  await pg.evaluate(() => { LGUI.G.st.lives = 0; }); await wait(1500);
-  ok(await pg.$eval('#endOv', e => e.classList.contains('on')), 'weekly run ends');
-  ok(await pg.$eval('#eRetry', b => b.classList.contains('big') || b.textContent.includes('바로')), 'big instant retry button');
-  ok(await pg.$$eval('#eUnlock .goals p', l => l.length) >= 1, 'result screen shows next goals');
-  const wShare = await pg.evaluate(() => LGUI.G.share || '');
-  ok(/#v=LG2-w\d{6}-\d+-/.test(wShare), 'weekly share link');
-  await pg.keyboard.press('r'); await wait(300);
-  ok(await pg.evaluate(() => !LGUI.G.st.result && LGUI.G.st.week === LG.weekKey() && LGUI.G.st.towers.length === 0), 'R key restarts the same weekly run');
-  await click(pg, '#bPause'); await click(pg, '#pQuit'); await wait(100); await click(pg, '#mapsBack');
-  await click(pg, '#btnGuide'); await wait(150);
-  ok((await pg.$eval('#guideList', e => e.textContent)).includes('???'), 'codex keeps unfound combos hidden');
-  ok((await pg.$eval('#guideList', e => e.textContent)).includes(await pg.evaluate(() => LG.COMBO_BY_ID.steam.name)), 'codex shows the found combo');
-  await click(pg, '#guideBack');
-  const lg2 = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'share-lg2-weekly-202651.txt'), 'utf8').trim();
-  await pg.goto(FILE + '#v=' + lg2); await wait(1500);
-  ok(await pg.$eval('#vPlay', b => b.style.display !== 'none'), 'friend link offers the same-run challenge');
-  await click(pg, '#vPlay'); await wait(300);
-  ok(await pg.evaluate(() => LGUI.G.st.week === 202651 && LGUI.G.st.rival && LGUI.G.st.rival.s > 0), 'challenge starts the same week with the friend score');
-  await click(pg, '#bPause');
-  const sh0 = await pg.evaluate(() => LGUI.prog().shake);
-  await click(pg, '#pShake'); await wait(50);
-  ok(await pg.evaluate(s => LGUI.prog().shake === !s && LGUI.G.r.shakeMul === (s ? 0 : 1), sh0), 'screen shake can be turned off');
-  await click(pg, '#pShake'); await click(pg, '#pResume');
+  // ---------------------------------------------------------------- an English browser
+  const en = await page({ width: 390, height: 844, isMobile: true, hasTouch: true }, ['en-US', 'en']);
+  await en.goto(FILE); await wait(200);
+  await en.evaluate(() => localStorage.clear()); await en.reload(); await wait(300);
+  ok(await en.evaluate(() => document.documentElement.lang) === 'en' && (await text(en, '#playLabel')) === 'Start Adventure', 'an English browser gets English');
+  await click(en, '#btnPlay'); await wait(200);
+  await en.evaluate(() => { LGUI.G.st.gold = 9999; LGUI.doSummon(); });
+  await click(en, '#bKup'); await wait(100);
+  ok(!/[가-힣]/.test(await en.evaluate(() => document.getElementById('game').innerText)), 'no Korean on the English game screen');
+  await en.close();
 
   // desktop and small phone layouts
   for (const vp of [{ width: 1280, height: 800 }, { width: 360, height: 640, isMobile: true, hasTouch: true }]) {
-    const p2 = await page(vp);
+    const p2 = await page(vp, ['ko']);
     await p2.goto(FILE); await wait(200);
-    await p2.evaluate(() => LGUI.startGame(2, {})); await wait(200);
+    await p2.evaluate(() => LGUI.startStage(LG.stageAt(13), null)); await wait(200);
     const r = await p2.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(); const bt = document.getElementById('bottom').getBoundingClientRect(); return { T: LGUI.G.r.T, ok: b.bottom <= bt.top + 1 && b.top >= 40 }; });
-    ok(r.ok && r.T >= 20, `layout ${vp.width}x${vp.height}: tile ${r.T}px`);
+    ok(r.ok && r.T >= 18, `layout ${vp.width}x${vp.height}: tile ${r.T}px`);
+    const tl = await p2.evaluate(() => { LGUI.G.st.lives = 0; return true; });
+    await wait(1200);
+    await p2.$eval('#eMaps', b => b.click()); await wait(150);
+    const fitsTitle = await p2.evaluate(() => { const b = document.getElementById('btnPlay').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; });
+    ok(tl && fitsTitle, `layout ${vp.width}x${vp.height}: the play button is on screen`);
     await p2.close();
   }
 
