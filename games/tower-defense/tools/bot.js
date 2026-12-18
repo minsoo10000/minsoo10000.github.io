@@ -132,6 +132,7 @@ function playGame(mapIdx, seed, skill, opts) {
     st.events.length = 0;
     t += LG.DT;
     if (opts.endless && st.wave >= 200) break;
+    if (opts.stopAt && st.wave >= opts.stopAt) break;
   }
   return { win: st.result === 'win', lives: st.lives, wave: st.wave, stars: LG.stars(st), time: t, towers: st.towers.length, st };
 }

@@ -7,8 +7,9 @@
   var COLS = 9, ROWS = 14;
   var TUNE = { hp: 1, g1: 0.075, g2: 0.003 };
   // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
+  // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
-  var RULES = 2;
+  var RULES = 3;
   var DT = 1 / 60;
 
   // ---------------------------------------------------------------- RNG
@@ -238,9 +239,7 @@
 
   // ---------------------------------------------------------------- geometry
   var geoCache = {};
-  function mapGeo(mapIdx) {
-    if (geoCache[mapIdx]) return geoCache[mapIdx];
-    var m = MAPS[mapIdx];
+  function buildGeo(m) {
     var grid = [];
     for (var y = 0; y < ROWS; y++) {
       grid.push([]);
@@ -271,8 +270,11 @@
     });
     var goal = paths[0].pts[paths[0].pts.length - 1];
     var flyStarts = paths.map(function (p) { return p.pts[0]; });
-    geoCache[mapIdx] = { grid: grid, paths: paths, goal: goal, flyStarts: flyStarts };
-    return geoCache[mapIdx];
+    return { grid: grid, paths: paths, goal: goal, flyStarts: flyStarts };
+  }
+  function mapGeo(mapIdx) {
+    if (geoCache[mapIdx]) return geoCache[mapIdx];
+    return (geoCache[mapIdx] = buildGeo(getMap(mapIdx)));
   }
 
   function pathPos(path, d) {
@@ -290,6 +292,202 @@
     if (!(x >= 0 && y >= 0 && x < COLS && y < ROWS) || x % 1 || y % 1) return false;
     var c = mapGeo(mapIdx).grid[y][x];
     return c === '.' || c === 'F';
+  }
+
+  // ---------------------------------------------------------------- today's map (rules 3)
+  // A new garden every day, built from the date alone, so everyone gets the same map on the same day.
+  // Paths run on a coarse lattice (3 columns x 4 rows, 3 or more tiles apart): two stretches of path
+  // never touch, and there are always at least two buildable tiles between them.
+  // Every map is checked (path length, buildable tiles next to the path) before it is used.
+  var GEN_X = [[1, 4, 7], [1, 4, 7], [1, 4, 7], [0, 4, 7], [1, 4, 8], [1, 5, 8]];
+  var GEN_Y = [[1, 4, 7, 10], [1, 5, 8, 11], [2, 5, 8, 11], [1, 4, 8, 11], [1, 4, 7, 11], [0, 4, 7, 10]];
+  var GEN_THEMES = [
+    { id: 'moss', name: '이끼', deco: 'TTFM', tint: '#173225' },
+    { id: 'mush', name: '버섯', deco: 'MMTF', tint: '#1a2d2a' },
+    { id: 'brook', name: '개울', deco: 'TMF', water: 1, tint: '#14302e' },
+    { id: 'marsh', name: '반딧불', deco: 'MF', water: 2, tint: '#132a26' },
+    { id: 'stone', name: '바위', deco: 'RRMT', tint: '#1c1f2c' }
+  ];
+  var GEN_LIMITS = { single: [26, 44], fork: [18, 36], forkOwn: 4, tiles: 48, build: 55, near: 44 };
+  var walkCache = {};
+  // all self-avoiding lattice walks from node s that end on the bottom row (node = row * 3 + col)
+  function latticeWalks(s) {
+    if (walkCache[s]) return walkCache[s];
+    var out = [], seen = {};
+    seen[s] = 1;
+    (function dfs(path) {
+      var n = path[path.length - 1];
+      if (Math.floor(n / 3) === 3) out.push(path.slice());
+      var r = Math.floor(n / 3), c = n % 3;
+      [[r + 1, c], [r, c - 1], [r, c + 1], [r - 1, c]].forEach(function (q) {
+        if (q[0] < 0 || q[0] > 3 || q[1] < 0 || q[1] > 2) return;
+        var m = q[0] * 3 + q[1];
+        if (seen[m]) return;
+        seen[m] = 1; path.push(m); dfs(path); path.pop(); seen[m] = 0;
+      });
+    })([s]);
+    return (walkCache[s] = out);
+  }
+  // walks from s through free nodes that stop as soon as they step onto a node of `onto` (a merge)
+  function mergeWalks(s, onto) {
+    var out = [], seen = {}, on = {};
+    onto.forEach(function (n, i) { on[n] = i + 1; });
+    seen[s] = 1;
+    (function dfs(path) {
+      var n = path[path.length - 1], r = Math.floor(n / 3), c = n % 3;
+      [[r + 1, c], [r, c - 1], [r, c + 1], [r - 1, c]].forEach(function (q) {
+        if (q[0] < 0 || q[0] > 3 || q[1] < 0 || q[1] > 2) return;
+        var m = q[0] * 3 + q[1];
+        if (on[m]) { out.push({ own: path.slice(), at: on[m] - 1 }); return; }
+        if (seen[m]) return;
+        seen[m] = 1; path.push(m); dfs(path); path.pop(); seen[m] = 0;
+      });
+    })([s]);
+    return out;
+  }
+  function genEntry(st, X, Y, taken) {
+    // top: enter above node (0,c); side: enter from the left or right edge at row 0 or 1
+    var opts = [];
+    for (var c = 0; c < 3; c++) opts.push({ node: c, from: [X[c], -1], w: 3 });
+    [0, 1].forEach(function (r) {
+      opts.push({ node: r * 3, from: [-1, Y[r]], w: 1 });
+      opts.push({ node: r * 3 + 2, from: [COLS, Y[r]], w: 1 });
+    });
+    opts = opts.filter(function (o) { return !taken || taken.indexOf(o.node) < 0; });
+    if (!opts.length) return null;
+    var tot = 0; opts.forEach(function (o) { tot += o.w; });
+    var x = rand(st) * tot;
+    for (var i = 0; i < opts.length; i++) { x -= opts[i].w; if (x < 0) return opts[i]; }
+    return opts[opts.length - 1];
+  }
+  function pickOf(st, arr) { return arr[Math.floor(rand(st) * arr.length)]; }
+  function nodePt(X, Y, n) { return [X[n % 3], Y[Math.floor(n / 3)]]; }
+  function genLayout(st) {
+    var X = pickOf(st, GEN_X), Y = pickOf(st, GEN_Y), gy = Math.min(ROWS - 1, Y[3] + 2);
+    var fork = rand(st) < 0.3;
+    var ea = genEntry(st, X, Y);
+    var walksA = latticeWalks(ea.node);
+    var a = pickOf(st, walksA);
+    var end = nodePt(X, Y, a[a.length - 1]);
+    var goal = [end[0], gy];
+    var wpA = [ea.from].concat(a.map(function (n) { return nodePt(X, Y, n); })).concat([goal]);
+    var paths = [wpA];
+    if (fork) {
+      var eb = genEntry(st, X, Y, a);
+      if (!eb) return null;
+      var mw = mergeWalks(eb.node, a).filter(function (w) { return w.at > 0; });
+      if (!mw.length) return null;
+      var b = pickOf(st, mw);
+      var wpB = [eb.from].concat(b.own.concat(a.slice(b.at)).map(function (n) { return nodePt(X, Y, n); })).concat([goal]);
+      // the first map path is the longer one (flying enemies and the goal use path 0 either way)
+      paths.push(wpB);
+    }
+    return { paths: paths.map(simplify), goal: goal, X: X, Y: Y, fork: fork };
+  }
+  // drop waypoints in the middle of a straight line
+  function simplify(wp) {
+    var out = [wp[0]];
+    for (var i = 1; i < wp.length - 1; i++) {
+      var p = out[out.length - 1], q = wp[i], r = wp[i + 1];
+      if ((p[0] === q[0] && q[0] === r[0]) || (p[1] === q[1] && q[1] === r[1])) continue;
+      out.push(q);
+    }
+    out.push(wp[wp.length - 1]);
+    return out;
+  }
+  function genStats(m) {
+    var g = buildGeo(m), tiles = 0, build = 0, near = 0;
+    for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
+      var c = g.grid[y][x];
+      if (c === '#') { tiles++; continue; }
+      if (c !== '.' && c !== 'F') continue;
+      build++;
+      var nb = 0;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var row = g.grid[y + dy]; if (row && row[x + dx] === '#') nb = 1; }
+      near += nb;
+    }
+    return { tiles: tiles, build: build, near: near, lens: g.paths.map(function (p) { return p.total; }) };
+  }
+  function genOk(m, s) {
+    var L = GEN_LIMITS, lim = m.paths.length > 1 ? L.fork : L.single;
+    if (s.tiles > L.tiles || s.build < L.build || s.near < L.near) return false;
+    for (var i = 0; i < s.lens.length; i++) if (s.lens[i] < lim[0] || s.lens[i] > lim[1]) return false;
+    if (m.paths.length > 1 && s.lens[1] - sharedLen(m.paths) < L.forkOwn) return false;
+    return true;
+  }
+  function sharedLen(paths) {
+    var a = buildGeo({ deco: [], paths: [paths[0]] }).grid, b = buildGeo({ deco: [], paths: [paths[1]] }).grid, n = 0;
+    for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) if (a[y][x] === '#' && b[y][x] === '#') n++;
+    return n;
+  }
+  function genDeco(st, paths, theme, goal) {
+    var g = buildGeo({ deco: [], paths: paths }).grid, rows = [];
+    function free(x, y) { return y >= 0 && y < ROWS && x >= 0 && x < COLS && g[y][x] === '.'; }
+    function nearPath(x, y) {
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var r = g[y + dy]; if (r && r[x + dx] === '#') return true; }
+      return false;
+    }
+    // water pools away from the path
+    for (var w = 0; w < (theme.water || 0); w++) {
+      var cand = [];
+      for (var y = 0; y < ROWS - 1; y++) for (var x = 0; x < COLS; x++) if (free(x, y) && !nearPath(x, y)) cand.push([x, y]);
+      if (!cand.length) break;
+      var blob = [pickOf(st, cand)], size = 3 + Math.floor(rand(st) * 4);
+      g[blob[0][1]][blob[0][0]] = 'W';
+      for (var k = 0; k < 20 && blob.length < size; k++) {
+        var b = pickOf(st, blob), d = pickOf(st, [[1, 0], [-1, 0], [0, 1], [0, -1]]), nx = b[0] + d[0], ny = b[1] + d[1];
+        if (ny < ROWS - 1 && free(nx, ny) && !nearPath(nx, ny)) { g[ny][nx] = 'W'; blob.push([nx, ny]); }
+      }
+    }
+    // a hedge along the bottom edge, open around the lantern
+    for (x = 0; x < COLS; x++) if (free(x, ROWS - 1) && Math.abs(x - goal[0]) > 1) g[ROWS - 1][x] = theme.deco[0] === 'F' ? 'T' : theme.deco[0];
+    // scattered trees, rocks, mushrooms and flowers (flowers can still be built on)
+    for (y = 0; y < ROWS - 1; y++) for (x = 0; x < COLS; x++) {
+      if (!free(x, y)) continue;
+      var p = nearPath(x, y) ? 0.05 : 0.16;
+      if (rand(st) < p) g[y][x] = pickOf(st, theme.deco.split(''));
+    }
+    for (y = 0; y < ROWS; y++) rows.push(g[y].join('').replace(/#/g, '.'));
+    return rows;
+  }
+  var GEN_NAMES = { single: ['오솔길', '굽이길', '산책길'], long: ['구불길', '미로길'], fork: ['갈림길', '두 갈래 길'] };
+  function genMap(day) {
+    var st = { rng: hashSeed('map:' + day) }, tries = 0, lay = null, m = null, stats = null;
+    for (; tries < 60; tries++) {
+      lay = genLayout(st);
+      if (!lay) continue;
+      var theme = GEN_THEMES[Math.floor(rand(st) * GEN_THEMES.length)];
+      m = { paths: lay.paths, deco: genDeco(st, lay.paths, theme, lay.goal), theme: theme };
+      stats = genStats(m);
+      if (genOk(m, stats)) break;
+      m = null;
+    }
+    if (!m) { // never expected (tests check 2026-2045): a plain, fair fallback
+      m = { paths: [[[1, -1], [1, 3], [7, 3], [7, 7], [1, 7], [1, 11], [4, 11], [4, 12]]], deco: [], theme: GEN_THEMES[0] };
+      stats = genStats(m);
+    }
+    var long = Math.max.apply(null, stats.lens);
+    var kind = m.paths.length > 1 ? 'fork' : long >= 36 ? 'long' : 'single';
+    var nm = m.theme.name + ' ' + pickOf(st, GEN_NAMES[kind]);
+    return {
+      id: 'g' + day, name: nm, sub: '오늘의 정원', gen: true, day: day, tint: m.theme.tint, theme: m.theme.id,
+      gold: 250, lives: 20, hpMul: genHp(stats), unlock: null, towers: TOWER_ORDER.slice(),
+      paths: m.paths, deco: m.deco, waves: [], stats: stats, tries: tries
+    };
+  }
+  // shorter paths and fewer tiles to build next to them make a map harder; even it out a little
+  function genHp(s) {
+    var len = s.lens.length > 1 ? Math.max(s.lens[0], s.lens[1]) * 0.85 : s.lens[0];
+    var f = Math.pow(len / 30, 0.5) * Math.pow(s.near / 52, 0.3);
+    return Math.round(1.5 * Math.max(0.85, Math.min(1.2, f)) * 100) / 100;
+  }
+  var genCache = {};
+  // map id: a number for the campaign maps, 'gYYYYMMDD' for a day's generated map
+  function getMap(id) {
+    if (typeof id === 'number') return MAPS[id];
+    var k = /^g(\d{8})$/.exec(String(id));
+    if (!k || !validDayKey(k[1])) return undefined;
+    return genCache[id] || (genCache[id] = genMap(+k[1]));
   }
 
   // ---------------------------------------------------------------- waves
@@ -322,14 +520,16 @@
     // rules 2: endless, daily and weekly runs open with 3 gentle waves (no armour, healers or splitters),
     // so no day or week can be lost at wave 1 just by an unlucky draw
     if (st.endless && st.rules >= 2 && n <= 3) return [{ type: 'blot', count: 6 + 3 * n }, { type: n === 3 ? 'moth' : 'dart', count: 3 + 2 * n }];
+    // rules 3 today's challenge: the first Shadow Lord comes at wave 20; wave 10 has two brutes instead
+    if (st.endless && st.daily && st.rules >= 3 && n === 10) return [{ type: 'brute', count: 2 }].concat(endlessWave(st.map, n, st.salt).slice(1));
     if (st.endless) return endlessWave(st.map, n, st.salt);
-    var m = MAPS[st.map];
+    var m = getMap(st.map);
     return parseWave(m.waves[n - 1]);
   }
-  function totalWaves(st) { return st.endless ? Infinity : MAPS[st.map].waves.length; }
+  function totalWaves(st) { return st.endless ? Infinity : getMap(st.map).waves.length; }
 
   function hpScale(st, n) {
-    var m = MAPS[st.map];
+    var m = getMap(st.map);
     var k = n - 1;
     var mul = TUNE.hp * m.hpMul * (1 + (m.grow || TUNE.g1) * k + TUNE.g2 * k * k);
     if (st.endless) mul = m.hpMul * (1 + 0.09 * k + 0.0045 * k * k);
@@ -340,7 +540,7 @@
   // ---------------------------------------------------------------- state
   function createGame(mapIdx, opts) {
     opts = opts || {};
-    var m = MAPS[mapIdx];
+    var m = getMap(mapIdx);
     mapGeo(mapIdx);
     return {
       v: 1,
@@ -879,18 +1079,22 @@
     var y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100, t = new Date(y, m - 1, d);
     return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d;
   }
-  function dailyRule(day) {
+  // rules 3+: the day's own generated map ('gYYYYMMDD'); before that, one of the campaign maps
+  function dailyRule(day, rules) {
     var st = { rng: hashSeed('daily:' + day) };
     var map = Math.floor(rand(st) * MAPS.length);
     var pool = TOWER_ORDER.slice(), towers = [];
     while (towers.length < 4) towers.push(pool.splice(Math.floor(rand(st) * pool.length), 1)[0]);
     if (!towers.some(function (t) { return TOWERS[t].air && t !== 'hive'; })) towers[0] = 'spark';
+    // rules 3+: the cheap all-rounder is always there, so no day is lost to an unlucky tower set
+    if ((rules || RULES) >= 3 && towers.indexOf('spark') < 0) towers[0] = 'spark';
     towers = TOWER_ORDER.filter(function (t) { return towers.indexOf(t) >= 0; });
     var mod = DAILY_MODS[Math.floor(rand(st) * DAILY_MODS.length)];
+    if ((rules || RULES) >= 3) map = 'g' + day;
     return { day: day, map: map, towers: towers, mod: mod, seed: hashSeed('daily-seed:' + day) };
   }
   function dailyGame(day, rules) {
-    var r = dailyRule(day);
+    var r = dailyRule(day, rules || RULES);
     var st = createGame(r.map, { endless: true, seed: r.seed, salt: 'd' + day, daily: day, towers: r.towers, hpMul: r.mod.hpMul || 1, goldBonus: r.mod.goldBonus || 0, lives: r.mod.lives || 0, rules: rules || RULES });
     st.log = [];
     return st;
@@ -935,6 +1139,7 @@
   // ---------------------------------------------------------------- share codes
   // LG1-<day>-<score>-<moves>-<check>          today's challenge, rules 1 (Dec 2026 launch)
   // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
+  // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
   var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
@@ -942,9 +1147,11 @@
   function shareCode(st) {
     if (!st || !st.log || !(st.daily || st.week)) return '';
     var moves = st.log.map(function (m) { return m.map(function (x) { return typeof x === 'number' ? x.toString(36) : x; }).join('.'); }).join('_');
-    var body = st.rules >= 2
-      ? 'LG2-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
-      : 'LG1-' + st.daily + '-' + runScore(st) + '-' + moves;
+    var body = st.rules >= 3 && !st.week
+      ? 'LG3-d' + st.daily + '-' + runScore(st) + '-' + moves
+      : st.rules >= 2
+        ? 'LG2-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
+        : 'LG1-' + st.daily + '-' + runScore(st) + '-' + moves;
     return body + '-' + hashStr36(body);
   }
   function parseShare(code) {
@@ -952,9 +1159,9 @@
     var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code), kind = 'd', rules = 1, key, score, mv, chk;
     if (m) { key = m[1]; score = m[2]; mv = m[3]; chk = m[4]; }
     else {
-      m = /^LG2-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
-      if (!m) return null;
-      kind = m[1]; key = m[2]; score = m[3]; mv = m[4]; chk = m[5]; rules = 2;
+      m = /^LG([23])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
+      if (!m || (m[1] === '3' && m[2] !== 'd')) return null;
+      rules = +m[1]; kind = m[2]; key = m[3]; score = m[4]; mv = m[5]; chk = m[6];
     }
     if (hashStr36(code.slice(0, code.length - chk.length - 1)) !== chk) return null;
     if (kind === 'd' ? (key.length !== 8 || !validDayKey(key)) : (key.length !== 6 || !validWeekKey(key))) return null;
@@ -983,7 +1190,7 @@
       step(st, DT); st.events.length = 0;
     }
     var score = runScore(st);
-    return { ok: score >= p.score, score: score, claimed: p.score, kind: p.kind, rules: p.rules, day: p.day, week: p.week, rule: p.kind === 'w' ? weeklyRule(p.week) : dailyRule(p.day) };
+    return { ok: score >= p.score, score: score, claimed: p.score, kind: p.kind, rules: p.rules, day: p.day, week: p.week, rule: p.kind === 'w' ? weeklyRule(p.week) : dailyRule(p.day, p.rules) };
   }
 
   // ---------------------------------------------------------------- after a run
@@ -1016,7 +1223,7 @@
   function serialize(st) { var c = JSON.parse(JSON.stringify(st)); c.events = []; return JSON.stringify(c); }
   function deserialize(s) {
     var st = JSON.parse(s);
-    if (!st || st.v !== 1 || !MAPS[st.map]) return null;
+    if (!st || st.v !== 1 || !getMap(st.map)) return null;
     if (st.salt === undefined) st.salt = null;   // saves made before the daily challenge existed
     if (!st.daily) st.daily = 0;
     if (!st.tick) st.tick = 0;
@@ -1035,7 +1242,7 @@
   var api = {
     COLS: COLS, ROWS: ROWS, DT: DT, TUNE: TUNE,
     TOWERS: TOWERS, TOWER_ORDER: TOWER_ORDER, ENEMIES: ENEMIES, MAPS: MAPS,
-    mapGeo: mapGeo, pathPos: pathPos, isBuildable: isBuildable,
+    mapGeo: mapGeo, getMap: getMap, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
     createGame: createGame, step: step, build: build, canBuild: canBuild, upgrade: upgrade, upgradeCost: upgradeCost,
     sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
     earlyBonus: earlyBonus, totalWaves: totalWaves, wavePreview: wavePreview, newTypesIn: newTypesIn, stars: stars,
