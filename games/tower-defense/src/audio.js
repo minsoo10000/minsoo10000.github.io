@@ -48,7 +48,9 @@
     lose: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, f * 0.98, 0.3, 'triangle', 0.14, i * 0.18); }); },
     tap: function () { tone(700, 700, 0.03, 'sine', 0.05); },
     // a summon pops like an egg; better stars ring higher and longer
-    summon: function (g) { g = Math.min(6, g || 1); noise(0.05, 2500, 0.06); [0, 1, 2].slice(0, Math.min(3, g)).forEach(function (k) { var f = 600 * Math.pow(1.25, k + g - 1); tone(f, f * 1.02, 0.1 + g * 0.02, 'triangle', 0.1, 0.04 + k * 0.06); }); },
+    summon: function (g) { var up = 1; if (g && typeof g === 'object') { up = Math.pow(2, (g.step || 0) / 12); g = g.g; } g = Math.min(6, g || 1); noise(0.05, 2500, 0.06); [0, 1, 2].slice(0, Math.min(3, g)).forEach(function (k) { var f = 600 * up * Math.pow(1.25, k + g - 1); tone(f, f * 1.02, 0.1 + g * 0.02, 'triangle', 0.1, 0.04 + k * 0.06); }); },
+    // praise: a bright little two-note chime
+    praise: function () { tone(880, 880, 0.09, 'triangle', 0.09, 0); tone(1320, 1330, 0.14, 'triangle', 0.08, 0.07); },
     merge: function (g) { var f = 440 * Math.pow(2, Math.min(24, (g || 2) * 2) / 12); tone(f * 0.5, f, 0.12, 'sine', 0.14); tone(f, f * 1.5, 0.16, 'triangle', 0.1, 0.08); },
     // every upgrade climbs one step of a pentatonic scale; the scale climbs forever by wrapping each two octaves
     kup: function (lvl) {

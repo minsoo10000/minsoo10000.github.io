@@ -427,7 +427,7 @@
   function startGame(st) {
     G.autoAt = null; G.autoLen = 0;
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
-    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
+    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
     G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
     $('bSpeed').textContent = G.speed + '×';
@@ -529,7 +529,10 @@
     G.r.events(evs, function (n, a) { sfx(n, a); });
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i];
-      if (e.k === 'wave') {
+      if (e.k === 'kill') {
+        if (e.tw) G.wk[e.tw] = (G.wk[e.tw] || 0) + 1;
+      } else if (e.k === 'wave') {
+        G.wk = {};
         var tw5 = e.mod ? I.twist(e.mod) : null;
         banner(t('wave.n', { n: e.n }), e.tier === 'boss' ? t('wave.bigBoss') : e.tier === 'mini' ? t('wave.mini') : tw5 ? tw5.name + ' · ' + tw5.desc : e.boss ? t('wave.boss') : st.rival && st.wave === st.rival.s + 1 ? t('wave.friend') : st.daily ? t('wave.daily') : st.week ? t('wave.weekly') : stageText(st.map) + ' · ' + I.map(st.map).name);
         sfx(e.boss ? 'boss' : 'wave'); G.dirty = true;
@@ -539,14 +542,20 @@
         G.dirty = true;
       } else if (e.k === 'clear') {
         if (!st.result) banner(t('wave.clear', { n: e.n }), t('wave.gold', { n: N(e.gold) }));
+        // the lantern that stopped the most foes this wave is the best spot (it needs 3 or more)
+        var spId = 0, spN = 2;
+        for (var wk in G.wk) if (G.wk[wk] > spN) { spN = G.wk[wk]; spId = +wk; }
+        var spT = spId ? LG.towerById(st, spId) : null;
+        if (spT) { G.r.setSpot(spT.id, spT.cx, spT.cy); sfx('praise'); } else G.r.setSpot(0);
+        G.wk = {};
         sfx('clear'); G.dirty = true; saveRun();
         if (G.tut === 3) showTip();
       } else if (e.k === 'leak') {
         bump($('hLives'), 'hurt');
         if (navigator.vibrate) try { navigator.vibrate(40); } catch (x) { /* */ }
       } else if (e.k === 'draw') {
-        G.eggs[st.hand.length - 1] = { g: e.g, at: Date.now() };
-        sfx('summon', e.g); G.dirty = true;
+        G.eggs[st.hand.length - 1] = { g: e.g, at: Date.now(), gold: !!e.legend || !!e.lucky || G.lnear };
+        sfx('summon', G.multi ? { g: e.g, step: G.multi - 1 } : e.g); G.dirty = true;
         if (e.pity) toast(t('game.pityNow'));
         if (e.lucky) {
           banner(t('game.lucky'), t('game.luckySub', { name: tname(e.type), n: N(e.g) }));
@@ -713,8 +722,23 @@
     sb.disabled = st.gold < sc || !!st.result;
     $('summonCost').innerHTML = '<svg><use href="#i-coin"/></svg>' + N(sc);
     var pl = LG.pityLeft(st);
-    var lch = LG.legendOpen && LG.legendOpen(st) ? LG.legendChance(st) : 0;
-    $('pityText').textContent = (pl === 1 ? t('game.pityNow') : t('game.pity', { n: pl })) + (lch > 0 ? ' · ' + t('leg.chance', { p: N(Math.round(lch * 1000) / 10) }) : '');
+    // legend gauge: fills with every summon once legends can come; near the top new eggs shine gold
+    var lgg = LG.legendGauge ? LG.legendGauge(st) : { open: false }, lgb = $('lgGauge');
+    lgb.hidden = !lgg.open;
+    if (lgg.open) {
+      lgb.style.setProperty('--f', lgg.fill.toFixed(3));
+    }
+    // once legends can come, the button's small line is the legend chance (the ★2 promise still shows when it is this one)
+    var ptx = lgg.open ? (pl === 1 ? '★2 · ' : '') + t('leg.chance', { p: N(Math.round(lgg.chance * 1000) / 10) }) : pl === 1 ? t('game.pityNow') : t('game.pity', { n: pl });
+    if ($('pityText').textContent !== ptx) $('pityText').textContent = ptx;
+    G.lnear = lgg.open && lgg.fill >= 0.9;
+    lgb.classList.toggle('near', G.lnear);
+    // ten summons in a row: as many as the gold allows, up to ten
+    var mn = multiCount(st), mb = $('bSummon10');
+    mb.disabled = mn < 2 || !!st.result || !!G.multi;
+    var mt = t('game.multi', { n: Math.max(2, mn) });
+    if ($('s10n').textContent !== mt) $('s10n').textContent = mt;
+    $('s10Cost').innerHTML = '<svg><use href="#i-coin"/></svg>' + N(multiCost(st, Math.max(2, mn)));
     sb.classList.toggle('pulse', G.tut === 0);
     // upgrade dot: something affordable
     var cheap = st.allowed.some(function (k) { return !LG.TOWERS[k].special && st.gold >= LG.kupCost(st, k); });
@@ -836,7 +860,7 @@
     st.hand.forEach(function (h, i) {
       var egg = G.eggs[i];
       var mate = (held && i !== G.hand && LG.mergeResult(held, h, st)) || (selTw && LG.mergeResult({ t: selTw.type, g: selTw.g }, h, st));
-      var c = el('button', 'hcard g' + Math.min(h.g, 6) + (i === G.hand ? ' sel' : '') + (count[h.t + ':' + h.g] >= 2 ? ' twin' : '') + (egg ? ' egg' : '') + (rcol[i] ? ' ready' : '') + (mate ? ' mate' : ''));
+      var c = el('button', 'hcard g' + Math.min(h.g, 6) + (i === G.hand ? ' sel' : '') + (count[h.t + ':' + h.g] >= 2 ? ' twin' : '') + (egg ? ' egg' + (egg.gold ? ' goldegg' : '') : '') + (rcol[i] ? ' ready' : '') + (mate ? ' mate' : ''));
       if (rcol[i]) c.style.setProperty('--rc', rcol[i]);
       c.dataset.i = String(i);
       c.appendChild(icon('tower', h.t, 38, Math.min(h.g, 3) - 1, h.g));
@@ -863,6 +887,25 @@
       }
       wrap.appendChild(c);
     });
+  }
+  // how many summons in a row the gold covers (up to 10), and what they cost together
+  function multiCount(st) {
+    var g = st.gold, n = 0, s = st.summons || 0;
+    while (n < 10) { var c = LG.summonCost({ summons: s + n }); if (g < c) break; g -= c; n++; }
+    return n;
+  }
+  function multiCost(st, n) { var c = 0, s = st.summons || 0; for (var i = 0; i < n; i++) c += LG.summonCost({ summons: s + i }); return c; }
+  // the eggs crack one by one, 0.15 s apart, each a little higher
+  function doSummon10() {
+    var st = G.st, n = multiCount(st);
+    if (n < 2 || G.multi || st.result) return;
+    if (G.tut === 0) { doSummon(); return; }
+    var i = 0;
+    (function next() {
+      if (G.st !== st || st.result || i >= n || LG.canSummon(st)) { G.multi = 0; G.dirty = true; return; }
+      G.multi = i + 1; doSummon(); i++;
+      G.multiT = setTimeout(next, 150);
+    })();
   }
   function doSummon() {
     var st = G.st, r = LG.summon(st);
@@ -1251,6 +1294,7 @@
       if (r.ok) { G.dirty = true; if (G.tut === 2) { G.tut = 3; showTip(); } saveRun(); }
     };
     $('bSummon').onclick = doSummon;
+    $('bSummon10').onclick = doSummon10;
     $('legendOv').onclick = function () { closeLegend(); };
     $('bKup').onclick = function () { sfx('tap'); G.hand = -1; G.handKey = ''; setMode('kup'); };
     $('kupClose').onclick = function () { setMode('main'); };
@@ -1303,6 +1347,6 @@
     }
   }
 
-  root.LGUI = { G: G, startGame: startGame, startAdventure: startAdventure, startStage: startStage, startDaily: startDaily, startWeekly: startWeekly, startChallenge: startChallenge, endGame: endGame, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode, setLang: setLang, doSummon: doSummon, quickMerge: quickMerge, readyCombos: function () { return readyCombos(G.st); }, doCombo: doCombo };
+  root.LGUI = { G: G, startGame: startGame, startAdventure: startAdventure, startStage: startStage, startDaily: startDaily, startWeekly: startWeekly, startChallenge: startChallenge, endGame: endGame, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode, setLang: setLang, doSummon: doSummon, doSummon10: doSummon10, multiCount: function () { return multiCount(G.st); }, quickMerge: quickMerge, readyCombos: function () { return readyCombos(G.st); }, doCombo: doCombo };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', wire); else wire();
 })(window);
