@@ -313,6 +313,49 @@ button:disabled { cursor: default; }
 .hcard.ready { border-color: var(--rc); box-shadow: 0 0 10px var(--rc); }
 .hcard.mate { border-color: #fff3c4; box-shadow: 0 0 0 2px #fff3c4, 0 0 14px #ffd27a; animation: rbob 0.9s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { #ready .rchip.recipe, .hcard.mate { animation: none !important; } }
+
+/* ---------------- legends */
+.overlay.legend { background: radial-gradient(circle at 50% 42%, rgba(40, 24, 4, .55), rgba(0, 0, 0, .92) 70%); cursor: pointer; z-index: 30; }
+.overlay.legend.t2 { background: radial-gradient(circle at 50% 42%, rgba(50, 8, 40, .55), rgba(0, 0, 0, .92) 70%); }
+.overlay.legend.t3 { background: radial-gradient(circle at 50% 42%, rgba(60, 60, 70, .55), rgba(0, 0, 0, .94) 70%); }
+.lgbox { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; max-width: 340px; }
+.lgrays { position: absolute; left: 50%; top: 120px; width: 420px; height: 420px; margin: -210px 0 0 -210px; pointer-events: none; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, var(--tc, #ffd23c) 0 6deg, transparent 6deg 22deg); opacity: .18; -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%); }
+.overlay.legend.on .lgrays { animation: lgspin 9s linear infinite, lgfade 1.2s ease-out both; }
+.lgtier { font-weight: 900; font-size: 15px; letter-spacing: .12em; color: var(--tc, #ffd23c); text-shadow: 0 0 12px var(--tc, #ffd23c); }
+.overlay.legend.on .lgtier { animation: lgdrop .6s .1s ease-out both; }
+.lgicon { width: 132px; height: 132px; filter: drop-shadow(0 0 22px var(--lc, #fff)); }
+.lgicon canvas { width: 132px; height: 132px; }
+.overlay.legend.on .lgicon { animation: lgrise 1.1s cubic-bezier(.2, .9, .3, 1.2) both; }
+.lgname { font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 0 18px var(--lc, #fff); }
+.overlay.legend.on .lgname { animation: lgdrop .6s .55s ease-out both; }
+.lgdesc { font-size: 14px; color: #e8e3d6; line-height: 1.45; }
+.lgskill { font-size: 13px; color: #fff3c4; line-height: 1.5; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); }
+.overlay.legend.on .lgdesc, .overlay.legend.on .lgskill { animation: lgdrop .6s .8s ease-out both; }
+.lgtap { color: #b9b2a0; margin-top: 6px; }
+.overlay.legend.on .lgtap { animation: lgfade .6s 1.4s ease-out both; }
+@keyframes lgrise { 0% { opacity: 0; transform: translateY(60px) scale(.5); } 60% { opacity: 1; transform: translateY(-8px) scale(1.12); } 100% { transform: none; } }
+@keyframes lgdrop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes lgfade { from { opacity: 0; } }
+@keyframes lgspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .overlay.legend.on * { animation: none !important; } }
+.tier { font-weight: 900; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: rgba(255, 210, 60, .18); color: #ffd23c; }
+.tier.t2 { background: rgba(255, 111, 209, .18); color: #ff8adb; }
+.tier.t3 { background: rgba(255, 255, 255, .18); color: #fff; }
+.ksec { font-size: 12px; font-weight: 800; color: var(--muted); margin: 4px 2px 0; }
+.ksec.legend { color: #ffd23c; }
+.kuprow.legend { border-color: rgba(255, 210, 60, .6); background: linear-gradient(90deg, rgba(255, 210, 60, .14), rgba(0, 0, 0, .22)); }
+.kuprow.legend.t2 { border-color: rgba(255, 111, 209, .6); background: linear-gradient(90deg, rgba(255, 111, 209, .14), rgba(0, 0, 0, .22)); }
+.kuprow.legend.t3 { border-color: rgba(255, 255, 255, .7); background: linear-gradient(90deg, rgba(255, 255, 255, .16), rgba(0, 0, 0, .22)); }
+.kuprow.legend canvas { width: 40px; height: 40px; }
+.kuprow.lrec { opacity: .7; }
+.kuprow.lrec.near { opacity: 1; border-color: rgba(255, 210, 60, .45); }
+.kuprow .lparts { display: flex; align-items: center; gap: 2px; flex: none; }
+.kuprow .lparts canvas { width: 24px; height: 24px; }
+.kuprow .lparts i { font-style: normal; color: var(--muted); font-size: 11px; }
+.rchip.legend { border-color: #ffd23c; box-shadow: 0 0 10px rgba(255, 210, 60, .5); }
+.gitem.legend { border-color: rgba(255, 210, 60, .4); }
+.kuprow canvas.sil, .gitem canvas.sil { filter: brightness(0) drop-shadow(0 0 2px rgba(255, 255, 255, .7)); opacity: .75; }
 </style>
 </head>
 <body>
@@ -415,6 +458,16 @@ button:disabled { cursor: default; }
     <div id="pickList" style="display:flex;flex-direction:column;gap:8px"></div>
   </div></div>
 
+  <div class="overlay legend" id="legendOv" role="dialog" aria-modal="true"><div class="lgbox">
+    <div class="lgrays"></div>
+    <div class="lgtier" id="lgTier"></div>
+    <div class="lgicon" id="lgIcon"></div>
+    <div class="lgname" id="lgName"></div>
+    <div class="lgdesc" id="lgDesc"></div>
+    <div class="lgskill" id="lgSkill"></div>
+    <div class="small lgtap" data-i18n="leg.tap"></div>
+  </div></div>
+
   <div class="overlay" id="pauseOv"><div class="dialog">
     <h2 data-i18n="pause.title"></h2>
     <button class="big" id="pResume" data-i18n="pause.resume"></button>
@@ -482,10 +535,11 @@ button:disabled { cursor: default; }
   'use strict';
 
   var COLS = 9, ROWS = 14;
-  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75 };
+  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6 };
   // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // 4 = random lanterns (LG4). 5 = short waves that grow denser, wave twists, new shadows, a boss every 5 waves (LG5).
+  // 6 = legends, myths and the first light: rare lanterns with a skill for the whole path (LG6).
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -615,6 +669,72 @@ button:disabled { cursor: default; }
     { id: 'r-aurora', gate: 15, a: 'blizzard', b: 'ember', out: 'aurora' }
   ];
   var RECIPE_BY_ID = {}; RECIPES.forEach(function (r) { RECIPE_BY_ID[r.id] = r; SPECIALS[r.out].from = [r.a, r.b]; });
+  // ---------------------------------------------------------------- rules 6: legends
+  // Two specials of the right pair at three stars or more become a legend; two legends become a myth;
+  // two myths become the first light. They also come, rarely, from a summon: the chance grows with
+  // every summon that brought none. Each one has a skill that hits the whole path now and then, and
+  // its own upgrades that never end (every 5th level changes how the skill looks and works).
+  var LEGENDS = {
+    storm: { tier: 1, skill: ['chain'], cd: 10, name: '천둥 사슴', role: '번개 사슬 · 빠른 공격', air: true, ground: true, color: '#bfe0ff', target: 'first', kind: 'shot', shot: 'spark', look: 'spark', tint: '#7fb8ff',
+      desc: '뿔에서 번개가 튀는 사슴. 때때로 길 위의 적을 번개 사슬로 줄줄이 꿰어요.',
+      levels: [{ cost: 0, dmg: 30, rate: 0.3, range: 3.0, multi: 1, sk: 90 }, { cost: 0, dmg: 56, rate: 0.27, range: 3.2, multi: 1, sk: 170 }, { cost: 0, dmg: 104, rate: 0.24, range: 3.4, multi: 1, sk: 320 }] },
+    giant: { tier: 1, skill: ['stomp'], cd: 12, name: '이끼 거인', role: '땅 울림 · 밀어내기', air: false, ground: true, color: '#9fe0a0', target: 'first', kind: 'arc', look: 'mortar', tint: '#6fcf7f',
+      desc: '정원을 지키는 큰 거인. 발을 구르면 적이 모두 뒤로 밀려나요.',
+      levels: [{ cost: 0, dmg: 120, rate: 1.5, range: 3.8, splash: 1.3, sk: 110 }, { cost: 0, dmg: 225, rate: 1.4, range: 4.1, splash: 1.4, sk: 205 }, { cost: 0, dmg: 420, rate: 1.3, range: 4.4, splash: 1.5, sk: 385 }] },
+    dawn: { tier: 1, skill: ['burst'], cd: 12, name: '새벽 왕관', role: '빛 폭발 · 더 아프게', air: true, ground: true, color: '#fff2a8', target: 'strong', kind: 'beam', look: 'lens', tint: '#ffd23c',
+      desc: '해가 뜨는 순간을 담은 왕관. 빛을 터뜨려 화면의 모든 적을 태워요.',
+      levels: [{ cost: 0, dpsMin: 60, dpsMax: 360, ramp: 1.0, range: 4.2, sk: 100 }, { cost: 0, dpsMin: 105, dpsMax: 640, ramp: 0.9, range: 4.5, sk: 190 }, { cost: 0, dpsMin: 190, dpsMax: 1150, ramp: 0.8, range: 4.8, sk: 360 }] },
+    moon: { tier: 1, skill: ['time'], cd: 14, name: '달 시계', role: '시간 멈춤 · 큰 둔화', air: true, ground: true, color: '#d6c8ff', target: 'first', kind: 'pulse', look: 'frost', tint: '#b49cff',
+      desc: '달빛으로 가는 시계. 바늘을 멈추면 모든 적이 아주 느려져요.',
+      levels: [{ cost: 0, dmg: 60, rate: 0.8, range: 3.2, slow: 0.55, slowDur: 2.0, brittle: 0.3, sk: 70 }, { cost: 0, dmg: 110, rate: 0.75, range: 3.4, slow: 0.6, slowDur: 2.1, brittle: 0.35, sk: 130 }, { cost: 0, dmg: 200, rate: 0.7, range: 3.7, slow: 0.6, slowDur: 2.2, brittle: 0.4, sk: 245 }] },
+    eclipse: { tier: 2, skill: ['chain', 'time'], cd: 11, name: '일식', role: '번개 사슬 · 시간 멈춤', air: true, ground: true, color: '#ff9ae6', target: 'strong', kind: 'beam', look: 'lens', tint: '#ff6fd1',
+      desc: '해와 달이 겹친 순간. 시간을 멈추고 번개로 길 전체를 꿰어요.',
+      levels: [{ cost: 0, dpsMin: 150, dpsMax: 900, ramp: 0.8, range: 4.6, sk: 260 }, { cost: 0, dpsMin: 270, dpsMax: 1600, ramp: 0.7, range: 4.9, sk: 480 }, { cost: 0, dpsMin: 480, dpsMax: 2900, ramp: 0.6, range: 5.2, sk: 900 }] },
+    grove: { tier: 2, skill: ['burst', 'stomp'], cd: 11, name: '세계수', role: '빛 폭발 · 밀어내기', air: true, ground: true, color: '#9dffc8', target: 'first', kind: 'arc', look: 'mortar', tint: '#3fe08f',
+      desc: '정원 한가운데 자라난 큰 나무. 뿌리로 땅을 울리고 잎으로 빛을 터뜨려요.',
+      levels: [{ cost: 0, dmg: 380, rate: 1.3, range: 4.4, splash: 1.6, sk: 280 }, { cost: 0, dmg: 700, rate: 1.2, range: 4.7, splash: 1.7, sk: 520 }, { cost: 0, dmg: 1300, rate: 1.1, range: 5.0, splash: 1.8, sk: 970 }] },
+    origin: { tier: 3, skill: ['chain', 'burst', 'time', 'stomp'], cd: 10, name: '첫 빛', role: '모든 힘 · 끝없는 빛', air: true, ground: true, color: '#ffffff', target: 'strong', kind: 'beam', look: 'lens', tint: '#ffffff',
+      desc: '정원에 처음 켜졌던 빛. 번개, 빛, 시간, 땅이 한 번에 움직여요.',
+      levels: [{ cost: 0, dpsMin: 500, dpsMax: 3000, ramp: 0.6, range: 5.2, sk: 800 }, { cost: 0, dpsMin: 900, dpsMax: 5400, ramp: 0.55, range: 5.5, sk: 1500 }, { cost: 0, dpsMin: 1600, dpsMax: 9600, ramp: 0.5, range: 5.8, sk: 2800 }] }
+  };
+  var LEGEND_ORDER = ['storm', 'giant', 'dawn', 'moon', 'eclipse', 'grove', 'origin'];
+  // min: the stars both parts need (the legend keeps their stars)
+  var LRECIPES = [
+    { id: 'l-storm', a: 'ember', b: 'swarm', out: 'storm', min: 4 },
+    { id: 'l-giant', a: 'meteor', b: 'blizzard', out: 'giant', min: 4 },
+    { id: 'l-dawn', a: 'prism', b: 'honeypot', out: 'dawn', min: 4 },
+    { id: 'l-moon', a: 'sun', b: 'aurora', out: 'moon', min: 4 },
+    { id: 'l-eclipse', a: 'storm', b: 'moon', out: 'eclipse', min: 4 },
+    { id: 'l-grove', a: 'dawn', b: 'giant', out: 'grove', min: 4 },
+    { id: 'l-origin', a: 'eclipse', b: 'grove', out: 'origin', min: 4 }
+  ];
+  var LRECIPE_BY_ID = {};
+  LEGEND_ORDER.forEach(function (k) { var d = LEGENDS[k]; d.special = true; d.legend = d.tier; TOWERS[k] = d; KIND[k] = d.kind; });
+  LRECIPES.forEach(function (r) { LRECIPE_BY_ID[r.id] = r; LEGENDS[r.out].from = [r.a, r.b]; LEGENDS[r.out].recipe = r.id; });
+  var LSKILL_ORDER = ['chain', 'burst', 'time', 'stomp'];
+  var LEGEND_BOSS = 0.4;          // bosses take this share of a skill (a skill turns a wave, it does not end a boss)
+  // legend upgrades: +12% power a level and 8% more at every 5th level, where the skill itself grows
+  function lupLv(st, type) { return (st.lup && st.lup[type]) || 0; }
+  function lupPow(L) { return (1 + 0.12 * L) * Math.pow(1.08, Math.floor(L / 5)); }
+  function lupCost(st, type) { var l = lupLv(st, type); return Math.round(120 + 45 * l + 3 * l * l); }
+  // what the skill is at this many milestones (m = floor(level / 5))
+  function lskillAt(type, L) {
+    var d = LEGENDS[type], m = Math.floor(L / 5);
+    return {
+      cd: Math.max(3, d.cd * Math.pow(0.93, m)),
+      chain: 6 + 3 * m,                               // lightning targets
+      brit: 0.3 + 0.03 * m, britT: 3 + 0.3 * m,        // light burst makes them hurt more
+      echo: 1 + Math.floor(m / 2),                     // bursts in a row
+      slow: 0.75, slowT: 3 + 0.5 * m,                  // time stop
+      push: 1 + 0.5 * Math.sqrt(m)                     // stomp: tiles pushed back
+    };
+  }
+  // a summon can bring a legend once the garden is past its first two chapters (or wave 20 of the endless)
+  function legendOpen(st) { return st.rules >= 6 && ((st.chain || 0) >= TUNE.lopen || (st.endless && st.wave >= 20)); }
+  function legendChance(st) {
+    var p = st.lpity || 0, l = st.meta ? st.meta.luck : 0;
+    return p < TUNE.lp0 ? 0 : Math.min(1, TUNE.lp1 * (p - TUNE.lp0 + 1) * (1 + 0.02 * l));
+  }
   var GRADE_MUL = 2.2;            // power per star past the third
 
   // Upgrades per kind never end. Every level is +12% power; every 5th level is a milestone that opens a
@@ -1338,6 +1458,7 @@ button:disabled { cursor: default; }
     if (st.rules >= 4) {
       // random lanterns: the hand, its own dice (so summons never change the fight), upgrades per kind
       st.hand = []; st.srng = hashSeed('summon:' + st.rng); st.summons = 0; st.kup = {}; st.kbr = {}; st.recipes = []; st.pv = 1;
+      if (st.rules >= 6) { st.lup = {}; st.lpity = 0; st.legends = []; }
       st.meta = opts.meta ? cleanMeta(opts.meta) : null;
       if (st.meta) {
         st.maxLives += 2 * st.meta.life; st.lives = st.maxLives;
@@ -1369,6 +1490,10 @@ button:disabled { cursor: default; }
       for (var k in (chain.kup || {})) if (TOWERS[k] && !TOWERS[k].special) st.kup[k] = Math.max(0, chain.kup[k] | 0);
       for (k in (chain.kbr || {})) if (KUP_BRANCH && TOWERS[k] && Array.isArray(chain.kbr[k])) st.kbr[k] = chain.kbr[k].filter(function (b) { return KUP_BRANCH[b]; }).slice(0, Math.floor(st.kup[k] / 10 || 0));
       st.summons = Math.max(0, chain.summons | 0);
+      if (st.rules >= 6) {
+        st.lpity = Math.max(0, chain.lpity | 0);
+        for (k in (chain.lup || {})) if (LEGENDS[k]) st.lup[k] = Math.max(0, chain.lup[k] | 0);
+      }
       st.pv++;
       return;
     }
@@ -1420,6 +1545,7 @@ button:disabled { cursor: default; }
     var L = TOWERS[t.type].levels, g = Math.max(1, t.g || t.lvl + 1), base = L[Math.min(g, L.length) - 1], o = {};
     for (var k in base) o[k] = base[k];
     var extra = g - L.length, kl = kupLv(st, t.type), p = kupPow(kl) * metaPow(st);
+    if (TOWERS[t.type].legend) p *= lupPow(lupLv(st, t.type));
     if (extra > 0) {
       p *= Math.pow(GRADE_MUL, extra);
       o.range += Math.min(1.2, 0.12 * extra);
@@ -1428,6 +1554,7 @@ button:disabled { cursor: default; }
     }
     if (o.dmg != null) o.dmg *= p;
     if (o.dpsMax != null) { o.dpsMin *= p; o.dpsMax *= p; }
+    if (o.sk != null) o.sk *= p;
     // abilities and picks belong to the six first kinds; specials grow by their parents' levels
     var ab = KUP_ABIL[t.type];
     if (ab) {
@@ -1629,10 +1756,18 @@ button:disabled { cursor: default; }
     if (srand(st) < luckChance(st)) g = 2;
     // no bad luck streaks: every 10th summon is at least two stars
     if (st.summons % PITY === 0) g = Math.max(g, 2);
+    var leg = null;
+    if (st.rules >= 6) {
+      if (legendOpen(st)) {
+        st.lpity = (st.lpity || 0) + 1;
+        if (srand(st) < legendChance(st)) { leg = LEGEND_ORDER[Math.floor(srand(st) * 4)]; t = leg; g = 4; st.lpity = 0; }
+      }
+    }
     var item = { t: t, g: g, s: cost };
     st.hand.push(item);
     logMove(st, ['r']);
-    emit(st, { k: 'draw', type: t, g: g, pity: st.summons % PITY === 0 });
+    emit(st, { k: 'draw', type: t, g: g, pity: !leg && st.summons % PITY === 0, legend: !!leg });
+    if (leg) legendBorn(st, leg, g, null, null, 'summon');
     return { ok: true, item: item };
   }
   // what two lanterns become together, or null
@@ -1645,7 +1780,19 @@ button:disabled { cursor: default; }
       var r = RECIPES[i];
       if ((r.a === a.t && r.b === b.t) || (r.a === b.t && r.b === a.t)) return !st || recipeOpen(st, r) ? { t: r.out, g: a.g, recipe: r.id } : null;
     }
+    if (st && st.rules >= 6) {
+      for (i = 0; i < LRECIPES.length; i++) {
+        var q = LRECIPES[i];
+        if ((q.a === a.t && q.b === b.t) || (q.a === b.t && q.b === a.t)) return a.g >= q.min ? { t: q.out, g: a.g, recipe: q.id, legend: LEGENDS[q.out].tier } : null;
+      }
+    }
     return null;
+  }
+  // a legend was just made (or summoned): it shows itself and its skill comes soon
+  function legendBorn(st, type, g, x, y, how) {
+    if (!st.legends) st.legends = [];
+    if (st.legends.indexOf(type) < 0) st.legends.push(type);
+    emit(st, { k: 'legend', type: type, tier: LEGENDS[type].tier, g: g, x: x, y: y, how: how });
   }
   function newTower(st, type, g, x, y, spent) {
     var t = { id: st.nextId++, type: type, x: x, y: y, cx: x + 0.5, cy: y + 0.5, g: g, lvl: Math.min(g, 3) - 1, spent: spent, cd: 0.2, target: TOWERS[type].target, beam: 0, beamT: 0, aim: -Math.PI / 2, dealt: 0, kills: 0 };
@@ -1657,7 +1804,8 @@ button:disabled { cursor: default; }
     if (!res) return null;
     into.type = res.t; into.g = res.g; into.lvl = Math.min(res.g, 3) - 1; into.spent += other.s;
     into.target = TOWERS[res.t].target; into.beam = 0; into.beamT = 0; into.cd = Math.max(into.cd, 0.2);
-    if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, x: into.cx, y: into.cy }); }
+    if (res.legend) { into.sk = 2; legendBorn(st, res.t, res.g, into.cx, into.cy, 'field'); }
+    else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, x: into.cx, y: into.cy }); }
     emit(st, { k: 'merge', x: into.cx, y: into.cy, type: res.t, g: res.g, recipe: res.recipe || null });
     return res;
   }
@@ -1712,7 +1860,8 @@ button:disabled { cursor: default; }
     var a = st.hand[i], b = st.hand[j], res = mergeResult(b, a, st);
     var it = { t: res.t, g: res.g, s: a.s + b.s };
     st.hand[j] = it; st.hand.splice(i, 1);
-    if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, hand: true }); }
+    if (res.legend) legendBorn(st, res.t, res.g, null, null, 'hand');
+    else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, hand: true }); }
     emit(st, { k: 'merge', type: res.t, g: res.g, recipe: res.recipe || null, hand: true });
     logMove(st, ['h', i, j]);
     return { ok: true, item: it, index: j > i ? j - 1 : j, merged: res };
@@ -1738,6 +1887,34 @@ button:disabled { cursor: default; }
     emit(st, { k: 'kup', type: type, lvl: to, great: great, ms: ms, ab: ab ? ab[0] : null, star: kupStar(to) > kupStar(from), before: before, after: kindDmg(st, type), pick: kupPicks(st, type) > 0 });
     return { ok: true, lvl: to, great: great, milestone: ms };
   }
+  // legend upgrades: only for a legend that is in the garden or the hand
+  function ownsLegend(st, type) {
+    return st.towers.some(function (t) { return t.type === type; }) || st.hand.some(function (h) { return h.t === type; });
+  }
+  function lskillDmg(st, type) {
+    var lv = gradeLv(st, { type: type, g: 3, lvl: 2 });
+    return Math.round(lv.sk || 0);
+  }
+  function canLegendUp(st, type) {
+    if (st.result) return 'over';
+    if (!(st.rules >= 6) || !LEGENDS[type]) return 'none';
+    if (!ownsLegend(st, type)) return 'none';
+    if (st.gold < lupCost(st, type)) return 'gold';
+    return null;
+  }
+  function legendUpgrade(st, type) {
+    var err = canLegendUp(st, type);
+    if (err) return { ok: false, err: err };
+    var c = lupCost(st, type), before = lskillDmg(st, type);
+    if (!st.lup) st.lup = {};
+    st.gold -= c; st.lup[type] = lupLv(st, type) + 1; st.pv++;
+    var to = st.lup[type], ms = to % 5 === 0 ? to : 0;
+    logMove(st, ['l', LEGEND_ORDER.indexOf(type)]);
+    // a milestone fires the skill at once, so the change is seen right away
+    if (ms) st.towers.forEach(function (t) { if (t.type === type) t.sk = Math.min(t.sk == null ? 0 : t.sk, 0.3); });
+    emit(st, { k: 'lup', type: type, lvl: to, ms: ms, before: before, after: lskillDmg(st, type) });
+    return { ok: true, lvl: to, milestone: ms };
+  }
   function sellHand(st, hi) {
     var it = st.hand && st.hand[hi];
     if (!it || st.result) return { ok: false };
@@ -1756,7 +1933,9 @@ button:disabled { cursor: default; }
     bag.slice(TUNE.bag).forEach(function (b) { gold += Math.floor(b.s * 0.7); });
     var kup = {}, kbr = {}; for (var k in st.kup) kup[k] = st.kup[k];
     for (k in st.kbr) kbr[k] = st.kbr[k].slice();
-    return { n: (st.chain || 0) + 1, gold: Math.min(gold, TUNE.carry), lives: Math.min(st.maxLives, st.lives + (o && o.n === STAGE_N ? CHAIN_HEAL : 0)), bag: bag.slice(0, TUNE.bag), kup: kup, kbr: kbr, summons: st.summons || 0 };
+    var out = { n: (st.chain || 0) + 1, gold: Math.min(gold, TUNE.carry), lives: Math.min(st.maxLives, st.lives + (o && o.n === STAGE_N ? CHAIN_HEAL : 0)), bag: bag.slice(0, TUNE.bag), kup: kup, kbr: kbr, summons: st.summons || 0 };
+    if (st.rules >= 6) { out.lpity = st.lpity || 0; out.lup = {}; for (k in (st.lup || {})) out.lup[k] = st.lup[k]; }
+    return out;
   }
 
   function canCallWave(st) {
@@ -2045,6 +2224,61 @@ button:disabled { cursor: default; }
     st.shots = keep;
   }
 
+  // ---------------------------------------------------------------- legend skills
+  function updateLegends(st, dt) {
+    for (var i = 0; i < st.towers.length; i++) {
+      var t = st.towers[i], d = LEGENDS[t.type];
+      if (!d) continue;
+      if (t.sk == null) t.sk = 3;
+      t.sk -= dt;
+      if (t.sk > 0) continue;
+      var any = false;
+      for (var j = 0; j < st.enemies.length && !any; j++) if (st.enemies[j].hp > 0 && st.enemies[j].dist > 0) any = true;
+      if (!any) { t.sk = 0; continue; }
+      var L = lupLv(st, t.type), sk = lskillAt(t.type, L);
+      fireLegend(st, t, d, sk, L);
+      t.sk = sk.cd;
+    }
+  }
+  function fireLegend(st, t, d, sk, L) {
+    var lv = effLv(st, t), D = (lv.sk || 0) * TUNE.lsk, total = 0, pts = [], live = [];
+    st.enemies.forEach(function (e) { if (e.hp > 0 && e.dist > 0) live.push(e); });
+    function hit(e, amt) {
+      if (e.hp <= 0) return;
+      var before = e.hp + (e.sh || 0);
+      damage(st, e, amt * (ENEMIES[e.type].boss ? LEGEND_BOSS : 1), { pierce: true, tower: t, quiet: true, kind: 'legend' });
+      total += Math.max(0, before - Math.max(0, e.hp) - (e.sh || 0));
+    }
+    d.skill.forEach(function (s) {
+      if (s === 'chain') {
+        // lightning jumps from the shadow nearest the garden back along the path
+        var order = live.slice().sort(function (a, b) { return remaining(st, a) - remaining(st, b); }).slice(0, sk.chain);
+        order.forEach(function (e, k) { if (pts.length < 40) pts.push(Math.round(e.x * 100) / 100, Math.round(e.y * 100) / 100); hit(e, D * (1 - Math.min(0.5, 0.04 * k))); });
+      } else if (s === 'burst') {
+        for (var n = 0; n < sk.echo; n++) live.forEach(function (e) {
+          if (e.hp <= 0) return;
+          if (n === 0) { e.brittleAmt = Math.max(e.brittleT > 0 ? e.brittleAmt || 0 : 0, sk.brit); e.brittleT = Math.max(e.brittleT, sk.britT); }
+          hit(e, D * (n ? 0.5 : 0.8));
+        });
+      } else if (s === 'time') {
+        live.forEach(function (e) {
+          if (e.hp <= 0) return;
+          var def = ENEMIES[e.type], cap = def.slowCap != null ? def.slowCap : 1, v = Math.min(def.boss ? 0.35 : sk.slow, cap);
+          if (v >= e.slow || e.slowT <= 0) e.slow = v;
+          e.slowT = Math.max(e.slowT, def.boss ? sk.slowT * 0.5 : sk.slowT);
+          hit(e, D * 0.4);
+        });
+      } else if (s === 'stomp') {
+        live.forEach(function (e) {
+          if (e.hp <= 0) return;
+          if (!e.flying && !ENEMIES[e.type].boss) { e.dist = Math.max(0, e.dist - sk.push); placeEnemy(st, e); }
+          hit(e, D * (e.flying ? 0.5 : 1));
+        });
+      }
+    });
+    emit(st, { k: 'lskill', type: t.type, tier: d.tier, skill: d.skill.slice(), x: t.cx, y: t.cy, dmg: Math.round(total), n: live.length, pts: pts, lv: L, m: Math.floor(L / 5) });
+  }
+
   function updateEnemies(st, dt) {
     var geo = mapGeo(st.map);
     for (var i = 0; i < st.enemies.length; i++) {
@@ -2103,6 +2337,7 @@ button:disabled { cursor: default; }
       if (q.boss) emit(st, { k: 'bossIn', type: q.type, tier: q.boss, x: ne.x, y: ne.y, id: ne.id });
     }
     for (var i = 0; i < st.towers.length; i++) updateTower(st, st.towers[i], dt);
+    if (st.rules >= 6) updateLegends(st, dt);
     updateShots(st, dt);
     updateEnemies(st, dt);
     if (st.lives <= 0) {
@@ -2227,16 +2462,16 @@ button:disabled { cursor: default; }
   // LG1-<day>-<score>-<moves>-<check>          today's challenge, rules 1 (Dec 2026 launch)
   // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
   // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
-  // LG4- / LG5-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns) and 5 (short, dense waves)
+  // LG4- / LG5- / LG6-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns), 5 (short, dense waves), 6 (legends)
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
-  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1 }, TGT = ['first', 'last', 'strong', 'close'];
+  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1, l: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
   function runScore(st) { return dailyScore(st); }
   function shareCode(st) {
     if (!st || !st.log || !(st.daily || st.week)) return '';
     var moves = st.log.map(function (m) { return m.map(function (x) { return typeof x === 'number' ? x.toString(36) : x; }).join('.'); }).join('_');
     var body = st.rules >= 4
-      ? 'LG' + (st.rules >= 5 ? 5 : 4) + '-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
+      ? 'LG' + Math.min(6, Math.max(4, st.rules)) + '-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
       : st.rules >= 3 && !st.week
       ? 'LG3-d' + st.daily + '-' + runScore(st) + '-' + moves
       : st.rules >= 2
@@ -2249,7 +2484,7 @@ button:disabled { cursor: default; }
     var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code), kind = 'd', rules = 1, key, score, mv, chk;
     if (m) { key = m[1]; score = m[2]; mv = m[3]; chk = m[4]; }
     else {
-      m = /^LG([2345])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
+      m = /^LG([23456])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
       if (!m || (m[1] === '3' && m[2] !== 'd')) return null;
       rules = +m[1]; kind = m[2]; key = m[3]; score = m[4]; mv = m[5]; chk = m[6];
     }
@@ -2313,6 +2548,7 @@ button:disabled { cursor: default; }
     if (op === 'x') return sellHand(st, m[2]);
     if (op === 'q') return pickBranch(st, TOWER_ORDER[m[2]], m[3]);
     if (op === 'h') return mergeHand(st, m[2], m[3]);
+    if (op === 'l') return legendUpgrade(st, LEGEND_ORDER[m[2]]);
   }
   function logMove(st, mv) { if (st.log && st.log.length < 5000) st.log.push([st.tick || 0].concat(mv)); }
 
@@ -2330,6 +2566,7 @@ button:disabled { cursor: default; }
     if (!st.found) st.found = [];
     if (!st.links) st.links = [];
     if (st.rules >= 4) { if (!st.hand) st.hand = []; if (!st.kup) st.kup = {}; if (!st.kbr) st.kbr = {}; if (!st.recipes) st.recipes = []; st.pv = 1; }
+    if (st.rules >= 6) { if (!st.lup) st.lup = {}; if (!st.legends) st.legends = []; if (!st.lpity) st.lpity = 0; }
     if (!st.stats.leakType) { st.stats.leakType = {}; st.stats.leakWave = {}; }
     st.events = [];
     mapGeo(st.map);
@@ -2351,6 +2588,8 @@ button:disabled { cursor: default; }
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
+    LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen,
+    legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
     WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -2415,6 +2654,17 @@ button:disabled { cursor: default; }
       'kup.great': '대성공! +2 레벨', 'kup.done': '{name} Lv {n}', 'kup.dmg': '피해 {a} → {b}',
       'kup.milestone': '새 능력: {ab}', 'kup.star': '별 등급 상승!', 'kup.pick': '하나를 골라요', 'kup.pickTitle': '{name} Lv {n} 보너스',
       'kup.owned': '이 종류 등불 {n}개', 'kup.none': '아직 이 종류 등불이 없어요',
+      'leg.tier.1': '전설', 'leg.tier.2': '신화', 'leg.tier.3': '태초',
+      'leg.born': '{tier} 등불 탄생!', 'leg.summoned': '소환에서 {tier} 등불이 나왔어요!', 'leg.tap': '눌러서 계속',
+      'leg.sk.chain': '번개 사슬', 'leg.sk.burst': '새벽 빛', 'leg.sk.time': '멈춘 시간', 'leg.sk.stomp': '땅 울림',
+      'leg.skd.chain': '앞선 적부터 {n}마리를 번개로 꿰어요', 'leg.skd.burst': '화면의 모든 적에게 빛을 터뜨리고 더 아프게 만들어요', 'leg.skd.time': '모든 적을 {s}초 동안 아주 느리게 해요', 'leg.skd.stomp': '땅에 있는 적을 {n}칸 뒤로 밀어내요',
+      'leg.dmg': '총 피해 {n}', 'leg.every': '{s}초마다', 'leg.skillLine': '{name} · {s}초마다',
+      'leg.title': '전설 등불', 'leg.note': '★4 특별 등불 두 개로 전설을, 전설 두 개로 신화를 만들어요. 3장부터는 소환에서도 가끔 나와요.',
+      'leg.need': '★{g} 이상 둘', 'leg.have': '재료 {a}/2', 'leg.made': '만든 적 있어요', 'leg.inRun': '지금 있어요',
+      'leg.up': '스킬 Lv {n}', 'leg.upNext': 'Lv {n}: {what}', 'leg.upDone': '{name} 스킬 Lv {n}', 'leg.upMs': '{skill} 강화!',
+      'leg.f.cd': '{a}→{b}초마다', 'leg.f.chain': '번개 {a}→{b}마리', 'leg.f.echo': '빛 {a}→{b}번', 'leg.f.slowT': '멈춤 {a}→{b}초', 'leg.f.push': '밀기 {a}→{b}칸',
+      'leg.chance': '전설 {p}%', 'leg.near': '{name} 재료 {a}/2',
+      'guide.legends': '전설 등불 {a} / {b}', 'guide.legendHow': '★4 이상인 두 특별 등불을 겹치면 전설이 돼요. 전설 둘은 신화로, 신화 둘은 태초의 빛으로. 전설은 저마다 길 전체를 흔드는 스킬이 있고, 스킬 강화에는 끝이 없어요.',
       'wave.n': '웨이브 {n}', 'wave.clear': '웨이브 {n} 클리어', 'wave.gold': '+{n} 골드', 'wave.boss': '큰 그림자가 다가와요!', 'wave.next': '다음: 웨이브 {n}', 'wave.of': ' / {n}', 'wave.last': '마지막 웨이브예요', 'wave.lastHint': '남은 그림자를 모두 막으면 승리!', 'wave.newFoe': '새 적이 와요: {list}', 'wave.mini': '중간 보스 웨이브', 'wave.bigBoss': '보스 웨이브', 'wave.bossIn': '{name} 등장!', 'wave.tagMini': '중간 보스', 'wave.tagBoss': '보스',
       'wave.friend': '친구 기록을 넘는 웨이브!', 'wave.daily': '오늘의 도전', 'wave.weekly': '이번 주 규칙', 'wave.endless': '끝없는 밤',
       'combo.found': '새 짝꿍 발견!', 'combo.any': '짝꿍!', 'streak': '{n}연속!', 'early': '일찍 불러서 +{n} 골드',
@@ -2493,6 +2743,17 @@ button:disabled { cursor: default; }
       'kup.great': 'Great success! +2 levels', 'kup.done': '{name} Lv {n}', 'kup.dmg': 'Damage {a} → {b}',
       'kup.milestone': 'New skill: {ab}', 'kup.star': 'Star rank up!', 'kup.pick': 'Pick one', 'kup.pickTitle': '{name} Lv {n} bonus',
       'kup.owned': '{n} of this kind on the field', 'kup.none': 'None of this kind yet',
+      'leg.tier.1': 'Legendary', 'leg.tier.2': 'Mythic', 'leg.tier.3': 'Primordial',
+      'leg.born': 'A {tier} lantern awakens!', 'leg.summoned': 'A {tier} lantern from a summon!', 'leg.tap': 'Tap to continue',
+      'leg.sk.chain': 'Chain Lightning', 'leg.sk.burst': 'Dawnburst', 'leg.sk.time': 'Time Stop', 'leg.sk.stomp': 'Earthshake',
+      'leg.skd.chain': 'Lightning threads the {n} shadows nearest the garden', 'leg.skd.burst': 'Light bursts on every shadow on screen and makes them fragile', 'leg.skd.time': 'Every shadow crawls for {s}s', 'leg.skd.stomp': 'Pushes ground shadows {n} tiles back',
+      'leg.dmg': '{n} damage in total', 'leg.every': 'every {s}s', 'leg.skillLine': '{name} · every {s}s',
+      'leg.title': 'Legendary lanterns', 'leg.note': 'Two ★4 special lanterns make a legend, two legends make a myth. From chapter 3, a summon can bring one too.',
+      'leg.need': 'two at ★{g}+', 'leg.have': 'Parts {a}/2', 'leg.made': 'Made before', 'leg.inRun': 'In this run',
+      'leg.up': 'Skill Lv {n}', 'leg.upNext': 'Lv {n}: {what}', 'leg.upDone': '{name} skill Lv {n}', 'leg.upMs': '{skill} grows!',
+      'leg.f.cd': 'every {a}→{b}s', 'leg.f.chain': 'lightning {a}→{b}', 'leg.f.echo': 'light {a}→{b} bursts', 'leg.f.slowT': 'stop {a}→{b}s', 'leg.f.push': 'push {a}→{b} tiles',
+      'leg.chance': 'Legend {p}%', 'leg.near': '{name} parts {a}/2',
+      'guide.legends': 'Legendary lanterns {a} / {b}', 'guide.legendHow': 'Overlap two special lanterns at ★4 or more to make a legend. Two legends make a myth, two myths the first light. Every legend has a skill that shakes the whole path, and its skill upgrades never end.',
       'wave.n': 'Wave {n}', 'wave.clear': 'Wave {n} cleared', 'wave.gold': '+{n} gold', 'wave.boss': 'A big shadow is coming!', 'wave.next': 'Next: wave {n}', 'wave.of': ' / {n}', 'wave.last': 'This is the final wave', 'wave.lastHint': 'Stop every last shadow to win!', 'wave.newFoe': 'New shadows: {list}', 'wave.mini': 'Mini boss wave', 'wave.bigBoss': 'Boss wave', 'wave.bossIn': '{name} is here!', 'wave.tagMini': 'Mini boss', 'wave.tagBoss': 'Boss',
       'wave.friend': 'This wave beats your friend!', 'wave.daily': 'Daily Challenge', 'wave.weekly': 'Weekly Rule', 'wave.endless': 'Endless Night',
       'combo.found': 'New buddy pair!', 'combo.any': 'Buddies!', 'streak': '{n} in a row!', 'early': 'Called early: +{n} gold',
@@ -2549,7 +2810,14 @@ button:disabled { cursor: default; }
       swarm: ['Bee Swarm Lantern', 'Very fast attacks · income', 'Spark-carrying bees sting nonstop and bring a little honey each wave.'],
       honeypot: ['Sunny Honey Pot', 'Big income · beam', 'A honey pot full of sunshine. Earns lots of honey and shines a gentle beam.'],
       sun: ['Tiny Sun', 'Huge beam · huge range', 'A little sun rising over the garden. Its beam melts any armor from far away.'],
-      aurora: ['Aurora', 'Wide slow · big weaken', 'A curtain of night sky that slows every shadow and makes them very fragile.']
+      aurora: ['Aurora', 'Wide slow · big weaken', 'A curtain of night sky that slows every shadow and makes them very fragile.'],
+      storm: ['Thunder Stag', 'Chain lightning · fast shots', 'A stag with lightning in its antlers. Now and then it threads the whole path with a chain of lightning.'],
+      giant: ['Moss Giant', 'Earthshake · push back', 'A great giant who guards the garden. When it stamps, every shadow is pushed back.'],
+      dawn: ['Dawn Crown', 'Light burst · fragile', 'A crown that holds the moment the sun comes up. It bursts with light and burns every shadow on screen.'],
+      moon: ['Moon Clock', 'Time stop · big slow', 'A clock that runs on moonlight. When its hands stop, every shadow crawls.'],
+      eclipse: ['Eclipse', 'Chain lightning · time stop', 'Sun and moon overlap. Time stops, and lightning threads the whole path.'],
+      grove: ['World Tree', 'Light burst · push back', 'A great tree in the middle of the garden. Its roots shake the ground and its leaves burst with light.'],
+      origin: ['First Light', 'Every power · endless light', 'The first light that ever shone in the garden. Lightning, light, time and earth move at once.']
     },
     enemy: {
       blot: ['Blot', 'An ordinary inky shadow'], dart: ['Dart', 'Very fast'], shell: ['Shell', 'Armor 5: weak hits barely scratch it'],
@@ -2694,7 +2962,7 @@ button:disabled { cursor: default; }
   var BACKUP_FORMAT = 1;
 
   function defaults() {
-    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: true, foes: {} };
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: true, foes: {}, legends: {} };
   }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
@@ -2841,9 +3109,20 @@ button:disabled { cursor: default; }
       tone(f, f * 1.01, 0.12, 'triangle', 0.13); tone(f * 2, f * 2.02, 0.1, 'sine', 0.05, 0.04);
       if (lvl % 5 === 0) [1.25, 1.5, 2].forEach(function (m, i) { tone(f * m, f * m, 0.18, 'triangle', 0.1, 0.1 + i * 0.07); });
     },
+    // a legend arrives: a rising fanfare, one step higher for every tier
+    legend: function (tier) {
+      var up = Math.pow(1.122, (tier || 1) - 1);
+      noise(1.2, 1800, 0.12); tone(110 * up, 55 * up, 1.2, 'sawtooth', 0.08);
+      [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) { tone(f * up, f * up * 1.01, 0.5, 'triangle', 0.1, 0.25 + i * 0.09); });
+      tone(2093 * up, 2093 * up, 0.9, 'sine', 0.07, 0.85);
+    },
+    sk_chain: function () { noise(0.35, 6000, 0.16); [0, 0.06, 0.12, 0.2].forEach(function (d) { tone(1400 + Math.random() * 900, 200, 0.12, 'square', 0.05, d); }); },
+    sk_burst: function () { noise(0.6, 4000, 0.12); [784, 1175, 1568, 2349].forEach(function (f, i) { tone(f, f * 1.02, 0.6, 'triangle', 0.08, i * 0.03); }); },
+    sk_time: function () { tone(880, 220, 1.2, 'sine', 0.12); [0, 0.3, 0.6, 0.9].forEach(function (d) { tone(1760, 1760, 0.05, 'square', 0.05, d); }); },
+    sk_stomp: function () { tone(70, 30, 0.8, 'sine', 0.4); noise(0.7, 300, 0.4); tone(140, 60, 0.4, 'sawtooth', 0.1, 0.05); },
     great: function () { [1047, 1319, 1568, 2093].forEach(function (f, i) { tone(f, f * 1.01, 0.14, 'triangle', 0.09, 0.12 + i * 0.05); }); noise(0.2, 5000, 0.04, 0.1); }
   };
-  var GAP = { kup: 0.04, summon: 0.04, crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
+  var GAP = { sk_chain: 0.3, sk_burst: 0.3, sk_time: 0.3, sk_stomp: 0.3, kup: 0.04, summon: 0.04, crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
   var Audio = {
     get on() { return on; },
     set: function (v) {
@@ -3007,6 +3286,32 @@ button:disabled { cursor: default; }
     }
   }
 
+  // ------------------------------------------------------------ legends
+  var TIER_COL = ['#ffffff', '#ffd23c', '#ff6fd1', '#ffffff'];
+  function tierColor(tier) { return TIER_COL[Math.min(3, tier || 1)]; }
+  // turning rays behind, a little crown above (one point more for every tier), motes in the tier's colour
+  function drawLegendMark(g, def, x, y, s, time) {
+    var col = def.tier >= 3 ? 'hsl(' + Math.round(time * 90 % 360) + ',100%,80%)' : tierColor(def.tier), cy = y - s * 0.18;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    var n = 6 + 2 * def.tier, R = s * (0.62 + 0.04 * Math.sin(time * 2));
+    g.globalAlpha = 0.22;
+    g.fillStyle = col;
+    for (var i = 0; i < n; i++) {
+      var a = time * 0.6 + i / n * TAU;
+      g.beginPath(); g.moveTo(x + Math.cos(a - 0.08) * s * 0.18, cy + Math.sin(a - 0.08) * s * 0.18);
+      g.lineTo(x + Math.cos(a) * R, cy + Math.sin(a) * R); g.lineTo(x + Math.cos(a + 0.08) * s * 0.18, cy + Math.sin(a + 0.08) * s * 0.18); g.closePath(); g.fill();
+    }
+    g.globalAlpha = 1;
+    for (i = 0; i < 2 + def.tier; i++) { var ma = -time * 1.3 + i / (2 + def.tier) * TAU; circ(g, x + Math.cos(ma) * s * 0.42, cy + Math.sin(ma) * s * 0.2, s * 0.03); g.fill(); }
+    g.restore();
+    var pts = 2 + def.tier, w = s * 0.11 * pts, top = y - s * 0.66, base = y - s * 0.55;
+    g.fillStyle = col; g.strokeStyle = 'rgba(60,30,0,0.7)'; g.lineWidth = Math.max(1, s * 0.02);
+    g.beginPath(); g.moveTo(x - w / 2, base);
+    for (i = 0; i < pts; i++) { var px = x - w / 2 + (i + 0.5) * w / pts; g.lineTo(px - w / pts * 0.3, base - s * 0.02); g.lineTo(px, top); g.lineTo(px + w / pts * 0.3, base - s * 0.02); }
+    g.lineTo(x + w / 2, base); g.closePath(); g.fill(); g.stroke();
+  }
+
   // ------------------------------------------------------------ towers
   // the colour a lantern glows in, special lanterns included
   function lanternColor(type) { var d = LG.TOWERS[type]; return GLOWC[type] || (d && d.color) || '#ffe066'; }
@@ -3122,6 +3427,7 @@ button:disabled { cursor: default; }
       drawGlow(g, tint, x, y - s * 0.18, s * 0.42, 0.55 + 0.15 * Math.sin(time * 3));
       g.globalCompositeOperation = 'source-over';
     }
+    if (def && def.legend) drawLegendMark(g, def, x, y, s, time);
     if (kup >= 20) {
       // a slow halo of motes for bright lanterns
       var nm = Math.min(6, 2 + Math.floor(kup / 20));
@@ -3269,7 +3575,7 @@ button:disabled { cursor: default; }
   // ------------------------------------------------------------ renderer
   function create(canvas) {
     var ctx = canvas.getContext('2d');
-    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', fx: [], rings: [], texts: [], shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true, shakeMul: 1, hold: 0, streak: 0, lastKill: -9, white: 0 };
+    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', fx: [], rings: [], texts: [], bolts: [], tint: null, shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true, shakeMul: 1, hold: 0, streak: 0, lastKill: -9, white: 0 };
     var R = srand(4242);
     for (var i = 0; i < 16; i++) self.flies.push({ x: R() * LG.COLS, y: R() * LG.ROWS, p: R() * 10, s: 0.2 + R() * 0.3 });
 
@@ -3288,7 +3594,7 @@ button:disabled { cursor: default; }
       self.bg = c; self.bgKey = key;
     }
 
-    self.reset = function () { self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
+    self.reset = function () { self.bolts = []; self.tint = null; self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
     function shake(n) { self.shake = Math.max(self.shake, n * self.shakeMul); }
 
     function text(x, y, s, color, size, vy) {
@@ -3369,6 +3675,38 @@ button:disabled { cursor: default; }
             burst(e.x, e.y, e.tier === 'boss' ? 36 : 20, e.tier === 'boss' ? '#8a3cff' : '#ff6b6b', 3, 0.1, 0.8);
             shake(e.tier === 'boss' ? 14 : 8); self.white = Math.max(self.white || 0, e.tier === 'boss' ? 0.3 : 0.15); self.hold = Math.max(self.hold, 0.1);
             sound && sound('boss');
+            break;
+          case 'legend':
+            var lcol = tierColor(e.tier);
+            if (e.x != null) {
+              ring(e.x, e.y, 3.5, lcol, 1.2, 0.18); ring(e.x, e.y, 2, '#ffffff', 0.8, 0.12); ring(e.x, e.y, 1, lanternColor(e.type), 0.6, 0.1);
+              burst(e.x, e.y - 0.3, 60, lcol, 4, 0.08, 1.2); burst(e.x, e.y - 0.3, 30, '#ffffff', 3, 0.05, 0.9);
+            }
+            self.white = Math.max(self.white || 0, 0.4); self.hold = Math.max(self.hold, 0.2); shake(8);
+            sound && sound('legend', e.tier);
+            break;
+          case 'lskill':
+            var kc = lanternColor(e.type), tc = tierColor(e.tier);
+            e.skill.forEach(function (sk) {
+              if (sk === 'chain') {
+                var bp = [e.x, e.y - 0.3].concat(e.pts || []);
+                self.bolts.push({ p: bp, c: kc, life: 0.55, max: 0.55 });
+                for (var q = 2; q < bp.length; q += 2) { ring(bp[q], bp[q + 1], 0.6, '#ffffff', 0.3, 0.08); burst(bp[q], bp[q + 1], 6, kc, 2.4, 0.04, 0.4); }
+              } else if (sk === 'burst') {
+                ring(e.x, e.y, 8, tc, 0.9, 0.3); ring(e.x, e.y, 5, '#ffffff', 0.7, 0.2); ring(e.x, e.y, 2.5, kc, 0.5, 0.14);
+                burst(e.x, e.y - 0.2, 50, tc, 5, 0.07, 1); self.white = Math.max(self.white || 0, 0.45);
+              } else if (sk === 'time') {
+                self.tint = { c: '120,90,255', life: 1.6, max: 1.6 };
+                ring(e.x, e.y, 7, '#b49cff', 1.6, 0.12); ring(e.x, e.y, 3.5, '#e6dcff', 1.2, 0.08);
+                burst(e.x, e.y - 0.2, 30, '#d6c8ff', 2.5, 0.05, 1.2);
+              } else if (sk === 'stomp') {
+                ring(e.x, e.y + 0.2, 6, '#6fcf7f', 0.8, 0.35); ring(e.x, e.y + 0.2, 3, '#c9a27a', 0.6, 0.25);
+                burst(e.x, e.y + 0.2, 40, '#8a6a3c', 4, 0.08, 0.9); shake(16);
+              }
+              sound && sound('sk_' + sk);
+            });
+            if (e.dmg > 0) text(e.x, e.y - 1.0, (root.LGI ? root.LGI.num(e.dmg) : String(e.dmg)), tc, 0.62, -0.5);
+            self.hold = Math.max(self.hold, 0.1); shake(6);
             break;
           case 'shieldBreak': ring(e.x, e.y, 0.8, '#8fc8ff', 0.35, 0.08); burst(e.x, e.y, 8, '#8fc8ff', 2, 0.05, 0.4); break;
           case 'fire': var fd = LG.TOWERS[e.type]; sound && sound('fire_' + (fd && fd.look ? fd.look : e.type)); break;
@@ -3572,6 +3910,29 @@ button:disabled { cursor: default; }
       });
       self.fx = keep; ctx.globalAlpha = 1;
       keep = [];
+      // legend lightning: a jagged line through every shadow it hit, redrawn with new jags each frame
+      self.bolts = self.bolts.filter(function (b) {
+        b.life -= dt; if (b.life <= 0) return false;
+        var f = b.life / b.max;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        [[b.c, 0.22, 0.9], ['#ffffff', 0.07, 1]].forEach(function (L) {
+          ctx.strokeStyle = L[0]; ctx.lineWidth = L[1] * T * f; ctx.globalAlpha = L[2] * f; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(b.p[0] * T, b.p[1] * T);
+          for (var q = 2; q < b.p.length; q += 2) {
+            var ax = b.p[q - 2], ay = b.p[q - 1], bx = b.p[q], by = b.p[q + 1];
+            for (var j = 1; j <= 3; j++) { var u = j / 4; ctx.lineTo((ax + (bx - ax) * u + (Math.random() - 0.5) * 0.35) * T, (ay + (by - ay) * u + (Math.random() - 0.5) * 0.35) * T); }
+            ctx.lineTo(bx * T, by * T);
+          }
+          ctx.stroke();
+        });
+        ctx.restore();
+        return true;
+      });
+      if (self.tint) {
+        self.tint.life -= dt;
+        if (self.tint.life <= 0) self.tint = null;
+        else { ctx.fillStyle = 'rgba(' + self.tint.c + ',' + (0.22 * Math.min(1, self.tint.life / self.tint.max * 2)) + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20); }
+      }
       self.rings.forEach(function (r) {
         r.life -= dt; if (r.life <= 0) return;
         var f = 1 - r.life / r.max;
@@ -3647,7 +4008,7 @@ button:disabled { cursor: default; }
     drawLamp(g, geo.goal.x * T, geo.goal.y * T, T * 1.3, 0, 1, 0);
   }
 
-  root.LGR = { lanternColor: lanternColor, create: create, drawTower: drawTower, drawEnemy: drawEnemy, drawLamp: drawLamp, drawBackground: drawBackground, iconCanvas: iconCanvas, mapThumb: mapThumb, drawGlow: drawGlow };
+  root.LGR = { tierColor: tierColor, lanternColor: lanternColor, create: create, drawTower: drawTower, drawEnemy: drawEnemy, drawLamp: drawLamp, drawBackground: drawBackground, iconCanvas: iconCanvas, mapThumb: mapThumb, drawGlow: drawGlow };
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- ads.js ---- */
@@ -3734,7 +4095,7 @@ button:disabled { cursor: default; }
   var $ = function (id) { return doc.getElementById(id); };
   var t = I.t, N = function (n) { return I.num(n); };
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
-  var RULES = 5;
+  var RULES = 6;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -3936,7 +4297,7 @@ button:disabled { cursor: default; }
 
   // ------------------------------------------------------------ a friend's code
   function verifyCode(text) {
-    var m = /LG[1-5]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
+    var m = /LG[1-6]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
     var out = $('vOut'), go = $('vPlay');
     go.style.display = 'none'; G.challenge = null;
     if (!m) { out.textContent = t('vf.none'); return; }
@@ -4083,6 +4444,21 @@ button:disabled { cursor: default; }
       it.appendChild(el('div', null, (got ? '<b>' + esc(o.name) + '</b> · ' + esc(o.role) : '<b>' + t('guide.unknown') + '</b>') + '<br>' + esc(tname(r.a)) + ' + ' + esc(tname(r.b)) + (r.gate ? '<br><span class="small">' + t('guide.gate', { n: r.gate }) + '</span>' : '')));
       list.appendChild(it);
     });
+    if (RULES >= 6) {
+      var lf = LG.LEGEND_ORDER.filter(function (k) { return prog.legends && prog.legends[k]; }).length;
+      list.appendChild(el('div', 'gsec', t('guide.legends', { a: lf, b: LG.LEGEND_ORDER.length })));
+      list.appendChild(el('div', 'gitem', '<div class="small">' + t('guide.legendHow') + '</div>'));
+      LG.LRECIPES.forEach(function (r) {
+        var got = !!(prog.legends && prog.legends[r.out]), d = LG.LEGENDS[r.out], it = el('div', 'gitem legend' + (got ? '' : ' lock'));
+        it.appendChild(icon('tower', r.a, 34, 2, r.min)); it.appendChild(el('span', 'plus', '+'));
+        it.appendChild(icon('tower', r.b, 34, 2, r.min)); it.appendChild(el('span', 'plus', '='));
+        it.appendChild(got ? icon('tower', r.out, 44, 2, r.min) : silIcon(r.out));
+        var o = I.tower(r.out);
+        it.appendChild(el('div', null, '<span class="tier t' + d.tier + '">' + esc(t('leg.tier.' + d.tier)) + '</span> ' + (got ? '<b>' + esc(o.name) + '</b><br>' + esc(o.desc) + '<br><span class="small">' + skillText(r.out, 0) + '</span>' : '<b>' + t('guide.unknown') + '</b>') +
+          '<br><span class="small">' + esc(tname(r.a) + ' ★' + r.min + ' + ' + tname(r.b) + ' ★' + r.min) + '</span>'));
+        list.appendChild(it);
+      });
+    }
     list.appendChild(el('div', 'gsec', t('guide.foes')));
     Object.keys(LG.ENEMIES).forEach(function (type) {
       var d = LG.ENEMIES[type], e = I.enemy(type), it = el('div', 'gitem');
@@ -4095,7 +4471,7 @@ button:disabled { cursor: default; }
   }
 
   // ------------------------------------------------------------ game
-  var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
+  var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, legendQ: [], tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
 
   function startGame(st) {
     G.autoAt = null; G.autoLen = 0;
@@ -4223,6 +4599,25 @@ button:disabled { cursor: default; }
         if (e.pity) toast(t('game.pityNow'));
       } else if (e.k === 'merge') {
         sfx('merge', e.g); G.dirty = true;
+      } else if (e.k === 'legend') {
+        if (!prog.legends) prog.legends = {};
+        var lrid = LG.LEGENDS[e.type].recipe;
+        if (!prog.legends[e.type]) prog.legends[e.type] = LG.dayKey();
+        if (e.how !== 'summon' && lrid && !prog.recipes[lrid]) prog.recipes[lrid] = LG.dayKey();
+        saveProg();
+        G.legendQ.push(e); setTimeout(showLegend, e.how === 'field' ? 450 : 150);
+        if (navigator.vibrate) try { navigator.vibrate([30, 40, 30, 40, 120]); } catch (x) { /* */ }
+        G.dirty = true; G.kupKey = '';
+      } else if (e.k === 'lskill') {
+        var sn = e.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + ');
+        banner(sn, tname(e.type) + (e.dmg > 0 ? ' · ' + t('leg.dmg', { n: N(e.dmg) }) : ''));
+        if (navigator.vibrate) try { navigator.vibrate(25); } catch (x) { /* */ }
+      } else if (e.k === 'lup') {
+        sfx('kup', e.lvl);
+        var ln = tname(e.type), lsub = t('kup.dmg', { a: N(e.before), b: N(e.after) });
+        if (e.ms) { banner(t('leg.upMs', { skill: LG.LEGENDS[e.type].skill.map(function (k) { return t('leg.sk.' + k); }).join(' + ') }), t('leg.upDone', { name: ln, n: N(e.lvl) }) + ' · ' + lsub); sfx('great'); }
+        else toast(t('leg.upDone', { name: ln, n: N(e.lvl) }) + ' · ' + lsub);
+        G.dirty = true;
       } else if (e.k === 'recipe') {
         var nf = 0; if (!prog.recipes[e.id]) { prog.recipes[e.id] = LG.dayKey(); saveProg(); }
         LG.RECIPES.forEach(function (r) { if (prog.recipes[r.id]) nf++; });
@@ -4248,6 +4643,34 @@ button:disabled { cursor: default; }
         toast(t('early', { n: N(e.gold) }));
       }
     }
+  }
+
+  // ------------------------------------------------------------ a legend arrives: the screen dims, it rises in light
+  function skillText(type, L) {
+    var d = LG.LEGENDS[type], sk = LG.lskillAt(type, L || 0);
+    return d.skill.map(function (k) {
+      return '<b>' + esc(t('leg.sk.' + k)) + '</b> · ' + esc(t('leg.skd.' + k, { n: k === 'chain' ? sk.chain : N(Math.round(sk.push * 10) / 10), s: N(Math.round(sk.slowT * 10) / 10) }));
+    }).join('<br>') + '<br><span class="small">' + esc(t('leg.every', { s: N(Math.round(sk.cd * 10) / 10) })) + '</span>';
+  }
+  function showLegend() {
+    var ov = $('legendOv');
+    if (!G.st || ov.classList.contains('on') || !G.legendQ.length) return;
+    var e = G.legendQ.shift(), d = LG.LEGENDS[e.type], tier = t('leg.tier.' + Math.min(3, d.tier));
+    G.paused = true; if (ADS) ADS.setPlaying(false);
+    ov.className = 'overlay legend on t' + Math.min(3, d.tier);
+    ov.style.setProperty('--lc', LGR.lanternColor(e.type)); ov.style.setProperty('--tc', LGR.tierColor(d.tier));
+    $('lgTier').textContent = e.how === 'summon' ? t('leg.summoned', { tier: tier }) : t('leg.born', { tier: tier });
+    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(icon('tower', e.type, 132, 2, e.g));
+    $('lgName').textContent = tname(e.type) + ' ★' + N(e.g);
+    $('lgDesc').textContent = I.tower(e.type).desc;
+    $('lgSkill').innerHTML = skillText(e.type, LG.lupLv(G.st, e.type));
+    G.legendAt = Date.now();
+  }
+  function closeLegend() {
+    if (Date.now() - (G.legendAt || 0) < 700) return;   // a stray tap can't skip the moment
+    $('legendOv').classList.remove('on');
+    G.paused = false; if (ADS) ADS.setPlaying(true);
+    if (G.legendQ.length) setTimeout(showLegend, 250);
   }
 
   function banner(a, b) {
@@ -4333,7 +4756,8 @@ button:disabled { cursor: default; }
     sb.disabled = st.gold < sc || !!st.result;
     $('summonCost').innerHTML = '<svg><use href="#i-coin"/></svg>' + N(sc);
     var pl = LG.pityLeft(st);
-    $('pityText').textContent = pl === 1 ? t('game.pityNow') : t('game.pity', { n: pl });
+    var lch = LG.legendOpen && LG.legendOpen(st) ? LG.legendChance(st) : 0;
+    $('pityText').textContent = (pl === 1 ? t('game.pityNow') : t('game.pity', { n: pl })) + (lch > 0 ? ' · ' + t('leg.chance', { p: N(Math.round(lch * 1000) / 10) }) : '');
     sb.classList.toggle('pulse', G.tut === 0);
     // upgrade dot: something affordable
     var cheap = st.allowed.some(function (k) { return !LG.TOWERS[k].special && st.gold >= LG.kupCost(st, k); });
@@ -4351,6 +4775,16 @@ button:disabled { cursor: default; }
       if (prog.recipes[r.id] || !LG.recipeOpen(st, r)) continue;
       var n = (have[r.a] ? 1 : 0) + (have[r.b] ? 1 : 0);
       if (n >= 1) return { r: r, n: n };
+    }
+    // legends: a part counts once it has the stars the recipe needs
+    if (st.rules >= 6) {
+      var hg = {};
+      st.hand.forEach(function (h) { hg[h.t] = Math.max(hg[h.t] || 0, h.g); });
+      st.towers.forEach(function (x) { hg[x.type] = Math.max(hg[x.type] || 0, x.g); });
+      for (i = 0; i < LG.LRECIPES.length; i++) {
+        var q = LG.LRECIPES[i], m = (hg[q.a] >= q.min ? 1 : 0) + (hg[q.b] >= q.min ? 1 : 0);
+        if (m === 1 && (hg[q.a] || 0) + (hg[q.b] || 0) > 0) return { r: q, n: m };
+      }
     }
     return null;
   }
@@ -4370,7 +4804,7 @@ button:disabled { cursor: default; }
       if (res) all.push({ a: items[i], b: items[j], res: res });
     }
     // recipes first, then the strongest; each lantern shows up in one suggestion only
-    all.sort(function (p, q) { return (q.res.recipe ? 1 : 0) - (p.res.recipe ? 1 : 0) || q.res.g - p.res.g; });
+    all.sort(function (p, q) { return (q.res.legend ? 2 : q.res.recipe ? 1 : 0) - (p.res.legend ? 2 : p.res.recipe ? 1 : 0) || q.res.g - p.res.g; });
     var used = {}, list = [];
     all.forEach(function (c) { if (used[c.a.id] || used[c.b.id]) return; used[c.a.id] = used[c.b.id] = 1; list.push(c); });
     G.combo = { key: k, list: list, total: all.length };
@@ -4396,7 +4830,7 @@ button:disabled { cursor: default; }
     if (list.length) {
       box.appendChild(el('span', 'rlabel', t('game.ready')));
       list.slice(0, 3).forEach(function (c) {
-        var b = el('button', 'rchip' + (c.res.recipe ? ' recipe' : ''));
+        var b = el('button', 'rchip' + (c.res.recipe ? ' recipe' : '') + (c.res.legend ? ' legend' : ''));
         b.style.setProperty('--rc', LGR.lanternColor(c.res.t));
         b.appendChild(icon('tower', c.a.t, 24, Math.min(c.a.g, 3) - 1, c.a.g));
         b.appendChild(el('i', '', '+'));
@@ -4412,10 +4846,12 @@ button:disabled { cursor: default; }
       });
       if (list.length > 3) box.appendChild(el('span', 'rlabel', t('game.readyMore', { n: list.length - 3 })));
     } else if (near) {
-      var have = {}; st.hand.forEach(function (h) { have[h.t] = 1; }); st.towers.forEach(function (x) { have[x.type] = 1; });
+      var have = {}, mn = near.r.min || 1; st.hand.forEach(function (h) { if (h.g >= mn) have[h.t] = 1; }); st.towers.forEach(function (x) { if (x.g >= mn) have[x.type] = 1; });
       var got = have[near.r.a] ? near.r.a : near.r.b, miss = got === near.r.a ? near.r.b : near.r.a;
-      var nb = el('button', 'rchip dim');
-      nb.appendChild(icon('tower', got, 24, 0, 1)); nb.appendChild(el('i', '', '+')); nb.appendChild(silIcon(miss)); nb.appendChild(el('i', '', '→')); nb.appendChild(el('b', 'qm', '?'));
+      var nb = el('button', 'rchip dim' + (near.r.min ? ' legend' : ''));
+      nb.appendChild(icon('tower', got, 24, 0, mn)); nb.appendChild(el('i', '', '+')); nb.appendChild(silIcon(miss)); nb.appendChild(el('i', '', '→'));
+      if (near.r.min && prog.legends && prog.legends[near.r.out]) nb.appendChild(icon('tower', near.r.out, 26, 2, mn)); else nb.appendChild(el('b', 'qm', '?'));
+      if (near.r.min) nb.appendChild(el('span', 'rg', '★' + N(mn)));
       nb.appendChild(el('span', 'rg', near.n + '/2'));
       nb.setAttribute('aria-label', t('game.needPiece', { a: tname(got) }));
       nb.onclick = function () { toast(t('game.needPiece', { a: tname(got) })); };
@@ -4483,7 +4919,7 @@ button:disabled { cursor: default; }
   function refreshKup() {
     var st = G.st;
     $('kupGold').lastChild.textContent = N(st.gold);
-    var key = I.lang + '|' + st.gold + '|' + JSON.stringify(st.kup) + '|' + st.towers.length;
+    var key = I.lang + '|' + st.gold + '|' + JSON.stringify(st.kup) + '|' + JSON.stringify(st.lup || {}) + '|' + st.towers.map(function (x) { return x.type + x.g; }).join(',') + '|' + st.hand.map(function (h) { return h.t + h.g; }).join(',');
     if (key === G.kupKey) return;
     G.kupKey = key;
     var list = $('kupList'); list.innerHTML = '';
@@ -4504,6 +4940,53 @@ button:disabled { cursor: default; }
         G.kupKey = ''; G.dirty = true; saveRun();
       };
       list.appendChild(row);
+    });
+    if (st.rules >= 6) legendRows(st, list);
+  }
+  // legends: the ones you own can grow their skill; the rest show how far their parts are
+  function legendRows(st, list) {
+    var hg = {};
+    st.hand.forEach(function (h) { hg[h.t] = Math.max(hg[h.t] || 0, h.g); });
+    st.towers.forEach(function (x) { hg[x.type] = Math.max(hg[x.type] || 0, x.g); });
+    list.appendChild(el('div', 'ksec legend', esc(t('leg.title'))));
+    LG.LRECIPES.slice().sort(function (a, b) { return (LG.ownsLegend(st, b.out) ? 1 : 0) - (LG.ownsLegend(st, a.out) ? 1 : 0); }).forEach(function (r) {
+      var type = r.out, d = LG.LEGENDS[type], known = prog.legends && prog.legends[type];
+      if (LG.ownsLegend(st, type)) {
+        var L = LG.lupLv(st, type), c = LG.lupCost(st, type), nx = (Math.floor(L / 5) + 1) * 5, a0 = LG.lskillAt(type, L), a1 = LG.lskillAt(type, nx), f = [];
+        if (a1.cd < a0.cd - 0.05) f.push(t('leg.f.cd', { a: N(Math.round(a0.cd * 10) / 10), b: N(Math.round(a1.cd * 10) / 10) }));
+        d.skill.forEach(function (k) {
+          if (k === 'chain') f.push(t('leg.f.chain', { a: a0.chain, b: a1.chain }));
+          if (k === 'burst' && a1.echo > a0.echo) f.push(t('leg.f.echo', { a: a0.echo, b: a1.echo }));
+          if (k === 'time') f.push(t('leg.f.slowT', { a: N(a0.slowT), b: N(a1.slowT) }));
+          if (k === 'stomp') f.push(t('leg.f.push', { a: N(Math.round(a0.push * 10) / 10), b: N(Math.round(a1.push * 10) / 10) }));
+        });
+        var row = el('button', 'kuprow legend t' + d.tier + (st.gold >= c ? '' : ' poor'));
+        row.dataset.l = type;
+        row.appendChild(icon('tower', type, 40, 2, hg[type] || r.min));
+        row.appendChild(el('div', 'kt', '<b>' + esc(tname(type)) + '</b> <span class="lv">' + t('leg.up', { n: N(L) }) + '</span><br><span class="small">' +
+          esc(t('leg.upNext', { n: N(nx), what: f.join(', ') })) + '</span>'));
+        row.appendChild(el('span', 'kc', '<svg><use href="#i-coin"/></svg>' + N(c)));
+        row.onclick = function () {
+          var res = LG.legendUpgrade(st, type);
+          if (!res.ok) { toast(t('game.gold')); return; }
+          G.kupKey = ''; G.dirty = true; saveRun();
+        };
+        list.appendChild(row);
+        return;
+      }
+      var n = (hg[r.a] >= r.min ? 1 : 0) + (hg[r.b] >= r.min ? 1 : 0);
+      var it = el('button', 'kuprow lrec' + (n ? ' near' : ''));
+      it.appendChild(known ? icon('tower', type, 34, 2, r.min) : silIcon(type));
+      var pa = el('span', 'lparts');
+      [r.a, r.b].forEach(function (x, i) {
+        if (i) pa.appendChild(el('i', '', '+'));
+        pa.appendChild(hg[x] >= r.min ? icon('tower', x, 24, 2, hg[x]) : silIcon(x));
+      });
+      it.appendChild(pa);
+      it.appendChild(el('div', 'kt', '<b>' + esc(known ? tname(type) : t('guide.unknown')) + '</b> <span class="lv">' + esc(t('leg.tier.' + d.tier)) + '</span><br><span class="small">' +
+        esc(tname(r.a) + ' + ' + tname(r.b) + ' · ' + t('leg.need', { g: r.min }) + ' · ' + t('leg.have', { a: n })) + '</span>'));
+      it.onclick = function () { toast(known ? tname(type) + ' · ' + d.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + ') : t('leg.note')); };
+      list.appendChild(it);
     });
   }
   function openPick() {
@@ -4539,6 +5022,11 @@ button:disabled { cursor: default; }
     if (lv.rate) p.push(t('game.stats.rate') + ' <b>' + (1 / lv.rate).toFixed(1) + '/s</b>');
     p.push(t('game.stats.range') + ' <b>' + (Math.round(lv.range * 10) / 10) + '</b>');
     p.push(t('game.stats.kills') + ' <b>' + N(tw.kills) + '</b>');
+    var ld = LG.LEGENDS && LG.LEGENDS[tw.type];
+    if (ld) {
+      var sk = LG.lskillAt(tw.type, LG.lupLv(st, tw.type));
+      p.push('<br><span class="tier t' + ld.tier + '">' + esc(t('leg.tier.' + ld.tier)) + '</span> ' + esc(t('leg.skillLine', { name: ld.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + '), s: N(Math.round(sk.cd * 10) / 10) })) + ' · <b>' + N(lv.sk * LG.TUNE.lsk) + '</b>');
+    }
     return p.join(' · ');
   }
   function refreshTower() {
@@ -4803,6 +5291,7 @@ button:disabled { cursor: default; }
       if (r.ok) { G.dirty = true; if (G.tut === 2) { G.tut = 3; showTip(); } saveRun(); }
     };
     $('bSummon').onclick = doSummon;
+    $('legendOv').onclick = function () { closeLegend(); };
     $('bKup').onclick = function () { sfx('tap'); G.hand = -1; G.handKey = ''; setMode('kup'); };
     $('kupClose').onclick = function () { setMode('main'); };
     $('tpClose').onclick = function () { setMode('main'); };

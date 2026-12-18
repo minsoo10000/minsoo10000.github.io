@@ -139,6 +139,32 @@
     }
   }
 
+  // ------------------------------------------------------------ legends
+  var TIER_COL = ['#ffffff', '#ffd23c', '#ff6fd1', '#ffffff'];
+  function tierColor(tier) { return TIER_COL[Math.min(3, tier || 1)]; }
+  // turning rays behind, a little crown above (one point more for every tier), motes in the tier's colour
+  function drawLegendMark(g, def, x, y, s, time) {
+    var col = def.tier >= 3 ? 'hsl(' + Math.round(time * 90 % 360) + ',100%,80%)' : tierColor(def.tier), cy = y - s * 0.18;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    var n = 6 + 2 * def.tier, R = s * (0.62 + 0.04 * Math.sin(time * 2));
+    g.globalAlpha = 0.22;
+    g.fillStyle = col;
+    for (var i = 0; i < n; i++) {
+      var a = time * 0.6 + i / n * TAU;
+      g.beginPath(); g.moveTo(x + Math.cos(a - 0.08) * s * 0.18, cy + Math.sin(a - 0.08) * s * 0.18);
+      g.lineTo(x + Math.cos(a) * R, cy + Math.sin(a) * R); g.lineTo(x + Math.cos(a + 0.08) * s * 0.18, cy + Math.sin(a + 0.08) * s * 0.18); g.closePath(); g.fill();
+    }
+    g.globalAlpha = 1;
+    for (i = 0; i < 2 + def.tier; i++) { var ma = -time * 1.3 + i / (2 + def.tier) * TAU; circ(g, x + Math.cos(ma) * s * 0.42, cy + Math.sin(ma) * s * 0.2, s * 0.03); g.fill(); }
+    g.restore();
+    var pts = 2 + def.tier, w = s * 0.11 * pts, top = y - s * 0.66, base = y - s * 0.55;
+    g.fillStyle = col; g.strokeStyle = 'rgba(60,30,0,0.7)'; g.lineWidth = Math.max(1, s * 0.02);
+    g.beginPath(); g.moveTo(x - w / 2, base);
+    for (i = 0; i < pts; i++) { var px = x - w / 2 + (i + 0.5) * w / pts; g.lineTo(px - w / pts * 0.3, base - s * 0.02); g.lineTo(px, top); g.lineTo(px + w / pts * 0.3, base - s * 0.02); }
+    g.lineTo(x + w / 2, base); g.closePath(); g.fill(); g.stroke();
+  }
+
   // ------------------------------------------------------------ towers
   // the colour a lantern glows in, special lanterns included
   function lanternColor(type) { var d = LG.TOWERS[type]; return GLOWC[type] || (d && d.color) || '#ffe066'; }
@@ -254,6 +280,7 @@
       drawGlow(g, tint, x, y - s * 0.18, s * 0.42, 0.55 + 0.15 * Math.sin(time * 3));
       g.globalCompositeOperation = 'source-over';
     }
+    if (def && def.legend) drawLegendMark(g, def, x, y, s, time);
     if (kup >= 20) {
       // a slow halo of motes for bright lanterns
       var nm = Math.min(6, 2 + Math.floor(kup / 20));
@@ -401,7 +428,7 @@
   // ------------------------------------------------------------ renderer
   function create(canvas) {
     var ctx = canvas.getContext('2d');
-    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', fx: [], rings: [], texts: [], shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true, shakeMul: 1, hold: 0, streak: 0, lastKill: -9, white: 0 };
+    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', fx: [], rings: [], texts: [], bolts: [], tint: null, shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true, shakeMul: 1, hold: 0, streak: 0, lastKill: -9, white: 0 };
     var R = srand(4242);
     for (var i = 0; i < 16; i++) self.flies.push({ x: R() * LG.COLS, y: R() * LG.ROWS, p: R() * 10, s: 0.2 + R() * 0.3 });
 
@@ -420,7 +447,7 @@
       self.bg = c; self.bgKey = key;
     }
 
-    self.reset = function () { self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
+    self.reset = function () { self.bolts = []; self.tint = null; self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
     function shake(n) { self.shake = Math.max(self.shake, n * self.shakeMul); }
 
     function text(x, y, s, color, size, vy) {
@@ -501,6 +528,38 @@
             burst(e.x, e.y, e.tier === 'boss' ? 36 : 20, e.tier === 'boss' ? '#8a3cff' : '#ff6b6b', 3, 0.1, 0.8);
             shake(e.tier === 'boss' ? 14 : 8); self.white = Math.max(self.white || 0, e.tier === 'boss' ? 0.3 : 0.15); self.hold = Math.max(self.hold, 0.1);
             sound && sound('boss');
+            break;
+          case 'legend':
+            var lcol = tierColor(e.tier);
+            if (e.x != null) {
+              ring(e.x, e.y, 3.5, lcol, 1.2, 0.18); ring(e.x, e.y, 2, '#ffffff', 0.8, 0.12); ring(e.x, e.y, 1, lanternColor(e.type), 0.6, 0.1);
+              burst(e.x, e.y - 0.3, 60, lcol, 4, 0.08, 1.2); burst(e.x, e.y - 0.3, 30, '#ffffff', 3, 0.05, 0.9);
+            }
+            self.white = Math.max(self.white || 0, 0.4); self.hold = Math.max(self.hold, 0.2); shake(8);
+            sound && sound('legend', e.tier);
+            break;
+          case 'lskill':
+            var kc = lanternColor(e.type), tc = tierColor(e.tier);
+            e.skill.forEach(function (sk) {
+              if (sk === 'chain') {
+                var bp = [e.x, e.y - 0.3].concat(e.pts || []);
+                self.bolts.push({ p: bp, c: kc, life: 0.55, max: 0.55 });
+                for (var q = 2; q < bp.length; q += 2) { ring(bp[q], bp[q + 1], 0.6, '#ffffff', 0.3, 0.08); burst(bp[q], bp[q + 1], 6, kc, 2.4, 0.04, 0.4); }
+              } else if (sk === 'burst') {
+                ring(e.x, e.y, 8, tc, 0.9, 0.3); ring(e.x, e.y, 5, '#ffffff', 0.7, 0.2); ring(e.x, e.y, 2.5, kc, 0.5, 0.14);
+                burst(e.x, e.y - 0.2, 50, tc, 5, 0.07, 1); self.white = Math.max(self.white || 0, 0.45);
+              } else if (sk === 'time') {
+                self.tint = { c: '120,90,255', life: 1.6, max: 1.6 };
+                ring(e.x, e.y, 7, '#b49cff', 1.6, 0.12); ring(e.x, e.y, 3.5, '#e6dcff', 1.2, 0.08);
+                burst(e.x, e.y - 0.2, 30, '#d6c8ff', 2.5, 0.05, 1.2);
+              } else if (sk === 'stomp') {
+                ring(e.x, e.y + 0.2, 6, '#6fcf7f', 0.8, 0.35); ring(e.x, e.y + 0.2, 3, '#c9a27a', 0.6, 0.25);
+                burst(e.x, e.y + 0.2, 40, '#8a6a3c', 4, 0.08, 0.9); shake(16);
+              }
+              sound && sound('sk_' + sk);
+            });
+            if (e.dmg > 0) text(e.x, e.y - 1.0, (root.LGI ? root.LGI.num(e.dmg) : String(e.dmg)), tc, 0.62, -0.5);
+            self.hold = Math.max(self.hold, 0.1); shake(6);
             break;
           case 'shieldBreak': ring(e.x, e.y, 0.8, '#8fc8ff', 0.35, 0.08); burst(e.x, e.y, 8, '#8fc8ff', 2, 0.05, 0.4); break;
           case 'fire': var fd = LG.TOWERS[e.type]; sound && sound('fire_' + (fd && fd.look ? fd.look : e.type)); break;
@@ -704,6 +763,29 @@
       });
       self.fx = keep; ctx.globalAlpha = 1;
       keep = [];
+      // legend lightning: a jagged line through every shadow it hit, redrawn with new jags each frame
+      self.bolts = self.bolts.filter(function (b) {
+        b.life -= dt; if (b.life <= 0) return false;
+        var f = b.life / b.max;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        [[b.c, 0.22, 0.9], ['#ffffff', 0.07, 1]].forEach(function (L) {
+          ctx.strokeStyle = L[0]; ctx.lineWidth = L[1] * T * f; ctx.globalAlpha = L[2] * f; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(b.p[0] * T, b.p[1] * T);
+          for (var q = 2; q < b.p.length; q += 2) {
+            var ax = b.p[q - 2], ay = b.p[q - 1], bx = b.p[q], by = b.p[q + 1];
+            for (var j = 1; j <= 3; j++) { var u = j / 4; ctx.lineTo((ax + (bx - ax) * u + (Math.random() - 0.5) * 0.35) * T, (ay + (by - ay) * u + (Math.random() - 0.5) * 0.35) * T); }
+            ctx.lineTo(bx * T, by * T);
+          }
+          ctx.stroke();
+        });
+        ctx.restore();
+        return true;
+      });
+      if (self.tint) {
+        self.tint.life -= dt;
+        if (self.tint.life <= 0) self.tint = null;
+        else { ctx.fillStyle = 'rgba(' + self.tint.c + ',' + (0.22 * Math.min(1, self.tint.life / self.tint.max * 2)) + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20); }
+      }
       self.rings.forEach(function (r) {
         r.life -= dt; if (r.life <= 0) return;
         var f = 1 - r.life / r.max;
@@ -779,5 +861,5 @@
     drawLamp(g, geo.goal.x * T, geo.goal.y * T, T * 1.3, 0, 1, 0);
   }
 
-  root.LGR = { lanternColor: lanternColor, create: create, drawTower: drawTower, drawEnemy: drawEnemy, drawLamp: drawLamp, drawBackground: drawBackground, iconCanvas: iconCanvas, mapThumb: mapThumb, drawGlow: drawGlow };
+  root.LGR = { tierColor: tierColor, lanternColor: lanternColor, create: create, drawTower: drawTower, drawEnemy: drawEnemy, drawLamp: drawLamp, drawBackground: drawBackground, iconCanvas: iconCanvas, mapThumb: mapThumb, drawGlow: drawGlow };
 })(typeof window !== 'undefined' ? window : this);

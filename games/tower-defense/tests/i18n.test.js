@@ -97,6 +97,8 @@ test("every t('…') key in the code exists in both languages, and dynamic ones 
   for (const m of code.matchAll(/\bt\('([A-Za-z0-9_.]+)'/g)) if (!m[1].endsWith('.')) keys.add(m[1]);
   LG.META_KEYS.forEach(k => { keys.add('meta.' + k + '.name'); keys.add('meta.' + k + '.desc'); });
   [0, 1, 2, 3].forEach(i => keys.add('tip.' + i));
+  [1, 2, 3].forEach(i => keys.add('leg.tier.' + i));
+  LG.LSKILL_ORDER.forEach(k => { keys.add('leg.sk.' + k); keys.add('leg.skd.' + k); });
   const miss = []; keys.forEach(k => ['ko', 'en'].forEach(l => { if (!I.has(k, l)) miss.push(l + ':' + k); }));
   assert.deepStrictEqual(miss, []);
 });

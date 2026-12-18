@@ -5,10 +5,11 @@
   'use strict';
 
   var COLS = 9, ROWS = 14;
-  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75 };
+  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6 };
   // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // 4 = random lanterns (LG4). 5 = short waves that grow denser, wave twists, new shadows, a boss every 5 waves (LG5).
+  // 6 = legends, myths and the first light: rare lanterns with a skill for the whole path (LG6).
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -138,6 +139,72 @@
     { id: 'r-aurora', gate: 15, a: 'blizzard', b: 'ember', out: 'aurora' }
   ];
   var RECIPE_BY_ID = {}; RECIPES.forEach(function (r) { RECIPE_BY_ID[r.id] = r; SPECIALS[r.out].from = [r.a, r.b]; });
+  // ---------------------------------------------------------------- rules 6: legends
+  // Two specials of the right pair at three stars or more become a legend; two legends become a myth;
+  // two myths become the first light. They also come, rarely, from a summon: the chance grows with
+  // every summon that brought none. Each one has a skill that hits the whole path now and then, and
+  // its own upgrades that never end (every 5th level changes how the skill looks and works).
+  var LEGENDS = {
+    storm: { tier: 1, skill: ['chain'], cd: 10, name: '천둥 사슴', role: '번개 사슬 · 빠른 공격', air: true, ground: true, color: '#bfe0ff', target: 'first', kind: 'shot', shot: 'spark', look: 'spark', tint: '#7fb8ff',
+      desc: '뿔에서 번개가 튀는 사슴. 때때로 길 위의 적을 번개 사슬로 줄줄이 꿰어요.',
+      levels: [{ cost: 0, dmg: 30, rate: 0.3, range: 3.0, multi: 1, sk: 90 }, { cost: 0, dmg: 56, rate: 0.27, range: 3.2, multi: 1, sk: 170 }, { cost: 0, dmg: 104, rate: 0.24, range: 3.4, multi: 1, sk: 320 }] },
+    giant: { tier: 1, skill: ['stomp'], cd: 12, name: '이끼 거인', role: '땅 울림 · 밀어내기', air: false, ground: true, color: '#9fe0a0', target: 'first', kind: 'arc', look: 'mortar', tint: '#6fcf7f',
+      desc: '정원을 지키는 큰 거인. 발을 구르면 적이 모두 뒤로 밀려나요.',
+      levels: [{ cost: 0, dmg: 120, rate: 1.5, range: 3.8, splash: 1.3, sk: 110 }, { cost: 0, dmg: 225, rate: 1.4, range: 4.1, splash: 1.4, sk: 205 }, { cost: 0, dmg: 420, rate: 1.3, range: 4.4, splash: 1.5, sk: 385 }] },
+    dawn: { tier: 1, skill: ['burst'], cd: 12, name: '새벽 왕관', role: '빛 폭발 · 더 아프게', air: true, ground: true, color: '#fff2a8', target: 'strong', kind: 'beam', look: 'lens', tint: '#ffd23c',
+      desc: '해가 뜨는 순간을 담은 왕관. 빛을 터뜨려 화면의 모든 적을 태워요.',
+      levels: [{ cost: 0, dpsMin: 60, dpsMax: 360, ramp: 1.0, range: 4.2, sk: 100 }, { cost: 0, dpsMin: 105, dpsMax: 640, ramp: 0.9, range: 4.5, sk: 190 }, { cost: 0, dpsMin: 190, dpsMax: 1150, ramp: 0.8, range: 4.8, sk: 360 }] },
+    moon: { tier: 1, skill: ['time'], cd: 14, name: '달 시계', role: '시간 멈춤 · 큰 둔화', air: true, ground: true, color: '#d6c8ff', target: 'first', kind: 'pulse', look: 'frost', tint: '#b49cff',
+      desc: '달빛으로 가는 시계. 바늘을 멈추면 모든 적이 아주 느려져요.',
+      levels: [{ cost: 0, dmg: 60, rate: 0.8, range: 3.2, slow: 0.55, slowDur: 2.0, brittle: 0.3, sk: 70 }, { cost: 0, dmg: 110, rate: 0.75, range: 3.4, slow: 0.6, slowDur: 2.1, brittle: 0.35, sk: 130 }, { cost: 0, dmg: 200, rate: 0.7, range: 3.7, slow: 0.6, slowDur: 2.2, brittle: 0.4, sk: 245 }] },
+    eclipse: { tier: 2, skill: ['chain', 'time'], cd: 11, name: '일식', role: '번개 사슬 · 시간 멈춤', air: true, ground: true, color: '#ff9ae6', target: 'strong', kind: 'beam', look: 'lens', tint: '#ff6fd1',
+      desc: '해와 달이 겹친 순간. 시간을 멈추고 번개로 길 전체를 꿰어요.',
+      levels: [{ cost: 0, dpsMin: 150, dpsMax: 900, ramp: 0.8, range: 4.6, sk: 260 }, { cost: 0, dpsMin: 270, dpsMax: 1600, ramp: 0.7, range: 4.9, sk: 480 }, { cost: 0, dpsMin: 480, dpsMax: 2900, ramp: 0.6, range: 5.2, sk: 900 }] },
+    grove: { tier: 2, skill: ['burst', 'stomp'], cd: 11, name: '세계수', role: '빛 폭발 · 밀어내기', air: true, ground: true, color: '#9dffc8', target: 'first', kind: 'arc', look: 'mortar', tint: '#3fe08f',
+      desc: '정원 한가운데 자라난 큰 나무. 뿌리로 땅을 울리고 잎으로 빛을 터뜨려요.',
+      levels: [{ cost: 0, dmg: 380, rate: 1.3, range: 4.4, splash: 1.6, sk: 280 }, { cost: 0, dmg: 700, rate: 1.2, range: 4.7, splash: 1.7, sk: 520 }, { cost: 0, dmg: 1300, rate: 1.1, range: 5.0, splash: 1.8, sk: 970 }] },
+    origin: { tier: 3, skill: ['chain', 'burst', 'time', 'stomp'], cd: 10, name: '첫 빛', role: '모든 힘 · 끝없는 빛', air: true, ground: true, color: '#ffffff', target: 'strong', kind: 'beam', look: 'lens', tint: '#ffffff',
+      desc: '정원에 처음 켜졌던 빛. 번개, 빛, 시간, 땅이 한 번에 움직여요.',
+      levels: [{ cost: 0, dpsMin: 500, dpsMax: 3000, ramp: 0.6, range: 5.2, sk: 800 }, { cost: 0, dpsMin: 900, dpsMax: 5400, ramp: 0.55, range: 5.5, sk: 1500 }, { cost: 0, dpsMin: 1600, dpsMax: 9600, ramp: 0.5, range: 5.8, sk: 2800 }] }
+  };
+  var LEGEND_ORDER = ['storm', 'giant', 'dawn', 'moon', 'eclipse', 'grove', 'origin'];
+  // min: the stars both parts need (the legend keeps their stars)
+  var LRECIPES = [
+    { id: 'l-storm', a: 'ember', b: 'swarm', out: 'storm', min: 4 },
+    { id: 'l-giant', a: 'meteor', b: 'blizzard', out: 'giant', min: 4 },
+    { id: 'l-dawn', a: 'prism', b: 'honeypot', out: 'dawn', min: 4 },
+    { id: 'l-moon', a: 'sun', b: 'aurora', out: 'moon', min: 4 },
+    { id: 'l-eclipse', a: 'storm', b: 'moon', out: 'eclipse', min: 4 },
+    { id: 'l-grove', a: 'dawn', b: 'giant', out: 'grove', min: 4 },
+    { id: 'l-origin', a: 'eclipse', b: 'grove', out: 'origin', min: 4 }
+  ];
+  var LRECIPE_BY_ID = {};
+  LEGEND_ORDER.forEach(function (k) { var d = LEGENDS[k]; d.special = true; d.legend = d.tier; TOWERS[k] = d; KIND[k] = d.kind; });
+  LRECIPES.forEach(function (r) { LRECIPE_BY_ID[r.id] = r; LEGENDS[r.out].from = [r.a, r.b]; LEGENDS[r.out].recipe = r.id; });
+  var LSKILL_ORDER = ['chain', 'burst', 'time', 'stomp'];
+  var LEGEND_BOSS = 0.4;          // bosses take this share of a skill (a skill turns a wave, it does not end a boss)
+  // legend upgrades: +12% power a level and 8% more at every 5th level, where the skill itself grows
+  function lupLv(st, type) { return (st.lup && st.lup[type]) || 0; }
+  function lupPow(L) { return (1 + 0.12 * L) * Math.pow(1.08, Math.floor(L / 5)); }
+  function lupCost(st, type) { var l = lupLv(st, type); return Math.round(120 + 45 * l + 3 * l * l); }
+  // what the skill is at this many milestones (m = floor(level / 5))
+  function lskillAt(type, L) {
+    var d = LEGENDS[type], m = Math.floor(L / 5);
+    return {
+      cd: Math.max(3, d.cd * Math.pow(0.93, m)),
+      chain: 6 + 3 * m,                               // lightning targets
+      brit: 0.3 + 0.03 * m, britT: 3 + 0.3 * m,        // light burst makes them hurt more
+      echo: 1 + Math.floor(m / 2),                     // bursts in a row
+      slow: 0.75, slowT: 3 + 0.5 * m,                  // time stop
+      push: 1 + 0.5 * Math.sqrt(m)                     // stomp: tiles pushed back
+    };
+  }
+  // a summon can bring a legend once the garden is past its first two chapters (or wave 20 of the endless)
+  function legendOpen(st) { return st.rules >= 6 && ((st.chain || 0) >= TUNE.lopen || (st.endless && st.wave >= 20)); }
+  function legendChance(st) {
+    var p = st.lpity || 0, l = st.meta ? st.meta.luck : 0;
+    return p < TUNE.lp0 ? 0 : Math.min(1, TUNE.lp1 * (p - TUNE.lp0 + 1) * (1 + 0.02 * l));
+  }
   var GRADE_MUL = 2.2;            // power per star past the third
 
   // Upgrades per kind never end. Every level is +12% power; every 5th level is a milestone that opens a
@@ -861,6 +928,7 @@
     if (st.rules >= 4) {
       // random lanterns: the hand, its own dice (so summons never change the fight), upgrades per kind
       st.hand = []; st.srng = hashSeed('summon:' + st.rng); st.summons = 0; st.kup = {}; st.kbr = {}; st.recipes = []; st.pv = 1;
+      if (st.rules >= 6) { st.lup = {}; st.lpity = 0; st.legends = []; }
       st.meta = opts.meta ? cleanMeta(opts.meta) : null;
       if (st.meta) {
         st.maxLives += 2 * st.meta.life; st.lives = st.maxLives;
@@ -892,6 +960,10 @@
       for (var k in (chain.kup || {})) if (TOWERS[k] && !TOWERS[k].special) st.kup[k] = Math.max(0, chain.kup[k] | 0);
       for (k in (chain.kbr || {})) if (KUP_BRANCH && TOWERS[k] && Array.isArray(chain.kbr[k])) st.kbr[k] = chain.kbr[k].filter(function (b) { return KUP_BRANCH[b]; }).slice(0, Math.floor(st.kup[k] / 10 || 0));
       st.summons = Math.max(0, chain.summons | 0);
+      if (st.rules >= 6) {
+        st.lpity = Math.max(0, chain.lpity | 0);
+        for (k in (chain.lup || {})) if (LEGENDS[k]) st.lup[k] = Math.max(0, chain.lup[k] | 0);
+      }
       st.pv++;
       return;
     }
@@ -943,6 +1015,7 @@
     var L = TOWERS[t.type].levels, g = Math.max(1, t.g || t.lvl + 1), base = L[Math.min(g, L.length) - 1], o = {};
     for (var k in base) o[k] = base[k];
     var extra = g - L.length, kl = kupLv(st, t.type), p = kupPow(kl) * metaPow(st);
+    if (TOWERS[t.type].legend) p *= lupPow(lupLv(st, t.type));
     if (extra > 0) {
       p *= Math.pow(GRADE_MUL, extra);
       o.range += Math.min(1.2, 0.12 * extra);
@@ -951,6 +1024,7 @@
     }
     if (o.dmg != null) o.dmg *= p;
     if (o.dpsMax != null) { o.dpsMin *= p; o.dpsMax *= p; }
+    if (o.sk != null) o.sk *= p;
     // abilities and picks belong to the six first kinds; specials grow by their parents' levels
     var ab = KUP_ABIL[t.type];
     if (ab) {
@@ -1152,10 +1226,18 @@
     if (srand(st) < luckChance(st)) g = 2;
     // no bad luck streaks: every 10th summon is at least two stars
     if (st.summons % PITY === 0) g = Math.max(g, 2);
+    var leg = null;
+    if (st.rules >= 6) {
+      if (legendOpen(st)) {
+        st.lpity = (st.lpity || 0) + 1;
+        if (srand(st) < legendChance(st)) { leg = LEGEND_ORDER[Math.floor(srand(st) * 4)]; t = leg; g = 4; st.lpity = 0; }
+      }
+    }
     var item = { t: t, g: g, s: cost };
     st.hand.push(item);
     logMove(st, ['r']);
-    emit(st, { k: 'draw', type: t, g: g, pity: st.summons % PITY === 0 });
+    emit(st, { k: 'draw', type: t, g: g, pity: !leg && st.summons % PITY === 0, legend: !!leg });
+    if (leg) legendBorn(st, leg, g, null, null, 'summon');
     return { ok: true, item: item };
   }
   // what two lanterns become together, or null
@@ -1168,7 +1250,19 @@
       var r = RECIPES[i];
       if ((r.a === a.t && r.b === b.t) || (r.a === b.t && r.b === a.t)) return !st || recipeOpen(st, r) ? { t: r.out, g: a.g, recipe: r.id } : null;
     }
+    if (st && st.rules >= 6) {
+      for (i = 0; i < LRECIPES.length; i++) {
+        var q = LRECIPES[i];
+        if ((q.a === a.t && q.b === b.t) || (q.a === b.t && q.b === a.t)) return a.g >= q.min ? { t: q.out, g: a.g, recipe: q.id, legend: LEGENDS[q.out].tier } : null;
+      }
+    }
     return null;
+  }
+  // a legend was just made (or summoned): it shows itself and its skill comes soon
+  function legendBorn(st, type, g, x, y, how) {
+    if (!st.legends) st.legends = [];
+    if (st.legends.indexOf(type) < 0) st.legends.push(type);
+    emit(st, { k: 'legend', type: type, tier: LEGENDS[type].tier, g: g, x: x, y: y, how: how });
   }
   function newTower(st, type, g, x, y, spent) {
     var t = { id: st.nextId++, type: type, x: x, y: y, cx: x + 0.5, cy: y + 0.5, g: g, lvl: Math.min(g, 3) - 1, spent: spent, cd: 0.2, target: TOWERS[type].target, beam: 0, beamT: 0, aim: -Math.PI / 2, dealt: 0, kills: 0 };
@@ -1180,7 +1274,8 @@
     if (!res) return null;
     into.type = res.t; into.g = res.g; into.lvl = Math.min(res.g, 3) - 1; into.spent += other.s;
     into.target = TOWERS[res.t].target; into.beam = 0; into.beamT = 0; into.cd = Math.max(into.cd, 0.2);
-    if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, x: into.cx, y: into.cy }); }
+    if (res.legend) { into.sk = 2; legendBorn(st, res.t, res.g, into.cx, into.cy, 'field'); }
+    else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, x: into.cx, y: into.cy }); }
     emit(st, { k: 'merge', x: into.cx, y: into.cy, type: res.t, g: res.g, recipe: res.recipe || null });
     return res;
   }
@@ -1235,7 +1330,8 @@
     var a = st.hand[i], b = st.hand[j], res = mergeResult(b, a, st);
     var it = { t: res.t, g: res.g, s: a.s + b.s };
     st.hand[j] = it; st.hand.splice(i, 1);
-    if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, hand: true }); }
+    if (res.legend) legendBorn(st, res.t, res.g, null, null, 'hand');
+    else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, hand: true }); }
     emit(st, { k: 'merge', type: res.t, g: res.g, recipe: res.recipe || null, hand: true });
     logMove(st, ['h', i, j]);
     return { ok: true, item: it, index: j > i ? j - 1 : j, merged: res };
@@ -1261,6 +1357,34 @@
     emit(st, { k: 'kup', type: type, lvl: to, great: great, ms: ms, ab: ab ? ab[0] : null, star: kupStar(to) > kupStar(from), before: before, after: kindDmg(st, type), pick: kupPicks(st, type) > 0 });
     return { ok: true, lvl: to, great: great, milestone: ms };
   }
+  // legend upgrades: only for a legend that is in the garden or the hand
+  function ownsLegend(st, type) {
+    return st.towers.some(function (t) { return t.type === type; }) || st.hand.some(function (h) { return h.t === type; });
+  }
+  function lskillDmg(st, type) {
+    var lv = gradeLv(st, { type: type, g: 3, lvl: 2 });
+    return Math.round(lv.sk || 0);
+  }
+  function canLegendUp(st, type) {
+    if (st.result) return 'over';
+    if (!(st.rules >= 6) || !LEGENDS[type]) return 'none';
+    if (!ownsLegend(st, type)) return 'none';
+    if (st.gold < lupCost(st, type)) return 'gold';
+    return null;
+  }
+  function legendUpgrade(st, type) {
+    var err = canLegendUp(st, type);
+    if (err) return { ok: false, err: err };
+    var c = lupCost(st, type), before = lskillDmg(st, type);
+    if (!st.lup) st.lup = {};
+    st.gold -= c; st.lup[type] = lupLv(st, type) + 1; st.pv++;
+    var to = st.lup[type], ms = to % 5 === 0 ? to : 0;
+    logMove(st, ['l', LEGEND_ORDER.indexOf(type)]);
+    // a milestone fires the skill at once, so the change is seen right away
+    if (ms) st.towers.forEach(function (t) { if (t.type === type) t.sk = Math.min(t.sk == null ? 0 : t.sk, 0.3); });
+    emit(st, { k: 'lup', type: type, lvl: to, ms: ms, before: before, after: lskillDmg(st, type) });
+    return { ok: true, lvl: to, milestone: ms };
+  }
   function sellHand(st, hi) {
     var it = st.hand && st.hand[hi];
     if (!it || st.result) return { ok: false };
@@ -1279,7 +1403,9 @@
     bag.slice(TUNE.bag).forEach(function (b) { gold += Math.floor(b.s * 0.7); });
     var kup = {}, kbr = {}; for (var k in st.kup) kup[k] = st.kup[k];
     for (k in st.kbr) kbr[k] = st.kbr[k].slice();
-    return { n: (st.chain || 0) + 1, gold: Math.min(gold, TUNE.carry), lives: Math.min(st.maxLives, st.lives + (o && o.n === STAGE_N ? CHAIN_HEAL : 0)), bag: bag.slice(0, TUNE.bag), kup: kup, kbr: kbr, summons: st.summons || 0 };
+    var out = { n: (st.chain || 0) + 1, gold: Math.min(gold, TUNE.carry), lives: Math.min(st.maxLives, st.lives + (o && o.n === STAGE_N ? CHAIN_HEAL : 0)), bag: bag.slice(0, TUNE.bag), kup: kup, kbr: kbr, summons: st.summons || 0 };
+    if (st.rules >= 6) { out.lpity = st.lpity || 0; out.lup = {}; for (k in (st.lup || {})) out.lup[k] = st.lup[k]; }
+    return out;
   }
 
   function canCallWave(st) {
@@ -1568,6 +1694,61 @@
     st.shots = keep;
   }
 
+  // ---------------------------------------------------------------- legend skills
+  function updateLegends(st, dt) {
+    for (var i = 0; i < st.towers.length; i++) {
+      var t = st.towers[i], d = LEGENDS[t.type];
+      if (!d) continue;
+      if (t.sk == null) t.sk = 3;
+      t.sk -= dt;
+      if (t.sk > 0) continue;
+      var any = false;
+      for (var j = 0; j < st.enemies.length && !any; j++) if (st.enemies[j].hp > 0 && st.enemies[j].dist > 0) any = true;
+      if (!any) { t.sk = 0; continue; }
+      var L = lupLv(st, t.type), sk = lskillAt(t.type, L);
+      fireLegend(st, t, d, sk, L);
+      t.sk = sk.cd;
+    }
+  }
+  function fireLegend(st, t, d, sk, L) {
+    var lv = effLv(st, t), D = (lv.sk || 0) * TUNE.lsk, total = 0, pts = [], live = [];
+    st.enemies.forEach(function (e) { if (e.hp > 0 && e.dist > 0) live.push(e); });
+    function hit(e, amt) {
+      if (e.hp <= 0) return;
+      var before = e.hp + (e.sh || 0);
+      damage(st, e, amt * (ENEMIES[e.type].boss ? LEGEND_BOSS : 1), { pierce: true, tower: t, quiet: true, kind: 'legend' });
+      total += Math.max(0, before - Math.max(0, e.hp) - (e.sh || 0));
+    }
+    d.skill.forEach(function (s) {
+      if (s === 'chain') {
+        // lightning jumps from the shadow nearest the garden back along the path
+        var order = live.slice().sort(function (a, b) { return remaining(st, a) - remaining(st, b); }).slice(0, sk.chain);
+        order.forEach(function (e, k) { if (pts.length < 40) pts.push(Math.round(e.x * 100) / 100, Math.round(e.y * 100) / 100); hit(e, D * (1 - Math.min(0.5, 0.04 * k))); });
+      } else if (s === 'burst') {
+        for (var n = 0; n < sk.echo; n++) live.forEach(function (e) {
+          if (e.hp <= 0) return;
+          if (n === 0) { e.brittleAmt = Math.max(e.brittleT > 0 ? e.brittleAmt || 0 : 0, sk.brit); e.brittleT = Math.max(e.brittleT, sk.britT); }
+          hit(e, D * (n ? 0.5 : 0.8));
+        });
+      } else if (s === 'time') {
+        live.forEach(function (e) {
+          if (e.hp <= 0) return;
+          var def = ENEMIES[e.type], cap = def.slowCap != null ? def.slowCap : 1, v = Math.min(def.boss ? 0.35 : sk.slow, cap);
+          if (v >= e.slow || e.slowT <= 0) e.slow = v;
+          e.slowT = Math.max(e.slowT, def.boss ? sk.slowT * 0.5 : sk.slowT);
+          hit(e, D * 0.4);
+        });
+      } else if (s === 'stomp') {
+        live.forEach(function (e) {
+          if (e.hp <= 0) return;
+          if (!e.flying && !ENEMIES[e.type].boss) { e.dist = Math.max(0, e.dist - sk.push); placeEnemy(st, e); }
+          hit(e, D * (e.flying ? 0.5 : 1));
+        });
+      }
+    });
+    emit(st, { k: 'lskill', type: t.type, tier: d.tier, skill: d.skill.slice(), x: t.cx, y: t.cy, dmg: Math.round(total), n: live.length, pts: pts, lv: L, m: Math.floor(L / 5) });
+  }
+
   function updateEnemies(st, dt) {
     var geo = mapGeo(st.map);
     for (var i = 0; i < st.enemies.length; i++) {
@@ -1626,6 +1807,7 @@
       if (q.boss) emit(st, { k: 'bossIn', type: q.type, tier: q.boss, x: ne.x, y: ne.y, id: ne.id });
     }
     for (var i = 0; i < st.towers.length; i++) updateTower(st, st.towers[i], dt);
+    if (st.rules >= 6) updateLegends(st, dt);
     updateShots(st, dt);
     updateEnemies(st, dt);
     if (st.lives <= 0) {
@@ -1750,16 +1932,16 @@
   // LG1-<day>-<score>-<moves>-<check>          today's challenge, rules 1 (Dec 2026 launch)
   // LG2-<d|w><key>-<score>-<moves>-<check>     rules 2: d = today's challenge (YYYYMMDD), w = weekly rule (YYYYWW)
   // LG3-d<day>-<score>-<moves>-<check>         rules 3: today's challenge on that day's own map
-  // LG4- / LG5-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns) and 5 (short, dense waves)
+  // LG4- / LG5- / LG6-<d|w><key>-<score>-<moves>-<check>  rules 4 (random lanterns), 5 (short, dense waves), 6 (legends)
   // Moves are base36 "tick.op.a.b" joined by "_". The check is a hash of everything before it.
-  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1 }, TGT = ['first', 'last', 'strong', 'close'];
+  var OPS = { b: 1, u: 1, s: 1, t: 1, c: 1, r: 1, p: 1, m: 1, k: 1, x: 1, q: 1, h: 1, l: 1 }, TGT = ['first', 'last', 'strong', 'close'];
   function hashStr36(s) { return (hashSeed(s) >>> 0).toString(36); }
   function runScore(st) { return dailyScore(st); }
   function shareCode(st) {
     if (!st || !st.log || !(st.daily || st.week)) return '';
     var moves = st.log.map(function (m) { return m.map(function (x) { return typeof x === 'number' ? x.toString(36) : x; }).join('.'); }).join('_');
     var body = st.rules >= 4
-      ? 'LG' + (st.rules >= 5 ? 5 : 4) + '-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
+      ? 'LG' + Math.min(6, Math.max(4, st.rules)) + '-' + (st.week ? 'w' + st.week : 'd' + st.daily) + '-' + runScore(st) + '-' + moves
       : st.rules >= 3 && !st.week
       ? 'LG3-d' + st.daily + '-' + runScore(st) + '-' + moves
       : st.rules >= 2
@@ -1772,7 +1954,7 @@
     var m = /^LG1-(\d{8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code), kind = 'd', rules = 1, key, score, mv, chk;
     if (m) { key = m[1]; score = m[2]; mv = m[3]; chk = m[4]; }
     else {
-      m = /^LG([2345])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
+      m = /^LG([23456])-([dw])(\d{6,8})-(\d{1,4})-([0-9a-z._]*)-([0-9a-z]+)$/.exec(code);
       if (!m || (m[1] === '3' && m[2] !== 'd')) return null;
       rules = +m[1]; kind = m[2]; key = m[3]; score = m[4]; mv = m[5]; chk = m[6];
     }
@@ -1836,6 +2018,7 @@
     if (op === 'x') return sellHand(st, m[2]);
     if (op === 'q') return pickBranch(st, TOWER_ORDER[m[2]], m[3]);
     if (op === 'h') return mergeHand(st, m[2], m[3]);
+    if (op === 'l') return legendUpgrade(st, LEGEND_ORDER[m[2]]);
   }
   function logMove(st, mv) { if (st.log && st.log.length < 5000) st.log.push([st.tick || 0].concat(mv)); }
 
@@ -1853,6 +2036,7 @@
     if (!st.found) st.found = [];
     if (!st.links) st.links = [];
     if (st.rules >= 4) { if (!st.hand) st.hand = []; if (!st.kup) st.kup = {}; if (!st.kbr) st.kbr = {}; if (!st.recipes) st.recipes = []; st.pv = 1; }
+    if (st.rules >= 6) { if (!st.lup) st.lup = {}; if (!st.legends) st.legends = []; if (!st.lpity) st.lpity = 0; }
     if (!st.stats.leakType) { st.stats.leakType = {}; st.stats.leakWave = {}; }
     st.events = [];
     mapGeo(st.map);
@@ -1874,6 +2058,8 @@
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
+    LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen,
+    legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
     WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
