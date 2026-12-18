@@ -31,7 +31,7 @@ const server = http.createServer((req, res) => {
   pg.on('pageerror', e => errors.push(e.message));
   await pg.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await pg.goto(base, { waitUntil: 'networkidle0' });
-  ok(await pg.$$eval('a.g', l => l.length) === 3, 'hub lists the three released games');
+  ok(await pg.$$eval('a.g', l => l.length) === 5, 'hub lists the five released games');
   ok((await pg.$eval('#today', e => e.textContent)).includes('오늘의 도전'), "hub shows today's challenge");
   ok(await pg.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; }), 'service worker active');
   const man = await pg.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
@@ -58,7 +58,8 @@ const server = http.createServer((req, res) => {
   ok(many.cards === 30 && many.chips && many.q, '30 games: all listed, with category chips and search');
   ok(many.cols === 2 && !many.wide, 'phone shows 2 columns and nothing spills sideways');
   await pg.evaluate(() => [...document.querySelectorAll('#chips button')].find(b => b.dataset.c === '퍼즐').click());
-  ok(await pg.$$eval('#list a.g', l => l.length) === 7 && await pg.$$eval('#list .g.soon', l => l.length) === 0, 'category chip filters the list');
+  const wantPuzzles = await pg.evaluate(() => { const real = window.GAMES.filter(g => !g.soon); return real.filter(g => g.cat === '퍼즐').length + Array.from({ length: 30 - real.length }, (_, i) => i % 4 === 1).filter(Boolean).length; });
+  ok(await pg.$$eval('#list a.g', l => l.length) === wantPuzzles && await pg.$$eval('#list .g.soon', l => l.length) === 0, 'category chip filters the list');
   await pg.evaluate(() => document.querySelector('#chips button[data-c=""]').click());
   await pg.type('#q', '주사위');
   ok(await pg.$$eval('#list a.g', l => l.map(a => a.dataset.id).join()) === 'dice', 'search finds a game by name');
@@ -73,18 +74,22 @@ const server = http.createServer((req, res) => {
   ok(await pg.evaluate(() => typeof LGUI === 'object' && document.getElementById('title').classList.contains('on')), 'lantern garden opens offline');
   await pg.goto(base + 'idle-adventure/index.html', { waitUntil: 'domcontentloaded' }); await wait(500);
   ok(await pg.evaluate(() => !!document.getElementById('scene') && document.title.includes('모닥불 원정대')), 'campfire company opens offline');
+  await pg.goto(base + 'auto-battle/index.html', { waitUntil: 'domcontentloaded' }); await wait(500);
+  ok(await pg.evaluate(() => document.title.includes('모닥불 지킴이') && document.body.children.length > 0), 'ember keeper opens offline');
+  await pg.goto(base + 'bounce-brigade/index.html', { waitUntil: 'domcontentloaded' }); await wait(500);
+  ok(await pg.evaluate(() => document.title.includes('통통 원정대') && document.body.children.length > 0), 'bounce brigade opens offline');
   await pg.setOfflineMode(false);
 
   // backup from the hub covers every game key on this site
   await pg.goto(base, { waitUntil: 'domcontentloaded' });
-  await pg.evaluate(() => { localStorage.setItem('diceDungeon.v1', '{"best":3}'); localStorage.setItem('lantern-garden:v1', '{"stars":{"0":2}}'); localStorage.setItem('idle-adventure:v1', '{"best":12}'); });
+  await pg.evaluate(() => { localStorage.setItem('diceDungeon.v1', '{"best":3}'); localStorage.setItem('lantern-garden:v1', '{"stars":{"0":2}}'); localStorage.setItem('idle-adventure:v1', '{"best":12}'); localStorage.setItem('ember-keeper:v1', '{"cleared":4}'); localStorage.setItem('bounce-brigade:v1', '{"stageTop":9}'); });
   const cdp = await pg.target().createCDPSession();
   const dl = fs.mkdtempSync('/tmp/hubdl-');
   await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
   await pg.click('#bk'); await wait(800);
   const files = fs.readdirSync(dl);
   const bk = files.length ? JSON.parse(fs.readFileSync(path.join(dl, files[0]), 'utf8')) : null;
-  ok(bk && bk.app === 'games-box' && bk.data['diceDungeon.v1'] && bk.data['lantern-garden:v1'] && bk.data['idle-adventure:v1'] && bk.data['games-box:recent'], 'hub backup file holds every game and the recent list');
+  ok(bk && bk.app === 'games-box' && bk.data['diceDungeon.v1'] && bk.data['lantern-garden:v1'] && bk.data['idle-adventure:v1'] && bk.data['ember-keeper:v1'] && bk.data['bounce-brigade:v1'] && bk.data['games-box:recent'], 'hub backup file holds every game and the recent list');
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close(); server.close();
   console.log(`\n${pass} passed, ${fail} failed`);

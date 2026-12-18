@@ -11,7 +11,7 @@ function test(name, fn) {
   try { fn(); pass++; console.log('  ok  ' + name); }
   catch (e) { fail++; console.log('  FAIL ' + name + '\n       ' + (e && e.message)); }
 }
-const store = { 'lantern-garden:v1': { stars: { 0: 3, 1: 2 }, cleared: { 0: true }, daily: {} }, 'diceDungeon.v1': { best: 7 }, 'idle-adventure:v1': { best: 23 } };
+const store = { 'lantern-garden:v1': { stars: { 0: 3, 1: 2 }, cleared: { 0: true }, daily: {} }, 'diceDungeon.v1': { best: 7 }, 'idle-adventure:v1': { best: 23 }, 'ember-keeper:v1': { cleared: 12 }, 'bounce-brigade:v1': { stageTop: 31 } };
 const read = k => store[k] || null;
 
 test('the list has at least the two released games', () => {
@@ -38,6 +38,10 @@ test('personal bests read from each game save', () => {
   assert.strictEqual(by.dice.best(() => null), '');
   assert.strictEqual(by.company.best(read), '최고 23층');
   assert.strictEqual(by.company.best(() => null), '');
+  assert.strictEqual(by.ember.best(read), '최고 12단계');
+  assert.strictEqual(by.ember.best(() => null), '');
+  assert.strictEqual(by.bounce.best(read), '최고 31단계');
+  assert.strictEqual(by.bounce.best(() => null), '');
 });
 test("today's challenge link opens the daily once the first map is cleared", () => {
   const t = GAMES[0].today(read);

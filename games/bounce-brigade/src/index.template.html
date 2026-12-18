@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2342">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="통통 원정대 — 공을 조준해 튕겨서 몬스터와 상자를 깨는 차분한 핀볼 원정. 판마다 강화를 고르고, 두목을 쓰러뜨려 새 땅을 열어요.">
+<title>통통 원정대 · Bounce Brigade</title>
+<meta name="claude:search" content="세로 화면 핀볼 벽돌깨기 게임. 아래에서 공 여러 개를 조준해 쏘면 벽과 몬스터에 튕기며 체력을 깎는다. 쏜 뒤 몬스터가 한 줄씩 내려오고, 끝까지 내려오면 하트 하나를 잃는다. 판마다 강화 3개 중 하나, 불꽃·얼음·번개 공, 두목, 지도, 도감, 상점, 오늘의 원정.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b2342'/%3E%3Crect x='10' y='10' width='18' height='18' rx='5' fill='%237ccf6b'/%3E%3Crect x='36' y='10' width='18' height='18' rx='5' fill='%239b7be0'/%3E%3Ccircle cx='32' cy='48' r='7' fill='%23ffffff'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body class="theme-base motion">
+<div id="app">
+
+  <section id="title" class="screen on">
+    <h1 class="logo">통통 원정대</h1>
+    <p class="tag">손가락으로 조준하고 놓으면 공이 날아가요.<br>천천히 겨눠도 돼요. 몬스터는 내가 쏠 때만 움직여요.</p>
+    <div id="rankCard" class="card">
+      <div class="rankTop"><b id="rankName"></b><span id="candyLine" class="small"></span></div>
+      <div class="bar"><i id="rankBar"></i></div>
+      <div id="rankNext" class="small"></div>
+    </div>
+    <div id="missionCard" class="card"><div class="mHead"><b>임무</b><span class="small" id="swapHint"></span></div><div id="missionList"></div></div>
+    <div id="challengeBox" class="card hidden"></div>
+    <button class="big" id="btnPlay"><span id="playLabel">스테이지 1</span><small id="playSub"></small></button>
+    <div id="resumeBox" class="small hidden"></div>
+    <div class="row">
+      <button class="ghost" id="btnMap">지도</button>
+      <button class="ghost" id="btnShop">상점 <span id="shopDot"></span></button>
+      <button class="ghost" id="btnCodex">도감</button>
+    </div>
+    <div class="modes">
+      <button class="mode" id="btnRun"><b>자유 원정</b><span id="runInfo"></span></button>
+      <button class="mode" id="btnDaily"><b>오늘의 원정</b><span id="dailyInfo"></span></button>
+    </div>
+    <p id="bestLine" class="small"></p>
+    <div class="row">
+      <button class="ghost" id="btnVerify">기록 확인</button>
+      <button class="ghost" id="btnSettings">설정</button>
+    </div>
+    <p class="small" id="hubLink"></p>
+  </section>
+
+  <section id="play" class="screen">
+    <div class="hud">
+      <div class="hudL"><div id="hHearts"></div><div id="hStage" class="small"></div></div>
+      <div class="hudR"><div id="hScore">0</div><button id="btnPause" class="icon" aria-label="잠깐 쉬기">쉬기</button></div>
+    </div>
+    <div id="arenaWrap"><canvas id="arena" aria-label="원정 판"></canvas></div>
+    <div class="tools">
+      <span class="small" id="hBalls"></span>
+      <span class="small" id="hHint"></span>
+      <button class="icon" id="btnSpeed">×1</button>
+    </div>
+  </section>
+
+  <section id="pick" class="overlay">
+    <h2 id="pickTitle">판 깨기!</h2>
+    <p class="small" id="pickSub"></p>
+    <div id="pickCards"></div>
+    <button class="ghost" id="btnReroll">다시 뽑기</button>
+  </section>
+
+  <section id="pause" class="overlay">
+    <h2>쉬는 중</h2>
+    <p class="small">판은 그대로 저장돼요. 언제든 이어서 하면 돼요.</p>
+    <button class="big" id="btnResume">이어 하기</button>
+    <button class="ghost" id="btnHome">처음 화면으로 (저장됨)</button>
+    <button class="ghost" id="btnGiveUp">여기서 마치고 보상 받기</button>
+  </section>
+
+  <section id="result" class="overlay">
+    <div id="resBadge"></div>
+    <h2 id="resTitle"></h2>
+    <div id="resScore">0</div>
+    <p id="resWhy" class="small"></p>
+    <div id="resStats"></div>
+    <div id="resMissions"></div>
+    <div id="resRank"></div>
+    <div id="resNew" class="small"></div>
+    <button class="big" id="btnAgain">다시 떠나기</button>
+    <div class="row"><button class="ghost hidden" id="btnRetry">다시 하기</button><button class="ghost" id="btnShare">친구에게 도전장</button><button class="ghost" id="btnMenu">처음 화면</button></div>
+    <p id="shareMsg" class="small"></p>
+  </section>
+
+  <section id="tut" class="overlay">
+    <h2>이렇게 해요</h2>
+    <p>1. 판 아무 곳이나 누른 채로 쏠 곳을 겨눠요. 점선이 공이 갈 길이에요.<br>
+       2. 손을 떼면 공이 차례로 날아가 벽과 몬스터에 튕겨요.<br>
+       3. 공이 다 돌아오면 몬스터가 한 줄 내려와요. 맨 아래까지 오면 하트 하나를 잃어요.<br>
+       4. <b>+1</b> 구슬을 지나가면 공이 늘어나요. 한 판을 깨면 강화 하나를 골라요.<br>
+       스테이지는 짧아요. 깨면 바로 다음 스테이지로 가요.<br>
+       5. 몬스터는 내가 쏠 때만 움직여요. 천천히 해도 돼요.</p>
+    <button class="big" id="btnTutOk">알겠어요</button>
+  </section>
+
+  <section id="map" class="screen">
+    <div class="head"><button class="icon" data-back>뒤로</button><h2>지도</h2></div>
+    <p class="small">스테이지를 깨면 다음 번호가 열려요. 땅마다 10번째는 두목이에요. 별은 하트를 잃지 않을수록 많이 받아요.</p>
+    <div id="stageMap"></div>
+    <h3>자유 원정</h3>
+    <p class="small">다섯 판을 이어 가며 강화를 모으는 긴 원정이에요. 스테이지에서 땅 두목을 넘기면 그 다음 땅도 열려요.</p>
+    <div id="mapList" class="list"></div>
+    <h3>판 색</h3>
+    <div id="themeList" class="list"></div>
+  </section>
+
+  <section id="shop" class="screen">
+    <div class="head"><button class="icon" data-back>뒤로</button><h2>상점</h2></div>
+    <p class="small">사탕 <b id="candyNow"></b>개. 원정에서 모은 동전과 임무로 받아요. 오늘의 원정과 도전장 판에는 적용되지 않아요.</p>
+    <div id="shopList" class="list"></div>
+  </section>
+
+  <section id="codex" class="screen">
+    <div class="head"><button class="icon" data-back>뒤로</button><h2>도감</h2></div>
+    <h3>몬스터</h3><div id="codexFoes" class="grid3"></div>
+    <h3>공과 강화</h3><div id="codexUps" class="grid"></div>
+    <h3>숨은 짝</h3><div id="codexSyn" class="grid"></div>
+    <h3>두목</h3><div id="codexBoss" class="grid"></div>
+  </section>
+
+  <section id="verify" class="screen">
+    <div class="head"><button class="icon" data-back>뒤로</button><h2>기록 확인</h2></div>
+    <p class="small">친구가 보낸 도전장 코드를 붙여 넣으면, 같은 원정을 처음부터 다시 돌려 점수가 맞는지 확인해요.</p>
+    <textarea id="verifyIn" rows="5" placeholder="BB1-..."></textarea>
+    <button class="big" id="btnDoVerify">확인하기</button>
+    <p id="verifyOut"></p>
+    <button class="ghost hidden" id="btnTryIt">이 원정 해 보기</button>
+  </section>
+
+  <section id="settings" class="screen">
+    <div class="head"><button class="icon" data-back>뒤로</button><h2>설정</h2></div>
+    <label class="tog"><input type="checkbox" id="setSound"> 소리</label>
+    <label class="tog"><input type="checkbox" id="setVib"> 진동 (맞힐 때 아주 살짝)</label>
+    <label class="tog"><input type="checkbox" id="setMotion"> 반짝임과 튀는 조각</label>
+    <button class="ghost" id="btnTut">처음 설명 다시 보기</button>
+    <h3>백업</h3>
+    <p class="small">기록을 파일로 내려받거나 다시 불러와요. 게임 상자 전체 백업 파일도 읽을 수 있어요.</p>
+    <div class="row"><button class="ghost" id="btnBackup">백업 내려받기</button><button class="ghost" id="btnRestore">백업 불러오기</button></div>
+    <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
+    <p id="backupMsg" class="small"></p>
+  </section>
+
+  <div id="toast" class="hidden"></div>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>

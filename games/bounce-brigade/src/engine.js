@@ -1,0 +1,590 @@
+/* 통통 원정대 (Bounce Brigade) — game rules.
+ * Pure logic, no DOM, no clock. Aim and release a volley of balls; they bounce off walls,
+ * monsters and crates; after the volley every monster steps down one row.
+ * A run is a key plus a list of inputs (aims and upgrade picks), so the same key and the same
+ * inputs give the same result in every browser: the physics only uses + - * / and sqrt.
+ * Calm by design: nothing moves while you aim, there is no timer, and a monster that gets
+ * through costs one heart, never the run.
+ */
+(function (root) {
+  'use strict';
+
+  var RULESET = 1;
+  var PREFIX = 'BB1';
+
+  // ---------------------------------------------------------------- rng + hashing
+  function rand(o, key) {
+    var t = (o[key] = (o[key] + 0x6D2B79F5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function hashSeed(s) {
+    var h = 2166136261 >>> 0; s = String(s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function hash36(s) { return (hashSeed('bb|' + s) % 1679616).toString(36); }
+  function ri(o, k, n) { return Math.floor(rand(o, k) * n); }
+
+  // ---------------------------------------------------------------- arena
+  var COLS = 7, ROWS = 9, CELL = 40;
+  var W = COLS * CELL, H = (ROWS + 1) * CELL;      // row 9 is the free strip with the launcher
+  var R = 5, SPEED = 5, SUB = 2;                   // ball radius, units per step, sub-steps per step
+  var GAP = 2;                                      // space between blocks
+  var LAUNCH_GAP = 4;                               // steps between balls
+  var AIMS = 181;                                   // aim index 0..180, left to right
+
+  // aim index -> unit vector, using only sqrt so every browser agrees
+  var AIM = [];
+  (function () {
+    for (var k = 0; k < AIMS; k++) {
+      var t = k - 90, dx = t, dy = -(90 - Math.abs(t) * 0.85), l = Math.sqrt(dx * dx + dy * dy);
+      AIM.push([dx / l, dy / l]);
+    }
+  })();
+  function aimFor(dx, dy) {            // nearest aim index to a drag direction (screen units, dy < 0 is up)
+    var l = Math.sqrt(dx * dx + dy * dy); if (!(l > 0) || dy > -2) return -1;
+    var best = -1, bd = -2;
+    for (var k = 0; k < AIMS; k++) { var d = (AIM[k][0] * dx + AIM[k][1] * dy) / l; if (d > bd) { bd = d; best = k; } }
+    return best;
+  }
+
+  // ---------------------------------------------------------------- monsters and things
+  // kind: m monster (blocks balls, steps down, hurts a heart), c crate (blocks, coins), o orb (no block, picked up)
+  var FOES = {
+    slime:  { name: '말랑이',   kind: 'm', hp: 1.0, dmg: 1 },
+    bat:    { name: '팔랑박쥐', kind: 'm', hp: 0.6, dmg: 1 },
+    beetle: { name: '방패벌레', kind: 'm', hp: 0.8, dmg: 1, shield: 0.5 },
+    bomb:   { name: '쾅벌레',   kind: 'm', hp: 0.7, dmg: 1, boom: 3 },
+    golem:  { name: '돌덩이',   kind: 'm', hp: 2.2, dmg: 2, slow: 1 },
+    imp:    { name: '꼬마 도깨비', kind: 'm', hp: 0.9, dmg: 1 },
+    crate:  { name: '보물 상자', kind: 'c', hp: 0.5, coins: 2 },
+    ball:   { name: '공 구슬',  kind: 'o' },
+    heart:  { name: '하트 구슬', kind: 'o' },
+    boss:   { name: '두목',     kind: 'm', boss: 1, dmg: 2 }
+  };
+  var FOE_IDS = ['slime', 'bat', 'beetle', 'bomb', 'golem', 'imp', 'crate'];
+
+  var WORLDS = {
+    meadow: { name: '풀밭',   c: 'm', mix: { slime: 6, bat: 3, crate: 2 }, boss: '왕말랑이', bossHp: 70 },
+    cave:   { name: '동굴',   c: 'c', mix: { slime: 3, bat: 4, beetle: 3, bomb: 2, crate: 2 }, boss: '동굴 거미', bossHp: 95 },
+    snow:   { name: '눈 언덕', c: 's', mix: { slime: 3, beetle: 3, golem: 2, bomb: 2, crate: 2 }, boss: '눈 거인', bossHp: 125 },
+    castle: { name: '구름 성', c: 'k', mix: { imp: 4, beetle: 3, golem: 2, bomb: 2, bat: 2, crate: 2 }, boss: '구름 기사', bossHp: 160 },
+    // lands that only the numbered stages visit (the free expedition keeps the first four)
+    desert: { name: '모래 사막', c: 'd', mix: { slime: 2, beetle: 4, bomb: 3, golem: 2, crate: 2 }, boss: '모래 전갈', bossHp: 190 },
+    sea:    { name: '바닷속',   c: 'o', mix: { slime: 4, bat: 4, beetle: 2, imp: 2, crate: 2 }, boss: '큰 문어', bossHp: 220 },
+    volcano:{ name: '불 화산',  c: 'v', mix: { bomb: 4, golem: 3, imp: 3, beetle: 2, crate: 2 }, boss: '불꽃 거북', bossHp: 250 },
+    stars:  { name: '별나라',   c: 'x', mix: { imp: 3, bat: 3, beetle: 3, bomb: 2, golem: 2, crate: 2 }, boss: '별 마법사', bossHp: 240 }
+  };
+  var WORLD_IDS = ['meadow', 'cave', 'snow', 'castle'];
+  // numbered stages: 8 lands x 10, the 10th of each land is its boss
+  var LANDS = ['meadow', 'cave', 'snow', 'castle', 'desert', 'sea', 'volcano', 'stars'];
+  var PER_LAND = 10, STAGE_COUNT = LANDS.length * PER_LAND;
+  function stageInfo(n) {
+    n = n | 0; if (!(n >= 1 && n <= STAGE_COUNT)) return null;
+    var li = Math.floor((n - 1) / PER_LAND), idx = (n - 1) % PER_LAND + 1, boss = idx === PER_LAND;
+    return { n: n, land: LANDS[li], landIdx: li, idx: idx, boss: boss, waves: boss ? 1 : 2 };
+  }
+  var STAGES = 5, STARS = 5;
+  var TUNE = { hp0: 3, hpS: 3.2, hpT: 0.8, hpW: 0.35, orb: 0.3, boss: 1, star: 0.2,
+    // numbered stages: hp grows with the stage number, and so do the balls you start with
+    sHp: 3.8, sGrow: 0.068, sWave: 1.6, sBall: 0.34, sBoss: 1 };
+
+  // ---------------------------------------------------------------- balls and upgrades
+  var BALLS = {
+    fire:    { name: '불꽃 공', text: '맞힐 때마다 1 더 아프게' },
+    ice:     { name: '얼음 공', text: '맞은 몬스터는 한 번 못 내려옴' },
+    thunder: { name: '번개 공', text: '5번 맞힐 때마다 그 줄 전체에 1' },
+    split:   { name: '쪼개기 공', text: '처음 맞힐 때 공 하나가 더 생김' },
+    pierce:  { name: '뚫기 공', text: '쓰러뜨리면 튕기지 않고 지나감' },
+    heavy:   { name: '쇠공', text: '한 번에 3, 조금 느림' }
+  };
+  var BALL_IDS = ['fire', 'ice', 'thunder', 'split', 'pierce', 'heavy'];
+  var UPS = {
+    more:   { name: '공 +2',       text: '다음 판부터 공이 2개 많아요' },
+    power:  { name: '힘 +1',       text: '모든 공이 1 더 아프게' },
+    fire:   { name: '불꽃 공',     text: BALLS.fire.text, ball: 1 },
+    ice:    { name: '얼음 공',     text: BALLS.ice.text, ball: 1 },
+    thunder:{ name: '번개 공',     text: BALLS.thunder.text, ball: 1 },
+    split:  { name: '쪼개기 공',   text: BALLS.split.text, ball: 1 },
+    pierce: { name: '뚫기 공',     text: BALLS.pierce.text, ball: 1 },
+    heavy:  { name: '쇠공',        text: BALLS.heavy.text, ball: 1 },
+    heart:  { name: '튼튼한 마음', text: '최대 하트 +1, 하트 하나 채우기' },
+    lucky:  { name: '행운',        text: '상자 동전 두 배, 공 구슬이 더 자주' },
+    first:  { name: '첫 한 방',    text: '한 번 쏠 때 첫 타격이 세 배' },
+    guide:  { name: '긴 조준선',   text: '조준선이 두 번 튕긴 곳까지 보여요' }
+  };
+  var UP_IDS = Object.keys(UPS);
+  var BASE_POOL = ['more', 'power', 'fire', 'ice', 'split', 'heart', 'lucky', 'first', 'guide'];
+  var SYNERGIES = {
+    steam:  { name: '수증기',   need: ['fire', 'ice'],      text: '불꽃 공도 얼려요' },
+    chain:  { name: '사슬 번개', need: ['thunder', 'split'], text: '번개가 3번마다 쳐요' },
+    cannon: { name: '대포알',   need: ['heavy', 'pierce'],  text: '쇠공도 쓰러뜨리면 지나가요' },
+    clover: { name: '네잎클로버', need: ['lucky', 'heart'],  text: '상자 5개마다 하트 하나' }
+  };
+  var SYN_IDS = Object.keys(SYNERGIES);
+
+  // shop (bought with candy outside runs). Daily and challenge runs ignore it.
+  var SHOP = {
+    balls:  { name: '처음 공 +1',   max: 5 },
+    hearts: { name: '처음 하트 +1', max: 3 },
+    reroll: { name: '강화 다시 뽑기', max: 1 },
+    coins:  { name: '동전 +25%',    max: 2 }
+  };
+  var SHOP_IDS = ['balls', 'hearts', 'reroll', 'coins'];
+
+  // ---------------------------------------------------------------- dates
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function validDayKey(k) {
+    k = +k; if (!(k >= 20000101 && k <= 99991231)) return false;
+    var y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, dd = k % 100, t = new Date(y, m - 1, dd);
+    return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === dd;
+  }
+  function dayNumber(k) { var y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100; return Math.round(Date.UTC(y, m - 1, d) / 864e5); }
+  function dailyWorld(k) { return WORLD_IDS[((dayNumber(k) % 4) + 4) % 4]; }
+
+  // ---------------------------------------------------------------- run keys
+  // D20261218 · F<seed36>.<world char><mask36>.<shop digits>
+  function poolMask(pool) { var m = 0; for (var i = 0; i < UP_IDS.length; i++) if (pool.indexOf(UP_IDS[i]) >= 0) m |= 1 << i; return m; }
+  function maskPool(m) { var p = []; for (var i = 0; i < UP_IDS.length; i++) if (m & (1 << i)) p.push(UP_IDS[i]); return p; }
+  function worldByChar(c) { for (var i = 0; i < WORLD_IDS.length; i++) if (WORLDS[WORLD_IDS[i]].c === c) return WORLD_IDS[i]; return null; }
+  var BASE_MASK = poolMask(BASE_POOL);
+  function parseKey(key) {
+    key = String(key || '');
+    var m = /^D(\d{8})$/.exec(key);
+    if (m) { if (!validDayKey(m[1])) return null; return { mode: 'daily', seed: hashSeed('day' + m[1]), world: dailyWorld(+m[1]), pool: BASE_POOL.slice(), shop: {}, day: +m[1] }; }
+    m = /^S(\d{1,3})\.([0-9a-z]{1,4})\.([0-9]{4})$/.exec(key);
+    if (m) {
+      var si = stageInfo(+m[1]), smask = parseInt(m[2], 36); if (!si || String(+m[1]) !== m[1]) return null;
+      if ((smask & BASE_MASK) !== BASE_MASK || smask >= (1 << UP_IDS.length)) return null;
+      var sshop = {};
+      for (var q = 0; q < SHOP_IDS.length; q++) { var sv = +m[3].charAt(q); if (sv > SHOP[SHOP_IDS[q]].max) return null; if (sv) sshop[SHOP_IDS[q]] = sv; }
+      return { mode: 'stage', seed: hashSeed('stage' + si.n), world: si.land, pool: maskPool(smask), shop: sshop, stageNo: si.n };
+    }
+    m = /^F([0-9a-z]{1,7})\.([mcsk])([0-9a-z]{1,4})\.([0-9]{4})([1-5])?$/.exec(key);
+    if (!m) return null;
+    var seed = parseInt(m[1], 36), mask = parseInt(m[3], 36);
+    if (!(seed >= 0) || (mask & BASE_MASK) !== BASE_MASK || mask >= (1 << UP_IDS.length)) return null;
+    var shop = {};
+    for (var i = 0; i < SHOP_IDS.length; i++) { var v = +m[4].charAt(i); if (v > SHOP[SHOP_IDS[i]].max) return null; if (v) shop[SHOP_IDS[i]] = v; }
+    return { mode: 'free', seed: seed, world: worldByChar(m[2]), pool: maskPool(mask), shop: shop, star: m[5] ? +m[5] : 0 };
+  }
+  function dailyKey(k) { return 'D' + k; }
+  function stageKey(n, pool, shop) { shop = shop || {}; return 'S' + n + '.' + poolMask(pool).toString(36) + '.' + SHOP_IDS.map(function (i) { return shop[i] | 0; }).join(''); }
+  // star 1..5 = a deeper run of a world you already beat (monsters a bit tougher). Star 0 adds nothing to the key, so old keys stay the same.
+  function freeKey(seed, pool, world, shop, star) {
+    shop = shop || {}; star = Math.max(0, Math.min(STARS, star | 0));
+    return 'F' + (seed >>> 0).toString(36) + '.' + WORLDS[world].c + poolMask(pool).toString(36) + '.' + SHOP_IDS.map(function (i) { return shop[i] | 0; }).join('') + (star ? star : '');
+  }
+
+  // ---------------------------------------------------------------- new run
+  function newGame(key) {
+    var p = parseKey(key); if (!p) return null;
+    var st = {
+      key: key, mode: p.mode, world: p.world, pool: p.pool, shop: p.shop, day: p.day || 0, star: p.star || 0,
+      stageNo: p.stageNo || 0, waves: STAGES, bossAt: STAGES, stars: 0,
+      rs: p.seed, rp: (p.seed ^ 0x9e3779b9) >>> 0, rb: (p.seed ^ 0x85ebca6b) >>> 0,
+      stage: 1, turn: 0, spawnLeft: 0, phase: 'aim', over: false, cause: '',
+      hearts: 3 + (p.shop.hearts | 0), maxHearts: 3 + (p.shop.hearts | 0),
+      balls: 6 + (p.shop.balls | 0), power: 1, specials: [], ups: [], syn: [], firstX: 0, guide: 0, lucky: 0,
+      rerolls: p.shop.reroll | 0, rerollsLeft: 0, coinMult: 1 + 0.25 * (p.shop.coins | 0),
+      lx: W / 2, ents: [], nextId: 1, grid: null, offer: null,
+      score: 0, coins: 0, kills: 0, crates: 0, hits: 0, dmgTotal: 0, stagesCleared: 0, bossKills: 0,
+      shots: 0, heartsLost: 0, bestVolley: 0, orbs: 0, seen: {}, killed: {}, log: [], volley: null, events: []
+    };
+    if (p.stageNo) {
+      var si = stageInfo(p.stageNo);
+      st.waves = si.waves; st.bossAt = si.boss ? 1 : 0;
+      st.balls = 5 + Math.floor((si.n - 1) * TUNE.sBall) + (p.shop.balls | 0);
+    }
+    startStage(st);
+    return st;
+  }
+  function difficulty(st) {
+    if (st.stageNo) return Math.min(14, 1 + Math.floor((st.stageNo - 1) / 6) + (st.stage - 1));
+    return WORLD_IDS.indexOf(st.world) * 3 + st.stage;      // 1..14
+  }
+  function addEnt(st, t, col, row, hp, w, h) {
+    var f = FOES[t], e = { id: st.nextId++, t: t, col: col, row: row, w: w || 1, h: h || 1, hp: hp | 0, max: hp | 0, shield: 0, frozen: 0, skip: 0 };
+    if (f.shield) { e.shield = Math.max(1, Math.round(hp * f.shield)); }
+    st.ents.push(e); st.seen[t] = 1; return e;
+  }
+  function rowHp(st, turnIdx) {
+    if (st.stageNo) return (TUNE.sHp + (st.stage - 1) * TUNE.sWave + turnIdx * TUNE.hpT) * (1 + TUNE.sGrow * (st.stageNo - 1));
+    var wi = WORLD_IDS.indexOf(st.world);
+    return (TUNE.hp0 + (st.stage - 1) * TUNE.hpS + turnIdx * TUNE.hpT) * (1 + TUNE.hpW * wi) * (1 + TUNE.star * (st.star | 0));
+  }
+  function pick(st, mix) {
+    var tot = 0, k; for (k in mix) tot += mix[k];
+    var r = rand(st, 'rs') * tot;
+    for (k in mix) { r -= mix[k]; if (r < 0) return k; }
+    return 'slime';
+  }
+  function spawnRow(st, row) {
+    var d = difficulty(st), w = WORLDS[st.world], cols = [0, 1, 2, 3, 4, 5, 6];
+    for (var i = cols.length - 1; i > 0; i--) { var j = ri(st, 'rs', i + 1), t = cols[i]; cols[i] = cols[j]; cols[j] = t; }
+    var n = 2 + ri(st, 'rs', 3) + (d > 5 ? 1 : 0) + (d > 10 ? 1 : 0);
+    if (n > 6) n = 6;
+    var base = rowHp(st, Math.min(st.turn, 9)), used = 0;
+    for (i = 0; i < n; i++) {
+      var c = cols[used++], t2 = pick(st, w.mix), hp = Math.max(1, Math.round(base * FOES[t2].hp * (0.8 + rand(st, 'rs') * 0.4)));
+      if (occupied(st, c, row)) continue;
+      addEnt(st, t2, c, row, hp);
+    }
+    // a ball orb in most rows, a heart orb now and then
+    var orbChance = TUNE.orb + (st.lucky ? 0.2 : 0);
+    if (used < 7 && rand(st, 'rs') < orbChance && !occupied(st, cols[used], row)) addEnt(st, 'ball', cols[used++], row, 0);
+    if (used < 7 && rand(st, 'rs') < 0.07 && !occupied(st, cols[used], row)) addEnt(st, 'heart', cols[used++], row, 0);
+  }
+  function occupied(st, c, r) {
+    for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (c >= e.col && c < e.col + e.w && r >= e.row && r < e.row + e.h) return e; }
+    return null;
+  }
+  function startStage(st) {
+    st.ents = []; st.turn = 0; st.rerollsLeft = st.rerolls; st.lx = W / 2;
+    var boss = st.stage === st.bossAt;
+    st.spawnLeft = boss ? 6 : st.stageNo ? 2 + ((st.stage > 1 && (st.stageNo - 1) % PER_LAND >= 5) ? 1 : 0) : 4 + Math.floor(st.stage / 2);
+    st.bossDue = boss ? 1 : 0; st.helpers = 0;
+    // two rows already on the board, the newer one on top
+    spawnRow(st, 1); st.turn++; shiftDown(st, true); spawnRow(st, 1); st.turn++;
+    if (!boss) { shiftDown(st, true); spawnRow(st, 1); st.turn++; }
+    st.phase = 'aim';
+    rebuild(st);
+  }
+  function placeBoss(st) {
+    var w = WORLDS[st.world], hp = st.stageNo ? Math.round(w.bossHp * TUNE.sBoss * (0.6 + 0.012 * st.stageNo)) : Math.round(w.bossHp * TUNE.boss * (1 + 0.05 * (st.balls - 6)) * (st.power > 1 ? 1 + 0.25 * (st.power - 1) : 1) * (1 + TUNE.star * (st.star | 0)));
+    // clear the 3x2 top middle for the boss
+    st.ents = st.ents.filter(function (e) { return !(e.row <= 1 && e.col + e.w > 2 && e.col < 5); });
+    var b = addEnt(st, 'boss', 2, 0, hp, 3, 2); b.name = w.boss; st.bossDue = 0; st.boss = b.id;
+    return b;
+  }
+
+  // ---------------------------------------------------------------- grid
+  function rebuild(st) {
+    var g = new Array(COLS * ROWS); for (var i = 0; i < g.length; i++) g[i] = null;
+    for (i = 0; i < st.ents.length; i++) {
+      var e = st.ents[i]; if (e.dead) continue;
+      for (var r = e.row; r < e.row + e.h; r++) for (var c = e.col; c < e.col + e.w; c++) if (r >= 0 && r < ROWS && c >= 0 && c < COLS) g[r * COLS + c] = e;
+    }
+    st.grid = g;
+  }
+  function at(st, c, r) { if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null; return st.grid[r * COLS + c]; }
+  function solidHit(st, x, y, orbs) {
+    var c0 = Math.floor((x - R) / CELL), c1 = Math.floor((x + R) / CELL), r0 = Math.floor((y - R) / CELL), r1 = Math.floor((y + R) / CELL);
+    var hit = null;
+    for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) {
+      var e = at(st, c, r); if (!e || e.dead) continue;
+      var ex0 = e.col * CELL + GAP / 2, ey0 = e.row * CELL + GAP / 2, ex1 = (e.col + e.w) * CELL - GAP / 2, ey1 = (e.row + e.h) * CELL - GAP / 2;
+      if (x + R <= ex0 || x - R >= ex1 || y + R <= ey0 || y - R >= ey1) continue;
+      if (FOES[e.t].kind === 'o') { if (orbs) orbs.push(e); continue; }
+      if (!hit) hit = e;
+    }
+    return hit;
+  }
+
+  // ---------------------------------------------------------------- aim guide (no damage)
+  function traceAim(st, k, bounces) {
+    var d = AIM[k], x = st.lx, y = H - R - 1, vx = d[0] * 4, vy = d[1] * 4, pts = [[x, y]], b = 0, n = 0;
+    bounces = bounces || 1;
+    while (n++ < 600) {
+      var nx = x + vx, ny = y + vy, hitX = false, hitY = false;
+      if (nx < R || nx > W - R) hitX = true; else if (solidHit(st, nx, y)) hitX = true;
+      if (!hitX) x = nx; else vx = -vx;
+      if (ny < R) hitY = true; else if (solidHit(st, x, ny)) hitY = true;
+      if (!hitY) y = ny; else vy = -vy;
+      if (hitX || hitY) { pts.push([x, y]); if (++b >= bounces) return pts; }
+      if (y > H - R) { pts.push([x, y]); return pts; }
+    }
+    pts.push([x, y]); return pts;
+  }
+
+  // ---------------------------------------------------------------- the volley
+  function has(st, id) { return st.ups.indexOf(id) >= 0; }
+  function synOn(st, id) { return st.syn.indexOf(id) >= 0; }
+  function ballList(st) {
+    var list = [];
+    for (var i = 0; i < st.specials.length; i++) list.push(st.specials[i]);
+    while (list.length < st.balls) list.push('n');
+    return list;
+  }
+  function startVolley(st, k) {
+    var d = AIM[k], list = ballList(st);
+    st.volley = { k: k, dx: d[0], dy: d[1], list: list, launched: 0, balls: [], steps: 0, landX: -1, dmg: 0, kills: 0, firstDone: false, sinceLaunch: LAUNCH_GAP };
+    st.phase = 'fly'; st.shots++; st.events = [];
+  }
+  function newBall(st, v, type, x, y, dx, dy) {
+    var sp = type === 'heavy' ? SPEED * 0.8 : SPEED;
+    var b = { type: type, x: x, y: y, vx: dx * sp / SUB, vy: dy * sp / SUB, steps: 0, done: false, hits: 0, split: type === 'split' ? 1 : 0 };
+    v.balls.push(b); return b;
+  }
+  function damage(st, e, amount, src) {
+    if (e.dead || FOES[e.t].kind === 'o') return 0;
+    if (e.shield > 0) { var s = Math.min(e.shield, amount); e.shield -= s; amount -= s; st.events.push({ k: 'shield', id: e.id, n: s }); if (amount <= 0) return 0; }
+    var dealt = Math.min(e.hp, amount);
+    e.hp -= dealt; st.dmgTotal += dealt; st.score += dealt; if (st.volley) st.volley.dmg += dealt;
+    st.events.push({ k: 'hit', id: e.id, n: dealt, src: src || 'n' });
+    if (e.hp <= 0) kill(st, e);
+    return dealt;
+  }
+  function kill(st, e) {
+    if (e.dead) return;
+    e.dead = true; var f = FOES[e.t];
+    st.killed[e.t] = (st.killed[e.t] | 0) + 1;
+    if (f.kind === 'c') {
+      var c = Math.round(f.coins * st.coinMult * (st.lucky ? 2 : 1));
+      st.coins += c; st.crates++; st.score += 5;
+      st.events.push({ k: 'coins', id: e.id, n: c });
+      if (synOn(st, 'clover') && st.crates % 5 === 0 && st.hearts < st.maxHearts) { st.hearts++; st.events.push({ k: 'heal', id: e.id }); }
+    } else {
+      st.kills++; st.score += f.boss ? 1000 : 5; if (st.volley) st.volley.kills++;
+      if (f.boss) {
+        st.bossKills++;
+        st.events.push({ k: 'bossdown', id: e.id });
+        // the boss falls and its little helpers run away
+        for (var i = 0; i < st.ents.length; i++) { var o = st.ents[i]; if (!o.dead && FOES[o.t].kind === 'm') { o.dead = true; st.score += 5; st.events.push({ k: 'flee', id: o.id }); } }
+      } else st.events.push({ k: 'kill', id: e.id });
+      if (f.boom) {
+        st.events.push({ k: 'boom', id: e.id });
+        for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+          var n = at(st, e.col + dc, e.row + dr); if (n && n !== e) damage(st, n, f.boom + st.power - 1, 'boom');
+        }
+      }
+    }
+    rebuildSoon(st);
+  }
+  function rebuildSoon(st) { rebuild(st); }
+  function hitBy(st, b, e) {
+    var v = st.volley, amt = st.power;
+    if (b.type === 'fire') amt += 1;
+    if (b.type === 'heavy') amt = 3 + (st.power - 1);
+    if (!v.firstDone && st.firstX && FOES[e.t].kind !== 'o') { amt *= 3; v.firstDone = true; st.events.push({ k: 'first', id: e.id }); }
+    st.hits++; b.hits++;
+    var killed = damage(st, e, amt, b.type) > 0 && e.dead;
+    if ((b.type === 'ice' || (b.type === 'fire' && synOn(st, 'steam'))) && !e.dead && FOES[e.t].kind === 'm') { e.frozen = 1; st.events.push({ k: 'freeze', id: e.id }); }
+    if (b.type === 'thunder') {
+      var every = synOn(st, 'chain') ? 3 : 5;
+      if (b.hits % every === 0) {
+        st.events.push({ k: 'zap', row: e.row });
+        for (var c = 0; c < COLS; c++) { var o = at(st, c, e.row); if (o && o !== e) damage(st, o, 1, 'thunder'); }
+      }
+    }
+    if (b.split === 1) {
+      b.split = 2;
+      var nb = newBall(st, v, 'n', b.x, b.y, -b.vx / (SPEED / SUB), b.vy / (SPEED / SUB));
+      nb.temp = 1; st.events.push({ k: 'split' });
+    }
+    return killed && (b.type === 'pierce' || (b.type === 'heavy' && synOn(st, 'cannon')));
+  }
+  function collect(st, e) {
+    if (e.dead) return;
+    e.dead = true; st.orbs++;
+    if (e.t === 'ball') { st.balls++; st.events.push({ k: 'orb', id: e.id }); }
+    else if (e.t === 'heart') { if (st.hearts < st.maxHearts) st.hearts++; else st.score += 50; st.events.push({ k: 'heal', id: e.id }); }
+    rebuild(st);
+  }
+  function moveBall(st, b) {
+    var orbs = [], e, through;
+    for (var s = 0; s < SUB; s++) {
+      var nx = b.x + b.vx;
+      if (nx < R) { nx = R + (R - nx); b.vx = -b.vx; }
+      else if (nx > W - R) { nx = (W - R) - (nx - (W - R)); b.vx = -b.vx; }
+      e = solidHit(st, nx, b.y, orbs);
+      if (e) { through = hitBy(st, b, e); if (!through) b.vx = -b.vx; else b.x = nx; } else b.x = nx;
+      var ny = b.y + b.vy;
+      if (ny < R) { ny = R + (R - ny); b.vy = -b.vy; }
+      e = solidHit(st, b.x, ny, orbs);
+      if (e) { through = hitBy(st, b, e); if (!through) b.vy = -b.vy; else b.y = ny; } else b.y = ny;
+      for (var i = 0; i < orbs.length; i++) collect(st, orbs[i]);
+      orbs.length = 0;
+      if (b.y >= H - R && b.vy > 0) { b.done = true; b.y = H - R; return true; }
+    }
+    // long flights curve gently down so every volley ends
+    b.steps++;
+    if (b.steps > 900) { b.vy += 0.01; if (b.vy > -0.2 && b.vy < 0.2) b.vy = 0.2; }
+    return false;
+  }
+  function stepVolley(st) {
+    var v = st.volley; if (!v || st.phase !== 'fly') return true;
+    v.steps++;
+    if (v.launched < v.list.length) {
+      if (++v.sinceLaunch >= LAUNCH_GAP) { v.sinceLaunch = 0; newBall(st, v, v.list[v.launched++], st.lx, H - R - 0.5, v.dx, v.dy); }
+    }
+    var alive = 0;
+    for (var i = 0; i < v.balls.length; i++) {
+      var b = v.balls[i]; if (b.done) continue;
+      if (moveBall(st, b)) { if (v.landX < 0 && !b.temp) v.landX = b.x; }
+      else alive++;
+    }
+    if (v.steps > 6000) for (i = 0; i < v.balls.length; i++) v.balls[i].done = true, alive = 0;
+    if (alive === 0 && v.launched >= v.list.length) { endVolley(st); return true; }
+    return false;
+  }
+  function runVolley(st) { var n = 0; while (!stepVolley(st) && n++ < 100000) { /* go */ } }
+
+  // ---------------------------------------------------------------- after the volley
+  function shiftDown(st, quiet) {
+    var hurt = 0;
+    for (var i = 0; i < st.ents.length; i++) {
+      var e = st.ents[i]; if (e.dead) continue;
+      var f = FOES[e.t];
+      if (!quiet && e.frozen) { e.frozen = 0; continue; }
+      if (f.slow && !quiet) { e.skip = (e.skip + 1) % 2; if (e.skip) continue; }
+      if (f.boss && !quiet) { e.skip = (e.skip + 1) % 2; if (e.skip) continue; }
+      e.row++;
+      if (e.row + e.h > ROWS) {
+        if (f.kind === 'm') {
+          hurt += f.dmg; st.events.push({ k: 'hurt', id: e.id, n: f.dmg });
+          if (f.boss) { e.row = 0; continue; }      // the boss steps back to the top instead of leaving
+        }
+        e.dead = true;
+      }
+    }
+    if (hurt) { st.hearts = Math.max(0, st.hearts - hurt); st.heartsLost += hurt; }
+  }
+  function monstersLeft(st) { for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'm') return true; } return false; }
+  function endVolley(st) {
+    var v = st.volley;
+    if (v.landX >= 0) st.lx = Math.max(R + 2, Math.min(W - R - 2, v.landX));
+    if (v.dmg > st.bestVolley) st.bestVolley = v.dmg;
+    st.volley = null;
+    st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills });
+    endTurn(st);
+  }
+  function endTurn(st) {
+    st.ents = st.ents.filter(function (e) { return !e.dead; });
+    var stageOver = !monstersLeft(st) && st.spawnLeft <= 0 && !st.bossDue;
+    if (!stageOver) {
+      shiftDown(st, false);
+      st.ents = st.ents.filter(function (e) { return !e.dead; });
+      if (st.hearts <= 0) { rebuild(st); return finish(st, 'out'); }
+      if (st.bossDue && st.turn >= 2) { placeBoss(st); }
+      else if (st.spawnLeft > 0) { spawnRow(st, 0); st.spawnLeft--; }
+      else if (st.stage === st.bossAt && st.helpers < 5 && monstersLeft(st) && st.turn % 3 === 0) { st.helpers++; spawnRow(st, 0); }   // the boss calls a few helpers
+      st.turn++;
+      rebuild(st);
+      if (monstersLeft(st) || st.spawnLeft > 0 || st.bossDue) { st.phase = 'aim'; return; }
+    }
+    clearStage(st);
+  }
+  function clearStage(st) {
+    // crates and orbs left on the board open by themselves
+    for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'c') kill(st, e); }
+    st.ents = []; rebuild(st);
+    st.stagesCleared++; if (!st.heartsLost) st.safeStages = st.stagesCleared; st.score += 100 * st.stage + 50 * difficulty(st) + 60 * st.stage * (st.star | 0);
+    st.events.push({ k: 'clear', stage: st.stage });
+    if (st.stage >= st.waves) {
+      st.score += 200 * st.hearts;
+      st.stars = st.heartsLost === 0 ? 3 : st.heartsLost === 1 ? 2 : 1;      // stars only say how cleanly, a clear is a clear
+      return finish(st, 'clear');
+    }
+    if (st.hearts < st.maxHearts) st.hearts++;
+    makeOffer(st);
+  }
+  function makeOffer(st) {
+    var pool = st.pool.filter(function (u) {
+      if (u === 'guide' && st.guide) return false;
+      if (u === 'first' && st.firstX) return false;
+      if (u === 'lucky' && st.lucky) return false;
+      return true;
+    }), offer = [];
+    while (offer.length < 3 && pool.length) { var j = ri(st, 'rp', pool.length); offer.push(pool.splice(j, 1)[0]); }
+    st.offer = offer; st.phase = 'pick';
+  }
+  function applyUp(st, u) {
+    st.ups.push(u);
+    if (u === 'more') st.balls += 2;
+    else if (u === 'power') st.power++;
+    else if (u === 'heart') { st.maxHearts++; st.hearts = Math.min(st.maxHearts, st.hearts + 1); }
+    else if (u === 'lucky') st.lucky = 1;
+    else if (u === 'first') st.firstX = 1;
+    else if (u === 'guide') st.guide = 1;
+    else if (UPS[u].ball) { st.specials.push(u); if (st.specials.length > st.balls) st.balls = st.specials.length; }
+    for (var i = 0; i < SYN_IDS.length; i++) {
+      var s = SYNERGIES[SYN_IDS[i]];
+      if (st.syn.indexOf(SYN_IDS[i]) < 0 && has(st, s.need[0]) && has(st, s.need[1])) { st.syn.push(SYN_IDS[i]); st.events.push({ k: 'syn', id: SYN_IDS[i] }); }
+    }
+  }
+  function finish(st, cause) {
+    st.over = true; st.cause = cause; st.phase = 'over'; st.offer = null; st.volley = null;
+    st.events.push({ k: 'over', cause: cause });
+    return true;
+  }
+
+  // ---------------------------------------------------------------- input
+  // aim: two base-36 chars (00..50 = 0..180) · pick: X Y Z · reroll: R
+  function aimCode(k) { var s = k.toString(36); return s.length < 2 ? '0' + s : s; }
+  function input(st, tok) {
+    if (!st || st.over) return false;
+    st.events = [];
+    if (tok === 'X' || tok === 'Y' || tok === 'Z') {
+      if (st.phase !== 'pick') return false;
+      var u = st.offer['XYZ'.indexOf(tok)]; if (!u) return false;
+      applyUp(st, u); st.offer = null; st.log.push(tok);
+      st.stage++; startStage(st); return true;
+    }
+    if (tok === 'R') {
+      if (st.phase !== 'pick' || st.rerollsLeft <= 0) return false;
+      st.rerollsLeft--; makeOffer(st); st.log.push(tok); return true;
+    }
+    if (st.phase !== 'aim' || !/^[0-9a-z]{2}$/.test(tok)) return false;
+    var k = parseInt(tok, 36); if (!(k >= 0 && k < AIMS)) return false;
+    st.log.push(tok);
+    startVolley(st, k);
+    return true;
+  }
+  function shoot(st, k) { if (!input(st, aimCode(k))) return false; runVolley(st); return true; }
+  function quit(st) { if (!st || st.over) return false; finish(st, 'quit'); return true; }
+  function summary(st) {
+    return { mode: st.mode, world: st.world, star: st.star | 0, stageNo: st.stageNo | 0, stars: st.stars | 0, waves: st.waves, score: st.score, cause: st.cause, stagesCleared: st.stagesCleared, stage: st.stage,
+      kills: st.kills, crates: st.crates, coins: st.coins, hits: st.hits, shots: st.shots, bossKills: st.bossKills, safeStages: st.safeStages | 0, bestVolley: st.bestVolley,
+      balls: st.balls, power: st.power, orbs: st.orbs, heartsLost: st.heartsLost, hearts: st.hearts, ups: st.ups.slice(), syn: st.syn.slice(),
+      specials: st.specials.slice(), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
+  }
+
+  // ---------------------------------------------------------------- share and verify
+  function logString(st) { return st.log.join(''); }
+  function shareCode(st) {
+    if (!st || !st.over || st.cause === 'quit') return '';
+    var log = logString(st);
+    return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
+  }
+  function parseShare(code) {
+    var m = /^BB1-(D\d{8}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4})-(\d{1,10})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    if (!m || !parseKey(m[1])) return null;
+    if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
+    return { key: m[1], score: +m[2], log: m[3] };
+  }
+  function tokens(log) {
+    var out = [], i = 0;
+    while (i < log.length) { var c = log.charAt(i); if (c === 'X' || c === 'Y' || c === 'Z' || c === 'R') { out.push(c); i++; } else { out.push(log.substr(i, 2)); i += 2; } }
+    return out;
+  }
+  function replay(key, log) {
+    var st = newGame(key); if (!st) return null;
+    var t = tokens(log);
+    for (var i = 0; i < t.length; i++) { if (!input(st, t[i])) return null; if (st.phase === 'fly') runVolley(st); }
+    return st;
+  }
+  function verify(code) {
+    var p = parseShare(code); if (!p) return { ok: false, err: 'code' };
+    var st = replay(p.key, p.log); if (!st) return { ok: false, err: 'moves', key: p.key };
+    return { ok: st.over && st.score === p.score, score: st.score, claimed: p.score, key: p.key, mode: st.mode, world: st.world, star: st.star | 0, stageNo: st.stageNo | 0, stars: st.stars | 0, stages: st.stagesCleared, state: st };
+  }
+  function clone(st) {
+    var c = JSON.parse(JSON.stringify(st, function (k, v) { return k === 'grid' ? undefined : v; }));
+    rebuild(c); return c;
+  }
+
+  var api = {
+    RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: COLS, ROWS: ROWS, CELL: CELL, W: W, H: H, R: R, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey,
+    FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
+    BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS,
+    dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,
+    poolMask: poolMask, maskPool: maskPool, newGame: newGame, input: input, shoot: shoot, stepVolley: stepVolley, runVolley: runVolley,
+    quit: quit, aimFor: aimFor, aimCode: aimCode, traceAim: traceAim, summary: summary, shareCode: shareCode, parseShare: parseShare,
+    replay: replay, verify: verify, tokens: tokens, clone: clone, rebuild: rebuild, difficulty: difficulty, hashSeed: hashSeed, monstersLeft: monstersLeft
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.BB = api;
+})(typeof window !== 'undefined' ? window : this);

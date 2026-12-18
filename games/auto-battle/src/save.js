@@ -1,0 +1,141 @@
+/* 모닥불 지킴이 — save data: schema version, migration, camp upgrades, unlocks, codex, daily records, backup.
+ * Pure logic, no DOM. Same long-life rules as the rest of 작은 게임 상자:
+ *  - The storage key never changes ('ember-keeper:v1'); the schema number lives inside the data.
+ *  - Every schema change adds one step to MIGRATIONS. Steps only add or rename fields, never drop data.
+ *  - Unknown fields are kept, so a save written by a newer version survives an older one.
+ */
+(function (root) {
+  'use strict';
+  var EK = root.EK || (typeof require === 'function' ? require('./engine.js') : null);
+  var KEY = 'ember-keeper:v1', SCHEMA = 2, APP = 'ember-keeper', BACKUP_FORMAT = 1;
+
+  function defaults() {
+    return {
+      schema: SCHEMA, gold: 0, goldTotal: 0, camp: {}, cleared: 0, stars: {}, heat: {}, best: {}, runs: 0, wins: 0, kills: 0, secs: 0,
+      codexK: {}, codexS: {}, codexR: {}, codexF: {}, daily: {}, recent: [],
+      sound: true, vib: false, nums: true, autoFlare: false, speed: 1, tut: false,
+      hero: 'k', stage: 1, heatSel: 0,
+      run: null          // the run in progress: { key, log, t } so closing the page never loses it
+    };
+  }
+  var MIGRATIONS = {};   // MIGRATIONS[n] turns a schema-n object into schema n+1
+  // 1 -> 2: five long fields became 40 short stages (5 chapters of 8). A field you had kept counts as its whole chapter kept, with 1 star each.
+  // Old per-field records move to best1 and heat1 so nothing is lost; a run left open under the old rules is dropped (it can't be replayed).
+  MIGRATIONS[1] = function (d) {
+    var c = Math.max(0, Math.min(5, d.cleared | 0));
+    d.best1 = d.best; d.heat1 = d.heat; d.best = {}; d.heat = {}; d.stars = {};
+    d.cleared = c * 8; for (var i = 1; i <= d.cleared; i++) d.stars[i] = 1;
+    d.stage = Math.min(d.cleared + 1, 40); d.heatSel = 0; d.run = null;
+    return d;
+  };
+
+  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  function migrate(raw) {
+    var d = raw;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } }
+    if (!isObj(d)) d = defaults();
+    d = JSON.parse(JSON.stringify(d));
+    var v = typeof d.schema === 'number' && d.schema >= 1 ? Math.floor(d.schema) : 1;
+    while (v < SCHEMA) { d = MIGRATIONS[v](d); v++; }
+    var def = defaults();
+    for (var k in def) {
+      if (k === 'run') {
+        if (d.run != null && !(isObj(d.run) && typeof d.run.key === 'string' && typeof d.run.log === 'string' && typeof d.run.t === 'number' && EK.parseKey(d.run.key))) d.run = null;
+        continue;
+      }
+      if (d[k] == null || typeof d[k] !== typeof def[k] || Array.isArray(def[k]) !== Array.isArray(d[k])) d[k] = def[k];
+    }
+    d.schema = Math.max(v, SCHEMA);
+    d.cleared = Math.max(0, Math.min(EK.NSTAGES, d.cleared | 0));
+    for (var sk in d.stars) { var sv = d.stars[sk] | 0; if (!(+sk >= 1 && +sk <= EK.NSTAGES) || sv < 1) delete d.stars[sk]; else d.stars[sk] = Math.min(3, sv); }
+    d.gold = Math.max(0, Math.floor(d.gold));
+    EK.CAMP.forEach(function (c) { var l = d.camp[c.id] | 0; if (l < 0 || l > c.max) l = Math.max(0, Math.min(c.max, l)); if (l) d.camp[c.id] = l; else delete d.camp[c.id]; });
+    if (!heroOpen(d, d.hero)) d.hero = 'k';
+    if (!stageOpen(d, d.stage)) d.stage = 1;
+    d.heatSel = Math.max(0, Math.min(maxHeat(d, d.stage), d.heatSel | 0));
+    if ([1, 2].indexOf(d.speed) < 0) d.speed = 1;
+    return d;
+  }
+  function trimKeys(o, keep) { var ks = Object.keys(o).sort(); while (ks.length > keep) delete o[ks.shift()]; }
+
+  // ---------------------------------------------------------------- unlocks
+  // heroes open as chapters are finished (a chapter is finished when its boss stage is kept)
+  function chaptersDone(d) { return Math.floor(d.cleared / EK.PER); }
+  function heroOpen(d, id) { var h = EK.HEROES[id]; return !!h && chaptersDone(d) >= h.need; }
+  function stageOpen(d, s) { return s >= 1 && s <= EK.NSTAGES && s <= d.cleared + 1; }
+  function nextStage(d) { return Math.min(EK.NSTAGES, d.cleared + 1); }
+  function starCount(d, ch) { var n = 0; for (var k in d.stars) if (!ch || Math.ceil(k / EK.PER) === ch) n += d.stars[k] | 0; return n; }
+  // heat 1 opens when the field is cleared, then each heat level opens the next one, up to 5
+  function maxHeat(d, s) { if (s > d.cleared) return 0; return Math.min(5, ((d.heat[s] | 0) + 1)); }
+
+  // ---------------------------------------------------------------- camp
+  function campCost(d, id) { var c = campDefOf(id); if (!c) return 0; var l = d.camp[id] | 0; return l >= c.max ? 0 : c.cost[l]; }
+  function campDefOf(id) { for (var i = 0; i < EK.CAMP.length; i++) if (EK.CAMP[i].id === id) return EK.CAMP[i]; return null; }
+  function buyCamp(d, id) { var c = campCost(d, id); if (!c || d.gold < c) return false; d.gold -= c; d.camp[id] = (d.camp[id] | 0) + 1; return true; }
+  function canBuyAny(d) { return EK.CAMP.some(function (c) { var k = campCost(d, c.id); return k && d.gold >= k; }); }
+
+  // ---------------------------------------------------------------- after a run
+  function recordRun(d, sum, extra) {
+    extra = extra || {};
+    var out = { gold: sum.gold, newClear: 0, newHeroes: [], newHeat: 0, newBest: false, newCodex: [], dailyBest: false, newStars: 0, starGold: 0, chapterDone: 0 };
+    d.runs++; d.kills += sum.kills; d.secs += sum.secs; if (sum.won) d.wins++;
+    d.gold += sum.gold; d.goldTotal += sum.gold;
+    sum.picks.forEach(function (p) {
+      if (p.indexOf('R:') === 0) { var r = p.slice(2); if (!d.codexR[r]) { d.codexR[r] = 1; out.newCodex.push(EK.RELICS[r].name); } }
+      else if (!d.codexK[p]) { d.codexK[p] = 1; out.newCodex.push(EK.SK[p].name); }
+    });
+    sum.syn.forEach(function (s) { if (!d.codexS[s]) { d.codexS[s] = 1; out.newCodex.push(synName(s)); } });
+    sum.seen.forEach(function (f) { if (!d.codexF[f]) { d.codexF[f] = 1; } });
+    if (sum.mode === 'free') {
+      var b = d.best[sum.stage];
+      if (!b || sum.score > b.score) { d.best[sum.stage] = { score: sum.score, wave: sum.wave, heat: sum.heat, hero: sum.hero }; out.newBest = !!b || sum.won; }
+      if (sum.won) {
+        var had = d.stars[sum.stage] | 0;
+        if (sum.stars > had) {
+          out.newStars = sum.stars - had; d.stars[sum.stage] = sum.stars;
+          out.starGold = out.newStars * (4 + 2 * Math.ceil(sum.stage / EK.PER)); d.gold += out.starGold; d.goldTotal += out.starGold;
+        }
+        if (sum.stage > d.cleared) {
+          var before = EK.HERO_IDS.filter(function (h) { return heroOpen(d, h); });
+          d.cleared = sum.stage; out.newClear = sum.stage;
+          if (sum.stage % EK.PER === 0) out.chapterDone = sum.stage / EK.PER;
+          d.stage = nextStage(d);
+          EK.HERO_IDS.forEach(function (h) { if (heroOpen(d, h) && before.indexOf(h) < 0) out.newHeroes.push(h); });
+        }
+        if (sum.heat > 0 && sum.heat > (d.heat[sum.stage] | 0)) { d.heat[sum.stage] = sum.heat; out.newHeat = sum.heat; }
+      }
+    } else if (sum.mode === 'daily') {
+      var key = sum.key.slice(1), o = d.daily[key];
+      if (!o || sum.score > o.score) { d.daily[key] = { score: sum.score, wave: sum.wave, won: sum.won, code: extra.code || '' }; out.dailyBest = true; }
+      if (o) d.daily[key].tries = (o.tries | 0) + 1; else d.daily[key].tries = 1;
+      trimKeys(d.daily, 60);
+    }
+    d.recent.unshift({ k: sum.key, s: sum.score, w: sum.wave, won: sum.won ? 1 : 0, h: sum.hero });
+    if (d.recent.length > 20) d.recent.length = 20;
+    d.run = null;
+    return out;
+  }
+  function synName(id) { for (var i = 0; i < EK.SYN.length; i++) if (EK.SYN[i].id === id) return EK.SYN[i].name; return id; }
+
+  // ---------------------------------------------------------------- backup
+  function makeBackup(get, now) {
+    var data = {}, v = get(KEY); if (v != null) data[KEY] = String(v);
+    return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
+  }
+  function readBackup(text) {
+    var b;
+    try { b = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, err: 'json' }; }
+    if (!isObj(b) || !isObj(b.data)) return { ok: false, err: 'shape' };
+    var v = b.data[KEY];   // also works on a whole-hub backup (app: 'games-box')
+    if (v == null) return { ok: false, err: 'empty' };
+    if (typeof v !== 'string' || v.length > 2e6) return { ok: false, err: 'value' };
+    var e = {}; e[KEY] = JSON.stringify(migrate(v));
+    return { ok: true, entries: e, createdAt: b.createdAt || '' };
+  }
+
+  var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
+    heroOpen: heroOpen, stageOpen: stageOpen, nextStage: nextStage, starCount: starCount, chaptersDone: chaptersDone, maxHeat: maxHeat, campCost: campCost, buyCamp: buyCamp, canBuyAny: canBuyAny,
+    recordRun: recordRun, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.EKS = api;
+})(typeof window !== 'undefined' ? window : this);
