@@ -50,7 +50,8 @@ test('synergies', () => {
   const s = ids => IA.synergies(ids).map(x => x.id).sort();
   eq(s(['doto', 'saebyeok']), ['forest']);
   eq(s(['bori', 'morae']), ['wall']);
-  eq(s(['bori', 'doto', 'saebyeok', 'morae']), ['forest', 'mixed', 'wall']);
+  eq(s(['bori', 'doto', 'saebyeok', 'morae']), ['duo_neighbors', 'forest', 'mixed', 'wall'], 'the starting pair are old neighbors');
+  eq(s(['danbi', 'gureum']).includes('duo_cloud'), true);
   eq(s(['doto', 'pado']), ['blades']);
   eq(IA.synergies(['doto', 'saebyeok', 'sol']).find(x => x.id === 'forest').lvl, 1);
 });
@@ -186,6 +187,42 @@ test('stars: going home lets the bench catch up, and older saves get fair stars'
   const old = clone(fresh()); old.best = 60; old.heroes.noeul = { lv: 30, g: {} }; delete old.heroes.bori.st;
   const m = S.migrate(old); eq(m.heroes.noeul.st, 4); eq(m.heroes.bori.st, 4); ok(m.topStar >= 4);
   const bad = clone(fresh()); bad.heroes.bori.st = 'lots'; bad.heroes.doto.st = 1e400; const mb = S.migrate(bad); ok(mb.heroes.bori.st >= 1 && isFinite(mb.heroes.doto.st));
+});
+test('every companion has a signature skill of their own that really fires in a fight', () => {
+  const kinds = new Set();
+  D.HEROES.forEach(h => {
+    ok(h.sig && h.sig.k && h.sig.cd > 0 && h.quirk && h.quirkEn && h.hat && h.size > 0, 'data ' + h.id);
+    ok(!kinds.has(h.sig.k), 'skill kind used twice: ' + h.sig.k); kinds.add(h.sig.k);
+    const d = fresh(); own(d, h.id, 40); own(d, 'bori', 40); d.party = h.id === 'bori' ? ['bori'] : [h.id, 'bori']; reach(d, 30); d.cur = 30; d.auto = false;
+    const G = IA.session(d); let fired = 0;
+    for (let i = 0; i < 1200 && !fired; i++) { IA.step(G, 0.1); G.ev.forEach(e => { if (e.k === 'skill' && e.sig === h.sig.k) fired++; }); G.ev = []; }
+    ok(fired, h.id + ' never used ' + h.sig.k);
+  });
+});
+test('signature skills grow in ranks with stars, without a top', () => {
+  eq([1, 2, 3, 4, 5, 7, 8, 11, 12, 16, 100].map(IA.sigRank), [1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 27]);
+  eq([1, 3, 5, 8, 12].map(IA.nextRankStar), [3, 5, 8, 12, 16]);
+  D.HEROES.forEach(h => {
+    const a = IA.sigInfo(h.sig.k, 1), b = IA.sigInfo(h.sig.k, 4), z = IA.sigInfo(h.sig.k, 1e9);
+    ok(b.p > a.p && z.p > b.p && isFinite(z.p), 'power grows ' + h.sig.k);
+    ['a', 'b'].forEach(k => { if (a[k] != null) { ok(b[k] >= a[k], 'grows ' + h.sig.k + k); ok(isFinite(z[k]), 'finite ' + h.sig.k + k); } });
+  });
+  // the rank shows in the fight
+  const d = fresh(); own(d, 'hae', 50); d.heroes.hae.st = 12; d.party = ['hae']; reach(d, 20); d.cur = 20;
+  const G = IA.session(d); let r = 0; for (let i = 0; i < 600 && !r; i++) { IA.step(G, 0.1); G.ev.forEach(e => { if (e.k === 'skill') r = e.r; }); G.ev = []; } eq(r, 5);
+});
+test('signature mechanics: a stomp stuns, an anchor draws every hit, fireflies make every hit critical', () => {
+  const run = (id, check) => {
+    const d = fresh(); own(d, id, 30); own(d, 'morae', 30); d.party = [id, 'morae']; reach(d, 25); d.cur = 25; d.auto = false;
+    const G = IA.session(d); let seen = false;
+    for (let i = 0; i < 800 && !seen; i++) { IA.step(G, 0.1); G.ev.forEach(e => { if (e.k === 'skill' && e.id === id) seen = check(G.b, e) || seen; }); G.ev = []; }
+    ok(seen, id);
+  };
+  run('bawi', b => b.F.some(f => f.alive && f.stunT > 0));
+  run('musoe', b => b.H[0].tauntT > 0 && b.H[0].reflV > 0);
+  run('bandi', b => b.sureT > 0);
+  run('pado', b => b.tideT > 0 && b.tideV > 1);
+  run('noeul', b => b.F.every(f => !f.alive || f.markT > 0));
 });
 test('the golden ember doubles kill gold for a while', () => {
   const run = boost => { const d = fresh(); strong(d, 10); const G = IA.session(d); G.quiet = true; if (boost) IA.boost(G, 60); IA.step(G, 50); return d.gold; };

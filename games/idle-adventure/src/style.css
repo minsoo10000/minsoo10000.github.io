@@ -208,3 +208,9 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 @keyframes spin { to { transform: rotate(360deg); } }
 body.calm #joinBody .rays, body.calm .stars.big { animation: none; }
 @media (prefers-reduced-motion: reduce) { #joinBody .rays, .stars.big { animation: none; } }
+
+/* each companion's own skill, colored with their own color */
+.sig { color: var(--hc, #ffd36b); font-weight: 800; }
+.quirk { font-style: italic; color: rgba(255, 240, 220, .72); }
+.sigcard { border: 1.5px solid var(--hc, #ffd36b); background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,0)); }
+.sigcard b { color: var(--hc, #ffd36b); font-size: 16px; }
