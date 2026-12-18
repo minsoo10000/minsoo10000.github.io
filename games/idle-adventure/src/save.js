@@ -20,7 +20,7 @@
       inv: [], itemN: 0, rare: -1, found: 0,
       best: 0, runBest: 0, star: 0, topStar: 0, returns: 0, started: false, cur: 1, auto: true, att: 0, clears: 0, wipes: 0, bosses: 0, kills: 0, maxLv: 1, away: 0,
       rk: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], mobs: {}, camp: {}, ach: {}, daily: {}, dailies: 0,
-      tutor: false, tutorOn: true, autoSell: true, sound: true, speed: 1, reduce: false, tut: false, seen: {},
+      tutor: false, tutorOn: true, autoSell: true, cheers: true, recRun: 0, sound: true, speed: 1, reduce: false, tut: false, seen: {},
       badges: {}, fit: {}, bond: {}, bondSeen: {}, topLog: [], nightOn: true, persist: false, weekSeen: 0,
       copies: {}, awake: {}, gift: {}, giftWait: null, synthN: 0, bestGift: -1, copyN: 0
     };
@@ -44,7 +44,7 @@
     // 3 -> 4: synthesis (memory copies, awakening, talents). New fields only, filled in below.
     3: function (d) { d.schema = 4; return d; }
   };
-  var NUMS = ['created', 'lastSeen', 'gold', 'embers', 'itemN', 'found', 'best', 'runBest', 'star', 'returns', 'topStar', 'cur', 'att', 'clears', 'wipes', 'bosses', 'kills', 'maxLv', 'away', 'dailies', 'weekSeen', 'synthN', 'bestGift', 'copyN'];
+  var NUMS = ['created', 'lastSeen', 'gold', 'embers', 'itemN', 'found', 'best', 'runBest', 'star', 'returns', 'topStar', 'cur', 'att', 'clears', 'wipes', 'bosses', 'kills', 'maxLv', 'away', 'dailies', 'weekSeen', 'synthN', 'bestGift', 'copyN', 'recRun'];
   // a number that is not a finite number becomes the default; huge values stop at 1e300
   function num(v, def) { v = +v; return v === v && Math.abs(v) !== Infinity ? Math.max(-1e300, Math.min(1e300, v)) : def; }
 

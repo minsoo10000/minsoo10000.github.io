@@ -297,6 +297,7 @@ details.card summary::-webkit-details-marker { display: none; }
     <label class="tog"><input type="checkbox" id="setSound"> <span data-t="소리">소리</span></label>
     <label class="tog"><input type="checkbox" id="setVib"> <span data-t="진동 (맞힐 때 아주 살짝)">진동 (맞힐 때 아주 살짝)</span></label>
     <label class="tog"><input type="checkbox" id="setMotion"> <span data-t="반짝임과 튀는 조각">반짝임과 튀는 조각</span></label>
+    <label class="tog"><input type="checkbox" id="setPraise"> <span data-t="잘 쏜 한 발 칭찬 (묘기!, 한 발 정리!)">잘 쏜 한 발 칭찬 (묘기!, 한 발 정리!)</span></label>
     <label class="tog"><input type="checkbox" id="setHpNums"> <span data-t="벽돌 체력 숫자 늘 보기">벽돌 체력 숫자 늘 보기</span></label>
     <label class="tog"><input type="checkbox" id="setHpMarks"> <span data-t="색과 함께 줄무늬로 체력 보기 (줄이 많을수록 단단해요)">색과 함께 줄무늬로 체력 보기 (줄이 많을수록 단단해요)</span></label>
     <button class="ghost" id="btnTut" data-t="처음 설명 다시 보기">처음 설명 다시 보기</button>
@@ -1145,8 +1146,10 @@ details.card summary::-webkit-details-marker { display: none; }
         var e = st.ents[i]; if (e.dead || FOES[e.t].kind === 'o') continue;
         damage(st, e, FOES[e.t].boss ? e.max * 0.15 : e.hp + (e.shield || 0), 'sweep'); if (e.dead) sw++;
       }
-      st.events.push({ k: 'swept', n: sw });
+      st.events.push({ k: 'swept', n: sw }); st.volley.swept = 1;
     }
+    for (var mi = 0, mc = 0; mi < st.ents.length; mi++) if (!st.ents[mi].dead && FOES[st.ents[mi].t].kind === 'm') mc++;
+    st.volley.startM = mc;
   }
   function newBall(st, v, type, x, y, dx, dy) {
     var sp = type === 'heavy' ? SPEED * 0.8 : SPEED;
@@ -1256,17 +1259,24 @@ details.card summary::-webkit-details-marker { display: none; }
     else if (e.t === 'heart') { if (st.hearts < st.maxHearts) st.hearts++; else st.score += 50; st.events.push({ k: 'heal', id: e.id }); }
     rebuild(st);
   }
+  // praise only (no effect on the game or the share code): a ball that bounced off the walls 4+ times before its first hit (about 1 shot in 10 for the bot; 3 was 1 in 3)
+  function trickShot(st, b) {
+    var v = st.volley; if (!v || v.trick || (b.wb | 0) < 4) return;
+    v.trick = 1; st.events.push({ k: 'trick', n: b.wb, x: b.x, y: b.y });
+  }
   function moveBall(st, b) {
     var orbs = [], e, through;
     for (var s = 0; s < SUB; s++) {
       var nx = b.x + b.vx;
-      if (nx < R) { nx = R + (R - nx); b.vx = -b.vx; }
-      else if (nx > W - R) { nx = (W - R) - (nx - (W - R)); b.vx = -b.vx; }
+      if (nx < R) { nx = R + (R - nx); b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
+      else if (nx > W - R) { nx = (W - R) - (nx - (W - R)); b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
       e = solidHit(st, nx, b.y, orbs);
+      if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vx = -b.vx; else b.x = nx; } else b.x = nx;
       var ny = b.y + b.vy;
-      if (ny < R) { ny = R + (R - ny); b.vy = -b.vy; }
+      if (ny < R) { ny = R + (R - ny); b.vy = -b.vy; b.wb = (b.wb | 0) + 1; }
       e = solidHit(st, b.x, ny, orbs);
+      if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vy = -b.vy; else b.y = ny; } else b.y = ny;
       for (var i = 0; i < orbs.length; i++) collect(st, orbs[i]);
       orbs.length = 0;
@@ -1325,6 +1335,8 @@ details.card summary::-webkit-details-marker { display: none; }
     var rec = v.dmg > st.bestVolley; if (rec) st.bestVolley = v.dmg;
     st.volley = null;
     st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills, hits: v.hits, mult: v.mult, best: rec });
+    // praise only: one volley cleared every monster that was on the board (3 or more, not counting a sweep shot)
+    if (v.startM >= 3 && !v.swept && !monstersLeft(st)) st.events.push({ k: 'oneclear', n: v.startM });
     endTurn(st);
   }
   // the brick wall: once the last rows are in and only a few bricks are left, they crumble by themselves
@@ -1558,7 +1570,7 @@ details.card summary::-webkit-details-marker { display: none; }
       killsTotal: 0, cratesTotal: 0, coinsTotal: 0, stagesTotal: 0, bossTotal: 0, shotsTotal: 0,
       world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0, jshop: {},
       codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, daily: {}, weekly: {}, recent: [], hpNums: false, hpMarks: false,
-      sound: true, vib: false, motion: true, speed: 1, theme: 'base', tut: false,
+      sound: true, vib: false, motion: true, praise: true, topVolley: 0, speed: 1, theme: 'base', tut: false,
       missions: [], missionN: 0, missionsDone: 0, swapReady: true,
       run: null
     };
@@ -1877,6 +1889,17 @@ details.card summary::-webkit-details-marker { display: none; }
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
   }
+  // a pitch that keeps climbing for as long as a volley keeps hitting: never wraps back to the bottom, just climbs more slowly
+  function penta(i) { return Math.floor(i / 5) * 12 + [0, 2, 4, 7, 9][i % 5]; }
+  function rise(n, top) { return Math.floor(top * (1 - 1 / (1 + Math.max(0, n) / 20))); }
+  function tone(semis, dur, vol, delay, type, base) {
+    var c = ensure(); if (!c) return;
+    var f = (base || 330) * Math.pow(2, semis / 12), t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
   function thud(dur, vol, freq) {
     var c = ensure(); if (!c) return;
     var n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
@@ -1891,8 +1914,11 @@ details.card summary::-webkit-details-marker { display: none; }
     hold: function (h) { try { if (ctx) { if (h) ctx.suspend(); else ctx.resume(); } } catch (e) {} },
     unlock: function () { ensure(); },
     shoot: function () { note(0, 0.12, 0.1, 0, 'triangle', 220); },
-    hit: function (combo) { if (!gate(28)) return; note(Math.min(12, combo % 13), 0.16, 0.12, 0, 'triangle'); },
-    kill: function (combo) { note(Math.min(12, (combo % 11) + 2), 0.25, 0.14); thud(0.08, 0.12, 1600); },
+    hit: function (combo) { if (!gate(28)) return; tone(penta(rise(combo, 17)), 0.16, 0.12, 0, 'triangle'); },
+    kill: function (combo) { tone(penta(rise(combo, 15) + 2), 0.25, 0.14); thud(0.08, 0.12, 1600); },
+    // 50, 100, 200 ... hits in one volley: a bright chord, a little higher each time
+    chord: function (k) { var r = Math.min(14, 2 * k); [0, 4, 7, 12].forEach(function (s, i) { tone(r + s, 0.5, 0.09, i * 0.03, 'triangle', 440); }); },
+    trick: function () { [0, 7, 12, 16].forEach(function (s, i) { tone(s, 0.25, 0.09, i * 0.05, 'triangle', 523); }); },
     shield: function () { if (!gate(40)) return; note(7, 0.1, 0.07, 0, 'square', 440); },
     coin: function () { note(9, 0.12, 0.1); note(12, 0.18, 0.09, 0.06); },
     orb: function () { note(4, 0.2, 0.12); note(7, 0.25, 0.1, 0.05); note(11, 0.3, 0.08, 0.1); },
@@ -1905,7 +1931,7 @@ details.card summary::-webkit-details-marker { display: none; }
     boss: function () { [0, 2, 4, 7, 9, 12].forEach(function (s, i) { note(s, 0.7, 0.1, i * 0.08); }); thud(0.5, 0.2, 400); },
     clear: function () { [0, 4, 7, 12].forEach(function (s, i) { note(s, 0.8, 0.1, i * 0.12); }); },
     star: function () { [7, 9, 12].forEach(function (s, i) { note(s, 0.3, 0.1, i * 0.05, 'triangle', 440); }); },
-    crunch: function (n) { if (!gate(22)) return; thud(0.06, 0.1, 1800 + Math.min(10, n) * 120); note(Math.min(12, 3 + (n % 10)), 0.1, 0.07, 0, 'square', 330); },
+    crunch: function (n) { if (!gate(22)) return; thud(0.06, 0.1, 1800 + Math.min(10, n) * 120); tone(penta(rise(n, 14) + 3), 0.1, 0.07, 0, 'square', 330); },
     end: function () { [7, 4, 2, 0].forEach(function (s, i) { note(s, 0.9, 0.08, i * 0.16); }); }
   };
 })(typeof window !== 'undefined' ? window : this);
@@ -2107,6 +2133,15 @@ details.card summary::-webkit-details-marker { display: none; }
       "{hits}번 맞힘 · 피해 {dmg}": "{hits} hits · {dmg} damage",
       "{n}마리 와르르!": "{n} knocked out!",
       "와르르 무너져요!": "The wall comes tumbling down!",
+      "잘 쏜 한 발 칭찬 (묘기!, 한 발 정리!)": "Praise for great shots (Trick shot!, One-shot clear!)",
+      "{n}타!": "{n} hits!",
+      "묘기!": "Trick shot!",
+      "한 발 정리!": "One-shot clear!",
+      "신기록! 지난 최고 스테이지 {n}을 넘었어요": "New record! You passed your old best, stage {n}",
+      "두목 체력이 {p}% 남았어요. 조금만 더!": "The boss had only {p}% health left. So close!",
+      "벽돌이 {n}개만 남아 있었어요. 거의 다 왔어요!": "Only {n} bricks were left. Nearly there!",
+      "몬스터가 {n}마리만 남아 있었어요. 거의 다 왔어요!": "Only {n} monsters were left. Nearly there!",
+      "최고 한 발까지 {n} 남았어요.": "{n} short of your best shot ever.",
       "벽돌 체력 숫자 늘 보기": "Always show brick HP numbers",
       "색과 함께 줄무늬로 체력 보기 (줄이 많을수록 단단해요)": "Show HP with stripes too (more stripes, tougher brick)",
       "이번 주 규칙 · 월요일에 바뀌어요": "This week's rule · changes every Monday",
@@ -2476,7 +2511,7 @@ details.card summary::-webkit-details-marker { display: none; }
   function nm(o) { return T(o.name); }
 
   var GG = B.geoOf(null);      // the board size of the game on screen (old keys 7 x 9, new ones 10 x 13)
-  var st = null, challenge = null, paused = false, aiming = false, aimK = -1, frame = 0, flyFrames = 0, combo = 0;
+  var st = null, challenge = null, paused = false, aiming = false, aimK = -1, frame = 0, flyFrames = 0, combo = 0, peakLeft = 0;
   var fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null, wash: 0 };
   var timeouts = [];
   function later(f, ms) { timeouts.push(window.setTimeout(f, ms)); }
@@ -2573,6 +2608,7 @@ details.card summary::-webkit-details-marker { display: none; }
   function start(key, journey) {
     if (journeyWaits(key)) return false;
     var s = B.newGame(key); if (!s) { toast(T('이 원정은 열 수 없어요')); return false; }
+    peakLeft = 0;
     // a first-time player is bouncing after one tap: no tutorial wall, just a short hint on the board (the full how-to is in settings)
     var first = !d.tut; if (first) { d.tut = true; save(); }
     begin(s, journey); if (first) toast(T('누른 채로 겨누고, 떼면 쏴요'), 4000); return true;
@@ -2691,7 +2727,13 @@ details.card summary::-webkit-details-marker { display: none; }
     for (var i = 0; i < ev.length; i++) {
       var e = ev[i], c;
       switch (e.k) {
-        case 'hit': c = centerOf(e.id); fx.flash[e.id] = 1; combo++; if (!WALL() && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo); break;
+        case 'hit': c = centerOf(e.id); fx.flash[e.id] = 1; combo++; if (!WALL() && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo);
+          if (combo >= 50 && combo % 50 === 0 && ((combo / 50) & (combo / 50 - 1)) === 0) {   // 50, 100, 200, 400 ... hits in one volley
+            A.chord(Math.round(Math.log(combo / 50) / Math.LN2)); if (praiseOn()) floatText(GG.W / 2, 40, T('{n}타!', { n: fmt(combo) }), '#ffe14d', 1);
+          }
+          break;
+        case 'trick': if (praiseOn()) { floatText(Math.max(30, Math.min(GG.W - 30, e.x)), Math.max(24, e.y - 12), T('묘기!'), '#ffe14d', 1); burst(e.x, e.y, '#ffe14d', 10); A.trick(); } break;
+        case 'oneclear': if (praiseOn()) { banner(T('한 발 정리!')); fx.wash = Math.max(fx.wash, 0.6); A.trick(); vib(30); } break;
         case 'shield': fx.flash[e.id] = 0.6; A.shield(); break;
         case 'kill':
           c = centerOf(e.id); var en = findEnt(e.id), kc = st.volley ? st.volley.kills : 0;
@@ -2725,7 +2767,7 @@ details.card summary::-webkit-details-marker { display: none; }
         case 'bossdown': c = centerOf(e.id); burst(c[0], c[1], '#ffd34d', 40, true); A.boss(); toast(T('두목을 쓰러뜨렸어요!'), 2200); break;
         case 'syn': toast(T('숨은 짝: {name}', { name: T(B.SYNERGIES[e.id].name) }) + ' · ' + T(B.SYNERGIES[e.id].text), 2600); break;
         case 'clear': A.clear(); break;
-        case 'volley': fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
+        case 'volley': peakLeft = Math.max(peakLeft, aliveMonsters()); fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
       }
     }
   }
@@ -2820,6 +2862,8 @@ details.card summary::-webkit-details-marker { display: none; }
     }
   }
   function CELLPX() { return GG.CELL; }
+  function aliveMonsters() { var n = 0; if (st) for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && B.FOES[e.t].kind === 'm' && !B.FOES[e.t].boss) n++; } return n; }
+  function praiseOn() { return d.praise !== false; }
   function tiny(n) {             // a number that fits a 10 px brick: 999, 1k, 12k, 3m ... then e21 and up
     if (n < 1000) return String(n);
     var u = ['k', 'm', 'b', 't'], i = -1;
@@ -3142,11 +3186,21 @@ details.card summary::-webkit-details-marker { display: none; }
 
   // ---------------------------------------------------------------- end of a run
   var lastOut = null;
+  // one line on how close it was, so the next try feels within reach: the boss, the last few bricks, or the best shot ever
+  function nearMiss(top) {
+    var boss = null, left = 0;
+    for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (e.dead) continue; var f = B.FOES[e.t]; if (f.boss) boss = e; else if (f.kind === 'm') left++; }
+    if (boss && boss.max > 0) return T('두목 체력이 {p}% 남았어요. 조금만 더!', { p: Math.max(1, Math.ceil(boss.hp / boss.max * 100)) });
+    if (left > 0 && peakLeft > 0 && left <= peakLeft * 0.25) return WALL() ? T('벽돌이 {n}개만 남아 있었어요. 거의 다 왔어요!', { n: fmt(left) }) : T('몬스터가 {n}마리만 남아 있었어요. 거의 다 왔어요!', { n: fmt(left) });
+    if (top > 0 && st.bestVolley > 0 && st.bestVolley < top && st.bestVolley >= top * 0.5) return T('최고 한 발까지 {n} 남았어요.', { n: fmt(top - st.bestVolley) });
+    return '';
+  }
   function finish() {
     if (!st || !st.over || lastOut === st) return;
     lastOut = st;
-    var sum = B.summary(st), code = B.shareCode(st);
+    var sum = B.summary(st), code = B.shareCode(st), oldBest = d.journeyBest | 0, oldTop = +d.topVolley || 0;
     var out = S.recordRun(d, sum, { day: st.day, code: code, journey: !!st.journeyRun });
+    if (st.bestVolley > oldTop) d.topVolley = st.bestVolley;
     // after the first finished game, ask the browser to keep this save even when space runs low (no prompt in most browsers)
     try { if (navigator.storage && navigator.storage.persist && !window.__bbPersist) { window.__bbPersist = 1; navigator.storage.persist().catch(function () {}); } } catch (e) { /* older browsers */ }
     var jr = st.chain && st.journeyRun;
@@ -3170,6 +3224,8 @@ details.card summary::-webkit-details-marker { display: none; }
       : st.cause === 'quit' ? T('여기까지의 보상을 절반 받았어요.')
       : T('{n}판을 깼어요. 모은 동전과 경험치는 그대로 남아요.', { n: st.stagesCleared });
     if (challenge && st.key === challenge.key) why += ' ' + (st.score >= challenge.score ? T('친구 기록 {n}점을 넘었어요!', { n: fmt(challenge.score) }) : T('친구 기록까지 {n}점 남았어요.', { n: fmt(challenge.score - st.score) }));
+    var near = st.cause !== 'clear' && st.cause !== 'quit' ? nearMiss(oldTop) : '';
+    if (near) why = near + ' ' + why;
     $('resWhy').textContent = why;
     $('resStats').innerHTML = (jr ? [[T('하트'), fmt(st.hearts) + '/' + fmt(st.maxHearts)], [T('공'), fmt(st.balls)], [T('최고 한 발'), fmt(st.bestVolley)], [T('한 번에 와르르'), fmt(st.bestCombo)]] : [[T('깬 판'), st.stagesCleared + '/' + st.waves], [T('쓰러뜨림'), fmt(st.kills)], [T('동전'), fmt(st.coins)], [T('최고 한 발'), fmt(st.bestVolley)]])
       .map(function (x) { return '<div><b>' + esc(x[1]) + '</b>' + esc(x[0]) + '</div>'; }).join('');
@@ -3181,6 +3237,7 @@ details.card summary::-webkit-details-marker { display: none; }
     out.newUnlocks.forEach(function (u) { news.push(esc(T('새로 열림')) + ': <b>' + esc(T(u.name)) + '</b>'); });
     out.newFoes.forEach(function (f) { news.push(esc(T('도감에 추가')) + ': ' + esc(T(B.FOES[f].name))); });
     out.newSyn.forEach(function (s) { news.push(esc(T('숨은 짝 발견')) + ': <b>' + esc(T(B.SYNERGIES[s].name)) + '</b>'); });
+    if (jr && st.cause === 'clear' && oldBest > 0 && st.stageNo === oldBest + 1) { news.unshift('🏆 <b>' + esc(T('신기록! 지난 최고 스테이지 {n}을 넘었어요', { n: fmt(oldBest) })) + '</b>'); A.star(); }
     $('resNew').innerHTML = news.slice(0, 6).join('<br>');
     $('btnShare').classList.toggle('hidden', !code);
     $('shareMsg').textContent = '';
@@ -3275,7 +3332,7 @@ details.card summary::-webkit-details-marker { display: none; }
     paintIcons($('codex'));
   }
   function renderSettings() {
-    $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setHpMarks').checked = !!d.hpMarks;
+    $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setPraise').checked = d.praise !== false; $('setHpMarks').checked = !!d.hpMarks;
     $('langKo').classList.toggle('sel', L.lang() === 'ko'); $('langEn').classList.toggle('sel', L.lang() === 'en');
   }
   function setLang(l) { L.set(l); L.applyDom(document); renderSettings(); }
@@ -3358,9 +3415,9 @@ details.card summary::-webkit-details-marker { display: none; }
     };
     r.readAsText(f);
   });
-  ['setSound', 'setVib', 'setMotion', 'setHpNums', 'setHpMarks'].forEach(function (id) {
+  ['setSound', 'setVib', 'setMotion', 'setHpNums', 'setHpMarks', 'setPraise'].forEach(function (id) {
     var e = $(id); if (!e) return;
-    e.addEventListener('change', function () { d.sound = $('setSound').checked; d.vib = $('setVib').checked; d.motion = $('setMotion').checked; d.hpNums = $('setHpNums').checked; d.hpMarks = $('setHpMarks').checked; save(); applySettings(); });
+    e.addEventListener('change', function () { d.sound = $('setSound').checked; d.vib = $('setVib').checked; d.motion = $('setMotion').checked; d.hpNums = $('setHpNums').checked; d.hpMarks = $('setHpMarks').checked; d.praise = $('setPraise').checked; save(); applySettings(); });
   });
   // clicks inside lists
   document.addEventListener('click', function (ev) {

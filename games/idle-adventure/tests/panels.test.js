@@ -195,6 +195,36 @@ test('2.3 forge: copies, awakening and a talent from the companion page and the 
   const keep = $('joinBody').querySelector('[data-act="forgeKeep"],[data-act="forgeBack"]'); keep.click(); flush(); ok(U.open() === 'ovSheet' && !dd.giftWait, 'back at the forge with nothing waiting');
   closeAllNow();
 });
+test('2.4 cheers: star card, power count, power past the mark, golden monster, record, and the switch', () => {
+  closeAllNow(); const dd = d(), G = U.G(); dd.cheers = true; U._cheerReset();
+  // a small star rise: a card with the face and the stars lighting, never a window
+  U._starNews([{ id: 'bori', from: 2, to: 3 }]); ok(U._cheer() === 'star', 'star card shows'); ok(!U.open(), 'no window opens for it');
+  const ch = $('cheer'); ok(ch.classList.contains('on') && ch.querySelector('canvas[data-hero="bori"]') && ch.querySelector('.starRow .lit'), 'face and a lit star');
+  ok(/×/.test(ch.textContent) || /!/.test(ch.textContent), 'what the star brings');
+  U._cheerTick(99); ok(!U._cheer() && !ch.classList.contains('on'), 'goes away by itself');
+  U._starNews([1, 2, 3, 4, 5].map(i => ({ id: 'bori', from: i, to: i + 1 }))); ok(U._cheerQ() === 3, 'three cards and a line for the rest');
+  while (U._cheer()) U._cheerTick(99);
+  // the power counts up after growing everyone
+  dd.gold = 1e12; U.act('trainAll', null); flush(); ok(U._cheer() === 'power' && ch.querySelector('.pwB'), 'power before → after');
+  while (U._cheer()) U._cheerTick(99);
+  // stuck at a stage: growing past the needed power lights the bar once
+  G.stuck = Math.max(2, G.b.n); G.b.mode = 'farm'; const pw = IA.power(dd);
+  G.needWas = { s: G.stuck, ready: false }; const save = IA.needPower; IA.needPower = () => pw * 0.5;
+  U._hud(); IA.needPower = save;
+  ok($('need').classList.contains('burst') && $('need').classList.contains('ready'), 'bar lights up'); ok(U._cheer() === 'ready', 'says it can go now');
+  while (U._cheer()) U._cheerTick(99); G.stuck = 0; U._hud();
+  // golden monster and a record in the middle of a trip
+  G.ev.push({ k: 'wave', wave: 0, boss: false, golden: 1 }); U._drain(); ok(U._cheer() === 'golden', 'golden monster called out');
+  while (U._cheer()) U._cheerTick(99);
+  dd.returns = 2; dd.recRun = 1; G.ev.push({ k: 'clear', n: 31, first: true, boss: false, gold: 1, loot: [], embers: 0 }); U._drain();
+  ok(U._cheer() === 'record' && dd.recRun === 2, 'record shown once this trip');
+  while (U._cheer()) U._cheerTick(99);
+  G.ev.push({ k: 'clear', n: 32, first: true, boss: false, gold: 1, loot: [], embers: 0 }); U._drain(); ok(U._cheer() !== 'record', 'not again on the next stage');
+  while (U._cheer()) U._cheerTick(99);
+  // the switch in settings turns them all off
+  dd.cheers = false; U._starNews([{ id: 'bori', from: 2, to: 3 }]); ok(!U._cheer(), 'off means off'); dd.cheers = true;
+  closeAllNow();
+});
 test('a new companion panel keeps its sheet look and a ✕ (it used to lose them)', () => {
   closeAllNow(); const id = Object.keys(d().heroes)[1]; U._showJoin(id);
   ok($('joinBody').classList.contains('sheet'), 'join panel lost its sheet class');

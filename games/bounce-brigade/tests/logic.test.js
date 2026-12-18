@@ -431,6 +431,34 @@ test('awakening: a ball at level 25 wakes up and the next shot sweeps the board;
   const sw = st.events.find(e => e.k === 'swept'); ok(sw === undefined || sw.n >= 0);
   const old = B.newGame(B.freeKeyW(31337, B.UP_IDS, 'meadow', {})); old.specials.push('fire'); old.bl.fire = 24; B.applyUp(old, 'fire'); eq(old.sweep, 0, 'W keys keep their rules');
 });
+test('praise: a shot that bounces off the walls 4 times before its first hit is a trick shot; clearing every monster in one volley is noticed', () => {
+  let tricks = 0, straight = null;
+  for (let i = 0; i < B.AIMS; i++) {
+    const st = B.newGame(B.journeyKey(1, B.BASE_POOL)), t = i.toString(36).padStart(2, '0'); if (!B.input(st, t)) continue;
+    while (st.phase === 'fly' && !B.stepVolley(st)) {}
+    if (st.events.some(e => e.k === 'trick')) tricks++;
+    if (i === 90) straight = st.events.some(e => e.k === 'trick');
+  }
+  ok(tricks > 0, 'some wall angles are trick shots'); eq(straight, false, 'straight up is no trick');
+  const st = B.newGame(KEY); st.spawnLeft = 0; st.bossDue = 0; st.balls = 3; st.lx = 140;
+  st.ents = [3, 4, 5].map(r => ({ id: 200 + r, t: 'slime', col: 3, row: r, w: 1, h: 1, hp: 0.5, max: 0.5, shield: 0, frozen: 0, skip: 0 })); B.rebuild(st);
+  B.input(st, (UP).toString(36)); while (st.phase === 'fly' && !B.stepVolley(st)) {}
+  ok(st.events.some(e => e.k === 'oneclear' && e.n === 3), 'one-shot clear: ' + st.events.map(e => e.k));
+  const st2 = board({ t: 'slime', col: 3, row: 5, hp: 0.5 }); st2.balls = 1; B.input(st2, (UP).toString(36)); while (st2.phase === 'fly' && !B.stepVolley(st2)) {}
+  eq(st2.events.some(e => e.k === 'oneclear'), false, 'a monster still standing is no clear');
+});
+test('hit sounds keep climbing through a long volley instead of starting over every 13 hits', () => {
+  const freqs = [], vm = require('vm');
+  const osc = () => ({ type: '', frequency: { setValueAtTime: f => freqs.push(f) }, connect() {}, start() {}, stop() {} });
+  const gain = () => ({ gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} });
+  function AC() { return { state: 'running', currentTime: 0, sampleRate: 8000, destination: {}, createOscillator: osc, createGain: gain, createBuffer: () => ({ getChannelData: () => new Float32Array(800) }), createBufferSource: () => ({ connect() {}, start() {}, buffer: null }), createBiquadFilter: () => ({ type: '', frequency: { value: 0 }, connect() {} }), resume() {} }; }
+  const now = { t: 0 }, win = { AudioContext: AC, Date: { now: () => (now.t += 100) }, Math };
+  vm.createContext(win); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'audio.js'), 'utf8'), win);
+  for (let c = 1; c <= 300; c++) win.BBA.hit(c);
+  for (let i = 1; i < freqs.length; i++) ok(freqs[i] >= freqs[i - 1], 'hit ' + (i + 1) + ' went down: ' + freqs[i - 1] + ' -> ' + freqs[i]);
+  ok(freqs[299] > freqs[12] * 1.5, 'hit 300 is well above hit 13');
+  ok(freqs[299] < 5000, 'still a pleasant pitch: ' + freqs[299]);
+});
 test('index.html is built from src', () => {
   const { build } = require('../tools/build.js');
   const cur = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');

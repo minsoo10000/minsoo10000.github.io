@@ -450,5 +450,16 @@ test('synthesis: saves from 2.2 load with empty copies, and bad synthesis fields
   eq(bad.copies, { bori: 5, doto: 0 }); eq(bad.awake, { bori: 2 }); eq(bad.gift, { doto: { k: 'keen', t: 3 } }); eq(bad.giftWait, null);
 });
 
+test('2.4 golden monsters: about 1 in 100, same strength, ten times the gold, never a boss, same fight dice', () => {
+  const d = fresh(); d.created = 7; d.best = 60; d.runBest = 60; d.cur = 50; const at = Date.UTC(2026, 11, 18);
+  const b = IA.session(d, { at: at }).b; let n = 0, g = 0, plain = null, gl = null;
+  for (let i = 0; i < 20000; i++) { const f = IA.makeFoe(b, b.F[0].mob, 0, false); n++; if (f.golden) { g++; gl = gl || f; } else plain = plain || f; }
+  ok(g / n > 0.006 && g / n < 0.014, 'rate ' + (g / n));
+  ok(gl && plain && gl.hp === plain.hp && gl.atk === plain.atk, 'same strength');
+  ok(Math.abs(gl.gold / plain.gold - IA.GOLDEN_X) < 0.05, 'ten times the gold: ' + gl.gold / plain.gold);
+  for (let i = 0; i < 2000; i++) ok(!IA.makeFoe(b, b.F[0].mob, 0, true).golden, 'boss foes never golden');
+  ok(typeof b.grnd === 'function' && b.grnd !== b.rnd, 'golden rolls use their own dice, so the fight rolls stay the same');
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

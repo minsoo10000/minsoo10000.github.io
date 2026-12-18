@@ -761,8 +761,10 @@
         var e = st.ents[i]; if (e.dead || FOES[e.t].kind === 'o') continue;
         damage(st, e, FOES[e.t].boss ? e.max * 0.15 : e.hp + (e.shield || 0), 'sweep'); if (e.dead) sw++;
       }
-      st.events.push({ k: 'swept', n: sw });
+      st.events.push({ k: 'swept', n: sw }); st.volley.swept = 1;
     }
+    for (var mi = 0, mc = 0; mi < st.ents.length; mi++) if (!st.ents[mi].dead && FOES[st.ents[mi].t].kind === 'm') mc++;
+    st.volley.startM = mc;
   }
   function newBall(st, v, type, x, y, dx, dy) {
     var sp = type === 'heavy' ? SPEED * 0.8 : SPEED;
@@ -872,17 +874,24 @@
     else if (e.t === 'heart') { if (st.hearts < st.maxHearts) st.hearts++; else st.score += 50; st.events.push({ k: 'heal', id: e.id }); }
     rebuild(st);
   }
+  // praise only (no effect on the game or the share code): a ball that bounced off the walls 4+ times before its first hit (about 1 shot in 10 for the bot; 3 was 1 in 3)
+  function trickShot(st, b) {
+    var v = st.volley; if (!v || v.trick || (b.wb | 0) < 4) return;
+    v.trick = 1; st.events.push({ k: 'trick', n: b.wb, x: b.x, y: b.y });
+  }
   function moveBall(st, b) {
     var orbs = [], e, through;
     for (var s = 0; s < SUB; s++) {
       var nx = b.x + b.vx;
-      if (nx < R) { nx = R + (R - nx); b.vx = -b.vx; }
-      else if (nx > W - R) { nx = (W - R) - (nx - (W - R)); b.vx = -b.vx; }
+      if (nx < R) { nx = R + (R - nx); b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
+      else if (nx > W - R) { nx = (W - R) - (nx - (W - R)); b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
       e = solidHit(st, nx, b.y, orbs);
+      if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vx = -b.vx; else b.x = nx; } else b.x = nx;
       var ny = b.y + b.vy;
-      if (ny < R) { ny = R + (R - ny); b.vy = -b.vy; }
+      if (ny < R) { ny = R + (R - ny); b.vy = -b.vy; b.wb = (b.wb | 0) + 1; }
       e = solidHit(st, b.x, ny, orbs);
+      if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vy = -b.vy; else b.y = ny; } else b.y = ny;
       for (var i = 0; i < orbs.length; i++) collect(st, orbs[i]);
       orbs.length = 0;
@@ -941,6 +950,8 @@
     var rec = v.dmg > st.bestVolley; if (rec) st.bestVolley = v.dmg;
     st.volley = null;
     st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills, hits: v.hits, mult: v.mult, best: rec });
+    // praise only: one volley cleared every monster that was on the board (3 or more, not counting a sweep shot)
+    if (v.startM >= 3 && !v.swept && !monstersLeft(st)) st.events.push({ k: 'oneclear', n: v.startM });
     endTurn(st);
   }
   // the brick wall: once the last rows are in and only a few bricks are left, they crumble by themselves

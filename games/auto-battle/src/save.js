@@ -13,7 +13,7 @@
     return {
       schema: SCHEMA, gold: 0, goldTotal: 0, camp: {}, cleared: 0, stars: {}, heat: {}, best: {}, runs: 0, wins: 0, kills: 0, secs: 0,
       codexK: {}, codexS: {}, codexR: {}, codexF: {}, codexE: {}, daily: {}, recent: [],   // codexE: evolution id -> the day it first happened ('YYYY-MM-DD')
-      sound: true, vib: false, nums: true, autoFlare: false, speed: 1, tut: false,
+      sound: true, vib: false, praise: true, nums: true, autoFlare: false, speed: 1, tut: false,
       hero: 'k', stage: 1, heatSel: 0,
       run: null,         // the stage in progress: { key, log, t, carry } so closing the page never loses it
       // the journey in progress: stages are played in a row from 1-1 and the keeper keeps its fire, level, skills and relics

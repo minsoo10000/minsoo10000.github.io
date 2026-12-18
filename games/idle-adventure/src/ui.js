@@ -110,12 +110,20 @@
     // the power bar shows only while a stage keeps sending the company back
     var stuck = G.stuck && b.mode === 'farm' ? G.stuck : 0, need = $('need');
     need.classList.toggle('hidden', !stuck);
+    if (!stuck) G.needWas = null;
     if (stuck) {
       var pw = IA.power(d), np = IA.needPower(stuck);
       $('needFill').style.width = Math.min(100, Math.round(100 * pw / np)) + '%';
       $('needText').textContent = t('need.line', { s: IA.stageCode(stuck), p: fmt(pw), n: fmt(np) });
-      var hb = IA.canReturn(d) ? IA.homeBoost(d) : 1;
-      $('needHint').textContent = hb >= 2 && pw < np * 0.6 ? t('need.homeX', { x: fmtMul(hb) }) : IA.canReturn(d) && pw < np * 0.5 ? t('need.home') : t('need.hint');
+      var hb = IA.canReturn(d) ? IA.homeBoost(d) : 1, ready = pw >= np;
+      // the moment growth carries the power past what the stage needs: the bar lights up once
+      if (G.needWas && G.needWas.s === stuck && !G.needWas.ready && ready) {
+        need.classList.remove('burst'); void need.offsetWidth; need.classList.add('burst'); IAA.cheer();
+        plainCheer('ready', t('cheer.ready'), t('cheer.readySub', { s: IA.stageCode(stuck) }), 'chReady', 2600, 6);
+      }
+      G.needWas = { s: stuck, ready: ready };
+      need.classList.toggle('ready', ready);
+      $('needHint').textContent = ready ? t('need.ready') : hb >= 2 && pw < np * 0.6 ? t('need.homeX', { x: fmtMul(hb) }) : IA.canReturn(d) && pw < np * 0.5 ? t('need.home') : t('need.hint');
     }
     mainButton();
   }
@@ -442,9 +450,69 @@
     // a breath before it can be closed, so the moment is seen (the game keeps running underneath)
     var ok = $('momentOk'); if (ok && !d.reduce) { ok.disabled = true; setTimeout(function () { ok.disabled = false; }, 1400); }
   }
+  // ---------------------------------------------------------------- cheers: small cards over the top of the scene
+  // They never stop the game, never take a tap, and wait while a window is open. Settings can turn them off.
+  var cheerQ = [], cheerOn = null, cheerLast = {};
+  function cheersOn() { return d.cheers !== false; }
+  function cheer(o) {
+    if (!cheersOn()) return false;
+    if (o.gap && cheerLast[o.kind] != null && clock - cheerLast[o.kind] < o.gap) return false;
+    cheerLast[o.kind] = clock;
+    if (o.replace) {
+      if (cheerOn && cheerOn.kind === o.kind) { showCheer(o); return true; }
+      for (var i = 0; i < cheerQ.length; i++) if (cheerQ[i].kind === o.kind) { cheerQ[i] = o; return true; }
+    }
+    if (cheerQ.length >= 6) cheerQ.shift();
+    cheerQ.push(o); if (!cheerOn) nextCheer(); return true;
+  }
+  function showCheer(o) {
+    var el = $('cheer'); if (!el) return;
+    el.innerHTML = '<div class="ch ' + (o.cls || '') + '">' + o.html + '</div>';
+    drawPortraits(el); el.classList.add('on');
+    cheerOn = { kind: o.kind, left: (o.ms || 2400) / 1000 };
+    if (o.after) o.after(el);
+  }
+  function nextCheer() { var o = cheerQ.shift(); if (o) showCheer(o); }
+  function cheerTick(dt) {
+    if (!cheerOn || open) return;
+    cheerOn.left -= dt;
+    if (cheerOn.left <= 0) { cheerOn = null; var el = $('cheer'); if (el) { el.classList.remove('on'); el.innerHTML = ''; } nextCheer(); }
+  }
+  function cheerClear() { cheerQ = []; cheerOn = null; var el = $('cheer'); if (el) { el.classList.remove('on'); el.innerHTML = ''; } }
+  // stars that light one at a time: the ones already had are dim, the new ones pop in order
+  function litStars(a, b) {
+    var lab = ' aria-label="' + esc(t('star.aria', { n: fmt(b) })) + '"', cls = 'stars b' + starBand(b) + ' starRow', dl = function (k) { return d.reduce ? 0 : (0.25 + k * 0.3).toFixed(2); };
+    if (b <= 5) { var s = ''; for (var i = 1; i <= b; i++) s += '<i class="' + (i > a ? 'lit' : 'had') + '"' + (i > a ? ' style="animation-delay:' + dl(i - a - 1) + 's"' : '') + '>★</i>'; return '<b class="' + cls + '"' + lab + '>' + s + '</b>'; }
+    return '<b class="' + cls + '"' + lab + '><i class="had">' + starText(a) + '</i> → <i class="lit" style="animation-delay:' + dl(0) + 's">' + starText(b) + '</i></b>';
+  }
+  function starCard(u) {
+    var h = H(u.id), r0 = IA.sigRank(u.from), r1 = IA.sigRank(u.to);
+    var line = r1 > r0 ? t('star.sigUp', { name: L.sigName(h, r1) }) : t('cheer.starPow', { a: fmtMul(IA.starMul(u.from)), b: fmtMul(IA.starMul(u.to)) });
+    return '<canvas data-hero="' + u.id + '" width="108" height="108" class="chFace"></canvas><div class="chText"><div><b>' + esc(nm(h)) + '</b> ' + litStars(u.from, u.to) + '</div><div class="small' + (r1 > r0 ? ' sig" style="--hc:' + h.c[1] : '') + '">' + esc(line) + '</div></div>';
+  }
+  function plainCheer(kind, title, sub, cls, ms, gap) {
+    return cheer({ kind: kind, html: '<div class="chText"><b>' + esc(title) + '</b>' + (sub ? '<div class="small">' + esc(sub) + '</div>' : '') + '</div>', cls: cls, ms: ms, gap: gap });
+  }
+  // "모두 키우기": the party's power counts up from before to after
+  function showPower(a, b) {
+    if (!(b > a)) return false;
+    return cheer({ kind: 'power', replace: true, cls: 'chPow', ms: 1700,
+      html: '<div class="chText"><b>' + esc(t('cheer.power', { a: fmt(a), b: '{B}' })).replace('{B}', '<span class="pwB" data-a="' + a + '" data-b="' + b + '">' + fmt(b) + '</span>') + '</b></div>',
+      after: function (el) {
+        var sp = el.querySelector ? el.querySelector('.pwB') : null; if (!sp || d.reduce || !root.requestAnimationFrame) return;
+        var t0 = 0; function f(ts) { if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / 600), e = 1 - Math.pow(1 - k, 3); sp.textContent = fmt(a + (b - a) * e); if (k < 1) root.requestAnimationFrame(f); }
+        root.requestAnimationFrame(f);
+      } });
+  }
   function starNews(ups) {
     if (!ups || !ups.length) return;
     if (ups.some(function (u) { return u.top; })) { starQ.push(ups); return; }
+    // each rise gets a small card with the friend's face, the new stars lighting in turn and what the star brings
+    if (cheersOn()) {
+      ups.slice(0, 3).forEach(function (u) { cheer({ kind: 'star', html: starCard(u), cls: 'chStar', ms: 3200 }); });
+      if (ups.length > 3) plainCheer('starMore', t('cheer.starsMore', { n: ups.length - 3 }), '', 'chStar', 2200);
+      return;
+    }
     if (ups.length <= 2) ups.forEach(function (u) {
       var r1 = IA.sigRank(u.to);
       toast(t('toast.starUp', { name: nm(H(u.id)), n: fmt(u.to) }) + (r1 > IA.sigRank(u.from) ? ' ' + t('star.sigUp', { name: L.sigName(H(u.id), r1) }) : ''), 3000);
@@ -617,7 +685,7 @@
     if (a === 'start') { d.started = true; d.tut = true; save(); show(null); toast(t('start.hint'), 4200); askPersist(); return; }
     if (a === 'lang') { setLang(attr('lang')); return; }
     if (a === 'open') { openSheet(attr('sheet')); return; }
-    if (a === 'trainAll') { var k = IA.train(d, 100000); if (!k) toast(t('toast.noGold')); else { toast(t('toast.trained', { n: fmt(k) })); liveRefresh(); IAA.soft(); } afterChange(); return; }
+    if (a === 'trainAll') { var pw0 = IA.power(d), k = IA.train(d, 100000); if (!k) toast(t('toast.noGold')); else { if (!showPower(pw0, IA.power(d))) toast(t('toast.trained', { n: fmt(k) })); liveRefresh(); IAA.soft(); } afterChange(); return; }
     if (a === 'wait') { toast(t('toast.wait'), 2600); return; }
     if (a === 'retry') { if (G.stuck) { IA.setFloor(G, G.stuck); IAR.reset(); hud(); } return; }
     if (a === 'lv' || a === 'lv10') {
@@ -716,7 +784,7 @@
       homeArm = false;
       var un0 = homeUnlocks(), hu = [], hc = [], gn = IA.goHome(d, hu, hc); if (!gn) return;
       var hcn = 0; hc.forEach(function (x) { hcn += x.n; });
-      G = IA.session(d); IAR.reset(); lastLv = {}; sheet = null; afterChange();
+      G = IA.session(d); IAR.reset(); cheerClear(); lastLv = {}; sheet = null; afterChange();
       showDone('<div class="homeArt">' + starSVG() + '</div><h2>' + esc(t('home.doneTitle')) + '</h2><p class="center">' + esc(t('home.doneLine', { n: fmt(gn), p: fmt(Math.round((IA.globalMul(d) - 1) * 100)) })) + '</p>' +
         (hu.length ? '<p class="center small">' + starHTML(IA.starCap(d) - 2) + ' ' + esc(t('home.stars', { n: hu.length })) + '</p>' : '') +
         (hcn ? '<p class="center small">' + esc(t('home.copies', { n: fmt(hcn) })) + '</p>' : '') +
@@ -739,6 +807,8 @@
     IAR.onEvents(G, ev);
     var dirty = false;
     ev.forEach(function (e) {
+      if (e.k === 'wave' && e.golden) plainCheer('golden', t('cheer.golden'), t('cheer.goldenSub', { x: IA.GOLDEN_X }), 'chGold', 2400, 20);
+      if (e.k === 'kill' && e.golden) IAA.cheer();
       if (e.k === 'hit' && e.side === 'f') IAA.hit(e.crit);
       else if (e.k === 'kill') IAA.coin();
       else if (e.k === 'heal') IAA.heal();
@@ -747,6 +817,11 @@
       else if (e.k === 'wave' && e.boss) IAA.boss();
       else if (e.k === 'clear') {
         dirty = true;
+        // once per trip: passing the deepest stage ever reached says so right away, not only at the end
+        if (e.first && (d.returns | 0) > 0 && (d.recRun | 0) !== (d.returns | 0)) {
+          d.recRun = d.returns | 0;
+          if (plainCheer('record', t('cheer.record'), t('cheer.recordSub', { s: IA.stageCode(e.n - 1) }), 'chRecord', 2800)) IAA.cheer();
+        }
         if (e.first && e.boss) {
           toast(t('toast.bossFirst', { e: e.embers }), 3000);
           // a first boss win is a natural pause: an ad break may show here (never mid-fight, rarely, and only when ads are on)
@@ -795,7 +870,7 @@
     var dt = lastFrame ? Math.min(0.25, (ts - lastFrame) / 1000) : 0; lastFrame = ts; clock += dt;
     var mul = d.speed === 2 ? 2 : 1;
     if (d.started && !adPause) IA.step(G, dt * mul);
-    drain();
+    drain(); cheerTick(dt);
     if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
     else IAR.frame(G, adPause ? 0 : dt * mul);
     emberTick(dt);
@@ -817,7 +892,7 @@
 
   // ---------------------------------------------------------------- settings and backup
   function openSettings() {
-    $('optSound').checked = d.sound; $('optFast').checked = d.speed === 2; $('optMotion').checked = d.reduce; $('optSell').checked = d.autoSell; $('ioMsg').textContent = '';
+    $('optSound').checked = d.sound; $('optFast').checked = d.speed === 2; $('optMotion').checked = d.reduce; $('optSell').checked = d.autoSell; if ($('optCheer')) $('optCheer').checked = d.cheers !== false; $('ioMsg').textContent = '';
     if ($('optNight')) { $('optNight').checked = d.nightOn !== false; $('rowNight').classList.toggle('hidden', !IA.nightsOpen(d)); }
     applyLang(); show('ovSettings');
   }
@@ -855,6 +930,7 @@
     $('optFast').addEventListener('change', function () { d.speed = $('optFast').checked ? 2 : 1; save(); });
     $('optMotion').addEventListener('change', function () { d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });
     $('optSell').addEventListener('change', function () { d.autoSell = $('optSell').checked; save(); });
+    if ($('optCheer')) $('optCheer').addEventListener('change', function () { d.cheers = $('optCheer').checked; if (!d.cheers) cheerClear(); save(); });
     if ($('optNight')) $('optNight').addEventListener('change', function () { d.nightOn = $('optNight').checked; save(); });
     $('btnExport').addEventListener('click', exportBackup);
     $('btnImport').addEventListener('click', function () { $('fileImport').click(); });
@@ -893,5 +969,5 @@
   boot();
 
   // for tests
-  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin };
+  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin, _starNews: starNews, _cheerTick: cheerTick, _hud: hud, _drain: drain, _cheer: function () { return cheerOn ? cheerOn.kind : null; }, _cheerQ: function () { return cheerQ.length; }, _cheerReset: function () { cheerLast = {}; cheerClear(); } };
 })(this);

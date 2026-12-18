@@ -115,6 +115,23 @@ if (badNums) fail('non-finite numbers passed to canvas after tapping: ' + badNum
   const realNow = Date.now; Date.now = () => realNow() + 5000; frames(2); Date.now = realNow;
   console.log('evolution moment: ' + E.evoMoment.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
 }
+// praise: a perfect burst, several kills close together, a comeback win; one line at a time, off in settings
+{
+  const s = U.state();
+  s.ev.push({ k: 'perfect', n: 1 }); frames(1);
+  if (!E.praise.classList.contains('on') || !/딱 맞춤/.test(E.praise.innerHTML)) fail('perfect praise: ' + E.praise.innerHTML);
+  for (let i = 0; i < 5; i++) s.ev.push({ k: 'die', x: 200, y: 300, t: 'm', r: 8 }); frames(1);
+  if (!E.multi.classList.contains('on') || !(parseInt(E.multi.textContent, 10) >= 5)) fail('multi kill count: ' + E.multi.textContent);
+  E.praise.classList.remove('on'); s.ev.push({ k: 'perfect', n: 1 }); frames(1);
+  if (E.praise.classList.contains('on')) fail('the same praise should wait a few seconds');
+  if (!E.optPraise || !E.optAutoRow) fail('settings: praise switch and auto row');
+  if (s.mode === 'free') {
+    U.data().best[s.stageNo] = { score: s.score + 5 }; U.recordBase(); s.score += 10; frames(1);
+    if (!/신기록/.test(E.praise.innerHTML)) fail('a new record mid-run should be praised: ' + E.praise.innerHTML);
+    s.score += 10; E.praise.innerHTML = ''; frames(1); if (/신기록/.test(E.praise.innerHTML)) fail('the record praise comes once a run');
+  }
+  console.log('praise (' + s.mode + '): ' + E.praise.innerHTML.replace(/<[^>]+>/g, ' ') + ' / ' + E.multi.textContent);
+}
 // pause, go home, resume: the field must be the same
 E.btnPause.click(); if (!E.pause.classList.contains('on')) fail('pause overlay');
 const saved = JSON.parse(store['ember-keeper:v1']);
@@ -188,8 +205,8 @@ if (sd.autoFlare) { E.btnAuto.click(); frames(2); }
 sd.flareCd = 0; E.btnFlare.click(); if (!sd.log.some(x => /^f\d+$/.test(x))) fail('burst button');
 sd.logCd = 0; sd.hp = sd.maxHp / 2; E.btnLog.click(); if (!sd.log.some(x => /^l\d+$/.test(x)) || sd.hp <= sd.maxHp / 2) fail('log button');
 frames(3); E.btnAuto.click(); frames(2); if (!sd.autoFlare) fail('auto did not switch on');
-if (!E.btnAuto.classList.contains('autoOn')) fail('auto on should light the button edge');
-E.btnAuto.click(); frames(2); if (E.btnAuto.classList.contains('autoOn')) fail('auto off should drop the edge light'); E.btnAuto.click(); frames(2);
+if (!E.btnAuto.classList.contains('autoglow')) fail('auto on should light the button edge');
+E.btnAuto.click(); frames(2); if (E.btnAuto.classList.contains('autoglow')) fail('auto off should drop the edge light'); E.btnAuto.click(); frames(2);
 if (badNums) fail('non-finite numbers after the buttons: ' + badNums);
 console.log('burst and log buttons work; auto toggles');
 

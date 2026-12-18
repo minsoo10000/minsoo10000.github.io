@@ -203,13 +203,34 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 .item.evoItem:not(.off) { border-color: var(--evo); box-shadow: inset 0 0 0 1px var(--evo); }
 
 /* auto on: a light runs round the button's edge (a turning conic light under a cover that leaves a 2px rim); with reduced motion it just glows */
-#btnAuto { overflow: hidden; isolation: isolate; }
-#btnAuto.autoOn { border-color: transparent; color: #ffe3c2; box-shadow: 0 0 10px rgba(255,170,90,0.45); }
-#btnAuto.autoOn::before { content: ''; position: absolute; z-index: -2; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(0deg);
-  background: conic-gradient(from 0deg, rgba(255,180,107,0) 0deg, rgba(255,180,107,0) 220deg, #ffb46b 300deg, #fff3d0 345deg, rgba(255,180,107,0) 360deg); animation: autoSpin 1.6s linear infinite; }
-#btnAuto.autoOn::after { content: ''; position: absolute; z-index: -1; inset: 2px; border-radius: 10px; background: #2a2218; }
-@keyframes autoSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { #btnAuto.autoOn::before { animation: none; background: #ffb46b; } }
+@property --ga { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.autoglow { position: relative; }
+.autoglow::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 3px; pointer-events: none; z-index: 1;
+  background: conic-gradient(from var(--ga), transparent 0 50%, rgba(255, 90, 40, .55) 68%, #ff5a1f 80%, #fff 88%, #fff 90%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: autoglow 1.8s linear infinite;
+}
+/* the small dark auto button and the settings row: warm yellow light */
+.ghost.autoglow::before, .opt.autoglow::before { padding: 2.5px; background: conic-gradient(from var(--ga), transparent 0 55%, rgba(255, 200, 90, .5) 75%, #ffe08a 87%, #fff 90%, transparent 96%); }
+#btnFlare.autoglow:not(:disabled) { animation: autohalo 1.8s ease-in-out infinite; }
+@keyframes autoglow { to { --ga: 360deg; } }
+@keyframes autohalo { 50% { box-shadow: 0 0 12px rgba(255,140,60,0.45) inset, 0 0 14px 3px rgba(255, 190, 80, .5); } }
+@media (prefers-reduced-motion: reduce) {
+  .autoglow::before, #btnFlare.autoglow:not(:disabled) { animation: none; }
+  .autoglow::before { background: rgba(255, 90, 31, .75); }
+}
+/* praise: one short line above the fire, a kill count just below it; no shaking, no camera */
+.praise { position: absolute; left: 0; right: 0; top: 40%; text-align: center; pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+.praise.on { opacity: 1; transform: none; }
+.praise b { display: block; font-size: 24px; color: #fff1b8; text-shadow: 0 0 14px rgba(255,200,90,.8), 0 2px 6px #000; }
+.praise.record b { color: #bff3ff; text-shadow: 0 0 14px rgba(120,220,255,.8), 0 2px 6px #000; }
+.praise small { display: block; font-size: 12px; color: #e8dcc8; margin-top: 2px; text-shadow: 0 1px 4px #000; }
+.multi { position: absolute; left: 0; right: 0; top: 57%; text-align: center; pointer-events: none; opacity: 0; font-size: 18px; font-weight: 800; color: #ffd27a; text-shadow: 0 0 10px rgba(255,150,60,.7), 0 2px 5px #000; transition: opacity .3s; }
+.multi.on { opacity: 1; }
+.multi.big { font-size: 24px; color: #fff0a8; }
+@media (prefers-reduced-motion: reduce) { .praise, .multi { transition: none; transform: none; } }
 /* upgraded weapons: a small gold star before the name (two once evolved) */
 .tier { font-style: normal; color: #ffd27a; margin-right: 2px; font-size: 0.9em; }
 .sk.up { border-color: #c9a24a; }

@@ -24,6 +24,17 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
   }
+  // a pitch that keeps climbing for as long as a volley keeps hitting: never wraps back to the bottom, just climbs more slowly
+  function penta(i) { return Math.floor(i / 5) * 12 + [0, 2, 4, 7, 9][i % 5]; }
+  function rise(n, top) { return Math.floor(top * (1 - 1 / (1 + Math.max(0, n) / 20))); }
+  function tone(semis, dur, vol, delay, type, base) {
+    var c = ensure(); if (!c) return;
+    var f = (base || 330) * Math.pow(2, semis / 12), t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
   function thud(dur, vol, freq) {
     var c = ensure(); if (!c) return;
     var n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
@@ -38,8 +49,11 @@
     hold: function (h) { try { if (ctx) { if (h) ctx.suspend(); else ctx.resume(); } } catch (e) {} },
     unlock: function () { ensure(); },
     shoot: function () { note(0, 0.12, 0.1, 0, 'triangle', 220); },
-    hit: function (combo) { if (!gate(28)) return; note(Math.min(12, combo % 13), 0.16, 0.12, 0, 'triangle'); },
-    kill: function (combo) { note(Math.min(12, (combo % 11) + 2), 0.25, 0.14); thud(0.08, 0.12, 1600); },
+    hit: function (combo) { if (!gate(28)) return; tone(penta(rise(combo, 17)), 0.16, 0.12, 0, 'triangle'); },
+    kill: function (combo) { tone(penta(rise(combo, 15) + 2), 0.25, 0.14); thud(0.08, 0.12, 1600); },
+    // 50, 100, 200 ... hits in one volley: a bright chord, a little higher each time
+    chord: function (k) { var r = Math.min(14, 2 * k); [0, 4, 7, 12].forEach(function (s, i) { tone(r + s, 0.5, 0.09, i * 0.03, 'triangle', 440); }); },
+    trick: function () { [0, 7, 12, 16].forEach(function (s, i) { tone(s, 0.25, 0.09, i * 0.05, 'triangle', 523); }); },
     shield: function () { if (!gate(40)) return; note(7, 0.1, 0.07, 0, 'square', 440); },
     coin: function () { note(9, 0.12, 0.1); note(12, 0.18, 0.09, 0.06); },
     orb: function () { note(4, 0.2, 0.12); note(7, 0.25, 0.1, 0.05); note(11, 0.3, 0.08, 0.1); },
@@ -52,7 +66,7 @@
     boss: function () { [0, 2, 4, 7, 9, 12].forEach(function (s, i) { note(s, 0.7, 0.1, i * 0.08); }); thud(0.5, 0.2, 400); },
     clear: function () { [0, 4, 7, 12].forEach(function (s, i) { note(s, 0.8, 0.1, i * 0.12); }); },
     star: function () { [7, 9, 12].forEach(function (s, i) { note(s, 0.3, 0.1, i * 0.05, 'triangle', 440); }); },
-    crunch: function (n) { if (!gate(22)) return; thud(0.06, 0.1, 1800 + Math.min(10, n) * 120); note(Math.min(12, 3 + (n % 10)), 0.1, 0.07, 0, 'square', 330); },
+    crunch: function (n) { if (!gate(22)) return; thud(0.06, 0.1, 1800 + Math.min(10, n) * 120); tone(penta(rise(n, 14) + 3), 0.1, 0.07, 0, 'square', 330); },
     end: function () { [7, 4, 2, 0].forEach(function (s, i) { note(s, 0.9, 0.08, i * 0.16); }); }
   };
 })(typeof window !== 'undefined' ? window : this);

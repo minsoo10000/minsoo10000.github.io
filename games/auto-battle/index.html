@@ -214,13 +214,34 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 .item.evoItem:not(.off) { border-color: var(--evo); box-shadow: inset 0 0 0 1px var(--evo); }
 
 /* auto on: a light runs round the button's edge (a turning conic light under a cover that leaves a 2px rim); with reduced motion it just glows */
-#btnAuto { overflow: hidden; isolation: isolate; }
-#btnAuto.autoOn { border-color: transparent; color: #ffe3c2; box-shadow: 0 0 10px rgba(255,170,90,0.45); }
-#btnAuto.autoOn::before { content: ''; position: absolute; z-index: -2; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(0deg);
-  background: conic-gradient(from 0deg, rgba(255,180,107,0) 0deg, rgba(255,180,107,0) 220deg, #ffb46b 300deg, #fff3d0 345deg, rgba(255,180,107,0) 360deg); animation: autoSpin 1.6s linear infinite; }
-#btnAuto.autoOn::after { content: ''; position: absolute; z-index: -1; inset: 2px; border-radius: 10px; background: #2a2218; }
-@keyframes autoSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { #btnAuto.autoOn::before { animation: none; background: #ffb46b; } }
+@property --ga { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.autoglow { position: relative; }
+.autoglow::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 3px; pointer-events: none; z-index: 1;
+  background: conic-gradient(from var(--ga), transparent 0 50%, rgba(255, 90, 40, .55) 68%, #ff5a1f 80%, #fff 88%, #fff 90%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: autoglow 1.8s linear infinite;
+}
+/* the small dark auto button and the settings row: warm yellow light */
+.ghost.autoglow::before, .opt.autoglow::before { padding: 2.5px; background: conic-gradient(from var(--ga), transparent 0 55%, rgba(255, 200, 90, .5) 75%, #ffe08a 87%, #fff 90%, transparent 96%); }
+#btnFlare.autoglow:not(:disabled) { animation: autohalo 1.8s ease-in-out infinite; }
+@keyframes autoglow { to { --ga: 360deg; } }
+@keyframes autohalo { 50% { box-shadow: 0 0 12px rgba(255,140,60,0.45) inset, 0 0 14px 3px rgba(255, 190, 80, .5); } }
+@media (prefers-reduced-motion: reduce) {
+  .autoglow::before, #btnFlare.autoglow:not(:disabled) { animation: none; }
+  .autoglow::before { background: rgba(255, 90, 31, .75); }
+}
+/* praise: one short line above the fire, a kill count just below it; no shaking, no camera */
+.praise { position: absolute; left: 0; right: 0; top: 40%; text-align: center; pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+.praise.on { opacity: 1; transform: none; }
+.praise b { display: block; font-size: 24px; color: #fff1b8; text-shadow: 0 0 14px rgba(255,200,90,.8), 0 2px 6px #000; }
+.praise.record b { color: #bff3ff; text-shadow: 0 0 14px rgba(120,220,255,.8), 0 2px 6px #000; }
+.praise small { display: block; font-size: 12px; color: #e8dcc8; margin-top: 2px; text-shadow: 0 1px 4px #000; }
+.multi { position: absolute; left: 0; right: 0; top: 57%; text-align: center; pointer-events: none; opacity: 0; font-size: 18px; font-weight: 800; color: #ffd27a; text-shadow: 0 0 10px rgba(255,150,60,.7), 0 2px 5px #000; transition: opacity .3s; }
+.multi.on { opacity: 1; }
+.multi.big { font-size: 24px; color: #fff0a8; }
+@media (prefers-reduced-motion: reduce) { .praise, .multi { transition: none; transform: none; } }
 /* upgraded weapons: a small gold star before the name (two once evolved) */
 .tier { font-style: normal; color: #ffd27a; margin-right: 2px; font-size: 0.9em; }
 .sk.up { border-color: #c9a24a; }
@@ -292,6 +313,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
       <canvas id="cv"></canvas>
       <div id="banner" class="banner"></div>
       <div id="evoMoment" class="evoMoment" aria-live="polite"></div>
+      <div id="praise" class="praise" aria-live="polite"></div>
+      <div id="multi" class="multi"></div>
     </div>
     <div class="hud">
       <div class="hudRow">
@@ -372,8 +395,9 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     <div class="opt lang"><span data-i18n="set.lang">언어</span><span class="seg"><button id="langKo">한국어</button><button id="langEn">English</button></span></div>
     <label class="opt"><input type="checkbox" id="optSound"> <span data-i18n="set.sound">소리</span></label>
     <label class="opt"><input type="checkbox" id="optVib"> <span data-i18n="set.vib">진동</span></label>
+    <label class="opt"><input type="checkbox" id="optPraise"> <span data-i18n="set.praise">칭찬 문구 보기</span></label>
     <label class="opt"><input type="checkbox" id="optNums"> <span data-i18n="set.nums">피해 숫자 보기</span></label>
-    <label class="opt"><input type="checkbox" id="optAuto"> <span data-i18n="set.auto">자동</span></label>
+    <label class="opt" id="optAutoRow"><input type="checkbox" id="optAuto"> <span data-i18n="set.auto">자동</span></label>
     <div class="row2"><button class="ghost" id="btnTutAgain" data-i18n="set.tut">도움말 보기</button><button class="ghost" id="btnVerify" data-i18n="set.verify">기록 코드 확인</button></div>
     <div class="cardHead"><b data-i18n="set.backup">기록 옮기기</b></div>
     <div class="row2"><button class="ghost" id="btnExport" data-i18n="set.export">백업 파일 저장</button><button class="ghost" id="btnImport" data-i18n="set.import">백업 불러오기</button></div>
@@ -762,7 +786,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
       hpMul: sc.hp * (1 + 0.15 * p.heat) * (p.week === 3 ? 0.75 : p.week === 6 ? 1.35 : 1), dmgMul: sc.dmg * (1 + 0.1 * p.heat), scoreMul: 1 + 0.5 * p.heat,
       ro: rng(hashS(key + '/offer')), rc: rng(hashS(key + '/combat')),
       t: 0, wave: 0, phase: 'rest', phaseT: 60, over: false, won: false,
-      hp: 0, maxHp: 0, inv: 0, lv: 1, px: FIREX, py: FIREY, logCd: 200, blocks: 0, taps: 0, warns: [], xp: 0, gold: 0, kills: 0, score: 0, dmgDone: 0, hurt: 0,
+      hp: 0, maxHp: 0, inv: 0, lv: 1, px: FIREX, py: FIREY, logCd: 200, blocks: 0, taps: 0, warns: [], xp: 0, gold: 0, kills: 0, score: 0, dmgDone: 0, hurt: 0, lowFr: 1,
       skills: {}, order: [], relics: [], syn: {}, cd: {}, flareCd: 90, autoFlare: false, flares: [],
       bossMul: p.mode === 'daily' ? DAILY.hp / BOSSREF[pl.ch - 1] : (1 + 0.15 * p.heat) * bossScale(p.stage, pl.ch),
       enemies: [], shots: [], foeShots: [], drops: [], patches: [], shells: [], spawnQ: [], nextId: 1,
@@ -1075,6 +1099,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     // forgiving: armor first, then no single blow takes more than a quarter of the fire, then a short safe moment
     var d = Math.min(Math.max(1, amount - st.m.armor) * st.m.taken, st.maxHp * 0.25);
     st.hp -= d; st.hurt += d; st.inv = 8;
+    if (st.hp / st.maxHp < st.lowFr) st.lowFr = st.hp / st.maxHp; // the lowest the fire got this stage (for the comeback praise)
     ev(st, { k: 'hurt', d: d, x: x, y: y });
     if (st.hp <= 0) {
       if (st.revives > 0) {
@@ -1342,7 +1367,18 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   function nearFire(st, r) { var n = 0; st.enemies.forEach(function (e) { if (e.hp > 0 && dist2(e.x, e.y, FIREX, FIREY) <= (r + e.r) * (r + e.r)) n += e.boss ? 4 : e.elite ? 2 : 1; }); return n; }
   // the burst flashes across the whole field at once: every marked attack is broken and its foe stunned for a moment,
   // sparks in the air go out; then the fire bursts and burns what is close
-  function doFlare(st) {
+  // a burst by hand that breaks an attack in its last PERFECT ticks (0.3 s) earns the timing praise; looks only, the score is the same
+  var PERFECT = 9;
+  function doFlare(st, hand) {
+    var near = 999;
+    if (hand) {
+      st.warns.forEach(function (w) { if (w.k !== 'spawn' && w.T - w.t < near) near = w.T - w.t; });
+      st.enemies.forEach(function (e) {
+        if (e.hp <= 0 || !(e.ct > 0)) return;
+        var sp = Math.sqrt(e.cvx * e.cvx + e.cvy * e.cvy), dd = Math.sqrt(dist2(e.x, e.y, FIREX, FIREY)) - e.r - FIRER;
+        if (sp > 0 && dd / sp < near) near = dd / sp;
+      });
+    }
     st.flareCd = st.flareCdMax = st.m.flareCd;
     st.flares.push({ t: 8 });
     var n = 0;
@@ -1357,6 +1393,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     st.warns = st.warns.filter(function (w) { if (w.fn === 'ice') { n++; ev(st, { k: 'guard', x: w.x, y: w.y }); } return w.k === 'spawn'; });
     st.foeShots = [];
     if (n) { st.blocks += n; st.score += Math.round(40 * n * st.scoreMul); }
+    if (hand && n && near <= PERFECT) ev(st, { k: 'perfect', n: n });
     ev(st, { k: 'flareWarn', x: FIREX, y: FIREY, r: burstR(st) });
   }
   function doLog(st) {
@@ -1506,7 +1543,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     var m = /^([faql])(\d+)(?::(\d+):(\d+))?$/.exec(inp); if (!m || +m[2] !== st.t) return false;
     if (c === 'f') {
       if (st.phase !== 'fight' || st.flareCd > 0 || st.autoFlare || m[3] != null) return false;
-      doFlare(st); st.taps++; st.log.push(inp); return true;
+      doFlare(st, true); st.taps++; st.log.push(inp); return true;
     }
     if (c === 'l') {
       if (st.phase !== 'fight' || st.logCd > 0 || st.autoFlare || m[3] != null || st.hp >= st.maxHp) return false;
@@ -1578,7 +1615,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 
   function summary(st) {
     return {
-      key: st.key, camp: st.camp, carry: st.carry || null, next: st.won && st.mode === 'free' ? makeCarry(st) : null, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
+      key: st.key, camp: st.camp, carry: st.carry || null, next: st.won && st.mode === 'free' ? makeCarry(st) : null, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, close: st.lowFr < 0.1, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
       wave: st.waveClear, score: st.score, kills: st.kills, gold: Math.floor(st.gold), lv: st.lv, secs: Math.round(st.t / TPS),
       picks: st.picks.slice(), syn: Object.keys(st.syn), evo: Object.keys(st.evo), week: st.week, relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
     };
@@ -1587,7 +1624,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   var api = {
     W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
-    HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG,
+    HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG, PERFECT: PERFECT,
     parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
     newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, lock: lock, rollChest: rollChest, WEEKLY: WEEKLY, weekRule: weekRule, flare: flare, setAuto: setAuto, quit: quit, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },
@@ -1616,7 +1653,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     return {
       schema: SCHEMA, gold: 0, goldTotal: 0, camp: {}, cleared: 0, stars: {}, heat: {}, best: {}, runs: 0, wins: 0, kills: 0, secs: 0,
       codexK: {}, codexS: {}, codexR: {}, codexF: {}, codexE: {}, daily: {}, recent: [],   // codexE: evolution id -> the day it first happened ('YYYY-MM-DD')
-      sound: true, vib: false, nums: true, autoFlare: false, speed: 1, tut: false,
+      sound: true, vib: false, praise: true, nums: true, autoFlare: false, speed: 1, tut: false,
       hero: 'k', stage: 1, heatSel: 0,
       run: null,         // the stage in progress: { key, log, t, carry } so closing the page never loses it
       // the journey in progress: stages are played in a row from 1-1 and the keeper keeps its fire, level, skills and relics
@@ -1931,6 +1968,12 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     'syn.toast': ['짝 효과: {a} · {b}', 'Combo: {a} · {b}'],
     'syn.upW': ['{a} → {b}', '{a} → {b}'], 'syn.upSub': ['무기 업그레이드! Lv {c} → Lv 1, 힘은 그대로 · {a}', 'Weapon upgraded! Lv {c} → Lv 1, same strength · {a}'],
     'evo.lv': ['Lv {a} → Lv 1 · 힘은 그대로, 피해 2배', 'Lv {a} → Lv 1 · same strength, double damage'],
+    'praise.perfect': ['딱 맞춤!', 'Perfect timing!'], 'praise.perfectSub': ['공격 직전에 끊었어요', 'Broken just before it landed'],
+    'praise.multi': ['{a}마리!', '{a} at once!'],
+    'praise.clutch': ['기사회생!', 'What a comeback!'], 'praise.clutchSub': ['거의 꺼졌던 불로 버텼어요', 'The fire nearly went out, and held'],
+    'praise.record': ['신기록!', 'New record!'], 'praise.recordStage': ['이 스테이지 최고 점수를 넘었어요', 'Past your best on this stage'], 'praise.recordDaily': ['오늘의 최고 점수를 넘었어요', 'Past today\'s best'],
+    'res.clutch': ['기사회생! 불이 10% 아래로 내려갔다가 이겼어요.', 'Comeback! The fire fell below 10% and still won.'],
+    'set.praise': ['칭찬 문구 보기', 'Show praise'],
     'revive': ['모닥불이 다시 타올랐어요', 'The fire flared back up'],
     'revive.sub': ['한 번 더 지킬 수 있어요', 'You get one more go'],
     'chest.drop': ['보물 상자! 웨이브가 끝나면 열어요', 'A treasure chest! It opens after the wave'],
@@ -2226,7 +2269,10 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     unlock: function () { ensure(); },
     pause: function () { if (ctx && ctx.state === 'running') ctx.suspend(); },
     hit: function (crit) { if (gate('hit', 70)) note(crit ? 6 : 3, 0.07, crit ? 0.09 : 0.05, 0, 'triangle', 660); },
-    kill: function () { if (gate('kill', 60)) hush(0.09, 0.08, 1600); },
+    // a kill soon after another climbs one step each time, so a sweep of the field rises like a scale
+    kill: function (n) { if (gate('kill', 60)) { hush(0.09, 0.08, 1600); if (n > 1) note(Math.min(9, n - 2), 0.1, 0.045, 0, 'triangle', 520); } },
+    perfect: function () { [7, 9].forEach(function (s, i) { note(s, 0.35, 0.09, i * 0.06, 'sine', 660); }); },
+    record: function () { [4, 7, 9].forEach(function (s, i) { note(s, 0.4, 0.08, i * 0.08, 'triangle', 440); }); },
     coin: function () { if (gate('coin', 90)) note(7, 0.12, 0.05, 0, 'sine', 880); },
     lvl: function () { note(4, 0.25, 0.1); note(7, 0.3, 0.09, 0.07); },
     pick: function () { note(5, 0.2, 0.1); note(9, 0.35, 0.08, 0.08); },
@@ -2945,6 +2991,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
     closeO('pause'); closeO('result'); closeO('offer'); $('adWrap').classList.add('hidden'); holdUntil = 0; $('evoMoment').classList.remove('on');
+    $('praise').classList.remove('on'); $('multi').classList.remove('on'); killN = 0; killT = -99; praiseAt = {}; recordBase();
     GA.setPlaying(true);
     lastT = 0; if (!looping) { looping = true; raf(loop); }
     saveRun();
@@ -3012,6 +3059,26 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     if (el.style.setProperty) el.style.setProperty('--evo', EKR.EVO_COL[id] || '#fff1a0'); el.classList.add('on');
     holdUntil = Date.now() + 1500; root.clearTimeout(evoT); evoT = root.setTimeout(function () { el.classList.remove('on'); }, 2100);
   }
+  // praise for what the player already does: one line at a time, the same praise at most once in 3 s, off in settings
+  var killN = 0, killT = -99, praiseT = 0, praiseAt = {}, multiT = 0, recBase = 0, recShown = true;
+  function praise(big, small, kind) {
+    if (!d.praise) return; var n = Date.now(); if (praiseAt[kind] && n - praiseAt[kind] < 3000) return; praiseAt[kind] = n;
+    var el = $('praise'); el.innerHTML = '<b>' + esc(big) + '</b>' + (small ? '<small>' + esc(small) + '</small>' : ''); el.className = 'praise ' + kind; el.classList.add('on');
+    root.clearTimeout(praiseT); praiseT = root.setTimeout(function () { el.classList.remove('on'); }, 1600);
+  }
+  function showMulti(n) {
+    if (!d.praise) return; var el = $('multi'); el.textContent = t('praise.multi', { a: num(n) }); el.className = 'multi' + (n >= 10 ? ' big' : ''); el.classList.add('on');
+    root.clearTimeout(multiT); multiT = root.setTimeout(function () { el.classList.remove('on'); }, 900);
+  }
+  // the run's record to beat: this stage's best (free) or today's best (daily); a resumed run that is past it already says nothing
+  function recordBase() {
+    var b = st.mode === 'free' ? d.best[st.stageNo] : st.mode === 'daily' ? d.daily[String(today())] : null;
+    recBase = b && b.score > 0 ? b.score : 0; recShown = !recBase || st.score > recBase;
+  }
+  function checkRecord() {
+    if (recShown || st.over || st.score <= recBase) return; recShown = true;
+    if (!d.praise) return; EKA.record(); praise(t('praise.record'), t(st.mode === 'daily' ? 'praise.recordDaily' : 'praise.recordStage'), 'record');
+  }
   function handleEv() {
     for (var i = 0; i < st.ev.length; i++) {
       var e = st.ev[i];
@@ -3022,7 +3089,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
           EKA.wave(e.boss); saveRun(); break;
         case 'clear': EKA.clear(); break;
         case 'hit': EKA.hit(e.crit); break;
-        case 'die': EKA.kill(); break;
+        case 'die': killN = st.t - killT <= 30 ? killN + 1 : 1; killT = st.t; EKA.kill(killN); if (killN >= 3) showMulti(killN); break;
+        case 'perfect': EKA.perfect(); praise(t('praise.perfect'), t('praise.perfectSub'), 'perfect'); break;
         case 'coin': EKA.coin(); break;
         case 'lvl': EKA.lvl(); break;
         case 'nova': EKA.nova(); break;
@@ -3040,13 +3108,15 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
         case 'chest': toast(t('chest.drop')); break;
         case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
         case 'chill': banner('<small>' + esc(t('chill')) + '</small>', 1200); break;
-        case 'win': EKA.win(); break;
+        case 'win': EKA.win(); if (st.lowFr < 0.1 && d.praise) banner(esc(t('praise.clutch')) + '<small>' + esc(t('praise.clutchSub')) + '</small>', 2400, 'evo'); break;
         case 'lose': EKA.lose(); break;
       }
     }
   }
   function setW(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.style.width = v; } }
   function setT(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.textContent = v; } }
+  // the shared game box look: while auto is on, a light runs around the auto button, the burst it drives and the settings switch
+  function syncGlow() { ['btnAuto', 'btnFlare', 'optAutoRow'].forEach(function (id) { $(id).classList.toggle('autoglow', !!d.autoFlare); }); }
   function hud() {
     setT($('hWave'), 'w', st.wave ? t('hud.wave', { a: st.wave, b: st.waves }) : t('hud.prep'));
     setT($('hStage'), 's', runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo }));
@@ -3067,7 +3137,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     var lr = st.phase === 'fight' && st.logCd <= 0; if (ui.hud.lr !== lr) { ui.hud.lr = lr; $('btnLog').classList.toggle('ready', lr); }
     setT($('btnAuto'), 'au', t(d.autoFlare ? 'hud.auto.on' : 'hud.auto.off'));
     // while auto is on, a light runs round the button's edge so it is plain at a glance
-    if (ui.hud.auOn !== !!d.autoFlare) { ui.hud.auOn = !!d.autoFlare; $('btnAuto').classList.toggle('autoOn', !!d.autoFlare); $('btnAuto').setAttribute('aria-pressed', String(!!d.autoFlare)); }
+    if (ui.hud.auOn !== !!d.autoFlare) { ui.hud.auOn = !!d.autoFlare; syncGlow(); $('btnAuto').setAttribute('aria-pressed', String(!!d.autoFlare)); }
+    checkRecord();
     setT($('btnSpeed'), 'sp', (d.speed || 1) + '×');
     if (picksShown !== st.picks.length) { picksShown = st.picks.length; renderSkills(); }
   }
@@ -3242,6 +3313,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
       if (out.masteryUp) news.push(t('res.mastery', { a: num(out.masteryUp) }));
       if (sum.mode === 'daily' && out.dailyBest) news.push(t('res.dailyBest'));
       if (sum.mode === 'free' && out.newBest && !out.newClear) news.push(t('res.stageBest'));
+      if (sum.won && sum.close) news.push(t('res.clutch'));
       if (out.journeyDone) news.push(t('res.journeyDone'));
       else if (out.journeyEnd) news.push(t('res.journeyEnd', { a: (out.journeyReached ? t('res.journeyTo', { a: EKL.stageShort(out.journeyReached) }) : t('res.journeyNone')) + (d.journeyBest > out.journeyReached ? t('res.journeyFar', { a: EKL.stageShort(d.journeyBest) }) : '') }));
       else if (out.journeyNext) news.push(t('res.journeyNext', { a: num(sum.lv), b: stName(out.journeyNext), c: Math.round(100 * EK.TUNE.rest) }));
@@ -3343,11 +3415,12 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   // ---------------------------------------------------------------- settings, backup
   function bindOpt(id, key, after) { var el = $(id); el.checked = !!d[key]; el.addEventListener('change', function () { d[key] = !!el.checked; save(); if (after) after(); }); }
   bindOpt('optSound', 'sound', function () { EKA.set(d.sound); });
-  bindOpt('optVib', 'vib'); bindOpt('optNums', 'nums'); bindOpt('optAuto', 'autoFlare');
+  bindOpt('optVib', 'vib'); bindOpt('optNums', 'nums'); bindOpt('optAuto', 'autoFlare', syncGlow); bindOpt('optPraise', 'praise');
   EKA.set(d.sound);
+  syncGlow();
   function statsLine() { $('statsLine').textContent = t('set.stats', { a: num(d.runs), b: num(d.wins), c: num(d.kills), d: num(d.goldTotal) }); }
   $('btnSettings').addEventListener('click', function () {
-    ['optSound', 'optVib', 'optNums', 'optAuto'].forEach(function (id) { $(id).checked = !!d[{ optSound: 'sound', optVib: 'vib', optNums: 'nums', optAuto: 'autoFlare' }[id]]; });
+    ['optSound', 'optVib', 'optNums', 'optAuto', 'optPraise'].forEach(function (id) { $(id).checked = !!d[{ optSound: 'sound', optVib: 'vib', optNums: 'nums', optAuto: 'autoFlare', optPraise: 'praise' }[id]]; });
     statsLine(); $('backupMsg').textContent = ''; openO('settings');
   });
   $('btnSetClose').addEventListener('click', function () { closeO('settings'); refreshTitle(); });
@@ -3406,7 +3479,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   root.EKUI = {
     state: function () { return st; }, data: function () { return d; },
     tick: function (n) { for (var i = 0; i < n && st && !st.over && st.phase !== 'offer'; i++) EK.step(st); handleEv(); if (st && st.phase === 'offer' && !offerOpen) showOffer(); if (st && st.over && !resultShown) endRun(); },
-    season: seasonNow,
+    season: seasonNow, recordBase: function () { recordBase(); },
     pick: function (i) { doPick(i); }, reroll: function () { $('btnReroll').click(); }, setLang: setLang, takeChest: function () { takeChest(); },
     startChallenge: function () { if (ui.challengeV) startRun(ui.challengeV.key, { score: ui.challengeV.score }, ui.challengeV.carry); }
   };

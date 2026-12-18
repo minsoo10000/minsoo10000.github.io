@@ -159,6 +159,7 @@
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
     closeO('pause'); closeO('result'); closeO('offer'); $('adWrap').classList.add('hidden'); holdUntil = 0; $('evoMoment').classList.remove('on');
+    $('praise').classList.remove('on'); $('multi').classList.remove('on'); killN = 0; killT = -99; praiseAt = {}; recordBase();
     GA.setPlaying(true);
     lastT = 0; if (!looping) { looping = true; raf(loop); }
     saveRun();
@@ -226,6 +227,26 @@
     if (el.style.setProperty) el.style.setProperty('--evo', EKR.EVO_COL[id] || '#fff1a0'); el.classList.add('on');
     holdUntil = Date.now() + 1500; root.clearTimeout(evoT); evoT = root.setTimeout(function () { el.classList.remove('on'); }, 2100);
   }
+  // praise for what the player already does: one line at a time, the same praise at most once in 3 s, off in settings
+  var killN = 0, killT = -99, praiseT = 0, praiseAt = {}, multiT = 0, recBase = 0, recShown = true;
+  function praise(big, small, kind) {
+    if (!d.praise) return; var n = Date.now(); if (praiseAt[kind] && n - praiseAt[kind] < 3000) return; praiseAt[kind] = n;
+    var el = $('praise'); el.innerHTML = '<b>' + esc(big) + '</b>' + (small ? '<small>' + esc(small) + '</small>' : ''); el.className = 'praise ' + kind; el.classList.add('on');
+    root.clearTimeout(praiseT); praiseT = root.setTimeout(function () { el.classList.remove('on'); }, 1600);
+  }
+  function showMulti(n) {
+    if (!d.praise) return; var el = $('multi'); el.textContent = t('praise.multi', { a: num(n) }); el.className = 'multi' + (n >= 10 ? ' big' : ''); el.classList.add('on');
+    root.clearTimeout(multiT); multiT = root.setTimeout(function () { el.classList.remove('on'); }, 900);
+  }
+  // the run's record to beat: this stage's best (free) or today's best (daily); a resumed run that is past it already says nothing
+  function recordBase() {
+    var b = st.mode === 'free' ? d.best[st.stageNo] : st.mode === 'daily' ? d.daily[String(today())] : null;
+    recBase = b && b.score > 0 ? b.score : 0; recShown = !recBase || st.score > recBase;
+  }
+  function checkRecord() {
+    if (recShown || st.over || st.score <= recBase) return; recShown = true;
+    if (!d.praise) return; EKA.record(); praise(t('praise.record'), t(st.mode === 'daily' ? 'praise.recordDaily' : 'praise.recordStage'), 'record');
+  }
   function handleEv() {
     for (var i = 0; i < st.ev.length; i++) {
       var e = st.ev[i];
@@ -236,7 +257,8 @@
           EKA.wave(e.boss); saveRun(); break;
         case 'clear': EKA.clear(); break;
         case 'hit': EKA.hit(e.crit); break;
-        case 'die': EKA.kill(); break;
+        case 'die': killN = st.t - killT <= 30 ? killN + 1 : 1; killT = st.t; EKA.kill(killN); if (killN >= 3) showMulti(killN); break;
+        case 'perfect': EKA.perfect(); praise(t('praise.perfect'), t('praise.perfectSub'), 'perfect'); break;
         case 'coin': EKA.coin(); break;
         case 'lvl': EKA.lvl(); break;
         case 'nova': EKA.nova(); break;
@@ -254,13 +276,15 @@
         case 'chest': toast(t('chest.drop')); break;
         case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
         case 'chill': banner('<small>' + esc(t('chill')) + '</small>', 1200); break;
-        case 'win': EKA.win(); break;
+        case 'win': EKA.win(); if (st.lowFr < 0.1 && d.praise) banner(esc(t('praise.clutch')) + '<small>' + esc(t('praise.clutchSub')) + '</small>', 2400, 'evo'); break;
         case 'lose': EKA.lose(); break;
       }
     }
   }
   function setW(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.style.width = v; } }
   function setT(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.textContent = v; } }
+  // the shared game box look: while auto is on, a light runs around the auto button, the burst it drives and the settings switch
+  function syncGlow() { ['btnAuto', 'btnFlare', 'optAutoRow'].forEach(function (id) { $(id).classList.toggle('autoglow', !!d.autoFlare); }); }
   function hud() {
     setT($('hWave'), 'w', st.wave ? t('hud.wave', { a: st.wave, b: st.waves }) : t('hud.prep'));
     setT($('hStage'), 's', runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo }));
@@ -281,7 +305,8 @@
     var lr = st.phase === 'fight' && st.logCd <= 0; if (ui.hud.lr !== lr) { ui.hud.lr = lr; $('btnLog').classList.toggle('ready', lr); }
     setT($('btnAuto'), 'au', t(d.autoFlare ? 'hud.auto.on' : 'hud.auto.off'));
     // while auto is on, a light runs round the button's edge so it is plain at a glance
-    if (ui.hud.auOn !== !!d.autoFlare) { ui.hud.auOn = !!d.autoFlare; $('btnAuto').classList.toggle('autoOn', !!d.autoFlare); $('btnAuto').setAttribute('aria-pressed', String(!!d.autoFlare)); }
+    if (ui.hud.auOn !== !!d.autoFlare) { ui.hud.auOn = !!d.autoFlare; syncGlow(); $('btnAuto').setAttribute('aria-pressed', String(!!d.autoFlare)); }
+    checkRecord();
     setT($('btnSpeed'), 'sp', (d.speed || 1) + '×');
     if (picksShown !== st.picks.length) { picksShown = st.picks.length; renderSkills(); }
   }
@@ -456,6 +481,7 @@
       if (out.masteryUp) news.push(t('res.mastery', { a: num(out.masteryUp) }));
       if (sum.mode === 'daily' && out.dailyBest) news.push(t('res.dailyBest'));
       if (sum.mode === 'free' && out.newBest && !out.newClear) news.push(t('res.stageBest'));
+      if (sum.won && sum.close) news.push(t('res.clutch'));
       if (out.journeyDone) news.push(t('res.journeyDone'));
       else if (out.journeyEnd) news.push(t('res.journeyEnd', { a: (out.journeyReached ? t('res.journeyTo', { a: EKL.stageShort(out.journeyReached) }) : t('res.journeyNone')) + (d.journeyBest > out.journeyReached ? t('res.journeyFar', { a: EKL.stageShort(d.journeyBest) }) : '') }));
       else if (out.journeyNext) news.push(t('res.journeyNext', { a: num(sum.lv), b: stName(out.journeyNext), c: Math.round(100 * EK.TUNE.rest) }));
@@ -557,11 +583,12 @@
   // ---------------------------------------------------------------- settings, backup
   function bindOpt(id, key, after) { var el = $(id); el.checked = !!d[key]; el.addEventListener('change', function () { d[key] = !!el.checked; save(); if (after) after(); }); }
   bindOpt('optSound', 'sound', function () { EKA.set(d.sound); });
-  bindOpt('optVib', 'vib'); bindOpt('optNums', 'nums'); bindOpt('optAuto', 'autoFlare');
+  bindOpt('optVib', 'vib'); bindOpt('optNums', 'nums'); bindOpt('optAuto', 'autoFlare', syncGlow); bindOpt('optPraise', 'praise');
   EKA.set(d.sound);
+  syncGlow();
   function statsLine() { $('statsLine').textContent = t('set.stats', { a: num(d.runs), b: num(d.wins), c: num(d.kills), d: num(d.goldTotal) }); }
   $('btnSettings').addEventListener('click', function () {
-    ['optSound', 'optVib', 'optNums', 'optAuto'].forEach(function (id) { $(id).checked = !!d[{ optSound: 'sound', optVib: 'vib', optNums: 'nums', optAuto: 'autoFlare' }[id]]; });
+    ['optSound', 'optVib', 'optNums', 'optAuto', 'optPraise'].forEach(function (id) { $(id).checked = !!d[{ optSound: 'sound', optVib: 'vib', optNums: 'nums', optAuto: 'autoFlare', optPraise: 'praise' }[id]]; });
     statsLine(); $('backupMsg').textContent = ''; openO('settings');
   });
   $('btnSetClose').addEventListener('click', function () { closeO('settings'); refreshTitle(); });
@@ -620,7 +647,7 @@
   root.EKUI = {
     state: function () { return st; }, data: function () { return d; },
     tick: function (n) { for (var i = 0; i < n && st && !st.over && st.phase !== 'offer'; i++) EK.step(st); handleEv(); if (st && st.phase === 'offer' && !offerOpen) showOffer(); if (st && st.over && !resultShown) endRun(); },
-    season: seasonNow,
+    season: seasonNow, recordBase: function () { recordBase(); },
     pick: function (i) { doPick(i); }, reroll: function () { $('btnReroll').click(); }, setLang: setLang, takeChest: function () { takeChest(); },
     startChallenge: function () { if (ui.challengeV) startRun(ui.challengeV.key, { score: ui.challengeV.score }, ui.challengeV.carry); }
   };
