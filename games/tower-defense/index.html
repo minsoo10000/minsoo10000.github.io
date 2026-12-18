@@ -544,6 +544,59 @@ button:disabled { cursor: default; }
   var RULES = 3;
   var DT = 1 / 60;
 
+  // ---------------------------------------------------------------- portable math
+  // Share codes and replays must come out the same in every browser. Math.pow, Math.exp, Math.log,
+  // Math.hypot and Math.atan2 may round differently from engine to engine, so the simulation uses
+  // these instead: only + - * / and Math.sqrt, which IEEE 754 fixes exactly.
+  var LN2_HI = 0.6931471803691238, LN2_LO = 1.9082149292705877e-10;
+  function ipow(b, n) {
+    var neg = n < 0, r = 1;
+    if (neg) n = -n;
+    while (n > 0) { if (n & 1) r *= b; n = Math.floor(n / 2); if (n) b *= b; }
+    return neg ? 1 / r : r;
+  }
+  function dexp(x) {
+    if (x !== x) return x;
+    if (x > 709.78) return Infinity;
+    if (x < -745.2) return 0;
+    var k = Math.round(x / 0.6931471805599453), r = (x - k * LN2_HI) - k * LN2_LO;
+    var t = 1, sum = 1;
+    for (var i = 1; i <= 15; i++) { t = t * r / i; sum += t; }
+    // 2^k in two halves so a big k doesn't overflow before the multiply
+    var h = k >> 1;
+    return sum * ipow(2, h) * ipow(2, k - h);
+  }
+  function dlog(x) {
+    if (!(x > 0)) return x === 0 ? -Infinity : NaN;
+    if (x === Infinity) return Infinity;
+    var e = 0;
+    while (x >= 1.4142135623730951) { x *= 0.5; e++; }
+    while (x < 0.7071067811865476) { x *= 2; e--; }
+    var s = (x - 1) / (x + 1), s2 = s * s, t = s, sum = 0;
+    for (var i = 1; i <= 25; i += 2) { sum += t / i; t *= s2; }
+    return 2 * sum + e * LN2_LO + e * LN2_HI;
+  }
+  function dpow(b, e) {
+    if (e === 0) return 1;
+    if (e === Math.floor(e) && Math.abs(e) < 1073741824) return ipow(b, e);
+    if (e === 0.5) return Math.sqrt(b);
+    if (b === 0) return e > 0 ? 0 : Infinity;
+    return dexp(e * dlog(b));
+  }
+  function dhypot(x, y) { return Math.sqrt(x * x + y * y); }
+  // only used to point a lantern at its target on screen; still kept portable
+  function datan2(y, x) {
+    if (x === 0 && y === 0) return 0;
+    var ax = Math.abs(x), ay = Math.abs(y), swap = ay > ax, z = swap ? ax / ay : ay / ax, off = 0;
+    if (z > 0.2679491924311227) { z = (z - 0.5773502691896257) / (1 + 0.5773502691896257 * z); off = 0.5235987755982988; }
+    var z2 = z * z, t = z, sum = 0, sg = 1;
+    for (var i = 1; i <= 31; i += 2) { sum += sg * t / i; t *= z2; sg = -sg; }
+    var a = off + sum;
+    if (swap) a = 1.5707963267948966 - a;
+    if (x < 0) a = 3.141592653589793 - a;
+    return y < 0 ? -a : a;
+  }
+
   // ---------------------------------------------------------------- RNG
   function rand(st) {
     var t = (st.rng = (st.rng + 0x6D2B79F5) >>> 0);
@@ -715,13 +768,13 @@ button:disabled { cursor: default; }
   var LEGEND_BOSS = 0.4;          // bosses take this share of a skill (a skill turns a wave, it does not end a boss)
   // legend upgrades: +12% power a level and 8% more at every 5th level, where the skill itself grows
   function lupLv(st, type) { return (st.lup && st.lup[type]) || 0; }
-  function lupPow(L) { return (1 + 0.12 * L) * Math.pow(1.08, Math.floor(L / 5)); }
+  function lupPow(L) { return (1 + 0.12 * L) * dpow(1.08, Math.floor(L / 5)); }
   function lupCost(st, type) { var l = lupLv(st, type); return Math.round(120 + 45 * l + 3 * l * l); }
   // what the skill is at this many milestones (m = floor(level / 5))
   function lskillAt(type, L) {
     var d = LEGENDS[type], m = Math.floor(L / 5);
     return {
-      cd: Math.max(3, d.cd * Math.pow(0.93, m)),
+      cd: Math.max(3, d.cd * dpow(0.93, m)),
       chain: 6 + 3 * m,                               // lightning targets
       brit: 0.3 + 0.03 * m, britT: 3 + 0.3 * m,        // light burst makes them hurt more
       echo: 1 + Math.floor(m / 2),                     // bursts in a row
@@ -751,7 +804,7 @@ button:disabled { cursor: default; }
   var KUP_BRANCH = [['넓게', '사거리 +0.3', { range: 0.3 }], ['빠르게', '공격 속도 +15%', { rate: 1.15 }], ['강하게', '피해 +30%', { dmg: 1.3 }]];
   var KUP_TITLES = ['', '빛나는', '눈부신', '전설의'];
   // power from a kind's level (not counting abilities)
-  function kupPow(L) { return (1 + 0.12 * L) * Math.pow(1.1, Math.max(0, Math.floor((L - 30) / 5))) * Math.pow(1.5, Math.floor(L / 50)); }
+  function kupPow(L) { return (1 + 0.12 * L) * dpow(1.1, Math.max(0, Math.floor((L - 30) / 5))) * dpow(1.5, Math.floor(L / 50)); }
   function kupStar(L) { return Math.floor(L / 50); }
   function kupTitle(L) { var s = kupStar(L); return s ? '★' + s + ' ' : KUP_TITLES[Math.min(3, Math.floor(L / 10))]; }
   // the milestone this level reached (5, 10, ...), or 0
@@ -941,7 +994,7 @@ button:disabled { cursor: default; }
       var segs = [], total = 0;
       for (var i = 0; i < pts.length - 1; i++) {
         var a = pts[i], b = pts[i + 1];
-        var len = Math.hypot(b.x - a.x, b.y - a.y);
+        var len = dhypot(b.x - a.x, b.y - a.y);
         segs.push({ ax: a.x, ay: a.y, dx: (b.x - a.x) / len, dy: (b.y - a.y) / len, len: len, start: total });
         total += len;
         // rasterize tiles
@@ -1166,7 +1219,7 @@ button:disabled { cursor: default; }
   // shorter paths and fewer tiles to build next to them make a map harder; even it out a little
   function genHp(s) {
     var len = s.lens.length > 1 ? Math.max(s.lens[0], s.lens[1]) * 0.85 : s.lens[0];
-    var f = Math.pow(len / 30, 0.5) * Math.pow(s.near / 52, 0.3);
+    var f = dpow(len / 30, 0.5) * dpow(s.near / 52, 0.3);
     return Math.round(1.5 * Math.max(0.85, Math.min(1.2, f)) * 100) / 100;
   }
   // ---------------------------------------------------------------- campaign stages
@@ -1274,7 +1327,7 @@ button:disabled { cursor: default; }
     return {
       id: id, name: m.theme.name + ' ' + pickOf(st, STAGE_WORDS[kind]), sub: k === STAGE_N ? '챕터 보스' : k === 5 && ch.mid ? '중간 보스' : ch.name,
       gen: true, stage: true, chapter: c, n: k, tint: m.theme.tint, theme: m.theme.id,
-      gold: ch.gold, lives: 20, hpMul: STAGE_HP[id] || Math.round(ch.hp * genHp(stats) / 1.5 * (1 + 0.025 * (k - 2)) * (ch.endless ? Math.min(1e250, Math.pow(1.22, c - CHAPTERS.length)) : 1) * 100) / 100,
+      gold: ch.gold, lives: 20, hpMul: STAGE_HP[id] || Math.round(ch.hp * genHp(stats) / 1.5 * (1 + 0.025 * (k - 2)) * (ch.endless ? Math.min(1e250, dpow(1.22, c - CHAPTERS.length)) : 1) * 100) / 100,
       endlessCh: !!ch.endless,
       unlock: null, towers: chapterTowers(c), paths: m.paths, deco: m.deco, waves: stageWaves(ws, c, k), stats: stats, tries: tries
     };
@@ -1547,7 +1600,7 @@ button:disabled { cursor: default; }
     var extra = g - L.length, kl = kupLv(st, t.type), p = kupPow(kl) * metaPow(st);
     if (TOWERS[t.type].legend) p *= lupPow(lupLv(st, t.type));
     if (extra > 0) {
-      p *= Math.pow(GRADE_MUL, extra);
+      p *= dpow(GRADE_MUL, extra);
       o.range += Math.min(1.2, 0.12 * extra);
       if (o.splash) o.splash *= 1 + Math.min(0.4, 0.04 * extra);
       if (o.income) o.income = Math.round(o.income * (1 + 0.45 * extra));
@@ -1924,7 +1977,7 @@ button:disabled { cursor: default; }
     return { ok: true, gold: v };
   }
   // a lantern's strength as one number (for sorting what the adventure carries)
-  function power(it) { return Math.pow(2.1, it.g - 1) * (TOWERS[it.t].special ? 2 : 1); }
+  function power(it) { return dpow(2.1, it.g - 1) * (TOWERS[it.t].special ? 2 : 1); }
   function chainCarry4(st) {
     var o = stageOf(st.map), bag = st.hand.map(function (b) { return { t: b.t, g: b.g, s: b.s }; });
     st.towers.forEach(function (t) { bag.push({ t: t.type, g: t.g, s: t.spent }); });
@@ -2003,7 +2056,7 @@ button:disabled { cursor: default; }
     if (e.flying) {
       var s = geo.flyStarts[pathIdx % geo.flyStarts.length];
       e.fx = s.x; e.fy = s.y;
-      var dx = geo.goal.x - s.x, dy = geo.goal.y - s.y, L = Math.hypot(dx, dy);
+      var dx = geo.goal.x - s.x, dy = geo.goal.y - s.y, L = dhypot(dx, dy);
       e.fdx = dx / L; e.fdy = dy / L; e.flen = L;
     }
     placeEnemy(st, e);
@@ -2087,7 +2140,7 @@ button:disabled { cursor: default; }
       if (t.target === 'first') v = -remaining(st, e);
       else if (t.target === 'last') v = remaining(st, e);
       else if (t.target === 'strong') v = e.hp + (e.flying && lv.airMul ? e.hp : 0);
-      else v = -Math.hypot(e.x - t.cx, e.y - t.cy);
+      else v = -dhypot(e.x - t.cx, e.y - t.cy);
       if (!best || v > bestV) { best = e; bestV = v; }
     }
     return best;
@@ -2114,7 +2167,7 @@ button:disabled { cursor: default; }
       if (lv.chill) { var cap0 = ENEMIES[cur.type].slowCap, cs0 = Math.min(lv.chill, cap0 != null ? cap0 : 1); if (cs0 >= cur.slow || cur.slowT <= 0) cur.slow = cs0; cur.slowT = Math.max(cur.slowT, 0.3); }
       if (lv.brit) { cur.brittleAmt = Math.max(cur.brittleT > 0 ? cur.brittleAmt || 0 : 0, lv.brit); cur.brittleT = Math.max(cur.brittleT, 0.5); }
       var dps = lv.dpsMin + (lv.dpsMax - lv.dpsMin) * f;
-      t.aim = Math.atan2(cur.y - t.cy, cur.x - t.cx);
+      t.aim = datan2(cur.y - t.cy, cur.x - t.cx);
       damage(st, cur, dps * dt, { pierce: true, tower: t, quiet: true });
       t.beamAcc = (t.beamAcc || 0) + dps * dt;
       if (t.beamAcc >= 12 || cur.hp <= 0) { emit(st, { k: 'hit', x: cur.x, y: cur.y, dmg: t.beamAcc, kind: 'beam' }); t.beamAcc = 0; }
@@ -2140,7 +2193,7 @@ button:disabled { cursor: default; }
     var tg = pickTarget(st, t, def, lv);
     if (!tg) return;
     t.cd = lv.rate;
-    t.aim = Math.atan2(tg.y - t.cy, tg.x - t.cx);
+    t.aim = datan2(tg.y - t.cy, tg.x - t.cx);
     // critical hits come in a fixed, even pattern (no dice), so replays stay exact
     var crit = 1;
     if (lv.crit) { t.nshot = (t.nshot || 0) + 1; if ((t.nshot * 0.6180339887) % 1 < lv.crit) { crit = 3; emit(st, { k: 'crit', x: tg.x, y: tg.y }); } }
@@ -2181,7 +2234,7 @@ button:disabled { cursor: default; }
           for (var j = 0; j < st.enemies.length; j++) {
             var e = st.enemies[j];
             if (e.hp <= 0 || (e.flying && !(st.rules >= 4))) continue;
-            var d = Math.hypot(e.x - s.tx, e.y - s.ty);
+            var d = dhypot(e.x - s.tx, e.y - s.ty);
             if (d <= s.splash + ENEMIES[e.type].r * 0.5) {
               var fall = d < s.splash * 0.4 ? 1 : 0.65;
               if (s.brit) { e.brittleAmt = e.brittleT > 0 ? Math.max(e.brittleAmt || 0, s.brit) : s.brit; e.brittleT = Math.max(e.brittleT, 1.5); }
@@ -2197,7 +2250,7 @@ button:disabled { cursor: default; }
       }
       var tg = enemyById(st, s.target);
       if (tg && tg.hp > 0) { s.lx = tg.x; s.ly = tg.y; }
-      var dx = s.lx - s.x, dy = s.ly - s.y, dist = Math.hypot(dx, dy);
+      var dx = s.lx - s.x, dy = s.ly - s.y, dist = dhypot(dx, dy);
       var step = s.spd * dt;
       if (dist <= step + 0.08) {
         if (tg && tg.hp > 0) {
@@ -2211,7 +2264,7 @@ button:disabled { cursor: default; }
           for (var k = 0; k < st.enemies.length; k++) {
             var en = st.enemies[k];
             if (en.hp <= 0) continue;
-            var dd = Math.hypot(en.x - s.x, en.y - s.y);
+            var dd = dhypot(en.x - s.x, en.y - s.y);
             if (dd < ad && (en.flying ? TOWERS[s.k].air : TOWERS[s.k].ground)) { alt = en; ad = dd; }
           }
           if (alt) { s.target = alt.id; keep.push(s); continue; }
@@ -2300,7 +2353,7 @@ button:disabled { cursor: default; }
           for (var j = 0; j < st.enemies.length; j++) {
             var o = st.enemies[j];
             if (o === e || o.hp <= 0 || o.hp >= o.maxHp) continue;
-            if (Math.hypot(o.x - e.x, o.y - e.y) <= def.healR) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * def.heal); healed++; }
+            if (dhypot(o.x - e.x, o.y - e.y) <= def.healR) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * def.heal); healed++; }
           }
           if (healed) emit(st, { k: 'heal', x: e.x, y: e.y, r: def.healR });
         }
@@ -2363,7 +2416,7 @@ button:disabled { cursor: default; }
   }
 
   // in the adventure bosses grow more slowly than the rest, so a chapter boss is a big fight, not a wall
-  function bossSoft(st, def, scale) { return st.chain != null && def.boss && st.hpMul > 1 ? scale / Math.pow(st.hpMul, 1 - TUNE.boss) : scale; }
+  function bossSoft(st, def, scale) { return st.chain != null && def.boss && st.hpMul > 1 ? scale / dpow(st.hpMul, 1 - TUNE.boss) : scale; }
 
   // wave preview: summary of groups for wave n
   function wavePreview(st, n) {
@@ -2504,9 +2557,9 @@ button:disabled { cursor: default; }
     if (p.kind === 'w') return weeklyGame(p.week, p.rules);
     return dailyGame(p.day, p.rules);
   }
-  // Re-simulates the shared run. Returns { ok, score, claimed, day|week, rule }; ok means the moves really reach the claimed score.
-  function verifyShare(code, maxSteps) {
-    var p = parseShare(code); if (!p) return { ok: false, err: 'code' };
+  // Plays a share code's moves again from the fresh starting state. Returns { p, st } or null.
+  function replayShare(code, maxSteps) {
+    var p = parseShare(code); if (!p) return null;
     var st = gameFor(p), limit = maxSteps || 60 * 60 * 90, i = 0;
     st.tick = 0;
     while (!st.result && st.tick < limit) {
@@ -2514,9 +2567,17 @@ button:disabled { cursor: default; }
       if (i >= p.moves.length && !st.enemies.length && !st.queue.length) break; // no more moves and nothing on the board
       step(st, DT); st.events.length = 0;
     }
-    var score = runScore(st);
+    return { p: p, st: st, score: runScore(st) };
+  }
+  // Re-simulates the shared run. Returns { ok, score, claimed, day|week, rule }; ok means the moves really reach the claimed score.
+  function verifyShare(code, maxSteps) {
+    var r = replayShare(code, maxSteps); if (!r) return { ok: false, err: 'code' };
+    var p = r.p, score = r.score;
     return { ok: score >= p.score, score: score, claimed: p.score, kind: p.kind, rules: p.rules, day: p.day, week: p.week, rule: p.kind === 'w' ? weeklyRule(p.week) : dailyRule(p.day, p.rules) };
   }
+  // A short hash of the whole state, every number to the last bit. Two browsers that replay the same code
+  // must get the same fingerprint.
+  function fingerprint(st) { return hashStr36(serialize(st)) + '.' + serialize(st).length.toString(36); }
 
   // ---------------------------------------------------------------- after a run
   // What went wrong and how close it was, for the result screen.
@@ -2575,6 +2636,7 @@ button:disabled { cursor: default; }
   }
 
   var api = {
+    dpow: dpow, dexp: dexp, dlog: dlog, dhypot: dhypot, datan2: datan2,
     COLS: COLS, ROWS: ROWS, DT: DT, TUNE: TUNE,
     TOWERS: TOWERS, TOWER_ORDER: TOWER_ORDER, ENEMIES: ENEMIES, MAPS: MAPS,
     mapGeo: mapGeo, getMap: getMap, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
@@ -2584,7 +2646,7 @@ button:disabled { cursor: default; }
     towerAt: towerAt, towerById: towerById, serialize: serialize, deserialize: deserialize,
     parseWave: parseWave, endlessWave: endlessWave, hpScale: hpScale,
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
-    shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, applyMove: applyMove, TARGETS: TGT,
+    shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
