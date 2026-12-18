@@ -154,3 +154,6 @@ button:disabled { cursor: default; }
 .dialog textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:inherit;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:8px;resize:vertical;word-break:break-all}
 .dialog textarea:focus-visible,button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
 #btnDaily[disabled]{opacity:.55}
+.combo{color:#ffe7a0;font-weight:700}
+.goals{margin-top:8px;padding:8px 12px;border-radius:12px;background:rgba(255,231,160,.08);border:1px solid rgba(255,231,160,.2);text-align:left}
+.goals p{margin:4px 0;font-size:14px;line-height:1.45}

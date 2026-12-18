@@ -8,24 +8,33 @@
 (function (root) {
   'use strict';
   var KEY = 'lantern-garden:v1', RUN_KEY = 'lantern-garden:v1:run';
-  var SCHEMA = 2;
+  var SCHEMA = 3;
   var APP = 'lantern-garden';
   var BACKUP_FORMAT = 1;
 
   function defaults() {
-    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, sound: false, dmg: true, tutorial: false };
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false };
   }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
   var MIGRATIONS = {
     // v1 (Dec 2026 launch): no schema field. v2 adds today's-challenge records: daily[YYYYMMDD] = { s: score, c: share code }.
-    1: function (d) { if (!d.daily || typeof d.daily !== 'object') d.daily = {}; return d; }
+    1: function (d) { if (!d.daily || typeof d.daily !== 'object') d.daily = {}; return d; },
+    // v3 adds weekly-rule records weekly[YYYYWW] = { s, c }, the combo codex codex[id] = YYYYMMDD first found, and the screen-shake setting.
+    2: function (d) {
+      if (!isObj(d.weekly)) d.weekly = {};
+      if (!isObj(d.codex)) d.codex = {};
+      if (typeof d.shake !== 'boolean') d.shake = true;
+      return d;
+    }
   };
 
   // keep the newest N daily records so the save never grows without limit
   function trimDaily(d, keep) {
     var ks = Object.keys(d.daily || {}).sort();
     while (ks.length > (keep || 120)) delete d.daily[ks.shift()];
+    ks = Object.keys(d.weekly || {}).sort();
+    while (ks.length > 104) delete d.weekly[ks.shift()];
     return d;
   }
 

@@ -43,5 +43,158 @@
    "count": 15
   }
  ],
- "shareScore": 9
+ "shareScore": 9,
+ "weeklyRule202651": {
+  "week": 202651,
+  "map": 4,
+  "towers": [
+   "spark",
+   "mortar",
+   "frost",
+   "needle",
+   "lens",
+   "hive"
+  ],
+  "mod": {
+   "id": "glass",
+   "name": "유리 등불",
+   "desc": "등불 심장 5개, 시작 골드 +250",
+   "mut": {
+    "lives": 5,
+    "gold": 250
+   }
+  },
+  "seed": 1053813134
+ },
+ "weeklyRule204009": {
+  "week": 204009,
+  "map": 3,
+  "towers": [
+   "spark",
+   "mortar",
+   "frost",
+   "needle",
+   "lens",
+   "hive"
+  ],
+  "mod": {
+   "id": "glass",
+   "name": "유리 등불",
+   "desc": "등불 심장 5개, 시작 골드 +250",
+   "mut": {
+    "lives": 5,
+    "gold": 250
+   }
+  },
+  "seed": 1591359979
+ },
+ "combos": [
+  {
+   "id": "steam",
+   "a": "spark",
+   "b": "frost",
+   "fx": {
+    "a": {
+     "chill": 0.2
+    }
+   },
+   "cap": null
+  },
+  {
+   "id": "icenut",
+   "a": "mortar",
+   "b": "frost",
+   "fx": {
+    "a": {
+     "splash": 1.25
+    }
+   },
+   "cap": null
+  },
+  {
+   "id": "focus",
+   "a": "needle",
+   "b": "lens",
+   "fx": {
+    "a": {
+     "range": 0.6
+    },
+    "b": {
+     "range": 0.3
+    }
+   },
+   "cap": null
+  },
+  {
+   "id": "spotter",
+   "a": "mortar",
+   "b": "needle",
+   "fx": {
+    "a": {
+     "dmg": 1.2
+    }
+   },
+   "cap": null
+  },
+  {
+   "id": "icelens",
+   "a": "frost",
+   "b": "lens",
+   "fx": {
+    "b": {
+     "ramp": 1.4
+    }
+   },
+   "cap": null
+  },
+  {
+   "id": "frostpin",
+   "a": "needle",
+   "b": "frost",
+   "fx": {
+    "a": {
+     "brit": 0.15
+    }
+   },
+   "cap": null
+  },
+  {
+   "id": "escort",
+   "a": "spark",
+   "b": "hive",
+   "fx": {
+    "a": {
+     "rate": 1.2
+    }
+   },
+   "cap": null
+  },
+  {
+   "id": "sunhoney",
+   "a": "lens",
+   "b": "hive",
+   "fx": {
+    "b": {
+     "income": 1.3
+    }
+   },
+   "cap": null
+  },
+  {
+   "id": "bonfire",
+   "a": "spark",
+   "b": "spark",
+   "fx": {
+    "a": {
+     "dmg": 1.03
+    },
+    "b": {
+     "dmg": 1.03
+    }
+   },
+   "cap": {
+    "dmg": 1.06
+   }
+  }
+ ]
 }

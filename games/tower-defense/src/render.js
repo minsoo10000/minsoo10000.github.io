@@ -358,7 +358,7 @@
   // ------------------------------------------------------------ renderer
   function create(canvas) {
     var ctx = canvas.getContext('2d');
-    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', fx: [], rings: [], texts: [], shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true };
+    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', fx: [], rings: [], texts: [], shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true, shakeMul: 1, hold: 0, streak: 0, lastKill: -9, white: 0 };
     var R = srand(4242);
     for (var i = 0; i < 16; i++) self.flies.push({ x: R() * LG.COLS, y: R() * LG.ROWS, p: R() * 10, s: 0.2 + R() * 0.3 });
 
@@ -377,7 +377,8 @@
       self.bg = c; self.bgKey = key;
     }
 
-    self.reset = function () { self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; };
+    self.reset = function () { self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
+    function shake(n) { self.shake = Math.max(self.shake, n * self.shakeMul); }
 
     function text(x, y, s, color, size, vy) {
       if (self.texts.length > 70) self.texts.shift();
@@ -399,25 +400,29 @@
           case 'hit':
             var col = e.kind === 'spark' ? '#ffb347' : e.kind === 'needle' ? '#fff7c0' : e.kind === 'beam' ? '#ffe066' : e.kind === 'hive' ? '#ffd84a' : e.kind === 'boom' ? '#ffcf8a' : '#ffffff';
             if (e.kind !== 'boom') burst(e.x, e.y, 3, col, 1.6, 0.045, 0.3);
+            if (e.dmg >= 60 && e.kind !== 'beam') { ring(e.x, e.y, 0.55, '#ffffff', 0.18, 0.09); shake(1.5); sound && sound('crit'); }
             if (self.showDamage && e.dmg >= 1) text(e.x + (Math.random() - 0.5) * 0.3, e.y - 0.3, String(Math.round(e.dmg)), e.dmg >= 60 ? '#ffd27a' : '#ffffff', e.dmg >= 60 ? 0.38 : 0.28);
             break;
           case 'kill':
             burst(e.x, e.y, e.boss ? 40 : 10, '#3a2050', e.boss ? 3.5 : 2.2, e.boss ? 0.12 : 0.07, 0.6);
             burst(e.x, e.y, e.boss ? 16 : 5, EYE[e.type], 2.5, 0.04, 0.5);
             text(e.x, e.y - 0.2, '+' + e.gold, '#ffcf5a', 0.3, -0.7);
-            if (e.boss) { self.shake = Math.max(self.shake, 10); ring(e.x, e.y, 2.5, '#c9a2ff', 0.8, 0.12); }
-            sound && sound(e.boss ? 'bossdie' : 'kill');
+            ring(e.x, e.y, (e.r || 0.25) * 1.6, 'rgba(255,255,255,0.8)', 0.22, 0.05);
+            self.streak = self.time - self.lastKill < 0.6 ? self.streak + 1 : 0; self.lastKill = self.time;
+            if (self.streak >= 4 && self.streak % 4 === 0) text(e.x, e.y - 0.6, self.streak + '연속!', '#ffe7a0', 0.36, -0.9);
+            if (e.boss) { shake(10); ring(e.x, e.y, 2.5, '#c9a2ff', 0.8, 0.12); self.hold = Math.max(self.hold, 0.12); self.white = 0.25; }
+            if (e.boss) { sound && sound('bossdie'); } else { sound && sound('kill', self.streak); }
             break;
           case 'boom':
             ring(e.x, e.y, e.r, '#ffb35a', 0.35, 0.1);
             burst(e.x, e.y, 12, '#c98b4f', 2.5, 0.06, 0.45);
             burst(e.x, e.y, 6, '#ffe2a0', 3, 0.04, 0.3);
-            self.shake = Math.max(self.shake, 2.5);
+            shake(e.n >= 3 ? 4 : 2.5);
             sound && sound('boom');
             break;
           case 'pulse': ring(e.x, e.y, e.r, '#8fd8ff', 0.5, 0.05); burst(e.x, e.y, 5, '#e6f8ff', 1.2, 0.035, 0.5); break;
           case 'leak':
-            self.shake = Math.max(self.shake, e.boss ? 14 : 6); self.flash = 0.35; self.lampHurt = 0.8;
+            shake(e.boss ? 14 : 6); self.flash = 0.35; self.lampHurt = 0.8; if (e.boss) self.hold = Math.max(self.hold, 0.1);
             burst(e.x, e.y - 0.3, 14, '#ff6b6b', 2.5, 0.06, 0.5);
             text(e.x, e.y - 0.8, '-' + e.n, '#ff6b6b', 0.4, -0.6);
             sound && sound('leak');
@@ -429,6 +434,14 @@
           case 'heal': ring(e.x, e.y, e.r, '#8be08b', 0.5, 0.04); break;
           case 'summon': ring(e.x, e.y, 1.0, '#c9a2ff', 0.5, 0.08); burst(e.x, e.y, 10, '#8a3cff', 2, 0.06, 0.5); break;
           case 'fire': sound && sound('fire_' + e.type); break;
+          case 'combo':
+            var cc = LG.COMBO_BY_ID[e.id], ccol = cc ? cc.color : '#ffffff';
+            ring(e.x, e.y, 1.6, ccol, 0.9, 0.1); ring(e.x, e.y, 0.9, '#ffffff', 0.5, 0.06);
+            burst(e.x, e.y, 26, ccol, 3, 0.06, 0.8);
+            text(e.x, e.y - 0.7, cc ? cc.name : '조합!', ccol, 0.42, -0.6);
+            self.hold = Math.max(self.hold, 0.08); shake(3);
+            sound && sound('combo');
+            break;
         }
       }
     };
@@ -486,6 +499,18 @@
         var on = 0.5 + 0.5 * Math.sin(time * 2 + f.p * 3);
         drawGlow(ctx, '#d4ff7a', fx, fy, T * 0.18, on * 0.8);
       });
+      // combo links between neighbouring towers
+      if (st.links && st.links.length) {
+        st.links.forEach(function (l, li) {
+          var a = LG.towerById(st, l[0]), b = LG.towerById(st, l[1]), c = LG.COMBO_BY_ID[l[2]];
+          if (!a || !b || !c) return;
+          var pulse = 0.35 + 0.25 * Math.sin(time * 4 + li);
+          ctx.strokeStyle = hexA(c.color, pulse); ctx.lineWidth = T * 0.07; ctx.lineCap = 'round';
+          ctx.setLineDash([T * 0.08, T * 0.12]); ctx.lineDashOffset = -time * T * 0.5;
+          ctx.beginPath(); ctx.moveTo(a.cx * T, (a.cy + 0.25) * T); ctx.lineTo(b.cx * T, (b.cy + 0.25) * T); ctx.stroke();
+          ctx.setLineDash([]);
+        });
+      }
       ctx.globalCompositeOperation = 'source-over';
 
       // sorted entities: towers + ground enemies + lamp
@@ -598,6 +623,21 @@
       if (self.flash > 0) {
         ctx.fillStyle = 'rgba(255,40,40,' + self.flash * 0.5 + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20);
         self.flash = Math.max(0, self.flash - dt);
+      }
+      if (self.white > 0) {
+        ctx.fillStyle = 'rgba(255,255,255,' + self.white * 0.6 + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20);
+        self.white = Math.max(0, self.white - dt * 1.5);
+      }
+      // boss health bar
+      var boss = null;
+      st.enemies.forEach(function (e) { if (LG.ENEMIES[e.type].boss && (!boss || e.maxHp > boss.maxHp)) boss = e; });
+      if (boss) {
+        var bw = LG.COLS * T * 0.7, bx = (LG.COLS * T - bw) / 2, by = T * 0.22, bh = Math.max(6, T * 0.2);
+        ctx.fillStyle = 'rgba(0,0,0,0.55)'; rrect(ctx, bx - 3, by - 3, bw + 6, bh + 6, bh); ctx.fill();
+        ctx.fillStyle = '#c9a2ff'; rrect(ctx, bx, by, Math.max(bh, bw * boss.hp / boss.maxHp), bh, bh / 2); ctx.fill();
+        ctx.font = '800 ' + Math.round(T * 0.26) + 'px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff';
+        ctx.fillText(LG.ENEMIES[boss.type].name + ' ' + Math.ceil(boss.hp / boss.maxHp * 100) + '%', LG.COLS * T / 2, by + bh + 4);
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     };
