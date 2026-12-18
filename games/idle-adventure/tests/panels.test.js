@@ -8,7 +8,7 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'style.css'), 'utf8');
 let pass = 0, fail = 0;
-function test(name, fn) { try { fn(); pass++; console.log('ok', name); } catch (e) { fail++; console.log('FAIL', name, '\n     ', e.message); } }
+function test(name, fn) { try { fn(); pass++; console.log('ok', name); } catch (e) { fail++; console.log('FAIL', name, '\n     ', e.message, process.env.STK ? e.stack : ''); } }
 function ok(v, m) { if (!v) throw new Error(m || 'not ok'); }
 
 // ---------------------------------------------------------------- a tiny DOM
@@ -223,6 +223,33 @@ test('2.4 cheers: star card, power count, power past the mark, golden monster, r
   while (U._cheer()) U._cheerTick(99);
   // the switch in settings turns them all off
   dd.cheers = false; U._starNews([{ id: 'bori', from: 2, to: 3 }]); ok(!U._cheer(), 'off means off'); dd.cheers = true;
+  closeAllNow();
+});
+test('2.5: big reward card with ×2 once a day, the growing camp, the collection and a sparkling friend', () => {
+  closeAllNow(); const dd = d(); dd.started = true; dd.dbl = 0; U._cheerReset();
+  dd.lastSeen = Date.now() - 5 * 3600e3; U.comeBack(); flush(); $('awayBody').querySelector('[data-act="openChest"]').click(); flush();
+  const big = $('awayGold'); ok(big && $('awayBody').querySelector('.bigGold'), 'the gold is the big number');
+  const g0 = dd.gold, extra = +big.getAttribute('data-count'); const btn = $('awayBody').querySelector('[data-act="awayDbl"]'); ok(btn, '×2 button after hours away');
+  ok($('awayBody').querySelector('[data-act="awayOk"]'), 'and a plain take');
+  btn.click(); flush(); ok(dd.gold - g0 === extra, '×2 adds the same gold again: ' + (dd.gold - g0) + ' vs ' + extra);
+  ok($('awayBig').classList.contains('doubled') && !$('awayBody').querySelector('[data-act="awayDbl"]'), 'shows ×2 and the button is gone');
+  ok(dd.dbl === IA.dayKey(), 'used for today'); closeAllNow();
+  dd.lastSeen = Date.now() - 5 * 3600e3; U.comeBack(); flush(); $('awayBody').querySelector('[data-act="openChest"]').click(); flush();
+  ok(!$('awayBody').querySelector('[data-act="awayDbl"]') && /내일|tomorrow/.test($('awayBody').textContent), 'not twice a day, says tomorrow'); closeAllNow();
+  dd.dbl = 0; dd.lastSeen = Date.now() - 10 * 60e3; U.comeBack(); flush(); $('awayBody').querySelector('[data-act="openChest"]').click(); flush();
+  ok(!$('awayBody').querySelector('[data-act="awayDbl"]') && /30/.test($('awayBody').textContent), 'short trips say 30 minutes'); closeAllNow();
+  // the camp picture
+  U.openSheet('camp'); flush(); const pic = $('sheetBody').querySelector('.campSvg'); ok(pic && $('sheetBody').querySelector('.campPic'), 'camp picture at the top');
+  ok(/Lv/.test($('sheetBody').textContent), 'camp level shown');
+  if (process.env.DUMP_CAMP) { const keep = JSON.stringify([dd.days, dd.camp, dd.returns]); dd.days = 11; dd.camp = Object.assign({}, dd.camp, { fire: 4, lantern: 5, cart: 7, purse: 6, seat: 1, tutor: 1 }); dd.returns = 3; U.openSheet('camp'); flush();
+    fs.writeFileSync(process.env.DUMP_CAMP, serialize($('sheetBody').querySelector('.campSvg')).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); const k = JSON.parse(keep); dd.days = k[0]; dd.camp = k[1]; dd.returns = k[2]; }
+  closeAllNow();
+  // a friend starts to sparkle mid-trip: a cheer card, then it is marked as told
+  dd.shiny = { bori: 1 }; U.G().ev.push({ k: 'trained' }); U._drain(); ok(U._cheer() === 'shiny' && dd.shiny.bori === 2, 'sparkle cheer');
+  while (U._cheer()) U._cheerTick(99);
+  U.openSheet('codex'); flush(); ok($('sheetBody').querySelector('.collect') && $('sheetBody').querySelector('.shinyMark'), 'collection card and the sparkle mark');
+  ok(/✦ 1/.test($('sheetBody').querySelector('.collect').textContent), 'sparkle count');
+  closeAllNow(); U.openSheet('party'); flush(); ok($('sheetBody').querySelector('.collect') && $('sheetBody').querySelector('.pwShiny'), 'party shows the collection and the sparkling portrait');
   closeAllNow();
 });
 test('a new companion panel keeps its sheet look and a ✕ (it used to lose them)', () => {

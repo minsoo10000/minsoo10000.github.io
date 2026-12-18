@@ -131,7 +131,7 @@
     var g = me.g || {}, w = g.w, a = g.a, c = g.c;
     if (c) { var o = {}; o[c.k] = c.v; addMods(own, o); }
     var gf = giftOf(d, id); if (gf) addMods(own, giftMods(gf));
-    var st = starOf(d, id), aw = awakeOf(d, id), k = growth(lv) * starMul(st) * bondMul(d, id) * awakeMul(aw), gm = globalMul(d);
+    var st = starOf(d, id), aw = awakeOf(d, id), k = growth(lv) * starMul(st) * bondMul(d, id) * awakeMul(aw) * shinyMul(d, id), gm = globalMul(d);
     var hp = 60 * R.hp * k + (a ? a.v * R.hp : 0);
     hp *= (1 + (own.hpPct || 0) + (pm.allPct || 0) + (h.role === 'tank' ? (pm.tankHp || 0) : 0)) * gm;
     var atk = 10 * R.atk * k + (w ? w.v * R.atk : 0) + (c ? c.v2 * R.atk : 0);
@@ -139,7 +139,7 @@
     var ranged = h.role === 'ranger' || h.role === 'mage';
     var regen = Math.min(0.05, (pp.regen || 0) + (pm.regenAll || 0) - (pp.regen ? pp.regen / 2 : 0));
     return {
-      id: id, lv: lv, st: st, aw: aw, gift: gf, sr: sigRank(st), sig: h.sig.k, role: h.role, ranged: ranged, fit: d.fit ? d.fit[id] || null : null,
+      id: id, lv: lv, st: st, aw: aw, gift: gf, shiny: shinyOf(d, id), sr: sigRank(st), sig: h.sig.k, role: h.role, ranged: ranged, fit: d.fit ? d.fit[id] || null : null,
       hp: Math.max(1, Math.round(sat(hp))), atk: Math.max(1, sat(atk)), def: sat(R.def + 0.25 * (lv - 1) + (a ? a.v2 : 0)),
       spd: R.spd / (1 + (own.haste || 0) + (pm.haste || 0)),
       crit: clamp(0.05 + (own.crit || 0) + (pm.crit || 0), 0, 0.9), cmul: 2 + (own.cmul || 0),
@@ -555,6 +555,7 @@
       d.heroes[h.id] = { lv: joinLevel(d), st: st, g: { w: null, a: null, c: null } };
       if (st > (d.topStar | 0)) { d.topStar = st; logTop(d, st, h.id); }
       d.order.push(h.id); out.push(h.id);
+      if (rng(hash('shiny-join', h.id, Math.floor(+d.created || 0), d.best | 0))() < SHINY_JOIN) setShiny(d, h.id);
       if (d.party.length < seats(d)) d.party.push(h.id);
     });
     return out;
@@ -655,9 +656,69 @@
     var each = Math.min(n, 200);
     for (var i = 0; i < each; i++) { var id = p.length && rnd() < 0.7 ? p[Math.floor(rnd() * p.length)] : ids[Math.floor(rnd() * ids.length)]; got[id] = (got[id] || 0) + 1; }
     var rest = n - each; if (rest > 0) { var per = Math.floor(rest / ids.length); ids.forEach(function (id, j) { var v = per + (j < rest - per * ids.length ? 1 : 0); if (v) got[id] = (got[id] || 0) + v; }); }
-    Object.keys(got).forEach(function (id) { addCopies(d, id, got[id]); out.push({ id: id, n: got[id] }); });
+    Object.keys(got).forEach(function (id) { var before = Math.floor(+d.copyN || 0); addCopies(d, id, got[id]); out.push({ id: id, n: got[id] }); rollShiny(d, id, got[id], before); });
     return out;
   }
+  // ---------------------------------------------------------------- sparkle companions and the collection (2.5)
+  // A companion can turn up sparkling: 5% when it joins, then 1.5% for each memory copy of it that drops.
+  // Sparkle is for good (going home keeps it), shows on the scene and in every portrait, and adds ×1.15 power.
+  // 1 = new (not told yet), 2 = told. Each roll has its own dice, so nothing else in the run changes.
+  var SHINY_JOIN = 0.05, SHINY_COPY = 0.015, SHINY_X = 1.15;
+  function shinyOf(d, id) { return !!(d.shiny && d.shiny[id]); }
+  function shinyMul(d, id) { return shinyOf(d, id) ? SHINY_X : 1; }
+  function setShiny(d, id) { if (!HERO[id] || shinyOf(d, id)) return false; if (!d.shiny) d.shiny = {}; d.shiny[id] = 1; return true; }
+  function rollShiny(d, id, n, seed) {
+    if (shinyOf(d, id) || !d.heroes[id]) return false;
+    var r = rng(hash('shiny', id, seed)), k = Math.min(60, n | 0);
+    for (var i = 0; i < k; i++) if (r() < SHINY_COPY) return setShiny(d, id);
+    return false;
+  }
+  function shinyNew(d) { return Object.keys(d.shiny || {}).filter(function (id) { return d.shiny[id] === 1 && HERO[id]; }); }
+  function shinyTold(d, id) { if (d.shiny && d.shiny[id]) d.shiny[id] = 2; }
+  function collection(d) {
+    var have = ownedCount(d), sh = Object.keys(d.shiny || {}).filter(function (id) { return HERO[id] && d.heroes[id]; }).length;
+    return { have: have, all: D.HEROES.length, shiny: sh };
+  }
+
+  // ---------------------------------------------------------------- the camp picture grows (2.5)
+  // One more day with the company each calendar day the game is opened; the camp picture grows with those days,
+  // with the camp upgrades and with the companions met. Nothing here ends: past what is drawn, the camp level keeps counting.
+  function markDay(d, now) {
+    var k = dayKey(new Date(now || nowMs()));
+    if ((d.lastDay | 0) === k) return false;
+    d.lastDay = k; d.days = sat((d.days | 0) + 1); return true;
+  }
+  function campLevel(d) { var s = 1; for (var k in (d.camp || {})) s += Math.max(0, d.camp[k] | 0); return sat(s + Math.floor((d.days | 0) / 3)); }
+  function campLook(d) {
+    var c = d.camp || {}, days = d.days | 0;
+    return {
+      lv: campLevel(d), days: days,
+      flowers: Math.min(14, days), trees: Math.min(5, Math.floor(days / 3)), treeH: 1 + Math.min(1.2, Math.log(1 + days) / 4),
+      tents: Math.min(5, 1 + Math.floor(ownedCount(d) / 4)), fire: Math.min(6, c.fire | 0), lanterns: Math.min(8, c.lantern | 0),
+      cart: c.cart | 0, crates: Math.min(4, Math.floor((c.cart | 0) / 3)), purse: Math.min(5, Math.ceil((c.purse | 0) / 3)),
+      flags: Math.min(5, d.returns | 0), sign: !!(c.tutor), bench: !!(c.seat), luck: (c.luck | 0) > 0
+    };
+  }
+  // what the picture adds next, so the player knows what coming back tomorrow does
+  function campNext(d) {
+    var L = campLook(d);
+    if (L.flowers < 14) return { k: 'flower', n: L.flowers + 1 };
+    if (L.trees < 5) return { k: 'tree', n: (L.trees + 1) * 3 - L.days };
+    return { k: 'lv', n: 3 - L.days % 3 };
+  }
+
+  // ---------------------------------------------------------------- coming back: once a day the chest can be taken twice (2.5)
+  // Free, no ad: the gold and memory copies of one trip away count twice, once per calendar day, after 30 minutes away.
+  var DOUBLE_MIN = 1800;
+  function canDouble(d, s, now) { return !!s && s.secs >= DOUBLE_MIN && (s.gold > 0 || (s.copies || []).length > 0) && (d.dbl | 0) !== dayKey(new Date(now || nowMs())); }
+  function doubleAway(d, s, now) {
+    if (!canDouble(d, s, now)) return null;
+    d.dbl = dayKey(new Date(now || nowMs()));
+    d.gold = sat(d.gold + Math.max(0, s.gold)); var cn = 0;
+    (s.copies || []).forEach(function (x) { if (d.heroes[x.id]) { addCopies(d, x.id, x.n); cn += x.n; } });
+    return { gold: Math.max(0, s.gold), copies: cn };
+  }
+
   function canAwaken(d, id) { return !!(d.heroes[id] && HERO[id]) && copiesOf(d, id) >= awakeCost(awakeOf(d, id)); }
   function awaken(d, id) {
     if (!canAwaken(d, id)) return 0;
@@ -926,6 +987,8 @@
     bondNeed: bondNeed, bondLevel: bondLevel, bondMul: bondMul, addBond: addBond, outfitsOpen: outfitsOpen, setFit: setFit, nightsOpen: nightsOpen, isNight: isNight,
     copiesOf: copiesOf, awakeOf: awakeOf, awakeMul: awakeMul, awakeCost: awakeCost, giftOf: giftOf, talentMul: talentMul, giftMods: giftMods, giftValue: giftValue, addCopies: addCopies, dropCopies: dropCopies,
     canAwaken: canAwaken, awaken: awaken, skillQuality: skillQuality, synthOdds: synthOdds, tierChance: tierChance, canSynth: canSynth, synthesize: synthesize, keepGift: keepGift, homeCopies: homeCopies, SYNTH_N: SYNTH_N,
+    SHINY_JOIN: SHINY_JOIN, SHINY_COPY: SHINY_COPY, SHINY_X: SHINY_X, shinyOf: shinyOf, shinyMul: shinyMul, setShiny: setShiny, rollShiny: rollShiny, shinyNew: shinyNew, shinyTold: shinyTold, collection: collection,
+    markDay: markDay, campLevel: campLevel, campLook: campLook, campNext: campNext, DOUBLE_MIN: DOUBLE_MIN, canDouble: canDouble, doubleAway: doubleAway,
     session: session, step: step, boost: boost, refresh: refresh, startDaily: startDaily, leaveDaily: leaveDaily, setFloor: setFloor, away: away
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

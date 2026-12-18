@@ -76,7 +76,7 @@ if (!IDLE) {
     day.forEach(hh => {
       const at = 1.7e12 + (dd * 24 + hh) * 3600e3;
       if (at <= now) return;
-      simNow = at; IA.away(d, at); now = at; manage(d); if (report((at - 1.7e12) / 1000)) manage(d);
+      simNow = at; IA.markDay(d, at); IA.away(d, at); now = at; manage(d); if (report((at - 1.7e12) / 1000)) manage(d);
       const G = IA.session(d); G.quiet = true; IA.step(G, 300); manage(d); now += 300e3; simNow = now; d.lastSeen = now; report((now - 1.7e12) / 1000);
     });
   }
@@ -88,4 +88,5 @@ if (has('--fit')) { const pts = fit.filter(p => p[0] >= 5).map(p => [p[0], p[1] 
 console.log('best floor', d.best, L.floorName(Math.max(1, d.best)) + ' | trips home ' + homes + ' star ' + d.star, '| companions', Object.keys(d.heroes).length, '| gold', Math.round(d.gold), '| embers', d.embers, '| camp', JSON.stringify(d.camp));
 console.log('party', d.party.map(id => L.nm(IA.HERO[id]) + ' ' + d.heroes[id].lv).join(', '), '| kills', d.kills, '| wipes', d.wipes, '| bag', d.inv.length, '| best rarity', d.rare);
 console.log('synthesis: copies got', Math.round(d.copyN), '| melts', synths, '| best talent tier', d.bestGift, '| awakening', d.order.map(id => IA.awakeOf(d, id)).join(','));
+console.log('2.5: sparkling', Object.keys(d.shiny || {}).length + '/' + Object.keys(d.heroes).length, Object.keys(d.shiny || {}).join(','), '| days', d.days | 0, '| camp level', IA.campLevel(d));
 console.log('tokens', d.rk.map((k, i) => L.nm(D.REGIONS[i]) + ':' + Math.floor(k / 10)).join(' '));

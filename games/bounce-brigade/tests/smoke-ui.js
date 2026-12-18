@@ -110,6 +110,13 @@ console.log('stage 1:', E.resTitle.textContent, '|', E.resBadge.innerHTML.replac
 E.btnAgain.click(); const s2 = U.state();
 if (s2.stageNo !== 2 || s2.balls !== end1.balls || JSON.stringify(s2.counts) !== JSON.stringify(end1.counts) || s2.hearts !== Math.min(end1.maxHearts, end1.hearts + 1)) fail('stage 2 did not carry hearts, balls and picks');
 console.log('stage 2 carries: hearts', s2.hearts + '/' + s2.maxHearts, 'balls', s2.balls, 'picks', s2.ups.join(',') || '-');
+// the surprise present: it shows over the board, one tap takes it for candy, then the next one waits another 30 seconds
+{ const c0 = U.data().candy | 0; U.gift.show(); if (!U.gift.state().on || E.gift.classList.contains('hidden')) fail('surprise gift did not show');
+  E.gift.click(); const got = (U.data().candy | 0) - c0;
+  if (got < 3 || U.gift.state().on || !E.gift.classList.contains('hidden') || U.gift.state().t !== 0) fail('surprise gift not taken: ' + got);
+  if (U.gift.take()) fail('a gift cannot be taken twice');
+  console.log('surprise gift: +' + got + ' candy, toast:', E.toast ? E.toast.textContent : '');
+  if (!BE.slotsOf(U.state()) || BE.slotsOf(U.state()).length !== 7) fail('the tall wall should have seven floor slots'); }
 U.aim(90); flush();
 if (U.startFree()) fail('started something else while a journey stage waits');
 E.btnMenu.click(); console.log('title button mid stage:', E.playLabel.textContent);

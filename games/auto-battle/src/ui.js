@@ -159,7 +159,7 @@
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
     closeO('pause'); closeO('result'); closeO('offer'); $('adWrap').classList.add('hidden'); holdUntil = 0; $('evoMoment').classList.remove('on');
-    $('praise').classList.remove('on'); $('multi').classList.remove('on'); killN = 0; killT = -99; praiseAt = {}; recordBase();
+    $('praise').classList.remove('on'); $('multi').classList.remove('on'); killN = 0; killT = -99; praiseAt = {}; recordBase(); bestSetup(); pendTier = 0; fit();
     GA.setPlaying(true);
     lastT = 0; if (!looping) { looping = true; raf(loop); }
     saveRun();
@@ -243,6 +243,34 @@
     var b = st.mode === 'free' ? d.best[st.stageNo] : st.mode === 'daily' ? d.daily[String(today())] : null;
     recBase = b && b.score > 0 ? b.score : 0; recShown = !recBase || st.score > recBase;
   }
+  // a thin line under the top bar: how far the record of the last journeys still is, and a short cheer the moment it falls
+  // journey: waves left until a stage never cleared before is cleared; daily: points to today's best. Shown for the whole run or not at all, so the field never moves
+  var bl = null, pendTier = 0, pendLv = 1;
+  function bestSetup() {
+    bl = null;
+    var jr = st.mode === 'free' && !challenge && d.journey && st.stageNo === d.journey.stage;
+    if (jr) { var b0 = d.journey.b0 != null ? d.journey.b0 | 0 : d.journeyBest | 0; if (b0 > 0) { bl = { k: 'j', b0: b0, T: b0 + 1, key: '' }; recShown = true; } }
+    else if (st.mode === 'daily' && recBase > 0) bl = { k: 's' };
+    var el = $('bestLine'); el.classList.toggle('hidden', !bl); el.classList.remove('past'); el.textContent = ''; ui.hud.bl = null; ui.hud.blp = null;
+  }
+  function bestUpdate() {
+    if (!bl) return; var txt, past = false;
+    if (bl.k === 'j') {
+      if (st.stageNo > bl.T || (st.stageNo === bl.T && st.won)) { past = true; txt = t('best.past', { a: EKL.stageShort(bl.b0) }); }
+      else {
+        var key = st.stageNo + '/' + st.waveClear;
+        if (bl.key !== key) { bl.key = key; var r = st.waves - st.waveClear; for (var s2 = st.stageNo + 1; s2 <= bl.T; s2++) r += EK.stageInfo(s2).waves; bl.r = r; }
+        txt = t('best.toNew', { a: EKL.stageShort(bl.b0), b: num(bl.r) });
+      }
+    } else { past = st.score > recBase; txt = past ? t('best.scorePast') : t('best.score', { a: num(recBase - st.score) }); }
+    var el = $('bestLine'); setT(el, 'bl', txt); if (ui.hud.blp !== past) { ui.hud.blp = past; el.classList.toggle('past', past); }
+  }
+  // the fire grew a colour step: say so once the level-up choice is closed, so the banner is not hidden under the cards
+  function tierName(tier) { var nmT = t('tier.c' + (tier <= 0 ? 0 : (tier - 1) % 7 + 1)), r = tier <= 0 ? 0 : Math.floor((tier - 1) / 7); return r ? nmT + t('tier.round', { a: num(r + 1) }) : nmT; }
+  function tierBanner() {
+    if (!pendTier || offerOpen || st.phase === 'offer' || st.over) return; var tr = pendTier; pendTier = 0;
+    banner(esc(t('tier.up')) + '<small>' + esc(t('tier.sub', { a: tierName(tr), b: num(pendLv) })) + '</small>', 1800);
+  }
   function checkRecord() {
     if (recShown || st.over || st.score <= recBase) return; recShown = true;
     if (!d.praise) return; EKA.record(); praise(t('praise.record'), t(st.mode === 'daily' ? 'praise.recordDaily' : 'praise.recordStage'), 'record');
@@ -260,7 +288,7 @@
         case 'die': killN = st.t - killT <= 30 ? killN + 1 : 1; killT = st.t; EKA.kill(killN); if (killN >= 3) showMulti(killN); break;
         case 'perfect': EKA.perfect(); praise(t('praise.perfect'), t('praise.perfectSub'), 'perfect'); break;
         case 'coin': EKA.coin(); break;
-        case 'lvl': EKA.lvl(); break;
+        case 'lvl': EKA.lvl(); if (EKR.fireTier(e.lv) > EKR.fireTier(e.lv - 1)) { pendTier = EKR.fireTier(e.lv); pendLv = e.lv; } break;
         case 'nova': EKA.nova(); break;
         case 'flareWarn': EKA.flare(); break;
         case 'syn': EKA.syn(); var sd = synDef(e.id);
@@ -276,7 +304,8 @@
         case 'chest': toast(t('chest.drop')); break;
         case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
         case 'chill': banner('<small>' + esc(t('chill')) + '</small>', 1200); break;
-        case 'win': EKA.win(); if (st.lowFr < 0.1 && d.praise) banner(esc(t('praise.clutch')) + '<small>' + esc(t('praise.clutchSub')) + '</small>', 2400, 'evo'); break;
+        case 'win': EKA.win(); if (bl && bl.k === 'j' && st.stageNo === bl.T && d.praise) { EKA.record(); praise(t('praise.journey'), t('praise.journeySub'), 'record'); }
+          if (st.lowFr < 0.1 && d.praise) banner(esc(t('praise.clutch')) + '<small>' + esc(t('praise.clutchSub')) + '</small>', 2400, 'evo'); break;
         case 'lose': EKA.lose(); break;
       }
     }
@@ -307,7 +336,7 @@
     setT($('btnAuto'), 'au', t(d.autoFlare ? 'hud.auto.on' : 'hud.auto.off'));
     // while auto is on, a light runs round the button's edge so it is plain at a glance
     if (ui.hud.auOn !== !!d.autoFlare) { ui.hud.auOn = !!d.autoFlare; syncGlow(); $('btnAuto').setAttribute('aria-pressed', String(!!d.autoFlare)); }
-    checkRecord();
+    checkRecord(); bestUpdate(); tierBanner();
     setT($('btnSpeed'), 'sp', (d.speed || 1) + '×');
     if (picksShown !== st.picks.length) { picksShown = st.picks.length; renderSkills(); }
   }
@@ -327,7 +356,7 @@
   function fit() {
     if (!$('play').classList.contains('on')) return;
     var ins = null;
-    try { var pr = $('play').getBoundingClientRect(), hr = $('hudRow').getBoundingClientRect(), sr = $('skillRow').getBoundingClientRect(); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr.top + 2 }; } catch (e) { ins = null; }
+    try { var pr = $('play').getBoundingClientRect(), hr = ($('bestLine').classList.contains('hidden') ? $('hudRow') : $('bestLine')).getBoundingClientRect(), sr = $('skillRow').getBoundingClientRect(); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr.top + 2 }; } catch (e) { ins = null; }
     fitB = $('skillRow').offsetHeight; EKR.resize(ins);
   }
   root.addEventListener && root.addEventListener('resize', fit);
@@ -418,13 +447,26 @@
     if (k === 'G') return { ic: '<b>●</b>', txt: t('rw.G', { a: num(10 * st.depth * st.m.gold) }) };
     return { ic: '<b>♥</b>', txt: t('rw.H') };
   }
+  // the chest's grade: its colour climbs white, green, blue, purple, gold one step at a time and stops; what is inside is the same as before
+  // (the grade only names how good the chest already is: more rewards and an evolution make a better grade)
+  var GRADE_N = 5;
+  function chestGrade(o) {
+    var n = o.rw.length, g = n >= 5 ? 4 : (o.big && n >= 3) ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : 0;
+    if (o.rw.some(function (rw) { return rw.charAt(0) === 'E'; })) g++;
+    return Math.min(GRADE_N - 1, g);
+  }
   function drawChest() {
-    var o = ui.chest, n = o.rw.length;
-    $('chestBox').innerHTML = '<div class="chestHead" style="flex-basis:100%">' + (o.big ? '👑' : '🎁') + '</div>' + o.rw.map(function (rw, i) {
-      if (i >= o.shown) return '<div class="slot' + (calm ? '' : ' spin') + '"><b>?</b></div>';
+    var o = ui.chest, n = o.rw.length, gs = o.step >= o.g;
+    $('chestBox').innerHTML = '<div class="chestHead g' + o.step + (gs ? ' stop' : '') + '" style="flex-basis:100%">' + (o.big ? '👑' : '🎁') + '<span class="grade">' + esc(t('grade.' + o.step)) + '</span></div>' + o.rw.map(function (rw, i) {
+      if (i >= o.shown) return '<div class="slot' + (calm || !gs ? '' : ' spin') + '"><b>?</b></div>';
       var r = rwInfo(rw); return '<div class="slot got' + (r.evo ? ' evo' : '') + '">' + r.ic + '<span>' + esc(r.txt) + '</span></div>';
     }).join('');
     if (o.shown >= n) $('offerSub').textContent = n > 1 ? t('offer.chestSubN', { a: n }) : t('offer.chestSub1');
+  }
+  function climb() {
+    var o = ui.chest; if (!o || !offerOpen || st.offer !== o.offer) return;
+    if (o.step < o.g) { o.step++; EKA.grade(o.step, o.step >= o.g); drawChest(); }
+    chestT = root.setTimeout(o.step < o.g ? climb : revealNext, o.step < o.g ? 220 : 420);
   }
   function revealNext() {
     var o = ui.chest; if (!o || !offerOpen || st.offer !== o.offer || o.shown >= o.rw.length) return;
@@ -434,14 +476,15 @@
   function showChest(o) {
     root.clearTimeout(chestT);
     ui.chest = { offer: o, rw: o.rw, big: o.big, shown: calm ? o.rw.length : 0 };
+    ui.chest.g = chestGrade(ui.chest); ui.chest.step = calm ? ui.chest.g : 0;
     $('offerTitle').textContent = t('offer.chest'); $('offerSub').textContent = t('offer.chestSub');
     drawChest();
-    if (!calm) chestT = root.setTimeout(revealNext, 380); else EKA.chest(o.rw.length - 1, o.rw.length);
+    if (!calm) chestT = root.setTimeout(ui.chest.g > 0 ? climb : revealNext, 380); else EKA.chest(o.rw.length - 1, o.rw.length);
   }
-  function revealAll() { var o = ui.chest; if (!o) return; root.clearTimeout(chestT); if (o.shown < o.rw.length) { o.shown = o.rw.length; EKA.chest(o.shown - 1, o.shown); drawChest(); } }
+  function revealAll() { var o = ui.chest; if (!o) return; root.clearTimeout(chestT); if (o.shown < o.rw.length || o.step < o.g) { o.step = o.g; o.shown = o.rw.length; EKA.chest(o.shown - 1, o.shown); drawChest(); } }
   function takeChest() {
     var o = ui.chest;
-    if (o && o.offer === st.offer && o.shown < o.rw.length) { revealAll(); return; }
+    if (o && o.offer === st.offer && (o.shown < o.rw.length || o.step < o.g)) { revealAll(); return; }
     root.clearTimeout(chestT); ui.chest = null; doPick(0);
   }
   $('chestBox').addEventListener('click', revealAll);
@@ -490,6 +533,7 @@
       if (sum.mode === 'daily' && out.dailyBest) news.push(t('res.dailyBest'));
       if (sum.mode === 'free' && out.newBest && !out.newClear) news.push(t('res.stageBest'));
       if (sum.won && sum.close) news.push(t('res.clutch'));
+      if (sum.won && bl && bl.k === 'j' && sum.stage === bl.T) news.unshift(t('res.journeyRecord', { a: EKL.stageShort(bl.T), b: EKL.stageShort(bl.b0) }));
       if (out.journeyDone) news.push(t('res.journeyDone'));
       else if (out.journeyEnd) news.push(t('res.journeyEnd', { a: (out.journeyReached ? t('res.journeyTo', { a: EKL.stageShort(out.journeyReached) }) : t('res.journeyNone')) + (d.journeyBest > out.journeyReached ? t('res.journeyFar', { a: EKL.stageShort(d.journeyBest) }) : '') }));
       else if (out.journeyNext) news.push(t('res.journeyNext', { a: num(sum.lv), b: stName(out.journeyNext), c: Math.round(100 * EK.TUNE.rest) }));

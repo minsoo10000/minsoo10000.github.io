@@ -141,8 +141,20 @@
     if (H0.hat) hat(g, H0.hat, hair, cloth);
     if (look >= 4) { g.save(); g.translate(0, H0.hat ? -7 : 0); g.fillStyle = '#ffd54a'; g.beginPath(); g.moveTo(-6, -44); g.lineTo(-6, -50); g.lineTo(-3, -47); g.lineTo(0, -52); g.lineTo(3, -47); g.lineTo(6, -50); g.lineTo(6, -44); g.fill(); g.restore(); }
     if (look >= 5) { var rings = Math.min(4, look - 4), pulse = reduce ? 0 : Math.sin(clock * 2) * 1.5; g.lineWidth = 1.4; for (var ri = 0; ri < rings; ri++) { g.strokeStyle = 'rgba(255,225,140,' + (0.55 - ri * 0.1) + ')'; g.beginPath(); g.ellipse(0, -2, 14 + ri * 4 + pulse, 4 + ri, 0, 0, Math.PI * 2); g.stroke(); } }
+    // sparkle companion (2.5): a pale shimmer over the body and four-point glints that twinkle around it
+    if (h.shiny) {
+      var sh = reduce ? 0.6 : 0.45 + 0.35 * Math.sin(clock * 2.4 + x * 0.07);
+      g.globalAlpha = a * 0.22 * sh; roundRect(g, -10, -45, 20, 45, 8, '#fff6c8'); g.globalAlpha = a;
+      var SP = [[-15, -40], [14, -30], [-12, -12], [13, -48]];
+      for (var si = 0; si < SP.length; si++) {
+        var tw = reduce ? 0.8 : Math.max(0, Math.sin(clock * 3.1 + si * 1.7)), r0 = 1.2 + 2.4 * tw;
+        g.globalAlpha = a * (0.35 + 0.65 * tw); glint(g, SP[si][0], SP[si][1], r0, si % 2 ? '#bff4ff' : '#fff2a8');
+      }
+      g.globalAlpha = a;
+    }
     g.restore();
   }
+  function glint(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r * 1.6); g.quadraticCurveTo(x, y, x + r * 1.6, y); g.quadraticCurveTo(x, y, x, y + r * 1.6); g.quadraticCurveTo(x, y, x - r * 1.6, y); g.quadraticCurveTo(x, y, x, y - r * 1.6); g.fill(); }
   // every companion wears their own little hat, so the party reads at a glance
   function hat(g, k, hair, cloth) {
     var t = reduce ? 0 : clock;

@@ -234,6 +234,12 @@
             A.chord(Math.round(Math.log(combo / 50) / Math.LN2)); if (praiseOn()) floatText(GG.W / 2, 40, T('{n}타!', { n: fmt(combo) }), '#ffe14d', 1);
           }
           break;
+        case 'slot': {
+          var si0 = Math.max(0, Math.min(6, Math.floor(e.x / (GG.W / 7))));
+          fx.slotFlash = fx.slotFlash || [0, 0, 0, 0, 0, 0, 0]; fx.slotFlash[si0] = 1;
+          if (e.m >= 2 && fx.texts.length < 24) floatText(Math.max(22, Math.min(GG.W - 22, e.x)), GG.ROWS * GG.CH - 6, '×' + e.m + ' +' + fmt(e.pts), e.m === 3 ? '#ffd54a' : '#8fd8ff', e.m === 3 ? 1 : 0);
+          A.slot(e.m); break;
+        }
         case 'trick': if (praiseOn()) { floatText(Math.max(30, Math.min(GG.W - 30, e.x)), Math.max(24, e.y - 12), T('묘기!'), '#ffe14d', 1); burst(e.x, e.y, '#ffe14d', 10); A.trick(); } break;
         case 'oneclear': if (praiseOn()) { banner(T('한 발 정리!')); fx.wash = Math.max(fx.wash, 0.6); A.trick(); vib(30); } break;
         case 'shield': fx.flash[e.id] = 0.6; A.shield(); break;
@@ -271,6 +277,18 @@
         case 'clear': A.clear(); break;
         case 'volley': peakLeft = Math.max(peakLeft, aliveMonsters()); fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
       }
+    }
+  }
+  // the floor of the tall wall: seven slots, x1 x2 x3. A ball that lands there scores its hits times the slot.
+  var SLOT_COL = { 1: 'rgba(200, 210, 240, ', 2: 'rgba(110, 200, 255, ', 3: 'rgba(255, 210, 70, ' };
+  function drawSlots() {
+    var sl = B.slotsOf(st); if (!sl) return;
+    var top = GG.ROWS * GG.CH, h = GG.H - top, w = GG.W / 7, fl = fx.slotFlash || [];
+    for (var i = 0; i < 7; i++) {
+      var m = sl[i], x = i * w, f = fl[i] || 0, base = SLOT_COL[m];
+      g.fillStyle = base + (m === 1 ? 0.03 : m === 2 ? 0.07 : 0.11) + f * 0.35 + ')'; g.fillRect(x + 1, top + 1, w - 2, h - 1);
+      g.fillStyle = base + (m === 1 ? 0.35 : 0.85) + ')'; g.fillRect(x + 3, GG.H - 3, w - 6, 3);
+      label('×' + m, x + w / 2, GG.H - 6, m === 3 ? 10 : 9, base + (m === 1 ? 0.5 : 0.95) + ')');
     }
   }
   // the next volley, in firing order: special balls first, then the plain ones, on the side away from the launcher
@@ -456,6 +474,7 @@
         for (var s = 8; s < len; s += 12) { ART.circ(g, ax + (bx - ax) * s / len, ay + (by - ay) * s / len, p === 1 ? 2.2 : 1.6); g.fill(); }
       }
     }
+    drawSlots();
     if (st.phase === 'aim' || st.phase === 'pick') {
       var s0 = st.specials[0];
       ART.ball(g, s0 || 'n', lx, ly, GG.R + 1, s0 && st.dense ? B.ballTier(st.bl[s0]) : 0);
@@ -579,6 +598,8 @@
       for (var rq = fx.rings.length - 1; rq >= 0; rq--) { var rg = fx.rings[rq]; rg.r += 1.6; rg.life -= 0.05; if (rg.life <= 0) fx.rings.splice(rq, 1); }
       if (fx.meter && st.phase !== 'fly') { fx.meter.life -= 0.014; if (fx.meter.life <= 0) fx.meter = null; }
       if (fx.hurt > 0) fx.hurt = Math.max(0, fx.hurt - 0.02);
+      if (fx.slotFlash) for (var sf = 0; sf < 7; sf++) if (fx.slotFlash[sf] > 0) fx.slotFlash[sf] = Math.max(0, fx.slotFlash[sf] - 0.05);
+      giftTick();
       if (fx.wash > 0) fx.wash = Math.max(0, fx.wash - 0.03);
       if (fx.sweepY > 0) fx.sweepY = Math.max(0, fx.sweepY - 14);
       if (fx.banner) { fx.banner.life -= 0.016; if (fx.banner.life <= 0) fx.banner = null; }
@@ -586,6 +607,33 @@
     }
     if ($('title').classList.contains('on')) titleArt();
     if (window.requestAnimationFrame) window.requestAnimationFrame(tick);
+  }
+
+  // ---------------------------------------------------------------- surprise present
+  // Every 30 seconds of play a small present floats up over the empty part of the board for 8 seconds. One tap takes it.
+  // It is candy for the shop, outside the run itself, so share codes and replays never see it. Missing one costs nothing.
+  var GIFT_STAY = 8, gift = { t: 0, on: false, life: 0, last: 0 };
+  function hideGift() { gift.on = false; var el = $('gift'); if (el) el.classList.add('hidden'); }
+  function showGift() {
+    var el = $('gift'), c = $('arena'); if (!el || !c) return;
+    gift.on = true; gift.life = GIFT_STAY; gift.t = 0;
+    var fx0 = 0.18 + Math.random() * 0.64, fy0 = 0.42 + Math.random() * 0.2;
+    el.style.left = Math.round(c.offsetLeft + c.offsetWidth * fx0 - 26) + 'px';
+    el.style.top = Math.round(c.offsetTop + c.offsetHeight * fy0 - 26) + 'px';
+    el.classList.remove('hidden'); A.star();
+  }
+  function giftTick() {
+    var now = Date.now(), dt = gift.last ? Math.min(0.25, (now - gift.last) / 1000) : 0; gift.last = now;
+    var live = st && !st.over && !paused && !document.hidden && $('play').classList.contains('on') && st.phase !== 'pick';
+    if (!live) { if (gift.on) hideGift(); return; }
+    if (gift.on) { gift.life -= dt; if (gift.life <= 0) hideGift(); return; }
+    gift.t += dt;
+    if (gift.t >= S.SURPRISE_EVERY) showGift();
+  }
+  function takeGift() {
+    if (!gift.on || !st) return false;
+    hideGift(); var c = S.takeSurprise(d, st.stageNo || 1); save();
+    A.gift(); toast(T('깜짝 선물! 🍬 +{n}', { n: fmt(c) }), 1800); return c;
   }
 
   // ---------------------------------------------------------------- playing
@@ -881,6 +929,7 @@
   on('btnGiveUp', function () { paused = false; quit(); });
   on('btnSpeed', function () { d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings(); });
   on('btnReroll', function () { reroll(); });
+  on('gift', function () { takeGift(); });
   on('btnRetry', function () { if (st && st.stageNo && !st.chain) start(st.key); });
   on('btnRun', function () { if (d.run) resume(); else startFree(); });
   on('btnAgain', function () {
@@ -957,6 +1006,7 @@
 
   window.BBUI = {
     start: start, startFree: startFree, resume: resume, state: function () { return st; }, data: function () { return d; },
-    startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, showPick: showPick, reroll: reroll, quit: quit, finish: finish, tick: tick, show: show
+    startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, showPick: showPick, reroll: reroll, quit: quit, finish: finish, tick: tick, show: show,
+    gift: { show: showGift, take: takeGift, tick: giftTick, state: function () { return gift; } }
   };
 })();

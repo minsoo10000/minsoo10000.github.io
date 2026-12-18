@@ -46,6 +46,8 @@
       "잘 쏜 한 발 칭찬 (묘기!, 한 발 정리!)": "Praise for great shots (Trick shot!, One-shot clear!)",
       "{n}타!": "{n} hits!",
       "묘기!": "Trick shot!",
+      "깜짝 선물! 🍬 +{n}": "Surprise gift! 🍬 +{n}",
+      "깜짝 선물": "Surprise gift",
       "한 발 정리!": "One-shot clear!",
       "신기록! 지난 최고 스테이지 {n}을 넘었어요": "New record! You passed your old best, stage {n}",
       "두목 체력이 {p}% 남았어요. 조금만 더!": "The boss had only {p}% health left. So close!",

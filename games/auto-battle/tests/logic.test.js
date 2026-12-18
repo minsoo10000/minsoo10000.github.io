@@ -519,5 +519,12 @@ test('the game is called 내가 모닥불 / I Am the Campfire everywhere; the sa
   ok(!Object.keys(L.S).some(k => L.S[k].some(v => /모닥불 지킴이|Ember Keeper/.test(v))), 'no old name on screen');
   eq(S.KEY, 'ember-keeper:v1', 'records carry on');
 });
+test('a journey keeps the record it set out to beat (b0), through every stage it clears; old saves without it still load', () => {
+  const d = S.defaults(); d.journeyBest = 7; S.startJourney(d, 'k', 0); eq(d.journey.b0, 7);
+  const st = T.newRun('F3.s1h0.k.-'); runTo(st, s => false); const sum = Object.assign(T.summary(st), { won: true, stage: 1, next: 'x' });
+  S.recordRun(d, sum, {}); ok(d.journey && d.journey.stage === 2, 'journey moved on'); eq(d.journey.b0, 7, 'b0 carried');
+  d.journeyBest = 9; eq(d.journey.b0, 7, 'the line keeps the old record while the journey goes on');
+  const d2 = S.defaults(); d2.journey = { hero: 'k', stage: 2, carry: null, at: 2, camp: {} }; ok(S.journeyNext(d2).stage === 2, 'a journey saved before b0 existed still goes on');
+});
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

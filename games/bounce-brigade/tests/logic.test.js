@@ -430,7 +430,8 @@ test('tall wall (phone check): T / M / L / Z keys use taller bricks, early stage
   const s1 = B.newGame(B.journeyKey(1, B.BASE_POOL)); eq(s1.waves, 1, 'stage 1 is one wall');
   eq(B.newGame(B.journeyKey(6, B.BASE_POOL)).waves > 1, true, 'stage 6 is a full stage');
   eq(B.newGame(B.journeyKey(10, B.BASE_POOL)).waves, B.newGame(B.journeyKeyR(10, B.BASE_POOL)).waves, 'the boss stage is as before');
-  const rowsOf = st => new Set(ms(st).map(e => e.row)).size; ok(rowsOf(s1) <= 3, 'stage 1 starts 3 rows deep: ' + rowsOf(s1));
+  const rowsOf = st => new Set(ms(st).map(e => e.row)).size; ok(rowsOf(s1) <= 5, 'stage 1 starts 5 rows deep: ' + rowsOf(s1));
+  ok(rowsOf(B.newGame(B.journeyKey(2, B.BASE_POOL))) <= 3, 'stage 2 starts 3 rows deep');
   const bot = require('../tools/bot.js'); let most = 0;
   for (let s = 1; s <= 6; s++) { const st = bot.play(B.journeyKey(1, B.BASE_POOL), 'casual', s); eq(st.cause, 'clear'); most = Math.max(most, st.shots); }
   ok(most <= 10, 'stage 1 clears in 10 shots or fewer: ' + most);
@@ -440,6 +441,29 @@ test('tall wall (phone check): T / M / L / Z keys use taller bricks, early stage
   const balls = st.balls; ok(B.input(st, 'X')); eq([st.over, st.cause], [true, 'clear']);
   const nk = B.nextChainKey(st); ok(/^T3\./.test(nk), nk); ok(B.newGame(nk).balls >= balls, 'carried');
   const run = bot.play(B.journeyKey(3, B.BASE_POOL), 'casual', 9); ok(B.verify(B.shareCode(run)).ok, 'a short stage with its end pick verifies');
+});
+test('first board: on stage 1 of the journey every brick breaks in one hit, so any first shot breaks 5 or more', () => {
+  const s1 = B.newGame(B.journeyKey(1, B.BASE_POOL)); ok(ms(s1).every(e => e.hp === 1), 'all one hit');
+  ok(ms(B.newGame(B.journeyKey(2, B.BASE_POOL))).some(e => e.hp > 1), 'stage 2 is back to normal');
+  ok(ms(B.newGame(B.journeyKeyR(1, B.BASE_POOL))).some(e => e.hp > 1), 'old R keys keep their first board');
+  for (const lv of [{}, { balls: 3 }, { power: 5 }]) {
+    let lo = 1e9; for (let k = 0; k <= 180; k++) { const st = B.newGame(B.journeyKey(1, B.BASE_POOL, lv)); B.shoot(st, k); lo = Math.min(lo, st.kills + st.crates); }
+    ok(lo >= 5, 'fewest blocks broken by a first shot (' + JSON.stringify(lv) + '): ' + lo);
+  }
+});
+test('floor slots: seven slots x1 x2 x3 on the tall wall; a landing ball scores its hits times the slot; old keys have none', () => {
+  const st = B.newGame(B.journeyKey(3, B.BASE_POOL)), sl = B.slotsOf(st);
+  eq(sl.length, 7);
+  eq(sl.filter(m => m === 3).length, 1); eq(sl.filter(m => m === 2).length, 2); eq(sl.filter(m => m === 1).length, 4);
+  eq(B.slotsOf(B.newGame(B.journeyKeyR(3, B.BASE_POOL))), null); eq(B.slotsOf(B.newGame(B.dailyKeyV('20261218'))), null);
+  ok(B.slotsOf(B.newGame(B.journeyKey(4, B.BASE_POOL))).join('') !== sl.join(''), 'the pattern turns from stage to stage');
+  let seen = 0, pts = 0, three = 0;
+  for (let k = 20; k <= 160; k += 20) { const s = B.newGame(B.journeyKey(3, B.BASE_POOL)); ok(B.input(s, B.aimCode(k)));
+    while (!B.stepVolley(s)) { for (const e of s.events) if (e.k === 'slot') { seen++; pts += e.pts; if (e.m === 3) three++; ok([1, 2, 3].includes(e.m) && e.pts > 0); } } }
+  ok(seen > 20 && pts > 0, 'landings scored: ' + seen + ', points ' + pts + ', x3 landings ' + three);
+  // score only: hearts, balls and the board are the same as without the slots
+  const a = B.newGame(B.journeyKey(3, B.BASE_POOL)); B.TUNE.slotPts = 0; const b = B.newGame(B.journeyKey(3, B.BASE_POOL)); B.shoot(b, 70); B.TUNE.slotPts = 2; B.shoot(a, 70);
+  eq([a.balls, a.hearts, a.kills, a.ents.length], [b.balls, b.hearts, b.kills, b.ents.length]); ok(a.score > b.score, 'slots add score');
 });
 test('awakening: a ball at level 25 wakes up and the next shot sweeps the board; old wall keys never awaken', () => {
   const st = B.newGame(B.freeKey(31337, B.UP_IDS, 'meadow', {})); st.specials.push('fire'); st.bl.fire = 24;

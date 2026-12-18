@@ -33,6 +33,12 @@ test('every hat and body size draws cleanly', () => {
   HEROES.forEach(h => { if (!h.hat || !(h.size > 0.8 && h.size < 1.3)) throw new Error(h.id + ' look'); [1, 30, 120].forEach(lv => IAR.drawHero(ctx(), { id: h.id, role: h.role, lv }, 54, 98, 1, 1.55)); });
   if (new Set(HEROES.map(h => h.hat)).size !== HEROES.length) throw new Error('hats not unique');
 });
+test('2.5: a sparkling friend draws its shimmer and glints, also with motion reduced', () => {
+  let glints = 0; const g = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'quadraticCurveTo' ? () => { glints++; } : k === 'measureText' ? () => ({ width: 10 }) : (k === 'createLinearGradient' || k === 'createRadialGradient') ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  const h = HEROES[0]; IAR.drawHero(g, { id: h.id, role: h.role, lv: 1 }, 54, 98, 1, 1.55); const plain = glints;
+  IAR.drawHero(g, { id: h.id, role: h.role, lv: 1, shiny: true }, 54, 98, 1, 1.55); if (glints - plain < plain + 16) throw new Error('no glints: ' + (glints - plain) + ' vs ' + plain);
+  IAR.setReduce(true); IAR.drawHero(ctx(), { id: h.id, role: h.role, lv: 1, shiny: true }, 54, 98, 1, 1.55); IAR.setReduce(false);
+});
 for (let g = 0; g < HEROES.length; g += 4) {
   const ids = HEROES.slice(g, g + 4).map(h => h.id);
   test('fight with ' + ids.join(', ') + ': skills, labels and lasting effects draw', () => {
