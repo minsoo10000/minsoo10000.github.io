@@ -80,8 +80,9 @@
       cat: '액션', tag: '내가 모닥불이 되어 몰려오는 적을 막는 자동 전투', tagEn: 'Be the campfire, hold off the night', color: '#ff7a45',
       keys: ['ember-keeper:v1'],
       icon: '<rect width="64" height="64" rx="14" fill="#2a1d1a"/><circle cx="32" cy="36" r="22" fill="#ff7a45" opacity=".16"/>' +
-        '<rect x="18" y="47" width="28" height="5" rx="2.5" fill="#6b4226"/><path d="M32 18c6 8 11 13 11 20a11 11 0 0 1-22 0c0-5 3-8 5-11 1 4 3 5 4 5-1-5 0-10 2-14z" fill="#ff7a45"/>' +
-        '<path d="M32 32c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z" fill="#ffe08a"/><path d="M50 20l4 4-12 12-4-4z" fill="#cfd8e6"/><rect x="38" y="34" width="5" height="5" rx="1" fill="#8a5a2a" transform="rotate(45 40 36)"/>',
+        '<rect x="18" y="47" width="28" height="5" rx="2.5" fill="#6b4226"/><path d="M32 14c7 9 12 15 10 24a10 10 0 0 1-20 0c-1-6 4-11 6-16 1 4 2 6 4 7 0-5-1-10 0-15z" fill="#ff7a45"/>' +
+        '<circle cx="28.5" cy="38" r="1.6" fill="#3a1a0a"/><circle cx="35.5" cy="38" r="1.6" fill="#3a1a0a"/><path d="M29.5 42q2.5 2 5 0" stroke="#3a1a0a" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
+        '<g fill="#ffe08a"><circle cx="12" cy="30" r="4"/><circle cx="52" cy="30" r="4"/></g>',
       best: function (read) {
         var p = read('ember-keeper:v1');
         return p && +p.cleared ? '최고 ' + (+p.cleared) + '단계' : '';

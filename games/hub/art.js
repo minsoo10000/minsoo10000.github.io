@@ -44,14 +44,21 @@
       '<path class="flick" d="M80 56c7 9 12 14 12 21a12 12 0 0 1-24 0c0-6 4-9 6-13 1 4 3 6 5 6-1-5-1-10 1-14z" fill="#ffa53c"/><path class="flick" d="M80 72c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z" fill="#ffe08a"/>' +
       '<g fill="#e7dcf7"><circle cx="34" cy="68" r="7"/><rect x="26" y="76" width="16" height="16" rx="5"/><circle cx="126" cy="68" r="7"/><rect x="118" y="76" width="16" height="16" rx="5"/></g>' +
       face(34, 68, '#2e2340') + face(126, 68, '#2e2340') + '<rect x="131" y="58" width="3" height="24" rx="1.5" fill="#cfd8e6"/>',
+    // 내가 모닥불: the player IS the fire (a face in the flames), lanterns circle it, foes creep in over thorn traps
     ember:
-      '<defs><linearGradient id="hbE" x2="0" y2="1"><stop offset="0" stop-color="#7a3a2a"/><stop offset="1" stop-color="#2f1a16"/></linearGradient></defs>' +
-      '<rect width="160" height="110" fill="url(#hbE)"/>' +
-      '<ellipse cx="80" cy="92" rx="70" ry="14" fill="#4a2a20"/><circle class="glow" cx="80" cy="74" r="32" fill="#ff7a45" opacity=".25"/>' +
-      '<rect x="64" y="84" width="32" height="6" rx="3" fill="#6b4226"/>' +
-      '<path class="flick" d="M80 48c8 10 14 16 14 25a14 14 0 0 1-28 0c0-7 4-11 7-15 1 5 4 7 5 7-1-6 0-12 2-17z" fill="#ff7a45"/><path class="flick" d="M80 68c4 5 6 7 6 11a6 6 0 0 1-12 0c0-4 2-6 6-11z" fill="#ffe08a"/>' +
-      '<g class="bob"><circle cx="118" cy="64" r="8" fill="#ffd9b8"/>' + face(118, 64, '#2f1a16') + '<rect x="110" y="72" width="16" height="18" rx="5" fill="#5ec8ff"/><path d="M132 44l4 3-10 22-4-3z" fill="#e6edf7"/></g>' +
-      '<g><path d="M22 92c0-12 18-12 18 0z" fill="#9be15d"/>' + face(31, 86, '#2f1a16') + '</g><g><path d="M44 98c0-9 14-9 14 0z" fill="#ff8fb1"/>' + face(51, 94, '#2f1a16') + '</g>',
+      '<defs><linearGradient id="hbE" x2="0" y2="1"><stop offset="0" stop-color="#3a2236"/><stop offset="1" stop-color="#1c1418"/></linearGradient>' +
+      '<radialGradient id="hbEg"><stop offset="0" stop-color="#ffb05a" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="160" height="110" fill="url(#hbE)"/>' + stars('#ffe3c0') +
+      '<ellipse cx="80" cy="96" rx="76" ry="12" fill="#3a2418"/><circle class="glow" cx="80" cy="74" r="44" fill="url(#hbEg)"/>' +
+      '<g fill="#a06a40"><rect x="60" y="84" width="40" height="8" rx="4" transform="rotate(-12 80 88)"/><rect x="60" y="84" width="40" height="8" rx="4" transform="rotate(12 80 88)"/></g>' +
+      '<g class="flick"><path d="M80 40c10 13 17 22 14 36a14 14 0 0 1-28 0c-1-9 6-16 9-23 1 6 3 8 5 9 1-7-1-13 0-22z" fill="#ff7a2a"/>' +
+      '<path d="M80 58c6 7 9 12 7 19a7 7 0 0 1-14 0c0-6 4-10 7-19z" fill="#ffc04a"/></g>' +
+      '<circle cx="75.5" cy="74" r="2" fill="#3a1a0a"/><circle cx="84.5" cy="74" r="2" fill="#3a1a0a"/><path d="M77 79q3 2.6 6 0" stroke="#3a1a0a" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+      '<g class="spin"><g fill="#ffe08a"><circle cx="80" cy="44" r="5"/><circle cx="80" cy="104" r="5"/></g><g fill="#fff6d8"><circle cx="80" cy="44" r="2.2"/><circle cx="80" cy="104" r="2.2"/></g></g>' +
+      '<g fill="#bfe6ff" opacity=".9"><path d="M26 98l4-9 4 9zM34 98l4-11 4 11zM42 98l3-7 3 7z"/></g>' +
+      '<g class="bob"><ellipse cx="18" cy="96" rx="11" ry="3" fill="#2a1a12"/><ellipse cx="18" cy="88" rx="10" ry="8" fill="#5fa85a"/>' + face(18, 87, '#1a2a14') + '</g>' +
+      '<g class="wob"><path d="M136 34l-14-6 6 10zM136 34l14-6-6 10z" fill="#4a3d66"/><circle cx="136" cy="35" r="6" fill="#5e4f80"/><circle cx="134" cy="34" r="1.1" fill="#ffe9a8"/><circle cx="138" cy="34" r="1.1" fill="#ffe9a8"/></g>' +
+      '<g class="tw" fill="#ffd27a"><circle cx="70" cy="34" r="1.6"/><circle cx="92" cy="30" r="1.3"/></g>',
     bounce:
       '<defs><linearGradient id="hbB" x2="0" y2="1"><stop offset="0" stop-color="#7fd3ff"/><stop offset="1" stop-color="#2f7fc2"/></linearGradient></defs>' +
       '<rect width="160" height="110" fill="url(#hbB)"/>' +
