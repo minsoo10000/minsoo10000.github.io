@@ -97,7 +97,7 @@ for (const [file, p] of pages) {
   }
   if (p.lang !== 'ja' && (kana.test(p.visibleText.replace(/<a [^>]*hreflang="ja"[^>]*>[^<]*<\/a>/g, '')) || kana.test(p.codeStrings)))
     fail(f, `Japanese text left on a ${p.lang} page`);
-  if (/^(?:(?:en|ko|ja|es|pt-br)\/)?index\.html$/.test(f.split(sep).join('/')) && (p.s.match(/href="\/games\/"/g) || []).length < 3) fail(f, 'home page must link to the games hub /games/ (banner, header and footer)');
+  if (/^(?:(?:en|ko|ja|es|pt-br)\/)?index\.html$/.test(f.split(sep).join('/')) && (p.s.match(/href="\/games\/"/g) || []).length < 2) fail(f, 'home page must link to the games hub /games/ (card and footer)');
   if (/민수|minsu|ミンス/i.test(p.s)) fail(f, 'personal name (민수 / Minsu) is on the page');
   if (p.lang === 'ko' && !hangul.test(p.title + p.description)) fail(f, 'Korean page has no Korean title or description');
 }
