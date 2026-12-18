@@ -104,9 +104,9 @@
   // ---------------------------------------------------------------- journey
   // what the next play button starts: { stage, hero, carry } — 1-1 with a fresh keeper when no journey is going
   // camp upgrades are packed at the start of a journey: what you buy on the way is ready for the next one
-  function journeyNext(d, week) { return d.journey ? { stage: d.journey.stage, hero: d.journey.hero, carry: d.journey.carry || null, camp: copy(d.journey.camp), week: d.journey.week | 0 } : { stage: 1, hero: heroOpen(d, d.hero) ? d.hero : 'k', carry: null, camp: packCamp(d), week: week | 0 }; }
+  function journeyNext(d, week) { return d.journey ? { stage: d.journey.stage, hero: d.journey.hero, carry: d.journey.carry || null, camp: copy(d.journey.camp), week: d.journey.week | 0, balance: d.journey.balance === 1 ? 1 : 0 } : { stage: 1, hero: heroOpen(d, d.hero) ? d.hero : 'k', carry: null, camp: packCamp(d), week: week | 0, balance: 1 }; }
   function copy(o) { var c = {}; for (var k in o) c[k] = o[k]; return c; }
-  function startJourney(d, hero, week) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: packCamp(d), week: (week | 0) >= 1 && (week | 0) <= 6 ? week | 0 : 0, b0: d.journeyBest | 0 }; d.journeys++; /* b0: the record this journey set out to beat */ d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
+  function startJourney(d, hero, week) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: packCamp(d), week: (week | 0) >= 1 && (week | 0) <= 6 ? week | 0 : 0, balance: 1, b0: d.journeyBest | 0 }; d.journeys++; /* b0: the record this journey set out to beat */ d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
   function endJourney(d) { if (d.journey) { d.lastJourney = d.journey.stage - 1; d.journeyBest = Math.max(d.journeyBest | 0, d.lastJourney); } d.journey = null; if (d.run && d.run.key.charAt(0) === 'F') d.run = null; }
 
   // ---------------------------------------------------------------- camp
@@ -141,7 +141,7 @@
           var m0 = mastery(d); d.mxp += sum.stage; out.mxp = sum.stage; if (mastery(d) > m0) out.masteryUp = mastery(d);
           if (sum.stage === EK.NSTAGES) { d.journeysDone++; out.journeyDone = true; }
         }
-        if (sum.won && sum.stage < EK.MAXSTAGE) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}), week: d.journey ? d.journey.week | 0 : sum.week | 0, b0: d.journey && d.journey.b0 != null ? d.journey.b0 | 0 : undefined }; out.journeyNext = sum.stage + 1; }
+        if (sum.won && sum.stage < EK.MAXSTAGE) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}), week: d.journey ? d.journey.week | 0 : sum.week | 0, balance: d.journey ? (d.journey.balance === 1 ? 1 : 0) : (sum.balance === 1 ? 1 : 0), b0: d.journey && d.journey.b0 != null ? d.journey.b0 | 0 : undefined }; out.journeyNext = sum.stage + 1; }
         else { d.journey = null; out.journeyEnd = true; out.journeyReached = sum.stage - (sum.won ? 0 : 1); d.lastJourney = out.journeyReached; }
       }
       if (sum.won) {

@@ -14,6 +14,7 @@
   // in seconds, and now and then a summon is a sparkle (shiny) lantern, a look of its own to collect (LG8).
   // 9 = 1-1's last waves are gentler and every adventure stage starts with at least half the lights.
   //     Neither touches today's or this week's run, so those still make (and replay as) LG8 codes.
+  // 10 = first flying shadows arrive in small mixed packs and the 1-5 difficulty step is smoother.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -916,6 +917,18 @@
     else if (hasBoss) tier = groups.some(function (g) { return g.type === 'lord'; }) ? 'boss' : 'mini';
     var mod = n >= 3 && !tier && !gentle ? WMOD_ROLL[Math.floor(rand(r) * WMOD_ROLL.length)] : null;
     if (mod === 'swarm') groups.forEach(function (g) { if (!ENEMIES[g.type].boss) g.count = Math.ceil(g.count * WMOD.swarm.cnt); });
+    // Rules 10: teach the first flying shadow in small groups, not a sudden full pack.
+    // Keep the total count: the rest remain familiar darts (with their ordinary bounty). No random draw is added.
+    if (st.rules >= 10 && !st.endless && !st.daily && !st.week && stageIndex(st.map) === 4) {
+      var flight = [], cap = n <= 3 ? 4 : n <= 6 ? 6 : 8, firstFlight = false;
+      groups.forEach(function (g) {
+        if (g.type !== 'wisp' || g.count <= cap) { flight.push(g); return; }
+        flight.push({ type: 'wisp', count: cap }, { type: 'dart', count: g.count - cap });
+        if (n <= 3) firstFlight = true;
+      });
+      groups = flight;
+      if (firstFlight) mod = null;
+    }
     return { groups: groups, mod: mod, tier: tier };
   }
   function waveMod(st, n) { if (n > totalWaves(st)) return null; var p = wavePlan(st, n); return p.mod ? { id: p.mod, name: WMOD[p.mod].name, desc: WMOD[p.mod].desc } : null; }
@@ -951,6 +964,12 @@
     // rules 2 campaign: +10% HP to balance tower combos (bot win rates stay near rules 1)
     // rules 9: the very first stage (1-1) is gentler in its last waves, so a first-timer clears it
     if (st.rules >= 9 && st.map === 0 && !st.endless && !st.daily && !st.week && k >= 5) mul *= FIRST_EASE;
+    // Ease the first flying-shadow stages, then taper back to normal instead of moving the cliff to 1-6.
+    // Existing saves retain rules 1-9; daily, weekly and endless runs are never retuned.
+    if (st.rules >= 10 && !st.endless && !st.daily && !st.week) {
+      var introAt = stageIndex(st.map);
+      if (introAt >= 4 && introAt <= 6) mul *= [0.82, 0.90, 0.95][introAt - 4];
+    }
     return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1) * (st.rules >= 4 ? (st.endless ? TUNE.r4end : TUNE.r4) * (1 + TUNE.r4g * k) : 1) * (st.rules >= 5 ? (st.endless ? TUNE.r5end : TUNE.r5) : 1);
   }
 

@@ -51,7 +51,7 @@ if (!/시작/.test(E.playMain.textContent) || !/한 번/.test(E.playSub.textCont
 // this week's rule and the season are on the title; a journey started now carries the rule in its stage key
 if (!/이번 주 규칙/.test(E.weekCard.innerHTML) || !/class="season"/.test(E.weekCard.innerHTML)) fail('no weekly rule on the title: ' + E.weekCard.innerHTML);
 E.btnPlay.click();
-if (!/\.w[1-6]$/.test(U.state().key) || U.state().key.slice(-1) !== String(T.weekRule(T.dailyKey ? +(U.state().key, (() => { const x = new Date(); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); })()) : 0).id)) fail('journey key without this week\'s rule: ' + U.state().key);
+if (T.parseKey(U.state().key).balance !== 1 || T.parseKey(U.state().key).week !== T.weekRule(T.dailyKey ? +(U.state().key, (() => { const x = new Date(); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); })()) : 0).id) fail('journey key without this week\'s rule: ' + U.state().key);
 console.log('weekly rule on the title and in the key: ' + U.state().key + ' · ' + E.weekCard.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
 if (E.tut.classList.contains('on')) fail('tutorial blocks the first run');
 if (!E.play.classList.contains('on')) fail('play screen not shown');

@@ -54,7 +54,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const hud = await pg.evaluate(() => { const st = LGUI.G.st, g0 = st.gold; st.gold = 123456789; LGUI.G.dirty = true; return new Promise(res => setTimeout(() => { const kids = [...document.getElementById('hud').children].filter(e => e.offsetParent); const o = { right: Math.max(...kids.map(e => e.getBoundingClientRect().right)), goldH: document.getElementById('hGold').getBoundingClientRect().height, stage: document.getElementById('wpStage').offsetParent ? document.getElementById('wpStage').textContent : '' }; st.gold = g0; LGUI.G.dirty = true; res(o); }, 250)); });
     ok(hud.right <= 390 && hud.goldH < 40 && hud.stage === '1-1', 'phone top bar fits on one line and the stage shows above the hand: ' + JSON.stringify(hud));
   }
-  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 9), 'adventure starts at stage 1-1 with random lanterns');
+  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 10), 'a fresh adventure starts under rules 10 with random lanterns');
   ok(await pg.evaluate(() => GameAds.isPlaying()), 'the game tells the ads module that play is on');
   ok(await pg.$eval('#tip', e => e.classList.contains('on')), 'tutorial tip shows on first play');
   const T = await pg.evaluate(() => LGUI.G.r.T);
@@ -277,12 +277,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await wait(1500);
   ok(await pg.$eval('#endOv', e => e.classList.contains('on')) && (await text(pg, '#eTitle')).includes('지켰'), 'stage cleared dialog');
   const p1 = await pg.evaluate(() => LGUI.prog());
-  ok(p1.bestStage === 0 && p1.run && p1.run.at === 's1-2' && p1.run.chain && p1.run.chain.bag.length > 0, 'progress saved and the run carries on to 1-2');
+  ok(p1.bestStage === 0 && p1.run && p1.run.at === 's1-2' && p1.run.rules === 10 && p1.run.chain && p1.run.chain.bag.length > 0, 'progress saved and the run carries on to 1-2');
   ok((await pg.$eval('#eNext', b => b.className)) === 'big' && (await text(pg, '#eNext')).includes('1-2'), 'big next-stage button');
   ok(/다음 단계는 등불 심장 \d+개로 시작해요/.test(await text(pg, '#eText')), 'the stage-clear screen says how many hearts the next stage starts with');
   ok(await pg.evaluate(() => GameAds.log.length === 1 && GameAds.log[0].kind === 'next' && GameAds.log[0].playing === false), 'the one ad break request comes between stages, not during play');
   await click(pg, '#eNext'); await wait(250);
-  ok(await pg.evaluate(() => LGUI.G.st.map === 's1-2' && LGUI.G.st.chain === 1 && LGUI.G.st.hand.length > 40 && LGUI.G.st.kup && Object.keys(LGUI.G.st.kup).length > 0), 'stage 1-2 starts with every lantern and upgrade carried over, ready in the hand');
+  ok(await pg.evaluate(() => LGUI.G.st.map === 's1-2' && LGUI.G.st.rules === 10 && LGUI.G.st.chain === 1 && LGUI.G.st.hand.length > 40 && LGUI.G.st.kup && Object.keys(LGUI.G.st.kup).length > 0), 'stage 1-2 starts with every lantern and upgrade carried over, ready in the hand');
 
   // lose: light shards, back to 1-1, the shop
   await pg.evaluate(() => { LGUI.G.st.lives = 0; LGUI.G.st.wave = Math.max(3, LGUI.G.st.wave); });
@@ -498,6 +498,38 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await p2.close();
   }
 
+  // Linked screens and browser storage: no mid-adventure version jump after a release.
+  for (const older of [8, 9, 10]) {
+    const a = await page({ width: 390, height: 844, deviceScaleFactor: 1 }, ['en-US']);
+    const b = await page({ width: 390, height: 844, deviceScaleFactor: 1 }, ['en-US']);
+    await a.goto(FILE); await b.goto(FILE);
+    await a.evaluate(version => {
+      const st = LG.createGame('s1-4', { seed: 41, rules: version, chain: { n: 3, gold: 130, lives: 14, bag: [] } });
+      st.adv = 1;
+      const p = LGS.defaults(); p.run = { at: 's1-4', chain: { n: 3, bag: [] }, rules: version === 10 ? 10 : 9 };
+      localStorage.setItem(LGS.KEY, JSON.stringify(p)); localStorage.setItem(LGS.RUN_KEY, LG.serialize(st));
+    }, older);
+    await click(a, '#btnPlay');
+    ok(await a.evaluate(version => LGUI.G.st.rules === version && LGUI.G.st.map === 's1-4', older), 'active saved rules ' + older + ' stay pinned when Continue is pressed');
+    await a.evaluate(() => { LGUI.G.st.result = 'win'; });
+    await a.waitForSelector('#endOv.on #eNext', { visible: true });
+    ok(await a.evaluate(version => JSON.parse(localStorage.getItem(LGS.KEY)).run.rules === version, older), 'stage-clear dialog saves rules ' + older + ' for the next stage');
+    // The second page has never reloaded its in-memory title/progress since the win.
+    await click(b, '#btnPlay');
+    ok(await b.evaluate(version => LGUI.G.st.map === 's1-5' && LGUI.G.st.rules === version, older), 'another open title resumes next stage on rules ' + older);
+    await click(a, '#eNext');
+    ok(await a.evaluate(version => LGUI.G.st.map === 's1-5' && LGUI.G.st.rules === version, older), 'next-stage button keeps rules ' + older);
+    await a.close(); await b.close();
+  }
+  const legacy = await page({ width: 390, height: 844, deviceScaleFactor: 1 }, ['en-US']);
+  await legacy.goto(FILE);
+  await legacy.evaluate(() => {
+    const p = LGS.defaults(); p.run = { at: 's1-5', chain: { n: 4, gold: 99, lives: 9, bag: [] } };
+    localStorage.setItem(LGS.KEY, JSON.stringify(p)); localStorage.removeItem(LGS.RUN_KEY);
+  });
+  await click(legacy, '#btnPlay');
+  ok(await legacy.evaluate(() => LGUI.G.st.map === 's1-5' && LGUI.G.st.rules === 9), 'old between-stage progress without a version continues on rules 9');
+  await legacy.close();
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);

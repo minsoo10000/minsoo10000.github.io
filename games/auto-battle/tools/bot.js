@@ -79,7 +79,7 @@ function bestHero(d) { return 'k'; }
 function journey(seed, campS, opts) {
   let carry = null, no = 1, secs = 0, taps = 0, waves = 0, logMax = 0;
   for (; no <= T.NSTAGES; no++) {
-    const st = play(T.freeKey(seed * 7919 + no * 101, no, 0, (opts && opts.hero) || 'k', camp(campS), opts && opts.week), Object.assign({}, opts || {}, { carry }));
+    const st = play((opts && opts.balance ? T.journeyKey : T.freeKey)(seed * 7919 + no * 101, no, 0, (opts && opts.hero) || 'k', camp(campS), opts && opts.week), Object.assign({}, opts || {}, { carry }));
     secs += st.t / 30; taps += st.taps; waves += Math.max(1, st.wave); logMax = Math.max(logMax, st.log.join(',').length);
     if (!st.won) break; carry = T.summary(st).next;
   }
@@ -96,7 +96,7 @@ function journeys(seed, opts, maxJ) {
     n++; S.startJourney(d, bestHero(d), opts && opts.week);
     while (d.journey) {
       const j = S.journeyNext(d), o = Object.assign({}, opts || {}, { carry: j.carry });
-      const st = play(T.freeKey(seed * 131 + (++stages) * 7919, j.stage, 0, j.hero, j.camp, j.week), o);
+      const st = play((!opts || !opts.legacy ? T.journeyKey : T.freeKey)(seed * 131 + (++stages) * 7919, j.stage, 0, j.hero, j.camp, j.week), o);
       secs += st.t / 30; const out = S.recordRun(d, T.summary(st)); buyAll(S, d);
       if (out.journeyDone && !done) { done = true; if (!after) { S.endJourney(d); out.journeyEnd = true; out.journeyReached = T.NSTAGES; } }
       if (d.journey && d.journey.stage > 200) { out.journeyReached = d.journey.stage - 1; S.endJourney(d); out.journeyEnd = true; }

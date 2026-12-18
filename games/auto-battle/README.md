@@ -63,3 +63,9 @@ npm run sim -- --stage 24 --n 60     # (--hero --camp h3d2 --all --daily 14 --jo
 
 ## 저장
 스키마 4(v3.3에서 진화 도감 `codexE`와 여정의 `week`가 늘었지만, 없으면 기본값으로 채워서 스키마는 그대로). 3에서 오면 야영지·기록·여정은 그대로, 숙련은 이미 지킨 스테이지에서 계산, 열려 있던 스테이지만 새로 시작. 진행 중인 판은 저장된 `rs`(규칙 버전)가 다르면 이어 하지 않고 같은 스테이지를 새로 시작해요(여정은 유지). 알 수 없는 필드는 보존, 깨진 값은 안전하게 되돌림. 백업은 게임 상자 백업과 같은 모양.
+
+## Journey balance recipe b1 (v3.5.2)
+
+New journeys use an explicit `.b1` run-key suffix. Chapter entrances now ramp to the existing chapter-end foe HP and damage instead of an abrupt full-chapter jump. Chapter 1, every chapter boss, rewards, camp prices, skill multipliers and the endless road are unchanged. A journey already in progress keeps its old recipe through every stage; old run keys, saved input logs and EK7 challenge codes retain their original results. The daily challenge is unchanged. No save reset or removal of earned camp progress.
+
+Paired exploratory runs (seeds 1--5, default keeper, no camp, same RNG streams): casual-auto first journey reaches `[11,17,13,8,10]` before and `[12,18,14,10,11]` after; manual-timing bot `[11,16,11,8,9]` before and `[13,18,14,10,12]` after. This is deterministic simulation, not measured human retention. Chapter 2 entry base foe HP falls from 24 to 11.505 (previous chapter ends at 7.67), and damage from 4.2 to 2.2 (previous chapter 1.1), returning to 24/4.2 by 2-8.

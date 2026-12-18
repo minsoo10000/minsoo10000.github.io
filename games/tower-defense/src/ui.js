@@ -6,7 +6,8 @@
   var $ = function (id) { return doc.getElementById(id); };
   var t = I.t, N = function (n) { return I.num(n); };
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
-  var RULES = 9;
+  var RULES = 9;                 // challenge behavior remains the same (LG8 share codes)
+  var ADVENTURE_RULES = 10, LEGACY_ADVENTURE_RULES = 9;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -240,14 +241,20 @@
 
   // ------------------------------------------------------------ the adventure
   function startAdventure() {
+    // The title may have been left open in another tab while a stage was cleared.
+    prog = loadProg();
     var run = savedRun();
     if (run && run.adv) { startGame(run); return; }
-    if (prog.run && prog.run.at != null && LG.getMap(prog.run.at)) { startStage(prog.run.at, prog.run.chain); return; }
+    if (prog.run && prog.run.at != null && LG.getMap(prog.run.at)) { startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); return; }
     startStage(LG.stageAt(0), null);
   }
-  function startStage(id, chain) {
+  function continuationRules(run) {
+    var version = run.rules;
+    return Number.isInteger(version) && version >= 4 && version <= ADVENTURE_RULES ? version : LEGACY_ADVENTURE_RULES;
+  }
+  function startStage(id, chain, rules) {
     var sea = seasonNow();
-    var st = LG.createGame(id, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, rules: RULES, meta: prog.meta, chain: chain || undefined,
+    var st = LG.createGame(id, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, rules: rules == null ? ADVENTURE_RULES : rules, meta: prog.meta, chain: chain || undefined,
       season: sea ? { id: sea.id, key: sea.seasonKey, stat: sea.modifier.stat, mult: sea.modifier.mult } : undefined });
     st.adv = 1;
     startGame(st);
@@ -1333,7 +1340,7 @@
       var newBest = idx > prog.bestStage; prog.bestStage = Math.max(prog.bestStage, idx);
       noteSeason(st);
       var chain = LG.chainCarry(st), next = LG.nextStage(id);
-      prog.run = { at: next, chain: chain };
+      prog.run = { at: next, chain: chain, rules: st.rules };
       saveProg();
       $('eTitle').textContent = t('end.stageWin', { s: stageText(id) });
       $('eStars').innerHTML = [0, 1, 2].map(function (k) { return '<span class="' + (k < s ? '' : 'off') + '" style="animation-delay:' + (0.15 + k * 0.2) + 's">★</span>'; }).join('');
@@ -1398,7 +1405,7 @@
     var st = G.st;
     if (action === 'next') {
       if (st.daily || st.week) { startGame(st.week ? LG.weeklyGame(st.week, RULES) : LG.dailyGame(st.daily, RULES)); if (st.rival) G.st.rival = st.rival; return; }
-      if (st.result === 'win' && prog.run) startStage(prog.run.at, prog.run.chain); else startStage(LG.stageAt(0), null);
+      if (st.result === 'win' && prog.run) startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); else startStage(LG.stageAt(0), null);
     } else if (action === 'retry') {
       if (st.daily || st.week) { var n2 = st.week ? LG.weeklyGame(st.week, RULES) : LG.dailyGame(st.daily, RULES); if (st.rival) n2.rival = st.rival; startGame(n2); return; }
       renderShop(); show('shop');

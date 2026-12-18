@@ -9,3 +9,11 @@
 - 저장: localStorage `lantern-garden:v1`(진행, 안에 `schema` 번호), `lantern-garden:v1:run`(진행 중 판). 키 이름은 바꾸지 않고, 형식 변경은 `src/save.js`의 `MIGRATIONS`로만 합니다. 설정 → 기록 백업에서 파일/글자로 내보내고 가져옵니다.
 - 오늘의 도전: 날짜(기기 기준 달력 날짜)만으로 지도·등불 4종·규칙이 정해져 같은 날에는 모두 같은 판입니다. 플레이 중 행동(틱, 설치/강화/판매/조준/웨이브 호출)을 기록해 `LG1-날짜-점수-행동-체크` 코드를 만들고, 받은 쪽은 같은 판을 처음부터 다시 돌려 점수를 확인합니다(`#v=코드` 링크). 나중에 온라인 순위표를 붙일 때 서버는 이 코드를 같은 방식으로 다시 돌려 검증하면 됩니다.
 - 오늘의 지도(규칙 3, `LG3-d날짜-…` 코드): 오늘의 도전은 날짜로 만든 그날만의 지도(`g20261218` 같은 id)에서 합니다. 길은 3×4 격자 위의 겹치지 않는 경로라서 두 길이 붙어 있지 않고 사이에 늘 설치 칸이 2칸 이상 있습니다. 길 길이, 설치 칸 수, 길 옆 설치 칸 수를 검사해 통과한 지도만 쓰고, `tests/daily-map.test.js`가 2026–2045년 모든 날을 검사합니다. 규칙 3 오늘의 도전은 불씨 싹이 항상 들어 있고 웨이브 10의 어둠군주 대신 덩치 둘이 나옵니다(첫 어둠군주는 웨이브 20). LG1·LG2 코드와 예전에 저장된 판은 원래 지도·규칙 그대로 다시 돌아갑니다.
+
+## Adventure balance rules 10
+
+New adventures introduce the first flying wisps at stage 1-5 in small mixed groups (four in the early waves, at most eight in later waves). The total shadow count stays the same; the remainder are ordinary darts with their existing bounty. This is not extra income or a permanent stat bonus.
+
+Enemy HP uses a short tutorial taper in stages 1-5 / 1-6 / 1-7 (82% / 90% / 95% of the old value), returning to the existing curve at 1-8. Stage 1-1, later campaign stages, random summon odds and all upgrade prices are unchanged. Runs already in progress retain their saved rules across a stage win, the next-stage button and reopening the title. Earlier between-stage saves without a rule marker keep rule 9. Daily and weekly LG8 codes retain their old deterministic results.
+
+Balance evidence used automatic waves and one decision every four game seconds across twelve seeded adventures per policy, through the first eight stages. These are bot checks, not human success-rate estimates. Reproduce with `node tools/balance-intro.js 12`; the default compares rules 9 and 10, and reports the full stage-clear funnel so a cliff moved to the next stage is visible.
