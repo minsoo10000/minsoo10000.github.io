@@ -42,8 +42,10 @@
     opts = opts || {};
     var geo = LG.mapGeo(mapIdx);
     var W = LG.COLS * T, H = LG.ROWS * T;
-    var R = srand(9000 + mapIdx * 77);
-    var tint = ['#173225', '#1a2d2a', '#14302e', '#132a26', '#1c1f2c'][mapIdx] || '#173225';
+    // generated maps ('gYYYYMMDD') get a number from their id and the tint of their theme
+    var mn = typeof mapIdx === 'number' ? mapIdx : LG.hashSeed(String(mapIdx)) % 9973;
+    var R = srand(9000 + mn * 77);
+    var tint = (LG.getMap(mapIdx) || {}).tint || ['#173225', '#1a2d2a', '#14302e', '#132a26', '#1c1f2c'][mapIdx] || '#173225';
     var gr = g.createLinearGradient(0, 0, 0, H);
     gr.addColorStop(0, tint); gr.addColorStop(1, '#0c1a14');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -113,7 +115,7 @@
         g.fillStyle = '#56636e'; g.beginPath();
         g.moveTo(cx - T * 0.26, cy - T * 0.1); g.lineTo(cx - T * 0.02, cy - T * 0.27); g.lineTo(cx + T * 0.12, cy - T * 0.05); g.lineTo(cx - T * 0.12, cy + T * 0.05); g.closePath(); g.fill();
       } else if (d[0] === 'M') {
-        var R2 = srand(d[1] * 31 + d[2] * 7 + mapIdx);
+        var R2 = srand(d[1] * 31 + d[2] * 7 + mn);
         for (var m = 0; m < 3; m++) {
           var mx = cx + (R2() - 0.5) * T * 0.6, my = cy + (R2() - 0.3) * T * 0.5, ms = T * (0.1 + R2() * 0.1);
           var col = R2() < 0.5 ? '#5ef0d0' : '#ff9ad5';
@@ -123,7 +125,7 @@
           g.fillStyle = 'rgba(255,255,255,0.6)'; circ(g, mx - ms * 0.35, my - ms * 0.5, ms * 0.14); g.fill();
         }
       } else if (d[0] === 'F') {
-        var R3 = srand(d[1] * 13 + d[2] * 17 + mapIdx);
+        var R3 = srand(d[1] * 13 + d[2] * 17 + mn);
         for (var f = 0; f < 5; f++) {
           g.fillStyle = ['#ffd6e8', '#fff4a8', '#c8e6ff', '#ffffff'][Math.floor(R3() * 4)];
           circ(g, cx + (R3() - 0.5) * T * 0.8, cy + (R3() - 0.5) * T * 0.8, T * 0.035); g.fill();

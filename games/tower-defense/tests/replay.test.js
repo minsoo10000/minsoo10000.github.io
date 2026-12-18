@@ -177,8 +177,8 @@ test('a broken check or a bad week is rejected', () => {
   assert.strictEqual(LG.verifyShare(weeklyCode.slice(0, -1) + 'z').ok, false);
   assert.strictEqual(LG.parseShare(weeklyCode.replace('w202651', 'w202699')), null);
 });
-test('a new daily run makes an LG2 code', () => {
-  const st = LG.dailyGame(20261218); st.log.push([0, 'c']);
+test('a rules-2 daily run still makes an LG2 code (new runs make LG3, see daily-map tests)', () => {
+  const st = LG.dailyGame(20261218, 2); st.log.push([0, 'c']);
   assert.ok(/^LG2-d20261218-/.test(LG.shareCode(st)));
   assert.ok(/^LG1-20261218-/.test(LG.shareCode(Object.assign(LG.dailyGame(20261218, 1), { log: [[0, 'c']] }))));
 });

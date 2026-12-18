@@ -32,7 +32,7 @@
     <p class="tag">밤마다 그림자 얼룩들이 정원의 등불 심장을 꺼뜨리러 와요.<br>등불을 심고 키워서 아침까지 지켜 주세요.</p>
     <button class="big" id="btnPlay">정원으로</button>
     <button class="ghost" id="btnContinue" style="display:none">이어하기</button>
-    <button class="ghost daily" id="btnDaily">오늘의 도전</button>
+    <button class="ghost daily" id="btnDaily"><canvas id="dailyMap" aria-hidden="true"></canvas><span id="dailyLabel">오늘의 도전</span></button>
     <p class="small" id="dailyInfo" style="margin:-4px 0 0"></p>
     <button class="ghost daily" id="btnWeekly">이번 주 규칙</button>
     <p class="small" id="weeklyInfo" style="margin:-4px 0 0"></p>
@@ -134,7 +134,7 @@
   <div class="overlay" id="verifyOv"><div class="dialog">
     <h2>친구 기록 확인</h2>
     <p class="small" style="margin:0">친구가 보낸 오늘의 도전이나 이번 주 규칙 기록 코드를 붙여 넣으면, 같은 판을 처음부터 다시 돌려서 점수가 진짜인지 확인해요. 확인한 뒤 같은 판으로 도전할 수도 있어요.</p>
-    <textarea id="vText" rows="4" spellcheck="false" placeholder="LG2-..." aria-label="기록 코드"></textarea>
+    <textarea id="vText" rows="4" spellcheck="false" placeholder="LG3-..." aria-label="기록 코드"></textarea>
     <button class="big" id="vCheck">확인하기</button>
     <p class="tag" id="vOut" style="margin:0" aria-live="polite"></p>
     <button class="big" id="vPlay" style="display:none">같은 판으로 도전하기</button>

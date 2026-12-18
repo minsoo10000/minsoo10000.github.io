@@ -34,7 +34,7 @@
         var p = read('lantern-garden:v1'), d = new Date(), day = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
         var opened = !!(p && p.cleared && p.cleared[0]), rec = p && p.daily && p.daily[day];
         return { href: 'tower-defense/index.html' + (opened ? '#daily' : ''),
-          text: '등불 정원 · ' + (opened ? (rec ? '오늘 최고 웨이브 ' + (+rec.s || 0) : '오늘은 모두 같은 판이에요') : '첫 지도를 지키면 열려요') };
+          text: '등불 정원 · ' + (opened ? (rec ? '오늘 최고 웨이브 ' + (+rec.s || 0) : '오늘의 새 지도가 기다려요') : '첫 지도를 지키면 열려요') };
       }
     },
     {

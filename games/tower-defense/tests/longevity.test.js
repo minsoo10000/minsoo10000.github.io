@@ -86,16 +86,19 @@ test('every daily challenge for 15 years has 4 towers including one that hits th
   const start = new Date(2026, 11, 18);
   for (let i = 0; i < 365 * 15; i += 3) {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-    const r = LG.dailyRule(LG.dayKey(d));
-    assert.strictEqual(r.towers.length, 4);
-    assert.ok(r.towers.some(t => LG.TOWERS[t].air && t !== 'hive'));
-    assert.ok(LG.MAPS[r.map]);
+    for (const rules of [2, 3]) {
+      const r = LG.dailyRule(LG.dayKey(d), rules);
+      assert.strictEqual(r.towers.length, 4);
+      assert.ok(r.towers.some(t => LG.TOWERS[t].air && t !== 'hive'));
+      assert.ok(LG.getMap(r.map));
+    }
   }
 });
 test('the daily challenge rules match the frozen snapshot (old share codes depend on it)', () => {
   const snap = JSON.parse(fx('rules-snapshot.json'));
-  assert.deepStrictEqual(LG.dailyRule(20261218), snap.dailyRule20261218);
-  assert.deepStrictEqual(LG.dailyRule(20400229), snap.dailyRule20400229);
+  // rules 2 (LG1 and LG2 codes) keep the campaign map the snapshot was taken with
+  assert.deepStrictEqual(LG.dailyRule(20261218, 2), snap.dailyRule20261218);
+  assert.deepStrictEqual(LG.dailyRule(20400229, 2), snap.dailyRule20400229);
   assert.deepStrictEqual(LG.endlessWave(0, 7), snap.endless0w7, 'plain endless waves unchanged');
 });
 test('a share code made in Dec 2026 still re-simulates to the same score', () => {

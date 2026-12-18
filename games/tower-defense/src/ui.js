@@ -80,7 +80,7 @@
     LGR.drawEnemy(g, 'moth', w * 0.93, h * 0.25, T, 0.3, { dx: -1, dy: 0.3, wob: 0.3 });
     var run = lsGet(RUN_KEY), st = run && LG.deserialize(run);
     var b = $('btnContinue');
-    if (st && !st.result) { b.style.display = ''; b.textContent = '이어하기 · ' + (st.daily ? '오늘의 도전' : st.week ? '이번 주 규칙' : LG.MAPS[st.map].name + (st.endless ? ' 무한' : '')) + ' 웨이브 ' + st.wave; }
+    if (st && !st.result) { b.style.display = ''; b.textContent = '이어하기 · ' + (st.daily ? '오늘의 도전' : st.week ? '이번 주 규칙' : LG.getMap(st.map).name + (st.endless ? ' 무한' : '')) + ' 웨이브 ' + st.wave; }
     else b.style.display = 'none';
     drawDaily();
     drawWeekly();
@@ -91,10 +91,14 @@
   function drawDaily() {
     var day = LG.dayKey(), r = LG.dailyRule(day), rec = prog.daily[day];
     var b = $('btnDaily'), info = $('dailyInfo');
-    if (!prog.cleared[0]) { b.disabled = true; b.textContent = '오늘의 도전'; info.textContent = '첫 지도를 지키면 열려요'; return; }
+    var cv = $('dailyMap');
+    if (!prog.cleared[0]) { b.disabled = true; $('dailyLabel').textContent = '오늘의 도전'; cv.style.display = 'none'; info.textContent = '첫 지도를 지키면 열려요'; return; }
     b.disabled = false;
-    b.textContent = '오늘의 도전 · ' + dayLabel(day);
-    info.textContent = LG.MAPS[r.map].name + ' · ' + r.mod.name + ' · ' + (rec ? '오늘 최고 웨이브 ' + rec.s : '아직 기록 없음');
+    $('dailyLabel').textContent = '오늘의 도전 · ' + dayLabel(day);
+    // a small look at today's own map (tomorrow's stays a surprise)
+    cv.style.display = '';
+    if (cv.getAttribute('data-map') !== String(r.map)) { cv.setAttribute('data-map', String(r.map)); requestAnimationFrame(function () { LGR.mapThumb(cv, r.map); }); }
+    info.textContent = '오늘의 지도 ' + LG.getMap(r.map).name + ' · ' + r.mod.name + ' · ' + (rec ? '오늘 최고 웨이브 ' + rec.s : '아직 기록 없음');
   }
   function startDaily() {
     var day = LG.dayKey();
@@ -109,7 +113,7 @@
     if (!prog.cleared[0]) { b.disabled = true; b.textContent = '이번 주 규칙'; info.textContent = ''; return; }
     b.disabled = false;
     b.textContent = '이번 주 규칙 · ' + r.mod.name;
-    info.textContent = LG.MAPS[r.map].name + ' · ' + r.mod.desc + ' · ' + (rec ? '이번 주 최고 웨이브 ' + rec.s : '아직 기록 없음');
+    info.textContent = LG.getMap(r.map).name + ' · ' + r.mod.desc + ' · ' + (rec ? '이번 주 최고 웨이브 ' + rec.s : '아직 기록 없음');
   }
   function startWeekly() {
     var wk = LG.weekKey();
@@ -125,8 +129,8 @@
     return { score: sc, best: isNew ? sc : rec.s, isNew: isNew, code: code };
   }
   function runTitle(st) {
-    if (st.week) { var w = LG.weeklyRule(st.week); return '이번 주 규칙 ' + weekLabel(st.week) + '\n' + LG.MAPS[w.map].name + ' · ' + w.mod.name; }
-    var r = LG.dailyRule(st.daily); return '오늘의 도전 ' + dayLabel(st.daily) + '\n' + LG.MAPS[r.map].name + ' · ' + r.mod.name;
+    if (st.week) { var w = LG.weeklyRule(st.week); return '이번 주 규칙 ' + weekLabel(st.week) + '\n' + LG.getMap(w.map).name + ' · ' + w.mod.name; }
+    var r = LG.dailyRule(st.daily, st.rules); return '오늘의 도전 ' + dayLabel(st.daily) + '\n' + LG.getMap(r.map).name + ' · ' + r.mod.name;
   }
   function shareText(st, sc, code) {
     var url = root.location.href.split('#')[0] + '#v=' + code;
@@ -164,7 +168,7 @@
 
   // ------------------------------------------------------------ verify a friend's code
   function verifyCode(text) {
-    var m = /LG[12]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
+    var m = /LG[123]-[0-9a-z._-]+/.exec(String(text || '').replace(/\s+/g, ''));
     var out = $('vOut'), go = $('vPlay');
     go.style.display = 'none'; G.challenge = null;
     if (!m) { out.textContent = '기록 코드를 찾지 못했어요.'; return; }
@@ -172,7 +176,7 @@
     setTimeout(function () {
       var v = LG.verifyShare(m[0]);
       if (v.err) { out.textContent = '코드가 깨졌거나 잘못됐어요.'; return; }
-      var head = (v.kind === 'w' ? weekLabel(v.week) + ' 규칙 · ' + v.rule.mod.name : dayLabel(v.day) + ' 도전 · ' + v.rule.mod.name) + ' · ' + LG.MAPS[v.rule.map].name;
+      var head = (v.kind === 'w' ? weekLabel(v.week) + ' 규칙 · ' + v.rule.mod.name : dayLabel(v.day) + ' 도전 · ' + v.rule.mod.name) + ' · ' + LG.getMap(v.rule.map).name;
       var mine = v.kind === 'w' ? prog.weekly[v.week] : prog.daily[v.day];
       out.innerHTML = head + '<br>' + (v.ok ? '✅ 진짜 기록이에요: <b>웨이브 ' + v.claimed + '</b>' : '❌ 다시 돌려 보니 웨이브 ' + v.score + '까지만 가요 (주장: ' + v.claimed + ')') +
         (mine ? '<br>내 기록: 웨이브 ' + mine.s : '');
@@ -260,10 +264,10 @@
   var G = { st: null, r: null, speed: 1, paused: false, mode: 'wave', sel: null, bType: null, tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false };
 
   function startGame(mapIdx, opts, restored) {
-    var m = LG.MAPS[mapIdx];
+    var m = LG.getMap(mapIdx);
     var st = restored || (opts.week ? LG.weeklyGame(opts.week) : opts.daily ? LG.dailyGame(opts.daily, opts.rules) : LG.createGame(mapIdx, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, endless: !!opts.endless, towers: opts.endless ? unlockedTowers() : m.towers }));
     if (!restored && opts.rival) st.rival = opts.rival;
-    mapIdx = st.map; m = LG.MAPS[mapIdx];
+    mapIdx = st.map; m = LG.getMap(mapIdx);
     G.st = st; G.opts = { endless: st.endless };
     G.speed = 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0; G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1;
     if (!G.r) { G.r = LGR.create($('board')); }
@@ -340,7 +344,7 @@
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i];
       if (e.k === 'wave') {
-        banner('웨이브 ' + e.n, e.boss ? '큰 그림자가 다가와요!' : (G.st.rival && G.st.wave === G.st.rival.s + 1 ? '친구 기록을 넘는 웨이브!' : G.st.daily ? '오늘의 도전' : G.st.week ? '이번 주 규칙' : G.st.endless ? '무한 모드' : LG.MAPS[G.st.map].name));
+        banner('웨이브 ' + e.n, e.boss ? '큰 그림자가 다가와요!' : (G.st.rival && G.st.wave === G.st.rival.s + 1 ? '친구 기록을 넘는 웨이브!' : G.st.daily ? (G.st.wave === 1 && LG.getMap(G.st.map).gen ? '오늘의 지도 · ' + LG.getMap(G.st.map).name : '오늘의 도전') : G.st.week ? '이번 주 규칙' : G.st.endless ? '무한 모드' : LG.MAPS[G.st.map].name));
         sfx(e.boss ? 'boss' : 'wave');
         G.dirty = true;
       } else if (e.k === 'clear') {
@@ -606,7 +610,7 @@
     }
     var miss = LG.COMBOS.filter(function (c) { return !prog.codex[c.id]; });
     if (miss.length) {
-      var h = miss[(LG.dayKey() + st.map) % miss.length];
+      var h = miss[(LG.dayKey() + (typeof st.map === 'number' ? st.map : 7)) % miss.length];
       g.push('조합 도감 ' + (LG.COMBOS.length - miss.length) + '/' + LG.COMBOS.length + ' · 힌트: <b>' + LG.TOWERS[h.a].name + '</b> 옆에 무엇을 두면…?');
     }
     return g.slice(0, 2);
@@ -614,7 +618,7 @@
   function endGame() {
     var st = G.st; if (G.ended) return; G.ended = true;
     lsDel(RUN_KEY);
-    var win = st.result === 'win', i = st.map, m = LG.MAPS[i];
+    var win = st.result === 'win', i = st.map, m = LG.getMap(i);
     var unlockHtml = '', firstClear = false, retryFirst = !win;
     $('eNext').style.display = 'none'; $('eShare').style.display = 'none';
     if (st.daily || st.week) {
