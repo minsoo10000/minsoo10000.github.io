@@ -23,6 +23,7 @@
     <canvas id="titleArt" width="720" height="360" aria-hidden="true"></canvas>
     <h1 class="logo" data-t="통통 원정대">통통 원정대</h1>
     <button class="big play" id="btnPlay"><span id="playLabel" data-t="놀기">놀기</span><small id="playSub"></small></button>
+    <p class="nativeKeys" data-t="Enter로 출발 · Esc로 원정 메뉴"></p>
     <div id="resumeBox" class="small hidden"></div>
     <p id="bestLine" class="trophy"></p>
     <div class="iconRow">
@@ -47,6 +48,7 @@
     </div>
     <div id="arenaWrap"><canvas id="arena" aria-label="원정 판" data-ta="원정 판"></canvas><button id="gift" class="gift hidden" aria-label="깜짝 선물" data-ta="깜짝 선물">🎁</button></div>
     <div class="tools">
+      <span class="nativeControl" id="nativeControl"></span>
       <span class="small" id="hBalls"></span>
       <span class="small" id="hHint"></span>
       <button class="icon" id="btnSpeed">×1</button>
@@ -60,8 +62,16 @@
     <button class="ghost" id="btnReroll" data-t="다시 뽑기">다시 뽑기</button>
   </section>
 
-  <section id="pause" class="overlay">
-    <h2 data-t="쉬는 중">쉬는 중</h2>
+  <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
+    <p class="nativeEyebrow" data-t="원정 메뉴">원정 메뉴</p>
+    <h2 id="pauseHeading" data-t="쉬는 중">쉬는 중</h2>
+    <p class="nativeHelp" data-t="진행은 멈춰 있어요. 설정을 바꿔도 원정은 그대로예요."></p>
+    <div class="nativeSettings">
+      <button class="ghost" id="pauseSound" aria-pressed="false"></button>
+      <button class="ghost" id="pauseMotion" aria-pressed="false"></button>
+      <button class="ghost hidden" id="pauseFull" data-t="전체 화면">전체 화면</button>
+    </div>
+    <p class="nativeKeys" id="nativePauseKeys"></p>
     <p class="small" id="pauseNote"></p>
     <button class="big" id="btnResume" data-t="이어 하기">이어 하기</button>
     <button class="ghost" id="btnHome" data-t="처음 화면으로 (저장됨)">처음 화면으로 (저장됨)</button>

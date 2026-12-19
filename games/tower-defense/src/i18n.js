@@ -15,6 +15,15 @@
   // ---------------------------------------------------------------- UI words
   var S = {
     ko: {
+      "native.checkpoint": "\ub3cc\uc544\uac08 \uc815\uc6d0",
+      "native.party": "\ub4f1\ubd88 {n} \u00b7 \ube5b {l} \u00b7 \uae08\ud654 {g}",
+      "native.intermission": "\uc815\uc6d0\uc0ac\uc758 \uc27c\ud130",
+      "native.fullscreen": "\ud654\uba74 \uac00\ub4dd \uc815\uc6d0 \ubcf4\uae30",
+      "native.window": "\ucc3d \ubaa8\ub4dc\ub85c \ub3cc\uc544\uac00\uae30",
+      "native.fullscreenFail": "\uc774 \ud658\uacbd\uc5d0\uc11c\ub294 \uc804\uccb4 \ud654\uba74\uc744 \uc5f4 \uc218 \uc5c6\uc5b4\uc694.",
+      "native.keys": "Space \ub2e4\uc74c \ubb3c\uacb0 \u00b7 S \uc18c\ud658 \u00b7 U \uac15\ud654 \u00b7 F \ubc30\uc18d \u00b7 Esc \ub2eb\uae30 / \uc26c\uae30",
+      "native.wave": "\ubb3c\uacb0 {n} / {total}",
+
       'title.edition': '달빛 숲을 지키는 등불 수호록',
       'board.label': '등불 정원 전장', 'drag.blocked': '등불을 놓을 수 없는 칸이에요',
       'drag.paths': '{name}: 지상 경로 {a} → {b}',
@@ -136,6 +145,15 @@
       'close': '닫기', 'back': '뒤로', 'locked': '잠김'
     },
     en: {
+      "native.checkpoint": "YOUR WAITING GARDEN",
+      "native.party": "{n} lanterns \u00b7 {l} light \u00b7 {g} gold",
+      "native.intermission": "THE GARDENER\u2019S REST",
+      "native.fullscreen": "Fill screen with the garden",
+      "native.window": "Return to window",
+      "native.fullscreenFail": "Full screen is unavailable in this environment.",
+      "native.keys": "Space next wave \u00b7 S summon \u00b7 U upgrade \u00b7 F speed \u00b7 Esc back / pause",
+      "native.wave": "Wave {n} / {total}",
+
       'title.edition': 'A moonlit defense adventure',
       'board.label': 'Lantern Garden battlefield', 'drag.blocked': 'This tile cannot hold a lantern',
       'drag.paths': '{name}: ground segments {a} → {b}',

@@ -42,6 +42,7 @@
       <p class="tag" data-i18n="title.tag"></p>
     </div>
     <button class="big play" id="btnPlay"><span id="playLabel"></span><small id="playSub"></small></button>
+    <div id="runPreview" class="runPreview" hidden aria-live="off"><span class="runEmblem" aria-hidden="true"><svg><use href="#i-lamp"/></svg></span><div><small data-i18n="native.checkpoint"></small><b id="runPlace"></b><span id="runParty"></span></div></div>
     <div class="titleStats">
       <div class="trophy" id="trophy"><svg aria-hidden="true"><use href="#i-trophy"/></svg><span id="trophyText"></span></div>
       <div class="shardline"><svg aria-hidden="true"><use href="#i-shard"/></svg><span id="shardText"></span></div>
@@ -139,13 +140,14 @@
     <div class="small lgtap" data-i18n="leg.tap"></div>
   </div></div>
 
-  <div class="overlay" id="pauseOv"><div class="dialog">
-    <h2 data-i18n="pause.title"></h2>
+  <div class="overlay" id="pauseOv" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="dialog">
+    <p class="edition" data-i18n="native.intermission"></p><h2 id="pauseTitle" data-i18n="pause.title"></h2><p id="pausePlace" class="pausePlace"></p><div id="pauseSnapshot" class="pauseSnapshot"></div>
     <button class="big" id="pResume" data-i18n="pause.resume"></button>
     <div class="toggle"><span data-i18n="set.sound"></span><button class="sw" id="pSound" data-i18n-aria="set.sound"></button></div>
     <div class="toggle"><span data-i18n="set.dmg"></span><button class="sw" id="pDmg" data-i18n-aria="set.dmg"></button></div>
     <div class="toggle"><span data-i18n="set.shake"></span><button class="sw" id="pShake" data-i18n-aria="set.shake"></button></div>
     <div class="toggle"><span data-i18n="set.auto"></span><button class="sw" id="pAuto" data-i18n-aria="set.auto"></button></div>
+    <button class="ghost" id="pFullscreen" hidden data-i18n="native.fullscreen"></button><p class="desktopKeys" data-i18n="native.keys"></p>
     <button class="ghost" id="pRestart" data-i18n="pause.giveUp"></button>
     <button class="ghost" id="pQuit" data-i18n="pause.quit"></button>
   </div></div>

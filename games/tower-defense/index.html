@@ -767,6 +767,32 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
   #mainPanel .act3 button { width:100%; }
   #bottom .panel { overflow:auto; }
 }
+
+/* Native session shell: a remembered garden, not a list of web destinations. */
+.runPreview { display:flex; gap:12px; align-items:center; padding:11px 16px; border:1px solid #c5d6a45c; border-radius:12px; background:linear-gradient(120deg,#284a43,#172d35); width:min(100%,440px); margin:0 auto; text-align:left; box-shadow:inset 0 1px #ffffff12,0 8px 24px #07141b50; }
+.runPreview[hidden] { display:none; }
+.runPreview > div { display:grid; gap:3px; min-width:0; }
+.runPreview small { color:#bcd6b5; font-size:10px; letter-spacing:.13em; font-weight:800; }
+.runPreview b { color:#ffebbf; font-size:15px; }
+.runPreview div > span { color:#d4e2ce; font-size:12px; overflow-wrap:anywhere; }
+.runEmblem { flex:none; display:grid; place-items:center; width:42px; height:48px; background:#6f844f28; border-radius:9px; }
+.runEmblem svg { width:32px; height:32px; }
+#pauseOv { background:#06141bd9; backdrop-filter:blur(9px); }
+#pauseOv .dialog { border:1px solid #a5b99d; background:linear-gradient(145deg,#2e4a40,#162c34 75%); box-shadow:0 0 0 5px #81946d22,0 24px 70px #030c12b0; text-align:center; }
+#pauseOv .edition { margin:0; color:#e3ca92; letter-spacing:.13em; }
+#pauseOv h2 { margin:0; }
+.pausePlace { margin:0; color:#f3e3b9; font-weight:800; }
+.pauseSnapshot { padding:10px 9px; background:#0d242a; border:1px solid #7a957e60; border-radius:8px; color:#d8e5ce; font-size:13px; }
+.desktopKeys { display:none; margin:0; font-size:11px; line-height:1.5; color:#b8cdbf; }
+#pFullscreen[hidden] { display:none; }
+#app:fullscreen { width:100vw; height:100dvh; max-width:none; background:#0b1c23; margin:0; }
+#title .hero { filter:drop-shadow(0 16px 24px #0005); }
+#title .play { border:1px solid #ffe6ad; box-shadow:0 5px 0 #8d653c,0 13px 25px #080f1c75; }
+#title .play:active { transform:translateY(3px); box-shadow:0 2px 0 #8d653c; }
+@media(hover:hover) and (pointer:fine) { .desktopKeys { display:block; } }
+@media(max-height:700px) { .runPreview { padding:7px 11px; gap:9px; } .runEmblem { width:31px;height:35px; } .runEmblem svg { width:26px;height:26px; } }
+@media(max-height:500px) { #pauseOv .dialog { gap:7px; padding:13px 18px; } #pauseOv .toggle { min-height:36px; } #pauseOv .edition,.desktopKeys { display:none; } }
+@media(prefers-reduced-transparency:reduce) { #pauseOv { backdrop-filter:none; background:#10232b; } }
 </style>
 </head>
 <body>
@@ -800,6 +826,7 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
       <p class="tag" data-i18n="title.tag"></p>
     </div>
     <button class="big play" id="btnPlay"><span id="playLabel"></span><small id="playSub"></small></button>
+    <div id="runPreview" class="runPreview" hidden aria-live="off"><span class="runEmblem" aria-hidden="true"><svg><use href="#i-lamp"/></svg></span><div><small data-i18n="native.checkpoint"></small><b id="runPlace"></b><span id="runParty"></span></div></div>
     <div class="titleStats">
       <div class="trophy" id="trophy"><svg aria-hidden="true"><use href="#i-trophy"/></svg><span id="trophyText"></span></div>
       <div class="shardline"><svg aria-hidden="true"><use href="#i-shard"/></svg><span id="shardText"></span></div>
@@ -897,13 +924,14 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
     <div class="small lgtap" data-i18n="leg.tap"></div>
   </div></div>
 
-  <div class="overlay" id="pauseOv"><div class="dialog">
-    <h2 data-i18n="pause.title"></h2>
+  <div class="overlay" id="pauseOv" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="dialog">
+    <p class="edition" data-i18n="native.intermission"></p><h2 id="pauseTitle" data-i18n="pause.title"></h2><p id="pausePlace" class="pausePlace"></p><div id="pauseSnapshot" class="pauseSnapshot"></div>
     <button class="big" id="pResume" data-i18n="pause.resume"></button>
     <div class="toggle"><span data-i18n="set.sound"></span><button class="sw" id="pSound" data-i18n-aria="set.sound"></button></div>
     <div class="toggle"><span data-i18n="set.dmg"></span><button class="sw" id="pDmg" data-i18n-aria="set.dmg"></button></div>
     <div class="toggle"><span data-i18n="set.shake"></span><button class="sw" id="pShake" data-i18n-aria="set.shake"></button></div>
     <div class="toggle"><span data-i18n="set.auto"></span><button class="sw" id="pAuto" data-i18n-aria="set.auto"></button></div>
+    <button class="ghost" id="pFullscreen" hidden data-i18n="native.fullscreen"></button><p class="desktopKeys" data-i18n="native.keys"></p>
     <button class="ghost" id="pRestart" data-i18n="pause.giveUp"></button>
     <button class="ghost" id="pQuit" data-i18n="pause.quit"></button>
   </div></div>
@@ -3273,6 +3301,15 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
   // ---------------------------------------------------------------- UI words
   var S = {
     ko: {
+      "native.checkpoint": "\ub3cc\uc544\uac08 \uc815\uc6d0",
+      "native.party": "\ub4f1\ubd88 {n} \u00b7 \ube5b {l} \u00b7 \uae08\ud654 {g}",
+      "native.intermission": "\uc815\uc6d0\uc0ac\uc758 \uc27c\ud130",
+      "native.fullscreen": "\ud654\uba74 \uac00\ub4dd \uc815\uc6d0 \ubcf4\uae30",
+      "native.window": "\ucc3d \ubaa8\ub4dc\ub85c \ub3cc\uc544\uac00\uae30",
+      "native.fullscreenFail": "\uc774 \ud658\uacbd\uc5d0\uc11c\ub294 \uc804\uccb4 \ud654\uba74\uc744 \uc5f4 \uc218 \uc5c6\uc5b4\uc694.",
+      "native.keys": "Space \ub2e4\uc74c \ubb3c\uacb0 \u00b7 S \uc18c\ud658 \u00b7 U \uac15\ud654 \u00b7 F \ubc30\uc18d \u00b7 Esc \ub2eb\uae30 / \uc26c\uae30",
+      "native.wave": "\ubb3c\uacb0 {n} / {total}",
+
       'title.edition': '달빛 숲을 지키는 등불 수호록',
       'board.label': '등불 정원 전장', 'drag.blocked': '등불을 놓을 수 없는 칸이에요',
       'drag.paths': '{name}: 지상 경로 {a} → {b}',
@@ -3394,6 +3431,15 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
       'close': '닫기', 'back': '뒤로', 'locked': '잠김'
     },
     en: {
+      "native.checkpoint": "YOUR WAITING GARDEN",
+      "native.party": "{n} lanterns \u00b7 {l} light \u00b7 {g} gold",
+      "native.intermission": "THE GARDENER\u2019S REST",
+      "native.fullscreen": "Fill screen with the garden",
+      "native.window": "Return to window",
+      "native.fullscreenFail": "Full screen is unavailable in this environment.",
+      "native.keys": "Space next wave \u00b7 S summon \u00b7 U upgrade \u00b7 F speed \u00b7 Esc back / pause",
+      "native.wave": "Wave {n} / {total}",
+
       'title.edition': 'A moonlit defense adventure',
       'board.label': 'Lantern Garden battlefield', 'drag.blocked': 'This tile cannot hold a lantern',
       'drag.paths': '{name}: ground segments {a} → {b}',
@@ -3992,6 +4038,32 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
       line(g,[-T*.07,-T*.15,T*.08,0,-T*.07,T*.15],'#e3c996b4',Math.max(.9,T*.04));g.restore();
     }
   }
+  // A baked gouache garden: raised sod islands have lit rims and shaded soil sides.
+  // A separate local art RNG never touches battle/summon RNG or board geometry.
+  function terraces(g, map, geo, T) {
+    var paint = rng(720031 + Number(map || 0) * 113), palettes = [
+      ['#355e45','#678565','#293e32','#9aa77a'], ['#33505d','#63828b','#213640','#9ab3af'],
+      ['#4d6141','#8d9464','#303e2c','#bdba84'], ['#4e5068','#89819a','#303147','#b4a2b4'],
+      ['#365b53','#6f9480','#253e3b','#adc0a2']
+    ], col = palettes[Math.abs(LG.stageIndex(map)) % palettes.length] || palettes[0];
+    for (var y=0;y<LG.ROWS;y++) for(var x=0;x<LG.COLS;x++) {
+      if (!LG.isBuildable(map,x,y)) continue;
+      var cx=(x+.5)*T, cy=(y+.5)*T, inset=.035+paint()*.035, l=cx-T*(.5-inset), r=cx+T*(.5-inset), top=cy-T*.40, bot=cy+T*.38;
+      oval(g,cx+T*.055,bot+T*.10,T*.43,T*.13,'#06151264',.03);
+      poly(g,[l,top+T*.13,l+T*.08,top,r-T*.05,top+T*.015,r,top+T*.10,r-T*.025,bot,l+T*.06,bot+T*.02],col[2]);
+      poly(g,[l,top+T*.10,l+T*.08,top-T*.055,r-T*.05,top-T*.045,r,top+T*.04,r-T*.025,bot-T*.09,l+T*.06,bot-T*.07],col[0]);
+      line(g,[l+T*.04,top+T*.10,l+T*.09,top-T*.025,r-T*.07,top-T*.015],col[1],T*.028);
+      for(var n=0;n<5;n++) {
+        var px=l+T*(.12+paint()*.68),py=top+T*(.07+paint()*.55);
+        oval(g,px,py,T*(.055+paint()*.075),T*.026,n%2?'#c3cda514':'#102f2526',paint()-.5);
+      }
+      // The buildable tile keeps an unobstructed center and four soft placement pebbles.
+      [ [-.26,-.19],[.26,-.19],[-.26,.20],[.26,.20] ].forEach(function(q,i){
+        oval(g,cx+q[0]*T,cy+q[1]*T,T*.025,T*.015,col[3],i*.6);
+      });
+      if(paint()>.66) reed(g,l+T*.08,bot-T*.07,T*.25,col[1],col[3]);
+    }
+  }
   function drawMap(g, map, T, opts) {
     var geo=LG.mapGeo(map), W=LG.COLS*T, H=LG.ROWS*T, R=rng(LG.hashSeed(String(map))^581237);
     var chapter=LG.stageOf(map), col=forest[(chapter ? chapter.chapter-1 : LG.hashSeed(String(map))%5 + 5)%5], thumb=opts && opts.thumb;
@@ -4002,6 +4074,7 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
       var x=R()*W,y=R()*H,z=T*(.11+R()*.83);
       oval(g,x,y,z,z*(.27+R()*.3),i%3===0?'#b1cc8215':'#10262929',R()*3);
     }
+    if(!thumb) terraces(g,map,geo,T);
     for(var j=0;j<LG.ROWS;j++) for(i=0;i<LG.COLS;i++) {
       var c=geo.grid[j][i], xx=(i+.5)*T,yy=(j+.5)*T;
       if(c==='W') {
@@ -5393,6 +5466,11 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
     $('btnPlay').classList.toggle('returning', at != null);
     $('playLabel').textContent = at != null ? t('title.continue') : t('title.start');
     $('playSub').textContent = at != null ? t('title.runAt', { s: stageText(at) }) + (adv ? ' · ' + t('hud.wave') + ' ' + adv.wave : '') : opened() ? '' : t('title.firstTime');
+    $('runPreview').hidden = !adv;
+    if (adv) {
+      $('runPlace').textContent = stageText(adv.map) + ' · ' + t('native.wave', { n: N(adv.wave), total: N(LG.totalWaves(adv)) });
+      $('runParty').textContent = t('native.party', { n: N(adv.towers.length), l: N(adv.lives), g: N(adv.gold) });
+    }
     $('trophyText').textContent = prog.bestStage >= 0 ? t('title.best', { s: stageText(LG.stageAt(prog.bestStage)) }) : t('title.bestNone');
     $('trophy').classList.toggle('none', prog.bestStage < 0);
     $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
@@ -5559,7 +5637,7 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
   function giveUp() {
     var st = G.st; if (!st || st.result) return;
     st.result = 'lose'; st.quit = 1;
-    $('pauseOv').classList.remove('on'); G.paused = false;
+    $('pauseOv').classList.remove('on'); $('game').removeAttribute('inert'); G.paused = false;
     endGame();
   }
 
@@ -5751,6 +5829,7 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
     $('game').inert = false;
     G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
     $('bSpeed').textContent = G.speed + '×';
+    $('game').removeAttribute('inert');
     ['pauseOv', 'endOv', 'pickOv'].forEach(function (o) { $(o).classList.remove('on'); });
     setMode('main');
     show('game');
@@ -6706,9 +6785,15 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
     G.paused = on;
     if (ADS) ADS.setPlaying(!on);
     $('pauseOv').classList.toggle('on', on);
+    $('game').toggleAttribute('inert', on);
     $('pRestart').dataset.arm = ''; $('pRestart').textContent = t('pause.giveUp');
     setSoundIcons();
-    if (on) { saveRun(); SND.suspend(); } else SND.resume();
+    $('pFullscreen').textContent = t(doc.fullscreenElement ? 'native.window' : 'native.fullscreen');
+    if (on) {
+      $('pausePlace').textContent = stageText(G.st.map) + ' · ' + t('native.wave', { n: N(G.st.wave), total: N(LG.totalWaves(G.st)) });
+      $('pauseSnapshot').textContent = t('native.party', { n: N(G.st.towers.length), l: N(G.st.lives), g: N(G.st.gold) });
+      saveRun(); SND.suspend(); $('pResume').focus({ preventScroll: true });
+    } else { SND.resume(); $('bPause').focus({ preventScroll: true }); }
   }
 
   // ------------------------------------------------------------ wire up
@@ -6756,6 +6841,20 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
       b.textContent = t('set.resetDone'); toast(t('set.resetDone'));
     };
     $('bSpeed').onclick = function () { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('bSpeed').textContent = G.speed + '×'; sfx('tap'); };
+    var full = $('pFullscreen');
+    function syncFullscreen() {
+      // Do not ask an embedded host for permission or emit a policy error in older WebKit.
+      full.hidden = root.top !== root || !doc.fullscreenEnabled || !$('app').requestFullscreen;
+      full.textContent = t(doc.fullscreenElement ? 'native.window' : 'native.fullscreen');
+    }
+    full.onclick = function () {
+      var task;
+      try { task = doc.fullscreenElement ? doc.exitFullscreen() : $('app').requestFullscreen(); }
+      catch (e) { toast(t('native.fullscreenFail')); return; }
+      if (task && task.catch) task.catch(function () { toast(t('native.fullscreenFail')); });
+    };
+    doc.addEventListener('fullscreenchange', function () { syncFullscreen(); resize(); });
+    syncFullscreen();
     $('bPause').onclick = function () { pause(true); };
     $('pResume').onclick = function () { pause(false); };
     $('pRestart').onclick = function () {
@@ -6763,7 +6862,7 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
       if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = t('pause.giveUpSure'); return; }
       giveUp();
     };
-    $('pQuit').onclick = function () { saveRun(); G.paused = false; $('pauseOv').classList.remove('on'); show('title'); };
+    $('pQuit').onclick = function () { saveRun(); G.paused = false; $('pauseOv').classList.remove('on'); $('game').removeAttribute('inert'); show('title'); };
     $('eNext').onclick = function () { sfx('tap'); afterEnd('next'); };
     $('eRetry').onclick = function () { sfx('tap'); afterEnd('retry'); };
     $('eMaps').onclick = function () { afterEnd('title'); };
@@ -6858,12 +6957,31 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });
     root.addEventListener('pagehide', saveRun);
     doc.addEventListener('keydown', function (e) {
-      if (!onScreen('game') || !G.st) return;
-      if ($('endOv').classList.contains('on')) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !onScreen('game') || !G.st) return;
+      if (doc.querySelector('.overlay.on')) {
+        if (e.key === 'Tab' && $('pauseOv').classList.contains('on')) {
+          var focusable = Array.prototype.filter.call($('pauseOv').querySelectorAll('button'), function (b) { var style = root.getComputedStyle(b); return !b.hidden && !b.disabled && style.visibility === 'visible' && b.getClientRects().length; });
+          if (focusable.length) {
+            var current = focusable.indexOf(doc.activeElement), next = current < 0 ? (e.shiftKey ? focusable.length - 1 : 0) : (current + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
+            e.preventDefault(); focusable[next].focus();
+          }
+        }
+        if ((e.key === 'Escape' || e.key === 'p') && $('pauseOv').classList.contains('on')) { e.preventDefault(); pause(false); }
+        return;
+      }
+      if (e.defaultPrevented) return;
+      var target = e.target, tag = target && target.tagName;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tag))) return;
+      if (G.paused || G.st.result) return;
+      if (e.key === 'p' || e.key === 'Escape') {
+        e.preventDefault();
+        if (G.mode !== 'main' && e.key === 'Escape') setMode('main'); else pause(true);
+        return;
+      }
+      if (/^(BUTTON|A)$/.test(tag)) return;
       if (e.key === ' ') { e.preventDefault(); $('callBtn').click(); }
       else if (e.key === 's') doSummon();
       else if (e.key === 'u') $('bKup').click();
-      else if (e.key === 'p' || e.key === 'Escape') { if (G.mode !== 'main' && e.key === 'Escape') setMode('main'); else pause(!G.paused); }
       else if (e.key === 'f') $('bSpeed').click();
     });
     if (/\/tower-defense\/?/.test(root.location.pathname) || root.location.search.indexOf('hub=1') >= 0) $('hubLink').style.display = '';

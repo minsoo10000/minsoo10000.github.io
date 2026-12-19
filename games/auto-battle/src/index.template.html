@@ -64,6 +64,7 @@
     <h1 class="logo" data-i18n="title">내가 모닥불</h1>
     <p class="tag" data-i18n="tag">내가 모닥불, 싸움은 불꽃이 알아서</p>
     <button class="play" id="btnPlay"><span id="playMain">시작</span><small id="playSub"></small></button>
+    <p class="nativeKeys" data-i18n="native.start"></p>
     <div class="weekCard" id="weekCard" aria-live="polite"></div>
     <div class="icons">
       <button class="rico" id="btnCamp"><span>⛺</span><em data-i18n="ic.camp">야영지</em><i id="campDot" class="dot hidden"></i></button>
@@ -108,6 +109,7 @@
       <div id="bossBar" class="boss hidden"><span id="bossName"></span><div><i id="bossHp"></i></div></div>
     </div>
     <div class="bottom">
+      <p class="nativeControl" id="nativeControl"></p>
       <div id="skillRow" class="skillRow"></div>
       <div class="ctrl">
         <button id="btnLog" class="flare log"><i id="logFill"></i><span data-i18n="hud.log">장작</span></button>
@@ -132,9 +134,17 @@
     <div id="buildBox" class="small hidden"></div>
   </section>
 
-  <section id="pause" class="overlay">
-    <h2 data-i18n="pause.title">잠깐 쉬어요</h2>
+  <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
+    <p class="nativeEyebrow" data-i18n="native.menu"></p>
+    <h2 id="pauseHeading" data-i18n="pause.title">잠깐 쉬어요</h2>
     <p class="small" data-i18n="pause.sub"></p>
+    <p class="nativeHelp" data-i18n="native.saved"></p>
+    <div class="nativeSettings">
+      <button class="ghost" id="pauseSound" aria-pressed="false"></button>
+      <button class="ghost" id="pauseNums" aria-pressed="false"></button>
+      <button class="ghost hidden" id="pauseFull" data-i18n="native.full"></button>
+    </div>
+    <p class="nativeKeys" id="nativePauseKeys"></p>
     <div id="pauseBuild" class="small"></div>
     <button class="big" id="btnResume" data-i18n="pause.resume">계속</button>
     <button class="ghost" id="btnHome" data-i18n="pause.home">처음 화면으로</button>

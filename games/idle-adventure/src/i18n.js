@@ -77,9 +77,18 @@
       'app.title': '모닥불 원정대',
       'title.tag': '모닥불 곁의 작은 원정대가 알아서 모험해요',
       'title.go': '출발!',
+      'title.lobby': '원정대 타이틀 보기',
+      'title.continue': '원정 계속하기',
+      'title.resumeLine': '{stage} · {region} · 출전 동료 {party}명',
+      'title.nextFloor': '원정 복귀 · {stage} · {region}',
+      'away.continuePlain': '그대로 받고 원정 계속하기',
       'title.hub': '게임 상자로',
       'menu.party': '동료', 'menu.bag': '가방', 'menu.map': '지도', 'menu.camp': '캠프', 'menu.home': '귀환', 'menu.codex': '도감',
       'aria.settings': '설정', 'aria.close': '닫기', 'aria.ember': '반짝이는 불씨',
+      'hud.label': '원정대 상태', 'hud.power': '현재 전투력', 'hud.floor': '현재 {n}단계', 'hud.local': '구간 {s}',
+      'hud.expedition': '원정 {r} · {n}/100', 'hud.finale': '최종 보스',
+      'hud.starway': '별길 {n}층', 'hud.repeat': '반복 전투', 'hud.push': '새 단계 도전', 'hud.boss': '보스 스테이지', 'hud.best': '최고 통과 {n}단계', 'hud.daily': '일일 전투',
+      'hud.tinyUp': '+1% 미만', 'hud.tinyDown': '-1% 미만', 'hud.grow': '최근 훈련', 'hud.gear': '장비 변경', 'hud.home': '귀환 직후', 'hud.recent': '{what}: {a} → {b} ({x})',
       'chip.daily': '오늘의 던전 {i}/5', 'chip.autoOn': '자동 진행', 'chip.autoOff': '자동 꺼짐',
       'menu.forge': '합성 공방', 'forge.open': '합성 공방', 'forge.openN': '추억 조각 {n}개', 'forge.intro': '보스를 이기거나, 쉬다 오거나, 귀환하면 동료의 추억 조각이 모여요. 같은 동료 조각은 각성에, 아무 조각 3개는 재능 합성에 써요.',
       'forge.target': '재능을 받을 동료', 'forge.now': '{name}의 지금 재능: {gift}', 'forge.noneYet': '{name}은 아직 재능이 없어요. 처음 나온 재능은 바로 붙어요.',
@@ -261,9 +270,18 @@
       'map.wall': '♛ Bosses are walls. If one stops you, head home to pass it', 'map.night': 'Night', 'map.season': 'Seasonal guests',
       'title.tag': 'A tiny band of friends who adventure on their own',
       'title.go': "Let's go!",
+      'title.lobby': 'View expedition title',
+      'title.continue': 'Continue expedition',
+      'title.resumeLine': '{stage} · {region} · {party} in party',
+      'title.nextFloor': 'Back to the expedition · {stage} · {region}',
+      'away.continuePlain': 'Collect as-is and continue',
       'title.hub': 'Game box',
       'menu.party': 'Party', 'menu.bag': 'Bag', 'menu.map': 'Map', 'menu.camp': 'Camp', 'menu.home': 'Home', 'menu.codex': 'Book',
       'aria.settings': 'Settings', 'aria.close': 'Close', 'aria.ember': 'Sparkling ember',
+      'hud.label': 'Expedition status', 'hud.power': 'Party power', 'hud.floor': 'Stage {n}', 'hud.local': 'Path {s}',
+      'hud.expedition': 'Expedition {r} · {n}/100', 'hud.finale': 'Final boss',
+      'hud.starway': 'Starway {n}', 'hud.repeat': 'Farming', 'hud.push': 'Pushing', 'hud.boss': 'Boss floor', 'hud.best': 'Best clear: {n}', 'hud.daily': 'Daily battle',
+      'hud.tinyUp': 'less than +1%', 'hud.tinyDown': 'less than -1%', 'hud.grow': 'Training', 'hud.gear': 'Gear change', 'hud.home': 'Return reset', 'hud.recent': '{what}: {a} → {b} ({x})',
       'chip.daily': 'Daily {i}/5',
       'chip.autoOn': 'Auto on', 'chip.autoOff': 'Auto off',
       'menu.forge': 'Forge', 'forge.open': 'Forge', 'forge.openN': '{n} memory copies', 'forge.intro': 'Beating bosses, time away and trips home bring memory copies of your friends. Copies of one friend awaken them; any three copies melt into a talent.',
@@ -441,6 +459,21 @@
     }
     return (neg ? '-' : '') + s;
   }
+  // Combat-only compact notation. Units advance only at their real threshold.
+  function combatFmt(value) {
+    var abs = Math.abs(+value); if (!isFinite(abs) || abs === 0) return '0';
+    var neg = value < 0 ? '-' : '', units = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+    var i = 0, unit = 1;
+    while (i < units.length && abs >= unit * 1000) { i++; unit *= 1000; }
+    if (i === units.length) {
+      var sciParts = abs.toExponential().split('e+');
+      return neg + (Math.floor(+sciParts[0] * 10) / 10) + 'e' + sciParts[1];
+    }
+    if (!i) return neg + Math.floor(abs);
+    var scaled = abs / unit, precision = scaled >= 100 ? 1 : scaled >= 10 ? 10 : 100;
+    var raw = Math.floor(abs / (unit / precision));
+    return neg + (Math.min(raw, 1000 * precision - 1) / precision) + units[i];
+  }
   function dur(secs) {
     secs = Math.max(0, Math.round(+secs || 0));
     var d = Math.floor(secs / 86400), h = Math.floor(secs % 86400 / 3600), m = Math.floor(secs % 3600 / 60), s = secs % 60, out = [];
@@ -507,7 +540,7 @@
   }
   function quirk(h) { return cur === 'en' ? h.quirkEn : h.quirk; }
 
-  var api = { KEY: KEY, LANGS: LANGS, STR: STR, detect: detect, lang: lang, setLang: setLang, t: t, josa: josa, nm: nm, desc: desc, pd: pd, fmt: fmt, dur: dur,
+  var api = { KEY: KEY, LANGS: LANGS, STR: STR, detect: detect, lang: lang, setLang: setLang, t: t, josa: josa, nm: nm, desc: desc, pd: pd, fmt: fmt, combatFmt: combatFmt, dur: dur,
     floorName: floorName, itemName: itemName, itemLine: itemLine, meetText: meetText, campDesc: campDesc, milestoneText: milestoneText,
     synDesc: synDesc, synAll: synAll, synCond: synCond, skillName: skillName, sigName: sigName, sigDesc: sigDesc, rankMark: rankMark, quirk: quirk };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

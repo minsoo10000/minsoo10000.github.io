@@ -312,3 +312,21 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
   .verdict { padding: 6px; }
   .verdict .crest { width: 38px; height: 38px; }
 }
+
+/* Camp-side command centre: settings stay within the paused expedition. */
+.nativeEyebrow { margin:0; font-size:11px; font-weight:800; letter-spacing:.14em; color:var(--acc); text-transform:uppercase; }
+.nativeHelp { max-width:380px; margin:0; font-size:13px; color:var(--mut); text-align:center; line-height:1.55; }
+.nativeSettings { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; max-width:400px; }
+.nativeSettings button { min-width:120px; min-height:46px; }
+.nativeSettings button[aria-pressed="true"] { border-color:var(--acc); background:rgba(255,180,107,.12); }
+.nativeKeys { text-align:center; color:var(--mut); margin:0; font-size:11px; line-height:1.5; }
+.nativeControl { color:var(--mut); font-size:11px; text-align:center; margin:0 0 3px; }
+#pause { background:radial-gradient(ellipse at 50% 10%,#4a3224,#131a20 75%); justify-content:safe center; }
+#pause h2 { margin:5px 0; font-size:clamp(26px,7vw,38px); }
+#pause .big { width:min(100%,360px); border-radius:12px; }
+@media(hover:none) { #title>.nativeKeys { display:none; } }
+@media(max-height:480px) { #pause{gap:6px;padding-top:8px;padding-bottom:8px} #pause h2{font-size:24px;margin:0} #pause .big{padding:10px 22px} #pause .nativeHelp{display:none} .nativeControl{display:none} }
+
+#play[inert] { pointer-events:none; }
+#pause > button { min-height:44px; flex-shrink:0; align-self:center; }
+#pause .nativeSettings, #pause .nativeHelp { align-self:center; flex-shrink:0; }

@@ -5,6 +5,19 @@
   'use strict';
   var KEY = 'gamebox:lang';
   var EN = {
+    "원정 메뉴": "Expedition menu",
+    "소리 켜짐": "Sound on",
+    "소리 꺼짐": "Sound off",
+    "효과 켜짐": "Effects on",
+    "효과 줄임": "Calm effects",
+    "전체 화면": "Full screen",
+    "전체 화면 닫기": "Leave full screen",
+    "전체 화면을 열 수 없어요": "Full screen is unavailable",
+    "방향키로 조준 · Enter로 발사 · Esc로 메뉴": "Arrows aim \u00b7 Enter fires \u00b7 Esc opens menu",
+    "손가락을 끌어 조준하고 놓으면 발사해요": "Drag to aim and release to fire",
+    "Enter로 출발 · Esc로 원정 메뉴": "Enter to depart \u00b7 Esc for the expedition menu",
+    "진행은 멈춰 있어요. 설정을 바꿔도 원정은 그대로예요.": "The expedition is paused. Change settings without leaving your run.",
+
       '이번 한 발: {hits}명중 · {kills}처치 · {dmg}피해': 'Last shot: {hits} hits · {kills} defeats · {dmg} damage',
       '바닥에 가까운 몬스터부터 노려요': 'Aim at the monsters nearest the bottom first',
       "등급 {n}에 열려요: {what}": "Opens at rank {n}: {what}",

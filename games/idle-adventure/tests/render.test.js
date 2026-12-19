@@ -39,6 +39,90 @@ test('moonlit title renders in both motion modes and reuses its still layer', ()
     if (stills !== 1) throw Error('title background painted ' + stills + ' times');
   } finally { doc.createElement = create; IAR.setReduce(false); }
 });
+test('painted battle art has regional and night layers, with no new canvases every frame', () => {
+  const original = doc.createElement, paint = win.IALandscape.paint, marks = [];
+  let made = 0;
+  doc.createElement = t => { if (t === 'canvas') made++; return original(t); };
+  win.IALandscape.paint = (g, reg, night, h) => { marks.push(reg.id + ':' + night + ':' + h); paint(g, reg, night, h); };
+  try {
+    const d = IAS.migrate(null), cv = canvas(); d.best = d.runBest = 1001;
+    const G = IA.session(d);
+    cv.clientWidth = 320; cv.clientHeight = 420; IAR.init(cv); IAR.setReduce(true);
+    win.IAD.ORDER.forEach((k, i) => {
+      IA.setFloor(G, i * 10 + 1); IAR.frame(G, 0); IAR.frame(G, .04); IAR.frame(G, .04);
+    });
+    IA.setFloor(G,1001); IAR.frame(G,.04); IAR.frame(G,.04);
+    d.returns = 2; IA.setFloor(G,1); IAR.frame(G,.04); IAR.frame(G,.04);
+    const art = marks.filter(x => x.endsWith(':0'));
+    for (const id of win.IAD.ORDER.concat('path')) if (!art.includes(id + ':false:0')) throw Error('missing region ' + id + ': ' + art);
+    if (!art.includes('dew:true:0')) throw Error('night did not draw its own layer');
+    if (made !== marks.length || new Set(marks).size !== marks.length) throw Error('battle repaints a still layer per frame');
+  } finally { doc.createElement = original; win.IALandscape.paint = paint; IAR.init(canvas()); IAR.setReduce(false); }
+});
+test('fractional DPR rounds both static layers before comparing their real backing sizes', () => {
+  const create = doc.createElement, oldDpr = win.devicePixelRatio;
+  const cv = canvas(), d = IAS.migrate(null); d.best = d.runBest = 74;
+  let count = 0;
+  doc.createElement = t => {
+    if (t !== 'canvas') return create(t);
+    const mock = canvas(); let w = 0, h = 0;
+    Object.defineProperties(mock, {
+      width: { get: () => w, set: x => { w = Math.trunc(x); } },
+      height: { get: () => h, set: x => { h = Math.trunc(x); } }
+    });
+    count++; return mock;
+  };
+  try {
+    cv.clientWidth = 312; cv.clientHeight = 413;
+    for (const dpr of [1.1,1.33]) {
+      win.devicePixelRatio=dpr; IAR.init(cv);
+      const G=IA.session(d); IA.setFloor(G,71);
+      const pre=count; IAR.frame(G,0);
+      if (count-pre !== 2) throw Error('expected one landscape and one tall band per scale');
+      for (let i=0;i<55;i++) IAR.frame(G,.014);
+      if (count-pre !== 2) throw Error('fractional DPR ' + dpr + ' repainted cached scenery');
+    }
+  } finally { win.devicePixelRatio=oldDpr; doc.createElement=create; IAR.init(canvas()); }
+});
+test('combat float groups use real sums, safe lanes, separate meanings and short real-time dwell', () => {
+  const d = IAS.migrate(null), mage = HEROES.find(h=>h.role==='mage').id;
+  d.heroes[mage] = { lv: 1, st: 1, g: { w: null, a: null, c: null } }; d.party.push(mage);
+  const G = IA.session(IAS.migrate(JSON.stringify(d))), b = G.b;
+  const f = (v, extra) => Object.assign({ k:'hit',side:'f',i:0,from:0,v }, extra || {});
+  IAR.setReduce(false); IAR.reset(); IAR.frame(G,0);
+  const packet = [f(400e9), f(500e9), f(1e12,{crit:true}), f(3.4e6,{from:2}),
+    { k:'heal',i:0,from:0,v:1.2e5 }, { k:'hit',side:'h',i:0,from:0,v:1.15e12 },
+    { k:'skill',i:1,role:'warrior',sig:'rush',id:'doto',r:1 },
+    { k:'skill',i:0,role:'tank',sig:'bulwark',id:'bori',r:1 }];
+  IAR.onEvents(G,packet); IAR.frame(G,.02,.02);
+  const pk=IAR.peek();
+  for (const kind of ['hit','crit','magic','heal','ward']) if (!pk.impacts.includes(kind)) throw Error('no real impact style '+kind);
+  const hit=pk.numbers.find(x=>x.kind==='hit'), crit=pk.numbers.find(x=>x.kind==='crit');
+  if (!hit || hit.value!==9e11 || hit.hits!==2 || hit.text!=='Σ900B' || !crit || crit.text!=='1T!') throw Error(JSON.stringify(pk.numbers));
+  if (!pk.numbers.some(x=>x.text==='+120K') || !pk.numbers.some(x=>x.text==='−1.15T')) throw Error('heal/incoming meaning');
+  const bounds = ns => ns.forEach((a,i)=>{
+    if (a.x<7 || a.x+a.w>353 || a.y<50 || a.y+a.h>151) throw Error('float outside lanes '+JSON.stringify(a));
+    ns.slice(i+1).forEach(c=>{if (a.x<c.x+c.w && c.x<a.x+a.w && a.y<c.y+c.h && c.y<a.y+a.h) throw Error('float overdraw');});
+  });
+  bounds(pk.numbers);
+  if (!pk.cutin || pk.labels.length !== 1) throw Error('slot 1 has the cut-in, slot 0 alone gets a local skill name');
+  const incoming = pk.numbers.find(x=>x.kind==='incoming'), heal = pk.numbers.find(x=>x.kind==='heal'), label = pk.labels[0];
+  const overlap = (a,b) => a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h;
+  // Incoming damage owns the default row. The heal's first free alternative would cover the same slot's skill name.
+  if (!incoming || !heal) throw Error('same-slot fixture missing heal or damage');
+  const unguarded = { ...heal, y: 158 - 49 - .02 / .64 * 8 - 19 - heal.h / 2 };
+  if (!overlap(unguarded,label)) throw Error('same-slot fixture did not force a collision');
+  if (heal.y <= incoming.y || overlap(heal,label)) throw Error('heal was not rerouted below the hit to protect the local skill name');
+  for (const a of pk.numbers) if (overlap(a,label)) throw Error('damage obscured the local skill name');
+  IAR.frame(G,1.4,.1); if (!IAR.peek().numbers.length) throw Error('2x battle speed removed a real-time label');
+  IAR.frame(G,0,.55); if (IAR.peek().numbers.length) throw Error('labels lingered too long');
+  IAR.setReduce(true); IAR.reset(); IAR.frame(G,0); IAR.onEvents(G,[f(1e300)]); IAR.frame(G,.04,.04);
+  const first=IAR.peek().numbers[0]; if (!first || first.text!=='1e300' || IAR.peek().impacts.length) throw Error('calm visual still required');
+  IAR.frame(G,0,.12); if (IAR.peek().numbers[0].y!==first.y) throw Error('reduced-motion numbers moved');
+  for(let i=0;i<600;i++){ IAR.onEvents(G,[f(410e9 + i,{crit:!!(i%2)})]); IAR.frame(G,.01,.01); bounds(IAR.peek().numbers); }
+  if (IAR.peek().kinds.filter(k=>k==='num').length>8) throw Error('damage FX budget');
+  IAR.setReduce(false);IAR.reset();
+});
 test('every hat and body size draws cleanly', () => {
   HEROES.forEach(h => { if (!h.hat || !(h.size > 0.8 && h.size < 1.3)) throw new Error(h.id + ' look'); [1, 30, 120].forEach(lv => IAR.drawHero(ctx(), { id: h.id, role: h.role, lv }, 54, 98, 1, 1.55)); });
   if (new Set(HEROES.map(h => h.hat)).size !== HEROES.length) throw new Error('hats not unique');

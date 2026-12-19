@@ -14,7 +14,7 @@
 <body>
 <div id="app">
   <header class="top">
-    <div class="chip" id="chip"><b id="hStage">1-1</b><span id="hRegion"></span></div>
+    <div class="chip" id="chip"><span id="hRegion"></span></div>
     <div class="pills">
       <span class="pill gold" id="pillGold"><i class="ico coin"></i><b id="hGold">0</b></span>
       <span class="pill"><i class="ico emb"></i><b id="hEmber">0</b></span>
@@ -22,15 +22,24 @@
       <button class="round" id="btnSettings" data-ta="aria.settings" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     </div>
   </header>
-  <p id="saveTabNote" class="saveTabNote hidden" role="status"></p>
+  <section class="battleHud" data-ta="hud.label">
+    <div class="hudNumbers">
+      <div class="hudStage"><strong id="hStage"></strong><span id="hStageType"></span></div>
+      <div class="hudPower"><span data-t="hud.power"></span><strong id="hPower"></strong></div>
+    </div>
+    <div class="hudDetail"><span id="hLocal"></span><span id="hBest" class="hidden"></span></div>
+    <p class="hudGrowth hidden" id="hGrowth"></p>
+  </section>
 
-  <div class="stage">
+  <div class="stage" id="playScene">
     <canvas id="scene" width="360" height="210" aria-hidden="true"></canvas>
+    <p id="saveTabNote" class="saveTabNote hidden" role="status"></p>
     <div id="trainReceipt" class="trainReceipt hidden" role="status" aria-atomic="true"></div>
     <button id="ember" class="emberBtn hidden" data-ta="aria.ember" aria-label="반짝이는 불씨"><span></span></button>
     <button id="autoChip" class="autoChip autoGlow on" data-act="auto"></button>
     <div id="dailyTag" class="dailyTag hidden"></div>
     <div id="cheer" class="cheer" role="status" aria-live="polite"></div>
+    <div id="toast" class="toast hidden" aria-hidden="true"></div>
     <button class="leave round hidden" id="btnLeaveDaily" data-act="leaveDaily" data-ta="aria.close" aria-label="닫기">✕</button>
   </div>
 
@@ -56,30 +65,34 @@
     <button data-act="open" data-sheet="codex"><span class="bub"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="4" width="20" height="24" rx="4" fill="#6ab0d8"/><rect x="10" y="9" width="12" height="3" rx="1.5" fill="#e8f4fa"/><rect x="10" y="15" width="9" height="3" rx="1.5" fill="#e8f4fa"/></svg></span><span data-t="menu.codex">도감</span></button>
   </nav>
 
-  <section id="ovTitle" class="overlay title">
+  <section id="ovTitle" class="overlay title" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
     <div class="titleBox">
       <canvas id="titleScene" width="320" height="200" aria-hidden="true"></canvas>
-      <p class="titleMark" data-t="title.mark"></p>
-      <h1 data-t="app.title">모닥불 원정대</h1>
-      <p data-t="title.tag"></p>
-      <p class="titleWeek" id="titleWeek"></p>
-      <p class="titleSeason" id="titleSeason"></p>
-      <p id="saveTitleNote" class="saveTabNote hidden" role="status"></p>
-      <button class="big ready go" data-act="start" data-t="title.go">출발!</button>
-      <div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div>
+      <div class="titleWords">
+        <p class="titleMark" data-t="title.mark"></p>
+        <h1 id="gameTitle" data-t="app.title">모닥불 원정대</h1>
+        <p data-t="title.tag"></p>
+        <p id="titleSave" class="titleSave hidden"></p>
+        <p class="titleWeek" id="titleWeek"></p>
+        <p class="titleSeason" id="titleSeason"></p>
+        <p id="saveTitleNote" class="saveTabNote hidden" role="status"></p>
+        <button id="titleGo" class="big ready go" data-act="start">출발!</button>
+        <div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div>
+      </div>
     </div>
   </section>
-  <section id="ovSheet" class="overlay"><div class="sheet">
+  <section id="ovSheet" class="overlay" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet">
     <div class="sheetHead"><h2 id="sheetTitle"></h2><button class="round" data-act="close" data-ta="aria.close" aria-label="닫기">✕</button></div>
     <div id="sheetBody"></div>
   </div></section>
-  <section id="ovAway" class="overlay"><div class="sheet center" id="awayBody"></div></section>
-  <section id="ovJoin" class="overlay"><div class="sheet center" id="joinBody"></div></section>
-  <section id="ovHero" class="overlay"><div class="sheet" id="heroBody"></div></section>
-  <section id="ovPick" class="overlay"><div class="sheet" id="pickBody"></div></section>
-  <section id="ovDone" class="overlay"><div class="sheet center" id="doneBody"></div></section>
-  <section id="ovSettings" class="overlay"><div class="sheet">
-    <div class="sheetHead"><h2 data-t="set.title">설정</h2><button class="round" data-act="close" data-ta="aria.close" aria-label="닫기">✕</button></div>
+  <section id="ovAway" class="overlay" role="dialog" aria-modal="true" aria-labelledby="awayTitle"><div class="sheet center" id="awayBody"></div></section>
+  <section id="ovJoin" class="overlay" role="dialog" aria-modal="true"><div class="sheet center" id="joinBody"></div></section>
+  <section id="ovHero" class="overlay" role="dialog" aria-modal="true"><div class="sheet" id="heroBody"></div></section>
+  <section id="ovPick" class="overlay" role="dialog" aria-modal="true"><div class="sheet" id="pickBody"></div></section>
+  <section id="ovDone" class="overlay" role="dialog" aria-modal="true" aria-labelledby="returnTitle"><div class="sheet center" id="doneBody"></div></section>
+  <section id="ovSettings" class="overlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="sheet">
+    <div class="sheetHead"><h2 id="settingsTitle" data-t="set.title">설정</h2><button class="round" data-act="close" data-ta="aria.close" aria-label="닫기">✕</button></div>
+    <button id="btnLobby" class="ghost wide" data-act="lobby" data-t="title.lobby"></button>
     <div class="langRow"><span data-t="set.lang">언어</span><div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div></div>
     <label class="opt"><input type="checkbox" id="optSound"> <span data-t="set.sound">소리</span></label>
     <label class="opt"><input type="checkbox" id="optFast"> <span data-t="set.fast">두 배 빠르게</span></label>
@@ -94,7 +107,6 @@
     <p class="small" id="ioMsg"></p>
     <a class="ghost hubLink hidden" id="hubLink" href="../" data-t="title.hub">게임 상자로</a>
   </div></section>
-  <div id="toast" class="toast hidden" role="status"></div>
 </div>
 <script src="../season.js"></script>
 <script src="../ads-config.js"></script>

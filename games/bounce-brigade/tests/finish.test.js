@@ -8,6 +8,7 @@ const ctx = new Proxy({
   save() {stack.push({...props}); calls.push(['save']);},
   restore() {assert(stack.length); const old = stack.pop(); for(const k of Object.keys(props)) delete props[k]; Object.assign(props, old); calls.push(['restore']);},
   createLinearGradient() {return grad;},
+  createRadialGradient() {return grad;},
 }, {get(t,k) {if(k in t)return t[k]; if(k in props)return props[k]; return (...args)=>calls.push([k,...args]);}, set(t,k,v) {props[k]=v;return true;}});
 let originals = 0, layers = 0;
 const world = {BBArt: {foe() {originals++;}, ball() {originals++;}, rr(...args) {calls.push(['rr',...args.slice(1)]);}, circ(...args) {calls.push(['circ',...args.slice(1)]);}}};
@@ -19,6 +20,7 @@ for (const w of [8, 16, 36, 60]) {
   world.BBFinish.tile(ctx, 0.5, 0.5, w, 22, '#68b9a2', w<20);
   assert.equal(stack.length, 0);
 }
+const tileCalls = calls.length; assert(tileCalls < 230, "bounded per-tile material work");
 world.BBFinish.surface(ctx, 300, 480, 'meadow', '#293f46');
 const cached = Object.create(ctx); Object.defineProperty(cached,'canvas',{value:{width:600,height:960}});
 world.BBFinish.surface(cached, 300, 480, 'meadow', '#293f46');
@@ -34,7 +36,7 @@ assert.equal(stack.length,0); assert.equal(JSON.stringify(props),start,'render s
 for (const call of calls) for(const n of call.slice(1)) if(typeof n==='number')assert(Number.isFinite(n),'finite paint geometry');
 assert(calls.some(c=>c[0]==='stop'),'deliberate light gradient');
 assert(!/Math\.random|localStorage|fetch\(|Date\.|setTimeout|requestAnimationFrame|BB\./.test(source),'finish has no simulation, storage, network or animation scheduler');
-assert(calls.length<450,'bounded paint cost at fixture sizes');
+assert(calls.length-tileCalls<950,'bounded cached background artwork');
 const ui=fs.readFileSync(path.join(__dirname,'../src/ui.js'),'utf8');
 assert(ui.includes('if (st.ents.length <= 220)'),'dense wall skips decorative fill pass');
 assert(ui.includes('fx.release = calm() ? 0 : 1'));

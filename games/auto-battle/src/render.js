@@ -79,6 +79,20 @@
       g.fillStyle = road; g.fill(); g.restore();
     }
     g.restore();
+    // Old flagstones and fire-scorched ground make a coherent inhabited clearing.
+    // This layer is cached: fixed decoration never reads or advances gameplay RNG.
+    g.strokeStyle = 'rgba(164,142,110,.16)'; g.lineWidth = 2;
+    for (i = 0; i < 10; i++) {
+      a = i * TAU / 10 + .16; x = FX + Math.cos(a) * 83; y = FY + Math.sin(a) * 66;
+      g.save(); g.translate(x, y); g.rotate(a);
+      g.fillStyle = 'rgba(7,13,17,.35)'; polygon(g, 2, 3, [-10,-7,9,-9,13,5,-7,8]);
+      g.fillStyle = i % 3 ? p.rock : p.tree2; polygon(g, 0, 0, [-10,-7,9,-9,13,5,-7,8]);
+      g.strokeStyle = 'rgba(213,194,153,.26)'; g.lineWidth = .8; g.beginPath(); g.moveTo(-9,-6); g.lineTo(8,-8); g.lineTo(12,4); g.stroke();
+      g.restore();
+    }
+    g.save(); g.translate(FX, FY + 8); g.scale(1,.65);
+    var soot = g.createRadialGradient(0,0,18,0,0,64); soot.addColorStop(0,'rgba(8,12,16,.55)'); soot.addColorStop(1,'rgba(8,12,16,0)');
+    g.fillStyle=soot; ell(g,0,0,64,64); g.restore();
     // A moonlit band above the clearing; the pool of heat below is drawn live.
     g.save(); g.translate(FX - 68, FY - 236); g.scale(1.45, 0.50);
     var m = g.createRadialGradient(0, 0, 0, 0, 0, 184);
@@ -548,7 +562,10 @@
     var lift = e.air ? 18 : 0, moved = Math.abs(e.x - e.ox) + Math.abs(e.y - e.oy) > 0.2;
     if (moved && !e.air && e.t !== 'bat' && e.t !== 'wisp' && e.t !== 'crow') y -= Math.abs(Math.sin(t * 9 + e.id)) * 1.6;
     ctx.globalAlpha = Math.min(1, e.age / 12);
-    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ell(ctx, x, y + r * 0.8, r * 0.9 * (lift ? 0.7 : 1), r * 0.35);
+    // Contact shadow and a short cast shadow point away from the real campfire.
+    ctx.save(); ctx.translate(x, y + r * .55); ctx.rotate(Math.atan2(y - FY, x - FX));
+    ctx.fillStyle = 'rgba(2,7,12,.23)'; ell(ctx, r * .6, 0, r * (lift ? .95 : 1.45), r * .38); ctx.restore();
+    ctx.fillStyle = 'rgba(0,0,0,0.34)'; ell(ctx, x, y + r * 0.8, r * 0.9 * (lift ? 0.7 : 1), r * 0.35);
     y -= lift;
     // a swell and a red rim before a bite; a red tint while aiming a charge
     var sw = e.wind > 0 ? 1 + 0.28 * (1 - e.wind / 14) : 1, warnRim = e.wind > 0 || e.cs > 0 || e.slamT > 0;
@@ -578,18 +595,26 @@
     }
     ctx.globalAlpha = 1;
   }
+  function material(r, light, shade) {
+    var v = ctx.createLinearGradient(-r, -r, r, r); v.addColorStop(0, light); v.addColorStop(.4, light); v.addColorStop(1, shade); return v;
+  }
   function eyes(dx, dy, s, col) { ctx.fillStyle = col || '#ffe9a8'; ctx.fillRect(dx - s, dy, s, s); ctx.fillRect(dx + s * 0.8, dy, s, s); }
   var SHAPES = {
     rat: function (r, t) {
       var b = Math.sin(t * 14) * 0.8;
       ctx.strokeStyle = '#6a6686'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-r, 2); ctx.quadraticCurveTo(-r * 1.8, -2 + b, -r * 2, 3); ctx.stroke();
-      ctx.fillStyle = '#7a7696'; ell(ctx, 0, b * 0.3, r, r * 0.72);
+      ctx.fillStyle = material(r, '#a49caa', '#49495d');
+      ctx.beginPath(); ctx.moveTo(-r,r*.3); ctx.quadraticCurveTo(-r*1.1,-r*.65,-r*.2,-r*.7); ctx.lineTo(r*.45,-r*.46); ctx.quadraticCurveTo(r*.85,-r*.5,r*1.2,r*.05); ctx.lineTo(r*.75,r*.48); ctx.lineTo(-r*.6,r*.65); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='#c1b8ba'; ctx.lineWidth=.8; ctx.beginPath(); ctx.moveTo(-r*.7,-r*.3); ctx.lineTo(-r*.2,-r*.48); ctx.stroke();
+      ctx.fillStyle='#494452'; ctx.fillRect(-r*.55,r*.48,r*.28,r*.24); ctx.fillRect(r*.35,r*.42,r*.25,r*.24);
       ctx.fillStyle = '#9692b4'; circ(r * 0.3, -r * 0.6, r * 0.32); ctx.fill(); circ(-r * 0.15, -r * 0.65, r * 0.3); ctx.fill();
       eyes(r * 0.55, -r * 0.2, 1.8);
     },
     slime: function (r, t) {
       var sq = 1 + Math.sin(t * 5) * 0.06;
-      ctx.fillStyle = '#5fa85a'; ctx.beginPath(); ctx.ellipse(0, r * 0.1, r * sq, r * 0.85 / sq, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = material(r, '#a7cc82', '#315840');
+      ctx.beginPath(); ctx.moveTo(-r*sq,r*.48); ctx.bezierCurveTo(-r*1.1,-r*.3,-r*.45,-r*.96,0,-r*.83); ctx.bezierCurveTo(r*.65,-r*.97,r*1.04,-r*.1,r*sq,r*.45); ctx.quadraticCurveTo(r*.4,r*.85,0,r*.67); ctx.quadraticCurveTo(-r*.6,r*.85,-r*sq,r*.48); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='rgba(214,243,181,.55)';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(-r*.78,0);ctx.quadraticCurveTo(-r*.63,-r*.61,-r*.2,-r*.65);ctx.stroke();
       ctx.fillStyle = '#9fdc8a'; ell(ctx, -r * 0.35, -r * 0.35, r * 0.28, r * 0.18);
       eyes(r * 0.15, -r * 0.1, 2.4, '#1d2a1a');
     },
@@ -604,7 +629,9 @@
     beetle: function (r, t) {
       ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.4;
       for (var i = -1; i <= 1; i++) { var w = Math.sin(t * 10 + i) * 1.5; ctx.beginPath(); ctx.moveTo(i * r * 0.4, 0); ctx.lineTo(i * r * 0.5 + w, r * 0.95); ctx.stroke(); }
-      ctx.fillStyle = '#8a5a32'; ell(ctx, 0, 0, r, r * 0.78);
+      ctx.fillStyle = material(r, '#c49c67', '#4c372d'); ell(ctx, 0, 0, r, r * 0.78);
+      ctx.strokeStyle='rgba(232,205,155,.48)';ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(0,-r*.1,r*.8,r*.56,0,Math.PI,TAU);ctx.stroke();
+      ctx.strokeStyle='#49352d';ctx.beginPath();ctx.moveTo(-r*.65,-r*.47);ctx.lineTo(-r*.35,r*.45);ctx.moveTo(r*.1,-r*.65);ctx.lineTo(r*.32,r*.5);ctx.stroke();
       ctx.strokeStyle = '#5a3a1e'; ctx.beginPath(); ctx.moveTo(-r * 0.2, -r * 0.75); ctx.lineTo(-r * 0.2, r * 0.7); ctx.stroke();
       ctx.fillStyle = '#5a3a1e'; ctx.beginPath(); ctx.moveTo(r * 0.7, -r * 0.2); ctx.lineTo(r * 1.35, -r * 0.75); ctx.lineTo(r * 0.95, 0); ctx.fill();
       ctx.fillStyle = '#c08a5a'; ell(ctx, -r * 0.45, -r * 0.35, r * 0.25, r * 0.15);
@@ -618,7 +645,7 @@
       eyes(r * 0.1, 0, 1.8, '#244a66');
     },
     golem: function (r, t) {
-      ctx.fillStyle = '#7d838c'; ctx.beginPath(); ctx.moveTo(-r, r * 0.6); ctx.lineTo(-r * 0.9, -r * 0.5); ctx.lineTo(-r * 0.2, -r); ctx.lineTo(r * 0.7, -r * 0.7); ctx.lineTo(r, r * 0.6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = material(r, '#a8b5b2', '#4a535e'); ctx.beginPath(); ctx.moveTo(-r, r * 0.6); ctx.lineTo(-r * 0.9, -r * 0.5); ctx.lineTo(-r * 0.2, -r); ctx.lineTo(r * 0.7, -r * 0.7); ctx.lineTo(r, r * 0.6); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#5c9a52'; ell(ctx, -r * 0.3, -r * 0.82, r * 0.45, r * 0.18);
       ctx.fillStyle = '#5f646c'; ctx.fillRect(-r * 0.3, r * 0.1, r * 0.8, r * 0.12);
       eyes(r * 0.2, -r * 0.3, 2.6, '#ffd86b');
@@ -642,7 +669,9 @@
       eyes(r * 0.2, -r * 0.45, 2.6, '#ff9fc0');
     },
     guard: function (r, t) {
-      ctx.fillStyle = '#868b98'; ctx.fillRect(-r * 0.8, -r * 0.9, r * 1.6, r * 1.6);
+      ctx.fillStyle = material(r, '#c4c9c9', '#596471');
+      polygon(ctx,0,0,[-r*.8,r*.7,-r*.88,-r*.4,-r*.55,-r*.96,r*.4,-r*.96,r*.8,-r*.5,r*.8,r*.7]);
+      ctx.strokeStyle='#d3c3a4';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-r*.66,-r*.4);ctx.lineTo(-r*.4,-r*.8);ctx.lineTo(r*.34,-r*.8);ctx.stroke();
       ctx.fillStyle = '#6a6f7c'; ctx.fillRect(-r, -r * 0.4, r * 0.25, r * 0.9); ctx.fillRect(r * 0.75, -r * 0.4, r * 0.25, r * 0.9);
       ctx.strokeStyle = 'rgba(170,200,255,' + (0.6 + 0.3 * Math.sin(t * 3)) + ')'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-r * 0.3, 0); ctx.lineTo(0, -r * 0.35); ctx.lineTo(r * 0.3, 0); ctx.lineTo(0, r * 0.35); ctx.closePath(); ctx.stroke();

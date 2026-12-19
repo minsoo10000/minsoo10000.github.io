@@ -13,6 +13,7 @@
   var G = null, sheet = null, lastFrame = 0, saveAcc = 0, uiAcc = 0, dotAcc = 9, joinQ = [], starQ = [], sheetDirty = false, open = null, pickCb = null;
   var heroOpen = null, lastLv = {}, adPause = false, homeArm = false, clock = 0;
   var gearOffer = null, gearReceipt = null;
+  var recentGrowth = null;
   var bagSlot = 'all', bagOrder = 'effect', bagCompanion = null, bagPage = 0;
   var ember = { next: 90, on: false, left: 0 };
   var locks = LS && root.navigator && root.navigator.locks;
@@ -32,7 +33,8 @@
     d=latest; forge.mats=[]; lastLv={};
     if(!G)return;
     if(external){
-      G=IA.session(d);IAR.reset();lastFrame=0;joinQ=[];starQ=[];pickCb=null;awayS=null;homeArm=false;gearOffer=null;gearReceipt=null;
+      recentGrowth = null; clearTimeout(trainReceiptT); $('trainReceipt').classList.add('hidden');
+      G=IA.session(d);IAR.reset();lastFrame=0;joinQ=[];starQ=[];pickCb=null;awayS=null;homeArm=false;gearOffer=null;gearReceipt=null;routes=[];
       IAA.set(d.sound);setMotionClass();
       if(!d.started)show('ovTitle');
       else if(open==='ovTitle'||open==='ovPick'||open==='ovAway'||open==='ovJoin'||open==='ovDone')show(sheet?'ovSheet':null);
@@ -101,7 +103,13 @@
   // ---------------------------------------------------------------- helpers
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var toastT = 0;
-  function toast(msg, ms) { var el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); el.classList.toggle('low', !!open && open !== 'ovTitle'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.add('hidden'); }, ms || 2400); }
+  function toast(msg, ms) {
+    var el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); el.classList.toggle('low', !!open && open !== 'ovTitle');
+    var live = announce[open || 'playScene']; if (live) live.textContent = msg;
+    clearTimeout(toastT); toastT = setTimeout(function () {
+      el.classList.add('hidden'); var active = announce[open || 'playScene']; if (active) active.textContent = '';
+    }, ms || 2400);
+  }
   function H(id) { return IA.HERO[id]; }
   function roleLine(id) { var h = H(id); return nm(D.ROLES[h.role]) + ' · ' + t('hero.from', { o: nm(D.ORIGINS[h.origin]) }); }
   // each companion's own skill, at the rank their stars give, and their best friend (a pair bonus when both go)
@@ -178,7 +186,7 @@
     doc.title = t('app.title'); updateWriterNote();
     var lb = doc.querySelectorAll ? doc.querySelectorAll('[data-lang]') : [];
     for (i = 0; i < lb.length; i++) lb[i].classList.toggle('on', lb[i].getAttribute('data-lang') === L.lang());
-    titleInfo();
+    titleInfo(); resumeInfo();
   }
   // the title screen names this week's rule and the season, so a returning player sees what is different this time
   function titleInfo() {
@@ -191,11 +199,65 @@
   function setLang(code) { L.setLang(code); applyLang(); IAR.reset(); hud(); dots(); if (sheet) renderSheet(); }
 
   // ---------------------------------------------------------------- the main screen
+  function hudText(id, value) { var el = $(id); if (el.textContent !== value) el.textContent = value; }
+  function stageNumber(n) { return Math.floor(n).toLocaleString(L.lang() === 'ko' ? 'ko-KR' : 'en-US'); }
+  function resumeInfo() {
+    var go = $('titleGo'), row = $('titleSave');
+    if (!go || !row || !G) return;
+    var b = G.b, region = nm(b.place.region), daily = b.mode === 'daily';
+    var stage = daily ? t('chip.daily', { i: b.daily.i + 1 }) : t('hud.floor', { n: stageNumber(b.n) });
+    hudText('titleGo', t(d.started ? 'title.continue' : 'title.go'));
+    go.setAttribute('data-act', d.started ? 'resume' : 'start');
+    row.classList.toggle('hidden', !d.started);
+    if (d.started) hudText('titleSave', t('title.resumeLine', { stage: stage, region: region, party: IA.party(d).length }));
+    ['resumeAway', 'resumeReturn'].forEach(function (id) {
+      if ($(id)) hudText(id, t('title.nextFloor', { stage: stage, region: region }));
+    });
+  }
+  function growthRatio(x) {
+    if (x >= 1000) return '×' + L.combatFmt(x);
+    if (!x) return '×0';
+    if (x < .01) return '×' + x.toExponential(1).replace('e+', 'e');
+    if (x > 1 && x < 1.01) return t('hud.tinyUp');
+    if (x < 1 && x > .99) return t('hud.tinyDown');
+    return '×' + +x.toFixed(2);
+  }
+  function showRecentGrowth() {
+    $('hGrowth').classList.toggle('hidden', !recentGrowth);
+    if (!recentGrowth) return;
+    var z = recentGrowth;
+    hudText('hGrowth', t('hud.recent', { what: t('hud.' + z.kind), a: L.combatFmt(z.before), b: L.combatFmt(z.after), x: growthRatio(z.after / z.before) }));
+  }
+  function recordGrowth(kind, before, after) {
+    if (!isFinite(before) || !isFinite(after) || before <= 0 || after < 0) return;
+    recentGrowth = { kind: kind, before: before, after: after };
+    showRecentGrowth();
+  }
+  function battleHud(b, pw) {
+    var daily = b.mode === 'daily', boss = !!b.bossFloor;
+    hudText('hStage', daily ? t('chip.daily', { i: b.daily.i + 1 }) : t('hud.floor', { n: stageNumber(b.n) }));
+    hudText('hRegion', nm(b.place.region));
+    hudText('hStageType', boss ? t(b.place.finale ? 'hud.finale' : 'hud.boss') : '');
+    $('hStageType').classList.toggle('hidden', !boss);
+    $('chip').classList.toggle('boss', boss);
+    var local;
+    if (daily) local = t('hud.daily');
+    else {
+      if (b.place.endless) local = t('hud.starway', { n: stageNumber(b.place.f) });
+      else if (b.place.expedition) local = t('hud.expedition', { r: b.place.expedition, n: (b.n - IA.BASE_STAGES - 1) % 100 + 1 });
+      else local = t('hud.local', { s: IA.stageCode(b.n) });
+      local += ' · ' + t(b.n <= d.runBest ? 'hud.repeat' : 'hud.push');
+    }
+    hudText('hLocal', local);
+    $('hBest').classList.toggle('hidden', !(d.best > 0));
+    if (d.best > 0) hudText('hBest', t('hud.best', { n: stageNumber(d.best) }));
+    hudText('hPower', L.combatFmt(pw));
+    showRecentGrowth();
+  }
   function hud() {
-    var b = G.b;
-    if (b.mode === 'daily') { $('hStage').textContent = t('chip.daily', { i: b.daily.i + 1 }); $('hRegion').textContent = nm(b.place.region); }
-    else { $('hStage').textContent = IA.stageCode(b.n); $('hRegion').textContent = nm(b.place.region); }
-    $('chip').classList.toggle('boss', !!b.place.boss);
+    var b = G.b, pw = IA.power(d);
+    battleHud(b, pw);
+    if (open === 'ovTitle' || open === 'ovAway' || open === 'ovDone') resumeInfo();
     $('hGold').textContent = fmt(d.gold); $('hEmber').textContent = fmt(d.embers);
     $('pillStar').classList.toggle('hidden', !(d.star > 0)); $('hStar').textContent = fmt(d.star);
     $('pillGold').classList.toggle('boost', G.boostT > 0);
@@ -207,7 +269,7 @@
     need.classList.toggle('hidden', !stuck);
     if (!stuck) G.needWas = null;
     if (stuck) {
-      var pw = IA.power(d), np = IA.needPower(stuck);
+      var np = IA.needPower(stuck);
       $('needFill').style.width = Math.min(100, Math.round(100 * pw / np)) + '%';
       $('needText').textContent = t('need.line', { s: IA.stageCode(stuck), p: fmt(pw), n: fmt(np) });
       var hb = IA.canReturn(d) ? IA.homeBoost(d) : 1, ready = pw >= np;
@@ -282,7 +344,7 @@
   }
 
   // ---------------------------------------------------------------- sheets (opened from the round icons)
-  var mapDetails = Object.create(null);
+  var mapDetails = Object.create(null), renderedSheet = null;
   function openSheet(name) { sheet = name; homeArm = false; gearOffer = null; gearReceipt = null; if (name === 'map') mapDetails = Object.create(null); renderSheet(); show('ovSheet'); }
   function rememberMap(body) {
     var state = { summary: null, button: null, scroll: null };
@@ -314,9 +376,12 @@
   function renderSheet() {
     if (!sheet) return;
     var body = $('sheetBody'), mapState = sheet === 'map' ? rememberMap(body) : null;
+    var key = !mapState && renderedSheet === sheet && open === 'ovSheet' && body.contains && body.contains(doc.activeElement) ? openerKey(doc.activeElement) : null;
     var html = sheet === 'party' ? partyHTML() : sheet === 'bag' ? bagHTML() : sheet === 'map' ? mapHTML() : sheet === 'camp' ? campHTML() : sheet === 'home' ? homeHTML() : sheet === 'forge' ? forgeHTML() : codexHTML();
     $('sheetTitle').textContent = t('menu.' + sheet);
     body.innerHTML = html; if (mapState) restoreMap(body, mapState); drawPortraits(body); markCosts(); sheetDirty = false;
+    renderedSheet = sheet;
+    if (key) restoreKey(body,key);
   }
   function lvButton(id) { var c = IA.levelCost(d, id); return '<button class="btn" data-act="lv" data-id="' + id + '" data-gold="' + c + '">' + esc(t('hero.grow')) + '<small>' + fmt(c) + '</small></button>'; }
   function partyHTML() {
@@ -325,7 +390,7 @@
     s += '<div class="card starcap small">' + starHTML(IA.starCap(d)) + ' ' + esc(t('star.cap', { n: fmt(IA.starCap(d)), s: IA.stageCode(IA.nextStarAt(d)) })) + '<br><span class="soft">' + esc(t('star.why')) + '</span></div>';
     ids.forEach(function (id) {
       var st = IA.heroStats(d, id, ids), lv = d.heroes[id].lv;
-      s += '<div class="card hero">' + portraitHTML(id) + '<div class="info" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
+      s += '<div class="card hero">' + portraitHTML(id) + '<div class="info" role="button" tabindex="0" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
         '<div class="small">' + sigLine(id) + '</div><div class="small">' + quirkLine(id) + '</div>' + (IA.awakeOf(d, id) || IA.giftOf(d, id) ? '<div class="small">' + awakeTag(id) + ' ' + giftTag(IA.giftOf(d, id)) + '</div>' : '') +
         '<div class="small soft">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + ' · ' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</div><div class="gear">' + gearDots(id) + '</div></div>' + lvButton(id) + '</div>';
     });
@@ -336,7 +401,7 @@
     s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>' + collectHTML();
     if (bench.length) {
       s += '<div class="bench">' + bench.map(function (id) {
-        return '<div class="card hero" data-act="hero" data-id="' + id + '">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div><div class="small">' + sigLine(id) + '</div></div></div>';
+        return '<div class="card hero" role="button" tabindex="0" data-act="hero" data-id="' + id + '">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div><div class="small">' + sigLine(id) + '</div></div></div>';
       }).join('') + '</div>';
     } else s += '<p class="small">' + esc(nextMeetLine()) + '</p>';
     return s;
@@ -626,10 +691,87 @@
 
   // ---------------------------------------------------------------- overlays
   var OVS = ['ovSheet', 'ovAway', 'ovJoin', 'ovHero', 'ovPick', 'ovSettings', 'ovDone', 'ovTitle'];
+  var overlayOrigin = null, closingOrigin = null, routes = [], announce = Object.create(null);
+  function focusAt(el) { if (el && el.focus && !el.disabled) el.focus({preventScroll:true}); }
+  function openerKey(el) {
+    if (!el || !el.getAttribute || !el.getAttribute('data-act')) return null;
+    return ['act','id','slot','item','sheet'].map(function (key) { return el.getAttribute('data-' + key); });
+  }
+  function rememberRoute(kind, el) {
+    var dialog = open && $(open), scroller = dialog && dialog.querySelector && dialog.querySelector('.sheet');
+    if (open === 'ovSheet' || open === 'ovHero') routes.push({
+      kind:kind, dialog:open, sheet:sheet, hero:heroOpen, opener:openerKey(el), scroll:scroller ? scroller.scrollTop : 0
+    });
+  }
+  function restoreKey(el, key) {
+    if (!el || !key || !el.querySelectorAll) return;
+    var nodes = el.querySelectorAll('[data-act]');
+    for (var i = 0; i < nodes.length; i++) {
+      var k = openerKey(nodes[i]);
+      if (k && k.every(function (v,j) {
+        return v === key[j] || (j === 0 && (v === 'forgeAdd' && key[j] === 'skillDrop' || v === 'skillDrop' && key[j] === 'forgeAdd'));
+      })) { if (nodes[i].tabIndex >= 0 && !nodes[i].disabled) focusAt(nodes[i]); break; }
+    }
+  }
+  function restoreOpener(route) {
+    var el = $(route.dialog), scroller = el && el.querySelector && el.querySelector('.sheet');
+    if (scroller) scroller.scrollTop = route.scroll;
+    restoreKey(el,route.opener);
+  }
+  function routeBack(kind) {
+    var route = routes[routes.length-1]; if (!route || route.kind !== kind) return false;
+    routes.pop(); sheet = route.sheet; heroOpen = null;
+    if (route.dialog === 'ovHero' && route.hero && d.heroes[route.hero]) showHero(route.hero);
+    else if (sheet) { renderSheet(); show('ovSheet'); }
+    else { closeAll(); return true; }
+    restoreOpener(route); return true;
+  }
+  function toastRegions() {
+    ['playScene'].concat(OVS).forEach(function (id) {
+      var parent = $(id); if (!parent || !parent.appendChild) return;
+      var live = doc.createElement('span'); live.className = 'srAnnouncement'; live.setAttribute('role', 'status'); live.setAttribute('aria-atomic','true');
+      parent.appendChild(live); announce[id] = live;
+    });
+  }
+  function focusOverlay(id) {
+    var el = $(id);
+    if (!el || !el.querySelector) return;
+    var main = {ovTitle:'#titleGo',ovAway:'button[data-act=openChest], [data-act=awayOk]',ovDone:'[data-act=doneOk]'};
+    focusAt((main[id] && el.querySelector(main[id])) || el.querySelector('[data-act=close], [data-act=dismiss]'));
+  }
   function show(id) {
+    var before = open;
+    if (id && !before && !overlayOrigin) {
+      overlayOrigin = closingOrigin || doc.activeElement; closingOrigin = null;
+    }
     OVS.forEach(function (o) { var el = $(o); if (el) el.classList.toggle('on', o === id); }); open = id; if (ADS) ADS.setPlaying(!id);
-    var te = $('toast'); if (te) te.classList.toggle('low', !!id && id !== 'ovTitle');
-    if (id && id !== 'ovTitle') { closeBtn(id); histOpen(); } else if (!id) histClose();
+    var underneath = doc.querySelectorAll ? doc.querySelectorAll('#app > :not(.overlay)') : [];
+    for (var i = 0; i < underneath.length; i++) if ('inert' in underneath[i]) underneath[i].inert = !!id;
+    var te = $('toast'), where = $(id || 'playScene');
+    if (te) {
+      if (where && where.appendChild && te.parentNode !== where) where.appendChild(te);
+      te.classList.toggle('low', !!id && id !== 'ovTitle');
+      if (before !== id) {
+        if (announce[before || 'playScene']) announce[before || 'playScene'].textContent = '';
+        if (announce[id || 'playScene'] && !te.classList.contains('hidden')) announce[id || 'playScene'].textContent = te.textContent;
+      }
+    }
+    if (before === 'ovTitle' && id !== 'ovTitle') IAR.reset();
+    if (id && (id !== 'ovTitle' || d.started)) { if (id !== 'ovTitle') closeBtn(id); histOpen(); } else if (!id) histClose();
+    if (id === 'ovTitle' || id === 'ovAway' || id === 'ovDone') resumeInfo();
+    var dialog = id && $(id);
+    if (dialog && dialog.querySelector && (id === 'ovJoin' || id === 'ovHero' || id === 'ovPick')) {
+      var heading = dialog.querySelector('h2,h3');
+      if (heading) {
+        var headingId = heading.getAttribute('id') || id + 'Heading';
+        heading.setAttribute('id', headingId); dialog.setAttribute('aria-labelledby', headingId);
+      }
+    }
+    if (dialog && (before !== id || !doc.activeElement || (dialog.contains && !dialog.contains(doc.activeElement)))) focusOverlay(id);
+    if (!id && before) {
+      var goBack = overlayOrigin; overlayOrigin = null;
+      focusAt(goBack && goBack.isConnected && goBack !== doc.body ? goBack : $('btnMain'));
+    }
   }
   // every sheet gets a close button that stays on screen; sheets built from scratch get a small one at the top right
   function closeBtn(id) {
@@ -642,24 +784,51 @@
   }
   // one way to close whatever is open: the ✕, a tap on the dark space around a sheet, Escape, or the phone's back gesture
   function dismiss() {
-    if (!open || open === 'ovTitle') return false;
+    if (!open || (open === 'ovTitle' && !d.started)) return false;
     if (open === 'ovHero' || open === 'ovPick') back();
+    else if ((open === 'ovSheet' && sheet === 'forge' && routeBack('forge')) ||
+             (open === 'ovJoin' && routeBack('forgeReveal'))) return true;
     else if (open === 'ovAway') act('awayOk', null);
     else if (open === 'ovDone') { var ok = $('doneBody').querySelector ? $('doneBody').querySelector('[data-act="doneOk"]') : null; act('doneOk', ok); }
     else closeAll();
     return true;
   }
   // the back gesture closes the sheet instead of leaving the game
-  var hist = { on: false, skip: false };
-  function histOpen() { if (hist.on || !root.history || !root.history.pushState) return; try { root.history.pushState({ ia: 1 }, ''); hist.on = true; } catch (e) { } }
-  function histClose() {
-    if (!hist.on) return;
-    root.setTimeout(function () { if (open || !hist.on) return; hist.on = false; hist.skip = true; try { root.history.back(); } catch (e) { hist.skip = false; } }, 0);
+  function hasHistoryMark() { return root.history && root.history.state && root.history.state.ia === 1; }
+  var hist = { on: !!hasHistoryMark(), settling: false };
+  function histOpen() {
+    if (hist.on || hist.settling || !root.history || !root.history.pushState) return;
+    try {
+      root.history.pushState({ ia: 1 }, ''); hist.on = !('state' in root.history) || !!hasHistoryMark();
+    } catch (e) { }
   }
-  function onPop() { if (hist.skip) { hist.skip = false; return; } hist.on = false; dismiss(); }
-  function closeAll() { if (open === 'ovSheet') { sheet = null; gearOffer = null; gearReceipt = null; } heroOpen = null; show(null); nextOverlay(); }
+  function histClose() {
+    if (!hist.on || hist.settling) return;
+    root.setTimeout(function () {
+      if (open || !hist.on || hist.settling) return;
+      hist.on = false; hist.settling = true;
+      try { root.history.back(); } catch (e) { hist.settling = false; hist.on = !!hasHistoryMark(); }
+    }, 0);
+  }
+  function onPop() {
+    var programmatic = hist.settling;
+    hist.settling = false; hist.on = !!hasHistoryMark();
+    // A fast reopen during Back waits for the active traversal instead of adding another entry underneath it.
+    if (programmatic) {
+      if (open && (open !== 'ovTitle' || d.started)) histOpen();
+      return;
+    }
+    dismiss();
+  }
+  function closeAll() { if (open === 'ovSheet') { sheet = null; gearOffer = null; gearReceipt = null; } routes = []; heroOpen = null; show(null); nextOverlay(); }
   // closing the hero or pick sheet goes back to the menu sheet it came from
-  function back() { if (sheet && (open === 'ovHero' || open === 'ovPick')) { heroOpen = null; renderSheet(); show('ovSheet'); } else closeAll(); }
+  function back() {
+    if (open === 'ovPick') { pickCb = null; if (routeBack('pick')) return; }
+    if (open === 'ovHero' && routeBack('hero')) return;
+    if (sheet && (open === 'ovHero' || open === 'ovPick')) { heroOpen = null; renderSheet(); show('ovSheet'); }
+    else closeAll();
+  }
+  function backToHero(id) { if (!routeBack('pick')) showHero(id); }
   function nextOverlay() { if (open) return; if (joinQ.length) showJoin(joinQ.shift()); else if (starQ.length) showStars(starQ.shift()); }
 
   // the chest that waits when the company comes back: tap to open, then everything pops out one by one
@@ -667,7 +836,7 @@
   function showAway(s) {
     awayS = s; s.joined.forEach(function (id) { joinQ.push(id); });
     var tops = (s.ups || []).filter(function (u) { return u.top; }); if (tops.length) starQ.push(tops);
-    $('awayBody').innerHTML = '<h2>' + esc(t('away.title')) + '</h2><p class="small center">' + esc(t('away.time', { d: L.dur(s.secs) })) + '</p>' +
+    $('awayBody').innerHTML = '<h2 id="awayTitle">' + esc(t('away.title')) + '</h2><p class="small center">' + esc(t('away.time', { d: L.dur(s.secs) })) + '</p>' +
       '<div class="chestBox" data-act="openChest">' + chestSVG() + '</div><button class="big ready" data-act="openChest">' + esc(t('away.open')) + '</button>';
     show('ovAway');
   }
@@ -704,13 +873,14 @@
     // existing wallet here; closing follows the existing reveal/party queue.
     var growth = IA.trainPreview(d, 100000);
     if (growth.n) rows.push({ html: esc(t('train.return', { n: fmt(growth.n), p: fmt(growth.before), q: fmt(growth.after) })) });
-    var body = '<h2>' + esc(t('away.title')) + '</h2><div class="chestBox opened"><div class="rays" aria-hidden="true"></div>' + chestSVG() + '</div>' +
+    var body = '<h2 id="awayTitle">' + esc(t('away.title')) + '</h2><div class="chestBox opened"><div class="rays" aria-hidden="true"></div>' + chestSVG() + '</div>' +
       '<div class="bigGold" id="awayBig"><span class="ico coin"></span><b id="awayGold" data-count="' + s.gold + '">0</b><span class="dblTag" id="dblTag">×2</span><div class="small">' + esc(t('away.big')) + '</div></div><ul class="loot">' +
       rows.map(function (r, i) { return '<li class="' + (r.glow ? 'glow ' : '') + '" style="animation-delay:' + (d.reduce ? 0 : i * 0.18) + 's">' + r.html + '</li>'; }).join('') + '</ul>' +
-      '<div id="awayBtns">' + (can ? '<button class="big ready dbl" data-act="awayDbl">' + esc(t('away.dbl')) + '<small>' + esc(t('away.dblSub')) + '</small></button><button class="ghost wide" data-act="awayOk">' + esc(t('away.plain')) + '</button>' :
-        '<button class="big ready" data-act="awayOk">' + esc(t('away.ok')) + '</button><p class="small soft center">' + esc(t(s.secs < IA.DOUBLE_MIN ? 'away.dblShort' : 'away.dblUsed')) + '</p>') + '</div><div class="adslot hidden" id="adAway"></div>';
+      '<p class="resumeAt" id="resumeAway"></p><div id="awayBtns">' + (can ? '<button class="big ready" data-act="awayOk">' + esc(t('away.continuePlain')) + '</button><button class="ghost wide dbl" data-act="awayDbl">' + esc(t('away.dbl')) + '<small>' + esc(t('away.dblSub')) + '</small></button>' :
+        '<button class="big ready" data-act="awayOk">' + esc(t('title.continue')) + '</button><p class="small soft center">' + esc(t(s.secs < IA.DOUBLE_MIN ? 'away.dblShort' : 'away.dblUsed')) + '</p>') + '</div><div class="adslot hidden" id="adAway"></div>';
     $('awayBody').innerHTML = body; closeBtn('ovAway');
     var ab = $('awayBody'); countUp(ab.querySelector ? ab.querySelector('[data-count]') : null);
+    resumeInfo(); focusAt(ab.querySelector && ab.querySelector('[data-act=awayOk]'));
     if (ADS) ADS.slot($('adAway'));
   }
   function countUp(el, from) {
@@ -884,7 +1054,7 @@
     show('ovPick');
   }
   function showDone(html, kind) {
-    $('doneBody').innerHTML = html + '<button class="big ready" data-act="doneOk" data-kind="' + kind + '">' + esc(t('word.nice')) + '</button><div class="adslot hidden" id="adDone"></div>';
+    $('doneBody').innerHTML = html + '<p class="resumeAt" id="resumeReturn"></p><button class="big ready" data-act="doneOk" data-kind="' + kind + '">' + esc(t('title.continue')) + '</button><div class="adslot hidden" id="adDone"></div>';
     show('ovDone'); if (ADS) ADS.slot($('adDone'));
   }
 
@@ -979,36 +1149,41 @@
   }
 
   // ---------------------------------------------------------------- actions
-  var READ_ACTION = {close:1,dismiss:1,back:1,lang:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
+  var READ_ACTION = {close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
   function act(a, el) {
     var id = el && el.getAttribute ? el.getAttribute('data-id') : null;
     var attr = function (k) { return el && el.getAttribute ? el.getAttribute('data-' + k) : null; };
     IAA.unlock();
     if (!Object.prototype.hasOwnProperty.call(READ_ACTION,a) && !guardWrite()) return;
-    if (a === 'close') { closeAll(); return; }
+    var actionState = d;
+    if (a === 'close') { if (!(open === 'ovSheet' && sheet === 'forge' && routeBack('forge'))) closeAll(); return; }
     if (a === 'dismiss') { dismiss(); return; }
     if (a === 'back') { back(); return; }
-    if (a === 'start') { d.started = true; d.tut = true; save(); show(null); toast(t('start.hint'), 4200); askPersist(); return; }
+    if (a === 'start') { if (d.started) closeAll(); else { d.started = true; d.tut = true; save(); if (d === actionState) { show(null); toast(t('start.hint'), 4200); askPersist(); } } return; }
+    if (a === 'lobby') { if (d.started) show('ovTitle'); return; }
+    if (a === 'resume') { if (d.started && open === 'ovTitle') closeAll(); return; }
     if (a === 'lang') { setLang(attr('lang')); return; }
-    if (a === 'open') { openSheet(attr('sheet')); return; }
+    if (a === 'open') { if (!open && el && el.focus) closingOrigin = el; openSheet(attr('sheet')); return; }
     if (a === 'trainAll') {
       var pw0 = IA.power(d), k = IA.train(d, 100000);
-      if (!k) toast(t('toast.noGold')); else { liveRefresh(); IAA.soft(); }
-      afterChange();
-      if (k) trainReceipt(k, pw0, IA.power(d));
+      if (k) liveRefresh();
+      if (!afterChange(actionState)) return;
+      if (!k) toast(t('toast.noGold'));
+      else { IAA.soft(); var grown = IA.power(d); trainReceipt(k, pw0, grown); recordGrowth('grow', pw0, grown); }
       return;
     }
     if (a === 'wait') { toast(t('toast.wait'), 2600); return; }
     if (a === 'retry') { if (G.stuck) { IA.setFloor(G, G.stuck); IAR.reset(); hud(); } return; }
     if (a === 'lv' || a === 'lv10') {
-      var n = 0, times = a === 'lv10' ? 10 : 1; while (n < times && IA.levelUp(d, id)) n++;
+      var lvBefore = IA.power(d), n = 0, times = a === 'lv10' ? 10 : 1; while (n < times && IA.levelUp(d, id)) n++;
       if (!n) { toast(t('toast.noGold')); return; }
-      liveRefresh(); IAA.soft(); afterChange(); if (heroOpen === id) showHero(id); return;
+      liveRefresh(); if (!afterChange(actionState)) return;
+      IAA.soft(); if (inParty(id)) recordGrowth('grow', lvBefore, IA.power(d)); if (heroOpen === id) showHero(id); return;
     }
     if (a === 'tutor') { d.tutorOn = !d.tutorOn; toast(t(d.tutorOn ? 'toast.tutorOn' : 'toast.tutorOff')); afterChange(); return; }
     if (a === 'auto') { d.auto = !d.auto; if (d.auto && !G.retryN && G.b.mode === 'farm' && G.b.n <= d.runBest && G.b.phase !== 'fight') IA.setFloor(G, Math.min(d.runBest + 1, G.b.n + 1)); toast(t(d.auto ? 'toast.autoOn' : 'toast.autoOff')); afterChange(); return; }
-    if (a === 'hero') { showHero(id); return; }
-    if (a === 'forgeOpen') { if (id) forge.target = id; heroOpen = null; openSheet('forge'); return; }
+    if (a === 'hero') { rememberRoute('hero',el); showHero(id); return; }
+    if (a === 'forgeOpen') { rememberRoute('forge',el); if (id) forge.target = id; heroOpen = null; openSheet('forge'); return; }
     if (a === 'forgeTarget') { if(d.skillWait)return; forge.target = id; forge.mats=[]; renderSheet(); return; }
     if (a === 'forgeAdd') { if (!d.skillWait && H(id) && forge.mats.indexOf(id)<0 && H(id).role===H(forge.target).role && IA.starOf(d,id)===IA.starOf(d,forge.target) && id!==forge.target && forge.mats.length < 2 && matLeft(id) > 0) forge.mats.push(id); IAA.soft(); renderSheet(); return; }
     if (a === 'skillDrop') { forge.mats=forge.mats.filter(function(x){return x!==id;});renderSheet();return; }
@@ -1017,9 +1192,9 @@
     if (a === 'skillCancel') { skillTransaction(function(latest){return IA.cancelSkillSynth(latest);});return; }
     if (a === 'forgeDrop') { forge.mats.splice(+attr('i'), 1); renderSheet(); return; }
     if (a === 'forgeClear') { forge.mats = []; renderSheet(); return; }
-    if (a === 'forgeShow') { var gw = d.giftWait; if (gw) showForge({ id: gw.id, k: gw.k, t: gw.t, old: IA.giftOf(d, gw.id), kept: false }); return; }
-    if (a === 'forgeKeep') { var wid = d.giftWait && d.giftWait.id; if (IA.keepGift(d, attr('new') === '1')) { liveRefresh(); toast(t('toast.giftKept', { name: nm(H(wid)) })); } afterChange(); openSheet('forge'); return; }
-    if (a === 'forgeBack') { openSheet('forge'); return; }
+    if (a === 'forgeShow') { var gw = d.giftWait; if (gw) { rememberRoute('forgeReveal',el); showForge({ id: gw.id, k: gw.k, t: gw.t, old: IA.giftOf(d, gw.id), kept: false }); } return; }
+    if (a === 'forgeKeep') { var wid = d.giftWait && d.giftWait.id; if (IA.keepGift(d, attr('new') === '1')) { liveRefresh(); toast(t('toast.giftKept', { name: nm(H(wid)) })); } if (afterChange(actionState) && !routeBack('forgeReveal')) openSheet('forge'); return; }
+    if (a === 'forgeBack') { if (!routeBack('forgeReveal')) openSheet('forge'); return; }
     if (a === 'awaken') {
       var an = IA.awaken(d, id); if (!an) return;
       toast(t('toast.awaken', { name: nm(H(id)), n: fmt(an) }), 2800); IAA.join(); liveRefresh(); afterChange();
@@ -1035,6 +1210,7 @@
     if (a === 'join') {
       var ids = IA.party(d);
       if (ids.length < IA.seats(d)) { d.party = ids.concat([id]); liveRefresh(); afterChange(); back(); toast(t('toast.joined', { name: nm(H(id)) })); return; }
+      rememberRoute('pick',el);
       showPick(t('pick.swap', { name: nm(H(id)) }), esc(t('pick.swapNote')), ids.map(function (x) { return { label: esc(nm(H(x))) + ' ' + starHTML(IA.starOf(d, x)) + ' · Lv ' + fmt(d.heroes[x].lv), sub: esc(nm(D.ROLES[H(x).role])) }; }), function (k) {
         var pp = IA.party(d); pp[k] = id; d.party = pp; liveRefresh(); afterChange(); back(); toast(t('toast.swapped'));
       });
@@ -1046,9 +1222,12 @@
       var opts = cand.map(function (it) { var up = IA.itemScore(it, role) > IA.itemScore(cur, role); return { label: '<span style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</span>' + (up ? ' <span class="up">▲</span>' : ''), sub: esc(L.itemLine(it)) }; });
       if (cur) opts.push({ label: esc(t('pick.unequip')), sub: esc(t('pick.unequipNote')) });
       if (!opts.length) { toast(t('toast.noSlot', { slot: nm(D.SLOTS[sl]) })); return; }
+      rememberRoute('pick',el);
       showPick(t('pick.slot', { name: nm(H(id)), slot: nm(D.SLOTS[sl]) }), cur ? esc(t('pick.now')) + ' ' + esc(L.itemName(cur)) + ' · ' + esc(L.itemLine(cur)) : '', opts, function (k) {
-        if (k < cand.length) IA.equip(d, id, cand[k].id); else if (!IA.unequip(d, id, sl)) { toast(t('toast.bagFull')); return; }
-        liveRefresh(); afterChange(); showHero(id);
+        var slotState = d, slotBefore = IA.power(d);
+        if (k < cand.length) { if (!IA.equip(d, id, cand[k].id)) return; } else if (!IA.unequip(d, id, sl)) { toast(t('toast.bagFull')); return; }
+        liveRefresh(); if (!afterChange(slotState)) return;
+        if (inParty(id)) recordGrowth('gear', slotBefore, IA.power(d)); backToHero(id);
       });
       return;
     }
@@ -1056,10 +1235,17 @@
       var itemId = +attr('item'), it = null; d.inv.forEach(function (x) { if (x.id === itemId) it = x; });
       if (!it) return;
       var who = IA.party(d).concat(d.order.filter(function (x) { return d.heroes[x] && H(x) && !inParty(x); }));
+      rememberRoute('pick',el);
       showPick(L.itemName(it), esc(L.itemLine(it)), who.map(function (x) {
         var cur2 = d.heroes[x].g[it.s], up = IA.itemScore(it, H(x).role) > IA.itemScore(cur2, H(x).role);
         return { label: esc(nm(H(x))) + (inParty(x) ? '' : ' (' + esc(t('pick.resting')) + ')') + (up ? ' <span class="up">▲ ' + esc(t('pick.better')) + '</span>' : ''), sub: esc(t('pick.now')) + ' ' + (cur2 ? esc(L.itemName(cur2)) + ' · ' + esc(L.itemLine(cur2)) : esc(t('pick.none'))) };
-      }), function (k) { gearReceipt = null; IA.equip(d, who[k], itemId); liveRefresh(); afterChange(); back(); toast(t('toast.equipped', { name: nm(H(who[k])) })); });
+      }), function (k) {
+        var wearState = d, wearBefore = IA.power(d);
+        if (!IA.equip(d, who[k], itemId)) return;
+        gearReceipt = null; liveRefresh(); if (!afterChange(wearState)) return;
+        if (inParty(who[k])) recordGrowth('gear', wearBefore, IA.power(d));
+        back(); toast(t('toast.equipped', { name: nm(H(who[k])) }));
+      });
       return;
     }
     if (a === 'fit') {
@@ -1067,9 +1253,10 @@
         var ok2 = (d.returns | 0) >= o.need;
         return { label: '<span class="gem dot" style="display:inline-block;width:14px;height:14px;background:' + o.c + ';box-shadow:0 0 0 2px ' + o.trim + '"></span> ' + esc(nm(o)), sub: ok2 ? '' : esc(t('hero.fitLocked', { n: o.need })), disabled: !ok2, fid: o.id };
       }));
+      rememberRoute('pick',el);
       showPick(t('hero.fitPick', { name: nm(H(id)) }), '', fo, function (k) {
         if (IA.setFit(d, id, fo[k].fid)) { liveRefresh(); afterChange(); toast(t('toast.fit', { name: nm(H(id)), fit: fo[k].fid ? nm(fitDef(fo[k].fid)) : t('hero.fitNone') })); }
-        showHero(id);
+        backToHero(id);
       });
       return;
     }
@@ -1094,10 +1281,12 @@
         if (confirmFit) toast(t('bag.fitChanged'));
         renderSheet(); focusGear(gearOffer ? '[data-gear-preview]' : '[data-act="autoEquip"]'); return;
       }
-      var gearResult = {}, m = IA.autoEquip(d, confirmFit, gearResult);
+      var beforeGear = IA.power(d), gearResult = {}, m = IA.autoEquip(d, confirmFit, gearResult);
       gearOffer = null; gearReceipt = gearResult.weapon || null;
+      if (m) liveRefresh();
+      if (!afterChange(actionState)) return;
       toast(m ? t('toast.autoEquip', { n: m }) : t('toast.bestOn'));
-      if (m) liveRefresh(); afterChange(); focusGear('[data-act="autoEquip"]'); return;
+      if (m) recordGrowth('gear', beforeGear, IA.power(d)); focusGear('[data-act="autoEquip"]'); return;
     }
     if (a === 'sellSpare') { gearReceipt = null; var r = IA.sellSpare(d); toast(r.n ? t('toast.soldSpare', { n: fmt(r.n), g: fmt(r.gold) }) : t('toast.nothingToSell')); afterChange(); return; }
     if (a === 'daily') { if (G.b.mode === 'daily') return; IA.startDaily(G); IAR.reset(); closeAll(); toast(t('toast.dailyIn')); afterChange(); return; }
@@ -1114,8 +1303,11 @@
       homeArm = false;
       var un0 = homeUnlocks(), oldCombat = IA.power(d), oldPermanent = IA.globalMul(d), hu = [], hc = [], gn = IA.goHome(d, hu, hc); if (!gn) return;
       var hcn = 0; hc.forEach(function (x) { hcn += x.n; });
-      G = IA.session(d); IAR.reset(); cheerClear(); lastLv = {}; sheet = null; afterChange();
-      showDone('<div class="homeArt">' + starSVG() + '</div><h2>' + esc(t('home.doneTitle')) + '</h2><p class="center">' + esc(t('home.doneLine', { n: fmt(gn) })) + '</p>' +
+      G = IA.session(d); IAR.reset(); cheerClear(); lastLv = {};
+      if (!afterChange(actionState)) return;
+      sheet = null;
+      recordGrowth('home', oldCombat, IA.power(d));
+      showDone('<div class="homeArt">' + starSVG() + '</div><h2 id="returnTitle">' + esc(t('home.doneTitle')) + '</h2><p class="center">' + esc(t('home.doneLine', { n: fmt(gn) })) + '</p>' +
         homeRecap(oldCombat, IA.power(d), oldPermanent, IA.globalMul(d)) +
         (hu.length ? '<p class="center small">' + starHTML(IA.starCap(d) - 2) + ' ' + esc(t('home.stars', { n: hu.length })) + '</p>' : '') +
         (hcn ? '<p class="center small">' + esc(t('home.copies', { n: fmt(hcn) })) + '</p>' : '') +
@@ -1128,22 +1320,32 @@
       save(); hud(); dots(); IAA.cheer();
       var gEl = $('awayGold'); if (gEl) { gEl.setAttribute('data-count', awayS.gold * 2); countUp(gEl, awayS.gold); }
       var bg = $('awayBig'); if (bg && bg.classList) bg.classList.add('doubled');
-      $('awayBtns').innerHTML = '<p class="center up"><b>' + esc(t('away.dblDone')) + '</b></p><button class="big ready" data-act="awayOk">' + esc(t('away.ok')) + '</button>';
+      $('awayBtns').innerHTML = '<p class="center up"><b>' + esc(t('away.dblDone')) + '</b></p><button class="big ready" data-act="awayOk">' + esc(t('title.continue')) + '</button>';
+      focusAt($('awayBtns').querySelector && $('awayBtns').querySelector('[data-act=awayOk]'));
       return;
     }
     if (a === 'awayOk') { awayS = null; show(null); if (ADS) ADS.breakAt('result', 'chest'); nextOverlay(); return; }
     if (a === 'doneOk') { show(null); if (ADS) ADS.breakAt('result', attr('kind') || 'result'); nextOverlay(); return; }
   }
   function campDef(id) { for (var i = 0; i < D.CAMP.length; i++) if (D.CAMP[i].id === id) return D.CAMP[i]; return null; }
-  function afterChange() {
-    IA.checkAch(d).forEach(function (a) { toast(t('toast.record', { name: nm(a), e: a.e })); });
-    checkMilestones(); if (sheet && open === 'ovSheet') renderSheet(); hud(); dots(); save();
+  function afterChange(actionState) {
+    var records = IA.checkAch(d);
+    // A late save conflict can adopt another tab's entire snapshot. Never render or announce the abandoned action.
+    // A quota error keeps the same in-memory snapshot, so ordinary play and its unsaved warning still work.
+    if (actionState) {
+      save();
+      if (d !== actionState) { toast(t('skill.stale')); return false; }
+    }
+    records.forEach(function (a) { toast(t('toast.record', { name: nm(a), e: a.e })); });
+    checkMilestones(); if (sheet && open === 'ovSheet') renderSheet(); hud(); dots();
+    if (!actionState) save();
+    return true;
   }
 
   // ---------------------------------------------------------------- events from the game
   function drain() {
     var ev = G.ev; if (!ev.length) return; G.ev = []; G.log.length = 0;
-    IAR.onEvents(G, ev);
+    if (open !== 'ovTitle') IAR.onEvents(G, ev);
     var dirty = false;
     ev.forEach(function (e) {
       if (e.k === 'wave' && e.golden) plainCheer('golden', t('cheer.golden'), t('cheer.goldenSub', { x: IA.GOLDEN_X }), 'chGold', 2400, 20);
@@ -1219,7 +1421,7 @@
     if (active && d.started && !adPause) IA.step(G, dt * mul);
     if(active)drain(); cheerTick(dt);
     if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
-    else IAR.frame(G, adPause ? 0 : dt * mul);
+    else IAR.frame(G, adPause ? 0 : dt * mul, adPause ? 0 : dt);
     if(active){emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
     uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheetDirty && sheet !== 'bag') renderSheet(); } }
     dotAcc += dt; if (dotAcc > 2) { dotAcc = 0; dots(); }
@@ -1270,17 +1472,32 @@
 
   // ---------------------------------------------------------------- wiring
   function wire() {
+    toastRegions();
     doc.addEventListener('click', function (e) {
       var el = e.target && e.target.closest ? e.target.closest('[data-act]') : null; if (!el || el.disabled) return;
       act(el.getAttribute('data-act'), el);
     });
     OVS.forEach(function (o) { var ov = $(o); if (ov && o !== 'ovTitle') ov.addEventListener('click', function (e) { if (e.target === ov) dismiss(); }); });
-    doc.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && dismiss() && e.preventDefault) e.preventDefault(); });
+    doc.addEventListener('keydown', function (e) {
+      if ((e.key === 'Escape' || e.key === 'Esc') && dismiss() && e.preventDefault) e.preventDefault();
+      if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute &&
+          e.target.getAttribute('role') === 'button' && e.target.getAttribute('data-act') === 'hero' && e.preventDefault) {
+        e.preventDefault(); if (!e.repeat) act('hero',e.target);
+      }
+      if (e.key !== 'Tab' || !open || !e.preventDefault) return;
+      var dialog = $(open); if (!dialog || !dialog.contains || !dialog.querySelectorAll) return;
+      var stops = Array.prototype.filter.call(dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), [tabindex="0"], summary'), function (el) {
+        return el.tabIndex >= 0 && el.getClientRects && el.getClientRects().length;
+      });
+      if (!stops.length) return;
+      var first = stops[0], last = stops[stops.length - 1], at = doc.activeElement;
+      if (!dialog.contains(at) || (e.shiftKey ? at === first : at === last)) { e.preventDefault(); focusAt(e.shiftKey ? last : first); }
+    });
     if (root.addEventListener) {
       root.addEventListener('popstate', onPop);
       root.addEventListener('storage',function(e){if(e.key===IAS.KEY||e.key===null)adoptRaw(readRaw());});
     }
-    $('btnSettings').addEventListener('click', openSettings);
+    $('btnSettings').addEventListener('click', function () { if (!open) closingOrigin = $('btnSettings'); openSettings(); });
     $('ember').addEventListener('click', catchEmber);
     $('sheetBody').addEventListener('change', function (e) {
       var el = e.target;

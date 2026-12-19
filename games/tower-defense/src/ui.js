@@ -121,6 +121,11 @@
     $('btnPlay').classList.toggle('returning', at != null);
     $('playLabel').textContent = at != null ? t('title.continue') : t('title.start');
     $('playSub').textContent = at != null ? t('title.runAt', { s: stageText(at) }) + (adv ? ' · ' + t('hud.wave') + ' ' + adv.wave : '') : opened() ? '' : t('title.firstTime');
+    $('runPreview').hidden = !adv;
+    if (adv) {
+      $('runPlace').textContent = stageText(adv.map) + ' · ' + t('native.wave', { n: N(adv.wave), total: N(LG.totalWaves(adv)) });
+      $('runParty').textContent = t('native.party', { n: N(adv.towers.length), l: N(adv.lives), g: N(adv.gold) });
+    }
     $('trophyText').textContent = prog.bestStage >= 0 ? t('title.best', { s: stageText(LG.stageAt(prog.bestStage)) }) : t('title.bestNone');
     $('trophy').classList.toggle('none', prog.bestStage < 0);
     $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
@@ -287,7 +292,7 @@
   function giveUp() {
     var st = G.st; if (!st || st.result) return;
     st.result = 'lose'; st.quit = 1;
-    $('pauseOv').classList.remove('on'); G.paused = false;
+    $('pauseOv').classList.remove('on'); $('game').removeAttribute('inert'); G.paused = false;
     endGame();
   }
 
@@ -479,6 +484,7 @@
     $('game').inert = false;
     G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
     $('bSpeed').textContent = G.speed + '×';
+    $('game').removeAttribute('inert');
     ['pauseOv', 'endOv', 'pickOv'].forEach(function (o) { $(o).classList.remove('on'); });
     setMode('main');
     show('game');
@@ -1434,9 +1440,15 @@
     G.paused = on;
     if (ADS) ADS.setPlaying(!on);
     $('pauseOv').classList.toggle('on', on);
+    $('game').toggleAttribute('inert', on);
     $('pRestart').dataset.arm = ''; $('pRestart').textContent = t('pause.giveUp');
     setSoundIcons();
-    if (on) { saveRun(); SND.suspend(); } else SND.resume();
+    $('pFullscreen').textContent = t(doc.fullscreenElement ? 'native.window' : 'native.fullscreen');
+    if (on) {
+      $('pausePlace').textContent = stageText(G.st.map) + ' · ' + t('native.wave', { n: N(G.st.wave), total: N(LG.totalWaves(G.st)) });
+      $('pauseSnapshot').textContent = t('native.party', { n: N(G.st.towers.length), l: N(G.st.lives), g: N(G.st.gold) });
+      saveRun(); SND.suspend(); $('pResume').focus({ preventScroll: true });
+    } else { SND.resume(); $('bPause').focus({ preventScroll: true }); }
   }
 
   // ------------------------------------------------------------ wire up
@@ -1484,6 +1496,20 @@
       b.textContent = t('set.resetDone'); toast(t('set.resetDone'));
     };
     $('bSpeed').onclick = function () { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('bSpeed').textContent = G.speed + '×'; sfx('tap'); };
+    var full = $('pFullscreen');
+    function syncFullscreen() {
+      // Do not ask an embedded host for permission or emit a policy error in older WebKit.
+      full.hidden = root.top !== root || !doc.fullscreenEnabled || !$('app').requestFullscreen;
+      full.textContent = t(doc.fullscreenElement ? 'native.window' : 'native.fullscreen');
+    }
+    full.onclick = function () {
+      var task;
+      try { task = doc.fullscreenElement ? doc.exitFullscreen() : $('app').requestFullscreen(); }
+      catch (e) { toast(t('native.fullscreenFail')); return; }
+      if (task && task.catch) task.catch(function () { toast(t('native.fullscreenFail')); });
+    };
+    doc.addEventListener('fullscreenchange', function () { syncFullscreen(); resize(); });
+    syncFullscreen();
     $('bPause').onclick = function () { pause(true); };
     $('pResume').onclick = function () { pause(false); };
     $('pRestart').onclick = function () {
@@ -1491,7 +1517,7 @@
       if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = t('pause.giveUpSure'); return; }
       giveUp();
     };
-    $('pQuit').onclick = function () { saveRun(); G.paused = false; $('pauseOv').classList.remove('on'); show('title'); };
+    $('pQuit').onclick = function () { saveRun(); G.paused = false; $('pauseOv').classList.remove('on'); $('game').removeAttribute('inert'); show('title'); };
     $('eNext').onclick = function () { sfx('tap'); afterEnd('next'); };
     $('eRetry').onclick = function () { sfx('tap'); afterEnd('retry'); };
     $('eMaps').onclick = function () { afterEnd('title'); };
@@ -1586,12 +1612,31 @@
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });
     root.addEventListener('pagehide', saveRun);
     doc.addEventListener('keydown', function (e) {
-      if (!onScreen('game') || !G.st) return;
-      if ($('endOv').classList.contains('on')) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !onScreen('game') || !G.st) return;
+      if (doc.querySelector('.overlay.on')) {
+        if (e.key === 'Tab' && $('pauseOv').classList.contains('on')) {
+          var focusable = Array.prototype.filter.call($('pauseOv').querySelectorAll('button'), function (b) { var style = root.getComputedStyle(b); return !b.hidden && !b.disabled && style.visibility === 'visible' && b.getClientRects().length; });
+          if (focusable.length) {
+            var current = focusable.indexOf(doc.activeElement), next = current < 0 ? (e.shiftKey ? focusable.length - 1 : 0) : (current + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
+            e.preventDefault(); focusable[next].focus();
+          }
+        }
+        if ((e.key === 'Escape' || e.key === 'p') && $('pauseOv').classList.contains('on')) { e.preventDefault(); pause(false); }
+        return;
+      }
+      if (e.defaultPrevented) return;
+      var target = e.target, tag = target && target.tagName;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tag))) return;
+      if (G.paused || G.st.result) return;
+      if (e.key === 'p' || e.key === 'Escape') {
+        e.preventDefault();
+        if (G.mode !== 'main' && e.key === 'Escape') setMode('main'); else pause(true);
+        return;
+      }
+      if (/^(BUTTON|A)$/.test(tag)) return;
       if (e.key === ' ') { e.preventDefault(); $('callBtn').click(); }
       else if (e.key === 's') doSummon();
       else if (e.key === 'u') $('bKup').click();
-      else if (e.key === 'p' || e.key === 'Escape') { if (G.mode !== 'main' && e.key === 'Escape') setMode('main'); else pause(!G.paused); }
       else if (e.key === 'f') $('bSpeed').click();
     });
     if (/\/tower-defense\/?/.test(root.location.pathname) || root.location.search.indexOf('hub=1') >= 0) $('hubLink').style.display = '';

@@ -197,3 +197,24 @@ details.card summary::-webkit-details-marker { display: none; }
 #resStats div { background:rgba(245,235,212,.045); border:1px solid var(--line); border-radius:9px; }
 @media(max-width:360px) { #title{gap:9px} #titleArt{max-width:340px} .titleTop{gap:2px} .titleTop .chip{padding:4px} .iconRow{grid-template-columns:repeat(3,1fr)} }
 @media(prefers-reduced-motion:reduce) { #title .play:active{transform:none} }
+
+/* In-engine command centre: options change the active run, never leave it. */
+.nativeEyebrow { margin:0; color:var(--acc2); text-transform:uppercase; letter-spacing:.16em; font-size:11px; font-weight:800; }
+.nativeHelp { max-width:380px; color:var(--muted); font-size:13px; line-height:1.55; text-align:center; margin:0; }
+.nativeSettings { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:400px; }
+.nativeSettings button { min-width:120px; min-height:46px; }
+.nativeSettings button[aria-pressed="true"] { border-color:var(--acc2); background:rgba(165,215,191,.12); }
+.nativeKeys { color:var(--muted); font-size:11px; margin:0; text-align:center; line-height:1.5; }
+.nativeControl { width:100%; text-align:center; font-size:11px; color:var(--muted); }
+#pause { background:radial-gradient(ellipse at 50% 15%,#304841,#0c1822 74%); justify-content:safe center; }
+#pause h2 { font-size:clamp(26px,7vw,38px); margin:6px 0; }
+#pause .big { width:min(100%,360px); border-radius:12px; }
+@media(hover:none) { #title>.nativeKeys { display:none; } }
+@media(max-height:480px) { #pause{gap:6px;padding-top:8px;padding-bottom:8px} #pause h2{font-size:24px;margin:0} #pause .big{padding:10px 22px} #pause .nativeHelp{display:none} .nativeControl{display:none} }
+
+/* The arena has its own carved visual identity, rendered as one static original SVG. */
+#arena { background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20300%20500%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22mist%22%3E%3Cstop%20stop-color%3D%22%23a8ccb2%22%20stop-opacity%3D%22.10%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23142b31%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%22rim%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23e2d2a0%22%20stop-opacity%3D%22.48%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23718d86%22%20stop-opacity%3D%22.2%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23d8c99a%22%20stop-opacity%3D%22.4%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cellipse%20cx%3D%22150%22%20cy%3D%22230%22%20rx%3D%22138%22%20ry%3D%22210%22%20fill%3D%22url%28%23mist%29%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22url%28%23rim%29%22%3E%3Cpath%20stroke-width%3D%222%22%20d%3D%22M9%2052V24L25%209h250l16%2015v28M9%20448v28l16%2015h250l16-15v-28%22%2F%3E%3Cpath%20stroke-width%3D%22.8%22%20d%3D%22M14%20130v-80m272%200v80M14%20370v80m272-80v80%22%2F%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%22278%22%20r%3D%2266%22%20stroke-width%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%22278%22%20r%3D%2260%22%20stroke-width%3D%22.5%22%2F%3E%3Cpath%20stroke-width%3D%221%22%20d%3D%22m150%20228%2013%2033%2033%2017-33%2016-13%2034-13-34-33-16%2033-17z%22%2F%3E%3Cpath%20stroke-width%3D%22.5%22%20d%3D%22m150%20239%2010%2028%2028%2011-28%2010-10%2029-10-29-28-10%2028-11z%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23c1b58d%22%20opacity%3D%22.35%22%3E%3Cpath%20d%3D%22m150%20198%203%205-3%205-3-5zM150%20348l3%205-3%205-3-5zM70%20278l5-3%205%203-5%203zM220%20278l5-3%205%203-5%203z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),linear-gradient(var(--season-paint,transparent),var(--season-paint,transparent)),linear-gradient(var(--land-paint,transparent),var(--land-paint,transparent)),repeating-linear-gradient(174deg,transparent 0 53px,rgba(209,205,169,.045) 54px 55px,transparent 56px 91px),radial-gradient(ellipse at 33% 15%,#3f5c5e,#10212d 95%);background-size:100% 100%; }
+
+#play[inert] { pointer-events:none; }
+#pause > button { min-height:44px; flex-shrink:0; align-self:center; }
+#pause .nativeSettings, #pause .nativeHelp { align-self:center; flex-shrink:0; }

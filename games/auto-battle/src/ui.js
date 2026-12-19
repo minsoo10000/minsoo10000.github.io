@@ -48,8 +48,8 @@
   function rndSeed() { return Math.floor(Math.random() * 4294967295) >>> 0; }
 
   function show(id) { ['title', 'play'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
-  function openO(id) { $(id).classList.add('on'); }
-  function closeO(id) { $(id).classList.remove('on'); }
+  function openO(id) { $(id).classList.add('on'); if (id === 'pause') pauseFocus(); }
+  function closeO(id, restore) { $(id).classList.remove('on'); if (id === 'pause') resumeFocus(restore); }
   var toastT = 0;
   function toast(msg, top) { var x = $('toast'); x.textContent = msg; x.classList.toggle('top', !!top); x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
   var bannerT = 0;
@@ -72,6 +72,7 @@
     $('btnPause').setAttribute('aria-label', t('hud.pause'));
     $('chPrev').setAttribute('aria-label', t('map.prev')); $('chNext').setAttribute('aria-label', t('map.next')); $('stageMap').setAttribute('aria-label', t('map.aria'));
     $('langKo').classList.toggle('on', EKL.lang === 'ko'); $('langEn').classList.toggle('on', EKL.lang === 'en');
+    syncNative();
   }
   function setLang(l) { EKL.set(l, LS); applyLang(); refreshTitle(); statsLine(); if (st) { ui.hud = {}; picksShown = -1; } }
   $('langKo').addEventListener('click', function () { setLang('ko'); });
@@ -378,7 +379,7 @@
   function fit() {
     if (!$('play').classList.contains('on')) return;
     var ins = null;
-    try { var pr = $('play').getBoundingClientRect(), hr = ($('bestLine').classList.contains('hidden') ? $('nextGoal') : $('bestLine')).getBoundingClientRect(), sr = $('skillRow').getBoundingClientRect(); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr.top + 2 }; } catch (e) { ins = null; }
+    try { var pr = $('play').getBoundingClientRect(), hr = ($('bestLine').classList.contains('hidden') ? $('nextGoal') : $('bestLine')).getBoundingClientRect(), sr = $('nativeControl').getBoundingClientRect().height ? $('nativeControl').getBoundingClientRect() : $('skillRow').getBoundingClientRect(); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr.top + 2 }; } catch (e) { ins = null; }
     fitB = $('skillRow').offsetHeight; EKR.resize(ins);
   }
   root.addEventListener && root.addEventListener('resize', fit);
@@ -388,11 +389,43 @@
   var cvEl = $('cv');
   if (root.PointerEvent) cvEl.addEventListener('pointerdown', function () { EKA.unlock(); });
   else cvEl.addEventListener('touchstart', function () { EKA.unlock(); }, { passive: true });
+  function pauseFocus() {
+    var game = $('play'), trigger = $('btnResume');
+    game.setAttribute('inert', '');
+    if (trigger.focus) trigger.focus({ preventScroll: true });
+  }
+  function resumeFocus(restore) {
+    var game = $('play'), trigger = $('btnPause');
+    if (game.removeAttribute) game.removeAttribute('inert');
+    if (restore && trigger.focus) trigger.focus({ preventScroll: true });
+  }
+  function pauseTab(ev) {
+    if (ev.key !== 'Tab' || !$('pause').classList.contains('on')) return false;
+    var buttons = Array.prototype.filter.call($('pause').querySelectorAll('button'), function (b) { return !b.disabled && !b.classList.contains('hidden'); });
+    if (!buttons.length) return false;
+    var at = buttons.indexOf(doc.activeElement);
+    var next = at < 0 ? (ev.shiftKey ? buttons.length - 1 : 0) : (at + (ev.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+    ev.preventDefault(); buttons[next].focus(); return true;
+  }
+  function nativeOwned(e) {
+    for (var node = e.target; node && node !== doc.body; node = node.parentElement) {
+      if (/^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(node.tagName) || node.isContentEditable) return true;
+    }
+    return false;
+  }
   root.addEventListener && root.addEventListener('keydown', function (e) {
-    if (!st || !$('play').classList.contains('on')) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || pauseTab(e)) return;
+    if (e.key === 'Escape' || (!nativeOwned(e) && (e.key === 'p' || e.key === 'P'))) {
+      if ($('pause').classList.contains('on')) { e.preventDefault(); $('btnResume').click(); }
+      else if (st && !$('offer').classList.contains('on') && !$('tut').classList.contains('on') && !$('result').classList.contains('on')) { e.preventDefault(); pauseGame(); }
+      return;
+    }
+    if (nativeOwned(e) && !(e.target.id === 'btnPause' && /^[fFeElL]$/.test(e.key))) return;
+    if (e.repeat) return;
+    if (!st && $('title').classList.contains('on') && e.key === 'Enter' && !(doc.querySelector && doc.querySelector('.overlay.on'))) { e.preventDefault(); $('btnPlay').click(); return; }
+    if (!st || paused || !$('play').classList.contains('on') || $('offer').classList.contains('on') && !(st.offer && st.offer.kind === 'chest')) return;
     if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { if (st.phase === 'offer' && st.offer && st.offer.kind === 'chest') takeChest(); else doFlareBtn(); e.preventDefault && e.preventDefault(); }
-    else if (e.key === 'l' || e.key === 'L' || e.key === 'e' || e.key === 'E') doLogBtn();
-    else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') pauseGame();
+    else if (e.key === 'l' || e.key === 'L' || e.key === 'e' || e.key === 'E') { e.preventDefault(); doLogBtn(); }
   });
   function doFlareBtn() {
     if (!st || paused || st.over) return;
@@ -413,12 +446,12 @@
   $('btnAuto').addEventListener('click', function () { d.autoFlare = !d.autoFlare; save(); syncAuto(); toast(t(d.autoFlare ? 'auto.on' : 'auto.off')); });
   $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 2 ? 1 : 2; save(); });
   function pauseGame() {
-    if (!st || st.over || paused) return; paused = true; saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
+    if (!st || st.over || paused) return; paused = true; $('toast').classList.remove('on'); saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
     ui.quitArm = false; $('btnGiveUp').textContent = t(st.mode === 'free' && !challenge ? 'pause.endJourney' : 'pause.endRun');
-    openO('pause');
+    syncNative(); openO('pause');
   }
   $('btnPause').addEventListener('click', pauseGame);
-  $('btnResume').addEventListener('click', function () { closeO('pause'); paused = false; lastT = 0; EKA.unlock(); });
+  $('btnResume').addEventListener('click', function () { if (!st || !paused) return; closeO('pause', true); paused = false; lastT = 0; EKA.unlock(); });
   function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); }
   $('btnHome').addEventListener('click', function () { saveRun(); closeO('pause'); paused = false; goHome(); });
   $('btnGiveUp').addEventListener('click', function () {
@@ -656,6 +689,24 @@
   $('btnCodex').addEventListener('click', function () { renderCodex(); openO('codex'); });
   $('btnCodexClose').addEventListener('click', function () { closeO('codex'); });
 
+  function syncNative() {
+    $('pauseSound').textContent = t(d.sound ? 'native.soundOn' : 'native.soundOff');
+    $('pauseSound').setAttribute('aria-pressed', String(!!d.sound));
+    $('pauseNums').textContent = t(d.nums ? 'native.numsOn' : 'native.numsOff');
+    $('pauseNums').setAttribute('aria-pressed', String(!!d.nums));
+    var canFull = doc.documentElement && doc.documentElement.requestFullscreen && doc.fullscreenEnabled !== false;
+    $('pauseFull').classList.toggle('hidden', !canFull);
+    $('pauseFull').textContent = t(doc.fullscreenElement ? 'native.exitFull' : 'native.full');
+    var desktop = root.matchMedia && root.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    $('nativePauseKeys').textContent = t(desktop ? 'native.keys' : 'native.touch');
+    $('nativeControl').textContent = t(desktop ? 'native.keys' : 'native.touch');
+  }
+  $('pauseSound').addEventListener('click', function () { d.sound = !d.sound; save(); EKA.set(d.sound); syncNative(); });
+  $('pauseNums').addEventListener('click', function () { d.nums = !d.nums; save(); syncNative(); });
+  $('pauseFull').addEventListener('click', function () {
+    try { var p = doc.fullscreenElement ? doc.exitFullscreen() : doc.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () { toast(t('native.fullFail')); }); } catch (e) { toast(t('native.fullFail')); }
+  });
+  doc.addEventListener('fullscreenchange', syncNative);
   // ---------------------------------------------------------------- settings, backup
   function bindOpt(id, key, after) { var el = $(id); el.checked = !!d[key]; el.addEventListener('change', function () { d[key] = !!el.checked; save(); if (after) after(); }); }
   bindOpt('optSound', 'sound', function () { EKA.set(d.sound); });

@@ -78,6 +78,19 @@
   // ------------------------------------------------------------------ words on screen
   // {a}, {b} ... are filled in by t(key, {a: ...}). Keep both languages side by side.
   var S = {
+    "native.menu": ["원정 중 휴식", "Expedition intermission"],
+    "native.saved": ["불길과 적의 움직임이 멈췄어요. 원정을 나가지 않고 설정할 수 있어요.", "The fire and foes are frozen. Adjust the experience without leaving your expedition."],
+    "native.keys": ["Space 불꽃 · E 장작 · Esc 메뉴", "Space flare · E add log · Esc menu"],
+    "native.start": ["Enter로 원정 시작 / 이어하기", "Enter to depart / resume"],
+    "native.soundOn": ["소리 켜짐", "Sound on"],
+    "native.soundOff": ["소리 꺼짐", "Sound off"],
+    "native.numsOn": ["피해 숫자 표시", "Damage numbers on"],
+    "native.numsOff": ["피해 숫자 숨김", "Damage numbers off"],
+    "native.full": ["전체 화면", "Full screen"],
+    "native.exitFull": ["전체 화면 닫기", "Leave full screen"],
+    "native.fullFail": ["전체 화면을 열 수 없어요", "Full screen is unavailable"],
+    "native.touch": ["불꽃과 장작을 엄지로, 전투는 불길이 알아서", "Thumbs on flare and logs. Your fire handles the fight."],
+
     'flare.situationAuto': ['자동 폭발 켜짐 · 직접 쓰려면 자동 해제', 'Auto burst on · turn off Auto for manual timing'],
     'flare.situationBlock': ['가까운 위협 {d} · 전체 차단 대상 {n} · 폭발 준비', 'Nearest threat {d} · {n} interrupt targets in all · Burst ready'],
     'flare.situationWait': ['가까운 위협 {d} · 전체 차단 대상 {n} · 폭발 {s}초 후', 'Nearest threat {d} · {n} targets in all · Burst in {s}s'],

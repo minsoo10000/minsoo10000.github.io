@@ -428,4 +428,72 @@ test('late original stages announce the first expedition, not the endless Starwa
   closeAllNow(); [state.best, state.runBest] = old;
 });
 
+test('battle HUD separates an exact current stage, highest clear, and only measured recent growth', () => {
+  const dd=d(), l=win.IAL; closeAllNow(); l.setLang('ko');
+  dd.best=1129; dd.runBest=1100; dd.star=0; dd.ach={}; dd.gold=4800;
+  dd.heroes.bori.lv=3; dd.heroes.doto.lv=3;
+  IA.setFloor(U.G(),146); U._hud();
+  ok($('hLocal').textContent.includes(l.t('hud.expedition',{r:1,n:46})), 'campaign shows its real route segment');
+  IA.setFloor(U.G(),1000); U._hud();
+  ok($('hStageType').textContent===l.t('hud.finale'), 'stage 1000 is the final campaign boss');
+  IA.setFloor(U.G(),1001); U._hud();
+  ok($('hLocal').textContent.includes(l.t('hud.starway',{n:1})), 'Starway begins only beyond campaign stage 1000');
+  ok($('hStage').textContent===l.t('hud.floor',{n:'1,001'}) && $('hBest').textContent===l.t('hud.best',{n:'1,129'}), 'independent exact floor and record');
+  ok($('hLocal').textContent.includes(l.t('hud.repeat')) && !$('hLocal').textContent.includes(l.t('hud.push')), 'replaying cleared stage');
+  IA.setFloor(U.G(),1101); U._hud(); ok($('hLocal').textContent.includes(l.t('hud.push')), 'new stage in current run');
+  IA.setFloor(U.G(),1100); U._hud(); ok(!$('hStageType').classList.contains('hidden'),'boss floor matches battle');
+  const before=IA.power(dd); ok($('hPower').textContent===l.combatFmt(before), 'only real power is in the main figure');
+  const prior=$('hGrowth').textContent; U._hud(); ok($('hGrowth').textContent===prior,'projection never writes growth history');
+  U.act('trainAll',null); const after=IA.power(dd); ok(after>before && $('hPower').textContent===l.combatFmt(after), 'actual raised power');
+  ok($('hGrowth').textContent.includes(l.t('hud.grow')) && $('hGrowth').textContent.includes(l.combatFmt(before)+' → '+l.combatFmt(after)), 'settled training history');
+  IA.startDaily(U.G()); U._hud(); ok($('hStage').textContent===l.t('chip.daily',{i:1}), 'daily route not misleading as campaign');
+  ok($('hBest').textContent===l.t('hud.best',{n:'1,129'}), 'daily does not become campaign best');
+});
+
+test('late storage adoption discards the action receipt and keeps the newly loaded save', () => {
+  const S=win.IAS, lang=win.IAL;
+  const elem=attributes=>mk('button',Object.fromEntries(Object.entries(attributes).map(([k,v])=>['data-'+k,String(v)])));
+  const weapon=(id,v)=>({id,v,s:'w',r:2,l:18});
+  let run=0;
+  const cases=[
+    ['training', 'train', () => U.act('trainAll',null), null],
+    ['individual level', 'levelUp', () => { U.openSheet('party'); U.showHero('bori'); U.act('lv',elem({id:'bori'})); }, 'ovHero'],
+    ['hero-slot equip', 'equip', () => { U.openSheet('party'); U.showHero('bori'); U.act('slot',elem({id:'bori',slot:'w'})); U.act('pick',elem({i:0})); }, 'ovSheet'],
+    ['bag equip', 'equip', () => { U.openSheet('bag'); U.act('equipPick',elem({item:765})); U.act('pick',elem({i:0})); }, 'ovSheet'],
+    ['automatic equip', 'autoEquip', () => { U.openSheet('bag'); U.act('autoEquip',null); }, 'ovSheet'],
+    ['return', 'goHome', () => { U.openSheet('home'); U.act('home',null); U.act('home',null); }, 'ovSheet'],
+  ];
+  const useFixture=()=>{
+    closeAllNow();const seed=S.migrate(null);seed.created=++run;seed.gold=8000;seed.started=seed.tut=true;seed.auto=false;
+    seed.best=seed.runBest=33;seed.cur=24;seed.inv=[weapon(765,900)];
+    store[S.KEY]=JSON.stringify(seed);U.act('auto',null); // Guard adopts these bytes and rejects that initial click.
+    ok(d().created===run && d().cur===24,'canonical fixture adopted');return d();
+  };
+  for(const [label,mutated,act,wantOpen] of cases){
+    const original=useFixture();
+    const other=S.migrate(JSON.stringify(original));other.heroes.bori.lv=17;other.heroes.bori.g.w=weapon(799,444);other.gold=2468;other.cur=21;other.star=42;
+    const newBytes=JSON.stringify(other), op=IA[mutated];let changed=0;
+    IA[mutated]=function(){const result=op.apply(this,arguments);if(result){changed++;store[S.KEY]=newBytes;}return result;};
+    try{act();}finally{IA[mutated]=op;}
+    ok(changed===1, label+' hit the actual write window after guard');
+    ok(d()!==original && d().gold===2468 && d().cur===21 && d().star===42 && d().heroes.bori.lv===17 && d().heroes.bori.g.w.id===799, label+' preserves competing snapshot');
+    ok(store[S.KEY]===newBytes,label+' does not overwrite winning save');
+    ok($('hGrowth').classList.contains('hidden') && $('trainReceipt').classList.contains('hidden'),label+' does not report growth from the discarded action');
+    ok(!$('sheetBody').querySelector('[data-gear-receipt]') && !isOn('ovDone'),label+' does not show stale gear or return confirmation');
+    ok(U.open()===wantOpen,label+' does not override the adopted sheet, got '+U.open());
+    ok($('toast').textContent===lang.t('skill.stale'),label+' tells the player to retry on the updated save');
+  }
+});
+
+test('a quota write failure keeps in-memory training feedback and the existing unsaved warning', () => {
+  const S=win.IAS;closeAllNow();const seed=S.migrate(null);seed.created=999;seed.gold=8000;seed.started=seed.tut=true;seed.auto=false;
+  store[S.KEY]=JSON.stringify(seed);U.act('auto',null);
+  const original=d(), prior=IA.power(original), set=win.localStorage.setItem, raw=store[S.KEY];let attempts=0;
+  win.localStorage.setItem=(k,v)=>{if(k===S.KEY){attempts++;throw Error('quota fixture');}return set(k,v);};
+  try{U.act('trainAll',null);}finally{win.localStorage.setItem=set;}
+  ok(attempts===1 && d()===original && IA.power(d())>prior && store[S.KEY]===raw,'quota fails without changing the current object or persisted bytes');
+  ok(!$('hGrowth').classList.contains('hidden') && !$('trainReceipt').classList.contains('hidden'),'the current in-memory growth still gets feedback');
+  ok(!$('saveTabNote').classList.contains('hidden') && $('saveTabNote').textContent===win.IAL.t('save.notSaved'),'existing not-saved warning remains visible');
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

@@ -756,3 +756,29 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
   #mainPanel .act3 button { width:100%; }
   #bottom .panel { overflow:auto; }
 }
+
+/* Native session shell: a remembered garden, not a list of web destinations. */
+.runPreview { display:flex; gap:12px; align-items:center; padding:11px 16px; border:1px solid #c5d6a45c; border-radius:12px; background:linear-gradient(120deg,#284a43,#172d35); width:min(100%,440px); margin:0 auto; text-align:left; box-shadow:inset 0 1px #ffffff12,0 8px 24px #07141b50; }
+.runPreview[hidden] { display:none; }
+.runPreview > div { display:grid; gap:3px; min-width:0; }
+.runPreview small { color:#bcd6b5; font-size:10px; letter-spacing:.13em; font-weight:800; }
+.runPreview b { color:#ffebbf; font-size:15px; }
+.runPreview div > span { color:#d4e2ce; font-size:12px; overflow-wrap:anywhere; }
+.runEmblem { flex:none; display:grid; place-items:center; width:42px; height:48px; background:#6f844f28; border-radius:9px; }
+.runEmblem svg { width:32px; height:32px; }
+#pauseOv { background:#06141bd9; backdrop-filter:blur(9px); }
+#pauseOv .dialog { border:1px solid #a5b99d; background:linear-gradient(145deg,#2e4a40,#162c34 75%); box-shadow:0 0 0 5px #81946d22,0 24px 70px #030c12b0; text-align:center; }
+#pauseOv .edition { margin:0; color:#e3ca92; letter-spacing:.13em; }
+#pauseOv h2 { margin:0; }
+.pausePlace { margin:0; color:#f3e3b9; font-weight:800; }
+.pauseSnapshot { padding:10px 9px; background:#0d242a; border:1px solid #7a957e60; border-radius:8px; color:#d8e5ce; font-size:13px; }
+.desktopKeys { display:none; margin:0; font-size:11px; line-height:1.5; color:#b8cdbf; }
+#pFullscreen[hidden] { display:none; }
+#app:fullscreen { width:100vw; height:100dvh; max-width:none; background:#0b1c23; margin:0; }
+#title .hero { filter:drop-shadow(0 16px 24px #0005); }
+#title .play { border:1px solid #ffe6ad; box-shadow:0 5px 0 #8d653c,0 13px 25px #080f1c75; }
+#title .play:active { transform:translateY(3px); box-shadow:0 2px 0 #8d653c; }
+@media(hover:hover) and (pointer:fine) { .desktopKeys { display:block; } }
+@media(max-height:700px) { .runPreview { padding:7px 11px; gap:9px; } .runEmblem { width:31px;height:35px; } .runEmblem svg { width:26px;height:26px; } }
+@media(max-height:500px) { #pauseOv .dialog { gap:7px; padding:13px 18px; } #pauseOv .toggle { min-height:36px; } #pauseOv .edition,.desktopKeys { display:none; } }
+@media(prefers-reduced-transparency:reduce) { #pauseOv { backdrop-filter:none; background:#10232b; } }

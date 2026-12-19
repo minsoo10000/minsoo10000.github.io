@@ -10,6 +10,24 @@
   function paintSurface(g, w, h, world, color) {
     g.save();
     g.fillStyle = gradient(g, 0, 0, w, h, color || '#283d44', '#101b27'); g.fillRect(0, 0, w, h);
+    // A recessed ceramic arena: etched channels and a central crest are cached once per theme.
+    g.save();
+    var halo = g.createRadialGradient(w * .34, h * .18, 0, w * .34, h * .18, h * .86);
+    halo.addColorStop(0, 'rgba(173,215,200,.22)'); halo.addColorStop(.5, 'rgba(101,151,154,.06)'); halo.addColorStop(1, 'rgba(0,0,0,.24)');
+    g.fillStyle = halo; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(191,212,193,.10)'; g.lineWidth = .8;
+    for (var channel = 0; channel < 9; channel++) {
+      var px = w * (channel + .5) / 9;
+      g.beginPath(); g.moveTo(px, 6); g.bezierCurveTo(px + 12, h * .27, px - 16, h * .66, px + 4, h - 6); g.stroke();
+    }
+    g.strokeStyle = 'rgba(219,205,164,.15)'; g.lineWidth = 1.2;
+    A.circ(g, w * .5, h * .56, w * .22); g.stroke();
+    A.circ(g, w * .5, h * .56, w * .19); g.stroke();
+    for (var rune = 0; rune < 8; rune++) {
+      var an = rune * Math.PI / 4, cx = w * .5 + Math.cos(an) * w * .205, cy = h * .56 + Math.sin(an) * w * .205;
+      g.beginPath(); g.moveTo(cx - 1.5, cy - 1.5); g.lineTo(cx + 1.5, cy + 1.5); g.stroke();
+    }
+    g.restore();
     // Fine inlay and quiet grain give depth without a transparent grid over the targets.
     g.strokeStyle = 'rgba(231,213,174,0.11)'; g.lineWidth = 1;
     for (var j = 1; j < 10; j++) { var y = h * j / 10; g.beginPath(); g.moveTo(7, y); g.bezierCurveTo(w * 0.25, y - 3, w * 0.7, y + 4, w - 7, y); g.stroke(); }
@@ -43,6 +61,15 @@
     g.save();
     g.fillStyle = 'rgba(0,0,0,0.32)'; A.rr(g, x, y + edge, w, h - edge, r); g.fill();
     g.fillStyle = col; A.rr(g, x, y, w, h - edge, r); g.fill();
+    // Glazed faces and a chamfered bevel read as material, not flat HTML blocks.
+    var glaze = gradient(g, x, y, w, h, 'rgba(255,255,255,.30)', 'rgba(4,20,27,.24)');
+    g.fillStyle = glaze; A.rr(g, x, y, w, h - edge, r); g.fill();
+    if (w >= 12 && h >= 10) {
+      g.fillStyle = 'rgba(255,255,255,.12)';
+      g.beginPath(); g.moveTo(x + 2, y + 2); g.lineTo(x + w - 2, y + 2); g.lineTo(x + w * .63, y + h * .43); g.lineTo(x + 2, y + h * .61); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(15,35,40,.33)'; g.lineWidth = .8;
+      g.beginPath(); g.moveTo(x + w - 2, y + 3); g.lineTo(x + w - 2, y + h - edge - 2); g.lineTo(x + 3, y + h - edge - 2); g.stroke();
+    }
     g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x + r, y + 0.7, Math.max(0, w - r * 2), Math.min(1.6, h * 0.08));
     g.fillStyle = 'rgba(10,22,34,0.21)'; g.fillRect(x + 1, y + h - edge - 1, Math.max(0, w - 2), 1);
     if (!compact) { g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 0.7; A.rr(g, x + 0.6, y + 0.6, w - 1.2, h - edge - 1.2, r); g.stroke(); }

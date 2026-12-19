@@ -84,7 +84,8 @@ async function select(page){
     const choice=second.locator('[data-act="skillTake"][data-i="2"]');assert(await choice.isDisabled());
     await host.locator('iframe[name=writer]').evaluate(f=>f.style.zIndex='2');
     await page.locator('#ovSheet [data-act="close"]').click();
-    await page.locator('[data-sheet="party"]').click();
+    // Synthesis is nested inside Party; Back keeps Party open and returns focus to its entry.
+    await page.locator('#ovSheet.on .forgeEntry').waitFor();
     await page.locator('#sheetBody [data-act="lv"][data-id="bori"]').click();
     await page.locator('#ovSheet [data-act="close"]').click();
     await page.locator('[data-sheet="bag"]').click();

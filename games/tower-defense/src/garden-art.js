@@ -99,6 +99,32 @@
       line(g,[-T*.07,-T*.15,T*.08,0,-T*.07,T*.15],'#e3c996b4',Math.max(.9,T*.04));g.restore();
     }
   }
+  // A baked gouache garden: raised sod islands have lit rims and shaded soil sides.
+  // A separate local art RNG never touches battle/summon RNG or board geometry.
+  function terraces(g, map, geo, T) {
+    var paint = rng(720031 + Number(map || 0) * 113), palettes = [
+      ['#355e45','#678565','#293e32','#9aa77a'], ['#33505d','#63828b','#213640','#9ab3af'],
+      ['#4d6141','#8d9464','#303e2c','#bdba84'], ['#4e5068','#89819a','#303147','#b4a2b4'],
+      ['#365b53','#6f9480','#253e3b','#adc0a2']
+    ], col = palettes[Math.abs(LG.stageIndex(map)) % palettes.length] || palettes[0];
+    for (var y=0;y<LG.ROWS;y++) for(var x=0;x<LG.COLS;x++) {
+      if (!LG.isBuildable(map,x,y)) continue;
+      var cx=(x+.5)*T, cy=(y+.5)*T, inset=.035+paint()*.035, l=cx-T*(.5-inset), r=cx+T*(.5-inset), top=cy-T*.40, bot=cy+T*.38;
+      oval(g,cx+T*.055,bot+T*.10,T*.43,T*.13,'#06151264',.03);
+      poly(g,[l,top+T*.13,l+T*.08,top,r-T*.05,top+T*.015,r,top+T*.10,r-T*.025,bot,l+T*.06,bot+T*.02],col[2]);
+      poly(g,[l,top+T*.10,l+T*.08,top-T*.055,r-T*.05,top-T*.045,r,top+T*.04,r-T*.025,bot-T*.09,l+T*.06,bot-T*.07],col[0]);
+      line(g,[l+T*.04,top+T*.10,l+T*.09,top-T*.025,r-T*.07,top-T*.015],col[1],T*.028);
+      for(var n=0;n<5;n++) {
+        var px=l+T*(.12+paint()*.68),py=top+T*(.07+paint()*.55);
+        oval(g,px,py,T*(.055+paint()*.075),T*.026,n%2?'#c3cda514':'#102f2526',paint()-.5);
+      }
+      // The buildable tile keeps an unobstructed center and four soft placement pebbles.
+      [ [-.26,-.19],[.26,-.19],[-.26,.20],[.26,.20] ].forEach(function(q,i){
+        oval(g,cx+q[0]*T,cy+q[1]*T,T*.025,T*.015,col[3],i*.6);
+      });
+      if(paint()>.66) reed(g,l+T*.08,bot-T*.07,T*.25,col[1],col[3]);
+    }
+  }
   function drawMap(g, map, T, opts) {
     var geo=LG.mapGeo(map), W=LG.COLS*T, H=LG.ROWS*T, R=rng(LG.hashSeed(String(map))^581237);
     var chapter=LG.stageOf(map), col=forest[(chapter ? chapter.chapter-1 : LG.hashSeed(String(map))%5 + 5)%5], thumb=opts && opts.thumb;
@@ -109,6 +135,7 @@
       var x=R()*W,y=R()*H,z=T*(.11+R()*.83);
       oval(g,x,y,z,z*(.27+R()*.3),i%3===0?'#b1cc8215':'#10262929',R()*3);
     }
+    if(!thumb) terraces(g,map,geo,T);
     for(var j=0;j<LG.ROWS;j++) for(i=0;i<LG.COLS;i++) {
       var c=geo.grid[j][i], xx=(i+.5)*T,yy=(j+.5)*T;
       if(c==='W') {

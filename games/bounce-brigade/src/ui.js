@@ -22,8 +22,10 @@
   var SCREENS = ['title', 'play', 'map', 'shop', 'codex', 'verify', 'settings'];
   var OVERLAYS = ['pick', 'pause', 'result', 'tut'];
   function show(id) {
+    var wasPaused = $('pause').classList.contains('on');
     SCREENS.concat(OVERLAYS).forEach(function (s) { var e = $(s); if (e) e.classList.toggle('on', s === id); });
     if (OVERLAYS.indexOf(id) >= 0 && st) $('play').classList.add('on');
+    if (id === 'pause') pauseFocus(); else resumeFocus(id === 'play' && wasPaused);
     if (id === 'title') renderTitle();
     ADS.playing(id === 'play' || id === 'pick' || id === 'pause');   // ads never while a board is on
   }
@@ -36,6 +38,7 @@
     A.set(d.sound);
     document.body.className = 'theme-' + d.theme + (d.motion ? ' motion' : '');
     $('btnSpeed').textContent = '×' + d.speed;
+    syncNative();
   }
   function vib(ms) { if (d.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* not on iPhone */ } }
 
@@ -351,7 +354,7 @@
     for (var b = 0; b < 8; b++) {
       if (!buckets[b].length) continue;
       g.fillStyle = WALL_RAMP[b];
-      for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
+      for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; if (st.ents.length <= 220) FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, WALL_RAMP[b], true); else g.fillRect(rc.x, rc.y, rc.w, rc.h); }
     }
     g.fillStyle = 'rgba(0, 0, 0, 0.22)';     // a thin shade on each brick's lower edge so the wall reads as bricks
     for (b = 0; b < 8; b++) for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; g.fillRect(rc.x, rc.y + rc.h - 2, rc.w, 2); }
@@ -679,7 +682,7 @@
   function bindArena() {
     var c = $('arena'); if (!c || !c.addEventListener) return;
     c.addEventListener('pointerdown', function (ev) {
-      A.unlock(); if (!st) return;
+      A.unlock(); if (!st || paused || !$('play').classList.contains('on') || $('pause').classList.contains('on')) return;
       if (st.phase === 'fly') { d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings(); return; }
       if (st.phase !== 'aim' || paused) return;
       aiming = true; aimK = aimFromPoint(toArena(ev));
@@ -690,10 +693,43 @@
     c.addEventListener('pointerup', function () { if (!aiming) return; aiming = false; var k = aimK; aimK = -1; if (k >= 0) fire(k); });
     c.addEventListener('pointercancel', function () { aiming = false; aimK = -1; });
   }
+  function pauseFocus() {
+    var game = $('play'), trigger = $('btnResume');
+    game.setAttribute('inert', '');
+    if (trigger.focus) trigger.focus({ preventScroll: true });
+  }
+  function resumeFocus(restore) {
+    var game = $('play'), trigger = $('btnPause');
+    if (game.removeAttribute) game.removeAttribute('inert');
+    if (restore && trigger.focus) trigger.focus({ preventScroll: true });
+  }
+  function pauseTab(ev) {
+    if (ev.key !== 'Tab' || !$('pause').classList.contains('on')) return false;
+    var buttons = Array.prototype.filter.call($('pause').querySelectorAll('button'), function (b) { return !b.disabled && !b.classList.contains('hidden'); });
+    if (!buttons.length) return false;
+    var at = buttons.indexOf(document.activeElement);
+    var next = at < 0 ? (ev.shiftKey ? buttons.length - 1 : 0) : (at + (ev.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+    ev.preventDefault(); buttons[next].focus(); return true;
+  }
+  function nativeOwned(ev) {
+    for (var node = ev.target; node && node !== document.body; node = node.parentElement) {
+      if (/^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(node.tagName) || node.isContentEditable) return true;
+    }
+    return false;
+  }
   document.addEventListener('keydown', function (ev) {
+    if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || pauseTab(ev)) return;
+    if (ev.key === 'Escape' || (!nativeOwned(ev) && (ev.key === 'p' || ev.key === 'P'))) {
+      if ($('pause').classList.contains('on')) { ev.preventDefault(); $('btnResume').click(); }
+      else if (st && !st.over && $('play').classList.contains('on') && !$('pick').classList.contains('on') && !$('tut').classList.contains('on')) { ev.preventDefault(); $('btnPause').click(); }
+      return;
+    }
+    if (nativeOwned(ev) && (ev.target.id !== 'btnPause' || ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
+    if (ev.repeat && (ev.key === 'Enter' || ev.key === ' ')) return;
+    if (!st && $('title').classList.contains('on') && ev.key === 'Enter') { ev.preventDefault(); $('btnPlay').click(); return; }
     if (!st || st.phase !== 'aim' || paused || !$('play').classList.contains('on')) return;
-    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { aiming = true; if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
-    if ((ev.key === ' ' || ev.key === 'Enter') && aiming && aimK >= 0) { aiming = false; var k = aimK; aimK = -1; fire(k); }
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); aiming = true; if (ev.target.id === 'btnPause' && ev.target.blur) ev.target.blur(); if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
+    if ((ev.key === ' ' || ev.key === 'Enter') && aiming && aimK >= 0) { ev.preventDefault(); aiming = false; var k = aimK; aimK = -1; fire(k); }
   });
 
   // ---------------------------------------------------------------- pick an upgrade
@@ -913,7 +949,7 @@
     $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setPraise').checked = d.praise !== false; $('setHpMarks').checked = !!d.hpMarks;
     $('langKo').classList.toggle('sel', L.lang() === 'ko'); $('langEn').classList.toggle('sel', L.lang() === 'en');
   }
-  function setLang(l) { L.set(l); L.applyDom(document); renderSettings(); }
+  function setLang(l) { L.set(l); L.applyDom(document); renderSettings(); syncNative(); }
 
   // ---------------------------------------------------------------- challenge links
   function readHash() {
@@ -927,8 +963,26 @@
     return h === '#daily' ? 'daily' : h === '#weekly' ? 'weekly' : null;
   }
 
+  function syncNative() {
+    $('pauseSound').textContent = T(d.sound ? '소리 켜짐' : '소리 꺼짐');
+    $('pauseSound').setAttribute('aria-pressed', String(!!d.sound));
+    $('pauseMotion').textContent = T(d.motion ? '효과 켜짐' : '효과 줄임');
+    $('pauseMotion').setAttribute('aria-pressed', String(!!d.motion));
+    var canFull = document.documentElement && document.documentElement.requestFullscreen && document.fullscreenEnabled !== false;
+    $('pauseFull').classList.toggle('hidden', !canFull);
+    $('pauseFull').textContent = T(document.fullscreenElement ? '전체 화면 닫기' : '전체 화면');
+    var desktop = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    $('nativePauseKeys').textContent = T(desktop ? '방향키로 조준 · Enter로 발사 · Esc로 메뉴' : '손가락을 끌어 조준하고 놓으면 발사해요');
+    $('nativeControl').textContent = T(desktop ? '방향키로 조준 · Enter로 발사 · Esc로 메뉴' : '손가락을 끌어 조준하고 놓으면 발사해요');
+  }
   // ---------------------------------------------------------------- wiring
   function on(id, f) { var e = $(id); if (e) e.addEventListener('click', function (ev) { A.unlock(); f(ev); }); }
+  on('pauseSound', function () { d.sound = !d.sound; save(); applySettings(); });
+  on('pauseMotion', function () { d.motion = !d.motion; save(); applySettings(); });
+  on('pauseFull', function () {
+    try { var p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () { toast(T('전체 화면을 열 수 없어요')); }); } catch (e) { toast(T('전체 화면을 열 수 없어요')); }
+  });
+  document.addEventListener('fullscreenchange', syncNative);
   on('btnPlay', function () { if (d.run) resume(); else startJourney(); });
   on('btnDaily', function () { start(B.dailyKey(B.dayKey())); });
   on('btnMap', function () { renderMap(); show('map'); });
@@ -938,14 +992,16 @@
   on('langEn', function () { setLang('en'); });
   on('btnVerify', function () { $('verifyOut').textContent = ''; $('btnTryIt').classList.add('hidden'); show('verify'); });
   on('btnSettings', function () { renderSettings(); show('settings'); });
-  on('btnPause', function () {
-    paused = true;
+  function pauseRun() {
+    if (!st || st.over || paused) return;
+    paused = true; aiming = false; aimK = -1; $('toast').classList.add('hidden'); persist(); syncNative();
     var j = st && st.chain && st.journeyRun;
     $('pauseNote').textContent = j ? T('판은 그대로 저장돼요. 여기서 마치면 다음 도전은 스테이지 1부터예요.') : T('판은 그대로 저장돼요. 언제든 이어서 하면 돼요.');
     $('btnGiveUp').textContent = j ? T('여기서 마치기 (다음엔 1부터)') : T('여기서 마치고 보상 받기');
     show('pause');
-  });
-  on('btnResume', function () { paused = false; show('play'); });
+  }
+  on('btnPause', pauseRun);
+  on('btnResume', function () { if (!st || !paused) return; paused = false; show('play'); });
   on('btnHome', function () { paused = true; persist(); st = null; show('title'); });
   on('btnGiveUp', function () { paused = false; quit(); });
   on('btnSpeed', function () { d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings(); });
@@ -1012,7 +1068,7 @@
     b = t.closest('#btnChallenge'); if (b && challenge) { start(challenge.key); return; }
     b = t.closest('#btnWeek'); if (b) { A.unlock(); start(B.weeklyKey(B.dayKey())); }
   });
-  document.addEventListener('visibilitychange', function () { if (document.hidden && st && !st.over && $('play').classList.contains('on')) { paused = true; persist(); show('pause'); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && st && !st.over && $('play').classList.contains('on')) { pauseRun(); } });
   window.addEventListener && window.addEventListener('resize', function () { if (st) sizeArena(); });
 
   L.applyDom(document);
