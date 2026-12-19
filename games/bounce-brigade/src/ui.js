@@ -2,7 +2,7 @@
  * Calm screen: the arena never moves, zooms or shakes. Monsters slide one row after your volley, that's all. */
 (function () {
   'use strict';
-  var B = window.BB, S = window.BBS, A = window.BBA, ART = window.BBArt, L = window.BBL, T = L.T, ADS = window.GameAds;
+  var B = window.BB, S = window.BBS, A = window.BBA, ART = window.BBArt, FINISH = window.BBFinish, L = window.BBL, T = L.T, ADS = window.GameAds;
   function $(id) { return document.getElementById(id); }
   var store = null; try { store = window.localStorage; } catch (e) { store = null; }
   function load() { try { return S.migrate(store ? store.getItem(S.KEY) : null); } catch (e) { return S.defaults(); } }
@@ -211,14 +211,14 @@
   }
   function floatText(x, y, text, col, big) { fx.texts.push({ x: x, y: y, t: text, c: col || '#fff', life: 1, big: big }); if (fx.texts.length > 60) fx.texts.shift(); }
   function burst(x, y, col, n, big) {
-    if (!d.motion) return;
+    if (calm()) return;
     for (var i = 0; i < n; i++) {
       var a = Math.random() * Math.PI * 2, s = 0.6 + Math.random() * (big ? 2.8 : 1.8);
       fx.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (big ? 1.2 : 0.6), life: 1, c: col, sz: big && i % 3 === 0 ? 5 : 3 });
     }
     if (fx.parts.length > 420) fx.parts.splice(0, fx.parts.length - 420);
   }
-  function ring(x, y, col) { if (!d.motion) return; fx.rings.push({ x: x, y: y, r: 6, life: 1, c: col }); if (fx.rings.length > 40) fx.rings.shift(); }
+  function ring(x, y, col) { if (calm()) return; fx.rings.push({ x: x, y: y, r: 6, life: 1, c: col }); if (fx.rings.length > 40) fx.rings.shift(); }
   var CANDY = ['#ff9bd2', '#ffd34d', '#7ce0c3', '#9db8ff'];
   function banner(text) { fx.banner = { t: text, life: 1.6 }; }
   // a faint wash per land so each land feels like its own place; the screen itself never moves
@@ -347,6 +347,7 @@
       if (e.shield > 0) shields.push(rc);
       if (f.kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen) danger.push(rc);
     }
+    // Packed walls keep the old rectangular batch path; one narrow bevel pass only in sparse fields.
     for (var b = 0; b < 8; b++) {
       if (!buckets[b].length) continue;
       g.fillStyle = WALL_RAMP[b];
@@ -354,12 +355,16 @@
     }
     g.fillStyle = 'rgba(0, 0, 0, 0.22)';     // a thin shade on each brick's lower edge so the wall reads as bricks
     for (b = 0; b < 8; b++) for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; g.fillRect(rc.x, rc.y + rc.h - 2, rc.w, 2); }
+    if (st.ents.length <= 220) {
+      g.fillStyle = 'rgba(255,244,218,0.28)';
+      for (b = 0; b < 8; b++) for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; g.fillRect(rc.x + 0.8, rc.y + 0.4, rc.w - 1.6, 1); }
+    }
     drawEyes(buckets, t);
-    if (crates.length) { g.fillStyle = '#f2c94c'; for (i = 0; i < crates.length; i++) { rc = crates[i]; g.fillRect(rc.x, rc.y, rc.w, rc.h); } g.fillStyle = '#a7731f'; for (i = 0; i < crates.length; i++) { rc = crates[i]; g.fillRect(rc.x, rc.y + rc.h / 2 - 1, rc.w, 2); } }
+    if (crates.length) { g.fillStyle = '#f2c94c'; for (i = 0; i < crates.length; i++) { rc = crates[i]; FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, '#cfa35d', true); } g.fillStyle = '#a7731f'; for (i = 0; i < crates.length; i++) { rc = crates[i]; g.fillRect(rc.x, rc.y + rc.h / 2 - 1, rc.w, 2); } }
     for (i = 0; i < marks.length; i++) {
       rc = marks[i][0]; e = marks[i][1];
       var col = e.star ? '#ffe14d' : e.sprout ? '#9ff08a' : (e.armed && Math.sin(t * 14) > 0 ? '#ffd0a0' : '#ff5a3c');
-      g.fillStyle = col; g.fillRect(rc.x - 1, rc.y - 1, rc.w + 2, rc.h + 2);
+      FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, col, true);
       g.font = 'bold ' + (CELLPX() - 3) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = e.star ? '#7a5a00' : e.sprout ? '#1f5a1a' : '#ffffff';
       g.fillText(e.star ? '★' : e.sprout ? '♣' : (e.armed ? '!' : '●'), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5);
@@ -377,7 +382,7 @@
       for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (e.dead || B.FOES[e.t].kind === 'o' || B.FOES[e.t].boss) continue; rc = entRect(e); g.fillText(tiny(Math.ceil(e.hp)), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5); }
       g.textBaseline = 'alphabetic';
     }
-    for (i = 0; i < flashes.length; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.9, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
+    for (i = 0; i < flashes.length; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.48, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
 
   }
   var aimCache = null;
@@ -424,12 +429,14 @@
     if (!g || !st) return;
     g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
     var CELL = GG.CELL, t = frame / 60;
-    // arena
-    g.fillStyle = getVar('--arena', '#1b2342'); g.fillRect(0, 0, GG.W, GG.H);
-    if (LAND_TINT[st.world]) { g.fillStyle = LAND_TINT[st.world]; g.fillRect(0, 0, GG.W, GG.H); }
-    var sea0 = season(); if (sea0) { g.fillStyle = SEASON_TINT[sea0]; g.fillRect(0, 0, GG.W, GG.H); }
-    g.fillStyle = getVar('--arena2', '#222c52');
-    if (!WALL()) for (var r = 0; r < GG.ROWS; r++) for (var c = 0; c < GG.COLS; c++) if ((r + c) % 2 === 0) g.fillRect(c * CELL, r * CELL, CELL, CELL);
+    // The browser paints the static tabletop below the transparent canvas. Avoid a full-size bitmap copy each frame.
+    g.clearRect(0, 0, GG.W, GG.H);
+    var sea0 = season(), tintKey = st.world + ':' + sea0;
+    if (cv && cv.style.setProperty && cv._tintKey !== tintKey) {
+      cv.style.setProperty('--land-paint', LAND_TINT[st.world] || 'transparent');
+      cv.style.setProperty('--season-paint', SEASON_TINT[sea0] || 'transparent');
+      cv._tintKey = tintKey;
+    }
     // the line monsters must not cross
     g.fillStyle = 'rgba(255, 110, 110, ' + (0.1 + fx.hurt * 0.35) + ')'; g.fillRect(0, GG.ROWS * GG.CH - 2, GG.W, 3);
     if (fx.hurt > 0) { var grd = g.createLinearGradient ? g.createLinearGradient(0, GG.H - 70, 0, GG.H) : null; if (grd) { grd.addColorStop(0, 'rgba(255,90,110,0)'); grd.addColorStop(1, 'rgba(255,90,110,' + (fx.hurt * 0.35) + ')'); g.fillStyle = grd; g.fillRect(0, GG.H - 70, GG.W, 70); } }
@@ -471,6 +478,7 @@
     }
     // aim guide and launcher
     var lx = st.lx, ly = GG.H - GG.R - 0.5;
+    FINISH.launcher(g, lx, ly, GG.R, aiming && aimK >= 0, calm() ? 0 : Math.max(fx.release || 0, fx.returned || 0));
     if (st.phase === 'aim' && aiming && aimK >= 0) {
       var preview = currentAimPreview(), pts = preview.points;
       g.fillStyle = 'rgba(255, 255, 255, 0.75)';
@@ -522,7 +530,7 @@
     g.globalAlpha = 1;
     for (var w = 0; w < fx.texts.length; w++) { var tx = fx.texts[w]; g.globalAlpha = Math.max(0, Math.min(1, tx.life * 1.5)); label(tx.t, tx.x, tx.y, tx.big ? 15 : 12, tx.c); }
     g.globalAlpha = 1;
-    if (fx.wash > 0) { g.fillStyle = 'rgba(255, 244, 214, ' + (fx.wash * 0.35) + ')'; g.fillRect(0, 0, GG.W, GG.H); }
+    if (fx.wash > 0 && !calm()) { g.fillStyle = 'rgba(255, 244, 214, ' + (fx.wash * 0.16) + ')'; g.fillRect(0, 0, GG.W, GG.H); }
     if (fx.sweepY > 0) { g.fillStyle = 'rgba(255, 225, 120, 0.55)'; g.fillRect(0, fx.sweepY - 10, GG.W, 10); g.fillStyle = 'rgba(255, 255, 255, 0.8)'; g.fillRect(0, fx.sweepY - 3, GG.W, 3); }
     if (fx.banner) {
       g.globalAlpha = Math.max(0, Math.min(1, fx.banner.life));
@@ -530,12 +538,6 @@
       label(fx.banner.t, GG.W / 2, GG.H / 2 + 6, 20, '#ffd34d');
       g.globalAlpha = 1;
     }
-  }
-  var varCache = {};
-  function getVar(n, f) {
-    if (varCache[n] && varCache[n].theme === d.theme) return varCache[n].v;
-    var v = f; try { v = (window.getComputedStyle(document.body).getPropertyValue(n) || '').trim() || f; } catch (e) { v = f; }
-    varCache[n] = { theme: d.theme, v: v }; return v;
   }
   // a label that stays on the board: near a side wall it slides inward instead of being cut off
   function labelIn(text, x, y, size, col) {
@@ -551,7 +553,9 @@
 
   // ---------------------------------------------------------------- title art: little monsters packed in rows, balls bouncing, blocks popping
   var TA = null;
-  function calm() { try { return !d.motion || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return !d.motion; } }
+  var motionQuery = null;
+  try { if (window.matchMedia) motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) {}
+  function calm() { return !d.motion || !!(motionQuery && motionQuery.matches); }
   function taInit() {
     var types = ['slime', 'bat', 'crate', 'beetle', 'slime', 'imp'], cells = [];
     for (var r = 0; r < 3; r++) for (var c = 0; c < 9; c++) cells.push({ c: c, r: r, t: types[(c * 7 + r * 3) % types.length], on: 1, back: 0 });
@@ -585,6 +589,7 @@
       TA.bits = TA.bits.filter(function (p) { return p.life > 0; });
     }
     g.clearRect(0, 0, W, H);
+    FINISH.surface(g, W, H, 'meadow', '#334a4c');
     TA.cells.forEach(function (cl) { if (!cl.on) return; var rc = taRect(cl); ART.foe(g, cl.t, rc.x, rc.y, rc.w, rc.h, still ? 0 : t + cl.c * 0.3, { flash: 0 }, TA.w); });
     TA.bits.forEach(function (p) { g.globalAlpha = Math.max(0, p.life); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 4 * p.life + 1, 0, Math.PI * 2); g.fill(); });
     g.globalAlpha = 1;
@@ -602,11 +607,13 @@
       }
       // fades
       for (var k in fx.flash) { fx.flash[k] -= 0.12; if (fx.flash[k] <= 0) delete fx.flash[k]; }
-      for (var id in fx.disp) { var o = fx.disp[id]; if (o.ty != null) o.y += (o.ty - o.y) * (d.motion ? 0.18 : 1); if (o.a < 1) o.a = Math.min(1, o.a + 0.08); }
+      for (var id in fx.disp) { var o = fx.disp[id]; if (o.ty != null) o.y += (o.ty - o.y) * (calm() ? 1 : 0.18); if (o.a < 1) o.a = Math.min(1, o.a + 0.08); }
       for (var p = fx.parts.length - 1; p >= 0; p--) { var pt = fx.parts[p]; pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.05; pt.life -= 0.03; if (pt.life <= 0) fx.parts.splice(p, 1); }
       for (var q = fx.texts.length - 1; q >= 0; q--) { var tx = fx.texts[q]; tx.y -= 0.4; tx.life -= 0.022; if (tx.life <= 0) fx.texts.splice(q, 1); }
       for (var z = fx.zap.length - 1; z >= 0; z--) { fx.zap[z].life -= 0.06; if (fx.zap[z].life <= 0) fx.zap.splice(z, 1); }
       for (var rq = fx.rings.length - 1; rq >= 0; rq--) { var rg = fx.rings[rq]; rg.r += 1.6; rg.life -= 0.05; if (rg.life <= 0) fx.rings.splice(rq, 1); }
+      if (fx.release > 0) fx.release = Math.max(0, fx.release - 0.055);
+      if (fx.returned > 0) fx.returned = Math.max(0, fx.returned - 0.035);
       // Last-shot strip is hidden as soon as aiming starts; no timer or game-state changes.
       if (fx.hurt > 0) fx.hurt = Math.max(0, fx.hurt - 0.02);
       if (fx.slotFlash) for (var sf = 0; sf < 7; sf++) if (fx.slotFlash[sf] > 0) fx.slotFlash[sf] = Math.max(0, fx.slotFlash[sf] - 0.05);
@@ -651,10 +658,12 @@
   function fire(k) {
     if (!st || st.phase !== 'aim' || k < 0) return false;
     if (!B.input(st, B.aimCode(k))) return false;
-    A.shoot(); combo = 0; flyFrames = 0; fx.meter = null; persist(); hud();
+    A.shoot(); fx.release = calm() ? 0 : 1; combo = 0; flyFrames = 0; fx.meter = null; persist(); hud();
     return true;
   }
   function afterVolley() {
+    fx.returned = calm() ? 0 : 1;
+    if (!st.over && st.phase === 'aim') A.returned();
     syncDisp(false); hud(); persist();
     if (st.over) { later(finish, 900); return; }
     if (st.phase === 'pick') { later(showPick, 700); return; }

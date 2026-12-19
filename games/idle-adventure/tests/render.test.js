@@ -29,6 +29,16 @@ const IA = win.IA, IAR = win.IAR, IAS = win.IAS, HEROES = win.IAD.HEROES;
 let pass = 0, fail = 0;
 function test(name, fn) { bad = []; try { fn(); if (bad.length) throw new Error(bad.slice(0, 5).join('; ')); pass++; console.log('ok', name); } catch (e) { fail++; console.log('FAIL', name, '-', e.message); } }
 IAR.init(canvas());
+test('moonlit title renders in both motion modes and reuses its still layer', () => {
+  const c = canvas(), create = doc.createElement;
+  let stills = 0; doc.createElement = t => { if (t === 'canvas') stills++; return create(t); };
+  try {
+    IAR.setReduce(true); IAR.title(c, .1, ['bori','doto']);
+    IAR.title(c, .1, ['bori','doto']);
+    IAR.setReduce(false); IAR.title(c, .1, ['bori','doto']);
+    if (stills !== 1) throw Error('title background painted ' + stills + ' times');
+  } finally { doc.createElement = create; IAR.setReduce(false); }
+});
 test('every hat and body size draws cleanly', () => {
   HEROES.forEach(h => { if (!h.hat || !(h.size > 0.8 && h.size < 1.3)) throw new Error(h.id + ' look'); [1, 30, 120].forEach(lv => IAR.drawHero(ctx(), { id: h.id, role: h.role, lv }, 54, 98, 1, 1.55)); });
   if (new Set(HEROES.map(h => h.hat)).size !== HEROES.length) throw new Error('hats not unique');

@@ -195,7 +195,7 @@ test('2.3 forge: copies, awakening and a talent from the companion page and the 
   const keep = $('joinBody').querySelector('[data-act="forgeKeep"],[data-act="forgeBack"]'); keep.click(); flush(); ok(U.open() === 'ovSheet' && !dd.giftWait, 'back at the forge with nothing waiting');
   closeAllNow();
 });
-test('2.4 cheers: star card, power count, power past the mark, golden monster, record, and the switch', () => {
+test('2.4 cheers: star card, training receipt, power past the mark, golden monster, record, and the switch', () => {
   closeAllNow(); const dd = d(), G = U.G(); dd.cheers = true; U._cheerReset();
   // a small star rise: a card with the face and the stars lighting, never a window
   U._starNews([{ id: 'bori', from: 2, to: 3 }]); ok(U._cheer() === 'star', 'star card shows'); ok(!U.open(), 'no window opens for it');
@@ -204,8 +204,13 @@ test('2.4 cheers: star card, power count, power past the mark, golden monster, r
   U._cheerTick(99); ok(!U._cheer() && !ch.classList.contains('on'), 'goes away by itself');
   U._starNews([1, 2, 3, 4, 5].map(i => ({ id: 'bori', from: i, to: i + 1 }))); ok(U._cheerQ() === 3, 'three cards and a line for the rest');
   while (U._cheer()) U._cheerTick(99);
-  // the power counts up after growing everyone
-  dd.gold = 1e12; U.act('trainAll', null); flush(); ok(U._cheer() === 'power' && ch.querySelector('.pwB'), 'power before → after');
+  // Training lists the settled power, including achievements claimed by the same action.
+  dd.gold = 1e12; const previous = IA.power(dd), progressBefore = Object.keys(dd.ach).length;
+  const projected = IA.trainPreview(dd); U.act('trainAll', null);
+  ok(Object.keys(dd.ach).length > progressBefore && IA.power(dd) > projected.after, 'fixture awards a new power-granting record');
+  const note = $('trainReceipt'), expected = win.IAL.fmt(previous) + ' → ' + win.IAL.fmt(IA.power(dd));
+  ok(!note.classList.contains('hidden') && note.textContent.includes(expected), 'real training before → after');
+  U._cheerReset();
   while (U._cheer()) U._cheerTick(99);
   // stuck at a stage: growing past the needed power lights the bar once
   G.stuck = Math.max(2, G.b.n); G.b.mode = 'farm'; const pw = IA.power(dd);

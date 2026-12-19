@@ -10,6 +10,10 @@
 
   var STR = {
     ko: {
+      "home.recapNote": "단계와 동료 레벨은 처음부터. 별빛, 동료, 장비와 기록은 그대로예요.",
+      "home.permanent": "영구 능력 배율",
+      "home.combat": "전투력 · 귀환 직전과 직후",
+      "title.mark": "작은 원정 이야기",
       'train.preview': '총 {n}회 · {name} 중심 · 전투력 {p} → {q}',
       'train.result': '{n}회 강화 · 전투력 {p} → {q}',
       'train.return': '계속한 뒤 모두 키우기: {n}회 가능 · 전투력 {p} → {q}',
@@ -142,6 +146,10 @@
       'dur.d': '{n}일', 'dur.h': '{n}시간', 'dur.m': '{n}분', 'dur.s': '{n}초'
     },
     en: {
+      "home.recapNote": "Stages and friend levels restart. Starlight, companions, gear and records stay.",
+      "home.permanent": "Permanent stat multiplier",
+      "home.combat": "Combat power · before and after return",
+      "title.mark": "A small expedition",
       'train.preview': '{n} levels · mainly {name} · Power {p} → {q}',
       'train.result': '{n} levels bought · Power {p} → {q}',
       'train.return': 'After Continue, Grow everyone: {n} levels available · Power {p} → {q}',

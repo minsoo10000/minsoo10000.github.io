@@ -51,51 +51,93 @@
   }
   function layout() { return { scale: scale, offX: offX, offY: offY, cw: cw, ch: ch }; }
   function ping() {}
-  function setStage(n) { if (n !== stageN) { stageN = n; bg = null; wx = []; } fx = []; nums = []; parts = []; evoM = null; }
+  function setStage(n) { if (n !== stageN) { stageN = n; bg = null; wx = []; } fx = []; nums = []; parts = []; evoM = null; hurtT = 0; reviveT = 0; chillT = 0; tierT = 0; }
 
+  // Cached artwork: dark foreground boughs, moonlit treeline, trails and scree.
+  // All positions and randomness in this layer are decorative only.
   function makeBg() {
     var p = PAL[stageN] || PAL[1], c = root.document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
     var g = c.getContext('2d'); g.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
-    var X0 = ext.x0, Y0 = ext.y0, EW = ext.x1 - ext.x0, EH = ext.y1 - ext.y0, HX = FX, HY = FY;
-    var gr = g.createRadialGradient(FX, FY, 30, FX, FY, 520); gr.addColorStop(0, p.g1); gr.addColorStop(1, p.g2);
+    var X0 = ext.x0, Y0 = ext.y0, EW = ext.x1 - X0, EH = ext.y1 - Y0;
+    var gr = g.createRadialGradient(FX, FY, 12, FX, FY, Math.max(EW * 0.58, EH * 0.67));
+    gr.addColorStop(0, p.g1); gr.addColorStop(0.52, p.g2); gr.addColorStop(1, '#080d16');
     g.fillStyle = gr; g.fillRect(X0, Y0, EW, EH);
-    var r = rnd(stageN * 977 + 5), i, x, y;
-    for (i = 0; i < 420; i++) { x = X0 + r() * EW; y = Y0 + r() * EH; g.fillStyle = p.dot; g.globalAlpha = 0.35 + r() * 0.4; g.fillRect(x, y, 1.5 + r() * 2, 1.5 + r() * 2); }
+    var r = rnd(stageN * 977 + 5), i, x, y, a, d;
+    // Worn paths make the clearing read as a place, not a uniform grid. They have no gameplay meaning.
+    g.save(); g.translate(FX, FY);
+    var lanes = [.57, 1.94, 3.66, 5.08], fadePath = 285;
+    for (i = 0; i < lanes.length; i++) {
+      g.save(); g.rotate(lanes[i]);
+      var road = g.createLinearGradient(0, 10, 0, -fadePath);
+      road.addColorStop(0, 'rgba(184,128,91,0)');
+      road.addColorStop(.34, 'rgba(191,161,116,.12)');
+      road.addColorStop(.68, 'rgba(175,147,106,.07)');
+      road.addColorStop(1, 'rgba(175,147,106,0)');
+      var curve = (i % 2 ? 1 : -1) * 27;
+      g.beginPath(); g.moveTo(-19, 11); g.bezierCurveTo(-34 + curve, -78, -28 - curve, -194, -38 + curve, -fadePath);
+      g.lineTo(29 + curve, -fadePath); g.bezierCurveTo(29 - curve, -181, 25 + curve, -48, 20, 11); g.closePath();
+      g.fillStyle = road; g.fill(); g.restore();
+    }
+    g.restore();
+    // A moonlit band above the clearing; the pool of heat below is drawn live.
+    g.save(); g.translate(FX - 68, FY - 236); g.scale(1.45, 0.50);
+    var m = g.createRadialGradient(0, 0, 0, 0, 0, 184);
+    m.addColorStop(0, p.acc + '24'); m.addColorStop(1, p.acc + '00');
+    g.fillStyle = m; g.fillRect(-184, -184, 368, 368); g.restore();
+    // Scattered pine needles, fallen twigs and slate catch the light selectively.
+    for (i = 0; i < 550; i++) {
+      x = X0 + r() * EW; y = Y0 + r() * EH;
+      g.globalAlpha = 0.12 + 0.32 * r(); g.fillStyle = i % 3 ? p.dot : p.rock;
+      g.fillRect(x, y, 0.8 + r() * 2.6, 0.7 + r() * 1.6);
+    }
     g.globalAlpha = 1;
-    // grass tufts / ground marks
-    for (i = 0; i < 70; i++) {
-      x = X0 + r() * EW; y = Y0 + r() * EH; if (Math.hypot(x - HX, y - HY) < 70) continue;
-      g.strokeStyle = p.tree2; g.lineWidth = 1.4; g.beginPath();
-      for (var k = -1; k <= 1; k++) { g.moveTo(x + k * 3, y); g.lineTo(x + k * 4 + (r() - 0.5) * 2, y - 5 - r() * 4); }
-      g.stroke();
+    for (i = 0; i < 84; i++) {
+      x = X0 + r() * EW; y = Y0 + r() * EH; d = Math.hypot(x - FX, y - FY);
+      if (d < 32) continue;
+      if (i % 4) {
+        var reach = 3 + 7 * r();
+        g.strokeStyle = d > 180 ? p.tree2 : 'rgba(189,157,112,.34)';
+        g.lineWidth = 0.9; g.beginPath();
+        g.moveTo(x - reach, y + 2); g.quadraticCurveTo(x - 2, y - reach, x + 1, y - 2);
+        g.moveTo(x, y + 3); g.quadraticCurveTo(x + 4, y - 3, x + reach, y - 4); g.stroke();
+      } else {
+        var size = 3 + 7 * r();
+        g.fillStyle = 'rgba(0,0,0,.32)'; ell(g, x + size * 0.4, y + 1, size * 1.45, size * .45);
+        g.fillStyle = p.rock; polygon(g, x, y, [-size, 0, -size * .6, -size * .64, size * .3, -size * .72, size, -size * .13, size * .46, size * .4]);
+        g.strokeStyle = 'rgba(213,203,167,.24)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - size * .6, y - size * .64); g.lineTo(x + size * .3, y - size * .72); g.stroke();
+      }
     }
-    // rocks
-    for (i = 0; i < 13; i++) { x = X0 + r() * EW; y = Y0 + r() * EH; if (Math.hypot(x - HX, y - HY) < 90) continue; g.fillStyle = p.rock; g.globalAlpha = 0.7; ell(g, x, y, 5 + r() * 6, 3 + r() * 4); g.globalAlpha = 1; }
-    // stage decorations
-    if (stageN === 3) for (i = 0; i < 6; i++) { x = 30 + r() * (W - 60); y = 40 + r() * (H - 80); if (Math.hypot(x - HX, y - HY) < 110) continue; g.fillStyle = p.rock; g.fillRect(x - 6, y - 22, 12, 24); g.fillStyle = p.tree2; g.fillRect(x - 8, y - 25, 16, 5); }
-    if (stageN === 2) for (i = 0; i < 7; i++) { x = X0 + r() * EW; y = Y0 + r() * EH; if (Math.hypot(x - HX, y - HY) < 100) continue; g.fillStyle = '#163b3f'; g.globalAlpha = 0.8; ell(g, x, y, 18 + r() * 14, 8 + r() * 6); g.globalAlpha = 1; }
-    if (stageN === 4) for (i = 0; i < 10; i++) { x = X0 + r() * EW; y = Y0 + r() * EH; g.fillStyle = '#dfeaf6'; g.globalAlpha = 0.18; ell(g, x, y, 14 + r() * 20, 6 + r() * 8); g.globalAlpha = 1; }
-    if (stageN === 5) for (i = 0; i < 14; i++) { x = X0 + r() * EW; y = Y0 + r() * EH; g.fillStyle = '#ff8a4a'; g.globalAlpha = 0.25; g.fillRect(x, y, 2, 2); g.globalAlpha = 1; }
-    // a ring of trees just outside the field edge
+    // Layered silhouettes are painted on the floor under the playable actors.
+    var flank = Math.max(0, (EW - W) * 0.5);
     var trees = [];
-    var tx0 = Math.min(0, X0 + 8), ty0 = Math.min(0, Y0 + 8), tx1 = Math.max(W, ext.x1 - 8), ty1 = Math.max(H, ext.y1 - 8);
     for (i = 0; i < 48; i++) {
-      var side = i % 4, tt = r();
-      if (side === 0) trees.push([X0 + tt * EW, ty0 - 6 + r() * 14]); else if (side === 1) trees.push([tx1 + 6 - r() * 14, Y0 + tt * EH]);
-      else if (side === 2) trees.push([X0 + tt * EW, ty1 + 6 - r() * 14]); else trees.push([tx0 - 6 + r() * 14, Y0 + tt * EH]);
+      a = TAU * i / 48 + r() * .12;
+      trees.push({ x: FX + Math.cos(a) * (179 + flank * .64 + r() * 30), y: FY + Math.sin(a) * (274 + r() * 96), s: 15 + r() * 24, back: i % 2 === 0, lean: r() - .5 });
     }
-    trees.forEach(function (t) {
-      var s = 14 + r() * 10;
-      g.fillStyle = p.tree; g.beginPath(); g.arc(t[0], t[1], s, 0, TAU); g.fill();
-      g.fillStyle = p.tree2; g.globalAlpha = 0.6; g.beginPath(); g.arc(t[0] - s * 0.3, t[1] - s * 0.3, s * 0.55, 0, TAU); g.fill(); g.globalAlpha = 1;
+    trees.sort(function (a, b) { return a.y - b.y; });
+    trees.forEach(function (tr) {
+      g.fillStyle = 'rgba(3,8,13,.24)'; ell(g, tr.x + tr.lean * tr.s, tr.y + 2, tr.s * .83, tr.s * .26);
+      paintPine(g, tr.x, tr.y, tr.s, tr.lean, tr.back ? p.tree2 : p.tree, tr.back ? p.dot : '#142431');
     });
-    // soft edge shade
-    var v = g.createRadialGradient(FX, FY, 200, FX, FY, 480); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)');
+    var v = g.createLinearGradient(0, Y0, 0, ext.y1);
+    v.addColorStop(0, 'rgba(5,9,16,.60)'); v.addColorStop(.24, 'rgba(5,9,16,0)');
+    v.addColorStop(.75, 'rgba(5,9,16,0)'); v.addColorStop(1, 'rgba(5,9,16,.76)');
     g.fillStyle = v; g.fillRect(X0, Y0, EW, EH);
-    // the campfire's stone ring
-    for (i = 0; i < 9; i++) { var a = i / 9 * TAU; g.fillStyle = '#6d6a66'; ell(g, FX + Math.cos(a) * 16, FY + 2 + Math.sin(a) * 7, 4.2, 3); }
-    g.fillStyle = '#5a3a24'; g.save(); g.translate(FX, FY + 2); g.rotate(0.5); g.fillRect(-12, -2.5, 24, 5); g.rotate(-1); g.fillRect(-12, -2.5, 24, 5); g.restore();
     bg = c;
+  }
+  function polygon(g, x, y, pts) {
+    g.beginPath(); g.moveTo(x + pts[0], y + pts[1]);
+    for (var i = 2; i < pts.length; i += 2) g.lineTo(x + pts[i], y + pts[i + 1]);
+    g.closePath(); g.fill();
+  }
+  function paintPine(g, x, y, h, lean, c, light) {
+    g.save(); g.translate(x, y); g.scale(h, h);
+    g.fillStyle = '#0c141b'; g.fillRect(-.065, -.24, .13, .32);
+    g.fillStyle = c;
+    polygon(g, 0, 0, [lean *.24, -1, .28, -.70, .12, -.72, .41, -.43, .25, -.46, .49, -.17, .22, -.19, .31, -.12, -.30, -.09, -.19, -.20, -.47, -.16, -.23, -.45, -.39, -.43, -.10, -.72, -.24, -.69]);
+    g.fillStyle = light; g.globalAlpha = .64;
+    polygon(g, 0, 0, [lean * .24, -1, .03, -.30, -.31, -.20, -.23, -.38, -.36, -.44, -.11, -.70, -.20, -.70]);
+    g.restore();
   }
   function ell(g, x, y, rx, ry) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }
 
@@ -110,13 +152,20 @@
           if (nums.length > 40) nums.shift();
           puff(e.x, e.y + 6, e.crit ? '#ffe28a' : '#ffffff', e.crit ? 6 : 3, e.crit ? 55 : 38);
           break;
-        case 'die': puff(e.x, e.y, foeColor(e.t), e.boss ? 40 : e.elite ? 20 : 9, e.boss ? 90 : 50); break;
+        case 'die':
+          puff(e.x, e.y, foeColor(e.t), e.boss ? 40 : e.elite ? 20 : 9, e.boss ? 90 : 50);
+          if (!calmMode && (e.boss || e.elite)) fx.push({ k: 'ring', x: e.x, y: e.y, r0: 6, r1: e.boss ? 46 : 25, t: 0, T: 22, c: '#ffd59a', w: 3 });
+          break;
         case 'fade': puff(e.x, e.y, '#9aa', 6, 30); break;
         case 'nova': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 14, r1: e.r, t: 0, T: 16, c: e.ice ? '#bfe9ff' : '#ffb46b', w: 5 }); break;
         case 'chain': fx.push({ k: 'zap', pts: e.pts.map(function (p) { return { x: p.x, y: p.y }; }), t: 0, T: e.small ? 6 : 9, w: e.small ? 1.5 : 2.5 }); break;
         case 'boom': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: e.r, t: 0, T: 12, c: e.small ? '#ffd27a' : '#d9c3a0', w: e.small ? 2 : 4, fill: true }); puff(e.x, e.y, '#c8b08a', e.small ? 3 : 8, 50); break;
         case 'flareWarn': fx.push({ k: 'warn', x: e.x, y: e.y, r: e.r, t: 0, T: 12, c: '#ffb46b' }); break;
-        case 'flare': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: e.r, t: 0, T: 16, c: '#ff8a3c', w: 6, fill: true }); puff(e.x, e.y, '#ffb46b', 16, 80); break;
+        case 'flare':
+          fx.push({ k: 'blast', x: e.x, y: e.y, r: e.r, t: 0, T: calmMode ? 14 : 23 });
+          if (!calmMode) { puff(e.x, e.y, '#ffad62', 20, 105); puff(e.x, e.y, '#ffeab4', 10, 64); }
+          break;
+        case 'clear': if (!calmMode) puff(FX, FY - 6, '#ffe0a0', 12, 62); break;
         case 'slam': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: e.r, t: 0, T: 14, c: '#e0c9a6', w: 6 }); break;
         case 'hurt': hurtT = 10; break;
         case 'lvl': if (fireTier(e.lv) > fireTier(e.lv - 1)) { tierC = tierCol(fireTier(e.lv), st.heroId)[1]; if (!calmMode) tierT = 40; } break;
@@ -157,13 +206,18 @@
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
     var tsec = now / 1000, i, e, hpF = Math.max(0, Math.min(1, st.hp / (st.maxHp || 1)));
     // fire light: bigger and warmer while the fire is strong
-    var fl = 0.9 + 0.06 * Math.sin(tsec * 7.3) + 0.04 * Math.sin(tsec * 13.1);
-    var gr = grow(st), lg = ctx.createRadialGradient(FX, FY - 8, 6, FX, FY - 8, (90 + 110 * hpF) * fl * (0.8 + 0.5 * gr));
-    lg.addColorStop(0, 'rgba(255,190,110,' + (0.12 + 0.22 * hpF) + ')'); lg.addColorStop(1, 'rgba(255,190,110,0)');
-    ctx.fillStyle = lg; ctx.fillRect(ext.x0, ext.y0, ext.x1 - ext.x0, ext.y1 - ext.y0);
+    var fl = calmMode ? .94 : .94 + .04 * Math.sin(tsec * 7.3) + .02 * Math.sin(tsec * 13.1);
+    var gr = grow(st), rad = (108 + 104 * hpF) * fl * (.82 + .40 * gr);
+    var light = tierCol(fireTier(st.lv), st.heroId)[1];
+    ctx.save(); ctx.translate(FX, FY + 5); ctx.scale(1, .72);
+    var lg = ctx.createRadialGradient(0, 0, 4, 0, 0, rad);
+    lg.addColorStop(0, light + (hpF > .5 ? '66' : '38'));
+    lg.addColorStop(.33, 'rgba(223,104,46,' + (.12 + .14 * hpF) + ')');
+    lg.addColorStop(.70, 'rgba(166,72,39,.06)'); lg.addColorStop(1, 'rgba(166,72,39,0)');
+    ctx.fillStyle = lg; ctx.fillRect(-rad, -rad, rad * 2, rad * 2); ctx.restore();
     // the burst's reach, faint; brighter when the burst is ready
     var bReady = st.phase === 'fight' && st.flareCd <= 0;
-    ctx.strokeStyle = 'rgba(255,170,90,' + (bReady ? 0.32 : 0.1) + ')'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 8]); ctx.lineDashOffset = tsec * 6;
+    ctx.strokeStyle = 'rgba(255,170,90,' + (bReady ? 0.32 : 0.1) + ')'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 8]); ctx.lineDashOffset = calmMode ? 0 : tsec * 6;
     circ(FX, FY, EK.burstR(st)); ctx.stroke(); ctx.setLineDash([]);
     // thorn patches
     st.patches.forEach(function (p) { drawPatch(p, tsec, st); });
@@ -174,7 +228,8 @@
       circ(hx, hy, st.aura); ctx.stroke(); ctx.setLineDash([]);
     }
     // ground effects (warnings)
-    drawWarns(st, tsec);
+    drawWarns(st, calmMode ? 0 : tsec);
+    if (st.phase === 'fight' && !st.over && !st.autoFlare) drawDirection(opts.situation || EK.flareSituation(st));
     fx.forEach(function (f) { if (f.k === 'warn') { var a = f.t / f.T; ctx.strokeStyle = f.c; ctx.globalAlpha = 0.35 + 0.4 * a; ctx.lineWidth = 2; circ(f.x, f.y, f.r); ctx.stroke(); ctx.fillStyle = f.c; ctx.globalAlpha = 0.12 * a; circ(f.x, f.y, f.r * a); ctx.fill(); ctx.globalAlpha = 1; } });
     // drops
     st.drops.forEach(function (d) {
@@ -225,6 +280,23 @@
         var rr = f.r0 + (f.r1 - f.r0) * easeOut(q);
         if (f.fill) { ctx.fillStyle = f.c; ctx.globalAlpha = 0.18 * (1 - q); circ(f.x, f.y, rr); ctx.fill(); }
         ctx.strokeStyle = f.c; ctx.globalAlpha = 0.85 * (1 - q); ctx.lineWidth = f.w * (1 - q * 0.6); circ(f.x, f.y, rr); ctx.stroke(); ctx.globalAlpha = 1;
+      } else if (f.k === 'blast') {
+        var br = calmMode ? f.r : Math.max(2, f.r * (.14 + .86 * easeOut(q)));
+        ctx.strokeStyle = '#f5a259'; ctx.lineWidth = 6; ctx.globalAlpha = .42 * (1 - q);
+        circ(f.x, f.y, br); ctx.stroke();
+        ctx.strokeStyle = '#fff1bc'; ctx.lineWidth = 1.6; ctx.globalAlpha = .94 * (1 - q);
+        circ(f.x, f.y, br); ctx.stroke();
+        if (!calmMode) {
+          ctx.strokeStyle = '#e46b39'; ctx.lineWidth = 1.5; ctx.globalAlpha = .65 * (1 - q);
+          circ(f.x, f.y, Math.max(1, br - 11)); ctx.stroke();
+          ctx.strokeStyle = '#ffce84'; ctx.lineWidth = 2;
+          for (var si = 0; si < 10; si++) {
+            var sa = si * TAU / 10 + .19, sx = Math.cos(sa), sy = Math.sin(sa), at = br - 4 - (si % 3) * 8;
+            ctx.beginPath(); ctx.moveTo(f.x + sx * (at - 12), f.y + sy * (at - 12));
+            ctx.lineTo(f.x + sx * at, f.y + sy * at); ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
       } else if (f.k === 'zap') {
         ctx.strokeStyle = '#d9f1ff'; ctx.globalAlpha = 1 - q; ctx.lineWidth = f.w; ctx.beginPath();
         for (var p = 0; p < f.pts.length - 1; p++) {
@@ -366,6 +438,23 @@
       }
     });
   }
+  // The HUD's genuine nearest interrupt also has a keyed direction marker by the hearth.
+  // It points toward the source, not its distance or hitbox; dashed stem means cooling down.
+  function drawDirection(situation) {
+    var angles = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+    var a = angles[situation.direction];
+    if (!situation.blocks || a == null) return;
+    var ready = situation.ready;
+    ctx.save(); ctx.translate(FX, FY); ctx.rotate(a);
+    ctx.globalAlpha = ready ? .80 : .61; ctx.lineCap = 'butt';
+    ctx.setLineDash(ready ? [] : [3, 4]); ctx.strokeStyle = '#02080f'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(39, 0); ctx.lineTo(67, 0); ctx.stroke();
+    ctx.strokeStyle = ready ? '#ffd28c' : '#f1c3aa'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(39, 0); ctx.lineTo(67, 0); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = '#120d11'; polygon(ctx, 72, 0, [-8,-9, 7,0, -8,9, -4,0]);
+    ctx.fillStyle = ready ? '#fff0b7' : '#ffd2b9'; polygon(ctx, 72, 0, [-5,-5, 3,0, -5,5, -2,0]);
+    ctx.restore();
+  }
   // how big the fire has grown: with its level, its evolved skills and its relics, from 0 at the start to about 1.4 late on
   // the fire's colour steps up every 5 levels: its own colour, then yellow, white, blue, violet, green, pink, gold; past gold the
   // colours come round again and each round adds a glowing ring (no top). Looks only.
@@ -379,6 +468,7 @@
   // the player: a campfire with a small face, on a ring of logs. It grows with the build and dims as its health drops.
   function drawFire(st, t, f, cOver) {
     var tier = fireTier(st.lv), x = FX, y = FY + 6, g = grow(st), k = (0.6 + 0.55 * f) * (1 + 0.55 * g), c = cOver || tierCol(tier, st.heroId);
+    if (calmMode) t = 0.83;
     // each full round of colours leaves a ring around the fire (three at most are drawn), and a level-up to a new colour sends one out
     var rounds = Math.min(3, tierRound(tier));
     for (var rr = 0; rr < rounds; rr++) { ctx.strokeStyle = TIER_COL[(rr * 3) % 7 + 1][0] + '88'; ctx.lineWidth = 1.5; circ(x, y - 10, 36 + 8 * g + rr * 7 + (calmMode ? 0 : Math.sin(t * 2 + rr) * 1.5)); ctx.stroke(); }
@@ -392,17 +482,37 @@
     }
     if (reviveT > 0) { ctx.fillStyle = 'rgba(255,224,138,' + (0.3 * reviveT / 60) + ')'; circ(x, y - 10, 34 * (1 + g * 0.4)); ctx.fill(); }
     if (hurtT > 0) { ctx.fillStyle = 'rgba(255,90,90,' + (0.25 * hurtT / 10) + ')'; circ(x, y - 10, 28 * (1 + g * 0.4)); ctx.fill(); }
-    // logs and stones
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ell(ctx, x, y + 3, 22 + 6 * g, 7 + 2 * g);
-    ctx.strokeStyle = '#6b4526'; ctx.lineWidth = 5 + g * 2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x - 16 - 4 * g, y + 2); ctx.lineTo(x + 12 + 4 * g, y - 4); ctx.moveTo(x + 16 + 4 * g, y + 2); ctx.lineTo(x - 12 - 4 * g, y - 4); ctx.stroke();
-    ctx.fillStyle = '#5a5f66'; for (var s = 0; s < 7; s++) { var a = s / 7 * TAU; circ(x + Math.cos(a) * (19 + 5 * g), y + Math.sin(a) * (6 + 2 * g), 3.2 + g); ctx.fill(); }
-    // three tongues of flame, then a brighter crown of sparks once it has grown
-    for (var i = 0; i < 3; i++) {
-      var h = (22 + 5 * Math.sin(t * (6 + i) + i * 2)) * k * (1 - i * 0.18), w = (12 - i * 3) * (0.7 + 0.45 * f) * (1 + 0.45 * g);
-      ctx.fillStyle = c[i];
-      ctx.beginPath(); ctx.moveTo(x - w, y - 2); ctx.quadraticCurveTo(x - w * 0.7, y - h * 0.6, x + Math.sin(t * 5 + i) * 2.5, y - h); ctx.quadraticCurveTo(x + w * 0.7, y - h * 0.6, x + w, y - 2); ctx.fill();
+    // Wash of ember light on rough stone and charred cross-logs, then a tapered three-tongue flame.
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(6,8,10,.68)'; ell(ctx, 0, 5, 30 + 6 * g, 9 + g * 2);
+    ctx.fillStyle = '#35201c'; ell(ctx, 0, 0, 24 + 5 * g, 9 + g * 2);
+    for (var s = 0; s < 9; s++) {
+      var a = s / 9 * TAU, px = Math.cos(a) * (22 + 5 * g), py = Math.sin(a) * (8 + 2 * g);
+      var sz = 3 + s % 3 + g;
+      ctx.fillStyle = s % 2 ? '#77625b' : '#54494c'; polygon(ctx, px, py, [-sz,-.3, -sz*.63,-sz*.72, sz*.26,-sz*.63, sz,-.4, sz*.61,sz*.59, -sz*.38,sz*.64]);
+      ctx.strokeStyle = 'rgba(255,191,126,.48)'; ctx.lineWidth = .85; ctx.beginPath(); ctx.moveTo(px - sz*.63, py - sz*.72); ctx.lineTo(px + sz*.26, py - sz*.63); ctx.stroke();
     }
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#2e1614'; ctx.lineWidth = 7 + g * 2;
+    ctx.beginPath(); ctx.moveTo(-15 - 3 * g, 4); ctx.lineTo(15 + 3 * g, -4); ctx.moveTo(-15 - 3 * g, -4); ctx.lineTo(15 + 3 * g, 4); ctx.stroke();
+    ctx.strokeStyle = '#a45935'; ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(-13 - 3 * g, 2); ctx.lineTo(10 + 3 * g, -4); ctx.moveTo(-12 - 3 * g, -5); ctx.lineTo(13 + 3 * g, 1); ctx.stroke();
+    ctx.restore();
+    var h = (35 + 4 * Math.sin(t * 6.2)) * k, w = (15 + 6 * g) * (.72 + .41 * f), lean = Math.sin(t * 3.1) * w * .23;
+    ctx.save(); ctx.translate(x, y);
+    var fire = ctx.createLinearGradient(0, -h, 0, 2);
+    fire.addColorStop(0, c[0]); fire.addColorStop(.54, c[0]); fire.addColorStop(1, c[1]);
+    ctx.fillStyle = fire; ctx.beginPath();
+    ctx.moveTo(-w, -1); ctx.bezierCurveTo(-w*1.20,-h*.34,-w*.58,-h*.48,-w*.72,-h*.67);
+    ctx.quadraticCurveTo(-w*.33,-h*.62,-w*.14,-h*.48); ctx.bezierCurveTo(w*.11,-h*.67,-w*.12,-h*.74,lean,-h);
+    ctx.bezierCurveTo(w*.12+lean,-h*.77,w*.67,-h*.63,w*.52,-h*.38);
+    ctx.quadraticCurveTo(w*.83,-h*.39,w*.74,-h*.57); ctx.quadraticCurveTo(w*1.27,-h*.40,w,-2);
+    ctx.quadraticCurveTo(w*.25,4,-w,-1); ctx.fill();
+    ctx.fillStyle = c[1]; ctx.beginPath(); ctx.moveTo(-w*.69,0); ctx.bezierCurveTo(-w*.82,-h*.32,-w*.20,-h*.40,-w*.14,-h*.68);
+    ctx.bezierCurveTo(w*.26,-h*.52,w*.58,-h*.36,w*.65,-3); ctx.quadraticCurveTo(w*.04,3,-w*.69,0); ctx.fill();
+    ctx.fillStyle = c[2]; ctx.beginPath(); ctx.moveTo(-w*.41,-1); ctx.quadraticCurveTo(-w*.39,-h*.27,w*.06,-h*.45);
+    ctx.quadraticCurveTo(w*.37,-h*.24,w*.43,-1); ctx.quadraticCurveTo(0,3,-w*.41,-1); ctx.fill();
+    ctx.restore();
     if (g > 0.3) for (var j = 0; j < Math.round(3 + 6 * g); j++) {
       var sa = t * (1.2 + j * 0.13) + j * 1.7, sr = (16 + 10 * g) + 6 * Math.sin(t * 2 + j);
       ctx.fillStyle = 'rgba(255,220,140,' + (0.35 + 0.3 * Math.sin(t * 4 + j)) + ')'; circ(x + Math.cos(sa) * sr, y - 14 * k + Math.sin(sa) * sr * 0.6, 1.6); ctx.fill();
@@ -416,7 +526,7 @@
     ctx.stroke();
     // the fire's level under it, in its colour
     if (!cOver) { ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillText('Lv ' + st.lv, x + 1, y + 19 + 3 * g); ctx.fillStyle = (tierCol(tier, st.heroId))[1]; ctx.fillText('Lv ' + st.lv, x, y + 18 + 3 * g); }
-    if (st.inv > 0 && Math.floor(t * 10) % 2) { ctx.strokeStyle = 'rgba(255,230,150,0.7)'; ctx.lineWidth = 1.5; circ(x, y - 10, 26 + 8 * g); ctx.stroke(); }
+    if (st.inv > 0 && (calmMode || Math.floor(t * 10) % 2)) { ctx.strokeStyle = 'rgba(255,230,150,0.7)'; ctx.lineWidth = 1.5; circ(x, y - 10, 26 + 8 * g); ctx.stroke(); }
   }
   function drawPatch(p, t, st) {
     var a = Math.min(1, p.life / 20);
@@ -448,8 +558,19 @@
     var fn = SHAPES[e.t] || SHAPES.slime;
     ctx.save(); ctx.translate(x, y); ctx.scale(face * sw, sw);
     fn(r, t + e.id, e);
-    if (e.flash > 0) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(255,255,255,' + (e.flash / 5) + ')'; ctx.fillRect(-r * 2, -r * 2, r * 4, r * 4); ctx.globalCompositeOperation = 'source-over'; }
     ctx.restore();
+    // The old source-atop rectangle washed out the battlefield rather than just the foe.
+    // A short local impact glint preserves the silhouette and never resembles a damage area.
+    if (e.flash > 0) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(y - FY, x - FX));
+      ctx.globalAlpha *= Math.min(.85, e.flash / 5);
+      ctx.strokeStyle = '#ffe8aa'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+      for (var j = -1; j <= 1; j++) {
+        var a = j * .49, ax = Math.cos(a), ay = Math.sin(a), inner = r + 1, outer = r + (j ? 5 : 8);
+        ctx.beginPath(); ctx.moveTo(ax * inner, ay * inner); ctx.lineTo(ax * outer, ay * outer); ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (!e.boss && e.hp < e.max) {
       var w = Math.max(14, r * 1.8), f = Math.max(0, e.hp / e.max);
       ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - w / 2, y - r - 8, w, 3);

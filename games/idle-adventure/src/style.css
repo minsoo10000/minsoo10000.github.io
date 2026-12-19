@@ -352,3 +352,25 @@ body.calm .chestBox .rays, body.calm .campSvg .tw, body.calm .campSvg .flick, bo
 body.calm .bub.call { animation: none; }
 @media (prefers-reduced-motion: reduce) { .bub.call { animation: none; } }
 .nextGoal{padding:7px 12px;font-size:13px;line-height:1.4;color:#ffe0a6;overflow-wrap:anywhere}.round{min-width:44px;min-height:44px}
+
+/* Moonlit camp and compact field notes; controls remain in their existing places. */
+.titleBox { max-width: 420px; padding-inline: clamp(12px, 4vw, 22px); }
+.titleBox #titleScene { border-radius: 16px; border: 1px solid #ac8d63; box-shadow: 0 20px 44px rgba(10,14,25,.45); }
+.titleBox .titleMark { margin: 15px 0 3px; font-size: 11px; letter-spacing: .14em; color: #f0c391; }
+.titleBox h1 { margin-top: 3px; color: #f8dfac; letter-spacing: -.024em; }
+.titleBox .go { min-height: 52px; }
+#scene { outline: 1px solid rgba(235,193,139,.20); outline-offset: -1px; }
+.trainReceipt { position: absolute; bottom: 9px; left: 20px; right: 20px; margin: auto; max-width: 20rem;
+  padding: 8px 10px; border: 1px solid rgba(238,190,126,.5); border-radius: 12px; background: #2d211b;
+  color: #fff0d4; font-size: 12px; font-weight: 750; line-height: 1.4; text-align: center;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere; pointer-events: none; animation: trainingNote .22s ease-out; }
+@keyframes trainingNote { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+.calm .trainReceipt { animation: none; }
+.homeRecap { margin: 14px 0 7px; border: 1px solid rgba(238,185,118,.28); border-radius: 14px; text-align: left;
+  background: rgba(31,23,21,.36); overflow: hidden; }
+.homeRecap div { display: grid; gap: 3px; padding: 9px 11px; }
+.homeRecap div + div { border-top: 1px solid rgba(238,185,118,.19); }
+.homeRecap dt { color: #e7c5a1; font-size: 12px; }
+.homeRecap dd { color: #fff0d6; font-size: clamp(13px, 4vw, 17px); margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.homeRecap dd span { color: #f3b66e; }
+.homeRecapNote { text-align: left; }

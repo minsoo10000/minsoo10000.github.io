@@ -80,6 +80,7 @@ console.log('camp:', JSON.stringify(d.camp));
 d.best = Math.max(d.best, 30); d.runBest = Math.max(d.runBest, 30);
 U.openSheet('home'); U.act('home', btn({})); if (!/한 번 더/.test(E.sheetBody.innerHTML)) fail('home needs a second tap');
 U.act('home', btn({})); if (!on('ovDone')) fail('home result not shown'); if (!(d.star > 0) || d.runBest !== 0) fail('going home did not work');
+if (!/class="homeRecap"/.test(E.doneBody.innerHTML) || (E.doneBody.innerHTML.match(/<dd>/g) || []).length !== 2) fail('home recap misses one of the comparisons');
 console.log('home:', E.doneBody.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
 U.act('doneOk', btn({ kind: 'home' }));
 let starShows = 0; while (U.open() === 'ovJoin') { if (/stars b/.test(E.joinBody.innerHTML)) starShows++; U.act('close', btn({})); }

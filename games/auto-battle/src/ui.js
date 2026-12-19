@@ -55,6 +55,10 @@
   var bannerT = 0;
   function banner(html, ms, cls) { var b = $('banner'); b.innerHTML = html; b.className = 'banner on' + (cls ? ' ' + cls : ''); b.classList.add('on'); root.clearTimeout(bannerT); bannerT = root.setTimeout(function () { b.classList.remove('on'); }, ms || 1400); }
 
+  function beat(label, html, ms, kind) {
+    banner('<span class="beatLabel">' + esc(t(label)) + '</span><div>' + html + '</div>', ms, 'beat ' + kind);
+  }
+
   // ---------------------------------------------------------------- language
   function applyLang() {
     var de = doc.documentElement; if (de) de.lang = EKL.lang;
@@ -173,14 +177,14 @@
     // a first-time player starts with one tap; three short hints show up as the moments come
     coach = d.tut ? null : { w: 0, o: 0 };
     beginPlay();
-    banner(esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + '</small>' + (st.wk ? '<small>' + esc(t('week.n.' + st.wk)) + '</small>' : '') +
-      (coach ? '<small>' + esc(t('coach.1')) + '</small>' : ''), coach ? 2600 : 1600);
+    beat('beat.entry', esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + '</small>' + (st.wk ? '<small>' + esc(t('week.n.' + st.wk)) + '</small>' : '') +
+      (coach ? '<small>' + esc(t('coach.1')) + '</small>' : ''), coach ? 2600 : 1600, 'entry');
   }
   function resumeRun() {
     var r = null; if ((d.run.rs || 1) === EK.RULESET) { try { r = EK.replay(d.run.key, d.run.log, d.run.t, false, d.run.carry || null); } catch (e) { r = null; } }
     if (!r || r.bad || r.st.over) { d.run = null; save(); toast(t('resume.fail')); refreshTitle(); return false; }
     challenge = d.run.ch != null ? { score: d.run.ch } : null; coach = null;
-    st = r.st; EKA.unlock(); beginPlay(); banner(esc(t('resume.ok')), 1200); return true;
+    st = r.st; EKA.unlock(); beginPlay(); beat('beat.resume', esc(t('resume.ok')), 1200, 'resume'); return true;
   }
   function saveRun() {
     if (!st || st.over) return;
@@ -214,8 +218,9 @@
       if (acc > STEP * 4) acc = 0;
     }
     handleEv();
-    EKR.frame(st, live ? acc / STEP : 1, now, { nums: d.nums, paused: !live });
-    hud();
+    var situation = EK.flareSituation(st);
+    EKR.frame(st, live ? acc / STEP : 1, now, { nums: d.nums, paused: !live, situation: situation });
+    hud(situation);
     if (st.phase === 'offer' && !offerOpen) showOffer();
     if (st.over && !resultShown) endRun();
     if (live && Date.now() - lastSave > 5000) saveRun();
@@ -288,10 +293,10 @@
       var e = st.ev[i];
       switch (e.k) {
         case 'wave':
-          if (e.boss) banner(esc(t('wave.boss')) + '<small>' + esc(t('wave.bossSub', { a: nm.boss(st.stage.boss) })) + '</small>', 2000);
-          else banner(esc(t('wave.n', { a: e.w })) + (e.w === st.eliteW ? '<small>' + esc(t('wave.elite')) + '</small>' : ''), 1200);
+          if (e.boss) beat('beat.wave', esc(t('wave.boss')) + '<small>' + esc(t('wave.bossSub', { a: nm.boss(st.stage.boss) })) + '</small>', 2000, 'bossBeat');
+          else beat('beat.wave', esc(t('wave.n', { a: e.w })) + (e.w === st.eliteW ? '<small>' + esc(t('wave.elite')) + '</small>' : ''), 1200, 'waveBeat');
           EKA.wave(e.boss); saveRun(); break;
-        case 'clear': EKA.clear(); break;
+        case 'clear': EKA.clear(); beat('beat.clear', esc(t('beat.clearWave', { a: num(e.w) })), 780, 'held'); break;
         case 'hit': EKA.hit(e.crit); break;
         case 'die': killN = st.t - killT <= 30 ? killN + 1 : 1; killT = st.t; EKA.kill(killN); if (killN >= 3) showMulti(killN); break;
         case 'perfect': EKA.perfect(); praise(t('praise.perfect'), t('praise.perfectSub'), 'perfect'); break;
@@ -322,7 +327,7 @@
   function setT(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.textContent = v; } }
   // the shared game box look: while auto is on, a light runs around the auto button, the burst it drives and the settings switch
   function syncGlow() { ['btnAuto', 'btnFlare', 'optAutoRow'].forEach(function (id) { $(id).classList.toggle('autoglow', !!d.autoFlare); }); }
-  function hud() {
+  function hud(situation) {
     if ($('skillRow').offsetHeight !== fitB) fit();   // the skill row grew a line: make room
     setT($('hWave'), 'w', st.wave ? t('hud.wave', { a: st.wave, b: st.waves }) : t('hud.prep'));
     setT($('hStage'), 's', runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo }));
@@ -331,7 +336,8 @@
     setW($('hXp'), 'xp', Math.min(100, 100 * st.xp / EK.needXp(st.lv)).toFixed(1) + '%');
     setT($('hLv'), 'lv', 'Lv ' + num(st.lv));
     setT($('hGold'), 'g', num(st.gold));
-    var situation = EK.flareSituation(st), goal = t('goal.skill', { n: num(st.lv + 1), xp: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
+    situation = situation || EK.flareSituation(st);
+    var goal = t('goal.skill', { n: num(st.lv + 1), x: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
     if (st.phase === 'fight' && !st.over) {
       if (situation.auto) goal = t('flare.situationAuto');
       else if (situation.blocks) goal = t(situation.ready ? 'flare.situationBlock' : 'flare.situationWait', { n: num(situation.blocks), d: situation.direction ? t('flare.dir.' + situation.direction) : t('flare.dir.field'), s: num(situation.cooldown) });
@@ -534,6 +540,8 @@
     else { out = EKS.recordRun(d, sum, { code: code, day: isoDay() }); save(); ui.ch = 0; }
     if (!d.tut) { d.tut = true; save(); }
     coach = null;
+    $('result').classList.toggle('victory', sum.won);
+    $('resBeat').textContent = t(sum.won ? 'beat.win' : sum.quit ? 'beat.quit' : 'beat.loss');
     $('resTitle').textContent = t(sum.won ? 'res.win' : sum.quit ? 'res.quit' : 'res.lose');
     $('resSub').textContent = runName(sum) + ' · ' + nm.hero(sum.hero);
     $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold + (out && out.starGold ? out.starGold : 0));   // one gold number: the run's gold and the star reward together
@@ -571,7 +579,7 @@
     $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d));
     $('btnShare').classList.toggle('hidden', sum.quit);
     $('shareMsg').textContent = '';
-    openO('result');
+    $('toast').classList.remove('on'); openO('result');
     // ads, only now that the run is over: a break when the fire goes out, a small unit at the bottom of the result if the site set one up
     ui.lost = !sum.won && !sum.quit && !challenge;
     if (ui.lost) GA.breakAt('death', 'fire-out');

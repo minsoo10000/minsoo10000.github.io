@@ -49,6 +49,7 @@
     hold: function (h) { try { if (ctx) { if (h) ctx.suspend(); else ctx.resume(); } } catch (e) {} },
     unlock: function () { ensure(); },
     shoot: function () { note(0, 0.12, 0.1, 0, 'triangle', 220); },
+    returned: function () { note(0, 0.12, 0.045, 0, 'sine', 220); note(7, 0.16, 0.035, 0.035, 'sine', 220); },
     hit: function (combo) { if (!gate(28)) return; tone(penta(rise(combo, 17)), 0.16, 0.12, 0, 'triangle'); },
     kill: function (combo) { tone(penta(rise(combo, 15) + 2), 0.25, 0.14); thud(0.08, 0.12, 1600); },
     // 50, 100, 200 ... hits in one volley: a bright chord, a little higher each time

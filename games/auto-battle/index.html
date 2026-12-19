@@ -95,8 +95,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .resStars .st { font-size: 30px; letter-spacing: 4px; color: #ffd34d; }
 .resStars .st s { text-decoration: none; color: #3a4556; }
 .resStars p { margin: 2px 0 0; }
-.big { width: 100%; padding: 15px; border-radius: 14px; background: linear-gradient(180deg, #ffb46b, #ff8a3c); color: #2a1406; font-weight: 700; font-size: 18px; box-shadow: 0 4px 0 #b85a20; }
-.big:active { transform: translateY(2px); box-shadow: 0 2px 0 #b85a20; }
+button.big { width: 100%; padding: 15px; border-radius: 14px; background: linear-gradient(180deg, #ffb46b, #ff8a3c); color: #2a1406; font-weight: 700; font-size: 18px; box-shadow: 0 4px 0 #b85a20; }
+button.big:active { transform: translateY(2px); box-shadow: 0 2px 0 #b85a20; }
 .ghost { padding: 10px 12px; border-radius: 12px; background: #222c3a; border: 1px solid var(--line); font-size: 14px; position: relative; }
 .ghost:active, .chip:active { background: #2c3849; }
 .mode { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 12px 14px; border-radius: 14px; background: #1d2b3a; border: 1px solid #36506a; }
@@ -259,6 +259,70 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 @media (prefers-reduced-motion: reduce) { .chestHead.stop .grade { animation: none; } }
 
 .nextGoal{font-size:12px;line-height:1.4;padding:5px 2px;color:#ffe0a6;overflow-wrap:anywhere}.hud .icon,#btnAuto,#btnSpeed{min-width:44px;min-height:44px}
+
+/* Night-watch presentation: the cover, field messages and scorecard read as one chapter. */
+#title { background: radial-gradient(100% 65% at 50% 2%, #192638, #121925 63%, #10141d); }
+#title .art { width: calc(100% + 28px); max-width: none; margin: -12px -14px -22px; order: -1; flex: none; }
+#title .art svg { overflow: hidden; }
+#title .topBar { order: -2; z-index: 1; }
+#title .topBar .pill { background: #111b28; border-color: #394450; }
+.eyebrow { margin: 0; text-align: center; color: #e2b99a; font-size: 11px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+.coverLine { z-index: 1; }
+#title .logo { color: #f8ecda; background: none; font-family: Georgia, "Noto Serif KR", "AppleMyungjo", serif; font-size: clamp(26px, 7.4vw, 38px); line-height: 1.03; letter-spacing: -.035em; text-wrap: balance; }
+#title .tag { color: #d0c1bc; line-height: 1.35; }
+#title .play { animation: none; font-size: 23px; border: 1px solid #ffd5a2; border-radius: 13px; padding: 12px 14px; background: linear-gradient(165deg, #ffe3b3, #eaa16e); box-shadow: 0 4px 0 #844733, 0 9px 27px #050a148c; }
+#title .play small { color: #4e2519; opacity: 1; font-size: 13px; }
+#title .play:active { box-shadow: 0 1px 0 #844733; }
+#title .weekCard { width: 100%; background: #222533; border-color: #3b3a47; margin-top: 6px; }
+#title .weekCard span { color: #e3dad6; }
+#title .rico { background: #1b2735; border-color: #364453; border-radius: 12px; }
+#title .rico em { color: #e0d5d3; }
+#title .card { background: #1a2432; border-color: #38404b; border-radius: 12px; }
+#play { background: #0b121b; }
+.hud { padding-inline: 9px; background: linear-gradient(#0b1320f5, #0b1320b0 76%, #0b132000); }
+.hp { border: 1px solid #754537; border-radius: 5px; height: 18px; }
+.hp i { background: linear-gradient(90deg, #8e3e33, #b45036 63%, #aa592f); }
+.hp span { color: #fff5ea; }
+.xp { border-radius: 2px; } .xp i { background: #a5c8cd; }
+.bottom { background: linear-gradient(0deg, #090f19f5, #090f1996 60%, #090f1900); }
+.ctrl .flare { border-radius: 10px; }
+.banner.beat { top: 23%; left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: 89%; min-width: 144px; padding: 8px 13px 9px; border-block: 1px solid #a47855; border-radius: 4px; background: linear-gradient(90deg, #142031bf, #111927f5 22% 78%, #142031bf); color: #fff1d8; font-size: clamp(15px, 4.5vw, 22px); line-height: 1.15; box-shadow: 0 6px 16px #060b15a8; overflow-wrap: anywhere; }
+.beatLabel { display: block; color: #f0b995; font-size: 10px; font-weight: 750; line-height: 1.4; margin-bottom: 4px; letter-spacing: .13em; text-transform: uppercase; }
+.beat small { color: #e4d5d0; font-size: 12px; }
+.beat.held { border-color: #a4b6a5; }
+.beat.held .beatLabel { color: #c7dcc1; }
+.beat.bossBeat { border-color: #e2989c; background: linear-gradient(90deg, #241a2cbf, #321b29f5 24% 76%, #241a2cbf); }
+.beat.bossBeat .beatLabel { color: #ffc0bc; }
+.praise.perfect { left: 50%; right: auto; width: max-content; max-width: 88%; transform: translate(-50%, -50%); background: #221810ed; padding: 4px 11px 6px; border: 1px solid #e5ab73; border-radius: 9px; box-shadow: 0 5px 16px #0c0909aa; }
+.praise.perfect b { font-size: clamp(15px, 4.4vw, 22px); color: #fff1b8; text-shadow: none; }
+.praise.perfect small { color: #f4d3ba; text-shadow: none; }
+#result { background: #101724f7; }
+.verdict { flex: none; display: grid; justify-items: center; gap: 5px; padding: 10px 8px; text-align: center; border-block-end: 1px solid #344150; background: radial-gradient(ellipse at 50% 22%, #323047, #152034 58%, #101724); }
+.victory .verdict { background: radial-gradient(ellipse at 50% 22%, #604036, #25212d 58%, #101724); border-color: #7e5141; }
+.verdict .crest { width: 46px; height: 46px; color: #c7c1d6; }
+.crest-base { fill: #171a2b; stroke: currentColor; }
+.crest-inner { fill: none; stroke: currentColor; stroke-opacity: .36; }
+.crest-flame { fill: #434155; }
+.crest-spark { fill: #9c8594; }
+.crest-ash { fill: none; stroke: #d2b7ba; stroke-width: 2; stroke-linecap: round; }
+.victory .crest { color: #eec296; }
+.victory .crest-flame { fill: #e78a58; }
+.victory .crest-spark { fill: #fff0b9; }
+.victory .crest-ash { display: none; }
+.verdict h2 { margin: 0; color: #f9eedf; font-size: clamp(22px, 6vw, 29px); line-height: 1.08; }
+.verdict > .small { margin: 0; color: #d8cdd1; }
+#result .resBig div { border-radius: 9px; background: #1a293b; border-color: #3d4c5c; font-variant-numeric: tabular-nums; }
+#result.victory .resBig div { border-color: #68504a; background: #282431; }
+#result .resBig b { font-size: clamp(21px, 6vw, 28px); overflow-wrap: anywhere; }
+#result .resStars { background: #1a2532; border-block: 1px solid #3e4857; padding: 3px 6px; }
+#result .resStars:empty { display: none; }
+button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
+@media (max-width: 345px), (max-height: 605px) {
+  #title .tag { font-size: 13px; }
+  .banner.beat { padding: 6px 9px; top: 24%; }
+  .verdict { padding: 6px; }
+  .verdict .crest { width: 38px; height: 38px; }
+}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -274,28 +338,45 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
       <span class="pill mast" id="mastPill"><i>✦</i><b id="mastN"></b></span>
     </div>
     <div class="art" aria-hidden="true">
-      <svg viewBox="0 0 240 150">
+      <svg viewBox="0 0 400 220" focusable="false">
         <defs>
-          <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb05a" stop-opacity="0.55"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient>
+          <linearGradient id="cover-sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#101c31"/><stop offset="1" stop-color="#182629"/></linearGradient>
+          <radialGradient id="cover-moon"><stop stop-color="#bfd5db" stop-opacity=".34"/><stop offset="1" stop-color="#99b2c7" stop-opacity="0"/></radialGradient>
+          <radialGradient id="glow"><stop stop-color="#ffc077" stop-opacity=".74"/><stop offset=".48" stop-color="#b64a35" stop-opacity=".34"/><stop offset="1" stop-color="#962f2d" stop-opacity="0"/></radialGradient>
+          <linearGradient id="cover-flame" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fa5837"/><stop offset="1" stop-color="#ffd379"/></linearGradient>
+          <path id="cover-pine" d="M0 0l9 24-4-1 12 18-7-2 13 19-16-2 3 7H-11l3-7-15 2 13-19-7 2L-5 23l-4 1Z"/>
         </defs>
-        <circle class="glow" cx="120" cy="104" r="78" fill="url(#glow)"/>
-        <ellipse cx="120" cy="128" rx="74" ry="12" fill="#3a2418"/>
-        <g class="stars"><circle cx="30" cy="22" r="1.6"/><circle cx="62" cy="10" r="1.2"/><circle cx="196" cy="18" r="1.6"/><circle cx="220" cy="44" r="1.1"/><circle cx="16" cy="56" r="1.1"/></g>
-        <g class="logs"><rect x="92" y="112" width="58" height="11" rx="5.5" fill="#8a5a36" transform="rotate(-12 121 117)"/><rect x="90" y="112" width="58" height="11" rx="5.5" fill="#a06a40" transform="rotate(12 119 117)"/></g>
-        <g class="fire">
-          <path class="f1" d="M120 50c14 18 24 30 20 50a20 20 0 0 1-40 0c-2-12 8-22 12-32 2 8 5 11 8 13 2-10-2-19 0-31z" fill="#ff7a2a"/>
-          <path class="f2" d="M120 72c8 10 12 16 10 26a10 10 0 0 1-20 0c0-8 6-14 10-26z" fill="#ffc04a"/>
-          <path class="f3" d="M120 86c4 6 6 9 5 13a5 5 0 0 1-10 0c0-4 3-6 5-13z" fill="#fff3b0"/>
+        <path d="M0 0h400v220H0z" fill="url(#cover-sky)"/>
+        <circle cx="275" cy="58" r="80" fill="url(#cover-moon)"/>
+        <circle cx="275" cy="58" r="18" fill="#d5e5dd"/>
+        <path d="M0 103Q41 92 96 99t101 7q21 7 41-1t62-12q61-2 100 11v56H0Z" fill="#354854"/>
+        <g class="stars"><circle cx="103" cy="27" r="1.3"/><circle cx="137" cy="16" r=".9"/><circle cx="197" cy="28" r="1.1"/><circle cx="331" cy="33" r="1.25"/><circle cx="215" cy="53" r=".9"/></g>
+        <g fill="#293d45">
+          <use href="#cover-pine" transform="translate(16 59) scale(1.09)"/><use href="#cover-pine" transform="translate(59 72) scale(.9)"/>
+          <use href="#cover-pine" transform="translate(81 56) scale(1.30)"/><use href="#cover-pine" transform="translate(114 84) scale(.79)"/>
+          <use href="#cover-pine" transform="translate(151 74) scale(.81)"/><use href="#cover-pine" transform="translate(178 92) scale(.57)"/>
+          <use href="#cover-pine" transform="translate(311 80) scale(.85)"/><use href="#cover-pine" transform="translate(341 68) scale(1.03)"/>
+          <use href="#cover-pine" transform="translate(365 80) scale(.9)"/><use href="#cover-pine" transform="translate(396 46) scale(1.42)"/>
         </g>
-        <g class="sparks"><circle class="s1" cx="112" cy="70" r="2" fill="#ffd27a"/><circle class="s2" cx="128" cy="64" r="1.6" fill="#ffe3a0"/><circle class="s3" cx="120" cy="58" r="1.4" fill="#ffb05a"/></g>
-        <g class="face"><circle class="eye" cx="114" cy="96" r="2.3" fill="#3a1a0a"/><circle class="eye" cx="126" cy="96" r="2.3" fill="#3a1a0a"/>
-          <path d="M116 102q4 3.5 8 0" stroke="#3a1a0a" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
-        <g class="foe f-l"><ellipse cx="38" cy="126" rx="12" ry="3" fill="#2a1a12"/><ellipse cx="38" cy="117" rx="11" ry="9" fill="#5fa85a"/><circle cx="34" cy="115" r="1.5" fill="#1a2a14"/><circle cx="41" cy="115" r="1.5" fill="#1a2a14"/></g>
-        <g class="foe f-r"><path d="M200 62l-14-6 6 10zM200 62l14-6-6 10z" fill="#4a3d66"/><circle cx="200" cy="63" r="6" fill="#5e4f80"/><circle cx="198" cy="62" r="1.1" fill="#ffe9a8"/><circle cx="202" cy="62" r="1.1" fill="#ffe9a8"/></g>
+        <path d="M0 144q51-19 108-14 42-7 83 5l44 1q78-10 165 12v72H0Z" fill="#141e22"/>
+        <path d="M170 220q38-39 18-51l16-14q-12 14 11 22 20 10 60 43z" fill="#43352f"/>
+        <g fill="#111923"><use href="#cover-pine" transform="translate(24 45) scale(1.96)"/><use href="#cover-pine" transform="translate(59 88) scale(1.40)"/><use href="#cover-pine" transform="translate(374 27) scale(2.24)"/><use href="#cover-pine" transform="translate(340 79) scale(1.66)"/></g>
+        <path d="M0 173q34-17 76-12l38 16 23 43H0Zm400-2q-49-18-86-4l-23 17-16 36h125Z" fill="#0b121a"/>
+        <ellipse class="glow" cx="202" cy="161" rx="120" ry="62" fill="url(#glow)"/>
+        <path d="M131 198l15-9 21 1 8 7-20 5zm108-3 8-10 15-3 14 7-10 6zM180 160l10-5 10 2-3 5-13 2zm33-7 9-2 7 2 4 6-14-1z" fill="#71605b"/>
+        <g class="logs" stroke-linecap="round"><path d="m185 175 33-9m-34 0 31 9" stroke="#291714" stroke-width="8"/><path d="m186 173 33-9m-33 0 28 9" stroke="#965433" stroke-width="2.5"/></g>
+        <g class="fire">
+          <path class="f1" d="M184 170q-9-11 6-24 3-3 1-10 6 4 8 10 6-9 5-24 13 12 12 25 5-1 6-8 9 16 0 29-10 8-38 2Z" fill="url(#cover-flame)"/>
+          <path class="f2" d="M192 170q-5-7 3-13 7-6 7-17 12 9 13 20l-1 8q-9 6-22 2Z" fill="#ffc267"/>
+          <path class="f3" d="M198 171q-1-7 6-14 5 6 6 13-5 3-12 1Z" fill="#fff3b4"/>
+        </g>
+        <g class="sparks" fill="#ffd591"><circle class="s1" cx="194" cy="137" r="1.6"/><circle class="s2" cx="211" cy="133" r="1.4"/><circle class="s3" cx="202" cy="129" r="1"/></g>
+        <g fill="#f0be8a"><path d="M91 146l4 1-3 2zm8 0 4-1-2 3zm207-4 4 1-3 2zm7 0 4-1-2 3z"/></g>
       </svg>
     </div>
+    <p class="eyebrow coverLine" data-i18n="beat.cover"></p>
     <h1 class="logo" data-i18n="title">내가 모닥불</h1>
-    <p class="tag" data-i18n="tag">불은 지키고, 싸움은 기술이 알아서</p>
+    <p class="tag" data-i18n="tag">내가 모닥불, 싸움은 불꽃이 알아서</p>
     <button class="play" id="btnPlay"><span id="playMain">시작</span><small id="playSub"></small></button>
     <div class="weekCard" id="weekCard" aria-live="polite"></div>
     <div class="icons">
@@ -375,8 +456,12 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   </section>
 
   <section id="result" class="overlay">
-    <h2 id="resTitle"></h2>
-    <p id="resSub" class="small"></p>
+    <header class="verdict">
+      <svg class="crest" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="crest-base" d="M32 3 58 17v30L32 61 6 47V17z"/><path class="crest-inner" d="M32 7 54 19v26L32 57 10 45V19z"/><path class="crest-flame" d="M22 41Q16 32 29 22q3-4 3-9 12 10 9 17 4-2 4-5 6 8-2 16-8 8-21 0Z"/><path class="crest-spark" d="M27 41q-1-4 6-12 7 8 2 13-4 2-8-1Z"/><path class="crest-ash" d="m22 44 9-7m4-3 7-6M27 48l8-7"/></svg>
+      <p id="resBeat" class="eyebrow"></p>
+      <h2 id="resTitle"></h2>
+      <p id="resSub" class="small"></p>
+    </header>
     <div class="resBig"><div><b id="resScore">0</b><span class="small" data-i18n="res.points">점</span></div><div><b id="resGold">0</b><span class="small" data-i18n="res.gold">금화</span></div></div>
     <div id="resStats" class="small"></div>
     <div id="resNews" class="news"></div>
@@ -1980,7 +2065,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     'flare.resultBlock': ['공격 {n}회 차단', 'Interrupted {n} attacks'],
     'flare.dir.left': ['왼쪽', 'on the left'], 'flare.dir.right': ['오른쪽', 'on the right'],
     'flare.dir.up': ['위쪽', 'above'], 'flare.dir.down': ['아래쪽', 'below'], 'flare.dir.field': ['전장', 'on the field'],
-    'goal.skill': ['다음 기술 선택 · Lv {n}까지 경험치 {xp}', 'Next skill choice · {xp} XP to Lv {n}'],
+    'goal.skill': ['다음 기술 선택 · Lv {n}까지 경험치 {x}', 'Next skill choice · {x} XP to Lv {n}'],
     'title': ['내가 모닥불', 'I Am the Campfire'],
     'tag': ['내가 모닥불, 싸움은 불꽃이 알아서', 'You are the campfire. It fights on its own.'],
     'meta.desc': ['내가 모닥불: 내가 모닥불이 되어 사방에서 오는 적을 알아서 태우는 느긋한 자동 전투. 레벨이 오를 때마다 기술을 골라 끝없이 커져요.', 'I Am the Campfire: a relaxed auto-battler where you are the campfire. It burns foes from every side on its own; pick a skill at every level up and grow without end.'],
@@ -2028,6 +2113,15 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     'newJourney.toast': ['새 여정이에요. 1-1부터 가요', 'Fresh journey. Off to 1-1'],
     'wave.boss': ['마지막 웨이브', 'Final wave'],
     'wave.bossSub': ['{a} 다가와요', '{a} is coming'],
+    'beat.cover': ['밤의 파수꾼', 'Keeper of the night'],
+    'beat.entry': ['불을 밝히다', 'Light the hearth'],
+    'beat.resume': ['꺼지지 않은 불', 'The hearth still burns'],
+    'beat.wave': ['적이 다가와요', 'Incoming'],
+    'beat.clear': ['불을 지켰어요', 'The fire holds'],
+    'beat.clearWave': ['{a}번째 웨이브 방어', 'Wave {a} held'],
+    'beat.win': ['새벽을 밝힌 불', 'A fire until dawn'],
+    'beat.loss': ['남은 건 작은 불씨', 'The last ember'],
+    'beat.quit': ['불씨를 거두고', 'The quiet hearth'],
     'wave.n': ['웨이브 {a}', 'Wave {a}'],
     'wave.elite': ['빛나는 강한 적이 섞여 와요', 'Glowing tough foes are mixed in'],
     'syn.toast': ['짝 효과: {a} · {b}', 'Combo: {a} · {b}'],
@@ -2419,51 +2513,93 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   }
   function layout() { return { scale: scale, offX: offX, offY: offY, cw: cw, ch: ch }; }
   function ping() {}
-  function setStage(n) { if (n !== stageN) { stageN = n; bg = null; wx = []; } fx = []; nums = []; parts = []; evoM = null; }
+  function setStage(n) { if (n !== stageN) { stageN = n; bg = null; wx = []; } fx = []; nums = []; parts = []; evoM = null; hurtT = 0; reviveT = 0; chillT = 0; tierT = 0; }
 
+  // Cached artwork: dark foreground boughs, moonlit treeline, trails and scree.
+  // All positions and randomness in this layer are decorative only.
   function makeBg() {
     var p = PAL[stageN] || PAL[1], c = root.document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
     var g = c.getContext('2d'); g.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
-    var X0 = ext.x0, Y0 = ext.y0, EW = ext.x1 - ext.x0, EH = ext.y1 - ext.y0, HX = FX, HY = FY;
-    var gr = g.createRadialGradient(FX, FY, 30, FX, FY, 520); gr.addColorStop(0, p.g1); gr.addColorStop(1, p.g2);
+    var X0 = ext.x0, Y0 = ext.y0, EW = ext.x1 - X0, EH = ext.y1 - Y0;
+    var gr = g.createRadialGradient(FX, FY, 12, FX, FY, Math.max(EW * 0.58, EH * 0.67));
+    gr.addColorStop(0, p.g1); gr.addColorStop(0.52, p.g2); gr.addColorStop(1, '#080d16');
     g.fillStyle = gr; g.fillRect(X0, Y0, EW, EH);
-    var r = rnd(stageN * 977 + 5), i, x, y;
-    for (i = 0; i < 420; i++) { x = X0 + r() * EW; y = Y0 + r() * EH; g.fillStyle = p.dot; g.globalAlpha = 0.35 + r() * 0.4; g.fillRect(x, y, 1.5 + r() * 2, 1.5 + r() * 2); }
+    var r = rnd(stageN * 977 + 5), i, x, y, a, d;
+    // Worn paths make the clearing read as a place, not a uniform grid. They have no gameplay meaning.
+    g.save(); g.translate(FX, FY);
+    var lanes = [.57, 1.94, 3.66, 5.08], fadePath = 285;
+    for (i = 0; i < lanes.length; i++) {
+      g.save(); g.rotate(lanes[i]);
+      var road = g.createLinearGradient(0, 10, 0, -fadePath);
+      road.addColorStop(0, 'rgba(184,128,91,0)');
+      road.addColorStop(.34, 'rgba(191,161,116,.12)');
+      road.addColorStop(.68, 'rgba(175,147,106,.07)');
+      road.addColorStop(1, 'rgba(175,147,106,0)');
+      var curve = (i % 2 ? 1 : -1) * 27;
+      g.beginPath(); g.moveTo(-19, 11); g.bezierCurveTo(-34 + curve, -78, -28 - curve, -194, -38 + curve, -fadePath);
+      g.lineTo(29 + curve, -fadePath); g.bezierCurveTo(29 - curve, -181, 25 + curve, -48, 20, 11); g.closePath();
+      g.fillStyle = road; g.fill(); g.restore();
+    }
+    g.restore();
+    // A moonlit band above the clearing; the pool of heat below is drawn live.
+    g.save(); g.translate(FX - 68, FY - 236); g.scale(1.45, 0.50);
+    var m = g.createRadialGradient(0, 0, 0, 0, 0, 184);
+    m.addColorStop(0, p.acc + '24'); m.addColorStop(1, p.acc + '00');
+    g.fillStyle = m; g.fillRect(-184, -184, 368, 368); g.restore();
+    // Scattered pine needles, fallen twigs and slate catch the light selectively.
+    for (i = 0; i < 550; i++) {
+      x = X0 + r() * EW; y = Y0 + r() * EH;
+      g.globalAlpha = 0.12 + 0.32 * r(); g.fillStyle = i % 3 ? p.dot : p.rock;
+      g.fillRect(x, y, 0.8 + r() * 2.6, 0.7 + r() * 1.6);
+    }
     g.globalAlpha = 1;
-    // grass tufts / ground marks
-    for (i = 0; i < 70; i++) {
-      x = X0 + r() * EW; y = Y0 + r() * EH; if (Math.hypot(x - HX, y - HY) < 70) continue;
-      g.strokeStyle = p.tree2; g.lineWidth = 1.4; g.beginPath();
-      for (var k = -1; k <= 1; k++) { g.moveTo(x + k * 3, y); g.lineTo(x + k * 4 + (r() - 0.5) * 2, y - 5 - r() * 4); }
-      g.stroke();
+    for (i = 0; i < 84; i++) {
+      x = X0 + r() * EW; y = Y0 + r() * EH; d = Math.hypot(x - FX, y - FY);
+      if (d < 32) continue;
+      if (i % 4) {
+        var reach = 3 + 7 * r();
+        g.strokeStyle = d > 180 ? p.tree2 : 'rgba(189,157,112,.34)';
+        g.lineWidth = 0.9; g.beginPath();
+        g.moveTo(x - reach, y + 2); g.quadraticCurveTo(x - 2, y - reach, x + 1, y - 2);
+        g.moveTo(x, y + 3); g.quadraticCurveTo(x + 4, y - 3, x + reach, y - 4); g.stroke();
+      } else {
+        var size = 3 + 7 * r();
+        g.fillStyle = 'rgba(0,0,0,.32)'; ell(g, x + size * 0.4, y + 1, size * 1.45, size * .45);
+        g.fillStyle = p.rock; polygon(g, x, y, [-size, 0, -size * .6, -size * .64, size * .3, -size * .72, size, -size * .13, size * .46, size * .4]);
+        g.strokeStyle = 'rgba(213,203,167,.24)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - size * .6, y - size * .64); g.lineTo(x + size * .3, y - size * .72); g.stroke();
+      }
     }
-    // rocks
-    for (i = 0; i < 13; i++) { x = X0 + r() * EW; y = Y0 + r() * EH; if (Math.hypot(x - HX, y - HY) < 90) continue; g.fillStyle = p.rock; g.globalAlpha = 0.7; ell(g, x, y, 5 + r() * 6, 3 + r() * 4); g.globalAlpha = 1; }
-    // stage decorations
-    if (stageN === 3) for (i = 0; i < 6; i++) { x = 30 + r() * (W - 60); y = 40 + r() * (H - 80); if (Math.hypot(x - HX, y - HY) < 110) continue; g.fillStyle = p.rock; g.fillRect(x - 6, y - 22, 12, 24); g.fillStyle = p.tree2; g.fillRect(x - 8, y - 25, 16, 5); }
-    if (stageN === 2) for (i = 0; i < 7; i++) { x = X0 + r() * EW; y = Y0 + r() * EH; if (Math.hypot(x - HX, y - HY) < 100) continue; g.fillStyle = '#163b3f'; g.globalAlpha = 0.8; ell(g, x, y, 18 + r() * 14, 8 + r() * 6); g.globalAlpha = 1; }
-    if (stageN === 4) for (i = 0; i < 10; i++) { x = X0 + r() * EW; y = Y0 + r() * EH; g.fillStyle = '#dfeaf6'; g.globalAlpha = 0.18; ell(g, x, y, 14 + r() * 20, 6 + r() * 8); g.globalAlpha = 1; }
-    if (stageN === 5) for (i = 0; i < 14; i++) { x = X0 + r() * EW; y = Y0 + r() * EH; g.fillStyle = '#ff8a4a'; g.globalAlpha = 0.25; g.fillRect(x, y, 2, 2); g.globalAlpha = 1; }
-    // a ring of trees just outside the field edge
+    // Layered silhouettes are painted on the floor under the playable actors.
+    var flank = Math.max(0, (EW - W) * 0.5);
     var trees = [];
-    var tx0 = Math.min(0, X0 + 8), ty0 = Math.min(0, Y0 + 8), tx1 = Math.max(W, ext.x1 - 8), ty1 = Math.max(H, ext.y1 - 8);
     for (i = 0; i < 48; i++) {
-      var side = i % 4, tt = r();
-      if (side === 0) trees.push([X0 + tt * EW, ty0 - 6 + r() * 14]); else if (side === 1) trees.push([tx1 + 6 - r() * 14, Y0 + tt * EH]);
-      else if (side === 2) trees.push([X0 + tt * EW, ty1 + 6 - r() * 14]); else trees.push([tx0 - 6 + r() * 14, Y0 + tt * EH]);
+      a = TAU * i / 48 + r() * .12;
+      trees.push({ x: FX + Math.cos(a) * (179 + flank * .64 + r() * 30), y: FY + Math.sin(a) * (274 + r() * 96), s: 15 + r() * 24, back: i % 2 === 0, lean: r() - .5 });
     }
-    trees.forEach(function (t) {
-      var s = 14 + r() * 10;
-      g.fillStyle = p.tree; g.beginPath(); g.arc(t[0], t[1], s, 0, TAU); g.fill();
-      g.fillStyle = p.tree2; g.globalAlpha = 0.6; g.beginPath(); g.arc(t[0] - s * 0.3, t[1] - s * 0.3, s * 0.55, 0, TAU); g.fill(); g.globalAlpha = 1;
+    trees.sort(function (a, b) { return a.y - b.y; });
+    trees.forEach(function (tr) {
+      g.fillStyle = 'rgba(3,8,13,.24)'; ell(g, tr.x + tr.lean * tr.s, tr.y + 2, tr.s * .83, tr.s * .26);
+      paintPine(g, tr.x, tr.y, tr.s, tr.lean, tr.back ? p.tree2 : p.tree, tr.back ? p.dot : '#142431');
     });
-    // soft edge shade
-    var v = g.createRadialGradient(FX, FY, 200, FX, FY, 480); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)');
+    var v = g.createLinearGradient(0, Y0, 0, ext.y1);
+    v.addColorStop(0, 'rgba(5,9,16,.60)'); v.addColorStop(.24, 'rgba(5,9,16,0)');
+    v.addColorStop(.75, 'rgba(5,9,16,0)'); v.addColorStop(1, 'rgba(5,9,16,.76)');
     g.fillStyle = v; g.fillRect(X0, Y0, EW, EH);
-    // the campfire's stone ring
-    for (i = 0; i < 9; i++) { var a = i / 9 * TAU; g.fillStyle = '#6d6a66'; ell(g, FX + Math.cos(a) * 16, FY + 2 + Math.sin(a) * 7, 4.2, 3); }
-    g.fillStyle = '#5a3a24'; g.save(); g.translate(FX, FY + 2); g.rotate(0.5); g.fillRect(-12, -2.5, 24, 5); g.rotate(-1); g.fillRect(-12, -2.5, 24, 5); g.restore();
     bg = c;
+  }
+  function polygon(g, x, y, pts) {
+    g.beginPath(); g.moveTo(x + pts[0], y + pts[1]);
+    for (var i = 2; i < pts.length; i += 2) g.lineTo(x + pts[i], y + pts[i + 1]);
+    g.closePath(); g.fill();
+  }
+  function paintPine(g, x, y, h, lean, c, light) {
+    g.save(); g.translate(x, y); g.scale(h, h);
+    g.fillStyle = '#0c141b'; g.fillRect(-.065, -.24, .13, .32);
+    g.fillStyle = c;
+    polygon(g, 0, 0, [lean *.24, -1, .28, -.70, .12, -.72, .41, -.43, .25, -.46, .49, -.17, .22, -.19, .31, -.12, -.30, -.09, -.19, -.20, -.47, -.16, -.23, -.45, -.39, -.43, -.10, -.72, -.24, -.69]);
+    g.fillStyle = light; g.globalAlpha = .64;
+    polygon(g, 0, 0, [lean * .24, -1, .03, -.30, -.31, -.20, -.23, -.38, -.36, -.44, -.11, -.70, -.20, -.70]);
+    g.restore();
   }
   function ell(g, x, y, rx, ry) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }
 
@@ -2478,13 +2614,20 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
           if (nums.length > 40) nums.shift();
           puff(e.x, e.y + 6, e.crit ? '#ffe28a' : '#ffffff', e.crit ? 6 : 3, e.crit ? 55 : 38);
           break;
-        case 'die': puff(e.x, e.y, foeColor(e.t), e.boss ? 40 : e.elite ? 20 : 9, e.boss ? 90 : 50); break;
+        case 'die':
+          puff(e.x, e.y, foeColor(e.t), e.boss ? 40 : e.elite ? 20 : 9, e.boss ? 90 : 50);
+          if (!calmMode && (e.boss || e.elite)) fx.push({ k: 'ring', x: e.x, y: e.y, r0: 6, r1: e.boss ? 46 : 25, t: 0, T: 22, c: '#ffd59a', w: 3 });
+          break;
         case 'fade': puff(e.x, e.y, '#9aa', 6, 30); break;
         case 'nova': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 14, r1: e.r, t: 0, T: 16, c: e.ice ? '#bfe9ff' : '#ffb46b', w: 5 }); break;
         case 'chain': fx.push({ k: 'zap', pts: e.pts.map(function (p) { return { x: p.x, y: p.y }; }), t: 0, T: e.small ? 6 : 9, w: e.small ? 1.5 : 2.5 }); break;
         case 'boom': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: e.r, t: 0, T: 12, c: e.small ? '#ffd27a' : '#d9c3a0', w: e.small ? 2 : 4, fill: true }); puff(e.x, e.y, '#c8b08a', e.small ? 3 : 8, 50); break;
         case 'flareWarn': fx.push({ k: 'warn', x: e.x, y: e.y, r: e.r, t: 0, T: 12, c: '#ffb46b' }); break;
-        case 'flare': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: e.r, t: 0, T: 16, c: '#ff8a3c', w: 6, fill: true }); puff(e.x, e.y, '#ffb46b', 16, 80); break;
+        case 'flare':
+          fx.push({ k: 'blast', x: e.x, y: e.y, r: e.r, t: 0, T: calmMode ? 14 : 23 });
+          if (!calmMode) { puff(e.x, e.y, '#ffad62', 20, 105); puff(e.x, e.y, '#ffeab4', 10, 64); }
+          break;
+        case 'clear': if (!calmMode) puff(FX, FY - 6, '#ffe0a0', 12, 62); break;
         case 'slam': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: e.r, t: 0, T: 14, c: '#e0c9a6', w: 6 }); break;
         case 'hurt': hurtT = 10; break;
         case 'lvl': if (fireTier(e.lv) > fireTier(e.lv - 1)) { tierC = tierCol(fireTier(e.lv), st.heroId)[1]; if (!calmMode) tierT = 40; } break;
@@ -2525,13 +2668,18 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
     var tsec = now / 1000, i, e, hpF = Math.max(0, Math.min(1, st.hp / (st.maxHp || 1)));
     // fire light: bigger and warmer while the fire is strong
-    var fl = 0.9 + 0.06 * Math.sin(tsec * 7.3) + 0.04 * Math.sin(tsec * 13.1);
-    var gr = grow(st), lg = ctx.createRadialGradient(FX, FY - 8, 6, FX, FY - 8, (90 + 110 * hpF) * fl * (0.8 + 0.5 * gr));
-    lg.addColorStop(0, 'rgba(255,190,110,' + (0.12 + 0.22 * hpF) + ')'); lg.addColorStop(1, 'rgba(255,190,110,0)');
-    ctx.fillStyle = lg; ctx.fillRect(ext.x0, ext.y0, ext.x1 - ext.x0, ext.y1 - ext.y0);
+    var fl = calmMode ? .94 : .94 + .04 * Math.sin(tsec * 7.3) + .02 * Math.sin(tsec * 13.1);
+    var gr = grow(st), rad = (108 + 104 * hpF) * fl * (.82 + .40 * gr);
+    var light = tierCol(fireTier(st.lv), st.heroId)[1];
+    ctx.save(); ctx.translate(FX, FY + 5); ctx.scale(1, .72);
+    var lg = ctx.createRadialGradient(0, 0, 4, 0, 0, rad);
+    lg.addColorStop(0, light + (hpF > .5 ? '66' : '38'));
+    lg.addColorStop(.33, 'rgba(223,104,46,' + (.12 + .14 * hpF) + ')');
+    lg.addColorStop(.70, 'rgba(166,72,39,.06)'); lg.addColorStop(1, 'rgba(166,72,39,0)');
+    ctx.fillStyle = lg; ctx.fillRect(-rad, -rad, rad * 2, rad * 2); ctx.restore();
     // the burst's reach, faint; brighter when the burst is ready
     var bReady = st.phase === 'fight' && st.flareCd <= 0;
-    ctx.strokeStyle = 'rgba(255,170,90,' + (bReady ? 0.32 : 0.1) + ')'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 8]); ctx.lineDashOffset = tsec * 6;
+    ctx.strokeStyle = 'rgba(255,170,90,' + (bReady ? 0.32 : 0.1) + ')'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 8]); ctx.lineDashOffset = calmMode ? 0 : tsec * 6;
     circ(FX, FY, EK.burstR(st)); ctx.stroke(); ctx.setLineDash([]);
     // thorn patches
     st.patches.forEach(function (p) { drawPatch(p, tsec, st); });
@@ -2542,7 +2690,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
       circ(hx, hy, st.aura); ctx.stroke(); ctx.setLineDash([]);
     }
     // ground effects (warnings)
-    drawWarns(st, tsec);
+    drawWarns(st, calmMode ? 0 : tsec);
+    if (st.phase === 'fight' && !st.over && !st.autoFlare) drawDirection(opts.situation || EK.flareSituation(st));
     fx.forEach(function (f) { if (f.k === 'warn') { var a = f.t / f.T; ctx.strokeStyle = f.c; ctx.globalAlpha = 0.35 + 0.4 * a; ctx.lineWidth = 2; circ(f.x, f.y, f.r); ctx.stroke(); ctx.fillStyle = f.c; ctx.globalAlpha = 0.12 * a; circ(f.x, f.y, f.r * a); ctx.fill(); ctx.globalAlpha = 1; } });
     // drops
     st.drops.forEach(function (d) {
@@ -2593,6 +2742,23 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
         var rr = f.r0 + (f.r1 - f.r0) * easeOut(q);
         if (f.fill) { ctx.fillStyle = f.c; ctx.globalAlpha = 0.18 * (1 - q); circ(f.x, f.y, rr); ctx.fill(); }
         ctx.strokeStyle = f.c; ctx.globalAlpha = 0.85 * (1 - q); ctx.lineWidth = f.w * (1 - q * 0.6); circ(f.x, f.y, rr); ctx.stroke(); ctx.globalAlpha = 1;
+      } else if (f.k === 'blast') {
+        var br = calmMode ? f.r : Math.max(2, f.r * (.14 + .86 * easeOut(q)));
+        ctx.strokeStyle = '#f5a259'; ctx.lineWidth = 6; ctx.globalAlpha = .42 * (1 - q);
+        circ(f.x, f.y, br); ctx.stroke();
+        ctx.strokeStyle = '#fff1bc'; ctx.lineWidth = 1.6; ctx.globalAlpha = .94 * (1 - q);
+        circ(f.x, f.y, br); ctx.stroke();
+        if (!calmMode) {
+          ctx.strokeStyle = '#e46b39'; ctx.lineWidth = 1.5; ctx.globalAlpha = .65 * (1 - q);
+          circ(f.x, f.y, Math.max(1, br - 11)); ctx.stroke();
+          ctx.strokeStyle = '#ffce84'; ctx.lineWidth = 2;
+          for (var si = 0; si < 10; si++) {
+            var sa = si * TAU / 10 + .19, sx = Math.cos(sa), sy = Math.sin(sa), at = br - 4 - (si % 3) * 8;
+            ctx.beginPath(); ctx.moveTo(f.x + sx * (at - 12), f.y + sy * (at - 12));
+            ctx.lineTo(f.x + sx * at, f.y + sy * at); ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
       } else if (f.k === 'zap') {
         ctx.strokeStyle = '#d9f1ff'; ctx.globalAlpha = 1 - q; ctx.lineWidth = f.w; ctx.beginPath();
         for (var p = 0; p < f.pts.length - 1; p++) {
@@ -2734,6 +2900,23 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
       }
     });
   }
+  // The HUD's genuine nearest interrupt also has a keyed direction marker by the hearth.
+  // It points toward the source, not its distance or hitbox; dashed stem means cooling down.
+  function drawDirection(situation) {
+    var angles = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+    var a = angles[situation.direction];
+    if (!situation.blocks || a == null) return;
+    var ready = situation.ready;
+    ctx.save(); ctx.translate(FX, FY); ctx.rotate(a);
+    ctx.globalAlpha = ready ? .80 : .61; ctx.lineCap = 'butt';
+    ctx.setLineDash(ready ? [] : [3, 4]); ctx.strokeStyle = '#02080f'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(39, 0); ctx.lineTo(67, 0); ctx.stroke();
+    ctx.strokeStyle = ready ? '#ffd28c' : '#f1c3aa'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(39, 0); ctx.lineTo(67, 0); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = '#120d11'; polygon(ctx, 72, 0, [-8,-9, 7,0, -8,9, -4,0]);
+    ctx.fillStyle = ready ? '#fff0b7' : '#ffd2b9'; polygon(ctx, 72, 0, [-5,-5, 3,0, -5,5, -2,0]);
+    ctx.restore();
+  }
   // how big the fire has grown: with its level, its evolved skills and its relics, from 0 at the start to about 1.4 late on
   // the fire's colour steps up every 5 levels: its own colour, then yellow, white, blue, violet, green, pink, gold; past gold the
   // colours come round again and each round adds a glowing ring (no top). Looks only.
@@ -2747,6 +2930,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   // the player: a campfire with a small face, on a ring of logs. It grows with the build and dims as its health drops.
   function drawFire(st, t, f, cOver) {
     var tier = fireTier(st.lv), x = FX, y = FY + 6, g = grow(st), k = (0.6 + 0.55 * f) * (1 + 0.55 * g), c = cOver || tierCol(tier, st.heroId);
+    if (calmMode) t = 0.83;
     // each full round of colours leaves a ring around the fire (three at most are drawn), and a level-up to a new colour sends one out
     var rounds = Math.min(3, tierRound(tier));
     for (var rr = 0; rr < rounds; rr++) { ctx.strokeStyle = TIER_COL[(rr * 3) % 7 + 1][0] + '88'; ctx.lineWidth = 1.5; circ(x, y - 10, 36 + 8 * g + rr * 7 + (calmMode ? 0 : Math.sin(t * 2 + rr) * 1.5)); ctx.stroke(); }
@@ -2760,17 +2944,37 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     }
     if (reviveT > 0) { ctx.fillStyle = 'rgba(255,224,138,' + (0.3 * reviveT / 60) + ')'; circ(x, y - 10, 34 * (1 + g * 0.4)); ctx.fill(); }
     if (hurtT > 0) { ctx.fillStyle = 'rgba(255,90,90,' + (0.25 * hurtT / 10) + ')'; circ(x, y - 10, 28 * (1 + g * 0.4)); ctx.fill(); }
-    // logs and stones
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ell(ctx, x, y + 3, 22 + 6 * g, 7 + 2 * g);
-    ctx.strokeStyle = '#6b4526'; ctx.lineWidth = 5 + g * 2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x - 16 - 4 * g, y + 2); ctx.lineTo(x + 12 + 4 * g, y - 4); ctx.moveTo(x + 16 + 4 * g, y + 2); ctx.lineTo(x - 12 - 4 * g, y - 4); ctx.stroke();
-    ctx.fillStyle = '#5a5f66'; for (var s = 0; s < 7; s++) { var a = s / 7 * TAU; circ(x + Math.cos(a) * (19 + 5 * g), y + Math.sin(a) * (6 + 2 * g), 3.2 + g); ctx.fill(); }
-    // three tongues of flame, then a brighter crown of sparks once it has grown
-    for (var i = 0; i < 3; i++) {
-      var h = (22 + 5 * Math.sin(t * (6 + i) + i * 2)) * k * (1 - i * 0.18), w = (12 - i * 3) * (0.7 + 0.45 * f) * (1 + 0.45 * g);
-      ctx.fillStyle = c[i];
-      ctx.beginPath(); ctx.moveTo(x - w, y - 2); ctx.quadraticCurveTo(x - w * 0.7, y - h * 0.6, x + Math.sin(t * 5 + i) * 2.5, y - h); ctx.quadraticCurveTo(x + w * 0.7, y - h * 0.6, x + w, y - 2); ctx.fill();
+    // Wash of ember light on rough stone and charred cross-logs, then a tapered three-tongue flame.
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(6,8,10,.68)'; ell(ctx, 0, 5, 30 + 6 * g, 9 + g * 2);
+    ctx.fillStyle = '#35201c'; ell(ctx, 0, 0, 24 + 5 * g, 9 + g * 2);
+    for (var s = 0; s < 9; s++) {
+      var a = s / 9 * TAU, px = Math.cos(a) * (22 + 5 * g), py = Math.sin(a) * (8 + 2 * g);
+      var sz = 3 + s % 3 + g;
+      ctx.fillStyle = s % 2 ? '#77625b' : '#54494c'; polygon(ctx, px, py, [-sz,-.3, -sz*.63,-sz*.72, sz*.26,-sz*.63, sz,-.4, sz*.61,sz*.59, -sz*.38,sz*.64]);
+      ctx.strokeStyle = 'rgba(255,191,126,.48)'; ctx.lineWidth = .85; ctx.beginPath(); ctx.moveTo(px - sz*.63, py - sz*.72); ctx.lineTo(px + sz*.26, py - sz*.63); ctx.stroke();
     }
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#2e1614'; ctx.lineWidth = 7 + g * 2;
+    ctx.beginPath(); ctx.moveTo(-15 - 3 * g, 4); ctx.lineTo(15 + 3 * g, -4); ctx.moveTo(-15 - 3 * g, -4); ctx.lineTo(15 + 3 * g, 4); ctx.stroke();
+    ctx.strokeStyle = '#a45935'; ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(-13 - 3 * g, 2); ctx.lineTo(10 + 3 * g, -4); ctx.moveTo(-12 - 3 * g, -5); ctx.lineTo(13 + 3 * g, 1); ctx.stroke();
+    ctx.restore();
+    var h = (35 + 4 * Math.sin(t * 6.2)) * k, w = (15 + 6 * g) * (.72 + .41 * f), lean = Math.sin(t * 3.1) * w * .23;
+    ctx.save(); ctx.translate(x, y);
+    var fire = ctx.createLinearGradient(0, -h, 0, 2);
+    fire.addColorStop(0, c[0]); fire.addColorStop(.54, c[0]); fire.addColorStop(1, c[1]);
+    ctx.fillStyle = fire; ctx.beginPath();
+    ctx.moveTo(-w, -1); ctx.bezierCurveTo(-w*1.20,-h*.34,-w*.58,-h*.48,-w*.72,-h*.67);
+    ctx.quadraticCurveTo(-w*.33,-h*.62,-w*.14,-h*.48); ctx.bezierCurveTo(w*.11,-h*.67,-w*.12,-h*.74,lean,-h);
+    ctx.bezierCurveTo(w*.12+lean,-h*.77,w*.67,-h*.63,w*.52,-h*.38);
+    ctx.quadraticCurveTo(w*.83,-h*.39,w*.74,-h*.57); ctx.quadraticCurveTo(w*1.27,-h*.40,w,-2);
+    ctx.quadraticCurveTo(w*.25,4,-w,-1); ctx.fill();
+    ctx.fillStyle = c[1]; ctx.beginPath(); ctx.moveTo(-w*.69,0); ctx.bezierCurveTo(-w*.82,-h*.32,-w*.20,-h*.40,-w*.14,-h*.68);
+    ctx.bezierCurveTo(w*.26,-h*.52,w*.58,-h*.36,w*.65,-3); ctx.quadraticCurveTo(w*.04,3,-w*.69,0); ctx.fill();
+    ctx.fillStyle = c[2]; ctx.beginPath(); ctx.moveTo(-w*.41,-1); ctx.quadraticCurveTo(-w*.39,-h*.27,w*.06,-h*.45);
+    ctx.quadraticCurveTo(w*.37,-h*.24,w*.43,-1); ctx.quadraticCurveTo(0,3,-w*.41,-1); ctx.fill();
+    ctx.restore();
     if (g > 0.3) for (var j = 0; j < Math.round(3 + 6 * g); j++) {
       var sa = t * (1.2 + j * 0.13) + j * 1.7, sr = (16 + 10 * g) + 6 * Math.sin(t * 2 + j);
       ctx.fillStyle = 'rgba(255,220,140,' + (0.35 + 0.3 * Math.sin(t * 4 + j)) + ')'; circ(x + Math.cos(sa) * sr, y - 14 * k + Math.sin(sa) * sr * 0.6, 1.6); ctx.fill();
@@ -2784,7 +2988,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     ctx.stroke();
     // the fire's level under it, in its colour
     if (!cOver) { ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillText('Lv ' + st.lv, x + 1, y + 19 + 3 * g); ctx.fillStyle = (tierCol(tier, st.heroId))[1]; ctx.fillText('Lv ' + st.lv, x, y + 18 + 3 * g); }
-    if (st.inv > 0 && Math.floor(t * 10) % 2) { ctx.strokeStyle = 'rgba(255,230,150,0.7)'; ctx.lineWidth = 1.5; circ(x, y - 10, 26 + 8 * g); ctx.stroke(); }
+    if (st.inv > 0 && (calmMode || Math.floor(t * 10) % 2)) { ctx.strokeStyle = 'rgba(255,230,150,0.7)'; ctx.lineWidth = 1.5; circ(x, y - 10, 26 + 8 * g); ctx.stroke(); }
   }
   function drawPatch(p, t, st) {
     var a = Math.min(1, p.life / 20);
@@ -2816,8 +3020,19 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     var fn = SHAPES[e.t] || SHAPES.slime;
     ctx.save(); ctx.translate(x, y); ctx.scale(face * sw, sw);
     fn(r, t + e.id, e);
-    if (e.flash > 0) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(255,255,255,' + (e.flash / 5) + ')'; ctx.fillRect(-r * 2, -r * 2, r * 4, r * 4); ctx.globalCompositeOperation = 'source-over'; }
     ctx.restore();
+    // The old source-atop rectangle washed out the battlefield rather than just the foe.
+    // A short local impact glint preserves the silhouette and never resembles a damage area.
+    if (e.flash > 0) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(y - FY, x - FX));
+      ctx.globalAlpha *= Math.min(.85, e.flash / 5);
+      ctx.strokeStyle = '#ffe8aa'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+      for (var j = -1; j <= 1; j++) {
+        var a = j * .49, ax = Math.cos(a), ay = Math.sin(a), inner = r + 1, outer = r + (j ? 5 : 8);
+        ctx.beginPath(); ctx.moveTo(ax * inner, ay * inner); ctx.lineTo(ax * outer, ay * outer); ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (!e.boss && e.hp < e.max) {
       var w = Math.max(14, r * 1.8), f = Math.max(0, e.hp / e.max);
       ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - w / 2, y - r - 8, w, 3);
@@ -2982,6 +3197,10 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   var bannerT = 0;
   function banner(html, ms, cls) { var b = $('banner'); b.innerHTML = html; b.className = 'banner on' + (cls ? ' ' + cls : ''); b.classList.add('on'); root.clearTimeout(bannerT); bannerT = root.setTimeout(function () { b.classList.remove('on'); }, ms || 1400); }
 
+  function beat(label, html, ms, kind) {
+    banner('<span class="beatLabel">' + esc(t(label)) + '</span><div>' + html + '</div>', ms, 'beat ' + kind);
+  }
+
   // ---------------------------------------------------------------- language
   function applyLang() {
     var de = doc.documentElement; if (de) de.lang = EKL.lang;
@@ -3100,14 +3319,14 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     // a first-time player starts with one tap; three short hints show up as the moments come
     coach = d.tut ? null : { w: 0, o: 0 };
     beginPlay();
-    banner(esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + '</small>' + (st.wk ? '<small>' + esc(t('week.n.' + st.wk)) + '</small>' : '') +
-      (coach ? '<small>' + esc(t('coach.1')) + '</small>' : ''), coach ? 2600 : 1600);
+    beat('beat.entry', esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + '</small>' + (st.wk ? '<small>' + esc(t('week.n.' + st.wk)) + '</small>' : '') +
+      (coach ? '<small>' + esc(t('coach.1')) + '</small>' : ''), coach ? 2600 : 1600, 'entry');
   }
   function resumeRun() {
     var r = null; if ((d.run.rs || 1) === EK.RULESET) { try { r = EK.replay(d.run.key, d.run.log, d.run.t, false, d.run.carry || null); } catch (e) { r = null; } }
     if (!r || r.bad || r.st.over) { d.run = null; save(); toast(t('resume.fail')); refreshTitle(); return false; }
     challenge = d.run.ch != null ? { score: d.run.ch } : null; coach = null;
-    st = r.st; EKA.unlock(); beginPlay(); banner(esc(t('resume.ok')), 1200); return true;
+    st = r.st; EKA.unlock(); beginPlay(); beat('beat.resume', esc(t('resume.ok')), 1200, 'resume'); return true;
   }
   function saveRun() {
     if (!st || st.over) return;
@@ -3141,8 +3360,9 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
       if (acc > STEP * 4) acc = 0;
     }
     handleEv();
-    EKR.frame(st, live ? acc / STEP : 1, now, { nums: d.nums, paused: !live });
-    hud();
+    var situation = EK.flareSituation(st);
+    EKR.frame(st, live ? acc / STEP : 1, now, { nums: d.nums, paused: !live, situation: situation });
+    hud(situation);
     if (st.phase === 'offer' && !offerOpen) showOffer();
     if (st.over && !resultShown) endRun();
     if (live && Date.now() - lastSave > 5000) saveRun();
@@ -3215,10 +3435,10 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
       var e = st.ev[i];
       switch (e.k) {
         case 'wave':
-          if (e.boss) banner(esc(t('wave.boss')) + '<small>' + esc(t('wave.bossSub', { a: nm.boss(st.stage.boss) })) + '</small>', 2000);
-          else banner(esc(t('wave.n', { a: e.w })) + (e.w === st.eliteW ? '<small>' + esc(t('wave.elite')) + '</small>' : ''), 1200);
+          if (e.boss) beat('beat.wave', esc(t('wave.boss')) + '<small>' + esc(t('wave.bossSub', { a: nm.boss(st.stage.boss) })) + '</small>', 2000, 'bossBeat');
+          else beat('beat.wave', esc(t('wave.n', { a: e.w })) + (e.w === st.eliteW ? '<small>' + esc(t('wave.elite')) + '</small>' : ''), 1200, 'waveBeat');
           EKA.wave(e.boss); saveRun(); break;
-        case 'clear': EKA.clear(); break;
+        case 'clear': EKA.clear(); beat('beat.clear', esc(t('beat.clearWave', { a: num(e.w) })), 780, 'held'); break;
         case 'hit': EKA.hit(e.crit); break;
         case 'die': killN = st.t - killT <= 30 ? killN + 1 : 1; killT = st.t; EKA.kill(killN); if (killN >= 3) showMulti(killN); break;
         case 'perfect': EKA.perfect(); praise(t('praise.perfect'), t('praise.perfectSub'), 'perfect'); break;
@@ -3249,7 +3469,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
   function setT(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.textContent = v; } }
   // the shared game box look: while auto is on, a light runs around the auto button, the burst it drives and the settings switch
   function syncGlow() { ['btnAuto', 'btnFlare', 'optAutoRow'].forEach(function (id) { $(id).classList.toggle('autoglow', !!d.autoFlare); }); }
-  function hud() {
+  function hud(situation) {
     if ($('skillRow').offsetHeight !== fitB) fit();   // the skill row grew a line: make room
     setT($('hWave'), 'w', st.wave ? t('hud.wave', { a: st.wave, b: st.waves }) : t('hud.prep'));
     setT($('hStage'), 's', runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo }));
@@ -3258,7 +3478,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     setW($('hXp'), 'xp', Math.min(100, 100 * st.xp / EK.needXp(st.lv)).toFixed(1) + '%');
     setT($('hLv'), 'lv', 'Lv ' + num(st.lv));
     setT($('hGold'), 'g', num(st.gold));
-    var situation = EK.flareSituation(st), goal = t('goal.skill', { n: num(st.lv + 1), xp: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
+    situation = situation || EK.flareSituation(st);
+    var goal = t('goal.skill', { n: num(st.lv + 1), x: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
     if (st.phase === 'fight' && !st.over) {
       if (situation.auto) goal = t('flare.situationAuto');
       else if (situation.blocks) goal = t(situation.ready ? 'flare.situationBlock' : 'flare.situationWait', { n: num(situation.blocks), d: situation.direction ? t('flare.dir.' + situation.direction) : t('flare.dir.field'), s: num(situation.cooldown) });
@@ -3461,6 +3682,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     else { out = EKS.recordRun(d, sum, { code: code, day: isoDay() }); save(); ui.ch = 0; }
     if (!d.tut) { d.tut = true; save(); }
     coach = null;
+    $('result').classList.toggle('victory', sum.won);
+    $('resBeat').textContent = t(sum.won ? 'beat.win' : sum.quit ? 'beat.quit' : 'beat.loss');
     $('resTitle').textContent = t(sum.won ? 'res.win' : sum.quit ? 'res.quit' : 'res.lose');
     $('resSub').textContent = runName(sum) + ' · ' + nm.hero(sum.hero);
     $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold + (out && out.starGold ? out.starGold : 0));   // one gold number: the run's gold and the star reward together
@@ -3498,7 +3721,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
     $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d));
     $('btnShare').classList.toggle('hidden', sum.quit);
     $('shareMsg').textContent = '';
-    openO('result');
+    $('toast').classList.remove('on'); openO('result');
     // ads, only now that the run is over: a break when the fire goes out, a small unit at the bottom of the result if the site set one up
     ui.lost = !sum.won && !sum.quit && !challenge;
     if (ui.lost) GA.breakAt('death', 'fire-out');

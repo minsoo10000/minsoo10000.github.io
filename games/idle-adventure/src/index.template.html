@@ -25,6 +25,7 @@
 
   <div class="stage">
     <canvas id="scene" width="360" height="210" aria-hidden="true"></canvas>
+    <div id="trainReceipt" class="trainReceipt hidden" role="status" aria-atomic="true"></div>
     <button id="ember" class="emberBtn hidden" data-ta="aria.ember" aria-label="반짝이는 불씨"><span></span></button>
     <button id="autoChip" class="autoChip autoGlow on" data-act="auto"></button>
     <div id="dailyTag" class="dailyTag hidden"></div>
@@ -57,6 +58,7 @@
   <section id="ovTitle" class="overlay title">
     <div class="titleBox">
       <canvas id="titleScene" width="320" height="200" aria-hidden="true"></canvas>
+      <p class="titleMark" data-t="title.mark"></p>
       <h1 data-t="app.title">모닥불 원정대</h1>
       <p data-t="title.tag"></p>
       <p class="titleWeek" id="titleWeek"></p>

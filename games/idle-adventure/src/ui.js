@@ -583,16 +583,21 @@
   function plainCheer(kind, title, sub, cls, ms, gap) {
     return cheer({ kind: kind, html: '<div class="chText"><b>' + esc(title) + '</b>' + (sub ? '<div class="small">' + esc(sub) + '</div>' : '') + '</div>', cls: cls, ms: ms, gap: gap });
   }
-  // "모두 키우기": the party's power counts up from before to after
-  function showPower(a, b) {
-    if (!(b > a)) return false;
-    return cheer({ kind: 'power', replace: true, cls: 'chPow', ms: 1700,
-      html: '<div class="chText"><b>' + esc(t('cheer.power', { a: fmt(a), b: '{B}' })).replace('{B}', '<span class="pwB" data-a="' + a + '" data-b="' + b + '">' + fmt(b) + '</span>') + '</b></div>',
-      after: function (el) {
-        var sp = el.querySelector ? el.querySelector('.pwB') : null; if (!sp || d.reduce || !root.requestAnimationFrame) return;
-        var t0 = 0; function f(ts) { if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / 600), e = 1 - Math.pow(1 - k, 3); sp.textContent = fmt(a + (b - a) * e); if (k < 1) root.requestAnimationFrame(f); }
-        root.requestAnimationFrame(f);
-      } });
+  // Field note for a settled training action, including any newly awarded achievement bonus.
+  var trainReceiptT;
+  function trainReceipt(count, before, after) {
+    var el = $('trainReceipt'); if (!el) return;
+    el.textContent = t('train.result', { n: fmt(count), p: fmt(before), q: fmt(after) });
+    el.classList.remove('hidden'); clearTimeout(trainReceiptT);
+    trainReceiptT = setTimeout(function () { el.classList.add('hidden'); }, 2900);
+  }
+  function homeRecap(before, after, multBefore, multAfter) {
+    function metric(label, a, b) {
+      return '<div><dt>' + esc(t(label)) + '</dt><dd>' + esc(a) + ' <span>→</span> ' + esc(b) + '</dd></div>';
+    }
+    return '<dl class="homeRecap">' + metric('home.combat', fmt(before), fmt(after)) +
+      metric('home.permanent', '×' + fmtMul(multBefore), '×' + fmtMul(multAfter)) + '</dl><p class="small homeRecapNote">' +
+      esc(t('home.recapNote')) + '</p>';
   }
   function starNews(ups) {
     if (!ups || !ups.length) return;
@@ -775,7 +780,13 @@
     if (a === 'start') { d.started = true; d.tut = true; save(); show(null); toast(t('start.hint'), 4200); askPersist(); return; }
     if (a === 'lang') { setLang(attr('lang')); return; }
     if (a === 'open') { openSheet(attr('sheet')); return; }
-    if (a === 'trainAll') { var pw0 = IA.power(d), k = IA.train(d, 100000); if (!k) toast(t('toast.noGold')); else { showPower(pw0, IA.power(d)); toast(t('train.result', { n: fmt(k), p: fmt(pw0), q: fmt(IA.power(d)) }), 3200); liveRefresh(); IAA.soft(); } afterChange(); return; }
+    if (a === 'trainAll') {
+      var pw0 = IA.power(d), k = IA.train(d, 100000);
+      if (!k) toast(t('toast.noGold')); else { liveRefresh(); IAA.soft(); }
+      afterChange();
+      if (k) trainReceipt(k, pw0, IA.power(d));
+      return;
+    }
     if (a === 'wait') { toast(t('toast.wait'), 2600); return; }
     if (a === 'retry') { if (G.stuck) { IA.setFloor(G, G.stuck); IAR.reset(); hud(); } return; }
     if (a === 'lv' || a === 'lv10') {
@@ -872,10 +883,11 @@
     if (a === 'home') {
       if (!homeArm) { homeArm = true; renderSheet(); return; }
       homeArm = false;
-      var un0 = homeUnlocks(), hu = [], hc = [], gn = IA.goHome(d, hu, hc); if (!gn) return;
+      var un0 = homeUnlocks(), oldCombat = IA.power(d), oldPermanent = IA.globalMul(d), hu = [], hc = [], gn = IA.goHome(d, hu, hc); if (!gn) return;
       var hcn = 0; hc.forEach(function (x) { hcn += x.n; });
       G = IA.session(d); IAR.reset(); cheerClear(); lastLv = {}; sheet = null; afterChange();
       showDone('<div class="homeArt">' + starSVG() + '</div><h2>' + esc(t('home.doneTitle')) + '</h2><p class="center">' + esc(t('home.doneLine', { n: fmt(gn), p: fmt(Math.round((IA.globalMul(d) - 1) * 100)) })) + '</p>' +
+        homeRecap(oldCombat, IA.power(d), oldPermanent, IA.globalMul(d)) +
         (hu.length ? '<p class="center small">' + starHTML(IA.starCap(d) - 2) + ' ' + esc(t('home.stars', { n: hu.length })) + '</p>' : '') +
         (hcn ? '<p class="center small">' + esc(t('home.copies', { n: fmt(hcn) })) + '</p>' : '') +
         (un0 ? '<p class="center small up">' + esc(un0) + '</p>' : ''), 'home');

@@ -467,27 +467,92 @@
     }
   }
   // the title screen: the party sits around a big campfire under the night sky, sparks drifting up
-  var tcv = null, tcx = null, tspark = [], tclock = 0;
+  var tcv = null, tcx = null, tstill = null, tspark = [], tclock = 0;
+  function shape(g, ink, pts) {
+    g.fillStyle = ink; g.beginPath(); g.moveTo(pts[0], pts[1]);
+    for (var i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+    g.closePath(); g.fill();
+  }
+  function pine(g, x, y, h, ink) {
+    g.fillStyle = ink; g.fillRect(x - h * .035, y - h * .64, h * .07, h * .64);
+    for (var i = 0; i < 3; i++) {
+      var a = y - h + h * .19 * i, w = h * (.145 + .059 * i);
+      shape(g, ink, [x, a, x - w, a + h * .43, x - w * .4, a + h * .38,
+        x, a + h * .45, x + w * .42, a + h * .39, x + w, a + h * .44]);
+    }
+  }
+  function titleStage(g) {
+    var r = mulberry(71), sky = g.createLinearGradient(0, 0, 0, 161);
+    sky.addColorStop(0, '#111b30'); sky.addColorStop(.62, '#335562'); sky.addColorStop(1, '#af8675');
+    g.fillStyle = sky; g.fillRect(0, 0, 320, 200);
+    var moon = g.createRadialGradient(221, 49, 4, 221, 49, 69);
+    moon.addColorStop(0, 'rgba(255,235,186,.32)'); moon.addColorStop(1, 'rgba(255,235,186,0)');
+    g.fillStyle = moon; g.fillRect(148, 0, 145, 124);
+    for (var i = 0; i < 48; i++) {
+      var x = 14 + r() * 292, y = 6 + r() * 88, a = .18 + r() * .49, size = .38 + r() * .60;
+      circle(g, x, y, size, 'rgba(252,240,205,' + a + ')');
+    }
+    circle(g, 221, 49, 19, '#fae6ab'); circle(g, 229, 43, 18, '#324b5c');
+    shape(g, '#637680', [0,105,39,70,55,83,100,54,135,86,154,94,182,77,194,85,226,82,259,70,284,80,320,52,320,151,0,151]);
+    shape(g, '#526b77', [0,105,39,70,47,91,55,83,100,54,98,78,135,86,154,94,189,92,226,82,215,112,275,89,320,52,320,146,0,146]);
+    var haze = g.createLinearGradient(0, 92, 0, 142);
+    haze.addColorStop(0,'rgba(232,192,153,0)'); haze.addColorStop(.65,'rgba(232,192,153,.30)'); haze.addColorStop(1,'rgba(232,192,153,0)');
+    g.fillStyle = haze; g.fillRect(0, 91, 320, 54);
+    for (i = 0; i < 29; i++) pine(g, i * 11 + r() * 6, 143 + r() * 7, 17 + r() * 30,'#3a555d');
+    shape(g, '#263c46', [0,132,34,126,68,134,95,131,132,141,161,134,193,138,217,130,254,135,287,119,320,124,320,200,0,200]);
+    for (i = 0; i < 25; i++) pine(g, i * 14, 153 + 5 * Math.sin(i * .4), 17 + r() * (i < 6 || i > 18 ? 42 : 19),'#213744');
+    var earth = g.createLinearGradient(0, 137, 0, 200);
+    earth.addColorStop(0,'#3b4a49'); earth.addColorStop(1,'#161f2b');
+    g.fillStyle=earth; g.beginPath();g.moveTo(0,152);g.bezierCurveTo(69,141,126,143,160,147);g.bezierCurveTo(218,139,268,143,320,151);g.lineTo(320,200);g.lineTo(0,200);g.closePath();g.fill();
+    shape(g, '#58504a', [137,153,182,153,204,164,257,200,63,200,99,178]);
+    shape(g, '#68594f', [144,156,181,157,211,177,194,191,112,199,121,178]);
+    for (i = 0; i < 110; i++) {
+      x = r() * 320; y = 150 + r() * 50;
+      g.fillStyle = i % 3 ? 'rgba(238,202,152,.13)' : 'rgba(16,26,28,.30)';
+      g.fillRect(x, y, 1 + r() * 6, .65 + r() * .73);
+    }
+    // Lit canvas tent, tied ridge and rails. One warm pocket on each side frames the gathering.
+    shape(g,'#242c34',[24,151,57,105,83,112,105,151]); shape(g,'#ad865f',[31,151,63,108,83,112,69,151]);
+    shape(g,'#d1a674',[63,108,91,148,69,151]); shape(g,'#614d47',[57,117,67,149,42,151]);
+    shape(g,'#f0bb78',[55,124,62,148,46,148]); shape(g,'#807168',[247,150,272,118,286,122,304,148]);
+    shape(g,'#3f4b52',[265,150,272,118,286,122,304,148]); shape(g,'#a3785c',[272,124,282,148,267,149]);
+    g.strokeStyle='#151f2b';g.lineWidth=.8;g.beginPath();g.moveTo(62,110);g.lineTo(15,157);g.moveTo(82,112);g.lineTo(110,155);g.moveTo(271,121);g.lineTo(238,154);g.stroke();
+    var glow = g.createRadialGradient(159, 156, 4, 159, 156, 104);
+    glow.addColorStop(0,'rgba(255,173,93,.62)');glow.addColorStop(.42,'rgba(246,162,87,.25)');glow.addColorStop(1,'rgba(232,153,78,0)');
+    g.fillStyle=glow;g.fillRect(55,52,209,148);
+    // A still foreground silhouette gives depth without camera movement or motion cost.
+    pine(g, -6,181,121,'#152531');pine(g, 322,176,111,'#142432');
+    shape(g,'#101d29',[0,178,12,174,20,182,33,179,47,189,73,200,0,200]);
+    shape(g,'#101d29',[320,173,303,179,297,175,284,186,266,188,256,200,320,200]);
+    for (i=0;i<11;i++) {
+      var theta=i*Math.PI*2/11;
+      g.beginPath();g.ellipse(160+Math.cos(theta)*18,169+Math.sin(theta)*6,3.8,2.3,theta,0,Math.PI*2);g.fillStyle=i%2?'#9b8a76':'#756658';g.fill();
+    }
+  }
   function title(canvas, dt, ids) {
     if (!canvas || !canvas.getContext) return;
-    if (canvas !== tcv) { tcv = canvas; tcx = canvas.getContext('2d'); var dpr = Math.min(3, root.devicePixelRatio || 1); canvas.width = 320 * dpr; canvas.height = 200 * dpr; if (tcx) tcx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    if (canvas !== tcv) {
+      tcv = canvas; tcx = canvas.getContext('2d'); var dpr = Math.min(3, root.devicePixelRatio || 1);
+      canvas.width = 320 * dpr; canvas.height = 200 * dpr; if (tcx) tcx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var layer = root.document.createElement('canvas'); layer.width = canvas.width; layer.height = canvas.height;
+      var lg = layer.getContext && layer.getContext('2d'); tstill = null;
+      if (lg) { lg.setTransform(dpr, 0, 0, dpr, 0, 0); titleStage(lg); tstill = layer; }
+    }
     var g = tcx; if (!g) return; tclock += dt; clock += dt;
-    var sky = g.createLinearGradient(0, 0, 0, 200); sky.addColorStop(0, '#2a2147'); sky.addColorStop(1, '#6a4a5a'); g.fillStyle = sky; g.fillRect(0, 0, 320, 200);
-    var rr = mulberry(7);
-    for (var i = 0; i < 40; i++) { var tw = reduce ? 0.6 : 0.4 + 0.4 * Math.sin(tclock * 2 + i); g.fillStyle = 'rgba(255,250,220,' + tw + ')'; g.fillRect(rr() * 320, rr() * 110, 1.5, 1.5); }
-    circle(g, 262, 38, 14, '#f7efcf'); circle(g, 268, 34, 12, '#3a2d57');
-    g.fillStyle = '#3d2f3a'; g.beginPath(); g.ellipse(160, 196, 220, 52, 0, Math.PI, 2 * Math.PI); g.fill();
-    var glow = g.createRadialGradient(160, 160, 4, 160, 160, 90); glow.addColorStop(0, 'rgba(255,170,80,0.5)'); glow.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = glow; g.fillRect(60, 80, 200, 120);
+    if (tstill) g.drawImage(tstill, 0, 0, 320, 200);
+    else { g.fillStyle = '#213744'; g.fillRect(0, 0, 320, 200); }
     var fl = reduce ? 0 : Math.sin(tclock * 8) * 2;
     g.fillStyle = '#6b4a2a'; g.save(); g.translate(160, 172); g.rotate(0.3); g.fillRect(-16, -3, 32, 6); g.rotate(-0.6); g.fillRect(-16, -3, 32, 6); g.restore();
     g.fillStyle = 'rgba(255,140,50,0.95)'; g.beginPath(); g.moveTo(146, 170); g.quadraticCurveTo(150, 140 - fl, 160, 128 - fl); g.quadraticCurveTo(170, 140 + fl, 174, 170); g.fill();
     g.fillStyle = 'rgba(255,230,140,0.95)'; g.beginPath(); g.moveTo(153, 170); g.quadraticCurveTo(156, 152, 160, 146 - fl * 0.5); g.quadraticCurveTo(165, 152, 167, 170); g.fill();
-    if (!reduce && Math.random() < dt * 6) tspark.push({ x: 160 + (Math.random() - 0.5) * 16, y: 140, t: 0, vx: (Math.random() - 0.5) * 10 });
+    if (reduce) tspark.length = 0;
+    if (!reduce && tspark.length < 18 && Math.random() < dt * 6) tspark.push({ x: 160 + (Math.random() - 0.5) * 16, y: 140, t: 0, vx: (Math.random() - 0.5) * 10 });
     for (var j = tspark.length - 1; j >= 0; j--) { var sp = tspark[j]; sp.t += dt; if (sp.t > 1.6) { tspark.splice(j, 1); continue; } circle(g, sp.x + sp.vx * sp.t, sp.y - sp.t * 40, 1.4, 'rgba(255,210,120,' + (1 - sp.t / 1.6) + ')'); }
-    var seats = [[92, 176], [118, 186], [202, 186], [228, 176], [70, 168]];
+    var seats = [[115, 174], [203, 176], [90, 167], [229, 164], [135, 185]];
     (ids || []).slice(0, 5).forEach(function (id, k) {
       var H0 = root.IA.HERO[id]; if (!H0) return;
       var s = seats[k], bob = reduce ? 0 : Math.sin(tclock * 2.2 + k * 1.3) * 1.4;
+      g.beginPath(); g.ellipse(s[0], s[1] + 1, 13, 3, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(20,23,25,.43)'; g.fill();
       g.save(); if (s[0] > 160) { g.translate(s[0] * 2, 0); g.scale(-1, 1); }
       drawHero(g, { id: id, role: H0.role, lv: 1 }, s[0], s[1] + bob, 1, 1.1);
       g.restore();

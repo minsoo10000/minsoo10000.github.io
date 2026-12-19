@@ -84,8 +84,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .resStars .st { font-size: 30px; letter-spacing: 4px; color: #ffd34d; }
 .resStars .st s { text-decoration: none; color: #3a4556; }
 .resStars p { margin: 2px 0 0; }
-.big { width: 100%; padding: 15px; border-radius: 14px; background: linear-gradient(180deg, #ffb46b, #ff8a3c); color: #2a1406; font-weight: 700; font-size: 18px; box-shadow: 0 4px 0 #b85a20; }
-.big:active { transform: translateY(2px); box-shadow: 0 2px 0 #b85a20; }
+button.big { width: 100%; padding: 15px; border-radius: 14px; background: linear-gradient(180deg, #ffb46b, #ff8a3c); color: #2a1406; font-weight: 700; font-size: 18px; box-shadow: 0 4px 0 #b85a20; }
+button.big:active { transform: translateY(2px); box-shadow: 0 2px 0 #b85a20; }
 .ghost { padding: 10px 12px; border-radius: 12px; background: #222c3a; border: 1px solid var(--line); font-size: 14px; position: relative; }
 .ghost:active, .chip:active { background: #2c3849; }
 .mode { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 12px 14px; border-radius: 14px; background: #1d2b3a; border: 1px solid #36506a; }
@@ -248,3 +248,67 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 @media (prefers-reduced-motion: reduce) { .chestHead.stop .grade { animation: none; } }
 
 .nextGoal{font-size:12px;line-height:1.4;padding:5px 2px;color:#ffe0a6;overflow-wrap:anywhere}.hud .icon,#btnAuto,#btnSpeed{min-width:44px;min-height:44px}
+
+/* Night-watch presentation: the cover, field messages and scorecard read as one chapter. */
+#title { background: radial-gradient(100% 65% at 50% 2%, #192638, #121925 63%, #10141d); }
+#title .art { width: calc(100% + 28px); max-width: none; margin: -12px -14px -22px; order: -1; flex: none; }
+#title .art svg { overflow: hidden; }
+#title .topBar { order: -2; z-index: 1; }
+#title .topBar .pill { background: #111b28; border-color: #394450; }
+.eyebrow { margin: 0; text-align: center; color: #e2b99a; font-size: 11px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+.coverLine { z-index: 1; }
+#title .logo { color: #f8ecda; background: none; font-family: Georgia, "Noto Serif KR", "AppleMyungjo", serif; font-size: clamp(26px, 7.4vw, 38px); line-height: 1.03; letter-spacing: -.035em; text-wrap: balance; }
+#title .tag { color: #d0c1bc; line-height: 1.35; }
+#title .play { animation: none; font-size: 23px; border: 1px solid #ffd5a2; border-radius: 13px; padding: 12px 14px; background: linear-gradient(165deg, #ffe3b3, #eaa16e); box-shadow: 0 4px 0 #844733, 0 9px 27px #050a148c; }
+#title .play small { color: #4e2519; opacity: 1; font-size: 13px; }
+#title .play:active { box-shadow: 0 1px 0 #844733; }
+#title .weekCard { width: 100%; background: #222533; border-color: #3b3a47; margin-top: 6px; }
+#title .weekCard span { color: #e3dad6; }
+#title .rico { background: #1b2735; border-color: #364453; border-radius: 12px; }
+#title .rico em { color: #e0d5d3; }
+#title .card { background: #1a2432; border-color: #38404b; border-radius: 12px; }
+#play { background: #0b121b; }
+.hud { padding-inline: 9px; background: linear-gradient(#0b1320f5, #0b1320b0 76%, #0b132000); }
+.hp { border: 1px solid #754537; border-radius: 5px; height: 18px; }
+.hp i { background: linear-gradient(90deg, #8e3e33, #b45036 63%, #aa592f); }
+.hp span { color: #fff5ea; }
+.xp { border-radius: 2px; } .xp i { background: #a5c8cd; }
+.bottom { background: linear-gradient(0deg, #090f19f5, #090f1996 60%, #090f1900); }
+.ctrl .flare { border-radius: 10px; }
+.banner.beat { top: 23%; left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: 89%; min-width: 144px; padding: 8px 13px 9px; border-block: 1px solid #a47855; border-radius: 4px; background: linear-gradient(90deg, #142031bf, #111927f5 22% 78%, #142031bf); color: #fff1d8; font-size: clamp(15px, 4.5vw, 22px); line-height: 1.15; box-shadow: 0 6px 16px #060b15a8; overflow-wrap: anywhere; }
+.beatLabel { display: block; color: #f0b995; font-size: 10px; font-weight: 750; line-height: 1.4; margin-bottom: 4px; letter-spacing: .13em; text-transform: uppercase; }
+.beat small { color: #e4d5d0; font-size: 12px; }
+.beat.held { border-color: #a4b6a5; }
+.beat.held .beatLabel { color: #c7dcc1; }
+.beat.bossBeat { border-color: #e2989c; background: linear-gradient(90deg, #241a2cbf, #321b29f5 24% 76%, #241a2cbf); }
+.beat.bossBeat .beatLabel { color: #ffc0bc; }
+.praise.perfect { left: 50%; right: auto; width: max-content; max-width: 88%; transform: translate(-50%, -50%); background: #221810ed; padding: 4px 11px 6px; border: 1px solid #e5ab73; border-radius: 9px; box-shadow: 0 5px 16px #0c0909aa; }
+.praise.perfect b { font-size: clamp(15px, 4.4vw, 22px); color: #fff1b8; text-shadow: none; }
+.praise.perfect small { color: #f4d3ba; text-shadow: none; }
+#result { background: #101724f7; }
+.verdict { flex: none; display: grid; justify-items: center; gap: 5px; padding: 10px 8px; text-align: center; border-block-end: 1px solid #344150; background: radial-gradient(ellipse at 50% 22%, #323047, #152034 58%, #101724); }
+.victory .verdict { background: radial-gradient(ellipse at 50% 22%, #604036, #25212d 58%, #101724); border-color: #7e5141; }
+.verdict .crest { width: 46px; height: 46px; color: #c7c1d6; }
+.crest-base { fill: #171a2b; stroke: currentColor; }
+.crest-inner { fill: none; stroke: currentColor; stroke-opacity: .36; }
+.crest-flame { fill: #434155; }
+.crest-spark { fill: #9c8594; }
+.crest-ash { fill: none; stroke: #d2b7ba; stroke-width: 2; stroke-linecap: round; }
+.victory .crest { color: #eec296; }
+.victory .crest-flame { fill: #e78a58; }
+.victory .crest-spark { fill: #fff0b9; }
+.victory .crest-ash { display: none; }
+.verdict h2 { margin: 0; color: #f9eedf; font-size: clamp(22px, 6vw, 29px); line-height: 1.08; }
+.verdict > .small { margin: 0; color: #d8cdd1; }
+#result .resBig div { border-radius: 9px; background: #1a293b; border-color: #3d4c5c; font-variant-numeric: tabular-nums; }
+#result.victory .resBig div { border-color: #68504a; background: #282431; }
+#result .resBig b { font-size: clamp(21px, 6vw, 28px); overflow-wrap: anywhere; }
+#result .resStars { background: #1a2532; border-block: 1px solid #3e4857; padding: 3px 6px; }
+#result .resStars:empty { display: none; }
+button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
+@media (max-width: 345px), (max-height: 605px) {
+  #title .tag { font-size: 13px; }
+  .banner.beat { padding: 6px 9px; top: 24%; }
+  .verdict { padding: 6px; }
+  .verdict .crest { width: 38px; height: 38px; }
+}

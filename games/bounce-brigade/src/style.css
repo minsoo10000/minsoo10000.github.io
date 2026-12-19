@@ -173,3 +173,27 @@ details.card summary::-webkit-details-marker { display: none; }
 @media (prefers-reduced-motion: reduce) { body.motion .play { animation: none; } .play:active { transform: none; } }
 
 .icon{min-width:44px;min-height:44px}.tools{flex-wrap:wrap}#hHint{line-height:1.4;overflow-wrap:anywhere}
+
+/* Tactile arcade presentation: no layout/hitbox transforms or moving playfield. */
+:root { --bg1:#233b3f; --bg2:#101a25; --ink:#f5f0df; --muted:#b4c2be; --acc:#e7bf77; --acc2:#a5d7bf; --arena:#293f46; --arena2:#263c42; --card:rgba(231,223,197,.055); --line:rgba(231,223,197,.16); }
+#title { background:radial-gradient(ellipse at 30% 0%,rgba(236,205,137,.12),transparent 64%); gap:12px; }
+#titleArt { border-radius:18px; box-shadow:0 14px 35px rgba(0,0,0,.26),0 1px 0 rgba(245,231,195,.22) inset; }
+#title .logo { color:var(--ink); font-size:clamp(30px,8vw,42px); letter-spacing:-.035em; text-shadow:0 2px 0 rgba(0,0,0,.25); }
+#title .play { width:min(100%,360px); min-width:0; border-radius:14px; font-size:23px; color:#28312e; background:linear-gradient(155deg,#f2dfb6,#d6b36d); border:1px solid rgba(255,244,219,.65); box-shadow:0 4px 0 #806542,0 10px 22px rgba(0,0,0,.22); animation:none; }
+#title .play:active { transform:translateY(2px); box-shadow:0 2px 0 #806542,0 5px 10px rgba(0,0,0,.2); }
+#title .play small { margin-top:4px; font-size:12px; }
+#resumeBox { color:var(--acc2); }
+.titleTop .chip { background:transparent; border-color:transparent; padding:4px 7px; }
+.iconRow .ibtn { border-radius:12px; background:rgba(9,20,27,.23); font-weight:600; min-height:62px; }
+.iconRow .ic { filter:saturate(.8); }
+.card.week { border-radius:12px; background:rgba(9,20,27,.17); }
+#arena { border-radius:13px; outline:1px solid rgba(225,206,159,.35); outline-offset:2px;
+  background:linear-gradient(var(--season-paint,transparent),var(--season-paint,transparent)),linear-gradient(var(--land-paint,transparent),var(--land-paint,transparent)),repeating-linear-gradient(176deg,transparent 0 38px,rgba(231,213,174,.055) 39px 40px,transparent 41px 55px),radial-gradient(ellipse at 18% 0,rgba(232,208,171,.18),transparent 62%),linear-gradient(154deg,var(--arena),#101b27);
+  box-shadow:0 10px 28px rgba(0,0,0,.42), inset 0 0 0 4px rgba(0,0,0,.20),inset 0 0 0 5px rgba(241,221,184,.18); }
+.hud { padding-top:2px; } #hStage { letter-spacing:.025em; } #hScore { font-weight:750; }
+.overlay { background:rgba(11,22,30,.96); }
+.pcard { border-radius:13px; border-color:rgba(231,223,197,.2); background:linear-gradient(145deg,rgba(245,235,212,.11),rgba(157,196,187,.04)); box-shadow:0 4px 0 rgba(0,0,0,.18); }
+#resScore { color:#f2dfb6; font-weight:750; letter-spacing:-.05em; }
+#resStats div { background:rgba(245,235,212,.045); border:1px solid var(--line); border-radius:9px; }
+@media(max-width:360px) { #title{gap:9px} #titleArt{max-width:340px} .titleTop{gap:2px} .titleTop .chip{padding:4px} .iconRow{grid-template-columns:repeat(3,1fr)} }
+@media(prefers-reduced-motion:reduce) { #title .play:active{transform:none} }
