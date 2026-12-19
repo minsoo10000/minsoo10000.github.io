@@ -168,7 +168,17 @@
     if (!opt.noBase) {
       g.fillStyle = '#080e16b0'; ell(g, x, y + T * 0.23, T * 0.36, T * 0.14); g.fill();
     }
+    // Animate the enamel body, never its tile anchor, rank pips or selection hit box.
+    var pose = opt.pose;
+    g.save();
+    if (pose) {
+      g.translate(x, y + T * .18);
+      g.rotate(pose.turn);
+      g.scale(pose.sx, pose.sy);
+      g.translate(-x + pose.dx * T, -y - T * .18 + pose.dy * T);
+    }
     ART.body(g, paint, lvl, aim, x, y, s, !opt.noBase);
+    g.restore();
     if (def && def.legend) drawLegendMark(g, def, x, y, s, time);
     else if (def && def.special) drawSpecialMark(g, type, x, y, s, time);
     if (kind >= 20) {
@@ -324,6 +334,28 @@
     var ctx = canvas.getContext('2d');
     var motion = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
     var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', seals: [], fx: [], rings: [], texts: [], bolts: [], flakes: [], tint: null, shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true, shakeMul: 1, hold: 0, streak: 0, lastKill: -9, white: 0 };
+    // Presentation-only timelines keyed by tile. A newer action replaces the older
+    // one, so neither volleys nor long sessions grow an unbounded animation list.
+    var poses = Object.create(null), contacts = [];
+    function poseKey(x, y) { return x + ':' + y; }
+    function actionPose(e, kind) {
+      if (motion && motion.matches) return;
+      poses[poseKey(e.x, e.y)] = { kind: kind, at: self.time, life: kind === 'fire' ? .23 : .44 };
+    }
+    function poseAt(x, y, aim) {
+      var p = poses[poseKey(x, y)];
+      if (!p || (motion && motion.matches)) return null;
+      var u = Math.max(0, Math.min(1, (self.time - p.at) / p.life));
+      if (p.kind === 'fire') {
+        var kick = Math.sin(Math.PI * u) * Math.pow(1-u, 2);
+        return { sx: 1 + kick*.11, sy: 1-kick*.10, dx: -Math.cos(aim||0)*kick*.065,
+          dy: -Math.sin(aim||0)*kick*.045, turn: Math.cos(aim||0)*kick*.075 };
+      }
+      // Settles from a lifted, compressed arrival into a short ceramic spring.
+      var spring = Math.sin(u * Math.PI * 2) * (1-u);
+      return { sx: 1 + spring*.13, sy: 1-spring*.15, dx: 0,
+        dy: -(1-u)*(1-u)*.16, turn: spring*.045 };
+    }
     var R = srand(4242);
     for (var i = 0; i < 16; i++) self.flies.push({ x: R() * LG.COLS, y: R() * LG.ROWS, p: R() * 10, s: 0.2 + R() * 0.3 });
 
@@ -342,7 +374,7 @@
       self.bg = c; self.bgKey = key;
     }
 
-    self.reset = function () { self.spot = 0; self.seals = []; self.bolts = []; self.flakes = []; self.tint = null; self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
+    self.reset = function () { poses = Object.create(null); contacts = []; self.spot = 0; self.seals = []; self.bolts = []; self.flakes = []; self.tint = null; self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
     function shake(n) { if (!motion || !motion.matches) self.shake = Math.max(self.shake, n * self.shakeMul); }
 
     // the best spot of the last wave: a small gold tag above that lantern
@@ -404,6 +436,8 @@
         var e = evs[i];
         switch (e.k) {
           case 'hit':
+            if (contacts.length >= 24) contacts.shift();
+            contacts.push({x:e.x, y:e.y, at:self.time, kind:e.kind, a:((e.id||0)%7)*.37});
             var col = e.kind === 'spark' ? '#ffb347' : e.kind === 'needle' ? '#fff7c0' : e.kind === 'beam' ? '#ffe066' : e.kind === 'hive' ? '#ffd84a' : e.kind === 'boom' ? '#ffcf8a' : '#ffffff';
             if (e.kind !== 'boom') burst(e.x, e.y, 3, col, 1.6, 0.045, 0.3);
             if (e.dmg >= 60 && e.kind !== 'beam') { ring(e.x, e.y, 0.55, '#ffffff', 0.18, 0.09); shake(1.5); sound && sound('crit'); }
@@ -446,7 +480,7 @@
           case 'merge':
             if (e.hand) break;
             var mc = lanternColor(e.type);
-            seal(e, 'merge', mc);
+            seal(e, 'merge', mc); actionPose(e, 'merge');
             ring(e.x, e.y, 1.1, mc, 0.5, 0.1); ring(e.x, e.y, 0.6, '#ffffff', 0.3, 0.06);
             burst(e.x, e.y - 0.2, 18 + Math.min(20, e.g * 2), mc, 2.6, 0.055, 0.6);
             text(e.x, e.y - 0.6, '★' + (root.LGI ? root.LGI.num(e.g) : e.g), '#fff3c4', 0.4, -0.8);
@@ -461,7 +495,7 @@
             self.hold = Math.max(self.hold, 0.12); self.white = 0.15; shake(4);
             break;
           case 'kupfx': ring(e.x, e.y, 0.95, lanternColor(e.type), 0.5, 0.08); burst(e.x, e.y - 0.3, 10, '#ffe7a0', 2.2, 0.045, 0.55); break;
-          case 'move': seal(e, 'move', '#a9e8d2'); ring(e.x, e.y, 0.6, '#a9e8d2', 0.3, 0.05); sound && sound('tap'); break;
+          case 'move': actionPose(e, 'move'); seal(e, 'move', '#a9e8d2'); ring(e.x, e.y, 0.6, '#a9e8d2', 0.3, 0.05); sound && sound('tap'); break;
           case 'crit': ring(e.x, e.y, 0.5, '#ffffff', 0.2, 0.08); break;
           case 'leak':
             shake(e.boss ? 14 : 6); self.flash = 0.35; self.lampHurt = 0.8; if (e.boss) self.hold = Math.max(self.hold, 0.1);
@@ -469,7 +503,7 @@
             text(e.x, e.y - 0.8, '-' + e.n, '#ff6b6b', 0.4, -0.6);
             sound && sound('leak');
             break;
-          case 'build': seal(e, 'build', '#f7dba0'); ring(e.x, e.y, 0.7, '#ffcf5a', 0.4, 0.06); burst(e.x, e.y, 10, '#ffe7a0', 2, 0.05, 0.5); sound && sound('build'); break;
+          case 'build': actionPose(e, 'build'); seal(e, 'build', '#f7dba0'); ring(e.x, e.y, 0.7, '#ffcf5a', 0.4, 0.06); burst(e.x, e.y, 10, '#ffe7a0', 2, 0.05, 0.5); sound && sound('build'); break;
           case 'upgrade': ring(e.x, e.y, 0.9, '#ffffff', 0.5, 0.08); burst(e.x, e.y - 0.2, 16, '#ffcf5a', 2.4, 0.05, 0.6); text(e.x, e.y - 0.5, 'Lv' + (e.lvl + 1), '#ffffff', 0.34, -0.8); sound && sound('upgrade'); break;
           case 'sell': burst(e.x, e.y, 10, '#ffcf5a', 2, 0.05, 0.5); text(e.x, e.y - 0.3, '+' + e.gold, '#ffcf5a', 0.34); sound && sound('coin'); break;
           case 'coin': text(e.x, e.y - 0.4, '+' + e.gold, '#ffcf5a', 0.34, -0.7); burst(e.x, e.y - 0.2, 6, '#ffd84a', 1.5, 0.04, 0.5); break;
@@ -515,7 +549,7 @@
             self.hold = Math.max(self.hold, 0.1); shake(6);
             break;
           case 'shieldBreak': ring(e.x, e.y, 0.8, '#8fc8ff', 0.35, 0.08); burst(e.x, e.y, 8, '#8fc8ff', 2, 0.05, 0.4); break;
-          case 'fire': var fd = LG.TOWERS[e.type]; sound && sound('fire_' + (fd && fd.look ? fd.look : e.type)); break;
+          case 'fire': actionPose(e, 'fire'); var fd = LG.TOWERS[e.type]; sound && sound('fire_' + (fd && fd.look ? fd.look : e.type)); break;
           case 'combo':
             var cc = LG.COMBO_BY_ID[e.id], ccol = cc ? cc.color : '#ffffff';
             ring(e.x, e.y, 1.6, ccol, 0.9, 0.1); ring(e.x, e.y, 0.9, '#ffffff', 0.5, 0.06);
@@ -532,6 +566,9 @@
       var T = self.T, dpr = self.dpr;
       self.time += dt;
       var steady = motion && motion.matches, time = steady ? 2 : self.time;
+      Object.keys(poses).forEach(function (key) {
+        if (steady || self.time - poses[key].at >= poses[key].life) delete poses[key];
+      });
       ensureBg(st.map);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -657,7 +694,9 @@
       if (ui && ui.drag && ui.drag.kind === 'move') items.push({ y: ui.drag.y + .5, ghost: ui.drag });
       items.sort(function (a, b) { return a.y - b.y; });
       items.forEach(function (it) {
-        if (it.t) drawTower(ctx, it.t.type, it.t.lvl, it.t.cx * T, it.t.cy * T, T, it.t.aim, time + it.t.id, st.rules >= 4 ? { g: it.t.g, kup: LG.kupLv(st, it.t.type) } : null);
+        if (it.t) drawTower(ctx, it.t.type, it.t.lvl, it.t.cx * T, it.t.cy * T, T, it.t.aim, time + it.t.id,
+          { g: st.rules >= 4 ? it.t.g : null, kup: st.rules >= 4 ? LG.kupLv(st, it.t.type) : 0,
+            pose: poseAt(it.t.cx, it.t.cy, it.t.aim) });
         if (it.t && it.t.sh) drawShine(ctx, it.t.cx * T, (it.t.cy - 0.2) * T, T, time + it.t.id);
         if (it.t && self.spot && it.t.id === self.spot) drawSpot(ctx, it.t.cx * T, (it.t.cy - 0.62) * T, T, time);
         else if (it.e) drawE(it.e);
@@ -778,6 +817,26 @@
           ctx.fillStyle = '#2b1a06'; ctx.fillRect(x0 + wx - T * 0.01, y0 - T * 0.04, T * 0.02, T * 0.08);
         }
         ctx.globalCompositeOperation = 'source-over';
+      });
+
+      // Crisp, local three-pronged contact marks are drawn after projectiles,
+      // not another full-screen wash of light. Their warm/cold tint identifies the hit.
+      contacts = contacts.filter(function (hit) {
+        var u = (self.time-hit.at)/.16;
+        if (u >= 1) return false;
+        var f = steady ? .65 : Math.sin(Math.PI*Math.max(.08,u)), x=hit.x*T, y=hit.y*T;
+        var frost = hit.kind === 'slow', hot = hit.kind === 'spark' || hit.kind === 'boom';
+        ctx.save(); ctx.translate(x,y); ctx.rotate(hit.a);
+        ctx.globalAlpha = (1-u)*.9; ctx.lineCap='round';
+        ctx.strokeStyle = frost ? '#c9eeff' : hot ? '#ffdaa0' : '#fff7d4';
+        ctx.lineWidth = Math.max(1,T*.032);
+        var reach = T*(.13+f*.16);
+        for (var ray=0;ray<3;ray++) {
+          var angle = ray*TAU/3;
+          ctx.beginPath();ctx.moveTo(Math.cos(angle)*T*.09,Math.sin(angle)*T*.09);
+          ctx.lineTo(Math.cos(angle)*reach,Math.sin(angle)*reach);ctx.stroke();
+        }
+        ctx.restore(); return true;
       });
 
       // particles

@@ -14,7 +14,7 @@
 
   var GG = B.geoOf(null);      // the board size of the game on screen (old keys 7 x 9, new ones 10 x 13)
   var st = null, challenge = null, paused = false, aiming = false, aimK = -1, frame = 0, flyFrames = 0, combo = 0, peakLeft = 0;
-  var fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null, wash: 0 };
+  var fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 };
   var timeouts = [];
   function later(f, ms) { timeouts.push(window.setTimeout(f, ms)); }
 
@@ -88,7 +88,7 @@
     var seed = Math.floor(Math.random() * 2147483647);
     return B.freeKey(seed, S.unlockedUps(d, B.BASE_POOL), d.world, S.journeyLv(d), S.starOf(d, d.world));
   }
-  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; aiming = false; aimK = -1; }
+  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; aiming = false; aimK = -1; }
   // starting something new while another saved run waits: that run ends as a rest stop (half rewards), never lost silently
   function closeSaved() {
     var old = B.replay(d.run.key, d.run.log); d.run = null;
@@ -222,6 +222,14 @@
     if (fx.parts.length > 420) fx.parts.splice(0, fx.parts.length - 420);
   }
   function ring(x, y, col) { if (calm()) return; fx.rings.push({ x: x, y: y, r: 6, life: 1, c: col }); if (fx.rings.length > 40) fx.rings.shift(); }
+  // Contact marks are paint-only copies of the existing cell, never collision geometry.
+  function contactMark(id, broken) {
+    if (calm()) return;
+    var e = findEnt(id); if (!e) return;
+    var rc = entRect(e), mat = FINISH.material(e.t);
+    fx.contacts.push({ x: rc.x, y: rc.y, w: rc.w, h: rc.h, life: 1, broken: broken, c: mat.color });
+    if (fx.contacts.length > 24) fx.contacts.shift();
+  }
   var CANDY = ['#ff9bd2', '#ffd34d', '#7ce0c3', '#9db8ff'];
   function banner(text) { fx.banner = { t: text, life: 1.6 }; }
   // a faint wash per land so each land feels like its own place; the screen itself never moves
@@ -234,7 +242,7 @@
     for (var i = 0; i < ev.length; i++) {
       var e = ev[i], c;
       switch (e.k) {
-        case 'hit': c = centerOf(e.id); fx.flash[e.id] = 1; combo++; if (!WALL() && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo);
+        case 'hit': c = centerOf(e.id); contactMark(e.id, false); fx.flash[e.id] = 1; combo++; if (!WALL() && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo);
           if (combo >= 50 && combo % 50 === 0 && ((combo / 50) & (combo / 50 - 1)) === 0) {   // 50, 100, 200, 400 ... hits in one volley
             A.chord(Math.round(Math.log(combo / 50) / Math.LN2)); if (praiseOn()) floatText(GG.W / 2, 40, T('{n}타!', { n: fmt(combo) }), '#ffe14d', 1);
           }
@@ -249,7 +257,7 @@
         case 'oneclear': if (praiseOn()) { banner(T('한 발 정리!')); fx.wash = Math.max(fx.wash, 0.6); A.trick(); vib(30); } break;
         case 'shield': fx.flash[e.id] = 0.6; A.shield(); break;
         case 'kill':
-          c = centerOf(e.id); var en = findEnt(e.id), kc = st.volley ? st.volley.kills : 0;
+          c = centerOf(e.id); contactMark(e.id, true); var en = findEnt(e.id), kc = st.volley ? st.volley.kills : 0;
           var mat = FINISH.material(en ? en.t : 'slime');
           if (WALL()) burst(c[0], c[1], mat.color, 5, false, mat);
           else { burst(c[0], c[1], FOE_TINT[en ? en.t : 'slime'], st.dense ? 12 : 8, st.dense, mat); ring(c[0], c[1], FOE_TINT[en ? en.t : 'slime']); }
@@ -346,7 +354,7 @@
       if (f.kind === 'o') { orbs.push([rc, e.t]); continue; }
       if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed) || (e.bombc && !e.blown)) marks.push([rc, e]);
       else if (f.kind === 'c') crates.push(rc);
-      else { rc.id = e.id; buckets[wallLevel(e)].push(rc); }
+      else { rc.id = e.id; rc.material = FINISH.wallMaterial(e.t); buckets[wallLevel(e)].push(rc); }
       if (fx.flash[e.id]) flashes.push([rc, fx.flash[e.id]]);
       if (e.shield > 0) shields.push(rc);
       if (f.kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen) danger.push(rc);
@@ -355,7 +363,7 @@
     for (var b = 0; b < 8; b++) {
       if (!buckets[b].length) continue;
       g.fillStyle = WALL_RAMP[b];
-      for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; if (st.ents.length <= 220) FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, WALL_RAMP[b], true); else g.fillRect(rc.x, rc.y, rc.w, rc.h); }
+      for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; if (st.ents.length <= 220) FINISH.wallTile(g, rc, WALL_RAMP[b], rc.material); else g.fillRect(rc.x, rc.y, rc.w, rc.h); }
     }
     g.fillStyle = 'rgba(0, 0, 0, 0.22)';     // a thin shade on each brick's lower edge so the wall reads as bricks
     for (b = 0; b < 8; b++) for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; g.fillRect(rc.x, rc.y + rc.h - 2, rc.w, 2); }
@@ -482,7 +490,9 @@
     }
     // aim guide and launcher
     var lx = st.lx, ly = GG.H - GG.R - 0.5;
-    FINISH.launcher(g, lx, ly, GG.R, aiming && aimK >= 0, calm() ? 0 : Math.max(fx.release || 0, fx.returned || 0));
+    var ready = st.phase === 'aim' && aiming && aimK >= 0, direction = null;
+    if (ready) { var route = currentAimPreview().points; if (route.length > 1) direction = [route[1][0] - lx, route[1][1] - ly]; }
+    FINISH.launcher(g, lx, ly, GG.R, ready, calm() ? 0 : Math.max(fx.release || 0, fx.returned || 0), direction);
     if (st.phase === 'aim' && aiming && aimK >= 0) {
       var preview = currentAimPreview(), pts = preview.points;
       g.fillStyle = 'rgba(255, 255, 255, 0.75)';
@@ -512,7 +522,7 @@
     // balls
     if (st.volley) {
       var v = st.volley;
-      for (var bi = 0; bi < v.balls.length; bi++) { var b = v.balls[bi]; if (!b.done) ART.ball(g, b.type, b.x, b.y, GG.R, st.dense && b.type !== 'n' ? B.ballTier(st.bl[b.type]) : 0, b.w); }
+      for (var bi = 0; bi < v.balls.length; bi++) { var b = v.balls[bi]; if (!b.done) { if (!calm() && bi < 24) FINISH.flight(g, b.x, b.y, b.vx, b.vy, GG.R, b.type); ART.ball(g, b.type, b.x, b.y, GG.R, st.dense && b.type !== 'n' ? B.ballTier(st.bl[b.type]) : 0, b.w); } }
       var left = v.list.length - v.launched; if (left > 0) labelIn('×' + left, lx, ly - 13, 12, '#ffffff');
       ART.ball(g, 'n', lx, ly, GG.R);
       // the damage meter: hits and damage climb with every bounce
@@ -529,6 +539,7 @@
 
     for (var ri2 = 0; ri2 < fx.rings.length; ri2++) { var rg = fx.rings[ri2]; g.globalAlpha = Math.max(0, rg.life); g.strokeStyle = rg.c; g.lineWidth = 2; ART.circ(g, rg.x, rg.y, rg.r); g.stroke(); }
     g.globalAlpha = 1;
+    if (!calm()) for (var ci = 0; ci < fx.contacts.length; ci++) FINISH.contact(g, fx.contacts[ci]);
     // particles and words
     for (var q = 0; q < fx.parts.length; q++) { var pt = fx.parts[q], ps = pt.sz || 3; g.globalAlpha = Math.max(0, pt.life); if (pt.shape) FINISH.fragment(g, pt); else { g.fillStyle = pt.c; g.fillRect(pt.x - ps / 2, pt.y - ps / 2, ps, ps); } }
     g.globalAlpha = 1;
@@ -616,6 +627,7 @@
       for (var q = fx.texts.length - 1; q >= 0; q--) { var tx = fx.texts[q]; tx.y -= 0.4; tx.life -= 0.022; if (tx.life <= 0) fx.texts.splice(q, 1); }
       for (var z = fx.zap.length - 1; z >= 0; z--) { fx.zap[z].life -= 0.06; if (fx.zap[z].life <= 0) fx.zap.splice(z, 1); }
       for (var rq = fx.rings.length - 1; rq >= 0; rq--) { var rg = fx.rings[rq]; rg.r += 1.6; rg.life -= 0.05; if (rg.life <= 0) fx.rings.splice(rq, 1); }
+      for (var ci = fx.contacts.length - 1; ci >= 0; ci--) { fx.contacts[ci].life -= fx.contacts[ci].broken ? .09 : .16; if (fx.contacts[ci].life <= 0 || calm()) fx.contacts.splice(ci, 1); }
       if (fx.release > 0) fx.release = Math.max(0, fx.release - 0.055);
       if (fx.returned > 0) fx.returned = Math.max(0, fx.returned - 0.035);
       // Last-shot strip is hidden as soon as aiming starts; no timer or game-state changes.

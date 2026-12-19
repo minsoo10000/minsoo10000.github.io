@@ -56,3 +56,28 @@ assert.equal(JSON.stringify(props),start,'material paint state contained');
 assert(ui.includes('if (calm()) return;'),'reduced motion suppresses transient fragments');
 assert(ui.includes('pt.life -= pt.shape ? .045 : .03'),'material fragments are shorter, not lingering');
 console.log('material silhouette and bounded lifetime PASS');
+
+// The mechanical ready cradle follows a supplied exact preview direction and restores paint state.
+world.BBFinish.launcher(ctx,100,475,4,true,.5,[-20,-200]);
+for(const broken of [false,true]){
+ const mark={x:.5,y:.5,w:9,h:18,life:.5,broken,c:'#c6d3df'},before=JSON.stringify(mark);
+ world.BBFinish.contact(ctx,mark);assert.equal(JSON.stringify(mark),before,'contact marks are read-only');
+}
+for(const v of [[0,0],[3,-4],[-2,5]])world.BBFinish.flight(ctx,25,75,v[0],v[1],4,'fire');
+assert.equal(stack.length,0);assert.equal(JSON.stringify(props),start,'cradle/contact/trails contain canvas state');
+for(const call of calls)for(const n of call.slice(1))if(typeof n==='number')assert(Number.isFinite(n),'contact finite geometry');
+assert(ui.includes('fx.contacts.length > 24'),'contact queue has hard cap');
+assert(ui.includes('bi < 24'),'trail work has hard cap');
+assert(ui.includes('if (!calm()) for (var ci'),'reduced-motion immediately suppresses contact paint');
+console.log('mechanical cradle, clipped contact, bounded flight cue PASS');
+
+const brick={x:.5,y:.5,w:9,h:18};
+const beforeStamps=layers;
+for(let i=0;i<10;i++)world.BBFinish.wallTile(ctx,brick,'#68b9a2','enamel');
+assert.equal(layers,beforeStamps+1,'identical keytop geometry/palette/material caches one stamp');
+world.BBFinish.wallTile(ctx,brick,'#68b9a2','armor');
+assert.equal(layers,beforeStamps+2,'material variants have distinct stamps');
+assert.equal(new Set(['slime','bat','beetle','bomb'].map(world.BBFinish.wallMaterial)).size,4);
+assert.equal(stack.length,0);assert.equal(JSON.stringify(props),start,'art paint remains contained');
+for(const call of calls)for(const n of call.slice(1))if(typeof n==='number')assert(Number.isFinite(n),'stamp finite geometry');
+console.log('four material-shaped keytops and stamp reuse PASS');

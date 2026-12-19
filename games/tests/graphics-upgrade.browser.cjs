@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),cp=require('node:child_process'),crypto=require('node:crypto'),A=require('node:assert/strict');
-const PW=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),ROOT=path.resolve(__dirname,'../..'),OLD='5a59f8732b0928202639a82be1e1189cef8e89d2';
+const PW=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),ROOT=path.resolve(__dirname,'../..'),OLD='c9772cf69cb3f8b78380a8c9f16ad6a67ce33a8f';
 const NEW=cp.execFileSync('git',['rev-parse','HEAD'],{cwd:ROOT}).toString().trim();
 let upgraded=false;const browsers=[];
 const games=['bounce-brigade','idle-adventure','tower-defense','auto-battle'];
@@ -8,7 +8,7 @@ const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 async function waitForUpgrade(p) {
   const deadline=Date.now()+20000;
   while(Date.now()<deadline) {
-    const ready=await p.evaluate(async()=>{const keys=await caches.keys();return keys.includes('games-box-2026-12-19.45')&&!keys.includes('games-box-2026-12-19.44')&&navigator.serviceWorker.controller!==window.__priorSW;});
+    const ready=await p.evaluate(async()=>{const keys=await caches.keys();return keys.includes('games-box-2026-12-19.46')&&!keys.includes('games-box-2026-12-19.45')&&navigator.serviceWorker.controller!==window.__priorSW;});
     if(ready===true)return;
     await new Promise(r=>setTimeout(r,40));
   }
@@ -20,10 +20,10 @@ for(const engine of ['chromium','webkit']){upgraded=false;const b=await PW[engin
 await p.goto(base+'/games/release-fixture.html');await p.evaluate(async()=>{await navigator.serviceWorker.register('/games/sw.js');await navigator.serviceWorker.ready;});await p.reload();
 const fixtures={'lantern-garden:v1':'{"stars":{"0":2},"fixture":"preserve"}','idle-adventure:v2':'{"best":12,"fixture":"preserve"}','ember-keeper:v1':'{"cleared":4,"fixture":"preserve"}','bounce-brigade:v1':'{"stageTop":9,"fixture":"preserve"}','gamebox:lang':'ko'};
 await p.evaluate(f=>{for(const [k,v] of Object.entries(f))localStorage.setItem(k,v);},fixtures);
-A.ok((await p.evaluate(()=>caches.keys())).includes('games-box-2026-12-19.44'));
+A.ok((await p.evaluate(()=>caches.keys())).includes('games-box-2026-12-19.45'));
 upgraded=true;await p.evaluate(async()=>{window.__priorSW=navigator.serviceWorker.controller;const r=await navigator.serviceWorker.ready;await r.update();});await waitForUpgrade(p);await p.reload();await c.setOffline(true);
 for(const game of games){const body=await p.evaluate(async name=>(await fetch('/games/'+name+'/')).text(),game);const expected=cp.execFileSync('git',['show',NEW+':games/'+game+'/index.html'],{cwd:ROOT,maxBuffer:2000000});A.ok(Buffer.from(body,'utf8').equals(expected),'new exact '+game+' offline: actual '+body.length+'/'+hash(body)+' expected '+expected.length+'/'+hash(expected));}
 A.deepEqual(await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(fixtures)),fixtures,'SW upgrade never modifies existing game storage');
-A.deepEqual((await p.evaluate(()=>caches.keys())).filter(k=>k.startsWith('games-box-')),['games-box-2026-12-19.45']);
-console.log('PASS '+engine+' old .44→.45 four exact offline pages, byte-preserved storage');await c.close();await b.close();}
+A.deepEqual((await p.evaluate(()=>caches.keys())).filter(k=>k.startsWith('games-box-')),['games-box-2026-12-19.46']);
+console.log('PASS '+engine+' old .45→.46 four exact offline pages, byte-preserved storage');await c.close();await b.close();}
 server.close();})().catch(async e=>{console.error(e);for(const b of browsers)await b.close().catch(()=>{});server.close();process.exitCode=1;});

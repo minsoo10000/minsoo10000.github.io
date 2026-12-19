@@ -214,4 +214,16 @@ test('2.4.1: a tall phone grows the sky, keeps the ground, and a full party of f
   IAR.init(canvas());
 });
 test('calm mode draws too', () => { IAR.setReduce(true); const d = IAS.migrate(null); d.tut = true; const G = IA.session(d); for (let i = 0; i < 300; i++) { IA.step(G, 0.1); const ev = G.ev; G.ev = []; IAR.onEvents(G, ev); IAR.frame(G, 0.1); } IAR.setReduce(false); });
+test('choreographed strikes never alter combat, queued events or save data', () => {
+  for (const calm of [false,true]) {
+    const d = IAS.migrate(null); d.tut = true;
+    const G = IA.session(d); IAR.reset(); IAR.setReduce(calm); IAR.frame(G,0);
+    const before = JSON.stringify(G);
+    IAR.onEvents(G,[{k:'act',side:'h',i:0,to:0,kind:'melee'},
+      {k:'act',side:'f',i:0,to:0,kind:'melee'}, {k:'hit',side:'f',i:0,from:0,v:10}]);
+    for(let i=0;i<45;i++) IAR.frame(G,1/60);
+    if(JSON.stringify(G)!==before) throw Error('render mutated the game in calm='+calm);
+  }
+  IAR.setReduce(false); IAR.reset();
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

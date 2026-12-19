@@ -80,13 +80,82 @@
     if (!compact) { g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 0.7; A.rr(g, x + 0.6, y + 0.6, w - 1.2, h - edge - 1.2, r); g.stroke(); }
     g.restore();
   }
-  function launcher(g, x, y, r, aiming, pulse) {
+  function wallMaterial(type) {
+    return type === 'golem' || type === 'beetle' ? 'armor' :
+      type === 'bomb' || type === 'imp' ? 'furnace' : type === 'bat' ? 'wing' : 'enamel';
+  }
+  // Only the sparse wall already paid for gradients. Cache the authored keytops so placement and
+  // palette changes stay cheap; late dense boards retain their existing rectangular batch path.
+  var wallStamps = Object.create(null), stampCount = 0;
+  function wallTile(g, rc, col, kind) {
+    if (!root.document || !g.drawImage || rc.w < 6 || rc.h < 6 || rc.w > 64 || rc.h > 64) { tile(g,rc.x,rc.y,rc.w,rc.h,col,true); return; }
+    var key = rc.w + 'x' + rc.h + ':' + col + ':' + kind, stamp = wallStamps[key];
+    if (!stamp) {
+      if (stampCount >= 64) { wallStamps = Object.create(null); stampCount = 0; }
+      stamp = root.document.createElement('canvas'); stamp.width = Math.ceil(rc.w*3); stamp.height = Math.ceil(rc.h*3);
+      var paint = stamp.getContext('2d');
+      if (!paint) { tile(g,rc.x,rc.y,rc.w,rc.h,col,true); return; }
+      paint.save();
+      paint.setTransform(stamp.width/rc.w,0,0,stamp.height/rc.h,0,0);
+      var w=rc.w,h=rc.h;
+      tile(paint,0,0,w,h,col,true);
+      paint.fillStyle='rgba(9,18,35,.64)';
+      paint.beginPath();
+      if (kind === 'wing') {
+        paint.moveTo(.7,h*.65);paint.lineTo(w*.18,h*.53);paint.lineTo(w*.5,h*.68);paint.lineTo(w*.82,h*.53);paint.lineTo(w-.7,h*.65);paint.lineTo(w*.73,h-.8);paint.lineTo(w*.27,h-.8);
+      } else if (kind === 'armor') {
+        paint.moveTo(.7,h*.59);paint.lineTo(w*.29,h*.71);paint.lineTo(w*.71,h*.71);paint.lineTo(w-.7,h*.59);paint.lineTo(w-.7,h-.9);paint.lineTo(.7,h-.9);
+      } else if (kind === 'furnace') {
+        paint.moveTo(.8,h*.72);paint.lineTo(w*.37,h*.72);paint.lineTo(w*.5,h*.6);paint.lineTo(w*.63,h*.72);paint.lineTo(w-.8,h*.72);paint.lineTo(w-.8,h-.9);paint.lineTo(.8,h-.9);
+      } else {
+        paint.moveTo(.8,h*.77);paint.lineTo(w*.28,h*.69);paint.lineTo(w*.72,h*.69);paint.lineTo(w-.8,h*.77);paint.lineTo(w-.8,h-.9);paint.lineTo(.8,h-.9);
+      }
+      paint.closePath();paint.fill();
+      paint.fillStyle=kind==='furnace'?'#ffc992':'rgba(233,245,246,.60)';
+      paint.fillRect(w*.38,h*.83,w*.24,.65);
+      paint.restore();
+      wallStamps[key]=stamp; stampCount++;
+    }
+    g.drawImage(stamp,rc.x,rc.y,rc.w,rc.h);
+  }
+  function launcher(g, x, y, r, aiming, pulse, direction) {
     g.save();
     g.fillStyle = 'rgba(2,10,16,0.48)'; g.beginPath(); g.ellipse(x, y + 2, r + 8, 4, 0, 0, Math.PI * 2); g.fill();
     g.strokeStyle = aiming ? '#ffe7a8' : 'rgba(225,216,193,0.42)'; g.lineWidth = aiming ? 2 : 1;
     A.circ(g, x, y, r + 5); g.stroke();
     if (pulse > 0) { g.globalAlpha = Math.min(0.7, pulse); g.lineWidth = 2; g.strokeStyle = '#c3f0d4'; A.circ(g, x, y, r + 6 + (1 - pulse) * 11); g.stroke(); }
+    // A slotted brass cradle points along the exact preview, with no input delay or camera motion.
+    if (aiming && direction) {
+      var angle = Math.atan2(direction[1], direction[0]);
+      g.translate(x, y); g.rotate(angle);
+      g.strokeStyle = '#ad8553'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(-r-4, -r-3); g.lineTo(r+7, -r-3); g.moveTo(-r-4, r+3); g.lineTo(r+7, r+3); g.stroke();
+      g.strokeStyle = '#ffe3a0'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-r-4, -r-4); g.lineTo(r+7, -r-4); g.moveTo(-r-4, r+2); g.lineTo(r+7, r+2); g.stroke();
+    }
     g.restore();
+  }
+  function contact(g, p) {
+    g.save();
+    // Confined to the actual tile: the flash never covers neighboring HP labels or moves a target.
+    g.beginPath(); g.rect(p.x, p.y, p.w, p.h); g.clip();
+    g.globalAlpha = Math.max(0, p.life) * (p.broken ? .7 : .5);
+    g.strokeStyle = p.c; g.lineWidth = p.broken ? 1.7 : 1;
+    var inset = (1-p.life) * Math.min(p.w,p.h) * .18 + 1;
+    g.strokeRect(p.x+inset,p.y+inset,Math.max(0,p.w-inset*2),Math.max(0,p.h-inset*2));
+    if (p.broken) {
+      var cx=p.x+p.w/2, cy=p.y+p.h/2;
+      g.beginPath(); g.moveTo(cx-p.w*.34,cy-p.h*.34);g.lineTo(cx-p.w*.08,cy-p.h*.08);g.moveTo(cx+p.w*.34,cy-p.h*.34);g.lineTo(cx+p.w*.08,cy-p.h*.08);
+      g.moveTo(cx-p.w*.34,cy+p.h*.34);g.lineTo(cx-p.w*.08,cy+p.h*.08);g.moveTo(cx+p.w*.34,cy+p.h*.34);g.lineTo(cx+p.w*.08,cy+p.h*.08);g.stroke();
+    }
+    g.restore();
+  }
+  function flight(g,x,y,vx,vy,r,type) {
+    var length=Math.sqrt(vx*vx+vy*vy); if (!length) return;
+    // Short velocity cue, painted behind the true ball position; bounded to 24 balls by the UI.
+    var tail=Math.min(9,r*2.2), ux=vx/length,uy=vy/length;
+    g.save();g.strokeStyle=type==='fire'?'rgba(255,184,118,.42)':type==='ice'?'rgba(156,224,255,.42)':'rgba(232,245,226,.30)';g.lineWidth=Math.max(1,r*.8);g.lineCap='round';
+    g.beginPath();g.moveTo(x-ux*r,y-uy*r);g.lineTo(x-ux*(r+tail),y-uy*(r+tail));g.stroke();g.restore();
   }
   var foe = A.foe, ball = A.ball;
   A.foe = function (g, type, x, y, w, h, t, fx, world) {
@@ -123,5 +192,5 @@
     else { g.beginPath(); g.ellipse(0, 0, r * .55, r * .38, 0, 0, Math.PI * 2); g.fill(); }
     g.restore();
   }
-  root.BBFinish = { surface: surface, tile: tile, launcher: launcher, material: material, fragment: fragment };
+  root.BBFinish = { surface: surface, tile: tile, launcher: launcher, material: material, fragment: fragment, contact: contact, flight: flight, wallTile: wallTile, wallMaterial: wallMaterial };
 })(typeof window !== 'undefined' ? window : this);

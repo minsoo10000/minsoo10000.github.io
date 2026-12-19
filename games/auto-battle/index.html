@@ -3162,10 +3162,38 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
     ctx.globalAlpha = 1;
   }
 
+  // Read-only animation rig. The feet, shadow, health bar and collision centre remain
+  // on the simulation position; only the upper silhouette poses inside its radius.
+  function foePose(e, t, calm) {
+    var p = { lean: 0, sx: 1, sy: 1, lift: 0, step: 0 };
+    if (calm || e.frz > 0) return p;
+    var moving = Math.abs(e.x - e.ox) + Math.abs(e.y - e.oy) > .2;
+    var heavy = e.t === 'golem' || e.t === 'guard' || e.t === 'beetle';
+    if (moving && !e.air && e.t !== 'bat' && e.t !== 'wisp' && e.t !== 'crow') {
+      p.step = Math.sin(t * (heavy ? 7 : 12) + e.id);
+      p.lean = p.step * (heavy ? .025 : .045);
+      p.lift = Math.abs(p.step) * (heavy ? .8 : 1.4);
+    }
+    if (e.wind > 0 || e.cs > 0 || e.slamT > 0) {
+      var wind = e.wind > 0 ? e.wind : e.cs > 0 ? e.cs : e.slamT;
+      var q = 1 - Math.min(1, wind / (e.wind > 0 ? 22 : 36));
+      // Settle backwards, then commit towards the campfire just before contact.
+      p.lean = -.12 + .24 * q * q;
+      p.sx = 1 + .10 * q; p.sy = 1 - .08 * q; p.lift = 0;
+    } else if (e.ct > 0) {
+      p.lean = .16; p.sx = 1.10; p.sy = .92;
+    }
+    if (e.flash > 0) {
+      var hit = Math.min(1, e.flash / 5);
+      p.lean -= .16 * hit; p.sx *= 1 - .10 * hit; p.sy *= 1 + .08 * hit;
+    }
+    return p;
+  }
+
   function drawFoe(e, alpha, t) {
     var x = lerp(e.ox, e.x, alpha), y = lerp(e.oy, e.y, alpha), r = e.r, face = x < FX ? 1 : -1;
-    var lift = e.air ? 18 : 0, moved = Math.abs(e.x - e.ox) + Math.abs(e.y - e.oy) > 0.2;
-    if (moved && !e.air && e.t !== 'bat' && e.t !== 'wisp' && e.t !== 'crow') y -= Math.abs(Math.sin(t * 9 + e.id)) * 1.6;
+    var lift = e.air ? 18 : 0;
+    var pose = foePose(e, t, calmMode);
     ctx.globalAlpha = Math.min(1, e.age / 12);
     // Contact shadow and a short cast shadow point away from the real campfire.
     ctx.save(); ctx.translate(x, y + r * .55); ctx.rotate(Math.atan2(y - FY, x - FX));
@@ -3178,8 +3206,10 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
     if (e.elite) { ctx.strokeStyle = 'rgba(255,215,107,' + (0.5 + 0.3 * Math.sin(t * 4)) + ')'; ctx.lineWidth = 2.5; circ(x, y, r + 5); ctx.stroke(); }
     if (e.frz > 0) { ctx.fillStyle = 'rgba(190,235,255,0.5)'; circ(x, y, r + 3); ctx.fill(); }
     var fn = SHAPES[e.t] || SHAPES.slime;
-    ctx.save(); ctx.translate(x, y); ctx.scale(face * sw, sw);
-    fn(r, t + e.id, e);
+    ctx.save(); ctx.translate(x, y + r * .6);
+    ctx.scale(face * sw, sw); ctx.rotate(pose.lean); ctx.scale(pose.sx, pose.sy);
+    ctx.translate(0, -r * .6 - pose.lift);
+    fn(r, calmMode ? e.id : t + e.id, e);
     ctx.restore();
     // The old source-atop rectangle washed out the battlefield rather than just the foe.
     // A short local impact glint preserves the silhouette and never resembles a damage area.
