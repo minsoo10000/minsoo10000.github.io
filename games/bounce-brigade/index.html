@@ -229,6 +229,9 @@ details.card summary::-webkit-details-marker { display: none; }
 #play[inert] { pointer-events:none; }
 #pause > button { min-height:44px; flex-shrink:0; align-self:center; }
 #pause .nativeSettings, #pause .nativeHelp { align-self:center; flex-shrink:0; }
+
+/* A fixed etched arcade cabinet, independent of physics, labels and reduced-motion mode. */
+#arena { background-image:linear-gradient(var(--season-paint,transparent),var(--season-paint,transparent)),linear-gradient(var(--land-paint,transparent),var(--land-paint,transparent)),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20300%20500%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22floor%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23334a54%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%231f3642%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23132630%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22rail%22%3E%3Cstop%20stop-color%3D%22%23e0bf87%22%2F%3E%3Cstop%20offset%3D%22.4%22%20stop-color%3D%22%236c7970%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23d4b681%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22300%22%20height%3D%22500%22%20fill%3D%22url%28%23floor%29%22%2F%3E%3Cpath%20d%3D%22M0%20110%2036%2086%2067%20104%2093%2061%20125%2098%20157%2066%20188%20100%20228%2078%20270%20106%20300%2084V0H0Z%22%20fill%3D%22%23638079%22%20opacity%3D%22.15%22%2F%3E%3Cpath%20d%3D%22M0%20145%2050%20126%2090%20145%20141%20111%20180%20147%20223%20128%20267%20143%20300%20122V0H0Z%22%20fill%3D%22%238aa090%22%20opacity%3D%22.07%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%238fa69d%22%20opacity%3D%22.11%22%3E%3Cpath%20d%3D%22M30%20500%20103%20250%20197%20250%20270%20500M0%20455h300M0%20400h300M18%20348h264M34%20304h232%22%2F%3E%3Cpath%20d%3D%22M150%20348v152%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22url%28%23rail%29%22%3E%3Cpath%20stroke-width%3D%224%22%20d%3D%22M7%2097V24L24%207h252l17%2017v73M7%20397v79l17%2017h252l17-17v-79%22%2F%3E%3Cpath%20stroke-width%3D%221%22%20d%3D%22M15%2099V29l15-14h240l15%2014v70M15%20399v69l15%2016h240l15-16v-69%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23e1bf87%22%20opacity%3D%22.7%22%3E%3Cpath%20d%3D%22m7%20111%205%208-5%208-5-8zm286%200%205%208-5%208-5-8zM7%20371l5%208-5%208-5-8zm286%200%205%208-5%208-5-8z%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23a1b0a3%22%20opacity%3D%22.19%22%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%22286%22%20r%3D%2254%22%2F%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%22286%22%20r%3D%2245%22%2F%3E%3Cpath%20d%3D%22m150%20248%2011%2027%2027%2011-27%2011-11%2027-11-27-27-11%2027-11z%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23111e25%22%20stroke%3D%22%23697f7b%22%20stroke-width%3D%221%22%3E%3Cpath%20d%3D%22m108%20480%2014-11h56l14%2011-9%2013h-66z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-size:100% 100%; }
 </style>
 </head>
 <body class="theme-base motion">
@@ -2157,7 +2160,9 @@ details.card summary::-webkit-details-marker { display: none; }
     if (type === 'boss') { bossArt(g, world, x, y, w, h, t, breathe, blink); }
     else if (type === 'slime' || type === 'imp') {
       var col = FOE_COL[type];
-      g.fillStyle = col;
+      var enamel=g.createLinearGradient(cx-s*.22,y+h*.18,cx+s*.3,y+h*.9);
+      enamel.addColorStop(0,shade(col,.26));enamel.addColorStop(.47,col);enamel.addColorStop(1,shade(col,-.28));
+      g.fillStyle = enamel;
       g.beginPath(); g.moveTo(x + s * 0.12, y + h * 0.86);
       g.quadraticCurveTo(x + s * 0.1, y + h * (0.22 + (1 - breathe) * 2), cx, y + h * 0.18 / breathe);
       g.quadraticCurveTo(x + w - s * 0.1, y + h * 0.22, x + w - s * 0.12, y + h * 0.86); g.closePath(); g.fill();
@@ -2167,6 +2172,8 @@ details.card summary::-webkit-details-marker { display: none; }
         g.beginPath(); g.moveTo(cx - s * 0.26, y + h * 0.3); g.lineTo(cx - s * 0.18, y + h * 0.08); g.lineTo(cx - s * 0.1, y + h * 0.26); g.fill();
         g.beginPath(); g.moveTo(cx + s * 0.26, y + h * 0.3); g.lineTo(cx + s * 0.18, y + h * 0.08); g.lineTo(cx + s * 0.1, y + h * 0.26); g.fill();
       }
+      g.strokeStyle=shade(col,-.3);g.lineWidth=Math.max(.7,s*.025);g.stroke();
+      g.fillStyle=shade(col,-.14);g.beginPath();g.ellipse(cx,y+h*.8,s*.25,s*.045,0,0,Math.PI*2);g.fill();
       eyes(g, cx, y + h * 0.55, s, blink);
     } else if (type === 'bat') {
       var flap = Math.sin((t || 0) * 6 + x) * s * 0.06;
@@ -2191,6 +2198,8 @@ details.card summary::-webkit-details-marker { display: none; }
       eyes(g, cx, cy + s * 0.04, s * 0.8, blink);
     } else if (type === 'crate') {
       g.fillStyle = FOE_COL.crate; rr(g, x + s * 0.14, y + s * 0.2, w - s * 0.28, h - s * 0.32, 4); g.fill();
+      g.strokeStyle='#754926';g.lineWidth=Math.max(.7,s*.028);g.beginPath();
+      g.moveTo(x+s*.23,y+h*.27);g.lineTo(x+w-s*.23,y+h*.69);g.moveTo(x+w-s*.23,y+h*.27);g.lineTo(x+s*.23,y+h*.69);g.stroke();
       g.fillStyle = '#f2c94c'; g.fillRect(x + s * 0.14, cy - s * 0.04, w - s * 0.28, s * 0.1);
       g.fillStyle = '#8a5a2b'; g.fillRect(cx - s * 0.05, cy - s * 0.08, s * 0.1, s * 0.16);
     } else if (type === 'ball') {
@@ -2346,6 +2355,11 @@ details.card summary::-webkit-details-marker { display: none; }
     }
     g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x + r, y + 0.7, Math.max(0, w - r * 2), Math.min(1.6, h * 0.08));
     g.fillStyle = 'rgba(10,22,34,0.21)'; g.fillRect(x + 1, y + h - edge - 1, Math.max(0, w - 2), 1);
+    if (w >= 12 && h >= 10) {
+      // A split chamfer makes the face read like an enamel arcade key, not a flat badge.
+      g.fillStyle='rgba(255,246,215,.23)';g.beginPath();g.moveTo(x+2,y+2);g.lineTo(x+w-2,y+2);g.lineTo(x+w-5,y+5);g.lineTo(x+5,y+5);g.closePath();g.fill();
+      g.fillStyle='rgba(2,16,26,.25)';g.beginPath();g.moveTo(x+w-2,y+3);g.lineTo(x+w-2,y+h-edge-2);g.lineTo(x+w-5,y+h-edge-5);g.lineTo(x+w-5,y+6);g.closePath();g.fill();
+    }
     if (!compact) { g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 0.7; A.rr(g, x + 0.6, y + 0.6, w - 1.2, h - edge - 1.2, r); g.stroke(); }
     g.restore();
   }
@@ -2361,6 +2375,11 @@ details.card summary::-webkit-details-marker { display: none; }
   A.foe = function (g, type, x, y, w, h, t, fx, world) {
     var col = type === 'boss' ? '#566b79' : type === 'crate' ? '#8c633b' : '#344b56';
     tile(g, x + 1, y + 1, w - 2, h - 2, col, false);
+    // Creature-specific engraved corner fittings are shape cues; they do not replace HP colour.
+    g.save();g.strokeStyle=type==='crate'?'#f1cd8b':'#c4dbda80';g.lineWidth=Math.max(.7,Math.min(1.2,w*.035));
+    var rim=Math.min(w,h)*.14;
+    g.beginPath();g.moveTo(x+rim,y+h-rim*2);g.lineTo(x+rim,y+h-rim);g.lineTo(x+rim*2,y+h-rim);
+    g.moveTo(x+w-rim*2,y+rim);g.lineTo(x+w-rim,y+rim);g.lineTo(x+w-rim,y+rim*2);g.stroke();g.restore();
     foe(g, type, x + w * 0.04, y + h * 0.03, w * 0.92, h * 0.92, t, fx, world);
   };
   A.ball = function (g, type, x, y, r, tier, count) {

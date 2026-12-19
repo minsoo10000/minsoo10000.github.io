@@ -141,6 +141,18 @@
   function upper(g, reg, p, h, night, r) {
     var grad=g.createLinearGradient(0,0,0,Math.max(1,h));grad.addColorStop(0,p[6]);grad.addColorStop(1,p[0]);
     g.fillStyle=grad;g.fillRect(0,0,360,h+1);
+    // A distant, authored skyline fills tall phone sky with landscape, rather than empty gradient.
+    // Its low-contrast silhouette fades back to the exact battle-strip seam colour.
+    if(h>100) {
+      var ridge=g.createLinearGradient(0,h*.36,0,h);
+      ridge.addColorStop(0,night?'rgba(89,108,137,.32)':'rgba(89,134,125,.29)');
+      ridge.addColorStop(1,p[0]);
+      path(g,[0,h*.79,35,h*.72,76,h*.45,104,h*.62,151,h*.54,188,h*.77,227,h*.63,274,h*.38,311,h*.58,360,h*.73,360,h+1,0,h+1],ridge);
+      var nearer=g.createLinearGradient(0,h*.7,0,h);
+      nearer.addColorStop(0,night?'rgba(53,81,98,.30)':'rgba(59,109,102,.27)');
+      nearer.addColorStop(1,p[0]);
+      path(g,[0,h*.94,51,h*.87,94,h*.79,138,h*.85,183,h*.94,236,h*.87,293,h*.75,333,h*.83,360,h*.88,360,h+1,0,h+1],nearer);
+    }
     if(night) {
       for(var i=0;i<64;i++)oval(g,r()*360,3+r()*Math.max(1,h-8),.3+r()*.7,.55,'rgba(255,238,199,.42)');
       if(h>105){
@@ -185,6 +197,17 @@
       oval(g,lx+3,ly+2,9,2.4,'rgba(6,10,23,.29)');
       path(g,[lx-7,ly,lx-4,ly-4,lx+4,ly-5,lx+9,ly-1,lx+5,ly+2,lx-5,ly+2],p[6]);
       line(g,[lx-4,ly-3,lx+3,ly-4,lx+7,ly-1],'rgba(255,229,188,.22)',.7);
+    }
+    // Hand-built waystation at the left edge: its roofline frames, never covers, the fight lane.
+    if(reg.deco==='trees'||reg.deco==='mire'||reg.id==='path') {
+      path(g,[0,155,4,124,18,116,31,123,35,155],p[6]);
+      path(g,[2,125,18,105,37,125],p[3]);
+      path(g,[7,123,18,110,28,123],p[4]);
+      line(g,[18,109,18,152],'rgba(252,219,161,.38)',1.1);
+      path(g,[7,136,14,134,14,151,6,151],p[5]);
+      oval(g,27,149,7,2,'rgba(6,10,23,.32)');
+      path(g,[23,145,24,138,30,138,32,145],p[3]);
+      line(g,[23,139,30,139],'rgba(252,219,161,.58)',.8);
     }
     verge(g,reg,p,r);
     var shade=g.createLinearGradient(0,183,0,210);shade.addColorStop(0,'rgba(17,21,45,0)');shade.addColorStop(1,'rgba(17,21,45,.31)');

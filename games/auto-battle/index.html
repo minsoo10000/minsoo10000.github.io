@@ -2582,6 +2582,15 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
       g.fillStyle = road; g.fill(); g.restore();
     }
     g.restore();
+    // A broken, shallow terrace is part of the floor painting, not a wall or collision ring.
+    g.save();g.translate(FX,FY+3);g.scale(1,.77);
+    for(var terrace=0;terrace<8;terrace++) {
+      var ta=terrace*TAU/8+.10, tb=ta+.49, rad=114;
+      g.strokeStyle='rgba(2,7,12,.29)';g.lineWidth=10;g.beginPath();g.arc(3,5,rad,ta,tb);g.stroke();
+      g.strokeStyle=p.rock;g.lineWidth=7;g.beginPath();g.arc(0,0,rad,ta,tb);g.stroke();
+      g.strokeStyle='rgba(197,177,133,.31)';g.lineWidth=1.1;g.beginPath();g.arc(0,-1,rad-3,ta,tb);g.stroke();
+    }
+    g.restore();
     // Old flagstones and fire-scorched ground make a coherent inhabited clearing.
     // This layer is cached: fixed decoration never reads or advances gameplay RNG.
     g.strokeStyle = 'rgba(164,142,110,.16)'; g.lineWidth = 2;
@@ -2590,7 +2599,7 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
       g.save(); g.translate(x, y); g.rotate(a);
       g.fillStyle = 'rgba(7,13,17,.35)'; polygon(g, 2, 3, [-10,-7,9,-9,13,5,-7,8]);
       g.fillStyle = i % 3 ? p.rock : p.tree2; polygon(g, 0, 0, [-10,-7,9,-9,13,5,-7,8]);
-      g.strokeStyle = 'rgba(213,194,153,.26)'; g.lineWidth = .8; g.beginPath(); g.moveTo(-9,-6); g.lineTo(8,-8); g.lineTo(12,4); g.stroke();
+      g.strokeStyle = 'rgba(213,194,153,.40)'; g.lineWidth = .8; g.beginPath(); g.moveTo(-9,-6); g.lineTo(8,-8); g.lineTo(12,4); g.stroke();
       g.restore();
     }
     g.save(); g.translate(FX, FY + 8); g.scale(1,.65);
@@ -2601,6 +2610,17 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
     var m = g.createRadialGradient(0, 0, 0, 0, 0, 184);
     m.addColorStop(0, p.acc + '24'); m.addColorStop(1, p.acc + '00');
     g.fillStyle = m; g.fillRect(-184, -184, 368, 368); g.restore();
+    // Cached boundary ruins give the clearing a built silhouette; the combat center stays untouched.
+    for(var pillar=0;pillar<6;pillar++) {
+      var pa=-Math.PI*.9+pillar*Math.PI*.36, pr=216, px=FX+Math.cos(pa)*pr, py=FY+Math.sin(pa)*pr*1.23;
+      var ph=18+(pillar%3)*9;
+      g.fillStyle='rgba(2,6,13,.35)';ell(g,px+7,py+3,18,5);
+      g.fillStyle=p.tree;polygon(g,px,py,[-9,0,-8,-ph,2,-ph-6,9,-ph+1,10,0]);
+      g.fillStyle=p.rock;polygon(g,px,py,[-8,-ph,2,-ph-6,4,-5,-5,0]);
+      g.strokeStyle=p.acc+'66';g.lineWidth=1;
+      g.beginPath();g.moveTo(px-3,py-ph+6);g.lineTo(px-1,py-ph+12);g.lineTo(px+1,py-ph+5);g.stroke();
+      g.strokeStyle='rgba(239,197,142,.25)';g.beginPath();g.moveTo(px-7,py-ph);g.lineTo(px+2,py-ph-5);g.stroke();
+    }
     // Scattered pine needles, fallen twigs and slate catch the light selectively.
     for (i = 0; i < 550; i++) {
       x = X0 + r() * EW; y = Y0 + r() * EH;
@@ -3038,7 +3058,7 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
     for (var s = 0; s < 9; s++) {
       var a = s / 9 * TAU, px = Math.cos(a) * (22 + 5 * g), py = Math.sin(a) * (8 + 2 * g);
       var sz = 3 + s % 3 + g;
-      ctx.fillStyle = s % 2 ? '#77625b' : '#54494c'; polygon(ctx, px, py, [-sz,-.3, -sz*.63,-sz*.72, sz*.26,-sz*.63, sz,-.4, sz*.61,sz*.59, -sz*.38,sz*.64]);
+      ctx.fillStyle = s % 2 ? '#9a8070' : '#6f6268'; polygon(ctx, px, py, [-sz,-.3, -sz*.63,-sz*.72, sz*.26,-sz*.63, sz,-.4, sz*.61,sz*.59, -sz*.38,sz*.64]);
       ctx.strokeStyle = 'rgba(255,191,126,.48)'; ctx.lineWidth = .85; ctx.beginPath(); ctx.moveTo(px - sz*.63, py - sz*.72); ctx.lineTo(px + sz*.26, py - sz*.63); ctx.stroke();
     }
     ctx.lineCap = 'round';
@@ -3046,6 +3066,13 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
     ctx.beginPath(); ctx.moveTo(-15 - 3 * g, 4); ctx.lineTo(15 + 3 * g, -4); ctx.moveTo(-15 - 3 * g, -4); ctx.lineTo(15 + 3 * g, 4); ctx.stroke();
     ctx.strokeStyle = '#a45935'; ctx.lineWidth = 1.7;
     ctx.beginPath(); ctx.moveTo(-13 - 3 * g, 2); ctx.lineTo(10 + 3 * g, -4); ctx.moveTo(-12 - 3 * g, -5); ctx.lineTo(13 + 3 * g, 1); ctx.stroke();
+    // A small forged lantern cradle identifies the protagonist even when its flame dims.
+    ctx.strokeStyle='#2a2027';ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(-21-3*g,2);ctx.lineTo(-23-3*g,-17-3*g);ctx.lineTo(-15-3*g,-25-3*g);
+    ctx.moveTo(21+3*g,2);ctx.lineTo(23+3*g,-17-3*g);ctx.lineTo(15+3*g,-25-3*g);ctx.stroke();
+    ctx.strokeStyle='#bd8254';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(-20-3*g,0);ctx.lineTo(-22-3*g,-15-3*g);
+    ctx.moveTo(20+3*g,0);ctx.lineTo(22+3*g,-15-3*g);ctx.stroke();
     ctx.restore();
     var h = (35 + 4 * Math.sin(t * 6.2)) * k, w = (15 + 6 * g) * (.72 + .41 * f), lean = Math.sin(t * 3.1) * w * .23;
     ctx.save(); ctx.translate(x, y);

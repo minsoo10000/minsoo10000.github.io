@@ -72,6 +72,11 @@
     }
     g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x + r, y + 0.7, Math.max(0, w - r * 2), Math.min(1.6, h * 0.08));
     g.fillStyle = 'rgba(10,22,34,0.21)'; g.fillRect(x + 1, y + h - edge - 1, Math.max(0, w - 2), 1);
+    if (w >= 12 && h >= 10) {
+      // A split chamfer makes the face read like an enamel arcade key, not a flat badge.
+      g.fillStyle='rgba(255,246,215,.23)';g.beginPath();g.moveTo(x+2,y+2);g.lineTo(x+w-2,y+2);g.lineTo(x+w-5,y+5);g.lineTo(x+5,y+5);g.closePath();g.fill();
+      g.fillStyle='rgba(2,16,26,.25)';g.beginPath();g.moveTo(x+w-2,y+3);g.lineTo(x+w-2,y+h-edge-2);g.lineTo(x+w-5,y+h-edge-5);g.lineTo(x+w-5,y+6);g.closePath();g.fill();
+    }
     if (!compact) { g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 0.7; A.rr(g, x + 0.6, y + 0.6, w - 1.2, h - edge - 1.2, r); g.stroke(); }
     g.restore();
   }
@@ -87,6 +92,11 @@
   A.foe = function (g, type, x, y, w, h, t, fx, world) {
     var col = type === 'boss' ? '#566b79' : type === 'crate' ? '#8c633b' : '#344b56';
     tile(g, x + 1, y + 1, w - 2, h - 2, col, false);
+    // Creature-specific engraved corner fittings are shape cues; they do not replace HP colour.
+    g.save();g.strokeStyle=type==='crate'?'#f1cd8b':'#c4dbda80';g.lineWidth=Math.max(.7,Math.min(1.2,w*.035));
+    var rim=Math.min(w,h)*.14;
+    g.beginPath();g.moveTo(x+rim,y+h-rim*2);g.lineTo(x+rim,y+h-rim);g.lineTo(x+rim*2,y+h-rim);
+    g.moveTo(x+w-rim*2,y+rim);g.lineTo(x+w-rim,y+rim);g.lineTo(x+w-rim,y+rim*2);g.stroke();g.restore();
     foe(g, type, x + w * 0.04, y + h * 0.03, w * 0.92, h * 0.92, t, fx, world);
   };
   A.ball = function (g, type, x, y, r, tier, count) {

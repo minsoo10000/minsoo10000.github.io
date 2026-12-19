@@ -60,7 +60,7 @@
   // ---------------------------------------------------------------- characters
   var TIERC = ['#9aa0a6', '#5fae5a', '#4b8bd6', '#a35fd0', '#e09a2b', '#ff6f98', '#7fe3ff'];
   function drawHero(g, h, x, y, a, s, pose) {
-    var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1], sz = s * (H0.size || 1), fit = h.fit ? FIT[h.fit] : null, walk = pose && pose.walk != null && !reduce ? pose.walk : null;
+    var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1], sz = s * (H0.size || 1) * 1.12, fit = h.fit ? FIT[h.fit] : null, walk = pose && pose.walk != null && !reduce ? pose.walk : null;
     if (fit) cloth = fit.c;
     g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(sz, sz);
     if (pose && pose.lean) g.rotate(pose.lean);
@@ -82,6 +82,7 @@
     if (look >= 1) { roundRect(g, -9, -27, 18, 5, 2.5, SCARF[Math.floor(lv / 5) % SCARF.length]); g.fillRect(-9, -24, 4, 8); }
     if (look >= 2) star(g, 4, -18, 3, '#ffe08a');
     if (fit) { g.fillStyle = fit.trim; g.fillRect(-9, -9, 18, 2); g.fillRect(-1, -26, 2, 17); if (!reduce) { var tw = 0.5 + 0.5 * Math.sin(clock * 3 + x * 0.1); g.globalAlpha = a * tw; star(g, -6, -21, 1.8, fit.trim); star(g, 6, -12, 1.4, fit.trim); g.globalAlpha = a; } }
+    tailoredRole(g, h.role || H0.role, cloth);
     // weapon behind/in front by role; mid-strike it swings
     if (pose && pose.swing) { g.save(); g.translate(6, -18); g.rotate(pose.swing); g.translate(-6, 18); weapon(g, h.role, cloth); g.restore(); } else weapon(g, h.role, cloth);
     // Warm cut-paper seams and small role accents, without enlarging the sprite.
@@ -114,6 +115,31 @@
         g.globalAlpha = a * (0.35 + 0.65 * tw); glint(g, SP[si][0], SP[si][1], r0, si % 2 ? '#bff4ff' : '#fff2a8');
       }
       g.globalAlpha = a;
+    }
+    g.restore();
+  }
+  // A compact costume silhouette per vocation. Only appearance: no hero, equipment or attack state changes.
+  function tailoredRole(g, role, cloth) {
+    g.save(); g.lineJoin = 'round'; g.lineWidth = .8;
+    var dark = shade(cloth, -.45), light = shade(cloth, .28);
+    if (role === 'tank' || role === 'warrior') {
+      roundRect(g,-11,-27,7,7,2,'#b7b5a6'); roundRect(g,4,-27,7,7,2,'#d9d2b8');
+      g.fillStyle=dark; g.beginPath();g.moveTo(-7,-23);g.lineTo(7,-23);g.lineTo(5,-10);g.lineTo(0,-7);g.lineTo(-5,-10);g.fill();
+      g.strokeStyle='#e9d5a3';g.beginPath();g.moveTo(-5,-22);g.lineTo(0,-19);g.lineTo(5,-22);g.moveTo(0,-19);g.lineTo(0,-10);g.stroke();
+    } else if(role === 'ranger') {
+      g.fillStyle=dark;g.beginPath();g.moveTo(-8,-26);g.lineTo(2,-25);g.lineTo(9,-7);g.lineTo(-12,-5);g.lineTo(-8,-15);g.fill();
+      g.strokeStyle='#dbc392';g.beginPath();g.moveTo(-7,-24);g.lineTo(5,-10);g.stroke();
+      roundRect(g,-12,-24,4,13,1.2,'#674532');
+      g.strokeStyle='#dfd0a4';for(var q=0;q<3;q++){g.beginPath();g.moveTo(-12+q*1.7,-24);g.lineTo(-12+q*1.7,-30-q%2*2);g.stroke();}
+    } else if(role === 'mage' || role === 'healer') {
+      g.fillStyle=dark;g.beginPath();g.moveTo(-7,-25);g.lineTo(7,-25);g.lineTo(12,-6);g.lineTo(-12,-6);g.fill();
+      g.fillStyle=light;g.beginPath();g.moveTo(-5,-25);g.lineTo(0,-14);g.lineTo(5,-25);g.lineTo(2,-7);g.lineTo(-2,-7);g.fill();
+      star(g,0,-17,role==='mage'?3.2:2.4,role==='mage'?'#e6c8ff':'#e8ffd5');
+      g.strokeStyle='#e7d4a1';g.beginPath();g.moveTo(-9,-7);g.lineTo(9,-7);g.stroke();
+    } else {
+      roundRect(g,-10,-23,5,12,2,dark);roundRect(g,5,-23,5,12,2,light);
+      g.strokeStyle='#edc47b';g.beginPath();g.moveTo(-6,-22);g.lineTo(6,-11);g.stroke();
+      roundRect(g,-5,-11,10,3,1,'#63412f');
     }
     g.restore();
   }

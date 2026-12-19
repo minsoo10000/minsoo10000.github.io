@@ -103,9 +103,9 @@
   // A separate local art RNG never touches battle/summon RNG or board geometry.
   function terraces(g, map, geo, T) {
     var paint = rng(720031 + Number(map || 0) * 113), palettes = [
-      ['#355e45','#678565','#293e32','#9aa77a'], ['#33505d','#63828b','#213640','#9ab3af'],
-      ['#4d6141','#8d9464','#303e2c','#bdba84'], ['#4e5068','#89819a','#303147','#b4a2b4'],
-      ['#365b53','#6f9480','#253e3b','#adc0a2']
+      ['#8b9e80','#d6d0a8','#476457','#f4e7bb'], ['#7b9da0','#ceddd2','#365864','#e3e4c0'],
+      ['#a4a47b','#e6dbab','#626b49','#f2e7b7'], ['#9691aa','#e0d1d6','#545371','#eee4d3'],
+      ['#80a194','#cfe2c5','#3f655f','#ebedd0']
     ], col = palettes[Math.abs(LG.stageIndex(map)) % palettes.length] || palettes[0];
     for (var y=0;y<LG.ROWS;y++) for(var x=0;x<LG.COLS;x++) {
       if (!LG.isBuildable(map,x,y)) continue;
@@ -125,6 +125,9 @@
         var px=l+T*(.12+paint()*.68),py=top+T*(.07+paint()*.55);
         oval(g,px,py,T*(.055+paint()*.075),T*.026,n%2?'#c3cda514':'#102f2526',paint()-.5);
       }
+      // The mineral faces carry shallow hand-cut corner inlays, not an animated grass grid.
+      line(g,[l+T*.10,top+T*.15,l+T*.15,top+T*.075,l+T*.29,top+T*.07], '#f5ead08a',T*.020);
+      line(g,[r-T*.10,bot-T*.20,r-T*.12,bot-T*.145,r-T*.26,bot-T*.145], '#344f485c',T*.017);
       // The buildable tile keeps an unobstructed center and four soft placement pebbles.
       [ [-.26,-.19],[.26,-.19],[-.26,.20],[.26,.20] ].forEach(function(q,i){
         oval(g,cx+q[0]*T,cy+q[1]*T,T*.025,T*.015,col[3],i*.6);
@@ -152,8 +155,8 @@
       }
       if(!thumb && LG.isBuildable(map,i,j)) {
         // Both center and corners locate accessible placement tiles, without a fluorescent tile grid.
-        oval(g,xx,yy+T*.12,T*.34,T*.21,'#0c1e1b58');
-        oval(g,xx,yy+T*.10,T*.27,T*.13,'#98b39813');
+        oval(g,xx,yy+T*.12,T*.32,T*.18,'#314f4148');
+        oval(g,xx,yy+T*.10,T*.27,T*.13,'#efedc52b');
         line(g,[xx-T*.20,yy-T*.11,xx-T*.23,yy-T*.04,xx-T*.16,yy-T*.06],'#b4c9953d',T*.022);
         line(g,[xx+T*.14,yy+T*.22,xx+T*.20,yy+T*.19,xx+T*.22,yy+T*.14],'#abc59038',T*.022);
       }
@@ -181,6 +184,9 @@
       }
     }
     if(!thumb) {
+      // The board is a fitted miniature tray. Edge paint never covers a tile center.
+      g.strokeStyle='#081d22';g.lineWidth=Math.max(1,T*.075);g.strokeRect(T*.025,T*.025,W-T*.05,H-T*.05);
+      g.strokeStyle='#c4c5a47a';g.lineWidth=Math.max(.6,T*.018);g.strokeRect(T*.065,T*.065,W-T*.13,H-T*.13);
       var vignette=g.createRadialGradient(W*.5,H*.48,W*.26,W*.5,H*.48,Math.hypot(W,H)*.59);
       vignette.addColorStop(0,'#09152200');vignette.addColorStop(.8,'#09152236');vignette.addColorStop(1,'#091522b6');
       g.fillStyle=vignette;g.fillRect(0,0,W,H);
@@ -274,6 +280,41 @@
       if(level>1) { poly(g,[-.035,.078,0,.045,.035,.078,0,.13],hi,edge,.014); }
     }
   }
+  // Porcelain footing and brass fittings are baked into the bounded sprite, not animated.
+  function ceramicFoot(g,type,level) {
+    var c=colors[type]||colors.spark;
+    oval(g,0,.205,.37,.105,'#061517a8');
+    poly(g,[-.28,.05,-.20,-.015,.20,-.015,.28,.05,.27,.19,.17,.24,-.18,.24,-.28,.17],'#283e42','#10252b',.018);
+    poly(g,[-.28,.05,-.20,-.015,.20,-.015,.28,.05,.16,.11,-.17,.11],'#e3dcc0','#3e5758',.018);
+    poly(g,[-.17,.11,.16,.11,.27,.05,.27,.19,.17,.24,-.18,.24],'#6b8d88');
+    line(g,[-.25,.055,-.16,.12,.16,.12,.25,.055],c[1],.022);
+    line(g,[-.16,.15,-.16,.20,.14,.20], '#dfd4a174',.015);
+    for(var i=0;i<=level;i++) oval(g,-.075+i*.075,.185,.017,.017,c[2]);
+  }
+  function ceramicDetails(g,type) {
+    var c=colors[type]||colors.spark;
+    // Paired rivets and a left edge reflection describe actual volume at phone scale.
+    oval(g,-.18,-.07,.024,.024,c[2]);oval(g,.18,-.07,.024,.024,c[0]);
+    if(type==='spark') {
+      poly(g,[-.27,-.36,-.17,-.48,0,-.64,.17,-.48,.27,-.36,.18,-.31,-.18,-.31],'#405d62','#10252b',.024);
+      line(g,[-.24,-.37,0,-.59,.24,-.37], '#d8dec6',.025);
+      line(g,[-.17,-.30,-.14,-.06], '#fff2c575',.025);
+    } else if(type==='hive') {
+      line(g,[-.22,-.36,-.08,-.50,.08,-.50,.22,-.36], '#fff3cf',.026);
+      oval(g,-.17,-.18,.024,.025,'#fff2cf');
+    } else if(type==='frost') {
+      poly(g,[-.10,-.37,0,-.50,.02,-.29,-.09,-.20],'#ffffff94');
+      poly(g,[-.27,-.14,-.37,-.25,-.30,-.48,-.21,-.34], '#81bdd2','#193c52',.018);
+      poly(g,[.24,-.13,.35,-.29,.30,-.47,.19,-.33], '#c8eef1','#193c52',.018);
+    } else if(type==='needle') {
+      for(var leaf=0;leaf<4;leaf++) {var la=leaf*TAU/4;g.save();g.translate(0,-.31);g.rotate(la);
+        poly(g,[-.06,-.11,-.12,-.29,0,-.41,.12,-.29,.06,-.11],'#91ae8d','#193c38',.016);
+        line(g,[0,-.15,0,-.35],'#e7e7be',.014);g.restore();}
+      oval(g,0,-.31,.075,.072,'#ffdd86');
+    } else if(type==='lens') {
+      line(g,[-.19,-.35,-.13,-.43,-.05,-.47], '#fff5c5',.027);
+    }
+  }
   function cachedBody(type, level, side, high) {
     var k=type+':'+level+':'+side+':'+high;
     if(bodyCache[k])return bodyCache[k];
@@ -283,7 +324,9 @@
       var hue=(colors[type]||colors.spark)[1];oval(g,0,.176,.35,.11,'#14191b');oval(g,0,.14,.30,.095,'#50473b');
       line(g,[-.24,.14,-.125,.09,.13,.09,.24,.14],hue,.025);
     }
+    ceramicFoot(g,type,level);
     ornament(g,type,level,side);
+    ceramicDetails(g,type);
     bodyCache[k]=cv;return cv;
   }
   function body(g,type,level,aim,x,y,s,base) {
