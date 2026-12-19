@@ -330,3 +330,11 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
 #play[inert] { pointer-events:none; }
 #pause > button { min-height:44px; flex-shrink:0; align-self:center; }
 #pause .nativeSettings, #pause .nativeHelp { align-self:center; flex-shrink:0; }
+
+/* On a full desktop the decorative forest extends sideways around the same fixed field.
+ * The renderer already paints this spare space; simulation bounds and pointer mapping stay unchanged. */
+@media (min-width: 1000px) and (min-height: 600px) {
+  #app:has(#play.on) { max-width:min(1180px,calc(100% - 48px)); border-inline:1px solid #294039; }
+  #play .hud { width:min(900px,100%); left:50%; right:auto; transform:translateX(-50%); }
+  #play .bottom { width:520px; max-width:100%; left:50%; right:auto; transform:translateX(-50%); }
+}

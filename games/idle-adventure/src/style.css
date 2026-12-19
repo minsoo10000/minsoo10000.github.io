@@ -526,3 +526,25 @@ body.calm .bub.call { animation: none; }
   .titleBox .langs { margin-top:2px; }
   .titleBox .go { margin-top:8px; padding:7px; }
 }
+
+/* Wide desktops use a landscape stage and a calm expedition command rail.
+ * Mobile and short landscape iframe layouts retain their original exact geometry. */
+@media (min-width: 1000px) and (min-height: 600px) {
+  #app { width:min(1180px, calc(100% - 64px)); margin-inline:auto; display:grid;
+    grid-template-columns:minmax(0,1fr) 280px; grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+    align-items:start; gap:12px 22px; padding-block:24px; }
+  #app > .stage { grid-column:1; grid-row:1 / 7; width:100%; max-width:none;
+    min-height:0; max-height:none; height:100%; padding:0; align-self:stretch; }
+  #app > .top, #app > .battleHud, #app > .need, #app > .nextGoal, #app > .main, #app > .dock {
+    grid-column:2; width:100% !important; max-width:none; margin:0; }
+  #app > .top { grid-row:1; padding:0; flex-wrap:wrap; }
+  #app > .battleHud { grid-row:2; }
+  #app > .need { grid-row:3; }
+  #app > .nextGoal { grid-row:4; }
+  #app > .main { grid-row:5; }
+  #app > .dock { grid-row:6; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:0; }
+  .dock button { min-height:70px; }
+  .stage #scene { border-radius:18px; border:1px solid rgba(200,217,175,.18); }
+  .dailyTag { left:12px; }
+  #autoChip { left:12px; }
+}

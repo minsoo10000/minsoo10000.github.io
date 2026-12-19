@@ -184,6 +184,22 @@
       }
     }
     if(!thumb) {
+      // Baked porcelain conservatory rails: narrow edge-only paint, not colliders.
+      g.save();
+      var rail=g.createLinearGradient(0,0,W,H);rail.addColorStop(0,'#ead6a0');rail.addColorStop(.48,'#44665c');rail.addColorStop(1,'#c4a76c');
+      g.strokeStyle='#071c20';g.lineWidth=T*.19;g.strokeRect(T*.025,T*.025,W-T*.05,H-T*.05);
+      g.strokeStyle=rail;g.lineWidth=T*.035;g.strokeRect(T*.065,T*.065,W-T*.13,H-T*.13);
+      for(var edge=0;edge<4;edge++) {
+        var ex=edge%2?W:0,ey=edge>1?H:0,dx=edge%2?-1:1,dy=edge>1?-1:1;
+        poly(g,[ex,ey,ex+dx*T*.40,ey,ex+dx*T*.25,ey+dy*T*.12,ex+dx*T*.12,ey+dy*T*.25,ex,ey+dy*T*.40],'#152c2c','#bea56c',T*.022);
+        oval(g,ex+dx*T*.12,ey+dy*T*.12,T*.045,T*.045,'#e9d79c');
+      }
+      // Small side-panel clasps align with the sculpted frame, never tile centres.
+      for(var clasp=1;clasp<5;clasp++) for(var side=0;side<2;side++) {
+        var sx=side?W-T*.055:T*.055,sy=H*clasp/5;
+        poly(g,[sx,sy-T*.11,sx+T*.04,sy,sx,sy+T*.11,sx-T*.04,sy],'#d0bf89');
+      }
+      g.restore();
       // The board is a fitted miniature tray. Edge paint never covers a tile center.
       g.strokeStyle='#081d22';g.lineWidth=Math.max(1,T*.075);g.strokeRect(T*.025,T*.025,W-T*.05,H-T*.05);
       g.strokeStyle='#c4c5a47a';g.lineWidth=Math.max(.6,T*.018);g.strokeRect(T*.065,T*.065,W-T*.13,H-T*.13);

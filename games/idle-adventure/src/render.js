@@ -17,13 +17,16 @@
     cx = cv.getContext('2d'); if (!cx) return;
     resize();
   }
+  // When desktop CSS enlarges the scenic stage, rasterise vectors at their displayed size.
+  // Mobile density is unchanged; all backing layers remain capped at 3x local resolution.
+  function sceneDensity() { return Math.min(3, (root.devicePixelRatio || 1) * (cssW >= 600 ? cssW / W : 1)); }
   function resize() {
     if (!cv || !cx) return;
-    var dpr = Math.min(3, root.devicePixelRatio || 1), w = +cv.clientWidth || 0, h = +cv.clientHeight || 0;
-    cssW = w; cssH = h;
+    var w = +cv.clientWidth || 0, h = +cv.clientHeight || 0;
+    cssW = w; cssH = h; var dpr = sceneDensity();
     var nh = w > 0 && h > 0 ? Math.round(W * h / w) : BH; nh = Math.max(BH, Math.min(500, nh));
     if (nh !== H) { H = nh; TOP = H - BH; for (var k in bg) if (k.indexOf(':top') > 0) delete bg[k]; }
-    cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
   }
   function setReduce(v) { reduce = !!v; }
 
@@ -42,7 +45,7 @@
 
   // Cached static art. The top band and battle strip share an exact seam colour.
   function scenery(reg, night, tall) {
-    var key = reg.id + (night ? ":n" : ":d") + (tall ? ":top" + TOP : ""), dpr = Math.min(3, root.devicePixelRatio || 1);
+    var key = reg.id + (night ? ":n" : ":d") + (tall ? ":top" + TOP : ""), dpr = sceneDensity();
     var h = tall ? TOP + 1 : BH, pixelW = Math.round(W * dpr), pixelH = Math.round(h * dpr);
     if (bg[key] && bg[key].width === pixelW && bg[key].height === pixelH) return bg[key];
     var c = root.document.createElement("canvas"), g = c.getContext("2d"); if (!g) return null;
@@ -82,6 +85,18 @@
     if (look >= 1) { roundRect(g, -9, -27, 18, 5, 2.5, SCARF[Math.floor(lv / 5) % SCARF.length]); g.fillRect(-9, -24, 4, 8); }
     if (look >= 2) star(g, 4, -18, 3, '#ffe08a');
     if (fit) { g.fillStyle = fit.trim; g.fillRect(-9, -9, 18, 2); g.fillRect(-1, -26, 2, 17); if (!reduce) { var tw = 0.5 + 0.5 * Math.sin(clock * 3 + x * 0.1); g.globalAlpha = a * tw; star(g, -6, -21, 1.8, fit.trim); star(g, 6, -12, 1.4, fit.trim); g.globalAlpha = a; } }
+    // Felt expedition cloaks and travelling equipment define each role in silhouette.
+    var vocation=h.role||H0.role;
+    if(vocation==='ranger'||vocation==='mage'||vocation==='healer'){
+      g.fillStyle=shade(cloth,-.48);g.beginPath();g.moveTo(-7,-29);g.quadraticCurveTo(-15,-25,-15,-18);
+      g.lineTo(-18,-4);g.quadraticCurveTo(-7,0,7,-7);g.lineTo(6,-23);g.closePath();g.fill();
+      g.strokeStyle=shade(cloth,.31);g.lineWidth=1.35;g.beginPath();g.moveTo(-8,-27);g.quadraticCurveTo(-13,-20,-15,-8);g.stroke();
+    } else if(vocation==='tank'||vocation==='warrior'){
+      g.fillStyle='#4e4544';g.beginPath();g.moveTo(-12,-24);g.lineTo(-16,-20);g.lineTo(-13,-7);g.lineTo(-8,-4);g.lineTo(-5,-20);g.closePath();g.fill();
+      roundRect(g,-14,-25,8,6,2,'#d1ae75');
+    } else {
+      roundRect(g,-15,-22,8,14,3,'#674338');roundRect(g,-15,-21,8,4,1,'#b58259');circle(g,-11,-16,1.4,'#e4b876');
+    }
     tailoredRole(g, h.role || H0.role, cloth);
     // weapon behind/in front by role; mid-strike it swings
     if (pose && pose.swing) { g.save(); g.translate(6, -18); g.rotate(pose.swing); g.translate(-6, 18); weapon(g, h.role, cloth); g.restore(); } else weapon(g, h.role, cloth);
@@ -190,7 +205,12 @@
     g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 13, 3.5, 0, 0, Math.PI * 2); g.fill();
     var sh = M.shape;
     if (sh === 'blob') { var sq = 1 + Math.sin(t * 3 + f.slot) * 0.04; g.fillStyle = c; g.beginPath(); g.ellipse(0, -10 * sq, 13 / sq, 10 * sq, 0, 0, Math.PI * 2); g.fill(); circle(g, -4, -15, 3, 'rgba(255,255,255,0.5)'); eyes(g, -3, -11, 4); }
-    else if (sh === 'shroom') { g.fillStyle = '#f3e6cf'; g.fillRect(-5, -14, 10, 14); g.fillStyle = c; g.beginPath(); g.ellipse(0, -16, 14, 9, 0, Math.PI, 2 * Math.PI); g.fill(); circle(g, -5, -20, 2.4, '#fff'); circle(g, 5, -19, 2, '#fff'); eyes(g, -2, -8, 3); }
+    else if (sh === 'shroom') {
+      g.fillStyle=flash?'#fff':'#f0d7ae';g.beginPath();g.moveTo(-6,-15);g.quadraticCurveTo(-2,-8,-9,0);g.lineTo(7,0);g.quadraticCurveTo(3,-8,6,-15);g.closePath();g.fill();
+      g.fillStyle=flash?'#fff':shade(mc,-.38);g.beginPath();g.moveTo(-16,-14);g.quadraticCurveTo(-8,-24,2,-25);g.quadraticCurveTo(12,-23,16,-15);g.quadraticCurveTo(7,-10,-16,-14);g.fill();
+      g.fillStyle=c;g.beginPath();g.moveTo(-14,-15);g.quadraticCurveTo(-6,-26,2,-25);g.quadraticCurveTo(11,-24,14,-17);g.quadraticCurveTo(5,-13,-14,-15);g.fill();
+      circle(g,-5,-19,2.6,'#fff2cb');circle(g,6,-20,2.2,'#fff2cb');eyes(g,-2,-8,3);
+    }
     else if (sh === 'flyer') { var fl = Math.sin(t * 9 + f.slot) * 5, yy = -30 + Math.sin(t * 2 + f.slot) * 3; g.fillStyle = shade(mc, -0.15); if (flash) g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-10, yy - 2, 10, 5 + fl * 0.3, -0.4, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(10, yy - 2, 10, 5 - fl * 0.3, 0.4, 0, Math.PI * 2); g.fill(); circle(g, 0, yy, 7, c); eyes(g, -2, yy - 1, 2.6); }
     else if (sh === 'biped') { g.fillStyle = shade(mc, -0.3); if (flash) g.fillStyle = '#fff'; g.fillRect(-6, -9, 4, 9); g.fillRect(2, -9, 4, 9); roundRect(g, -9, -26, 18, 19, 5, c); circle(g, 0, -33, 9.5, flash ? '#fff' : shade(mc, 0.25)); eyes(g, -3, -34, 3.2); g.fillStyle = '#8a7a6a'; g.save(); g.translate(-11, -18); g.rotate(0.6); g.fillRect(-1.5, -16, 3, 16); g.restore(); }
     else if (sh === 'beast') { g.fillStyle = c; g.beginPath(); g.ellipse(0, -11, 15, 9, 0, 0, Math.PI * 2); g.fill(); circle(g, -13, -16, 7.5, c); g.fillStyle = shade(mc, -0.25); if (flash) g.fillStyle = '#fff'; g.fillRect(-10, -4, 4, 5); g.fillRect(6, -4, 4, 5); g.beginPath(); g.moveTo(-17, -21); g.lineTo(-14, -29); g.lineTo(-11, -21); g.fill(); eyes(g, -15, -17, 2.4); }

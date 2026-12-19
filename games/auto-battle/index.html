@@ -341,6 +341,14 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
 #play[inert] { pointer-events:none; }
 #pause > button { min-height:44px; flex-shrink:0; align-self:center; }
 #pause .nativeSettings, #pause .nativeHelp { align-self:center; flex-shrink:0; }
+
+/* On a full desktop the decorative forest extends sideways around the same fixed field.
+ * The renderer already paints this spare space; simulation bounds and pointer mapping stay unchanged. */
+@media (min-width: 1000px) and (min-height: 600px) {
+  #app:has(#play.on) { max-width:min(1180px,calc(100% - 48px)); border-inline:1px solid #294039; }
+  #play .hud { width:min(900px,100%); left:50%; right:auto; transform:translateX(-50%); }
+  #play .bottom { width:520px; max-width:100%; left:50%; right:auto; transform:translateX(-50%); }
+}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -2566,6 +2574,22 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
     gr.addColorStop(0, p.g1); gr.addColorStop(0.52, p.g2); gr.addColorStop(1, '#080d16');
     g.fillStyle = gr; g.fillRect(X0, Y0, EW, EH);
     var r = rnd(stageN * 977 + 5), i, x, y, a, d;
+    // Composed dusk floor: a cool clearing, warm hearth, and long woodland shadows.
+    // All geometry is decorative and cached. The center remains free of opaque cover.
+    var dusk=g.createLinearGradient(X0,Y0,X0+EW,Y0+EH);
+    dusk.addColorStop(0,'rgba(90,133,149,.17)');dusk.addColorStop(.53,'rgba(23,47,55,0)');dusk.addColorStop(1,'rgba(7,17,24,.18)');
+    g.fillStyle=dusk;g.fillRect(X0,Y0,EW,EH);
+    g.save();g.translate(FX,FY);
+    for(var seam=0;seam<17;seam++) {
+      var sy=-245+seam*30, sw=90+Math.abs(sy)*.24;
+      g.strokeStyle=seam%3?'rgba(191,181,141,.055)':'rgba(202,188,151,.10)';g.lineWidth=.8;
+      g.beginPath();g.moveTo(-sw,sy);g.bezierCurveTo(-sw*.3,sy-8,sw*.4,sy+7,sw,sy-3);g.stroke();
+    }
+    // Broad directional tree shadows belong to terrain, not enemy attack warnings.
+    g.fillStyle='rgba(2,9,17,.12)';
+    polygon(g,-145,-210,[-18,-22,12,-30,92,115,76,129]);
+    polygon(g,143,-237,[-10,-20,18,-21,-37,153,-56,142]);
+    g.restore();
     // Worn paths make the clearing read as a place, not a uniform grid. They have no gameplay meaning.
     g.save(); g.translate(FX, FY);
     var lanes = [.57, 1.94, 3.66, 5.08], fadePath = 285;
@@ -2621,6 +2645,20 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
       g.beginPath();g.moveTo(px-3,py-ph+6);g.lineTo(px-1,py-ph+12);g.lineTo(px+1,py-ph+5);g.stroke();
       g.strokeStyle='rgba(239,197,142,.25)';g.beginPath();g.moveTo(px-7,py-ph);g.lineTo(px+2,py-ph-5);g.stroke();
     }
+    // Gnarled roots and broadleaf silhouettes frame the clearing at the viewport edges.
+    // They are background decoration under actors, never new obstacles or controls.
+    [false,true].forEach(function(right){
+      g.save();if(right){g.translate(ext.x1,0);g.scale(-1,1);}else g.translate(X0,0);
+      var edge=right?0:0;
+      g.fillStyle=p.tree;polygon(g,edge,Y0,[0,0,25,0,19,EH*.23,10,EH*.43,0,EH*.69]);
+      g.fillStyle=p.tree2;polygon(g,edge,Y0,[0,EH*.23,29,EH*.19,62,EH*.12,94,EH*.095,63,EH*.15,30,EH*.24,0,EH*.30]);
+      g.strokeStyle=p.rock+'66';g.lineWidth=1.1;g.beginPath();g.moveTo(5,Y0+EH*.48);g.lineTo(12,Y0+EH*.25);g.lineTo(20,Y0+8);g.stroke();
+      [[12,.08,31,17],[44,.07,32,16],[72,.045,27,13],[4,.32,23,30]].forEach(function(v){
+        g.fillStyle=p.tree;ell(g,v[0],Y0+EH*v[1],v[2],v[3]);
+        g.fillStyle=p.tree2;ell(g,v[0]+2,Y0+EH*v[1]-4,v[2]*.79,v[3]*.60);
+      });
+      g.restore();
+    });
     // Scattered pine needles, fallen twigs and slate catch the light selectively.
     for (i = 0; i < 550; i++) {
       x = X0 + r() * EW; y = Y0 + r() * EH;
@@ -3066,6 +3104,11 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
     ctx.beginPath(); ctx.moveTo(-15 - 3 * g, 4); ctx.lineTo(15 + 3 * g, -4); ctx.moveTo(-15 - 3 * g, -4); ctx.lineTo(15 + 3 * g, 4); ctx.stroke();
     ctx.strokeStyle = '#a45935'; ctx.lineWidth = 1.7;
     ctx.beginPath(); ctx.moveTo(-13 - 3 * g, 2); ctx.lineTo(10 + 3 * g, -4); ctx.moveTo(-12 - 3 * g, -5); ctx.lineTo(13 + 3 * g, 1); ctx.stroke();
+    // A crowned brazier reads as a solid hearth even when the flame is small.
+    ctx.fillStyle='#331e23';polygon(ctx,0,3,[-24,-3,-17,8,-9,11,9,11,17,8,24,-3,17,0,-17,0]);
+    ctx.fillStyle='#96604a';polygon(ctx,0,3,[-24,-3,-17,0,17,0,24,-3,17,4,-17,4]);
+    ctx.fillStyle='#e6a974';polygon(ctx,0,3,[-20,-2,-13,-1,13,-1,20,-2,13,1,-13,1]);
+    ctx.fillStyle='#d99055';polygon(ctx,0,7,[-3,0,0,-2,3,0,0,3]);
     // A small forged lantern cradle identifies the protagonist even when its flame dims.
     ctx.strokeStyle='#2a2027';ctx.lineWidth=3;ctx.beginPath();
     ctx.moveTo(-21-3*g,2);ctx.lineTo(-23-3*g,-17-3*g);ctx.lineTo(-15-3*g,-25-3*g);
@@ -3181,12 +3224,18 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
       eyes(r * 0.15, -r * 0.1, 2.4, '#1d2a1a');
     },
     bat: function (r, t) {
-      var f = Math.sin(t * 18);
-      ctx.fillStyle = '#4a3d66';
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-r * 1.6, -r * 0.4 - f * r * 0.6); ctx.lineTo(-r * 1.0, r * 0.3); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 1.6, -r * 0.4 - f * r * 0.6); ctx.lineTo(r * 1.0, r * 0.3); ctx.fill();
-      ctx.fillStyle = '#5e4f80'; circ(0, 0, r * 0.7); ctx.fill();
-      eyes(r * 0.15, -r * 0.2, 1.7, '#ffd0e0');
+      var lift = Math.sin(t * 18) * .48, tip = -.46 - lift;
+      for(var side=-1;side<=1;side+=2){
+        ctx.save();ctx.scale(side,1);
+        ctx.fillStyle='#8877a8';ctx.beginPath();ctx.moveTo(0,-r*.12);ctx.lineTo(r*1.64,r*tip);
+        ctx.quadraticCurveTo(r*1.24,r*(tip+.35),r*1.28,r*.27);ctx.quadraticCurveTo(r*.95,r*.08,r*.75,r*.48);
+        ctx.quadraticCurveTo(r*.45,r*.22,0,r*.29);ctx.closePath();ctx.fill();
+        ctx.strokeStyle='#d2acd6';ctx.lineWidth=Math.max(.85,r*.09);ctx.beginPath();ctx.moveTo(r*.26,-r*.16);
+        ctx.lineTo(r*1.64,r*tip);ctx.stroke();
+        ctx.strokeStyle='#564667';ctx.lineWidth=.85;ctx.beginPath();ctx.moveTo(r*1.29,r*(tip+.06));ctx.lineTo(r*.75,r*.48);ctx.stroke();ctx.restore();
+      }
+      ctx.fillStyle='#523951';polygon(ctx,0,0,[-r*.53,0,-r*.56,-r*.66,-r*.14,-r*.42,r*.18,-r*.43,r*.52,-r*.67,r*.58,0,r*.26,r*.49,-r*.32,r*.43]);
+      eyes(r*.08,-r*.13,1.7,'#ffdfad');
     },
     beetle: function (r, t) {
       ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.4;

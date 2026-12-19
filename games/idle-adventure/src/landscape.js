@@ -138,6 +138,28 @@
     g.bezierCurveTo(x+w*.51,y+fl*.5,x-w*.36,y+fl*.26,x-w,y+fl*.4);
     g.closePath();g.fill();
   }
+  // Fixed scenic silhouettes, painted once into the existing region cache.
+  // The open center is a view through the forest; branches never cross the HUD lane.
+  function forestFrame(g, p, h, night) {
+    var dark=night?'#172b3b':'#294c43', lit=night?'#385363':'#527363';
+    g.save();
+    [false,true].forEach(function(right){
+      g.save();if(right){g.translate(360,0);g.scale(-1,1);}
+      path(g,[0,0,27,0,22,h*.22,13,h*.47,7,h*.74,0,h*.91],dark);
+      path(g,[0,h*.26,20,h*.20,44,h*.13,78,h*.10,100,h*.02,75,h*.14,46,h*.18,20,h*.30],dark);
+      line(g,[7,h*.67,13,h*.38,21,h*.12],lit,1.8);
+      [[20,.13,37,15],[50,.09,34,13],[83,.025,30,13],[5,.36,24,22]].forEach(function(t){
+        oval(g,t[0],h*t[1],t[2],t[3],dark,-.18);
+        oval(g,t[0]-4,h*t[1]-4,t[2]*.78,t[3]*.65,lit,-.18);
+      });
+      // Separate distant trunks imply depth without animated particles or filters.
+      g.globalAlpha=.22;
+      path(g,[43,h*.34,47,h*.12,52,0,57,0,52,h*.18,51,h*.37],lit);
+      path(g,[78,h*.26,82,h*.08,86,0,89,0,86,h*.15,85,h*.28],lit);
+      g.restore();
+    });
+    g.restore();
+  }
   function upper(g, reg, p, h, night, r) {
     var grad=g.createLinearGradient(0,0,0,Math.max(1,h));grad.addColorStop(0,p[6]);grad.addColorStop(1,p[0]);
     g.fillStyle=grad;g.fillRect(0,0,360,h+1);
@@ -153,6 +175,7 @@
       nearer.addColorStop(1,p[0]);
       path(g,[0,h*.94,51,h*.87,94,h*.79,138,h*.85,183,h*.94,236,h*.87,293,h*.75,333,h*.83,360,h*.88,360,h+1,0,h+1],nearer);
     }
+    if(h>90&&(reg.deco==='trees'||reg.deco==='mire'))forestFrame(g,p,h,night);
     if(night) {
       for(var i=0;i<64;i++)oval(g,r()*360,3+r()*Math.max(1,h-8),.3+r()*.7,.55,'rgba(255,238,199,.42)');
       if(h>105){
@@ -208,6 +231,17 @@
       oval(g,27,149,7,2,'rgba(6,10,23,.32)');
       path(g,[23,145,24,138,30,138,32,145],p[3]);
       line(g,[23,139,30,139],'rgba(252,219,161,.58)',.8);
+    }
+    // Root and fern banks anchor the small companions to a hand-built woodland stage.
+    if(reg.deco==='trees'||reg.deco==='mire') {
+      [false,true].forEach(function(right){g.save();if(right){g.translate(360,0);g.scale(-1,1);}
+        path(g,[0,210,0,142,8,147,12,168,25,179,40,182,20,185,10,181,15,199,32,210],p[6]);
+        line(g,[1,149,6,174,17,182,32,184],'rgba(233,215,156,.32)',1);
+        for(var fern=0;fern<4;fern++) {
+          var bx=5+fern*7,by=207-fern*2;
+          line(g,[bx,by,bx-3,by-17],p[4],1.1);
+          for(var leaf=0;leaf<4;leaf++){var fy=by-3-leaf*3;path(g,[bx-2,fy,bx-11+leaf,fy-4,bx-3,fy-3],p[5]);path(g,[bx-2,fy,bx+5-leaf,fy-5,bx-3,fy-3],p[4]);}
+        }g.restore();});
     }
     verge(g,reg,p,r);
     var shade=g.createLinearGradient(0,183,0,210);shade.addColorStop(0,'rgba(17,21,45,0)');shade.addColorStop(1,'rgba(17,21,45,.31)');

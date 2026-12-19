@@ -84,6 +84,22 @@ test('fractional DPR rounds both static layers before comparing their real backi
     }
   } finally { win.devicePixelRatio=oldDpr; doc.createElement=create; IAR.init(canvas()); }
 });
+test('wide desktop stage rasterises crisply at bounded density and reuses still layers', () => {
+  const create = doc.createElement, oldDpr = win.devicePixelRatio;
+  const cv = canvas(), d = IAS.migrate(null); let made = 0;
+  doc.createElement = t => { if (t === 'canvas') made++; return create(t); };
+  try {
+    cv.clientWidth=878; cv.clientHeight=672; win.devicePixelRatio=1; IAR.init(cv);
+    if (cv.width < 878 || cv.width > 1080) throw Error('desktop vector backing is undersized or unbounded');
+    const G=IA.session(d), pre=made; IAR.frame(G,0); const painted=made;
+    if (painted-pre !== 2) throw Error('expected exactly two desktop still layers');
+    for(let i=0;i<60;i++) IAR.frame(G,.014);
+    if(made!==painted)throw Error('desktop scene allocated a cache per frame');
+    win.devicePixelRatio=3; IAR.resize();
+    if(cv.width!==1080)throw Error('desktop backing must cap at 3x local width');
+  } finally { win.devicePixelRatio=oldDpr; doc.createElement=create; IAR.init(canvas()); }
+});
+
 test('combat float groups use real sums, safe lanes, separate meanings and short real-time dwell', () => {
   const d = IAS.migrate(null), mage = HEROES.find(h=>h.role==='mage').id;
   d.heroes[mage] = { lv: 1, st: 1, g: { w: null, a: null, c: null } }; d.party.push(mage);

@@ -782,3 +782,18 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
 @media(max-height:700px) { .runPreview { padding:7px 11px; gap:9px; } .runEmblem { width:31px;height:35px; } .runEmblem svg { width:26px;height:26px; } }
 @media(max-height:500px) { #pauseOv .dialog { gap:7px; padding:13px 18px; } #pauseOv .toggle { min-height:36px; } #pauseOv .edition,.desktopKeys { display:none; } }
 @media(prefers-reduced-transparency:reduce) { #pauseOv { backdrop-filter:none; background:#10232b; } }
+
+/* Action labels remain whole in the narrow desktop sidebar and 320px phones. */
+#mainPanel .act3 { flex-wrap:wrap; }
+#mainPanel .act3 #bKup { flex:1 0 74px; padding-inline:5px; white-space:nowrap; word-break:normal; overflow-wrap:normal; }
+#mainPanel .act3 #bKup b { font-size:13px; white-space:nowrap; }
+#mainPanel .act3 #bSummon { min-width:82px; }
+#mainPanel .act3 #callBtn { flex:1 0 94px; white-space:nowrap; padding-inline:5px; }
+
+@media(max-width:350px) {
+ #mainPanel .act3 #bSummon { min-width:62px; }
+ #mainPanel .act3 #bSummon b { font-size:12px; white-space:nowrap; }
+ #mainPanel .act3 #bSummon10 { flex-basis:42px; }
+ #mainPanel .act3 #bKup { flex:1 0 64px; padding-inline:2px; }
+ #mainPanel .act3 #callBtn { flex:1 0 82px; padding-inline:2px; font-size:12px; }
+}
