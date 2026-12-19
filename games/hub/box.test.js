@@ -25,6 +25,7 @@ const gameKeys = [].concat(...GAMES.map(g => g.keys || []));
 const KNOWN_SAVE_KEYS = [
   'lantern-garden:v1', 'lantern-garden:v1:run',                 // 등불 정원: records, run in progress
   'diceDungeon.v1', 'diceDungeon.run', 'diceDungeon.map',       // 주사위 던전: records, dungeon run, adventure map run
+  'idle-adventure:v2',
   'idle-adventure:v1',                                          // 모닥불 원정대
   'ember-keeper:v1',                                            // 내가 모닥불 (옛 이름 모닥불 지킴이)
   'bounce-brigade:v1'                                           // 통통 원정대
@@ -102,6 +103,18 @@ test('stamps: milestones from each game come out as expected', () => {
   });
   const got = hubStamps.earned(r).sort();
   assert.deepStrictEqual(got, ['bb1', 'box1', 'box2', 'dd1', 'dd2', 'ek1', 'ek2', 'ia1', 'ia2', 'lg1', 'lg2', 'lg4', 'lg6'].sort());
+});
+test('Campfire uses the canonical save for records and stamps, without counting two games', () => {
+  const current = 'idle-adventure:v2', legacy = 'idle-adventure:v1';
+  const registration = GAMES.find(g => g.id === 'company');
+  const saves = require('../idle-adventure/src/save.js');
+  assert.deepStrictEqual(registration.restoreSave, { key:saves.KEY, legacy:saves.LEGACY_KEY, lock:saves.LOCK });
+  const r = store({ [legacy]: { best: 115, returns: 1 }, [current]: { best: 40, returns: 0 } });
+  assert.strictEqual(registration.bestEn(r), 'Best: stage 40');
+  assert.deepStrictEqual(hubStamps.earned(r), ['ia1']);
+  assert.strictEqual(registration.bestEn(store({ [legacy]: { best: 115 } })), 'Best: stage 115');
+  const two = store({ [current]: { best: 40 }, [legacy]: { best: 115 }, 'diceDungeon.v1': { wins: 1 } });
+  assert(!hubStamps.earned(two).includes('box1'), 'old and new Campfire keys count as one game');
 });
 test('stamps: backup and four seasons stamps', () => {
   assert.deepStrictEqual(hubStamps.earned(store({ 'games-box:backup': Date.now() })), ['box3']);

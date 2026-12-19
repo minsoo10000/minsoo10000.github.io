@@ -414,6 +414,19 @@ body.calm .bub.call { animation: none; }
 .bagGroup h3 .small { margin-inline-start: auto; white-space: normal; text-align: end; }
 .bagPages { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-top: 7px; }
 .bagPages button { min-height: 44px; }
+
+/* Choice forge stays readable on small touch screens. */
+.skillMaterials,.skillChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.skillMaterials .pk,.skillChoice{min-width:0;white-space:normal;overflow-wrap:anywhere;min-height:48px}.skillChoices>h3,.skillChoices>p,.skillChoices>.ghost{grid-column:1/-1}.skillChoice{align-items:flex-start;text-align:left;padding:12px}.skillChoice b{font-size:1rem}.skillChoice span{line-height:1.5}.skillMaterials .pk:disabled{opacity:.5}.skillChoices .skillChoice:focus-visible{outline:3px solid var(--accent,#78b99d);outline-offset:2px}@media(max-width:360px){.skillChoices{grid-template-columns:1fr}}
+
+.skillMaterial{min-width:0}.skillMaterial>.pk{width:100%;height:calc(100% - 42px)}.skillDetail{font-size:13px;line-height:1.5;overflow-wrap:anywhere}.skillDetail summary{padding:10px 4px;min-height:44px;cursor:pointer}.skillDetail p{margin:6px 4px}
+
+.saveTabNote{margin:0 0 4px;padding:7px 10px;background:#f9e8cd;color:#462b20;font-size:.8rem;line-height:1.35;border-radius:8px;overflow-wrap:anywhere}
+.titleBox .saveTabNote{color:#462b20;margin:10px auto;max-width:300px}
+
+/* Collapsible expedition atlas: keyboard and touch targets remain usable on narrow screens. */
+.expedition summary, .lootCodex summary { cursor: pointer; min-height: 44px; padding: 10px 0; overflow-wrap: anywhere; }
+.expedition summary:focus-visible, .lootCodex summary:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 6px; }
+.expedition > details { border-top: 1px solid var(--line); padding: 4px 0; }
 </style>
 </head>
 <body>
@@ -427,6 +440,7 @@ body.calm .bub.call { animation: none; }
       <button class="round" id="btnSettings" data-ta="aria.settings" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     </div>
   </header>
+  <p id="saveTabNote" class="saveTabNote hidden" role="status"></p>
 
   <div class="stage">
     <canvas id="scene" width="360" height="210" aria-hidden="true"></canvas>
@@ -468,6 +482,7 @@ body.calm .bub.call { animation: none; }
       <p data-t="title.tag"></p>
       <p class="titleWeek" id="titleWeek"></p>
       <p class="titleSeason" id="titleSeason"></p>
+      <p id="saveTitleNote" class="saveTabNote hidden" role="status"></p>
       <button class="big ready go" data-act="start" data-t="title.go">출발!</button>
       <div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div>
     </div>
@@ -644,7 +659,7 @@ body.calm .bub.call { animation: none; }
   };
 
   // REGIONS keeps its array order forever (the save counts kills per region by this index).
-  // ORDER is the walking order: ten regions of ten stages each (stage 10 is the boss), then the endless path.
+  // ORDER is the walking order: the original ten regions of ten stages each; the great expeditions follow.
   var REGIONS = [
     { id: 'dew',   name: '이슬 숲',     en: 'Dew Woods',      sky: ['#cfe8d6', '#f2f6e4'], ground: '#7aa860', deco: 'trees', foes: ['jelly', 'shroom', 'moth'], boss: 'turtle' },
     { id: 'wind',  name: '바람 언덕',   en: 'Windy Hills',    sky: ['#cfe3f2', '#fbf3dc'], ground: '#a9b765', deco: 'hills', foes: ['sprout', 'hare', 'kite'], boss: 'scare' },
@@ -710,7 +725,10 @@ body.calm .bub.call { animation: none; }
     { name: '튼튼한', en: 'Sturdy', c: '#5fae5a', m: 1.3 },
     { name: '빛나는', en: 'Shining', c: '#4b8bd6', m: 1.7 },
     { name: '영웅의', en: 'Heroic', c: '#a35fd0', m: 2.2 },
-    { name: '전설의', en: 'Legendary', c: '#e09a2b', m: 3 }
+    { name: '전설의', en: 'Legendary', c: '#e09a2b', m: 3 },
+    { id: 'mythic', name: '신화의', en: 'Mythic', c: '#f17398', m: 3.8, at: 201 },
+    { id: 'ancient', name: '태고의', en: 'Ancient', c: '#52c9bc', m: 4.8, at: 501 },
+    { id: 'celestial', name: '천상의', en: 'Celestial', c: '#c0b5ff', m: 6, at: 801 }
   ];
   var SLOTS = { w: { name: '무기', en: 'Weapon' }, a: { name: '갑옷', en: 'Armor' }, c: { name: '부적', en: 'Charm' } };
   var MATERIALS = [
@@ -728,7 +746,7 @@ body.calm .bub.call { animation: none; }
   var CHARM_IDS = ['crit', 'haste', 'heal', 'hpPct', 'gold'];
   var CHARM_PREF = { tank: 'hpPct', warrior: 'crit', ranger: 'haste', mage: 'crit', healer: 'heal', bard: 'haste' };
 
-  // records: each gives embers once and +2% power for good. stat 'best' counts stages (101+ is the Starway).
+  // records: each gives embers once and +2% power for good. stat 'best' counts absolute stages; the Endless Starway begins after 1000.
   var ACH = [
     { id: 'k100', name: '첫 백 마리', en: 'First Hundred', desc: '적 100마리 물리치기', descEn: 'Defeat 100 foes', stat: 'kills', need: 100, e: 2 },
     { id: 'k1000', name: '천 번의 승리', en: 'A Thousand Wins', desc: '적 1,000마리 물리치기', descEn: 'Defeat 1,000 foes', stat: 'kills', need: 1000, e: 4 },
@@ -751,9 +769,9 @@ body.calm .bub.call { animation: none; }
     { id: 'lv100', name: '백 레벨', en: 'Level 100', desc: '동료 한 명을 100레벨까지', descEn: 'Raise a companion to level 100', stat: 'maxLv', need: 100, e: 6 },
     { id: 'lv250', name: '하늘 높이', en: 'Sky High', desc: '동료 한 명을 250레벨까지', descEn: 'Raise a companion to level 250', stat: 'maxLv', need: 250, e: 12 },
     { id: 'f50', name: '절반의 길', en: 'Halfway', desc: '50단계 지나기', descEn: 'Clear stage 50', stat: 'best', need: 50, e: 4 },
-    { id: 'f61', name: '별길에 서다', en: 'Onto the Starway', desc: '100단계를 지나 끝없는 별길에 들어서기', descEn: 'Clear stage 100 and step onto the Endless Starway', stat: 'best', need: 100, e: 8 },
-    { id: 'f150', name: '별길 50걸음', en: 'Fifty Starsteps', desc: '끝없는 별길 50층 지나기', descEn: 'Clear Starway floor 50', stat: 'best', need: 150, e: 12 },
-    { id: 'f300', name: '별 너머', en: 'Beyond the Stars', desc: '끝없는 별길 200층 지나기', descEn: 'Clear Starway floor 200', stat: 'best', need: 300, e: 20 },
+    { id: 'f61', name: '별길에 서다', en: 'Onto the Starway', desc: '100단계를 지나 아홉 대원정 열기', descEn: 'Clear stage 100 and open the nine great expeditions', stat: 'best', need: 100, e: 8 },
+    { id: 'f150', name: '별길 50걸음', en: 'Fifty Starsteps', desc: '절대 150단계 지나기', descEn: 'Clear absolute stage 150', stat: 'best', need: 150, e: 12 },
+    { id: 'f300', name: '별 너머', en: 'Beyond the Stars', desc: '절대 300단계 지나기', descEn: 'Clear absolute stage 300', stat: 'best', need: 300, e: 20 },
     { id: 'ret1', name: '첫 귀환', en: 'First Homecoming', desc: '원정대를 집으로 한 번 보내기', descEn: 'Send the company home once', stat: 'returns', need: 1, e: 4 },
     { id: 'ret10', name: '오래된 길', en: 'Well-Worn Road', desc: '귀환 10번', descEn: 'Go home 10 times', stat: 'returns', need: 10, e: 10 },
     { id: 'st100', name: '별빛 주머니', en: 'Pocket of Starlight', desc: '별빛 100개 모으기', descEn: 'Gather 100 starlight', stat: 'star', need: 100, e: 8 },
@@ -846,7 +864,194 @@ body.calm .bub.call { animation: none; }
     { name: '평범', en: 'Plain', c: '#9aa0a6' }, { name: '좋은', en: 'Good', c: '#5fae5a' }, { name: '희귀', en: 'Rare', c: '#4b8bd6' },
     { name: '영웅', en: 'Heroic', c: '#a35fd0' }, { name: '전설', en: 'Legendary', c: '#e09a2b' }, { name: '신화', en: 'Mythic', c: '#ff6f98' }
   ];
-  var api = { TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
+  // Authored expedition bands keep the original region/save indexes and seasonal calendar stable.
+  MOBS.flamekeeper = Object.assign({}, MOBS.stormdragon, { name: '첫 불꽃 수호자', en: 'First Flame Guardian', c: '#ffd18a' });
+  var EXPEDITIONS = [
+  {
+    "id": "afterglow",
+    "name": "잔광의 해안",
+    "en": "Afterglow Coast",
+    "base": "reef",
+    "foes": [
+      "puffer",
+      "gull",
+      "moth"
+    ],
+    "boss": "octo",
+    "m": {
+      "foeHp": 0.08,
+      "foeAtk": -0.08
+    },
+    "desc": "단단한 무리 · 공격력 감소",
+    "descEn": "Armored packs · reduced attack",
+    "start": 101,
+    "end": 200
+  },
+  {
+    "id": "root",
+    "name": "세계수의 뿌리",
+    "en": "Worldroot Depths",
+    "base": "dew",
+    "foes": [
+      "shroom",
+      "bogman",
+      "sprout"
+    ],
+    "boss": "turtle",
+    "m": {
+      "foeHp": 0.12,
+      "foeAtk": -0.1
+    },
+    "desc": "긴 전투 · 체력 증가",
+    "descEn": "Endurance · increased health",
+    "start": 201,
+    "end": 300
+  },
+  {
+    "id": "glass",
+    "name": "유리 사막",
+    "en": "Glass Desert",
+    "base": "dune",
+    "foes": [
+      "scarab",
+      "gleam",
+      "vulture"
+    ],
+    "boss": "sphinx",
+    "m": {
+      "foeHp": -0.08,
+      "foeAtk": 0.1
+    },
+    "desc": "날카로운 적 · 체력 감소",
+    "descEn": "Strikers · reduced health",
+    "start": 301,
+    "end": 400
+  },
+  {
+    "id": "tide",
+    "name": "침묵의 심해",
+    "en": "Silent Abyss",
+    "base": "reef",
+    "foes": [
+      "eel",
+      "void",
+      "crab"
+    ],
+    "boss": "octo",
+    "m": {
+      "bossHp": 0.15
+    },
+    "desc": "수호자 · 보스 체력 증가",
+    "descEn": "Guardians · increased boss health",
+    "start": 401,
+    "end": 500
+  },
+  {
+    "id": "forge",
+    "name": "태고의 용광로",
+    "en": "Ancient Forge",
+    "base": "keep",
+    "foes": [
+      "armor",
+      "candle",
+      "bones"
+    ],
+    "boss": "knight",
+    "m": {
+      "foeHp": 0.06,
+      "foeAtk": 0.04
+    },
+    "desc": "공성전 · 균형 잡힌 정예",
+    "descEn": "Siege · balanced elites",
+    "start": 501,
+    "end": 600
+  },
+  {
+    "id": "aurora",
+    "name": "오로라 관문",
+    "en": "Aurora Gate",
+    "base": "frost",
+    "foes": [
+      "wolf",
+      "owl",
+      "starcat"
+    ],
+    "boss": "giant",
+    "m": {
+      "foeHp": -0.06,
+      "foeAtk": 0.08
+    },
+    "desc": "추격전 · 날카로운 공격",
+    "descEn": "Pursuit · sharper attacks",
+    "start": 601,
+    "end": 700
+  },
+  {
+    "id": "memory",
+    "name": "별의 기록보관소",
+    "en": "Stellar Archive",
+    "base": "rift",
+    "foes": [
+      "shade",
+      "wisp",
+      "bell"
+    ],
+    "boss": "whale",
+    "m": {
+      "bossHp": 0.2,
+      "foeAtk": -0.05
+    },
+    "desc": "기록 수호자 · 긴 보스전",
+    "descEn": "Archive guardians · longer bosses",
+    "start": 701,
+    "end": 800
+  },
+  {
+    "id": "zenith",
+    "name": "천상의 계단",
+    "en": "Celestial Stair",
+    "base": "sky",
+    "foes": [
+      "griffin",
+      "kite",
+      "cloudling"
+    ],
+    "boss": "stormdragon",
+    "m": {
+      "foeHp": 0.08,
+      "foeAtk": 0.06
+    },
+    "desc": "천상 정예 · 공방 강화",
+    "descEn": "Celestial elites · strengthened offense and defense",
+    "start": 801,
+    "end": 900
+  },
+  {
+    "id": "dawn",
+    "name": "첫 불꽃의 성역",
+    "en": "First Flame Sanctuary",
+    "base": "rift",
+    "foes": [
+      "starcat",
+      "bell",
+      "armor"
+    ],
+    "boss": "stormdragon",
+    "m": {
+      "bossHp": 0.25,
+      "foeHp": 0.1
+    },
+    "desc": "최종 원정 · 1000단계 첫 불꽃 수호자",
+    "descEn": "Final expedition · First Flame guardian at stage 1000",
+    "start": 901,
+    "end": 1000
+  }
+];
+
+  ACH.push({ id: 'f500', name: '심해 너머', en: 'Beyond the Abyss', desc: '500단계 지나기', descEn: 'Clear stage 500', stat: 'best', need: 500, e: 24 },
+    { id: 'f800', name: '천상으로', en: 'Toward Heaven', desc: '800단계 지나기', descEn: 'Clear stage 800', stat: 'best', need: 800, e: 32 },
+    { id: 'f1000', name: '첫 불꽃의 계승자', en: 'Heir to the First Flame', desc: '1000단계 최종 수호자 격파', descEn: 'Defeat the final guardian at stage 1000', stat: 'best', need: 1000, e: 50 });
+  var api = { EXPEDITIONS: EXPEDITIONS, TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
     SYN: SYN, CAMP: CAMP, DAILY_RULES: DAILY_RULES, RARITY: RARITY, SLOTS: SLOTS, MATERIALS: MATERIALS, CHARMS: CHARMS, CHARM_IDS: CHARM_IDS, CHARM_PREF: CHARM_PREF, ACH: ACH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAD = api;
@@ -867,10 +1072,46 @@ body.calm .bub.call { animation: none; }
     ko: {
       'home.tripGain': '이번 귀환의 영구 강화', 'home.noGain': '영구 배율 변화 없음', 'home.smallGain': '×1 초과, ×1.01 미만',
       'home.previewOnly': '별빛만 반영한 예상 강화', 'home.previewNote': '귀환 후엔 새 기록 보너스까지 넣은 실제 배율을 보여줘요.',
+      "route.title": "1000단계 대원정",
+      "route.note": "첫 100단계 이후 아홉 원정을 진행해요. 10단계마다 수호자, 100단계마다 관문이 있어요. 완료 후에는 끝없는 별길이 이어져요.",
+      "route.goal": "다음 목표: {n} / 1000단계",
+      "route.complete": "1000단계 완주 · 끝없는 별길 개방",
+      "route.record": "최고 기록: {n} / 1000",
+      "route.locked": "잠김",
+      "route.guardian": "{n}단계 관문: {name}",
+      "loot.title": "장비 등급·실제 획득 확률",
+      "loot.note": "현재 {n}단계, 현재 행운 기준 일반 장비 1개의 확률이에요. 신화·태고·천상은 기존 전설 확률만 나눠 가져요. 보스 첫 장비는 최소 튼튼, 일일 보상은 최소 빛남으로 낮은 등급만 올려요.",
+      "loot.unlock": "{n}단계부터",
+      "loot.salvage": "판매 불씨 {n}",
+      "loot.caps": "배율은 같은 단계의 기본 공격·체력 기준이에요. 단계·부위·직업에 따라 낮은 등급이 더 좋을 수 있어요. 장신구 보조 효과는 등급당 증가, 방어는 100만 한도예요. 가방이 가득 차면 새 장비는 등급에 상관없이 자동 판매돼요. 대량 부재 보상에서 실제 생성 한도를 넘는 상자는 평범 등급 판매가로만 계산돼요.",
+
       "home.recapNote": "단계와 동료 레벨은 처음부터. 별빛, 동료, 장비와 기록은 그대로예요.",
       "home.permanent": "누적 영구 배율",
       "home.combat": "전투력 · 귀환 직전과 직후",
       "title.mark": "작은 원정 이야기",
+      "skill.wrongRole": "직군이 달라요",
+      "skill.wrongStars": "별 등급이 달라요",
+      "skill.noMemory": "사용할 기억이 없어요",
+      "skill.details": "스킬 상세 보기",
+      "skill.target": "스킬을 배우고 별이 1개 오를 동료",
+      "skill.rules": "받는 동료와 직군·별 등급이 같은 다른 동료 2명의 기억을 1개씩 사용해요. 보유 동료는 사라지지 않아요.",
+      "skill.copies": "기억 {n}개",
+      "skill.selected": "재료 {n}/2 · 동료당 기억 1개",
+      "skill.notEnough": "이 직군·별 등급의 다른 동료 2명과 기억이 필요해요.",
+      "skill.preview": "기억 사용 없이 후보 4개 보기",
+      "skill.choose": "{name}: 별 {a} → {b} · 스킬 하나 선택",
+      "skill.cost": "선택하면 기억 2개를 한 번만 사용하고, 받는 동료의 별이 정확히 1개 올라요. 액티브 스킬은 선택한 스킬로 교체돼요.",
+      "skill.inherit": "{name}의 스킬 계승",
+      "skill.bonus": "스킬 등급 보너스 후보",
+      "skill.fourth": "같은 직군의 다른 스킬을 제안해요. 남은 종류가 없으면 기존 후보의 상위 등급을 제안해요.",
+      "skill.cancel": "기억을 쓰지 않고 돌아가기",
+      "save.otherTab": "다른 탭에서 원정이 진행 중이에요. 그 탭을 닫거나 숨기면 여기서 이어갈 수 있어요.",
+      "save.unavailable": "안전한 저장 연결을 열지 못했어요. 이 탭은 읽기 전용이에요. 새로고침해 보세요.",
+      "save.notSaved": "이 기기에 원정 기록을 저장하지 못했어요. 저장 공간을 확인하고, 기존 기록은 지우지 마세요.",
+      "skill.storage": "안전한 저장을 위해 HTTPS 최신 브라우저와 저장 공간이 필요해요.",
+      "skill.failed": "저장하지 못해 기억을 사용하지 않았어요. 저장 공간을 확인해 주세요.",
+      "skill.stale": "다른 탭에서 변경됐거나 재료가 달라졌어요. 현재 후보를 다시 확인해 주세요.",
+      "skill.next": "별 {n}에서 기본 스킬 등급도 올라가요. 계승한 더 높은 등급은 유지돼요.",
       'train.preview': '총 {n}회 · {name} 중심 · 전투력 {p} → {q}',
       'train.result': '{n}회 강화 · 전투력 {p} → {q}',
       'train.return': '계속한 뒤 모두 키우기: {n}회 가능 · 전투력 {p} → {q}',
@@ -1014,10 +1255,46 @@ body.calm .bub.call { animation: none; }
     en: {
       'home.tripGain': 'Permanent increase from this return', 'home.noGain': 'Permanent multiplier unchanged', 'home.smallGain': 'Over ×1, under ×1.01',
       'home.previewOnly': 'Expected boost from starlight alone', 'home.previewNote': 'The result includes any new record bonuses.',
+      "route.title": "The 1,000-stage expedition",
+      "route.note": "Nine expeditions follow the first 100 stages. Guardians await every 10 stages, with gates every 100. Clear stage 1000 to continue on the Endless Starway.",
+      "route.goal": "Next target: stage {n} / 1000",
+      "route.complete": "Stage 1000 cleared · Endless Starway open",
+      "route.record": "All-time record: {n} / 1000",
+      "route.locked": "Locked",
+      "route.guardian": "Stage {n} gate: {name}",
+      "loot.title": "Equipment tiers & actual drop rates",
+      "loot.note": "Per ordinary gear drop at stage {n}, using current luck. Mythic, Ancient and Celestial only divide the original Legendary chance. The first boss item has a Sturdy minimum; daily prizes have a Shining minimum, only upgrading lower results.",
+      "loot.unlock": "From stage {n}",
+      "loot.salvage": "Sells for {n} embers",
+      "loot.caps": "Multipliers compare base attack/health at the same stage. Stage, slot and role can make lower-rarity gear better. Charm utility increases per rank; armor defense caps at 1 million. A full bag auto-sells incoming gear of ANY tier. Away chests beyond the generated-item cap pay only Plain salvage gold.",
+
       "home.recapNote": "Stages and friend levels restart. Starlight, companions, gear and records stay.",
       "home.permanent": "Total permanent multiplier",
       "home.combat": "Combat power · before and after return",
       "title.mark": "A small expedition",
+      "skill.wrongRole": "Different class",
+      "skill.wrongStars": "Different star count",
+      "skill.noMemory": "No memory available",
+      "skill.details": "View skill details",
+      "skill.target": "Choose who learns and gains one star",
+      "skill.rules": "Use one memory from each of 2 other companions with the recipient's class and stars. Owned companions stay.",
+      "skill.copies": "{n} memories",
+      "skill.selected": "Materials {n}/2 · one memory each",
+      "skill.notEnough": "You need memories of 2 other companions with this class and star count.",
+      "skill.preview": "Preview 4 choices without spending",
+      "skill.choose": "{name}: stars {a} → {b} · choose one skill",
+      "skill.cost": "Choosing spends 2 memories once, gives the recipient exactly one star, and replaces their active skill.",
+      "skill.inherit": "Inherited from {name}",
+      "skill.bonus": "Skill-grade bonus choice",
+      "skill.fourth": "A different skill from the same class is offered. If none remain, a higher-rank variant is offered.",
+      "skill.cancel": "Back without spending memories",
+      "save.otherTab": "The expedition is active in another tab. Close or hide that tab to continue here.",
+      "save.unavailable": "Safe saving could not start. This tab is read-only. Try reloading.",
+      "save.notSaved": "This device could not save the expedition. Check available storage without deleting your existing game records.",
+      "skill.storage": "Safe saving needs a current HTTPS browser and available storage.",
+      "skill.failed": "Saving failed; no memories were spent. Check available storage.",
+      "skill.stale": "Another tab or your materials changed. Check the current choices again.",
+      "skill.next": "The base skill rank also grows at {n} stars. A higher inherited rank is retained.",
       'train.preview': '{n} levels · mainly {name} · Power {p} → {q}',
       'train.result': '{n} levels bought · Power {p} → {q}',
       'train.return': 'After Continue, Grow everyone: {n} levels available · Power {p} → {q}',
@@ -1306,7 +1583,8 @@ body.calm .bub.call { animation: none; }
   var D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.IAD;
   var T = 0.1;                 // seconds per tick
   var REGION_FLOORS = 10;
-  var STAGES = D.ORDER.length * REGION_FLOORS;   // 100 numbered stages, then the endless Starway
+  var BASE_STAGES = D.ORDER.length * REGION_FLOORS;
+  var STAGES = 1000;   // 1,000 numbered stages, then the endless Starway
   var CHEST = 0.3;             // chance of a chest on an ordinary floor
   var BIG = 1e300;             // every number stops growing here, so nothing turns into Infinity or NaN
   var HERO = {}; D.HEROES.forEach(function (h) { HERO[h.id] = h; });
@@ -1352,10 +1630,16 @@ body.calm .bub.call { animation: none; }
       return { n: n, ri: RIDX[D.ENDLESS], oi: D.ORDER.length, f: f, region: reg, boss: boss, endless: true,
         bossMob: reg.bosses[Math.floor(f / REGION_FLOORS - 1) % reg.bosses.length] };
     }
+    if (n > BASE_STAGES) {
+      var ei = Math.floor((n - BASE_STAGES - 1) / 100), route = D.EXPEDITIONS[ei], base = D.REGIONS[RIDX[route.base]], ff0 = (n - 1) % 10 + 1;
+      var region = Object.assign({}, base, { id: route.id, name: route.name, en: route.en, foes: route.foes, boss: route.boss });
+      return { n: n, ri: RIDX[route.base], oi: D.ORDER.length, f: ff0, region: region, boss: ff0 === 10,
+        endless: false, expedition: ei + 1, route: route, finale: n === STAGES, bossMob: n === STAGES ? 'flamekeeper' : route.boss };
+    }
     var oi = Math.floor((n - 1) / REGION_FLOORS), ff = (n - 1) % REGION_FLOORS + 1, id = D.ORDER[oi], r = D.REGIONS[RIDX[id]];
     return { n: n, ri: RIDX[id], oi: oi, f: ff, region: r, boss: ff === REGION_FLOORS, endless: false, bossMob: r.boss };
   }
-  function stageCode(n) { var p = place(n); return p.endless ? '★' + p.f : (p.oi + 1) + '-' + p.f; }
+  function stageCode(n) { var p = place(n); return p.endless ? '∞' + p.f : p.expedition ? String(n) : (p.oi + 1) + '-' + p.f; }
   function regionIndex(id) { return RIDX[id]; }
   function maxFloor(d) { return (d.runBest | 0) + 1; }
   function roadEnd(d) { return (d.returns | 0) > 0 ? Math.floor((+d.best || 0) * 0.6) : 0; }
@@ -1439,7 +1723,7 @@ body.calm .bub.call { animation: none; }
     var ranged = h.role === 'ranger' || h.role === 'mage';
     var regen = Math.min(0.05, (pp.regen || 0) + (pm.regenAll || 0) - (pp.regen ? pp.regen / 2 : 0));
     return {
-      id: id, lv: lv, st: st, aw: aw, gift: gf, shiny: shinyOf(d, id), sr: sigRank(st), sig: h.sig.k, role: h.role, ranged: ranged, fit: d.fit ? d.fit[id] || null : null,
+      id: id, lv: lv, st: st, aw: aw, gift: gf, shiny: shinyOf(d, id), sr: equippedSkill(d, id).rank, sig: equippedSkill(d, id).hero.sig.k, sigCd: equippedSkill(d, id).hero.sig.cd, role: h.role, ranged: ranged, fit: d.fit ? d.fit[id] || null : null,
       hp: Math.max(1, Math.round(sat(hp))), atk: Math.max(1, sat(atk)), def: sat(R.def + 0.25 * (lv - 1) + (a ? a.v2 : 0)),
       spd: R.spd / (1 + (own.haste || 0) + (pm.haste || 0)),
       crit: clamp(0.05 + (own.crit || 0) + (pm.crit || 0), 0, 0.9), cmul: 2 + (own.cmul || 0),
@@ -1483,7 +1767,7 @@ body.calm .bub.call { animation: none; }
     var pick = function () { return b.season && b.rnd() < 0.4 ? b.season.mob : reg.foes[Math.floor(b.rnd() * reg.foes.length)]; };
     if (b.mods.single && !bossWave) list.push(pick());
     else {
-      var cnt = bossWave ? 1 : 2 + (b.place.f >= 4 ? 1 : 0) + (b.place.f >= 8 || reg.endless ? 1 : 0);
+      var cnt = bossWave ? 1 : 2 + (b.place.f >= 4 ? 1 : 0) + (b.place.f >= 8 || reg.endless || b.place.expedition ? 1 : 0);
       for (var i = 0; i < cnt; i++) list.push(pick());
     }
     b.F = [];
@@ -1497,8 +1781,9 @@ body.calm .bub.call { animation: none; }
     var ids = party(d), dl = opts.daily, at = opts.at != null ? opts.at : nowMs();
     var wk = opts.week || weekRule(at), se = opts.season || seasonAt(at);
     var mods = {}; addMods(mods, wk.m); if (dl) addMods(mods, dl.rule.m);
-    var rule = { m: mods };
     var pl = place(n);
+    if (!dl && pl.route) addMods(mods, pl.route.m);
+    var rule = { m: mods };
     if (dl) { pl = { n: n, ri: dl.ri, f: dl.i + 1, region: D.REGIONS[dl.ri], boss: dl.i === 4, bossMob: D.REGIONS[dl.ri].boss }; }
     // the season's region: seasonal guests among the foes and the season's own boss
     var inSeason = !dl && !pl.endless && pl.oi === se.oi;
@@ -1513,7 +1798,7 @@ body.calm .bub.call { animation: none; }
     else if (quickRoad(d, n)) { b.waves = 1; b.quick = true; }
     ids.forEach(function (id, i) {
       var s = heroStats(d, id, ids, rule);
-      s.slot = i; s.max = s.hp; s.alive = true; s.t = s.spd * (0.3 + 0.5 * b.rnd()); s.cdMax = HERO[id].sig.cd * s.cdMul; s.cd = s.cdMax * (0.4 + 0.4 * b.rnd());
+      s.slot = i; s.max = s.hp; s.alive = true; s.t = s.spd * (0.3 + 0.5 * b.rnd()); s.cdMax = s.sigCd * s.cdMul; s.cd = s.cdMax * (0.4 + 0.4 * b.rnd());
       s.shieldT = 0; b.H.push(s);
     });
     b.slow = b.H.length ? b.H[0].slow : 0;
@@ -1706,13 +1991,32 @@ body.calm .bub.call { animation: none; }
   function runBattle(b, maxSec) { var lim = Math.round((maxSec || 600) / T); while (!b.done && lim-- > 0) tick(b); if (!b.done) b.done = 'wipe'; return b; }
 
   // ---------------------------------------------------------------- loot
+  // One draw, exactly the historical Legendary bucket. No additional top-tier probability.
+  function rarityWeights(n) {
+    return n >= 801 ? [0.25, 0.30, 0.25, 0.20] : n >= 501 ? [0.40, 0.35, 0.25, 0] : n >= 201 ? [0.65, 0.35, 0, 0] : [1, 0, 0, 0];
+  }
+  function rarityChances(n, luck, min) {
+    var L = 1 + 0.12 * (luck | 0) + 0.25 * msCount(luck | 0, 5);
+    var p4 = (.002 + n * .0001) * L, p3 = (.012 + n * .0004) * L, p2 = (.06 + n * .0012) * L;
+    var w = rarityWeights(n), out = [0, 0, 0, 0, 0, 0, 0, 0], top = clamp(p4, 0, 1);
+    w.forEach(function (v, i) { out[4 + i] = top * v; });
+    var thresholds = [p4 + p3 + p2 + .3, p4 + p3 + p2, p4 + p3, p4];
+    for (var r = 0; r < 4; r++) out[r] = clamp(r ? thresholds[r - 1] : 1, 0, 1) - clamp(thresholds[r], 0, 1);
+    var floor = clamp(min | 0, 0, 4);  // guarantees may only promote to a legacy rank
+    for (r = 0; r < floor; r++) { out[floor] += out[r]; out[r] = 0; }
+    return out;
+  }
   function rollRarity(rnd, n, luck, min) {
     var L = 1 + 0.12 * (luck | 0) + 0.25 * msCount(luck | 0, 5), x = rnd();
-    var p4 = (0.002 + n * 0.0001) * L, p3 = (0.012 + n * 0.0004) * L, p2 = (0.06 + n * 0.0012) * L, p1 = 0.3;
+    var p4 = (.002 + n * .0001) * L, p3 = (.012 + n * .0004) * L, p2 = (.06 + n * .0012) * L, p1 = .3;
     var r = x < p4 ? 4 : x < p4 + p3 ? 3 : x < p4 + p3 + p2 ? 2 : x < p4 + p3 + p2 + p1 ? 1 : 0;
-    return Math.max(r, min | 0);
+    if (r === 4) {
+      var w = rarityWeights(n), a = 0, top = clamp(p4, 0, 1);
+      for (var i = 0; i < w.length; i++) { a += w[i]; if (x < top * a) { r = 4 + i; break; } }
+    }
+    var floor = clamp(min | 0, 0, 4);  // guarantees may only promote to a legacy rank
+    return Math.max(r, floor);
   }
-  // the clover charm also makes gear a little stronger: +3% a level, +10% more every 5th
   function itemPowerMul(d) { var l = d.camp.luck | 0; return (1 + 0.03 * l) * pw(1.1, msCount(l, 5)); }
   function makeItem(d, rnd, n, min) { var it = rollItem(rnd, n, d.camp.luck, min, itemPowerMul(d)); it.id = d.itemN = (d.itemN | 0) + 1; return it; }
   function rollItem(rnd, n, luck, min, ip) {
@@ -1731,7 +2035,7 @@ body.calm .bub.call { animation: none; }
     return it.v2 * R.atk * 10 + it.v * 400 * (D.CHARM_PREF[role] === it.k ? 1.6 : 1);
   }
   function invCap(d) { var l = d.camp.cart | 0; return 30 + 10 * l + 20 * msCount(l, 5); }
-  function salvageValue(it) { return { gold: Math.round(sat(6 * IP(it.l) * D.RARITY[it.r].m * D.RARITY[it.r].m)), embers: [0, 0, 0, 1, 3][it.r] }; }
+  function salvageValue(it) { return { gold: Math.round(sat(6 * IP(it.l) * D.RARITY[it.r].m * D.RARITY[it.r].m)), embers: [0, 0, 0, 1, 3, 6, 10, 16][it.r] }; }
   function salvage(d, itemId) {
     var i = indexOfItem(d, itemId); if (i < 0) return null;
     var it = d.inv.splice(i, 1)[0], v = salvageValue(it);
@@ -2158,6 +2462,58 @@ body.calm .bub.call { animation: none; }
   }
   function homeCopies(d) { return 3 + Math.floor(Math.max(0, Math.min(1e6, +d.runBest || 0)) / 10); }
 
+  // Active-skill forge. Legacy passive talents and their pending claims remain separate.
+  function equippedSkill(d, id) {
+    var h = HERO[id], s = d.skill && d.skill[id], source = s && HERO[s.source];
+    var valid = source && h && source.role === h.role && Number.isInteger(s.rank) && s.rank >= 1 && s.rank <= 1e9;
+    return { source: valid ? s.source : id, hero: valid ? source : h, rank: Math.max(sigRank(starOf(d, id)), valid ? s.rank : 1) };
+  }
+  function canSkillSynth(d, target, mats) {
+    if (!HERO[target] || !d.heroes[target] || d.giftWait || !Array.isArray(mats) || mats.length !== 2 || starOf(d, target) >= 1e9) return false;
+    var seen = {}, role = HERO[target].role, stars = starOf(d, target);
+    return mats.every(function (id) {
+      if (id === target || !HERO[id] || !d.heroes[id] || seen[id] || HERO[id].role !== role || starOf(d, id) !== stars || copiesOf(d, id) < 1) return false;
+      seen[id] = true; return true;
+    });
+  }
+  function skillRecipe(d, target, mats) {
+    return JSON.stringify([target, mats.map(function (id) { var s = equippedSkill(d, id); return [id, starOf(d, id), s.source, s.rank, skillQuality(d, id)]; })]);
+  }
+  function skillChoices(d, target, mats) {
+    if (!canSkillSynth(d, target, mats)) return null;
+    var sorted = mats.slice().sort(), rank = 1, choices = [target].concat(sorted).map(function (id) {
+      var s = equippedSkill(d, id); rank = Math.max(rank, s.rank); return { source: s.source, rank: s.rank, from: id, bonus: false };
+    });
+    var rnd = rng(hash('signature-forge-v1', d.created | 0, d.skillSynthN | 0, target, starOf(d, target)));
+    var options = D.HEROES.filter(function (h) { return h.role === HERO[target].role && !choices.some(function (c) { return c.source === h.id; }); });
+    var up = synthOdds(d, sorted).up, extra = rnd() < up ? 1 : 0;
+    // Three-member roles still get a fourth choice: a clearly labelled higher-rank variant.
+    var source = options.length ? options[Math.floor(rnd() * options.length)].id : choices[Math.floor(rnd() * choices.length)].source;
+    choices.push({ source: source, rank: Math.min(1e9, rank + (options.length ? extra : 1 + extra)), from: null, bonus: true });
+    return { target: target, mats: sorted, role: HERO[target].role, stars: starOf(d, target), recipe: skillRecipe(d, target, sorted), serial: d.skillSynthN || 0, choices: choices };
+  }
+  function prepareSkillSynth(d, target, mats) {
+    if (d.skillWait) return d.skillWait;
+    var w = skillChoices(d, target, mats); if (!w) return null;
+    d.skillWait = w; d.skillRevision = (+d.skillRevision || 0) + 1; return w;
+  }
+  function cancelSkillSynth(d) { if (!d.skillWait) return false; d.skillWait = null; d.skillRevision = (+d.skillRevision || 0) + 1; return true; }
+  function chooseSkill(d, serial, index) {
+    var w = d.skillWait;
+    if (!w || w.serial !== serial || serial !== (d.skillSynthN || 0) || !Number.isInteger(index) || index < 0 || index > 3 || !canSkillSynth(d, w.target, w.mats)) return false;
+    var expected = skillChoices(d, w.target, w.mats);
+    if (!expected || JSON.stringify(expected) !== JSON.stringify(w)) return false;
+    var choice = w.choices[index];
+    w.mats.forEach(function (id) { d.copies[id] = copiesOf(d, id) - 1; });
+    if (!d.skill) d.skill = {};
+    d.skill[w.target] = { source: choice.source, rank: choice.rank };
+    // Exactly one star for the recipient, never a bulk bench catch-up.
+    raise(d, w.target, []);
+    checkAch(d);
+    d.skillSynthN = serial + 1; d.skillWait = null; d.skillRevision = (+d.skillRevision || 0) + 1;
+    return true;
+  }
+
   // ---------------------------------------------------------------- records
   function statOf(d, s) {
     if (s === 'heroes') return ownedCount(d);
@@ -2284,16 +2640,17 @@ body.calm .bub.call { animation: none; }
   }
 
   // after a level-up or new gear: update the fighters in place (same party) or restart the floor (party changed)
-  var LIVE = ['st', 'sr', 'atk', 'def', 'spd', 'crit', 'cmul', 'heal', 'skillDmg', 'rangedDmg', 'dmgTaken', 'execute', 'echo', 'regen', 'revive', 'gold', 'slow'];
+  var LIVE = ['st', 'sr', 'sig', 'sigCd', 'atk', 'def', 'spd', 'crit', 'cmul', 'heal', 'skillDmg', 'rangedDmg', 'dmgTaken', 'execute', 'echo', 'regen', 'revive', 'gold', 'slow'];
   function refresh(G) {
     var b = G.b, d = G.d, ids = party(d);
     if (!b) return;
     if (b.H.map(function (h) { return h.id; }).join() !== ids.join()) { if (b.mode === 'daily') begin(G, b.n, b.daily); else begin(G, clamp(d.cur, 1, maxFloor(d))); return 'restart'; }
     ids.forEach(function (id, i) {
-      var s = heroStats(d, id, ids, { m: b.mods }), h = b.H[i], r = h.max ? h.hp / h.max : 1;
+      var s = heroStats(d, id, ids, { m: b.mods }), h = b.H[i], r = h.max ? h.hp / h.max : 1, activeChanged = h.sig !== s.sig || h.sigCd !== s.sigCd;
       LIVE.forEach(function (k) { h[k] = s[k]; });
       h.max = s.hp; if (h.alive) h.hp = Math.max(1, Math.round(s.hp * r));
-      h.cdMax = HERO[id].sig.cd * s.cdMul;
+      h.cdMax = s.sigCd * s.cdMul;
+      if (activeChanged) h.cd = Math.min(h.cd, h.cdMax);
     });
     b.goldMul = b.H[0].gold; b.slow = b.H[0].slow;
     return 'live';
@@ -2363,7 +2720,7 @@ body.calm .bub.call { animation: none; }
   }
 
   var api = {
-    T: T, D: D, HERO: HERO, BIG: BIG, STAGES: STAGES, rng: rng, hash: hash, sat: sat, pw: pw, place: place, stageCode: stageCode, regionIndex: regionIndex, maxFloor: maxFloor, roadEnd: roadEnd, quickRoad: quickRoad,
+    T: T, D: D, HERO: HERO, BIG: BIG, BASE_STAGES: BASE_STAGES, STAGES: STAGES, rarityWeights: rarityWeights, rarityChances: rarityChances, rng: rng, hash: hash, sat: sat, pw: pw, place: place, stageCode: stageCode, regionIndex: regionIndex, maxFloor: maxFloor, roadEnd: roadEnd, quickRoad: quickRoad,
     HS: HS, AS: AS, GS: GS, IP: IP, growth: growth, milestone: milestone, nextMilestone: nextMilestone, lookAt: lookAt,
     party: party, seats: seats, synergies: synergies, heroStats: heroStats, power: power, needPower: needPower, globalMul: globalMul, achCount: achCount,
     createBattle: createBattle, tick: tick, runBattle: runBattle,
@@ -2379,6 +2736,7 @@ body.calm .bub.call { animation: none; }
     bondNeed: bondNeed, bondLevel: bondLevel, bondMul: bondMul, addBond: addBond, outfitsOpen: outfitsOpen, setFit: setFit, nightsOpen: nightsOpen, isNight: isNight,
     copiesOf: copiesOf, awakeOf: awakeOf, awakeMul: awakeMul, awakeCost: awakeCost, giftOf: giftOf, talentMul: talentMul, giftMods: giftMods, giftValue: giftValue, addCopies: addCopies, dropCopies: dropCopies,
     canAwaken: canAwaken, awaken: awaken, skillQuality: skillQuality, synthOdds: synthOdds, tierChance: tierChance, canSynth: canSynth, synthesize: synthesize, keepGift: keepGift, homeCopies: homeCopies, SYNTH_N: SYNTH_N,
+    equippedSkill: equippedSkill, canSkillSynth: canSkillSynth, skillChoices: skillChoices, prepareSkillSynth: prepareSkillSynth, chooseSkill: chooseSkill, cancelSkillSynth: cancelSkillSynth,
     SHINY_JOIN: SHINY_JOIN, SHINY_COPY: SHINY_COPY, SHINY_X: SHINY_X, shinyOf: shinyOf, shinyMul: shinyMul, setShiny: setShiny, rollShiny: rollShiny, shinyNew: shinyNew, shinyTold: shinyTold, collection: collection,
     markDay: markDay, campLevel: campLevel, campLook: campLook, campNext: campNext, DOUBLE_MIN: DOUBLE_MIN, canDouble: canDouble, doubleAway: doubleAway,
     session: session, step: step, boost: boost, refresh: refresh, startDaily: startDaily, leaveDaily: leaveDaily, setFloor: setFloor, away: away
@@ -2390,14 +2748,14 @@ body.calm .bub.call { animation: none; }
 /* ---- save.js ---- */
 /* 모닥불 원정대 — save data: schema version, migration, backup. Pure logic, no DOM.
  * Same long-life rules as the rest of 작은 게임 상자:
- *  - The storage key never changes ('idle-adventure:v1'); the schema number lives inside the data.
+ *  - Schema versions live in the data. The v2 storage namespace fences out still-open v1 documents.
  *  - Every schema change adds one step to MIGRATIONS. Steps only add or rename fields, never drop data.
  *  - Unknown fields are kept, so a save written by a newer version survives an older one.
  */
 (function (root) {
   'use strict';
   var D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.IAD;
-  var KEY = 'idle-adventure:v1';
+  var KEY = 'idle-adventure:v2', LEGACY_KEY = 'idle-adventure:v1', LOCK = 'idle-adventure:save-v2';
   var SCHEMA = 4;
   var APP = 'idle-adventure';
   var BACKUP_FORMAT = 1;
@@ -2413,6 +2771,7 @@ body.calm .bub.call { animation: none; }
       tutor: false, tutorOn: true, autoSell: true, cheers: true, recRun: 0, sound: true, speed: 1, reduce: false, tut: false, seen: {},
       badges: {}, fit: {}, bond: {}, bondSeen: {}, topLog: [], nightOn: true, persist: false, weekSeen: 0,
       copies: {}, awake: {}, gift: {}, giftWait: null, synthN: 0, bestGift: -1, copyN: 0,
+      skill: {}, skillWait: null, skillSynthN: 0, skillRevision: 0,
       shiny: {}, days: 0, lastDay: 0, dbl: 0
     };
   }
@@ -2441,7 +2800,7 @@ body.calm .bub.call { animation: none; }
 
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function validItem(it) {
-    return isObj(it) && typeof it.id === 'number' && /^[wac]$/.test(it.s) && it.r >= 0 && it.r <= 4 && it.l >= 1 && isFinite(it.v) && (it.v2 == null || isFinite(it.v2)) &&
+    return isObj(it) && typeof it.id === 'number' && /^[wac]$/.test(it.s) && it.r >= 0 && Number.isInteger(it.r) && it.r < D.RARITY.length && it.l >= 1 && isFinite(it.v) && (it.v2 == null || isFinite(it.v2)) &&
       (it.s !== 'c' || !!D.CHARMS[it.k]);
   }
   function migrate(raw) {
@@ -2497,6 +2856,18 @@ body.calm .bub.call { animation: none; }
     ['copies', 'awake'].forEach(function (f) { Object.keys(d[f]).forEach(function (id) { if (!known[id]) delete d[f][id]; else d[f][id] = Math.max(0, Math.min(1e300, Math.floor(num(d[f][id], 0)))); }); });
     Object.keys(d.gift).forEach(function (id) { var g = d.gift[id]; if (!known[id] || !isObj(g) || !D.TALENT[g.k]) delete d.gift[id]; else d.gift[id] = { k: g.k, t: Math.max(0, Math.min(1e6, Math.floor(num(g.t, 0)))) }; });
     var gw = d.giftWait; d.giftWait = isObj(gw) && known[gw.id] && D.TALENT[gw.k] ? { id: gw.id, k: gw.k, t: Math.max(0, Math.min(1e6, Math.floor(num(gw.t, 0)))) } : null;
+    // Optional active-skill forge fields: no old earned talent or companion is replaced.
+    var roleOf = {}; D.HEROES.forEach(function (h) { roleOf[h.id] = h.role; });
+    d.skillSynthN = Math.max(0, Math.min(1e9, Math.floor(num(d.skillSynthN, 0))));
+    d.skillRevision = Math.max(0, Math.min(1e12, Math.floor(num(d.skillRevision, 0))));
+    Object.keys(d.skill).forEach(function (id) {
+      var s = d.skill[id];
+      if (!known[id] || !d.heroes[id] || !isObj(s) || !known[s.source] || roleOf[id] !== roleOf[s.source] || !Number.isInteger(s.rank) || s.rank < 1 || s.rank > 1e9) delete d.skill[id];
+      else d.skill[id] = { source: s.source, rank: s.rank };
+    });
+    var sw = d.skillWait;
+    var validWait = isObj(sw) && known[sw.target] && d.heroes[sw.target] && sw.serial === d.skillSynthN && sw.role === roleOf[sw.target] && Number.isInteger(sw.stars) && sw.stars >= 1 && sw.stars <= 1e9 && typeof sw.recipe === 'string' && sw.recipe.length <= 2000 && Array.isArray(sw.mats) && sw.mats.length === 2 && sw.mats.every(function (id, i, a) { return id !== sw.target && known[id] && d.heroes[id] && roleOf[id] === sw.role && a.indexOf(id) === i; }) && Array.isArray(sw.choices) && sw.choices.length === 4 && sw.choices.every(function (c, i) { return isObj(c) && known[c.source] && roleOf[c.source] === sw.role && Number.isInteger(c.rank) && c.rank >= 1 && c.rank <= 1e9 && c.bonus === (i === 3) && (i === 3 ? c.from === null : c.from === (i === 0 ? sw.target : sw.mats[i - 1])); });
+    d.skillWait = validWait ? { target: sw.target, mats: sw.mats.slice(), role: sw.role, stars: sw.stars, recipe: sw.recipe, serial: sw.serial, choices: sw.choices.map(function (c) { return { source: c.source, rank: c.rank, from: c.from, bonus: c.bonus }; }) } : null;
     // 2.5: sparkle companions (1 new, 2 told) for known companions only; days with the company
     Object.keys(d.shiny).forEach(function (id) { var v = d.shiny[id]; if (!known[id] || (v !== 1 && v !== 2)) { if (known[id] && v) d.shiny[id] = 2; else delete d.shiny[id]; } });
     d.days = Math.max(0, Math.floor(d.days)); if (!d.days) d.days = Object.keys(d.daily).length;
@@ -2508,19 +2879,23 @@ body.calm .bub.call { animation: none; }
   // e.code says which problem it is, so the page can say it in the player's language
   function err(code, msg) { var e = new Error(msg); e.code = code; return e; }
   function makeBackup(get, now) {
-    var data = {}, v = get(KEY); if (v != null) data[KEY] = String(v);
+    var data = {}, k = KEY, v = get(k);
+    if (v == null) { k = LEGACY_KEY; v = get(k); }
+    if (v != null) data[k] = String(v);
     return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
   }
   // returns the save string to store, or throws with a reason a person can read
   function readBackup(text) {
     var o; try { o = JSON.parse(text); } catch (e) { throw err('unreadable', '백업 파일을 읽을 수 없어요.'); }
     if (!isObj(o) || !isObj(o.data)) throw err('shape', '백업 파일 모양이 달라요.');
-    var raw = o.data[KEY]; if (raw == null) throw err('missing', '이 백업에는 모닥불 원정대 기록이 없어요.');
-    var d = migrate(raw);
-    return JSON.stringify(d);
+    var raw = Object.prototype.hasOwnProperty.call(o.data,KEY) ? o.data[KEY] : o.data[LEGACY_KEY]; if (raw == null) throw err('missing', '이 백업에는 모닥불 원정대 기록이 없어요.');
+    var parsed = raw;
+    try { if (typeof raw === 'string') parsed = JSON.parse(raw); } catch(e) { throw err('unreadable', 'Invalid save JSON'); }
+    if (!isObj(parsed)) throw err('shape', 'Invalid save object');
+    return JSON.stringify(migrate(parsed));
   }
 
-  var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS, makeBackup: makeBackup, readBackup: readBackup, validItem: validItem };
+  var api = { KEY: KEY, LEGACY_KEY: LEGACY_KEY, LOCK: LOCK, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS, makeBackup: makeBackup, readBackup: readBackup, validItem: validItem };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAS = api;
 })(this);
@@ -3223,13 +3598,97 @@ body.calm .bub.call { animation: none; }
   var t = L.t, fmt = L.fmt, nm = L.nm;
   var LS = null; try { LS = root.localStorage; } catch (e) { /* private mode */ }
   function $(id) { return doc.getElementById(id); }
-  function load() { var raw = null; try { raw = LS && LS.getItem(IAS.KEY); } catch (e) { } return IAS.migrate(raw); }
-  var d = load(), G = null, sheet = null, lastFrame = 0, saveAcc = 0, uiAcc = 0, dotAcc = 9, joinQ = [], starQ = [], sheetDirty = false, open = null, pickCb = null;
+  // The exact bytes last read/written are the base of every save, not just the forge counter.
+  // undefined means storage could not be read; null is a known absent save.
+  function readRaw(key) { try { if (LS) return LS.getItem(key || IAS.KEY); } catch (e) { } }
+  var savedRaw = readRaw(), d = IAS.migrate(savedRaw === null ? readRaw(IAS.LEGACY_KEY) : savedRaw);
+  var G = null, sheet = null, lastFrame = 0, saveAcc = 0, uiAcc = 0, dotAcc = 9, joinQ = [], starQ = [], sheetDirty = false, open = null, pickCb = null;
   var heroOpen = null, lastLv = {}, adPause = false, homeArm = false, clock = 0;
   var gearOffer = null, gearReceipt = null;
   var bagSlot = 'all', bagOrder = 'effect', bagCompanion = null, bagPage = 0;
   var ember = { next: 90, on: false, left: 0 };
-  function save() { d.lastSeen = Date.now(); IA.markDay(d, d.lastSeen); try { LS && LS.setItem(IAS.KEY, JSON.stringify(d)); } catch (e) { } }
+  var locks = LS && root.navigator && root.navigator.locks;
+  var managedSave = !!(locks && typeof locks.request === 'function');
+  var writerRelease = null, writerRequested = false, writerFailed = false, suspended = false, activated = false;
+  var storageFailed = false;
+  function writable() { return !managedSave || !!writerRelease; }
+  function skillStorageReady() { return managedSave && writable() && savedRaw !== undefined; }
+  function updateWriterNote() {
+    var message = t(writerFailed ? 'save.unavailable' : !writable() ? 'save.otherTab' : 'save.notSaved');
+    ['saveTabNote','saveTitleNote'].forEach(function(id){
+      var note=$(id);if(!note)return;
+      note.classList.toggle('hidden',writable()&&!storageFailed);note.textContent=message;
+    });
+  }
+  function adoptSave(latest, external) {
+    d=latest; forge.mats=[]; lastLv={};
+    if(!G)return;
+    if(external){
+      G=IA.session(d);IAR.reset();lastFrame=0;joinQ=[];starQ=[];pickCb=null;awayS=null;homeArm=false;gearOffer=null;gearReceipt=null;
+      IAA.set(d.sound);setMotionClass();
+      if(!d.started)show('ovTitle');
+      else if(open==='ovTitle'||open==='ovPick'||open==='ovAway'||open==='ovJoin'||open==='ovDone')show(sheet?'ovSheet':null);
+      if(open==='ovHero'){if(heroOpen&&d.heroes[heroOpen])showHero(heroOpen);else show(sheet?'ovSheet':null);}
+      if(open==='ovSettings')openSettings();
+    }else{G.d=d;liveRefresh();}
+    hud();dots();if(sheet&&open==='ovSheet')renderSheet();
+  }
+  function adoptRaw(raw) {
+    if(raw===undefined||raw===savedRaw)return false;
+    savedRaw=raw;adoptSave(IAS.migrate(raw),true);return true;
+  }
+  function guardWrite() {
+    if(!writable()){toast(t(writerFailed?'save.unavailable':'save.otherTab'));return false;}
+    if(adoptRaw(readRaw())){toast(t('skill.stale'));return false;}
+    return true;
+  }
+  function publish(raw) {
+    if(!writable())return false;
+    var current=readRaw();
+    if(current===undefined)return false;
+    if(adoptRaw(current))return false;
+    try{LS.setItem(IAS.KEY,raw);}catch(e){storageFailed=true;updateWriterNote();return false;}
+    savedRaw=raw;if(storageFailed){storageFailed=false;updateWriterNote();if(sheet&&open==='ovSheet')renderSheet();}return true;
+  }
+  function save() {
+    if(!writable())return false;
+    d.lastSeen=Date.now();IA.markDay(d,d.lastSeen);
+    try{return publish(JSON.stringify(d));}catch(e){return false;}
+  }
+  // A visible document holds the single writer lease. Saving remains synchronous even on pagehide.
+  // Other documents can inspect the newest saved state but cannot start a second simulation or commit edits.
+  function requestWriter() {
+    if(!managedSave||writerRequested||writerFailed||writerRelease||suspended||doc.hidden)return;
+    writerRequested=true;
+    function failed(){writerFailed=true;updateWriterNote();}
+    try{
+      locks.request(IAS.LOCK,function(){
+        if(suspended||doc.hidden)return;
+        return new Promise(function(done,reject){
+          writerRelease=done;
+          try{
+            updateWriterNote();adoptRaw(readRaw());activateGame();
+            if(sheet&&open==='ovSheet')renderSheet();
+          }catch(e){writerRelease=null;reject(e);}
+        });
+      }).catch(failed).finally(function(){writerRequested=false;requestWriter();});
+    }catch(e){writerRequested=false;failed();}
+  }
+  function leaveWriter() {
+    if(writable())save();
+    if(writerRelease){var release=writerRelease;writerRelease=null;release();updateWriterNote();}
+  }
+  function skillTransaction(change) {
+    if(!skillStorageReady()){toast(t(managedSave&&!writable()?'save.otherTab':'skill.storage'));return;}
+    if(!guardWrite())return;
+    var working=IAS.migrate(JSON.stringify(d));
+    if(!change(working)){toast(t('skill.stale'));return;}
+    working.lastSeen=Date.now();IA.markDay(working,working.lastSeen);
+    var written=false;
+    try{written=publish(JSON.stringify(working));}catch(e){}
+    if(!written){toast(t('skill.failed'));return;}
+    adoptSave(working,false);
+  }
 
   // ---------------------------------------------------------------- helpers
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -3238,8 +3697,9 @@ body.calm .bub.call { animation: none; }
   function H(id) { return IA.HERO[id]; }
   function roleLine(id) { var h = H(id); return nm(D.ROLES[h.role]) + ' · ' + t('hero.from', { o: nm(D.ORIGINS[h.origin]) }); }
   // each companion's own skill, at the rank their stars give, and their best friend (a pair bonus when both go)
-  function rankOf(id) { return IA.sigRank(IA.starOf(d, id)); }
-  function sigLine(id) { return '<span class="sig" style="--hc:' + H(id).c[1] + '">' + esc(L.sigName(H(id), rankOf(id))) + '</span>'; }
+  function rankOf(id) { return IA.equippedSkill(d, id).rank; }
+  function skillHero(id) { return IA.equippedSkill(d, id).hero; }
+  function sigLine(id) { return '<span class="sig" style="--hc:' + H(id).c[1] + '">' + esc(L.sigName(skillHero(id), rankOf(id))) + '</span>'; }
   function duoOf(id) { var out = null; D.SYN.forEach(function (x) { if (x.kind === 'duo' && x.k.indexOf(id) >= 0) out = x; }); return out; }
   function quirkLine(id) { return '<span class="quirk">' + esc(L.quirk(H(id))) + '</span>'; }
   function inParty(id) { return IA.party(d).indexOf(id) >= 0; }
@@ -3307,7 +3767,7 @@ body.calm .bub.call { animation: none; }
     var al = doc.querySelectorAll ? doc.querySelectorAll('[data-ta]') : [];
     for (i = 0; i < al.length; i++) al[i].setAttribute('aria-label', t(al[i].getAttribute('data-ta')));
     if (doc.documentElement) doc.documentElement.lang = L.lang();
-    doc.title = t('app.title');
+    doc.title = t('app.title'); updateWriterNote();
     var lb = doc.querySelectorAll ? doc.querySelectorAll('[data-lang]') : [];
     for (i = 0; i < lb.length; i++) lb[i].classList.toggle('on', lb[i].getAttribute('data-lang') === L.lang());
     titleInfo();
@@ -3402,7 +3862,7 @@ body.calm .bub.call { animation: none; }
     $('dotHome').classList.toggle('on', IA.canReturn(d) && !!G.stuck);
     // 2.5.1: when the company has been held at a wall for a minute and going home is open, the 귀환 button glows
     var hb2 = homeBub(); if (hb2) hb2.classList.toggle('call', callHome());
-    $('dotParty').classList.toggle('on', d.order.some(function (id) { return d.heroes[id] && !inParty(id); }) && IA.party(d).length < IA.seats(d) || anyAwaken() || !!d.giftWait);
+    $('dotParty').classList.toggle('on', d.order.some(function (id) { return d.heroes[id] && !inParty(id); }) && IA.party(d).length < IA.seats(d) || anyAwaken() || !!d.giftWait || !!d.skillWait);
   }
   function markCosts(el) {
     el = el || $('sheetBody'); if (!el || !el.querySelectorAll) return;
@@ -3414,12 +3874,41 @@ body.calm .bub.call { animation: none; }
   }
 
   // ---------------------------------------------------------------- sheets (opened from the round icons)
-  function openSheet(name) { sheet = name; homeArm = false; gearOffer = null; gearReceipt = null; renderSheet(); show('ovSheet'); }
+  var mapDetails = Object.create(null);
+  function openSheet(name) { sheet = name; homeArm = false; gearOffer = null; gearReceipt = null; if (name === 'map') mapDetails = Object.create(null); renderSheet(); show('ovSheet'); }
+  function rememberMap(body) {
+    var state = { summary: null, button: null, scroll: null };
+    var old = body.querySelectorAll('[data-map-key]');
+    if (!old.length || open !== 'ovSheet') return state;
+    var active = doc.activeElement;
+    state.scroll = body.parentNode.scrollTop;
+    Array.prototype.forEach.call(old, function (el) {
+      var key = el.getAttribute('data-map-key'), wasOpen = el.getAttribute('data-map-rendered') === '1';
+      // Only store a user change, so untouched defaults can still follow the current stage.
+      if (el.open !== wasOpen) mapDetails[key] = el.open;
+      if (active === el.firstElementChild) state.summary = key;
+    });
+    if (active && active.getAttribute('data-act') === 'floor' && body.contains(active)) state.button = active.getAttribute('data-n');
+    return state;
+  }
+  function restoreMap(body, state) {
+    var focus = null;
+    Array.prototype.forEach.call(body.querySelectorAll('[data-map-key]'), function (el) {
+      var key = el.getAttribute('data-map-key');
+      if (key in mapDetails) el.open = mapDetails[key];
+      el.setAttribute('data-map-rendered', el.open ? '1' : '0');
+      if (key === state.summary) focus = el.firstElementChild;
+    });
+    if (state.button) focus = body.querySelector('[data-act="floor"][data-n="' + state.button + '"]');
+    if (focus && !focus.disabled) focus.focus({ preventScroll: true });
+    if (state.scroll !== null) body.parentNode.scrollTop = state.scroll;
+  }
   function renderSheet() {
     if (!sheet) return;
+    var body = $('sheetBody'), mapState = sheet === 'map' ? rememberMap(body) : null;
     var html = sheet === 'party' ? partyHTML() : sheet === 'bag' ? bagHTML() : sheet === 'map' ? mapHTML() : sheet === 'camp' ? campHTML() : sheet === 'home' ? homeHTML() : sheet === 'forge' ? forgeHTML() : codexHTML();
     $('sheetTitle').textContent = t('menu.' + sheet);
-    $('sheetBody').innerHTML = html; drawPortraits($('sheetBody')); markCosts(); sheetDirty = false;
+    body.innerHTML = html; if (mapState) restoreMap(body, mapState); drawPortraits(body); markCosts(); sheetDirty = false;
   }
   function lvButton(id) { var c = IA.levelCost(d, id); return '<button class="btn" data-act="lv" data-id="' + id + '" data-gold="' + c + '">' + esc(t('hero.grow')) + '<small>' + fmt(c) + '</small></button>'; }
   function partyHTML() {
@@ -3547,15 +4036,42 @@ body.calm .bub.call { animation: none; }
       s += '<div class="card"><div class="reg"><b>' + (oi + 1) + '. ' + esc(nm(reg)) + tags + '</b><span class="small">' + cleared + '/10</span></div>' + floorsHTML(start, rb);
       s += bondsHTML(reg.id, ri) + '</div>';
     }
+    s += expeditionHTML(rb);
     if (rb >= IA.STAGES) {
       var pi = IA.regionIndex(D.ENDLESS), ps = Math.max(IA.STAGES + 1, Math.floor((rb - IA.STAGES) / 10) * 10 + IA.STAGES + 1);
       s += '<div class="card"><div class="reg"><b>★ ' + esc(nm(D.REGIONS[pi])) + '</b><span class="small">' + esc(t('map.far', { n: fmt(Math.max(0, d.best - IA.STAGES)) })) + '</span></div>' + floorsHTML(ps, rb) + '</div>';
-    } else {
-      var nx = top + 1 < D.ORDER.length ? nm(D.REGIONS[IA.regionIndex(D.ORDER[top + 1])]) : nm(D.REGIONS[IA.regionIndex(D.ENDLESS)]);
+    } else if (rb < IA.BASE_STAGES) {
+      var nx = top + 1 < D.ORDER.length ? nm(D.REGIONS[IA.regionIndex(D.ORDER[top + 1])]) : nm(D.EXPEDITIONS[0]);
       s += '<p class="small">' + esc(t('map.nextRegion', { name: nx })) + '</p>';
     }
     if (d.best > rb) s += '<p class="small soft">' + esc(t('map.allTime', { s: IA.stageCode(d.best) })) + '</p>';
+    s += lootCodexHTML();
     return s;
+  }
+  function expeditionHTML(rb) {
+    var s = '<h3>' + esc(t('route.title')) + '</h3><p class="small">' + esc(t('route.note')) + '</p>';
+    s += '<div class="card"><b>' + esc(t(d.best >= IA.STAGES ? 'route.complete' : 'route.goal', { n: Math.min(IA.STAGES, Math.max(101, rb + 1)) })) + '</b><div class="small">' + esc(t('route.record', { n: fmt(Math.min(d.best, IA.STAGES)) })) + '</div></div>';
+    D.EXPEDITIONS.forEach(function (r) {
+      var open = rb + 1 >= r.start, cur = Math.max(r.start, Math.min(r.end, rb + 1));
+      s += '<details class="card expedition" data-map-key="zone-' + r.id + '"' + (open && rb < r.end ? ' open' : '') + '><summary><b>' + esc(nm(r)) + '</b> ' + r.start + '–' + r.end + ' · ' + Math.max(0, Math.min(100, rb - r.start + 1)) + '/100' + (open ? '' : ' · ' + esc(t('route.locked'))) + '</summary><p class="small">' + esc(L.desc(r)) + '</p>';
+      s += '<p class="small">' + esc(t('route.guardian', { name: nm(D.MOBS[r.end === IA.STAGES ? 'flamekeeper' : r.boss]), n: r.end })) + '</p>';
+      if (open) {
+        // Ten independently expandable sectors keep all replayable floors reachable without a giant mobile grid.
+        for (var start = r.start; start <= r.end && start <= rb + 1; start += 10) {
+          s += '<details data-map-key="sector-' + start + '"' + (cur >= start && cur < start + 10 ? ' open' : '') + '><summary>' + start + '–' + (start + 9) + '</summary>' + floorsHTML(start, rb) + '</details>';
+        }
+      }
+      s += '</details>';
+    });
+    return s;
+  }
+  function lootCodexHTML() {
+    var n = G.b.n, rates = IA.rarityChances(n, d.camp.luck, 0), s = '<details class="card lootCodex" data-map-key="loot"><summary>' + esc(t('loot.title')) + '</summary><p class="small">' + esc(t('loot.note', { n: n })) + '</p>';
+    D.RARITY.forEach(function (r, i) {
+      var salvage = IA.salvageValue({ l: n, r: i });
+      s += '<p class="small"><b style="color:' + r.c + '">' + esc(nm(r)) + '</b> · ' + (rates[i] * 100).toFixed(3) + '% · ×' + r.m + (r.at ? ' · ' + esc(t('loot.unlock', { n: r.at })) : '') + ' · ' + esc(t('loot.salvage', { n: salvage.embers })) + '</p>';
+    });
+    return s + '<p class="small soft">' + esc(t('loot.caps')) + '</p></details>';
   }
   function weekCard() {
     var w = weekNow().rule;
@@ -3572,7 +4088,7 @@ body.calm .bub.call { animation: none; }
     var s = '<div class="floors">';
     for (var n = start; n < start + 10; n++) {
       var p = IA.place(n), cls = (n <= rb ? 'done ' : '') + (n === G.b.n && G.b.mode === 'farm' ? 'cur ' : '') + (p.boss ? 'boss' : '');
-      s += '<button class="' + cls + '" data-act="floor" data-n="' + n + '"' + (n > rb + 1 ? ' disabled' : '') + '>' + (p.boss ? '♛' : (p.endless ? p.f : p.f)) + '</button>';
+      s += '<button class="' + cls + '" data-act="floor" data-n="' + n + '" aria-label="' + esc(L.floorName(n)) + '"' + (n > rb + 1 ? ' disabled' : '') + ' title="' + esc(L.floorName(n)) + '">' + (p.boss ? '♛' : (p.expedition ? n : p.f)) + '</button>';
     }
     return s + '</div>';
   }
@@ -3920,8 +4436,8 @@ body.calm .bub.call { animation: none; }
     s += '<div class="card glow small"><b>' + esc(t('hero.nextIn', { n: nx - lv })) + '</b> · ' + esc(L.milestoneText(ms)) + '</div>';
     var rk = rankOf(id), nrs = IA.nextRankStar(sn), du = duoOf(id), mate = du ? (du.k[0] === id ? du.k[1] : du.k[0]) : null;
     s += '<p class="center">' + quirkLine(id) + '</p>';
-    s += '<div class="card sigcard" style="--hc:' + h.c[1] + '"><div class="small soft">' + esc(t('hero.sig')) + '</div><b>' + esc(L.sigName(h, rk)) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rk))) + ' (' + esc(t('hero.every', { s: Math.round(st.cdMul * h.sig.cd) })) + ')</div>' +
-      '<div class="small soft">' + esc(t('hero.nextRank', { n: fmt(nrs), name: L.sigName(h, IA.sigRank(nrs)) })) + ' · ' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, IA.sigRank(nrs)))) + '</div></div>';
+    s += '<div class="card sigcard" style="--hc:' + h.c[1] + '"><div class="small soft">' + esc(t('hero.sig')) + '</div><b>' + esc(L.sigName(skillHero(id), rk)) + '</b><div class="small">' + esc(L.sigDesc(skillHero(id), IA.sigInfo(st.sig, rk))) + ' (' + esc(t('hero.every', { s: Math.round(st.cdMul * st.sigCd) })) + ')</div>' +
+      '<div class="small soft">' + esc(t('skill.next', { n: fmt(nrs) })) + '</div></div>';
     s += '<p class="small"><b>' + esc(t('hero.gift')) + '</b> ' + esc(L.pd(h)) + (lv >= 50 ? ' ×' + (1 + 0.5 * Math.floor(lv / 50)) : '') +
       (du ? '<br><b>' + esc(t('hero.duo', { name: nm(H(mate)), syn: nm(du), d: L.synDesc(du, 0) })) + '</b> <span class="soft">(' + esc(t(inParty(id) && inParty(mate) ? 'hero.duoOn' : 'hero.duoOff')) + ')</span>' : '') + '</p>';
     s += forgeCard(id) + bondHTML(id) + fitHTML(id);
@@ -3981,45 +4497,35 @@ body.calm .bub.call { animation: none; }
   function qText(id) { return String(Math.round(IA.skillQuality(d, id) * 10) / 10); }
   function forgeClean() {
     var ids = ownedIds();
+    if (d.skillWait) { forge.target = d.skillWait.target; forge.mats = d.skillWait.mats.slice(); return; }
     if (!forge.target || ids.indexOf(forge.target) < 0) forge.target = IA.party(d)[0] || ids[0];
     var keep = []; forge.mats.forEach(function (id) { var n = 0; keep.forEach(function (x) { if (x === id) n++; }); if (d.heroes[id] && IA.copiesOf(d, id) > n) keep.push(id); });
-    forge.mats = keep.slice(0, IA.SYNTH_N);
+    forge.mats = keep.filter(function(id,i,a){return id!==forge.target && a.indexOf(id)===i && H(id).role===H(forge.target).role && IA.starOf(d,id)===IA.starOf(d,forge.target);}).slice(0,2);
   }
   function forgeHTML() {
     forgeClean();
-    var ids = ownedIds(), s = '<p class="small">' + esc(t('forge.intro')) + '</p>';
+    var ids = ownedIds(), s = '<p class="small">' + esc(t('skill.rules')) + '</p>';
     var w = d.giftWait;
     if (w) s += '<div class="card glow">' + esc(t('forge.wait', { name: nm(H(w.id)) })) + '<div class="row"><button class="btn" data-act="forgeShow">' + esc(t('forge.choose')) + '</button></div></div>';
-    s += '<h3>' + esc(t('forge.target')) + '</h3><div class="pickrow">' + ids.map(function (id) {
-      return '<button class="pk' + (id === forge.target ? ' on' : '') + '" data-act="forgeTarget" data-id="' + id + '">' + portraitHTML(id) + '<span class="small">' + esc(nm(H(id))) + '</span>' + giftTag(IA.giftOf(d, id)) + '</button>';
+    s += '<h3>' + esc(t('skill.target')) + '</h3><div class="pickrow">' + ids.map(function (id) {
+      return '<button class="pk' + (id === forge.target ? ' on' : '') + '" data-act="forgeTarget" data-id="' + id + '"' + (d.skillWait ? ' disabled' : '') + '>' + portraitHTML(id) + '<span class="small">' + esc(nm(H(id))) + '</span><span class="small">' + esc(nm(D.ROLES[H(id).role])) + ' · ' + starHTML(IA.starOf(d,id)) + '</span>' + sigLine(id) + '</button>';
     }).join('') + '</div>';
-    var g = IA.giftOf(d, forge.target), tn = nm(H(forge.target));
-    s += '<div class="card small">' + (g ? esc(t('forge.now', { name: tn, gift: giftName(g) })) + ' · ' + esc(giftLine(g)) : esc(t('forge.noneYet', { name: tn }))) + '</div>';
-    s += '<h3>' + esc(t('forge.mats', { n: IA.SYNTH_N })) + '</h3><p class="small soft">' + esc(t('forge.matsNote')) + '</p><div class="mslots">';
-    for (var i = 0; i < IA.SYNTH_N; i++) {
-      var m = forge.mats[i];
-      s += m ? '<button class="ms on" data-act="forgeDrop" data-i="' + i + '">' + portraitHTML(m) + '<span class="small">' + esc(nm(H(m))) + '</span></button>' : '<span class="ms">+</span>';
+    if (!skillStorageReady()) s += '<p class="card small" role="status">' + esc(t(managedSave&&!writable()?'save.otherTab':'skill.storage')) + '</p>';
+    var target = forge.target, stars = IA.starOf(d, target), role = H(target).role;
+    var eligible = ids.filter(function (id) { return id!==target && H(id).role === role && IA.starOf(d,id) === stars; });
+    s += '<div class="skillMaterials">' + ids.filter(function(id){return id!==target;}).map(function (id) {
+      var selected=forge.mats.indexOf(id)>=0, same=eligible.indexOf(id)>=0, skill=IA.equippedSkill(d,id);
+      var reason=H(id).role!==role?'skill.wrongRole':IA.starOf(d,id)!==stars?'skill.wrongStars':IA.copiesOf(d,id)<1?'skill.noMemory':null;
+      return '<div class="skillMaterial"><button class="pk'+(selected?' on':'')+'" aria-pressed="'+selected+'" data-act="'+(selected?'skillDrop':'forgeAdd')+'" data-id="'+id+'"'+(reason||(!selected&&forge.mats.length>=2)||d.skillWait?' disabled':'')+'>'+portraitHTML(id)+'<b>'+esc(nm(H(id)))+'</b><span class="small">'+esc(nm(D.ROLES[H(id).role]))+' · '+starHTML(IA.starOf(d,id))+' · '+esc(t('skill.copies',{n:fmt(IA.copiesOf(d,id))}))+'</span><span class="small">'+esc(L.sigName(skill.hero,skill.rank))+'</span>'+(reason?'<span class="small">'+esc(t(reason))+'</span>':'')+'</button><details class="skillDetail"><summary>'+esc(t('skill.details'))+'</summary><p>'+esc(L.sigDesc(skill.hero,IA.sigInfo(skill.hero.sig.k,skill.rank)))+'</p><p>'+esc(t('hero.every',{s:skill.hero.sig.cd}))+'</p></details></div>';
+    }).join('')+'</div><p class="small" role="status">'+esc(t('skill.selected',{n:forge.mats.length}))+'</p>';
+    if (eligible.filter(function(id){return IA.copiesOf(d,id)>0;}).length<2) s += '<p class="small">'+esc(t('skill.notEnough'))+'</p>';
+    if (!d.skillWait) s += '<button class="big ready" data-act="skillPrepare"' + (skillStorageReady() && IA.canSkillSynth(d,target,forge.mats) ? '':' disabled') + '>' + esc(t('skill.preview')) + '</button>';
+    var pending = d.skillWait;
+    if (pending) {
+      s += '<section class="card skillChoices"><h3>' + esc(t('skill.choose',{name:nm(H(pending.target)),a:pending.stars,b:pending.stars+1})) + '</h3><p class="small">' + esc(t('skill.cost')) + '</p>';
+      s += pending.choices.map(function(c,i){var h=H(c.source),r=Math.max(c.rank,IA.sigRank(pending.stars+1));return '<button class="skillChoice pk" data-act="skillTake" data-i="'+i+'" data-serial="'+pending.serial+'"'+(skillStorageReady()?'':' disabled')+'><span class="small soft">'+esc(t(c.bonus?'skill.bonus':'skill.inherit',{name:c.from?nm(H(c.from)):''}))+'</span><b>'+esc(L.sigName(h,r))+'</b><span class="small">'+esc(L.sigDesc(h,IA.sigInfo(h.sig.k,r)))+'</span><span class="small">'+esc(t('hero.every',{s:h.sig.cd}))+'</span></button>';}).join('');
+      s += '<p class="small">' + esc(t('skill.fourth')) + '</p><button class="ghost" data-act="skillCancel"' + (skillStorageReady()?'':' disabled') + '>' + esc(t('skill.cancel')) + '</button></section>';
     }
-    s += '</div>';
-    var have = ids.filter(function (id) { return IA.copiesOf(d, id) > 0; }).sort(function (a, b) { return IA.skillQuality(d, b) - IA.skillQuality(d, a); });
-    if (!have.length) s += '<p class="small">' + esc(t('forge.noCopies')) + '</p>';
-    else {
-      s += '<div class="pickrow">' + have.map(function (id) {
-        var left = matLeft(id);
-        return '<button class="pk" data-act="forgeAdd" data-id="' + id + '"' + (left <= 0 || forge.mats.length >= IA.SYNTH_N ? ' disabled' : '') + '>' + portraitHTML(id) + '<span class="small">' + esc(nm(H(id))) + ' ×' + fmt(left) + '</span><span class="small q">' + esc(t('forge.q', { q: qText(id) })) + '</span>' + giftTag(IA.giftOf(d, id)) + '</button>';
-      }).join('') + '</div><div class="row"><button class="ghost" data-act="forgeAuto">' + esc(t('forge.auto')) + '</button><button class="ghost" data-act="forgeClear">' + esc(t('forge.clear')) + '</button></div>';
-    }
-    if (forge.mats.length === IA.SYNTH_N) {
-      var o = IA.synthOdds(d, forge.mats), rows = '', rest = 1;
-      for (var k = 0; k < D.TIERS.length; k++) {
-        var p = k < D.TIERS.length - 1 ? IA.tierChance(o.up, k) : rest; rest -= p;
-        var nmk = k < D.TIERS.length - 1 ? tierName(k) : tierName(k) + '+';
-        rows += '<div class="orow"><span style="color:' + D.TIERS[k].c + '">' + esc(nmk) + '</span><i><b style="width:' + Math.max(1, Math.min(100, p * 100)) + '%;background:' + D.TIERS[k].c + '"></b></i><em>' + (p * 100 < 0.1 ? '<0.1' : (Math.round(p * 1000) / 10)) + '%</em></div>';
-      }
-      var fav = D.TALENTS.filter(function (x) { return o.kinds[x.id] > 1.01 / D.TALENTS.length; }).map(function (x) { return nm(x); });
-      s += '<div class="card odds"><b class="small">' + esc(t('forge.up', { p: Math.round(o.up * 100) })) + '</b>' + rows + (fav.length ? '<div class="small soft">' + esc(t('forge.kindUp', { names: fav.join(', ') })) + '</div>' : '') + '</div>';
-    }
-    s += '<button class="big ready" data-act="forgeGo"' + (IA.canSynth(d, forge.target, forge.mats) ? '' : ' disabled') + '>' + esc(t('forge.go')) + '</button>';
     s += '<h3>' + esc(t('forge.awkTitle')) + '</h3><p class="small soft">' + esc(t('forge.awkNote')) + '</p>';
     var aw = ids.slice().sort(function (a, b) { return (IA.canAwaken(d, b) ? 1 : 0) - (IA.canAwaken(d, a) ? 1 : 0) || (inParty(b) ? 1 : 0) - (inParty(a) ? 1 : 0); });
     s += aw.map(function (id) {
@@ -4065,10 +4571,12 @@ body.calm .bub.call { animation: none; }
   }
 
   // ---------------------------------------------------------------- actions
+  var READ_ACTION = {close:1,dismiss:1,back:1,lang:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
   function act(a, el) {
     var id = el && el.getAttribute ? el.getAttribute('data-id') : null;
     var attr = function (k) { return el && el.getAttribute ? el.getAttribute('data-' + k) : null; };
     IAA.unlock();
+    if (!Object.prototype.hasOwnProperty.call(READ_ACTION,a) && !guardWrite()) return;
     if (a === 'close') { closeAll(); return; }
     if (a === 'dismiss') { dismiss(); return; }
     if (a === 'back') { back(); return; }
@@ -4093,19 +4601,14 @@ body.calm .bub.call { animation: none; }
     if (a === 'auto') { d.auto = !d.auto; if (d.auto && !G.retryN && G.b.mode === 'farm' && G.b.n <= d.runBest && G.b.phase !== 'fight') IA.setFloor(G, Math.min(d.runBest + 1, G.b.n + 1)); toast(t(d.auto ? 'toast.autoOn' : 'toast.autoOff')); afterChange(); return; }
     if (a === 'hero') { showHero(id); return; }
     if (a === 'forgeOpen') { if (id) forge.target = id; heroOpen = null; openSheet('forge'); return; }
-    if (a === 'forgeTarget') { forge.target = id; renderSheet(); return; }
-    if (a === 'forgeAdd') { if (forge.mats.length < IA.SYNTH_N && matLeft(id) > 0) forge.mats.push(id); IAA.soft(); renderSheet(); return; }
+    if (a === 'forgeTarget') { if(d.skillWait)return; forge.target = id; forge.mats=[]; renderSheet(); return; }
+    if (a === 'forgeAdd') { if (!d.skillWait && H(id) && forge.mats.indexOf(id)<0 && H(id).role===H(forge.target).role && IA.starOf(d,id)===IA.starOf(d,forge.target) && id!==forge.target && forge.mats.length < 2 && matLeft(id) > 0) forge.mats.push(id); IAA.soft(); renderSheet(); return; }
+    if (a === 'skillDrop') { forge.mats=forge.mats.filter(function(x){return x!==id;});renderSheet();return; }
+    if (a === 'skillPrepare') { skillTransaction(function(latest){return !!IA.prepareSkillSynth(latest,forge.target,forge.mats);});return; }
+    if (a === 'skillTake') { var serial=+attr('serial'), choice=+attr('i'); skillTransaction(function(latest){return IA.chooseSkill(latest,serial,choice);});return; }
+    if (a === 'skillCancel') { skillTransaction(function(latest){return IA.cancelSkillSynth(latest);});return; }
     if (a === 'forgeDrop') { forge.mats.splice(+attr('i'), 1); renderSheet(); return; }
     if (a === 'forgeClear') { forge.mats = []; renderSheet(); return; }
-    if (a === 'forgeAuto') {
-      forge.mats = [];
-      ownedIds().sort(function (x, y) { return IA.skillQuality(d, y) - IA.skillQuality(d, x); }).forEach(function (x) { while (forge.mats.length < IA.SYNTH_N && matLeft(x) > 0) forge.mats.push(x); });
-      renderSheet(); return;
-    }
-    if (a === 'forgeGo') {
-      var fr = IA.synthesize(d, forge.target, forge.mats); if (!fr) return;
-      forge.mats = []; liveRefresh(); afterChange(); showForge(fr); return;
-    }
     if (a === 'forgeShow') { var gw = d.giftWait; if (gw) showForge({ id: gw.id, k: gw.k, t: gw.t, old: IA.giftOf(d, gw.id), kept: false }); return; }
     if (a === 'forgeKeep') { var wid = d.giftWait && d.giftWait.id; if (IA.keepGift(d, attr('new') === '1')) { liveRefresh(); toast(t('toast.giftKept', { name: nm(H(wid)) })); } afterChange(); openSheet('forge'); return; }
     if (a === 'forgeBack') { openSheet('forge'); return; }
@@ -4295,7 +4798,7 @@ body.calm .bub.call { animation: none; }
     }
   }
   function catchEmber() {
-    if (!ember.on) return;
+    if (!ember.on || !guardWrite()) return;
     ember.on = false; $('ember').classList.add('hidden'); ember.next = 180 + Math.random() * 180;
     IA.boost(G, 30); IAA.ember(); toast(t('toast.ember'), 2600); hud();
   }
@@ -4304,18 +4807,19 @@ body.calm .bub.call { animation: none; }
   function loop(ts) {
     var dt = lastFrame ? Math.min(0.25, (ts - lastFrame) / 1000) : 0; lastFrame = ts; clock += dt;
     var mul = d.speed === 2 ? 2 : 1;
-    if (d.started && !adPause) IA.step(G, dt * mul);
-    drain(); cheerTick(dt);
+    var active = writable() && !doc.hidden;
+    if (active && d.started && !adPause) IA.step(G, dt * mul);
+    if(active)drain(); cheerTick(dt);
     if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
     else IAR.frame(G, adPause ? 0 : dt * mul);
-    emberTick(dt);
-    saveAcc += dt; if (saveAcc > 5) { saveAcc = 0; save(); }
+    if(active){emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
     uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheetDirty && sheet !== 'bag') renderSheet(); } }
     dotAcc += dt; if (dotAcc > 2) { dotAcc = 0; dots(); }
     if (root.requestAnimationFrame) root.requestAnimationFrame(loop);
   }
   function titleParty() { return d.order.filter(function (id) { return H(id); }).slice(0, 5); }
   function comeBack() {
+    if(!writable())return;
     var now = Date.now(), gap = (now - (d.lastSeen || now)) / 1000;
     if (!d.started) { lastFrame = 0; return; }
     if (gap >= 60) {
@@ -4342,9 +4846,15 @@ body.calm .bub.call { animation: none; }
     } catch (e) { $('ioMsg').textContent = t('io.cannot'); }
   }
   function importBackup(file) {
-    var r = new root.FileReader();
+    if(!guardWrite()){$('ioMsg').textContent=t('io.cannot');return;}
+    var r = new root.FileReader(), original = savedRaw;
     r.onload = function () {
-      try { var s = IAS.readBackup(String(r.result)); LS.setItem(IAS.KEY, s); $('ioMsg').textContent = t('io.loaded'); setTimeout(function () { root.location.reload(); }, 600); }
+      try {
+        var s = IAS.readBackup(String(r.result));
+        if(original!==savedRaw||!guardWrite()||!publish(s)){$('ioMsg').textContent=t('io.cannot');return;}
+        // Adopt the imported save before anything (including pagehide) can write again.
+        adoptSave(IAS.migrate(s),true);$('ioMsg').textContent=t('io.loaded');root.location.reload();
+      }
       catch (e) { $('ioMsg').textContent = t('io.' + (e.code || 'unreadable')); }
     };
     r.readAsText(file);
@@ -4358,7 +4868,10 @@ body.calm .bub.call { animation: none; }
     });
     OVS.forEach(function (o) { var ov = $(o); if (ov && o !== 'ovTitle') ov.addEventListener('click', function (e) { if (e.target === ov) dismiss(); }); });
     doc.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && dismiss() && e.preventDefault) e.preventDefault(); });
-    if (root.addEventListener) root.addEventListener('popstate', onPop);
+    if (root.addEventListener) {
+      root.addEventListener('popstate', onPop);
+      root.addEventListener('storage',function(e){if(e.key===IAS.KEY||e.key===null)adoptRaw(readRaw());});
+    }
     $('btnSettings').addEventListener('click', openSettings);
     $('ember').addEventListener('click', catchEmber);
     $('sheetBody').addEventListener('change', function (e) {
@@ -4369,17 +4882,25 @@ body.calm .bub.call { animation: none; }
       else return;
       bagPage = 0; renderSheet(); focusGear('#' + el.id);
     });
-    $('optSound').addEventListener('change', function () { d.sound = $('optSound').checked; IAA.set(d.sound); save(); });
-    $('optFast').addEventListener('change', function () { d.speed = $('optFast').checked ? 2 : 1; save(); });
-    $('optMotion').addEventListener('change', function () { d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });
-    $('optSell').addEventListener('change', function () { d.autoSell = $('optSell').checked; save(); });
-    if ($('optCheer')) $('optCheer').addEventListener('change', function () { d.cheers = $('optCheer').checked; if (!d.cheers) cheerClear(); save(); });
-    if ($('optNight')) $('optNight').addEventListener('change', function () { d.nightOn = $('optNight').checked; save(); });
+    $('optSound').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.sound = $('optSound').checked; IAA.set(d.sound); save(); });
+    $('optFast').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.speed = $('optFast').checked ? 2 : 1; save(); });
+    $('optMotion').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });
+    $('optSell').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.autoSell = $('optSell').checked; save(); });
+    if ($('optCheer')) $('optCheer').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.cheers = $('optCheer').checked; if (!d.cheers) cheerClear(); save(); });
+    if ($('optNight')) $('optNight').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.nightOn = $('optNight').checked; save(); });
     $('btnExport').addEventListener('click', exportBackup);
-    $('btnImport').addEventListener('click', function () { $('fileImport').click(); });
+    $('btnImport').addEventListener('click', function () { if(guardWrite())$('fileImport').click(); });
     $('fileImport').addEventListener('change', function () { var f = $('fileImport').files && $('fileImport').files[0]; if (f) importBackup(f); });
-    doc.addEventListener('visibilitychange', function () { if (doc.hidden) save(); else comeBack(); });
-    if (root.addEventListener) { root.addEventListener('pagehide', save); root.addEventListener('resize', function () { IAR.resize(); }); }
+    doc.addEventListener('visibilitychange',function(){
+      if(doc.hidden){leaveWriter();return;}
+      if(managedSave)requestWriter();else comeBack();
+    });
+    if(root.addEventListener){
+      root.addEventListener('pagehide',function(){suspended=true;leaveWriter();});
+      root.addEventListener('pageshow',function(){suspended=false;requestWriter();});
+      root.addEventListener('focus',requestWriter);
+      root.addEventListener('resize',function(){IAR.resize();});
+    }
     if (root.location && /\/games\//.test(root.location.pathname || '')) $('hubLink').classList.remove('hidden');
     if (ADS) { ADS.onPause(function () { adPause = true; IAA.pause(); }); ADS.onResume(function () { adPause = false; lastFrame = 0; IAA.resume(); }); }
   }
@@ -4396,19 +4917,28 @@ body.calm .bub.call { animation: none; }
     if (d.persist) return; d.persist = true; save();
     try { var st = root.navigator && root.navigator.storage; if (st && st.persist) { var p = st.persist(); if (p && p.catch) p.catch(function () { }); } } catch (e) { }
   }
+  function activateGame() {
+    if(activated){comeBack();save();return;}
+    activated=true;
+    // Only an uninitialized canonical save reads v1; do it again after acquiring the write lease.
+    if(savedRaw===null){var legacy=readRaw(IAS.LEGACY_KEY);if(legacy!=null)adoptSave(IAS.migrate(legacy),true);}
+    var now=Date.now();
+    if(!d.created)d.created=now;
+    var nd=IA.markDay(d,now), s=d.lastSeen&&d.started?IA.away(d,now):null;
+    if(s)s.newDay=nd;
+    d.lastSeen=now;G=IA.session(d);
+    Object.keys(d.heroes).forEach(function(id){lastLv[id]=d.heroes[id].lv;});
+    hud();dots();save();
+    if(!d.started)show('ovTitle');
+    else {askPersist();if(s)showAway(s);else if(open==='ovTitle')show(null);}
+  }
   function boot() {
-    var now = Date.now();
-    if (!d.created) d.created = now;
-    var nd = IA.markDay(d, now), s = d.lastSeen && d.started ? IA.away(d, now) : null;
-    if (s) s.newDay = nd;
-    d.lastSeen = now;
-    G = IA.session(d);
-    Object.keys(d.heroes).forEach(function (id) { lastLv[id] = d.heroes[id].lv; });
-    IAR.init($('scene')); IAA.set(d.sound); setMotionClass();
-    wire(); applyLang(); hud(); dots(); save();
-    if (IAR.setSeasonLook) IAR.setSeasonLook(seasonLook().kind);
-    if (!d.started) show('ovTitle'); else { askPersist(); if (s) showAway(s); else show(null); }
-    if (root.requestAnimationFrame) root.requestAnimationFrame(loop);
+    G=IA.session(d);IAR.init($('scene'));IAA.set(d.sound);setMotionClass();
+    wire();applyLang();hud();dots();
+    if(IAR.setSeasonLook)IAR.setSeasonLook(seasonLook().kind);
+    show(d.started?null:'ovTitle');
+    if(managedSave)requestWriter();else activateGame();
+    if(root.requestAnimationFrame)root.requestAnimationFrame(loop);
   }
   boot();
 

@@ -12,10 +12,10 @@
   var size = function (o) { return o && typeof o === 'object' ? Object.keys(o).length : 0; };
   var obj = function (read, k) { var v = read(k); return v && typeof v === 'object' ? v : {}; };
   var LG = function (r) { return obj(r, 'lantern-garden:v1'); }, DD = function (r) { return obj(r, 'diceDungeon.v1'); };
-  var IA = function (r) { return obj(r, 'idle-adventure:v1'); }, EK = function (r) { return obj(r, 'ember-keeper:v1'); };
+  var IA = function (r) { return r('idle-adventure:v2') == null ? obj(r, 'idle-adventure:v1') : obj(r, 'idle-adventure:v2'); }, EK = function (r) { return obj(r, 'ember-keeper:v1'); };
   var BB = function (r) { return obj(r, 'bounce-brigade:v1'); }, BOX = function (r, k) { return obj(r, 'games-box:' + k); };
-  var GAME_KEYS = ['lantern-garden:v1', 'diceDungeon.v1', 'idle-adventure:v1', 'ember-keeper:v1', 'bounce-brigade:v1'];
-  var played = function (r) { return GAME_KEYS.filter(function (k) { return r(k) != null; }).length; };
+  var GAME_KEYS = ['lantern-garden:v1', 'diceDungeon.v1', 'ember-keeper:v1', 'bounce-brigade:v1'];
+  var played = function (r) { return GAME_KEYS.filter(function (k) { return r(k) != null; }).length + (r('idle-adventure:v2') != null || r('idle-adventure:v1') != null ? 1 : 0); };
 
   var S = function (id, game, kind, ko, en, hko, hen, get) { return { id: id, game: game, kind: kind, ko: ko, en: en, hko: hko, hen: hen, get: get }; };
   root.HUB_STAMPS = [

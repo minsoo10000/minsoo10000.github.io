@@ -6,7 +6,8 @@
   var D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.IAD;
   var T = 0.1;                 // seconds per tick
   var REGION_FLOORS = 10;
-  var STAGES = D.ORDER.length * REGION_FLOORS;   // 100 numbered stages, then the endless Starway
+  var BASE_STAGES = D.ORDER.length * REGION_FLOORS;
+  var STAGES = 1000;   // 1,000 numbered stages, then the endless Starway
   var CHEST = 0.3;             // chance of a chest on an ordinary floor
   var BIG = 1e300;             // every number stops growing here, so nothing turns into Infinity or NaN
   var HERO = {}; D.HEROES.forEach(function (h) { HERO[h.id] = h; });
@@ -52,10 +53,16 @@
       return { n: n, ri: RIDX[D.ENDLESS], oi: D.ORDER.length, f: f, region: reg, boss: boss, endless: true,
         bossMob: reg.bosses[Math.floor(f / REGION_FLOORS - 1) % reg.bosses.length] };
     }
+    if (n > BASE_STAGES) {
+      var ei = Math.floor((n - BASE_STAGES - 1) / 100), route = D.EXPEDITIONS[ei], base = D.REGIONS[RIDX[route.base]], ff0 = (n - 1) % 10 + 1;
+      var region = Object.assign({}, base, { id: route.id, name: route.name, en: route.en, foes: route.foes, boss: route.boss });
+      return { n: n, ri: RIDX[route.base], oi: D.ORDER.length, f: ff0, region: region, boss: ff0 === 10,
+        endless: false, expedition: ei + 1, route: route, finale: n === STAGES, bossMob: n === STAGES ? 'flamekeeper' : route.boss };
+    }
     var oi = Math.floor((n - 1) / REGION_FLOORS), ff = (n - 1) % REGION_FLOORS + 1, id = D.ORDER[oi], r = D.REGIONS[RIDX[id]];
     return { n: n, ri: RIDX[id], oi: oi, f: ff, region: r, boss: ff === REGION_FLOORS, endless: false, bossMob: r.boss };
   }
-  function stageCode(n) { var p = place(n); return p.endless ? '★' + p.f : (p.oi + 1) + '-' + p.f; }
+  function stageCode(n) { var p = place(n); return p.endless ? '∞' + p.f : p.expedition ? String(n) : (p.oi + 1) + '-' + p.f; }
   function regionIndex(id) { return RIDX[id]; }
   function maxFloor(d) { return (d.runBest | 0) + 1; }
   function roadEnd(d) { return (d.returns | 0) > 0 ? Math.floor((+d.best || 0) * 0.6) : 0; }
@@ -139,7 +146,7 @@
     var ranged = h.role === 'ranger' || h.role === 'mage';
     var regen = Math.min(0.05, (pp.regen || 0) + (pm.regenAll || 0) - (pp.regen ? pp.regen / 2 : 0));
     return {
-      id: id, lv: lv, st: st, aw: aw, gift: gf, shiny: shinyOf(d, id), sr: sigRank(st), sig: h.sig.k, role: h.role, ranged: ranged, fit: d.fit ? d.fit[id] || null : null,
+      id: id, lv: lv, st: st, aw: aw, gift: gf, shiny: shinyOf(d, id), sr: equippedSkill(d, id).rank, sig: equippedSkill(d, id).hero.sig.k, sigCd: equippedSkill(d, id).hero.sig.cd, role: h.role, ranged: ranged, fit: d.fit ? d.fit[id] || null : null,
       hp: Math.max(1, Math.round(sat(hp))), atk: Math.max(1, sat(atk)), def: sat(R.def + 0.25 * (lv - 1) + (a ? a.v2 : 0)),
       spd: R.spd / (1 + (own.haste || 0) + (pm.haste || 0)),
       crit: clamp(0.05 + (own.crit || 0) + (pm.crit || 0), 0, 0.9), cmul: 2 + (own.cmul || 0),
@@ -183,7 +190,7 @@
     var pick = function () { return b.season && b.rnd() < 0.4 ? b.season.mob : reg.foes[Math.floor(b.rnd() * reg.foes.length)]; };
     if (b.mods.single && !bossWave) list.push(pick());
     else {
-      var cnt = bossWave ? 1 : 2 + (b.place.f >= 4 ? 1 : 0) + (b.place.f >= 8 || reg.endless ? 1 : 0);
+      var cnt = bossWave ? 1 : 2 + (b.place.f >= 4 ? 1 : 0) + (b.place.f >= 8 || reg.endless || b.place.expedition ? 1 : 0);
       for (var i = 0; i < cnt; i++) list.push(pick());
     }
     b.F = [];
@@ -197,8 +204,9 @@
     var ids = party(d), dl = opts.daily, at = opts.at != null ? opts.at : nowMs();
     var wk = opts.week || weekRule(at), se = opts.season || seasonAt(at);
     var mods = {}; addMods(mods, wk.m); if (dl) addMods(mods, dl.rule.m);
-    var rule = { m: mods };
     var pl = place(n);
+    if (!dl && pl.route) addMods(mods, pl.route.m);
+    var rule = { m: mods };
     if (dl) { pl = { n: n, ri: dl.ri, f: dl.i + 1, region: D.REGIONS[dl.ri], boss: dl.i === 4, bossMob: D.REGIONS[dl.ri].boss }; }
     // the season's region: seasonal guests among the foes and the season's own boss
     var inSeason = !dl && !pl.endless && pl.oi === se.oi;
@@ -213,7 +221,7 @@
     else if (quickRoad(d, n)) { b.waves = 1; b.quick = true; }
     ids.forEach(function (id, i) {
       var s = heroStats(d, id, ids, rule);
-      s.slot = i; s.max = s.hp; s.alive = true; s.t = s.spd * (0.3 + 0.5 * b.rnd()); s.cdMax = HERO[id].sig.cd * s.cdMul; s.cd = s.cdMax * (0.4 + 0.4 * b.rnd());
+      s.slot = i; s.max = s.hp; s.alive = true; s.t = s.spd * (0.3 + 0.5 * b.rnd()); s.cdMax = s.sigCd * s.cdMul; s.cd = s.cdMax * (0.4 + 0.4 * b.rnd());
       s.shieldT = 0; b.H.push(s);
     });
     b.slow = b.H.length ? b.H[0].slow : 0;
@@ -406,13 +414,32 @@
   function runBattle(b, maxSec) { var lim = Math.round((maxSec || 600) / T); while (!b.done && lim-- > 0) tick(b); if (!b.done) b.done = 'wipe'; return b; }
 
   // ---------------------------------------------------------------- loot
+  // One draw, exactly the historical Legendary bucket. No additional top-tier probability.
+  function rarityWeights(n) {
+    return n >= 801 ? [0.25, 0.30, 0.25, 0.20] : n >= 501 ? [0.40, 0.35, 0.25, 0] : n >= 201 ? [0.65, 0.35, 0, 0] : [1, 0, 0, 0];
+  }
+  function rarityChances(n, luck, min) {
+    var L = 1 + 0.12 * (luck | 0) + 0.25 * msCount(luck | 0, 5);
+    var p4 = (.002 + n * .0001) * L, p3 = (.012 + n * .0004) * L, p2 = (.06 + n * .0012) * L;
+    var w = rarityWeights(n), out = [0, 0, 0, 0, 0, 0, 0, 0], top = clamp(p4, 0, 1);
+    w.forEach(function (v, i) { out[4 + i] = top * v; });
+    var thresholds = [p4 + p3 + p2 + .3, p4 + p3 + p2, p4 + p3, p4];
+    for (var r = 0; r < 4; r++) out[r] = clamp(r ? thresholds[r - 1] : 1, 0, 1) - clamp(thresholds[r], 0, 1);
+    var floor = clamp(min | 0, 0, 4);  // guarantees may only promote to a legacy rank
+    for (r = 0; r < floor; r++) { out[floor] += out[r]; out[r] = 0; }
+    return out;
+  }
   function rollRarity(rnd, n, luck, min) {
     var L = 1 + 0.12 * (luck | 0) + 0.25 * msCount(luck | 0, 5), x = rnd();
-    var p4 = (0.002 + n * 0.0001) * L, p3 = (0.012 + n * 0.0004) * L, p2 = (0.06 + n * 0.0012) * L, p1 = 0.3;
+    var p4 = (.002 + n * .0001) * L, p3 = (.012 + n * .0004) * L, p2 = (.06 + n * .0012) * L, p1 = .3;
     var r = x < p4 ? 4 : x < p4 + p3 ? 3 : x < p4 + p3 + p2 ? 2 : x < p4 + p3 + p2 + p1 ? 1 : 0;
-    return Math.max(r, min | 0);
+    if (r === 4) {
+      var w = rarityWeights(n), a = 0, top = clamp(p4, 0, 1);
+      for (var i = 0; i < w.length; i++) { a += w[i]; if (x < top * a) { r = 4 + i; break; } }
+    }
+    var floor = clamp(min | 0, 0, 4);  // guarantees may only promote to a legacy rank
+    return Math.max(r, floor);
   }
-  // the clover charm also makes gear a little stronger: +3% a level, +10% more every 5th
   function itemPowerMul(d) { var l = d.camp.luck | 0; return (1 + 0.03 * l) * pw(1.1, msCount(l, 5)); }
   function makeItem(d, rnd, n, min) { var it = rollItem(rnd, n, d.camp.luck, min, itemPowerMul(d)); it.id = d.itemN = (d.itemN | 0) + 1; return it; }
   function rollItem(rnd, n, luck, min, ip) {
@@ -431,7 +458,7 @@
     return it.v2 * R.atk * 10 + it.v * 400 * (D.CHARM_PREF[role] === it.k ? 1.6 : 1);
   }
   function invCap(d) { var l = d.camp.cart | 0; return 30 + 10 * l + 20 * msCount(l, 5); }
-  function salvageValue(it) { return { gold: Math.round(sat(6 * IP(it.l) * D.RARITY[it.r].m * D.RARITY[it.r].m)), embers: [0, 0, 0, 1, 3][it.r] }; }
+  function salvageValue(it) { return { gold: Math.round(sat(6 * IP(it.l) * D.RARITY[it.r].m * D.RARITY[it.r].m)), embers: [0, 0, 0, 1, 3, 6, 10, 16][it.r] }; }
   function salvage(d, itemId) {
     var i = indexOfItem(d, itemId); if (i < 0) return null;
     var it = d.inv.splice(i, 1)[0], v = salvageValue(it);
@@ -858,6 +885,58 @@
   }
   function homeCopies(d) { return 3 + Math.floor(Math.max(0, Math.min(1e6, +d.runBest || 0)) / 10); }
 
+  // Active-skill forge. Legacy passive talents and their pending claims remain separate.
+  function equippedSkill(d, id) {
+    var h = HERO[id], s = d.skill && d.skill[id], source = s && HERO[s.source];
+    var valid = source && h && source.role === h.role && Number.isInteger(s.rank) && s.rank >= 1 && s.rank <= 1e9;
+    return { source: valid ? s.source : id, hero: valid ? source : h, rank: Math.max(sigRank(starOf(d, id)), valid ? s.rank : 1) };
+  }
+  function canSkillSynth(d, target, mats) {
+    if (!HERO[target] || !d.heroes[target] || d.giftWait || !Array.isArray(mats) || mats.length !== 2 || starOf(d, target) >= 1e9) return false;
+    var seen = {}, role = HERO[target].role, stars = starOf(d, target);
+    return mats.every(function (id) {
+      if (id === target || !HERO[id] || !d.heroes[id] || seen[id] || HERO[id].role !== role || starOf(d, id) !== stars || copiesOf(d, id) < 1) return false;
+      seen[id] = true; return true;
+    });
+  }
+  function skillRecipe(d, target, mats) {
+    return JSON.stringify([target, mats.map(function (id) { var s = equippedSkill(d, id); return [id, starOf(d, id), s.source, s.rank, skillQuality(d, id)]; })]);
+  }
+  function skillChoices(d, target, mats) {
+    if (!canSkillSynth(d, target, mats)) return null;
+    var sorted = mats.slice().sort(), rank = 1, choices = [target].concat(sorted).map(function (id) {
+      var s = equippedSkill(d, id); rank = Math.max(rank, s.rank); return { source: s.source, rank: s.rank, from: id, bonus: false };
+    });
+    var rnd = rng(hash('signature-forge-v1', d.created | 0, d.skillSynthN | 0, target, starOf(d, target)));
+    var options = D.HEROES.filter(function (h) { return h.role === HERO[target].role && !choices.some(function (c) { return c.source === h.id; }); });
+    var up = synthOdds(d, sorted).up, extra = rnd() < up ? 1 : 0;
+    // Three-member roles still get a fourth choice: a clearly labelled higher-rank variant.
+    var source = options.length ? options[Math.floor(rnd() * options.length)].id : choices[Math.floor(rnd() * choices.length)].source;
+    choices.push({ source: source, rank: Math.min(1e9, rank + (options.length ? extra : 1 + extra)), from: null, bonus: true });
+    return { target: target, mats: sorted, role: HERO[target].role, stars: starOf(d, target), recipe: skillRecipe(d, target, sorted), serial: d.skillSynthN || 0, choices: choices };
+  }
+  function prepareSkillSynth(d, target, mats) {
+    if (d.skillWait) return d.skillWait;
+    var w = skillChoices(d, target, mats); if (!w) return null;
+    d.skillWait = w; d.skillRevision = (+d.skillRevision || 0) + 1; return w;
+  }
+  function cancelSkillSynth(d) { if (!d.skillWait) return false; d.skillWait = null; d.skillRevision = (+d.skillRevision || 0) + 1; return true; }
+  function chooseSkill(d, serial, index) {
+    var w = d.skillWait;
+    if (!w || w.serial !== serial || serial !== (d.skillSynthN || 0) || !Number.isInteger(index) || index < 0 || index > 3 || !canSkillSynth(d, w.target, w.mats)) return false;
+    var expected = skillChoices(d, w.target, w.mats);
+    if (!expected || JSON.stringify(expected) !== JSON.stringify(w)) return false;
+    var choice = w.choices[index];
+    w.mats.forEach(function (id) { d.copies[id] = copiesOf(d, id) - 1; });
+    if (!d.skill) d.skill = {};
+    d.skill[w.target] = { source: choice.source, rank: choice.rank };
+    // Exactly one star for the recipient, never a bulk bench catch-up.
+    raise(d, w.target, []);
+    checkAch(d);
+    d.skillSynthN = serial + 1; d.skillWait = null; d.skillRevision = (+d.skillRevision || 0) + 1;
+    return true;
+  }
+
   // ---------------------------------------------------------------- records
   function statOf(d, s) {
     if (s === 'heroes') return ownedCount(d);
@@ -984,16 +1063,17 @@
   }
 
   // after a level-up or new gear: update the fighters in place (same party) or restart the floor (party changed)
-  var LIVE = ['st', 'sr', 'atk', 'def', 'spd', 'crit', 'cmul', 'heal', 'skillDmg', 'rangedDmg', 'dmgTaken', 'execute', 'echo', 'regen', 'revive', 'gold', 'slow'];
+  var LIVE = ['st', 'sr', 'sig', 'sigCd', 'atk', 'def', 'spd', 'crit', 'cmul', 'heal', 'skillDmg', 'rangedDmg', 'dmgTaken', 'execute', 'echo', 'regen', 'revive', 'gold', 'slow'];
   function refresh(G) {
     var b = G.b, d = G.d, ids = party(d);
     if (!b) return;
     if (b.H.map(function (h) { return h.id; }).join() !== ids.join()) { if (b.mode === 'daily') begin(G, b.n, b.daily); else begin(G, clamp(d.cur, 1, maxFloor(d))); return 'restart'; }
     ids.forEach(function (id, i) {
-      var s = heroStats(d, id, ids, { m: b.mods }), h = b.H[i], r = h.max ? h.hp / h.max : 1;
+      var s = heroStats(d, id, ids, { m: b.mods }), h = b.H[i], r = h.max ? h.hp / h.max : 1, activeChanged = h.sig !== s.sig || h.sigCd !== s.sigCd;
       LIVE.forEach(function (k) { h[k] = s[k]; });
       h.max = s.hp; if (h.alive) h.hp = Math.max(1, Math.round(s.hp * r));
-      h.cdMax = HERO[id].sig.cd * s.cdMul;
+      h.cdMax = s.sigCd * s.cdMul;
+      if (activeChanged) h.cd = Math.min(h.cd, h.cdMax);
     });
     b.goldMul = b.H[0].gold; b.slow = b.H[0].slow;
     return 'live';
@@ -1063,7 +1143,7 @@
   }
 
   var api = {
-    T: T, D: D, HERO: HERO, BIG: BIG, STAGES: STAGES, rng: rng, hash: hash, sat: sat, pw: pw, place: place, stageCode: stageCode, regionIndex: regionIndex, maxFloor: maxFloor, roadEnd: roadEnd, quickRoad: quickRoad,
+    T: T, D: D, HERO: HERO, BIG: BIG, BASE_STAGES: BASE_STAGES, STAGES: STAGES, rarityWeights: rarityWeights, rarityChances: rarityChances, rng: rng, hash: hash, sat: sat, pw: pw, place: place, stageCode: stageCode, regionIndex: regionIndex, maxFloor: maxFloor, roadEnd: roadEnd, quickRoad: quickRoad,
     HS: HS, AS: AS, GS: GS, IP: IP, growth: growth, milestone: milestone, nextMilestone: nextMilestone, lookAt: lookAt,
     party: party, seats: seats, synergies: synergies, heroStats: heroStats, power: power, needPower: needPower, globalMul: globalMul, achCount: achCount,
     createBattle: createBattle, tick: tick, runBattle: runBattle,
@@ -1079,6 +1159,7 @@
     bondNeed: bondNeed, bondLevel: bondLevel, bondMul: bondMul, addBond: addBond, outfitsOpen: outfitsOpen, setFit: setFit, nightsOpen: nightsOpen, isNight: isNight,
     copiesOf: copiesOf, awakeOf: awakeOf, awakeMul: awakeMul, awakeCost: awakeCost, giftOf: giftOf, talentMul: talentMul, giftMods: giftMods, giftValue: giftValue, addCopies: addCopies, dropCopies: dropCopies,
     canAwaken: canAwaken, awaken: awaken, skillQuality: skillQuality, synthOdds: synthOdds, tierChance: tierChance, canSynth: canSynth, synthesize: synthesize, keepGift: keepGift, homeCopies: homeCopies, SYNTH_N: SYNTH_N,
+    equippedSkill: equippedSkill, canSkillSynth: canSkillSynth, skillChoices: skillChoices, prepareSkillSynth: prepareSkillSynth, chooseSkill: chooseSkill, cancelSkillSynth: cancelSkillSynth,
     SHINY_JOIN: SHINY_JOIN, SHINY_COPY: SHINY_COPY, SHINY_X: SHINY_X, shinyOf: shinyOf, shinyMul: shinyMul, setShiny: setShiny, rollShiny: rollShiny, shinyNew: shinyNew, shinyTold: shinyTold, collection: collection,
     markDay: markDay, campLevel: campLevel, campLook: campLook, campNext: campNext, DOUBLE_MIN: DOUBLE_MIN, canDouble: canDouble, doubleAway: doubleAway,
     session: session, step: step, boost: boost, refresh: refresh, startDaily: startDaily, leaveDaily: leaveDaily, setFloor: setFloor, away: away

@@ -62,16 +62,17 @@
     {
       id: 'company', name: '모닥불 원정대', en: 'Campfire Company', href: 'idle-adventure/index.html',
       cat: '방치형', tag: '창을 닫아도 원정대가 모험해요', tagEn: "Your party explores while you're away", color: '#ffa53c',
-      keys: ['idle-adventure:v1'],
+      keys: ['idle-adventure:v2','idle-adventure:v1'],
+      restoreSave: { key: 'idle-adventure:v2', legacy: 'idle-adventure:v1', lock: 'idle-adventure:save-v2' },
       icon: '<rect width="64" height="64" rx="14" fill="#2b2236"/><circle cx="32" cy="38" r="20" fill="#ffa53c" opacity=".18"/>' +
         '<rect x="20" y="46" width="24" height="5" rx="2.5" fill="#8a5a2a"/><ellipse cx="32" cy="38" rx="8" ry="11" fill="#ffa53c"/><ellipse cx="32" cy="41" rx="4" ry="6" fill="#ffe08a"/>' +
         '<g fill="#cfc4e6"><circle cx="11" cy="32" r="4"/><rect x="7" y="37" width="8" height="12" rx="3"/><circle cx="53" cy="32" r="4"/><rect x="49" y="37" width="8" height="12" rx="3"/></g>',
       best: function (read) {
-        var p = read('idle-adventure:v1');
+        var p = read('idle-adventure:v2') || read('idle-adventure:v1');
         return p && +p.best ? '최고 ' + (+p.best) + '단계' : '';
       },
       bestEn: function (read) {
-        var p = read('idle-adventure:v1');
+        var p = read('idle-adventure:v2') || read('idle-adventure:v1');
         return p && +p.best ? 'Best: stage ' + (+p.best) : '';
       }
     },

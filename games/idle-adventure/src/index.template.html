@@ -22,6 +22,7 @@
       <button class="round" id="btnSettings" data-ta="aria.settings" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     </div>
   </header>
+  <p id="saveTabNote" class="saveTabNote hidden" role="status"></p>
 
   <div class="stage">
     <canvas id="scene" width="360" height="210" aria-hidden="true"></canvas>
@@ -63,6 +64,7 @@
       <p data-t="title.tag"></p>
       <p class="titleWeek" id="titleWeek"></p>
       <p class="titleSeason" id="titleSeason"></p>
+      <p id="saveTitleNote" class="saveTabNote hidden" role="status"></p>
       <button class="big ready go" data-act="start" data-t="title.go">출발!</button>
       <div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div>
     </div>

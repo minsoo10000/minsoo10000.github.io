@@ -10,7 +10,9 @@
 
 ## 단계와 지역
 - 지역 10곳 × 10단계(1-1 … 10-10). 10번째 단계는 보스.
-- 100단계 뒤에는 끝없는 별빛 길, 10단계마다 보스. 끝 없음.
+- 101–1000은 아홉 대원정(각 100단계). 원정마다 다른 적 조합·전투 규칙이 있으며 10단계마다 보스, 1000단계에 첫 불꽃 수호자. 이후 끝없는 별길이 이어진다. 기존 절대 단계 진행·장비 등급·1000 초과 저장은 보존된다.
+- 전설 위 장비는 신화(201단계), 태고(501), 천상(801). 새 확률을 더하지 않고 기존 전설 1회 추첨 구간만 분배한다. 분배는 전설:신화:태고:천상 기준 201 이전 100:0:0:0, 201부터 65:35:0:0, 501부터 40:35:25:0, 801부터 25:30:25:20. 같은 단계 기본 배율은 3/3.8/4.8/6, 판매 불씨는 3/6/10/16. 지도 내 장비 도감에 현재 행운을 적용한 실제 확률과 판매·수치 상한을 표시한다.
+- 기존 30일 봇 기록은 아래에 역사적 기준으로 남겨 두었다. 1000단계 전체 플레이 시간이나 실제 이용자 유지율을 검증한 수치는 아니다.
 - 지면 한 단계 아래에서 6번 이긴 뒤 다시 도전. 맨 끝 단계에서 막히면 "필요한 힘" 막대와 할 일(키우기, 귀환)을 보여 준다.
 
 ## 끝없는 성장 (상한 없음)
@@ -125,7 +127,7 @@
 - src/data.js 동료 20·몬스터·지역 11·조합·야영지·기록 표 (한국어/영어 짝)
 - src/i18n.js 글자 표(한국어 ↔ 영어 같은 키), 숫자·시간 표기, 언어 고르기
 - src/engine.js 전투(0.1초 틱, 시드 난수), 단계, 성장, 별, 귀환, 장비, 오늘의 던전, 자리 비운 동안
-- src/save.js 저장(키 `idle-adventure:v1`, schema 4, 이전 형식 자동 이전, 모르는 필드 보존, 이상한 값 정리), 백업
+- src/save.js 저장(현재 `idle-adventure:v2`, 이전 `idle-adventure:v1`, schema 4, 이전 형식 자동 이전, 모르는 필드 보존, 이상한 값 정리), 백업
 - src/ads.js 광고 자리, src/audio.js 합성 소리, src/render.js 캔버스 그림, src/ui.js 화면
 - tools/build.js src를 합쳐 index.html 생성 (`--check`는 최신인지 확인)
 - tools/bot.js 진행 속도 봇 (`--hours N` 계속 켜 둔 경우, `--home` 막히면 귀환, `--idle` 하루 세 번 들르는 경우, `--fit` 필요한 힘 곡선 맞추기)
@@ -161,3 +163,11 @@ node tools/bot.js --idle --home --days 30
 - Ordinary returns retain their stage-earned starlight. If an unusually deep run is far ahead of current permanent strength, the excess has diminishing returns: unchanged through +200% permanent power, approaching +400% per trip. The budget scales with already-earned starlight, not a global power cap. This stops stage 130 on a first return from awarding 2,068,950 starlight / x517,238.5 at once; the same new trip earns 16 / x5.
 - Existing earned starlight, companions, gear, levels, records and save format are not rewritten or confiscated. This correction changes future return rewards only. No automatic reversal is attempted without the previous save.
 - The return screen explicitly distinguishes its permanent-stat multiplier from present combat power (levels still restart at 1) and the completed screen labels the total cumulative bonus.
+
+
+## Skill-choice forge
+Select a recipient and two **different other companions** with the same class and current star count. Only one memory copy from each donor is spent; owned companions, equipment, bonds and passive talents are never removed. Preview four active skills: recipient + two donor effective skills, plus a same-class grade bonus. Three-member classes receive a clearly labelled higher-rank variant when no unused same-class skill exists. The final choice replaces the recipient's one active skill and raises that recipient by **exactly one star**. No bench catch-up occurs.
+
+Preview/cancel costs nothing. Pending choices persist, so reloading does not reroll. The active visible game tab owns one origin-wide Web Lock; other tabs can inspect the save but do not progress or write until the active tab hides or closes. All game writes compare the full last-read save with the current stored save before publishing synchronously, including when the active tab hides or leaves. A changed save is adopted rather than overwritten, and the forge always rechecks the exact recipe and cost. Browsers without Web Locks still have the ordinary save path, but the transactional forge is disabled. Old pending passive-talent claims remain claimable. The first launch copies the previous save into the new namespace without deleting the old bytes. Old still-open pages cannot overwrite the new save. Later progress in an old page is not merged back in; use the current version to keep playing. Both per-game and Game Box backup restores accept the old format, but only the new key is written.
+
+Each donor exposes class, stars, copies, effective active name/rank, effect and cooldown; mismatched materials remain inspectable but cannot be selected. Skills remain one equipped active per companion; no additive stacking. Existing native skills are unchanged until a choice is committed.

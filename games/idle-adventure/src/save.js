@@ -1,13 +1,13 @@
 /* 모닥불 원정대 — save data: schema version, migration, backup. Pure logic, no DOM.
  * Same long-life rules as the rest of 작은 게임 상자:
- *  - The storage key never changes ('idle-adventure:v1'); the schema number lives inside the data.
+ *  - Schema versions live in the data. The v2 storage namespace fences out still-open v1 documents.
  *  - Every schema change adds one step to MIGRATIONS. Steps only add or rename fields, never drop data.
  *  - Unknown fields are kept, so a save written by a newer version survives an older one.
  */
 (function (root) {
   'use strict';
   var D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.IAD;
-  var KEY = 'idle-adventure:v1';
+  var KEY = 'idle-adventure:v2', LEGACY_KEY = 'idle-adventure:v1', LOCK = 'idle-adventure:save-v2';
   var SCHEMA = 4;
   var APP = 'idle-adventure';
   var BACKUP_FORMAT = 1;
@@ -23,6 +23,7 @@
       tutor: false, tutorOn: true, autoSell: true, cheers: true, recRun: 0, sound: true, speed: 1, reduce: false, tut: false, seen: {},
       badges: {}, fit: {}, bond: {}, bondSeen: {}, topLog: [], nightOn: true, persist: false, weekSeen: 0,
       copies: {}, awake: {}, gift: {}, giftWait: null, synthN: 0, bestGift: -1, copyN: 0,
+      skill: {}, skillWait: null, skillSynthN: 0, skillRevision: 0,
       shiny: {}, days: 0, lastDay: 0, dbl: 0
     };
   }
@@ -51,7 +52,7 @@
 
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function validItem(it) {
-    return isObj(it) && typeof it.id === 'number' && /^[wac]$/.test(it.s) && it.r >= 0 && it.r <= 4 && it.l >= 1 && isFinite(it.v) && (it.v2 == null || isFinite(it.v2)) &&
+    return isObj(it) && typeof it.id === 'number' && /^[wac]$/.test(it.s) && it.r >= 0 && Number.isInteger(it.r) && it.r < D.RARITY.length && it.l >= 1 && isFinite(it.v) && (it.v2 == null || isFinite(it.v2)) &&
       (it.s !== 'c' || !!D.CHARMS[it.k]);
   }
   function migrate(raw) {
@@ -107,6 +108,18 @@
     ['copies', 'awake'].forEach(function (f) { Object.keys(d[f]).forEach(function (id) { if (!known[id]) delete d[f][id]; else d[f][id] = Math.max(0, Math.min(1e300, Math.floor(num(d[f][id], 0)))); }); });
     Object.keys(d.gift).forEach(function (id) { var g = d.gift[id]; if (!known[id] || !isObj(g) || !D.TALENT[g.k]) delete d.gift[id]; else d.gift[id] = { k: g.k, t: Math.max(0, Math.min(1e6, Math.floor(num(g.t, 0)))) }; });
     var gw = d.giftWait; d.giftWait = isObj(gw) && known[gw.id] && D.TALENT[gw.k] ? { id: gw.id, k: gw.k, t: Math.max(0, Math.min(1e6, Math.floor(num(gw.t, 0)))) } : null;
+    // Optional active-skill forge fields: no old earned talent or companion is replaced.
+    var roleOf = {}; D.HEROES.forEach(function (h) { roleOf[h.id] = h.role; });
+    d.skillSynthN = Math.max(0, Math.min(1e9, Math.floor(num(d.skillSynthN, 0))));
+    d.skillRevision = Math.max(0, Math.min(1e12, Math.floor(num(d.skillRevision, 0))));
+    Object.keys(d.skill).forEach(function (id) {
+      var s = d.skill[id];
+      if (!known[id] || !d.heroes[id] || !isObj(s) || !known[s.source] || roleOf[id] !== roleOf[s.source] || !Number.isInteger(s.rank) || s.rank < 1 || s.rank > 1e9) delete d.skill[id];
+      else d.skill[id] = { source: s.source, rank: s.rank };
+    });
+    var sw = d.skillWait;
+    var validWait = isObj(sw) && known[sw.target] && d.heroes[sw.target] && sw.serial === d.skillSynthN && sw.role === roleOf[sw.target] && Number.isInteger(sw.stars) && sw.stars >= 1 && sw.stars <= 1e9 && typeof sw.recipe === 'string' && sw.recipe.length <= 2000 && Array.isArray(sw.mats) && sw.mats.length === 2 && sw.mats.every(function (id, i, a) { return id !== sw.target && known[id] && d.heroes[id] && roleOf[id] === sw.role && a.indexOf(id) === i; }) && Array.isArray(sw.choices) && sw.choices.length === 4 && sw.choices.every(function (c, i) { return isObj(c) && known[c.source] && roleOf[c.source] === sw.role && Number.isInteger(c.rank) && c.rank >= 1 && c.rank <= 1e9 && c.bonus === (i === 3) && (i === 3 ? c.from === null : c.from === (i === 0 ? sw.target : sw.mats[i - 1])); });
+    d.skillWait = validWait ? { target: sw.target, mats: sw.mats.slice(), role: sw.role, stars: sw.stars, recipe: sw.recipe, serial: sw.serial, choices: sw.choices.map(function (c) { return { source: c.source, rank: c.rank, from: c.from, bonus: c.bonus }; }) } : null;
     // 2.5: sparkle companions (1 new, 2 told) for known companions only; days with the company
     Object.keys(d.shiny).forEach(function (id) { var v = d.shiny[id]; if (!known[id] || (v !== 1 && v !== 2)) { if (known[id] && v) d.shiny[id] = 2; else delete d.shiny[id]; } });
     d.days = Math.max(0, Math.floor(d.days)); if (!d.days) d.days = Object.keys(d.daily).length;
@@ -118,19 +131,23 @@
   // e.code says which problem it is, so the page can say it in the player's language
   function err(code, msg) { var e = new Error(msg); e.code = code; return e; }
   function makeBackup(get, now) {
-    var data = {}, v = get(KEY); if (v != null) data[KEY] = String(v);
+    var data = {}, k = KEY, v = get(k);
+    if (v == null) { k = LEGACY_KEY; v = get(k); }
+    if (v != null) data[k] = String(v);
     return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
   }
   // returns the save string to store, or throws with a reason a person can read
   function readBackup(text) {
     var o; try { o = JSON.parse(text); } catch (e) { throw err('unreadable', '백업 파일을 읽을 수 없어요.'); }
     if (!isObj(o) || !isObj(o.data)) throw err('shape', '백업 파일 모양이 달라요.');
-    var raw = o.data[KEY]; if (raw == null) throw err('missing', '이 백업에는 모닥불 원정대 기록이 없어요.');
-    var d = migrate(raw);
-    return JSON.stringify(d);
+    var raw = Object.prototype.hasOwnProperty.call(o.data,KEY) ? o.data[KEY] : o.data[LEGACY_KEY]; if (raw == null) throw err('missing', '이 백업에는 모닥불 원정대 기록이 없어요.');
+    var parsed = raw;
+    try { if (typeof raw === 'string') parsed = JSON.parse(raw); } catch(e) { throw err('unreadable', 'Invalid save JSON'); }
+    if (!isObj(parsed)) throw err('shape', 'Invalid save object');
+    return JSON.stringify(migrate(parsed));
   }
 
-  var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS, makeBackup: makeBackup, readBackup: readBackup, validItem: validItem };
+  var api = { KEY: KEY, LEGACY_KEY: LEGACY_KEY, LOCK: LOCK, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS, makeBackup: makeBackup, readBackup: readBackup, validItem: validItem };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAS = api;
 })(this);

@@ -430,13 +430,40 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   $('rs').onclick = () => $('rf').click();
   $('rf').onchange = function () {
     const f = this.files && this.files[0]; this.value = ''; if (!f) return;
-    f.text().then(txt => {
+    const camp = games.find(g => g.id === 'company')?.restoreSave;
+    // Reject an in-flight restore if the destination changed while the file was being read.
+    const originalCamp = camp ? safe(() => localStorage.getItem(camp.key), undefined) : undefined;
+    f.text().then(async txt => {
       let b; try { b = JSON.parse(txt); } catch (e) { msg('msgBad'); return; }
-      const data = b && typeof b.data === 'object' ? b.data : null; let n = 0;
-      if (data) for (const k of keys()) if (typeof data[k] === 'string' && data[k].length < 2e6) { try { localStorage.setItem(k, data[k]); n++; } catch (e) {} }
-      msg(n ? 'msgRestored' : 'msgEmpty');
-      if (n) setTimeout(() => location.reload(), 700);
-    });
+      const data = b && b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : null;
+      const val = v => typeof v === 'string' && v.length < 2e6;
+      const campRaw = data && camp ? (Object.prototype.hasOwnProperty.call(data,camp.key) ? data[camp.key] : data[camp.legacy]) : null;
+      const hasCamp = data && camp && (Object.prototype.hasOwnProperty.call(data,camp.key) || Object.prototype.hasOwnProperty.call(data,camp.legacy));
+      if (hasCamp) {
+        const validCamp = val(campRaw) && safe(() => {
+          const v = JSON.parse(campRaw);
+          return v && typeof v === 'object' && !Array.isArray(v);
+        }, false);
+        if (!validCamp) { msg('msgBad'); return; }
+      }
+      const restore = () => {
+        let n = 0;
+        if (hasCamp) {
+          if (originalCamp === undefined || safe(() => localStorage.getItem(camp.key), undefined) !== originalCamp) { msg('msgCampBusy'); return; }
+          try { localStorage.setItem(camp.key, campRaw); n++; } catch (e) { msg('msgCampWrite'); return; }
+        }
+        if (data) for (const k of keys()) {
+          if (camp && (k === camp.key || k === camp.legacy)) continue;
+          if (val(data[k])) { try { localStorage.setItem(k, data[k]); n++; } catch (e) {} }
+        }
+        msg(n ? 'msgRestored' : 'msgEmpty');
+        if (n) setTimeout(() => location.reload(), 700);
+      };
+      if (!hasCamp || !navigator.locks || typeof navigator.locks.request !== 'function') { restore(); return; }
+      try {
+        await navigator.locks.request(camp.lock, { ifAvailable: true }, lock => { if (lock) restore(); else msg('msgCampBusy'); });
+      } catch (e) { msg('msgCampBusy'); }
+    }).catch(() => msg('msgBad'));
   };
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});

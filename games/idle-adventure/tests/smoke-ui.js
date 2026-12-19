@@ -88,7 +88,7 @@ if (U.open()) fail('result did not close');
 if (win.GameAds.enabled) fail('ads must be off without a config');
 if (!win.GameAds._log.length || win.GameAds._log.some(x => x.shown)) fail('ad breaks should be asked for and refused while off');
 // close the page for 30 hours and come back: the chest
-const savedBefore = JSON.parse(store['idle-adventure:v1']);
+const savedBefore = JSON.parse(store[win.IAS.KEY]);
 if (!savedBefore.lastSeen) fail('lastSeen not saved');
 const g0 = d.gold; d.auto = true;
 fakeNow += 30 * 3600e3; U.comeBack(); d = U.d();
@@ -102,7 +102,7 @@ U.act('awayOk', btn({})); if (on('ovAway')) fail('chest did not close');
 fakeNow -= 40 * 3600e3; U.comeBack(); if (on('ovAway')) fail('clock going back should give nothing');
 fakeNow += 40 * 3600e3 + 1000;
 play(30);
-const saved = JSON.parse(store['idle-adventure:v1']);
+const saved = JSON.parse(store[win.IAS.KEY]);
 if (saved.schema !== 4 || !saved.heroes.bori) fail('save broken');
 if (store['gamebox:lang'] !== 'ko') fail('language choice not remembered');
 if (!(saved.heroes.bori.st >= 1)) fail('stars not saved');

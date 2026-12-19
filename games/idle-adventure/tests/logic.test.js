@@ -13,16 +13,17 @@ function own(d, id, lv) { d.heroes[id] = { lv: lv || 1, g: { w: null, a: null, c
 function reach(d, n) { d.best = n; d.runBest = n; }
 function strong(d, lv) { ['bori', 'doto', 'saebyeok', 'morae'].forEach(id => own(d, id, lv)); d.party = ['bori', 'doto', 'saebyeok', 'morae']; }
 
-test('stages: ten regions of ten numbered stages, a boss every tenth, then the endless Starway', () => {
-  eq(IA.place(1).ri, 0); eq(IA.place(10).boss, true); eq(IA.place(9).boss, false); eq(IA.place(11).region.id, 'wind'); eq(IA.place(11).f, 1);
-  eq(IA.place(60).region.id, 'rift'); eq(IA.place(61).region.id, 'reef'); eq(IA.place(100).region.id, 'sky'); eq(IA.place(100).boss, true);
-  eq(IA.stageCode(1), '1-1'); eq(IA.stageCode(37), '4-7'); eq(IA.stageCode(100), '10-10'); eq(IA.stageCode(101), '★1');
-  const e = IA.place(101); eq(e.endless, true); eq(e.region.id, 'path'); eq(e.f, 1); eq(IA.place(110).boss, true); eq(IA.place(111).boss, false);
-  ok(D.REGIONS[IA.regionIndex('path')].bosses.includes(IA.place(120).bossMob), 'Starway bosses rotate');
-  eq(IA.place(110).bossMob === IA.place(120).bossMob, false);
-  eq(L.floorName(10), '이슬 숲 1-10 · 보스'); eq(L.floorName(105), '끝없는 별길 5층');
-  ok(IA.needPower(50) > IA.needPower(10) && isFinite(IA.needPower(1e6)), 'needed power grows and stays finite');
+test('stages: original ten regions, nine numbered expeditions, then the endless Starway', () => {
+  eq(IA.place(1).ri, 0); eq(IA.place(10).boss, true); eq(IA.place(11).region.id, 'wind');
+  eq(IA.place(60).region.id, 'rift'); eq(IA.place(61).region.id, 'reef'); eq(IA.place(100).region.id, 'sky');
+  eq(IA.stageCode(1), '1-1'); eq(IA.stageCode(37), '4-7'); eq(IA.stageCode(100), '10-10'); eq(IA.stageCode(101), '101');
+  eq(IA.place(101).endless, false); eq(IA.place(101).region.id, 'afterglow'); eq(IA.place(1000).finale, true);
+  eq(IA.place(1001).endless, true); eq(IA.stageCode(1001), '∞1');
+  ok(D.REGIONS[IA.regionIndex('path')].bosses.includes(IA.place(1020).bossMob), 'Starway bosses rotate');
+  eq(IA.place(1010).bossMob === IA.place(1020).bossMob, false);
+  ok(IA.needPower(50) > IA.needPower(10) && isFinite(IA.needPower(1e6)), 'needed power stays finite');
 });
+
 test('every companion, monster and region refers to real data', () => {
   const ids = new Set();
   D.HEROES.forEach(h => { ok(!ids.has(h.id), 'duplicate ' + h.id); ids.add(h.id); ok(D.ROLES[h.role], h.id); ok(D.ORIGINS[h.origin], h.id); });

@@ -140,7 +140,7 @@
   };
 
   // REGIONS keeps its array order forever (the save counts kills per region by this index).
-  // ORDER is the walking order: ten regions of ten stages each (stage 10 is the boss), then the endless path.
+  // ORDER is the walking order: the original ten regions of ten stages each; the great expeditions follow.
   var REGIONS = [
     { id: 'dew',   name: '이슬 숲',     en: 'Dew Woods',      sky: ['#cfe8d6', '#f2f6e4'], ground: '#7aa860', deco: 'trees', foes: ['jelly', 'shroom', 'moth'], boss: 'turtle' },
     { id: 'wind',  name: '바람 언덕',   en: 'Windy Hills',    sky: ['#cfe3f2', '#fbf3dc'], ground: '#a9b765', deco: 'hills', foes: ['sprout', 'hare', 'kite'], boss: 'scare' },
@@ -206,7 +206,10 @@
     { name: '튼튼한', en: 'Sturdy', c: '#5fae5a', m: 1.3 },
     { name: '빛나는', en: 'Shining', c: '#4b8bd6', m: 1.7 },
     { name: '영웅의', en: 'Heroic', c: '#a35fd0', m: 2.2 },
-    { name: '전설의', en: 'Legendary', c: '#e09a2b', m: 3 }
+    { name: '전설의', en: 'Legendary', c: '#e09a2b', m: 3 },
+    { id: 'mythic', name: '신화의', en: 'Mythic', c: '#f17398', m: 3.8, at: 201 },
+    { id: 'ancient', name: '태고의', en: 'Ancient', c: '#52c9bc', m: 4.8, at: 501 },
+    { id: 'celestial', name: '천상의', en: 'Celestial', c: '#c0b5ff', m: 6, at: 801 }
   ];
   var SLOTS = { w: { name: '무기', en: 'Weapon' }, a: { name: '갑옷', en: 'Armor' }, c: { name: '부적', en: 'Charm' } };
   var MATERIALS = [
@@ -224,7 +227,7 @@
   var CHARM_IDS = ['crit', 'haste', 'heal', 'hpPct', 'gold'];
   var CHARM_PREF = { tank: 'hpPct', warrior: 'crit', ranger: 'haste', mage: 'crit', healer: 'heal', bard: 'haste' };
 
-  // records: each gives embers once and +2% power for good. stat 'best' counts stages (101+ is the Starway).
+  // records: each gives embers once and +2% power for good. stat 'best' counts absolute stages; the Endless Starway begins after 1000.
   var ACH = [
     { id: 'k100', name: '첫 백 마리', en: 'First Hundred', desc: '적 100마리 물리치기', descEn: 'Defeat 100 foes', stat: 'kills', need: 100, e: 2 },
     { id: 'k1000', name: '천 번의 승리', en: 'A Thousand Wins', desc: '적 1,000마리 물리치기', descEn: 'Defeat 1,000 foes', stat: 'kills', need: 1000, e: 4 },
@@ -247,9 +250,9 @@
     { id: 'lv100', name: '백 레벨', en: 'Level 100', desc: '동료 한 명을 100레벨까지', descEn: 'Raise a companion to level 100', stat: 'maxLv', need: 100, e: 6 },
     { id: 'lv250', name: '하늘 높이', en: 'Sky High', desc: '동료 한 명을 250레벨까지', descEn: 'Raise a companion to level 250', stat: 'maxLv', need: 250, e: 12 },
     { id: 'f50', name: '절반의 길', en: 'Halfway', desc: '50단계 지나기', descEn: 'Clear stage 50', stat: 'best', need: 50, e: 4 },
-    { id: 'f61', name: '별길에 서다', en: 'Onto the Starway', desc: '100단계를 지나 끝없는 별길에 들어서기', descEn: 'Clear stage 100 and step onto the Endless Starway', stat: 'best', need: 100, e: 8 },
-    { id: 'f150', name: '별길 50걸음', en: 'Fifty Starsteps', desc: '끝없는 별길 50층 지나기', descEn: 'Clear Starway floor 50', stat: 'best', need: 150, e: 12 },
-    { id: 'f300', name: '별 너머', en: 'Beyond the Stars', desc: '끝없는 별길 200층 지나기', descEn: 'Clear Starway floor 200', stat: 'best', need: 300, e: 20 },
+    { id: 'f61', name: '별길에 서다', en: 'Onto the Starway', desc: '100단계를 지나 아홉 대원정 열기', descEn: 'Clear stage 100 and open the nine great expeditions', stat: 'best', need: 100, e: 8 },
+    { id: 'f150', name: '별길 50걸음', en: 'Fifty Starsteps', desc: '절대 150단계 지나기', descEn: 'Clear absolute stage 150', stat: 'best', need: 150, e: 12 },
+    { id: 'f300', name: '별 너머', en: 'Beyond the Stars', desc: '절대 300단계 지나기', descEn: 'Clear absolute stage 300', stat: 'best', need: 300, e: 20 },
     { id: 'ret1', name: '첫 귀환', en: 'First Homecoming', desc: '원정대를 집으로 한 번 보내기', descEn: 'Send the company home once', stat: 'returns', need: 1, e: 4 },
     { id: 'ret10', name: '오래된 길', en: 'Well-Worn Road', desc: '귀환 10번', descEn: 'Go home 10 times', stat: 'returns', need: 10, e: 10 },
     { id: 'st100', name: '별빛 주머니', en: 'Pocket of Starlight', desc: '별빛 100개 모으기', descEn: 'Gather 100 starlight', stat: 'star', need: 100, e: 8 },
@@ -342,7 +345,194 @@
     { name: '평범', en: 'Plain', c: '#9aa0a6' }, { name: '좋은', en: 'Good', c: '#5fae5a' }, { name: '희귀', en: 'Rare', c: '#4b8bd6' },
     { name: '영웅', en: 'Heroic', c: '#a35fd0' }, { name: '전설', en: 'Legendary', c: '#e09a2b' }, { name: '신화', en: 'Mythic', c: '#ff6f98' }
   ];
-  var api = { TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
+  // Authored expedition bands keep the original region/save indexes and seasonal calendar stable.
+  MOBS.flamekeeper = Object.assign({}, MOBS.stormdragon, { name: '첫 불꽃 수호자', en: 'First Flame Guardian', c: '#ffd18a' });
+  var EXPEDITIONS = [
+  {
+    "id": "afterglow",
+    "name": "잔광의 해안",
+    "en": "Afterglow Coast",
+    "base": "reef",
+    "foes": [
+      "puffer",
+      "gull",
+      "moth"
+    ],
+    "boss": "octo",
+    "m": {
+      "foeHp": 0.08,
+      "foeAtk": -0.08
+    },
+    "desc": "단단한 무리 · 공격력 감소",
+    "descEn": "Armored packs · reduced attack",
+    "start": 101,
+    "end": 200
+  },
+  {
+    "id": "root",
+    "name": "세계수의 뿌리",
+    "en": "Worldroot Depths",
+    "base": "dew",
+    "foes": [
+      "shroom",
+      "bogman",
+      "sprout"
+    ],
+    "boss": "turtle",
+    "m": {
+      "foeHp": 0.12,
+      "foeAtk": -0.1
+    },
+    "desc": "긴 전투 · 체력 증가",
+    "descEn": "Endurance · increased health",
+    "start": 201,
+    "end": 300
+  },
+  {
+    "id": "glass",
+    "name": "유리 사막",
+    "en": "Glass Desert",
+    "base": "dune",
+    "foes": [
+      "scarab",
+      "gleam",
+      "vulture"
+    ],
+    "boss": "sphinx",
+    "m": {
+      "foeHp": -0.08,
+      "foeAtk": 0.1
+    },
+    "desc": "날카로운 적 · 체력 감소",
+    "descEn": "Strikers · reduced health",
+    "start": 301,
+    "end": 400
+  },
+  {
+    "id": "tide",
+    "name": "침묵의 심해",
+    "en": "Silent Abyss",
+    "base": "reef",
+    "foes": [
+      "eel",
+      "void",
+      "crab"
+    ],
+    "boss": "octo",
+    "m": {
+      "bossHp": 0.15
+    },
+    "desc": "수호자 · 보스 체력 증가",
+    "descEn": "Guardians · increased boss health",
+    "start": 401,
+    "end": 500
+  },
+  {
+    "id": "forge",
+    "name": "태고의 용광로",
+    "en": "Ancient Forge",
+    "base": "keep",
+    "foes": [
+      "armor",
+      "candle",
+      "bones"
+    ],
+    "boss": "knight",
+    "m": {
+      "foeHp": 0.06,
+      "foeAtk": 0.04
+    },
+    "desc": "공성전 · 균형 잡힌 정예",
+    "descEn": "Siege · balanced elites",
+    "start": 501,
+    "end": 600
+  },
+  {
+    "id": "aurora",
+    "name": "오로라 관문",
+    "en": "Aurora Gate",
+    "base": "frost",
+    "foes": [
+      "wolf",
+      "owl",
+      "starcat"
+    ],
+    "boss": "giant",
+    "m": {
+      "foeHp": -0.06,
+      "foeAtk": 0.08
+    },
+    "desc": "추격전 · 날카로운 공격",
+    "descEn": "Pursuit · sharper attacks",
+    "start": 601,
+    "end": 700
+  },
+  {
+    "id": "memory",
+    "name": "별의 기록보관소",
+    "en": "Stellar Archive",
+    "base": "rift",
+    "foes": [
+      "shade",
+      "wisp",
+      "bell"
+    ],
+    "boss": "whale",
+    "m": {
+      "bossHp": 0.2,
+      "foeAtk": -0.05
+    },
+    "desc": "기록 수호자 · 긴 보스전",
+    "descEn": "Archive guardians · longer bosses",
+    "start": 701,
+    "end": 800
+  },
+  {
+    "id": "zenith",
+    "name": "천상의 계단",
+    "en": "Celestial Stair",
+    "base": "sky",
+    "foes": [
+      "griffin",
+      "kite",
+      "cloudling"
+    ],
+    "boss": "stormdragon",
+    "m": {
+      "foeHp": 0.08,
+      "foeAtk": 0.06
+    },
+    "desc": "천상 정예 · 공방 강화",
+    "descEn": "Celestial elites · strengthened offense and defense",
+    "start": 801,
+    "end": 900
+  },
+  {
+    "id": "dawn",
+    "name": "첫 불꽃의 성역",
+    "en": "First Flame Sanctuary",
+    "base": "rift",
+    "foes": [
+      "starcat",
+      "bell",
+      "armor"
+    ],
+    "boss": "stormdragon",
+    "m": {
+      "bossHp": 0.25,
+      "foeHp": 0.1
+    },
+    "desc": "최종 원정 · 1000단계 첫 불꽃 수호자",
+    "descEn": "Final expedition · First Flame guardian at stage 1000",
+    "start": 901,
+    "end": 1000
+  }
+];
+
+  ACH.push({ id: 'f500', name: '심해 너머', en: 'Beyond the Abyss', desc: '500단계 지나기', descEn: 'Clear stage 500', stat: 'best', need: 500, e: 24 },
+    { id: 'f800', name: '천상으로', en: 'Toward Heaven', desc: '800단계 지나기', descEn: 'Clear stage 800', stat: 'best', need: 800, e: 32 },
+    { id: 'f1000', name: '첫 불꽃의 계승자', en: 'Heir to the First Flame', desc: '1000단계 최종 수호자 격파', descEn: 'Defeat the final guardian at stage 1000', stat: 'best', need: 1000, e: 50 });
+  var api = { EXPEDITIONS: EXPEDITIONS, TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
     SYN: SYN, CAMP: CAMP, DAILY_RULES: DAILY_RULES, RARITY: RARITY, SLOTS: SLOTS, MATERIALS: MATERIALS, CHARMS: CHARMS, CHARM_IDS: CHARM_IDS, CHARM_PREF: CHARM_PREF, ACH: ACH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAD = api;

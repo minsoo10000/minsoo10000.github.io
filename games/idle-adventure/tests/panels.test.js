@@ -56,6 +56,7 @@ function mk(tag, attrs) {
     toggle: (k, v) => { const want = v === undefined ? !cl().includes(k) : !!v; want ? e.classList.add(k) : e.classList.remove(k); return want; }
   };
   Object.defineProperty(e, 'className', { get: () => e.attrs.class || '', set: v => { e.attrs.class = String(v); } });
+  Object.defineProperty(e, 'open', { get: () => e.getAttribute('open') !== null, set: v => { if (v) e.setAttribute('open', ''); else e.removeAttribute('open'); } });
   Object.defineProperty(e, 'id', { get: () => e.attrs.id || '' });
   Object.defineProperty(e, 'children', { get: () => e.childNodes.filter(c => c.nodeType === 1) });
   Object.defineProperty(e, 'firstElementChild', { get: () => e.children[0] || null });
@@ -67,11 +68,12 @@ function mk(tag, attrs) {
   e.insertBefore = (c, ref) => { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = e; const i = ref ? e.childNodes.indexOf(ref) : -1; i < 0 ? e.childNodes.push(c) : e.childNodes.splice(i, 0, c); return c; };
   e.removeChild = c => { e.childNodes = e.childNodes.filter(x => x !== c); c.parentNode = null; return c; };
   e.matches = s => matches(e, s);
+  e.contains = other => { for (let n = other; n; n = n.parentNode) if (n === e) return true; return false; };
   e.closest = s => { let n = e; while (n && n.nodeType === 1) { if (matches(n, s)) return n; n = n.parentNode; } return null; };
   e.querySelectorAll = s => { const out = []; walk(e, c => { if (matches(c, s)) out.push(c); }); return out; };
   e.querySelector = s => e.querySelectorAll(s)[0] || null;
   e.addEventListener = (t, f) => { (e.listeners[t] = e.listeners[t] || []).push(f); }; e.removeEventListener = () => {};
-  e.getContext = () => ctx(); e.getBoundingClientRect = () => ({ left: 0, top: 0, width: 320, height: 200 }); e.offsetWidth = 10; e.focus = () => {};
+  e.getContext = () => ctx(); e.getBoundingClientRect = () => ({ left: 0, top: 0, width: 320, height: 200 }); e.offsetWidth = 10; e.focus = () => { doc.activeElement = e; };
   e.click = () => dispatch(e, 'click');
   return e;
 }
@@ -181,18 +183,29 @@ test('auto on shows a light running round the border, on the main screen and on 
   $('autoChip').click(); flush(); U.loop(2999999); ok(d().auto && $('autoChip').classList.contains('on'), 'and back on');
   ok(/\.autoGlow\.on::before[^}]*animation/.test(css) && /body\.calm \.autoGlow\.on::before[^}]*animation:\s*none/.test(css), 'the light turns, and stands still in calm mode');
 });
-test('2.3 forge: copies, awakening and a talent from the companion page and the forge sheet', () => {
-  closeAllNow(); const dd = d(); dd.giftWait = null; win.IA.addCopies(dd, 'bori', 3); win.IA.addCopies(dd, 'doto', 3);
-  doc.querySelector('[data-sheet="party"]').click(); flush(); ok($('sheetBody').querySelector('.forgeEntry'), 'party sheet has the forge entry');
-  U.showHero('bori'); flush(); ok($('heroBody').querySelector('.forgecard'), 'companion page shows copies and awakening');
-  const aw0 = win.IA.awakeOf(dd, 'bori'); $('heroBody').querySelector('.forgecard [data-act="awaken"]').click(); flush(); ok(win.IA.awakeOf(dd, 'bori') === aw0 + 1, 'awakened from the companion page');
-  $('heroBody').querySelector('[data-act="forgeOpen"]').click(); flush(); ok(U.open() === 'ovSheet' && $('sheetBody').querySelector('.mslots'), 'forge sheet opens');
-  $('sheetBody').querySelector('[data-act="forgeAuto"]').click(); flush();
-  ok($('sheetBody').querySelectorAll('.ms.on').length === 3 && $('sheetBody').querySelector('.odds'), 'three copies in, odds shown');
-  ok(/%/.test($('sheetBody').querySelector('.odds').textContent), 'odds as percents');
-  const go = $('sheetBody').querySelector('[data-act="forgeGo"]'); ok(!go.disabled, 'melt button ready'); go.click(); flush();
-  ok(U.open() === 'ovJoin' && $('joinBody').querySelector('.forgeGot'), 'result shows'); ok(win.IA.giftOf(dd, 'bori') || dd.giftWait, 'talent given');
-  const keep = $('joinBody').querySelector('[data-act="forgeKeep"],[data-act="forgeBack"]'); keep.click(); flush(); ok(U.open() === 'ovSheet' && !dd.giftWait, 'back at the forge with nothing waiting');
+test('active forge exposes two donors, details and persisted four options; legacy talents still claim', () => {
+  closeAllNow();const dd=d();dd.giftWait=null;
+  ['bori','musoe','ikki'].forEach(id=>{dd.heroes[id]={lv:5,st:5,g:{w:null,a:null,c:null}};if(!dd.order.includes(id))dd.order.push(id);win.IA.addCopies(dd,id,3);});
+  U.act('forgeOpen',{getAttribute:k=>k==='data-id'?'bori':null});flush();
+  ok(U.open()==='ovSheet'&&$('sheetBody').querySelector('.skillMaterials'),'new forge opens');
+  ok($('sheetBody').querySelector('.skillDetail'),'material details remain available when a choice is disabled');
+  const before=dd.copies.musoe;
+  win.IA.prepareSkillSynth(dd,'bori',['musoe','ikki']);U.openSheet('forge');flush();
+  ok($('sheetBody').querySelectorAll('[data-act="skillTake"]').length===4,'four persisted choices');
+  ok(dd.copies.musoe===before&&dd.heroes.bori.st===5,'preview does not spend or promote');
+  win.IA.cancelSkillSynth(dd);
+  // A real legacy pending replacement is only generated for an existing passive.
+  const prior={k:'blade',t:1}, oldMats=['bori','musoe','ikki'];dd.gift.bori=prior;
+  ok(win.IA.synthesize(dd,'bori',oldMats)&&dd.giftWait,'legacy replacement pending');
+  U.act('forgeShow');flush();
+  ok(U.open()==='ovJoin'&&$('joinBody').querySelectorAll('[data-act="forgeKeep"]').length===2,'both legacy choices are visible');
+  $('joinBody').querySelector('[data-act="forgeKeep"][data-new="0"]').click();flush();
+  ok(!dd.giftWait&&dd.gift.bori.k===prior.k&&dd.gift.bori.t===prior.t,'old passive retained');
+  const offer=win.IA.synthesize(dd,'bori',oldMats);
+  ok(offer&&dd.giftWait,'next old replacement pending');
+  U.act('forgeShow');flush();
+  $('joinBody').querySelector('[data-act="forgeKeep"][data-new="1"]').click();flush();
+  ok(!dd.giftWait&&dd.gift.bori.k===offer.k&&dd.gift.bori.t===offer.t,'new legacy passive chosen');
   closeAllNow();
 });
 test('2.4 cheers: star card, training receipt, power past the mark, golden monster, record, and the switch', () => {
@@ -363,7 +376,7 @@ test('bag separates gear types and sorts actual effect, not color, unless explic
   const ids = slot => root.querySelector('[data-bag-group="' + slot + '"]').querySelectorAll('[data-gear-row]').map(el=>el.getAttribute('data-gear-row')).join(',');
   const change = (id, value) => { const select = $(id); select.value = value; dispatch(select, 'change'); };
   ok(ids('w') === '911,910' && ids('a') === '912,913' && ids('c') === '914', 'effect order per type');
-  ok(root.querySelector('[data-bag-rarity-help]').textContent.includes(l.nm(win.IAD.RARITY[4])), 'top rarity explained');
+  ok(root.querySelector('[data-bag-rarity-help]').textContent.includes(l.nm(win.IAD.RARITY.at(-1))), 'top rarity explained');
   change('bagCompanion','doto'); ok(ids('a') === '913,912' && ids('w') === '911,910', 'only matching effect groups re-rank for selected companion');
   root.querySelector('[data-act="bagFilter"][data-slot="w"]').click();
   ok(root.querySelector('[data-act="bagFilter"][data-slot="w"]').getAttribute('aria-pressed') === 'true' && !root.querySelector('[data-bag-group="a"]') && $('bagCompanion').disabled, 'weapon-only filter');
@@ -375,18 +388,44 @@ test('bag separates gear types and sorts actual effect, not color, unless explic
 });
 
 test('revised confirm preview only warns if a companion really gets a weaker weapon', () => {
-  closeAllNow(); const dd = d(), l = win.IAL;
+  closeAllNow(); const dd = d(), l = win.IAL, previous = JSON.parse(JSON.stringify(dd));
   const w = (id,v) => ({id,v,s:'w',r:1,l:1});
-  dd.party=['bori','doto']; dd.star=0; dd.ach={};
-  dd.heroes.bori.g={w:w(921,150),a:null,c:null}; dd.heroes.doto.g={w:w(922,10),a:null,c:null};
-  dd.inv=[w(923,70)]; U.openSheet('bag'); U.act('autoEquip',null);
-  ok($('sheetBody').textContent.includes(l.t('bag.tradeoff')), 'real weakening disclosed');
-  dd.inv.push(w(924,1000)); U.act('autoEquipConfirm',null);
-  ok(!!$('sheetBody').querySelector('[data-gear-preview]') && !$('sheetBody').textContent.includes(l.t('bag.tradeoff')), 'no false warning on updated plan');
-  ok(dd.heroes.bori.g.w.id===921 && dd.heroes.doto.g.w.id===922, 'stale confirmation does not apply new plan');
-  U.act('autoEquipConfirm',null);
-  ok(dd.heroes.bori.g.w.id===921 && dd.heroes.doto.g.w.id===924 && dd.inv.some(it=>it.id===922), 'second confirmation matches latest preview');
-  closeAllNow();
+  try {
+    // Fix the assignment's inputs: unrelated earlier play awarded random role bonuses and gifts.
+    Object.assign(dd, win.IAS.migrate(null), { started: true, created: 123456 });
+    dd.party=['bori','doto'];
+    dd.heroes.bori.g={w:w(921,150),a:null,c:null}; dd.heroes.doto.g={w:w(922,10),a:null,c:null};
+    dd.inv=[w(923,70)];
+    ok(IA.weaponFit(dd).confirm, 'seeded current party has a real downgrade');
+    U.openSheet('bag'); U.act('autoEquip',null);
+    ok($('sheetBody').textContent.includes(l.t('bag.tradeoff')), 'real weakening disclosed');
+    dd.inv.push(w(924,1000)); U.act('autoEquipConfirm',null);
+    ok(!!$('sheetBody').querySelector('[data-gear-preview]') && !$('sheetBody').textContent.includes(l.t('bag.tradeoff')), 'no false warning on updated plan');
+    ok(dd.heroes.bori.g.w.id===921 && dd.heroes.doto.g.w.id===922, 'stale confirmation does not apply new plan');
+    U.act('autoEquipConfirm',null);
+    ok(dd.heroes.bori.g.w.id===921 && dd.heroes.doto.g.w.id===924 && dd.inv.some(it=>it.id===922), 'second confirmation matches latest preview');
+  } finally { closeAllNow(); Object.assign(dd,previous); }
+});
+
+test('map retains explicit detail state, focused summary and scroll through a live rerender', () => {
+  closeAllNow(); const state = d(), snapshot = JSON.stringify(state); state.best = state.runBest = 150;
+  U.openSheet('map');
+  const key = k => $('sheetBody').querySelector('[data-map-key="' + k + '"]');
+  const loot = key('loot'), route = key('zone-afterglow'), sc = $('sheetBody').parentNode;
+  ok(!loot.open && route.open, 'initial defaults');
+  loot.open = true; route.open = false; loot.firstElementChild.focus(); sc.scrollTop = 180;
+  U.act('auto', null);
+  ok(loot !== key('loot'), 'real rerender');
+  ok(key('loot').open && !key('zone-afterglow').open, 'user expansion and collapse survive');
+  ok(doc.activeElement === key('loot').firstElementChild && sc.scrollTop === 180, 'reading position survives');
+  U.act('auto', null); ok(key('loot').open && !key('zone-afterglow').open, 'explicit settings survive further redraws');
+  closeAllNow(); Object.assign(state, JSON.parse(snapshot)); doc.activeElement = body;
+});
+test('late original stages announce the first expedition, not the endless Starway', () => {
+  closeAllNow(); const state = d(), old = [state.best, state.runBest]; state.best = state.runBest = 95;
+  U.openSheet('map'); const text = $('sheetBody').textContent;
+  ok(text.includes(win.IAL.t('map.nextRegion', { name: win.IAL.nm(win.IAD.EXPEDITIONS[0]) })), 'first expedition announced');
+  closeAllNow(); [state.best, state.runBest] = old;
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

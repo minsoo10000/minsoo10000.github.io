@@ -6,13 +6,97 @@
   var t = L.t, fmt = L.fmt, nm = L.nm;
   var LS = null; try { LS = root.localStorage; } catch (e) { /* private mode */ }
   function $(id) { return doc.getElementById(id); }
-  function load() { var raw = null; try { raw = LS && LS.getItem(IAS.KEY); } catch (e) { } return IAS.migrate(raw); }
-  var d = load(), G = null, sheet = null, lastFrame = 0, saveAcc = 0, uiAcc = 0, dotAcc = 9, joinQ = [], starQ = [], sheetDirty = false, open = null, pickCb = null;
+  // The exact bytes last read/written are the base of every save, not just the forge counter.
+  // undefined means storage could not be read; null is a known absent save.
+  function readRaw(key) { try { if (LS) return LS.getItem(key || IAS.KEY); } catch (e) { } }
+  var savedRaw = readRaw(), d = IAS.migrate(savedRaw === null ? readRaw(IAS.LEGACY_KEY) : savedRaw);
+  var G = null, sheet = null, lastFrame = 0, saveAcc = 0, uiAcc = 0, dotAcc = 9, joinQ = [], starQ = [], sheetDirty = false, open = null, pickCb = null;
   var heroOpen = null, lastLv = {}, adPause = false, homeArm = false, clock = 0;
   var gearOffer = null, gearReceipt = null;
   var bagSlot = 'all', bagOrder = 'effect', bagCompanion = null, bagPage = 0;
   var ember = { next: 90, on: false, left: 0 };
-  function save() { d.lastSeen = Date.now(); IA.markDay(d, d.lastSeen); try { LS && LS.setItem(IAS.KEY, JSON.stringify(d)); } catch (e) { } }
+  var locks = LS && root.navigator && root.navigator.locks;
+  var managedSave = !!(locks && typeof locks.request === 'function');
+  var writerRelease = null, writerRequested = false, writerFailed = false, suspended = false, activated = false;
+  var storageFailed = false;
+  function writable() { return !managedSave || !!writerRelease; }
+  function skillStorageReady() { return managedSave && writable() && savedRaw !== undefined; }
+  function updateWriterNote() {
+    var message = t(writerFailed ? 'save.unavailable' : !writable() ? 'save.otherTab' : 'save.notSaved');
+    ['saveTabNote','saveTitleNote'].forEach(function(id){
+      var note=$(id);if(!note)return;
+      note.classList.toggle('hidden',writable()&&!storageFailed);note.textContent=message;
+    });
+  }
+  function adoptSave(latest, external) {
+    d=latest; forge.mats=[]; lastLv={};
+    if(!G)return;
+    if(external){
+      G=IA.session(d);IAR.reset();lastFrame=0;joinQ=[];starQ=[];pickCb=null;awayS=null;homeArm=false;gearOffer=null;gearReceipt=null;
+      IAA.set(d.sound);setMotionClass();
+      if(!d.started)show('ovTitle');
+      else if(open==='ovTitle'||open==='ovPick'||open==='ovAway'||open==='ovJoin'||open==='ovDone')show(sheet?'ovSheet':null);
+      if(open==='ovHero'){if(heroOpen&&d.heroes[heroOpen])showHero(heroOpen);else show(sheet?'ovSheet':null);}
+      if(open==='ovSettings')openSettings();
+    }else{G.d=d;liveRefresh();}
+    hud();dots();if(sheet&&open==='ovSheet')renderSheet();
+  }
+  function adoptRaw(raw) {
+    if(raw===undefined||raw===savedRaw)return false;
+    savedRaw=raw;adoptSave(IAS.migrate(raw),true);return true;
+  }
+  function guardWrite() {
+    if(!writable()){toast(t(writerFailed?'save.unavailable':'save.otherTab'));return false;}
+    if(adoptRaw(readRaw())){toast(t('skill.stale'));return false;}
+    return true;
+  }
+  function publish(raw) {
+    if(!writable())return false;
+    var current=readRaw();
+    if(current===undefined)return false;
+    if(adoptRaw(current))return false;
+    try{LS.setItem(IAS.KEY,raw);}catch(e){storageFailed=true;updateWriterNote();return false;}
+    savedRaw=raw;if(storageFailed){storageFailed=false;updateWriterNote();if(sheet&&open==='ovSheet')renderSheet();}return true;
+  }
+  function save() {
+    if(!writable())return false;
+    d.lastSeen=Date.now();IA.markDay(d,d.lastSeen);
+    try{return publish(JSON.stringify(d));}catch(e){return false;}
+  }
+  // A visible document holds the single writer lease. Saving remains synchronous even on pagehide.
+  // Other documents can inspect the newest saved state but cannot start a second simulation or commit edits.
+  function requestWriter() {
+    if(!managedSave||writerRequested||writerFailed||writerRelease||suspended||doc.hidden)return;
+    writerRequested=true;
+    function failed(){writerFailed=true;updateWriterNote();}
+    try{
+      locks.request(IAS.LOCK,function(){
+        if(suspended||doc.hidden)return;
+        return new Promise(function(done,reject){
+          writerRelease=done;
+          try{
+            updateWriterNote();adoptRaw(readRaw());activateGame();
+            if(sheet&&open==='ovSheet')renderSheet();
+          }catch(e){writerRelease=null;reject(e);}
+        });
+      }).catch(failed).finally(function(){writerRequested=false;requestWriter();});
+    }catch(e){writerRequested=false;failed();}
+  }
+  function leaveWriter() {
+    if(writable())save();
+    if(writerRelease){var release=writerRelease;writerRelease=null;release();updateWriterNote();}
+  }
+  function skillTransaction(change) {
+    if(!skillStorageReady()){toast(t(managedSave&&!writable()?'save.otherTab':'skill.storage'));return;}
+    if(!guardWrite())return;
+    var working=IAS.migrate(JSON.stringify(d));
+    if(!change(working)){toast(t('skill.stale'));return;}
+    working.lastSeen=Date.now();IA.markDay(working,working.lastSeen);
+    var written=false;
+    try{written=publish(JSON.stringify(working));}catch(e){}
+    if(!written){toast(t('skill.failed'));return;}
+    adoptSave(working,false);
+  }
 
   // ---------------------------------------------------------------- helpers
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -21,8 +105,9 @@
   function H(id) { return IA.HERO[id]; }
   function roleLine(id) { var h = H(id); return nm(D.ROLES[h.role]) + ' · ' + t('hero.from', { o: nm(D.ORIGINS[h.origin]) }); }
   // each companion's own skill, at the rank their stars give, and their best friend (a pair bonus when both go)
-  function rankOf(id) { return IA.sigRank(IA.starOf(d, id)); }
-  function sigLine(id) { return '<span class="sig" style="--hc:' + H(id).c[1] + '">' + esc(L.sigName(H(id), rankOf(id))) + '</span>'; }
+  function rankOf(id) { return IA.equippedSkill(d, id).rank; }
+  function skillHero(id) { return IA.equippedSkill(d, id).hero; }
+  function sigLine(id) { return '<span class="sig" style="--hc:' + H(id).c[1] + '">' + esc(L.sigName(skillHero(id), rankOf(id))) + '</span>'; }
   function duoOf(id) { var out = null; D.SYN.forEach(function (x) { if (x.kind === 'duo' && x.k.indexOf(id) >= 0) out = x; }); return out; }
   function quirkLine(id) { return '<span class="quirk">' + esc(L.quirk(H(id))) + '</span>'; }
   function inParty(id) { return IA.party(d).indexOf(id) >= 0; }
@@ -90,7 +175,7 @@
     var al = doc.querySelectorAll ? doc.querySelectorAll('[data-ta]') : [];
     for (i = 0; i < al.length; i++) al[i].setAttribute('aria-label', t(al[i].getAttribute('data-ta')));
     if (doc.documentElement) doc.documentElement.lang = L.lang();
-    doc.title = t('app.title');
+    doc.title = t('app.title'); updateWriterNote();
     var lb = doc.querySelectorAll ? doc.querySelectorAll('[data-lang]') : [];
     for (i = 0; i < lb.length; i++) lb[i].classList.toggle('on', lb[i].getAttribute('data-lang') === L.lang());
     titleInfo();
@@ -185,7 +270,7 @@
     $('dotHome').classList.toggle('on', IA.canReturn(d) && !!G.stuck);
     // 2.5.1: when the company has been held at a wall for a minute and going home is open, the 귀환 button glows
     var hb2 = homeBub(); if (hb2) hb2.classList.toggle('call', callHome());
-    $('dotParty').classList.toggle('on', d.order.some(function (id) { return d.heroes[id] && !inParty(id); }) && IA.party(d).length < IA.seats(d) || anyAwaken() || !!d.giftWait);
+    $('dotParty').classList.toggle('on', d.order.some(function (id) { return d.heroes[id] && !inParty(id); }) && IA.party(d).length < IA.seats(d) || anyAwaken() || !!d.giftWait || !!d.skillWait);
   }
   function markCosts(el) {
     el = el || $('sheetBody'); if (!el || !el.querySelectorAll) return;
@@ -197,12 +282,41 @@
   }
 
   // ---------------------------------------------------------------- sheets (opened from the round icons)
-  function openSheet(name) { sheet = name; homeArm = false; gearOffer = null; gearReceipt = null; renderSheet(); show('ovSheet'); }
+  var mapDetails = Object.create(null);
+  function openSheet(name) { sheet = name; homeArm = false; gearOffer = null; gearReceipt = null; if (name === 'map') mapDetails = Object.create(null); renderSheet(); show('ovSheet'); }
+  function rememberMap(body) {
+    var state = { summary: null, button: null, scroll: null };
+    var old = body.querySelectorAll('[data-map-key]');
+    if (!old.length || open !== 'ovSheet') return state;
+    var active = doc.activeElement;
+    state.scroll = body.parentNode.scrollTop;
+    Array.prototype.forEach.call(old, function (el) {
+      var key = el.getAttribute('data-map-key'), wasOpen = el.getAttribute('data-map-rendered') === '1';
+      // Only store a user change, so untouched defaults can still follow the current stage.
+      if (el.open !== wasOpen) mapDetails[key] = el.open;
+      if (active === el.firstElementChild) state.summary = key;
+    });
+    if (active && active.getAttribute('data-act') === 'floor' && body.contains(active)) state.button = active.getAttribute('data-n');
+    return state;
+  }
+  function restoreMap(body, state) {
+    var focus = null;
+    Array.prototype.forEach.call(body.querySelectorAll('[data-map-key]'), function (el) {
+      var key = el.getAttribute('data-map-key');
+      if (key in mapDetails) el.open = mapDetails[key];
+      el.setAttribute('data-map-rendered', el.open ? '1' : '0');
+      if (key === state.summary) focus = el.firstElementChild;
+    });
+    if (state.button) focus = body.querySelector('[data-act="floor"][data-n="' + state.button + '"]');
+    if (focus && !focus.disabled) focus.focus({ preventScroll: true });
+    if (state.scroll !== null) body.parentNode.scrollTop = state.scroll;
+  }
   function renderSheet() {
     if (!sheet) return;
+    var body = $('sheetBody'), mapState = sheet === 'map' ? rememberMap(body) : null;
     var html = sheet === 'party' ? partyHTML() : sheet === 'bag' ? bagHTML() : sheet === 'map' ? mapHTML() : sheet === 'camp' ? campHTML() : sheet === 'home' ? homeHTML() : sheet === 'forge' ? forgeHTML() : codexHTML();
     $('sheetTitle').textContent = t('menu.' + sheet);
-    $('sheetBody').innerHTML = html; drawPortraits($('sheetBody')); markCosts(); sheetDirty = false;
+    body.innerHTML = html; if (mapState) restoreMap(body, mapState); drawPortraits(body); markCosts(); sheetDirty = false;
   }
   function lvButton(id) { var c = IA.levelCost(d, id); return '<button class="btn" data-act="lv" data-id="' + id + '" data-gold="' + c + '">' + esc(t('hero.grow')) + '<small>' + fmt(c) + '</small></button>'; }
   function partyHTML() {
@@ -330,15 +444,42 @@
       s += '<div class="card"><div class="reg"><b>' + (oi + 1) + '. ' + esc(nm(reg)) + tags + '</b><span class="small">' + cleared + '/10</span></div>' + floorsHTML(start, rb);
       s += bondsHTML(reg.id, ri) + '</div>';
     }
+    s += expeditionHTML(rb);
     if (rb >= IA.STAGES) {
       var pi = IA.regionIndex(D.ENDLESS), ps = Math.max(IA.STAGES + 1, Math.floor((rb - IA.STAGES) / 10) * 10 + IA.STAGES + 1);
       s += '<div class="card"><div class="reg"><b>★ ' + esc(nm(D.REGIONS[pi])) + '</b><span class="small">' + esc(t('map.far', { n: fmt(Math.max(0, d.best - IA.STAGES)) })) + '</span></div>' + floorsHTML(ps, rb) + '</div>';
-    } else {
-      var nx = top + 1 < D.ORDER.length ? nm(D.REGIONS[IA.regionIndex(D.ORDER[top + 1])]) : nm(D.REGIONS[IA.regionIndex(D.ENDLESS)]);
+    } else if (rb < IA.BASE_STAGES) {
+      var nx = top + 1 < D.ORDER.length ? nm(D.REGIONS[IA.regionIndex(D.ORDER[top + 1])]) : nm(D.EXPEDITIONS[0]);
       s += '<p class="small">' + esc(t('map.nextRegion', { name: nx })) + '</p>';
     }
     if (d.best > rb) s += '<p class="small soft">' + esc(t('map.allTime', { s: IA.stageCode(d.best) })) + '</p>';
+    s += lootCodexHTML();
     return s;
+  }
+  function expeditionHTML(rb) {
+    var s = '<h3>' + esc(t('route.title')) + '</h3><p class="small">' + esc(t('route.note')) + '</p>';
+    s += '<div class="card"><b>' + esc(t(d.best >= IA.STAGES ? 'route.complete' : 'route.goal', { n: Math.min(IA.STAGES, Math.max(101, rb + 1)) })) + '</b><div class="small">' + esc(t('route.record', { n: fmt(Math.min(d.best, IA.STAGES)) })) + '</div></div>';
+    D.EXPEDITIONS.forEach(function (r) {
+      var open = rb + 1 >= r.start, cur = Math.max(r.start, Math.min(r.end, rb + 1));
+      s += '<details class="card expedition" data-map-key="zone-' + r.id + '"' + (open && rb < r.end ? ' open' : '') + '><summary><b>' + esc(nm(r)) + '</b> ' + r.start + '–' + r.end + ' · ' + Math.max(0, Math.min(100, rb - r.start + 1)) + '/100' + (open ? '' : ' · ' + esc(t('route.locked'))) + '</summary><p class="small">' + esc(L.desc(r)) + '</p>';
+      s += '<p class="small">' + esc(t('route.guardian', { name: nm(D.MOBS[r.end === IA.STAGES ? 'flamekeeper' : r.boss]), n: r.end })) + '</p>';
+      if (open) {
+        // Ten independently expandable sectors keep all replayable floors reachable without a giant mobile grid.
+        for (var start = r.start; start <= r.end && start <= rb + 1; start += 10) {
+          s += '<details data-map-key="sector-' + start + '"' + (cur >= start && cur < start + 10 ? ' open' : '') + '><summary>' + start + '–' + (start + 9) + '</summary>' + floorsHTML(start, rb) + '</details>';
+        }
+      }
+      s += '</details>';
+    });
+    return s;
+  }
+  function lootCodexHTML() {
+    var n = G.b.n, rates = IA.rarityChances(n, d.camp.luck, 0), s = '<details class="card lootCodex" data-map-key="loot"><summary>' + esc(t('loot.title')) + '</summary><p class="small">' + esc(t('loot.note', { n: n })) + '</p>';
+    D.RARITY.forEach(function (r, i) {
+      var salvage = IA.salvageValue({ l: n, r: i });
+      s += '<p class="small"><b style="color:' + r.c + '">' + esc(nm(r)) + '</b> · ' + (rates[i] * 100).toFixed(3) + '% · ×' + r.m + (r.at ? ' · ' + esc(t('loot.unlock', { n: r.at })) : '') + ' · ' + esc(t('loot.salvage', { n: salvage.embers })) + '</p>';
+    });
+    return s + '<p class="small soft">' + esc(t('loot.caps')) + '</p></details>';
   }
   function weekCard() {
     var w = weekNow().rule;
@@ -355,7 +496,7 @@
     var s = '<div class="floors">';
     for (var n = start; n < start + 10; n++) {
       var p = IA.place(n), cls = (n <= rb ? 'done ' : '') + (n === G.b.n && G.b.mode === 'farm' ? 'cur ' : '') + (p.boss ? 'boss' : '');
-      s += '<button class="' + cls + '" data-act="floor" data-n="' + n + '"' + (n > rb + 1 ? ' disabled' : '') + '>' + (p.boss ? '♛' : (p.endless ? p.f : p.f)) + '</button>';
+      s += '<button class="' + cls + '" data-act="floor" data-n="' + n + '" aria-label="' + esc(L.floorName(n)) + '"' + (n > rb + 1 ? ' disabled' : '') + ' title="' + esc(L.floorName(n)) + '">' + (p.boss ? '♛' : (p.expedition ? n : p.f)) + '</button>';
     }
     return s + '</div>';
   }
@@ -703,8 +844,8 @@
     s += '<div class="card glow small"><b>' + esc(t('hero.nextIn', { n: nx - lv })) + '</b> · ' + esc(L.milestoneText(ms)) + '</div>';
     var rk = rankOf(id), nrs = IA.nextRankStar(sn), du = duoOf(id), mate = du ? (du.k[0] === id ? du.k[1] : du.k[0]) : null;
     s += '<p class="center">' + quirkLine(id) + '</p>';
-    s += '<div class="card sigcard" style="--hc:' + h.c[1] + '"><div class="small soft">' + esc(t('hero.sig')) + '</div><b>' + esc(L.sigName(h, rk)) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rk))) + ' (' + esc(t('hero.every', { s: Math.round(st.cdMul * h.sig.cd) })) + ')</div>' +
-      '<div class="small soft">' + esc(t('hero.nextRank', { n: fmt(nrs), name: L.sigName(h, IA.sigRank(nrs)) })) + ' · ' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, IA.sigRank(nrs)))) + '</div></div>';
+    s += '<div class="card sigcard" style="--hc:' + h.c[1] + '"><div class="small soft">' + esc(t('hero.sig')) + '</div><b>' + esc(L.sigName(skillHero(id), rk)) + '</b><div class="small">' + esc(L.sigDesc(skillHero(id), IA.sigInfo(st.sig, rk))) + ' (' + esc(t('hero.every', { s: Math.round(st.cdMul * st.sigCd) })) + ')</div>' +
+      '<div class="small soft">' + esc(t('skill.next', { n: fmt(nrs) })) + '</div></div>';
     s += '<p class="small"><b>' + esc(t('hero.gift')) + '</b> ' + esc(L.pd(h)) + (lv >= 50 ? ' ×' + (1 + 0.5 * Math.floor(lv / 50)) : '') +
       (du ? '<br><b>' + esc(t('hero.duo', { name: nm(H(mate)), syn: nm(du), d: L.synDesc(du, 0) })) + '</b> <span class="soft">(' + esc(t(inParty(id) && inParty(mate) ? 'hero.duoOn' : 'hero.duoOff')) + ')</span>' : '') + '</p>';
     s += forgeCard(id) + bondHTML(id) + fitHTML(id);
@@ -764,45 +905,35 @@
   function qText(id) { return String(Math.round(IA.skillQuality(d, id) * 10) / 10); }
   function forgeClean() {
     var ids = ownedIds();
+    if (d.skillWait) { forge.target = d.skillWait.target; forge.mats = d.skillWait.mats.slice(); return; }
     if (!forge.target || ids.indexOf(forge.target) < 0) forge.target = IA.party(d)[0] || ids[0];
     var keep = []; forge.mats.forEach(function (id) { var n = 0; keep.forEach(function (x) { if (x === id) n++; }); if (d.heroes[id] && IA.copiesOf(d, id) > n) keep.push(id); });
-    forge.mats = keep.slice(0, IA.SYNTH_N);
+    forge.mats = keep.filter(function(id,i,a){return id!==forge.target && a.indexOf(id)===i && H(id).role===H(forge.target).role && IA.starOf(d,id)===IA.starOf(d,forge.target);}).slice(0,2);
   }
   function forgeHTML() {
     forgeClean();
-    var ids = ownedIds(), s = '<p class="small">' + esc(t('forge.intro')) + '</p>';
+    var ids = ownedIds(), s = '<p class="small">' + esc(t('skill.rules')) + '</p>';
     var w = d.giftWait;
     if (w) s += '<div class="card glow">' + esc(t('forge.wait', { name: nm(H(w.id)) })) + '<div class="row"><button class="btn" data-act="forgeShow">' + esc(t('forge.choose')) + '</button></div></div>';
-    s += '<h3>' + esc(t('forge.target')) + '</h3><div class="pickrow">' + ids.map(function (id) {
-      return '<button class="pk' + (id === forge.target ? ' on' : '') + '" data-act="forgeTarget" data-id="' + id + '">' + portraitHTML(id) + '<span class="small">' + esc(nm(H(id))) + '</span>' + giftTag(IA.giftOf(d, id)) + '</button>';
+    s += '<h3>' + esc(t('skill.target')) + '</h3><div class="pickrow">' + ids.map(function (id) {
+      return '<button class="pk' + (id === forge.target ? ' on' : '') + '" data-act="forgeTarget" data-id="' + id + '"' + (d.skillWait ? ' disabled' : '') + '>' + portraitHTML(id) + '<span class="small">' + esc(nm(H(id))) + '</span><span class="small">' + esc(nm(D.ROLES[H(id).role])) + ' · ' + starHTML(IA.starOf(d,id)) + '</span>' + sigLine(id) + '</button>';
     }).join('') + '</div>';
-    var g = IA.giftOf(d, forge.target), tn = nm(H(forge.target));
-    s += '<div class="card small">' + (g ? esc(t('forge.now', { name: tn, gift: giftName(g) })) + ' · ' + esc(giftLine(g)) : esc(t('forge.noneYet', { name: tn }))) + '</div>';
-    s += '<h3>' + esc(t('forge.mats', { n: IA.SYNTH_N })) + '</h3><p class="small soft">' + esc(t('forge.matsNote')) + '</p><div class="mslots">';
-    for (var i = 0; i < IA.SYNTH_N; i++) {
-      var m = forge.mats[i];
-      s += m ? '<button class="ms on" data-act="forgeDrop" data-i="' + i + '">' + portraitHTML(m) + '<span class="small">' + esc(nm(H(m))) + '</span></button>' : '<span class="ms">+</span>';
+    if (!skillStorageReady()) s += '<p class="card small" role="status">' + esc(t(managedSave&&!writable()?'save.otherTab':'skill.storage')) + '</p>';
+    var target = forge.target, stars = IA.starOf(d, target), role = H(target).role;
+    var eligible = ids.filter(function (id) { return id!==target && H(id).role === role && IA.starOf(d,id) === stars; });
+    s += '<div class="skillMaterials">' + ids.filter(function(id){return id!==target;}).map(function (id) {
+      var selected=forge.mats.indexOf(id)>=0, same=eligible.indexOf(id)>=0, skill=IA.equippedSkill(d,id);
+      var reason=H(id).role!==role?'skill.wrongRole':IA.starOf(d,id)!==stars?'skill.wrongStars':IA.copiesOf(d,id)<1?'skill.noMemory':null;
+      return '<div class="skillMaterial"><button class="pk'+(selected?' on':'')+'" aria-pressed="'+selected+'" data-act="'+(selected?'skillDrop':'forgeAdd')+'" data-id="'+id+'"'+(reason||(!selected&&forge.mats.length>=2)||d.skillWait?' disabled':'')+'>'+portraitHTML(id)+'<b>'+esc(nm(H(id)))+'</b><span class="small">'+esc(nm(D.ROLES[H(id).role]))+' · '+starHTML(IA.starOf(d,id))+' · '+esc(t('skill.copies',{n:fmt(IA.copiesOf(d,id))}))+'</span><span class="small">'+esc(L.sigName(skill.hero,skill.rank))+'</span>'+(reason?'<span class="small">'+esc(t(reason))+'</span>':'')+'</button><details class="skillDetail"><summary>'+esc(t('skill.details'))+'</summary><p>'+esc(L.sigDesc(skill.hero,IA.sigInfo(skill.hero.sig.k,skill.rank)))+'</p><p>'+esc(t('hero.every',{s:skill.hero.sig.cd}))+'</p></details></div>';
+    }).join('')+'</div><p class="small" role="status">'+esc(t('skill.selected',{n:forge.mats.length}))+'</p>';
+    if (eligible.filter(function(id){return IA.copiesOf(d,id)>0;}).length<2) s += '<p class="small">'+esc(t('skill.notEnough'))+'</p>';
+    if (!d.skillWait) s += '<button class="big ready" data-act="skillPrepare"' + (skillStorageReady() && IA.canSkillSynth(d,target,forge.mats) ? '':' disabled') + '>' + esc(t('skill.preview')) + '</button>';
+    var pending = d.skillWait;
+    if (pending) {
+      s += '<section class="card skillChoices"><h3>' + esc(t('skill.choose',{name:nm(H(pending.target)),a:pending.stars,b:pending.stars+1})) + '</h3><p class="small">' + esc(t('skill.cost')) + '</p>';
+      s += pending.choices.map(function(c,i){var h=H(c.source),r=Math.max(c.rank,IA.sigRank(pending.stars+1));return '<button class="skillChoice pk" data-act="skillTake" data-i="'+i+'" data-serial="'+pending.serial+'"'+(skillStorageReady()?'':' disabled')+'><span class="small soft">'+esc(t(c.bonus?'skill.bonus':'skill.inherit',{name:c.from?nm(H(c.from)):''}))+'</span><b>'+esc(L.sigName(h,r))+'</b><span class="small">'+esc(L.sigDesc(h,IA.sigInfo(h.sig.k,r)))+'</span><span class="small">'+esc(t('hero.every',{s:h.sig.cd}))+'</span></button>';}).join('');
+      s += '<p class="small">' + esc(t('skill.fourth')) + '</p><button class="ghost" data-act="skillCancel"' + (skillStorageReady()?'':' disabled') + '>' + esc(t('skill.cancel')) + '</button></section>';
     }
-    s += '</div>';
-    var have = ids.filter(function (id) { return IA.copiesOf(d, id) > 0; }).sort(function (a, b) { return IA.skillQuality(d, b) - IA.skillQuality(d, a); });
-    if (!have.length) s += '<p class="small">' + esc(t('forge.noCopies')) + '</p>';
-    else {
-      s += '<div class="pickrow">' + have.map(function (id) {
-        var left = matLeft(id);
-        return '<button class="pk" data-act="forgeAdd" data-id="' + id + '"' + (left <= 0 || forge.mats.length >= IA.SYNTH_N ? ' disabled' : '') + '>' + portraitHTML(id) + '<span class="small">' + esc(nm(H(id))) + ' ×' + fmt(left) + '</span><span class="small q">' + esc(t('forge.q', { q: qText(id) })) + '</span>' + giftTag(IA.giftOf(d, id)) + '</button>';
-      }).join('') + '</div><div class="row"><button class="ghost" data-act="forgeAuto">' + esc(t('forge.auto')) + '</button><button class="ghost" data-act="forgeClear">' + esc(t('forge.clear')) + '</button></div>';
-    }
-    if (forge.mats.length === IA.SYNTH_N) {
-      var o = IA.synthOdds(d, forge.mats), rows = '', rest = 1;
-      for (var k = 0; k < D.TIERS.length; k++) {
-        var p = k < D.TIERS.length - 1 ? IA.tierChance(o.up, k) : rest; rest -= p;
-        var nmk = k < D.TIERS.length - 1 ? tierName(k) : tierName(k) + '+';
-        rows += '<div class="orow"><span style="color:' + D.TIERS[k].c + '">' + esc(nmk) + '</span><i><b style="width:' + Math.max(1, Math.min(100, p * 100)) + '%;background:' + D.TIERS[k].c + '"></b></i><em>' + (p * 100 < 0.1 ? '<0.1' : (Math.round(p * 1000) / 10)) + '%</em></div>';
-      }
-      var fav = D.TALENTS.filter(function (x) { return o.kinds[x.id] > 1.01 / D.TALENTS.length; }).map(function (x) { return nm(x); });
-      s += '<div class="card odds"><b class="small">' + esc(t('forge.up', { p: Math.round(o.up * 100) })) + '</b>' + rows + (fav.length ? '<div class="small soft">' + esc(t('forge.kindUp', { names: fav.join(', ') })) + '</div>' : '') + '</div>';
-    }
-    s += '<button class="big ready" data-act="forgeGo"' + (IA.canSynth(d, forge.target, forge.mats) ? '' : ' disabled') + '>' + esc(t('forge.go')) + '</button>';
     s += '<h3>' + esc(t('forge.awkTitle')) + '</h3><p class="small soft">' + esc(t('forge.awkNote')) + '</p>';
     var aw = ids.slice().sort(function (a, b) { return (IA.canAwaken(d, b) ? 1 : 0) - (IA.canAwaken(d, a) ? 1 : 0) || (inParty(b) ? 1 : 0) - (inParty(a) ? 1 : 0); });
     s += aw.map(function (id) {
@@ -848,10 +979,12 @@
   }
 
   // ---------------------------------------------------------------- actions
+  var READ_ACTION = {close:1,dismiss:1,back:1,lang:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
   function act(a, el) {
     var id = el && el.getAttribute ? el.getAttribute('data-id') : null;
     var attr = function (k) { return el && el.getAttribute ? el.getAttribute('data-' + k) : null; };
     IAA.unlock();
+    if (!Object.prototype.hasOwnProperty.call(READ_ACTION,a) && !guardWrite()) return;
     if (a === 'close') { closeAll(); return; }
     if (a === 'dismiss') { dismiss(); return; }
     if (a === 'back') { back(); return; }
@@ -876,19 +1009,14 @@
     if (a === 'auto') { d.auto = !d.auto; if (d.auto && !G.retryN && G.b.mode === 'farm' && G.b.n <= d.runBest && G.b.phase !== 'fight') IA.setFloor(G, Math.min(d.runBest + 1, G.b.n + 1)); toast(t(d.auto ? 'toast.autoOn' : 'toast.autoOff')); afterChange(); return; }
     if (a === 'hero') { showHero(id); return; }
     if (a === 'forgeOpen') { if (id) forge.target = id; heroOpen = null; openSheet('forge'); return; }
-    if (a === 'forgeTarget') { forge.target = id; renderSheet(); return; }
-    if (a === 'forgeAdd') { if (forge.mats.length < IA.SYNTH_N && matLeft(id) > 0) forge.mats.push(id); IAA.soft(); renderSheet(); return; }
+    if (a === 'forgeTarget') { if(d.skillWait)return; forge.target = id; forge.mats=[]; renderSheet(); return; }
+    if (a === 'forgeAdd') { if (!d.skillWait && H(id) && forge.mats.indexOf(id)<0 && H(id).role===H(forge.target).role && IA.starOf(d,id)===IA.starOf(d,forge.target) && id!==forge.target && forge.mats.length < 2 && matLeft(id) > 0) forge.mats.push(id); IAA.soft(); renderSheet(); return; }
+    if (a === 'skillDrop') { forge.mats=forge.mats.filter(function(x){return x!==id;});renderSheet();return; }
+    if (a === 'skillPrepare') { skillTransaction(function(latest){return !!IA.prepareSkillSynth(latest,forge.target,forge.mats);});return; }
+    if (a === 'skillTake') { var serial=+attr('serial'), choice=+attr('i'); skillTransaction(function(latest){return IA.chooseSkill(latest,serial,choice);});return; }
+    if (a === 'skillCancel') { skillTransaction(function(latest){return IA.cancelSkillSynth(latest);});return; }
     if (a === 'forgeDrop') { forge.mats.splice(+attr('i'), 1); renderSheet(); return; }
     if (a === 'forgeClear') { forge.mats = []; renderSheet(); return; }
-    if (a === 'forgeAuto') {
-      forge.mats = [];
-      ownedIds().sort(function (x, y) { return IA.skillQuality(d, y) - IA.skillQuality(d, x); }).forEach(function (x) { while (forge.mats.length < IA.SYNTH_N && matLeft(x) > 0) forge.mats.push(x); });
-      renderSheet(); return;
-    }
-    if (a === 'forgeGo') {
-      var fr = IA.synthesize(d, forge.target, forge.mats); if (!fr) return;
-      forge.mats = []; liveRefresh(); afterChange(); showForge(fr); return;
-    }
     if (a === 'forgeShow') { var gw = d.giftWait; if (gw) showForge({ id: gw.id, k: gw.k, t: gw.t, old: IA.giftOf(d, gw.id), kept: false }); return; }
     if (a === 'forgeKeep') { var wid = d.giftWait && d.giftWait.id; if (IA.keepGift(d, attr('new') === '1')) { liveRefresh(); toast(t('toast.giftKept', { name: nm(H(wid)) })); } afterChange(); openSheet('forge'); return; }
     if (a === 'forgeBack') { openSheet('forge'); return; }
@@ -1078,7 +1206,7 @@
     }
   }
   function catchEmber() {
-    if (!ember.on) return;
+    if (!ember.on || !guardWrite()) return;
     ember.on = false; $('ember').classList.add('hidden'); ember.next = 180 + Math.random() * 180;
     IA.boost(G, 30); IAA.ember(); toast(t('toast.ember'), 2600); hud();
   }
@@ -1087,18 +1215,19 @@
   function loop(ts) {
     var dt = lastFrame ? Math.min(0.25, (ts - lastFrame) / 1000) : 0; lastFrame = ts; clock += dt;
     var mul = d.speed === 2 ? 2 : 1;
-    if (d.started && !adPause) IA.step(G, dt * mul);
-    drain(); cheerTick(dt);
+    var active = writable() && !doc.hidden;
+    if (active && d.started && !adPause) IA.step(G, dt * mul);
+    if(active)drain(); cheerTick(dt);
     if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
     else IAR.frame(G, adPause ? 0 : dt * mul);
-    emberTick(dt);
-    saveAcc += dt; if (saveAcc > 5) { saveAcc = 0; save(); }
+    if(active){emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
     uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheetDirty && sheet !== 'bag') renderSheet(); } }
     dotAcc += dt; if (dotAcc > 2) { dotAcc = 0; dots(); }
     if (root.requestAnimationFrame) root.requestAnimationFrame(loop);
   }
   function titleParty() { return d.order.filter(function (id) { return H(id); }).slice(0, 5); }
   function comeBack() {
+    if(!writable())return;
     var now = Date.now(), gap = (now - (d.lastSeen || now)) / 1000;
     if (!d.started) { lastFrame = 0; return; }
     if (gap >= 60) {
@@ -1125,9 +1254,15 @@
     } catch (e) { $('ioMsg').textContent = t('io.cannot'); }
   }
   function importBackup(file) {
-    var r = new root.FileReader();
+    if(!guardWrite()){$('ioMsg').textContent=t('io.cannot');return;}
+    var r = new root.FileReader(), original = savedRaw;
     r.onload = function () {
-      try { var s = IAS.readBackup(String(r.result)); LS.setItem(IAS.KEY, s); $('ioMsg').textContent = t('io.loaded'); setTimeout(function () { root.location.reload(); }, 600); }
+      try {
+        var s = IAS.readBackup(String(r.result));
+        if(original!==savedRaw||!guardWrite()||!publish(s)){$('ioMsg').textContent=t('io.cannot');return;}
+        // Adopt the imported save before anything (including pagehide) can write again.
+        adoptSave(IAS.migrate(s),true);$('ioMsg').textContent=t('io.loaded');root.location.reload();
+      }
       catch (e) { $('ioMsg').textContent = t('io.' + (e.code || 'unreadable')); }
     };
     r.readAsText(file);
@@ -1141,7 +1276,10 @@
     });
     OVS.forEach(function (o) { var ov = $(o); if (ov && o !== 'ovTitle') ov.addEventListener('click', function (e) { if (e.target === ov) dismiss(); }); });
     doc.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && dismiss() && e.preventDefault) e.preventDefault(); });
-    if (root.addEventListener) root.addEventListener('popstate', onPop);
+    if (root.addEventListener) {
+      root.addEventListener('popstate', onPop);
+      root.addEventListener('storage',function(e){if(e.key===IAS.KEY||e.key===null)adoptRaw(readRaw());});
+    }
     $('btnSettings').addEventListener('click', openSettings);
     $('ember').addEventListener('click', catchEmber);
     $('sheetBody').addEventListener('change', function (e) {
@@ -1152,17 +1290,25 @@
       else return;
       bagPage = 0; renderSheet(); focusGear('#' + el.id);
     });
-    $('optSound').addEventListener('change', function () { d.sound = $('optSound').checked; IAA.set(d.sound); save(); });
-    $('optFast').addEventListener('change', function () { d.speed = $('optFast').checked ? 2 : 1; save(); });
-    $('optMotion').addEventListener('change', function () { d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });
-    $('optSell').addEventListener('change', function () { d.autoSell = $('optSell').checked; save(); });
-    if ($('optCheer')) $('optCheer').addEventListener('change', function () { d.cheers = $('optCheer').checked; if (!d.cheers) cheerClear(); save(); });
-    if ($('optNight')) $('optNight').addEventListener('change', function () { d.nightOn = $('optNight').checked; save(); });
+    $('optSound').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.sound = $('optSound').checked; IAA.set(d.sound); save(); });
+    $('optFast').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.speed = $('optFast').checked ? 2 : 1; save(); });
+    $('optMotion').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });
+    $('optSell').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.autoSell = $('optSell').checked; save(); });
+    if ($('optCheer')) $('optCheer').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.cheers = $('optCheer').checked; if (!d.cheers) cheerClear(); save(); });
+    if ($('optNight')) $('optNight').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.nightOn = $('optNight').checked; save(); });
     $('btnExport').addEventListener('click', exportBackup);
-    $('btnImport').addEventListener('click', function () { $('fileImport').click(); });
+    $('btnImport').addEventListener('click', function () { if(guardWrite())$('fileImport').click(); });
     $('fileImport').addEventListener('change', function () { var f = $('fileImport').files && $('fileImport').files[0]; if (f) importBackup(f); });
-    doc.addEventListener('visibilitychange', function () { if (doc.hidden) save(); else comeBack(); });
-    if (root.addEventListener) { root.addEventListener('pagehide', save); root.addEventListener('resize', function () { IAR.resize(); }); }
+    doc.addEventListener('visibilitychange',function(){
+      if(doc.hidden){leaveWriter();return;}
+      if(managedSave)requestWriter();else comeBack();
+    });
+    if(root.addEventListener){
+      root.addEventListener('pagehide',function(){suspended=true;leaveWriter();});
+      root.addEventListener('pageshow',function(){suspended=false;requestWriter();});
+      root.addEventListener('focus',requestWriter);
+      root.addEventListener('resize',function(){IAR.resize();});
+    }
     if (root.location && /\/games\//.test(root.location.pathname || '')) $('hubLink').classList.remove('hidden');
     if (ADS) { ADS.onPause(function () { adPause = true; IAA.pause(); }); ADS.onResume(function () { adPause = false; lastFrame = 0; IAA.resume(); }); }
   }
@@ -1179,19 +1325,28 @@
     if (d.persist) return; d.persist = true; save();
     try { var st = root.navigator && root.navigator.storage; if (st && st.persist) { var p = st.persist(); if (p && p.catch) p.catch(function () { }); } } catch (e) { }
   }
+  function activateGame() {
+    if(activated){comeBack();save();return;}
+    activated=true;
+    // Only an uninitialized canonical save reads v1; do it again after acquiring the write lease.
+    if(savedRaw===null){var legacy=readRaw(IAS.LEGACY_KEY);if(legacy!=null)adoptSave(IAS.migrate(legacy),true);}
+    var now=Date.now();
+    if(!d.created)d.created=now;
+    var nd=IA.markDay(d,now), s=d.lastSeen&&d.started?IA.away(d,now):null;
+    if(s)s.newDay=nd;
+    d.lastSeen=now;G=IA.session(d);
+    Object.keys(d.heroes).forEach(function(id){lastLv[id]=d.heroes[id].lv;});
+    hud();dots();save();
+    if(!d.started)show('ovTitle');
+    else {askPersist();if(s)showAway(s);else if(open==='ovTitle')show(null);}
+  }
   function boot() {
-    var now = Date.now();
-    if (!d.created) d.created = now;
-    var nd = IA.markDay(d, now), s = d.lastSeen && d.started ? IA.away(d, now) : null;
-    if (s) s.newDay = nd;
-    d.lastSeen = now;
-    G = IA.session(d);
-    Object.keys(d.heroes).forEach(function (id) { lastLv[id] = d.heroes[id].lv; });
-    IAR.init($('scene')); IAA.set(d.sound); setMotionClass();
-    wire(); applyLang(); hud(); dots(); save();
-    if (IAR.setSeasonLook) IAR.setSeasonLook(seasonLook().kind);
-    if (!d.started) show('ovTitle'); else { askPersist(); if (s) showAway(s); else show(null); }
-    if (root.requestAnimationFrame) root.requestAnimationFrame(loop);
+    G=IA.session(d);IAR.init($('scene'));IAA.set(d.sound);setMotionClass();
+    wire();applyLang();hud();dots();
+    if(IAR.setSeasonLook)IAR.setSeasonLook(seasonLook().kind);
+    show(d.started?null:'ovTitle');
+    if(managedSave)requestWriter();else activateGame();
+    if(root.requestAnimationFrame)root.requestAnimationFrame(loop);
   }
   boot();
 
