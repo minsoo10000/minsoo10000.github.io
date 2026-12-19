@@ -9,6 +9,8 @@
   function load() { var raw = null; try { raw = LS && LS.getItem(IAS.KEY); } catch (e) { } return IAS.migrate(raw); }
   var d = load(), G = null, sheet = null, lastFrame = 0, saveAcc = 0, uiAcc = 0, dotAcc = 9, joinQ = [], starQ = [], sheetDirty = false, open = null, pickCb = null;
   var heroOpen = null, lastLv = {}, adPause = false, homeArm = false, clock = 0;
+  var gearOffer = null, gearReceipt = null;
+  var bagSlot = 'all', bagOrder = 'effect', bagCompanion = null, bagPage = 0;
   var ember = { next: 90, on: false, left: 0 };
   function save() { d.lastSeen = Date.now(); IA.markDay(d, d.lastSeen); try { LS && LS.setItem(IAS.KEY, JSON.stringify(d)); } catch (e) { } }
 
@@ -195,7 +197,7 @@
   }
 
   // ---------------------------------------------------------------- sheets (opened from the round icons)
-  function openSheet(name) { sheet = name; homeArm = false; renderSheet(); show('ovSheet'); }
+  function openSheet(name) { sheet = name; homeArm = false; gearOffer = null; gearReceipt = null; renderSheet(); show('ovSheet'); }
   function renderSheet() {
     if (!sheet) return;
     var html = sheet === 'party' ? partyHTML() : sheet === 'bag' ? bagHTML() : sheet === 'map' ? mapHTML() : sheet === 'camp' ? campHTML() : sheet === 'home' ? homeHTML() : sheet === 'forge' ? forgeHTML() : codexHTML();
@@ -230,24 +232,89 @@
     return n ? t('party.next', { how: L.meetText(n) }) : t('party.all');
   }
 
+  function bagOption(value, label, selected) {
+    return '<option value="' + esc(value) + '"' + (value === selected ? ' selected' : '') + '>' + esc(label) + '</option>';
+  }
+  function bagControls(ids, selected) {
+    var filters = ['all', 'w', 'a', 'c'].map(function (slot) {
+      return '<button class="ghost" data-act="bagFilter" data-slot="' + slot + '" aria-pressed="' + (slot === bagSlot) + '">' +
+        esc(slot === 'all' ? t('bag.allSlots') : nm(D.SLOTS[slot])) + '</button>';
+    }).join('');
+    return '<div class="bagTools"><div class="bagFilters" role="group" aria-label="' + esc(t('bag.filterBy')) + '">' + filters + '</div>' +
+      '<div class="bagSorts"><label for="bagSort">' + esc(t('bag.sortBy')) + '<select id="bagSort">' +
+      bagOption('effect', t('bag.byEffect'), bagOrder) + bagOption('rarity', t('bag.byRarity'), bagOrder) + '</select></label>' +
+      '<label for="bagCompanion">' + esc(t('bag.companion')) + '<select id="bagCompanion"' +
+      (bagOrder === 'rarity' || bagSlot === 'w' || !ids.length ? ' disabled' : '') + '>' +
+      ids.map(function (id) { return bagOption(id, nm(H(id)), selected); }).join('') + '</select></label></div></div>';
+  }
+  function bagSortValue(it, role) { var v = it.s === 'w' ? +it.v : IA.itemScore(it, role); return isNaN(v) ? 0 : v; }
   function bagHTML() {
     var s = '<h3>' + esc(t('bag.title', { n: d.inv.length, m: IA.invCap(d) })) + '</h3>';
+    if (gearOffer) return s + gearFitHTML(gearOffer, true);
+    if (gearReceipt) s += gearFitHTML(gearReceipt, false);
     s += '<div class="row"><button class="ghost" data-act="autoEquip">' + esc(t('bag.auto')) + '</button><button class="ghost" data-act="sellSpare">' + esc(t('bag.sellSpare')) + '</button></div>';
-    s += '<p class="small">' + esc(t('bag.note')) + '</p>';
-    var items = d.inv.slice().sort(function (a, b) { return b.r - a.r || b.l - a.l; });
-    if (!items.length) return s + '<div class="card small">' + esc(t('bag.empty')) + '</div>';
-    s += '<div class="card">' + items.slice(0, 200).map(function (it) {
-      var who = null, gainBy = 0;
-      IA.party(d).forEach(function (id) { var role = H(id).role, dlt = IA.itemScore(it, role) - IA.itemScore(d.heroes[id].g[it.s], role); if (dlt > gainBy) { gainBy = dlt; who = id; } });
-      var v = IA.salvageValue(it);
-      return '<div class="item"><span class="gem" style="background:' + D.RARITY[it.r].c + '">' + esc(nm(D.SLOTS[it.s]).charAt(0)) + '</span><div class="info"><div class="nm" style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</div>' +
-        '<div class="small">' + esc(L.itemLine(it)) + ' · ' + esc(IA.stageCode(it.l)) + (who ? ' · <span class="up">' + esc(t('bag.better', { name: nm(H(who)) })) + '</span>' : '') + '</div></div>' +
-        '<button class="btn" data-act="equipPick" data-item="' + it.id + '">' + esc(t('bag.equip')) + '</button><button class="btn soft" data-act="sell" data-item="' + it.id + '">' + esc(t('bag.sell')) + '<small>' + fmt(v.gold) + (v.embers ? ' · ' + esc(t('word.ember')) + ' ' + v.embers : '') + '</small></button></div>';
-    }).join('') + '</div>';
-    if (items.length > 200) s += '<p class="small">' + esc(t('bag.more', { n: items.length - 200 })) + '</p>';
-    return s;
+    s += '<p class="small bagRarityHelp" data-bag-rarity-help>' + esc(t('bag.rarityHelp', { max: nm(D.RARITY[D.RARITY.length - 1]) })) + '</p>';
+    var ids = IA.party(d), selected = ids.indexOf(bagCompanion) >= 0 ? bagCompanion : ids[0], role = selected ? H(selected).role : 'tank';
+    s += bagControls(ids, selected);
+    if (!d.inv.length) return s + '<div class="card small">' + esc(t('bag.empty')) + '</div>';
+    var groups = { w: [], a: [], c: [] };
+    d.inv.forEach(function (it, i) { if (groups[it.s] && (bagSlot === 'all' || it.s === bagSlot)) groups[it.s].push({ it: it, i: i, value: bagSortValue(it, role) }); });
+    var count = groups.w.length + groups.a.length + groups.c.length;
+    if (!count) return s + '<div class="card small" role="status">' + esc(t('bag.filterEmpty')) + '</div>';
+    var limit = bagSlot === 'all' ? 66 : 200;
+    var pages = Math.ceil(Math.max(groups.w.length, groups.a.length, groups.c.length) / limit);
+    bagPage = Math.max(0, Math.min(bagPage, pages - 1));
+    if (pages > 1) s += '<nav class="bagPages" aria-label="' + esc(t('bag.pages')) + '"><button class="ghost" data-act="bagPage" data-step="-1"' +
+      (bagPage === 0 ? ' disabled' : '') + '>' + esc(t('bag.prevPage')) + '</button><span aria-live="polite">' +
+      (bagPage + 1) + ' / ' + pages + '</span><button class="ghost" data-act="bagPage" data-step="1"' +
+      (bagPage + 1 >= pages ? ' disabled' : '') + '>' + esc(t('bag.nextPage')) + '</button></nav>';
+    ['w', 'a', 'c'].forEach(function (slot) {
+      var group = groups[slot]; if (group.length <= bagPage * limit) return;
+      group.sort(function (a, b) {
+        var rarer = b.it.r - a.it.r;
+        if (bagOrder === 'rarity' && rarer) return rarer;
+        if (a.value !== b.value) return a.value > b.value ? -1 : 1;
+        return rarer || b.it.l - a.it.l || a.i - b.i;
+      });
+      var by = bagOrder === 'rarity' ? t('bag.rankRarity') : slot === 'w' ? t('bag.rankAttack') : t('bag.rankCompanion', { name: selected ? nm(H(selected)) : '' });
+      s += '<section class="bagGroup" aria-label="' + esc(nm(D.SLOTS[slot])) + '" data-bag-group="' + slot + '"><h3>' + esc(nm(D.SLOTS[slot])) +
+        '<span class="small">' + esc(by) + '</span></h3><div class="card">';
+      var list = group.slice(bagPage * limit, (bagPage + 1) * limit);
+      s += list.map(function (row) { return bagItemHTML(row.it, ids); }).join('') + '</div></section>';
+    });
+    return s + '<p class="small soft">' + esc(t('bag.note')) + '</p>';
+  }
+  function bagItemHTML(it, ids) {
+    var who = null, gainBy = 0;
+    ids.forEach(function (id) { var role = H(id).role, dlt = IA.itemScore(it, role) - IA.itemScore(d.heroes[id].g[it.s], role); if (dlt > gainBy) { gainBy = dlt; who = id; } });
+    var v = IA.salvageValue(it);
+    return '<div class="item" data-gear-row="' + esc(it.id) + '"><span class="gem" style="background:' + D.RARITY[it.r].c + '">' + esc(nm(D.SLOTS[it.s]).charAt(0)) + '</span><div class="info"><div class="nm" style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</div>' +
+      '<div class="small">' + esc(L.itemLine(it)) + ' · ' + esc(t('bag.fromStage', { s: IA.stageCode(it.l) })) + (who ? ' · <span class="up">' + esc(t('bag.better', { name: nm(H(who)) })) + '</span>' : '') + '</div></div>' +
+      '<button class="btn" data-act="equipPick" data-item="' + it.id + '">' + esc(t('bag.equip')) + '</button><button class="btn soft" data-act="sell" data-item="' + it.id + '">' + esc(t('bag.sell')) + '<small>' + fmt(v.gold) + (v.embers ? ' · ' + esc(t('word.ember')) + ' ' + v.embers : '') + '</small></button></div>';
   }
 
+  function gearFitHTML(info, isOffer) {
+    var head = t(isOffer ? 'bag.weaponsPreview' : 'bag.weaponsDone');
+    var title = '<b>' + esc(head) + '</b><p>' + esc(t('bag.teamPower', { a: fmt(info.before), b: fmt(info.after) })) + '</p>';
+    function name(it) { return it ? L.itemName(it) + ' · ' + L.itemLine(it) : t('pick.none'); }
+    var lines = info.rows.map(function (row) {
+      return '<li><b>' + esc(nm(H(row.hero))) + '</b>' + (row.down ? ' <span class="small">(' + esc(t('bag.weaker')) + ')</span>' : '') +
+        '<br><span>' + esc(name(row.from) + ' → ' + name(row.to)) + '</span>' +
+        '<br><span class="small">' + esc(row.owner ? t('bag.fromHero', { name: nm(H(row.owner)) }) : t('bag.fromBag')) + '</span></li>';
+    }).join('');
+    return '<div class="card gearFit" ' + (isOffer ? 'data-gear-preview tabindex="-1"' : 'data-gear-receipt role="status"') + '>' + title +
+      '<ul>' + lines + '</ul><p class="small">' + esc(t('bag.noLoss')) + '</p>' + (isOffer ?
+        (info.confirm ? '<p class="small">' + esc(t('bag.tradeoff')) + '</p>' : '') + '<div class="row"><button class="btn" data-act="autoEquipConfirm">' +
+        esc(t('bag.confirmFit')) + '</button><button class="ghost" data-act="autoEquipCancel">' + esc(t('bag.cancelFit')) + '</button></div>' : '') + '</div>';
+  }
+  function focusGear(id) {
+    var el = $('sheetBody').querySelector(id); if (el && el.focus) el.focus();
+  }
+  function sameWeaponFit(a, b) {
+    return a && b && a.rows.length === b.rows.length && a.rows.every(function (x, i) {
+      var y = b.rows[i]; return x.hero === y.hero && x.from === y.from && x.to === y.to && x.owner === y.owner && x.down === y.down;
+    });
+  }
   function mapHTML() {
     var s = '', key = today(), plan = IA.dailyPlan(key, d), rec = d.daily[key];
     s += '<div class="row"><button class="ghost autoGlow' + (d.auto ? ' on' : '') + '" data-act="auto">' + esc(t(d.auto ? 'map.autoOn' : 'map.autoOff')) + '</button></div>';
@@ -366,7 +433,8 @@
       return s;
     }
     var boost = IA.homeBoost(d), after = IA.globalMul(d, gain), road = Math.floor(Math.max(d.best | 0, rb) * 0.6), un = homeUnlocks();
-    s += '<div class="card glow boostCard"><div class="boostX">×' + esc(fmtMul(boost)) + '</div><b>' + esc(t('home.boost', { x: fmtMul(boost) })) + '</b><div class="small">' + esc(t('home.gain', { n: fmt(gain) })) + ' · ' + esc(t('home.bonusX', { a: fmtMul(now), b: fmtMul(after) })) + '</div>' +
+    s += '<div class="card glow boostCard"><div class="boostX" data-home-projected>' + esc(tripMul(boost)) + '</div><b>' + esc(t('home.previewOnly')) + '</b><div class="small">' + esc(t('home.gain', { n: fmt(gain) })) + ' · ' + esc(t('home.bonusX', { a: fmtMul(now), b: fmtMul(after) })) + '</div>' +
+      '<div class="small">' + esc(t('home.previewNote')) + '</div>' +
       (road >= 1 ? '<div class="small">' + esc(t('home.road', { s: IA.stageCode(road) })) + '</div>' : '') + (un ? '<div class="small up">' + esc(t('home.unlock', { what: un })) + '</div>' : '') + '</div>';
     if (IA.returnGain(d) < IA.returnPotential(d)) s += '<p class="small soft" data-home-balanced>' + esc(t('home.diminish')) + '</p>';
     s += '<ul class="tips"><li>' + esc(t('home.keep')) + '</li><li>' + esc(t('home.reset')) + '</li><li>' + esc(t('home.wall')) + '</li><li>' + esc(t('home.deeper')) + '</li></ul>';
@@ -448,7 +516,7 @@
     root.setTimeout(function () { if (open || !hist.on) return; hist.on = false; hist.skip = true; try { root.history.back(); } catch (e) { hist.skip = false; } }, 0);
   }
   function onPop() { if (hist.skip) { hist.skip = false; return; } hist.on = false; dismiss(); }
-  function closeAll() { if (open === 'ovSheet') sheet = null; heroOpen = null; show(null); nextOverlay(); }
+  function closeAll() { if (open === 'ovSheet') { sheet = null; gearOffer = null; gearReceipt = null; } heroOpen = null; show(null); nextOverlay(); }
   // closing the hero or pick sheet goes back to the menu sheet it came from
   function back() { if (sheet && (open === 'ovHero' || open === 'ovPick')) { heroOpen = null; renderSheet(); show('ovSheet'); } else closeAll(); }
   function nextOverlay() { if (open) return; if (joinQ.length) showJoin(joinQ.shift()); else if (starQ.length) showStars(starQ.shift()); }
@@ -591,12 +659,22 @@
     el.classList.remove('hidden'); clearTimeout(trainReceiptT);
     trainReceiptT = setTimeout(function () { el.classList.add('hidden'); }, 2900);
   }
+  // Never display a larger gain than the measured ratio; sub-1% growth is not shown as no change.
+  function tripMul(ratio) {
+    if (!isFinite(ratio) || ratio <= 0) return '×1';
+    var display = Math.floor(ratio * 100) / 100;
+    if (ratio > 1 && display <= 1) return t('home.smallGain');
+    return '×' + display;
+  }
   function homeRecap(before, after, multBefore, multAfter) {
     function metric(label, a, b) {
       return '<div><dt>' + esc(t(label)) + '</dt><dd>' + esc(a) + ' <span>→</span> ' + esc(b) + '</dd></div>';
     }
-    return '<dl class="homeRecap">' + metric('home.combat', fmt(before), fmt(after)) +
-      metric('home.permanent', '×' + fmtMul(multBefore), '×' + fmtMul(multAfter)) + '</dl><p class="small homeRecapNote">' +
+    var ratio = multBefore > 0 ? multAfter / multBefore : 1;
+    return '<div class="homeGain"><strong data-home-actual>' + esc(tripMul(ratio)) + '</strong><b>' +
+      esc(t('home.tripGain')) + '</b>' + (ratio === 1 ? '<span>' + esc(t('home.noGain')) + '</span>' : '') + '</div>' +
+      '<dl class="homeRecap">' + metric('home.permanent', '×' + fmtMul(multBefore), '×' + fmtMul(multAfter)) +
+      metric('home.combat', fmt(before), fmt(after)) + '</dl><p class="small homeRecapNote">' +
       esc(t('home.recapNote')) + '</p>';
   }
   function starNews(ups) {
@@ -853,7 +931,7 @@
       showPick(L.itemName(it), esc(L.itemLine(it)), who.map(function (x) {
         var cur2 = d.heroes[x].g[it.s], up = IA.itemScore(it, H(x).role) > IA.itemScore(cur2, H(x).role);
         return { label: esc(nm(H(x))) + (inParty(x) ? '' : ' (' + esc(t('pick.resting')) + ')') + (up ? ' <span class="up">▲ ' + esc(t('pick.better')) + '</span>' : ''), sub: esc(t('pick.now')) + ' ' + (cur2 ? esc(L.itemName(cur2)) + ' · ' + esc(L.itemLine(cur2)) : esc(t('pick.none'))) };
-      }), function (k) { IA.equip(d, who[k], itemId); liveRefresh(); afterChange(); back(); toast(t('toast.equipped', { name: nm(H(who[k])) })); });
+      }), function (k) { gearReceipt = null; IA.equip(d, who[k], itemId); liveRefresh(); afterChange(); back(); toast(t('toast.equipped', { name: nm(H(who[k])) })); });
       return;
     }
     if (a === 'fit') {
@@ -868,9 +946,32 @@
       return;
     }
     if (a === 'pick') { var cb = pickCb; pickCb = null; if (cb) cb(+attr('i')); return; }
-    if (a === 'sell') { var v = IA.salvage(d, +attr('item')); if (v) { toast(t('toast.sold', { g: fmt(v.gold) }) + (v.embers ? ' · ' + t('word.ember') + ' +' + v.embers : '')); IAA.coin(); } afterChange(); return; }
-    if (a === 'autoEquip') { var m = IA.autoEquip(d); toast(m ? t('toast.autoEquip', { n: m }) : t('toast.bestOn')); if (m) liveRefresh(); afterChange(); return; }
-    if (a === 'sellSpare') { var r = IA.sellSpare(d); toast(r.n ? t('toast.soldSpare', { n: fmt(r.n), g: fmt(r.gold) }) : t('toast.nothingToSell')); afterChange(); return; }
+    if (a === 'sell') { gearReceipt = null; var v = IA.salvage(d, +attr('item')); if (v) { toast(t('toast.sold', { g: fmt(v.gold) }) + (v.embers ? ' · ' + t('word.ember') + ' +' + v.embers : '')); IAA.coin(); } afterChange(); return; }
+    if (a === 'bagFilter' && sheet === 'bag' && !gearOffer) {
+      var slotFilter = attr('slot'); if (['all', 'w', 'a', 'c'].indexOf(slotFilter) < 0) return;
+      bagSlot = slotFilter; bagPage = 0; renderSheet(); focusGear('[data-act="bagFilter"][data-slot="' + bagSlot + '"]'); return;
+    }
+    if (a === 'bagPage' && sheet === 'bag' && !gearOffer) {
+      var step = attr('step'); if (step !== '-1' && step !== '1') return;
+      bagPage += +step; renderSheet();
+      var same = '[data-act="bagPage"][data-step="' + step + '"]:not(:disabled)';
+      focusGear($('sheetBody').querySelector(same) ? same : '[data-act="bagPage"]:not(:disabled)'); return;
+    }
+    if (a === 'autoEquipCancel' && sheet === 'bag') { gearOffer = null; renderSheet(); focusGear('[data-act="autoEquip"]'); return; }
+    if ((a === 'autoEquip' || a === 'autoEquipConfirm') && sheet === 'bag') {
+      var nextFit = IA.weaponFit(d), confirmFit = a === 'autoEquipConfirm';
+      if (confirmFit && !gearOffer) return;
+      if ((nextFit.confirm && !confirmFit) || (confirmFit && !sameWeaponFit(gearOffer, nextFit))) {
+        gearOffer = nextFit.rows.length ? nextFit : null;
+        if (confirmFit) toast(t('bag.fitChanged'));
+        renderSheet(); focusGear(gearOffer ? '[data-gear-preview]' : '[data-act="autoEquip"]'); return;
+      }
+      var gearResult = {}, m = IA.autoEquip(d, confirmFit, gearResult);
+      gearOffer = null; gearReceipt = gearResult.weapon || null;
+      toast(m ? t('toast.autoEquip', { n: m }) : t('toast.bestOn'));
+      if (m) liveRefresh(); afterChange(); focusGear('[data-act="autoEquip"]'); return;
+    }
+    if (a === 'sellSpare') { gearReceipt = null; var r = IA.sellSpare(d); toast(r.n ? t('toast.soldSpare', { n: fmt(r.n), g: fmt(r.gold) }) : t('toast.nothingToSell')); afterChange(); return; }
     if (a === 'daily') { if (G.b.mode === 'daily') return; IA.startDaily(G); IAR.reset(); closeAll(); toast(t('toast.dailyIn')); afterChange(); return; }
     if (a === 'leaveDaily') { IA.leaveDaily(G); IAR.reset(); afterChange(); return; }
     if (a === 'floor') {
@@ -886,7 +987,7 @@
       var un0 = homeUnlocks(), oldCombat = IA.power(d), oldPermanent = IA.globalMul(d), hu = [], hc = [], gn = IA.goHome(d, hu, hc); if (!gn) return;
       var hcn = 0; hc.forEach(function (x) { hcn += x.n; });
       G = IA.session(d); IAR.reset(); cheerClear(); lastLv = {}; sheet = null; afterChange();
-      showDone('<div class="homeArt">' + starSVG() + '</div><h2>' + esc(t('home.doneTitle')) + '</h2><p class="center">' + esc(t('home.doneLine', { n: fmt(gn), p: fmt(Math.round((IA.globalMul(d) - 1) * 100)) })) + '</p>' +
+      showDone('<div class="homeArt">' + starSVG() + '</div><h2>' + esc(t('home.doneTitle')) + '</h2><p class="center">' + esc(t('home.doneLine', { n: fmt(gn) })) + '</p>' +
         homeRecap(oldCombat, IA.power(d), oldPermanent, IA.globalMul(d)) +
         (hu.length ? '<p class="center small">' + starHTML(IA.starCap(d) - 2) + ' ' + esc(t('home.stars', { n: hu.length })) + '</p>' : '') +
         (hcn ? '<p class="center small">' + esc(t('home.copies', { n: fmt(hcn) })) + '</p>' : '') +
@@ -1043,6 +1144,14 @@
     if (root.addEventListener) root.addEventListener('popstate', onPop);
     $('btnSettings').addEventListener('click', openSettings);
     $('ember').addEventListener('click', catchEmber);
+    $('sheetBody').addEventListener('change', function (e) {
+      var el = e.target;
+      if (!el || sheet !== 'bag' || gearOffer) return;
+      if (el.id === 'bagSort' && (el.value === 'effect' || el.value === 'rarity')) bagOrder = el.value;
+      else if (el.id === 'bagCompanion' && IA.party(d).indexOf(el.value) >= 0) bagCompanion = el.value;
+      else return;
+      bagPage = 0; renderSheet(); focusGear('#' + el.id);
+    });
     $('optSound').addEventListener('change', function () { d.sound = $('optSound').checked; IAA.set(d.sound); save(); });
     $('optFast').addEventListener('change', function () { d.speed = $('optFast').checked ? 2 : 1; save(); });
     $('optMotion').addEventListener('change', function () { d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });

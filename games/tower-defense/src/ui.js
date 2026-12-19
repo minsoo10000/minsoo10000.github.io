@@ -82,37 +82,30 @@
   }
 
   // ------------------------------------------------------------ title
-  var TA = { raf: 0, time: 0, last: 0 };
+  var TA = { raf: 0, time: 0, last: 0, scene: null, dpr: 0 };
   function drawTitleArt(time) {
-    var cv = $('titleArt'); var dpr = Math.min(2.5, root.devicePixelRatio || 1);
-    var w = 340, h = 240;
-    if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
-    var g = cv.getContext('2d'); if (!g) return;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-    var T = 46;
-    var gr = g.createRadialGradient(w / 2, h * 0.55, 10, w / 2, h * 0.55, w * 0.62);
-    gr.addColorStop(0, 'rgba(70,120,80,0.95)'); gr.addColorStop(0.6, 'rgba(30,62,52,0.6)'); gr.addColorStop(1, 'rgba(20,38,42,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    // a soft round hill and a winding path
-    g.fillStyle = 'rgba(60,110,70,0.55)'; g.beginPath(); g.ellipse(w / 2, h * 1.02, w * 0.62, h * 0.38, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#7a6142'; g.lineWidth = T * 0.62; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(-20, h * 0.88); g.quadraticCurveTo(w * 0.3, h * 0.66, w * 0.5, h * 0.82); g.quadraticCurveTo(w * 0.7, h * 0.98, w + 20, h * 0.8); g.stroke();
-    var bob = function (k) { return Math.sin(time * 1.6 + k) * 3; };
-    LGR.drawGardenDeco(g, decoCount(), w, h, time);
-    LGR.drawLamp(g, w / 2, h * 0.5 + bob(0) * 0.5, T * 1.55, time, 1, 0);
-    LGR.drawTower(g, 'spark', 2, w * 0.18, h * 0.6 + bob(1), T, -0.5, time + 1.2);
-    LGR.drawTower(g, 'frost', 1, w * 0.82, h * 0.6 + bob(2), T, -1, time + 0.7);
-    LGR.drawTower(g, 'needle', 1, w * 0.32, h * 0.3 + bob(3), T * 0.8, -1, time + 0.2);
-    LGR.drawTower(g, 'hive', 0, w * 0.68, h * 0.3 + bob(4), T * 0.8, -1, time + 0.4);
-    // fireflies
-    g.globalCompositeOperation = 'lighter';
-    for (var i = 0; i < 9; i++) {
-      var fx = w * (0.1 + 0.8 * ((i * 0.37) % 1)) + Math.sin(time * (0.6 + i * 0.1) + i) * 14;
-      var fy = h * (0.15 + 0.55 * ((i * 0.61) % 1)) + Math.cos(time * (0.5 + i * 0.07) + i * 2) * 10;
-      LGR.drawGlow(g, '#e8ff9a', fx, fy, 7, 0.45 + 0.4 * Math.sin(time * 2 + i * 1.7));
+    var cv = $('titleArt'), dpr = Math.min(2.5, root.devicePixelRatio || 1);
+    var w = 340, h = 214, art = root.LGArt;
+    if (TA.dpr !== dpr) {
+      cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
+      var c = doc.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+      var bg = c.getContext('2d'); bg.scale(dpr,dpr); art.title(bg,w,h);
+      TA.scene = c; TA.dpr = dpr;
     }
-    g.globalCompositeOperation = 'source-over';
-    LGR.drawEnemy(g, 'blot', w * 0.08 + (reduced() ? 0 : (time * 6) % 30), h * 0.86, T * 0.9, time, { dx: 1, dy: 0, wob: time });
+    var g = cv.getContext('2d'); if (!g) return;
+    g.setTransform(1,0,0,1,0,0); g.drawImage(TA.scene,0,0); g.setTransform(dpr,0,0,dpr,0,0);
+    LGR.drawGardenDeco(g, decoCount(), w, h, time);
+    art.glaze(g, '#ffd69c', 181, 120, 75, .86);
+    LGR.drawLamp(g, 183, 135, 68, time, 1, 0);
+    LGR.drawTower(g, 'spark', 1, 111, 158, 37, 0, time);
+    LGR.drawTower(g, 'frost', 1, 245, 157, 36, -1, time);
+    LGR.drawTower(g, 'needle', 1, 141, 119, 25, -1, time);
+    LGR.drawTower(g, 'hive', 0, 221, 123, 26, -1, time);
+    for (var i = 0; i < 9; i++) {
+      var x = w*(.18 + .66*((i*.37)%1)) + Math.sin(time*(.5+i*.1)+i)*8;
+      var y = h*(.15 + .66*((i*.61)%1)) + Math.cos(time*(.4+i*.07)+i*2)*7;
+      art.glaze(g, '#c9ebad', x, y, 6, .49+.25*Math.sin(time*1.8+i));
+    }
   }
   function titleLoop(ts) {
     if (!onScreen('title')) { TA.raf = 0; return; }
@@ -125,6 +118,7 @@
     if (reduced()) drawTitleArt(0.5); else if (!TA.raf) { TA.last = 0; TA.raf = requestAnimationFrame(titleLoop); }
     var saved = savedRun(), adv = saved && saved.adv ? saved : null;
     var at = adv ? adv.map : prog.run ? prog.run.at : null;
+    $('btnPlay').classList.toggle('returning', at != null);
     $('playLabel').textContent = at != null ? t('title.continue') : t('title.start');
     $('playSub').textContent = at != null ? t('title.runAt', { s: stageText(at) }) + (adv ? ' · ' + t('hud.wave') + ' ' + adv.wave : '') : opened() ? '' : t('title.firstTime');
     $('trophyText').textContent = prog.bestStage >= 0 ? t('title.best', { s: stageText(LG.stageAt(prog.bestStage)) }) : t('title.bestNone');
@@ -477,10 +471,12 @@
   var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, legendQ: [], tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
 
   function startGame(st) {
-    G.autoAt = null; G.autoLen = 0; lastGoalKey = '';
+    G.autoAt = null; G.autoLen = 0; lastGoalKey = ''; G.drag = null;
+    $('dragPreview').hidden = true; $('board').classList.remove('dragging');
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
     G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
+    $('game').inert = false;
     G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
     $('bSpeed').textContent = G.speed + '×';
     ['pauseOv', 'endOv', 'pickOv'].forEach(function (o) { $(o).classList.remove('on'); });
@@ -509,8 +505,9 @@
     if (!G.r || !onScreen('game')) return;
     var wrap = $('boardWrap');
     var w = wrap.clientWidth - 12, h = wrap.clientHeight - 8;
-    var T = Math.max(20, Math.floor(Math.min(w / LG.COLS, h / LG.ROWS)));
-    G.r.resize(T, Math.min(2.5, root.devicePixelRatio || 1));
+    var T = Math.max(12, Math.floor(Math.min(w / LG.COLS, h / LG.ROWS)));
+    var dpr = Math.min(2.5, root.devicePixelRatio || 1);
+    if (G.r.T !== T || G.r.dpr !== dpr || !$('board').style.width) G.r.resize(T, dpr);
     placeTip();
   }
 
@@ -574,7 +571,7 @@
       var fa = c.a.f != null ? c.a.f : c.b.f != null ? c.b.f : null, fb = c.a.f != null && c.b.f != null ? c.b.f : null;
       if (fa != null) ready.push({ a: fa, b: fb, col: LGR.lanternColor(c.res.t) });
     });
-    return { sel: s, targets: targets, spark: spark, hint: G.drag || hint, free: G.hand >= 0, ready: ready };
+    return { sel: s, targets: targets, spark: spark, hint: G.drag ? null : hint, drag: G.drag, free: G.hand >= 0, ready: ready };
   }
 
   function handleEvents(evs) {
@@ -721,7 +718,11 @@
       if (G.lastGold >= 0 && st.gold > G.lastGold) bump($('hGold'), 'bump');
       G.lastGold = st.gold; $('hGold').lastChild.textContent = N(st.gold); G.dirty = true;
     }
-    if (st.lives !== G.lastLives) { G.lastLives = st.lives; $('hLives').lastChild.textContent = N(st.lives); }
+    if (st.lives !== G.lastLives) {
+      G.lastLives = st.lives;
+      var hearts = $('hLives'); hearts.lastChild.textContent = N(st.lives);
+      hearts.classList.toggle('critical', st.lives <= Math.max(2, Math.floor(st.maxLives * .28)));
+    }
     var tw = LG.totalWaves(st);
     var wtxt = st.endless ? N(st.wave) : st.wave + '/' + tw;
     // a boss's health shows in the wave chip above the garden, so it never covers a row of lanterns
@@ -736,7 +737,7 @@
     if (hw.classList.contains('boss') !== !!boss) hw.classList.toggle('boss', !!boss);
     if (hw.lastChild.textContent !== wtxt) hw.lastChild.textContent = wtxt;
     var q = st.queue.length > 0 ? 1 : 0;
-    if (q !== G.lastWave) { G.lastWave = q; G.dirty = true; }
+    if (q !== G.lastWave) { G.lastWave = q; hw.classList.toggle('incoming', !!q); G.dirty = true; }
     for (var k in G.eggs) if (Date.now() - G.eggs[k].at > 800) { delete G.eggs[k]; G.dirty = true; G.handKey = ''; }
     if (G.dirty) { G.dirty = false; refreshPanels(); }
   }
@@ -922,7 +923,7 @@
     G.readyKey = key;
     box.innerHTML = '';
     box.classList.toggle('on', !!(list.length || near));
-    document.body.classList.toggle('readyOn', box.classList.contains('on')); // the toast moves up so it never covers the strip
+    document.body.classList.toggle('readyOn', box.classList.contains('on'));
     if (list.length) {
       box.appendChild(el('span', 'rlabel', t('game.ready')));
       list.slice(0, 3).forEach(function (c) {
@@ -1324,6 +1325,8 @@
     if (ADS) ADS.setPlaying(false);
     $('eShare').style.display = 'none'; $('treasure').style.display = 'none'; $('eStars').innerHTML = ''; $('eUnlock').innerHTML = '';
     var win = st.result === 'win';
+    var trial = !!(st.daily || st.week), result = trial ? 'trial' : win ? 'clear' : 'retreat';
+    var eOv = $('endOv'), route = $('eRoute'); route.hidden = true;
     if (st.daily || st.week) {
       var dr = recordRun(st);
       $('eTitle').textContent = st.rival ? (dr.score > st.rival.s ? t('end.beatFriend') : t('end.missFriend')) : st.week ? t('end.weeklyOver') : t('end.dailyOver');
@@ -1359,6 +1362,13 @@
         }
         showTreasure(so.chapter);
       }
+      if (so && so.n === LG.STAGE_N) result = 'chapter';
+      var stage = LG.stageOf(next);
+      if (stage) {
+        $('eRouteName').textContent = I.map(next).name;
+        $('eRouteNote').textContent = t('end.onwardNote', {c:N(stage.chapter),s:N(stage.n)});
+        route.hidden = false;
+      }
       endButtons([['eNext', t('end.next', { s: stageText(next) }), true], ['eMaps', t('end.toTitle')]]);
       G.after = 'next';
       sfx('win');
@@ -1378,7 +1388,13 @@
       sfx('lose');
     }
     if (ADS) ADS.slot($('adSlot'));
-    $('endOv').classList.add('on');
+    eOv.dataset.result = result;
+    $('eKicker').textContent = t({trial:'end.kickerTrial', clear:'end.kickerClear', chapter:'end.kickerChapter', retreat:'end.kickerRetreat'}[result]);
+    eOv.classList.add('on');
+    $('game').inert = true;
+    var nextAction = ['eNext','eRetry','eMaps'].map($).find(function(b){ return b.style.display !== 'none' && b.classList.contains('big'); });
+    (nextAction || $('eMaps')).focus({ preventScroll:true });
+    if (!route.hidden) LGR.mapThumb($('eRouteMap'), prog.run.at);
     if (ADS) ADS.breakAt(win && !st.daily && !st.week ? 'next' : (st.daily || st.week) ? 'result' : 'death', 'lantern-garden');
   }
   function showTreasure(chap) {
@@ -1401,7 +1417,7 @@
     });
   }
   function afterEnd(action) {
-    $('endOv').classList.remove('on');
+    $('endOv').classList.remove('on'); $('game').inert = false;
     var st = G.st;
     if (action === 'next') {
       if (st.daily || st.week) { startGame(st.week ? LG.weeklyGame(st.week, RULES) : LG.dailyGame(st.daily, RULES)); if (st.rival) G.st.rival = st.rival; return; }
@@ -1514,17 +1530,32 @@
     });
     board.addEventListener('pointermove', function (e) {
       if (!down || e.pointerId !== down.id) return;
+      if (down.st !== G.st || G.st.result || G.paused || !onScreen('game') || doc.querySelector('.overlay.on')) { clearDrag(); return; }
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 10) down.moved = true;
       if (down.moved && down.tower) {
         var p = tileAt(e.clientX, e.clientY);
         if (G.drag && G.drag.x === p.x && G.drag.y === p.y) return;
-        G.drag = { x: p.x, y: p.y }; board.classList.add('dragging');
-        var st = G.st, moving = st.towers.find(function (tw) { return tw.id === down.tower; });
+        var st = G.st, moving = LG.towerById(st, down.tower);
         var label = $('dragPreview'); label.hidden = true;
-        if (!moving || !LG.isBuildable(st.map, p.x, p.y) || (moving.x === p.x && moving.y === p.y)) return;
-        var other = LG.towerAt(st, p.x, p.y);
-        var from = LG.coveredPathSegments(st, moving, moving.x, moving.y), to = LG.coveredPathSegments(st, moving, p.x, p.y);
-        label.textContent = t(other ? 'drag.swapPreview' : 'drag.movePreview', { name: other ? tname(other.type) : '' }) + ' · ' + t(to > from ? 'drag.more' : 'drag.count', { a: N(from), b: N(to) });
+        if (!moving) { clearDrag(); return; }
+        var inside = p.x >= 0 && p.x < LG.COLS && p.y >= 0 && p.y < LG.ROWS;
+        var same = moving.x === p.x && moving.y === p.y;
+        var valid = inside && !same && LG.isBuildable(st.map, p.x, p.y);
+        var other = valid && LG.towerAt(st, p.x, p.y);
+        var kind = same ? 'same' : !valid ? 'blocked' : other ? 'swap' : 'move';
+        G.drag = {x:p.x,y:p.y,ox:moving.x,oy:moving.y,inside:inside,kind:kind,type:moving.type,level:moving.lvl,grade:moving.g};
+        board.classList.add('dragging'); label.dataset.kind = kind;
+        if (!inside || same) return;
+        var title = $('dragTitle'), detail = $('dragDetail');
+        detail.textContent = '';
+        if (!valid) title.textContent = t('drag.blocked');
+        else {
+          title.textContent = t(other ? 'drag.swapPreview' : 'drag.movePreview', { name: other ? tname(other.type) : '' });
+          var coverage = function(lamp, x, y) {
+            return t('drag.paths', { name:tname(lamp.type), a:N(LG.coveredPathSegments(st,lamp,lamp.x,lamp.y)), b:N(LG.coveredPathSegments(st,lamp,x,y)) });
+          };
+          detail.textContent = coverage(moving,p.x,p.y) + (other ? ' · ' + coverage(other,moving.x,moving.y) : '');
+        }
         label.hidden = false;
       }
     });

@@ -456,12 +456,77 @@
     if (d.inv.length >= invCap(d)) return false;
     d.inv.push(me.g[slot]); me.g[slot] = null; return true;
   }
-  // gives each companion in the party (front first) the best item for each slot; returns how many swaps
-  function autoEquip(d) {
-    var n = 0;
+  // Find the best active-party weapon fit using the weapon-sensitive part of real combat power.
+  // All weapon attack values are monotone in v. With n seats, the n strongest bag weapons plus
+  // the n currently equipped weapons suffice; smaller bag items cannot improve the result.
+  function weaponFit(d, keepEveryWeaponStrong) {
+    var ids = party(d), n = ids.length, old = ids.map(function (id, i) { return { it: d.heroes[id].g.w, own: i }; });
+    var bag = [];
+    d.inv.forEach(function (it, i) {
+      if (it.s !== 'w' || !(it.v > 0)) return;
+      var j = bag.length;
+      while (j > 0 && it.v > bag[j - 1].it.v) j--;
+      if (j < n) { bag.splice(j, 0, { it: it, inv: i }); if (bag.length > n) bag.pop(); }
+    });
+    var pool = old.concat(bag), view = Object.assign({}, d), all = view.heroes = Object.assign({}, d.heroes);
+    ids.forEach(function (id) { all[id] = Object.assign({}, d.heroes[id], { g: Object.assign({}, d.heroes[id].g) }); });
+    var points = ids.map(function (id) {
+      return pool.map(function (x) {
+        all[id].g.w = x.it;
+        var st = heroStats(view, id, ids);
+        return sat(st.atk * (1 + st.crit * (st.cmul - 1)) / st.spd * 6);
+      });
+    });
+    var baseline = points.reduce(function (sum, row, i) { return sum + row[i]; }, 0);
+    var best = { score: baseline, picks: old.slice(), drops: 0, changes: 0 }, curr = [];
+    function visit(i, used, sum, drops, changes) {
+      if (i === n) {
+        var tie = sum === best.score;
+        if (sum > best.score || (tie && (drops < best.drops || (drops === best.drops && changes < best.changes)))) {
+          best = { score: sum, picks: curr.slice(), drops: drops, changes: changes };
+        }
+        return;
+      }
+      var row = points[i];
+      pool.forEach(function (x, j) {
+        if ((used & (1 << j)) || (!x.it && x.own !== i)) return; // don't disarm anyone to free a weapon
+        if (keepEveryWeaponStrong && old[i].it && x.it.v < old[i].it.v) return;
+        curr[i] = x;
+        visit(i + 1, used | (1 << j), sum + row[j], drops + (row[j] < row[i] ? 1 : 0), changes + (j !== i ? 1 : 0));
+      });
+    }
+    if (pool.length) visit(0, 0, 0, 0, 0);
+    var before = power(d);
+    best.picks.forEach(function (x, i) { all[ids[i]].g.w = x.it; });
+    var after = power(view), safe = after > before;
+    var rows = [];
+    if (safe) best.picks.forEach(function (x, i) {
+      if (x === old[i]) return;
+      rows.push({ hero: ids[i], from: old[i].it, to: x.it, owner: x.own == null ? null : ids[x.own],
+        inv: x.inv, down: x.it.v < (old[i].it ? old[i].it.v : 0) });
+    });
+    return { rows: rows, before: before, after: safe ? after : before, confirm: rows.some(function (x) { return x.down; }) };
+  }
+  // Take bag items out before returning any replaced gear, so a full bag is safe.
+  // Exact references, not ids, also preserve items in old saves that gave two items the same id.
+  function applyWeaponFit(d, plan) {
+    var taken = new Set(), reused = new Set();
+    plan.rows.forEach(function (row) { if (row.inv != null) taken.add(row.inv); else reused.add(row.to); });
+    if (taken.size) d.inv = d.inv.filter(function (it, i) { return !taken.has(i); });
+    plan.rows.forEach(function (row) { d.heroes[row.hero].g.w = row.to; });
+    plan.rows.forEach(function (row) { if (row.from && !reused.has(row.from)) d.inv.push(row.from); });
+  }
+  // Weapon transfers which weaken one wearer require UI consent; other gear still upgrades front-first.
+  function autoEquip(d, allowTradeoff, report) {
+    var plan = weaponFit(d), n = 0;
+    if (plan.confirm && allowTradeoff !== true) plan = weaponFit(d, true);
+    if (plan.rows.length) {
+      applyWeaponFit(d, plan); n = plan.rows.length;
+      if (report) report.weapon = plan;
+    }
     party(d).forEach(function (id) {
       var role = HERO[id].role, me = d.heroes[id];
-      ['w', 'a', 'c'].forEach(function (s) {
+      ['a', 'c'].forEach(function (s) {
         var best = null, bs = itemScore(me.g[s], role);
         d.inv.forEach(function (it) { if (it.s === s) { var sc = itemScore(it, role); if (sc > bs) { bs = sc; best = it; } } });
         if (best) { equip(d, id, best.id); n++; }
@@ -1003,7 +1068,7 @@
     party: party, seats: seats, synergies: synergies, heroStats: heroStats, power: power, needPower: needPower, globalMul: globalMul, achCount: achCount,
     createBattle: createBattle, tick: tick, runBattle: runBattle,
     makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
-    gain: gain, equip: equip, unequip: unequip, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
+    gain: gain, equip: equip, unequip: unequip, weaponFit: weaponFit, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
     sigRank: sigRank, nextRankStar: nextRankStar, sigInfo: sigInfo,
     starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP, GOLDEN: GOLDEN, GOLDEN_X: GOLDEN_X, makeFoe: makeFoe,
     levelCost: levelCost, levelCostAt: levelCostAt, levelUp: levelUp, train: train, trainPreview: trainPreview, tokens: tokens, canMeet: canMeet, checkJoins: checkJoins, ownedCount: ownedCount,

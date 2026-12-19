@@ -374,3 +374,32 @@ body.calm .bub.call { animation: none; }
 .homeRecap dd { color: #fff0d6; font-size: clamp(13px, 4vw, 17px); margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .homeRecap dd span { color: #f3b66e; }
 .homeRecapNote { text-align: left; }
+
+.homeGain { display: grid; justify-items: center; gap: 3px; text-align: center; }
+.homeGain strong { font-size: clamp(20px, 8vw, 32px); color: #ffe0a6; line-height: 1.08; }
+.homeGain b,.homeGain span { font-size: 13px; color: #e7c5a1; }
+
+.gearFit { overflow-wrap: anywhere; }
+.gearFit p { margin: 7px 0; }
+.gearFit ul { margin: 7px 0; padding-inline-start: 18px; }
+.gearFit li + li { margin-top: 6px; }
+.gearFit button { min-height: 44px; }
+
+.bagRarityHelp { margin: 9px 0 11px; }
+.bagFilters, .bagSorts { display: grid; gap: 6px; }
+.bagFilters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bagFilters button { margin: 0; padding: 4px 2px; min-height: 44px; min-width: 0; font-size: 12px; }
+.bagFilters button[aria-pressed="true"] { background: #ffd899; color: #3b251c; border-color: transparent; }
+.bagSorts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 7px; }
+.bagSorts label { display: grid; gap: 3px; min-width: 0; font-size: 12px; }
+.bagSorts select { -webkit-appearance: none; appearance: none; color-scheme: dark;
+  font: inherit; min-height: 44px; width: 100%; background-color: #4a3026; color: #ffeac8;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-size: 5px 5px; background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%; background-repeat: no-repeat;
+  border: 1px solid #94745c; border-radius: 9px; padding: 0 21px 0 6px; }
+@media (forced-colors: active) { .bagSorts select { -webkit-appearance: auto; appearance: auto; background-image: none; } }
+.bagSorts select:disabled { opacity: .65; }
+.bagGroup h3 { margin-top: 11px; }
+.bagGroup h3 .small { margin-inline-start: auto; white-space: normal; text-align: end; }
+.bagPages { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-top: 7px; }
+.bagPages button { min-height: 44px; }

@@ -17,3 +17,11 @@ New adventures introduce the first flying wisps at stage 1-5 in small mixed grou
 Enemy HP uses a short tutorial taper in stages 1-5 / 1-6 / 1-7 (82% / 90% / 95% of the old value), returning to the existing curve at 1-8. Stage 1-1, later campaign stages, random summon odds and all upgrade prices are unchanged. Runs already in progress retain their saved rules across a stage win, the next-stage button and reopening the title. Earlier between-stage saves without a rule marker keep rule 9. Daily and weekly LG8 codes retain their old deterministic results.
 
 Balance evidence used automatic waves and one decision every four game seconds across twelve seeded adventures per policy, through the first eight stages. These are bot checks, not human success-rate estimates. Reproduce with `node tools/balance-intro.js 12`; the default compares rules 9 and 10, and reports the full stage-clear funnel so a cliff moved to the next stage is visible.
+
+### Moonlit field presentation
+
+The title plate and the field are original procedural artwork. Each board paints the same immutable route geometry into its existing background bitmap; the stone arrows show ground travel. Tower enamel is rasterized once per finite visual variant, independent of game time and actual upgrade level. Status text and hints remain HTML. No downloads, changes to game rules, or new save keys are required.
+
+Drag to preview before releasing: both lanterns get their own ground-route coverage figure on an occupied tile; swapping is still distinct from merging. Ready merges sit by the hand, so they do not mask the last row. Stage clear now gives a visible preview of the next garden and carries forward the existing run unchanged.
+
+Follow-on gameplay slice, not part of this presentation release: teach ground versus air coverage with optional contextual objectives, then prototype authored chapter constraints with separate seed/replay rules. Keep the ordinary campaign and daily challenges comparable rather than silently changing their rules.

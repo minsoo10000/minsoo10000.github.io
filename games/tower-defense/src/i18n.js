@@ -15,6 +15,15 @@
   // ---------------------------------------------------------------- UI words
   var S = {
     ko: {
+      'title.edition': '달빛 숲을 지키는 등불 수호록',
+      'board.label': '등불 정원 전장', 'drag.blocked': '등불을 놓을 수 없는 칸이에요',
+      'drag.paths': '{name}: 지상 경로 {a} → {b}',
+      'field.title': '수호자의 전술 수첩', 'field.entry': '분홍빛 관문',
+      'field.entryNote': '다음 적이 이 입구에서 나와요. 돌길의 화살표가 이동 방향을 알려줘요.',
+      'field.lanterns': '놓기 전 비교', 'field.lanternsNote': '등불을 끌어 지상 경로 범위를 미리 확인하세요. 찬 칸에 놓으면 합치는 대신 자리를 바꿔요.',
+      'end.kickerClear': '정원 방어 완료', 'end.kickerChapter': '챕터 방어 완료', 'end.kickerRetreat': '원정 기록',
+      'end.kickerTrial': '도전 기록', 'end.onward': '다음 정원', 'end.onwardNote': '챕터 {c} / 스테이지 {s}',
+
       'goal.place': '손패에서 등불을 골라 빈 칸에 배치하세요', 'goal.twin': '같은 등불을 한 번 더 소환하세요', 'goal.merge': '합치기 버튼으로 두 등불을 강화하세요',
       'goal.clear': '웨이브 {n} 방어 완료', 'goal.next': '다음 적: {enemy}',
       'drag.swapPreview': '{name}와 자리 교환', 'drag.movePreview': '빈 칸으로 이동', 'drag.more': '사거리와 겹치는 길 구간 증가 {a} → {b}', 'drag.count': '사거리와 겹치는 길 구간 {a} → {b}',
@@ -127,6 +136,15 @@
       'close': '닫기', 'back': '뒤로', 'locked': '잠김'
     },
     en: {
+      'title.edition': 'A moonlit defense adventure',
+      'board.label': 'Lantern Garden battlefield', 'drag.blocked': 'This tile cannot hold a lantern',
+      'drag.paths': '{name}: ground segments {a} → {b}',
+      'field.title': 'Keeper’s field notes', 'field.entry': 'The pink gate',
+      'field.entryNote': 'The next shadow enters here. Stone arrows reveal its ground route.',
+      'field.lanterns': 'Plan before dropping', 'field.lanternsNote': 'Drag a lantern to compare ground coverage. A drop on an occupied tile swaps the pair instead of merging.',
+      'end.kickerClear': 'Garden secured', 'end.kickerChapter': 'Chapter secured', 'end.kickerRetreat': 'Expedition record',
+      'end.kickerTrial': 'Trial record', 'end.onward': 'Next garden', 'end.onwardNote': 'Chapter {c} / Stage {s}',
+
       'goal.place': 'Choose a lantern from your hand and place it on an empty tile', 'goal.twin': 'Summon one more matching lantern', 'goal.merge': 'Use Merge to upgrade the pair',
       'goal.clear': 'Wave {n} cleared', 'goal.next': 'Next enemy: {enemy}',
       'drag.swapPreview': 'Swap with {name}', 'drag.movePreview': 'Move to an empty tile', 'drag.more': 'More path segments in range: {a} → {b}', 'drag.count': 'Path segments in range: {a} → {b}',

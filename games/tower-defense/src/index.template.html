@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#14262a">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#122225">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Lantern Garden · 등불 정원">
 <title>등불 정원 · Lantern Garden</title>
@@ -35,13 +35,18 @@
     <div class="ttop"><a id="hubLink" class="hubpill" href="../index.html" style="display:none" data-i18n="title.hub"></a><span class="sp"></span>
       <button class="pill" id="btnLang" aria-label="Language" data-i18n="lang.toggle"></button>
       <button class="iconbtn round" id="btnSettings" data-i18n-aria="title.settings"><svg><use href="#i-gear"/></svg></button></div>
-    <div class="hero"><canvas id="titleArt" width="340" height="240" aria-hidden="true"></canvas></div>
-    <h1 class="logo" data-i18n="app.title"></h1>
-    <p class="tag" data-i18n="title.tag"></p>
-    <div class="trophy" id="trophy"><svg><use href="#i-trophy"/></svg><span id="trophyText"></span></div>
-    <p class="decoline small" id="decoText"></p>
+    <div class="hero"><canvas id="titleArt" width="340" height="214" aria-hidden="true"></canvas></div>
+    <div class="titleCopy">
+      <p class="edition" data-i18n="title.edition"></p>
+      <h1 class="logo" data-i18n="app.title"></h1>
+      <p class="tag" data-i18n="title.tag"></p>
+    </div>
     <button class="big play" id="btnPlay"><span id="playLabel"></span><small id="playSub"></small></button>
-    <div class="shardline"><svg><use href="#i-shard"/></svg><span id="shardText"></span></div>
+    <div class="titleStats">
+      <div class="trophy" id="trophy"><svg aria-hidden="true"><use href="#i-trophy"/></svg><span id="trophyText"></span></div>
+      <div class="shardline"><svg aria-hidden="true"><use href="#i-shard"/></svg><span id="shardText"></span></div>
+      <p class="decoline small" id="decoText"></p>
+    </div>
     <div class="seachip" id="seaChip" hidden><b id="seaName"></b><span id="seaGift"></span><i id="seaMore"></i></div>
     <div class="modes">
       <button class="mode" id="btnDaily"><span class="mi"><canvas id="dailyMap" aria-hidden="true"></canvas></span><b data-i18n="title.daily"></b><i id="dailyInfo"></i></button>
@@ -85,10 +90,10 @@
     </div>
     <div id="nextGoal" class="nextGoal" aria-live="off"></div>
     <div id="boardWrap">
-      <canvas id="board"></canvas>
-      <div id="dragPreview" class="dragPreview" hidden></div>
+      <canvas id="board" data-i18n-aria="board.label" aria-describedby="boardHelp"></canvas>
+      <p class="visuallyHidden" id="boardHelp" data-i18n="game.moveHint"></p>
+      <div id="dragPreview" class="dragPreview" hidden><strong id="dragTitle"></strong><span id="dragDetail"></span></div>
       <div id="banner"></div>
-      <div id="ready" aria-live="polite"></div>
       <div id="tip"><div class="box"><p id="tipText"></p><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none" data-i18n="tip.ok"></button><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
     </div>
     <div id="bottom">
@@ -98,7 +103,7 @@
           <p id="formationHint" class="formationHint"></p>
           <div class="formationRow"><button id="saveFormationA" data-i18n="formation.saveA"></button><button id="useFormationA" data-i18n="formation.useA"></button><button id="saveFormationB" data-i18n="formation.saveB"></button><button id="useFormationB" data-i18n="formation.useB"></button></div>
         </details>
-        <div class="hand" id="hand"></div>
+        <div class="lanternRail"><div id="ready" aria-live="polite"></div><div class="hand" id="hand"></div></div>
         <div class="act3"><button class="summon" id="bSummon"><b data-i18n="game.summon"></b><span id="summonCost"></span><i id="pityText"></i><em class="lgauge" id="lgGauge" hidden><u></u></em></button><button class="summon10" id="bSummon10"><b id="s10n"></b><span id="s10Cost"></span></button><button class="kupbtn" id="bKup"><b data-i18n="game.upgrade"></b><i id="kupDot"></i></button><button id="callBtn"></button></div>
       </div>
       <div class="panel" id="kupPanel">
@@ -110,6 +115,11 @@
         <div class="statline" id="tpStats"></div>
         <div class="act"><button class="sell" id="tpSell"></button><button class="go" id="tpMerge" data-i18n="game.merge"></button></div>
       </div>
+      <section id="fieldNotes">
+        <p class="edition" data-i18n="field.title"></p>
+        <dl><div><dt data-i18n="field.entry"></dt><dd data-i18n="field.entryNote"></dd></div>
+        <div><dt data-i18n="field.lanterns"></dt><dd data-i18n="field.lanternsNote"></dd></div></dl>
+      </section>
     </div>
   </section>
 
@@ -140,11 +150,13 @@
     <button class="ghost" id="pQuit" data-i18n="pause.quit"></button>
   </div></div>
 
-  <div class="overlay" id="endOv"><div class="dialog">
+  <div class="overlay" id="endOv" role="dialog" aria-modal="true" aria-labelledby="eTitle"><div class="dialog">
+    <p class="edition" id="eKicker"></p>
     <h2 id="eTitle"></h2>
     <div class="bigstars" id="eStars"></div>
     <p class="tag" id="eText" style="margin:0"></p>
     <div id="eUnlock"></div>
+    <div class="nextRoute" id="eRoute" hidden><canvas id="eRouteMap" aria-hidden="true"></canvas><div><small data-i18n="end.onward"></small><b id="eRouteName"></b><span id="eRouteNote"></span></div></div>
     <div id="treasure" style="display:none;flex-direction:column;gap:8px"></div><div id="adSlot" class="adslot"></div><button class="big" id="eShare" style="display:none" data-i18n="end.share"></button>
     <button class="big" id="eNext"></button>
     <button class="ghost" id="eRetry"></button>

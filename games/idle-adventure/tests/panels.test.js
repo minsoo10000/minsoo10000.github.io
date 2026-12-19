@@ -329,4 +329,64 @@ test('2.5.1 phone check: toast clear of the ✕, right particles, help at the fi
   const pad = +((decl(head, 'padding') || '').split(/\s+/)[0] || '0').replace('px', ''); ok(pad - 14 >= 8, 'room above the ✕ when stuck: ' + (pad - 14));
 });
 
+test('return result reports this trip ratio, not total; a saturated return shows no change', () => {
+  const dd = d(), l = win.IAL;
+  closeAllNow(); dd.star = 12; dd.returns = 1; dd.ach = {}; dd.ach.ret1 = 1;
+  for (let i = 0; i < 3; i++) {
+    if (i === 2) { dd.star = IA.BIG; dd.ach.st100 = dd.ach.st1000 = 1; }
+    l.setLang(i === 0 ? 'ko' : 'en'); dd.runBest = 25; dd.best = 25;
+    const before = IA.globalMul(dd), projected = IA.homeBoost(dd);
+    U.openSheet('home');
+    const forecast = $('sheetBody').querySelector('[data-home-projected]');
+    ok(forecast && forecast.textContent === '×' + (Math.floor(projected * 100) / 100), 'preview reflects only added stars at step ' + i);
+    U.act('home', null);U.act('home', null);
+    const result = $('doneBody'), actual = result.querySelector('[data-home-actual]');
+    const final = IA.globalMul(dd), ratio = final / before;
+    ok(before > 1 && actual.textContent === '×' + (Math.floor(ratio * 100) / 100), 'measured relative ratio at step ' + i);
+    ok(result.querySelectorAll('.homeRecap dd').length === 2 && !result.textContent.includes('%'), 'two details, no cumulative percent as headline');
+    if (i === 2) ok(ratio === 1 && result.textContent.includes(l.t('home.noGain')), 'capped cumulative stats explicitly stay unchanged');
+    else ok(ratio > 1 && actual.textContent !== '×' + final, 'old multiplier not 1, relative gain differs from total');
+    closeAllNow();
+  }
+  l.setLang('ko');
+});
+
+test('bag separates gear types and sorts actual effect, not color, unless explicitly asked', () => {
+  closeAllNow(); const dd = d(), l = win.IAL;
+  const w = (id, r, floor, v) => ({ id, r, l: floor, v, s: 'w' });
+  dd.party = ['bori', 'doto'];
+  dd.inv = [w(910, 4, 70, 6292), w(911, 2, 89, 20000),
+    { id: 912, r: 1, l: 70, v: 100, v2: 2, s: 'a' }, { id: 913, r: 1, l: 71, v: 20, v2: 40, s: 'a' },
+    { id: 914, r: 1, l: 72, v: .1, v2: 20, s: 'c', k: 'crit' }];
+  const initial = JSON.stringify(dd.inv); l.setLang('ko'); U.openSheet('bag');
+  const root = $('sheetBody');
+  const ids = slot => root.querySelector('[data-bag-group="' + slot + '"]').querySelectorAll('[data-gear-row]').map(el=>el.getAttribute('data-gear-row')).join(',');
+  const change = (id, value) => { const select = $(id); select.value = value; dispatch(select, 'change'); };
+  ok(ids('w') === '911,910' && ids('a') === '912,913' && ids('c') === '914', 'effect order per type');
+  ok(root.querySelector('[data-bag-rarity-help]').textContent.includes(l.nm(win.IAD.RARITY[4])), 'top rarity explained');
+  change('bagCompanion','doto'); ok(ids('a') === '913,912' && ids('w') === '911,910', 'only matching effect groups re-rank for selected companion');
+  root.querySelector('[data-act="bagFilter"][data-slot="w"]').click();
+  ok(root.querySelector('[data-act="bagFilter"][data-slot="w"]').getAttribute('aria-pressed') === 'true' && !root.querySelector('[data-bag-group="a"]') && $('bagCompanion').disabled, 'weapon-only filter');
+  change('bagSort','rarity');ok(ids('w') === '910,911', 'optional rarity sort');
+  change('bagSort','effect');ok(ids('w') === '911,910', 'mandatory attack default');
+  root.querySelector('[data-act="bagFilter"][data-slot="all"]').click();
+  ok(JSON.stringify(dd.inv) === initial, 'selection and filtering never touch the inventory');
+  closeAllNow();
+});
+
+test('revised confirm preview only warns if a companion really gets a weaker weapon', () => {
+  closeAllNow(); const dd = d(), l = win.IAL;
+  const w = (id,v) => ({id,v,s:'w',r:1,l:1});
+  dd.party=['bori','doto']; dd.star=0; dd.ach={};
+  dd.heroes.bori.g={w:w(921,150),a:null,c:null}; dd.heroes.doto.g={w:w(922,10),a:null,c:null};
+  dd.inv=[w(923,70)]; U.openSheet('bag'); U.act('autoEquip',null);
+  ok($('sheetBody').textContent.includes(l.t('bag.tradeoff')), 'real weakening disclosed');
+  dd.inv.push(w(924,1000)); U.act('autoEquipConfirm',null);
+  ok(!!$('sheetBody').querySelector('[data-gear-preview]') && !$('sheetBody').textContent.includes(l.t('bag.tradeoff')), 'no false warning on updated plan');
+  ok(dd.heroes.bori.g.w.id===921 && dd.heroes.doto.g.w.id===922, 'stale confirmation does not apply new plan');
+  U.act('autoEquipConfirm',null);
+  ok(dd.heroes.bori.g.w.id===921 && dd.heroes.doto.g.w.id===924 && dd.inv.some(it=>it.id===922), 'second confirmation matches latest preview');
+  closeAllNow();
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

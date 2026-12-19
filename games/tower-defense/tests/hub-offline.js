@@ -86,7 +86,7 @@ const server = http.createServer((req, res) => {
   await pg.goto(base, { waitUntil: 'domcontentloaded' });
   await pg.evaluate(() => { localStorage.setItem('diceDungeon.v1', '{"best":3}'); localStorage.setItem('lantern-garden:v1', '{"stars":{"0":2}}'); localStorage.setItem('idle-adventure:v1', '{"best":12}'); localStorage.setItem('ember-keeper:v1', '{"cleared":4}'); localStorage.setItem('bounce-brigade:v1', '{"stageTop":9}'); });
   const cdp = await pg.target().createCDPSession();
-  const dl = fs.mkdtempSync('/tmp/hubdl-');
+  const dl = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'hubdl-'));
   await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
   await pg.click('#bk'); await wait(800);
   const files = fs.readdirSync(dl);

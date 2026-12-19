@@ -483,13 +483,30 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(!/[가-힣]/.test(await en.evaluate(() => document.getElementById('game').innerText)), 'no Korean on the English game screen');
   await en.close();
 
-  // desktop and small phone layouts
-  for (const vp of [{ width: 1280, height: 800 }, { width: 360, height: 640, isMobile: true, hasTouch: true }]) {
+  // The action rail sits beside the map on wide and landscape screens, below it on portrait phones.
+  for (const vp of [
+    { width: 1280, height: 800 },
+    { width: 360, height: 640, isMobile: true, hasTouch: true },
+    { width: 320, height: 568, isMobile: true, hasTouch: true },
+    { width: 700, height: 390, isMobile: true, hasTouch: true }
+  ]) {
     const p2 = await page(vp, ['ko']);
     await p2.goto(FILE); await wait(200);
     await p2.evaluate(() => LGUI.startStage(LG.stageAt(13), null)); await wait(200);
-    const r = await p2.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(); const bt = document.getElementById('bottom').getBoundingClientRect(); return { T: LGUI.G.r.T, ok: b.bottom <= bt.top + 1 && b.top >= 40 }; });
-    ok(r.ok && r.T >= 18, `layout ${vp.width}x${vp.height}: tile ${r.T}px`);
+    const r = await p2.evaluate(() => {
+      const rect = id => document.getElementById(id).getBoundingClientRect();
+      const b = rect('board'), rail = rect('bottom');
+      const fits = r => r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+      const separated = b.bottom <= rail.top + 1 || b.right <= rail.left + 1;
+      const actions = ['bSpeed', 'bSound', 'bPause', 'bSummon', 'bSummon10', 'bKup', 'callBtn'].map(rect);
+      return {
+        T: LGUI.G.r.T,
+        ok: separated && b.top >= 40 && fits(b) && fits(rail),
+        taps: actions.every(r => fits(r) && r.width >= 43.5 && r.height >= 43.5)
+      };
+    });
+    ok(r.ok && r.T >= 18, `layout ${vp.width}x${vp.height}: tile ${r.T}px without panel overlap`);
+    ok(r.taps, `layout ${vp.width}x${vp.height}: all seven actions fit 44px touch targets`);
     const tl = await p2.evaluate(() => { LGUI.G.st.lives = 0; return true; });
     await wait(1200);
     await p2.$eval('#eMaps', b => b.click()); await wait(150);
@@ -503,6 +520,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const a = await page({ width: 390, height: 844, deviceScaleFactor: 1 }, ['en-US']);
     const b = await page({ width: 390, height: 844, deviceScaleFactor: 1 }, ['en-US']);
     await a.goto(FILE); await b.goto(FILE);
+    // Chrome pauses requestAnimationFrame on background pages; leave b open but exercise the win on a.
+    await a.bringToFront();
     await a.evaluate(version => {
       const st = LG.createGame('s1-4', { seed: 41, rules: version, chain: { n: 3, gold: 130, lives: 14, bag: [] } });
       st.adv = 1;

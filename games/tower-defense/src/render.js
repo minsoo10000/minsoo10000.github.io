@@ -1,7 +1,7 @@
 /* 등불 정원 — canvas renderer. All art is drawn in code. */
 (function (root) {
   'use strict';
-  var LG = root.LG;
+  var LG = root.LG, ART = root.LGArt;
   var TAU = Math.PI * 2;
 
   var EYE = { blot: '#ffe066', dart: '#ff9d5c', shell: '#d8e0e8', moth: '#e0b0ff', split: '#7cf0c0', mite: '#7cf0c0', mender: '#8be08b', brute: '#ff6b6b', lord: '#ff3b6b', wisp: '#9ff3ff', guard: '#8fc8ff' };
@@ -39,104 +39,7 @@
 
   // ------------------------------------------------------------ background
   function drawBackground(g, mapIdx, T, opts) {
-    opts = opts || {};
-    var geo = LG.mapGeo(mapIdx);
-    var W = LG.COLS * T, H = LG.ROWS * T;
-    // generated maps ('gYYYYMMDD') get a number from their id and the tint of their theme
-    var mn = typeof mapIdx === 'number' ? mapIdx : LG.hashSeed(String(mapIdx)) % 9973;
-    var R = srand(9000 + mn * 77);
-    var tint = (LG.getMap(mapIdx) || {}).tint || ['#173225', '#1a2d2a', '#14302e', '#132a26', '#1c1f2c'][mapIdx] || '#173225';
-    var gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, tint); gr.addColorStop(1, '#0c1a14');
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    // grass mottling
-    for (var i = 0; i < 70; i++) {
-      g.fillStyle = 'rgba(120,180,120,' + (0.025 + R() * 0.04) + ')';
-      circ(g, R() * W, R() * H, T * (0.3 + R() * 0.9)); g.fill();
-    }
-    g.strokeStyle = 'rgba(150,210,150,0.13)'; g.lineWidth = Math.max(1, T * 0.03);
-    for (i = 0; i < 260; i++) {
-      var bx = R() * W, by = R() * H, bl = T * (0.08 + R() * 0.1);
-      g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + (R() - 0.5) * bl * 0.6, by - bl); g.stroke();
-    }
-    // buildable tile hints
-    if (!opts.thumb) {
-      g.strokeStyle = 'rgba(255,255,255,0.045)'; g.lineWidth = 1;
-      for (var y = 0; y < LG.ROWS; y++) for (var x = 0; x < LG.COLS; x++) if (LG.isBuildable(mapIdx, x, y)) {
-        rrect(g, x * T + T * 0.08, y * T + T * 0.08, T * 0.84, T * 0.84, T * 0.18); g.stroke();
-      }
-    }
-    // water
-    for (y = 0; y < LG.ROWS; y++) for (x = 0; x < LG.COLS; x++) if (geo.grid[y][x] === 'W') {
-      g.fillStyle = '#0f3346'; rrect(g, x * T - T * 0.04, y * T - T * 0.04, T * 1.08, T * 1.08, T * 0.3); g.fill();
-    }
-    for (y = 0; y < LG.ROWS; y++) for (x = 0; x < LG.COLS; x++) if (geo.grid[y][x] === 'W') {
-      g.fillStyle = '#14465c'; rrect(g, x * T + T * 0.06, y * T + T * 0.06, T * 0.88, T * 0.88, T * 0.28); g.fill();
-      g.strokeStyle = 'rgba(160,220,255,0.25)'; g.lineWidth = Math.max(1, T * 0.03);
-      for (var k = 0; k < 2; k++) {
-        var wy = y * T + T * (0.3 + k * 0.35 + R() * 0.1), wx = x * T + T * (0.15 + R() * 0.3);
-        g.beginPath(); g.moveTo(wx, wy); g.quadraticCurveTo(wx + T * 0.15, wy - T * 0.06, wx + T * 0.3, wy); g.stroke();
-      }
-    }
-    // path
-    geo.paths.forEach(function (p) {
-      g.lineJoin = 'round'; g.lineCap = 'round';
-      g.beginPath(); p.pts.forEach(function (pt, j) { if (j) g.lineTo(pt.x * T, pt.y * T); else g.moveTo(pt.x * T, pt.y * T); });
-      g.strokeStyle = '#2a2219'; g.lineWidth = T * 0.92; g.stroke();
-      g.strokeStyle = '#4f4130'; g.lineWidth = T * 0.78; g.stroke();
-      g.strokeStyle = '#5e4d38'; g.lineWidth = T * 0.5; g.stroke();
-    });
-    geo.paths.forEach(function (p) {
-      for (var d = 0; d < p.total; d += 0.22) {
-        var pp = LG.pathPos(p, d);
-        var ox = (R() - 0.5) * 0.6, oy = (R() - 0.5) * 0.6;
-        g.fillStyle = R() < 0.5 ? 'rgba(130,112,86,0.55)' : 'rgba(40,32,22,0.45)';
-        ell(g, (pp.x + ox) * T, (pp.y + oy) * T, T * (0.04 + R() * 0.05), T * (0.03 + R() * 0.03), R() * 3); g.fill();
-      }
-    });
-    // deco
-    var decos = [];
-    for (y = 0; y < LG.ROWS; y++) for (x = 0; x < LG.COLS; x++) { var c = geo.grid[y][x]; if ('TRMF'.indexOf(c) >= 0) decos.push([c, x, y]); }
-    decos.sort(function (a, b) { return a[2] - b[2]; });
-    decos.forEach(function (d) {
-      var cx = (d[1] + 0.5) * T, cy = (d[2] + 0.5) * T;
-      if (d[0] === 'T') {
-        g.fillStyle = 'rgba(0,0,0,0.3)'; ell(g, cx + T * 0.05, cy + T * 0.3, T * 0.42, T * 0.16); g.fill();
-        g.fillStyle = '#3a2a1c'; g.fillRect(cx - T * 0.05, cy, T * 0.1, T * 0.3);
-        var blobs = [[0, -0.05, 0.36], [-0.2, 0.08, 0.26], [0.2, 0.08, 0.26], [0, -0.25, 0.25]];
-        blobs.forEach(function (b) { g.fillStyle = '#163d26'; circ(g, cx + b[0] * T, cy + b[1] * T, b[2] * T); g.fill(); });
-        blobs.forEach(function (b) { g.fillStyle = '#24563a'; circ(g, cx + b[0] * T - T * 0.05, cy + b[1] * T - T * 0.06, b[2] * T * 0.62); g.fill(); });
-        g.fillStyle = 'rgba(160,230,170,0.12)'; circ(g, cx - T * 0.1, cy - T * 0.25, T * 0.1); g.fill();
-      } else if (d[0] === 'R') {
-        g.fillStyle = 'rgba(0,0,0,0.3)'; ell(g, cx, cy + T * 0.25, T * 0.38, T * 0.13); g.fill();
-        g.fillStyle = '#3c4650'; g.beginPath();
-        g.moveTo(cx - T * 0.36, cy + T * 0.22); g.lineTo(cx - T * 0.28, cy - T * 0.12); g.lineTo(cx - T * 0.02, cy - T * 0.3);
-        g.lineTo(cx + T * 0.3, cy - T * 0.14); g.lineTo(cx + T * 0.38, cy + T * 0.22); g.closePath(); g.fill();
-        g.fillStyle = '#56636e'; g.beginPath();
-        g.moveTo(cx - T * 0.26, cy - T * 0.1); g.lineTo(cx - T * 0.02, cy - T * 0.27); g.lineTo(cx + T * 0.12, cy - T * 0.05); g.lineTo(cx - T * 0.12, cy + T * 0.05); g.closePath(); g.fill();
-      } else if (d[0] === 'M') {
-        var R2 = srand(d[1] * 31 + d[2] * 7 + mn);
-        for (var m = 0; m < 3; m++) {
-          var mx = cx + (R2() - 0.5) * T * 0.6, my = cy + (R2() - 0.3) * T * 0.5, ms = T * (0.1 + R2() * 0.1);
-          var col = R2() < 0.5 ? '#5ef0d0' : '#ff9ad5';
-          g.globalCompositeOperation = 'lighter'; drawGlow(g, col, mx, my - ms * 0.4, ms * 3.2, 0.35); g.globalCompositeOperation = 'source-over';
-          g.fillStyle = '#d8d0c0'; g.fillRect(mx - ms * 0.18, my - ms * 0.3, ms * 0.36, ms * 0.9);
-          g.fillStyle = col; ell(g, mx, my - ms * 0.35, ms, ms * 0.6); g.fill();
-          g.fillStyle = 'rgba(255,255,255,0.6)'; circ(g, mx - ms * 0.35, my - ms * 0.5, ms * 0.14); g.fill();
-        }
-      } else if (d[0] === 'F') {
-        var R3 = srand(d[1] * 13 + d[2] * 17 + mn);
-        for (var f = 0; f < 5; f++) {
-          g.fillStyle = ['#ffd6e8', '#fff4a8', '#c8e6ff', '#ffffff'][Math.floor(R3() * 4)];
-          circ(g, cx + (R3() - 0.5) * T * 0.8, cy + (R3() - 0.5) * T * 0.8, T * 0.035); g.fill();
-        }
-      }
-    });
-    if (!opts.thumb) {
-      var vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
-      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,4,8,0.5)');
-      g.fillStyle = vg; g.fillRect(0, 0, W, H);
-    }
+    ART.map(g, mapIdx, T, opts);
   }
 
   // ------------------------------------------------------------ legends
@@ -257,129 +160,38 @@
   // opt.g: stars from merging (shown as dots up to 3, as a number above that); opt.kup: the kind's upgrade level (it grows and shines)
   function drawTower(g, type, lvl, x, y, T, aim, time, opt) {
     opt = opt || {};
-    var def = LG.TOWERS[type], tint = null, origType = type;
-    if (def && def.look) { tint = def.tint; type = def.look; }
-    var s = T, grade = opt.g || lvl + 1, kup = opt.kup || 0;
+    var def = LG.TOWERS[type], paint = def && def.look || type;
+    var grade = opt.g || lvl + 1, kind = opt.kup || 0, light = lanternColor(type);
+    var s = T * (1 + Math.min(0.25, Math.floor(kind / 10) * 0.04));
+    // The enamel silhouette is cached independently of map scale, animation, grade and unbounded kind levels.
+    g.save();
     if (!opt.noBase) {
-      g.fillStyle = 'rgba(0,0,0,0.35)'; ell(g, x, y + s * 0.28, s * 0.38, s * 0.13); g.fill();
-      g.fillStyle = kup >= 30 ? '#5a4a2a' : '#34413d'; ell(g, x, y + s * 0.2, s * 0.34, s * 0.15); g.fill();
-      g.fillStyle = kup >= 30 ? '#8a7440' : kup >= 10 ? '#5d7a6e' : '#4f625c'; ell(g, x, y + s * 0.16, s * 0.3, s * 0.12); g.fill();
-      if (tint) { g.strokeStyle = hexA(tint, 0.9); g.lineWidth = Math.max(1, s * 0.035); ell(g, x, y + s * 0.16, s * 0.3, s * 0.12); g.stroke(); }
-      if (grade <= 3) {
-        for (var p = 0; p < grade; p++) { g.fillStyle = '#ffcf5a'; circ(g, x + (p - (grade - 1) / 2) * s * 0.13, y + s * 0.33, s * 0.035); g.fill(); }
-      }
+      g.fillStyle = '#080e16b0'; ell(g, x, y + T * 0.23, T * 0.36, T * 0.14); g.fill();
     }
-    // a lantern grows a little with every ten kind levels, up to a third bigger
-    var grow = 1 + Math.min(0.33, Math.floor(kup / 10) * 0.05);
-    if (grow > 1) { g.save(); g.translate(x, y + s * 0.15); g.scale(grow, grow); g.translate(-x, -(y + s * 0.15)); }
-    var L = Math.min(lvl, 2);
-    if (type === 'spark') {
-      g.strokeStyle = '#4fa35a'; g.lineWidth = s * 0.06; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(x, y + s * 0.15); g.quadraticCurveTo(x - s * 0.06, y - s * 0.02, x, y - s * 0.16); g.stroke();
-      var leaves = 2 + L;
-      for (var i = 0; i < leaves; i++) {
-        var side = i % 2 ? 1 : -1, ly = y + s * (0.08 - i * 0.07);
-        g.fillStyle = i % 2 ? '#5fbf6a' : '#4aa357';
-        ell(g, x + side * s * 0.12, ly, s * 0.11, s * 0.05, side * 0.5); g.fill();
-      }
-      var fl = 1 + Math.sin(time * 9 + x) * 0.08;
-      var br = s * (0.14 + L * 0.025) * fl;
-      var gr = g.createRadialGradient(x, y - s * 0.24, 0, x, y - s * 0.24, br);
-      gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.45, '#ffd060'); gr.addColorStop(1, '#ff7a2a');
-      g.fillStyle = gr; g.beginPath();
-      g.moveTo(x, y - s * 0.24 - br * 1.6);
-      g.quadraticCurveTo(x + br * 1.1, y - s * 0.24 - br * 0.2, x, y - s * 0.24 + br);
-      g.quadraticCurveTo(x - br * 1.1, y - s * 0.24 - br * 0.2, x, y - s * 0.24 - br * 1.6); g.fill();
-      if (L >= 2) { for (i = 0; i < 3; i++) { var a = time * 2 + i * 2.1; g.fillStyle = '#ffcf5a'; circ(g, x + Math.cos(a) * s * 0.26, y - s * 0.2 + Math.sin(a) * s * 0.1, s * 0.03); g.fill(); } }
-    } else if (type === 'mortar') {
-      g.fillStyle = '#6b4526'; rrect(g, x - s * 0.24, y - s * 0.08, s * 0.48, s * 0.26, s * 0.08); g.fill();
-      g.fillStyle = '#87582f'; rrect(g, x - s * 0.22, y - s * 0.08, s * 0.44, s * 0.08, s * 0.04); g.fill();
-      if (L >= 1) { g.fillStyle = '#9aa4a8'; g.fillRect(x - s * 0.24, y + s * 0.02, s * 0.48, s * 0.035); }
-      if (L >= 2) { g.fillStyle = '#c8b070'; g.fillRect(x - s * 0.24, y + s * 0.1, s * 0.48, s * 0.035); }
-      g.save(); g.translate(x, y - s * 0.06);
-      var dir = Math.cos(aim) >= 0 ? 1 : -1;
-      g.scale(dir, 1); g.rotate(-0.75);
-      g.fillStyle = '#3e2a18'; rrect(g, -s * 0.07, -s * 0.09, s * (0.36 + L * 0.03), s * 0.18, s * 0.06); g.fill();
-      g.fillStyle = '#56391f'; rrect(g, -s * 0.07, -s * 0.09, s * (0.36 + L * 0.03), s * 0.06, s * 0.03); g.fill();
-      g.fillStyle = '#c98b4f'; circ(g, s * (0.3 + L * 0.03), 0, s * 0.08); g.fill();
-      g.fillStyle = '#7a4f26'; ell(g, s * (0.26 + L * 0.03), 0, s * 0.05, s * 0.1); g.fill();
-      g.restore();
-    } else if (type === 'frost') {
-      g.strokeStyle = '#4c8f78'; g.lineWidth = s * 0.05;
-      g.beginPath(); g.moveTo(x, y + s * 0.15); g.lineTo(x, y - s * 0.08); g.stroke();
-      var n = 6 + L * 2, rot = time * 0.6;
-      for (var k = 0; k < n; k++) {
-        var aa = rot + k / n * TAU;
-        g.fillStyle = k % 2 ? '#bfeaff' : '#8fd8ff';
-        ell(g, x + Math.cos(aa) * s * 0.15, y - s * 0.12 + Math.sin(aa) * s * 0.1, s * (0.11 + L * 0.015), s * 0.05, aa); g.fill();
-      }
-      g.fillStyle = '#ffffff'; circ(g, x, y - s * 0.12, s * 0.07); g.fill();
-      if (L >= 2) { g.strokeStyle = 'rgba(200,240,255,0.7)'; g.lineWidth = s * 0.02; circ(g, x, y - s * 0.12, s * 0.3); g.stroke(); }
-    } else if (type === 'needle') {
-      g.strokeStyle = '#5f9a55'; g.lineWidth = s * 0.05;
-      g.beginPath(); g.moveTo(x, y + s * 0.15); g.quadraticCurveTo(x + s * 0.06, y, x, y - s * 0.16); g.stroke();
-      g.fillStyle = '#4aa357'; ell(g, x - s * 0.1, y + s * 0.06, s * 0.12, s * 0.04, -0.4); g.fill();
-      var hr = s * (0.2 + L * 0.03), hx = x, hy = y - s * 0.26;
-      var spokes = 14 + L * 4;
-      g.strokeStyle = 'rgba(255,255,240,0.85)'; g.lineWidth = Math.max(1, s * 0.018);
-      for (k = 0; k < spokes; k++) {
-        var a2 = k / spokes * TAU + time * 0.2;
-        g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(a2) * hr, hy + Math.sin(a2) * hr); g.stroke();
-        g.fillStyle = L >= 2 ? '#ffe680' : '#ffffff';
-        circ(g, hx + Math.cos(a2) * hr, hy + Math.sin(a2) * hr, s * 0.025); g.fill();
-      }
-      g.fillStyle = '#d9cf8a'; circ(g, hx, hy, s * 0.05); g.fill();
-      // aim tick
-      g.strokeStyle = 'rgba(255,240,180,0.6)'; g.lineWidth = s * 0.03;
-      g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(aim) * hr * 1.25, hy + Math.sin(aim) * hr * 1.25); g.stroke();
-    } else if (type === 'lens') {
-      g.strokeStyle = '#8a6a32'; g.lineWidth = s * 0.05;
-      g.beginPath(); g.moveTo(x - s * 0.15, y + s * 0.16); g.lineTo(x, y - s * 0.12); g.lineTo(x + s * 0.15, y + s * 0.16);
-      g.moveTo(x, y + s * 0.16); g.lineTo(x, y - s * 0.12); g.stroke();
-      var lx = x + Math.cos(aim) * s * 0.06, ly = y - s * 0.2 + Math.sin(aim) * s * 0.04;
-      var lr = s * (0.17 + L * 0.02);
-      var squash = 0.55 + Math.abs(Math.sin(aim)) * 0.45;
-      g.fillStyle = '#c9a24a'; ell(g, lx, ly, lr * 1.12, lr * 1.12 * squash, aim + Math.PI / 2); g.fill();
-      var lg = g.createRadialGradient(lx - lr * 0.3, ly - lr * 0.3, 0, lx, ly, lr);
-      lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.5, '#cdeeff'); lg.addColorStop(1, '#6fb6d6');
-      g.fillStyle = lg; ell(g, lx, ly, lr * 0.92, lr * 0.92 * squash, aim + Math.PI / 2); g.fill();
-      if (L >= 1) { g.strokeStyle = '#e6c46a'; g.lineWidth = s * 0.02; ell(g, lx, ly, lr * 1.25, lr * 1.25 * squash, aim + Math.PI / 2); g.stroke(); }
-    } else if (type === 'hive') {
-      var hs = s * (0.26 + L * 0.03);
-      for (k = 0; k < 4; k++) {
-        g.fillStyle = k % 2 ? '#e0a92e' : '#f2c14a';
-        ell(g, x, y + s * 0.08 - k * hs * 0.32, hs * (1 - k * 0.18), hs * 0.22); g.fill();
-      }
-      g.fillStyle = '#3a2610'; ell(g, x, y + s * 0.02, hs * 0.18, hs * 0.13); g.fill();
-      if (L >= 2) { g.fillStyle = '#ffb21c'; ell(g, x + hs * 0.6, y + s * 0.1, s * 0.03, s * 0.06); g.fill(); }
-      var bees = 2 + L;
-      for (k = 0; k < bees; k++) {
-        var ba = time * (2 + k * 0.3) + k * 2;
-        var bx2 = x + Math.cos(ba) * s * 0.32, by2 = y - s * 0.2 + Math.sin(ba * 1.3) * s * 0.12;
-        g.fillStyle = '#ffd84a'; circ(g, bx2, by2, s * 0.035); g.fill();
-        g.fillStyle = 'rgba(255,255,255,0.6)'; circ(g, bx2, by2 - s * 0.03, s * 0.025); g.fill();
-      }
-    }
-    if (grow > 1) g.restore();
-    if (tint) {
-      g.globalCompositeOperation = 'lighter';
-      drawGlow(g, tint, x, y - s * 0.18, s * 0.42, 0.55 + 0.15 * Math.sin(time * 3));
-      g.globalCompositeOperation = 'source-over';
-    }
+    ART.body(g, paint, lvl, aim, x, y, s, !opt.noBase);
     if (def && def.legend) drawLegendMark(g, def, x, y, s, time);
-    else if (def && def.special) drawSpecialMark(g, origType, x, y, s, time);
-    if (kup >= 20) {
-      // a slow halo of motes for bright lanterns
-      var nm = Math.min(6, 2 + Math.floor(kup / 20));
-      for (var m = 0; m < nm; m++) { var ma = time * 0.9 + m / nm * TAU; g.fillStyle = kup >= 50 ? '#fff3b0' : '#ffe08a'; circ(g, x + Math.cos(ma) * s * 0.36, y - s * 0.12 + Math.sin(ma) * s * 0.14, s * 0.022); g.fill(); }
+    else if (def && def.special) drawSpecialMark(g, type, x, y, s, time);
+    if (kind >= 20) {
+      for (var i = 0, n = Math.min(5, 2 + Math.floor(kind / 25)); i < n; i++) {
+        var a = time * .86 + i / n * TAU;
+        g.fillStyle = kind >= 50 ? '#fff4c7' : light;
+        circ(g, x + Math.cos(a) * T * .37, y - T * .20 + Math.sin(a) * T * .13, T * .022); g.fill();
+      }
     }
-    if (!opt.noBase && grade > 3) {
-      var lab = '★' + (grade >= 1e6 ? (root.LGI ? root.LGI.num(grade) : grade) : grade);
-      g.font = '800 ' + Math.round(s * 0.22) + 'px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    if (!opt.noBase && grade <= 3) {
+      for (var p = 0; p < grade; p++) {
+        var px = x + (p - (grade - 1) / 2) * T * .14, py = y + T * .32, r = T * .057;
+        g.fillStyle = '#261d1a'; circ(g, px, py, r * 1.4); g.fill();
+        g.fillStyle = '#f3d797'; g.beginPath(); g.moveTo(px, py-r); g.lineTo(px+r, py); g.lineTo(px, py+r); g.lineTo(px-r, py); g.closePath(); g.fill();
+      }
+    } else if (!opt.noBase) {
+      var lab = '×' + (grade >= 1e6 ? (root.LGI ? root.LGI.num(grade) : grade) : grade);
+      g.font = '800 ' + Math.round(T * .23) + 'px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = Math.max(2, s * 0.06); g.strokeStyle = 'rgba(0,0,0,0.7)'; g.strokeText(lab, x, y + s * 0.36);
-      g.fillStyle = grade >= 6 ? '#ffd27a' : '#fff3c4'; g.fillText(lab, x, y + s * 0.36);
+      g.lineWidth = Math.max(2, T * .075); g.strokeStyle = '#0c171e'; g.strokeText(lab, x, y + T * .36);
+      g.fillStyle = grade >= 6 ? '#ffd27a' : '#fff3c4'; g.fillText(lab, x, y + T * .36);
     }
+    g.restore();
   }
 
   // ------------------------------------------------------------ enemies
@@ -488,34 +300,30 @@
   }
 
   function drawLamp(g, x, y, T, time, frac, hurt) {
-    var fl = 0.85 + Math.sin(time * 7) * 0.05 + Math.sin(time * 13) * 0.04;
-    g.globalCompositeOperation = 'lighter';
-    drawGlow(g, '#ffcf5a', x, y - T * 0.25, T * (0.9 + frac * 1.6) * fl, 0.55 + frac * 0.3);
-    if (hurt > 0) drawGlow(g, '#ff4040', x, y - T * 0.25, T * 1.8, hurt);
-    g.globalCompositeOperation = 'source-over';
-    g.fillStyle = 'rgba(0,0,0,0.35)'; ell(g, x, y + T * 0.34, T * 0.34, T * 0.12); g.fill();
-    g.fillStyle = '#3b3328'; g.fillRect(x - T * 0.05, y - T * 0.05, T * 0.1, T * 0.38);
-    g.fillStyle = '#5a4a36'; rrect(g, x - T * 0.24, y + T * 0.26, T * 0.48, T * 0.1, T * 0.04); g.fill();
-    g.fillStyle = '#2d2a26'; rrect(g, x - T * 0.22, y - T * 0.62, T * 0.44, T * 0.08, T * 0.03); g.fill();
-    g.fillStyle = '#2d2a26'; rrect(g, x - T * 0.2, y - T * 0.08, T * 0.4, T * 0.07, T * 0.03); g.fill();
-    var gl = g.createLinearGradient(x, y - T * 0.55, x, y - T * 0.08);
-    gl.addColorStop(0, 'rgba(255,240,190,' + (0.5 + frac * 0.5) + ')'); gl.addColorStop(1, 'rgba(255,170,60,' + (0.4 + frac * 0.5) + ')');
-    g.fillStyle = gl; rrect(g, x - T * 0.17, y - T * 0.55, T * 0.34, T * 0.48, T * 0.08); g.fill();
-    g.fillStyle = '#fffbe8'; ell(g, x, y - T * 0.3, T * 0.06 * fl * (0.4 + frac), T * 0.11 * fl * (0.4 + frac)); g.fill();
-    g.strokeStyle = '#2d2a26'; g.lineWidth = T * 0.03;
-    g.beginPath(); g.moveTo(x, y - T * 0.55); g.lineTo(x, y - T * 0.08); g.stroke();
-    if (frac < 0.6) { // cracks
-      g.strokeStyle = 'rgba(60,30,10,0.7)'; g.lineWidth = T * 0.015; g.beginPath();
-      g.moveTo(x - T * 0.15, y - T * 0.5); g.lineTo(x - T * 0.07, y - T * 0.38); g.lineTo(x - T * 0.12, y - T * 0.28);
-      if (frac < 0.3) { g.moveTo(x + T * 0.14, y - T * 0.2); g.lineTo(x + T * 0.06, y - T * 0.3); g.lineTo(x + T * 0.12, y - T * 0.42); }
+    var fl = .88 + Math.sin(time * 5) * .06, color = frac <= .35 ? '#f6827e' : '#ffc789';
+    g.save();
+    ART.glaze(g, color, x, y - T * .29, T * (1.3 + frac * 1.1), .65 + fl * .2);
+    if (hurt > 0) ART.glaze(g, '#f26c79', x, y - T * .25, T * 1.9, hurt);
+    ART.body(g, 'spark', 2, 0, x, y, T * 1.23, true);
+    g.strokeStyle = '#f0c988'; g.lineWidth = T * .032; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(x - T * .33, y - T * .11); g.lineTo(x - T * .41, y - T * .33); g.lineTo(x - T * .28, y - T * .49);
+    g.moveTo(x + T * .33, y - T * .11); g.lineTo(x + T * .41, y - T * .33); g.lineTo(x + T * .28, y - T * .49); g.stroke();
+    g.fillStyle = frac <= .35 ? '#fa8b89' : '#ffedb1';
+    ell(g, x, y - T * .31, T * .061 * fl, T * .15 * fl * (.45 + frac * .55)); g.fill();
+    if (frac < .6) {
+      g.strokeStyle = '#3d2327'; g.lineWidth = T * .025; g.beginPath();
+      g.moveTo(x - T * .12, y - T * .47); g.lineTo(x - T * .034, y - T * .34); g.lineTo(x - T * .072, y - T * .22);
+      if (frac < .3) { g.moveTo(x + T * .12, y - T * .38); g.lineTo(x + T * .047, y - T * .29); g.lineTo(x + T * .1, y - T * .18); }
       g.stroke();
     }
+    g.restore();
   }
 
   // ------------------------------------------------------------ renderer
   function create(canvas) {
     var ctx = canvas.getContext('2d');
-    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', fx: [], rings: [], texts: [], bolts: [], flakes: [], tint: null, shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true, shakeMul: 1, hold: 0, streak: 0, lastKill: -9, white: 0 };
+    var motion = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
+    var self = { canvas: canvas, ctx: ctx, T: 40, dpr: 1, bg: null, bgKey: '', seals: [], fx: [], rings: [], texts: [], bolts: [], flakes: [], tint: null, shake: 0, flash: 0, lampHurt: 0, time: 0, flies: [], showDamage: true, shakeMul: 1, hold: 0, streak: 0, lastKill: -9, white: 0 };
     var R = srand(4242);
     for (var i = 0; i < 16; i++) self.flies.push({ x: R() * LG.COLS, y: R() * LG.ROWS, p: R() * 10, s: 0.2 + R() * 0.3 });
 
@@ -534,8 +342,8 @@
       self.bg = c; self.bgKey = key;
     }
 
-    self.reset = function () { self.spot = 0; self.bolts = []; self.flakes = []; self.tint = null; self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
-    function shake(n) { self.shake = Math.max(self.shake, n * self.shakeMul); }
+    self.reset = function () { self.spot = 0; self.seals = []; self.bolts = []; self.flakes = []; self.tint = null; self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
+    function shake(n) { if (!motion || !motion.matches) self.shake = Math.max(self.shake, n * self.shakeMul); }
 
     // the best spot of the last wave: a small gold tag above that lantern
     function drawSpot(g, x, y, T, time) {
@@ -585,6 +393,12 @@
     }
     function ring(x, y, r, color, life, w) { self.rings.push({ x: x, y: y, r: r, c: color, life: life || 0.4, max: life || 0.4, w: w || 0.06 }); }
 
+    function seal(e, shape, color) {
+      // A short local confirmation stays legible without particles in reduced motion.
+      if (self.seals.length >= 16) self.seals.shift();
+      self.seals.push({x:e.x,y:e.y,shape:shape,color:color,age:0});
+    }
+
     self.events = function (evs, sound) {
       for (var i = 0; i < evs.length; i++) {
         var e = evs[i];
@@ -632,6 +446,7 @@
           case 'merge':
             if (e.hand) break;
             var mc = lanternColor(e.type);
+            seal(e, 'merge', mc);
             ring(e.x, e.y, 1.1, mc, 0.5, 0.1); ring(e.x, e.y, 0.6, '#ffffff', 0.3, 0.06);
             burst(e.x, e.y - 0.2, 18 + Math.min(20, e.g * 2), mc, 2.6, 0.055, 0.6);
             text(e.x, e.y - 0.6, '★' + (root.LGI ? root.LGI.num(e.g) : e.g), '#fff3c4', 0.4, -0.8);
@@ -646,7 +461,7 @@
             self.hold = Math.max(self.hold, 0.12); self.white = 0.15; shake(4);
             break;
           case 'kupfx': ring(e.x, e.y, 0.95, lanternColor(e.type), 0.5, 0.08); burst(e.x, e.y - 0.3, 10, '#ffe7a0', 2.2, 0.045, 0.55); break;
-          case 'move': ring(e.x, e.y, 0.6, '#ffe7a0', 0.3, 0.05); break;
+          case 'move': seal(e, 'move', '#a9e8d2'); ring(e.x, e.y, 0.6, '#a9e8d2', 0.3, 0.05); sound && sound('tap'); break;
           case 'crit': ring(e.x, e.y, 0.5, '#ffffff', 0.2, 0.08); break;
           case 'leak':
             shake(e.boss ? 14 : 6); self.flash = 0.35; self.lampHurt = 0.8; if (e.boss) self.hold = Math.max(self.hold, 0.1);
@@ -654,7 +469,7 @@
             text(e.x, e.y - 0.8, '-' + e.n, '#ff6b6b', 0.4, -0.6);
             sound && sound('leak');
             break;
-          case 'build': ring(e.x, e.y, 0.7, '#ffcf5a', 0.4, 0.06); burst(e.x, e.y, 10, '#ffe7a0', 2, 0.05, 0.5); sound && sound('build'); break;
+          case 'build': seal(e, 'build', '#f7dba0'); ring(e.x, e.y, 0.7, '#ffcf5a', 0.4, 0.06); burst(e.x, e.y, 10, '#ffe7a0', 2, 0.05, 0.5); sound && sound('build'); break;
           case 'upgrade': ring(e.x, e.y, 0.9, '#ffffff', 0.5, 0.08); burst(e.x, e.y - 0.2, 16, '#ffcf5a', 2.4, 0.05, 0.6); text(e.x, e.y - 0.5, 'Lv' + (e.lvl + 1), '#ffffff', 0.34, -0.8); sound && sound('upgrade'); break;
           case 'sell': burst(e.x, e.y, 10, '#ffcf5a', 2, 0.05, 0.5); text(e.x, e.y - 0.3, '+' + e.gold, '#ffcf5a', 0.34); sound && sound('coin'); break;
           case 'coin': text(e.x, e.y - 0.4, '+' + e.gold, '#ffcf5a', 0.34, -0.7); burst(e.x, e.y - 0.2, 6, '#ffd84a', 1.5, 0.04, 0.5); break;
@@ -716,25 +531,21 @@
     self.draw = function (st, ui, dt) {
       var T = self.T, dpr = self.dpr;
       self.time += dt;
-      var time = self.time;
+      var steady = motion && motion.matches, time = steady ? 2 : self.time;
       ensureBg(st.map);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       var sx = 0, sy = 0;
-      if (self.shake > 0.2) { sx = (Math.random() - 0.5) * self.shake * dpr; sy = (Math.random() - 0.5) * self.shake * dpr; self.shake *= Math.pow(0.02, dt); } else self.shake = 0;
+      if (!steady && self.shake > 0.2) { sx = (Math.random() - 0.5) * self.shake * dpr; sy = (Math.random() - 0.5) * self.shake * dpr; self.shake *= Math.pow(0.02, dt); } else self.shake = 0;
       ctx.drawImage(self.bg, sx, sy);
       ctx.setTransform(dpr, 0, 0, dpr, sx, sy);
       var geo = LG.mapGeo(st.map);
 
-      // spawn swirls
+      // Entry gates read on the map before the first wave. Pink marks a gate with a pending arrival.
       geo.paths.forEach(function (p, pi) {
         var a = p.pts[0], b = p.pts[1];
-        var ex = Math.max(0.3, Math.min(LG.COLS - 0.3, a.x + (b.x - a.x) * 0.0)), ey = Math.max(0.3, Math.min(LG.ROWS - 0.3, a.y));
-        if (a.x < 0) ex = 0.35; if (a.x > LG.COLS) ex = LG.COLS - 0.35; if (a.y < 0) ey = 0.35;
-        for (var k = 0; k < 3; k++) {
-          ctx.strokeStyle = 'rgba(150,90,220,' + (0.25 - k * 0.06) + ')'; ctx.lineWidth = T * 0.06;
-          ctx.beginPath(); ctx.arc(ex * T, ey * T, T * (0.22 + k * 0.12), time * (1.5 + k) + pi, time * (1.5 + k) + pi + 3.5); ctx.stroke();
-        }
+        var x = Math.max(.38, Math.min(LG.COLS-.38, a.x)), y = Math.max(.38, Math.min(LG.ROWS-.38, a.y));
+        ART.portal(ctx, x*T, y*T, Math.atan2(b.y-a.y,b.x-a.x), T, !!st.queue.length && st.queue[0].path === pi, time);
       });
 
       // selection / range under towers
@@ -760,18 +571,41 @@
         });
       }
       if (ui && ui.hint) {
-        var hp = 0.5 + Math.sin(time * 5) * 0.5;
-        ctx.strokeStyle = 'rgba(255,231,160,' + (0.4 + hp * 0.6) + ')'; ctx.lineWidth = Math.max(2, T * 0.06);
-        rrect(ctx, ui.hint.x * T + T * 0.04, ui.hint.y * T + T * 0.04, T * 0.92, T * 0.92, T * 0.2); ctx.stroke();
-        ctx.globalCompositeOperation = 'lighter'; drawGlow(ctx, '#ffcf5a', (ui.hint.x + 0.5) * T, (ui.hint.y + 0.5) * T, T * 0.9, 0.3 + hp * 0.3); ctx.globalCompositeOperation = 'source-over';
+        var p = ui.hint, hp = .65 + Math.sin(time * 4) * .30;
+        var hx = (p.x+.5)*T, hy = (p.y+.5)*T;
+        ART.glaze(ctx, '#f6d791', hx, hy, T*.92, hp);
+        ART.corners(ctx, hx, hy, T, '#f6d791');
       }
+      if (ui && ui.drag && ui.drag.inside && ui.drag.kind !== 'same') {
+        var d = ui.drag, dx = (d.x+.5)*T, dy = (d.y+.5)*T, sx0 = (d.ox+.5)*T, sy0 = (d.oy+.5)*T;
+        var palette = { move:'#9ce4cd', swap:'#efd19a', blocked:'#ff8f9a' }, color = palette[d.kind];
+        ctx.save();
+        if (d.kind !== 'blocked') {
+          ctx.setLineDash([T*.11,T*.09]); ctx.lineWidth = Math.max(1.2,T*.038); ctx.strokeStyle = color;
+          ctx.beginPath(); ctx.moveTo(sx0,sy0); ctx.lineTo(dx,dy); ctx.stroke();ctx.setLineDash([]);
+          ART.corners(ctx,sx0,sy0,T,'#cedbd0');
+          ART.glaze(ctx,color,dx,dy,T*.88,.63);
+        } else {
+          ctx.strokeStyle=color;ctx.lineWidth=T*.05;ctx.beginPath();ctx.moveTo(dx-T*.14,dy-T*.14);ctx.lineTo(dx+T*.14,dy+T*.14);
+          ctx.moveTo(dx+T*.14,dy-T*.14);ctx.lineTo(dx-T*.14,dy+T*.14);ctx.stroke();
+        }
+        ART.corners(ctx,dx,dy,T,color);ctx.restore();
+      }
+      self.seals=self.seals.filter(function(e){
+        e.age+=dt;if(e.age>.50)return false;
+        var u=e.age/.50, x=e.x*T, y=e.y*T;
+        ctx.save();ctx.globalAlpha=1-u;ART.corners(ctx,x,y,T*(steady?.98:.79+u*.53),e.color);
+        if(e.shape==='merge')ART.corners(ctx,x,y,T*(steady?1.17:1.06+u*.62),'#fff2d0');
+        ctx.restore();return true;
+      });
 
-      // tower glows
-      ctx.globalCompositeOperation = 'lighter';
+      // Surface light pools are small; the actual silhouette and foe outlines remain readable on a dense board.
       st.towers.forEach(function (t) {
         var kl = st.rules >= 4 ? LG.kupLv(st, t.type) : 0;
-        drawGlow(ctx, lanternColor(t.type), t.cx * T, (t.cy - 0.15) * T, T * (0.75 + Math.min(2, t.lvl) * 0.15 + Math.min(0.5, kl / 100)), 0.32 + Math.min(0.2, kl / 200) + 0.06 * Math.sin(time * 3 + t.id));
+        ART.glaze(ctx, lanternColor(t.type), t.cx*T, (t.cy-.13)*T, T*(.94+Math.min(.27,kl/100)),
+          .51 + .07*Math.sin(time*3+t.id));
       });
+      ctx.globalCompositeOperation = 'lighter';
       // lanterns that can merge right now twinkle; the ones a held lantern can join glow
       if (ui && ui.spark) ui.spark.forEach(function (id) {
         var t = LG.towerById(st, id); if (!t) return;
@@ -796,7 +630,7 @@
         }
         ctx.globalCompositeOperation = 'lighter';
       });
-      self.flies.forEach(function (f) {
+      if (!steady && st.towers.length + st.enemies.length < 78) self.flies.forEach(function (f) {
         var fx = (f.x + Math.sin(time * f.s + f.p) * 0.6) * T, fy = (f.y + Math.cos(time * f.s * 0.8 + f.p) * 0.5) * T;
         var on = 0.5 + 0.5 * Math.sin(time * 2 + f.p * 3);
         drawGlow(ctx, '#d4ff7a', fx, fy, T * 0.18, on * 0.8);
@@ -820,7 +654,7 @@
       st.towers.forEach(function (t) { items.push({ y: t.cy, t: t }); });
       st.enemies.forEach(function (e) { if (!e.flying) items.push({ y: e.y, e: e }); });
       items.push({ y: geo.goal.y, lamp: true });
-      if (ui && ui.ghost) items.push({ y: ui.ghost.y + 0.5, ghost: ui.ghost });
+      if (ui && ui.drag && ui.drag.kind === 'move') items.push({ y: ui.drag.y + .5, ghost: ui.drag });
       items.sort(function (a, b) { return a.y - b.y; });
       items.forEach(function (it) {
         if (it.t) drawTower(ctx, it.t.type, it.t.lvl, it.t.cx * T, it.t.cy * T, T, it.t.aim, time + it.t.id, st.rules >= 4 ? { g: it.t.g, kup: LG.kupLv(st, it.t.type) } : null);
@@ -828,7 +662,7 @@
         if (it.t && self.spot && it.t.id === self.spot) drawSpot(ctx, it.t.cx * T, (it.t.cy - 0.62) * T, T, time);
         else if (it.e) drawE(it.e);
         else if (it.lamp) drawLamp(ctx, geo.goal.x * T, geo.goal.y * T, T, time, st.lives / st.maxLives, self.lampHurt);
-        else if (it.ghost) { ctx.globalAlpha = 0.6; drawTower(ctx, it.ghost.type, 0, (it.ghost.x + 0.5) * T, (it.ghost.y + 0.5) * T, T, -1.2, time); ctx.globalAlpha = 1; }
+        else if (it.ghost) { ctx.save(); ctx.globalAlpha = .58; drawTower(ctx, it.ghost.type, it.ghost.level, (it.ghost.x+.5)*T, (it.ghost.y+.5)*T, T, -1.2, time, {g:it.ghost.grade}); ctx.restore(); }
       });
       function drawE(e) {
         drawEnemy(ctx, e.type, e.x * T, e.y * T, T, time, { wob: e.wob, dx: e.dx, dy: e.dy, slow: e.slow > 0, flash: e.flash, hpFrac: e.hp / e.maxHp, shFrac: e.shMax ? e.sh / e.shMax : 0 });
@@ -1014,11 +848,11 @@
       self.texts = keep; ctx.globalAlpha = 1;
       if (self.lampHurt > 0) self.lampHurt = Math.max(0, self.lampHurt - dt);
       if (self.flash > 0) {
-        ctx.fillStyle = 'rgba(255,40,40,' + self.flash * 0.5 + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20);
+        if (!steady) { ctx.fillStyle = 'rgba(255,40,40,' + self.flash * 0.5 + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20); }
         self.flash = Math.max(0, self.flash - dt);
       }
       if (self.white > 0) {
-        ctx.fillStyle = 'rgba(255,255,255,' + self.white * 0.6 + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20);
+        if (!steady) { ctx.fillStyle = 'rgba(255,255,255,' + self.white * 0.6 + ')'; ctx.fillRect(-10, -10, LG.COLS * T + 20, LG.ROWS * T + 20); }
         self.white = Math.max(0, self.white - dt * 1.5);
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
