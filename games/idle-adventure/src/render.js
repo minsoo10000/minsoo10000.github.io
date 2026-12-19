@@ -68,7 +68,10 @@
     var aw = h.aw | 0;
     if (aw > 0) { var ap = reduce ? 0.5 : 0.5 + 0.3 * Math.sin(clock * 3 + x * 0.05); g.fillStyle = 'rgba(255,214,110,' + Math.min(0.5, 0.12 + aw * 0.04) * ap * 2 + ')'; g.beginPath(); g.ellipse(0, 1, 15 + Math.min(8, aw), 4.5, 0, 0, Math.PI * 2); g.fill(); }
     if (h.gift && h.gift.t >= 3 && !reduce) { var tc = TIERC[Math.min(6, h.gift.t)]; for (var mi = 0; mi < 3; mi++) { var ma = clock * 1.6 + mi * 2.1; g.globalAlpha = a * (0.5 + 0.4 * Math.sin(ma * 2)); star(g, Math.cos(ma) * 13, -20 + Math.sin(ma) * 9, 1.6, tc); } g.globalAlpha = a; }
-    g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 12, 3.5, 0, 0, Math.PI * 2); g.fill();
+    // A soft cast shadow plus a tight contact patch anchors the paper figure to the trail.
+    g.fillStyle = 'rgba(7,10,22,.15)'; g.beginPath(); g.ellipse(4, 2.5, 15, 3.5, .12, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(5,8,15,.36)'; g.beginPath(); g.ellipse(0, 1, 9, 2.1, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255,210,146,.25)'; g.lineWidth = .7; g.beginPath(); g.ellipse(-1, 1, 10, 2.5, 0, Math.PI, Math.PI * 2); g.stroke();
     // legs (a little run cycle while moving), body
     g.fillStyle = shade(cloth, -0.35);
     if (walk != null) { var l1 = Math.sin(walk) * 3.5, l2 = -l1; g.fillRect(-6 + l1, -9 + Math.max(0, -l1) * 0.5, 4, 9 - Math.max(0, -l1) * 0.5); g.fillRect(2 + l2, -9 + Math.max(0, -l2) * 0.5, 4, 9 - Math.max(0, -l2) * 0.5); }

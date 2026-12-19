@@ -213,11 +213,11 @@
     return fx.last[id] || [GG.W / 2, GG.H / 2];
   }
   function floatText(x, y, text, col, big) { fx.texts.push({ x: x, y: y, t: text, c: col || '#fff', life: 1, big: big }); if (fx.texts.length > 60) fx.texts.shift(); }
-  function burst(x, y, col, n, big) {
+  function burst(x, y, col, n, big, material) {
     if (calm()) return;
     for (var i = 0; i < n; i++) {
       var a = Math.random() * Math.PI * 2, s = 0.6 + Math.random() * (big ? 2.8 : 1.8);
-      fx.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (big ? 1.2 : 0.6), life: 1, c: col, sz: big && i % 3 === 0 ? 5 : 3 });
+      fx.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (big ? 1.2 : 0.6), life: 1, c: col, sz: big && i % 3 === 0 ? 5 : 3, shape: material && material.shape, gravity: material ? material.gravity : .05, spin: (i % 2 ? 1 : -1) * 3 });
     }
     if (fx.parts.length > 420) fx.parts.splice(0, fx.parts.length - 420);
   }
@@ -250,8 +250,9 @@
         case 'shield': fx.flash[e.id] = 0.6; A.shield(); break;
         case 'kill':
           c = centerOf(e.id); var en = findEnt(e.id), kc = st.volley ? st.volley.kills : 0;
-          if (WALL()) burst(c[0], c[1], en ? wallCol(en) : '#7fe3d0', 4);
-          else { burst(c[0], c[1], FOE_TINT[en ? en.t : 'slime'], st.dense ? 14 : 10, st.dense); ring(c[0], c[1], FOE_TINT[en ? en.t : 'slime']); }
+          var mat = FINISH.material(en ? en.t : 'slime');
+          if (WALL()) burst(c[0], c[1], mat.color, 5, false, mat);
+          else { burst(c[0], c[1], FOE_TINT[en ? en.t : 'slime'], st.dense ? 12 : 8, st.dense, mat); ring(c[0], c[1], FOE_TINT[en ? en.t : 'slime']); }
           if (st.dense) { burst(c[0], c[1], CANDY[kc % CANDY.length], 3); A.crunch(kc); } else A.kill(combo);
           vib(8); break;
         case 'coins': c = centerOf(e.id); burst(c[0], c[1], '#f2c94c', 12); floatText(c[0], c[1] - 14, T('+{n} 동전', { n: fmt(e.n) }), '#ffd34d'); A.coin(); break;
@@ -529,7 +530,7 @@
     for (var ri2 = 0; ri2 < fx.rings.length; ri2++) { var rg = fx.rings[ri2]; g.globalAlpha = Math.max(0, rg.life); g.strokeStyle = rg.c; g.lineWidth = 2; ART.circ(g, rg.x, rg.y, rg.r); g.stroke(); }
     g.globalAlpha = 1;
     // particles and words
-    for (var q = 0; q < fx.parts.length; q++) { var pt = fx.parts[q], ps = pt.sz || 3; g.globalAlpha = Math.max(0, pt.life); g.fillStyle = pt.c; g.fillRect(pt.x - ps / 2, pt.y - ps / 2, ps, ps); }
+    for (var q = 0; q < fx.parts.length; q++) { var pt = fx.parts[q], ps = pt.sz || 3; g.globalAlpha = Math.max(0, pt.life); if (pt.shape) FINISH.fragment(g, pt); else { g.fillStyle = pt.c; g.fillRect(pt.x - ps / 2, pt.y - ps / 2, ps, ps); } }
     g.globalAlpha = 1;
     for (var w = 0; w < fx.texts.length; w++) { var tx = fx.texts[w]; g.globalAlpha = Math.max(0, Math.min(1, tx.life * 1.5)); label(tx.t, tx.x, tx.y, tx.big ? 15 : 12, tx.c); }
     g.globalAlpha = 1;
@@ -611,7 +612,7 @@
       // fades
       for (var k in fx.flash) { fx.flash[k] -= 0.12; if (fx.flash[k] <= 0) delete fx.flash[k]; }
       for (var id in fx.disp) { var o = fx.disp[id]; if (o.ty != null) o.y += (o.ty - o.y) * (calm() ? 1 : 0.18); if (o.a < 1) o.a = Math.min(1, o.a + 0.08); }
-      for (var p = fx.parts.length - 1; p >= 0; p--) { var pt = fx.parts[p]; pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.05; pt.life -= 0.03; if (pt.life <= 0) fx.parts.splice(p, 1); }
+      for (var p = fx.parts.length - 1; p >= 0; p--) { var pt = fx.parts[p]; pt.x += pt.vx; pt.y += pt.vy; pt.vy += pt.gravity == null ? .05 : pt.gravity; pt.life -= pt.shape ? .045 : .03; if (pt.life <= 0) fx.parts.splice(p, 1); }
       for (var q = fx.texts.length - 1; q >= 0; q--) { var tx = fx.texts[q]; tx.y -= 0.4; tx.life -= 0.022; if (tx.life <= 0) fx.texts.splice(q, 1); }
       for (var z = fx.zap.length - 1; z >= 0; z--) { fx.zap[z].life -= 0.06; if (fx.zap[z].life <= 0) fx.zap.splice(z, 1); }
       for (var rq = fx.rings.length - 1; rq >= 0; rq--) { var rg = fx.rings[rq]; rg.r += 1.6; rg.life -= 0.05; if (rg.life <= 0) fx.rings.splice(rq, 1); }

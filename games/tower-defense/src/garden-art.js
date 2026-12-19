@@ -114,6 +114,13 @@
       poly(g,[l,top+T*.13,l+T*.08,top,r-T*.05,top+T*.015,r,top+T*.10,r-T*.025,bot,l+T*.06,bot+T*.02],col[2]);
       poly(g,[l,top+T*.10,l+T*.08,top-T*.055,r-T*.05,top-T*.045,r,top+T*.04,r-T*.025,bot-T*.09,l+T*.06,bot-T*.07],col[0]);
       line(g,[l+T*.04,top+T*.10,l+T*.09,top-T*.025,r-T*.07,top-T*.015],col[1],T*.028);
+      // The lip and clipped soil strata sit inside the tile, never over the travel path.
+      line(g,[l+T*.07,bot-T*.025,r-T*.07,bot-T*.035], '#172c2b94',T*.025);
+      line(g,[l+T*.09,top+T*.025,r-T*.09,top+T*.035], '#d8e1b853',T*.018);
+      for(var seam=0;seam<3;seam++) {
+        var sx=l+T*(.16+seam*.24);
+        line(g,[sx,bot-T*.07,sx+T*.035,bot-T*.015],col[1],T*.012);
+      }
       for(var n=0;n<5;n++) {
         var px=l+T*(.12+paint()*.68),py=top+T*(.07+paint()*.55);
         oval(g,px,py,T*(.055+paint()*.075),T*.026,n%2?'#c3cda514':'#102f2526',paint()-.5);

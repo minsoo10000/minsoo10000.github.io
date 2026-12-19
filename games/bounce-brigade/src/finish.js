@@ -96,5 +96,22 @@
     g.fillStyle = 'rgba(255,255,255,0.68)'; A.circ(g, x - r * 0.28, y - r * 0.32, Math.max(0.7, r * 0.22)); g.fill();
     g.restore();
   };
-  root.BBFinish = { surface: surface, tile: tile, launcher: launcher };
+  // Shapes carry material identity even on a low-saturation phone display.
+  function material(type) {
+    if (type === 'crate') return { shape: 'splinter', color: '#e2ba76', gravity: .065 };
+    if (type === 'golem' || type === 'beetle' || type === 'boss') return { shape: 'shard', color: '#c6d3df', gravity: .085 };
+    if (type === 'bomb' || type === 'imp') return { shape: 'ember', color: '#ffbd75', gravity: -.012 };
+    return { shape: 'drop', color: '#b5e8c7', gravity: .035 };
+  }
+  function fragment(g, p) {
+    var r = p.sz || 3;
+    g.save(); g.translate(p.x, p.y); g.rotate((1 - p.life) * (p.spin || 0));
+    g.fillStyle = p.c;
+    if (p.shape === 'splinter') g.fillRect(-r * .22, -r * .7, r * .44, r * 1.4);
+    else if (p.shape === 'shard') { g.beginPath(); g.moveTo(-r*.6,r*.3); g.lineTo(-r*.3,-r*.65); g.lineTo(r*.7,-r*.15); g.lineTo(r*.3,r*.55); g.closePath(); g.fill(); }
+    else if (p.shape === 'ember') { A.circ(g, 0, 0, r * .45); g.fill(); g.fillStyle = '#fff2c5'; A.circ(g, -r*.1, -r*.15, r*.18); g.fill(); }
+    else { g.beginPath(); g.ellipse(0, 0, r * .55, r * .38, 0, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  }
+  root.BBFinish = { surface: surface, tile: tile, launcher: launcher, material: material, fragment: fragment };
 })(typeof window !== 'undefined' ? window : this);

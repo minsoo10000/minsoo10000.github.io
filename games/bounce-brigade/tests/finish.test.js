@@ -44,3 +44,15 @@ assert(ui.includes('fx.returned = calm() ? 0 : 1'));
 assert(ui.includes("if (!st.over && st.phase === 'aim') A.returned()"));
 assert(ui.includes('var k = aimK; aimK = -1; if (k >= 0) fire(k)'),'release still forwards unchanged aim code');
 console.log('presentation contracts PASS');
+
+const shapes = ['crate','golem','bomb','slime'].map(t=>world.BBFinish.material(t).shape);
+assert.equal(new Set(shapes).size,4,'material cues differ by silhouette, not just colour');
+for (const type of ['crate','golem','beetle','boss','bomb','imp','slime','unknown']) {
+  const m=world.BBFinish.material(type); assert(Number.isFinite(m.gravity));
+  for(const life of [0,.5,1]) world.BBFinish.fragment(ctx,{x:10,y:20,sz:3,life,c:m.color,shape:m.shape,spin:3});
+}
+assert.equal(stack.length,0,'material effects restore canvas state');
+assert.equal(JSON.stringify(props),start,'material paint state contained');
+assert(ui.includes('if (calm()) return;'),'reduced motion suppresses transient fragments');
+assert(ui.includes('pt.life -= pt.shape ? .045 : .03'),'material fragments are shorter, not lingering');
+console.log('material silhouette and bounded lifetime PASS');

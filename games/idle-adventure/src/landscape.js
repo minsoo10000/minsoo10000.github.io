@@ -178,6 +178,14 @@
     var road=g.createLinearGradient(0,156,0,197);road.addColorStop(0,'rgba(255,230,181,.22)');road.addColorStop(1,'rgba(255,223,167,.03)');
     g.fillStyle=road;g.beginPath();g.moveTo(0,167);g.bezierCurveTo(103,151,239,162,360,164);g.lineTo(360,183);
     g.bezierCurveTo(239,186,127,177,0,192);g.closePath();g.fill();
+    // Quiet foreground ledges frame the road; the center remains clear for combat and HUD.
+    for (var ledge = 0; ledge < 9; ledge++) {
+      var lx = ledge < 4 ? ledge * 12 - 9 : 309 + (ledge - 4) * 13;
+      var ly = 201 + (ledge % 3) * 3;
+      oval(g,lx+3,ly+2,9,2.4,'rgba(6,10,23,.29)');
+      path(g,[lx-7,ly,lx-4,ly-4,lx+4,ly-5,lx+9,ly-1,lx+5,ly+2,lx-5,ly+2],p[6]);
+      line(g,[lx-4,ly-3,lx+3,ly-4,lx+7,ly-1],'rgba(255,229,188,.22)',.7);
+    }
     verge(g,reg,p,r);
     var shade=g.createLinearGradient(0,183,0,210);shade.addColorStop(0,'rgba(17,21,45,0)');shade.addColorStop(1,'rgba(17,21,45,.31)');
     g.fillStyle=shade;g.fillRect(0,183,360,27);

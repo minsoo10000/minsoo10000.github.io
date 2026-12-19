@@ -155,6 +155,32 @@
   }
   function ell(g, x, y, rx, ry) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }
 
+  // Geometric outcome seals: silhouette, not colour alone, communicates an actual event.
+  // Coordinates stay local; there is no camera kick, hitbox change or extra simulation clock.
+  function combatSeal(g, kind, x, y, size, opacity) {
+    g.save(); g.translate(x, y); g.globalAlpha = Math.max(0, Math.min(1, opacity));
+    g.strokeStyle = kind === 'block' ? '#bfe9ff' : kind === 'perfect' ? '#ffe6a1' : '#c8f0ca';
+    g.fillStyle = '#101c24'; g.lineWidth = 2; g.lineJoin = 'round';
+    g.beginPath();
+    if (kind === 'block') {
+      g.moveTo(0,-size); g.lineTo(size*.78,-size*.53); g.lineTo(size*.58,size*.43);
+      g.lineTo(0,size); g.lineTo(-size*.58,size*.43); g.lineTo(-size*.78,-size*.53);
+    } else if (kind === 'perfect') {
+      for (var i=0;i<8;i++) { var a=-Math.PI/2+i*Math.PI/4,r=i%2?size*.32:size;
+        if (!i) g.moveTo(Math.cos(a)*r,Math.sin(a)*r); else g.lineTo(Math.cos(a)*r,Math.sin(a)*r); }
+    } else {
+      g.moveTo(-size,-size*.5);g.lineTo(-size*.35,0);g.lineTo(-size,size*.5);
+      g.lineTo(-size*.56,size*.82);g.lineTo(size*.35,0);g.lineTo(-size*.56,-size*.82);
+    }
+    g.closePath();g.fill();g.stroke();g.restore();
+  }
+  function outcomeSeal(kind,x,y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    // Large battles cannot accumulate an unbounded queue of decorative successes.
+    var count=0; for(var i=fx.length-1;i>=0;i--) if(fx[i].k==='seal' && ++count>=20) fx.splice(i,1);
+    fx.push({k:'seal',kind:kind,x:x,y:y-12,t:0,T:calmMode?14:22});
+  }
+
   // ------------------------------------------------------------ events from the simulation
   function take(st, opts) {
     var e, i;
@@ -185,12 +211,13 @@
         case 'lvl': if (fireTier(e.lv) > fireTier(e.lv - 1)) { tierC = tierCol(fireTier(e.lv), st.heroId)[1]; if (!calmMode) tierT = 40; } break;
         case 'revive': reviveT = 60; fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: 150, t: 0, T: 24, c: '#ffe08a', w: 8 }); break;
         case 'chill': chillT = 120; break;
-        case 'block': puff(e.x, e.y, '#ffe9b0', 3, 30); break;
+        case 'block': outcomeSeal('block', e.x, e.y); puff(e.x, e.y, '#ffe9b0', 3, 30); break;
         case 'spawn': if (e.boss || e.elite) fx.push({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: e.boss ? 46 : 30, t: 0, T: 20, c: e.boss ? '#ff9a9a' : '#ffd86b', w: 3 }); break;
         case 'chest': fx.push({ k: 'chest', x: e.x, y: e.y, t: 0, T: 50 }); break;
         case 'lvl': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 40, t: 0, T: 18, c: '#9fd8ff', w: 3 }); break;
         case 'evolve': evoM = { id: e.id, at: 0, c: EVO_COL[e.id] || '#fff1a0' }; fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 160, t: 0, T: 36, c: '#fff1a0', w: 8 }); fx.push({ k: 'ring', x: hx, y: hy, r0: 4, r1: 110, t: 0, T: 28, c: '#ffb46b', w: 5 }); puff(hx, hy, '#fff1c2', 40, 140); break;
-        case 'guard': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: 44, t: 0, T: 18, c: '#ffe08a', w: 5 }); fx.push({ k: 'txt', x: e.x, y: e.y - 20, s: root.EKL ? root.EKL.t('fx.block') : '막았다!', t: 0, T: 40 }); puff(e.x, e.y, '#fff1c2', 12, 60); break;
+        case 'perfect': outcomeSeal('perfect', FX, FY); break;
+        case 'guard': outcomeSeal('interrupt', e.x, e.y); fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: 44, t: 0, T: 18, c: '#ffe08a', w: 5 }); fx.push({ k: 'txt', x: e.x, y: e.y - 20, s: root.EKL ? root.EKL.t('fx.block') : '막았다!', t: 0, T: 40 }); puff(e.x, e.y, '#fff1c2', 12, 60); break;
         case 'log': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: 60, t: 0, T: 22, c: '#ffcf7a', w: 4, fill: true }); puff(e.x, e.y - 8, '#ffd27a', 18, 70); break;
         case 'iceBurst': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 6, r1: e.r, t: 0, T: 14, c: '#cfeeff', w: 5, fill: true }); puff(e.x, e.y, '#e8f8ff', 10, 50); break;
         case 'heal': if (e.x != null) { fx.push({ k: 'ring', x: e.x, y: e.y, r0: 6, r1: 26, t: 0, T: 16, c: '#8fe39a', w: 3 }); puff(e.x, e.y - 6, '#a8f0b0', 6, 30); } break;
@@ -290,7 +317,9 @@
       var f = fx[i]; f.t += dtf;
       if (f.t >= f.T) { fx.splice(i, 1); continue; }
       var q = f.t / f.T;
-      if (f.k === 'ring') {
+      if (f.k === 'seal') {
+        combatSeal(ctx,f.kind,f.x,f.y,calmMode?11:10+2*easeOut(q),1-q);
+      } else if (f.k === 'ring') {
         var rr = f.r0 + (f.r1 - f.r0) * easeOut(q);
         if (f.fill) { ctx.fillStyle = f.c; ctx.globalAlpha = 0.18 * (1 - q); circ(f.x, f.y, rr); ctx.fill(); }
         ctx.strokeStyle = f.c; ctx.globalAlpha = 0.85 * (1 - q); ctx.lineWidth = f.w * (1 - q * 0.6); circ(f.x, f.y, rr); ctx.stroke(); ctx.globalAlpha = 1;
@@ -448,6 +477,9 @@
         ctx.fillStyle = 'rgba(' + col + ',' + (0.1 + 0.1 * q) + ')'; ctx.fillRect(0, -w.r, L, w.r * 2);
         ctx.fillStyle = 'rgba(' + col + ',' + (0.22 + 0.15 * q) + ')'; ctx.fillRect(0, -w.r, L * q, w.r * 2);
         ctx.strokeStyle = 'rgba(' + col + ',' + (0.5 + 0.3 * q) + ')'; ctx.lineWidth = 1.5; ctx.strokeRect(0, -w.r, L, w.r * 2);
+        ctx.strokeStyle = 'rgba(' + col + ',.88)'; ctx.lineWidth = 1.5;
+        var tip=Math.min(L,Math.max(6,L*q)), wing=Math.min(5,w.r*.7,tip);
+        ctx.beginPath();ctx.moveTo(tip-wing,-wing);ctx.lineTo(tip,0);ctx.lineTo(tip-wing,wing);ctx.stroke();
         ctx.restore();
       }
     });

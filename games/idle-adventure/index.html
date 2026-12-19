@@ -3359,6 +3359,14 @@ body.calm .bub.call { animation: none; }
     var road=g.createLinearGradient(0,156,0,197);road.addColorStop(0,'rgba(255,230,181,.22)');road.addColorStop(1,'rgba(255,223,167,.03)');
     g.fillStyle=road;g.beginPath();g.moveTo(0,167);g.bezierCurveTo(103,151,239,162,360,164);g.lineTo(360,183);
     g.bezierCurveTo(239,186,127,177,0,192);g.closePath();g.fill();
+    // Quiet foreground ledges frame the road; the center remains clear for combat and HUD.
+    for (var ledge = 0; ledge < 9; ledge++) {
+      var lx = ledge < 4 ? ledge * 12 - 9 : 309 + (ledge - 4) * 13;
+      var ly = 201 + (ledge % 3) * 3;
+      oval(g,lx+3,ly+2,9,2.4,'rgba(6,10,23,.29)');
+      path(g,[lx-7,ly,lx-4,ly-4,lx+4,ly-5,lx+9,ly-1,lx+5,ly+2,lx-5,ly+2],p[6]);
+      line(g,[lx-4,ly-3,lx+3,ly-4,lx+7,ly-1],'rgba(255,229,188,.22)',.7);
+    }
     verge(g,reg,p,r);
     var shade=g.createLinearGradient(0,183,0,210);shade.addColorStop(0,'rgba(17,21,45,0)');shade.addColorStop(1,'rgba(17,21,45,.31)');
     g.fillStyle=shade;g.fillRect(0,183,360,27);
@@ -3440,7 +3448,10 @@ body.calm .bub.call { animation: none; }
     var aw = h.aw | 0;
     if (aw > 0) { var ap = reduce ? 0.5 : 0.5 + 0.3 * Math.sin(clock * 3 + x * 0.05); g.fillStyle = 'rgba(255,214,110,' + Math.min(0.5, 0.12 + aw * 0.04) * ap * 2 + ')'; g.beginPath(); g.ellipse(0, 1, 15 + Math.min(8, aw), 4.5, 0, 0, Math.PI * 2); g.fill(); }
     if (h.gift && h.gift.t >= 3 && !reduce) { var tc = TIERC[Math.min(6, h.gift.t)]; for (var mi = 0; mi < 3; mi++) { var ma = clock * 1.6 + mi * 2.1; g.globalAlpha = a * (0.5 + 0.4 * Math.sin(ma * 2)); star(g, Math.cos(ma) * 13, -20 + Math.sin(ma) * 9, 1.6, tc); } g.globalAlpha = a; }
-    g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 12, 3.5, 0, 0, Math.PI * 2); g.fill();
+    // A soft cast shadow plus a tight contact patch anchors the paper figure to the trail.
+    g.fillStyle = 'rgba(7,10,22,.15)'; g.beginPath(); g.ellipse(4, 2.5, 15, 3.5, .12, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(5,8,15,.36)'; g.beginPath(); g.ellipse(0, 1, 9, 2.1, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255,210,146,.25)'; g.lineWidth = .7; g.beginPath(); g.ellipse(-1, 1, 10, 2.5, 0, Math.PI, Math.PI * 2); g.stroke();
     // legs (a little run cycle while moving), body
     g.fillStyle = shade(cloth, -0.35);
     if (walk != null) { var l1 = Math.sin(walk) * 3.5, l2 = -l1; g.fillRect(-6 + l1, -9 + Math.max(0, -l1) * 0.5, 4, 9 - Math.max(0, -l1) * 0.5); g.fillRect(2 + l2, -9 + Math.max(0, -l2) * 0.5, 4, 9 - Math.max(0, -l2) * 0.5); }

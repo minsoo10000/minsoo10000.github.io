@@ -262,6 +262,9 @@ test('2.5: big reward card with ×2 once a day, the growing camp, the collection
   if (process.env.DUMP_CAMP) { const keep = JSON.stringify([dd.days, dd.camp, dd.returns]); dd.days = 11; dd.camp = Object.assign({}, dd.camp, { fire: 4, lantern: 5, cart: 7, purse: 6, seat: 1, tutor: 1 }); dd.returns = 3; U.openSheet('camp'); flush();
     fs.writeFileSync(process.env.DUMP_CAMP, serialize($('sheetBody').querySelector('.campSvg')).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); const k = JSON.parse(keep); dd.days = k[0]; dd.camp = k[1]; dd.returns = k[2]; }
   closeAllNow();
+  // This subcase is a standalone training event, not the random wave left by earlier away rewards.
+  // Preserve real golden-before-shiny ordering separately below; do not let that unrelated queue choose this assertion.
+  U.G().ev.length = 0; U._cheerReset();
   // a friend starts to sparkle mid-trip: a cheer card, then it is marked as told
   dd.shiny = { bori: 1 }; U.G().ev.push({ k: 'trained' }); U._drain(); ok(U._cheer() === 'shiny' && dd.shiny.bori === 2, 'sparkle cheer');
   while (U._cheer()) U._cheerTick(99);
@@ -269,6 +272,14 @@ test('2.5: big reward card with ×2 once a day, the growing camp, the collection
   ok(/✦ 1/.test($('sheetBody').querySelector('.collect').textContent), 'sparkle count');
   closeAllNow(); U.openSheet('party'); flush(); ok($('sheetBody').querySelector('.collect') && $('sheetBody').querySelector('.pwShiny'), 'party shows the collection and the sparkling portrait');
   closeAllNow();
+});
+test('pending golden wave keeps its cheer before a new sparkling companion', () => {
+  closeAllNow(); const dd=d(); dd.cheers=true; U._cheerReset();
+  dd.shiny={bori:1}; U.G().ev=[{k:'wave',wave:0,boss:false,golden:1},{k:'trained'}]; U._drain();
+  ok(U._cheer()==='golden' && U._cheerQ()===1, 'golden success stays first and shiny is queued');
+  ok(dd.shiny.bori===2, 'queued shiny is marked told exactly once');
+  U._cheerTick(99); ok(U._cheer()==='shiny', 'shiny feedback follows instead of being lost');
+  while(U._cheer())U._cheerTick(99); U._cheerReset(); closeAllNow();
 });
 test('a new companion panel keeps its sheet look and a ✕ (it used to lose them)', () => {
   closeAllNow(); const id = Object.keys(d().heroes)[1]; U._showJoin(id);
