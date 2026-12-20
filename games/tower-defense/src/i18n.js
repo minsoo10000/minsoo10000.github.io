@@ -56,9 +56,9 @@
       'app.title': '등불 정원', 'app.sub': 'Lantern Garden',
       'app.desc': '등불을 뽑고, 합치고, 끝없이 키워서 밤의 정원을 지키는 랜덤 디펜스',
       'lang.toggle': 'EN', 'lang.name': '한국어', 'lang.switched': '한국어로 바꿨어요',
-      'title.tag': '등불을 뽑고 합쳐서 정원을 지켜요',
+      'title.tag': '등불을 합쳐 정원을 지켜요',
       'title.start': '모험 시작', 'title.continue': '이어서 모험', 'title.firstTime': '한 번 눌러 바로 시작',
-      'title.best': '최고 {s}', 'title.bestNone': '첫 모험을 떠나 볼까요?', 'title.shards': '빛 조각 {n}', 'sea.left': '{n}일 남음', 'sea.lastDay': '오늘까지', 'sea.best': '이번 계절 최고 {s}', 'sea.start': '{name}: {gift}',
+      'title.best': '최고 {s}', 'title.bestNone': '첫 모험을 떠나 볼까요?', 'title.shards': '빛 조각 {n}', 'sea.left': '{n}일 남음', 'sea.lastDay': '오늘까지', 'sea.best': '이번 계절 최고 {s}', 'sea.start': '{name}: {gift}', 'sea.runName': '저장된 계절 효과', 'sea.runGold': '전투 금화 +{n}%', 'sea.runHearts': '시작 목숨 +{n}%', 'sea.runSpeed': '공격 속도 +{n}%', 'sea.runLuck': '행운 +{n}레벨', 'sea.runShards': '모험 빛 조각 +{n}%',
       'title.daily': '오늘의 지도', 'title.weekly': '이번 주', 'title.shop': '강화', 'title.guide': '도감', 'title.map': '지도', 'title.settings': '설정',
       'title.locked': '1-1을 지키면 열려요', 'title.hub': '← 게임 목록',
       'title.runAt': '{s} 단계부터',
@@ -110,13 +110,13 @@
       'wave.friend': '친구 기록을 넘는 웨이브!', 'wave.daily': '오늘의 도전', 'wave.weekly': '이번 주 규칙', 'wave.endless': '끝없는 밤',
       'combo.found': '새 짝꿍 발견!', 'combo.any': '짝꿍!', 'streak': '{n}연속!', 'praise.near': '아슬아슬!', 'praise.spot': '명당!', 'praise.spotTag': '명당', 'game.multi': '×{n}', 'early': '일찍 불러서 +{n} 골드',
       'end.stageWin': '{s} 지켰어요!', 'end.next': '다음 단계 {s}', 'end.carry': '등불·골드·강화가 그대로 이어져요', 'end.nextLives': '다음 단계는 등불 심장 {n}개로 시작해요',
-      'end.runOver': '모험 끝', 'end.reached': '{s}까지 갔어요', 'end.shards': '빛 조각 +{n}', 'end.shardWaves': '(웨이브 {n}개 버틴 몫 포함)', 'end.newBest': '새 최고 기록!',
+      'end.runOver': '모험 끝', 'end.reached': '{s}까지 갔어요', 'end.shards': '빛 조각 +{n}', 'end.shardWaves': '(웨이브 {n} 도달 보상 포함)', 'end.newBest': '새 최고 기록!',
       'end.again': '다시 모험', 'end.toShop': '영구 강화하러 가기', 'end.toTitle': '처음 화면', 'end.share': '기록 공유하기', 'end.retry': '다시 하기',
       'end.chapter': '챕터 {c} 모두 지킴!', 'end.treasure': '보물 하나를 골라요',
       'tr.gold': '골드 +{n}', 'tr.heal': '등불 심장 모두 회복', 'tr.lantern': '★2 등불 2개',
       'end.dailyOver': '오늘의 도전 끝', 'end.weeklyOver': '이번 주 규칙 끝', 'end.waves': '웨이브 {n}까지 버텼어요', 'end.dayBest': '이날 최고 기록!', 'end.weekBest': '이번 주 최고 기록!', 'end.bestWas': '최고: 웨이브 {n}',
       'end.beatFriend': '친구를 이겼어요!', 'end.missFriend': '친구 기록에 못 미쳤어요',
-      'end.lostAt': '웨이브 {n}에서 등불 {k}개를 잃었어요', 'end.bossLeft': '{name} 체력이 {p}%만 남아 있었어요. 아까워요!', 'end.leftWaves': '끝까지 {n}웨이브만 남았었어요',
+      'end.lostAt': '웨이브 {n} · 적 통과로 빛 −{k}', 'end.bossLeft': '{name} 체력이 {p}%만 남아 있었어요. 아까워요!', 'end.leftWaves': '끝까지 {n}웨이브만 남았었어요',
       'end.tip.air': '하늘로 오는 그늘나방이 많이 샜어요. 강화로 하늘 공격을 키워 보세요.',
       'end.tip.ground': '길이 꺾이는 곳에 등불을 모으면 같은 적을 더 오래 때려요.',
       'end.tip.armor': '껍질이의 갑옷에 막혔어요. 햇살 렌즈 계열이 갑옷을 무시해요.',
@@ -138,11 +138,11 @@
       'resume': '이어서 지켜요 · 웨이브 {n}',
       'tip.0': '<b>소환</b>을 눌러 등불을 뽑아 보세요. 빈 칸에 바로 놓여요. 정원이 가득 차면 아래 손에 보관해요.',
       'tip.1': '손의 등불을 누른 뒤 <b>반짝이는 빈 칸</b>을 눌러 놓아요.',
-      'tip.2': '같은 등불끼리 겹치면 <b>별이 올라가요</b>. 등불을 <b>빠르게 두 번</b> 누르면 짝과 바로 합쳐져요. 준비되면 <b>웨이브 시작</b>!',
+      'tip.2': '<b>웨이브 시작</b>을 눌러요. 다음 등불은 길이 꺾이는 안쪽에 놓으면 더 오래 공격해요.',
       'tip.3': '잘 막았어요! <b>강화</b>를 누르면 한 종류의 등불이 모두 함께 세져요. 강화에는 끝이 없어요.',
       'tip.ok': '알겠어요', 'tip.skip': '건너뛰기',
       'tip.m1': '좋아요! <b>소환</b>을 한 번 더 눌러요. 이번엔 <b>똑같은 등불</b>이 나와요.',
-      'tip.m2': '똑같은 등불이에요! 아래 <b>합치기</b>를 누르면 둘이 합쳐져요.',
+      'tip.m2': '똑같은 등불이에요! <b>합치기</b>를 누르면 둘이 합쳐져요.',
       'tip.mergeYay': '첫 합치기! 별이 올라갔어요',
       'game.shiny': '반짝이 등불!', 'game.shinyNew': '반짝이 도감 {a}/{b}', 'game.shinyTag': '반짝이',
       'guide.book': '도감 {a} / {b}', 'guide.bookParts': '조합 {r}/{rb} · 전설 {l}/{lb} · 반짝이 {s}/{sb}',
@@ -197,7 +197,7 @@
       'lang.toggle': '한', 'lang.name': 'English', 'lang.switched': 'Switched to English',
       'title.tag': 'Summon, merge and grow lanterns to guard the garden',
       'title.start': 'Start Adventure', 'title.continue': 'Continue', 'title.firstTime': 'One tap and you\'re in',
-      'title.best': 'Best {s}', 'title.bestNone': 'Ready for your first adventure?', 'title.shards': '{n} light shards', 'sea.left': '{n} days left', 'sea.lastDay': 'last day', 'sea.best': 'best this season {s}', 'sea.start': '{name}: {gift}',
+      'title.best': 'Best {s}', 'title.bestNone': 'Ready for your first adventure?', 'title.shards': '{n} light shards', 'sea.left': '{n} days left', 'sea.lastDay': 'last day', 'sea.best': 'best this season {s}', 'sea.start': '{name}: {gift}', 'sea.runName': 'Saved season effect', 'sea.runGold': 'Combat gold +{n}%', 'sea.runHearts': 'Starting heart lights +{n}%', 'sea.runSpeed': 'Attack rate +{n}%', 'sea.runLuck': 'Luck +{n} levels', 'sea.runShards': 'Adventure light shards +{n}%',
       'title.daily': 'Daily', 'title.weekly': 'Weekly', 'title.shop': 'Upgrades', 'title.guide': 'Codex', 'title.map': 'Map', 'title.settings': 'Settings',
       'title.locked': 'Opens after stage 1-1', 'title.hub': '← All games',
       'title.runAt': 'from stage {s}',
@@ -249,7 +249,7 @@
       'wave.friend': 'This wave beats your friend!', 'wave.daily': 'Daily Challenge', 'wave.weekly': 'Weekly Rule', 'wave.endless': 'Endless Night',
       'combo.found': 'New buddy pair!', 'combo.any': 'Buddies!', 'streak': '{n} in a row!', 'praise.near': 'Close call!', 'praise.spot': 'Best spot!', 'praise.spotTag': 'Best spot', 'game.multi': '×{n}', 'early': 'Called early: +{n} gold',
       'end.stageWin': 'Stage {s} saved!', 'end.next': 'Next stage {s}', 'end.carry': 'Your lanterns, gold and upgrades come along', 'end.nextLives': 'The next stage starts with {n} heart lights',
-      'end.runOver': 'Adventure over', 'end.reached': 'You reached {s}', 'end.shards': '+{n} light shards', 'end.shardWaves': '(includes {n} for the waves you held)', 'end.newBest': 'New best!',
+      'end.runOver': 'Adventure over', 'end.reached': 'You reached {s}', 'end.shards': '+{n} light shards', 'end.shardWaves': '(includes {n} for the wave reached)', 'end.newBest': 'New best!',
       'end.again': 'New Adventure', 'end.toShop': 'Spend shards', 'end.toTitle': 'Home', 'end.share': 'Share result', 'end.retry': 'Play again',
       'end.chapter': 'Chapter {c} complete!', 'end.treasure': 'Pick a treasure',
       'tr.gold': '+{n} gold', 'tr.heal': 'Refill all heart lights', 'tr.lantern': 'Two ★2 lanterns',
@@ -277,7 +277,7 @@
       'resume': 'Back in action · wave {n}',
       'tip.0': 'Tap <b>Summon</b> to get a lantern. It appears on a free tile. A full garden keeps it in your hand below.',
       'tip.1': 'Tap a lantern in your hand, then a <b>glowing empty tile</b> to set it down.',
-      'tip.2': 'Two identical lanterns together <b>add a star</b>. <b>Double-tap</b> a lantern to merge it with its twin. Ready? Tap <b>Start Wave</b>!',
+      'tip.2': 'Press <b>Start Wave</b>. Place the next lantern inside a bend to keep enemies in range longer.',
       'tip.3': 'Well held! <b>Upgrade</b> powers up every lantern of one kind at once, and it never caps out.',
       'tip.ok': 'Got it', 'tip.skip': 'Skip',
       'tip.m1': 'Nice! Tap <b>Summon</b> once more. This one will be <b>the same lantern</b>.',
@@ -465,6 +465,12 @@
       var md = doc.querySelector('meta[name="description"]'); if (md) md.setAttribute('content', I.t('app.desc'));
     }
   };
+  S.ko["audit.saved"]="저장된 정원 · 남은 적 {n} · 금화 {g}"; S.en["audit.saved"]="Saved garden \u00b7 foes left {n} \u00b7 gold {g}";
+  S.ko["audit.carryResume"]="이전 정원의 등불과 금화로 계속해요."; S.en["audit.carryResume"]="Continue with the lanterns and gold you carried.";
+  S.ko["audit.fresh"]="새 모험을 준비해요."; S.en["audit.fresh"]="Prepare a new adventure.";
+  S.ko["audit.outcome"]="도달 {n} / 방어 완료 {d}"; S.en["audit.outcome"]="Reached {n} / defended {d}";
+  S.ko["audit.carryTitle"]="다음 정원으로 함께 가요"; S.en["audit.carryTitle"]="Carried to the next garden";
+  S.ko["audit.carrySummary"]="보존 · 금화 {g} · 계열 강화 유지 / 새 정원 목숨 {l}"; S.en["audit.carrySummary"]="Kept \u00b7 gold {g} \u00b7 kind upgrades kept / next lives {l}";
   if (typeof module !== 'undefined' && module.exports) module.exports = I;
   else root.LGI = I;
 })(typeof window !== 'undefined' ? window : this);

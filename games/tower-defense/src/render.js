@@ -660,7 +660,11 @@
           if (!t) return;
           var pulse = 0.55 + 0.35 * Math.sin(time * 5 + pi);
           ctx.strokeStyle = hexA(p.col, pulse); ctx.lineWidth = Math.max(2, T * 0.07);
-          ctx.beginPath(); ctx.arc(t.cx * T, (t.cy - 0.05) * T, T * 0.47, 0, Math.PI * 2); ctx.stroke();
+          ctx.save(); ctx.setLineDash([T*.10,T*.06]); ctx.strokeRect((t.cx-.40)*T,(t.cy-.37)*T,T*.80,T*.82); ctx.restore();
+          var mx=(t.cx+.30)*T,my=(t.cy+.30)*T;
+          ctx.fillStyle='#162b32'; ctx.fillRect(mx-T*.13,my-T*.13,T*.26,T*.26);
+          ctx.strokeStyle='#fff2bd';ctx.lineWidth=T*.025;ctx.strokeRect(mx-T*.13,my-T*.13,T*.26,T*.26);
+          ctx.font='bold '+Math.max(8,T*.18)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff2bd';ctx.fillText(p.badge || String(pi+1),mx,my);
           var by = (t.cy - 0.78 - 0.08 * Math.abs(Math.sin(time * 4 + pi))) * T;
           ctx.fillStyle = hexA(p.col, 0.95);
           ctx.beginPath(); ctx.moveTo(t.cx * T - T * 0.13, by - T * 0.1); ctx.lineTo(t.cx * T + T * 0.13, by - T * 0.1); ctx.lineTo(t.cx * T, by + T * 0.06); ctx.closePath(); ctx.fill();

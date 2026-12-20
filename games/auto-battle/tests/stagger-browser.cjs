@@ -7,7 +7,15 @@ const c=await B.newContext({viewport:{width,height},locale:lang==='ko'?'ko-KR':'
 await p.addInitScript(lang=>{localStorage.setItem('gamebox:lang',lang);window.requestAnimationFrame=f=>{window.emberFrame=f;return 1};window.stepVisual=()=>{if(window.emberFrame)window.emberFrame(100);};},lang);
 await p.goto(`http://127.0.0.1:${server.address().port}/`);await p.locator('#btnPlay').click();A.match(await p.evaluate(()=>EKUI.state().key),/\.b2$/);
 await p.evaluate(()=>{Object.assign(EKUI.state(),EK.newRun('F1.s24h0.k.-.b2'));let s=EKUI.state();s.phase='fight';s.wave=1;s.waveT=0;s.spawnQ=[{at:0,t:'guard',boss:true,x:EK.FIREX+80,y:EK.FIREY}];EK.step(s);s.skills={};s.order=[];s.cd={};s.pendPicks=0;s.phase='fight';s.offer=null;s.flareCd=0;s.hp=s.maxHp=100000;s.boss.slamT=20;s.boss.wind=0;s.boss.sc=0;window.stepVisual()});
-A.match(await p.locator('#nextGoal').textContent(),/0.5/);
+A.match(await p.locator('#nextGoal').textContent(),/0[.]5/);
+await p.locator('#btnSpeed').click();
+await p.evaluate(()=>{EKUI.state().logCd=200;window.stepVisual()});
+A.match(await p.locator('#nextGoal').textContent(),/0[.]25/);
+A.match(await p.locator('#nextGoal').textContent(),/1[.]5/);
+A.equal(await p.locator('#logTime').textContent(),'4s');
+await p.locator('#btnSpeed').click();
+await p.evaluate(()=>window.stepVisual());
+A.equal(await p.locator('#logTime').textContent(),'7s');
 await p.evaluate(()=>{for(let i=0;i<5;i++)EK.step(EKUI.state());window.stepVisual()});A.equal(await p.evaluate(()=>EK.flareSituation(EKUI.state()).staggerWindow),true);if(lang==='en')A.match(await p.locator('#nextGoal').textContent(),/NOW/);
 if(width<500)await p.locator('#btnFlare').tap();else await p.locator('#btnFlare').click();A.equal(await p.evaluate(()=>EKUI.state().boss.exposed),90);A.equal(await p.evaluate(()=>EKUI.state().boss.slamT),0);
 await p.evaluate(()=>{for(let i=0;i<30;i++)EK.step(EKUI.state());window.stepVisual()});A.match(await p.locator('#nextGoal').textContent(),/2.0/);A.match(await p.locator('#nextGoal').textContent(),/30%/);

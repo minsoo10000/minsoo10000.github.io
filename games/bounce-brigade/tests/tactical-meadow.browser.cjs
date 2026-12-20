@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const evidence=process.env.TACTICAL_EVIDENCE||fs.mkdtempSync(path.join(require('node:os').tmpdir(),'bounce-tactical-'));
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),html=fs.readFileSync(path.join(__dirname,'../index.html'));
 const server=http.createServer((q,r)=>{if(q.url.split('?')[0]==='/'){r.setHeader('Content-Type','text/html; charset=utf-8');return r.end(html);}r.writeHead(404).end();});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let checks=0;try{for(const engine of ['chromium','webkit']){const b=await pw[engine].launch({headless:true});try{for(const [width,height] of [[320,568],[390,844],[1280,800]])for(const lang of ['ko','en']){
@@ -13,6 +14,6 @@ assert.equal(boss.relays,3);assert.equal(boss.overflow,false);assert.match(boss.
 await p.keyboard.press('Escape');await p.keyboard.down('p');await p.keyboard.down('p');await p.keyboard.up('p');
 // Button entry also remains available without requiring keyboard input.
 if(await p.locator('#pause.on').count())await p.locator('#btnResume').click();
-await p.screenshot({path:path.join(process.env.TACTICAL_EVIDENCE||require('node:os').tmpdir(),'bounce-tactical-'+engine+'-'+width+'-'+lang+'.png')});
+await p.screenshot({path:path.join(evidence,'bounce-tactical-'+engine+'-'+width+'-'+lang+'.png')});
 assert.deepEqual(errors,[]);await c.close();checks++;console.log('PASS tactical user entry',engine,width,lang);
 }}finally{await b.close();}}}finally{server.close();}assert.equal(checks,12);})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

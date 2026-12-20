@@ -82,6 +82,9 @@
     $('pAuto').classList.toggle('autoglow', autoOn()); $('sAuto').classList.toggle('autoglow', autoOn());
     Array.prototype.forEach.call($('sLang').children, function (b) { b.classList.toggle('on', b.dataset.l === I.lang); });
   }
+  ['pSound','pDmg','pShake','pAuto','sSound','sDmg','sShake','sAuto'].forEach(function(id) {
+    var b=$(id); if (!b) return; b.parentElement.addEventListener('click',function(e) { if(!b.contains(e.target)) b.click(); });
+  });
   function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
   function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); }
   function toggleAuto() { prog.autoWave = !autoOn(); saveProg(); setSoundIcons(); G.autoAt = null; G.dirty = true; }
@@ -102,7 +105,7 @@
     if (onScreen('maps')) renderMaps(MV.chap);
     if (onScreen('guide')) renderGuide();
     if (onScreen('shop')) renderShop();
-    if (onScreen('game') && G.st) { lastPreviewKey = ''; G.handKey = ''; G.kupKey = ''; G.dirty = true; hud(); syncTerrainNote(G.st); }
+    if (onScreen('game') && G.st) { lastPreviewKey = ''; G.handKey = ''; G.kupKey = ''; G.dirty = true; syncRunSeason(G.st); hud(); syncTerrainNote(G.st); }
     toast(t('lang.switched'));
   }
 
@@ -153,7 +156,8 @@
       $('runPlace').textContent = stageText(adv.map) + ' · ' + t('native.wave', { n: N(adv.wave), total: N(LG.totalWaves(adv)) });
       $('runParty').textContent = t('native.party', { n: N(adv.towers.length), l: N(adv.lives), g: N(adv.gold) });
     }
-    $('trophyText').textContent = prog.bestStage >= 0 ? t('title.best', { s: stageText(LG.stageAt(prog.bestStage)) }) : t('title.bestNone');
+    $('titleReturnHint').textContent = adv ? t('audit.saved', {n:N(adv.enemies.length+adv.queue.length),g:N(adv.gold)}) : prog.run ? t('audit.carryResume') : prog.bestStage >= 0 ? t('audit.fresh') : t('title.firstTime');
+    $('trophyText').textContent = prog.bestStage >= 0 ? t('title.best', { s: stageText(LG.stageAt(prog.bestStage)) }) : at != null ? t('title.runAt', { s: stageText(at) }) : t('title.bestNone');
     $('trophy').classList.toggle('none', prog.bestStage < 0);
     $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
     $('shopInfo').textContent = N(prog.shards);
@@ -301,7 +305,7 @@
       season: sea ? { id: sea.id, key: sea.seasonKey, stat: sea.modifier.stat, mult: sea.modifier.mult } : undefined });
     st.adv = 1;
     startGame(st);
-    if (st.sea && !(chain && chain.n)) toastLater(t('sea.start', { name: seaName(sea), gift: seaGift(sea) }));
+    // The season benefit belongs in the resource rail, never over a path.
   }
   // ------------------------------------------------------------ seasons from the game box calendar (optional file)
   function seasonNow() {
@@ -312,6 +316,31 @@
   }
   function seaName(s) { return I.lang === 'en' ? s.nameEn : s.nameKo; }
   function seaGift(s) { return (I.lang === 'en' ? s.modifier.en : s.modifier.ko) || ''; }
+  // The title advertises today's event. The run rail names only the modifier this save actually applies.
+  // Read historical names from definitions, never infer a festival from the shared base-season key.
+  function savedSeasonName(id) {
+    var calendar = root.GameSeason;
+    var defs = calendar && [calendar.SEASONS, calendar.FESTIVALS];
+    for (var i = 0; defs && i < defs.length; i++) {
+      var list = defs[i];
+      if (!Array.isArray(list)) continue;
+      for (var j = 0; j < list.length; j++) if (list[j] && list[j].id === id) {
+        return seaName(list[j]) || t('sea.runName');
+      }
+    }
+    return t('sea.runName');
+  }
+  var RUN_SEASON_LABELS = { gold:'sea.runGold', hp:'sea.runHearts', speed:'sea.runSpeed', luck:'sea.runLuck', xp:'sea.runShards', drops:'sea.runShards' };
+  function syncRunSeason(st) {
+    var rail = $('seasonResource'), sea = LG.cleanSeason(st.sea), gift = '';
+    var key = sea && Object.prototype.hasOwnProperty.call(RUN_SEASON_LABELS, sea.stat) && RUN_SEASON_LABELS[sea.stat];
+    if (key && sea.mult > 1) {
+      var bonus = sea.stat === 'luck' ? Math.round((sea.mult - 1) * 10) : Math.round((sea.mult - 1) * 100);
+      if (bonus > 0) gift = t(key, { n: N(bonus) });
+    }
+    rail.textContent = gift ? t('sea.start', { name:savedSeasonName(sea.id), gift:gift }) : '';
+    rail.hidden = st.wave !== 0 || !gift;
+  }
   function noteSeason(st) {
     if (!st.sea || !st.sea.key || st.daily || st.week) return;
     var i = LG.stageIndex(st.map); if (!(i >= 0)) return;
@@ -542,10 +571,11 @@
     show('game');
     resize();
     var first = st.adv && LG.stageIndex(st.map) === 0 && !st.chain && st.wave === 0 && st.towers.length === 0 && !prog.tutorial;
-    G.tut = first ? 0 : -1;
+    G.tut = first ? 0 : -1; G.tm = 0;
     showTip();
     $('hStage').textContent = st.adv ? stageText(st.map) : st.week ? t('title.weekly') : t('title.daily');
     syncTerrainNote(st);
+    syncRunSeason(st);
     $('wpStage').textContent = $('hStage').textContent; // narrow phones show the stage here instead of the top bar
     if (st.wave > 0) toast(t('resume', { n: st.wave }));
     saveRun();
@@ -627,8 +657,9 @@
     if (G.tm === 2 && G.hand >= 0 && st.towers[0]) hint = { x: st.towers[0].x, y: st.towers[0].y };
     var ready = [];
     readyCombos(st).forEach(function (c) {
+      if(c.a.t !== c.b.t || c.a.g !== c.b.g) return;
       var fa = c.a.f != null ? c.a.f : c.b.f != null ? c.b.f : null, fb = c.a.f != null && c.b.f != null ? c.b.f : null;
-      if (fa != null) ready.push({ a: fa, b: fb, col: LGR.lanternColor(c.res.t) });
+      if (fa != null) ready.push({ a: fa, b: fb, col: LGR.lanternColor(c.res.t), badge:String.fromCharCode(65+Math.max(0,LG.TOWER_ORDER.indexOf(c.a.t)))+(c.a.g<10?c.a.g:'+') });
     });
     return { cursor: G.cursor, sel: s, targets: targets, spark: spark, hint: G.drag ? null : hint, drag: G.drag, free: G.hand >= 0, ready: ready };
   }
@@ -681,7 +712,12 @@
       } else if (e.k === 'merge') {
         sfx('merge', e.g); G.dirty = true;
         if (e.shiny) noteShiny(e.type);
-        if (G.tm) { G.tm = 0; banner(t('tip.mergeYay'), tname(e.type) + ' ★' + N(e.g)); if (navigator.vibrate) try { navigator.vibrate([20, 30, 50]); } catch (x) { /* */ } showTip(); }
+        if (G.tm) {
+          G.tm = 0;
+          setMode('main');
+          var call = $('callBtn');
+          if (call.focus && !call.disabled) call.focus({ preventScroll: true });
+          banner(t('tip.mergeYay'), tname(e.type) + ' ★' + N(e.g)); if (navigator.vibrate) try { navigator.vibrate([20, 30, 50]); } catch (x) { /* */ } showTip(); }
       } else if (e.k === 'legend') {
         if (!prog.legends) prog.legends = {};
         var lrid = LG.LEGENDS[e.type].recipe;
@@ -764,6 +800,18 @@
   var lastGoalKey = '';
   function hud() {
     var st = G.st;
+    var fighting = !!(st.enemies.length || st.queue.length);
+    $('game').classList.toggle('fighting', fighting);
+    $('game').classList.toggle('placement-study',!!(G.drag || G.hand >= 0));
+    $('combatIntel').hidden = !fighting;
+    $('terrainNote').hidden = !LG.getMap(st.map,LG.gardenRules(st)).tactic || (fighting && !G.drag);
+    var previewFoe = fighting ? st.enemies[0] || st.queue[0] : null;
+    var foeType = previewFoe && (previewFoe.type || previewFoe.t);
+    if (foeType && LG.ENEMIES[foeType]) {
+      var ed = LG.ENEMIES[foeType], weak = I.enemy(foeType);
+      $('combatIntel').textContent = weak.name + ' · ' + weak.desc + ((previewFoe.armor || ed.armor) ? ' · ' + t('guide.armor', {n:previewFoe.armor || ed.armor}) : '');
+    }
+    if (st.wave > 0) $('seasonResource').hidden = true;
     var tw = LG.totalWaves(st), next = st.wave + 1;
     var goalKey = G.tut === 1 ? 'goal.place' : G.tut === 2 && G.tm === 1 ? 'goal.twin' : G.tut === 2 && G.tm === 2 ? 'goal.merge' : !st.towers.length ? 'goal.summon' : st.wave === 0 ? 'goal.wave' : st.rewarded >= st.wave ? 'goal.clear' : 'goal.defend';
     var goalCache = [st.map, st.salt, st.wave, goalKey, I.lang].join(':');
@@ -976,7 +1024,7 @@
   function silIcon(type) { var c = icon('tower', type, 24, 0, 1); c.className = 'sil'; return c; }
   function refreshReady() {
     var st = G.st, box = $('ready'), list = st.result ? [] : readyCombos(st);
-    var near = !list.length && !st.result ? recipeHint(st) : null;
+    var near = !list.length && !st.result && !st.enemies.length && !st.queue.length ? recipeHint(st) : null;
     var key = list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + I.lang;
     if (key === G.readyKey) return;
     G.readyKey = key;
@@ -1126,7 +1174,7 @@
         var r = LG.kindUpgrade(st, k);
         if (!r.ok) { toast(t('game.gold')); return; }
         if (G.tut === 3) endTut();
-        G.kupKey = ''; G.dirty = true; saveRun();
+        G.kupKey = ''; G.dirty = true; saveRun(); refreshKup();
       };
       list.appendChild(row);
     });
@@ -1341,6 +1389,11 @@
   function placeTip() {
     var tip = $('tip'), board = $('board'), wrap = $('boardWrap');
     if (!tip || !G.st || !G.r || !tip.classList.contains('on')) { if (tip) { tip.style.top = '8px'; tip.style.bottom = ''; } return; }
+    // Keep the entrance visible when the controls have their own column.
+    var side = root.matchMedia && root.matchMedia('(min-width:840px) and (min-height:605px)').matches;
+    var parent = side ? $('bottom') : wrap;
+    if (parent.insertBefore && tip.parentNode !== parent) parent.insertBefore(tip, parent.firstChild);
+    if (side) { tip.classList.remove('low'); return; }
     var T = G.r.T, b = board.getBoundingClientRect(), w = wrap.getBoundingClientRect();
     var h = tip.offsetHeight || 80, rows = Math.ceil((h + 8 - (b.top - w.top)) / T), top = 0, bottom = 0;
     for (var i = 0; i < G.st.towers.length; i++) { var y = G.st.towers[i].y; if (y < rows) top++; if (y >= LG.ROWS - rows - 1) bottom++; }
@@ -1385,6 +1438,7 @@
     var st = G.st; if (G.ended) return; G.ended = true;
     lsDel(RUN_KEY);
     if (ADS) ADS.setPlaying(false);
+    $('carryParty').hidden = true; $('carryParty').innerHTML = '';
     $('eShare').style.display = 'none'; $('treasure').style.display = 'none'; $('eStars').innerHTML = ''; $('eUnlock').innerHTML = '';
     var win = st.result === 'win';
     var trial = !!(st.daily || st.week), result = trial ? 'trial' : win ? 'clear' : 'retreat';
@@ -1405,6 +1459,7 @@
       var newBest = idx > prog.bestStage; prog.bestStage = Math.max(prog.bestStage, idx);
       noteSeason(st);
       var chain = LG.chainCarry(st), next = LG.nextStage(id);
+      drawCarry(st, chain);
       prog.run = { at: next, chain: chain, rules: st.rules };
       saveProg();
       $('eTitle').textContent = t('end.stageWin', { s: stageText(id) });
@@ -1444,6 +1499,7 @@
       saveProg();
       $('eTitle').textContent = t('end.runOver');
       $('eText').innerHTML = t('end.reached', { s: '<b>' + stageText(st.map) + '</b>' }) + '<br><span class="shardline"><svg><use href="#i-shard"/></svg>' + t('end.shards', { n: N(sh) }) + (waveSh ? ' <span class="small">' + esc(t('end.shardWaves', { n: N(waveSh) })) + '</span>' : '') + '</span>' + (st.quit ? '' : '<br>' + lossHtml(st));
+      $('eText').innerHTML += '<br><span id="waveOutcome">' + esc(t('audit.outcome',{n:N(st.wave),d:N(Math.min(st.wave,st.rewarded||0))})) + '</span>';
       var canBuy = LG.META_KEYS.some(function (k) { return prog.shards >= LG.metaCost(prog.meta[k] || 0); });
       endButtons(canBuy ? [['eRetry', t('end.toShop'), true], ['eNext', t('end.again')], ['eMaps', t('end.toTitle')]] : [['eNext', t('end.again'), true], ['eMaps', t('end.toTitle')]]);
       G.after = canBuy ? 'death-shop' : 'death';
@@ -1458,6 +1514,18 @@
     (nextAction || $('eMaps')).focus({ preventScroll:true });
     if (!route.hidden) LGR.mapThumb($('eRouteMap'), prog.run.at);
     if (ADS) ADS.breakAt(win && !st.daily && !st.week ? 'next' : (st.daily || st.week) ? 'result' : 'death', 'lantern-garden');
+  }
+  function drawCarry(st, chain) {
+    var box = $('carryParty'); box.innerHTML = ''; box.hidden = false;
+    box.appendChild(el('b', '', t('audit.carryTitle')));
+    var row = el('div', 'carry-lanterns');
+    chain.bag.forEach(function(item) {
+      var tw={type:item.t,g:item.g,level:Math.min(2,(item.g||1)-1)};
+      var card = el('span','carry-unit'); card.appendChild(icon('tower',tw.type,36,tw.level || 0,tw.g));
+      card.appendChild(el('small','',esc(tname(tw.type))+' ★'+N(tw.g)));row.appendChild(card);
+    });
+    box.appendChild(row);
+    box.appendChild(el('p','small', t('audit.carrySummary',{g:N(chain.gold),l:N(Math.min(st.maxLives, st.rules >= 9 ? Math.max(chain.lives,Math.ceil(st.maxLives/2)) : chain.lives))})));
   }
   function showTreasure(chap) {
     var box = $('treasure'); box.innerHTML = ''; box.style.display = 'flex';
@@ -1503,7 +1571,10 @@
     if (on) {
       $('pausePlace').textContent = stageText(G.st.map) + ' · ' + t('native.wave', { n: N(G.st.wave), total: N(LG.totalWaves(G.st)) });
       $('pauseSnapshot').textContent = t('native.party', { n: N(G.st.towers.length), l: N(G.st.lives), g: N(G.st.gold) });
-      saveRun(); SND.suspend(); $('pResume').focus({ preventScroll: true });
+      saveRun(); SND.suspend();
+      // Restore the snapshot when reopening after scrolling to a lower setting.
+      $('pauseOv').querySelector('.dialog').scrollTop = 0;
+      $('pResume').focus({ preventScroll: true });
     } else { SND.resume(); $('bPause').focus({ preventScroll: true }); }
   }
 
@@ -1769,7 +1840,11 @@
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });
     root.addEventListener('pagehide', saveRun);
     doc.addEventListener('keydown', function (e) {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !onScreen('game') || !G.st) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (e.key === 'Enter' && onScreen('title') && e.target === doc.body && !doc.querySelector('.overlay.on')) {
+        e.preventDefault(); $('btnPlay').click(); return;
+      }
+      if (!onScreen('game') || !G.st) return;
       if (doc.querySelector('.overlay.on')) {
         if (e.key === 'Tab' && $('pauseOv').classList.contains('on')) {
           var focusable = Array.prototype.filter.call($('pauseOv').querySelectorAll('button, a[href]'), function (b) { var style = root.getComputedStyle(b); return !b.hidden && !b.disabled && style.visibility === 'visible' && b.getClientRects().length; });
@@ -1790,7 +1865,7 @@
         if (G.mode !== 'main' && e.key === 'Escape') setMode('main'); else pause(true);
         return;
       }
-      if (/^(BUTTON|A)$/.test(tag)) return;
+      if (/^(BUTTON|A)$/.test(tag) && e.key === ' ') return;
       if (e.key === ' ') { e.preventDefault(); $('callBtn').click(); }
       else if (e.key === 's') doSummon();
       else if (e.key === 'u') $('bKup').click();

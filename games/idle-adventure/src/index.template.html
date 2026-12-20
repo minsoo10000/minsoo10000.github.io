@@ -34,12 +34,12 @@
   <div class="stage" id="playScene">
     <canvas id="scene" width="360" height="210" aria-hidden="true"></canvas>
     <p id="saveTabNote" class="saveTabNote hidden" role="status"></p>
-    <div id="trainReceipt" class="trainReceipt hidden" role="status" aria-atomic="true"></div>
+
     <button id="ember" class="emberBtn hidden" data-ta="aria.ember" aria-label="반짝이는 불씨"><span></span></button>
     <button id="autoChip" class="autoChip autoGlow on" data-act="auto"></button>
-    <p class="padHelp" data-t="pad.controls" hidden></p>
+
     <div id="dailyTag" class="dailyTag hidden"></div>
-    <div id="cheer" class="cheer" role="status" aria-live="polite"></div>
+
     <div id="toast" class="toast hidden" aria-hidden="true"></div>
     <button class="leave round hidden" id="btnLeaveDaily" data-act="leaveDaily" data-ta="aria.close" aria-label="닫기">✕</button>
   </div>
@@ -50,13 +50,16 @@
     <div class="small" id="needHint"></div>
   </div>
 
+  <div class="battleNotes" id="battleNotes"><p class="padHelp" data-t="pad.controls" hidden></p><div id="trainReceipt" class="trainReceipt hidden" role="status" aria-atomic="true"></div><div id="cheer" class="cheer" role="status" aria-live="polite"></div></div>
   <div class="nextGoal" id="nextGoal" aria-live="off"></div>
+  <button class="nextGoal ghost hidden" id="regroupMap" data-act="open" data-sheet="map"></button>
   <button class="main" id="btnMain" data-act="trainAll">
     <span class="mainFill" id="mainFill"></span>
     <span class="mainLabel" id="mainLabel"></span>
     <span class="mainSub" id="mainSub"></span>
   </button>
 
+  <div class="retryRail"><button class="ghost wide" id="btnRetry" data-act="retry" disabled></button><p id="retryStatus" class="small"></p></div>
   <nav class="dock">
     <button data-act="open" data-sheet="party"><span class="bub"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="12" r="5" fill="#ffcf9a"/><circle cx="21" cy="12" r="5" fill="#ffb38a"/><path d="M3 27c0-5 4-8 8-8s8 3 8 8z" fill="#f2884a"/><path d="M13 27c0-5 4-8 8-8s8 3 8 8z" fill="#e0603a"/></svg><i id="dotParty" class="dot"></i></span><span data-t="menu.party">동료</span></button>
     <button data-act="open" data-sheet="bag"><span class="bub"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 11a6 6 0 0 1 12 0" stroke="#8a5a2a" stroke-width="2.6" fill="none"/><rect x="5" y="10" width="22" height="18" rx="7" fill="#c98a45"/><rect x="12" y="15" width="8" height="5" rx="2" fill="#ffd36b"/></svg><i id="dotBag" class="dot"></i></span><span data-t="menu.bag">가방</span></button>
@@ -76,7 +79,7 @@
         <p data-t="title.tag"></p>
         <p id="titleSave" class="titleSave hidden"></p>
         <p class="titleWeek" id="titleWeek"></p>
-        <p class="titleSeason" id="titleSeason"></p>
+        <p class="titleSeason" id="titleSeason"></p><p class="titleDeparture" id="titleDeparture"></p>
         <p id="saveTitleNote" class="saveTabNote hidden" role="status"></p>
         <button id="titleGo" class="big ready go" data-act="start">출발!</button>
         <p class="padHelp" data-t="pad.controls" hidden></p>

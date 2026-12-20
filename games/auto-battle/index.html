@@ -139,6 +139,7 @@ button.big:active { transform: translateY(2px); box-shadow: 0 2px 0 #b85a20; }
 .flare { position: relative; overflow: hidden; height: 50px; border-radius: 14px; background: rgba(58,36,20,0.85); border: 1px solid #7a4a24; font-weight: 700; font-size: 15px; color: #ffe0c0; }
 .flare i { position: absolute; left: 0; bottom: 0; top: 0; background: rgba(255,150,70,0.35); }
 .flare span { position: relative; }
+.flare small:not(:empty) { display:block; position:relative; font-size:12px; line-height:1.1; font-variant-numeric:tabular-nums; }
 .flare.ready { background: rgba(90,46,18,0.92); border-color: var(--acc); box-shadow: 0 0 12px rgba(255,140,60,0.45) inset; }
 .flare.urge { animation: urge 0.6s ease-in-out infinite alternate; }
 @keyframes urge { from { box-shadow: 0 0 10px rgba(255,140,60,0.5) inset, 0 0 0 rgba(255,120,80,0); } to { box-shadow: 0 0 14px rgba(255,160,80,0.7) inset, 0 0 18px rgba(255,120,80,0.75); } }
@@ -367,6 +368,51 @@ a.gamebox-back[hidden] { display:none!important; }
 
 /* Equal touch hit areas; the middle chapter title can shrink instead of overflowing. */
 .chHead{grid-template-columns:44px minmax(0,1fr) 44px}.chTitle{min-width:0;overflow-wrap:anywhere}.arrow{min-width:44px;min-height:44px;height:auto}.ctrl button{min-height:44px}
+
+/* The same etched symbols identify a skill in a card, the toolbar and the codex. */
+.ic{background:#172431!important;border:1px solid var(--sigil-color,#b6cad0);color:var(--sigil-color,#b6cad0);box-shadow:inset 0 0 12px #050d18}
+.sigil{display:block;width:24px;height:24px;max-width:100%;max-height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rico>span{display:grid;place-items:center;color:#ffc58b;width:28px;height:28px}.rico .sigil{width:25px;height:25px}
+.ic .sigil{width:72%;height:72%;margin:auto}.currentEffect{padding-top:6px;border-top:1px solid #52616b}.ocard .currentEffect{color:#b6c6d2;font-size:12px}
+.titleCover{flex:none;text-align:center}.titleLaunch{display:flex;flex-direction:column;gap:10px;flex:none}
+#title .titleCover .art{width:calc(100% + 28px);margin:-6px -14px -12px;max-height:180px;overflow:hidden}
+#title .titleCover .art svg{max-height:180px}.titleStatus{text-align:center;color:#e8d2b9;font-size:13px;line-height:1.5;margin:0;padding:8px;border:1px solid #655344;border-radius:8px;background:#252635}
+#title .titleLaunch .icons{order:1}#title .titleLaunch .weekCard{order:2}.titleLaunch .play{flex:none}
+#offer .offerThreat{flex:none;border:1px solid #735d47;background:#252a33;color:#ffddb0;padding:8px 12px;border-radius:9px;font-size:13px;text-align:center;line-height:1.5;margin:0}
+#offer .currentEffect{overflow-wrap:anywhere}#offer .ocard>div{min-width:0}#offer .ocard{width:100%;height:100%;align-items:start}
+.resCarry{margin:0;text-align:center;font-size:14px;line-height:1.5;color:#f2d4a3}.resCarry:empty{display:none}.resSkip{align-self:center;min-height:44px;padding:6px 16px}
+.revealStars .resStars .st{animation:starArrival .55s ease-out both}
+@keyframes starArrival{from{opacity:.45;transform:translateY(-14px) scale(.85);filter:drop-shadow(0 0 12px #ffb056)}to{opacity:1;transform:none;filter:none}}
+@media(min-width:1000px) and (min-height:600px){
+ #app:has(#title.on),#app:has(#offer.on){max-width:min(1180px,calc(100% - 48px))}
+ #title.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;align-content:start;gap:14px 24px;padding:14px 24px}
+ #title>.gamebox-nav{grid-column:1}.topBar{align-self:start}
+ #title>.titleCover{grid-column:1;grid-row:2/span 2;align-self:start}
+ #title .titleCover .art{max-height:340px;margin:0;width:100%}#title .titleCover .art svg{max-height:340px}
+ #title>.titleLaunch{grid-column:2;grid-row:2}#title>.mapCard{grid-column:1;grid-row:4}
+ #title>#heroCard{grid-column:2;grid-row:3}#title>#challengeBox,#title>#btnNew{grid-column:2}
+ #title .logo{font-size:34px}#title .tag{font-size:14px}#title .weekCard{padding:10px}
+ #offer{inset:8% 5%;border:1px solid #795a46;border-radius:18px;box-shadow:0 18px 70px #000b;background:#111c29ed}
+ #offerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+ #offerCards .ocw{min-width:0;display:flex;flex-direction:column}
+ #offerCards .ocard{display:flex;flex-direction:column;align-items:flex-start;padding:18px;min-height:230px}
+ #offerCards .ocard .ic{width:48px;height:48px;flex:none}
+ #offerCards .ocard .lv{display:block;margin:8px 0}#offerCards .ocard p{font-size:14px;line-height:1.55}
+}
+@media(max-height:760px){#title .titleCover .art,#title .titleCover .art svg{max-height:125px}#title{gap:8px}#title .titleLaunch{gap:7px}#title .rico{padding-top:7px;padding-bottom:7px}}
+@media(prefers-reduced-motion:reduce){.revealStars .resStars .st{animation:none}.resSkip{display:none}}
+
+#btnFlare.leapTarget span::before{content:'◇';display:inline-block;margin-right:5px;font-weight:900;color:#fff1c7}
+#btnFlare.leapTarget:not(.ready) span::before{text-decoration:line-through}
+
+.resKeep{color:#c8d7dc;font-size:13px;line-height:1.5;margin:0;text-align:center}.resKeep:empty{display:none}
+@media(min-width:1000px) and (min-height:600px){#title .titleCover .art,#title .titleCover .art svg{max-height:310px}}
+
+@media(min-width:1000px) and (min-height:600px){#title>.gamebox-nav{grid-row:1;grid-column:1}#title>.topBar{grid-row:1;grid-column:2}}
+
+.revealStars .crest-flame{transform-box:fill-box;transform-origin:center;animation:emberTransfer .55s ease-out both}
+@keyframes emberTransfer{0%{opacity:1;transform:none}65%{opacity:.25;transform:translateY(18px) scale(.65)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.revealStars .crest-flame{animation:none}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -382,6 +428,7 @@ a.gamebox-back[hidden] { display:none!important; }
       <span class="pill trophy" id="bestPill"><i>🏆</i><b id="bestN"></b></span>
       <span class="pill mast" id="mastPill"><i>✦</i><b id="mastN"></b></span>
     </div>
+    <div class="titleCover">
     <div class="art" aria-hidden="true">
       <svg viewBox="0 0 400 220" focusable="false">
         <defs>
@@ -422,6 +469,9 @@ a.gamebox-back[hidden] { display:none!important; }
     <p class="eyebrow coverLine" data-i18n="beat.cover"></p>
     <h1 class="logo" data-i18n="title">내가 모닥불</h1>
     <p class="tag" data-i18n="tag">내가 모닥불, 싸움은 불꽃이 알아서</p>
+    </div>
+    <div class="titleLaunch">
+    <p id="titleStatus" class="titleStatus"></p>
     <button class="play" id="btnPlay"><span id="playMain">시작</span><small id="playSub"></small></button>
     <p class="nativeKeys" id="nativeStart" data-i18n="native.start"></p>
     <div class="weekCard" id="weekCard" aria-live="polite"></div>
@@ -430,6 +480,7 @@ a.gamebox-back[hidden] { display:none!important; }
       <button class="rico" id="btnCodex"><span>📖</span><em data-i18n="ic.codex">도감</em></button>
       <button class="rico" id="btnDaily"><span>☀️</span><em data-i18n="ic.daily">오늘</em><i id="dailyDot" class="dot hidden"></i></button>
       <button class="rico" id="btnSettings"><span>⚙️</span><em data-i18n="ic.settings">설정</em></button>
+    </div>
     </div>
     <div id="challengeBox" class="card hidden"></div>
     <div class="card" id="heroCard">
@@ -448,7 +499,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <button class="ghost soft hidden" id="btnNew"></button>
   </section>
 
-  <section id="play" class="screen">
+  <section id="play" class="screen" tabindex="-1">
     <div id="field">
       <canvas id="cv"></canvas>
       <div id="banner" class="banner"></div>
@@ -470,17 +521,18 @@ a.gamebox-back[hidden] { display:none!important; }
       <p class="nativeControl" id="nativeControl"></p>
       <div id="skillRow" class="skillRow"></div>
       <div class="ctrl">
-        <button id="btnLog" class="flare log"><i id="logFill"></i><span data-i18n="hud.log">장작</span></button>
+        <button id="btnLog" class="flare log"><i id="logFill"></i><span data-i18n="hud.log">장작</span><small id="logTime"></small></button>
         <button id="btnAuto" class="ghost small"></button>
         <button id="btnSpeed" class="ghost small">1×</button>
-        <button id="btnFlare" class="flare"><i id="flareFill"></i><span data-i18n="hud.flare">불꽃</span></button>
+        <button id="btnFlare" class="flare"><i id="flareFill"></i><span data-i18n="hud.flare">폭발</span><small id="flareTime"></small></button>
       </div>
     </div>
   </section>
 
-  <section id="offer" class="overlay">
+  <section id="offer" class="overlay" role="dialog" aria-modal="true" aria-labelledby="offerTitle">
     <h2 id="offerTitle"></h2>
     <p class="small" id="offerSub"></p>
+    <p id="offerThreat" class="offerThreat" role="status"></p>
     <div id="offerCards"></div>
     <p class="small lockHint" id="offerLockHint"></p>
     <div id="chestBox" class="chestBox hidden"></div>
@@ -517,10 +569,13 @@ a.gamebox-back[hidden] { display:none!important; }
       <h2 id="resTitle"></h2>
       <p id="resSub" class="small"></p>
     </header>
+    <div id="resStars" class="resStars"></div>
+    <p id="resCarry" class="resCarry"></p>
+    <p id="resKeep" class="resKeep"></p>
+    <button class="ghost resSkip" id="btnResSkip" data-i18n="res.skip"></button>
     <div class="resBig"><div><b id="resScore">0</b><span class="small" data-i18n="res.points">점</span></div><div><b id="resGold">0</b><span class="small" data-i18n="res.gold">금화</span></div></div>
     <div id="resStats" class="small"></div>
     <div id="resNews" class="news"></div>
-    <div id="resStars" class="resStars"></div>
     <button class="big" id="btnAgain"></button>
     <button class="ghost hidden" id="btnRetry"></button>
     <div class="row3">
@@ -2144,9 +2199,24 @@ a.gamebox-back[hidden] { display:none!important; }
   // ------------------------------------------------------------------ words on screen
   // {a}, {b} ... are filled in by t(key, {a: ...}). Keep both languages side by side.
   var S = {
+    'warn.burst': ['폭발', 'BURST'], 'warn.landing': ['착지', 'LANDING'],
+
+    'title.status': ['현재 불꽃 {a} · 진행 {b}', 'Current flame: {a} · Route: {b}'],
+    'offer.lastHurt': ['직전 피해 {a} · {b}에서 접근', 'Last hit: {a} · approached {b}'],
+    'offer.noHurt': ['최근 피해 기록 없음 · 다음 위협에 맞춰 고르세요.', 'No recent hit details · choose for the next threat.'],
+    'offer.nextEffect': ['이번 선택:', 'This choice:'], 'offer.currentEffect': ['현재:', 'Current:'],
+    'offer.currentLevel': ['Lv {a} 보유', 'Lv {a} learned'],
+    'offer.notOwned': ['아직 없음', 'Not learned'],
+    'res.bossProgress': ['보스 체력이 {a}% 남았어요. 다음에는 공격 예고와 폭발 재충전을 함께 확인하세요.', 'Boss HP: {a}% left. Watch the attack tell and Burst recharge together next time.'],
+    'res.bossPlan': ['보스 체력이 {a}% 남았어요. 먼저 공격 예고를 읽고 폭발로 차단하는 연습을 해 보세요.', 'Boss HP: {a}% left. Practise reading attack tells and interrupting with Burst.'],
+    'res.starMissing': ['별 {a}/3 · 다음 목표: {b}', 'Stars {a}/3 · Next goal: {b}'],
+    'res.starComplete': ['모든 별 조건 달성', 'All star conditions met'],
+    'res.keepSkills': ['다음 전투에 이어갈 기술: {a}', 'Skills kept for the next fight: {a}'],
+    'res.skip': ['연출 건너뛰기', 'Skip flourish'],
+
     "native.menu": ["원정 중 휴식", "Expedition intermission"],
     "native.saved": ["불길과 적의 움직임이 멈췄어요. 원정을 나가지 않고 설정할 수 있어요.", "The fire and foes are frozen. Adjust the experience without leaving your expedition."],
-    "native.keys": ["Space 불꽃 · E 장작 · Esc 메뉴", "Space flare · E add log · Esc menu"],
+    "native.keys": ["Space 폭발 · E 장작 · Esc 메뉴", "Space burst · E add log · Esc menu"],
     "native.start": ["Enter로 원정 시작 / 이어하기", "Enter to depart / resume"],
     "native.soundOn": ["소리 켜짐", "Sound on"],
     "native.soundOff": ["소리 꺼짐", "Sound off"],
@@ -2155,30 +2225,30 @@ a.gamebox-back[hidden] { display:none!important; }
     "native.full": ["전체 화면", "Full screen"],
     "native.exitFull": ["전체 화면 닫기", "Leave full screen"],
     "native.fullFail": ["전체 화면을 열 수 없어요", "Full screen is unavailable"],
-    "native.touch": ["불꽃과 장작을 엄지로, 전투는 불길이 알아서", "Thumbs on flare and logs. Your fire handles the fight."],
+    "native.touch": ["폭발과 장작을 엄지로, 전투는 불길이 알아서", "Thumbs on Burst and Log. Your fire handles the fight."],
 
     'flare.situationAuto': ['자동 폭발 켜짐 · 직접 쓰려면 자동 해제', 'Auto burst on · turn off Auto for manual timing'],
     'backup.uncertain': ['화면은 변경하지 않았지만 저장 상태를 확인할 수 없어요. 현재 진행을 파일로 보관한 뒤 저장 공간을 확인해 주세요.', 'The current screen is unchanged, but storage could not be verified. Export your progress, then check storage.'],
     'backup.unsaved': ['저장하지 못해 불러오지 않았어요. 기존 진행을 유지했어요. 저장 공간을 확인하고 다시 시도해 주세요.', 'Could not save the import. Kept the current progress; check storage and retry.'],
-    'native.pad': ['패드 A: 불꽃 · X: 장작 · Start: 일시정지', 'Pad A: Burst · X: Log · Start: Pause'],
+    'native.pad': ['패드 A: 폭발 · X: 장작 · Start: 일시정지', 'Pad A: Burst · X: Log · Start: Pause'],
     'native.padMenu': ['패드 방향키: 선택 · A: 확인 · B: 뒤로', 'Pad D-pad: Select · A: Confirm · B: Back'],
     'pad.detached': ['패드 연결이 끊겼어요. 터치나 키보드로 계속할 수 있어요.', 'Controller disconnected. Touch and keyboard are still available.'],
     'pad.lost': ['패드 연결이 끊겨 일시정지했어요. 다시 연결한 뒤 계속을 누르세요.', 'Controller disconnected. Paused; reconnect, then choose Resume.'],
-    'stagger.plan': ['수호자: 내려찍기 마지막 0.5초에 불꽃 → 3초간 받는 피해 +30%. 일찍 끊어도 공격은 막아요.', 'Guardian: Burst in the final 0.5s of its slam → +30% damage taken for 3s. Early interrupts still block.'],
-    'stagger.hold': ['내려찍기 {s}초 후 · 마지막 0.5초에 끊으면 3초간 피해 +30%', 'Slam in {s}s · interrupt in the last 0.5s for +30% damage for 3s'],
-    'stagger.now': ['지금 불꽃! 내려찍기 {s}초 후 · 성공 시 3초간 피해 +30%', 'Burst NOW! Slam in {s}s · success opens +30% damage for 3s'],
+    'stagger.plan': ['수호자: 내려찍기 마지막 {w}초에 폭발 → {d}초간 받는 피해 +30%. 일찍 끊어도 공격은 막아요.', 'Guardian: Burst in the final {w}s of its slam → +30% damage taken for {d}s. Early interrupts still block.'],
+    'stagger.hold': ['내려찍기 {s}초 후 · 마지막 {w}초에 끊으면 {d}초간 피해 +30%', 'Slam in {s}s · interrupt in the last {w}s for +30% damage for {d}s'],
+    'stagger.now': ['지금 폭발! 내려찍기 {s}초 후 · 성공 시 {d}초간 피해 +30%', 'Burst NOW! Slam in {s}s · success opens +30% damage for {d}s'],
     'stagger.exposed': ['수호자 빈틈 {s}초 · 받는 피해 +30%', 'Guardian exposed: {s}s · damage taken +30%'],
-    'tell.ready': ['{a} · {s}초 후! 불꽃으로 끊기', '{a} in {s}s! Burst to interrupt'],
-    'tell.cooldown': ['{a} · {s}초 후 / 불꽃 재충전 {c}초', '{a} in {s}s / Burst recharging {c}s'],
+    'tell.ready': ['{a} · {s}초 후! 폭발로 끊기', '{a} in {s}s! Burst to interrupt'],
+    'tell.cooldown': ['{a} · {s}초 후 / 폭발 재충전 {c}초', '{a} in {s}s / Burst recharging {c}s'],
     'tell.auto': ['{a} · {s}초 후 / 자동 대응 중', '{a} in {s}s / Auto is responding'],
     'tell.shot': ['불씨 탄막', 'Incoming shots'],
     'tell.ice': ['얼음 폭발', 'Ice eruption'], 'tell.leap': ['도약 착지', 'Leap landing'],
     'tell.slam': ['내려찍기', 'Ground slam'], 'tell.charge': ['돌진 충돌', 'Charge impact'],
-    'tactic.toad': ['두꺼비: 불꽃을 아껴 도약 원이 차오를 때 끊으세요.', 'Toad: save Burst for the filling leap circle.'],
-    'tactic.crow': ['까마귀: 부채꼴 탄이 불에 접근할 때 불꽃으로 지우세요.', 'Crow: Burst clears the fan of shots as it approaches.'],
-    'tactic.guard': ['수호자: 큰 원은 내려찍기. 불꽃으로 끊고 장작은 체력 회복에 쓰세요.', 'Guardian: interrupt its large slam circle; keep Log for healing.'],
-    'tactic.witch': ['마녀: 여러 얼음 원을 불꽃 한 번으로 함께 끊으세요.', 'Witch: one saved Burst interrupts all ice circles together.'],
-    'tactic.drake': ['용: 탄막은 지울 수 있어요. 도약 예고까지 불꽃을 아끼면 함께 끊어요.', 'Drake: save Burst for the leap tell to cancel it and clear shots together.'],
+    'tactic.toad': ['두꺼비: 폭발을 아껴 도약 원이 차오를 때 끊으세요.', 'Toad: save Burst for the filling leap circle.'],
+    'tactic.crow': ['까마귀: 부채꼴 탄이 불에 접근할 때 폭발로 지우세요.', 'Crow: Burst clears the fan of shots as it approaches.'],
+    'tactic.guard': ['수호자: 큰 원은 내려찍기. 폭발로 끊고 장작은 체력 회복에 쓰세요.', 'Guardian: interrupt its large slam circle; keep Log for healing.'],
+    'tactic.witch': ['마녀: 여러 얼음 원을 폭발 한 번으로 함께 끊으세요.', 'Witch: one saved Burst interrupts all ice circles together.'],
+    'tactic.drake': ['용: 탄막은 지울 수 있어요. 도약 예고까지 폭발을 아끼면 함께 끊어요.', 'Drake: save Burst for the leap tell to cancel it and clear shots together.'],
     'flare.situationBlock': ['가까운 위협 {d} · 전체 차단 대상 {n} · 폭발 준비', 'Nearest threat {d} · {n} interrupt targets in all · Burst ready'],
     'flare.situationWait': ['가까운 위협 {d} · 전체 차단 대상 {n} · 폭발 {s}초 후', 'Nearest threat {d} · {n} targets in all · Burst in {s}s'],
     'flare.situationNear': ['폭발 범위 안 적 {n} · 직접 정리할 수 있어요', '{n} foes in burst range · Burst is ready'],
@@ -2292,6 +2362,7 @@ a.gamebox-back[hidden] { display:none!important; }
     'offer.relic': ['유물을 골라요', 'Pick a relic'],
     'offer.relicSub': ['유물을 하나 고르세요. 이번 여정 내내 함께해요.', 'Pick one relic. It stays with you all journey.'],
     'offer.prep': ['출발 준비', 'Ready to go'],
+    'offer.keys': ['숫자 1~{n} 선택', 'Press 1–{n} to pick'],
     'offer.prepSub': ['앞 스테이지에서 익힌 기술을 골라요.', 'Pick the skills you learned on the way.'],
     'offer.lvl': ['레벨이 올랐어요', 'Level up!'],
     'offer.lvlSub': ['하나를 고르세요.', 'Pick one.'],
@@ -2417,7 +2488,7 @@ a.gamebox-back[hidden] { display:none!important; }
     'tut.6': ['<b>스테이지를 지키면 레벨과 기술을 그대로 들고 다음으로 가요.</b> 불이 꺼지면 1-1부터 새 여정. 야영지 강화와 숙련은 끝없이 남아요.', '<b>Keep a stage and carry your level and skills to the next.</b> If the fire goes out, a new journey starts at 1-1. Camp upgrades and mastery stay forever.'],
     'tut.7': ['<b>40 스테이지 뒤에는 끝없는 길이 이어져요.</b> 기술 레벨도, 야영지도, 숙련도 끝이 없어요.', '<b>After stage 40 the Endless Road goes on.</b> Skill levels, camp and mastery have no limit either.'],
     'tut.ok': ['알겠어요', 'Got it'],
-    'coach.1': ['싸움은 알아서 해요. 지켜보기만 해도 돼요', 'You fight on your own. Just watch'],
+    'coach.1': ['공격은 자동이에요. 폭발로 적의 공격을 끊고 장작으로 회복해요.', 'Attacks are automatic. Interrupt with Burst and heal with Log.'],
     'coach.2': ['붉은 표시가 떴어요. 폭발을 누르면 끊어요', 'A marked attack! Press Burst to break it'],
     'coach.3': ['카드를 누르면 바로 내 불에 붙어요', 'Tap a card and it joins your fire at once'],
     'fx.block': ['끊었다!', 'Broken!'],
@@ -3101,9 +3172,28 @@ a.gamebox-back[hidden] { display:none!important; }
       }
       var col = w.c === 'ice' ? '170,225,255' : '255,120,110';
       if (w.k === 'circle') {
+        var leap = !!(w.e && w.e.lp), ready = st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare;
         ctx.fillStyle = 'rgba(' + col + ',' + (0.08 + 0.1 * q) + ')'; circ(w.x, w.y, w.r); ctx.fill();
         ctx.fillStyle = 'rgba(' + col + ',' + (0.18 + 0.12 * q) + ')'; circ(w.x, w.y, w.r * q); ctx.fill();
         ctx.strokeStyle = 'rgba(' + col + ',' + (0.55 + 0.35 * q) + ')'; ctx.lineWidth = 2; circ(w.x, w.y, w.r); ctx.stroke();
+        if (leap) {
+          // Simulation radius is untouched. An ink outline + ivory ring works without colour or motion.
+          ctx.save(); ctx.strokeStyle = '#10151f'; ctx.lineWidth = 7; circ(w.x, w.y, w.r + 2); ctx.stroke();
+          ctx.strokeStyle = '#fff1c7'; ctx.lineWidth = 2.5; circ(w.x, w.y, w.r + 2); ctx.stroke();
+          ctx.lineWidth = ready ? 3 : 1.5; ctx.setLineDash(ready ? [] : [4, 4]);
+          circ(w.x, w.y, w.r * (1 - .72 * q)); ctx.stroke(); ctx.setLineDash([]);
+          for (var k = 0; k < Math.ceil((1 - q) * 8); k++) {
+            var a = k * TAU / 8 - Math.PI / 2;
+            ctx.beginPath(); ctx.moveTo(w.x + Math.cos(a) * (w.r + 6), w.y + Math.sin(a) * (w.r + 6));
+            ctx.lineTo(w.x + Math.cos(a) * (w.r + 11), w.y + Math.sin(a) * (w.r + 11)); ctx.stroke();
+          }
+          // Diamond means Burst, the same mark used by its control. A slash means unavailable.
+          var ly = w.y - w.r - 19; ctx.fillStyle = '#121b26'; ctx.fillRect(w.x - 38, ly - 10, 76, 20);
+          ctx.strokeStyle = '#fff1c7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(w.x - 27, ly - 5); ctx.lineTo(w.x - 22, ly); ctx.lineTo(w.x - 27, ly + 5); ctx.lineTo(w.x - 32, ly); ctx.closePath(); ctx.stroke();
+          if (!ready) { ctx.beginPath(); ctx.moveTo(w.x - 33, ly + 6); ctx.lineTo(w.x - 21, ly - 6); ctx.stroke(); }
+          ctx.fillStyle = '#fff5db'; ctx.font = 'bold 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(root.EKL ? root.EKL.t(ready ? 'warn.burst' : 'warn.landing') : (ready ? 'BURST' : 'LANDING'), w.x + 6, ly); ctx.restore();
+        }
       } else if (w.k === 'line') {
         var dx = w.x2 - w.x, dy = w.y2 - w.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
         ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(Math.atan2(dy, dx));
@@ -3278,6 +3368,17 @@ a.gamebox-back[hidden] { display:none!important; }
     if (e.exposed > 0) { ctx.save(); ctx.strokeStyle = '#a9f6dc'; ctx.lineWidth = 3; ctx.setLineDash([4, 4]); circ(x, y, r + 8); ctx.stroke(); ctx.restore(); }
     if (e.elite) { ctx.strokeStyle = 'rgba(255,215,107,' + (0.5 + 0.3 * Math.sin(t * 4)) + ')'; ctx.lineWidth = 2.5; circ(x, y, r + 5); ctx.stroke(); }
     if (e.frz > 0) { ctx.fillStyle = 'rgba(190,235,255,0.5)'; circ(x, y, r + 3); ctx.fill(); }
+    // A static facing rim separates small ground foes from stones and the forest.
+    // Airborne creatures have a detached dashed shadow; grounded ones keep a solid contact.
+    if (!e.boss) {
+      ctx.save(); ctx.strokeStyle = e.t === 'slime' ? '#c5f2ad' : '#e5dbff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, r + 1, x < FX ? -.9 : Math.PI - .9, x < FX ? .9 : Math.PI + .9); ctx.stroke();
+      if (e.t === 'bat' || e.t === 'crow' || e.t === 'wisp') {
+        ctx.strokeStyle = '#c9c3e5'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+        ctx.beginPath(); ctx.moveTo(x - r * .65, y + r + 9); ctx.lineTo(x + r * .65, y + r + 9); ctx.stroke();
+      }
+      ctx.restore();
+    }
     var fn = SHAPES[e.t] || SHAPES.slime;
     ctx.save(); ctx.translate(x, y + r * .6);
     ctx.scale(face * sw, sw); ctx.rotate(pose.lean); ctx.scale(pose.sx, pose.sy);
@@ -3468,10 +3569,25 @@ a.gamebox-back[hidden] { display:none!important; }
   // each relic has its own picture and colour, so the relic choice is told apart at a glance
   var REL = { feather: ['🪶', '#f08a5a'], star: ['⭐', '#6a5acd'], shell: ['🐢', '#4f9a6a'], boots: ['👟', '#5ab0d8'], purse: ['💰', '#c9a23a'], bonfire: ['🔥', '#d8643a'],
     map: ['🗺️', '#a0805a'], frostheart: ['❄️', '#4a8ad8'], crown: ['👑', '#b0569a'], lens: ['🔍', '#5a7ab0'], seed: ['🌱', '#6aa04a'] };
+  var SYMBOL = {
+    bolt:'M13 2 5 13h6l-1 9 9-13h-6Z', orbit:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 8v8M8 12h8',
+    nova:'M12 2v5M12 17v5M2 12h5M17 12h5M5 5l4 4M15 15l4 4M5 19l4-4M15 9l4-4',
+    chain:'M4 5h7l-3 7h8l-4 8M3 12h3M18 5h3M18 18h3', frost:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3',
+    mortar:'M5 18h14M7 18 4 9l8-4 5 10M15 3l2 2M19 7l2 1', thorn:'M6 21 15 3M9 15H4M12 9h6M8 18l5 1M15 5l-3-2',
+    armor:'M12 2 21 6v7q-2 6-9 9-7-3-9-9V6ZM8 11l3 3 5-6', haste:'M3 7h10M1 12h10M3 17h10M15 4l6 8-6 8',
+    might:'M5 19 17 7M13 5l6 6M17 3l4 4M3 17l4 4', wisdom:'M4 4h7l1 2 1-2h7v15h-7l-1 2-1-2H4ZM12 6v15',
+    regen:'M12 3v18M3 12h18', luck:'M12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8Z',
+    area:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6M8 12h8M12 8v8', hunter:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 1v7M12 16v7M1 12h7M16 12h7',
+    camp:'M3 20 12 3l9 17ZM8 20l4-8 4 8', codex:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3ZM12 6v15',
+    daily:'M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0',
+    settings:'M9 2h6l1 4 4 1 2 5-3 3v5l-5 2-3-3-5-1-2-5 3-3V5ZM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+    ember:'M9 20q-8-5 1-14 0 5 3 5l2-8q11 12 1 17ZM12 15l-2 4 5-1'
+  };
+  function symbol(id) { return '<svg class="sigil" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + (SYMBOL[id] || SYMBOL.ember) + '"/></svg>'; }
   function icon(id) {
     var c = '#aaa', ch = '?';
-    if (EK.SK[id]) { c = COL[id]; ch = nm.sk(id).charAt(0); } else if (EK.RELICS[id]) { c = (REL[id] || REL.star)[1]; ch = (REL[id] || ['◆'])[0]; } else if (FILL[id]) { ch = FILL[id][0]; c = FILL[id][1]; }
-    return '<i class="ic" style="background:' + c + '">' + esc(ch) + '</i>';
+    if (EK.SK[id]) { c = COL[id]; ch = symbol(id); } else if (EK.RELICS[id]) { c = (REL[id] || REL.star)[1]; ch = symbol({feather:'haste',star:'luck',shell:'armor',boots:'bolt',purse:'hunter',bonfire:'ember',map:'area',frostheart:'frost',crown:'might',lens:'orbit',seed:'thorn'}[id] || 'wisdom'); } else if (FILL[id]) { ch = symbol(id === 'grow' || id === 'heal' ? 'regen' : id === 'coins' ? 'luck' : 'ember'); c = FILL[id][1]; }
+    return '<i class="ic" style="--sigil-color:' + c + '">' + ch + '</i>';
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function today() { var x = new Date(); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); }
@@ -3495,8 +3611,24 @@ a.gamebox-back[hidden] { display:none!important; }
   function rndSeed() { return Math.floor(Math.random() * 4294967295) >>> 0; }
 
   function show(id) { ['title', 'play'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
-  function openO(id) { $(id).classList.add('on'); if (id === 'pause') pauseFocus(); }
-  function closeO(id, restore) { $(id).classList.remove('on'); if (id === 'pause') resumeFocus(restore); }
+  function openO(id) {
+    $(id).classList.add('on');
+    if (id === 'pause') pauseFocus();
+    if (id === 'offer') {
+      $('play').setAttribute('inert', '');
+      var box = $('offerCards');
+      var first = box.classList.contains('hidden') ? $('btnChestTake') : box.querySelector && box.querySelector('.ocard');
+      if (!padOwnsPlay && first && first.focus) first.focus({ preventScroll: true });
+    }
+  }
+  function closeO(id, restore) {
+    $(id).classList.remove('on');
+    if (id === 'pause') resumeFocus(restore);
+    if (id === 'offer' && $('play').removeAttribute) {
+      $('play').removeAttribute('inert');
+      if (restore && $('play').focus) $('play').focus({ preventScroll: true });
+    }
+  }
   var toastT = 0;
   function toast(msg, top) { var x = $('toast'); x.textContent = msg; x.classList.toggle('top', !!top); x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
   var bannerT = 0;
@@ -3520,6 +3652,7 @@ a.gamebox-back[hidden] { display:none!important; }
     $('btnPause').setAttribute('aria-label', t('hud.pause'));
     $('chPrev').setAttribute('aria-label', t('map.prev')); $('chNext').setAttribute('aria-label', t('map.next')); $('stageMap').setAttribute('aria-label', t('map.aria'));
     $('langKo').classList.toggle('on', EKL.lang === 'ko'); $('langEn').classList.toggle('on', EKL.lang === 'en');
+    ['camp','codex','daily','settings'].forEach(function (id) { var button = $('btn' + id.charAt(0).toUpperCase() + id.slice(1)); var span = button && button.querySelector && button.querySelector('span'); if (span) span.innerHTML = symbol(id); });
     syncNative();
   }
   function setLang(l) { EKL.set(l, LS); applyLang(); refreshTitle(); statsLine(); if (st) { ui.hud = {}; picksShown = -1; } }
@@ -3577,6 +3710,7 @@ a.gamebox-back[hidden] { display:none!important; }
     else if (d.journey) { main = t('play.journey'); sub = stName(ui.stage) + (d.journey.carry ? t('journey.lv', { a: EK.parseCarry(d.journey.carry).lv }) : ''); }
     else if (!d.runs) { main = t('play.start'); sub = t('play.sub.first'); }
     else { main = t('play.start'); sub = t('play.sub.new', { a: nm.hero(ui.hero) }); }
+    $('titleStatus').textContent = t('title.status', { a: nm.hero(ui.hero), b: stName(ui.stage) });
     $('playMain').textContent = main; $('playSub').textContent = sub; $('btnPlay').setAttribute('aria-label', main + ' · ' + sub);
     $('btnNew').textContent = ui.newArm ? t('btn.newJourneyArm') : t('btn.newJourney');
     $('btnNew').classList.toggle('hidden', !d.journey);
@@ -3612,7 +3746,7 @@ a.gamebox-back[hidden] { display:none!important; }
     startRun((j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
-    show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
+    show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null;
     closeO('pause'); closeO('result'); closeO('offer'); $('adWrap').classList.add('hidden'); holdUntil = 0; $('evoMoment').classList.remove('on');
     $('praise').classList.remove('on'); $('multi').classList.remove('on'); killN = 0; killT = -99; praiseAt = {}; recordBase(); bestSetup(); pendTier = 0; fit();
     GA.setPlaying(true);
@@ -3757,7 +3891,7 @@ a.gamebox-back[hidden] { display:none!important; }
           if (sd && EKL.comboOf(st, sd.a) === e.id) banner(esc(t('syn.upW', { a: prevName(sd.a, e.id), b: nm.syn(e.id) })) + '<small>' + esc(t('syn.upSub', { a: nm.synD(e.id), c: num(e.from || 1) })) + '</small>', 2600, 'evo');
           else toast(t('syn.toast', { a: nm.syn(e.id), b: nm.synD(e.id) }));
           break;
-        case 'hurt': EKA.hurt(); if (d.vib && root.navigator && root.navigator.vibrate && Date.now() - vibAt > 400) { vibAt = Date.now(); try { root.navigator.vibrate(12); } catch (x) { } } break;
+        case 'hurt': ui.lastHurt = { amount: e.d, x: e.x, y: e.y }; EKA.hurt(); if (d.vib && root.navigator && root.navigator.vibrate && Date.now() - vibAt > 400) { vibAt = Date.now(); try { root.navigator.vibrate(12); } catch (x) { } } break;
         case 'revive': EKA.revive(); banner(esc(t('revive')) + '<small>' + esc(t('revive.sub')) + '</small>', 1800); break;
         case 'guard': EKA.lvl(); if (coach && !coach.g) { coach.g = 1; } break;
         case 'log': EKA.pick(); break;
@@ -3785,22 +3919,29 @@ a.gamebox-back[hidden] { display:none!important; }
     setT($('hLv'), 'lv', 'Lv ' + num(st.lv));
     setT($('hGold'), 'g', num(st.gold));
     situation = situation || EK.flareSituation(st);
+    var speed = d.speed || 1, seconds = EK.TPS * speed;
+    var cd = Math.max(0, Math.ceil(st.flareCd / seconds));
+    var impact = (situation.impact / speed).toFixed(speed === 2 ? 2 : 1);
+    var timing = { w: 0.5 / speed, d: 3 / speed, s: impact };
+    setT($('flareTime'), 'ft', cd ? cd + 's' : '');
+    setT($('logTime'), 'lt', st.logCd > 0 ? Math.ceil(st.logCd / seconds) + 's' : '');
     var goal = t('goal.skill', { n: num(st.lv + 1), x: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
     if (st.phase === 'fight' && !st.over) {
       if (situation.auto) goal = t('flare.situationAuto');
-      else if (situation.blocks) goal = t(situation.ready ? 'flare.situationBlock' : 'flare.situationWait', { n: num(situation.blocks), d: situation.direction ? t('flare.dir.' + situation.direction) : t('flare.dir.field'), s: num(situation.cooldown) });
+      else if (situation.blocks) goal = t(situation.ready ? 'flare.situationBlock' : 'flare.situationWait', { n: num(situation.blocks), d: situation.direction ? t('flare.dir.' + situation.direction) : t('flare.dir.field'), s: num(cd) });
       else if (situation.bossPlan) goal = t('tactic.' + situation.bossPlan);
       else if (situation.ready && situation.nearby) goal = t('flare.situationNear', { n: num(situation.nearby) });
     }
-    if (st.phase === 'fight' && !st.over && situation.attack) goal = t(situation.ready ? 'tell.ready' : situation.auto ? 'tell.auto' : 'tell.cooldown', { a: t('tell.' + situation.attack), s: situation.impact.toFixed(1), c: situation.cooldown });
+    if (st.phase === 'fight' && !st.over && situation.attack) goal = t(situation.ready ? 'tell.ready' : situation.auto ? 'tell.auto' : 'tell.cooldown', { a: t('tell.' + situation.attack), s: impact, c: cd });
     if (st.phase === 'fight' && !st.over && situation.stagger) {
-      if (!situation.attack && situation.exposed) goal = t('stagger.exposed', { s: situation.exposed.toFixed(1) });
-      else if (!situation.attack) goal = t('stagger.plan');
-      else if (situation.attack === 'slam' && situation.ready) goal = t(situation.staggerWindow ? 'stagger.now' : 'stagger.hold', { s: situation.impact.toFixed(1) });
+      if (!situation.attack && situation.exposed) goal = t('stagger.exposed', { s: (situation.exposed / speed).toFixed(1) });
+      else if (!situation.attack) goal = t('stagger.plan', timing);
+      else if (situation.attack === 'slam' && situation.ready) goal = t(situation.staggerWindow ? 'stagger.now' : 'stagger.hold', timing);
     }
     setT($('nextGoal'), 'goal', goal);
     $('nextGoal').classList.toggle('dangerCue', !!(situation.attack && situation.impact <= 0.5));
-    $('btnFlare').setAttribute('aria-label', t('hud.flare') + (situation.attack ? ': ' + goal : ''));
+    $('btnFlare').classList.toggle('leapTarget', !!(situation.attack === 'leap'));
+    $('btnFlare').setAttribute('aria-label', t('hud.flare') + (situation.attack ? ': ' + goal : cd ? ' ' + cd + 's' : ''));
     var gh = $('nextGoal').offsetHeight; if (ui.goalHeight !== gh) { ui.goalHeight = gh; fit(); }
     var bb = st.boss && st.boss.hp > 0;
     if (ui.hud.boss !== bb) { ui.hud.boss = bb; $('bossBar').classList.toggle('hidden', !bb); }
@@ -3855,9 +3996,11 @@ a.gamebox-back[hidden] { display:none!important; }
     if (game.removeAttribute) game.removeAttribute('inert');
     if (restore && trigger.focus) trigger.focus({ preventScroll: true });
   }
-  function pauseTab(ev) {
-    if (ev.key !== 'Tab' || !$('pause').classList.contains('on')) return false;
-    var buttons = Array.prototype.filter.call($('pause').querySelectorAll('button, a[href]'), function (b) { return !b.hidden && !b.disabled && !b.classList.contains('hidden') && (!b.getClientRects || b.getClientRects().length); });
+  function dialogTab(ev) {
+    if (ev.key !== 'Tab') return false;
+    var panel = $('pause').classList.contains('on') ? $('pause') : $('offer');
+    if (!panel.classList.contains('on')) return false;
+    var buttons = Array.prototype.filter.call(panel.querySelectorAll('button, a[href]'), function (b) { return !b.hidden && !b.disabled && !b.classList.contains('hidden') && (!b.getClientRects || b.getClientRects().length); });
     if (!buttons.length) return false;
     var at = buttons.indexOf(doc.activeElement);
     var next = at < 0 ? (ev.shiftKey ? buttons.length - 1 : 0) : (at + (ev.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
@@ -3872,17 +4015,31 @@ a.gamebox-back[hidden] { display:none!important; }
   root.addEventListener && root.addEventListener('keydown', function (e) {
     // A held pause shortcut must not resume the run on keyboard auto-repeat.
     // Tab intentionally keeps repeating so keyboard traversal remains native.
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || pauseTab(e)) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || dialogTab(e)) return;
+    if ($('offer').classList.contains('on')) {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+      if (!e.repeat && st && st.offer && st.offer.kind === 'chest' && !nativeOwned(e) && (e.key === 'Enter' || e.key === ' ' || /^[fF]$/.test(e.key))) {
+        e.preventDefault(); takeChest(); return;
+      }
+      if (!e.repeat && e.key === 'Escape' && !$('buildBox').classList.contains('hidden')) {
+        e.preventDefault(); $('buildBox').classList.add('hidden'); $('btnBuild').focus();
+      }
+      if (!e.repeat && /^[1-4]$/.test(e.key) && st && st.offer && st.offer.kind !== 'chest') {
+        var card = $('offerCards').querySelector('[data-i="' + (+e.key - 1) + '"]');
+        if (card) { e.preventDefault(); card.click(); }
+      }
+      return;
+    }
     if (e.repeat) return;
     if (e.key === 'Escape' || (!nativeOwned(e) && (e.key === 'p' || e.key === 'P'))) {
       if ($('pause').classList.contains('on')) { e.preventDefault(); $('btnResume').click(); }
       else if (st && !$('offer').classList.contains('on') && !$('tut').classList.contains('on') && !$('result').classList.contains('on')) { e.preventDefault(); pauseGame(); }
       return;
     }
-    if (nativeOwned(e) && !(e.target.id === 'btnPause' && /^[fFeElL]$/.test(e.key))) return;
+    if (nativeOwned(e) && !($('play').contains(e.target) && /^[fFeElL]$/.test(e.key))) return;
     if (!st && $('title').classList.contains('on') && e.key === 'Enter' && !(doc.querySelector && doc.querySelector('.overlay.on'))) { e.preventDefault(); $('btnPlay').click(); return; }
-    if (!st || paused || !$('play').classList.contains('on') || $('offer').classList.contains('on') && !(st.offer && st.offer.kind === 'chest')) return;
-    if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { if (st.phase === 'offer' && st.offer && st.offer.kind === 'chest') takeChest(); else doFlareBtn(); e.preventDefault && e.preventDefault(); }
+    if (!st || paused || !$('play').classList.contains('on')) return;
+    if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { doFlareBtn(); e.preventDefault && e.preventDefault(); }
     else if (e.key === 'l' || e.key === 'L' || e.key === 'e' || e.key === 'E') { e.preventDefault(); doLogBtn(); }
   });
   // Standard pads only. Edge-triggered input and neutral arming prevent a held A/Start
@@ -3906,6 +4063,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   function padBack(scope) {
     if (!scope) return;
+    if (scope.id === 'offer' && !$('buildBox').classList.contains('hidden')) { $('buildBox').classList.add('hidden'); $('btnBuild').focus(); return; }
     var close = { pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose' }[scope.id];
     if (close && $(close)) $(close).click();
   }
@@ -3967,7 +4125,8 @@ a.gamebox-back[hidden] { display:none!important; }
   $('btnAuto').addEventListener('click', function () { d.autoFlare = !d.autoFlare; save(); syncAuto(); toast(t(d.autoFlare ? 'auto.on' : 'auto.off')); });
   $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 2 ? 1 : 2; save(); });
   function pauseGame() {
-    if (!st || st.over || paused) return; paused = true; $('toast').classList.remove('on'); var saved = saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
+    if (!st || st.over || paused || offerOpen) return;
+    paused = true; $('toast').classList.remove('on'); var saved = saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
     ui.quitArm = false; $('btnGiveUp').textContent = t(st.mode === 'free' && !challenge ? 'pause.endJourney' : 'pause.endRun');
     syncNative(); $('pauseSaveStatus').textContent = t(saved ? 'pause.sub' : 'pause.unsaved'); openO('pause');
   }
@@ -3989,6 +4148,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function showOffer() {
     offerOpen = true;
     var o = st.offer, chest = o.kind === 'chest';
+    $('offerThreat').classList.toggle('hidden', chest);
     $('offerCards').classList.toggle('hidden', chest); $('chestBox').classList.toggle('hidden', !chest);
     $('btnChestTake').classList.toggle('hidden', !chest); $('offerTools').classList.toggle('hidden', chest);
     $('buildBox').classList.add('hidden');
@@ -3997,14 +4157,16 @@ a.gamebox-back[hidden] { display:none!important; }
     $('offerTitle').textContent = t(relic ? 'offer.relic' : prep ? 'offer.prep' : 'offer.lvl');
     var sub = t(relic ? 'offer.relicSub' : prep ? 'offer.prepSub' : 'offer.lvlSub') + (o.left > 0 ? t('offer.more', { a: o.left }) : '');
     if (coach && !coach.o && !relic) { coach.o = 1; sub = t('coach.3') + ' · ' + sub; }
-    $('offerSub').textContent = sub;
+    var lh = ui.lastHurt;
+    $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('flare.dir.' + (Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : t('offer.noHurt');
+    $('offerSub').textContent = sub + (root.matchMedia && root.matchMedia('(pointer:fine)').matches ? ' · ' + t('offer.keys', { n: o.ch.length }) : '');
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
       if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p></div></button>';
       if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
       var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.EVO_LV && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
       var locked = st.lock === id;
-      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(EKL.skillDesc(id, L)) + '</p>' +
+      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p><p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
         (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</div></button>' +
         (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') + '</div>';
@@ -4067,11 +4229,19 @@ a.gamebox-back[hidden] { display:none!important; }
   $('btnChestTake').addEventListener('click', takeChest);
   $('offerCards').addEventListener('click', function (e) {
     var lk = e.target.closest ? e.target.closest('[data-lock]') : null;
-    if (lk) { if (st && st.phase === 'offer' && EK.lock(st, +lk.dataset.lock)) { EKA.pick(); offerOpen = false; showOffer(); saveRun(); } return; }
+    if (lk) {
+      var index = +lk.dataset.lock;
+      if (st && st.phase === 'offer' && EK.lock(st, index)) {
+        EKA.pick(); offerOpen = false; showOffer(); saveRun();
+        var lock = $('offerCards').querySelector && $('offerCards').querySelector('[data-lock="' + index + '"]');
+        if (lock && lock.focus) lock.focus({ preventScroll: true });
+      }
+      return;
+    }
     var x = e.target.closest ? e.target.closest('[data-i]') : e.target; if (!x || x.dataset.i == null) return;
     doPick(+x.dataset.i);
   });
-  function doPick(i) { if (!st || st.phase !== 'offer') return; if (EK.pick(st, i)) { EKA.pick(); closeO('offer'); offerOpen = false; picksShown = -1; saveRun(); handleEv(); } }
+  function doPick(i) { if (!st || st.phase !== 'offer') return; if (EK.pick(st, i)) { EKA.pick(); closeO('offer', true); offerOpen = false; picksShown = -1; saveRun(); handleEv(); } }
   $('btnReroll').addEventListener('click', function () { if (st && EK.reroll(st)) { offerOpen = false; showOffer(); saveRun(); } });
   $('btnBuild').addEventListener('click', function () { var b = $('buildBox'); b.innerHTML = buildHtml(); b.classList.toggle('hidden'); });
   function buildHtml() {
@@ -4084,6 +4254,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   // ---------------------------------------------------------------- result
+  $('btnResSkip').addEventListener('click', function () { $('result').classList.remove('revealStars'); $('btnResSkip').classList.add('hidden'); });
   function codexName(c) { var k = c.charAt(0), id = c.slice(2); return k === 'k' ? nm.sk(id) : k === 's' ? nm.syn(id) : k === 'r' ? nm.relic(id) : k === 'e' ? nm.evo(id) : id; }
   function endRun() {
     resultShown = true; offerOpen = false; closeO('offer'); root.clearTimeout(chestT);
@@ -4119,11 +4290,14 @@ a.gamebox-back[hidden] { display:none!important; }
     var near = '';
     if (!sum.won && !sum.quit) {
       var boss = st.enemies.filter(function (e) { return e.boss && e.hp > 0; })[0];
-      if (boss) near = t('res.nearBoss', { a: Math.max(1, Math.round(100 * boss.hp / boss.max)) });
+      if (boss) { var left = Math.max(1, Math.round(100 * boss.hp / boss.max)); near = t(left <= 10 ? 'res.nearBoss' : left <= 35 ? 'res.bossProgress' : 'res.bossPlan', { a: left }); }
       else if (sum.wave >= 1 && sum.waves - sum.wave <= 2) near = t('res.nearWave', { a: sum.waves - sum.wave });
       var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
+    $('resCarry').textContent = sum.won ? t('res.starMissing', { a: sum.stars, b: !sum.fell && sum.low ? t('res.starComplete') : [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
+    $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + ' ' + num(EK.shownLv(st, id)); }).join(' · ') }) : '';
+    $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.toggle('hidden', !sum.won || calm);
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small">' +
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + esc(t(k)); }).join('<br>') + '</p>' : '';
     // after a win there is always somewhere to go next

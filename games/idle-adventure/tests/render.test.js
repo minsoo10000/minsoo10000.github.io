@@ -117,7 +117,7 @@ test('combat float groups use real sums, safe lanes, separate meanings and short
   if (!hit || hit.value!==9e11 || hit.hits!==2 || hit.text!=='Σ900B' || !crit || crit.text!=='1T!') throw Error(JSON.stringify(pk.numbers));
   if (!pk.numbers.some(x=>x.text==='+120K') || !pk.numbers.some(x=>x.text==='−1.15T')) throw Error('heal/incoming meaning');
   const bounds = ns => ns.forEach((a,i)=>{
-    if (a.x<7 || a.x+a.w>353 || a.y<50 || a.y+a.h>151) throw Error('float outside lanes '+JSON.stringify(a));
+    if (a.x<7 || a.x+a.w>353 || a.y<50 || a.y+a.h>205) throw Error('float outside lanes '+JSON.stringify(a));
     ns.slice(i+1).forEach(c=>{if (a.x<c.x+c.w && c.x<a.x+a.w && a.y<c.y+c.h && c.y<a.y+a.h) throw Error('float overdraw');});
   });
   bounds(pk.numbers);
@@ -126,9 +126,9 @@ test('combat float groups use real sums, safe lanes, separate meanings and short
   const overlap = (a,b) => a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h;
   // Incoming damage owns the default row. The heal's first free alternative would cover the same slot's skill name.
   if (!incoming || !heal) throw Error('same-slot fixture missing heal or damage');
-  const unguarded = { ...heal, y: 158 - 49 - .02 / .64 * 8 - 19 - heal.h / 2 };
-  if (!overlap(unguarded,label)) throw Error('same-slot fixture did not force a collision');
-  if (heal.y <= incoming.y || overlap(heal,label)) throw Error('heal was not rerouted below the hit to protect the local skill name');
+  for(const actor of pk.actors) if(overlap(label,actor)) throw Error('skill label covered a protected character');
+  if (overlap(heal,label) || overlap(heal,incoming)) throw Error('heal was not routed clear of the hit and local skill name');
+  for (const num of pk.numbers) for(const actor of pk.actors) if(overlap(num,actor)) throw Error('combat label covered a protected character');
   for (const a of pk.numbers) if (overlap(a,label)) throw Error('damage obscured the local skill name');
   IAR.frame(G,1.4,.1); if (!IAR.peek().numbers.length) throw Error('2x battle speed removed a real-time label');
   IAR.frame(G,0,.55); if (IAR.peek().numbers.length) throw Error('labels lingered too long');

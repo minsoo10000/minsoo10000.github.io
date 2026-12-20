@@ -128,6 +128,7 @@ button.big:active { transform: translateY(2px); box-shadow: 0 2px 0 #b85a20; }
 .flare { position: relative; overflow: hidden; height: 50px; border-radius: 14px; background: rgba(58,36,20,0.85); border: 1px solid #7a4a24; font-weight: 700; font-size: 15px; color: #ffe0c0; }
 .flare i { position: absolute; left: 0; bottom: 0; top: 0; background: rgba(255,150,70,0.35); }
 .flare span { position: relative; }
+.flare small:not(:empty) { display:block; position:relative; font-size:12px; line-height:1.1; font-variant-numeric:tabular-nums; }
 .flare.ready { background: rgba(90,46,18,0.92); border-color: var(--acc); box-shadow: 0 0 12px rgba(255,140,60,0.45) inset; }
 .flare.urge { animation: urge 0.6s ease-in-out infinite alternate; }
 @keyframes urge { from { box-shadow: 0 0 10px rgba(255,140,60,0.5) inset, 0 0 0 rgba(255,120,80,0); } to { box-shadow: 0 0 14px rgba(255,160,80,0.7) inset, 0 0 18px rgba(255,120,80,0.75); } }
@@ -356,3 +357,48 @@ a.gamebox-back[hidden] { display:none!important; }
 
 /* Equal touch hit areas; the middle chapter title can shrink instead of overflowing. */
 .chHead{grid-template-columns:44px minmax(0,1fr) 44px}.chTitle{min-width:0;overflow-wrap:anywhere}.arrow{min-width:44px;min-height:44px;height:auto}.ctrl button{min-height:44px}
+
+/* The same etched symbols identify a skill in a card, the toolbar and the codex. */
+.ic{background:#172431!important;border:1px solid var(--sigil-color,#b6cad0);color:var(--sigil-color,#b6cad0);box-shadow:inset 0 0 12px #050d18}
+.sigil{display:block;width:24px;height:24px;max-width:100%;max-height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rico>span{display:grid;place-items:center;color:#ffc58b;width:28px;height:28px}.rico .sigil{width:25px;height:25px}
+.ic .sigil{width:72%;height:72%;margin:auto}.currentEffect{padding-top:6px;border-top:1px solid #52616b}.ocard .currentEffect{color:#b6c6d2;font-size:12px}
+.titleCover{flex:none;text-align:center}.titleLaunch{display:flex;flex-direction:column;gap:10px;flex:none}
+#title .titleCover .art{width:calc(100% + 28px);margin:-6px -14px -12px;max-height:180px;overflow:hidden}
+#title .titleCover .art svg{max-height:180px}.titleStatus{text-align:center;color:#e8d2b9;font-size:13px;line-height:1.5;margin:0;padding:8px;border:1px solid #655344;border-radius:8px;background:#252635}
+#title .titleLaunch .icons{order:1}#title .titleLaunch .weekCard{order:2}.titleLaunch .play{flex:none}
+#offer .offerThreat{flex:none;border:1px solid #735d47;background:#252a33;color:#ffddb0;padding:8px 12px;border-radius:9px;font-size:13px;text-align:center;line-height:1.5;margin:0}
+#offer .currentEffect{overflow-wrap:anywhere}#offer .ocard>div{min-width:0}#offer .ocard{width:100%;height:100%;align-items:start}
+.resCarry{margin:0;text-align:center;font-size:14px;line-height:1.5;color:#f2d4a3}.resCarry:empty{display:none}.resSkip{align-self:center;min-height:44px;padding:6px 16px}
+.revealStars .resStars .st{animation:starArrival .55s ease-out both}
+@keyframes starArrival{from{opacity:.45;transform:translateY(-14px) scale(.85);filter:drop-shadow(0 0 12px #ffb056)}to{opacity:1;transform:none;filter:none}}
+@media(min-width:1000px) and (min-height:600px){
+ #app:has(#title.on),#app:has(#offer.on){max-width:min(1180px,calc(100% - 48px))}
+ #title.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;align-content:start;gap:14px 24px;padding:14px 24px}
+ #title>.gamebox-nav{grid-column:1}.topBar{align-self:start}
+ #title>.titleCover{grid-column:1;grid-row:2/span 2;align-self:start}
+ #title .titleCover .art{max-height:340px;margin:0;width:100%}#title .titleCover .art svg{max-height:340px}
+ #title>.titleLaunch{grid-column:2;grid-row:2}#title>.mapCard{grid-column:1;grid-row:4}
+ #title>#heroCard{grid-column:2;grid-row:3}#title>#challengeBox,#title>#btnNew{grid-column:2}
+ #title .logo{font-size:34px}#title .tag{font-size:14px}#title .weekCard{padding:10px}
+ #offer{inset:8% 5%;border:1px solid #795a46;border-radius:18px;box-shadow:0 18px 70px #000b;background:#111c29ed}
+ #offerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+ #offerCards .ocw{min-width:0;display:flex;flex-direction:column}
+ #offerCards .ocard{display:flex;flex-direction:column;align-items:flex-start;padding:18px;min-height:230px}
+ #offerCards .ocard .ic{width:48px;height:48px;flex:none}
+ #offerCards .ocard .lv{display:block;margin:8px 0}#offerCards .ocard p{font-size:14px;line-height:1.55}
+}
+@media(max-height:760px){#title .titleCover .art,#title .titleCover .art svg{max-height:125px}#title{gap:8px}#title .titleLaunch{gap:7px}#title .rico{padding-top:7px;padding-bottom:7px}}
+@media(prefers-reduced-motion:reduce){.revealStars .resStars .st{animation:none}.resSkip{display:none}}
+
+#btnFlare.leapTarget span::before{content:'◇';display:inline-block;margin-right:5px;font-weight:900;color:#fff1c7}
+#btnFlare.leapTarget:not(.ready) span::before{text-decoration:line-through}
+
+.resKeep{color:#c8d7dc;font-size:13px;line-height:1.5;margin:0;text-align:center}.resKeep:empty{display:none}
+@media(min-width:1000px) and (min-height:600px){#title .titleCover .art,#title .titleCover .art svg{max-height:310px}}
+
+@media(min-width:1000px) and (min-height:600px){#title>.gamebox-nav{grid-row:1;grid-column:1}#title>.topBar{grid-row:1;grid-column:2}}
+
+.revealStars .crest-flame{transform-box:fill-box;transform-origin:center;animation:emberTransfer .55s ease-out both}
+@keyframes emberTransfer{0%{opacity:1;transform:none}65%{opacity:.25;transform:translateY(18px) scale(.65)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.revealStars .crest-flame{animation:none}}

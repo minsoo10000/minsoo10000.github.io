@@ -518,9 +518,28 @@
       }
       var col = w.c === 'ice' ? '170,225,255' : '255,120,110';
       if (w.k === 'circle') {
+        var leap = !!(w.e && w.e.lp), ready = st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare;
         ctx.fillStyle = 'rgba(' + col + ',' + (0.08 + 0.1 * q) + ')'; circ(w.x, w.y, w.r); ctx.fill();
         ctx.fillStyle = 'rgba(' + col + ',' + (0.18 + 0.12 * q) + ')'; circ(w.x, w.y, w.r * q); ctx.fill();
         ctx.strokeStyle = 'rgba(' + col + ',' + (0.55 + 0.35 * q) + ')'; ctx.lineWidth = 2; circ(w.x, w.y, w.r); ctx.stroke();
+        if (leap) {
+          // Simulation radius is untouched. An ink outline + ivory ring works without colour or motion.
+          ctx.save(); ctx.strokeStyle = '#10151f'; ctx.lineWidth = 7; circ(w.x, w.y, w.r + 2); ctx.stroke();
+          ctx.strokeStyle = '#fff1c7'; ctx.lineWidth = 2.5; circ(w.x, w.y, w.r + 2); ctx.stroke();
+          ctx.lineWidth = ready ? 3 : 1.5; ctx.setLineDash(ready ? [] : [4, 4]);
+          circ(w.x, w.y, w.r * (1 - .72 * q)); ctx.stroke(); ctx.setLineDash([]);
+          for (var k = 0; k < Math.ceil((1 - q) * 8); k++) {
+            var a = k * TAU / 8 - Math.PI / 2;
+            ctx.beginPath(); ctx.moveTo(w.x + Math.cos(a) * (w.r + 6), w.y + Math.sin(a) * (w.r + 6));
+            ctx.lineTo(w.x + Math.cos(a) * (w.r + 11), w.y + Math.sin(a) * (w.r + 11)); ctx.stroke();
+          }
+          // Diamond means Burst, the same mark used by its control. A slash means unavailable.
+          var ly = w.y - w.r - 19; ctx.fillStyle = '#121b26'; ctx.fillRect(w.x - 38, ly - 10, 76, 20);
+          ctx.strokeStyle = '#fff1c7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(w.x - 27, ly - 5); ctx.lineTo(w.x - 22, ly); ctx.lineTo(w.x - 27, ly + 5); ctx.lineTo(w.x - 32, ly); ctx.closePath(); ctx.stroke();
+          if (!ready) { ctx.beginPath(); ctx.moveTo(w.x - 33, ly + 6); ctx.lineTo(w.x - 21, ly - 6); ctx.stroke(); }
+          ctx.fillStyle = '#fff5db'; ctx.font = 'bold 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(root.EKL ? root.EKL.t(ready ? 'warn.burst' : 'warn.landing') : (ready ? 'BURST' : 'LANDING'), w.x + 6, ly); ctx.restore();
+        }
       } else if (w.k === 'line') {
         var dx = w.x2 - w.x, dy = w.y2 - w.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
         ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(Math.atan2(dy, dx));
@@ -695,6 +714,17 @@
     if (e.exposed > 0) { ctx.save(); ctx.strokeStyle = '#a9f6dc'; ctx.lineWidth = 3; ctx.setLineDash([4, 4]); circ(x, y, r + 8); ctx.stroke(); ctx.restore(); }
     if (e.elite) { ctx.strokeStyle = 'rgba(255,215,107,' + (0.5 + 0.3 * Math.sin(t * 4)) + ')'; ctx.lineWidth = 2.5; circ(x, y, r + 5); ctx.stroke(); }
     if (e.frz > 0) { ctx.fillStyle = 'rgba(190,235,255,0.5)'; circ(x, y, r + 3); ctx.fill(); }
+    // A static facing rim separates small ground foes from stones and the forest.
+    // Airborne creatures have a detached dashed shadow; grounded ones keep a solid contact.
+    if (!e.boss) {
+      ctx.save(); ctx.strokeStyle = e.t === 'slime' ? '#c5f2ad' : '#e5dbff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, r + 1, x < FX ? -.9 : Math.PI - .9, x < FX ? .9 : Math.PI + .9); ctx.stroke();
+      if (e.t === 'bat' || e.t === 'crow' || e.t === 'wisp') {
+        ctx.strokeStyle = '#c9c3e5'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+        ctx.beginPath(); ctx.moveTo(x - r * .65, y + r + 9); ctx.lineTo(x + r * .65, y + r + 9); ctx.stroke();
+      }
+      ctx.restore();
+    }
     var fn = SHAPES[e.t] || SHAPES.slime;
     ctx.save(); ctx.translate(x, y + r * .6);
     ctx.scale(face * sw, sw); ctx.rotate(pose.lean); ctx.scale(pose.sx, pose.sy);

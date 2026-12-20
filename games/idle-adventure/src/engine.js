@@ -204,6 +204,7 @@
       slam: boss ? 8 : 0, alive: true, gold: Math.max(1, Math.round(sat(2 * GS(n) * M.hp * (boss ? 15 : 1) * gold))) };
   }
   function spawn(b) {
+    b.idleTicks = 0;
     var reg = b.place.region, last = b.wave === b.waves - 1, bossWave = b.bossFloor && last;
     var list = [];
     var pick = function () { return b.season && b.rnd() < 0.4 ? b.season.mob : reg.foes[Math.floor(b.rnd() * reg.foes.length)]; };
@@ -271,6 +272,7 @@
   function dealRaw(b, h, f, dmg, crit) {
     if (!f || !f.alive) return;
     dmg = Math.max(1, Math.round(sat(dmg)));
+    b.idleTicks = 0;
     f.hp -= dmg;
     b.ev.push({ k: 'hit', side: 'f', i: f.slot, v: dmg, crit: !!crit, from: h.slot });
     if (f.hp <= 0) {
@@ -398,6 +400,7 @@
     if (b.phase === 'between') { b.pt += T; if (b.pt >= 1) { b.wave++; spawn(b); b.phase = 'enter'; b.pt = 0; } return; }
     if (b.phase === 'chest') { b.pt += T; if (b.pt >= 1.6) b.done = 'clear'; return; }
     if (b.phase === 'wipe') { b.pt += T; if (b.pt >= 1.8) b.done = 'wipe'; return; }
+    b.idleTicks++;
     b.F.forEach(function (x) { if (x.exposeT > 0) x.exposeT = Math.max(0, x.exposeT - sp); });
     if (b.songT > 0) b.songT -= sp;
     if (b.sureT > 0) b.sureT -= sp;
@@ -432,6 +435,10 @@
         b.ev.push({ k: 'floorClear', loot: b.loot });
       }
     }
+  }
+  // Healers can resume attacking after long gaps. This is only a UI hint.
+  function slowFight(b) {
+    return b.mode === 'farm' && b.n > 1 && b.phase === 'fight' && b.idleTicks >= Math.round(90 / T);
   }
   // run one battle to its end with nothing shown (tests, the pacing bot, time away)
   function runBattle(b, maxSec) { var lim = Math.round((maxSec || 600) / T); while (!b.done && lim-- > 0) tick(b); if (!b.done) b.done = 'wipe'; return b; }
@@ -1160,7 +1167,7 @@
     G.log.forEach(function (e) { if (e.k === 'badge') badges.push(e.key); });
     d.away = sat((d.away | 0) + Math.round(secs));
     d.cur = G.b.mode === 'farm' ? G.b.n : d.cur;
-    return { secs: Math.round(secs), slowSecs: Math.max(0, secs - full), rate: rate, full: full, gold: sat(d.gold - before.gold), kills: d.kills - before.kills,
+    return { regroupFloor: slowFight(G.b) ? G.b.n : 0, secs: Math.round(secs), slowSecs: Math.max(0, secs - full), rate: rate, full: full, gold: sat(d.gold - before.gold), kills: d.kills - before.kills,
       floors: d.best - before.best, best: d.best, embers: d.embers - before.embers, joined: joined, ups: ups, items: items, sold: sold, clears: (d.clears | 0) - before.clears, bonds: bonds, badges: badges,
       copies: Object.keys(copyGot).map(function (id) { return { id: id, n: copyGot[id] }; }) };
   }
@@ -1185,7 +1192,7 @@
     equippedSkill: equippedSkill, canSkillSynth: canSkillSynth, skillChoices: skillChoices, prepareSkillSynth: prepareSkillSynth, chooseSkill: chooseSkill, cancelSkillSynth: cancelSkillSynth,
     SHINY_JOIN: SHINY_JOIN, SHINY_COPY: SHINY_COPY, SHINY_X: SHINY_X, shinyOf: shinyOf, shinyMul: shinyMul, setShiny: setShiny, rollShiny: rollShiny, shinyNew: shinyNew, shinyTold: shinyTold, collection: collection,
     markDay: markDay, campLevel: campLevel, campLook: campLook, campNext: campNext, DOUBLE_MIN: DOUBLE_MIN, canDouble: canDouble, doubleAway: doubleAway,
-    session: session, step: step, boost: boost, refresh: refresh, startDaily: startDaily, leaveDaily: leaveDaily, setFloor: setFloor, away: away
+    session: session, step: step, boost: boost, refresh: refresh, startDaily: startDaily, leaveDaily: leaveDaily, setFloor: setFloor, slowFight: slowFight, away: away
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IA = api;

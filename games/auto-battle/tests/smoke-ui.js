@@ -55,7 +55,7 @@ if (T.parseKey(U.state().key).balance !== 1 || T.parseKey(U.state().key).week !=
 console.log('weekly rule on the title and in the key: ' + U.state().key + ' · ' + E.weekCard.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
 if (E.tut.classList.contains('on')) fail('tutorial blocks the first run');
 if (!E.play.classList.contains('on')) fail('play screen not shown');
-if (!/알아서 해요/.test(E.banner.innerHTML)) fail('no first-run hint: ' + E.banner.innerHTML);
+if (!/공격은 자동.*폭발.*끊고.*장작.*회복/.test(E.banner.innerHTML)) fail('no first-run hint: ' + E.banner.innerHTML);
 if (win.GameAds.enabled) fail('ads should be off without a config');
 // play with real frames: the loop must advance the clock, picks come up between waves
 let guard = 0, locked = false;

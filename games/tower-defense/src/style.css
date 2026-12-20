@@ -201,6 +201,8 @@ button:disabled { cursor: default; }
 /* tutorial */
 #tip { position: absolute; left: 12px; right: 12px; z-index: 15; display: none; pointer-events: none; }
 #tip.on { display: block; }
+#bottom > #tip { position:static; flex:none; }
+#bottom:has(> #tip.on) #fieldNotes { overflow:auto; min-height:0; }
 #tip .box { pointer-events: none; background: #fff8e6; color: #2b2010; border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.45; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); display: flex; gap: 10px; align-items: flex-start; }
 #tip .box p { margin: 0; flex: 1; }
 #tip .box button { pointer-events: auto; font-size: 12px; color: #8a6a3a; padding: 2px 4px; white-space: nowrap; }
@@ -808,3 +810,32 @@ a.gamebox-back[hidden] { display:none!important; }
 #board:focus-visible {outline:3px solid #d6efff;outline-offset:2px;}
 .input-help[hidden] {display:none;}
 @media (pointer:fine) {#inputHelp {display:block;}}
+
+/* Presentation audit: keep combat and travel decisions above optional study. */
+#pauseOv .dialog {max-height:calc(100dvh - 28px); overflow:auto; gap:8px}
+#pauseOv .toggle,#setOv .toggle {min-height:44px; cursor:pointer; padding-block:6px}
+#pauseOv .desktopKeys {white-space:normal; text-wrap:balance; line-height:1.5; font-size:12px}
+/* The dialog owns vertical scrolling: flex shrink must not consume the text's
+   line box under settings/buttons in short landscape or native-shell views. */
+#pauseOv .pauseSnapshot {flex-shrink:0; line-height:1.35; overflow-wrap:anywhere}
+#pauseOv .edition {margin:0}
+#pauseOv #pauseTitle {margin:0}
+.combat-intel {border-left:3px solid #eec782;background:#18383d;color:#fff2c4;padding:9px 12px;margin:0;font-size:14px;line-height:1.45}
+.season-resource {position:relative; margin:0 8px; padding:4px 8px; background:#19302a; color:#e8d7a4; font-size:12px; border-radius:8px}
+#game.fighting .formationPanel {display:none}
+#game.fighting #terrainNote {font-size:12px;opacity:.72;max-height:2.8em;overflow:hidden}
+.carry-party {border:1px solid #547c72;border-radius:12px;padding:10px;background:#102b2c}
+.carry-lanterns {display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.carry-unit {display:flex;flex-direction:column;align-items:center;min-width:58px;gap:2px}
+.carry-unit small {font-size:11px}
+#titleReturnHint {min-height:1.5em}
+#pauseOv .toggle,#setOv .toggle {flex-shrink:0; box-sizing:border-box}
+
+#fieldNotes dl>div:last-child {display:none}
+#game.placement-study #fieldNotes dl>div:last-child {display:block}
+#game.fighting:not(.placement-study) #fieldNotes {display:none}
+#inputHelp {white-space:normal; text-wrap:balance; max-width:38ch; line-height:1.6}
+
+#hud {flex-wrap:wrap}
+#hud .season-resource {order:99; flex:0 0 100%;box-sizing:border-box;margin:0;font-size:11px;line-height:1.2;padding:2px 8px}
+#hud .season-resource[hidden] {display:none}

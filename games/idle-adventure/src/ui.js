@@ -38,7 +38,7 @@
   var G = null, sheet = null, lastFrame = 0, saveAcc = 0, uiAcc = 0, dotAcc = 9, joinQ = [], starQ = [], sheetDirty = false, open = null, pickCb = null;
   var heroOpen = null, lastLv = {}, adPause = false, homeArm = false, clock = 0;
   var gearOffer = null, gearReceipt = null;
-  var recentGrowth = null;
+  var recentGrowth = null, lastChallengePower = null, joiningId = null;
   var bagSlot = 'all', bagOrder = 'effect', bagCompanion = null, bagPage = 0;
   var ember = { next: 90, on: false, left: 0 };
   var locks = LS && root.navigator && root.navigator.locks;
@@ -58,7 +58,7 @@
     d=latest; forge.mats=[]; lastLv={};
     if(!G)return;
     if(external){
-      recentGrowth = null; clearTimeout(trainReceiptT); $('trainReceipt').classList.add('hidden');
+      recentGrowth = null; lastChallengePower=null; joiningId=null; clearTimeout(trainReceiptT); $('trainReceipt').classList.add('hidden');
       G=IA.session(d);IAR.reset();lastFrame=0;joinQ=[];starQ=[];pickCb=null;awayS=null;homeArm=false;gearOffer=null;gearReceipt=null;routes=[];
       IAA.set(d.sound);setMotionClass();
       if(!d.started)show('ovTitle');
@@ -127,8 +127,9 @@
 
   // ---------------------------------------------------------------- helpers
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  var toastT = 0;
+  var toastT = 0, drainingEvents=false, pendingFieldNote=null;
   function toast(msg, ms) {
+    if(drainingEvents && open){pendingFieldNote={msg:msg,ms:ms};return;}
     var el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); el.classList.toggle('low', !!open && open !== 'ovTitle');
     var live = announce[open || 'playScene']; if (live) live.textContent = msg;
     clearTimeout(toastT); toastT = setTimeout(function () {
@@ -219,7 +220,8 @@
     var tw = $('titleWeek'), ts = $('titleSeason'); if (!tw || !ts) return;
     var w = weekNow().rule, se = seasonNow(), lk = seasonLook();
     tw.textContent = t('week.title') + ' · ' + t('week.line', { name: nm(w), desc: L.desc(w) });
-    ts.textContent = t('season.chip', { season: lk.name, region: regName(se.ri) });
+    ts.textContent = t('title.seasonTarget', { season: lk.name, region: regName(se.ri) });
+    $('titleDeparture').textContent = t('title.departure', {region: nm(IA.place(d.started ? d.cur : 1).region)});
     ts.className = 'titleSeason s-' + lk.kind;
   }
   function setLang(code) { L.setLang(code); applyLang(); IAR.reset(); hud(); dots(); if (sheet) renderSheet(); }
@@ -303,18 +305,29 @@
       $('needText').textContent = t('need.line', { s: IA.stageCode(stuck), p: fmt(pw), n: fmt(np) });
       var hb = IA.canReturn(d) ? IA.homeBoost(d) : 1, ready = pw >= np;
       // the moment growth carries the power past what the stage needs: the bar lights up once
-      if (G.needWas && G.needWas.s === stuck && !G.needWas.ready && ready) {
+      if (G.needWas && G.needWas.s === stuck && !G.needWas.ready && ready && b.n !== stuck) {
         need.classList.remove('burst'); void need.offsetWidth; need.classList.add('burst'); IAA.cheer();
         plainCheer('ready', t('cheer.ready'), t('cheer.readySub', { s: IA.stageCode(stuck) }), 'chReady', 2600, 6);
       }
       G.needWas = { s: stuck, ready: ready };
       need.classList.toggle('ready', ready);
-      $('needHint').textContent = needHintText(d, stuck, pw, np, hb, stuckFor(stuck));
+      $('needHint').textContent = b.n===stuck ? t('need.fighting') : needHintText(d, stuck, pw, np, hb, stuckFor(stuck));
     }
     var next = null, nextCost = Infinity;
     IA.party(d).forEach(function (id) { var cost = IA.levelCost(d, id); if (cost < nextCost) { next = id; nextCost = cost; } });
-    $('nextGoal').textContent = next && b.mode !== 'daily' ? t('goal.upgrade', { name: nm(H(next)), lv: fmt(d.heroes[next].lv + 1), gold: fmt(Math.max(0, nextCost - d.gold)) }) : t('goal.daily');
+    $('nextGoal').textContent = next && b.mode !== 'daily' ? t(d.gold >= nextCost ? 'goal.ready' : 'goal.upgrade', { name: nm(H(next)), lv: fmt(d.heroes[next].lv + 1), gold: fmt(Math.max(0, nextCost - d.gold)) }) : t('goal.daily');
+    var slow = IA.slowFight(b);
+    $('nextGoal').classList.toggle('hidden', slow);
+    $('regroupMap').classList.toggle('hidden', !slow);
+    if (slow) hudText('regroupMap', t('regroup.map'));
     mainButton();
+    var retryTo = G.retryN || G.stuck, retry = $('btnRetry');
+    retry.disabled = !retryTo || b.mode !== 'farm' || b.n === retryTo;
+    retry.setAttribute('data-target', retryTo || 0);
+    retry.textContent = retryTo && b.mode==='farm' && b.n===retryTo ? t('retry.active',{s:IA.stageCode(retryTo)}) : retryTo ? t('main.retry', {s:IA.stageCode(retryTo)}) : t('retry.none');
+    $('retryStatus').textContent = b.mode === 'daily' ? t('goal.daily') : G.retryN ? t('retry.count', {n:fmt(G.retry), s:IA.stageCode(G.retryN)}) : t(d.auto ? 'retry.auto' : 'retry.manual');
+    var delta = lastChallengePower == null ? '' : t('retry.growth', {n:fmt(Math.max(0,pw-lastChallengePower))});
+    if (retryTo && b.mode === 'farm') $('retryStatus').textContent += ' · ' + t('retry.need', {n:fmt(Math.max(0,IA.needPower(retryTo)-pw))}) + (delta ? ' · ' + delta : '');
   }
   // 2.5.1: how long the company has been held at the same wall (seconds), so the hint can say more the longer it lasts
   var STUCK_HOME = 60, STUCK_SLOW = 180, stuckMark = null;
@@ -347,9 +360,8 @@
   function mainButton() {
     var B = $('btnMain'), c = cheapest(), st;
     if (d.gold >= c) st = { act: 'trainAll', label: t('main.grow'), sub: t('train.preview', { n: fmt(trainingPreview().n), name: nm(H(trainingPreview().heroes[0].id)), p: fmt(trainingPreview().before), q: fmt(trainingPreview().after) }), ready: true, fill: 1 };
-    else if (G.stuck && G.b.mode === 'farm' && G.b.n !== G.stuck) st = { act: 'retry', label: t('main.retry', { s: IA.stageCode(G.stuck) }), sub: t('main.retrySub'), ready: true, fill: 1 };
     else st = { act: 'wait', label: t('main.wait'), sub: t('main.waitSub', { g: fmt(c - d.gold) }), ready: false, fill: c > 0 ? Math.min(1, d.gold / c) : 0 };
-    B.setAttribute('data-act', st.act); B.classList.toggle('ready', st.ready);
+    B.setAttribute('data-act', 'trainAll'); B.classList.toggle('ready', st.ready);
     $('mainLabel').textContent = st.label; $('mainSub').textContent = st.sub;
     $('mainFill').style.width = Math.round(st.fill * 100) + '%';
   }
@@ -528,14 +540,21 @@
       var y = b.rows[i]; return x.hero === y.hero && x.from === y.from && x.to === y.to && x.owner === y.owner && x.down === y.down;
     });
   }
+  function regroupHTML(floor, away) {
+    if (!floor || floor !== G.b.n || G.b.mode !== 'farm') return '';
+    return '<div class="card"><p class="small">' + esc(t(away ? 'regroup.away' : 'regroup.live', { s: IA.stageCode(floor) })) +
+      '</p><button class="ghost wide" data-act="regroup" data-n="' + floor + '" data-att="' + d.att + '">' +
+      esc(t('regroup.back', { s: IA.stageCode(floor - 1) })) + '</button></div>';
+  }
   function mapHTML() {
     var s = '', key = today(), plan = IA.dailyPlan(key, d), rec = d.daily[key];
+    if (IA.slowFight(G.b)) s += regroupHTML(G.b.n, false);
     s += '<div class="row"><button class="ghost autoGlow' + (d.auto ? ' on' : '') + '" data-act="auto">' + esc(t(d.auto ? 'map.autoOn' : 'map.autoOff')) + '</button></div>';
     s += '<h3>' + esc(t('map.daily')) + '<span class="small">' + esc(t('map.dailyNote')) + '</span></h3><div class="card"><div class="reg"><div><b>' + esc(nm(D.REGIONS[plan.ri])) + ' · ' + esc(nm(plan.rule)) + '</b><div class="small">' + esc(L.desc(plan.rule)) + ' · ' + esc(t('map.dailyLen')) + '</div>' +
       '<div class="small">' + esc(rec && rec.done ? t('map.dailyDone') : t('map.dailyPrize') + (rec ? ' · ' + t('map.dailyReached', { n: rec.best }) : '')) + '</div></div>' +
       '<button class="btn" data-act="daily">' + esc(t(G.b.mode === 'daily' ? 'map.dailyIn' : 'map.dailyGo')) + '</button></div></div>';
     s += weekCard() + seasonCard();
-    s += '<h3>' + esc(t('map.regions')) + '<span class="small">' + esc(t('map.tapStage')) + '</span></h3><p class="small soft">' + esc(t('map.wall')) + '</p>';
+    s += '<h3>' + esc(t('map.regions')) + '<span class="small">' + esc(t('map.tapStage')) + '</span></h3><p class="small soft">' + esc(t(IA.canReturn(d) ? 'map.wall' : 'map.train')) + '</p>';
     var rb = d.runBest | 0, top = Math.min(D.ORDER.length - 1, Math.floor(rb / 10));
     for (var oi = 0; oi <= top; oi++) {
       var ri = IA.regionIndex(D.ORDER[oi]), reg = D.REGIONS[ri], start = oi * 10 + 1, cleared = Math.max(0, Math.min(10, rb - oi * 10));
@@ -670,7 +689,7 @@
       '<div><span>' + esc(t('home.returns')) + '</span> ' + fmt(d.returns) + '</div><div><span>' + esc(t('home.run')) + '</span> ' + esc(rb ? IA.stageCode(rb) : '-') + '</div></div></div>';
     if (!gain) {
       s += '<div class="card"><b>' + esc(t('home.notYet', { s: IA.stageCode(IA.RETURN_AT) })) + '</b><div class="bar"><i style="width:' + Math.min(100, 100 * rb / IA.RETURN_AT) + '%"></i></div></div>';
-      s += '<p class="small soft">' + esc(t('home.wall')) + '</p>';
+      s += '<p class="small soft">' + esc(t('map.train')) + '</p>';
       return s;
     }
     var boost = IA.homeBoost(d), after = IA.globalMul(d, gain), road = Math.floor(Math.max(d.best | 0, rb) * 0.6), un = homeUnlocks();
@@ -776,6 +795,9 @@
   }
   function show(id) {
     var before = open;
+    if (id && id !== before) { clearTimeout(toastT); $('toast').classList.add('hidden'); }
+    $('cheer').classList.toggle('dialogMuted', !!id);
+    $('battleNotes').classList.toggle('dialogMuted',!!id);
     if (id && !before && !overlayOrigin) {
       overlayOrigin = closingOrigin || doc.activeElement; closingOrigin = null;
     }
@@ -804,6 +826,7 @@
     }
     if (dialog && (before !== id || !doc.activeElement || (dialog.contains && !dialog.contains(doc.activeElement)))) focusOverlay(id);
     if (!id && before) {
+      if (before==='ovJoin' && joiningId) { var joined=joiningId; joiningId=null; IAR.highlightHero(joined); $('trainReceipt').textContent=t('join.settled',{name:nm(H(joined)),n:IA.party(d).indexOf(joined)+1}); if(inParty(joined)) { $('trainReceipt').classList.remove('hidden'); clearTimeout(trainReceiptT); trainReceiptT=setTimeout(function(){$('trainReceipt').classList.add('hidden');},2600); } }
       var goBack = overlayOrigin; overlayOrigin = null;
       focusAt(goBack && goBack.isConnected && goBack !== doc.body ? goBack : $('btnMain'));
     }
@@ -855,7 +878,7 @@
     }
     dismiss();
   }
-  function closeAll() { if (open === 'ovSheet') { sheet = null; gearOffer = null; gearReceipt = null; } routes = []; heroOpen = null; show(null); nextOverlay(); }
+  function closeAll() { if (open === 'ovSheet') { sheet = null; gearOffer = null; gearReceipt = null; } routes = []; heroOpen = null; show(null); nextOverlay(); if(!open&&pendingFieldNote){var note=pendingFieldNote;pendingFieldNote=null;toast(note.msg,note.ms);} }
   // closing the hero or pick sheet goes back to the menu sheet it came from
   function back() {
     if (open === 'ovPick') { pickCb = null; if (routeBack('pick')) return; }
@@ -864,12 +887,13 @@
     else closeAll();
   }
   function backToHero(id) { if (!routeBack('pick')) showHero(id); }
+  function queueJoin(id) { if (joiningId !== id && joinQ.indexOf(id) < 0) joinQ.push(id); }
   function nextOverlay() { if (open) return; if (joinQ.length) showJoin(joinQ.shift()); else if (starQ.length) showStars(starQ.shift()); }
 
   // the chest that waits when the company comes back: tap to open, then everything pops out one by one
   var awayS = null;
   function showAway(s) {
-    awayS = s; s.joined.forEach(function (id) { joinQ.push(id); });
+    awayS = s; s.joined.forEach(function (id) { queueJoin(id); });
     var tops = (s.ups || []).filter(function (u) { return u.top; }); if (tops.length) starQ.push(tops);
     $('awayBody').innerHTML = '<h2 id="awayTitle">' + esc(t('away.title')) + '</h2><p class="small center">' + esc(t('away.time', { d: L.dur(s.secs) })) + '</p>' +
       '<div class="chestBox" data-act="openChest">' + chestSVG() + '</div><button class="big ready" data-act="openChest">' + esc(t('away.open')) + '</button>';
@@ -912,7 +936,7 @@
       '<div class="bigGold" id="awayBig"><span class="ico coin"></span><b id="awayGold" data-count="' + s.gold + '">0</b><span class="dblTag" id="dblTag">×2</span><div class="small">' + esc(t('away.big')) + '</div></div><ul class="loot">' +
       rows.map(function (r, i) { return '<li class="' + (r.glow ? 'glow ' : '') + '" style="animation-delay:' + (d.reduce ? 0 : i * 0.18) + 's">' + r.html + '</li>'; }).join('') + '</ul>' +
       '<p class="resumeAt" id="resumeAway"></p><div id="awayBtns">' + (can ? '<button class="big ready" data-act="awayOk">' + esc(t('away.continuePlain')) + '</button><button class="ghost wide dbl" data-act="awayDbl">' + esc(t('away.dbl')) + '<small>' + esc(t('away.dblSub')) + '</small></button>' :
-        '<button class="big ready" data-act="awayOk">' + esc(t('title.continue')) + '</button><p class="small soft center">' + esc(t(s.secs < IA.DOUBLE_MIN ? 'away.dblShort' : 'away.dblUsed')) + '</p>') + '</div><div class="adslot hidden" id="adAway"></div>';
+        '<button class="big ready" data-act="awayOk">' + esc(t('title.continue')) + '</button><p class="small soft center">' + esc(t(s.secs < IA.DOUBLE_MIN ? 'away.dblShort' : 'away.dblUsed')) + '</p>') + '</div>' + regroupHTML(s.regroupFloor, true) + '<div class="adslot hidden" id="adAway"></div>';
     $('awayBody').innerHTML = body; closeBtn('ovAway');
     var ab = $('awayBody'); countUp(ab.querySelector ? ab.querySelector('[data-count]') : null);
     resumeInfo(); focusAt(ab.querySelector && ab.querySelector('[data-act=awayOk]'));
@@ -925,14 +949,14 @@
     root.requestAnimationFrame(stepF);
   }
   function showJoin(id) {
-    var h = H(id), here = inParty(id);
+    var h = H(id), here = inParty(id); joiningId = id;
     var sn = IA.starOf(d, id), grand = sn >= 4 && sn >= (d.topStar | 0);
     $('joinBody').classList.toggle('grand', !!grand);
-    $('joinBody').innerHTML = '<h2>' + esc(t('join.title', { name: nm(h) })) + '</h2>' + (grand ? '<div class="rays" aria-hidden="true"></div>' : '') + portraitHTML(id, 'portrait') +
-      '<p class="center reveal">' + starHTML(sn, 'starBig') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p>' + (IA.shinyOf(d, id) ? '<p class="center shinyLine"><span class="shinyMark inl">✦</span> <b>' + esc(t('join.shiny', { x: fmtMul(IA.SHINY_X) })) + '</b></p>' : '') + '<p class="center"><b>' + esc(roleLine(id)) + '</b></p><p class="center">' + quirkLine(id) + '</p>' +
+    $('joinBody').innerHTML = '<h2>' + esc(t('join.title', { name: nm(h) })) + '</h2>' + (grand ? '<div class="rays" aria-hidden="true"></div>' : '') + '<div class="arrivalPortrait">' + portraitHTML(id, 'portrait') + '</div>' +
+      '<p class="center reveal">' + starHTML(sn, 'starBig') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p>' + (IA.shinyOf(d, id) ? '<p class="center shinyLine"><span class="shinyMark inl">✦</span> <b>' + esc(t('join.shiny', { x: fmtMul(IA.SHINY_X) })) + '</b></p>' : '') + '<p class="center joinRole"><b>' + esc(roleLine(id)) + '</b></p><p class="center">' + quirkLine(id) + '</p>' +
       '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
       '<p class="small center">' + esc(L.pd(h)) + '</p>' +
-      '<p class="small center">' + esc(t(here ? 'join.inParty' : 'join.bench')) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
+      '<p class="small center joinSeat">' + esc(t(here ? 'join.seat' : 'join.bench', {n:IA.party(d).indexOf(id)+1})) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
       '<button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>';
     IA.shinyTold(d, id);
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
@@ -1208,7 +1232,7 @@
       return;
     }
     if (a === 'wait') { toast(t('toast.wait'), 2600); return; }
-    if (a === 'retry') { if (G.stuck) { IA.setFloor(G, G.stuck); IAR.reset(); hud(); } return; }
+    if (a === 'retry') { var target=+(el&&el.getAttribute('data-target')) || G.retryN || G.stuck; if (target && (target===G.retryN||target===G.stuck) && G.b.mode==='farm' && G.b.n!==target) { IA.setFloor(G,target); IAR.reset(); afterChange(actionState); } return; }
     if (a === 'lv' || a === 'lv10') {
       var lvBefore = IA.power(d), n = 0, times = a === 'lv10' ? 10 : 1; while (n < times && IA.levelUp(d, id)) n++;
       if (!n) { toast(t('toast.noGold')); return; }
@@ -1216,7 +1240,7 @@
       IAA.soft(); if (inParty(id)) recordGrowth('grow', lvBefore, IA.power(d)); if (heroOpen === id) showHero(id); return;
     }
     if (a === 'tutor') { d.tutorOn = !d.tutorOn; toast(t(d.tutorOn ? 'toast.tutorOn' : 'toast.tutorOff')); afterChange(); return; }
-    if (a === 'auto') { d.auto = !d.auto; if (d.auto && !G.retryN && G.b.mode === 'farm' && G.b.n <= d.runBest && G.b.phase !== 'fight') IA.setFloor(G, Math.min(d.runBest + 1, G.b.n + 1)); toast(t(d.auto ? 'toast.autoOn' : 'toast.autoOff')); afterChange(); return; }
+    if (a === 'auto') { d.auto = !d.auto; if (!d.auto) { G.retry=0; G.retryN=0; } if (d.auto && !G.retryN && G.b.mode === 'farm' && G.b.n <= d.runBest && G.b.phase !== 'fight') IA.setFloor(G, Math.min(d.runBest + 1, G.b.n + 1)); toast(t(d.auto ? 'toast.autoOn' : 'toast.autoOff')); afterChange(); return; }
     if (a === 'hero') { rememberRoute('hero',el); showHero(id); return; }
     if (a === 'forgeOpen') { rememberRoute('forge',el); if (id) forge.target = id; heroOpen = null; openSheet('forge'); return; }
     if (a === 'forgeTarget') { if(d.skillWait)return; forge.target = id; forge.mats=[]; renderSheet(); return; }
@@ -1326,6 +1350,21 @@
     if (a === 'sellSpare') { gearReceipt = null; var r = IA.sellSpare(d); toast(r.n ? t('toast.soldSpare', { n: fmt(r.n), g: fmt(r.gold) }) : t('toast.nothingToSell')); afterChange(); return; }
     if (a === 'daily') { if (G.b.mode === 'daily') return; IA.startDaily(G); IAR.reset(); closeAll(); toast(t('toast.dailyIn')); afterChange(); return; }
     if (a === 'leaveDaily') { IA.leaveDaily(G); IAR.reset(); afterChange(); return; }
+    if (a === 'regroup') {
+      var from = +attr('n'), b = G.b;
+      var offered = open === 'ovAway' && awayS && awayS.regroupFloor === from;
+      var live = open === 'ovSheet' && sheet === 'map' && IA.slowFight(b);
+      // The simulation continues under both panels. A stale choice must not skip a different fight.
+      if ((!offered && !live) || b.mode !== 'farm' || b.n !== from || from <= 1 || d.att !== +attr('att') || b.phase === 'chest' || b.phase === 'wipe') {
+        if (el) el.disabled = true;
+        toast(t('regroup.changed')); return;
+      }
+      if (offered) awayS = null;
+      d.auto = false;
+      IA.setFloor(G, from - 1); IAR.reset(); closeAll();
+      if (afterChange(actionState)) toast(t('toast.stay', { s: IA.stageCode(from - 1) }));
+      return;
+    }
     if (a === 'floor') {
       var fl = +attr('n');
       if (fl > IA.maxFloor(d)) return;
@@ -1379,7 +1418,7 @@
 
   // ---------------------------------------------------------------- events from the game
   function drain() {
-    var ev = G.ev; if (!ev.length) return; G.ev = []; G.log.length = 0;
+    var ev = G.ev; if (!ev.length) return; G.ev = []; G.log.length = 0; drainingEvents=true;
     if (open !== 'ovTitle') IAR.onEvents(G, ev);
     var dirty = false;
     ev.forEach(function (e) {
@@ -1404,9 +1443,9 @@
           if (ADS && !open) { ADS.setPlaying(false); ADS.breakAt('next', 'boss'); ADS.setPlaying(true); }
         }
         e.loot.forEach(function (x) { if (x.it.r >= 2 && x.kept === 'bag') toast(t('toast.found', { name: L.itemName(x.it) }), 3000); });
-      } else if (e.k === 'join') { joinQ.push(e.id); dirty = true; }
+      } else if (e.k === 'join') { queueJoin(e.id); dirty = true; }
       else if (e.k === 'starUp') { starNews(e.ups); dirty = true; IAA.chest(); }
-      else if (e.k === 'retreat') { toast(t('toast.retreat', { s: IA.stageCode(e.n) }), 3200); dirty = true; }
+      else if (e.k === 'retreat') { lastChallengePower=IA.power(d); toast(t('toast.retreat', { s: IA.stageCode(e.n) }), 3200); dirty = true; }
       else if (e.k === 'ach') { var a = null; D.ACH.forEach(function (x) { if (x.id === e.id) a = x; }); if (a) toast(t('toast.record', { name: nm(a), e: a.e }), 3000); dirty = true; }
       else if (e.k === 'dailyDone') { toast(e.first ? t('toast.dailyFirst', { name: L.itemName(e.reward.item) }) : t('toast.dailyAgain'), 3600); dirty = true; IAR.reset(); }
       else if (e.k === 'dailyEnd') { toast(t('toast.dailyEnd', { n: e.reached + 1 }), 3200); dirty = true; IAR.reset(); }
@@ -1424,6 +1463,7 @@
     });
     if (dirty) { sheetDirty = true; hud(); dots(); checkMilestones(); }
     if ((joinQ.length || starQ.length) && !open) nextOverlay();
+    drainingEvents=false;
   }
 
   // ---------------------------------------------------------------- the golden ember

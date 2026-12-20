@@ -226,7 +226,7 @@ test('2.4 cheers: star card, training receipt, power past the mark, golden monst
   U._cheerReset();
   while (U._cheer()) U._cheerTick(99);
   // stuck at a stage: growing past the needed power lights the bar once
-  G.stuck = Math.max(2, G.b.n); G.b.mode = 'farm'; const pw = IA.power(dd);
+  G.stuck = G.b.n + 1; G.b.mode = 'farm'; const pw = IA.power(dd);
   G.needWas = { s: G.stuck, ready: false }; const save = IA.needPower; IA.needPower = () => pw * 0.5;
   U._hud(); IA.needPower = save;
   ok($('need').classList.contains('burst') && $('need').classList.contains('ready'), 'bar lights up'); ok(U._cheer() === 'ready', 'says it can go now');

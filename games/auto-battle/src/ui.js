@@ -45,10 +45,25 @@
   // each relic has its own picture and colour, so the relic choice is told apart at a glance
   var REL = { feather: ['🪶', '#f08a5a'], star: ['⭐', '#6a5acd'], shell: ['🐢', '#4f9a6a'], boots: ['👟', '#5ab0d8'], purse: ['💰', '#c9a23a'], bonfire: ['🔥', '#d8643a'],
     map: ['🗺️', '#a0805a'], frostheart: ['❄️', '#4a8ad8'], crown: ['👑', '#b0569a'], lens: ['🔍', '#5a7ab0'], seed: ['🌱', '#6aa04a'] };
+  var SYMBOL = {
+    bolt:'M13 2 5 13h6l-1 9 9-13h-6Z', orbit:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 8v8M8 12h8',
+    nova:'M12 2v5M12 17v5M2 12h5M17 12h5M5 5l4 4M15 15l4 4M5 19l4-4M15 9l4-4',
+    chain:'M4 5h7l-3 7h8l-4 8M3 12h3M18 5h3M18 18h3', frost:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3',
+    mortar:'M5 18h14M7 18 4 9l8-4 5 10M15 3l2 2M19 7l2 1', thorn:'M6 21 15 3M9 15H4M12 9h6M8 18l5 1M15 5l-3-2',
+    armor:'M12 2 21 6v7q-2 6-9 9-7-3-9-9V6ZM8 11l3 3 5-6', haste:'M3 7h10M1 12h10M3 17h10M15 4l6 8-6 8',
+    might:'M5 19 17 7M13 5l6 6M17 3l4 4M3 17l4 4', wisdom:'M4 4h7l1 2 1-2h7v15h-7l-1 2-1-2H4ZM12 6v15',
+    regen:'M12 3v18M3 12h18', luck:'M12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8Z',
+    area:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6M8 12h8M12 8v8', hunter:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 1v7M12 16v7M1 12h7M16 12h7',
+    camp:'M3 20 12 3l9 17ZM8 20l4-8 4 8', codex:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3ZM12 6v15',
+    daily:'M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0',
+    settings:'M9 2h6l1 4 4 1 2 5-3 3v5l-5 2-3-3-5-1-2-5 3-3V5ZM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+    ember:'M9 20q-8-5 1-14 0 5 3 5l2-8q11 12 1 17ZM12 15l-2 4 5-1'
+  };
+  function symbol(id) { return '<svg class="sigil" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + (SYMBOL[id] || SYMBOL.ember) + '"/></svg>'; }
   function icon(id) {
     var c = '#aaa', ch = '?';
-    if (EK.SK[id]) { c = COL[id]; ch = nm.sk(id).charAt(0); } else if (EK.RELICS[id]) { c = (REL[id] || REL.star)[1]; ch = (REL[id] || ['◆'])[0]; } else if (FILL[id]) { ch = FILL[id][0]; c = FILL[id][1]; }
-    return '<i class="ic" style="background:' + c + '">' + esc(ch) + '</i>';
+    if (EK.SK[id]) { c = COL[id]; ch = symbol(id); } else if (EK.RELICS[id]) { c = (REL[id] || REL.star)[1]; ch = symbol({feather:'haste',star:'luck',shell:'armor',boots:'bolt',purse:'hunter',bonfire:'ember',map:'area',frostheart:'frost',crown:'might',lens:'orbit',seed:'thorn'}[id] || 'wisdom'); } else if (FILL[id]) { ch = symbol(id === 'grow' || id === 'heal' ? 'regen' : id === 'coins' ? 'luck' : 'ember'); c = FILL[id][1]; }
+    return '<i class="ic" style="--sigil-color:' + c + '">' + ch + '</i>';
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function today() { var x = new Date(); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); }
@@ -72,8 +87,24 @@
   function rndSeed() { return Math.floor(Math.random() * 4294967295) >>> 0; }
 
   function show(id) { ['title', 'play'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
-  function openO(id) { $(id).classList.add('on'); if (id === 'pause') pauseFocus(); }
-  function closeO(id, restore) { $(id).classList.remove('on'); if (id === 'pause') resumeFocus(restore); }
+  function openO(id) {
+    $(id).classList.add('on');
+    if (id === 'pause') pauseFocus();
+    if (id === 'offer') {
+      $('play').setAttribute('inert', '');
+      var box = $('offerCards');
+      var first = box.classList.contains('hidden') ? $('btnChestTake') : box.querySelector && box.querySelector('.ocard');
+      if (!padOwnsPlay && first && first.focus) first.focus({ preventScroll: true });
+    }
+  }
+  function closeO(id, restore) {
+    $(id).classList.remove('on');
+    if (id === 'pause') resumeFocus(restore);
+    if (id === 'offer' && $('play').removeAttribute) {
+      $('play').removeAttribute('inert');
+      if (restore && $('play').focus) $('play').focus({ preventScroll: true });
+    }
+  }
   var toastT = 0;
   function toast(msg, top) { var x = $('toast'); x.textContent = msg; x.classList.toggle('top', !!top); x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
   var bannerT = 0;
@@ -97,6 +128,7 @@
     $('btnPause').setAttribute('aria-label', t('hud.pause'));
     $('chPrev').setAttribute('aria-label', t('map.prev')); $('chNext').setAttribute('aria-label', t('map.next')); $('stageMap').setAttribute('aria-label', t('map.aria'));
     $('langKo').classList.toggle('on', EKL.lang === 'ko'); $('langEn').classList.toggle('on', EKL.lang === 'en');
+    ['camp','codex','daily','settings'].forEach(function (id) { var button = $('btn' + id.charAt(0).toUpperCase() + id.slice(1)); var span = button && button.querySelector && button.querySelector('span'); if (span) span.innerHTML = symbol(id); });
     syncNative();
   }
   function setLang(l) { EKL.set(l, LS); applyLang(); refreshTitle(); statsLine(); if (st) { ui.hud = {}; picksShown = -1; } }
@@ -154,6 +186,7 @@
     else if (d.journey) { main = t('play.journey'); sub = stName(ui.stage) + (d.journey.carry ? t('journey.lv', { a: EK.parseCarry(d.journey.carry).lv }) : ''); }
     else if (!d.runs) { main = t('play.start'); sub = t('play.sub.first'); }
     else { main = t('play.start'); sub = t('play.sub.new', { a: nm.hero(ui.hero) }); }
+    $('titleStatus').textContent = t('title.status', { a: nm.hero(ui.hero), b: stName(ui.stage) });
     $('playMain').textContent = main; $('playSub').textContent = sub; $('btnPlay').setAttribute('aria-label', main + ' · ' + sub);
     $('btnNew').textContent = ui.newArm ? t('btn.newJourneyArm') : t('btn.newJourney');
     $('btnNew').classList.toggle('hidden', !d.journey);
@@ -189,7 +222,7 @@
     startRun((j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
-    show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
+    show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null;
     closeO('pause'); closeO('result'); closeO('offer'); $('adWrap').classList.add('hidden'); holdUntil = 0; $('evoMoment').classList.remove('on');
     $('praise').classList.remove('on'); $('multi').classList.remove('on'); killN = 0; killT = -99; praiseAt = {}; recordBase(); bestSetup(); pendTier = 0; fit();
     GA.setPlaying(true);
@@ -334,7 +367,7 @@
           if (sd && EKL.comboOf(st, sd.a) === e.id) banner(esc(t('syn.upW', { a: prevName(sd.a, e.id), b: nm.syn(e.id) })) + '<small>' + esc(t('syn.upSub', { a: nm.synD(e.id), c: num(e.from || 1) })) + '</small>', 2600, 'evo');
           else toast(t('syn.toast', { a: nm.syn(e.id), b: nm.synD(e.id) }));
           break;
-        case 'hurt': EKA.hurt(); if (d.vib && root.navigator && root.navigator.vibrate && Date.now() - vibAt > 400) { vibAt = Date.now(); try { root.navigator.vibrate(12); } catch (x) { } } break;
+        case 'hurt': ui.lastHurt = { amount: e.d, x: e.x, y: e.y }; EKA.hurt(); if (d.vib && root.navigator && root.navigator.vibrate && Date.now() - vibAt > 400) { vibAt = Date.now(); try { root.navigator.vibrate(12); } catch (x) { } } break;
         case 'revive': EKA.revive(); banner(esc(t('revive')) + '<small>' + esc(t('revive.sub')) + '</small>', 1800); break;
         case 'guard': EKA.lvl(); if (coach && !coach.g) { coach.g = 1; } break;
         case 'log': EKA.pick(); break;
@@ -362,22 +395,29 @@
     setT($('hLv'), 'lv', 'Lv ' + num(st.lv));
     setT($('hGold'), 'g', num(st.gold));
     situation = situation || EK.flareSituation(st);
+    var speed = d.speed || 1, seconds = EK.TPS * speed;
+    var cd = Math.max(0, Math.ceil(st.flareCd / seconds));
+    var impact = (situation.impact / speed).toFixed(speed === 2 ? 2 : 1);
+    var timing = { w: 0.5 / speed, d: 3 / speed, s: impact };
+    setT($('flareTime'), 'ft', cd ? cd + 's' : '');
+    setT($('logTime'), 'lt', st.logCd > 0 ? Math.ceil(st.logCd / seconds) + 's' : '');
     var goal = t('goal.skill', { n: num(st.lv + 1), x: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
     if (st.phase === 'fight' && !st.over) {
       if (situation.auto) goal = t('flare.situationAuto');
-      else if (situation.blocks) goal = t(situation.ready ? 'flare.situationBlock' : 'flare.situationWait', { n: num(situation.blocks), d: situation.direction ? t('flare.dir.' + situation.direction) : t('flare.dir.field'), s: num(situation.cooldown) });
+      else if (situation.blocks) goal = t(situation.ready ? 'flare.situationBlock' : 'flare.situationWait', { n: num(situation.blocks), d: situation.direction ? t('flare.dir.' + situation.direction) : t('flare.dir.field'), s: num(cd) });
       else if (situation.bossPlan) goal = t('tactic.' + situation.bossPlan);
       else if (situation.ready && situation.nearby) goal = t('flare.situationNear', { n: num(situation.nearby) });
     }
-    if (st.phase === 'fight' && !st.over && situation.attack) goal = t(situation.ready ? 'tell.ready' : situation.auto ? 'tell.auto' : 'tell.cooldown', { a: t('tell.' + situation.attack), s: situation.impact.toFixed(1), c: situation.cooldown });
+    if (st.phase === 'fight' && !st.over && situation.attack) goal = t(situation.ready ? 'tell.ready' : situation.auto ? 'tell.auto' : 'tell.cooldown', { a: t('tell.' + situation.attack), s: impact, c: cd });
     if (st.phase === 'fight' && !st.over && situation.stagger) {
-      if (!situation.attack && situation.exposed) goal = t('stagger.exposed', { s: situation.exposed.toFixed(1) });
-      else if (!situation.attack) goal = t('stagger.plan');
-      else if (situation.attack === 'slam' && situation.ready) goal = t(situation.staggerWindow ? 'stagger.now' : 'stagger.hold', { s: situation.impact.toFixed(1) });
+      if (!situation.attack && situation.exposed) goal = t('stagger.exposed', { s: (situation.exposed / speed).toFixed(1) });
+      else if (!situation.attack) goal = t('stagger.plan', timing);
+      else if (situation.attack === 'slam' && situation.ready) goal = t(situation.staggerWindow ? 'stagger.now' : 'stagger.hold', timing);
     }
     setT($('nextGoal'), 'goal', goal);
     $('nextGoal').classList.toggle('dangerCue', !!(situation.attack && situation.impact <= 0.5));
-    $('btnFlare').setAttribute('aria-label', t('hud.flare') + (situation.attack ? ': ' + goal : ''));
+    $('btnFlare').classList.toggle('leapTarget', !!(situation.attack === 'leap'));
+    $('btnFlare').setAttribute('aria-label', t('hud.flare') + (situation.attack ? ': ' + goal : cd ? ' ' + cd + 's' : ''));
     var gh = $('nextGoal').offsetHeight; if (ui.goalHeight !== gh) { ui.goalHeight = gh; fit(); }
     var bb = st.boss && st.boss.hp > 0;
     if (ui.hud.boss !== bb) { ui.hud.boss = bb; $('bossBar').classList.toggle('hidden', !bb); }
@@ -432,9 +472,11 @@
     if (game.removeAttribute) game.removeAttribute('inert');
     if (restore && trigger.focus) trigger.focus({ preventScroll: true });
   }
-  function pauseTab(ev) {
-    if (ev.key !== 'Tab' || !$('pause').classList.contains('on')) return false;
-    var buttons = Array.prototype.filter.call($('pause').querySelectorAll('button, a[href]'), function (b) { return !b.hidden && !b.disabled && !b.classList.contains('hidden') && (!b.getClientRects || b.getClientRects().length); });
+  function dialogTab(ev) {
+    if (ev.key !== 'Tab') return false;
+    var panel = $('pause').classList.contains('on') ? $('pause') : $('offer');
+    if (!panel.classList.contains('on')) return false;
+    var buttons = Array.prototype.filter.call(panel.querySelectorAll('button, a[href]'), function (b) { return !b.hidden && !b.disabled && !b.classList.contains('hidden') && (!b.getClientRects || b.getClientRects().length); });
     if (!buttons.length) return false;
     var at = buttons.indexOf(doc.activeElement);
     var next = at < 0 ? (ev.shiftKey ? buttons.length - 1 : 0) : (at + (ev.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
@@ -449,17 +491,31 @@
   root.addEventListener && root.addEventListener('keydown', function (e) {
     // A held pause shortcut must not resume the run on keyboard auto-repeat.
     // Tab intentionally keeps repeating so keyboard traversal remains native.
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || pauseTab(e)) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || dialogTab(e)) return;
+    if ($('offer').classList.contains('on')) {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+      if (!e.repeat && st && st.offer && st.offer.kind === 'chest' && !nativeOwned(e) && (e.key === 'Enter' || e.key === ' ' || /^[fF]$/.test(e.key))) {
+        e.preventDefault(); takeChest(); return;
+      }
+      if (!e.repeat && e.key === 'Escape' && !$('buildBox').classList.contains('hidden')) {
+        e.preventDefault(); $('buildBox').classList.add('hidden'); $('btnBuild').focus();
+      }
+      if (!e.repeat && /^[1-4]$/.test(e.key) && st && st.offer && st.offer.kind !== 'chest') {
+        var card = $('offerCards').querySelector('[data-i="' + (+e.key - 1) + '"]');
+        if (card) { e.preventDefault(); card.click(); }
+      }
+      return;
+    }
     if (e.repeat) return;
     if (e.key === 'Escape' || (!nativeOwned(e) && (e.key === 'p' || e.key === 'P'))) {
       if ($('pause').classList.contains('on')) { e.preventDefault(); $('btnResume').click(); }
       else if (st && !$('offer').classList.contains('on') && !$('tut').classList.contains('on') && !$('result').classList.contains('on')) { e.preventDefault(); pauseGame(); }
       return;
     }
-    if (nativeOwned(e) && !(e.target.id === 'btnPause' && /^[fFeElL]$/.test(e.key))) return;
+    if (nativeOwned(e) && !($('play').contains(e.target) && /^[fFeElL]$/.test(e.key))) return;
     if (!st && $('title').classList.contains('on') && e.key === 'Enter' && !(doc.querySelector && doc.querySelector('.overlay.on'))) { e.preventDefault(); $('btnPlay').click(); return; }
-    if (!st || paused || !$('play').classList.contains('on') || $('offer').classList.contains('on') && !(st.offer && st.offer.kind === 'chest')) return;
-    if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { if (st.phase === 'offer' && st.offer && st.offer.kind === 'chest') takeChest(); else doFlareBtn(); e.preventDefault && e.preventDefault(); }
+    if (!st || paused || !$('play').classList.contains('on')) return;
+    if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { doFlareBtn(); e.preventDefault && e.preventDefault(); }
     else if (e.key === 'l' || e.key === 'L' || e.key === 'e' || e.key === 'E') { e.preventDefault(); doLogBtn(); }
   });
   // Standard pads only. Edge-triggered input and neutral arming prevent a held A/Start
@@ -483,6 +539,7 @@
   }
   function padBack(scope) {
     if (!scope) return;
+    if (scope.id === 'offer' && !$('buildBox').classList.contains('hidden')) { $('buildBox').classList.add('hidden'); $('btnBuild').focus(); return; }
     var close = { pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose' }[scope.id];
     if (close && $(close)) $(close).click();
   }
@@ -544,7 +601,8 @@
   $('btnAuto').addEventListener('click', function () { d.autoFlare = !d.autoFlare; save(); syncAuto(); toast(t(d.autoFlare ? 'auto.on' : 'auto.off')); });
   $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 2 ? 1 : 2; save(); });
   function pauseGame() {
-    if (!st || st.over || paused) return; paused = true; $('toast').classList.remove('on'); var saved = saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
+    if (!st || st.over || paused || offerOpen) return;
+    paused = true; $('toast').classList.remove('on'); var saved = saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
     ui.quitArm = false; $('btnGiveUp').textContent = t(st.mode === 'free' && !challenge ? 'pause.endJourney' : 'pause.endRun');
     syncNative(); $('pauseSaveStatus').textContent = t(saved ? 'pause.sub' : 'pause.unsaved'); openO('pause');
   }
@@ -566,6 +624,7 @@
   function showOffer() {
     offerOpen = true;
     var o = st.offer, chest = o.kind === 'chest';
+    $('offerThreat').classList.toggle('hidden', chest);
     $('offerCards').classList.toggle('hidden', chest); $('chestBox').classList.toggle('hidden', !chest);
     $('btnChestTake').classList.toggle('hidden', !chest); $('offerTools').classList.toggle('hidden', chest);
     $('buildBox').classList.add('hidden');
@@ -574,14 +633,16 @@
     $('offerTitle').textContent = t(relic ? 'offer.relic' : prep ? 'offer.prep' : 'offer.lvl');
     var sub = t(relic ? 'offer.relicSub' : prep ? 'offer.prepSub' : 'offer.lvlSub') + (o.left > 0 ? t('offer.more', { a: o.left }) : '');
     if (coach && !coach.o && !relic) { coach.o = 1; sub = t('coach.3') + ' · ' + sub; }
-    $('offerSub').textContent = sub;
+    var lh = ui.lastHurt;
+    $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('flare.dir.' + (Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : t('offer.noHurt');
+    $('offerSub').textContent = sub + (root.matchMedia && root.matchMedia('(pointer:fine)').matches ? ' · ' + t('offer.keys', { n: o.ch.length }) : '');
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
       if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p></div></button>';
       if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
       var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.EVO_LV && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
       var locked = st.lock === id;
-      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(EKL.skillDesc(id, L)) + '</p>' +
+      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p><p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
         (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</div></button>' +
         (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') + '</div>';
@@ -644,11 +705,19 @@
   $('btnChestTake').addEventListener('click', takeChest);
   $('offerCards').addEventListener('click', function (e) {
     var lk = e.target.closest ? e.target.closest('[data-lock]') : null;
-    if (lk) { if (st && st.phase === 'offer' && EK.lock(st, +lk.dataset.lock)) { EKA.pick(); offerOpen = false; showOffer(); saveRun(); } return; }
+    if (lk) {
+      var index = +lk.dataset.lock;
+      if (st && st.phase === 'offer' && EK.lock(st, index)) {
+        EKA.pick(); offerOpen = false; showOffer(); saveRun();
+        var lock = $('offerCards').querySelector && $('offerCards').querySelector('[data-lock="' + index + '"]');
+        if (lock && lock.focus) lock.focus({ preventScroll: true });
+      }
+      return;
+    }
     var x = e.target.closest ? e.target.closest('[data-i]') : e.target; if (!x || x.dataset.i == null) return;
     doPick(+x.dataset.i);
   });
-  function doPick(i) { if (!st || st.phase !== 'offer') return; if (EK.pick(st, i)) { EKA.pick(); closeO('offer'); offerOpen = false; picksShown = -1; saveRun(); handleEv(); } }
+  function doPick(i) { if (!st || st.phase !== 'offer') return; if (EK.pick(st, i)) { EKA.pick(); closeO('offer', true); offerOpen = false; picksShown = -1; saveRun(); handleEv(); } }
   $('btnReroll').addEventListener('click', function () { if (st && EK.reroll(st)) { offerOpen = false; showOffer(); saveRun(); } });
   $('btnBuild').addEventListener('click', function () { var b = $('buildBox'); b.innerHTML = buildHtml(); b.classList.toggle('hidden'); });
   function buildHtml() {
@@ -661,6 +730,7 @@
   }
 
   // ---------------------------------------------------------------- result
+  $('btnResSkip').addEventListener('click', function () { $('result').classList.remove('revealStars'); $('btnResSkip').classList.add('hidden'); });
   function codexName(c) { var k = c.charAt(0), id = c.slice(2); return k === 'k' ? nm.sk(id) : k === 's' ? nm.syn(id) : k === 'r' ? nm.relic(id) : k === 'e' ? nm.evo(id) : id; }
   function endRun() {
     resultShown = true; offerOpen = false; closeO('offer'); root.clearTimeout(chestT);
@@ -696,11 +766,14 @@
     var near = '';
     if (!sum.won && !sum.quit) {
       var boss = st.enemies.filter(function (e) { return e.boss && e.hp > 0; })[0];
-      if (boss) near = t('res.nearBoss', { a: Math.max(1, Math.round(100 * boss.hp / boss.max)) });
+      if (boss) { var left = Math.max(1, Math.round(100 * boss.hp / boss.max)); near = t(left <= 10 ? 'res.nearBoss' : left <= 35 ? 'res.bossProgress' : 'res.bossPlan', { a: left }); }
       else if (sum.wave >= 1 && sum.waves - sum.wave <= 2) near = t('res.nearWave', { a: sum.waves - sum.wave });
       var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
+    $('resCarry').textContent = sum.won ? t('res.starMissing', { a: sum.stars, b: !sum.fell && sum.low ? t('res.starComplete') : [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
+    $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + ' ' + num(EK.shownLv(st, id)); }).join(' · ') }) : '';
+    $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.toggle('hidden', !sum.won || calm);
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small">' +
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + esc(t(k)); }).join('<br>') + '</p>' : '';
     // after a win there is always somewhere to go next

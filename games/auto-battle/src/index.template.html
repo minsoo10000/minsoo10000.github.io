@@ -24,6 +24,7 @@
       <span class="pill trophy" id="bestPill"><i>🏆</i><b id="bestN"></b></span>
       <span class="pill mast" id="mastPill"><i>✦</i><b id="mastN"></b></span>
     </div>
+    <div class="titleCover">
     <div class="art" aria-hidden="true">
       <svg viewBox="0 0 400 220" focusable="false">
         <defs>
@@ -64,6 +65,9 @@
     <p class="eyebrow coverLine" data-i18n="beat.cover"></p>
     <h1 class="logo" data-i18n="title">내가 모닥불</h1>
     <p class="tag" data-i18n="tag">내가 모닥불, 싸움은 불꽃이 알아서</p>
+    </div>
+    <div class="titleLaunch">
+    <p id="titleStatus" class="titleStatus"></p>
     <button class="play" id="btnPlay"><span id="playMain">시작</span><small id="playSub"></small></button>
     <p class="nativeKeys" id="nativeStart" data-i18n="native.start"></p>
     <div class="weekCard" id="weekCard" aria-live="polite"></div>
@@ -72,6 +76,7 @@
       <button class="rico" id="btnCodex"><span>📖</span><em data-i18n="ic.codex">도감</em></button>
       <button class="rico" id="btnDaily"><span>☀️</span><em data-i18n="ic.daily">오늘</em><i id="dailyDot" class="dot hidden"></i></button>
       <button class="rico" id="btnSettings"><span>⚙️</span><em data-i18n="ic.settings">설정</em></button>
+    </div>
     </div>
     <div id="challengeBox" class="card hidden"></div>
     <div class="card" id="heroCard">
@@ -90,7 +95,7 @@
     <button class="ghost soft hidden" id="btnNew"></button>
   </section>
 
-  <section id="play" class="screen">
+  <section id="play" class="screen" tabindex="-1">
     <div id="field">
       <canvas id="cv"></canvas>
       <div id="banner" class="banner"></div>
@@ -112,17 +117,18 @@
       <p class="nativeControl" id="nativeControl"></p>
       <div id="skillRow" class="skillRow"></div>
       <div class="ctrl">
-        <button id="btnLog" class="flare log"><i id="logFill"></i><span data-i18n="hud.log">장작</span></button>
+        <button id="btnLog" class="flare log"><i id="logFill"></i><span data-i18n="hud.log">장작</span><small id="logTime"></small></button>
         <button id="btnAuto" class="ghost small"></button>
         <button id="btnSpeed" class="ghost small">1×</button>
-        <button id="btnFlare" class="flare"><i id="flareFill"></i><span data-i18n="hud.flare">불꽃</span></button>
+        <button id="btnFlare" class="flare"><i id="flareFill"></i><span data-i18n="hud.flare">폭발</span><small id="flareTime"></small></button>
       </div>
     </div>
   </section>
 
-  <section id="offer" class="overlay">
+  <section id="offer" class="overlay" role="dialog" aria-modal="true" aria-labelledby="offerTitle">
     <h2 id="offerTitle"></h2>
     <p class="small" id="offerSub"></p>
+    <p id="offerThreat" class="offerThreat" role="status"></p>
     <div id="offerCards"></div>
     <p class="small lockHint" id="offerLockHint"></p>
     <div id="chestBox" class="chestBox hidden"></div>
@@ -159,10 +165,13 @@
       <h2 id="resTitle"></h2>
       <p id="resSub" class="small"></p>
     </header>
+    <div id="resStars" class="resStars"></div>
+    <p id="resCarry" class="resCarry"></p>
+    <p id="resKeep" class="resKeep"></p>
+    <button class="ghost resSkip" id="btnResSkip" data-i18n="res.skip"></button>
     <div class="resBig"><div><b id="resScore">0</b><span class="small" data-i18n="res.points">점</span></div><div><b id="resGold">0</b><span class="small" data-i18n="res.gold">금화</span></div></div>
     <div id="resStats" class="small"></div>
     <div id="resNews" class="news"></div>
-    <div id="resStars" class="resStars"></div>
     <button class="big" id="btnAgain"></button>
     <button class="ghost hidden" id="btnRetry"></button>
     <div class="row3">

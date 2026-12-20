@@ -39,7 +39,7 @@
     <div class="titleCopy">
       <p class="edition" data-i18n="title.edition"></p>
       <h1 class="logo" data-i18n="app.title"></h1>
-      <p class="tag" data-i18n="title.tag"></p>
+      <p class="tag" id="titleReturnHint"></p>
     </div>
     <button class="big play" id="btnPlay"><span id="playLabel"></span><small id="playSub"></small></button>
     <div id="runPreview" class="runPreview" hidden aria-live="off"><span class="runEmblem" aria-hidden="true"><svg><use href="#i-lamp"/></svg></span><div><small data-i18n="native.checkpoint"></small><b id="runPlace"></b><span id="runParty"></span></div></div>
@@ -83,6 +83,7 @@
       <div class="stat" id="hLives"><svg><use href="#i-lamp"/></svg><span>20</span></div>
       <div class="stat" id="hGold"><svg><use href="#i-coin"/></svg><span>0</span></div>
       <div class="stat" id="hWave"><svg><use href="#i-wave"/></svg><span>0/10</span></div>
+      <p id="seasonResource" class="season-resource" hidden></p>
       <div class="sp"></div>
       <span class="stagetag" id="hStage"></span>
       <button class="iconbtn" id="bSpeed" data-i18n-aria="hud.speed">1×</button>
@@ -102,7 +103,7 @@
     </div>
     <div id="bottom">
       <div class="panel on" id="mainPanel">
-        <div class="ph"><span class="wpStage" id="wpStage"></span><span id="wpLabel"></span><div class="preview" id="wpList"></div></div>
+        <p id="combatIntel" class="combat-intel" role="status" hidden></p><div class="ph"><span class="wpStage" id="wpStage"></span><span id="wpLabel"></span><div class="preview" id="wpList"></div></div>
         <details id="formationPanel" class="formationPanel"><summary data-i18n="formation.title"></summary>
           <p id="formationHint" class="formationHint"></p>
           <div class="formationRow"><button id="saveFormationA" data-i18n="formation.saveA"></button><button id="useFormationA" data-i18n="formation.useA"></button><button id="saveFormationB" data-i18n="formation.saveB"></button><button id="useFormationB" data-i18n="formation.useB"></button></div>
@@ -146,14 +147,14 @@
   <div class="overlay" id="pauseOv" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="dialog">
     <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
     <p class="edition" data-i18n="native.intermission"></p><h2 id="pauseTitle" data-i18n="pause.title"></h2><p id="pausePlace" class="pausePlace"></p><div id="pauseSnapshot" class="pauseSnapshot"></div>
-    <button class="big" id="pResume" data-i18n="pause.resume"></button>
+    <button class="big" id="pResume" data-i18n="pause.resume"></button><button class="ghost" id="pQuit" data-i18n="pause.quit"></button>
     <div class="toggle"><span data-i18n="set.sound"></span><button class="sw" id="pSound" data-i18n-aria="set.sound"></button></div>
     <div class="toggle"><span data-i18n="set.dmg"></span><button class="sw" id="pDmg" data-i18n-aria="set.dmg"></button></div>
     <div class="toggle"><span data-i18n="set.shake"></span><button class="sw" id="pShake" data-i18n-aria="set.shake"></button></div>
     <div class="toggle"><span data-i18n="set.auto"></span><button class="sw" id="pAuto" data-i18n-aria="set.auto"></button></div>
     <button class="ghost" id="pFullscreen" hidden data-i18n="native.fullscreen"></button><p class="desktopKeys" data-i18n="native.keys"></p>
     <button class="ghost" id="pRestart" data-i18n="pause.giveUp"></button>
-    <button class="ghost" id="pQuit" data-i18n="pause.quit"></button>
+
   </div></div>
 
   <div class="overlay" id="endOv" role="dialog" aria-modal="true" aria-labelledby="eTitle"><div class="dialog">
@@ -161,7 +162,7 @@
     <h2 id="eTitle"></h2>
     <div class="bigstars" id="eStars"></div>
     <p class="tag" id="eText" style="margin:0"></p>
-    <div id="eUnlock"></div>
+    <div id="carryParty" class="carry-party" hidden></div><div id="eUnlock"></div>
     <div class="nextRoute" id="eRoute" hidden><canvas id="eRouteMap" aria-hidden="true"></canvas><div><small data-i18n="end.onward"></small><b id="eRouteName"></b><span id="eRouteNote"></span></div></div>
     <div id="treasure" style="display:none;flex-direction:column;gap:8px"></div><div id="adSlot" class="adslot"></div><button class="big" id="eShare" style="display:none" data-i18n="end.share"></button>
     <button class="big" id="eNext"></button>

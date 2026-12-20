@@ -132,6 +132,12 @@
       [ [-.26,-.19],[.26,-.19],[-.26,.20],[.26,.20] ].forEach(function(q,i){
         oval(g,cx+q[0]*T,cy+q[1]*T,T*.025,T*.015,col[3],i*.6);
       });
+      // Deterministic wear remains inside the tile; its centre is reserved for the lantern.
+      if ((x*3+y*5)%4===0) {
+        line(g,[l+T*.05,top+T*.23,l+T*.13,top+T*.29,l+T*.10,top+T*.38],'#102a2780',T*.024);
+        oval(g,r-T*.10,bot-T*.13,T*.095,T*.035,'#5b815765',-.4);
+        oval(g,r-T*.15,bot-T*.18,T*.055,T*.025,'#83a36350',.2);
+      }
       if(paint()>.66) reed(g,l+T*.08,bot-T*.07,T*.25,col[1],col[3]);
     }
   }
@@ -313,6 +319,12 @@
     for(var i=0;i<=level;i++) oval(g,-.075+i*.075,.185,.017,.017,c[2]);
   }
   function ceramicDetails(g,type) {
+    // Crown silhouettes: asymmetric leaf, icy diamond, broad lens and pointed wick.
+    if(type==='needle') { poly(g,[-.05,-.50,-.29,-.70,-.11,-.68,.03,-.51],'#cddfc0','#173a35',.024); }
+    else if(type==='frost') {poly(g,[0,-.80,.13,-.61,0,-.44,-.13,-.61],'#d7f9ff','#203b51',.025);}
+    else if(type==='mortar') {oval(g,0,-.54,.24,.10,'#e9d4af');line(g,[-.18,-.58,.18,-.58],'#38434b',.035);}
+    else if(type==='spark') {poly(g,[0,-.80,.06,-.62,.02,-.55,-.09,-.61],'#fff2be','#344c50',.025);}
+
     var c=colors[type]||colors.spark;
     // Paired rivets and a left edge reflection describe actual volume at phone scale.
     oval(g,-.18,-.07,.024,.024,c[2]);oval(g,.18,-.07,.024,.024,c[0]);

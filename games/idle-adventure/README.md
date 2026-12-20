@@ -171,3 +171,12 @@ Select a recipient and two **different other companions** with the same class an
 Preview/cancel costs nothing. Pending choices persist, so reloading does not reroll. The active visible game tab owns one origin-wide Web Lock; other tabs can inspect the save but do not progress or write until the active tab hides or closes. All game writes compare the full last-read save with the current stored save before publishing synchronously, including when the active tab hides or leaves. A changed save is adopted rather than overwritten, and the forge always rechecks the exact recipe and cost. Browsers without Web Locks still have the ordinary save path, but the transactional forge is disabled. Old pending passive-talent claims remain claimable. The first launch copies the previous save into the new namespace without deleting the old bytes. Old still-open pages cannot overwrite the new save. Later progress in an old page is not merged back in; use the current version to keep playing. Both per-game and Game Box backup restores accept the old format, but only the new key is written.
 
 Each donor exposes class, stars, copies, effective active name/rank, effect and cooldown; mismatched materials remain inspectable but cannot be selected. Skills remain one equipped active per companion; no additive stacking. Existing native skills are unchanged until a choice is committed.
+
+
+### Expedition command and scene clarity
+
+- Training stays on the same primary button. A separate retry command reports the actual remaining farm wins and the recommended-power deficit; the recommendation is not a victory guarantee.
+- Field notifications use a separate rail, not the damage/health area. Background notices wait while a panel is open. Season bonuses and the actual departure region are named separately.
+- Combat labels protect conservative character, health and status bounds. Companion depth rows, contact-only enemy flashes and a landscape desktop stage keep the fight readable. Arrival panels and their follow-up field note identify a companion's current party seat.
+- A long no-damage gap is a hint, **not a loss condition**. The map and eligible away summary offer a deliberate step-back with auto-advance turned off. It gives no victory, defeat, boss, stage or reward credit. Slow winning battles remain unchanged.
+- `npm run test:audit` runs isolated browser checks; provide `PLAYWRIGHT_MODULE` if Playwright Core is installed outside this checkout. Browser automation is not a physical-phone or controller test.
