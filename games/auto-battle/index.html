@@ -349,6 +349,18 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
   #play .hud { width:min(900px,100%); left:50%; right:auto; transform:translateX(-50%); }
   #play .bottom { width:520px; max-width:100%; left:50%; right:auto; transform:translateX(-50%); }
 }
+
+/* Shared game-box navigation: the same target and control on every hosted game. */
+a.gamebox-back { display:inline-flex; align-items:center; justify-content:center; align-self:flex-start; flex:0 0 auto; gap:8px; min-height:44px; min-width:44px; padding:0 14px; box-sizing:border-box; border-radius:12px; background:#20242b; border:1px solid #59616e; color:#f4f6fa; font:600 14px/1.2 system-ui,sans-serif; text-decoration:none; white-space:nowrap; box-shadow:none; cursor:pointer; touch-action:manipulation; }
+a.gamebox-back svg { width:18px; height:18px; flex:0 0 18px; }
+a.gamebox-back:hover { background:#2c333d; border-color:#84909f; }
+a.gamebox-back:focus-visible { outline:2px solid #b6e4ff; outline-offset:3px; }
+a.gamebox-back[hidden] { display:none!important; }
+.gamebox-nav { display:flex; align-items:center; justify-content:flex-start; flex:0 0 auto; margin:0 0 8px; }
+.gamebox-nav:has(> [hidden]) { display:none; }
+
+.gamebox-save-note { margin:0 0 8px; color:#ffd2a8; font:500 13px/1.5 system-ui,sans-serif; }
+.gamebox-save-note[hidden] { display:none!important; }
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -358,6 +370,7 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
 <div id="app">
 
   <section id="title" class="screen on">
+    <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div>
     <div class="topBar">
       <span class="pill gold"><i>●</i><b id="goldN">0</b></span>
       <span class="pill trophy" id="bestPill"><i>🏆</i><b id="bestN"></b></span>
@@ -427,7 +440,6 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
       <p class="small stageBest" id="stageBest"></p>
     </div>
     <button class="ghost soft hidden" id="btnNew"></button>
-    <p class="small" id="hubLink"></p>
   </section>
 
   <section id="play" class="screen">
@@ -475,9 +487,10 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
   </section>
 
   <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
+    <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
     <p class="nativeEyebrow" data-i18n="native.menu"></p>
     <h2 id="pauseHeading" data-i18n="pause.title">잠깐 쉬어요</h2>
-    <p class="small" data-i18n="pause.sub"></p>
+    <p class="small" id="pauseSaveStatus" role="status" aria-live="polite" data-i18n="pause.sub"></p>
     <p class="nativeHelp" data-i18n="native.saved"></p>
     <div class="nativeSettings">
       <button class="ghost" id="pauseSound" aria-pressed="false"></button>
@@ -2208,6 +2221,7 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
     'auto.off': ['폭발과 장작을 직접 눌러요', 'You press burst and logs yourself'],
     'pause.title': ['잠깐 쉬어요', 'Taking a breather'],
     'pause.sub': ['지금 판은 저장돼요. 창을 닫아도 이어서 할 수 있어요.', 'This run is saved. Close the page any time and pick it up later.'],
+    'pause.unsaved': ['저장하지 못했어요. 이 화면은 유지했으니 페이지를 닫지 말고, 저장 공간을 확인한 뒤 다시 시도해 주세요.', 'Could not save. Your run is kept on this screen. Keep the page open, check storage, then try again.'],
     'pause.resume': ['계속', 'Keep going'], 'pause.home': ['처음 화면으로', 'Back to title'],
     'pause.endJourney': ['여기서 여정 끝내기', 'End this journey here'],
     'pause.endRun': ['이번 판 마치기', 'End this run'],
@@ -3351,6 +3365,29 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
 /* I Am the Campfire (Ember Keeper) — screens, input, the game loop. Every word on screen comes from EKL (src/i18n.js), so this file holds no Korean text. */
 (function (root) {
   'use strict';
+
+  // External navigation is offered only by the top-level public Game Box site.
+  // Standalone exports, third-party embeds and local files keep their own navigation.
+  function syncGameboxNav(ko) {
+    if (!doc.querySelectorAll) return;
+    var loc = root.location || {}, hosted = false;
+    try { hosted = /^https?:$/.test(loc.protocol || '') && loc.hostname === 'minsoo10000.github.io' && /^\/games\/(?:idle-adventure|auto-battle|bounce-brigade|tower-defense)(?:\/|$)/.test(loc.pathname || '') && (!root.top || root.top === root.self); } catch (e) { }
+    var label = ko ? '\uac8c\uc784 \uc0c1\uc790' : 'Game Box', full = ko ? '\uac8c\uc784 \uc0c1\uc790\ub85c \ub3cc\uc544\uac00\uae30' : 'Back to Game Box';
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-gamebox-back]'), function (a) {
+      a.hidden = !hosted; a.setAttribute('href', '/games/'); a.setAttribute('title', full); a.setAttribute('aria-label', full);
+      var text = a.querySelector && a.querySelector('span'); if (text) text.textContent = label;
+      if (!a.__gameboxBound && a.addEventListener) { a.__gameboxBound = true; a.addEventListener('click', function (ev) {
+        var saved = false; try { saved = gameboxCheckpoint(); } catch (e) { }
+        if (saved) return;
+        ev.preventDefault();
+        var scope = a.closest && a.closest('[role=dialog], .overlay, .screen');
+        var note = scope && scope.querySelector('[data-gamebox-save-note]');
+        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \uc774 \ud654\uba74\uc5d0\uc11c \ub2e4\uc2dc \uc2dc\ub3c4\ud574 \uc8fc\uc138\uc694.' : 'Could not save. Stay here and try again.'; }
+      }); }
+    });
+  }
+
+  function gameboxCheckpoint() { if (!st || st.over) return true; saveRun(); return !!LS && LS.getItem(EKS.KEY) === JSON.stringify(d); }
   var EK = root.EK, EKS = root.EKS, EKR = root.EKR, EKA = root.EKA, EKL = root.EKL, GA = root.GameAds, doc = root.document;
   var t = EKL.t, num = EKL.num, nm = EKL.nm;
   var $ = function (id) { return doc.getElementById(id); };
@@ -3358,7 +3395,7 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
   EKL.init(LS);
   function load() { var raw = null; try { raw = LS && LS.getItem(EKS.KEY); } catch (e) { } return EKS.migrate(raw); }
   var d = load();
-  function save() { try { LS && LS.setItem(EKS.KEY, JSON.stringify(d)); } catch (e) { } }
+  function save() { try { if (!LS) return false; LS.setItem(EKS.KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
   var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, coach = null;
@@ -3411,6 +3448,7 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
 
   // ---------------------------------------------------------------- language
   function applyLang() {
+    syncGameboxNav(EKL.lang === 'ko');
     var de = doc.documentElement; if (de) de.lang = EKL.lang;
     try { doc.title = EKL.lang === 'ko' ? t('title') + ' · ' + EKL.S.title[1] : EKL.S.title[1] + ' · ' + EKL.S.title[0]; } catch (e) { }
     if ($('metaDesc') && $('metaDesc').setAttribute) $('metaDesc').setAttribute('content', t('meta.desc'));
@@ -3491,7 +3529,6 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
       '<small>' + esc(d.journey && jw !== wr.id ? (jw ? t('week.journeyOld', { a: t('week.n.' + EK.WEEKLY[jw].id) }) : t('week.journeyNone')) : t('week.left', { a: wr.daysLeft })) + '</small>' : '') +
       '<small class="season">' + esc(t('season.' + se)) + '</small>';
     doc.body.setAttribute('data-season', se);
-    if (root.location && /\/games\//.test(root.location.pathname || '')) $('hubLink').innerHTML = '<a href="../">' + esc(t('hub.back')) + '</a>';
   }
   $('stageMap').addEventListener('click', function (e) {
     var x = e.target.closest ? e.target.closest('[data-stage]') : e.target; if (!x || !x.dataset.stage) return;
@@ -3539,7 +3576,7 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
   }
   function saveRun() {
     if (!st || st.over) return;
-    d.run = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET, carry: st.carry || null }; save(); lastSave = Date.now();
+    d.run = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET, carry: st.carry || null }; var ok = save(); lastSave = Date.now(); return ok;
   }
   $('btnPlay').addEventListener('click', function () {
     ui.newArm = false;
@@ -3751,7 +3788,7 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
   }
   function pauseTab(ev) {
     if (ev.key !== 'Tab' || !$('pause').classList.contains('on')) return false;
-    var buttons = Array.prototype.filter.call($('pause').querySelectorAll('button'), function (b) { return !b.disabled && !b.classList.contains('hidden'); });
+    var buttons = Array.prototype.filter.call($('pause').querySelectorAll('button, a[href]'), function (b) { return !b.hidden && !b.disabled && !b.classList.contains('hidden') && (!b.getClientRects || b.getClientRects().length); });
     if (!buttons.length) return false;
     var at = buttons.indexOf(doc.activeElement);
     var next = at < 0 ? (ev.shiftKey ? buttons.length - 1 : 0) : (at + (ev.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
@@ -3764,14 +3801,16 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
     return false;
   }
   root.addEventListener && root.addEventListener('keydown', function (e) {
+    // A held pause shortcut must not resume the run on keyboard auto-repeat.
+    // Tab intentionally keeps repeating so keyboard traversal remains native.
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || pauseTab(e)) return;
+    if (e.repeat) return;
     if (e.key === 'Escape' || (!nativeOwned(e) && (e.key === 'p' || e.key === 'P'))) {
       if ($('pause').classList.contains('on')) { e.preventDefault(); $('btnResume').click(); }
       else if (st && !$('offer').classList.contains('on') && !$('tut').classList.contains('on') && !$('result').classList.contains('on')) { e.preventDefault(); pauseGame(); }
       return;
     }
     if (nativeOwned(e) && !(e.target.id === 'btnPause' && /^[fFeElL]$/.test(e.key))) return;
-    if (e.repeat) return;
     if (!st && $('title').classList.contains('on') && e.key === 'Enter' && !(doc.querySelector && doc.querySelector('.overlay.on'))) { e.preventDefault(); $('btnPlay').click(); return; }
     if (!st || paused || !$('play').classList.contains('on') || $('offer').classList.contains('on') && !(st.offer && st.offer.kind === 'chest')) return;
     if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { if (st.phase === 'offer' && st.offer && st.offer.kind === 'chest') takeChest(); else doFlareBtn(); e.preventDefault && e.preventDefault(); }
@@ -3796,14 +3835,14 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
   $('btnAuto').addEventListener('click', function () { d.autoFlare = !d.autoFlare; save(); syncAuto(); toast(t(d.autoFlare ? 'auto.on' : 'auto.off')); });
   $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 2 ? 1 : 2; save(); });
   function pauseGame() {
-    if (!st || st.over || paused) return; paused = true; $('toast').classList.remove('on'); saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
+    if (!st || st.over || paused) return; paused = true; $('toast').classList.remove('on'); var saved = saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
     ui.quitArm = false; $('btnGiveUp').textContent = t(st.mode === 'free' && !challenge ? 'pause.endJourney' : 'pause.endRun');
-    syncNative(); openO('pause');
+    syncNative(); $('pauseSaveStatus').textContent = t(saved ? 'pause.sub' : 'pause.unsaved'); openO('pause');
   }
   $('btnPause').addEventListener('click', pauseGame);
   $('btnResume').addEventListener('click', function () { if (!st || !paused) return; closeO('pause', true); paused = false; lastT = 0; EKA.unlock(); });
   function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); }
-  $('btnHome').addEventListener('click', function () { saveRun(); closeO('pause'); paused = false; goHome(); });
+  $('btnHome').addEventListener('click', function () { if (!saveRun()) { $('pauseSaveStatus').textContent = t('pause.unsaved'); return; } closeO('pause'); paused = false; goHome(); });
   $('btnGiveUp').addEventListener('click', function () {
     // ending a journey throws away the carried keeper, so it asks for a second tap
     if (st.mode === 'free' && !challenge && !ui.quitArm) { ui.quitArm = true; $('btnGiveUp').textContent = t('pause.endArm'); return; }

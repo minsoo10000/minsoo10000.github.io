@@ -2,8 +2,33 @@
  * The main screen is kept small: the battle scene, one big button, and a row of round icons that open sheets. */
 (function (root) {
   'use strict';
+
+  // External navigation is offered only by the top-level public Game Box site.
+  // Standalone exports, third-party embeds and local files keep their own navigation.
+  function syncGameboxNav(ko) {
+    if (!doc.querySelectorAll) return;
+    var loc = root.location || {}, hosted = false;
+    try { hosted = /^https?:$/.test(loc.protocol || '') && loc.hostname === 'minsoo10000.github.io' && /^\/games\/(?:idle-adventure|auto-battle|bounce-brigade|tower-defense)(?:\/|$)/.test(loc.pathname || '') && (!root.top || root.top === root.self); } catch (e) { }
+    var label = ko ? '\uac8c\uc784 \uc0c1\uc790' : 'Game Box', full = ko ? '\uac8c\uc784 \uc0c1\uc790\ub85c \ub3cc\uc544\uac00\uae30' : 'Back to Game Box';
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-gamebox-back]'), function (a) {
+      a.hidden = !hosted; a.setAttribute('href', '/games/'); a.setAttribute('title', full); a.setAttribute('aria-label', full);
+      var text = a.querySelector && a.querySelector('span'); if (text) text.textContent = label;
+      if (!a.__gameboxBound && a.addEventListener) { a.__gameboxBound = true; a.addEventListener('click', function (ev) {
+        var saved = false; try { saved = gameboxCheckpoint(); } catch (e) { }
+        if (saved) return;
+        ev.preventDefault();
+        var scope = a.closest && a.closest('[role=dialog], .overlay, .screen');
+        var note = scope && scope.querySelector('[data-gamebox-save-note]');
+        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \uc774 \ud654\uba74\uc5d0\uc11c \ub2e4\uc2dc \uc2dc\ub3c4\ud574 \uc8fc\uc138\uc694.' : 'Could not save. Stay here and try again.'; }
+      }); }
+    });
+  }
+
+  function gameboxCheckpoint() { if (!d.started || !writable()) return true; return save(); }
   var doc = root.document, IA = root.IA, IAS = root.IAS, IAR = root.IAR, IAA = root.IAA, D = root.IAD, L = root.IAL, ADS = root.GameAds;
   var t = L.t, fmt = L.fmt, nm = L.nm;
+  var motionQuery = null;
+  try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
   var LS = null; try { LS = root.localStorage; } catch (e) { /* private mode */ }
   function $(id) { return doc.getElementById(id); }
   // The exact bytes last read/written are the base of every save, not just the forge counter.
@@ -178,6 +203,7 @@
 
   // ---------------------------------------------------------------- language
   function applyLang() {
+    syncGameboxNav(L.lang() === 'ko');
     var list = doc.querySelectorAll ? doc.querySelectorAll('[data-t]') : [];
     for (var i = 0; i < list.length; i++) list[i].textContent = t(list[i].getAttribute('data-t'));
     var al = doc.querySelectorAll ? doc.querySelectorAll('[data-ta]') : [];
@@ -259,7 +285,10 @@
     battleHud(b, pw);
     if (open === 'ovTitle' || open === 'ovAway' || open === 'ovDone') resumeInfo();
     $('hGold').textContent = fmt(d.gold); $('hEmber').textContent = fmt(d.embers);
-    $('pillStar').classList.toggle('hidden', !(d.star > 0)); $('hStar').textContent = fmt(d.star);
+    var permanent = IA.globalMul(d), strength = '×' + (permanent < 1000 ? String(Math.floor(permanent * 100 + 1e-9) / 100) : L.combatFmt(permanent));
+    hudText('hMultiplier', strength);
+    var growthHelp = t('hud.permanentHelp', { x: strength });
+    $('pillGrowth').title = growthHelp; $('pillGrowth').setAttribute('aria-label', growthHelp);
     $('pillGold').classList.toggle('boost', G.boostT > 0);
     $('btnLeaveDaily').classList.toggle('hidden', b.mode !== 'daily');
     var ac = $('autoChip'); if (ac) { ac.classList.toggle('on', !!d.auto); ac.classList.toggle('hidden', b.mode === 'daily'); ac.textContent = t(d.auto ? 'chip.autoOn' : 'chip.autoOff'); }
@@ -630,6 +659,7 @@
   function homeHTML() {
     var rb = d.runBest | 0, gain = IA.returnGain(d), now = IA.globalMul(d);
     var s = '<div class="homeArt">' + starSVG() + '</div>';
+    s += '<p class="small permanentHelp">' + esc(t('hud.permanentHelp', { x: '×' + fmtMul(now) })) + '</p>';
     s += '<p class="lead">' + esc(t('home.lead')) + '</p>';
     s += '<div class="card"><div class="stat"><div><span>' + esc(t('home.star')) + '</span> ' + fmt(d.star) + '</div><div><span>' + esc(t('home.bonus')) + '</span> ×' + fmtMul(now) + '</div>' +
       '<div><span>' + esc(t('home.returns')) + '</span> ' + fmt(d.returns) + '</div><div><span>' + esc(t('home.run')) + '</span> ' + esc(rb ? IA.stageCode(rb) : '-') + '</div></div></div>';
@@ -1473,6 +1503,11 @@
   // ---------------------------------------------------------------- wiring
   function wire() {
     toastRegions();
+    // System accessibility changes apply immediately without changing the saved preference.
+    try {
+      if (motionQuery && motionQuery.addEventListener) motionQuery.addEventListener('change', setMotionClass);
+      else if (motionQuery && motionQuery.addListener) motionQuery.addListener(setMotionClass);
+    } catch (e) { /* Browsers without media-query events still apply it on the next settings change. */ }
     doc.addEventListener('click', function (e) {
       var el = e.target && e.target.closest ? e.target.closest('[data-act]') : null; if (!el || el.disabled) return;
       act(el.getAttribute('data-act'), el);
@@ -1526,13 +1561,11 @@
       root.addEventListener('focus',requestWriter);
       root.addEventListener('resize',function(){IAR.resize();});
     }
-    if (root.location && /\/games\//.test(root.location.pathname || '')) $('hubLink').classList.remove('hidden');
     if (ADS) { ADS.onPause(function () { adPause = true; IAA.pause(); }); ADS.onResume(function () { adPause = false; lastFrame = 0; IAA.resume(); }); }
   }
   // the system "reduce motion" setting counts too
   function setMotionClass() {
-    var sys = false; try { sys = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { }
-    var calm = d.reduce || sys;
+    var calm = d.reduce || !!(motionQuery && motionQuery.matches);
     if (doc.body && doc.body.classList) doc.body.classList.toggle('calm', calm);
     IAR.setReduce(calm);
   }

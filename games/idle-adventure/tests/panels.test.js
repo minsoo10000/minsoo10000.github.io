@@ -507,4 +507,22 @@ test('a quota write failure keeps in-memory training feedback and the existing u
   ok(!$('saveTabNote').classList.contains('hidden') && $('saveTabNote').textContent===win.IAL.t('save.notSaved'),'existing not-saved warning remains visible');
 });
 
+test('permanent HUD replaces currency, preserves route and reads only authoritative existing stats', () => {
+  closeAllNow(); const dd=d(),oldStar=dd.star,oldAch=dd.ach,oldLang=win.IAL.lang();
+  try {
+    for (const language of ['ko','en']) {
+      U.setLang(language);
+      for (const [star,expected] of [[0,'×1'],[1,'×1.25'],[2068950,'×517K'],[1e30,'×2.5e29']]) {
+        dd.star=star;dd.ach={};const raw=JSON.stringify(dd),battle=JSON.stringify(U.G().b);U._hud();
+        ok($('hMultiplier').textContent===expected,language+' exact multiplier '+star);
+        ok(JSON.stringify(dd)===raw && JSON.stringify(U.G().b)===battle,'HUD must not alter save/battle');
+        ok($('hRegion').textContent && $('hStage').textContent,'region and stage stay present');
+        ok(!doc.querySelector('#hStar') && $('pillGrowth').getAttribute('data-act')==='open','currency replaced by accessible detail opener');
+      }
+      dd.star=0;dd.ach={first:true};U._hud();ok($('hMultiplier').textContent==='×1.02','achievements included');
+      $('pillGrowth').click();flush();ok($('sheetBody').querySelector('.permanentHelp'),'mobile-readable explanation');closeAllNow();
+    }
+  } finally {dd.star=oldStar;dd.ach=oldAch;U.setLang(oldLang);U._hud();}
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

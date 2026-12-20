@@ -1,10 +1,35 @@
 /* 등불 정원 — UI, input, game loop, save. Random lanterns (rules 4): summon, place, merge, upgrade by kind. */
 (function (root) {
   'use strict';
+
+  // External navigation is offered only by the top-level public Game Box site.
+  // Standalone exports, third-party embeds and local files keep their own navigation.
+  function syncGameboxNav(ko) {
+    if (!doc.querySelectorAll) return;
+    var loc = root.location || {}, hosted = false;
+    try { hosted = /^https?:$/.test(loc.protocol || '') && loc.hostname === 'minsoo10000.github.io' && /^\/games\/(?:idle-adventure|auto-battle|bounce-brigade|tower-defense)(?:\/|$)/.test(loc.pathname || '') && (!root.top || root.top === root.self); } catch (e) { }
+    var label = ko ? '\uac8c\uc784 \uc0c1\uc790' : 'Game Box', full = ko ? '\uac8c\uc784 \uc0c1\uc790\ub85c \ub3cc\uc544\uac00\uae30' : 'Back to Game Box';
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-gamebox-back]'), function (a) {
+      a.hidden = !hosted; a.setAttribute('href', '/games/'); a.setAttribute('title', full); a.setAttribute('aria-label', full);
+      var text = a.querySelector && a.querySelector('span'); if (text) text.textContent = label;
+      if (!a.__gameboxBound && a.addEventListener) { a.__gameboxBound = true; a.addEventListener('click', function (ev) {
+        var saved = false; try { saved = gameboxCheckpoint(); } catch (e) { }
+        if (saved) return;
+        ev.preventDefault();
+        var scope = a.closest && a.closest('[role=dialog], .overlay, .screen');
+        var note = scope && scope.querySelector('[data-gamebox-save-note]');
+        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \uc774 \ud654\uba74\uc5d0\uc11c \ub2e4\uc2dc \uc2dc\ub3c4\ud574 \uc8fc\uc138\uc694.' : 'Could not save. Stay here and try again.'; }
+      }); }
+    });
+  }
+
+  function gameboxCheckpoint() { if (!G.st || G.st.result) return true; saveRun(); return lsGet(RUN_KEY) === LG.serialize(G.st); }
   var LG = root.LG, LGR = root.LGR, SND = root.LGA, LGS = root.LGS, I = root.LGI, ADS = root.GameAds;
   var doc = root.document;
   var $ = function (id) { return doc.getElementById(id); };
   var t = I.t, N = function (n) { return I.num(n); };
+  var motionQuery = null;
+  try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
   var RULES = 9;                 // challenge behavior remains the same (LG8 share codes)
   var ADVENTURE_RULES = 10, LEGACY_ADVENTURE_RULES = 9;
@@ -19,7 +44,7 @@
     // older saves: the furthest stage reached comes from the cleared stages
     for (var id in d.cleared) { var ix = LG.stageIndex(/^\d+$/.test(id) ? +id : id); if (ix > d.bestStage) d.bestStage = ix; }
     if (d.run && (d.run.at == null || !LG.getMap(d.run.at))) d.run = null;
-    if (!/"shake"/.test(raw || '')) { try { if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) d.shake = false; } catch (e) { /* */ } }
+    if (!/"shake"/.test(raw || '') && reduced()) d.shake = false;
     return d;
   }
   var persistAsked = false;
@@ -27,7 +52,7 @@
     lsSet(KEY, JSON.stringify(LGS.trimDaily(prog)));
     if (!persistAsked) { persistAsked = true; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) { /* */ } }
   }
-  function reduced() { try { return root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function reduced() { return !!(motionQuery && motionQuery.matches); }
   function opened() { return prog.bestStage >= 0 || !!prog.cleared[0]; }
   function stageText(id) { return I.stage(id); }
 
@@ -72,7 +97,7 @@
 
   // ------------------------------------------------------------ language
   function setLang(l) {
-    I.set(l); I.apply(doc); setSoundIcons();
+    I.set(l); I.apply(doc); syncGameboxNav(I.lang === 'ko'); setSoundIcons();
     if (onScreen('title')) drawTitle();
     if (onScreen('maps')) renderMaps(MV.chap);
     if (onScreen('guide')) renderGuide();
@@ -109,13 +134,15 @@
   }
   function titleLoop(ts) {
     if (!onScreen('title')) { TA.raf = 0; return; }
+    if (reduced()) { TA.raf = 0; TA.last = 0; drawTitleArt(0.5); return; }
     var dt = TA.last ? Math.min(0.05, (ts - TA.last) / 1000) : 0; TA.last = ts; TA.time += dt;
     drawTitleArt(TA.time);
     TA.raf = requestAnimationFrame(titleLoop);
   }
   function drawTitle() {
     I.apply(doc);
-    if (reduced()) drawTitleArt(0.5); else if (!TA.raf) { TA.last = 0; TA.raf = requestAnimationFrame(titleLoop); }
+    if (reduced()) { if (TA.raf) cancelAnimationFrame(TA.raf); TA.raf = 0; TA.last = 0; drawTitleArt(0.5); }
+    else if (!TA.raf) { TA.last = 0; TA.raf = requestAnimationFrame(titleLoop); }
     var saved = savedRun(), adv = saved && saved.adv ? saved : null;
     var at = adv ? adv.map : prog.run ? prog.run.at : null;
     $('btnPlay').classList.toggle('returning', at != null);
@@ -1453,7 +1480,13 @@
 
   // ------------------------------------------------------------ wire up
   function wire() {
-    I.apply(doc);
+    // Stop the title canvas too when the live system preference changes.
+    try {
+      var motionChanged = function () { if (onScreen('title')) drawTitle(); };
+      if (motionQuery && motionQuery.addEventListener) motionQuery.addEventListener('change', motionChanged);
+      else if (motionQuery && motionQuery.addListener) motionQuery.addListener(motionChanged);
+    } catch (e) { /* titleLoop also checks the live preference before drawing. */ }
+    I.apply(doc); syncGameboxNav(I.lang === 'ko');
     if (ADS) ADS.hooks({ pause: function () { SND.suspend(); }, resume: function () { SND.resume(); } });
     $('btnPlay').onclick = function () { sfx('tap'); startAdventure(); };
     $('mapsPlay').onclick = function () { sfx('tap'); startAdventure(); };
@@ -1615,7 +1648,7 @@
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !onScreen('game') || !G.st) return;
       if (doc.querySelector('.overlay.on')) {
         if (e.key === 'Tab' && $('pauseOv').classList.contains('on')) {
-          var focusable = Array.prototype.filter.call($('pauseOv').querySelectorAll('button'), function (b) { var style = root.getComputedStyle(b); return !b.hidden && !b.disabled && style.visibility === 'visible' && b.getClientRects().length; });
+          var focusable = Array.prototype.filter.call($('pauseOv').querySelectorAll('button, a[href]'), function (b) { var style = root.getComputedStyle(b); return !b.hidden && !b.disabled && style.visibility === 'visible' && b.getClientRects().length; });
           if (focusable.length) {
             var current = focusable.indexOf(doc.activeElement), next = current < 0 ? (e.shiftKey ? focusable.length - 1 : 0) : (current + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
             e.preventDefault(); focusable[next].focus();
@@ -1639,7 +1672,6 @@
       else if (e.key === 'u') $('bKup').click();
       else if (e.key === 'f') $('bSpeed').click();
     });
-    if (/\/tower-defense\/?/.test(root.location.pathname) || root.location.search.indexOf('hub=1') >= 0) $('hubLink').style.display = '';
     SND.set(prog.sound);
     setSoundIcons();
     drawTitle();

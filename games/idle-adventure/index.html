@@ -559,6 +559,26 @@ body.calm .bub.call { animation: none; }
   .dailyTag { left:12px; }
   #autoChip { left:12px; }
 }
+
+/* A compact, always-visible measure of permanent growth, not star currency. */
+.growthPill { min-height:44px; min-width:44px; flex:none; gap:4px; border:1px solid rgba(255,211,107,.3); color:var(--acc2); cursor:pointer; }
+.growthPill span { font-size:10px; color:var(--muted); }
+.growthPill b { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.growthPill:focus-visible { outline:2px solid var(--acc2); outline-offset:2px; }
+@media (max-width:380px) { .growthPill { padding-inline:6px; } .growthPill span { display:none; } .top .chip { padding-inline:6px; } }
+/* Shared game-box navigation: the same target and control on every hosted game. */
+a.gamebox-back { display:inline-flex; align-items:center; justify-content:center; align-self:flex-start; flex:0 0 auto; gap:8px; min-height:44px; min-width:44px; padding:0 14px; box-sizing:border-box; border-radius:12px; background:#20242b; border:1px solid #59616e; color:#f4f6fa; font:600 14px/1.2 system-ui,sans-serif; text-decoration:none; white-space:nowrap; box-shadow:none; cursor:pointer; touch-action:manipulation; }
+a.gamebox-back svg { width:18px; height:18px; flex:0 0 18px; }
+a.gamebox-back:hover { background:#2c333d; border-color:#84909f; }
+a.gamebox-back:focus-visible { outline:2px solid #b6e4ff; outline-offset:3px; }
+a.gamebox-back[hidden] { display:none!important; }
+.gamebox-nav { display:flex; align-items:center; justify-content:flex-start; flex:0 0 auto; margin:0 0 8px; }
+.gamebox-nav:has(> [hidden]) { display:none; }
+
+.titleBox > .gamebox-nav { grid-column:1 / -1; }
+
+.gamebox-save-note { margin:0 0 8px; color:#ffd2a8; font:500 13px/1.5 system-ui,sans-serif; }
+.gamebox-save-note[hidden] { display:none!important; }
 </style>
 </head>
 <body>
@@ -568,7 +588,7 @@ body.calm .bub.call { animation: none; }
     <div class="pills">
       <span class="pill gold" id="pillGold"><i class="ico coin"></i><b id="hGold">0</b></span>
       <span class="pill"><i class="ico emb"></i><b id="hEmber">0</b></span>
-      <span class="pill hidden" id="pillStar"><i class="ico starI"></i><b id="hStar">0</b></span>
+      <button class="pill growthPill" id="pillGrowth" data-act="open" data-sheet="home" type="button"><span data-t="hud.permanentShort"></span><b id="hMultiplier">×1</b></button>
       <button class="round" id="btnSettings" data-ta="aria.settings" aria-label="설정"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     </div>
   </header>
@@ -617,6 +637,7 @@ body.calm .bub.call { animation: none; }
 
   <section id="ovTitle" class="overlay title" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
     <div class="titleBox">
+      <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div>
       <canvas id="titleScene" width="320" height="200" aria-hidden="true"></canvas>
       <div class="titleWords">
         <p class="titleMark" data-t="title.mark"></p>
@@ -642,6 +663,7 @@ body.calm .bub.call { animation: none; }
   <section id="ovDone" class="overlay" role="dialog" aria-modal="true" aria-labelledby="returnTitle"><div class="sheet center" id="doneBody"></div></section>
   <section id="ovSettings" class="overlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="sheet">
     <div class="sheetHead"><h2 id="settingsTitle" data-t="set.title">설정</h2><button class="round" data-act="close" data-ta="aria.close" aria-label="닫기">✕</button></div>
+    <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
     <button id="btnLobby" class="ghost wide" data-act="lobby" data-t="title.lobby"></button>
     <div class="langRow"><span data-t="set.lang">언어</span><div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div></div>
     <label class="opt"><input type="checkbox" id="optSound"> <span data-t="set.sound">소리</span></label>
@@ -655,7 +677,6 @@ body.calm .bub.call { animation: none; }
     <div class="row"><button class="ghost" id="btnExport" data-t="set.export">파일로 저장</button><button class="ghost" id="btnImport" data-t="set.import">파일 불러오기</button></div>
     <input type="file" id="fileImport" accept=".json,application/json" class="hidden">
     <p class="small" id="ioMsg"></p>
-    <a class="ghost hubLink hidden" id="hubLink" href="../" data-t="title.hub">게임 상자로</a>
   </div></section>
 </div>
 <script src="../season.js"></script>
@@ -1289,6 +1310,7 @@ body.calm .bub.call { animation: none; }
       'title.hub': '게임 상자로',
       'menu.party': '동료', 'menu.bag': '가방', 'menu.map': '지도', 'menu.camp': '캠프', 'menu.home': '귀환', 'menu.codex': '도감',
       'aria.settings': '설정', 'aria.close': '닫기', 'aria.ember': '반짝이는 불씨',
+      'hud.permanentShort': '영구', 'hud.permanentHelp': '영구 성장 {x}: 별빛과 업적의 기본 능력치 배수예요. 레벨·장비·임시 효과는 제외해요.',
       'hud.label': '원정대 상태', 'hud.power': '현재 전투력', 'hud.floor': '현재 {n}단계', 'hud.local': '구간 {s}',
       'hud.expedition': '원정 {r} · {n}/100', 'hud.finale': '최종 보스',
       'hud.starway': '별길 {n}층', 'hud.repeat': '반복 전투', 'hud.push': '새 단계 도전', 'hud.boss': '보스 스테이지', 'hud.best': '최고 통과 {n}단계', 'hud.daily': '일일 전투',
@@ -1482,6 +1504,7 @@ body.calm .bub.call { animation: none; }
       'title.hub': 'Game box',
       'menu.party': 'Party', 'menu.bag': 'Bag', 'menu.map': 'Map', 'menu.camp': 'Camp', 'menu.home': 'Home', 'menu.codex': 'Book',
       'aria.settings': 'Settings', 'aria.close': 'Close', 'aria.ember': 'Sparkling ember',
+      'hud.permanentShort': 'Permanent', 'hud.permanentHelp': 'Permanent growth {x}: base-stat multiplier from starlight and achievements, excluding levels, equipment and temporary effects.',
       'hud.label': 'Expedition status', 'hud.power': 'Party power', 'hud.floor': 'Stage {n}', 'hud.local': 'Path {s}',
       'hud.expedition': 'Expedition {r} · {n}/100', 'hud.finale': 'Final boss',
       'hud.starway': 'Starway {n}', 'hud.repeat': 'Farming', 'hud.push': 'Pushing', 'hud.boss': 'Boss floor', 'hud.best': 'Best clear: {n}', 'hud.daily': 'Daily battle',
@@ -4208,8 +4231,33 @@ body.calm .bub.call { animation: none; }
  * The main screen is kept small: the battle scene, one big button, and a row of round icons that open sheets. */
 (function (root) {
   'use strict';
+
+  // External navigation is offered only by the top-level public Game Box site.
+  // Standalone exports, third-party embeds and local files keep their own navigation.
+  function syncGameboxNav(ko) {
+    if (!doc.querySelectorAll) return;
+    var loc = root.location || {}, hosted = false;
+    try { hosted = /^https?:$/.test(loc.protocol || '') && loc.hostname === 'minsoo10000.github.io' && /^\/games\/(?:idle-adventure|auto-battle|bounce-brigade|tower-defense)(?:\/|$)/.test(loc.pathname || '') && (!root.top || root.top === root.self); } catch (e) { }
+    var label = ko ? '\uac8c\uc784 \uc0c1\uc790' : 'Game Box', full = ko ? '\uac8c\uc784 \uc0c1\uc790\ub85c \ub3cc\uc544\uac00\uae30' : 'Back to Game Box';
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-gamebox-back]'), function (a) {
+      a.hidden = !hosted; a.setAttribute('href', '/games/'); a.setAttribute('title', full); a.setAttribute('aria-label', full);
+      var text = a.querySelector && a.querySelector('span'); if (text) text.textContent = label;
+      if (!a.__gameboxBound && a.addEventListener) { a.__gameboxBound = true; a.addEventListener('click', function (ev) {
+        var saved = false; try { saved = gameboxCheckpoint(); } catch (e) { }
+        if (saved) return;
+        ev.preventDefault();
+        var scope = a.closest && a.closest('[role=dialog], .overlay, .screen');
+        var note = scope && scope.querySelector('[data-gamebox-save-note]');
+        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \uc774 \ud654\uba74\uc5d0\uc11c \ub2e4\uc2dc \uc2dc\ub3c4\ud574 \uc8fc\uc138\uc694.' : 'Could not save. Stay here and try again.'; }
+      }); }
+    });
+  }
+
+  function gameboxCheckpoint() { if (!d.started || !writable()) return true; return save(); }
   var doc = root.document, IA = root.IA, IAS = root.IAS, IAR = root.IAR, IAA = root.IAA, D = root.IAD, L = root.IAL, ADS = root.GameAds;
   var t = L.t, fmt = L.fmt, nm = L.nm;
+  var motionQuery = null;
+  try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
   var LS = null; try { LS = root.localStorage; } catch (e) { /* private mode */ }
   function $(id) { return doc.getElementById(id); }
   // The exact bytes last read/written are the base of every save, not just the forge counter.
@@ -4384,6 +4432,7 @@ body.calm .bub.call { animation: none; }
 
   // ---------------------------------------------------------------- language
   function applyLang() {
+    syncGameboxNav(L.lang() === 'ko');
     var list = doc.querySelectorAll ? doc.querySelectorAll('[data-t]') : [];
     for (var i = 0; i < list.length; i++) list[i].textContent = t(list[i].getAttribute('data-t'));
     var al = doc.querySelectorAll ? doc.querySelectorAll('[data-ta]') : [];
@@ -4465,7 +4514,10 @@ body.calm .bub.call { animation: none; }
     battleHud(b, pw);
     if (open === 'ovTitle' || open === 'ovAway' || open === 'ovDone') resumeInfo();
     $('hGold').textContent = fmt(d.gold); $('hEmber').textContent = fmt(d.embers);
-    $('pillStar').classList.toggle('hidden', !(d.star > 0)); $('hStar').textContent = fmt(d.star);
+    var permanent = IA.globalMul(d), strength = '×' + (permanent < 1000 ? String(Math.floor(permanent * 100 + 1e-9) / 100) : L.combatFmt(permanent));
+    hudText('hMultiplier', strength);
+    var growthHelp = t('hud.permanentHelp', { x: strength });
+    $('pillGrowth').title = growthHelp; $('pillGrowth').setAttribute('aria-label', growthHelp);
     $('pillGold').classList.toggle('boost', G.boostT > 0);
     $('btnLeaveDaily').classList.toggle('hidden', b.mode !== 'daily');
     var ac = $('autoChip'); if (ac) { ac.classList.toggle('on', !!d.auto); ac.classList.toggle('hidden', b.mode === 'daily'); ac.textContent = t(d.auto ? 'chip.autoOn' : 'chip.autoOff'); }
@@ -4836,6 +4888,7 @@ body.calm .bub.call { animation: none; }
   function homeHTML() {
     var rb = d.runBest | 0, gain = IA.returnGain(d), now = IA.globalMul(d);
     var s = '<div class="homeArt">' + starSVG() + '</div>';
+    s += '<p class="small permanentHelp">' + esc(t('hud.permanentHelp', { x: '×' + fmtMul(now) })) + '</p>';
     s += '<p class="lead">' + esc(t('home.lead')) + '</p>';
     s += '<div class="card"><div class="stat"><div><span>' + esc(t('home.star')) + '</span> ' + fmt(d.star) + '</div><div><span>' + esc(t('home.bonus')) + '</span> ×' + fmtMul(now) + '</div>' +
       '<div><span>' + esc(t('home.returns')) + '</span> ' + fmt(d.returns) + '</div><div><span>' + esc(t('home.run')) + '</span> ' + esc(rb ? IA.stageCode(rb) : '-') + '</div></div></div>';
@@ -5679,6 +5732,11 @@ body.calm .bub.call { animation: none; }
   // ---------------------------------------------------------------- wiring
   function wire() {
     toastRegions();
+    // System accessibility changes apply immediately without changing the saved preference.
+    try {
+      if (motionQuery && motionQuery.addEventListener) motionQuery.addEventListener('change', setMotionClass);
+      else if (motionQuery && motionQuery.addListener) motionQuery.addListener(setMotionClass);
+    } catch (e) { /* Browsers without media-query events still apply it on the next settings change. */ }
     doc.addEventListener('click', function (e) {
       var el = e.target && e.target.closest ? e.target.closest('[data-act]') : null; if (!el || el.disabled) return;
       act(el.getAttribute('data-act'), el);
@@ -5732,13 +5790,11 @@ body.calm .bub.call { animation: none; }
       root.addEventListener('focus',requestWriter);
       root.addEventListener('resize',function(){IAR.resize();});
     }
-    if (root.location && /\/games\//.test(root.location.pathname || '')) $('hubLink').classList.remove('hidden');
     if (ADS) { ADS.onPause(function () { adPause = true; IAA.pause(); }); ADS.onResume(function () { adPause = false; lastFrame = 0; IAA.resume(); }); }
   }
   // the system "reduce motion" setting counts too
   function setMotionClass() {
-    var sys = false; try { sys = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { }
-    var calm = d.reduce || sys;
+    var calm = d.reduce || !!(motionQuery && motionQuery.matches);
     if (doc.body && doc.body.classList) doc.body.classList.toggle('calm', calm);
     IAR.setReduce(calm);
   }

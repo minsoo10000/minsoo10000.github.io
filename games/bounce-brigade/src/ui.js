@@ -2,6 +2,30 @@
  * Calm screen: the arena never moves, zooms or shakes. Monsters slide one row after your volley, that's all. */
 (function () {
   'use strict';
+
+  // External navigation is offered only by the top-level public Game Box site.
+  // Standalone exports, third-party embeds and local files keep their own navigation.
+  function syncGameboxNav(ko) {
+    var doc = document, root = window;
+    if (!doc.querySelectorAll) return;
+    var loc = root.location || {}, hosted = false;
+    try { hosted = /^https?:$/.test(loc.protocol || '') && loc.hostname === 'minsoo10000.github.io' && /^\/games\/(?:idle-adventure|auto-battle|bounce-brigade|tower-defense)(?:\/|$)/.test(loc.pathname || '') && (!root.top || root.top === root.self); } catch (e) { }
+    var label = ko ? '\uac8c\uc784 \uc0c1\uc790' : 'Game Box', full = ko ? '\uac8c\uc784 \uc0c1\uc790\ub85c \ub3cc\uc544\uac00\uae30' : 'Back to Game Box';
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-gamebox-back]'), function (a) {
+      a.hidden = !hosted; a.setAttribute('href', '/games/'); a.setAttribute('title', full); a.setAttribute('aria-label', full);
+      var text = a.querySelector && a.querySelector('span'); if (text) text.textContent = label;
+      if (!a.__gameboxBound && a.addEventListener) { a.__gameboxBound = true; a.addEventListener('click', function (ev) {
+        var saved = false; try { saved = gameboxCheckpoint(); } catch (e) { }
+        if (saved) return;
+        ev.preventDefault();
+        var scope = a.closest && a.closest('[role=dialog], .overlay, .screen');
+        var note = scope && scope.querySelector('[data-gamebox-save-note]');
+        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \uc774 \ud654\uba74\uc5d0\uc11c \ub2e4\uc2dc \uc2dc\ub3c4\ud574 \uc8fc\uc138\uc694.' : 'Could not save. Stay here and try again.'; }
+      }); }
+    });
+  }
+
+  function gameboxCheckpoint() { if (!st || st.over) return true; persist(); return !!store && store.getItem(S.KEY) === JSON.stringify(d); }
   var B = window.BB, S = window.BBS, A = window.BBA, ART = window.BBArt, FINISH = window.BBFinish, L = window.BBL, T = L.T, ADS = window.GameAds;
   function $(id) { return document.getElementById(id); }
   var store = null; try { store = window.localStorage; } catch (e) { store = null; }
@@ -78,7 +102,6 @@
     var sea = season();
     $('seasonChip').textContent = sea ? SEASON_ICON[sea] + ' ' + T(SEASON_NAME[sea]) : '';
     var p = window.location.pathname || '';
-    $('hubLink').innerHTML = p.indexOf('/games/') >= 0 ? '<a href="../" style="color:inherit">' + esc(T('작은 게임 상자로')) + '</a>' : '';
   }
   function rankText(r) { return T(r.band) + ' ' + r.sub; }
   function missionText(m) { return T(S.TPL[m.t].text).replace('{n}', fmt(m.need)); }
@@ -88,7 +111,7 @@
     var seed = Math.floor(Math.random() * 2147483647);
     return B.freeKey(seed, S.unlockedUps(d, B.BASE_POOL), d.world, S.journeyLv(d), S.starOf(d, d.world));
   }
-  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; aiming = false; aimK = -1; }
+  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; aiming = false; aimK = -1; aimPointer = null; }
   // starting something new while another saved run waits: that run ends as a rest stop (half rewards), never lost silently
   function closeSaved() {
     var old = B.replay(d.run.key, d.run.log); d.run = null;
@@ -692,19 +715,23 @@
   // touch: press anywhere, drag to aim, release to shoot. Drag below the launcher to cancel.
   function toArena(ev) { var r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / scale, (ev.clientY - r.top) / scale]; }
   function aimFromPoint(pt) { return B.aimFor(pt[0] - st.lx, pt[1] - (GG.H - GG.R)); }
+  var aimPointer = null;
+  function cancelAim() { aiming = false; aimK = -1; aimPointer = null; }
   function bindArena() {
     var c = $('arena'); if (!c || !c.addEventListener) return;
     c.addEventListener('pointerdown', function (ev) {
+      if (aimPointer !== null || ev.isPrimary === false) return;
       A.unlock(); if (!st || paused || !$('play').classList.contains('on') || $('pause').classList.contains('on')) return;
       if (st.phase === 'fly') { d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings(); return; }
       if (st.phase !== 'aim' || paused) return;
-      aiming = true; aimK = aimFromPoint(toArena(ev));
+      aimPointer = ev.pointerId; aiming = true; aimK = aimFromPoint(toArena(ev));
       try { c.setPointerCapture(ev.pointerId); } catch (e) { /* old browsers */ }
       ev.preventDefault && ev.preventDefault();
     });
-    c.addEventListener('pointermove', function (ev) { if (aiming && st) aimK = aimFromPoint(toArena(ev)); });
-    c.addEventListener('pointerup', function () { if (!aiming) return; aiming = false; var k = aimK; aimK = -1; if (k >= 0) fire(k); });
-    c.addEventListener('pointercancel', function () { aiming = false; aimK = -1; });
+    c.addEventListener('pointermove', function (ev) { if (ev.pointerId === aimPointer && aiming && st) aimK = aimFromPoint(toArena(ev)); });
+    c.addEventListener('pointerup', function (ev) { if (ev.pointerId !== aimPointer || !aiming) return; var k = aimK; cancelAim(); if (k >= 0) fire(k); });
+    c.addEventListener('pointercancel', function (ev) { if (ev.pointerId === aimPointer) cancelAim(); });
+    c.addEventListener('lostpointercapture', function (ev) { if (ev.pointerId === aimPointer) cancelAim(); });
   }
   function pauseFocus() {
     var game = $('play'), trigger = $('btnResume');
@@ -718,7 +745,7 @@
   }
   function pauseTab(ev) {
     if (ev.key !== 'Tab' || !$('pause').classList.contains('on')) return false;
-    var buttons = Array.prototype.filter.call($('pause').querySelectorAll('button'), function (b) { return !b.disabled && !b.classList.contains('hidden'); });
+    var buttons = Array.prototype.filter.call($('pause').querySelectorAll('button, a[href]'), function (b) { return !b.hidden && !b.disabled && !b.classList.contains('hidden') && (!b.getClientRects || b.getClientRects().length); });
     if (!buttons.length) return false;
     var at = buttons.indexOf(document.activeElement);
     var next = at < 0 ? (ev.shiftKey ? buttons.length - 1 : 0) : (at + (ev.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
@@ -742,7 +769,7 @@
     if (!st && $('title').classList.contains('on') && ev.key === 'Enter') { ev.preventDefault(); $('btnPlay').click(); return; }
     if (!st || st.phase !== 'aim' || paused || !$('play').classList.contains('on')) return;
     if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); aiming = true; if (ev.target.id === 'btnPause' && ev.target.blur) ev.target.blur(); if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
-    if ((ev.key === ' ' || ev.key === 'Enter') && aiming && aimK >= 0) { ev.preventDefault(); aiming = false; var k = aimK; aimK = -1; fire(k); }
+    if ((ev.key === ' ' || ev.key === 'Enter') && aiming && aimK >= 0) { ev.preventDefault(); var k = aimK; cancelAim(); fire(k); }
   });
 
   // ---------------------------------------------------------------- pick an upgrade
@@ -752,7 +779,7 @@
     return c;
   }
   function showPick() {
-    if (!st || st.phase !== 'pick') return;
+    if (!st || paused || st.phase !== 'pick') return;
     if (st.offerKind) return showSpecialPick();
     $('pickTitle').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '') + ' ' + T('깨기!') : T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + ' ' + T('깨기!');
     $('pickSub').textContent = '♥ ' + fmt(st.hearts) + '/' + fmt(st.maxHearts) + ' · ' + T('다음 판에 가져갈 강화 하나를 골라요');
@@ -962,7 +989,7 @@
     $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setPraise').checked = d.praise !== false; $('setHpMarks').checked = !!d.hpMarks;
     $('langKo').classList.toggle('sel', L.lang() === 'ko'); $('langEn').classList.toggle('sel', L.lang() === 'en');
   }
-  function setLang(l) { L.set(l); L.applyDom(document); renderSettings(); syncNative(); }
+  function setLang(l) { L.set(l); syncGameboxNav(L.lang() === 'ko'); L.applyDom(document); renderSettings(); syncNative(); }
 
   // ---------------------------------------------------------------- challenge links
   function readHash() {
@@ -1007,14 +1034,14 @@
   on('btnSettings', function () { renderSettings(); show('settings'); });
   function pauseRun() {
     if (!st || st.over || paused) return;
-    paused = true; aiming = false; aimK = -1; $('toast').classList.add('hidden'); persist(); syncNative();
+    paused = true; cancelAim(); $('toast').classList.add('hidden'); persist(); syncNative();
     var j = st && st.chain && st.journeyRun;
     $('pauseNote').textContent = j ? T('판은 그대로 저장돼요. 여기서 마치면 다음 도전은 스테이지 1부터예요.') : T('판은 그대로 저장돼요. 언제든 이어서 하면 돼요.');
     $('btnGiveUp').textContent = j ? T('여기서 마치기 (다음엔 1부터)') : T('여기서 마치고 보상 받기');
     show('pause');
   }
   on('btnPause', pauseRun);
-  on('btnResume', function () { if (!st || !paused) return; paused = false; show('play'); });
+  on('btnResume', function () { if (!st || !paused) return; paused = false; show('play'); if (st.phase === 'pick') showPick(); });
   on('btnHome', function () { paused = true; persist(); st = null; show('title'); });
   on('btnGiveUp', function () { paused = false; quit(); });
   on('btnSpeed', function () { d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings(); });
@@ -1058,9 +1085,14 @@
     r.onload = function () {
       var b = S.readBackup(r.result);
       if (!b.ok) { $('backupMsg').textContent = T('읽을 수 없는 파일이에요.'); return; }
-      try { for (var k in b.entries) store.setItem(k, b.entries[k]); } catch (e) { /* ignore */ }
+      try {
+        if (!store) throw new Error('storage unavailable');
+        for (var k in b.entries) store.setItem(k, b.entries[k]);
+      } catch (e) { $('backupMsg').textContent = T('저장할 수 없어요. 현재 진행은 바뀌지 않았어요.'); return; }
       d = load(); applySettings(); $('backupMsg').textContent = T('불러왔어요.');
     };
+    r.onerror = function () { $('backupMsg').textContent = T('파일을 읽지 못했어요. 다시 선택해 주세요.'); };
+    r.onloadend = function () { rf.value = ''; };
     r.readAsText(f);
   });
   ['setSound', 'setVib', 'setMotion', 'setHpNums', 'setHpMarks', 'setPraise'].forEach(function (id) {
@@ -1085,6 +1117,7 @@
   window.addEventListener && window.addEventListener('resize', function () { if (st) sizeArena(); });
 
   L.applyDom(document);
+  syncGameboxNav(L.lang() === 'ko');
   ADS.init({ pause: function () { A.hold(true); }, resume: function () { A.hold(false); } });
   applySettings();
   bindArena();

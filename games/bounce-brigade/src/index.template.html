@@ -15,6 +15,7 @@
 <div id="app">
 
   <section id="title" class="screen on">
+    <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div>
     <div class="titleTop">
       <span class="chip" id="rankChip"><b id="rankName"></b><span class="bar"><i id="rankBar"></i></span></span>
       <span class="chip candy" id="candyLine"></span>
@@ -38,7 +39,6 @@
     <details id="missionCard" class="card"><summary><b data-t="임무">임무</b> <span class="small" id="missionCount"></span></summary>
       <div class="small" id="rankNext"></div><div id="missionList"></div><div class="small" id="swapHint"></div></details>
     <div id="challengeBox" class="card hidden"></div>
-    <p class="small" id="hubLink"></p>
   </section>
 
   <section id="play" class="screen">
@@ -63,6 +63,7 @@
   </section>
 
   <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
+    <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
     <p class="nativeEyebrow" data-t="원정 메뉴">원정 메뉴</p>
     <h2 id="pauseHeading" data-t="쉬는 중">쉬는 중</h2>
     <p class="nativeHelp" data-t="진행은 멈춰 있어요. 설정을 바꿔도 원정은 그대로예요."></p>

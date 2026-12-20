@@ -18,6 +18,7 @@
 <div id="app">
 
   <section id="title" class="screen on">
+    <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div>
     <div class="topBar">
       <span class="pill gold"><i>●</i><b id="goldN">0</b></span>
       <span class="pill trophy" id="bestPill"><i>🏆</i><b id="bestN"></b></span>
@@ -87,7 +88,6 @@
       <p class="small stageBest" id="stageBest"></p>
     </div>
     <button class="ghost soft hidden" id="btnNew"></button>
-    <p class="small" id="hubLink"></p>
   </section>
 
   <section id="play" class="screen">
@@ -135,9 +135,10 @@
   </section>
 
   <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
+    <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
     <p class="nativeEyebrow" data-i18n="native.menu"></p>
     <h2 id="pauseHeading" data-i18n="pause.title">잠깐 쉬어요</h2>
-    <p class="small" data-i18n="pause.sub"></p>
+    <p class="small" id="pauseSaveStatus" role="status" aria-live="polite" data-i18n="pause.sub"></p>
     <p class="nativeHelp" data-i18n="native.saved"></p>
     <div class="nativeSettings">
       <button class="ghost" id="pauseSound" aria-pressed="false"></button>

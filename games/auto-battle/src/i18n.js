@@ -192,6 +192,7 @@
     'auto.off': ['폭발과 장작을 직접 눌러요', 'You press burst and logs yourself'],
     'pause.title': ['잠깐 쉬어요', 'Taking a breather'],
     'pause.sub': ['지금 판은 저장돼요. 창을 닫아도 이어서 할 수 있어요.', 'This run is saved. Close the page any time and pick it up later.'],
+    'pause.unsaved': ['저장하지 못했어요. 이 화면은 유지했으니 페이지를 닫지 말고, 저장 공간을 확인한 뒤 다시 시도해 주세요.', 'Could not save. Your run is kept on this screen. Keep the page open, check storage, then try again.'],
     'pause.resume': ['계속', 'Keep going'], 'pause.home': ['처음 화면으로', 'Back to title'],
     'pause.endJourney': ['여기서 여정 끝내기', 'End this journey here'],
     'pause.endRun': ['이번 판 마치기', 'End this run'],

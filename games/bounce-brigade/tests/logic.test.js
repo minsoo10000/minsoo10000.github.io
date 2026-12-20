@@ -329,7 +329,8 @@ test('ads: off by default, never while playing, never early, never twice in 3 mi
 });
 test('no names of people in the game', () => {
   const all = ['ui.js', 'engine.js', 'save.js', 'i18n.js', 'index.template.html'].map(f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('');
-  ok(!/민수|minsu|minsoo/i.test(all));
+  // The public host is required for site-only navigation, not a character/UI label.
+  ok(!/민수|minsu|minsoo/i.test(all.replace(/minsoo10000\.github\.io/g, '')));
 });
 // ---------------------------------------------------------------- the big field (P, H and N keys)
 const PK = (n, lv, carry) => B.journeyKeyP(n, B.BASE_POOL, lv || {}, carry);

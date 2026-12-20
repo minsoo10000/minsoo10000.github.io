@@ -305,7 +305,11 @@
     var v = b.data[KEY];   // also works on a whole-hub backup (app: 'games-box')
     if (v == null) return { ok: false, err: 'empty' };
     if (typeof v !== 'string' || v.length > 2e6) return { ok: false, err: 'value' };
-    var e = {}; e[KEY] = JSON.stringify(migrate(v));
+    // A corrupt inner payload must never become a valid empty save on import.
+    var payload;
+    try { payload = JSON.parse(v); } catch (e) { return { ok: false, err: 'value' }; }
+    if (!isObj(payload)) return { ok: false, err: 'value' };
+    var e = {}; e[KEY] = JSON.stringify(migrate(payload));
     return { ok: true, entries: e, createdAt: b.createdAt || '' };
   }
 

@@ -5,6 +5,8 @@
   'use strict';
   var KEY = 'gamebox:lang';
   var EN = {
+    '저장할 수 없어요. 현재 진행은 바뀌지 않았어요.': 'Cannot save here. Your current progress was not changed.',
+    '파일을 읽지 못했어요. 다시 선택해 주세요.': 'Could not read the file. Please choose it again.',
     "원정 메뉴": "Expedition menu",
     "소리 켜짐": "Sound on",
     "소리 꺼짐": "Sound off",

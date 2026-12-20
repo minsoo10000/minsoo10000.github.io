@@ -32,7 +32,7 @@
   </svg>
 
   <section id="title" class="screen on">
-    <div class="ttop"><a id="hubLink" class="hubpill" href="../index.html" style="display:none" data-i18n="title.hub"></a><span class="sp"></span>
+    <div class="ttop"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a><span class="sp"></span>
       <button class="pill" id="btnLang" aria-label="Language" data-i18n="lang.toggle"></button>
       <button class="iconbtn round" id="btnSettings" data-i18n-aria="title.settings"><svg><use href="#i-gear"/></svg></button></div>
     <div class="hero"><canvas id="titleArt" width="340" height="214" aria-hidden="true"></canvas></div>
@@ -141,6 +141,7 @@
   </div></div>
 
   <div class="overlay" id="pauseOv" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="dialog">
+    <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
     <p class="edition" data-i18n="native.intermission"></p><h2 id="pauseTitle" data-i18n="pause.title"></h2><p id="pausePlace" class="pausePlace"></p><div id="pauseSnapshot" class="pauseSnapshot"></div>
     <button class="big" id="pResume" data-i18n="pause.resume"></button>
     <div class="toggle"><span data-i18n="set.sound"></span><button class="sw" id="pSound" data-i18n-aria="set.sound"></button></div>

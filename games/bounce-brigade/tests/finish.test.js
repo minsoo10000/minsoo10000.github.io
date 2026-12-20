@@ -42,7 +42,7 @@ assert(ui.includes('if (st.ents.length <= 220)'),'dense wall skips decorative fi
 assert(ui.includes('fx.release = calm() ? 0 : 1'));
 assert(ui.includes('fx.returned = calm() ? 0 : 1'));
 assert(ui.includes("if (!st.over && st.phase === 'aim') A.returned()"));
-assert(ui.includes('var k = aimK; aimK = -1; if (k >= 0) fire(k)'),'release still forwards unchanged aim code');
+assert(ui.includes('var k = aimK; cancelAim(); if (k >= 0) fire(k)'),'release still forwards unchanged aim code');
 console.log('presentation contracts PASS');
 
 const shapes = ['crate','golem','bomb','slime'].map(t=>world.BBFinish.material(t).shape);
