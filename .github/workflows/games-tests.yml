@@ -32,6 +32,9 @@ jobs:
       - name: Skiffstamp route, save and deterministic simulation tests
         working-directory: games/skiffstamp
         run: npm test
+      - name: CrazyGames SDK layer (no packages)
+        working-directory: games
+        run: node crazygames/cg-core.test.js
       - name: Hub Korean/English words and game list (no packages)
         working-directory: games/hub
         run: npm test
