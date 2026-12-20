@@ -277,6 +277,23 @@ a.gamebox-back[hidden] { display:none!important; }
 @media(max-width:500px){#title{gap:8px}.combatReadout span{font-size:10px}.pcard{padding:12px}#titleArt{max-height:170px;object-fit:contain}}
 #play .hud{margin-bottom:0}
 #pick{justify-content:safe center}#pick>*{flex-shrink:0}
+
+/* CrazyGames-sized landscape: spend screen height on actual targets, not HUD stacking.
+   Physics, pointer coordinates, saves and shot timing keep their existing logical space. */
+.hook { max-width:380px; margin:0; color:#cfe4d6; text-align:center; font-size:14px; line-height:1.4; }
+@media(min-width:760px) and (min-aspect-ratio:27/20) {
+  #play.on { display:grid; grid-template-columns:minmax(140px,1fr) auto minmax(140px,1fr); grid-template-rows:auto 1fr; align-items:start; align-content:center; gap:12px; padding:14px; overflow:hidden; }
+  #play #arenaWrap { grid-column:2; grid-row:1 / span 2; align-self:center; width:auto; height:auto; }
+  #play .hud { grid-column:1; grid-row:1; margin:0; padding:12px; width:100%; max-width:240px; justify-self:end; flex-direction:column; align-items:stretch; gap:20px; border:1px solid #47636a; border-radius:14px; background:#142a34; }
+  #play .hudR { justify-content:space-between; }
+  #play .combatReadout { grid-column:3; grid-row:1; margin:0; align-self:start; justify-self:start; width:100%; max-width:240px; height:auto; min-height:84px; padding:12px; gap:10px; }
+  #play .combatReadout b { font-size:15px; line-height:1.4; }
+  #play .combatReadout span { white-space:normal; font-size:13px; line-height:1.5; }
+  #play .tools { grid-column:3; grid-row:2; width:100%; max-width:240px; margin:0; align-self:start; justify-self:start; flex-direction:column; padding:12px; border:1px solid #47636a; border-radius:14px; background:#142a34; gap:16px; }
+  #play .nativeControl,#play #hHint,#play #hBalls { font-size:13px; line-height:1.6; }
+  #play .icon { min-height:44px; }
+  #play::before,#play::after { display:none; }
+}
 </style>
 </head>
 <body class="theme-base motion">
@@ -291,6 +308,7 @@ a.gamebox-back[hidden] { display:none!important; }
     </div>
     <canvas id="titleArt" width="720" height="360" aria-hidden="true"></canvas>
     <h1 class="logo" data-t="통통 원정대">통통 원정대</h1>
+    <p class="hook" data-t="벽을 튕겨 뒤를 노리고, 속성 공을 키우세요">벽을 튕겨 뒤를 노리고, 속성 공을 키우세요</p>
     <button class="big play" id="btnPlay"><span id="playLabel" data-t="놀기">놀기</span><small id="playSub"></small></button>
     <p class="pad-help" data-t="십자키로 이동 · A 놓아서 선택"></p>
     <p class="nativeKeys" data-t="Enter로 출발 · Esc로 원정 메뉴"></p>
@@ -824,11 +842,12 @@ a.gamebox-back[hidden] { display:none!important; }
     m = /^([YZ])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2]) || mondayOf(+m[2]) !== +m[2]) return null; return { mode: 'weekly', dense: 1, big: 2, det: 1, tall: m[1] === 'Z' ? 1 : 0, rule: weekRule(+m[2]), seed: hashSeed('week' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
     // P<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>.<branches>.<relics>: the big-field journey
-    m = /^([PQRTIAB])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    m = /^([PQRTIABO])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
     if (m) {
       // I1 is the varied opening only. Existing T journey/replay keys keep the old first board.
-      var ptactical = m[1] === 'B', pbalanced = m[1] === 'A' || ptactical, popening = m[1] === 'I' || (pbalanced && m[2] === '1');
+      var pcourse = m[1] === 'O', ptactical = m[1] === 'B' || pcourse, pbalanced = m[1] === 'A' || ptactical, popening = m[1] === 'I' || (pbalanced && m[2] === '1');
       if (m[1] === 'I' && m[2] !== '1' || pbalanced && (+m[2] < 1 || +m[2] > 10)) return null;
+      if (pcourse && +m[2] > 4) return null;
       var pbig = m[1] === 'P' ? 1 : 2, pdet = m[1] === 'R' || m[1] === 'T' || popening || pbalanced ? 1 : 0, ptall = m[1] === 'T' || popening || pbalanced ? 1 : 0; m.splice(1, 1);
       var pi = stageInfo(+m[1]), pmask = parseInt(m[2], 36); if (!pi || String(+m[1]) !== m[1]) return null;
       if ((pmask & BASE_MASK) !== BASE_MASK || pmask >= (1 << UP_IDS.length)) return null;
@@ -851,7 +870,7 @@ a.gamebox-back[hidden] { display:none!important; }
           if (bt) pb[BALL_IDS[gi]] = arr;
         }
       }
-      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, tall: ptall, opening: popening ? 1 : 0, balanced: pbalanced ? 1 : 0, tactical: ptactical ? 1 : 0, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
+      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, tall: ptall, opening: popening ? 1 : 0, course: pcourse ? 1 : 0, balanced: pbalanced ? 1 : 0, tactical: ptactical ? 1 : 0, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
         carry: { hearts: parseInt(m[7], 36), balls: parseInt(m[8], 36), counts: pc, br: pb, rel: pr } };
     }
     // H: the big-field free expedition, the same fields as G
@@ -999,6 +1018,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // Old I/T keys and every stage after 10 keep their exact recorded rules.
   function balancedJourneyKey(n, pool, lv, carry) { return +n <= 10 ? 'A' + journeyKeyP(n, pool, lv, carry).slice(1) : journeyKey(n, pool, lv, carry); }
   function tacticalJourneyKey(n, pool, lv, carry) { return +n <= 10 ? 'B' + journeyKeyP(n, pool, lv, carry).slice(1) : journeyKey(n, pool, lv, carry); }
+  function courseJourneyKey(n, pool, lv, carry) { return +n >= 1 && +n <= 4 ? 'O' + journeyKeyP(n, pool, lv, carry).slice(1) : tacticalJourneyKey(n, pool, lv, carry); }
   function journeyKeyT(n, pool, lv, carry) { return 'T' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyR(n, pool, lv, carry) { return 'R' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyQ(n, pool, lv, carry) { return 'Q' + journeyKeyP(n, pool, lv, carry).slice(1); }
@@ -1017,7 +1037,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (!st || !st.chain || !st.over || st.cause !== 'clear') return '';
     var boss = stageInfo(st.stageNo).boss, h = Math.min(st.maxHearts, st.hearts + (boss ? TUNE.cHealBoss : TUNE.cHeal));
     // every journey, whatever key it started on, goes on to a big-field key
-    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.tactical ? tacticalJourneyKey : st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel });
+    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.course ? courseJourneyKey : st.tactical ? tacticalJourneyKey : st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel });
     if (st.stageNo >= STAGE_COUNT) return '';
     return chainKey(st.stageNo + 1, st.pool, st.shop, { hearts: h, balls: st.balls, ups: st.ups });
   }
@@ -1090,6 +1110,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (p.opening) st.opening = 1;
     if (p.balanced) st.balanced = 1;
     if (p.tactical) st.tactical = 1;
+    if (p.course) st.course = 1;
     startStage(st);
     return st;
   }
@@ -1225,11 +1246,54 @@ a.gamebox-back[hidden] { display:none!important; }
     for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (c >= e.col && c < e.col + e.w && r >= e.row && r < e.row + e.h) return e; }
     return null;
   }
+  // The first four boards of new journeys only: readable targets, intentional
+  // shot lanes and clusters. O keys isolate geometry from previous replays.
+  // Each tuple is [type, column, row, health, width, height].
+  var COURSE = [null,
+    [ ['slime',3,7,1,2], ['bomb',5,7,1], ['bat',6,7,1,2], ['slime',5,6,1], ['bat',5,8,1],
+      ['slime',22,8,1,2], ['bomb',24,8,1], ['bat',25,8,1,2], ['slime',24,7,1], ['bat',24,9,1],
+      ['slime',12,11,1,2], ['bomb',14,11,1], ['bat',15,11,1,2], ['slime',14,10,1],
+      ['beetle',8,13,2,3], ['golem',20,12,2,3], ['ball',15,15,0,2], ['bat',17,6,1,3] ],
+    [ ['slime',2,6,2,2], ['bomb',4,6,1], ['bat',5,6,2,2], ['slime',4,5,1], ['slime',4,7,1],
+      ['slime',23,6,2,2], ['bomb',25,6,1], ['bat',26,6,2,2], ['slime',25,5,1], ['slime',25,7,1],
+      ['beetle',11,12,3,3,2], ['golem',16,12,4,3,2], ['bat',12,9,2,2], ['bomb',14,9,1], ['bat',15,9,2,2], ['slime',14,8,2],
+      ['bat',7,10,2,2], ['bat',21,10,2,2], ['ball',15,16,0,2], ['golem',5,3,2,3], ['golem',21,3,2,3] ],
+    [ ['slime',1,5,2,3], ['bomb',4,5,1], ['bat',5,5,2,2], ['slime',4,4,2], ['slime',4,6,2],
+      ['bat',23,5,2,2], ['bomb',25,5,1], ['slime',26,5,2,3], ['slime',25,4,2], ['slime',25,6,2],
+      ['beetle',6,10,4,3,2], ['golem',21,10,4,3,2], ['slime',10,8,2,2], ['slime',18,8,2,2],
+      ['slime',11,4,2,2], ['bomb',13,4,1], ['bomb',14,4,1], ['bat',15,4,2,2], ['slime',14,3,2], ['slime',14,5,2],
+      ['beetle',11,13,3,3], ['golem',17,13,3,3], ['slime',12,11,2,2], ['slime',17,11,2,2],
+      ['ball',14,16,0,2], ['bat',8,6,2,2], ['bat',20,6,2,2] ],
+    [ ['slime',0,4,3,2], ['bomb',2,4,1], ['bat',3,4,3,2], ['slime',2,3,2], ['slime',2,5,2],
+      ['slime',25,4,3,2], ['bomb',27,4,1], ['bat',28,4,3,2], ['slime',27,3,2], ['slime',27,5,2],
+      ['slime',8,4,3,2], ['bomb',10,4,1], ['slime',11,4,3,2], ['bat',10,3,3], ['bat',10,5,3],
+      ['slime',17,4,3,2], ['bomb',19,4,1], ['slime',20,4,3,2], ['bat',19,3,3], ['bat',19,5,3],
+      ['beetle',3,9,4,3], ['golem',24,9,5,3], ['beetle',9,11,4,3], ['golem',18,11,5,3],
+      ['slime',12,8,3,2], ['bomb',14,8,1], ['bomb',15,8,1], ['slime',16,8,3,2], ['bat',14,7,3], ['bat',15,9,3],
+      ['bat',7,6,3,2], ['bat',21,6,3,2], ['golem',11,6,4,2], ['golem',17,6,4,2],
+      ['slime',1,10,3,2], ['slime',27,10,3,2], ['beetle',13,12,4,2], ['beetle',15,12,4,2],
+      ['ball',14,16,0,2], ['bat',5,13,3,2], ['bat',23,13,3,2] ]
+  ];
+  function courseReinforcements(st) {
+    // A sparse second row on board 3, two on board 4. Keep open bank lanes
+    // while introducing pressure before the old dense meadow walls resume.
+    var columns = st.spawnLeft === 2 ? [0,3,6,9,12,16,20,24,27] : [1,4,8,11,14,16,19,22,26];
+    columns.forEach(function (col, i) {
+      if (occupied(st, col, 0) || occupied(st, col + 1, 0)) return;
+      addEnt(st, i === 3 || i === 5 ? 'bomb' : i % 3 === 0 ? 'beetle' : 'slime', col, 0, i === 3 || i === 5 ? 1 : st.stageNo - 1, 2);
+    });
+  }
   function startStage(st) {
     st.ents = []; st.turn = 0; st.rerollsLeft = st.rerolls; st.lx = W / 2;
     var boss = st.stage === st.bossAt;
     st.spawnLeft = boss ? 6 : st.stageNo ? 2 + ((st.stage > 1 && (st.stageNo - 1) % PER_LAND >= 5) ? 1 : 0) : 4 + Math.floor(st.stage / 2);
     st.bossDue = boss ? 1 : 0; st.helpers = 0;
+    if (st.course) {
+      st.spawnLeft = Math.max(0, st.stageNo - 2);
+      COURSE[st.stageNo].forEach(function (cell) { addEnt(st, cell[0], cell[1], cell[2], cell[3], cell[4], cell[5]); });
+      st.waveBricks = st.ents.filter(function (e) { return FOES[e.t].kind === 'm'; }).length;
+      st.phase = 'aim'; rebuild(st); return;
+    }
     if (st.dense) {
       st.spawnLeft = boss ? 8 : (st.big ? tb(st, 'Rows') : TUNE.kRows) + (st.stageNo && st.stage > 1 && (st.stageNo - 1) % PER_LAND >= 5 ? 1 : 0) + (st.stageNo ? 0 : Math.floor(st.stage / 2));
       var pre = st.big ? (st.tall ? Math.max(1, tb(st, 'Pre') - TUNE.tPreLess) : tb(st, 'Pre')) : boss ? TUNE.kPre - 1 : TUNE.kPre;
@@ -1610,7 +1674,7 @@ a.gamebox-back[hidden] { display:none!important; }
       st.ents = st.ents.filter(function (e) { return !e.dead; });
       if (st.hearts <= 0) { rebuild(st); return finish(st, 'out'); }
       if (st.bossDue && st.turn >= 2) { placeBoss(st); }
-      else if (st.spawnLeft > 0) { spawnRow(st, 0); st.spawnLeft--; }
+      else if (st.spawnLeft > 0) { if (st.course) courseReinforcements(st); else spawnRow(st, 0); st.spawnLeft--; }
       else if (st.stage === st.bossAt && st.helpers < 5 && monstersLeft(st) && st.turn % (st.dense ? 2 : 3) === 0) { st.helpers++; spawnRow(st, 0); }   // the boss calls a few helpers
       st.turn++;
       rebuild(st);
@@ -1764,7 +1828,7 @@ a.gamebox-back[hidden] { display:none!important; }
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DENUVYLZ]\d{8}|[PQRTIAB]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DENUVYLZ]\d{8}|[PQRTIABO]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -1794,7 +1858,7 @@ a.gamebox-back[hidden] { display:none!important; }
   var api = {
     RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
     BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
-    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
+    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,
@@ -2575,6 +2639,7 @@ a.gamebox-back[hidden] { display:none!important; }
   'use strict';
   var KEY = 'gamebox:lang';
   var EN = {
+    '벽을 튕겨 뒤를 노리고, 속성 공을 키우세요': 'Bank off walls. Build an elemental volley.',
     '스틱·십자키로 조준 · A 놓아서 발사 · B/Start 쉬기': 'Stick/D-pad to aim · Release A to fire · B/Start to pause',
     '십자키로 이동 · A 놓아서 선택': 'D-pad to move · Release A to select',
     '도화선 3개를 깨면 하나마다 두목 체력 8% 피해': 'Break the 3 fuses: each deals 8% boss HP',
@@ -3167,7 +3232,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && 'TIAB'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && 'TIABO'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
     if (d.journey && 'PQR'.indexOf(d.journey.key[0]) >= 0 && B.newGame('T' + d.journey.key.slice(1))) {
       // a journey from the 10 x 13 field or an earlier brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules (taller bricks)
       d.journey = { key: 'T' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
@@ -3187,7 +3252,7 @@ a.gamebox-back[hidden] { display:none!important; }
       }
     }
     d.journey = null;
-    return B.tacticalJourneyKey(1, pool, lv);
+    return B.courseJourneyKey(1, pool, lv);
   }
   function startJourney() { if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
   function startFree() { return start(freeKey()); }
@@ -3231,6 +3296,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if (fuses === 1) hint = T('도화선 1개 남음 · 두목 체력 8% 피해');
       else if (fuses) hint = T('도화선 {n}개 남음 · 하나마다 두목 체력 8% 피해', { n: fuses });
       else if (st.boss) hint = T('벽을 튕겨 두목의 옆면을 노려요');
+      else if (st.course) hint = st.stageNo === 1 ? words('옆으로 튕겨 폭탄을 맞히거나, 곧장 공 구슬을 노려요', 'Bank toward a bomb or aim directly for the extra ball') : words('방패 정면을 깨거나, 옆 폭탄으로 무리를 노려요', 'Break the front shield or bank toward the bomb clusters');
       else if (st.stageNo <= 2) hint = T('점선을 벽에 튕겨 적 뒤로 보내세요');
       else hint = T('폭탄은 연쇄 · 방패부터 깨고 · 벽을 튕겨 뒤를 노려요');
     }
@@ -3243,7 +3309,9 @@ a.gamebox-back[hidden] { display:none!important; }
     cv = $('arena'); if (!cv || !cv.getContext) return;
     g = cv.getContext('2d'); if (!g) return;
     var vw = window.innerWidth || 380, vh = window.innerHeight || 700;
-    var availW = Math.min(vw - 4, vw >= 1000 ? 660 : 460), availH = Math.max(320, vh - 205);    // the board runs nearly edge to edge on a phone
+    var landscape = vw >= 760 && vw / vh >= 1.35;
+    var availW = landscape ? Math.min(660, vw - 332) : Math.min(vw - 4, vw >= 1000 ? 660 : 460);
+    var availH = landscape ? Math.max(240, vh - 28) : Math.max(320, vh - 205);    // the board runs nearly edge to edge on a phone
     scale = Math.min(availW / GG.W, availH / GG.H);
     dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.style.width = Math.round(GG.W * scale) + 'px'; cv.style.height = Math.round(GG.H * scale) + 'px';
@@ -3407,7 +3475,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var i, e, f, rc, mx = 1;
     for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (!e.dead && B.FOES[e.t].kind === 'm' && !B.FOES[e.t].boss && e.hp > mx) mx = e.hp; }
     wallMax = mx;
-    var buckets = [[], [], [], [], [], [], [], []], crates = [], orbs = [], marks = [], flashes = [], shields = [], danger = [];
+    var buckets = [[], [], [], [], [], [], [], []], crates = [], orbs = [], marks = [], flashes = [], shields = [], danger = [], courseBombs = [];
     for (i = 0; i < st.ents.length; i++) {
       e = st.ents[i]; if (e.dead) continue; f = B.FOES[e.t]; if (f.boss) continue;
       rc = entRect(e);
@@ -3415,6 +3483,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed) || (e.bombc && !e.blown)) marks.push([rc, e]);
       else if (f.kind === 'c') crates.push(rc);
       else { rc.id = e.id; rc.material = FINISH.wallMaterial(e.t); buckets[wallLevel(e)].push(rc); }
+      if (st.course && e.t === 'bomb') courseBombs.push(rc);
       if (fx.flash[e.id]) flashes.push([rc, fx.flash[e.id]]);
 
       if (e.shield > 0) shields.push(rc);
@@ -3443,7 +3512,11 @@ a.gamebox-back[hidden] { display:none!important; }
       g.fillText(e.star ? '★' : e.sprout ? '♣' : (e.armed ? '!' : '●'), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5);
     }
     g.textBaseline = 'alphabetic';
-    for (i = 0; i < orbs.length; i++) { rc = orbs[i][0]; g.fillStyle = orbs[i][1] === 'heart' ? '#ff7aa2' : '#ffffff'; ART.circ(g, rc.x + rc.w / 2, rc.y + rc.h / 2, rc.w / 2 - 0.5); g.fill(); }
+    for (i = 0; i < orbs.length; i++) {
+      rc = orbs[i][0]; var ox = rc.x + rc.w / 2, oy = rc.y + rc.h / 2;
+      g.fillStyle = orbs[i][1] === 'heart' ? '#ff7aa2' : st.course ? '#b3ffeb' : '#ffffff'; ART.circ(g, ox, oy, rc.w / 2 - 0.5); g.fill();
+      if (st.course && orbs[i][1] === 'ball') { g.fillStyle = '#153d40'; g.fillRect(ox - 4, oy - 1, 8, 2); g.fillRect(ox - 1, oy - 4, 2, 8); }
+    }
     if (shields.length) { g.strokeStyle = 'rgba(120, 200, 255, 0.95)'; g.lineWidth = 1.2; for (i = 0; i < shields.length; i++) { rc = shields[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
     if (danger.length) { g.strokeStyle = 'rgba(255, 110, 110, ' + (0.6 + 0.4 * Math.sin(t * 6)) + ')'; g.lineWidth = 1.2; for (i = 0; i < danger.length; i++) { rc = danger[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
     if (d.hpMarks) {                          // stripes: one to four thin lines, more lines = tougher, so colour is not needed
@@ -3454,6 +3527,13 @@ a.gamebox-back[hidden] { display:none!important; }
       g.font = 'bold 6.5px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#10142a';
       for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (e.dead || B.FOES[e.t].kind === 'o' || B.FOES[e.t].boss) continue; rc = entRect(e); g.fillText(tiny(Math.ceil(e.hp)), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5); }
       g.textBaseline = 'alphabetic';
+    }
+    // New-course fuses are distinguishable by shape as well as color; the
+    // diamond is painted within the colliding tile, not in the aim lane.
+    for (i = 0; i < courseBombs.length; i++) {
+      rc = courseBombs[i]; var bx = rc.x + rc.w / 2, by = rc.y + rc.h / 2;
+      FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, '#e97037', true);
+      g.fillStyle = '#fff3b9'; g.beginPath(); g.moveTo(bx, by - 4); g.lineTo(bx + 3, by); g.lineTo(bx, by + 4); g.lineTo(bx - 3, by); g.closePath(); g.fill();
     }
     // Fuse outline is drawn after material/HP passes so it cannot be painted over.
     for (i = 0; i < st.ents.length; i++) {
@@ -3467,7 +3547,7 @@ a.gamebox-back[hidden] { display:none!important; }
   var aimCache = null;
   function currentAimPreview() {
     if (!aimCache || aimCache.st !== st || aimCache.k !== aimK || aimCache.shots !== st.shots || aimCache.grid !== st.grid || aimCache.lx !== st.lx || aimCache.sweep !== st.sweep || aimCache.guide !== st.guide) {
-      aimCache = { st: st, k: aimK, shots: st.shots, grid: st.grid, lx: st.lx, sweep: st.sweep, guide: st.guide, value: B.aimPreview(st, aimK, st.guide ? 3 : 1) };
+      aimCache = { st: st, k: aimK, shots: st.shots, grid: st.grid, lx: st.lx, sweep: st.sweep, guide: st.guide, value: B.aimPreview(st, aimK, st.guide ? 3 : st.course ? 2 : 1) };
     }
     return aimCache.value;
   }
@@ -3506,11 +3586,22 @@ a.gamebox-back[hidden] { display:none!important; }
 
   function combatReadout() {
     var boss = st.ents.filter(function (e) { return !e.dead && B.FOES[e.t].boss; })[0];
-    put('bossReadout', boss ? T(boss.name || B.WORLDS[st.world].boss) + ' · ' + fmt(Math.ceil(boss.hp)) + ' / ' + fmt(boss.max) : fx.banner ? fx.banner.t : words('전투 기록', 'Volley report'));
+    var remaining = st.ents.filter(function (e) { return !e.dead && B.FOES[e.t].kind === 'm'; }).length;
+    put('bossReadout', boss ? T(boss.name || B.WORLDS[st.world].boss) + ' · ' + fmt(Math.ceil(boss.hp)) + ' / ' + fmt(boss.max) : (WALL() ? words('벽을 깨세요 · ', 'Break the wall · ') : words('적을 물리치세요 · ', 'Defeat the foes · ')) + fmt(remaining) + words('개 남음', ' targets left'));
     var m = st.volley || (!aiming && fx.meter), text = '';
     if (bankDemo && !aiming) text = words('예시 · 가까운 벽을 거쳐 뒤를 노려요', 'Example · bank off the near wall');
+    else if (st.phase === 'aim' && aiming && aimK >= 0) {
+      var first = currentAimPreview().first, target = first && first.kind === 'brick' ? findEnt(first.id) : null;
+      if (target) text = words('첫 타격: ', 'First contact: ') + T(B.FOES[target.t].name) + (first.hp > 0 ? ' · HP ' + fmt(Math.ceil(first.hp)) : '') + (first.shield > 0 ? words(' · 방패 ', ' · shield ') + fmt(first.shield) : '');
+      else text = first && first.kind === 'wall' ? words('벽에 먼저 튕겨요 · 점선을 따라 확인하세요', 'Wall bank first · follow the dotted route') : words('점선으로 첫 공의 경로를 확인하세요', 'Dotted line previews the first ball');
+    }
+    else if (st.phase === 'aim' && st.bossDue) {
+      // endTurn checks turn >= 2 on volley completion, before advancing turn.
+      var untilBoss = Math.max(1, 3 - st.turn);
+      text = untilBoss === 1 ? words('다음 발사 후 두목 등장', 'Boss arrives after this volley') : words('두목 등장까지 ', 'Boss arrives in ') + fmt(untilBoss) + words('번 발사', ' volleys');
+    }
     else if (m) text = T('{hits}번 맞힘 · 피해 {dmg}', { hits: fmt(m.hits || 0), dmg: fmt(m.dmg || 0) });
-    else text = st.phase === 'aim' ? words('점선: 조준 · 금색 테두리: 첫 공 · 청록: 마지막 공', 'Dotted: aim · gold: first ball · teal: last ball') : '';
+    else if (st.phase === 'aim') text = st.spawnLeft > 0 ? fmt(st.spawnLeft) + words('줄 더 내려와요 · 바닥에 닿기 전에 깨세요', ' more rows incoming · keep foes off the floor') : words('남은 적을 깨면 다음 단계', 'Clear remaining foes to finish this wave');
     put('volleyReadout', text);
   }
   function offerBankDemo() {

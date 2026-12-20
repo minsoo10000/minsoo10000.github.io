@@ -413,6 +413,26 @@ a.gamebox-back[hidden] { display:none!important; }
 .revealStars .crest-flame{transform-box:fill-box;transform-origin:center;animation:emberTransfer .55s ease-out both}
 @keyframes emberTransfer{0%{opacity:1;transform:none}65%{opacity:.25;transform:translateY(18px) scale(.65)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.revealStars .crest-flame{animation:none}}
+
+/* Existing permanent progression, not a new reward layer or daily obligation. */
+.routeGoal{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid #685743;border-radius:10px;background:#232934;color:#f4e7d2;text-align:left;font-size:13px;line-height:1.4}
+.routeGoal>b{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#ffd28c}.routeGoal small{font-size:11px;color:#cabdaa}.routeGoal .campTarget{border-top:1px solid #534b42;margin-top:3px;padding-top:6px}.goalCamp{align-self:flex-start;padding:8px 10px;min-height:36px;border:1px solid #a98b5c;border-radius:7px;background:#34302b;color:#ffe0a2;font:inherit;cursor:pointer}.goalCamp:focus-visible{outline:3px solid #b9e8ff;outline-offset:2px}
+@media(max-width:500px){.routeGoal{padding:8px 10px;font-size:12px;gap:3px}.routeGoal small{font-size:11px}}
+
+#title .titleLaunch .routeGoal{order:2}#title .titleLaunch .weekCard{order:3}
+
+#title .titleLaunch .dailyPreview{order:3}#title .titleLaunch .weekCard{order:4}
+.dailyPreview #dailyTactic{color:#ffda99}.dailyPreview #dailySaveHold{color:#b9e8ff}
+
+/* Optional timing mode: bounded scene, static accessible tells even with reduced motion. */
+#title .titleLaunch .drillLaunch{order:2;align-self:flex-start;padding:7px 10px;min-height:38px}#title .titleLaunch .routeGoal:not(.dailyPreview){order:3}#title .titleLaunch .dailyPreview{order:4}#title .titleLaunch .weekCard{order:5}
+.drillOverlay{z-index:35;background:#101223f2;padding:10px;align-items:center;justify-content:center}.drillOverlay.on{display:flex}.drillCard{width:min(100%,620px);max-height:100%;overflow:auto;background:#282937;border:1px solid #a47651;border-radius:14px;padding:12px 14px;color:#ffecd2}.drillTop,.drillStats,.drillRetry{display:flex;align-items:center;justify-content:space-between;gap:8px}.drillTop h2{margin:0;font-size:21px}.drillTop button,.drillRetry button{min-height:44px}.drillCard p{margin:6px 0;line-height:1.42}.drillArena{position:relative;height:clamp(125px,26vh,198px);overflow:hidden;border-radius:8px;background:linear-gradient(#18273c,#352339)}.drillArena svg,.drillMarks{position:absolute;inset:0;width:100%;height:100%}.drillStats{padding:6px 0;font-size:13px}.drillMark{position:absolute;transform:translate(-50%,-50%);width:55px;height:42px;border:2px solid #ff9e7f;border-radius:50%;color:#fff4ef;display:grid;place-items:center;font-weight:700;font-size:14px;background:#a12e265d}.drillMark.safe{border:2px dashed #99ccff;background:#36568063;color:#cce6ff}.drillMark.close{border-width:4px;border-color:#ffe1aa;background:#974934ba}.drillCue{font-weight:700;min-height:21px}.drillStats #drillHP{color:#ffd28c}.drillCard #drillFeedback{min-height:18px}.drillRetry{justify-content:flex-start}.drillRetry button{width:auto;padding:8px 12px}.drillCard button:focus-visible{outline:3px solid #9ae7ff;outline-offset:2px}.drillCard #drillBurst[aria-disabled=true]{background:#544c47;color:#f4dcca}
+@media(max-width:500px){.drillCard{padding:8px 10px}.drillRetry button{font-size:12px}.drillMark{width:46px;height:34px}}
+
+#drillTarget{opacity:0}.drillArena.hasDanger #drillTarget{opacity:1}
+
+.drillWave{position:absolute;left:50%;top:60%;width:76px;height:46px;border:3px solid #ffe2a4;border-radius:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none}.drillArena.burstFX .drillWave{animation:drillWave .43s ease-out both}.drillArena.hitFX{box-shadow:inset 0 0 0 3px #ff947e}@keyframes drillWave{0%{opacity:.9;transform:translate(-50%,-50%) scale(.55)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.4)}}
+@media(prefers-reduced-motion:reduce){.drillArena.burstFX .drillWave{animation:none;opacity:.8}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -473,6 +493,15 @@ a.gamebox-back[hidden] { display:none!important; }
     <div class="titleLaunch">
     <p id="titleStatus" class="titleStatus"></p>
     <button class="play" id="btnPlay"><span id="playMain">시작</span><small id="playSub"></small></button>
+    <button type="button" id="btnDrill" class="ghost drillLaunch" data-i18n="drill.title"></button>
+    <div id="routeGoal" class="routeGoal"></div>
+    <section id="dailyPreview" class="routeGoal dailyPreview" aria-labelledby="dailyPreviewTitle">
+      <b id="dailyPreviewTitle" data-i18n="daily.title"></b>
+      <span id="dailyMatch"></span><small id="dailyTactic"></small><small id="dailyRules"></small>
+      <small id="dailyNext"></small><small id="dailyRecord" class="hidden"></small>
+      <small id="dailySaveHold" class="hidden"></small>
+      <button type="button" id="btnDailyPreview" class="goalCamp"></button>
+    </section>
     <p class="nativeKeys" id="nativeStart" data-i18n="native.start"></p>
     <div class="weekCard" id="weekCard" aria-live="polite"></div>
     <div class="icons">
@@ -499,6 +528,25 @@ a.gamebox-back[hidden] { display:none!important; }
     <button class="ghost soft hidden" id="btnNew"></button>
   </section>
 
+  <section id="drill" class="overlay drillOverlay" role="dialog" aria-modal="true" aria-labelledby="drillTitle">
+    <div class="drillCard">
+      <div class="drillTop"><h2 id="drillTitle" data-i18n="drill.title"></h2><button type="button" class="ghost" id="drillClose" data-i18n="drill.leave"></button></div>
+      <p id="drillIntro" data-i18n="drill.tag"></p>
+      <p id="drillRules" class="small" data-i18n="drill.rules"></p>
+      <p id="drillInfo" class="small" data-i18n="drill.info"></p>
+      <div id="drillField" class="drillField hidden">
+        <div class="drillStats"><span id="drillRound"></span><span id="drillHP"></span><span id="drillRoute"></span></div>
+        <div id="drillArena" class="drillArena" aria-hidden="true">
+          <svg viewBox="0 0 400 180" preserveAspectRatio="none"><defs><radialGradient id="drillGlow"><stop stop-color="#ee8d55" stop-opacity=".64"/><stop offset="1" stop-color="#ee8d55" stop-opacity="0"/></radialGradient></defs><ellipse cx="200" cy="107" rx="155" ry="77" fill="url(#drillGlow)"/><path d="M0 150 110 97l93 55 130-64 67 45v47H0Z" fill="#181829"/><path d="m186 123 28-8m-28 0 28 9" stroke="#9a563e" stroke-width="5"/><ellipse id="drillTarget" cx="200" cy="109" rx="39" ry="27" fill="#e12d1c33" stroke="#ff9374" stroke-width="2"/><path id="drillFlame" d="M188 117q-6-8 2-19 4 5 7 6 8-8 8-19 16 13 8 31-9 6-25 1Z" fill="#ff9b55"/><path d="M198 116q-4-6 4-14 7 6 4 14Z" fill="#fff1b7"/></svg>
+          <div id="drillMarks" class="drillMarks"></div><i class="drillWave"></i>
+        </div>
+        <p id="drillCue" class="drillCue"></p><p id="drillFeedback" class="small" role="status"></p>
+      </div>
+      <button type="button" class="big" id="drillStart" data-i18n="drill.start"></button>
+      <button type="button" class="big hidden" id="drillBurst" data-i18n="drill.burst"></button>
+      <div id="drillResults" class="hidden"><b id="drillVerdict" role="status"></b><p id="drillReport"></p><div class="drillRetry"><button type="button" class="big" id="drillAgain" data-i18n="drill.again"></button><button type="button" class="ghost" id="drillOther" data-i18n="drill.other"></button></div></div>
+    </div>
+  </section>
   <section id="play" class="screen" tabindex="-1">
     <div id="field">
       <canvas id="cv"></canvas>
@@ -576,6 +624,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <div class="resBig"><div><b id="resScore">0</b><span class="small" data-i18n="res.points">점</span></div><div><b id="resGold">0</b><span class="small" data-i18n="res.gold">금화</span></div></div>
     <div id="resStats" class="small"></div>
     <div id="resNews" class="news"></div>
+    <div id="resGoal" class="routeGoal"></div>
     <button class="big" id="btnAgain"></button>
     <button class="ghost hidden" id="btnRetry"></button>
     <div class="row3">
@@ -2037,6 +2086,24 @@ a.gamebox-back[hidden] { display:none!important; }
   function buyCamp(d, id) { var c = campCost(d, id); if (!c || d.gold < c) return false; d.gold -= c; d.camp[id] = (d.camp[id] | 0) + 1; return true; }
   function canBuyAny(d) { return EK.CAMP.some(function (c) { var k = campCost(d, c.id); return k && d.gold >= k; }); }
 
+  // Read-only route/camp goals. No clock, rewards or save mutations: the UI only
+  // makes the existing permanent progression visible before and after a run.
+  function progressionGoals(d) {
+    var hero = null, camp = null;
+    EK.HERO_IDS.some(function (id) {
+      if (heroOpen(d, id)) return false;
+      var target = EK.HEROES[id].need * EK.PER;
+      hero = { id: id, target: target, remaining: Math.max(0, target - d.cleared) };
+      return true;
+    });
+    EK.CAMP.forEach(function (c) {
+      var cost = campCost(d, c.id);
+      if (!cost || !isFinite(cost) || (camp && cost >= camp.cost)) return;
+      camp = { id: c.id, cost: cost, short: Math.max(0, cost - d.gold), level: (d.camp[c.id] | 0) + 1 };
+    });
+    return { hero: hero, camp: camp };
+  }
+
   // ---------------------------------------------------------------- after a run
   function recordRun(d, sum, extra) {
     extra = extra || {};
@@ -2113,7 +2180,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
     heroOpen: heroOpen, stageOpen: stageOpen, nextStage: nextStage, starCount: starCount, chaptersDone: chaptersDone, maxHeat: maxHeat, campCost: campCost, buyCamp: buyCamp, canBuyAny: canBuyAny, mastery: mastery, packCamp: packCamp,
-    recordRun: recordRun, journeyNext: journeyNext, startJourney: startJourney, endJourney: endJourney, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
+    progressionGoals: progressionGoals, recordRun: recordRun, journeyNext: journeyNext, startJourney: startJourney, endJourney: endJourney, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EKS = api;
 })(typeof window !== 'undefined' ? window : this);
@@ -2199,6 +2266,14 @@ a.gamebox-back[hidden] { display:none!important; }
   // ------------------------------------------------------------------ words on screen
   // {a}, {b} ... are filled in by t(key, {a: ...}). Keep both languages side by side.
   var S = {
+    'goal.title': ['다음에 열리는 것', 'Your next unlock'],
+    'goal.hero': ['{a}에서 {b} 처치 → {c}', 'Beat {b} at {a} → {c}'],
+    'goal.remaining': ['첫 클리어 {a}곳 남음', '{a} first clears to go'],
+    'goal.campShort': ['다음 영구 강화: {a} Lv {b} · 금화 {c} 더', 'Next permanent upgrade: {a} Lv {b} · {c} more gold'],
+    'goal.campReady': ['지금 강화 가능: {a} Lv {b} · 금화 {c}', 'Ready to upgrade: {a} Lv {b} · {c} gold'],
+    'goal.campScope': ['영구 강화는 새 원정부터 적용돼요. 진행 중인 원정은 그대로 이어져요.', 'Camp upgrades apply to a new journey, not the journey already in progress.'],
+    'goal.campOpen': ['강화 살펴보기', 'Review camp upgrades'],
+    'goal.complete': ['불꽃 5종 해금 완료 · 다른 시작 기술로 새 조합을 만들어 보세요.', 'All 5 flames unlocked. Try another starting skill for a new build.'],
     'warn.burst': ['폭발', 'BURST'], 'warn.landing': ['착지', 'LANDING'],
 
     'title.status': ['현재 불꽃 {a} · 진행 {b}', 'Current flame: {a} · Route: {b}'],
@@ -2257,7 +2332,7 @@ a.gamebox-back[hidden] { display:none!important; }
     'flare.dir.up': ['위쪽', 'above'], 'flare.dir.down': ['아래쪽', 'below'], 'flare.dir.field': ['전장', 'on the field'],
     'goal.skill': ['다음 기술 선택 · Lv {n}까지 경험치 {x}', 'Next skill choice · {x} XP to Lv {n}'],
     'title': ['내가 모닥불', 'I Am the Campfire'],
-    'tag': ['내가 모닥불, 싸움은 불꽃이 알아서', 'You are the campfire. It fights on its own.'],
+    'tag': ['기술은 자동으로, 위험한 순간엔 직접 폭발', 'Auto-cast your build. Time Burst to break the attack.'],
     'meta.desc': ['내가 모닥불: 내가 모닥불이 되어 사방에서 오는 적을 알아서 태우는 느긋한 자동 전투. 레벨이 오를 때마다 기술을 골라 끝없이 커져요.', 'I Am the Campfire: a relaxed auto-battler where you are the campfire. It burns foes from every side on its own; pick a skill at every level up and grow without end.'],
     'play.start': ['시작', 'Play'],
     'play.continue': ['이어 하기', 'Continue'],
@@ -2292,6 +2367,35 @@ a.gamebox-back[hidden] { display:none!important; }
     'hero.title': ['불꽃', 'Flame'],
     'hero.locked': ['{a}장 보스를 물리치면 열려요', 'Beat the chapter {a} boss to unlock'],
     'hero.journeyLock': ['불꽃은 새 여정을 시작할 때 고를 수 있어요', 'You can pick a flame when a new journey starts'],
+    'drill.title': ['불씨 수비전', 'Quick Defense'],
+    'drill.tag': ['세 번의 공세, 단 한 번의 판단이 불꽃을 살려요.', 'Three volleys. Make each Burst count.'],
+    'drill.rules': ['빨간 원이 닿기 전에 폭발로 막으세요. 푸른 원은 모닥불 밖이에요. 한 발을 넘기고 두 발을 함께 막을 수도 있어요.', 'Burst before a red ring lands. Blue rings miss the fire. Sometimes one small hit is worth saving Burst for two.'],
+    'drill.info': ['약 18초 · 금화나 저장에는 영향 없음', 'About 18 seconds · no gold or save changes'],
+    'drill.start': ['수비 시작', 'Start defense'],
+    'drill.leave': ['닫기', 'Close'],
+    'drill.again': ['같은 배치 다시', 'Retry this route'],
+    'drill.other': ['다른 배치 도전', 'Try the other route'],
+    'drill.route': ['배치 {a}', 'Route {a}'],
+    'drill.round': ['공세 {a} / 3', 'Volley {a} / 3'],
+    'drill.danger': ['위험 {a}개 · 첫 충돌 {b}초', 'Incoming: {a} · first impact in {b}s'],
+    'drill.wait': ['불꽃을 겨냥한 공격을 살펴보세요.', 'Watch for an attack aimed at the flame.'],
+    'drill.cool': ['재충전 {a}초', 'Recharging {a}s'],
+    'drill.burst': ['폭발', 'Burst'],
+    'drill.block': ['{a}개 차단!', 'Blocked {a}!'],
+    'drill.miss': ['막을 공격이 없었어요.', 'Nothing was in range to block.'],
+    'drill.hurt': ['불꽃이 {a}만큼 꺼졌어요.', 'Fire took {a} damage.'],
+    'drill.won': ['불씨를 지켰어요!', 'You kept the fire alive!'],
+    'drill.lost': ['불씨가 꺼졌어요.', 'The fire went out.'],
+    'drill.report': ['차단 {a}개 · 동시 차단 {b}회 · 빈 폭발 {c}회', '{a} blocked · {b} double blocks · {c} empty bursts'],
+    'drill.hp': ['불꽃 {a}/{b}', 'Fire {a}/{b}'],
+    'daily.match': ['{a} · {b}로 {c}웨이브', '{a} · {c} waves as {b}'],
+    'daily.fair': ['모두 같은 시작 기술: {a} · 야영지 강화 미적용', 'Same starting skill for everyone: {a} · no camp bonuses'],
+    'daily.tomorrow': ['내일: {a} · {b}', 'Tomorrow: {a} · {b}'],
+    'daily.start': ['오늘의 도전 시작', 'Play today’s challenge'],
+    'daily.resume': ['저장된 도전 이어가기', 'Resume saved challenge'],
+    'daily.resumeJourney': ['저장된 원정 이어가기', 'Resume saved journey'],
+    'daily.keepOther': ['저장된 플레이가 있어요. 이어서 마친 다음 새 도전을 열 수 있어요.', 'Finish your saved game before starting a different challenge.'],
+    'daily.savedDate': ['저장된 도전 날짜: {a}', 'Saved challenge date: {a}'],
     'daily.title': ['오늘의 모닥불', 'Today\'s Campfire'],
     'daily.best': ['오늘 최고 {a}점 · {b}번 함', 'Best today {a} · {b} tries'],
     'daily.info': ['{a} · {b}', '{a} · {b}'],
@@ -3521,6 +3625,47 @@ a.gamebox-back[hidden] { display:none!important; }
   root.EKR = { init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER, fireTier: fireTier, tierCol: tierCol, TIER_COL: TIER_COL };
 })(typeof window !== 'undefined' ? window : this);
 
+/* ---- drill.js ---- */
+/* Quick Defense: local scoreless timing scenario, independent of all Journey/Daily saves. */
+(function(root){
+  'use strict';
+  var TPS=30, ROUND=180, COOLDOWN=96, HP=6;
+  // Telegraph ticks, impact ticks, damage, ring position. Damage 0 marks a visibly off-fire feint.
+  var plans=[
+    [[[18,63,2,0]],[[15,58,1,1],[69,117,2,0],[81,132,2,2]],[[11,54,0,3],[47,96,2,2],[76,120,2,1]]],
+    [[[15,58,0,3],[35,78,2,2]],[[12,56,1,0],[54,105,2,1],[74,124,2,2]],[[13,72,2,0],[50,91,2,1],[110,156,1,2]]]
+  ];
+  function make(route){
+    route=route===1?1:0;
+    var waves=plans[route].map(function(list){return list.map(function(a){return {show:a[0], hit:a[1], dmg:a[2], position:a[3], done:false};});});
+    return {route:route, round:0, tick:0, hp:HP, cd:0, blocked:0, pairs:0, wasted:0, damage:0, result:null, event:null, waves:waves};
+  }
+  function threats(s){return s.waves[s.round].filter(function(a){return !a.done&&a.show<=s.tick&&s.tick<a.hit;});}
+  function burst(s){
+    if(s.result||s.cd>0)return false;
+    var selected=threats(s).filter(function(a){return a.dmg>0;});
+    selected.forEach(function(a){a.done=true;});
+    s.blocked+=selected.length;if(selected.length>=2)s.pairs++;
+    if(!selected.length)s.wasted++;
+    s.cd=COOLDOWN;s.event={kind:selected.length?'block':'miss', count:selected.length};return true;
+  }
+  function step(s){
+    if(s.result)return;
+    s.tick++;if(s.cd>0)s.cd--;
+    var dmg=0;
+    s.waves[s.round].forEach(function(a){if(!a.done&&a.hit===s.tick){a.done=true;dmg+=a.dmg;}});
+    if(dmg){s.hp=Math.max(0,s.hp-dmg);s.damage+=dmg;s.event={kind:'hurt',count:dmg};}
+    if(!s.hp){s.result='lost';return;}
+    if(s.tick===ROUND){
+      if(s.round===s.waves.length-1){s.result='won';return;}
+      s.round++;s.tick=0;s.event={kind:'round',count:s.round+1};
+    }
+  }
+  var api={TPS:TPS,ROUND:ROUND,COOLDOWN:COOLDOWN,HP:HP,make:make,threats:threats,burst:burst,step:step};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  root.EKD=api;
+})(typeof window!=='undefined'?window:this);
+
 /* ---- ui.js ---- */
 /* I Am the Campfire (Ember Keeper) — screens, input, the game loop. Every word on screen comes from EKL (src/i18n.js), so this file holds no Korean text. */
 (function (root) {
@@ -3590,7 +3735,26 @@ a.gamebox-back[hidden] { display:none!important; }
     return '<i class="ic" style="--sigil-color:' + c + '">' + ch + '</i>';
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function today() { var x = new Date(); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); }
+  function calendarDay(x) { return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); }
+  function today() { return calendarDay(new Date()); }
+  function dailyPreview() {
+    var now = new Date(), day = calendarDay(now), match = EK.parseKey(EK.dailyKey(day));
+    var nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
+    var tomorrow = EK.parseKey(EK.dailyKey(calendarDay(nextDay)));
+    if (!match || !tomorrow) return;
+    ui.dailyDate = day;
+    var boss = EK.STAGES[match.ch - 1].boss, nextBoss = EK.STAGES[tomorrow.ch - 1].boss;
+    $('dailyMatch').textContent = t('daily.match', { a: nm.boss(boss), b: nm.hero(match.hero), c: match.plan.waves });
+    $('dailyTactic').textContent = t('tactic.' + boss);
+    $('dailyRules').textContent = t('daily.fair', { a: nm.sk(EK.HEROES[match.hero].start) });
+    $('dailyNext').textContent = t('daily.tomorrow', { a: nm.boss(nextBoss), b: nm.hero(tomorrow.hero) });
+    var record = d.daily[String(day)], saved = d.run && EK.parseKey(d.run.key);
+    $('dailyRecord').classList.toggle('hidden', !record);
+    $('dailyRecord').textContent = record ? t('daily.best', { a: num(record.score), b: record.tries }) : '';
+    $('dailySaveHold').classList.toggle('hidden', !saved);
+    $('dailySaveHold').textContent = saved ? saved.mode === 'daily' ? t('daily.savedDate', { a: isoDay(saved.date) }) : t('daily.keepOther') : '';
+    $('btnDailyPreview').textContent = t(saved ? saved.mode === 'daily' ? 'daily.resume' : 'daily.resumeJourney' : 'daily.start');
+  }
   function isoDay(n) { n = n || today(); var y = Math.floor(n / 10000), m = Math.floor(n / 100) % 100, dd = n % 100; return y + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; }
   // this week's rule, from the player's own date (no server): it goes into every stage key of a journey started this week
   function thisWeek() { return EK.weekRule(today()); }
@@ -3667,7 +3831,21 @@ a.gamebox-back[hidden] { display:none!important; }
   var NODE = [[11, 26], [35, 18], [61, 26], [86, 22], [82, 72], [57, 80], [32, 72], [12, 76]];
   var NCH = EK.NSTAGES / EK.PER;
   function bossOfPage(ch) { return EK.STAGES[EK.stageInfo(ch * EK.PER).ch - 1].boss; }
+  function renderProgression() {
+    var goal = EKS.progressionGoals(d), h = goal.hero, c = goal.camp;
+    var html = '<b>' + esc(t('goal.title')) + '</b>';
+    if (h) html += '<span>' + esc(t('goal.hero', { a: EKL.stageShort(h.target), b: nm.boss(bossOfPage(h.target / EK.PER)), c: nm.hero(h.id) })) + '</span><small>' + esc(t('goal.remaining', { a: h.remaining })) + ' · ' + esc(nm.heroD(h.id)) + '</small>';
+    else html += '<span>' + esc(t('goal.complete')) + '</span>';
+    if (c) html += '<span class="campTarget">' + esc(t(c.short ? 'goal.campShort' : 'goal.campReady', { a: nm.camp(c.id), b: c.level, c: num(c.short || c.cost) })) + '</span><small>' + esc(nm.campD(c.id)) + '</small>';
+    if (c) html += '<small>' + esc(t('goal.campScope')) + '</small><button class="goalCamp" type="button">' + esc(t('goal.campOpen')) + '</button>';
+    ['routeGoal', 'resGoal'].forEach(function (id) {
+      $(id).innerHTML = html;
+      var button = $(id).querySelector && $(id).querySelector('.goalCamp');
+      if (button) button.addEventListener('click', function () { renderCamp(); openO('camp'); });
+    });
+  }
   function refreshTitle() {
+    renderProgression(); dailyPreview();
     $('goldN').textContent = num(d.gold);
     var best = Math.max(d.journeyBest | 0, d.cleared | 0);
     $('bestN').textContent = best ? t('chip.best', { a: EKL.stageShort(best) }) : t('chip.bestNone');
@@ -3706,7 +3884,7 @@ a.gamebox-back[hidden] { display:none!important; }
     $('heroDesc').textContent = nm.heroD(ui.hero);
     // one big button: it always does the obvious next thing
     var run = d.run && EK.parseKey(d.run.key), main, sub;
-    if (run && (run.mode === 'free' || !d.journey)) { main = t('play.continue'); sub = runName(run); }
+    if (run) { main = t('play.continue'); sub = runName(run) + (run.mode === 'daily' ? ' · ' + isoDay(run.date) : ''); }
     else if (d.journey) { main = t('play.journey'); sub = stName(ui.stage) + (d.journey.carry ? t('journey.lv', { a: EK.parseCarry(d.journey.carry).lv }) : ''); }
     else if (!d.runs) { main = t('play.start'); sub = t('play.sub.first'); }
     else { main = t('play.start'); sub = t('play.sub.new', { a: nm.hero(ui.hero) }); }
@@ -3774,7 +3952,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   $('btnPlay').addEventListener('click', function () {
     ui.newArm = false;
-    if (d.run && (d.run.key.charAt(0) === 'F' || !d.journey)) { if (resumeRun()) return; }
+    if (d.run) { resumeRun(); return; }
     journeyRun();
   });
   // ending a journey on purpose takes two taps, so a stray tap never throws one away
@@ -3782,7 +3960,103 @@ a.gamebox-back[hidden] { display:none!important; }
     if (!ui.newArm) { ui.newArm = true; refreshTitle(); root.setTimeout(function () { if (ui.newArm) { ui.newArm = false; refreshTitle(); } }, 3500); return; }
     ui.newArm = false; EKS.endJourney(d); save(); refreshTitle(); toast(t('newJourney.toast'));
   });
-  $('btnDaily').addEventListener('click', function () { if (d.run && /^D/.test(d.run.key) && d.run.key === EK.dailyKey(today())) { if (resumeRun()) return; } startRun(EK.dailyKey(today())); });
+  function beginDaily() {
+    // One persisted run slot: entering the daily must not replace a paused journey
+    // or yesterday's unfinished challenge. Resume that exact replay first.
+    if (d.run) { resumeRun(); return; }
+    var day = today();
+    if (ui.dailyDate !== day) { dailyPreview(); return; }
+    startRun(EK.dailyKey(day));
+  }
+  $('btnDaily').addEventListener('click', function () {
+    dailyPreview(); var panel = $('dailyPreview'), action = $('btnDailyPreview');
+    if (panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (action.focus) action.focus({ preventScroll: true });
+  });
+  $('btnDailyPreview').addEventListener('click', beginDaily);
+
+  // ---------------------------------------------------------------- optional short defense, no normal/daily/save state
+  var drillState = null, drillToken = 0, drillLast = -1, drillAcc = 0, drillMarkup = '', drillEvent = null, drillFxAt = -20;
+  var drillPositions = [[50,34],[33,73],[67,73],[86,24]];
+  function drillTime(n) { return (Math.ceil(n / 3) / 10).toFixed(1); }
+  function drillText(id, text) { var el = $(id); if (el.textContent !== text) el.textContent = text; }
+  function drillShow(working, result) {
+    ['drillIntro','drillRules','drillInfo','drillStart'].forEach(function (id) { $(id).classList.toggle('hidden', working || result); });
+    $('drillField').classList.toggle('hidden', !working && !result);
+    $('drillBurst').classList.toggle('hidden', !working);
+    $('drillResults').classList.toggle('hidden', !result);
+  }
+  function drillDraw() {
+    var q = drillState, model = root.EKD;
+    if (!q) return;
+    drillText('drillRound', t('drill.round', { a: q.round + 1 }));
+    drillText('drillHP', t('drill.hp', { a: q.hp, b: model.HP }));
+    drillText('drillRoute', t('drill.route', { a: q.route + 1 }));
+    var threats = q.result ? [] : model.threats(q), danger = threats.filter(function (a) { return a.dmg; });
+    var arena = $('drillArena'), clock = q.round * model.ROUND + q.tick;
+    arena.classList.toggle('hasDanger', !!danger.length);
+    if (q.event !== drillEvent) { drillEvent = q.event; drillFxAt = clock; }
+    var effect = !q.result && drillEvent && clock - drillFxAt < 16 ? drillEvent.kind : '';
+    arena.classList.toggle('burstFX', effect === 'block');
+    arena.classList.toggle('hitFX', effect === 'hurt');
+    var marks = threats.map(function (a) {
+      var p = drillPositions[a.position], rest = a.hit - q.tick;
+      return '<div class="drillMark' + (!a.dmg ? ' safe' : rest <= 12 ? ' close' : '') + '" style="left:' + p[0] + '%;top:' + p[1] + '%">' + (!a.dmg ? '–' : drillTime(rest)) + '</div>';
+    }).join('');
+    if (marks !== drillMarkup) { $('drillMarks').innerHTML = marks; drillMarkup = marks; }
+    var impact = danger.length ? Math.min.apply(null, danger.map(function (a) { return a.hit; })) - q.tick : 0;
+    drillText('drillCue', q.result ? '' : danger.length ? t('drill.danger', { a: danger.length, b: drillTime(impact) }) : t('drill.wait'));
+    drillText('drillBurst', q.cd ? t('drill.cool', { a: drillTime(q.cd) }) : t('drill.burst'));
+    $('drillBurst').setAttribute('aria-disabled', String(!!q.cd));
+    drillText('drillFeedback', q.event && q.event.kind !== 'round' ? t('drill.' + q.event.kind, { a: q.event.count }) : '');
+  }
+  function drillFocus(id) { var el = $(id); if (el.focus) el.focus({ preventScroll: true }); }
+  function drillEnd() {
+    drillShow(false, true);
+    drillText('drillVerdict', t('drill.' + drillState.result));
+    drillText('drillReport', t('drill.report', { a: drillState.blocked, b: drillState.pairs, c: drillState.wasted }));
+    drillFocus('drillAgain');
+  }
+  function drillFrame(now, token) {
+    if (token !== drillToken || !drillState || drillState.result) return;
+    if (doc.hidden) drillLast = -1;
+    else {
+      if (drillLast >= 0) drillAcc += Math.min(100, Math.max(0, now - drillLast));
+      drillLast = now;
+      while (drillAcc >= STEP && !drillState.result) { root.EKD.step(drillState); drillAcc -= STEP; }
+      drillDraw();
+      if (drillState.result) { drillEnd(); return; }
+    }
+    raf(function (next) { drillFrame(next, token); });
+  }
+  function drillStart(route) {
+    drillState = root.EKD.make(route); drillLast = -1; drillAcc = 0; drillEvent = null; drillFxAt = -20;
+    drillShow(true, false); drillDraw(); drillFocus('drillBurst');
+    var token = ++drillToken; raf(function (now) { drillFrame(now, token); });
+  }
+  function drillBurst() { if (drillState && !doc.hidden && root.EKD.burst(drillState)) drillDraw(); }
+  function drillClose() {
+    drillToken++; drillState = null; closeO('drill');
+    if ($('title').removeAttribute) $('title').removeAttribute('inert'); drillFocus('btnDrill');
+  }
+  $('btnDrill').addEventListener('click', function () {
+    if (!$('title').classList.contains('on')) return;
+    $('title').setAttribute('inert', ''); openO('drill'); drillShow(false, false); drillFocus('drillStart');
+  });
+  $('drillStart').addEventListener('click', function () { drillStart(0); });
+  $('drillAgain').addEventListener('click', function () { drillStart(drillState.route); });
+  $('drillOther').addEventListener('click', function () { drillStart(1 - drillState.route); });
+  $('drillClose').addEventListener('click', drillClose);
+  $('drillBurst').addEventListener('click', drillBurst);
+  function drillKeys(e) {
+    if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) drillClose(); }
+    else if (e.key === 'Tab') {
+      var buttons = drillState ? drillState.result ? ['drillClose','drillAgain','drillOther'] : ['drillClose','drillBurst'] : ['drillClose','drillStart'];
+      var index = buttons.map($).indexOf(doc.activeElement);
+      e.preventDefault(); drillFocus(index < 0 ? buttons[0] : buttons[(index + (e.shiftKey ? buttons.length - 1 : 1)) % buttons.length]);
+    } else if (/^[fF]$/.test(e.key) && drillState && !drillState.result) { e.preventDefault(); if (!e.repeat) drillBurst(); }
+    else if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+  }
 
   // ---------------------------------------------------------------- loop
   function syncAuto() { if (st && !st.over && st.phase !== 'offer' && st.autoFlare !== !!d.autoFlare) EK.setAuto(st, !!d.autoFlare); }
@@ -4015,7 +4289,9 @@ a.gamebox-back[hidden] { display:none!important; }
   root.addEventListener && root.addEventListener('keydown', function (e) {
     // A held pause shortcut must not resume the run on keyboard auto-repeat.
     // Tab intentionally keeps repeating so keyboard traversal remains native.
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || dialogTab(e)) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if ($('drill').classList.contains('on')) { drillKeys(e); return; }
+    if (dialogTab(e)) return;
     if ($('offer').classList.contains('on')) {
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
       if (!e.repeat && st && st.offer && st.offer.kind === 'chest' && !nativeOwned(e) && (e.key === 'Enter' || e.key === ' ' || /^[fF]$/.test(e.key))) {
@@ -4064,7 +4340,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function padBack(scope) {
     if (!scope) return;
     if (scope.id === 'offer' && !$('buildBox').classList.contains('hidden')) { $('buildBox').classList.add('hidden'); $('btnBuild').focus(); return; }
-    var close = { pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose' }[scope.id];
+    var close = { drill: 'drillClose', pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose' }[scope.id];
     if (close && $(close)) $(close).click();
   }
   function pollPad() {
@@ -4139,7 +4415,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (st.mode === 'free' && !challenge && !ui.quitArm) { ui.quitArm = true; $('btnGiveUp').textContent = t('pause.endArm'); return; }
     closeO('pause'); paused = false; EK.quit(st);
   });
-  doc.addEventListener('visibilitychange', function () { if (doc.hidden) { if (st && !st.over && $('play').classList.contains('on')) { if (!offerOpen) pauseGame(); else saveRun(); } } });
+  doc.addEventListener('visibilitychange', function () { if (doc.hidden) { if (st && !st.over && $('play').classList.contains('on')) { if (!offerOpen) pauseGame(); else saveRun(); } } else if ($('title').classList.contains('on')) dailyPreview(); });
   root.addEventListener && root.addEventListener('pagehide', function () { if (st && !st.over) saveRun(); });
   // an ad break (only ever between runs) pauses the sound, and the game if one is somehow open
   GA.onPause(function () { if (st && !st.over && $('play').classList.contains('on')) pauseGame(); EKA.pause(); });
@@ -4307,6 +4583,7 @@ a.gamebox-back[hidden] { display:none!important; }
     $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d));
     $('btnShare').classList.toggle('hidden', sum.quit);
     $('shareMsg').textContent = '';
+    renderProgression();
     $('toast').classList.remove('on'); openO('result');
     // ads, only now that the run is over: a break when the fire goes out, a small unit at the bottom of the result if the site set one up
     ui.lost = !sum.won && !sum.quit && !challenge;
@@ -4348,7 +4625,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   $('campList').addEventListener('click', function (e) {
     var x = e.target; if (!x || !x.dataset || !x.dataset.buy) return; var id = x.dataset.buy;
-    if (EKS.buyCamp(d, id)) { save(); renderCamp(); toast(t('camp.bought', { a: nm.camp(id), b: num(d.camp[id]) }), true); /* at the top, so it never covers the list */ }
+    if (EKS.buyCamp(d, id)) { save(); renderCamp(); renderProgression(); toast(t('camp.bought', { a: nm.camp(id), b: num(d.camp[id]) }), true); /* at the top, so it never covers the list */ }
   });
   $('btnCamp').addEventListener('click', function () { renderCamp(); openO('camp'); });
   $('btnCampClose').addEventListener('click', function () { closeO('camp'); refreshTitle(); $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d)); });

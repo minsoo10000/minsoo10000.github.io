@@ -38,6 +38,7 @@
   var G = null, sheet = null, lastFrame = 0, saveAcc = 0, uiAcc = 0, dotAcc = 9, joinQ = [], starQ = [], sheetDirty = false, open = null, pickCb = null;
   var heroOpen = null, lastLv = {}, adPause = false, homeArm = false, clock = 0;
   var gearOffer = null, gearReceipt = null;
+  var drillRun=null, drillPaused=false;
   var recentGrowth = null, lastChallengePower = null, joiningId = null;
   var bagSlot = 'all', bagOrder = 'effect', bagCompanion = null, bagPage = 0;
   var ember = { next: 90, on: false, left: 0 };
@@ -62,6 +63,7 @@
       G=IA.session(d);IAR.reset();lastFrame=0;joinQ=[];starQ=[];pickCb=null;awayS=null;homeArm=false;gearOffer=null;gearReceipt=null;routes=[];
       IAA.set(d.sound);setMotionClass();
       if(!d.started)show('ovTitle');
+      else if(open==='ovDrill'&&!d.heroes.morae)show(null);
       else if(open==='ovTitle'||open==='ovPick'||open==='ovAway'||open==='ovJoin'||open==='ovDone')show(sheet?'ovSheet':null);
       if(open==='ovHero'){if(heroOpen&&d.heroes[heroOpen])showHero(heroOpen);else show(sheet?'ovSheet':null);}
       if(open==='ovSettings')openSettings();
@@ -282,6 +284,17 @@
     hudText('hPower', L.combatFmt(pw));
     showRecentGrowth();
   }
+  // Advice is derived from the current save, never a second reward/quest state.
+  function expeditionLead() {
+    if (G.b.mode === 'daily') return { text:t('lead.daily'), sheet:'map' };
+    var ids=IA.party(d), reserve=d.order.find(function(id){return d.heroes[id]&&ids.indexOf(id)<0;});
+    if(reserve&&ids.length<IA.seats(d))return {text:t('lead.seat',{name:nm(H(reserve))}),sheet:'party'};
+    var better=d.inv.some(function(it){return ids.some(function(id){return IA.itemScore(it,H(id).role)>IA.itemScore(d.heroes[id].g[it.s],H(id).role);});});
+    if(better)return {text:t('lead.gear'),sheet:'bag'};
+    var recruits=D.HEROES.filter(function(h){return !d.heroes[h.id]&&h.meet.t==='clear';}).sort(function(a,b){return a.meet.n-b.meet.n;});
+    if(recruits.length){var h=recruits[0];return {text:t('lead.recruit',{stage:IA.stageCode(h.meet.n),name:nm(h),role:nm(D.ROLES[h.role])}),sheet:'map'};}
+    return {text:t('lead.team'),sheet:'party'};
+  }
   function hud() {
     var b = G.b, pw = IA.power(d);
     battleHud(b, pw);
@@ -313,9 +326,10 @@
       need.classList.toggle('ready', ready);
       $('needHint').textContent = b.n===stuck ? t('need.fighting') : needHintText(d, stuck, pw, np, hb, stuckFor(stuck));
     }
-    var next = null, nextCost = Infinity;
-    IA.party(d).forEach(function (id) { var cost = IA.levelCost(d, id); if (cost < nextCost) { next = id; nextCost = cost; } });
-    $('nextGoal').textContent = next && b.mode !== 'daily' ? t(d.gold >= nextCost ? 'goal.ready' : 'goal.upgrade', { name: nm(H(next)), lv: fmt(d.heroes[next].lv + 1), gold: fmt(Math.max(0, nextCost - d.gold)) }) : t('goal.daily');
+    var lead=expeditionLead();
+    hudText('nextGoal',lead.text);
+    $('nextGoal').setAttribute('data-sheet',lead.sheet);
+    $('nextGoal').setAttribute('aria-label',lead.text+' · '+t('menu.'+lead.sheet));
     var slow = IA.slowFight(b);
     $('nextGoal').classList.toggle('hidden', slow);
     $('regroupMap').classList.toggle('hidden', !slow);
@@ -425,10 +439,35 @@
     if (key) restoreKey(body,key);
   }
   function lvButton(id) { var c = IA.levelCost(d, id); return '<button class="btn" data-act="lv" data-id="' + id + '" data-gold="' + c + '">' + esc(t('hero.grow')) + '<small>' + fmt(c) + '</small></button>'; }
+  function drillEntry() { return d.started && d.heroes.morae ? '<button class="ghost wide" data-act="drillOpen">'+esc(t('drill.entry'))+'</button>' : ''; }
+  function drillHud() {
+    var p=$('drillPause');p.disabled=!drillRun||!!drillRun.result;
+    hudText('drillPause',t(drillPaused?'drill.resume':'drill.pause'));
+    if(!drillRun){hudText('drillStatus',t('drill.ready'));return;}
+    var last=drillRun.last && !drillRun.result ? ' · '+t('drill.last.'+drillRun.last) : '';
+    hudText('drillStatus',t('drill.'+(drillRun.result||(drillPaused?'paused':'running')))+' · '+t('drill.count',{a:drillRun.counts.shelter,b:drillRun.counts.tempo})+last);
+    var buttons=$('ovDrill').querySelectorAll('[data-act="drillRun"]');
+    Array.prototype.forEach.call(buttons,function(b){var pressed=b.getAttribute('data-id')===drillRun.key?'true':'false';if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);});
+  }
+  function drillOpen() {
+    if(!d.started||!d.heroes.morae||open==='ovDrill')return;
+    sheet=null;routes=[];heroOpen=null;gearOffer=null;gearReceipt=null;
+    drillRun=null;drillPaused=false;show('ovDrill');
+    Array.prototype.forEach.call($('ovDrill').querySelectorAll('[data-act="drillRun"]'),function(b){b.setAttribute('aria-pressed','false');});
+    IAR.reset();IAR.init($('drillScene'));IAR.frame(root.IADrill.start('shield').field,0,0);drillHud();
+  }
+  function drillFrame(dt) {
+    if(!drillRun||drillPaused||doc.hidden||drillRun.result)return;
+    var speed=dt, ev=root.IADrill.advance(drillRun,speed);
+    if(ev.length)IAR.onEvents(drillRun.field,ev);
+    IAR.frame(drillRun.field,speed,speed);
+    if(ev.some(function(e){return e.k==='combo';})||drillRun.result)drillHud();
+  }
   function partyHTML() {
     var ids = IA.party(d), syn = IA.synergies(ids), s = '';
     s += '<h3>' + esc(t('party.title', { n: ids.length, m: IA.seats(d) })) + '<span class="small">' + esc(t('party.front')) + '</span></h3>';
     s += '<div class="card starcap small">' + starHTML(IA.starCap(d)) + ' ' + esc(t('star.cap', { n: fmt(IA.starCap(d)), s: IA.stageCode(IA.nextStarAt(d)) })) + '<br><span class="soft">' + esc(t('star.why')) + '</span></div>';
+    s += drillEntry();
     ids.forEach(function (id) {
       var st = IA.heroStats(d, id, ids), lv = d.heroes[id].lv;
       s += '<div class="card hero">' + portraitHTML(id) + '<div class="info" role="button" tabindex="0" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
@@ -631,7 +670,7 @@
 
   function campHTML() {
     var s = '<h3>' + esc(t('camp.title')) + '<span class="small">' + esc(t('word.ember')) + ' ' + fmt(d.embers) + '</span></h3>';
-    s += campPicture();
+    s += drillEntry() + campPicture();
     s += '<p class="small">' + esc(t('camp.note')) + '</p>';
     D.CAMP.forEach(function (c) {
       var l = d.camp[c.id] | 0, cost = IA.campCost(d, c.id), five = !c.feature && (l + 1) % 5 === 0;
@@ -744,7 +783,7 @@
   }
 
   // ---------------------------------------------------------------- overlays
-  var OVS = ['ovSheet', 'ovAway', 'ovJoin', 'ovHero', 'ovPick', 'ovSettings', 'ovDone', 'ovTitle'];
+  var OVS = ['ovSheet', 'ovAway', 'ovJoin', 'ovHero', 'ovPick', 'ovSettings', 'ovDone', 'ovDrill', 'ovTitle'];
   var overlayOrigin = null, closingOrigin = null, routes = [], announce = Object.create(null);
   function focusAt(el) { if (el && el.focus && !el.disabled) el.focus({preventScroll:true}); }
   function openerKey(el) {
@@ -813,6 +852,7 @@
         if (announce[id || 'playScene'] && !te.classList.contains('hidden')) announce[id || 'playScene'].textContent = te.textContent;
       }
     }
+    if(before==='ovDrill'&&id!==before){drillRun=null;drillPaused=false;IAR.reset();IAR.init($('scene'));}
     if (before === 'ovTitle' && id !== 'ovTitle') IAR.reset();
     if (id && (id !== 'ovTitle' || d.started)) { if (id !== 'ovTitle') closeBtn(id); histOpen(); } else if (!id) histClose();
     if (id === 'ovTitle' || id === 'ovAway' || id === 'ovDone') resumeInfo();
@@ -957,7 +997,7 @@
       '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
       '<p class="small center">' + esc(L.pd(h)) + '</p>' +
       '<p class="small center joinSeat">' + esc(t(here ? 'join.seat' : 'join.bench', {n:IA.party(d).indexOf(id)+1})) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
-      '<button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>';
+      '<button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>' + (id==='morae'?drillEntry():'');
     IA.shinyTold(d, id);
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
   }
@@ -1208,13 +1248,16 @@
   }
 
   // ---------------------------------------------------------------- actions
-  var READ_ACTION = {close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
+  var READ_ACTION = {drillOpen:1,drillRun:1,drillPause:1,close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
   function act(a, el) {
     var id = el && el.getAttribute ? el.getAttribute('data-id') : null;
     var attr = function (k) { return el && el.getAttribute ? el.getAttribute('data-' + k) : null; };
     IAA.unlock();
     if (!Object.prototype.hasOwnProperty.call(READ_ACTION,a) && !guardWrite()) return;
     var actionState = d;
+    if(a==='drillOpen'){drillOpen();return;}
+    if(a==='drillRun'&&open==='ovDrill'){var drill=root.IADrill.start(id);if(drill){drillRun=drill;drillPaused=false;IAR.reset();drillHud();}return;}
+    if(a==='drillPause'&&open==='ovDrill'){if(drillRun&&!drillRun.result){drillPaused=!drillPaused;drillHud();}return;}
     if (a === 'close') { if (!(open === 'ovSheet' && sheet === 'forge' && routeBack('forge'))) closeAll(); return; }
     if (a === 'dismiss') { dismiss(); return; }
     if (a === 'back') { back(); return; }
@@ -1419,7 +1462,7 @@
   // ---------------------------------------------------------------- events from the game
   function drain() {
     var ev = G.ev; if (!ev.length) return; G.ev = []; G.log.length = 0; drainingEvents=true;
-    if (open !== 'ovTitle') IAR.onEvents(G, ev);
+    if (open !== 'ovTitle' && open !== 'ovDrill') IAR.onEvents(G, ev);
     var dirty = false;
     ev.forEach(function (e) {
       if (e.k === 'wave' && e.golden) plainCheer('golden', t('cheer.golden'), t('cheer.goldenSub', { x: IA.GOLDEN_X }), 'chGold', 2400, 20);
@@ -1542,7 +1585,8 @@
     var active = writable() && !doc.hidden, paused = adPause || open === 'ovSettings';
     if (active && d.started && !paused) IA.step(G, dt * mul);
     if(active)drain(); cheerTick(dt);
-    if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
+    if(open==='ovDrill')drillFrame(dt);
+    else if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
     else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);
     if(active){emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
     uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheetDirty && sheet !== 'bag') renderSheet(); } }
@@ -1698,5 +1742,5 @@
   boot();
 
   // for tests
-  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin, _starNews: starNews, _cheerTick: cheerTick, _hud: hud, _dots: dots, _toast: toast, _drain: drain, _cheer: function () { return cheerOn ? cheerOn.kind : null; }, _cheerQ: function () { return cheerQ.length; }, _cheerReset: function () { cheerLast = {}; cheerClear(); } };
+  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin, _starNews: starNews, _cheerTick: cheerTick, _hud: hud, _lead: expeditionLead, _drill: function(){return drillRun;}, _dots: dots, _toast: toast, _drain: drain, _cheer: function () { return cheerOn ? cheerOn.kind : null; }, _cheerQ: function () { return cheerQ.length; }, _cheerReset: function () { cheerLast = {}; cheerClear(); } };
 })(this);

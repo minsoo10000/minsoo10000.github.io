@@ -5,6 +5,7 @@
   'use strict';
   var KEY = 'gamebox:lang';
   var EN = {
+    '벽을 튕겨 뒤를 노리고, 속성 공을 키우세요': 'Bank off walls. Build an elemental volley.',
     '스틱·십자키로 조준 · A 놓아서 발사 · B/Start 쉬기': 'Stick/D-pad to aim · Release A to fire · B/Start to pause',
     '십자키로 이동 · A 놓아서 선택': 'D-pad to move · Release A to select',
     '도화선 3개를 깨면 하나마다 두목 체력 8% 피해': 'Break the 3 fuses: each deals 8% boss HP',

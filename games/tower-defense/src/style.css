@@ -286,7 +286,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .kupbtn i.on { display: block; animation: twinkle 1.2s ease-in-out infinite; }
 .act3 #callBtn { flex: 1.3; height: 54px; font-size: 15px; flex-direction: column; gap: 0; border-radius: 18px; }
 .pulse { animation: nudge 1.1s ease-in-out infinite; }
-@keyframes nudge { 50% { transform: scale(1.05); filter: brightness(1.15); } }
+@keyframes nudge { 50% { filter: brightness(1.15); box-shadow:0 0 0 3px #ffe4a777; } }
 .stagetag { font-size: 12px; font-weight: 800; color: #ffe7a0; padding: 3px 8px; border-radius: 999px; background: rgba(255, 207, 90, .12); white-space: nowrap; }
 .stat.sm { font-size: 13px; padding: 3px 7px; }
 .kuplist { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: none; }
@@ -839,3 +839,23 @@ a.gamebox-back[hidden] { display:none!important; }
 #hud {flex-wrap:wrap}
 #hud .season-resource {order:99; flex:0 0 100%;box-sizing:border-box;margin:0;font-size:11px;line-height:1.2;padding:2px 8px}
 #hud .season-resource[hidden] {display:none}
+
+/* First-play guidance keeps targets fixed, rather than scaling them under a pointer. */
+.title-pitch {max-width:36ch; text-wrap:balance; margin-inline:auto}
+.lesson-copy {min-width:0; flex:1}
+#tip .lesson-progress {font-size:11px; font-weight:700; letter-spacing:.03em; color:#f1cc8b; margin:0 0 4px}
+
+/* Once unlocked, the two distinct route challenges deserve readable previews.
+   The play button remains first and short screens can use the existing scroll. */
+#title.challenges-open .modes { grid-template-columns:repeat(6,minmax(0,1fr)); }
+#title.challenges-open .mode { grid-column:span 2; }
+#title.challenges-open #btnDaily, #title.challenges-open #btnWeekly { grid-column:span 3; padding-inline:8px; }
+#title.challenges-open #dailyInfo, #title.challenges-open #weeklyInfo { line-height:1.35; font-size:11px; }
+
+#title .dated-new { min-height:44px; grid-column:1 / -1; font-size:.83rem; justify-content:center; }
+#title .dated-new[hidden] { display:none; }
+
+#title .dated-confirm { grid-column:1 / -1; padding:10px; border:1px solid var(--line,#638078); border-radius:12px; }
+#title .dated-confirm p { margin:0 0 8px; font-size:.86rem; }
+#title .dated-confirm button { min-height:44px; margin:2px; }
+#title .dated-confirm[hidden] { display:none; }

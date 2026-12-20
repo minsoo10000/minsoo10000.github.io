@@ -69,6 +69,15 @@
     <div class="titleLaunch">
     <p id="titleStatus" class="titleStatus"></p>
     <button class="play" id="btnPlay"><span id="playMain">시작</span><small id="playSub"></small></button>
+    <button type="button" id="btnDrill" class="ghost drillLaunch" data-i18n="drill.title"></button>
+    <div id="routeGoal" class="routeGoal"></div>
+    <section id="dailyPreview" class="routeGoal dailyPreview" aria-labelledby="dailyPreviewTitle">
+      <b id="dailyPreviewTitle" data-i18n="daily.title"></b>
+      <span id="dailyMatch"></span><small id="dailyTactic"></small><small id="dailyRules"></small>
+      <small id="dailyNext"></small><small id="dailyRecord" class="hidden"></small>
+      <small id="dailySaveHold" class="hidden"></small>
+      <button type="button" id="btnDailyPreview" class="goalCamp"></button>
+    </section>
     <p class="nativeKeys" id="nativeStart" data-i18n="native.start"></p>
     <div class="weekCard" id="weekCard" aria-live="polite"></div>
     <div class="icons">
@@ -95,6 +104,25 @@
     <button class="ghost soft hidden" id="btnNew"></button>
   </section>
 
+  <section id="drill" class="overlay drillOverlay" role="dialog" aria-modal="true" aria-labelledby="drillTitle">
+    <div class="drillCard">
+      <div class="drillTop"><h2 id="drillTitle" data-i18n="drill.title"></h2><button type="button" class="ghost" id="drillClose" data-i18n="drill.leave"></button></div>
+      <p id="drillIntro" data-i18n="drill.tag"></p>
+      <p id="drillRules" class="small" data-i18n="drill.rules"></p>
+      <p id="drillInfo" class="small" data-i18n="drill.info"></p>
+      <div id="drillField" class="drillField hidden">
+        <div class="drillStats"><span id="drillRound"></span><span id="drillHP"></span><span id="drillRoute"></span></div>
+        <div id="drillArena" class="drillArena" aria-hidden="true">
+          <svg viewBox="0 0 400 180" preserveAspectRatio="none"><defs><radialGradient id="drillGlow"><stop stop-color="#ee8d55" stop-opacity=".64"/><stop offset="1" stop-color="#ee8d55" stop-opacity="0"/></radialGradient></defs><ellipse cx="200" cy="107" rx="155" ry="77" fill="url(#drillGlow)"/><path d="M0 150 110 97l93 55 130-64 67 45v47H0Z" fill="#181829"/><path d="m186 123 28-8m-28 0 28 9" stroke="#9a563e" stroke-width="5"/><ellipse id="drillTarget" cx="200" cy="109" rx="39" ry="27" fill="#e12d1c33" stroke="#ff9374" stroke-width="2"/><path id="drillFlame" d="M188 117q-6-8 2-19 4 5 7 6 8-8 8-19 16 13 8 31-9 6-25 1Z" fill="#ff9b55"/><path d="M198 116q-4-6 4-14 7 6 4 14Z" fill="#fff1b7"/></svg>
+          <div id="drillMarks" class="drillMarks"></div><i class="drillWave"></i>
+        </div>
+        <p id="drillCue" class="drillCue"></p><p id="drillFeedback" class="small" role="status"></p>
+      </div>
+      <button type="button" class="big" id="drillStart" data-i18n="drill.start"></button>
+      <button type="button" class="big hidden" id="drillBurst" data-i18n="drill.burst"></button>
+      <div id="drillResults" class="hidden"><b id="drillVerdict" role="status"></b><p id="drillReport"></p><div class="drillRetry"><button type="button" class="big" id="drillAgain" data-i18n="drill.again"></button><button type="button" class="ghost" id="drillOther" data-i18n="drill.other"></button></div></div>
+    </div>
+  </section>
   <section id="play" class="screen" tabindex="-1">
     <div id="field">
       <canvas id="cv"></canvas>
@@ -172,6 +200,7 @@
     <div class="resBig"><div><b id="resScore">0</b><span class="small" data-i18n="res.points">점</span></div><div><b id="resGold">0</b><span class="small" data-i18n="res.gold">금화</span></div></div>
     <div id="resStats" class="small"></div>
     <div id="resNews" class="news"></div>
+    <div id="resGoal" class="routeGoal"></div>
     <button class="big" id="btnAgain"></button>
     <button class="ghost hidden" id="btnRetry"></button>
     <div class="row3">

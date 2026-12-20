@@ -1,14 +1,14 @@
 const fs=require('fs'),path=require('path'),http=require('http'),cp=require('child_process'),assert=require('node:assert/strict');
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),root=path.resolve(__dirname,'..'),out=process.env.AUDIT_EVIDENCE||path.join(root,'audit-evidence');
 fs.mkdirSync(out,{recursive:true});
-const after=fs.readFileSync(path.join(root,'index.html')),before=cp.execFileSync('git',['show','25d9bf0f1ed8242376c97e132f5a1202b48d8cc0:games/bounce-brigade/index.html'],{cwd:root,maxBuffer:2000000});
+const after=fs.readFileSync(path.join(root,'index.html')),before=cp.execFileSync('git',['show',(process.env.QUALITY_BASE||'f9862cb6495b3d9d1a22a1c3b45cb7bb948515c4')+':games/bounce-brigade/index.html'],{cwd:root,maxBuffer:2000000});
 const server=http.createServer((q,r)=>{r.setHeader('Content-Type','text/html; charset=utf-8');if(q.url.startsWith('/before'))return r.end(before);if(q.url.startsWith('/after'))return r.end(after);r.writeHead(404).end()});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,rows=[];
 try{for(const eng of ['chromium','webkit']){const b=await pw[eng].launch();try{for(const [w,h] of [[390,844],[1280,720],[1920,1080]]){let baseline;
 for(const version of ['before','after']){const c=await b.newContext({viewport:{width:w,height:h},reducedMotion:'reduce',hasTouch:w<500,isMobile:w<500}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
 await p.addInitScript(()=>{Math.random=()=>.315;localStorage.setItem('gamebox:lang','en');window.__raf=[];requestAnimationFrame=f=>(__raf.push(f),__raf.length)});
 await c.route('https://minsoo10000.github.io/**',async r=>{const u=new URL(r.request().url());if(u.pathname==='/games/')return r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(path.join(root,'../index.html'))});if(u.pathname==='/games/bounce-brigade/')return r.fulfill({contentType:'text/html; charset=utf-8',body:version==='before'?before:after});const repo=path.resolve(root,'../..'),file=path.resolve(repo,'.'+u.pathname);if(file.startsWith(repo+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())return r.fulfill({path:file});return r.fulfill({status:404,body:''});});
-await p.goto('https://minsoo10000.github.io/games/');await p.locator('a[href*="bounce-brigade"]').first().click();await p.locator('#btnPlay').click();let box=await p.locator('#arena').boundingBox();
+await p.goto('https://minsoo10000.github.io/games/');await p.locator('a[href*="bounce-brigade"]').first().click();await p.waitForFunction(()=>typeof BBUI!=='undefined',null,{polling:25});await p.evaluate(()=>{BBUI.data().run={key:BB.tacticalJourneyKey(1,BB.BASE_POOL),log:'',journey:true};});await p.locator('#btnPlay').click();let box=await p.locator('#arena').boundingBox();
 if(version==='after'&&w===1920)assert(box.height>=800);
 await p.screenshot({path:path.join(out,eng+'-'+w+'-'+version+'-board.png')});
 const x=box.x+box.width*.43,y=box.y+box.height*.28;
@@ -31,7 +31,7 @@ await p.keyboard.press('ArrowLeft');await p.evaluate(()=>__raf.splice(0).forEach
 assert.doesNotMatch(await p.locator('#volleyReadout').textContent(),/Example/);
 // Isolated deterministic boss/26-ball rendering fixture; no production state is written.
 await p.evaluate(()=>{BBUI.data().run=null;BBUI.start(BB.tacticalJourneyKey(10,BB.BASE_POOL,{balls:21}),false);const s=BBUI.state();const boss=s.ents.find(e=>BB.FOES[e.t].kind==='m');boss.t='boss';boss.name='Boss fixture';boss.max=boss.hp=1153;boss.col=10;boss.row=1;boss.w=6;boss.h=3;BB.rebuild(s);BB.input(s,BB.aimCode(90));for(let i=0;i<1000&&s.volley&&s.volley.launched<26;i++)BB.stepVolley(s);__raf.splice(0).forEach(f=>f(1000))});
-assert.match(await p.locator('#bossReadout').textContent(),/\//);const strip=await p.locator('.combatReadout').boundingBox();box=await p.locator('#arena').boundingBox();assert(strip.y+strip.height<=box.y+1,'outside board readout');
+assert.match(await p.locator('#bossReadout').textContent(),/\//);const strip=await p.locator('.combatReadout').boundingBox();box=await p.locator('#arena').boundingBox();assert(Math.min(strip.x+strip.width,box.x+box.width)-Math.max(strip.x,box.x)<=1||Math.min(strip.y+strip.height,box.y+box.height)-Math.max(strip.y,box.y)<=1,'readout outside collision board');
 await p.screenshot({path:path.join(out,eng+'-'+w+'-after-boss.png')});
 // Actual engine upgrade clone: rendering choices never changes engine state.
 const reward=await p.evaluate(()=>{const s=BBUI.state();s.phase='pick';s.offerKind=null;s.offer=['more','power','heart'];const expected=JSON.stringify(s);BBUI.showPick();return {same:JSON.stringify(s)===expected,delta:[...document.querySelectorAll('.rewardDelta')].map(x=>x.textContent)}});

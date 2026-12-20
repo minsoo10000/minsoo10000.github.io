@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const pp = require('puppeteer-core');
 const ROOT = path.resolve(__dirname, '..', '..');           // .../games
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 let pass = 0, fail = 0;
 const ok = (c, name) => { if (c) { pass++; console.log('  ok  ' + name); } else { fail++; console.log('  FAIL ' + name); } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -33,13 +33,13 @@ const server = http.createServer((req, res) => {
   await pg.evaluateOnNewDocument(() => { Object.defineProperty(navigator, 'languages', { get: () => ['ko-KR', 'ko'] }); Object.defineProperty(navigator, 'language', { get: () => 'ko-KR' }); });
   await pg.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await pg.goto(base, { waitUntil: 'networkidle0' });
-  ok(await pg.$$eval('a.g', l => l.length) === 5, 'hub lists the five released games');
+  ok(await pg.$$eval('a.g', l => l.length) === 6, 'hub lists the six released games');
   ok((await pg.$eval('#today', e => e.textContent)).includes('오늘의 도전'), "hub shows today's challenge");
   ok(await pg.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; }), 'service worker active');
   const man = await pg.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
   ok(man.icons.length >= 2 && man.start_url === './', 'manifest has icons and a relative start');
   ok(await pg.$$eval('.g.soon', l => l.length) >= 1, 'a "coming soon" card is shown');
-  ok(await pg.$eval('#recentBox', e => e.hidden) && await pg.$eval('#tools', e => e.hidden), 'no recent row or filters with nothing played and few games');
+  ok(await pg.$eval('#recentBox', e => e.hidden) && !(await pg.$eval('#tools', e => e.hidden)) && !(await pg.$eval('#chips', e => e.hidden)) && await pg.$eval('#q', e => e.hidden), 'six games: category filters appear, with no recent row or search');
 
   // recently played + personal best go on top
   await pg.evaluate(() => localStorage.setItem('diceDungeon.v1', '{"best":6}'));
@@ -80,11 +80,16 @@ const server = http.createServer((req, res) => {
   ok(await pg.evaluate(() => document.title.includes('내가 모닥불') && document.body.children.length > 0), 'I Am the Campfire (ember keeper) opens offline');
   await pg.goto(base + 'bounce-brigade/index.html', { waitUntil: 'domcontentloaded' }); await wait(500);
   ok(await pg.evaluate(() => document.title.includes('통통 원정대') && document.body.children.length > 0), 'bounce brigade opens offline');
+  await pg.goto(base + 'skiffstamp/index.html', { waitUntil: 'domcontentloaded' });
+  await pg.waitForFunction(() => !!window.Skiffstamp);
+  ok(await pg.evaluate(() => !!document.getElementById('scene') && document.title.includes('Skiffstamp')), 'Skiffstamp opens offline on its first visit from the updated hub cache');
+  await pg.click('#play');
+  ok(await pg.evaluate(() => Skiffstamp.state().active), 'Skiffstamp starts a new voyage offline');
   await pg.setOfflineMode(false);
 
   // backup from the hub covers every game key on this site
   await pg.goto(base, { waitUntil: 'domcontentloaded' });
-  await pg.evaluate(() => { localStorage.setItem('diceDungeon.v1', '{"best":3}'); localStorage.setItem('lantern-garden:v1', '{"stars":{"0":2}}'); localStorage.setItem('idle-adventure:v1', '{"best":12}'); localStorage.setItem('ember-keeper:v1', '{"cleared":4}'); localStorage.setItem('bounce-brigade:v1', '{"stageTop":9}'); });
+  await pg.evaluate(() => { localStorage.setItem('diceDungeon.v1', '{"best":3}'); localStorage.setItem('lantern-garden:v1', '{"stars":{"0":2}}'); localStorage.setItem('idle-adventure:v1', '{"best":12}'); localStorage.setItem('ember-keeper:v1', '{"cleared":4}'); localStorage.setItem('bounce-brigade:v1', '{"stageTop":9}'); for (const k of ['skiffstamp-local-v1','skiffstamp-local-v2','skiffstamp-local-v2-voyage','skiffstamp-local-v2-daily']) localStorage.setItem(k, JSON.stringify({fixture:k})); });
   const cdp = await pg.target().createCDPSession();
   const dl = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'hubdl-'));
   await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
@@ -92,6 +97,8 @@ const server = http.createServer((req, res) => {
   const files = fs.readdirSync(dl);
   const bk = files.length ? JSON.parse(fs.readFileSync(path.join(dl, files[0]), 'utf8')) : null;
   ok(bk && bk.app === 'games-box' && bk.data['diceDungeon.v1'] && bk.data['lantern-garden:v1'] && bk.data['idle-adventure:v1'] && bk.data['ember-keeper:v1'] && bk.data['bounce-brigade:v1'] && bk.data['games-box:recent'], 'hub backup file holds every game and the recent list');
+  ok(bk && ['skiffstamp-local-v1','skiffstamp-local-v2','skiffstamp-local-v2-voyage','skiffstamp-local-v2-daily'].every(k => bk.data[k] === localStorageFixture(k)), 'hub backup preserves all four Skiffstamp storage records byte-for-byte');
+  function localStorageFixture(k) { return JSON.stringify({fixture:k}); }
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close(); server.close();
   console.log(`\n${pass} passed, ${fail} failed`);

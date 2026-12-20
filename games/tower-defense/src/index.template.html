@@ -39,6 +39,7 @@
     <div class="titleCopy">
       <p class="edition" data-i18n="title.edition"></p>
       <h1 class="logo" data-i18n="app.title"></h1>
+      <p class="tag title-pitch" data-i18n="cg.pitch"></p>
       <p class="tag" id="titleReturnHint"></p>
     </div>
     <button class="big play" id="btnPlay"><span id="playLabel"></span><small id="playSub"></small></button>
@@ -52,6 +53,13 @@
     <div class="modes">
       <button class="mode" id="btnDaily"><span class="mi"><canvas id="dailyMap" aria-hidden="true"></canvas></span><b data-i18n="title.daily"></b><i id="dailyInfo"></i></button>
       <button class="mode" id="btnWeekly"><span class="mi"><svg><use href="#i-week"/></svg></span><b data-i18n="title.weekly"></b><i id="weeklyInfo"></i></button>
+      <button class="mode dated-new" id="newDaily" hidden></button>
+      <button class="mode dated-new" id="newWeekly" hidden></button>
+      <div id="datedConfirm" class="dated-confirm" role="group" aria-labelledby="datedConfirmText" hidden>
+        <p id="datedConfirmText"></p>
+        <button id="datedKeep" class="ghost" data-i18n="cg.datedKeep"></button>
+        <button id="datedReplace" class="ghost" data-i18n="cg.datedAbandon"></button>
+      </div>
       <button class="mode" id="btnShop"><span class="mi"><svg><use href="#i-shard"/></svg></span><b data-i18n="title.shop"></b><i id="shopInfo"></i></button>
       <button class="mode" id="btnGuide"><span class="mi"><svg><use href="#i-book"/></svg></span><b data-i18n="title.guide"></b><i id="guideInfo"></i></button>
       <button class="mode" id="btnMap"><span class="mi"><svg><use href="#i-map"/></svg></span><b data-i18n="title.map"></b><i></i></button>
@@ -99,7 +107,7 @@
       <p class="visuallyHidden" id="boardHelp" data-i18n="game.moveHint"></p>
       <div id="dragPreview" class="dragPreview" hidden><strong id="dragTitle"></strong><span id="dragDetail"></span></div>
       <div id="banner"></div>
-      <div id="tip"><div class="box"><p id="tipText"></p><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none" data-i18n="tip.ok"></button><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
+      <div id="tip"><div class="box"><div class="lesson-copy"><p id="lessonProgress" class="lesson-progress"></p><p id="tipText"></p></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none" data-i18n="tip.ok"></button><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
     </div>
     <div id="bottom">
       <div class="panel on" id="mainPanel">

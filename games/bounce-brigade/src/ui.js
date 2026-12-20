@@ -158,7 +158,7 @@
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && 'TIAB'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && 'TIABO'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
     if (d.journey && 'PQR'.indexOf(d.journey.key[0]) >= 0 && B.newGame('T' + d.journey.key.slice(1))) {
       // a journey from the 10 x 13 field or an earlier brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules (taller bricks)
       d.journey = { key: 'T' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
@@ -178,7 +178,7 @@
       }
     }
     d.journey = null;
-    return B.tacticalJourneyKey(1, pool, lv);
+    return B.courseJourneyKey(1, pool, lv);
   }
   function startJourney() { if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
   function startFree() { return start(freeKey()); }
@@ -222,6 +222,7 @@
       if (fuses === 1) hint = T('도화선 1개 남음 · 두목 체력 8% 피해');
       else if (fuses) hint = T('도화선 {n}개 남음 · 하나마다 두목 체력 8% 피해', { n: fuses });
       else if (st.boss) hint = T('벽을 튕겨 두목의 옆면을 노려요');
+      else if (st.course) hint = st.stageNo === 1 ? words('옆으로 튕겨 폭탄을 맞히거나, 곧장 공 구슬을 노려요', 'Bank toward a bomb or aim directly for the extra ball') : words('방패 정면을 깨거나, 옆 폭탄으로 무리를 노려요', 'Break the front shield or bank toward the bomb clusters');
       else if (st.stageNo <= 2) hint = T('점선을 벽에 튕겨 적 뒤로 보내세요');
       else hint = T('폭탄은 연쇄 · 방패부터 깨고 · 벽을 튕겨 뒤를 노려요');
     }
@@ -234,7 +235,9 @@
     cv = $('arena'); if (!cv || !cv.getContext) return;
     g = cv.getContext('2d'); if (!g) return;
     var vw = window.innerWidth || 380, vh = window.innerHeight || 700;
-    var availW = Math.min(vw - 4, vw >= 1000 ? 660 : 460), availH = Math.max(320, vh - 205);    // the board runs nearly edge to edge on a phone
+    var landscape = vw >= 760 && vw / vh >= 1.35;
+    var availW = landscape ? Math.min(660, vw - 332) : Math.min(vw - 4, vw >= 1000 ? 660 : 460);
+    var availH = landscape ? Math.max(240, vh - 28) : Math.max(320, vh - 205);    // the board runs nearly edge to edge on a phone
     scale = Math.min(availW / GG.W, availH / GG.H);
     dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.style.width = Math.round(GG.W * scale) + 'px'; cv.style.height = Math.round(GG.H * scale) + 'px';
@@ -398,7 +401,7 @@
     var i, e, f, rc, mx = 1;
     for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (!e.dead && B.FOES[e.t].kind === 'm' && !B.FOES[e.t].boss && e.hp > mx) mx = e.hp; }
     wallMax = mx;
-    var buckets = [[], [], [], [], [], [], [], []], crates = [], orbs = [], marks = [], flashes = [], shields = [], danger = [];
+    var buckets = [[], [], [], [], [], [], [], []], crates = [], orbs = [], marks = [], flashes = [], shields = [], danger = [], courseBombs = [];
     for (i = 0; i < st.ents.length; i++) {
       e = st.ents[i]; if (e.dead) continue; f = B.FOES[e.t]; if (f.boss) continue;
       rc = entRect(e);
@@ -406,6 +409,7 @@
       if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed) || (e.bombc && !e.blown)) marks.push([rc, e]);
       else if (f.kind === 'c') crates.push(rc);
       else { rc.id = e.id; rc.material = FINISH.wallMaterial(e.t); buckets[wallLevel(e)].push(rc); }
+      if (st.course && e.t === 'bomb') courseBombs.push(rc);
       if (fx.flash[e.id]) flashes.push([rc, fx.flash[e.id]]);
 
       if (e.shield > 0) shields.push(rc);
@@ -434,7 +438,11 @@
       g.fillText(e.star ? '★' : e.sprout ? '♣' : (e.armed ? '!' : '●'), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5);
     }
     g.textBaseline = 'alphabetic';
-    for (i = 0; i < orbs.length; i++) { rc = orbs[i][0]; g.fillStyle = orbs[i][1] === 'heart' ? '#ff7aa2' : '#ffffff'; ART.circ(g, rc.x + rc.w / 2, rc.y + rc.h / 2, rc.w / 2 - 0.5); g.fill(); }
+    for (i = 0; i < orbs.length; i++) {
+      rc = orbs[i][0]; var ox = rc.x + rc.w / 2, oy = rc.y + rc.h / 2;
+      g.fillStyle = orbs[i][1] === 'heart' ? '#ff7aa2' : st.course ? '#b3ffeb' : '#ffffff'; ART.circ(g, ox, oy, rc.w / 2 - 0.5); g.fill();
+      if (st.course && orbs[i][1] === 'ball') { g.fillStyle = '#153d40'; g.fillRect(ox - 4, oy - 1, 8, 2); g.fillRect(ox - 1, oy - 4, 2, 8); }
+    }
     if (shields.length) { g.strokeStyle = 'rgba(120, 200, 255, 0.95)'; g.lineWidth = 1.2; for (i = 0; i < shields.length; i++) { rc = shields[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
     if (danger.length) { g.strokeStyle = 'rgba(255, 110, 110, ' + (0.6 + 0.4 * Math.sin(t * 6)) + ')'; g.lineWidth = 1.2; for (i = 0; i < danger.length; i++) { rc = danger[i]; g.strokeRect(rc.x + 0.6, rc.y + 0.6, rc.w - 1.2, rc.h - 1.2); } }
     if (d.hpMarks) {                          // stripes: one to four thin lines, more lines = tougher, so colour is not needed
@@ -445,6 +453,13 @@
       g.font = 'bold 6.5px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#10142a';
       for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (e.dead || B.FOES[e.t].kind === 'o' || B.FOES[e.t].boss) continue; rc = entRect(e); g.fillText(tiny(Math.ceil(e.hp)), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5); }
       g.textBaseline = 'alphabetic';
+    }
+    // New-course fuses are distinguishable by shape as well as color; the
+    // diamond is painted within the colliding tile, not in the aim lane.
+    for (i = 0; i < courseBombs.length; i++) {
+      rc = courseBombs[i]; var bx = rc.x + rc.w / 2, by = rc.y + rc.h / 2;
+      FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, '#e97037', true);
+      g.fillStyle = '#fff3b9'; g.beginPath(); g.moveTo(bx, by - 4); g.lineTo(bx + 3, by); g.lineTo(bx, by + 4); g.lineTo(bx - 3, by); g.closePath(); g.fill();
     }
     // Fuse outline is drawn after material/HP passes so it cannot be painted over.
     for (i = 0; i < st.ents.length; i++) {
@@ -458,7 +473,7 @@
   var aimCache = null;
   function currentAimPreview() {
     if (!aimCache || aimCache.st !== st || aimCache.k !== aimK || aimCache.shots !== st.shots || aimCache.grid !== st.grid || aimCache.lx !== st.lx || aimCache.sweep !== st.sweep || aimCache.guide !== st.guide) {
-      aimCache = { st: st, k: aimK, shots: st.shots, grid: st.grid, lx: st.lx, sweep: st.sweep, guide: st.guide, value: B.aimPreview(st, aimK, st.guide ? 3 : 1) };
+      aimCache = { st: st, k: aimK, shots: st.shots, grid: st.grid, lx: st.lx, sweep: st.sweep, guide: st.guide, value: B.aimPreview(st, aimK, st.guide ? 3 : st.course ? 2 : 1) };
     }
     return aimCache.value;
   }
@@ -497,11 +512,22 @@
 
   function combatReadout() {
     var boss = st.ents.filter(function (e) { return !e.dead && B.FOES[e.t].boss; })[0];
-    put('bossReadout', boss ? T(boss.name || B.WORLDS[st.world].boss) + ' · ' + fmt(Math.ceil(boss.hp)) + ' / ' + fmt(boss.max) : fx.banner ? fx.banner.t : words('전투 기록', 'Volley report'));
+    var remaining = st.ents.filter(function (e) { return !e.dead && B.FOES[e.t].kind === 'm'; }).length;
+    put('bossReadout', boss ? T(boss.name || B.WORLDS[st.world].boss) + ' · ' + fmt(Math.ceil(boss.hp)) + ' / ' + fmt(boss.max) : (WALL() ? words('벽을 깨세요 · ', 'Break the wall · ') : words('적을 물리치세요 · ', 'Defeat the foes · ')) + fmt(remaining) + words('개 남음', ' targets left'));
     var m = st.volley || (!aiming && fx.meter), text = '';
     if (bankDemo && !aiming) text = words('예시 · 가까운 벽을 거쳐 뒤를 노려요', 'Example · bank off the near wall');
+    else if (st.phase === 'aim' && aiming && aimK >= 0) {
+      var first = currentAimPreview().first, target = first && first.kind === 'brick' ? findEnt(first.id) : null;
+      if (target) text = words('첫 타격: ', 'First contact: ') + T(B.FOES[target.t].name) + (first.hp > 0 ? ' · HP ' + fmt(Math.ceil(first.hp)) : '') + (first.shield > 0 ? words(' · 방패 ', ' · shield ') + fmt(first.shield) : '');
+      else text = first && first.kind === 'wall' ? words('벽에 먼저 튕겨요 · 점선을 따라 확인하세요', 'Wall bank first · follow the dotted route') : words('점선으로 첫 공의 경로를 확인하세요', 'Dotted line previews the first ball');
+    }
+    else if (st.phase === 'aim' && st.bossDue) {
+      // endTurn checks turn >= 2 on volley completion, before advancing turn.
+      var untilBoss = Math.max(1, 3 - st.turn);
+      text = untilBoss === 1 ? words('다음 발사 후 두목 등장', 'Boss arrives after this volley') : words('두목 등장까지 ', 'Boss arrives in ') + fmt(untilBoss) + words('번 발사', ' volleys');
+    }
     else if (m) text = T('{hits}번 맞힘 · 피해 {dmg}', { hits: fmt(m.hits || 0), dmg: fmt(m.dmg || 0) });
-    else text = st.phase === 'aim' ? words('점선: 조준 · 금색 테두리: 첫 공 · 청록: 마지막 공', 'Dotted: aim · gold: first ball · teal: last ball') : '';
+    else if (st.phase === 'aim') text = st.spawnLeft > 0 ? fmt(st.spawnLeft) + words('줄 더 내려와요 · 바닥에 닿기 전에 깨세요', ' more rows incoming · keep foes off the floor') : words('남은 적을 깨면 다음 단계', 'Clear remaining foes to finish this wave');
     put('volleyReadout', text);
   }
   function offerBankDemo() {

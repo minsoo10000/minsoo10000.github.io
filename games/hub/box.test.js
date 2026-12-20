@@ -23,11 +23,12 @@ const gameKeys = [].concat(...GAMES.map(g => g.keys || []));
 // Every place a game keeps progress in this browser. A new game or a new save key goes here AND in games.js,
 // so the hub's backup file never leaves a record behind.
 const KNOWN_SAVE_KEYS = [
-  'lantern-garden:v1', 'lantern-garden:v1:run',                 // 등불 정원: records, run in progress
-  'diceDungeon.v1', 'diceDungeon.run', 'diceDungeon.map',       // 주사위 던전: records, dungeon run, adventure map run
+  'lantern-garden:v1', 'lantern-garden:v1:run', 'lantern-garden:v1:run:adventure', 'lantern-garden:v1:run:daily', 'lantern-garden:v1:run:weekly',                 // 등불 정원: records, run in progress
+  'diceDungeon.v1', 'diceDungeon.run', 'diceDungeon.map', 'diceDungeon.dailyRun', 'diceDungeon.weeklyRun', 'diceDungeon.challengeRun',       // 주사위 던전: records, dungeon run, adventure map run
   'idle-adventure:v2',
   'idle-adventure:v1',                                          // 모닥불 원정대
   'ember-keeper:v1',                                            // 내가 모닥불 (옛 이름 모닥불 지킴이)
+  'skiffstamp-local-v1', 'skiffstamp-local-v2', 'skiffstamp-local-v2-voyage', 'skiffstamp-local-v2-daily',
   'bounce-brigade:v1'                                           // 통통 원정대
 ];
 test('every known save key is in games.js, so the backup file holds it', () => {
@@ -36,6 +37,15 @@ test('every known save key is in games.js, so the backup file holds it', () => {
 });
 test('Dice Dungeon backs up its adventure map run', () => {
   assert.ok(GAMES.find(g => g.id === 'dice').keys.includes('diceDungeon.map'));
+});
+test('separate challenge checkpoints are backed up alongside their legacy lanes', () => {
+  const expected = {
+    lantern: ['lantern-garden:v1', 'lantern-garden:v1:run', 'lantern-garden:v1:run:adventure', 'lantern-garden:v1:run:daily', 'lantern-garden:v1:run:weekly'],
+    dice: ['diceDungeon.v1', 'diceDungeon.run', 'diceDungeon.map', 'diceDungeon.dailyRun', 'diceDungeon.weeklyRun', 'diceDungeon.challengeRun']
+  };
+  for (const [id, keys] of Object.entries(expected)) {
+    assert.deepStrictEqual(GAMES.find(g => g.id === id).keys, keys);
+  }
 });
 test('games.js lists no save key that this test does not know about', () => {
   assert.deepStrictEqual(gameKeys.filter(k => !KNOWN_SAVE_KEYS.includes(k)), [], 'add new keys to KNOWN_SAVE_KEYS above');

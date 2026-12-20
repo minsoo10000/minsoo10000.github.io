@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node tools/build.js",
     "check": "node tools/build.js --check",
-    "test": "node tools/build.js --check && node tests/logic.test.js && node tests/journey-balance.test.js && node tests/flare-situation.test.js && node tests/action-tells.test.js && node tests/stagger.test.js && node tests/stagger-balance.test.js && node tests/outcome-art.test.js && node tests/foe-motion.test.js && node tests/smoke-ui.js",
+    "test": "node tools/build.js --check && node tests/logic.test.js && node tests/progression-goals.test.js && node tests/drill.test.js && node tests/journey-balance.test.js && node tests/flare-situation.test.js && node tests/action-tells.test.js && node tests/stagger.test.js && node tests/stagger-balance.test.js && node tests/outcome-art.test.js && node tests/foe-motion.test.js && node tests/smoke-ui.js",
     "sim": "node tools/bot.js",
     "sim:all": "node tools/bot.js --all",
     "sim:daily": "node tools/bot.js --daily 14",

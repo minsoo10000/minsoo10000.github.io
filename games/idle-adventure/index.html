@@ -618,6 +618,16 @@ a.gamebox-back[hidden] { display:none!important; }
 /* Controller instructions share the noncombat note rail, never the number lane. */
 .battleNotes .padHelp{width:100%;margin:0;font-size:11px;line-height:1.3;}
 .battleNotes:has(.trainReceipt:not(.hidden)) .padHelp,.battleNotes:has(.cheer.on) .padHelp{display:none;}
+
+/* A single useful expedition lead, not an extra quest or reward system. */
+.expeditionLead{display:block;width:100%;min-height:44px;text-align:left;background:#33251e;border:1px solid #dcae5a66;border-radius:12px;cursor:pointer;font:inherit;font-size:12px;line-height:1.35;color:#ffe0a6;}
+.expeditionLead:hover{background:#4a3526}.expeditionLead:focus-visible{outline:3px solid #ffe09e;outline-offset:2px}
+@media(max-height:740px) and (max-width:999px){#app>.nextGoal.expeditionLead:not(#regroupMap):not(.hidden){display:block;min-height:36px;font-size:11px;padding:4px 10px}}
+
+@media(min-width:1000px) and (min-height:600px) and (max-height:760px){#app{padding-block:12px;row-gap:8px}.dock button{min-height:60px}.dock .bub{width:44px;height:44px}.dock .bub svg{width:27px;height:27px}}
+
+/* Practice has its own canvas and never covers or changes the live formation. */
+.drillSheet{max-width:640px}.drillTeams{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-block:9px}.drillTeams button{min-height:54px;padding:6px;text-align:left}.drillTeams button[aria-pressed=true]{outline:2px solid #ffcf87;background:#593929}.drillTeams span{display:block;font-size:11px;line-height:1.25;margin-top:3px}.drillStatus{font-size:13px;line-height:1.35;min-height:2.7em;color:#ffe4a7;margin:7px 0}.drillSheet button{min-height:44px}.drillSheet #drillScene{display:block;width:100%;aspect-ratio:12/7;max-height:min(33vh,250px);height:auto;border-radius:12px;background:#10201f;border:1px solid #cdab76}.drillSheet #drillPause{margin-block:0}
 </style>
 </head>
 <body>
@@ -660,7 +670,7 @@ a.gamebox-back[hidden] { display:none!important; }
   </div>
 
   <div class="battleNotes" id="battleNotes"><p class="padHelp" data-t="pad.controls" hidden></p><div id="trainReceipt" class="trainReceipt hidden" role="status" aria-atomic="true"></div><div id="cheer" class="cheer" role="status" aria-live="polite"></div></div>
-  <div class="nextGoal" id="nextGoal" aria-live="off"></div>
+  <button class="nextGoal expeditionLead" id="nextGoal" data-act="open" data-sheet="map" type="button" aria-live="off"></button>
   <button class="nextGoal ghost hidden" id="regroupMap" data-act="open" data-sheet="map"></button>
   <button class="main" id="btnMain" data-act="trainAll">
     <span class="mainFill" id="mainFill"></span>
@@ -705,6 +715,17 @@ a.gamebox-back[hidden] { display:none!important; }
   <section id="ovHero" class="overlay" role="dialog" aria-modal="true"><div class="sheet" id="heroBody"></div></section>
   <section id="ovPick" class="overlay" role="dialog" aria-modal="true"><div class="sheet" id="pickBody"></div></section>
   <section id="ovDone" class="overlay" role="dialog" aria-modal="true" aria-labelledby="returnTitle"><div class="sheet center" id="doneBody"></div></section>
+  <section id="ovDrill" class="overlay" role="dialog" aria-modal="true" aria-labelledby="drillTitle"><div class="sheet drillSheet">
+    <div class="sheetHead"><h2 id="drillTitle" data-t="drill.title"></h2><button class="round" data-act="close" data-ta="aria.close" aria-label="Close">×</button></div>
+    <p class="small" data-t="drill.note"></p>
+    <div class="drillTeams" role="group" data-ta="drill.teams">
+      <button class="ghost" data-act="drillRun" data-id="shield" aria-pressed="false"><b data-t="drill.shield"></b><span data-t="drill.shieldHint"></span></button>
+      <button class="ghost" data-act="drillRun" data-id="tempo" aria-pressed="false"><b data-t="drill.tempo"></b><span data-t="drill.tempoHint"></span></button>
+    </div>
+    <canvas id="drillScene" width="360" height="210" aria-hidden="true"></canvas>
+    <p id="drillStatus" class="drillStatus" role="status" aria-live="polite" aria-atomic="true"></p>
+    <button class="ghost wide" id="drillPause" data-act="drillPause" disabled></button>
+  </div></section>
   <section id="ovSettings" class="overlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="sheet">
     <div class="sheetHead"><h2 id="settingsTitle" data-t="set.title">설정</h2><button class="round" data-act="close" data-ta="aria.close" aria-label="닫기">✕</button></div>
     <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
@@ -1287,6 +1308,30 @@ a.gamebox-back[hidden] { display:none!important; }
 
   var STR = {
     ko: {
+      'drill.title':'모닥불 훈련장',
+      'drill.entry':'조합을 시험해 보기',
+      'drill.note':'빌린 Lv 5 동료로 같은 전투를 연습해요. 실제 원정은 계속되고, 훈련 결과는 저장되거나 보상에 영향을 주지 않아요.',
+      'drill.teams':'연습 편성',
+      'drill.shield':'방패 + 치유',
+      'drill.shieldHint':'새벽을 데려가 치유의 엄호를 관찰해요.',
+      'drill.tempo':'방패 + 치유 + 진군',
+      'drill.tempoHint':'새벽 대신 솔을 데려가 전사 공격을 앞당겨요.',
+      'drill.ready':'편성을 하나 골라 같은 적과 싸워 보세요.',
+      'drill.running':'훈련 중',
+      'drill.paused':'훈련 일시정지',
+      'drill.clear':'훈련 승리 · 편성을 눌러 다시 시작',
+      'drill.wipe':'훈련 종료 · 편성을 눌러 다시 시작',
+      'drill.time':'훈련 시간 종료 · 편성을 눌러 다시 시작',
+      'drill.count':'치유의 엄호 {a}회 · 진군의 박자 {b}회',
+      'drill.last.shelter':'방패 동료에게 보호막',
+      'drill.last.tempo':'전사의 다음 공격이 빨라짐',
+      'drill.pause':'훈련만 일시정지',
+      'drill.resume':'훈련 계속하기',
+      'lead.recruit':'다음 동료 · {stage} 완료 → {name} ({role}) · 경로 보기',
+      'lead.gear':'장비로 더 강하게 · 현재 장비보다 좋은 후보 보기',
+      'lead.seat':'빈 자리에 {name} 배치하기 · 원정대 보기',
+      'lead.daily':'오늘의 원정 · 지도에서 도전 기록 보기',
+      'lead.team':'나만의 조합 · 동료의 직군과 연계 효과 보기',
       "need.fighting":"지금 도전 중이에요. 권장 전투력은 승리를 보장하지 않아요.",
       "retry.active":"{s} 도전 중",
       "title.seasonTarget": "시즌 보너스 대상 · {season} · {region}",
@@ -1371,7 +1416,7 @@ a.gamebox-back[hidden] { display:none!important; }
       'star.moment': '아무도 닿지 못했던 높이예요', 'star.firstDay': '{date}, 처음으로 닿은 별',
       'map.wall': '♛ 보스는 벽이에요. 막히면 귀환해서 넘어요', 'map.night': '밤', 'map.season': '계절 손님',
       'app.title': '모닥불 원정대',
-      'title.tag': '모닥불 곁의 작은 원정대가 알아서 모험해요',
+      'title.tag': '전투는 동료에게, 조합은 당신에게. 장비를 맞추고 새 친구를 만나세요.',
       'title.go': '출발!',
       'title.lobby': '원정대 타이틀 보기',
       'title.continue': '원정 계속하기',
@@ -1501,6 +1546,30 @@ a.gamebox-back[hidden] { display:none!important; }
       'dur.d': '{n}일', 'dur.h': '{n}시간', 'dur.m': '{n}분', 'dur.s': '{n}초'
     },
     en: {
+      'drill.title':'Campfire Drill',
+      'drill.entry':'Try a practice formation',
+      'drill.note':'Borrow Lv 5 companions for the same fight. Your expedition keeps going. Practice grants no rewards and is not saved.',
+      'drill.teams':'Practice formations',
+      'drill.shield':'Guard + Healer',
+      'drill.shieldHint':'Bring Dawn and look for Sheltering Heal.',
+      'drill.tempo':'Guard + Healer + Tempo',
+      'drill.tempoHint':'Swap Dawn for Pine to speed up the Fighter’s attack.',
+      'drill.ready':'Pick a formation to face the same enemies.',
+      'drill.running':'Practice in progress',
+      'drill.paused':'Practice paused',
+      'drill.clear':'Practice won · Pick a formation to replay',
+      'drill.wipe':'Practice ended · Pick a formation to replay',
+      'drill.time':'Practice timed out · Pick a formation to replay',
+      'drill.count':'Sheltering Heal ×{a} · Marching Beat ×{b}',
+      'drill.last.shelter':'Guard shielded',
+      'drill.last.tempo':'Fighter’s next attack sped up',
+      'drill.pause':'Pause practice only',
+      'drill.resume':'Resume practice',
+      'lead.recruit':'Next friend · Clear {stage} → {name} ({role}) · View route',
+      'lead.gear':'A better fit · Compare gear with your equipped items',
+      'lead.seat':'An empty seat for {name} · Review your party',
+      'lead.daily':"Today’s expedition · View your challenge record",
+      'lead.team':'Build your company · Review classes and team effects',
       "need.fighting":"Fighting now. Recommended power does not guarantee a win.",
       "retry.active":"Attempting {s}",
       "title.seasonTarget": "Season bonus · {season} · {region}",
@@ -1586,7 +1655,7 @@ a.gamebox-back[hidden] { display:none!important; }
       'codex.tops': 'Highest stars', 'codex.topLine': '{date} · {name} reached {n} stars', 'codex.topNone': 'No record yet',
       'star.moment': 'Higher than anyone has been', 'star.firstDay': '{date}, the first time this star was reached',
       'map.wall': '♛ Bosses are walls. If one stops you, head home to pass it', 'map.night': 'Night', 'map.season': 'Seasonal guests',
-      'title.tag': 'A tiny band of friends who adventure on their own',
+      'title.tag': 'They fight. You build the company. Fit their gear and meet your next friend.',
       'title.go': "Let's go!",
       'title.lobby': 'View expedition title',
       'title.continue': 'Continue expedition',
@@ -4081,6 +4150,7 @@ a.gamebox-back[hidden] { display:none!important; }
           (anim.f[e.i] = anim.f[e.i] || {}).die = 0;
         });
       }
+      else if (e.k === 'drillCue' && !reduce) { p = heroPos(e.i); impact('ward', p.x, p.y - 24); addFx({ k:'ring',x:p.x,y:p.y-18,t:0,dur:.35,c:'rgba(255,202,106,' }); }
       else if (e.k === 'revive') { p = heroPos(e.i); addFx({ k: 'label', x: p.x, y: p.y - 64, t: 0, dur: 1.2, text: L.t('r.revive') }); addFx({ k: 'ring', x: p.x, y: p.y - 18, t: 0, dur: 0.8, c: 'rgba(200,230,255,' }); }
       else if (e.k === 'floorClear') { if (e.loot && e.loot.length) chest = { t: 0, loot: e.loot }; if (b.bossFloor) banner = { t: 0, dur: 1.6, text: L.t('r.bossDown') }; b.H.forEach(function (h, i) { if (h.alive) (anim.h[i] = anim.h[i] || {}).hop = 0.5 + i * 0.06; }); }
       else if (e.k === 'wave' && e.boss) { var bf = null; b.F.forEach(function (x) { if (x.boss) bf = x; }); intro = { t: 0, dur: 2.2, name: bf ? L.nm(D.MOBS[bf.mob]) : '' }; }
@@ -4397,6 +4467,42 @@ a.gamebox-back[hidden] { display:none!important; }
   else root.IAPad = tracker;
 })(this);
 
+/* ---- drill.js ---- */
+/* Campfire Drill is intentionally ephemeral and never receives a player save. */
+(function (root) {
+  'use strict';
+  var IA = typeof module !== 'undefined' && module.exports ? require('./engine.js') : root.IA;
+  var S = typeof module !== 'undefined' && module.exports ? require('./save.js') : root.IAS;
+  var TEAMS = Object.freeze({ shield: Object.freeze(['bori','doto','saebyeok','morae']), tempo: Object.freeze(['bori','doto','sol','morae']) });
+  function start(key) {
+    if (!Object.prototype.hasOwnProperty.call(TEAMS,key)) return null;
+    var d=S.migrate(null); d.party=TEAMS[key].slice();
+    d.party.forEach(function(id){d.heroes[id]={lv:5,g:{}};});
+    d.att=0;
+    var b=IA.createBattle(d,7,{at:Date.UTC(2026,0,1),week:{m:{}},season:{oi:-1}});
+    return { key:key, field:{d:d,b:b}, acc:0, result:null, last:null, counts:{shelter:0,tempo:0} };
+  }
+  function advance(run, dt) {
+    if (!run || run.result || !isFinite(dt) || dt<=0) return [];
+    var b=run.field.b, ev=[];run.acc+=Math.min(.25,dt);
+    while (run.acc >= IA.T && !run.result) {
+      run.acc-=IA.T;IA.tick(b);
+      b.ev.forEach(function(e){
+        if(e.k==='combo'&&Object.prototype.hasOwnProperty.call(run.counts,e.tactic)){
+          run.counts[e.tactic]++;run.last=e.tactic;
+          if(e.tactic==='tempo')b.H.forEach(function(h,i){if(h.alive&&h.role==='warrior')ev.push({k:'drillCue',i:i});});
+        }
+        // Combat rendering only. Don't forward loot, rewards or progression events.
+        if(e.k==='combo'||e.k==='act'||e.k==='heal'||e.k==='skill'||e.k==='hit'||e.k==='death')ev.push(e);
+      });
+      b.ev=[];
+      if(b.done||b.time>=35)run.result=b.done==='clear'?'clear':b.done==='wipe'?'wipe':'time';
+    }
+    return ev;
+  }
+  var api={teams:TEAMS,start:start,advance:advance};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.IADrill=api;
+})(this);
 /* ---- ui.js ---- */
 /* 모닥불 원정대 (Campfire Company) — screens and taps. The rules live in engine.js, the words in i18n.js.
  * The main screen is kept small: the battle scene, one big button, and a row of round icons that open sheets. */
@@ -4438,6 +4544,7 @@ a.gamebox-back[hidden] { display:none!important; }
   var G = null, sheet = null, lastFrame = 0, saveAcc = 0, uiAcc = 0, dotAcc = 9, joinQ = [], starQ = [], sheetDirty = false, open = null, pickCb = null;
   var heroOpen = null, lastLv = {}, adPause = false, homeArm = false, clock = 0;
   var gearOffer = null, gearReceipt = null;
+  var drillRun=null, drillPaused=false;
   var recentGrowth = null, lastChallengePower = null, joiningId = null;
   var bagSlot = 'all', bagOrder = 'effect', bagCompanion = null, bagPage = 0;
   var ember = { next: 90, on: false, left: 0 };
@@ -4462,6 +4569,7 @@ a.gamebox-back[hidden] { display:none!important; }
       G=IA.session(d);IAR.reset();lastFrame=0;joinQ=[];starQ=[];pickCb=null;awayS=null;homeArm=false;gearOffer=null;gearReceipt=null;routes=[];
       IAA.set(d.sound);setMotionClass();
       if(!d.started)show('ovTitle');
+      else if(open==='ovDrill'&&!d.heroes.morae)show(null);
       else if(open==='ovTitle'||open==='ovPick'||open==='ovAway'||open==='ovJoin'||open==='ovDone')show(sheet?'ovSheet':null);
       if(open==='ovHero'){if(heroOpen&&d.heroes[heroOpen])showHero(heroOpen);else show(sheet?'ovSheet':null);}
       if(open==='ovSettings')openSettings();
@@ -4682,6 +4790,17 @@ a.gamebox-back[hidden] { display:none!important; }
     hudText('hPower', L.combatFmt(pw));
     showRecentGrowth();
   }
+  // Advice is derived from the current save, never a second reward/quest state.
+  function expeditionLead() {
+    if (G.b.mode === 'daily') return { text:t('lead.daily'), sheet:'map' };
+    var ids=IA.party(d), reserve=d.order.find(function(id){return d.heroes[id]&&ids.indexOf(id)<0;});
+    if(reserve&&ids.length<IA.seats(d))return {text:t('lead.seat',{name:nm(H(reserve))}),sheet:'party'};
+    var better=d.inv.some(function(it){return ids.some(function(id){return IA.itemScore(it,H(id).role)>IA.itemScore(d.heroes[id].g[it.s],H(id).role);});});
+    if(better)return {text:t('lead.gear'),sheet:'bag'};
+    var recruits=D.HEROES.filter(function(h){return !d.heroes[h.id]&&h.meet.t==='clear';}).sort(function(a,b){return a.meet.n-b.meet.n;});
+    if(recruits.length){var h=recruits[0];return {text:t('lead.recruit',{stage:IA.stageCode(h.meet.n),name:nm(h),role:nm(D.ROLES[h.role])}),sheet:'map'};}
+    return {text:t('lead.team'),sheet:'party'};
+  }
   function hud() {
     var b = G.b, pw = IA.power(d);
     battleHud(b, pw);
@@ -4713,9 +4832,10 @@ a.gamebox-back[hidden] { display:none!important; }
       need.classList.toggle('ready', ready);
       $('needHint').textContent = b.n===stuck ? t('need.fighting') : needHintText(d, stuck, pw, np, hb, stuckFor(stuck));
     }
-    var next = null, nextCost = Infinity;
-    IA.party(d).forEach(function (id) { var cost = IA.levelCost(d, id); if (cost < nextCost) { next = id; nextCost = cost; } });
-    $('nextGoal').textContent = next && b.mode !== 'daily' ? t(d.gold >= nextCost ? 'goal.ready' : 'goal.upgrade', { name: nm(H(next)), lv: fmt(d.heroes[next].lv + 1), gold: fmt(Math.max(0, nextCost - d.gold)) }) : t('goal.daily');
+    var lead=expeditionLead();
+    hudText('nextGoal',lead.text);
+    $('nextGoal').setAttribute('data-sheet',lead.sheet);
+    $('nextGoal').setAttribute('aria-label',lead.text+' · '+t('menu.'+lead.sheet));
     var slow = IA.slowFight(b);
     $('nextGoal').classList.toggle('hidden', slow);
     $('regroupMap').classList.toggle('hidden', !slow);
@@ -4825,10 +4945,35 @@ a.gamebox-back[hidden] { display:none!important; }
     if (key) restoreKey(body,key);
   }
   function lvButton(id) { var c = IA.levelCost(d, id); return '<button class="btn" data-act="lv" data-id="' + id + '" data-gold="' + c + '">' + esc(t('hero.grow')) + '<small>' + fmt(c) + '</small></button>'; }
+  function drillEntry() { return d.started && d.heroes.morae ? '<button class="ghost wide" data-act="drillOpen">'+esc(t('drill.entry'))+'</button>' : ''; }
+  function drillHud() {
+    var p=$('drillPause');p.disabled=!drillRun||!!drillRun.result;
+    hudText('drillPause',t(drillPaused?'drill.resume':'drill.pause'));
+    if(!drillRun){hudText('drillStatus',t('drill.ready'));return;}
+    var last=drillRun.last && !drillRun.result ? ' · '+t('drill.last.'+drillRun.last) : '';
+    hudText('drillStatus',t('drill.'+(drillRun.result||(drillPaused?'paused':'running')))+' · '+t('drill.count',{a:drillRun.counts.shelter,b:drillRun.counts.tempo})+last);
+    var buttons=$('ovDrill').querySelectorAll('[data-act="drillRun"]');
+    Array.prototype.forEach.call(buttons,function(b){var pressed=b.getAttribute('data-id')===drillRun.key?'true':'false';if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);});
+  }
+  function drillOpen() {
+    if(!d.started||!d.heroes.morae||open==='ovDrill')return;
+    sheet=null;routes=[];heroOpen=null;gearOffer=null;gearReceipt=null;
+    drillRun=null;drillPaused=false;show('ovDrill');
+    Array.prototype.forEach.call($('ovDrill').querySelectorAll('[data-act="drillRun"]'),function(b){b.setAttribute('aria-pressed','false');});
+    IAR.reset();IAR.init($('drillScene'));IAR.frame(root.IADrill.start('shield').field,0,0);drillHud();
+  }
+  function drillFrame(dt) {
+    if(!drillRun||drillPaused||doc.hidden||drillRun.result)return;
+    var speed=dt, ev=root.IADrill.advance(drillRun,speed);
+    if(ev.length)IAR.onEvents(drillRun.field,ev);
+    IAR.frame(drillRun.field,speed,speed);
+    if(ev.some(function(e){return e.k==='combo';})||drillRun.result)drillHud();
+  }
   function partyHTML() {
     var ids = IA.party(d), syn = IA.synergies(ids), s = '';
     s += '<h3>' + esc(t('party.title', { n: ids.length, m: IA.seats(d) })) + '<span class="small">' + esc(t('party.front')) + '</span></h3>';
     s += '<div class="card starcap small">' + starHTML(IA.starCap(d)) + ' ' + esc(t('star.cap', { n: fmt(IA.starCap(d)), s: IA.stageCode(IA.nextStarAt(d)) })) + '<br><span class="soft">' + esc(t('star.why')) + '</span></div>';
+    s += drillEntry();
     ids.forEach(function (id) {
       var st = IA.heroStats(d, id, ids), lv = d.heroes[id].lv;
       s += '<div class="card hero">' + portraitHTML(id) + '<div class="info" role="button" tabindex="0" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
@@ -5031,7 +5176,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
   function campHTML() {
     var s = '<h3>' + esc(t('camp.title')) + '<span class="small">' + esc(t('word.ember')) + ' ' + fmt(d.embers) + '</span></h3>';
-    s += campPicture();
+    s += drillEntry() + campPicture();
     s += '<p class="small">' + esc(t('camp.note')) + '</p>';
     D.CAMP.forEach(function (c) {
       var l = d.camp[c.id] | 0, cost = IA.campCost(d, c.id), five = !c.feature && (l + 1) % 5 === 0;
@@ -5144,7 +5289,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   // ---------------------------------------------------------------- overlays
-  var OVS = ['ovSheet', 'ovAway', 'ovJoin', 'ovHero', 'ovPick', 'ovSettings', 'ovDone', 'ovTitle'];
+  var OVS = ['ovSheet', 'ovAway', 'ovJoin', 'ovHero', 'ovPick', 'ovSettings', 'ovDone', 'ovDrill', 'ovTitle'];
   var overlayOrigin = null, closingOrigin = null, routes = [], announce = Object.create(null);
   function focusAt(el) { if (el && el.focus && !el.disabled) el.focus({preventScroll:true}); }
   function openerKey(el) {
@@ -5213,6 +5358,7 @@ a.gamebox-back[hidden] { display:none!important; }
         if (announce[id || 'playScene'] && !te.classList.contains('hidden')) announce[id || 'playScene'].textContent = te.textContent;
       }
     }
+    if(before==='ovDrill'&&id!==before){drillRun=null;drillPaused=false;IAR.reset();IAR.init($('scene'));}
     if (before === 'ovTitle' && id !== 'ovTitle') IAR.reset();
     if (id && (id !== 'ovTitle' || d.started)) { if (id !== 'ovTitle') closeBtn(id); histOpen(); } else if (!id) histClose();
     if (id === 'ovTitle' || id === 'ovAway' || id === 'ovDone') resumeInfo();
@@ -5357,7 +5503,7 @@ a.gamebox-back[hidden] { display:none!important; }
       '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
       '<p class="small center">' + esc(L.pd(h)) + '</p>' +
       '<p class="small center joinSeat">' + esc(t(here ? 'join.seat' : 'join.bench', {n:IA.party(d).indexOf(id)+1})) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
-      '<button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>';
+      '<button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>' + (id==='morae'?drillEntry():'');
     IA.shinyTold(d, id);
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
   }
@@ -5608,13 +5754,16 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   // ---------------------------------------------------------------- actions
-  var READ_ACTION = {close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
+  var READ_ACTION = {drillOpen:1,drillRun:1,drillPause:1,close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
   function act(a, el) {
     var id = el && el.getAttribute ? el.getAttribute('data-id') : null;
     var attr = function (k) { return el && el.getAttribute ? el.getAttribute('data-' + k) : null; };
     IAA.unlock();
     if (!Object.prototype.hasOwnProperty.call(READ_ACTION,a) && !guardWrite()) return;
     var actionState = d;
+    if(a==='drillOpen'){drillOpen();return;}
+    if(a==='drillRun'&&open==='ovDrill'){var drill=root.IADrill.start(id);if(drill){drillRun=drill;drillPaused=false;IAR.reset();drillHud();}return;}
+    if(a==='drillPause'&&open==='ovDrill'){if(drillRun&&!drillRun.result){drillPaused=!drillPaused;drillHud();}return;}
     if (a === 'close') { if (!(open === 'ovSheet' && sheet === 'forge' && routeBack('forge'))) closeAll(); return; }
     if (a === 'dismiss') { dismiss(); return; }
     if (a === 'back') { back(); return; }
@@ -5819,7 +5968,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // ---------------------------------------------------------------- events from the game
   function drain() {
     var ev = G.ev; if (!ev.length) return; G.ev = []; G.log.length = 0; drainingEvents=true;
-    if (open !== 'ovTitle') IAR.onEvents(G, ev);
+    if (open !== 'ovTitle' && open !== 'ovDrill') IAR.onEvents(G, ev);
     var dirty = false;
     ev.forEach(function (e) {
       if (e.k === 'wave' && e.golden) plainCheer('golden', t('cheer.golden'), t('cheer.goldenSub', { x: IA.GOLDEN_X }), 'chGold', 2400, 20);
@@ -5942,7 +6091,8 @@ a.gamebox-back[hidden] { display:none!important; }
     var active = writable() && !doc.hidden, paused = adPause || open === 'ovSettings';
     if (active && d.started && !paused) IA.step(G, dt * mul);
     if(active)drain(); cheerTick(dt);
-    if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
+    if(open==='ovDrill')drillFrame(dt);
+    else if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
     else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);
     if(active){emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
     uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheetDirty && sheet !== 'bag') renderSheet(); } }
@@ -6098,7 +6248,7 @@ a.gamebox-back[hidden] { display:none!important; }
   boot();
 
   // for tests
-  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin, _starNews: starNews, _cheerTick: cheerTick, _hud: hud, _dots: dots, _toast: toast, _drain: drain, _cheer: function () { return cheerOn ? cheerOn.kind : null; }, _cheerQ: function () { return cheerQ.length; }, _cheerReset: function () { cheerLast = {}; cheerClear(); } };
+  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin, _starNews: starNews, _cheerTick: cheerTick, _hud: hud, _lead: expeditionLead, _drill: function(){return drillRun;}, _dots: dots, _toast: toast, _drain: drain, _cheer: function () { return cheerOn ? cheerOn.kind : null; }, _cheerQ: function () { return cheerQ.length; }, _cheerReset: function () { cheerLast = {}; cheerClear(); } };
 })(this);
 </script>
 </body>

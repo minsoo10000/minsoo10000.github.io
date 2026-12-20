@@ -24,7 +24,7 @@
     {
       id: 'lantern', name: '등불 정원', en: 'Lantern Garden', href: 'tower-defense/index.html',
       cat: '전략', tag: '등불을 뽑고 합쳐서 정원을 지켜요', tagEn: 'Summon, merge and grow lanterns', color: '#ffb347', isNew: true,
-      keys: ['lantern-garden:v1', 'lantern-garden:v1:run'],
+      keys: ['lantern-garden:v1', 'lantern-garden:v1:run', 'lantern-garden:v1:run:adventure', 'lantern-garden:v1:run:daily', 'lantern-garden:v1:run:weekly'],
       icon: '<rect width="64" height="64" rx="14" fill="#13302f"/><circle cx="32" cy="30" r="22" fill="#ffb347" opacity=".22"/>' +
         '<rect x="22" y="16" width="20" height="28" rx="6" fill="#ffd77a"/><rect x="19" y="12" width="26" height="5" rx="2" fill="#3a2f22"/>' +
         '<rect x="19" y="43" width="26" height="5" rx="2" fill="#3a2f22"/><ellipse cx="32" cy="30" rx="4" ry="7" fill="#fff6d8"/><rect x="30" y="48" width="4" height="8" fill="#3a2f22"/>',
@@ -50,7 +50,7 @@
     {
       id: 'dice', name: '주사위 던전', en: 'Dice Dungeon', href: onPages ? '/dice-dungeon/' : 'https://claude.ai/artifact/9SJq6NXarBJqLtfrLbjPhA',
       cat: '로그라이크', tag: '주사위를 굴려 던전 아래로', tagEn: 'Roll the dice, dive deeper', color: '#9c8cff',
-      keys: ['diceDungeon.v1', 'diceDungeon.run', 'diceDungeon.map'],
+      keys: ['diceDungeon.v1', 'diceDungeon.run', 'diceDungeon.map', 'diceDungeon.dailyRun', 'diceDungeon.weeklyRun', 'diceDungeon.challengeRun'],
       icon: '<rect width="64" height="64" rx="14" fill="#2a1f3a"/><g transform="rotate(-12 26 34)"><rect x="10" y="18" width="30" height="30" rx="7" fill="#f4eee4"/>' +
         '<g fill="#2a1f3a"><circle cx="18" cy="26" r="3"/><circle cx="32" cy="40" r="3"/><circle cx="25" cy="33" r="3"/></g></g>' +
         '<g transform="rotate(10 46 40)"><rect x="34" y="28" width="24" height="24" rx="6" fill="#9c8cff"/><g fill="#fff"><circle cx="41" cy="35" r="2.6"/><circle cx="51" cy="45" r="2.6"/></g></g>',
@@ -108,6 +108,13 @@
         var p = read('bounce-brigade:v1');
         return p && +p.stageTop ? 'Best: stage ' + (+p.stageTop) : '';
       }
+    },
+    {
+      id: 'skiffstamp', name: '달빛 우편선', en: 'Skiffstamp · Night Courier', href: 'skiffstamp/index.html',
+      cat: '캐주얼', tag: '작은 배를 당겨 놓아 다음 항구로', tagEn: 'Pull, release, deliver a little light', color: '#79d6cd', isNew: true,
+      keys: ['skiffstamp-local-v1','skiffstamp-local-v2','skiffstamp-local-v2-voyage','skiffstamp-local-v2-daily'],
+      icon: '<rect width="64" height="64" rx="14" fill="#102c37"/><circle cx="47" cy="15" r="7" fill="#f9dca1"/><path d="M10 44h44L44 54H20z" fill="#79d6cd"/><path d="M31 15v29M31 17L13 38h18" fill="#fff1cb" stroke="#fff1cb" stroke-width="2"/><path d="M7 58q9-5 18 0t18 0t14 0" fill="none" stroke="#79d6cd" stroke-width="2"/>',
+      best: function (read) { var p=read('skiffstamp-local-v2')||read('skiffstamp-local-v1');return p&&+p.best?'최고 '+(+p.best)+'점':''; }
     },
     { id: 'soon1', name: '다음 게임', en: 'Next game', cat: '', tag: '새 게임을 만들고 있어요', tagEn: 'A new game is on the way', soon: true }
   ];

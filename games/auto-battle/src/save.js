@@ -116,6 +116,24 @@
   function buyCamp(d, id) { var c = campCost(d, id); if (!c || d.gold < c) return false; d.gold -= c; d.camp[id] = (d.camp[id] | 0) + 1; return true; }
   function canBuyAny(d) { return EK.CAMP.some(function (c) { var k = campCost(d, c.id); return k && d.gold >= k; }); }
 
+  // Read-only route/camp goals. No clock, rewards or save mutations: the UI only
+  // makes the existing permanent progression visible before and after a run.
+  function progressionGoals(d) {
+    var hero = null, camp = null;
+    EK.HERO_IDS.some(function (id) {
+      if (heroOpen(d, id)) return false;
+      var target = EK.HEROES[id].need * EK.PER;
+      hero = { id: id, target: target, remaining: Math.max(0, target - d.cleared) };
+      return true;
+    });
+    EK.CAMP.forEach(function (c) {
+      var cost = campCost(d, c.id);
+      if (!cost || !isFinite(cost) || (camp && cost >= camp.cost)) return;
+      camp = { id: c.id, cost: cost, short: Math.max(0, cost - d.gold), level: (d.camp[c.id] | 0) + 1 };
+    });
+    return { hero: hero, camp: camp };
+  }
+
   // ---------------------------------------------------------------- after a run
   function recordRun(d, sum, extra) {
     extra = extra || {};
@@ -192,7 +210,7 @@
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
     heroOpen: heroOpen, stageOpen: stageOpen, nextStage: nextStage, starCount: starCount, chaptersDone: chaptersDone, maxHeat: maxHeat, campCost: campCost, buyCamp: buyCamp, canBuyAny: canBuyAny, mastery: mastery, packCamp: packCamp,
-    recordRun: recordRun, journeyNext: journeyNext, startJourney: startJourney, endJourney: endJourney, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
+    progressionGoals: progressionGoals, recordRun: recordRun, journeyNext: journeyNext, startJourney: startJourney, endJourney: endJourney, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EKS = api;
 })(typeof window !== 'undefined' ? window : this);

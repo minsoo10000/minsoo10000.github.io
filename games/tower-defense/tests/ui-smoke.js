@@ -403,7 +403,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // backups and old saves
   const backup = await pg.evaluate(() => LGS.makeBackup(k => localStorage.getItem(k)));
-  await pg.evaluate(() => { localStorage.removeItem('lantern-garden:v1'); localStorage.removeItem('lantern-garden:v1:run'); }); await pg.goto(FILE); await wait(300);
+  await pg.evaluate(() => { localStorage.removeItem(LGS.KEY); LGS.RUN_KEYS.forEach(k=>localStorage.removeItem(k)); }); await pg.goto(FILE); await wait(300);
   ok(await pg.evaluate(() => LGUI.prog().bestStage) === -1, 'storage cleared');
   await pg.evaluate(t => LGUI.importBackup(t), backup); await wait(100);
   ok(await pg.evaluate(() => LGUI.prog().bestStage === 0 && LGUI.prog().meta.pow === 1), 'backup brings the progress back');
@@ -529,6 +529,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       const st = LG.createGame('s1-4', { seed: 41, rules: version, chain: { n: 3, gold: 130, lives: 14, bag: [] } });
       st.adv = 1;
       const p = LGS.defaults(); p.run = { at: 's1-4', chain: { n: 3, bag: [] }, rules: version === 10 ? 10 : 9 };
+      LGS.RUN_KEYS.forEach(k=>localStorage.removeItem(k)); // isolated old-version fixture, not a conflicting live save
       localStorage.setItem(LGS.KEY, JSON.stringify(p)); localStorage.setItem(LGS.RUN_KEY, LG.serialize(st));
     }, older);
     await click(a, '#btnPlay');
@@ -547,7 +548,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await legacy.goto(FILE);
   await legacy.evaluate(() => {
     const p = LGS.defaults(); p.run = { at: 's1-5', chain: { n: 4, gold: 99, lives: 9, bag: [] } };
-    localStorage.setItem(LGS.KEY, JSON.stringify(p)); localStorage.removeItem(LGS.RUN_KEY);
+    localStorage.setItem(LGS.KEY, JSON.stringify(p)); LGS.RUN_KEYS.forEach(k=>localStorage.removeItem(k));
   });
   await click(legacy, '#btnPlay');
   ok(await legacy.evaluate(() => LGUI.G.st.map === 's1-5' && LGUI.G.st.rules === 9), 'old between-stage progress without a version continues on rules 9');

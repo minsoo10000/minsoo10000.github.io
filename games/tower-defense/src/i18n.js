@@ -15,6 +15,17 @@
   // ---------------------------------------------------------------- UI words
   var S = {
     ko: {
+      "cg.datedKeep":"기존 도전 유지",
+      "cg.datedAbandon":"포기하고 새로 시작",
+      "cg.datedResume":"{date} {mode} 이어하기",
+      "cg.datedNew":"새 {mode} 시작…",
+      "cg.datedReplace":"{date}에 저장한 {mode}를 포기하고 새 도전을 시작할까요? 저장한 도전은 되돌릴 수 없어요.",
+      "cg.datedConflict":"저장 상태가 바뀌었거나 확인되지 않아요. 기존 저장을 덮어쓰지 않았어요.",
+      "cg.challengeResume":"저장된 물결 {n} 이어하기",
+      "cg.challengeGoal":"첫 기록에 도전",
+      "cg.pitch":"소환은 운, 배치는 전략. 등불을 합치고 길목을 지켜요.",
+      "cg.firstGoal":"첫 목표: 같은 등불 둘을 합치고 첫 물결 막기",
+      "cg.lesson":"첫 등불 키우기 · {n}/4",
       "input.explicitMerge":"빈 칸에 배치해 주세요. 합성은 합성 버튼으로 선택해요.",
       "bk.writeFail":"저장하지 못했어요. 기존 기록을 유지했으니 공간을 확보한 뒤 다시 시도해 주세요.",
       "bk.rollbackFail":"가져오기를 완료하지 못했고 저장소 복구도 확인하지 못했어요. 이 창을 유지하고 기존 백업을 확인해 주세요.",
@@ -154,6 +165,17 @@
       'close': '닫기', 'back': '뒤로', 'locked': '잠김'
     },
     en: {
+      "cg.datedKeep":"Keep saved run",
+      "cg.datedAbandon":"Abandon and start new",
+      "cg.datedResume":"Resume {mode} · {date}",
+      "cg.datedNew":"Start new {mode}…",
+      "cg.datedReplace":"Leave the saved {mode} from {date} and start the new challenge? The saved run cannot be restored.",
+      "cg.datedConflict":"The save changed or could not be verified. The previous run was not overwritten.",
+      "cg.challengeResume":"Resume saved wave {n}",
+      "cg.challengeGoal":"Set your first record",
+      "cg.pitch":"Lucky summons. Clever placement. Merge lanterns and hold the winding path.",
+      "cg.firstGoal":"First goal: merge a pair, then defend your first wave",
+      "cg.lesson":"Your first growing lantern · {n}/4",
       "input.explicitMerge":"Choose an empty tile. Use the Merge button to combine lanterns.",
       "bk.writeFail":"Could not save. Your existing records were kept. Free space and try again.",
       "bk.rollbackFail":"Import failed and storage recovery could not be verified. Keep this window open and check your previous backup.",
