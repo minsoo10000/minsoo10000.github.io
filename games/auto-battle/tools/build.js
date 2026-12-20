@@ -7,7 +7,36 @@ function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
 }
-if (require.main === module) {
+// CrazyGames build: one self-contained page for the CrazyGames upload (node tools/build.js --crazygames [outDir]).
+// The same sources without ads.js (cg-core.js provides window.GameAds), ../season.js inside the page, no ../ads-config.js,
+// no Game Box back links. The live index.html above is not touched by this.
+const CG_OUT = '/mnt/project-files/crazygames/auto-battle';
+const CG_CSS = [
+  '#pauseFull{display:none!important}',
+  '.cgOffer{display:flex;flex-direction:column;gap:8px;flex:none;width:100%;max-width:560px;align-self:center;padding:10px;border:1px solid #8a6a46;border-radius:12px;background:#251d1a}',
+  '.cgOffer p{margin:0;text-align:center;line-height:1.5}.cgOffer .cgGot{color:#ffd34d}',
+  '.cgRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
+  '.cgBtn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 10px;border-radius:12px;font-weight:700;font-size:15px;line-height:1.2;border:1px solid #7a6656;background:#2c2a33;color:#f3e6d6}',
+  '.cgBtn.cgYes{border-color:#ffb46b;color:#ffe2bd}.cgBtn:disabled{opacity:.55}',
+  '#verifyOut button{display:block;margin:10px auto 0;min-height:44px;padding:8px 18px}'
+].join('\n');
+function buildCrazyGames(outDir) {
+  const make = require(path.join(__dirname, '..', '..', 'crazygames', 'cg-build.js')).make;
+  const js = FILES.filter(f => f !== 'ads.js').map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
+  let html = src('index.template.html').replace('/*CSS*/', () => src('style.css'));
+  // the Game Box back links point at /games/ on github.io; there is no such page inside CrazyGames
+  html = html.replace(/<div class="gamebox-nav"><a [^>]*data-gamebox-back[\s\S]*?<\/a><\/div>/g, '');
+  return make({
+    html, js, out: outDir === null ? null : (outDir || CG_OUT), title: 'I Am the Campfire',
+    inline: { '../season.js': fs.readFileSync(path.join(__dirname, '..', '..', 'season.js'), 'utf8') },
+    drop: ['../ads-config.js'], css: CG_CSS
+  });
+}
+if (require.main === module && process.argv.includes('--crazygames')) {
+  const i = process.argv.indexOf('--crazygames'), dir = process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? path.resolve(process.argv[i + 1]) : CG_OUT;
+  const html = buildCrazyGames(dir);
+  console.log('wrote', path.join(dir, 'index.html'), (Buffer.byteLength(html) / 1024).toFixed(1) + ' KB');
+} else if (require.main === module) {
   const out = path.join(__dirname, '..', 'index.html'), html = build();
   if (process.argv.includes('--check')) {
     const cur = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
@@ -15,4 +44,4 @@ if (require.main === module) {
     console.log('index.html is up to date');
   } else { fs.writeFileSync(out, html); console.log('wrote', out, (html.length / 1024).toFixed(1) + ' KB'); }
 }
-module.exports = { build, FILES };
+module.exports = { build, FILES, buildCrazyGames, CG_OUT };

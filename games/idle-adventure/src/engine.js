@@ -867,6 +867,16 @@
     (s.copies || []).forEach(function (x) { if (d.heroes[x.id]) { addCopies(d, x.id, x.n); cn += x.n; } });
     return { gold: Math.max(0, s.gold), copies: cn };
   }
+  // CrazyGames build only: after a rewarded ad the same trip counts twice once more (the free daily ×2 is untouched).
+  // Same 30-minute floor as the free ×2, once per trip; ad pauses never add away time (away() reads only lastSeen).
+  function canDoubleAd(s) { return !!s && !s.adDbl && s.secs >= DOUBLE_MIN && (s.gold > 0 || (s.copies || []).length > 0); }
+  function doubleAwayAd(d, s) {
+    if (!canDoubleAd(s)) return null;
+    s.adDbl = 1;
+    d.gold = sat(d.gold + Math.max(0, s.gold)); var cn = 0;
+    (s.copies || []).forEach(function (x) { if (d.heroes[x.id]) { addCopies(d, x.id, x.n); cn += x.n; } });
+    return { gold: Math.max(0, s.gold), copies: cn };
+  }
 
   function canAwaken(d, id) { return !!(d.heroes[id] && HERO[id]) && copiesOf(d, id) >= awakeCost(awakeOf(d, id)); }
   function awaken(d, id) {
@@ -1191,7 +1201,7 @@
     canAwaken: canAwaken, awaken: awaken, skillQuality: skillQuality, synthOdds: synthOdds, tierChance: tierChance, canSynth: canSynth, synthesize: synthesize, keepGift: keepGift, homeCopies: homeCopies, SYNTH_N: SYNTH_N,
     equippedSkill: equippedSkill, canSkillSynth: canSkillSynth, skillChoices: skillChoices, prepareSkillSynth: prepareSkillSynth, chooseSkill: chooseSkill, cancelSkillSynth: cancelSkillSynth,
     SHINY_JOIN: SHINY_JOIN, SHINY_COPY: SHINY_COPY, SHINY_X: SHINY_X, shinyOf: shinyOf, shinyMul: shinyMul, setShiny: setShiny, rollShiny: rollShiny, shinyNew: shinyNew, shinyTold: shinyTold, collection: collection,
-    markDay: markDay, campLevel: campLevel, campLook: campLook, campNext: campNext, DOUBLE_MIN: DOUBLE_MIN, canDouble: canDouble, doubleAway: doubleAway,
+    markDay: markDay, campLevel: campLevel, campLook: campLook, campNext: campNext, DOUBLE_MIN: DOUBLE_MIN, canDouble: canDouble, doubleAway: doubleAway, canDoubleAd: canDoubleAd, doubleAwayAd: doubleAwayAd,
     session: session, step: step, boost: boost, refresh: refresh, startDaily: startDaily, leaveDaily: leaveDaily, setFloor: setFloor, slowFight: slowFight, away: away
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

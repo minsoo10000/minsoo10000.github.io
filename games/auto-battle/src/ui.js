@@ -27,7 +27,9 @@
   var EK = root.EK, EKS = root.EKS, EKR = root.EKR, EKA = root.EKA, EKL = root.EKL, GA = root.GameAds, doc = root.document;
   var t = EKL.t, num = EKL.num, nm = EKL.nm;
   var $ = function (id) { return doc.getElementById(id); };
-  var LS = null; try { LS = root.localStorage; } catch (e) { }
+  // the CrazyGames build (root.CG) keeps saves in the CrazyGames data module (GAMEBOX_STORE, same calls as localStorage)
+  var LS = null; try { LS = root.GAMEBOX_STORE || root.localStorage; } catch (e) { }
+  var CGM = !!root.CG;
   EKL.init(LS);
   function load() { var raw = null; try { raw = LS && LS.getItem(EKS.KEY); } catch (e) { } return EKS.migrate(raw); }
   var d = load();
@@ -225,7 +227,7 @@
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null;
     closeO('pause'); closeO('result'); closeO('offer'); $('adWrap').classList.add('hidden'); holdUntil = 0; $('evoMoment').classList.remove('on');
     $('praise').classList.remove('on'); $('multi').classList.remove('on'); killN = 0; killT = -99; praiseAt = {}; recordBase(); bestSetup(); pendTier = 0; fit();
-    GA.setPlaying(true);
+    if (CGM) syncPlay(); else GA.setPlaying(true);
     lastT = 0; if (!looping) { looping = true; raf(loop); }
     saveRun();
   }
@@ -282,6 +284,13 @@
     if (st.phase === 'offer' && !offerOpen) showOffer();
     if (st.over && !resultShown) endRun();
     if (live && Date.now() - lastSave > 5000) saveRun();
+    if (CGM) syncPlay();
+  }
+  // CrazyGames: gameplayStart only while the fight is really on screen; menus, the pause screen, level-up choices and results stop it
+  function syncPlay() {
+    if (!CGM) return;
+    var on = !!st && !st.over && !resultShown && !paused && !offerOpen && st.phase !== 'offer' && $('play').classList.contains('on') && !$('tut').classList.contains('on');
+    if (GA.isPlaying() !== on) GA.setPlaying(on);
   }
   var holdUntil = 0, evoT = 0;
   // the evolution moment: the fight holds for a breath while the field darkens and the name comes up; the book keeps the day
@@ -553,6 +562,8 @@
     }
     if (!padConnected || padIndex !== p.index) { if (padConnected && padOwnsPlay && st && !st.over) pauseGame(); padOwnsPlay = false; padConnected = true; padIndex = p.index; padArmed = false; padPrev = []; padDir = 0; syncNative(); fit(); }
     var down = Array.prototype.map.call(p.buttons || [], function (b) { return !!(b && (b.pressed || b.value > 0.5)); });
+    // CrazyGames: while an ad is asked for or plays, the pad does nothing, and a button held through it must be let go first
+    if (CGM && GA.busy && GA.busy()) { padArmed = false; padPrev = down; padLooping = true; raf(pollPad); return; }
     var ax = p.axes || [], dir = down[12] || ax[1] < -0.6 ? -1 : down[13] || ax[1] > 0.6 ? 1 : down[14] || ax[0] < -0.6 ? -1 : down[15] || ax[0] > 0.6 ? 1 : 0;
     if (!dir && padDir && ax.some(function (v) { return Math.abs(v) >= 0.3; })) dir = padDir;
     var neutral = !down.some(Boolean) && ax.every(function (v) { return Math.abs(v) < 0.3; });
@@ -604,10 +615,10 @@
     if (!st || st.over || paused || offerOpen) return;
     paused = true; $('toast').classList.remove('on'); var saved = saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
     ui.quitArm = false; $('btnGiveUp').textContent = t(st.mode === 'free' && !challenge ? 'pause.endJourney' : 'pause.endRun');
-    syncNative(); $('pauseSaveStatus').textContent = t(saved ? 'pause.sub' : 'pause.unsaved'); openO('pause');
+    syncNative(); $('pauseSaveStatus').textContent = t(saved ? 'pause.sub' : 'pause.unsaved'); openO('pause'); syncPlay();
   }
   $('btnPause').addEventListener('click', pauseGame);
-  $('btnResume').addEventListener('click', function () { if (!st || !paused) return; closeO('pause', true); paused = false; lastT = 0; EKA.unlock(); });
+  $('btnResume').addEventListener('click', function () { if (!st || !paused) return; closeO('pause', true); paused = false; lastT = 0; EKA.unlock(); syncPlay(); });
   function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); }
   $('btnHome').addEventListener('click', function () { if (!saveRun()) { $('pauseSaveStatus').textContent = t('pause.unsaved'); return; } closeO('pause'); paused = false; goHome(); });
   $('btnGiveUp').addEventListener('click', function () {
@@ -618,11 +629,12 @@
   doc.addEventListener('visibilitychange', function () { if (doc.hidden) { if (st && !st.over && $('play').classList.contains('on')) { if (!offerOpen) pauseGame(); else saveRun(); } } });
   root.addEventListener && root.addEventListener('pagehide', function () { if (st && !st.over) saveRun(); });
   // an ad break (only ever between runs) pauses the sound, and the game if one is somehow open
-  GA.onPause(function () { if (st && !st.over && $('play').classList.contains('on')) pauseGame(); EKA.pause(); });
+  var adPause = function () { if (st && !st.over && $('play').classList.contains('on')) pauseGame(); EKA.pause(); };
+  if (GA.onPause) GA.onPause(adPause); else if (GA.hooks) GA.hooks({ pause: adPause });
 
   // ---------------------------------------------------------------- picking
   function showOffer() {
-    offerOpen = true;
+    offerOpen = true; syncPlay();
     var o = st.offer, chest = o.kind === 'chest';
     $('offerThreat').classList.toggle('hidden', chest);
     $('offerCards').classList.toggle('hidden', chest); $('chestBox').classList.toggle('hidden', !chest);
@@ -737,6 +749,7 @@
     GA.setPlaying(false);
     var sum = EK.summary(st), code = EK.shareCode(st), out = null, news = [];
     ui.lastCode = code;
+    var jSnap = CGM && d.journey ? JSON.parse(JSON.stringify(d.journey)) : null;   // CrazyGames continue: the journey as it stood when this stage began
     if (challenge) { sum.gold = 0; d.run = null; save(); }
     else { out = EKS.recordRun(d, sum, { code: code, day: isoDay() }); save(); ui.ch = 0; }
     if (!d.tut) { d.tut = true; save(); }
@@ -786,13 +799,75 @@
     $('toast').classList.remove('on'); openO('result');
     // ads, only now that the run is over: a break when the fire goes out, a small unit at the bottom of the result if the site set one up
     ui.lost = !sum.won && !sum.quit && !challenge;
-    if (ui.lost) GA.breakAt('death', 'fire-out');
+    if (CGM) cgResult(sum, out, jSnap); else if (ui.lost) GA.breakAt('death', 'fire-out');
     $('adWrap').classList.toggle('hidden', !GA.slot($('adSlot')));
+  }
+  // ---------------------------------------------------------------- CrazyGames build only (root.CG): rewarded offers and ad breaks
+  // a brand-new player sees no ad break in the first runs / first 3 minutes of play
+  function cgEarly() { return (d.runs | 0) < 3 || (d.secs | 0) < 180; }
+  function cgBox() {
+    var b = $('cgOffer');
+    if (!b) {
+      b = doc.createElement('div'); b.id = 'cgOffer'; b.className = 'cgOffer hidden'; b.setAttribute('role', 'group');
+      $('result').insertBefore(b, $('btnResSkip'));
+      b.addEventListener('click', function (e) {
+        var x = e.target && e.target.closest ? e.target.closest('[data-cg]') : e.target; if (!x || !x.getAttribute) return;
+        var a = x.getAttribute('data-cg'); if (a === 'yes') cgTake(); else if (a === 'no') cgHide();
+      });
+    }
+    return b;
+  }
+  function cgHide() { var b = cgBox(); b.innerHTML = ''; b.classList.add('hidden'); }
+  function cgOfferHtml(sub, label) {
+    return '<p class="small">' + esc(sub) + '</p><div class="cgRow"><button class="cgBtn cgYes" data-cg="yes">' + root.CG.AD_ICON + '<span>' + esc(label) + '</span></button>' +
+      '<button class="cgBtn cgNo" data-cg="no">' + esc(t('cg.skip')) + '</button></div>';
+  }
+  // one offer at most per result screen: continue the journey after the fire went out (once per journey, from stage 3 on),
+  // or the run's gold once more after a kept stage. A result that shows an offer gets no ad break.
+  function cgResult(sum, out, jSnap) {
+    ui.cg = { kind: '', j: null, gold: 0, brk: false, offered: false, shown: sum.gold + (out && out.starGold ? out.starGold : 0) };
+    cgHide();
+    var free = !challenge && sum.mode === 'free' && !sum.quit, kind = '';
+    if (free && !sum.won && jSnap && (jSnap.stage | 0) >= 3 && jSnap.carry && d.cgCont !== d.journeys && GA.canOffer('continue')) kind = 'continue';
+    else if (free && sum.won && sum.gold >= 5 && !cgEarly() && GA.canOffer('double')) kind = 'double';
+    if (kind) {
+      var b = cgBox();
+      if (kind === 'continue') { ui.cg.j = jSnap; var c = EK.parseCarry(jSnap.carry); b.innerHTML = cgOfferHtml(t('cg.contSub', { a: stName(jSnap.stage), b: num(c ? c.lv : 1) }), t('cg.cont')); }
+      else { ui.cg.gold = sum.gold; b.innerHTML = cgOfferHtml(t('cg.doubleSub'), t('cg.double', { a: num(sum.gold) })); }
+      ui.cg.kind = kind; ui.cg.offered = true; b.classList.remove('hidden'); GA.offerShown(kind);
+    } else if (ui.lost && !cgEarly()) { ui.cg.brk = true; GA.breakAt('death', 'fire-out'); }
+    // happytime: a boss kept (end of a chapter) or a new farthest journey stage
+    if (out && sum.won && (out.chapterDone || out.journeyDone || sum.stage % EK.PER === 0 || (bl && bl.k === 'j' && sum.stage === bl.T)) && GA.happy) GA.happy();
+  }
+  function cgTake() {
+    var o = ui.cg; if (!o || !o.kind || o.busy) return; o.busy = true;
+    var kind = o.kind, b = cgBox();
+    Array.prototype.forEach.call(b.querySelectorAll ? b.querySelectorAll('button') : [], function (x) { x.disabled = true; });
+    GA.rewarded(kind, function (ok) {
+      o.busy = false; o.kind = '';
+      if (!ok) { b.innerHTML = '<p class="small">' + esc(t('cg.noAd')) + '</p>'; return; }
+      if (kind === 'continue') cgContinue(o.j);
+      else { d.gold += o.gold; d.goldTotal += o.gold; save(); b.innerHTML = '<p class="small cgGot">' + esc(t('cg.doubled', { a: num(o.gold) })) + '</p>';
+        o.shown += o.gold; $('resGold').textContent = '+' + num(o.shown); $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d)); }
+    });
+  }
+  // the journey picks up again at the stage where the fire went out, with the keeper it had when that stage began
+  function cgContinue(j) {
+    if (!j) return;
+    d.journey = j; d.cgCont = d.journeys; d.run = null; save();
+    cgHide(); closeO('result'); $('adWrap').classList.add('hidden'); ui.ch = 0; journeyRun();
   }
   function cheapestCamp() { var best = null, bc = Infinity; EK.CAMP.forEach(function (c) { var k = EKS.campCost(d, c.id); if (k && k <= d.gold && k < bc) { bc = k; best = c; } }); return best; }
   function again() {
     closeO('result'); $('adWrap').classList.add('hidden');
     var p = EK.parseKey(st.key);
+    if (CGM) {
+      // CrazyGames: a break between two runs (CrazyGames paces them); the next run starts only once the ad is over
+      var cs = st, cch = challenge, cdone = false, go = function () { if (cdone) return; cdone = true; if (cch) startRun(cs.key, cch, cs.carry); else if (p.mode === 'daily') startRun(cs.key); else { ui.ch = 0; journeyRun(); } };
+      cgHide();
+      if (ui.cg && !ui.cg.brk && !ui.cg.offered && !cgEarly()) { ui.cg.brk = true; GA.breakAt('next', 'stage-' + (ui.nextNo || p.stage || 0), go); } else go();
+      return;
+    }
     // between two stages of a journey there may be a short break (the ad module keeps them rare)
     if (!challenge && p.mode === 'free' && ui.nextNo && ui.nextNo % 2 === 1) GA.breakAt('next', 'stage-' + ui.nextNo);
     if (challenge) startRun(st.key, challenge, st.carry);
@@ -804,9 +879,10 @@
   $('btnResHome').addEventListener('click', function () { closeO('result'); goHome(); });
   $('btnResCamp').addEventListener('click', function () { renderCamp(); openO('camp'); });
   $('btnShare').addEventListener('click', function () {
-    var base = root.location ? String(root.location.href).split('#')[0] : '', link = base + '#c=' + ui.lastCode;
-    var msg = t('share.msg', { a: $('resSub').textContent, b: $('resScore').textContent, c: link });
-    var done = function () { $('shareMsg').textContent = t('share.done') + ' #c=' + ui.lastCode; };
+    // the CrazyGames build copies the code only (no page links): a friend pastes it in Settings > Check a score
+    var base = !CGM && root.location ? String(root.location.href).split('#')[0] : '', link = CGM ? ui.lastCode : base + '#c=' + ui.lastCode;
+    var msg = t(CGM ? 'cg.shareMsg' : 'share.msg', { a: $('resSub').textContent, b: $('resScore').textContent, c: link });
+    var done = function () { $('shareMsg').textContent = CGM ? t('cg.shareDone', { a: ui.lastCode }) : t('share.done') + ' #c=' + ui.lastCode; };
     try { root.navigator.clipboard.writeText(msg).then(done, function () { $('shareMsg').textContent = msg; }); } catch (e) { $('shareMsg').textContent = msg; }
   });
 
@@ -865,7 +941,7 @@
     $('pauseSound').setAttribute('aria-pressed', String(!!d.sound));
     $('pauseNums').textContent = t(d.nums ? 'native.numsOn' : 'native.numsOff');
     $('pauseNums').setAttribute('aria-pressed', String(!!d.nums));
-    var canFull = doc.documentElement && doc.documentElement.requestFullscreen && doc.fullscreenEnabled !== false;
+    var canFull = !CGM && doc.documentElement && doc.documentElement.requestFullscreen && doc.fullscreenEnabled !== false;   // CrazyGames has its own full screen button
     $('pauseFull').classList.toggle('hidden', !canFull);
     $('pauseFull').textContent = t(doc.fullscreenElement ? 'native.exitFull' : 'native.full');
     var desktop = root.matchMedia && root.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -938,7 +1014,14 @@
   }
   $('btnVerify').addEventListener('click', function () { closeO('settings'); $('verifyOut').textContent = ''; openO('verify'); });
   $('btnVerifyClose').addEventListener('click', function () { closeO('verify'); });
-  $('btnVerifyGo').addEventListener('click', function () { var v = EK.verify($('verifyIn').value); $('verifyOut').textContent = verifyText(v); });
+  $('btnVerifyGo').addEventListener('click', function () {
+    var v = EK.verify($('verifyIn').value); $('verifyOut').textContent = verifyText(v);
+    // CrazyGames build: a shared code is the only way to pass a run on, so a checked code can be played from here too
+    if (CGM && v.ok) {
+      var go = doc.createElement('button'); go.className = 'ghost'; go.textContent = t('ch.go'); $('verifyOut').appendChild(go);
+      go.addEventListener('click', function () { closeO('verify'); startRun(v.key, { score: v.score }, v.carry); });
+    }
+  });
   function readHash() {
     var h = root.location ? String(root.location.hash || '') : '', m = /#c=(EK\d-[A-Za-z0-9_-]+)/.exec(h);
     if (!m) return;

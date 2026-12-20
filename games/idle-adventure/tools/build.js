@@ -7,7 +7,36 @@ function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
 }
-if (require.main === module) {
+// CrazyGames build (node tools/build.js --crazygames [outDir]): one self-contained page for the CrazyGames upload.
+// Same game code without ads.js (../../crazygames/cg-core.js provides window.GameAds and the SDK), ../season.js inside
+// the page, no ../ads-config.js, no Game Box links. The github.io index.html above is not touched by this.
+const CG_OUT = '/mnt/project-files/crazygames/idle-adventure';
+const CG_CSS = [
+  // a rewarded offer and its plain choice side by side, the same size and style
+  '.cgPair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch}',
+  '.cgPair .big{margin-top:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:11px 8px;font-size:16px;line-height:1.25;white-space:normal}',
+  '.cgPair .big small{display:block;font-size:12px;font-weight:700;opacity:.8;margin-top:2px}',
+  '.cgBoost .btn small{display:block}',
+  '.hudDetail .cgBoostT{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}',
+  // saves live in the CrazyGames account (SDK data), so the file backup rows are not shown there
+  'html[data-cg] #ovSettings [data-t="set.backup"],html[data-cg] #ovSettings [data-t="set.backupNote"],html[data-cg] #ovSettings .row,html[data-cg] #ioMsg{display:none!important}'
+].join('\n');
+function buildCrazyGames(outDir) {
+  const cgb = require(path.join(__dirname, '..', '..', 'crazygames', 'cg-build.js'));
+  const js = FILES.filter(f => f !== 'ads.js').map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
+  // the Game Box back links (href="/games/") do not belong inside CrazyGames; ui.js copes with their absence
+  const page = src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace(/<div class="gamebox-nav">[\s\S]*?<\/div>/g, '');
+  return cgb.make({
+    html: page, js, out: outDir === null ? null : (outDir || CG_OUT),
+    inline: { '../season.js': fs.readFileSync(path.join(__dirname, '..', '..', 'season.js'), 'utf8') },
+    drop: ['../ads-config.js'], css: CG_CSS, title: 'Campfire Company'
+  });
+}
+if (require.main === module && process.argv.includes('--crazygames')) {
+  const i = process.argv.indexOf('--crazygames'), dir = process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : CG_OUT;
+  const html = buildCrazyGames(dir);
+  console.log('wrote', path.join(dir, 'index.html'), (Buffer.byteLength(html) / 1024).toFixed(1) + ' KB');
+} else if (require.main === module) {
   const out = path.join(__dirname, '..', 'index.html'), html = build();
   if (process.argv.includes('--check')) {
     const cur = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
@@ -15,4 +44,4 @@ if (require.main === module) {
     console.log('index.html is up to date');
   } else { fs.writeFileSync(out, html); console.log('wrote', out, (html.length / 1024).toFixed(1) + ' KB'); }
 }
-module.exports = { build, FILES };
+module.exports = { build, FILES, buildCrazyGames, CG_OUT };

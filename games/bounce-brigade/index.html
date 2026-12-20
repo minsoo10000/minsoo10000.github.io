@@ -2946,7 +2946,7 @@ a.gamebox-back[hidden] { display:none!important; }
     en: { title: 'Bounce Brigade', desc: 'Bounce Brigade: aim, let go, and watch your balls bounce through a wall of monsters. Pick a boost every stage, beat bosses and keep going forever.' }
   };
   var cur = 'ko';
-  function store() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function store() { try { return root.GAMEBOX_STORE || root.localStorage || null; } catch (e) { return null; } }   // GAMEBOX_STORE: the CrazyGames build's saved data
   function detect(langs) {
     if (!langs) { var n = root.navigator; langs = n ? (n.languages && n.languages.length ? n.languages : [n.language || '']) : ['ko']; }
     return /^ko\b/i.test(String(langs[0] || '')) ? 'ko' : 'en';
@@ -3037,7 +3037,10 @@ a.gamebox-back[hidden] { display:none!important; }
   function gameboxCheckpoint() { if (!st || st.over) return true; persist(); return !!store && store.getItem(S.KEY) === JSON.stringify(d); }
   var B = window.BB, S = window.BBS, A = window.BBA, ART = window.BBArt, FINISH = window.BBFinish, L = window.BBL, T = L.T, ADS = window.GameAds;
   function $(id) { return document.getElementById(id); }
-  var store = null; try { store = window.localStorage; } catch (e) { store = null; }
+  // the CrazyGames build (games/crazygames/cg-core.js) sets window.CG and GAMEBOX_STORE (its saved data) before this runs;
+  // the github.io page has neither, so everything below that asks CGM behaves there exactly as before
+  var CGM = !!window.CG;
+  var store = null; try { store = window.GAMEBOX_STORE || window.localStorage; } catch (e) { store = null; }
   function load() { try { return S.migrate(store ? store.getItem(S.KEY) : null); } catch (e) { return S.defaults(); } }
   var d = load();
   function save() { try { if (store) store.setItem(S.KEY, JSON.stringify(d)); } catch (e) { /* storage full or blocked: keep playing */ } }
@@ -3074,7 +3077,8 @@ a.gamebox-back[hidden] { display:none!important; }
       if (id === 'play' && wasPicking && $('play').focus) $('play').focus({ preventScroll: true });
     }
     if (id === 'title') renderTitle();
-    ADS.playing(id === 'play' || id === 'pick' || id === 'pause');   // ads never while a board is on
+    if (CGM) ADS.setPlaying(id === 'play' && !!st && !st.over && !paused);   // CrazyGames: gameplay only while a board is really played
+    else ADS.playing(id === 'play' || id === 'pick' || id === 'pause');   // ads never while a board is on
   }
   var toastT = 0;
   function toast(msg, ms) {
@@ -3145,6 +3149,7 @@ a.gamebox-back[hidden] { display:none!important; }
     inputOwner = 'native';
     if (d.run && !(d.run.key === s.key && d.run.log === s.log.join(''))) closeSaved();
     s.journeyRun = !!journey;
+    if (CGM) { cgHide(); if (s.journeyRun && num(s.stageNo) === 1) cgContMark(false); }
     st = s; ++toastT; if ($('toast')) $('toast').classList.add('hidden'); emptyShots = 0; bankDemo = null; bankDemoUsed = false; GG = B.geoOf(s); paused = false; resetFx(); syncDisp(true);
     d.run = { key: st.key, log: st.log.join(''), journey: st.journeyRun }; save();
     banner(bannerText());
@@ -3244,6 +3249,7 @@ a.gamebox-back[hidden] { display:none!important; }
     g = cv.getContext('2d'); if (!g) return;
     var vw = window.innerWidth || 380, vh = window.innerHeight || 700;
     var availW = Math.min(vw - 4, vw >= 1000 ? 660 : 460), availH = Math.max(320, vh - 205);    // the board runs nearly edge to edge on a phone
+    if (CGM) { cgLayout(); if (cgWide()) { var side = Math.min(300, Math.max(180, vw * 0.24)); availW = vw - 2 * side - 16; availH = Math.max(240, vh - 20); } }
     scale = Math.min(availW / GG.W, availH / GG.H);
     dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.style.width = Math.round(GG.W * scale) + 'px'; cv.style.height = Math.round(GG.H * scale) + 'px';
@@ -3346,7 +3352,7 @@ a.gamebox-back[hidden] { display:none!important; }
         case 'hurt': fx.hurt = 1; A.hurt(); vib(30); break;
         case 'flee': c = centerOf(e.id); burst(c[0], c[1], '#cccccc', 6); break;
         case 'relay': c = centerOf(e.id); burst(c[0], c[1], '#82f2e3', 16, true); toast(T('도화선 폭발! 두목 체력 8% 피해'), 1500); break;
-        case 'bossdown': c = centerOf(e.id); burst(c[0], c[1], '#ffd34d', 40, true); A.boss(); toast(T('두목을 쓰러뜨렸어요!'), 2200); break;
+        case 'bossdown': c = centerOf(e.id); burst(c[0], c[1], '#ffd34d', 40, true); A.boss(); toast(T('두목을 쓰러뜨렸어요!'), 2200); if (CGM) ADS.happy(); break;
         case 'syn': toast(T('숨은 짝: {name}', { name: T(B.SYNERGIES[e.id].name) }) + ' · ' + T(B.SYNERGIES[e.id].text), 2600); break;
         case 'clear': A.clear(); break;
         case 'volley': peakLeft = Math.max(peakLeft, aliveMonsters()); fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
@@ -3657,13 +3663,15 @@ a.gamebox-back[hidden] { display:none!important; }
     TA = { cells: cells, balls: [{ x: 160, y: 300, vx: 3.1, vy: -3.6, k: 'fire' }, { x: 400, y: 320, vx: -2.7, vy: -3.9, k: 'n' }, { x: 560, y: 290, vx: 2.4, vy: -3.3, k: 'ice' }], bits: [], drawn: false, w: 'grass' };
   }
   function taRect(cl) { return { x: 18 + cl.c * 76, y: 16 + cl.r * 62, w: 68, h: 54 }; }
-  function titleArt() {
+  function titleArt(steps) {
     var cv = $('titleArt'); if (!cv || !cv.getContext) return;
     if (!TA) taInit();
     var still = calm();
     if (still && TA.drawn) return;
+    if (steps == null) steps = 1;
+    if (!steps && TA.drawn) return;
     var g = cv.getContext('2d'), W = cv.width, H = cv.height, t = frame / 60;
-    if (!still) {
+    if (!still) for (var ts = 0; ts < steps; ts++) {
       TA.balls.forEach(function (b) {
         b.x += b.vx; b.y += b.vy;
         if (b.x < 14 || b.x > W - 14) { b.vx = -b.vx; b.x = Math.max(14, Math.min(W - 14, b.x)); }
@@ -3691,10 +3699,33 @@ a.gamebox-back[hidden] { display:none!important; }
     TA.balls.forEach(function (b) { ART.ball(g, b.k, b.x, b.y, 11, 1); });
     TA.drawn = true;
   }
+  // CrazyGames build: the game runs 60 steps a second whatever the screen's refresh rate (a 144 Hz screen would
+  // otherwise fly the balls 2.4 times as fast). The github.io page keeps one step per drawn frame, as before.
+  var STEP_MS = 1000 / 60, stepAcc = 0, stepLast = 0;
+  function stepsDue(now) {
+    if (!CGM || typeof now !== 'number' || !isFinite(now)) return 1;
+    var dt = now - stepLast;
+    if (!stepLast || dt < 0 || dt > 250) { stepLast = now; stepAcc = 0; return 1; }   // first frame, or back from a hidden tab: no catch-up burst
+    stepLast = now; stepAcc += dt;
+    var n = Math.floor(stepAcc / STEP_MS);
+    if (stepAcc - n * STEP_MS > STEP_MS - 1.5) n++;      // a 60 Hz frame that comes a hair early still counts as one step
+    stepAcc -= n * STEP_MS;
+    if (n > 4) { n = 4; stepAcc = 0; }
+    return n;
+  }
   function tick(now) {
-    frame++;
+    var steps = stepsDue(now);
+    if (steps) frame++;
     pollPad(now);
     if (st && !paused) {
+      for (var sn = 0; sn < steps; sn++) { if (sn) frame++; simFrame(); }
+      draw();
+    }
+    if ($('title').classList.contains('on')) titleArt(steps);
+    if (window.requestAnimationFrame) window.requestAnimationFrame(tick);
+  }
+  function simFrame() {
+    {
       if (st.phase === 'fly') {
         flyFrames++;
         var per = [1, 1, 2, 4][d.speed] || 1;
@@ -3718,10 +3749,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if (fx.wash > 0) fx.wash = Math.max(0, fx.wash - 0.03);
       if (fx.sweepY > 0) fx.sweepY = Math.max(0, fx.sweepY - 14);
       if (fx.banner) { fx.banner.life -= 0.016; if (fx.banner.life <= 0) fx.banner = null; }
-      draw();
     }
-    if ($('title').classList.contains('on')) titleArt();
-    if (window.requestAnimationFrame) window.requestAnimationFrame(tick);
   }
 
   // ---------------------------------------------------------------- surprise present
@@ -4055,21 +4083,106 @@ a.gamebox-back[hidden] { display:none!important; }
     out.newUnlocks.forEach(function (u) { news.push(esc(T('새로 열림')) + ': <b>' + esc(T(u.name)) + '</b>'); });
     out.newFoes.forEach(function (f) { news.push(esc(T('도감에 추가')) + ': ' + esc(T(B.FOES[f].name))); });
     out.newSyn.forEach(function (s) { news.push(esc(T('숨은 짝 발견')) + ': <b>' + esc(T(B.SYNERGIES[s].name)) + '</b>'); });
-    if (jr && st.cause === 'clear' && oldBest > 0 && st.stageNo === oldBest + 1) { news.unshift('🏆 <b>' + esc(T('신기록! 지난 최고 스테이지 {n}을 넘었어요', { n: fmt(oldBest) })) + '</b>'); A.star(); }
+    if (jr && st.cause === 'clear' && oldBest > 0 && st.stageNo === oldBest + 1) { news.unshift('🏆 <b>' + esc(T('신기록! 지난 최고 스테이지 {n}을 넘었어요', { n: fmt(oldBest) })) + '</b>'); A.star(); if (CGM) ADS.happy(); }
     $('resNew').innerHTML = news.slice(0, 6).join('<br>');
     $('btnShare').classList.toggle('hidden', !code);
     $('shareMsg').textContent = '';
     var hasNext = st.stageNo && st.cause === 'clear' && (st.chain ? !!sum.next : st.stageNo < B.STAGE_COUNT);
     $('btnAgain').textContent = jr ? (hasNext ? T('다음 스테이지 {n}', { n: fmt(st.stageNo + 1) }) : T('스테이지 1부터 다시')) : st.mode === 'daily' ? T('오늘의 원정 다시') : st.mode === 'weekly' ? T('이번 주 원정 다시') : st.stageNo ? T('스테이지 도전 {n}', { n: fmt(S.journeyStage(d)) }) : T('다시 떠나기');
     $('btnRetry').classList.toggle('hidden', !hasNext || !!st.chain);
-    put('restartNote', words('다음 출발: ', 'Next start: ') + (jr && st.cause !== 'clear' ? '1' : fmt(S.journeyStage(d))) + words(' 단계 · 사탕 ', ' · candy ') + fmt(d.candy) + words('개와 상점 강화는 유지돼요', ' and shop upgrades kept'));
+    restartNote(jr && st.cause !== 'clear');
     show('result');
     // ads only at a break, never during play; GameAds itself skips the first minutes and keeps 3 minutes between breaks
-    if (st.cause !== 'clear' && st.cause !== 'quit') ADS.breakAt('death', 'knocked-out');
+    if (CGM) cgResult(st, out, jr, hasNext);
+    else if (st.cause !== 'clear' && st.cause !== 'quit') ADS.breakAt('death', 'knocked-out');
     else if (hasNext) ADS.breakAt('next', 'stage-' + (st.stageNo + 1));
     ADS.slot($('resAd'), 'result');
   }
+  function restartNote(fromOne) { put('restartNote', words('다음 출발: ', 'Next start: ') + (fromOne ? '1' : fmt(S.journeyStage(d))) + words(' 단계 · 사탕 ', ' · candy ') + fmt(d.candy) + words('개와 상점 강화는 유지돼요', ' and shop upgrades kept')); }
   function quit() { if (!st || st.over) return false; B.quit(st); finish(); return true; }
+
+  // ---------------------------------------------------------------- CrazyGames build only (CGM): ad breaks and two optional rewarded offers
+  // The github.io page never runs any of this. Rules: a midgame break only on the result screen (knocked out, or between stages),
+  // none for a brand-new player's first minutes; a rewarded offer only on the result screen, never at the same break as a midgame ad.
+  var CG_CONT_FROM = 3, CG_CONT_KEY = 'bounce-brigade:cg-continue', CG_FRESH_MS = 3 * 60 * 1000;
+  var cg = { bootAt: Date.now(), fresh: !d.tut || num(d.runs) < 3, box: null, text: null, yes: null, no: null, offer: null, from: null, candy: 0 };
+  // a new player's first 3 minutes (6 minutes while they have not cleared stage 2 yet) are free of midgame ads
+  function cgBreakOk(now) {
+    if (!cg.fresh) return true;
+    var t = (now || Date.now()) - cg.bootAt;
+    return t >= CG_FRESH_MS && (num(d.stageTop) >= 2 || t >= 2 * CG_FRESH_MS);
+  }
+  function cgContUsed() { try { return !!store && store.getItem(CG_CONT_KEY) === '1'; } catch (e) { return false; } }
+  function cgContMark(on) { try { if (store) { if (on) store.setItem(CG_CONT_KEY, '1'); else if (store.getItem(CG_CONT_KEY) != null) store.removeItem(CG_CONT_KEY); } } catch (e) { /* keep playing */ } }
+  // which offer (if any) fits this result: continue once per journey from stage 3 on after a knock-out, else double candy when a run ends
+  function cgOfferFor(s, out, jr, hasNext) {
+    var died = s.cause !== 'clear' && s.cause !== 'quit';
+    if (died && jr && num(s.stageNo) >= CG_CONT_FROM && !cgContUsed() && ADS.canOffer('continue')) return 'continue';
+    if (s.cause !== 'quit' && !hasNext && num(out.candy) >= 5 && ADS.canOffer('candy2')) return 'candy2';
+    return null;
+  }
+  function cgResult(s, out, jr, hasNext) {
+    cgHide();
+    var offer = cgOfferFor(s, out, jr, hasNext);
+    if (offer) { cgShow(offer, s, out); return offer; }
+    if (!cgBreakOk()) return null;
+    if (s.cause !== 'clear' && s.cause !== 'quit') ADS.breakAt('death', 'knocked-out');
+    else if (hasNext) ADS.breakAt('next', 'stage-' + (s.stageNo + 1));
+    return null;
+  }
+  function cgEl(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+  function cgBox() {
+    if (cg.box) return cg.box;
+    var box = cgEl('div', 'cgOffer hidden'), row = cgEl('div', 'row');
+    box.id = 'cgOffer'; box.setAttribute('role', 'group');
+    cg.text = cgEl('p', 'small'); cg.yes = cgEl('button', 'ghost cgYes'); cg.no = cgEl('button', 'ghost cgNo');
+    box.appendChild(cg.text); row.appendChild(cg.yes); row.appendChild(cg.no); box.appendChild(row);
+    var res = $('result'), at = $('restartNote');
+    if (res.insertBefore && at && at.parentNode === res) res.insertBefore(box, at); else res.appendChild(box);
+    cg.yes.addEventListener('click', function () { A.unlock(); cgWatch(); });
+    cg.no.addEventListener('click', function () { A.unlock(); cgHide(); });
+    cg.box = box; return box;
+  }
+  function cgShow(kind, s, out) {
+    var box = cgBox(), n = fmt(s.stageNo);
+    cg.offer = kind; cg.from = s; cg.candy = num(out.candy);
+    cg.text.textContent = kind === 'continue'
+      ? words('광고를 하나 보면 이 스테이지를 처음 그대로(하트, 공, 강화) 다시 해요. 원정마다 한 번이에요.', 'Watch one ad to replay this stage with the hearts, balls and boosts you had. Once per journey.')
+      : words('광고를 하나 보면 이번에 받은 사탕 ' + fmt(cg.candy) + '개를 한 번 더 받아요.', 'Watch one ad to get the ' + fmt(cg.candy) + ' candy from this run once more.');
+    cg.yes.innerHTML = window.CG.AD_ICON + esc(kind === 'continue' ? words('광고 보고 스테이지 ' + n + ' 이어 하기', 'Watch ad: continue stage ' + n) : words('광고 보고 사탕 ×2', 'Watch ad: candy ×2'));
+    cg.no.textContent = words('괜찮아요', 'No thanks');
+    cg.yes.disabled = false; cg.yes.classList.remove('hidden'); cg.no.classList.remove('hidden');
+    box.classList.remove('hidden');
+    ADS.offerShown(kind);
+  }
+  function cgHide() { if (cg.box) cg.box.classList.add('hidden'); cg.offer = null; cg.from = null; }
+  function cgDone(msg) { cg.text.textContent = msg; cg.yes.classList.add('hidden'); cg.no.classList.add('hidden'); }
+  function cgWatch() {
+    var kind = cg.offer, from = cg.from, candy = cg.candy;
+    if (!kind || !from || cg.yes.disabled) return false;
+    cg.yes.disabled = true;
+    ADS.rewarded(kind, function (granted) {
+      if (cg.from !== from) return;                         // the screen moved on meanwhile: nothing to give here
+      if (!granted) { cgDone(words('지금은 광고가 없어요. 나중에 다시 해 보세요.', 'No ad right now, try later.')); cg.offer = null; return; }
+      if (kind === 'continue') { cgContinue(from); return; }
+      d.candy = num(d.candy) + candy; save();
+      cgDone(words('사탕 +' + fmt(candy) + '! 상점에서 강화해 보세요.', 'Candy +' + fmt(candy) + '! Spend it in the shop.')); cg.offer = null;
+      restartNote(!!(from.chain && from.journeyRun) && from.cause !== 'clear');
+      toast('🍬 +' + fmt(candy));
+    });
+    return true;
+  }
+  // continue: the stage that knocked you out starts again from its own key (the hearts, balls and boosts you brought into it)
+  function cgContinue(from) {
+    cgHide();
+    cgContMark(true);
+    d.journey = { key: from.key, n: from.stageNo }; d.journeys = Math.max(0, num(d.journeys) - 1); save();
+    if (start(from.key, true)) toast(words('스테이지 ' + fmt(from.stageNo) + '부터 이어서 해요', 'Back in at stage ' + fmt(from.stageNo)), 2400);
+    else { d.journey = null; save(); }
+  }
+  // CrazyGames shows the game in a wide 16:9 frame: the board then sits in the middle with the top bar on the left and the tools on the right
+  function cgWide() { var vw = window.innerWidth || 0, vh = window.innerHeight || 0; return CGM && vw >= vh * 1.2; }
+  function cgLayout() { var de = document.documentElement; if (CGM && de && de.classList) de.classList.toggle('cg-wide', cgWide()); }
 
   // ---------------------------------------------------------------- other screens
   function renderStages() {
@@ -4173,12 +4286,16 @@ a.gamebox-back[hidden] { display:none!important; }
     $('pauseSound').setAttribute('aria-pressed', String(!!d.sound));
     $('pauseMotion').textContent = T(d.motion ? '효과 켜짐' : '효과 줄임');
     $('pauseMotion').setAttribute('aria-pressed', String(!!d.motion));
-    var canFull = document.documentElement && document.documentElement.requestFullscreen && document.fullscreenEnabled !== false;
+    var canFull = !CGM && document.documentElement && document.documentElement.requestFullscreen && document.fullscreenEnabled !== false;   // CrazyGames has its own full screen button
     $('pauseFull').classList.toggle('hidden', !canFull);
     $('pauseFull').textContent = T(document.fullscreenElement ? '전체 화면 닫기' : '전체 화면');
     var desktop = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     $('nativePauseKeys').textContent = T(desktop ? '방향키로 조준 · Enter로 발사 · Esc로 메뉴' : '손가락을 끌어 조준하고 놓으면 발사해요');
     $('nativeControl').textContent = T(desktop && document.activeElement === $('btnSpeed') ? 'Enter로 배속 변경 · 방향키로 조준 복귀' : desktop ? '방향키로 조준 · Enter로 발사 · Esc로 메뉴' : '손가락을 끌어 조준하고 놓으면 발사해요');
+    // CrazyGames: Esc also leaves its full screen, so the key hints name P (both keys still open the menu)
+    if (CGM) [$('nativePauseKeys'), $('nativeControl')].concat(Array.prototype.slice.call(document.querySelectorAll ? document.querySelectorAll('.nativeKeys') : [])).forEach(function (e) {
+      if (e && /Esc/.test(e.textContent)) e.textContent = e.textContent.replace('Esc', 'P');
+    });
   }
   // ---------------------------------------------------------------- wiring
   function on(id, f) { var e = $(id); if (e) e.addEventListener('click', function (ev) { A.unlock(); f(ev); }); }
@@ -4229,7 +4346,7 @@ a.gamebox-back[hidden] { display:none!important; }
   on('btnShare', function () {
     if (!st) return; var code = B.shareCode(st); if (!code) return;
     var base = String(window.location.href || '').split('#')[0];
-    var text = T('통통 원정대 {where} {score}점. 같은 판으로 이겨 볼래요?', { where: st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) : T(B.WORLDS[st.world].name), score: fmt(st.score) }) + '\n' + base + '#c=' + code;
+    var text = T('통통 원정대 {where} {score}점. 같은 판으로 이겨 볼래요?', { where: st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) : T(B.WORLDS[st.world].name), score: fmt(st.score) }) + '\n' + (CGM ? code + '\n' + words('설정 › 기록 확인에 붙여 넣으면 같은 판을 해요', 'Paste it in Settings › Check a record to play the same board') : base + '#c=' + code);
     $('shareMsg').textContent = text;
     try { navigator.clipboard.writeText(text).then(function () { toast(T('복사했어요')); }, function () { /* show the text instead */ }); } catch (e) { /* show the text instead */ }
   });
@@ -4286,13 +4403,14 @@ a.gamebox-back[hidden] { display:none!important; }
   document.addEventListener('visibilitychange', function () { if (document.hidden) padClear(); if (document.hidden && st && !st.over && $('play').classList.contains('on')) { pauseRun(); } });
   if (window.addEventListener) { window.addEventListener('blur', padClear); window.addEventListener('focus', padClear); }
   if (window.addEventListener) window.addEventListener('gamepaddisconnected', function (event) { if (event.gamepad && padId === event.gamepad.index + ':' + event.gamepad.id) losePad(); });
-  window.addEventListener && window.addEventListener('resize', function () { if (st) sizeArena(); });
+  window.addEventListener && window.addEventListener('resize', function () { if (CGM) cgLayout(); if (st) sizeArena(); });
 
   var menuMarks = { btnMap:'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zM9 3v16M15 5v16', btnShop:'M3 9h18l-2-6H5zM5 9v12h14V9M9 21v-7h6v7', btnDaily:'M4 5h16v16H4zM4 10h16M8 2v6M16 2v6M8 14h3v3H8z', btnRun:'M12 3v18M3 12h18M6 6l12 12M18 6L6 18', btnCodex:'M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3zM12 6v16', btnSettings:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6' };
   Object.keys(menuMarks).forEach(function (id) { var target = $(id), slot = target.querySelector && target.querySelector('.ic'); if (slot) slot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="' + menuMarks[id] + '"/></svg>'; });
   L.applyDom(document);
   syncGameboxNav(L.lang() === 'ko');
-  ADS.init({ pause: function () { A.hold(true); }, resume: function () { A.hold(false); } });
+  if (CGM) { ADS.hooks({ pause: function () { A.hold(true); }, resume: function () { A.hold(false); } }); cgLayout(); }
+  else ADS.init({ pause: function () { A.hold(true); }, resume: function () { A.hold(false); } });
   applySettings();
   bindArena();
   var go = readHash();
@@ -4306,6 +4424,7 @@ a.gamebox-back[hidden] { display:none!important; }
     startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, showPick: showPick, reroll: reroll, quit: quit, finish: finish, tick: tick, show: show,
     gift: { show: showGift, take: takeGift, tick: giftTick, state: function () { return gift; } }
   };
+  if (CGM) window.BBUI.cg = { offerFor: cgOfferFor, result: cgResult, breakOk: cgBreakOk, watch: cgWatch, state: function () { return cg; }, contUsed: cgContUsed, stepsDue: stepsDue };
 })();
 </script>
 </body>
