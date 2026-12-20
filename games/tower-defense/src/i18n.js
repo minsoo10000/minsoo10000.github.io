@@ -507,6 +507,8 @@
   S.ko["audit.outcome"]="도달 {n} / 방어 완료 {d}"; S.en["audit.outcome"]="Reached {n} / defended {d}";
   S.ko["audit.carryTitle"]="다음 정원으로 함께 가요"; S.en["audit.carryTitle"]="Carried to the next garden";
   S.ko["audit.carrySummary"]="보존 · 금화 {g} · 계열 강화 유지 / 새 정원 목숨 {l}"; S.en["audit.carrySummary"]="Kept \u00b7 gold {g} \u00b7 kind upgrades kept / next lives {l}";
+  S.ko['tactics.full']='정원이 가득 찼어요. 소환한 등불은 손패에 보관했어요. 합성하거나 판매해 자리를 만드세요.';
+  S.en['tactics.full']='Garden full: the summoned lantern is safe in your hand. Merge or sell to free a tile.';
   if (typeof module !== 'undefined' && module.exports) module.exports = I;
   else root.LGI = I;
 })(typeof window !== 'undefined' ? window : this);

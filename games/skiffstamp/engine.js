@@ -25,12 +25,28 @@ export function routeForV2(seed,index){
  reefs:base.reefs.map(([x,yy,rad])=>({x,y:y(yy+offset),r:rad})),
  stamp:{x:base.stamp[0],y:y(base.stamp[1]+(offset+dockOffset)/2)},radius:step<2?62:57};
 }
-function routeOf(run){return run.version===2?routeForV2(run.seed,run.stage):routeFor(run.seed,run.stage);}
+// Revision 3 is voyage-only: old daily charts and both earlier route revisions remain exact.
+export function routeForV3(seed,index){
+ const r=routeForV2(seed,index);
+ if(index<8)return r;
+ const variant=index%4;
+ // Later voyages change where to cross, rather than making the same tide faster.
+ const cross=[{start:255,dock:395,stamp:342,reefs:[[515,470,40],[605,220,33]],name:'Upper channel',ko:'위쪽 물길'},
+ {start:445,dock:290,stamp:337,reefs:[[480,215,42],[610,470,35]],name:'Lower channel',ko:'아래쪽 물길'},
+ {start:365,dock:365,stamp:345,reefs:[[460,200,44],[590,490,40]],name:'Between the islands',ko:'섬 사이 물길'},
+ {start:450,dock:255,stamp:318,reefs:[[470,475,42],[585,190,38]],name:'The angled crossing',ko:'비스듬한 횡단'}][variant];
+ const n=rng((seed>>>0)+Math.imul(index+1,3266489917)),shift=(n()-.5)*18;
+ return {...r,name:cross.name,nameKo:cross.ko,pattern:8+variant,
+ start:{x:190,y:cross.start+shift},dock:{x:770,y:cross.dock-shift},
+ flow:{x:variant===2?-8:5,y:variant===1?12:variant===2?0:-12},motion:variant===2?0:14,
+ stamp:{x:470,y:cross.stamp},reefs:cross.reefs.map(([x,y,rad])=>({x,y,r:rad})),radius:57};
+}
+function routeOf(run){return run.version===3?routeForV3(run.seed,run.stage):run.version===2?routeForV2(run.seed,run.stage):routeFor(run.seed,run.stage);}
 export function dockAt(route,time){return{x:route.dock.x+Math.sin(time*.8+route.phase)*route.motion*.28,y:route.dock.y+Math.sin(time*.65+route.phase)*route.motion};}
-export function createRun(seed=54821,mode='voyage',day='',version=2){return{version:version===1?1:2,seed:seed>>>0,mode:mode==='daily'?'daily':'voyage',day,stage:0,score:0,lives:3,perfects:0,stamps:0,shots:0,time:0,phase:'ready',boat:{x:190,y:420,vx:0,vy:0,age:0,bumps:0},collected:false,route:version===1?routeFor(seed,0):routeForV2(seed,0),last:null};}
+export function createRun(seed=54821,mode='voyage',day='',version=2){const v=version===1?1:version===3&&mode!=='daily'?3:2,route=v===1?routeFor(seed,0):v===3?routeForV3(seed,0):routeForV2(seed,0);return{version:v,seed:seed>>>0,mode:mode==='daily'?'daily':'voyage',day,stage:0,score:0,lives:3,perfects:0,stamps:0,shots:0,time:0,phase:'ready',boat:{...route.start,vx:0,vy:0,age:0,bumps:0},collected:false,route,last:null};}
 export function launch(run,pull){if(run.phase!=='ready'||!Number.isFinite(pull.x)||!Number.isFinite(pull.y))return false;const len=Math.hypot(pull.x,pull.y);if(len<10)return false;const s=Math.min(1,MAX_PULL/len);run.boat={...run.route.start,vx:-pull.x*s*5.4,vy:-pull.y*s*5.4,age:0,bumps:0};run.shots++;run.phase='sailing';run.last=null;return true;}
 function fail(run,reason){run.lives--;run.last={type:'miss',reason};run.phase=run.lives<=0?'over':'retry';return run.last;}
-export function bonusFor(run){return run.version===2?{clean:40,stamp:60}:{clean:60,stamp:40};}
+export function bonusFor(run){return run.version>=2?{clean:40,stamp:60}:{clean:60,stamp:40};}
 export function tick(run,dt=STEP){if(!['ready','sailing'].includes(run.phase))return null;if(!Number.isFinite(dt)||dt<=0||dt>.05)throw Error('bounded timestep required');run.time+=dt;if(run.phase==='ready')return null;const b=run.boat;b.age+=dt;const old={x:b.x,y:b.y};b.vx+=(run.route.flow.x-.67*b.vx)*dt;b.vy+=(run.route.flow.y-.67*b.vy)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
  if(b.x<50||b.x>950){b.x=Math.max(50,Math.min(950,b.x));b.vx*=-.6;b.bumps++;}if(b.y<100||b.y>570){b.y=Math.max(100,Math.min(570,b.y));b.vy*=-.6;b.bumps++;}
  if(!run.collected&&Math.hypot(b.x-run.route.stamp.x,b.y-run.route.stamp.y)<32){run.collected=true;}
@@ -40,4 +56,4 @@ export function tick(run,dt=STEP){if(!['ready','sailing'].includes(run.phase))re
 export function nextRoute(run){if(!['landed','retry'].includes(run.phase))return false;if(run.phase==='landed'&&run.mode==='daily'&&run.stage>=8){run.phase='complete';return true;}run.route=routeOf(run);run.boat={...run.route.start,vx:0,vy:0,age:0,bumps:0};run.phase='ready';run.collected=false;return true;}
 export function preview(run,pull,seconds=3.6){const copy=structuredClone(run);if(!launch(copy,pull))return{points:[],result:null};const points=[];for(let i=0;i<seconds/STEP&&copy.phase==='sailing';i++){const event=tick(copy);if(i%8===0)points.push({x:copy.boat.x,y:copy.boat.y});if(event)return{points,result:event};}return{points,result:copy.last};}
 export function snapshot(run){const copy=structuredClone(run);if(copy.phase==='sailing'){copy.phase='ready';copy.boat={...copy.route.start,vx:0,vy:0,age:0,bumps:0};copy.shots=Math.max(0,copy.shots-1);copy.collected=false;}return copy;}
-export function restore(value){if(!value||![1,2].includes(value.version)||!Number.isSafeInteger(value.seed)||value.seed<0||value.seed>4294967295||!['voyage','daily'].includes(value.mode)||!Number.isInteger(value.stage)||value.stage<0||value.stage>10000||value.mode==='daily'&&value.stage>=8||!Number.isInteger(value.lives)||value.lives<1||value.lives>3||!['ready','landed','retry'].includes(value.phase)||typeof value.day!=='string'||value.day.length>16)return null;for(const k of ['score','perfects','stamps','shots','time'])if(!Number.isFinite(value[k])||value[k]<0||value[k]>1e10)return null;const r=createRun(value.seed,value.mode,value.day,value.version);for(const k of ['stage','score','lives','perfects','stamps','shots','time'])r[k]=value[k];r.route=routeOf(r);r.boat={...r.route.start,vx:0,vy:0,age:0,bumps:0};return r;}
+export function restore(value){if(!value||![1,2,3].includes(value.version)||value.version===3&&value.mode==='daily'||!Number.isSafeInteger(value.seed)||value.seed<0||value.seed>4294967295||!['voyage','daily'].includes(value.mode)||!Number.isInteger(value.stage)||value.stage<0||value.stage>10000||value.mode==='daily'&&value.stage>=8||!Number.isInteger(value.lives)||value.lives<1||value.lives>3||!['ready','landed','retry'].includes(value.phase)||typeof value.day!=='string'||value.day.length>16)return null;for(const k of ['score','perfects','stamps','shots','time'])if(!Number.isFinite(value[k])||value[k]<0||value[k]>1e10)return null;const r=createRun(value.seed,value.mode,value.day,value.version);for(const k of ['stage','score','lives','perfects','stamps','shots','time'])r[k]=value[k];r.route=routeOf(r);r.boat={...r.route.start,vx:0,vy:0,age:0,bumps:0};return r;}

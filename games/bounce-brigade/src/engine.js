@@ -316,12 +316,12 @@
     m = /^([YZ])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2]) || mondayOf(+m[2]) !== +m[2]) return null; return { mode: 'weekly', dense: 1, big: 2, det: 1, tall: m[1] === 'Z' ? 1 : 0, rule: weekRule(+m[2]), seed: hashSeed('week' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
     // P<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>.<branches>.<relics>: the big-field journey
-    m = /^([PQRTIABOV])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    m = /^([PQRTIABOVE])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
     if (m) {
       // I1 is the varied opening only. Existing T journey/replay keys keep the old first board.
-      var parc = m[1] === 'V', pcourse = m[1] === 'O' || (parc && +m[2] <= 4), ptactical = m[1] === 'B' || pcourse || parc, pbalanced = m[1] === 'A' || ptactical, popening = m[1] === 'I' || (pbalanced && m[2] === '1');
-      if (m[1] === 'I' && m[2] !== '1' || pbalanced && (+m[2] < 1 || +m[2] > 10)) return null;
-      if ((pcourse && +m[2] > 4) || (parc && (+m[2] < 1 || +m[2] > 10))) return null;
+      var extended = m[1] === 'E', parc = m[1] === 'V' || extended, pcourse = m[1] === 'O' || (parc && +m[2] <= 4), ptactical = m[1] === 'B' || pcourse || parc, pbalanced = m[1] === 'A' || ptactical, popening = m[1] === 'I' || (pbalanced && m[2] === '1');
+      if (m[1] === 'I' && m[2] !== '1' || pbalanced && (+m[2] < 1 || +m[2] > (extended ? 20 : 10))) return null;
+      if ((pcourse && +m[2] > 4) || (parc && (+m[2] < 1 || +m[2] > (extended ? 20 : 10)))) return null;
       var pbig = m[1] === 'P' ? 1 : 2, pdet = m[1] === 'R' || m[1] === 'T' || popening || pbalanced ? 1 : 0, ptall = m[1] === 'T' || popening || pbalanced ? 1 : 0; m.splice(1, 1);
       var pi = stageInfo(+m[1]), pmask = parseInt(m[2], 36); if (!pi || String(+m[1]) !== m[1]) return null;
       if ((pmask & BASE_MASK) !== BASE_MASK || pmask >= (1 << UP_IDS.length)) return null;
@@ -344,7 +344,7 @@
           if (bt) pb[BALL_IDS[gi]] = arr;
         }
       }
-      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, tall: ptall, arc: parc ? 1 : 0, opening: popening ? 1 : 0, course: pcourse ? 1 : 0, balanced: pbalanced ? 1 : 0, tactical: ptactical ? 1 : 0, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
+      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, tall: ptall, arc: parc ? 1 : 0, extended: extended ? 1 : 0, opening: popening ? 1 : 0, course: pcourse ? 1 : 0, balanced: pbalanced ? 1 : 0, tactical: ptactical ? 1 : 0, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
         carry: { hearts: parseInt(m[7], 36), balls: parseInt(m[8], 36), counts: pc, br: pb, rel: pr } };
     }
     // H: the big-field free expedition, the same fields as G
@@ -499,6 +499,11 @@
     pool = (pool || BASE_POOL).slice(); if (pool.indexOf('pierce') < 0) pool.push('pierce');
     return 'V' + journeyKeyP(n, pool, lv, carry).slice(1);
   }
+  function extendedJourneyKey(n, pool, lv, carry) {
+    if (+n < 1 || +n > 20) return journeyKey(n, pool, lv, carry);
+    pool = (pool || BASE_POOL).slice(); if (pool.indexOf('pierce') < 0) pool.push('pierce');
+    return 'E' + journeyKeyP(n, pool, lv, carry).slice(1);
+  }
   function journeyKeyT(n, pool, lv, carry) { return 'T' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyR(n, pool, lv, carry) { return 'R' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyQ(n, pool, lv, carry) { return 'Q' + journeyKeyP(n, pool, lv, carry).slice(1); }
@@ -517,7 +522,7 @@
     if (!st || !st.chain || !st.over || st.cause !== 'clear') return '';
     var boss = stageInfo(st.stageNo).boss, h = Math.min(st.maxHearts, st.hearts + (boss ? TUNE.cHealBoss : TUNE.cHeal));
     // every journey, whatever key it started on, goes on to a big-field key
-    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.arc ? arcJourneyKey : st.course ? courseJourneyKey : st.tactical ? tacticalJourneyKey : st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel });
+    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.extended ? extendedJourneyKey : st.arc ? arcJourneyKey : st.course ? courseJourneyKey : st.tactical ? tacticalJourneyKey : st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel });
     if (st.stageNo >= STAGE_COUNT) return '';
     return chainKey(st.stageNo + 1, st.pool, st.shop, { hearts: h, balls: st.balls, ups: st.ups });
   }
@@ -591,6 +596,7 @@
     if (p.balanced) st.balanced = 1;
     if (p.tactical) st.tactical = 1;
     if (p.course) st.course = 1;
+    if (p.extended) st.extended = 1;
     if (p.arc) { st.arc = 1; if (st.stageNo >= 5) st.waves = 1; }
     startStage(st);
     return st;
@@ -786,6 +792,23 @@
     if (n >= 9) { addEnt(st, 'bomb', 14, 10, 1, 2, 2); }
     addEnt(st, 'ball', 14, 23, 0, 2, 2);
   }
+  // E11–E19: alternating authored formations, no effect on V/T recorded boards.
+  function secondArcField(st) {
+    var n = st.stageNo, hp = 16 + (n - 11) * 2, k = (n - 11) % 3;
+    if (k === 0) { // vertical stacks reward carrying a piercing ball through the column
+      [5,14,23].forEach(function(c) { [3,6,9,12].forEach(function(r) { addEnt(st, 'slime', c, r, hp, 2, 2); }); });
+      [8,20].forEach(function(c) { addEnt(st,'bomb',c,9,1,2,2); });
+    } else if (k === 1) { // scattered wings offer separate split-ball targets
+      [[2,3],[9,5],[20,3],[26,6],[4,12],[12,14],[21,11],[27,15]].forEach(function(q,i) {
+        addEnt(st,i%3===0?'beetle':'slime',q[0],q[1],Math.max(3,Math.floor(hp/4)),2,2);
+      });
+      addEnt(st,'bomb',13,8,1,2,2);
+    } else { // open sides and shielded centre encourage a deliberate bank
+      [5,11,17,23].forEach(function(c) { addEnt(st,'beetle',c,12,hp,3,2); addEnt(st,'slime',c,3,hp,2,2); });
+      [2,26].forEach(function(c) { var t=addEnt(st,'slime',c,7,hp,2,2);t.star=1; });
+    }
+    addEnt(st,'ball',14,23,0,2,2);
+  }
   function arcBoss(st) {
     // Gold side sigils are bumper switches, not destructible loot or mandatory damage gates.
     // A bank into either opens triple boss damage for the rest of that volley.
@@ -803,7 +826,10 @@
     st.bossDue = boss ? 1 : 0; st.helpers = 0;
     if (st.arc && st.stageNo >= 5) {
       st.spawnLeft = 0; st.bossDue = 0;
-      if (st.stageNo === 10) arcBoss(st); else arcField(st);
+      if (st.stageNo === 10 || st.extended && st.stageNo === 20) {
+        arcBoss(st);
+        if (st.stageNo === 20) { var bb = st.ents.filter(function(e){return e.t==='boss';})[0]; bb.hp=bb.max=600; }
+      } else if (st.extended && st.stageNo > 10) secondArcField(st); else arcField(st);
       st.waveBricks = st.ents.filter(function(e) { return FOES[e.t].kind === 'm'; }).length;
       st.phase = 'aim'; rebuild(st); return;
     }
@@ -1016,7 +1042,7 @@
   function hitBy(st, b, e) {
     var v = st.volley, amt = st.power;
     if (st.arc && e.bankFuse) {
-      if (b.sideBanks && !v.bankOpen) { v.bankOpen = 1; st.events.push({ k: 'bankopen', id: e.id }); }
+      if (b.sideBanks && (!st.extended || st.stageNo !== 20 || (e.col < 10 ? 0 : 1) === st.turn % 2) && !v.bankOpen) { v.bankOpen = 1; st.events.push({ k: 'bankopen', id: e.id }); }
       return false;
     }
     if (b.type === 'fire') amt += 1;
@@ -1384,7 +1410,7 @@
   var api = {
     RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
     BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
-    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
+    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, extendedJourneyKey: extendedJourneyKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,

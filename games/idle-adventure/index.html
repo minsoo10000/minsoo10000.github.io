@@ -630,6 +630,9 @@ a.gamebox-back[hidden] { display:none!important; }
 .drillSheet{max-width:640px}.drillTeams{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-block:9px}.drillTeams button{min-height:54px;padding:6px;text-align:left}.drillTeams button[aria-pressed=true]{outline:2px solid #ffcf87;background:#593929}.drillTeams span{display:block;font-size:11px;line-height:1.25;margin-top:3px}.drillStatus{font-size:13px;line-height:1.35;min-height:2.7em;color:#ffe4a7;margin:7px 0}.drillSheet button{min-height:44px}.drillSheet #drillScene{display:block;width:100%;aspect-ratio:12/7;max-height:min(33vh,250px);height:auto;border-radius:12px;background:#10201f;border:1px solid #cdab76}.drillSheet #drillPause{margin-block:0}
 
 .formationPlan h3{margin-top:0}.planRow{padding:12px 0;border-top:1px solid #ffffff26}.planRow b{overflow-wrap:anywhere}.planRow button{min-height:44px}
+
+/* Stable decision cards stay in the normal sheet scroller, never over the field. */
+.kitComparison{display:block;margin-top:6px;line-height:1.5;color:var(--text,#fff);white-space:normal;overflow-wrap:anywhere}.growthChoices>summary{cursor:pointer;min-height:44px;display:flex;align-items:center}.growthChoices .slot{min-height:64px}.growthChoices .small{display:block;line-height:1.5}
 </style>
 </head>
 <body>
@@ -1310,6 +1313,26 @@ a.gamebox-back[hidden] { display:none!important; }
 
   var STR = {
     ko: {
+      'bag.soldIncoming': '가방 가득 참 · 안전하게 바꿀 여분이 없어 {a} 판매 · 금화 +{g}',
+      'decision.capped': '저장 가능한 레벨 상한에 도달했어요',
+      'decision.grow': 'Lv {n}까지 성장',
+      'decision.gearRule': '무기는 활성 파티 전체의 장비 민감 전투력이 높아지도록 배치해요. 갑옷·장신구는 직군별 슬롯 점수로 앞줄부터 교체해요. 슬롯 점수는 승리 예측이 아니니, 직접 선택할 땐 능력치와 효과도 비교하세요.',
+      "decision.title": "다음 성장 선택",
+      "decision.note": "활성 동료의 다음 레벨 이정표와 현재 지갑 기준 비용이에요. 각 동료를 눌러 성장·장비·스킬을 비교하세요.",
+      "decision.cost": "필요 금화 {n}",
+      "decision.ready": "현재 금화로 가능",
+      "decision.missing": "금화 {n} 부족",
+      "decision.notBattle": "표시는 해당 레벨의 기본 능력치 변화이며 승리 예측이 아니에요. 조합·적·전열에 따라 유리한 선택이 달라져요.",
+      "decision.hp": "체력",
+      "decision.atk": "공격",
+      "decision.def": "방어",
+      "decision.spd": "공격 간격(초)",
+      "decision.crit": "치명타",
+      "decision.heal": "회복 계수",
+      "decision.skillDmg": "스킬 피해",
+      "decision.sameStats": "표시된 기본 능력치는 같아요. 장신구 효과도 확인하세요.",
+      "bag.protected": "가방 가득 참: {a} 보관 · 모든 동료에게 여분인 {b} 판매",
+
       'drill.title':'모닥불 훈련장',
       'drill.entry':'조합을 시험해 보기',
       'drill.note':'빌린 Lv 5 동료로 같은 전투를 연습해요. 실제 원정은 계속되고, 훈련 결과는 저장되거나 보상에 영향을 주지 않아요.',
@@ -1475,7 +1498,7 @@ a.gamebox-back[hidden] { display:none!important; }
       'bag.fromHero': '{name}의 무기', 'bag.fromBag': '가방에 있던 무기', 'bag.noLoss': '남은 무기는 팔지 않고 가방에 넣어요.',
       'bag.tradeoff': '원정대는 더 강해지지만 일부 동료는 약한 무기로 바꿰어요.', 'bag.confirmFit': '이대로 교체', 'bag.cancelFit': '취소',
       'bag.fitChanged': '장비가 바뀌었어요. 다시 확인해 주세요.',
-      'bag.note': '가방이 차면 새 장비는 자동으로 팔려요', 'bag.empty': '가방이 비었어요. 단계를 넘을 때 상자가 나와요',
+      'bag.note': '가방이 차면 유용한 새 장비가 같은 종류의 낮은 등급 여분을 대신할 수 있어요. 모든 동료에게 불필요한 희귀 이하만 판매하며, 영웅 이상·다른 장신구 효과는 보존해요. 안전한 자리가 없으면 새 장비가 판매돼요.', 'bag.empty': '가방이 비었어요. 단계를 넘을 때 상자가 나와요',
       'bag.better': '{name}에게 더 좋아요', 'bag.equip': '끼기', 'bag.sell': '팔기', 'bag.more': '그 밖에 {n}개 더',
       'map.autoOn': '자동 전진 켜짐', 'map.autoOff': '자동 전진 꺼짐',
       'map.daily': '오늘의 던전', 'map.dailyNote': '하루 한 번 특별 보상', 'map.dailyLen': '5단계',
@@ -1548,6 +1571,26 @@ a.gamebox-back[hidden] { display:none!important; }
       'dur.d': '{n}일', 'dur.h': '{n}시간', 'dur.m': '{n}분', 'dur.s': '{n}초'
     },
     en: {
+      'bag.soldIncoming': 'Bag full: no safe spare slot; {a} sold for +{g} gold',
+      'decision.capped': 'Save-compatible level limit reached',
+      'decision.grow': 'Grow to Lv {n}',
+      'decision.gearRule': 'Weapons maximize equipment-sensitive power across the active party. Armor and charms use role-specific slot scores, front first. Those scores are not a victory forecast; manual selection also shows actual stats and effects.',
+      "decision.title": "Choose your next growth step",
+      "decision.note": "Next level milestone for each active companion, priced against your current wallet. Open a companion to compare growth, gear and skills.",
+      "decision.cost": "Gold needed {n}",
+      "decision.ready": "Affordable now",
+      "decision.missing": "Need {n} more gold",
+      "decision.notBattle": "These are level-only stat changes, not a victory forecast. Enemies, formation and your build determine the useful tradeoff.",
+      "decision.hp": "HP",
+      "decision.atk": "Attack",
+      "decision.def": "Defense",
+      "decision.spd": "Attack interval (s)",
+      "decision.crit": "Critical",
+      "decision.heal": "Healing factor",
+      "decision.skillDmg": "Skill damage",
+      "decision.sameStats": "Listed base stats are unchanged. Also check the charm effect.",
+      "bag.protected": "Bag full: kept {a}; sold {b}, obsolete for every companion",
+
       'drill.title':'Campfire Drill',
       'drill.entry':'Try a practice formation',
       'drill.note':'Borrow Lv 5 companions for the same fight. Your expedition keeps going. Practice grants no rewards and is not saved.',
@@ -1715,7 +1758,7 @@ a.gamebox-back[hidden] { display:none!important; }
       'bag.fromHero': 'From {name}', 'bag.fromBag': 'From the bag', 'bag.noLoss': 'Unused weapons go back in the bag, never sold.',
       'bag.tradeoff': 'The party is stronger overall, but some companions will get a weaker weapon.', 'bag.confirmFit': 'Apply changes', 'bag.cancelFit': 'Cancel',
       'bag.fitChanged': 'Gear has changed. Please review the new preview.',
-      'bag.note': 'When the bag is full, new gear sells itself', 'bag.empty': 'Your bag is empty. Chests drop as you clear stages',
+      'bag.note': 'A useful full-bag drop may replace strictly weaker same-kind spare gear, only rare or lower and obsolete for every companion. Epic+ and other charm effects stay. Without a safe slot the new item is sold.', 'bag.empty': 'Your bag is empty. Chests drop as you clear stages',
       'bag.better': 'better for {name}', 'bag.equip': 'Wear', 'bag.sell': 'Sell', 'bag.more': '{n} more',
       'map.autoOn': 'Auto-advance: on', 'map.autoOff': 'Auto-advance: off',
       'map.daily': 'Daily dungeon', 'map.dailyNote': 'A special prize once a day', 'map.dailyLen': '5 stages',
@@ -2441,8 +2484,27 @@ a.gamebox-back[hidden] { display:none!important; }
   function gain(d, it) {
     if (it.r > d.rare) d.rare = it.r;
     d.found = (d.found | 0) + 1;
+    // Full bags may replace only obsolete, strictly dominated same-kind plain/rare gear.
+    // Never displace epic+ pieces or an alternative charm effect, and never equip for the player.
+    if (!(d.autoSell && it.r === 0) && d.inv.length >= invCap(d)) {
+      var ix = safeBagReplacement(d,it);
+      if(ix >= 0){var old=d.inv[ix],v0=salvageValue(old);d.inv[ix]=it;d.gold=sat(d.gold+v0.gold);d.embers=sat(d.embers+v0.embers);return {kept:'bag',salvaged:old,gold:v0.gold,embers:v0.embers};}
+    }
     if ((d.autoSell && it.r === 0) || d.inv.length >= invCap(d)) { var v = salvageValue(it); d.gold = sat(d.gold + v.gold); d.embers = sat(d.embers + v.embers); return v; }
     d.inv.push(it); return 'bag';
+  }
+  function safeBagReplacement(d,it) {
+    var ids=Object.keys(d.heroes).filter(function(id){return HERO[id]&&d.heroes[id];});
+    var useful=party(d).some(function(id){return itemScore(it,HERO[id].role)>itemScore(d.heroes[id].g[it.s],HERO[id].role);});
+    if(!useful)return -1;
+    var best=-1;
+    d.inv.forEach(function(old,i){
+      if(old.s!==it.s||old.r>=3||old.r>it.r||(it.s==='c'&&old.k!==it.k))return;
+      if(old.v>it.v||(old.v2||0)>(it.v2||0)||(old.v===it.v&&(old.v2||0)===(it.v2||0)))return;
+      // A currently useful reserve, even for a resting companion, is not silently sold.
+      if(ids.some(function(id){return itemScore(old,HERO[id].role)>itemScore(d.heroes[id].g[old.s],HERO[id].role);}))return;
+      if(best<0||itemScore(old,'tank')<itemScore(d.inv[best],'tank'))best=i;
+    });return best;
   }
   function equip(d, heroId, itemId) {
     var me = d.heroes[heroId], i = indexOfItem(d, itemId); if (!me || i < 0) return false;
@@ -3083,7 +3145,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if (e.k === 'join') joined.push(e.id);
       if (e.k === 'starUp') e.ups.forEach(function (u) { ups.push(u); });
       if (e.k === 'copies') e.got.forEach(function (x) { copyGot[x.id] = (copyGot[x.id] || 0) + x.n; });
-      if (e.k === 'clear') e.loot.forEach(function (x) { if (x.kept === 'bag') items.push(x.it); else { sold.gold = sat(sold.gold + x.kept.gold); sold.embers += x.kept.embers; sold.n++; } });
+      if (e.k === 'clear') e.loot.forEach(function (x) { if (x.kept === 'bag' || x.kept.kept === 'bag') { items.push(x.it); if(x.kept.salvaged){sold.gold=sat(sold.gold+x.kept.gold);sold.embers+=x.kept.embers;sold.n++;} } else { sold.gold = sat(sold.gold + x.kept.gold); sold.embers += x.kept.embers; sold.n++; } });
     });
     var span = t - (mark ? mark.t : 0);
     if (tail > 0 && span > 0) {
@@ -3093,7 +3155,7 @@ a.gamebox-back[hidden] { display:none!important; }
       for (var ri = 0; ri < d.rk.length; ri++) d.rk[ri] = sat(d.rk[ri] + Math.max(0, Math.round((d.rk[ri] - (mark.rk[ri] || 0)) * k)));
       var rnd = rng(hash('away', last, now)), nChest = Math.max(0, clears) * CHEST, n = Math.max(1, d.cur - 1);
       var real = Math.min(CHEST_ITEMS, Math.round(nChest));
-      for (var c = 0; c < real; c++) { var it = makeItem(d, rnd, n, 0), kept = gain(d, it); if (kept === 'bag') items.push(it); else { sold.gold = sat(sold.gold + kept.gold); sold.embers += kept.embers; sold.n++; } }
+      for (var c = 0; c < real; c++) { var it = makeItem(d, rnd, n, 0), kept = gain(d, it); if (kept === 'bag' || kept.kept === 'bag') { items.push(it); if(kept.salvaged){sold.gold=sat(sold.gold+kept.gold);sold.embers+=kept.embers;sold.n++;} } else { sold.gold = sat(sold.gold + kept.gold); sold.embers += kept.embers; sold.n++; } }
       if (nChest > real) {   // many chests: the rest are sold as plain gear on the way home
         var extra = sat((nChest - real) * salvageValue({ l: n, r: 0 }).gold);
         d.gold = sat(d.gold + extra); sold.gold = sat(sold.gold + extra); sold.n = sat(sold.n + Math.round(nChest - real));
@@ -3119,7 +3181,7 @@ a.gamebox-back[hidden] { display:none!important; }
     HS: HS, AS: AS, GS: GS, IP: IP, growth: growth, milestone: milestone, nextMilestone: nextMilestone, lookAt: lookAt,
     party: party, seats: seats, synergies: synergies, tactics: tactics, heroStats: heroStats, power: power, needPower: needPower, globalMul: globalMul, achCount: achCount,
     createBattle: createBattle, tick: tick, runBattle: runBattle,
-    makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
+    gainItem: gain, safeBagReplacement: safeBagReplacement, makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
     gain: gain, equip: equip, unequip: unequip, weaponFit: weaponFit, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
     sigRank: sigRank, nextRankStar: nextRankStar, sigInfo: sigInfo,
     starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP, GOLDEN: GOLDEN, GOLDEN_X: GOLDEN_X, makeFoe: makeFoe,
@@ -4533,6 +4595,25 @@ function preview(d,n,at){n=Math.floor(+n);if(!isFinite(n)||n<1||n>E.maxFloor(d)|
 var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.IAPlan=api;
 })(this);
 
+/* ---- decisions.js ---- */
+/* Read-only kit and near-term growth decisions. Does not predict a battle or reward. */
+(function(root){
+'use strict';
+var E=typeof module!=='undefined'&&module.exports?require('./engine'):root.IA;
+function view(d,id,item){var copy=Object.assign({},d),hs=Object.assign({},d.heroes),h=d.heroes[id];
+ if(!h||!E.HERO[id]||!item||['w','a','c'].indexOf(item.s)<0)return null;
+ copy.heroes=hs;hs[id]=Object.assign({},h,{g:Object.assign({},h.g)});hs[id].g[item.s]=item;
+ var party=E.party(d),ids=party.indexOf(id)>=0?party:[id],before=E.heroStats(d,id,ids),after=E.heroStats(copy,id,ids);
+ return {id:id,active:party.indexOf(id)>=0,before:before,after:after,powerBefore:E.power(d,ids),powerAfter:E.power(copy,ids),item:item,current:h.g[item.s]};
+}
+function nextLevels(d){return E.party(d).map(function(id){var h=d.heroes[id],n=Math.min(1e9,E.nextMilestone(h.lv)),copy=Object.assign({},d),total=0; copy.heroes=Object.assign({},d.heroes);copy.heroes[id]=Object.assign({},h);
+ for(var i=h.lv;i<n;i++)total+=E.levelCostAt(d,id,i);
+ copy.heroes[id].lv=n;var ids=E.party(d),before=E.heroStats(d,id,ids),after=E.heroStats(copy,id,ids);
+ return {id:id,level:h.lv,target:n,cost:total,capped:n<=h.lv,affordable:n>h.lv&&total<=d.gold,missing:Math.max(0,total-d.gold),before:before,after:after};
+});}
+var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.IADecisions=api;
+})(this);
+
 /* ---- ui.js ---- */
 /* 모닥불 원정대 (Campfire Company) — screens and taps. The rules live in engine.js, the words in i18n.js.
  * The main screen is kept small: the battle scene, one big button, and a row of round icons that open sheets. */
@@ -4577,7 +4658,7 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
   var drillRun=null, drillPaused=false;
   var planPreview=null;
   var recentGrowth = null, lastChallengePower = null, joiningId = null;
-  var bagSlot = 'all', bagOrder = 'effect', bagCompanion = null, bagPage = 0;
+  var bagSlot = 'all', bagOrder = 'effect', bagCompanion = null, bagPage = 0, gearLootNotes = [];
   var ember = { next: 90, on: false, left: 0 };
   var locks = LS && root.navigator && root.navigator.locks;
   var managedSave = !!(locks && typeof locks.request === 'function');
@@ -5027,7 +5108,7 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
         return '<div class="card hero" role="button" tabindex="0" data-act="hero" data-id="' + id + '">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div><div class="small">' + sigLine(id) + '</div></div></div>';
       }).join('') + '</div>';
     } else s += '<p class="small">' + esc(nextMeetLine()) + '</p>';
-    return s;
+    return s + growthChoices();
   }
   function planTarget(){
     return G.b.mode==='farm' ? (G.stuck||G.retryN||Math.min(IA.maxFloor(d),Math.max(1,d.cur))) : 0;
@@ -5047,6 +5128,12 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
     return n ? t('party.next', { how: L.meetText(n) }) : t('party.all');
   }
 
+  function kitCompare(id,it){var v=root.IADecisions.gear(d,id,it);if(!v)return '';var fields=['hp','atk','def','spd','crit','heal','skillDmg'],lines=[];
+    fields.forEach(function(k){var a=v.before[k],b=v.after[k];if(a===b)return;var pct=k==='crit'||k==='heal'||k==='skillDmg',format=function(x){return pct?Math.round(x*1000)/10+'%':k==='spd'?x.toFixed(2):fmt(x);};
+      lines.push(t('decision.'+k)+': '+format(a)+' → '+format(b));});
+    return '<span class="kitComparison">'+esc(lines.join(' · ')||t('decision.sameStats'))+'</span>';
+  }
+  function growthChoices(){var rows=root.IADecisions.nextLevels(d);return '<details class="card growthChoices" data-growth-choices><summary>'+esc(t('decision.title'))+'</summary><p class="small">'+esc(t('decision.note'))+'</p>'+rows.map(function(r){return '<button class="slot" data-act="hero" data-id="'+r.id+'"><span><b>'+esc(nm(H(r.id)))+' · Lv '+r.level+' → '+r.target+'</b><span class="small">'+esc(t('decision.cost',{n:fmt(r.cost)}))+' · '+esc(r.capped?t('decision.capped'):r.affordable?t('decision.ready'):t('decision.missing',{n:fmt(r.missing)}))+'</span><span class="small">'+esc(t('stat.hp'))+' '+fmt(r.before.hp)+' → '+fmt(r.after.hp)+' · '+esc(t('stat.atk'))+' '+fmt(r.before.atk)+' → '+fmt(r.after.atk)+'</span></span></button><button class="ghost wide" data-act="milestone" data-id="'+r.id+'" data-target="'+r.target+'" data-cost="'+r.cost+'"'+(r.affordable?'':' disabled')+'>'+esc(t('decision.grow',{n:r.target}))+'</button>';}).join('')+'<p class="small">'+esc(t('decision.notBattle'))+'</p></details>';}
   function bagOption(value, label, selected) {
     return '<option value="' + esc(value) + '"' + (value === selected ? ' selected' : '') + '>' + esc(label) + '</option>';
   }
@@ -5067,7 +5154,9 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
     var s = '<h3>' + esc(t('bag.title', { n: d.inv.length, m: IA.invCap(d) })) + '</h3>';
     if (gearOffer) return s + gearFitHTML(gearOffer, true);
     if (gearReceipt) s += gearFitHTML(gearReceipt, false);
+    if(gearLootNotes.length)s+='<div class="card small" role="status" data-loot-receipts>'+gearLootNotes.map(esc).join('<br>')+'</div>';
     s += '<div class="row"><button class="ghost" data-act="autoEquip">' + esc(t('bag.auto')) + '</button><button class="ghost" data-act="sellSpare">' + esc(t('bag.sellSpare')) + '</button></div>';
+    s += '<p class="small" data-gear-rule>'+esc(t('decision.gearRule'))+'</p>';
     s += '<p class="small bagRarityHelp" data-bag-rarity-help>' + esc(t('bag.rarityHelp', { max: nm(D.RARITY[D.RARITY.length - 1]) })) + '</p>';
     var ids = IA.party(d), selected = ids.indexOf(bagCompanion) >= 0 ? bagCompanion : ids[0], role = selected ? H(selected).role : 'tank';
     s += bagControls(ids, selected);
@@ -5130,6 +5219,7 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
       var y = b.rows[i]; return x.hero === y.hero && x.from === y.from && x.to === y.to && x.owner === y.owner && x.down === y.down;
     });
   }
+  function canRegroup(){return G.b.mode==='farm'&&G.b.n>1&&G.b.phase==='fight'&&G.b.time>=30;}
   function regroupHTML(floor, away) {
     if (!floor || floor !== G.b.n || G.b.mode !== 'farm') return '';
     return '<div class="card"><p class="small">' + esc(t(away ? 'regroup.away' : 'regroup.live', { s: IA.stageCode(floor) })) +
@@ -5138,7 +5228,7 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
   }
   function mapHTML() {
     var s = '', key = today(), plan = IA.dailyPlan(key, d), rec = d.daily[key];
-    if (IA.slowFight(G.b)) s += regroupHTML(G.b.n, false);
+    if (canRegroup()) s += regroupHTML(G.b.n, false);
     s += '<div class="row"><button class="ghost autoGlow' + (d.auto ? ' on' : '') + '" data-act="auto">' + esc(t(d.auto ? 'map.autoOn' : 'map.autoOff')) + '</button></div>';
     s += '<h3>' + esc(t('map.daily')) + '<span class="small">' + esc(t('map.dailyNote')) + '</span></h3><div class="card"><div class="reg"><div><b>' + esc(nm(D.REGIONS[plan.ri])) + ' · ' + esc(nm(plan.rule)) + '</b><div class="small">' + esc(L.desc(plan.rule)) + ' · ' + esc(t('map.dailyLen')) + '</div>' +
       '<div class="small">' + esc(rec && rec.done ? t('map.dailyDone') : t('map.dailyPrize') + (rec ? ' · ' + t('map.dailyReached', { n: rec.best }) : '')) + '</div></div>' +
@@ -5836,6 +5926,13 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
     }
     if (a === 'wait') { toast(t('toast.wait'), 2600); return; }
     if (a === 'retry') { var target=+(el&&el.getAttribute('data-target')) || G.retryN || G.stuck; if (target && (target===G.retryN||target===G.stuck) && G.b.mode==='farm' && G.b.n!==target) { IA.setFloor(G,target); IAR.reset(); afterChange(actionState); } return; }
+    if(a==='milestone'){
+      var goal=root.IADecisions.nextLevels(d).filter(function(r){return r.id===id;})[0];
+      if(!goal||goal.target!==+attr('target')||goal.cost!==+attr('cost')){toast(t('bag.fitChanged'));if(sheet)renderSheet();return;}
+      if(!goal.affordable){toast(t('toast.noGold'));return;}
+      var beforeMilestone=IA.power(d),levels=0;while(d.heroes[id].lv<goal.target&&levels<5&&IA.levelUp(d,id))levels++;
+      if(levels){liveRefresh();if(afterChange(actionState)){IAA.soft();recordGrowth('grow',beforeMilestone,IA.power(d));}}return;
+    }
     if (a === 'lv' || a === 'lv10') {
       var lvBefore = IA.power(d), n = 0, times = a === 'lv10' ? 10 : 1; while (n < times && IA.levelUp(d, id)) n++;
       if (!n) { toast(t('toast.noGold')); return; }
@@ -5881,7 +5978,7 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
     if (a === 'slot') {
       var sl = attr('slot'), role = H(id).role, cur = d.heroes[id].g[sl];
       var cand = d.inv.filter(function (it) { return it.s === sl; }).sort(function (x, y) { return IA.itemScore(y, role) - IA.itemScore(x, role); }).slice(0, 60);
-      var opts = cand.map(function (it) { var up = IA.itemScore(it, role) > IA.itemScore(cur, role); return { label: '<span style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</span>' + (up ? ' <span class="up">▲</span>' : ''), sub: esc(L.itemLine(it)) }; });
+      var opts = cand.map(function (it) { var up = IA.itemScore(it, role) > IA.itemScore(cur, role); return { label: '<span style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</span>' + (up ? ' <span class="up">▲</span>' : ''), sub: esc(L.itemLine(it)) + kitCompare(id,it) }; });
       if (cur) opts.push({ label: esc(t('pick.unequip')), sub: esc(t('pick.unequipNote')) });
       if (!opts.length) { toast(t('toast.noSlot', { slot: nm(D.SLOTS[sl]) })); return; }
       rememberRoute('pick',el);
@@ -5900,7 +5997,7 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
       rememberRoute('pick',el);
       showPick(L.itemName(it), esc(L.itemLine(it)), who.map(function (x) {
         var cur2 = d.heroes[x].g[it.s], up = IA.itemScore(it, H(x).role) > IA.itemScore(cur2, H(x).role);
-        return { label: esc(nm(H(x))) + (inParty(x) ? '' : ' (' + esc(t('pick.resting')) + ')') + (up ? ' <span class="up">▲ ' + esc(t('pick.better')) + '</span>' : ''), sub: esc(t('pick.now')) + ' ' + (cur2 ? esc(L.itemName(cur2)) + ' · ' + esc(L.itemLine(cur2)) : esc(t('pick.none'))) };
+        return { label: esc(nm(H(x))) + (inParty(x) ? '' : ' (' + esc(t('pick.resting')) + ')') + (up ? ' <span class="up">▲ ' + esc(t('pick.better')) + '</span>' : ''), sub: esc(t('pick.now')) + ' ' + (cur2 ? esc(L.itemName(cur2)) + ' · ' + esc(L.itemLine(cur2)) : esc(t('pick.none'))) + kitCompare(x,it) };
       }), function (k) {
         var wearState = d, wearBefore = IA.power(d);
         if (!IA.equip(d, who[k], itemId)) return;
@@ -5956,7 +6053,7 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
     if (a === 'regroup') {
       var from = +attr('n'), b = G.b;
       var offered = open === 'ovAway' && awayS && awayS.regroupFloor === from;
-      var live = open === 'ovSheet' && sheet === 'map' && IA.slowFight(b);
+      var live = open === 'ovSheet' && sheet === 'map' && canRegroup();
       // The simulation continues under both panels. A stale choice must not skip a different fight.
       if ((!offered && !live) || b.mode !== 'farm' || b.n !== from || from <= 1 || d.att !== +attr('att') || b.phase === 'chest' || b.phase === 'wipe') {
         if (el) el.disabled = true;
@@ -6020,6 +6117,7 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
   }
 
   // ---------------------------------------------------------------- events from the game
+  function lootReceipt(it,kept){if(!kept||typeof kept==='string')return;var msg=kept.salvaged?t('bag.protected',{a:L.itemName(it),b:L.itemName(kept.salvaged)}):it.r>=2?t('bag.soldIncoming',{a:L.itemName(it),g:fmt(kept.gold)}):null;if(msg){gearLootNotes.unshift(msg);gearLootNotes.length=Math.min(3,gearLootNotes.length);toast(msg,5000);}}
   function drain() {
     var ev = G.ev; if (!ev.length) return; G.ev = []; G.log.length = 0; drainingEvents=true;
     if (open !== 'ovTitle' && open !== 'ovDrill') IAR.onEvents(G, ev);
@@ -6045,12 +6143,13 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
           // a first boss win is a natural pause: an ad break may show here (never mid-fight, rarely, and only when ads are on)
           if (ADS && !open) { ADS.setPlaying(false); ADS.breakAt('next', 'boss'); ADS.setPlaying(true); }
         }
-        e.loot.forEach(function (x) { if (x.it.r >= 2 && x.kept === 'bag') toast(t('toast.found', { name: L.itemName(x.it) }), 3000); });
+        e.loot.forEach(function(x){lootReceipt(x.it,x.kept);});
+        e.loot.forEach(function (x) { if (x.it.r >= 2 && (x.kept === 'bag'||x.kept.kept==='bag')) toast(t('toast.found', { name: L.itemName(x.it) }), 3000); });
       } else if (e.k === 'join') { queueJoin(e.id); dirty = true; }
       else if (e.k === 'starUp') { starNews(e.ups); dirty = true; IAA.chest(); }
       else if (e.k === 'retreat') { lastChallengePower=IA.power(d); toast(t('toast.retreat', { s: IA.stageCode(e.n) }), 3200); dirty = true; }
       else if (e.k === 'ach') { var a = null; D.ACH.forEach(function (x) { if (x.id === e.id) a = x; }); if (a) toast(t('toast.record', { name: nm(a), e: a.e }), 3000); dirty = true; }
-      else if (e.k === 'dailyDone') { toast(e.first ? t('toast.dailyFirst', { name: L.itemName(e.reward.item) }) : t('toast.dailyAgain'), 3600); dirty = true; IAR.reset(); }
+      else if (e.k === 'dailyDone') { if(e.reward&&e.reward.item)lootReceipt(e.reward.item,e.reward.kept); toast(e.first ? t('toast.dailyFirst', { name: L.itemName(e.reward.item) }) : t('toast.dailyAgain'), 3600); dirty = true; IAR.reset(); }
       else if (e.k === 'dailyEnd') { toast(t('toast.dailyEnd', { n: e.reached + 1 }), 3200); dirty = true; IAR.reset(); }
       else if (e.k === 'trained') { dirty = true; }
       else if (e.k === 'bond') { if (e.story) toast(t('toast.bondStory', { name: nm(H(e.id)), n: fmt(e.lv) }), 3200); else if (e.lv % 5 === 0) toast(t('toast.bond', { name: nm(H(e.id)), n: fmt(e.lv) }), 2400); dirty = true; }
@@ -6149,7 +6248,7 @@ var api={preview:preview,signature:signature};if(typeof module!=='undefined'&&mo
     else if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
     else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);
     if(active){emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
-    uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheetDirty && sheet !== 'bag') renderSheet(); } }
+    uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheet === 'map' && !!$('sheetBody').querySelector('[data-act=regroup]') !== canRegroup()) sheetDirty = true; if (sheetDirty && sheet !== 'bag') renderSheet(); } }
     dotAcc += dt; if (dotAcc > 2) { dotAcc = 0; dots(); }
     if (root.requestAnimationFrame) root.requestAnimationFrame(loop);
   }

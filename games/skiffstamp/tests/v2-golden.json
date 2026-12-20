@@ -1,0 +1,92 @@
+[
+  {
+    "seed": 54,
+    "stage": 0,
+    "hash": "bdf53fe76d7cb55c60c2fe7c5889e702831a504551d1e1fe1c10af32fada8261"
+  },
+  {
+    "seed": 54,
+    "stage": 1,
+    "hash": "2ea205346a0ae73203d7fd2a30ef7a1ac76b8c192f5f64afa219f6c0975fa866"
+  },
+  {
+    "seed": 54,
+    "stage": 7,
+    "hash": "b8ead80122ca4e70bfc7b8b9f6d2088320959b1e0af539b367f7237b9b147a17"
+  },
+  {
+    "seed": 54,
+    "stage": 8,
+    "hash": "9f5ff412634017c0792e10ee9cc52c33de6fa87a830b63c182895d239f234660"
+  },
+  {
+    "seed": 54,
+    "stage": 15,
+    "hash": "eaf0affe551a6ec1b7d70d2622074d179bf225136ab80f79a45b9db1d4a63b4d"
+  },
+  {
+    "seed": 54,
+    "stage": 23,
+    "hash": "60dc4b4bc6d1c8339c13a2d67178ad28e51b09e92585dcc83374d6cc01e70470"
+  },
+  {
+    "seed": 7281,
+    "stage": 0,
+    "hash": "0e0bb812e928d27df797229252cd313e5fcf6332136af56091df0b89a2de4db8"
+  },
+  {
+    "seed": 7281,
+    "stage": 1,
+    "hash": "1469111a34ab52017b19989fa93f284eaa191223fd86631ed5f40ab46acc554e"
+  },
+  {
+    "seed": 7281,
+    "stage": 7,
+    "hash": "36835ea831423877f68188ad8a1f9f61f7b0f89abd1221f6644f9528477d339b"
+  },
+  {
+    "seed": 7281,
+    "stage": 8,
+    "hash": "926e074747c94d4889432e2164714da88c04fd72c84599a6aec214d654f971df"
+  },
+  {
+    "seed": 7281,
+    "stage": 15,
+    "hash": "e7382fa10566cf1a4fc73b331650cfbe807503ab1a5d5378930b4e4917f8ee77"
+  },
+  {
+    "seed": 7281,
+    "stage": 23,
+    "hash": "15b7baff7fccb0998cf0969af6be847838b813afeaf9f60732f9b1f23b3812e7"
+  },
+  {
+    "seed": 91288,
+    "stage": 0,
+    "hash": "78dbf49682276ff7afe9b9fca39c8dc783121103c2f0b3273a076a13c07d644c"
+  },
+  {
+    "seed": 91288,
+    "stage": 1,
+    "hash": "140d24505736758f2397c21007218e6970f89361b3a68195279377216775a4d5"
+  },
+  {
+    "seed": 91288,
+    "stage": 7,
+    "hash": "6c864703ec48d836e5bd645ac2ff14b20391ddccb8165e3d36016248ed10e4bd"
+  },
+  {
+    "seed": 91288,
+    "stage": 8,
+    "hash": "78f7ccb2e67cd5988803f576561e7d2ca3cb2f853b887b6afdfb7e0195d01214"
+  },
+  {
+    "seed": 91288,
+    "stage": 15,
+    "hash": "5bcd3a6c1f68644f2dd27521986952769f7b0abdc7104ad47e92d76d243b4214"
+  },
+  {
+    "seed": 91288,
+    "stage": 23,
+    "hash": "cfa12a21d573a7953bd1a54df3b677a1b76865877088a6158841beaeb2f74b6c"
+  }
+]

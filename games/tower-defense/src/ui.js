@@ -32,7 +32,7 @@
   try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
   var RULES = 9;                 // challenge behavior remains the same (LG8 share codes)
-  var ADVENTURE_RULES = 11, LEGACY_ADVENTURE_RULES = 9;
+  var ADVENTURE_RULES = 12, LEGACY_ADVENTURE_RULES = 9;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -1210,6 +1210,7 @@
       placeTip();
     } else {
       G.hand = hi; // A full garden never destroys the summon: keep it in the existing hand.
+      toast(t('tactics.full'));
       if (G.tut === 0) { G.tut = 1; showTip(); }
       else if (G.tm === 1) { G.tm = 2; showTip(); }
     }

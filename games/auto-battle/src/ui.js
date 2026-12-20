@@ -257,7 +257,7 @@
   function journeyRun() {
     if (!d.journey) EKS.startJourney(d, ui.hero, (thisWeek() || {}).id);
     var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
-    startRun((j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
+    startRun((j.cadence === 1 ? EK.cadenceKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null;
@@ -555,6 +555,10 @@
       else if (!situation.attack) goal = t('stagger.plan', timing);
       else if (situation.attack === 'slam' && situation.ready) goal = t(situation.staggerWindow ? 'stagger.now' : 'stagger.hold', timing);
     }
+    if (st.cadence && st.phase === 'fight' && !st.over) {
+      var sentinels = st.enemies.filter(function(e){return e.hp>0&&e.pressure;}).sort(function(a,b){return (a.slamT||999)-(b.slamT||999);});
+      if (sentinels.length) {var si=sentinels[0];goal=t('pressure.'+(si.pressure==='heavy'?'heavy':'pair'));if(si.slamT>0)goal+=' · '+t('pressure.timer',{s:(si.slamT/seconds).toFixed(1),c:cd});if(sentinels.some(function(e){return e.exposed>0;}))goal=t('pressure.exposed');}
+    }
     setT($('nextGoal'), 'goal', goal);
     $('nextGoal').classList.toggle('dangerCue', !!(situation.attack && situation.impact <= 0.5));
     $('btnFlare').classList.toggle('leapTarget', !!(situation.attack === 'leap'));
@@ -764,6 +768,13 @@
   GA.onPause(function () { if (st && !st.over && $('play').classList.contains('on')) pauseGame(); EKA.pause(); });
 
   // ---------------------------------------------------------------- picking
+  function combatPreview(id) {
+    var p=EK.choiceCombat(st,id);if(!p)return '';
+    var keys=['armor','regen','burst','hp','taken','dmg','cdr','crit','area'];
+    var rows=keys.filter(function(k){return Math.abs(p.before[k]-p.after[k])>0.00001;}).slice(0,2);
+    var fmt=function(n){return String(Math.round(n*100)/100);};
+    return rows.length?'<p class="choiceCombat">'+esc(t('pressure.preview'))+' '+rows.map(function(k){return esc(t('pressure.stat.'+k))+' '+(k==='crit'?fmt(p.before[k]*100)+'%':fmt(p.before[k]))+' → '+(k==='crit'?fmt(p.after[k]*100)+'%':fmt(p.after[k]));}).join(' · ')+'</p>':'';
+  }
   function showOffer() {
     offerOpen = true;
     var o = st.offer, chest = o.kind === 'chest';
@@ -780,12 +791,13 @@
     $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('flare.dir.' + (Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : t('offer.noHurt');
     $('offerSub').textContent = sub + (root.matchMedia && root.matchMedia('(pointer:fine)').matches ? ' · ' + t('offer.keys', { n: o.ch.length }) : '');
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
-      if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p></div></button>';
+      var exactPreview=combatPreview(id);
+      if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p>'+exactPreview+'</div></button>';
       if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
       var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.EVO_LV && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
       var locked = st.lock === id, plan = EKS.choicePlan(st, id), combo = plan.combos[0];
-      var intent = '<p class="choiceRole">' + esc(t('role.' + id)) + '</p><p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
+      var intent = exactPreview+'<p class="choiceRole">' + esc(t('role.' + id)) + '</p><p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
       if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
       return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
@@ -908,11 +920,16 @@
       else if (out.journeyEnd) news.push(t('res.journeyEnd', { a: (out.journeyReached ? t('res.journeyTo', { a: EKL.stageShort(out.journeyReached) }) : t('res.journeyNone')) + (d.journeyBest > out.journeyReached ? t('res.journeyFar', { a: EKL.stageShort(d.journeyBest) }) : '') }));
       else if (out.journeyNext) news.push(t('res.journeyNext', { a: num(sum.lv), b: stName(out.journeyNext), c: Math.round(100 * EK.TUNE.rest) }));
     }
+    if (st.cadence) news.push(t('pressure.build', {a:Math.round(st.m.armor*10)/10,r:Math.round(st.m.regen*10)/10,c:(st.m.flareCd/EK.TPS).toFixed(1)}));
     var near = '';
     if (!sum.won && !sum.quit) {
       var boss = st.enemies.filter(function (e) { return e.boss && e.hp > 0; })[0];
       if (boss) { var left = Math.max(1, Math.round(100 * boss.hp / boss.max)); near = t(left <= 10 ? 'res.nearBoss' : left <= 35 ? 'res.bossProgress' : 'res.bossPlan', { a: left }); }
       else if (sum.wave >= 1 && sum.waves - sum.wave <= 2) near = t('res.nearWave', { a: sum.waves - sum.wave });
+      if (st.pressure) {
+        var pk = ['heavy','pair','other'].reduce(function(a,b){return st.pressure[b]>st.pressure[a]?b:a;},'heavy');
+        near = t('pressure.loss.'+pk, {n:Math.round(st.pressure[pk]),b:st.pressure.blocked}) + (near ? ' '+near : '');
+      }
       var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');

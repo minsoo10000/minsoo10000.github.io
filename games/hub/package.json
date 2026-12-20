@@ -3,7 +3,7 @@
   "private": true,
   "description": "작은 게임 상자 / Little Game Box — the game picker page (games/index.html). No packages needed for npm test.",
   "scripts": {
-    "test": "node i18n.test.js && node box.test.js",
+    "test": "node i18n.test.js && node box.test.js && node status.test.js",
     "test:ui": "node ui.test.js",
     "test:slots": "node backup-slots.browser.cjs"
   },

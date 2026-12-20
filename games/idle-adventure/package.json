@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node tools/build.js",
     "check": "node tools/build.js --check",
-    "test": "node tools/build.js --check && node tests/logic.test.js && node tests/stalemate.test.js && node tests/endgame.test.js && node tests/equipment-fit.test.js && node tests/training-preview.test.js && node tests/skill-choice.test.js && node tests/tactics.test.js && node tests/pad.test.js && node tests/home-balance.test.js && node tests/i18n.test.js && node tests/ads.test.js && node tests/extreme.test.js && node tests/render.test.js && node tests/strike-motion.test.js && node tests/panels.test.js && node tests/expedition-lead.test.js && node tests/drill.test.js && node tests/formation-plan.test.js && node tests/smoke-ui.js",
+    "test": "node tools/build.js --check && node tests/logic.test.js && node tests/stalemate.test.js && node tests/endgame.test.js && node tests/equipment-fit.test.js && node tests/growth-decisions.test.js && node tests/decision-parity.test.js && node tests/training-preview.test.js && node tests/skill-choice.test.js && node tests/tactics.test.js && node tests/pad.test.js && node tests/home-balance.test.js && node tests/i18n.test.js && node tests/ads.test.js && node tests/extreme.test.js && node tests/render.test.js && node tests/strike-motion.test.js && node tests/panels.test.js && node tests/expedition-lead.test.js && node tests/drill.test.js && node tests/formation-plan.test.js && node tests/smoke-ui.js",
     "sim": "node tools/bot.js --hours 30",
     "sim:idle": "node tools/bot.js --idle",
     "sim:home": "node tools/bot.js --hours 30 --home",

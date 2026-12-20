@@ -25,18 +25,60 @@
     });
   }
 
-  function gameboxCheckpoint() { if (!st || st.over) return true; persist(); return !!store && store.getItem(S.KEY) === JSON.stringify(d); }
+  function gameboxCheckpoint() { if (!st || st.over) return true;return persist(); }
   var B = window.BB, S = window.BBS, A = window.BBA, ART = window.BBArt, FINISH = window.BBFinish, L = window.BBL, T = L.T, ADS = window.GameAds;
   function $(id) { return document.getElementById(id); }
-  var store = null; try { store = window.localStorage; } catch (e) { store = null; }
-  function load() { try { return S.migrate(store ? store.getItem(S.KEY) : null); } catch (e) { return S.defaults(); } }
+  var store = null, knownRaw, storageState = ''; try { store = window.localStorage; } catch (e) { store = null; }
+  function snapshot() {
+    try {
+      if(!store)return {ok:false,error:'unavailable'};
+      var raw=store.getItem(S.KEY),obj=raw===null?null:JSON.parse(raw);
+      if(raw!==null&&(!obj||typeof obj!=='object'||Array.isArray(obj)||obj.run!=null&&(typeof obj.run!=='object'||typeof obj.run.key!=='string'||typeof obj.run.log!=='string')))return {ok:false,error:'damaged'};
+      return {ok:true,raw:raw,obj:obj};
+    } catch(e) { return {ok:false,error:e instanceof SyntaxError?'damaged':'unavailable'}; }
+  }
+  function load() {
+    var z=snapshot();
+    if(!z.ok){storageState=z.error;return S.defaults();}
+    knownRaw=z.raw;storageState='';return S.migrate(z.obj);
+  }
   var d = load();
-  function save() { try { if (store) store.setItem(S.KEY, JSON.stringify(d)); } catch (e) { /* storage full or blocked: keep playing */ } }
+  function saveWarning() {
+    var msg=storageState==='damaged'?words('저장 데이터가 손상됐어요. 지우지 않았어요. 백업을 내려받거나 다시 열어 주세요.','Saved data is damaged and was kept. Export a backup or reopen.')
+      :storageState==='conflict'?words('다른 탭에 새 저장이 있어요. 지우지 않았어요. 처음 화면 또는 새로고침으로 다시 읽어 주세요.','A different tab saved progress. It was kept. Go to the title or reload.')
+      :words('저장 공간을 사용할 수 없어요. 진행을 기록하지 못했어요.','Storage is unavailable. Progress was not saved.');
+    if($('toast'))toast(msg,3600);
+  }
+  function refreshFromDisk() {
+    var z=snapshot();
+    if(!z.ok){storageState=z.error;return false;}
+    if(z.raw!==knownRaw||storageState){d=S.migrate(z.obj);knownRaw=z.raw;}
+    storageState='';return true;
+  }
+  function unchangedStorage() {
+    var z=snapshot();
+    if(!z.ok){storageState=z.error;return false;}
+    if(z.raw!==knownRaw){storageState='conflict';return false;}
+    return true;
+  }
+  function save() {
+    if(practice){
+      var ok=writePractice(function(raw){['sound','motion','speed','vib','hpNums','hpMarks','praise'].forEach(function(k){raw[k]=d[k];});});
+      if(!ok)saveWarning();return ok;
+    }
+    if(!unchangedStorage()){saveWarning();return false;}
+    try {
+      var text=JSON.stringify(d);store.setItem(S.KEY,text);
+      if(store.getItem(S.KEY)!==text){storageState='conflict';saveWarning();return false;}
+      knownRaw=text;storageState='';return true;
+    }catch(e){storageState='unavailable';saveWarning();return false;}
+  }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var fmt = L.fmt;
   function nm(o) { return T(o.name); }
 
   var GG = B.geoOf(null);      // the board size of the game on screen (old keys 7 x 9, new ones 10 x 13)
+  var practice = false, practiceCheckpoint = null, practiceId = null;
   var st = null, challenge = null, paused = false, aiming = false, aimK = -1, frame = 0, flyFrames = 0, combo = 0, peakLeft = 0;
   // Presentation clock only: every engine step still runs in its original order.
   var flightLast = null, flightBudget = 0, flightMs = 0, quietMs = 0, quickVolley = false;
@@ -66,7 +108,7 @@
       resumeFocus(id === 'play' && wasPaused);
       if (id === 'play' && wasPicking && $('play').focus) $('play').focus({ preventScroll: true });
     }
-    if (id === 'title') renderTitle();
+    if (id === 'title') { refreshFromDisk();renderTitle();if(storageState)saveWarning(); }
     ADS.playing(id === 'play' || id === 'pick' || id === 'pause');   // ads never while a board is on
   }
   var toastT = 0;
@@ -84,6 +126,7 @@
 
   // ---------------------------------------------------------------- title
   function renderTitle() {
+    if ($('btnPractice')) $('btnPractice').textContent=words(d.practiceRun?'연습 이어 하기':'같은 판 연습',d.practiceRun?'Continue practice':'Same-board practice');
     var r = S.rankOf(d.xp);
     $('rankName').textContent = rankText(r);
     $('candyLine').textContent = '🍬 ' + fmt(d.candy);
@@ -130,20 +173,20 @@
   function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; flightLast = null; flightBudget = flightMs = quietMs = 0; quickVolley = false; aiming = false; aimK = -1; aimPointer = null; syncVolleyAdvance(); }
   // starting something new while another saved run waits: that run ends as a rest stop (half rewards), never lost silently
   function closeSaved() {
-    var old = B.replay(d.run.key, d.run.log); d.run = null;
+    var old = B.replay(d.run.key, d.run.log); if(!old){storageState='damaged';saveWarning();return false;} d.run = null;
     if (old && !old.over && old.log.length) { B.quit(old); S.recordRun(d, B.summary(old), {}); toast(T('하던 판은 쉬어 가기로 마쳤어요')); }
-    save();
+    return save();
   }
   function begin(s, journey) {
     inputOwner = 'native';
-    if (d.run && !(d.run.key === s.key && d.run.log === s.log.join(''))) closeSaved();
+    if (!practice && d.run && !(d.run.key === s.key && d.run.log === s.log.join('')) && !closeSaved())return false;
     s.journeyRun = !!journey;
     st = s; ++toastT; if ($('toast')) $('toast').classList.add('hidden'); emptyShots = 0; bankDemo = null; bankDemoUsed = false; GG = B.geoOf(s); paused = false; resetFx(); syncDisp(true);
-    d.run = { key: st.key, log: st.log.join(''), journey: st.journeyRun }; save();
+    if (practice) { if(!st.over) persistPractice(); } else { d.run = { key: st.key, log: st.log.join(''), journey: st.journeyRun }; save(); }
     banner(bannerText());
     show('play'); sizeArena(); hud();
     if (st.phase === 'pick') showPick();
-    if (st.over) finish();
+    if (st.over) finish();return true;
   }
   // a journey stage in the middle waits to be finished first, so a fall can't be dodged by starting something else
   function journeyWaits(key) {
@@ -152,15 +195,16 @@
   }
   function start(key, journey) {
     if (journeyWaits(key)) return false;
+    practice = false;
     var s = B.newGame(key); if (!s) { toast(T('이 원정은 열 수 없어요')); return false; }
     peakLeft = 0;
     // a first-time player is bouncing after one tap: no tutorial wall, just a short hint on the board (the full how-to is in settings)
     var first = !d.tut; if (first) { d.tut = true; save(); }
-    begin(s, journey); if (first) toast(T('누른 채로 겨누고, 떼면 쏴요'), 4000); return true;
+    if(!begin(s, journey))return false; if(storageState)saveWarning();else if (first) toast(T('누른 채로 겨누고, 떼면 쏴요'), 4000); return true;
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && 'TIABOV'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && 'TIABOVE'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
     if (d.journey && 'PQR'.indexOf(d.journey.key[0]) >= 0 && B.newGame('T' + d.journey.key.slice(1))) {
       // a journey from the 10 x 13 field or an earlier brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules (taller bricks)
       d.journey = { key: 'T' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
@@ -180,9 +224,9 @@
       }
     }
     d.journey = null;
-    return B.arcJourneyKey(1, pool, lv);
+    return B.extendedJourneyKey(1, pool, lv);
   }
-  function startJourney() { if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
+  function startJourney() { if(!st)refreshFromDisk();if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
   function startFree() { return start(freeKey()); }
   function startStage(n) {
     var cur = S.journeyStage(d);
@@ -190,17 +234,20 @@
     toast(T('스테이지는 1부터 차례로 가요. 지금은 스테이지 {n}예요', { n: fmt(cur) })); return false;
   }
   function resume() {
-    if (!d.run) return false;
+    practice = false;
+    if(!st)refreshFromDisk();if (!d.run) return false;
     var pending = d.run.flightScore, s = B.replay(d.run.key, d.run.log);
-    if (!s || s.over) { d.run = null; save(); return startFree(); }
+    if(!s){storageState='damaged';saveWarning();return false;}
+    if(s.over){d.run=null;save();return startFree();}
     begin(s, d.run && d.run.journey);
+    if(storageState){saveWarning();return true;}
     toast(typeof pending === 'number' && isFinite(pending) && pending >= 0 && pending <= s.score ? words('지난 발사 계산 완료 · 점수 +', 'Previous volley settled · score +') + fmt(Math.max(0, s.score - pending)) : T('하던 곳부터 이어서 해요'), 4000); return true;
   }
   function bannerText() {
     if (st.stageNo) return T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.bossAt ? ' · ' + T('두목') : st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '');
     return T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + (st.stage === st.bossAt ? ' · ' + T('두목') : '');
   }
-  function persist() { if (st && !st.over) { d.run = { key: st.key, log: st.log.join(''), journey: !!st.journeyRun, flightScore: st.phase === 'fly' ? shotStartScore : null }; save(); } }
+  function persist() { if(!st||st.over)return true;if(practice){var ok=persistPractice();if(!ok)saveWarning();return ok;}d.run={key:st.key,log:st.log.join(''),journey:!!st.journeyRun,flightScore:st.phase==='fly'?shotStartScore:null};return save(); }
 
   // ---------------------------------------------------------------- hud
   function hud() {
@@ -219,7 +266,9 @@
     var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
     var hint = T('누른 채로 겨누고, 떼면 쏴요');
     if (danger) hint = T('바닥에 가까운 몬스터부터 노려요');
+    else if (st.extended && st.stageNo === 20) hint = words('이번 발사 '+(st.turn%2?'오른쪽':'왼쪽')+' 금빛 스위치 · 다음 발사는 반대편', 'This volley: '+(st.turn%2?'right':'left')+' gold switch · next volley changes sides');
     else if (st.arc && st.stageNo === 10) hint = words('금빛 표식을 벽 반사로 맞히면 그 발사 동안 보스 피해 ×3', 'Bank into a gold switch: boss damage ×3 for that volley');
+    else if (st.extended && st.stageNo > 10) hint = words('세로 기둥은 관통 · 흩어진 날개는 분열 · 빈 옆길은 반사', 'Pierce columns · split across wings · bank through open sides');
     else if (st.arc && st.stageNo >= 5) hint = words('정면의 공을 챙기거나, 벽을 타고 폭탄·별을 노리세요', 'Take the front extra ball, or bank toward bombs and stars');
     else if (st.tactical) {
       var fuses = st.ents.filter(function (e) { return e.relay && !e.dead; }).length;
@@ -269,14 +318,14 @@
     var e = findEnt(id); if (e) { var r = entRect(e); fx.last[id] = [r.x + r.w / 2, r.y + r.h / 2]; }
     return fx.last[id] || [GG.W / 2, GG.H / 2];
   }
-  function floatText(x, y, text, col, big) { fx.texts.push({ x: x, y: y, t: text, c: col || '#fff', life: 1, big: big }); if (fx.texts.length > 60) fx.texts.shift(); }
+  function floatText(x, y, text, col, big) { fx.texts.push({ x: x, y: y, t: text, c: col || '#fff', life: 1, big: big }); var cap=(window.innerWidth||380)<500?12:24; if(fx.texts.length>cap)fx.texts.splice(0,fx.texts.length-cap); }
   function burst(x, y, col, n, big, material) {
     if (calm()) return;
     for (var i = 0; i < n; i++) {
       var a = Math.random() * Math.PI * 2, s = 0.6 + Math.random() * (big ? 2.8 : 1.8);
       fx.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (big ? 1.2 : 0.6), life: 1, c: col, sz: big && i % 3 === 0 ? 5 : 3, shape: material && material.shape, gravity: material ? material.gravity : .05, spin: (i % 2 ? 1 : -1) * 3 });
     }
-    if (fx.parts.length > 420) fx.parts.splice(0, fx.parts.length - 420);
+    var cap=(window.innerWidth||380)<500?180:420; if(fx.parts.length>cap)fx.parts.splice(0,fx.parts.length-cap);
   }
   function ring(x, y, col) { if (calm()) return; fx.rings.push({ x: x, y: y, r: 6, life: 1, c: col }); if (fx.rings.length > 40) fx.rings.shift(); }
   // Contact marks are paint-only copies of the existing cell, never collision geometry.
@@ -523,7 +572,8 @@
     if (bankDemo && !aiming) text = words('예시 · 가까운 벽을 거쳐 뒤를 노려요', 'Example · bank off the near wall');
     else if (st.phase === 'aim' && aiming && aimK >= 0) {
       var first = currentAimPreview().first, target = first && first.kind === 'brick' ? findEnt(first.id) : null;
-      if (target && target.bankFuse) text = words('금빛 스위치 · 벽에 튕긴 공으로만 개방 · 파괴되지 않아요', 'Gold switch · bank a ball to open · cannot be destroyed');
+      if (target && target.bankFuse && st.extended && st.stageNo===20 && (target.col<10?0:1)!==st.turn%2) text=words('이번 발사는 반대편 금빛 스위치를 노리세요','This volley: aim for the opposite gold switch');
+      else if (target && target.bankFuse) text = words('금빛 스위치 · 벽에 튕긴 공으로만 개방 · 파괴되지 않아요', 'Gold switch · bank a ball to open · cannot be destroyed');
       else if (target) text = words('첫 타격: ', 'First contact: ') + T(B.FOES[target.t].name) + (first.hp > 0 ? ' · HP ' + fmt(Math.ceil(first.hp)) : '') + (first.shield > 0 ? words(' · 방패 ', ' · shield ') + fmt(first.shield) : '');
       else text = first && first.kind === 'wall' ? words('벽에 먼저 튕겨요 · 점선을 따라 확인하세요', 'Wall bank first · follow the dotted route') : words('점선으로 첫 공의 경로를 확인하세요', 'Dotted line previews the first ball');
     }
@@ -532,6 +582,7 @@
       var untilBoss = Math.max(1, 3 - st.turn);
       text = untilBoss === 1 ? words('다음 발사 후 두목 등장', 'Boss arrives after this volley') : words('두목 등장까지 ', 'Boss arrives in ') + fmt(untilBoss) + words('번 발사', ' volleys');
     }
+    else if (m && m.bankOpen) text=words('약점 열림 · 보스 피해 ×3 · ', 'Weak point open · boss damage ×3 · ')+fmt(m.dmg||0);
     else if (m) text = T('{hits}번 맞힘 · 피해 {dmg}', { hits: fmt(m.hits || 0), dmg: fmt(m.dmg || 0) });
     else if (st.phase === 'aim') text = st.spawnLeft > 0 ? fmt(st.spawnLeft) + words('줄 더 내려와요 · 바닥에 닿기 전에 깨세요', ' more rows incoming · keep foes off the floor') : words('남은 적을 깨면 다음 단계', 'Clear remaining foes to finish this wave');
     put('volleyReadout', text);
@@ -571,7 +622,7 @@
       var e = st.ents[i]; if (e.dead || (WALL() && !B.FOES[e.t].boss && !e.bankFuse)) continue;
       var o = fx.disp[e.id] || { a: 1 }, rc = entRect(e);
       g.globalAlpha = o.a == null ? 1 : o.a;
-      if (e.bankFuse) FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, '#b88a29', true);
+      if (e.bankFuse) FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, st.extended && st.stageNo===20 && (e.col<10?0:1)!==st.turn%2 ? '#555d75' : '#b88a29', true);
       else ART.foe(g, e.t, rc.x, rc.y, rc.w, rc.h, t, { flash: fx.flash[e.id] || 0, frozen: e.frozen }, st.world);
       g.globalAlpha = 1;
       if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed)) {
@@ -588,9 +639,10 @@
       }
       var f = B.FOES[e.t];
       if (e.bankFuse) {
-        g.strokeStyle = st.volley && st.volley.bankOpen ? '#b8ffd5' : '#ffd34d'; g.lineWidth = 3;
+        var activeFuse=!(st.extended&&st.stageNo===20)||(e.col<10?0:1)===st.turn%2;
+        g.strokeStyle=st.volley&&st.volley.bankOpen?'#b8ffd5':activeFuse?'#ffd34d':'#71809b';g.lineWidth=3;
         ART.rr(g, rc.x+1, rc.y+1, rc.w-2, rc.h-2, 7); g.stroke();
-        label('↔', rc.x+rc.w/2, rc.y+rc.h/2+4, 18, '#ffe5a1');
+        label(activeFuse?'↔':'—', rc.x+rc.w/2, rc.y+rc.h/2+4, 18, activeFuse?'#ffe5a1':'#aebcd5');
       }
       if (f.kind !== 'o' && !e.bankFuse) {
         if (f.boss) {
@@ -770,6 +822,7 @@
   var GIFT_STAY = 8, gift = { t: 0, on: false, life: 0, last: 0 };
   function hideGift() { gift.on = false; var el = $('gift'); if (el) el.classList.add('hidden'); }
   function showGift() {
+    if(practice)return;
     var el = $('gift'), c = $('arena'); if (!el || !c) return;
     gift.on = true; gift.life = GIFT_STAY; gift.t = 0;
     var fx0 = 0.18 + Math.random() * 0.64, fy0 = 0.42 + Math.random() * 0.2;
@@ -779,14 +832,14 @@
   }
   function giftTick() {
     var now = Date.now(), dt = gift.last ? Math.min(0.25, (now - gift.last) / 1000) : 0; gift.last = now;
-    var live = st && !st.over && !paused && !document.hidden && $('play').classList.contains('on') && st.phase !== 'pick';
+    var live = !practice && st && !st.over && !paused && !document.hidden && $('play').classList.contains('on') && st.phase !== 'pick';
     if (!live) { if (gift.on) hideGift(); return; }
     if (gift.on) { gift.life -= dt; if (gift.life <= 0) hideGift(); return; }
     gift.t += dt;
     if (gift.t >= S.SURPRISE_EVERY) showGift();
   }
   function takeGift() {
-    if (!gift.on || !st) return false;
+    if (practice || !gift.on || !st) return false;
     hideGift(); var c = S.takeSurprise(d, st.stageNo || 1); save();
     A.gift(); toast(T('깜짝 선물! 🍬 +{n}', { n: fmt(c) }), 1800); return c;
   }
@@ -1073,6 +1126,8 @@
     if (!st || !st.over || lastOut === st) return;
     lastOut = st; bankDemo = null; ++toastT; if ($('toast')) $('toast').classList.add('hidden'); put('hHint', ''); put('volleyReadout', '');
     fx.banner = null; fx.texts = []; fx.meter = null; draw();     // no praise or banner left on the board behind the result
+    if (practice) { finishPractice(); return; }
+    if ($('btnPracticeAgain')) $('btnPracticeAgain').classList.remove('hidden');
     var sum = B.summary(st), code = B.shareCode(st), oldBest = d.journeyBest | 0, oldTop = +d.topVolley || 0;
     var out = S.recordRun(d, sum, { day: st.day, code: code, journey: !!st.journeyRun });
     if (st.bestVolley > oldTop) d.topVolley = st.bestVolley;
@@ -1101,7 +1156,7 @@
     if (challenge && st.key === challenge.key) why += ' ' + (st.score >= challenge.score ? T('친구 기록 {n}점을 넘었어요!', { n: fmt(challenge.score) }) : T('친구 기록까지 {n}점 남았어요.', { n: fmt(challenge.score - st.score) }));
     var near = st.cause !== 'clear' && st.cause !== 'quit' ? nearMiss(oldTop) : '';
     if (near) why = near + ' ' + why;
-    $('resWhy').textContent = why;
+    $('resWhy').textContent = why+(storageState?words(' 이 탭의 진행은 저장하지 못했어요. 기존 저장은 유지됐어요.',' This tab could not save progress; the existing save was kept.'):'');
     $('resStats').innerHTML = (jr ? [[T('하트'), fmt(st.hearts) + '/' + fmt(st.maxHearts)], [T('공'), fmt(st.balls)], [T('최고 한 발'), fmt(st.bestVolley)], [T('한 번에 와르르'), fmt(st.bestCombo)]] : [[T('깬 판'), st.stagesCleared + '/' + st.waves], [T('쓰러뜨림'), fmt(st.kills)], [T('동전'), fmt(st.coins)], [T('최고 한 발'), fmt(st.bestVolley)]])
       .map(function (x) { return '<div><b>' + esc(x[1]) + '</b>' + esc(x[0]) + '</div>'; }).join('');
     $('resMissions').innerHTML = out.done.map(function (m) { return '<div class="ok">' + esc(T('임무 완료: {text}', { text: m.m ? missionText(m.m) : m.text })) + ' (+' + m.xp + ' XP)</div>'; }).join('');
@@ -1115,6 +1170,7 @@
     if (jr && st.cause === 'clear' && oldBest > 0 && st.stageNo === oldBest + 1) { news.unshift('🏆 <b>' + esc(T('신기록! 지난 최고 스테이지 {n}을 넘었어요', { n: fmt(oldBest) })) + '</b>'); A.star(); }
     $('resNew').innerHTML = news.slice(0, 6).join('<br>');
     $('btnShare').classList.toggle('hidden', !code);
+    $('btnPracticeAgain').textContent=words('이 판 그대로 연습 (보상 없음)','Practise this board (no rewards)');
     $('shareMsg').textContent = '';
     var hasNext = st.stageNo && st.cause === 'clear' && (st.chain ? !!sum.next : st.stageNo < B.STAGE_COUNT);
     $('btnAgain').textContent = jr ? (hasNext ? T('다음 스테이지 {n}', { n: fmt(st.stageNo + 1) }) : T('스테이지 1부터 다시')) : st.mode === 'daily' ? T('오늘의 원정 다시') : st.mode === 'weekly' ? T('이번 주 원정 다시') : st.stageNo ? T('스테이지 도전 {n}', { n: fmt(S.journeyStage(d)) }) : T('다시 떠나기');
@@ -1126,6 +1182,51 @@
     else if (hasNext) ADS.breakAt('next', 'stage-' + (st.stageNo + 1));
     ADS.slot($('resAd'), 'result');
   }
+  function startPractice(key, resumeIt) {
+    var checkpoint = resumeIt && d.practiceRun;
+    if(!resumeIt && d.practiceRun && d.practiceRun.key !== key) { toast(words('저장된 연습을 먼저 이어서 마쳐 주세요.', 'Continue the saved practice first.'));return false; }
+    var ps = checkpoint ? (typeof checkpoint.key==='string'&&typeof checkpoint.log==='string'?B.replay(checkpoint.key,checkpoint.log):null) : B.newGame(key);
+    if (!ps || (!checkpoint && ps.over)) { toast(words('시험판 저장을 열 수 없어요. 백업을 보관해 주세요.', 'Could not open practice save; keep your backup.'));return false; }
+    if (st && !st.over) persist();
+    practiceCheckpoint=JSON.stringify(d.practiceRun||null); practiceId=(checkpoint&&checkpoint.id)||(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));practice=true;hideGift();begin(ps,false); if(ps.over)return true; toast(words('같은 판 연습 · 본 여정과 보상은 그대로', 'Same-board practice · journey and rewards untouched'),2200);return true;
+  }
+  // Commit only the practice fields against the last checkpoint we owned.
+  // This preserves live normal data from another tab and makes settled replay
+  // results idempotent if two tabs resume the same last-flight checkpoint.
+  function writePractice(change) {
+    try {
+      var z=snapshot();if(!z.ok){storageState=z.error;return false;}
+      var next=z.raw===null?JSON.parse(JSON.stringify(d)):z.obj;
+      if(JSON.stringify(next.practiceRun||null)!==practiceCheckpoint){storageState='conflict';return false;}
+      change(next);
+      var text=JSON.stringify(next);store.setItem(S.KEY,text);
+      if(store.getItem(S.KEY)!==text){storageState='conflict';return false;}
+      knownRaw=text;storageState='';d=S.migrate(next);practiceCheckpoint=JSON.stringify(next.practiceRun||null);return true;
+    }catch(e){storageState='unavailable';return false;}
+  }
+  function persistPractice() {
+    var next={key:st.key,log:st.log.join(''),id:practiceId};
+    return writePractice(function(raw){raw.practiceRun=next;});
+  }
+  function finishPractice() {
+    var prev={},clear=st.cause==='clear',record={fewest:0,bestCombo:st.bestCombo};
+    var saved=writePractice(function(next){
+      var r=next.practiceRecords;if(!r||typeof r!=='object'||Array.isArray(r))r=next.practiceRecords={};
+      prev=r[st.key]||{};
+      if(Object.keys(r).length>=24&&!r[st.key])delete r[Object.keys(r)[0]];
+      record=r[st.key]={attempts:(prev.attempts||0)+1,lastShots:st.shots,lastClear:clear,lastCombo:st.bestCombo,
+        fewest:clear?Math.min(prev.fewest||Infinity,st.shots):(prev.fewest||0),bestCombo:Math.max(prev.bestCombo||0,st.bestCombo)};
+      next.practiceLast=st.key;next.practiceRun=null;
+    });
+    $('resTitle').textContent=words('같은 판 연습 결과','Same-board practice result');
+    $('resScore').textContent=fmt(st.score);$('resBadge').textContent=clear?words('완료','Clear'):words('다시 조준해 봐요','Try another aim');
+    $('resWhy').textContent=saved?words('본 여정·사탕·XP는 바뀌지 않아요.','Journey, candy and XP unchanged.'):words('연습 기록은 저장하지 못했어요. 기존 저장은 그대로예요.','Practice result not saved. Existing save was kept.');
+    $('resStats').textContent=words('이번 발사 ','Shots ')+st.shots+words(' · 이전 ',' · previous ')+(prev.lastShots||'—')+words(' · 최소 ',' · fewest ')+(record.fewest||'—')+words(' · 최고 연쇄 ',' · best chain ')+record.bestCombo;
+    ['resMissions','resRank','resNew','shareMsg','restartNote'].forEach(function(id){$(id).textContent='';});
+    $('btnShare').classList.add('hidden');$('btnRetry').classList.add('hidden');
+    $('btnAgain').textContent=words('같은 판 다시','Same board again');$('btnPracticeAgain').classList.add('hidden');show('result');
+  }
+
   function quit() { if (!st || st.over) return false; B.quit(st); finish(); return true; }
 
   // ---------------------------------------------------------------- other screens
@@ -1245,7 +1346,7 @@
     try { var p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () { toast(T('전체 화면을 열 수 없어요')); }); } catch (e) { toast(T('전체 화면을 열 수 없어요')); }
   });
   document.addEventListener('fullscreenchange', syncNative);
-  on('btnPlay', function () { if (d.run) resume(); else startJourney(); });
+  on('btnPlay', function () { if(!st)refreshFromDisk();if (d.run) resume(); else startJourney(); });
   on('btnDaily', function () { start(B.dailyKey(B.dayKey())); });
   on('btnMap', function () { renderMap(); show('map'); });
   on('btnShop', function () { renderShop(); show('shop'); });
@@ -1264,7 +1365,7 @@
   }
   on('btnPause', pauseRun);
   on('btnResume', function () { if (!st || !paused) return; paused = false; flightLast = null; syncVolleyAdvance(); show('play'); if (st.phase === 'pick') showPick(); });
-  on('btnHome', function () { paused = true; persist(); st = null; show('title'); });
+  on('btnHome', function () { paused = true; persist(); st = null; practice=false;show('title'); });
   on('btnGiveUp', function () { paused = false; quit(); });
   $('btnSpeed').addEventListener('focus', syncNative);
   $('btnSpeed').addEventListener('blur', syncNative);
@@ -1278,10 +1379,13 @@
   on('btnRetry', function () { if (st && st.stageNo && !st.chain) start(st.key); });
   on('btnRun', function () { if (d.run) resume(); else startFree(); });
   on('btnAgain', function () {
+    if(practice&&st){startPractice(st.key);return;}
     if (st && st.chain && st.journeyRun) { startJourney(); return; }
     if (st && st.stageNo) { startJourney(); return; }     // an old single-stage save leads into the journey
     if (st && (st.mode === 'daily' || st.mode === 'weekly')) start(st.key); else if (challenge && st && st.key === challenge.key) start(st.key); else startFree(); });
-  on('btnMenu', function () { st = null; show('title'); });
+  on('btnPracticeAgain',function(){if(st&&st.over)startPractice(st.key);});
+  on('btnPractice',function(){if(d.practiceRun)startPractice('',true);else if(d.practiceLast)startPractice(d.practiceLast);else toast(words('한 판을 마친 뒤 같은 판을 연습할 수 있어요.','Finish a board to practise the same layout.'));});
+  on('btnMenu', function () { st = null; practice=false;show('title'); });
   on('btnTutOk', function () { show(st ? 'play' : 'title'); });
   on('btnTut', function () { show('tut'); });
   on('btnShare', function () {
@@ -1315,6 +1419,7 @@
       if (!b.ok) { $('backupMsg').textContent = T('읽을 수 없는 파일이에요.'); return; }
       try {
         if (!store) throw new Error('storage unavailable');
+        if(!unchangedStorage()){saveWarning();return;}
         for (var k in b.entries) store.setItem(k, b.entries[k]);
       } catch (e) { $('backupMsg').textContent = T('저장할 수 없어요. 현재 진행은 바뀌지 않았어요.'); return; }
       d = load(); applySettings(); $('backupMsg').textContent = T('불러왔어요.');

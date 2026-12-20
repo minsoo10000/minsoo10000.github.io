@@ -424,3 +424,5 @@ a.gamebox-back[hidden] { display:none!important; }
 @media(prefers-reduced-motion:reduce){.drillArena.burstFX .drillWave{animation:none;opacity:.8}}
 
 .choiceRole{color:#f3d5a2!important;font-weight:650}.choiceCost{color:#b7c8d9!important;font-size:.82em}.choiceCombo{color:#b1ddb3!important;border-left:2px solid currentColor;padding-left:8px}
+
+.choiceCombat{color:#c7efdf;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
