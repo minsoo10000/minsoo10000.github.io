@@ -919,7 +919,7 @@
     $('mainPanel').classList.toggle('on', m === 'main');
     $('kupPanel').classList.toggle('on', m === 'kup');
     $('towerPanel').classList.toggle('on', m === 'tower');
-    if (m !== 'tower') G.tId = 0;
+    if (m !== 'tower') { G.tId = 0; $('tpStats').dataset.tower = ''; }
     G.kupKey = ''; $('tpSell').dataset.arm = '';
     refreshPanels();
   }
@@ -1330,13 +1330,20 @@
     }
     return p.join(' · ');
   }
+  function footprintPercent(lanes) { return lanes.map(function(p){return N(p.percent);}).join('/'); }
+  function footprintText(st,tw) {
+    var p=LG.placementFootprint(st,tw,tw.x,tw.y); if(!p)return '';
+    return t('placement.ground',{n:footprintPercent(p.ground)})+' · '+t('placement.air',{n:footprintPercent(p.air)})+(p.airPower<1?' · '+t(p.airPower?'placement.lowAir':'placement.noAir'):'');
+  }
   function refreshTower() {
     var st = G.st, tw = LG.towerById(st, G.tId);
     if (!tw) { setMode('main'); return; }
     $('tpName').textContent = I.title(LG.kupLv(st, tw.type)) + tname(tw.type);
     $('tpPips').textContent = '★' + N(tw.g);
     var terrain = LG.terrainAt(st,tw.x,tw.y);
-    $('tpStats').innerHTML = statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    var stats = $('tpStats'), statsKey = st.map + ':' + tw.id;
+    if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; }
+    stats.innerHTML = statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span><br><span class="small placement-note">'+esc(t('placement.note'))+'</span><br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
     var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
@@ -1874,7 +1881,7 @@
         else {
           title.textContent = t(other ? 'drag.swapPreview' : 'drag.movePreview', { name: other ? tname(other.type) : '' });
           var coverage = function(lamp, x, y) {
-            return t('drag.paths', { name:tname(lamp.type), a:N(LG.coveredPathSegments(st,lamp,lamp.x,lamp.y)), b:N(LG.coveredPathSegments(st,lamp,x,y)) });
+            var a=LG.placementFootprint(st,lamp,lamp.x,lamp.y),b=LG.placementFootprint(st,lamp,x,y); return a&&b?t('placement.delta',{name:tname(lamp.type),a:footprintPercent(a.ground),b:footprintPercent(b.ground),c:footprintPercent(a.air),d:footprintPercent(b.air)}):'';
           };
           detail.textContent = coverage(moving,p.x,p.y) + (other ? ' · ' + coverage(other,moving.x,moving.y) : '');
         }

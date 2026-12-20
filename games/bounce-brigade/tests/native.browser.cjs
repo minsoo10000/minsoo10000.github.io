@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),cp=require('node:child_process'),assert=require('node:assert/strict');
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
-const GAME='bounce-brigade', B=GAME==='bounce-brigade', root=path.resolve(__dirname,'..'), base='37ae8d3892ed99aad4710ba945ed7c7f18569376';
+const GAME='bounce-brigade', B=GAME==='bounce-brigade', root=path.resolve(__dirname,'..'), base=process.env.NATIVE_BASE||'37ae8d3892ed99aad4710ba945ed7c7f18569376';
 const out=process.env.NATIVE_EVIDENCE||path.resolve(root,'../../../native-a-evidence');fs.mkdirSync(out,{recursive:true});
 const versions={after:fs.readFileSync(path.join(root,'index.html')),before:cp.execFileSync('git',['show',base+':games/'+GAME+'/index.html'],{cwd:root})};
 const server=http.createServer((q,s)=>{const v=q.url.split(/[/?]/)[1];if(v==='host'){s.setHeader('Content-Type','text/html; charset=utf-8');return s.end('<!doctype html><iframe title="Game" sandbox="allow-scripts allow-same-origin" allow="fullscreen" style="display:block;width:960px;height:540px;border:0" src="/after"></iframe>');}if(versions[v]){s.setHeader('Content-Type','text/html; charset=utf-8');return s.end(versions[v]);}s.writeHead(404).end();});
@@ -10,7 +10,7 @@ const url=v=>'http://127.0.0.1:'+server.address().port+'/'+v;
 async function visual(browser,engine,w,h,v){
  const c=await browser.newContext({viewport:{width:w,height:h},locale:'en-US',deviceScaleFactor:1,reducedMotion:'reduce'}),p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(()=>{Math.random=()=>.315;window.__raf=[];window.requestAnimationFrame=f=>{window.__raf.push(f);return window.__raf.length;};localStorage.setItem('gamebox:lang','en');});
- await p.goto(url(v));await p.locator('#btnPlay').click();
+ await p.goto(url(v));if(B)await p.evaluate(()=>{BBUI.data().run={key:BB.balancedJourneyKey(1,BB.BASE_POOL),log:'',journey:true};});await p.locator('#btnPlay').click();
  await p.evaluate(()=>{for(let i=0;i<420;i++){const q=window.__raf.splice(0);q.forEach(f=>f(1000+i*33));}});await p.waitForTimeout(950);
  await p.screenshot({path:path.join(out,GAME+'-'+v+'-'+engine+'-'+w+'.png')});
  const state=await p.evaluate(B=>{const s=(B?BBUI:EKUI).state();return {key:s.key,log:s.log,score:s.score,hp:s.hp,stage:s.stage,wave:s.wave,shots:s.shots};},B);

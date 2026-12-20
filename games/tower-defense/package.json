@@ -5,9 +5,10 @@
   "description": "등불 정원 — original cozy random-defense web game (static, no build needed to serve)",
   "scripts": {
     "build": "node tools/build.js",
-    "test": "node tests/terrain.test.js && node tests/art-cache.test.js && node tests/path-coverage.test.js && node tests/formations.test.js && node tests/rearrange.test.js && node tests/logic.test.js && node tests/random.test.js && node tests/i18n.test.js && node tests/ads.test.js && node tests/longevity.test.js && node tests/run-slots.test.js && node tests/replay.test.js && node tests/daily-map.test.js && node tests/stages.test.js && node tests/waves.test.js && node tests/legends.test.js && node tests/golden.test.js && node tests/season.test.js && node tests/lucky.test.js && node tests/twin-shiny.test.js && node tests/first-stage.test.js && node tests/flight-intro.test.js && node tests/hub-list.test.js && node tools/check-build.js",
+    "test": "node tests/placement-footprint.test.js && node tests/terrain.test.js && node tests/art-cache.test.js && node tests/path-coverage.test.js && node tests/formations.test.js && node tests/rearrange.test.js && node tests/logic.test.js && node tests/random.test.js && node tests/i18n.test.js && node tests/ads.test.js && node tests/longevity.test.js && node tests/run-slots.test.js && node tests/replay.test.js && node tests/daily-map.test.js && node tests/stages.test.js && node tests/waves.test.js && node tests/legends.test.js && node tests/golden.test.js && node tests/season.test.js && node tests/lucky.test.js && node tests/twin-shiny.test.js && node tests/first-stage.test.js && node tests/flight-intro.test.js && node tests/hub-list.test.js && node tools/check-build.js",
     "test:ui": "node tests/ui-smoke.js && node tests/hub-offline.js",
     "sim": "node tools/sim.js 30 --endless",
+    "test:placement": "node tests/placement-footprint.browser.cjs && node tests/placement-panel.browser.cjs",
     "test:slots": "node tests/run-slots.browser.cjs",
     "test:opening": "node tests/crazy-opening.browser.cjs",
     "test:audit": "node tests/audit-full.browser.cjs && node tests/audit-gray.browser.cjs && node tests/input-stable.browser.cjs && node tests/season-restore.browser.cjs && node tests/pause-fit.browser.cjs"

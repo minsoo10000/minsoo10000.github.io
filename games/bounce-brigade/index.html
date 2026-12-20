@@ -294,6 +294,12 @@ a.gamebox-back[hidden] { display:none!important; }
   #play .icon { min-height:44px; }
   #play::before,#play::after { display:none; }
 }
+
+/* An explicit per-volley shortcut, never a target overlay or a saved speed change. */
+.volleyAdvance { min-height:44px; flex:1; min-width:0; padding:8px 12px; font:600 13px/1.25 system-ui,sans-serif; border:1px solid #789184; border-radius:10px; background:#29443e; color:#f5f0df; }
+.volleyAdvance:disabled { opacity:.5; cursor:default; }
+
+@media(min-width:760px) and (min-aspect-ratio:27/20) { #play .volleyAdvance { flex:none; width:100%; } }
 </style>
 </head>
 <body class="theme-base motion">
@@ -341,6 +347,7 @@ a.gamebox-back[hidden] { display:none!important; }
       <span class="small" id="hBalls"></span>
       <span class="small" id="hHint"></span>
       <button class="icon" id="btnSpeed">×1</button>
+      <button class="volleyAdvance hidden" id="btnAdvance" disabled>다음 조준으로 ⏩</button>
     </div>
   </section>
 
@@ -842,12 +849,12 @@ a.gamebox-back[hidden] { display:none!important; }
     m = /^([YZ])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2]) || mondayOf(+m[2]) !== +m[2]) return null; return { mode: 'weekly', dense: 1, big: 2, det: 1, tall: m[1] === 'Z' ? 1 : 0, rule: weekRule(+m[2]), seed: hashSeed('week' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
     // P<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>.<branches>.<relics>: the big-field journey
-    m = /^([PQRTIABO])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    m = /^([PQRTIABOV])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
     if (m) {
       // I1 is the varied opening only. Existing T journey/replay keys keep the old first board.
-      var pcourse = m[1] === 'O', ptactical = m[1] === 'B' || pcourse, pbalanced = m[1] === 'A' || ptactical, popening = m[1] === 'I' || (pbalanced && m[2] === '1');
+      var parc = m[1] === 'V', pcourse = m[1] === 'O' || (parc && +m[2] <= 4), ptactical = m[1] === 'B' || pcourse || parc, pbalanced = m[1] === 'A' || ptactical, popening = m[1] === 'I' || (pbalanced && m[2] === '1');
       if (m[1] === 'I' && m[2] !== '1' || pbalanced && (+m[2] < 1 || +m[2] > 10)) return null;
-      if (pcourse && +m[2] > 4) return null;
+      if ((pcourse && +m[2] > 4) || (parc && (+m[2] < 1 || +m[2] > 10))) return null;
       var pbig = m[1] === 'P' ? 1 : 2, pdet = m[1] === 'R' || m[1] === 'T' || popening || pbalanced ? 1 : 0, ptall = m[1] === 'T' || popening || pbalanced ? 1 : 0; m.splice(1, 1);
       var pi = stageInfo(+m[1]), pmask = parseInt(m[2], 36); if (!pi || String(+m[1]) !== m[1]) return null;
       if ((pmask & BASE_MASK) !== BASE_MASK || pmask >= (1 << UP_IDS.length)) return null;
@@ -870,7 +877,7 @@ a.gamebox-back[hidden] { display:none!important; }
           if (bt) pb[BALL_IDS[gi]] = arr;
         }
       }
-      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, tall: ptall, opening: popening ? 1 : 0, course: pcourse ? 1 : 0, balanced: pbalanced ? 1 : 0, tactical: ptactical ? 1 : 0, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
+      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, tall: ptall, arc: parc ? 1 : 0, opening: popening ? 1 : 0, course: pcourse ? 1 : 0, balanced: pbalanced ? 1 : 0, tactical: ptactical ? 1 : 0, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
         carry: { hearts: parseInt(m[7], 36), balls: parseInt(m[8], 36), counts: pc, br: pb, rel: pr } };
     }
     // H: the big-field free expedition, the same fields as G
@@ -1019,6 +1026,12 @@ a.gamebox-back[hidden] { display:none!important; }
   function balancedJourneyKey(n, pool, lv, carry) { return +n <= 10 ? 'A' + journeyKeyP(n, pool, lv, carry).slice(1) : journeyKey(n, pool, lv, carry); }
   function tacticalJourneyKey(n, pool, lv, carry) { return +n <= 10 ? 'B' + journeyKeyP(n, pool, lv, carry).slice(1) : journeyKey(n, pool, lv, carry); }
   function courseJourneyKey(n, pool, lv, carry) { return +n >= 1 && +n <= 4 ? 'O' + journeyKeyP(n, pool, lv, carry).slice(1) : tacticalJourneyKey(n, pool, lv, carry); }
+  // V is a separate authored first-boss journey. O/B and all recorded logs stay immutable.
+  function arcJourneyKey(n, pool, lv, carry) {
+    if (+n < 1 || +n > 10) return journeyKey(n, pool, lv, carry);
+    pool = (pool || BASE_POOL).slice(); if (pool.indexOf('pierce') < 0) pool.push('pierce');
+    return 'V' + journeyKeyP(n, pool, lv, carry).slice(1);
+  }
   function journeyKeyT(n, pool, lv, carry) { return 'T' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyR(n, pool, lv, carry) { return 'R' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyQ(n, pool, lv, carry) { return 'Q' + journeyKeyP(n, pool, lv, carry).slice(1); }
@@ -1037,7 +1050,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (!st || !st.chain || !st.over || st.cause !== 'clear') return '';
     var boss = stageInfo(st.stageNo).boss, h = Math.min(st.maxHearts, st.hearts + (boss ? TUNE.cHealBoss : TUNE.cHeal));
     // every journey, whatever key it started on, goes on to a big-field key
-    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.course ? courseJourneyKey : st.tactical ? tacticalJourneyKey : st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel });
+    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.arc ? arcJourneyKey : st.course ? courseJourneyKey : st.tactical ? tacticalJourneyKey : st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel });
     if (st.stageNo >= STAGE_COUNT) return '';
     return chainKey(st.stageNo + 1, st.pool, st.shop, { hearts: h, balls: st.balls, ups: st.ups });
   }
@@ -1111,6 +1124,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (p.balanced) st.balanced = 1;
     if (p.tactical) st.tactical = 1;
     if (p.course) st.course = 1;
+    if (p.arc) { st.arc = 1; if (st.stageNo >= 5) st.waves = 1; }
     startStage(st);
     return st;
   }
@@ -1283,11 +1297,49 @@ a.gamebox-back[hidden] { display:none!important; }
       addEnt(st, i === 3 || i === 5 ? 'bomb' : i % 3 === 0 ? 'beetle' : 'slime', col, 0, i === 3 || i === 5 ? 1 : st.stageNo - 1, 2);
     });
   }
+  // Sparse authored encounters reuse the exact ball/collision/economy rules.
+  // Wings remain open; bombs reward alternate approaches instead of a dense HP wall.
+  function arcField(st) {
+    var n = st.stageNo, hp = [0,0,0,0,0,7,9,11,13,15][n] || 4;
+    var offset = n % 2 ? 0 : 1;
+    var columns = [2,7,12,17,22,27];
+    columns.forEach(function (c, i) {
+      addEnt(st, i % 3 === 0 ? 'beetle' : 'slime', c - offset, 13 + (i % 2), hp, 2, 2);
+      addEnt(st, i % 2 ? 'bat' : 'slime', c - offset, 2 + (i % 2), hp, 2, 2);
+    });
+    [[5,8],[20,8]].forEach(function (q) {
+      addEnt(st, 'bomb', q[0], q[1], 1, 2, 2);
+      addEnt(st, 'slime', q[0]-2, q[1], hp, 2, 2);
+      addEnt(st, 'slime', q[0]+2, q[1], hp, 2, 2);
+    });
+    if (n >= 7) {
+      var star = addEnt(st, 'slime', n % 2 ? 0 : 28, 4, hp, 2, 2); star.star = 1;
+      addEnt(st, 'golem', 13, 19, hp + 2, 4, 2);
+    }
+    if (n >= 9) { addEnt(st, 'bomb', 14, 10, 1, 2, 2); }
+    addEnt(st, 'ball', 14, 23, 0, 2, 2);
+  }
+  function arcBoss(st) {
+    // Gold side sigils are bumper switches, not destructible loot or mandatory damage gates.
+    // A bank into either opens triple boss damage for the rest of that volley.
+    var b = addEnt(st, 'boss', 12, 4, 280, 6, 3); b.name = WORLDS[st.world].boss;
+    st.boss = b.id; st.bossDue = 0;
+    [1,26].forEach(function (c) { var e = addEnt(st, 'beetle', c, 5, 1, 3, 3); e.bankFuse = 1; e.shield = 0; });
+    [7,11,15,19].forEach(function(c) { addEnt(st, 'slime', c, 12, 2, 2, 2); });
+    addEnt(st, 'bomb', 13, 10, 1, 2, 2);
+    addEnt(st, 'ball', 14, 22, 0, 2, 2);
+  }
   function startStage(st) {
     st.ents = []; st.turn = 0; st.rerollsLeft = st.rerolls; st.lx = W / 2;
     var boss = st.stage === st.bossAt;
     st.spawnLeft = boss ? 6 : st.stageNo ? 2 + ((st.stage > 1 && (st.stageNo - 1) % PER_LAND >= 5) ? 1 : 0) : 4 + Math.floor(st.stage / 2);
     st.bossDue = boss ? 1 : 0; st.helpers = 0;
+    if (st.arc && st.stageNo >= 5) {
+      st.spawnLeft = 0; st.bossDue = 0;
+      if (st.stageNo === 10) arcBoss(st); else arcField(st);
+      st.waveBricks = st.ents.filter(function(e) { return FOES[e.t].kind === 'm'; }).length;
+      st.phase = 'aim'; rebuild(st); return;
+    }
     if (st.course) {
       st.spawnLeft = Math.max(0, st.stageNo - 2);
       COURSE[st.stageNo].forEach(function (cell) { addEnt(st, cell[0], cell[1], cell[2], cell[3], cell[4], cell[5]); });
@@ -1455,7 +1507,7 @@ a.gamebox-back[hidden] { display:none!important; }
     v.balls.push(b); return b;
   }
   function damage(st, e, amount, src) {
-    if (e.dead || FOES[e.t].kind === 'o') return 0;
+    if (e.dead || e.bankFuse || FOES[e.t].kind === 'o') return 0;
     if (e.shield > 0) { var s = Math.min(e.shield, amount); e.shield -= s; amount -= s; st.events.push({ k: 'shield', id: e.id, n: s }); if (amount <= 0) return 0; }
     var dealt = Math.min(e.hp, amount);
     e.hp -= dealt; if (e.hp < 1e-9) e.hp = 0; st.dmgTotal += dealt; st.score = Math.min(SCORE_TOP, st.score + Math.round(dealt)); if (st.volley) st.volley.dmg += dealt;
@@ -1496,6 +1548,10 @@ a.gamebox-back[hidden] { display:none!important; }
   function rebuildSoon(st) { rebuild(st); }
   function hitBy(st, b, e) {
     var v = st.volley, amt = st.power;
+    if (st.arc && e.bankFuse) {
+      if (b.sideBanks && !v.bankOpen) { v.bankOpen = 1; st.events.push({ k: 'bankopen', id: e.id }); }
+      return false;
+    }
     if (b.type === 'fire') amt += 1;
     if (b.type === 'heavy') amt = 3 + (st.power - 1);
     amt *= b.w;
@@ -1514,6 +1570,7 @@ a.gamebox-back[hidden] { display:none!important; }
       amt = Math.min(BIG, amt * v.mult * (st.dmgMul || 1));
       amt = amt > 9 ? Math.round(amt) : Math.round(amt * 100) / 100;
     }
+    if (st.arc && e.t === 'boss' && v.bankOpen) amt *= 3;
     if (!v.firstDone && st.firstX && FOES[e.t].kind !== 'o') { amt *= 3; v.firstDone = true; st.events.push({ k: 'first', id: e.id }); }
     st.hits++; b.hits++; v.hits++;
     var killed = damage(st, e, amt, b.type) > 0 && e.dead;
@@ -1570,8 +1627,8 @@ a.gamebox-back[hidden] { display:none!important; }
     var orbs = [], e, through;
     for (var s = 0; s < SUB; s++) {
       var rawX = b.x + b.vx, nx = reflectedNext(b.x, b.vx, R, W - R);
-      if (rawX < R) { b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
-      else if (rawX > W - R) { b.vx = -b.vx; b.wb = (b.wb | 0) + 1; }
+      if (rawX < R) { b.vx = -b.vx; b.wb = (b.wb | 0) + 1; if (st.arc) b.sideBanks = (b.sideBanks | 0) + 1; }
+      else if (rawX > W - R) { b.vx = -b.vx; b.wb = (b.wb | 0) + 1; if (st.arc) b.sideBanks = (b.sideBanks | 0) + 1; }
       e = solidHit(st, nx, b.y, orbs);
       if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vx = -b.vx; else b.x = nx; } else b.x = nx;
@@ -1631,6 +1688,7 @@ a.gamebox-back[hidden] { display:none!important; }
     for (var i = 0; i < st.ents.length; i++) {
       var e = st.ents[i]; if (e.dead) continue;
       var f = FOES[e.t];
+      if (e.bankFuse) continue; // persistent harmless bumper switches never reach the floor
       if (!quiet && e.frozen) { e.frozen = 0; continue; }
       if (f.slow && !quiet) { e.skip = (e.skip + 1) % 2; if (e.skip) continue; }
       if (f.boss && !quiet) { e.skip = (e.skip + 1) % 2; if (e.skip) continue; }
@@ -1675,7 +1733,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if (st.hearts <= 0) { rebuild(st); return finish(st, 'out'); }
       if (st.bossDue && st.turn >= 2) { placeBoss(st); }
       else if (st.spawnLeft > 0) { if (st.course) courseReinforcements(st); else spawnRow(st, 0); st.spawnLeft--; }
-      else if (st.stage === st.bossAt && st.helpers < 5 && monstersLeft(st) && st.turn % (st.dense ? 2 : 3) === 0) { st.helpers++; spawnRow(st, 0); }   // the boss calls a few helpers
+      else if (!st.arc && st.stage === st.bossAt && st.helpers < 5 && monstersLeft(st) && st.turn % (st.dense ? 2 : 3) === 0) { st.helpers++; spawnRow(st, 0); }   // the boss calls a few helpers
       st.turn++;
       rebuild(st);
       if (monstersLeft(st) || st.spawnLeft > 0 || st.bossDue) { st.phase = 'aim'; return; }
@@ -1720,6 +1778,7 @@ a.gamebox-back[hidden] { display:none!important; }
       return true;
     }), offer = [];
     while (offer.length < 3 && pool.length) { var j = ri(st, 'rp', pool.length); offer.push(pool.splice(j, 1)[0]); }
+    if (st.arc && st.stageNo === 4) offer = ['split', 'pierce', 'power'];
     st.offer = offer; st.offerKind = ''; st.phase = 'pick';
   }
   function applyUp(st, u, counted) {
@@ -1802,7 +1861,7 @@ a.gamebox-back[hidden] { display:none!important; }
       return nextWave(st);
     }
     if (tok === 'R') {
-      if (st.phase !== 'pick' || st.offerKind || st.rerollsLeft <= 0) return false;
+      if (st.phase !== 'pick' || st.offerKind || st.rerollsLeft <= 0 || (st.arc && st.stageNo === 4)) return false;
       st.rerollsLeft--; makeOffer(st); st.log.push(tok); return true;
     }
     if (st.phase !== 'aim' || !/^[0-9a-z]{2}$/.test(tok)) return false;
@@ -1828,7 +1887,7 @@ a.gamebox-back[hidden] { display:none!important; }
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DENUVYLZ]\d{8}|[PQRTIABO]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DENUVYLZ]\d{8}|[PQRTIABOV]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -1858,7 +1917,7 @@ a.gamebox-back[hidden] { display:none!important; }
   var api = {
     RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
     BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
-    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
+    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,
@@ -3112,6 +3171,8 @@ a.gamebox-back[hidden] { display:none!important; }
 
   var GG = B.geoOf(null);      // the board size of the game on screen (old keys 7 x 9, new ones 10 x 13)
   var st = null, challenge = null, paused = false, aiming = false, aimK = -1, frame = 0, flyFrames = 0, combo = 0, peakLeft = 0;
+  // Presentation clock only: every engine step still runs in its original order.
+  var flightLast = null, flightBudget = 0, flightMs = 0, quietMs = 0, quickVolley = false;
   var fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 };
   var shotStartScore = 0, emptyShots = 0, bankDemo = null, bankDemoUsed = false;
   function words(ko, en) { return L.lang() === 'ko' ? ko : en; }
@@ -3149,8 +3210,8 @@ a.gamebox-back[hidden] { display:none!important; }
   function applySettings() {
     A.set(d.sound);
     document.body.className = 'theme-' + d.theme + (d.motion ? ' motion' : '');
-    $('btnSpeed').textContent = '×' + d.speed;
-    syncNative();
+    $('btnSpeed').textContent = '×' + ([1, 1, 2, 4][d.speed] || 1);
+    syncNative(); syncVolleyAdvance();
   }
   function vib(ms) { if (d.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* not on iPhone */ } }
 
@@ -3199,7 +3260,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var seed = Math.floor(Math.random() * 2147483647);
     return B.freeKey(seed, S.unlockedUps(d, B.BASE_POOL), d.world, S.journeyLv(d), S.starOf(d, d.world));
   }
-  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; aiming = false; aimK = -1; aimPointer = null; }
+  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; flightLast = null; flightBudget = flightMs = quietMs = 0; quickVolley = false; aiming = false; aimK = -1; aimPointer = null; syncVolleyAdvance(); }
   // starting something new while another saved run waits: that run ends as a rest stop (half rewards), never lost silently
   function closeSaved() {
     var old = B.replay(d.run.key, d.run.log); d.run = null;
@@ -3232,7 +3293,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && 'TIABO'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && 'TIABOV'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
     if (d.journey && 'PQR'.indexOf(d.journey.key[0]) >= 0 && B.newGame('T' + d.journey.key.slice(1))) {
       // a journey from the 10 x 13 field or an earlier brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules (taller bricks)
       d.journey = { key: 'T' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
@@ -3252,7 +3313,7 @@ a.gamebox-back[hidden] { display:none!important; }
       }
     }
     d.journey = null;
-    return B.courseJourneyKey(1, pool, lv);
+    return B.arcJourneyKey(1, pool, lv);
   }
   function startJourney() { if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
   function startFree() { return start(freeKey()); }
@@ -3291,6 +3352,8 @@ a.gamebox-back[hidden] { display:none!important; }
     var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
     var hint = T('누른 채로 겨누고, 떼면 쏴요');
     if (danger) hint = T('바닥에 가까운 몬스터부터 노려요');
+    else if (st.arc && st.stageNo === 10) hint = words('금빛 표식을 벽 반사로 맞히면 그 발사 동안 보스 피해 ×3', 'Bank into a gold switch: boss damage ×3 for that volley');
+    else if (st.arc && st.stageNo >= 5) hint = words('정면의 공을 챙기거나, 벽을 타고 폭탄·별을 노리세요', 'Take the front extra ball, or bank toward bombs and stars');
     else if (st.tactical) {
       var fuses = st.ents.filter(function (e) { return e.relay && !e.dead; }).length;
       if (fuses === 1) hint = T('도화선 1개 남음 · 두목 체력 8% 피해');
@@ -3399,6 +3462,7 @@ a.gamebox-back[hidden] { display:none!important; }
         case 'first': c = centerOf(e.id); floatText(c[0], c[1] - 20, T('첫 한 방 ×3'), '#ffb84d', 1); break;
         case 'starcell': c = centerOf(e.id); floatText(c[0], c[1] - 18, T('별 칸! 피해 ×{n}', { n: fmt(e.mult) }), '#ffe14d', 1); burst(c[0], c[1], '#ffe14d', 24, true); ring(c[0], c[1], '#ffe14d'); A.star(); break;
         case 'sprout': c = centerOf(e.id); floatText(c[0], c[1] - 18, T('새싹 칸! 상자 {n}개', { n: e.n }), '#9ff08a', 1); burst(c[0], c[1], '#9ff08a', 16); A.coin(); break;
+        case 'bankopen': toast(words('약점 개방! 이번 발사 보스 피해 ×3', 'Weak point open! Boss damage ×3 this volley'), 1600); A.boss(); break;
         case 'ballup': toast(T('{ball} Lv {n}! 모양이 바뀌었어요', { ball: T(B.UPS[e.id].name), n: e.lv }) + (e.lv === 5 ? ' · ' + T(AWAKE[e.id] || '') : ''), 2600); break;
         case 'split': break;
         case 'arm': c = centerOf(e.id); floatText(c[0], c[1] - 16, T('한 번 더!'), '#ff9a7a', 1); ring(c[0], c[1], '#ff7a5a'); break;
@@ -3477,13 +3541,13 @@ a.gamebox-back[hidden] { display:none!important; }
     wallMax = mx;
     var buckets = [[], [], [], [], [], [], [], []], crates = [], orbs = [], marks = [], flashes = [], shields = [], danger = [], courseBombs = [];
     for (i = 0; i < st.ents.length; i++) {
-      e = st.ents[i]; if (e.dead) continue; f = B.FOES[e.t]; if (f.boss) continue;
+      e = st.ents[i]; if (e.dead || e.bankFuse) continue; f = B.FOES[e.t]; if (f.boss) continue;
       rc = entRect(e);
       if (f.kind === 'o') { orbs.push([rc, e.t]); continue; }
       if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed) || (e.bombc && !e.blown)) marks.push([rc, e]);
       else if (f.kind === 'c') crates.push(rc);
       else { rc.id = e.id; rc.material = FINISH.wallMaterial(e.t); buckets[wallLevel(e)].push(rc); }
-      if (st.course && e.t === 'bomb') courseBombs.push(rc);
+      if ((st.course || st.arc) && e.t === 'bomb') courseBombs.push(rc);
       if (fx.flash[e.id]) flashes.push([rc, fx.flash[e.id]]);
 
       if (e.shield > 0) shields.push(rc);
@@ -3592,7 +3656,8 @@ a.gamebox-back[hidden] { display:none!important; }
     if (bankDemo && !aiming) text = words('예시 · 가까운 벽을 거쳐 뒤를 노려요', 'Example · bank off the near wall');
     else if (st.phase === 'aim' && aiming && aimK >= 0) {
       var first = currentAimPreview().first, target = first && first.kind === 'brick' ? findEnt(first.id) : null;
-      if (target) text = words('첫 타격: ', 'First contact: ') + T(B.FOES[target.t].name) + (first.hp > 0 ? ' · HP ' + fmt(Math.ceil(first.hp)) : '') + (first.shield > 0 ? words(' · 방패 ', ' · shield ') + fmt(first.shield) : '');
+      if (target && target.bankFuse) text = words('금빛 스위치 · 벽에 튕긴 공으로만 개방 · 파괴되지 않아요', 'Gold switch · bank a ball to open · cannot be destroyed');
+      else if (target) text = words('첫 타격: ', 'First contact: ') + T(B.FOES[target.t].name) + (first.hp > 0 ? ' · HP ' + fmt(Math.ceil(first.hp)) : '') + (first.shield > 0 ? words(' · 방패 ', ' · shield ') + fmt(first.shield) : '');
       else text = first && first.kind === 'wall' ? words('벽에 먼저 튕겨요 · 점선을 따라 확인하세요', 'Wall bank first · follow the dotted route') : words('점선으로 첫 공의 경로를 확인하세요', 'Dotted line previews the first ball');
     }
     else if (st.phase === 'aim' && st.bossDue) {
@@ -3636,10 +3701,11 @@ a.gamebox-back[hidden] { display:none!important; }
     // monsters, crates, orbs (the brick wall draws its small bricks in one quick pass)
     if (WALL()) drawWall(t);
     for (var i = 0; i < st.ents.length; i++) {
-      var e = st.ents[i]; if (e.dead || (WALL() && !B.FOES[e.t].boss)) continue;
+      var e = st.ents[i]; if (e.dead || (WALL() && !B.FOES[e.t].boss && !e.bankFuse)) continue;
       var o = fx.disp[e.id] || { a: 1 }, rc = entRect(e);
       g.globalAlpha = o.a == null ? 1 : o.a;
-      ART.foe(g, e.t, rc.x, rc.y, rc.w, rc.h, t, { flash: fx.flash[e.id] || 0, frozen: e.frozen }, st.world);
+      if (e.bankFuse) FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, '#b88a29', true);
+      else ART.foe(g, e.t, rc.x, rc.y, rc.w, rc.h, t, { flash: fx.flash[e.id] || 0, frozen: e.frozen }, st.world);
       g.globalAlpha = 1;
       if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed)) {
         var pulse = 0.55 + 0.45 * Math.sin(t * 4 + e.id);
@@ -3654,7 +3720,12 @@ a.gamebox-back[hidden] { display:none!important; }
         label(e.armed ? '💥' : '💣', rc.x + 8, rc.y + 11, 10, '#ff7a5a');
       }
       var f = B.FOES[e.t];
-      if (f.kind !== 'o') {
+      if (e.bankFuse) {
+        g.strokeStyle = st.volley && st.volley.bankOpen ? '#b8ffd5' : '#ffd34d'; g.lineWidth = 3;
+        ART.rr(g, rc.x+1, rc.y+1, rc.w-2, rc.h-2, 7); g.stroke();
+        label('↔', rc.x+rc.w/2, rc.y+rc.h/2+4, 18, '#ffe5a1');
+      }
+      if (f.kind !== 'o' && !e.bankFuse) {
         if (f.boss) {
           // Health lives outside the collision field; this inset silhouette remains stable.
           g.strokeStyle = '#fff1ba'; g.lineWidth = 2;
@@ -3687,7 +3758,7 @@ a.gamebox-back[hidden] { display:none!important; }
         var tr = entRect(target);
         g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
         g.strokeRect(tr.x - 1, tr.y - 1, tr.w + 2, tr.h + 2);
-        labelIn(fmt(Math.ceil(contact.hp)) + (contact.shield > 0 ? ' +' + fmt(contact.shield) : ''), tr.x + tr.w / 2, tr.y > 20 ? tr.y - 4 : tr.y + tr.h + 13, 12, '#ffffff');
+        labelIn(target.bankFuse ? '↔' : fmt(Math.ceil(contact.hp)) + (contact.shield > 0 ? ' +' + fmt(contact.shield) : ''), tr.x + tr.w / 2, tr.y > 20 ? tr.y - 4 : tr.y + tr.h + 13, 12, '#ffffff');
       }
     }
     drawSlots();
@@ -3785,12 +3856,23 @@ a.gamebox-back[hidden] { display:none!important; }
   function tick(now) {
     frame++;
     pollPad(now);
+    var clock = typeof now === 'number' && isFinite(now) ? now : Date.now();
+    var dt = flightLast === null ? 1000 / 60 : Math.max(0, Math.min(100, clock - flightLast));
+    flightLast = clock;
     if (st && !paused) {
       if (st.phase === 'fly') {
-        flyFrames++;
+        flyFrames++; flightMs += dt; quietMs += dt;
         var per = [1, 1, 2, 4][d.speed] || 1;
-        if (flyFrames > 420) per *= 2;              // a long volley speeds up by itself
-        for (var i = 0; i < per && st.phase === 'fly'; i++) { var done = B.stepVolley(st); handleEvents(); if (done) afterVolley(); }
+        // Let the contact/chain reaction read before shortening an uneventful tail.
+        // No ball is removed and no damage, slot score or RNG step is skipped.
+        var pace = quickVolley ? 12 : flightMs > 4500 ? 4 : flightMs > 1200 && quietMs > 750 ? 2 : 1;
+        flightBudget = Math.min(96, flightBudget + dt * 60 / 1000 * per * pace);
+        var hitsBefore = st.hits;
+        for (var i = 0, steps = Math.floor(flightBudget + 1e-7); i < steps && st.phase === 'fly'; i++) {
+          flightBudget = Math.max(0, flightBudget - 1); var done = B.stepVolley(st); handleEvents(); if (done) afterVolley();
+        }
+        if (st.hits !== hitsBefore) quietMs = 0;
+        syncVolleyAdvance();
       }
       // fades
       for (var k in fx.flash) { fx.flash[k] -= 0.12; if (fx.flash[k] <= 0) delete fx.flash[k]; }
@@ -3847,10 +3929,13 @@ a.gamebox-back[hidden] { display:none!important; }
     if (!st || st.phase !== 'aim' || k < 0) return false;
     if (!B.input(st, B.aimCode(k))) return false;
     inputOwner = owner || 'native';
-    bankDemo = null; shotStartScore = st.score; A.shoot(); fx.release = calm() ? 0 : 1; combo = 0; flyFrames = 0; fx.meter = null; persist(); hud();
+    // A completed aim no longer needs the introductory hint over its controls.
+    ++toastT; $('toast').classList.add('hidden');
+    bankDemo = null; flightBudget = 0; flightLast = null; flightMs = 0; quietMs = 0; quickVolley = false; shotStartScore = st.score; A.shoot(); fx.release = calm() ? 0 : 1; combo = 0; flyFrames = 0; fx.meter = null; persist(); hud(); syncVolleyAdvance();
     return true;
   }
   function afterVolley() {
+    quickVolley = false; flightBudget = 0; if (document.activeElement === $('btnAdvance') && $('play').focus) $('play').focus({ preventScroll: true }); syncVolleyAdvance();
     emptyShots = st.score === shotStartScore ? emptyShots + 1 : 0; offerBankDemo();
     fx.returned = calm() ? 0 : 1;
     if (!st.over && st.phase === 'aim') A.returned();
@@ -3858,6 +3943,18 @@ a.gamebox-back[hidden] { display:none!important; }
     if (st.over) { later(finish, 900); return; }
     if (st.phase === 'pick') { later(showPick, 700); return; }
     if (st.turn && fx.hurt === 0) A.step();
+  }
+  function syncVolleyAdvance() {
+    var b = $('btnAdvance'); if (!b) return;
+    var flying = !!st && st.phase === 'fly';
+    b.classList.toggle('hidden', !flying); $('hHint').classList.toggle('hidden', flying);
+    b.disabled = !st || st.phase !== 'fly' || paused || flightMs < 400 || quickVolley;
+    b.textContent = quickVolley ? words('빠르게 돌아오는 중', 'Returning faster') : words('다음 조준으로 ⏩', 'Fast-forward ⏩');
+    b.setAttribute('aria-label', words('이번 발사만 빠르게 마치기. 피해와 점수는 같아요.', 'Fast-forward this volley. Damage and score stay the same.'));
+  }
+  function advanceVolley() {
+    if (!st || st.phase !== 'fly' || paused || flightMs < 400 || quickVolley) return false;
+    quickVolley = true; if (document.activeElement === $('btnAdvance') && $('play').focus) $('play').focus({ preventScroll: true }); syncVolleyAdvance(); return true;
   }
   // tests and the bot can skip the animation
   function aimNow(k) { if (!fire(k)) return false; while (st.phase === 'fly') { if (B.stepVolley(st)) { handleEvents(); afterVolley(); break; } handleEvents(); } flushLater(); return true; }
@@ -3873,7 +3970,7 @@ a.gamebox-back[hidden] { display:none!important; }
     c.addEventListener('pointerdown', function (ev) {
       if (aimPointer !== null || ev.isPrimary === false) return;
       A.unlock(); if (!st || paused || !$('play').classList.contains('on') || $('pause').classList.contains('on')) return;
-      if (st.phase === 'fly') { d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings(); return; }
+      if (st.phase === 'fly') { advanceVolley(); ev.preventDefault && ev.preventDefault(); return; }
       if (st.phase !== 'aim' || paused) return;
       inputOwner = 'native'; aimPointer = ev.pointerId; aiming = true; bankDemo = null; aimK = aimFromPoint(toArena(ev));
       try { c.setPointerCapture(ev.pointerId); } catch (e) { /* old browsers */ }
@@ -4014,6 +4111,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (nativeOwned(ev) && (!aimControl || ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
     if (ev.repeat && (ev.key === 'Enter' || ev.key === ' ')) return;
     if (!st && $('title').classList.contains('on') && ev.key === 'Enter') { ev.preventDefault(); $('btnPlay').click(); return; }
+    if (st && st.phase === 'fly' && !paused && $('play').classList.contains('on') && ev.key === ' ') { ev.preventDefault(); advanceVolley(); return; }
     if (!st || st.phase !== 'aim' || paused || !$('play').classList.contains('on')) return;
     if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); inputOwner = 'native'; aiming = true; bankDemo = null; if (aimControl && ev.target.blur) ev.target.blur(); if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
     if ((ev.key === ' ' || ev.key === 'Enter') && aiming && aimK >= 0) { ev.preventDefault(); var k = aimK; cancelAim(); fire(k); }
@@ -4059,7 +4157,8 @@ a.gamebox-back[hidden] { display:none!important; }
       var comparison = document.createElement('div'); comparison.innerHTML = rewardPreview(u, i); b.appendChild(comparison);
       box.appendChild(b);
     });
-    $('btnReroll').classList.toggle('hidden', !(st.rerollsLeft > 0));
+    if (st.arc && st.stageNo === 4) $('pickSub').textContent = words('첫 보스까지 함께할 공: 분열로 각도를 넓히거나, 관통으로 줄을 뚫으세요', 'Before the first boss: split widens the angles; pierce passes through broken bricks');
+    $('btnReroll').classList.toggle('hidden', !(st.rerollsLeft > 0) || !!(st.arc && st.stageNo === 4));
     show('pick');
   }
   // a fork for one ball (every 10 levels) or a boss treasure: three big cards, no reroll
@@ -4245,7 +4344,7 @@ a.gamebox-back[hidden] { display:none!important; }
     $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setPraise').checked = d.praise !== false; $('setHpMarks').checked = !!d.hpMarks;
     $('langKo').classList.toggle('sel', L.lang() === 'ko'); $('langEn').classList.toggle('sel', L.lang() === 'en');
   }
-  function setLang(l) { L.set(l); syncGameboxNav(L.lang() === 'ko'); L.applyDom(document); renderSettings(); syncNative(); }
+  function setLang(l) { L.set(l); syncGameboxNav(L.lang() === 'ko'); L.applyDom(document); renderSettings(); syncNative(); syncVolleyAdvance(); }
 
   // ---------------------------------------------------------------- challenge links
   function readHash() {
@@ -4294,10 +4393,10 @@ a.gamebox-back[hidden] { display:none!important; }
     var j = st && st.chain && st.journeyRun;
     $('pauseNote').textContent = j ? T('판은 그대로 저장돼요. 여기서 마치면 다음 도전은 스테이지 1부터예요.') : T('판은 그대로 저장돼요. 언제든 이어서 하면 돼요.');
     $('btnGiveUp').textContent = j ? T('여기서 마치기 (다음엔 1부터)') : T('여기서 마치고 보상 받기');
-    show('pause');
+    syncVolleyAdvance(); show('pause');
   }
   on('btnPause', pauseRun);
-  on('btnResume', function () { if (!st || !paused) return; paused = false; show('play'); if (st.phase === 'pick') showPick(); });
+  on('btnResume', function () { if (!st || !paused) return; paused = false; flightLast = null; syncVolleyAdvance(); show('play'); if (st.phase === 'pick') showPick(); });
   on('btnHome', function () { paused = true; persist(); st = null; show('title'); });
   on('btnGiveUp', function () { paused = false; quit(); });
   $('btnSpeed').addEventListener('focus', syncNative);
@@ -4306,6 +4405,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (ev && ev.detail && $('btnSpeed').blur) $('btnSpeed').blur();
     d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings();
   });
+  on('btnAdvance', advanceVolley);
   on('btnReroll', function () { reroll(); });
   on('gift', function () { takeGift(); });
   on('btnRetry', function () { if (st && st.stageNo && !st.chain) start(st.key); });

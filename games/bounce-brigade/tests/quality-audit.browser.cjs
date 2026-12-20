@@ -13,8 +13,8 @@ if(version==='after'&&w===1920)assert(box.height>=800);
 await p.screenshot({path:path.join(out,eng+'-'+w+'-'+version+'-board.png')});
 const x=box.x+box.width*.43,y=box.y+box.height*.28;
 await p.mouse.move(x,y);await p.mouse.down();await p.evaluate(()=>__raf.splice(0).forEach(f=>f(1000)));await p.mouse.up();
-for(let i=0;i<250;i++)await p.evaluate(()=>__raf.splice(0).forEach(f=>f(1000)));
-const state=await p.evaluate(()=>JSON.stringify(BBUI.state()));if(version==='before')baseline=state;else assert.equal(state,baseline,'250 B1 frame state parity');
+await p.evaluate(()=>{for(let i=0;i<10000&&BBUI.state().phase==='fly';i++)__raf.splice(0).forEach(f=>f(1017+i*17));if(BBUI.state().phase==='fly')throw Error('volley did not settle');});
+const state=await p.evaluate(()=>JSON.stringify(BBUI.state()));if(version==='before')baseline=state;else assert.equal(state,baseline,'completed B1 volley state parity (presentation cadence may differ)');
 if(version==='after'){
 assert.equal(await p.locator('.iconRow .ic svg').count(),6);
 assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)));

@@ -39,6 +39,7 @@
   var heroOpen = null, lastLv = {}, adPause = false, homeArm = false, clock = 0;
   var gearOffer = null, gearReceipt = null;
   var drillRun=null, drillPaused=false;
+  var planPreview=null;
   var recentGrowth = null, lastChallengePower = null, joiningId = null;
   var bagSlot = 'all', bagOrder = 'effect', bagCompanion = null, bagPage = 0;
   var ember = { next: 90, on: false, left: 0 };
@@ -400,7 +401,7 @@
 
   // ---------------------------------------------------------------- sheets (opened from the round icons)
   var mapDetails = Object.create(null), renderedSheet = null;
-  function openSheet(name) { sheet = name; homeArm = false; gearOffer = null; gearReceipt = null; if (name === 'map') mapDetails = Object.create(null); renderSheet(); show('ovSheet'); }
+  function openSheet(name) { planPreview=null; sheet = name; homeArm = false; gearOffer = null; gearReceipt = null; if (name === 'map') mapDetails = Object.create(null); renderSheet(); show('ovSheet'); }
   function rememberMap(body) {
     var state = { summary: null, button: null, scroll: null };
     var old = body.querySelectorAll('[data-map-key]');
@@ -468,6 +469,7 @@
     s += '<h3>' + esc(t('party.title', { n: ids.length, m: IA.seats(d) })) + '<span class="small">' + esc(t('party.front')) + '</span></h3>';
     s += '<div class="card starcap small">' + starHTML(IA.starCap(d)) + ' ' + esc(t('star.cap', { n: fmt(IA.starCap(d)), s: IA.stageCode(IA.nextStarAt(d)) })) + '<br><span class="soft">' + esc(t('star.why')) + '</span></div>';
     s += drillEntry();
+    s += planHTML();
     ids.forEach(function (id) {
       var st = IA.heroStats(d, id, ids), lv = d.heroes[id].lv;
       s += '<div class="card hero">' + portraitHTML(id) + '<div class="info" role="button" tabindex="0" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
@@ -490,6 +492,19 @@
       }).join('') + '</div>';
     } else s += '<p class="small">' + esc(nextMeetLine()) + '</p>';
     return s;
+  }
+  function planTarget(){
+    return G.b.mode==='farm' ? (G.stuck||G.retryN||Math.min(IA.maxFloor(d),Math.max(1,d.cur))) : 0;
+  }
+  function planHTML() {
+    if(!planTarget())return '';
+    var en=L.lang()==='en', title=en?'Try your formation against the next stage':'다음 전투, 진형 미리 비교';
+    var out='<div class="card formationPlan"><h3>'+title+'</h3><p class="small soft">'+(en?'Same companions, different front line. One fixed-seed sample, up to 60 combat seconds; no rewards or save changes. A preview is not a victory guarantee.':'동료는 그대로, 앞줄만 바꿔 비교해요. 같은 조건의 고정 시드 표본으로 최대 60초만 계산하며 보상과 저장은 바뀌지 않아요. 결과가 승리를 보장하지는 않아요.')+'</p><button class="ghost wide" data-act="planCompare">'+(en?'Compare front-line choices':'앞줄 선택 비교하기')+'</button>';
+    if(planPreview){out+='<p class="small">'+(en?'Stage ':'스테이지 ')+IA.stageCode(planPreview.n)+' · '+(en?'Permanent growth ':'영구 성장 ')+'×'+L.combatFmt(IA.globalMul(d))+'</p><div role="status">';planPreview.rows.forEach(function(row,i){
+      var outcome=row.result==='clear'?(en?'Cleared':'돌파'):row.result==='wipe'?(en?'Defeated':'패배'):(en?'Still fighting at the limit':'시간 안에 결론 안 남');
+      out+='<section class="planRow"><b>'+esc(row.party.map(function(id){return nm(H(id));}).join(' → '))+'</b><p class="small">'+outcome+' · '+row.seconds+'s · '+(en?'Team HP ':'팀 체력 ')+row.hp+'%</p>'+(i?'<button class="ghost" data-act="planApply" data-id="'+i+'">'+(en?'Use this order':'이 순서로 배치')+'</button>':'<span class="small">'+(en?'Current order':'현재 순서')+'</span>')+'</section>';
+    });out+='</div>';}
+    return out+'</div>';
   }
   function nextMeetLine() {
     var n = null; D.HEROES.forEach(function (h) { if (!n && !d.heroes[h.id]) n = h; });
@@ -1248,13 +1263,22 @@
   }
 
   // ---------------------------------------------------------------- actions
-  var READ_ACTION = {drillOpen:1,drillRun:1,drillPause:1,close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
+  var READ_ACTION = {planCompare:1,drillOpen:1,drillRun:1,drillPause:1,close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
   function act(a, el) {
     var id = el && el.getAttribute ? el.getAttribute('data-id') : null;
     var attr = function (k) { return el && el.getAttribute ? el.getAttribute('data-' + k) : null; };
     IAA.unlock();
     if (!Object.prototype.hasOwnProperty.call(READ_ACTION,a) && !guardWrite()) return;
     var actionState = d;
+    if(a==='planCompare'&&sheet==='party'){
+      var target=planTarget();
+      planPreview=root.IAPlan.preview(d,target,IA.nowMs());renderSheet();return;
+    }
+    if(a==='planApply'&&sheet==='party'){
+      var n=+id,chosen=planPreview&&planPreview.rows[n];
+      if(!chosen||n<1||planTarget()!==planPreview.n||root.IAPlan.signature(d,planPreview.n,IA.nowMs())!==planPreview.signature){planPreview=null;renderSheet();toast(L.lang()==='en'?'The company changed. Compare again.':'원정대가 바뀌었어요. 다시 비교해 주세요.');return;}
+      d.party=chosen.party.slice();planPreview=null;liveRefresh();if(!afterChange(actionState))return;renderSheet();toast(t('toast.moved'));return;
+    }
     if(a==='drillOpen'){drillOpen();return;}
     if(a==='drillRun'&&open==='ovDrill'){var drill=root.IADrill.start(id);if(drill){drillRun=drill;drillPaused=false;IAR.reset();drillHud();}return;}
     if(a==='drillPause'&&open==='ovDrill'){if(drillRun&&!drillRun.result){drillPaused=!drillPaused;drillHud();}return;}
@@ -1742,5 +1766,5 @@
   boot();
 
   // for tests
-  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin, _starNews: starNews, _cheerTick: cheerTick, _hud: hud, _lead: expeditionLead, _drill: function(){return drillRun;}, _dots: dots, _toast: toast, _drain: drain, _cheer: function () { return cheerOn ? cheerOn.kind : null; }, _cheerQ: function () { return cheerQ.length; }, _cheerReset: function () { cheerLast = {}; cheerClear(); } };
+  root.IAUI = { G: function () { return G; }, d: function () { return d; }, act: act, loop: loop, comeBack: comeBack, showHero: showHero, openSheet: openSheet, setLang: setLang, open: function () { return open; }, catchEmber: catchEmber, ember: ember, _showJoin: showJoin, _starNews: starNews, _cheerTick: cheerTick, _hud: hud, _lead: expeditionLead, _plan: function(){return planPreview;}, _drill: function(){return drillRun;}, _dots: dots, _toast: toast, _drain: drain, _cheer: function () { return cheerOn ? cheerOn.kind : null; }, _cheerQ: function () { return cheerQ.length; }, _cheerReset: function () { cheerLast = {}; cheerClear(); } };
 })(this);

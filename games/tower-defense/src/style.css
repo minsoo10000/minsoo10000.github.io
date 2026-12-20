@@ -859,3 +859,15 @@ a.gamebox-back[hidden] { display:none!important; }
 #title .dated-confirm p { margin:0 0 8px; font-size:.86rem; }
 #title .dated-confirm button { min-height:44px; margin:2px; }
 #title .dated-confirm[hidden] { display:none; }
+
+.placement-stats{font-weight:700;color:var(--text)}.placement-note{opacity:.8}
+
+/* Only details scroll on short screens; targeting and actions remain reachable. */
+#towerPanel { min-height:0; overflow:hidden; }
+#towerPanel .ph { flex:none; flex-wrap:wrap; min-width:0; }
+#tpName { min-width:0; overflow-wrap:anywhere; }
+#tpStats { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; }
+#tpStats:focus-visible { outline:2px solid #a6e4ce; outline-offset:-2px; }
+#towerPanel .act { flex:none; }
+#towerPanel .act button { min-height:44px; height:auto; overflow-wrap:anywhere; }
+#towerPanel .ph .close { flex:0 0 44px; width:44px; height:44px; }

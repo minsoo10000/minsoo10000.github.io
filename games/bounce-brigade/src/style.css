@@ -283,3 +283,9 @@ a.gamebox-back[hidden] { display:none!important; }
   #play .icon { min-height:44px; }
   #play::before,#play::after { display:none; }
 }
+
+/* An explicit per-volley shortcut, never a target overlay or a saved speed change. */
+.volleyAdvance { min-height:44px; flex:1; min-width:0; padding:8px 12px; font:600 13px/1.25 system-ui,sans-serif; border:1px solid #789184; border-radius:10px; background:#29443e; color:#f5f0df; }
+.volleyAdvance:disabled { opacity:.5; cursor:default; }
+
+@media(min-width:760px) and (min-aspect-ratio:27/20) { #play .volleyAdvance { flex:none; width:100%; } }

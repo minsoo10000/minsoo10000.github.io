@@ -29,9 +29,10 @@
   var $ = function (id) { return doc.getElementById(id); };
   var LS = null; try { LS = root.localStorage; } catch (e) { }
   EKL.init(LS);
-  function load() { var raw = null; try { raw = LS && LS.getItem(EKS.KEY); } catch (e) { } return EKS.migrate(raw); }
+  var lastRaw = null, saveConflict = false;
+  function load() { var raw = null; try { raw = LS && LS.getItem(EKS.KEY); } catch (e) { } lastRaw = raw; return EKS.migrate(raw); }
   var d = load();
-  function save() { try { if (!LS) return false; LS.setItem(EKS.KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
+  function save() { try { if (!LS || saveConflict) return false; if (LS.getItem(EKS.KEY) !== lastRaw) { saveConflict = true; toast(t('save.conflict')); return false; } var raw = JSON.stringify(d); LS.setItem(EKS.KEY, raw); if (LS.getItem(EKS.KEY) !== raw) return false; lastRaw = raw; return true; } catch (e) { return false; } }
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
   var padOwnsPlay = false, padConnected = false, padIndex = null, padArmed = false, padPrev = [], padDir = 0, padLooping = false;
@@ -79,7 +80,7 @@
     $('dailyTactic').textContent = t('tactic.' + boss);
     $('dailyRules').textContent = t('daily.fair', { a: nm.sk(EK.HEROES[match.hero].start) });
     $('dailyNext').textContent = t('daily.tomorrow', { a: nm.boss(nextBoss), b: nm.hero(tomorrow.hero) });
-    var record = d.daily[String(day)], saved = d.run && EK.parseKey(d.run.key);
+    var record = d.daily[String(day)], saved = d.dailyRun && EK.parseKey(d.dailyRun.key);
     $('dailyRecord').classList.toggle('hidden', !record);
     $('dailyRecord').textContent = record ? t('daily.best', { a: num(record.score), b: record.tries }) : '';
     $('dailySaveHold').classList.toggle('hidden', !saved);
@@ -221,6 +222,10 @@
     else { main = t('play.start'); sub = t('play.sub.new', { a: nm.hero(ui.hero) }); }
     $('titleStatus').textContent = t('title.status', { a: nm.hero(ui.hero), b: stName(ui.stage) });
     $('playMain').textContent = main; $('playSub').textContent = sub; $('btnPlay').setAttribute('aria-label', main + ' · ' + sub);
+    $('btnChallengeResume').classList.toggle('hidden', !d.challengeRun);
+    $('btnChallengeResume').textContent = t('ch.resume');
+    $('challengeSaveNote').classList.toggle('hidden', !d.challengeRun);
+    $('challengeSaveNote').textContent = t('ch.savedSeparate') + (d.challengeBacklog.length ? ' ' + t('ch.savedCount', { a: d.challengeBacklog.length }) : '');
     $('btnNew').textContent = ui.newArm ? t('btn.newJourneyArm') : t('btn.newJourney');
     $('btnNew').classList.toggle('hidden', !d.journey);
     var td = today(), dr = d.daily[String(td)];
@@ -263,6 +268,10 @@
     saveRun();
   }
   function startRun(key, ch, carry) {
+    if (ch && d.challengeRun) {
+      if (d.challengeRun.key === key && (d.challengeRun.carry || null) === (carry || null) && d.challengeRun.ch === ch.score) return resumeRun('challengeRun');
+      toast(t('ch.savedOther')); return false;
+    }
     EKA.unlock();
     challenge = ch || null; st = EK.newRun(key, carry || null);
     // a first-time player starts with one tap; three short hints show up as the moments come
@@ -271,30 +280,32 @@
     beat('beat.entry', esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + '</small>' + (st.wk ? '<small>' + esc(t('week.n.' + st.wk)) + '</small>' : '') +
       (coach ? '<small>' + esc(t('coach.1')) + '</small>' : ''), coach ? 2600 : 1600, 'entry');
   }
-  function resumeRun() {
-    var r = null; if ((d.run.rs || 1) === EK.RULESET) { try { r = EK.replay(d.run.key, d.run.log, d.run.t, false, d.run.carry || null); } catch (e) { r = null; } }
-    if (!r || r.bad || r.st.over) { d.run = null; save(); toast(t('resume.fail')); refreshTitle(); return false; }
-    challenge = d.run.ch != null ? { score: d.run.ch } : null; coach = null;
+  function resumeRun(slot) {
+    slot = slot || 'run'; var saved = d[slot];
+    if (!saved) return false;
+    var r = null; if ((saved.rs || 1) === EK.RULESET) { try { r = EK.replay(saved.key, saved.log, saved.t, false, saved.carry || null); } catch (e) { r = null; } }
+    if (!r || r.bad || r.st.over) { toast(t('resume.preserved')); return false; }
+    challenge = saved.ch != null ? { score: saved.ch } : null; coach = null;
     st = r.st; EKA.unlock(); beginPlay(); beat('beat.resume', esc(t('resume.ok')), 1200, 'resume'); return true;
   }
   function saveRun() {
     if (!st || st.over) return;
-    d.run = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET, carry: st.carry || null }; var ok = save(); lastSave = Date.now(); return ok;
+    d[challenge ? 'challengeRun' : st.mode === 'daily' ? 'dailyRun' : 'run'] = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET, carry: st.carry || null }; var ok = save(); lastSave = Date.now(); return ok;
   }
   $('btnPlay').addEventListener('click', function () {
     ui.newArm = false;
     if (d.run) { resumeRun(); return; }
     journeyRun();
   });
+  $('btnChallengeResume').addEventListener('click', function () { resumeRun('challengeRun'); });
   // ending a journey on purpose takes two taps, so a stray tap never throws one away
   $('btnNew').addEventListener('click', function () {
     if (!ui.newArm) { ui.newArm = true; refreshTitle(); root.setTimeout(function () { if (ui.newArm) { ui.newArm = false; refreshTitle(); } }, 3500); return; }
     ui.newArm = false; EKS.endJourney(d); save(); refreshTitle(); toast(t('newJourney.toast'));
   });
   function beginDaily() {
-    // One persisted run slot: entering the daily must not replace a paused journey
-    // or yesterday's unfinished challenge. Resume that exact replay first.
-    if (d.run) { resumeRun(); return; }
+    // Daily and Journey have independent checkpoints. Old Daily dates resume exactly.
+    if (d.dailyRun) { resumeRun('dailyRun'); return; }
     var day = today();
     if (ui.dailyDate !== day) { dailyPreview(); return; }
     startRun(EK.dailyKey(day));
@@ -435,8 +446,8 @@
   }
   // the run's record to beat: this stage's best (free) or today's best (daily); a resumed run that is past it already says nothing
   function recordBase() {
-    var b = st.mode === 'free' ? d.best[st.stageNo] : st.mode === 'daily' ? d.daily[String(today())] : null;
-    recBase = b && b.score > 0 ? b.score : 0; recShown = !recBase || st.score > recBase;
+    var b = st.mode === 'free' ? d.best[st.stageNo] : st.mode === 'daily' ? d.daily[st.key.slice(1)] : null;
+    recBase = challenge ? Math.max(0, challenge.score) : b && b.score > 0 ? b.score : 0; recShown = !recBase || st.score > recBase;
   }
   // a thin line under the top bar: how far the record of the last journeys still is, and a short cheer the moment it falls
   // journey: waves left until a stage never cleared before is cleared; daily: points to today's best. Shown for the whole run or not at all, so the field never moves
@@ -444,7 +455,8 @@
   function bestSetup() {
     bl = null;
     var jr = st.mode === 'free' && !challenge && d.journey && st.stageNo === d.journey.stage;
-    if (jr) { var b0 = d.journey.b0 != null ? d.journey.b0 | 0 : d.journeyBest | 0; if (b0 > 0) { bl = { k: 'j', b0: b0, T: b0 + 1, key: '' }; recShown = true; } }
+    if (challenge) bl = { k: 'c' };
+    else if (jr) { var b0 = d.journey.b0 != null ? d.journey.b0 | 0 : d.journeyBest | 0; if (b0 > 0) { bl = { k: 'j', b0: b0, T: b0 + 1, key: '' }; recShown = true; } }
     else if (st.mode === 'daily' && recBase > 0) bl = { k: 's' };
     var el = $('bestLine'); el.classList.toggle('hidden', !bl); el.classList.remove('past'); el.textContent = ''; ui.hud.bl = null; ui.hud.blp = null;
   }
@@ -457,7 +469,7 @@
         if (bl.key !== key) { bl.key = key; var r = st.waves - st.waveClear; for (var s2 = st.stageNo + 1; s2 <= bl.T; s2++) r += EK.stageInfo(s2).waves; bl.r = r; }
         txt = t('best.toNew', { a: EKL.stageShort(bl.b0), b: num(bl.r) });
       }
-    } else { past = st.score > recBase; txt = past ? t('best.scorePast') : t('best.score', { a: num(recBase - st.score) }); }
+    } else { past = st.score > recBase; txt = bl.k === 'c' ? t(past ? 'best.friendPast' : 'best.friend', { a: num(Math.max(0, recBase + 1 - st.score)) }) : past ? t('best.scorePast') : t('best.score', { a: num(recBase - st.score) }); }
     var el = $('bestLine'); setT(el, 'bl', txt); if (ui.hud.blp !== past) { ui.hud.blp = past; el.classList.toggle('past', past); }
   }
   // the fire grew a colour step: say so once the level-up choice is closed, so the banner is not hidden under the cards
@@ -739,8 +751,8 @@
   }
   $('btnPause').addEventListener('click', pauseGame);
   $('btnResume').addEventListener('click', function () { if (!st || !paused) return; closeO('pause', true); paused = false; lastT = 0; EKA.unlock(); });
-  function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); }
-  $('btnHome').addEventListener('click', function () { if (!saveRun()) { $('pauseSaveStatus').textContent = t('pause.unsaved'); return; } closeO('pause'); paused = false; goHome(); });
+  function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); readHash(); }
+  $('btnHome').addEventListener('click', function () { if (!saveRun()) { $('pauseSaveStatus').textContent = t(saveConflict ? 'save.conflict' : 'pause.unsaved'); return; } closeO('pause'); paused = false; goHome(); });
   $('btnGiveUp').addEventListener('click', function () {
     // ending a journey throws away the carried keeper, so it asks for a second tap
     if (st.mode === 'free' && !challenge && !ui.quitArm) { ui.quitArm = true; $('btnGiveUp').textContent = t('pause.endArm'); return; }
@@ -772,8 +784,10 @@
       if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
       var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.EVO_LV && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
-      var locked = st.lock === id;
-      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p><p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
+      var locked = st.lock === id, plan = EKS.choicePlan(st, id), combo = plan.combos[0];
+      var intent = '<p class="choiceRole">' + esc(t('role.' + id)) + '</p><p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
+      if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
+      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
         (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</div></button>' +
         (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') + '</div>';
@@ -868,7 +882,7 @@
     GA.setPlaying(false);
     var sum = EK.summary(st), code = EK.shareCode(st), out = null, news = [];
     ui.lastCode = code;
-    if (challenge) { sum.gold = 0; d.run = null; save(); }
+    if (challenge) { sum.gold = 0; EKS.finishChallenge(d); save(); }
     else { out = EKS.recordRun(d, sum, { code: code, day: isoDay() }); save(); ui.ch = 0; }
     if (!d.tut) { d.tut = true; save(); }
     coach = null;
@@ -909,7 +923,7 @@
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + esc(t(k)); }).join('<br>') + '</p>' : '';
     // after a win there is always somewhere to go next
     ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
-    $('btnAgain').textContent = ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');
+    $('btnAgain').textContent = challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');
     $('btnRetry').classList.add('hidden');
     $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d));
     $('btnShare').classList.toggle('hidden', sum.quit);
@@ -923,12 +937,14 @@
   }
   function cheapestCamp() { var best = null, bc = Infinity; EK.CAMP.forEach(function (c) { var k = EKS.campCost(d, c.id); if (k && k <= d.gold && k < bc) { bc = k; best = c; } }); return best; }
   function again() {
+    // The queued friend run is the advertised next action; resume preflights
+    // its checkpoint before beginPlay closes the existing result.
+    if (challenge) return d.challengeRun ? resumeRun('challengeRun') : startRun(st.key, challenge, st.carry);
     closeO('result'); $('adWrap').classList.add('hidden');
     var p = EK.parseKey(st.key);
     // between two stages of a journey there may be a short break (the ad module keeps them rare)
     if (!challenge && p.mode === 'free' && ui.nextNo && ui.nextNo % 2 === 1) GA.breakAt('next', 'stage-' + ui.nextNo);
-    if (challenge) startRun(st.key, challenge, st.carry);
-    else if (p.mode === 'daily') startRun(st.key);
+    if (p.mode === 'daily') startRun(st.key);
     else { ui.ch = 0; journeyRun(); }
   }
   $('btnAgain').addEventListener('click', again);
@@ -1053,7 +1069,7 @@
         attempted.reverse().forEach(function (k) { try { if (LS.getItem(k) !== previous[k]) { if (previous[k] == null) LS.removeItem(k); else LS.setItem(k, previous[k]); } if (LS.getItem(k) !== previous[k]) restored = false; } catch (ignored) { restored = false; } });
         $('backupMsg').textContent = t(restored ? 'backup.unsaved' : 'backup.uncertain'); $('fileIn').value = ''; return;
       }
-      d = imported; ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
+      d = imported; lastRaw = LS.getItem(EKS.KEY); saveConflict = false; ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
       ['optSound', 'optVib', 'optNums', 'optAuto', 'optPraise'].forEach(function (id) { $(id).checked = !!d[{ optSound: 'sound', optVib: 'vib', optNums: 'nums', optAuto: 'autoFlare', optPraise: 'praise' }[id]]; });
       EKA.set(d.sound); syncNative();
       $('backupMsg').textContent = t('backup.ok', { a: num(d.gold), b: d.cleared ? EKL.stageShort(d.cleared) : '1-1' });
@@ -1082,6 +1098,8 @@
     $('btnChNo') && $('btnChNo').addEventListener('click', function () { box.classList.add('hidden'); });
     ui.challengeV = v;
   }
+
+  root.addEventListener && root.addEventListener('hashchange', function () { if ($('title').classList.contains('on')) readHash(); });
 
   EKR.init($('cv'));
   EKR.setCalm(calm); EKR.setSeason(seasonNow());

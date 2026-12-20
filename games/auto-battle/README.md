@@ -82,3 +82,13 @@ Standard-mapping gamepads: A = Burst in combat, X = Log, Start = pause/resume; D
 `node tests/stagger.test.js` covers keyed mechanics/save continuation and deterministic replay, `node tests/stagger-balance.test.js` pairs old/new bot encounters. Optional browser tests `stagger-browser.cjs`, `gamepad-browser.cjs`, and `restore-browser.cjs` cover real user buttons, keyboard, emulated standard pads, menu/upgrade/pause/reconnect, mobile 44px targets, and export/cold restore/failure/retry. Real hardware controllers and physical iPhones remain unverified.
 
 Backup restore now validates the inner save, writes and reads back before adopting it, keeps the previous in-memory progress on failure, and attempts/verifies rollback. If storage itself cannot be verified, the message says so instead of claiming success. Same-file retries are possible after quota errors; successful import refreshes preferences as well as progress.
+
+### Independent Journey and Daily checkpoints (next candidate)
+Journey keeps `run`; Daily keeps `dailyRun` within the same `ember-keeper:v1` backup.
+Schema 4 Daily checkpoints migrate to schema 5 without replaying or completing them.
+Journey completion/abandonment cannot remove Daily, and Daily results cannot clear Journey.
+An unfinished earlier Daily explicitly shows its actual date and resumes that exact seed;
+finish/end it before starting a later Daily. No daily reward or difficulty changes.
+A stale tab never overwrites a save changed by another tab; return-to-title reports reload required.
+Actual cross-browser checks: `node tests/independent-slots-browser.cjs` (PLAYWRIGHT_MODULE as needed).
+Physical iPhone, player enjoyment, and long-device sessions remain unverified.

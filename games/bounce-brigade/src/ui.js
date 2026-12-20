@@ -38,6 +38,8 @@
 
   var GG = B.geoOf(null);      // the board size of the game on screen (old keys 7 x 9, new ones 10 x 13)
   var st = null, challenge = null, paused = false, aiming = false, aimK = -1, frame = 0, flyFrames = 0, combo = 0, peakLeft = 0;
+  // Presentation clock only: every engine step still runs in its original order.
+  var flightLast = null, flightBudget = 0, flightMs = 0, quietMs = 0, quickVolley = false;
   var fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 };
   var shotStartScore = 0, emptyShots = 0, bankDemo = null, bankDemoUsed = false;
   function words(ko, en) { return L.lang() === 'ko' ? ko : en; }
@@ -75,8 +77,8 @@
   function applySettings() {
     A.set(d.sound);
     document.body.className = 'theme-' + d.theme + (d.motion ? ' motion' : '');
-    $('btnSpeed').textContent = '×' + d.speed;
-    syncNative();
+    $('btnSpeed').textContent = '×' + ([1, 1, 2, 4][d.speed] || 1);
+    syncNative(); syncVolleyAdvance();
   }
   function vib(ms) { if (d.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* not on iPhone */ } }
 
@@ -125,7 +127,7 @@
     var seed = Math.floor(Math.random() * 2147483647);
     return B.freeKey(seed, S.unlockedUps(d, B.BASE_POOL), d.world, S.journeyLv(d), S.starOf(d, d.world));
   }
-  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; aiming = false; aimK = -1; aimPointer = null; }
+  function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; flightLast = null; flightBudget = flightMs = quietMs = 0; quickVolley = false; aiming = false; aimK = -1; aimPointer = null; syncVolleyAdvance(); }
   // starting something new while another saved run waits: that run ends as a rest stop (half rewards), never lost silently
   function closeSaved() {
     var old = B.replay(d.run.key, d.run.log); d.run = null;
@@ -158,7 +160,7 @@
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && 'TIABO'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && 'TIABOV'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
     if (d.journey && 'PQR'.indexOf(d.journey.key[0]) >= 0 && B.newGame('T' + d.journey.key.slice(1))) {
       // a journey from the 10 x 13 field or an earlier brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules (taller bricks)
       d.journey = { key: 'T' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
@@ -178,7 +180,7 @@
       }
     }
     d.journey = null;
-    return B.courseJourneyKey(1, pool, lv);
+    return B.arcJourneyKey(1, pool, lv);
   }
   function startJourney() { if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
   function startFree() { return start(freeKey()); }
@@ -217,6 +219,8 @@
     var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
     var hint = T('누른 채로 겨누고, 떼면 쏴요');
     if (danger) hint = T('바닥에 가까운 몬스터부터 노려요');
+    else if (st.arc && st.stageNo === 10) hint = words('금빛 표식을 벽 반사로 맞히면 그 발사 동안 보스 피해 ×3', 'Bank into a gold switch: boss damage ×3 for that volley');
+    else if (st.arc && st.stageNo >= 5) hint = words('정면의 공을 챙기거나, 벽을 타고 폭탄·별을 노리세요', 'Take the front extra ball, or bank toward bombs and stars');
     else if (st.tactical) {
       var fuses = st.ents.filter(function (e) { return e.relay && !e.dead; }).length;
       if (fuses === 1) hint = T('도화선 1개 남음 · 두목 체력 8% 피해');
@@ -325,6 +329,7 @@
         case 'first': c = centerOf(e.id); floatText(c[0], c[1] - 20, T('첫 한 방 ×3'), '#ffb84d', 1); break;
         case 'starcell': c = centerOf(e.id); floatText(c[0], c[1] - 18, T('별 칸! 피해 ×{n}', { n: fmt(e.mult) }), '#ffe14d', 1); burst(c[0], c[1], '#ffe14d', 24, true); ring(c[0], c[1], '#ffe14d'); A.star(); break;
         case 'sprout': c = centerOf(e.id); floatText(c[0], c[1] - 18, T('새싹 칸! 상자 {n}개', { n: e.n }), '#9ff08a', 1); burst(c[0], c[1], '#9ff08a', 16); A.coin(); break;
+        case 'bankopen': toast(words('약점 개방! 이번 발사 보스 피해 ×3', 'Weak point open! Boss damage ×3 this volley'), 1600); A.boss(); break;
         case 'ballup': toast(T('{ball} Lv {n}! 모양이 바뀌었어요', { ball: T(B.UPS[e.id].name), n: e.lv }) + (e.lv === 5 ? ' · ' + T(AWAKE[e.id] || '') : ''), 2600); break;
         case 'split': break;
         case 'arm': c = centerOf(e.id); floatText(c[0], c[1] - 16, T('한 번 더!'), '#ff9a7a', 1); ring(c[0], c[1], '#ff7a5a'); break;
@@ -403,13 +408,13 @@
     wallMax = mx;
     var buckets = [[], [], [], [], [], [], [], []], crates = [], orbs = [], marks = [], flashes = [], shields = [], danger = [], courseBombs = [];
     for (i = 0; i < st.ents.length; i++) {
-      e = st.ents[i]; if (e.dead) continue; f = B.FOES[e.t]; if (f.boss) continue;
+      e = st.ents[i]; if (e.dead || e.bankFuse) continue; f = B.FOES[e.t]; if (f.boss) continue;
       rc = entRect(e);
       if (f.kind === 'o') { orbs.push([rc, e.t]); continue; }
       if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed) || (e.bombc && !e.blown)) marks.push([rc, e]);
       else if (f.kind === 'c') crates.push(rc);
       else { rc.id = e.id; rc.material = FINISH.wallMaterial(e.t); buckets[wallLevel(e)].push(rc); }
-      if (st.course && e.t === 'bomb') courseBombs.push(rc);
+      if ((st.course || st.arc) && e.t === 'bomb') courseBombs.push(rc);
       if (fx.flash[e.id]) flashes.push([rc, fx.flash[e.id]]);
 
       if (e.shield > 0) shields.push(rc);
@@ -518,7 +523,8 @@
     if (bankDemo && !aiming) text = words('예시 · 가까운 벽을 거쳐 뒤를 노려요', 'Example · bank off the near wall');
     else if (st.phase === 'aim' && aiming && aimK >= 0) {
       var first = currentAimPreview().first, target = first && first.kind === 'brick' ? findEnt(first.id) : null;
-      if (target) text = words('첫 타격: ', 'First contact: ') + T(B.FOES[target.t].name) + (first.hp > 0 ? ' · HP ' + fmt(Math.ceil(first.hp)) : '') + (first.shield > 0 ? words(' · 방패 ', ' · shield ') + fmt(first.shield) : '');
+      if (target && target.bankFuse) text = words('금빛 스위치 · 벽에 튕긴 공으로만 개방 · 파괴되지 않아요', 'Gold switch · bank a ball to open · cannot be destroyed');
+      else if (target) text = words('첫 타격: ', 'First contact: ') + T(B.FOES[target.t].name) + (first.hp > 0 ? ' · HP ' + fmt(Math.ceil(first.hp)) : '') + (first.shield > 0 ? words(' · 방패 ', ' · shield ') + fmt(first.shield) : '');
       else text = first && first.kind === 'wall' ? words('벽에 먼저 튕겨요 · 점선을 따라 확인하세요', 'Wall bank first · follow the dotted route') : words('점선으로 첫 공의 경로를 확인하세요', 'Dotted line previews the first ball');
     }
     else if (st.phase === 'aim' && st.bossDue) {
@@ -562,10 +568,11 @@
     // monsters, crates, orbs (the brick wall draws its small bricks in one quick pass)
     if (WALL()) drawWall(t);
     for (var i = 0; i < st.ents.length; i++) {
-      var e = st.ents[i]; if (e.dead || (WALL() && !B.FOES[e.t].boss)) continue;
+      var e = st.ents[i]; if (e.dead || (WALL() && !B.FOES[e.t].boss && !e.bankFuse)) continue;
       var o = fx.disp[e.id] || { a: 1 }, rc = entRect(e);
       g.globalAlpha = o.a == null ? 1 : o.a;
-      ART.foe(g, e.t, rc.x, rc.y, rc.w, rc.h, t, { flash: fx.flash[e.id] || 0, frozen: e.frozen }, st.world);
+      if (e.bankFuse) FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, '#b88a29', true);
+      else ART.foe(g, e.t, rc.x, rc.y, rc.w, rc.h, t, { flash: fx.flash[e.id] || 0, frozen: e.frozen }, st.world);
       g.globalAlpha = 1;
       if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed)) {
         var pulse = 0.55 + 0.45 * Math.sin(t * 4 + e.id);
@@ -580,7 +587,12 @@
         label(e.armed ? '💥' : '💣', rc.x + 8, rc.y + 11, 10, '#ff7a5a');
       }
       var f = B.FOES[e.t];
-      if (f.kind !== 'o') {
+      if (e.bankFuse) {
+        g.strokeStyle = st.volley && st.volley.bankOpen ? '#b8ffd5' : '#ffd34d'; g.lineWidth = 3;
+        ART.rr(g, rc.x+1, rc.y+1, rc.w-2, rc.h-2, 7); g.stroke();
+        label('↔', rc.x+rc.w/2, rc.y+rc.h/2+4, 18, '#ffe5a1');
+      }
+      if (f.kind !== 'o' && !e.bankFuse) {
         if (f.boss) {
           // Health lives outside the collision field; this inset silhouette remains stable.
           g.strokeStyle = '#fff1ba'; g.lineWidth = 2;
@@ -613,7 +625,7 @@
         var tr = entRect(target);
         g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
         g.strokeRect(tr.x - 1, tr.y - 1, tr.w + 2, tr.h + 2);
-        labelIn(fmt(Math.ceil(contact.hp)) + (contact.shield > 0 ? ' +' + fmt(contact.shield) : ''), tr.x + tr.w / 2, tr.y > 20 ? tr.y - 4 : tr.y + tr.h + 13, 12, '#ffffff');
+        labelIn(target.bankFuse ? '↔' : fmt(Math.ceil(contact.hp)) + (contact.shield > 0 ? ' +' + fmt(contact.shield) : ''), tr.x + tr.w / 2, tr.y > 20 ? tr.y - 4 : tr.y + tr.h + 13, 12, '#ffffff');
       }
     }
     drawSlots();
@@ -711,12 +723,23 @@
   function tick(now) {
     frame++;
     pollPad(now);
+    var clock = typeof now === 'number' && isFinite(now) ? now : Date.now();
+    var dt = flightLast === null ? 1000 / 60 : Math.max(0, Math.min(100, clock - flightLast));
+    flightLast = clock;
     if (st && !paused) {
       if (st.phase === 'fly') {
-        flyFrames++;
+        flyFrames++; flightMs += dt; quietMs += dt;
         var per = [1, 1, 2, 4][d.speed] || 1;
-        if (flyFrames > 420) per *= 2;              // a long volley speeds up by itself
-        for (var i = 0; i < per && st.phase === 'fly'; i++) { var done = B.stepVolley(st); handleEvents(); if (done) afterVolley(); }
+        // Let the contact/chain reaction read before shortening an uneventful tail.
+        // No ball is removed and no damage, slot score or RNG step is skipped.
+        var pace = quickVolley ? 12 : flightMs > 4500 ? 4 : flightMs > 1200 && quietMs > 750 ? 2 : 1;
+        flightBudget = Math.min(96, flightBudget + dt * 60 / 1000 * per * pace);
+        var hitsBefore = st.hits;
+        for (var i = 0, steps = Math.floor(flightBudget + 1e-7); i < steps && st.phase === 'fly'; i++) {
+          flightBudget = Math.max(0, flightBudget - 1); var done = B.stepVolley(st); handleEvents(); if (done) afterVolley();
+        }
+        if (st.hits !== hitsBefore) quietMs = 0;
+        syncVolleyAdvance();
       }
       // fades
       for (var k in fx.flash) { fx.flash[k] -= 0.12; if (fx.flash[k] <= 0) delete fx.flash[k]; }
@@ -773,10 +796,13 @@
     if (!st || st.phase !== 'aim' || k < 0) return false;
     if (!B.input(st, B.aimCode(k))) return false;
     inputOwner = owner || 'native';
-    bankDemo = null; shotStartScore = st.score; A.shoot(); fx.release = calm() ? 0 : 1; combo = 0; flyFrames = 0; fx.meter = null; persist(); hud();
+    // A completed aim no longer needs the introductory hint over its controls.
+    ++toastT; $('toast').classList.add('hidden');
+    bankDemo = null; flightBudget = 0; flightLast = null; flightMs = 0; quietMs = 0; quickVolley = false; shotStartScore = st.score; A.shoot(); fx.release = calm() ? 0 : 1; combo = 0; flyFrames = 0; fx.meter = null; persist(); hud(); syncVolleyAdvance();
     return true;
   }
   function afterVolley() {
+    quickVolley = false; flightBudget = 0; if (document.activeElement === $('btnAdvance') && $('play').focus) $('play').focus({ preventScroll: true }); syncVolleyAdvance();
     emptyShots = st.score === shotStartScore ? emptyShots + 1 : 0; offerBankDemo();
     fx.returned = calm() ? 0 : 1;
     if (!st.over && st.phase === 'aim') A.returned();
@@ -784,6 +810,18 @@
     if (st.over) { later(finish, 900); return; }
     if (st.phase === 'pick') { later(showPick, 700); return; }
     if (st.turn && fx.hurt === 0) A.step();
+  }
+  function syncVolleyAdvance() {
+    var b = $('btnAdvance'); if (!b) return;
+    var flying = !!st && st.phase === 'fly';
+    b.classList.toggle('hidden', !flying); $('hHint').classList.toggle('hidden', flying);
+    b.disabled = !st || st.phase !== 'fly' || paused || flightMs < 400 || quickVolley;
+    b.textContent = quickVolley ? words('빠르게 돌아오는 중', 'Returning faster') : words('다음 조준으로 ⏩', 'Fast-forward ⏩');
+    b.setAttribute('aria-label', words('이번 발사만 빠르게 마치기. 피해와 점수는 같아요.', 'Fast-forward this volley. Damage and score stay the same.'));
+  }
+  function advanceVolley() {
+    if (!st || st.phase !== 'fly' || paused || flightMs < 400 || quickVolley) return false;
+    quickVolley = true; if (document.activeElement === $('btnAdvance') && $('play').focus) $('play').focus({ preventScroll: true }); syncVolleyAdvance(); return true;
   }
   // tests and the bot can skip the animation
   function aimNow(k) { if (!fire(k)) return false; while (st.phase === 'fly') { if (B.stepVolley(st)) { handleEvents(); afterVolley(); break; } handleEvents(); } flushLater(); return true; }
@@ -799,7 +837,7 @@
     c.addEventListener('pointerdown', function (ev) {
       if (aimPointer !== null || ev.isPrimary === false) return;
       A.unlock(); if (!st || paused || !$('play').classList.contains('on') || $('pause').classList.contains('on')) return;
-      if (st.phase === 'fly') { d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings(); return; }
+      if (st.phase === 'fly') { advanceVolley(); ev.preventDefault && ev.preventDefault(); return; }
       if (st.phase !== 'aim' || paused) return;
       inputOwner = 'native'; aimPointer = ev.pointerId; aiming = true; bankDemo = null; aimK = aimFromPoint(toArena(ev));
       try { c.setPointerCapture(ev.pointerId); } catch (e) { /* old browsers */ }
@@ -940,6 +978,7 @@
     if (nativeOwned(ev) && (!aimControl || ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return;
     if (ev.repeat && (ev.key === 'Enter' || ev.key === ' ')) return;
     if (!st && $('title').classList.contains('on') && ev.key === 'Enter') { ev.preventDefault(); $('btnPlay').click(); return; }
+    if (st && st.phase === 'fly' && !paused && $('play').classList.contains('on') && ev.key === ' ') { ev.preventDefault(); advanceVolley(); return; }
     if (!st || st.phase !== 'aim' || paused || !$('play').classList.contains('on')) return;
     if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); inputOwner = 'native'; aiming = true; bankDemo = null; if (aimControl && ev.target.blur) ev.target.blur(); if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
     if ((ev.key === ' ' || ev.key === 'Enter') && aiming && aimK >= 0) { ev.preventDefault(); var k = aimK; cancelAim(); fire(k); }
@@ -985,7 +1024,8 @@
       var comparison = document.createElement('div'); comparison.innerHTML = rewardPreview(u, i); b.appendChild(comparison);
       box.appendChild(b);
     });
-    $('btnReroll').classList.toggle('hidden', !(st.rerollsLeft > 0));
+    if (st.arc && st.stageNo === 4) $('pickSub').textContent = words('첫 보스까지 함께할 공: 분열로 각도를 넓히거나, 관통으로 줄을 뚫으세요', 'Before the first boss: split widens the angles; pierce passes through broken bricks');
+    $('btnReroll').classList.toggle('hidden', !(st.rerollsLeft > 0) || !!(st.arc && st.stageNo === 4));
     show('pick');
   }
   // a fork for one ball (every 10 levels) or a boss treasure: three big cards, no reroll
@@ -1171,7 +1211,7 @@
     $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setPraise').checked = d.praise !== false; $('setHpMarks').checked = !!d.hpMarks;
     $('langKo').classList.toggle('sel', L.lang() === 'ko'); $('langEn').classList.toggle('sel', L.lang() === 'en');
   }
-  function setLang(l) { L.set(l); syncGameboxNav(L.lang() === 'ko'); L.applyDom(document); renderSettings(); syncNative(); }
+  function setLang(l) { L.set(l); syncGameboxNav(L.lang() === 'ko'); L.applyDom(document); renderSettings(); syncNative(); syncVolleyAdvance(); }
 
   // ---------------------------------------------------------------- challenge links
   function readHash() {
@@ -1220,10 +1260,10 @@
     var j = st && st.chain && st.journeyRun;
     $('pauseNote').textContent = j ? T('판은 그대로 저장돼요. 여기서 마치면 다음 도전은 스테이지 1부터예요.') : T('판은 그대로 저장돼요. 언제든 이어서 하면 돼요.');
     $('btnGiveUp').textContent = j ? T('여기서 마치기 (다음엔 1부터)') : T('여기서 마치고 보상 받기');
-    show('pause');
+    syncVolleyAdvance(); show('pause');
   }
   on('btnPause', pauseRun);
-  on('btnResume', function () { if (!st || !paused) return; paused = false; show('play'); if (st.phase === 'pick') showPick(); });
+  on('btnResume', function () { if (!st || !paused) return; paused = false; flightLast = null; syncVolleyAdvance(); show('play'); if (st.phase === 'pick') showPick(); });
   on('btnHome', function () { paused = true; persist(); st = null; show('title'); });
   on('btnGiveUp', function () { paused = false; quit(); });
   $('btnSpeed').addEventListener('focus', syncNative);
@@ -1232,6 +1272,7 @@
     if (ev && ev.detail && $('btnSpeed').blur) $('btnSpeed').blur();
     d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings();
   });
+  on('btnAdvance', advanceVolley);
   on('btnReroll', function () { reroll(); });
   on('gift', function () { takeGift(); });
   on('btnRetry', function () { if (st && st.stageNo && !st.chain) start(st.key); });

@@ -1554,6 +1554,31 @@
     });
     return count;
   }
+  // Read-only geometry, not a DPS or win forecast. Each lane keeps its own denominator.
+  // Circle/segment intersection measures real covered travel, rather than counting
+  // a tiny corner contact as a whole segment. Candidate swaps use recomputed links.
+  function placementFootprint(st, tower, x, y) {
+    if (!st || !tower || !Number.isInteger(x) || !Number.isInteger(y) || !isBuildable(st.map,x,y,gardenRules(st))) return null;
+    if (x !== tower.x || y !== tower.y) {
+      var shadow = Object.assign({},st,{ towers:st.towers.map(function(t){return Object.assign({},t);}), found:(st.found||[]).slice(),events:[],log:null });
+      var moved = rearrange(shadow,tower.id,x,y);
+      if (!moved.ok) return null;
+      st=shadow; tower=moved.tower;
+    }
+    var geo=mapGeo(st.map,gardenRules(st)), lv=effLv(st,tower), r=lv.range, cx=x+.5, cy=y+.5;
+    function span(ax,ay,dx,dy,len) {
+      var ox=cx-ax,oy=cy-ay,u=ox*dx+oy*dy,perp=Math.max(0,ox*ox+oy*oy-u*u);
+      if (perp>=r*r) return 0;
+      var reach=Math.sqrt(r*r-perp);
+      return Math.max(0,Math.min(len,u+reach)-Math.max(0,u-reach));
+    }
+    function lane(covered,total){return {covered:covered,total:total,percent:total>0?Math.max(0,Math.min(100,Math.round(100*covered/total))):0};}
+    return { range:r, damage:lv.dmg == null ? null : lv.dmg,
+      ground:geo.paths.map(function(p){var n=0;p.segs.forEach(function(s){n+=span(s.ax,s.ay,s.dx,s.dy,s.len);});return lane(n,p.total);}),
+      air:geo.flyStarts.map(function(s){var dx=geo.goal.x-s.x,dy=geo.goal.y-s.y,len=Math.sqrt(dx*dx+dy*dy);return lane(len?span(s.x,s.y,dx/len,dy/len,len):0,len);}),
+      airPower:TOWERS[tower.type].air?1:(st.rules>=4?AIR4:0)
+    };
+  }
   function formationReady(st) { return !!(st && st.rules >= 4 && !st.result && !st.enemies.length && !st.queue.length); }
   function captureFormation(st) {
     if (!formationReady(st) || !st.towers.length) return null;
@@ -2333,7 +2358,7 @@
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
-    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
+    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, placementFootprint: placementFootprint, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,

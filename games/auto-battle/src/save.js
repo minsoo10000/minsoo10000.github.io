@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   var EK = root.EK || (typeof require === 'function' ? require('./engine.js') : null);
-  var KEY = 'ember-keeper:v1', SCHEMA = 4, APP = 'ember-keeper', BACKUP_FORMAT = 1;
+  var KEY = 'ember-keeper:v1', SCHEMA = 6, APP = 'ember-keeper', BACKUP_FORMAT = 1;
 
   function defaults() {
     return {
@@ -15,6 +15,9 @@
       codexK: {}, codexS: {}, codexR: {}, codexF: {}, codexE: {}, daily: {}, recent: [],   // codexE: evolution id -> the day it first happened ('YYYY-MM-DD')
       sound: true, vib: false, praise: true, nums: true, autoFlare: false, speed: 1, tut: false,
       hero: 'k', stage: 1, heatSel: 0,
+      challengeBacklog: [], // older simultaneous friend checkpoints remain resumable
+      challengeRun: null, // friend links never replace Journey or Daily
+      dailyRun: null,    // independent unfinished Daily; journey checkpoint stays in run
       run: null,         // the stage in progress: { key, log, t, carry } so closing the page never loses it
       // the journey in progress: stages are played in a row from 1-1 and the keeper keeps its fire, level, skills and relics
       // from one stage to the next (carry). When the fire goes out the journey ends and the next one starts again at 1-1.
@@ -50,6 +53,16 @@
     var c = Math.max(0, Math.min(40, d.cleared | 0)); d.mxp = c * (c + 1) / 2;
     return d;
   };
+  MIGRATIONS[4] = function (d) {
+    if (d.run && typeof d.run.key === 'string' && d.run.key.charAt(0) === 'D') { d.dailyRun = d.run; d.run = null; }
+    return d;
+  };
+  MIGRATIONS[5] = function (d) {
+    d.challengeBacklog = Array.isArray(d.challengeBacklog) ? d.challengeBacklog : [];
+    ['run', 'dailyRun'].forEach(function (slot) { if (d[slot] && d[slot].ch != null) { if (!d.challengeRun) d.challengeRun = d[slot]; else d.challengeBacklog.push(d[slot]); d[slot] = null; } });
+    return d;
+  };
+  function validChallenge(cr) { return isObj(cr) && EK.parseKey(cr.key) && typeof cr.log === 'string' && typeof cr.t === 'number' && isFinite(cr.t) && cr.t >= 0 && typeof cr.ch === 'number' && isFinite(cr.ch) && cr.ch >= 0 && (cr.carry == null || EK.parseCarry(cr.carry)); }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function migrate(raw) {
     var d = raw;
@@ -60,6 +73,17 @@
     while (v < SCHEMA) { d = MIGRATIONS[v](d); v++; }
     var def = defaults();
     for (var k in def) {
+      if (k === 'challengeBacklog') { d.challengeBacklog = Array.isArray(d.challengeBacklog) ? d.challengeBacklog.filter(validChallenge) : []; continue; }
+      if (k === 'challengeRun') {
+        var cr = d.challengeRun;
+        if (cr != null && !validChallenge(cr)) d.challengeRun = null;
+        continue;
+      }
+      if (k === 'dailyRun') {
+        var dr = d.dailyRun, dp = dr && typeof dr.key === 'string' && EK.parseKey(dr.key);
+        if (dr != null && !(isObj(dr) && dp && dp.mode === 'daily' && typeof dr.log === 'string' && typeof dr.t === 'number' && isFinite(dr.t) && dr.t >= 0 && (dr.carry == null || EK.parseCarry(dr.carry)))) d.dailyRun = null;
+        continue;
+      }
       if (k === 'run') {
         if (d.run != null && !(isObj(d.run) && typeof d.run.key === 'string' && typeof d.run.log === 'string' && typeof d.run.t === 'number' && EK.parseKey(d.run.key) &&
           (d.run.carry == null || EK.parseCarry(d.run.carry)))) d.run = null;
@@ -134,6 +158,19 @@
     return { hero: hero, camp: camp };
   }
 
+  // Read-only build planning; all effects and combos still use the unchanged engine.
+  function choicePlan(st, id) {
+    if (!st || !EK.SK[id]) return null;
+    var sk = EK.SK[id], level = EK.lvAll(st, id), used = st.order.filter(function (x) { return EK.SK[x].kind === sk.kind; }).length;
+    return { role: id, kind: sk.kind, level: level, newSlot: !level, used: used, cap: EK.SLOTS[sk.kind],
+      combos: EK.SYN.filter(function (s) { return s.a === id || s.b === id; }).map(function (s) {
+        var other = s.a === id ? s.b : s.a, a = level + 1, b = EK.lvAll(st, other);
+        return { id: s.id, other: other, before: Math.max(0, EK.SYN_LV - level) + Math.max(0, EK.SYN_LV - b), after: Math.max(0, EK.SYN_LV - a) + Math.max(0, EK.SYN_LV - b), active: !!st.syn[s.id], ready: a >= EK.SYN_LV && b >= EK.SYN_LV };
+      }).filter(function (s) { return !s.active; }).sort(function (a,b) { return a.after-b.after || a.id.localeCompare(b.id); }) };
+  }
+
+  function finishChallenge(d) { d.challengeRun = d.challengeBacklog.length ? d.challengeBacklog.shift() : null; }
+
   // ---------------------------------------------------------------- after a run
   function recordRun(d, sum, extra) {
     extra = extra || {};
@@ -185,7 +222,7 @@
     }
     d.recent.unshift({ k: sum.key, s: sum.score, w: sum.wave, won: sum.won ? 1 : 0, h: sum.hero });
     if (d.recent.length > 20) d.recent.length = 20;
-    d.run = null;
+    if (sum.mode === 'daily') d.dailyRun = null; else d.run = null;
     return out;
   }
   function synName(id) { for (var i = 0; i < EK.SYN.length; i++) if (EK.SYN[i].id === id) return EK.SYN[i].name; return id; }
@@ -210,7 +247,7 @@
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
     heroOpen: heroOpen, stageOpen: stageOpen, nextStage: nextStage, starCount: starCount, chaptersDone: chaptersDone, maxHeat: maxHeat, campCost: campCost, buyCamp: buyCamp, canBuyAny: canBuyAny, mastery: mastery, packCamp: packCamp,
-    progressionGoals: progressionGoals, recordRun: recordRun, journeyNext: journeyNext, startJourney: startJourney, endJourney: endJourney, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
+    progressionGoals: progressionGoals, choicePlan: choicePlan, finishChallenge: finishChallenge, recordRun: recordRun, journeyNext: journeyNext, startJourney: startJourney, endJourney: endJourney, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EKS = api;
 })(typeof window !== 'undefined' ? window : this);

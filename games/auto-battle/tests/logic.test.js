@@ -219,7 +219,7 @@ test('save: garbage, old and newer data all load safely', () => {
   const d1 = S.migrate({ schema: 2, gold: 55.7, camp: { h: 9, zz: 2 }, hero: 's', stage: 20, cleared: 3, stars: { 1: 3, 2: 9, 3: 0, 77: 2 }, future: { x: 1 }, run: { key: 'bad', log: '', t: 0 } });
   eq(d1.gold, 55); eq(d1.camp.h, 9, 'camp levels have no top'); eq(d1.hero, 'k', 'locked hero falls back'); eq(d1.stage, 1, 'locked stage falls back'); eq(d1.future, { x: 1 }, 'unknown fields kept'); eq(d1.run, null);
   eq(d1.stars, { 1: 3, 2: 3, 77: 2 }, 'stars are 1 to 3, and stage 77 is real on the endless road');
-  const d2 = S.migrate({ schema: 2, run: { key: 'D20261218', log: 'p0', t: 40 } }); eq(d2.run.t, 40, 'an open daily run survives the journey update');
+  const d2 = S.migrate({ schema: 2, run: { key: 'D20261218', log: 'p0', t: 40 } }); eq(d2.dailyRun.t, 40, 'an open daily run survives the journey update');
   eq(S.migrate({ schema: 2, cleared: 5, run: { key: 'F1.s3h0.k.-', log: 'p0', t: 40 } }).run, null, 'a lone stage left open is dropped');
   const d3 = S.migrate({ schema: 3, journey: { hero: 'k', stage: 1, carry: null, camp: {} }, run: { key: 'F1.s1h0.k.-', log: 'p0', t: 40, carry: null } }); eq(d3.run, null, 'a stage left open under the old foes restarts'); eq(d3.journey.stage, 1);
   eq(S.migrate({ schema: 3, journey: { hero: 'k', stage: 5, carry: 'nonsense' } }).journey, null, 'a broken journey is dropped');
@@ -377,7 +377,7 @@ test('every word on screen has Korean and English', () => {
 });
 test('a save from before the endless road keeps its camp and journey; mastery starts from the stages already kept', () => {
   const d = S.migrate({ schema: 3, gold: 50, camp: { h: 5, d: 5 }, cleared: 12, stars: { 1: 3 }, journey: { hero: 'k', stage: 4, carry: 'h100;l3;x0;sbolt:2;r;p0;q0;v1', at: 4, camp: { h: 5 } }, run: { key: 'F1.s4h0.k.h5', log: 'p0', t: 40, carry: null } });
-  eq(d.schema, 4); eq([d.camp.h, d.camp.d], [5, 5]); eq(d.mxp, 78); eq(d.run, null, 'an open stage restarts');
+  eq(d.schema, S.SCHEMA); eq([d.camp.h, d.camp.d], [5, 5]); eq(d.mxp, 78); eq(d.run, null, 'an open stage restarts');
   ok(d.journey && d.journey.stage === 4 && /;k0,0;e$/.test(d.journey.carry) && T.parseCarry(d.journey.carry), 'the journey goes on');
 });
 test('ads: off by default; when on, never during play, never in the first 3 minutes, one break per 3 minutes, no reward ads', () => {

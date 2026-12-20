@@ -19,7 +19,7 @@ try{for(const e of ['chromium','webkit']){const b=await pw[e].launch();try{for(c
   p.on('pageerror',x=>errors.push(x.message));await p.addInitScript(clocked=>{localStorage.setItem('gamebox:lang','en');if(clocked){window.__flightRAF=[];window.requestAnimationFrame=f=>__flightRAF.push(f);}},e==='webkit');
   if(version==='base')await p.goto(u+'/games/bounce-brigade/?base=1');else{await p.goto(u+'/games/');await p.locator('a[href*="bounce-brigade"]').first().click();}
   await p.locator('#btnPlay').click();const initial=await p.evaluate(()=>{const s=BBUI.state();return [s.key,s.ents.length];});
-  assert.match(initial[0],version==='base'?/^B1\./:/^O1\./);assert.equal(initial[1],version==='base'?143:18);
+  assert.match(initial[0],version==='base'?/^B1\./:/^V1\./);assert.equal(initial[1],version==='base'?143:18);
   if(version==='new')await p.screenshot({path:path.join(output,`${e}-${width}-${approach}-start.png`)});
   const first=await shoot(p,approach,touch,e==='webkit');
   if(version==='new'){
