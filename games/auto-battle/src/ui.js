@@ -31,9 +31,10 @@
   var LS = null; try { LS = root.GAMEBOX_STORE || root.localStorage; } catch (e) { }
   var CGM = !!root.CG;
   EKL.init(LS);
-  function load() { var raw = null; try { raw = LS && LS.getItem(EKS.KEY); } catch (e) { } return EKS.migrate(raw); }
+  var lastRaw = null, saveConflict = false;
+  function load() { var raw = null; try { raw = LS && LS.getItem(EKS.KEY); } catch (e) { } lastRaw = raw; return EKS.migrate(raw); }
   var d = load();
-  function save() { try { if (!LS) return false; LS.setItem(EKS.KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
+  function save() { try { if (!LS || saveConflict) return false; if (LS.getItem(EKS.KEY) !== lastRaw) { saveConflict = true; toast(t('save.conflict')); return false; } var raw = JSON.stringify(d); LS.setItem(EKS.KEY, raw); if (LS.getItem(EKS.KEY) !== raw) return false; lastRaw = raw; return true; } catch (e) { return false; } }
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
   var padOwnsPlay = false, padConnected = false, padIndex = null, padArmed = false, padPrev = [], padDir = 0, padLooping = false;
@@ -68,7 +69,26 @@
     return '<i class="ic" style="--sigil-color:' + c + '">' + ch + '</i>';
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function today() { var x = new Date(); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); }
+  function calendarDay(x) { return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); }
+  function today() { return calendarDay(new Date()); }
+  function dailyPreview() {
+    var now = new Date(), day = calendarDay(now), match = EK.parseKey(EK.dailyKey(day));
+    var nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
+    var tomorrow = EK.parseKey(EK.dailyKey(calendarDay(nextDay)));
+    if (!match || !tomorrow) return;
+    ui.dailyDate = day;
+    var boss = EK.STAGES[match.ch - 1].boss, nextBoss = EK.STAGES[tomorrow.ch - 1].boss;
+    $('dailyMatch').textContent = t('daily.match', { a: nm.boss(boss), b: nm.hero(match.hero), c: match.plan.waves });
+    $('dailyTactic').textContent = t('tactic.' + boss);
+    $('dailyRules').textContent = t('daily.fair', { a: nm.sk(EK.HEROES[match.hero].start) });
+    $('dailyNext').textContent = t('daily.tomorrow', { a: nm.boss(nextBoss), b: nm.hero(tomorrow.hero) });
+    var record = d.daily[String(day)], saved = d.dailyRun && EK.parseKey(d.dailyRun.key);
+    $('dailyRecord').classList.toggle('hidden', !record);
+    $('dailyRecord').textContent = record ? t('daily.best', { a: num(record.score), b: record.tries }) : '';
+    $('dailySaveHold').classList.toggle('hidden', !saved);
+    $('dailySaveHold').textContent = saved ? saved.mode === 'daily' ? t('daily.savedDate', { a: isoDay(saved.date) }) : t('daily.keepOther') : '';
+    $('btnDailyPreview').textContent = t(saved ? saved.mode === 'daily' ? 'daily.resume' : 'daily.resumeJourney' : 'daily.start');
+  }
   function isoDay(n) { n = n || today(); var y = Math.floor(n / 10000), m = Math.floor(n / 100) % 100, dd = n % 100; return y + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; }
   // this week's rule, from the player's own date (no server): it goes into every stage key of a journey started this week
   function thisWeek() { return EK.weekRule(today()); }
@@ -145,7 +165,21 @@
   var NODE = [[11, 26], [35, 18], [61, 26], [86, 22], [82, 72], [57, 80], [32, 72], [12, 76]];
   var NCH = EK.NSTAGES / EK.PER;
   function bossOfPage(ch) { return EK.STAGES[EK.stageInfo(ch * EK.PER).ch - 1].boss; }
+  function renderProgression() {
+    var goal = EKS.progressionGoals(d), h = goal.hero, c = goal.camp;
+    var html = '<b>' + esc(t('goal.title')) + '</b>';
+    if (h) html += '<span>' + esc(t('goal.hero', { a: EKL.stageShort(h.target), b: nm.boss(bossOfPage(h.target / EK.PER)), c: nm.hero(h.id) })) + '</span><small>' + esc(t('goal.remaining', { a: h.remaining })) + ' · ' + esc(nm.heroD(h.id)) + '</small>';
+    else html += '<span>' + esc(t('goal.complete')) + '</span>';
+    if (c) html += '<span class="campTarget">' + esc(t(c.short ? 'goal.campShort' : 'goal.campReady', { a: nm.camp(c.id), b: c.level, c: num(c.short || c.cost) })) + '</span><small>' + esc(nm.campD(c.id)) + '</small>';
+    if (c) html += '<small>' + esc(t('goal.campScope')) + '</small><button class="goalCamp" type="button">' + esc(t('goal.campOpen')) + '</button>';
+    ['routeGoal', 'resGoal'].forEach(function (id) {
+      $(id).innerHTML = html;
+      var button = $(id).querySelector && $(id).querySelector('.goalCamp');
+      if (button) button.addEventListener('click', function () { renderCamp(); openO('camp'); });
+    });
+  }
   function refreshTitle() {
+    renderProgression(); dailyPreview();
     $('goldN').textContent = num(d.gold);
     var best = Math.max(d.journeyBest | 0, d.cleared | 0);
     $('bestN').textContent = best ? t('chip.best', { a: EKL.stageShort(best) }) : t('chip.bestNone');
@@ -184,12 +218,16 @@
     $('heroDesc').textContent = nm.heroD(ui.hero);
     // one big button: it always does the obvious next thing
     var run = d.run && EK.parseKey(d.run.key), main, sub;
-    if (run && (run.mode === 'free' || !d.journey)) { main = t('play.continue'); sub = runName(run); }
+    if (run) { main = t('play.continue'); sub = runName(run) + (run.mode === 'daily' ? ' · ' + isoDay(run.date) : ''); }
     else if (d.journey) { main = t('play.journey'); sub = stName(ui.stage) + (d.journey.carry ? t('journey.lv', { a: EK.parseCarry(d.journey.carry).lv }) : ''); }
     else if (!d.runs) { main = t('play.start'); sub = t('play.sub.first'); }
     else { main = t('play.start'); sub = t('play.sub.new', { a: nm.hero(ui.hero) }); }
     $('titleStatus').textContent = t('title.status', { a: nm.hero(ui.hero), b: stName(ui.stage) });
     $('playMain').textContent = main; $('playSub').textContent = sub; $('btnPlay').setAttribute('aria-label', main + ' · ' + sub);
+    $('btnChallengeResume').classList.toggle('hidden', !d.challengeRun);
+    $('btnChallengeResume').textContent = t('ch.resume');
+    $('challengeSaveNote').classList.toggle('hidden', !d.challengeRun);
+    $('challengeSaveNote').textContent = t('ch.savedSeparate') + (d.challengeBacklog.length ? ' ' + t('ch.savedCount', { a: d.challengeBacklog.length }) : '');
     $('btnNew').textContent = ui.newArm ? t('btn.newJourneyArm') : t('btn.newJourney');
     $('btnNew').classList.toggle('hidden', !d.journey);
     var td = today(), dr = d.daily[String(td)];
@@ -221,7 +259,7 @@
   function journeyRun() {
     if (!d.journey) EKS.startJourney(d, ui.hero, (thisWeek() || {}).id);
     var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
-    startRun((j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
+    startRun((j.cadence === 1 ? EK.cadenceKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null;
@@ -232,6 +270,10 @@
     saveRun();
   }
   function startRun(key, ch, carry) {
+    if (ch && d.challengeRun) {
+      if (d.challengeRun.key === key && (d.challengeRun.carry || null) === (carry || null) && d.challengeRun.ch === ch.score) return resumeRun('challengeRun');
+      toast(t('ch.savedOther')); return false;
+    }
     EKA.unlock();
     challenge = ch || null; st = EK.newRun(key, carry || null);
     // a first-time player starts with one tap; three short hints show up as the moments come
@@ -240,27 +282,125 @@
     beat('beat.entry', esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + '</small>' + (st.wk ? '<small>' + esc(t('week.n.' + st.wk)) + '</small>' : '') +
       (coach ? '<small>' + esc(t('coach.1')) + '</small>' : ''), coach ? 2600 : 1600, 'entry');
   }
-  function resumeRun() {
-    var r = null; if ((d.run.rs || 1) === EK.RULESET) { try { r = EK.replay(d.run.key, d.run.log, d.run.t, false, d.run.carry || null); } catch (e) { r = null; } }
-    if (!r || r.bad || r.st.over) { d.run = null; save(); toast(t('resume.fail')); refreshTitle(); return false; }
-    challenge = d.run.ch != null ? { score: d.run.ch } : null; coach = null;
+  function resumeRun(slot) {
+    slot = slot || 'run'; var saved = d[slot];
+    if (!saved) return false;
+    var r = null; if ((saved.rs || 1) === EK.RULESET) { try { r = EK.replay(saved.key, saved.log, saved.t, false, saved.carry || null); } catch (e) { r = null; } }
+    if (!r || r.bad || r.st.over) { toast(t('resume.preserved')); return false; }
+    challenge = saved.ch != null ? { score: saved.ch } : null; coach = null;
     st = r.st; EKA.unlock(); beginPlay(); beat('beat.resume', esc(t('resume.ok')), 1200, 'resume'); return true;
   }
   function saveRun() {
     if (!st || st.over) return;
-    d.run = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET, carry: st.carry || null }; var ok = save(); lastSave = Date.now(); return ok;
+    d[challenge ? 'challengeRun' : st.mode === 'daily' ? 'dailyRun' : 'run'] = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET, carry: st.carry || null }; var ok = save(); lastSave = Date.now(); return ok;
   }
   $('btnPlay').addEventListener('click', function () {
     ui.newArm = false;
-    if (d.run && (d.run.key.charAt(0) === 'F' || !d.journey)) { if (resumeRun()) return; }
+    if (d.run) { resumeRun(); return; }
     journeyRun();
   });
+  $('btnChallengeResume').addEventListener('click', function () { resumeRun('challengeRun'); });
   // ending a journey on purpose takes two taps, so a stray tap never throws one away
   $('btnNew').addEventListener('click', function () {
     if (!ui.newArm) { ui.newArm = true; refreshTitle(); root.setTimeout(function () { if (ui.newArm) { ui.newArm = false; refreshTitle(); } }, 3500); return; }
     ui.newArm = false; EKS.endJourney(d); save(); refreshTitle(); toast(t('newJourney.toast'));
   });
-  $('btnDaily').addEventListener('click', function () { if (d.run && /^D/.test(d.run.key) && d.run.key === EK.dailyKey(today())) { if (resumeRun()) return; } startRun(EK.dailyKey(today())); });
+  function beginDaily() {
+    // Daily and Journey have independent checkpoints. Old Daily dates resume exactly.
+    if (d.dailyRun) { resumeRun('dailyRun'); return; }
+    var day = today();
+    if (ui.dailyDate !== day) { dailyPreview(); return; }
+    startRun(EK.dailyKey(day));
+  }
+  $('btnDaily').addEventListener('click', function () {
+    dailyPreview(); var panel = $('dailyPreview'), action = $('btnDailyPreview');
+    if (panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (action.focus) action.focus({ preventScroll: true });
+  });
+  $('btnDailyPreview').addEventListener('click', beginDaily);
+
+  // ---------------------------------------------------------------- optional short defense, no normal/daily/save state
+  var drillState = null, drillToken = 0, drillLast = -1, drillAcc = 0, drillMarkup = '', drillEvent = null, drillFxAt = -20;
+  var drillPositions = [[50,34],[33,73],[67,73],[86,24]];
+  function drillTime(n) { return (Math.ceil(n / 3) / 10).toFixed(1); }
+  function drillText(id, text) { var el = $(id); if (el.textContent !== text) el.textContent = text; }
+  function drillShow(working, result) {
+    ['drillIntro','drillRules','drillInfo','drillStart'].forEach(function (id) { $(id).classList.toggle('hidden', working || result); });
+    $('drillField').classList.toggle('hidden', !working && !result);
+    $('drillBurst').classList.toggle('hidden', !working);
+    $('drillResults').classList.toggle('hidden', !result);
+  }
+  function drillDraw() {
+    var q = drillState, model = root.EKD;
+    if (!q) return;
+    drillText('drillRound', t('drill.round', { a: q.round + 1 }));
+    drillText('drillHP', t('drill.hp', { a: q.hp, b: model.HP }));
+    drillText('drillRoute', t('drill.route', { a: q.route + 1 }));
+    var threats = q.result ? [] : model.threats(q), danger = threats.filter(function (a) { return a.dmg; });
+    var arena = $('drillArena'), clock = q.round * model.ROUND + q.tick;
+    arena.classList.toggle('hasDanger', !!danger.length);
+    if (q.event !== drillEvent) { drillEvent = q.event; drillFxAt = clock; }
+    var effect = !q.result && drillEvent && clock - drillFxAt < 16 ? drillEvent.kind : '';
+    arena.classList.toggle('burstFX', effect === 'block');
+    arena.classList.toggle('hitFX', effect === 'hurt');
+    var marks = threats.map(function (a) {
+      var p = drillPositions[a.position], rest = a.hit - q.tick;
+      return '<div class="drillMark' + (!a.dmg ? ' safe' : rest <= 12 ? ' close' : '') + '" style="left:' + p[0] + '%;top:' + p[1] + '%">' + (!a.dmg ? '–' : drillTime(rest)) + '</div>';
+    }).join('');
+    if (marks !== drillMarkup) { $('drillMarks').innerHTML = marks; drillMarkup = marks; }
+    var impact = danger.length ? Math.min.apply(null, danger.map(function (a) { return a.hit; })) - q.tick : 0;
+    drillText('drillCue', q.result ? '' : danger.length ? t('drill.danger', { a: danger.length, b: drillTime(impact) }) : t('drill.wait'));
+    drillText('drillBurst', q.cd ? t('drill.cool', { a: drillTime(q.cd) }) : t('drill.burst'));
+    $('drillBurst').setAttribute('aria-disabled', String(!!q.cd));
+    drillText('drillFeedback', q.event && q.event.kind !== 'round' ? t('drill.' + q.event.kind, { a: q.event.count }) : '');
+  }
+  function drillFocus(id) { var el = $(id); if (el.focus) el.focus({ preventScroll: true }); }
+  function drillEnd() {
+    drillShow(false, true);
+    drillText('drillVerdict', t('drill.' + drillState.result));
+    drillText('drillReport', t('drill.report', { a: drillState.blocked, b: drillState.pairs, c: drillState.wasted }));
+    drillFocus('drillAgain');
+  }
+  function drillFrame(now, token) {
+    if (token !== drillToken || !drillState || drillState.result) return;
+    if (doc.hidden) drillLast = -1;
+    else {
+      if (drillLast >= 0) drillAcc += Math.min(100, Math.max(0, now - drillLast));
+      drillLast = now;
+      while (drillAcc >= STEP && !drillState.result) { root.EKD.step(drillState); drillAcc -= STEP; }
+      drillDraw();
+      if (drillState.result) { drillEnd(); return; }
+    }
+    raf(function (next) { drillFrame(next, token); });
+  }
+  function drillStart(route) {
+    drillState = root.EKD.make(route); drillLast = -1; drillAcc = 0; drillEvent = null; drillFxAt = -20;
+    drillShow(true, false); drillDraw(); drillFocus('drillBurst');
+    var token = ++drillToken; raf(function (now) { drillFrame(now, token); });
+  }
+  function drillBurst() { if (drillState && !doc.hidden && root.EKD.burst(drillState)) drillDraw(); }
+  function drillClose() {
+    drillToken++; drillState = null; closeO('drill');
+    if ($('title').removeAttribute) $('title').removeAttribute('inert'); drillFocus('btnDrill');
+  }
+  $('btnDrill').addEventListener('click', function () {
+    if (!$('title').classList.contains('on')) return;
+    $('title').setAttribute('inert', ''); openO('drill'); drillShow(false, false); drillFocus('drillStart');
+  });
+  $('drillStart').addEventListener('click', function () { drillStart(0); });
+  $('drillAgain').addEventListener('click', function () { drillStart(drillState.route); });
+  $('drillOther').addEventListener('click', function () { drillStart(1 - drillState.route); });
+  $('drillClose').addEventListener('click', drillClose);
+  $('drillBurst').addEventListener('click', drillBurst);
+  function drillKeys(e) {
+    if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) drillClose(); }
+    else if (e.key === 'Tab') {
+      var buttons = drillState ? drillState.result ? ['drillClose','drillAgain','drillOther'] : ['drillClose','drillBurst'] : ['drillClose','drillStart'];
+      var index = buttons.map($).indexOf(doc.activeElement);
+      e.preventDefault(); drillFocus(index < 0 ? buttons[0] : buttons[(index + (e.shiftKey ? buttons.length - 1 : 1)) % buttons.length]);
+    } else if (/^[fF]$/.test(e.key) && drillState && !drillState.result) { e.preventDefault(); if (!e.repeat) drillBurst(); }
+    else if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+  }
 
   // ---------------------------------------------------------------- loop
   function syncAuto() { if (st && !st.over && st.phase !== 'offer' && st.autoFlare !== !!d.autoFlare) EK.setAuto(st, !!d.autoFlare); }
@@ -315,8 +455,8 @@
   }
   // the run's record to beat: this stage's best (free) or today's best (daily); a resumed run that is past it already says nothing
   function recordBase() {
-    var b = st.mode === 'free' ? d.best[st.stageNo] : st.mode === 'daily' ? d.daily[String(today())] : null;
-    recBase = b && b.score > 0 ? b.score : 0; recShown = !recBase || st.score > recBase;
+    var b = st.mode === 'free' ? d.best[st.stageNo] : st.mode === 'daily' ? d.daily[st.key.slice(1)] : null;
+    recBase = challenge ? Math.max(0, challenge.score) : b && b.score > 0 ? b.score : 0; recShown = !recBase || st.score > recBase;
   }
   // a thin line under the top bar: how far the record of the last journeys still is, and a short cheer the moment it falls
   // journey: waves left until a stage never cleared before is cleared; daily: points to today's best. Shown for the whole run or not at all, so the field never moves
@@ -324,7 +464,8 @@
   function bestSetup() {
     bl = null;
     var jr = st.mode === 'free' && !challenge && d.journey && st.stageNo === d.journey.stage;
-    if (jr) { var b0 = d.journey.b0 != null ? d.journey.b0 | 0 : d.journeyBest | 0; if (b0 > 0) { bl = { k: 'j', b0: b0, T: b0 + 1, key: '' }; recShown = true; } }
+    if (challenge) bl = { k: 'c' };
+    else if (jr) { var b0 = d.journey.b0 != null ? d.journey.b0 | 0 : d.journeyBest | 0; if (b0 > 0) { bl = { k: 'j', b0: b0, T: b0 + 1, key: '' }; recShown = true; } }
     else if (st.mode === 'daily' && recBase > 0) bl = { k: 's' };
     var el = $('bestLine'); el.classList.toggle('hidden', !bl); el.classList.remove('past'); el.textContent = ''; ui.hud.bl = null; ui.hud.blp = null;
   }
@@ -337,7 +478,7 @@
         if (bl.key !== key) { bl.key = key; var r = st.waves - st.waveClear; for (var s2 = st.stageNo + 1; s2 <= bl.T; s2++) r += EK.stageInfo(s2).waves; bl.r = r; }
         txt = t('best.toNew', { a: EKL.stageShort(bl.b0), b: num(bl.r) });
       }
-    } else { past = st.score > recBase; txt = past ? t('best.scorePast') : t('best.score', { a: num(recBase - st.score) }); }
+    } else { past = st.score > recBase; txt = bl.k === 'c' ? t(past ? 'best.friendPast' : 'best.friend', { a: num(Math.max(0, recBase + 1 - st.score)) }) : past ? t('best.scorePast') : t('best.score', { a: num(recBase - st.score) }); }
     var el = $('bestLine'); setT(el, 'bl', txt); if (ui.hud.blp !== past) { ui.hud.blp = past; el.classList.toggle('past', past); }
   }
   // the fire grew a colour step: say so once the level-up choice is closed, so the banner is not hidden under the cards
@@ -423,6 +564,10 @@
       else if (!situation.attack) goal = t('stagger.plan', timing);
       else if (situation.attack === 'slam' && situation.ready) goal = t(situation.staggerWindow ? 'stagger.now' : 'stagger.hold', timing);
     }
+    if (st.cadence && st.phase === 'fight' && !st.over) {
+      var sentinels = st.enemies.filter(function(e){return e.hp>0&&e.pressure;}).sort(function(a,b){return (a.slamT||999)-(b.slamT||999);});
+      if (sentinels.length) {var si=sentinels[0];goal=t('pressure.'+(si.pressure==='heavy'?'heavy':'pair'));if(si.slamT>0)goal+=' · '+t('pressure.timer',{s:(si.slamT/seconds).toFixed(1),c:cd});if(sentinels.some(function(e){return e.exposed>0;}))goal=t('pressure.exposed');}
+    }
     setT($('nextGoal'), 'goal', goal);
     $('nextGoal').classList.toggle('dangerCue', !!(situation.attack && situation.impact <= 0.5));
     $('btnFlare').classList.toggle('leapTarget', !!(situation.attack === 'leap'));
@@ -500,7 +645,9 @@
   root.addEventListener && root.addEventListener('keydown', function (e) {
     // A held pause shortcut must not resume the run on keyboard auto-repeat.
     // Tab intentionally keeps repeating so keyboard traversal remains native.
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || dialogTab(e)) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if ($('drill').classList.contains('on')) { drillKeys(e); return; }
+    if (dialogTab(e)) return;
     if ($('offer').classList.contains('on')) {
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
       if (!e.repeat && st && st.offer && st.offer.kind === 'chest' && !nativeOwned(e) && (e.key === 'Enter' || e.key === ' ' || /^[fF]$/.test(e.key))) {
@@ -549,7 +696,7 @@
   function padBack(scope) {
     if (!scope) return;
     if (scope.id === 'offer' && !$('buildBox').classList.contains('hidden')) { $('buildBox').classList.add('hidden'); $('btnBuild').focus(); return; }
-    var close = { pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose' }[scope.id];
+    var close = { drill: 'drillClose', pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose' }[scope.id];
     if (close && $(close)) $(close).click();
   }
   function pollPad() {
@@ -619,20 +766,27 @@
   }
   $('btnPause').addEventListener('click', pauseGame);
   $('btnResume').addEventListener('click', function () { if (!st || !paused) return; closeO('pause', true); paused = false; lastT = 0; EKA.unlock(); syncPlay(); });
-  function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); }
-  $('btnHome').addEventListener('click', function () { if (!saveRun()) { $('pauseSaveStatus').textContent = t('pause.unsaved'); return; } closeO('pause'); paused = false; goHome(); });
+  function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); readHash(); }
+  $('btnHome').addEventListener('click', function () { if (!saveRun()) { $('pauseSaveStatus').textContent = t(saveConflict ? 'save.conflict' : 'pause.unsaved'); return; } closeO('pause'); paused = false; goHome(); });
   $('btnGiveUp').addEventListener('click', function () {
     // ending a journey throws away the carried keeper, so it asks for a second tap
     if (st.mode === 'free' && !challenge && !ui.quitArm) { ui.quitArm = true; $('btnGiveUp').textContent = t('pause.endArm'); return; }
     closeO('pause'); paused = false; EK.quit(st);
   });
-  doc.addEventListener('visibilitychange', function () { if (doc.hidden) { if (st && !st.over && $('play').classList.contains('on')) { if (!offerOpen) pauseGame(); else saveRun(); } } });
+  doc.addEventListener('visibilitychange', function () { if (doc.hidden) { if (st && !st.over && $('play').classList.contains('on')) { if (!offerOpen) pauseGame(); else saveRun(); } } else if ($('title').classList.contains('on')) dailyPreview(); });
   root.addEventListener && root.addEventListener('pagehide', function () { if (st && !st.over) saveRun(); });
   // an ad break (only ever between runs) pauses the sound, and the game if one is somehow open
   var adPause = function () { if (st && !st.over && $('play').classList.contains('on')) pauseGame(); EKA.pause(); };
   if (GA.onPause) GA.onPause(adPause); else if (GA.hooks) GA.hooks({ pause: adPause });
 
   // ---------------------------------------------------------------- picking
+  function combatPreview(id) {
+    var p=EK.choiceCombat(st,id);if(!p)return '';
+    var keys=['armor','regen','burst','hp','taken','dmg','cdr','crit','area'];
+    var rows=keys.filter(function(k){return Math.abs(p.before[k]-p.after[k])>0.00001;}).slice(0,2);
+    var fmt=function(n){return String(Math.round(n*100)/100);};
+    return rows.length?'<p class="choiceCombat">'+esc(t('pressure.preview'))+' '+rows.map(function(k){return esc(t('pressure.stat.'+k))+' '+(k==='crit'?fmt(p.before[k]*100)+'%':fmt(p.before[k]))+' → '+(k==='crit'?fmt(p.after[k]*100)+'%':fmt(p.after[k]));}).join(' · ')+'</p>':'';
+  }
   function showOffer() {
     offerOpen = true; syncPlay();
     var o = st.offer, chest = o.kind === 'chest';
@@ -649,12 +803,15 @@
     $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('flare.dir.' + (Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : t('offer.noHurt');
     $('offerSub').textContent = sub + (root.matchMedia && root.matchMedia('(pointer:fine)').matches ? ' · ' + t('offer.keys', { n: o.ch.length }) : '');
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
-      if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p></div></button>';
+      var exactPreview=combatPreview(id);
+      if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p>'+exactPreview+'</div></button>';
       if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
       var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.EVO_LV && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
-      var locked = st.lock === id;
-      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p><p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
+      var locked = st.lock === id, plan = EKS.choicePlan(st, id), combo = plan.combos[0];
+      var intent = exactPreview+'<p class="choiceRole">' + esc(t('role.' + id)) + '</p><p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
+      if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
+      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
         (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</div></button>' +
         (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') + '</div>';
@@ -750,7 +907,7 @@
     var sum = EK.summary(st), code = EK.shareCode(st), out = null, news = [];
     ui.lastCode = code;
     var jSnap = CGM && d.journey ? JSON.parse(JSON.stringify(d.journey)) : null;   // CrazyGames continue: the journey as it stood when this stage began
-    if (challenge) { sum.gold = 0; d.run = null; save(); }
+    if (challenge) { sum.gold = 0; EKS.finishChallenge(d); save(); }
     else { out = EKS.recordRun(d, sum, { code: code, day: isoDay() }); save(); ui.ch = 0; }
     if (!d.tut) { d.tut = true; save(); }
     coach = null;
@@ -776,11 +933,16 @@
       else if (out.journeyEnd) news.push(t('res.journeyEnd', { a: (out.journeyReached ? t('res.journeyTo', { a: EKL.stageShort(out.journeyReached) }) : t('res.journeyNone')) + (d.journeyBest > out.journeyReached ? t('res.journeyFar', { a: EKL.stageShort(d.journeyBest) }) : '') }));
       else if (out.journeyNext) news.push(t('res.journeyNext', { a: num(sum.lv), b: stName(out.journeyNext), c: Math.round(100 * EK.TUNE.rest) }));
     }
+    if (st.cadence) news.push(t('pressure.build', {a:Math.round(st.m.armor*10)/10,r:Math.round(st.m.regen*10)/10,c:(st.m.flareCd/EK.TPS).toFixed(1)}));
     var near = '';
     if (!sum.won && !sum.quit) {
       var boss = st.enemies.filter(function (e) { return e.boss && e.hp > 0; })[0];
       if (boss) { var left = Math.max(1, Math.round(100 * boss.hp / boss.max)); near = t(left <= 10 ? 'res.nearBoss' : left <= 35 ? 'res.bossProgress' : 'res.bossPlan', { a: left }); }
       else if (sum.wave >= 1 && sum.waves - sum.wave <= 2) near = t('res.nearWave', { a: sum.waves - sum.wave });
+      if (st.pressure) {
+        var pk = ['heavy','pair','other'].reduce(function(a,b){return st.pressure[b]>st.pressure[a]?b:a;},'heavy');
+        near = t('pressure.loss.'+pk, {n:Math.round(st.pressure[pk]),b:st.pressure.blocked}) + (near ? ' '+near : '');
+      }
       var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
@@ -791,11 +953,12 @@
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + esc(t(k)); }).join('<br>') + '</p>' : '';
     // after a win there is always somewhere to go next
     ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
-    $('btnAgain').textContent = ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');
+    $('btnAgain').textContent = challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');
     $('btnRetry').classList.add('hidden');
     $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d));
     $('btnShare').classList.toggle('hidden', sum.quit);
     $('shareMsg').textContent = '';
+    renderProgression();
     $('toast').classList.remove('on'); openO('result');
     // ads, only now that the run is over: a break when the fire goes out, a small unit at the bottom of the result if the site set one up
     ui.lost = !sum.won && !sum.quit && !challenge;
@@ -859,6 +1022,9 @@
   }
   function cheapestCamp() { var best = null, bc = Infinity; EK.CAMP.forEach(function (c) { var k = EKS.campCost(d, c.id); if (k && k <= d.gold && k < bc) { bc = k; best = c; } }); return best; }
   function again() {
+    // The queued friend run is the advertised next action; resume preflights
+    // its checkpoint before beginPlay closes the existing result.
+    if (challenge) return d.challengeRun ? resumeRun('challengeRun') : startRun(st.key, challenge, st.carry);
     closeO('result'); $('adWrap').classList.add('hidden');
     var p = EK.parseKey(st.key);
     if (CGM) {
@@ -870,8 +1036,7 @@
     }
     // between two stages of a journey there may be a short break (the ad module keeps them rare)
     if (!challenge && p.mode === 'free' && ui.nextNo && ui.nextNo % 2 === 1) GA.breakAt('next', 'stage-' + ui.nextNo);
-    if (challenge) startRun(st.key, challenge, st.carry);
-    else if (p.mode === 'daily') startRun(st.key);
+    if (p.mode === 'daily') startRun(st.key);
     else { ui.ch = 0; journeyRun(); }
   }
   $('btnAgain').addEventListener('click', again);
@@ -900,7 +1065,7 @@
   }
   $('campList').addEventListener('click', function (e) {
     var x = e.target; if (!x || !x.dataset || !x.dataset.buy) return; var id = x.dataset.buy;
-    if (EKS.buyCamp(d, id)) { save(); renderCamp(); toast(t('camp.bought', { a: nm.camp(id), b: num(d.camp[id]) }), true); /* at the top, so it never covers the list */ }
+    if (EKS.buyCamp(d, id)) { save(); renderCamp(); renderProgression(); toast(t('camp.bought', { a: nm.camp(id), b: num(d.camp[id]) }), true); /* at the top, so it never covers the list */ }
   });
   $('btnCamp').addEventListener('click', function () { renderCamp(); openO('camp'); });
   $('btnCampClose').addEventListener('click', function () { closeO('camp'); refreshTitle(); $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d)); });
@@ -997,7 +1162,7 @@
         attempted.reverse().forEach(function (k) { try { if (LS.getItem(k) !== previous[k]) { if (previous[k] == null) LS.removeItem(k); else LS.setItem(k, previous[k]); } if (LS.getItem(k) !== previous[k]) restored = false; } catch (ignored) { restored = false; } });
         $('backupMsg').textContent = t(restored ? 'backup.unsaved' : 'backup.uncertain'); $('fileIn').value = ''; return;
       }
-      d = imported; ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
+      d = imported; lastRaw = LS.getItem(EKS.KEY); saveConflict = false; ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
       ['optSound', 'optVib', 'optNums', 'optAuto', 'optPraise'].forEach(function (id) { $(id).checked = !!d[{ optSound: 'sound', optVib: 'vib', optNums: 'nums', optAuto: 'autoFlare', optPraise: 'praise' }[id]]; });
       EKA.set(d.sound); syncNative();
       $('backupMsg').textContent = t('backup.ok', { a: num(d.gold), b: d.cleared ? EKL.stageShort(d.cleared) : '1-1' });
@@ -1033,6 +1198,8 @@
     $('btnChNo') && $('btnChNo').addEventListener('click', function () { box.classList.add('hidden'); });
     ui.challengeV = v;
   }
+
+  root.addEventListener && root.addEventListener('hashchange', function () { if ($('title').classList.contains('on')) readHash(); });
 
   EKR.init($('cv'));
   EKR.setCalm(calm); EKR.setSeason(seasonNow());

@@ -297,7 +297,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .kupbtn i.on { display: block; animation: twinkle 1.2s ease-in-out infinite; }
 .act3 #callBtn { flex: 1.3; height: 54px; font-size: 15px; flex-direction: column; gap: 0; border-radius: 18px; }
 .pulse { animation: nudge 1.1s ease-in-out infinite; }
-@keyframes nudge { 50% { transform: scale(1.05); filter: brightness(1.15); } }
+@keyframes nudge { 50% { filter: brightness(1.15); box-shadow:0 0 0 3px #ffe4a777; } }
 .stagetag { font-size: 12px; font-weight: 800; color: #ffe7a0; padding: 3px 8px; border-radius: 999px; background: rgba(255, 207, 90, .12); white-space: nowrap; }
 .stat.sm { font-size: 13px; padding: 3px 7px; }
 .kuplist { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: none; }
@@ -850,6 +850,38 @@ a.gamebox-back[hidden] { display:none!important; }
 #hud {flex-wrap:wrap}
 #hud .season-resource {order:99; flex:0 0 100%;box-sizing:border-box;margin:0;font-size:11px;line-height:1.2;padding:2px 8px}
 #hud .season-resource[hidden] {display:none}
+
+/* First-play guidance keeps targets fixed, rather than scaling them under a pointer. */
+.title-pitch {max-width:36ch; text-wrap:balance; margin-inline:auto}
+.lesson-copy {min-width:0; flex:1}
+#tip .lesson-progress {font-size:11px; font-weight:700; letter-spacing:.03em; color:#f1cc8b; margin:0 0 4px}
+
+/* Once unlocked, the two distinct route challenges deserve readable previews.
+   The play button remains first and short screens can use the existing scroll. */
+#title.challenges-open .modes { grid-template-columns:repeat(6,minmax(0,1fr)); }
+#title.challenges-open .mode { grid-column:span 2; }
+#title.challenges-open #btnDaily, #title.challenges-open #btnWeekly { grid-column:span 3; padding-inline:8px; }
+#title.challenges-open #dailyInfo, #title.challenges-open #weeklyInfo { line-height:1.35; font-size:11px; }
+
+#title .dated-new { min-height:44px; grid-column:1 / -1; font-size:.83rem; justify-content:center; }
+#title .dated-new[hidden] { display:none; }
+
+#title .dated-confirm { grid-column:1 / -1; padding:10px; border:1px solid var(--line,#638078); border-radius:12px; }
+#title .dated-confirm p { margin:0 0 8px; font-size:.86rem; }
+#title .dated-confirm button { min-height:44px; margin:2px; }
+#title .dated-confirm[hidden] { display:none; }
+
+.placement-stats{font-weight:700;color:var(--text)}.placement-note{opacity:.8}
+
+/* Only details scroll on short screens; targeting and actions remain reachable. */
+#towerPanel { min-height:0; overflow:hidden; }
+#towerPanel .ph { flex:none; flex-wrap:wrap; min-width:0; }
+#tpName { min-width:0; overflow-wrap:anywhere; }
+#tpStats { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; }
+#tpStats:focus-visible { outline:2px solid #a6e4ce; outline-offset:-2px; }
+#towerPanel .act { flex:none; }
+#towerPanel .act button { min-height:44px; height:auto; overflow-wrap:anywhere; }
+#towerPanel .ph .close { flex:0 0 44px; width:44px; height:44px; }
 </style>
 </head>
 <body>
@@ -880,6 +912,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <div class="titleCopy">
       <p class="edition" data-i18n="title.edition"></p>
       <h1 class="logo" data-i18n="app.title"></h1>
+      <p class="tag title-pitch" data-i18n="cg.pitch"></p>
       <p class="tag" id="titleReturnHint"></p>
     </div>
     <button class="big play" id="btnPlay"><span id="playLabel"></span><small id="playSub"></small></button>
@@ -893,6 +926,13 @@ a.gamebox-back[hidden] { display:none!important; }
     <div class="modes">
       <button class="mode" id="btnDaily"><span class="mi"><canvas id="dailyMap" aria-hidden="true"></canvas></span><b data-i18n="title.daily"></b><i id="dailyInfo"></i></button>
       <button class="mode" id="btnWeekly"><span class="mi"><svg><use href="#i-week"/></svg></span><b data-i18n="title.weekly"></b><i id="weeklyInfo"></i></button>
+      <button class="mode dated-new" id="newDaily" hidden></button>
+      <button class="mode dated-new" id="newWeekly" hidden></button>
+      <div id="datedConfirm" class="dated-confirm" role="group" aria-labelledby="datedConfirmText" hidden>
+        <p id="datedConfirmText"></p>
+        <button id="datedKeep" class="ghost" data-i18n="cg.datedKeep"></button>
+        <button id="datedReplace" class="ghost" data-i18n="cg.datedAbandon"></button>
+      </div>
       <button class="mode" id="btnShop"><span class="mi"><svg><use href="#i-shard"/></svg></span><b data-i18n="title.shop"></b><i id="shopInfo"></i></button>
       <button class="mode" id="btnGuide"><span class="mi"><svg><use href="#i-book"/></svg></span><b data-i18n="title.guide"></b><i id="guideInfo"></i></button>
       <button class="mode" id="btnMap"><span class="mi"><svg><use href="#i-map"/></svg></span><b data-i18n="title.map"></b><i></i></button>
@@ -940,7 +980,7 @@ a.gamebox-back[hidden] { display:none!important; }
       <p class="visuallyHidden" id="boardHelp" data-i18n="game.moveHint"></p>
       <div id="dragPreview" class="dragPreview" hidden><strong id="dragTitle"></strong><span id="dragDetail"></span></div>
       <div id="banner"></div>
-      <div id="tip"><div class="box"><p id="tipText"></p><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none" data-i18n="tip.ok"></button><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
+      <div id="tip"><div class="box"><div class="lesson-copy"><p id="lessonProgress" class="lesson-progress"></p><p id="tipText"></p></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none" data-i18n="tip.ok"></button><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
     </div>
     <div id="bottom">
       <div class="panel on" id="mainPanel">
@@ -958,7 +998,7 @@ a.gamebox-back[hidden] { display:none!important; }
       </div>
       <div class="panel" id="towerPanel">
         <div class="ph"><b id="tpName"></b><span class="pips" id="tpPips"></span><span class="sp"></span><div class="seg" id="tpSeg"></div><button class="close" id="tpClose" data-i18n-aria="close">✕</button></div>
-        <div class="statline" id="tpStats"></div>
+        <div class="statline" id="tpStats" tabindex="0" role="region" data-i18n-aria="placement.details"></div>
         <div class="act"><button class="sell" id="tpSell"></button><button class="go" id="tpMerge" data-i18n="game.merge"></button></div>
       </div>
       <section id="fieldNotes">
@@ -1067,6 +1107,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // 9 = 1-1's last waves are gentler and every adventure stage starts with at least half the lights.
   //     Neither touches today's or this week's run, so those still make (and replay as) LG8 codes.
   // 10 = first flying shadows arrive in small mixed packs and the 1-5 difficulty step is smoother.
+  // 12 = three later authored air/ground tactical gardens, frozen separately from rules 11.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -1547,7 +1588,7 @@ a.gamebox-back[hidden] { display:none!important; }
     return { grid: grid, paths: paths, goal: goal, flyStarts: flyStarts };
   }
   function mapGeo(mapIdx, rules) {
-    var key = String(mapIdx) + (rules >= 11 ? ":terrain11" : "");
+    var key = String(mapIdx) + (rules >= 12 ? ":terrain12" : rules >= 11 ? ":terrain11" : "");
     if (geoCache[key]) return geoCache[key];
     return (geoCache[key] = buildGeo(getMap(mapIdx, rules)));
   }
@@ -1911,24 +1952,46 @@ a.gamebox-back[hidden] { display:none!important; }
       tiles: [[2,3,'H'],[6,3,'H'],[3,6,'S'],[6,9,'S']],
       hint: '두 입구에서 번갈아 와요. 전망대로 입구를 나눠 지키고 햇살터로 합류점을 지켜요.', enHint: 'Arrivals alternate gates. Watch both entrances or focus on the shared lane.' }
   ];
+  // Rules 12 only: later first-chapter gardens teach distinct lane decisions.
+  // Flying enemies follow the direct entrance-to-goal rays, never the ground bends.
+  var TACTICAL12 = [
+    { name: '갈대 하늘길', en: 'Reed Skyway', sub: '굽은 지상길과 곧은 하늘길을 나눠 지켜요', enSub: 'Guard the winding road and the direct skyway',
+      paths: [[[1,-1],[1,3],[7,3],[7,8],[2,8],[2,11],[4,11],[4,12]]],
+      water: [[4,4],[5,4],[4,5],[5,5]], tiles: [[3,6,'H'],[5,7,'S'],[1,9,'S']],
+      hint: '하늘길은 굽이를 건너뛰어요. 첫 나방은 3웨이브에 3마리예요. 중앙 사거리와 지상 굽이 화력을 나눠 보세요.', enHint: 'Flyers skip bends. Wave 3 introduces only 3 moths. Balance central reach with bend damage.',
+      waves: ['b9','b7 d4','m3 b8','b12 s3','X1 b9','m5 d8','s5 b12','m6 b12'] },
+    { name: '두 갈래 바람문', en: 'Crosswind Gates', sub: '두 입구를 지킬지 합류점에 모을지 골라요', enSub: 'Split between two gates or guard the confluence',
+      paths: [[[1,-1],[1,4],[4,4],[4,8],[7,8],[7,11],[4,11],[4,12]],[[7,-1],[7,4],[4,4],[4,8],[7,8],[7,11],[4,11],[4,12]]],
+      tiles: [[2,3,'H'],[6,3,'H'],[3,6,'S'],[5,10,'S']],
+      hint: '지상은 합류하지만 하늘길은 따로 와요. 입구 사거리와 합류점 범위 피해 중 무엇을 먼저 보강할까요?', enHint: 'Ground lanes meet; air lanes remain separate. Choose gate coverage or shared-lane splash.',
+      waves: ['b10','d8 b5','m4 b8','s4 b12','X1 m4','m8 d8','b18 s5','m9 b12'] },
+    { name: '달물 징검길', en: 'Moonwater Steps', sub: '물 너머 사거리와 가까운 범위 피해를 바꿔요', enSub: 'Trade reach across water against close splash',
+      paths: [[[7,-1],[7,2],[2,2],[2,5],[6,5],[6,9],[2,9],[2,12],[4,12]]],
+      water: [[3,3],[4,3],[5,3],[3,7],[4,7],[5,7]], tiles: [[5,4,'H'],[3,8,'H'],[1,6,'S'],[7,8,'S']],
+      hint: '3웨이브는 지상 무리, 4웨이브는 나방이에요. 박격포의 지상 범위 피해와 불꽃의 하늘길 화력을 함께 준비하세요.', enHint: 'Wave 3 is ground crowd; wave 4 is moths. Pair ground splash with direct air coverage.',
+      waves: ['b10','d10','b18','m6','X1 b10','s6 b15','m10 d8','b20 s7','m10 b12'] }
+  ];
   var tacticalCache = {};
   function getMap(id, rules) {
     var base = legacyMap(id), i = stageIndex(id);
-    if (!base || !(rules >= 11) || i < 0 || i >= TACTICAL.length) return base;
-    if (tacticalCache[id]) return tacticalCache[id];
-    var spec = TACTICAL[i], m = Object.assign({}, base), grid = [];
+    var spec = i >= 0 && i < TACTICAL.length ? TACTICAL[i] : rules >= 12 ? TACTICAL12[i - TACTICAL.length] : null;
+    if (!base || !(rules >= 11) || !spec) return base;
+    var cacheKey = String(id) + (rules >= 12 ? ':12' : ':11');
+    if (tacticalCache[cacheKey]) return tacticalCache[cacheKey];
+    var m = Object.assign({}, base), grid = [];
     for (var y = 0; y < ROWS; y++) grid.push('.........'.split(''));
     // Deliberately authored clear building land, water barriers, and marked tradeoffs.
     (spec.water || []).forEach(function (p) { grid[p[1]][p[0]] = 'W'; });
     spec.tiles.forEach(function (p) { grid[p[1]][p[0]] = p[2]; });
     m.paths = spec.paths; m.deco = grid.map(function (r) { return r.join(''); });
     m.name = spec.name; m.sub = spec.sub; m.tactic = spec;
+    if (spec.waves) { m.waves = spec.waves.slice(); m.authored12 = true; }
     m.stats = genStats(m);
     // Match the prior map's shortest exposure window, not its palette or HP alone.
     var oldLens = buildGeo(base).paths.map(function (p) { return p.total; });
     var newLens = buildGeo(m).paths.map(function (p) { return p.total; });
     m.hpMul = base.hpMul * Math.min.apply(null,newLens) / Math.min.apply(null,oldLens);
-    return (tacticalCache[id] = m);
+    return (tacticalCache[cacheKey] = m);
   }
   function gardenRules(st) { return st && !st.daily && !st.week ? st.rules : 0; }
   function terrainAt(st, x, y) {
@@ -1995,6 +2058,11 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   // { groups, mod, tier } for wave n (1-based); the same every time for a map, wave and day
   function wavePlan(st, n) {
+    var authored = !st.endless && !st.daily && !st.week && st.rules >= 12 && getMap(st.map,12);
+    if (authored && authored.authored12) {
+      var ag = parseWave(authored.waves[n - 1]);
+      return { groups: ag, mod:null, tier:ag.some(function(g){return ENEMIES[g.type].boss;}) ? 'mini' : null };
+    }
     var groups = waveGroups(st, n).map(function (g) { return { type: g.type, count: g.count }; });
     if (!(st.rules >= 5)) return { groups: groups, mod: null, tier: groups.some(function (g) { return ENEMIES[g.type].boss; }) ? 'boss' : null };
     var r = { rng: hashSeed('w5:' + st.map + ':' + n + ':' + (st.salt || '')) };
@@ -2564,7 +2632,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // replays and share codes stay exactly as before. Returns { x, y } or null when the garden is full.
   var autoCov = {};
   function autoTile(st, type, g) {
-    var geo = mapGeo(st.map, gardenRules(st)), key = String(st.map) + (gardenRules(st) >= 11 ? ":terrain11" : ""), pts = autoCov[key];
+    var geo = mapGeo(st.map, gardenRules(st)), key = String(st.map) + (gardenRules(st) >= 12 ? ":terrain12" : gardenRules(st) >= 11 ? ":terrain11" : ""), pts = autoCov[key];
     if (!pts) {
       pts = [];
       geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.push(pathPos(p, d)); });
@@ -2605,6 +2673,31 @@ a.gamebox-back[hidden] { display:none!important; }
       });
     });
     return count;
+  }
+  // Read-only geometry, not a DPS or win forecast. Each lane keeps its own denominator.
+  // Circle/segment intersection measures real covered travel, rather than counting
+  // a tiny corner contact as a whole segment. Candidate swaps use recomputed links.
+  function placementFootprint(st, tower, x, y) {
+    if (!st || !tower || !Number.isInteger(x) || !Number.isInteger(y) || !isBuildable(st.map,x,y,gardenRules(st))) return null;
+    if (x !== tower.x || y !== tower.y) {
+      var shadow = Object.assign({},st,{ towers:st.towers.map(function(t){return Object.assign({},t);}), found:(st.found||[]).slice(),events:[],log:null });
+      var moved = rearrange(shadow,tower.id,x,y);
+      if (!moved.ok) return null;
+      st=shadow; tower=moved.tower;
+    }
+    var geo=mapGeo(st.map,gardenRules(st)), lv=effLv(st,tower), r=lv.range, cx=x+.5, cy=y+.5;
+    function span(ax,ay,dx,dy,len) {
+      var ox=cx-ax,oy=cy-ay,u=ox*dx+oy*dy,perp=Math.max(0,ox*ox+oy*oy-u*u);
+      if (perp>=r*r) return 0;
+      var reach=Math.sqrt(r*r-perp);
+      return Math.max(0,Math.min(len,u+reach)-Math.max(0,u-reach));
+    }
+    function lane(covered,total){return {covered:covered,total:total,percent:total>0?Math.max(0,Math.min(100,Math.round(100*covered/total))):0};}
+    return { range:r, damage:lv.dmg == null ? null : lv.dmg,
+      ground:geo.paths.map(function(p){var n=0;p.segs.forEach(function(s){n+=span(s.ax,s.ay,s.dx,s.dy,s.len);});return lane(n,p.total);}),
+      air:geo.flyStarts.map(function(s){var dx=geo.goal.x-s.x,dy=geo.goal.y-s.y,len=Math.sqrt(dx*dx+dy*dy);return lane(len?span(s.x,s.y,dx/len,dy/len,len):0,len);}),
+      airPower:TOWERS[tower.type].air?1:(st.rules>=4?AIR4:0)
+    };
   }
   function formationReady(st) { return !!(st && st.rules >= 4 && !st.result && !st.enemies.length && !st.queue.length); }
   function captureFormation(st) {
@@ -3170,7 +3263,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (st.endless || at < 0 || n < 1 || n > m.waves.length) return [];
     var seen = {};
     // every enemy from the stages before this one counts as already seen
-    for (var i = 0; i < at; i++) getMap(STAGES[i]).waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
+    for (var i = 0; i < at; i++) getMap(STAGES[i],st.rules >= 12 ? gardenRules(st) : 0).waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
     for (var k = 1; k < n; k++) parseWave(m.waves[k - 1]).forEach(function (g) { seen[g.type] = 1; });
     return parseWave(m.waves[n - 1]).map(function (g) { return g.type; }).filter(function (t, i, a) { return !seen[t] && a.indexOf(t) === i; });
   }
@@ -3385,7 +3478,7 @@ a.gamebox-back[hidden] { display:none!important; }
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
-    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
+    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, placementFootprint: placementFootprint, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
@@ -3415,6 +3508,17 @@ a.gamebox-back[hidden] { display:none!important; }
   // ---------------------------------------------------------------- UI words
   var S = {
     ko: {
+      "cg.datedKeep":"기존 도전 유지",
+      "cg.datedAbandon":"포기하고 새로 시작",
+      "cg.datedResume":"{date} {mode} 이어하기",
+      "cg.datedNew":"새 {mode} 시작…",
+      "cg.datedReplace":"{date}에 저장한 {mode}를 포기하고 새 도전을 시작할까요? 저장한 도전은 되돌릴 수 없어요.",
+      "cg.datedConflict":"저장 상태가 바뀌었거나 확인되지 않아요. 기존 저장을 덮어쓰지 않았어요.",
+      "cg.challengeResume":"저장된 물결 {n} 이어하기",
+      "cg.challengeGoal":"첫 기록에 도전",
+      "cg.pitch":"소환은 운, 배치는 전략. 등불을 합치고 길목을 지켜요.",
+      "cg.firstGoal":"첫 목표: 같은 등불 둘을 합치고 첫 물결 막기",
+      "cg.lesson":"첫 등불 키우기 · {n}/4",
       "input.explicitMerge":"빈 칸에 배치해 주세요. 합성은 합성 버튼으로 선택해요.",
       "bk.writeFail":"저장하지 못했어요. 기존 기록을 유지했으니 공간을 확보한 뒤 다시 시도해 주세요.",
       "bk.rollbackFail":"가져오기를 완료하지 못했고 저장소 복구도 확인하지 못했어요. 이 창을 유지하고 기존 백업을 확인해 주세요.",
@@ -3435,6 +3539,13 @@ a.gamebox-back[hidden] { display:none!important; }
 
       'title.edition': '달빛 숲을 지키는 등불 수호록',
       'board.label': '등불 정원 전장', 'drag.blocked': '등불을 놓을 수 없는 칸이에요',
+      'placement.details': '등불 수치와 범위',
+      'placement.ground': '지상 경로 {n}%',
+      'placement.air': '비행 직선 {n}%',
+      'placement.lowAir': '대공 피해 60%',
+      'placement.noAir': '대공 불가',
+      'placement.note': '범위 안 이동 거리 비율 · 피해 예측 아님',
+      'placement.delta': '{name}: 지상 {a} → {b}% / 비행 {c} → {d}%',
       'drag.paths': '{name}: 지상 경로 {a} → {b}',
       'field.title': '수호자의 전술 수첩', 'field.entry': '분홍빛 관문',
       'field.entryNote': '다음 적이 이 입구에서 나와요. 돌길의 화살표가 이동 방향을 알려줘요.',
@@ -3554,6 +3665,17 @@ a.gamebox-back[hidden] { display:none!important; }
       'close': '닫기', 'back': '뒤로', 'locked': '잠김'
     },
     en: {
+      "cg.datedKeep":"Keep saved run",
+      "cg.datedAbandon":"Abandon and start new",
+      "cg.datedResume":"Resume {mode} · {date}",
+      "cg.datedNew":"Start new {mode}…",
+      "cg.datedReplace":"Leave the saved {mode} from {date} and start the new challenge? The saved run cannot be restored.",
+      "cg.datedConflict":"The save changed or could not be verified. The previous run was not overwritten.",
+      "cg.challengeResume":"Resume saved wave {n}",
+      "cg.challengeGoal":"Set your first record",
+      "cg.pitch":"Lucky summons. Clever placement. Merge lanterns and hold the winding path.",
+      "cg.firstGoal":"First goal: merge a pair, then defend your first wave",
+      "cg.lesson":"Your first growing lantern · {n}/4",
       "input.explicitMerge":"Choose an empty tile. Use the Merge button to combine lanterns.",
       "bk.writeFail":"Could not save. Your existing records were kept. Free space and try again.",
       "bk.rollbackFail":"Import failed and storage recovery could not be verified. Keep this window open and check your previous backup.",
@@ -3574,6 +3696,13 @@ a.gamebox-back[hidden] { display:none!important; }
 
       'title.edition': 'A moonlit defense adventure',
       'board.label': 'Lantern Garden battlefield', 'drag.blocked': 'This tile cannot hold a lantern',
+      'placement.details': 'Lantern stats and range',
+      'placement.ground': 'Ground lanes {n}%',
+      'placement.air': 'Direct air lanes {n}%',
+      'placement.lowAir': '60% air damage',
+      'placement.noAir': 'Cannot hit air',
+      'placement.note': 'Travel inside range, not predicted damage',
+      'placement.delta': '{name}: ground {a} → {b}% / air {c} → {d}%',
       'drag.paths': '{name}: ground segments {a} → {b}',
       'field.title': 'Keeper’s field notes', 'field.entry': 'The pink gate',
       'field.entryNote': 'The next shadow enters here. Stone arrows reveal its ground route.',
@@ -3871,6 +4000,8 @@ a.gamebox-back[hidden] { display:none!important; }
   S.ko["audit.outcome"]="도달 {n} / 방어 완료 {d}"; S.en["audit.outcome"]="Reached {n} / defended {d}";
   S.ko["audit.carryTitle"]="다음 정원으로 함께 가요"; S.en["audit.carryTitle"]="Carried to the next garden";
   S.ko["audit.carrySummary"]="보존 · 금화 {g} · 계열 강화 유지 / 새 정원 목숨 {l}"; S.en["audit.carrySummary"]="Kept \u00b7 gold {g} \u00b7 kind upgrades kept / next lives {l}";
+  S.ko['tactics.full']='정원이 가득 찼어요. 소환한 등불은 손패에 보관했어요. 합성하거나 판매해 자리를 만드세요.';
+  S.en['tactics.full']='Garden full: the summoned lantern is safe in your hand. Merge or sell to free a tile.';
   if (typeof module !== 'undefined' && module.exports) module.exports = I;
   else root.LGI = I;
 })(typeof window !== 'undefined' ? window : this);
@@ -3886,6 +4017,11 @@ a.gamebox-back[hidden] { display:none!important; }
 (function (root) {
   'use strict';
   var KEY = 'lantern-garden:v1', RUN_KEY = 'lantern-garden:v1:run';
+  // The original key remains a read-compatible migration source. Individual
+  // slots prevent choosing a new mode from replacing an unrelated run.
+  var RUN_SLOTS = Object.freeze({ adventure: RUN_KEY + ':adventure', daily: RUN_KEY + ':daily', weekly: RUN_KEY + ':weekly' });
+  var RUN_KEYS = Object.freeze([RUN_KEY, RUN_SLOTS.adventure, RUN_SLOTS.daily, RUN_SLOTS.weekly]);
+  var RETIRED = 'null';
   var SCHEMA = 4;
   var APP = 'lantern-garden';
   var BACKUP_FORMAT = 1;
@@ -3953,7 +4089,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // A backup is plain JSON text, readable by people and by any future version.
   function makeBackup(get, now) {
     var data = {};
-    [KEY, RUN_KEY].forEach(function (k) { var v = get(k); if (v != null) data[k] = String(v); });
+    [KEY].concat(RUN_KEYS).forEach(function (k) { var v = get(k); if (v != null) data[k] = String(v); });
     return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
   }
 
@@ -3972,8 +4108,7 @@ a.gamebox-back[hidden] { display:none!important; }
     for(var i=0;i<4;i++)if(!Array.isArray(d[['towers','enemies','queue','shots'][i]]))return false;
     var nums=['gold','lives','maxLives','rng','time','wave','nextId'];
     for(i=0;i<nums.length;i++)if(typeof d[nums[i]]!=='number'||!isFinite(d[nums[i]])||d[nums[i]]<0)return false;
-    var engine=root.LG;
-    if(!engine&&typeof require==='function'){try{engine=require('./engine.js');}catch(e){return false;}}
+    var engine=runEngine();
     if(!engine)return false;
     try {
       var st=engine.deserialize(JSON.stringify(d));if(!st)return false;
@@ -3984,6 +4119,102 @@ a.gamebox-back[hidden] { display:none!important; }
     }catch(e){return false;}
     return true;
   }
+  function runEngine() {
+    if (root.LG) return root.LG;
+    if (typeof require === 'function') { try { return require('./engine.js'); } catch (e) { } }
+    return null;
+  }
+
+  function runMode(st) {
+    var e = runEngine();
+    if (!st || !e) return null;
+    var day = st.daily == null ? 0 : st.daily, week = st.week == null ? 0 : st.week;
+    if (day === 0 && week === 0) return 'adventure';
+    if (st.adv || (day !== 0 && week !== 0) || !st.endless) return null;
+    if (week !== 0) return Number.isInteger(week) && e.validWeekKey(week) ? 'weekly' : null;
+    return Number.isInteger(day) && e.validDayKey(day) ? 'daily' : null;
+  }
+
+  function decodeRun(raw) {
+    if (typeof raw !== 'string' || raw.length > 2e6) return null;
+    try {
+      var d = JSON.parse(raw), mode = runMode(d);
+      if (!mode || !runShape(d)) return null;
+      var st = runEngine().deserialize(raw);
+      return st && st.rules >= 4 && !st.result ? { mode: mode, state: st } : null;
+    } catch (e) { return null; }
+  }
+
+  function readRun(store, mode) {
+    var key = RUN_SLOTS[mode];
+    if (!Object.prototype.hasOwnProperty.call(RUN_SLOTS, mode)) return null;
+    var raw = store.get(key);
+    if (raw === RETIRED) return null;
+    var item = decodeRun(raw);
+    if (item && item.mode === mode) return item.state;
+    var legacy = decodeRun(store.get(RUN_KEY));
+    return legacy && legacy.mode === mode ? legacy.state : null;
+  }
+
+  function migrateRun(store) {
+    var raw = store.get(RUN_KEY), old = decodeRun(raw);
+    if (!old) return false;
+    var key = RUN_SLOTS[old.mode], current = store.get(key);
+    // If both versions exist and differ, preserve both rather than guessing
+    // which tab/save is newer. A failed write must never consume the original.
+    if (current == null) store.set(key, raw);
+    if (store.get(key) !== raw || store.get(RUN_KEY) !== raw) return false;
+    store.del(RUN_KEY);
+    return store.get(RUN_KEY) == null;
+  }
+
+  function runSnapshot(store, mode) {
+    var key = RUN_SLOTS[mode];
+    return { key:key, raw:store.get(key), legacy:store.get(RUN_KEY) };
+  }
+  function beginDatedRun(store, state, expected, replace) {
+    var mode = runMode(state);
+    if (mode !== 'daily' && mode !== 'weekly') return null;
+    var snap = runSnapshot(store, mode);
+    if (expected && (expected.key !== snap.key || expected.raw !== snap.raw || expected.legacy !== snap.legacy)) return null;
+    var current = readRun(store, mode), direct = decodeRun(snap.raw);
+    if (snap.raw !== null && snap.raw !== RETIRED && (!direct || direct.mode !== mode)) return null;
+    if (current && !replace && runEngine().serialize(current) !== runEngine().serialize(state)) return null;
+    if (replace && (!expected || !current || !direct)) return null;
+    if (replace && snap.legacy != null) {
+      var legacy = decodeRun(snap.legacy);
+      if (legacy && legacy.mode === mode) return null; // ambiguous versions cannot be discarded
+    }
+    if (store.get(RUN_KEY) !== snap.legacy) return null;
+    return saveRun(store, state, snap);
+  }
+
+  function saveRun(store, state, previous) {
+    var mode = runMode(state);
+    if (!mode || state.result) return null;
+    var key = RUN_SLOTS[mode], raw = runEngine().serialize(state);
+    if (raw.length > 2e6 || (previous && (previous.key !== key || store.get(key) !== previous.raw))) return null;
+    if (store.get(key) !== raw) store.set(key, raw);
+    return store.get(key) === raw ? { key: key, raw: raw } : null;
+  }
+
+  function clearRun(store, receipt) {
+    if (!receipt || RUN_KEYS.indexOf(receipt.key) < 1) return false;
+    if (store.get(receipt.key) !== receipt.raw) return false;
+    // A byte-identical legacy duplicate is not a separate run. Retire it
+    // before clearing its verified counterpart, without dropping conflicts.
+    if (store.get(RUN_KEY) === receipt.raw) store.del(RUN_KEY);
+    // Preserve a distinct legacy conflict without resurrecting it after this
+    // mode finishes. Other modes still read their own legacy run, if any.
+    var legacy = decodeRun(store.get(RUN_KEY));
+    if (legacy && RUN_SLOTS[legacy.mode] === receipt.key) {
+      store.set(receipt.key, RETIRED);
+      return store.get(receipt.key) === RETIRED;
+    }
+    store.del(receipt.key);
+    return store.get(receipt.key) == null;
+  }
+
   // Returns { ok:true, entries:{key:value} } or { ok:false, err }
   function readBackup(text) {
     var b;
@@ -3992,11 +4223,16 @@ a.gamebox-back[hidden] { display:none!important; }
     var entries = {}, n = 0;
     // also accept a whole-hub backup (app: 'games-box') and pick out this game's keys
     for (var k in b.data) {
-      if (k !== KEY && k !== RUN_KEY) continue;
+      if (k !== KEY && RUN_KEYS.indexOf(k) < 0) continue;
       if (typeof b.data[k] !== 'string' || b.data[k].length > 2e6) return { ok: false, err: 'value' };
       var inner;
       try { inner=JSON.parse(b.data[k]); } catch(e) { return {ok:false,err:'value'}; }
-      if(k===KEY?!progressShape(inner):!runShape(inner))return {ok:false,err:'value'};
+      if (k === KEY) {
+        if (!progressShape(inner)) return { ok:false, err:'value' };
+      } else if (k === RUN_KEY || b.data[k] !== RETIRED) {
+        var mode = runMode(inner);
+        if (!mode || !runShape(inner) || (k !== RUN_KEY && k !== RUN_SLOTS[mode])) return { ok:false, err:'value' };
+      }
       entries[k] = b.data[k]; n++;
     }
     if (!n) return { ok: false, err: 'empty' };
@@ -4004,7 +4240,7 @@ a.gamebox-back[hidden] { display:none!important; }
     return { ok: true, entries: entries, createdAt: b.createdAt || '' };
   }
 
-  var api = { KEY: KEY, RUN_KEY: RUN_KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, MIGRATIONS: MIGRATIONS };
+  var api = { KEY: KEY, RUN_KEY: RUN_KEY, RUN_KEYS: RUN_KEYS, RUN_SLOTS: RUN_SLOTS, runMode: runMode, readRun: readRun, runSnapshot: runSnapshot, beginDatedRun: beginDatedRun, migrateRun: migrateRun, saveRun: saveRun, clearRun: clearRun, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, MIGRATIONS: MIGRATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LGS = api;
 })(typeof window !== 'undefined' ? window : this);
@@ -5687,7 +5923,7 @@ a.gamebox-back[hidden] { display:none!important; }
     });
   }
 
-  function gameboxCheckpoint() { if (!G.st || G.st.result) return true; saveRun(); return lsGet(RUN_KEY) === LG.serialize(G.st); }
+  function gameboxCheckpoint() { if (!G.st || G.st.result) return true; return saveRun(); }
   var LG = root.LG, LGR = root.LGR, SND = root.LGA, LGS = root.LGS, I = root.LGI, ADS = root.GameAds;
   // CrazyGames build only (src/cg.js): rewarded offers and midgame breaks on result screens. Absent on github.io.
   var CGX = root.CG && root.LGCG || null;
@@ -5698,7 +5934,7 @@ a.gamebox-back[hidden] { display:none!important; }
   try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
   var RULES = 9;                 // challenge behavior remains the same (LG8 share codes)
-  var ADVENTURE_RULES = 11, LEGACY_ADVENTURE_RULES = 9;
+  var ADVENTURE_RULES = 12, LEGACY_ADVENTURE_RULES = 9;
 
   // ------------------------------------------------------------ storage
   // CrazyGames build: window.GAMEBOX_STORE is the SDK's data module (same calls), set before this file runs
@@ -5706,6 +5942,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function lsGet(k) { try { return store().getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { store().setItem(k, v); } catch (e) { /* private mode */ } }
   function lsDel(k) { try { store().removeItem(k); } catch (e) { /* */ } }
+  var runStore = { get: lsGet, set: lsSet, del: lsDel };
   var prog = loadProg();
   function loadProg() {
     var raw = lsGet(KEY), d = LGS.migrate(raw);
@@ -5734,6 +5971,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { toast(m); }, 350); }
   var SCREENS = ['title', 'maps', 'guide', 'shop', 'game'];
   function show(id) {
+    dismissDatedReplacement(false);
     SCREENS.forEach(function (s) { $(s).classList.toggle('on', s === id); });
     if (ADS) ADS.setPlaying(id === 'game' && G.st && !G.st.result && !G.paused);
     if (id === 'title') drawTitle();
@@ -5814,7 +6052,7 @@ a.gamebox-back[hidden] { display:none!important; }
     I.apply(doc);
     if (reduced()) { if (TA.raf) cancelAnimationFrame(TA.raf); TA.raf = 0; TA.last = 0; drawTitleArt(0.5); }
     else if (!TA.raf) { TA.last = 0; TA.raf = requestAnimationFrame(titleLoop); }
-    var saved = savedRun(), adv = saved && saved.adv ? saved : null;
+    var adv = savedRun('adventure');
     var at = adv ? adv.map : prog.run ? prog.run.at : null;
     $('btnPlay').classList.toggle('returning', at != null);
     $('playLabel').textContent = at != null ? t('title.continue') : t('title.start');
@@ -5824,7 +6062,7 @@ a.gamebox-back[hidden] { display:none!important; }
       $('runPlace').textContent = stageText(adv.map) + ' · ' + t('native.wave', { n: N(adv.wave), total: N(LG.totalWaves(adv)) });
       $('runParty').textContent = t('native.party', { n: N(adv.towers.length), l: N(adv.lives), g: N(adv.gold) });
     }
-    $('titleReturnHint').textContent = adv ? t('audit.saved', {n:N(adv.enemies.length+adv.queue.length),g:N(adv.gold)}) : prog.run ? t('audit.carryResume') : prog.bestStage >= 0 ? t('audit.fresh') : t('title.firstTime');
+    $('titleReturnHint').textContent = adv ? t('audit.saved', {n:N(adv.enemies.length+adv.queue.length),g:N(adv.gold)}) : prog.run ? t('audit.carryResume') : prog.bestStage >= 0 ? t('audit.fresh') : t('cg.firstGoal');
     $('trophyText').textContent = prog.bestStage >= 0 ? t('title.best', { s: stageText(LG.stageAt(prog.bestStage)) }) : at != null ? t('title.runAt', { s: stageText(at) }) : t('title.bestNone');
     $('trophy').classList.toggle('none', prog.bestStage < 0);
     $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
@@ -5835,35 +6073,81 @@ a.gamebox-back[hidden] { display:none!important; }
     $('decoText').textContent = dn ? t('title.deco', { n: N(dn) }) : t('title.decoNone');
     drawDaily(); drawWeekly(); drawSeason();
   }
-  function savedRun() {
-    var run = lsGet(RUN_KEY), st = run && LG.deserialize(run);
-    return st && !st.result && st.rules >= 4 ? st : null;
+  function savedRun(mode) {
+    LGS.migrateRun(runStore);
+    return LGS.readRun(runStore, mode);
   }
 
   // ------------------------------------------------------------ today's map and the weekly rule
+  function datedMode(weekly) {
+    var key = weekly ? LG.weekKey() : LG.dayKey(), mode = weekly ? 'weekly' : 'daily';
+    return { key:key, mode:mode, field:weekly ? 'week' : 'daily', label:weekly ? I.week : function (day) { return Math.floor(day / 10000) + " · " + I.day(day); },
+      rule:weekly ? LG.weeklyRule(key) : LG.dailyRule(key, RULES), record:prog[mode][key],
+      launch:function () { return weekly ? LG.weeklyGame(key, RULES) : LG.dailyGame(key, RULES); } };
+  }
+  function drawDated(weekly) {
+    var cfg = datedMode(weekly), tag = weekly ? 'Weekly' : 'Daily';
+    var btn = $('btn' + tag), info = $(cfg.mode + 'Info'), next = $('new' + tag), run = opened() ? savedRun(cfg.mode) : null;
+    btn.disabled = !opened();
+    var prior = run && (run[cfg.field] !== cfg.key || run.rival);
+    next.hidden = !prior;
+    btn.querySelector('b').textContent = prior ?
+      t('cg.datedResume', { mode:t('title.' + cfg.mode), date:cfg.label(run[cfg.field]) }) : t('title.' + cfg.mode);
+    var map = run ? run.map : cfg.rule.map;
+    if (!weekly) {
+      var cv = $('dailyMap');
+      cv.style.display = opened() ? '' : 'none';
+      if (opened() && cv.getAttribute('data-map') !== String(map)) {
+        cv.setAttribute('data-map', String(map)); requestAnimationFrame(function () { LGR.mapThumb(cv, map); });
+      }
+    }
+    if (!opened()) { info.textContent = t('title.locked'); return; }
+    var rule = !run ? cfg.rule : weekly ? LG.weeklyRule(run.week) : LG.dailyRule(run.daily, run.rules);
+    info.textContent = challengeDetail(I.map(map).name, weekly ? I.wmod(rule.mod) : I.dmod(rule.mod), cfg.record, run);
+    next.textContent = t('cg.datedNew', { mode:t('title.' + cfg.mode) });
+  }
   function drawDaily() {
-    var day = LG.dayKey(), r = LG.dailyRule(day, RULES), rec = prog.daily[day];
-    var b = $('btnDaily'), cv = $('dailyMap');
-    b.disabled = !opened();
-    if (!opened()) { $('dailyInfo').textContent = t('title.locked'); cv.style.display = 'none'; return; }
-    cv.style.display = '';
-    if (cv.getAttribute('data-map') !== String(r.map)) { cv.setAttribute('data-map', String(r.map)); requestAnimationFrame(function () { LGR.mapThumb(cv, r.map); }); }
-    $('dailyInfo').textContent = rec ? t('daily.rec', { n: N(rec.s) }) : I.dmod(r.mod).name;
+    $('title').classList.toggle('challenges-open', opened());
+    drawDated(false);
   }
-  function startDaily() {
-    var day = LG.dayKey(), run = savedRun();
-    if (run && run.daily === day && !run.rival) { startGame(run); return; }
-    startGame(LG.dailyGame(day, RULES));
+  function drawWeekly() { drawDated(true); }
+  function startDated(weekly, replace) {
+    var cfg = datedMode(weekly);
+    LGS.migrateRun(runStore);
+    var expected = LGS.runSnapshot(runStore, cfg.mode), run = LGS.readRun(runStore, cfg.mode);
+    if (replace) {
+      if (!run || (run[cfg.field] === cfg.key && !run.rival)) { drawDated(weekly); return false; }
+      pendingDated = { cfg:cfg, expected:expected, weekly:weekly };
+      var trigger = $('new' + (weekly ? 'Weekly' : 'Daily')), panel = $('datedConfirm');
+      trigger.after(panel);
+      $('datedConfirmText').textContent = t('cg.datedReplace', { mode:t('title.' + cfg.mode), date:cfg.label(run[cfg.field]) });
+      panel.hidden = false;
+      $('datedKeep').focus();
+      return false;
+    }
+    return startGame(run || cfg.launch(), expected, false);
   }
-  function drawWeekly() {
-    var wk = LG.weekKey(), r = LG.weeklyRule(wk), rec = prog.weekly[wk];
-    $('btnWeekly').disabled = !opened();
-    $('weeklyInfo').textContent = !opened() ? '' : rec ? t('daily.rec', { n: N(rec.s) }) : I.wmod(r.mod).name;
+  var pendingDated = null;
+  function dismissDatedReplacement(focus) {
+    if (!pendingDated) return;
+    var last = pendingDated; pendingDated = null;
+    $('datedConfirm').hidden = true;
+    if (focus) $('new' + (last.weekly ? 'Weekly' : 'Daily')).focus();
   }
-  function startWeekly() {
-    var wk = LG.weekKey(), run = savedRun();
-    if (run && run.week === wk && !run.rival) { startGame(run); return; }
-    startGame(LG.weeklyGame(wk, RULES));
+  function acceptDatedReplacement() {
+    var pending = pendingDated;
+    if (!pending) return;
+    dismissDatedReplacement(true);
+    if (datedMode(pending.weekly).key !== pending.cfg.key) {
+      drawDated(pending.weekly); toast(t('cg.datedConflict')); return;
+    }
+    startGame(pending.cfg.launch(), pending.expected, true);
+  }
+  function startDaily() { return startDated(false, false); }
+  function startWeekly() { return startDated(true, false); }
+  function challengeDetail(map, mod, record, run) {
+    var progress = run ? t('cg.challengeResume', { n:N(run.wave) }) : record ? t('daily.rec', { n:N(record.s) }) : t('cg.challengeGoal');
+    return map + ' · ' + mod.name + ' · ' + mod.desc + ' · ' + progress;
   }
   function recordRun(st) {
     var sc = LG.runScore(st), book = st.week ? prog.weekly : prog.daily, key = st.week || st.daily, rec = book[key], code = LG.shareCode(st);
@@ -5904,6 +6188,14 @@ a.gamebox-back[hidden] { display:none!important; }
   function importBackup(text) {
     var r = LGS.readBackup(text);
     if (!r.ok) { toast(r.err === 'empty' ? t('bk.empty') : t('bk.bad')); return false; }
+    // A legacy-only backup restores the run to its real destination even
+    // when a newer save of that same mode already exists on this device.
+    var legacy = r.entries[RUN_KEY], legacyMode = null;
+    if (legacy != null) {
+      legacyMode = LGS.runMode(JSON.parse(legacy));
+      var destination = LGS.RUN_SLOTS[legacyMode];
+      if (destination && r.entries[destination] == null) r.entries[destination] = legacy;
+    }
     var keys=Object.keys(r.entries), before={}, changed=[], ls=store();
     try {
       keys.forEach(function(k){before[k]=ls.getItem(k);});
@@ -5949,18 +6241,17 @@ a.gamebox-back[hidden] { display:none!important; }
     }, 30);
   }
   function startChallenge(c) {
-    $('verifyOv').classList.remove('on');
     var st = c.kind === 'w' ? LG.weeklyGame(c.week, c.rules) : LG.dailyGame(c.day, c.rules);
     st.rival = { s: c.score };
-    startGame(st);
+    if (startGame(st)) $('verifyOv').classList.remove('on');
   }
 
   // ------------------------------------------------------------ the adventure
   function startAdventure() {
     // The title may have been left open in another tab while a stage was cleared.
     prog = loadProg();
-    var run = savedRun();
-    if (run && run.adv) { startGame(run); return; }
+    var run = savedRun('adventure');
+    if (run) { startGame(run); return; }
     if (prog.run && prog.run.at != null && LG.getMap(prog.run.at)) { startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); return; }
     startStage(LG.stageAt(0), null);
   }
@@ -6087,7 +6378,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (m.tactic) info.appendChild(el('p', 'terrain-note', I.lang === 'en' ? m.tactic.enHint : m.tactic.hint));
     card.appendChild(info); list.appendChild(card);
     requestAnimationFrame(function () { LGR.mapThumb(cv, sel, previewRules); });
-    $('mapsPlay').textContent = here != null || savedRun() ? t('maps.go') : t('maps.start');
+    $('mapsPlay').textContent = here != null || savedRun('adventure') ? t('maps.go') : t('maps.start');
   }
 
   // ------------------------------------------------------------ permanent upgrades
@@ -6224,10 +6515,16 @@ a.gamebox-back[hidden] { display:none!important; }
     $('terrainNote').textContent = tactic ? (I.lang === 'en' ? tactic.enHint : tactic.hint) : '';
     $('terrainNote').hidden = !tactic;
   }
-  function startGame(st) {
+  function startGame(st, expected, replace) {
+    var mode = LGS.runMode(st), receipt = null;
+    if (mode === 'daily' || mode === 'weekly') {
+      receipt = LGS.beginDatedRun(runStore, st, expected, replace);
+      if (!receipt) { drawDaily(); drawWeekly(); toast(t('cg.datedConflict')); return false; }
+    }
     if ($('boardCursor')) $('boardCursor').hidden=true;
     G.cursor = null; G.autoAt = null; G.autoLen = 0; lastGoalKey = ''; G.drag = null;
     $('dragPreview').hidden = true; $('board').classList.remove('dragging');
+    if (!receipt) LGS.migrateRun(runStore); G.runReceipt = receipt;
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
     G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
@@ -6247,16 +6544,19 @@ a.gamebox-back[hidden] { display:none!important; }
     syncRunSeason(st);
     $('wpStage').textContent = $('hStage').textContent; // narrow phones show the stage here instead of the top bar
     if (st.wave > 0) toast(t('resume', { n: st.wave }));
-    saveRun();
+    if (!receipt) saveRun();
     G.last = 0;
     if (ADS) ADS.setPlaying(true);
     if (!G.raf) G.raf = requestAnimationFrame(frame);
+    return true;
   }
 
   function saveRun() {
-    var st = G.st; if (!st) return;
-    if (st.result) { lsDel(RUN_KEY); return; }
-    lsSet(RUN_KEY, LG.serialize(st));
+    var st = G.st; if (!st) return false;
+    if (st.result) return LGS.clearRun(runStore, G.runReceipt);
+    var saved = LGS.saveRun(runStore, st, G.runReceipt);
+    if (saved) G.runReceipt = saved;
+    return !!saved;
   }
 
   function resize() {
@@ -6524,7 +6824,7 @@ a.gamebox-back[hidden] { display:none!important; }
     $('mainPanel').classList.toggle('on', m === 'main');
     $('kupPanel').classList.toggle('on', m === 'kup');
     $('towerPanel').classList.toggle('on', m === 'tower');
-    if (m !== 'tower') G.tId = 0;
+    if (m !== 'tower') { G.tId = 0; $('tpStats').dataset.tower = ''; }
     G.kupKey = ''; $('tpSell').dataset.arm = '';
     refreshPanels();
   }
@@ -6815,6 +7115,7 @@ a.gamebox-back[hidden] { display:none!important; }
       placeTip();
     } else {
       G.hand = hi; // A full garden never destroys the summon: keep it in the existing hand.
+      toast(t('tactics.full'));
       if (G.tut === 0) { G.tut = 1; showTip(); }
       else if (G.tm === 1) { G.tm = 2; showTip(); }
     }
@@ -6935,13 +7236,20 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     return p.join(' · ');
   }
+  function footprintPercent(lanes) { return lanes.map(function(p){return N(p.percent);}).join('/'); }
+  function footprintText(st,tw) {
+    var p=LG.placementFootprint(st,tw,tw.x,tw.y); if(!p)return '';
+    return t('placement.ground',{n:footprintPercent(p.ground)})+' · '+t('placement.air',{n:footprintPercent(p.air)})+(p.airPower<1?' · '+t(p.airPower?'placement.lowAir':'placement.noAir'):'');
+  }
   function refreshTower() {
     var st = G.st, tw = LG.towerById(st, G.tId);
     if (!tw) { setMode('main'); return; }
     $('tpName').textContent = I.title(LG.kupLv(st, tw.type)) + tname(tw.type);
     $('tpPips').textContent = '★' + N(tw.g);
     var terrain = LG.terrainAt(st,tw.x,tw.y);
-    $('tpStats').innerHTML = statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    var stats = $('tpStats'), statsKey = st.map + ':' + tw.id;
+    if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; }
+    stats.innerHTML = statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span><br><span class="small placement-note">'+esc(t('placement.note'))+'</span><br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
     var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
@@ -7047,6 +7355,8 @@ a.gamebox-back[hidden] { display:none!important; }
     var tip = $('tip');
     if (G.tut < 0 || G.tut > 3) { tip.classList.remove('on'); return; }
     if (G.tut === 3 && G.st.rewarded < 1) { tip.classList.remove('on'); return; }
+    var lesson = G.tut === 0 || G.tut === 1 ? 1 : G.tut === 2 && G.tm === 1 ? 2 : G.tut === 2 && G.tm === 2 ? 3 : 4;
+    $('lessonProgress').textContent = t('cg.lesson', { n:N(lesson) });
     $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : 'tip.' + G.tut);
     $('tipOk').style.display = G.tut === 3 ? '' : 'none';
     tip.classList.add('on');
@@ -7105,7 +7415,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   function endGame() {
     var st = G.st; if (G.ended) return; G.ended = true;
-    lsDel(RUN_KEY);
+    LGS.clearRun(runStore, G.runReceipt);
     if (ADS) ADS.setPlaying(false);
     $('carryParty').hidden = true; $('carryParty').innerHTML = '';
     $('eShare').style.display = 'none'; $('treasure').style.display = 'none'; $('eStars').innerHTML = ''; $('eUnlock').innerHTML = '';
@@ -7276,6 +7586,13 @@ a.gamebox-back[hidden] { display:none!important; }
     $('btnSettings').onclick = function () { setSoundIcons(); $('sReset').dataset.arm = ''; $('sReset').textContent = t('set.reset'); $('setOv').classList.add('on'); };
     $('btnDaily').onclick = function () { sfx('tap'); startDaily(); };
     $('btnWeekly').onclick = function () { sfx('tap'); startWeekly(); };
+    $('newDaily').onclick = function () { sfx('tap'); startDated(false, true); };
+    $('newWeekly').onclick = function () { sfx('tap'); startDated(true, true); };
+    $('datedKeep').onclick = function () { dismissDatedReplacement(true); };
+    $('datedReplace').onclick = acceptDatedReplacement;
+    $('datedConfirm').onkeydown = function (e) {
+      if (e.key === 'Escape') { e.stopPropagation(); dismissDatedReplacement(true); }
+    };
     $('vPlay').onclick = function () { if (G.challenge) startChallenge(G.challenge); };
     $('sShake').onclick = toggleShake; $('pShake').onclick = toggleShake;
     $('eShare').onclick = function () { if (G.share) shareResult(G.share); };
@@ -7303,7 +7620,7 @@ a.gamebox-back[hidden] { display:none!important; }
       var b = $('sReset');
       if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = t('set.resetSure'); return; }
       b.dataset.arm = ''; var snd = prog.sound;
-      lsDel(KEY); lsDel(RUN_KEY); prog = loadProg(); prog.sound = snd; saveProg();
+      lsDel(KEY); LGS.RUN_KEYS.forEach(lsDel); prog = loadProg(); prog.sound = snd; saveProg();
       b.textContent = t('set.resetDone'); toast(t('set.resetDone'));
     };
     $('bSpeed').onclick = function () { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('bSpeed').textContent = G.speed + '×'; sfx('tap'); };
@@ -7480,7 +7797,7 @@ a.gamebox-back[hidden] { display:none!important; }
         else {
           title.textContent = t(other ? 'drag.swapPreview' : 'drag.movePreview', { name: other ? tname(other.type) : '' });
           var coverage = function(lamp, x, y) {
-            return t('drag.paths', { name:tname(lamp.type), a:N(LG.coveredPathSegments(st,lamp,lamp.x,lamp.y)), b:N(LG.coveredPathSegments(st,lamp,x,y)) });
+            var a=LG.placementFootprint(st,lamp,lamp.x,lamp.y),b=LG.placementFootprint(st,lamp,x,y); return a&&b?t('placement.delta',{name:tname(lamp.type),a:footprintPercent(a.ground),b:footprintPercent(b.ground),c:footprintPercent(a.air),d:footprintPercent(b.air)}):'';
           };
           detail.textContent = coverage(moving,p.x,p.y) + (other ? ' · ' + coverage(other,moving.x,moving.y) : '');
         }

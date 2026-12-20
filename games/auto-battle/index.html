@@ -413,6 +413,30 @@ a.gamebox-back[hidden] { display:none!important; }
 .revealStars .crest-flame{transform-box:fill-box;transform-origin:center;animation:emberTransfer .55s ease-out both}
 @keyframes emberTransfer{0%{opacity:1;transform:none}65%{opacity:.25;transform:translateY(18px) scale(.65)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.revealStars .crest-flame{animation:none}}
+
+/* Existing permanent progression, not a new reward layer or daily obligation. */
+.routeGoal{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid #685743;border-radius:10px;background:#232934;color:#f4e7d2;text-align:left;font-size:13px;line-height:1.4}
+.routeGoal>b{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#ffd28c}.routeGoal small{font-size:11px;color:#cabdaa}.routeGoal .campTarget{border-top:1px solid #534b42;margin-top:3px;padding-top:6px}.goalCamp{align-self:flex-start;padding:8px 10px;min-height:36px;border:1px solid #a98b5c;border-radius:7px;background:#34302b;color:#ffe0a2;font:inherit;cursor:pointer}.goalCamp:focus-visible{outline:3px solid #b9e8ff;outline-offset:2px}
+@media(max-width:500px){.routeGoal{padding:8px 10px;font-size:12px;gap:3px}.routeGoal small{font-size:11px}}
+
+#title .titleLaunch .routeGoal{order:2}#title .titleLaunch .weekCard{order:3}
+
+#title .titleLaunch .dailyPreview{order:3}#title .titleLaunch .weekCard{order:4}
+.dailyPreview #dailyTactic{color:#ffda99}.dailyPreview #dailySaveHold{color:#b9e8ff}
+
+/* Optional timing mode: bounded scene, static accessible tells even with reduced motion. */
+#title .titleLaunch .drillLaunch{order:2;align-self:flex-start;padding:7px 10px;min-height:38px}#title .titleLaunch .routeGoal:not(.dailyPreview){order:3}#title .titleLaunch .dailyPreview{order:4}#title .titleLaunch .weekCard{order:5}
+.drillOverlay{z-index:35;background:#101223f2;padding:10px;align-items:center;justify-content:center}.drillOverlay.on{display:flex}.drillCard{width:min(100%,620px);max-height:100%;overflow:auto;background:#282937;border:1px solid #a47651;border-radius:14px;padding:12px 14px;color:#ffecd2}.drillTop,.drillStats,.drillRetry{display:flex;align-items:center;justify-content:space-between;gap:8px}.drillTop h2{margin:0;font-size:21px}.drillTop button,.drillRetry button{min-height:44px}.drillCard p{margin:6px 0;line-height:1.42}.drillArena{position:relative;height:clamp(125px,26vh,198px);overflow:hidden;border-radius:8px;background:linear-gradient(#18273c,#352339)}.drillArena svg,.drillMarks{position:absolute;inset:0;width:100%;height:100%}.drillStats{padding:6px 0;font-size:13px}.drillMark{position:absolute;transform:translate(-50%,-50%);width:55px;height:42px;border:2px solid #ff9e7f;border-radius:50%;color:#fff4ef;display:grid;place-items:center;font-weight:700;font-size:14px;background:#a12e265d}.drillMark.safe{border:2px dashed #99ccff;background:#36568063;color:#cce6ff}.drillMark.close{border-width:4px;border-color:#ffe1aa;background:#974934ba}.drillCue{font-weight:700;min-height:21px}.drillStats #drillHP{color:#ffd28c}.drillCard #drillFeedback{min-height:18px}.drillRetry{justify-content:flex-start}.drillRetry button{width:auto;padding:8px 12px}.drillCard button:focus-visible{outline:3px solid #9ae7ff;outline-offset:2px}.drillCard #drillBurst[aria-disabled=true]{background:#544c47;color:#f4dcca}
+@media(max-width:500px){.drillCard{padding:8px 10px}.drillRetry button{font-size:12px}.drillMark{width:46px;height:34px}}
+
+#drillTarget{opacity:0}.drillArena.hasDanger #drillTarget{opacity:1}
+
+.drillWave{position:absolute;left:50%;top:60%;width:76px;height:46px;border:3px solid #ffe2a4;border-radius:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none}.drillArena.burstFX .drillWave{animation:drillWave .43s ease-out both}.drillArena.hitFX{box-shadow:inset 0 0 0 3px #ff947e}@keyframes drillWave{0%{opacity:.9;transform:translate(-50%,-50%) scale(.55)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.4)}}
+@media(prefers-reduced-motion:reduce){.drillArena.burstFX .drillWave{animation:none;opacity:.8}}
+
+.choiceRole{color:#f3d5a2!important;font-weight:650}.choiceCost{color:#b7c8d9!important;font-size:.82em}.choiceCombo{color:#b1ddb3!important;border-left:2px solid currentColor;padding-left:8px}
+
+.choiceCombat{color:#c7efdf;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -473,6 +497,15 @@ a.gamebox-back[hidden] { display:none!important; }
     <div class="titleLaunch">
     <p id="titleStatus" class="titleStatus"></p>
     <button class="play" id="btnPlay"><span id="playMain">시작</span><small id="playSub"></small></button>
+    <button type="button" id="btnDrill" class="ghost drillLaunch" data-i18n="drill.title"></button>
+    <div id="routeGoal" class="routeGoal"></div>
+    <section id="dailyPreview" class="routeGoal dailyPreview" aria-labelledby="dailyPreviewTitle">
+      <b id="dailyPreviewTitle" data-i18n="daily.title"></b>
+      <span id="dailyMatch"></span><small id="dailyTactic"></small><small id="dailyRules"></small>
+      <small id="dailyNext"></small><small id="dailyRecord" class="hidden"></small>
+      <small id="dailySaveHold" class="hidden"></small>
+      <button type="button" id="btnDailyPreview" class="goalCamp"></button>
+    </section>
     <p class="nativeKeys" id="nativeStart" data-i18n="native.start"></p>
     <div class="weekCard" id="weekCard" aria-live="polite"></div>
     <div class="icons">
@@ -496,9 +529,29 @@ a.gamebox-back[hidden] { display:none!important; }
       <div id="stageMap" class="stageMap" role="group"></div>
       <p class="small stageBest" id="stageBest"></p>
     </div>
+    <button class="ghost soft hidden" id="btnChallengeResume" type="button"></button><p id="challengeSaveNote" class="small hidden"></p>
     <button class="ghost soft hidden" id="btnNew"></button>
   </section>
 
+  <section id="drill" class="overlay drillOverlay" role="dialog" aria-modal="true" aria-labelledby="drillTitle">
+    <div class="drillCard">
+      <div class="drillTop"><h2 id="drillTitle" data-i18n="drill.title"></h2><button type="button" class="ghost" id="drillClose" data-i18n="drill.leave"></button></div>
+      <p id="drillIntro" data-i18n="drill.tag"></p>
+      <p id="drillRules" class="small" data-i18n="drill.rules"></p>
+      <p id="drillInfo" class="small" data-i18n="drill.info"></p>
+      <div id="drillField" class="drillField hidden">
+        <div class="drillStats"><span id="drillRound"></span><span id="drillHP"></span><span id="drillRoute"></span></div>
+        <div id="drillArena" class="drillArena" aria-hidden="true">
+          <svg viewBox="0 0 400 180" preserveAspectRatio="none"><defs><radialGradient id="drillGlow"><stop stop-color="#ee8d55" stop-opacity=".64"/><stop offset="1" stop-color="#ee8d55" stop-opacity="0"/></radialGradient></defs><ellipse cx="200" cy="107" rx="155" ry="77" fill="url(#drillGlow)"/><path d="M0 150 110 97l93 55 130-64 67 45v47H0Z" fill="#181829"/><path d="m186 123 28-8m-28 0 28 9" stroke="#9a563e" stroke-width="5"/><ellipse id="drillTarget" cx="200" cy="109" rx="39" ry="27" fill="#e12d1c33" stroke="#ff9374" stroke-width="2"/><path id="drillFlame" d="M188 117q-6-8 2-19 4 5 7 6 8-8 8-19 16 13 8 31-9 6-25 1Z" fill="#ff9b55"/><path d="M198 116q-4-6 4-14 7 6 4 14Z" fill="#fff1b7"/></svg>
+          <div id="drillMarks" class="drillMarks"></div><i class="drillWave"></i>
+        </div>
+        <p id="drillCue" class="drillCue"></p><p id="drillFeedback" class="small" role="status"></p>
+      </div>
+      <button type="button" class="big" id="drillStart" data-i18n="drill.start"></button>
+      <button type="button" class="big hidden" id="drillBurst" data-i18n="drill.burst"></button>
+      <div id="drillResults" class="hidden"><b id="drillVerdict" role="status"></b><p id="drillReport"></p><div class="drillRetry"><button type="button" class="big" id="drillAgain" data-i18n="drill.again"></button><button type="button" class="ghost" id="drillOther" data-i18n="drill.other"></button></div></div>
+    </div>
+  </section>
   <section id="play" class="screen" tabindex="-1">
     <div id="field">
       <canvas id="cv"></canvas>
@@ -576,6 +629,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <div class="resBig"><div><b id="resScore">0</b><span class="small" data-i18n="res.points">점</span></div><div><b id="resGold">0</b><span class="small" data-i18n="res.gold">금화</span></div></div>
     <div id="resStats" class="small"></div>
     <div id="resNews" class="news"></div>
+    <div id="resGoal" class="routeGoal"></div>
     <button class="big" id="btnAgain"></button>
     <button class="ghost hidden" id="btnRetry"></button>
     <div class="row3">
@@ -946,6 +1000,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function freeKey(seed, stage, heat, hero, camp, week) { return 'F' + (seed >>> 0) + '.s' + stage + 'h' + heat + '.' + hero + '.' + campStr(camp) + (week >= 1 && week <= 6 ? '.w' + week : ''); }
   function journeyKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b1'; }
   function staggerKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b2'; }
+  function cadenceKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b4'; }
   function dailyKey(n) { return 'D' + n; }
   function parseKey(k) {
     if (typeof k !== 'string') return null;
@@ -957,7 +1012,7 @@ a.gamebox-back[hidden] { display:none!important; }
       return { mode: 'daily', seed: hashS(k), stage: (dch - 1) * PER + 6, ch: dch, heat: 0, hero: HERO_IDS[Math.floor(dn / 5) % HERO_IDS.length], camp: {}, scale: 2, date: n,
         plan: { ch: dch, idx: 6, waves: 5, w0: 6, boss: true, eliteW: 3, scale: 2, picks: 3 + 5 } };
     }
-    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b[12])?$/.exec(k);
+    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b[124])?$/.exec(k);
     if (!m || +m[1] > 4294967295 || !HEROES[m[4]]) return null;
     var camp = {};
     if (m[5] !== '-') {
@@ -968,7 +1023,7 @@ a.gamebox-back[hidden] { display:none!important; }
       }
     }
     var info = stageInfo(+m[2]);
-    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, tactics: m[7] === '.b2' ? 1 : 0, scale: info.ch, plan: info };
+    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, tactics: m[7] === '.b2' || m[7] === '.b4' ? 1 : 0, cadence: m[7] === '.b4' ? 1 : 0, scale: info.ch, plan: info };
   }
   function campDef(id) { for (var i = 0; i < CAMP.length; i++) if (CAMP[i].id === id) return CAMP[i]; return null; }
 
@@ -1020,6 +1075,7 @@ a.gamebox-back[hidden] { display:none!important; }
       chill: 0, boss: null, bossDone: false, waveClear: 0, seen: {}, picks: [], log: [], ev: [], noEv: false
     };
     if (p.tactics) st.tactics = 1;
+    if (p.cadence) { st.cadence = 1; st.pressure = {heavy:0,pair:0,other:0,blocked:0,last:''}; }
     if (cr) {
       // on a journey: the same keeper walks on, rests a little by the fire, and keeps everything it learned
       st.carry = carry; st.lv = cr.lv; st.xp = cr.xp; st.skills = cr.skills; st.order = cr.order; st.relics = cr.relics; st.picks = cr.order.slice();
@@ -1097,6 +1153,20 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     if (st.wave === st.eliteW) q.push({ at: Math.floor(span / 2), t: stg.elite, x: HX, y: 30, elite: true });
     if (boss) q.push({ at: 30, t: stg.boss, x: HX, y: 40, boss: true });
+    // Versioned b4 route only: replace (not add) two ordinary spawns.
+    // A slow heavy slam alternates with a light lead + stronger partner.
+    // The first attack cannot be read as the right moment to always Burst.
+    if (st.cadence && !boss) {
+      var ordinary = q.filter(function (x) { return !x.boss && !x.elite; });
+      if (ordinary.length >= 2) {
+        var paired = (st.stageNo + st.wave) % 2 === 1;
+        q.splice(q.indexOf(ordinary[0]), 1); q.splice(q.indexOf(ordinary[1]), 1);
+        q.push({at:120,t:'golem',x:FIREX-145,y:FIREY,pressure:paired?'lead':'heavy',reward:ordinary[0].t});
+        if (paired) q.push({at:120,t:'golem',x:FIREX+145,y:FIREY,pressure:'pair',reward:ordinary[1].t});
+        else q.push(ordinary[1]);
+        st.pressureKind = paired ? 'pair' : 'heavy';
+      }
+    }
     q.sort(function (a, b) { return a.at - b.at; });
     st.spawnQ = q;
     ev(st, { k: 'wave', w: st.wave, boss: boss });
@@ -1117,6 +1187,15 @@ a.gamebox-back[hidden] { display:none!important; }
     var hp = b.hp * st.hpMul * (1 + 0.1 * (st.weff - 1));
     if (e.elite) { hp = (b.hp * 3 + 150) * st.hpMul * (1 + 0.1 * (st.weff - 1)); e.r = Math.round(e.r * 1.5); e.dmg *= 1.2; e.xp = 20; e.gold = 0; }
     if (e.boss) { hp = b.hp * st.bossMul; e.def = b; st.boss = e; }
+    if (st.cadence && s.pressure) {
+      // Keep ordinary golem silhouette but give the authored variant its own immutable attack.
+      // No global foe definitions are mutated; old keys do not gain any field.
+      e.pressure = s.pressure;
+      e.xp=FOES[s.reward].xp; e.gold=FOES[s.reward].gold||0;
+      e.def = Object.assign({}, b, {slam:{every:210,range:150,wind:s.pressure==='heavy'?60:s.pressure==='lead'?30:72,dmg:s.pressure==='lead'?2:s.pressure==='pair'?14:16}});
+      e.armor=0; e.spd=15; e.sc=s.pressure==='pair'?150:210; e.dmg=s.pressure==='lead'?2:8;
+      hp = 48 * st.hpMul * (1 + 0.1 * (st.weff - 1));
+    }
     e.hp = e.max = Math.round(hp);
     st.enemies.push(e); st.seen[s.boss ? 'b:' + s.t : 'f:' + s.t] = 1;
     ev(st, { k: 'spawn', x: e.x, y: e.y, boss: e.boss, elite: e.elite });
@@ -1208,7 +1287,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if (e.atk > 0) e.atk--;
       if (e.frz > 0) { e.frz--; e.wind = 0; continue; }
       var dx = px - e.x, dy = py - e.y, d = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / d, uy = dy / d;
-      var b = e.boss ? e.def : FOES[e.t], spd = e.spd * (1 - Math.min(0.85, slow + chillSlow)), reach = FIRER + e.r - 2;
+      var b = e.def || FOES[e.t], spd = e.spd * (1 - Math.min(0.85, slow + chillSlow)), reach = FIRER + e.r - 2;
       if (e.boss) bossAct(st, e, b, d, ux, uy);
       if (busy(st, e, b, d, ux, uy)) continue;
       // shooters hold back at first, then slowly step in, so every build can reach them in the end
@@ -1264,7 +1343,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     if (e.slamT > 0) {
       if (--e.slamT === 0) {
-        if (dist2(e.x, e.y, FIREX, FIREY) <= (b.slam.range + FIRER) * (b.slam.range + FIRER)) hurtFire(st, b.slam.dmg * st.dmgMul, e.x, e.y);
+        if (dist2(e.x, e.y, FIREX, FIREY) <= (b.slam.range + FIRER) * (b.slam.range + FIRER)) hurtFire(st, b.slam.dmg * st.dmgMul, e.x, e.y, e.pressure);
         ev(st, { k: 'slam', x: e.x, y: e.y, r: b.slam.range });
       }
       return true;
@@ -1321,11 +1400,12 @@ a.gamebox-back[hidden] { display:none!important; }
     var k = ai(offRad * RAD2IDX), c = COS[k], s = SIN[k], vx = ux * c - uy * s, vy = ux * s + uy * c;
     st.foeShots.push({ x: e.x, y: e.y, ox: e.x, oy: e.y, vx: vx * spd * DT, vy: vy * spd * DT, dmg: dmg, life: 200 });
   }
-  function hurtFire(st, amount, x, y) {
+  function hurtFire(st, amount, x, y, pressure) {
     if (st.inv > 0 || st.over) return;
     // forgiving: armor first, then no single blow takes more than a quarter of the fire, then a short safe moment
     var d = Math.min(Math.max(1, amount - st.m.armor) * st.m.taken, st.maxHp * 0.25);
-    st.hp -= d; st.hurt += d; st.inv = 8;
+    st.hp -= d; st.hurt += d;
+    if (st.pressure) { var kind=pressure==='heavy'?'heavy':pressure==='pair'||pressure==='lead'?'pair':'other';st.pressure[kind]+=d;st.pressure.last=kind; } st.inv = 8;
     if (st.hp / st.maxHp < st.lowFr) st.lowFr = st.hp / st.maxHp; // the lowest the fire got this stage (for the comeback praise)
     ev(st, { k: 'hurt', d: d, x: x, y: y });
     if (st.hp <= 0) {
@@ -1351,7 +1431,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var crit = !noCrit && st.rc() < st.m.crit; st.lastCrit = crit; var d = base * st.m.dmg * (crit ? 2 : 1);
     if (SK[src] && SK[src].kind === 'w') d *= wMul(st, src);
     if (e.frz > 0 && st.syn.icefire) d *= 1.3;
-    if (st.tactics && e.boss && e.t === 'guard' && e.exposed > 0) d *= 1.3;
+    if ((st.tactics && e.boss && e.t === 'guard' || st.cadence && e.pressure) && e.exposed > 0) d *= 1.3;
     if (e.armor) d *= 1 - Math.min(0.5, e.armor * 0.08);
     d = Math.min(BIG, Math.max(1, d));
     d = Math.round(d * 10) / 10;
@@ -1599,7 +1679,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if (e.hp <= 0) return;
       if (dist2(e.x, e.y, FIREX, FIREY) <= (radius + e.r) * (radius + e.r)) nearby++;
       if (e.cs > 0 || e.ct > 0 || e.slamT > 0 || e.lp) { n++; consider(e.x, e.y); }
-      var b = e.boss ? BOSSES[e.t] : FOES[e.t];
+      var b = e.def || (e.boss ? BOSSES[e.t] : FOES[e.t]);
       if (e.cs > 0 && b && b.charge) cue('charge', e.cs + Math.max(0, (Math.sqrt(dist2(e.x, e.y, FIREX, FIREY)) - e.r - FIRER) / b.charge.spd));
       if (e.ct > 0) { var speed = Math.sqrt(e.cvx * e.cvx + e.cvy * e.cvy); if (speed > 0) cue('charge', Math.max(0, (Math.sqrt(dist2(e.x, e.y, FIREX, FIREY)) - e.r - FIRER) / speed)); }
       if (e.slamT > 0 && b && b.slam && dist2(e.x, e.y, FIREX, FIREY) <= (b.slam.range + FIRER) * (b.slam.range + FIRER)) cue('slam', e.slamT);
@@ -1666,6 +1746,10 @@ a.gamebox-back[hidden] { display:none!important; }
         // Auto/early interrupts still cancel normally, without the optional timing reward.
         if (st.tactics && hand && e.boss && e.t === 'guard' && e.slamT > 0 && e.slamT <= 15 && dist2(e.x, e.y, FIREX, FIREY) <= (e.def.slam.range + FIRER) * (e.def.slam.range + FIRER)) {
           e.exposed = 90; ev(st, { k: 'stagger', x: e.x, y: e.y });
+        }
+        if (st.pressure && e.pressure) {
+          st.pressure.blocked++;
+          if (hand && e.slamT>0 && e.slamT<=15) {e.exposed=90;ev(st,{k:'guard',x:e.x,y:e.y});}
         }
         e.wind = 0; e.cs = 0; e.ct = 0; e.slamT = 0; e.lp = null; e.air = 0; e.atk = 20;
         e.frz = Math.max(e.frz, e.boss ? 24 : 50);
@@ -1782,6 +1866,17 @@ a.gamebox-back[hidden] { display:none!important; }
       recalc(st);
     }
   }
+  // Evaluate an explicit card only, in detached mutable containers. No RNG or future offer is read.
+  function choiceCombat(st,id) {
+    if(!SK[id]&&!RELICS[id]&&!FILLERS[id])return null;
+    if(RELICS[id]&&hasR(st,id))return null;
+    if(SK[id]&&!st.skills[id]&&st.order.filter(function(k){return SK[k].kind===SK[id].kind;}).length>=SLOTS[SK[id].kind])return null;
+    var q=Object.assign({},st), stats=function(x){return {armor:x.m.armor,regen:x.m.regen,hp:x.maxHp,burst:x.m.flareCd/TPS,taken:x.m.taken,dmg:x.m.dmg,cdr:x.m.cdr,crit:x.m.crit,area:x.m.area};};
+    ['skills','syn','evo','lvBase','stk'].forEach(function(k){q[k]=Object.assign({},st[k]||{});});
+    ['order','relics','picks'].forEach(function(k){q[k]=(st[k]||[]).slice();});
+    q.ev=[];q.noEv=true;var before=stats(st);applyChoice(q,id);
+    return {before:before,after:stats(q)};
+  }
   // what a pick would do for combos: names of combos it finishes now, and combos it starts toward
   function synHint(st, id) {
     var out = [];
@@ -1895,23 +1990,26 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   function summary(st) {
-    return {
+    var out = {
       key: st.key, camp: st.camp, carry: st.carry || null, next: st.won && st.mode === 'free' ? makeCarry(st) : null, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, close: st.lowFr < 0.1, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
       wave: st.waveClear, score: st.score, kills: st.kills, gold: Math.floor(st.gold), lv: st.lv, secs: Math.round(st.t / TPS),
       picks: st.picks.slice(), syn: Object.keys(st.syn), evo: Object.keys(st.evo), week: st.week, balance: st.balance || 0, tactics: st.tactics || 0, relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
     };
+    if(st.cadence) out.cadence=1;
+    return out;
   }
 
   var api = {
     W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, flareSituation: flareSituation, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, journeyFoeHp: journeyFoeHp, journeyFoeDmg: journeyFoeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
     HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG, PERFECT: PERFECT,
-    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, staggerKey: staggerKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
+    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, staggerKey: staggerKey, cadenceKey: cadenceKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
     newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, lock: lock, rollChest: rollChest, WEEKLY: WEEKLY, weekRule: weekRule, flare: flare, setAuto: setAuto, quit: quit, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },
     replay: replay, shareCode: shareCode, decode: decode, verify: verify, summary: summary, synHint: synHint, needXp: needXp, lv: lv,
     nearFire: nearFire,
     canFlare: function (st) { return !st.over && st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare; },
+    choiceCombat: choiceCombat,
     choiceName: function (id) { return SK[id] ? SK[id].name : RELICS[id] ? RELICS[id].name : FILLERS[id] ? FILLERS[id].name : id; }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -1928,7 +2026,7 @@ a.gamebox-back[hidden] { display:none!important; }
 (function (root) {
   'use strict';
   var EK = root.EK || (typeof require === 'function' ? require('./engine.js') : null);
-  var KEY = 'ember-keeper:v1', SCHEMA = 4, APP = 'ember-keeper', BACKUP_FORMAT = 1;
+  var KEY = 'ember-keeper:v1', SCHEMA = 6, APP = 'ember-keeper', BACKUP_FORMAT = 1;
 
   function defaults() {
     return {
@@ -1936,6 +2034,9 @@ a.gamebox-back[hidden] { display:none!important; }
       codexK: {}, codexS: {}, codexR: {}, codexF: {}, codexE: {}, daily: {}, recent: [],   // codexE: evolution id -> the day it first happened ('YYYY-MM-DD')
       sound: true, vib: false, praise: true, nums: true, autoFlare: false, speed: 1, tut: false,
       hero: 'k', stage: 1, heatSel: 0,
+      challengeBacklog: [], // older simultaneous friend checkpoints remain resumable
+      challengeRun: null, // friend links never replace Journey or Daily
+      dailyRun: null,    // independent unfinished Daily; journey checkpoint stays in run
       run: null,         // the stage in progress: { key, log, t, carry } so closing the page never loses it
       // the journey in progress: stages are played in a row from 1-1 and the keeper keeps its fire, level, skills and relics
       // from one stage to the next (carry). When the fire goes out the journey ends and the next one starts again at 1-1.
@@ -1971,6 +2072,16 @@ a.gamebox-back[hidden] { display:none!important; }
     var c = Math.max(0, Math.min(40, d.cleared | 0)); d.mxp = c * (c + 1) / 2;
     return d;
   };
+  MIGRATIONS[4] = function (d) {
+    if (d.run && typeof d.run.key === 'string' && d.run.key.charAt(0) === 'D') { d.dailyRun = d.run; d.run = null; }
+    return d;
+  };
+  MIGRATIONS[5] = function (d) {
+    d.challengeBacklog = Array.isArray(d.challengeBacklog) ? d.challengeBacklog : [];
+    ['run', 'dailyRun'].forEach(function (slot) { if (d[slot] && d[slot].ch != null) { if (!d.challengeRun) d.challengeRun = d[slot]; else d.challengeBacklog.push(d[slot]); d[slot] = null; } });
+    return d;
+  };
+  function validChallenge(cr) { return isObj(cr) && EK.parseKey(cr.key) && typeof cr.log === 'string' && typeof cr.t === 'number' && isFinite(cr.t) && cr.t >= 0 && typeof cr.ch === 'number' && isFinite(cr.ch) && cr.ch >= 0 && (cr.carry == null || EK.parseCarry(cr.carry)); }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function migrate(raw) {
     var d = raw;
@@ -1981,6 +2092,17 @@ a.gamebox-back[hidden] { display:none!important; }
     while (v < SCHEMA) { d = MIGRATIONS[v](d); v++; }
     var def = defaults();
     for (var k in def) {
+      if (k === 'challengeBacklog') { d.challengeBacklog = Array.isArray(d.challengeBacklog) ? d.challengeBacklog.filter(validChallenge) : []; continue; }
+      if (k === 'challengeRun') {
+        var cr = d.challengeRun;
+        if (cr != null && !validChallenge(cr)) d.challengeRun = null;
+        continue;
+      }
+      if (k === 'dailyRun') {
+        var dr = d.dailyRun, dp = dr && typeof dr.key === 'string' && EK.parseKey(dr.key);
+        if (dr != null && !(isObj(dr) && dp && dp.mode === 'daily' && typeof dr.log === 'string' && typeof dr.t === 'number' && isFinite(dr.t) && dr.t >= 0 && (dr.carry == null || EK.parseCarry(dr.carry)))) d.dailyRun = null;
+        continue;
+      }
       if (k === 'run') {
         if (d.run != null && !(isObj(d.run) && typeof d.run.key === 'string' && typeof d.run.log === 'string' && typeof d.run.t === 'number' && EK.parseKey(d.run.key) &&
           (d.run.carry == null || EK.parseCarry(d.run.carry)))) d.run = null;
@@ -2025,9 +2147,9 @@ a.gamebox-back[hidden] { display:none!important; }
   // ---------------------------------------------------------------- journey
   // what the next play button starts: { stage, hero, carry } — 1-1 with a fresh keeper when no journey is going
   // camp upgrades are packed at the start of a journey: what you buy on the way is ready for the next one
-  function journeyNext(d, week) { return d.journey ? { stage: d.journey.stage, hero: d.journey.hero, carry: d.journey.carry || null, camp: copy(d.journey.camp), week: d.journey.week | 0, balance: d.journey.balance === 1 ? 1 : 0, tactics: d.journey.tactics === 1 ? 1 : 0 } : { stage: 1, hero: heroOpen(d, d.hero) ? d.hero : 'k', carry: null, camp: packCamp(d), week: week | 0, balance: 1, tactics: 1 }; }
+  function journeyNext(d, week) { return d.journey ? { stage: d.journey.stage, hero: d.journey.hero, carry: d.journey.carry || null, camp: copy(d.journey.camp), week: d.journey.week | 0, balance: d.journey.balance === 1 ? 1 : 0, tactics: d.journey.tactics === 1 ? 1 : 0, cadence:d.journey.cadence===1?1:0 } : { stage: 1, hero: heroOpen(d, d.hero) ? d.hero : 'k', carry: null, camp: packCamp(d), week: week | 0, balance: 1, tactics: 1, cadence:1 }; }
   function copy(o) { var c = {}; for (var k in o) c[k] = o[k]; return c; }
-  function startJourney(d, hero, week) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: packCamp(d), week: (week | 0) >= 1 && (week | 0) <= 6 ? week | 0 : 0, balance: 1, tactics: 1, b0: d.journeyBest | 0 }; d.journeys++; /* b0: the record this journey set out to beat */ d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
+  function startJourney(d, hero, week) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: packCamp(d), week: (week | 0) >= 1 && (week | 0) <= 6 ? week | 0 : 0, balance: 1, tactics: 1, cadence:1, b0: d.journeyBest | 0 }; d.journeys++; /* b0: the record this journey set out to beat */ d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
   function endJourney(d) { if (d.journey) { d.lastJourney = d.journey.stage - 1; d.journeyBest = Math.max(d.journeyBest | 0, d.lastJourney); } d.journey = null; if (d.run && d.run.key.charAt(0) === 'F') d.run = null; }
 
   // ---------------------------------------------------------------- camp
@@ -2036,6 +2158,37 @@ a.gamebox-back[hidden] { display:none!important; }
   function campDefOf(id) { for (var i = 0; i < EK.CAMP.length; i++) if (EK.CAMP[i].id === id) return EK.CAMP[i]; return null; }
   function buyCamp(d, id) { var c = campCost(d, id); if (!c || d.gold < c) return false; d.gold -= c; d.camp[id] = (d.camp[id] | 0) + 1; return true; }
   function canBuyAny(d) { return EK.CAMP.some(function (c) { var k = campCost(d, c.id); return k && d.gold >= k; }); }
+
+  // Read-only route/camp goals. No clock, rewards or save mutations: the UI only
+  // makes the existing permanent progression visible before and after a run.
+  function progressionGoals(d) {
+    var hero = null, camp = null;
+    EK.HERO_IDS.some(function (id) {
+      if (heroOpen(d, id)) return false;
+      var target = EK.HEROES[id].need * EK.PER;
+      hero = { id: id, target: target, remaining: Math.max(0, target - d.cleared) };
+      return true;
+    });
+    EK.CAMP.forEach(function (c) {
+      var cost = campCost(d, c.id);
+      if (!cost || !isFinite(cost) || (camp && cost >= camp.cost)) return;
+      camp = { id: c.id, cost: cost, short: Math.max(0, cost - d.gold), level: (d.camp[c.id] | 0) + 1 };
+    });
+    return { hero: hero, camp: camp };
+  }
+
+  // Read-only build planning; all effects and combos still use the unchanged engine.
+  function choicePlan(st, id) {
+    if (!st || !EK.SK[id]) return null;
+    var sk = EK.SK[id], level = EK.lvAll(st, id), used = st.order.filter(function (x) { return EK.SK[x].kind === sk.kind; }).length;
+    return { role: id, kind: sk.kind, level: level, newSlot: !level, used: used, cap: EK.SLOTS[sk.kind],
+      combos: EK.SYN.filter(function (s) { return s.a === id || s.b === id; }).map(function (s) {
+        var other = s.a === id ? s.b : s.a, a = level + 1, b = EK.lvAll(st, other);
+        return { id: s.id, other: other, before: Math.max(0, EK.SYN_LV - level) + Math.max(0, EK.SYN_LV - b), after: Math.max(0, EK.SYN_LV - a) + Math.max(0, EK.SYN_LV - b), active: !!st.syn[s.id], ready: a >= EK.SYN_LV && b >= EK.SYN_LV };
+      }).filter(function (s) { return !s.active; }).sort(function (a,b) { return a.after-b.after || a.id.localeCompare(b.id); }) };
+  }
+
+  function finishChallenge(d) { d.challengeRun = d.challengeBacklog.length ? d.challengeBacklog.shift() : null; }
 
   // ---------------------------------------------------------------- after a run
   function recordRun(d, sum, extra) {
@@ -2062,7 +2215,7 @@ a.gamebox-back[hidden] { display:none!important; }
           var m0 = mastery(d); d.mxp += sum.stage; out.mxp = sum.stage; if (mastery(d) > m0) out.masteryUp = mastery(d);
           if (sum.stage === EK.NSTAGES) { d.journeysDone++; out.journeyDone = true; }
         }
-        if (sum.won && sum.stage < EK.MAXSTAGE) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}), week: d.journey ? d.journey.week | 0 : sum.week | 0, balance: d.journey ? (d.journey.balance === 1 ? 1 : 0) : (sum.balance === 1 ? 1 : 0), tactics: sum.tactics === 1 ? 1 : 0, b0: d.journey && d.journey.b0 != null ? d.journey.b0 | 0 : undefined }; out.journeyNext = sum.stage + 1; }
+        if (sum.won && sum.stage < EK.MAXSTAGE) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}), week: d.journey ? d.journey.week | 0 : sum.week | 0, balance: d.journey ? (d.journey.balance === 1 ? 1 : 0) : (sum.balance === 1 ? 1 : 0), tactics: sum.tactics === 1 ? 1 : 0, cadence:sum.cadence===1?1:0, b0: d.journey && d.journey.b0 != null ? d.journey.b0 | 0 : undefined }; out.journeyNext = sum.stage + 1; }
         else { d.journey = null; out.journeyEnd = true; out.journeyReached = sum.stage - (sum.won ? 0 : 1); d.lastJourney = out.journeyReached; }
       }
       if (sum.won) {
@@ -2088,7 +2241,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     d.recent.unshift({ k: sum.key, s: sum.score, w: sum.wave, won: sum.won ? 1 : 0, h: sum.hero });
     if (d.recent.length > 20) d.recent.length = 20;
-    d.run = null;
+    if (sum.mode === 'daily') d.dailyRun = null; else d.run = null;
     return out;
   }
   function synName(id) { for (var i = 0; i < EK.SYN.length; i++) if (EK.SYN[i].id === id) return EK.SYN[i].name; return id; }
@@ -2113,7 +2266,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
   var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
     heroOpen: heroOpen, stageOpen: stageOpen, nextStage: nextStage, starCount: starCount, chaptersDone: chaptersDone, maxHeat: maxHeat, campCost: campCost, buyCamp: buyCamp, canBuyAny: canBuyAny, mastery: mastery, packCamp: packCamp,
-    recordRun: recordRun, journeyNext: journeyNext, startJourney: startJourney, endJourney: endJourney, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
+    progressionGoals: progressionGoals, choicePlan: choicePlan, finishChallenge: finishChallenge, recordRun: recordRun, journeyNext: journeyNext, startJourney: startJourney, endJourney: endJourney, synName: synName, makeBackup: makeBackup, readBackup: readBackup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.EKS = api;
 })(typeof window !== 'undefined' ? window : this);
@@ -2199,6 +2352,44 @@ a.gamebox-back[hidden] { display:none!important; }
   // ------------------------------------------------------------------ words on screen
   // {a}, {b} ... are filled in by t(key, {a: ...}). Keep both languages side by side.
   var S = {
+    'ch.continueQueued': ['다음 저장된 친구 도전 이어 하기', 'Continue next saved friend challenge'],
+    'ch.savedCount': ['기존 도전 {a}개가 더 보관돼요. 지금 도전을 마치면 다음 도전을 이어 할 수 있어요.', '{a} older challenges are also kept. Finish this one to continue the next.'],
+    'resume.preserved': ['저장된 판을 재구성하지 못했어요. 원본은 그대로 두었어요. 설정에서 백업해 주세요.', 'Could not rebuild this checkpoint. The original is kept. Export a backup in Settings.'],
+    'best.friend': ['친구 점수를 넘기까지 {a}점', '{a} points to beat your friend'],
+    'best.friendPast': ['친구 점수를 넘었어요', 'Friend score beaten'],
+    "ch.resume": ["친구 도전 이어 하기", "Continue friend challenge"],
+    "ch.savedOther": ["저장된 친구 도전을 먼저 이어 하거나 마쳐 주세요. 모험·일일 저장은 그대로예요.", "Continue or finish your saved friend challenge first. Journey and Daily stay saved."],
+    "ch.savedSeparate": ["친구 도전은 별도 저장돼요. 모험·일일 기록과 보상에는 영향을 주지 않아요.", "Friend challenges save separately, without changing Journey/Daily records or rewards."],
+    "offer.slot.w": ["무기", "weapon slots"],
+    "offer.slot.p": ["보조", "support slots"],
+    "offer.slotNew": ["새 {c} 자리 사용 · 선택 후 {a}/{b}", "Uses a new slot · {c} after pick: {a}/{b}"],
+    "offer.slotUpgrade": ["기존 {c} 강화 · 자리 {a}/{b} 유지", "Upgrades existing skill · {c} stay {a}/{b}"],
+    "offer.comboNow": ["이번 선택으로 {a} 조합 완성", "This pick activates {a}"],
+    "offer.comboPath": ["{a}까지 필요한 강화 {b} → {c}회", "Upgrades needed for {a}: {b} → {c}"],
+    "role.bolt": ["가까운 적을 집중 공격 · 단단한 한 적에 유리", "Focuses the nearest foe · steady pressure on one target"],
+    "role.orbit": ["근접 방어선 · 다가온 적을 회전 타격", "Close defense · rotating hits on approaching foes"],
+    "role.nova": ["밀쳐내기 · 포위됐을 때 공간 확보", "Pushback · makes room when surrounded"],
+    "role.chain": ["밀집 대응 · 가까운 여러 적에 연쇄 피해", "Crowd pressure · hops between nearby foes"],
+    "role.frost": ["접근 지연 · 느려진 적을 다른 무기로 마무리", "Delay approach · let other weapons finish slowed foes"],
+    "role.mortar": ["밀집 폭격 · 모인 적을 한꺼번에 타격", "Cluster damage · splash against grouped foes"],
+    "role.thorn": ["길목 방어 · 다가오는 길에 덫 유지", "Path defense · traps on incoming routes"],
+    "role.armor": ["즉시 생존 · 최대 체력과 방어 강화", "Immediate durability · more maximum HP and armor"],
+    "role.haste": ["공격 빈도 · 기존 무기가 자주 발동", "Attack frequency · triggers existing skills faster"],
+    "role.might": ["순수 피해 · 기존 무기를 더 강하게", "Raw damage · strengthens existing weapons"],
+    "role.wisdom": ["성장 투자 · 지금 피해보다 이후 선택 기회", "Growth investment · future choices over immediate damage"],
+    "role.regen": ["지속 회복 · 큰 한 방보다 누적 손실 보완", "Sustain · repairs attrition rather than a single heavy hit"],
+    "role.luck": ["치명타 · 피해 변동성이 있는 공격 강화", "Critical hits · damage with higher variance"],
+    "role.area": ["공간 장악 · 기존 무기의 사거리 확대", "Coverage · extends existing skill ranges"],
+    "role.hunter": ["금화 투자 · 생존·피해를 직접 올리진 않음", "Gold investment · not a direct damage or defense boost"],
+
+    'goal.title': ['다음에 열리는 것', 'Your next unlock'],
+    'goal.hero': ['{a}에서 {b} 처치 → {c}', 'Beat {b} at {a} → {c}'],
+    'goal.remaining': ['첫 클리어 {a}곳 남음', '{a} first clears to go'],
+    'goal.campShort': ['다음 영구 강화: {a} Lv {b} · 금화 {c} 더', 'Next permanent upgrade: {a} Lv {b} · {c} more gold'],
+    'goal.campReady': ['지금 강화 가능: {a} Lv {b} · 금화 {c}', 'Ready to upgrade: {a} Lv {b} · {c} gold'],
+    'goal.campScope': ['영구 강화는 새 원정부터 적용돼요. 진행 중인 원정은 그대로 이어져요.', 'Camp upgrades apply to a new journey, not the journey already in progress.'],
+    'goal.campOpen': ['강화 살펴보기', 'Review camp upgrades'],
+    'goal.complete': ['불꽃 5종 해금 완료 · 다른 시작 기술로 새 조합을 만들어 보세요.', 'All 5 flames unlocked. Try another starting skill for a new build.'],
     'warn.burst': ['폭발', 'BURST'], 'warn.landing': ['착지', 'LANDING'],
 
     'title.status': ['현재 불꽃 {a} · 진행 {b}', 'Current flame: {a} · Route: {b}'],
@@ -2234,6 +2425,19 @@ a.gamebox-back[hidden] { display:none!important; }
     'native.padMenu': ['패드 방향키: 선택 · A: 확인 · B: 뒤로', 'Pad D-pad: Select · A: Confirm · B: Back'],
     'pad.detached': ['패드 연결이 끊겼어요. 터치나 키보드로 계속할 수 있어요.', 'Controller disconnected. Touch and keyboard are still available.'],
     'pad.lost': ['패드 연결이 끊겨 일시정지했어요. 다시 연결한 뒤 계속을 누르세요.', 'Controller disconnected. Paused; reconnect, then choose Resume.'],
+    'pressure.preview':['선택 후 구성','Build after choice'],
+    'pressure.stat.armor':['방어','Armor'],'pressure.stat.regen':['초당 회복','Recovery/sec'],'pressure.stat.hp':['최대 체력','Max HP'],
+    'pressure.stat.burst':['폭발 재충전(초)','Burst recharge(s)'],'pressure.stat.taken':['받는 피해 배율','Damage taken ×'],
+    'pressure.stat.dmg':['공격 배율','Attack ×'],'pressure.stat.cdr':['무기 재충전 배율','Weapon cooldown ×'],
+    'pressure.stat.crit':['치명 확률','Crit chance'],'pressure.stat.area':['범위 배율','Area ×'],
+    'pressure.exposed': ['늦은 차단 성공: 3초간 파수꾼 피해 +30%.', 'Late interrupt: sentinel takes +30% damage for 3s.'],
+    'pressure.build': ['이번 구성: 방어 {a} · 초당 회복 {r} · 폭발 재충전 {c}초', 'This build: armor {a} · recovery/sec {r} · Burst recharge {c}s'],
+    'pressure.heavy': ['중량 파수꾼: 큰 원에 폭발', 'Heavy sentinel: Burst on the large ring'],
+    'pressure.pair': ['쌍 파수꾼: ① 약공격 → ② 강공격. ②에 폭발', 'Twin sentinels: 1 light → 2 heavy. Burst on 2'],
+    'pressure.timer': ['타격 {s}초 · 재충전 {c}초', 'Hit {s}s · recharge {c}s'],
+    'pressure.loss.heavy': ['중량 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 큰 원이 완성되기 전에 폭발을 써보세요.', 'Heavy-sentinel damage {n}; sentinel interrupts {b}. Try Burst before the large ring lands.'],
+    'pressure.loss.pair': ['쌍 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 작은 선공보다 강한 후속 공격에 폭발을 남겨보세요.', 'Twin-sentinel damage {n}; sentinel interrupts {b}. Save Burst for the stronger follow-up, not the light lead.'],
+    'pressure.loss.other': ['일반 공격 피해 {n} · 파수꾼 차단 {b}회. 방어 또는 회복 지원을 다음 선택에서 비교해보세요.', 'Other attack damage {n}; sentinel interrupts {b}. Compare defense or recovery support on your next choice.'],
     'stagger.plan': ['수호자: 내려찍기 마지막 {w}초에 폭발 → {d}초간 받는 피해 +30%. 일찍 끊어도 공격은 막아요.', 'Guardian: Burst in the final {w}s of its slam → +30% damage taken for {d}s. Early interrupts still block.'],
     'stagger.hold': ['내려찍기 {s}초 후 · 마지막 {w}초에 끊으면 {d}초간 피해 +30%', 'Slam in {s}s · interrupt in the last {w}s for +30% damage for {d}s'],
     'stagger.now': ['지금 폭발! 내려찍기 {s}초 후 · 성공 시 {d}초간 피해 +30%', 'Burst NOW! Slam in {s}s · success opens +30% damage for {d}s'],
@@ -2257,7 +2461,7 @@ a.gamebox-back[hidden] { display:none!important; }
     'flare.dir.up': ['위쪽', 'above'], 'flare.dir.down': ['아래쪽', 'below'], 'flare.dir.field': ['전장', 'on the field'],
     'goal.skill': ['다음 기술 선택 · Lv {n}까지 경험치 {x}', 'Next skill choice · {x} XP to Lv {n}'],
     'title': ['내가 모닥불', 'I Am the Campfire'],
-    'tag': ['내가 모닥불, 싸움은 불꽃이 알아서', 'You are the campfire. It fights on its own.'],
+    'tag': ['기술은 자동으로, 위험한 순간엔 직접 폭발', 'Auto-cast your build. Time Burst to break the attack.'],
     'meta.desc': ['내가 모닥불: 내가 모닥불이 되어 사방에서 오는 적을 알아서 태우는 느긋한 자동 전투. 레벨이 오를 때마다 기술을 골라 끝없이 커져요.', 'I Am the Campfire: a relaxed auto-battler where you are the campfire. It burns foes from every side on its own; pick a skill at every level up and grow without end.'],
     'play.start': ['시작', 'Play'],
     'play.continue': ['이어 하기', 'Continue'],
@@ -2292,6 +2496,36 @@ a.gamebox-back[hidden] { display:none!important; }
     'hero.title': ['불꽃', 'Flame'],
     'hero.locked': ['{a}장 보스를 물리치면 열려요', 'Beat the chapter {a} boss to unlock'],
     'hero.journeyLock': ['불꽃은 새 여정을 시작할 때 고를 수 있어요', 'You can pick a flame when a new journey starts'],
+    'drill.title': ['불씨 수비전', 'Quick Defense'],
+    'drill.tag': ['세 번의 공세, 단 한 번의 판단이 불꽃을 살려요.', 'Three volleys. Make each Burst count.'],
+    'drill.rules': ['빨간 원이 닿기 전에 폭발로 막으세요. 푸른 원은 모닥불 밖이에요. 한 발을 넘기고 두 발을 함께 막을 수도 있어요.', 'Burst before a red ring lands. Blue rings miss the fire. Sometimes one small hit is worth saving Burst for two.'],
+    'drill.info': ['약 18초 · 금화나 저장에는 영향 없음', 'About 18 seconds · no gold or save changes'],
+    'drill.start': ['수비 시작', 'Start defense'],
+    'drill.leave': ['닫기', 'Close'],
+    'drill.again': ['같은 배치 다시', 'Retry this route'],
+    'drill.other': ['다른 배치 도전', 'Try the other route'],
+    'drill.route': ['배치 {a}', 'Route {a}'],
+    'drill.round': ['공세 {a} / 3', 'Volley {a} / 3'],
+    'drill.danger': ['위험 {a}개 · 첫 충돌 {b}초', 'Incoming: {a} · first impact in {b}s'],
+    'drill.wait': ['불꽃을 겨냥한 공격을 살펴보세요.', 'Watch for an attack aimed at the flame.'],
+    'drill.cool': ['재충전 {a}초', 'Recharging {a}s'],
+    'drill.burst': ['폭발', 'Burst'],
+    'drill.block': ['{a}개 차단!', 'Blocked {a}!'],
+    'drill.miss': ['막을 공격이 없었어요.', 'Nothing was in range to block.'],
+    'drill.hurt': ['불꽃이 {a}만큼 꺼졌어요.', 'Fire took {a} damage.'],
+    'drill.won': ['불씨를 지켰어요!', 'You kept the fire alive!'],
+    'drill.lost': ['불씨가 꺼졌어요.', 'The fire went out.'],
+    'drill.report': ['차단 {a}개 · 동시 차단 {b}회 · 빈 폭발 {c}회', '{a} blocked · {b} double blocks · {c} empty bursts'],
+    'drill.hp': ['불꽃 {a}/{b}', 'Fire {a}/{b}'],
+    'daily.match': ['{a} · {b}로 {c}웨이브', '{a} · {c} waves as {b}'],
+    'daily.fair': ['모두 같은 시작 기술: {a} · 야영지 강화 미적용', 'Same starting skill for everyone: {a} · no camp bonuses'],
+    'daily.tomorrow': ['내일: {a} · {b}', 'Tomorrow: {a} · {b}'],
+    'daily.start': ['오늘의 도전 시작', 'Play today’s challenge'],
+    'daily.resume': ['저장된 도전 이어가기', 'Resume saved challenge'],
+    'daily.resumeJourney': ['저장된 원정 이어가기', 'Resume saved journey'],
+    'save.conflict': ['다른 탭에서 저장이 바뀌었어요. 새로고침해 최신 게임을 이어가 주세요. 이 탭은 덮어쓰지 않아요.', 'Another tab changed this save. Reload to continue the latest game; this tab will not overwrite it.'],
+    'daily.keepOther': ['저장된 플레이가 있어요. 이어서 마친 다음 새 도전을 열 수 있어요.', 'Finish your saved game before starting a different challenge.'],
+    'daily.savedDate': ['저장된 도전 날짜: {a}', 'Saved challenge date: {a}'],
     'daily.title': ['오늘의 모닥불', 'Today\'s Campfire'],
     'daily.best': ['오늘 최고 {a}점 · {b}번 함', 'Best today {a} · {b} tries'],
     'daily.info': ['{a} · {b}', '{a} · {b}'],
@@ -3376,6 +3610,13 @@ a.gamebox-back[hidden] { display:none!important; }
     // a swell and a red rim before a bite; a red tint while aiming a charge
     var sw = e.wind > 0 ? 1 + 0.28 * (1 - e.wind / 14) : 1, warnRim = e.wind > 0 || e.cs > 0 || e.slamT > 0;
     if (warnRim) { ctx.strokeStyle = 'rgba(255,110,100,' + (0.5 + 0.4 * Math.sin(t * 20)) + ')'; ctx.lineWidth = 2; circ(x, y, r * sw + 4); ctx.stroke(); }
+    if (e.pressure) {
+      // Shape + ordinal, not color alone: one heavy diamond or the two-step pair.
+      ctx.save();ctx.fillStyle='#172128';ctx.strokeStyle='#ffe1a6';ctx.lineWidth=1.5;
+      if(e.pressure==='heavy'){ctx.translate(x,y-r-11);ctx.rotate(Math.PI/4);ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);}
+      else {circ(x,y-r-11,7);ctx.fill();ctx.stroke();ctx.fillStyle='#fff1cf';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e.pressure==='lead'?'1':'2',x,y-r-11);}
+      ctx.restore();
+    }
     if (e.exposed > 0) { ctx.save(); ctx.strokeStyle = '#a9f6dc'; ctx.lineWidth = 3; ctx.setLineDash([4, 4]); circ(x, y, r + 8); ctx.stroke(); ctx.restore(); }
     if (e.elite) { ctx.strokeStyle = 'rgba(255,215,107,' + (0.5 + 0.3 * Math.sin(t * 4)) + ')'; ctx.lineWidth = 2.5; circ(x, y, r + 5); ctx.stroke(); }
     if (e.frz > 0) { ctx.fillStyle = 'rgba(190,235,255,0.5)'; circ(x, y, r + 3); ctx.fill(); }
@@ -3532,6 +3773,47 @@ a.gamebox-back[hidden] { display:none!important; }
   root.EKR = { init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER, fireTier: fireTier, tierCol: tierCol, TIER_COL: TIER_COL };
 })(typeof window !== 'undefined' ? window : this);
 
+/* ---- drill.js ---- */
+/* Quick Defense: local scoreless timing scenario, independent of all Journey/Daily saves. */
+(function(root){
+  'use strict';
+  var TPS=30, ROUND=180, COOLDOWN=96, HP=6;
+  // Telegraph ticks, impact ticks, damage, ring position. Damage 0 marks a visibly off-fire feint.
+  var plans=[
+    [[[18,63,2,0]],[[15,58,1,1],[69,117,2,0],[81,132,2,2]],[[11,54,0,3],[47,96,2,2],[76,120,2,1]]],
+    [[[15,58,0,3],[35,78,2,2]],[[12,56,1,0],[54,105,2,1],[74,124,2,2]],[[13,72,2,0],[50,91,2,1],[110,156,1,2]]]
+  ];
+  function make(route){
+    route=route===1?1:0;
+    var waves=plans[route].map(function(list){return list.map(function(a){return {show:a[0], hit:a[1], dmg:a[2], position:a[3], done:false};});});
+    return {route:route, round:0, tick:0, hp:HP, cd:0, blocked:0, pairs:0, wasted:0, damage:0, result:null, event:null, waves:waves};
+  }
+  function threats(s){return s.waves[s.round].filter(function(a){return !a.done&&a.show<=s.tick&&s.tick<a.hit;});}
+  function burst(s){
+    if(s.result||s.cd>0)return false;
+    var selected=threats(s).filter(function(a){return a.dmg>0;});
+    selected.forEach(function(a){a.done=true;});
+    s.blocked+=selected.length;if(selected.length>=2)s.pairs++;
+    if(!selected.length)s.wasted++;
+    s.cd=COOLDOWN;s.event={kind:selected.length?'block':'miss', count:selected.length};return true;
+  }
+  function step(s){
+    if(s.result)return;
+    s.tick++;if(s.cd>0)s.cd--;
+    var dmg=0;
+    s.waves[s.round].forEach(function(a){if(!a.done&&a.hit===s.tick){a.done=true;dmg+=a.dmg;}});
+    if(dmg){s.hp=Math.max(0,s.hp-dmg);s.damage+=dmg;s.event={kind:'hurt',count:dmg};}
+    if(!s.hp){s.result='lost';return;}
+    if(s.tick===ROUND){
+      if(s.round===s.waves.length-1){s.result='won';return;}
+      s.round++;s.tick=0;s.event={kind:'round',count:s.round+1};
+    }
+  }
+  var api={TPS:TPS,ROUND:ROUND,COOLDOWN:COOLDOWN,HP:HP,make:make,threats:threats,burst:burst,step:step};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  root.EKD=api;
+})(typeof window!=='undefined'?window:this);
+
 /* ---- ui.js ---- */
 /* I Am the Campfire (Ember Keeper) — screens, input, the game loop. Every word on screen comes from EKL (src/i18n.js), so this file holds no Korean text. */
 (function (root) {
@@ -3566,9 +3848,10 @@ a.gamebox-back[hidden] { display:none!important; }
   var LS = null; try { LS = root.GAMEBOX_STORE || root.localStorage; } catch (e) { }
   var CGM = !!root.CG;
   EKL.init(LS);
-  function load() { var raw = null; try { raw = LS && LS.getItem(EKS.KEY); } catch (e) { } return EKS.migrate(raw); }
+  var lastRaw = null, saveConflict = false;
+  function load() { var raw = null; try { raw = LS && LS.getItem(EKS.KEY); } catch (e) { } lastRaw = raw; return EKS.migrate(raw); }
   var d = load();
-  function save() { try { if (!LS) return false; LS.setItem(EKS.KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
+  function save() { try { if (!LS || saveConflict) return false; if (LS.getItem(EKS.KEY) !== lastRaw) { saveConflict = true; toast(t('save.conflict')); return false; } var raw = JSON.stringify(d); LS.setItem(EKS.KEY, raw); if (LS.getItem(EKS.KEY) !== raw) return false; lastRaw = raw; return true; } catch (e) { return false; } }
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
   var padOwnsPlay = false, padConnected = false, padIndex = null, padArmed = false, padPrev = [], padDir = 0, padLooping = false;
@@ -3603,7 +3886,26 @@ a.gamebox-back[hidden] { display:none!important; }
     return '<i class="ic" style="--sigil-color:' + c + '">' + ch + '</i>';
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function today() { var x = new Date(); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); }
+  function calendarDay(x) { return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); }
+  function today() { return calendarDay(new Date()); }
+  function dailyPreview() {
+    var now = new Date(), day = calendarDay(now), match = EK.parseKey(EK.dailyKey(day));
+    var nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
+    var tomorrow = EK.parseKey(EK.dailyKey(calendarDay(nextDay)));
+    if (!match || !tomorrow) return;
+    ui.dailyDate = day;
+    var boss = EK.STAGES[match.ch - 1].boss, nextBoss = EK.STAGES[tomorrow.ch - 1].boss;
+    $('dailyMatch').textContent = t('daily.match', { a: nm.boss(boss), b: nm.hero(match.hero), c: match.plan.waves });
+    $('dailyTactic').textContent = t('tactic.' + boss);
+    $('dailyRules').textContent = t('daily.fair', { a: nm.sk(EK.HEROES[match.hero].start) });
+    $('dailyNext').textContent = t('daily.tomorrow', { a: nm.boss(nextBoss), b: nm.hero(tomorrow.hero) });
+    var record = d.daily[String(day)], saved = d.dailyRun && EK.parseKey(d.dailyRun.key);
+    $('dailyRecord').classList.toggle('hidden', !record);
+    $('dailyRecord').textContent = record ? t('daily.best', { a: num(record.score), b: record.tries }) : '';
+    $('dailySaveHold').classList.toggle('hidden', !saved);
+    $('dailySaveHold').textContent = saved ? saved.mode === 'daily' ? t('daily.savedDate', { a: isoDay(saved.date) }) : t('daily.keepOther') : '';
+    $('btnDailyPreview').textContent = t(saved ? saved.mode === 'daily' ? 'daily.resume' : 'daily.resumeJourney' : 'daily.start');
+  }
   function isoDay(n) { n = n || today(); var y = Math.floor(n / 10000), m = Math.floor(n / 100) % 100, dd = n % 100; return y + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; }
   // this week's rule, from the player's own date (no server): it goes into every stage key of a journey started this week
   function thisWeek() { return EK.weekRule(today()); }
@@ -3680,7 +3982,21 @@ a.gamebox-back[hidden] { display:none!important; }
   var NODE = [[11, 26], [35, 18], [61, 26], [86, 22], [82, 72], [57, 80], [32, 72], [12, 76]];
   var NCH = EK.NSTAGES / EK.PER;
   function bossOfPage(ch) { return EK.STAGES[EK.stageInfo(ch * EK.PER).ch - 1].boss; }
+  function renderProgression() {
+    var goal = EKS.progressionGoals(d), h = goal.hero, c = goal.camp;
+    var html = '<b>' + esc(t('goal.title')) + '</b>';
+    if (h) html += '<span>' + esc(t('goal.hero', { a: EKL.stageShort(h.target), b: nm.boss(bossOfPage(h.target / EK.PER)), c: nm.hero(h.id) })) + '</span><small>' + esc(t('goal.remaining', { a: h.remaining })) + ' · ' + esc(nm.heroD(h.id)) + '</small>';
+    else html += '<span>' + esc(t('goal.complete')) + '</span>';
+    if (c) html += '<span class="campTarget">' + esc(t(c.short ? 'goal.campShort' : 'goal.campReady', { a: nm.camp(c.id), b: c.level, c: num(c.short || c.cost) })) + '</span><small>' + esc(nm.campD(c.id)) + '</small>';
+    if (c) html += '<small>' + esc(t('goal.campScope')) + '</small><button class="goalCamp" type="button">' + esc(t('goal.campOpen')) + '</button>';
+    ['routeGoal', 'resGoal'].forEach(function (id) {
+      $(id).innerHTML = html;
+      var button = $(id).querySelector && $(id).querySelector('.goalCamp');
+      if (button) button.addEventListener('click', function () { renderCamp(); openO('camp'); });
+    });
+  }
   function refreshTitle() {
+    renderProgression(); dailyPreview();
     $('goldN').textContent = num(d.gold);
     var best = Math.max(d.journeyBest | 0, d.cleared | 0);
     $('bestN').textContent = best ? t('chip.best', { a: EKL.stageShort(best) }) : t('chip.bestNone');
@@ -3719,12 +4035,16 @@ a.gamebox-back[hidden] { display:none!important; }
     $('heroDesc').textContent = nm.heroD(ui.hero);
     // one big button: it always does the obvious next thing
     var run = d.run && EK.parseKey(d.run.key), main, sub;
-    if (run && (run.mode === 'free' || !d.journey)) { main = t('play.continue'); sub = runName(run); }
+    if (run) { main = t('play.continue'); sub = runName(run) + (run.mode === 'daily' ? ' · ' + isoDay(run.date) : ''); }
     else if (d.journey) { main = t('play.journey'); sub = stName(ui.stage) + (d.journey.carry ? t('journey.lv', { a: EK.parseCarry(d.journey.carry).lv }) : ''); }
     else if (!d.runs) { main = t('play.start'); sub = t('play.sub.first'); }
     else { main = t('play.start'); sub = t('play.sub.new', { a: nm.hero(ui.hero) }); }
     $('titleStatus').textContent = t('title.status', { a: nm.hero(ui.hero), b: stName(ui.stage) });
     $('playMain').textContent = main; $('playSub').textContent = sub; $('btnPlay').setAttribute('aria-label', main + ' · ' + sub);
+    $('btnChallengeResume').classList.toggle('hidden', !d.challengeRun);
+    $('btnChallengeResume').textContent = t('ch.resume');
+    $('challengeSaveNote').classList.toggle('hidden', !d.challengeRun);
+    $('challengeSaveNote').textContent = t('ch.savedSeparate') + (d.challengeBacklog.length ? ' ' + t('ch.savedCount', { a: d.challengeBacklog.length }) : '');
     $('btnNew').textContent = ui.newArm ? t('btn.newJourneyArm') : t('btn.newJourney');
     $('btnNew').classList.toggle('hidden', !d.journey);
     var td = today(), dr = d.daily[String(td)];
@@ -3756,7 +4076,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function journeyRun() {
     if (!d.journey) EKS.startJourney(d, ui.hero, (thisWeek() || {}).id);
     var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
-    startRun((j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
+    startRun((j.cadence === 1 ? EK.cadenceKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null;
@@ -3767,6 +4087,10 @@ a.gamebox-back[hidden] { display:none!important; }
     saveRun();
   }
   function startRun(key, ch, carry) {
+    if (ch && d.challengeRun) {
+      if (d.challengeRun.key === key && (d.challengeRun.carry || null) === (carry || null) && d.challengeRun.ch === ch.score) return resumeRun('challengeRun');
+      toast(t('ch.savedOther')); return false;
+    }
     EKA.unlock();
     challenge = ch || null; st = EK.newRun(key, carry || null);
     // a first-time player starts with one tap; three short hints show up as the moments come
@@ -3775,27 +4099,125 @@ a.gamebox-back[hidden] { display:none!important; }
     beat('beat.entry', esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + '</small>' + (st.wk ? '<small>' + esc(t('week.n.' + st.wk)) + '</small>' : '') +
       (coach ? '<small>' + esc(t('coach.1')) + '</small>' : ''), coach ? 2600 : 1600, 'entry');
   }
-  function resumeRun() {
-    var r = null; if ((d.run.rs || 1) === EK.RULESET) { try { r = EK.replay(d.run.key, d.run.log, d.run.t, false, d.run.carry || null); } catch (e) { r = null; } }
-    if (!r || r.bad || r.st.over) { d.run = null; save(); toast(t('resume.fail')); refreshTitle(); return false; }
-    challenge = d.run.ch != null ? { score: d.run.ch } : null; coach = null;
+  function resumeRun(slot) {
+    slot = slot || 'run'; var saved = d[slot];
+    if (!saved) return false;
+    var r = null; if ((saved.rs || 1) === EK.RULESET) { try { r = EK.replay(saved.key, saved.log, saved.t, false, saved.carry || null); } catch (e) { r = null; } }
+    if (!r || r.bad || r.st.over) { toast(t('resume.preserved')); return false; }
+    challenge = saved.ch != null ? { score: saved.ch } : null; coach = null;
     st = r.st; EKA.unlock(); beginPlay(); beat('beat.resume', esc(t('resume.ok')), 1200, 'resume'); return true;
   }
   function saveRun() {
     if (!st || st.over) return;
-    d.run = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET, carry: st.carry || null }; var ok = save(); lastSave = Date.now(); return ok;
+    d[challenge ? 'challengeRun' : st.mode === 'daily' ? 'dailyRun' : 'run'] = { key: st.key, log: st.log.join(','), t: st.t, ch: challenge ? challenge.score : null, rs: EK.RULESET, carry: st.carry || null }; var ok = save(); lastSave = Date.now(); return ok;
   }
   $('btnPlay').addEventListener('click', function () {
     ui.newArm = false;
-    if (d.run && (d.run.key.charAt(0) === 'F' || !d.journey)) { if (resumeRun()) return; }
+    if (d.run) { resumeRun(); return; }
     journeyRun();
   });
+  $('btnChallengeResume').addEventListener('click', function () { resumeRun('challengeRun'); });
   // ending a journey on purpose takes two taps, so a stray tap never throws one away
   $('btnNew').addEventListener('click', function () {
     if (!ui.newArm) { ui.newArm = true; refreshTitle(); root.setTimeout(function () { if (ui.newArm) { ui.newArm = false; refreshTitle(); } }, 3500); return; }
     ui.newArm = false; EKS.endJourney(d); save(); refreshTitle(); toast(t('newJourney.toast'));
   });
-  $('btnDaily').addEventListener('click', function () { if (d.run && /^D/.test(d.run.key) && d.run.key === EK.dailyKey(today())) { if (resumeRun()) return; } startRun(EK.dailyKey(today())); });
+  function beginDaily() {
+    // Daily and Journey have independent checkpoints. Old Daily dates resume exactly.
+    if (d.dailyRun) { resumeRun('dailyRun'); return; }
+    var day = today();
+    if (ui.dailyDate !== day) { dailyPreview(); return; }
+    startRun(EK.dailyKey(day));
+  }
+  $('btnDaily').addEventListener('click', function () {
+    dailyPreview(); var panel = $('dailyPreview'), action = $('btnDailyPreview');
+    if (panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (action.focus) action.focus({ preventScroll: true });
+  });
+  $('btnDailyPreview').addEventListener('click', beginDaily);
+
+  // ---------------------------------------------------------------- optional short defense, no normal/daily/save state
+  var drillState = null, drillToken = 0, drillLast = -1, drillAcc = 0, drillMarkup = '', drillEvent = null, drillFxAt = -20;
+  var drillPositions = [[50,34],[33,73],[67,73],[86,24]];
+  function drillTime(n) { return (Math.ceil(n / 3) / 10).toFixed(1); }
+  function drillText(id, text) { var el = $(id); if (el.textContent !== text) el.textContent = text; }
+  function drillShow(working, result) {
+    ['drillIntro','drillRules','drillInfo','drillStart'].forEach(function (id) { $(id).classList.toggle('hidden', working || result); });
+    $('drillField').classList.toggle('hidden', !working && !result);
+    $('drillBurst').classList.toggle('hidden', !working);
+    $('drillResults').classList.toggle('hidden', !result);
+  }
+  function drillDraw() {
+    var q = drillState, model = root.EKD;
+    if (!q) return;
+    drillText('drillRound', t('drill.round', { a: q.round + 1 }));
+    drillText('drillHP', t('drill.hp', { a: q.hp, b: model.HP }));
+    drillText('drillRoute', t('drill.route', { a: q.route + 1 }));
+    var threats = q.result ? [] : model.threats(q), danger = threats.filter(function (a) { return a.dmg; });
+    var arena = $('drillArena'), clock = q.round * model.ROUND + q.tick;
+    arena.classList.toggle('hasDanger', !!danger.length);
+    if (q.event !== drillEvent) { drillEvent = q.event; drillFxAt = clock; }
+    var effect = !q.result && drillEvent && clock - drillFxAt < 16 ? drillEvent.kind : '';
+    arena.classList.toggle('burstFX', effect === 'block');
+    arena.classList.toggle('hitFX', effect === 'hurt');
+    var marks = threats.map(function (a) {
+      var p = drillPositions[a.position], rest = a.hit - q.tick;
+      return '<div class="drillMark' + (!a.dmg ? ' safe' : rest <= 12 ? ' close' : '') + '" style="left:' + p[0] + '%;top:' + p[1] + '%">' + (!a.dmg ? '–' : drillTime(rest)) + '</div>';
+    }).join('');
+    if (marks !== drillMarkup) { $('drillMarks').innerHTML = marks; drillMarkup = marks; }
+    var impact = danger.length ? Math.min.apply(null, danger.map(function (a) { return a.hit; })) - q.tick : 0;
+    drillText('drillCue', q.result ? '' : danger.length ? t('drill.danger', { a: danger.length, b: drillTime(impact) }) : t('drill.wait'));
+    drillText('drillBurst', q.cd ? t('drill.cool', { a: drillTime(q.cd) }) : t('drill.burst'));
+    $('drillBurst').setAttribute('aria-disabled', String(!!q.cd));
+    drillText('drillFeedback', q.event && q.event.kind !== 'round' ? t('drill.' + q.event.kind, { a: q.event.count }) : '');
+  }
+  function drillFocus(id) { var el = $(id); if (el.focus) el.focus({ preventScroll: true }); }
+  function drillEnd() {
+    drillShow(false, true);
+    drillText('drillVerdict', t('drill.' + drillState.result));
+    drillText('drillReport', t('drill.report', { a: drillState.blocked, b: drillState.pairs, c: drillState.wasted }));
+    drillFocus('drillAgain');
+  }
+  function drillFrame(now, token) {
+    if (token !== drillToken || !drillState || drillState.result) return;
+    if (doc.hidden) drillLast = -1;
+    else {
+      if (drillLast >= 0) drillAcc += Math.min(100, Math.max(0, now - drillLast));
+      drillLast = now;
+      while (drillAcc >= STEP && !drillState.result) { root.EKD.step(drillState); drillAcc -= STEP; }
+      drillDraw();
+      if (drillState.result) { drillEnd(); return; }
+    }
+    raf(function (next) { drillFrame(next, token); });
+  }
+  function drillStart(route) {
+    drillState = root.EKD.make(route); drillLast = -1; drillAcc = 0; drillEvent = null; drillFxAt = -20;
+    drillShow(true, false); drillDraw(); drillFocus('drillBurst');
+    var token = ++drillToken; raf(function (now) { drillFrame(now, token); });
+  }
+  function drillBurst() { if (drillState && !doc.hidden && root.EKD.burst(drillState)) drillDraw(); }
+  function drillClose() {
+    drillToken++; drillState = null; closeO('drill');
+    if ($('title').removeAttribute) $('title').removeAttribute('inert'); drillFocus('btnDrill');
+  }
+  $('btnDrill').addEventListener('click', function () {
+    if (!$('title').classList.contains('on')) return;
+    $('title').setAttribute('inert', ''); openO('drill'); drillShow(false, false); drillFocus('drillStart');
+  });
+  $('drillStart').addEventListener('click', function () { drillStart(0); });
+  $('drillAgain').addEventListener('click', function () { drillStart(drillState.route); });
+  $('drillOther').addEventListener('click', function () { drillStart(1 - drillState.route); });
+  $('drillClose').addEventListener('click', drillClose);
+  $('drillBurst').addEventListener('click', drillBurst);
+  function drillKeys(e) {
+    if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) drillClose(); }
+    else if (e.key === 'Tab') {
+      var buttons = drillState ? drillState.result ? ['drillClose','drillAgain','drillOther'] : ['drillClose','drillBurst'] : ['drillClose','drillStart'];
+      var index = buttons.map($).indexOf(doc.activeElement);
+      e.preventDefault(); drillFocus(index < 0 ? buttons[0] : buttons[(index + (e.shiftKey ? buttons.length - 1 : 1)) % buttons.length]);
+    } else if (/^[fF]$/.test(e.key) && drillState && !drillState.result) { e.preventDefault(); if (!e.repeat) drillBurst(); }
+    else if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+  }
 
   // ---------------------------------------------------------------- loop
   function syncAuto() { if (st && !st.over && st.phase !== 'offer' && st.autoFlare !== !!d.autoFlare) EK.setAuto(st, !!d.autoFlare); }
@@ -3850,8 +4272,8 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   // the run's record to beat: this stage's best (free) or today's best (daily); a resumed run that is past it already says nothing
   function recordBase() {
-    var b = st.mode === 'free' ? d.best[st.stageNo] : st.mode === 'daily' ? d.daily[String(today())] : null;
-    recBase = b && b.score > 0 ? b.score : 0; recShown = !recBase || st.score > recBase;
+    var b = st.mode === 'free' ? d.best[st.stageNo] : st.mode === 'daily' ? d.daily[st.key.slice(1)] : null;
+    recBase = challenge ? Math.max(0, challenge.score) : b && b.score > 0 ? b.score : 0; recShown = !recBase || st.score > recBase;
   }
   // a thin line under the top bar: how far the record of the last journeys still is, and a short cheer the moment it falls
   // journey: waves left until a stage never cleared before is cleared; daily: points to today's best. Shown for the whole run or not at all, so the field never moves
@@ -3859,7 +4281,8 @@ a.gamebox-back[hidden] { display:none!important; }
   function bestSetup() {
     bl = null;
     var jr = st.mode === 'free' && !challenge && d.journey && st.stageNo === d.journey.stage;
-    if (jr) { var b0 = d.journey.b0 != null ? d.journey.b0 | 0 : d.journeyBest | 0; if (b0 > 0) { bl = { k: 'j', b0: b0, T: b0 + 1, key: '' }; recShown = true; } }
+    if (challenge) bl = { k: 'c' };
+    else if (jr) { var b0 = d.journey.b0 != null ? d.journey.b0 | 0 : d.journeyBest | 0; if (b0 > 0) { bl = { k: 'j', b0: b0, T: b0 + 1, key: '' }; recShown = true; } }
     else if (st.mode === 'daily' && recBase > 0) bl = { k: 's' };
     var el = $('bestLine'); el.classList.toggle('hidden', !bl); el.classList.remove('past'); el.textContent = ''; ui.hud.bl = null; ui.hud.blp = null;
   }
@@ -3872,7 +4295,7 @@ a.gamebox-back[hidden] { display:none!important; }
         if (bl.key !== key) { bl.key = key; var r = st.waves - st.waveClear; for (var s2 = st.stageNo + 1; s2 <= bl.T; s2++) r += EK.stageInfo(s2).waves; bl.r = r; }
         txt = t('best.toNew', { a: EKL.stageShort(bl.b0), b: num(bl.r) });
       }
-    } else { past = st.score > recBase; txt = past ? t('best.scorePast') : t('best.score', { a: num(recBase - st.score) }); }
+    } else { past = st.score > recBase; txt = bl.k === 'c' ? t(past ? 'best.friendPast' : 'best.friend', { a: num(Math.max(0, recBase + 1 - st.score)) }) : past ? t('best.scorePast') : t('best.score', { a: num(recBase - st.score) }); }
     var el = $('bestLine'); setT(el, 'bl', txt); if (ui.hud.blp !== past) { ui.hud.blp = past; el.classList.toggle('past', past); }
   }
   // the fire grew a colour step: say so once the level-up choice is closed, so the banner is not hidden under the cards
@@ -3958,6 +4381,10 @@ a.gamebox-back[hidden] { display:none!important; }
       else if (!situation.attack) goal = t('stagger.plan', timing);
       else if (situation.attack === 'slam' && situation.ready) goal = t(situation.staggerWindow ? 'stagger.now' : 'stagger.hold', timing);
     }
+    if (st.cadence && st.phase === 'fight' && !st.over) {
+      var sentinels = st.enemies.filter(function(e){return e.hp>0&&e.pressure;}).sort(function(a,b){return (a.slamT||999)-(b.slamT||999);});
+      if (sentinels.length) {var si=sentinels[0];goal=t('pressure.'+(si.pressure==='heavy'?'heavy':'pair'));if(si.slamT>0)goal+=' · '+t('pressure.timer',{s:(si.slamT/seconds).toFixed(1),c:cd});if(sentinels.some(function(e){return e.exposed>0;}))goal=t('pressure.exposed');}
+    }
     setT($('nextGoal'), 'goal', goal);
     $('nextGoal').classList.toggle('dangerCue', !!(situation.attack && situation.impact <= 0.5));
     $('btnFlare').classList.toggle('leapTarget', !!(situation.attack === 'leap'));
@@ -4035,7 +4462,9 @@ a.gamebox-back[hidden] { display:none!important; }
   root.addEventListener && root.addEventListener('keydown', function (e) {
     // A held pause shortcut must not resume the run on keyboard auto-repeat.
     // Tab intentionally keeps repeating so keyboard traversal remains native.
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || dialogTab(e)) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if ($('drill').classList.contains('on')) { drillKeys(e); return; }
+    if (dialogTab(e)) return;
     if ($('offer').classList.contains('on')) {
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
       if (!e.repeat && st && st.offer && st.offer.kind === 'chest' && !nativeOwned(e) && (e.key === 'Enter' || e.key === ' ' || /^[fF]$/.test(e.key))) {
@@ -4084,7 +4513,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function padBack(scope) {
     if (!scope) return;
     if (scope.id === 'offer' && !$('buildBox').classList.contains('hidden')) { $('buildBox').classList.add('hidden'); $('btnBuild').focus(); return; }
-    var close = { pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose' }[scope.id];
+    var close = { drill: 'drillClose', pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose' }[scope.id];
     if (close && $(close)) $(close).click();
   }
   function pollPad() {
@@ -4154,20 +4583,27 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   $('btnPause').addEventListener('click', pauseGame);
   $('btnResume').addEventListener('click', function () { if (!st || !paused) return; closeO('pause', true); paused = false; lastT = 0; EKA.unlock(); syncPlay(); });
-  function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); }
-  $('btnHome').addEventListener('click', function () { if (!saveRun()) { $('pauseSaveStatus').textContent = t('pause.unsaved'); return; } closeO('pause'); paused = false; goHome(); });
+  function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); readHash(); }
+  $('btnHome').addEventListener('click', function () { if (!saveRun()) { $('pauseSaveStatus').textContent = t(saveConflict ? 'save.conflict' : 'pause.unsaved'); return; } closeO('pause'); paused = false; goHome(); });
   $('btnGiveUp').addEventListener('click', function () {
     // ending a journey throws away the carried keeper, so it asks for a second tap
     if (st.mode === 'free' && !challenge && !ui.quitArm) { ui.quitArm = true; $('btnGiveUp').textContent = t('pause.endArm'); return; }
     closeO('pause'); paused = false; EK.quit(st);
   });
-  doc.addEventListener('visibilitychange', function () { if (doc.hidden) { if (st && !st.over && $('play').classList.contains('on')) { if (!offerOpen) pauseGame(); else saveRun(); } } });
+  doc.addEventListener('visibilitychange', function () { if (doc.hidden) { if (st && !st.over && $('play').classList.contains('on')) { if (!offerOpen) pauseGame(); else saveRun(); } } else if ($('title').classList.contains('on')) dailyPreview(); });
   root.addEventListener && root.addEventListener('pagehide', function () { if (st && !st.over) saveRun(); });
   // an ad break (only ever between runs) pauses the sound, and the game if one is somehow open
   var adPause = function () { if (st && !st.over && $('play').classList.contains('on')) pauseGame(); EKA.pause(); };
   if (GA.onPause) GA.onPause(adPause); else if (GA.hooks) GA.hooks({ pause: adPause });
 
   // ---------------------------------------------------------------- picking
+  function combatPreview(id) {
+    var p=EK.choiceCombat(st,id);if(!p)return '';
+    var keys=['armor','regen','burst','hp','taken','dmg','cdr','crit','area'];
+    var rows=keys.filter(function(k){return Math.abs(p.before[k]-p.after[k])>0.00001;}).slice(0,2);
+    var fmt=function(n){return String(Math.round(n*100)/100);};
+    return rows.length?'<p class="choiceCombat">'+esc(t('pressure.preview'))+' '+rows.map(function(k){return esc(t('pressure.stat.'+k))+' '+(k==='crit'?fmt(p.before[k]*100)+'%':fmt(p.before[k]))+' → '+(k==='crit'?fmt(p.after[k]*100)+'%':fmt(p.after[k]));}).join(' · ')+'</p>':'';
+  }
   function showOffer() {
     offerOpen = true; syncPlay();
     var o = st.offer, chest = o.kind === 'chest';
@@ -4184,12 +4620,15 @@ a.gamebox-back[hidden] { display:none!important; }
     $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('flare.dir.' + (Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : t('offer.noHurt');
     $('offerSub').textContent = sub + (root.matchMedia && root.matchMedia('(pointer:fine)').matches ? ' · ' + t('offer.keys', { n: o.ch.length }) : '');
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
-      if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p></div></button>';
+      var exactPreview=combatPreview(id);
+      if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p>'+exactPreview+'</div></button>';
       if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
       var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.EVO_LV && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
-      var locked = st.lock === id;
-      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p><p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
+      var locked = st.lock === id, plan = EKS.choicePlan(st, id), combo = plan.combos[0];
+      var intent = exactPreview+'<p class="choiceRole">' + esc(t('role.' + id)) + '</p><p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
+      if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
+      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
         (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</div></button>' +
         (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') + '</div>';
@@ -4285,7 +4724,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var sum = EK.summary(st), code = EK.shareCode(st), out = null, news = [];
     ui.lastCode = code;
     var jSnap = CGM && d.journey ? JSON.parse(JSON.stringify(d.journey)) : null;   // CrazyGames continue: the journey as it stood when this stage began
-    if (challenge) { sum.gold = 0; d.run = null; save(); }
+    if (challenge) { sum.gold = 0; EKS.finishChallenge(d); save(); }
     else { out = EKS.recordRun(d, sum, { code: code, day: isoDay() }); save(); ui.ch = 0; }
     if (!d.tut) { d.tut = true; save(); }
     coach = null;
@@ -4311,11 +4750,16 @@ a.gamebox-back[hidden] { display:none!important; }
       else if (out.journeyEnd) news.push(t('res.journeyEnd', { a: (out.journeyReached ? t('res.journeyTo', { a: EKL.stageShort(out.journeyReached) }) : t('res.journeyNone')) + (d.journeyBest > out.journeyReached ? t('res.journeyFar', { a: EKL.stageShort(d.journeyBest) }) : '') }));
       else if (out.journeyNext) news.push(t('res.journeyNext', { a: num(sum.lv), b: stName(out.journeyNext), c: Math.round(100 * EK.TUNE.rest) }));
     }
+    if (st.cadence) news.push(t('pressure.build', {a:Math.round(st.m.armor*10)/10,r:Math.round(st.m.regen*10)/10,c:(st.m.flareCd/EK.TPS).toFixed(1)}));
     var near = '';
     if (!sum.won && !sum.quit) {
       var boss = st.enemies.filter(function (e) { return e.boss && e.hp > 0; })[0];
       if (boss) { var left = Math.max(1, Math.round(100 * boss.hp / boss.max)); near = t(left <= 10 ? 'res.nearBoss' : left <= 35 ? 'res.bossProgress' : 'res.bossPlan', { a: left }); }
       else if (sum.wave >= 1 && sum.waves - sum.wave <= 2) near = t('res.nearWave', { a: sum.waves - sum.wave });
+      if (st.pressure) {
+        var pk = ['heavy','pair','other'].reduce(function(a,b){return st.pressure[b]>st.pressure[a]?b:a;},'heavy');
+        near = t('pressure.loss.'+pk, {n:Math.round(st.pressure[pk]),b:st.pressure.blocked}) + (near ? ' '+near : '');
+      }
       var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
@@ -4326,11 +4770,12 @@ a.gamebox-back[hidden] { display:none!important; }
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + esc(t(k)); }).join('<br>') + '</p>' : '';
     // after a win there is always somewhere to go next
     ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
-    $('btnAgain').textContent = ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');
+    $('btnAgain').textContent = challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');
     $('btnRetry').classList.add('hidden');
     $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d));
     $('btnShare').classList.toggle('hidden', sum.quit);
     $('shareMsg').textContent = '';
+    renderProgression();
     $('toast').classList.remove('on'); openO('result');
     // ads, only now that the run is over: a break when the fire goes out, a small unit at the bottom of the result if the site set one up
     ui.lost = !sum.won && !sum.quit && !challenge;
@@ -4394,6 +4839,9 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   function cheapestCamp() { var best = null, bc = Infinity; EK.CAMP.forEach(function (c) { var k = EKS.campCost(d, c.id); if (k && k <= d.gold && k < bc) { bc = k; best = c; } }); return best; }
   function again() {
+    // The queued friend run is the advertised next action; resume preflights
+    // its checkpoint before beginPlay closes the existing result.
+    if (challenge) return d.challengeRun ? resumeRun('challengeRun') : startRun(st.key, challenge, st.carry);
     closeO('result'); $('adWrap').classList.add('hidden');
     var p = EK.parseKey(st.key);
     if (CGM) {
@@ -4405,8 +4853,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     // between two stages of a journey there may be a short break (the ad module keeps them rare)
     if (!challenge && p.mode === 'free' && ui.nextNo && ui.nextNo % 2 === 1) GA.breakAt('next', 'stage-' + ui.nextNo);
-    if (challenge) startRun(st.key, challenge, st.carry);
-    else if (p.mode === 'daily') startRun(st.key);
+    if (p.mode === 'daily') startRun(st.key);
     else { ui.ch = 0; journeyRun(); }
   }
   $('btnAgain').addEventListener('click', again);
@@ -4435,7 +4882,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   $('campList').addEventListener('click', function (e) {
     var x = e.target; if (!x || !x.dataset || !x.dataset.buy) return; var id = x.dataset.buy;
-    if (EKS.buyCamp(d, id)) { save(); renderCamp(); toast(t('camp.bought', { a: nm.camp(id), b: num(d.camp[id]) }), true); /* at the top, so it never covers the list */ }
+    if (EKS.buyCamp(d, id)) { save(); renderCamp(); renderProgression(); toast(t('camp.bought', { a: nm.camp(id), b: num(d.camp[id]) }), true); /* at the top, so it never covers the list */ }
   });
   $('btnCamp').addEventListener('click', function () { renderCamp(); openO('camp'); });
   $('btnCampClose').addEventListener('click', function () { closeO('camp'); refreshTitle(); $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d)); });
@@ -4532,7 +4979,7 @@ a.gamebox-back[hidden] { display:none!important; }
         attempted.reverse().forEach(function (k) { try { if (LS.getItem(k) !== previous[k]) { if (previous[k] == null) LS.removeItem(k); else LS.setItem(k, previous[k]); } if (LS.getItem(k) !== previous[k]) restored = false; } catch (ignored) { restored = false; } });
         $('backupMsg').textContent = t(restored ? 'backup.unsaved' : 'backup.uncertain'); $('fileIn').value = ''; return;
       }
-      d = imported; ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
+      d = imported; lastRaw = LS.getItem(EKS.KEY); saveConflict = false; ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
       ['optSound', 'optVib', 'optNums', 'optAuto', 'optPraise'].forEach(function (id) { $(id).checked = !!d[{ optSound: 'sound', optVib: 'vib', optNums: 'nums', optAuto: 'autoFlare', optPraise: 'praise' }[id]]; });
       EKA.set(d.sound); syncNative();
       $('backupMsg').textContent = t('backup.ok', { a: num(d.gold), b: d.cleared ? EKL.stageShort(d.cleared) : '1-1' });
@@ -4568,6 +5015,8 @@ a.gamebox-back[hidden] { display:none!important; }
     $('btnChNo') && $('btnChNo').addEventListener('click', function () { box.classList.add('hidden'); });
     ui.challengeV = v;
   }
+
+  root.addEventListener && root.addEventListener('hashchange', function () { if ($('title').classList.contains('on')) readHash(); });
 
   EKR.init($('cv'));
   EKR.setCalm(calm); EKR.setSeason(seasonNow());

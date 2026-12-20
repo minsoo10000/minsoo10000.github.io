@@ -40,7 +40,7 @@ if (!U) fail('BBUI missing');
 if (!E.title.classList.contains('on')) fail('title not shown');
 // first start shows the tutorial, then the run
 E.btnPlay.click(); if (E.tut.classList.contains('on')) fail('first play should start at once, not behind the tutorial');
-if (!/^B1\./.test(U.state().key) || !U.state().ents.some(e => e.t === 'beetle' && e.shield === 1) || !U.state().ents.some(e => e.t === 'golem' && e.hp === 2)) fail('first browser start lacks the varied opening');
+if (!/^E1\./.test(U.state().key) || !U.state().ents.some(e => e.t === 'beetle' && e.shield === 1) || !U.state().ents.some(e => e.t === 'golem' && e.hp === 2)) fail('first browser start lacks the varied opening');
 if (!/겨누고/.test(E.toast.textContent)) fail('first play hint missing');
 let st = U.state(); if (!st || !E.play.classList.contains('on')) fail('run did not start');
 // one real touch: press, drag, release, then let the animation play frame by frame
@@ -67,7 +67,10 @@ function playOut(limit) {
   }
   flush();
 }
-playOut(12);
+// Use a historical wall for the unfinished-checkpoint regression. O1 can
+// already be at its upgrade after one or two good volleys.
+U.data().run = null; U.start(B.tacticalJourneyKey(1, B.BASE_POOL), true);
+for (let c=0;c<3;c++){U.aim(90);flush();}
 const saved = JSON.parse(store['bounce-brigade:v1']);
 if (!saved.run || saved.run.log.length < 6) fail('run not saved while playing');
 // leave and come back: same board, same score
@@ -103,7 +106,7 @@ playOut(400); console.log('star run:', U.state().cause, U.state().score);
 const bot = require('../tools/bot.js'), BE = require('../src/engine.js'); let seed = 5; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
 function playSmart(limit) { let c = 0; while (U.state() && !U.state().over && c++ < limit) { const s = U.state(); if (s.phase === 'pick') { U.pick(0); continue; } U.aim(bot.chooseAim(s, 'careful', rnd)); flush(); } flush(); }
 const dj = U.data(); dj.journey = null; dj.stageTop = 0; dj.run = null;
-U.startJourney(); if (!/^B1\./.test(U.state().key) || !U.state().journeyRun) fail('journey did not start at stage 1');
+U.startJourney(); if (!/^E1\./.test(U.state().key) || !U.state().journeyRun) fail('journey did not start at stage 1');
 playSmart(200);
 if (U.state().cause !== 'clear') fail('careful aim could not clear stage 1');
 const end1 = U.state();
@@ -159,7 +162,7 @@ U.quit();
 // a save from the single-stage version: its half-played stage resumes, then leads into the journey
 E.btnMenu.click(); U.data().run = { key: BE.stageKey(5, BE.BASE_POOL), log: '' }; U.data().journey = null;
 E.btnPlay.click(); if (U.state().key[0] !== 'S') fail('old stage save did not resume');
-U.quit(); E.btnAgain.click(); if (!/^B1\./.test(U.state().key)) fail('old stage result should lead into the journey');
+U.quit(); E.btnAgain.click(); if (!/^E1\./.test(U.state().key)) fail('old stage result should lead into a fresh journey');
 console.log('old stage save: resumed, then', E.resTitle.textContent ? 'journey started at stage 1' : '');
 // language: the settings toggle switches every text and remembers the choice for the whole game box
 E.btnMenu.click(); E.btnSettings.click(); E.langKo.click();

@@ -1,0 +1,28 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('fs'),path=require('path'),http=require('http'),pw=require('D:/Code/total_web_site/node_modules/playwright-core'),B=require('../src/engine'),S=require('../src/save');
+const root=path.resolve(__dirname,'../../..'),game='/games/bounce-brigade/';
+const server=http.createServer((q,r)=>{let f=path.resolve(root,'.'+new URL(q.url,'http://l').pathname);if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return r.writeHead(404).end();r.setHeader('content-type',f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html;charset=utf-8');r.end(fs.readFileSync(f))});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+game;
+try{for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try{for(const v of [{width:320,height:568},{width:390,height:844},{width:1216,height:684}]){const c=await b.newContext({viewport:v,hasTouch:v.width<500,isMobile:v.width<500,locale:'en-US',reducedMotion:'reduce'}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto(url);await p.locator('#btnPlay').click();A.match(await p.evaluate(()=>BBUI.state().key),/^E1\./);await p.locator('#btnPause').click();await p.locator('#btnGiveUp').click();await p.locator('#result.on').waitFor();await p.locator('#btnPracticeAgain').click();A.match(await p.locator('#toast').textContent(),/practice|연습/);
+await p.locator('#btnPause').click();await p.locator('#btnHome').click();const fixture=await p.evaluate(()=>{const d=BBUI.data();return {key:d.practiceRun.key,log:d.practiceRun.log}});A(fixture.key);
+await p.reload();await p.locator('#btnPractice').click();A.equal(await p.evaluate(()=>BBUI.state().key),fixture.key);A.equal(await p.evaluate(()=>{BBUI.gift.show();return BBUI.gift.take()}),false);const before=await p.evaluate(()=>{const d=BBUI.data();return{runs:d.runs,xp:d.xp,candy:d.candy,journey:d.journey,run:d.run}});
+await p.locator('#btnPause').click();await p.locator('#btnGiveUp').click();await p.locator('#result.on').waitFor();const after=await p.evaluate(()=>{const d=BBUI.data();return{runs:d.runs,xp:d.xp,candy:d.candy,journey:d.journey,run:d.run}});A.deepEqual(after,before);A.match(await p.locator('#resStats').textContent(),/previous|이전/);await p.locator('#btnAgain').click();A.equal(await p.evaluate(()=>BBUI.state().shots),0);
+await p.locator('#btnPause').click();await p.locator('#btnHome').click();
+// Actual active normal journey remains byte-identical while resuming and ending practice.
+const d=S.defaults();d.run={key:B.arcJourneyKey(5,B.BASE_POOL),log:'',journey:true};d.journey={key:d.run.key,n:5};d.practiceRun={key:B.extendedJourneyKey(12,B.BASE_POOL),log:''};await p.evaluate(d=>localStorage.setItem('bounce-brigade:v1',JSON.stringify(d)),d);await p.reload();await p.locator('#btnPractice').click();await p.locator('#btnPause').click();await p.locator('#btnGiveUp').click();A.deepEqual(await p.evaluate(()=>BBUI.data().run),d.run);A.deepEqual(await p.evaluate(()=>BBUI.data().journey),d.journey);await p.locator('#btnMenu').click();await p.locator('#btnPlay').click();A.equal(await p.evaluate(()=>BBUI.state().key),d.run.key);
+// Complete a real replay-produced practice board through the normal pointer input.
+const bot=require('../tools/bot'),won=bot.play(B.extendedJourneyKey(10,B.BASE_POOL),'careful',1);A.equal(won.cause,'clear');
+const tokens=won.log.slice();while(tokens[tokens.length-1].length!==2)tokens.pop();const last=tokens.pop(),aim=parseInt(last,36),checkpoint=tokens.join('');A.equal(B.replay(won.key,checkpoint).phase,'aim');
+const dd=S.defaults();dd.run=d.run;dd.journey=d.journey;dd.practiceRun={key:won.key,log:checkpoint};
+await p.locator('#btnPause').click();await p.locator('#btnHome').click();await p.evaluate(d=>localStorage.setItem('bounce-brigade:v1',JSON.stringify(d)),dd);await p.reload();await p.locator('#btnPractice').click();
+const xy=await p.evaluate(k=>{const s=BBUI.state(),g=BB.geoOf(s),a=BB.AIM[k],r=document.getElementById('arena').getBoundingClientRect();return[r.left+(s.lx+a[0]*65)/g.W*r.width,r.top+(g.H-g.R-.5+a[1]*65)/g.H*r.height]},aim);
+await p.mouse.click(xy[0],xy[1]);await p.waitForFunction(()=>BBUI.state().phase==='fly'||BBUI.state().over);
+if(!await p.evaluate(()=>BBUI.state().over))await p.locator('#btnAdvance').click();await p.waitForFunction(()=>BBUI.state().phase!=='fly');if(await p.evaluate(()=>BBUI.state().phase==='pick'))await p.locator('[data-pick="0"]').click();await p.locator('#result.on').waitFor();
+A.equal(await p.evaluate(()=>BBUI.state().cause),'clear');A.ok(await p.evaluate(k=>BBUI.data().practiceRecords[k].fewest,won.key));
+A.equal(await p.evaluate(()=>BBUI.data().candy),0);A.deepEqual(await p.evaluate(()=>BBUI.data().run),d.run);
+const bossData=S.defaults();bossData.run={key:B.extendedJourneyKey(20,B.BASE_POOL),log:'',journey:true};bossData.journey={key:bossData.run.key,n:20};
+await p.evaluate(d=>localStorage.setItem('bounce-brigade:v1',JSON.stringify(d)),bossData);await p.reload();await p.locator('#btnPlay').click();
+A.match(await p.locator('#hHint').textContent(),/left|왼쪽/);const hint=await p.locator('#hHint').boundingBox();A.ok(hint.y>=0&&hint.y+hint.height<=v.height,'second boss hint visible');await p.screenshot({path:path.resolve(root,'../second-boss-'+engine+'-'+v.width+'.png')});
+A.deepEqual(errs,[]);console.log('PASS '+engine+' '+v.width+' practice/reload/samekey/noeconomy/normalpreserve');await c.close();}}finally{await b.close()}}}finally{server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
+

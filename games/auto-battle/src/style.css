@@ -402,3 +402,27 @@ a.gamebox-back[hidden] { display:none!important; }
 .revealStars .crest-flame{transform-box:fill-box;transform-origin:center;animation:emberTransfer .55s ease-out both}
 @keyframes emberTransfer{0%{opacity:1;transform:none}65%{opacity:.25;transform:translateY(18px) scale(.65)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.revealStars .crest-flame{animation:none}}
+
+/* Existing permanent progression, not a new reward layer or daily obligation. */
+.routeGoal{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid #685743;border-radius:10px;background:#232934;color:#f4e7d2;text-align:left;font-size:13px;line-height:1.4}
+.routeGoal>b{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#ffd28c}.routeGoal small{font-size:11px;color:#cabdaa}.routeGoal .campTarget{border-top:1px solid #534b42;margin-top:3px;padding-top:6px}.goalCamp{align-self:flex-start;padding:8px 10px;min-height:36px;border:1px solid #a98b5c;border-radius:7px;background:#34302b;color:#ffe0a2;font:inherit;cursor:pointer}.goalCamp:focus-visible{outline:3px solid #b9e8ff;outline-offset:2px}
+@media(max-width:500px){.routeGoal{padding:8px 10px;font-size:12px;gap:3px}.routeGoal small{font-size:11px}}
+
+#title .titleLaunch .routeGoal{order:2}#title .titleLaunch .weekCard{order:3}
+
+#title .titleLaunch .dailyPreview{order:3}#title .titleLaunch .weekCard{order:4}
+.dailyPreview #dailyTactic{color:#ffda99}.dailyPreview #dailySaveHold{color:#b9e8ff}
+
+/* Optional timing mode: bounded scene, static accessible tells even with reduced motion. */
+#title .titleLaunch .drillLaunch{order:2;align-self:flex-start;padding:7px 10px;min-height:38px}#title .titleLaunch .routeGoal:not(.dailyPreview){order:3}#title .titleLaunch .dailyPreview{order:4}#title .titleLaunch .weekCard{order:5}
+.drillOverlay{z-index:35;background:#101223f2;padding:10px;align-items:center;justify-content:center}.drillOverlay.on{display:flex}.drillCard{width:min(100%,620px);max-height:100%;overflow:auto;background:#282937;border:1px solid #a47651;border-radius:14px;padding:12px 14px;color:#ffecd2}.drillTop,.drillStats,.drillRetry{display:flex;align-items:center;justify-content:space-between;gap:8px}.drillTop h2{margin:0;font-size:21px}.drillTop button,.drillRetry button{min-height:44px}.drillCard p{margin:6px 0;line-height:1.42}.drillArena{position:relative;height:clamp(125px,26vh,198px);overflow:hidden;border-radius:8px;background:linear-gradient(#18273c,#352339)}.drillArena svg,.drillMarks{position:absolute;inset:0;width:100%;height:100%}.drillStats{padding:6px 0;font-size:13px}.drillMark{position:absolute;transform:translate(-50%,-50%);width:55px;height:42px;border:2px solid #ff9e7f;border-radius:50%;color:#fff4ef;display:grid;place-items:center;font-weight:700;font-size:14px;background:#a12e265d}.drillMark.safe{border:2px dashed #99ccff;background:#36568063;color:#cce6ff}.drillMark.close{border-width:4px;border-color:#ffe1aa;background:#974934ba}.drillCue{font-weight:700;min-height:21px}.drillStats #drillHP{color:#ffd28c}.drillCard #drillFeedback{min-height:18px}.drillRetry{justify-content:flex-start}.drillRetry button{width:auto;padding:8px 12px}.drillCard button:focus-visible{outline:3px solid #9ae7ff;outline-offset:2px}.drillCard #drillBurst[aria-disabled=true]{background:#544c47;color:#f4dcca}
+@media(max-width:500px){.drillCard{padding:8px 10px}.drillRetry button{font-size:12px}.drillMark{width:46px;height:34px}}
+
+#drillTarget{opacity:0}.drillArena.hasDanger #drillTarget{opacity:1}
+
+.drillWave{position:absolute;left:50%;top:60%;width:76px;height:46px;border:3px solid #ffe2a4;border-radius:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none}.drillArena.burstFX .drillWave{animation:drillWave .43s ease-out both}.drillArena.hitFX{box-shadow:inset 0 0 0 3px #ff947e}@keyframes drillWave{0%{opacity:.9;transform:translate(-50%,-50%) scale(.55)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.4)}}
+@media(prefers-reduced-motion:reduce){.drillArena.burstFX .drillWave{animation:none;opacity:.8}}
+
+.choiceRole{color:#f3d5a2!important;font-weight:650}.choiceCost{color:#b7c8d9!important;font-size:.82em}.choiceCombo{color:#b1ddb3!important;border-left:2px solid currentColor;padding-left:8px}
+
+.choiceCombat{color:#c7efdf;font-size:12px;line-height:1.4;overflow-wrap:anywhere}

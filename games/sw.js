@@ -4,16 +4,17 @@
  * Only same-origin GET requests inside this folder are handled; nothing else (ads, other sites) is touched.
  */
 'use strict';
-const VERSION = '2026-12-20.49';
+const VERSION = '2026-12-21.53';
 const PREFIX = 'games-box-';
 const CACHE = PREFIX + VERSION;
 const CORE = [
-  './', './index.html', './games.js', './hub/i18n.js', './hub/art.js', './hub/stamps.js', './season.js', './manifest.webmanifest', './ads-config.js', './game-ads.js',
+  './', './index.html', './games.js', './hub/i18n.js', './hub/status.js', './hub/art.js', './hub/stamps.js', './season.js', './manifest.webmanifest', './ads-config.js', './game-ads.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   './tower-defense/', './tower-defense/index.html',
   './idle-adventure/', './idle-adventure/index.html',
   './auto-battle/', './auto-battle/index.html',
-  './bounce-brigade/', './bounce-brigade/index.html'
+  './bounce-brigade/', './bounce-brigade/index.html',
+  './skiffstamp/', './skiffstamp/index.html', './skiffstamp/style.css', './skiffstamp/app.js', './skiffstamp/engine.js', './skiffstamp/i18n.js'
 ];
 const SCOPE = new URL('./', self.location).pathname;
 

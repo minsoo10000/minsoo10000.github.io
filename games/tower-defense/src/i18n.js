@@ -17,6 +17,17 @@
   // ---------------------------------------------------------------- UI words
   var S = {
     ko: {
+      "cg.datedKeep":"기존 도전 유지",
+      "cg.datedAbandon":"포기하고 새로 시작",
+      "cg.datedResume":"{date} {mode} 이어하기",
+      "cg.datedNew":"새 {mode} 시작…",
+      "cg.datedReplace":"{date}에 저장한 {mode}를 포기하고 새 도전을 시작할까요? 저장한 도전은 되돌릴 수 없어요.",
+      "cg.datedConflict":"저장 상태가 바뀌었거나 확인되지 않아요. 기존 저장을 덮어쓰지 않았어요.",
+      "cg.challengeResume":"저장된 물결 {n} 이어하기",
+      "cg.challengeGoal":"첫 기록에 도전",
+      "cg.pitch":"소환은 운, 배치는 전략. 등불을 합치고 길목을 지켜요.",
+      "cg.firstGoal":"첫 목표: 같은 등불 둘을 합치고 첫 물결 막기",
+      "cg.lesson":"첫 등불 키우기 · {n}/4",
       "input.explicitMerge":"빈 칸에 배치해 주세요. 합성은 합성 버튼으로 선택해요.",
       "bk.writeFail":"저장하지 못했어요. 기존 기록을 유지했으니 공간을 확보한 뒤 다시 시도해 주세요.",
       "bk.rollbackFail":"가져오기를 완료하지 못했고 저장소 복구도 확인하지 못했어요. 이 창을 유지하고 기존 백업을 확인해 주세요.",
@@ -37,6 +48,13 @@
 
       'title.edition': '달빛 숲을 지키는 등불 수호록',
       'board.label': '등불 정원 전장', 'drag.blocked': '등불을 놓을 수 없는 칸이에요',
+      'placement.details': '등불 수치와 범위',
+      'placement.ground': '지상 경로 {n}%',
+      'placement.air': '비행 직선 {n}%',
+      'placement.lowAir': '대공 피해 60%',
+      'placement.noAir': '대공 불가',
+      'placement.note': '범위 안 이동 거리 비율 · 피해 예측 아님',
+      'placement.delta': '{name}: 지상 {a} → {b}% / 비행 {c} → {d}%',
       'drag.paths': '{name}: 지상 경로 {a} → {b}',
       'field.title': '수호자의 전술 수첩', 'field.entry': '분홍빛 관문',
       'field.entryNote': '다음 적이 이 입구에서 나와요. 돌길의 화살표가 이동 방향을 알려줘요.',
@@ -156,6 +174,17 @@
       'close': '닫기', 'back': '뒤로', 'locked': '잠김'
     },
     en: {
+      "cg.datedKeep":"Keep saved run",
+      "cg.datedAbandon":"Abandon and start new",
+      "cg.datedResume":"Resume {mode} · {date}",
+      "cg.datedNew":"Start new {mode}…",
+      "cg.datedReplace":"Leave the saved {mode} from {date} and start the new challenge? The saved run cannot be restored.",
+      "cg.datedConflict":"The save changed or could not be verified. The previous run was not overwritten.",
+      "cg.challengeResume":"Resume saved wave {n}",
+      "cg.challengeGoal":"Set your first record",
+      "cg.pitch":"Lucky summons. Clever placement. Merge lanterns and hold the winding path.",
+      "cg.firstGoal":"First goal: merge a pair, then defend your first wave",
+      "cg.lesson":"Your first growing lantern · {n}/4",
       "input.explicitMerge":"Choose an empty tile. Use the Merge button to combine lanterns.",
       "bk.writeFail":"Could not save. Your existing records were kept. Free space and try again.",
       "bk.rollbackFail":"Import failed and storage recovery could not be verified. Keep this window open and check your previous backup.",
@@ -176,6 +205,13 @@
 
       'title.edition': 'A moonlit defense adventure',
       'board.label': 'Lantern Garden battlefield', 'drag.blocked': 'This tile cannot hold a lantern',
+      'placement.details': 'Lantern stats and range',
+      'placement.ground': 'Ground lanes {n}%',
+      'placement.air': 'Direct air lanes {n}%',
+      'placement.lowAir': '60% air damage',
+      'placement.noAir': 'Cannot hit air',
+      'placement.note': 'Travel inside range, not predicted damage',
+      'placement.delta': '{name}: ground {a} → {b}% / air {c} → {d}%',
       'drag.paths': '{name}: ground segments {a} → {b}',
       'field.title': 'Keeper’s field notes', 'field.entry': 'The pink gate',
       'field.entryNote': 'The next shadow enters here. Stone arrows reveal its ground route.',
@@ -473,6 +509,8 @@
   S.ko["audit.outcome"]="도달 {n} / 방어 완료 {d}"; S.en["audit.outcome"]="Reached {n} / defended {d}";
   S.ko["audit.carryTitle"]="다음 정원으로 함께 가요"; S.en["audit.carryTitle"]="Carried to the next garden";
   S.ko["audit.carrySummary"]="보존 · 금화 {g} · 계열 강화 유지 / 새 정원 목숨 {l}"; S.en["audit.carrySummary"]="Kept \u00b7 gold {g} \u00b7 kind upgrades kept / next lives {l}";
+  S.ko['tactics.full']='정원이 가득 찼어요. 소환한 등불은 손패에 보관했어요. 합성하거나 판매해 자리를 만드세요.';
+  S.en['tactics.full']='Garden full: the summoned lantern is safe in your hand. Merge or sell to free a tile.';
   if (typeof module !== 'undefined' && module.exports) module.exports = I;
   else root.LGI = I;
 })(typeof window !== 'undefined' ? window : this);

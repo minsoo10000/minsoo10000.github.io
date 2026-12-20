@@ -15,6 +15,7 @@
   // 9 = 1-1's last waves are gentler and every adventure stage starts with at least half the lights.
   //     Neither touches today's or this week's run, so those still make (and replay as) LG8 codes.
   // 10 = first flying shadows arrive in small mixed packs and the 1-5 difficulty step is smoother.
+  // 12 = three later authored air/ground tactical gardens, frozen separately from rules 11.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -495,7 +496,7 @@
     return { grid: grid, paths: paths, goal: goal, flyStarts: flyStarts };
   }
   function mapGeo(mapIdx, rules) {
-    var key = String(mapIdx) + (rules >= 11 ? ":terrain11" : "");
+    var key = String(mapIdx) + (rules >= 12 ? ":terrain12" : rules >= 11 ? ":terrain11" : "");
     if (geoCache[key]) return geoCache[key];
     return (geoCache[key] = buildGeo(getMap(mapIdx, rules)));
   }
@@ -859,24 +860,46 @@
       tiles: [[2,3,'H'],[6,3,'H'],[3,6,'S'],[6,9,'S']],
       hint: '두 입구에서 번갈아 와요. 전망대로 입구를 나눠 지키고 햇살터로 합류점을 지켜요.', enHint: 'Arrivals alternate gates. Watch both entrances or focus on the shared lane.' }
   ];
+  // Rules 12 only: later first-chapter gardens teach distinct lane decisions.
+  // Flying enemies follow the direct entrance-to-goal rays, never the ground bends.
+  var TACTICAL12 = [
+    { name: '갈대 하늘길', en: 'Reed Skyway', sub: '굽은 지상길과 곧은 하늘길을 나눠 지켜요', enSub: 'Guard the winding road and the direct skyway',
+      paths: [[[1,-1],[1,3],[7,3],[7,8],[2,8],[2,11],[4,11],[4,12]]],
+      water: [[4,4],[5,4],[4,5],[5,5]], tiles: [[3,6,'H'],[5,7,'S'],[1,9,'S']],
+      hint: '하늘길은 굽이를 건너뛰어요. 첫 나방은 3웨이브에 3마리예요. 중앙 사거리와 지상 굽이 화력을 나눠 보세요.', enHint: 'Flyers skip bends. Wave 3 introduces only 3 moths. Balance central reach with bend damage.',
+      waves: ['b9','b7 d4','m3 b8','b12 s3','X1 b9','m5 d8','s5 b12','m6 b12'] },
+    { name: '두 갈래 바람문', en: 'Crosswind Gates', sub: '두 입구를 지킬지 합류점에 모을지 골라요', enSub: 'Split between two gates or guard the confluence',
+      paths: [[[1,-1],[1,4],[4,4],[4,8],[7,8],[7,11],[4,11],[4,12]],[[7,-1],[7,4],[4,4],[4,8],[7,8],[7,11],[4,11],[4,12]]],
+      tiles: [[2,3,'H'],[6,3,'H'],[3,6,'S'],[5,10,'S']],
+      hint: '지상은 합류하지만 하늘길은 따로 와요. 입구 사거리와 합류점 범위 피해 중 무엇을 먼저 보강할까요?', enHint: 'Ground lanes meet; air lanes remain separate. Choose gate coverage or shared-lane splash.',
+      waves: ['b10','d8 b5','m4 b8','s4 b12','X1 m4','m8 d8','b18 s5','m9 b12'] },
+    { name: '달물 징검길', en: 'Moonwater Steps', sub: '물 너머 사거리와 가까운 범위 피해를 바꿔요', enSub: 'Trade reach across water against close splash',
+      paths: [[[7,-1],[7,2],[2,2],[2,5],[6,5],[6,9],[2,9],[2,12],[4,12]]],
+      water: [[3,3],[4,3],[5,3],[3,7],[4,7],[5,7]], tiles: [[5,4,'H'],[3,8,'H'],[1,6,'S'],[7,8,'S']],
+      hint: '3웨이브는 지상 무리, 4웨이브는 나방이에요. 박격포의 지상 범위 피해와 불꽃의 하늘길 화력을 함께 준비하세요.', enHint: 'Wave 3 is ground crowd; wave 4 is moths. Pair ground splash with direct air coverage.',
+      waves: ['b10','d10','b18','m6','X1 b10','s6 b15','m10 d8','b20 s7','m10 b12'] }
+  ];
   var tacticalCache = {};
   function getMap(id, rules) {
     var base = legacyMap(id), i = stageIndex(id);
-    if (!base || !(rules >= 11) || i < 0 || i >= TACTICAL.length) return base;
-    if (tacticalCache[id]) return tacticalCache[id];
-    var spec = TACTICAL[i], m = Object.assign({}, base), grid = [];
+    var spec = i >= 0 && i < TACTICAL.length ? TACTICAL[i] : rules >= 12 ? TACTICAL12[i - TACTICAL.length] : null;
+    if (!base || !(rules >= 11) || !spec) return base;
+    var cacheKey = String(id) + (rules >= 12 ? ':12' : ':11');
+    if (tacticalCache[cacheKey]) return tacticalCache[cacheKey];
+    var m = Object.assign({}, base), grid = [];
     for (var y = 0; y < ROWS; y++) grid.push('.........'.split(''));
     // Deliberately authored clear building land, water barriers, and marked tradeoffs.
     (spec.water || []).forEach(function (p) { grid[p[1]][p[0]] = 'W'; });
     spec.tiles.forEach(function (p) { grid[p[1]][p[0]] = p[2]; });
     m.paths = spec.paths; m.deco = grid.map(function (r) { return r.join(''); });
     m.name = spec.name; m.sub = spec.sub; m.tactic = spec;
+    if (spec.waves) { m.waves = spec.waves.slice(); m.authored12 = true; }
     m.stats = genStats(m);
     // Match the prior map's shortest exposure window, not its palette or HP alone.
     var oldLens = buildGeo(base).paths.map(function (p) { return p.total; });
     var newLens = buildGeo(m).paths.map(function (p) { return p.total; });
     m.hpMul = base.hpMul * Math.min.apply(null,newLens) / Math.min.apply(null,oldLens);
-    return (tacticalCache[id] = m);
+    return (tacticalCache[cacheKey] = m);
   }
   function gardenRules(st) { return st && !st.daily && !st.week ? st.rules : 0; }
   function terrainAt(st, x, y) {
@@ -943,6 +966,11 @@
   }
   // { groups, mod, tier } for wave n (1-based); the same every time for a map, wave and day
   function wavePlan(st, n) {
+    var authored = !st.endless && !st.daily && !st.week && st.rules >= 12 && getMap(st.map,12);
+    if (authored && authored.authored12) {
+      var ag = parseWave(authored.waves[n - 1]);
+      return { groups: ag, mod:null, tier:ag.some(function(g){return ENEMIES[g.type].boss;}) ? 'mini' : null };
+    }
     var groups = waveGroups(st, n).map(function (g) { return { type: g.type, count: g.count }; });
     if (!(st.rules >= 5)) return { groups: groups, mod: null, tier: groups.some(function (g) { return ENEMIES[g.type].boss; }) ? 'boss' : null };
     var r = { rng: hashSeed('w5:' + st.map + ':' + n + ':' + (st.salt || '')) };
@@ -1512,7 +1540,7 @@
   // replays and share codes stay exactly as before. Returns { x, y } or null when the garden is full.
   var autoCov = {};
   function autoTile(st, type, g) {
-    var geo = mapGeo(st.map, gardenRules(st)), key = String(st.map) + (gardenRules(st) >= 11 ? ":terrain11" : ""), pts = autoCov[key];
+    var geo = mapGeo(st.map, gardenRules(st)), key = String(st.map) + (gardenRules(st) >= 12 ? ":terrain12" : gardenRules(st) >= 11 ? ":terrain11" : ""), pts = autoCov[key];
     if (!pts) {
       pts = [];
       geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.push(pathPos(p, d)); });
@@ -1553,6 +1581,31 @@
       });
     });
     return count;
+  }
+  // Read-only geometry, not a DPS or win forecast. Each lane keeps its own denominator.
+  // Circle/segment intersection measures real covered travel, rather than counting
+  // a tiny corner contact as a whole segment. Candidate swaps use recomputed links.
+  function placementFootprint(st, tower, x, y) {
+    if (!st || !tower || !Number.isInteger(x) || !Number.isInteger(y) || !isBuildable(st.map,x,y,gardenRules(st))) return null;
+    if (x !== tower.x || y !== tower.y) {
+      var shadow = Object.assign({},st,{ towers:st.towers.map(function(t){return Object.assign({},t);}), found:(st.found||[]).slice(),events:[],log:null });
+      var moved = rearrange(shadow,tower.id,x,y);
+      if (!moved.ok) return null;
+      st=shadow; tower=moved.tower;
+    }
+    var geo=mapGeo(st.map,gardenRules(st)), lv=effLv(st,tower), r=lv.range, cx=x+.5, cy=y+.5;
+    function span(ax,ay,dx,dy,len) {
+      var ox=cx-ax,oy=cy-ay,u=ox*dx+oy*dy,perp=Math.max(0,ox*ox+oy*oy-u*u);
+      if (perp>=r*r) return 0;
+      var reach=Math.sqrt(r*r-perp);
+      return Math.max(0,Math.min(len,u+reach)-Math.max(0,u-reach));
+    }
+    function lane(covered,total){return {covered:covered,total:total,percent:total>0?Math.max(0,Math.min(100,Math.round(100*covered/total))):0};}
+    return { range:r, damage:lv.dmg == null ? null : lv.dmg,
+      ground:geo.paths.map(function(p){var n=0;p.segs.forEach(function(s){n+=span(s.ax,s.ay,s.dx,s.dy,s.len);});return lane(n,p.total);}),
+      air:geo.flyStarts.map(function(s){var dx=geo.goal.x-s.x,dy=geo.goal.y-s.y,len=Math.sqrt(dx*dx+dy*dy);return lane(len?span(s.x,s.y,dx/len,dy/len,len):0,len);}),
+      airPower:TOWERS[tower.type].air?1:(st.rules>=4?AIR4:0)
+    };
   }
   function formationReady(st) { return !!(st && st.rules >= 4 && !st.result && !st.enemies.length && !st.queue.length); }
   function captureFormation(st) {
@@ -2118,7 +2171,7 @@
     if (st.endless || at < 0 || n < 1 || n > m.waves.length) return [];
     var seen = {};
     // every enemy from the stages before this one counts as already seen
-    for (var i = 0; i < at; i++) getMap(STAGES[i]).waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
+    for (var i = 0; i < at; i++) getMap(STAGES[i],st.rules >= 12 ? gardenRules(st) : 0).waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
     for (var k = 1; k < n; k++) parseWave(m.waves[k - 1]).forEach(function (g) { seen[g.type] = 1; });
     return parseWave(m.waves[n - 1]).map(function (g) { return g.type; }).filter(function (t, i, a) { return !seen[t] && a.indexOf(t) === i; });
   }
@@ -2333,7 +2386,7 @@
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
-    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
+    summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, placementFootprint: placementFootprint, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,

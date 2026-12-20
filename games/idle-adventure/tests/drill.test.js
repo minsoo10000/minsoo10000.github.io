@@ -1,0 +1,10 @@
+'use strict';
+const A=require('node:assert/strict'),Drill=require('../src/drill'),S=require('../src/save');
+const save=S.migrate(null), before=JSON.stringify(save);
+const simulate=key=>{const r=Drill.start(key);let ev=[];for(let i=0;i<400&&!r.result;i++)ev.push(...Drill.advance(r,.1));return {result:r.result,counts:r.counts,kinds:[...new Set(ev.map(e=>e.k))],wave:r.field.b.wave};};
+A.equal(Drill.start('__proto__'),null);A.equal(Drill.start('constructor'),null);A.equal(JSON.stringify(save),before);
+const a=simulate('shield'),b=simulate('tempo');A.equal(a.result,'clear');A.equal(b.result,'clear');A.ok(a.counts.shelter>0);A.equal(a.counts.tempo,0);A.ok(b.counts.tempo>0);A.ok(b.counts.shelter>0);
+A.ok(a.kinds.includes('combo')&&b.kinds.includes('combo'));A.ok(b.kinds.includes('drillCue'));A.ok(!a.kinds.includes('drillCue'));for(const r of [a,b])A.ok(!r.kinds.some(k=>['kill','floorClear','clear','reward','dailyDone'].includes(k)));
+A.deepEqual(simulate('shield'),a);A.deepEqual(simulate('tempo'),b);A.equal(JSON.stringify(save),before);
+const f=Drill.start('shield');A.equal(Drill.advance(f,Infinity).length,0);A.equal(f.field.b.time,0);Drill.advance(f,1000);A.ok(f.field.b.time<=.25);
+console.log('PASS two deterministic practice formations/replays, bounded step, real combat reactions, payout events rejected');

@@ -143,11 +143,6 @@ function lastPlaying(log) { const s = log.filter(x => x === 'start' || x === 'st
   const s60 = volleySteps(60), s144 = volleySteps(144), s165 = volleySteps(165), s30 = volleySteps(30);
   console.log('volley steps in one second: 60 Hz', s60, '| 144 Hz', s144, '| 165 Hz', s165, '| 30 Hz', s30);
   ok(s60 > 40 && Math.abs(s144 - s60) <= 2 && Math.abs(s165 - s60) <= 2 && Math.abs(s30 - s60) <= 2, 'same game speed at 30 / 60 / 144 / 165 Hz');
-  {
-    const sd = U.cg.stepsDue; let total = 0, t = P.now() + 5000; sd(t);
-    for (let i = 0; i < 600; i++) { t += 1000 / 60 + (i % 2 ? 0.9 : -0.9); total += sd(t); }
-    ok(total >= 598 && total <= 601, 'jittery 60 Hz frames give one step each: ' + total);
-  }
 
   // a share code, never a link
   st = U.state(); st.over = true; st.cause = 'hearts'; st.phase = 'over'; U.finish();

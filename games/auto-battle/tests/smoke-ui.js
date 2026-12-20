@@ -219,7 +219,8 @@ console.log('camp buy works:', U.data().gold < before || before < 15);
   E.btnResHome.click(); if (!/시작/.test(E.playMain.textContent) || !/1-1/.test(E.playSub.textContent)) fail('title after a journey: ' + E.playMain.textContent + ' ' + E.playSub.textContent);
 }
 // daily
-E.btnDaily.click(); if (!U.state() || U.state().mode !== 'daily') fail('daily did not start');
+E.btnDaily.click(); if (U.state()) fail('daily preview unexpectedly started a game');
+E.btnDailyPreview.click(); if (!U.state() || U.state().mode !== 'daily') fail('daily did not start');
 console.log('daily key:', U.state().key);
 // the two buttons (on the daily run, so the earlier share check stays clean)
 E.btnTutOk && E.tut.classList.contains('on') && E.btnTutOk.click();

@@ -1,0 +1,260 @@
+{
+  "source": "7f0ecb01ec1c0206b78f4b73a27c11d57f1793c9 deployed as 6d7f32ce",
+  "at": 1797710000000,
+  "instant": "2026-12-19T19:53:20.000Z",
+  "seconds": 30,
+  "zones": [
+    {
+      "tz": "Asia/Seoul",
+      "localDay": 20261220,
+      "rows": [
+        {
+          "n": 1,
+          "sha256": "803dd92538ccdee9f94ba9b8d9f897863808911d1afaf07fdf2e80f8760a8762"
+        },
+        {
+          "n": 2,
+          "sha256": "271684fa1fc7c2c753b6fc667a825d1d3bcbe8d727f04bbd918c1da5956b1896"
+        },
+        {
+          "n": 3,
+          "sha256": "f7af717a5495258c92b97a1837ab1b6966b819f918221be6444e51cb38b51113"
+        },
+        {
+          "n": 4,
+          "sha256": "b30f753e06587510cf0cd8f0e280d065f8265a3f874a930025dbd6788d2404fe"
+        },
+        {
+          "n": 5,
+          "sha256": "99b184ae427bb7dff09814c97963ec283dff319f2264c9b8fc8d73f85e1cbdb3"
+        },
+        {
+          "n": 6,
+          "sha256": "89584d989286645f1c36a15d2e79fd1e28d171399d5f385e697769534eab155c"
+        },
+        {
+          "n": 7,
+          "sha256": "c1b15008d8ac9c4b0ed9fa5f241cb84960ee007e1dd128b405c4a4bb6231a087"
+        },
+        {
+          "n": 8,
+          "sha256": "25d53d5426542ebaf770fc12260730a477681550a7e2e950a5b1389da6f8d7f7"
+        },
+        {
+          "n": 9,
+          "sha256": "952aa8d3067e577a2912b7026a7d174dc0dbabdc7211177e22c9c459b0a2de50"
+        },
+        {
+          "n": 10,
+          "sha256": "255d1e36219453b0b94ff0cf5d7ce28dca1e31d6ced47943d0e62e9695a73c3c"
+        },
+        {
+          "n": 11,
+          "sha256": "ebaf53d762163c349bb35396fd15de2e9c29e51400f716b1abe32948d7d6e400"
+        },
+        {
+          "n": 12,
+          "sha256": "67c3c1e30ec5d0fb4ffec9d8ea99c4a9dad018c155d539858e7e01fcdd546295"
+        },
+        {
+          "n": 13,
+          "sha256": "0f5d720766ae57d84d84910feb7418bb39148e7f690005ccff52a11147f39494"
+        },
+        {
+          "n": 14,
+          "sha256": "6190e4027b70810b0ea83afe53e3166f4f7eae8b6da876f3a62627ded4d9489d"
+        },
+        {
+          "n": 15,
+          "sha256": "9e589856d425a236f89d83a3094733d82a0faabeb2e1d90634b8c83d0a25eef7"
+        },
+        {
+          "n": 16,
+          "sha256": "37496882f67f41c638fd6041b0311e3c17fa46a9ce0c6b52a0538f8debce22f1"
+        },
+        {
+          "n": 17,
+          "sha256": "1374c6af14949be2eedaa45d160ab2f593326c855033ad374eb6ae7635e56c37"
+        },
+        {
+          "n": 18,
+          "sha256": "7776e706f0e8624a2c9e36573369d1f7c1df76334379a4351f6c6c93cb224417"
+        },
+        {
+          "n": 19,
+          "sha256": "7cba94a9bf9c3b1b06b6d394ab169801b0be337984362cd7595608f8e7bac1de"
+        },
+        {
+          "n": 20,
+          "sha256": "4486015a0b40014c616540dc27046db0fba49d5ddb145acc08de253e39a29040"
+        },
+        {
+          "n": 21,
+          "sha256": "50752cbf41c222936f439e29048ce840222c08c943e91a97fb0566d85e457bdf"
+        },
+        {
+          "n": 22,
+          "sha256": "0daf26cbf9efd6c2d110d0f9cfe69fce28b7c83b5be9b8aa7995c898a8c929ed"
+        },
+        {
+          "n": 23,
+          "sha256": "03a35e995c94ce12422f671427f37b409cd3cf67786df0e01634103b667ab665"
+        },
+        {
+          "n": 24,
+          "sha256": "3f0c5918f931687b3ebf0ba5a051667d5f9baf186619d13b7d79fc7933cc5df7"
+        },
+        {
+          "n": 25,
+          "sha256": "85720c7b2f3a47a3b0aeef8ac3c7781c77783359fb277a6da7e1f9f825f4280f"
+        },
+        {
+          "n": 26,
+          "sha256": "d5b768a2382de5a51de7bc9dfb3e43b0d2aae18dd5f2cd2d8ad904cc1f342db0"
+        },
+        {
+          "n": 27,
+          "sha256": "c2f635bdcbaf8583ceae6d9104373c7262e5121f8497ac37fb45a93ddf4cfa2a"
+        },
+        {
+          "n": 28,
+          "sha256": "57519630ee75181e5138e71d2b401409cb8945baeca1b54d14ff5eb607943ab5"
+        },
+        {
+          "n": 29,
+          "sha256": "c9a35e69623ba5f47e3588a9df0e6a74796aca71e70a5d878c23955f67a01b7f"
+        },
+        {
+          "n": 30,
+          "sha256": "386fd6edf25debb172fba49f2dd5a08ee82ad6c3edfffe5665661388e2580976"
+        }
+      ]
+    },
+    {
+      "tz": "UTC",
+      "localDay": 20261219,
+      "rows": [
+        {
+          "n": 1,
+          "sha256": "803dd92538ccdee9f94ba9b8d9f897863808911d1afaf07fdf2e80f8760a8762"
+        },
+        {
+          "n": 2,
+          "sha256": "271684fa1fc7c2c753b6fc667a825d1d3bcbe8d727f04bbd918c1da5956b1896"
+        },
+        {
+          "n": 3,
+          "sha256": "426a656fb5461640b8b48ff7f940eaf16c9f58ec96bff5ed05530960fcf0fa33"
+        },
+        {
+          "n": 4,
+          "sha256": "d1779408df5e73af825043f4285d8d1f3648d81da103845160b442928b3ba03f"
+        },
+        {
+          "n": 5,
+          "sha256": "beb8a289e95e01dfc15c202b750e23097ed5bfafa3d20b116ce384b646d2197a"
+        },
+        {
+          "n": 6,
+          "sha256": "151fabaf53c4310f615a9f8158f59ef5a63ba89b4f1374683562c925a8b684be"
+        },
+        {
+          "n": 7,
+          "sha256": "286ac48b99497a50ea41416ea2f8df334af12a51767bd5b2d4843ce305187169"
+        },
+        {
+          "n": 8,
+          "sha256": "4e3dfe4fc32d07b309bcbf5e41e7b3af3697b204ad5409126e42cf8e374cb758"
+        },
+        {
+          "n": 9,
+          "sha256": "45e7b55b46ca0f8df8f6714754dfce9da205acc6d7fb2b985b2c887a0cfb4a81"
+        },
+        {
+          "n": 10,
+          "sha256": "5cc7523326585ff550d2b8caa8b1cd0e5ec1c3982fe9d594dac6a0dc43160771"
+        },
+        {
+          "n": 11,
+          "sha256": "3cb46db90e84d9f0694657dc87a7d81e579db87ef6304a3bc868980775e5e22e"
+        },
+        {
+          "n": 12,
+          "sha256": "7de3e311afc5e1b84e22b85078675ae2248a1ab93e590aa147d9c1e6b7ba6b98"
+        },
+        {
+          "n": 13,
+          "sha256": "84217a20b3044db7ba7ed72bf8c621254d2d280008522f3d7ebe1cabd8f1acd4"
+        },
+        {
+          "n": 14,
+          "sha256": "364ca9080e1e5accae4423c56b67acfe1b8bd6386775435edde9ccc44fbc6a14"
+        },
+        {
+          "n": 15,
+          "sha256": "37e595dc21d752963d1ee278533757cb5c945193c96d6baea33b970ed174ac57"
+        },
+        {
+          "n": 16,
+          "sha256": "587c6cdf9930be431de546218e81eb5506a200c4fe2427a33580ff3d48947b82"
+        },
+        {
+          "n": 17,
+          "sha256": "6eaf66faf739c7a20a42c842397cb59fc9bcab8dd0c851a0bda9ccfb3fb91ce3"
+        },
+        {
+          "n": 18,
+          "sha256": "2b3832019ce0c331cbb7f4014c140934f0c200e80606513db574edea432d06a4"
+        },
+        {
+          "n": 19,
+          "sha256": "3584d783a86e5168445a53ddc1d5999bbd1ddd489e678a18b4e18382ce447316"
+        },
+        {
+          "n": 20,
+          "sha256": "a6ebc894d52ef3d6056742d6a18154385f23c6b7c958802658c237b617b75a21"
+        },
+        {
+          "n": 21,
+          "sha256": "666372edfaa37647856fbeb5a770e7770381acadc8eebc984e367656e3ff0558"
+        },
+        {
+          "n": 22,
+          "sha256": "7519c15c79d8f536f5a6f32c9cb13ee381133f6f461825990f1e5665780b300b"
+        },
+        {
+          "n": 23,
+          "sha256": "f0756c5b617b6a08c6b5397f8b0c72d7e5c6939ebc29c8ecb92bc57ede669465"
+        },
+        {
+          "n": 24,
+          "sha256": "9f1ac19a315647ff06b61bd27cc65775e938571747ebde1dacd8966645289875"
+        },
+        {
+          "n": 25,
+          "sha256": "aa389ad837f6441d2deb34c8fdf4b481a3f93b24724005bfffb8861e6ffb9237"
+        },
+        {
+          "n": 26,
+          "sha256": "2cc395277f2efe646a178e218313f50ebf0679558e77d140bb38ede7ddf329a8"
+        },
+        {
+          "n": 27,
+          "sha256": "e266ec40bf92556446512c1b483d442e17b57bb225e56beaaeaa3d457f5883bd"
+        },
+        {
+          "n": 28,
+          "sha256": "82f3230dc80f71bfb1464a7d46ee3bbc13b3786977cd173be118184e4bba62ae"
+        },
+        {
+          "n": 29,
+          "sha256": "44d42829062cd6e006efb2099bd52a47c09b76302c860ca24dc6d2f9b612f389"
+        },
+        {
+          "n": 30,
+          "sha256": "8605d7f8d34fe52afa64deb0067ba74796731195d2fdf5a73d0c1e28e7b9a850"
+        }
+      ]
+    }
+  ]
+}

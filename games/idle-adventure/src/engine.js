@@ -499,8 +499,27 @@
   function gain(d, it) {
     if (it.r > d.rare) d.rare = it.r;
     d.found = (d.found | 0) + 1;
+    // Full bags may replace only obsolete, strictly dominated same-kind plain/rare gear.
+    // Never displace epic+ pieces or an alternative charm effect, and never equip for the player.
+    if (!(d.autoSell && it.r === 0) && d.inv.length >= invCap(d)) {
+      var ix = safeBagReplacement(d,it);
+      if(ix >= 0){var old=d.inv[ix],v0=salvageValue(old);d.inv[ix]=it;d.gold=sat(d.gold+v0.gold);d.embers=sat(d.embers+v0.embers);return {kept:'bag',salvaged:old,gold:v0.gold,embers:v0.embers};}
+    }
     if ((d.autoSell && it.r === 0) || d.inv.length >= invCap(d)) { var v = salvageValue(it); d.gold = sat(d.gold + v.gold); d.embers = sat(d.embers + v.embers); return v; }
     d.inv.push(it); return 'bag';
+  }
+  function safeBagReplacement(d,it) {
+    var ids=Object.keys(d.heroes).filter(function(id){return HERO[id]&&d.heroes[id];});
+    var useful=party(d).some(function(id){return itemScore(it,HERO[id].role)>itemScore(d.heroes[id].g[it.s],HERO[id].role);});
+    if(!useful)return -1;
+    var best=-1;
+    d.inv.forEach(function(old,i){
+      if(old.s!==it.s||old.r>=3||old.r>it.r||(it.s==='c'&&old.k!==it.k))return;
+      if(old.v>it.v||(old.v2||0)>(it.v2||0)||(old.v===it.v&&(old.v2||0)===(it.v2||0)))return;
+      // A currently useful reserve, even for a resting companion, is not silently sold.
+      if(ids.some(function(id){return itemScore(old,HERO[id].role)>itemScore(d.heroes[id].g[old.s],HERO[id].role);}))return;
+      if(best<0||itemScore(old,'tank')<itemScore(d.inv[best],'tank'))best=i;
+    });return best;
   }
   function equip(d, heroId, itemId) {
     var me = d.heroes[heroId], i = indexOfItem(d, itemId); if (!me || i < 0) return false;
@@ -1151,7 +1170,7 @@
       if (e.k === 'join') joined.push(e.id);
       if (e.k === 'starUp') e.ups.forEach(function (u) { ups.push(u); });
       if (e.k === 'copies') e.got.forEach(function (x) { copyGot[x.id] = (copyGot[x.id] || 0) + x.n; });
-      if (e.k === 'clear') e.loot.forEach(function (x) { if (x.kept === 'bag') items.push(x.it); else { sold.gold = sat(sold.gold + x.kept.gold); sold.embers += x.kept.embers; sold.n++; } });
+      if (e.k === 'clear') e.loot.forEach(function (x) { if (x.kept === 'bag' || x.kept.kept === 'bag') { items.push(x.it); if(x.kept.salvaged){sold.gold=sat(sold.gold+x.kept.gold);sold.embers+=x.kept.embers;sold.n++;} } else { sold.gold = sat(sold.gold + x.kept.gold); sold.embers += x.kept.embers; sold.n++; } });
     });
     var span = t - (mark ? mark.t : 0);
     if (tail > 0 && span > 0) {
@@ -1161,7 +1180,7 @@
       for (var ri = 0; ri < d.rk.length; ri++) d.rk[ri] = sat(d.rk[ri] + Math.max(0, Math.round((d.rk[ri] - (mark.rk[ri] || 0)) * k)));
       var rnd = rng(hash('away', last, now)), nChest = Math.max(0, clears) * CHEST, n = Math.max(1, d.cur - 1);
       var real = Math.min(CHEST_ITEMS, Math.round(nChest));
-      for (var c = 0; c < real; c++) { var it = makeItem(d, rnd, n, 0), kept = gain(d, it); if (kept === 'bag') items.push(it); else { sold.gold = sat(sold.gold + kept.gold); sold.embers += kept.embers; sold.n++; } }
+      for (var c = 0; c < real; c++) { var it = makeItem(d, rnd, n, 0), kept = gain(d, it); if (kept === 'bag' || kept.kept === 'bag') { items.push(it); if(kept.salvaged){sold.gold=sat(sold.gold+kept.gold);sold.embers+=kept.embers;sold.n++;} } else { sold.gold = sat(sold.gold + kept.gold); sold.embers += kept.embers; sold.n++; } }
       if (nChest > real) {   // many chests: the rest are sold as plain gear on the way home
         var extra = sat((nChest - real) * salvageValue({ l: n, r: 0 }).gold);
         d.gold = sat(d.gold + extra); sold.gold = sat(sold.gold + extra); sold.n = sat(sold.n + Math.round(nChest - real));
@@ -1187,7 +1206,7 @@
     HS: HS, AS: AS, GS: GS, IP: IP, growth: growth, milestone: milestone, nextMilestone: nextMilestone, lookAt: lookAt,
     party: party, seats: seats, synergies: synergies, tactics: tactics, heroStats: heroStats, power: power, needPower: needPower, globalMul: globalMul, achCount: achCount,
     createBattle: createBattle, tick: tick, runBattle: runBattle,
-    makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
+    gainItem: gain, safeBagReplacement: safeBagReplacement, makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
     gain: gain, equip: equip, unequip: unequip, weaponFit: weaponFit, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
     sigRank: sigRank, nextRankStar: nextRankStar, sigInfo: sigInfo,
     starCap: starCap, nextStarAt: nextStarAt, starOf: starOf, starMul: starMul, joinStar: joinStar, starUps: starUps, benchCatchUp: benchCatchUp, topStar: topStar, STAR_STEP: STAR_STEP, GOLDEN: GOLDEN, GOLDEN_X: GOLDEN_X, makeFoe: makeFoe,

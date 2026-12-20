@@ -51,7 +51,7 @@
   </div>
 
   <div class="battleNotes" id="battleNotes"><p class="padHelp" data-t="pad.controls" hidden></p><div id="trainReceipt" class="trainReceipt hidden" role="status" aria-atomic="true"></div><div id="cheer" class="cheer" role="status" aria-live="polite"></div></div>
-  <div class="nextGoal" id="nextGoal" aria-live="off"></div>
+  <button class="nextGoal expeditionLead" id="nextGoal" data-act="open" data-sheet="map" type="button" aria-live="off"></button>
   <button class="nextGoal ghost hidden" id="regroupMap" data-act="open" data-sheet="map"></button>
   <button class="main" id="btnMain" data-act="trainAll">
     <span class="mainFill" id="mainFill"></span>
@@ -96,6 +96,17 @@
   <section id="ovHero" class="overlay" role="dialog" aria-modal="true"><div class="sheet" id="heroBody"></div></section>
   <section id="ovPick" class="overlay" role="dialog" aria-modal="true"><div class="sheet" id="pickBody"></div></section>
   <section id="ovDone" class="overlay" role="dialog" aria-modal="true" aria-labelledby="returnTitle"><div class="sheet center" id="doneBody"></div></section>
+  <section id="ovDrill" class="overlay" role="dialog" aria-modal="true" aria-labelledby="drillTitle"><div class="sheet drillSheet">
+    <div class="sheetHead"><h2 id="drillTitle" data-t="drill.title"></h2><button class="round" data-act="close" data-ta="aria.close" aria-label="Close">×</button></div>
+    <p class="small" data-t="drill.note"></p>
+    <div class="drillTeams" role="group" data-ta="drill.teams">
+      <button class="ghost" data-act="drillRun" data-id="shield" aria-pressed="false"><b data-t="drill.shield"></b><span data-t="drill.shieldHint"></span></button>
+      <button class="ghost" data-act="drillRun" data-id="tempo" aria-pressed="false"><b data-t="drill.tempo"></b><span data-t="drill.tempoHint"></span></button>
+    </div>
+    <canvas id="drillScene" width="360" height="210" aria-hidden="true"></canvas>
+    <p id="drillStatus" class="drillStatus" role="status" aria-live="polite" aria-atomic="true"></p>
+    <button class="ghost wide" id="drillPause" data-act="drillPause" disabled></button>
+  </div></section>
   <section id="ovSettings" class="overlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="sheet">
     <div class="sheetHead"><h2 id="settingsTitle" data-t="set.title">설정</h2><button class="round" data-act="close" data-ta="aria.close" aria-label="닫기">✕</button></div>
     <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>

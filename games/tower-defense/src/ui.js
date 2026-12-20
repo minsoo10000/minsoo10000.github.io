@@ -23,7 +23,7 @@
     });
   }
 
-  function gameboxCheckpoint() { if (!G.st || G.st.result) return true; saveRun(); return lsGet(RUN_KEY) === LG.serialize(G.st); }
+  function gameboxCheckpoint() { if (!G.st || G.st.result) return true; return saveRun(); }
   var LG = root.LG, LGR = root.LGR, SND = root.LGA, LGS = root.LGS, I = root.LGI, ADS = root.GameAds;
   // CrazyGames build only (src/cg.js): rewarded offers and midgame breaks on result screens. Absent on github.io.
   var CGX = root.CG && root.LGCG || null;
@@ -34,7 +34,7 @@
   try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
   var RULES = 9;                 // challenge behavior remains the same (LG8 share codes)
-  var ADVENTURE_RULES = 11, LEGACY_ADVENTURE_RULES = 9;
+  var ADVENTURE_RULES = 12, LEGACY_ADVENTURE_RULES = 9;
 
   // ------------------------------------------------------------ storage
   // CrazyGames build: window.GAMEBOX_STORE is the SDK's data module (same calls), set before this file runs
@@ -42,6 +42,7 @@
   function lsGet(k) { try { return store().getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { store().setItem(k, v); } catch (e) { /* private mode */ } }
   function lsDel(k) { try { store().removeItem(k); } catch (e) { /* */ } }
+  var runStore = { get: lsGet, set: lsSet, del: lsDel };
   var prog = loadProg();
   function loadProg() {
     var raw = lsGet(KEY), d = LGS.migrate(raw);
@@ -70,6 +71,7 @@
   function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { toast(m); }, 350); }
   var SCREENS = ['title', 'maps', 'guide', 'shop', 'game'];
   function show(id) {
+    dismissDatedReplacement(false);
     SCREENS.forEach(function (s) { $(s).classList.toggle('on', s === id); });
     if (ADS) ADS.setPlaying(id === 'game' && G.st && !G.st.result && !G.paused);
     if (id === 'title') drawTitle();
@@ -150,7 +152,7 @@
     I.apply(doc);
     if (reduced()) { if (TA.raf) cancelAnimationFrame(TA.raf); TA.raf = 0; TA.last = 0; drawTitleArt(0.5); }
     else if (!TA.raf) { TA.last = 0; TA.raf = requestAnimationFrame(titleLoop); }
-    var saved = savedRun(), adv = saved && saved.adv ? saved : null;
+    var adv = savedRun('adventure');
     var at = adv ? adv.map : prog.run ? prog.run.at : null;
     $('btnPlay').classList.toggle('returning', at != null);
     $('playLabel').textContent = at != null ? t('title.continue') : t('title.start');
@@ -160,7 +162,7 @@
       $('runPlace').textContent = stageText(adv.map) + ' · ' + t('native.wave', { n: N(adv.wave), total: N(LG.totalWaves(adv)) });
       $('runParty').textContent = t('native.party', { n: N(adv.towers.length), l: N(adv.lives), g: N(adv.gold) });
     }
-    $('titleReturnHint').textContent = adv ? t('audit.saved', {n:N(adv.enemies.length+adv.queue.length),g:N(adv.gold)}) : prog.run ? t('audit.carryResume') : prog.bestStage >= 0 ? t('audit.fresh') : t('title.firstTime');
+    $('titleReturnHint').textContent = adv ? t('audit.saved', {n:N(adv.enemies.length+adv.queue.length),g:N(adv.gold)}) : prog.run ? t('audit.carryResume') : prog.bestStage >= 0 ? t('audit.fresh') : t('cg.firstGoal');
     $('trophyText').textContent = prog.bestStage >= 0 ? t('title.best', { s: stageText(LG.stageAt(prog.bestStage)) }) : at != null ? t('title.runAt', { s: stageText(at) }) : t('title.bestNone');
     $('trophy').classList.toggle('none', prog.bestStage < 0);
     $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
@@ -171,35 +173,81 @@
     $('decoText').textContent = dn ? t('title.deco', { n: N(dn) }) : t('title.decoNone');
     drawDaily(); drawWeekly(); drawSeason();
   }
-  function savedRun() {
-    var run = lsGet(RUN_KEY), st = run && LG.deserialize(run);
-    return st && !st.result && st.rules >= 4 ? st : null;
+  function savedRun(mode) {
+    LGS.migrateRun(runStore);
+    return LGS.readRun(runStore, mode);
   }
 
   // ------------------------------------------------------------ today's map and the weekly rule
+  function datedMode(weekly) {
+    var key = weekly ? LG.weekKey() : LG.dayKey(), mode = weekly ? 'weekly' : 'daily';
+    return { key:key, mode:mode, field:weekly ? 'week' : 'daily', label:weekly ? I.week : function (day) { return Math.floor(day / 10000) + " · " + I.day(day); },
+      rule:weekly ? LG.weeklyRule(key) : LG.dailyRule(key, RULES), record:prog[mode][key],
+      launch:function () { return weekly ? LG.weeklyGame(key, RULES) : LG.dailyGame(key, RULES); } };
+  }
+  function drawDated(weekly) {
+    var cfg = datedMode(weekly), tag = weekly ? 'Weekly' : 'Daily';
+    var btn = $('btn' + tag), info = $(cfg.mode + 'Info'), next = $('new' + tag), run = opened() ? savedRun(cfg.mode) : null;
+    btn.disabled = !opened();
+    var prior = run && (run[cfg.field] !== cfg.key || run.rival);
+    next.hidden = !prior;
+    btn.querySelector('b').textContent = prior ?
+      t('cg.datedResume', { mode:t('title.' + cfg.mode), date:cfg.label(run[cfg.field]) }) : t('title.' + cfg.mode);
+    var map = run ? run.map : cfg.rule.map;
+    if (!weekly) {
+      var cv = $('dailyMap');
+      cv.style.display = opened() ? '' : 'none';
+      if (opened() && cv.getAttribute('data-map') !== String(map)) {
+        cv.setAttribute('data-map', String(map)); requestAnimationFrame(function () { LGR.mapThumb(cv, map); });
+      }
+    }
+    if (!opened()) { info.textContent = t('title.locked'); return; }
+    var rule = !run ? cfg.rule : weekly ? LG.weeklyRule(run.week) : LG.dailyRule(run.daily, run.rules);
+    info.textContent = challengeDetail(I.map(map).name, weekly ? I.wmod(rule.mod) : I.dmod(rule.mod), cfg.record, run);
+    next.textContent = t('cg.datedNew', { mode:t('title.' + cfg.mode) });
+  }
   function drawDaily() {
-    var day = LG.dayKey(), r = LG.dailyRule(day, RULES), rec = prog.daily[day];
-    var b = $('btnDaily'), cv = $('dailyMap');
-    b.disabled = !opened();
-    if (!opened()) { $('dailyInfo').textContent = t('title.locked'); cv.style.display = 'none'; return; }
-    cv.style.display = '';
-    if (cv.getAttribute('data-map') !== String(r.map)) { cv.setAttribute('data-map', String(r.map)); requestAnimationFrame(function () { LGR.mapThumb(cv, r.map); }); }
-    $('dailyInfo').textContent = rec ? t('daily.rec', { n: N(rec.s) }) : I.dmod(r.mod).name;
+    $('title').classList.toggle('challenges-open', opened());
+    drawDated(false);
   }
-  function startDaily() {
-    var day = LG.dayKey(), run = savedRun();
-    if (run && run.daily === day && !run.rival) { startGame(run); return; }
-    startGame(LG.dailyGame(day, RULES));
+  function drawWeekly() { drawDated(true); }
+  function startDated(weekly, replace) {
+    var cfg = datedMode(weekly);
+    LGS.migrateRun(runStore);
+    var expected = LGS.runSnapshot(runStore, cfg.mode), run = LGS.readRun(runStore, cfg.mode);
+    if (replace) {
+      if (!run || (run[cfg.field] === cfg.key && !run.rival)) { drawDated(weekly); return false; }
+      pendingDated = { cfg:cfg, expected:expected, weekly:weekly };
+      var trigger = $('new' + (weekly ? 'Weekly' : 'Daily')), panel = $('datedConfirm');
+      trigger.after(panel);
+      $('datedConfirmText').textContent = t('cg.datedReplace', { mode:t('title.' + cfg.mode), date:cfg.label(run[cfg.field]) });
+      panel.hidden = false;
+      $('datedKeep').focus();
+      return false;
+    }
+    return startGame(run || cfg.launch(), expected, false);
   }
-  function drawWeekly() {
-    var wk = LG.weekKey(), r = LG.weeklyRule(wk), rec = prog.weekly[wk];
-    $('btnWeekly').disabled = !opened();
-    $('weeklyInfo').textContent = !opened() ? '' : rec ? t('daily.rec', { n: N(rec.s) }) : I.wmod(r.mod).name;
+  var pendingDated = null;
+  function dismissDatedReplacement(focus) {
+    if (!pendingDated) return;
+    var last = pendingDated; pendingDated = null;
+    $('datedConfirm').hidden = true;
+    if (focus) $('new' + (last.weekly ? 'Weekly' : 'Daily')).focus();
   }
-  function startWeekly() {
-    var wk = LG.weekKey(), run = savedRun();
-    if (run && run.week === wk && !run.rival) { startGame(run); return; }
-    startGame(LG.weeklyGame(wk, RULES));
+  function acceptDatedReplacement() {
+    var pending = pendingDated;
+    if (!pending) return;
+    dismissDatedReplacement(true);
+    if (datedMode(pending.weekly).key !== pending.cfg.key) {
+      drawDated(pending.weekly); toast(t('cg.datedConflict')); return;
+    }
+    startGame(pending.cfg.launch(), pending.expected, true);
+  }
+  function startDaily() { return startDated(false, false); }
+  function startWeekly() { return startDated(true, false); }
+  function challengeDetail(map, mod, record, run) {
+    var progress = run ? t('cg.challengeResume', { n:N(run.wave) }) : record ? t('daily.rec', { n:N(record.s) }) : t('cg.challengeGoal');
+    return map + ' · ' + mod.name + ' · ' + mod.desc + ' · ' + progress;
   }
   function recordRun(st) {
     var sc = LG.runScore(st), book = st.week ? prog.weekly : prog.daily, key = st.week || st.daily, rec = book[key], code = LG.shareCode(st);
@@ -240,6 +288,14 @@
   function importBackup(text) {
     var r = LGS.readBackup(text);
     if (!r.ok) { toast(r.err === 'empty' ? t('bk.empty') : t('bk.bad')); return false; }
+    // A legacy-only backup restores the run to its real destination even
+    // when a newer save of that same mode already exists on this device.
+    var legacy = r.entries[RUN_KEY], legacyMode = null;
+    if (legacy != null) {
+      legacyMode = LGS.runMode(JSON.parse(legacy));
+      var destination = LGS.RUN_SLOTS[legacyMode];
+      if (destination && r.entries[destination] == null) r.entries[destination] = legacy;
+    }
     var keys=Object.keys(r.entries), before={}, changed=[], ls=store();
     try {
       keys.forEach(function(k){before[k]=ls.getItem(k);});
@@ -285,18 +341,17 @@
     }, 30);
   }
   function startChallenge(c) {
-    $('verifyOv').classList.remove('on');
     var st = c.kind === 'w' ? LG.weeklyGame(c.week, c.rules) : LG.dailyGame(c.day, c.rules);
     st.rival = { s: c.score };
-    startGame(st);
+    if (startGame(st)) $('verifyOv').classList.remove('on');
   }
 
   // ------------------------------------------------------------ the adventure
   function startAdventure() {
     // The title may have been left open in another tab while a stage was cleared.
     prog = loadProg();
-    var run = savedRun();
-    if (run && run.adv) { startGame(run); return; }
+    var run = savedRun('adventure');
+    if (run) { startGame(run); return; }
     if (prog.run && prog.run.at != null && LG.getMap(prog.run.at)) { startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); return; }
     startStage(LG.stageAt(0), null);
   }
@@ -423,7 +478,7 @@
     if (m.tactic) info.appendChild(el('p', 'terrain-note', I.lang === 'en' ? m.tactic.enHint : m.tactic.hint));
     card.appendChild(info); list.appendChild(card);
     requestAnimationFrame(function () { LGR.mapThumb(cv, sel, previewRules); });
-    $('mapsPlay').textContent = here != null || savedRun() ? t('maps.go') : t('maps.start');
+    $('mapsPlay').textContent = here != null || savedRun('adventure') ? t('maps.go') : t('maps.start');
   }
 
   // ------------------------------------------------------------ permanent upgrades
@@ -560,10 +615,16 @@
     $('terrainNote').textContent = tactic ? (I.lang === 'en' ? tactic.enHint : tactic.hint) : '';
     $('terrainNote').hidden = !tactic;
   }
-  function startGame(st) {
+  function startGame(st, expected, replace) {
+    var mode = LGS.runMode(st), receipt = null;
+    if (mode === 'daily' || mode === 'weekly') {
+      receipt = LGS.beginDatedRun(runStore, st, expected, replace);
+      if (!receipt) { drawDaily(); drawWeekly(); toast(t('cg.datedConflict')); return false; }
+    }
     if ($('boardCursor')) $('boardCursor').hidden=true;
     G.cursor = null; G.autoAt = null; G.autoLen = 0; lastGoalKey = ''; G.drag = null;
     $('dragPreview').hidden = true; $('board').classList.remove('dragging');
+    if (!receipt) LGS.migrateRun(runStore); G.runReceipt = receipt;
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
     G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
@@ -583,16 +644,19 @@
     syncRunSeason(st);
     $('wpStage').textContent = $('hStage').textContent; // narrow phones show the stage here instead of the top bar
     if (st.wave > 0) toast(t('resume', { n: st.wave }));
-    saveRun();
+    if (!receipt) saveRun();
     G.last = 0;
     if (ADS) ADS.setPlaying(true);
     if (!G.raf) G.raf = requestAnimationFrame(frame);
+    return true;
   }
 
   function saveRun() {
-    var st = G.st; if (!st) return;
-    if (st.result) { lsDel(RUN_KEY); return; }
-    lsSet(RUN_KEY, LG.serialize(st));
+    var st = G.st; if (!st) return false;
+    if (st.result) return LGS.clearRun(runStore, G.runReceipt);
+    var saved = LGS.saveRun(runStore, st, G.runReceipt);
+    if (saved) G.runReceipt = saved;
+    return !!saved;
   }
 
   function resize() {
@@ -860,7 +924,7 @@
     $('mainPanel').classList.toggle('on', m === 'main');
     $('kupPanel').classList.toggle('on', m === 'kup');
     $('towerPanel').classList.toggle('on', m === 'tower');
-    if (m !== 'tower') G.tId = 0;
+    if (m !== 'tower') { G.tId = 0; $('tpStats').dataset.tower = ''; }
     G.kupKey = ''; $('tpSell').dataset.arm = '';
     refreshPanels();
   }
@@ -1151,6 +1215,7 @@
       placeTip();
     } else {
       G.hand = hi; // A full garden never destroys the summon: keep it in the existing hand.
+      toast(t('tactics.full'));
       if (G.tut === 0) { G.tut = 1; showTip(); }
       else if (G.tm === 1) { G.tm = 2; showTip(); }
     }
@@ -1271,13 +1336,20 @@
     }
     return p.join(' · ');
   }
+  function footprintPercent(lanes) { return lanes.map(function(p){return N(p.percent);}).join('/'); }
+  function footprintText(st,tw) {
+    var p=LG.placementFootprint(st,tw,tw.x,tw.y); if(!p)return '';
+    return t('placement.ground',{n:footprintPercent(p.ground)})+' · '+t('placement.air',{n:footprintPercent(p.air)})+(p.airPower<1?' · '+t(p.airPower?'placement.lowAir':'placement.noAir'):'');
+  }
   function refreshTower() {
     var st = G.st, tw = LG.towerById(st, G.tId);
     if (!tw) { setMode('main'); return; }
     $('tpName').textContent = I.title(LG.kupLv(st, tw.type)) + tname(tw.type);
     $('tpPips').textContent = '★' + N(tw.g);
     var terrain = LG.terrainAt(st,tw.x,tw.y);
-    $('tpStats').innerHTML = statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    var stats = $('tpStats'), statsKey = st.map + ':' + tw.id;
+    if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; }
+    stats.innerHTML = statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span><br><span class="small placement-note">'+esc(t('placement.note'))+'</span><br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
     var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
@@ -1383,6 +1455,8 @@
     var tip = $('tip');
     if (G.tut < 0 || G.tut > 3) { tip.classList.remove('on'); return; }
     if (G.tut === 3 && G.st.rewarded < 1) { tip.classList.remove('on'); return; }
+    var lesson = G.tut === 0 || G.tut === 1 ? 1 : G.tut === 2 && G.tm === 1 ? 2 : G.tut === 2 && G.tm === 2 ? 3 : 4;
+    $('lessonProgress').textContent = t('cg.lesson', { n:N(lesson) });
     $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : 'tip.' + G.tut);
     $('tipOk').style.display = G.tut === 3 ? '' : 'none';
     tip.classList.add('on');
@@ -1441,7 +1515,7 @@
   }
   function endGame() {
     var st = G.st; if (G.ended) return; G.ended = true;
-    lsDel(RUN_KEY);
+    LGS.clearRun(runStore, G.runReceipt);
     if (ADS) ADS.setPlaying(false);
     $('carryParty').hidden = true; $('carryParty').innerHTML = '';
     $('eShare').style.display = 'none'; $('treasure').style.display = 'none'; $('eStars').innerHTML = ''; $('eUnlock').innerHTML = '';
@@ -1612,6 +1686,13 @@
     $('btnSettings').onclick = function () { setSoundIcons(); $('sReset').dataset.arm = ''; $('sReset').textContent = t('set.reset'); $('setOv').classList.add('on'); };
     $('btnDaily').onclick = function () { sfx('tap'); startDaily(); };
     $('btnWeekly').onclick = function () { sfx('tap'); startWeekly(); };
+    $('newDaily').onclick = function () { sfx('tap'); startDated(false, true); };
+    $('newWeekly').onclick = function () { sfx('tap'); startDated(true, true); };
+    $('datedKeep').onclick = function () { dismissDatedReplacement(true); };
+    $('datedReplace').onclick = acceptDatedReplacement;
+    $('datedConfirm').onkeydown = function (e) {
+      if (e.key === 'Escape') { e.stopPropagation(); dismissDatedReplacement(true); }
+    };
     $('vPlay').onclick = function () { if (G.challenge) startChallenge(G.challenge); };
     $('sShake').onclick = toggleShake; $('pShake').onclick = toggleShake;
     $('eShare').onclick = function () { if (G.share) shareResult(G.share); };
@@ -1639,7 +1720,7 @@
       var b = $('sReset');
       if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = t('set.resetSure'); return; }
       b.dataset.arm = ''; var snd = prog.sound;
-      lsDel(KEY); lsDel(RUN_KEY); prog = loadProg(); prog.sound = snd; saveProg();
+      lsDel(KEY); LGS.RUN_KEYS.forEach(lsDel); prog = loadProg(); prog.sound = snd; saveProg();
       b.textContent = t('set.resetDone'); toast(t('set.resetDone'));
     };
     $('bSpeed').onclick = function () { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('bSpeed').textContent = G.speed + '×'; sfx('tap'); };
@@ -1816,7 +1897,7 @@
         else {
           title.textContent = t(other ? 'drag.swapPreview' : 'drag.movePreview', { name: other ? tname(other.type) : '' });
           var coverage = function(lamp, x, y) {
-            return t('drag.paths', { name:tname(lamp.type), a:N(LG.coveredPathSegments(st,lamp,lamp.x,lamp.y)), b:N(LG.coveredPathSegments(st,lamp,x,y)) });
+            var a=LG.placementFootprint(st,lamp,lamp.x,lamp.y),b=LG.placementFootprint(st,lamp,x,y); return a&&b?t('placement.delta',{name:tname(lamp.type),a:footprintPercent(a.ground),b:footprintPercent(b.ground),c:footprintPercent(a.air),d:footprintPercent(b.air)}):'';
           };
           detail.textContent = coverage(moving,p.x,p.y) + (other ? ' · ' + coverage(other,moving.x,moving.y) : '');
         }

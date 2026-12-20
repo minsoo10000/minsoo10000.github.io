@@ -1,0 +1,15 @@
+const A=require('node:assert/strict'),LG=require('../src/engine'),{playGame}=require('../tools/bot');let n=0;
+for(const id of ['s1-4','s1-5','s1-6']){
+ const m=LG.getMap(id,12);A.ok(m.authored12);A.notDeepEqual(m.paths,LG.getMap(id,11).paths);A.equal(LG.getMap(id,11),LG.getMap(id));A.ok(m.waves.length>=8);
+ const s=LG.createGame(id,{rules:12,seed:77});const air=[];for(let w=1;w<=m.waves.length;w++){const p=LG.wavePreview(s,w);A.ok(p.length);for(const g of p)A.ok(g.hp>0&&g.count>0);if(p.some(g=>g.flying))air.push(w)}A.ok(air[0]>=3);A.ok(air.length>=3);A.ok(LG.wavePreview(s,1).every(g=>!g.flying));
+ for(const t of m.tactic.tiles)A.ok(LG.isBuildable(id,t[0],t[1],12));for(const q of m.tactic.water||[])A.equal(LG.isBuildable(id,q[0],q[1],12),false);
+ const spots=[];for(let y=0;y<LG.ROWS;y++)for(let x=0;x<LG.COLS;x++)if(LG.isBuildable(id,x,y,12)){const z=LG.placementFootprint?LG.placementFootprint(s,{type:'spark',g:1,lvl:0,x,y,cx:x+.5,cy:y+.5}):null;if(z)spots.push(z)}
+ const a=LG.createGame(id,{rules:12,seed:77}),b=LG.deserialize(LG.serialize(a));a.gold=b.gold=5000;for(let i=0;i<6;i++){LG.summon(a);LG.summon(b);const h=a.hand[0],p=LG.autoTile(a,h.t,h.g);A.ok(p);A.equal(LG.place(a,0,p.x,p.y).ok,true);A.equal(LG.place(b,0,p.x,p.y).ok,true)}LG.callWave(a);LG.callWave(b);for(let i=0;i<3000;i++){LG.step(a,LG.DT);LG.step(b,LG.DT);a.events.length=b.events.length=0}A.equal(LG.serialize(a),LG.serialize(b));A.ok(a.stats.kills>0);n++;
+}
+for(const rules of [1,3,8,9,10,11])for(const id of [0,'s1-2','s1-4','s1-5','s1-6']){const s=LG.createGame(id,{rules,seed:99});A.equal(LG.serialize(LG.deserialize(LG.serialize(s))),LG.serialize(s));n++}
+for(const rules of [11,12]){const d=LG.dailyGame(20261221,rules),w=LG.weeklyGame(202652,rules);for(const s of[d,w]){A.equal(LG.gardenRules(s),0);A.ok(!LG.getMap(s.map,LG.gardenRules(s)).authored12)}n++}
+for(const id of ['s1-4','s1-5','s1-6']){let wins=0;for(const seed of [77,208,339]){const s=LG.createGame(id,{rules:12,seed,chain:{n:0,gold:0,lives:20,bag:[]}}),r=playGame(id,seed,'drop',{state:s,auto:true,actEvery:4});wins+=r.win?1:0}A.ok(wins>=2,id+' wins '+wins);n++}
+for(const f of require('./authored-legacy.json')){const s=LG.createGame(f.map,{rules:f.rules,seed:77});s.gold=5000;for(let i=0;i<5;i++)if(f.rules>=4){LG.summon(s);const p=LG.autoTile(s,s.hand[0].t,s.hand[0].g);LG.place(s,0,p.x,p.y)}LG.callWave(s);for(let i=0;i<3600;i++){LG.step(s,LG.DT);s.events.length=0}A.equal(LG.fingerprint(s),f.f,'legacy rules'+f.rules+' '+f.map);n++}
+// Same grade/budget, two real placements: direct sky coverage defeats six extra wave3 enemies.
+{const outcomes=[];for(const [x,y]of[[8,10],[4,9]]){const s=LG.createGame('s1-5',{rules:12,seed:77});s.hand.push({t:'spark',g:2,s:40});LG.place(s,0,x,y);s.wave=2;LG.callWave(s);for(let i=0;i<6000&&!s.result&&(s.queue.length||s.enemies.length);i++){LG.step(s,LG.DT);s.events.length=0}outcomes.push(s.stats.kills)}A.ok(outcomes[1]>outcomes[0],outcomes.join(','));n++}
+console.log('PASS authored rules12',n,'map, wave, save, deterministic combat, legacy and scripted balance cases');

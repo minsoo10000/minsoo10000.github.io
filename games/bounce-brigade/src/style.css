@@ -266,3 +266,26 @@ a.gamebox-back[hidden] { display:none!important; }
 @media(max-width:500px){#title{gap:8px}.combatReadout span{font-size:10px}.pcard{padding:12px}#titleArt{max-height:170px;object-fit:contain}}
 #play .hud{margin-bottom:0}
 #pick{justify-content:safe center}#pick>*{flex-shrink:0}
+
+/* CrazyGames-sized landscape: spend screen height on actual targets, not HUD stacking.
+   Physics, pointer coordinates, saves and shot timing keep their existing logical space. */
+.hook { max-width:380px; margin:0; color:#cfe4d6; text-align:center; font-size:14px; line-height:1.4; }
+@media(min-width:760px) and (min-aspect-ratio:27/20) {
+  #play.on { display:grid; grid-template-columns:minmax(140px,1fr) auto minmax(140px,1fr); grid-template-rows:auto 1fr; align-items:start; align-content:center; gap:12px; padding:14px; overflow:hidden; }
+  #play #arenaWrap { grid-column:2; grid-row:1 / span 2; align-self:center; width:auto; height:auto; }
+  #play .hud { grid-column:1; grid-row:1; margin:0; padding:12px; width:100%; max-width:240px; justify-self:end; flex-direction:column; align-items:stretch; gap:20px; border:1px solid #47636a; border-radius:14px; background:#142a34; }
+  #play .hudR { justify-content:space-between; }
+  #play .combatReadout { grid-column:3; grid-row:1; margin:0; align-self:start; justify-self:start; width:100%; max-width:240px; height:auto; min-height:84px; padding:12px; gap:10px; }
+  #play .combatReadout b { font-size:15px; line-height:1.4; }
+  #play .combatReadout span { white-space:normal; font-size:13px; line-height:1.5; }
+  #play .tools { grid-column:3; grid-row:2; width:100%; max-width:240px; margin:0; align-self:start; justify-self:start; flex-direction:column; padding:12px; border:1px solid #47636a; border-radius:14px; background:#142a34; gap:16px; }
+  #play .nativeControl,#play #hHint,#play #hBalls { font-size:13px; line-height:1.6; }
+  #play .icon { min-height:44px; }
+  #play::before,#play::after { display:none; }
+}
+
+/* An explicit per-volley shortcut, never a target overlay or a saved speed change. */
+.volleyAdvance { min-height:44px; flex:1; min-width:0; padding:8px 12px; font:600 13px/1.25 system-ui,sans-serif; border:1px solid #789184; border-radius:10px; background:#29443e; color:#f5f0df; }
+.volleyAdvance:disabled { opacity:.5; cursor:default; }
+
+@media(min-width:760px) and (min-aspect-ratio:27/20) { #play .volleyAdvance { flex:none; width:100%; } }

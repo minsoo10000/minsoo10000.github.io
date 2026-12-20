@@ -1,0 +1,13 @@
+const A = require('node:assert/strict'), EK = require('../src/engine.js'), S = require('../src/save.js');
+let d = S.defaults(), raw = JSON.stringify(d), g = S.progressionGoals(d);
+A.deepEqual(g.hero, {id:'m', target:8, remaining:8});
+A.equal(g.camp.id, 'h'); A.equal(g.camp.short, 30); A.equal(JSON.stringify(d), raw);
+d.gold = 30; g=S.progressionGoals(d); A.equal(g.camp.short,0); A.equal(g.camp.cost,30);
+S.startJourney(d,'k',0); let camp=JSON.stringify(d.journey.camp);
+A.equal(S.buyCamp(d,'h'),true); A.equal(JSON.stringify(d.journey.camp),camp); A.equal(S.progressionGoals(d).camp.id,'g');
+d.cleared=7; A.equal(S.progressionGoals(d).hero.remaining,1);
+d.cleared=8; A.equal(S.progressionGoals(d).hero.id,'l'); A.equal(S.progressionGoals(d).hero.target,16);
+d.cleared=32; A.equal(S.progressionGoals(d).hero,null);
+EK.CAMP.forEach(c=>d.camp[c.id]=EK.CAMP_MAX); A.equal(S.progressionGoals(d).camp,null);
+let migrated=S.migrate(JSON.stringify({schema:3,camp:{h:2},gold:10,cleared:3})); let before=JSON.stringify(migrated);S.progressionGoals(migrated);A.equal(JSON.stringify(migrated),before);
+console.log('progression goals: 8 read-only unlock, cost, cap, migration and active-journey contracts passed');

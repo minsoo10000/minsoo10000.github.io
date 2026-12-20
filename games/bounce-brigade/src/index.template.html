@@ -23,9 +23,11 @@
     </div>
     <canvas id="titleArt" width="720" height="360" aria-hidden="true"></canvas>
     <h1 class="logo" data-t="통통 원정대">통통 원정대</h1>
+    <p class="hook" data-t="벽을 튕겨 뒤를 노리고, 속성 공을 키우세요">벽을 튕겨 뒤를 노리고, 속성 공을 키우세요</p>
     <button class="big play" id="btnPlay"><span id="playLabel" data-t="놀기">놀기</span><small id="playSub"></small></button>
     <p class="pad-help" data-t="십자키로 이동 · A 놓아서 선택"></p>
     <p class="nativeKeys" data-t="Enter로 출발 · Esc로 원정 메뉴"></p>
+    <button class="ghost" id="btnPractice">같은 판 연습</button>
     <div id="resumeBox" class="small hidden"></div>
     <p id="bestLine" class="trophy"></p>
     <div class="iconRow">
@@ -55,6 +57,7 @@
       <span class="small" id="hBalls"></span>
       <span class="small" id="hHint"></span>
       <button class="icon" id="btnSpeed">×1</button>
+      <button class="volleyAdvance hidden" id="btnAdvance" disabled>다음 조준으로 ⏩</button>
     </div>
   </section>
 
@@ -96,7 +99,7 @@
     <div id="resNew" class="small"></div>
     <p class="pad-help" data-t="십자키로 이동 · A 놓아서 선택"></p>
     <p id="restartNote" class="restartNote"></p>
-    <button class="big" id="btnAgain"></button>
+    <button class="ghost hidden" id="btnPracticeAgain">같은 판 연습</button><button class="big" id="btnAgain"></button>
     <div class="row"><button class="ghost hidden" id="btnRetry" data-t="다시 하기">다시 하기</button><button class="ghost" id="btnShare" data-t="친구에게 도전장">친구에게 도전장</button><button class="ghost" id="btnMenu" data-t="처음 화면">처음 화면</button></div>
     <p id="shareMsg" class="small"></p>
   </section>

@@ -1,0 +1,82 @@
+[
+  {
+    "key": "D20261201",
+    "sha": "a968e07e7a3db446e82cd85b9a801f94f3c5a860cf8a93f809bdb5ec630e4fb1"
+  },
+  {
+    "key": "F18.s8h1.k.-.w1.b1",
+    "sha": "e030c26cc8354ab5e07365c1ef14b782be3ba27f827536349366fa234158a171"
+  },
+  {
+    "key": "F35.s9h0.k.-.w2",
+    "sha": "7fe0b987fc22e91f037921e65b78a7a4469efbe0a934f11ea797bffa98412137"
+  },
+  {
+    "key": "F52.s24h1.k.-.w3.b2",
+    "sha": "fabf8adcdddfc468226441d5e1dec9fa80debb9bb0b8880e96bb36762416acff"
+  },
+  {
+    "key": "F69.s40h0.k.-.w4.b1",
+    "sha": "5f00327c6bd5a8da8f34eb112a19bdfc9b6d488a4773be8d1305e1632c23ec5f"
+  },
+  {
+    "key": "D20261206",
+    "sha": "d7cabbfdc0b415d4579df8b6c07bbc207c666f89ce42fe617f198a0d7f19350e"
+  },
+  {
+    "key": "F103.s8h0.k.-.w6.b2",
+    "sha": "987954a59e448fceb2c8c5bc2a2f6597a937dede44292041a587712d0a412946"
+  },
+  {
+    "key": "F120.s9h1.k.-.b1",
+    "sha": "491469c8966dd20b8a76affac588cb95c7d3d04ff978b07011fbbd674ab3cca7"
+  },
+  {
+    "key": "F137.s24h0.k.-.w1",
+    "sha": "9697794f591e9f5e919086deed5789a03d0ec7e6c6f554cc1ef4fa0db63e092c"
+  },
+  {
+    "key": "F154.s40h1.k.-.w2.b2",
+    "sha": "635d980d9fe88d736c319ed8ea567ba42678b722bf2aff924d98a8709890d2f1"
+  },
+  {
+    "key": "D20261211",
+    "sha": "597bb5d9c8ac4238e5adcc17142ba5879928c3b43037f1af5c64bda809b89f9c"
+  },
+  {
+    "key": "F188.s8h1.k.-.w4",
+    "sha": "7f2f0d81107c80d158f4237cdd434a0717ec3be6122311376aa8987ab992f081"
+  },
+  {
+    "key": "F205.s9h0.k.-.w5.b2",
+    "sha": "1a39d8e2b1be8274f0e078810db66e2496079ee46f86d8ff6376f610d822400e"
+  },
+  {
+    "key": "F222.s24h1.k.-.w6.b1",
+    "sha": "e903dd4394f6226db305828818df1d8252da4481591e70bc1d425991b478ca38"
+  },
+  {
+    "key": "F239.s40h0.k.-",
+    "sha": "709c8c8682a09bf3c4fac503b8c44b5b520af95a3412e2a76541c8ef0410e9f7"
+  },
+  {
+    "key": "D20261216",
+    "sha": "55317722f8b5b98251a89bf3f3bcecd8fe03d24a2fc6b47e6f05daab110db31a"
+  },
+  {
+    "key": "F273.s8h0.k.-.w2.b1",
+    "sha": "dba82720916d7cf7f609b4d4d645b7cdfb861cf1b42fa762049fecbe92262352"
+  },
+  {
+    "key": "F290.s9h1.k.-.w3",
+    "sha": "6294c45c8ed26a9dc5dac89a8c42fbdf41bb97eccd443d707627e15fca1f4a92"
+  },
+  {
+    "key": "F307.s24h0.k.-.w4.b2",
+    "sha": "f3de0693d6142b5816f8ff94eb3b43c98aca386c2884f09364af09a32d871aab"
+  },
+  {
+    "key": "F324.s40h1.k.-.w5.b1",
+    "sha": "46d018a112f8019b089b7983858d797180fcf0ca593b241d8165d0f4c8888ca3"
+  }
+]

@@ -245,7 +245,7 @@ function world(opts) {
     w.frames(120, 50);                      // about 6 s of play
     assert.ok(w.UI().G.st.time > 1, 'the game runs');
     w.UI().doSummon(); w.frames(2);
-    assert.ok(w.data.has('lantern-garden:v1:run') || w.data.has('lantern-garden:v1'), 'saved through SDK.data');
+    assert.ok([...w.data.keys()].some(k => /^lantern-garden:v1(:run(:adventure)?)?$/.test(k)), 'saved through SDK.data: ' + [...w.data.keys()].join(','));
     assert.strictEqual(w.ls.size, 0, 'nothing in plain localStorage');
   });
   await test('pause, tab hidden and resume switch gameplayStop/Start', () => {

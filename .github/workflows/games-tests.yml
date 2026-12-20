@@ -29,6 +29,9 @@ jobs:
       - name: 통통 원정대 logic, save and screen tests (no packages)
         working-directory: games/bounce-brigade
         run: npm test
+      - name: Skiffstamp route, save and deterministic simulation tests
+        working-directory: games/skiffstamp
+        run: npm test
       - name: Hub Korean/English words and game list (no packages)
         working-directory: games/hub
         run: npm test
