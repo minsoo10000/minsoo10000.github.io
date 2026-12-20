@@ -799,3 +799,12 @@ a.gamebox-back[hidden] { display:none!important; }
 
 .gamebox-save-note { margin:0 0 8px; color:#ffd2a8; font:500 13px/1.5 system-ui,sans-serif; }
 .gamebox-save-note[hidden] { display:none!important; }
+
+.terrain-note { margin:4px 10px; padding:6px 9px; font-size:12px; line-height:1.45; color:#f4e7b7; background:#192f38; border:1px solid #8caab455; border-radius:8px; }
+.terrain-note[hidden] { display:none; }
+
+.input-help {font-size:12px;line-height:1.4;margin:3px 10px;color:#c7ddd6;}
+#inputHelp {display:none;}
+#board:focus-visible {outline:3px solid #d6efff;outline-offset:2px;}
+.input-help[hidden] {display:none;}
+@media (pointer:fine) {#inputHelp {display:block;}}

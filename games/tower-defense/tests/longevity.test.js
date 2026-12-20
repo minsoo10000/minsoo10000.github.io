@@ -48,16 +48,16 @@ test('daily records are trimmed so the save cannot grow forever', () => {
   assert.ok(d.daily[20270299], 'newest kept');
 });
 test('backup round trip restores both keys and migrates the old save', () => {
-  const store = { [LGS.KEY]: fx('save-v1.json').trim(), [LGS.RUN_KEY]: '{"v":1}' };
+  const store = { [LGS.KEY]: fx('save-v1.json').trim(), [LGS.RUN_KEY]: LG.serialize(LG.createGame(0,{rules:1,seed:3})) };
   const text = LGS.makeBackup(k => store[k], Date.UTC(2030, 0, 1));
   const r = LGS.readBackup(text);
   assert.ok(r.ok);
-  assert.strictEqual(r.entries[LGS.RUN_KEY], '{"v":1}');
+  assert.strictEqual(r.entries[LGS.RUN_KEY], store[LGS.RUN_KEY]);
   assert.strictEqual(JSON.parse(r.entries[LGS.KEY]).schema, LGS.SCHEMA);
   assert.strictEqual(r.createdAt, '2030-01-01T00:00:00.000Z');
 });
 test('a whole-hub backup is accepted; other apps and broken text are refused', () => {
-  const hub = JSON.stringify({ app: 'games-box', format: 1, data: { [LGS.KEY]: '{}', 'diceDungeon.v1': '{}' } });
+  const hub = JSON.stringify({ app: 'games-box', format: 1, data: { [LGS.KEY]: fx('save-v1.json').trim(), 'diceDungeon.v1': '{}'  } });
   const r = LGS.readBackup(hub);
   assert.ok(r.ok); assert.deepStrictEqual(Object.keys(r.entries), [LGS.KEY]);
   assert.strictEqual(LGS.readBackup('{"data":{"other":"1"}}').err, 'empty');
@@ -124,3 +124,9 @@ test('move log survives save and continue', () => {
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+
+for(const value of ['not json','null','[]','7']) { assert.equal(LGS.readBackup(JSON.stringify({data:{[LGS.KEY]:value}})).err,'value');assert.equal(LGS.readBackup(JSON.stringify({data:{[LGS.RUN_KEY]:value}})).err,'value'); }
+
+for(const inner of [{},{otherApp:true},{cleared:[]},{stars:{},shards:-1}])assert.equal(LGS.readBackup(JSON.stringify({data:{[LGS.KEY]:JSON.stringify(inner)}})).err,'value');
+for(const inner of [{},{v:1},{v:1,map:0},{...LG.createGame(0),queue:{}},{...LG.createGame(0),towers:[{}]}])assert.equal(LGS.readBackup(JSON.stringify({data:{[LGS.RUN_KEY]:JSON.stringify(inner)}})).err,'value');
+const oldRun=LG.createGame(0,{seed:3});delete oldRun.rules;delete oldRun.salt;delete oldRun.daily;delete oldRun.tick;assert.ok(LGS.readBackup(JSON.stringify({data:{[LGS.RUN_KEY]:JSON.stringify(oldRun)}})).ok);

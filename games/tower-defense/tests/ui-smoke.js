@@ -54,7 +54,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const hud = await pg.evaluate(() => { const st = LGUI.G.st, g0 = st.gold; st.gold = 123456789; LGUI.G.dirty = true; return new Promise(res => setTimeout(() => { const kids = [...document.getElementById('hud').children].filter(e => e.offsetParent); const o = { right: Math.max(...kids.map(e => e.getBoundingClientRect().right)), goldH: document.getElementById('hGold').getBoundingClientRect().height, stage: document.getElementById('wpStage').offsetParent ? document.getElementById('wpStage').textContent : '' }; st.gold = g0; LGUI.G.dirty = true; res(o); }, 250)); });
     ok(hud.right <= 390 && hud.goldH < 40 && hud.stage === '1-1', 'phone top bar fits on one line and the stage shows above the hand: ' + JSON.stringify(hud));
   }
-  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 10), 'a fresh adventure starts under rules 10 with random lanterns');
+  ok(await pg.evaluate(() => LGUI.G.st.adv === 1 && LG.stageIndex(LGUI.G.st.map) === 0 && LGUI.G.st.rules === 11), 'a fresh adventure starts under rules 11 with random lanterns');
   ok(await pg.evaluate(() => GameAds.isPlaying()), 'the game tells the ads module that play is on');
   ok(await pg.$eval('#tip', e => e.classList.contains('on')), 'tutorial tip shows on first play');
   const T = await pg.evaluate(() => LGUI.G.r.T);
@@ -198,7 +198,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(await pg.evaluate(() => LGUI.G.st.wave) === w0 + 1, 'the next wave comes by itself once the board is clear');
   await click(pg, '#bPause'); await wait(50); await click(pg, '#pAuto'); await click(pg, '#pResume');
   ok(await pg.evaluate(() => LGUI.prog().autoWave === false), 'auto start can be turned off from pause');
-  await wait(80);
+  await pg.waitForFunction(() => !document.getElementById('callBtn').classList.contains('autoglow'), {timeout:5000});
   ok(await pg.$eval('#callBtn', b => !b.classList.contains('autoglow')) && await pg.$eval('#pAuto', b => !b.classList.contains('autoglow')), 'auto off: no light on the border');
   await pg.evaluate(() => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; });
   const w1 = await pg.evaluate(() => LGUI.G.st.wave); await wait(2200);
@@ -277,12 +277,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await wait(1500);
   ok(await pg.$eval('#endOv', e => e.classList.contains('on')) && (await text(pg, '#eTitle')).includes('지켰'), 'stage cleared dialog');
   const p1 = await pg.evaluate(() => LGUI.prog());
-  ok(p1.bestStage === 0 && p1.run && p1.run.at === 's1-2' && p1.run.rules === 10 && p1.run.chain && p1.run.chain.bag.length > 0, 'progress saved and the run carries on to 1-2');
+  ok(p1.bestStage === 0 && p1.run && p1.run.at === 's1-2' && p1.run.rules === 11 && p1.run.chain && p1.run.chain.bag.length > 0, 'progress saved and the run carries on to 1-2');
   ok((await pg.$eval('#eNext', b => b.className)) === 'big' && (await text(pg, '#eNext')).includes('1-2'), 'big next-stage button');
   ok(/다음 단계는 등불 심장 \d+개로 시작해요/.test(await text(pg, '#eText')), 'the stage-clear screen says how many hearts the next stage starts with');
   ok(await pg.evaluate(() => GameAds.log.length === 1 && GameAds.log[0].kind === 'next' && GameAds.log[0].playing === false), 'the one ad break request comes between stages, not during play');
   await click(pg, '#eNext'); await wait(250);
-  ok(await pg.evaluate(() => LGUI.G.st.map === 's1-2' && LGUI.G.st.rules === 10 && LGUI.G.st.chain === 1 && LGUI.G.st.hand.length > 40 && LGUI.G.st.kup && Object.keys(LGUI.G.st.kup).length > 0), 'stage 1-2 starts with every lantern and upgrade carried over, ready in the hand');
+  ok(await pg.evaluate(() => LGUI.G.st.map === 's1-2' && LGUI.G.st.rules === 11 && LGUI.G.st.chain === 1 && LGUI.G.st.hand.length > 40 && LGUI.G.st.kup && Object.keys(LGUI.G.st.kup).length > 0), 'stage 1-2 starts with every lantern and upgrade carried over, ready in the hand');
 
   // lose: light shards, back to 1-1, the shop
   await pg.evaluate(() => { LGUI.G.st.lives = 0; LGUI.G.st.wave = Math.max(3, LGUI.G.st.wave); });
@@ -321,7 +321,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => { delete LGUI.prog().legends[LG.LEGEND_ORDER[0]]; });
   ok(guide.includes('???') || guide.includes('아직 모르는'), 'recipes stay hidden until found');
   ok(await pg.$$eval('#guideList .gitem', l => l.length) >= 20, 'codex lists lanterns, recipes and foes');
-  ok(/도감 \d+ \/ \d+/.test(await text(pg, '#guideList .bookbar')) && /반짝이 1\/\d+/.test(await text(pg, '#guideList .bookbar')) && await pg.$$eval('#guideList .scell.got', l => l.length) === 1, 'the book shows its progress on top, sparkles included');
+  // Later unseeded summons may discover another sparkle; the book must match
+  // the actual collected kinds, including the explicitly seeded needle fixture.
+  const knownShiny = await pg.evaluate(() => { const types = [...new Set(LG.TOWER_ORDER.concat(LG.RECIPES.map(r => r.out), LG.LEGEND_ORDER))]; return types.filter(k => LGUI.prog().shiny[k]).length; });
+  ok(knownShiny >= 1 && await pg.evaluate(() => !!LGUI.prog().shiny.needle) && /도감 \d+ \/ \d+/.test(await text(pg, '#guideList .bookbar')) && new RegExp('반짝이 ' + knownShiny + '/\\d+').test(await text(pg, '#guideList .bookbar')) && await pg.$$eval('#guideList .scell.got', l => l.length) === knownShiny, 'the book shows the actual collected sparkle count on top');
   await click(pg, '#guideBack');
   ok(/\d+\/\d+/.test(await text(pg, '#guideInfo')) && /챕터를 깰 때마다/.test(await text(pg, '#decoText')), 'the title counts the book and explains garden decorations');
 

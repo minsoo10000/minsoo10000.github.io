@@ -692,6 +692,7 @@
     // a swell and a red rim before a bite; a red tint while aiming a charge
     var sw = e.wind > 0 ? 1 + 0.28 * (1 - e.wind / 14) : 1, warnRim = e.wind > 0 || e.cs > 0 || e.slamT > 0;
     if (warnRim) { ctx.strokeStyle = 'rgba(255,110,100,' + (0.5 + 0.4 * Math.sin(t * 20)) + ')'; ctx.lineWidth = 2; circ(x, y, r * sw + 4); ctx.stroke(); }
+    if (e.exposed > 0) { ctx.save(); ctx.strokeStyle = '#a9f6dc'; ctx.lineWidth = 3; ctx.setLineDash([4, 4]); circ(x, y, r + 8); ctx.stroke(); ctx.restore(); }
     if (e.elite) { ctx.strokeStyle = 'rgba(255,215,107,' + (0.5 + 0.3 * Math.sin(t * 4)) + ')'; ctx.lineWidth = 2.5; circ(x, y, r + 5); ctx.stroke(); }
     if (e.frz > 0) { ctx.fillStyle = 'rgba(190,235,255,0.5)'; circ(x, y, r + 3); ctx.fill(); }
     var fn = SHAPES[e.t] || SHAPES.slime;

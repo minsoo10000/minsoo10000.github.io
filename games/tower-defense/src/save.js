@@ -79,6 +79,33 @@
     return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
   }
 
+  // A JSON object alone is not a recognizable game record. Keep genuine older
+  // containers and unknown future fields, but do not turn {} into a successful reset.
+  function progressShape(d) {
+    if(!isObj(d))return false;
+    var containers=['cleared','stars','best','daily','weekly','codex','meta','recipes','sea','shiny'],known=false;
+    for(var i=0;i<containers.length;i++){var k=containers[i];if(d[k]!==undefined){if(!isObj(d[k]))return false;known=true;}}
+    if(!known)return false;
+    for(var j=0;j<3;j++){var key=['shards','runs','bestStage'][j];if(d[key]!==undefined&&(typeof d[key]!=='number'||!isFinite(d[key])||d[key]<(key==='bestStage'?-1:0)))return false;}
+    return true;
+  }
+  function runShape(d) {
+    if(!isObj(d)||d.v!==1||!isObj(d.stats))return false;
+    for(var i=0;i<4;i++)if(!Array.isArray(d[['towers','enemies','queue','shots'][i]]))return false;
+    var nums=['gold','lives','maxLives','rng','time','wave','nextId'];
+    for(i=0;i<nums.length;i++)if(typeof d[nums[i]]!=='number'||!isFinite(d[nums[i]])||d[nums[i]]<0)return false;
+    var engine=root.LG;
+    if(!engine&&typeof require==='function'){try{engine=require('./engine.js');}catch(e){return false;}}
+    if(!engine)return false;
+    try {
+      var st=engine.deserialize(JSON.stringify(d));if(!st)return false;
+      var paths=engine.mapGeo(st.map,engine.gardenRules?engine.gardenRules(st):st.rules).paths.length;
+      if(!st.towers.every(function(t){return isObj(t)&&engine.TOWERS[t.type]&&Number.isInteger(t.id)&&Number.isInteger(t.x)&&Number.isInteger(t.y)&&t.x>=0&&t.x<engine.COLS&&t.y>=0&&t.y<engine.ROWS;}))return false;
+      if(!st.queue.every(function(q){return isObj(q)&&engine.ENEMIES[q.type]&&Number.isInteger(q.path)&&q.path>=0&&q.path<paths&&typeof q.at==='number'&&isFinite(q.at);}))return false;
+      if(!st.enemies.every(function(e){return isObj(e)&&engine.ENEMIES[e.type]&&Number.isInteger(e.path)&&e.path>=0&&e.path<paths&&typeof e.hp==='number'&&isFinite(e.hp)&&typeof e.x==='number'&&isFinite(e.x)&&typeof e.y==='number'&&isFinite(e.y);}))return false;
+    }catch(e){return false;}
+    return true;
+  }
   // Returns { ok:true, entries:{key:value} } or { ok:false, err }
   function readBackup(text) {
     var b;
@@ -89,6 +116,9 @@
     for (var k in b.data) {
       if (k !== KEY && k !== RUN_KEY) continue;
       if (typeof b.data[k] !== 'string' || b.data[k].length > 2e6) return { ok: false, err: 'value' };
+      var inner;
+      try { inner=JSON.parse(b.data[k]); } catch(e) { return {ok:false,err:'value'}; }
+      if(k===KEY?!progressShape(inner):!runShape(inner))return {ok:false,err:'value'};
       entries[k] = b.data[k]; n++;
     }
     if (!n) return { ok: false, err: 'empty' };

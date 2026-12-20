@@ -34,6 +34,7 @@
   function save() { try { if (!LS) return false; LS.setItem(EKS.KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
+  var padOwnsPlay = false, padConnected = false, padIndex = null, padArmed = false, padPrev = [], padDir = 0, padLooping = false;
   var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, coach = null;
   var ui = { stage: EKS.journeyNext(d).stage, hero: EKS.journeyNext(d).hero, heat: 0, ch: 0, hud: {} };
   var calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -185,7 +186,7 @@
   function journeyRun() {
     if (!d.journey) EKS.startJourney(d, ui.hero, (thisWeek() || {}).id);
     var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
-    startRun((j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
+    startRun((j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
@@ -365,9 +366,18 @@
     if (st.phase === 'fight' && !st.over) {
       if (situation.auto) goal = t('flare.situationAuto');
       else if (situation.blocks) goal = t(situation.ready ? 'flare.situationBlock' : 'flare.situationWait', { n: num(situation.blocks), d: situation.direction ? t('flare.dir.' + situation.direction) : t('flare.dir.field'), s: num(situation.cooldown) });
+      else if (situation.bossPlan) goal = t('tactic.' + situation.bossPlan);
       else if (situation.ready && situation.nearby) goal = t('flare.situationNear', { n: num(situation.nearby) });
     }
+    if (st.phase === 'fight' && !st.over && situation.attack) goal = t(situation.ready ? 'tell.ready' : situation.auto ? 'tell.auto' : 'tell.cooldown', { a: t('tell.' + situation.attack), s: situation.impact.toFixed(1), c: situation.cooldown });
+    if (st.phase === 'fight' && !st.over && situation.stagger) {
+      if (!situation.attack && situation.exposed) goal = t('stagger.exposed', { s: situation.exposed.toFixed(1) });
+      else if (!situation.attack) goal = t('stagger.plan');
+      else if (situation.attack === 'slam' && situation.ready) goal = t(situation.staggerWindow ? 'stagger.now' : 'stagger.hold', { s: situation.impact.toFixed(1) });
+    }
     setT($('nextGoal'), 'goal', goal);
+    $('nextGoal').classList.toggle('dangerCue', !!(situation.attack && situation.impact <= 0.5));
+    $('btnFlare').setAttribute('aria-label', t('hud.flare') + (situation.attack ? ': ' + goal : ''));
     var gh = $('nextGoal').offsetHeight; if (ui.goalHeight !== gh) { ui.goalHeight = gh; fit(); }
     var bb = st.boss && st.boss.hp > 0;
     if (ui.hud.boss !== bb) { ui.hud.boss = bb; $('bossBar').classList.toggle('hidden', !bb); }
@@ -452,6 +462,69 @@
     if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { if (st.phase === 'offer' && st.offer && st.offer.kind === 'chest') takeChest(); else doFlareBtn(); e.preventDefault && e.preventDefault(); }
     else if (e.key === 'l' || e.key === 'L' || e.key === 'e' || e.key === 'E') { e.preventDefault(); doLogBtn(); }
   });
+  // Standard pads only. Edge-triggered input and neutral arming prevent a held A/Start
+  // from starting, spending a burst or resuming after connection/focus changes.
+  function standardPad() {
+    var pads = []; try { pads = root.navigator && root.navigator.getGamepads ? root.navigator.getGamepads() : []; } catch (e) { }
+    if (padIndex != null && pads[padIndex] && pads[padIndex].connected !== false && pads[padIndex].mapping === 'standard') return pads[padIndex];
+    for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected !== false && pads[i].mapping === 'standard') return pads[i];
+    return null;
+  }
+  function padScope() {
+    var overlays = doc.querySelectorAll ? doc.querySelectorAll('.overlay.on') : [], visible = null;
+    for (var i = 0; i < overlays.length; i++) if (overlays[i].getClientRects().length) visible = overlays[i];
+    return visible || ($('title').classList.contains('on') ? $('title') : null);
+  }
+  function padTargets(scope) {
+    if (!scope || !scope.querySelectorAll) return [];
+    return Array.prototype.filter.call(scope.querySelectorAll('button, a[href], input[type=checkbox], input[type=radio]'), function (b) {
+      return !b.disabled && !b.hidden && !b.closest('[inert]') && b.getClientRects().length;
+    });
+  }
+  function padBack(scope) {
+    if (!scope) return;
+    var close = { pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose' }[scope.id];
+    if (close && $(close)) $(close).click();
+  }
+  function pollPad() {
+    padLooping = false;
+    if (doc.hidden || (doc.hasFocus && !doc.hasFocus())) { if (padOwnsPlay && st && !st.over) pauseGame(); padArmed = false; padPrev = []; padDir = 0; return; }
+    var p = standardPad();
+    if (!p) {
+      if (padConnected) { var owned = padOwnsPlay && st && !st.over; padConnected = false; padIndex = null; padArmed = false; padPrev = []; padDir = 0; if (owned) pauseGame(); padOwnsPlay = false; syncNative(); toast(t(owned ? 'pad.lost' : 'pad.detached')); }
+      return;
+    }
+    if (!padConnected || padIndex !== p.index) { if (padConnected && padOwnsPlay && st && !st.over) pauseGame(); padOwnsPlay = false; padConnected = true; padIndex = p.index; padArmed = false; padPrev = []; padDir = 0; syncNative(); fit(); }
+    var down = Array.prototype.map.call(p.buttons || [], function (b) { return !!(b && (b.pressed || b.value > 0.5)); });
+    var ax = p.axes || [], dir = down[12] || ax[1] < -0.6 ? -1 : down[13] || ax[1] > 0.6 ? 1 : down[14] || ax[0] < -0.6 ? -1 : down[15] || ax[0] > 0.6 ? 1 : 0;
+    if (!dir && padDir && ax.some(function (v) { return Math.abs(v) >= 0.3; })) dir = padDir;
+    var neutral = !down.some(Boolean) && ax.every(function (v) { return Math.abs(v) < 0.3; });
+    if (!padArmed) { if (neutral) padArmed = true; padPrev = down; padDir = dir; }
+    else {
+      var edge = function (n) { return down[n] && !padPrev[n]; }, scope = padScope();
+      if (edge(9)) { if (scope && scope.id === 'pause') { padOwnsPlay = true; $('btnResume').click(); } else if (!scope && st && !st.over) { padOwnsPlay = true; pauseGame(); } }
+      else if (edge(1)) { if (scope && scope.id === 'pause') padOwnsPlay = true; padBack(scope); }
+      else if (scope) {
+        var targets = padTargets(scope), at = targets.indexOf(doc.activeElement);
+        if (dir && !padDir && targets.length) { at = at < 0 ? (dir > 0 ? 0 : targets.length - 1) : (at + dir + targets.length) % targets.length; targets[at].focus(); targets[at].scrollIntoView({ block: 'nearest' }); }
+        if (edge(0)) { var chosen = targets.indexOf(doc.activeElement) >= 0 ? doc.activeElement : scope.id === 'title' ? $('btnPlay') : targets[0]; if (chosen) { chosen.click(); if (st && !paused && $('play').classList.contains('on')) padOwnsPlay = true; } }
+      } else if (st && !paused && !st.over && !offerOpen) { if (edge(0)) { padOwnsPlay = true; doFlareBtn(); } if (edge(2)) { padOwnsPlay = true; doLogBtn(); } }
+      padPrev = down; padDir = dir;
+    }
+    padLooping = true; raf(pollPad);
+  }
+  function wakePad() { if (!padLooping && !doc.hidden) { padLooping = true; raf(pollPad); } }
+  if (root.addEventListener) {
+    root.addEventListener('gamepadconnected', function (ev) { if (ev.gamepad && ev.gamepad.mapping !== 'standard') return; padArmed = false; padPrev = []; padDir = 0; wakePad(); });
+    root.addEventListener('gamepaddisconnected', function (ev) { if (ev.gamepad && ev.gamepad.index !== padIndex) return; var owned = padConnected && padOwnsPlay && st && !st.over; if (owned) pauseGame(); padOwnsPlay = false; padConnected = false; padIndex = null; padArmed = false; padPrev = []; padDir = 0; syncNative(); toast(t(owned ? 'pad.lost' : 'pad.detached')); wakePad(); });
+    root.addEventListener('blur', function () { padArmed = false; padPrev = []; padDir = 0; if (padConnected && padOwnsPlay && st && !st.over) pauseGame(); });
+    root.addEventListener('focus', function () { padArmed = false; padPrev = []; padDir = 0; if (standardPad()) wakePad(); });
+    root.addEventListener('pointerdown', function () { padOwnsPlay = false; }, true);
+    root.addEventListener('touchstart', function () { padOwnsPlay = false; }, { passive: true, capture: true });
+    root.addEventListener('keydown', function () { padOwnsPlay = false; }, true);
+    doc.addEventListener('visibilitychange', function () { padArmed = false; padPrev = []; padDir = 0; if (!doc.hidden && standardPad()) wakePad(); });
+  }
+  if (standardPad()) wakePad();
   function doFlareBtn() {
     if (!st || paused || st.over) return;
     if (st.autoFlare) { toast(t('flare.auto')); return; }
@@ -723,8 +796,9 @@
     $('pauseFull').classList.toggle('hidden', !canFull);
     $('pauseFull').textContent = t(doc.fullscreenElement ? 'native.exitFull' : 'native.full');
     var desktop = root.matchMedia && root.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    $('nativePauseKeys').textContent = t(desktop ? 'native.keys' : 'native.touch');
-    $('nativeControl').textContent = t(desktop ? 'native.keys' : 'native.touch');
+    $('nativePauseKeys').textContent = t(padConnected ? 'native.pad' : desktop ? 'native.keys' : 'native.touch');
+    if ($('nativeStart')) $('nativeStart').textContent = t(padConnected ? 'native.padMenu' : 'native.start');
+    $('nativeControl').textContent = t(padConnected ? 'native.pad' : desktop ? 'native.keys' : 'native.touch');
   }
   $('pauseSound').addEventListener('click', function () { d.sound = !d.sound; save(); EKA.set(d.sound); syncNative(); });
   $('pauseNums').addEventListener('click', function () { d.nums = !d.nums; save(); syncNative(); });
@@ -760,12 +834,27 @@
     var fr = new root.FileReader();
     fr.onload = function () {
       var r = EKS.readBackup(fr.result);
-      if (!r.ok) { $('backupMsg').textContent = t('backup.bad'); return; }
-      try { Object.keys(r.entries).forEach(function (k) { LS.setItem(k, r.entries[k]); }); } catch (e) { }
-      d = load(); ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
+      if (!r.ok) { $('backupMsg').textContent = t('backup.bad'); $('fileIn').value = ''; return; }
+      // Do not adopt an import until every entry survives a durable read-back.
+      // Roll back only attempted keys so an unrelated tab's storage is not cleared.
+      var previous = {}, attempted = [], keys = Object.keys(r.entries), imported = null;
+      try {
+        if (!LS) throw new Error('storage unavailable');
+        keys.forEach(function (k) { previous[k] = LS.getItem(k); });
+        keys.forEach(function (k) { attempted.push(k); LS.setItem(k, r.entries[k]); if (LS.getItem(k) !== r.entries[k]) throw new Error('storage readback'); });
+        imported = EKS.migrate(LS.getItem(EKS.KEY));
+      } catch (e) {
+        var restored = true;
+        attempted.reverse().forEach(function (k) { try { if (LS.getItem(k) !== previous[k]) { if (previous[k] == null) LS.removeItem(k); else LS.setItem(k, previous[k]); } if (LS.getItem(k) !== previous[k]) restored = false; } catch (ignored) { restored = false; } });
+        $('backupMsg').textContent = t(restored ? 'backup.unsaved' : 'backup.uncertain'); $('fileIn').value = ''; return;
+      }
+      d = imported; ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
+      ['optSound', 'optVib', 'optNums', 'optAuto', 'optPraise'].forEach(function (id) { $(id).checked = !!d[{ optSound: 'sound', optVib: 'vib', optNums: 'nums', optAuto: 'autoFlare', optPraise: 'praise' }[id]]; });
+      EKA.set(d.sound); syncNative();
       $('backupMsg').textContent = t('backup.ok', { a: num(d.gold), b: d.cleared ? EKL.stageShort(d.cleared) : '1-1' });
-      refreshTitle();
+      $('fileIn').value = ''; refreshTitle();
     };
+    fr.onerror = function () { $('backupMsg').textContent = t('backup.fail'); $('fileIn').value = ''; };
     fr.readAsText(f);
   });
 

@@ -15,6 +15,15 @@
   // ---------------------------------------------------------------- UI words
   var S = {
     ko: {
+      "input.explicitMerge":"빈 칸에 배치해 주세요. 합성은 합성 버튼으로 선택해요.",
+      "bk.writeFail":"저장하지 못했어요. 기존 기록을 유지했으니 공간을 확보한 뒤 다시 시도해 주세요.",
+      "bk.rollbackFail":"가져오기를 완료하지 못했고 저장소 복구도 확인하지 못했어요. 이 창을 유지하고 기존 백업을 확인해 주세요.",
+
+      "input.help":"방향키 이동 · Enter 선택/자리 교환 · Esc 취소 | 패드: 방향/A/B · LB/RB 버튼 · Start 쉬기",
+      "input.cell":"{x}열 {y}행", "input.stars":"★{n}", "input.land":"배치 가능", "input.path":"길 또는 장애물", "input.carry":"이동할 자리를 고르고 확인하세요",
+
+      "terrain.lookout":"▲ 전망대: 사거리 +20%, 피해 −10%",
+      "terrain.sunbed":"☀ 햇살터: 피해 +20%, 사거리 −15%",
       "native.checkpoint": "\ub3cc\uc544\uac08 \uc815\uc6d0",
       "native.party": "\ub4f1\ubd88 {n} \u00b7 \ube5b {l} \u00b7 \uae08\ud654 {g}",
       "native.intermission": "\uc815\uc6d0\uc0ac\uc758 \uc27c\ud130",
@@ -145,6 +154,15 @@
       'close': '닫기', 'back': '뒤로', 'locked': '잠김'
     },
     en: {
+      "input.explicitMerge":"Choose an empty tile. Use the Merge button to combine lanterns.",
+      "bk.writeFail":"Could not save. Your existing records were kept. Free space and try again.",
+      "bk.rollbackFail":"Import failed and storage recovery could not be verified. Keep this window open and check your previous backup.",
+
+      "input.help":"Arrows move · Enter select/swap · Esc cancel | Pad: direction/A/B · LB/RB buttons · Start pause",
+      "input.cell":"Column {x}, row {y}", "input.stars":"★{n}", "input.land":"Buildable", "input.path":"Path or obstacle", "input.carry":"Choose a destination and confirm",
+
+      "terrain.lookout":"▲ Lookout: range +20%, damage −10%",
+      "terrain.sunbed":"☀ Sunbed: damage +20%, range −15%",
       "native.checkpoint": "YOUR WAITING GARDEN",
       "native.party": "{n} lanterns \u00b7 {l} light \u00b7 {g} gold",
       "native.intermission": "THE GARDENER\u2019S REST",
@@ -409,10 +427,11 @@
       return { name: fill(EN.beyond[0], { k: num(c - EN.chapter.length) }), sub: EN.beyond[1] };
     },
     word: function (ko) { if (I.lang !== 'en') return ko; return EN.words[ko] || ko; },
-    map: function (id) {
-      var LG = root.LG, m = LG.getMap(id);
+    map: function (id, rules) {
+      var LG = root.LG, m = LG.getMap(id, rules);
       if (!m) return { name: '', sub: '' };
       if (I.lang !== 'en') return { name: m.name, sub: m.sub };
+      if (m.tactic) return { name:m.tactic.en, sub:m.tactic.enSub };
       if (typeof id === 'number' && EN.map[id]) return { name: EN.map[id][0], sub: EN.map[id][1] };
       var name = m.name.split(' '), first = name.shift();
       var en = I.word(first) + ' ' + I.word(name.join(' '));

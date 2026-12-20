@@ -494,9 +494,10 @@
     var flyStarts = paths.map(function (p) { return p.pts[0]; });
     return { grid: grid, paths: paths, goal: goal, flyStarts: flyStarts };
   }
-  function mapGeo(mapIdx) {
-    if (geoCache[mapIdx]) return geoCache[mapIdx];
-    return (geoCache[mapIdx] = buildGeo(getMap(mapIdx)));
+  function mapGeo(mapIdx, rules) {
+    var key = String(mapIdx) + (rules >= 11 ? ":terrain11" : "");
+    if (geoCache[key]) return geoCache[key];
+    return (geoCache[key] = buildGeo(getMap(mapIdx, rules)));
   }
 
   function pathPos(path, d) {
@@ -510,10 +511,10 @@
     }
   }
 
-  function isBuildable(mapIdx, x, y) {
+  function isBuildable(mapIdx, x, y, rules) {
     if (!(x >= 0 && y >= 0 && x < COLS && y < ROWS) || x % 1 || y % 1) return false;
-    var c = mapGeo(mapIdx).grid[y][x];
-    return c === '.' || c === 'F';
+    var c = mapGeo(mapIdx, rules).grid[y][x];
+    return c === '.' || c === 'F' || c === 'H' || c === 'S';
   }
 
   // ---------------------------------------------------------------- today's map (rules 3)
@@ -829,7 +830,7 @@
   }
   var genCache = {}, genKeys = [];
   // map id: a number for the campaign maps, 'gYYYYMMDD' for a day's generated map
-  function getMap(id) {
+  function legacyMap(id) {
     if (typeof id === 'number') return MAPS[id];
     if (/^s\d{1,13}-\d{1,2}$/.test(String(id))) {
       if (stageIndex(id) < 0) return undefined;
@@ -841,6 +842,50 @@
     return genCache[id] || (genCache[id] = genMap(+k[1]));
   }
 
+  // Rules 11: three authored tactical gardens. IDs and campaign progression stay the
+  // same; rules <=10 and every daily/weekly keep their original geometry forever.
+  var TACTICAL = [
+    { name: '전망대 굽잇길', en: 'Lookout Bend', sub: '긴 사거리로 두 굽이를 함께 지켜요', enSub: 'Cover two bends from a lookout',
+      paths: [[[1,-1],[1,3],[7,3],[7,7],[1,7],[1,11],[4,11],[4,12]]],
+      tiles: [[4,5,'H'],[5,9,'H'],[6,6,'S'],[3,10,'S']],
+      hint: '▲ 전망대: 사거리 +20%, 피해 -10%. 두 굽이를 함께 덮어 보세요.', enHint: '▲ Lookout: +20% range, -10% damage. Cover both bends.' },
+    { name: '햇살 물길', en: 'Sunlit Causeway', sub: '물가의 짧은 사거리와 긴 사거리 자리를 나눠요', enSub: 'Choose close damage or reach across the water',
+      paths: [[[7,-1],[7,2],[2,2],[2,6],[6,6],[6,10],[2,10],[2,12],[4,12]]],
+      water: [[4,4],[5,4],[4,5],[5,5],[3,8],[4,8]],
+      tiles: [[5,3,'H'],[3,9,'H'],[1,6,'S'],[7,9,'S']],
+      hint: '☀ 햇살터: 피해 +20%, 사거리 -15%. 물은 건설할 수 없어요.', enHint: '☀ Sunbed: +20% damage, -15% range. Water blocks building.' },
+    { name: '쌍문 정원', en: 'Twin Gate Garden', sub: '두 입구를 나누어 막거나 합류점에 집중해요', enSub: 'Split your defence or guard the shared lane',
+      paths: [[[1,-1],[1,4],[4,4],[4,7],[7,7],[7,10],[4,10],[4,12]],[[7,-1],[7,4],[4,4],[4,7],[7,7],[7,10],[4,10],[4,12]]],
+      tiles: [[2,3,'H'],[6,3,'H'],[3,6,'S'],[6,9,'S']],
+      hint: '두 입구에서 번갈아 와요. 전망대로 입구를 나눠 지키고 햇살터로 합류점을 지켜요.', enHint: 'Arrivals alternate gates. Watch both entrances or focus on the shared lane.' }
+  ];
+  var tacticalCache = {};
+  function getMap(id, rules) {
+    var base = legacyMap(id), i = stageIndex(id);
+    if (!base || !(rules >= 11) || i < 0 || i >= TACTICAL.length) return base;
+    if (tacticalCache[id]) return tacticalCache[id];
+    var spec = TACTICAL[i], m = Object.assign({}, base), grid = [];
+    for (var y = 0; y < ROWS; y++) grid.push('.........'.split(''));
+    // Deliberately authored clear building land, water barriers, and marked tradeoffs.
+    (spec.water || []).forEach(function (p) { grid[p[1]][p[0]] = 'W'; });
+    spec.tiles.forEach(function (p) { grid[p[1]][p[0]] = p[2]; });
+    m.paths = spec.paths; m.deco = grid.map(function (r) { return r.join(''); });
+    m.name = spec.name; m.sub = spec.sub; m.tactic = spec;
+    m.stats = genStats(m);
+    // Match the prior map's shortest exposure window, not its palette or HP alone.
+    var oldLens = buildGeo(base).paths.map(function (p) { return p.total; });
+    var newLens = buildGeo(m).paths.map(function (p) { return p.total; });
+    m.hpMul = base.hpMul * Math.min.apply(null,newLens) / Math.min.apply(null,oldLens);
+    return (tacticalCache[id] = m);
+  }
+  function gardenRules(st) { return st && !st.daily && !st.week ? st.rules : 0; }
+  function terrainAt(st, x, y) {
+    if (!st || !(st.rules >= 11) || st.daily || st.week) return null;
+    var m = getMap(st.map, gardenRules(st));
+    if (!m || !m.tactic || !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= COLS || y < 0 || y >= ROWS) return null;
+    var c = mapGeo(st.map, gardenRules(st)).grid[y][x];
+    return c === 'H' ? { id:'lookout', range:1.2, damage:.9 } : c === 'S' ? { id:'sunbed', range:.85, damage:1.2 } : null;
+  }
   // ---------------------------------------------------------------- waves
   function parseWave(str) {
     return str.split(/\s+/).filter(Boolean).map(function (tok) {
@@ -874,10 +919,10 @@
     // rules 3 today's challenge: the first Shadow Lord comes at wave 20; wave 10 has two brutes instead
     if (st.endless && st.daily && st.rules >= 3 && n === 10) return [{ type: 'brute', count: 2 }].concat(endlessWave(st.map, n, st.salt).slice(1));
     if (st.endless) return endlessWave(st.map, n, st.salt);
-    var m = getMap(st.map);
+    var m = getMap(st.map, gardenRules(st));
     return parseWave(m.waves[n - 1]);
   }
-  function totalWaves(st) { return st.endless ? Infinity : getMap(st.map).waves.length; }
+  function totalWaves(st) { return st.endless ? Infinity : getMap(st.map, gardenRules(st)).waves.length; }
 
   // ---------------------------------------------------------------- rules 5: short, dense, varied waves
   // Every wave spawns inside a short window (about 16-22 s), so later waves get denser instead of longer.
@@ -935,7 +980,7 @@
   function waveTier(st, n) { return n > totalWaves(st) ? null : wavePlan(st, n).tier; }
   // spawn times for one wave under rules 5: groups run side by side inside the window
   function schedule5(st, plan, n, t0, scale) {
-    var geo = mapGeo(st.map), W = w5Window(n), mod = plan.mod ? WMOD[plan.mod] : {}, out = [], pathRot = 0, gi = 0;
+    var geo = mapGeo(st.map, gardenRules(st)), W = w5Window(n), mod = plan.mod ? WMOD[plan.mod] : {}, out = [], pathRot = 0, gi = 0;
     var bossAt = t0 + Math.min(4, W * 0.25);
     plan.groups.forEach(function (g) {
       var def = ENEMIES[g.type], cnt = st.mut && st.mut.count ? Math.ceil(g.count * st.mut.count) : g.count;
@@ -957,7 +1002,7 @@
   }
 
   function hpScale(st, n) {
-    var m = getMap(st.map);
+    var m = getMap(st.map, gardenRules(st));
     var k = n - 1;
     var mul = TUNE.hp * m.hpMul * (1 + (m.grow || TUNE.g1) * k + TUNE.g2 * k * k);
     if (st.endless) mul = m.hpMul * (1 + 0.09 * k + 0.0045 * k * k);
@@ -976,8 +1021,9 @@
   // ---------------------------------------------------------------- state
   function createGame(mapIdx, opts) {
     opts = opts || {};
-    var m = getMap(mapIdx);
-    mapGeo(mapIdx);
+    var mr = !opts.daily && !opts.week ? opts.rules : 0;
+    var m = getMap(mapIdx, mr);
+    mapGeo(mapIdx, mr);
     var st = {
       v: 1,
       rules: opts.rules || RULES,
@@ -1128,10 +1174,10 @@
   function effLv(st, t) {
     if (st.rules >= 4) {
       var c = LVC && LVC.get(t);
-      if (c && c.k === st.pv) return c.v;
+      if (c && c.k === st.pv && c.x === t.x && c.y === t.y) return c.v;
     }
-    var lv = st.rules >= 4 ? gradeLv(st, t) : TOWERS[t.type].levels[t.lvl], fx = t.fx, rm = st.mut && st.mut.range;
-    if (!fx && !rm) { if (st.rules >= 4 && LVC) LVC.set(t, { k: st.pv, v: lv }); return lv; }
+    var lv = st.rules >= 4 ? gradeLv(st, t) : TOWERS[t.type].levels[t.lvl], fx = t.fx, rm = st.mut && st.mut.range, terrain = terrainAt(st, t.x, t.y);
+    if (!fx && !rm && !terrain) { if (st.rules >= 4 && LVC) LVC.set(t, { k: st.pv, x:t.x, y:t.y, v: lv }); return lv; }
     var o = {};
     for (var k in lv) o[k] = lv[k];
     if (fx) {
@@ -1146,7 +1192,11 @@
       if (fx.income && o.income && st.rules >= 4) o.income = o.income * fx.income;
     }
     if (rm) o.range = o.range * rm;
-    if (st.rules >= 4 && LVC) LVC.set(t, { k: st.pv, v: o });
+    if (terrain) {
+      o.range *= terrain.range;
+      ['dmg','dpsMin','dpsMax'].forEach(function (k) { if (o[k] != null) o[k] *= terrain.damage; });
+    }
+    if (st.rules >= 4 && LVC) LVC.set(t, { k: st.pv, x:t.x, y:t.y, v: o });
     return o;
   }
   function neighbours(a, b) { return a !== b && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1; }
@@ -1209,7 +1259,7 @@
     if (st.rules >= 4) return 'random';
     if (!TOWERS[type]) return 'type';
     if (st.allowed.indexOf(type) < 0) return 'locked';
-    if (!isBuildable(st.map, x, y)) return 'tile';
+    if (!isBuildable(st.map, x, y, gardenRules(st))) return 'tile';
     if (towerAt(st, x, y)) return 'occupied';
     if (st.gold < TOWERS[type].levels[0].cost && bagItem(st, type) < 0) return 'gold';
     return null;
@@ -1408,7 +1458,7 @@
     if (!it) return 'none';
     var t = towerAt(st, x, y);
     if (t) return mergeResult({ t: t.type, g: t.g }, it, st) ? null : 'nomerge';
-    return isBuildable(st.map, x, y) ? null : 'tile';
+    return isBuildable(st.map, x, y, gardenRules(st)) ? null : 'tile';
   }
   function place(st, hi, x, y) {
     var err = canPlace(st, hi, x, y);
@@ -1427,7 +1477,7 @@
     var b = towerAt(st, x, y);
     if (b === a) return 'same';
     if (b) return mergeResult({ t: b.type, g: b.g }, { t: a.type, g: a.g }, st) ? null : 'nomerge';
-    return isBuildable(st.map, x, y) ? null : 'tile';
+    return isBuildable(st.map, x, y, gardenRules(st)) ? null : 'tile';
   }
   function move(st, id, x, y) {
     var err = canMove(st, id, x, y);
@@ -1445,7 +1495,7 @@
     if (!st || st.result) return { ok: false, err: 'over' };
     var a = towerById(st, id);
     if (!a) return { ok: false, err: 'none' };
-    if (!Number.isInteger(x) || !Number.isInteger(y) || !isBuildable(st.map, x, y)) return { ok: false, err: 'tile' };
+    if (!Number.isInteger(x) || !Number.isInteger(y) || !isBuildable(st.map, x, y, gardenRules(st))) return { ok: false, err: 'tile' };
     var b = towerAt(st, x, y);
     if (b === a) return { ok: false, err: 'same' };
     var ox = a.x, oy = a.y;
@@ -1462,7 +1512,7 @@
   // replays and share codes stay exactly as before. Returns { x, y } or null when the garden is full.
   var autoCov = {};
   function autoTile(st, type, g) {
-    var geo = mapGeo(st.map), key = String(st.map), pts = autoCov[key];
+    var geo = mapGeo(st.map, gardenRules(st)), key = String(st.map) + (gardenRules(st) >= 11 ? ":terrain11" : ""), pts = autoCov[key];
     if (!pts) {
       pts = [];
       geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.push(pathPos(p, d)); });
@@ -1473,7 +1523,7 @@
     try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range; } catch (e) { /* default reach */ }
     var best = null, bv = -1, cx, cy, n, k, q;
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
-      if (!isBuildable(st.map, x, y) || towerAt(st, x, y)) continue;
+      if (!isBuildable(st.map, x, y, gardenRules(st)) || towerAt(st, x, y)) continue;
       cx = x + 0.5; cy = y + 0.5; n = 0;
       for (k = 0; k < pts.length; k++) { q = pts[k]; if ((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy) <= r * r) n++; }
       if (n > bv) { bv = n; best = { x: x, y: y }; }
@@ -1495,7 +1545,7 @@
       st = shadow; t = move.tower;
     }
     var r = effLv(st, t).range, count = 0;
-    mapGeo(st.map).paths.forEach(function (path) {
+    mapGeo(st.map, gardenRules(st)).paths.forEach(function (path) {
       path.segs.forEach(function (seg) {
         var ox = x + .5 - seg.ax, oy = y + .5 - seg.ay;
         var d = Math.max(0, Math.min(seg.len, ox * seg.dx + oy * seg.dy));
@@ -1517,7 +1567,7 @@
       var p = layout[i];
       if (!Array.isArray(p) || p.length !== 5 || !Number.isInteger(p[0]) || !Number.isInteger(p[1]) || !Number.isInteger(p[2])) return 'changed';
       var t = towerById(st, p[0]), key = p[1] + ',' + p[2];
-      if (!t || ids[p[0]] || tiles[key] || t.type !== p[3] || t.g !== p[4] || !isBuildable(st.map, p[1], p[2])) return 'changed';
+      if (!t || ids[p[0]] || tiles[key] || t.type !== p[3] || t.g !== p[4] || !isBuildable(st.map, p[1], p[2], gardenRules(st))) return 'changed';
       ids[p[0]] = tiles[key] = true;
     }
     return null;
@@ -1658,7 +1708,7 @@
       return { ok: true, bonus: bonus, income: income };
     }
     var groups = waveGroups(st, n);
-    var geo = mapGeo(st.map);
+    var geo = mapGeo(st.map, gardenRules(st));
     var at = st.time + 0.4, pathRot = 0;
     groups.forEach(function (g) {
       var def = ENEMIES[g.type];
@@ -1676,7 +1726,7 @@
 
   function spawnEnemy(st, type, pathIdx, scale, dist, x, y) {
     var def = ENEMIES[type];
-    var geo = mapGeo(st.map);
+    var geo = mapGeo(st.map, gardenRules(st));
     var hp = Math.min(1e300, Math.round(def.hp * scale));
     var e = {
       id: st.nextId++, type: type, hp: hp, maxHp: hp, armor: def.armor, speed: def.speed * (st.mut && st.mut.speed || 1),
@@ -1700,19 +1750,19 @@
     if (e.flying) {
       e.x = e.fx + e.fdx * e.dist; e.y = e.fy + e.fdy * e.dist; e.dx = e.fdx; e.dy = e.fdy;
     } else {
-      var p = pathPos(mapGeo(st.map).paths[e.path], e.dist);
+      var p = pathPos(mapGeo(st.map, gardenRules(st)).paths[e.path], e.dist);
       e.x = p.x; e.y = p.y; e.dx = p.dx; e.dy = p.dy;
     }
   }
   function remaining(st, e) {
     if (e.flying) return e.flen - e.dist;
-    return mapGeo(st.map).paths[e.path].total - e.dist;
+    return mapGeo(st.map, gardenRules(st)).paths[e.path].total - e.dist;
   }
   // predicted position after t seconds (no slow change)
   function predict(st, e, t) {
     var d = e.dist + e.speed * (1 - e.slow) * t;
     if (e.flying) return { x: e.fx + e.fdx * d, y: e.fy + e.fdy * d };
-    var p = pathPos(mapGeo(st.map).paths[e.path], Math.min(d, mapGeo(st.map).paths[e.path].total));
+    var p = pathPos(mapGeo(st.map, gardenRules(st)).paths[e.path], Math.min(d, mapGeo(st.map, gardenRules(st)).paths[e.path].total));
     return { x: p.x, y: p.y };
   }
 
@@ -1745,7 +1795,7 @@
     st.gold += bounty; st.stats.earned += bounty; st.stats.kills++;
     if (tower) tower.kills++;
     // events only (never saved): how close to the end of the path it fell, and which lantern got it
-    var tot = e.flying ? e.flen : mapGeo(st.map).paths[e.path].total;
+    var tot = e.flying ? e.flen : mapGeo(st.map, gardenRules(st)).paths[e.path].total;
     emit(st, { k: 'kill', x: e.x, y: e.y, type: e.type, gold: bounty, r: def.r, boss: !!def.boss, near: tot > 0 && e.dist > 0 && remaining(st, e) <= tot * 0.1, tw: tower ? tower.id : 0 });
     if (def.splits) {
       for (var i = 0; i < def.splits; i++) {
@@ -1967,7 +2017,7 @@
   }
 
   function updateEnemies(st, dt) {
-    var geo = mapGeo(st.map);
+    var geo = mapGeo(st.map, gardenRules(st));
     for (var i = 0; i < st.enemies.length; i++) {
       var e = st.enemies[i];
       if (e.hp <= 0) continue;
@@ -2064,7 +2114,7 @@
   }
 
   function newTypesIn(st, n) {
-    var at = stageIndex(st.map), m = getMap(st.map);
+    var at = stageIndex(st.map), m = getMap(st.map, gardenRules(st));
     if (st.endless || at < 0 || n < 1 || n > m.waves.length) return [];
     var seen = {};
     // every enemy from the stages before this one counts as already seen
@@ -2252,7 +2302,7 @@
   function serialize(st) { var c = JSON.parse(JSON.stringify(st)); c.events = []; delete c.pv; return JSON.stringify(c); }
   function deserialize(s) {
     var st = JSON.parse(s);
-    if (!st || st.v !== 1 || !getMap(st.map)) return null;
+    if (!st || st.v !== 1 || !getMap(st.map, gardenRules(st))) return null;
     if (st.salt === undefined) st.salt = null;   // saves made before the daily challenge existed
     if (!st.daily) st.daily = 0;
     if (!st.tick) st.tick = 0;
@@ -2265,7 +2315,7 @@
     if (st.rules >= 6) { if (!st.lup) st.lup = {}; if (!st.legends) st.legends = []; if (!st.lpity) st.lpity = 0; }
     if (!st.stats.leakType) { st.stats.leakType = {}; st.stats.leakWave = {}; }
     st.events = [];
-    mapGeo(st.map);
+    mapGeo(st.map, gardenRules(st));
     if (st.rules >= 2) { var ev = st.events; relink(st); st.events = []; void ev; }
     return st;
   }
@@ -2274,7 +2324,7 @@
     dpow: dpow, dexp: dexp, dlog: dlog, dhypot: dhypot, datan2: datan2,
     COLS: COLS, ROWS: ROWS, DT: DT, TUNE: TUNE,
     TOWERS: TOWERS, TOWER_ORDER: TOWER_ORDER, ENEMIES: ENEMIES, MAPS: MAPS,
-    mapGeo: mapGeo, getMap: getMap, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
+    mapGeo: mapGeo, getMap: getMap, terrainAt: terrainAt, gardenRules: gardenRules, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
     createGame: createGame, step: step, build: build, canBuild: canBuild, upgrade: upgrade, upgradeCost: upgradeCost,
     mergeHand: mergeHand, canMergeHand: canMergeHand, sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
     earlyBonus: earlyBonus, totalWaves: totalWaves, wavePreview: wavePreview, wavePlan: wavePlan, waveMod: waveMod, waveTier: waveTier, WMOD: WMOD, w5Window: w5Window, newTypesIn: newTypesIn, stars: stars,

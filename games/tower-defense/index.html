@@ -810,6 +810,15 @@ a.gamebox-back[hidden] { display:none!important; }
 
 .gamebox-save-note { margin:0 0 8px; color:#ffd2a8; font:500 13px/1.5 system-ui,sans-serif; }
 .gamebox-save-note[hidden] { display:none!important; }
+
+.terrain-note { margin:4px 10px; padding:6px 9px; font-size:12px; line-height:1.45; color:#f4e7b7; background:#192f38; border:1px solid #8caab455; border-radius:8px; }
+.terrain-note[hidden] { display:none; }
+
+.input-help {font-size:12px;line-height:1.4;margin:3px 10px;color:#c7ddd6;}
+#inputHelp {display:none;}
+#board:focus-visible {outline:3px solid #d6efff;outline-offset:2px;}
+.input-help[hidden] {display:none;}
+@media (pointer:fine) {#inputHelp {display:block;}}
 </style>
 </head>
 <body>
@@ -891,6 +900,9 @@ a.gamebox-back[hidden] { display:none!important; }
       <button class="iconbtn" id="bPause" data-i18n-aria="hud.pause"><svg><use href="#i-pause"/></svg></button>
     </div>
     <div id="nextGoal" class="nextGoal" aria-live="off"></div>
+    <p id="inputHelp" class="input-help" data-i18n="input.help"></p>
+    <p id="boardCursor" class="input-help" role="status" aria-live="polite" hidden></p>
+    <p id="terrainNote" class="terrain-note" hidden></p>
     <div id="boardWrap">
       <canvas id="board" data-i18n-aria="board.label" aria-describedby="boardHelp"></canvas>
       <p class="visuallyHidden" id="boardHelp" data-i18n="game.moveHint"></p>
@@ -1502,9 +1514,10 @@ a.gamebox-back[hidden] { display:none!important; }
     var flyStarts = paths.map(function (p) { return p.pts[0]; });
     return { grid: grid, paths: paths, goal: goal, flyStarts: flyStarts };
   }
-  function mapGeo(mapIdx) {
-    if (geoCache[mapIdx]) return geoCache[mapIdx];
-    return (geoCache[mapIdx] = buildGeo(getMap(mapIdx)));
+  function mapGeo(mapIdx, rules) {
+    var key = String(mapIdx) + (rules >= 11 ? ":terrain11" : "");
+    if (geoCache[key]) return geoCache[key];
+    return (geoCache[key] = buildGeo(getMap(mapIdx, rules)));
   }
 
   function pathPos(path, d) {
@@ -1518,10 +1531,10 @@ a.gamebox-back[hidden] { display:none!important; }
     }
   }
 
-  function isBuildable(mapIdx, x, y) {
+  function isBuildable(mapIdx, x, y, rules) {
     if (!(x >= 0 && y >= 0 && x < COLS && y < ROWS) || x % 1 || y % 1) return false;
-    var c = mapGeo(mapIdx).grid[y][x];
-    return c === '.' || c === 'F';
+    var c = mapGeo(mapIdx, rules).grid[y][x];
+    return c === '.' || c === 'F' || c === 'H' || c === 'S';
   }
 
   // ---------------------------------------------------------------- today's map (rules 3)
@@ -1837,7 +1850,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   var genCache = {}, genKeys = [];
   // map id: a number for the campaign maps, 'gYYYYMMDD' for a day's generated map
-  function getMap(id) {
+  function legacyMap(id) {
     if (typeof id === 'number') return MAPS[id];
     if (/^s\d{1,13}-\d{1,2}$/.test(String(id))) {
       if (stageIndex(id) < 0) return undefined;
@@ -1849,6 +1862,50 @@ a.gamebox-back[hidden] { display:none!important; }
     return genCache[id] || (genCache[id] = genMap(+k[1]));
   }
 
+  // Rules 11: three authored tactical gardens. IDs and campaign progression stay the
+  // same; rules <=10 and every daily/weekly keep their original geometry forever.
+  var TACTICAL = [
+    { name: '전망대 굽잇길', en: 'Lookout Bend', sub: '긴 사거리로 두 굽이를 함께 지켜요', enSub: 'Cover two bends from a lookout',
+      paths: [[[1,-1],[1,3],[7,3],[7,7],[1,7],[1,11],[4,11],[4,12]]],
+      tiles: [[4,5,'H'],[5,9,'H'],[6,6,'S'],[3,10,'S']],
+      hint: '▲ 전망대: 사거리 +20%, 피해 -10%. 두 굽이를 함께 덮어 보세요.', enHint: '▲ Lookout: +20% range, -10% damage. Cover both bends.' },
+    { name: '햇살 물길', en: 'Sunlit Causeway', sub: '물가의 짧은 사거리와 긴 사거리 자리를 나눠요', enSub: 'Choose close damage or reach across the water',
+      paths: [[[7,-1],[7,2],[2,2],[2,6],[6,6],[6,10],[2,10],[2,12],[4,12]]],
+      water: [[4,4],[5,4],[4,5],[5,5],[3,8],[4,8]],
+      tiles: [[5,3,'H'],[3,9,'H'],[1,6,'S'],[7,9,'S']],
+      hint: '☀ 햇살터: 피해 +20%, 사거리 -15%. 물은 건설할 수 없어요.', enHint: '☀ Sunbed: +20% damage, -15% range. Water blocks building.' },
+    { name: '쌍문 정원', en: 'Twin Gate Garden', sub: '두 입구를 나누어 막거나 합류점에 집중해요', enSub: 'Split your defence or guard the shared lane',
+      paths: [[[1,-1],[1,4],[4,4],[4,7],[7,7],[7,10],[4,10],[4,12]],[[7,-1],[7,4],[4,4],[4,7],[7,7],[7,10],[4,10],[4,12]]],
+      tiles: [[2,3,'H'],[6,3,'H'],[3,6,'S'],[6,9,'S']],
+      hint: '두 입구에서 번갈아 와요. 전망대로 입구를 나눠 지키고 햇살터로 합류점을 지켜요.', enHint: 'Arrivals alternate gates. Watch both entrances or focus on the shared lane.' }
+  ];
+  var tacticalCache = {};
+  function getMap(id, rules) {
+    var base = legacyMap(id), i = stageIndex(id);
+    if (!base || !(rules >= 11) || i < 0 || i >= TACTICAL.length) return base;
+    if (tacticalCache[id]) return tacticalCache[id];
+    var spec = TACTICAL[i], m = Object.assign({}, base), grid = [];
+    for (var y = 0; y < ROWS; y++) grid.push('.........'.split(''));
+    // Deliberately authored clear building land, water barriers, and marked tradeoffs.
+    (spec.water || []).forEach(function (p) { grid[p[1]][p[0]] = 'W'; });
+    spec.tiles.forEach(function (p) { grid[p[1]][p[0]] = p[2]; });
+    m.paths = spec.paths; m.deco = grid.map(function (r) { return r.join(''); });
+    m.name = spec.name; m.sub = spec.sub; m.tactic = spec;
+    m.stats = genStats(m);
+    // Match the prior map's shortest exposure window, not its palette or HP alone.
+    var oldLens = buildGeo(base).paths.map(function (p) { return p.total; });
+    var newLens = buildGeo(m).paths.map(function (p) { return p.total; });
+    m.hpMul = base.hpMul * Math.min.apply(null,newLens) / Math.min.apply(null,oldLens);
+    return (tacticalCache[id] = m);
+  }
+  function gardenRules(st) { return st && !st.daily && !st.week ? st.rules : 0; }
+  function terrainAt(st, x, y) {
+    if (!st || !(st.rules >= 11) || st.daily || st.week) return null;
+    var m = getMap(st.map, gardenRules(st));
+    if (!m || !m.tactic || !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= COLS || y < 0 || y >= ROWS) return null;
+    var c = mapGeo(st.map, gardenRules(st)).grid[y][x];
+    return c === 'H' ? { id:'lookout', range:1.2, damage:.9 } : c === 'S' ? { id:'sunbed', range:.85, damage:1.2 } : null;
+  }
   // ---------------------------------------------------------------- waves
   function parseWave(str) {
     return str.split(/\s+/).filter(Boolean).map(function (tok) {
@@ -1882,10 +1939,10 @@ a.gamebox-back[hidden] { display:none!important; }
     // rules 3 today's challenge: the first Shadow Lord comes at wave 20; wave 10 has two brutes instead
     if (st.endless && st.daily && st.rules >= 3 && n === 10) return [{ type: 'brute', count: 2 }].concat(endlessWave(st.map, n, st.salt).slice(1));
     if (st.endless) return endlessWave(st.map, n, st.salt);
-    var m = getMap(st.map);
+    var m = getMap(st.map, gardenRules(st));
     return parseWave(m.waves[n - 1]);
   }
-  function totalWaves(st) { return st.endless ? Infinity : getMap(st.map).waves.length; }
+  function totalWaves(st) { return st.endless ? Infinity : getMap(st.map, gardenRules(st)).waves.length; }
 
   // ---------------------------------------------------------------- rules 5: short, dense, varied waves
   // Every wave spawns inside a short window (about 16-22 s), so later waves get denser instead of longer.
@@ -1943,7 +2000,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function waveTier(st, n) { return n > totalWaves(st) ? null : wavePlan(st, n).tier; }
   // spawn times for one wave under rules 5: groups run side by side inside the window
   function schedule5(st, plan, n, t0, scale) {
-    var geo = mapGeo(st.map), W = w5Window(n), mod = plan.mod ? WMOD[plan.mod] : {}, out = [], pathRot = 0, gi = 0;
+    var geo = mapGeo(st.map, gardenRules(st)), W = w5Window(n), mod = plan.mod ? WMOD[plan.mod] : {}, out = [], pathRot = 0, gi = 0;
     var bossAt = t0 + Math.min(4, W * 0.25);
     plan.groups.forEach(function (g) {
       var def = ENEMIES[g.type], cnt = st.mut && st.mut.count ? Math.ceil(g.count * st.mut.count) : g.count;
@@ -1965,7 +2022,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   function hpScale(st, n) {
-    var m = getMap(st.map);
+    var m = getMap(st.map, gardenRules(st));
     var k = n - 1;
     var mul = TUNE.hp * m.hpMul * (1 + (m.grow || TUNE.g1) * k + TUNE.g2 * k * k);
     if (st.endless) mul = m.hpMul * (1 + 0.09 * k + 0.0045 * k * k);
@@ -1984,8 +2041,9 @@ a.gamebox-back[hidden] { display:none!important; }
   // ---------------------------------------------------------------- state
   function createGame(mapIdx, opts) {
     opts = opts || {};
-    var m = getMap(mapIdx);
-    mapGeo(mapIdx);
+    var mr = !opts.daily && !opts.week ? opts.rules : 0;
+    var m = getMap(mapIdx, mr);
+    mapGeo(mapIdx, mr);
     var st = {
       v: 1,
       rules: opts.rules || RULES,
@@ -2136,10 +2194,10 @@ a.gamebox-back[hidden] { display:none!important; }
   function effLv(st, t) {
     if (st.rules >= 4) {
       var c = LVC && LVC.get(t);
-      if (c && c.k === st.pv) return c.v;
+      if (c && c.k === st.pv && c.x === t.x && c.y === t.y) return c.v;
     }
-    var lv = st.rules >= 4 ? gradeLv(st, t) : TOWERS[t.type].levels[t.lvl], fx = t.fx, rm = st.mut && st.mut.range;
-    if (!fx && !rm) { if (st.rules >= 4 && LVC) LVC.set(t, { k: st.pv, v: lv }); return lv; }
+    var lv = st.rules >= 4 ? gradeLv(st, t) : TOWERS[t.type].levels[t.lvl], fx = t.fx, rm = st.mut && st.mut.range, terrain = terrainAt(st, t.x, t.y);
+    if (!fx && !rm && !terrain) { if (st.rules >= 4 && LVC) LVC.set(t, { k: st.pv, x:t.x, y:t.y, v: lv }); return lv; }
     var o = {};
     for (var k in lv) o[k] = lv[k];
     if (fx) {
@@ -2154,7 +2212,11 @@ a.gamebox-back[hidden] { display:none!important; }
       if (fx.income && o.income && st.rules >= 4) o.income = o.income * fx.income;
     }
     if (rm) o.range = o.range * rm;
-    if (st.rules >= 4 && LVC) LVC.set(t, { k: st.pv, v: o });
+    if (terrain) {
+      o.range *= terrain.range;
+      ['dmg','dpsMin','dpsMax'].forEach(function (k) { if (o[k] != null) o[k] *= terrain.damage; });
+    }
+    if (st.rules >= 4 && LVC) LVC.set(t, { k: st.pv, x:t.x, y:t.y, v: o });
     return o;
   }
   function neighbours(a, b) { return a !== b && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1; }
@@ -2217,7 +2279,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (st.rules >= 4) return 'random';
     if (!TOWERS[type]) return 'type';
     if (st.allowed.indexOf(type) < 0) return 'locked';
-    if (!isBuildable(st.map, x, y)) return 'tile';
+    if (!isBuildable(st.map, x, y, gardenRules(st))) return 'tile';
     if (towerAt(st, x, y)) return 'occupied';
     if (st.gold < TOWERS[type].levels[0].cost && bagItem(st, type) < 0) return 'gold';
     return null;
@@ -2416,7 +2478,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (!it) return 'none';
     var t = towerAt(st, x, y);
     if (t) return mergeResult({ t: t.type, g: t.g }, it, st) ? null : 'nomerge';
-    return isBuildable(st.map, x, y) ? null : 'tile';
+    return isBuildable(st.map, x, y, gardenRules(st)) ? null : 'tile';
   }
   function place(st, hi, x, y) {
     var err = canPlace(st, hi, x, y);
@@ -2435,7 +2497,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var b = towerAt(st, x, y);
     if (b === a) return 'same';
     if (b) return mergeResult({ t: b.type, g: b.g }, { t: a.type, g: a.g }, st) ? null : 'nomerge';
-    return isBuildable(st.map, x, y) ? null : 'tile';
+    return isBuildable(st.map, x, y, gardenRules(st)) ? null : 'tile';
   }
   function move(st, id, x, y) {
     var err = canMove(st, id, x, y);
@@ -2453,7 +2515,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (!st || st.result) return { ok: false, err: 'over' };
     var a = towerById(st, id);
     if (!a) return { ok: false, err: 'none' };
-    if (!Number.isInteger(x) || !Number.isInteger(y) || !isBuildable(st.map, x, y)) return { ok: false, err: 'tile' };
+    if (!Number.isInteger(x) || !Number.isInteger(y) || !isBuildable(st.map, x, y, gardenRules(st))) return { ok: false, err: 'tile' };
     var b = towerAt(st, x, y);
     if (b === a) return { ok: false, err: 'same' };
     var ox = a.x, oy = a.y;
@@ -2470,7 +2532,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // replays and share codes stay exactly as before. Returns { x, y } or null when the garden is full.
   var autoCov = {};
   function autoTile(st, type, g) {
-    var geo = mapGeo(st.map), key = String(st.map), pts = autoCov[key];
+    var geo = mapGeo(st.map, gardenRules(st)), key = String(st.map) + (gardenRules(st) >= 11 ? ":terrain11" : ""), pts = autoCov[key];
     if (!pts) {
       pts = [];
       geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.push(pathPos(p, d)); });
@@ -2481,7 +2543,7 @@ a.gamebox-back[hidden] { display:none!important; }
     try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range; } catch (e) { /* default reach */ }
     var best = null, bv = -1, cx, cy, n, k, q;
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
-      if (!isBuildable(st.map, x, y) || towerAt(st, x, y)) continue;
+      if (!isBuildable(st.map, x, y, gardenRules(st)) || towerAt(st, x, y)) continue;
       cx = x + 0.5; cy = y + 0.5; n = 0;
       for (k = 0; k < pts.length; k++) { q = pts[k]; if ((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy) <= r * r) n++; }
       if (n > bv) { bv = n; best = { x: x, y: y }; }
@@ -2503,7 +2565,7 @@ a.gamebox-back[hidden] { display:none!important; }
       st = shadow; t = move.tower;
     }
     var r = effLv(st, t).range, count = 0;
-    mapGeo(st.map).paths.forEach(function (path) {
+    mapGeo(st.map, gardenRules(st)).paths.forEach(function (path) {
       path.segs.forEach(function (seg) {
         var ox = x + .5 - seg.ax, oy = y + .5 - seg.ay;
         var d = Math.max(0, Math.min(seg.len, ox * seg.dx + oy * seg.dy));
@@ -2525,7 +2587,7 @@ a.gamebox-back[hidden] { display:none!important; }
       var p = layout[i];
       if (!Array.isArray(p) || p.length !== 5 || !Number.isInteger(p[0]) || !Number.isInteger(p[1]) || !Number.isInteger(p[2])) return 'changed';
       var t = towerById(st, p[0]), key = p[1] + ',' + p[2];
-      if (!t || ids[p[0]] || tiles[key] || t.type !== p[3] || t.g !== p[4] || !isBuildable(st.map, p[1], p[2])) return 'changed';
+      if (!t || ids[p[0]] || tiles[key] || t.type !== p[3] || t.g !== p[4] || !isBuildable(st.map, p[1], p[2], gardenRules(st))) return 'changed';
       ids[p[0]] = tiles[key] = true;
     }
     return null;
@@ -2666,7 +2728,7 @@ a.gamebox-back[hidden] { display:none!important; }
       return { ok: true, bonus: bonus, income: income };
     }
     var groups = waveGroups(st, n);
-    var geo = mapGeo(st.map);
+    var geo = mapGeo(st.map, gardenRules(st));
     var at = st.time + 0.4, pathRot = 0;
     groups.forEach(function (g) {
       var def = ENEMIES[g.type];
@@ -2684,7 +2746,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
   function spawnEnemy(st, type, pathIdx, scale, dist, x, y) {
     var def = ENEMIES[type];
-    var geo = mapGeo(st.map);
+    var geo = mapGeo(st.map, gardenRules(st));
     var hp = Math.min(1e300, Math.round(def.hp * scale));
     var e = {
       id: st.nextId++, type: type, hp: hp, maxHp: hp, armor: def.armor, speed: def.speed * (st.mut && st.mut.speed || 1),
@@ -2708,19 +2770,19 @@ a.gamebox-back[hidden] { display:none!important; }
     if (e.flying) {
       e.x = e.fx + e.fdx * e.dist; e.y = e.fy + e.fdy * e.dist; e.dx = e.fdx; e.dy = e.fdy;
     } else {
-      var p = pathPos(mapGeo(st.map).paths[e.path], e.dist);
+      var p = pathPos(mapGeo(st.map, gardenRules(st)).paths[e.path], e.dist);
       e.x = p.x; e.y = p.y; e.dx = p.dx; e.dy = p.dy;
     }
   }
   function remaining(st, e) {
     if (e.flying) return e.flen - e.dist;
-    return mapGeo(st.map).paths[e.path].total - e.dist;
+    return mapGeo(st.map, gardenRules(st)).paths[e.path].total - e.dist;
   }
   // predicted position after t seconds (no slow change)
   function predict(st, e, t) {
     var d = e.dist + e.speed * (1 - e.slow) * t;
     if (e.flying) return { x: e.fx + e.fdx * d, y: e.fy + e.fdy * d };
-    var p = pathPos(mapGeo(st.map).paths[e.path], Math.min(d, mapGeo(st.map).paths[e.path].total));
+    var p = pathPos(mapGeo(st.map, gardenRules(st)).paths[e.path], Math.min(d, mapGeo(st.map, gardenRules(st)).paths[e.path].total));
     return { x: p.x, y: p.y };
   }
 
@@ -2753,7 +2815,7 @@ a.gamebox-back[hidden] { display:none!important; }
     st.gold += bounty; st.stats.earned += bounty; st.stats.kills++;
     if (tower) tower.kills++;
     // events only (never saved): how close to the end of the path it fell, and which lantern got it
-    var tot = e.flying ? e.flen : mapGeo(st.map).paths[e.path].total;
+    var tot = e.flying ? e.flen : mapGeo(st.map, gardenRules(st)).paths[e.path].total;
     emit(st, { k: 'kill', x: e.x, y: e.y, type: e.type, gold: bounty, r: def.r, boss: !!def.boss, near: tot > 0 && e.dist > 0 && remaining(st, e) <= tot * 0.1, tw: tower ? tower.id : 0 });
     if (def.splits) {
       for (var i = 0; i < def.splits; i++) {
@@ -2975,7 +3037,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   function updateEnemies(st, dt) {
-    var geo = mapGeo(st.map);
+    var geo = mapGeo(st.map, gardenRules(st));
     for (var i = 0; i < st.enemies.length; i++) {
       var e = st.enemies[i];
       if (e.hp <= 0) continue;
@@ -3072,7 +3134,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   function newTypesIn(st, n) {
-    var at = stageIndex(st.map), m = getMap(st.map);
+    var at = stageIndex(st.map), m = getMap(st.map, gardenRules(st));
     if (st.endless || at < 0 || n < 1 || n > m.waves.length) return [];
     var seen = {};
     // every enemy from the stages before this one counts as already seen
@@ -3260,7 +3322,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function serialize(st) { var c = JSON.parse(JSON.stringify(st)); c.events = []; delete c.pv; return JSON.stringify(c); }
   function deserialize(s) {
     var st = JSON.parse(s);
-    if (!st || st.v !== 1 || !getMap(st.map)) return null;
+    if (!st || st.v !== 1 || !getMap(st.map, gardenRules(st))) return null;
     if (st.salt === undefined) st.salt = null;   // saves made before the daily challenge existed
     if (!st.daily) st.daily = 0;
     if (!st.tick) st.tick = 0;
@@ -3273,7 +3335,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (st.rules >= 6) { if (!st.lup) st.lup = {}; if (!st.legends) st.legends = []; if (!st.lpity) st.lpity = 0; }
     if (!st.stats.leakType) { st.stats.leakType = {}; st.stats.leakWave = {}; }
     st.events = [];
-    mapGeo(st.map);
+    mapGeo(st.map, gardenRules(st));
     if (st.rules >= 2) { var ev = st.events; relink(st); st.events = []; void ev; }
     return st;
   }
@@ -3282,7 +3344,7 @@ a.gamebox-back[hidden] { display:none!important; }
     dpow: dpow, dexp: dexp, dlog: dlog, dhypot: dhypot, datan2: datan2,
     COLS: COLS, ROWS: ROWS, DT: DT, TUNE: TUNE,
     TOWERS: TOWERS, TOWER_ORDER: TOWER_ORDER, ENEMIES: ENEMIES, MAPS: MAPS,
-    mapGeo: mapGeo, getMap: getMap, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
+    mapGeo: mapGeo, getMap: getMap, terrainAt: terrainAt, gardenRules: gardenRules, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
     createGame: createGame, step: step, build: build, canBuild: canBuild, upgrade: upgrade, upgradeCost: upgradeCost,
     mergeHand: mergeHand, canMergeHand: canMergeHand, sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
     earlyBonus: earlyBonus, totalWaves: totalWaves, wavePreview: wavePreview, wavePlan: wavePlan, waveMod: waveMod, waveTier: waveTier, WMOD: WMOD, w5Window: w5Window, newTypesIn: newTypesIn, stars: stars,
@@ -3319,6 +3381,15 @@ a.gamebox-back[hidden] { display:none!important; }
   // ---------------------------------------------------------------- UI words
   var S = {
     ko: {
+      "input.explicitMerge":"빈 칸에 배치해 주세요. 합성은 합성 버튼으로 선택해요.",
+      "bk.writeFail":"저장하지 못했어요. 기존 기록을 유지했으니 공간을 확보한 뒤 다시 시도해 주세요.",
+      "bk.rollbackFail":"가져오기를 완료하지 못했고 저장소 복구도 확인하지 못했어요. 이 창을 유지하고 기존 백업을 확인해 주세요.",
+
+      "input.help":"방향키 이동 · Enter 선택/자리 교환 · Esc 취소 | 패드: 방향/A/B · LB/RB 버튼 · Start 쉬기",
+      "input.cell":"{x}열 {y}행", "input.stars":"★{n}", "input.land":"배치 가능", "input.path":"길 또는 장애물", "input.carry":"이동할 자리를 고르고 확인하세요",
+
+      "terrain.lookout":"▲ 전망대: 사거리 +20%, 피해 −10%",
+      "terrain.sunbed":"☀ 햇살터: 피해 +20%, 사거리 −15%",
       "native.checkpoint": "\ub3cc\uc544\uac08 \uc815\uc6d0",
       "native.party": "\ub4f1\ubd88 {n} \u00b7 \ube5b {l} \u00b7 \uae08\ud654 {g}",
       "native.intermission": "\uc815\uc6d0\uc0ac\uc758 \uc27c\ud130",
@@ -3449,6 +3520,15 @@ a.gamebox-back[hidden] { display:none!important; }
       'close': '닫기', 'back': '뒤로', 'locked': '잠김'
     },
     en: {
+      "input.explicitMerge":"Choose an empty tile. Use the Merge button to combine lanterns.",
+      "bk.writeFail":"Could not save. Your existing records were kept. Free space and try again.",
+      "bk.rollbackFail":"Import failed and storage recovery could not be verified. Keep this window open and check your previous backup.",
+
+      "input.help":"Arrows move · Enter select/swap · Esc cancel | Pad: direction/A/B · LB/RB buttons · Start pause",
+      "input.cell":"Column {x}, row {y}", "input.stars":"★{n}", "input.land":"Buildable", "input.path":"Path or obstacle", "input.carry":"Choose a destination and confirm",
+
+      "terrain.lookout":"▲ Lookout: range +20%, damage −10%",
+      "terrain.sunbed":"☀ Sunbed: damage +20%, range −15%",
       "native.checkpoint": "YOUR WAITING GARDEN",
       "native.party": "{n} lanterns \u00b7 {l} light \u00b7 {g} gold",
       "native.intermission": "THE GARDENER\u2019S REST",
@@ -3713,10 +3793,11 @@ a.gamebox-back[hidden] { display:none!important; }
       return { name: fill(EN.beyond[0], { k: num(c - EN.chapter.length) }), sub: EN.beyond[1] };
     },
     word: function (ko) { if (I.lang !== 'en') return ko; return EN.words[ko] || ko; },
-    map: function (id) {
-      var LG = root.LG, m = LG.getMap(id);
+    map: function (id, rules) {
+      var LG = root.LG, m = LG.getMap(id, rules);
       if (!m) return { name: '', sub: '' };
       if (I.lang !== 'en') return { name: m.name, sub: m.sub };
+      if (m.tactic) return { name:m.tactic.en, sub:m.tactic.enSub };
       if (typeof id === 'number' && EN.map[id]) return { name: EN.map[id][0], sub: EN.map[id][1] };
       var name = m.name.split(' '), first = name.shift();
       var en = I.word(first) + ' ' + I.word(name.join(' '));
@@ -3836,6 +3917,33 @@ a.gamebox-back[hidden] { display:none!important; }
     return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
   }
 
+  // A JSON object alone is not a recognizable game record. Keep genuine older
+  // containers and unknown future fields, but do not turn {} into a successful reset.
+  function progressShape(d) {
+    if(!isObj(d))return false;
+    var containers=['cleared','stars','best','daily','weekly','codex','meta','recipes','sea','shiny'],known=false;
+    for(var i=0;i<containers.length;i++){var k=containers[i];if(d[k]!==undefined){if(!isObj(d[k]))return false;known=true;}}
+    if(!known)return false;
+    for(var j=0;j<3;j++){var key=['shards','runs','bestStage'][j];if(d[key]!==undefined&&(typeof d[key]!=='number'||!isFinite(d[key])||d[key]<(key==='bestStage'?-1:0)))return false;}
+    return true;
+  }
+  function runShape(d) {
+    if(!isObj(d)||d.v!==1||!isObj(d.stats))return false;
+    for(var i=0;i<4;i++)if(!Array.isArray(d[['towers','enemies','queue','shots'][i]]))return false;
+    var nums=['gold','lives','maxLives','rng','time','wave','nextId'];
+    for(i=0;i<nums.length;i++)if(typeof d[nums[i]]!=='number'||!isFinite(d[nums[i]])||d[nums[i]]<0)return false;
+    var engine=root.LG;
+    if(!engine&&typeof require==='function'){try{engine=require('./engine.js');}catch(e){return false;}}
+    if(!engine)return false;
+    try {
+      var st=engine.deserialize(JSON.stringify(d));if(!st)return false;
+      var paths=engine.mapGeo(st.map,engine.gardenRules?engine.gardenRules(st):st.rules).paths.length;
+      if(!st.towers.every(function(t){return isObj(t)&&engine.TOWERS[t.type]&&Number.isInteger(t.id)&&Number.isInteger(t.x)&&Number.isInteger(t.y)&&t.x>=0&&t.x<engine.COLS&&t.y>=0&&t.y<engine.ROWS;}))return false;
+      if(!st.queue.every(function(q){return isObj(q)&&engine.ENEMIES[q.type]&&Number.isInteger(q.path)&&q.path>=0&&q.path<paths&&typeof q.at==='number'&&isFinite(q.at);}))return false;
+      if(!st.enemies.every(function(e){return isObj(e)&&engine.ENEMIES[e.type]&&Number.isInteger(e.path)&&e.path>=0&&e.path<paths&&typeof e.hp==='number'&&isFinite(e.hp)&&typeof e.x==='number'&&isFinite(e.x)&&typeof e.y==='number'&&isFinite(e.y);}))return false;
+    }catch(e){return false;}
+    return true;
+  }
   // Returns { ok:true, entries:{key:value} } or { ok:false, err }
   function readBackup(text) {
     var b;
@@ -3846,6 +3954,9 @@ a.gamebox-back[hidden] { display:none!important; }
     for (var k in b.data) {
       if (k !== KEY && k !== RUN_KEY) continue;
       if (typeof b.data[k] !== 'string' || b.data[k].length > 2e6) return { ok: false, err: 'value' };
+      var inner;
+      try { inner=JSON.parse(b.data[k]); } catch(e) { return {ok:false,err:'value'}; }
+      if(k===KEY?!progressShape(inner):!runShape(inner))return {ok:false,err:'value'};
       entries[k] = b.data[k]; n++;
     }
     if (!n) return { ok: false, err: 'empty' };
@@ -4093,7 +4204,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
   }
   function drawMap(g, map, T, opts) {
-    var geo=LG.mapGeo(map), W=LG.COLS*T, H=LG.ROWS*T, R=rng(LG.hashSeed(String(map))^581237);
+    var geo=LG.mapGeo(map,opts && opts.rules), W=LG.COLS*T, H=LG.ROWS*T, R=rng(LG.hashSeed(String(map))^581237);
     var chapter=LG.stageOf(map), col=forest[(chapter ? chapter.chapter-1 : LG.hashSeed(String(map))%5 + 5)%5], thumb=opts && opts.thumb;
     var sky=g.createLinearGradient(0,0,W,H);
     sky.addColorStop(0,col[2]); sky.addColorStop(.60,col[1]); sky.addColorStop(1,col[0]);
@@ -4105,12 +4216,17 @@ a.gamebox-back[hidden] { display:none!important; }
     if(!thumb) terraces(g,map,geo,T);
     for(var j=0;j<LG.ROWS;j++) for(i=0;i<LG.COLS;i++) {
       var c=geo.grid[j][i], xx=(i+.5)*T,yy=(j+.5)*T;
+      if(c==='H' || c==='S') {
+        oval(g,xx,yy+T*.1,T*.43,T*.34,c==='H'?'#49718f':'#ad8140');
+        oval(g,xx,yy+T*.04,T*.35,T*.26,c==='H'?'#8fb7ce':'#f3c671');
+        g.save();g.fillStyle='#18313b';g.textAlign='center';g.textBaseline='middle';g.font='bold '+Math.max(8,T*.42)+'px sans-serif';g.fillText(c==='H'?'▲':'☀',xx,yy);g.restore();
+      }
       if(c==='W') {
         oval(g,xx,yy,T*.56,T*.55,'#081c28');oval(g,xx,yy,T*.48,T*.44,'#1e4e60');oval(g,xx,yy+T*.07,T*.39,T*.33,'#173a52');
         line(g,[xx-T*.31,yy+T*.05,xx-T*.15,yy+T*.02,xx+T*.03,yy+T*.05],'#8ecdd96f',T*.027);
         line(g,[xx+T*.08,yy-T*.17,xx+T*.21,yy-T*.20,xx+T*.36,yy-T*.17],'#bce7e664',T*.023);
       }
-      if(!thumb && LG.isBuildable(map,i,j)) {
+      if(!thumb && LG.isBuildable(map,i,j,opts && opts.rules)) {
         // Both center and corners locate accessible placement tiles, without a fluorescent tile grid.
         oval(g,xx,yy+T*.12,T*.32,T*.18,'#314f4148');
         oval(g,xx,yy+T*.10,T*.27,T*.13,'#efedc52b');
@@ -4705,12 +4821,12 @@ a.gamebox-back[hidden] { display:none!important; }
       canvas.style.width = LG.COLS * T + 'px'; canvas.style.height = LG.ROWS * T + 'px';
       self.bgKey = '';
     };
-    function ensureBg(mapIdx) {
-      var key = mapIdx + ':' + self.T + ':' + self.dpr;
+    function ensureBg(mapIdx, rules) {
+      var key = mapIdx + ':' + rules + ':' + self.T + ':' + self.dpr;
       if (self.bgKey === key) return;
       var c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
       var g = c.getContext('2d'); g.scale(self.dpr, self.dpr);
-      drawBackground(g, mapIdx, self.T);
+      drawBackground(g, mapIdx, self.T, {rules:rules});
       self.bg = c; self.bgKey = key;
     }
 
@@ -4909,14 +5025,14 @@ a.gamebox-back[hidden] { display:none!important; }
       Object.keys(poses).forEach(function (key) {
         if (steady || self.time - poses[key].at >= poses[key].life) delete poses[key];
       });
-      ensureBg(st.map);
+      ensureBg(st.map, LG.gardenRules(st));
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       var sx = 0, sy = 0;
       if (!steady && self.shake > 0.2) { sx = (Math.random() - 0.5) * self.shake * dpr; sy = (Math.random() - 0.5) * self.shake * dpr; self.shake *= Math.pow(0.02, dt); } else self.shake = 0;
       ctx.drawImage(self.bg, sx, sy);
       ctx.setTransform(dpr, 0, 0, dpr, sx, sy);
-      var geo = LG.mapGeo(st.map);
+      var geo = LG.mapGeo(st.map, LG.gardenRules(st));
 
       // Entry gates read on the map before the first wave. Pink marks a gate with a pending arrival.
       geo.paths.forEach(function (p, pi) {
@@ -4925,6 +5041,10 @@ a.gamebox-back[hidden] { display:none!important; }
         ART.portal(ctx, x*T, y*T, Math.atan2(b.y-a.y,b.x-a.x), T, !!st.queue.length && st.queue[0].path === pi, time);
       });
 
+      if(ui && ui.cursor) {
+        var q=ui.cursor;ctx.save();ctx.strokeStyle=q.carry?'#ffdc7a':'#d6efff';ctx.lineWidth=Math.max(2,T*.06);ctx.setLineDash(q.carry?[T*.12,T*.08]:[]);
+        rrect(ctx,q.x*T+T*.05,q.y*T+T*.05,T*.9,T*.9,T*.12);ctx.stroke();ctx.restore();
+      }
       // selection / range under towers
       if (ui && ui.sel) {
         var s = ui.sel;
@@ -5395,15 +5515,15 @@ a.gamebox-back[hidden] { display:none!important; }
       drawEnemy(g, type, w / 2, w * (def.flying ? 0.6 : 0.5), T, 0.5, { dx: 0, dy: 1, icon: true });
     }
   }
-  function mapThumb(cv, mapIdx) {
+  function mapThumb(cv, mapIdx, rules) {
     var dpr = Math.min(2, root.devicePixelRatio || 1);
     var w = cv.clientWidth || 76;
     var T = w / LG.COLS;
     cv.width = Math.round(w * dpr); cv.height = Math.round(T * LG.ROWS * dpr);
     var g = cv.getContext('2d'); if (!g) return;
     g.scale(dpr, dpr);
-    drawBackground(g, mapIdx, T, { thumb: true });
-    var geo = LG.mapGeo(mapIdx);
+    drawBackground(g, mapIdx, T, { thumb: true, rules:rules });
+    var geo = LG.mapGeo(mapIdx, rules);
     drawLamp(g, geo.goal.x * T, geo.goal.y * T, T * 1.3, 0, 1, 0);
   }
 
@@ -5520,7 +5640,7 @@ a.gamebox-back[hidden] { display:none!important; }
   try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
   var RULES = 9;                 // challenge behavior remains the same (LG8 share codes)
-  var ADVENTURE_RULES = 10, LEGACY_ADVENTURE_RULES = 9;
+  var ADVENTURE_RULES = 11, LEGACY_ADVENTURE_RULES = 9;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -5590,7 +5710,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (onScreen('maps')) renderMaps(MV.chap);
     if (onScreen('guide')) renderGuide();
     if (onScreen('shop')) renderShop();
-    if (onScreen('game') && G.st) { lastPreviewKey = ''; G.handKey = ''; G.kupKey = ''; G.dirty = true; hud(); }
+    if (onScreen('game') && G.st) { lastPreviewKey = ''; G.handKey = ''; G.kupKey = ''; G.dirty = true; hud(); syncTerrainNote(G.st); }
     toast(t('lang.switched'));
   }
 
@@ -5719,7 +5839,24 @@ a.gamebox-back[hidden] { display:none!important; }
   function importBackup(text) {
     var r = LGS.readBackup(text);
     if (!r.ok) { toast(r.err === 'empty' ? t('bk.empty') : t('bk.bad')); return false; }
-    for (var k in r.entries) lsSet(k, r.entries[k]);
+    var keys=Object.keys(r.entries), before={}, changed=[];
+    try {
+      keys.forEach(function(k){before[k]=root.localStorage.getItem(k);});
+      keys.forEach(function(k){
+        if(before[k]===r.entries[k])return;
+        changed.push(k);root.localStorage.setItem(k,r.entries[k]);
+        if(root.localStorage.getItem(k)!==r.entries[k])throw new Error('backup readback');
+      });
+    } catch(writeError) {
+      var restored=true;
+      changed.reverse().forEach(function(k){try{
+        if(root.localStorage.getItem(k)===before[k])return;
+        if(before[k]===null)root.localStorage.removeItem(k);else root.localStorage.setItem(k,before[k]);
+        if(root.localStorage.getItem(k)!==before[k])restored=false;
+      }catch(rollbackError){restored=false;}});
+      $('bText').value=String(text||'');
+      toast(t(restored?'bk.writeFail':'bk.rollbackFail'));return false;
+    }
     prog = loadProg(); SND.set(prog.sound); setSoundIcons(); drawTitle();
     toast(t('bk.loaded'));
     return true;
@@ -5816,6 +5953,7 @@ a.gamebox-back[hidden] { display:none!important; }
   var MV = { chap: 1, sel: null };
   function maxChap() { return Math.max(LG.CHAPTERS.length, Math.floor(Math.max(0, prog.bestStage + 1) / LG.STAGE_N) + 1); }
   function renderMaps(chap, sel) {
+    var previewRules = prog.run ? continuationRules(prog.run) : ADVENTURE_RULES;
     var here = prog.run ? prog.run.at : null, hereI = here != null ? LG.stageIndex(here) : -1;
     if (!chap) chap = hereI >= 0 ? Math.floor(hereI / LG.STAGE_N) + 1 : Math.max(1, Math.floor(Math.max(0, prog.bestStage) / LG.STAGE_N) + 1);
     chap = Math.max(1, Math.min(maxChap(), chap));
@@ -5843,12 +5981,12 @@ a.gamebox-back[hidden] { display:none!important; }
         '<b>' + (boss ? t('maps.boss') : chap + '-' + (k + 1)) + '</b><i>' + [0, 1, 2].map(function (q) { return q < st ? '★' : '☆'; }).join('') + '</i>');
       n.style.left = NODE_POS[k][0] + '%'; n.style.top = NODE_POS[k][1] + '%';
       n.dataset.stage = String(id);
-      n.setAttribute('aria-label', stageText(id) + ' ' + I.map(id).name);
+      n.setAttribute('aria-label', stageText(id) + ' ' + I.map(id, previewRules).name);
       n.onclick = function () { sfx('tap'); renderMaps(chap, id); };
       path.appendChild(n);
     });
     var list = $('mapList'); list.innerHTML = '';
-    var m = LG.getMap(sel), mi = I.map(sel), idx = LG.stageIndex(sel);
+    var m = LG.getMap(sel, previewRules), mi = I.map(sel, previewRules), idx = LG.stageIndex(sel);
     var card = el('div', 'mapcard' + (idx <= prog.bestStage + 1 ? '' : ' locked'));
     var cv = doc.createElement('canvas'); card.appendChild(cv);
     var info = el('div', 'info');
@@ -5856,8 +5994,9 @@ a.gamebox-back[hidden] { display:none!important; }
     info.appendChild(el('div', 'sub', esc(mi.sub) + ' · ' + t('maps.waves', { n: m.waves.length })));
     info.appendChild(el('div', 'stars', [0, 1, 2].map(function (q) { return '<span class="' + (q < (prog.stars[sel] || 0) ? '' : 'off') + '">★</span>'; }).join('')));
     info.appendChild(el('div', 'sub', sel === here ? t('maps.here') : idx <= prog.bestStage ? t('maps.reached') : t('maps.notYet')));
+    if (m.tactic) info.appendChild(el('p', 'terrain-note', I.lang === 'en' ? m.tactic.enHint : m.tactic.hint));
     card.appendChild(info); list.appendChild(card);
-    requestAnimationFrame(function () { LGR.mapThumb(cv, sel); });
+    requestAnimationFrame(function () { LGR.mapThumb(cv, sel, previewRules); });
     $('mapsPlay').textContent = here != null || savedRun() ? t('maps.go') : t('maps.start');
   }
 
@@ -5990,8 +6129,14 @@ a.gamebox-back[hidden] { display:none!important; }
   // ------------------------------------------------------------ game
   var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, legendQ: [], tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
 
+  function syncTerrainNote(st) {
+    var tactic = LG.getMap(st.map, LG.gardenRules(st)).tactic;
+    $('terrainNote').textContent = tactic ? (I.lang === 'en' ? tactic.enHint : tactic.hint) : '';
+    $('terrainNote').hidden = !tactic;
+  }
   function startGame(st) {
-    G.autoAt = null; G.autoLen = 0; lastGoalKey = ''; G.drag = null;
+    if ($('boardCursor')) $('boardCursor').hidden=true;
+    G.cursor = null; G.autoAt = null; G.autoLen = 0; lastGoalKey = ''; G.drag = null;
     $('dragPreview').hidden = true; $('board').classList.remove('dragging');
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
     G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
@@ -6008,6 +6153,7 @@ a.gamebox-back[hidden] { display:none!important; }
     G.tut = first ? 0 : -1;
     showTip();
     $('hStage').textContent = st.adv ? stageText(st.map) : st.week ? t('title.weekly') : t('title.daily');
+    syncTerrainNote(st);
     $('wpStage').textContent = $('hStage').textContent; // narrow phones show the stage here instead of the top bar
     if (st.wave > 0) toast(t('resume', { n: st.wave }));
     saveRun();
@@ -6092,7 +6238,7 @@ a.gamebox-back[hidden] { display:none!important; }
       var fa = c.a.f != null ? c.a.f : c.b.f != null ? c.b.f : null, fb = c.a.f != null && c.b.f != null ? c.b.f : null;
       if (fa != null) ready.push({ a: fa, b: fb, col: LGR.lanternColor(c.res.t) });
     });
-    return { sel: s, targets: targets, spark: spark, hint: G.drag ? null : hint, drag: G.drag, free: G.hand >= 0, ready: ready };
+    return { cursor: G.cursor, sel: s, targets: targets, spark: spark, hint: G.drag ? null : hint, drag: G.drag, free: G.hand >= 0, ready: ready };
   }
 
   function handleEvents(evs) {
@@ -6106,7 +6252,7 @@ a.gamebox-back[hidden] { display:none!important; }
       } else if (e.k === 'wave') {
         G.wk = {};
         var tw5 = e.mod ? I.twist(e.mod) : null;
-        banner(t('wave.n', { n: e.n }), e.tier === 'boss' ? t('wave.bigBoss') : e.tier === 'mini' ? t('wave.mini') : tw5 ? tw5.name + ' · ' + tw5.desc : e.boss ? t('wave.boss') : st.rival && st.wave === st.rival.s + 1 ? t('wave.friend') : st.daily ? t('wave.daily') : st.week ? t('wave.weekly') : stageText(st.map) + ' · ' + I.map(st.map).name);
+        banner(t('wave.n', { n: e.n }), e.tier === 'boss' ? t('wave.bigBoss') : e.tier === 'mini' ? t('wave.mini') : tw5 ? tw5.name + ' · ' + tw5.desc : e.boss ? t('wave.boss') : st.rival && st.wave === st.rival.s + 1 ? t('wave.friend') : st.daily ? t('wave.daily') : st.week ? t('wave.weekly') : stageText(st.map) + ' · ' + I.map(st.map, st.rules).name);
         sfx(e.boss ? 'boss' : 'wave'); G.dirty = true;
       } else if (e.k === 'bossIn') {
         banner(t('wave.bossIn', { name: I.enemy(e.type).name }), t(e.tier === 'boss' ? 'wave.tagBoss' : 'wave.tagMini'));
@@ -6685,7 +6831,8 @@ a.gamebox-back[hidden] { display:none!important; }
     if (!tw) { setMode('main'); return; }
     $('tpName').textContent = I.title(LG.kupLv(st, tw.type)) + tname(tw.type);
     $('tpPips').textContent = '★' + N(tw.g);
-    $('tpStats').innerHTML = statText(st, tw) + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    var terrain = LG.terrainAt(st,tw.x,tw.y);
+    $('tpStats').innerHTML = statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
     var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
@@ -6752,6 +6899,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     return t('game.noMerge');
   }
+  function terrainLabel(a) { return a.id === 'lookout' ? t('terrain.lookout') : t('terrain.sunbed'); }
   function boardTap(cx, cy) {
     var st = G.st; if (!st || st.result) return;
     var rect = $('board').getBoundingClientRect(), T = G.r.T;
@@ -6782,6 +6930,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     if (at) { G.tId = at.id; G.selAt = Date.now(); sfx('tap'); $('tpSeg').dataset.k = ''; setMode('tower'); G.tId = at.id; refreshTower(); return; }
     if (G.mode !== 'main') setMode('main');
+    var ground = LG.terrainAt(st,x,y); if (ground) toast(terrainLabel(ground));
   }
 
   // ------------------------------------------------------------ tutorial
@@ -6886,7 +7035,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if (so && so.n === LG.STAGE_N) result = 'chapter';
       var stage = LG.stageOf(next);
       if (stage) {
-        $('eRouteName').textContent = I.map(next).name;
+        $('eRouteName').textContent = I.map(next, st.rules).name;
         $('eRouteNote').textContent = t('end.onwardNote', {c:N(stage.chapter),s:N(stage.n)});
         route.hidden = false;
       }
@@ -7064,6 +7213,95 @@ a.gamebox-back[hidden] { display:none!important; }
     $('tipSkip').onclick = endTut; $('tipOk').onclick = endTut;
 
     var board = $('board'), down = null;
+    var padState = { id:'', ready:false, previous:[], dir:'', at:0, controls:false };
+    function activeOverlay() { return doc.querySelector('.overlay.on'); }
+    function cursorSay() {
+      var q=G.cursor, st=G.st; if (!q || !st) return;
+      var tw=LG.towerAt(st,q.x,q.y), terrain=LG.terrainAt(st,q.x,q.y);
+      var desc=tw ? tname(tw.type)+' '+t('input.stars',{n:N(tw.g)}) : terrain ? terrainLabel(terrain) : t(LG.isBuildable(st.map,q.x,q.y,LG.gardenRules(st))?'input.land':'input.path');
+      $('boardCursor').hidden=false;
+      $('boardCursor').textContent=t('input.cell',{x:N(q.x+1),y:N(q.y+1)})+' · '+desc+(q.carry?' · '+t('input.carry'):'');
+    }
+    function cursorGet() {
+      if (!G.cursor) { var tw=LG.towerById(G.st,G.tId)||G.st.towers[0];G.cursor={x:tw?tw.x:4,y:tw?tw.y:5,carry:0}; }
+      return G.cursor;
+    }
+    function cursorMove(dx,dy) {
+      if (!onScreen('game') || !G.st || G.st.result || G.paused || activeOverlay()) return;
+      var q=cursorGet();q.x=Math.max(0,Math.min(LG.COLS-1,q.x+dx));q.y=Math.max(0,Math.min(LG.ROWS-1,q.y+dy));cursorSay();board.focus({preventScroll:true});
+    }
+    function cursorConfirm() {
+      if (!onScreen('game') || !G.st || G.st.result || G.paused || activeOverlay()) return;
+      var st=G.st,q=cursorGet(),at=LG.towerAt(st,q.x,q.y),r;
+      if (G.hand>=0 && st.hand[G.hand]) {
+        if(at){toast(t('input.explicitMerge'));cursorSay();return;}
+        r=LG.place(st,G.hand,q.x,q.y);if (r.ok) {G.hand=-1;G.dirty=true;saveRun();}else toast(t('game.noTile'));
+      } else if (q.carry) {
+        if (at && at.id===q.carry) {q.carry=0;setMode('main');}
+        else {r=LG.rearrange(st,q.carry,q.x,q.y);if(r.ok){q.carry=0;G.tId=r.tower.id;setMode('tower');G.dirty=true;placeTip();saveRun();}else toast(t('game.noTile'));}
+      } else if (at) {G.tId=at.id;q.carry=at.id;setMode('tower');refreshTower();}
+      cursorSay();board.focus({preventScroll:true});
+    }
+    function cursorCancel() {if(G.cursor)G.cursor.carry=0;G.hand=-1;setMode('main');cursorSay();board.focus({preventScroll:true});}
+    function padButtons() {
+      var scope=activeOverlay() || doc.querySelector('.screen.on'); if(!scope)return [];
+      return Array.prototype.filter.call(scope.querySelectorAll('button, a[href]'),function(b){return !b.disabled&&!b.hidden&&b.getClientRects().length&&root.getComputedStyle(b).visibility!=='hidden';});
+    }
+    function padFocus(step) {
+      var list=padButtons();if(!list.length)return;var i=list.indexOf(doc.activeElement);
+      var next=i<0 ? (list.indexOf($('btnPlay'))>=0 ? list.indexOf($('btnPlay')) : 0) : (i+step+list.length)%list.length;
+      list[next].focus();padState.controls=true;
+    }
+    function padActivate() {
+      var list=padButtons(),button=list.indexOf(doc.activeElement)>=0?doc.activeElement:null;
+      if(!button){padFocus(0);button=doc.activeElement;}
+      if(list.indexOf(button)>=0)button.click();
+    }
+    function lostPad() {
+      if(padState.owned&&onScreen('game')&&G.st&&!G.st.result&&!G.paused&&!activeOverlay())pause(true);
+      padState.owned=false;G.cursor=null;$('boardCursor').hidden=true;padState.id='';padState.ready=false;
+    }
+    doc.addEventListener('pointerdown',function(){padState.owned=false;});
+    doc.addEventListener('keydown',function(){padState.owned=false;});
+    function pollPad(ts) {
+      // An optional standard-mapped pad: neutral-to-arm prevents connect/held-button actions.
+      if (doc.hidden || (doc.hasFocus && !doc.hasFocus())) {padState.id='';padState.ready=false;return;}
+      var pads;try{pads=navigator.getGamepads&&navigator.getGamepads();}catch(e){lostPad();return;}
+      var p=null;for(var i=0;pads&&i<pads.length;i++)if(pads[i]&&pads[i].connected!==false&&pads[i].mapping==='standard'){p=pads[i];break;}
+      if(!p){lostPad();return;}
+      var id=p.index+':'+p.id, b=[];for(i=0;i<16;i++)b[i]=!!(p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.5));
+      var ax=p.axes&&p.axes[0]||0,ay=p.axes&&p.axes[1]||0,dx=b[14]?-1:b[15]?1:ax<-.55?-1:ax>.55?1:0,dy=b[12]?-1:b[13]?1:ay<-.55?-1:ay>.55?1:0;
+      if(padState.id!==id){if(padState.id)lostPad();padState.id=id;padState.ready=false;padState.previous=b;padState.dir='';}
+      if(!padState.ready){if(!b.some(Boolean)&&!dx&&!dy){padState.ready=true;padState.previous=b;}return;}
+      var game=onScreen('game');if(padState.game!==game){padState.game=game;padState.controls=!game;}
+      var fresh=function(i){return b[i]&&!padState.previous[i];};
+      if(b.some(Boolean)||dx||dy)$('inputHelp').style.display='block';
+      var editing=doc.activeElement&&(/^(INPUT|TEXTAREA|SELECT)$/.test(doc.activeElement.tagName)||doc.activeElement.isContentEditable);
+      if(editing){padState.previous=b;padState.ready=false;return;}
+      if(game&&!G.paused&&!activeOverlay()&&(dx||dy||[0,1,4,5,9].some(fresh)))padState.owned=true;
+      if(fresh(9)&&onScreen('game')&&G.st){if($('pauseOv').classList.contains('on'))pause(false);else if(!activeOverlay())pause(true);}
+      else if(fresh(1)&&onScreen('game')&&G.st){if($('pauseOv').classList.contains('on'))pause(false);else if(!activeOverlay()){padState.controls=false;cursorCancel();}}
+      else if(fresh(4)||fresh(5))padFocus(fresh(4)?-1:1);
+      else if(fresh(0)){if(onScreen('game')&&!activeOverlay()&&!G.paused&&!padState.controls)cursorConfirm();else padActivate();}
+      var dir=dx+','+dy;
+      if((dx||dy)&&(dir!==padState.dir||ts-padState.at>180)){
+        if(onScreen('game')&&!activeOverlay()&&!G.paused&&!padState.controls)cursorMove(dx,dy);
+        else padFocus(dx||dy);
+        padState.at=ts;
+      }
+      padState.dir=(dx||dy)?dir:'';padState.previous=b;
+    }
+    var padRAF=0;
+    function padLoop(ts) {padRAF=0;pollPad(ts);if(padState.id&&!doc.hidden)padRAF=requestAnimationFrame(padLoop);}
+    function wakePad() {
+      if(padRAF||doc.hidden)return;
+      var pads;try{pads=navigator.getGamepads&&navigator.getGamepads();}catch(e){return;}
+      for(var i=0;pads&&i<pads.length;i++)if(pads[i]&&pads[i].mapping==='standard'&&pads[i].connected!==false){padRAF=requestAnimationFrame(padLoop);break;}
+    }
+    function suspendPad() {lostPad();if(padRAF)cancelAnimationFrame(padRAF);padRAF=0;padState.id='';padState.ready=false;padState.previous=[];if(G.cursor)G.cursor.carry=0;}
+    root.addEventListener('gamepadconnected',wakePad);root.addEventListener('focus',wakePad);root.addEventListener('blur',suspendPad);
+    doc.addEventListener('visibilitychange',function(){if(doc.hidden)suspendPad();else wakePad();});wakePad();
+
     function tileAt(cx, cy) {
       var r = board.getBoundingClientRect();
       return { x: Math.floor((cx - r.left) * LG.COLS / r.width), y: Math.floor((cy - r.top) * LG.ROWS / r.height) };
@@ -7071,6 +7309,7 @@ a.gamebox-back[hidden] { display:none!important; }
     function clearDrag() { down = null; G.drag = null; $('dragPreview').hidden = true; board.classList.remove('dragging'); }
     board.addEventListener('pointerdown', function (e) {
       if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !onScreen('game') || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
+      G.cursor=null;$('boardCursor').hidden=true;
       var p = tileAt(e.clientX, e.clientY), tw = LG.towerAt(G.st, p.x, p.y);
       down = { x: e.clientX, y: e.clientY, id: e.pointerId, st: G.st, tower: tw && tw.id, moved: false };
       try { board.setPointerCapture(e.pointerId); } catch (ignored) { clearDrag(); }
@@ -7087,7 +7326,7 @@ a.gamebox-back[hidden] { display:none!important; }
         if (!moving) { clearDrag(); return; }
         var inside = p.x >= 0 && p.x < LG.COLS && p.y >= 0 && p.y < LG.ROWS;
         var same = moving.x === p.x && moving.y === p.y;
-        var valid = inside && !same && LG.isBuildable(st.map, p.x, p.y);
+        var valid = inside && !same && LG.isBuildable(st.map, p.x, p.y, st.rules);
         var other = valid && LG.towerAt(st, p.x, p.y);
         var kind = same ? 'same' : !valid ? 'blocked' : other ? 'swap' : 'move';
         G.drag = {x:p.x,y:p.y,ox:moving.x,oy:moving.y,inside:inside,kind:kind,type:moving.type,level:moving.lvl,grade:moving.g};
@@ -7119,9 +7358,14 @@ a.gamebox-back[hidden] { display:none!important; }
     board.addEventListener('pointercancel', clearDrag);
     board.addEventListener('lostpointercapture', clearDrag);
     root.addEventListener('blur', clearDrag);
-    board.tabIndex = 0;
+    board.tabIndex = 0;board.setAttribute('aria-describedby','boardCursor inputHelp');
     board.addEventListener('keydown', function (e) {
       var dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      if(!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&G.st&&!G.st.result&&!G.paused&&!activeOverlay()) {
+        if(dirs[e.key]) {e.preventDefault();e.stopPropagation();cursorMove(dirs[e.key][0],dirs[e.key][1]);return;}
+        if(e.key==='Enter') {e.preventDefault();e.stopPropagation();if(!e.repeat)cursorConfirm();return;}
+        if(e.key==='Escape'&&G.cursor&&G.cursor.carry) {e.preventDefault();e.stopPropagation();cursorCancel();return;}
+      }
       if (!e.shiftKey || !dirs[e.key] || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
       var tw = LG.towerById(G.st, G.tId) || G.st.towers[0];
       if (!tw) return;

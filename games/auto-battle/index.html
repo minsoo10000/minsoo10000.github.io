@@ -361,6 +361,12 @@ a.gamebox-back[hidden] { display:none!important; }
 
 .gamebox-save-note { margin:0 0 8px; color:#ffd2a8; font:500 13px/1.5 system-ui,sans-serif; }
 .gamebox-save-note[hidden] { display:none!important; }
+
+/* Static, high contrast urgency: remains readable with reduced motion. */
+.nextGoal.dangerCue{color:#fff4d7;background:#542c26;border-color:#ffbe77;font-weight:700}
+
+/* Equal touch hit areas; the middle chapter title can shrink instead of overflowing. */
+.chHead{grid-template-columns:44px minmax(0,1fr) 44px}.chTitle{min-width:0;overflow-wrap:anywhere}.arrow{min-width:44px;min-height:44px;height:auto}.ctrl button{min-height:44px}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -417,7 +423,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <h1 class="logo" data-i18n="title">내가 모닥불</h1>
     <p class="tag" data-i18n="tag">내가 모닥불, 싸움은 불꽃이 알아서</p>
     <button class="play" id="btnPlay"><span id="playMain">시작</span><small id="playSub"></small></button>
-    <p class="nativeKeys" data-i18n="native.start"></p>
+    <p class="nativeKeys" id="nativeStart" data-i18n="native.start"></p>
     <div class="weekCard" id="weekCard" aria-live="polite"></div>
     <div class="icons">
       <button class="rico" id="btnCamp"><span>⛺</span><em data-i18n="ic.camp">야영지</em><i id="campDot" class="dot hidden"></i></button>
@@ -884,6 +890,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function campStr(c) { var s = ''; KEY_IDS.forEach(function (id) { if (c && c[id] > 0) s += id + Math.min(CAMP_MAX, c[id] | 0); }); return s || '-'; }
   function freeKey(seed, stage, heat, hero, camp, week) { return 'F' + (seed >>> 0) + '.s' + stage + 'h' + heat + '.' + hero + '.' + campStr(camp) + (week >= 1 && week <= 6 ? '.w' + week : ''); }
   function journeyKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b1'; }
+  function staggerKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b2'; }
   function dailyKey(n) { return 'D' + n; }
   function parseKey(k) {
     if (typeof k !== 'string') return null;
@@ -895,7 +902,7 @@ a.gamebox-back[hidden] { display:none!important; }
       return { mode: 'daily', seed: hashS(k), stage: (dch - 1) * PER + 6, ch: dch, heat: 0, hero: HERO_IDS[Math.floor(dn / 5) % HERO_IDS.length], camp: {}, scale: 2, date: n,
         plan: { ch: dch, idx: 6, waves: 5, w0: 6, boss: true, eliteW: 3, scale: 2, picks: 3 + 5 } };
     }
-    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b1)?$/.exec(k);
+    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b[12])?$/.exec(k);
     if (!m || +m[1] > 4294967295 || !HEROES[m[4]]) return null;
     var camp = {};
     if (m[5] !== '-') {
@@ -906,7 +913,7 @@ a.gamebox-back[hidden] { display:none!important; }
       }
     }
     var info = stageInfo(+m[2]);
-    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, scale: info.ch, plan: info };
+    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, tactics: m[7] === '.b2' ? 1 : 0, scale: info.ch, plan: info };
   }
   function campDef(id) { for (var i = 0; i < CAMP.length; i++) if (CAMP[i].id === id) return CAMP[i]; return null; }
 
@@ -957,6 +964,7 @@ a.gamebox-back[hidden] { display:none!important; }
       pendPicks: 0, pendRelic: 0, offer: null, rerolls: 1 + (p.camp.r | 0), revives: 1, stk: { ember: 0, grow: 0 }, evo: {}, pendChest: [], ending: false, flareCdMax: 300,
       chill: 0, boss: null, bossDone: false, waveClear: 0, seen: {}, picks: [], log: [], ev: [], noEv: false
     };
+    if (p.tactics) st.tactics = 1;
     if (cr) {
       // on a journey: the same keeper walks on, rests a little by the fire, and keeps everything it learned
       st.carry = carry; st.lv = cr.lv; st.xp = cr.xp; st.skills = cr.skills; st.order = cr.order; st.relics = cr.relics; st.picks = cr.order.slice();
@@ -1138,7 +1146,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var es = st.enemies, chillSlow = hasR(st, 'frostheart') ? 0.15 : 0, px = FIREX, py = FIREY;
     for (var i = 0; i < es.length; i++) {
       var e = es[i]; if (e.hp <= 0) continue;
-      e.ox = e.x; e.oy = e.y; e.age++; if (e.flash > 0) e.flash--;
+      e.ox = e.x; e.oy = e.y; e.age++; if (e.exposed > 0) e.exposed--; if (e.flash > 0) e.flash--;
       var slow = e.slow; e.slow = 0;
       if (e.slowT > 0) e.slowT--; else e.slowFromT = 0;
       slow = Math.max(slow, e.slowFromT || 0);
@@ -1288,6 +1296,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var crit = !noCrit && st.rc() < st.m.crit; st.lastCrit = crit; var d = base * st.m.dmg * (crit ? 2 : 1);
     if (SK[src] && SK[src].kind === 'w') d *= wMul(st, src);
     if (e.frz > 0 && st.syn.icefire) d *= 1.3;
+    if (st.tactics && e.boss && e.t === 'guard' && e.exposed > 0) d *= 1.3;
     if (e.armor) d *= 1 - Math.min(0.5, e.armor * 0.08);
     d = Math.min(BIG, Math.max(1, d));
     d = Math.round(d * 10) / 10;
@@ -1519,7 +1528,8 @@ a.gamebox-back[hidden] { display:none!important; }
   // Display-only snapshot: exact cancellable sources, real nearby enemies and direction.
   // This never starts an action, consumes randomness or changes the combat timeline.
   function flareSituation(st) {
-    var n = 0, nearby = 0, source = null, nearest = Infinity, radius = burstR(st);
+    var n = 0, nearby = 0, source = null, nearest = Infinity, radius = burstR(st), impact = Infinity, attack = null;
+    function cue(kind, ticks) { if (isFinite(ticks) && ticks >= 0 && ticks < impact) { impact = ticks; attack = kind; } }
     function consider(x, y) {
       if (!isFinite(x) || !isFinite(y)) return;
       var distance = dist2(x, y, FIREX, FIREY);
@@ -1528,12 +1538,28 @@ a.gamebox-back[hidden] { display:none!important; }
       }
     }
     st.warns.forEach(function (w) {
-      if (w.k !== 'spawn' && w.fn === 'ice') { n++; consider(w.x, w.y); }
+      if (w.k !== 'spawn' && w.fn === 'ice') { n++; consider(w.x, w.y); if (dist2(w.x, w.y, FIREX, FIREY) <= (w.r + FIRER) * (w.r + FIRER)) cue('ice', w.T - w.t); }
     });
     st.enemies.forEach(function (e) {
       if (e.hp <= 0) return;
       if (dist2(e.x, e.y, FIREX, FIREY) <= (radius + e.r) * (radius + e.r)) nearby++;
       if (e.cs > 0 || e.ct > 0 || e.slamT > 0 || e.lp) { n++; consider(e.x, e.y); }
+      var b = e.boss ? BOSSES[e.t] : FOES[e.t];
+      if (e.cs > 0 && b && b.charge) cue('charge', e.cs + Math.max(0, (Math.sqrt(dist2(e.x, e.y, FIREX, FIREY)) - e.r - FIRER) / b.charge.spd));
+      if (e.ct > 0) { var speed = Math.sqrt(e.cvx * e.cvx + e.cvy * e.cvy); if (speed > 0) cue('charge', Math.max(0, (Math.sqrt(dist2(e.x, e.y, FIREX, FIREY)) - e.r - FIRER) / speed)); }
+      if (e.slamT > 0 && b && b.slam && dist2(e.x, e.y, FIREX, FIREY) <= (b.slam.range + FIRER) * (b.slam.range + FIRER)) cue('slam', e.slamT);
+      if (e.lp && b && b.leap) cue('leap', b.leap.wind + b.leap.fly - e.lp.t);
+    });
+    // Only announce an incoming projectile whose current straight path intersects the fire.
+    // The same burst already clears these projectiles; no combat or RNG is changed.
+    st.foeShots.forEach(function (shot) {
+      var vx = shot.vx, vy = shot.vy, v2 = vx * vx + vy * vy;
+      if (!(v2 > 0)) return;
+      var dx = FIREX - shot.x, dy = FIREY - shot.y, ticks = (dx * vx + dy * vy) / v2;
+      var miss2 = dx * dx + dy * dy - ticks * ticks * v2;
+      if (ticks >= 0 && ticks <= 45 && miss2 < FIRER * FIRER && (shot.life == null || shot.life > ticks)) {
+        cue('shot', Math.max(0, ticks - Math.sqrt(Math.max(0, FIRER * FIRER - miss2) / v2)));
+      }
     });
     var direction = null;
     if (source && nearest > 0) {
@@ -1541,7 +1567,11 @@ a.gamebox-back[hidden] { display:none!important; }
       direction = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
     }
     return { ready: !st.over && st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare, auto: !!st.autoFlare,
-      blocks: n, nearby: nearby, direction: direction, cooldown: Math.max(0, Math.ceil(st.flareCd / TPS)) };
+      blocks: n, nearby: nearby, direction: direction, attack: attack, impact: isFinite(impact) ? Math.max(0, Math.ceil(impact / TPS * 10) / 10) : null,
+      bossPlan: st.boss && st.boss.hp > 0 ? st.boss.t : null,
+      stagger: !!(st.tactics && st.boss && st.boss.hp > 0 && st.boss.t === 'guard'),
+      staggerWindow: !!(st.tactics && st.boss && st.boss.t === 'guard' && st.boss.slamT > 0 && st.boss.slamT <= 15),
+      exposed: st.tactics && st.boss && st.boss.hp > 0 ? Math.max(0, Math.ceil((st.boss.exposed || 0) / TPS * 10) / 10) : 0, cooldown: Math.max(0, Math.ceil(st.flareCd / TPS)) };
   }
   function tickFlare(st) {
     if (st.flareCd > 0) st.flareCd--;
@@ -1577,6 +1607,11 @@ a.gamebox-back[hidden] { display:none!important; }
       if (e.hp <= 0) return;
       if (e.wind > 0 || e.cs > 0 || e.ct > 0 || e.slamT > 0 || e.lp) {
         if (e.cs > 0 || e.ct > 0 || e.slamT > 0 || e.lp) { n++; ev(st, { k: 'guard', x: e.x, y: e.y }); }
+        // b2 journeys only: a deliberate late slam interrupt opens a bounded damage window.
+        // Auto/early interrupts still cancel normally, without the optional timing reward.
+        if (st.tactics && hand && e.boss && e.t === 'guard' && e.slamT > 0 && e.slamT <= 15 && dist2(e.x, e.y, FIREX, FIREY) <= (e.def.slam.range + FIRER) * (e.def.slam.range + FIRER)) {
+          e.exposed = 90; ev(st, { k: 'stagger', x: e.x, y: e.y });
+        }
         e.wind = 0; e.cs = 0; e.ct = 0; e.slamT = 0; e.lp = null; e.air = 0; e.atk = 20;
         e.frz = Math.max(e.frz, e.boss ? 24 : 50);
       }
@@ -1808,7 +1843,7 @@ a.gamebox-back[hidden] { display:none!important; }
     return {
       key: st.key, camp: st.camp, carry: st.carry || null, next: st.won && st.mode === 'free' ? makeCarry(st) : null, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, close: st.lowFr < 0.1, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
       wave: st.waveClear, score: st.score, kills: st.kills, gold: Math.floor(st.gold), lv: st.lv, secs: Math.round(st.t / TPS),
-      picks: st.picks.slice(), syn: Object.keys(st.syn), evo: Object.keys(st.evo), week: st.week, balance: st.balance || 0, relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
+      picks: st.picks.slice(), syn: Object.keys(st.syn), evo: Object.keys(st.evo), week: st.week, balance: st.balance || 0, tactics: st.tactics || 0, relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
     };
   }
 
@@ -1816,7 +1851,7 @@ a.gamebox-back[hidden] { display:none!important; }
     W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, flareSituation: flareSituation, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, journeyFoeHp: journeyFoeHp, journeyFoeDmg: journeyFoeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
     HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG, PERFECT: PERFECT,
-    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
+    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, staggerKey: staggerKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
     newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, lock: lock, rollChest: rollChest, WEEKLY: WEEKLY, weekRule: weekRule, flare: flare, setAuto: setAuto, quit: quit, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },
     replay: replay, shareCode: shareCode, decode: decode, verify: verify, summary: summary, synHint: synHint, needXp: needXp, lv: lv,
@@ -1935,9 +1970,9 @@ a.gamebox-back[hidden] { display:none!important; }
   // ---------------------------------------------------------------- journey
   // what the next play button starts: { stage, hero, carry } — 1-1 with a fresh keeper when no journey is going
   // camp upgrades are packed at the start of a journey: what you buy on the way is ready for the next one
-  function journeyNext(d, week) { return d.journey ? { stage: d.journey.stage, hero: d.journey.hero, carry: d.journey.carry || null, camp: copy(d.journey.camp), week: d.journey.week | 0, balance: d.journey.balance === 1 ? 1 : 0 } : { stage: 1, hero: heroOpen(d, d.hero) ? d.hero : 'k', carry: null, camp: packCamp(d), week: week | 0, balance: 1 }; }
+  function journeyNext(d, week) { return d.journey ? { stage: d.journey.stage, hero: d.journey.hero, carry: d.journey.carry || null, camp: copy(d.journey.camp), week: d.journey.week | 0, balance: d.journey.balance === 1 ? 1 : 0, tactics: d.journey.tactics === 1 ? 1 : 0 } : { stage: 1, hero: heroOpen(d, d.hero) ? d.hero : 'k', carry: null, camp: packCamp(d), week: week | 0, balance: 1, tactics: 1 }; }
   function copy(o) { var c = {}; for (var k in o) c[k] = o[k]; return c; }
-  function startJourney(d, hero, week) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: packCamp(d), week: (week | 0) >= 1 && (week | 0) <= 6 ? week | 0 : 0, balance: 1, b0: d.journeyBest | 0 }; d.journeys++; /* b0: the record this journey set out to beat */ d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
+  function startJourney(d, hero, week) { d.journey = { hero: heroOpen(d, hero) ? hero : 'k', stage: 1, carry: null, at: 1, camp: packCamp(d), week: (week | 0) >= 1 && (week | 0) <= 6 ? week | 0 : 0, balance: 1, tactics: 1, b0: d.journeyBest | 0 }; d.journeys++; /* b0: the record this journey set out to beat */ d.run = d.run && d.run.key.charAt(0) === 'F' ? null : d.run; return d.journey; }
   function endJourney(d) { if (d.journey) { d.lastJourney = d.journey.stage - 1; d.journeyBest = Math.max(d.journeyBest | 0, d.lastJourney); } d.journey = null; if (d.run && d.run.key.charAt(0) === 'F') d.run = null; }
 
   // ---------------------------------------------------------------- camp
@@ -1972,7 +2007,7 @@ a.gamebox-back[hidden] { display:none!important; }
           var m0 = mastery(d); d.mxp += sum.stage; out.mxp = sum.stage; if (mastery(d) > m0) out.masteryUp = mastery(d);
           if (sum.stage === EK.NSTAGES) { d.journeysDone++; out.journeyDone = true; }
         }
-        if (sum.won && sum.stage < EK.MAXSTAGE) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}), week: d.journey ? d.journey.week | 0 : sum.week | 0, balance: d.journey ? (d.journey.balance === 1 ? 1 : 0) : (sum.balance === 1 ? 1 : 0), b0: d.journey && d.journey.b0 != null ? d.journey.b0 | 0 : undefined }; out.journeyNext = sum.stage + 1; }
+        if (sum.won && sum.stage < EK.MAXSTAGE) { d.journey = { hero: sum.hero, stage: sum.stage + 1, carry: sum.next, at: sum.stage + 1, camp: d.journey ? d.journey.camp : copy(sum.camp || {}), week: d.journey ? d.journey.week | 0 : sum.week | 0, balance: d.journey ? (d.journey.balance === 1 ? 1 : 0) : (sum.balance === 1 ? 1 : 0), tactics: sum.tactics === 1 ? 1 : 0, b0: d.journey && d.journey.b0 != null ? d.journey.b0 | 0 : undefined }; out.journeyNext = sum.stage + 1; }
         else { d.journey = null; out.journeyEnd = true; out.journeyReached = sum.stage - (sum.won ? 0 : 1); d.lastJourney = out.journeyReached; }
       }
       if (sum.won) {
@@ -2015,7 +2050,9 @@ a.gamebox-back[hidden] { display:none!important; }
     var v = b.data[KEY];   // also works on a whole-hub backup (app: 'games-box')
     if (v == null) return { ok: false, err: 'empty' };
     if (typeof v !== 'string' || v.length > 2e6) return { ok: false, err: 'value' };
-    var e = {}; e[KEY] = JSON.stringify(migrate(v));
+    var inner; try { inner = JSON.parse(v); } catch (err) { return { ok: false, err: 'value' }; }
+    if (!isObj(inner) || !isObj(inner.camp) || typeof inner.gold !== 'number' || !isFinite(inner.gold) || inner.gold < 0) return { ok: false, err: 'value' };
+    var e = {}; e[KEY] = JSON.stringify(migrate(inner));
     return { ok: true, entries: e, createdAt: b.createdAt || '' };
   }
 
@@ -2121,6 +2158,27 @@ a.gamebox-back[hidden] { display:none!important; }
     "native.touch": ["불꽃과 장작을 엄지로, 전투는 불길이 알아서", "Thumbs on flare and logs. Your fire handles the fight."],
 
     'flare.situationAuto': ['자동 폭발 켜짐 · 직접 쓰려면 자동 해제', 'Auto burst on · turn off Auto for manual timing'],
+    'backup.uncertain': ['화면은 변경하지 않았지만 저장 상태를 확인할 수 없어요. 현재 진행을 파일로 보관한 뒤 저장 공간을 확인해 주세요.', 'The current screen is unchanged, but storage could not be verified. Export your progress, then check storage.'],
+    'backup.unsaved': ['저장하지 못해 불러오지 않았어요. 기존 진행을 유지했어요. 저장 공간을 확인하고 다시 시도해 주세요.', 'Could not save the import. Kept the current progress; check storage and retry.'],
+    'native.pad': ['패드 A: 불꽃 · X: 장작 · Start: 일시정지', 'Pad A: Burst · X: Log · Start: Pause'],
+    'native.padMenu': ['패드 방향키: 선택 · A: 확인 · B: 뒤로', 'Pad D-pad: Select · A: Confirm · B: Back'],
+    'pad.detached': ['패드 연결이 끊겼어요. 터치나 키보드로 계속할 수 있어요.', 'Controller disconnected. Touch and keyboard are still available.'],
+    'pad.lost': ['패드 연결이 끊겨 일시정지했어요. 다시 연결한 뒤 계속을 누르세요.', 'Controller disconnected. Paused; reconnect, then choose Resume.'],
+    'stagger.plan': ['수호자: 내려찍기 마지막 0.5초에 불꽃 → 3초간 받는 피해 +30%. 일찍 끊어도 공격은 막아요.', 'Guardian: Burst in the final 0.5s of its slam → +30% damage taken for 3s. Early interrupts still block.'],
+    'stagger.hold': ['내려찍기 {s}초 후 · 마지막 0.5초에 끊으면 3초간 피해 +30%', 'Slam in {s}s · interrupt in the last 0.5s for +30% damage for 3s'],
+    'stagger.now': ['지금 불꽃! 내려찍기 {s}초 후 · 성공 시 3초간 피해 +30%', 'Burst NOW! Slam in {s}s · success opens +30% damage for 3s'],
+    'stagger.exposed': ['수호자 빈틈 {s}초 · 받는 피해 +30%', 'Guardian exposed: {s}s · damage taken +30%'],
+    'tell.ready': ['{a} · {s}초 후! 불꽃으로 끊기', '{a} in {s}s! Burst to interrupt'],
+    'tell.cooldown': ['{a} · {s}초 후 / 불꽃 재충전 {c}초', '{a} in {s}s / Burst recharging {c}s'],
+    'tell.auto': ['{a} · {s}초 후 / 자동 대응 중', '{a} in {s}s / Auto is responding'],
+    'tell.shot': ['불씨 탄막', 'Incoming shots'],
+    'tell.ice': ['얼음 폭발', 'Ice eruption'], 'tell.leap': ['도약 착지', 'Leap landing'],
+    'tell.slam': ['내려찍기', 'Ground slam'], 'tell.charge': ['돌진 충돌', 'Charge impact'],
+    'tactic.toad': ['두꺼비: 불꽃을 아껴 도약 원이 차오를 때 끊으세요.', 'Toad: save Burst for the filling leap circle.'],
+    'tactic.crow': ['까마귀: 부채꼴 탄이 불에 접근할 때 불꽃으로 지우세요.', 'Crow: Burst clears the fan of shots as it approaches.'],
+    'tactic.guard': ['수호자: 큰 원은 내려찍기. 불꽃으로 끊고 장작은 체력 회복에 쓰세요.', 'Guardian: interrupt its large slam circle; keep Log for healing.'],
+    'tactic.witch': ['마녀: 여러 얼음 원을 불꽃 한 번으로 함께 끊으세요.', 'Witch: one saved Burst interrupts all ice circles together.'],
+    'tactic.drake': ['용: 탄막은 지울 수 있어요. 도약 예고까지 불꽃을 아끼면 함께 끊어요.', 'Drake: save Burst for the leap tell to cancel it and clear shots together.'],
     'flare.situationBlock': ['가까운 위협 {d} · 전체 차단 대상 {n} · 폭발 준비', 'Nearest threat {d} · {n} interrupt targets in all · Burst ready'],
     'flare.situationWait': ['가까운 위협 {d} · 전체 차단 대상 {n} · 폭발 {s}초 후', 'Nearest threat {d} · {n} targets in all · Burst in {s}s'],
     'flare.situationNear': ['폭발 범위 안 적 {n} · 직접 정리할 수 있어요', '{n} foes in burst range · Burst is ready'],
@@ -3217,6 +3275,7 @@ a.gamebox-back[hidden] { display:none!important; }
     // a swell and a red rim before a bite; a red tint while aiming a charge
     var sw = e.wind > 0 ? 1 + 0.28 * (1 - e.wind / 14) : 1, warnRim = e.wind > 0 || e.cs > 0 || e.slamT > 0;
     if (warnRim) { ctx.strokeStyle = 'rgba(255,110,100,' + (0.5 + 0.4 * Math.sin(t * 20)) + ')'; ctx.lineWidth = 2; circ(x, y, r * sw + 4); ctx.stroke(); }
+    if (e.exposed > 0) { ctx.save(); ctx.strokeStyle = '#a9f6dc'; ctx.lineWidth = 3; ctx.setLineDash([4, 4]); circ(x, y, r + 8); ctx.stroke(); ctx.restore(); }
     if (e.elite) { ctx.strokeStyle = 'rgba(255,215,107,' + (0.5 + 0.3 * Math.sin(t * 4)) + ')'; ctx.lineWidth = 2.5; circ(x, y, r + 5); ctx.stroke(); }
     if (e.frz > 0) { ctx.fillStyle = 'rgba(190,235,255,0.5)'; circ(x, y, r + 3); ctx.fill(); }
     var fn = SHAPES[e.t] || SHAPES.slime;
@@ -3398,6 +3457,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function save() { try { if (!LS) return false; LS.setItem(EKS.KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
+  var padOwnsPlay = false, padConnected = false, padIndex = null, padArmed = false, padPrev = [], padDir = 0, padLooping = false;
   var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, coach = null;
   var ui = { stage: EKS.journeyNext(d).stage, hero: EKS.journeyNext(d).hero, heat: 0, ch: 0, hud: {} };
   var calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -3549,7 +3609,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function journeyRun() {
     if (!d.journey) EKS.startJourney(d, ui.hero, (thisWeek() || {}).id);
     var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
-    startRun((j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
+    startRun((j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {};
@@ -3729,9 +3789,18 @@ a.gamebox-back[hidden] { display:none!important; }
     if (st.phase === 'fight' && !st.over) {
       if (situation.auto) goal = t('flare.situationAuto');
       else if (situation.blocks) goal = t(situation.ready ? 'flare.situationBlock' : 'flare.situationWait', { n: num(situation.blocks), d: situation.direction ? t('flare.dir.' + situation.direction) : t('flare.dir.field'), s: num(situation.cooldown) });
+      else if (situation.bossPlan) goal = t('tactic.' + situation.bossPlan);
       else if (situation.ready && situation.nearby) goal = t('flare.situationNear', { n: num(situation.nearby) });
     }
+    if (st.phase === 'fight' && !st.over && situation.attack) goal = t(situation.ready ? 'tell.ready' : situation.auto ? 'tell.auto' : 'tell.cooldown', { a: t('tell.' + situation.attack), s: situation.impact.toFixed(1), c: situation.cooldown });
+    if (st.phase === 'fight' && !st.over && situation.stagger) {
+      if (!situation.attack && situation.exposed) goal = t('stagger.exposed', { s: situation.exposed.toFixed(1) });
+      else if (!situation.attack) goal = t('stagger.plan');
+      else if (situation.attack === 'slam' && situation.ready) goal = t(situation.staggerWindow ? 'stagger.now' : 'stagger.hold', { s: situation.impact.toFixed(1) });
+    }
     setT($('nextGoal'), 'goal', goal);
+    $('nextGoal').classList.toggle('dangerCue', !!(situation.attack && situation.impact <= 0.5));
+    $('btnFlare').setAttribute('aria-label', t('hud.flare') + (situation.attack ? ': ' + goal : ''));
     var gh = $('nextGoal').offsetHeight; if (ui.goalHeight !== gh) { ui.goalHeight = gh; fit(); }
     var bb = st.boss && st.boss.hp > 0;
     if (ui.hud.boss !== bb) { ui.hud.boss = bb; $('bossBar').classList.toggle('hidden', !bb); }
@@ -3816,6 +3885,69 @@ a.gamebox-back[hidden] { display:none!important; }
     if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { if (st.phase === 'offer' && st.offer && st.offer.kind === 'chest') takeChest(); else doFlareBtn(); e.preventDefault && e.preventDefault(); }
     else if (e.key === 'l' || e.key === 'L' || e.key === 'e' || e.key === 'E') { e.preventDefault(); doLogBtn(); }
   });
+  // Standard pads only. Edge-triggered input and neutral arming prevent a held A/Start
+  // from starting, spending a burst or resuming after connection/focus changes.
+  function standardPad() {
+    var pads = []; try { pads = root.navigator && root.navigator.getGamepads ? root.navigator.getGamepads() : []; } catch (e) { }
+    if (padIndex != null && pads[padIndex] && pads[padIndex].connected !== false && pads[padIndex].mapping === 'standard') return pads[padIndex];
+    for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected !== false && pads[i].mapping === 'standard') return pads[i];
+    return null;
+  }
+  function padScope() {
+    var overlays = doc.querySelectorAll ? doc.querySelectorAll('.overlay.on') : [], visible = null;
+    for (var i = 0; i < overlays.length; i++) if (overlays[i].getClientRects().length) visible = overlays[i];
+    return visible || ($('title').classList.contains('on') ? $('title') : null);
+  }
+  function padTargets(scope) {
+    if (!scope || !scope.querySelectorAll) return [];
+    return Array.prototype.filter.call(scope.querySelectorAll('button, a[href], input[type=checkbox], input[type=radio]'), function (b) {
+      return !b.disabled && !b.hidden && !b.closest('[inert]') && b.getClientRects().length;
+    });
+  }
+  function padBack(scope) {
+    if (!scope) return;
+    var close = { pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose' }[scope.id];
+    if (close && $(close)) $(close).click();
+  }
+  function pollPad() {
+    padLooping = false;
+    if (doc.hidden || (doc.hasFocus && !doc.hasFocus())) { if (padOwnsPlay && st && !st.over) pauseGame(); padArmed = false; padPrev = []; padDir = 0; return; }
+    var p = standardPad();
+    if (!p) {
+      if (padConnected) { var owned = padOwnsPlay && st && !st.over; padConnected = false; padIndex = null; padArmed = false; padPrev = []; padDir = 0; if (owned) pauseGame(); padOwnsPlay = false; syncNative(); toast(t(owned ? 'pad.lost' : 'pad.detached')); }
+      return;
+    }
+    if (!padConnected || padIndex !== p.index) { if (padConnected && padOwnsPlay && st && !st.over) pauseGame(); padOwnsPlay = false; padConnected = true; padIndex = p.index; padArmed = false; padPrev = []; padDir = 0; syncNative(); fit(); }
+    var down = Array.prototype.map.call(p.buttons || [], function (b) { return !!(b && (b.pressed || b.value > 0.5)); });
+    var ax = p.axes || [], dir = down[12] || ax[1] < -0.6 ? -1 : down[13] || ax[1] > 0.6 ? 1 : down[14] || ax[0] < -0.6 ? -1 : down[15] || ax[0] > 0.6 ? 1 : 0;
+    if (!dir && padDir && ax.some(function (v) { return Math.abs(v) >= 0.3; })) dir = padDir;
+    var neutral = !down.some(Boolean) && ax.every(function (v) { return Math.abs(v) < 0.3; });
+    if (!padArmed) { if (neutral) padArmed = true; padPrev = down; padDir = dir; }
+    else {
+      var edge = function (n) { return down[n] && !padPrev[n]; }, scope = padScope();
+      if (edge(9)) { if (scope && scope.id === 'pause') { padOwnsPlay = true; $('btnResume').click(); } else if (!scope && st && !st.over) { padOwnsPlay = true; pauseGame(); } }
+      else if (edge(1)) { if (scope && scope.id === 'pause') padOwnsPlay = true; padBack(scope); }
+      else if (scope) {
+        var targets = padTargets(scope), at = targets.indexOf(doc.activeElement);
+        if (dir && !padDir && targets.length) { at = at < 0 ? (dir > 0 ? 0 : targets.length - 1) : (at + dir + targets.length) % targets.length; targets[at].focus(); targets[at].scrollIntoView({ block: 'nearest' }); }
+        if (edge(0)) { var chosen = targets.indexOf(doc.activeElement) >= 0 ? doc.activeElement : scope.id === 'title' ? $('btnPlay') : targets[0]; if (chosen) { chosen.click(); if (st && !paused && $('play').classList.contains('on')) padOwnsPlay = true; } }
+      } else if (st && !paused && !st.over && !offerOpen) { if (edge(0)) { padOwnsPlay = true; doFlareBtn(); } if (edge(2)) { padOwnsPlay = true; doLogBtn(); } }
+      padPrev = down; padDir = dir;
+    }
+    padLooping = true; raf(pollPad);
+  }
+  function wakePad() { if (!padLooping && !doc.hidden) { padLooping = true; raf(pollPad); } }
+  if (root.addEventListener) {
+    root.addEventListener('gamepadconnected', function (ev) { if (ev.gamepad && ev.gamepad.mapping !== 'standard') return; padArmed = false; padPrev = []; padDir = 0; wakePad(); });
+    root.addEventListener('gamepaddisconnected', function (ev) { if (ev.gamepad && ev.gamepad.index !== padIndex) return; var owned = padConnected && padOwnsPlay && st && !st.over; if (owned) pauseGame(); padOwnsPlay = false; padConnected = false; padIndex = null; padArmed = false; padPrev = []; padDir = 0; syncNative(); toast(t(owned ? 'pad.lost' : 'pad.detached')); wakePad(); });
+    root.addEventListener('blur', function () { padArmed = false; padPrev = []; padDir = 0; if (padConnected && padOwnsPlay && st && !st.over) pauseGame(); });
+    root.addEventListener('focus', function () { padArmed = false; padPrev = []; padDir = 0; if (standardPad()) wakePad(); });
+    root.addEventListener('pointerdown', function () { padOwnsPlay = false; }, true);
+    root.addEventListener('touchstart', function () { padOwnsPlay = false; }, { passive: true, capture: true });
+    root.addEventListener('keydown', function () { padOwnsPlay = false; }, true);
+    doc.addEventListener('visibilitychange', function () { padArmed = false; padPrev = []; padDir = 0; if (!doc.hidden && standardPad()) wakePad(); });
+  }
+  if (standardPad()) wakePad();
   function doFlareBtn() {
     if (!st || paused || st.over) return;
     if (st.autoFlare) { toast(t('flare.auto')); return; }
@@ -4087,8 +4219,9 @@ a.gamebox-back[hidden] { display:none!important; }
     $('pauseFull').classList.toggle('hidden', !canFull);
     $('pauseFull').textContent = t(doc.fullscreenElement ? 'native.exitFull' : 'native.full');
     var desktop = root.matchMedia && root.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    $('nativePauseKeys').textContent = t(desktop ? 'native.keys' : 'native.touch');
-    $('nativeControl').textContent = t(desktop ? 'native.keys' : 'native.touch');
+    $('nativePauseKeys').textContent = t(padConnected ? 'native.pad' : desktop ? 'native.keys' : 'native.touch');
+    if ($('nativeStart')) $('nativeStart').textContent = t(padConnected ? 'native.padMenu' : 'native.start');
+    $('nativeControl').textContent = t(padConnected ? 'native.pad' : desktop ? 'native.keys' : 'native.touch');
   }
   $('pauseSound').addEventListener('click', function () { d.sound = !d.sound; save(); EKA.set(d.sound); syncNative(); });
   $('pauseNums').addEventListener('click', function () { d.nums = !d.nums; save(); syncNative(); });
@@ -4124,12 +4257,27 @@ a.gamebox-back[hidden] { display:none!important; }
     var fr = new root.FileReader();
     fr.onload = function () {
       var r = EKS.readBackup(fr.result);
-      if (!r.ok) { $('backupMsg').textContent = t('backup.bad'); return; }
-      try { Object.keys(r.entries).forEach(function (k) { LS.setItem(k, r.entries[k]); }); } catch (e) { }
-      d = load(); ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
+      if (!r.ok) { $('backupMsg').textContent = t('backup.bad'); $('fileIn').value = ''; return; }
+      // Do not adopt an import until every entry survives a durable read-back.
+      // Roll back only attempted keys so an unrelated tab's storage is not cleared.
+      var previous = {}, attempted = [], keys = Object.keys(r.entries), imported = null;
+      try {
+        if (!LS) throw new Error('storage unavailable');
+        keys.forEach(function (k) { previous[k] = LS.getItem(k); });
+        keys.forEach(function (k) { attempted.push(k); LS.setItem(k, r.entries[k]); if (LS.getItem(k) !== r.entries[k]) throw new Error('storage readback'); });
+        imported = EKS.migrate(LS.getItem(EKS.KEY));
+      } catch (e) {
+        var restored = true;
+        attempted.reverse().forEach(function (k) { try { if (LS.getItem(k) !== previous[k]) { if (previous[k] == null) LS.removeItem(k); else LS.setItem(k, previous[k]); } if (LS.getItem(k) !== previous[k]) restored = false; } catch (ignored) { restored = false; } });
+        $('backupMsg').textContent = t(restored ? 'backup.unsaved' : 'backup.uncertain'); $('fileIn').value = ''; return;
+      }
+      d = imported; ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
+      ['optSound', 'optVib', 'optNums', 'optAuto', 'optPraise'].forEach(function (id) { $(id).checked = !!d[{ optSound: 'sound', optVib: 'vib', optNums: 'nums', optAuto: 'autoFlare', optPraise: 'praise' }[id]]; });
+      EKA.set(d.sound); syncNative();
       $('backupMsg').textContent = t('backup.ok', { a: num(d.gold), b: d.cleared ? EKL.stageShort(d.cleared) : '1-1' });
-      refreshTitle();
+      $('fileIn').value = ''; refreshTitle();
     };
+    fr.onerror = function () { $('backupMsg').textContent = t('backup.fail'); $('fileIn').value = ''; };
     fr.readAsText(f);
   });
 

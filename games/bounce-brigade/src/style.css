@@ -239,3 +239,11 @@ a.gamebox-back[hidden] { display:none!important; }
 
 .gamebox-save-note { margin:0 0 8px; color:#ffd2a8; font:500 13px/1.5 system-ui,sans-serif; }
 .gamebox-save-note[hidden] { display:none!important; }
+
+/* Visible only after a standard controller has been exposed by the browser. */
+.pad-help { display:none; margin:0; color:var(--muted); font-size:11px; text-align:center; line-height:1.5; }
+.pad-connected .pad-help { display:block; }
+.tools .pad-help { width:100%; }
+.pad-connected .nativeControl,.pad-connected .nativeKeys { display:none; }
+.pad-focus:focus { outline:3px solid #ffe193; outline-offset:2px; }
+#title .mrow button { min-height:44px; }

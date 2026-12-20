@@ -157,6 +157,13 @@
   var ORDER = ['dew', 'wind', 'salt', 'keep', 'frost', 'rift', 'reef', 'dune', 'mire', 'sky'];
   var ENDLESS = 'path';
 
+  // Tactical reactions are transient battle state, not permanent stat multipliers.
+  var TACTICS = [
+    { id: 'shelter', roles: ['tank', 'healer'], name: '치유의 엄호', en: 'Sheltering Heal', desc: '치유사 스킬을 쓰면 가장 다친 살아 있는 수호자에게 2초 보호막. 수호자가 쓰러지면 발동하지 않아요.', descEn: 'A healer skill shields the most injured living guard for 2 s. A fallen guard cannot receive it.' },
+    { id: 'sight', roles: ['ranger', 'mage'], name: '별빛 조준', en: 'Starlit Aim', desc: '마법사 스킬 뒤 앞줄 적에게 4초 조준. 다음 궁수 기본 공격이 그 적을 겨냥하고 피해 +20%, 한 번만 발동해요.', descEn: 'A mage skill exposes the front foe for 4 s. The next archer basic attack targets it for +20% damage, once.' },
+    { id: 'tempo', roles: ['warrior', 'bard'], name: '진군의 박자', en: 'Marching Beat', desc: '악사 스킬을 쓰면 살아 있는 전사의 다음 기본 공격이 0.35초 빨라져요. 공격을 추가로 만들지는 않아요.', descEn: 'A bard skill advances living fighters’ next basic attack by 0.35 s. It does not create an extra attack.' }
+  ];
+
   // party synergies, checked from the 4 or 5 companions in the party
   var SYN = [
     { id: 'forest', name: '숲의 걸음', en: 'Forest Stride', kind: 'origin', k: 'forest', lv: [2, 3], desc: ['공격 속도 +10%', '공격 속도 +20%'], descEn: ['+10% attack speed', '+20% attack speed'], v: [{ haste: 0.1 }, { haste: 0.2 }] },
@@ -532,7 +539,7 @@
   ACH.push({ id: 'f500', name: '심해 너머', en: 'Beyond the Abyss', desc: '500단계 지나기', descEn: 'Clear stage 500', stat: 'best', need: 500, e: 24 },
     { id: 'f800', name: '천상으로', en: 'Toward Heaven', desc: '800단계 지나기', descEn: 'Clear stage 800', stat: 'best', need: 800, e: 32 },
     { id: 'f1000', name: '첫 불꽃의 계승자', en: 'Heir to the First Flame', desc: '1000단계 최종 수호자 격파', descEn: 'Defeat the final guardian at stage 1000', stat: 'best', need: 1000, e: 50 });
-  var api = { EXPEDITIONS: EXPEDITIONS, TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
+  var api = { TACTICS: TACTICS, EXPEDITIONS: EXPEDITIONS, TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
     SYN: SYN, CAMP: CAMP, DAILY_RULES: DAILY_RULES, RARITY: RARITY, SLOTS: SLOTS, MATERIALS: MATERIALS, CHARMS: CHARMS, CHARM_IDS: CHARM_IDS, CHARM_PREF: CHARM_PREF, ACH: ACH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAD = api;

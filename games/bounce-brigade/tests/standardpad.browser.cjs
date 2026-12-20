@@ -1,0 +1,61 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),html=fs.readFileSync(path.join(__dirname,'../index.html'));
+const server=http.createServer((q,r)=>{if(q.url.split('?')[0]==='/'){r.setHeader('Content-Type','text/html; charset=utf-8');return r.end(html);}r.writeHead(404).end();});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let checks=0;try{for(const engine of ['chromium','webkit']){
+ const b=await pw[engine].launch({headless:true});try{for(const width of [390,1280]) {
+ const c=await b.newContext({viewport:{width,height:width===390?844:800},locale:'en-US',reducedMotion:'reduce'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.addInitScript(()=>{
+   const queue=[];let frame=0;window.requestAnimationFrame=f=>{queue.push(f);return queue.length;};
+   const gp={id:'Synthetic standard controller',index:0,connected:true,mapping:'standard',axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+   Object.defineProperty(navigator,'getGamepads',{get(){if(window.padDenied)throw new DOMException('blocked','SecurityError');return ()=>gp.connected?[gp]:[];}});
+   window.loseEvent=()=>{gp.connected=false;const ev=new Event('gamepaddisconnected');Object.defineProperty(ev,'gamepad',{value:gp});dispatchEvent(ev);};
+   window.padTest=(keys=[],x=0,count=1,connected=true)=>{
+     gp.connected=connected;gp.axes[0]=x;gp.buttons.forEach((button,i)=>{button.pressed=keys.includes(i);button.value=button.pressed?1:0;});
+     for(let n=0;n<count;n++)queue.splice(0).forEach(f=>f((++frame)*17));
+   };
+ });
+ await p.goto('http://127.0.0.1:'+server.address().port);
+ const doPad=(buttons=[],x=0,count=1,connected=true)=>p.evaluate(o=>padTest(...o),[buttons,x,count,connected]);
+ const screen=id=>p.locator('#'+id+'.on').count();
+ const shots=()=>p.evaluate(()=>BBUI.state()?.shots??0);
+ await doPad([0],0,4);await doPad();assert.equal(await screen('title'),1,'held on connect does not launch');
+ assert(await p.locator('#title .pad-help').isVisible());assert.match(await p.locator('#title .pad-help').textContent(),/Release A/);
+ await p.evaluate(()=>{Object.defineProperty(document,'hasFocus',{value:()=>false,configurable:true});window.dispatchEvent(new Event('blur'));});
+ await p.locator('#btnPlay').focus();await doPad([0]);await doPad();assert.equal(await screen('title'),1,'visible unfocused page ignores the controller');
+ await p.evaluate(()=>{delete document.hasFocus;window.dispatchEvent(new Event('focus'));});
+ await doPad([0],0,5);await doPad();assert.equal(await screen('title'),1,'held A on focus does not confirm on release');
+ await doPad([13]);assert(await p.locator('#title .pad-focus').count());await doPad();
+ await p.locator('#btnPlay').focus();await doPad([0],0,5);assert.equal(await screen('title'),1);await doPad();assert.equal(await screen('play'),1);
+ await doPad();await doPad([],0.6,4);const aimWillChange=await p.evaluate(()=>BBUI.state().turn);await doPad([0],0,7);assert.equal(await shots(),0);
+ await doPad();assert.equal(await shots(),1);assert.equal(await p.evaluate(()=>BBUI.state().log[0]),await p.evaluate(()=>BB.aimCode(92)));
+ assert.equal(await p.evaluate(()=>BBUI.state().phase),'fly');
+ const frame0=await p.evaluate(()=>BBUI.state().volley.balls[0].steps);
+ await doPad([],0,1,false);assert.equal(await screen('pause'),1,'lost active pad pauses its volley');
+ await doPad([],0,8,false);assert.equal(await p.evaluate(()=>BBUI.state().volley.balls[0].steps),frame0,'paused flight does not progress');
+ await doPad([9],0,20);assert.equal(await screen('pause'),1);await doPad([9],0,20);assert.equal(await screen('pause'),1);
+ await doPad();await doPad([1]);assert.equal(await screen('pause'),0);
+ await doPad([1],0,4);assert.equal(await screen('pause'),0);await doPad();
+ await doPad([9],0,1);assert.equal(await screen('pause'),1);await doPad();
+ assert(await p.locator('#pause .pad-help').isVisible());await p.locator('#btnResume').focus();
+ await doPad([0],0,3);await doPad([],0,1,false);assert.equal(await screen('pause'),1);
+ await doPad([0],0,7);await doPad();assert.equal(await screen('pause'),1,'reconnect held + release is not a confirmation');
+ await doPad([0],0,2);await doPad();assert.equal(await screen('pause'),0);
+ assert.equal(await shots(),1);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+ await p.evaluate(()=>{const s=BBUI.state();s.phase='pick';s.offer=['fire','ice','heavy'];s.offerKind='';BBUI.showPick();});
+ await doPad();assert.equal(await screen('pick'),1);assert(await p.locator('#pick .pad-help').isVisible());
+ await p.locator('#pickCards .pcard').first().focus();await doPad([15]);await doPad();await doPad([0],0,5);
+ assert.equal(await screen('pick'),1);await doPad();assert.equal(await screen('pick'),0);
+ assert.equal(await p.evaluate(()=>BBUI.state().ups.at(-1)),'ice');
+ await doPad();await p.keyboard.press('ArrowRight');await p.keyboard.press('Enter');
+ assert.equal(await p.evaluate(()=>BBUI.state().phase),'fly','actual keyboard launches after controller use');
+ await p.evaluate(()=>loseEvent());await doPad([],0,1,false);assert.equal(await screen('pause'),0,'passive controller loss does not pause a keyboard launch');
+ await p.evaluate(()=>{const s=BBUI.state();BBUI.data().run=null;BBUI.start(s.key,false);});await doPad();await doPad([0]);await doPad();
+ assert.equal(await p.evaluate(()=>BBUI.state().phase),'fly');
+ await p.evaluate(()=>loseEvent());assert.equal(await screen('pause'),1,'real disconnect-event path pauses pad-owned game');
+ await p.evaluate(()=>{window.padDenied=true;BBUI.show('title');document.getElementById('missionCard').open=true;});await doPad();
+ const target=await p.locator('#title .mrow button').first().boundingBox();assert(target && target.width>=44 && target.height>=44);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+ assert.deepEqual(errors,[]);await c.close();checks++;console.log('PASS standardpad user entry',engine,width,aimWillChange);
+ }}finally{await b.close();}
+}}finally{server.close();}assert.equal(checks,4);})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

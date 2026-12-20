@@ -229,6 +229,7 @@
   function campStr(c) { var s = ''; KEY_IDS.forEach(function (id) { if (c && c[id] > 0) s += id + Math.min(CAMP_MAX, c[id] | 0); }); return s || '-'; }
   function freeKey(seed, stage, heat, hero, camp, week) { return 'F' + (seed >>> 0) + '.s' + stage + 'h' + heat + '.' + hero + '.' + campStr(camp) + (week >= 1 && week <= 6 ? '.w' + week : ''); }
   function journeyKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b1'; }
+  function staggerKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b2'; }
   function dailyKey(n) { return 'D' + n; }
   function parseKey(k) {
     if (typeof k !== 'string') return null;
@@ -240,7 +241,7 @@
       return { mode: 'daily', seed: hashS(k), stage: (dch - 1) * PER + 6, ch: dch, heat: 0, hero: HERO_IDS[Math.floor(dn / 5) % HERO_IDS.length], camp: {}, scale: 2, date: n,
         plan: { ch: dch, idx: 6, waves: 5, w0: 6, boss: true, eliteW: 3, scale: 2, picks: 3 + 5 } };
     }
-    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b1)?$/.exec(k);
+    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b[12])?$/.exec(k);
     if (!m || +m[1] > 4294967295 || !HEROES[m[4]]) return null;
     var camp = {};
     if (m[5] !== '-') {
@@ -251,7 +252,7 @@
       }
     }
     var info = stageInfo(+m[2]);
-    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, scale: info.ch, plan: info };
+    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, tactics: m[7] === '.b2' ? 1 : 0, scale: info.ch, plan: info };
   }
   function campDef(id) { for (var i = 0; i < CAMP.length; i++) if (CAMP[i].id === id) return CAMP[i]; return null; }
 
@@ -302,6 +303,7 @@
       pendPicks: 0, pendRelic: 0, offer: null, rerolls: 1 + (p.camp.r | 0), revives: 1, stk: { ember: 0, grow: 0 }, evo: {}, pendChest: [], ending: false, flareCdMax: 300,
       chill: 0, boss: null, bossDone: false, waveClear: 0, seen: {}, picks: [], log: [], ev: [], noEv: false
     };
+    if (p.tactics) st.tactics = 1;
     if (cr) {
       // on a journey: the same keeper walks on, rests a little by the fire, and keeps everything it learned
       st.carry = carry; st.lv = cr.lv; st.xp = cr.xp; st.skills = cr.skills; st.order = cr.order; st.relics = cr.relics; st.picks = cr.order.slice();
@@ -483,7 +485,7 @@
     var es = st.enemies, chillSlow = hasR(st, 'frostheart') ? 0.15 : 0, px = FIREX, py = FIREY;
     for (var i = 0; i < es.length; i++) {
       var e = es[i]; if (e.hp <= 0) continue;
-      e.ox = e.x; e.oy = e.y; e.age++; if (e.flash > 0) e.flash--;
+      e.ox = e.x; e.oy = e.y; e.age++; if (e.exposed > 0) e.exposed--; if (e.flash > 0) e.flash--;
       var slow = e.slow; e.slow = 0;
       if (e.slowT > 0) e.slowT--; else e.slowFromT = 0;
       slow = Math.max(slow, e.slowFromT || 0);
@@ -633,6 +635,7 @@
     var crit = !noCrit && st.rc() < st.m.crit; st.lastCrit = crit; var d = base * st.m.dmg * (crit ? 2 : 1);
     if (SK[src] && SK[src].kind === 'w') d *= wMul(st, src);
     if (e.frz > 0 && st.syn.icefire) d *= 1.3;
+    if (st.tactics && e.boss && e.t === 'guard' && e.exposed > 0) d *= 1.3;
     if (e.armor) d *= 1 - Math.min(0.5, e.armor * 0.08);
     d = Math.min(BIG, Math.max(1, d));
     d = Math.round(d * 10) / 10;
@@ -864,7 +867,8 @@
   // Display-only snapshot: exact cancellable sources, real nearby enemies and direction.
   // This never starts an action, consumes randomness or changes the combat timeline.
   function flareSituation(st) {
-    var n = 0, nearby = 0, source = null, nearest = Infinity, radius = burstR(st);
+    var n = 0, nearby = 0, source = null, nearest = Infinity, radius = burstR(st), impact = Infinity, attack = null;
+    function cue(kind, ticks) { if (isFinite(ticks) && ticks >= 0 && ticks < impact) { impact = ticks; attack = kind; } }
     function consider(x, y) {
       if (!isFinite(x) || !isFinite(y)) return;
       var distance = dist2(x, y, FIREX, FIREY);
@@ -873,12 +877,28 @@
       }
     }
     st.warns.forEach(function (w) {
-      if (w.k !== 'spawn' && w.fn === 'ice') { n++; consider(w.x, w.y); }
+      if (w.k !== 'spawn' && w.fn === 'ice') { n++; consider(w.x, w.y); if (dist2(w.x, w.y, FIREX, FIREY) <= (w.r + FIRER) * (w.r + FIRER)) cue('ice', w.T - w.t); }
     });
     st.enemies.forEach(function (e) {
       if (e.hp <= 0) return;
       if (dist2(e.x, e.y, FIREX, FIREY) <= (radius + e.r) * (radius + e.r)) nearby++;
       if (e.cs > 0 || e.ct > 0 || e.slamT > 0 || e.lp) { n++; consider(e.x, e.y); }
+      var b = e.boss ? BOSSES[e.t] : FOES[e.t];
+      if (e.cs > 0 && b && b.charge) cue('charge', e.cs + Math.max(0, (Math.sqrt(dist2(e.x, e.y, FIREX, FIREY)) - e.r - FIRER) / b.charge.spd));
+      if (e.ct > 0) { var speed = Math.sqrt(e.cvx * e.cvx + e.cvy * e.cvy); if (speed > 0) cue('charge', Math.max(0, (Math.sqrt(dist2(e.x, e.y, FIREX, FIREY)) - e.r - FIRER) / speed)); }
+      if (e.slamT > 0 && b && b.slam && dist2(e.x, e.y, FIREX, FIREY) <= (b.slam.range + FIRER) * (b.slam.range + FIRER)) cue('slam', e.slamT);
+      if (e.lp && b && b.leap) cue('leap', b.leap.wind + b.leap.fly - e.lp.t);
+    });
+    // Only announce an incoming projectile whose current straight path intersects the fire.
+    // The same burst already clears these projectiles; no combat or RNG is changed.
+    st.foeShots.forEach(function (shot) {
+      var vx = shot.vx, vy = shot.vy, v2 = vx * vx + vy * vy;
+      if (!(v2 > 0)) return;
+      var dx = FIREX - shot.x, dy = FIREY - shot.y, ticks = (dx * vx + dy * vy) / v2;
+      var miss2 = dx * dx + dy * dy - ticks * ticks * v2;
+      if (ticks >= 0 && ticks <= 45 && miss2 < FIRER * FIRER && (shot.life == null || shot.life > ticks)) {
+        cue('shot', Math.max(0, ticks - Math.sqrt(Math.max(0, FIRER * FIRER - miss2) / v2)));
+      }
     });
     var direction = null;
     if (source && nearest > 0) {
@@ -886,7 +906,11 @@
       direction = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
     }
     return { ready: !st.over && st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare, auto: !!st.autoFlare,
-      blocks: n, nearby: nearby, direction: direction, cooldown: Math.max(0, Math.ceil(st.flareCd / TPS)) };
+      blocks: n, nearby: nearby, direction: direction, attack: attack, impact: isFinite(impact) ? Math.max(0, Math.ceil(impact / TPS * 10) / 10) : null,
+      bossPlan: st.boss && st.boss.hp > 0 ? st.boss.t : null,
+      stagger: !!(st.tactics && st.boss && st.boss.hp > 0 && st.boss.t === 'guard'),
+      staggerWindow: !!(st.tactics && st.boss && st.boss.t === 'guard' && st.boss.slamT > 0 && st.boss.slamT <= 15),
+      exposed: st.tactics && st.boss && st.boss.hp > 0 ? Math.max(0, Math.ceil((st.boss.exposed || 0) / TPS * 10) / 10) : 0, cooldown: Math.max(0, Math.ceil(st.flareCd / TPS)) };
   }
   function tickFlare(st) {
     if (st.flareCd > 0) st.flareCd--;
@@ -922,6 +946,11 @@
       if (e.hp <= 0) return;
       if (e.wind > 0 || e.cs > 0 || e.ct > 0 || e.slamT > 0 || e.lp) {
         if (e.cs > 0 || e.ct > 0 || e.slamT > 0 || e.lp) { n++; ev(st, { k: 'guard', x: e.x, y: e.y }); }
+        // b2 journeys only: a deliberate late slam interrupt opens a bounded damage window.
+        // Auto/early interrupts still cancel normally, without the optional timing reward.
+        if (st.tactics && hand && e.boss && e.t === 'guard' && e.slamT > 0 && e.slamT <= 15 && dist2(e.x, e.y, FIREX, FIREY) <= (e.def.slam.range + FIRER) * (e.def.slam.range + FIRER)) {
+          e.exposed = 90; ev(st, { k: 'stagger', x: e.x, y: e.y });
+        }
         e.wind = 0; e.cs = 0; e.ct = 0; e.slamT = 0; e.lp = null; e.air = 0; e.atk = 20;
         e.frz = Math.max(e.frz, e.boss ? 24 : 50);
       }
@@ -1153,7 +1182,7 @@
     return {
       key: st.key, camp: st.camp, carry: st.carry || null, next: st.won && st.mode === 'free' ? makeCarry(st) : null, mode: st.mode, stage: st.stageNo, ch: st.stageN, idx: st.idx, waves: st.waves, stars: st.stars, fell: st.fell, low: st.hurt < st.maxHp / 2, close: st.lowFr < 0.1, heat: st.heat, hero: st.heroId, won: st.won, quit: !!st.quit,
       wave: st.waveClear, score: st.score, kills: st.kills, gold: Math.floor(st.gold), lv: st.lv, secs: Math.round(st.t / TPS),
-      picks: st.picks.slice(), syn: Object.keys(st.syn), evo: Object.keys(st.evo), week: st.week, balance: st.balance || 0, relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
+      picks: st.picks.slice(), syn: Object.keys(st.syn), evo: Object.keys(st.evo), week: st.week, balance: st.balance || 0, tactics: st.tactics || 0, relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
     };
   }
 
@@ -1161,7 +1190,7 @@
     W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, flareSituation: flareSituation, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, journeyFoeHp: journeyFoeHp, journeyFoeDmg: journeyFoeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
     HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG, PERFECT: PERFECT,
-    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
+    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, staggerKey: staggerKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
     newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, lock: lock, rollChest: rollChest, WEEKLY: WEEKLY, weekRule: weekRule, flare: flare, setAuto: setAuto, quit: quit, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },
     replay: replay, shareCode: shareCode, decode: decode, verify: verify, summary: summary, synHint: synHint, needXp: needXp, lv: lv,

@@ -250,6 +250,14 @@ a.gamebox-back[hidden] { display:none!important; }
 
 .gamebox-save-note { margin:0 0 8px; color:#ffd2a8; font:500 13px/1.5 system-ui,sans-serif; }
 .gamebox-save-note[hidden] { display:none!important; }
+
+/* Visible only after a standard controller has been exposed by the browser. */
+.pad-help { display:none; margin:0; color:var(--muted); font-size:11px; text-align:center; line-height:1.5; }
+.pad-connected .pad-help { display:block; }
+.tools .pad-help { width:100%; }
+.pad-connected .nativeControl,.pad-connected .nativeKeys { display:none; }
+.pad-focus:focus { outline:3px solid #ffe193; outline-offset:2px; }
+#title .mrow button { min-height:44px; }
 </style>
 </head>
 <body class="theme-base motion">
@@ -265,6 +273,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <canvas id="titleArt" width="720" height="360" aria-hidden="true"></canvas>
     <h1 class="logo" data-t="통통 원정대">통통 원정대</h1>
     <button class="big play" id="btnPlay"><span id="playLabel" data-t="놀기">놀기</span><small id="playSub"></small></button>
+    <p class="pad-help" data-t="십자키로 이동 · A 놓아서 선택"></p>
     <p class="nativeKeys" data-t="Enter로 출발 · Esc로 원정 메뉴"></p>
     <div id="resumeBox" class="small hidden"></div>
     <p id="bestLine" class="trophy"></p>
@@ -289,6 +298,7 @@ a.gamebox-back[hidden] { display:none!important; }
     </div>
     <div id="arenaWrap"><canvas id="arena" aria-label="원정 판" data-ta="원정 판"></canvas><button id="gift" class="gift hidden" aria-label="깜짝 선물" data-ta="깜짝 선물">🎁</button></div>
     <div class="tools">
+      <p class="pad-help" data-t="스틱·십자키로 조준 · A 놓아서 발사 · B/Start 쉬기"></p>
       <span class="nativeControl" id="nativeControl"></span>
       <span class="small" id="hBalls"></span>
       <span class="small" id="hHint"></span>
@@ -299,6 +309,7 @@ a.gamebox-back[hidden] { display:none!important; }
   <section id="pick" class="overlay">
     <h2 id="pickTitle"></h2>
     <p class="small" id="pickSub"></p>
+    <p class="pad-help" data-t="십자키로 이동 · A 놓아서 선택"></p>
     <div id="pickCards"></div>
     <button class="ghost" id="btnReroll" data-t="다시 뽑기">다시 뽑기</button>
   </section>
@@ -313,6 +324,7 @@ a.gamebox-back[hidden] { display:none!important; }
       <button class="ghost" id="pauseMotion" aria-pressed="false"></button>
       <button class="ghost hidden" id="pauseFull" data-t="전체 화면">전체 화면</button>
     </div>
+    <p class="pad-help" data-t="십자키로 이동 · A 놓아서 선택"></p>
     <p class="nativeKeys" id="nativePauseKeys"></p>
     <p class="small" id="pauseNote"></p>
     <button class="big" id="btnResume" data-t="이어 하기">이어 하기</button>
@@ -330,6 +342,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <div id="resMissions"></div>
     <div id="resRank"></div>
     <div id="resNew" class="small"></div>
+    <p class="pad-help" data-t="십자키로 이동 · A 놓아서 선택"></p>
     <button class="big" id="btnAgain"></button>
     <div class="row"><button class="ghost hidden" id="btnRetry" data-t="다시 하기">다시 하기</button><button class="ghost" id="btnShare" data-t="친구에게 도전장">친구에게 도전장</button><button class="ghost" id="btnMenu" data-t="처음 화면">처음 화면</button></div>
     <p id="shareMsg" class="small"></p>
@@ -790,10 +803,10 @@ a.gamebox-back[hidden] { display:none!important; }
     m = /^([YZ])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2]) || mondayOf(+m[2]) !== +m[2]) return null; return { mode: 'weekly', dense: 1, big: 2, det: 1, tall: m[1] === 'Z' ? 1 : 0, rule: weekRule(+m[2]), seed: hashSeed('week' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
     // P<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>.<branches>.<relics>: the big-field journey
-    m = /^([PQRTIA])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    m = /^([PQRTIAB])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
     if (m) {
       // I1 is the varied opening only. Existing T journey/replay keys keep the old first board.
-      var pbalanced = m[1] === 'A', popening = m[1] === 'I' || (pbalanced && m[2] === '1');
+      var ptactical = m[1] === 'B', pbalanced = m[1] === 'A' || ptactical, popening = m[1] === 'I' || (pbalanced && m[2] === '1');
       if (m[1] === 'I' && m[2] !== '1' || pbalanced && (+m[2] < 1 || +m[2] > 10)) return null;
       var pbig = m[1] === 'P' ? 1 : 2, pdet = m[1] === 'R' || m[1] === 'T' || popening || pbalanced ? 1 : 0, ptall = m[1] === 'T' || popening || pbalanced ? 1 : 0; m.splice(1, 1);
       var pi = stageInfo(+m[1]), pmask = parseInt(m[2], 36); if (!pi || String(+m[1]) !== m[1]) return null;
@@ -817,7 +830,7 @@ a.gamebox-back[hidden] { display:none!important; }
           if (bt) pb[BALL_IDS[gi]] = arr;
         }
       }
-      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, tall: ptall, opening: popening ? 1 : 0, balanced: pbalanced ? 1 : 0, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
+      return { mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, tall: ptall, opening: popening ? 1 : 0, balanced: pbalanced ? 1 : 0, tactical: ptactical ? 1 : 0, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
         carry: { hearts: parseInt(m[7], 36), balls: parseInt(m[8], 36), counts: pc, br: pb, rel: pr } };
     }
     // H: the big-field free expedition, the same fields as G
@@ -964,6 +977,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // The new opening route smooths only the first two-wall transition and first boss.
   // Old I/T keys and every stage after 10 keep their exact recorded rules.
   function balancedJourneyKey(n, pool, lv, carry) { return +n <= 10 ? 'A' + journeyKeyP(n, pool, lv, carry).slice(1) : journeyKey(n, pool, lv, carry); }
+  function tacticalJourneyKey(n, pool, lv, carry) { return +n <= 10 ? 'B' + journeyKeyP(n, pool, lv, carry).slice(1) : journeyKey(n, pool, lv, carry); }
   function journeyKeyT(n, pool, lv, carry) { return 'T' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyR(n, pool, lv, carry) { return 'R' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyQ(n, pool, lv, carry) { return 'Q' + journeyKeyP(n, pool, lv, carry).slice(1); }
@@ -982,7 +996,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (!st || !st.chain || !st.over || st.cause !== 'clear') return '';
     var boss = stageInfo(st.stageNo).boss, h = Math.min(st.maxHearts, st.hearts + (boss ? TUNE.cHealBoss : TUNE.cHeal));
     // every journey, whatever key it started on, goes on to a big-field key
-    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel });
+    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.tactical ? tacticalJourneyKey : st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel });
     if (st.stageNo >= STAGE_COUNT) return '';
     return chainKey(st.stageNo + 1, st.pool, st.shop, { hearts: h, balls: st.balls, ups: st.ups });
   }
@@ -1054,6 +1068,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     if (p.opening) st.opening = 1;
     if (p.balanced) st.balanced = 1;
+    if (p.tactical) st.tactical = 1;
     startStage(st);
     return st;
   }
@@ -1084,6 +1099,21 @@ a.gamebox-back[hidden] { display:none!important; }
       var e = upper[Math.floor((i + 0.5) * upper.length / count)];
       e.t = types[i % types.length]; e.hp = e.max = e.t === 'golem' ? 2 : 1;
       e.shield = e.t === 'beetle' ? 1 : 0; st.seen[e.t] = 1;
+    }
+  }
+  // New B route only: repeat the opening vocabulary on later meadow walls.
+  // Existing keys retain byte-identical boards and RNG streams.
+  function tacticalWall(st) {
+    if (st.stageNo === 1) return;
+    var upper = st.ents.filter(function (e) { return !e.dead && e.row < 2 && e.w === 1 && FOES[e.t].kind === 'm' && !e.star && !e.sprout && !e.bombc; })
+      .sort(function (a,b) { return a.row - b.row || a.col - b.col; });
+    var types = ['bomb', 'beetle', 'golem'];
+    for (var i = 0; i < Math.min(9, upper.length); i++) {
+      var e = upper[Math.floor((i + 0.5) * upper.length / Math.min(9, upper.length))];
+      // Move a fixed durability budget into shields, not a hidden HP spike.
+      var budget = Math.max(2, e.hp + e.shield); e.t = types[i % 3];
+      e.shield = e.t === 'beetle' ? Math.floor(budget / 2) : 0;
+      e.hp = e.max = budget - e.shield; st.seen[e.t] = 1;
     }
   }
   function openingHpScale(st) {
@@ -1188,6 +1218,7 @@ a.gamebox-back[hidden] { display:none!important; }
       for (var pr = 0; pr < pre; pr++) { if (pr) shiftDown(st, true); spawnRow(st, 0); st.turn++; }
       markCells(st);
       if (st.tall && st.chain && st.stageNo === 1 && st.stage === 1) { softFirst(st); if (st.opening) variedFirst(st); }
+      if (st.tactical && !boss) tacticalWall(st);
       st.waveBricks = st.ents.filter(function (e) { return FOES[e.t].kind === 'm'; }).length;
       st.phase = 'aim'; rebuild(st); return;
     }
@@ -1204,6 +1235,16 @@ a.gamebox-back[hidden] { display:none!important; }
     var bw = st.big ? tb(st, 'BossW') : 3, bh = st.big ? tb(st, 'BossH') : 2, bc = Math.floor((COLS - bw) / 2);
     st.ents = st.ents.filter(function (e) { return !(e.row < bh && e.col + e.w > bc && e.col < bc + bw); });
     var b = addEnt(st, 'boss', bc, 0, hp, bw, bh); b.name = w.boss; st.bossDue = 0; st.boss = b.id;
+    if (st.tactical && st.stageNo === 10) {
+      // Three large, separately aimable fuses: bank into either wing or under the boss.
+      var spots = [[bc - 3, 1], [bc + bw + 1, 1], [Math.floor(COLS / 2) - 1, bh + 2]];
+      for (var si = 0; si < spots.length; si++) {
+        var sc = spots[si][0], sr = spots[si][1];
+        st.ents = st.ents.filter(function (e) { return e === b || !(e.row < sr + 2 && e.row + e.h > sr && e.col < sc + 2 && e.col + e.w > sc); });
+        var fuse = addEnt(st, 'bomb', sc, sr, Math.max(2, Math.round(hp * 0.015)), 2, 2);
+        fuse.relay = 1;
+      }
+    }
     return b;
   }
 
@@ -1354,6 +1395,10 @@ a.gamebox-back[hidden] { display:none!important; }
         // the boss falls and its little helpers run away
         for (var i = 0; i < st.ents.length; i++) { var o = st.ents[i]; if (!o.dead && FOES[o.t].kind === 'm') { o.dead = true; st.score += 5; st.events.push({ k: 'flee', id: o.id }); } }
       } else st.events.push({ k: 'kill', id: e.id });
+      if (e.relay && st.tactical) {
+        var leader = st.ents.filter(function (o) { return o.id === st.boss && !o.dead; })[0];
+        if (leader) { st.events.push({ k: 'relay', id: e.id }); damage(st, leader, Math.max(1, Math.round(leader.max * 0.08)), 'relay'); }
+      }
       if (f.boom) {
         st.events.push({ k: 'boom', id: e.id });
         for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
@@ -1698,7 +1743,7 @@ a.gamebox-back[hidden] { display:none!important; }
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DENUVYLZ]\d{8}|[PQRTIA]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DENUVYLZ]\d{8}|[PQRTIAB]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -1728,7 +1773,7 @@ a.gamebox-back[hidden] { display:none!important; }
   var api = {
     RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
     BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
-    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
+    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,
@@ -2509,6 +2554,11 @@ a.gamebox-back[hidden] { display:none!important; }
   'use strict';
   var KEY = 'gamebox:lang';
   var EN = {
+    '스틱·십자키로 조준 · A 놓아서 발사 · B/Start 쉬기': 'Stick/D-pad to aim · Release A to fire · B/Start to pause',
+    '십자키로 이동 · A 놓아서 선택': 'D-pad to move · Release A to select',
+    '도화선 3개를 깨면 하나마다 두목 체력 8% 피해': 'Break the 3 fuses: each deals 8% boss HP',
+    '폭탄은 연쇄 · 방패부터 깨고 · 벽을 튕겨 뒤를 노려요': 'Bombs chain · break shields first · bank behind the wall',
+    '도화선 폭발! 두목 체력 8% 피해': 'Fuse burst! 8% boss HP damage',
     '저장할 수 없어요. 현재 진행은 바뀌지 않았어요.': 'Cannot save here. Your current progress was not changed.',
     '파일을 읽지 못했어요. 다시 선택해 주세요.': 'Could not read the file. Please choose it again.',
     "원정 메뉴": "Expedition menu",
@@ -2978,7 +3028,10 @@ a.gamebox-back[hidden] { display:none!important; }
   // ---------------------------------------------------------------- screens
   var SCREENS = ['title', 'play', 'map', 'shop', 'codex', 'verify', 'settings'];
   var OVERLAYS = ['pick', 'pause', 'result', 'tut'];
+  var screenId = '';
   function show(id) {
+    if (id !== screenId && padFocus && document.activeElement === padFocus && padFocus.blur) padFocus.blur();
+    screenId = id;
     var wasPaused = $('pause').classList.contains('on');
     SCREENS.concat(OVERLAYS).forEach(function (s) { var e = $(s); if (e) e.classList.toggle('on', s === id); });
     if (OVERLAYS.indexOf(id) >= 0 && st) $('play').classList.add('on');
@@ -3052,6 +3105,7 @@ a.gamebox-back[hidden] { display:none!important; }
     save();
   }
   function begin(s, journey) {
+    inputOwner = 'native';
     if (d.run && !(d.run.key === s.key && d.run.log === s.log.join(''))) closeSaved();
     s.journeyRun = !!journey;
     st = s; GG = B.geoOf(s); paused = false; resetFx(); syncDisp(true);
@@ -3076,7 +3130,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && 'TIA'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && 'TIAB'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
     if (d.journey && 'PQR'.indexOf(d.journey.key[0]) >= 0 && B.newGame('T' + d.journey.key.slice(1))) {
       // a journey from the 10 x 13 field or an earlier brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules (taller bricks)
       d.journey = { key: 'T' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
@@ -3096,7 +3150,7 @@ a.gamebox-back[hidden] { display:none!important; }
       }
     }
     d.journey = null;
-    return B.balancedJourneyKey(1, pool, lv);
+    return B.tacticalJourneyKey(1, pool, lv);
   }
   function startJourney() { if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
   function startFree() { return start(freeKey()); }
@@ -3132,7 +3186,7 @@ a.gamebox-back[hidden] { display:none!important; }
     else if (st.specials.length) sp = ' (' + T('특별 {n}', { n: st.specials.length }) + ')';
     $('hBalls').textContent = T('공 {n}개', { n: fmt(st.balls) }) + (st.power > 1 ? ' · ' + T('힘 {n}', { n: fmt(st.power) }) : '') + sp;
     var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
-    $('hHint').textContent = st.phase === 'aim' ? (danger ? T('바닥에 가까운 몬스터부터 노려요') : T('누른 채로 겨누고, 떼면 쏴요')) : st.phase === 'fly' ? T('탭하면 빨리 감기') : '';
+    $('hHint').textContent = st.tactical && st.phase === 'aim' ? (st.stageNo === 10 ? T('도화선 3개를 깨면 하나마다 두목 체력 8% 피해') : T('폭탄은 연쇄 · 방패부터 깨고 · 벽을 튕겨 뒤를 노려요')) : st.phase === 'aim' ? (danger ? T('바닥에 가까운 몬스터부터 노려요') : T('누른 채로 겨누고, 떼면 쏴요')) : st.phase === 'fly' ? T('탭하면 빨리 감기') : '';
   }
 
   // ---------------------------------------------------------------- canvas
@@ -3242,6 +3296,7 @@ a.gamebox-back[hidden] { display:none!important; }
         case 'relic': toast(T('보물 {icon} {name}', { icon: B.RELICS[e.id].icon, name: T(B.RELICS[e.id].name) }), 2400); break;
         case 'hurt': fx.hurt = 1; A.hurt(); vib(30); break;
         case 'flee': c = centerOf(e.id); burst(c[0], c[1], '#cccccc', 6); break;
+        case 'relay': c = centerOf(e.id); burst(c[0], c[1], '#82f2e3', 16, true); toast(T('도화선 폭발! 두목 체력 8% 피해'), 1500); break;
         case 'bossdown': c = centerOf(e.id); burst(c[0], c[1], '#ffd34d', 40, true); A.boss(); toast(T('두목을 쓰러뜨렸어요!'), 2200); break;
         case 'syn': toast(T('숨은 짝: {name}', { name: T(B.SYNERGIES[e.id].name) }) + ' · ' + T(B.SYNERGIES[e.id].text), 2600); break;
         case 'clear': A.clear(); break;
@@ -3312,6 +3367,7 @@ a.gamebox-back[hidden] { display:none!important; }
       else if (f.kind === 'c') crates.push(rc);
       else { rc.id = e.id; rc.material = FINISH.wallMaterial(e.t); buckets[wallLevel(e)].push(rc); }
       if (fx.flash[e.id]) flashes.push([rc, fx.flash[e.id]]);
+
       if (e.shield > 0) shields.push(rc);
       if (f.kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen) danger.push(rc);
     }
@@ -3349,6 +3405,12 @@ a.gamebox-back[hidden] { display:none!important; }
       g.font = 'bold 6.5px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#10142a';
       for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (e.dead || B.FOES[e.t].kind === 'o' || B.FOES[e.t].boss) continue; rc = entRect(e); g.fillText(tiny(Math.ceil(e.hp)), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5); }
       g.textBaseline = 'alphabetic';
+    }
+    // Fuse outline is drawn after material/HP passes so it cannot be painted over.
+    for (i = 0; i < st.ents.length; i++) {
+      e = st.ents[i]; if (!e.relay || e.dead) continue; rc = entRect(e);
+      g.save(); g.strokeStyle = '#b2fff1'; g.lineWidth = 2; g.strokeRect(rc.x + 1, rc.y + 1, rc.w - 2, rc.h - 2);
+      g.fillStyle = '#ffffff'; g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.fillText('!', rc.x + rc.w / 2, rc.y + rc.h / 2 + 4); g.restore();
     }
     for (i = 0; i < flashes.length; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.48, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
 
@@ -3567,8 +3629,9 @@ a.gamebox-back[hidden] { display:none!important; }
     TA.balls.forEach(function (b) { ART.ball(g, b.k, b.x, b.y, 11, 1); });
     TA.drawn = true;
   }
-  function tick() {
+  function tick(now) {
     frame++;
+    pollPad(now);
     if (st && !paused) {
       if (st.phase === 'fly') {
         flyFrames++;
@@ -3627,9 +3690,10 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   // ---------------------------------------------------------------- playing
-  function fire(k) {
+  function fire(k, owner) {
     if (!st || st.phase !== 'aim' || k < 0) return false;
     if (!B.input(st, B.aimCode(k))) return false;
+    inputOwner = owner || 'native';
     A.shoot(); fx.release = calm() ? 0 : 1; combo = 0; flyFrames = 0; fx.meter = null; persist(); hud();
     return true;
   }
@@ -3657,7 +3721,7 @@ a.gamebox-back[hidden] { display:none!important; }
       A.unlock(); if (!st || paused || !$('play').classList.contains('on') || $('pause').classList.contains('on')) return;
       if (st.phase === 'fly') { d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings(); return; }
       if (st.phase !== 'aim' || paused) return;
-      aimPointer = ev.pointerId; aiming = true; aimK = aimFromPoint(toArena(ev));
+      inputOwner = 'native'; aimPointer = ev.pointerId; aiming = true; aimK = aimFromPoint(toArena(ev));
       try { c.setPointerCapture(ev.pointerId); } catch (e) { /* old browsers */ }
       ev.preventDefault && ev.preventDefault();
     });
@@ -3684,6 +3748,94 @@ a.gamebox-back[hidden] { display:none!important; }
     var next = at < 0 ? (ev.shiftKey ? buttons.length - 1 : 0) : (at + (ev.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
     ev.preventDefault(); buttons[next].focus(); return true;
   }
+  // Standard mapping only. Always require a physically neutral sample after connecting,
+  // changing screens or hiding the tab; release is accepted only for an armed press.
+  var inputOwner = 'native';
+  var padId = '', padScreen = '', padReady = false, padA = null, padBlockA = false, padBack = false, padDir = 0, padNext = 0, padFocus = null;
+  function padClear() {
+    padReady = false; padA = null; padBlockA = false; padBack = false; padDir = 0; padNext = 0;
+    if (padFocus) { padFocus.classList.remove('pad-focus'); padFocus = null; }
+  }
+  function losePad() {
+    var ownsPlay = inputOwner === padId && !!padId;
+    padId = ''; padClear();
+    if (document.documentElement) document.documentElement.classList.remove('pad-connected');
+    if (!ownsPlay) return;
+    inputOwner = 'native'; cancelAim();
+    if (screenId === 'play' && st && !st.over && (st.phase === 'aim' || st.phase === 'fly')) pauseRun();
+  }
+  function padPress(p, i) { var b = p.buttons[i]; return !!(b && (b.pressed || b.value > 0.65)); }
+  function padItems() {
+    var el = $(screenId); if (!el || !el.querySelectorAll) return [];
+    return Array.prototype.filter.call(el.querySelectorAll('button, a[href], summary'), function (b) {
+      return !b.hidden && !b.disabled && !b.classList.contains('hidden') && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects && b.getClientRects().length;
+    });
+  }
+  function padMark(b) {
+    if (padFocus && padFocus !== b) padFocus.classList.remove('pad-focus');
+    padFocus = b; if (!b) return;
+    b.classList.add('pad-focus'); if (b.focus) b.focus();
+  }
+  function pollPad(now) {
+    var pads = [];
+    try {
+      if (window.navigator && typeof window.navigator.getGamepads === 'function') pads = window.navigator.getGamepads() || [];
+    } catch (e) { /* denied by browser or frame policy */ }
+    if (!pads.length && !padId) return;
+    var p = null;
+    for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected && pads[i].mapping === 'standard') {
+      if (!p) p = pads[i];
+      if (padId === pads[i].index + ':' + pads[i].id) { p = pads[i]; break; }
+    }
+    var id = p ? p.index + ':' + p.id : '';
+    var rootEl = document.documentElement;
+    if (id !== padId) { if (padId) losePad(); padId = id; padClear(); if (rootEl) rootEl.classList.toggle('pad-connected', !!id); }
+    if (document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus()) || !p || aimPointer !== null) { if (padReady || padA || padFocus) padClear(); return; }
+    var context = screenId;
+    if (padScreen !== context) { padScreen = context; padClear(); }
+    var a = padPress(p, 0), back = padPress(p, 1) || padPress(p, 9);
+    var x = (p.axes || [])[0] || 0, y = (p.axes || [])[1] || 0;
+    var dx = padPress(p, 14) ? -1 : padPress(p, 15) ? 1 : x < -0.35 ? -1 : x > 0.35 ? 1 : 0;
+    var dy = padPress(p, 12) ? -1 : padPress(p, 13) ? 1 : y < -0.35 ? -1 : y > 0.35 ? 1 : 0;
+    if (!padReady) { if (!a && !back && !dx && !dy && Math.abs(x) <= 0.24 && Math.abs(y) <= 0.24) padReady = true; return; }
+    if (back && !padBack) {
+      padBack = true; padA = null;
+      if (screenId === 'pause') $('btnResume').click();
+      else if (screenId === 'play' && st && !st.over && (st.phase === 'aim' || st.phase === 'fly')) $('btnPause').click();
+      else { var sc = $(screenId), btn = sc && sc.querySelector && sc.querySelector('[data-back]'); if (btn) btn.click(); }
+      return;
+    }
+    if (back) return;
+    padBack = false;
+    var board = screenId === 'play' && st && !st.over && !paused && st.phase === 'aim';
+    if (screenId === 'play' && !board) { padA = null; padBlockA = a; return; }
+    if (!a) padBlockA = false;
+    var dir = board ? dx : dy || dx, stamp = typeof now === 'number' ? now : Date.now();
+    if (dir && (dir !== padDir || stamp >= padNext)) {
+      padNext = stamp + (dir !== padDir ? 225 : board ? 42 : 140);
+      if (board) {
+        var step = Math.abs(x) > 0.75 ? 4 : 2;
+        inputOwner = padId; aiming = true; aimK = Math.max(0, Math.min(180, (aimK < 0 ? 90 : aimK) + dir * step));
+      } else {
+        var items = padItems(), at = items.indexOf(document.activeElement);
+        if (items.length) padMark(items[at < 0 ? (dir < 0 ? items.length - 1 : 0) : (at + dir + items.length) % items.length]);
+      }
+    }
+    padDir = dir;
+    if (a && !padA && !padBlockA) {
+      if (board) { inputOwner = padId; if (aimK < 0) aimK = 90; aiming = true; padA = { run: st, turn: st.turn }; }
+      else {
+        items = padItems(); at = items.indexOf(document.activeElement);
+        var target = at >= 0 ? items[at] : screenId === 'title' && items.indexOf($('btnPlay')) >= 0 ? $('btnPlay') : items[0];
+        if (target) { padMark(target); padA = { target: target }; }
+      }
+    } else if (!a && padA) {
+      var armed = padA; padA = null;
+      if (board && armed.run === st && armed.turn === st.turn && aiming && aimK >= 0) {
+        A.unlock(); var k = aimK; cancelAim(); fire(k, padId);
+      } else if (!board && armed.target === document.activeElement && padItems().indexOf(armed.target) >= 0) armed.target.click();
+    }
+  }
   function nativeOwned(ev) {
     for (var node = ev.target; node && node !== document.body; node = node.parentElement) {
       if (/^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(node.tagName) || node.isContentEditable) return true;
@@ -3692,6 +3844,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   document.addEventListener('keydown', function (ev) {
     if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || pauseTab(ev)) return;
+    if (ev.repeat && (ev.key === 'Escape' || ev.key === 'p' || ev.key === 'P')) return;
     if (ev.key === 'Escape' || (!nativeOwned(ev) && (ev.key === 'p' || ev.key === 'P'))) {
       if ($('pause').classList.contains('on')) { ev.preventDefault(); $('btnResume').click(); }
       else if (st && !st.over && $('play').classList.contains('on') && !$('pick').classList.contains('on') && !$('tut').classList.contains('on')) { ev.preventDefault(); $('btnPause').click(); }
@@ -3701,7 +3854,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (ev.repeat && (ev.key === 'Enter' || ev.key === ' ')) return;
     if (!st && $('title').classList.contains('on') && ev.key === 'Enter') { ev.preventDefault(); $('btnPlay').click(); return; }
     if (!st || st.phase !== 'aim' || paused || !$('play').classList.contains('on')) return;
-    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); aiming = true; if (ev.target.id === 'btnPause' && ev.target.blur) ev.target.blur(); if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); inputOwner = 'native'; aiming = true; if (ev.target.id === 'btnPause' && ev.target.blur) ev.target.blur(); if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
     if ((ev.key === ' ' || ev.key === 'Enter') && aiming && aimK >= 0) { ev.preventDefault(); var k = aimK; cancelAim(); fire(k); }
   });
 
@@ -4046,7 +4199,9 @@ a.gamebox-back[hidden] { display:none!important; }
     b = t.closest('#btnChallenge'); if (b && challenge) { start(challenge.key); return; }
     b = t.closest('#btnWeek'); if (b) { A.unlock(); start(B.weeklyKey(B.dayKey())); }
   });
-  document.addEventListener('visibilitychange', function () { if (document.hidden && st && !st.over && $('play').classList.contains('on')) { pauseRun(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) padClear(); if (document.hidden && st && !st.over && $('play').classList.contains('on')) { pauseRun(); } });
+  if (window.addEventListener) { window.addEventListener('blur', padClear); window.addEventListener('focus', padClear); }
+  if (window.addEventListener) window.addEventListener('gamepaddisconnected', function (event) { if (event.gamepad && padId === event.gamepad.index + ':' + event.gamepad.id) losePad(); });
   window.addEventListener && window.addEventListener('resize', function () { if (st) sizeArena(); });
 
   L.applyDom(document);

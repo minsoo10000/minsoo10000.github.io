@@ -37,6 +37,7 @@
     <div id="trainReceipt" class="trainReceipt hidden" role="status" aria-atomic="true"></div>
     <button id="ember" class="emberBtn hidden" data-ta="aria.ember" aria-label="반짝이는 불씨"><span></span></button>
     <button id="autoChip" class="autoChip autoGlow on" data-act="auto"></button>
+    <p class="padHelp" data-t="pad.controls" hidden></p>
     <div id="dailyTag" class="dailyTag hidden"></div>
     <div id="cheer" class="cheer" role="status" aria-live="polite"></div>
     <div id="toast" class="toast hidden" aria-hidden="true"></div>
@@ -78,6 +79,7 @@
         <p class="titleSeason" id="titleSeason"></p>
         <p id="saveTitleNote" class="saveTabNote hidden" role="status"></p>
         <button id="titleGo" class="big ready go" data-act="start">출발!</button>
+        <p class="padHelp" data-t="pad.controls" hidden></p>
         <div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div>
       </div>
     </div>
@@ -94,6 +96,7 @@
   <section id="ovSettings" class="overlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="sheet">
     <div class="sheetHead"><h2 id="settingsTitle" data-t="set.title">설정</h2><button class="round" data-act="close" data-ta="aria.close" aria-label="닫기">✕</button></div>
     <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
+    <p class="padHelp" data-t="pad.controls" hidden></p>
     <button id="btnLobby" class="ghost wide" data-act="lobby" data-t="title.lobby"></button>
     <div class="langRow"><span data-t="set.lang">언어</span><div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div></div>
     <label class="opt"><input type="checkbox" id="optSound"> <span data-t="set.sound">소리</span></label>

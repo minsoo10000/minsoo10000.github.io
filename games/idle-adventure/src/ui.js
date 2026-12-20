@@ -140,7 +140,7 @@
   // each companion's own skill, at the rank their stars give, and their best friend (a pair bonus when both go)
   function rankOf(id) { return IA.equippedSkill(d, id).rank; }
   function skillHero(id) { return IA.equippedSkill(d, id).hero; }
-  function sigLine(id) { return '<span class="sig" style="--hc:' + H(id).c[1] + '">' + esc(L.sigName(skillHero(id), rankOf(id))) + '</span>'; }
+  function sigLine(id) { var eq = IA.equippedSkill(d, id); return '<span class="sig" style="--hc:' + H(id).c[1] + '" title="' + esc(L.sigDesc(eq.hero, IA.sigInfo(eq.hero.sig.k, eq.rank))) + '">' + esc(L.sigName(eq.hero, eq.rank)) + '</span>' + (eq.source !== id ? '<span class="small"> · ' + esc(t('skill.inherit', {name:nm(eq.hero)})) + '</span>' : ''); }
   function duoOf(id) { var out = null; D.SYN.forEach(function (x) { if (x.kind === 'duo' && x.k.indexOf(id) >= 0) out = x; }); return out; }
   function quirkLine(id) { return '<span class="quirk">' + esc(L.quirk(H(id))) + '</span>'; }
   function inParty(id) { return IA.party(d).indexOf(id) >= 0; }
@@ -426,6 +426,11 @@
     s += '<button class="slot forgeEntry' + (anyAwaken() ? ' glow' : '') + '" data-act="forgeOpen"><span class="gem dot" style="width:22px;height:22px;background:#ff6f98"></span><span><b>' + esc(t('forge.open')) + '</b> <span class="small">' + esc(t('forge.openN', { n: fmt(copiesTotal()) })) + '</span></span></button>';
     s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('party.trainAll')) + '</button>' + (d.tutor ? '<button class="ghost autoGlow' + (d.tutorOn ? ' on' : '') + '" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button>' : '') + '</div>';
     s += '<h3>' + esc(t('party.syn')) + '</h3><div class="card">' + (syn.length ? syn.map(function (x) { return '<span class="syn">' + esc(nm(x.syn)) + ' · ' + esc(L.synDesc(x.syn, x.lvl)) + '</span>'; }).join('') : '<span class="small">' + esc(t('party.synNone')) + '</span>') + '</div>';
+    var activeTactics = IA.tactics(ids).map(function (x) { return x.id; });
+    s += '<h3>' + esc(t('party.tactics')) + '</h3><p class="small soft">' + esc(t('party.tacticsHint')) + '</p><div class="card tacticalGuide">' + D.TACTICS.map(function (x) {
+      var on = activeTactics.indexOf(x.id) >= 0;
+      return '<section class="tacticalRule' + (on ? ' active' : '') + '"><b>' + esc(nm(x)) + ' · ' + esc(t(on ? 'party.tacticOn' : 'party.tacticOff')) + '</b><div class="small">' + x.roles.map(function (r) { return esc(nm(D.ROLES[r])); }).join(' + ') + '</div><p class="small">' + esc(L.lang() === 'en' ? x.descEn : x.desc) + '</p></section>';
+    }).join('') + '</div>';
     var bench = d.order.filter(function (id) { return d.heroes[id] && H(id) && ids.indexOf(id) < 0; });
     s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>' + collectHTML();
     if (bench.length) {
@@ -1443,15 +1448,62 @@
     IA.boost(G, 30); IAA.ember(); toast(t('toast.ember'), 2600); hud();
   }
 
+  // Standard pad navigation is a deliberately non-destructive path: only explicit safe actions are exposed.
+  var pad = root.IAPad(), padShown = false, padUsed = false;
+  var PAD_SAFE = {start:1,resume:1,lang:1,open:1,close:1,dismiss:1,back:1,hero:1,slot:1,forgeOpen:1,forgeBack:1,meet:1,lobby:1,awayOk:1,doneOk:1};
+  function padSafe(el) {
+    if (el.id === 'btnSettings' || el.tagName === 'SUMMARY') return true;
+    return Object.prototype.hasOwnProperty.call(PAD_SAFE, el.getAttribute('data-act'));
+  }
+  function padHint(on) {
+    if (on === padShown) return;
+    padShown = on;
+    if (doc.body && doc.body.classList) doc.body.classList.toggle('padConnected',on);
+    if (!on) { padUsed=false; doc.body.classList.toggle('padUsed',false); }
+  }
+  function padAction(command) {
+    if (!command) return;
+    padUsed=true;doc.body.classList.toggle('padUsed',padUsed);
+    if (command === 'pause' || command === 'back') {
+      if (!open) { if (command === 'pause' && d.started) { closingOrigin=$('btnSettings'); openSettings(); } }
+      else if (open !== 'ovAway' && open !== 'ovDone' && open !== 'ovTitle') dismiss();
+      else if (open === 'ovTitle' && d.started) dismiss();
+      return;
+    }
+    var host = open ? $(open) : $('app');
+    if (!host || !host.querySelectorAll) return;
+    var controls = Array.prototype.filter.call(host.querySelectorAll('button:not(:disabled), [role="button"][tabindex="0"], summary'), function (el) {
+      return el.tabIndex >= 0 && el.getClientRects().length && el.closest && !el.closest('[inert], [hidden]') && padSafe(el);
+    });
+    if (!controls.length) return;
+    var i = controls.indexOf(doc.activeElement);
+    if (command === 'activate') {
+      if (i < 0) { focusAt(controls[0]); return; }
+      if (controls[i].tagName === 'SUMMARY' || controls[i].id === 'btnSettings' || controls[i].tagName === 'BUTTON') controls[i].click();
+      else act(controls[i].getAttribute('data-act'), controls[i]);
+      return;
+    }
+    var next = controls[i < 0 ? (command === 'prev' ? controls.length-1 : 0) : (i+controls.length+(command === 'prev' ? -1 : 1))%controls.length];
+    focusAt(next);
+    if (open && next.scrollIntoView) next.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  function pollPad() {
+    if (doc.hidden || adPause || (doc.hasFocus && !doc.hasFocus())) { pad.reset(); padHint(false); return; }
+    var nav=root.navigator, pads;
+    try { if (nav && nav.getGamepads) pads=nav.getGamepads(); } catch (e) { /* Optional on some browsers. */ }
+    var state=pad.poll(pads);padHint(state.present);padAction(state.command);
+  }
+
   // ---------------------------------------------------------------- loop
   function loop(ts) {
     var dt = lastFrame ? Math.min(0.25, (ts - lastFrame) / 1000) : 0; lastFrame = ts; clock += dt;
     var mul = d.speed === 2 ? 2 : 1;
-    var active = writable() && !doc.hidden;
-    if (active && d.started && !adPause) IA.step(G, dt * mul);
+    pollPad();
+    var active = writable() && !doc.hidden, paused = adPause || open === 'ovSettings';
+    if (active && d.started && !paused) IA.step(G, dt * mul);
     if(active)drain(); cheerTick(dt);
     if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
-    else IAR.frame(G, adPause ? 0 : dt * mul, adPause ? 0 : dt);
+    else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);
     if(active){emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
     uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheetDirty && sheet !== 'bag') renderSheet(); } }
     dotAcc += dt; if (dotAcc > 2) { dotAcc = 0; dots(); }
@@ -1514,7 +1566,10 @@
     });
     OVS.forEach(function (o) { var ov = $(o); if (ov && o !== 'ovTitle') ov.addEventListener('click', function (e) { if (e.target === ov) dismiss(); }); });
     doc.addEventListener('keydown', function (e) {
-      if ((e.key === 'Escape' || e.key === 'Esc') && dismiss() && e.preventDefault) e.preventDefault();
+      if ((e.key === 'Escape' || e.key === 'Esc') && !e.repeat) {
+        if (dismiss()) { if (e.preventDefault) e.preventDefault(); }
+        else if (!open && d.started) { if (e.preventDefault) e.preventDefault(); closingOrigin=$('btnSettings'); openSettings(); }
+      }
       if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute &&
           e.target.getAttribute('role') === 'button' && e.target.getAttribute('data-act') === 'hero' && e.preventDefault) {
         e.preventDefault(); if (!e.repeat) act('hero',e.target);
@@ -1552,10 +1607,12 @@
     $('btnImport').addEventListener('click', function () { if(guardWrite())$('fileImport').click(); });
     $('fileImport').addEventListener('change', function () { var f = $('fileImport').files && $('fileImport').files[0]; if (f) importBackup(f); });
     doc.addEventListener('visibilitychange',function(){
-      if(doc.hidden){leaveWriter();return;}
+      pad.reset(); if(doc.hidden){leaveWriter();return;}
       if(managedSave)requestWriter();else comeBack();
     });
     if(root.addEventListener){
+      root.addEventListener('blur',pad.reset);
+      root.addEventListener('gamepaddisconnected',pad.reset);
       root.addEventListener('pagehide',function(){suspended=true;leaveWriter();});
       root.addEventListener('pageshow',function(){suspended=false;requestWriter();});
       root.addEventListener('focus',requestWriter);

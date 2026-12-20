@@ -365,12 +365,12 @@
       canvas.style.width = LG.COLS * T + 'px'; canvas.style.height = LG.ROWS * T + 'px';
       self.bgKey = '';
     };
-    function ensureBg(mapIdx) {
-      var key = mapIdx + ':' + self.T + ':' + self.dpr;
+    function ensureBg(mapIdx, rules) {
+      var key = mapIdx + ':' + rules + ':' + self.T + ':' + self.dpr;
       if (self.bgKey === key) return;
       var c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
       var g = c.getContext('2d'); g.scale(self.dpr, self.dpr);
-      drawBackground(g, mapIdx, self.T);
+      drawBackground(g, mapIdx, self.T, {rules:rules});
       self.bg = c; self.bgKey = key;
     }
 
@@ -569,14 +569,14 @@
       Object.keys(poses).forEach(function (key) {
         if (steady || self.time - poses[key].at >= poses[key].life) delete poses[key];
       });
-      ensureBg(st.map);
+      ensureBg(st.map, LG.gardenRules(st));
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       var sx = 0, sy = 0;
       if (!steady && self.shake > 0.2) { sx = (Math.random() - 0.5) * self.shake * dpr; sy = (Math.random() - 0.5) * self.shake * dpr; self.shake *= Math.pow(0.02, dt); } else self.shake = 0;
       ctx.drawImage(self.bg, sx, sy);
       ctx.setTransform(dpr, 0, 0, dpr, sx, sy);
-      var geo = LG.mapGeo(st.map);
+      var geo = LG.mapGeo(st.map, LG.gardenRules(st));
 
       // Entry gates read on the map before the first wave. Pink marks a gate with a pending arrival.
       geo.paths.forEach(function (p, pi) {
@@ -585,6 +585,10 @@
         ART.portal(ctx, x*T, y*T, Math.atan2(b.y-a.y,b.x-a.x), T, !!st.queue.length && st.queue[0].path === pi, time);
       });
 
+      if(ui && ui.cursor) {
+        var q=ui.cursor;ctx.save();ctx.strokeStyle=q.carry?'#ffdc7a':'#d6efff';ctx.lineWidth=Math.max(2,T*.06);ctx.setLineDash(q.carry?[T*.12,T*.08]:[]);
+        rrect(ctx,q.x*T+T*.05,q.y*T+T*.05,T*.9,T*.9,T*.12);ctx.stroke();ctx.restore();
+      }
       // selection / range under towers
       if (ui && ui.sel) {
         var s = ui.sel;
@@ -1055,15 +1059,15 @@
       drawEnemy(g, type, w / 2, w * (def.flying ? 0.6 : 0.5), T, 0.5, { dx: 0, dy: 1, icon: true });
     }
   }
-  function mapThumb(cv, mapIdx) {
+  function mapThumb(cv, mapIdx, rules) {
     var dpr = Math.min(2, root.devicePixelRatio || 1);
     var w = cv.clientWidth || 76;
     var T = w / LG.COLS;
     cv.width = Math.round(w * dpr); cv.height = Math.round(T * LG.ROWS * dpr);
     var g = cv.getContext('2d'); if (!g) return;
     g.scale(dpr, dpr);
-    drawBackground(g, mapIdx, T, { thumb: true });
-    var geo = LG.mapGeo(mapIdx);
+    drawBackground(g, mapIdx, T, { thumb: true, rules:rules });
+    var geo = LG.mapGeo(mapIdx, rules);
     drawLamp(g, geo.goal.x * T, geo.goal.y * T, T * 1.3, 0, 1, 0);
   }
 

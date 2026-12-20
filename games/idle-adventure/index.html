@@ -579,6 +579,16 @@ a.gamebox-back[hidden] { display:none!important; }
 
 .gamebox-save-note { margin:0 0 8px; color:#ffd2a8; font:500 13px/1.5 system-ui,sans-serif; }
 .gamebox-save-note[hidden] { display:none!important; }
+
+.tacticalRule + .tacticalRule{border-top:1px solid var(--line,#705446);padding-top:12px;margin-top:12px}.tacticalRule p{margin:6px 0}.tacticalRule.active b{color:var(--gold,#ffd27c)}
+
+/* Input cues stay out of the touch interface unless a standard pad is active. */
+.padHelp { margin:6px 0; font-size:12px; color:var(--acc2); line-height:1.3; }
+.padConnected .padHelp[hidden] { display:block; }
+#playScene .padHelp { position:absolute; z-index:2; left:16px; bottom:8px; max-width:calc(100% - 32px); padding:4px 7px; margin:0; background:#2b1e1a; border-radius:6px; pointer-events:none; }
+.padUsed #app :focus { outline:2px solid #ffe09e; outline-offset:2px; }
+.growthPill span,.hudNumbers span,.hudDetail { font-size:12px; }
+#autoChip { min-width:44px; min-height:44px; }
 </style>
 </head>
 <body>
@@ -607,6 +617,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <div id="trainReceipt" class="trainReceipt hidden" role="status" aria-atomic="true"></div>
     <button id="ember" class="emberBtn hidden" data-ta="aria.ember" aria-label="반짝이는 불씨"><span></span></button>
     <button id="autoChip" class="autoChip autoGlow on" data-act="auto"></button>
+    <p class="padHelp" data-t="pad.controls" hidden></p>
     <div id="dailyTag" class="dailyTag hidden"></div>
     <div id="cheer" class="cheer" role="status" aria-live="polite"></div>
     <div id="toast" class="toast hidden" aria-hidden="true"></div>
@@ -648,6 +659,7 @@ a.gamebox-back[hidden] { display:none!important; }
         <p class="titleSeason" id="titleSeason"></p>
         <p id="saveTitleNote" class="saveTabNote hidden" role="status"></p>
         <button id="titleGo" class="big ready go" data-act="start">출발!</button>
+        <p class="padHelp" data-t="pad.controls" hidden></p>
         <div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div>
       </div>
     </div>
@@ -664,6 +676,7 @@ a.gamebox-back[hidden] { display:none!important; }
   <section id="ovSettings" class="overlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="sheet">
     <div class="sheetHead"><h2 id="settingsTitle" data-t="set.title">설정</h2><button class="round" data-act="close" data-ta="aria.close" aria-label="닫기">✕</button></div>
     <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
+    <p class="padHelp" data-t="pad.controls" hidden></p>
     <button id="btnLobby" class="ghost wide" data-act="lobby" data-t="title.lobby"></button>
     <div class="langRow"><span data-t="set.lang">언어</span><div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div></div>
     <label class="opt"><input type="checkbox" id="optSound"> <span data-t="set.sound">소리</span></label>
@@ -840,6 +853,13 @@ a.gamebox-back[hidden] { display:none!important; }
   ];
   var ORDER = ['dew', 'wind', 'salt', 'keep', 'frost', 'rift', 'reef', 'dune', 'mire', 'sky'];
   var ENDLESS = 'path';
+
+  // Tactical reactions are transient battle state, not permanent stat multipliers.
+  var TACTICS = [
+    { id: 'shelter', roles: ['tank', 'healer'], name: '치유의 엄호', en: 'Sheltering Heal', desc: '치유사 스킬을 쓰면 가장 다친 살아 있는 수호자에게 2초 보호막. 수호자가 쓰러지면 발동하지 않아요.', descEn: 'A healer skill shields the most injured living guard for 2 s. A fallen guard cannot receive it.' },
+    { id: 'sight', roles: ['ranger', 'mage'], name: '별빛 조준', en: 'Starlit Aim', desc: '마법사 스킬 뒤 앞줄 적에게 4초 조준. 다음 궁수 기본 공격이 그 적을 겨냥하고 피해 +20%, 한 번만 발동해요.', descEn: 'A mage skill exposes the front foe for 4 s. The next archer basic attack targets it for +20% damage, once.' },
+    { id: 'tempo', roles: ['warrior', 'bard'], name: '진군의 박자', en: 'Marching Beat', desc: '악사 스킬을 쓰면 살아 있는 전사의 다음 기본 공격이 0.35초 빨라져요. 공격을 추가로 만들지는 않아요.', descEn: 'A bard skill advances living fighters’ next basic attack by 0.35 s. It does not create an extra attack.' }
+  ];
 
   // party synergies, checked from the 4 or 5 companions in the party
   var SYN = [
@@ -1216,7 +1236,7 @@ a.gamebox-back[hidden] { display:none!important; }
   ACH.push({ id: 'f500', name: '심해 너머', en: 'Beyond the Abyss', desc: '500단계 지나기', descEn: 'Clear stage 500', stat: 'best', need: 500, e: 24 },
     { id: 'f800', name: '천상으로', en: 'Toward Heaven', desc: '800단계 지나기', descEn: 'Clear stage 800', stat: 'best', need: 800, e: 32 },
     { id: 'f1000', name: '첫 불꽃의 계승자', en: 'Heir to the First Flame', desc: '1000단계 최종 수호자 격파', descEn: 'Defeat the final guardian at stage 1000', stat: 'best', need: 1000, e: 50 });
-  var api = { EXPEDITIONS: EXPEDITIONS, TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
+  var api = { TACTICS: TACTICS, EXPEDITIONS: EXPEDITIONS, TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
     SYN: SYN, CAMP: CAMP, DAILY_RULES: DAILY_RULES, RARITY: RARITY, SLOTS: SLOTS, MATERIALS: MATERIALS, CHARMS: CHARMS, CHARM_IDS: CHARM_IDS, CHARM_PREF: CHARM_PREF, ACH: ACH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAD = api;
@@ -1343,6 +1363,8 @@ a.gamebox-back[hidden] { display:none!important; }
       'hero.add': '원정대에 넣기', 'hero.swap': '누구와 바꿀까요?',
       'party.title': '원정대 {n}/{m}', 'party.front': '맨 위가 앞줄이에요', 'party.trainAll': '금화로 모두 키우기',
       'party.tutorOn': '교관 훈련 켜짐', 'party.tutorOff': '교관 훈련 꺼짐', 'party.syn': '함께라서 강해요',
+      'pad.controls': '방향키 이동 · A 선택 · B 뒤로 · 메뉴 일시정지 · 재화 사용은 화면에서',
+      'party.tactics': '전투 연계', 'party.tacticsHint': '직업을 함께 배치하면 스킬 뒤에 아래 행동이 이어져요. 계승한 스킬도 원래의 공격·회복·기절 효과와 재사용 시간을 그대로 사용해요.', 'party.tacticOn': '활성', 'party.tacticOff': '필요 직업',
       'party.synNone': '같은 출신이나 역할 조합을 맞추면 힘이 붙어요', 'party.bench': '쉬는 동료', 'party.met': '만난 동료 {n}/{m}',
       'party.next': '다음 동료: {how}', 'party.all': '모든 동료를 만났어요',
       'bag.title': '가방 {n}/{m}', 'bag.auto': '가장 좋은 것 끼기', 'bag.sellSpare': '가방 전체 여분 팔기',
@@ -1538,6 +1560,8 @@ a.gamebox-back[hidden] { display:none!important; }
       'hero.add': 'Add to party', 'hero.swap': 'Swap with…',
       'party.title': 'Party {n}/{m}', 'party.front': 'Top of the list stands in front', 'party.trainAll': 'Level everyone with gold',
       'party.tutorOn': 'Coach: on', 'party.tutorOff': 'Coach: off', 'party.syn': 'Better together',
+      'pad.controls': 'D-pad: move · A: select · B: back · Menu: pause · Spend with touch or mouse',
+      'party.tactics': 'Combat reactions', 'party.tacticsHint': 'Field these roles to chain the actions below after skills. Inherited skills keep their own attacks, healing, stuns and cooldowns.', 'party.tacticOn': 'Active', 'party.tacticOff': 'Needs roles',
       'party.synNone': 'Match homelands or roles to unlock team bonuses', 'party.bench': 'Resting friends', 'party.met': 'Met {n}/{m}',
       'party.next': 'Next friend: {how}', 'party.all': "You've met everyone",
       'bag.title': 'Bag {n}/{m}', 'bag.auto': 'Wear the best', 'bag.sellSpare': 'Sell spares (whole bag)',
@@ -1889,6 +1913,25 @@ a.gamebox-back[hidden] { display:none!important; }
     });
     return out;
   }
+  function tactics(ids) {
+    var roles = {}; ids.forEach(function (id) { if (HERO[id]) roles[HERO[id].role] = true; });
+    return D.TACTICS.filter(function (x) { return x.roles.every(function (r) { return roles[r]; }); });
+  }
+  function tacticalSkill(b, h) {
+    var live = alive(b.H), has = function (role) { return live.some(function (x) { return x.role === role; }); }, t;
+    if (h.role === 'healer' && has('tank')) {
+      t = live.filter(function (x) { return x.role === 'tank'; }).sort(function (a, c) { return a.hp / a.max - c.hp / c.max || a.slot - c.slot; })[0];
+      t.shieldT = Math.max(t.shieldT || 0, 2);
+      b.ev.push({ k: 'combo', tactic: 'shelter', from: h.slot, i: t.slot });
+    }
+    if (h.role === 'mage' && has('ranger') && (t = frontFoe(b))) {
+      t.exposeT = 4; b.ev.push({ k: 'combo', tactic: 'sight', from: h.slot, i: t.slot });
+    }
+    if (h.role === 'bard' && has('warrior')) {
+      live.forEach(function (x) { if (x.role === 'warrior') x.t = Math.max(0, x.t - 0.35); });
+      b.ev.push({ k: 'combo', tactic: 'tempo', from: h.slot });
+    }
+  }
   function addMods(into, m) { for (var k in m) into[k] = (into[k] || 0) + m[k]; return into; }
   // party-wide modifiers: companion auras, synergies, camp, daily rule
   function partyMods(d, ids, rule) {
@@ -2020,6 +2063,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function hurtFoe(b, h, f, mult, skill) {
     if (!f || !f.alive) return;
     var dmg = h.atk * mult * (1 + (b.songT > 0 ? b.songV : 0)) * (1 + h.rangedDmg) * (skill ? 1 + h.skillDmg : 1);
+    if (!skill && h.role === 'ranger' && f.exposeT > 0) { dmg *= 1.2; f.exposeT = 0; b.ev.push({ k: 'combo', tactic: 'sightHit', from: h.slot, i: f.slot }); }
     if (h.execute && f.hp < f.max * 0.5) dmg *= 1 + h.execute;
     if (f.markT > 0) dmg *= 1 + f.markV;
     var crit = b.sureT > 0 || b.rnd() < h.crit; if (crit) dmg *= h.cmul;
@@ -2130,6 +2174,7 @@ a.gamebox-back[hidden] { display:none!important; }
         break;
       default: return false;
     }
+    tacticalSkill(b, h);
     b.ev.push({ k: 'skill', i: h.slot, role: h.role, sig: k, id: h.id, r: h.sr });
     return true;
   }
@@ -2139,7 +2184,8 @@ a.gamebox-back[hidden] { display:none!important; }
     for (var n = 0; n < times; n++) {
       if (h.role === 'mage') { b.ev.push({ k: 'act', side: 'h', i: h.slot, kind: 'magic' }); alive(b.F).forEach(function (f) { hurtFoe(b, h, f, 1, false); }); }
       else {
-        var f = h.role === 'ranger' ? weakFoe(b) : frontFoe(b); if (!f) return;
+        var exposed = h.role === 'ranger' ? b.F.filter(function (x) { return x.alive && x.exposeT > 0; })[0] : null;
+        var f = exposed || (h.role === 'ranger' ? weakFoe(b) : frontFoe(b)); if (!f) return;
         b.ev.push({ k: 'act', side: 'h', i: h.slot, kind: h.ranged ? 'shot' : 'melee', to: f.slot });
         hurtFoe(b, h, f, 1, false);
       }
@@ -2153,6 +2199,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (b.phase === 'between') { b.pt += T; if (b.pt >= 1) { b.wave++; spawn(b); b.phase = 'enter'; b.pt = 0; } return; }
     if (b.phase === 'chest') { b.pt += T; if (b.pt >= 1.6) b.done = 'clear'; return; }
     if (b.phase === 'wipe') { b.pt += T; if (b.pt >= 1.8) b.done = 'wipe'; return; }
+    b.F.forEach(function (x) { if (x.exposeT > 0) x.exposeT = Math.max(0, x.exposeT - sp); });
     if (b.songT > 0) b.songT -= sp;
     if (b.sureT > 0) b.sureT -= sp;
     if (b.tideT > 0) b.tideT -= sp;
@@ -2922,7 +2969,7 @@ a.gamebox-back[hidden] { display:none!important; }
   var api = {
     T: T, D: D, HERO: HERO, BIG: BIG, BASE_STAGES: BASE_STAGES, STAGES: STAGES, rarityWeights: rarityWeights, rarityChances: rarityChances, rng: rng, hash: hash, sat: sat, pw: pw, place: place, stageCode: stageCode, regionIndex: regionIndex, maxFloor: maxFloor, roadEnd: roadEnd, quickRoad: quickRoad,
     HS: HS, AS: AS, GS: GS, IP: IP, growth: growth, milestone: milestone, nextMilestone: nextMilestone, lookAt: lookAt,
-    party: party, seats: seats, synergies: synergies, heroStats: heroStats, power: power, needPower: needPower, globalMul: globalMul, achCount: achCount,
+    party: party, seats: seats, synergies: synergies, tactics: tactics, heroStats: heroStats, power: power, needPower: needPower, globalMul: globalMul, achCount: achCount,
     createBattle: createBattle, tick: tick, runBattle: runBattle,
     makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
     gain: gain, equip: equip, unequip: unequip, weaponFit: weaponFit, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,
@@ -4036,6 +4083,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if (f.boss && intro && !intro.landed && intro.t >= 0.7) { intro.landed = true; addFx({ k: 'ring', x: p.x, y: p.y - 6, t: 0, dur: 0.7, c: 'rgba(230,210,180,', flat: 1, s: 2.2 }); for (var dj = 0; dj < 8; dj++) addFx({ k: 'puff', x: p.x, y: p.y - 4, a: Math.PI + dj / 7 * Math.PI, r: 1.6, t: 0, dur: 0.6 }); }
       drawFoe(g, f, p.x + dx, p.y + dyF + (f.alive ? 0 : a.die * 10), al, a.flash > 0, sq);
       if (a.flash > 0) a.flash -= dt;
+      if (f.alive && f.exposeT > 0) { g.strokeStyle = '#b9e8ff'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y - 18 * (f.boss ? 1.9 : 1), f.boss ? 34 : 21, 0, Math.PI * 2); g.stroke(); }
       if (f.alive && f.markT > 0) { g.fillStyle = 'rgba(255,140,200,' + (0.18 + (reduce ? 0 : Math.sin(clock * 4) * 0.08)) + ')'; circle(g, p.x, p.y - 18 * (f.boss ? 1.9 : 1), f.boss ? 30 : 17, null); }
       if (f.alive && f.stunT > 0) { g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e8f0ff'; g.fillText('z z', p.x + (reduce ? 0 : Math.sin(clock * 3) * 3), p.y - (f.boss ? 92 : 58)); }
       if (f.alive && al > 0.6 && !f.boss) hpBar(g, p.x, p.y - 52, 26, f.hp, f.max, '#e88a6a');
@@ -4226,6 +4274,35 @@ a.gamebox-back[hidden] { display:none!important; }
   root.IAR = { peek: function () { return { H: H, TOP: TOP, heroX: lastB && lastB.H ? lastB.H.map(function (h, i) { return heroPos(i).x; }) : [], intro: !!intro, cutin: !!cutin, numbers: visibleNumbers.slice(), labels: labelAreas.slice(), impacts: fx.filter(function (e) { return e.k === 'impact'; }).map(function (e) { return e.kind; }), kinds: fx.map(function (e) { return e.k; }), dash: Object.keys(anim.h).some(function (k) { return !!anim.h[k].dash; }) }; }, title: title, init: init, resize: resize, frame: frame, onEvents: onEvents, reset: reset, setReduce: setReduce, setSeasonLook: setSeasonLook, drawHero: drawHero, drawFoe: drawFoe, W: W, H: H };
 })(this);
 
+/* ---- pad.js ---- */
+/* Local, standard-mapped Gamepad input; never resuming from an already-held control. */
+(function (root) {
+  'use strict';
+  function tracker() {
+    var key = '', armed = false, previous = '';
+    function reset() { key = ''; armed = false; previous = ''; }
+    function poll(pads) {
+      var list = Array.prototype.filter.call(pads || [], function (p) { return p && p.connected !== false && p.mapping === 'standard'; });
+      var p = list.find(function (x) { return x.index + ':' + x.id === key; }) || list[0];
+      if (!p) { reset(); return { present: false }; }
+      var same = key === p.index + ':' + p.id;
+      if (!same) { reset(); key = p.index + ':' + p.id; }
+      var buttons = p.buttons || [], axes = p.axes || [];
+      function down(i) { return !!(buttons[i] && (buttons[i].pressed || buttons[i].value >= 0.65)); }
+      var engaged = Array.prototype.some.call(buttons, function (b) { return b && (b.pressed || b.value >= 0.35); }) || Array.prototype.some.call(axes, function (x) { return Math.abs(x) > 0.35; });
+      if (!engaged) { armed = true; previous = ''; return { present: true }; }
+      var command = down(9) ? 'pause' : down(1) ? 'back' : down(0) ? 'activate' : down(12) || axes[1] < -0.62 ? 'prev' : down(13) || axes[1] > 0.62 ? 'next' : down(14) || axes[0] < -0.62 ? 'prev' : down(15) || axes[0] > 0.62 ? 'next' : '';
+      // Consume the entire deflection/press until a fresh neutral observation; no auto-repeat or axis jitter.
+      if (!armed || !command || previous) return { present: true };
+      armed = false; previous = command;
+      return { present: true, command: command };
+    }
+    return { reset: reset, poll: poll };
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = tracker;
+  else root.IAPad = tracker;
+})(this);
+
 /* ---- ui.js ---- */
 /* 모닥불 원정대 (Campfire Company) — screens and taps. The rules live in engine.js, the words in i18n.js.
  * The main screen is kept small: the battle scene, one big button, and a row of round icons that open sheets. */
@@ -4369,7 +4446,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // each companion's own skill, at the rank their stars give, and their best friend (a pair bonus when both go)
   function rankOf(id) { return IA.equippedSkill(d, id).rank; }
   function skillHero(id) { return IA.equippedSkill(d, id).hero; }
-  function sigLine(id) { return '<span class="sig" style="--hc:' + H(id).c[1] + '">' + esc(L.sigName(skillHero(id), rankOf(id))) + '</span>'; }
+  function sigLine(id) { var eq = IA.equippedSkill(d, id); return '<span class="sig" style="--hc:' + H(id).c[1] + '" title="' + esc(L.sigDesc(eq.hero, IA.sigInfo(eq.hero.sig.k, eq.rank))) + '">' + esc(L.sigName(eq.hero, eq.rank)) + '</span>' + (eq.source !== id ? '<span class="small"> · ' + esc(t('skill.inherit', {name:nm(eq.hero)})) + '</span>' : ''); }
   function duoOf(id) { var out = null; D.SYN.forEach(function (x) { if (x.kind === 'duo' && x.k.indexOf(id) >= 0) out = x; }); return out; }
   function quirkLine(id) { return '<span class="quirk">' + esc(L.quirk(H(id))) + '</span>'; }
   function inParty(id) { return IA.party(d).indexOf(id) >= 0; }
@@ -4655,6 +4732,11 @@ a.gamebox-back[hidden] { display:none!important; }
     s += '<button class="slot forgeEntry' + (anyAwaken() ? ' glow' : '') + '" data-act="forgeOpen"><span class="gem dot" style="width:22px;height:22px;background:#ff6f98"></span><span><b>' + esc(t('forge.open')) + '</b> <span class="small">' + esc(t('forge.openN', { n: fmt(copiesTotal()) })) + '</span></span></button>';
     s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('party.trainAll')) + '</button>' + (d.tutor ? '<button class="ghost autoGlow' + (d.tutorOn ? ' on' : '') + '" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button>' : '') + '</div>';
     s += '<h3>' + esc(t('party.syn')) + '</h3><div class="card">' + (syn.length ? syn.map(function (x) { return '<span class="syn">' + esc(nm(x.syn)) + ' · ' + esc(L.synDesc(x.syn, x.lvl)) + '</span>'; }).join('') : '<span class="small">' + esc(t('party.synNone')) + '</span>') + '</div>';
+    var activeTactics = IA.tactics(ids).map(function (x) { return x.id; });
+    s += '<h3>' + esc(t('party.tactics')) + '</h3><p class="small soft">' + esc(t('party.tacticsHint')) + '</p><div class="card tacticalGuide">' + D.TACTICS.map(function (x) {
+      var on = activeTactics.indexOf(x.id) >= 0;
+      return '<section class="tacticalRule' + (on ? ' active' : '') + '"><b>' + esc(nm(x)) + ' · ' + esc(t(on ? 'party.tacticOn' : 'party.tacticOff')) + '</b><div class="small">' + x.roles.map(function (r) { return esc(nm(D.ROLES[r])); }).join(' + ') + '</div><p class="small">' + esc(L.lang() === 'en' ? x.descEn : x.desc) + '</p></section>';
+    }).join('') + '</div>';
     var bench = d.order.filter(function (id) { return d.heroes[id] && H(id) && ids.indexOf(id) < 0; });
     s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>' + collectHTML();
     if (bench.length) {
@@ -5672,15 +5754,62 @@ a.gamebox-back[hidden] { display:none!important; }
     IA.boost(G, 30); IAA.ember(); toast(t('toast.ember'), 2600); hud();
   }
 
+  // Standard pad navigation is a deliberately non-destructive path: only explicit safe actions are exposed.
+  var pad = root.IAPad(), padShown = false, padUsed = false;
+  var PAD_SAFE = {start:1,resume:1,lang:1,open:1,close:1,dismiss:1,back:1,hero:1,slot:1,forgeOpen:1,forgeBack:1,meet:1,lobby:1,awayOk:1,doneOk:1};
+  function padSafe(el) {
+    if (el.id === 'btnSettings' || el.tagName === 'SUMMARY') return true;
+    return Object.prototype.hasOwnProperty.call(PAD_SAFE, el.getAttribute('data-act'));
+  }
+  function padHint(on) {
+    if (on === padShown) return;
+    padShown = on;
+    if (doc.body && doc.body.classList) doc.body.classList.toggle('padConnected',on);
+    if (!on) { padUsed=false; doc.body.classList.toggle('padUsed',false); }
+  }
+  function padAction(command) {
+    if (!command) return;
+    padUsed=true;doc.body.classList.toggle('padUsed',padUsed);
+    if (command === 'pause' || command === 'back') {
+      if (!open) { if (command === 'pause' && d.started) { closingOrigin=$('btnSettings'); openSettings(); } }
+      else if (open !== 'ovAway' && open !== 'ovDone' && open !== 'ovTitle') dismiss();
+      else if (open === 'ovTitle' && d.started) dismiss();
+      return;
+    }
+    var host = open ? $(open) : $('app');
+    if (!host || !host.querySelectorAll) return;
+    var controls = Array.prototype.filter.call(host.querySelectorAll('button:not(:disabled), [role="button"][tabindex="0"], summary'), function (el) {
+      return el.tabIndex >= 0 && el.getClientRects().length && el.closest && !el.closest('[inert], [hidden]') && padSafe(el);
+    });
+    if (!controls.length) return;
+    var i = controls.indexOf(doc.activeElement);
+    if (command === 'activate') {
+      if (i < 0) { focusAt(controls[0]); return; }
+      if (controls[i].tagName === 'SUMMARY' || controls[i].id === 'btnSettings' || controls[i].tagName === 'BUTTON') controls[i].click();
+      else act(controls[i].getAttribute('data-act'), controls[i]);
+      return;
+    }
+    var next = controls[i < 0 ? (command === 'prev' ? controls.length-1 : 0) : (i+controls.length+(command === 'prev' ? -1 : 1))%controls.length];
+    focusAt(next);
+    if (open && next.scrollIntoView) next.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  function pollPad() {
+    if (doc.hidden || adPause || (doc.hasFocus && !doc.hasFocus())) { pad.reset(); padHint(false); return; }
+    var nav=root.navigator, pads;
+    try { if (nav && nav.getGamepads) pads=nav.getGamepads(); } catch (e) { /* Optional on some browsers. */ }
+    var state=pad.poll(pads);padHint(state.present);padAction(state.command);
+  }
+
   // ---------------------------------------------------------------- loop
   function loop(ts) {
     var dt = lastFrame ? Math.min(0.25, (ts - lastFrame) / 1000) : 0; lastFrame = ts; clock += dt;
     var mul = d.speed === 2 ? 2 : 1;
-    var active = writable() && !doc.hidden;
-    if (active && d.started && !adPause) IA.step(G, dt * mul);
+    pollPad();
+    var active = writable() && !doc.hidden, paused = adPause || open === 'ovSettings';
+    if (active && d.started && !paused) IA.step(G, dt * mul);
     if(active)drain(); cheerTick(dt);
     if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
-    else IAR.frame(G, adPause ? 0 : dt * mul, adPause ? 0 : dt);
+    else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);
     if(active){emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
     uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheetDirty && sheet !== 'bag') renderSheet(); } }
     dotAcc += dt; if (dotAcc > 2) { dotAcc = 0; dots(); }
@@ -5743,7 +5872,10 @@ a.gamebox-back[hidden] { display:none!important; }
     });
     OVS.forEach(function (o) { var ov = $(o); if (ov && o !== 'ovTitle') ov.addEventListener('click', function (e) { if (e.target === ov) dismiss(); }); });
     doc.addEventListener('keydown', function (e) {
-      if ((e.key === 'Escape' || e.key === 'Esc') && dismiss() && e.preventDefault) e.preventDefault();
+      if ((e.key === 'Escape' || e.key === 'Esc') && !e.repeat) {
+        if (dismiss()) { if (e.preventDefault) e.preventDefault(); }
+        else if (!open && d.started) { if (e.preventDefault) e.preventDefault(); closingOrigin=$('btnSettings'); openSettings(); }
+      }
       if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute &&
           e.target.getAttribute('role') === 'button' && e.target.getAttribute('data-act') === 'hero' && e.preventDefault) {
         e.preventDefault(); if (!e.repeat) act('hero',e.target);
@@ -5781,10 +5913,12 @@ a.gamebox-back[hidden] { display:none!important; }
     $('btnImport').addEventListener('click', function () { if(guardWrite())$('fileImport').click(); });
     $('fileImport').addEventListener('change', function () { var f = $('fileImport').files && $('fileImport').files[0]; if (f) importBackup(f); });
     doc.addEventListener('visibilitychange',function(){
-      if(doc.hidden){leaveWriter();return;}
+      pad.reset(); if(doc.hidden){leaveWriter();return;}
       if(managedSave)requestWriter();else comeBack();
     });
     if(root.addEventListener){
+      root.addEventListener('blur',pad.reset);
+      root.addEventListener('gamepaddisconnected',pad.reset);
       root.addEventListener('pagehide',function(){suspended=true;leaveWriter();});
       root.addEventListener('pageshow',function(){suspended=false;requestWriter();});
       root.addEventListener('focus',requestWriter);

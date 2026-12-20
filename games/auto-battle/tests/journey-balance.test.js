@@ -8,7 +8,7 @@ function test(name, f) { f(); count++; console.log('ok', name); }
 const sig = st => JSON.stringify([st.score,st.t,st.kills,st.waveClear,st.won,st.hp,st.gold,st.xp,st.lv,st.picks,st.log]);
 test('b1 is explicit, round-trips with every weekly rule, and rejects unsupported recipes', () => {
   for(let w=0;w<=6;w++) { const old=T.freeKey(42,9,0,'k',{h:2},w), fresh=T.journeyKey(42,9,0,'k',{h:2},w); assert.equal(fresh,old+'.b1'); assert.equal(T.parseKey(old).balance,0); assert.equal(T.parseKey(fresh).balance,1); assert.equal(T.parseKey(fresh).week,w); }
-  for(const key of ['D20261218.b1','F1.s1h0.k.-.b0','F1.s1h0.k.-.b2','F1.s1h0.k.-.b1.b1','F1.s1h0.k.-.b1.w1'])assert.equal(T.parseKey(key),null,key);
+  for(const key of ['D20261218.b1','F1.s1h0.k.-.b0','F1.s1h0.k.-.b3','F1.s1h0.k.-.b1.b1','F1.s1h0.k.-.b1.w1'])assert.equal(T.parseKey(key),null,key);
 });
 test('new chapter-entry curve ramps monotonically to exact old chapter-end difficulty', () => {
   for(let c=2;c<=5;c++) { const start=(c-1)*T.PER+1,end=c*T.PER,prev=start-1;

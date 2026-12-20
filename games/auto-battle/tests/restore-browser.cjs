@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),http=require('node:http'),A=require('node:assert/strict'),pw=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const root=process.argv[2]||require('node:path').resolve(__dirname,'../../..');
+const server=http.createServer((q,p)=>{p.setHeader('Content-Type','text/html; charset=utf-8');p.end(fs.readFileSync(root+'/games/auto-battle/index.html'));});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));try{for(const engine of ['chromium','webkit']){const B=await pw[engine].launch({headless:true});try{for(const lang of ['en','ko']){
+ const c=await B.newContext({viewport:{width:390,height:844},locale:lang==='ko'?'ko-KR':'en-US',acceptDownloads:true}),p=await c.newPage();
+ await p.goto(`http://127.0.0.1:${server.address().port}/`);await p.locator('#btnSettings').click();await p.evaluate(()=>{EKUI.data().gold=77;const old=URL.createObjectURL;URL.createObjectURL=b=>{window.backupText=b.text();return old.call(URL,b)}});await p.locator('#optSound').uncheck();await p.locator('#btnExport').click();const backup=await p.evaluate(()=>window.backupText);A.equal(JSON.parse(JSON.parse(backup).data['ember-keeper:v1']).gold,77);await c.close();
+ const d=await B.newContext({viewport:{width:390,height:844},locale:lang==='ko'?'ko-KR':'en-US'}),q=await d.newPage();await q.goto(`http://127.0.0.1:${server.address().port}/`);await q.locator('#btnSettings').click();await q.locator('#optNums').uncheck();
+ const before=await q.evaluate(()=>({raw:localStorage.getItem(EKS.KEY),ui:JSON.stringify(EKUI.data())}));
+ async function load(text){await q.locator('#fileIn').setInputFiles({name:'portable.json',mimeType:'application/json',buffer:Buffer.from(text)});await q.waitForFunction(()=>document.querySelector('#fileIn').value==='');}
+ await q.evaluate(()=>{window.realSet=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('quota','QuotaExceededError')}});await load(backup);A.equal(await q.evaluate(()=>JSON.stringify(EKUI.data())),before.ui);A.equal(await q.evaluate(()=>localStorage.getItem(EKS.KEY)),before.raw);if(lang==='en')A.match(await q.locator('#backupMsg').textContent(),/Could not save/);
+ await q.evaluate(()=>Storage.prototype.setItem=function(){});await load(backup);A.equal(await q.evaluate(()=>JSON.stringify(EKUI.data())),before.ui);A.equal(await q.evaluate(()=>localStorage.getItem(EKS.KEY)),before.raw);
+ await q.evaluate(()=>Storage.prototype.setItem=realSet);await load(JSON.stringify({data:{'ember-keeper:v1':'broken-json'}}));A.equal(await q.evaluate(()=>JSON.stringify(EKUI.data())),before.ui);A.equal(await q.evaluate(()=>localStorage.getItem(EKS.KEY)),before.raw);
+ await load(backup);A.equal(await q.evaluate(()=>EKUI.data().gold),77);A.equal(await q.locator('#optSound').isChecked(),false);A.equal(await q.evaluate(()=>JSON.parse(localStorage.getItem(EKS.KEY)).gold),77);await q.reload();A.equal(await q.evaluate(()=>EKUI.data().gold),77);A.equal(await q.evaluate(()=>EKUI.data().sound),false);
+ console.log('PASS',engine,lang,'export/cold restore, quota/no-op/inner malformed preserve, same-file retry/reload');await d.close();
+ }}finally{await B.close();}}}finally{server.close();}})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

@@ -1,0 +1,13 @@
+'use strict';
+const A=require('node:assert/strict'),IA=require('../src/engine.js'),S=require('../src/save.js'),D=require('../src/data.js');
+IA.setClock(()=>1797710000000);
+function battle(ids){const d=S.migrate(null);ids.forEach(id=>{d.heroes[id]={lv:10,g:{}}});d.party=ids;const b=IA.createBattle(d,10,{week:{m:{}},season:{oi:-1}});b.phase='fight';b.F.forEach(f=>{f.hp=f.max=1e9;f.atk=1;f.t=100;f.cd=100});b.H.forEach(h=>{h.t=100;h.cd=100});return {d,b};}
+let {b}=battle(['bori','morae']);b.H[0].hp/=2;b.H[1].cd=0;IA.tick(b);A.ok(b.H[0].shieldT>=1.9);A.ok(b.ev.some(e=>e.k==='combo'&&e.tactic==='shelter'));A.ok(b.H[0].hp>b.H[0].max/2);
+({b}=battle(['bori','morae']));b.H[0].alive=false;b.H[1].cd=0;IA.tick(b);A.ok(!b.ev.some(e=>e.tactic==='shelter'),'no fallen guard shielding');
+({b}=battle(['saebyeok','noeul']));b.H[1].cd=0;IA.tick(b);A.equal(b.F[0].exposeT,4);b.H[0].t=0;b.H[0].crit=0;const prior=b.F[0].hp;const expected=Math.round(b.H[0].atk*(1+b.H[0].rangedDmg)*1.2*(1+b.F[0].markV));b.F[1].hp=1;IA.tick(b);A.equal(prior-b.F[0].hp,expected,'one precise 20% basic attack');A.equal(b.F[0].exposeT,0);A.ok(b.ev.some(e=>e.tactic==='sightHit'));A.ok(prior>b.F[0].hp);const all=b.F.length;for(let i=0;i<45;i++)IA.tick(b);A.ok(b.F.every(f=>!(f.exposeT>0)));
+({b}=battle(['doto','sol']));b.H[1].cd=0;const before=b.H[0].t;IA.tick(b);A.ok(Math.abs(b.H[0].t-(before-.1-.35))<1e-8);A.equal(b.ev.filter(e=>e.tactic==='tempo').length,1);A.ok(!b.ev.some(e=>e.k==='act'&&e.side==='h'&&e.i===0),'not an added attack');
+A.equal(IA.tactics(['bori','doto']).length,0);A.deepEqual(IA.tactics(['bori','morae','saebyeok','noeul']).map(x=>x.id),['shelter','sight']);
+for(const item of D.TACTICS){A.ok(item.desc&&item.descEn&&item.name&&item.en)}
+const x=battle(['bori','morae','saebyeok','noeul']),y=battle(['bori','morae','saebyeok','noeul']);for(const b of [x.b,y.b])b.H.forEach(h=>{h.t=0;h.cd=0});for(let i=0;i<400;i++){IA.tick(x.b);IA.tick(y.b)}A.equal(JSON.stringify(x.b),JSON.stringify(y.b));
+const save=S.migrate(null);save.heroes.pado={lv:10,g:{}};save.party=['doto'];save.skill={doto:{source:'pado',rank:1}};A.equal(IA.createBattle(save,5).H[0].sig,'tide');A.equal(IA.equippedSkill(save,'doto').source,'pado');const inherited=IA.createBattle(save,5,{week:{m:{}},season:{oi:-1}});inherited.phase='fight';inherited.H[0].cd=0;inherited.H[0].t=100;inherited.F.forEach(f=>{f.hp=f.max=1e8;f.t=100});IA.tick(inherited);A.ok(inherited.ev.some(e=>e.k==='skill'&&e.sig==='tide'),'inherited tide actually casts');A.ok(inherited.tideT>0);A.equal(IA.globalMul(save),1);A.equal(S.migrate(JSON.parse(JSON.stringify(save))).skill.doto.source,'pado');
+console.log('PASS 8 tactical reaction / inherited-skill / deterministic / legacy save groups');

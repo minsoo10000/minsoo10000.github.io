@@ -112,6 +112,25 @@
     });
     return out;
   }
+  function tactics(ids) {
+    var roles = {}; ids.forEach(function (id) { if (HERO[id]) roles[HERO[id].role] = true; });
+    return D.TACTICS.filter(function (x) { return x.roles.every(function (r) { return roles[r]; }); });
+  }
+  function tacticalSkill(b, h) {
+    var live = alive(b.H), has = function (role) { return live.some(function (x) { return x.role === role; }); }, t;
+    if (h.role === 'healer' && has('tank')) {
+      t = live.filter(function (x) { return x.role === 'tank'; }).sort(function (a, c) { return a.hp / a.max - c.hp / c.max || a.slot - c.slot; })[0];
+      t.shieldT = Math.max(t.shieldT || 0, 2);
+      b.ev.push({ k: 'combo', tactic: 'shelter', from: h.slot, i: t.slot });
+    }
+    if (h.role === 'mage' && has('ranger') && (t = frontFoe(b))) {
+      t.exposeT = 4; b.ev.push({ k: 'combo', tactic: 'sight', from: h.slot, i: t.slot });
+    }
+    if (h.role === 'bard' && has('warrior')) {
+      live.forEach(function (x) { if (x.role === 'warrior') x.t = Math.max(0, x.t - 0.35); });
+      b.ev.push({ k: 'combo', tactic: 'tempo', from: h.slot });
+    }
+  }
   function addMods(into, m) { for (var k in m) into[k] = (into[k] || 0) + m[k]; return into; }
   // party-wide modifiers: companion auras, synergies, camp, daily rule
   function partyMods(d, ids, rule) {
@@ -243,6 +262,7 @@
   function hurtFoe(b, h, f, mult, skill) {
     if (!f || !f.alive) return;
     var dmg = h.atk * mult * (1 + (b.songT > 0 ? b.songV : 0)) * (1 + h.rangedDmg) * (skill ? 1 + h.skillDmg : 1);
+    if (!skill && h.role === 'ranger' && f.exposeT > 0) { dmg *= 1.2; f.exposeT = 0; b.ev.push({ k: 'combo', tactic: 'sightHit', from: h.slot, i: f.slot }); }
     if (h.execute && f.hp < f.max * 0.5) dmg *= 1 + h.execute;
     if (f.markT > 0) dmg *= 1 + f.markV;
     var crit = b.sureT > 0 || b.rnd() < h.crit; if (crit) dmg *= h.cmul;
@@ -353,6 +373,7 @@
         break;
       default: return false;
     }
+    tacticalSkill(b, h);
     b.ev.push({ k: 'skill', i: h.slot, role: h.role, sig: k, id: h.id, r: h.sr });
     return true;
   }
@@ -362,7 +383,8 @@
     for (var n = 0; n < times; n++) {
       if (h.role === 'mage') { b.ev.push({ k: 'act', side: 'h', i: h.slot, kind: 'magic' }); alive(b.F).forEach(function (f) { hurtFoe(b, h, f, 1, false); }); }
       else {
-        var f = h.role === 'ranger' ? weakFoe(b) : frontFoe(b); if (!f) return;
+        var exposed = h.role === 'ranger' ? b.F.filter(function (x) { return x.alive && x.exposeT > 0; })[0] : null;
+        var f = exposed || (h.role === 'ranger' ? weakFoe(b) : frontFoe(b)); if (!f) return;
         b.ev.push({ k: 'act', side: 'h', i: h.slot, kind: h.ranged ? 'shot' : 'melee', to: f.slot });
         hurtFoe(b, h, f, 1, false);
       }
@@ -376,6 +398,7 @@
     if (b.phase === 'between') { b.pt += T; if (b.pt >= 1) { b.wave++; spawn(b); b.phase = 'enter'; b.pt = 0; } return; }
     if (b.phase === 'chest') { b.pt += T; if (b.pt >= 1.6) b.done = 'clear'; return; }
     if (b.phase === 'wipe') { b.pt += T; if (b.pt >= 1.8) b.done = 'wipe'; return; }
+    b.F.forEach(function (x) { if (x.exposeT > 0) x.exposeT = Math.max(0, x.exposeT - sp); });
     if (b.songT > 0) b.songT -= sp;
     if (b.sureT > 0) b.sureT -= sp;
     if (b.tideT > 0) b.tideT -= sp;
@@ -1145,7 +1168,7 @@
   var api = {
     T: T, D: D, HERO: HERO, BIG: BIG, BASE_STAGES: BASE_STAGES, STAGES: STAGES, rarityWeights: rarityWeights, rarityChances: rarityChances, rng: rng, hash: hash, sat: sat, pw: pw, place: place, stageCode: stageCode, regionIndex: regionIndex, maxFloor: maxFloor, roadEnd: roadEnd, quickRoad: quickRoad,
     HS: HS, AS: AS, GS: GS, IP: IP, growth: growth, milestone: milestone, nextMilestone: nextMilestone, lookAt: lookAt,
-    party: party, seats: seats, synergies: synergies, heroStats: heroStats, power: power, needPower: needPower, globalMul: globalMul, achCount: achCount,
+    party: party, seats: seats, synergies: synergies, tactics: tactics, heroStats: heroStats, power: power, needPower: needPower, globalMul: globalMul, achCount: achCount,
     createBattle: createBattle, tick: tick, runBattle: runBattle,
     makeItem: makeItem, rollItem: rollItem, itemScore: itemScore, invCap: invCap, salvage: salvage, salvageValue: salvageValue,
     gain: gain, equip: equip, unequip: unequip, weaponFit: weaponFit, autoEquip: autoEquip, sellSpare: sellSpare, rollRarity: rollRarity,

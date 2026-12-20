@@ -350,3 +350,9 @@ a.gamebox-back[hidden] { display:none!important; }
 
 .gamebox-save-note { margin:0 0 8px; color:#ffd2a8; font:500 13px/1.5 system-ui,sans-serif; }
 .gamebox-save-note[hidden] { display:none!important; }
+
+/* Static, high contrast urgency: remains readable with reduced motion. */
+.nextGoal.dangerCue{color:#fff4d7;background:#542c26;border-color:#ffbe77;font-weight:700}
+
+/* Equal touch hit areas; the middle chapter title can shrink instead of overflowing. */
+.chHead{grid-template-columns:44px minmax(0,1fr) 44px}.chTitle{min-width:0;overflow-wrap:anywhere}.arrow{min-width:44px;min-height:44px;height:auto}.ctrl button{min-height:44px}

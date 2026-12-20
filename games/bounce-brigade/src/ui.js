@@ -45,7 +45,10 @@
   // ---------------------------------------------------------------- screens
   var SCREENS = ['title', 'play', 'map', 'shop', 'codex', 'verify', 'settings'];
   var OVERLAYS = ['pick', 'pause', 'result', 'tut'];
+  var screenId = '';
   function show(id) {
+    if (id !== screenId && padFocus && document.activeElement === padFocus && padFocus.blur) padFocus.blur();
+    screenId = id;
     var wasPaused = $('pause').classList.contains('on');
     SCREENS.concat(OVERLAYS).forEach(function (s) { var e = $(s); if (e) e.classList.toggle('on', s === id); });
     if (OVERLAYS.indexOf(id) >= 0 && st) $('play').classList.add('on');
@@ -119,6 +122,7 @@
     save();
   }
   function begin(s, journey) {
+    inputOwner = 'native';
     if (d.run && !(d.run.key === s.key && d.run.log === s.log.join(''))) closeSaved();
     s.journeyRun = !!journey;
     st = s; GG = B.geoOf(s); paused = false; resetFx(); syncDisp(true);
@@ -143,7 +147,7 @@
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && 'TIA'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
+    if (d.journey && 'TIAB'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
     if (d.journey && 'PQR'.indexOf(d.journey.key[0]) >= 0 && B.newGame('T' + d.journey.key.slice(1))) {
       // a journey from the 10 x 13 field or an earlier brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules (taller bricks)
       d.journey = { key: 'T' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
@@ -163,7 +167,7 @@
       }
     }
     d.journey = null;
-    return B.balancedJourneyKey(1, pool, lv);
+    return B.tacticalJourneyKey(1, pool, lv);
   }
   function startJourney() { if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
   function startFree() { return start(freeKey()); }
@@ -199,7 +203,7 @@
     else if (st.specials.length) sp = ' (' + T('특별 {n}', { n: st.specials.length }) + ')';
     $('hBalls').textContent = T('공 {n}개', { n: fmt(st.balls) }) + (st.power > 1 ? ' · ' + T('힘 {n}', { n: fmt(st.power) }) : '') + sp;
     var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
-    $('hHint').textContent = st.phase === 'aim' ? (danger ? T('바닥에 가까운 몬스터부터 노려요') : T('누른 채로 겨누고, 떼면 쏴요')) : st.phase === 'fly' ? T('탭하면 빨리 감기') : '';
+    $('hHint').textContent = st.tactical && st.phase === 'aim' ? (st.stageNo === 10 ? T('도화선 3개를 깨면 하나마다 두목 체력 8% 피해') : T('폭탄은 연쇄 · 방패부터 깨고 · 벽을 튕겨 뒤를 노려요')) : st.phase === 'aim' ? (danger ? T('바닥에 가까운 몬스터부터 노려요') : T('누른 채로 겨누고, 떼면 쏴요')) : st.phase === 'fly' ? T('탭하면 빨리 감기') : '';
   }
 
   // ---------------------------------------------------------------- canvas
@@ -309,6 +313,7 @@
         case 'relic': toast(T('보물 {icon} {name}', { icon: B.RELICS[e.id].icon, name: T(B.RELICS[e.id].name) }), 2400); break;
         case 'hurt': fx.hurt = 1; A.hurt(); vib(30); break;
         case 'flee': c = centerOf(e.id); burst(c[0], c[1], '#cccccc', 6); break;
+        case 'relay': c = centerOf(e.id); burst(c[0], c[1], '#82f2e3', 16, true); toast(T('도화선 폭발! 두목 체력 8% 피해'), 1500); break;
         case 'bossdown': c = centerOf(e.id); burst(c[0], c[1], '#ffd34d', 40, true); A.boss(); toast(T('두목을 쓰러뜨렸어요!'), 2200); break;
         case 'syn': toast(T('숨은 짝: {name}', { name: T(B.SYNERGIES[e.id].name) }) + ' · ' + T(B.SYNERGIES[e.id].text), 2600); break;
         case 'clear': A.clear(); break;
@@ -379,6 +384,7 @@
       else if (f.kind === 'c') crates.push(rc);
       else { rc.id = e.id; rc.material = FINISH.wallMaterial(e.t); buckets[wallLevel(e)].push(rc); }
       if (fx.flash[e.id]) flashes.push([rc, fx.flash[e.id]]);
+
       if (e.shield > 0) shields.push(rc);
       if (f.kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen) danger.push(rc);
     }
@@ -416,6 +422,12 @@
       g.font = 'bold 6.5px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#10142a';
       for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (e.dead || B.FOES[e.t].kind === 'o' || B.FOES[e.t].boss) continue; rc = entRect(e); g.fillText(tiny(Math.ceil(e.hp)), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5); }
       g.textBaseline = 'alphabetic';
+    }
+    // Fuse outline is drawn after material/HP passes so it cannot be painted over.
+    for (i = 0; i < st.ents.length; i++) {
+      e = st.ents[i]; if (!e.relay || e.dead) continue; rc = entRect(e);
+      g.save(); g.strokeStyle = '#b2fff1'; g.lineWidth = 2; g.strokeRect(rc.x + 1, rc.y + 1, rc.w - 2, rc.h - 2);
+      g.fillStyle = '#ffffff'; g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.fillText('!', rc.x + rc.w / 2, rc.y + rc.h / 2 + 4); g.restore();
     }
     for (i = 0; i < flashes.length; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.48, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
 
@@ -634,8 +646,9 @@
     TA.balls.forEach(function (b) { ART.ball(g, b.k, b.x, b.y, 11, 1); });
     TA.drawn = true;
   }
-  function tick() {
+  function tick(now) {
     frame++;
+    pollPad(now);
     if (st && !paused) {
       if (st.phase === 'fly') {
         flyFrames++;
@@ -694,9 +707,10 @@
   }
 
   // ---------------------------------------------------------------- playing
-  function fire(k) {
+  function fire(k, owner) {
     if (!st || st.phase !== 'aim' || k < 0) return false;
     if (!B.input(st, B.aimCode(k))) return false;
+    inputOwner = owner || 'native';
     A.shoot(); fx.release = calm() ? 0 : 1; combo = 0; flyFrames = 0; fx.meter = null; persist(); hud();
     return true;
   }
@@ -724,7 +738,7 @@
       A.unlock(); if (!st || paused || !$('play').classList.contains('on') || $('pause').classList.contains('on')) return;
       if (st.phase === 'fly') { d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings(); return; }
       if (st.phase !== 'aim' || paused) return;
-      aimPointer = ev.pointerId; aiming = true; aimK = aimFromPoint(toArena(ev));
+      inputOwner = 'native'; aimPointer = ev.pointerId; aiming = true; aimK = aimFromPoint(toArena(ev));
       try { c.setPointerCapture(ev.pointerId); } catch (e) { /* old browsers */ }
       ev.preventDefault && ev.preventDefault();
     });
@@ -751,6 +765,94 @@
     var next = at < 0 ? (ev.shiftKey ? buttons.length - 1 : 0) : (at + (ev.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
     ev.preventDefault(); buttons[next].focus(); return true;
   }
+  // Standard mapping only. Always require a physically neutral sample after connecting,
+  // changing screens or hiding the tab; release is accepted only for an armed press.
+  var inputOwner = 'native';
+  var padId = '', padScreen = '', padReady = false, padA = null, padBlockA = false, padBack = false, padDir = 0, padNext = 0, padFocus = null;
+  function padClear() {
+    padReady = false; padA = null; padBlockA = false; padBack = false; padDir = 0; padNext = 0;
+    if (padFocus) { padFocus.classList.remove('pad-focus'); padFocus = null; }
+  }
+  function losePad() {
+    var ownsPlay = inputOwner === padId && !!padId;
+    padId = ''; padClear();
+    if (document.documentElement) document.documentElement.classList.remove('pad-connected');
+    if (!ownsPlay) return;
+    inputOwner = 'native'; cancelAim();
+    if (screenId === 'play' && st && !st.over && (st.phase === 'aim' || st.phase === 'fly')) pauseRun();
+  }
+  function padPress(p, i) { var b = p.buttons[i]; return !!(b && (b.pressed || b.value > 0.65)); }
+  function padItems() {
+    var el = $(screenId); if (!el || !el.querySelectorAll) return [];
+    return Array.prototype.filter.call(el.querySelectorAll('button, a[href], summary'), function (b) {
+      return !b.hidden && !b.disabled && !b.classList.contains('hidden') && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects && b.getClientRects().length;
+    });
+  }
+  function padMark(b) {
+    if (padFocus && padFocus !== b) padFocus.classList.remove('pad-focus');
+    padFocus = b; if (!b) return;
+    b.classList.add('pad-focus'); if (b.focus) b.focus();
+  }
+  function pollPad(now) {
+    var pads = [];
+    try {
+      if (window.navigator && typeof window.navigator.getGamepads === 'function') pads = window.navigator.getGamepads() || [];
+    } catch (e) { /* denied by browser or frame policy */ }
+    if (!pads.length && !padId) return;
+    var p = null;
+    for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected && pads[i].mapping === 'standard') {
+      if (!p) p = pads[i];
+      if (padId === pads[i].index + ':' + pads[i].id) { p = pads[i]; break; }
+    }
+    var id = p ? p.index + ':' + p.id : '';
+    var rootEl = document.documentElement;
+    if (id !== padId) { if (padId) losePad(); padId = id; padClear(); if (rootEl) rootEl.classList.toggle('pad-connected', !!id); }
+    if (document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus()) || !p || aimPointer !== null) { if (padReady || padA || padFocus) padClear(); return; }
+    var context = screenId;
+    if (padScreen !== context) { padScreen = context; padClear(); }
+    var a = padPress(p, 0), back = padPress(p, 1) || padPress(p, 9);
+    var x = (p.axes || [])[0] || 0, y = (p.axes || [])[1] || 0;
+    var dx = padPress(p, 14) ? -1 : padPress(p, 15) ? 1 : x < -0.35 ? -1 : x > 0.35 ? 1 : 0;
+    var dy = padPress(p, 12) ? -1 : padPress(p, 13) ? 1 : y < -0.35 ? -1 : y > 0.35 ? 1 : 0;
+    if (!padReady) { if (!a && !back && !dx && !dy && Math.abs(x) <= 0.24 && Math.abs(y) <= 0.24) padReady = true; return; }
+    if (back && !padBack) {
+      padBack = true; padA = null;
+      if (screenId === 'pause') $('btnResume').click();
+      else if (screenId === 'play' && st && !st.over && (st.phase === 'aim' || st.phase === 'fly')) $('btnPause').click();
+      else { var sc = $(screenId), btn = sc && sc.querySelector && sc.querySelector('[data-back]'); if (btn) btn.click(); }
+      return;
+    }
+    if (back) return;
+    padBack = false;
+    var board = screenId === 'play' && st && !st.over && !paused && st.phase === 'aim';
+    if (screenId === 'play' && !board) { padA = null; padBlockA = a; return; }
+    if (!a) padBlockA = false;
+    var dir = board ? dx : dy || dx, stamp = typeof now === 'number' ? now : Date.now();
+    if (dir && (dir !== padDir || stamp >= padNext)) {
+      padNext = stamp + (dir !== padDir ? 225 : board ? 42 : 140);
+      if (board) {
+        var step = Math.abs(x) > 0.75 ? 4 : 2;
+        inputOwner = padId; aiming = true; aimK = Math.max(0, Math.min(180, (aimK < 0 ? 90 : aimK) + dir * step));
+      } else {
+        var items = padItems(), at = items.indexOf(document.activeElement);
+        if (items.length) padMark(items[at < 0 ? (dir < 0 ? items.length - 1 : 0) : (at + dir + items.length) % items.length]);
+      }
+    }
+    padDir = dir;
+    if (a && !padA && !padBlockA) {
+      if (board) { inputOwner = padId; if (aimK < 0) aimK = 90; aiming = true; padA = { run: st, turn: st.turn }; }
+      else {
+        items = padItems(); at = items.indexOf(document.activeElement);
+        var target = at >= 0 ? items[at] : screenId === 'title' && items.indexOf($('btnPlay')) >= 0 ? $('btnPlay') : items[0];
+        if (target) { padMark(target); padA = { target: target }; }
+      }
+    } else if (!a && padA) {
+      var armed = padA; padA = null;
+      if (board && armed.run === st && armed.turn === st.turn && aiming && aimK >= 0) {
+        A.unlock(); var k = aimK; cancelAim(); fire(k, padId);
+      } else if (!board && armed.target === document.activeElement && padItems().indexOf(armed.target) >= 0) armed.target.click();
+    }
+  }
   function nativeOwned(ev) {
     for (var node = ev.target; node && node !== document.body; node = node.parentElement) {
       if (/^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(node.tagName) || node.isContentEditable) return true;
@@ -759,6 +861,7 @@
   }
   document.addEventListener('keydown', function (ev) {
     if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || pauseTab(ev)) return;
+    if (ev.repeat && (ev.key === 'Escape' || ev.key === 'p' || ev.key === 'P')) return;
     if (ev.key === 'Escape' || (!nativeOwned(ev) && (ev.key === 'p' || ev.key === 'P'))) {
       if ($('pause').classList.contains('on')) { ev.preventDefault(); $('btnResume').click(); }
       else if (st && !st.over && $('play').classList.contains('on') && !$('pick').classList.contains('on') && !$('tut').classList.contains('on')) { ev.preventDefault(); $('btnPause').click(); }
@@ -768,7 +871,7 @@
     if (ev.repeat && (ev.key === 'Enter' || ev.key === ' ')) return;
     if (!st && $('title').classList.contains('on') && ev.key === 'Enter') { ev.preventDefault(); $('btnPlay').click(); return; }
     if (!st || st.phase !== 'aim' || paused || !$('play').classList.contains('on')) return;
-    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); aiming = true; if (ev.target.id === 'btnPause' && ev.target.blur) ev.target.blur(); if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); inputOwner = 'native'; aiming = true; if (ev.target.id === 'btnPause' && ev.target.blur) ev.target.blur(); if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
     if ((ev.key === ' ' || ev.key === 'Enter') && aiming && aimK >= 0) { ev.preventDefault(); var k = aimK; cancelAim(); fire(k); }
   });
 
@@ -1113,7 +1216,9 @@
     b = t.closest('#btnChallenge'); if (b && challenge) { start(challenge.key); return; }
     b = t.closest('#btnWeek'); if (b) { A.unlock(); start(B.weeklyKey(B.dayKey())); }
   });
-  document.addEventListener('visibilitychange', function () { if (document.hidden && st && !st.over && $('play').classList.contains('on')) { pauseRun(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) padClear(); if (document.hidden && st && !st.over && $('play').classList.contains('on')) { pauseRun(); } });
+  if (window.addEventListener) { window.addEventListener('blur', padClear); window.addEventListener('focus', padClear); }
+  if (window.addEventListener) window.addEventListener('gamepaddisconnected', function (event) { if (event.gamepad && padId === event.gamepad.index + ':' + event.gamepad.id) losePad(); });
   window.addEventListener && window.addEventListener('resize', function () { if (st) sizeArena(); });
 
   L.applyDom(document);

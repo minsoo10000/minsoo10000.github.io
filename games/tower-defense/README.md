@@ -25,3 +25,15 @@ The title plate and the field are original procedural artwork. Each board paints
 Drag to preview before releasing: both lanterns get their own ground-route coverage figure on an occupied tile; swapping is still distinct from merging. Ready merges sit by the hand, so they do not mask the last row. Stage clear now gives a visible preview of the next garden and carries forward the existing run unchanged.
 
 Follow-on gameplay slice, not part of this presentation release: teach ground versus air coverage with optional contextual objectives, then prototype authored chapter constraints with separate seed/replay rules. Keep the ordinary campaign and daily challenges comparable rather than silently changing their rules.
+
+## Tactical opening gardens (rules 11)
+
+Only newly started adventures use the three authored opening gardens. Lookout tiles (▲) trade 10% damage for 20% reach; sunbeds (☀) trade 15% reach for 20% damage. Water blocks building. The causeway and twin-gate routes reward different placements, shown in the map preview and a persistent text legend; tap a marked empty tile or select a placed lantern for the exact tradeoff. Drag/swap preserves the lantern and updates its effective stats immediately.
+
+Campaign IDs, old rules ≤10, daily/weekly geometry, saves and replay codes remain unchanged. Continuing an old adventure keeps its original rules/layout. New rules11 saves freeze the authored map version. Map HP is adjusted only by the ratio of new/old shortest route length to preserve its prior exposure window; no reward inflation. These are three opening encounters, not a claim that the entire campaign has been reauthored.
+
+### Optional standard gamepad and keyboard
+
+Focus the board: arrows move a cell cursor; Enter picks a lantern and confirms a free move/swap, never an implicit merge; Escape cancels. A standard-mapped controller uses D-pad/left stick and A/B for that same operation. LB/RB cycle visible buttons (A explicitly activates), Start pauses/resumes. Connection, reconnection and window focus changes require neutral input before arming. No controller means no extra polling animation loop. Existing touch drag, pointer selection and Shift+arrow rearrangement remain available. Controller tests inject a standard-pad fixture through navigator.getGamepads in Chromium/WebKit; physical hardware is not verified.
+
+Backup imports now require recognizable progress/valid run structure (including genuine legacy records), perform durable write/readback, preserve in-memory state on failure, restore prior stored keys if a partial write fails, and retain import text for retry. If rollback itself cannot be verified, the UI reports that uncertainty rather than claiming success.

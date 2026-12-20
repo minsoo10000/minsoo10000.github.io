@@ -2,8 +2,8 @@
 'use strict';
 const LG = require('../src/engine.js');
 
-function coverage(mapIdx) {
-  const geo = LG.mapGeo(mapIdx);
+function coverage(mapIdx, rules) {
+  const geo = LG.mapGeo(mapIdx, rules);
   const ground = [], air = [];
   geo.paths.forEach(p => { for (let d = 0; d <= p.total; d += 0.25) ground.push(LG.pathPos(p, d)); });
   geo.flyStarts.forEach(s => {
@@ -42,9 +42,9 @@ function hasFlyersSoon(st) {
 
 // skill: 'good' (greedy w/ noise) or 'casual' (random-ish)
 function makeBot(st, skill, rnd) {
-  const cov = coverage(st.map);
+  const cov = coverage(st.map, LG.gardenRules(st));
   const tiles = [];
-  for (let y = 0; y < LG.ROWS; y++) for (let x = 0; x < LG.COLS; x++) if (LG.isBuildable(st.map, x, y)) tiles.push([x, y]);
+  for (let y = 0; y < LG.ROWS; y++) for (let x = 0; x < LG.COLS; x++) if (LG.isBuildable(st.map, x, y, LG.gardenRules(st))) tiles.push([x, y]);
   const covCache = {};
   function covOf(type, lv, x, y) {
     const k = type + lv + ':' + x + ',' + y;
@@ -132,9 +132,9 @@ function makeBot(st, skill, rnd) {
 // rules 4: lanterns come at random. Merge what merges, set the rest on the best free tiles, then spend
 // gold on more summons or on a kind's upgrade, whichever buys more power.
 function makeBot4(st, skill, rnd) {
-  const cov = coverage(st.map);
+  const cov = coverage(st.map, LG.gardenRules(st));
   const tiles = [];
-  for (let y = 0; y < LG.ROWS; y++) for (let x = 0; x < LG.COLS; x++) if (LG.isBuildable(st.map, x, y)) tiles.push([x, y]);
+  for (let y = 0; y < LG.ROWS; y++) for (let x = 0; x < LG.COLS; x++) if (LG.isBuildable(st.map, x, y, LG.gardenRules(st))) tiles.push([x, y]);
   const covCache = {};
   function covAt(r, x, y) { const k = r.toFixed(2) + ':' + x + ',' + y; return covCache[k] || (covCache[k] = cov(x, y, r)); }
   function tileValue(type, g, x, y, airW) {

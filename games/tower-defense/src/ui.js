@@ -32,7 +32,7 @@
   try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
   var RULES = 9;                 // challenge behavior remains the same (LG8 share codes)
-  var ADVENTURE_RULES = 10, LEGACY_ADVENTURE_RULES = 9;
+  var ADVENTURE_RULES = 11, LEGACY_ADVENTURE_RULES = 9;
 
   // ------------------------------------------------------------ storage
   function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
@@ -102,7 +102,7 @@
     if (onScreen('maps')) renderMaps(MV.chap);
     if (onScreen('guide')) renderGuide();
     if (onScreen('shop')) renderShop();
-    if (onScreen('game') && G.st) { lastPreviewKey = ''; G.handKey = ''; G.kupKey = ''; G.dirty = true; hud(); }
+    if (onScreen('game') && G.st) { lastPreviewKey = ''; G.handKey = ''; G.kupKey = ''; G.dirty = true; hud(); syncTerrainNote(G.st); }
     toast(t('lang.switched'));
   }
 
@@ -231,7 +231,24 @@
   function importBackup(text) {
     var r = LGS.readBackup(text);
     if (!r.ok) { toast(r.err === 'empty' ? t('bk.empty') : t('bk.bad')); return false; }
-    for (var k in r.entries) lsSet(k, r.entries[k]);
+    var keys=Object.keys(r.entries), before={}, changed=[];
+    try {
+      keys.forEach(function(k){before[k]=root.localStorage.getItem(k);});
+      keys.forEach(function(k){
+        if(before[k]===r.entries[k])return;
+        changed.push(k);root.localStorage.setItem(k,r.entries[k]);
+        if(root.localStorage.getItem(k)!==r.entries[k])throw new Error('backup readback');
+      });
+    } catch(writeError) {
+      var restored=true;
+      changed.reverse().forEach(function(k){try{
+        if(root.localStorage.getItem(k)===before[k])return;
+        if(before[k]===null)root.localStorage.removeItem(k);else root.localStorage.setItem(k,before[k]);
+        if(root.localStorage.getItem(k)!==before[k])restored=false;
+      }catch(rollbackError){restored=false;}});
+      $('bText').value=String(text||'');
+      toast(t(restored?'bk.writeFail':'bk.rollbackFail'));return false;
+    }
     prog = loadProg(); SND.set(prog.sound); setSoundIcons(); drawTitle();
     toast(t('bk.loaded'));
     return true;
@@ -328,6 +345,7 @@
   var MV = { chap: 1, sel: null };
   function maxChap() { return Math.max(LG.CHAPTERS.length, Math.floor(Math.max(0, prog.bestStage + 1) / LG.STAGE_N) + 1); }
   function renderMaps(chap, sel) {
+    var previewRules = prog.run ? continuationRules(prog.run) : ADVENTURE_RULES;
     var here = prog.run ? prog.run.at : null, hereI = here != null ? LG.stageIndex(here) : -1;
     if (!chap) chap = hereI >= 0 ? Math.floor(hereI / LG.STAGE_N) + 1 : Math.max(1, Math.floor(Math.max(0, prog.bestStage) / LG.STAGE_N) + 1);
     chap = Math.max(1, Math.min(maxChap(), chap));
@@ -355,12 +373,12 @@
         '<b>' + (boss ? t('maps.boss') : chap + '-' + (k + 1)) + '</b><i>' + [0, 1, 2].map(function (q) { return q < st ? '★' : '☆'; }).join('') + '</i>');
       n.style.left = NODE_POS[k][0] + '%'; n.style.top = NODE_POS[k][1] + '%';
       n.dataset.stage = String(id);
-      n.setAttribute('aria-label', stageText(id) + ' ' + I.map(id).name);
+      n.setAttribute('aria-label', stageText(id) + ' ' + I.map(id, previewRules).name);
       n.onclick = function () { sfx('tap'); renderMaps(chap, id); };
       path.appendChild(n);
     });
     var list = $('mapList'); list.innerHTML = '';
-    var m = LG.getMap(sel), mi = I.map(sel), idx = LG.stageIndex(sel);
+    var m = LG.getMap(sel, previewRules), mi = I.map(sel, previewRules), idx = LG.stageIndex(sel);
     var card = el('div', 'mapcard' + (idx <= prog.bestStage + 1 ? '' : ' locked'));
     var cv = doc.createElement('canvas'); card.appendChild(cv);
     var info = el('div', 'info');
@@ -368,8 +386,9 @@
     info.appendChild(el('div', 'sub', esc(mi.sub) + ' · ' + t('maps.waves', { n: m.waves.length })));
     info.appendChild(el('div', 'stars', [0, 1, 2].map(function (q) { return '<span class="' + (q < (prog.stars[sel] || 0) ? '' : 'off') + '">★</span>'; }).join('')));
     info.appendChild(el('div', 'sub', sel === here ? t('maps.here') : idx <= prog.bestStage ? t('maps.reached') : t('maps.notYet')));
+    if (m.tactic) info.appendChild(el('p', 'terrain-note', I.lang === 'en' ? m.tactic.enHint : m.tactic.hint));
     card.appendChild(info); list.appendChild(card);
-    requestAnimationFrame(function () { LGR.mapThumb(cv, sel); });
+    requestAnimationFrame(function () { LGR.mapThumb(cv, sel, previewRules); });
     $('mapsPlay').textContent = here != null || savedRun() ? t('maps.go') : t('maps.start');
   }
 
@@ -502,8 +521,14 @@
   // ------------------------------------------------------------ game
   var G = { st: null, r: null, speed: 1, paused: false, mode: 'main', hand: -1, legendQ: [], tId: 0, acc: 0, last: 0, tut: -1, lastGold: -1, lastLives: -1, lastWave: -1, dirty: true, raf: 0, ended: false, handKey: '', kupKey: '', eggs: {}, picks: [] };
 
+  function syncTerrainNote(st) {
+    var tactic = LG.getMap(st.map, LG.gardenRules(st)).tactic;
+    $('terrainNote').textContent = tactic ? (I.lang === 'en' ? tactic.enHint : tactic.hint) : '';
+    $('terrainNote').hidden = !tactic;
+  }
   function startGame(st) {
-    G.autoAt = null; G.autoLen = 0; lastGoalKey = ''; G.drag = null;
+    if ($('boardCursor')) $('boardCursor').hidden=true;
+    G.cursor = null; G.autoAt = null; G.autoLen = 0; lastGoalKey = ''; G.drag = null;
     $('dragPreview').hidden = true; $('board').classList.remove('dragging');
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
     G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
@@ -520,6 +545,7 @@
     G.tut = first ? 0 : -1;
     showTip();
     $('hStage').textContent = st.adv ? stageText(st.map) : st.week ? t('title.weekly') : t('title.daily');
+    syncTerrainNote(st);
     $('wpStage').textContent = $('hStage').textContent; // narrow phones show the stage here instead of the top bar
     if (st.wave > 0) toast(t('resume', { n: st.wave }));
     saveRun();
@@ -604,7 +630,7 @@
       var fa = c.a.f != null ? c.a.f : c.b.f != null ? c.b.f : null, fb = c.a.f != null && c.b.f != null ? c.b.f : null;
       if (fa != null) ready.push({ a: fa, b: fb, col: LGR.lanternColor(c.res.t) });
     });
-    return { sel: s, targets: targets, spark: spark, hint: G.drag ? null : hint, drag: G.drag, free: G.hand >= 0, ready: ready };
+    return { cursor: G.cursor, sel: s, targets: targets, spark: spark, hint: G.drag ? null : hint, drag: G.drag, free: G.hand >= 0, ready: ready };
   }
 
   function handleEvents(evs) {
@@ -618,7 +644,7 @@
       } else if (e.k === 'wave') {
         G.wk = {};
         var tw5 = e.mod ? I.twist(e.mod) : null;
-        banner(t('wave.n', { n: e.n }), e.tier === 'boss' ? t('wave.bigBoss') : e.tier === 'mini' ? t('wave.mini') : tw5 ? tw5.name + ' · ' + tw5.desc : e.boss ? t('wave.boss') : st.rival && st.wave === st.rival.s + 1 ? t('wave.friend') : st.daily ? t('wave.daily') : st.week ? t('wave.weekly') : stageText(st.map) + ' · ' + I.map(st.map).name);
+        banner(t('wave.n', { n: e.n }), e.tier === 'boss' ? t('wave.bigBoss') : e.tier === 'mini' ? t('wave.mini') : tw5 ? tw5.name + ' · ' + tw5.desc : e.boss ? t('wave.boss') : st.rival && st.wave === st.rival.s + 1 ? t('wave.friend') : st.daily ? t('wave.daily') : st.week ? t('wave.weekly') : stageText(st.map) + ' · ' + I.map(st.map, st.rules).name);
         sfx(e.boss ? 'boss' : 'wave'); G.dirty = true;
       } else if (e.k === 'bossIn') {
         banner(t('wave.bossIn', { name: I.enemy(e.type).name }), t(e.tier === 'boss' ? 'wave.tagBoss' : 'wave.tagMini'));
@@ -1197,7 +1223,8 @@
     if (!tw) { setMode('main'); return; }
     $('tpName').textContent = I.title(LG.kupLv(st, tw.type)) + tname(tw.type);
     $('tpPips').textContent = '★' + N(tw.g);
-    $('tpStats').innerHTML = statText(st, tw) + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    var terrain = LG.terrainAt(st,tw.x,tw.y);
+    $('tpStats').innerHTML = statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
     var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
@@ -1264,6 +1291,7 @@
     }
     return t('game.noMerge');
   }
+  function terrainLabel(a) { return a.id === 'lookout' ? t('terrain.lookout') : t('terrain.sunbed'); }
   function boardTap(cx, cy) {
     var st = G.st; if (!st || st.result) return;
     var rect = $('board').getBoundingClientRect(), T = G.r.T;
@@ -1294,6 +1322,7 @@
     }
     if (at) { G.tId = at.id; G.selAt = Date.now(); sfx('tap'); $('tpSeg').dataset.k = ''; setMode('tower'); G.tId = at.id; refreshTower(); return; }
     if (G.mode !== 'main') setMode('main');
+    var ground = LG.terrainAt(st,x,y); if (ground) toast(terrainLabel(ground));
   }
 
   // ------------------------------------------------------------ tutorial
@@ -1398,7 +1427,7 @@
       if (so && so.n === LG.STAGE_N) result = 'chapter';
       var stage = LG.stageOf(next);
       if (stage) {
-        $('eRouteName').textContent = I.map(next).name;
+        $('eRouteName').textContent = I.map(next, st.rules).name;
         $('eRouteNote').textContent = t('end.onwardNote', {c:N(stage.chapter),s:N(stage.n)});
         route.hidden = false;
       }
@@ -1576,6 +1605,95 @@
     $('tipSkip').onclick = endTut; $('tipOk').onclick = endTut;
 
     var board = $('board'), down = null;
+    var padState = { id:'', ready:false, previous:[], dir:'', at:0, controls:false };
+    function activeOverlay() { return doc.querySelector('.overlay.on'); }
+    function cursorSay() {
+      var q=G.cursor, st=G.st; if (!q || !st) return;
+      var tw=LG.towerAt(st,q.x,q.y), terrain=LG.terrainAt(st,q.x,q.y);
+      var desc=tw ? tname(tw.type)+' '+t('input.stars',{n:N(tw.g)}) : terrain ? terrainLabel(terrain) : t(LG.isBuildable(st.map,q.x,q.y,LG.gardenRules(st))?'input.land':'input.path');
+      $('boardCursor').hidden=false;
+      $('boardCursor').textContent=t('input.cell',{x:N(q.x+1),y:N(q.y+1)})+' · '+desc+(q.carry?' · '+t('input.carry'):'');
+    }
+    function cursorGet() {
+      if (!G.cursor) { var tw=LG.towerById(G.st,G.tId)||G.st.towers[0];G.cursor={x:tw?tw.x:4,y:tw?tw.y:5,carry:0}; }
+      return G.cursor;
+    }
+    function cursorMove(dx,dy) {
+      if (!onScreen('game') || !G.st || G.st.result || G.paused || activeOverlay()) return;
+      var q=cursorGet();q.x=Math.max(0,Math.min(LG.COLS-1,q.x+dx));q.y=Math.max(0,Math.min(LG.ROWS-1,q.y+dy));cursorSay();board.focus({preventScroll:true});
+    }
+    function cursorConfirm() {
+      if (!onScreen('game') || !G.st || G.st.result || G.paused || activeOverlay()) return;
+      var st=G.st,q=cursorGet(),at=LG.towerAt(st,q.x,q.y),r;
+      if (G.hand>=0 && st.hand[G.hand]) {
+        if(at){toast(t('input.explicitMerge'));cursorSay();return;}
+        r=LG.place(st,G.hand,q.x,q.y);if (r.ok) {G.hand=-1;G.dirty=true;saveRun();}else toast(t('game.noTile'));
+      } else if (q.carry) {
+        if (at && at.id===q.carry) {q.carry=0;setMode('main');}
+        else {r=LG.rearrange(st,q.carry,q.x,q.y);if(r.ok){q.carry=0;G.tId=r.tower.id;setMode('tower');G.dirty=true;placeTip();saveRun();}else toast(t('game.noTile'));}
+      } else if (at) {G.tId=at.id;q.carry=at.id;setMode('tower');refreshTower();}
+      cursorSay();board.focus({preventScroll:true});
+    }
+    function cursorCancel() {if(G.cursor)G.cursor.carry=0;G.hand=-1;setMode('main');cursorSay();board.focus({preventScroll:true});}
+    function padButtons() {
+      var scope=activeOverlay() || doc.querySelector('.screen.on'); if(!scope)return [];
+      return Array.prototype.filter.call(scope.querySelectorAll('button, a[href]'),function(b){return !b.disabled&&!b.hidden&&b.getClientRects().length&&root.getComputedStyle(b).visibility!=='hidden';});
+    }
+    function padFocus(step) {
+      var list=padButtons();if(!list.length)return;var i=list.indexOf(doc.activeElement);
+      var next=i<0 ? (list.indexOf($('btnPlay'))>=0 ? list.indexOf($('btnPlay')) : 0) : (i+step+list.length)%list.length;
+      list[next].focus();padState.controls=true;
+    }
+    function padActivate() {
+      var list=padButtons(),button=list.indexOf(doc.activeElement)>=0?doc.activeElement:null;
+      if(!button){padFocus(0);button=doc.activeElement;}
+      if(list.indexOf(button)>=0)button.click();
+    }
+    function lostPad() {
+      if(padState.owned&&onScreen('game')&&G.st&&!G.st.result&&!G.paused&&!activeOverlay())pause(true);
+      padState.owned=false;G.cursor=null;$('boardCursor').hidden=true;padState.id='';padState.ready=false;
+    }
+    doc.addEventListener('pointerdown',function(){padState.owned=false;});
+    doc.addEventListener('keydown',function(){padState.owned=false;});
+    function pollPad(ts) {
+      // An optional standard-mapped pad: neutral-to-arm prevents connect/held-button actions.
+      if (doc.hidden || (doc.hasFocus && !doc.hasFocus())) {padState.id='';padState.ready=false;return;}
+      var pads;try{pads=navigator.getGamepads&&navigator.getGamepads();}catch(e){lostPad();return;}
+      var p=null;for(var i=0;pads&&i<pads.length;i++)if(pads[i]&&pads[i].connected!==false&&pads[i].mapping==='standard'){p=pads[i];break;}
+      if(!p){lostPad();return;}
+      var id=p.index+':'+p.id, b=[];for(i=0;i<16;i++)b[i]=!!(p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.5));
+      var ax=p.axes&&p.axes[0]||0,ay=p.axes&&p.axes[1]||0,dx=b[14]?-1:b[15]?1:ax<-.55?-1:ax>.55?1:0,dy=b[12]?-1:b[13]?1:ay<-.55?-1:ay>.55?1:0;
+      if(padState.id!==id){if(padState.id)lostPad();padState.id=id;padState.ready=false;padState.previous=b;padState.dir='';}
+      if(!padState.ready){if(!b.some(Boolean)&&!dx&&!dy){padState.ready=true;padState.previous=b;}return;}
+      var game=onScreen('game');if(padState.game!==game){padState.game=game;padState.controls=!game;}
+      var fresh=function(i){return b[i]&&!padState.previous[i];};
+      if(b.some(Boolean)||dx||dy)$('inputHelp').style.display='block';
+      var editing=doc.activeElement&&(/^(INPUT|TEXTAREA|SELECT)$/.test(doc.activeElement.tagName)||doc.activeElement.isContentEditable);
+      if(editing){padState.previous=b;padState.ready=false;return;}
+      if(game&&!G.paused&&!activeOverlay()&&(dx||dy||[0,1,4,5,9].some(fresh)))padState.owned=true;
+      if(fresh(9)&&onScreen('game')&&G.st){if($('pauseOv').classList.contains('on'))pause(false);else if(!activeOverlay())pause(true);}
+      else if(fresh(1)&&onScreen('game')&&G.st){if($('pauseOv').classList.contains('on'))pause(false);else if(!activeOverlay()){padState.controls=false;cursorCancel();}}
+      else if(fresh(4)||fresh(5))padFocus(fresh(4)?-1:1);
+      else if(fresh(0)){if(onScreen('game')&&!activeOverlay()&&!G.paused&&!padState.controls)cursorConfirm();else padActivate();}
+      var dir=dx+','+dy;
+      if((dx||dy)&&(dir!==padState.dir||ts-padState.at>180)){
+        if(onScreen('game')&&!activeOverlay()&&!G.paused&&!padState.controls)cursorMove(dx,dy);
+        else padFocus(dx||dy);
+        padState.at=ts;
+      }
+      padState.dir=(dx||dy)?dir:'';padState.previous=b;
+    }
+    var padRAF=0;
+    function padLoop(ts) {padRAF=0;pollPad(ts);if(padState.id&&!doc.hidden)padRAF=requestAnimationFrame(padLoop);}
+    function wakePad() {
+      if(padRAF||doc.hidden)return;
+      var pads;try{pads=navigator.getGamepads&&navigator.getGamepads();}catch(e){return;}
+      for(var i=0;pads&&i<pads.length;i++)if(pads[i]&&pads[i].mapping==='standard'&&pads[i].connected!==false){padRAF=requestAnimationFrame(padLoop);break;}
+    }
+    function suspendPad() {lostPad();if(padRAF)cancelAnimationFrame(padRAF);padRAF=0;padState.id='';padState.ready=false;padState.previous=[];if(G.cursor)G.cursor.carry=0;}
+    root.addEventListener('gamepadconnected',wakePad);root.addEventListener('focus',wakePad);root.addEventListener('blur',suspendPad);
+    doc.addEventListener('visibilitychange',function(){if(doc.hidden)suspendPad();else wakePad();});wakePad();
+
     function tileAt(cx, cy) {
       var r = board.getBoundingClientRect();
       return { x: Math.floor((cx - r.left) * LG.COLS / r.width), y: Math.floor((cy - r.top) * LG.ROWS / r.height) };
@@ -1583,6 +1701,7 @@
     function clearDrag() { down = null; G.drag = null; $('dragPreview').hidden = true; board.classList.remove('dragging'); }
     board.addEventListener('pointerdown', function (e) {
       if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !onScreen('game') || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
+      G.cursor=null;$('boardCursor').hidden=true;
       var p = tileAt(e.clientX, e.clientY), tw = LG.towerAt(G.st, p.x, p.y);
       down = { x: e.clientX, y: e.clientY, id: e.pointerId, st: G.st, tower: tw && tw.id, moved: false };
       try { board.setPointerCapture(e.pointerId); } catch (ignored) { clearDrag(); }
@@ -1599,7 +1718,7 @@
         if (!moving) { clearDrag(); return; }
         var inside = p.x >= 0 && p.x < LG.COLS && p.y >= 0 && p.y < LG.ROWS;
         var same = moving.x === p.x && moving.y === p.y;
-        var valid = inside && !same && LG.isBuildable(st.map, p.x, p.y);
+        var valid = inside && !same && LG.isBuildable(st.map, p.x, p.y, st.rules);
         var other = valid && LG.towerAt(st, p.x, p.y);
         var kind = same ? 'same' : !valid ? 'blocked' : other ? 'swap' : 'move';
         G.drag = {x:p.x,y:p.y,ox:moving.x,oy:moving.y,inside:inside,kind:kind,type:moving.type,level:moving.lvl,grade:moving.g};
@@ -1631,9 +1750,14 @@
     board.addEventListener('pointercancel', clearDrag);
     board.addEventListener('lostpointercapture', clearDrag);
     root.addEventListener('blur', clearDrag);
-    board.tabIndex = 0;
+    board.tabIndex = 0;board.setAttribute('aria-describedby','boardCursor inputHelp');
     board.addEventListener('keydown', function (e) {
       var dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      if(!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&G.st&&!G.st.result&&!G.paused&&!activeOverlay()) {
+        if(dirs[e.key]) {e.preventDefault();e.stopPropagation();cursorMove(dirs[e.key][0],dirs[e.key][1]);return;}
+        if(e.key==='Enter') {e.preventDefault();e.stopPropagation();if(!e.repeat)cursorConfirm();return;}
+        if(e.key==='Escape'&&G.cursor&&G.cursor.carry) {e.preventDefault();e.stopPropagation();cursorCancel();return;}
+      }
       if (!e.shiftKey || !dirs[e.key] || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
       var tw = LG.towerById(G.st, G.tId) || G.st.towers[0];
       if (!tw) return;
