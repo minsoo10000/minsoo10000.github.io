@@ -215,6 +215,8 @@
       'home.doneTitle': '다녀왔어요!', 'home.doneLine': '별빛 +{n}',
       'codex.heroes': '동료', 'codex.foes': '만난 적', 'codex.foesNote': '물리친 수', 'codex.records': '기록',
       'codex.recBonus': '기록 {n}개 · 힘 +{p}%', 'codex.totals': '물리친 적 {k} · 보스 {b} · 쉬는 동안 모험 {a}',
+      'cg.x2': '광고 보고 ×2', 'cg.adPlays': '짧은 광고가 나와요', 'cg.asIs': '금화 그대로', 'cg.noAd': '지금은 광고가 없어요. 나중에 다시 해 보세요',
+      'cg.boostTitle': '모닥불 행운', 'cg.boostLine': '{m}분 동안 금화 2배', 'cg.boostBtn': '광고 보고 받기', 'cg.boostOn': '금화 2배 · {t} 남음', 'cg.boostGot': '{m}분 동안 금화 2배!', 'cg.boostHud': '금화 ×2 · {t}',
       'away.big': '모아 온 금화', 'away.dbl': '×2로 받기', 'away.dblSub': '오늘 한 번 · 무료', 'away.plain': '그냥 받기', 'away.dblDone': '×2! 금화와 추억 조각을 두 배로 받았어요', 'away.dblUsed': '×2는 내일 다시 받을 수 있어요', 'away.dblShort': '30분 넘게 다녀오면 하루 한 번 ×2로 받을 수 있어요', 'away.day': '캠프가 하루 더 자랐어요 · 함께한 지 {n}일째', 'away.shiny': '반짝이 {name}! 힘 ×{x}',
       'camp.lv': '캠프 Lv {n}', 'camp.days': '함께한 날 {n}일', 'camp.next.flower': '내일 또 오면 꽃이 하나 더 피어요', 'camp.next.tree': '{n}일 더 오면 나무가 한 그루 자라요', 'camp.next.lv': '{n}일 더 오면 캠프 Lv이 하나 올라요', 'camp.grow': '모닥불, 등불, 수레를 키우면 그림에도 보여요. 동료가 늘면 천막도 늘어요',
       'coll.title': '동료 모음 {a}/{b}', 'coll.shiny': '반짝이 ✦ {n}', 'coll.note': '반짝이 동료는 힘 ×{x}이고 귀환해도 그대로예요. 합류할 때나 추억 조각이 나올 때 가끔 나타나요', 'coll.all': '모든 동료를 만났어요! 이제 반짝이를 모아 보세요',
@@ -475,6 +477,8 @@
       'home.doneTitle': "We're home!", 'home.doneLine': 'Starlight +{n}',
       'codex.heroes': 'Friends', 'codex.foes': 'Monsters met', 'codex.foesNote': 'times defeated', 'codex.records': 'Records',
       'codex.recBonus': '{n} records · +{p}% power', 'codex.totals': 'Foes {k} · Bosses {b} · Adventuring while away {a}',
+      'cg.x2': 'Watch an ad: ×2', 'cg.adPlays': 'A short ad plays', 'cg.asIs': 'Gold as it is', 'cg.noAd': 'No ad right now. Try again later',
+      'cg.boostTitle': 'Campfire luck', 'cg.boostLine': 'Double gold for {m} minutes', 'cg.boostBtn': 'Watch an ad', 'cg.boostOn': 'Double gold · {t} left', 'cg.boostGot': 'Double gold for {m} minutes!', 'cg.boostHud': 'Gold ×2 · {t}',
       'away.big': 'Gold brought back', 'away.dbl': 'Take ×2', 'away.dblSub': 'Once today · free', 'away.plain': 'Just take it', 'away.dblDone': '×2! Gold and memory copies doubled', 'away.dblUsed': 'You can take ×2 again tomorrow', 'away.dblShort': 'Away for 30 minutes or more, you can take it ×2 once a day', 'away.day': 'The camp grew by a day · day {n} together', 'away.shiny': 'Sparkling {name}! Power ×{x}',
       'camp.lv': 'Camp Lv {n}', 'camp.days': '{n} days together', 'camp.next.flower': 'Come back tomorrow and one more flower blooms', 'camp.next.tree': '{n} more days and a tree grows', 'camp.next.lv': '{n} more days and the camp gains a level', 'camp.grow': 'The campfire, lanterns and cart show in the picture as they grow. More friends, more tents',
       'coll.title': 'Friends collected {a}/{b}', 'coll.shiny': 'Sparkling ✦ {n}', 'coll.note': 'A sparkling friend has ×{x} power and keeps it after going home. They turn up now and then when a friend joins or memory copies drop', 'coll.all': 'You have met every friend! Now collect the sparkling ones',
@@ -530,7 +534,7 @@
   };
 
   // ---------------------------------------------------------------- language choice
-  function store() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function store() { try { return root.GAMEBOX_STORE || root.localStorage || null; } catch (e) { return null; } } // GAMEBOX_STORE: CrazyGames build
   function detect(nav) {
     var list = (nav && (nav.languages && nav.languages.length ? nav.languages : [nav.language])) || [];
     return String(list[0] || '').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en';

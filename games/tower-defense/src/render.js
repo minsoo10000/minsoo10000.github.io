@@ -851,7 +851,7 @@
       var keep = [];
       self.fx.forEach(function (p) {
         p.life -= dt; if (p.life <= 0) return;
-        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= 0.96;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= Math.pow(0.96, dt * 60);   // drag per 1/60 s, the same at any refresh rate
         ctx.globalAlpha = Math.max(0, p.life / p.max);
         ctx.fillStyle = p.c; circ(ctx, p.x * T, p.y * T, p.s * T * (0.5 + p.life / p.max * 0.5)); ctx.fill();
         keep.push(p);
@@ -903,7 +903,7 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       self.texts.forEach(function (t) {
         t.life -= dt; if (t.life <= 0) return;
-        t.y += t.vy * dt; t.vy *= 0.95;
+        t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
         var f = t.life / t.max;
         var sc = f > 0.8 ? 1 + (f - 0.8) * 2 : 1;
         ctx.globalAlpha = Math.min(1, f * 2);

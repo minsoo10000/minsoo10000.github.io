@@ -377,7 +377,7 @@
     en: { title: 'Bounce Brigade', desc: 'Bounce Brigade: aim, let go, and watch your balls bounce through a wall of monsters. Pick a boost every stage, beat bosses and keep going forever.' }
   };
   var cur = 'ko';
-  function store() { try { return root.localStorage || null; } catch (e) { return null; } }
+  function store() { try { return root.GAMEBOX_STORE || root.localStorage || null; } catch (e) { return null; } }   // GAMEBOX_STORE: the CrazyGames build's saved data
   function detect(langs) {
     if (!langs) { var n = root.navigator; langs = n ? (n.languages && n.languages.length ? n.languages : [n.language || '']) : ['ko']; }
     return /^ko\b/i.test(String(langs[0] || '')) ? 'ko' : 'en';

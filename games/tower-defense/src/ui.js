@@ -25,6 +25,8 @@
 
   function gameboxCheckpoint() { if (!G.st || G.st.result) return true; return saveRun(); }
   var LG = root.LG, LGR = root.LGR, SND = root.LGA, LGS = root.LGS, I = root.LGI, ADS = root.GameAds;
+  // CrazyGames build only (src/cg.js): rewarded offers and midgame breaks on result screens. Absent on github.io.
+  var CGX = root.CG && root.LGCG || null;
   var doc = root.document;
   var $ = function (id) { return doc.getElementById(id); };
   var t = I.t, N = function (n) { return I.num(n); };
@@ -35,9 +37,11 @@
   var ADVENTURE_RULES = 12, LEGACY_ADVENTURE_RULES = 9;
 
   // ------------------------------------------------------------ storage
-  function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { root.localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
-  function lsDel(k) { try { root.localStorage.removeItem(k); } catch (e) { /* */ } }
+  // CrazyGames build: window.GAMEBOX_STORE is the SDK's data module (same calls), set before this file runs
+  function store() { return root.GAMEBOX_STORE || root.localStorage; }
+  function lsGet(k) { try { return store().getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { store().setItem(k, v); } catch (e) { /* private mode */ } }
+  function lsDel(k) { try { store().removeItem(k); } catch (e) { /* */ } }
   var runStore = { get: lsGet, set: lsSet, del: lsDel };
   var prog = loadProg();
   function loadProg() {
@@ -256,7 +260,8 @@
     var r = LG.dailyRule(st.daily, st.rules); return t('wave.daily') + ' ' + I.day(st.daily) + ' · ' + I.dmod(r.mod).name;
   }
   function shareText(st, sc, code) {
-    var url = root.location.href.split('#')[0] + '#v=' + code;
+    // inside CrazyGames the page address is not ours to hand out: share the code alone (friends paste it in Settings)
+    var url = root.CG ? code : root.location.href.split('#')[0] + '#v=' + code;
     return t('share.text', { title: runTitle(st), n: sc, url: url });
   }
   function copyText(text, okMsg) {
@@ -264,7 +269,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fallback); else fallback();
   }
   function shareResult(text) {
-    if (navigator.share) { navigator.share({ text: text }).catch(function () { /* closed */ }); return; }
+    if (navigator.share && !root.CG) { navigator.share({ text: text }).catch(function () { /* closed */ }); return; }
     copyText(text, t('copy.shared'));
   }
 
@@ -291,20 +296,20 @@
       var destination = LGS.RUN_SLOTS[legacyMode];
       if (destination && r.entries[destination] == null) r.entries[destination] = legacy;
     }
-    var keys=Object.keys(r.entries), before={}, changed=[];
+    var keys=Object.keys(r.entries), before={}, changed=[], ls=store();
     try {
-      keys.forEach(function(k){before[k]=root.localStorage.getItem(k);});
+      keys.forEach(function(k){before[k]=ls.getItem(k);});
       keys.forEach(function(k){
         if(before[k]===r.entries[k])return;
-        changed.push(k);root.localStorage.setItem(k,r.entries[k]);
-        if(root.localStorage.getItem(k)!==r.entries[k])throw new Error('backup readback');
+        changed.push(k);ls.setItem(k,r.entries[k]);
+        if(ls.getItem(k)!==r.entries[k])throw new Error('backup readback');
       });
     } catch(writeError) {
       var restored=true;
       changed.reverse().forEach(function(k){try{
-        if(root.localStorage.getItem(k)===before[k])return;
-        if(before[k]===null)root.localStorage.removeItem(k);else root.localStorage.setItem(k,before[k]);
-        if(root.localStorage.getItem(k)!==before[k])restored=false;
+        if(ls.getItem(k)===before[k])return;
+        if(before[k]===null)ls.removeItem(k);else ls.setItem(k,before[k]);
+        if(ls.getItem(k)!==before[k])restored=false;
       }catch(rollbackError){restored=false;}});
       $('bText').value=String(text||'');
       toast(t(restored?'bk.writeFail':'bk.rollbackFail'));return false;
@@ -695,7 +700,7 @@
     }
     handleEvents(st.events);
     st.events.length = 0;
-    if (st.result && !G.endTimer) { var me = st; G.endTimer = setTimeout(function () { if (G.st === me) endGame(); }, 700); }
+    if (st.result && !G.endTimer) { if (CGX && ADS) ADS.setPlaying(false); var me = st; G.endTimer = setTimeout(function () { if (G.st === me) endGame(); }, 700); }
     G.r.draw(st, uiState(), G.paused ? 0 : dt * Math.min(G.speed, 2));
     hud();
   }
@@ -1587,7 +1592,16 @@
     var nextAction = ['eNext','eRetry','eMaps'].map($).find(function(b){ return b.style.display !== 'none' && b.classList.contains('big'); });
     (nextAction || $('eMaps')).focus({ preventScroll:true });
     if (!route.hidden) LGR.mapThumb($('eRouteMap'), prog.run.at);
-    if (ADS) ADS.breakAt(win && !st.daily && !st.week ? 'next' : (st.daily || st.week) ? 'result' : 'death', 'lantern-garden');
+    var breakKind = win && !st.daily && !st.week ? 'next' : (st.daily || st.week) ? 'result' : 'death';
+    if (CGX) {
+      var nextOf = win && !trial && next ? LG.stageOf(next) : null;
+      CGX.atEnd({ trial: trial, win: win, kind: breakKind, quit: !!st.quit, shards: !win && !trial ? sh : 0,
+        nextN: nextOf ? nextOf.n : 0, nextChapter: nextOf ? nextOf.chapter : 0,
+        chapterClear: !!(win && !trial && so && so.n === LG.STAGE_N), bestStage: prog.bestStage,
+        anchor: $('adSlot'), sfx: sfx,
+        grantShards: function (n) { prog.shards += n; saveProg(); },
+        grantGold: function (n) { if (prog.run && prog.run.chain) { prog.run.chain.gold += n; saveProg(); drawCarry(st, prog.run.chain); } } });
+    } else if (ADS) ADS.breakAt(breakKind, 'lantern-garden');
   }
   function drawCarry(st, chain) {
     var box = $('carryParty'); box.innerHTML = ''; box.hidden = false;
@@ -1713,7 +1727,8 @@
     var full = $('pFullscreen');
     function syncFullscreen() {
       // Do not ask an embedded host for permission or emit a policy error in older WebKit.
-      full.hidden = root.top !== root || !doc.fullscreenEnabled || !$('app').requestFullscreen;
+      // CrazyGames gives its own full screen button and does not allow one in the game
+      full.hidden = !!root.CG || root.top !== root || !doc.fullscreenEnabled || !$('app').requestFullscreen;
       full.textContent = t(doc.fullscreenElement ? 'native.window' : 'native.fullscreen');
     }
     full.onclick = function () {
@@ -1963,12 +1978,14 @@
     }
     route();
     root.addEventListener('hashchange', route);
-    if ('serviceWorker' in navigator && /^https?:$/.test(root.location.protocol) && /\/tower-defense\/?/.test(root.location.pathname)) {
+    /*<cg-strip>*/ // the Game Box offline cache and install links (left out of the CrazyGames build)
+    if (!root.CG && 'serviceWorker' in navigator && /^https?:$/.test(root.location.protocol) && /\/tower-defense\/?/.test(root.location.pathname)) {
       try { navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {}); } catch (e) { /* */ }
       [['manifest', '../manifest.webmanifest'], ['apple-touch-icon', '../icons/apple-touch-icon.png']].forEach(function (l) {
         var ln = doc.createElement('link'); ln.rel = l[0]; ln.href = l[1]; doc.head.appendChild(ln);
       });
     }
+    /*</cg-strip>*/
   }
 
   root.LGUI = { G: G, startGame: startGame, startAdventure: startAdventure, startStage: startStage, startDaily: startDaily, startWeekly: startWeekly, startChallenge: startChallenge, endGame: endGame, prog: function () { return prog; }, boardTap: boardTap, importBackup: importBackup, verifyCode: verifyCode, setLang: setLang, doSummon: doSummon, doSummon10: doSummon10, multiCount: function () { return multiCount(G.st); }, quickMerge: quickMerge, readyCombos: function () { return readyCombos(G.st); }, doCombo: doCombo };

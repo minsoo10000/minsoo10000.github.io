@@ -29,7 +29,25 @@
   var t = L.t, fmt = L.fmt, nm = L.nm;
   var motionQuery = null;
   try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
-  var LS = null; try { LS = root.localStorage; } catch (e) { /* private mode */ }
+  // the CrazyGames build sets GAMEBOX_STORE (its account-synced storage, same calls) before this runs; github.io has none
+  var LS = null; try { LS = root.GAMEBOX_STORE || root.localStorage; } catch (e) { /* private mode */ }
+  // ---- CrazyGames build only (root.CG exists). The github.io build never takes these paths: CGM is null there.
+  // CrazyGames paces midgame ads itself; the game only keeps them away from a brand-new player (first 3 minutes and
+  // first 2 stages) and from the first minute after opening the game. Rewarded ads: ×2 on the away chest after the
+  // free daily ×2 is used, and a 5-minute double-gold boost offered on the camp sheet (a visible timer while it runs).
+  var CGM = root.CG || null, bootAt = Date.now();
+  var CG_FIRST_MS = 180000, CG_WARM_MS = 60000, CG_BOOST_MIN = 5, CG_BOOST_KEY = 'idle-adventure:cg-boost';
+  var cgBoostEnd = 0;
+  if (CGM) { try { cgBoostEnd = +(LS && LS.getItem(CG_BOOST_KEY)) || 0; } catch (e) { } if (!(cgBoostEnd <= Date.now() + CG_BOOST_MIN * 60000)) cgBoostEnd = 0; }
+  function adWaiting() { return !!(ADS && ADS.busy && ADS.busy()); }
+  function breakOk(now) {
+    if (!CGM) return true;
+    now = now || Date.now();
+    return now - bootAt >= CG_WARM_MS && (d.best | 0) >= 2 && !!d.created && now - d.created >= CG_FIRST_MS;
+  }
+  function canAdOffer(name) { return !!(CGM && ADS && ADS.rewarded && ADS.canOffer && ADS.canOffer(name)); }
+  function boostLeft(now) { return CGM && cgBoostEnd ? Math.max(0, (cgBoostEnd - (now || Date.now())) / 1000) : 0; }
+  function mmss(sec) { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + pad2(sec % 60); }
   function $(id) { return doc.getElementById(id); }
   // The exact bytes last read/written are the base of every save, not just the forge counter.
   // undefined means storage could not be read; null is a known absent save.
@@ -285,6 +303,14 @@
     hudText('hPower', L.combatFmt(pw));
     showRecentGrowth();
   }
+  // CrazyGames: the double-gold boost bought with an ad shows its own countdown under the stage numbers
+  var cgBoostEl = null;
+  function cgBoostHud() {
+    var left = boostLeft(), host = doc.querySelector ? doc.querySelector('.hudDetail') : null;
+    if (!cgBoostEl && left > 0 && host && host.appendChild) { cgBoostEl = doc.createElement('span'); cgBoostEl.className = 'cgBoostT'; cgBoostEl.setAttribute('role', 'timer'); host.appendChild(cgBoostEl); }
+    if (cgBoostEl) { cgBoostEl.classList.toggle('hidden', !(left > 0)); cgBoostEl.textContent = left > 0 ? t('cg.boostHud', { t: mmss(left) }) : ''; }
+    var c = $('cgBoostCardT'); if (c) c.textContent = left > 0 ? t('cg.boostOn', { t: mmss(left) }) : '';
+  }
   // Advice is derived from the current save, never a second reward/quest state.
   function expeditionLead() {
     if (G.b.mode === 'daily') return { text:t('lead.daily'), sheet:'map' };
@@ -306,6 +332,7 @@
     var growthHelp = t('hud.permanentHelp', { x: strength });
     $('pillGrowth').title = growthHelp; $('pillGrowth').setAttribute('aria-label', growthHelp);
     $('pillGold').classList.toggle('boost', G.boostT > 0);
+    if (CGM) cgBoostHud();
     $('btnLeaveDaily').classList.toggle('hidden', b.mode !== 'daily');
     var ac = $('autoChip'); if (ac) { ac.classList.toggle('on', !!d.auto); ac.classList.toggle('hidden', b.mode === 'daily'); ac.textContent = t(d.auto ? 'chip.autoOn' : 'chip.autoOff'); }
     var tag = $('dailyTag'); tag.classList.toggle('hidden', b.mode !== 'daily'); if (b.mode === 'daily') tag.textContent = nm(b.rule) + ' · ' + L.desc(b.rule);
@@ -692,10 +719,19 @@
     return s;
   }
 
+  // CrazyGames: an optional double-gold boost for a short ad, on this sheet only (never on the battle screen)
+  function cgBoostCard() {
+    var left = boostLeft();
+    if (left > 0) return '<div class="card reg cgBoost"><div><b>' + esc(t('cg.boostTitle')) + '</b><div class="small up" id="cgBoostCardT" role="timer">' + esc(t('cg.boostOn', { t: mmss(left) })) + '</div></div></div>';
+    if (!canAdOffer('boost')) return '';
+    return '<div class="card reg cgBoost"><div><b>' + esc(t('cg.boostTitle')) + '</b><div class="small">' + esc(t('cg.boostLine', { m: CG_BOOST_MIN })) + '</div></div>' +
+      '<button class="btn cgAd" data-act="cgBoost">' + CGM.AD_ICON + esc(t('cg.boostBtn')) + '<small>' + esc(t('cg.adPlays')) + '</small></button></div>';
+  }
   function campHTML() {
     var s = '<h3>' + esc(t('camp.title')) + '<span class="small">' + esc(t('word.ember')) + ' ' + fmt(d.embers) + '</span></h3>';
     s += drillEntry() + campPicture();
     s += '<p class="small">' + esc(t('camp.note')) + '</p>';
+    if (CGM) s += cgBoostCard();
     D.CAMP.forEach(function (c) {
       var l = d.camp[c.id] | 0, cost = IA.campCost(d, c.id), five = !c.feature && (l + 1) % 5 === 0;
       s += '<div class="card reg"><div><b>' + esc(nm(c)) + '</b> <span class="small">' + (c.feature ? (l ? esc(t('camp.have')) : '') : 'Lv ' + fmt(l)) + '</span>' +
@@ -992,6 +1028,9 @@
     IA.shinyNew(d).forEach(function (id) { if (joinQ.indexOf(id) >= 0) return; rows.push({ html: '<span class="shinyMark inl">✦</span> ' + esc(t('away.shiny', { name: nm(H(id)), x: fmtMul(IA.SHINY_X) })), glow: true }); IA.shinyTold(d, id); });
     if (s.newDay) rows.push({ html: '<span class="ico flag"></span>' + esc(t('away.day', { n: fmt(d.days | 0) })) });
     var can = IA.canDouble(d, s, Date.now());
+    // CrazyGames: once today's free ×2 is used, the same ×2 can be had for a short ad (the free one stays first)
+    var adX2 = !can && IA.canDoubleAd && IA.canDoubleAd(s) && canAdOffer('awayX2');
+    if (adX2) { s.adOffer = true; ADS.offerShown('awayX2'); }
     // Away rewards were applied and saved before this panel. Only project the
     // existing wallet here; closing follows the existing reveal/party queue.
     var growth = IA.trainPreview(d, 100000);
@@ -999,7 +1038,7 @@
     var body = '<h2 id="awayTitle">' + esc(t('away.title')) + '</h2><div class="chestBox opened"><div class="rays" aria-hidden="true"></div>' + chestSVG() + '</div>' +
       '<div class="bigGold" id="awayBig"><span class="ico coin"></span><b id="awayGold" data-count="' + s.gold + '">0</b><span class="dblTag" id="dblTag">×2</span><div class="small">' + esc(t('away.big')) + '</div></div><ul class="loot">' +
       rows.map(function (r, i) { return '<li class="' + (r.glow ? 'glow ' : '') + '" style="animation-delay:' + (d.reduce ? 0 : i * 0.18) + 's">' + r.html + '</li>'; }).join('') + '</ul>' +
-      '<p class="resumeAt" id="resumeAway"></p><div id="awayBtns">' + (can ? '<button class="big ready" data-act="awayOk">' + esc(t('away.continuePlain')) + '</button><button class="ghost wide dbl" data-act="awayDbl">' + esc(t('away.dbl')) + '<small>' + esc(t('away.dblSub')) + '</small></button>' :
+      '<p class="resumeAt" id="resumeAway"></p><div id="awayBtns">' + (adX2 ? '<div class="cgPair"><button class="big ready" data-act="awayOk">' + esc(t('away.plain')) + '<small>' + esc(t('cg.asIs')) + '</small></button><button class="big ready cgAd" data-act="cgAwayAd">' + CGM.AD_ICON + esc(t('cg.x2')) + '<small>' + esc(t('cg.adPlays')) + '</small></button></div>' : can ? '<button class="big ready" data-act="awayOk">' + esc(t('away.continuePlain')) + '</button><button class="ghost wide dbl" data-act="awayDbl">' + esc(t('away.dbl')) + '<small>' + esc(t('away.dblSub')) + '</small></button>' :
         '<button class="big ready" data-act="awayOk">' + esc(t('title.continue')) + '</button><p class="small soft center">' + esc(t(s.secs < IA.DOUBLE_MIN ? 'away.dblShort' : 'away.dblUsed')) + '</p>') + '</div>' + regroupHTML(s.regroupFloor, true) + '<div class="adslot hidden" id="adAway"></div>';
     $('awayBody').innerHTML = body; closeBtn('ovAway');
     var ab = $('awayBody'); countUp(ab.querySelector ? ab.querySelector('[data-count]') : null);
@@ -1474,15 +1513,50 @@
     if (a === 'openChest') { openChest(); return; }
     if (a === 'awayDbl') {
       var dr = awayS ? IA.doubleAway(d, awayS, Date.now()) : null; if (!dr) return;
-      save(); hud(); dots(); IAA.cheer();
-      var gEl = $('awayGold'); if (gEl) { gEl.setAttribute('data-count', awayS.gold * 2); countUp(gEl, awayS.gold); }
-      var bg = $('awayBig'); if (bg && bg.classList) bg.classList.add('doubled');
-      $('awayBtns').innerHTML = '<p class="center up"><b>' + esc(t('away.dblDone')) + '</b></p><button class="big ready" data-act="awayOk">' + esc(t('title.continue')) + '</button>';
-      focusAt($('awayBtns').querySelector && $('awayBtns').querySelector('[data-act=awayOk]'));
+      awayDoubled();
       return;
     }
-    if (a === 'awayOk') { awayS = null; show(null); if (ADS) ADS.breakAt('result', 'chest'); nextOverlay(); return; }
-    if (a === 'doneOk') { show(null); if (ADS) ADS.breakAt('result', attr('kind') || 'result'); nextOverlay(); return; }
+    if (a === 'cgAwayAd') {
+      var sA = awayS; if (!sA || sA.adDbl || !ADS || !ADS.rewarded) return;
+      ADS.rewarded('awayX2', function (granted) {
+        if (awayS !== sA || open !== 'ovAway') return;
+        if (!granted) {
+          toast(t('cg.noAd'), 2600);
+          $('awayBtns').innerHTML = '<button class="big ready" data-act="awayOk">' + esc(t('title.continue')) + '</button>';
+          focusAt($('awayBtns').querySelector && $('awayBtns').querySelector('[data-act=awayOk]'));
+          return;
+        }
+        if (!guardWrite() || !IA.doubleAwayAd(d, sA)) return;
+        awayDoubled();
+      });
+      return;
+    }
+    if (a === 'cgBoost') {
+      if (!canAdOffer('boost') || boostLeft() > 0) return;
+      ADS.rewarded('boost', function (granted) {
+        if (!granted) toast(t('cg.noAd'), 2600);
+        else {
+          cgBoostEnd = Date.now() + CG_BOOST_MIN * 60000;
+          try { if (LS) LS.setItem(CG_BOOST_KEY, String(cgBoostEnd)); } catch (e) { }
+          G.boostT = Math.max(G.boostT, boostLeft()); IAA.ember(); toast(t('cg.boostGot', { m: CG_BOOST_MIN }), 3000);
+        }
+        hud(); if (sheet === 'camp' && open === 'ovSheet') renderSheet();
+      });
+      return;
+    }
+    // A rewarded offer at this chest replaces the midgame break here (never both at one break).
+    // CrazyGames: the break is asked while the result panel is still up (play is not on screen yet), then the panel closes
+    // under the ad screen and the fight waits for the ad. github.io keeps its order (close, then ask).
+    if (a === 'awayOk') { var offered = !!(awayS && awayS.adOffer), brA = !!ADS && !offered && breakOk(); awayS = null; if (brA && CGM) ADS.breakAt('result', 'chest'); show(null); if (brA && !CGM) ADS.breakAt('result', 'chest'); nextOverlay(); return; }
+    if (a === 'doneOk') { var brD = !!ADS && breakOk(), kindD = attr('kind') || 'result'; if (brD && CGM) ADS.breakAt('result', kindD); show(null); if (brD && !CGM) ADS.breakAt('result', kindD); nextOverlay(); return; }
+  }
+  // the chest's gold and memory copies were just counted twice (free daily ×2, or the CrazyGames ad ×2)
+  function awayDoubled() {
+    save(); hud(); dots(); IAA.cheer();
+    var gEl = $('awayGold'); if (gEl) { gEl.setAttribute('data-count', awayS.gold * 2); countUp(gEl, awayS.gold); }
+    var bg = $('awayBig'); if (bg && bg.classList) bg.classList.add('doubled');
+    $('awayBtns').innerHTML = '<p class="center up"><b>' + esc(t('away.dblDone')) + '</b></p><button class="big ready" data-act="awayOk">' + esc(t('title.continue')) + '</button>';
+    focusAt($('awayBtns').querySelector && $('awayBtns').querySelector('[data-act=awayOk]'));
   }
   function campDef(id) { for (var i = 0; i < D.CAMP.length; i++) if (D.CAMP[i].id === id) return D.CAMP[i]; return null; }
   function afterChange(actionState) {
@@ -1520,11 +1594,15 @@
         if (e.first && (d.returns | 0) > 0 && (d.recRun | 0) !== (d.returns | 0)) {
           d.recRun = d.returns | 0;
           if (plainCheer('record', t('cheer.record'), t('cheer.recordSub', { s: IA.stageCode(e.n - 1) }), 'chRecord', 2800)) IAA.cheer();
+          if (ADS && ADS.happy) ADS.happy();
         }
         if (e.first && e.boss) {
           toast(t('toast.bossFirst', { e: e.embers }), 3000);
           // a first boss win is a natural pause: an ad break may show here (never mid-fight, rarely, and only when ads are on)
-          if (ADS && !open) { ADS.setPlaying(false); ADS.breakAt('next', 'boss'); ADS.setPlaying(true); }
+          // (CrazyGames: the fight below stays still while that ad is asked for or plays, see adWaiting in the loop)
+          var asked = false;
+          if (ADS && !open && breakOk()) { ADS.setPlaying(false); asked = ADS.breakAt('next', 'boss'); ADS.setPlaying(true); }
+          if (!asked && ADS && ADS.happy) ADS.happy();
         }
         e.loot.forEach(function(x){lootReceipt(x.it,x.kept);});
         e.loot.forEach(function (x) { if (x.it.r >= 2 && (x.kept === 'bag'||x.kept.kept==='bag')) toast(t('toast.found', { name: L.itemName(x.it) }), 3000); });
@@ -1613,7 +1691,7 @@
     if (open && next.scrollIntoView) next.scrollIntoView({block:'nearest',inline:'nearest'});
   }
   function pollPad() {
-    if (doc.hidden || adPause || (doc.hasFocus && !doc.hasFocus())) { pad.reset(); padHint(false); return; }
+    if (doc.hidden || adPause || adWaiting() || (doc.hasFocus && !doc.hasFocus())) { pad.reset(); padHint(false); return; }
     var nav=root.navigator, pads;
     try { if (nav && nav.getGamepads) pads=nav.getGamepads(); } catch (e) { /* Optional on some browsers. */ }
     var state=pad.poll(pads);padHint(state.present);padAction(state.command);
@@ -1624,13 +1702,14 @@
     var dt = lastFrame ? Math.min(0.25, (ts - lastFrame) / 1000) : 0; lastFrame = ts; clock += dt;
     var mul = d.speed === 2 ? 2 : 1;
     pollPad();
-    var active = writable() && !doc.hidden, paused = adPause || open === 'ovSettings';
+    var adWait = adWaiting(), active = writable() && !doc.hidden, paused = adPause || adWait || open === 'ovSettings';
+    if (cgBoostEnd) { var bl = boostLeft(); if (bl > 0) G.boostT = Math.max(G.boostT, bl); else cgBoostEnd = 0; }
     if (active && d.started && !paused) IA.step(G, dt * mul);
     if(active)drain(); cheerTick(dt);
     if(open==='ovDrill')drillFrame(dt);
     else if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
     else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);
-    if(active){emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
+    if(active){if(!adWait)emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
     uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheet === 'map' && !!$('sheetBody').querySelector('[data-act=regroup]') !== canRegroup()) sheetDirty = true; if (sheetDirty && sheet !== 'bag') renderSheet(); } }
     dotAcc += dt; if (dotAcc > 2) { dotAcc = 0; dots(); }
     if (root.requestAnimationFrame) root.requestAnimationFrame(loop);
@@ -1744,7 +1823,8 @@
       root.addEventListener('focus',requestWriter);
       root.addEventListener('resize',function(){IAR.resize();});
     }
-    if (ADS) { ADS.onPause(function () { adPause = true; IAA.pause(); }); ADS.onResume(function () { adPause = false; lastFrame = 0; IAA.resume(); }); }
+    if (ADS && ADS.onPause) { ADS.onPause(function () { adPause = true; IAA.pause(); }); ADS.onResume(function () { adPause = false; lastFrame = 0; IAA.resume(); }); }
+    else if (ADS && ADS.hooks) ADS.hooks({ pause: function () { adPause = true; IAA.pause(); }, resume: function () { adPause = false; lastFrame = 0; IAA.resume(); } }); // CrazyGames GameAds
   }
   // the system "reduce motion" setting counts too
   function setMotionClass() {

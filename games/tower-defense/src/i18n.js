@@ -9,7 +9,9 @@
     for (var i = 0; i < langs.length; i++) if (/^ko\b/i.test(String(langs[i]))) return 'ko';
     return 'en';
   }
-  function stored() { try { var v = root.localStorage && root.localStorage.getItem(KEY); return LANGS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
+  // CrazyGames build: window.GAMEBOX_STORE (the SDK's data module, same calls) is set before this file runs
+  function box() { try { return root.GAMEBOX_STORE || root.localStorage || null; } catch (e) { return null; } }
+  function stored() { try { var s = box(), v = s && s.getItem(KEY); return LANGS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
   function browserLangs() { var n = root.navigator || {}; return n.languages && n.languages.length ? n.languages : [n.language || n.userLanguage || '']; }
 
   // ---------------------------------------------------------------- UI words
@@ -440,7 +442,7 @@
     set: function (l) {
       if (LANGS.indexOf(l) < 0) return I.lang;
       I.lang = l;
-      try { root.localStorage && root.localStorage.setItem(KEY, l); } catch (e) { /* private mode */ }
+      try { var s = box(); if (s) s.setItem(KEY, l); } catch (e) { /* private mode */ }
       return l;
     },
     t: function (key, v) { var d = S[I.lang] || S.ko; return fill(d[key] != null ? d[key] : (S.ko[key] != null ? S.ko[key] : key), v); },

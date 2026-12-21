@@ -405,9 +405,10 @@
       }
     }
     // particles
+    var drag = Math.pow(0.94, dtf);   // the same slow-down per second at 60, 144 or 165 Hz (0.94 per 60 Hz frame)
     for (i = parts.length - 1; i >= 0; i--) {
       var pt = parts[i]; pt.t += dtf; if (pt.t >= pt.T) { parts.splice(i, 1); continue; }
-      pt.x += pt.vx * dtf; pt.y += pt.vy * dtf; pt.vx *= 0.94; pt.vy *= 0.94;
+      pt.x += pt.vx * dtf; pt.y += pt.vy * dtf; pt.vx *= drag; pt.vy *= drag;
       ctx.globalAlpha = 1 - pt.t / pt.T; ctx.fillStyle = pt.c; ctx.fillRect(pt.x - pt.s / 2, pt.y - pt.s / 2, pt.s, pt.s);
     }
     ctx.globalAlpha = 1;
