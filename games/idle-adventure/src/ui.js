@@ -210,19 +210,44 @@
       '<div class="bar"><i style="width:' + Math.min(100, 100 * c.have / c.all) + '%"></i></div><div class="bar shinyBar"><i style="width:' + Math.min(100, 100 * c.shiny / c.all) + '%"></i></div>' +
       '<div class="small soft">' + esc(c.have >= c.all ? t('coll.all') : t('coll.note', { x: fmtMul(IA.SHINY_X) })) + '</div></div>';
   }
-  function drawPortraits(rootEl) {
-    if (!rootEl || !rootEl.querySelectorAll) return;
-    var list = rootEl.querySelectorAll('canvas[data-hero],canvas[data-mob]');
-    for (var i = 0; i < list.length; i++) {
-      var c = list[i], g = c.getContext && c.getContext('2d'); if (!g) continue;
+  var portraitQueue = [], portraitPending = new WeakSet(), portraitHot = new WeakSet(), portraitWarmTask = false;
+  function schedulePortraits() {
+    if (portraitWarmTask || !portraitQueue.length || typeof root.OffscreenCanvas !== 'function') return;
+    portraitWarmTask = true;
+    var warm = function () {
+      portraitWarmTask = false;
+      while (portraitQueue.length) {
+        var c = portraitQueue.shift(); portraitPending.delete(c);
+        if (!c.isConnected || !c.getClientRects().length) continue;
+        paintPortrait(c, false); portraitHot.add(c); break;
+      }
+      schedulePortraits();
+    };
+    // One warmed portrait per idle slice, never a whole 20-model block.
+    if (root.requestIdleCallback) root.requestIdleCallback(warm, { timeout: 180 });
+    else if (root.requestAnimationFrame) root.requestAnimationFrame(function () { root.setTimeout(warm, 0); });
+  }
+  function paintPortrait(c, compact) {
+      var g = c.getContext && c.getContext('2d'); if (!g) return;
       g.clearRect(0, 0, c.width, c.height);
       var id = c.getAttribute('data-hero'), mob = c.getAttribute('data-mob'), k = c.width / 108;
       g.save(); g.scale(k, k);
-      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1, fit: d.fit && d.heroes[id] ? d.fit[id] : null, aw: d.heroes[id] ? IA.awakeOf(d, id) : 0, gift: d.heroes[id] ? IA.giftOf(d, id) : null, shiny: IA.shinyOf(d, id) }, 54, 98, 1, 1.55 / Math.max(1, h.size || 1)); }
-      else { var M = D.MOBS[mob]; IAR.drawFoe(g, { mob: mob, slot: 0, boss: false }, 58, M.shape === 'flyer' || M.shape === 'eye' ? 118 : 92, 1, false); }
+      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1, fit: d.fit && d.heroes[id] ? d.fit[id] : null, aw: d.heroes[id] ? IA.awakeOf(d, id) : 0, gift: d.heroes[id] ? IA.giftOf(d, id) : null, shiny: IA.shinyOf(d, id) }, 54, 98, 1, 1.55 / Math.max(1, h.size || 1), { compact: compact }); }
+      else { var M = D.MOBS[mob]; IAR.drawFoe(g, { mob: mob, slot: 0, boss: false }, 58, M.shape === 'flyer' || M.shape === 'eye' ? 118 : 92, 1, false, 0, compact); }
       g.restore();
       if (c.getAttribute('data-locked')) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,26,20,0.92)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
+  }
+  function drawPortraits(rootEl) {
+    if (!rootEl || !rootEl.querySelectorAll) return;
+    var list = rootEl.querySelectorAll('canvas[data-hero],canvas[data-mob]');
+    // Recreated sheet DOM should not keep portraits of old pages alive.
+    portraitQueue = portraitQueue.filter(function (c) { if (c.isConnected) return true; portraitPending.delete(c); return false; });
+    var async = list.length > 2 && typeof root.OffscreenCanvas === 'function' && (root.requestIdleCallback || root.requestAnimationFrame);
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i], cold = !!async && !portraitHot.has(c); paintPortrait(c, cold);
+      if (cold && !portraitPending.has(c)) { portraitQueue.push(c); portraitPending.add(c); }
     }
+    if (async) schedulePortraits();
   }
   function gearDots(id) {
     var g = d.heroes[id].g;

@@ -47,3 +47,33 @@ M.hero(ctx,H[0],{}, {calm:true});const first=canvases;M.hero(ctx,H[0],{}, {calm:
 for(let i=0;i<140;i++)M.hero(ctx,H[i%H.length],{look:i%5}, {calm:false,pose:{swing:i*.1,walk:i*.3}});
 A.ok(M.frameCacheSize()<=128,'bounded projected-pose atlas');
 A.ok(draws>1000);console.log('PASS 20 original XYZ figures, seven enemy families, finite bounded mesh, joint projection, no mutation, reduced motion and cache cap');
+
+// Fine-pointer desktop models add sculpted sections, finish and authored
+// geometry while using the same rig, not subdivided copies of flat faces.
+function ratio(coarse,fine,tag) {
+ A.ok(fine.f.length>=coarse.f.length*1.65,tag+' detail must be substantive');
+ A.ok(fine.f.length<=3600,tag+' finite desktop budget');
+ A.deepEqual(Object.keys(fine.groups).sort(),Object.keys(coarse.groups).sort(),tag+' reuses rig anchors');
+ for(const v of fine.v) A.ok(v.slice(0,3).every(Number.isFinite));
+ for(const f of fine.f) A.ok(f.v.every(i=>i>=0&&i<fine.v.length));
+ const bnd=m=>[0,1,2].map(i=>[Math.min(...m.v.map(v=>v[i])),Math.max(...m.v.map(v=>v[i]))]);
+ const cb=bnd(coarse),fb=bnd(fine);
+ for(let i=0;i<3;i++)for(let j=0;j<2;j++) A.ok(Math.abs(cb[i][j]-fb[i][j])<3,tag+' stable silhouette bounds '+i+' '+j);
+}
+for(const h of H){
+ const coarse=M.model(h,{look:4}),fine=M.model(h,{look:4,high:true});
+ ratio(coarse,fine,h.id);A.notEqual(coarse.id,fine.id);
+ A.ok(fine.v.filter(v=>v[3]==='head').length>coarse.v.filter(v=>v[3]==='head').length*2);
+ A.ok(fine.v.filter(v=>v[3]==='armR').length>coarse.v.filter(v=>v[3]==='armR').length*1.5);
+ A.equal(M.model(h,{look:4,high:true}),fine,'detail tier reuses its own cached mesh');
+}
+for(const shape of ['blob','shroom','flyer','biped','beast','crab','eye'])ratio(M.foeMesh(shape,'#89ab65'),M.foeMesh(shape,'#89ab65',true),shape);
+console.log('PASS two bounded LOD tiers for 20 companions and seven enemies, common rig and stable world bounds');
+
+for(let i=0;i<67;i++)M.model(H[0],{high:true,cloth:'#'+i.toString(16).padStart(6,'0')});
+A.ok(M.detailCacheSize()<=48,'physical detail mesh cap including outfits');A.ok(M.cacheSize()<=192);
+for(const prop of ['campfire','lantern','chest']){
+ const coarse=M.propMesh(prop,0),fine=M.propMesh(prop,0,true);
+ A.ok(fine.f.length>coarse.f.length&&fine.high&&!coarse.high,prop+' independently detailed');
+ A.ok(fine.v.every(v=>v.slice(0,3).every(Number.isFinite)));
+}
