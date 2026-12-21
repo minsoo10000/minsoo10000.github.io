@@ -6,7 +6,7 @@
  */
 (function (root) {
   'use strict';
-  var KEY = 'bounce-brigade:v1';
+  var KEY = 'bounce-brigade:v1', RETIRED_KEY = KEY + ':retired-free';
   var SCHEMA = 1;
   var APP = 'bounce-brigade';
   var BACKUP_FORMAT = 1;
@@ -295,7 +295,7 @@
 
   // ---------------------------------------------------------------- backup
   function makeBackup(get, now) {
-    var data = {}, v = get(KEY); if (v != null) data[KEY] = String(v);
+    var data = {}, v = get(KEY); if (v != null) data[KEY] = String(v); var retired=get(RETIRED_KEY);if(retired!=null)data[RETIRED_KEY]=String(retired);
     return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
   }
   function readBackup(text) {
@@ -310,10 +310,11 @@
     try { payload = JSON.parse(v); } catch (e) { return { ok: false, err: 'value' }; }
     if (!isObj(payload)) return { ok: false, err: 'value' };
     var e = {}; e[KEY] = JSON.stringify(migrate(payload));
+    if(b.data[RETIRED_KEY]!=null){var archived=b.data[RETIRED_KEY],a;try{a=JSON.parse(archived);}catch(err){return{ok:false,err:'retired'};}if(typeof archived!=='string'||archived.length>2e6||!isObj(a)||!isObj(a.run)||typeof a.run.key!=='string'||typeof a.run.log!=='string')return{ok:false,err:'retired'};e[RETIRED_KEY]=archived;}
     return { ok: true, entries: e, createdAt: b.createdAt || '' };
   }
 
-  var api = { KEY: KEY, SCHEMA: SCHEMA, APP: APP, WORLD_ORDER: WORLD_ORDER, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
+  var api = { KEY: KEY, RETIRED_KEY: RETIRED_KEY, SCHEMA: SCHEMA, APP: APP, WORLD_ORDER: WORLD_ORDER, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
     UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, SURPRISE_EVERY: SURPRISE_EVERY, surpriseCandy: surpriseCandy, takeSurprise: takeSurprise, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
     recordRun: recordRun, rankOf: rankOf, xpFor: xpFor, rankName: rankName, BANDS: BANDS, TPL: TPL, missionText: missionText, missionValue: missionValue,
     reward: reward, fillMissions: fillMissions, swapMission: swapMission, shopCost: shopCost, buy: buy, COST: COST,

@@ -46,8 +46,27 @@
     knownRaw=z.raw;storageState='';return S.migrate(z.obj);
   }
   var d = load();
+  function retiredKey(key) {var p=B.parseKey(key);return !!(p&&!p.stageNo&&p.mode==='free');}
+  function retiredNote() {return words('이전 자유 원정 링크는 플레이를 종료했어요. 기록 확인과 백업은 그대로예요. 최신 원정은 처음 화면에서 시작해 주세요.','The previous free expedition is retired. Its record and backup are kept. Start the current expedition from the title.');}
+  function isRetiredFree(run) { var parsed=run&&B.parseKey(run.key);return !!(parsed&&!parsed.stageNo&&parsed.mode==='free'&&!run.journey); }
+  function archiveRetiredFree(keepRun, original) {
+    original=original===undefined?knownRaw:original;
+    try {
+      var source=original===null?null:JSON.parse(original);
+      if(!source||!isRetiredFree(source.run))return true;
+      if(!store||store.getItem(S.KEY)!==original)throw Error('original changed');
+      var old=store.getItem(S.RETIRED_KEY);
+      if(old!==null&&old!==original){var archived=JSON.parse(old);if(!isRetiredFree(archived.run)||archived.run.key!==source.run.key||archived.run.log!==source.run.log)throw Error('archive conflict');}
+      if(old===null)store.setItem(S.RETIRED_KEY,original);
+      if(store.getItem(S.RETIRED_KEY)!==(old===null?original:old)||store.getItem(S.KEY)!==original)throw Error('archive unavailable');
+      if(!keepRun)d.run=null;
+      return true;
+    }catch(e){storageState='retired';saveWarning();return false;}
+  }
+
   function saveWarning() {
-    var msg=storageState==='damaged'?words('저장 데이터가 손상됐어요. 지우지 않았어요. 백업을 내려받거나 다시 열어 주세요.','Saved data is damaged and was kept. Export a backup or reopen.')
+    var msg=storageState==='retired'?words('이전 자유 원정을 안전하게 보관할 수 없어 출발하지 않았어요. 저장은 바꾸지 않았어요. 백업 후 다시 시도해 주세요.','Could not safely archive the retired free run. No launch or save replacement. Export a backup and try again.')
+      :storageState==='damaged'?words('저장 데이터가 손상됐어요. 지우지 않았어요. 백업을 내려받거나 다시 열어 주세요.','Saved data is damaged and was kept. Export a backup or reopen.')
       :storageState==='conflict'?words('다른 탭에 새 저장이 있어요. 지우지 않았어요. 처음 화면 또는 새로고침으로 다시 읽어 주세요.','A different tab saved progress. It was kept. Go to the title or reload.')
       :words('저장 공간을 사용할 수 없어요. 진행을 기록하지 못했어요.','Storage is unavailable. Progress was not saved.');
     if($('toast'))toast(msg,3600);
@@ -70,6 +89,7 @@
       if(!ok)saveWarning();return ok;
     }
     if(!unchangedStorage()){saveWarning();return false;}
+    if(!archiveRetiredFree(true))return false;
     try {
       var text=JSON.stringify(d);store.setItem(S.KEY,text);
       if(store.getItem(S.KEY)!==text){storageState='conflict';saveWarning();return false;}
@@ -146,18 +166,20 @@
     $('missionList').innerHTML = ml;
     $('missionCount').textContent = d.missions.length ? '· ' + d.missions.length : '';
     $('swapHint').textContent = d.swapReady ? T('원정 사이에 하나 바꿀 수 있어요') : '';
-    var resumeOk = d.run && d.run.key && d.run.log;
+    var retired = isRetiredFree(d.run), resumeOk = d.run && d.run.key && d.run.log && !retired;
     var ns = S.journeyStage(d), si = B.stageInfo(ns), jg = d.journey ? B.newGame(d.journey.key) : null;
     $('playLabel').textContent = resumeOk ? T('이어서 하기') : !d.runs ? T('놀기') : T('스테이지 {n}', { n: fmt(ns) });
     $('playSub').textContent = resumeOk ? T('하던 곳부터 그대로') : !d.runs ? T('한 번 눌러서 바로 시작') : T(B.WORLDS[si.land].name) + (si.boss ? ' · ' + T('두목') : '') +
       (jg ? ' · ♥' + fmt(jg.hearts) + ' · ●' + fmt(jg.balls) : '');
-    $('resumeBox').classList.toggle('hidden', !resumeOk);
+    $('resumeBox').classList.toggle('hidden', !resumeOk&&!retired);
     if (resumeOk) $('resumeBox').textContent = T('하던 판이 저장돼 있어요');
-    $('bestLine').textContent = d.journeyBest ? '🏆 ' + T('최고 스테이지 {n}', { n: fmt(d.journeyBest) }) : d.runs ? '🏆 ' + fmt(d.best) : '';
+    if(retired)$('resumeBox').textContent=words('이전 자유 원정은 보관돼요. 시작하면 최신 원정을 열고 기존 기록은 백업에 남겨요.','The retired free run is kept. Start opens the current expedition; the original record remains in your backup.');
+    $('bestLine').textContent = d.journeyBest ? '🏆 ' + T('최고 스테이지 {n}', { n: fmt(d.journeyBest) }) : '';
     var canBuy = S.JTRACK_IDS.some(function (id) { return d.candy >= S.jCost(d, id); });
     $('shopDot').textContent = canBuy ? '●' : '';
     var cb = $('challengeBox');
-    if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>' + esc(T('친구의 도전장')) + '</b><div class="small">' + esc(T('{score}점. 같은 판으로 해 볼까요?', { score: fmt(challenge.score) })) + '</div><button class="ghost" id="btnChallenge">' + esc(T('도전하기')) + '</button>'; }
+    if(challenge&&retiredKey(challenge.key)){cb.classList.remove('hidden');cb.textContent=retiredNote();}
+    else if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>' + esc(T('친구의 도전장')) + '</b><div class="small">' + esc(T('{score}점. 같은 판으로 해 볼까요?', { score: fmt(challenge.score) })) + '</div><button class="ghost" id="btnChallenge">' + esc(T('도전하기')) + '</button>'; }
     else cb.classList.add('hidden');
     var wk = B.mondayOf(B.dayKey()), wr = B.WEEK_RULES[B.weekRule(wk)], wb = d.weekly[wk];
     $('weekBox').innerHTML = '<div class="wtxt"><div class="small">' + esc(T('이번 주 규칙 · 월요일에 바뀌어요')) + '</div><div class="wname">' + esc(T(wr.name)) + '</div><div class="small">' + esc(T(wr.text)) +
@@ -199,9 +221,12 @@
     toast(T('하던 스테이지 {n}부터 먼저 이어서 해요', { n: fmt((B.parseKey(d.run.key) || {}).stageNo) })); return true;
   }
   function start(key, journey) {
+    var requested=B.parseKey(key);
+    if(requested&&retiredKey(key)){toast(retiredNote(),3600);return false;}
     if (journeyWaits(key)) return false;
     practice = false;
     var s = B.newGame(key); if (!s) { toast(T('이 원정은 열 수 없어요')); return false; }
+    if(!archiveRetiredFree())return false;
     peakLeft = 0;
     // a first-time player is bouncing after one tap: no tutorial wall, just a short hint on the board (the full how-to is in settings)
     var first = !d.tut; if (first) { d.tut = true; save(); }
@@ -232,7 +257,7 @@
     return B.extendedJourneyKey(1, pool, lv);
   }
   function startJourney() { if(!st)refreshFromDisk();if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
-  function startFree() { return start(freeKey()); }
+  function startFree() { return startJourney(); }
   function startStage(n) {
     var cur = S.journeyStage(d);
     if (n === cur) return startJourney();
@@ -241,6 +266,7 @@
   function resume() {
     practice = false;
     if(!st)refreshFromDisk();if (!d.run) return false;
+    if(isRetiredFree(d.run))return startJourney();
     var pending = d.run.flightScore, s = B.replay(d.run.key, d.run.log);
     if(!s){storageState='damaged';saveWarning();return false;}
     if(s.over){d.run=null;save();return startFree();}
@@ -1210,6 +1236,7 @@
       var z=snapshot();if(!z.ok){storageState=z.error;return false;}
       var next=z.raw===null?JSON.parse(JSON.stringify(d)):z.obj;
       if(JSON.stringify(next.practiceRun||null)!==practiceCheckpoint){storageState='conflict';return false;}
+      if(!archiveRetiredFree(true,z.raw))return false;
       change(next);
       var text=JSON.stringify(next);store.setItem(S.KEY,text);
       if(store.getItem(S.KEY)!==text){storageState='conflict';return false;}
@@ -1445,7 +1472,7 @@
     try { var p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () { toast(T('전체 화면을 열 수 없어요')); }); } catch (e) { toast(T('전체 화면을 열 수 없어요')); }
   });
   document.addEventListener('fullscreenchange', syncNative);
-  on('btnPlay', function () { if(!st)refreshFromDisk();if (d.run) resume(); else startJourney(); });
+  on('btnPlay', function () { if(!st)refreshFromDisk();if (d.run&&!isRetiredFree(d.run)) resume(); else startJourney(); });
   on('btnDaily', function () { start(B.dailyKey(B.dayKey())); });
   on('btnMap', function () { renderMap(); show('map'); });
   on('btnShop', function () { renderShop(); show('shop'); });
@@ -1476,7 +1503,7 @@
   on('btnReroll', function () { reroll(); });
   on('gift', function () { takeGift(); });
   on('btnRetry', function () { if (st && st.stageNo && !st.chain) start(st.key); });
-  on('btnRun', function () { if (d.run) resume(); else startFree(); });
+  on('btnRun', function () { startJourney(); });
   on('btnAgain', function () {
     if(practice&&st){startPractice(st.key);return;}
     if (st && st.chain && st.journeyRun) { startJourney(); return; }
@@ -1496,7 +1523,7 @@
   });
   on('btnDoVerify', function () {
     var v = B.verify($('verifyIn').value);
-    if (v.ok) { $('verifyOut').textContent = T('맞아요. {where}, {score}점이에요.', { where: v.stageNo ? T('스테이지 {n}', { n: fmt(v.stageNo) }) + (v.stars ? ' ' + '★'.repeat(v.stars) : '') : T(B.WORLDS[v.world].name) + ' ' + v.stages + '/5', score: fmt(v.score) }); challenge = { key: v.key, score: v.score, world: v.world }; $('btnTryIt').classList.remove('hidden'); }
+    if (v.ok) { $('verifyOut').textContent = T('맞아요. {where}, {score}점이에요.', { where: v.stageNo ? T('스테이지 {n}', { n: fmt(v.stageNo) }) + (v.stars ? ' ' + '★'.repeat(v.stars) : '') : T(B.WORLDS[v.world].name) + ' ' + v.stages + '/5', score: fmt(v.score) }); challenge = { key: v.key, score: v.score, world: v.world }; $('btnTryIt').classList.toggle('hidden',retiredKey(v.key));if(retiredKey(v.key))$('verifyOut').textContent+=' '+retiredNote(); }
     else $('verifyOut').textContent = v.err === 'code' ? T('코드 모양이 맞지 않아요.') : v.err === 'moves' ? T('이 코드대로 다시 해 볼 수 없어요.') : T('다시 해 보니 {n}점이에요. 적힌 점수와 달라요.', { n: fmt(v.score) });
   });
   on('btnTryIt', function () { if (challenge) start(challenge.key); });
@@ -1519,7 +1546,11 @@
       try {
         if (!store) throw new Error('storage unavailable');
         if(!unchangedStorage()){saveWarning();return;}
-        for (var k in b.entries) store.setItem(k, b.entries[k]);
+        if(isRetiredFree(d.run)&&store.getItem(S.RETIRED_KEY)===null&&b.entries[S.RETIRED_KEY]!=null&&b.entries[S.RETIRED_KEY]!==knownRaw)throw Error('retired archive conflict');
+        if(b.entries[S.RETIRED_KEY]!=null){var retiredRaw=store.getItem(S.RETIRED_KEY);if(retiredRaw!==null&&retiredRaw!==b.entries[S.RETIRED_KEY])throw Error('retired archive conflict');}
+        if(!archiveRetiredFree())return;
+        if(b.entries[S.RETIRED_KEY]!=null){store.setItem(S.RETIRED_KEY,b.entries[S.RETIRED_KEY]);if(store.getItem(S.RETIRED_KEY)!==b.entries[S.RETIRED_KEY])throw Error('retired archive unavailable');}
+        store.setItem(S.KEY,b.entries[S.KEY]);
       } catch (e) { $('backupMsg').textContent = T('저장할 수 없어요. 현재 진행은 바뀌지 않았어요.'); return; }
       d = load(); applySettings(); $('backupMsg').textContent = T('불러왔어요.');
     };
@@ -1550,7 +1581,7 @@
   if (window.addEventListener) window.addEventListener('gamepaddisconnected', function (event) { if (event.gamepad && padId === event.gamepad.index + ':' + event.gamepad.id) losePad(); });
   window.addEventListener && window.addEventListener('resize', function () { if (CGM) cgLayout(); if (st) sizeArena(); });
 
-  var menuMarks = { btnMap:'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zM9 3v16M15 5v16', btnShop:'M3 9h18l-2-6H5zM5 9v12h14V9M9 21v-7h6v7', btnDaily:'M4 5h16v16H4zM4 10h16M8 2v6M16 2v6M8 14h3v3H8z', btnRun:'M12 3v18M3 12h18M6 6l12 12M18 6L6 18', btnCodex:'M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3zM12 6v16', btnSettings:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6' };
+  var menuMarks = { btnMap:'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zM9 3v16M15 5v16', btnShop:'M3 9h18l-2-6H5zM5 9v12h14V9M9 21v-7h6v7', btnDaily:'M4 5h16v16H4zM4 10h16M8 2v6M16 2v6M8 14h3v3H8z', btnCodex:'M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3zM12 6v16', btnSettings:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6' };
   Object.keys(menuMarks).forEach(function (id) { var target = $(id), slot = target.querySelector && target.querySelector('.ic'); if (slot) slot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="' + menuMarks[id] + '"/></svg>'; });
   L.applyDom(document);
   syncGameboxNav(L.lang() === 'ko');

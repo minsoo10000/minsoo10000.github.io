@@ -467,6 +467,20 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
         if (!validCamp) { msg('msgBad'); return; }
       }
       const restore = () => {
+        const retiredKey='bounce-brigade:v1:retired-free';
+        if(data&&Object.prototype.hasOwnProperty.call(data,retiredKey)){
+          const incoming=data[retiredKey],valid=val(incoming)&&safe(()=>{const a=JSON.parse(incoming);return a&&typeof a==='object'&&!Array.isArray(a)&&a.run&&typeof a.run.key==='string'&&typeof a.run.log==='string';},false);
+          const original=safe(()=>localStorage.getItem(retiredKey),undefined);
+          if(!valid||original===undefined||original!==null&&original!==incoming){msg('msgBad');return;}
+        }
+        // A Hub import must not discard the sole copy of a retired free checkpoint.
+        const bounceKey='bounce-brigade:v1', oldBounce=safe(()=>localStorage.getItem(bounceKey),undefined);
+        if(data&&Object.prototype.hasOwnProperty.call(data,bounceKey)&&data[bounceKey]!==oldBounce){
+          const oldRun=safe(()=>JSON.parse(oldBounce).run,null);
+          if(oldBounce===undefined||(oldRun&&!oldRun.journey&&/^[FGHMWX][0-9a-z]+\./.test(oldRun.key||'')&&!safe(()=>{const archived=JSON.parse(localStorage.getItem(retiredKey));return archived&&archived.run&&archived.run.key===oldRun.key&&archived.run.log===oldRun.log;},false))){
+            msg('msgRetiredBusy');return;
+          }
+        }
         let n = 0;
         if (hasCamp) {
           if (originalCamp === undefined || safe(() => localStorage.getItem(camp.key), undefined) !== originalCamp) { msg('msgCampBusy'); return; }

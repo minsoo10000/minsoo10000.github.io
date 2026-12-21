@@ -96,7 +96,7 @@
     {
       id: 'bounce', name: '통통 원정대', en: 'Bounce Brigade', href: 'bounce-brigade/index.html',
       cat: '캐주얼', tag: '공을 튕겨 몬스터를 물리치는 원정', tagEn: 'Bounce balls, bop monsters', color: '#5ec8ff',
-      keys: ['bounce-brigade:v1'],
+      keys: ['bounce-brigade:v1','bounce-brigade:v1:retired-free'],
       icon: '<rect width="64" height="64" rx="14" fill="#16263a"/><path d="M10 50 L26 22 L40 40" stroke="#5ec8ff" stroke-width="2.5" fill="none" stroke-dasharray="3 3"/>' +
         '<circle cx="40" cy="40" r="7" fill="#fff6d8"/><circle cx="38" cy="38" r="2" fill="#5ec8ff"/><rect x="42" y="12" width="12" height="12" rx="3" fill="#9be15d"/>' +
         '<rect x="48" y="28" width="10" height="10" rx="3" fill="#ff8fb1"/><circle cx="46" cy="17" r="1.6" fill="#16263a"/><circle cx="50" cy="17" r="1.6" fill="#16263a"/>',
@@ -114,8 +114,8 @@
       cat: '캐주얼', tag: '날리고 업그레이드해, 기류 타고 더 멀리', tagEn: 'Launch, upgrade, ride thermals farther', color: '#79d6cd', isNew: true,
       keys: ['skiffstamp-local-v1','skiffstamp-local-v2','skiffstamp-local-v2-voyage','skiffstamp-local-v2-daily','skiffstamp-flight-v1'],
       icon: '<rect width="64" height="64" rx="14" fill="#172b45"/><circle cx="49" cy="14" r="6" fill="#f3d99b"/><path d="M8 44Q28 30 53 38" stroke="#e9d5a3" stroke-width="2" fill="none" stroke-dasharray="3 4"/><g transform="translate(31 31) rotate(-12)"><path d="M-20 2L14-4Q25-3 27 1L13 5H-19z" fill="#e8dbb8"/><path d="M-7 0L-13-14H-6L7 0zM-4 3L-12 17H-3L12 3z" fill="#d68460"/><path d="M-17 1L-25-8H-20L-8 2z" fill="#e8dbb8"/></g>',
-      best: function (read) { var f=read('skiffstamp-flight-v1'),p=read('skiffstamp-local-v2')||read('skiffstamp-local-v1');return f&&f.version===1&&Number.isFinite(f.best)&&f.best>0?'최장 비행 '+f.best+'m':p&&+p.best?'기존 항해 '+(+p.best)+'점':''; },
-      bestEn: function (read) { var f=read('skiffstamp-flight-v1'),p=read('skiffstamp-local-v2')||read('skiffstamp-local-v1');return f&&f.version===1&&Number.isFinite(f.best)&&f.best>0?'Flight best: '+f.best+'m':p&&+p.best?'Classic best: '+(+p.best):''; }
+      best: function (read) { var f=read('skiffstamp-flight-v1');return f&&f.version===1&&Number.isFinite(f.best)&&f.best>0?'최고 비행 '+f.best+'m':''; },
+      bestEn: function (read) { var f=read('skiffstamp-flight-v1');return f&&f.version===1&&Number.isFinite(f.best)&&f.best>0?'Flight best: '+f.best+'m':''; }
     },
     {
       id: 'nightstall', name: '야시장 한 바퀴', en: 'Night Stall Tour', href: 'night-stall/',

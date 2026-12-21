@@ -92,16 +92,11 @@ E.verifyIn.value = code; E.btnDoVerify.click(); console.log('verify screen:', E.
 U.start('D20261218'); (doc.l.visibilitychange || []).forEach(f => { doc.hidden = true; f(); doc.hidden = false; });
 if (!E.pause.classList.contains('on')) fail('hiding the page did not pause'); E.btnResume.click();
 playOut(400); console.log('daily done:', U.state().over, U.state().world);
-// a later world with every unlock and shop bought
-const d = U.data(); d.xp = 20000; d.candy = 5000; d.shop = { balls: 5, hearts: 3, reroll: 1, coins: 2 }; d.worldClear = { meadow: 1, cave: 1, snow: 1 }; d.starClear = { meadow: 3 }; d.world = 'castle';
-E.btnMap.click(); if (!/data-star="meadow:3"/.test(E.mapList.innerHTML)) fail('star buttons missing');
-U.startFree(); console.log('castle start balls', U.state().balls, 'hearts', U.state().hearts, 'pool', U.state().pool.length);
-playOut(400); console.log('castle run:', U.state().cause, U.state().stagesCleared, 'stages');
-// quit gives half
-U.startFree(); U.aim(90); flush(); U.quit(); console.log('quit shows result:', E.result.classList.contains('on'), E.resTitle.textContent);
-// a deeper star run
-d.world = 'meadow'; d.starSel.meadow = 3; U.startFree(); if (U.state().star !== 3) fail('star not used'); console.log('star run key:', U.state().key);
-playOut(400); console.log('star run:', U.state().cause, U.state().score);
+// The retired free-run API now enters the current numbered journey, never an old world/star core.
+const d = U.data(); d.run = null; d.journey = null;
+U.startFree();
+if (!U.state().journeyRun || U.state().stageNo !== 1) fail('retired free entry did not route to current journey');
+U.quit();
 // the stage journey: clear stage 1, carry everything into stage 2, fall back to 1 when it ends
 const bot = require('../tools/bot.js'), BE = require('../src/engine.js'); let seed = 5; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
 function playSmart(limit) { let c = 0; while (U.state() && !U.state().over && c++ < limit) { const s = U.state(); if (s.phase === 'pick') { U.pick(0); continue; } U.aim(bot.chooseAim(s, 'careful', rnd)); flush(); } flush(); }
@@ -122,7 +117,7 @@ console.log('stage 2 carries: hearts', s2.hearts + '/' + s2.maxHearts, 'balls', 
   console.log('surprise gift: +' + got + ' candy, toast:', E.toast ? E.toast.textContent : '');
   if (!BE.slotsOf(U.state()) || BE.slotsOf(U.state()).length !== 7) fail('the tall wall should have seven floor slots'); }
 U.aim(90); flush();
-if (U.startFree()) fail('started something else while a journey stage waits');
+{ const current = U.state(), key=current.key, log=JSON.stringify(current.log); U.startFree(); if (U.state().key !== key || JSON.stringify(U.state().log) !== log || !U.state().journeyRun) fail('retired free entry replaced a current journey'); }
 E.btnMenu.click(); console.log('title button mid stage:', E.playLabel.textContent);
 E.btnMap.click();
 if (!/sbtn[^"]*next[^"]*" data-stage="2"/.test(E.stageMap.innerHTML) || !/sbtn[^"]*locked[^"]*" data-stage="3"/.test(E.stageMap.innerHTML)) fail('stage map wrong');
