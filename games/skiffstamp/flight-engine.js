@@ -23,24 +23,33 @@ export function departure(upgrades={},craft=0,pull=.5,angle=.5){
  pull=clamp(Number.isFinite(pull)?pull:.5,0,1);angle=clamp(Number.isFinite(angle)?angle:.5,0,1);
  return{levels:l,craft,pull,angle,altitude:p.height+(pull-.5)*22+(angle-.5)*14,speed:p.speed+(pull-.5)*18-(angle-.5)*10}
 }
-export function create(seed=1,upgrades={},id=1,craft=0,pull=.5,angle=.5,arc=false){
- return{version:1,id,seed:seed>>>0,arc:arc===true,...departure(upgrades,craft,pull,angle),phase:'flying',time:0,distance:0,lane:0,target:0,lift:0,vertical:0,wind:0,climbs:0,thermalTime:0,liftTotal:0,visited:[],sky:sky(seed)}
+export const groundSpeed=s=>Math.max(12,s.speed+s.wind);
+const smooth=n=>n*n*(3-2*n);
+export function create(seed=1,upgrades={},id=1,craft=0,pull=.5,angle=.5,arc=false,glide=arc){
+ return{version:1,id,seed:seed>>>0,arc:arc===true,...(glide?{glide:true}:{}),...departure(upgrades,craft,pull,angle),phase:'flying',time:0,distance:0,lane:0,target:0,lift:0,vertical:0,wind:0,climbs:0,thermalTime:0,liftTotal:0,visited:[],sky:sky(seed)}
 }
 export function thermalTarget(s,p=effectiveStats(s.levels,s.craft)){
- return p.scan?s.sky.thermals.find(t=>t.x>s.distance-20&&t.x-s.distance<p.scan)??null:null;
+ return p.scan?s.sky.thermals.find(t=>t.x>s.distance-(s.glide?t.radius*.53:20)&&t.x-s.distance<p.scan)??null:null;
 }
 export function step(s,dt=STEP){if(s.phase!=='flying')return[];dt=clamp(dt,0,.05);const p=effectiveStats(s.levels,s.craft),events=[];s.time=Math.min(180,s.time+dt);
- const ahead=thermalTarget(s,p);s.target=ahead?.lane??0;const old=s.lane;s.lane+=clamp(s.target-s.lane,-p.turn*dt,p.turn*dt);const bank=Math.abs(s.lane-old)/Math.max(.001,dt);
+ const ahead=thermalTarget(s,p);const remaining=ahead?ahead.x+ahead.radius*.53-s.distance:0;
+ const next=s.glide&&ahead&&remaining<45?s.sky.thermals[ahead.id+1]:null;
+ const goal=next&&next.x-s.distance<p.scan?next.lane:0;
+ s.target=ahead?(s.glide&&remaining<45?ahead.lane+(goal-ahead.lane)*smooth(clamp(1-remaining/45,0,1)):ahead.lane):0;
+ const old=s.lane,error=s.target-s.lane;
+ s.lane+=s.glide?clamp(error*2.7,-p.turn,p.turn)*dt:clamp(error,-p.turn*dt,p.turn*dt);const bank=Math.abs(s.lane-old)/Math.max(.001,dt);
  s.wind=4+Math.sin(s.distance*.002+s.sky.windPhase)*3+Math.sin(s.distance*.006+s.seed)*1.5;
- s.speed+=(p.cruise-s.speed)*dt*.095;s.distance+=Math.max(12,s.speed+s.wind)*dt;s.lift=0;
- for(const t of s.sky.thermals){const d=Math.abs(t.x-s.distance);if(d>t.radius)continue;const lateral=Math.max(0,1-Math.abs(s.lane-t.lane)/p.core),strength=Math.max(0,1-d/t.radius);const lift=t.power*strength*lateral*p.liftGain;s.lift+=lift;if(lift>1.2&&!s.visited.includes(t.id)){s.visited.push(t.id);s.climbs++;events.push({type:'thermal',id:t.id})}}
+ s.speed+=(p.cruise-s.speed)*dt*.095;s.distance+=groundSpeed(s)*dt;let received=0;
+ for(const t of s.sky.thermals){const d=Math.abs(t.x-s.distance);if(d>t.radius)continue;const lateral=Math.max(0,1-Math.abs(s.lane-t.lane)/p.core),strength=Math.max(0,1-d/t.radius);const lift=s.glide?t.power*smooth(strength)*smooth(lateral)*p.liftGain*(s.levels.pilot ? .96 : 1):t.power*strength*lateral*p.liftGain;received+=lift;if(lift>1.2&&!s.visited.includes(t.id)){s.visited.push(t.id);s.climbs++;events.push({type:'thermal',id:t.id})}}
+ // Filter only the lift actually received, carrying that state in the existing lift field.
+ s.lift=s.glide?s.lift+(received-s.lift)*(-Math.expm1(-dt/.33)):received;
  if(s.lift>1){s.thermalTime+=dt;s.liftTotal+=s.lift*dt}
  const sink=p.sink+s.distance*.00036+bank*.45/(1+s.levels.pilot*.3);const oldHeight=s.altitude;const releaseRise=s.arc?Math.max(0,1-s.time/.72)*(3+s.angle*18)*(.65+s.pull*.65):0;s.altitude=clamp(s.altitude+(s.lift+releaseRise-sink)*dt,0,360);s.vertical=dt?(s.altitude-oldHeight)/dt:0;
  if(s.altitude<=0||s.time>=180){s.phase='landed';s.altitude=0;events.push({type:'land',distance:Math.floor(s.distance)})}return events;
 }
 export function reward(s,first=false){return Math.max(1,Math.floor(s.distance/12))+s.climbs*8+(first?30:0)}
 export function snapshot(s){return JSON.parse(JSON.stringify(s))}
-export function restore(v){if(!v||v.version!==1||!Number.isInteger(v.id)||v.id<1||v.id>1e9||!Number.isInteger(v.seed)||v.seed<0||v.seed>0xffffffff||!['flying','landed'].includes(v.phase))return null;const ranges={time:[0,180],distance:[0,50000],altitude:[0,360],speed:[10,150],lane:[-1,1],target:[-1,1],lift:[0,30],vertical:[-50,30],wind:[-2,10]};for(const[k,[a,b]]of Object.entries(ranges))if(!Number.isFinite(v[k])||v[k]<a||v[k]>b)return null;if(!v.levels||KEYS.some(k=>!Number.isInteger((k==='rider'?v.levels[k]??0:v.levels[k]))||(v.levels[k]??0)<0||(v.levels[k]??0)>MAX_LEVEL)||!Array.isArray(v.visited)||v.visited.length>50||v.visited.some(i=>!Number.isInteger(i)||i<0||i>=50)||new Set(v.visited).size!==v.visited.length)return null;if(v.craft!==undefined&&(!Number.isInteger(v.craft)||!CRAFT[v.craft]))return null;if(v.arc!==undefined&&typeof v.arc!=='boolean')return null;const s=create(v.seed,v.levels,v.id,v.craft,v.pull,v.angle,v.arc);for(const k of Object.keys(ranges))s[k]=v[k];for(const [k,max] of [['thermalTime',181],['liftTotal',4000]]){const a=v[k]??0;if(!Number.isFinite(a)||a<0||a>max)return null;s[k]=a} if(s.thermalTime>s.time+.001)return null;s.phase=v.phase;s.visited=[...v.visited];s.climbs=s.visited.length;return s}
+export function restore(v){if(!v||v.version!==1||!Number.isInteger(v.id)||v.id<1||v.id>1e9||!Number.isInteger(v.seed)||v.seed<0||v.seed>0xffffffff||!['flying','landed'].includes(v.phase))return null;const ranges={time:[0,180],distance:[0,50000],altitude:[0,360],speed:[10,150],lane:[-1,1],target:[-1,1],lift:[0,30],vertical:[-50,30],wind:[-2,10]};for(const[k,[a,b]]of Object.entries(ranges))if(!Number.isFinite(v[k])||v[k]<a||v[k]>b)return null;if(!v.levels||KEYS.some(k=>!Number.isInteger((k==='rider'?v.levels[k]??0:v.levels[k]))||(v.levels[k]??0)<0||(v.levels[k]??0)>MAX_LEVEL)||!Array.isArray(v.visited)||v.visited.length>50||v.visited.some(i=>!Number.isInteger(i)||i<0||i>=50)||new Set(v.visited).size!==v.visited.length)return null;if(v.craft!==undefined&&(!Number.isInteger(v.craft)||!CRAFT[v.craft]))return null;if(v.arc!==undefined&&typeof v.arc!=='boolean'||v.glide!==undefined&&v.glide!==true)return null;const s=create(v.seed,v.levels,v.id,v.craft,v.pull,v.angle,v.arc,v.glide===true);for(const k of Object.keys(ranges))s[k]=v[k];for(const [k,max] of [['thermalTime',181],['liftTotal',4000]]){const a=v[k]??0;if(!Number.isFinite(a)||a<0||a>max)return null;s[k]=a} if(s.thermalTime>s.time+.001)return null;s.phase=v.phase;s.visited=[...v.visited];s.climbs=s.visited.length;return s}
 export function empty(){return{version:1,coins:0,levels:levels(),flights:0,best:0,craft:0,unlocked:0,next:1,settled:0,checkpoint:null,last:null}}
 export function readRecord(v){if(!v||v.version!==1)return null;for(const k of['coins','flights','next','settled'])if(!Number.isInteger(v[k])||v[k]<(k==='next'?1:0)||v[k]>1e9)return null;if(v.settled>=v.next||!Number.isFinite(v.best)||v.best<0||v.best>50000||!v.levels||KEYS.some(k=>!Number.isInteger((k==='rider'?v.levels[k]??0:v.levels[k]))||(v.levels[k]??0)<0||(v.levels[k]??0)>MAX_LEVEL))return null;if(v.checkpoint!==null&&(!restore(v.checkpoint)||v.checkpoint.phase!=='flying'||v.checkpoint.id<=v.settled||v.checkpoint.id>=v.next))return null;const craft=v.craft??0,unlocked=v.unlocked??0;if(!Number.isInteger(craft)||!Number.isInteger(unlocked)||!CRAFT[craft]||!CRAFT[unlocked]||craft>unlocked||v.checkpoint&&(v.checkpoint.craft??0)>unlocked)return null;return{...empty(),craft,unlocked,coins:v.coins,levels:levels(v.levels),flights:v.flights,best:v.best,next:v.next,settled:v.settled,checkpoint:v.checkpoint?snapshot(restore(v.checkpoint)):null,last:v.last&&typeof v.last==='object'?v.last:null}}
 export function choose(record,id){
