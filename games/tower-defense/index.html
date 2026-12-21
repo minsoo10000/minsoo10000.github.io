@@ -932,6 +932,19 @@ a.gamebox-back[hidden] { display:none!important; }
   #game #nextGoal, #game #seasonResource, #game #terrainNote { display:none; }
   .wave-flow>span { flex:1; }
 }
+/* Facts can be read without accidentally buying an upgrade. */
+.kind-planning { align-items:flex-start; }
+.kind-planning canvas { margin-top:4px; }
+.kind-planning:active { transform:none; }
+.kind-planning .kc { flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:52px; min-height:52px; border-radius:10px; padding:7px 8px; }
+.kind-planning .kc span { display:flex; align-items:center; gap:3px; }
+.kind-planning .kc:disabled { opacity:.65; cursor:default; }
+.kind-planning .kc:focus-visible { outline:3px solid #fff0b2; outline-offset:2px; }
+.kup-preview { display:grid; gap:4px; border-top:1px solid #6a8c7b66; margin-top:7px; padding-top:6px; font-size:12px; line-height:1.4; color:#e1eadb; overflow-wrap:anywhere; }
+.planning-note { display:block; font-size:11px; color:#bacfc7; line-height:1.4; margin-top:4px; }
+.merge-planning { margin:0 0 9px; padding:8px; border:1px solid #a8b18c; border-radius:8px; background:#1a3937; color:#f5e3bd; font-size:12px; line-height:1.45; }
+.locked-recipes summary { min-height:44px; display:flex; align-items:center; cursor:pointer; padding:7px; color:#ccdccb; font-size:12px; }
+.locked-recipes>div { display:grid; gap:6px; }
 </style>
 </head>
 <body>
@@ -2799,13 +2812,14 @@ a.gamebox-back[hidden] { display:none!important; }
   function mergeTargets(st, item) {
     return st.towers.filter(function (t) { return mergeResult({ t: t.type, g: t.g }, item, st); });
   }
+  var KIND_GREAT_CHANCE = 0.1; // One authoritative probability for both purchase and read-only preview.
   function kindUpgrade(st, type) {
     if (st.result || !(st.rules >= 4) || TOWER_ORDER.indexOf(type) < 0) return { ok: false, err: 'none' };
     var c = kupCost(st, type);
     if (st.gold < c) return { ok: false, err: 'gold' };
     var before = kindDmg(st, type), from = st.kup[type] || 0;
     // a great success now and then: two levels at once (never a failure)
-    var great = srand(st) < 0.1;
+    var great = srand(st) < KIND_GREAT_CHANCE;
     st.gold -= c; st.kup[type] = from + (great ? 2 : 1); st.pv++;
     var to = st.kup[type], ms = 0;
     for (var l = from + 1; l <= to; l++) if (kupMilestone(l)) ms = l;
@@ -3530,7 +3544,7 @@ a.gamebox-back[hidden] { display:none!important; }
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, placementFootprint: placementFootprint, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
-    kindUpgrade: kindUpgrade, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
+    kindUpgrade: kindUpgrade, KIND_GREAT_CHANCE: KIND_GREAT_CHANCE, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
     WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
@@ -3538,6 +3552,37 @@ a.gamebox-back[hidden] { display:none!important; }
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LG = api;
 })(typeof window !== 'undefined' ? window : this);
+
+/* ---- planning.js ---- */
+/* Read-only decisions: use the current engine's actual stats and actions on detached shadows.
+ * No random draw, gold, replay, discoveries, cooldown or save field is changed by reading a preview. */
+(function(root,factory){'use strict';var api=factory(typeof module!=='undefined'&&module.exports?require('./engine.js'):root.LG);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LGPlan=api;})(typeof window!=='undefined'?window:globalThis,function(LG){
+  'use strict';
+  function copy(o){return Object.assign({},o);}
+  function stats(st,tower){
+    // effLv caches by tower identity; preview clones must never replace the live tower's cached stats.
+    var x=LG.effLv(st,copy(tower));
+    return {hit:x.dmg==null?null:x.dmg,beamMin:x.dpsMin==null?null:x.dpsMin,beamMax:x.dpsMax==null?null:x.dpsMax,rate:x.rate||null,crit:x.crit||0,range:x.range};
+  }
+  function kindUpgrade(st,type){
+    if(!st||st.rules<4||!Array.isArray(st.towers)||LG.TOWER_ORDER.indexOf(type)<0)return null;
+    var level=(st.kup&&st.kup[type])||0, field=st.towers.filter(function(t){return t.type===type;});
+    field.sort(function(a,b){return (b.g||1)-(a.g||1)||a.id-b.id;});
+    var basis=field[0]||{type:type,g:1,lvl:0,x:-1,y:-1,cx:-.5,cy:-.5};
+    function at(delta){var next=copy(st);next.kup=copy(st.kup);next.kup[type]=level+delta;return stats(next,basis);}
+    return {type:type,level:level,cost:LG.kupCost(st,type),field:field.length,sample:{id:basis.id||null,g:basis.g||1,x:field.length?basis.x:null,y:field.length?basis.y:null},before:at(0),normal:at(1),great:at(2),normalChance:1-LG.KIND_GREAT_CHANCE,greatChance:LG.KIND_GREAT_CHANCE};
+  }
+  function merge(st,target,plan){
+    if(!st||!target||!plan)return null;
+    var result=LG.mergeResult({t:target.type,g:target.g},plan.item,st);if(!result)return null;
+    var shadow=JSON.parse(LG.serialize(st)); // Engine actions may touch several nested bookkeeping lists.
+    var before=LG.placementFootprint(st,target,target.x,target.y), partner=plan.tower?LG.placementFootprint(st,plan.tower,plan.tower.x,plan.tower.y):null;
+    var applied=plan.tower?LG.move(shadow,plan.tower.id,target.x,target.y):LG.place(shadow,plan.hand,target.x,target.y);
+    if(!applied.ok||!applied.tower)return null;
+    return {from:st.towers.length,to:shadow.towers.length,fieldMaterial:!!plan.tower,type:applied.tower.type,g:applied.tower.g,before:before,partner:partner,after:LG.placementFootprint(shadow,applied.tower,target.x,target.y),stats:stats(shadow,applied.tower)};
+  }
+  return {kindUpgrade:kindUpgrade,merge:merge};
+});
 
 /* ---- i18n.js ---- */
 /* 등불 정원 — Korean and English. The choice is shared with the whole game box (localStorage 'gamebox:lang').
@@ -3655,7 +3700,7 @@ a.gamebox-back[hidden] { display:none!important; }
       'game.stats.dmg': '피해', 'game.stats.dps': '초당 피해', 'game.stats.rate': '속도', 'game.stats.range': '사거리', 'game.stats.slow': '둔화', 'game.stats.income': '수입', 'game.stats.splash': '범위', 'game.stats.kills': '처치', 'game.stats.dealt': '누적 피해',
       'game.grade': '★{g}', 'game.air': '하늘',
       'kup.title': '종류별 강화', 'kup.lv': 'Lv {n}', 'kup.next': 'Lv {n}까지 {k}', 'kup.cost': '{n}', 'kup.max': '',
-      'kup.great': '대성공! +2 레벨', 'kup.done': '{name} Lv {n}', 'kup.dmg': '피해 {a} → {b}',
+      'kup.great': '대성공! +2 레벨', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 기본공격 지표 {a} → {b}',
       'kup.milestone': '새 능력: {ab}', 'kup.star': '별 등급 상승!', 'kup.pick': '하나를 골라요', 'kup.pickTitle': '{name} Lv {n} 보너스',
       'kup.owned': '이 종류 등불 {n}개', 'kup.none': '아직 이 종류 등불이 없어요',
       'leg.tier.1': '전설', 'leg.tier.2': '신화', 'leg.tier.3': '태초',
@@ -3813,7 +3858,7 @@ a.gamebox-back[hidden] { display:none!important; }
       'game.stats.dmg': 'Damage', 'game.stats.dps': 'DPS', 'game.stats.rate': 'Speed', 'game.stats.range': 'Range', 'game.stats.slow': 'Slow', 'game.stats.income': 'Income', 'game.stats.splash': 'Splash', 'game.stats.kills': 'Defeats', 'game.stats.dealt': 'Total dmg',
       'game.grade': '★{g}', 'game.air': 'Air',
       'kup.title': 'Kind Upgrades', 'kup.lv': 'Lv {n}', 'kup.next': '{k} to Lv {n}', 'kup.cost': '{n}', 'kup.max': '',
-      'kup.great': 'Great success! +2 levels', 'kup.done': '{name} Lv {n}', 'kup.dmg': 'Damage {a} → {b}',
+      'kup.great': 'Great success! +2 levels', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 basic-attack index {a} → {b}',
       'kup.milestone': 'New skill: {ab}', 'kup.star': 'Star rank up!', 'kup.pick': 'Pick one', 'kup.pickTitle': '{name} Lv {n} bonus',
       'kup.owned': '{n} of this kind on the field', 'kup.none': 'None of this kind yet',
       'leg.tier.1': 'Legendary', 'leg.tier.2': 'Mythic', 'leg.tier.3': 'Primordial',
@@ -4050,7 +4095,38 @@ a.gamebox-back[hidden] { display:none!important; }
   S.ko["audit.saved"]="저장된 정원 · 남은 적 {n} · 금화 {g}"; S.en["audit.saved"]="Saved garden \u00b7 foes left {n} \u00b7 gold {g}";
   S.ko["audit.carryResume"]="이전 정원의 등불과 금화로 계속해요."; S.en["audit.carryResume"]="Continue with the lanterns and gold you carried.";
   S.ko["audit.fresh"]="새 모험을 준비해요."; S.en["audit.fresh"]="Prepare a new adventure.";
-  S.ko["audit.outcome"]="도달 {n} / 방어 완료 {d}"; S.en["audit.outcome"]="Reached {n} / defended {d}";
+  S.ko["plan.buyAria"]="{name} 강화 · {n}골드"; S.en["plan.buyAria"]="Upgrade {name} for {n} gold";
+  S.ko["plan.shortGold"]="금화 {n} 더 필요"; S.en["plan.shortGold"]="Need {n} more gold";
+  S.ko["plan.hit"]="한 발 {n}"; S.en["plan.hit"]="Hit {n}";
+  S.ko["plan.beam"]="광선 DPS {a}~{b}"; S.en["plan.beam"]="Beam DPS {a}–{b}";
+  S.ko["plan.rate"]="간격 {a}→{b}초"; S.en["plan.rate"]="Interval {a}→{b}s";
+  S.ko["plan.crit"]="치명 확률 {a}→{b}%"; S.en["plan.crit"]="Critical chance {a}→{b}%";
+  S.ko["plan.range"]="사거리 {a}→{b}"; S.en["plan.range"]="Range {a}→{b}";
+  S.ko["plan.sampleField"]="현재 ★{g} 등불 ({x},{y}) 기준"; S.en["plan.sampleField"]="Current ★{g} lantern at ({x},{y})";
+  S.ko["plan.sampleEmpty"]="아직 미배치 · ★1 기본형 예시"; S.en["plan.sampleEmpty"]="Not placed yet · ★1 base example";
+  S.ko["plan.normal"]="일반 {p}% · Lv{a}→{b}"; S.en["plan.normal"]="Normal {p}% · Lv{a}→{b}";
+  S.ko["plan.great"]="대성공 {p}% · Lv{a}→{b}"; S.en["plan.great"]="Great success {p}% · Lv{a}→{b}";
+  S.ko["plan.excludes"]="기본 공격 기준 · 적 방어·범위·스킬 피해는 별도"; S.en["plan.excludes"]="Basic attack only · enemy armor, area and skill damage are separate";
+  S.ko["plan.mergeTitle"]="합성 전 확인"; S.en["plan.mergeTitle"]="Before merging";
+  S.ko["plan.mergeField"]="전장 {a}개→{b}개 · 재료 자리의 공격이 사라져요"; S.en["plan.mergeField"]="Field {a}→{b} · the material position stops firing";
+  S.ko["plan.mergeHand"]="전장 {a}개→{b}개 · 가방 재료 1개 사용"; S.en["plan.mergeHand"]="Field {a}→{b} · consumes 1 hand material";
+  S.ko["plan.mergeGrade"]="합성 후 ★{n}"; S.en["plan.mergeGrade"]="Result ★{n}";
+  S.ko["plan.mergeNote"]="경로 비율은 피해 예측이 아니에요. 두 위치가 한 위치로 모이는 점도 보세요."; S.en["plan.mergeNote"]="Path coverage is not damage. Two firing positions become one when the material is on the field.";
+  S.ko["plan.airReady"]="대공 등불 사거리가 비행 경로를 덮는지 확인해요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
+  S.ko["plan.airLow"]="일반 등불은 공중 효율이 낮아요. 대공 등불을 비행 경로 곁에 배치해요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";
+  S.ko["plan.armor"]="갑옷에는 작은 연타보다 강한 한 발이나 방어 무시 수단을 확인해요"; S.en["plan.armor"]="Armor favors a strong hit or an armor-piercing option over weak repeated hits";
+  S.ko["plan.shield"]="보호막이 회복되기 전에 같은 적을 집중 공격해요"; S.en["plan.shield"]="Focus the same enemy before its shield recovers";
+  S.ko["plan.fast"]="빠른 적이 사거리 안에 오래 머물도록 배치해요"; S.en["plan.fast"]="Place lanterns so fast enemies stay in range longer";
+  S.ko["plan.ground"]="굽이 안쪽에서 긴 구간을 공격하도록 배치해요"; S.en["plan.ground"]="Cover a long section of a bend from the inside";
+  S.ko["plan.early"]="+{n}금 · 적 {k}와 겹침"; S.en["plan.early"]="+{n} gold · {k} foes overlap";
+  S.ko["plan.earlyRisk"]="+{n}골드를 받고, 남은 적 {k}마리와 다음 웨이브를 함께 상대해요"; S.en["plan.earlyRisk"]="Gain {n} gold and face the next wave alongside {k} remaining enemies";
+  S.ko["plan.overlap"]="남은 적 {n}마리와 겹쳐요"; S.en["plan.overlap"]="Overlaps {n} remaining foes";
+  S.ko["plan.leak"]="{name} 통과로 빛 −{n}"; S.en["plan.leak"]="{name} leaks cost {n} heart lights";
+  S.ko["plan.retryAction"]="다음 시도: {action}"; S.en["plan.retryAction"]="Next attempt: {action}";
+  S.ko["plan.neighbours"]="곁의 등불 효과"; S.en["plan.neighbours"]="Neighbor effects";
+  S.ko["plan.moveHit"]="한 발 피해 {a}→{b}"; S.en["plan.moveHit"]="Hit damage {a}→{b}";
+  S.ko["plan.locked"]="아직 재료가 없는 상위 조합 {n}개 보기"; S.en["plan.locked"]="View {n} higher recipes with no materials yet";
+  S.ko["audit.outcome"]="도달 웨이브 {n} / 완료 웨이브 {d}"; S.en["audit.outcome"]="Wave reached {n} / waves cleared {d}";
   S.ko["audit.carryTitle"]="다음 정원으로 함께 가요"; S.en["audit.carryTitle"]="Carried to the next garden";
   S.ko["audit.carrySummary"]="보존 · 금화 {g} · 계열 강화 유지 / 새 정원 목숨 {l}"; S.en["audit.carrySummary"]="Kept \u00b7 gold {g} \u00b7 kind upgrades kept / next lives {l}";
   S.ko['tactics.full']='정원이 가득 찼어요. 소환한 등불은 손패에 보관했어요. 합성하거나 판매해 자리를 만드세요.';
@@ -5977,7 +6053,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   function gameboxCheckpoint() { if (!G.st || G.st.result) return true; return saveRun(); }
-  var LG = root.LG, LGR = root.LGR, SND = root.LGA, LGS = root.LGS, I = root.LGI, ADS = root.GameAds;
+  var LG = root.LG, Plan = root.LGPlan, LGR = root.LGR, SND = root.LGA, LGS = root.LGS, I = root.LGI, ADS = root.GameAds;
   // CrazyGames build only (src/cg.js): rewarded offers and midgame breaks on result screens. Absent on github.io.
   var CGX = root.CG && root.LGCG || null;
   var doc = root.document;
@@ -6016,9 +6092,9 @@ a.gamebox-back[hidden] { display:none!important; }
 
   // ------------------------------------------------------------ helpers
   var toastT = 0;
-  function toast(msg) {
+  function toast(msg, duration) {
     var e = $('toast'); e.textContent = msg; e.classList.add('on');
-    clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, 1900);
+    clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, duration || 1900);
   }
   var toastLaterT = 0;
   function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { toast(m); }, 350); }
@@ -6636,6 +6712,8 @@ a.gamebox-back[hidden] { display:none!important; }
     b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on);
     b.disabled = !!st.result;
     var note = !st.endless && st.wave >= LG.totalWaves(st) ? t('game.lastWave') : st.adv && st.wave === 0 ? t('flow.ready') : st.adv && !st.towers.length && on ? t('flow.empty') : !on ? t('flow.manual') : left >= 0 ? t('flow.count', { n: Math.ceil(left) }) : t('flow.wait');
+    var early = LG.canCallWave(st) && LG.earlyBonus(st);
+    if (early) note = t('plan.earlyRisk',{n:N(early),k:N(st.enemies.filter(function(e){return e.hp>0;}).length)}) + (on && left >= 0 ? ' · ' + t('game.auto',{n:Math.ceil(left)}) : '');
     if ($('waveFlowNote').textContent !== note) { $('waveFlowNote').textContent = note; G.dirty = true; }
   }
   function syncWaveNotes() {
@@ -6926,7 +7004,9 @@ a.gamebox-back[hidden] { display:none!important; }
           var chip = el('button', 'foe' + (news.indexOf(g.type) >= 0 && g.type !== 'blot' ? ' new' : ''));
           chip.appendChild(icon('enemy', g.type, 24));
           chip.appendChild(el('span', null, '×' + g.count + (g.flying ? ' <span class="air">' + t('game.air') + '</span>' : '')));
-          chip.onclick = function () { var d = I.enemy(g.type); toast(d.name + ' · ' + t('guide.hp', { n: N(g.hp) }) + (g.armor ? ' · ' + t('guide.armor', { n: g.armor }) : '') + ' · ' + d.desc); };
+          chip.setAttribute('aria-label', I.enemy(g.type).name+' ×'+g.count+' · '+enemyAdvice(st,g.type));
+          chip.title=enemyAdvice(st,g.type);
+          chip.onclick = function () { var d = I.enemy(g.type); toast(d.name + ' · ' + t('guide.hp', { n: N(g.hp) }) + (g.armor ? ' · ' + t('guide.armor', { n: g.armor }) : '') + ' · ' + d.desc + ' · ' + enemyAdvice(st,g.type),5500); };
           list.appendChild(chip);
         });
         // phones: a shorter label ("다음 7/10"), and chips that would run off the screen fold into one "+N" chip
@@ -6945,9 +7025,10 @@ a.gamebox-back[hidden] { display:none!important; }
     var btn = $('callBtn'), can = LG.canCallWave(st), bonus = LG.earlyBonus(st);
     btn.disabled = !can;
     var left = can ? autoLeft(st) : -1;
-    var label = !can ? (st.wave >= tw ? t('game.lastWave') : t('game.coming')) : (st.wave === 0 ? t('game.call') : t('game.next')) + (bonus ? ' <span class="bonus">' + t('game.early', { n: N(bonus) }) + '</span>' : '') +
+    var label = !can ? (st.wave >= tw ? t('game.lastWave') : t('game.coming')) : (st.wave === 0 ? t('game.call') : t('game.next')) + (bonus ? ' <span class="bonus">' + '+' + N(bonus) + '</span>' : '') +
       (left >= 0 ? ' <span class="auto">' + t('game.auto', { n: Math.ceil(left) }) + '</span>' : '');
     if (btn.innerHTML !== label) btn.innerHTML = label;
+    btn.title = bonus ? t('plan.earlyRisk',{n:N(bonus),k:N(st.enemies.filter(function(e){return e.hp>0;}).length)}) : '';
     btn.classList.toggle('counting', left >= 0);
     btn.classList.toggle('autoglow', autoOn() && !st.result);
     btn.style.setProperty('--p', left >= 0 && G.autoLen ? (1 - left / G.autoLen).toFixed(3) : '0');
@@ -7195,6 +7276,44 @@ a.gamebox-back[hidden] { display:none!important; }
     G.handKey = ''; G.dirty = true; saveRun();
   }
 
+  // ------------------------------------------------------------ read-only purchase/merge planning
+  function detailNum(n) { return Math.abs(n) < 10000 && isFinite(n) ? String(Math.round(n * 100) / 100) : N(n); }
+  function attackSample(v) { return v.hit != null ? t('plan.hit', {n:detailNum(v.hit)}) : t('plan.beam', {a:detailNum(v.beamMin), b:detailNum(v.beamMax)}); }
+  function upgradeLine(a,b) {
+    var line = attackSample(a) + ' → ' + attackSample(b);
+    if (a.rate !== b.rate) line += ' · ' + t('plan.rate', {a:detailNum(a.rate),b:detailNum(b.rate)});
+    if (a.crit !== b.crit) line += ' · ' + t('plan.crit', {a:Math.round(a.crit*100),b:Math.round(b.crit*100)});
+    if (a.range !== b.range) line += ' · ' + t('plan.range', {a:detailNum(a.range),b:detailNum(b.range)});
+    return line;
+  }
+  function upgradePreview(st,k) {
+    var p = Plan.kindUpgrade(st,k); if (!p) return '';
+    var source = p.field ? t('plan.sampleField',{g:N(p.sample.g),x:p.sample.x+1,y:p.sample.y+1}) : t('plan.sampleEmpty');
+    return '<span class="kup-preview"><span>'+esc(source)+'</span><span>'+esc(t('plan.normal',{p:Math.round(p.normalChance*100),a:p.level,b:p.level+1}))+' · '+esc(upgradeLine(p.before,p.normal))+'</span><span>'+esc(t('plan.great',{p:Math.round(p.greatChance*100),a:p.level,b:p.level+2}))+' · '+esc(upgradeLine(p.before,p.great))+'</span><span class="planning-note">'+esc(t('plan.excludes'))+'</span></span>';
+  }
+  function enemyAdvice(st,type) {
+    var d=LG.ENEMIES[type]; if (!d) return '';
+    if (d.flying) {
+      var air=st.towers.some(function(l){return !!LG.TOWERS[l.type].air;});
+      return t(air?'plan.airReady':'plan.airLow');
+    }
+    if (d.armor>0) return t('plan.armor');
+    if (d.shield) return t('plan.shield');
+    if (d.speed>=1.8) return t('plan.fast');
+    return t('plan.ground');
+  }
+  function mergePreview(st,tw,mp) {
+    if (!mp) return '';
+    var key=[st.pv,tw.id,tw.type,tw.g,tw.x,tw.y,JSON.stringify(st.hand),I.lang].join(':');
+    if (G.mergePlanState===st && G.mergePlanKey===key) return G.mergePlanHtml;
+    var p=Plan.merge(st,tw,mp); if (!p) return '';
+    var text=t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand',{a:p.from,b:p.to})+' · '+t('plan.mergeGrade',{n:p.g});
+    var paths=p.after?t('placement.ground',{n:footprintPercent(p.after.ground)})+' · '+t('placement.air',{n:footprintPercent(p.after.air)}):'';
+    G.mergePlanState=st; G.mergePlanKey=key;
+    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeTitle'))+'</b><br>'+esc(text)+'<br>'+esc(attackSample(p.stats))+' · '+esc(paths)+'<br><span class="planning-note">'+esc(t('plan.mergeNote'))+'</span></p>';
+    return G.mergePlanHtml;
+  }
+
   // ------------------------------------------------------------ upgrades by kind
   function refreshKup() {
     var st = G.st;
@@ -7207,13 +7326,17 @@ a.gamebox-back[hidden] { display:none!important; }
       var L = st.kup[k] || 0, c = LG.kupCost(st, k), nx = LG.nextMilestone(L);
       var mine = st.towers.filter(function (x) { return x.type === k || (LG.TOWERS[x.type].from && LG.TOWERS[x.type].from.indexOf(k) >= 0); }).length;
       var abI = nx <= 30 ? nx / 5 - 1 : -1;
-      var row = el('button', 'kuprow' + (st.gold >= c ? '' : ' poor'));
+      var row = el('div', 'kuprow kind-planning' + (st.gold >= c ? '' : ' poor'));
       row.dataset.k = k;
       row.appendChild(icon('tower', k, 36, Math.min(2, Math.floor(L / 10)), 1 + Math.floor(L / 10)));
       row.appendChild(el('div', 'kt', '<b>' + esc(I.title(L) + tname(k)) + '</b> <span class="lv">' + t('kup.lv', { n: N(L) }) + '</span><br><span class="small">' +
         t('kup.next', { n: N(nx), k: N(nx - L) }) + (abI >= 0 ? ' · ' + esc(I.ability(k, abI).name) : '') + ' · ' + (mine ? t('kup.owned', { n: mine }) : t('kup.none')) + '</span>'));
-      row.appendChild(el('span', 'kc', '<svg><use href="#i-coin"/></svg>' + N(c)));
-      row.onclick = function () {
+      row.querySelector('.kt').insertAdjacentHTML('beforeend', upgradePreview(st,k));
+      var buy=el('button','kc','<b>'+esc(t('game.upgrade'))+'</b><span><svg><use href="#i-coin"/></svg>'+N(c)+'</span>');
+      buy.setAttribute('aria-label',t('plan.buyAria',{name:tname(k),n:N(c)})); buy.disabled=st.gold<c;
+      row.appendChild(buy);
+      if(st.gold<c) row.querySelector('.kt').appendChild(el('span','planning-note',esc(t('plan.shortGold',{n:N(c-st.gold)}))));
+      buy.onclick = function () {
         var r = LG.kindUpgrade(st, k);
         if (!r.ok) { toast(t('game.gold')); return; }
         if (G.tut === 3) endTut();
@@ -7229,6 +7352,8 @@ a.gamebox-back[hidden] { display:none!important; }
     st.hand.forEach(function (h) { hg[h.t] = Math.max(hg[h.t] || 0, h.g); });
     st.towers.forEach(function (x) { hg[x.type] = Math.max(hg[x.type] || 0, x.g); });
     list.appendChild(el('div', 'ksec legend', esc(t('leg.title'))));
+    var locked=el('details','locked-recipes'), lockedBody=el('div'), lockedCount=0;
+    locked.open=!!G.lockedRecipesOpen; locked.ontoggle=function(){G.lockedRecipesOpen=locked.open;};
     LG.LRECIPES.slice().sort(function (a, b) { return (LG.ownsLegend(st, b.out) ? 1 : 0) - (LG.ownsLegend(st, a.out) ? 1 : 0); }).forEach(function (r) {
       var type = r.out, d = LG.LEGENDS[type], known = prog.legends && prog.legends[type];
       if (LG.ownsLegend(st, type)) {
@@ -7266,8 +7391,9 @@ a.gamebox-back[hidden] { display:none!important; }
       it.appendChild(el('div', 'kt', '<b>' + esc(known ? tname(type) : t('guide.unknown')) + '</b> <span class="lv">' + esc(t('leg.tier.' + d.tier)) + '</span><br><span class="small">' +
         esc(tname(r.a) + ' + ' + tname(r.b) + ' · ' + t('leg.need', { g: r.min }) + ' · ' + t('leg.have', { a: n })) + '</span>'));
       it.onclick = function () { toast(known ? tname(type) + ' · ' + d.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + ') : t('leg.note')); };
-      list.appendChild(it);
+      if (n) list.appendChild(it); else { lockedBody.appendChild(it); lockedCount++; }
     });
+    if(lockedCount){locked.appendChild(el('summary','',esc(t('plan.locked',{n:lockedCount}))));locked.appendChild(lockedBody);list.appendChild(locked);}
   }
   function openPick() {
     var st = G.st; if (!st || st.result || $('pickOv').classList.contains('on')) return;
@@ -7322,7 +7448,9 @@ a.gamebox-back[hidden] { display:none!important; }
     var terrain = LG.terrainAt(st,tw.x,tw.y);
     var stats = $('tpStats'), statsKey = st.map + ':' + tw.id;
     if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; }
-    stats.innerHTML = statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span><br><span class="small placement-note">'+esc(t('placement.note'))+'</span><br><span class="small">' + t('game.moveHint') + '</span>';
+    var mp = mergePlan(st,tw);
+    var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
+    stats.innerHTML = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span><br><span class="small placement-note">'+esc(t('placement.note'))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
     var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
@@ -7335,7 +7463,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     var sb = $('tpSell');
     sb.textContent = sb.dataset.arm === String(tw.id) ? t('game.sellSure') : t('game.sell', { n: N(LG.sellValue(tw)) });
-    var mp = mergePlan(st, tw), mres = mp ? LG.mergeResult({ t: tw.type, g: tw.g }, mp.item, st) : null;
+    var mres = mp ? LG.mergeResult({ t: tw.type, g: tw.g }, mp.item, st) : null;
     $('tpMerge').disabled = !mp;
     var mlabel = mres ? t('game.mergeTo', { c: (!mres.recipe || prog.recipes[mres.recipe] ? tname(mres.t) : t('guide.unknown')) + ' ★' + N(mres.g) }) : t('game.merge');
     if ($('tpMerge').textContent !== mlabel) $('tpMerge').textContent = mlabel;
@@ -7464,7 +7592,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (r.worstWaveN) out.push(t('end.lostAt', { n: r.worstWave, k: r.worstWaveN }));
     if (r.boss && r.boss.frac < 0.35) out.push(t('end.bossLeft', { name: I.enemy(r.boss.type).name, p: Math.max(1, Math.round(r.boss.frac * 100)) }));
     else if (!st.endless && r.left > 0 && r.left <= 3) out.push(t('end.leftWaves', { n: r.left }));
-    if (r.topLeak) out.push('<span class="small">' + (r.topLeak === 'moth' ? t('end.tip.air') : r.topLeak === 'shell' ? t('end.tip.armor') : t('end.tip.ground')) + '</span>');
+    if (r.topLeak) out.push('<b>'+esc(t('plan.leak',{name:I.enemy(r.topLeak).name,n:N(r.topLeakN)}))+'</b><br><span class="small">'+esc(t('plan.retryAction',{action:enemyAdvice(st,r.topLeak)}))+'</span>');
     return out.join('<br>');
   }
   function fitPreview(list, pv) {
@@ -7871,7 +7999,7 @@ a.gamebox-back[hidden] { display:none!important; }
         else {
           title.textContent = t(other ? 'drag.swapPreview' : 'drag.movePreview', { name: other ? tname(other.type) : '' });
           var coverage = function(lamp, x, y) {
-            var a=LG.placementFootprint(st,lamp,lamp.x,lamp.y),b=LG.placementFootprint(st,lamp,x,y); return a&&b?t('placement.delta',{name:tname(lamp.type),a:footprintPercent(a.ground),b:footprintPercent(b.ground),c:footprintPercent(a.air),d:footprintPercent(b.air)}):'';
+            var a=LG.placementFootprint(st,lamp,lamp.x,lamp.y),b=LG.placementFootprint(st,lamp,x,y); return a&&b?(a.damage!=null&&b.damage!=null&&a.damage!==b.damage?t('plan.moveHit',{a:detailNum(a.damage),b:detailNum(b.damage)})+' · ':'')+t('placement.delta',{name:tname(lamp.type),a:footprintPercent(a.ground),b:footprintPercent(b.ground),c:footprintPercent(a.air),d:footprintPercent(b.air)}):'';
           };
           detail.textContent = coverage(moving,p.x,p.y) + (other ? ' · ' + coverage(other,moving.x,moving.y) : '');
         }

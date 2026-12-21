@@ -161,13 +161,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click(pg, '#bKup'); await wait(120);
   ok(await pg.evaluate(() => LGUI.G.mode) === 'kup' && await pg.$$eval('#kupList .kuprow', l => l.length) >= 1, 'upgrade panel lists the lantern kinds');
   const kType = await pg.$eval('#kupList .kuprow', e => e.dataset.k);
-  for (let i = 0; i < 5; i++) { await click(pg, `#kupList .kuprow[data-k="${kType}"]`); await wait(40); }
+  for (let i = 0; i < 5; i++) { await click(pg, `#kupList .kuprow[data-k="${kType}"] .kc`); await wait(40); }
   const kLv = await pg.evaluate(k => LGUI.G.st.kup[k], kType);
   ok(kLv >= 5, 'five upgrades reach at least Lv5 (' + kLv + ')');
   ok((await text(pg, '#banner')).length > 0, 'an upgrade milestone gets a banner');
   ok((await text(pg, `#kupList .kuprow[data-k="${kType}"] .lv`)).includes(String(kLv)), 'the row shows the new level');
   // reaching Lv10 asks for a pick of three
-  for (let i = 0; i < 12 && await pg.evaluate(k => LGUI.G.st.kup[k] < 10, kType); i++) { await click(pg, `#kupList .kuprow[data-k="${kType}"]`); await wait(40); }
+  for (let i = 0; i < 12 && await pg.evaluate(k => LGUI.G.st.kup[k] < 10, kType); i++) { await click(pg, `#kupList .kuprow[data-k="${kType}"] .kc`); await wait(40); }
   await wait(900);
   ok(await pg.$eval('#pickOv', e => e.classList.contains('on')) && await pg.$$eval('#pickList button', l => l.length) === 3, 'every 10 levels: pick 1 of 3');
   ok(await pg.evaluate(() => LGUI.G.paused && !GameAds.isPlaying()), 'the game waits while you pick');

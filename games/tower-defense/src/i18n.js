@@ -113,7 +113,7 @@
       'game.stats.dmg': '피해', 'game.stats.dps': '초당 피해', 'game.stats.rate': '속도', 'game.stats.range': '사거리', 'game.stats.slow': '둔화', 'game.stats.income': '수입', 'game.stats.splash': '범위', 'game.stats.kills': '처치', 'game.stats.dealt': '누적 피해',
       'game.grade': '★{g}', 'game.air': '하늘',
       'kup.title': '종류별 강화', 'kup.lv': 'Lv {n}', 'kup.next': 'Lv {n}까지 {k}', 'kup.cost': '{n}', 'kup.max': '',
-      'kup.great': '대성공! +2 레벨', 'kup.done': '{name} Lv {n}', 'kup.dmg': '피해 {a} → {b}',
+      'kup.great': '대성공! +2 레벨', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 기본공격 지표 {a} → {b}',
       'kup.milestone': '새 능력: {ab}', 'kup.star': '별 등급 상승!', 'kup.pick': '하나를 골라요', 'kup.pickTitle': '{name} Lv {n} 보너스',
       'kup.owned': '이 종류 등불 {n}개', 'kup.none': '아직 이 종류 등불이 없어요',
       'leg.tier.1': '전설', 'leg.tier.2': '신화', 'leg.tier.3': '태초',
@@ -271,7 +271,7 @@
       'game.stats.dmg': 'Damage', 'game.stats.dps': 'DPS', 'game.stats.rate': 'Speed', 'game.stats.range': 'Range', 'game.stats.slow': 'Slow', 'game.stats.income': 'Income', 'game.stats.splash': 'Splash', 'game.stats.kills': 'Defeats', 'game.stats.dealt': 'Total dmg',
       'game.grade': '★{g}', 'game.air': 'Air',
       'kup.title': 'Kind Upgrades', 'kup.lv': 'Lv {n}', 'kup.next': '{k} to Lv {n}', 'kup.cost': '{n}', 'kup.max': '',
-      'kup.great': 'Great success! +2 levels', 'kup.done': '{name} Lv {n}', 'kup.dmg': 'Damage {a} → {b}',
+      'kup.great': 'Great success! +2 levels', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 basic-attack index {a} → {b}',
       'kup.milestone': 'New skill: {ab}', 'kup.star': 'Star rank up!', 'kup.pick': 'Pick one', 'kup.pickTitle': '{name} Lv {n} bonus',
       'kup.owned': '{n} of this kind on the field', 'kup.none': 'None of this kind yet',
       'leg.tier.1': 'Legendary', 'leg.tier.2': 'Mythic', 'leg.tier.3': 'Primordial',
@@ -508,7 +508,38 @@
   S.ko["audit.saved"]="저장된 정원 · 남은 적 {n} · 금화 {g}"; S.en["audit.saved"]="Saved garden \u00b7 foes left {n} \u00b7 gold {g}";
   S.ko["audit.carryResume"]="이전 정원의 등불과 금화로 계속해요."; S.en["audit.carryResume"]="Continue with the lanterns and gold you carried.";
   S.ko["audit.fresh"]="새 모험을 준비해요."; S.en["audit.fresh"]="Prepare a new adventure.";
-  S.ko["audit.outcome"]="도달 {n} / 방어 완료 {d}"; S.en["audit.outcome"]="Reached {n} / defended {d}";
+  S.ko["plan.buyAria"]="{name} 강화 · {n}골드"; S.en["plan.buyAria"]="Upgrade {name} for {n} gold";
+  S.ko["plan.shortGold"]="금화 {n} 더 필요"; S.en["plan.shortGold"]="Need {n} more gold";
+  S.ko["plan.hit"]="한 발 {n}"; S.en["plan.hit"]="Hit {n}";
+  S.ko["plan.beam"]="광선 DPS {a}~{b}"; S.en["plan.beam"]="Beam DPS {a}–{b}";
+  S.ko["plan.rate"]="간격 {a}→{b}초"; S.en["plan.rate"]="Interval {a}→{b}s";
+  S.ko["plan.crit"]="치명 확률 {a}→{b}%"; S.en["plan.crit"]="Critical chance {a}→{b}%";
+  S.ko["plan.range"]="사거리 {a}→{b}"; S.en["plan.range"]="Range {a}→{b}";
+  S.ko["plan.sampleField"]="현재 ★{g} 등불 ({x},{y}) 기준"; S.en["plan.sampleField"]="Current ★{g} lantern at ({x},{y})";
+  S.ko["plan.sampleEmpty"]="아직 미배치 · ★1 기본형 예시"; S.en["plan.sampleEmpty"]="Not placed yet · ★1 base example";
+  S.ko["plan.normal"]="일반 {p}% · Lv{a}→{b}"; S.en["plan.normal"]="Normal {p}% · Lv{a}→{b}";
+  S.ko["plan.great"]="대성공 {p}% · Lv{a}→{b}"; S.en["plan.great"]="Great success {p}% · Lv{a}→{b}";
+  S.ko["plan.excludes"]="기본 공격 기준 · 적 방어·범위·스킬 피해는 별도"; S.en["plan.excludes"]="Basic attack only · enemy armor, area and skill damage are separate";
+  S.ko["plan.mergeTitle"]="합성 전 확인"; S.en["plan.mergeTitle"]="Before merging";
+  S.ko["plan.mergeField"]="전장 {a}개→{b}개 · 재료 자리의 공격이 사라져요"; S.en["plan.mergeField"]="Field {a}→{b} · the material position stops firing";
+  S.ko["plan.mergeHand"]="전장 {a}개→{b}개 · 가방 재료 1개 사용"; S.en["plan.mergeHand"]="Field {a}→{b} · consumes 1 hand material";
+  S.ko["plan.mergeGrade"]="합성 후 ★{n}"; S.en["plan.mergeGrade"]="Result ★{n}";
+  S.ko["plan.mergeNote"]="경로 비율은 피해 예측이 아니에요. 두 위치가 한 위치로 모이는 점도 보세요."; S.en["plan.mergeNote"]="Path coverage is not damage. Two firing positions become one when the material is on the field.";
+  S.ko["plan.airReady"]="대공 등불 사거리가 비행 경로를 덮는지 확인해요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
+  S.ko["plan.airLow"]="일반 등불은 공중 효율이 낮아요. 대공 등불을 비행 경로 곁에 배치해요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";
+  S.ko["plan.armor"]="갑옷에는 작은 연타보다 강한 한 발이나 방어 무시 수단을 확인해요"; S.en["plan.armor"]="Armor favors a strong hit or an armor-piercing option over weak repeated hits";
+  S.ko["plan.shield"]="보호막이 회복되기 전에 같은 적을 집중 공격해요"; S.en["plan.shield"]="Focus the same enemy before its shield recovers";
+  S.ko["plan.fast"]="빠른 적이 사거리 안에 오래 머물도록 배치해요"; S.en["plan.fast"]="Place lanterns so fast enemies stay in range longer";
+  S.ko["plan.ground"]="굽이 안쪽에서 긴 구간을 공격하도록 배치해요"; S.en["plan.ground"]="Cover a long section of a bend from the inside";
+  S.ko["plan.early"]="+{n}금 · 적 {k}와 겹침"; S.en["plan.early"]="+{n} gold · {k} foes overlap";
+  S.ko["plan.earlyRisk"]="+{n}골드를 받고, 남은 적 {k}마리와 다음 웨이브를 함께 상대해요"; S.en["plan.earlyRisk"]="Gain {n} gold and face the next wave alongside {k} remaining enemies";
+  S.ko["plan.overlap"]="남은 적 {n}마리와 겹쳐요"; S.en["plan.overlap"]="Overlaps {n} remaining foes";
+  S.ko["plan.leak"]="{name} 통과로 빛 −{n}"; S.en["plan.leak"]="{name} leaks cost {n} heart lights";
+  S.ko["plan.retryAction"]="다음 시도: {action}"; S.en["plan.retryAction"]="Next attempt: {action}";
+  S.ko["plan.neighbours"]="곁의 등불 효과"; S.en["plan.neighbours"]="Neighbor effects";
+  S.ko["plan.moveHit"]="한 발 피해 {a}→{b}"; S.en["plan.moveHit"]="Hit damage {a}→{b}";
+  S.ko["plan.locked"]="아직 재료가 없는 상위 조합 {n}개 보기"; S.en["plan.locked"]="View {n} higher recipes with no materials yet";
+  S.ko["audit.outcome"]="도달 웨이브 {n} / 완료 웨이브 {d}"; S.en["audit.outcome"]="Wave reached {n} / waves cleared {d}";
   S.ko["audit.carryTitle"]="다음 정원으로 함께 가요"; S.en["audit.carryTitle"]="Carried to the next garden";
   S.ko["audit.carrySummary"]="보존 · 금화 {g} · 계열 강화 유지 / 새 정원 목숨 {l}"; S.en["audit.carrySummary"]="Kept \u00b7 gold {g} \u00b7 kind upgrades kept / next lives {l}";
   S.ko['tactics.full']='정원이 가득 찼어요. 소환한 등불은 손패에 보관했어요. 합성하거나 판매해 자리를 만드세요.';

@@ -1,4 +1,4 @@
-const CACHE='skiffstamp-courier-v0.16';
+const CACHE='skiffstamp-courier-v0.17';
 const BASE=new URL('./',self.location.href);
 const ASSETS=['./','index.html','style.css','home.js','i18n.js','flight-engine.js','flight-status.js','flight-app.js','flight.css'].map(p=>new URL(p,BASE).href);
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));

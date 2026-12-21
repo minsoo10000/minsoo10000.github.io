@@ -69,3 +69,47 @@ header>div:first-child{min-width:0;flex:1}header h1{overflow:hidden;text-overflo
 #app[data-quality="3"] header #routes{position:static!important;display:block;min-height:36px;padding:6px 9px;border-radius:10px;font-size:12px;flex-shrink:0}#app[data-quality="3"] header .controls{gap:5px}
 
 #app[data-quality="3"] header button{min-height:44px}#app[data-quality="3"] header #routes{min-height:44px}@media(max-width:600px){#app[data-quality="3"]{grid-template-rows:44px 54px minmax(0,1fr) 155px 32px}}@media(max-height:500px) and (min-width:600px){#app[data-quality="3"]{grid-template-rows:44px 36px minmax(0,1fr) 124px 0}}
+
+#closeOpening:not([hidden]){display:block;pointer-events:auto;min-height:44px;width:100%;margin-top:6px;padding:4px 8px;background:#f2ce89;color:#2d231a;border-color:#f9e4b9;font-weight:700}#closeOpening:focus-visible{outline:3px solid white;outline-offset:2px}
+#panel [data-shift-account],#panel [data-invest-hint]{margin:6px 0;color:#f2d499;line-height:1.45}#panel button [data-unavailable]{display:block;margin-top:4px;color:#ffc998;font-weight:700}#panel button:disabled:has([data-unavailable]){opacity:.76}
+
+/* On a short, wide phone, stack controls beside the scene, not below it. */
+#panelBody,#panelDecisions,#panelFooter{display:contents}
+#planChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#planChoices:empty,#rumors:empty{display:none}
+#planChoices button{min-height:44px;font-size:13px;padding:5px 7px;overflow-wrap:anywhere;margin:0}
+@media (orientation:landscape) and (max-height:500px){
+ #app[data-quality="3"]{padding:5px;gap:5px;border:0;border-radius:0;grid-template-columns:minmax(0,1fr) clamp(164px,32vw,270px);grid-template-rows:44px 40px minmax(0,1fr) 44px}
+ #app[data-quality="3"] #market{grid-column:1;grid-row:2/5;min-height:0}
+ #app[data-quality="3"] #scene{max-height:none;min-height:0}
+ #app[data-quality="3"] #hud{grid-column:2;grid-row:2;gap:2px 4px;padding:3px;font-size:11px;overflow:hidden}
+ #app[data-quality="3"] #hud span{overflow:hidden;text-overflow:ellipsis}
+ #managerDock{grid-column:2;grid-row:3;display:grid;gap:4px;padding:0;grid-template-rows:28px 44px 44px;align-content:start}
+ #flowStatus{font-size:11px;line-height:1.15;white-space:normal;padding-left:4px}
+ #focusChoices,#quickChoices{gap:3px}
+ #quickChoices{padding-right:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #quickChoices [data-equipment]{display:none}
+ #focusChoices button,#quickChoices button{font-size:11px;min-height:44px;padding:3px;line-height:1.1;overflow-wrap:anywhere}
+ #app[data-quality="3"] #interact{grid-column:2;grid-row:4;align-self:stretch;margin:0;min-height:44px;padding:6px}
+ #app[data-quality="3"] #coach{display:none}
+ #app[data-quality="3"] #nightGoal{left:6px;right:6px;bottom:6px;padding:4px 6px}
+}
+@media (max-height:660px){
+ #panel[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:5px;width:min(730px,calc(100% - 16px));max-height:calc(100dvh - 16px);height:max-content;padding:8px;overflow:hidden}
+ #panel #panelTitle{margin:0;font-size:18px;line-height:1.2}
+ #panelBody{display:block;overflow:auto;min-height:0;overscroll-behavior:contain;scroll-padding-block:5px}
+ #panelBody p{margin:3px 0;font-size:13px;line-height:1.35}
+ #panelBody #stars{font-size:22px}
+ #panelBody #stats{font-size:14px;gap:3px 8px}
+ #panelDecisions{display:block;min-width:0}
+ #panelDecisions:has(#rumors:empty):has(#planChoices:empty){display:none}
+ #panelDecisions #rumors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ #panelDecisions #rumors:empty{display:none}
+ #panelDecisions #rumors p{grid-column:1/-1;margin:0;font-size:12px;line-height:1.25}
+ #panelDecisions #rumors button{font-size:12px;min-height:44px;padding:4px;margin:0;overflow-wrap:anywhere}
+ #panelFooter{display:flex;align-items:stretch;gap:5px;min-width:0}
+ #panelFooter>button,#panel #nightBoxBack{flex:1;min-width:0;min-height:44px;margin:0;padding:5px 6px;font-size:13px;line-height:1.15;text-align:center}
+ #panel[data-kind="equipment"] #main{position:static;box-shadow:none;margin:0}
+ #panel[data-kind="equipment"] #extra{padding-bottom:4px}
+ #panelBody .layoutTabs{position:sticky;top:0;z-index:1;background:#202f34}
+}

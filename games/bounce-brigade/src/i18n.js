@@ -142,6 +142,7 @@
       "오늘은 여기까지": "That's it for now",
       "새 땅이 열렸어요: {name}": "New land unlocked: {name}",
       "{name} ★{n}이 열렸어요": "{name} ★{n} unlocked",
+      "전투·보상 상세": "Battle and reward details",
       "최고 기록!": "New record!",
       "오늘의 원정 기록": "Daily trip score saved",
       "다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.": "Next run starts at stage 1. Your candy, shop boosts and stars all stay.",

@@ -262,7 +262,7 @@
     startRun((j.cadence === 1 ? EK.cadenceKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
-    show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null;
+    show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null; ui.reportedBlocks = st.blocks || 0;
     closeO('pause'); closeO('result'); closeO('offer'); $('adWrap').classList.add('hidden'); holdUntil = 0; $('evoMoment').classList.remove('on');
     $('praise').classList.remove('on'); $('multi').classList.remove('on'); killN = 0; killT = -99; praiseAt = {}; recordBase(); bestSetup(); pendTier = 0; fit();
     if (CGM) syncPlay(); else GA.setPlaying(true);
@@ -492,8 +492,9 @@
     if (!d.praise) return; EKA.record(); praise(t('praise.record'), t(st.mode === 'daily' ? 'praise.recordDaily' : 'praise.recordStage'), 'record');
   }
   function handleEv() {
-    var blocks = 0, perfect = false, burst = false;
-    st.ev.forEach(function (e) { if (e.k === 'guard') blocks++; if (e.k === 'perfect') perfect = true; if (e.k === 'flareWarn') burst = true; });
+    var blocks = Math.max(0, (st.blocks || 0) - (ui.reportedBlocks || 0)), perfect = false, burst = false;
+    ui.reportedBlocks = st.blocks || 0;
+    st.ev.forEach(function (e) { if (e.k === 'perfect') perfect = true; if (e.k === 'flareWarn') burst = true; });
     // Report only events the engine actually produced; never promise an avoided hit.
     if (burst && blocks && !perfect) toast(t('flare.resultBlock', { n: num(blocks) }));
 
@@ -549,7 +550,7 @@
     var cd = Math.max(0, Math.ceil(st.flareCd / seconds));
     var impact = (situation.impact / speed).toFixed(speed === 2 ? 2 : 1);
     var timing = { w: 0.5 / speed, d: 3 / speed, s: impact };
-    setT($('flareTime'), 'ft', cd ? cd + 's' : '');
+    setT($('flareTime'), 'ft', situation.auto ? t('flow.auto') : cd ? t('flow.cooldown', { s: cd }) : t(situation.attack || situation.blocks ? 'flow.interrupt' : 'flow.ready'));
     setT($('logTime'), 'lt', st.logCd > 0 ? Math.ceil(st.logCd / seconds) + 's' : '');
     var goal = t('goal.skill', { n: num(st.lv + 1), x: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
     if (st.phase === 'fight' && !st.over) {
@@ -580,7 +581,7 @@
     setW($('flareFill'), 'ff', (100 * Math.max(0, Math.min(1, fr))).toFixed(0) + '%');
     var rd = EK.canFlare(st) || (st.autoFlare && st.flareCd <= 0); if (ui.hud.fr !== rd) { ui.hud.fr = rd; $('btnFlare').classList.toggle('ready', rd); }
     // a marked attack is on the field and the burst could break it: the button glows a little more
-    var ur = rd && !st.autoFlare && EK.threat(st, 999); if (ui.hud.ur !== ur) { ui.hud.ur = ur; $('btnFlare').classList.toggle('urge', ur); }
+    var ur = rd && !st.autoFlare && (situation.blocks > 0 || situation.attack === 'shot'); if (ui.hud.ur !== ur) { ui.hud.ur = ur; $('btnFlare').classList.toggle('urge', ur); }
     setW($('logFill'), 'lf', (100 * Math.max(0, Math.min(1, 1 - st.logCd / EK.LOGCD))).toFixed(0) + '%');
     var lr = st.phase === 'fight' && st.logCd <= 0; if (ui.hud.lr !== lr) { ui.hud.lr = lr; $('btnLog').classList.toggle('ready', lr); }
     setT($('btnAuto'), 'au', t(d.autoFlare ? 'hud.auto.on' : 'hud.auto.off'));
@@ -630,7 +631,7 @@
     if (ev.key !== 'Tab') return false;
     var panel = $('pause').classList.contains('on') ? $('pause') : $('offer');
     if (!panel.classList.contains('on')) return false;
-    var buttons = Array.prototype.filter.call(panel.querySelectorAll('button, a[href]'), function (b) { return !b.hidden && !b.disabled && !b.classList.contains('hidden') && (!b.getClientRects || b.getClientRects().length); });
+    var buttons = Array.prototype.filter.call(panel.querySelectorAll('button, a[href], summary'), function (b) { return !b.hidden && !b.disabled && !b.classList.contains('hidden') && (!b.getClientRects || b.getClientRects().length); });
     if (!buttons.length) return false;
     var at = buttons.indexOf(doc.activeElement);
     var next = at < 0 ? (ev.shiftKey ? buttons.length - 1 : 0) : (at + (ev.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
@@ -744,7 +745,10 @@
     if (!st || paused || st.over) return;
     if (st.autoFlare) { toast(t('flare.auto')); return; }
     if (!EK.canFlare(st)) { if (st.phase === 'fight') toast(t('flare.wait')); return; }
-    EK.flare(st);
+    var before = EK.flareSituation(st), blocks = st.blocks || 0, shots = st.foeShots.length;
+    if (EK.flare(st) && (st.blocks || 0) === blocks) {
+      toast(t(shots > st.foeShots.length ? 'flow.clearedShots' : before.nearby ? 'flow.damageBurst' : 'flow.emptyBurst', { n: shots - st.foeShots.length }));
+    }
   }
   function doLogBtn() {
     if (!st || paused || st.over) return;
@@ -809,12 +813,13 @@
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
       var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.EVO_LV && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
       var locked = st.lock === id, plan = EKS.choicePlan(st, id), combo = plan.combos[0];
-      var intent = exactPreview+'<p class="choiceRole">' + esc(t('role.' + id)) + '</p><p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
+      var intent = '<p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
       if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
-      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
+      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p></div></button>' +
+        (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') +
+        '<details class="choiceMore"><summary>' + esc(t('flow.choiceMore')) + '</summary>' + exactPreview + '<p class="choiceRole">' + esc(t('role.' + id)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
-        (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</div></button>' +
-        (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') + '</div>';
+        (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</details></div>';
     }).join('');
     $('offerLockHint').textContent = o.kind === 'skill' ? t(st.lock ? 'offer.lockOn' : 'offer.lockHint', { a: st.lock ? EKL.skName(st, st.lock) : '' }) : '';
     $('rerollN').textContent = st.rerolls; $('btnReroll').disabled = st.rerolls <= 0; $('btnReroll').style.opacity = st.rerolls > 0 ? 1 : 0.45;

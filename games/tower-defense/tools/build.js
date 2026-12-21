@@ -5,7 +5,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
-const FILES = ['engine.js', 'i18n.js', 'save.js', 'audio.js', 'garden-art.js', 'render.js', 'ads.js', 'ui.js'];
+const FILES = ['engine.js', 'planning.js', 'i18n.js', 'save.js', 'audio.js', 'garden-art.js', 'render.js', 'ads.js', 'ui.js'];
 const bundle = list => list.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
 
 function page() {

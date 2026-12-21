@@ -115,7 +115,7 @@
   // ---------------------------------------------------------------- screens
   var SCREENS = ['title', 'play', 'map', 'shop', 'codex', 'verify', 'settings'];
   var OVERLAYS = ['pick', 'pause', 'result', 'tut'];
-  var screenId = '';
+  var screenId = '', shopReturn = 'title';
   function show(id) {
     if (id !== screenId && padFocus && document.activeElement === padFocus && padFocus.blur) padFocus.blur();
     screenId = id;
@@ -310,6 +310,11 @@
       else if (st.stageNo <= 2) hint = T('점선을 벽에 튕겨 적 뒤로 보내세요');
       else hint = T('폭탄은 연쇄 · 방패부터 깨고 · 벽을 튕겨 뒤를 노려요');
     }
+    if (!danger && !practice && st.journeyRun && st.course && st.stageNo <= 2 && st.shots < 2) {
+      if (st.stageNo === 1 && st.shots === 0) hint = words('첫 발: 공 구슬은 공 +1. 옆벽으로 튕겨 폭탄을 맞히면 주변도 터져요.', 'First shot: an orb adds one ball. Bank into a bomb to hit nearby enemies.');
+      else if (st.stageNo === 2 && st.ents.some(function (e) { return !e.dead && e.shield > 0; })) hint = words('파란 방패가 먼저 피해를 받아요. 여러 번 맞히거나 옆 폭탄을 노려요.', 'Blue shields absorb damage first. Hit them repeatedly or aim for a nearby bomb.');
+      else hint = words('공이 돌아오면 대부분의 적이 한 줄 내려와요. 바닥에 닿으면 하트를 잃어요.', 'When the balls return, most enemies move down one row. At the bottom, you lose a heart.');
+    }
     $('hHint').textContent = st.phase === 'aim' ? hint : st.phase === 'fly' ? T('누르면 배속 변경') : '';
   }
 
@@ -322,7 +327,10 @@
     if (CGM) cgLayout();
     var landscape = vw >= 760 && vw / vh >= 1.35;
     var availW = landscape ? Math.min(660, vw - 332) : Math.min(vw - 4, vw >= 1000 ? 660 : 460);
-    var availH = landscape ? Math.max(240, vh - 28) : Math.max(320, vh - 205);    // the board runs nearly edge to edge on a phone
+    var availH = landscape ? Math.max(240, vh - 28) : Math.max(320, vh - 205);
+    var slot=$('arenaWrap');
+    // On phones CSS reserves the controls first. Fit to the actual remaining slot instead of forcing a 320px canvas.
+    if(vw<760&&slot&&slot.clientWidth>0&&slot.clientHeight>0){availW=Math.min(availW,slot.clientWidth);availH=slot.clientHeight;}
     scale = Math.min(availW / GG.W, availH / GG.H);
     dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.style.width = Math.round(GG.W * scale) + 'px'; cv.style.height = Math.round(GG.H * scale) + 'px';
@@ -1081,10 +1089,10 @@
   }
   function rewardPreview(u, index) {
     var after = B.clone(st), before = st; B.input(after, 'XYZ'.charAt(index));
-    var parts = [words('공 ', 'Balls ') + before.balls + ' → ' + after.balls, words('타격 힘 ', 'Hit power ') + before.power + ' → ' + after.power, words('최대 하트 ', 'Max hearts ') + before.maxHearts + ' → ' + after.maxHearts];
-    if (B.UPS[u] && B.UPS[u].ball) parts.push(T(B.UPS[u].name) + ' Lv ' + (before.bl[u] || 0) + ' → ' + (after.bl[u] || 0) + ' · ' + T(B.UPS[u].text));
-    if (!B.UPS[u]) { var detail = B.RELICS[u] || B.BRANCHES[u]; if (detail) parts.push(T(detail.text)); }
-    return '<div class="rewardBoard" aria-hidden="true"><i></i><i></i><i></i><span>● → ▣</span></div><div class="rewardDelta">' + parts.map(esc).join('<br>') + '</div>';
+    var parts = [[words('공 ', 'Balls ') + before.balls + ' → ' + after.balls,before.balls!==after.balls], [words('타격 힘 ', 'Hit power ') + before.power + ' → ' + after.power,before.power!==after.power], [words('최대 하트 ', 'Max hearts ') + before.maxHearts + ' → ' + after.maxHearts,before.maxHearts!==after.maxHearts]];
+    if (B.UPS[u] && B.UPS[u].ball) parts.push([T(B.UPS[u].name) + ' Lv ' + (before.bl[u] || 0) + ' → ' + (after.bl[u] || 0) + ' · ' + T(B.UPS[u].text),true,true]);
+    if (!B.UPS[u]) { var detail = B.RELICS[u] || B.BRANCHES[u]; if (detail) parts.push([T(detail.text),true,true]); }
+    return '<div class="rewardBoard" aria-hidden="true"><i></i><i></i><i></i><span>● → ▣</span></div><div class="rewardDelta">' + parts.map(function(part){return '<span class="'+(part[2]?'rewardRepetition':part[1]?'rewardChanged':'rewardUnchanged')+'">'+esc(part[0])+'</span>';}).join('') + '</div>';
   }
   function showPick() {
     if (!st || paused || st.phase !== 'pick') return;
@@ -1158,6 +1166,24 @@
     if (top > 0 && st.bestVolley > 0 && st.bestVolley < top && st.bestVolley >= top * 0.5) return T('최고 한 발까지 {n} 남았어요.', { n: fmt(top - st.bestVolley) });
     return '';
   }
+  function nextGrowth() {
+    var id = S.JTRACK_IDS.reduce(function(a,b){ return S.jCost(d,b)<S.jCost(d,a)?b:a; });
+    return {name:T(S.JTRACKS[id].name), cost:S.jCost(d,id), gap:Math.max(0,S.jCost(d,id)-d.candy)};
+  }
+  function growthPrompt(id, carried, earned) {
+    var target=$(id),g=nextGrowth();if(!target)return;
+    var headline=words('사탕 '+fmt(d.candy)+'개 · ','Candy '+fmt(d.candy)+' · ');
+    headline+=g.gap?words(g.name+'까지 '+fmt(g.gap)+'개 더 필요',fmt(g.gap)+' more for '+g.name):words(g.name+' 강화 가능 ('+fmt(g.cost)+'개)',g.name+' available ('+fmt(g.cost)+')');
+    if(earned)headline=words('이번에 +'+fmt(earned)+'개 · ','Earned +'+fmt(earned)+' · ')+headline;
+    if(carried)headline+=words(' · 다음 판에 하트·공·선택 강화가 이어져요.', ' · Hearts, balls and chosen upgrades carry to the next stage.');
+    target.textContent=headline;target.classList.remove('hidden');
+  }
+  function paintResultGrowth(jr,hasNext,earned){
+    var showGrowth=jr&&!storageState;
+    $('resGrowth').classList.toggle('hidden',!showGrowth);$('btnResShop').classList.toggle('hidden',!showGrowth);
+    if(showGrowth){growthPrompt('resGrowth',hasNext,earned);$('btnResShop').textContent=words('성장과 강화 보기','View growth and upgrades');}
+  }
+  var resultGrowth=null;
   function finish() {
     if (!st || !st.over || lastOut === st) return;
     lastOut = st; bankDemo = null; ++toastT; if ($('toast')) $('toast').classList.add('hidden'); put('hHint', ''); put('volleyReadout', '');
@@ -1212,6 +1238,8 @@
     $('btnAgain').textContent = jr ? (hasNext ? T('다음 스테이지 {n}', { n: fmt(st.stageNo + 1) }) : T('스테이지 1부터 다시')) : st.mode === 'daily' ? T('오늘의 원정 다시') : st.mode === 'weekly' ? T('이번 주 원정 다시') : st.stageNo ? T('스테이지 도전 {n}', { n: fmt(S.journeyStage(d)) }) : T('다시 떠나기');
     $('btnRetry').classList.toggle('hidden', !hasNext || !!st.chain);
     restartNote(jr && st.cause !== 'clear');
+    resultGrowth={jr:jr,hasNext:hasNext,earned:out.candy};paintResultGrowth(jr,hasNext,out.candy);
+    var detail=$('result').querySelector && $('result').querySelector('details');if(detail)detail.open=false;
     show('result');
     // ads only at a break, never during play; GameAds itself skips the first minutes and keeps 3 minutes between breaks
     if (CGM) cgResult(st, out, jr, hasNext);
@@ -1262,7 +1290,7 @@
     $('resWhy').textContent=saved?words('본 여정·사탕·XP는 바뀌지 않아요.','Journey, candy and XP unchanged.'):words('연습 기록은 저장하지 못했어요. 기존 저장은 그대로예요.','Practice result not saved. Existing save was kept.');
     $('resStats').textContent=words('이번 발사 ','Shots ')+st.shots+words(' · 이전 ',' · previous ')+(prev.lastShots||'—')+words(' · 최소 ',' · fewest ')+(record.fewest||'—')+words(' · 최고 연쇄 ',' · best chain ')+record.bestCombo;
     ['resMissions','resRank','resNew','shareMsg','restartNote'].forEach(function(id){$(id).textContent='';});
-    $('btnShare').classList.add('hidden');$('btnRetry').classList.add('hidden');
+    $('btnShare').classList.add('hidden');$('btnRetry').classList.add('hidden');resultGrowth=null;paintResultGrowth(false,false,0);
     $('btnAgain').textContent=words('같은 판 다시','Same board again');$('btnPracticeAgain').classList.add('hidden');show('result');
   }
 
@@ -1406,6 +1434,8 @@
   }
   function renderShop() {
     $('candyNow').textContent = fmt(d.candy);
+    if (shopReturn === 'result' && resultGrowth) {growthPrompt('shopGrowth',false,0); if(resultGrowth.hasNext)$('shopGrowth').textContent+=words(' · 구매한 시작 능력은 새 원정부터, 사탕 보너스는 다음 보상부터 적용돼요.',' · Starting stats apply to a new expedition; candy bonuses apply to later rewards.');}
+    else $('shopGrowth').classList.add('hidden');
     var jl = S.journeyLv(d), now = { power: T('피해 ×{n}', { n: mult(Math.pow(B.TUNE.kShop, jl.power)) }), balls: T('시작 공 {n}', { n: fmt(5 + jl.balls) }), hearts: T('시작 하트 {n}', { n: fmt(3 + jl.hearts) }), candy: T('사탕 +{n}%', { n: fmt(10 * num(d.jshop.candy)) }), reroll: T('판마다 {n}번', { n: fmt(jl.reroll) }) };
     var ICON = { power: '⚡', balls: '●', hearts: '♥', candy: '🍬', reroll: '🔄' };
     $('jshopList').innerHTML = S.JTRACK_IDS.map(function (id) {
@@ -1475,7 +1505,8 @@
   on('btnPlay', function () { if(!st)refreshFromDisk();if (d.run&&!isRetiredFree(d.run)) resume(); else startJourney(); });
   on('btnDaily', function () { start(B.dailyKey(B.dayKey())); });
   on('btnMap', function () { renderMap(); show('map'); });
-  on('btnShop', function () { renderShop(); show('shop'); });
+  on('btnShop', function () { shopReturn='title';renderShop(); show('shop'); });
+  on('btnResShop', function () { if(!resultGrowth||!resultGrowth.jr||practice||storageState)return;shopReturn='result';renderShop();show('shop'); });
   on('btnCodex', function () { renderCodex(); show('codex'); });
   on('langKo', function () { setLang('ko'); });
   on('langEn', function () { setLang('en'); });
@@ -1565,7 +1596,7 @@
   // clicks inside lists
   document.addEventListener('click', function (ev) {
     var t = ev.target; if (!t || !t.closest) return;
-    var b = t.closest('[data-back]'); if (b) { show('title'); return; }
+    var b = t.closest('[data-back]'); if (b) { if(screenId==='shop'&&shopReturn==='result'&&resultGrowth){shopReturn='title';paintResultGrowth(resultGrowth.jr,resultGrowth.hasNext,resultGrowth.earned);show('result');$('btnResShop').focus && $('btnResShop').focus({preventScroll:true});}else show('title'); return; }
     b = t.closest('[data-swap]'); if (b) { S.swapMission(d, +b.getAttribute('data-swap')); save(); renderTitle(); return; }
     b = t.closest('[data-pick]'); if (b) { pick(+b.getAttribute('data-pick')); return; }
     b = t.closest('[data-world]'); if (b) { var w = b.getAttribute('data-world'); if (S.worldOpen(d, w)) { d.world = w; save(); renderMap(); } return; }
@@ -1580,6 +1611,7 @@
   if (window.addEventListener) { window.addEventListener('blur', padClear); window.addEventListener('focus', padClear); }
   if (window.addEventListener) window.addEventListener('gamepaddisconnected', function (event) { if (event.gamepad && padId === event.gamepad.index + ':' + event.gamepad.id) losePad(); });
   window.addEventListener && window.addEventListener('resize', function () { if (CGM) cgLayout(); if (st) sizeArena(); });
+  if(typeof ResizeObserver==='function'){var arenaSlot=$('arenaWrap');if(arenaSlot)new ResizeObserver(function(){if(st&&window.innerWidth<760)sizeArena();}).observe(arenaSlot);}
 
   var menuMarks = { btnMap:'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zM9 3v16M15 5v16', btnShop:'M3 9h18l-2-6H5zM5 9v12h14V9M9 21v-7h6v7', btnDaily:'M4 5h16v16H4zM4 10h16M8 2v6M16 2v6M8 14h3v3H8z', btnCodex:'M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3zM12 6v16', btnSettings:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6' };
   Object.keys(menuMarks).forEach(function (id) { var target = $(id), slot = target.querySelector && target.querySelector('.ic'); if (slot) slot.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="' + menuMarks[id] + '"/></svg>'; });

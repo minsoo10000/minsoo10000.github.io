@@ -158,6 +158,23 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px 16px}.g{padding:10px 10px 12px}.g b{font-size:19px}.rc .th{width:150px;height:100px}.rc b{font-size:24px}}
 @media (max-width:420px){.book .pile svg:nth-child(n+3){display:none}.rc:not(.more .rc){flex-wrap:wrap}.rc:not(.more .rc) .th{width:96px;height:66px}.rc:not(.more .rc) .go{flex:1 1 100%;justify-content:center}}
+/* Short/narrow screens lead with a playable link and today's challenge. The full
+   catalogue remains in its normal document order and can scroll. */
+.quick-play{display:none}
+@media(max-width:480px),(max-height:520px) and (orientation:landscape){
+  header{padding-top:calc(9px + var(--st));gap:7px}.mascot{width:46px;height:46px}
+  h1{font-size:clamp(22px,6.25vw,30px)}.bubble{display:none}
+  .langs button{min-height:44px}.langs{margin-top:0}
+  .season{margin-top:7px;padding:3px 9px 3px 4px;font-size:12px}.season svg{width:22px;height:22px}.season small{font-size:11px}
+  .quick-play[href]{display:flex;align-items:center;gap:8px;min-height:54px;margin-top:9px;padding:5px 8px 5px 12px;background:var(--card);color:inherit;border-radius:14px;text-decoration:none;box-shadow:0 3px 0 var(--c,#ffcf9a)}
+  .quick-play b{min-width:0;flex:1;line-height:1.2}.quick-play .go{display:flex;align-items:center;flex:none;min-height:44px;padding:0 11px;border-radius:999px;background:var(--c,var(--sun));color:var(--btn);font-weight:900;white-space:nowrap}.quick-play .go svg{width:12px;height:12px;margin-right:5px}
+  .today a{gap:8px;margin-top:10px;padding:6px 8px;border-radius:14px}.today .cal{width:28px;height:28px}.today b{font-size:13px;line-height:1.25}.today span.tt{font-size:12px;line-height:1.25;display:block}.today .go{padding:0 11px}
+  #recentBox h2{margin:8px 2px 3px;font-size:14px}.recent-note{margin:0 2px 6px;font-size:12px}.recent{gap:5px}
+  .rc:not(.more .rc){flex-wrap:nowrap;gap:7px;padding:5px 7px;border-radius:14px}.rc:not(.more .rc) .th{width:39px;height:39px;border-radius:9px}.rc:not(.more .rc) b{font-size:15px}.rc:not(.more .rc) .go{min-height:44px;flex:0 0 auto;font-size:13px;padding:0 8px}.rc:not(.more .rc) .tg{display:none}
+  /* An earned stamp must not block the compact home’s navigation or backup reminder. */
+  .pop{position:static;width:100%;transform:none;margin:11px 0 0;animation:none}
+  .book{min-height:44px;gap:7px;margin-top:9px;padding:2px 7px;border-radius:14px}.book .pile{padding-left:0}.book .pile svg{width:29px;height:29px;margin-left:0}.book .pile svg:not(:first-child),.book .tt,.book .bar{display:none}.book b{font-size:13px}.book .go{min-height:36px;padding:0 9px;font-size:12px}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Status is not a promise that a checkpoint can resume: game readers decide that. */
@@ -205,8 +222,13 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   <div id="updateNote" role="status" hidden><span id="updateText"></span><button id="updateReload" type="button"></button></div>
   <div class="nudge" id="nudge" role="status" hidden><span class="nt" id="nudgeTxt"></span><span class="nb"><button type="button" class="ghost" id="nudgeLater">나중에</button><button type="button" id="nudgeGo">지금 백업</button></span></div>
   <section id="recentBox" hidden><h2 id="contHead">이어서 하기</h2><p class="recent-note" id="recentNote"></p><div class="recent" id="recent"></div></section>
+  <a class="quick-play" id="quickPlay"></a>
   <div class="today" id="today"></div>
   <button type="button" class="book" id="book" hidden></button>
+  <div class="pop" id="newPop" role="status" aria-live="polite" hidden>
+  <h3 id="newHead">새 도장을 받았어요!</h3><div class="pops" id="pops"></div>
+  <div class="pb"><button type="button" class="ok" id="newBook">수첩 보기</button><button type="button" class="ok ghost" id="newOk">좋아요</button></div>
+</div>
   <div class="tools" id="tools" hidden>
     <input id="q" type="search" placeholder="게임 이름으로 찾기" aria-label="게임 찾기" autocomplete="off" hidden>
     <div class="chips" id="chips" role="group" aria-label="분류" hidden></div>
@@ -228,10 +250,6 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   <div class="dlg-top"><h3 id="bookDlgHead">게임 상자 수첩</h3><button type="button" class="x" id="bookX" aria-label="닫기">×</button></div>
   <p class="ttl" id="bookTtl"></p><div id="bookRows"></div><p class="note" id="bookNote"></p>
 </div></dialog>
-<div class="pop" id="newPop" role="status" aria-live="polite" hidden>
-  <h3 id="newHead">새 도장을 받았어요!</h3><div class="pops" id="pops"></div>
-  <div class="pb"><button type="button" class="ok" id="newBook">수첩 보기</button><button type="button" class="ok ghost" id="newOk">좋아요</button></div>
-</div>
 <script>
 {
   const FILTER_AT = 6, SEARCH_AT = 10;          // show category chips / search once there are this many games
@@ -407,6 +425,14 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     $('recentBox').hidden = !rec.length;
     $('recent').innerHTML = rec.length ? (g => `<a class="rc" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${colour(g)}">${hubArt(g)}<div class="tx"><b>${esc(nm(g))}</b>${trophy(best(g)) || `<span class="tg">${esc(tg(g))}</span>`}${localBadge(g)}</div><span class="go">${PLAY}${esc(t('continueBtn'))}</span></a>`)(rec[0]) +
       (rec.length > 1 ? `<div class="more" aria-label="${esc(t('recentMore'))}">` + rec.slice(1).map(g => { const m = best(g); return `<a class="rc" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${colour(g)}">${hubArt(g)}<div class="tx"><b>${esc(nm(g))}</b>${m ? `<span class="me">${esc(m)}</span>` : ''}${localBadge(g)}</div></a>`; }).join('') + '</div>' : '') : '';
+    // The compact first-visit shortcut is a normal game link, never a save claim.
+    const quick = $('quickPlay'), first = rec.length ? null : play[0];
+    if (first) {
+      quick.href = first.href; quick.dataset.id = first.id; quick.style.setProperty('--c', colour(first));
+      quick.innerHTML = `<b>${esc(nm(first))}</b><span class="go">${PLAY}${esc(t('play'))}</span>`;
+    } else {
+      quick.removeAttribute('href'); delete quick.dataset.id; quick.textContent = '';
+    }
     // today's challenge: the first game that offers one
     const tdy = play.map(g => g.today ? safe(() => g.today(read), null) : null).find(Boolean), now = new Date();
     $('today').innerHTML = tdy ? `<a href="${esc(tdy.href)}"><svg class="cal" viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="7" width="40" height="36" rx="9" fill="#fff"/><rect x="3" y="7" width="40" height="11" rx="5" fill="#ff8a5c"/><rect x="11" y="2" width="4" height="10" rx="2" fill="#c2621c"/><rect x="31" y="2" width="4" height="10" rx="2" fill="#c2621c"/><path d="M23 21l3 6.2 6.8.9-5 4.7 1.3 6.7L23 36.3l-6.1 3.2 1.3-6.7-5-4.7 6.8-.9z" fill="#ffc531"/></svg><div><b>${esc(t('today'))} · ${esc(I.date(lang, now))}</b><span class="tt">${esc(I.record(lang, tdy.text, games))}</span></div><span class="go">${esc(t('todayGo'))}</span></a>` : '';

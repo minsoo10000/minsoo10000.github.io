@@ -501,23 +501,14 @@
   function partyHTML() {
     var ids = IA.party(d), syn = IA.synergies(ids), s = '';
     s += '<h3>' + esc(t('party.title', { n: ids.length, m: IA.seats(d) })) + '<span class="small">' + esc(t('party.front')) + '</span></h3>';
-    s += '<div class="card starcap small">' + starHTML(IA.starCap(d)) + ' ' + esc(t('star.cap', { n: fmt(IA.starCap(d)), s: IA.stageCode(IA.nextStarAt(d)) })) + '<br><span class="soft">' + esc(t('star.why')) + '</span></div>';
-    s += drillEntry();
-    s += planHTML();
     ids.forEach(function (id) {
       var st = IA.heroStats(d, id, ids), lv = d.heroes[id].lv;
       s += '<div class="card hero">' + portraitHTML(id) + '<div class="info" role="button" tabindex="0" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
         '<div class="small">' + sigLine(id) + '</div><div class="small">' + quirkLine(id) + '</div>' + (IA.awakeOf(d, id) || IA.giftOf(d, id) ? '<div class="small">' + awakeTag(id) + ' ' + giftTag(IA.giftOf(d, id)) + '</div>' : '') +
         '<div class="small soft">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + ' · ' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</div><div class="gear">' + gearDots(id) + '</div></div>' + lvButton(id) + '</div>';
     });
-    s += '<button class="slot forgeEntry' + (anyAwaken() ? ' glow' : '') + '" data-act="forgeOpen"><span class="gem dot" style="width:22px;height:22px;background:#ff6f98"></span><span><b>' + esc(t('forge.open')) + '</b> <span class="small">' + esc(t('forge.openN', { n: fmt(copiesTotal()) })) + '</span></span></button>';
     s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('party.trainAll')) + '</button>' + (d.tutor ? '<button class="ghost autoGlow' + (d.tutorOn ? ' on' : '') + '" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button>' : '') + '</div>';
-    s += '<h3>' + esc(t('party.syn')) + '</h3><div class="card">' + (syn.length ? syn.map(function (x) { return '<span class="syn">' + esc(nm(x.syn)) + ' · ' + esc(L.synDesc(x.syn, x.lvl)) + '</span>'; }).join('') : '<span class="small">' + esc(t('party.synNone')) + '</span>') + '</div>';
-    var activeTactics = IA.tactics(ids).map(function (x) { return x.id; });
-    s += '<h3>' + esc(t('party.tactics')) + '</h3><p class="small soft">' + esc(t('party.tacticsHint')) + '</p><div class="card tacticalGuide">' + D.TACTICS.map(function (x) {
-      var on = activeTactics.indexOf(x.id) >= 0;
-      return '<section class="tacticalRule' + (on ? ' active' : '') + '"><b>' + esc(nm(x)) + ' · ' + esc(t(on ? 'party.tacticOn' : 'party.tacticOff')) + '</b><div class="small">' + x.roles.map(function (r) { return esc(nm(D.ROLES[r])); }).join(' + ') + '</div><p class="small">' + esc(L.lang() === 'en' ? x.descEn : x.desc) + '</p></section>';
-    }).join('') + '</div>';
+    s += growthChoices() + planHTML() + drillEntry();
     var bench = d.order.filter(function (id) { return d.heroes[id] && H(id) && ids.indexOf(id) < 0; });
     s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>' + collectHTML();
     if (bench.length) {
@@ -525,7 +516,16 @@
         return '<div class="card hero" role="button" tabindex="0" data-act="hero" data-id="' + id + '">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div><div class="small">' + sigLine(id) + '</div></div></div>';
       }).join('') + '</div>';
     } else s += '<p class="small">' + esc(nextMeetLine()) + '</p>';
-    return s + growthChoices();
+    s += '<details class="card partyMore"' + (anyAwaken() ? ' open' : '') + '><summary>' + esc(t('flow.partyMore')) + '</summary>';
+    s += '<div class="card starcap small">' + starHTML(IA.starCap(d)) + ' ' + esc(t('star.cap', { n: fmt(IA.starCap(d)), s: IA.stageCode(IA.nextStarAt(d)) })) + '<br><span class="soft">' + esc(t('star.why')) + '</span></div>';
+    s += '<button class="slot forgeEntry' + (anyAwaken() ? ' glow' : '') + '" data-act="forgeOpen"><span class="gem dot" style="width:22px;height:22px;background:#ff6f98"></span><span><b>' + esc(t('forge.open')) + '</b> <span class="small">' + esc(t('forge.openN', { n: fmt(copiesTotal()) })) + '</span></span></button>';
+    s += '<h3>' + esc(t('party.syn')) + '</h3><div class="card">' + (syn.length ? syn.map(function (x) { return '<span class="syn">' + esc(nm(x.syn)) + ' · ' + esc(L.synDesc(x.syn, x.lvl)) + '</span>'; }).join('') : '<span class="small">' + esc(t('party.synNone')) + '</span>') + '</div>';
+    var activeTactics = IA.tactics(ids).map(function (x) { return x.id; });
+    s += '<h3>' + esc(t('party.tactics')) + '</h3><p class="small soft">' + esc(t('party.tacticsHint')) + '</p><div class="card tacticalGuide">' + D.TACTICS.map(function (x) {
+      var on = activeTactics.indexOf(x.id) >= 0;
+      return '<section class="tacticalRule' + (on ? ' active' : '') + '"><b>' + esc(nm(x)) + ' · ' + esc(t(on ? 'party.tacticOn' : 'party.tacticOff')) + '</b><div class="small">' + x.roles.map(function (r) { return esc(nm(D.ROLES[r])); }).join(' + ') + '</div><p class="small">' + esc(L.lang() === 'en' ? x.descEn : x.desc) + '</p></section>';
+    }).join('') + '</div>';
+    return s + '</details>';
   }
   function planTarget(){
     return G.b.mode==='farm' ? (G.stuck||G.retryN||Math.min(IA.maxFloor(d),Math.max(1,d.cur))) : 0;
@@ -533,7 +533,7 @@
   function planHTML() {
     if(!planTarget())return '';
     var en=L.lang()==='en', title=en?'Try your formation against the next stage':'다음 전투, 진형 미리 비교';
-    var out='<div class="card formationPlan"><h3>'+title+'</h3><p class="small soft">'+(en?'Same companions, different front line. One fixed-seed sample, up to 60 combat seconds; no rewards or save changes. A preview is not a victory guarantee.':'동료는 그대로, 앞줄만 바꿔 비교해요. 같은 조건의 고정 시드 표본으로 최대 60초만 계산하며 보상과 저장은 바뀌지 않아요. 결과가 승리를 보장하지는 않아요.')+'</p><button class="ghost wide" data-act="planCompare">'+(en?'Compare front-line choices':'앞줄 선택 비교하기')+'</button>';
+    var out='<div class="card formationPlan"><h3>'+title+'</h3><details><summary>'+esc(t('flow.planNote'))+'</summary><p class="small soft">'+(en?'Same companions, different front line. One fixed-seed sample, up to 60 combat seconds; no rewards or save changes. A preview is not a victory guarantee.':'동료는 그대로, 앞줄만 바꿔 비교해요. 같은 조건의 고정 시드 표본으로 최대 60초만 계산하며 보상과 저장은 바뀌지 않아요. 결과가 승리를 보장하지는 않아요.')+'</p></details><button class="ghost wide" data-act="planCompare">'+(en?'Compare front-line choices':'앞줄 선택 비교하기')+'</button>';
     if(planPreview){out+='<p class="small">'+(en?'Stage ':'스테이지 ')+IA.stageCode(planPreview.n)+' · '+(en?'Permanent growth ':'영구 성장 ')+'×'+L.combatFmt(IA.globalMul(d))+'</p><div role="status">';planPreview.rows.forEach(function(row,i){
       var outcome=row.result==='clear'?(en?'Cleared':'돌파'):row.result==='wipe'?(en?'Defeated':'패배'):(en?'Still fighting at the limit':'시간 안에 결론 안 남');
       out+='<section class="planRow"><b>'+esc(row.party.map(function(id){return nm(H(id));}).join(' → '))+'</b><p class="small">'+outcome+' · '+row.seconds+'s · '+(en?'Team HP ':'팀 체력 ')+row.hp+'%</p>'+(i?'<button class="ghost" data-act="planApply" data-id="'+i+'">'+(en?'Use this order':'이 순서로 배치')+'</button>':'<span class="small">'+(en?'Current order':'현재 순서')+'</span>')+'</section>';
@@ -572,12 +572,14 @@
     if (gearOffer) return s + gearFitHTML(gearOffer, true);
     if (gearReceipt) s += gearFitHTML(gearReceipt, false);
     if(gearLootNotes.length)s+='<div class="card small" role="status" data-loot-receipts>'+gearLootNotes.map(esc).join('<br>')+'</div>';
+    var equipped = d.order.some(function(id) { var h = d.heroes[id]; return h && h.g && ['w','a','c'].some(function(slot) { return !!h.g[slot]; }); });
+    if (!d.inv.length && !equipped) return s + '<div class="card bagEmpty" role="status"><b>' + esc(t('bag.empty')) + '</b><p class="small">' + esc(t('flow.firstGear')) + '</p><button class="ghost wide" data-act="open" data-sheet="map">' + esc(t('flow.seeRoute')) + '</button></div>';
     s += '<div class="row"><button class="ghost" data-act="autoEquip">' + esc(t('bag.auto')) + '</button><button class="ghost" data-act="sellSpare">' + esc(t('bag.sellSpare')) + '</button></div>';
     s += '<p class="small" data-gear-rule>'+esc(t('decision.gearRule'))+'</p>';
     s += '<p class="small bagRarityHelp" data-bag-rarity-help>' + esc(t('bag.rarityHelp', { max: nm(D.RARITY[D.RARITY.length - 1]) })) + '</p>';
     var ids = IA.party(d), selected = ids.indexOf(bagCompanion) >= 0 ? bagCompanion : ids[0], role = selected ? H(selected).role : 'tank';
     s += bagControls(ids, selected);
-    if (!d.inv.length) return s + '<div class="card small">' + esc(t('bag.empty')) + '</div>';
+    if (!d.inv.length) return s + '<div class="card small">' + esc(t('flow.equippedOnly')) + '</div>';
     var groups = { w: [], a: [], c: [] };
     d.inv.forEach(function (it, i) { if (groups[it.s] && (bagSlot === 'all' || it.s === bagSlot)) groups[it.s].push({ it: it, i: i, value: bagSortValue(it, role) }); });
     var count = groups.w.length + groups.a.length + groups.c.length;
@@ -645,12 +647,15 @@
   }
   function mapHTML() {
     var s = '', key = today(), plan = IA.dailyPlan(key, d), rec = d.daily[key];
+    var next = Math.min(IA.maxFloor(d), (d.runBest | 0) + 1), lead = expeditionLead();
+    s += '<div class="card routeNow"><b>' + esc(t(G.b.mode === 'daily' ? 'flow.routeResume' : 'flow.routeNow', { s: IA.stageCode(G.b.n), n: IA.stageCode(next) })) + '</b><p class="small">' + esc(lead.text) + '</p><p class="small soft">' + esc(t('flow.nextBoss', { n: IA.stageCode(Math.ceil(next / 10) * 10) })) + '</p></div>';
     if (canRegroup()) s += regroupHTML(G.b.n, false);
     s += '<div class="row"><button class="ghost autoGlow' + (d.auto ? ' on' : '') + '" data-act="auto">' + esc(t(d.auto ? 'map.autoOn' : 'map.autoOff')) + '</button></div>';
+    s += '<details class="card routeEvents" data-map-key="events"' + (G.b.mode === 'daily' ? ' open' : '') + '><summary>' + esc(t('flow.events')) + '</summary>';
     s += '<h3>' + esc(t('map.daily')) + '<span class="small">' + esc(t('map.dailyNote')) + '</span></h3><div class="card"><div class="reg"><div><b>' + esc(nm(D.REGIONS[plan.ri])) + ' · ' + esc(nm(plan.rule)) + '</b><div class="small">' + esc(L.desc(plan.rule)) + ' · ' + esc(t('map.dailyLen')) + '</div>' +
       '<div class="small">' + esc(rec && rec.done ? t('map.dailyDone') : t('map.dailyPrize') + (rec ? ' · ' + t('map.dailyReached', { n: rec.best }) : '')) + '</div></div>' +
       '<button class="btn" data-act="daily">' + esc(t(G.b.mode === 'daily' ? 'map.dailyIn' : 'map.dailyGo')) + '</button></div></div>';
-    s += weekCard() + seasonCard();
+    s += weekCard() + seasonCard() + '</details>';
     s += '<h3>' + esc(t('map.regions')) + '<span class="small">' + esc(t('map.tapStage')) + '</span></h3><p class="small soft">' + esc(t(IA.canReturn(d) ? 'map.wall' : 'map.train')) + '</p>';
     var rb = d.runBest | 0, top = Math.min(D.ORDER.length - 1, Math.floor(rb / 10));
     for (var oi = 0; oi <= top; oi++) {
@@ -672,8 +677,8 @@
     return s;
   }
   function expeditionHTML(rb) {
-    var s = '<h3>' + esc(t('route.title')) + '</h3><p class="small">' + esc(t('route.note')) + '</p>';
-    s += '<div class="card"><b>' + esc(t(d.best >= IA.STAGES ? 'route.complete' : 'route.goal', { n: Math.min(IA.STAGES, Math.max(101, rb + 1)) })) + '</b><div class="small">' + esc(t('route.record', { n: fmt(Math.min(d.best, IA.STAGES)) })) + '</div></div>';
+    var s = '<details class="routeLong" data-map-key="long-route"' + (rb >= IA.BASE_STAGES ? ' open' : '') + '><summary>' + esc(t('route.title')) + '</summary><p class="small">' + esc(t('route.note')) + '</p>';
+    s += '<div class="card"><b>' + esc(t(rb < IA.BASE_STAGES ? 'flow.routeLocked' : d.best >= IA.STAGES ? 'route.complete' : 'route.goal', { n: Math.min(IA.STAGES, Math.max(101, rb + 1)) })) + '</b><div class="small">' + esc(t('route.record', { n: fmt(Math.min(d.best, IA.STAGES)) })) + '</div></div>';
     D.EXPEDITIONS.forEach(function (r) {
       var open = rb + 1 >= r.start, cur = Math.max(r.start, Math.min(r.end, rb + 1));
       s += '<details class="card expedition" data-map-key="zone-' + r.id + '"' + (open && rb < r.end ? ' open' : '') + '><summary><b>' + esc(nm(r)) + '</b> ' + r.start + '–' + r.end + ' · ' + Math.max(0, Math.min(100, rb - r.start + 1)) + '/100' + (open ? '' : ' · ' + esc(t('route.locked'))) + '</summary><p class="small">' + esc(L.desc(r)) + '</p>';
@@ -686,7 +691,7 @@
       }
       s += '</details>';
     });
-    return s;
+    return s + '</details>';
   }
   function lootCodexHTML() {
     var n = G.b.n, rates = IA.rarityChances(n, d.camp.luck, 0), s = '<details class="card lootCodex" data-map-key="loot"><summary>' + esc(t('loot.title')) + '</summary><p class="small">' + esc(t('loot.note', { n: n })) + '</p>';
@@ -860,8 +865,8 @@
   }
   function rememberRoute(kind, el) {
     var dialog = open && $(open), scroller = dialog && dialog.querySelector && dialog.querySelector('.sheet');
-    if (open === 'ovSheet' || open === 'ovHero') routes.push({
-      kind:kind, dialog:open, sheet:sheet, hero:heroOpen, opener:openerKey(el), scroll:scroller ? scroller.scrollTop : 0
+    if (open === 'ovSheet' || open === 'ovHero' || open === 'ovJoin') routes.push({
+      kind:kind, dialog:open, sheet:sheet, hero:heroOpen, join:joiningId, opener:openerKey(el), scroll:scroller ? scroller.scrollTop : 0
     });
   }
   function restoreKey(el, key) {
@@ -883,6 +888,7 @@
     var route = routes[routes.length-1]; if (!route || route.kind !== kind) return false;
     routes.pop(); sheet = route.sheet; heroOpen = null;
     if (route.dialog === 'ovHero' && route.hero && d.heroes[route.hero]) showHero(route.hero);
+    else if (route.dialog === 'ovJoin' && route.join === joiningId) show('ovJoin');
     else if (sheet) { renderSheet(); show('ovSheet'); }
     else { closeAll(); return true; }
     restoreOpener(route); return true;
@@ -1068,7 +1074,7 @@
       '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
       '<p class="small center">' + esc(L.pd(h)) + '</p>' +
       '<p class="small center joinSeat">' + esc(t(here ? 'join.seat' : 'join.bench', {n:IA.party(d).indexOf(id)+1})) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
-      '<button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>' + (id==='morae'?drillEntry():'');
+      '<button class="ghost wide" data-act="hero" data-id="' + id + '">' + esc(t('flow.meetHero')) + '</button><button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>' + (id==='morae'?drillEntry():'');
     IA.shinyTold(d, id);
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
   }
@@ -1341,7 +1347,7 @@
     if (a === 'close') { if (!(open === 'ovSheet' && sheet === 'forge' && routeBack('forge'))) closeAll(); return; }
     if (a === 'dismiss') { dismiss(); return; }
     if (a === 'back') { back(); return; }
-    if (a === 'start') { if (d.started) closeAll(); else { d.started = true; d.tut = true; save(); if (d === actionState) { show(null); toast(t('start.hint'), 4200); askPersist(); } } return; }
+    if (a === 'start') { if (d.started) closeAll(); else { d.started = true; d.tut = true; save(); if (d === actionState) { show(null); askPersist(); } } return; }
     if (a === 'lobby') { if (d.started) show('ovTitle'); return; }
     if (a === 'resume') { if (d.started && open === 'ovTitle') closeAll(); return; }
     if (a === 'lang') { setLang(attr('lang')); return; }

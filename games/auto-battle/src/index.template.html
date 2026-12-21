@@ -159,13 +159,13 @@
     <p class="small" id="offerSub"></p>
     <p id="offerThreat" class="offerThreat" role="status"></p>
     <div id="offerCards"></div>
-    <p class="small lockHint" id="offerLockHint"></p>
     <div id="chestBox" class="chestBox hidden"></div>
     <button class="big hidden" id="btnChestTake" data-i18n="offer.chestTake">받기</button>
     <div class="row2" id="offerTools">
       <button class="ghost" id="btnReroll"><span data-i18n="offer.reroll">다시 뽑기</span> <b id="rerollN"></b></button>
       <button class="ghost" id="btnBuild" data-i18n="offer.build">지금 기술</button>
     </div>
+    <p class="small lockHint" id="offerLockHint"></p>
     <div id="buildBox" class="small hidden"></div>
   </section>
 
@@ -194,6 +194,15 @@
       <h2 id="resTitle"></h2>
       <p id="resSub" class="small"></p>
     </header>
+    <div class="resultActions">
+    <button class="big" id="btnAgain"></button>
+    <button class="ghost hidden" id="btnRetry"></button>
+    <div class="row3">
+      <button class="ghost" id="btnResCamp"><span data-i18n="res.camp">야영지</span><i id="resCampDot" class="dot hidden"></i></button>
+      <button class="ghost" id="btnShare" data-i18n="res.share">기록 공유</button>
+      <button class="ghost" id="btnResHome" data-i18n="res.home">처음으로</button>
+    </div>
+    </div>
     <div id="resStars" class="resStars"></div>
     <p id="resCarry" class="resCarry"></p>
     <p id="resKeep" class="resKeep"></p>
@@ -202,13 +211,6 @@
     <div id="resStats" class="small"></div>
     <div id="resNews" class="news"></div>
     <div id="resGoal" class="routeGoal"></div>
-    <button class="big" id="btnAgain"></button>
-    <button class="ghost hidden" id="btnRetry"></button>
-    <div class="row3">
-      <button class="ghost" id="btnResCamp"><span data-i18n="res.camp">야영지</span><i id="resCampDot" class="dot hidden"></i></button>
-      <button class="ghost" id="btnShare" data-i18n="res.share">기록 공유</button>
-      <button class="ghost" id="btnResHome" data-i18n="res.home">처음으로</button>
-    </div>
     <p id="shareMsg" class="small"></p>
     <div class="adWrap hidden" id="adWrap"><span class="small" data-i18n="ad.label">광고</span><div id="adSlot"></div></div>
   </section>

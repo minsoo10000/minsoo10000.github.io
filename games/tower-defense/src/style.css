@@ -921,3 +921,16 @@ a.gamebox-back[hidden] { display:none!important; }
   #game #nextGoal, #game #seasonResource, #game #terrainNote { display:none; }
   .wave-flow>span { flex:1; }
 }
+/* Facts can be read without accidentally buying an upgrade. */
+.kind-planning { align-items:flex-start; }
+.kind-planning canvas { margin-top:4px; }
+.kind-planning:active { transform:none; }
+.kind-planning .kc { flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:52px; min-height:52px; border-radius:10px; padding:7px 8px; }
+.kind-planning .kc span { display:flex; align-items:center; gap:3px; }
+.kind-planning .kc:disabled { opacity:.65; cursor:default; }
+.kind-planning .kc:focus-visible { outline:3px solid #fff0b2; outline-offset:2px; }
+.kup-preview { display:grid; gap:4px; border-top:1px solid #6a8c7b66; margin-top:7px; padding-top:6px; font-size:12px; line-height:1.4; color:#e1eadb; overflow-wrap:anywhere; }
+.planning-note { display:block; font-size:11px; color:#bacfc7; line-height:1.4; margin-top:4px; }
+.merge-planning { margin:0 0 9px; padding:8px; border:1px solid #a8b18c; border-radius:8px; background:#1a3937; color:#f5e3bd; font-size:12px; line-height:1.45; }
+.locked-recipes summary { min-height:44px; display:flex; align-items:center; cursor:pointer; padding:7px; color:#ccdccb; font-size:12px; }
+.locked-recipes>div { display:grid; gap:6px; }
