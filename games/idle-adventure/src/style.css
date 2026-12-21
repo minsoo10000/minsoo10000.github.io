@@ -1,3 +1,6 @@
+/* Repeated taps are game input, not browser double-tap zoom. Keep pan and pinch zoom available; drag boards retain their own touch-action. */
+html { touch-action: manipulation; }
+:where(body, body *) { touch-action: manipulation; }
 /* 모닥불 원정대 — warm cocoa and campfire orange, round shapes, one big button. Motion is gentle and stops under "less motion". */
 :root { --bg: #2b1e1a; --bg2: #3a2822; --card: #45302a; --card2: #523a32; --ink: #fff4e6; --muted: #d9c2ae; --line: rgba(255, 230, 200, 0.12);
   --acc: #ffa94a; --acc2: #ffd88a; --good: #9be08a; --bad: #ff9a7a; --gold: #ffd54a; --ember: #ff8a4a; --star: #c9b2ff; }

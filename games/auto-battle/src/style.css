@@ -1,3 +1,6 @@
+/* Repeated taps are game input, not browser double-tap zoom. Keep pan and pinch zoom available; drag boards retain their own touch-action. */
+html { touch-action: manipulation; }
+:where(body, body *) { touch-action: manipulation; }
 :root { --bg: #141a22; --card: #1e2733; --line: #2e3a4a; --tx: #eef2f7; --mut: #9aa8ba; --acc: #ffb46b; --acc2: #ff8a3c; --good: #8fd68a; --bad: #ff8f8f; --blue: #7fd4ff; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--tx); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; overscroll-behavior: none; }

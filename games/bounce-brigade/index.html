@@ -9,7 +9,10 @@
 <title>통통 원정대 · Bounce Brigade</title>
 <meta name="claude:search" content="세로 화면 핀볼 벽돌깨기 게임. 아래에서 공 여러 개를 조준해 쏘면 벽과 몬스터에 튕기며 체력을 깎는다. 쏜 뒤 몬스터가 한 줄씩 내려오고, 끝까지 내려오면 하트 하나를 잃는다. 판마다 강화 3개 중 하나, 불꽃·얼음·번개 공, 두목, 지도, 도감, 상점, 오늘의 원정.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b2342'/%3E%3Crect x='10' y='10' width='18' height='18' rx='5' fill='%237ccf6b'/%3E%3Crect x='36' y='10' width='18' height='18' rx='5' fill='%239b7be0'/%3E%3Ccircle cx='32' cy='48' r='7' fill='%23ffffff'/%3E%3C/svg%3E">
-<style>:root { --bg1: #24305a; --bg2: #151b33; --ink: #eef2ff; --muted: #a9b3d6; --acc: #ffb84d; --acc2: #7ce0c3; --card: rgba(255, 255, 255, 0.08); --line: rgba(200, 210, 255, 0.16);
+<style>/* Repeated taps are game input, not browser double-tap zoom. Keep pan and pinch zoom available; drag boards retain their own touch-action. */
+html { touch-action: manipulation; }
+:where(body, body *) { touch-action: manipulation; }
+:root { --bg1: #24305a; --bg2: #151b33; --ink: #eef2ff; --muted: #a9b3d6; --acc: #ffb84d; --acc2: #7ce0c3; --card: rgba(255, 255, 255, 0.08); --line: rgba(200, 210, 255, 0.16);
   --arena: #1b2342; --arena2: #222c52; --grid: rgba(255, 255, 255, 0.04); --danger: rgba(255, 110, 110, 0.18); }
 body.theme-sunset { --bg1: #4a2f5a; --bg2: #24152e; --arena: #2b1d3d; --arena2: #352449; --acc: #ff9e6b; }
 body.theme-night  { --bg1: #10162a; --bg2: #070a15; --arena: #0d1224; --arena2: #131a33; --acc: #9db8ff; }
