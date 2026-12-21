@@ -21,3 +21,28 @@
 
 #flight-speed{white-space:nowrap;font-variant-numeric:tabular-nums;color:#f3d893}
 @media(max-width:360px){.flight-rail{gap:6px}#flight-speed{font-size:16px}}
+
+/* Flight timing stays beside the scene, with one large optional action. */
+#flight-chase[hidden]{display:none!important}#flight-chase{display:flex;gap:12px;align-items:center;flex:none;padding:10px 12px;border:1px solid #d7b46a66;border-radius:14px;background:#0b2432}
+.flight-chase-copy{min-width:0;flex:1}.flight-chase-copy strong{display:block;font-size:13px;color:#f3d593}.flight-chase-copy small{display:block;font-size:11px;line-height:1.4;margin-top:3px;color:#cbdcdb}
+#flight-catch{min-height:58px;min-width:130px;padding:8px 12px;font-size:13px;font-weight:750;background:#f3ce7b;color:#1a3442;border:1px solid #ffedb7;touch-action:manipulation}
+#flight-catch:disabled{background:#233e49;color:#a9bebd;border-color:#718b8d88;opacity:1}
+#flight-chase[data-state=open]{border-color:#f0d18c;background:#314330}#flight-chase[data-state=perfect]{border-color:#fff2a7;background:#4c4726}#flight-chase[data-state=perfect] #flight-catch{background:#fff0a3;color:#243340}
+.flight-timing-track{height:8px;margin:9px 8px 1px 0;border-radius:8px;background:#425861;position:relative}.flight-timing-track i{position:absolute;left:48%;width:52%;inset-block:0;background:#a68f4f;border-radius:0 8px 8px 0}.flight-timing-track b{position:absolute;left:72%;width:16%;inset-block:-2px;background:#ffe9a0;border-radius:3px}.flight-timing-track span{position:absolute;top:-3px;width:5px;height:14px;transform:translateX(-50%);background:#fff;border:1px solid #26343c;border-radius:4px}
+@media(max-width:600px){#flight-chase{padding:8px;gap:8px}.flight-chase-copy strong{font-size:12px}.flight-chase-copy small{font-size:10px}#flight-catch{min-width:105px;font-size:12px;min-height:58px}}
+@media(max-height:550px){#flight-chase{padding:5px 8px}.flight-chase-copy small{font-size:9px}#flight-catch{min-height:44px}.flight-timing-track{margin-top:5px}}
+
+#flight.is-low:not(.is-ready) #flight-sky{border-color:#eda278;box-shadow:inset 0 -38px 45px -30px #f5a46a80}#flight.is-low #flight-altitude{color:#ffc397}
+
+/* Landscape phones: scene left, readable controls right, no clipped footer. */
+@media(max-height:450px) and (min-width:480px){
+ #flight{display:grid;grid-template-columns:minmax(0,1fr) minmax(178px,30%);grid-template-rows:44px auto minmax(0,1fr) auto;gap:5px 9px;padding:6px 9px}
+ .flight-head{grid-column:2;grid-row:1;display:flex;align-items:center}.flight-head strong{font-size:11px;line-height:1.3;margin:0}.flight-head button{padding:4px 8px;min-height:44px;font-size:11px}.flight-head small{display:none}
+ .flight-rail{grid-column:2;grid-row:2;display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;padding:0}.flight-rail strong,.flight-rail b{font-size:17px}.flight-rail small{font-size:8px}
+ #flight-sky{grid-column:1;grid-row:1/-1;min-height:0;height:100%;width:100%}#flight-ready{padding:5px 7px}.sling-guide small{font-size:9px}.sling-stage{min-height:95px}.sling-controls{gap:1px}.sling-adjust button{min-width:38px;padding:0 6px}.sling-adjust{gap:3px}
+ #flight-chase{grid-column:2;grid-row:3;align-self:end;flex-direction:column;align-items:stretch;gap:4px;padding:6px}.flight-chase-copy strong{font-size:10px}.flight-chase-copy small{font-size:9px}#flight-catch{min-height:44px;font-size:11px}.flight-timing-track{height:5px;margin:5px 5px 3px 0}
+ .flight-foot{grid-column:2;grid-row:4;display:block;min-height:0;align-self:end}.flight-foot small{font-size:9px}.flight-foot strong{font-size:9px;line-height:1.3}.flight-foot>span{display:block;font-size:10px;margin-top:2px}
+}
+
+/* Reserve the same chase geometry while aiming; release never shrinks the sky. */
+.flight-chase-copy small{height:2.8em;overflow:hidden}.flight-chase-copy strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
