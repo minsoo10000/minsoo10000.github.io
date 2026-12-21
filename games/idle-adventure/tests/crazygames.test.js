@@ -225,6 +225,20 @@ function comeBackAfter(w, ms) { w.now += ms; w.U.comeBack(); ok(w.on('ovAway'), 
     w.play(300); ok(!(w.U.G().boostT > 0.5), 'ends after 5 minutes: ' + w.U.G().boostT);
     ok(t.classList.contains('hidden'), 'timer hidden again');
   });
+  await test('rewarded boost: at most 3 a day, then the card says to come back tomorrow', async () => {
+    const w = await veteran();
+    for (let i = 0; i < 3; i++) {
+      w.U.openSheet('camp');
+      ok(/data-act="cgBoost"/.test(w.E.sheetBody.innerHTML) && new RegExp((3 - i) + ' left today').test(text(w.E.sheetBody.innerHTML)), 'offer ' + (i + 1) + ': ' + text(w.E.sheetBody.innerHTML).slice(0, 160));
+      w.U.act('cgBoost', btn({})); const cb = w.adQueue.pop(); cb.adStarted(); cb.adFinished();
+      w.U.act('close', btn({})); w.play(310);
+    }
+    w.U.openSheet('camp');
+    const h = w.E.sheetBody.innerHTML;
+    ok(!/data-act="cgBoost"/.test(h) && /All 3 used today/.test(text(h)), 'no fourth offer: ' + text(h).slice(0, 160));
+    ok(/:3$/.test(w.data.get('idle-adventure:cg-boost-day')), 'count kept in SDK data: ' + w.data.get('idle-adventure:cg-boost-day'));
+    w.U.act('cgBoost', btn({})); ok(w.adQueue.length === 0, 'a stray press asks for no ad');
+  });
   await test('rewarded boost: no ad means no boost and a short note', async () => {
     const w = await veteran(); w.U.openSheet('camp');
     w.U.act('cgBoost', btn({})); w.adQueue.pop().adError({ code: 'unfilled' });
