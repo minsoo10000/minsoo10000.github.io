@@ -59,10 +59,8 @@ test('all upgraded tiers stay bounded under perfect play and never run out of vi
 });
 
 test('new active records carry a future-safe version; old cached clients cannot silently drop timing state',async()=>{
- const {execFileSync}=await import('node:child_process'),{fileURLToPath}=await import('node:url');
- const root=fileURLToPath(new URL('../../..',import.meta.url));
- const source=execFileSync('git',['-C',root,'show','53eb3e00bdacaaf989caa89e3eafae7e19675bbd:games/skiffstamp/flight-engine.js'],{encoding:'utf8'});
- const old=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ // Literal flight-engine.js from published 53eb3e00 (.14); works with shallow CI.
+ const old=await import('./fixtures/published-flight-engine-v014.mjs');
  const r=empty(),s=create(42,{},r.next++,0,.5,.5,true,true,true);r.version=2;r.checkpoint=snapshot(s);
  A.ok(readRecord(r));A.equal(old.readRecord(r),null);
  A.equal(readRecord({...r,version:3}),null);A.equal(readRecord({...r,version:1}),null);

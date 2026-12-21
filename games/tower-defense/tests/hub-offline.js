@@ -81,10 +81,13 @@ const server = http.createServer((req, res) => {
   await pg.goto(base + 'bounce-brigade/index.html', { waitUntil: 'domcontentloaded' }); await wait(500);
   ok(await pg.evaluate(() => document.title.includes('통통 원정대') && document.body.children.length > 0), 'bounce brigade opens offline');
   await pg.goto(base + 'skiffstamp/index.html', { waitUntil: 'domcontentloaded' });
-  await pg.waitForFunction(() => !!window.Skiffstamp);
-  ok(await pg.evaluate(() => !!document.getElementById('scene') && document.title.includes('Skiffstamp')), 'Skiffstamp opens offline on its first visit from the updated hub cache');
-  await pg.click('#play');
-  ok(await pg.evaluate(() => Skiffstamp.state().active), 'Skiffstamp starts a new voyage offline');
+  await pg.waitForFunction(() => typeof window.SkiffFlight?.state === 'function' && !!document.getElementById('flight-play'));
+  ok(await pg.evaluate(() => document.title.includes('Skiffstamp') && typeof window.Skiffstamp === 'undefined'), 'Current Skiffstamp opens offline on its first visit without the retired boat');
+  await pg.click('#flight-play');
+  await pg.waitForSelector('#flight-launch', { visible: true });
+  await pg.click('#flight-launch');
+  await pg.waitForFunction(() => window.SkiffFlight.state().run?.distance > 0);
+  ok(await pg.evaluate(() => SkiffFlight.state().run.phase === 'flying'), 'Skiffstamp launches and advances a new distance flight offline');
   await pg.setOfflineMode(false);
 
   // backup from the hub covers every game key on this site
