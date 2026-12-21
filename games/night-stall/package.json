@@ -8,6 +8,11 @@
     "test:ui": "node --test tests/management-ui.cjs",
     "bot": "node tools/bot.js",
     "build:cg": "node tools/build.js --crazygames",
-    "test:ui:m1": "node tests/m1-ui.cjs"
+    "test:ui:m1": "node tests/m1-ui.cjs",
+    "test:director:ui": "node tests/director-ui.cjs",
+    "test:offline": "node --test tests/management-offline.cjs",
+    "test:director:rewards": "node tests/director-rewards-ui.cjs",
+    "test:layout": "node tests/director-layout-ui.cjs",
+    "test:profile": "node tests/director-profile-ui.cjs"
   }
 }

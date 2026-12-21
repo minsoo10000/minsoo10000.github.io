@@ -1,11 +1,12 @@
 'use strict';
 const {test}=require('node:test'),A=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process'),{chromium,webkit}=require(process.env.NIGHT_PW||'playwright-core'),E=require('../src/engine');
-const root=path.resolve(__dirname,'../../..'),oldRef=process.env.NIGHT_OLD_REF||'f94fcfe4c91f5c30536b82948614982ee1774626';
-const prior=Object.fromEntries(['games/sw.js','games/night-stall/index.html'].map(p=>[p,execFileSync('git',['show',oldRef+':'+p],{cwd:root})]));
+const root=path.resolve(__dirname,'../../..'),oldRef=process.env.NIGHT_OLD_REF;
+const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/management-previous.json'),'utf8'));
+const prior=Object.fromEntries(['games/sw.js','games/night-stall/index.html'].map(p=>{if(oldRef)return[p,execFileSync('git',['show',oldRef+':'+p],{cwd:root})];const item=fixture.files[p],bytes=require('node:zlib').gunzipSync(Buffer.from(item.gzipBase64,'base64'));A.equal(bytes.length,item.bytes);A.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),item.sha256);return[p,bytes];}));
 const version=src=>'games-box-'+String(src).match(/const VERSION = '([^']+)'/)[1];
 for(const [name,driver] of Object.entries({chromium,webkit}))test(name+' real parent worker upgrade + offline Night management',async t=>{
- let old=true;
- const server=http.createServer((req,res)=>{let p=new URL(req.url,'http://localhost').pathname.slice(1);if(p.endsWith('/'))p+='index.html';const ext=path.extname(p);res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type',ext==='.js'?'application/javascript':ext==='.css'?'text/css':ext==='.png'?'image/png':'text/html; charset=utf-8');try{res.end(old&&prior[p]?prior[p]:fs.readFileSync(path.join(root,p)));}catch{res.writeHead(404).end();}});
+ let old=true,unplugged=false;const failedNetwork=[];
+ const server=http.createServer((req,res)=>{if(unplugged){failedNetwork.push(req.url);req.socket.destroy();return;}let p=new URL(req.url,'http://localhost').pathname.slice(1);if(p.endsWith('/'))p+='index.html';const ext=path.extname(p);res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type',ext==='.js'?'application/javascript':ext==='.css'?'text/css':ext==='.png'?'image/png':'text/html; charset=utf-8');try{res.end(old&&prior[p]?prior[p]:fs.readFileSync(path.join(root,p)));}catch{res.writeHead(404).end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));const b=await driver.launch();t.after(()=>b.close());
  const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),p=await c.newPage(),url='http://127.0.0.1:'+server.address().port;
  const raw=JSON.stringify({v:1,lang:'en',stats:{best:400,nights:2},tour:E.boundary(E.create(13,3,{}, {quality:2}))});
@@ -13,15 +14,18 @@ for(const [name,driver] of Object.entries({chromium,webkit}))test(name+' real pa
  const oldVersion=version(prior['games/sw.js']),freshVersion=version(fs.readFileSync(path.join(root,'games/sw.js')));A.notEqual(oldVersion,freshVersion);
  await p.waitForFunction(k=>!!navigator.serviceWorker.controller&&caches.has(k),oldVersion);
  await p.evaluate(v=>localStorage.setItem('nst.save',v),raw);
- await p.goto(url+'/games/night-stall/');A.equal(await p.evaluate(()=>NightStall.version),'market-first-2');
+ await p.goto(url+'/games/night-stall/');A.equal(await p.evaluate(()=>NightStall.version),'market-management-3');
  const oldBytes=await p.evaluate(()=>localStorage.getItem('nst.save'));
+ // Real TCP loss (not WebKit's platform-specific offline-emulation gate). Old cache is the control.
+ unplugged=true;const baseline=await c.newPage();await baseline.goto(url+'/games/night-stall/index.html?old-control=1');A.equal(await baseline.evaluate(()=>NightStall.version),'market-management-3');await baseline.close();unplugged=false;
  await p.evaluate(()=>{window.replacedWorker=false;navigator.serviceWorker.addEventListener('controllerchange',()=>window.replacedWorker=true,{once:true});});
  old=false;
  await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration('/games/');await r.update();});
  await p.waitForFunction(async([newKey,oldKey])=>window.replacedWorker&&await caches.has(newKey)&&!await caches.has(oldKey),[freshVersion,oldVersion],{timeout:25000});
- await p.waitForFunction(async k=>{const cache=await caches.open(k);const item=(await cache.keys()).find(x=>new URL(x.url).pathname==='/games/night-stall/');return item&&String(await (await cache.match(item)).text()).includes('market-management-3');},freshVersion,{timeout:7000});
- await c.setOffline(true);const offline=await c.newPage();const response=await offline.goto(url+'/games/night-stall/index.html?offline-management=1');A.equal(await offline.evaluate(()=>NightStall.version),'market-management-3',String(response?.fromServiceWorker()));
+ const expected=fs.readFileSync(path.join(root,'games/night-stall/index.html'),'utf8');
+ await p.waitForFunction(async({key,expected})=>{const cache=await caches.open(key);for(const name of ['/games/night-stall/','/games/night-stall/index.html']){const hit=await cache.match(name);if(!hit||await hit.text()!==expected)return false;}return true;},{key:freshVersion,expected},{timeout:7000});
+ unplugged=true;const offline=await c.newPage();const response=await offline.goto(url+'/games/night-stall/index.html?offline-management=1');A.equal(await offline.evaluate(()=>NightStall.version),'market-director-4',String(response?.fromServiceWorker()));
  await offline.locator('#main').tap();await offline.waitForFunction(()=>NightStall.state().run.served>0);
  A.equal(await offline.evaluate(()=>localStorage.getItem('nst.save')),oldBytes);
- A.equal(await offline.evaluate(()=>NightStall.state().run.night),3);const canonical=await c.newPage();await canonical.goto(url+'/games/night-stall/');A.equal(await canonical.evaluate(()=>NightStall.version),'market-management-3');await c.close();
+ A.equal(await offline.evaluate(()=>NightStall.state().run.night),3);const canonical=await c.newPage();await canonical.goto(url+'/games/night-stall/');A.equal(await canonical.evaluate(()=>NightStall.version),'market-director-4');A.ok(failedNetwork.some(x=>x.includes('old-control')));A.ok(failedNetwork.some(x=>x.includes('offline-management')));await c.close();
 });

@@ -9,23 +9,23 @@ for(const [name,driver] of Object.entries({chromium,webkit}))test(name+' desktop
    await p.goto(url+'?practice=1');A.equal(await p.locator('#practice').isVisible(),false);
    await p.locator('#main').click();A.equal(await p.evaluate(()=>NightStall.state().run.quality),3);
    const hit=async loc=>mobile?loc.tap():loc.click();
-   await hit(p.locator('#routes'));A.equal(await p.locator('#panelTitle').textContent(),'Manage');
-   await hit(p.locator('[data-ops="service"]'));A.equal(await p.evaluate(()=>NightStall.state().run.ops.wages),12);
-   await hit(p.locator('[data-ops="premium"]'));A.equal(await p.locator('[data-ops="premium"]').getAttribute('aria-pressed'),'true');
+   await hit(p.locator('#routes'));A.equal(await p.locator('#panelTitle').textContent(),'Equipment & layout');
+   await hit(p.locator('[data-layout-tab=crew]'));await hit(p.locator('[data-ops="service"]'));A.equal(await p.evaluate(()=>NightStall.state().run.ops.wages),12);
+   await p.locator('#extra details').evaluate(e=>e.open=true);await hit(p.locator('[data-ops="premium"]'));A.equal(await p.locator('[data-ops="premium"]').getAttribute('aria-pressed'),'true');
    await hit(p.locator('#main'));await p.waitForFunction(()=>NightStall.state().run.served>0);
    A.equal(await p.evaluate(()=>NightStall.state().run.player.tray.length),0);
    A.equal(await p.evaluate(()=>document.documentElement.scrollHeight),mobile?844:800);
    A.equal(await p.evaluate(()=>localStorage.getItem('nst.save')),raw);
-   A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('nst.management.save')).tour.quality),3);
+   A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('nst.director.save')).tour.quality),3);
    await p.reload();await p.locator('#main').click();A.equal(await p.evaluate(()=>NightStall.state().run.night),mobile?1:12);
    if(!mobile){
     await p.locator('#interact').click();
     await p.waitForFunction(()=>NightStall.state().run.phase==='result',null,{timeout:90000});
-    const before=await p.evaluate(()=>JSON.parse(localStorage.getItem('nst.management.save')));
+    const before=await p.evaluate(()=>JSON.parse(localStorage.getItem('nst.director.save')));
     A.equal(before.pending.tour.night,12);A.ok(before.pending.served>0);
     await p.reload();await p.locator('#main').click();
-    const paid=await p.evaluate(()=>JSON.parse(localStorage.getItem('nst.management.save')));
-    A.deepEqual(paid.stats,before.stats);A.deepEqual(paid.pending,before.pending);
+    const paid=await p.evaluate(()=>JSON.parse(localStorage.getItem('nst.director.save')));
+    A.deepEqual(paid.stats,before.stats);A.deepEqual(paid.pending,before.pending);A.deepEqual(paid.pending.wait,before.pending.wait);A.match(await p.locator('#panelText').textContent(),/Kitchen wait/);
     A.equal(await p.evaluate(()=>localStorage.getItem('nst.save')),raw);
    }
    A.deepEqual(errors,[]);
