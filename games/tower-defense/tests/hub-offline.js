@@ -33,13 +33,13 @@ const server = http.createServer((req, res) => {
   await pg.evaluateOnNewDocument(() => { Object.defineProperty(navigator, 'languages', { get: () => ['ko-KR', 'ko'] }); Object.defineProperty(navigator, 'language', { get: () => 'ko-KR' }); });
   await pg.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await pg.goto(base, { waitUntil: 'networkidle0' });
-  ok(await pg.$$eval('a.g', l => l.length) === 6, 'hub lists the six released games');
+  ok(await pg.$$eval('a.g', l => l.map(a=>a.dataset.id).sort().join(',')) === 'bounce,company,dice,ember,lantern,nightstall,skiffstamp', 'hub lists the seven released games');
   ok((await pg.$eval('#today', e => e.textContent)).includes('오늘의 도전'), "hub shows today's challenge");
   ok(await pg.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; }), 'service worker active');
   const man = await pg.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
   ok(man.icons.length >= 2 && man.start_url === './', 'manifest has icons and a relative start');
   ok(await pg.$$eval('.g.soon', l => l.length) >= 1, 'a "coming soon" card is shown');
-  ok(await pg.$eval('#recentBox', e => e.hidden) && !(await pg.$eval('#tools', e => e.hidden)) && !(await pg.$eval('#chips', e => e.hidden)) && await pg.$eval('#q', e => e.hidden), 'six games: category filters appear, with no recent row or search');
+  ok(await pg.$eval('#recentBox', e => e.hidden) && !(await pg.$eval('#tools', e => e.hidden)) && !(await pg.$eval('#chips', e => e.hidden)) && await pg.$eval('#q', e => e.hidden), 'seven games: category filters appear, with no recent row or search');
 
   // recently played + personal best go on top
   await pg.evaluate(() => localStorage.setItem('diceDungeon.v1', '{"best":6}'));

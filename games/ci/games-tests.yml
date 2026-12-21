@@ -33,6 +33,9 @@ jobs:
       - name: Skiffstamp route, save and deterministic simulation tests
         working-directory: games/skiffstamp
         run: npm test
+      - name: Night Stall Tour logic, save, and build tests
+        working-directory: games/night-stall
+        run: npm test
       - name: CrazyGames SDK layer (no packages)
         working-directory: games
         run: node crazygames/cg-core.test.js

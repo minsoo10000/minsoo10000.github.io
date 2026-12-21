@@ -19,6 +19,8 @@ function test(name, fn) {
 const HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
 const gameKeys = [].concat(...GAMES.map(g => g.keys || []));
 
+test('Night Stall saves remain outside Hub backup and restore', () => { assert.deepStrictEqual(GAMES.find(g => g.id === 'nightstall').keys, []); assert.ok(!gameKeys.some(k => k.startsWith('nst.'))); });
+
 // ---- backup keys
 // Every place a game keeps progress in this browser. A new game or a new save key goes here AND in games.js,
 // so the hub's backup file never leaves a record behind.

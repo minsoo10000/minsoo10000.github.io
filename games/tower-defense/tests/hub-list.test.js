@@ -18,7 +18,7 @@ test('the list has at least the two released games', () => {
   assert.ok(Array.isArray(GAMES));
   assert.deepStrictEqual(GAMES.filter(g => !g.soon).map(g => g.id).slice(0, 2), ['lantern', 'dice']);
 });
-test('ids are unique letters and every playable game has name, href, cat, tag, icon and keys', () => {
+test('ids are unique letters and every playable game has name, href, cat, tag, icon and declared backup policy', () => {
   const seen = new Set();
   for (const g of GAMES) {
     assert.ok(/^[a-z][a-z0-9]*$/i.test(g.id), 'id ' + g.id); assert.ok(!seen.has(g.id), 'duplicate ' + g.id); seen.add(g.id);
@@ -26,7 +26,9 @@ test('ids are unique letters and every playable game has name, href, cat, tag, i
     if (g.soon) continue;
     assert.ok(/^(https:\/\/|\/|[a-z0-9-]+\/)/i.test(g.href), g.id + ' href ' + g.href);
     assert.ok(g.cat && g.tag && g.tag.length <= 40, g.id + ' cat/tag');
-    assert.ok(Array.isArray(g.keys) && g.keys.length, g.id + ' keys');
+    assert.ok(Array.isArray(g.keys), g.id + ' keys');
+    if (g.id === 'nightstall') assert.deepStrictEqual(g.keys, [], 'Night Stall backup stays local');
+    else assert.ok(g.keys.length, g.id + ' keys');
     assert.ok(/^<[a-z]/.test(g.icon) && !/<script|on[a-z]+=|href=/i.test(g.icon), g.id + ' icon is plain svg');
   }
 });

@@ -47,7 +47,7 @@ const server = http.createServer((req, res) => {
   ok(enCards.includes('Lantern Garden') && enCards.includes('Play') && !HANGUL.test(enCards), 'English cards have English names and no Korean: ' + enCards.slice(0, 80));
   const enTop = await en.evaluate(() => [document.querySelector('header').textContent, document.getElementById('today').textContent, document.querySelector('.keep').textContent].join(' '));
   ok(!HANGUL.test(enTop.replace('한', '')), "English header, today's challenge and backup words have no Korean");
-  ok(await en.$$eval('#list a.g .play', l => l.length) === 6 && await en.$$eval('#list a.g svg.th', l => l.length) === 6, 'every game card has a picture and a play button');
+  ok(await en.$$eval('#list a.g .play', l => l.length) === 7 && await en.$$eval('#list a.g svg.th', l => l.length) === 7, 'every game card has a picture and a play button');
   ok(!(await wide(en)), 'phone: nothing spills sideways');
 
   // a Korean browser gets Korean
