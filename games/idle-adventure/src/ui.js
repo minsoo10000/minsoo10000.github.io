@@ -37,6 +37,8 @@
   // free daily ×2 is used, and a 5-minute double-gold boost offered on the camp sheet (a visible timer while it runs).
   var CGM = root.CG || null, bootAt = Date.now();
   var CG_FIRST_MS = 180000, CG_WARM_MS = 60000, CG_BOOST_MIN = 5, CG_BOOST_KEY = 'idle-adventure:cg-boost';
+  // at most CG_BOOST_DAY boosts a local day, so nobody feels they must keep watching ads (stored as 'YYYYMMDD:n')
+  var CG_BOOST_DAY = 3, CG_BOOST_DAY_KEY = 'idle-adventure:cg-boost-day';
   var cgBoostEnd = 0;
   if (CGM) { try { cgBoostEnd = +(LS && LS.getItem(CG_BOOST_KEY)) || 0; } catch (e) { } if (!(cgBoostEnd <= Date.now() + CG_BOOST_MIN * 60000)) cgBoostEnd = 0; }
   function adWaiting() { return !!(ADS && ADS.busy && ADS.busy()); }
@@ -46,6 +48,11 @@
     return now - bootAt >= CG_WARM_MS && (d.best | 0) >= 2 && !!d.created && now - d.created >= CG_FIRST_MS;
   }
   function canAdOffer(name) { return !!(CGM && ADS && ADS.rewarded && ADS.canOffer && ADS.canOffer(name)); }
+  function boostsToday() {
+    var v = ''; try { v = String((LS && LS.getItem(CG_BOOST_DAY_KEY)) || ''); } catch (e) { }
+    var m = /^(\d+):(\d+)$/.exec(v); return m && +m[1] === IA.dayKey() ? +m[2] : 0;
+  }
+  function boostsLeftToday() { return Math.max(0, CG_BOOST_DAY - boostsToday()); }
   function boostLeft(now) { return CGM && cgBoostEnd ? Math.max(0, (cgBoostEnd - (now || Date.now())) / 1000) : 0; }
   function mmss(sec) { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + pad2(sec % 60); }
   function $(id) { return doc.getElementById(id); }
@@ -723,8 +730,9 @@
   function cgBoostCard() {
     var left = boostLeft();
     if (left > 0) return '<div class="card reg cgBoost"><div><b>' + esc(t('cg.boostTitle')) + '</b><div class="small up" id="cgBoostCardT" role="timer">' + esc(t('cg.boostOn', { t: mmss(left) })) + '</div></div></div>';
+    if (!boostsLeftToday()) return '<div class="card reg cgBoost"><div><b>' + esc(t('cg.boostTitle')) + '</b><div class="small">' + esc(t('cg.boostDone', { n: CG_BOOST_DAY })) + '</div></div></div>';
     if (!canAdOffer('boost')) return '';
-    return '<div class="card reg cgBoost"><div><b>' + esc(t('cg.boostTitle')) + '</b><div class="small">' + esc(t('cg.boostLine', { m: CG_BOOST_MIN })) + '</div></div>' +
+    return '<div class="card reg cgBoost"><div><b>' + esc(t('cg.boostTitle')) + '</b><div class="small">' + esc(t('cg.boostLine', { m: CG_BOOST_MIN })) + ' · ' + esc(t('cg.boostLeft', { n: boostsLeftToday() })) + '</div></div>' +
       '<button class="btn cgAd" data-act="cgBoost">' + CGM.AD_ICON + esc(t('cg.boostBtn')) + '<small>' + esc(t('cg.adPlays')) + '</small></button></div>';
   }
   function campHTML() {
@@ -1532,12 +1540,12 @@
       return;
     }
     if (a === 'cgBoost') {
-      if (!canAdOffer('boost') || boostLeft() > 0) return;
+      if (!canAdOffer('boost') || boostLeft() > 0 || !boostsLeftToday()) return;
       ADS.rewarded('boost', function (granted) {
         if (!granted) toast(t('cg.noAd'), 2600);
         else {
           cgBoostEnd = Date.now() + CG_BOOST_MIN * 60000;
-          try { if (LS) LS.setItem(CG_BOOST_KEY, String(cgBoostEnd)); } catch (e) { }
+          try { if (LS) { LS.setItem(CG_BOOST_KEY, String(cgBoostEnd)); LS.setItem(CG_BOOST_DAY_KEY, IA.dayKey() + ':' + (boostsToday() + 1)); } } catch (e) { }
           G.boostT = Math.max(G.boostT, boostLeft()); IAA.ember(); toast(t('cg.boostGot', { m: CG_BOOST_MIN }), 3000);
         }
         hud(); if (sheet === 'camp' && open === 'ovSheet') renderSheet();
