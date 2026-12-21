@@ -18,7 +18,7 @@
   var BACKUP_FORMAT = 1;
 
   function defaults() {
-    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: true, foes: {}, legends: {}, sea: {}, shiny: {} };
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: false, foes: {}, legends: {}, sea: {}, shiny: {} };
   }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
@@ -34,7 +34,7 @@
     },
     // v4 (random lanterns): light shards and permanent upgrades meta[key] = level (no cap), the adventure in progress
     // run = { at: stage id, chain }, the furthest stage index reached, and the recipe book recipes[id] = YYYYMMDD first found.
-    // (waves start by themselves by default: autoWave is filled in as true for every older save by defaults() below)
+    // Missing preferences do not imply consent to automatic starts; explicit saved true/false values remain intact.
     3: function (d) {
       if (typeof d.shards !== 'number' || !(d.shards >= 0)) d.shards = 0;
       if (!isObj(d.meta)) d.meta = {};

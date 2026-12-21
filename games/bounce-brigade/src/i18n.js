@@ -237,7 +237,7 @@
       "자유 원정": "Free trip",
       "다섯 판을 이어 가며 강화를 모으는 원정이에요. 깨면 별이 하나씩 더 열리고, 별에는 끝이 없어요.": "Five boards in a row, collecting boosts as you go. Each clear opens one more star, and the stars never run out.",
       "판 색": "Board colours",
-      "스테이지를 깰수록, 멀리 갈수록 사탕을 많이 받아요. 강화는 끝이 없고 한 단계 올릴 때마다 값이 조금씩 올라요. 스테이지 도전과 자유 원정 모두에 쓰여요.": "The further you get, the more candy you earn. Boosts never max out, and each level costs a little more. They work in stages and free trips alike.",
+      "스테이지를 깰수록, 멀리 갈수록 사탕을 많이 받아요. 강화는 끝이 없고 한 단계 올릴 때마다 값이 조금씩 올라요. 상점 강화는 스테이지 도전에 적용돼요. 일일·주간 원정은 정해진 조건으로 진행해요.": "The further you get, the more candy you earn. Boosts never max out, and each level costs a little more. Shop boosts apply to stage expeditions. Daily and weekly expeditions use fixed conditions.",
       "몬스터": "Monsters",
       "공과 강화": "Balls and boosts",
       "기록 확인": "Check a score",

@@ -82,7 +82,7 @@ const server = http.createServer((req, res) => {
   ok(await pg.evaluate(() => document.title.includes('통통 원정대') && document.body.children.length > 0), 'bounce brigade opens offline');
   await pg.goto(base + 'skiffstamp/index.html', { waitUntil: 'domcontentloaded' });
   await pg.waitForFunction(() => typeof window.SkiffFlight?.state === 'function' && !!document.getElementById('flight-play'));
-  ok(await pg.evaluate(() => document.title.includes('Skiffstamp') && typeof window.Skiffstamp === 'undefined'), 'Current Skiffstamp opens offline on its first visit without the retired boat');
+  ok(await pg.evaluate(() => document.title.includes('달빛 우편선') && typeof window.Skiffstamp === 'undefined'), 'Current Skiffstamp opens offline on its first visit without the retired boat');
   await pg.click('#flight-play');
   await pg.waitForSelector('#flight-launch', { visible: true });
   await pg.click('#flight-launch');

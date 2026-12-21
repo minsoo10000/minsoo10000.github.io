@@ -81,6 +81,21 @@ test('the hub page backs up its own keys, the language and every game key', () =
   assert.ok(sw.includes("'./hub/stamps.js'") && sw.includes("'./season.js'"), 'offline cache holds the new files');
 });
 
+test('offline shell includes current read-only status helpers and every precache asset exists', () => {
+  const vm = require('vm');
+  const source = fs.readFileSync(path.join(GAMES_DIR, 'sw.js'), 'utf8');
+  const scope = { URL, self: { location: 'https://example.test/games/sw.js', addEventListener() {} } };
+  vm.createContext(scope);
+  const core = vm.runInContext(source + '\nCORE', scope);
+  assert.ok(core.includes('./hub/night-status.js'), 'Night status helper is available on a fresh offline visit');
+  assert.ok(core.includes('./skiffstamp/flight-status.js'), 'Flight status helper is available on a fresh offline visit');
+  for (const asset of core) {
+    const relative = asset.endsWith('/') ? asset + 'index.html' : asset;
+    const file = path.resolve(GAMES_DIR, relative);
+    assert.ok(file.startsWith(GAMES_DIR + path.sep) && fs.statSync(file).isFile(), asset + ' is a shipped file');
+  }
+});
+
 // ---- stamps
 const store = o => k => (k in o ? o[k] : null);
 const BOOK_GAMES = ['lantern', 'dice', 'company', 'ember', 'bounce'];

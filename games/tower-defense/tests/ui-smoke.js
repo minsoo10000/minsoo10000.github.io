@@ -184,8 +184,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(await pg.evaluate(() => LGUI.G.st.stats.kills) > 0, 'lanterns light up the blots');
   ok(await pg.evaluate(() => GameAds.log.length) === 0, 'no ad break is even asked for during play');
 
-  // waves start by themselves after a short countdown; summoning still works; the setting turns it off
-  ok(await pg.evaluate(() => LGUI.prog().autoWave === true), 'waves start by themselves by default');
+  // Auto is an explicit visible choice after preparing and manually starting the Adventure.
+  // Check the OFF default before opting in; do not invert a stale default-on assumption.
+  ok(await pg.evaluate(() => LGUI.prog().autoWave === false), 'waves wait for explicit opt-in by default');
+  ok(await pg.$eval('#waveAuto', b => b.getAttribute('aria-checked') === 'false' && b.getBoundingClientRect().height >= 44), 'the visible auto switch truthfully starts off');
+  await pg.click('#waveAuto');
+  await pg.waitForFunction(() => LGUI.prog().autoWave === true && document.getElementById('waveAuto').getAttribute('aria-checked') === 'true');
+  ok(await pg.evaluate(() => LGUI.G.st.wave > 0 && LGUI.G.st.towers.length > 0 && LGUI.prog().autoWave === true), 'visible opt-in enables subsequent waves on a prepared board');
   ok(await pg.$eval('#callBtn', b => b.classList.contains('autoglow') && getComputedStyle(b, '::before').content !== 'none'), 'auto on: a light runs around the wave button');
   await pg.evaluate(() => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; st.gold += 500; LGUI.G.autoAt = null; });
   await wait(150);
@@ -194,8 +199,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const h0 = await pg.evaluate(() => LGUI.G.st.hand.length + LGUI.G.st.towers.length);
   await click(pg, '#bSummon'); await wait(80);
   ok(await pg.evaluate(() => LGUI.G.st.hand.length + LGUI.G.st.towers.length) === h0 + 1, 'summoning works during the countdown');
-  await wait(2200);
-  ok(await pg.evaluate(() => LGUI.G.st.wave) === w0 + 1, 'the next wave comes by itself once the board is clear');
+  await pg.waitForFunction(w => LGUI.G.st.wave === w + 1, {timeout:6000}, w0);
+  ok(await pg.evaluate(() => LGUI.G.st.wave) === w0 + 1, 'the opted-in next wave comes after its clear-board countdown');
   await click(pg, '#bPause'); await wait(50); await click(pg, '#pAuto'); await click(pg, '#pResume');
   ok(await pg.evaluate(() => LGUI.prog().autoWave === false), 'auto start can be turned off from pause');
   await pg.waitForFunction(() => !document.getElementById('callBtn').classList.contains('autoglow'), {timeout:5000});
@@ -257,11 +262,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click(pg, '#pSound');
   await click(pg, '#pResume');
 
-  // save and continue after reload
+  // Check exact save/continue state with automatic advancement intentionally off.
+  // The preceding opted-in flow is already tested; an automatic wave can otherwise
+  // legitimately advance before pagehide or between Continue and this assertion.
+  await pg.click('#waveAuto');
+  await pg.waitForFunction(() => LGUI.prog().autoWave === false && LGUI.G.autoAt == null);
   await pg.evaluate(() => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; });
   await wait(200);
-  const before = await pg.evaluate(() => ({ w: LGUI.G.st.wave, n: LGUI.G.st.towers.length, k: JSON.stringify(LGUI.G.st.kup) }));
-  await pg.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  const before = await pg.evaluate(() => {
+    const snapshot = { w: LGUI.G.st.wave, n: LGUI.G.st.towers.length, k: JSON.stringify(LGUI.G.st.kup) };
+    window.dispatchEvent(new Event('pagehide'));
+    return snapshot;
+  });
   await pg.reload(); await wait(400);
   ok((await text(pg, '#playLabel')) === '이어서 모험', 'the big button says continue after a reload');
   await click(pg, '#btnPlay'); await wait(200);
@@ -510,6 +522,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     });
     ok(r.ok && r.T >= 18, `layout ${vp.width}x${vp.height}: tile ${r.T}px without panel overlap`);
     ok(r.taps, `layout ${vp.width}x${vp.height}: all seven actions fit 44px touch targets`);
+    if (await p2.$eval('#waveNotes', e => getComputedStyle(e).display !== 'none')) {
+      await p2.click('#waveNotes summary');
+      const notes = await p2.evaluate(() => { const ids = [['nextGoal','waveGoalCopy'],['seasonResource','waveSeasonCopy'],['terrainNote','waveTerrainCopy']]; return document.getElementById('waveNotes').open && ids.every(([a,b]) => { const source=document.getElementById(a), copy=document.getElementById(b); return source.textContent===copy.textContent && copy.hidden===(source.hidden || !source.textContent); }); });
+      ok(notes, `layout ${vp.width}x${vp.height}: actual goal, season and terrain notes remain accessible`);
+      await p2.click('#waveNotes summary');
+    }
     const tl = await p2.evaluate(() => { LGUI.G.st.lives = 0; return true; });
     await wait(1200);
     await p2.$eval('#eMaps', b => b.click()); await wait(150);

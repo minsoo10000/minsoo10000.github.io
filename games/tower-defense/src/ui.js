@@ -93,7 +93,7 @@
   });
   function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
   function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); }
-  function toggleAuto() { prog.autoWave = !autoOn(); saveProg(); setSoundIcons(); G.autoAt = null; G.dirty = true; }
+  function toggleAuto() { prog.autoWave = !autoOn(); saveProg(); setSoundIcons(); G.autoAt = null; G.dirty = true; if (G.st) syncWaveFlow(G.st); }
   function toggleDmg() { prog.dmg = !prog.dmg; saveProg(); setSoundIcons(); if (G.r) G.r.showDamage = prog.dmg; }
   function el(tag, cls, html) { var e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function icon(kind, type, size, lvl, g) {
@@ -634,6 +634,7 @@
     $('game').removeAttribute('inert');
     ['pauseOv', 'endOv', 'pickOv'].forEach(function (o) { $(o).classList.remove('on'); });
     setMode('main');
+    syncWaveFlow(st); // Saved preference must be truthful before the first animation frame.
     show('game');
     resize();
     var first = st.adv && LG.stageIndex(st.map) === 0 && !st.chain && st.wave === 0 && st.towers.length === 0 && !prog.tutorial;
@@ -669,14 +670,31 @@
     placeTip();
   }
 
-  // Waves start by themselves (unless turned off in settings): a short countdown once the last wave has fully
-  // come out, cut short when the board is clear. Calling early still pays the early bonus while foes remain.
-  // The first wave waits longer so there is time to summon and place, and the first lessons wait for a tap.
+  // Automatic waves are an explicit preference. Adventure starts/retries always give preparation
+  // back to the player; the first wave is manual. Dated/share challenges keep their existing timing.
+  // An empty Adventure garden never silently calls more enemies. Turning auto off cancels its countdown.
   var AUTO = { first: 10, gap: 12, clear: 4 };
-  function autoOn() { return prog.autoWave !== false; }
+  function autoOn() { return prog.autoWave === true; }
+  function preparingAdventure(st) { return st.adv && (st.wave === 0 || !st.towers.length); }
+  function syncWaveFlow(st) {
+    var b = $('waveAuto'), on = autoOn(), left = autoLeft(st);
+    var label = t(on ? 'flow.on' : 'flow.off');
+    if (b.textContent !== label) b.textContent = label;
+    b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on);
+    b.disabled = !!st.result;
+    var note = !st.endless && st.wave >= LG.totalWaves(st) ? t('game.lastWave') : st.adv && st.wave === 0 ? t('flow.ready') : st.adv && !st.towers.length && on ? t('flow.empty') : !on ? t('flow.manual') : left >= 0 ? t('flow.count', { n: Math.ceil(left) }) : t('flow.wait');
+    if ($('waveFlowNote').textContent !== note) { $('waveFlowNote').textContent = note; G.dirty = true; }
+  }
+  function syncWaveNotes() {
+    [['nextGoal','waveGoalCopy'],['seasonResource','waveSeasonCopy'],['terrainNote','waveTerrainCopy']].forEach(function(ids){
+      var source=$(ids[0]), target=$(ids[1]), text=source.textContent;
+      if(target.textContent!==text)target.textContent=text;
+      target.hidden=source.hidden||!text;
+    });
+  }
   function autoLeft(st) { return G.autoAt == null ? -1 : Math.max(0, G.autoAt - st.time); }
   function autoTick(st) {
-    if (!autoOn() || (G.tut >= 0 && G.tut < 3) || st.result || !LG.canCallWave(st)) { G.autoAt = null; return; }
+    if (!autoOn() || preparingAdventure(st) || (G.tut >= 0 && G.tut < 3) || st.result || !LG.canCallWave(st)) { G.autoAt = null; return; }
     if (G.autoAt == null) { G.autoLen = st.wave === 0 ? AUTO.first : st.enemies.length ? AUTO.gap : AUTO.clear; G.autoAt = st.time + G.autoLen; }
     else if (st.wave > 0 && !st.enemies.length && G.autoAt - st.time > AUTO.clear) { G.autoLen = AUTO.clear; G.autoAt = st.time + AUTO.clear; }
     if (st.time >= G.autoAt) {
@@ -869,6 +887,7 @@
   var lastGoalKey = '';
   function hud() {
     var st = G.st;
+    syncWaveFlow(st);
     var fighting = !!(st.enemies.length || st.queue.length);
     $('game').classList.toggle('fighting', fighting);
     $('game').classList.toggle('placement-study',!!(G.drag || G.hand >= 0));
@@ -890,6 +909,7 @@
     var goalText = t(goalKey, { n: N(st.wave) }) + (preview && preview.length ? ' · ' + t('goal.next', { enemy: I.enemy(preview[0].type).name }) : '');
     if ($('nextGoal').textContent !== goalText) { $('nextGoal').textContent = goalText; resize(); }
     }
+    syncWaveNotes();
     if (st.gold !== G.lastGold) {
       if (G.lastGold >= 0 && st.gold > G.lastGold) bump($('hGold'), 'bump');
       G.lastGold = st.gold; $('hGold').lastChild.textContent = N(st.gold); G.dirty = true;
@@ -1752,9 +1772,10 @@
     $('eMaps').onclick = function () { afterEnd('title'); };
     $('chapPrev').onclick = function () { if (MV.chap > 1) { sfx('tap'); renderMaps(MV.chap - 1); } };
     $('chapNext').onclick = function () { if (MV.chap < maxChap()) { sfx('tap'); renderMaps(MV.chap + 1); } };
+    $('waveAuto').onclick = toggleAuto;
     $('callBtn').onclick = function () {
       var r = LG.callWave(G.st);
-      if (r.ok) { G.dirty = true; if (G.tut === 2) { G.tut = 3; showTip(); } saveRun(); }
+      if (r.ok) { G.autoAt = null; G.dirty = true; if (G.tut === 2) { G.tut = 3; showTip(); } saveRun(); }
     };
     $('bSummon').onclick = doSummon;
     $('bSummon10').onclick = doSummon10;

@@ -122,8 +122,8 @@
       cat: '캐주얼', tag: '요리하고 손님을 맞으며 야시장 여섯 곳을 돌아요', tagEn: 'Cook, serve guests, and tour six night markets',
       color: '#ffb347', isNew: true, keys: [],
       icon: '<rect width="64" height="64" rx="14" fill="#252343"/><circle cx="46" cy="15" r="6" fill="#ffdc9d"/><path d="M10 28l7-11h30l7 11z" fill="#e86b4c"/><path d="M15 29h34v22H15z" fill="#b46d41"/><path d="M18 39h28v5H18z" fill="#ffdc9d"/>',
-      best: function (read) { var p=read('nst.save'),n=p&&p.v===1&&p.stats&&p.stats.maxReached;return Number.isSafeInteger(n)&&n>0?'가장 멀리 '+n+'밤':''; },
-      bestEn: function (read) { var p=read('nst.save'),n=p&&p.v===1&&p.stats&&p.stats.maxReached;return Number.isSafeInteger(n)&&n>0?'Farthest night: '+n:''; }
+      best: function (read) { var n=root.NightStatus?root.NightStatus.best(function(k){return root.localStorage.getItem(k);}):0;return Number.isSafeInteger(n)&&n>0?'가장 멀리 '+n+'밤':''; },
+      bestEn: function (read) { var n=root.NightStatus?root.NightStatus.best(function(k){return root.localStorage.getItem(k);}):0;return Number.isSafeInteger(n)&&n>0?'Farthest night: '+n:''; }
     },
     { id: 'soon1', name: '다음 게임', en: 'Next game', cat: '', tag: '새 게임을 만들고 있어요', tagEn: 'A new game is on the way', soon: true }
   ];

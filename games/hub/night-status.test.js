@@ -1,0 +1,22 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const status=require('./night-status'),E=require('../night-stall/src/engine');
+const base={v:1,lang:'en',stats:{best:0,nights:0},settings:{sound:false}};
+const tour=E.boundary(E.create(12,2,{}, {quality:3}));
+function check(data,want){const before=JSON.stringify(data),reads=[];A.equal(status.inspect(k=>{reads.push(k);return data[k]??null}),want);A.equal(JSON.stringify(data),before);return reads;}
+check({},'localNone');check({'nst.director.save':JSON.stringify(base)},'localNone');
+for(const key of ['nst.director.save','nst.management.save','nst.save'])check({[key]:JSON.stringify({...base,tour})},'localFound');
+const pending={tour,revenue:90,served:30,lost:0,stars:3,rumorChoice:null};
+check({'nst.director.save':JSON.stringify({...base,pending})},'localFound');
+check({'nst.director.save':JSON.stringify({...base,dailyPending:pending})},'localFound');
+check({'nst.director.save':JSON.stringify({...base,stats:{best:30,nights:1}})},'localFound');
+check({'nst.director.save':JSON.stringify(base),'nst.save':JSON.stringify({...base,tour})},'localNone');
+for(const raw of ['','{bad','{}','null',JSON.stringify({...base,v:99}),JSON.stringify({...base,tour:{...tour,night:-1}})])check({'nst.director.save':raw,'nst.save':JSON.stringify({...base,tour})},'localUnavailable');
+check({'nst.director.save':'broken','nst.director.save.bak':JSON.stringify({...base,tour})},'localUnavailable');
+A.equal(status.inspect(()=>{throw Error('denied')}),'localUnavailable');
+const sandbox={};vm.runInNewContext(fs.readFileSync(require.resolve('./night-status'),'utf8'),sandbox);A.equal(sandbox.NSTEngine,undefined);A.equal(sandbox.NSTSave,undefined);A.ok(sandbox.NightStatus);
+const registry={};vm.runInNewContext(fs.readFileSync(require.resolve('../games.js'),'utf8'),registry);A.deepEqual(Array.from(registry.GAMES.find(x=>x.id==='nightstall').keys),[]);
+A.equal(fs.readFileSync(require.resolve('./night-status'),'utf8'),require('../night-stall/tools/build').status());
+A.equal(status.best(k=>({'nst.director.save':JSON.stringify({...base,stats:{best:10,nights:1,maxReached:2}})})[k]??null),2);
+A.equal(status.best(k=>({'nst.director.save':'broken','nst.save':JSON.stringify({...base,stats:{best:10,nights:1,maxReached:7}})})[k]??null),0);
+console.log('PASS read-only current/legacy Night status, precedence, settings, pending, malformed/future/backup guards and isolated validator build');

@@ -885,6 +885,53 @@ a.gamebox-back[hidden] { display:none!important; }
 #towerPanel .act { flex:none; }
 #towerPanel .act button { min-height:44px; height:auto; overflow-wrap:anywhere; }
 #towerPanel .ph .close { flex:0 0 44px; width:44px; height:44px; }
+
+/* The live auto control stays above the garden, including while upgrading or inspecting a lantern. */
+.wave-flow { flex:none; min-height:48px; display:flex; align-items:center; gap:9px; padding:2px 9px; min-width:0; }
+.wave-flow button { flex:none; min-height:44px; padding:7px 11px; border-radius:9px; border:1px solid #809d8c; background:#223b3c; color:#e6e6cc; font-size:13px; font-weight:800; }
+.wave-flow button.on { background:#d4c28e; color:#202f2d; border-color:#f2e2b7; }
+.wave-flow button:focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
+.wave-flow span { min-width:0; font-size:12px; line-height:1.25; color:#d2ded3; }
+@media(min-width:840px), (min-width:535px) and (max-height:500px) {
+  #game { grid-template-rows:auto auto auto minmax(0,1fr); grid-template-areas:'hud hud' 'flow flow' 'board goal' 'board controls'; }
+  #waveFlow { grid-area:flow; }
+}
+/* Short landscape keeps the actual actions visible, not the optional keyboard/study copy. */
+@media(min-width:535px) and (max-width:839px) and (max-height:500px) {
+  #inputHelp, #game #terrainNote { display:none; }
+  .wave-flow { min-height:44px; padding-block:0; }
+  .wave-flow span { font-size:11px; }
+  #game .nextGoal { margin-top:0; padding:4px 7px; font-size:12px; line-height:1.2; }
+  #bottom #mainPanel { min-height:0; gap:4px; padding:4px 6px; }
+  #bottom #mainPanel { overflow-y:auto; scrollbar-width:thin; }
+  #mainPanel .act3 { order:-3; }
+  #mainPanel .ph { order:-2; }
+  #mainPanel .lanternRail { order:-1; }
+  #mainPanel .formationPanel, #mainPanel .combat-intel { flex:none; }
+  #bottom #mainPanel .ph { min-height:22px; }
+  #mainPanel .lanternRail { min-height:30px; }
+  #mainPanel .lanternRail .hand:not(:has(.hcard)) { min-height:30px; padding-block:0; }
+  #mainPanel .act3 { margin-top:2px; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+  #mainPanel .act3 button { min-width:44px; }
+  #mainPanel .act3 b, #mainPanel .act3 #callBtn { font-size:11px; }
+  #mainPanel .summon i { display:none; }
+  #mainPanel .act3 button, #mainPanel .act3 #callBtn { height:44px; }
+}
+
+/* Compact screens keep the battlefield legible. Actual run guidance remains in a native disclosure. */
+.wave-notes { display:none; position:relative; flex:none; }
+.wave-notes summary { display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; border:1px solid #809d8c; border-radius:9px; background:#223b3c; color:#e6e6cc; font-size:12px; font-weight:800; cursor:pointer; list-style:none; }
+.wave-notes summary::-webkit-details-marker { display:none; }
+.wave-notes summary:focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
+.wave-notes[open] summary { background:#d4c28e; color:#202f2d; }
+.wave-notes>div { position:absolute; z-index:8; right:0; top:calc(100% + 5px); width:min(290px,calc(100vw - 24px)); max-height:calc(100dvh - 150px); overflow:auto; padding:10px; border:1px solid #a6b89c; border-radius:9px; background:#142e32; color:#e6e6cc; box-shadow:0 7px 24px #0008; }
+.wave-notes p { margin:0 0 8px; font-size:12px; line-height:1.45; }
+.wave-notes p:last-child { margin-bottom:0; }
+@media(max-width:739px) and (max-height:675px), (min-width:535px) and (max-width:839px) and (max-height:500px) {
+  #waveNotes { display:block; }
+  #game #nextGoal, #game #seasonResource, #game #terrainNote { display:none; }
+  .wave-flow>span { flex:1; }
+}
 </style>
 </head>
 <body>
@@ -978,6 +1025,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <p id="inputHelp" class="input-help" data-i18n="input.help"></p>
     <p id="boardCursor" class="input-help" role="status" aria-live="polite" hidden></p>
     <p id="terrainNote" class="terrain-note" hidden></p>
+    <div id="waveFlow" class="wave-flow"><button id="waveAuto" type="button" role="switch" aria-checked="false" aria-describedby="waveFlowNote"></button><span id="waveFlowNote"></span><details id="waveNotes" class="wave-notes"><summary data-i18n="flow.details"></summary><div><p id="waveGoalCopy"></p><p id="waveSeasonCopy" hidden></p><p id="waveTerrainCopy" hidden></p></div></details></div>
     <div id="boardWrap">
       <canvas id="board" data-i18n-aria="board.label" aria-describedby="boardHelp"></canvas>
       <p class="visuallyHidden" id="boardHelp" data-i18n="game.moveHint"></p>
@@ -3597,6 +3645,7 @@ a.gamebox-back[hidden] { display:none!important; }
       'meta.now': '지금 {a} → 다음 {b}',
       'hud.wave': '웨이브', 'hud.speed': '속도', 'hud.sound': '소리', 'hud.pause': '일시정지',
       'game.summon': '소환', 'game.summonCost': '소환 {n}', 'game.pity': '{n}번 뒤 ★2 보장', 'game.pityNow': '이번엔 ★2 보장!',
+      'flow.details': '안내', 'flow.on': '자동 진행 끄기', 'flow.off': '자동 진행 켜기', 'flow.ready': '소환·배치 후 첫 웨이브는 직접 시작해요', 'flow.empty': '등불이 없어서 자동 시작을 기다려요', 'flow.manual': '준비되면 웨이브 시작을 눌러요', 'flow.wait': '다음 웨이브 자동 · 끄면 기다려요', 'flow.count': '{n}초 뒤 자동 · 끄면 기다려요',
       'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.auto': '{n}초 뒤 자동', 'game.coming': '그림자가 오는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
       'game.handEmpty': '소환을 눌러 등불을 뽑아요', 'game.handHint': '등불을 고르고 빈 칸이나 같은 등불을 눌러요',
       'game.placeHere': '여기에 놓기', 'game.sellHand': '판매 +{n}', 'game.sold': '+{n} 골드',
@@ -3754,6 +3803,7 @@ a.gamebox-back[hidden] { display:none!important; }
       'meta.now': 'Now {a} → next {b}',
       'hud.wave': 'Wave', 'hud.speed': 'Speed', 'hud.sound': 'Sound', 'hud.pause': 'Pause',
       'game.summon': 'Summon', 'game.summonCost': 'Summon {n}', 'game.pity': '★2 guaranteed in {n}', 'game.pityNow': 'This one is ★2 for sure!',
+      'flow.details': 'Info', 'flow.on': 'Turn auto off', 'flow.off': 'Turn auto on', 'flow.ready': 'Summon and place, then start the first wave yourself', 'flow.empty': 'Auto-start waits until a lantern is placed', 'flow.manual': 'Start the wave when you are ready', 'flow.wait': 'Next wave is automatic · turn off to wait', 'flow.count': 'Auto in {n}s · turn off to wait',
       'game.upgrade': 'Upgrade', 'game.call': 'Start Wave', 'game.next': 'Next Wave', 'game.early': 'Call early +{n}', 'game.auto': 'auto in {n}s', 'game.coming': 'Shadows incoming…', 'game.lastWave': 'Final wave underway',
       'game.handEmpty': 'Tap Summon to get a lantern', 'game.handHint': 'Pick a lantern, then tap an empty tile or a matching lantern',
       'game.placeHere': 'Place here', 'game.sellHand': 'Sell +{n}', 'game.sold': '+{n} gold',
@@ -4030,7 +4080,7 @@ a.gamebox-back[hidden] { display:none!important; }
   var BACKUP_FORMAT = 1;
 
   function defaults() {
-    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: true, foes: {}, legends: {}, sea: {}, shiny: {} };
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: false, foes: {}, legends: {}, sea: {}, shiny: {} };
   }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
@@ -4046,7 +4096,7 @@ a.gamebox-back[hidden] { display:none!important; }
     },
     // v4 (random lanterns): light shards and permanent upgrades meta[key] = level (no cap), the adventure in progress
     // run = { at: stage id, chain }, the furthest stage index reached, and the recipe book recipes[id] = YYYYMMDD first found.
-    // (waves start by themselves by default: autoWave is filled in as true for every older save by defaults() below)
+    // Missing preferences do not imply consent to automatic starts; explicit saved true/false values remain intact.
     3: function (d) {
       if (typeof d.shards !== 'number' || !(d.shards >= 0)) d.shards = 0;
       if (!isObj(d.meta)) d.meta = {};
@@ -5996,7 +6046,7 @@ a.gamebox-back[hidden] { display:none!important; }
   });
   function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
   function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); }
-  function toggleAuto() { prog.autoWave = !autoOn(); saveProg(); setSoundIcons(); G.autoAt = null; G.dirty = true; }
+  function toggleAuto() { prog.autoWave = !autoOn(); saveProg(); setSoundIcons(); G.autoAt = null; G.dirty = true; if (G.st) syncWaveFlow(G.st); }
   function toggleDmg() { prog.dmg = !prog.dmg; saveProg(); setSoundIcons(); if (G.r) G.r.showDamage = prog.dmg; }
   function el(tag, cls, html) { var e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function icon(kind, type, size, lvl, g) {
@@ -6537,6 +6587,7 @@ a.gamebox-back[hidden] { display:none!important; }
     $('game').removeAttribute('inert');
     ['pauseOv', 'endOv', 'pickOv'].forEach(function (o) { $(o).classList.remove('on'); });
     setMode('main');
+    syncWaveFlow(st); // Saved preference must be truthful before the first animation frame.
     show('game');
     resize();
     var first = st.adv && LG.stageIndex(st.map) === 0 && !st.chain && st.wave === 0 && st.towers.length === 0 && !prog.tutorial;
@@ -6572,14 +6623,31 @@ a.gamebox-back[hidden] { display:none!important; }
     placeTip();
   }
 
-  // Waves start by themselves (unless turned off in settings): a short countdown once the last wave has fully
-  // come out, cut short when the board is clear. Calling early still pays the early bonus while foes remain.
-  // The first wave waits longer so there is time to summon and place, and the first lessons wait for a tap.
+  // Automatic waves are an explicit preference. Adventure starts/retries always give preparation
+  // back to the player; the first wave is manual. Dated/share challenges keep their existing timing.
+  // An empty Adventure garden never silently calls more enemies. Turning auto off cancels its countdown.
   var AUTO = { first: 10, gap: 12, clear: 4 };
-  function autoOn() { return prog.autoWave !== false; }
+  function autoOn() { return prog.autoWave === true; }
+  function preparingAdventure(st) { return st.adv && (st.wave === 0 || !st.towers.length); }
+  function syncWaveFlow(st) {
+    var b = $('waveAuto'), on = autoOn(), left = autoLeft(st);
+    var label = t(on ? 'flow.on' : 'flow.off');
+    if (b.textContent !== label) b.textContent = label;
+    b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on);
+    b.disabled = !!st.result;
+    var note = !st.endless && st.wave >= LG.totalWaves(st) ? t('game.lastWave') : st.adv && st.wave === 0 ? t('flow.ready') : st.adv && !st.towers.length && on ? t('flow.empty') : !on ? t('flow.manual') : left >= 0 ? t('flow.count', { n: Math.ceil(left) }) : t('flow.wait');
+    if ($('waveFlowNote').textContent !== note) { $('waveFlowNote').textContent = note; G.dirty = true; }
+  }
+  function syncWaveNotes() {
+    [['nextGoal','waveGoalCopy'],['seasonResource','waveSeasonCopy'],['terrainNote','waveTerrainCopy']].forEach(function(ids){
+      var source=$(ids[0]), target=$(ids[1]), text=source.textContent;
+      if(target.textContent!==text)target.textContent=text;
+      target.hidden=source.hidden||!text;
+    });
+  }
   function autoLeft(st) { return G.autoAt == null ? -1 : Math.max(0, G.autoAt - st.time); }
   function autoTick(st) {
-    if (!autoOn() || (G.tut >= 0 && G.tut < 3) || st.result || !LG.canCallWave(st)) { G.autoAt = null; return; }
+    if (!autoOn() || preparingAdventure(st) || (G.tut >= 0 && G.tut < 3) || st.result || !LG.canCallWave(st)) { G.autoAt = null; return; }
     if (G.autoAt == null) { G.autoLen = st.wave === 0 ? AUTO.first : st.enemies.length ? AUTO.gap : AUTO.clear; G.autoAt = st.time + G.autoLen; }
     else if (st.wave > 0 && !st.enemies.length && G.autoAt - st.time > AUTO.clear) { G.autoLen = AUTO.clear; G.autoAt = st.time + AUTO.clear; }
     if (st.time >= G.autoAt) {
@@ -6772,6 +6840,7 @@ a.gamebox-back[hidden] { display:none!important; }
   var lastGoalKey = '';
   function hud() {
     var st = G.st;
+    syncWaveFlow(st);
     var fighting = !!(st.enemies.length || st.queue.length);
     $('game').classList.toggle('fighting', fighting);
     $('game').classList.toggle('placement-study',!!(G.drag || G.hand >= 0));
@@ -6793,6 +6862,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var goalText = t(goalKey, { n: N(st.wave) }) + (preview && preview.length ? ' · ' + t('goal.next', { enemy: I.enemy(preview[0].type).name }) : '');
     if ($('nextGoal').textContent !== goalText) { $('nextGoal').textContent = goalText; resize(); }
     }
+    syncWaveNotes();
     if (st.gold !== G.lastGold) {
       if (G.lastGold >= 0 && st.gold > G.lastGold) bump($('hGold'), 'bump');
       G.lastGold = st.gold; $('hGold').lastChild.textContent = N(st.gold); G.dirty = true;
@@ -7655,9 +7725,10 @@ a.gamebox-back[hidden] { display:none!important; }
     $('eMaps').onclick = function () { afterEnd('title'); };
     $('chapPrev').onclick = function () { if (MV.chap > 1) { sfx('tap'); renderMaps(MV.chap - 1); } };
     $('chapNext').onclick = function () { if (MV.chap < maxChap()) { sfx('tap'); renderMaps(MV.chap + 1); } };
+    $('waveAuto').onclick = toggleAuto;
     $('callBtn').onclick = function () {
       var r = LG.callWave(G.st);
-      if (r.ok) { G.dirty = true; if (G.tut === 2) { G.tut = 3; showTip(); } saveRun(); }
+      if (r.ok) { G.autoAt = null; G.dirty = true; if (G.tut === 2) { G.tut = 3; showTip(); } saveRun(); }
     };
     $('bSummon').onclick = doSummon;
     $('bSummon10').onclick = doSummon10;

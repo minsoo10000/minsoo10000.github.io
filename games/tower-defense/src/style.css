@@ -874,3 +874,50 @@ a.gamebox-back[hidden] { display:none!important; }
 #towerPanel .act { flex:none; }
 #towerPanel .act button { min-height:44px; height:auto; overflow-wrap:anywhere; }
 #towerPanel .ph .close { flex:0 0 44px; width:44px; height:44px; }
+
+/* The live auto control stays above the garden, including while upgrading or inspecting a lantern. */
+.wave-flow { flex:none; min-height:48px; display:flex; align-items:center; gap:9px; padding:2px 9px; min-width:0; }
+.wave-flow button { flex:none; min-height:44px; padding:7px 11px; border-radius:9px; border:1px solid #809d8c; background:#223b3c; color:#e6e6cc; font-size:13px; font-weight:800; }
+.wave-flow button.on { background:#d4c28e; color:#202f2d; border-color:#f2e2b7; }
+.wave-flow button:focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
+.wave-flow span { min-width:0; font-size:12px; line-height:1.25; color:#d2ded3; }
+@media(min-width:840px), (min-width:535px) and (max-height:500px) {
+  #game { grid-template-rows:auto auto auto minmax(0,1fr); grid-template-areas:'hud hud' 'flow flow' 'board goal' 'board controls'; }
+  #waveFlow { grid-area:flow; }
+}
+/* Short landscape keeps the actual actions visible, not the optional keyboard/study copy. */
+@media(min-width:535px) and (max-width:839px) and (max-height:500px) {
+  #inputHelp, #game #terrainNote { display:none; }
+  .wave-flow { min-height:44px; padding-block:0; }
+  .wave-flow span { font-size:11px; }
+  #game .nextGoal { margin-top:0; padding:4px 7px; font-size:12px; line-height:1.2; }
+  #bottom #mainPanel { min-height:0; gap:4px; padding:4px 6px; }
+  #bottom #mainPanel { overflow-y:auto; scrollbar-width:thin; }
+  #mainPanel .act3 { order:-3; }
+  #mainPanel .ph { order:-2; }
+  #mainPanel .lanternRail { order:-1; }
+  #mainPanel .formationPanel, #mainPanel .combat-intel { flex:none; }
+  #bottom #mainPanel .ph { min-height:22px; }
+  #mainPanel .lanternRail { min-height:30px; }
+  #mainPanel .lanternRail .hand:not(:has(.hcard)) { min-height:30px; padding-block:0; }
+  #mainPanel .act3 { margin-top:2px; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+  #mainPanel .act3 button { min-width:44px; }
+  #mainPanel .act3 b, #mainPanel .act3 #callBtn { font-size:11px; }
+  #mainPanel .summon i { display:none; }
+  #mainPanel .act3 button, #mainPanel .act3 #callBtn { height:44px; }
+}
+
+/* Compact screens keep the battlefield legible. Actual run guidance remains in a native disclosure. */
+.wave-notes { display:none; position:relative; flex:none; }
+.wave-notes summary { display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; border:1px solid #809d8c; border-radius:9px; background:#223b3c; color:#e6e6cc; font-size:12px; font-weight:800; cursor:pointer; list-style:none; }
+.wave-notes summary::-webkit-details-marker { display:none; }
+.wave-notes summary:focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
+.wave-notes[open] summary { background:#d4c28e; color:#202f2d; }
+.wave-notes>div { position:absolute; z-index:8; right:0; top:calc(100% + 5px); width:min(290px,calc(100vw - 24px)); max-height:calc(100dvh - 150px); overflow:auto; padding:10px; border:1px solid #a6b89c; border-radius:9px; background:#142e32; color:#e6e6cc; box-shadow:0 7px 24px #0008; }
+.wave-notes p { margin:0 0 8px; font-size:12px; line-height:1.45; }
+.wave-notes p:last-child { margin-bottom:0; }
+@media(max-width:739px) and (max-height:675px), (min-width:535px) and (max-width:839px) and (max-height:500px) {
+  #waveNotes { display:block; }
+  #game #nextGoal, #game #seasonResource, #game #terrainNote { display:none; }
+  .wave-flow>span { flex:1; }
+}

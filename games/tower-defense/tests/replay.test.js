@@ -44,11 +44,12 @@ test('the launch v1 save reaches the current schema in one go', () => {
   assert.deepStrictEqual(d.codex, {});
   assert.strictEqual(d.futureField, 'keep me');
 });
-test('every older save gets waves that start by themselves, and an off choice is kept', () => {
-  assert.strictEqual(LGS.migrate({ schema: 3, sound: true }).autoWave, true);
-  assert.strictEqual(LGS.migrate(fx('save-v1.json')).autoWave, true);
+test('missing auto preference waits for opt-in, and explicit on/off choices are kept', () => {
+  assert.strictEqual(LGS.migrate({ schema: 3, sound: true }).autoWave, false);
+  assert.strictEqual(LGS.migrate(fx('save-v1.json')).autoWave, false);
   assert.strictEqual(LGS.migrate({ schema: 4, autoWave: false }).autoWave, false);
-  assert.strictEqual(LGS.defaults().autoWave, true);
+  assert.strictEqual(LGS.migrate({ schema: 4, autoWave: true }).autoWave, true);
+  assert.strictEqual(LGS.defaults().autoWave, false);
 });
 test('old weekly records are trimmed to two years', () => {
   const d = LGS.defaults(); for (let i = 0; i < 150; i++) d.weekly[200001 + i] = { best: i };

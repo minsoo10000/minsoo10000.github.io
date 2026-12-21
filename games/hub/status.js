@@ -5,6 +5,7 @@
     let dest, origin;
     try { origin = new URL(page); dest = new URL(game.href, origin); } catch (_) { return 'localElsewhere'; }
     if (dest.origin !== origin.origin) return 'localElsewhere';
+    if (game.id === 'nightstall') return root.NightStatus ? root.NightStatus.inspect(get) : 'localUnavailable';
     let unreadable = false;
     for (const key of game.keys || []) {
       try {
