@@ -90,11 +90,13 @@
       if (!sfx || !audible() || !ctx) return;
       const p = opts && Number.isFinite(opts.pitch) ? Math.max(0, Math.min(7, Math.floor(opts.pitch))) : null;
       switch (kind) {
-        case 'pickup': pluck(440, .07, .025); break;
+        case 'step': pluck(110, .055, .006, 'triangle'); break;
         case 'sale': {
           const semitone = p === null ? salePitch++ % 8 : p;
           pluck(659.25 * Math.pow(2, semitone / 12), .14, .03); break;
         }
+        case 'pickup': pluck(440, .09, .018); pluck(554.37, .12, .012); break;
+        case 'serve': pluck(880, .08, .014); break;
         case 'upgrade': pluck(523.25, .20, .025); pluck(783.99, .24, .018); break;
         case 'star': pluck(659.25, .28, .025); pluck(987.77, .34, .018); break;
         case 'lost': pluck(196, .15, .012); break;

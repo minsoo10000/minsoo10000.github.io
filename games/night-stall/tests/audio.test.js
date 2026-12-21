@@ -45,7 +45,7 @@ test('music and effects settings independent, pitch limited and voices bounded',
   for (let i = 0; i < 100; i++) x.api.event('chapter'); assert.equal(a.oscs.length, 16);
   for (const o of a.oscs) if (o.onended) o.onended();
   x.api.settings({ sfx: false, music: true }); await x.settle(); const n = a.oscs.length;
-  for (const kind of ['pickup', 'sale', 'upgrade', 'star', 'lost', 'chapter']) x.api.event(kind);
+  for (const kind of ['step','pickup', 'sale','serve', 'upgrade', 'star', 'lost', 'chapter']) x.api.event(kind);
   assert.equal(a.oscs.length, n); assert.equal(x.timers.size, 1);
 });
 test('SDK mute outranks enable and settings without creating extra context', async () => {
@@ -63,7 +63,9 @@ test('hidden, blur and pagehide stop promptly, no visible auto resume', async ()
 });
 test('each synth event is finite and short; unknown events are no-ops', async () => {
   const x = setup(); x.api.settings({ music: false }); x.api.enable(true); await x.settle();
-  const a = x.contexts[0]; for (const k of ['pickup', 'sale', 'upgrade', 'star', 'lost', 'chapter']) x.api.event(k);
-  assert.equal(a.oscs.length, 10); assert.ok(a.oscs.every(o => Number.isFinite(o.frequency.value) && o.frequency.value > 0));
-  x.api.event('unrecognized'); assert.equal(a.oscs.length, 10);
+  const a = x.contexts[0]; for (const k of ['step','pickup', 'sale','serve', 'upgrade', 'star', 'lost', 'chapter']) x.api.event(k);
+  assert.equal(a.oscs.length, 13); assert.ok(a.oscs.every(o => Number.isFinite(o.frequency.value) && o.frequency.value > 0));
+  x.api.event('unrecognized'); assert.equal(a.oscs.length, 13);
 });
+
+test('step, pickup and serve dispatch distinct reachable sounds; no duplicate cases', async()=>{const labels=[...source.matchAll(/case '([^']+)'/g)].map(x=>x[1]);assert.equal(new Set(labels).size,labels.length);const x=setup();x.api.settings({music:false});x.api.enable(true);await x.settle();const a=x.contexts[0],sounds=[];for(const name of ['step','pickup','serve']){const before=a.oscs.length;x.api.event(name);sounds.push(a.oscs.slice(before).map(o=>[o.frequency.value,o.type]));}assert.deepEqual(sounds.map(x=>x.length),[1,2,1]);assert.notDeepEqual(sounds[0],sounds[1]);assert.notDeepEqual(sounds[1],sounds[2]);x.api.settings({sfx:false});const before=a.oscs.length;for(const name of ['step','pickup','serve'])x.api.event(name);assert.equal(a.oscs.length,before);x.api.stop();assert.ok(a.oscs.every(o=>o.stopped));});
