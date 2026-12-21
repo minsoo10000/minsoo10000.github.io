@@ -20,3 +20,9 @@ header>div:first-child{min-width:0;flex:1}header h1{overflow:hidden;text-overflo
 #notice:not(:empty){position:fixed;left:8px;right:8px;bottom:8px;z-index:10;background:#302721f2;border:1px solid #cda76d;border-radius:10px;padding:8px;color:#ffe0b4;font-size:12px;line-height:1.4;max-height:15dvh;overflow:auto}#notice:empty{display:none}
 
 #notice{pointer-events:none}
+
+#app[data-quality="3"] #routes{display:block;min-height:38px;color:#211c2b;background:#ffe1a2;border-color:#f8ca78;font-weight:750}
+#app[data-quality="3"] #actions{display:none!important}
+#app[data-quality="3"] #coach{font-variant-numeric:tabular-nums}
+#panel [data-ops][aria-pressed="true"]{outline:2px solid #ffe1a2;outline-offset:-2px}
+@media(max-height:500px){#app[data-quality="3"] #routes{min-height:30px}}
