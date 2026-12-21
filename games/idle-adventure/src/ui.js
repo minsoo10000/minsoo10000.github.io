@@ -62,7 +62,7 @@
   var savedRaw = readRaw(), d = IAS.migrate(savedRaw === null ? readRaw(IAS.LEGACY_KEY) : savedRaw);
   var G = null, sheet = null, lastFrame = 0, saveAcc = 0, uiAcc = 0, dotAcc = 9, joinQ = [], starQ = [], sheetDirty = false, open = null, pickCb = null;
   var heroOpen = null, lastLv = {}, adPause = false, homeArm = false, clock = 0;
-  var gearOffer = null, gearReceipt = null;
+  var gearOffer = null, gearReceipt = null, autoMergePreview = null;
   var drillRun=null, drillPaused=false;
   var planPreview=null;
   var recentGrowth = null, lastChallengePower = null, joiningId = null;
@@ -151,6 +151,7 @@
     try{written=publish(JSON.stringify(working));}catch(e){}
     if(!written){toast(t('skill.failed'));return;}
     adoptSave(working,false);
+    return true;
   }
 
   // ---------------------------------------------------------------- helpers
@@ -508,6 +509,7 @@
         '<div class="small soft">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + ' · ' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</div><div class="gear">' + gearDots(id) + '</div></div>' + lvButton(id) + '</div>';
     });
     s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('party.trainAll')) + '</button>' + (d.tutor ? '<button class="ghost autoGlow' + (d.tutorOn ? ' on' : '') + '" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button>' : '') + '</div>';
+    s += '<button class="ghost wide" data-act="autoMergeOpen">' + (L.lang()==='en'?'Companion auto-merge · ':'동료 자동 합성 · ') + (root.IAAutoMerge.settings(d).enabled?(L.lang()==='en'?'ON':'켜짐'):(L.lang()==='en'?'OFF':'꺼짐')) + '</button>';
     s += growthChoices() + planHTML() + drillEntry();
     var bench = d.order.filter(function (id) { return d.heroes[id] && H(id) && ids.indexOf(id) < 0; });
     s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>' + collectHTML();
@@ -1194,6 +1196,7 @@
       '<div class="small soft">' + esc(t('skill.next', { n: fmt(nrs) })) + '</div></div>';
     s += '<p class="small"><b>' + esc(t('hero.gift')) + '</b> ' + esc(L.pd(h)) + (lv >= 50 ? ' ×' + (1 + 0.5 * Math.floor(lv / 50)) : '') +
       (du ? '<br><b>' + esc(t('hero.duo', { name: nm(H(mate)), syn: nm(du), d: L.synDesc(du, 0) })) + '</b> <span class="soft">(' + esc(t(inParty(id) && inParty(mate) ? 'hero.duoOn' : 'hero.duoOff')) + ')</span>' : '') + '</p>';
+    s += '<button class="ghost wide" data-act="autoMergeLock" data-id="'+id+'" aria-pressed="'+(!!root.IAAutoMerge.settings(d).protected[id])+'">'+(root.IAAutoMerge.settings(d).protected[id]?(L.lang()==='en'?'Protected from auto-merge · Unlock':'자동 합성 보호 중 · 해제'):(L.lang()==='en'?'Protect from auto-merge':'자동 합성에서 보호'))+'</button>';
     s += forgeCard(id) + bondHTML(id) + fitHTML(id);
     s += '<div class="stat"><div><span>' + esc(t('stat.hp')) + '</span> ' + fmt(st.hp) + '</div><div><span>' + esc(t('stat.atk')) + '</span> ' + fmt(st.atk) + '</div><div><span>' + esc(t('stat.def')) + '</span> ' + fmt(st.def) + '</div><div><span>' + esc(t('stat.spd')) + '</span> ' + st.spd.toFixed(2) + '</div><div><span>' + esc(t('stat.crit')) + '</span> ' + Math.round(st.crit * 100) + '%</div><div><span>' + esc(t('stat.skill')) + '</span> +' + Math.round(st.skillDmg * 100) + '%</div></div>';
     ['w', 'a', 'c'].forEach(function (sl) {
@@ -1256,6 +1259,26 @@
     var keep = []; forge.mats.forEach(function (id) { var n = 0; keep.forEach(function (x) { if (x === id) n++; }); if (d.heroes[id] && IA.copiesOf(d, id) > n) keep.push(id); });
     forge.mats = keep.filter(function(id,i,a){return id!==forge.target && a.indexOf(id)===i && H(id).role===H(forge.target).role && IA.starOf(d,id)===IA.starOf(d,forge.target);}).slice(0,2);
   }
+  function autoMergeHTML() {
+    var A=root.IAAutoMerge,a=A.settings(d),en=L.lang()==='en',p=A.preview(d),ready=skillStorageReady();autoMergePreview=p;
+    var out='<section class="card autoMerge"><h3>'+(en?'Companion auto-merge':'동료 자동 합성')+'</h3><p class="small">'+(en?'Uses exactly 2 spare memories. All companions remain owned. Recipient gains 1 star and keeps the selected skill.':'기억 2개만 사용하고 동료는 모두 남아요. 받을 동료의 별은 1개 늘고, 선택한 스킬을 유지해요.')+'</p>';
+    out+='<button class="ghost wide" data-act="autoMergeToggle" aria-pressed="'+a.enabled+'"'+(ready&&a.v===1?'':' disabled')+'>'+(en?'Automatic: ':'자동 실행: ')+(a.enabled?(en?'ON':'켜짐'):(en?'OFF (default)':'꺼짐 (기본값)'))+'</button><p class="small soft">'+(en?'At a safe battle boundary, at most one merge after new memories or recruitment. No changes while a menu is open. Manual choice of all 4 skills remains below.':'새 기억이나 동료를 얻은 뒤 전투 사이에서 최대 1회 실행해요. 메뉴를 보는 중에는 실행하지 않아요. 스킬 4개 중 직접 고르는 수동 합성은 아래에 그대로 있어요.')+'</p>';
+    out+='<p class="small">'+(en?'Materials exclude active party, equipped, sparkling, awakened, talented and protected companions. Protection also prevents the recipient changing.':'재료에서는 편성 중·장비 착용·반짝임·각성·재능·보호 동료를 제외해요. 보호하면 받을 동료로도 바뀌지 않아요.')+'</p>';
+    if(p){var h=H(p.skill);out+='<div class="card" data-auto-merge-preview><b>'+esc(nm(H(p.target)))+' ★'+p.before+' → ★'+p.after+'</b><p class="small">'+(en?'Materials: ':'사용할 기억: ')+p.mats.map(function(id){return esc(nm(H(id)))+' '+fmt(IA.copiesOf(d,id))+' → '+fmt(IA.copiesOf(d,id)-1);}).join(' · ')+'</p><p class="small">'+(en?'Keep: ':'유지: ')+esc(L.sigName(h,p.rank))+'</p><button class="btn wide" data-act="autoMergeRun" data-plan="'+esc(JSON.stringify(p))+'"'+(ready?'':' disabled')+'>'+(en?'Apply this one merge':'미리 본 합성 1회 실행')+'</button></div>';}
+    else out+='<p class="small" data-auto-merge-empty>'+(en?'No safe matching pair. Nothing will be spent.':'안전하게 사용할 같은 직군·별의 기억이 없어요. 아무것도 사용하지 않아요.')+'</p>';
+    if(!ready)out+='<p class="small">'+esc(t('skill.storage'))+'</p>';
+    out+='<details><summary>'+(en?'Protected companions':'동료 보호 설정')+'</summary>'+ownedIds().map(function(id){return '<button class="ghost wide" data-act="autoMergeLock" data-id="'+id+'" aria-pressed="'+!!a.protected[id]+'"'+(ready&&a.v===1?'':' disabled')+'>'+esc(nm(H(id)))+' · '+(a.protected[id]?(en?'Protected · Unlock':'보호 중 · 해제'):(en?'Protect':'보호하기'))+'</button>';}).join('')+'</details>';
+    if(a.recent&&a.recent.length)out+='<details><summary>'+(en?'Recent memory merges':'최근 기억 합성 기록')+'</summary><ol>'+a.recent.slice().reverse().map(function(r){return '<li>'+esc(nm(H(r.target)))+' ★'+r.before+' → ★'+r.after+'<br><span class="small">'+r.mats.map(function(id){return esc(nm(H(id)))+' −1';}).join(' · ')+' · '+esc(nm(H(r.skill)))+'</span></li>';}).join('')+'</ol></details>';
+    return out+'</section>';
+  }
+  function maybeAutoMerge() {
+    var A=root.IAAutoMerge;
+    if(!A.due(d)||!skillStorageReady()||open||!G||G.b.mode!=='farm'||['enter','between','chest'].indexOf(G.b.phase)<0)return;
+    var p=A.preview(d);
+    if(skillTransaction(function(latest){return p?A.apply(latest,p,true):A.handleEmpty(latest);})&&p){
+      liveRefresh();toast(L.lang()==='en'?'Auto-merged spare memories; companions and selected skill kept.':'기억 자동 합성 완료 · 동료와 선택한 스킬은 남아요.',3800);
+    }
+  }
   function forgeHTML() {
     forgeClean();
     var ids = ownedIds(), s = '<p class="small">' + esc(t('skill.rules')) + '</p>';
@@ -1287,7 +1310,7 @@
       return '<div class="card hero awkrow">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + ' ' + awakeTag(id) + '</div><div class="bar"><i style="width:' + Math.min(100, 100 * hv / c) + '%"></i></div><div class="small soft">' +
         esc(t('forge.awkNext', { a: fmt(hv), b: fmt(c), p: fmtMul(IA.awakeMul(a + 1)) })) + '</div></div><button class="btn' + (hv >= c ? ' ready' : '') + '" data-act="awaken" data-id="' + id + '"' + (hv >= c ? '' : ' disabled') + '>' + esc(t('forge.awkGo')) + '</button></div>';
     }).join('');
-    return s;
+    return autoMergeHTML() + s;
   }
   // the hero sheet: copies, awakening and talent in one card
   function forgeCard(id) {
@@ -1325,7 +1348,7 @@
   }
 
   // ---------------------------------------------------------------- actions
-  var READ_ACTION = {planCompare:1,drillOpen:1,drillRun:1,drillPause:1,close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
+  var READ_ACTION = {autoMergeOpen:1,planCompare:1,drillOpen:1,drillRun:1,drillPause:1,close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
   function act(a, el) {
     var id = el && el.getAttribute ? el.getAttribute('data-id') : null;
     var attr = function (k) { return el && el.getAttribute ? el.getAttribute('data-' + k) : null; };
@@ -1378,6 +1401,21 @@
     if (a === 'tutor') { d.tutorOn = !d.tutorOn; toast(t(d.tutorOn ? 'toast.tutorOn' : 'toast.tutorOff')); afterChange(); return; }
     if (a === 'auto') { d.auto = !d.auto; if (!d.auto) { G.retry=0; G.retryN=0; } if (d.auto && !G.retryN && G.b.mode === 'farm' && G.b.n <= d.runBest && G.b.phase !== 'fight') IA.setFloor(G, Math.min(d.runBest + 1, G.b.n + 1)); toast(t(d.auto ? 'toast.autoOn' : 'toast.autoOff')); afterChange(); return; }
     if (a === 'hero') { rememberRoute('hero',el); showHero(id); return; }
+    if(a==='autoMergeOpen'){rememberRoute('forge',el);heroOpen=null;openSheet('forge');return;}
+    if(a==='autoMergeToggle'){
+      skillTransaction(function(latest){var a=root.IAAutoMerge.settings(latest);if(a.v!==1)return false;a.enabled=!a.enabled;a.handled='';latest.autoMerge=a;return true;});return;
+    }
+    if(a==='autoMergeLock'){
+      if(!H(id)||!d.heroes[id])return;
+      skillTransaction(function(latest){var a=root.IAAutoMerge.settings(latest);if(a.v!==1||!latest.heroes[id])return false;if(a.protected[id])delete a.protected[id];else a.protected[id]=true;a.handled='';latest.autoMerge=a;return true;});
+      if(open==='ovHero')showHero(id);return;
+    }
+    if(a==='autoMergeRun'){
+      var planned=null;try{planned=JSON.parse(el.getAttribute('data-plan'));}catch(e){}
+      if(skillTransaction(function(latest){return root.IAAutoMerge.apply(latest,planned,false);})){
+        liveRefresh();toast(L.lang()==='en'?'Merged two spare memories. Companions and selected skill kept.':'기억 2개로 합성했어요. 동료와 선택한 스킬은 남아요.',3800);
+      }return;
+    }
     if (a === 'forgeOpen') { rememberRoute('forge',el); if (id) forge.target = id; heroOpen = null; openSheet('forge'); return; }
     if (a === 'forgeTarget') { if(d.skillWait)return; forge.target = id; forge.mats=[]; renderSheet(); return; }
     if (a === 'forgeAdd') { if (!d.skillWait && H(id) && forge.mats.indexOf(id)<0 && H(id).role===H(forge.target).role && IA.starOf(d,id)===IA.starOf(d,forge.target) && id!==forge.target && forge.mats.length < 2 && matLeft(id) > 0) forge.mats.push(id); IAA.soft(); renderSheet(); return; }
@@ -1719,7 +1757,7 @@
     var adWait = adWaiting(), active = writable() && !doc.hidden, paused = adPause || adWait || open === 'ovSettings';
     if (cgBoostEnd) { var bl = boostLeft(); if (bl > 0) G.boostT = Math.max(G.boostT, bl); else cgBoostEnd = 0; }
     if (active && d.started && !paused) IA.step(G, dt * mul);
-    if(active)drain(); cheerTick(dt);
+    if(active)drain(); if(active&&!adWait&&!adPause)maybeAutoMerge(); cheerTick(dt);
     if(open==='ovDrill')drillFrame(dt);
     else if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
     else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);

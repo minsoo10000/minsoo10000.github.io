@@ -7,6 +7,7 @@
 (function (root) {
   'use strict';
   var D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.IAD;
+  var AM = (typeof module !== 'undefined' && module.exports) ? require('./auto-merge.js') : root.IAAutoMerge;
   var KEY = 'idle-adventure:v2', LEGACY_KEY = 'idle-adventure:v1', LOCK = 'idle-adventure:save-v2';
   var SCHEMA = 4;
   var APP = 'idle-adventure';
@@ -23,6 +24,7 @@
       tutor: false, tutorOn: true, autoSell: true, cheers: true, recRun: 0, sound: true, speed: 1, reduce: false, tut: false, seen: {},
       badges: {}, fit: {}, bond: {}, bondSeen: {}, topLog: [], nightOn: true, persist: false, weekSeen: 0,
       copies: {}, awake: {}, gift: {}, giftWait: null, synthN: 0, bestGift: -1, copyN: 0,
+      autoMerge: AM.fresh(),
       skill: {}, skillWait: null, skillSynthN: 0, skillRevision: 0,
       shiny: {}, days: 0, lastDay: 0, dbl: 0
     };
@@ -63,14 +65,15 @@
     var v = typeof d.schema === 'number' && d.schema >= 1 ? Math.floor(d.schema) : 1;
     while (v < SCHEMA) { d = MIGRATIONS[v](d); v++; }
     var def = defaults();
-    for (var k in def) {
+    for (var k of Object.keys(def)) {
+      if(k==='autoMerge')continue; // strict feature decoder preserves malformed opt-in inactive
       if (d[k] == null || typeof d[k] !== typeof def[k] || Array.isArray(def[k]) !== Array.isArray(d[k])) d[k] = def[k];
     }
     d.schema = Math.max(v, SCHEMA);
     NUMS.forEach(function (k) { d[k] = num(d[k], def[k]); });
     Object.keys(d.camp).forEach(function (k) { d.camp[k] = Math.max(0, Math.min(1e6, Math.floor(num(d.camp[k], 0)))); });
     // companions: only known ids, sane levels, valid gear
-    var known = {}, tierOf = {}; D.HEROES.forEach(function (h) { known[h.id] = 1; tierOf[h.id] = h.tier; });
+    var known = Object.create(null), tierOf = Object.create(null); D.HEROES.forEach(function (h) { known[h.id] = 1; tierOf[h.id] = h.tier; });
     Object.keys(d.heroes).forEach(function (id) {
       var h = d.heroes[id];
       if (!known[id] || !isObj(h)) { if (!known[id]) return; d.heroes[id] = hero(); return; }
@@ -109,7 +112,7 @@
     Object.keys(d.gift).forEach(function (id) { var g = d.gift[id]; if (!known[id] || !isObj(g) || !D.TALENT[g.k]) delete d.gift[id]; else d.gift[id] = { k: g.k, t: Math.max(0, Math.min(1e6, Math.floor(num(g.t, 0)))) }; });
     var gw = d.giftWait; d.giftWait = isObj(gw) && known[gw.id] && D.TALENT[gw.k] ? { id: gw.id, k: gw.k, t: Math.max(0, Math.min(1e6, Math.floor(num(gw.t, 0)))) } : null;
     // Optional active-skill forge fields: no old earned talent or companion is replaced.
-    var roleOf = {}; D.HEROES.forEach(function (h) { roleOf[h.id] = h.role; });
+    var roleOf = Object.create(null); D.HEROES.forEach(function (h) { roleOf[h.id] = h.role; });
     d.skillSynthN = Math.max(0, Math.min(1e9, Math.floor(num(d.skillSynthN, 0))));
     d.skillRevision = Math.max(0, Math.min(1e12, Math.floor(num(d.skillRevision, 0))));
     Object.keys(d.skill).forEach(function (id) {
@@ -119,6 +122,7 @@
     });
     var sw = d.skillWait;
     var validWait = isObj(sw) && known[sw.target] && d.heroes[sw.target] && sw.serial === d.skillSynthN && sw.role === roleOf[sw.target] && Number.isInteger(sw.stars) && sw.stars >= 1 && sw.stars <= 1e9 && typeof sw.recipe === 'string' && sw.recipe.length <= 2000 && Array.isArray(sw.mats) && sw.mats.length === 2 && sw.mats.every(function (id, i, a) { return id !== sw.target && known[id] && d.heroes[id] && roleOf[id] === sw.role && a.indexOf(id) === i; }) && Array.isArray(sw.choices) && sw.choices.length === 4 && sw.choices.every(function (c, i) { return isObj(c) && known[c.source] && roleOf[c.source] === sw.role && Number.isInteger(c.rank) && c.rank >= 1 && c.rank <= 1e9 && c.bonus === (i === 3) && (i === 3 ? c.from === null : c.from === (i === 0 ? sw.target : sw.mats[i - 1])); });
+    d.autoMerge = AM.clean(d.autoMerge);
     d.skillWait = validWait ? { target: sw.target, mats: sw.mats.slice(), role: sw.role, stars: sw.stars, recipe: sw.recipe, serial: sw.serial, choices: sw.choices.map(function (c) { return { source: c.source, rank: c.rank, from: c.from, bonus: c.bonus }; }) } : null;
     // 2.5: sparkle companions (1 new, 2 told) for known companions only; days with the company
     Object.keys(d.shiny).forEach(function (id) { var v = d.shiny[id]; if (!known[id] || (v !== 1 && v !== 2)) { if (known[id] && v) d.shiny[id] = 2; else delete d.shiny[id]; } });

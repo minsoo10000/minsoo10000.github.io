@@ -20,6 +20,9 @@ try {
       d.cur = d.att = n;
       d.heroes.bori.lv = d.heroes.doto.lv = 10 + n;
       d.auto = false;
+      // Additive default-OFF UI settings are not part of the frozen pre-feature combat state.
+      A.equal(d.autoMerge.enabled, false);
+      delete d.autoMerge;
       const g = E.session(d, {at: F.at});
       E.step(g, F.seconds);
       A.equal(C.createHash('sha256').update(JSON.stringify(g)).digest('hex'), sha256,
