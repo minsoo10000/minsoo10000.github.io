@@ -14,7 +14,7 @@ The default entry is now an autonomous airplane distance game, not direct boat s
 - New records use only `skiffstamp-flight-v1`, included in the existing Game Box backup allowlist. Distance is labelled separately from historical chart points. No unpublished direct-boat files ship. The existing descendant manipulation policy is preserved, including the new flight canvas, so repeated taps are not zoom gestures while deliberate pinch remains available.
 - A checkpoint is saved periodically and on pause, visibility loss, pagehide and leaving. Resume preserves exact simulated state/thermal history. Result settlement is once per attempt; rerender, reload and repeated steps cannot duplicate earnings or the starter bonus.
 - Purchases require enough stored coins and no flight in progress; deductions and upgrade levels commit atomically. Compare-before-write blocks stale tabs. Malformed/unknown saves remain raw and untouched; unavailable storage disables upgrades and shows an explicit warning.
-- Game Box parent worker.55→.56 and Skiff worker.8→.9 cache all three flight files. Tests wait for activated workers and cached assets before going offline. Old live clients are not force-reloaded.
+- Game Box parent worker.57→.58 and Skiff worker.9→.10 cache all three flight files. Tests wait for activated workers and cached assets before going offline. Old live clients are not force-reloaded.
 - New-mode-only layout overrides the old550px minimum on short landscape screens. Pause, flight, result and upgrade actions are exercised at320×568,390×844,844×390,768×1024,1280×720 in Chromium and WebKit. Reduced motion disables decorative clouds/wake animation; core distance and altitude still communicate the simulation.
 
 ## Checks and limits
@@ -23,3 +23,5 @@ The default entry is now an autonomous airplane distance game, not direct boat s
 Physical iPhone hardware, audio, device heat and human enjoyment/retention remain unverified. This is a new gameplay loop, not a claim of commercial PC-game quality or proven retention.
 
 The cradle preview shows only the next 1.2 seconds, sampled from the same deterministic game step as launch. Rendering is capped at about 30 preview updates per second; control and band motion remain immediate. New launches opt into the short release arc; historical saved runs without the flag continue their previous trajectory.
+
+The held pull vector saturates at 100% for both visible tension and release power. A height-only browser viewport change does not discard an active gesture; cancellation, window deactivation or viewport-width rotation discard it without a launch. A highlighted gold column marks the actual autopilot target; the status distinguishes looking, moving toward the target and riding lift.

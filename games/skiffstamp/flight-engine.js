@@ -26,8 +26,11 @@ export function departure(upgrades={},craft=0,pull=.5,angle=.5){
 export function create(seed=1,upgrades={},id=1,craft=0,pull=.5,angle=.5,arc=false){
  return{version:1,id,seed:seed>>>0,arc:arc===true,...departure(upgrades,craft,pull,angle),phase:'flying',time:0,distance:0,lane:0,target:0,lift:0,vertical:0,wind:0,climbs:0,thermalTime:0,liftTotal:0,visited:[],sky:sky(seed)}
 }
+export function thermalTarget(s,p=effectiveStats(s.levels,s.craft)){
+ return p.scan?s.sky.thermals.find(t=>t.x>s.distance-20&&t.x-s.distance<p.scan)??null:null;
+}
 export function step(s,dt=STEP){if(s.phase!=='flying')return[];dt=clamp(dt,0,.05);const p=effectiveStats(s.levels,s.craft),events=[];s.time=Math.min(180,s.time+dt);
- const ahead=s.sky.thermals.find(t=>t.x>s.distance-20&&t.x-s.distance<p.scan);s.target=p.scan&&ahead?ahead.lane:0;const old=s.lane;s.lane+=clamp(s.target-s.lane,-p.turn*dt,p.turn*dt);const bank=Math.abs(s.lane-old)/Math.max(.001,dt);
+ const ahead=thermalTarget(s,p);s.target=ahead?.lane??0;const old=s.lane;s.lane+=clamp(s.target-s.lane,-p.turn*dt,p.turn*dt);const bank=Math.abs(s.lane-old)/Math.max(.001,dt);
  s.wind=4+Math.sin(s.distance*.002+s.sky.windPhase)*3+Math.sin(s.distance*.006+s.seed)*1.5;
  s.speed+=(p.cruise-s.speed)*dt*.095;s.distance+=Math.max(12,s.speed+s.wind)*dt;s.lift=0;
  for(const t of s.sky.thermals){const d=Math.abs(t.x-s.distance);if(d>t.radius)continue;const lateral=Math.max(0,1-Math.abs(s.lane-t.lane)/p.core),strength=Math.max(0,1-d/t.radius);const lift=t.power*strength*lateral*p.liftGain;s.lift+=lift;if(lift>1.2&&!s.visited.includes(t.id)){s.visited.push(t.id);s.climbs++;events.push({type:'thermal',id:t.id})}}
