@@ -6,7 +6,7 @@
   'use strict';
   var models=Object.create(null), cacheOrder=[], imageFrames=Object.create(null), imageOrder=[], modelId=0, PI=Math.PI, LIGHT=[-.43,.72,.55], cameraYaw=.48, cameraPitch=.12;
   function rgb(c){var n=parseInt(c.slice(1),16);return[n>>16&255,n>>8&255,n&255];}
-  function material(c,metal){return {rgb:rgb(c),metal:!!metal};}
+  function material(c,metal){return {rgb:rgb(c),metal:metal===true,emissive:metal==='emissive'};}
   function make(){return {id:++modelId,v:[],f:[],groups:{}};}
   function group(m,name,pivot){m.groups[name]={pivot:pivot||[0,0,0]};}
   function vertex(m,x,y,z,part){m.v.push([x,y,z,part||'body']);return m.v.length-1;}
@@ -70,6 +70,51 @@
     else{ball(m,0,28,0,12,11,8,c,'body',10);ball(m,0,29,7,6,6,2,'#f4efda','body',10);ball(m,-1.5,29,9,3,4,1,'#313849','body',8);rings(m,0,9,0,[[0,.1,.1],[7,7,4],[12,7,4]],c,'body',6);}
     return m;
   }
+  // Near-field furnishings use the same solid projection as the party. Only
+  // foreground objects are modeled; the authored scenic paintings are unchanged.
+  function propModel(kind,step){
+    var m=make();group(m,'body');
+    if(kind==='lantern'){
+      box(m,0,1,0,14,2,11,'#594438');
+      box(m,0,3,0,11,2,9,'#a67543','body',true);
+      rings(m,0,4,0,[[0,4,3],[2,4,3],[8,2.7,2.4],[10,.7,.65]],'#ffd283','body',8,'emissive');
+      [-1,1].forEach(function(x){[-1,1].forEach(function(z){rod(m,[x*4,4,z*3],[x*3.1,14,z*2.5],.48,'#624d3b','body',true);});});
+      rings(m,0,13,0,[[0,5.5,4.5],[2,5.2,4.2],[4,2.5,2.1]],'#b58e5f','body',6,true);
+    }else if(kind==='chest'){
+      box(m,0,6,0,24,12,15,'#9c5f3b');
+      for(var n=-1;n<=1;n++)box(m,0,5+n*3,7.6,22,.27,.35,'#623e37');
+      box(m,0,10,0,25,2,16,'#ab8454','body',true);
+      box(m,0,1.5,0,24.5,1.7,15.5,'#765a42','body',true);
+      [-1,1].forEach(function(sign){box(m,sign*8,6,7.9,1.5,11,.8,'#c6985c','body',true);});
+      // The solid lid opens on a rear hinge, never changing the loot event.
+      var lid=make();box(lid,0,1.9,6.5,25,3.8,14,'#ad744a');
+      box(lid,0,3.9,6.5,25,1.2,14,'#c7955d');
+      [-1,1].forEach(function(sign){box(lid,sign*8,4.5,6.5,1.5,.7,14,'#e1bd7a','body',true);});
+      var a=step*.055,cc=Math.cos(a),ss=Math.sin(a),start=m.v.length;
+      lid.v.forEach(function(v){vertex(m,v[0],12+v[1]*cc+v[2]*ss,-7+v[2]*cc-v[1]*ss);});
+      lid.f.forEach(function(f){m.f.push({v:f.v.map(function(q){return q+start;}),c:f.c});});
+      box(m,0,10,8.2,4,5,1.2,'#e1b46a','body',true);box(m,0,9.5,8.9,.9,1.4,.25,'#65493b');
+    }else if(kind==='campfire'){
+      for(var j=0;j<10;j++){
+        var t=j*2*PI/10;
+        ball(m,Math.cos(t)*14,1.5,Math.sin(t)*10,3.9,2.4,3,j%2?'#aa9780':'#7d7060','body',6);
+      }
+      rod(m,[-12,3,-6],[12,3,6],2.8,'#76513c','body');
+      rod(m,[-12,5,6],[12,5,-6],2.7,'#915f41','body');
+      for(var k=-1;k<=1;k+=2)ball(m,k*11.8,4,5.8,1.9,2.4,2,'#d19f62','body',6);
+      var h=[29,32,34,30][step]||29,sway=[-2,0,2,1][step]||0;
+      rings(m,0,5,0,[[0,9,5],[7,10,6],[13,6,4],[20,4,2.5],[h-5,.3,.2]],'#f1803b','body',7,'emissive');
+      rings(m,sway,6,4,[[0,5.8,3.2],[7,5.3,3.2],[12,3.2,2.3],[h-15,.2,.15]],'#ffcf66','body',7,'emissive');
+      rings(m,-4.2,6,-1,[[0,3.3,2.2],[8,3.4,2.4],[16,.25,.2]],'#e75e2f','body',6,'emissive');
+    }
+    return m;
+  }
+  function prop(kind,step){var max=kind==='chest'?8:kind==='campfire'?3:0;
+    step=Math.max(0,Math.min(max,Math.round(step)||0));
+    var key='prop:'+kind+':'+step;
+    // Small, finite set of geometry poses; projected frames share the atlas cap.
+    return models[key]||keep(key,propModel(kind,step));
+  }
   function transform(v,m,t,pose,calm,yaw){var x=v[0],y=v[1],z=v[2],part=v[3],pivot=m.groups[part].pivot,angle=0;
     if(!calm){if(part==='legL'||part==='legR')angle=pose.walk==null?0:Math.sin(pose.walk)*(part==='legL'?1:-1)*.38;else if(part==='armR')angle=-(pose.swing||0)*.8;else if(part==='armL')angle=(pose.swing||0)*.12;else if(part==='head')angle=0;else if(part==='wingL'||part==='wingR')angle=Math.sin(t*7)*.32;}
     if(angle){var py=y-pivot[1],pz=z-pivot[2],c=Math.cos(angle),s=Math.sin(angle);y=pivot[1]+py*c-pz*s;z=pivot[2]+py*s+pz*c;}
@@ -77,7 +122,7 @@
     return [x1,y*c-z1*s,y*s+z1*c];
   }
   function paintRaw(g,m,opts){var t=opts.time||0,pose=opts.pose||{},vs=m.v.map(function(v){return transform(v,m,t,pose,opts.calm,opts.yaw==null?cameraYaw:opts.yaw);}),polys=[];
-    m.f.forEach(function(f){var a=vs[f.v[0]],b=vs[f.v[1]],c=vs[f.v[2]],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;nx/=nl;ny/=nl;nz/=nl;if(nz<=.00001)return;var key=Math.max(0,nx*LIGHT[0]+ny*LIGHT[1]+nz*LIGHT[2]),rim=Math.pow(Math.max(0,-nx*.8+nz*.2),3),illum=.48+.52*key;var cc=f.c.rgb,lit=cc.map(function(v,i){return Math.max(0,Math.min(255,Math.round(v*illum+(i===2?9:5)*rim+(f.c.metal?22*Math.pow(key,6):0))));});polys.push({f:f,z:f.v.reduce(function(s,i){return s+vs[i][2];},0)/f.v.length,c:'rgb('+lit.join(',')+')'});});
+    m.f.forEach(function(f){var a=vs[f.v[0]],b=vs[f.v[1]],c=vs[f.v[2]],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;nx/=nl;ny/=nl;nz/=nl;if(nz<=.00001)return;var key=Math.max(0,nx*LIGHT[0]+ny*LIGHT[1]+nz*LIGHT[2]),rim=Math.pow(Math.max(0,-nx*.8+nz*.2),3),illum=(f.c.emissive ? .88 : .48)+(f.c.emissive ? .12 : .52)*key;var cc=f.c.rgb,lit=cc.map(function(v,i){return Math.max(0,Math.min(255,Math.round(v*illum+(i===2?9:5)*rim+(f.c.metal?22*Math.pow(key,6):0))));});polys.push({f:f,z:f.v.reduce(function(s,i){return s+vs[i][2];},0)/f.v.length,c:'rgb('+lit.join(',')+')'});});
     polys.sort(function(a,b){return a.z-b.z;});
     polys.forEach(function(p){g.beginPath();p.f.v.forEach(function(i,j){var v=vs[i],k=220/(220-v[2]),x=v[0]*k,y=-v[1]*k;if(j)g.lineTo(x,y);else g.moveTo(x,y);});g.closePath();g.fillStyle=p.c;g.fill();});
     return polys.length;
@@ -103,5 +148,8 @@
   }
   function keep(key,m){models[key]=m;cacheOrder.push(key);if(cacheOrder.length>192)delete models[cacheOrder.shift()];return m;}
   function model(def,style){style=Object.assign({},style||{});style.look=Math.min(4,Math.max(0,style.look||0));var key=[def.id,def.role,def.hat,style.cloth,style.trim,style.look,style.scarf,style.cape].join(':');if(!models[key])keep(key,heroModel(def,style));return models[key];}
-  root.IAFigures={foe:function(g,shape,color,opts){var key='foe:'+shape+':'+color;if(!models[key])keep(key,foeModel(shape,color));return paint(g,models[key],opts||{});},hero:function(g,def,style,opts){return paint(g,model(def,style),opts||{});}, model:model,project:function(point,yaw){return transform([point[0],point[1],point[2],'body'],{groups:{body:{pivot:[0,0,0]}}},0,{},true,yaw==null?cameraYaw:yaw);}, stats:function(def,style){var m=model(def,style);return {vertices:m.v.length,faces:m.f.length,depth:Math.max.apply(null,m.v.map(function(v){return v[2];}))-Math.min.apply(null,m.v.map(function(v){return v[2];})),groups:Object.keys(m.groups)};},cacheSize:function(){return Object.keys(models).length;},frameCacheSize:function(){return imageOrder.length;}};
+  root.IAFigures={prop:function(g,kind,opts){
+    opts=opts||{};if(kind!=='lantern'&&kind!=='chest'&&kind!=='campfire')return 0;
+    return paint(g,prop(kind,opts.step),{calm:true,yaw:opts.yaw});
+  },propMesh:prop,foe:function(g,shape,color,opts){var key='foe:'+shape+':'+color;if(!models[key])keep(key,foeModel(shape,color));return paint(g,models[key],opts||{});},hero:function(g,def,style,opts){return paint(g,model(def,style),opts||{});}, model:model,project:function(point,yaw){return transform([point[0],point[1],point[2],'body'],{groups:{body:{pivot:[0,0,0]}}},0,{},true,yaw==null?cameraYaw:yaw);}, stats:function(def,style){var m=model(def,style);return {vertices:m.v.length,faces:m.f.length,depth:Math.max.apply(null,m.v.map(function(v){return v[2];}))-Math.min.apply(null,m.v.map(function(v){return v[2];})),groups:Object.keys(m.groups)};},cacheSize:function(){return Object.keys(models).length;},frameCacheSize:function(){return imageOrder.length;}};
 })(typeof window!=='undefined'?window:globalThis);

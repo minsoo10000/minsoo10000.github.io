@@ -21,6 +21,17 @@ for(const shape of ['blob','shroom','flyer','biped','beast','crab','eye'])for(co
 const paths=[];const rec=new Proxy({},{get(t,k){if(k in t)return t[k];return (...args)=>{if(['lineTo','moveTo','fill'].includes(k))paths.push([k,...args]);}},set(t,k,v){t[k]=v;return true;}});
 M.hero(rec,H[0],{}, {time:0,calm:true});const still=JSON.stringify(paths);paths.length=0;M.hero(rec,H[0],{}, {time:14,calm:true});A.equal(JSON.stringify(paths),still,'reduced motion has fixed geometry and lighting');
 for(let i=0;i<220;i++)M.model(H[0],{cloth:'#'+i.toString(16).padStart(6,'0')});A.ok(M.cacheSize()<=192,'bounded model cache');
+// New foreground objects must remain closed model volumes, with real pose changes.
+for (const kind of ['lantern','campfire','chest']) {
+ const mesh=M.propMesh(kind,0), zs=mesh.v.map(v=>v[2]);A.ok(mesh.f.length>=30,kind+' faces');
+ A.ok(Math.max(...zs)-Math.min(...zs)>7,kind+' nonzero depth');
+ for(const f of mesh.f) for(const index of f.v) A.ok(index>=0&&index<mesh.v.length);
+ for(const step of [0,1,2,3,4,8,999]) A.ok(M.prop(ctx,kind,{step,yaw:.47})>0,kind+' finite pose');
+ A.equal(M.propMesh(kind,-100),mesh,kind+' clamps past pose start');
+}
+A.notEqual(JSON.stringify(M.propMesh('chest',0).v),JSON.stringify(M.propMesh('chest',8).v),'chest lid genuinely rotates through depth');
+A.notEqual(JSON.stringify(M.propMesh('campfire',0).v),JSON.stringify(M.propMesh('campfire',3).v),'fire genuinely changes model silhouette');
+A.equal(M.prop(ctx,'unknown',{}),0);
 // The actual atlas is a bounded optimization of the same geometric renderer.
 let canvases=0;root.OffscreenCanvas=function(w,h){canvases++;A.equal(w,192);A.equal(h,228);this.getContext=()=>ctx;};
 M.hero(ctx,H[0],{}, {calm:true});const first=canvases;M.hero(ctx,H[0],{}, {calm:true,time:100});A.equal(canvases,first,'same still pose reused');

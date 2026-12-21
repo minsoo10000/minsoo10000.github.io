@@ -322,9 +322,10 @@
     if (img) g.drawImage(img, -travel*2, 0, W+2, BH); else { g.fillStyle = b.place.region.sky[1]; g.fillRect(0, 0, W, BH); }
     if (b.season) seasonLayer(g, b.season, dt);
     // Warm practical light lives behind the party and underneath combat indicators.
-    var fl = reduce ? 0 : Math.sin(clock * 6) * 1.2;
     if (!reduce) for (var aj=0;aj<4;aj++){var age=(clock*.19+aj*.24)%1;circle(g,17+Math.sin(age*4+aj)*5,GY-12-age*19,.65,'rgba(253,212,130,'+(0.54*(1-age))+')');}
-    g.fillStyle = '#6b4a2a'; g.fillRect(8, GY - 2, 18, 4); circle(g, 17, GY - 9 - fl * 0.3, 6 + fl * 0.3, 'rgba(255,170,60,0.9)'); circle(g, 17, GY - 11 - fl * 0.5, 3.4, 'rgba(255,236,150,0.95)');
+    g.save();g.translate(17,GY+1);
+    g.fillStyle='rgba(28,22,22,.28)';g.beginPath();g.ellipse(1,1,8,2.5,0,0,Math.PI*2);g.fill();
+    root.IAFigures.prop(g,'lantern',{yaw:.49});g.restore();
     if(travel>0){g.fillStyle='rgba(35,41,38,.72)';for(var pi=0;pi<4;pi++){var px=pi*117-24-travel*12;g.beginPath();g.ellipse(px,GY+28+(pi%2)*4,14,4,0,0,Math.PI*2);g.fill();}}
     if(arrival) arrival.left=Math.max(0,arrival.left-effectsDt);
     actorAreas.length=0;
@@ -402,7 +403,9 @@
     // chest
     if (chest && (b.phase === 'chest' || chest.t < 1.4)) {
       chest.t += dt; var k = Math.min(1, chest.t / 0.4), cxp = 235, cyp = GY - 4;
-      g.save(); g.globalAlpha = Math.min(1, k * 1.5); roundRect(g, cxp - 13, cyp - 16 * k, 26, 16 * k, 3, '#b0743a'); roundRect(g, cxp - 14, cyp - 16 * k - 7, 28, 8, 3, '#c98a3a'); g.fillStyle = '#ffd54a'; g.fillRect(cxp - 2, cyp - 16 * k - 2, 4, 5); g.restore();
+      g.save();g.globalAlpha=reduce?1:Math.min(1,k*1.5);g.translate(cxp,cyp);
+      g.fillStyle='rgba(25,19,23,.28)';g.beginPath();g.ellipse(2,1,15,3.4,0,0,Math.PI*2);g.fill();
+      root.IAFigures.prop(g,'chest',{step:reduce?7:Math.round(Math.max(0,Math.min(1,(chest.t-.28)/.47))*8),yaw:-.47});g.restore();
       if (chest.loot && chest.loot.length && chest.t > 0.4) chest.loot.forEach(function (it, j) { g.globalAlpha = Math.min(1, (chest.t - 0.4) * 3); star(g, cxp - 10 + j * 20, cyp - 34 - Math.min(10, (chest.t - 0.4) * 30), 6, D.RARITY[it.r].c); g.globalAlpha = 1; });
     } else if (chest && b.phase !== 'chest') chest = null;
     // effects
@@ -546,10 +549,7 @@
     pine(g, -6,181,121,'#152531');pine(g, 322,176,111,'#142432');
     shape(g,'#101d29',[0,178,12,174,20,182,33,179,47,189,73,200,0,200]);
     shape(g,'#101d29',[320,173,303,179,297,175,284,186,266,188,256,200,320,200]);
-    for (i=0;i<11;i++) {
-      var theta=i*Math.PI*2/11;
-      g.beginPath();g.ellipse(160+Math.cos(theta)*18,169+Math.sin(theta)*6,3.8,2.3,theta,0,Math.PI*2);g.fillStyle=i%2?'#9b8a76':'#756658';g.fill();
-    }
+
   }
   function title(canvas, dt, ids) {
     if (!canvas || !canvas.getContext) return;
@@ -563,10 +563,9 @@
     var g = tcx; if (!g) return; tclock += dt; clock += dt;
     if (tstill) g.drawImage(tstill, 0, 0, 320, 200);
     else { g.fillStyle = '#213744'; g.fillRect(0, 0, 320, 200); }
-    var fl = reduce ? 0 : Math.sin(tclock * 8) * 2;
-    g.fillStyle = '#6b4a2a'; g.save(); g.translate(160, 172); g.rotate(0.3); g.fillRect(-16, -3, 32, 6); g.rotate(-0.6); g.fillRect(-16, -3, 32, 6); g.restore();
-    g.fillStyle = 'rgba(255,140,50,0.95)'; g.beginPath(); g.moveTo(146, 170); g.quadraticCurveTo(150, 140 - fl, 160, 128 - fl); g.quadraticCurveTo(170, 140 + fl, 174, 170); g.fill();
-    g.fillStyle = 'rgba(255,230,140,0.95)'; g.beginPath(); g.moveTo(153, 170); g.quadraticCurveTo(156, 152, 160, 146 - fl * 0.5); g.quadraticCurveTo(165, 152, 167, 170); g.fill();
+    g.save();g.translate(160,173);
+    g.fillStyle='rgba(23,23,29,.35)';g.beginPath();g.ellipse(1,2,20,5.5,0,0,Math.PI*2);g.fill();
+    root.IAFigures.prop(g,'campfire',{step:reduce?0:Math.floor(tclock*7)%4,yaw:.40});g.restore();
     if (reduce) tspark.length = 0;
     if (!reduce && tspark.length < 18 && Math.random() < dt * 6) tspark.push({ x: 160 + (Math.random() - 0.5) * 16, y: 140, t: 0, vx: (Math.random() - 0.5) * 10 });
     for (var j = tspark.length - 1; j >= 0; j--) { var sp = tspark[j]; sp.t += dt; if (sp.t > 1.6) { tspark.splice(j, 1); continue; } circle(g, sp.x + sp.vx * sp.t, sp.y - sp.t * 40, 1.4, 'rgba(255,210,120,' + (1 - sp.t / 1.6) + ')'); }
