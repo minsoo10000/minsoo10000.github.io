@@ -1,7 +1,7 @@
 /* 모닥불 원정대 — the battle scene. One still side view: the camera never moves, zooms or shakes.
  * 2.3: the party walks in, fighters run up and strike, arrows and spells fly, foes reel back and burst into coins,
  * bosses land with a name plate and a big health bar, and signature skills slide a small banner across the top.
- * Drawn with plain canvas shapes. Reduced motion keeps every fact on screen and drops the movement. */
+ * Original XYZ miniatures projected onto the scenic canvas. Reduced motion keeps every fact on screen and drops the movement. */
 (function (root) {
   'use strict';
   var D = root.IAD, L = root.IAL;
@@ -71,6 +71,7 @@
   }
 
   // ---------------------------------------------------------------- characters
+  var SCARF = ['#e2553f', '#f2b134', '#4fa35a', '#3f7fd0', '#9a5fd0'], CAPES = ['#8a2f3a', '#2f4f8a', '#2f7a4f', '#6a3f8a'];
   var TIERC = ['#9aa0a6', '#5fae5a', '#4b8bd6', '#a35fd0', '#e09a2b', '#ff6f98', '#7fe3ff'];
   function drawHero(g, h, x, y, a, s, pose) {
     var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1], sz = s * (H0.size || 1) * 1.12, fit = h.fit ? FIT[h.fit] : null, walk = pose && pose.walk != null && !reduce ? pose.walk : null;
@@ -82,47 +83,13 @@
     var aw = h.aw | 0;
     if (aw > 0) { var ap = reduce ? 0.5 : 0.5 + 0.3 * Math.sin(clock * 3 + x * 0.05); g.fillStyle = 'rgba(255,214,110,' + Math.min(0.5, 0.12 + aw * 0.04) * ap * 2 + ')'; g.beginPath(); g.ellipse(0, 1, 15 + Math.min(8, aw), 4.5, 0, 0, Math.PI * 2); g.fill(); }
     if (h.gift && h.gift.t >= 3 && !reduce) { var tc = TIERC[Math.min(6, h.gift.t)]; for (var mi = 0; mi < 3; mi++) { var ma = clock * 1.6 + mi * 2.1; g.globalAlpha = a * (0.5 + 0.4 * Math.sin(ma * 2)); star(g, Math.cos(ma) * 13, -20 + Math.sin(ma) * 9, 1.6, tc); } g.globalAlpha = a; }
-    // A soft cast shadow plus a tight contact patch anchors the paper figure to the trail.
-    g.fillStyle = 'rgba(7,10,22,.15)'; g.beginPath(); g.ellipse(4, 2.5, 15, 3.5, .12, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(5,8,15,.36)'; g.beginPath(); g.ellipse(0, 1, 9, 2.1, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(255,210,146,.25)'; g.lineWidth = .7; g.beginPath(); g.ellipse(-1, 1, 10, 2.5, 0, Math.PI, Math.PI * 2); g.stroke();
-    // legs (a little run cycle while moving), body
-    g.fillStyle = shade(cloth, -0.35);
-    if (walk != null) { var l1 = Math.sin(walk) * 3.5, l2 = -l1; g.fillRect(-6 + l1, -9 + Math.max(0, -l1) * 0.5, 4, 9 - Math.max(0, -l1) * 0.5); g.fillRect(2 + l2, -9 + Math.max(0, -l2) * 0.5, 4, 9 - Math.max(0, -l2) * 0.5); }
-    else { g.fillRect(-6, -9, 4, 9); g.fillRect(2, -9, 4, 9); }
+    // Newly modeled XYZ miniatures share the expedition's warm key light. Their
+    // geometry is depth sorted and projected; the existing strike poses animate
+    // actual limb joints, without advancing the game clock or touching a save.
+    g.fillStyle = 'rgba(7,10,22,.17)'; g.beginPath(); g.ellipse(4, 2.5, 14, 3.5, .12, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(5,8,15,.38)'; g.beginPath(); g.ellipse(0, 1, 8, 2, 0, 0, Math.PI * 2); g.fill();
     var lv = h.lv || 1, look = root.IA.lookAt(lv);
-    if (look >= 3) { g.fillStyle = CAPES[Math.floor(lv / 25) % CAPES.length]; g.beginPath(); g.moveTo(-8, -25); g.lineTo(8, -25); g.lineTo(11, -5 + Math.sin(clock * 3) * (reduce ? 0 : 1)); g.lineTo(-13, -4); g.fill(); }
-    roundRect(g, -9, -26, 18, 19, 6, cloth);
-    if (look >= 1) { roundRect(g, -9, -27, 18, 5, 2.5, SCARF[Math.floor(lv / 5) % SCARF.length]); g.fillRect(-9, -24, 4, 8); }
-    if (look >= 2) star(g, 4, -18, 3, '#ffe08a');
-    if (fit) { g.fillStyle = fit.trim; g.fillRect(-9, -9, 18, 2); g.fillRect(-1, -26, 2, 17); if (!reduce) { var tw = 0.5 + 0.5 * Math.sin(clock * 3 + x * 0.1); g.globalAlpha = a * tw; star(g, -6, -21, 1.8, fit.trim); star(g, 6, -12, 1.4, fit.trim); g.globalAlpha = a; } }
-    // Felt expedition cloaks and travelling equipment define each role in silhouette.
-    var vocation=h.role||H0.role;
-    if(vocation==='ranger'||vocation==='mage'||vocation==='healer'){
-      g.fillStyle=shade(cloth,-.48);g.beginPath();g.moveTo(-7,-29);g.quadraticCurveTo(-15,-25,-15,-18);
-      g.lineTo(-18,-4);g.quadraticCurveTo(-7,0,7,-7);g.lineTo(6,-23);g.closePath();g.fill();
-      g.strokeStyle=shade(cloth,.31);g.lineWidth=1.35;g.beginPath();g.moveTo(-8,-27);g.quadraticCurveTo(-13,-20,-15,-8);g.stroke();
-    } else if(vocation==='tank'||vocation==='warrior'){
-      g.fillStyle='#4e4544';g.beginPath();g.moveTo(-12,-24);g.lineTo(-16,-20);g.lineTo(-13,-7);g.lineTo(-8,-4);g.lineTo(-5,-20);g.closePath();g.fill();
-      roundRect(g,-14,-25,8,6,2,'#d1ae75');
-    } else {
-      roundRect(g,-15,-22,8,14,3,'#674338');roundRect(g,-15,-21,8,4,1,'#b58259');circle(g,-11,-16,1.4,'#e4b876');
-    }
-    tailoredRole(g, h.role || H0.role, cloth);
-    // weapon behind/in front by role; mid-strike it swings
-    if (pose && pose.swing) { g.save(); g.translate(6, -18); g.rotate(pose.swing); g.translate(-6, 18); weaponArm(g, cloth); weapon(g, h.role, cloth); g.restore(); } else { weaponArm(g, cloth); weapon(g, h.role, cloth); }
-    // Warm cut-paper seams and small role accents, without enlarging the sprite.
-    var role = h.role || H0.role;
-    if (role === 'tank') roundRect(g, -11, -24, 6, 11, 2, shade(cloth, -.32));
-    if (role === 'ranger' || role === 'healer') {
-      g.fillStyle = shade(cloth, -.28); g.beginPath(); g.moveTo(-4,-28); g.quadraticCurveTo(-12,-23,-14,-9); g.lineTo(-6,-11); g.lineTo(-1,-25); g.fill();
-    }
-    if (role === 'warrior' || role === 'bard') roundRect(g, -10, -19, 4, 6, 1.6, '#765340');
-    g.fillStyle = 'rgba(255,231,193,.46)'; g.beginPath(); g.moveTo(-6,-23); g.quadraticCurveTo(-3,-25,1,-24); g.lineTo(2,-23); g.lineTo(-5,-22); g.fill();
-    g.fillStyle = 'rgba(57,35,56,.35)'; g.fillRect(-6,-12,11,1.1); circle(g,0,-11.2,1.4,'#e8c480');
-    face(g, hair);
-    if (H0.hat) hat(g, H0.hat, hair, cloth);
-    if (look >= 4) { g.save(); g.translate(0, H0.hat ? -7 : 0); g.fillStyle = '#ffd54a'; g.beginPath(); g.moveTo(-6, -44); g.lineTo(-6, -50); g.lineTo(-3, -47); g.lineTo(0, -52); g.lineTo(3, -47); g.lineTo(6, -50); g.lineTo(6, -44); g.fill(); g.restore(); }
+    root.IAFigures.hero(g, H0, {cloth:cloth,trim:fit&&fit.trim,look:look,scarf:SCARF[Math.floor(lv / 5)%SCARF.length],cape:CAPES[Math.floor(lv / 25)%CAPES.length]}, {time:clock,calm:reduce,pose:pose||{}});
     if (look >= 5) { var rings = Math.min(4, look - 4), pulse = reduce ? 0 : Math.sin(clock * 2) * 1.5; g.lineWidth = 1.4; for (var ri = 0; ri < rings; ri++) { g.strokeStyle = 'rgba(255,225,140,' + (0.55 - ri * 0.1) + ')'; g.beginPath(); g.ellipse(0, -2, 14 + ri * 4 + pulse, 4 + ri, 0, 0, Math.PI * 2); g.stroke(); } }
     // sparkle companion (2.5): a pale shimmer over the body and four-point glints that twinkle around it
     if (h.shiny) {
@@ -137,141 +104,7 @@
     }
     g.restore();
   }
-  // The lantern is to the upper left: matte cloth, worn leather and metal use
-  // different edge treatments. Geometry stays inside the existing actor envelope.
-  function cut(g, color, points, edge) {
-    g.beginPath(); g.moveTo(points[0], points[1]);
-    for (var i = 2; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
-    g.closePath(); g.fillStyle = color; g.fill();
-    if (edge) { g.strokeStyle = edge; g.stroke(); }
-  }
-  function seams(g, color, width, points) {
-    g.beginPath(); g.moveTo(points[0], points[1]);
-    for (var i = 2; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
-    g.strokeStyle = color; g.lineWidth = width; g.stroke();
-  }
-  function face(g, hair) {
-    g.save(); g.lineJoin = 'round'; g.lineWidth = .8;
-    circle(g, 0, -33, 10.1, '#4c3336');
-    g.fillStyle = '#f3c9a6'; g.beginPath(); g.moveTo(-8,-39); g.quadraticCurveTo(3,-44,8,-37);
-    g.quadraticCurveTo(10,-32,7,-27); g.quadraticCurveTo(3,-22,-4,-24); g.quadraticCurveTo(-9,-26,-9,-32); g.closePath(); g.fill();
-    cut(g,'#d79a7e',[-9,-36,-5,-37,-5,-30,-2,-26,5,-25,1,-23,-5,-25,-9,-30]);
-    cut(g,'#ffe1b9',[-3,-38,5,-39,8,-35,7,-32,3,-35,-2,-34]);
-    g.fillStyle = hair; g.beginPath(); g.moveTo(-10,-29); g.lineTo(-11,-37); g.quadraticCurveTo(-8,-46,0,-46);
-    g.quadraticCurveTo(7,-45,10,-39); g.lineTo(8,-37); g.lineTo(4,-41); g.lineTo(-2,-37); g.lineTo(-5,-39); g.lineTo(-7,-31); g.closePath(); g.fill();
-    seams(g,shade(hair,.42),.85,[-9,-38,-6,-43,-1,-44,3,-43]);
-    circle(g,-6.8,-32,1.8,'#e8ad91');
-    g.fillStyle='#332633'; g.fillRect(-1.7,-35,1.8,2.7); g.fillRect(4.4,-35.6,1.7,2.7);
-    seams(g,'#915d57',.72,[1,-28.2,3,-27.6,4.7,-28.4]);
-    g.restore();
-  }
-  // Coats and armor are deliberately simple at phone scale: silhouette first, then details.
-  function tailoredRole(g, role, cloth) {
-    g.save(); g.lineJoin = 'round'; g.lineWidth = .75;
-    var outline='#302735', dark=shade(cloth,-.44), light=shade(cloth,.30), mid=shade(cloth,-.12);
-    if (role === 'tank') {
-      cut(g,'#69788a',[-14,-23,-9,-29,-4,-26,-4,-17,-11,-16],outline);
-      cut(g,'#8a9aaa',[4,-27,10,-28,13,-23,11,-17,5,-16],outline);
-      cut(g,'#556b7e',[-8,-25,7,-25,9,-18,5,-9,0,-6,-6,-10,-9,-17],outline);
-      cut(g,'#9eacb3',[-7,-23,0,-21,6,-23,5,-17,0,-14,-5,-17]);
-      seams(g,'#e5c694',1,[-10,-25,-13,-22,-11,-19]); seams(g,'#bb8b65',1,[-5,-13,0,-10,5,-13]);
-      circle(g,0,-17,1.6,'#f4d699');
-    } else if (role === 'warrior') {
-      cut(g,dark,[-8,-26,7,-26,11,-19,6,-10,8,-5,1,-6,-1,-10,-5,-6,-12,-6,-9,-16],outline);
-      cut(g,'#b57d54',[-13,-23,-10,-28,-5,-26,-5,-19,-10,-17],outline);
-      cut(g,light,[-6,-24,6,-23,7,-18,0,-15,-6,-18]);
-      seams(g,'#e9bd8a',1.2,[-8,-25,-6,-20,3,-15]);
-      seams(g,'#482f31',1.5,[-8,-12,5,-12]); circle(g,0,-11.8,1.3,'#e4b875');
-    } else if (role === 'ranger') {
-      cut(g,dark,[-9,-27,1,-25,6,-19,11,-7,5,-7,1,-10,-7,-5,-14,-7,-10,-17],outline);
-      cut(g,light,[-9,-26,1,-25,3,-21,-1,-18,-8,-22]);
-      seams(g,'#c39068',1.7,[-7,-25,-4,-19,4,-10]);
-      roundRect(g,-13,-24,4.5,13,1.2,'#674532');
-      seams(g,'#f2d49a',.8,[-13,-23,-13,-30]); seams(g,'#a6d9b3',.8,[-11,-23,-11,-32]);
-      circle(g,-4,-19,1.25,'#dcb171');
-    } else if (role === 'mage' || role === 'healer') {
-      var mage=role==='mage';
-      cut(g,dark,[-7,-26,6,-26,9,-20,12,-7,6,-5,1,-8,-3,-5,-12,-6,-10,-17],outline);
-      cut(g,mid,[-7,-25,-2,-22,-2,-13,-8,-7,-11,-8]);
-      cut(g,light,[2,-24,6,-24,8,-17,6,-8,2,-9]);
-      seams(g,mage?'#cfafe6':'#d7e3a4',.9,[-8,-24,-2,-20,0,-15,0,-9]);
-      if(mage) cut(g,'#edcbff',[0,-21,3,-17,0,-13,-3,-17]);
-      else { seams(g,'#e7f6cf',1.3,[-2,-17,2,-17]); seams(g,'#e7f6cf',1.3,[0,-19,0,-15]); }
-      seams(g,'#d0af80',.75,[-11,-7,-6,-6,-3,-8]);
-    } else {
-      cut(g,dark,[-8,-26,8,-25,11,-17,9,-7,3,-5,0,-10,-4,-6,-10,-8],outline);
-      cut(g,light,[-8,-25,-2,-23,1,-19,-2,-14,-8,-16]);
-      seams(g,'#e9bf86',1.45,[-6,-24,-3,-20,4,-13]);
-      roundRect(g,-10,-14,6,6,1.4,'#77513e'); circle(g,-7,-11,1,'#d6a775');
-      seams(g,'#c69868',.8,[4,-23,8,-21,9,-17]);
-    }
-    g.restore();
-  }
   function glint(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r * 1.6); g.quadraticCurveTo(x, y, x + r * 1.6, y); g.quadraticCurveTo(x, y, x, y + r * 1.6); g.quadraticCurveTo(x, y, x - r * 1.6, y); g.quadraticCurveTo(x, y, x, y - r * 1.6); g.fill(); }
-  // every companion wears their own little hat, so the party reads at a glance
-  function hat(g, k, hair, cloth) {
-    var t = reduce ? 0 : clock;
-    switch (k) {
-      case 'helm':
-        g.save();g.lineJoin='round';g.lineWidth=.8;
-        cut(g,'#526275',[-12,-35,-12,-40,-8,-46,-2,-48,4,-47,9,-43,12,-35,7,-34,4,-38,-4,-38,-6,-34],'#312e36');
-        cut(g,'#8f9da3',[-11,-39,-8,-45,-2,-47,4,-46,8,-43,3,-42,-2,-43,-6,-41]);
-        seams(g,'#ced6ca',.9,[-9,-43,-5,-46,-1,-47]); seams(g,'#c8a480',1,[-11,-37,-6,-37,-4,-39,4,-39,6,-37,11,-37]);
-        circle(g,-8,-38,1,'#edd9a9');circle(g,8,-38,1,'#edd9a9');g.restore();break;
-      case 'acorn':
-        g.save();g.lineJoin='round';g.lineWidth=.8;
-        cut(g,'#775044',[-12,-40,-10,-45,-6,-47,0,-48,6,-46,11,-42,12,-40,7,-38,-7,-38],'#402c35');
-        cut(g,'#b48156',[-9,-44,-5,-47,0,-47,4,-45,2,-43,-5,-42]);
-        seams(g,'#d0a377',1,[-10,-41,-5,-42,2,-42,9,-41]);seams(g,'#513744',1.5,[-1,-47,-1,-50,1,-51]);g.restore();break;
-      case 'feather': g.fillStyle = cloth; g.fillRect(-10, -42, 20, 3); g.fillStyle = '#fff6e8'; g.beginPath(); g.moveTo(5, -42); g.quadraticCurveTo(14, -52 + Math.sin(t * 2) * 0.8, 9, -58); g.quadraticCurveTo(8, -50, 5, -42); g.fill(); break;
-      case 'sunhat': g.fillStyle = '#e8c878'; g.beginPath(); g.ellipse(0, -41, 17, 4, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(0, -41, 8, Math.PI, 2 * Math.PI); g.fill(); g.fillStyle = '#e2553f'; g.fillRect(-8, -43, 16, 2); break;
-      case 'leaf': g.fillStyle = '#5fb05a'; g.save(); g.translate(1, -45); g.rotate(-0.5 + Math.sin(t * 1.5) * 0.08); g.beginPath(); g.ellipse(0, -6, 3.5, 7, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#3f7f3a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -11); g.stroke(); g.restore(); break;
-      case 'ribbon': g.fillStyle = '#ff8fb0'; g.beginPath(); g.moveTo(6, -42); g.lineTo(1, -47); g.lineTo(1, -37); g.fill(); g.beginPath(); g.moveTo(6, -42); g.lineTo(11, -47); g.lineTo(11, -37); g.fill(); circle(g, 6, -42, 2, '#ff6f98'); break;
-      case 'bandana': g.fillStyle = '#e2553f'; g.beginPath(); g.arc(0, -36, 10.8, Math.PI * 1.05, Math.PI * 1.95); g.fill(); g.fillRect(-11, -38, 22, 3); g.beginPath(); g.moveTo(-10, -37); g.lineTo(-17, -33 + Math.sin(t * 4) * 1); g.lineTo(-15, -38); g.fill(); break;
-      case 'beanie': g.fillStyle = cloth; g.beginPath(); g.arc(0, -37, 11, Math.PI, 2 * Math.PI); g.fill(); g.fillStyle = shade(cloth, 0.3); g.fillRect(-11, -38, 22, 3.5); circle(g, 0, -49, 3, '#fff6e8'); break;
-      case 'drop': g.fillStyle = '#7cc6f0'; g.beginPath(); g.moveTo(0, -56); g.quadraticCurveTo(6, -48, 0, -45); g.quadraticCurveTo(-6, -48, 0, -56); g.fill(); circle(g, -1.5, -49, 1.2, '#e8f8ff'); break;
-      case 'horns': g.fillStyle = '#f0e6d0'; for (var hs = -1; hs <= 1; hs += 2) { g.beginPath(); g.moveTo(hs * 6, -42); g.quadraticCurveTo(hs * 14, -46, hs * 12, -53); g.quadraticCurveTo(hs * 10, -46, hs * 3, -43); g.fill(); } break;
-      case 'comet': g.fillStyle = 'rgba(255,224,138,0.45)'; g.beginPath(); g.moveTo(-12, -44); g.lineTo(3, -51); g.lineTo(3, -46); g.fill(); star(g, 4, -49, 5 + Math.sin(t * 3) * 0.6, '#ffe08a'); break;
-      case 'band': g.fillStyle = shade(cloth, -0.1); g.fillRect(-10.5, -40, 21, 3); circle(g, 0, -38.5, 2.2, '#8fe3ff'); break;
-      case 'antenna': g.strokeStyle = '#3a2c28'; g.lineWidth = 1; for (var as = -1; as <= 1; as += 2) { g.beginPath(); g.moveTo(as * 3, -44); g.lineTo(as * 6, -52); g.stroke(); circle(g, as * 6, -53 + Math.sin(t * 4 + as) * 0.8, 2, '#ffe08a'); } break;
-      case 'shell': g.fillStyle = '#f2c6b0'; g.beginPath(); g.moveTo(-6, -43); g.lineTo(0, -52); g.lineTo(6, -43); g.fill(); g.strokeStyle = '#d99a80'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-3, -44); g.lineTo(0, -51); g.moveTo(3, -44); g.lineTo(0, -51); g.stroke(); break;
-      case 'moss': circle(g, -5, -44, 3.5, '#6f9f4a'); circle(g, 0, -46, 4, '#7fb05a'); circle(g, 5, -44, 3.5, '#6f9f4a'); circle(g, 2, -48, 1.4, '#ffe08a'); break;
-      case 'crest': g.fillStyle = '#ff9a3a'; g.beginPath(); g.moveTo(-5, -43); g.quadraticCurveTo(-3, -52, 0, -56 + Math.sin(t * 6) * 1); g.quadraticCurveTo(3, -52, 5, -43); g.fill(); g.fillStyle = '#ffe08a'; g.beginPath(); g.moveTo(-2, -43); g.quadraticCurveTo(0, -48, 0, -50); g.quadraticCurveTo(1, -47, 2, -43); g.fill(); break;
-      case 'pearl': for (var pi = 0; pi < 5; pi++) circle(g, -8 + pi * 4, -42 - Math.sin(pi / 4 * Math.PI) * 2, 1.8, '#f4f0ff'); break;
-      case 'cloud': circle(g, -5, -46, 4, '#ffffff'); circle(g, 1, -48, 5, '#ffffff'); circle(g, 6, -45.5, 3.5, '#ffffff'); break;
-      case 'rock': g.fillStyle = '#9a948a'; g.beginPath(); g.moveTo(-7, -42); g.lineTo(-4, -50); g.lineTo(3, -51); g.lineTo(7, -43); g.fill(); g.fillStyle = '#b8b2a8'; g.fillRect(-2, -49, 3, 2); break;
-      case 'tail': g.fillStyle = hair; g.beginPath(); g.ellipse(-12, -36 + Math.sin(t * 2) * 0.6, 4, 7, 0.5, 0, Math.PI * 2); g.fill(); star(g, -9, -42, 3, '#ffe08a'); break;
-    }
-  }
-  var SCARF = ['#e2553f', '#f2b134', '#4fa35a', '#3f7fd0', '#9a5fd0'], CAPES = ['#8a2f3a', '#2f4f8a', '#2f7a4f', '#6a3f8a'];
-  // The sleeve and grip share the weapon pivot, so swings read as a limb rather than a floating prop.
-  function weaponArm(g, cloth) {
-    g.save(); g.strokeStyle = shade(cloth, -.18); g.lineWidth = 4.5; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(4, -24); g.lineTo(5, -19); g.lineTo(9, -17); g.stroke();
-    circle(g, 9, -17, 2.4, '#f6dcc0'); g.restore();
-  }
-  function weapon(g, role, cloth) {
-    if (role === 'tank') {
-      g.save(); g.lineJoin='round'; g.lineWidth=.8;
-      cut(g,'#4a5b6b',[4,-26,10,-29,17,-26,16,-17,11,-10,6,-14],'#312e36');
-      cut(g,'#a8b2b2',[5,-26,10,-28,16,-25,14,-23,10,-25,6,-23]);
-      cut(g,'#718998',[6,-23,11,-25,15,-23,14,-17,11,-13,7,-16]);
-      cut(g,'#c99960',[11,-23,14,-19,11,-15,8,-19]); circle(g,10.5,-19.3,1.25,'#ffe0a2');
-      g.restore();
-    }
-    else if (role === 'warrior') {
-      g.save(); g.translate(10,-18); g.rotate(-.7); g.lineWidth=.75; g.lineJoin='round';
-      cut(g,'#65788b',[-2,1,-2,-14,0,-20,2,-15,2,1],'#3a3541');
-      cut(g,'#dae4df',[0,-19,1.5,-14,1.5,-1,0,-1]);
-      cut(g,'#b77f47',[-4,-.5,4,-.5,3,2,-3,2]);
-      cut(g,'#593d44',[-1,2,1,2,1,6,-1,6]); circle(g,0,6,1.3,'#c59566');
-      g.restore();
-    }
-    else if (role === 'ranger') { g.strokeStyle = '#8a5a2a'; g.lineWidth = 2; g.beginPath(); g.arc(9, -18, 11, -1.2, 1.2); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(9 + 11 * Math.cos(-1.2), -18 + 11 * Math.sin(-1.2)); g.lineTo(9 + 11 * Math.cos(1.2), -18 + 11 * Math.sin(1.2)); g.stroke(); }
-    else if (role === 'mage') { g.fillStyle = '#7a5530'; g.fillRect(9, -40, 2.5, 34); star(g, 10, -42, 5, '#ffe08a'); g.fillStyle = shade(cloth, -0.2); g.beginPath(); g.moveTo(-11, -40); g.lineTo(0, -58); g.lineTo(11, -40); g.fill(); }
-    else if (role === 'healer') { g.fillStyle = '#c9a26a'; g.fillRect(9, -38, 2.5, 32); circle(g, 10, -40, 4.5, '#bff0c4'); circle(g, 10, -40, 2, '#ffffff'); }
-    else if (role === 'bard') { g.save(); g.translate(7, -16); g.rotate(-0.5); g.fillStyle = '#b07a3a'; g.beginPath(); g.ellipse(0, 0, 6, 7.5, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#5a3a1a'; g.fillRect(-1, -17, 2.5, 12); circle(g, 0, 0, 2, '#3a2412'); g.restore(); }
-  }
   function star(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); }
   function roundRect(g, x, y, w, h, r, c) { g.fillStyle = c; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill(); }
   function eyes(g, x, y, sp, big) { var r = big ? 2.6 : 2; circle(g, x - sp, y, r + 1, '#fff'); circle(g, x + sp, y, r + 1, '#fff'); circle(g, x - sp - 0.8, y, r * 0.7, '#222'); circle(g, x + sp - 0.8, y, r * 0.7, '#222'); }
@@ -282,18 +115,7 @@
     if (f.golden) { g.fillStyle = 'rgba(255,214,90,' + (0.22 + (reduce ? 0 : Math.sin(t * 3) * 0.06)) + ')'; g.beginPath(); g.ellipse(0, -14, 22, 20, 0, 0, Math.PI * 2); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 13, 3.5, 0, 0, Math.PI * 2); g.fill();
     var sh = M.shape;
-    if (sh === 'blob') { var sq = 1 + Math.sin(t * 3 + f.slot) * 0.04; g.fillStyle = c; g.beginPath(); g.ellipse(0, -10 * sq, 13 / sq, 10 * sq, 0, 0, Math.PI * 2); g.fill(); circle(g, -4, -15, 3, 'rgba(255,255,255,0.5)'); eyes(g, -3, -11, 4); }
-    else if (sh === 'shroom') {
-      g.fillStyle=flash?'#fff':'#f0d7ae';g.beginPath();g.moveTo(-6,-15);g.quadraticCurveTo(-2,-8,-9,0);g.lineTo(7,0);g.quadraticCurveTo(3,-8,6,-15);g.closePath();g.fill();
-      g.fillStyle=flash?'#fff':shade(mc,-.38);g.beginPath();g.moveTo(-16,-14);g.quadraticCurveTo(-8,-24,2,-25);g.quadraticCurveTo(12,-23,16,-15);g.quadraticCurveTo(7,-10,-16,-14);g.fill();
-      g.fillStyle=c;g.beginPath();g.moveTo(-14,-15);g.quadraticCurveTo(-6,-26,2,-25);g.quadraticCurveTo(11,-24,14,-17);g.quadraticCurveTo(5,-13,-14,-15);g.fill();
-      circle(g,-5,-19,2.6,'#fff2cb');circle(g,6,-20,2.2,'#fff2cb');eyes(g,-2,-8,3);
-    }
-    else if (sh === 'flyer') { var fl = Math.sin(t * 9 + f.slot) * 5, yy = -30 + Math.sin(t * 2 + f.slot) * 3; g.fillStyle = shade(mc, -0.15); if (flash) g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-10, yy - 2, 10, 5 + fl * 0.3, -0.4, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(10, yy - 2, 10, 5 - fl * 0.3, 0.4, 0, Math.PI * 2); g.fill(); circle(g, 0, yy, 7, c); eyes(g, -2, yy - 1, 2.6); }
-    else if (sh === 'biped') { g.fillStyle = shade(mc, -0.3); if (flash) g.fillStyle = '#fff'; g.fillRect(-6, -9, 4, 9); g.fillRect(2, -9, 4, 9); roundRect(g, -9, -26, 18, 19, 5, c); circle(g, 0, -33, 9.5, flash ? '#fff' : shade(mc, 0.25)); eyes(g, -3, -34, 3.2); g.fillStyle = '#8a7a6a'; g.save(); g.translate(-11, -18); g.rotate(0.6); g.fillRect(-1.5, -16, 3, 16); g.restore(); }
-    else if (sh === 'beast') { g.fillStyle = c; g.beginPath(); g.ellipse(0, -11, 15, 9, 0, 0, Math.PI * 2); g.fill(); circle(g, -13, -16, 7.5, c); g.fillStyle = shade(mc, -0.25); if (flash) g.fillStyle = '#fff'; g.fillRect(-10, -4, 4, 5); g.fillRect(6, -4, 4, 5); g.beginPath(); g.moveTo(-17, -21); g.lineTo(-14, -29); g.lineTo(-11, -21); g.fill(); eyes(g, -15, -17, 2.4); }
-    else if (sh === 'crab') { g.fillStyle = c; g.beginPath(); g.ellipse(0, -10, 14, 8, 0, 0, Math.PI * 2); g.fill(); circle(g, -15, -18, 5, c); circle(g, 15, -18, 5, c); g.fillStyle = shade(mc, -0.3); for (var l = -1; l <= 1; l += 2) { g.fillRect(l * 8 - 1, -4, 2, 5); g.fillRect(l * 12 - 1, -4, 2, 5); } eyes(g, 0, -17, 4); }
-    else if (sh === 'eye') { var ey = -28 + Math.sin(t * 2.2 + f.slot) * 3; circle(g, 0, ey, 11, c); circle(g, 0, ey, 6, '#fff'); circle(g, -1.5, ey, 3.2, '#222'); g.fillStyle = c; g.beginPath(); g.moveTo(-8, ey + 7); g.lineTo(0, ey + 16); g.lineTo(8, ey + 7); g.fill(); }
+    root.IAFigures.foe(g,sh,c,{time:t+f.slot*.3,calm:reduce,yaw:-.42});
     if (f.boss) { star(g, 0, sh === 'flyer' || sh === 'eye' ? -48 : sh === 'biped' ? -47 : -24, 5, '#ffd54a'); }
     if (f.golden) { for (var gi = 0; gi < 3; gi++) { var ga = (reduce ? 0 : t * 1.6) + gi * 2.1; star(g, Math.cos(ga) * 17, -18 + Math.sin(ga) * 12, 2.2, '#fff4c0'); } }
     g.restore();

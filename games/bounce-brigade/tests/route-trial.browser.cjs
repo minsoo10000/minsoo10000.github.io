@@ -1,0 +1,18 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),A=require('node:assert/strict');
+const pw=require(process.env.PLAYWRIGHT_ROOT||'playwright-core'),root=path.resolve(__dirname,'../../..');
+const server=http.createServer((q,r)=>{try{let f=path.resolve(root,'.'+new URL(q.url,'http://x').pathname);if(!f.startsWith(root+path.sep))throw 0;if(fs.statSync(f).isDirectory())f=path.join(f,'index.html');r.setHeader('Content-Type',f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html');r.end(fs.readFileSync(f));}catch{r.writeHead(404).end();}});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
+const browser=await pw.chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--disable-dev-shm-usage']});
+try{const c=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block',reducedMotion:'reduce'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(()=>localStorage.setItem('gamebox:lang','en'));
+ await p.goto(url+'/games/');await p.locator('a[href*="bounce-brigade/"]').first().click();await p.locator('#btnPlay').tap();
+ const shot=async k=>{const pos=await p.evaluate(k=>{const s=BBUI.state(),g=BB.geoOf(s),[dx,dy]=BB.AIM[k],r=document.getElementById('arena').getBoundingClientRect();return [r.left+(s.lx+dx*65)/g.W*r.width,r.top+(g.H-g.R-.5+dy*65)/g.H*r.height];},k);await p.touchscreen.tap(...pos);};
+ const read=()=>p.evaluate(()=>localStorage.getItem('bounce-brigade:v1'));
+ await shot(62);await p.locator('#pick [data-pick]').first().tap({timeout:45000});await p.locator('#result.on').waitFor();const exact=await read();
+ await p.locator('#btnTrialAgain').tap();await p.locator('#play.on').waitFor();const start=await p.evaluate(()=>BBUI.state());A.equal(start.stageNo,2);A.equal(start.trial,1);A.match(await p.locator('#hHint').innerText(),/Shield alley/);
+ await shot(65);await p.waitForFunction(()=>BBUI.state().phase==='aim'&&BBUI.state().shots===1);await p.locator('#btnPause').tap();await p.locator('#btnHome').tap();A.equal(await read(),exact);
+ await p.reload();await p.locator('#btnTrial').tap();A.equal(await p.evaluate(()=>BBUI.state().shots),1);A.equal(await p.evaluate(()=>BBUI.state().key),start.key);
+ await p.locator('#btnPause').tap();await p.locator('#btnGiveUp').tap();await p.locator('#result.on').waitFor();A.match(await p.locator('#resWhy').textContent(),/Journey, candy and XP unchanged/);A.equal(await read(),exact);
+ await p.locator('#btnTrialAgain').tap();const next=await p.evaluate(()=>BBUI.state());A.equal(next.stageNo,3);A.equal(next.trial,1);A.notDeepEqual(next.ents,start.ents);await shot(95);await p.waitForFunction(()=>BBUI.state().phase!=='fly');A.equal(await read(),exact);A.deepEqual(errors,[]);
+ await c.close();console.log('PASS real touch: normal first round, separately saved/reloaded Shield alley, next Twin columns, exact original save bytes');
+}finally{await browser.close();}})().finally(()=>server.close()).catch(e=>{console.error(e);process.exitCode=1});

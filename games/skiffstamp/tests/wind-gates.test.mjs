@@ -63,6 +63,6 @@ test('new active records carry a future-safe version; old cached clients cannot 
  const old=await import('./fixtures/published-flight-engine-v014.mjs');
  const r=empty(),s=create(42,{},r.next++,0,.5,.5,true,true,true);r.version=2;r.checkpoint=snapshot(s);
  A.ok(readRecord(r));A.equal(old.readRecord(r),null);
- A.equal(readRecord({...r,version:3}),null);A.equal(readRecord({...r,version:1}),null);
+ A.equal(readRecord({...r,version:4}),null);A.equal(readRecord({...r,version:1}),null);
  const legacy=empty();A.deepEqual(readRecord(legacy),old.readRecord(legacy));
 });

@@ -110,12 +110,12 @@
       }
     },
     {
-      id: 'skiffstamp', name: '달빛 우편선', en: 'Skiffstamp · Night Courier', href: 'skiffstamp/index.html',
+      id: 'skiffstamp', name: '달빛 우편선', en: 'Moonlight Airmail · Distance Flight', href: 'skiffstamp/index.html',
       cat: '캐주얼', tag: '날리고 업그레이드해, 기류 타고 더 멀리', tagEn: 'Launch, upgrade, ride thermals farther', color: '#79d6cd', isNew: true,
       keys: ['skiffstamp-local-v1','skiffstamp-local-v2','skiffstamp-local-v2-voyage','skiffstamp-local-v2-daily','skiffstamp-flight-v1'],
       icon: '<rect width="64" height="64" rx="14" fill="#172b45"/><circle cx="49" cy="14" r="6" fill="#f3d99b"/><path d="M8 44Q28 30 53 38" stroke="#e9d5a3" stroke-width="2" fill="none" stroke-dasharray="3 4"/><g transform="translate(31 31) rotate(-12)"><path d="M-20 2L14-4Q25-3 27 1L13 5H-19z" fill="#e8dbb8"/><path d="M-7 0L-13-14H-6L7 0zM-4 3L-12 17H-3L12 3z" fill="#d68460"/><path d="M-17 1L-25-8H-20L-8 2z" fill="#e8dbb8"/></g>',
-      best: function (read) { var f=read('skiffstamp-flight-v1');return f&&[1,2].includes(f.version)&&Number.isFinite(f.best)&&f.best>0?'최고 비행 '+f.best+'m':''; },
-      bestEn: function (read) { var f=read('skiffstamp-flight-v1');return f&&[1,2].includes(f.version)&&Number.isFinite(f.best)&&f.best>0?'Flight best: '+f.best+'m':''; }
+      best: function (read) { var f=read('skiffstamp-flight-v1');return f&&[1,2,3].includes(f.version)&&Number.isFinite(f.best)&&f.best>0?'최고 비행 '+f.best+'m':''; },
+      bestEn: function (read) { var f=read('skiffstamp-flight-v1');return f&&[1,2,3].includes(f.version)&&Number.isFinite(f.best)&&f.best>0?'Flight best: '+f.best+'m':''; }
     },
     {
       id: 'nightstall', name: '야시장 한 바퀴', en: 'Night Stall Tour', href: 'night-stall/',

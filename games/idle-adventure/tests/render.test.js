@@ -24,6 +24,8 @@ const el = () => ({ style: {}, dataset: {}, classList: { add() {}, remove() {}, 
 const doc = { getElementById: () => Object.assign(el(), canvas()), createElement: t => t === 'canvas' ? canvas() : el(), querySelectorAll: () => [], addEventListener() {}, body: el() };
 const win = { document: doc, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: { hash: '', pathname: '/', href: 'https://x/' }, navigator: {},
   setTimeout: () => 0, clearTimeout() {}, addEventListener() {}, console, Math, Date, JSON, Object, Array, String, Number, Promise, Error, devicePixelRatio: 2 };
+// Modern browsers use a bounded offscreen pose atlas; model tests separately check raw XYZ drawing.
+win.OffscreenCanvas = function(w,h){const c=canvas();c.width=w;c.height=h;return c;};
 win.window = win; vm.createContext(win); vm.runInContext(js, win, { filename: 'index.html' });
 const IA = win.IA, IAR = win.IAR, IAS = win.IAS, HEROES = win.IAD.HEROES;
 let pass = 0, fail = 0;
