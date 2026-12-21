@@ -7,3 +7,14 @@
 .sling-controls{display:grid;gap:6px}.sling-values,.sling-adjust{display:flex;justify-content:center;align-items:center;gap:6px}.sling-adjust button{height:44px;min-width:44px;padding:0 9px}.sling-adjust #flight-launch{min-width:64px;white-space:nowrap}
 @media(max-height:550px){#flight-ready{padding:5px 7px;gap:0}.sling-guide{gap:1px}.sling-guide strong{font-size:12px}.sling-guide small,.sling-values small{font-size:9px}.sling-adjust{gap:4px}.sling-controls{gap:1px}}
 #flight-fleet{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}#flight-fleet strong{width:100%;font-size:12px}#flight-fleet button{font-size:10px;min-height:44px;padding:6px;color:#e9dbb6}#flight-fleet button:disabled{opacity:.55}#flight-fleet button[aria-pressed=true]{border-color:#f2d594;opacity:1}
+
+/* Only the launch playfield owns its gesture; help, controls and hangar can still scroll. */
+.sling-stage,.sling-stage *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sling-stage{border:1px dashed #f0d18c55;border-radius:18px;background:#edce7b08;overscroll-behavior:contain;cursor:grab}
+.sling-stage.is-pulling{cursor:grabbing;border-color:#f0d18c99;background:#edce7b10}
+#flight-drag{min-width:84px;min-height:84px;border:2px solid #f2d59488;border-radius:50%;background:#102e3b55;box-shadow:0 0 0 7px #f2d59410;overflow:visible}
+#flight-drag svg{width:58px;height:38px}
+.sling-grab-hint{position:absolute;bottom:8px;left:4px;right:4px;text-align:center;font-size:11px;font-weight:650;color:#ffe4a3;pointer-events:none}
+.is-pulling .sling-grab-hint{opacity:.6}
+#flight.is-ready .flight-current{display:none}
+@media(max-height:550px){#flight-drag{min-width:70px;min-height:70px}.sling-grab-hint{font-size:9px;bottom:3px}}
