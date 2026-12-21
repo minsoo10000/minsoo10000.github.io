@@ -28,7 +28,7 @@ const KNOWN_SAVE_KEYS = [
   'idle-adventure:v2',
   'idle-adventure:v1',                                          // 모닥불 원정대
   'ember-keeper:v1',                                            // 내가 모닥불 (옛 이름 모닥불 지킴이)
-  'skiffstamp-local-v1', 'skiffstamp-local-v2', 'skiffstamp-local-v2-voyage', 'skiffstamp-local-v2-daily',
+  'skiffstamp-local-v1', 'skiffstamp-local-v2', 'skiffstamp-local-v2-voyage', 'skiffstamp-local-v2-daily', 'skiffstamp-flight-v1',
   'bounce-brigade:v1'                                           // 통통 원정대
 ];
 test('every known save key is in games.js, so the backup file holds it', () => {
@@ -196,6 +196,9 @@ test('season: list(year) covers the whole year in order, festivals inside their 
 test('season: works with no date, a bad date and a timestamp', () => {
   assert.ok(GameSeason.current().id && GameSeason.current('nonsense').id && GameSeason.current(D(2026, 8, 1).getTime()).id === 'splash');
 });
+
+
+test('Skiff distance-flight checkpoints are backed up and distance is not mixed with old chart points', () => { const g=GAMES.find(g=>g.id==='skiffstamp');assert.ok(g.keys.includes('skiffstamp-flight-v1'));assert.match(g.tagEn,/thermals/);const v={'skiffstamp-flight-v1':{version:1,best:716},'skiffstamp-local-v2':{best:9000}};assert.equal(g.bestEn(k=>v[k]),'Flight best: 716m');assert.match(g.best(k=>v[k]),/716m/);delete v['skiffstamp-flight-v1'];assert.equal(g.bestEn(k=>v[k]),'Classic best: 9000');});
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

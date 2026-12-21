@@ -111,10 +111,11 @@
     },
     {
       id: 'skiffstamp', name: '달빛 우편선', en: 'Skiffstamp · Night Courier', href: 'skiffstamp/index.html',
-      cat: '캐주얼', tag: '작은 배를 당겨 놓아 다음 항구로', tagEn: 'Pull, release, deliver a little light', color: '#79d6cd', isNew: true,
-      keys: ['skiffstamp-local-v1','skiffstamp-local-v2','skiffstamp-local-v2-voyage','skiffstamp-local-v2-daily'],
-      icon: '<rect width="64" height="64" rx="14" fill="#102c37"/><circle cx="47" cy="15" r="7" fill="#f9dca1"/><path d="M10 44h44L44 54H20z" fill="#79d6cd"/><path d="M31 15v29M31 17L13 38h18" fill="#fff1cb" stroke="#fff1cb" stroke-width="2"/><path d="M7 58q9-5 18 0t18 0t14 0" fill="none" stroke="#79d6cd" stroke-width="2"/>',
-      best: function (read) { var p=read('skiffstamp-local-v2')||read('skiffstamp-local-v1');return p&&+p.best?'최고 '+(+p.best)+'점':''; }
+      cat: '캐주얼', tag: '날리고 업그레이드해, 기류 타고 더 멀리', tagEn: 'Launch, upgrade, ride thermals farther', color: '#79d6cd', isNew: true,
+      keys: ['skiffstamp-local-v1','skiffstamp-local-v2','skiffstamp-local-v2-voyage','skiffstamp-local-v2-daily','skiffstamp-flight-v1'],
+      icon: '<rect width="64" height="64" rx="14" fill="#172b45"/><circle cx="49" cy="14" r="6" fill="#f3d99b"/><path d="M8 44Q28 30 53 38" stroke="#e9d5a3" stroke-width="2" fill="none" stroke-dasharray="3 4"/><g transform="translate(31 31) rotate(-12)"><path d="M-20 2L14-4Q25-3 27 1L13 5H-19z" fill="#e8dbb8"/><path d="M-7 0L-13-14H-6L7 0zM-4 3L-12 17H-3L12 3z" fill="#d68460"/><path d="M-17 1L-25-8H-20L-8 2z" fill="#e8dbb8"/></g>',
+      best: function (read) { var f=read('skiffstamp-flight-v1'),p=read('skiffstamp-local-v2')||read('skiffstamp-local-v1');return f&&f.version===1&&Number.isFinite(f.best)&&f.best>0?'최장 비행 '+f.best+'m':p&&+p.best?'기존 항해 '+(+p.best)+'점':''; },
+      bestEn: function (read) { var f=read('skiffstamp-flight-v1'),p=read('skiffstamp-local-v2')||read('skiffstamp-local-v1');return f&&f.version===1&&Number.isFinite(f.best)&&f.best>0?'Flight best: '+f.best+'m':p&&+p.best?'Classic best: '+(+p.best):''; }
     },
     { id: 'soon1', name: '다음 게임', en: 'Next game', cat: '', tag: '새 게임을 만들고 있어요', tagEn: 'A new game is on the way', soon: true }
   ];
