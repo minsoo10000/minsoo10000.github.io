@@ -191,6 +191,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await pg.click('#waveAuto');
   await pg.waitForFunction(() => LGUI.prog().autoWave === true && document.getElementById('waveAuto').getAttribute('aria-checked') === 'true');
   ok(await pg.evaluate(() => LGUI.G.st.wave > 0 && LGUI.G.st.towers.length > 0 && LGUI.prog().autoWave === true), 'visible opt-in enables subsequent waves on a prepared board');
+  // The switch updates immediately, but the wave indicator is painted on the next game frame.
+  await pg.waitForFunction(() => { const b = document.getElementById('callBtn'); return b.classList.contains('autoglow') && getComputedStyle(b, '::before').content !== 'none'; }, { timeout: 5000 });
   ok(await pg.$eval('#callBtn', b => b.classList.contains('autoglow') && getComputedStyle(b, '::before').content !== 'none'), 'auto on: a light runs around the wave button');
   await pg.evaluate(() => { const st = LGUI.G.st; st.queue.length = 0; st.enemies.length = 0; st.gold += 500; LGUI.G.autoAt = null; });
   await wait(150);
