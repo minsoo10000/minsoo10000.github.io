@@ -7,7 +7,12 @@ const ctx=new Proxy({},{get(t,k){if(k in t)return t[k];return (...args)=>{draws+
 for(const h of H){
  const before=JSON.stringify(h),m=M.model(h,{}),stats=M.stats(h,{});
  A.ok(stats.vertices>=140&&stats.faces>=110,'solid mesh '+h.id);A.ok(stats.depth>10,'true depth '+h.id);
- A.ok(stats.faces<600,'bounded facets');A.deepEqual([...stats.groups].sort(),['armL','armR','body','head','legL','legR'].sort());
+ A.ok(stats.faces<920,'bounded terrain-ready facets');A.ok(M.stats(h,{look:4}).faces<920,'costume stays within budget');
+ A.deepEqual([...stats.groups].sort(),['armL','armR','body','cape','head','legL','legR'].sort());
+ A.ok(m.f.some(f=>f.c.finish==='skin')&&m.f.some(f=>f.c.finish==='fiber')&&m.f.some(f=>f.c.finish==='leather'),'distinct material response '+h.id);
+ const headFloor=Math.min(...m.v.filter(v=>v[3]==='head').map(v=>v[1])), torsoPeak=Math.max(...m.v.filter(v=>v[3]==='body').map(v=>v[1]));
+ A.ok(torsoPeak>=headFloor,'head is seated on modeled neck '+h.id);
+ A.ok(Math.max(...m.v.map(v=>v[1]))<61,'headpiece stays clear of health indicators '+h.id);
  for(const v of m.v)for(let j=0;j<3;j++)A.ok(Number.isFinite(v[j]));
  for(const f of m.f){A.ok(f.v.length>=3);for(const i of f.v)A.ok(i>=0&&i<m.v.length);}
  shapes.add(JSON.stringify(m.v));
@@ -16,6 +21,10 @@ for(const h of H){
  const copy=M.model(h,{look:100000});A.equal(copy,M.model(h,{look:4}),'unbounded level reuses final geometry');
 }
 A.equal(shapes.size,H.length,'twenty individually modeled hats and body identities');
+const geometry=(opts)=>{const paths=[];const c=new Proxy({}, {get(t,k){if(k in t)return t[k];return (...a)=>{if(k==='moveTo'||k==='lineTo')paths.push(a);};},set(t,k,v){t[k]=v;return true;}});M.hero(c,H[1],{},opts);return JSON.stringify(paths);};
+A.notEqual(geometry({pose:{swing:-.5}}),geometry({pose:{swing:.8}}),'root motion changes weapon geometry and body-facing');
+A.notEqual(geometry({pose:{walk:.2}}),geometry({pose:{walk:1.4}}),'weighted stride changes leg and cape geometry');
+A.equal(geometry({calm:true,pose:{swing:-.5}}),geometry({calm:true,pose:{swing:.8}}),'reduced motion freezes optional rig posing');
 const p=M.project([3,7,9],.4),q=M.project([3,7,9],-.4);A.notEqual(p[0],q[0]);A.notEqual(p[2],q[2]);
 for(const shape of ['blob','shroom','flyer','biped','beast','crab','eye'])for(const color of ['#89ab65','#ffdd66'])M.foe(ctx,shape,color,{time:.4,calm:false,yaw:-.42});
 const paths=[];const rec=new Proxy({},{get(t,k){if(k in t)return t[k];return (...args)=>{if(['lineTo','moveTo','fill'].includes(k))paths.push([k,...args]);}},set(t,k,v){t[k]=v;return true;}});

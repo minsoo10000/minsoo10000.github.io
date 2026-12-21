@@ -661,3 +661,130 @@ a.gamebox-back[hidden] { display:none!important; }
   #app>.stage{grid-row:2/7;}
   #app>.dock{grid-column:1/-1;grid-row:7;grid-template-columns:repeat(6,minmax(0,1fr));}
 }
+
+/* Expedition fittings: etched slate, oil-dark wood and aged brass. This skin does
+ * not change control geometry, responsive tracks, safe areas or reading order. */
+:root {
+  --bg:#101c1d; --bg2:#19292a; --card:#233637; --card2:#2b4040;
+  --ink:#f6f0df; --muted:#c3d0c6; --line:rgba(186,207,191,.18);
+  --acc:#e5b96f; --acc2:#f4dba0; --gold:#edce79;
+  --good:#bbd9a0; --bad:#f4ae91; --ember:#e9985b; --star:#c9c5e7;
+}
+html,body {
+  background:
+    radial-gradient(ellipse at 17% 8%,rgba(88,113,96,.16),transparent 48%),
+    radial-gradient(ellipse at 88% 86%,rgba(132,87,40,.12),transparent 50%),
+    repeating-linear-gradient(97deg,rgba(224,218,187,.013) 0 1px,transparent 1px 7px),
+    linear-gradient(145deg,#18292a,#101a1d 62%,#1a2221);
+}
+.chip,.pill,.round,.bub,.card,.slot,.ghost,.need,.battleHud {
+  background-image:
+    repeating-linear-gradient(108deg,rgba(236,237,215,.025) 0 1px,transparent 1px 6px),
+    linear-gradient(160deg,rgba(203,216,196,.075),transparent 45%,rgba(3,12,15,.2));
+  box-shadow:inset 0 1px 0 rgba(232,223,190,.18),inset 0 -1px 0 rgba(0,0,0,.32),0 2px 5px rgba(0,0,0,.15);
+}
+.top .chip,.pill,.round { background-color:#213436; }
+.top .chip { border-radius:7px; }
+.pill { border-radius:7px; }
+.round { border-radius:10px; color:#e1e8d8; }
+.chip b,.hudNumbers strong { color:#f4dba0; text-shadow:0 1px 2px #071114; }
+.chip span,.hudDetail,.hudGrowth { color:#c3d0c6; }
+.pill.boost { box-shadow:inset 0 0 0 1px #edce79,0 0 0 1px #edce7933; }
+.growthPill { border-color:#b696615f; color:#f4dba0; }
+.battleHud {
+  background-color:#1d3032; border-color:rgba(192,171,119,.32); border-radius:9px;
+  box-shadow:inset 3px 0 0 rgba(204,166,93,.55),inset 0 1px 0 #d3dfcc18,0 3px 9px #050e1033;
+}
+.hudPower strong { color:#c6ddb3; }
+#hStageType { color:#e1d5bc; background:#334547; border-radius:4px; }
+.hudGrowth { border-color:#b9c9b030; }
+.stage #scene { background:#102325; box-shadow:0 10px 28px #050b0f66,0 0 0 1px #b8c1a32b,inset 0 1px 0 #e3e2c23d; }
+.autoChip,.dailyTag,.leave {
+  background:linear-gradient(145deg,#1c3031f2,#142124f0); color:#eee5cd;
+  box-shadow:inset 0 0 0 1px #bc9e6255,inset 0 1px 0 #e1dcb329,0 3px 8px #0410125c;
+  --glowBg:#1c3031;
+}
+.autoChip { border-radius:8px; }
+.need { background-color:#233638; border-radius:9px; }
+.need .bar { background:#0b191b; box-shadow:inset 0 1px 2px #0007; }
+.bar i { background:linear-gradient(90deg,#8d754d,#c8aa6b 62%,#f1d592); }
+.expeditionLead { color:#e9dfbd; background:linear-gradient(105deg,#213537,#192b2e); border-color:#9d86565f; border-radius:8px; box-shadow:inset 3px 0 0 #c7a66a55; }
+.expeditionLead:hover { background:#304747; }
+.main {
+  border-radius:10px; background:
+    repeating-linear-gradient(4deg,transparent 0 4px,rgba(210,166,102,.035) 4px 5px),
+    linear-gradient(180deg,#35494a,#233639);
+  box-shadow:inset 0 1px 0 #e0d4ad55,inset 0 0 0 1px #ac926267,0 4px 0 #0a1418,0 8px 13px #040c103b;
+}
+.mainFill { background:linear-gradient(90deg,#aa865638,#c7aa7047); }
+.mainLabel { text-shadow:0 1px 2px #071114; }
+.mainSub { color:#d2d9c9; opacity:1; }
+.main.ready,.big.ready,.big.warm {
+  background:linear-gradient(180deg,#f1d39b,#d9af67 48%,#b58a4d); color:#241f16;
+  box-shadow:inset 0 1px 0 #fff3c7,inset 0 0 0 1px #f8d99799,0 4px 0 #5a452a,0 7px 13px #040c1040;
+  animation:none;
+}
+.main.ready .mainLabel { text-shadow:0 1px 0 #ffe6ad77; }
+.main.ready .mainSub { color:#3b3424; }
+.main:active { box-shadow:inset 0 1px 0 #e0d4ad44,inset 0 0 0 1px #c8ae7977,0 2px 0 #0a1418,0 4px 7px #040c103b; }
+.dock button { color:#d4ddce; text-shadow:0 1px 2px #071114; }
+.bub {
+  border-radius:12px; background-color:#283b3b;
+  background-image:radial-gradient(ellipse at 40% 0%,#e5d4a820,transparent 70%),linear-gradient(155deg,#364a48,#172a2d);
+  box-shadow:inset 0 0 0 1px #c8b37d55,inset 0 2px 0 #e7dfbd3b,inset 0 -3px 0 #07151988,0 3px 5px #030c1033;
+}
+.bub svg { filter:drop-shadow(0 1px 1px #03101266); }
+.bub .dot { background:#e7a273; border-color:#18292a; }
+.overlay { background:rgba(3,12,17,.77); }
+.sheet {
+  background-color:#19292a;
+  background-image:repeating-linear-gradient(95deg,#d6d7b902 0 1px,transparent 1px 7px),linear-gradient(145deg,#263c3b4d,transparent 55%);
+  box-shadow:inset 0 1px 0 #c9b17b88,inset 1px 0 0 #b4c7b51c,inset -1px 0 0 #b4c7b51c,0 -12px 36px #020a0e80;
+  border-radius:16px 16px 0 0;
+}
+.sheetHead { background:#19292a; border-radius:16px 16px 0 0; box-shadow:0 1px 0 #c8b18029; }
+.sheetHead.slim { background:none; box-shadow:none; }
+.sheetHead h2 { color:#f2dfb4; text-shadow:0 2px 3px #091113; }
+.card,.slot,.ghost { border-radius:9px; background-color:#243838; }
+.card.glow { box-shadow:inset 0 0 0 1px #d1b06d,inset 0 1px 0 #e1c69566; }
+.hero canvas,.grid4 canvas { background:radial-gradient(ellipse at 50% 25%,#afba9f25,#0b191b55); border-radius:10px; box-shadow:inset 0 0 0 1px #b4c7b52b; }
+.hero .nm,.item .nm { color:#f2ead7; }
+.syn { color:#e9d5a7; background:#bd9a5a1a; border-radius:5px; }
+.big,.ghost,.btn { border-radius:9px; }
+.big { background:#2b4142; box-shadow:inset 0 1px 0 #e0d4ad29,inset 0 0 0 1px #b3bfae29; }
+.btn { background:linear-gradient(160deg,#e4c087,#c6a064); color:#251e13; box-shadow:inset 0 1px 0 #fff0bc88,0 2px 0 #142022; }
+.btn.soft { background:linear-gradient(160deg,#344d4c,#23393b); color:#eee8d4; }
+.ghost.on { box-shadow:inset 0 0 0 1.5px #c2d8b0; background-color:#324a43; }
+.floors button { background:#2a4141; border-radius:7px; box-shadow:inset 0 1px 0 #dae1bb2b; }
+.floors button.cur { background:#8d754d55; box-shadow:inset 0 0 0 1.5px #e0bf7b; }
+.title { background:radial-gradient(ellipse at 50% 35%,#314a414d,transparent 60%),linear-gradient(135deg,#17292c,#0b171b 75%,#1c2622)!important; }
+#titleScene { border-radius:14px; box-shadow:0 14px 35px #0008,0 0 0 1px #bca56e55,inset 0 1px 0 #e3e2c23d; }
+.titleBox h1 { color:#f1ddb0; text-shadow:0 2px 1px #071316,0 5px 14px #0006; }
+.titleBox .titleMark { color:#ccb985; }
+.titleBox .titleSave,.sheet .resumeAt { color:#ddd7ba; border-color:#bda66b40; }
+.titleBox .langs button { border-radius:7px; }
+.langs button { background:#233b3d; }
+.langs button.on { background:#d8b575; color:#211f18; }
+.toast { background:#14292af5; border-radius:9px; box-shadow:inset 0 0 0 1px #c1a76c77,0 8px 22px #0006; }
+:where(.dock button,.top button,.main,.overlay button,summary,.hero [role=button]):focus-visible {
+  outline:2px solid #f6dfa4; outline-offset:-2px;
+}
+/* Identity tints are lifted toward parchment so dark role colors stay readable. */
+.sig,.sigcard b { color:#eddec0; color:color-mix(in srgb,var(--hc,#e0bb70) 55%,#fff1d6); }
+.sigcard { background:linear-gradient(150deg,#d0debd0d,#0b1d1f26); }
+.badge { background:#263c3c; color:#f1ead4; }
+.boostX { color:#d9c5f0; }
+.bondcard .story.locked { color:#b8c7bb; background:#0a1c1d35; }
+
+/* Desktop command rail follows content, not an empty fractional row. The field
+ * and expedition header share a top edge; mobile and short-landscape tracks are
+ * deliberately unchanged. The 54px note track stays reserved for live notices. */
+@media (min-width:1000px) and (min-height:600px) {
+  #app { grid-template-rows:auto auto auto auto auto auto auto 54px; align-content:start; }
+  #app>.stage { align-self:start; }
+  #app>.nextGoal { grid-row:4; }
+  #app>.main { grid-row:5; }
+  #app>.retryRail { grid-row:6; }
+  #app>.dock { grid-row:7; }
+  #app>.battleNotes { grid-row:8; }
+}

@@ -3,7 +3,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const js = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
-let calls = 0, bad = [];
+let calls = 0, bad = [], cooldownMarks = null;
 const OK = new Set(['save', 'restore', 'translate', 'scale', 'rotate', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'ellipse', 'arcTo', 'quadraticCurveTo', 'bezierCurveTo',
   'fill', 'stroke', 'fillRect', 'strokeRect', 'clearRect', 'fillText', 'strokeText', 'drawImage', 'setTransform', 'createLinearGradient', 'createRadialGradient', 'rect', 'clip', 'measureText', 'setLineDash']);
 function ctx() {
@@ -13,7 +13,7 @@ function ctx() {
       if (k in t) return t[k];
       if (typeof k !== 'string') return undefined;
       if (!OK.has(k)) { bad.push('unknown call ' + k); return () => {}; }
-      return (...a) => { calls++; a.forEach((v, i) => { if (typeof v === 'number' && !isFinite(v)) bad.push(k + ' arg ' + i + ' = ' + v); });
+      return (...a) => { if (cooldownMarks && k === 'fillRect' && t.fillStyle === 'rgba(255,220,120,.9)') cooldownMarks.push([a[0]+13,a[1]+63]); calls++; a.forEach((v, i) => { if (typeof v === 'number' && !isFinite(v)) bad.push(k + ' arg ' + i + ' = ' + v); });
         if (k.startsWith('create')) return grad; if (k === 'measureText') return { width: 10 }; };
     },
     set(t, k, v) { if (typeof v === 'number' && !isFinite(v)) bad.push('set ' + String(k) + ' = ' + v); if (typeof v === 'string' && /NaN|undefined/.test(v)) bad.push('set ' + String(k) + ' = ' + v); t[k] = v; return true; }
@@ -80,9 +80,9 @@ test('fractional DPR rounds both static layers before comparing their real backi
       win.devicePixelRatio=dpr; IAR.init(cv);
       const G=IA.session(d); IA.setFloor(G,71);
       const pre=count; IAR.frame(G,0);
-      if (count-pre !== 2) throw Error('expected one landscape and one tall band per scale');
+      if (count-pre !== 1) throw Error('expected one continuous landscape per scale');
       for (let i=0;i<55;i++) IAR.frame(G,.014);
-      if (count-pre !== 2) throw Error('fractional DPR ' + dpr + ' repainted cached scenery');
+      if (count-pre !== 1) throw Error('fractional DPR ' + dpr + ' repainted cached scenery');
     }
   } finally { win.devicePixelRatio=oldDpr; doc.createElement=create; IAR.init(canvas()); }
 });
@@ -94,7 +94,7 @@ test('wide desktop stage rasterises crisply at bounded density and reuses still 
     cv.clientWidth=878; cv.clientHeight=672; win.devicePixelRatio=1; IAR.init(cv);
     if (cv.width < 878 || cv.width > 1080) throw Error('desktop vector backing is undersized or unbounded');
     const G=IA.session(d), pre=made; IAR.frame(G,0); const painted=made;
-    if (painted-pre !== 2) throw Error('expected exactly two desktop still layers');
+    if (painted-pre !== 1) throw Error('expected exactly one continuous desktop scene');
     for(let i=0;i<60;i++) IAR.frame(G,.014);
     if(made!==painted)throw Error('desktop scene allocated a cache per frame');
     win.devicePixelRatio=3; IAR.resize();
@@ -227,5 +227,22 @@ test('choreographed strikes never alter combat, queued events or save data', () 
     if(JSON.stringify(G)!==before) throw Error('render mutated the game in calm='+calm);
   }
   IAR.setReduce(false); IAR.reset();
+});
+test('hero cooldown markers follow the painted actor through a real renderer dash', () => {
+  IAR.init(canvas()); IAR.reset(); IAR.setReduce(false);
+  const d=IAS.migrate(null);d.tut=true; const G=IA.session(d);
+  IAR.frame(G,0); const origins=IAR.peek().heroX.slice();
+  IAR.onEvents(G,[{k:'act',side:'h',i:0,to:0,kind:'melee'}]); let moved=false;
+  try { for(let i=0;i<40;i++) {
+    cooldownMarks=[]; IAR.frame(G,1/60);
+    const actors=IAR.peek().actors;
+    if(!cooldownMarks.length) throw Error('missing actor markers');
+    cooldownMarks.forEach(([x,y],j)=>{
+      const body=actors[j];
+      if(!body || Math.abs(x-body.x-23)>1e-6 || Math.abs(y-body.y-85)>1e-6) throw Error('detached actor marker');
+      moved ||= Math.abs(x-origins[j])>16;
+    });
+  }} finally { cooldownMarks=null; IAR.reset(); }
+  if(!moved) throw Error('fixture did not observe a dash');
 });
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
