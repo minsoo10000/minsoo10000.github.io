@@ -179,7 +179,7 @@
   }
   function hitText(e) {
     var marker = e.kind === 'heal' ? '+' : e.kind === 'incoming' ? '−' : e.kind === 'magic' ? '◇' : '';
-    return (e.hits > 1 ? 'Σ' : '') + marker + L.combatFmt(e.value) + (e.kind === 'crit' ? '!' : '');
+    return marker + L.combatFmt(e.value) + (e.kind === 'crit' ? '!' : '');
   }
   function impact(kind, x, y) { if (!reduce) addFx({ k: 'impact', kind: kind, x: x, y: y, t: 0, dur: kind === 'crit' ? .28 : .22 }); }
   function drawImpact(g, e, q) {
@@ -222,20 +222,25 @@
   function damageNumbers(g, b) {
     var placed = visibleNumbers; placed.length = 0;
     var minY = intro ? 104 : (cutin ? 79 : 48), maxY = BH - 5;
-    var offsets = [0, -19, 19, -38, 38, -57, 57, 76, 95];
+    var offsets = [0, -13, -26, 13, -39, -52, 26];
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (var i = fx.length - 1; i >= 0; i--) {
       var e = fx[i]; if (e.k !== 'num' || e.b !== b || e.wave !== b.wave) continue;
       var size = e.kind === 'crit' ? 16 : 14, w, h = size + 4;
       g.font = 'bold ' + size + 'px sans-serif'; w = Math.ceil(g.measureText(e.text).width) + 10;
       var x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, e.x));
-      var q = e.t / e.dur, base = GY + 33, box = null;
-      var xs=[x, Math.max(w/2+8,x-42), Math.min(W-w/2-8,x+42),W/2];
-      for (var xi=0;xi<xs.length&&!box;xi++) for (var k = 0; k < offsets.length && !box; k++) {
+      var q = e.t / e.dur, rise = reduce ? 0 : 7 * ease(Math.min(1, q)), box = null;
+      var xs=[x, Math.max(w/2+8,x-62), Math.min(W-w/2-8,x+62),W/2];
+      // A number starts just over the one it belongs to and drifts up a little. When that place is taken it looks higher,
+      // then to the sides, and last to the ground line under everyone. The place it found first is kept, so it never hops.
+      var spots = xs.length * offsets.length + xs.length * 3, n0 = e.spot || 0;
+      for (var si = 0; si < spots && !box; si++) {
+        var sp = (n0 + si) % spots, low = sp - xs.length * offsets.length, xi = low < 0 ? Math.floor(sp / offsets.length) : low % xs.length;
         x=xs[xi];
-        var y = Math.max(minY + h / 2, Math.min(maxY - h / 2, base + offsets[k]));
+        var y = low < 0 ? e.y - rise + offsets[sp % offsets.length] : GY + 33 + [0, 19, -19][Math.floor(low / xs.length)];
+        y = Math.max(minY + h / 2, Math.min(maxY - h / 2, y));
         var rect = { x: x - w / 2, y: y - h / 2, w: w, h: h, text: e.text, value: e.value, hits: e.hits, kind: e.kind };
-        if (!placed.some(function (p) { return intersects(rect, p); }) && !labelAreas.some(function (p) { return intersects(rect, p); }) && !actorAreas.some(function(p){return intersects(rect,p);})) box = rect;
+        if (!placed.some(function (p) { return intersects(rect, p); }) && !labelAreas.some(function (p) { return intersects(rect, p); }) && !actorAreas.some(function(p){return intersects(rect,p);})) { box = rect; e.spot = sp; }
       }
       if (!box) continue;
       placed.push(box); g.globalAlpha = reduce || q < .74 ? 1 : (1 - q) / .26;

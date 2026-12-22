@@ -43,8 +43,8 @@
         load(); last = now; showing = true;
         try {
           win.adBreak({ type: 'next', name: String(name || kind).slice(0, 40),
-            beforeAd: function () { pauseFns.forEach(function (f) { try { f(); } catch (e) { } }); },
-            afterAd: function () { resumeFns.forEach(function (f) { try { f(); } catch (e) { } }); },
+            beforeAd: function () { if (root.GameMusic) root.GameMusic.hold(true); pauseFns.forEach(function (f) { try { f(); } catch (e) { } }); },
+            afterAd: function () { if (root.GameMusic) root.GameMusic.hold(false); resumeFns.forEach(function (f) { try { f(); } catch (e) { } }); },
             adBreakDone: function () { showing = false; } });
         } catch (e) { showing = false; return false; }
         return true;

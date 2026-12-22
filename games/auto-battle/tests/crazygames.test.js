@@ -103,6 +103,8 @@ const last = () => sdkLog.filter(x => x === 'start' || x === 'stop').slice(-1)[0
   ok('one tap lands in 1-1 with gameplayStart; the save is in SDK.data');
 
   // pause, level-up choice and the result all stop gameplay; resuming starts it again
+  // the seed is random: a stage can open on a skill choice, and then the pause button rightly does nothing
+  const settle = () => { for (let i = 0; i < 9 && U.state().phase === 'offer'; i++) { frames(1); if (U.state().offer.kind === 'chest') { U.takeChest(); U.takeChest(); } else U.pick(0); frames(1); } };
   E.btnPause.click(); if (last() !== 'stop') fail('pause should stop gameplay'); E.btnResume.click(); frames(1); if (last() !== 'start') fail('resume should start gameplay');
   let g = 0; while (s.phase !== 'offer' && !s.over && g++ < 3000) { s.hp = s.maxHp; U.tick(15); frames(1); }
   frames(1); if (s.phase !== 'offer' || last() !== 'stop') fail('a level-up choice should stop gameplay: ' + s.phase + ' ' + last());
@@ -122,7 +124,7 @@ const last = () => sdkLog.filter(x => x === 'start' || x === 'stop').slice(-1)[0
   const d = U.data();
   // ---- rewarded continue: the fire goes out on 1-3 of a journey
   const BOT = require('../tools/bot.js'), a = BOT.play('F401.s1h0.k.-', {}), carry = T.summary(a).next;
-  U.state().quit = true; E.btnPause.click(); E.btnHome.click();
+  settle(); U.state().quit = true; E.btnPause.click(); E.btnHome.click();
   d.journey = { hero: 'k', stage: 3, carry, at: 3, camp: {}, week: 0, balance: 1, tactics: 1, b0: 2 }; d.run = null; d.journeys = 4;
   E.btnSettings.click(); E.btnSetClose.click(); E.btnPlay.click(); frames(2);
   s = U.state(); if (s.stageNo !== 3 || s.carry !== carry) fail('journey at 1-3 with the carried keeper');
@@ -174,7 +176,7 @@ const last = () => sdkLog.filter(x => x === 'start' || x === 'stop').slice(-1)[0
   ok('stage-to-stage break: the next stage starts only when the ad is over');
 
   // ---- share copies the code only (no link out)
-  U.state().quit = true; E.btnPause.click(); E.btnGiveUp.click(); E.btnGiveUp.click(); frames(1);
+  settle(); U.state().quit = true; E.btnPause.click(); E.btnGiveUp.click(); E.btnGiveUp.click(); frames(1);
   s = U.state(); if (!s.over) fail('give up');
   E.btnShare.click(); await tickMicro();
   if (!clip || /https?:|#c=/.test(clip) || !/EK\d-/.test(clip) || !/EK\d-/.test(E.shareMsg.textContent)) fail('share should copy the code only: ' + clip);
@@ -186,7 +188,7 @@ const last = () => sdkLog.filter(x => x === 'start' || x === 'stop').slice(-1)[0
   const playBtn = E.verifyOut.children.slice(-1)[0];
   if (!/Checks out/.test(E.verifyOut.textContent) || !playBtn || playBtn.textContent !== 'Play the same run') fail('verify: ' + E.verifyOut.textContent);
   playBtn.click(); frames(1); if (!E.play.classList.contains('on') || !U.state() || U.state().over) fail('the checked code should start the same run');
-  U.state().quit = true; E.btnPause.click(); E.btnHome.click();
+  settle(); U.state().quit = true; E.btnPause.click(); E.btnHome.click();
   ok('a checked score code can be played from the verify screen');
 
   // ---- happytime when a chapter boss (x-8) is beaten

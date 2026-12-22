@@ -24,7 +24,7 @@
   }
 
   function gameboxCheckpoint() { if (!st || st.over) return true; saveRun(); return !!LS && LS.getItem(EKS.KEY) === JSON.stringify(d); }
-  var EK = root.EK, EKS = root.EKS, EKR = root.EKR, EKA = root.EKA, EKL = root.EKL, GA = root.GameAds, doc = root.document;
+  var EK = root.EK, EKS = root.EKS, EKR = root.EKR, EKA = root.EKA, EKL = root.EKL, GA = root.GameAds, doc = root.document, MUSIC = root.GameMusic || null;   // ../music.js, optional
   var t = EKL.t, num = EKL.num, nm = EKL.nm;
   var $ = function (id) { return doc.getElementById(id); };
   // the CrazyGames build (root.CG) keeps saves in the CrazyGames data module (GAMEBOX_STORE, same calls as localStorage)
@@ -222,6 +222,7 @@
     else if (d.journey) { main = t('play.journey'); sub = stName(ui.stage) + (d.journey.carry ? t('journey.lv', { a: EK.parseCarry(d.journey.carry).lv }) : ''); }
     else if (!d.runs) { main = t('play.start'); sub = t('play.sub.first'); }
     else { main = t('play.start'); sub = t('play.sub.new', { a: nm.hero(ui.hero) }); }
+    $('title').classList.toggle('fresh', !d.runs && !d.run && !d.journey && !d.challengeRun && !d.dailyRun && !ui.more);
     $('titleStatus').textContent = t('title.status', { a: nm.hero(ui.hero), b: stName(ui.stage) });
     $('playMain').textContent = main; $('playSub').textContent = sub; $('btnPlay').setAttribute('aria-label', main + ' · ' + sub);
     $('btnChallengeResume').classList.toggle('hidden', !d.challengeRun);
@@ -279,8 +280,7 @@
     // a first-time player starts with one tap; three short hints show up as the moments come
     coach = d.tut ? null : { w: 0, o: 0 };
     beginPlay();
-    beat('beat.entry', esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + '</small>' + (st.wk ? '<small>' + esc(t('week.n.' + st.wk)) + '</small>' : '') +
-      (coach ? '<small>' + esc(t('coach.1')) + '</small>' : ''), coach ? 2600 : 1600, 'entry');
+    beat('beat.entry', esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + (coach ? esc(t('coach.1')) : esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + (st.wk ? ' · ' + esc(t('banner.week', { a: t('week.n.' + st.wk) })) : '')) + '</small>', coach ? 2600 : 1600, 'entry');
   }
   function resumeRun(slot) {
     slot = slot || 'run'; var saved = d[slot];
@@ -313,7 +313,7 @@
     startRun(EK.dailyKey(day));
   }
   $('btnDaily').addEventListener('click', function () {
-    dailyPreview(); var panel = $('dailyPreview'), action = $('btnDailyPreview');
+    ui.more = true; $('title').classList.remove('fresh'); dailyPreview(); var panel = $('dailyPreview'), action = $('btnDailyPreview');
     if (panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     if (action.focus) action.focus({ preventScroll: true });
   });
@@ -425,7 +425,9 @@
     if (st.over && !resultShown) endRun();
     if (live && Date.now() - lastSave > 5000) saveRun();
     if (CGM) syncPlay();
+    if (moodN++ % 20 === 0) tuneMood();
   }
+  var moodN = 0;
   // CrazyGames: gameplayStart only while the fight is really on screen; menus, the pause screen, level-up choices and results stop it
   function syncPlay() {
     if (!CGM) return;
@@ -550,12 +552,12 @@
     var cd = Math.max(0, Math.ceil(st.flareCd / seconds));
     var impact = (situation.impact / speed).toFixed(speed === 2 ? 2 : 1);
     var timing = { w: 0.5 / speed, d: 3 / speed, s: impact };
-    setT($('flareTime'), 'ft', situation.auto ? t('flow.auto') : cd ? t('flow.cooldown', { s: cd }) : t(situation.attack || situation.blocks ? 'flow.interrupt' : 'flow.ready'));
+    setT($('flareTime'), 'ft', situation.auto ? t('flow.auto') : cd ? t('flow.cooldown', { s: cd }) : t(situation.attack || situation.blocks ? 'flow.interrupt' : ui.desk ? 'flow.readyKey' : 'flow.ready'));
     setT($('logTime'), 'lt', st.logCd > 0 ? Math.ceil(st.logCd / seconds) + 's' : '');
     var goal = t('goal.skill', { n: num(st.lv + 1), x: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
     if (st.phase === 'fight' && !st.over) {
       if (situation.auto) goal = t('flare.situationAuto');
-      else if (situation.blocks) goal = t(situation.ready ? 'flare.situationBlock' : 'flare.situationWait', { n: num(situation.blocks), d: situation.direction ? t('flare.dir.' + situation.direction) : t('flare.dir.field'), s: num(cd) });
+      else if (situation.blocks) goal = t(situation.ready ? 'flare.situationBlock' : 'flare.situationWait', { n: num(situation.blocks), d: situation.direction ? t('flare.dir.' + EKR.dir(situation.direction)) : t('flare.dir.field'), s: num(cd) });
       else if (situation.bossPlan) goal = t('tactic.' + situation.bossPlan);
       else if (situation.ready && situation.nearby) goal = t('flare.situationNear', { n: num(situation.nearby) });
     }
@@ -607,7 +609,7 @@
   function fit() {
     if (!$('play').classList.contains('on')) return;
     var ins = null;
-    try { var pr = $('play').getBoundingClientRect(), hr = ($('bestLine').classList.contains('hidden') ? $('nextGoal') : $('bestLine')).getBoundingClientRect(), sr = $('nativeControl').getBoundingClientRect().height ? $('nativeControl').getBoundingClientRect() : $('skillRow').getBoundingClientRect(); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr.top + 2 }; } catch (e) { ins = null; }
+    try { var pr = $('play').getBoundingClientRect(), hr = ($('bestLine').classList.contains('hidden') ? $('nextGoal') : $('bestLine')).getBoundingClientRect(), sr = [$('nativeControl'), $('skillRow'), $('btnFlare')].map(function (el) { return el.getBoundingClientRect(); }).filter(function (q) { return q.height; }).reduce(function (m, q) { return Math.min(m, q.top); }, pr.bottom); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr + 2 }; } catch (e) { ins = null; }
     fitB = $('skillRow').offsetHeight; EKR.resize(ins);
   }
   root.addEventListener && root.addEventListener('resize', fit);
@@ -664,6 +666,10 @@
       return;
     }
     if (e.repeat) return;
+    if (e.key === 'Escape' && !$('pause').classList.contains('on')) {
+      var panel = padScope();
+      if (panel && CLOSER[panel.id]) { e.preventDefault(); $(CLOSER[panel.id]).click(); return; }
+    }
     if (e.key === 'Escape' || (!nativeOwned(e) && (e.key === 'p' || e.key === 'P'))) {
       if ($('pause').classList.contains('on')) { e.preventDefault(); $('btnResume').click(); }
       else if (st && !$('offer').classList.contains('on') && !$('tut').classList.contains('on') && !$('result').classList.contains('on')) { e.preventDefault(); pauseGame(); }
@@ -677,6 +683,7 @@
   });
   // Standard pads only. Edge-triggered input and neutral arming prevent a held A/Start
   // from starting, spending a burst or resuming after connection/focus changes.
+  var CLOSER = { drill: 'drillClose', pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose', tut: 'btnTutOk' };
   function standardPad() {
     var pads = []; try { pads = root.navigator && root.navigator.getGamepads ? root.navigator.getGamepads() : []; } catch (e) { }
     if (padIndex != null && pads[padIndex] && pads[padIndex].connected !== false && pads[padIndex].mapping === 'standard') return pads[padIndex];
@@ -697,7 +704,7 @@
   function padBack(scope) {
     if (!scope) return;
     if (scope.id === 'offer' && !$('buildBox').classList.contains('hidden')) { $('buildBox').classList.add('hidden'); $('btnBuild').focus(); return; }
-    var close = { drill: 'drillClose', pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose' }[scope.id];
+    var close = CLOSER[scope.id];
     if (close && $(close)) $(close).click();
   }
   function pollPad() {
@@ -764,13 +771,13 @@
   $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 2 ? 1 : 2; save(); });
   function pauseGame() {
     if (!st || st.over || paused || offerOpen) return;
-    paused = true; $('toast').classList.remove('on'); var saved = saveRun(); EKA.pause(); $('pauseBuild').innerHTML = buildHtml();
+    paused = true; $('toast').classList.remove('on'); var saved = saveRun(); EKA.pause(); tuneMood(); $('pauseBuild').innerHTML = buildHtml();
     ui.quitArm = false; $('btnGiveUp').textContent = t(st.mode === 'free' && !challenge ? 'pause.endJourney' : 'pause.endRun');
     syncNative(); $('pauseSaveStatus').textContent = t(saved ? 'pause.sub' : 'pause.unsaved'); openO('pause'); syncPlay();
   }
   $('btnPause').addEventListener('click', pauseGame);
   $('btnResume').addEventListener('click', function () { if (!st || !paused) return; closeO('pause', true); paused = false; lastT = 0; EKA.unlock(); syncPlay(); });
-  function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); readHash(); }
+  function goHome() { st = null; challenge = null; GA.setPlaying(false); show('title'); refreshTitle(); tuneMood(); readHash(); }
   $('btnHome').addEventListener('click', function () { if (!saveRun()) { $('pauseSaveStatus').textContent = t(saveConflict ? 'save.conflict' : 'pause.unsaved'); return; } closeO('pause'); paused = false; goHome(); });
   $('btnGiveUp').addEventListener('click', function () {
     // ending a journey throws away the carried keeper, so it asks for a second tap
@@ -804,7 +811,7 @@
     var sub = t(relic ? 'offer.relicSub' : prep ? 'offer.prepSub' : 'offer.lvlSub') + (o.left > 0 ? t('offer.more', { a: o.left }) : '');
     if (coach && !coach.o && !relic) { coach.o = 1; sub = t('coach.3') + ' · ' + sub; }
     var lh = ui.lastHurt;
-    $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('flare.dir.' + (Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : t('offer.noHurt');
+    $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('flare.dir.' + EKR.dir(Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : t('offer.noHurt');
     $('offerSub').textContent = sub + (root.matchMedia && root.matchMedia('(pointer:fine)').matches ? ' · ' + t('offer.keys', { n: o.ch.length }) : '');
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
       var exactPreview=combatPreview(id);
@@ -908,7 +915,7 @@
   function codexName(c) { var k = c.charAt(0), id = c.slice(2); return k === 'k' ? nm.sk(id) : k === 's' ? nm.syn(id) : k === 'r' ? nm.relic(id) : k === 'e' ? nm.evo(id) : id; }
   function endRun() {
     resultShown = true; offerOpen = false; closeO('offer'); root.clearTimeout(chestT);
-    GA.setPlaying(false);
+    GA.setPlaying(false); tuneMood();
     var sum = EK.summary(st), code = EK.shareCode(st), out = null, news = [];
     ui.lastCode = code;
     var jSnap = CGM && d.journey ? JSON.parse(JSON.stringify(d.journey)) : null;   // CrazyGames continue: the journey as it stood when this stage began
@@ -1109,17 +1116,30 @@
   function syncNative() {
     $('pauseSound').textContent = t(d.sound ? 'native.soundOn' : 'native.soundOff');
     $('pauseSound').setAttribute('aria-pressed', String(!!d.sound));
+    var tune = !!MUSIC && MUSIC.on(); $('pauseMusic').textContent = t(tune ? 'native.musicOn' : 'native.musicOff'); $('pauseMusic').setAttribute('aria-pressed', String(tune)); $('optMusic').checked = tune;
+    ['pauseMusic', 'optMusicRow'].forEach(function (id) { $(id).classList.toggle('hidden', !MUSIC); });
     $('pauseNums').textContent = t(d.nums ? 'native.numsOn' : 'native.numsOff');
     $('pauseNums').setAttribute('aria-pressed', String(!!d.nums));
     var canFull = !CGM && doc.documentElement && doc.documentElement.requestFullscreen && doc.fullscreenEnabled !== false;   // CrazyGames has its own full screen button
     $('pauseFull').classList.toggle('hidden', !canFull);
     $('pauseFull').textContent = t(doc.fullscreenElement ? 'native.exitFull' : 'native.full');
     var desktop = root.matchMedia && root.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    ui.desk = desktop && !padConnected;
     $('nativePauseKeys').textContent = t(padConnected ? 'native.pad' : desktop ? 'native.keys' : 'native.touch');
     if ($('nativeStart')) $('nativeStart').textContent = t(padConnected ? 'native.padMenu' : 'native.start');
     $('nativeControl').textContent = t(padConnected ? 'native.pad' : desktop ? 'native.keys' : 'native.touch');
   }
-  $('pauseSound').addEventListener('click', function () { d.sound = !d.sound; save(); EKA.set(d.sound); syncNative(); });
+  function setSound(on) { d.sound = !!on; save(); EKA.set(d.sound); if (MUSIC) MUSIC.sound(d.sound); $('optSound').checked = d.sound; syncNative(); }
+  // turning the music on while all sound is off turns the sound on too, so the switch always does something you can hear
+  function toggleMusic() { if (!MUSIC) return; if (MUSIC.set(!MUSIC.on()) && !d.sound) setSound(true); else syncNative(); }
+  $('pauseSound').addEventListener('click', function () { setSound(!d.sound); });
+  $('pauseMusic').addEventListener('click', toggleMusic); $('optMusic').addEventListener('change', toggleMusic);
+  function tuneMood() {
+    if (!MUSIC) return;
+    if (!st || !$('play').classList.contains('on') || st.over || paused) return MUSIC.mood('menu');
+    MUSIC.mood(st.boss && st.boss.hp > 0 ? 'tense' : st.phase === 'fight' ? 'play' : 'calm');
+  }
+  if (MUSIC) { MUSIC.sound(d.sound); MUSIC.start('ember'); tuneMood(); }
   $('pauseNums').addEventListener('click', function () { d.nums = !d.nums; save(); syncNative(); });
   $('pauseFull').addEventListener('click', function () {
     try { var p = doc.fullscreenElement ? doc.exitFullscreen() : doc.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () { toast(t('native.fullFail')); }); } catch (e) { toast(t('native.fullFail')); }
@@ -1127,7 +1147,7 @@
   doc.addEventListener('fullscreenchange', syncNative);
   // ---------------------------------------------------------------- settings, backup
   function bindOpt(id, key, after) { var el = $(id); el.checked = !!d[key]; el.addEventListener('change', function () { d[key] = !!el.checked; save(); if (after) after(); }); }
-  bindOpt('optSound', 'sound', function () { EKA.set(d.sound); });
+  bindOpt('optSound', 'sound', function () { setSound(d.sound); });
   bindOpt('optVib', 'vib'); bindOpt('optNums', 'nums'); bindOpt('optAuto', 'autoFlare', syncGlow); bindOpt('optPraise', 'praise');
   EKA.set(d.sound);
   syncGlow();
@@ -1169,7 +1189,7 @@
       }
       d = imported; lastRaw = LS.getItem(EKS.KEY); saveConflict = false; ui.stage = EKS.journeyNext(d).stage; ui.hero = EKS.journeyNext(d).hero; ui.heat = 0; ui.ch = 0;
       ['optSound', 'optVib', 'optNums', 'optAuto', 'optPraise'].forEach(function (id) { $(id).checked = !!d[{ optSound: 'sound', optVib: 'vib', optNums: 'nums', optAuto: 'autoFlare', optPraise: 'praise' }[id]]; });
-      EKA.set(d.sound); syncNative();
+      setSound(d.sound);
       $('backupMsg').textContent = t('backup.ok', { a: num(d.gold), b: d.cleared ? EKL.stageShort(d.cleared) : '1-1' });
       $('fileIn').value = ''; refreshTitle();
     };

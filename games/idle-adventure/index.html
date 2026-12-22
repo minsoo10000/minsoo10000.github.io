@@ -799,6 +799,95 @@ html,body {
   #app>.dock { grid-row:7; }
   #app>.battleNotes { grid-row:8; }
 }
+
+/* ==== Dec 22: one look from phone to full screen ==== */
+body{word-break:keep-all;overflow-wrap:break-word}
+.titleBox p,.sheet p,.small{text-wrap:pretty}
+/* type is never below 11.5px on small phones, 12px elsewhere */
+.hudGrowth,.nextGoal,.expeditionLead,.need .small,.retryRail p,.battleNotes .padHelp,.mainSub{font-size:12.5px!important;line-height:1.4}
+.dock button{font-size:12.5px}.btn small{font-size:12px}.drillTeams span,.awk,.tag,.gtag{font-size:12px}
+.stars{font-size:12px}
+/* no wall met yet: the retry button waits out of sight instead of standing there switched off */
+.retryRail.quiet button{display:none}.retryRail.quiet p{min-height:0;margin:0;text-align:center}
+/* switches instead of browser check boxes */
+.opt{min-height:52px;cursor:pointer}
+.opt input[type=checkbox]{appearance:none;-webkit-appearance:none;order:2;flex:none;margin:0 0 0 auto;width:50px;height:29px;border-radius:99px;background:#122224;border:1px solid #5b7470;position:relative;cursor:pointer;transition:background .18s,border-color .18s}
+.opt input[type=checkbox]::after{content:'';position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#b8c7bd;transition:transform .18s,background .18s}
+.opt input[type=checkbox]:checked{background:#b58a4d;border-color:#f1d39b}.opt input[type=checkbox]:checked::after{transform:translateX(21px);background:#fff6e0}
+.opt input:focus-visible{outline:2px solid #f6dfa4;outline-offset:3px}
+.langRow{min-height:52px}.langs button{min-height:44px;padding-inline:18px}
+/* title */
+.titleBox{max-width:460px}
+.titleBox h1{font-size:clamp(34px,9vw,46px);line-height:1.15;margin:10px 0 8px}
+.titleBox .titleMark{letter-spacing:.04em;font-size:14px}
+.titleBox>.titleWords>p{line-height:1.55}
+.titleWeek,.titleSeason{max-width:none;font-size:13.5px}.titleWeek{margin:8px auto 6px}.titleSeason{padding:5px 14px}
+.titleBox .titleDeparture{margin:12px 0 4px;color:#fff1cc}
+.big.go{min-height:64px;font-size:24px}
+/* text that sits on a picture or a card reads clearly */
+.floors button{min-height:44px}.quirk{font-style:normal;color:#cfd8c9}
+.card{line-height:1.5}
+.btn:disabled,.big:disabled,.ghost:disabled{opacity:1;background:#223334;color:#93a59c;box-shadow:inset 0 0 0 1px #4a5f5b}
+.toast{word-break:keep-all;width:max-content}
+
+/* mouse: everything that can be pressed answers */
+@media(hover:hover){
+ .ghost:not(:disabled):hover,.slot:hover,.round:hover,.floors button:not(:disabled):hover,.langs button:not(.on):hover,.bench .card:hover,.cx:hover{filter:brightness(1.22)}
+ .main.ready:hover,.big:not(:disabled):hover,.btn:not(:disabled):hover{filter:brightness(1.08)}
+ .dock button:hover .bub{transform:translateY(-2px);filter:brightness(1.2)}.dock button:hover{color:#fff}
+ .opt:hover{background:linear-gradient(90deg,transparent,#ffffff0d,transparent)}
+}
+
+/* On anything wider than a phone a panel opens in the middle, not glued to the bottom edge. */
+@media (min-width:700px){
+ .overlay{align-items:center;padding:16px}.overlay.title{padding:0}
+ .sheet,.sheetHead{border-radius:16px}
+ .sheet{max-width:620px;max-height:calc(100% - 8px);padding-inline:22px}.sheetHead{margin-inline:-22px;padding-inline:22px;border-radius:16px 16px 0 0}
+ .overlay.on .sheet{animation-name:sheetIn}
+}
+@keyframes sheetIn{from{opacity:0;transform:translateY(14px) scale(.985)}}
+
+/* full screen: the forest takes the room, the orders stand in one clear column beside it */
+@media (min-width:1000px) and (min-height:600px){
+ #app{width:100%;max-width:none;height:100%;margin:0;padding:16px max(18px,env(safe-area-inset-right)) 16px max(18px,env(safe-area-inset-left));gap:12px 18px;
+  grid-template-columns:minmax(0,1fr) clamp(320px,25vw,420px);grid-template-rows:auto auto auto auto auto auto minmax(54px,1fr) auto;align-content:stretch}
+ #app>.stage{grid-row:1/9;height:100%;aspect-ratio:auto;align-self:stretch}
+ #app>.top{grid-row:1;flex-wrap:nowrap}#app>.battleHud{grid-row:2}#app>.need{grid-row:3}#app>.nextGoal{grid-row:4}#app>.main{grid-row:5;min-height:84px}#app>.retryRail{grid-row:6}#app>.battleNotes{grid-row:7;height:auto;align-items:flex-start;padding-top:4px}#app>.dock{grid-row:8;gap:10px}
+ .battleHud{padding:14px 16px}.hudNumbers strong{font-size:24px}.hudNumbers span,.hudDetail{font-size:14px}
+ .nextGoal,.expeditionLead{font-size:14.5px!important;padding:12px 14px;min-height:50px}
+ .mainLabel{font-size:25px}.mainSub{font-size:14px!important}.retryRail p{font-size:13.5px!important}
+ .pill{font-size:16px;padding:8px 12px}.chip span{font-size:15px}
+ .dock button{font-size:15px;min-height:92px;padding:6px 0;gap:6px}.dock .bub{width:60px;height:60px}.dock .bub svg{width:36px;height:36px}
+ .battleNotes .cheer .ch{font-size:14px}.battleNotes .cheer .small{font-size:13px}.battleNotes .cheer .chFace{width:48px;height:48px}
+ #autoChip{left:14px;top:14px;font-size:14px;padding:8px 14px}
+ .sheet{max-width:680px}.sheetHead h2{font-size:26px}
+ .titleBox{max-width:1080px;display:grid;grid-template-columns:1.15fr 1fr;gap:0 48px;align-items:center;padding:24px 40px}
+ .titleBox h1{font-size:clamp(46px,4.6vw,68px)}.titleWords>p:not([class]){font-size:18px}
+ .titleBox .titleMark{font-size:16px}.titleWeek,.titleSeason,.titleBox .titleDeparture{font-size:15.5px}
+}
+@media (min-width:1000px) and (min-height:600px) and (max-height:700px){#app>.dock button{min-height:74px;padding:2px 0}.dock .bub{width:46px;height:46px}.dock .bub svg{width:28px;height:28px}#app>.main{min-height:68px}}
+@media (min-width:1500px) and (min-height:800px){.sheet{max-width:760px}.hudNumbers strong{font-size:28px}.mainLabel{font-size:28px}}
+
+/* short and wide (phone on its side, small web player): every order in sight, nothing cut at the bottom */
+@media (orientation:landscape) and (min-width:560px) and (max-height:550px){
+ #app{height:100%;grid-template-columns:minmax(0,1.3fr) minmax(250px,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto auto;gap:5px 10px;padding-block:6px}
+ #app>.top{grid-area:1/1}#app>.stage{grid-row:2/9;align-self:stretch}
+ #app>.battleHud{grid-row:1/3;align-self:start}#app>.need{grid-row:3}#app>.nextGoal{grid-row:4;align-self:start;min-height:40px}
+ #app>.battleNotes{grid-row:5;height:auto;min-height:0;align-self:stretch}
+ #app>.main{grid-row:6;min-height:52px}#app>.retryRail{grid-row:7}#app>.dock{grid-row:8;grid-template-columns:repeat(6,minmax(0,1fr));margin:0}
+ #app>.dock button{font-size:11.5px;min-height:52px;padding:0}#app>.dock .bub{width:36px;height:36px}#app>.dock .bub svg{width:23px;height:23px}
+ .mainLabel{font-size:18px}.top .pill{font-size:12.5px;padding:5px 7px;min-height:34px}.top .pill .ico{width:12px;height:12px}
+ .retryRail button{min-height:44px}
+ .battleHud{padding:7px 10px}
+ .big.go{min-height:52px;font-size:21px}.titleBox{max-width:860px;gap:28px}.titleBox h1{font-size:clamp(28px,4.8vw,40px);margin:2px 0 6px}
+ .titleBox .titleWeek{margin:2px auto 4px}.titleBox .titleDeparture{margin:6px 0 2px}.titleBox .langs{margin-top:8px}
+}
+@media (orientation:landscape) and (min-width:560px) and (max-height:360px){
+ #app{gap:3px 10px;padding-block:3px;grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto auto}
+ #app>.retryRail.quiet,#app>.retryRail p{display:none}#app>.stage{grid-row:2/8}
+ #app>.dock{grid-column:1/-1;grid-row:8}#app>.dock button{min-height:44px;flex-direction:row;justify-content:center;gap:5px}#app>.dock .bub{width:30px;height:30px}
+ #app>.main{min-height:44px;padding-block:2px}.mainLabel{font-size:16px}.battleHud{padding:3px 8px}.need .small{display:none}.need{padding:3px 8px}
+}
 </style>
 </head>
 <body>
@@ -904,6 +993,7 @@ html,body {
     <button id="btnLobby" class="ghost wide" data-act="lobby" data-t="title.lobby"></button>
     <div class="langRow"><span data-t="set.lang">언어</span><div class="langs"><button data-act="lang" data-lang="ko">한국어</button><button data-act="lang" data-lang="en">English</button></div></div>
     <label class="opt"><input type="checkbox" id="optSound"> <span data-t="set.sound">소리</span></label>
+    <label class="opt" id="rowMusic"><input type="checkbox" id="optMusic"> <span data-t="set.music">음악</span></label>
     <label class="opt"><input type="checkbox" id="optFast"> <span data-t="set.fast">두 배 빠르게</span></label>
     <label class="opt"><input type="checkbox" id="optMotion"> <span data-t="set.motion">움직임 줄이기</span></label>
     <label class="opt"><input type="checkbox" id="optSell"> <span data-t="set.sell">자동 판매</span></label>
@@ -917,6 +1007,7 @@ html,body {
   </div></section>
 </div>
 <script src="../season.js"></script>
+<script src="../music.js"></script>
 <script src="../ads-config.js"></script>
 <script>/* ---- data.js ---- */
 /* 모닥불 원정대 (Campfire Company) — game data: roles, companions, regions, monsters, synergies, camp, daily rules, records.
@@ -1620,7 +1711,7 @@ html,body {
       'app.title': '모닥불 원정대',
       'title.tag': '전투는 동료에게, 조합은 당신에게. 장비를 맞추고 새 친구를 만나세요.',
       'title.go': '출발!',
-      'title.lobby': '원정대 타이틀 보기',
+      'title.lobby': '첫 화면으로',
       'title.continue': '원정 계속하기',
       'title.resumeLine': '{stage} · {region} · 출전 동료 {party}명',
       'title.nextFloor': '원정 복귀 · {stage} · {region}',
@@ -1732,7 +1823,7 @@ html,body {
       'toast.found': '좋은 장비: {name}', 'toast.retreat': '{s}는 아직 버거워요. 한 단계 쉬며 힘을 모아요',
       'toast.dailyFirst': '오늘의 던전 완주! {name}', 'toast.dailyAgain': '다시 완주했어요. 보상은 내일 또',
       'toast.dailyEnd': '{n}단계에서 멈췄어요. 내일 또 와요', 'toast.ember': '반짝! 30초 동안 금화 2배',
-      'set.title': '설정', 'set.lang': '언어', 'set.sound': '소리', 'set.fast': '두 배 빠르게', 'set.motion': '움직임 줄이기',
+      'set.title': '설정', 'set.lang': '언어', 'set.sound': '소리', 'set.music': '음악', 'set.fast': '두 배 빠르게', 'set.motion': '움직임 줄이기',
       'set.sell': '가방이 차면 자동 판매', 'set.backup': '저장 백업', 'set.export': '파일로 저장', 'set.import': '파일 불러오기',
       'set.backupNote': '이 기기의 브라우저에만 저장돼요. 기기를 바꿀 땐 파일로 옮겨 주세요',
       'io.saved': '{name} 파일로 저장했어요', 'io.cannot': '이 브라우저에선 파일로 저장할 수 없어요', 'io.loaded': '불러왔어요. 다시 열어요',
@@ -1892,7 +1983,7 @@ html,body {
       'map.wall': '♛ Bosses are walls. If one stops you, head home to pass it', 'map.night': 'Night', 'map.season': 'Seasonal guests',
       'title.tag': 'They fight. You build the company. Fit their gear and meet your next friend.',
       'title.go': "Let's go!",
-      'title.lobby': 'View expedition title',
+      'title.lobby': 'Back to title',
       'title.continue': 'Continue expedition',
       'title.resumeLine': '{stage} · {region} · {party} in party',
       'title.nextFloor': 'Back to the expedition · {stage} · {region}',
@@ -2005,7 +2096,7 @@ html,body {
       'toast.found': 'Nice find: {name}', 'toast.retreat': '{s} is still tough. Resting a stage back to build up',
       'toast.dailyFirst': 'Daily dungeon cleared! {name}', 'toast.dailyAgain': 'Cleared again. New prize tomorrow',
       'toast.dailyEnd': 'Stopped at stage {n}. Come back tomorrow', 'toast.ember': 'Sparkle! Double gold for 30 seconds',
-      'set.title': 'Settings', 'set.lang': 'Language', 'set.sound': 'Sound', 'set.fast': 'Double speed', 'set.motion': 'Less motion',
+      'set.title': 'Settings', 'set.lang': 'Language', 'set.sound': 'Sound', 'set.music': 'Music', 'set.fast': 'Double speed', 'set.motion': 'Less motion',
       'set.sell': 'Auto-sell when the bag is full', 'set.backup': 'Backup', 'set.export': 'Save to file', 'set.import': 'Load from file',
       'set.backupNote': "Progress lives in this browser only. Use a file to move it to another device",
       'io.saved': 'Saved as {name}', 'io.cannot': "This browser can't save files", 'io.loaded': 'Loaded. Restarting…',
@@ -3711,8 +3802,8 @@ html,body {
         load(); last = now; showing = true;
         try {
           win.adBreak({ type: 'next', name: String(name || kind).slice(0, 40),
-            beforeAd: function () { pauseFns.forEach(function (f) { try { f(); } catch (e) { } }); },
-            afterAd: function () { resumeFns.forEach(function (f) { try { f(); } catch (e) { } }); },
+            beforeAd: function () { if (root.GameMusic) root.GameMusic.hold(true); pauseFns.forEach(function (f) { try { f(); } catch (e) { } }); },
+            afterAd: function () { if (root.GameMusic) root.GameMusic.hold(false); resumeFns.forEach(function (f) { try { f(); } catch (e) { } }); },
             adBreakDone: function () { showing = false; } });
         } catch (e) { showing = false; return false; }
         return true;
@@ -4715,7 +4806,7 @@ root.IALandscape={paint:paint,artVersion:2};
   }
   function hitText(e) {
     var marker = e.kind === 'heal' ? '+' : e.kind === 'incoming' ? '−' : e.kind === 'magic' ? '◇' : '';
-    return (e.hits > 1 ? 'Σ' : '') + marker + L.combatFmt(e.value) + (e.kind === 'crit' ? '!' : '');
+    return marker + L.combatFmt(e.value) + (e.kind === 'crit' ? '!' : '');
   }
   function impact(kind, x, y) { if (!reduce) addFx({ k: 'impact', kind: kind, x: x, y: y, t: 0, dur: kind === 'crit' ? .28 : .22 }); }
   function drawImpact(g, e, q) {
@@ -4758,20 +4849,25 @@ root.IALandscape={paint:paint,artVersion:2};
   function damageNumbers(g, b) {
     var placed = visibleNumbers; placed.length = 0;
     var minY = intro ? 104 : (cutin ? 79 : 48), maxY = BH - 5;
-    var offsets = [0, -19, 19, -38, 38, -57, 57, 76, 95];
+    var offsets = [0, -13, -26, 13, -39, -52, 26];
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (var i = fx.length - 1; i >= 0; i--) {
       var e = fx[i]; if (e.k !== 'num' || e.b !== b || e.wave !== b.wave) continue;
       var size = e.kind === 'crit' ? 16 : 14, w, h = size + 4;
       g.font = 'bold ' + size + 'px sans-serif'; w = Math.ceil(g.measureText(e.text).width) + 10;
       var x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, e.x));
-      var q = e.t / e.dur, base = GY + 33, box = null;
-      var xs=[x, Math.max(w/2+8,x-42), Math.min(W-w/2-8,x+42),W/2];
-      for (var xi=0;xi<xs.length&&!box;xi++) for (var k = 0; k < offsets.length && !box; k++) {
+      var q = e.t / e.dur, rise = reduce ? 0 : 7 * ease(Math.min(1, q)), box = null;
+      var xs=[x, Math.max(w/2+8,x-62), Math.min(W-w/2-8,x+62),W/2];
+      // A number starts just over the one it belongs to and drifts up a little. When that place is taken it looks higher,
+      // then to the sides, and last to the ground line under everyone. The place it found first is kept, so it never hops.
+      var spots = xs.length * offsets.length + xs.length * 3, n0 = e.spot || 0;
+      for (var si = 0; si < spots && !box; si++) {
+        var sp = (n0 + si) % spots, low = sp - xs.length * offsets.length, xi = low < 0 ? Math.floor(sp / offsets.length) : low % xs.length;
         x=xs[xi];
-        var y = Math.max(minY + h / 2, Math.min(maxY - h / 2, base + offsets[k]));
+        var y = low < 0 ? e.y - rise + offsets[sp % offsets.length] : GY + 33 + [0, 19, -19][Math.floor(low / xs.length)];
+        y = Math.max(minY + h / 2, Math.min(maxY - h / 2, y));
         var rect = { x: x - w / 2, y: y - h / 2, w: w, h: h, text: e.text, value: e.value, hits: e.hits, kind: e.kind };
-        if (!placed.some(function (p) { return intersects(rect, p); }) && !labelAreas.some(function (p) { return intersects(rect, p); }) && !actorAreas.some(function(p){return intersects(rect,p);})) box = rect;
+        if (!placed.some(function (p) { return intersects(rect, p); }) && !labelAreas.some(function (p) { return intersects(rect, p); }) && !actorAreas.some(function(p){return intersects(rect,p);})) { box = rect; e.spot = sp; }
       }
       if (!box) continue;
       placed.push(box); g.globalAlpha = reduce || q < .74 ? 1 : (1 - q) / .26;
@@ -5294,7 +5390,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   }
 
   function gameboxCheckpoint() { if (!d.started || !writable()) return true; return save(); }
-  var doc = root.document, IA = root.IA, IAS = root.IAS, IAR = root.IAR, IAA = root.IAA, D = root.IAD, L = root.IAL, ADS = root.GameAds;
+  var doc = root.document, IA = root.IA, IAS = root.IAS, IAR = root.IAR, IAA = root.IAA, D = root.IAD, L = root.IAL, ADS = root.GameAds, MUSIC = root.GameMusic || null;   // ../music.js, optional
   var t = L.t, fmt = L.fmt, nm = L.nm;
   var motionQuery = null;
   try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
@@ -5356,7 +5452,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     if(external){
       recentGrowth = null; lastChallengePower=null; joiningId=null; clearTimeout(trainReceiptT); $('trainReceipt').classList.add('hidden');
       G=IA.session(d);IAR.reset();lastFrame=0;joinQ=[];starQ=[];pickCb=null;awayS=null;homeArm=false;gearOffer=null;gearReceipt=null;routes=[];
-      IAA.set(d.sound);setMotionClass();
+      IAA.set(d.sound);if(MUSIC)MUSIC.sound(d.sound);setMotionClass();
       if(!d.started)show('ovTitle');
       else if(open==='ovDrill'&&!d.heroes.morae)show(null);
       else if(open==='ovTitle'||open==='ovPick'||open==='ovAway'||open==='ovJoin'||open==='ovDone')show(sheet?'ovSheet':null);
@@ -5666,6 +5762,8 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     if (slow) hudText('regroupMap', t('regroup.map'));
     mainButton();
     var retryTo = G.retryN || G.stuck, retry = $('btnRetry');
+    if (retryTo) wallSeen = true;
+    $('btnRetry').parentNode && $('btnRetry').parentNode.classList && $('btnRetry').parentNode.classList.toggle('quiet', !wallSeen);   // no wall met yet: no button that does nothing
     retry.disabled = !retryTo || b.mode !== 'farm' || b.n === retryTo;
     retry.setAttribute('data-target', retryTo || 0);
     retry.textContent = retryTo && b.mode==='farm' && b.n===retryTo ? t('retry.active',{s:IA.stageCode(retryTo)}) : retryTo ? t('main.retry', {s:IA.stageCode(retryTo)}) : t('retry.none');
@@ -5673,6 +5771,9 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     var delta = lastChallengePower == null ? '' : t('retry.growth', {n:fmt(Math.max(0,pw-lastChallengePower))});
     if (retryTo && b.mode === 'farm') $('retryStatus').textContent += ' · ' + t('retry.need', {n:fmt(Math.max(0,IA.needPower(retryTo)-pw))}) + (delta ? ' · ' + delta : '');
   }
+  var wallSeen = false, moodN = 0;
+  function setSound(on) { d.sound = !!on; IAA.set(d.sound); if (MUSIC) MUSIC.sound(d.sound); save(); }
+  function tuneMood() { if (!MUSIC) return; var b = G && G.b; MUSIC.mood(open === 'ovTitle' || !d.started || !b ? 'menu' : b.bossFloor && b.phase === 'fight' ? 'tense' : b.phase === 'fight' ? 'play' : 'calm'); }
   // 2.5.1: how long the company has been held at the same wall (seconds), so the hint can say more the longer it lasts
   var STUCK_HOME = 60, STUCK_SLOW = 180, stuckMark = null;
   function stuckFor(s) {
@@ -7055,6 +7156,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     if(open==='ovDrill')drillFrame(dt);
     else if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
     else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);
+    if (moodN++ % 20 === 0) tuneMood();
     if(active){if(!adWait)emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
     uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheet === 'map' && !!$('sheetBody').querySelector('[data-act=regroup]') !== canRegroup()) sheetDirty = true; if (sheetDirty && sheet !== 'bag') renderSheet(); } }
     dotAcc += dt; if (dotAcc > 2) { dotAcc = 0; dots(); }
@@ -7074,7 +7176,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
 
   // ---------------------------------------------------------------- settings and backup
   function openSettings() {
-    $('optSound').checked = d.sound; $('optFast').checked = d.speed === 2; $('optMotion').checked = d.reduce; $('optSell').checked = d.autoSell; if ($('optCheer')) $('optCheer').checked = d.cheers !== false; $('ioMsg').textContent = '';
+    $('optSound').checked = d.sound; if ($('optMusic')) { $('optMusic').checked = !!MUSIC && MUSIC.on(); $('rowMusic').classList.toggle('hidden', !MUSIC); } $('optFast').checked = d.speed === 2; $('optMotion').checked = d.reduce; $('optSell').checked = d.autoSell; if ($('optCheer')) $('optCheer').checked = d.cheers !== false; $('ioMsg').textContent = '';
     if ($('optNight')) { $('optNight').checked = d.nightOn !== false; $('rowNight').classList.toggle('hidden', !IA.nightsOpen(d)); }
     applyLang(); show('ovSettings');
   }
@@ -7148,7 +7250,10 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
       else return;
       bagPage = 0; renderSheet(); focusGear('#' + el.id);
     });
-    $('optSound').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.sound = $('optSound').checked; IAA.set(d.sound); save(); });
+    $('optSound').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} setSound($('optSound').checked); });
+    // turning the music on while all sound is off turns the sound on too, so the switch always does something you can hear
+    if ($('optMusic')) $('optMusic').addEventListener('change', function () { if (!MUSIC) return; if (MUSIC.set($('optMusic').checked) && !d.sound && guardWrite()) { setSound(true); $('optSound').checked = true; } });
+    if (MUSIC) { MUSIC.sound(d.sound); MUSIC.start('company'); tuneMood(); }
     $('optFast').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.speed = $('optFast').checked ? 2 : 1; save(); });
     $('optMotion').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });
     $('optSell').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.autoSell = $('optSell').checked; save(); });

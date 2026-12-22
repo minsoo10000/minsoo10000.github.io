@@ -42,8 +42,8 @@
       try {
         root.adBreak({
           type: 'next', name: String(name || kind).slice(0, 40),
-          beforeAd: function () { if (hooks.pause) hooks.pause(); },
-          afterAd: function () { if (hooks.resume) hooks.resume(); }
+          beforeAd: function () { if (root.GameMusic) root.GameMusic.hold(true); if (hooks.pause) hooks.pause(); },
+          afterAd: function () { if (root.GameMusic) root.GameMusic.hold(false); if (hooks.resume) hooks.resume(); }
         });
       } catch (e) { return false; }
       return true;

@@ -13,6 +13,8 @@
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
 <script src="../season.js"></script>
+<!-- the game box's shared background music (optional) -->
+<script src="../music.js"></script>
 </head>
 <body>
 <div id="app">
@@ -171,12 +173,11 @@
 
   <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
     <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
-    <p class="nativeEyebrow" data-i18n="native.menu"></p>
     <h2 id="pauseHeading" data-i18n="pause.title">잠깐 쉬어요</h2>
     <p class="small" id="pauseSaveStatus" role="status" aria-live="polite" data-i18n="pause.sub"></p>
-    <p class="nativeHelp" data-i18n="native.saved"></p>
     <div class="nativeSettings">
       <button class="ghost" id="pauseSound" aria-pressed="false"></button>
+      <button class="ghost" id="pauseMusic" aria-pressed="false"></button>
       <button class="ghost" id="pauseNums" aria-pressed="false"></button>
       <button class="ghost hidden" id="pauseFull" data-i18n="native.full"></button>
     </div>
@@ -233,6 +234,7 @@
     <h2 data-i18n="set.title">설정</h2>
     <div class="opt lang"><span data-i18n="set.lang">언어</span><span class="seg"><button id="langKo">한국어</button><button id="langEn">English</button></span></div>
     <label class="opt"><input type="checkbox" id="optSound"> <span data-i18n="set.sound">소리</span></label>
+    <label class="opt" id="optMusicRow"><input type="checkbox" id="optMusic"> <span data-i18n="set.music">음악</span></label>
     <label class="opt"><input type="checkbox" id="optVib"> <span data-i18n="set.vib">진동</span></label>
     <label class="opt"><input type="checkbox" id="optPraise"> <span data-i18n="set.praise">칭찬 문구 보기</span></label>
     <label class="opt"><input type="checkbox" id="optNums"> <span data-i18n="set.nums">피해 숫자 보기</span></label>
@@ -249,7 +251,7 @@
   <section id="verify" class="overlay">
     <h2 data-i18n="verify.title">기록 확인</h2>
     <p class="small" data-i18n="verify.sub"></p>
-    <textarea id="verifyIn" rows="4" placeholder="EK5-..."></textarea>
+    <textarea id="verifyIn" rows="4" placeholder="EK7-..."></textarea>
     <button class="big" id="btnVerifyGo" data-i18n="verify.go">확인</button>
     <p id="verifyOut" class="small"></p>
     <button class="ghost" id="btnVerifyClose" data-i18n="close">닫기</button>

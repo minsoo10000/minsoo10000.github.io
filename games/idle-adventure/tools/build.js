@@ -2,6 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
+const shared = p => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8');   // used by every game
 const FILES = ['data.js', 'i18n.js', 'engine.js', 'auto-merge.js', 'save.js', 'audio.js', 'ads.js', 'landscape.js', 'figures.js', 'combat-fx.js', 'render.js', 'pad.js', 'drill.js', 'plan.js', 'decisions.js', 'ui.js'];
 function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
@@ -28,7 +29,7 @@ function buildCrazyGames(outDir) {
   const page = src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace(/<div class="gamebox-nav">[\s\S]*?<\/div>/g, '');
   return cgb.make({
     html: page, js, out: outDir === null ? null : (outDir || CG_OUT),
-    inline: { '../season.js': fs.readFileSync(path.join(__dirname, '..', '..', 'season.js'), 'utf8') },
+    inline: { '../season.js': shared('season.js'), '../music.js': shared('music.js') },
     drop: ['../ads-config.js'], css: CG_CSS, title: 'Campfire Company'
   });
 }
