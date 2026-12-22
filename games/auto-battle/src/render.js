@@ -7,14 +7,16 @@
   'use strict';
   var EK = root.EK;
   var W = EK.W, H = EK.H, FX = EK.FIREX, FY = EK.FIREY, TAU = Math.PI * 2;
+  // fire and foes are painted larger than their rule circles, standing on the same spot, so they read on a small screen
+  var FIRE_K = 1.55, FOE_K = 1.4;
   var cv, ctx, bg, scale = 1, dpr = 1, offX = 0, offY = 0, cw = W, ch = H, ext = { x0: 0, y0: 0, x1: W, y1: H }, stageN = 0, fx = [], nums = [], parts = [], hurtT = 0, reviveT = 0, chillT = 0, lastNow = 0, hx = EK.HX, hy = EK.HY, walkT = 0, pings = [];
 
   var PAL = {
-    1: { g1: '#22402f', g2: '#16291f', dot: '#2f5a3e', tree: '#0f2219', tree2: '#1a3a28', rock: '#3c4a42', acc: '#7cc46a' },
-    2: { g1: '#1f3a39', g2: '#132524', dot: '#2c5552', tree: '#0d201f', tree2: '#18403a', rock: '#3a4f4c', acc: '#6fd0b8' },
-    3: { g1: '#2a2c40', g2: '#191a29', dot: '#3a3d58', tree: '#121322', tree2: '#272a44', rock: '#55597a', acc: '#b9b6ff' },
-    4: { g1: '#2b3c50', g2: '#1a2534', dot: '#46607c', tree: '#142030', tree2: '#2b4560', rock: '#7d93ad', acc: '#cfe8ff' },
-    5: { g1: '#3a2826', g2: '#231716', dot: '#55372f', tree: '#1a100f', tree2: '#3a2320', rock: '#5c4640', acc: '#ffa76b' }
+    1: { g1: '#3d6d45', g2: '#274a33', dot: '#4b8458', tree: '#15321f', tree2: '#2a5a3a', rock: '#66796a', acc: '#9fe08a' },
+    2: { g1: '#346461', g2: '#20423f', dot: '#468480', tree: '#132f2d', tree2: '#2a615a', rock: '#62807c', acc: '#8ff0d6' },
+    3: { g1: '#474a6e', g2: '#2d2f49', dot: '#5c618c', tree: '#1f2039', tree2: '#414670', rock: '#7d82a8', acc: '#d0ceff' },
+    4: { g1: '#4a6888', g2: '#2f445e', dot: '#6d8eb0', tree: '#22364e', tree2: '#44688c', rock: '#a0b8d2', acc: '#e4f4ff' },
+    5: { g1: '#63403a', g2: '#3e2926', dot: '#875448', tree: '#2c1a18', tree2: '#5a362f', rock: '#8a6a60', acc: '#ffbd85' }
   };
   // each flame kind burns in its own colours: outer, middle, heart
   // each evolution has its own colour: the fire bursts in it at the moment, and keeps a soft halo of it afterwards
@@ -329,13 +331,13 @@
     var tsec = now / 1000, i, e, hpF = Math.max(0, Math.min(1, st.hp / (st.maxHp || 1)));
     // fire light: bigger and warmer while the fire is strong
     var fl = calmMode ? .94 : .94 + .04 * Math.sin(tsec * 7.3) + .02 * Math.sin(tsec * 13.1);
-    var gr = grow(st), rad = (108 + 104 * hpF) * fl * (.82 + .40 * gr);
+    var gr = grow(st), rad = (150 + 130 * hpF) * fl * (.82 + .40 * gr);
     var light = tierCol(fireTier(st.lv), st.heroId)[1];
     ctx.save(); ctx.translate(FX, FY + 5); ctx.scale(1, .72);
     var lg = ctx.createRadialGradient(0, 0, 4, 0, 0, rad);
-    lg.addColorStop(0, light + (hpF > .5 ? '66' : '38'));
-    lg.addColorStop(.33, 'rgba(223,104,46,' + (.12 + .14 * hpF) + ')');
-    lg.addColorStop(.70, 'rgba(166,72,39,.06)'); lg.addColorStop(1, 'rgba(166,72,39,0)');
+    lg.addColorStop(0, light + (hpF > .5 ? '99' : '55'));
+    lg.addColorStop(.33, 'rgba(240,130,52,' + (.18 + .18 * hpF) + ')');
+    lg.addColorStop(.70, 'rgba(196,96,44,.11)'); lg.addColorStop(1, 'rgba(166,72,39,0)');
     ctx.fillStyle = lg; ctx.fillRect(-rad, -rad, rad * 2, rad * 2); ctx.restore();
     // the burst's reach, faint; brighter when the burst is ready
     var bReady = st.phase === 'fight' && st.flareCd <= 0;
@@ -622,6 +624,11 @@
   function grow(st) { var ev = Object.keys(st.evo || {}).length; return Math.min(1.4, 0.035 * Math.max(0, st.lv - 1) + 0.12 * ev + 0.02 * st.relics.length); }
   // the player: a campfire with a small face, on a ring of logs. It grows with the build and dims as its health drops.
   function drawFire(st, t, f, cOver) {
+    ctx.save(); ctx.translate(FX, FY + 12); ctx.scale(FIRE_K, FIRE_K); ctx.translate(-FX, -(FY + 12));
+    paintFire(st, t, f, cOver);
+    ctx.restore();
+  }
+  function paintFire(st, t, f, cOver) {
     var tier = fireTier(st.lv), x = FX, y = FY + 6, g = grow(st), hot = Math.min(1, ((st.hot || 1) - 1) / 2), k = (0.6 + 0.55 * f) * (1 + 0.55 * g) * (1 + 0.45 * hot), c = cOver || tierCol(tier, st.heroId);
     if (calmMode) t = 0.83;
     // each full round of colours leaves a ring around the fire (three at most are drawn), and a level-up to a new colour sends one out
@@ -765,6 +772,12 @@
   }
 
   function drawFoe(e, alpha, t) {
+    var bx = lerp(e.ox, e.x, alpha), by = lerp(e.oy, e.y, alpha) + e.r * 0.8, k = e.r > 24 ? 1.18 : FOE_K;   // bosses are big already
+    ctx.save(); ctx.translate(bx, by); ctx.scale(k, k); ctx.translate(-bx, -by);
+    paintFoe(e, alpha, t);
+    ctx.restore();
+  }
+  function paintFoe(e, alpha, t) {
     var x = lerp(e.ox, e.x, alpha), y = lerp(e.oy, e.y, alpha), r = e.r, face = x < FX ? 1 : -1;
     var lift = e.air ? 18 : 0;
     var pose = foePose(e, t, calmMode);

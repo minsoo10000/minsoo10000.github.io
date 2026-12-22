@@ -43,6 +43,17 @@
   var calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   var COL = { bolt: '#ffe58a', orbit: '#ffc77a', nova: '#ff9a5a', chain: '#a9d8ff', frost: '#cfeaff', mortar: '#d9c3a0', thorn: '#a8cf6a', armor: '#b8c2d0', haste: '#9fe3c9', might: '#ff9f9f', wisdom: '#c9b8ff', regen: '#ffb8d0', luck: '#ffe08a', area: '#ffd2a0', hunter: '#ffd34d' };
+  // the daily present: camp gold for coming back
+  var GIFT_GOLD = [10, 15, 20, 25, 35, 45, 90];
+  function drawGift() {
+    if (!root.GameGift) return;
+    root.GameGift.card($('btnPlay') && $('btnPlay').parentNode, {
+      key: 'ember', before: $('btnDrill'), lang: function () { return EKL.lang; },
+      show: function () { return (d.runs | 0) > 0 && !d.run; },
+      label: function (day) { return '● +' + num(GIFT_GOLD[day - 1]); },
+      onClaim: function (day) { d.gold += GIFT_GOLD[day - 1]; d.goldTotal += GIFT_GOLD[day - 1]; save(); $('goldN').textContent = num(d.gold); }
+    });
+  }
   var FILL = { ember: ['✦', '#ffb07a'], grow: ['▲', '#ff9a5a'], heal: ['+', '#f0c0a0'], coins: ['●', '#ffd34d'] };
   var CAMPIC = { d: '🗡️', h: '🪵', x: '📘', g: '👛', f: '🔥', b: '💨', r: '🎲', s: '⭐' };
   // each relic has its own picture and colour, so the relic choice is told apart at a glance
@@ -225,6 +236,7 @@
     $('title').classList.toggle('fresh', !d.runs && !d.run && !d.journey && !d.challengeRun && !d.dailyRun && !ui.more);
     $('titleStatus').textContent = t('title.status', { a: nm.hero(ui.hero), b: stName(ui.stage) });
     $('playMain').textContent = main; $('playSub').textContent = sub; $('btnPlay').setAttribute('aria-label', main + ' · ' + sub);
+    drawGift();
     $('btnChallengeResume').classList.toggle('hidden', !d.challengeRun);
     $('btnChallengeResume').textContent = t('ch.resume');
     $('challengeSaveNote').classList.toggle('hidden', !d.challengeRun);
