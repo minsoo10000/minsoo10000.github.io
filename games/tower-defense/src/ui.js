@@ -134,6 +134,8 @@
   function drawTitleArt(time) {
     var cv = $('titleArt'), dpr = Math.min(2.5, root.devicePixelRatio || 1);
     var w = 340, h = 214, art = root.LGArt;
+    if (root.LG3 && root.LG3.on && root.LG3.title(cv, time)) return;
+    cv.style.opacity = '';
     if (TA.dpr !== dpr) {
       cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
       var c = doc.createElement('canvas'); c.width = cv.width; c.height = cv.height;
@@ -693,10 +695,12 @@
     var tall = Math.min(w / LG.COLS, h / LG.ROWS), flat = Math.min(w / LG.ROWS, h / LG.COLS), was = VIEW.isWide();
     // a tall screen keeps the upright garden unless lying down is a great help (very short phones); no flipping back and forth
     var turn = flat > tall * (was ? 0.9 : root.innerWidth > root.innerHeight ? 1.12 : 1.4);
+    var D3 = root.LG3 && root.LG3.on;
     if (turn !== was) { VIEW.setWide(turn); G.r.reset(); G.r.T = 0; if (G.drag) G.drag = null; }
     var T = Math.max(12, Math.floor(turn ? flat : tall));
     var dpr = Math.min(2.5, root.devicePixelRatio || 1);
-    if (G.r.T !== T || G.r.dpr !== dpr || !$('board').style.width) G.r.resize(T, dpr);
+    if (D3) G.r.dpr = dpr;   // the 3D garden fills the whole area and fits itself (LG3.fit)
+    else if (G.r.T !== T || G.r.dpr !== dpr || !$('board').style.width || $('board').classList.contains('is3d')) { if (root.LG3) root.LG3.leave($('board')); G.r.resize(T, dpr); }
     placeTip();
   }
 
@@ -1651,8 +1655,8 @@
   function terrainLabel(a) { return a.id === 'lookout' ? t('terrain.lookout') : t('terrain.sunbed'); }
   function boardTap(cx, cy) {
     var st = G.st; if (!st || st.result) return;
-    var rect = $('board').getBoundingClientRect(), T = G.r.T;
-    var on = VIEW.tile(Math.floor((cx - rect.left) / T), Math.floor((cy - rect.top) / T)), x = on.x, y = on.y;
+    var rect = $('board').getBoundingClientRect(), T = G.r.T, hit = root.LG3 && root.LG3.live() ? root.LG3.pick(cx - rect.left, cy - rect.top) : null;
+    var on = hit ? VIEW.tile(hit.x, hit.y) : VIEW.tile(Math.floor((cx - rect.left) / T), Math.floor((cy - rect.top) / T)), x = on.x, y = on.y;
     if (x < 0 || y < 0 || x >= LG.COLS || y >= LG.ROWS) return;
     var at = LG.towerAt(st, x, y);
     if (G.hand >= 0 && st.hand[G.hand]) {
@@ -2100,6 +2104,7 @@
 
     function tileAt(cx, cy) {
       var r = board.getBoundingClientRect();
+      if (root.LG3 && root.LG3.live()) { var hit = root.LG3.pick(cx - r.left, cy - r.top); return VIEW.tile(hit.x, hit.y); }
       return VIEW.tile(Math.floor((cx - r.left) * VIEW.COLS / r.width), Math.floor((cy - r.top) * VIEW.ROWS / r.height));
     }
     function clearDrag() { down = null; G.drag = null; $('dragPreview').hidden = true; board.classList.remove('dragging'); }
@@ -2210,6 +2215,7 @@
     if (MUSIC) { MUSIC.sound(prog.sound); MUSIC.start('lantern'); }
     setSoundIcons();
     drawTitle();
+    if (root.LG3) root.LG3.changed = function () { G.handKey = ''; G.kupKey = ''; lastPreviewKey = ''; G.dirty = true; if (G.r) { G.r.T = 0; G.r.fitKey = ''; resize(); } if (onScreen('title')) { TA.dpr = 0; drawTitle(); } };
     function route() {
       var h = root.location.hash || '';
       if (/^#v=/.test(h)) { $('vText').value = decodeURIComponent(h.slice(3)); $('verifyOv').classList.add('on'); verifyCode($('vText').value); }

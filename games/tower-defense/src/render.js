@@ -1,7 +1,7 @@
 /* 등불 정원 — canvas renderer. All art is drawn in code. */
 (function (root) {
   'use strict';
-  var LG = root.LGView || root.LG, ART = root.LGArt;   // LGView: the same rules data, turned for wide screens
+  var LG = root.LGView || root.LG, ART = root.LGArt, D3 = root.LG3 || { on: false };   // LGView: the same rules data, turned for wide screens
   var TAU = Math.PI * 2;
 
   var EYE = { blot: '#ffe066', dart: '#ff9d5c', shell: '#d8e0e8', moth: '#e0b0ff', split: '#7cf0c0', mite: '#7cf0c0', mender: '#8be08b', brute: '#ff6b6b', lord: '#ff3b6b', wisp: '#9ff3ff', guard: '#8fc8ff' };
@@ -352,7 +352,7 @@
       if (p.kind === 'fire') {
         var kick = Math.sin(Math.PI * u) * Math.pow(1-u, 2);
         return { sx: 1 + kick*.11, sy: 1-kick*.10, dx: -Math.cos(aim||0)*kick*.065,
-          dy: -Math.sin(aim||0)*kick*.045, turn: Math.cos(aim||0)*kick*.075 };
+          dy: -Math.sin(aim||0)*kick*.045, turn: Math.cos(aim||0)*kick*.075, fire: 1-u, kick: kick*2 };
       }
       // Settles from a lifted, compressed arrival into a short ceramic spring.
       var spring = Math.sin(u * Math.PI * 2) * (1-u);
@@ -378,7 +378,7 @@
     }
 
     self.reset = function () { poses = Object.create(null); contacts = []; self.spot = 0; self.seals = []; self.bolts = []; self.flakes = []; self.tint = null; self.fx = []; self.arcs = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
-    function shake(n) { if (!motion || !motion.matches) self.shake = Math.max(self.shake, n * self.shakeMul); }
+    function shake(n) { if (D3.on) D3.shake(n * self.shakeMul); if (!motion || !motion.matches) self.shake = Math.max(self.shake, n * self.shakeMul); }
 
     // the best spot of the last wave: a small gold tag above that lantern
     function drawSpot(g, x, y, T, time) {
@@ -421,13 +421,14 @@
       self.texts.push({ x: e.x + (Math.random() - 0.5) * 0.3, y: e.y - 0.3 - Math.min(3, near) * 0.3, s: String(Math.round(e.dmg)), c: big ? '#ffd27a' : '#ffffff', size: big ? 0.38 : 0.28, life: 0.9, max: 0.9, vy: -0.9, dm: e.dmg, id: e.id });
     }
     function burst(x, y, n, color, spd, size, life) {
+      if (D3.on) { D3.burst(x, y, n, color, spd, size, life); return; }
       for (var i = 0; i < n; i++) {
         if (self.fx.length > 420) self.fx.shift();
         var a = Math.random() * TAU, v = spd * (0.4 + Math.random() * 0.8);
         self.fx.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spd * 0.3, life: life || 0.5, max: life || 0.5, c: color, s: size || 0.06, g: 1.5 });
       }
     }
-    function ring(x, y, r, color, life, w) { self.rings.push({ x: x, y: y, r: r, c: color, life: life || 0.4, max: life || 0.4, w: w || 0.06 }); }
+    function ring(x, y, r, color, life, w) { if (D3.on) { D3.ring(x, y, r, color, life, w); return; } self.rings.push({ x: x, y: y, r: r, c: color, life: life || 0.4, max: life || 0.4, w: w || 0.06 }); }
 
     function seal(e, shape, color) {
       // A short local confirmation stays legible without particles in reduced motion.
@@ -441,7 +442,7 @@
         switch (e.k) {
           case 'hit':
             if (contacts.length >= 24) contacts.shift();
-            contacts.push({x:e.x, y:e.y, at:self.time, kind:e.kind, a:((e.id||0)%7)*.37});
+            if (D3.on) D3.hit(e); else contacts.push({x:e.x, y:e.y, at:self.time, kind:e.kind, a:((e.id||0)%7)*.37});
             var col = e.kind === 'spark' ? '#ffb347' : e.kind === 'needle' ? '#fff7c0' : e.kind === 'beam' ? '#ffe066' : e.kind === 'hive' ? '#ffd84a' : e.kind === 'boom' ? '#ffcf8a' : '#ffffff';
             if (e.kind !== 'boom') burst(e.x, e.y, 3, col, 1.6, 0.045, 0.3);
             if (e.dmg >= 60 && e.kind !== 'beam') { ring(e.x, e.y, 0.55, '#ffffff', 0.18, 0.09); shake(1.5); sound && sound('crit'); }
@@ -598,10 +599,55 @@
       }
     };
 
+    // 3D: the scene is drawn below this canvas; only words, badges and short screen tints are painted here
+    var HELP = { pose: poseAt, lanternColor: lanternColor, tierColor: tierColor };
+    function draw3(st, ui, dt) {
+      var T = self.T, dpr = self.dpr, steady = motion && motion.matches;
+      Object.keys(poses).forEach(function (key) { if (steady || self.time - poses[key].at >= poses[key].life) delete poses[key]; });
+      function age(list) { return (list || []).filter(function (b) { b.life -= dt; return b.life > 0; }); }
+      self.arcs = age(self.arcs); self.bolts = age(self.bolts); self.flakes = age(self.flakes); self.fx = []; self.rings = []; contacts = [];
+      self.seals = self.seals.filter(function (e) { e.age += dt; return e.age <= .5; });
+      if (self.lampHurt > 0) self.lampHurt = Math.max(0, self.lampHurt - dt);
+      self.shake = 0; D3.draw(self, st, ui, dt, HELP);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var FONT = 'px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      st.towers.forEach(function (t) {
+        var g = st.rules >= 4 ? t.g : t.lvl + 1, p;
+        if (g > 3) {
+          p = D3.point(t.cx, t.cy + .42, .06); var lab = '×' + (g >= 1e6 && root.LGI ? root.LGI.num(g) : g);
+          ctx.font = '800 ' + Math.round(T * .27) + FONT; ctx.lineWidth = Math.max(2.5, T * .085); ctx.strokeStyle = '#0c171e'; ctx.strokeText(lab, p.x, p.y); ctx.fillStyle = g >= 6 ? '#ffd27a' : '#fff3c4'; ctx.fillText(lab, p.x, p.y);
+        }
+        if (self.spot && t.id === self.spot) { p = D3.point(t.cx, t.cy, 1.25); drawSpot(ctx, p.x, p.y, T, self.time); }
+      });
+      if (ui && ui.ready) ui.ready.forEach(function (p, pi) {
+        [p.a, p.b].forEach(function (id) {
+          var t = id != null && LG.towerById(st, id); if (!t) return; var q = D3.point(t.cx + .36, t.cy + .3, .05), r = T * .15;
+          ctx.fillStyle = '#162b32'; ctx.strokeStyle = '#fff2bd'; ctx.lineWidth = T * .03; circ(ctx, q.x, q.y, r); ctx.fill(); ctx.stroke();
+          ctx.font = 'bold ' + Math.max(8, T * .18) + 'px sans-serif'; ctx.fillStyle = '#fff2bd'; ctx.fillText(p.badge || String(pi + 1), q.x, q.y);
+        });
+      });
+      self.texts = self.texts.filter(function (t) {
+        t.life -= dt; if (t.life <= 0) return false;
+        t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
+        var f = t.life / t.max, sc = f > 0.8 ? 1 + (f - 0.8) * 2 : 1, p = D3.point(t.x, t.y, .3);
+        ctx.globalAlpha = Math.min(1, f * 2); ctx.font = '800 ' + Math.round(t.size * T * 1.12 * sc) + FONT;
+        ctx.lineWidth = Math.max(2.5, T * 0.09); ctx.strokeStyle = 'rgba(6,10,20,0.82)';
+        ctx.strokeText(t.s, p.x, p.y); ctx.fillStyle = t.c; ctx.fillText(t.s, p.x, p.y); return true;
+      });
+      ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (!steady && self.flash > 0) { var v = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, canvas.height * .25, canvas.width / 2, canvas.height / 2, canvas.height * .7); v.addColorStop(0, 'rgba(255,40,60,0)'); v.addColorStop(1, 'rgba(255,40,60,' + self.flash + ')'); ctx.fillStyle = v; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      if (!steady && self.white > 0) { ctx.fillStyle = 'rgba(255,250,235,' + self.white * .45 + ')'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      if (self.tint) { self.tint.life -= dt; if (self.tint.life <= 0) self.tint = null; else if (!steady) { ctx.fillStyle = 'rgba(' + self.tint.c + ',' + .22 * self.tint.life / self.tint.max + ')'; ctx.fillRect(0, 0, canvas.width, canvas.height); } }
+      self.flash = Math.max(0, self.flash - dt); self.white = Math.max(0, self.white - dt * 1.5);
+    }
+
     self.draw = function (st, ui, dt) {
       if (LG.state) { st = LG.state(st); ui = LG.ui(ui); }
-      var T = self.T, dpr = self.dpr;
       self.time += dt;
+      if (D3.on && D3.fit(self, canvas, canvas.parentNode.clientWidth, canvas.parentNode.clientHeight, self.dpr)) return draw3(st, ui, dt);
+      if (canvas.classList && canvas.classList.contains('is3d')) D3.leave(canvas);
+      var T = self.T, dpr = self.dpr;
       var steady = motion && motion.matches, time = steady ? 2 : self.time;
       Object.keys(poses).forEach(function (key) {
         if (steady || self.time - poses[key].at >= poses[key].life) delete poses[key];
@@ -1163,6 +1209,7 @@
   function iconCanvas(cv, kind, type, lvl, grade) {
     var dpr = Math.min(3, root.devicePixelRatio || 1);
     var w = cv.clientWidth || parseInt(cv.style.width, 10) || 40;
+    if (D3.on && D3.icon(cv, kind, type, lvl, w, dpr)) return;
     cv.width = w * dpr; cv.height = w * dpr;
     var g = cv.getContext('2d'); if (!g) return;
     g.scale(dpr, dpr);

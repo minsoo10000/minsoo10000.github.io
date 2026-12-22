@@ -1,0 +1,1 @@
+{"name":"gamebox-3d","private":true,"version":"1.0.0","description":"Shared WebGL kernel for the Game Box games","scripts":{"build":"node tools/build.js","check":"node tools/build.js --check"},"devDependencies":{"three":"0.188.0","esbuild":"0.28.2"}}
