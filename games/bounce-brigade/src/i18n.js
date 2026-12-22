@@ -6,6 +6,14 @@
   var KEY = 'gamebox:lang';
   var EN = {
     '벽을 튕겨 뒤를 노리고, 속성 공을 키우세요': 'Bank off walls. Build an elemental volley.',
+    '수집 목표': 'Collection goals', '원소 공명': 'Element resonance', '같은 원소의 공을 여러 번 고르면 깨어나요.': 'Pick the same element often and it wakes.',
+    '불 공명': 'Fire resonance', '얼음 공명': 'Ice resonance', '번개 공명': 'Thunder resonance', '분열 공명': 'Split resonance', '관통 공명': 'Pierce resonance', '쇠 공명': 'Iron resonance',
+    '몬스터가 쓰러지면 가까운 {n}마리에게 불씨가 튀어요': 'A fallen monster throws embers at {n} neighbor(s)',
+    '한 발이 끝나면 맨 아래 몬스터 {n}마리를 얼려요': 'After each shot the {n} lowest monsters freeze',
+    '한 발이 끝나면 번개가 {n}마리를 때려요': 'After each shot lightning strikes {n} monsters',
+    '스테이지를 깰 때마다 공 +{n}': 'Every cleared stage: +{n} ball(s)',
+    '두목과 방패에 피해 ×{n}': 'Damage to bosses and shields ×{n}',
+    '바닥까지 온 몬스터를 판마다 {n}번 막아 줘요': 'Stops monsters at the floor {n} time(s) per stage',
     '스틱·십자키로 조준 · A 놓아서 발사 · B/Start 쉬기': 'Stick/D-pad to aim · Release A to fire · B/Start to pause',
     '십자키로 이동 · A 놓아서 선택': 'D-pad to move · Release A to select',
     '도화선 3개를 깨면 하나마다 두목 체력 8% 피해': 'Break the 3 fuses: each deals 8% boss HP',
