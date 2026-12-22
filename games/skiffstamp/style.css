@@ -66,3 +66,5 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 @media (hover: hover) and (pointer: fine) { kbd { display: inline-block } }
 @keyframes pop { 40% { transform: scale(1.22) } } @keyframes fade { from { opacity: 0 } } @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.97) } } @keyframes thump { from { opacity: 0; transform: scale(2) rotate(12deg) } } @keyframes beat { 50% { border-color: #ffe3a055 } } @keyframes cheer { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.7) } 14% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) } 24%, 70% { opacity: 1; transform: translate(-50%, -50%) scale(1) } 100% { opacity: 0; transform: translate(-50%, -80%) } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition: none !important } #cheer.show { opacity: 1 } }
+
+#title .gbgift { margin: 0; width: min(340px, 86vw); background: #141d45e6; border-color: #ffd34d99; }
