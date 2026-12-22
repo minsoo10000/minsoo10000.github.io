@@ -24,7 +24,7 @@
   }
 
   function gameboxCheckpoint() { if (!G.st || G.st.result) return true; return saveRun(); }
-  var LG = root.LG, Plan = root.LGPlan, LGR = root.LGR, SND = root.LGA, LGS = root.LGS, I = root.LGI, ADS = root.GameAds;
+  var LG = root.LG, VIEW = root.LGView, Plan = root.LGPlan, LGR = root.LGR, SND = root.LGA, LGS = root.LGS, I = root.LGI, ADS = root.GameAds, MUSIC = root.GameMusic || null;   // ../music.js, optional
   // CrazyGames build only (src/cg.js): rewarded offers and midgame breaks on result screens. Absent on github.io.
   var CGX = root.CG && root.LGCG || null;
   var doc = root.document;
@@ -75,6 +75,7 @@
     SCREENS.forEach(function (s) { $(s).classList.toggle('on', s === id); });
     if (ADS) ADS.setPlaying(id === 'game' && G.st && !G.st.result && !G.paused);
     if (id === 'title') drawTitle();
+    tuneMood();
   }
   function onScreen(id) { return $(id).classList.contains('on'); }
   function bump(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
@@ -82,17 +83,30 @@
   function setSoundIcons() {
     $('bSound').innerHTML = '<svg><use href="#i-snd-' + (prog.sound ? 'on' : 'off') + '"/></svg>';
     $('pSound').classList.toggle('on', prog.sound); $('sSound').classList.toggle('on', prog.sound);
+    var tune = !!MUSIC && MUSIC.on(); $('pMusic').classList.toggle('on', tune); $('sMusic').classList.toggle('on', tune);
+    ['pSound','sSound','pMusic','sMusic','pDmg','sDmg','pShake','sShake','pAuto','sAuto'].forEach(function (id) { $(id).setAttribute('aria-pressed', String($(id).classList.contains('on'))); });
     $('pDmg').classList.toggle('on', prog.dmg); $('sDmg').classList.toggle('on', prog.dmg);
     $('pShake').classList.toggle('on', prog.shake); $('sShake').classList.toggle('on', prog.shake);
     $('pAuto').classList.toggle('on', autoOn()); $('sAuto').classList.toggle('on', autoOn());
     $('pAuto').classList.toggle('autoglow', autoOn()); $('sAuto').classList.toggle('autoglow', autoOn());
     Array.prototype.forEach.call($('sLang').children, function (b) { b.classList.toggle('on', b.dataset.l === I.lang); });
   }
-  ['pSound','pDmg','pShake','pAuto','sSound','sDmg','sShake','sAuto'].forEach(function(id) {
+  ['pMusic','sMusic','pSound','pDmg','pShake','pAuto','sSound','sDmg','sShake','sAuto'].forEach(function(id) {
     var b=$(id); if (!b) return; b.parentElement.addEventListener('click',function(e) { if(!b.contains(e.target)) b.click(); });
   });
   function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
-  function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); }
+  function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); if (MUSIC) MUSIC.sound(prog.sound); }
+  // turning the music on while all sound is off turns the sound on too, so the switch always does something you can hear
+  function toggleMusic() { if (!MUSIC) return; var on = MUSIC.set(!MUSIC.on()); if (on && !prog.sound) toggleSound(); setSoundIcons(); sfx('tap'); }
+  // the tune follows the garden: quiet on the title and while preparing, a beat during a wave, drums for a big shadow
+  function tuneMood() {
+    if (!MUSIC) return;
+    var st = G.st;
+    if (!onScreen('game') || !st) return MUSIC.mood('menu');
+    if (G.paused || st.result) return MUSIC.mood('menu');
+    var boss = st.enemies.some(function (e) { return LG.ENEMIES[e.type].boss; });
+    MUSIC.mood(boss ? 'tense' : st.enemies.length || st.queue.length ? 'play' : 'calm');
+  }
   function toggleAuto() { prog.autoWave = !autoOn(); saveProg(); setSoundIcons(); G.autoAt = null; G.dirty = true; if (G.st) syncWaveFlow(G.st); }
   function toggleDmg() { prog.dmg = !prog.dmg; saveProg(); setSoundIcons(); if (G.r) G.r.showDamage = prog.dmg; }
   function el(tag, cls, html) { var e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -196,7 +210,7 @@
     var map = run ? run.map : cfg.rule.map;
     if (!weekly) {
       var cv = $('dailyMap');
-      cv.style.display = opened() ? '' : 'none';
+      cv.style.display = opened() ? '' : 'none'; btn.querySelector('.mi').classList.toggle('sealed', !opened());
       if (opened() && cv.getAttribute('data-map') !== String(map)) {
         cv.setAttribute('data-map', String(map)); requestAnimationFrame(function () { LGR.mapThumb(cv, map); });
       }
@@ -664,7 +678,12 @@
     if (!G.r || !onScreen('game')) return;
     var wrap = $('boardWrap');
     var w = wrap.clientWidth - 12, h = wrap.clientHeight - 8;
-    var T = Math.max(12, Math.floor(Math.min(w / LG.COLS, h / LG.ROWS)));
+    // the garden lies on its side when that makes the tiles clearly bigger (wide screens); the rules never change
+    var tall = Math.min(w / LG.COLS, h / LG.ROWS), flat = Math.min(w / LG.ROWS, h / LG.COLS), was = VIEW.isWide();
+    // a tall screen keeps the upright garden unless lying down is a great help (very short phones); no flipping back and forth
+    var turn = flat > tall * (was ? 0.9 : root.innerWidth > root.innerHeight ? 1.12 : 1.4);
+    if (turn !== was) { VIEW.setWide(turn); G.r.reset(); G.r.T = 0; if (G.drag) G.drag = null; }
+    var T = Math.max(12, Math.floor(turn ? flat : tall));
     var dpr = Math.min(2.5, root.devicePixelRatio || 1);
     if (G.r.T !== T || G.r.dpr !== dpr || !$('board').style.width) G.r.resize(T, dpr);
     placeTip();
@@ -888,6 +907,7 @@
 
   var lastGoalKey = '';
   function hud() {
+    if (MUSIC && (G.moodAt = (G.moodAt || 0) + 1) % 20 === 0) tuneMood();
     var st = G.st;
     syncWaveFlow(st);
     var fighting = !!(st.enemies.length || st.queue.length);
@@ -1248,10 +1268,10 @@
   }
 
   // ------------------------------------------------------------ read-only purchase/merge planning
-  function detailNum(n) { return Math.abs(n) < 10000 && isFinite(n) ? String(Math.round(n * 100) / 100) : N(n); }
+  function detailNum(n) { return Math.abs(n) < 10000 && isFinite(n) ? String(Math.abs(n) < 2 ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10) : N(n); }
   function attackSample(v) { return v.hit != null ? t('plan.hit', {n:detailNum(v.hit)}) : t('plan.beam', {a:detailNum(v.beamMin), b:detailNum(v.beamMax)}); }
   function upgradeLine(a,b) {
-    var line = attackSample(a) + ' → ' + attackSample(b);
+    var line = attackSample(a) + ' → ' + (b.hit != null && a.hit != null ? detailNum(b.hit) : attackSample(b));
     if (a.rate !== b.rate) line += ' · ' + t('plan.rate', {a:detailNum(a.rate),b:detailNum(b.rate)});
     if (a.crit !== b.crit) line += ' · ' + t('plan.crit', {a:Math.round(a.crit*100),b:Math.round(b.crit*100)});
     if (a.range !== b.range) line += ' · ' + t('plan.range', {a:detailNum(a.range),b:detailNum(b.range)});
@@ -1259,8 +1279,7 @@
   }
   function upgradePreview(st,k) {
     var p = Plan.kindUpgrade(st,k); if (!p) return '';
-    var source = p.field ? t('plan.sampleField',{g:N(p.sample.g),x:p.sample.x+1,y:p.sample.y+1}) : t('plan.sampleEmpty');
-    return '<span class="kup-preview"><span>'+esc(source)+'</span><span>'+esc(t('plan.normal',{p:Math.round(p.normalChance*100),a:p.level,b:p.level+1}))+' · '+esc(upgradeLine(p.before,p.normal))+'</span><span>'+esc(t('plan.great',{p:Math.round(p.greatChance*100),a:p.level,b:p.level+2}))+' · '+esc(upgradeLine(p.before,p.great))+'</span><span class="planning-note">'+esc(t('plan.excludes'))+'</span></span>';
+    return '<span class="kup-preview"><span>'+esc(upgradeLine(p.before,p.normal))+'</span><span class="lucky">'+esc(t('plan.great',{p:Math.round(p.greatChance*100)}))+' '+esc(p.great.hit != null ? t('plan.hit',{n:detailNum(p.great.hit)}) : attackSample(p.great))+(p.field ? '' : ' · '+esc(t('plan.sampleEmpty')))+'</span></span>';
   }
   function enemyAdvice(st,type) {
     var d=LG.ENEMIES[type]; if (!d) return '';
@@ -1278,10 +1297,8 @@
     var key=[st.pv,tw.id,tw.type,tw.g,tw.x,tw.y,JSON.stringify(st.hand),I.lang].join(':');
     if (G.mergePlanState===st && G.mergePlanKey===key) return G.mergePlanHtml;
     var p=Plan.merge(st,tw,mp); if (!p) return '';
-    var text=t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand',{a:p.from,b:p.to})+' · '+t('plan.mergeGrade',{n:p.g});
-    var paths=p.after?t('placement.ground',{n:footprintPercent(p.after.ground)})+' · '+t('placement.air',{n:footprintPercent(p.after.air)}):'';
     G.mergePlanState=st; G.mergePlanKey=key;
-    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeTitle'))+'</b><br>'+esc(text)+'<br>'+esc(attackSample(p.stats))+' · '+esc(paths)+'<br><span class="planning-note">'+esc(t('plan.mergeNote'))+'</span></p>';
+    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(attackSample(p.stats))+'</b><br>'+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'</p>';
     return G.mergePlanHtml;
   }
 
@@ -1421,7 +1438,7 @@
     if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; }
     var mp = mergePlan(st,tw);
     var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
-    stats.innerHTML = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span><br><span class="small placement-note">'+esc(t('placement.note'))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    stats.innerHTML = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
     var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
@@ -1492,7 +1509,7 @@
   function boardTap(cx, cy) {
     var st = G.st; if (!st || st.result) return;
     var rect = $('board').getBoundingClientRect(), T = G.r.T;
-    var x = Math.floor((cx - rect.left) / T), y = Math.floor((cy - rect.top) / T);
+    var on = VIEW.tile(Math.floor((cx - rect.left) / T), Math.floor((cy - rect.top) / T)), x = on.x, y = on.y;
     if (x < 0 || y < 0 || x >= LG.COLS || y >= LG.ROWS) return;
     var at = LG.towerAt(st, x, y);
     if (G.hand >= 0 && st.hand[G.hand]) {
@@ -1535,23 +1552,15 @@
     placeTip();
     G.dirty = true;
   }
-  // The lesson card sits over the top of the board; on a phone that hides the top rows. When more lanterns
-  // stand under it than under the same strip at the bottom, it moves down (just above the ready strip).
+  // The lesson card never covers the garden: it takes the goal line's place above the board, or, when the controls
+  // have their own column, the top of that column.
+  var SIDE = '(min-width:535px) and (min-aspect-ratio:5/4)';
   function placeTip() {
-    var tip = $('tip'), board = $('board'), wrap = $('boardWrap');
-    if (!tip || !G.st || !G.r || !tip.classList.contains('on')) { if (tip) { tip.style.top = '8px'; tip.style.bottom = ''; } return; }
-    // Keep the entrance visible when the controls have their own column.
-    var side = root.matchMedia && root.matchMedia('(min-width:840px) and (min-height:605px)').matches;
-    var parent = side ? $('bottom') : wrap;
-    if (parent.insertBefore && tip.parentNode !== parent) parent.insertBefore(tip, parent.firstChild);
-    if (side) { tip.classList.remove('low'); return; }
-    var T = G.r.T, b = board.getBoundingClientRect(), w = wrap.getBoundingClientRect();
-    var h = tip.offsetHeight || 80, rows = Math.ceil((h + 8 - (b.top - w.top)) / T), top = 0, bottom = 0;
-    for (var i = 0; i < G.st.towers.length; i++) { var y = G.st.towers[i].y; if (y < rows) top++; if (y >= LG.ROWS - rows - 1) bottom++; }
-    var down = top > bottom;
-    tip.style.top = down ? 'auto' : '8px';
-    tip.style.bottom = down ? '52px' : '';
-    tip.classList.toggle('low', down);
+    var tip = $('tip'), wrap = $('boardWrap');
+    if (!tip || !tip.classList.contains('on')) return;
+    var side = root.matchMedia && root.matchMedia(SIDE).matches;
+    var parent = side ? $('bottom') : $('game'), before = side ? parent.firstChild : wrap;
+    if (parent.insertBefore && (tip.parentNode !== parent || tip.nextSibling !== before && parent.firstChild !== tip)) parent.insertBefore(tip, before);
   }
   function endTut() { G.tut = -1; G.tm = 0; prog.tutorial = true; saveProg(); showTip(); }
   // rules 8: the run's next summon will be the first one's twin (the lesson then shows the merge)
@@ -1679,11 +1688,17 @@
     var box = $('carryParty'); box.innerHTML = ''; box.hidden = false;
     box.appendChild(el('b', '', t('audit.carryTitle')));
     var row = el('div', 'carry-lanterns');
+    var kinds = [];
     chain.bag.forEach(function(item) {
-      var tw={type:item.t,g:item.g,level:Math.min(2,(item.g||1)-1)};
-      var card = el('span','carry-unit'); card.appendChild(icon('tower',tw.type,36,tw.level || 0,tw.g));
-      card.appendChild(el('small','',esc(tname(tw.type))+' ★'+N(tw.g)));row.appendChild(card);
+      var same = kinds.filter(function (k) { return k.t === item.t && k.g === item.g; })[0];
+      if (same) same.n++; else kinds.push({ t: item.t, g: item.g, n: 1 });
     });
+    kinds.sort(function (a, b) { return (b.g || 1) - (a.g || 1); });
+    kinds.slice(0, 12).forEach(function(item) {
+      var card = el('span','carry-unit'); card.appendChild(icon('tower',item.t,36,Math.min(2,(item.g||1)-1),item.g));
+      card.appendChild(el('small','',esc(tname(item.t))+' ★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')));row.appendChild(card);
+    });
+    if (kinds.length > 12) row.appendChild(el('span','carry-unit',esc(t('audit.carryMore',{n:N(kinds.length-12)}))));
     box.appendChild(row);
     box.appendChild(el('p','small', t('audit.carrySummary',{g:N(chain.gold),l:N(Math.min(st.maxLives, st.rules >= 9 ? Math.max(chain.lives,Math.ceil(st.maxLives/2)) : chain.lives))})));
   }
@@ -1726,7 +1741,7 @@
     $('pauseOv').classList.toggle('on', on);
     $('game').toggleAttribute('inert', on);
     $('pRestart').dataset.arm = ''; $('pRestart').textContent = t('pause.giveUp');
-    setSoundIcons();
+    setSoundIcons(); tuneMood();
     $('pFullscreen').textContent = t(doc.fullscreenElement ? 'native.window' : 'native.fullscreen');
     if (on) {
       $('pausePlace').textContent = stageText(G.st.map) + ' · ' + t('native.wave', { n: N(G.st.wave), total: N(LG.totalWaves(G.st)) });
@@ -1786,6 +1801,7 @@
     $('shopBack').onclick = function () { show('title'); };
     $('sClose').onclick = function () { $('setOv').classList.remove('on'); drawTitle(); };
     $('sAuto').onclick = toggleAuto; $('pAuto').onclick = toggleAuto;
+    $('sMusic').onclick = toggleMusic; $('pMusic').onclick = toggleMusic;
     $('sSound').onclick = toggleSound; $('pSound').onclick = toggleSound; $('bSound').onclick = toggleSound;
     $('sDmg').onclick = toggleDmg; $('pDmg').onclick = toggleDmg;
     $('sReset').onclick = function () {
@@ -1852,7 +1868,7 @@
       var tw=LG.towerAt(st,q.x,q.y), terrain=LG.terrainAt(st,q.x,q.y);
       var desc=tw ? tname(tw.type)+' '+t('input.stars',{n:N(tw.g)}) : terrain ? terrainLabel(terrain) : t(LG.isBuildable(st.map,q.x,q.y,LG.gardenRules(st))?'input.land':'input.path');
       $('boardCursor').hidden=false;
-      $('boardCursor').textContent=t('input.cell',{x:N(q.x+1),y:N(q.y+1)})+' · '+desc+(q.carry?' · '+t('input.carry'):'');
+      $('boardCursor').textContent=t('input.cell',{x:N(VIEW.tile(q.x,q.y).x+1),y:N(VIEW.tile(q.x,q.y).y+1)})+' · '+desc+(q.carry?' · '+t('input.carry'):'');
     }
     function cursorGet() {
       if (!G.cursor) { var tw=LG.towerById(G.st,G.tId)||G.st.towers[0];G.cursor={x:tw?tw.x:4,y:tw?tw.y:5,carry:0}; }
@@ -1860,6 +1876,7 @@
     }
     function cursorMove(dx,dy) {
       if (!onScreen('game') || !G.st || G.st.result || G.paused || activeOverlay()) return;
+      var step=VIEW.tile(dx,dy);dx=step.x;dy=step.y;
       var q=cursorGet();q.x=Math.max(0,Math.min(LG.COLS-1,q.x+dx));q.y=Math.max(0,Math.min(LG.ROWS-1,q.y+dy));cursorSay();board.focus({preventScroll:true});
     }
     function cursorConfirm() {
@@ -1936,7 +1953,7 @@
 
     function tileAt(cx, cy) {
       var r = board.getBoundingClientRect();
-      return { x: Math.floor((cx - r.left) * LG.COLS / r.width), y: Math.floor((cy - r.top) * LG.ROWS / r.height) };
+      return VIEW.tile(Math.floor((cx - r.left) * VIEW.COLS / r.width), Math.floor((cy - r.top) * VIEW.ROWS / r.height));
     }
     function clearDrag() { down = null; G.drag = null; $('dragPreview').hidden = true; board.classList.remove('dragging'); }
     board.addEventListener('pointerdown', function (e) {
@@ -2002,10 +2019,12 @@
       var tw = LG.towerById(G.st, G.tId) || G.st.towers[0];
       if (!tw) return;
       e.preventDefault(); e.stopPropagation();
-      var d = dirs[e.key], r = LG.rearrange(G.st, tw.id, tw.x + d[0], tw.y + d[1]);
+      var d = VIEW.tile(dirs[e.key][0], dirs[e.key][1]), r = LG.rearrange(G.st, tw.id, tw.x + d.x, tw.y + d.y);
       if (r.ok) { G.hand = -1; G.tId = tw.id; setMode('tower'); G.dirty = true; placeTip(); saveRun(); }
     });
-    root.addEventListener('resize', function () { resize(); });
+    root.addEventListener('resize', function () { resize(); placeTip(); });
+    // the board follows its own space: the lesson card leaving, a hint line appearing, the window turning
+    if (root.ResizeObserver) new root.ResizeObserver(function () { resize(); }).observe($('boardWrap'));
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });
     root.addEventListener('pagehide', saveRun);
     doc.addEventListener('keydown', function (e) {
@@ -2041,6 +2060,7 @@
       else if (e.key === 'f') $('bSpeed').click();
     });
     SND.set(prog.sound);
+    if (MUSIC) { MUSIC.sound(prog.sound); MUSIC.start('lantern'); }
     setSoundIcons();
     drawTitle();
     function route() {

@@ -2,7 +2,7 @@
    Visual-only. Map geometry is read, never rewritten. The game retains one sized board bitmap. */
 (function (root) {
   'use strict';
-  var LG = root.LG, TAU = Math.PI * 2;
+  var LG = root.LGView || root.LG, TAU = Math.PI * 2;
   var forest = [
     ['#0a201c','#163d32','#265545','#316052','#243531','#427369'],
     ['#111f30','#1b3347','#284653','#536670','#202e3b','#49768b'],

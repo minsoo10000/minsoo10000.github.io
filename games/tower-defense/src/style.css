@@ -934,3 +934,138 @@ a.gamebox-back[hidden] { display:none!important; }
 .merge-planning { margin:0 0 9px; padding:8px; border:1px solid #a8b18c; border-radius:8px; background:#1a3937; color:#f5e3bd; font-size:12px; line-height:1.45; }
 .locked-recipes summary { min-height:44px; display:flex; align-items:center; cursor:pointer; padding:7px; color:#ccdccb; font-size:12px; }
 .locked-recipes>div { display:grid; gap:6px; }
+
+/* ==========================================================================================
+   Dec 22: one look for every size. Korean keeps whole words together, the wide screen gives the
+   garden most of the picture, the lesson never covers the garden, and small text is readable.
+   ========================================================================================== */
+:lang(ko) body, :lang(ko) button, :lang(ko) textarea { word-break:keep-all; overflow-wrap:break-word; }
+html:lang(ko) body { word-break:keep-all; }
+/* the title's lines share one left edge on wide screens and one centre on phones */
+.titleCopy .tag { margin-inline:0; }
+#tip, #bottom > #tip { position:static; flex:none; inset:auto; width:auto; max-width:none; transform:none; margin:3px 6px; pointer-events:auto; }
+#bottom > #tip { margin:0; }
+#tip .box { box-shadow:0 4px 12px #0d182570; }
+#tip .lesson-progress { color:#8a5a14; font-size:12px; }
+#tip #tipSkip { color:#6b4b20; font-weight:700; }
+#game:has(#tip.on) :is(#nextGoal,#terrainNote) { display:none; }
+/* prep notes live behind the 안내 button, so the garden keeps one size before and during a wave */
+#game #seasonResource, #game #terrainNote { display:none; }
+#waveNotes { display:block; }
+.wave-flow > span { flex:1; }
+.mode i, #ready .rlabel, .summon i, #mainPanel .summon i { font-size:11px; }
+.act3 .summon span, .act3 .summon10 span { font-size:12px; }
+.stagedot i, .snode i { font-size:11px; }
+/* dialogs use the same gold plate as the title and the results */
+.dialog .big, .screen > .big { border-radius:11px; border:1px solid #fbe3b6; color:#221c1b; background:linear-gradient(160deg,#fff0c6 1%,#e8c38f 47%,#d39d68 100%); box-shadow:0 4px 0 #6b523d; }
+.dialog .big:active, .screen > .big:active { transform:translateY(2px); box-shadow:0 2px 0 #6b523d; }
+.dialog .ghost { border-radius:10px; }
+.dialog .seg button { min-height:36px; padding-inline:12px; }
+.sw { position:relative; }
+.sw::before { content:''; position:absolute; inset:-9px -6px; }
+#tpSeg button { min-height:40px; min-width:40px; }
+.close { min-width:40px; min-height:40px; }
+button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ease, border-color .12s ease; }
+@media(hover:hover) and (pointer:fine) {
+  button:not(:disabled):hover, summary:hover { filter:brightness(1.1); }
+  .mode:not(:disabled):hover { border-color:#e2cd92; transform:translateY(-1px); }
+  #board { cursor:pointer; }
+}
+:is(button,summary,a):focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
+@media(min-width:535px) and (min-aspect-ratio:5/4) {
+  #game { max-width:none; padding-inline:clamp(8px,1vw,20px); column-gap:clamp(8px,1vw,18px); row-gap:6px;
+    grid-template-columns:minmax(0,1fr) clamp(218px,25vw,380px); grid-template-rows:auto auto auto minmax(0,1fr);
+    grid-template-areas:'hud hud' 'board flow' 'board goal' 'board controls'; }
+  #game.on { display:grid; }
+  #hud { grid-area:hud; }
+  #waveFlow { grid-area:flow; padding:0; min-height:44px; }
+  #boardWrap { grid-area:board; margin:0 0 6px; }
+  #game .nextGoal { display:block; grid-area:goal; margin:0; padding:6px 9px; font-size:12px; line-height:1.35; }
+  #game:has(#tip.on) #nextGoal { display:none; }
+  #bottom { grid-area:controls; height:auto; min-height:0; padding:0 0 6px; }
+  #bottom .panel, #bottom #mainPanel { flex:0 1 auto; min-height:0; max-height:100%; overflow:auto; scrollbar-width:thin; }
+  #towerPanel.on { overflow:hidden; }
+  #inputHelp { display:none; }
+  #boardCursor { grid-area:board; align-self:end; justify-self:center; z-index:3; background:#122c32e6; border-radius:8px; padding:4px 10px; margin:0 0 12px; pointer-events:none; }
+  #mainPanel .act3 { display:grid; grid-template-columns:1.35fr 1fr; gap:9px 8px; margin:2px 0 4px; order:-3; }
+  #mainPanel .ph { order:-2; }
+  #mainPanel .act3 button, #mainPanel .act3 #callBtn { width:100%; height:auto; min-height:48px; }
+  #mainPanel .act3 b, #mainPanel .act3 #callBtn { font-size:15px; }
+  #mainPanel .summon i { display:block; }
+  .screen:not(#game):not(#title) { max-width:min(1040px,94vw); }
+  #shopList, #guideList { display:grid !important; grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr)); align-items:stretch; }
+  #guideList > :is(h3,.guidehead,.gsec) { grid-column:1/-1; }
+}
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:520px) {
+  #hud { min-height:46px; padding-block:1px; }
+  #waveFlow { min-height:44px; }
+  .wave-flow button, .wave-notes summary { min-height:44px; font-size:12px; padding:4px 9px; }
+  #waveFlowNote { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:11px; }
+  #game #nextGoal, #fieldNotes { display:none; }
+  #mainPanel .act3 button, #mainPanel .act3 #callBtn { min-height:44px; }
+  #mainPanel .act3 b, #mainPanel .act3 #callBtn { font-size:14px; }
+  #tip .box { font-size:13px; padding:5px 8px; }
+  #tip .box button { min-height:38px; }
+  /* the whole title in one frame: picture left, words and the start button right, a slim row of modes under them */
+  #title { padding:8px 20px 8px; row-gap:6px; column-gap:22px; max-width:none; width:100%; align-content:center;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:'art nav' 'art copy' 'art action' 'art stats' 'modes modes'; }
+  #title .ttop { justify-content:flex-end; }
+  #title .hero { width:auto; height:min(66vh,330px); aspect-ratio:340/214; max-width:100%; justify-self:center; }
+  #title .logo { font-size:40px; }
+  #title .edition { display:none; }
+  #title .titleCopy { padding:0; gap:2px; }
+  #title .titleCopy .tag { font-size:13px; line-height:1.4; max-width:none; margin-top:2px; }
+  #title .big.play { min-height:52px; padding:7px 26px; }
+  #title .decoline, #title .seachip { display:none; }
+  #title .modes, #title.challenges-open .modes { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #title .mode, #title.challenges-open .mode, #title.challenges-open #btnDaily, #title.challenges-open #btnWeekly { grid-column:auto; min-height:58px; padding:5px 6px; }
+  #title .mode .mi { width:24px; height:24px; }
+  #title .mode i { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden; }
+}
+.titleCopy .tag { text-wrap:balance; }
+#titleArt { height:100%; object-fit:cover; }
+.lanternRail:has(.hcard) #ready .rlabel { display:none; }
+.kup-preview .lucky { color:#f0d79a; }
+.kup-preview { font-size:12.5px; }
+.carry-unit b { color:#ffdf9a; }
+.mode .mi.sealed::after { content:''; width:13px; height:11px; border-radius:3px; background:#d8d1bd; box-shadow:0 -5px 0 -3px #233c3c,0 -6px 0 -1px #d8d1bd; margin-top:6px; }
+.mode .mi { display:grid; place-items:center; }
+.merge-planning { padding:6px 9px; font-size:13px; }
+#toast { z-index:30; }
+@media(min-width:535px) and (min-aspect-ratio:5/4) {
+  #game #waveFlowNote { font-size:12px; }
+  body:has(#game.on) #toast { left:calc((100vw - clamp(236px,25vw,380px)) / 2); right:auto; top:auto; bottom:22px; transform:translateX(-50%); }
+  #title .hero { width:100%; max-width:560px; justify-self:end; }
+  .title-pitch { margin-inline:0; }
+}
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:520px) {
+  #waveFlowNote { display:none; }
+  .wave-flow { justify-content:space-between; }
+  .wave-flow > button { flex:1; }
+  #title .hero { width:min(100%,calc(min(62vh,320px)*340/214)); height:auto; }
+  #towerPanel .act { gap:6px; }
+  #towerPanel .act button { font-size:14px; padding-inline:6px; }
+  .dialog { width:min(100%,560px) !important; }
+  #setOv .dialog, #pauseOv .dialog { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; width:min(94vw,700px) !important; align-content:start; }
+  #setOv .dialog > :is(h2,p,.big), #pauseOv .dialog > :is(h2,p,.edition,.gamebox-nav,.pauseSnapshot) { grid-column:1/-1; }
+  #pauseOv .dialog .pauseSnapshot, #pauseOv .pausePlace { padding:4px; }
+  .dialog .big { min-height:44px; padding-block:8px; font-size:17px; }
+  .dialog .ghost { min-height:42px; padding-block:6px; font-size:14px; }
+  #backupOv textarea, #verifyOv textarea { min-height:52px; }
+}
+@media(max-width:440px) { #hud #bSpeed { margin-left:auto; } #title.challenges-open .hero { width:min(100%,330px); } #title.challenges-open { gap:9px; } }
+.mode .mi { overflow:hidden; }
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:520px) {
+  #endOv .dialog { width:min(94vw,680px) !important; display:grid; grid-template-columns:1fr 1fr; gap:7px 14px; align-content:start; padding:14px 18px; }
+  #endOv .dialog > * { grid-column:1/-1; }
+  #endOv .edition { display:none; }
+  #endOv .bigstars { font-size:28px; line-height:1; }
+  #endOv .tag { font-size:13px; line-height:1.4; }
+  #endOv .carry-party { padding:6px 10px; }
+  #endOv .carry-party p, #endOv #carryParty > b { display:none; }
+  #endOv .carry-lanterns { margin:0; flex-wrap:nowrap; overflow:hidden; justify-content:center; }
+  #endOv .nextRoute { display:none; }
+  #endOv #eNext { grid-column:1; }
+  #endOv #eRetry, #endOv #eMaps { grid-column:auto; margin:0; }
+  #endOv #eNext[style*="none"] ~ #eRetry { grid-column:1; }
+}

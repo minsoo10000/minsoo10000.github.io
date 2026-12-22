@@ -2,7 +2,7 @@
 
 밤의 정원 타워 디펜스. 모바일 세로 화면 우선, 데스크톱도 지원. 빌드 결과 `index.html` 한 파일로 동작합니다 (하위 경로에서도 동작, 상대 경로만 사용).
 
-- 소스: `src/engine.js`(규칙·데이터, 결정적 시뮬레이션), `src/render.js`(캔버스 그림), `src/audio.js`(효과음, 기본 꺼짐), `src/ui.js`(화면), `src/style.css`, `src/index.template.html`
+- 소스: `src/engine.js`(규칙·데이터, 결정적 시뮬레이션), `src/render.js`(캔버스 그림), `src/audio.js`(효과음, 기본 켜짐), `src/view.js`(넓은 화면에서 정원을 눕혀 그리기, 규칙은 그대로), `src/ui.js`(화면), `src/style.css`, `src/index.template.html`
 - 빌드: `node tools/build.js` → `index.html`
 - 테스트: `npm test` (규칙·저장·공유 코드·빌드 일치, 패키지 필요 없음), 화면·오프라인 테스트 `npm run test:ui` (puppeteer-core + @sparticuz/chromium 또는 CHROME_PATH 필요)
 - 밸런스: `node tools/sim.js` (봇 플레이), `node tools/sim.js --endless`

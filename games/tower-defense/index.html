@@ -945,6 +945,141 @@ a.gamebox-back[hidden] { display:none!important; }
 .merge-planning { margin:0 0 9px; padding:8px; border:1px solid #a8b18c; border-radius:8px; background:#1a3937; color:#f5e3bd; font-size:12px; line-height:1.45; }
 .locked-recipes summary { min-height:44px; display:flex; align-items:center; cursor:pointer; padding:7px; color:#ccdccb; font-size:12px; }
 .locked-recipes>div { display:grid; gap:6px; }
+
+/* ==========================================================================================
+   Dec 22: one look for every size. Korean keeps whole words together, the wide screen gives the
+   garden most of the picture, the lesson never covers the garden, and small text is readable.
+   ========================================================================================== */
+:lang(ko) body, :lang(ko) button, :lang(ko) textarea { word-break:keep-all; overflow-wrap:break-word; }
+html:lang(ko) body { word-break:keep-all; }
+/* the title's lines share one left edge on wide screens and one centre on phones */
+.titleCopy .tag { margin-inline:0; }
+#tip, #bottom > #tip { position:static; flex:none; inset:auto; width:auto; max-width:none; transform:none; margin:3px 6px; pointer-events:auto; }
+#bottom > #tip { margin:0; }
+#tip .box { box-shadow:0 4px 12px #0d182570; }
+#tip .lesson-progress { color:#8a5a14; font-size:12px; }
+#tip #tipSkip { color:#6b4b20; font-weight:700; }
+#game:has(#tip.on) :is(#nextGoal,#terrainNote) { display:none; }
+/* prep notes live behind the 안내 button, so the garden keeps one size before and during a wave */
+#game #seasonResource, #game #terrainNote { display:none; }
+#waveNotes { display:block; }
+.wave-flow > span { flex:1; }
+.mode i, #ready .rlabel, .summon i, #mainPanel .summon i { font-size:11px; }
+.act3 .summon span, .act3 .summon10 span { font-size:12px; }
+.stagedot i, .snode i { font-size:11px; }
+/* dialogs use the same gold plate as the title and the results */
+.dialog .big, .screen > .big { border-radius:11px; border:1px solid #fbe3b6; color:#221c1b; background:linear-gradient(160deg,#fff0c6 1%,#e8c38f 47%,#d39d68 100%); box-shadow:0 4px 0 #6b523d; }
+.dialog .big:active, .screen > .big:active { transform:translateY(2px); box-shadow:0 2px 0 #6b523d; }
+.dialog .ghost { border-radius:10px; }
+.dialog .seg button { min-height:36px; padding-inline:12px; }
+.sw { position:relative; }
+.sw::before { content:''; position:absolute; inset:-9px -6px; }
+#tpSeg button { min-height:40px; min-width:40px; }
+.close { min-width:40px; min-height:40px; }
+button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ease, border-color .12s ease; }
+@media(hover:hover) and (pointer:fine) {
+  button:not(:disabled):hover, summary:hover { filter:brightness(1.1); }
+  .mode:not(:disabled):hover { border-color:#e2cd92; transform:translateY(-1px); }
+  #board { cursor:pointer; }
+}
+:is(button,summary,a):focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
+@media(min-width:535px) and (min-aspect-ratio:5/4) {
+  #game { max-width:none; padding-inline:clamp(8px,1vw,20px); column-gap:clamp(8px,1vw,18px); row-gap:6px;
+    grid-template-columns:minmax(0,1fr) clamp(218px,25vw,380px); grid-template-rows:auto auto auto minmax(0,1fr);
+    grid-template-areas:'hud hud' 'board flow' 'board goal' 'board controls'; }
+  #game.on { display:grid; }
+  #hud { grid-area:hud; }
+  #waveFlow { grid-area:flow; padding:0; min-height:44px; }
+  #boardWrap { grid-area:board; margin:0 0 6px; }
+  #game .nextGoal { display:block; grid-area:goal; margin:0; padding:6px 9px; font-size:12px; line-height:1.35; }
+  #game:has(#tip.on) #nextGoal { display:none; }
+  #bottom { grid-area:controls; height:auto; min-height:0; padding:0 0 6px; }
+  #bottom .panel, #bottom #mainPanel { flex:0 1 auto; min-height:0; max-height:100%; overflow:auto; scrollbar-width:thin; }
+  #towerPanel.on { overflow:hidden; }
+  #inputHelp { display:none; }
+  #boardCursor { grid-area:board; align-self:end; justify-self:center; z-index:3; background:#122c32e6; border-radius:8px; padding:4px 10px; margin:0 0 12px; pointer-events:none; }
+  #mainPanel .act3 { display:grid; grid-template-columns:1.35fr 1fr; gap:9px 8px; margin:2px 0 4px; order:-3; }
+  #mainPanel .ph { order:-2; }
+  #mainPanel .act3 button, #mainPanel .act3 #callBtn { width:100%; height:auto; min-height:48px; }
+  #mainPanel .act3 b, #mainPanel .act3 #callBtn { font-size:15px; }
+  #mainPanel .summon i { display:block; }
+  .screen:not(#game):not(#title) { max-width:min(1040px,94vw); }
+  #shopList, #guideList { display:grid !important; grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr)); align-items:stretch; }
+  #guideList > :is(h3,.guidehead,.gsec) { grid-column:1/-1; }
+}
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:520px) {
+  #hud { min-height:46px; padding-block:1px; }
+  #waveFlow { min-height:44px; }
+  .wave-flow button, .wave-notes summary { min-height:44px; font-size:12px; padding:4px 9px; }
+  #waveFlowNote { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:11px; }
+  #game #nextGoal, #fieldNotes { display:none; }
+  #mainPanel .act3 button, #mainPanel .act3 #callBtn { min-height:44px; }
+  #mainPanel .act3 b, #mainPanel .act3 #callBtn { font-size:14px; }
+  #tip .box { font-size:13px; padding:5px 8px; }
+  #tip .box button { min-height:38px; }
+  /* the whole title in one frame: picture left, words and the start button right, a slim row of modes under them */
+  #title { padding:8px 20px 8px; row-gap:6px; column-gap:22px; max-width:none; width:100%; align-content:center;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:'art nav' 'art copy' 'art action' 'art stats' 'modes modes'; }
+  #title .ttop { justify-content:flex-end; }
+  #title .hero { width:auto; height:min(66vh,330px); aspect-ratio:340/214; max-width:100%; justify-self:center; }
+  #title .logo { font-size:40px; }
+  #title .edition { display:none; }
+  #title .titleCopy { padding:0; gap:2px; }
+  #title .titleCopy .tag { font-size:13px; line-height:1.4; max-width:none; margin-top:2px; }
+  #title .big.play { min-height:52px; padding:7px 26px; }
+  #title .decoline, #title .seachip { display:none; }
+  #title .modes, #title.challenges-open .modes { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #title .mode, #title.challenges-open .mode, #title.challenges-open #btnDaily, #title.challenges-open #btnWeekly { grid-column:auto; min-height:58px; padding:5px 6px; }
+  #title .mode .mi { width:24px; height:24px; }
+  #title .mode i { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden; }
+}
+.titleCopy .tag { text-wrap:balance; }
+#titleArt { height:100%; object-fit:cover; }
+.lanternRail:has(.hcard) #ready .rlabel { display:none; }
+.kup-preview .lucky { color:#f0d79a; }
+.kup-preview { font-size:12.5px; }
+.carry-unit b { color:#ffdf9a; }
+.mode .mi.sealed::after { content:''; width:13px; height:11px; border-radius:3px; background:#d8d1bd; box-shadow:0 -5px 0 -3px #233c3c,0 -6px 0 -1px #d8d1bd; margin-top:6px; }
+.mode .mi { display:grid; place-items:center; }
+.merge-planning { padding:6px 9px; font-size:13px; }
+#toast { z-index:30; }
+@media(min-width:535px) and (min-aspect-ratio:5/4) {
+  #game #waveFlowNote { font-size:12px; }
+  body:has(#game.on) #toast { left:calc((100vw - clamp(236px,25vw,380px)) / 2); right:auto; top:auto; bottom:22px; transform:translateX(-50%); }
+  #title .hero { width:100%; max-width:560px; justify-self:end; }
+  .title-pitch { margin-inline:0; }
+}
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:520px) {
+  #waveFlowNote { display:none; }
+  .wave-flow { justify-content:space-between; }
+  .wave-flow > button { flex:1; }
+  #title .hero { width:min(100%,calc(min(62vh,320px)*340/214)); height:auto; }
+  #towerPanel .act { gap:6px; }
+  #towerPanel .act button { font-size:14px; padding-inline:6px; }
+  .dialog { width:min(100%,560px) !important; }
+  #setOv .dialog, #pauseOv .dialog { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; width:min(94vw,700px) !important; align-content:start; }
+  #setOv .dialog > :is(h2,p,.big), #pauseOv .dialog > :is(h2,p,.edition,.gamebox-nav,.pauseSnapshot) { grid-column:1/-1; }
+  #pauseOv .dialog .pauseSnapshot, #pauseOv .pausePlace { padding:4px; }
+  .dialog .big { min-height:44px; padding-block:8px; font-size:17px; }
+  .dialog .ghost { min-height:42px; padding-block:6px; font-size:14px; }
+  #backupOv textarea, #verifyOv textarea { min-height:52px; }
+}
+@media(max-width:440px) { #hud #bSpeed { margin-left:auto; } #title.challenges-open .hero { width:min(100%,330px); } #title.challenges-open { gap:9px; } }
+.mode .mi { overflow:hidden; }
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:520px) {
+  #endOv .dialog { width:min(94vw,680px) !important; display:grid; grid-template-columns:1fr 1fr; gap:7px 14px; align-content:start; padding:14px 18px; }
+  #endOv .dialog > * { grid-column:1/-1; }
+  #endOv .edition { display:none; }
+  #endOv .bigstars { font-size:28px; line-height:1; }
+  #endOv .tag { font-size:13px; line-height:1.4; }
+  #endOv .carry-party { padding:6px 10px; }
+  #endOv .carry-party p, #endOv #carryParty > b { display:none; }
+  #endOv .carry-lanterns { margin:0; flex-wrap:nowrap; overflow:hidden; justify-content:center; }
+  #endOv .nextRoute { display:none; }
+  #endOv #eNext { grid-column:1; }
+  #endOv #eRetry, #endOv #eMaps { grid-column:auto; margin:0; }
+  #endOv #eNext[style*="none"] ~ #eRetry { grid-column:1; }
+}
 </style>
 </head>
 <body>
@@ -1094,6 +1229,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <p class="edition" data-i18n="native.intermission"></p><h2 id="pauseTitle" data-i18n="pause.title"></h2><p id="pausePlace" class="pausePlace"></p><div id="pauseSnapshot" class="pauseSnapshot"></div>
     <button class="big" id="pResume" data-i18n="pause.resume"></button><button class="ghost" id="pQuit" data-i18n="pause.quit"></button>
     <div class="toggle"><span data-i18n="set.sound"></span><button class="sw" id="pSound" data-i18n-aria="set.sound"></button></div>
+    <div class="toggle"><span data-i18n="set.music"></span><button class="sw" id="pMusic" data-i18n-aria="set.music"></button></div>
     <div class="toggle"><span data-i18n="set.dmg"></span><button class="sw" id="pDmg" data-i18n-aria="set.dmg"></button></div>
     <div class="toggle"><span data-i18n="set.shake"></span><button class="sw" id="pShake" data-i18n-aria="set.shake"></button></div>
     <div class="toggle"><span data-i18n="set.auto"></span><button class="sw" id="pAuto" data-i18n-aria="set.auto"></button></div>
@@ -1118,6 +1254,7 @@ a.gamebox-back[hidden] { display:none!important; }
   <div class="overlay" id="setOv"><div class="dialog">
     <h2 data-i18n="set.title"></h2><div class="toggle"><span data-i18n="set.lang"></span><div class="seg" id="sLang"><button data-l="ko">한국어</button><button data-l="en">English</button></div></div>
     <div class="toggle"><span data-i18n="set.sound"></span><button class="sw" id="sSound" data-i18n-aria="set.sound"></button></div>
+    <div class="toggle"><span data-i18n="set.music"></span><button class="sw" id="sMusic" data-i18n-aria="set.music"></button></div>
     <div class="toggle"><span data-i18n="set.dmg"></span><button class="sw" id="sDmg" data-i18n-aria="set.dmg"></button></div>
     <div class="toggle"><span data-i18n="set.shake"></span><button class="sw" id="sShake" data-i18n-aria="set.shake"></button></div>
     <div class="toggle"><span data-i18n="set.auto"></span><button class="sw" id="sAuto" data-i18n-aria="set.auto"></button></div>
@@ -1152,6 +1289,7 @@ a.gamebox-back[hidden] { display:none!important; }
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 <script src="../season.js"></script>
+<script src="../music.js"></script>
 <script src="../ads-config.js"></script>
 <script>/* ---- engine.js ---- */
 /* 등불 정원 (Lantern Garden) — game engine.
@@ -3610,10 +3748,10 @@ a.gamebox-back[hidden] { display:none!important; }
       "cg.datedNew":"새 {mode} 시작…",
       "cg.datedReplace":"{date}에 저장한 {mode}를 포기하고 새 도전을 시작할까요? 저장한 도전은 되돌릴 수 없어요.",
       "cg.datedConflict":"저장 상태가 바뀌었거나 확인되지 않아요. 기존 저장을 덮어쓰지 않았어요.",
-      "cg.challengeResume":"저장된 물결 {n} 이어하기",
+      "cg.challengeResume":"저장된 웨이브 {n} 이어하기",
       "cg.challengeGoal":"첫 기록에 도전",
       "cg.pitch":"소환은 운, 배치는 전략. 등불을 합치고 길목을 지켜요.",
-      "cg.firstGoal":"첫 목표: 같은 등불 둘을 합치고 첫 물결 막기",
+      "cg.firstGoal":"첫 목표: 같은 등불 둘을 합치고 첫 웨이브 막기",
       "cg.lesson":"첫 등불 키우기 · {n}/4",
       "input.explicitMerge":"빈 칸에 배치해 주세요. 합성은 합성 버튼으로 선택해요.",
       "bk.writeFail":"저장하지 못했어요. 기존 기록을 유지했으니 공간을 확보한 뒤 다시 시도해 주세요.",
@@ -3627,17 +3765,17 @@ a.gamebox-back[hidden] { display:none!important; }
       "native.checkpoint": "\ub3cc\uc544\uac08 \uc815\uc6d0",
       "native.party": "\ub4f1\ubd88 {n} \u00b7 \ube5b {l} \u00b7 \uae08\ud654 {g}",
       "native.intermission": "\uc815\uc6d0\uc0ac\uc758 \uc27c\ud130",
-      "native.fullscreen": "\ud654\uba74 \uac00\ub4dd \uc815\uc6d0 \ubcf4\uae30",
+      "native.fullscreen": "전체 화면",
       "native.window": "\ucc3d \ubaa8\ub4dc\ub85c \ub3cc\uc544\uac00\uae30",
       "native.fullscreenFail": "\uc774 \ud658\uacbd\uc5d0\uc11c\ub294 \uc804\uccb4 \ud654\uba74\uc744 \uc5f4 \uc218 \uc5c6\uc5b4\uc694.",
-      "native.keys": "Space \ub2e4\uc74c \ubb3c\uacb0 \u00b7 S \uc18c\ud658 \u00b7 U \uac15\ud654 \u00b7 F \ubc30\uc18d \u00b7 Esc \ub2eb\uae30 / \uc26c\uae30",
-      "native.wave": "\ubb3c\uacb0 {n} / {total}",
+      "native.keys": "Space 다음 웨이브 \u00b7 S \uc18c\ud658 \u00b7 U \uac15\ud654 \u00b7 F \ubc30\uc18d \u00b7 Esc \ub2eb\uae30 / \uc26c\uae30",
+      "native.wave": "웨이브 {n} / {total}",
 
       'title.edition': '달빛 숲을 지키는 등불 수호록',
       'board.label': '등불 정원 전장', 'drag.blocked': '등불을 놓을 수 없는 칸이에요',
       'placement.details': '등불 수치와 범위',
-      'placement.ground': '지상 경로 {n}%',
-      'placement.air': '비행 직선 {n}%',
+      'placement.ground': '길의 {n}%에 닿아요',
+      'placement.air': '하늘길 {n}%',
       'placement.lowAir': '대공 피해 60%',
       'placement.noAir': '대공 불가',
       'placement.note': '범위 안 이동 거리 비율 · 피해 예측 아님',
@@ -3691,12 +3829,12 @@ a.gamebox-back[hidden] { display:none!important; }
       'hud.wave': '웨이브', 'hud.speed': '속도', 'hud.sound': '소리', 'hud.pause': '일시정지',
       'game.summon': '소환', 'game.summonCost': '소환 {n}', 'game.pity': '{n}번 뒤 ★2 보장', 'game.pityNow': '이번엔 ★2 보장!',
       'flow.details': '안내', 'flow.on': '자동 진행 끄기', 'flow.off': '자동 진행 켜기', 'flow.ready': '소환·배치 후 첫 웨이브는 직접 시작해요', 'flow.empty': '등불이 없어서 자동 시작을 기다려요', 'flow.manual': '준비되면 웨이브 시작을 눌러요', 'flow.wait': '다음 웨이브 자동 · 끄면 기다려요', 'flow.count': '{n}초 뒤 자동 · 끄면 기다려요',
-      'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.auto': '{n}초 뒤 자동', 'game.coming': '그림자가 오는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
+      'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.auto': '{n}초 뒤 자동', 'game.coming': '막는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
       'game.handEmpty': '소환을 눌러 등불을 뽑아요', 'game.handHint': '등불을 고르고 빈 칸이나 같은 등불을 눌러요',
       'game.placeHere': '여기에 놓기', 'game.sellHand': '판매 +{n}', 'game.sold': '+{n} 골드',
       'game.merge': '합치기', 'game.sell': '판매 +{n}', 'game.sellSure': '정말 팔까요?', 'game.moveHint': '드래그로 이동·자리 교환 · 누르기는 선택·합치기 · 키보드: 등불 선택 후 Shift+방향키',
       'game.noMerge': '이 둘은 합칠 수 없어요', 'game.noTile': '여기엔 놓을 수 없어요', 'game.gold': '골드가 부족해요', 'game.gate': '두 등불 모두 강화 Lv{n}이 되면 합칠 수 있어요',
-      'game.recipeNear': '조합 {name} 재료 {a}/{b}', 'game.ready': '지금 가능', 'game.mergeTo': '합치기 → {c}', 'game.readyMore': '+{n}개 더', 'game.comboAria': '{a} + {b} → {c} 바로 합치기', 'game.needPiece': '{a}와 짝이 될 재료가 하나 더 필요해요', 'game.recipeNew': '새 조합!', 'game.recipeFound': '조합식 발견! 도감 {a}/{b}',
+      'game.recipeNear': '숨은 조합 재료 {a}/{b} 모음', 'game.ready': '지금 가능', 'game.mergeTo': '합치기 → {c}', 'game.readyMore': '+{n}개 더', 'game.comboAria': '{a} + {b} → {c} 바로 합치기', 'game.needPiece': '{a}와 짝이 될 재료가 하나 더 필요해요', 'game.recipeNew': '새 조합!', 'game.recipeFound': '조합식 발견! 도감 {a}/{b}',
       'game.stats.dmg': '피해', 'game.stats.dps': '초당 피해', 'game.stats.rate': '속도', 'game.stats.range': '사거리', 'game.stats.slow': '둔화', 'game.stats.income': '수입', 'game.stats.splash': '범위', 'game.stats.kills': '처치', 'game.stats.dealt': '누적 피해',
       'game.grade': '★{g}', 'game.air': '하늘',
       'kup.title': '종류별 강화', 'kup.lv': 'Lv {n}', 'kup.next': 'Lv {n}까지 {k}', 'kup.cost': '{n}', 'kup.max': '',
@@ -3729,7 +3867,7 @@ a.gamebox-back[hidden] { display:none!important; }
       'end.tip.ground': '길이 꺾이는 곳에 등불을 모으면 같은 적을 더 오래 때려요.',
       'end.tip.armor': '껍질이의 갑옷에 막혔어요. 햇살 렌즈 계열이 갑옷을 무시해요.',
       'pause.title': '잠시 멈춤', 'pause.resume': '계속하기', 'pause.quit': '처음 화면으로', 'pause.giveUp': '모험 그만두기', 'pause.giveUpSure': '한 번 더 누르면 모험이 끝나요',
-      'set.title': '설정', 'set.sound': '소리', 'set.dmg': '피해 숫자 보기', 'set.shake': '화면 흔들림', 'set.auto': '웨이브 자동 시작', 'set.lang': '언어 · Language',
+      'set.title': '설정', 'set.sound': '소리', 'set.music': '음악', 'set.dmg': '피해 숫자 보기', 'set.shake': '화면 흔들림', 'set.auto': '웨이브 자동 시작', 'set.lang': '언어 · Language',
       'set.backup': '기록 백업 · 가져오기', 'set.verify': '친구 기록 확인', 'set.reset': '진행 기록 지우기', 'set.resetSure': '한 번 더 누르면 모두 지워져요', 'set.resetDone': '지웠어요', 'set.close': '닫기',
       'set.about': '등불 정원 v{v} · 그림과 소리 모두 코드로 만든 오리지널 게임 · 인터넷 없이도 돼요',
       'bk.title': '기록 백업', 'bk.note': '진행 기록은 이 기기의 브라우저에만 있어요. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 파일로 저장해 두세요.',
@@ -3785,7 +3923,7 @@ a.gamebox-back[hidden] { display:none!important; }
       "native.checkpoint": "YOUR WAITING GARDEN",
       "native.party": "{n} lanterns \u00b7 {l} light \u00b7 {g} gold",
       "native.intermission": "THE GARDENER\u2019S REST",
-      "native.fullscreen": "Fill screen with the garden",
+      "native.fullscreen": "Full screen",
       "native.window": "Return to window",
       "native.fullscreenFail": "Full screen is unavailable in this environment.",
       "native.keys": "Space next wave \u00b7 S summon \u00b7 U upgrade \u00b7 F speed \u00b7 Esc back / pause",
@@ -3794,8 +3932,8 @@ a.gamebox-back[hidden] { display:none!important; }
       'title.edition': 'A moonlit defense adventure',
       'board.label': 'Lantern Garden battlefield', 'drag.blocked': 'This tile cannot hold a lantern',
       'placement.details': 'Lantern stats and range',
-      'placement.ground': 'Ground lanes {n}%',
-      'placement.air': 'Direct air lanes {n}%',
+      'placement.ground': 'Reaches {n}% of the path',
+      'placement.air': '{n}% of the air route',
       'placement.lowAir': '60% air damage',
       'placement.noAir': 'Cannot hit air',
       'placement.note': 'Travel inside range, not predicted damage',
@@ -3854,7 +3992,7 @@ a.gamebox-back[hidden] { display:none!important; }
       'game.placeHere': 'Place here', 'game.sellHand': 'Sell +{n}', 'game.sold': '+{n} gold',
       'game.merge': 'Merge', 'game.sell': 'Sell +{n}', 'game.sellSure': 'Sell it?', 'game.moveHint': 'Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow',
       'game.noMerge': 'These two can\'t merge', 'game.noTile': 'Can\'t place it here', 'game.gold': 'Not enough gold', 'game.gate': 'Both kinds need upgrade Lv{n} to merge',
-      'game.recipeNear': 'Recipe {name}: {a}/{b} ingredients', 'game.ready': 'Ready now', 'game.mergeTo': 'Merge → {c}', 'game.readyMore': '+{n} more', 'game.comboAria': 'Combine {a} + {b} → {c} now', 'game.needPiece': '{a} needs one more ingredient to pair with', 'game.recipeNew': 'New recipe!', 'game.recipeFound': 'Recipe found! Codex {a}/{b}',
+      'game.recipeNear': 'Hidden recipe: {a} of {b} found', 'game.ready': 'Ready now', 'game.mergeTo': 'Merge → {c}', 'game.readyMore': '+{n} more', 'game.comboAria': 'Combine {a} + {b} → {c} now', 'game.needPiece': '{a} needs one more ingredient to pair with', 'game.recipeNew': 'New recipe!', 'game.recipeFound': 'Recipe found! Codex {a}/{b}',
       'game.stats.dmg': 'Damage', 'game.stats.dps': 'DPS', 'game.stats.rate': 'Speed', 'game.stats.range': 'Range', 'game.stats.slow': 'Slow', 'game.stats.income': 'Income', 'game.stats.splash': 'Splash', 'game.stats.kills': 'Defeats', 'game.stats.dealt': 'Total dmg',
       'game.grade': '★{g}', 'game.air': 'Air',
       'kup.title': 'Kind Upgrades', 'kup.lv': 'Lv {n}', 'kup.next': '{k} to Lv {n}', 'kup.cost': '{n}', 'kup.max': '',
@@ -3887,7 +4025,7 @@ a.gamebox-back[hidden] { display:none!important; }
       'end.tip.ground': 'Lanterns grouped at the bends of the path hit each shadow for longer.',
       'end.tip.armor': 'Armored shells held out. Sun Lens lanterns ignore armor.',
       'pause.title': 'Paused', 'pause.resume': 'Resume', 'pause.quit': 'Home', 'pause.giveUp': 'End adventure', 'pause.giveUpSure': 'Tap again to end the adventure',
-      'set.title': 'Settings', 'set.sound': 'Sound', 'set.dmg': 'Damage numbers', 'set.shake': 'Screen shake', 'set.auto': 'Auto-start waves', 'set.lang': 'Language · 언어',
+      'set.title': 'Settings', 'set.sound': 'Sound', 'set.music': 'Music', 'set.dmg': 'Damage numbers', 'set.shake': 'Screen shake', 'set.auto': 'Auto-start waves', 'set.lang': 'Language · 언어',
       'set.backup': 'Back up · restore', 'set.verify': 'Check a friend\'s score', 'set.reset': 'Erase progress', 'set.resetSure': 'Tap again to erase everything', 'set.resetDone': 'Erased', 'set.close': 'Close',
       'set.about': 'Lantern Garden v{v} · an original game, art and sound all made in code · works offline',
       'bk.title': 'Backup', 'bk.note': 'Your progress lives only in this browser. Save a file before clearing browser data or switching devices.',
@@ -4097,20 +4235,21 @@ a.gamebox-back[hidden] { display:none!important; }
   S.ko["audit.fresh"]="새 모험을 준비해요."; S.en["audit.fresh"]="Prepare a new adventure.";
   S.ko["plan.buyAria"]="{name} 강화 · {n}골드"; S.en["plan.buyAria"]="Upgrade {name} for {n} gold";
   S.ko["plan.shortGold"]="금화 {n} 더 필요"; S.en["plan.shortGold"]="Need {n} more gold";
+  S.ko["audit.carryMore"]="그 밖에 {n}종류"; S.en["audit.carryMore"]="and {n} more kinds";
   S.ko["plan.hit"]="한 발 {n}"; S.en["plan.hit"]="Hit {n}";
   S.ko["plan.beam"]="광선 DPS {a}~{b}"; S.en["plan.beam"]="Beam DPS {a}–{b}";
   S.ko["plan.rate"]="간격 {a}→{b}초"; S.en["plan.rate"]="Interval {a}→{b}s";
   S.ko["plan.crit"]="치명 확률 {a}→{b}%"; S.en["plan.crit"]="Critical chance {a}→{b}%";
   S.ko["plan.range"]="사거리 {a}→{b}"; S.en["plan.range"]="Range {a}→{b}";
   S.ko["plan.sampleField"]="현재 ★{g} 등불 ({x},{y}) 기준"; S.en["plan.sampleField"]="Current ★{g} lantern at ({x},{y})";
-  S.ko["plan.sampleEmpty"]="아직 미배치 · ★1 기본형 예시"; S.en["plan.sampleEmpty"]="Not placed yet · ★1 base example";
+  S.ko["plan.sampleEmpty"]="아직 놓지 않은 등불"; S.en["plan.sampleEmpty"]="not placed yet";
   S.ko["plan.normal"]="일반 {p}% · Lv{a}→{b}"; S.en["plan.normal"]="Normal {p}% · Lv{a}→{b}";
-  S.ko["plan.great"]="대성공 {p}% · Lv{a}→{b}"; S.en["plan.great"]="Great success {p}% · Lv{a}→{b}";
+  S.ko["plan.great"]="{p}% 확률로 두 레벨,"; S.en["plan.great"]="{p}% chance of two levels:";
   S.ko["plan.excludes"]="기본 공격 기준 · 적 방어·범위·스킬 피해는 별도"; S.en["plan.excludes"]="Basic attack only · enemy armor, area and skill damage are separate";
   S.ko["plan.mergeTitle"]="합성 전 확인"; S.en["plan.mergeTitle"]="Before merging";
-  S.ko["plan.mergeField"]="전장 {a}개→{b}개 · 재료 자리의 공격이 사라져요"; S.en["plan.mergeField"]="Field {a}→{b} · the material position stops firing";
-  S.ko["plan.mergeHand"]="전장 {a}개→{b}개 · 가방 재료 1개 사용"; S.en["plan.mergeHand"]="Field {a}→{b} · consumes 1 hand material";
-  S.ko["plan.mergeGrade"]="합성 후 ★{n}"; S.en["plan.mergeGrade"]="Result ★{n}";
+  S.ko["plan.mergeField"]="두 등불이 한자리로 모여요"; S.en["plan.mergeField"]="Two lanterns become one on this tile";
+  S.ko["plan.mergeHand"]="손에 든 등불을 하나 써요"; S.en["plan.mergeHand"]="Uses one lantern from your hand";
+  S.ko["plan.mergeGrade"]="합치면 ★{n}"; S.en["plan.mergeGrade"]="Merged: ★{n}";
   S.ko["plan.mergeNote"]="경로 비율은 피해 예측이 아니에요. 두 위치가 한 위치로 모이는 점도 보세요."; S.en["plan.mergeNote"]="Path coverage is not damage. Two firing positions become one when the material is on the field.";
   S.ko["plan.airReady"]="대공 등불 사거리가 비행 경로를 덮는지 확인해요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
   S.ko["plan.airLow"]="일반 등불은 공중 효율이 낮아요. 대공 등불을 비행 경로 곁에 배치해요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";
@@ -4119,7 +4258,7 @@ a.gamebox-back[hidden] { display:none!important; }
   S.ko["plan.fast"]="빠른 적이 사거리 안에 오래 머물도록 배치해요"; S.en["plan.fast"]="Place lanterns so fast enemies stay in range longer";
   S.ko["plan.ground"]="굽이 안쪽에서 긴 구간을 공격하도록 배치해요"; S.en["plan.ground"]="Cover a long section of a bend from the inside";
   S.ko["plan.early"]="+{n}금 · 적 {k}와 겹침"; S.en["plan.early"]="+{n} gold · {k} foes overlap";
-  S.ko["plan.earlyRisk"]="+{n}골드를 받고, 남은 적 {k}마리와 다음 웨이브를 함께 상대해요"; S.en["plan.earlyRisk"]="Gain {n} gold and face the next wave alongside {k} remaining enemies";
+  S.ko["plan.earlyRisk"]="지금 부르면 +{n}골드 · 남은 적 {k}마리"; S.en["plan.earlyRisk"]="Call now for +{n} gold · {k} still walking";
   S.ko["plan.overlap"]="남은 적 {n}마리와 겹쳐요"; S.en["plan.overlap"]="Overlaps {n} remaining foes";
   S.ko["plan.leak"]="{name} 통과로 빛 −{n}"; S.en["plan.leak"]="{name} leaks cost {n} heart lights";
   S.ko["plan.retryAction"]="다음 시도: {action}"; S.en["plan.retryAction"]="Next attempt: {action}";
@@ -4128,7 +4267,7 @@ a.gamebox-back[hidden] { display:none!important; }
   S.ko["plan.locked"]="아직 재료가 없는 상위 조합 {n}개 보기"; S.en["plan.locked"]="View {n} higher recipes with no materials yet";
   S.ko["audit.outcome"]="도달 웨이브 {n} / 완료 웨이브 {d}"; S.en["audit.outcome"]="Wave reached {n} / waves cleared {d}";
   S.ko["audit.carryTitle"]="다음 정원으로 함께 가요"; S.en["audit.carryTitle"]="Carried to the next garden";
-  S.ko["audit.carrySummary"]="보존 · 금화 {g} · 계열 강화 유지 / 새 정원 목숨 {l}"; S.en["audit.carrySummary"]="Kept \u00b7 gold {g} \u00b7 kind upgrades kept / next lives {l}";
+  S.ko["audit.carrySummary"]="금화 {g}, 등불 심장 {l}개로 시작"; S.en["audit.carrySummary"]="Start with {g} gold and {l} heart lights";
   S.ko['tactics.full']='정원이 가득 찼어요. 소환한 등불은 손패에 보관했어요. 합성하거나 판매해 자리를 만드세요.';
   S.en['tactics.full']='Garden full: the summoned lantern is safe in your hand. Merge or sell to free a tile.';
   if (typeof module !== 'undefined' && module.exports) module.exports = I;
@@ -4156,7 +4295,7 @@ a.gamebox-back[hidden] { display:none!important; }
   var BACKUP_FORMAT = 1;
 
   function defaults() {
-    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: false, foes: {}, legends: {}, sea: {}, shiny: {} };
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: true, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: false, foes: {}, legends: {}, sea: {}, shiny: {} };
   }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
@@ -4375,12 +4514,15 @@ a.gamebox-back[hidden] { display:none!important; }
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- audio.js ---- */
-/* 등불 정원 — tiny WebAudio synth. Muted by default; created on first unmute (user gesture). */
+/* 등불 정원 — tiny WebAudio synth. On by default (Settings and the speaker button turn it off); the synth is created by the first sound after a tap, as browsers require. */
 (function (root) {
   'use strict';
   var ac = null, master = null, on = false, last = {}, noiseBuf = null;
   function init() {
     if (ac) return true;
+    try { return make(); } catch (e) { ac = null; return false; }   // no sound card, or a browser that refuses: play on in silence
+  }
+  function make() {
     var AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return false;
     ac = new AC(); master = ac.createGain(); master.gain.value = 0.32; master.connect(ac.destination);
@@ -4449,15 +4591,17 @@ a.gamebox-back[hidden] { display:none!important; }
     great: function () { [1047, 1319, 1568, 2093].forEach(function (f, i) { tone(f, f * 1.01, 0.14, 'triangle', 0.09, 0.12 + i * 0.05); }); noise(0.2, 5000, 0.04, 0.1); }
   };
   var GAP = { sk_chain: 0.3, sk_burst: 0.3, sk_time: 0.3, sk_stomp: 0.3, kup: 0.04, summon: 0.04, crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
+  // a page may not make sound before the first tap or key; asking earlier only fills the console with warnings
+  function awake() { var u = root.navigator && root.navigator.userActivation; return !!ac || !u || u.hasBeenActive; }
   var Audio = {
     get on() { return on; },
     set: function (v) {
       on = !!v;
-      if (on && init() && ac.state === 'suspended') ac.resume();
+      if (on && ac && ac.state === 'suspended') ac.resume();
       return on;
     },
     play: function (name, arg) {
-      if (!on || !ac || !SFX[name]) return;
+      if (!on || !SFX[name] || !awake() || !init()) return;
       if (ac.state === 'suspended') { ac.resume(); return; }
       var now = ac.currentTime;
       if (GAP[name] && last[name] && now - last[name] < GAP[name]) return;
@@ -4470,12 +4614,75 @@ a.gamebox-back[hidden] { display:none!important; }
   root.LGA = Audio;
 })(typeof window !== 'undefined' ? window : this);
 
+/* ---- view.js ---- */
+/* 등불 정원 — how the garden lies on the screen.
+ * The rules always run on the same 9x14 garden. On a wide screen the picture is turned over its diagonal, so shadows
+ * walk from left to right and every tile is about twice as large. This file is the only place that knows about it:
+ * render.js and garden-art.js draw through LGView (same names as LG), ui.js turns taps back into garden tiles with it.
+ * Nothing here is saved, and no rule, seed or replay ever sees it. */
+(function (root) {
+  'use strict';
+  var L = root.LG, wide = false, V = Object.create(L);
+  function pt(p) { return { x: p.y, y: p.x }; }
+  function turned(g) {
+    if (g.turned) return g.turned;
+    var grid = [], x, y;
+    for (x = 0; x < L.COLS; x++) { grid.push([]); for (y = 0; y < L.ROWS; y++) grid[x].push(g.grid[y][x]); }
+    var paths = g.paths.map(function (p) {
+      return { pts: p.pts.map(pt), total: p.total, segs: p.segs.map(function (s) { return { ax: s.ay, ay: s.ax, dx: s.dy, dy: s.dx, len: s.len, start: s.start }; }) };
+    });
+    var t = { grid: grid, paths: paths, goal: pt(g.goal), flyStarts: g.flyStarts.map(pt) };
+    Object.defineProperty(g, 'turned', { value: t });
+    return t;
+  }
+  Object.defineProperty(V, 'COLS', { get: function () { return wide ? L.ROWS : L.COLS; } });
+  Object.defineProperty(V, 'ROWS', { get: function () { return wide ? L.COLS : L.ROWS; } });
+  V.mapGeo = function (map, rules) { var g = L.mapGeo(map, rules); return wide ? turned(g) : g; };
+  V.isBuildable = function (map, x, y, rules) { return wide ? L.isBuildable(map, y, x, rules) : L.isBuildable(map, x, y, rules); };
+  V.effLv = function (st, t) { return L.effLv(st.asRules || st, t.asRules || t); };
+  V.isWide = function () { return wide; };
+  V.setWide = function (on) { wide = !!on; };
+  // a tile or step on the screen <-> the same tile or step in the rules (the turn is its own inverse)
+  V.tile = function (x, y) { return wide ? { x: y, y: x } : { x: x, y: y }; };
+  function over(src, map) {
+    var o = Object.create(src);
+    for (var k in map) if (src[map[k]] !== undefined) o[k] = src[map[k]];
+    return o;
+  }
+  var AT = { x: 'y', y: 'x' }, LAMP = { x: 'y', y: 'x', cx: 'cy', cy: 'cx' }, FOE = { x: 'y', y: 'x', dx: 'dy', dy: 'dx' };
+  var SHOT = { x: 'y', y: 'x', lx: 'ly', ly: 'lx', sx: 'sy', sy: 'sx', tx: 'ty', ty: 'tx' }, DRAG = { x: 'y', y: 'x', ox: 'oy', oy: 'ox' };
+  // what the renderer reads each frame, seen from the turned side
+  V.state = function (st) {
+    if (!wide) return st;
+    var v = Object.create(st);
+    v.asRules = st;
+    v.towers = st.towers.map(function (t) { var o = over(t, LAMP); o.asRules = t; o.aim = Math.PI / 2 - (t.aim || 0); return o; });
+    v.enemies = st.enemies.map(function (e) { return over(e, FOE); });
+    v.shots = st.shots.map(function (s) { return over(s, SHOT); });
+    return v;
+  };
+  V.ui = function (ui) {
+    if (!wide || !ui) return ui;
+    var v = Object.create(ui);
+    ['sel', 'hint', 'cursor'].forEach(function (k) { if (ui[k]) v[k] = over(ui[k], AT); });
+    if (ui.drag) v.drag = over(ui.drag, DRAG);
+    return v;
+  };
+  V.event = function (e) {
+    if (!wide || e.x == null) return e;
+    var o = over(e, AT);
+    if (e.pts) { o.pts = []; for (var i = 0; i < e.pts.length; i += 2) o.pts.push(e.pts[i + 1], e.pts[i]); }
+    return o;
+  };
+  root.LGView = V;
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* ---- garden-art.js ---- */
 /* Lantern Garden: hand-drawn landscape, cut-paper props and baked lantern enamel.
    Visual-only. Map geometry is read, never rewritten. The game retains one sized board bitmap. */
 (function (root) {
   'use strict';
-  var LG = root.LG, TAU = Math.PI * 2;
+  var LG = root.LGView || root.LG, TAU = Math.PI * 2;
   var forest = [
     ['#0a201c','#163d32','#265545','#316052','#243531','#427369'],
     ['#111f30','#1b3347','#284653','#536670','#202e3b','#49768b'],
@@ -4874,7 +5081,7 @@ a.gamebox-back[hidden] { display:none!important; }
 /* 등불 정원 — canvas renderer. All art is drawn in code. */
 (function (root) {
   'use strict';
-  var LG = root.LG, ART = root.LGArt;
+  var LG = root.LGView || root.LG, ART = root.LGArt;   // LGView: the same rules data, turned for wide screens
   var TAU = Math.PI * 2;
 
   var EYE = { blot: '#ffe066', dart: '#ff9d5c', shell: '#d8e0e8', moth: '#e0b0ff', split: '#7cf0c0', mite: '#7cf0c0', mender: '#8be08b', brute: '#ff6b6b', lord: '#ff3b6b', wisp: '#9ff3ff', guard: '#8fc8ff' };
@@ -5264,6 +5471,7 @@ a.gamebox-back[hidden] { display:none!important; }
       g.restore();
     }
     self.setSpot = function (id, x, y) {
+      if (LG.tile) { var sp = LG.tile(x, y); x = sp.x; y = sp.y; }
       self.spot = id || 0;
       if (id) { text(x, y - 0.9, root.LGI ? root.LGI.t('praise.spot') : 'Best spot!', '#ffd84a', 0.42, -0.5); ring(x, y, 1.1, 'rgba(255,216,74,0.85)', 0.5, 0.07); }
     };
@@ -5306,7 +5514,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
     self.events = function (evs, sound) {
       for (var i = 0; i < evs.length; i++) {
-        var e = evs[i];
+        var e = LG.event ? LG.event(evs[i]) : evs[i];
         switch (e.k) {
           case 'hit':
             if (contacts.length >= 24) contacts.shift();
@@ -5436,6 +5644,7 @@ a.gamebox-back[hidden] { display:none!important; }
     };
 
     self.draw = function (st, ui, dt) {
+      if (LG.state) { st = LG.state(st); ui = LG.ui(ui); }
       var T = self.T, dpr = self.dpr;
       self.time += dt;
       var steady = motion && motion.matches, time = steady ? 2 : self.time;
@@ -6053,7 +6262,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   function gameboxCheckpoint() { if (!G.st || G.st.result) return true; return saveRun(); }
-  var LG = root.LG, Plan = root.LGPlan, LGR = root.LGR, SND = root.LGA, LGS = root.LGS, I = root.LGI, ADS = root.GameAds;
+  var LG = root.LG, VIEW = root.LGView, Plan = root.LGPlan, LGR = root.LGR, SND = root.LGA, LGS = root.LGS, I = root.LGI, ADS = root.GameAds, MUSIC = root.GameMusic || null;   // ../music.js, optional
   // CrazyGames build only (src/cg.js): rewarded offers and midgame breaks on result screens. Absent on github.io.
   var CGX = root.CG && root.LGCG || null;
   var doc = root.document;
@@ -6104,6 +6313,7 @@ a.gamebox-back[hidden] { display:none!important; }
     SCREENS.forEach(function (s) { $(s).classList.toggle('on', s === id); });
     if (ADS) ADS.setPlaying(id === 'game' && G.st && !G.st.result && !G.paused);
     if (id === 'title') drawTitle();
+    tuneMood();
   }
   function onScreen(id) { return $(id).classList.contains('on'); }
   function bump(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
@@ -6111,17 +6321,30 @@ a.gamebox-back[hidden] { display:none!important; }
   function setSoundIcons() {
     $('bSound').innerHTML = '<svg><use href="#i-snd-' + (prog.sound ? 'on' : 'off') + '"/></svg>';
     $('pSound').classList.toggle('on', prog.sound); $('sSound').classList.toggle('on', prog.sound);
+    var tune = !!MUSIC && MUSIC.on(); $('pMusic').classList.toggle('on', tune); $('sMusic').classList.toggle('on', tune);
+    ['pSound','sSound','pMusic','sMusic','pDmg','sDmg','pShake','sShake','pAuto','sAuto'].forEach(function (id) { $(id).setAttribute('aria-pressed', String($(id).classList.contains('on'))); });
     $('pDmg').classList.toggle('on', prog.dmg); $('sDmg').classList.toggle('on', prog.dmg);
     $('pShake').classList.toggle('on', prog.shake); $('sShake').classList.toggle('on', prog.shake);
     $('pAuto').classList.toggle('on', autoOn()); $('sAuto').classList.toggle('on', autoOn());
     $('pAuto').classList.toggle('autoglow', autoOn()); $('sAuto').classList.toggle('autoglow', autoOn());
     Array.prototype.forEach.call($('sLang').children, function (b) { b.classList.toggle('on', b.dataset.l === I.lang); });
   }
-  ['pSound','pDmg','pShake','pAuto','sSound','sDmg','sShake','sAuto'].forEach(function(id) {
+  ['pMusic','sMusic','pSound','pDmg','pShake','pAuto','sSound','sDmg','sShake','sAuto'].forEach(function(id) {
     var b=$(id); if (!b) return; b.parentElement.addEventListener('click',function(e) { if(!b.contains(e.target)) b.click(); });
   });
   function toggleShake() { prog.shake = !prog.shake; saveProg(); setSoundIcons(); if (G.r) G.r.shakeMul = prog.shake ? 1 : 0; }
-  function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); }
+  function toggleSound() { prog.sound = SND.set(!prog.sound); saveProg(); setSoundIcons(); sfx('tap'); if (MUSIC) MUSIC.sound(prog.sound); }
+  // turning the music on while all sound is off turns the sound on too, so the switch always does something you can hear
+  function toggleMusic() { if (!MUSIC) return; var on = MUSIC.set(!MUSIC.on()); if (on && !prog.sound) toggleSound(); setSoundIcons(); sfx('tap'); }
+  // the tune follows the garden: quiet on the title and while preparing, a beat during a wave, drums for a big shadow
+  function tuneMood() {
+    if (!MUSIC) return;
+    var st = G.st;
+    if (!onScreen('game') || !st) return MUSIC.mood('menu');
+    if (G.paused || st.result) return MUSIC.mood('menu');
+    var boss = st.enemies.some(function (e) { return LG.ENEMIES[e.type].boss; });
+    MUSIC.mood(boss ? 'tense' : st.enemies.length || st.queue.length ? 'play' : 'calm');
+  }
   function toggleAuto() { prog.autoWave = !autoOn(); saveProg(); setSoundIcons(); G.autoAt = null; G.dirty = true; if (G.st) syncWaveFlow(G.st); }
   function toggleDmg() { prog.dmg = !prog.dmg; saveProg(); setSoundIcons(); if (G.r) G.r.showDamage = prog.dmg; }
   function el(tag, cls, html) { var e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -6225,7 +6448,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var map = run ? run.map : cfg.rule.map;
     if (!weekly) {
       var cv = $('dailyMap');
-      cv.style.display = opened() ? '' : 'none';
+      cv.style.display = opened() ? '' : 'none'; btn.querySelector('.mi').classList.toggle('sealed', !opened());
       if (opened() && cv.getAttribute('data-map') !== String(map)) {
         cv.setAttribute('data-map', String(map)); requestAnimationFrame(function () { LGR.mapThumb(cv, map); });
       }
@@ -6693,7 +6916,12 @@ a.gamebox-back[hidden] { display:none!important; }
     if (!G.r || !onScreen('game')) return;
     var wrap = $('boardWrap');
     var w = wrap.clientWidth - 12, h = wrap.clientHeight - 8;
-    var T = Math.max(12, Math.floor(Math.min(w / LG.COLS, h / LG.ROWS)));
+    // the garden lies on its side when that makes the tiles clearly bigger (wide screens); the rules never change
+    var tall = Math.min(w / LG.COLS, h / LG.ROWS), flat = Math.min(w / LG.ROWS, h / LG.COLS), was = VIEW.isWide();
+    // a tall screen keeps the upright garden unless lying down is a great help (very short phones); no flipping back and forth
+    var turn = flat > tall * (was ? 0.9 : root.innerWidth > root.innerHeight ? 1.12 : 1.4);
+    if (turn !== was) { VIEW.setWide(turn); G.r.reset(); G.r.T = 0; if (G.drag) G.drag = null; }
+    var T = Math.max(12, Math.floor(turn ? flat : tall));
     var dpr = Math.min(2.5, root.devicePixelRatio || 1);
     if (G.r.T !== T || G.r.dpr !== dpr || !$('board').style.width) G.r.resize(T, dpr);
     placeTip();
@@ -6917,6 +7145,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
   var lastGoalKey = '';
   function hud() {
+    if (MUSIC && (G.moodAt = (G.moodAt || 0) + 1) % 20 === 0) tuneMood();
     var st = G.st;
     syncWaveFlow(st);
     var fighting = !!(st.enemies.length || st.queue.length);
@@ -7277,10 +7506,10 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   // ------------------------------------------------------------ read-only purchase/merge planning
-  function detailNum(n) { return Math.abs(n) < 10000 && isFinite(n) ? String(Math.round(n * 100) / 100) : N(n); }
+  function detailNum(n) { return Math.abs(n) < 10000 && isFinite(n) ? String(Math.abs(n) < 2 ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10) : N(n); }
   function attackSample(v) { return v.hit != null ? t('plan.hit', {n:detailNum(v.hit)}) : t('plan.beam', {a:detailNum(v.beamMin), b:detailNum(v.beamMax)}); }
   function upgradeLine(a,b) {
-    var line = attackSample(a) + ' → ' + attackSample(b);
+    var line = attackSample(a) + ' → ' + (b.hit != null && a.hit != null ? detailNum(b.hit) : attackSample(b));
     if (a.rate !== b.rate) line += ' · ' + t('plan.rate', {a:detailNum(a.rate),b:detailNum(b.rate)});
     if (a.crit !== b.crit) line += ' · ' + t('plan.crit', {a:Math.round(a.crit*100),b:Math.round(b.crit*100)});
     if (a.range !== b.range) line += ' · ' + t('plan.range', {a:detailNum(a.range),b:detailNum(b.range)});
@@ -7288,8 +7517,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   function upgradePreview(st,k) {
     var p = Plan.kindUpgrade(st,k); if (!p) return '';
-    var source = p.field ? t('plan.sampleField',{g:N(p.sample.g),x:p.sample.x+1,y:p.sample.y+1}) : t('plan.sampleEmpty');
-    return '<span class="kup-preview"><span>'+esc(source)+'</span><span>'+esc(t('plan.normal',{p:Math.round(p.normalChance*100),a:p.level,b:p.level+1}))+' · '+esc(upgradeLine(p.before,p.normal))+'</span><span>'+esc(t('plan.great',{p:Math.round(p.greatChance*100),a:p.level,b:p.level+2}))+' · '+esc(upgradeLine(p.before,p.great))+'</span><span class="planning-note">'+esc(t('plan.excludes'))+'</span></span>';
+    return '<span class="kup-preview"><span>'+esc(upgradeLine(p.before,p.normal))+'</span><span class="lucky">'+esc(t('plan.great',{p:Math.round(p.greatChance*100)}))+' '+esc(p.great.hit != null ? t('plan.hit',{n:detailNum(p.great.hit)}) : attackSample(p.great))+(p.field ? '' : ' · '+esc(t('plan.sampleEmpty')))+'</span></span>';
   }
   function enemyAdvice(st,type) {
     var d=LG.ENEMIES[type]; if (!d) return '';
@@ -7307,10 +7535,8 @@ a.gamebox-back[hidden] { display:none!important; }
     var key=[st.pv,tw.id,tw.type,tw.g,tw.x,tw.y,JSON.stringify(st.hand),I.lang].join(':');
     if (G.mergePlanState===st && G.mergePlanKey===key) return G.mergePlanHtml;
     var p=Plan.merge(st,tw,mp); if (!p) return '';
-    var text=t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand',{a:p.from,b:p.to})+' · '+t('plan.mergeGrade',{n:p.g});
-    var paths=p.after?t('placement.ground',{n:footprintPercent(p.after.ground)})+' · '+t('placement.air',{n:footprintPercent(p.after.air)}):'';
     G.mergePlanState=st; G.mergePlanKey=key;
-    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeTitle'))+'</b><br>'+esc(text)+'<br>'+esc(attackSample(p.stats))+' · '+esc(paths)+'<br><span class="planning-note">'+esc(t('plan.mergeNote'))+'</span></p>';
+    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(attackSample(p.stats))+'</b><br>'+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'</p>';
     return G.mergePlanHtml;
   }
 
@@ -7450,7 +7676,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; }
     var mp = mergePlan(st,tw);
     var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
-    stats.innerHTML = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span><br><span class="small placement-note">'+esc(t('placement.note'))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    stats.innerHTML = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
     var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
@@ -7521,7 +7747,7 @@ a.gamebox-back[hidden] { display:none!important; }
   function boardTap(cx, cy) {
     var st = G.st; if (!st || st.result) return;
     var rect = $('board').getBoundingClientRect(), T = G.r.T;
-    var x = Math.floor((cx - rect.left) / T), y = Math.floor((cy - rect.top) / T);
+    var on = VIEW.tile(Math.floor((cx - rect.left) / T), Math.floor((cy - rect.top) / T)), x = on.x, y = on.y;
     if (x < 0 || y < 0 || x >= LG.COLS || y >= LG.ROWS) return;
     var at = LG.towerAt(st, x, y);
     if (G.hand >= 0 && st.hand[G.hand]) {
@@ -7564,23 +7790,15 @@ a.gamebox-back[hidden] { display:none!important; }
     placeTip();
     G.dirty = true;
   }
-  // The lesson card sits over the top of the board; on a phone that hides the top rows. When more lanterns
-  // stand under it than under the same strip at the bottom, it moves down (just above the ready strip).
+  // The lesson card never covers the garden: it takes the goal line's place above the board, or, when the controls
+  // have their own column, the top of that column.
+  var SIDE = '(min-width:535px) and (min-aspect-ratio:5/4)';
   function placeTip() {
-    var tip = $('tip'), board = $('board'), wrap = $('boardWrap');
-    if (!tip || !G.st || !G.r || !tip.classList.contains('on')) { if (tip) { tip.style.top = '8px'; tip.style.bottom = ''; } return; }
-    // Keep the entrance visible when the controls have their own column.
-    var side = root.matchMedia && root.matchMedia('(min-width:840px) and (min-height:605px)').matches;
-    var parent = side ? $('bottom') : wrap;
-    if (parent.insertBefore && tip.parentNode !== parent) parent.insertBefore(tip, parent.firstChild);
-    if (side) { tip.classList.remove('low'); return; }
-    var T = G.r.T, b = board.getBoundingClientRect(), w = wrap.getBoundingClientRect();
-    var h = tip.offsetHeight || 80, rows = Math.ceil((h + 8 - (b.top - w.top)) / T), top = 0, bottom = 0;
-    for (var i = 0; i < G.st.towers.length; i++) { var y = G.st.towers[i].y; if (y < rows) top++; if (y >= LG.ROWS - rows - 1) bottom++; }
-    var down = top > bottom;
-    tip.style.top = down ? 'auto' : '8px';
-    tip.style.bottom = down ? '52px' : '';
-    tip.classList.toggle('low', down);
+    var tip = $('tip'), wrap = $('boardWrap');
+    if (!tip || !tip.classList.contains('on')) return;
+    var side = root.matchMedia && root.matchMedia(SIDE).matches;
+    var parent = side ? $('bottom') : $('game'), before = side ? parent.firstChild : wrap;
+    if (parent.insertBefore && (tip.parentNode !== parent || tip.nextSibling !== before && parent.firstChild !== tip)) parent.insertBefore(tip, before);
   }
   function endTut() { G.tut = -1; G.tm = 0; prog.tutorial = true; saveProg(); showTip(); }
   // rules 8: the run's next summon will be the first one's twin (the lesson then shows the merge)
@@ -7708,11 +7926,17 @@ a.gamebox-back[hidden] { display:none!important; }
     var box = $('carryParty'); box.innerHTML = ''; box.hidden = false;
     box.appendChild(el('b', '', t('audit.carryTitle')));
     var row = el('div', 'carry-lanterns');
+    var kinds = [];
     chain.bag.forEach(function(item) {
-      var tw={type:item.t,g:item.g,level:Math.min(2,(item.g||1)-1)};
-      var card = el('span','carry-unit'); card.appendChild(icon('tower',tw.type,36,tw.level || 0,tw.g));
-      card.appendChild(el('small','',esc(tname(tw.type))+' ★'+N(tw.g)));row.appendChild(card);
+      var same = kinds.filter(function (k) { return k.t === item.t && k.g === item.g; })[0];
+      if (same) same.n++; else kinds.push({ t: item.t, g: item.g, n: 1 });
     });
+    kinds.sort(function (a, b) { return (b.g || 1) - (a.g || 1); });
+    kinds.slice(0, 12).forEach(function(item) {
+      var card = el('span','carry-unit'); card.appendChild(icon('tower',item.t,36,Math.min(2,(item.g||1)-1),item.g));
+      card.appendChild(el('small','',esc(tname(item.t))+' ★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')));row.appendChild(card);
+    });
+    if (kinds.length > 12) row.appendChild(el('span','carry-unit',esc(t('audit.carryMore',{n:N(kinds.length-12)}))));
     box.appendChild(row);
     box.appendChild(el('p','small', t('audit.carrySummary',{g:N(chain.gold),l:N(Math.min(st.maxLives, st.rules >= 9 ? Math.max(chain.lives,Math.ceil(st.maxLives/2)) : chain.lives))})));
   }
@@ -7755,7 +7979,7 @@ a.gamebox-back[hidden] { display:none!important; }
     $('pauseOv').classList.toggle('on', on);
     $('game').toggleAttribute('inert', on);
     $('pRestart').dataset.arm = ''; $('pRestart').textContent = t('pause.giveUp');
-    setSoundIcons();
+    setSoundIcons(); tuneMood();
     $('pFullscreen').textContent = t(doc.fullscreenElement ? 'native.window' : 'native.fullscreen');
     if (on) {
       $('pausePlace').textContent = stageText(G.st.map) + ' · ' + t('native.wave', { n: N(G.st.wave), total: N(LG.totalWaves(G.st)) });
@@ -7815,6 +8039,7 @@ a.gamebox-back[hidden] { display:none!important; }
     $('shopBack').onclick = function () { show('title'); };
     $('sClose').onclick = function () { $('setOv').classList.remove('on'); drawTitle(); };
     $('sAuto').onclick = toggleAuto; $('pAuto').onclick = toggleAuto;
+    $('sMusic').onclick = toggleMusic; $('pMusic').onclick = toggleMusic;
     $('sSound').onclick = toggleSound; $('pSound').onclick = toggleSound; $('bSound').onclick = toggleSound;
     $('sDmg').onclick = toggleDmg; $('pDmg').onclick = toggleDmg;
     $('sReset').onclick = function () {
@@ -7881,7 +8106,7 @@ a.gamebox-back[hidden] { display:none!important; }
       var tw=LG.towerAt(st,q.x,q.y), terrain=LG.terrainAt(st,q.x,q.y);
       var desc=tw ? tname(tw.type)+' '+t('input.stars',{n:N(tw.g)}) : terrain ? terrainLabel(terrain) : t(LG.isBuildable(st.map,q.x,q.y,LG.gardenRules(st))?'input.land':'input.path');
       $('boardCursor').hidden=false;
-      $('boardCursor').textContent=t('input.cell',{x:N(q.x+1),y:N(q.y+1)})+' · '+desc+(q.carry?' · '+t('input.carry'):'');
+      $('boardCursor').textContent=t('input.cell',{x:N(VIEW.tile(q.x,q.y).x+1),y:N(VIEW.tile(q.x,q.y).y+1)})+' · '+desc+(q.carry?' · '+t('input.carry'):'');
     }
     function cursorGet() {
       if (!G.cursor) { var tw=LG.towerById(G.st,G.tId)||G.st.towers[0];G.cursor={x:tw?tw.x:4,y:tw?tw.y:5,carry:0}; }
@@ -7889,6 +8114,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     function cursorMove(dx,dy) {
       if (!onScreen('game') || !G.st || G.st.result || G.paused || activeOverlay()) return;
+      var step=VIEW.tile(dx,dy);dx=step.x;dy=step.y;
       var q=cursorGet();q.x=Math.max(0,Math.min(LG.COLS-1,q.x+dx));q.y=Math.max(0,Math.min(LG.ROWS-1,q.y+dy));cursorSay();board.focus({preventScroll:true});
     }
     function cursorConfirm() {
@@ -7965,7 +8191,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
     function tileAt(cx, cy) {
       var r = board.getBoundingClientRect();
-      return { x: Math.floor((cx - r.left) * LG.COLS / r.width), y: Math.floor((cy - r.top) * LG.ROWS / r.height) };
+      return VIEW.tile(Math.floor((cx - r.left) * VIEW.COLS / r.width), Math.floor((cy - r.top) * VIEW.ROWS / r.height));
     }
     function clearDrag() { down = null; G.drag = null; $('dragPreview').hidden = true; board.classList.remove('dragging'); }
     board.addEventListener('pointerdown', function (e) {
@@ -8031,10 +8257,12 @@ a.gamebox-back[hidden] { display:none!important; }
       var tw = LG.towerById(G.st, G.tId) || G.st.towers[0];
       if (!tw) return;
       e.preventDefault(); e.stopPropagation();
-      var d = dirs[e.key], r = LG.rearrange(G.st, tw.id, tw.x + d[0], tw.y + d[1]);
+      var d = VIEW.tile(dirs[e.key][0], dirs[e.key][1]), r = LG.rearrange(G.st, tw.id, tw.x + d.x, tw.y + d.y);
       if (r.ok) { G.hand = -1; G.tId = tw.id; setMode('tower'); G.dirty = true; placeTip(); saveRun(); }
     });
-    root.addEventListener('resize', function () { resize(); });
+    root.addEventListener('resize', function () { resize(); placeTip(); });
+    // the board follows its own space: the lesson card leaving, a hint line appearing, the window turning
+    if (root.ResizeObserver) new root.ResizeObserver(function () { resize(); }).observe($('boardWrap'));
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });
     root.addEventListener('pagehide', saveRun);
     doc.addEventListener('keydown', function (e) {
@@ -8070,6 +8298,7 @@ a.gamebox-back[hidden] { display:none!important; }
       else if (e.key === 'f') $('bSpeed').click();
     });
     SND.set(prog.sound);
+    if (MUSIC) { MUSIC.sound(prog.sound); MUSIC.start('lantern'); }
     setSoundIcons();
     drawTitle();
     function route() {

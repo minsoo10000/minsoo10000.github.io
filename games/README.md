@@ -11,6 +11,7 @@
 | `hub/` | 첫 화면 전용: `i18n.js`(한국어/영어 문구, 언어 고르기), `art.js`(카드 그림), `stamps.js`(게임 상자 수첩 도장과 칭호, 첫 화면 저장 키), 테스트(`npm test`, `npm run test:ui`) |
 | `season.js` | 모든 게임이 같이 쓰는 계절 달력: `GameSeason.current()` → 지금 계절이나 축제 주간 (서버 없이 날짜로만, 매년 반복) |
 | `games.js` | 첫 화면에 나오는 게임 목록. **새 게임은 여기 항목 하나만 추가**하면 카드·최고 기록·백업에 들어갑니다(항목 형식은 파일 맨 위 설명) |
+| `music.js` | 모든 게임이 같이 쓰는 배경 음악. 코드로 만든 곡이고 게임마다 하나씩(THEMES). `GameMusic.start(곡)`, `mood(분위기)`, `sound(게임 소리)`, `set(음악 켜기)`. 켜짐 여부는 `gamebox:music`에 저장, 크레이지게임즈 빌드에는 페이지 안에 들어감 |
 | `sw.js` | 오프라인용 서비스 워커. `/games/` 안의 같은 사이트 요청만 다룸 |
 | `manifest.webmanifest`, `icons/` | 홈 화면에 추가(설치)용 |
 | `tower-defense/` | 등불 정원. `index.html`은 `src/`를 합친 빌드 결과 한 파일 |

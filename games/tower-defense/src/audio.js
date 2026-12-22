@@ -1,9 +1,12 @@
-/* 등불 정원 — tiny WebAudio synth. Muted by default; created on first unmute (user gesture). */
+/* 등불 정원 — tiny WebAudio synth. On by default (Settings and the speaker button turn it off); the synth is created by the first sound after a tap, as browsers require. */
 (function (root) {
   'use strict';
   var ac = null, master = null, on = false, last = {}, noiseBuf = null;
   function init() {
     if (ac) return true;
+    try { return make(); } catch (e) { ac = null; return false; }   // no sound card, or a browser that refuses: play on in silence
+  }
+  function make() {
     var AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return false;
     ac = new AC(); master = ac.createGain(); master.gain.value = 0.32; master.connect(ac.destination);
@@ -72,15 +75,17 @@
     great: function () { [1047, 1319, 1568, 2093].forEach(function (f, i) { tone(f, f * 1.01, 0.14, 'triangle', 0.09, 0.12 + i * 0.05); }); noise(0.2, 5000, 0.04, 0.1); }
   };
   var GAP = { sk_chain: 0.3, sk_burst: 0.3, sk_time: 0.3, sk_stomp: 0.3, kup: 0.04, summon: 0.04, crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
+  // a page may not make sound before the first tap or key; asking earlier only fills the console with warnings
+  function awake() { var u = root.navigator && root.navigator.userActivation; return !!ac || !u || u.hasBeenActive; }
   var Audio = {
     get on() { return on; },
     set: function (v) {
       on = !!v;
-      if (on && init() && ac.state === 'suspended') ac.resume();
+      if (on && ac && ac.state === 'suspended') ac.resume();
       return on;
     },
     play: function (name, arg) {
-      if (!on || !ac || !SFX[name]) return;
+      if (!on || !SFX[name] || !awake() || !init()) return;
       if (ac.state === 'suspended') { ac.resume(); return; }
       var now = ac.currentTime;
       if (GAP[name] && last[name] && now - last[name] < GAP[name]) return;

@@ -260,7 +260,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const t1 = await pg.evaluate(() => LGUI.G.st.time); await wait(300);
   ok(await pg.evaluate(() => LGUI.G.st.time) === t1, 'paused game does not advance');
   await click(pg, '#pSound');
-  ok(await pg.evaluate(() => LGUI.prog().sound) === true, 'sound toggle on (muted by default before)');
+  ok(await pg.evaluate(() => LGUI.prog().sound) === false, 'sound toggle off (on for a new player)');
+  ok(await pg.evaluate(() => { const b = document.getElementById('pMusic'); b.click(); const off = !GameMusic.on(); b.click(); return off && GameMusic.on() && LGUI.prog().sound; }), 'music switch works and brings the sound back');
+  await pg.evaluate(() => { if (LGUI.prog().sound) document.getElementById('pSound').click(); });
   await click(pg, '#pSound');
   await click(pg, '#pResume');
 

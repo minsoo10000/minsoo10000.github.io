@@ -36,6 +36,9 @@ jobs:
       - name: Night Stall Tour logic, save, and build tests
         working-directory: games/night-stall
         run: npm test
+      - name: Shared background music (no packages)
+        working-directory: games
+        run: node tests/music.test.js
       - name: CrazyGames SDK layer (no packages)
         working-directory: games
         run: node crazygames/cg-core.test.js
