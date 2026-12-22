@@ -520,9 +520,9 @@
         g.save(); g.globalAlpha = .3 * gs; g.fillStyle = '#0c0a16'; g.fillRect(0, -TOP, W, H); g.globalAlpha = 1;
         var gb = g.createLinearGradient(0, 0, W, 0); gb.addColorStop(0, rgbaOf(cutin.c2) + '.96)'); gb.addColorStop(.55, rgbaOf(cutin.c) + '.92)'); gb.addColorStop(1, rgbaOf(cutin.c) + '0)');
         g.fillStyle = gb; g.fillRect(0, gm - gh / 2, W, gh); g.fillStyle = 'rgba(255,240,200,.85)'; g.fillRect(0, gm - gh / 2, W * gs, 2); g.fillRect(0, gm + gh / 2 - 2, W * gs, 2);
-        g.beginPath(); g.rect(0, gm - gh / 2 - 14, W, gh + 14); g.clip(); drawHero(g, cutin.h || { id: cutin.id, role: root.IA.HERO[cutin.id].role, lv: 30 }, 50 + (reduce ? 0 : cq * 8), gm + 72, 1, 1.75, null, true);
-        g.textAlign = 'left'; g.globalAlpha = gs; g.font = 'bold 11px sans-serif'; g.fillStyle = 'rgba(255,246,220,.9)'; g.fillText(L.nm(root.IA.HERO[cutin.id]), 104 - (reduce ? 0 : cq * 5), gm - 7);
-        g.font = 'bold 19px sans-serif'; g.lineWidth = 4; g.strokeStyle = shade(cutin.c2, -.6); g.strokeText(cutin.text, 104 - (reduce ? 0 : cq * 5), gm + 13, 236); g.fillStyle = '#fffdf0'; g.fillText(cutin.text, 104 - (reduce ? 0 : cq * 5), gm + 13, 236);
+        g.beginPath(); g.rect(0, gm - gh / 2 - 14, W, gh + 14); g.clip(); drawHero(g, cutin.h || { id: cutin.id, role: root.IA.HERO[cutin.id].role, lv: 30 }, 96 + (reduce ? 0 : cq * 8), gm + 72, 1, 1.75, null, true);
+        g.textAlign = 'left'; g.globalAlpha = gs; g.font = 'bold 11px sans-serif'; g.fillStyle = 'rgba(255,246,220,.9)'; g.fillText(L.nm(root.IA.HERO[cutin.id]), 146 - (reduce ? 0 : cq * 5), gm - 7);
+        g.font = 'bold 19px sans-serif'; g.lineWidth = 4; g.strokeStyle = shade(cutin.c2, -.6); g.strokeText(cutin.text, 146 - (reduce ? 0 : cq * 5), gm + 13, 206); g.fillStyle = '#fffdf0'; g.fillText(cutin.text, 146 - (reduce ? 0 : cq * 5), gm + 13, 206);
         g.restore();
       }
       else {

@@ -235,7 +235,7 @@
       if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1, fit: d.fit && d.heroes[id] ? d.fit[id] : null, aw: d.heroes[id] ? IA.awakeOf(d, id) : 0, gift: d.heroes[id] ? IA.giftOf(d, id) : null, shiny: IA.shinyOf(d, id) }, 54, 98, 1, 1.55 / Math.max(1, h.size || 1), { compact: compact }); }
       else { var M = D.MOBS[mob]; IAR.drawFoe(g, { mob: mob, slot: 0, boss: false }, 58, M.shape === 'flyer' || M.shape === 'eye' ? 118 : 92, 1, false, 0, compact); }
       g.restore();
-      if (c.getAttribute('data-locked')) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,26,20,0.92)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
+      if (c.getAttribute('data-locked')) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = id && H(id).mix ? 'rgba(96,88,72,.96)' : 'rgba(40,26,20,0.92)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
   }
   function drawPortraits(rootEl) {
     if (!rootEl || !rootEl.querySelectorAll) return;
@@ -623,7 +623,7 @@
       return '<button class="ghost" data-act="bagFilter" data-slot="' + slot + '" aria-pressed="' + (slot === bagSlot) + '">' +
         esc(slot === 'all' ? t('bag.allSlots') : nm(D.SLOTS[slot])) + '</button>';
     }).join('');
-    return '<div class="bagTools"><div class="bagFilters" role="group" aria-label="' + esc(t('bag.filterBy')) + '">' + filters + '</div>' +
+    return '<div class="bagTools' + (d.inv.length > 6 || bagSlot !== 'all' || bagOrder !== 'effect' ? '' : ' few') + '"><div class="bagFilters" role="group" aria-label="' + esc(t('bag.filterBy')) + '">' + filters + '</div>' +
       '<div class="bagSorts"><label for="bagSort">' + esc(t('bag.sortBy')) + '<select id="bagSort">' +
       bagOption('effect', t('bag.byEffect'), bagOrder) + bagOption('rarity', t('bag.byRarity'), bagOrder) + '</select></label>' +
       '<label for="bagCompanion">' + esc(t('bag.companion')) + '<select id="bagCompanion"' +
@@ -640,7 +640,7 @@
     if (!d.inv.length && !equipped) return s + '<div class="card bagEmpty" role="status"><b>' + esc(t('bag.empty')) + '</b><p class="small">' + esc(t('flow.firstGear')) + '</p><button class="ghost wide" data-act="open" data-sheet="map">' + esc(t('flow.seeRoute')) + '</button></div>';
     s += '<div class="row"><button class="ghost" data-act="autoEquip">' + esc(t('bag.auto')) + '</button><button class="ghost" data-act="sellSpare">' + esc(t('bag.sellSpare')) + '</button></div>';
     var ids = IA.party(d), selected = ids.indexOf(bagCompanion) >= 0 ? bagCompanion : ids[0], role = selected ? H(selected).role : 'tank';
-    if (d.inv.length > 6 || bagSlot !== 'all' || bagOrder !== 'effect') s += bagControls(ids, selected);
+    s += bagControls(ids, selected);
     if (!d.inv.length) return s + '<div class="card small">' + esc(t('flow.equippedOnly')) + '</div>';
     var groups = { w: [], a: [], c: [] };
     d.inv.forEach(function (it, i) { if (groups[it.s] && (bagSlot === 'all' || it.s === bagSlot)) groups[it.s].push({ it: it, i: i, value: bagSortValue(it, role) }); });
@@ -674,7 +674,7 @@
     ids.forEach(function (id) { var role = H(id).role, dlt = IA.itemScore(it, role) - IA.itemScore(d.heroes[id].g[it.s], role); if (dlt > gainBy) { gainBy = dlt; who = id; } });
     var v = IA.salvageValue(it);
     return '<div class="item" data-gear-row="' + esc(it.id) + '"><span class="gem" style="background:' + D.RARITY[it.r].c + '">' + esc(nm(D.SLOTS[it.s]).charAt(0)) + '</span><div class="info"><div class="nm" style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</div>' +
-      '<div class="small">' + esc(L.itemLine(it)) + ' · ' + esc(t('bag.fromStage', { s: IA.stageCode(it.l) })) + (who ? ' · <span class="up">' + esc(t('bag.better', { name: nm(H(who)) })) + '</span>' : '') + '</div></div>' +
+      '<div class="small">' + esc(L.itemLine(it)) + ' · ' + esc(t('bag.fromStage', { s: IA.stageCode(it.l) })) + (who ? ' <span class="up" aria-label="' + esc(t('bag.better', { name: nm(H(who)) })) + '">▲</span>' : '') + '</div></div>' +
       (who ? '<button class="btn" data-act="equipBest" data-id="' + who + '" data-item="' + it.id + '">' + esc(t('bag.equip')) + '<small>' + esc(t('bag.wear', { name: nm(H(who)) })) + '</small></button>' : '') + '<button class="btn' + (who ? ' soft more' : '') + '" data-act="equipPick" data-item="' + it.id + '"' + (who ? ' aria-label="' + esc(t('bag.other')) + '" title="' + esc(t('bag.other')) + '">⋯' : '>' + esc(t('bag.equip'))) + '</button><button class="btn soft" data-act="sell" data-item="' + it.id + '">' + esc(t('bag.sell')) + '<small>' + fmt(v.gold) + (v.embers ? ' · ' + esc(t('word.ember')) + ' ' + v.embers : '') + '</small></button></div>';
   }
 
@@ -890,6 +890,8 @@
       var own = !!d.heroes[h.id];
       s += '<div class="cx" data-act="' + (own ? 'hero' : 'meet') + '" data-id="' + h.id + '"><span class="pw"><canvas data-hero="' + h.id + '" width="108" height="108"' + (own ? '' : ' data-locked="1"') + '></canvas>' + (own ? starHTML(IA.starOf(d, h.id)) : '') + (own ? shinyMark(h.id) : '') + '</span>' + (own ? esc(nm(h)) : '?') + '</div>';
     });
+    s += '</div><h3>' + esc(t('mix.title')) + '<span class="small">' + esc(t('mix.sub', { a: D.MIXES.filter(function (m) { return d.heroes[m.id]; }).length, b: D.MIXES.length })) + '</span></h3><div class="grid4">';
+    D.MIXES.forEach(function (h) { var own = !!d.heroes[h.id]; s += '<div class="cx" data-act="' + (own ? 'hero' : 'meet') + '" data-id="' + h.id + '"><span class="pw"><canvas data-hero="' + h.id + '" width="108" height="108"' + (own ? '' : ' data-locked="1"') + '></canvas>' + (own ? starHTML(IA.starOf(d, h.id)) : '') + '</span>' + (own ? esc(nm(h)) : '?') + '</div>'; });
     s += '</div><h3>' + esc(t('codex.foes')) + '<span class="small">' + esc(t('codex.foesNote')) + '</span></h3><div class="grid4">';
     Object.keys(D.MOBS).forEach(function (id) {
       var n = d.mobs[id] | 0;

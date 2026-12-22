@@ -467,7 +467,7 @@ test('late storage adoption discards the action receipt and keeps the newly load
   const weapon=(id,v)=>({id,v,s:'w',r:2,l:18});
   let run=0;
   const cases=[
-    ['training', 'train', () => U.act('trainAll',null), null],
+    ['training', 'care', () => U.act('trainAll',null), null],
     ['individual level', 'levelUp', () => { U.openSheet('party'); U.showHero('bori'); U.act('lv',elem({id:'bori'})); }, 'ovHero'],
     ['hero-slot equip', 'equip', () => { U.openSheet('party'); U.showHero('bori'); U.act('slot',elem({id:'bori',slot:'w'})); U.act('pick',elem({i:0})); }, 'ovSheet'],
     ['bag equip', 'equip', () => { U.openSheet('bag'); U.act('equipPick',elem({item:765})); U.act('pick',elem({i:0})); }, 'ovSheet'],

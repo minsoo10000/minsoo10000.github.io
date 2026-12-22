@@ -570,7 +570,7 @@
       'word.ember': 'Embers', 'word.close': 'Close', 'word.nice': 'Nice!', 'word.gold': 'Gold', 'word.star': 'Starlight',
       'stat.hp': 'HP', 'stat.atk': 'ATK', 'stat.def': 'DEF', 'stat.spd': 'Swing time', 'stat.crit': 'Crit', 'stat.skill': 'Skill dmg',
       'hero.from': 'from the {o}', 'hero.grow': 'Level up', 'hero.grow1': '+1 level', 'hero.grow10': '+10 levels',
-      'hero.nextIn': 'Something new in {n} levels', 'hero.gift': 'Gift', 'hero.skill': 'Skill', 'hero.every': 'every {s}s',
+      'hero.nextIn': 'Next change +{n} Lv', 'hero.gift': 'Gift', 'hero.skill': 'Skill', 'hero.every': 'every {s}s',
       'hero.empty': 'Empty', 'hero.front': 'Forward', 'hero.backward': 'Back', 'hero.rest': 'Rest',
       'hero.add': 'Add to party', 'hero.swap': 'Swap with…',
       'party.title': 'Party {n}/{m}', 'party.front': 'Top of the list stands in front', 'party.trainAll': 'Level everyone with gold',
