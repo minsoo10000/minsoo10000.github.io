@@ -1,8 +1,8 @@
 // Assemble src/* into one self-contained index.html (no build step needed to serve).
 'use strict';
 const fs = require('fs'), path = require('path');
-const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
-const FILES = ['ads.js', 'engine.js', 'save.js', 'audio.js', 'art.js', 'finish.js', 'party.js', 'i18n.js', 'ui.js'];
+const src = p => fs.readFileSync(p.startsWith('3d/') ? path.join(__dirname, '..', '..', p) : path.join(__dirname, '..', 'src', p), 'utf8');   // 3d/ is shared by the games
+const FILES = ['ads.js', 'engine.js', 'save.js', 'audio.js', 'art.js', 'finish.js', 'party.js', '3d/load.js', '3d/props.js', 'arena3d.js', 'i18n.js', 'ui.js'];
 function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
@@ -37,7 +37,7 @@ function buildCrazyGames(outDir) {
   return make({
     html, js, out: outDir === null ? null : (outDir || CG_OUT), title: 'Bounce Brigade',
     inline: { '../season.js': fs.readFileSync(path.join(__dirname, '..', '..', 'season.js'), 'utf8'), '../music.js': fs.readFileSync(path.join(__dirname, '..', '..', 'music.js'), 'utf8') },
-    drop: ['../ads-config.js'], css: CG_CSS, autoStart: { keys: ['bounce-brigade:v1'], click: '#btnPlay' }
+    kernel: src('3d/g3d.js'), drop: ['../ads-config.js'], css: CG_CSS, autoStart: { keys: ['bounce-brigade:v1'], click: '#btnPlay' }
   });
 }
 if (require.main === module && process.argv.includes('--crazygames')) {

@@ -346,7 +346,30 @@
   }
 
   // ---------------------------------------------------------------- canvas
-  var cv = null, g = null, scale = 1, dpr = 1;
+  var cv = null, g = null, scale = 1, dpr = 1, live3 = false, last3 = 0;
+  // 3D: arena3d.js draws the table, blocks and balls under this canvas; words, aim dots, bars and warnings stay here
+  function can3() { return !!(window.BB3 && window.BB3.on); }
+  function balls3() {
+    var out = [], v = st.volley, lx = st.lx, ly = GG.H - GG.R - 0.5, s0 = st.specials[0];
+    function one(type, x, y, r, vx, vy, w, kid) { var f = B.FUSED[type]; out.push({ x: x, y: y, r: r, type: f ? 'n' : type, a: f && f.of[0], b: f && f.of[1], tier: st.dense && type !== 'n' && !f ? B.ballTier(st.bl[type]) : 0, vx: vx, vy: vy, w: w, kid: kid }); }
+    if (v) { v.balls.forEach(function (b, i) { if (!b.done) one(b.type, b.x, b.y, GG.R * (b.kid ? .7 : i ? 1 : 1.12), b.vx, b.vy, b.w, b.kid); }); one('n', lx, ly, GG.R); }
+    else if (st.phase === 'aim' || st.phase === 'pick') one(s0 || 'n', lx, ly, GG.R + 1);
+    return out;
+  }
+  function frame3(direction, ready) {
+    var list = [], mx = 1, i, e, f, wall = WALL();
+    if (wall) { for (i = 0; i < st.ents.length; i++) { e = st.ents[i]; if (!e.dead && B.FOES[e.t].kind === 'm' && !B.FOES[e.t].boss && e.hp > mx) mx = e.hp; } wallMax = mx; }
+    for (i = 0; i < st.ents.length; i++) {
+      e = st.ents[i]; if (e.dead) continue; f = B.FOES[e.t]; var rc = entRect(e), o = fx.disp[e.id], q = { id: e.id, t: e.t, x: rc.x, y: rc.y, w: rc.w, h: rc.h, a: o && o.a != null ? o.a : 1, flash: Math.min(.6, fx.flash[e.id] || 0), frost: e.frozen ? .8 : 0, arm: e.armed };
+      if (f.boss) q.boss = st.world;
+      else if (e.bankFuse) { q.t = 'fuse'; if (st.extended && st.stageNo === 20 && (e.col < 10 ? 0 : 1) !== st.turn % 2) q.tint = '#606880'; }
+      else if (wall && f.kind === 'm') { q.tint = WALL_RAMP[wallLevel(e)]; if (e.t === 'bomb' && (st.course || st.arc)) q.t = 'bomb', q.tint = null; else { var mt = FINISH.wallMaterial(e.t); q.t = mt === 'enamel' ? 'wall' : mt; } if (e.star && !e.starUsed) q.tint = '#ffe14d'; else if (e.sprout && !e.sproutUsed) q.tint = '#9ff08a'; else if (e.bombc && !e.blown) q.tint = '#ff5a3c'; }
+      list.push(q);
+    }
+    var now = Date.now(), dt = last3 ? Math.min(.1, (now - last3) / 1000) : .016; last3 = now;
+    window.BB3.frame(cv, { w: GG.W, h: GG.H, world: st.world, ents: list, balls: balls3(), t: frame / 60, calm: calm(), slots: B.slotsOf(st), slotFlash: fx.slotFlash, slotTop: GG.ROWS * GG.CH, zap: fx.zap.map(function (z) { return { y: (z.row + .5) * GG.CH, life: z.life }; }),
+      gun: { x: st.lx, y: GG.H - GG.R - .5, dir: direction, ready: ready, k: calm() ? 0 : Math.max(fx.release || 0, fx.returned || 0), s: Math.max(.6, GG.R / 5) } }, dt);
+  }
   function sizeArena() {
     cv = $('arena'); if (!cv || !cv.getContext) return;
     g = cv.getContext('2d'); if (!g) return;
@@ -388,13 +411,14 @@
   function floatText(x, y, text, col, big) { fx.texts.push({ x: x, y: y, t: text, c: col || '#fff', life: 1, big: big }); var cap=(window.innerWidth||380)<500?12:24; if(fx.texts.length>cap)fx.texts.splice(0,fx.texts.length-cap); }
   function burst(x, y, col, n, big, material) {
     if (calm()) return;
+    if (can3()) { window.BB3.burst(x, y, n, col, big); return; }
     for (var i = 0; i < n; i++) {
       var a = Math.random() * Math.PI * 2, s = 0.6 + Math.random() * (big ? 2.8 : 1.8);
       fx.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (big ? 1.2 : 0.6), life: 1, c: col, sz: big && i % 3 === 0 ? 5 : 3, shape: material && material.shape, gravity: material ? material.gravity : .05, spin: (i % 2 ? 1 : -1) * 3 });
     }
     var cap=(window.innerWidth||380)<500?180:420; if(fx.parts.length>cap)fx.parts.splice(0,fx.parts.length-cap);
   }
-  function ring(x, y, col) { if (calm()) return; fx.rings.push({ x: x, y: y, r: 6, life: 1, c: col }); if (fx.rings.length > 40) fx.rings.shift(); }
+  function ring(x, y, col) { if (calm()) return; if (can3()) { window.BB3.ring(x, y, 40, col); return; } fx.rings.push({ x: x, y: y, r: 6, life: 1, c: col }); if (fx.rings.length > 40) fx.rings.shift(); }
   // Contact marks are paint-only copies of the existing cell, never collision geometry.
   function contactMark(id, broken) {
     if (calm()) return;
@@ -476,6 +500,7 @@
     fx.melts = fx.melts || []; if (calm()) return;
     if (fx.melts.length > 26) fx.melts.shift();
     var c = e.e ? centerOf(e.e) : [e.x, e.y];
+    if (can3() && window.BB3.fused(e.a, c[0], c[1])) return;
     fx.melts.push({ a: e.a, x: c[0], y: c[1], row: e.row, col: e.col, c1: f.of[0], c2: f.of[1], life: 1, to: (e.to || []).map(centerOf) });
   }
   // the floor of the tall wall: seven slots, x1 x2 x3. A ball that lands there scores its hits times the slot.
@@ -485,7 +510,7 @@
     var top = GG.ROWS * GG.CH, h = GG.H - top, w = GG.W / 7, fl = fx.slotFlash || [];
     for (var i = 0; i < 7; i++) {
       var m = sl[i], x = i * w, f = fl[i] || 0, base = SLOT_COL[m];
-      g.fillStyle = base + (m === 1 ? 0.03 : m === 2 ? 0.07 : 0.11) + f * 0.35 + ')'; g.fillRect(x + 1, top + 1, w - 2, h - 1);
+      if (!live3) { g.fillStyle = base + (m === 1 ? 0.03 : m === 2 ? 0.07 : 0.11) + f * 0.35 + ')'; g.fillRect(x + 1, top + 1, w - 2, h - 1); }
       g.fillStyle = base + (m === 1 ? 0.35 : 0.85) + ')'; g.fillRect(x + 3, GG.H - 3, w - 6, 3);
       label('×' + m, x + w / 2, GG.H - 6, m === 3 ? 10 : 9, base + (m === 1 ? 0.5 : 0.95) + ')');
     }
@@ -547,11 +572,12 @@
       if (f.kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen) danger.push(rc);
     }
     // Packed walls keep the old rectangular batch path; one narrow bevel pass only in sparse fields.
-    for (var b = 0; b < 8; b++) {
+    for (var b = 0; b < 8 && !live3; b++) {
       if (!buckets[b].length) continue;
       g.fillStyle = WALL_RAMP[b];
       for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; if (st.ents.length <= 220) FINISH.wallTile(g, rc, WALL_RAMP[b], rc.material); else g.fillRect(rc.x, rc.y, rc.w, rc.h); }
     }
+    if (!live3) {
     g.fillStyle = 'rgba(0, 0, 0, 0.22)';     // a thin shade on each brick's lower edge so the wall reads as bricks
     for (b = 0; b < 8; b++) for (i = 0; i < buckets[b].length; i++) { rc = buckets[b][i]; g.fillRect(rc.x, rc.y + rc.h - 2, rc.w, 2); }
     if (st.ents.length <= 220) {
@@ -560,16 +586,17 @@
     }
     drawEyes(buckets, t);
     if (crates.length) { g.fillStyle = '#f2c94c'; for (i = 0; i < crates.length; i++) { rc = crates[i]; FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, '#cfa35d', true); } g.fillStyle = '#a7731f'; for (i = 0; i < crates.length; i++) { rc = crates[i]; g.fillRect(rc.x, rc.y + rc.h / 2 - 1, rc.w, 2); } }
+    }
     for (i = 0; i < marks.length; i++) {
       rc = marks[i][0]; e = marks[i][1];
       var col = e.star ? '#ffe14d' : e.sprout ? '#9ff08a' : (e.armed && Math.sin(t * 14) > 0 ? '#ffd0a0' : '#ff5a3c');
-      FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, col, true);
+      if (!live3) FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, col, true);
       g.font = 'bold ' + (CELLPX() - 3) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = e.star ? '#7a5a00' : e.sprout ? '#1f5a1a' : '#ffffff';
       g.fillText(e.star ? '★' : e.sprout ? '♣' : (e.armed ? '!' : '●'), rc.x + rc.w / 2, rc.y + rc.h / 2 + 0.5);
     }
     g.textBaseline = 'alphabetic';
-    for (i = 0; i < orbs.length; i++) {
+    for (i = 0; i < orbs.length && !live3; i++) {
       rc = orbs[i][0]; var ox = rc.x + rc.w / 2, oy = rc.y + rc.h / 2;
       g.fillStyle = orbs[i][1] === 'heart' ? '#ff7aa2' : st.course ? '#b3ffeb' : '#ffffff'; ART.circ(g, ox, oy, rc.w / 2 - 0.5); g.fill();
       if (st.course && orbs[i][1] === 'ball') { g.fillStyle = '#153d40'; g.fillRect(ox - 4, oy - 1, 8, 2); g.fillRect(ox - 1, oy - 4, 2, 8); }
@@ -587,7 +614,7 @@
     }
     // New-course fuses are distinguishable by shape as well as color; the
     // diamond is painted within the colliding tile, not in the aim lane.
-    for (i = 0; i < courseBombs.length; i++) {
+    for (i = 0; i < courseBombs.length && !live3; i++) {
       rc = courseBombs[i]; var bx = rc.x + rc.w / 2, by = rc.y + rc.h / 2;
       FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, '#e97037', true);
       g.fillStyle = '#fff3b9'; g.beginPath(); g.moveTo(bx, by - 4); g.lineTo(bx + 3, by); g.lineTo(bx, by + 4); g.lineTo(bx - 3, by); g.closePath(); g.fill();
@@ -598,7 +625,7 @@
       g.save(); g.strokeStyle = '#b2fff1'; g.lineWidth = 2; g.strokeRect(rc.x + 1, rc.y + 1, rc.w - 2, rc.h - 2);
       g.fillStyle = '#ffffff'; g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.fillText('!', rc.x + rc.w / 2, rc.y + rc.h / 2 + 4); g.restore();
     }
-    for (i = 0; i < flashes.length; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.48, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
+    for (i = 0; i < flashes.length && !live3; i++) { rc = flashes[i][0]; g.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.48, flashes[i][1]) + ')'; g.fillRect(rc.x, rc.y, rc.w, rc.h); }
 
   }
   var aimCache = null;
@@ -681,7 +708,10 @@
     g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
     var CELL = GG.CELL, t = frame / 60;
     // The browser paints the static tabletop below the transparent canvas. Avoid a full-size bitmap copy each frame.
-    g.clearRect(0, 0, GG.W, GG.H);
+    g.clearRect(0, 0, GG.W, GG.H); live3 = can3();
+    var ready = st.phase === 'aim' && aiming && aimK >= 0, direction = null;
+    if (ready) { var route = currentAimPreview().points; if (route.length > 1) direction = [route[1][0] - st.lx, route[1][1] - (GG.H - GG.R - 0.5)]; }
+    if (live3) frame3(direction, ready); else if (window.BB3) window.BB3.release(cv);
     var sea0 = season(), tintKey = st.world + ':' + sea0;
     if (cv && cv.style.setProperty && cv._tintKey !== tintKey) {
       cv.style.setProperty('--land-paint', LAND_TINT[st.world] || 'transparent');
@@ -692,7 +722,7 @@
     g.fillStyle = 'rgba(255, 110, 110, ' + (0.1 + fx.hurt * 0.35) + ')'; g.fillRect(0, GG.ROWS * GG.CH - 2, GG.W, 3);
     if (fx.hurt > 0) { var grd = g.createLinearGradient ? g.createLinearGradient(0, GG.H - 70, 0, GG.H) : null; if (grd) { grd.addColorStop(0, 'rgba(255,90,110,0)'); grd.addColorStop(1, 'rgba(255,90,110,' + (fx.hurt * 0.35) + ')'); g.fillStyle = grd; g.fillRect(0, GG.H - 70, GG.W, 70); } }
     // zap lines
-    for (var z = 0; z < fx.zap.length; z++) { var zz = fx.zap[z]; g.fillStyle = 'rgba(255, 230, 90, ' + (zz.life * 0.5) + ')'; g.fillRect(0, zz.row * CELL + CELL / 2 - 3, GG.W, 6); }
+    for (var z = 0; z < fx.zap.length && !live3; z++) { var zz = fx.zap[z]; g.fillStyle = 'rgba(255, 230, 90, ' + (zz.life * 0.5) + ')'; g.fillRect(0, zz.row * CELL + CELL / 2 - 3, GG.W, 6); }
     // monsters, crates, orbs (the brick wall draws its small bricks in one quick pass)
     if (WALL()) drawWall(t);
     for (var i = 0; i < st.ents.length; i++) {
@@ -700,12 +730,13 @@
       var o = fx.disp[e.id] || { a: 1 }, rc = entRect(e);
       g.globalAlpha = o.a == null ? 1 : o.a;
       if (st.party && !B.FOES[e.t].boss && B.FOES[e.t].kind !== 'o') {
-        PT.brick(g, e, rc, t, { flash: fx.flash[e.id] || 0, calm: calm() }); g.globalAlpha = 1;
+        PT.brick(g, e, rc, t, { flash: fx.flash[e.id] || 0, calm: calm(), bare: live3 }); g.globalAlpha = 1;
         if (d.hpNums) label(tiny(Math.ceil(e.hp)), rc.x + rc.w / 2, rc.y + rc.h - 4, 9);
         if (e.row + e.h >= GG.ROWS && !e.frozen) { g.strokeStyle = 'rgba(255, 110, 110, ' + (0.6 + 0.4 * Math.sin(t * 6)) + ')'; g.lineWidth = 2; ART.rr(g, rc.x, rc.y, rc.w, rc.h, 5); g.stroke(); }
         continue;
       }
-      if (e.bankFuse) FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, st.extended && st.stageNo===20 && (e.col<10?0:1)!==st.turn%2 ? '#555d75' : '#b88a29', true);
+      if (live3) { /* the 3D table has it */ }
+      else if (e.bankFuse) FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, st.extended && st.stageNo===20 && (e.col<10?0:1)!==st.turn%2 ? '#555d75' : '#b88a29', true);
       else ART.foe(g, e.t, rc.x, rc.y, rc.w, rc.h, t, { flash: fx.flash[e.id] || 0, frozen: e.frozen }, st.world);
       g.globalAlpha = 1;
       if ((e.star && !e.starUsed) || (e.sprout && !e.sproutUsed)) {
@@ -728,7 +759,8 @@
         label(activeFuse?'↔':'—', rc.x+rc.w/2, rc.y+rc.h/2+4, 18, activeFuse?'#ffe5a1':'#aebcd5');
       }
       if (f.kind !== 'o' && !e.bankFuse) {
-        if (f.boss) {
+        if (f.boss && live3) { /* its bar is above the board */ }
+        else if (f.boss) {
           // Health lives outside the collision field; this inset silhouette remains stable.
           g.strokeStyle = '#fff1ba'; g.lineWidth = 2;
           ART.rr(g, rc.x + 1, rc.y + 1, rc.w - 2, rc.h - 2, 7); g.stroke();
@@ -741,9 +773,7 @@
     }
     // aim guide and launcher
     var lx = st.lx, ly = GG.H - GG.R - 0.5;
-    var ready = st.phase === 'aim' && aiming && aimK >= 0, direction = null;
-    if (ready) { var route = currentAimPreview().points; if (route.length > 1) direction = [route[1][0] - lx, route[1][1] - ly]; }
-    FINISH.launcher(g, lx, ly, GG.R, ready, calm() ? 0 : Math.max(fx.release || 0, fx.returned || 0), direction);
+    if (!live3) FINISH.launcher(g, lx, ly, GG.R, ready, calm() ? 0 : Math.max(fx.release || 0, fx.returned || 0), direction);
     if (st.phase === 'aim' && aiming && aimK >= 0) {
       var preview = currentAimPreview(), pts = preview.points;
       g.fillStyle = 'rgba(255, 255, 255, 0.75)';
@@ -766,17 +796,17 @@
     drawSlots();
     if (st.phase === 'aim' || st.phase === 'pick') {
       var s0 = st.specials[0];
-      ART.ball(g, s0 || 'n', lx, ly, GG.R + 1, s0 && st.dense ? B.ballTier(st.bl[s0]) : 0);
+      if (!live3) ART.ball(g, s0 || 'n', lx, ly, GG.R + 1, s0 && st.dense ? B.ballTier(st.bl[s0]) : 0);
       labelIn('×' + fmt(st.balls), lx, ly - 13, 12, '#ffffff');
       if (st.dense && st.phase === 'aim') drawLineup(lx);
     }
     // balls
     if (st.volley) {
       var v = st.volley;
-      for (var bi = 0; bi < v.balls.length; bi++) { var b = v.balls[bi]; if (!b.done && st.party && PT.flying(g, b, GG.R, t, calm())) continue; if (!b.done) { if (!calm() && bi < 24) FINISH.flight(g, b.x, b.y, b.vx, b.vy, GG.R, b.type); ART.ball(g, b.type, b.x, b.y, bi === 0 ? GG.R + .7 : GG.R * .82, st.dense && b.type !== 'n' ? B.ballTier(st.bl[b.type]) : 0, b.w);
+      for (var bi = 0; bi < v.balls.length && !live3; bi++) { var b = v.balls[bi]; if (!b.done && st.party && PT.flying(g, b, GG.R, t, calm())) continue; if (!b.done) { if (!calm() && bi < 24) FINISH.flight(g, b.x, b.y, b.vx, b.vy, GG.R, b.type); ART.ball(g, b.type, b.x, b.y, bi === 0 ? GG.R + .7 : GG.R * .82, st.dense && b.type !== 'n' ? B.ballTier(st.bl[b.type]) : 0, b.w);
         if (bi === 0 || bi === v.list.length - 1) { g.strokeStyle = bi === 0 ? '#ffe2a0' : '#78e1dd'; g.lineWidth = 2; ART.circ(g, b.x, b.y, GG.R + 3); g.stroke(); } } }
       var left = v.list.length - v.launched; if (left > 0) labelIn('×' + left, lx, ly - 13, 12, '#ffffff');
-      ART.ball(g, 'n', lx, ly, GG.R);
+      if (!live3) ART.ball(g, 'n', lx, ly, GG.R);
     }
     combatReadout();
     if (bankDemo && st.phase === 'aim' && !aiming) {
@@ -787,7 +817,7 @@
     if (fx.melts) for (var mi = 0; mi < fx.melts.length; mi++) PT.effect(g, fx.melts[mi], GG.W, GG.ROWS * GG.CH, GG.CELL, GG.CH);
     for (var ri2 = 0; ri2 < fx.rings.length; ri2++) { var rg = fx.rings[ri2]; g.globalAlpha = Math.max(0, rg.life); g.strokeStyle = rg.c; g.lineWidth = 2; ART.circ(g, rg.x, rg.y, rg.r); g.stroke(); }
     g.globalAlpha = 1;
-    if (!calm()) for (var ci = 0; ci < fx.contacts.length; ci++) FINISH.contact(g, fx.contacts[ci]);
+    if (!live3) if (!calm()) for (var ci = 0; ci < fx.contacts.length; ci++) FINISH.contact(g, fx.contacts[ci]);
     // particles and words
     for (var q = 0; q < fx.parts.length; q++) { var pt = fx.parts[q], ps = pt.sz || 3; g.globalAlpha = Math.max(0, pt.life); if (pt.shape) FINISH.fragment(g, pt); else { g.fillStyle = pt.c; g.fillRect(pt.x - ps / 2, pt.y - ps / 2, ps, ps); } }
     g.globalAlpha = 1;
@@ -795,7 +825,7 @@
     g.globalAlpha = 1;
     if (fx.wash > 0 && !calm()) { g.fillStyle = 'rgba(255, 244, 214, ' + (fx.wash * 0.16) + ')'; g.fillRect(0, 0, GG.W, GG.H); }
     if (fx.sweepY > 0) { g.fillStyle = 'rgba(255, 225, 120, 0.55)'; g.fillRect(0, fx.sweepY - 10, GG.W, 10); g.fillStyle = 'rgba(255, 255, 255, 0.8)'; g.fillRect(0, fx.sweepY - 3, GG.W, 3); }
-    st.ents.forEach(function (e) { if (!e.dead && B.FOES[e.t].boss) { var br = entRect(e); g.strokeStyle = '#fff1ba'; g.lineWidth = 2; ART.rr(g, br.x + 1, br.y + 1, br.w - 2, br.h - 2, 7); g.stroke(); } });
+    if (!live3) st.ents.forEach(function (e) { if (!e.dead && B.FOES[e.t].boss) { var br = entRect(e); g.strokeStyle = '#fff1ba'; g.lineWidth = 2; ART.rr(g, br.x + 1, br.y + 1, br.w - 2, br.h - 2, 7); g.stroke(); } });
     // Announcements share the reserved strip; no modal-sized panel crosses a shot.
 
   }
@@ -826,9 +856,9 @@
     var cv = $('titleArt'); if (!cv || !cv.getContext) return;
     if (!TA) taInit();
     var still = calm();
-    if (still && TA.drawn) return;
+    if (still && TA.drawn && !(can3() && $('title').classList.contains('on') && window.BB3.stale(cv, cv.width / 2, cv.height / 2))) return;
     if (steps == null) steps = 1;
-    if (!steps && TA.drawn) return;
+    if (!steps && TA.drawn && !(can3() && $('title').classList.contains('on') && window.BB3.stale(cv, cv.width / 2, cv.height / 2))) return;
     var g = cv.getContext('2d'), W = cv.width, H = cv.height, t = frame / 60;
     if (!still) for (var ts = 0; ts < steps; ts++) {
       TA.balls.forEach(function (b) {
@@ -851,6 +881,12 @@
       TA.bits = TA.bits.filter(function (p) { return p.life > 0; });
     }
     g.clearRect(0, 0, W, H);
+    if (can3() && $('title').classList.contains('on')) {
+      window.BB3.frame(cv, { w: W / 2, h: H / 2, world: 'meadow', title: 1, t: still ? 0 : t, calm: still, ents: TA.cells.map(function (cl, i) { var rc = taRect(cl); return cl.on ? { id: i, t: cl.t, x: rc.x / 2, y: rc.y / 2, w: rc.w / 2, h: rc.h / 2 } : null; }).filter(Boolean),
+        balls: TA.balls.map(function (b) { return { x: b.x / 2, y: b.y / 2, r: 6.5, type: b.k, tier: 1, vx: b.vx, vy: b.vy }; }) }, 1 / 60);
+      TA.bits.forEach(function (p) { if (p.life === 1 - .03) window.BB3.burst(p.x / 2, p.y / 2, 3, p.c, false); }); TA.drawn = true; return;
+    }
+    if (window.BB3) window.BB3.release(cv);
     FINISH.surface(g, W, H, 'meadow', '#334a4c');
     TA.cells.forEach(function (cl) { if (!cl.on) return; var rc = taRect(cl); ART.foe(g, cl.t, rc.x, rc.y, rc.w, rc.h, still ? 0 : t + cl.c * 0.3, { flash: 0 }, TA.w); });
     TA.bits.forEach(function (p) { g.globalAlpha = Math.max(0, p.life); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 4 * p.life + 1, 0, Math.PI * 2); g.fill(); });

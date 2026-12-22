@@ -14,13 +14,13 @@
   // ------------------------------------------------------------ start
   root.G3DLoad && root.G3DLoad(function () {
     G = root.G3D; MD.use();
-    S = A.stage = new G.Stage({ fov: 15, quads: 1500, shadow: 9.5, sky: MD.PAL[0].sky, onLost: function () { A.on = false; if (S.canvas.parentNode) S.canvas.remove(); if (A.changed) A.changed(); } });
-    S.canvas.addEventListener('webglcontextrestored', function () { A.on = true; mode = ''; if (A.changed) A.changed(); });
+    S = A.stage = new G.Stage({ fov: 15, quads: 1500, shadow: 9.5, sky: MD.PAL[0].sky, onLost: function () { A.on = false; doc.documentElement.classList.remove('is3d'); if (S.canvas.parentNode) S.canvas.remove(); if (A.changed) A.changed(); } });
+    S.canvas.addEventListener('webglcontextrestored', function () { A.on = true; doc.documentElement.classList.add('is3d'); mode = ''; if (A.changed) A.changed(); });
     lampLight = S.point('#ffb45a', 9, 7, 0, 1, 0);
     // the kinds a first garden needs are compiled before the picture is handed over: no hitch on the first summon
     ['spark', 'mortar', 'frost', 'needle'].forEach(function (t) { tower(t, 0); }); enemy('blot'); enemy('dart'); lampPool(); pool('pip', 420, MD.parts.pip, { shadow: false });
     buildTitle(); S.size(64, 64); S.cam(G.V(0, 3, 8), G.V(0, 0, 0), true);
-    S.warm().then(function () { A.on = true; if (A.changed) A.changed(); });
+    S.warm().then(function () { A.on = true; doc.documentElement.classList.add('is3d'); if (A.changed) A.changed(); });
   });
   function tower(type, lvl) { lvl = Math.max(0, Math.min(2, lvl | 0)); var h = MD.headOf(type), k = 'T' + type + lvl; return { body: pool(k, 100, function (b) { MD.T[type](b, lvl); }), head: h && h.h ? pool('H' + type + lvl, 100, function (b) { h.h.f(b, lvl, h.x); }) : null, h: h && h.h }; }
   function enemy(type) { return pool('E' + type, 160, MD.E[type]); }
@@ -159,7 +159,7 @@
   A.ring = function (x, y, r, c, life, w) { r = Math.min(r, 3.2); var m = /rgba?\((\d+),(\d+),(\d+)/.exec(c); S.ringOut(x, .07, y, r, m ? '#' + [m[1], m[2], m[3]].map(function (v) { return (+v + 256).toString(16).slice(1); }).join('') : c, (life || .4) * 1.1, (w || .06) * 1.7); };
   A.smoke = function (x, y, c, n) { S.burst(x, .2, y, n || 6, c, .9, .16, .7, { kind: 11, g: -1, add: 0 }); };
   A.hit = function (e) { var c = e.kind === 'slow' ? '#c9eeff' : e.kind === 'spark' || e.kind === 'boom' ? '#ffcf8a' : '#fff7d4'; if (S.parts.length < 500) S.parts.push({ x: e.x, y: .35, z: e.y, vx: 0, vy: 0, vz: 0, l: .16, m: .16, c: c, s: .3, g: 0, k: 6, add: 1, floor: -9 }); };
-  A.shake = function (n) { S.shake(n / 16); };
+  A.shake = function () {};   // the 3D camera never shakes; the setting for it is hidden while 3D is on
 
   // ------------------------------------------------------------ one frame
   A.draw = function (self, st, ui, dt, H) {

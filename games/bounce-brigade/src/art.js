@@ -142,6 +142,7 @@
   // small picture for a card: an upgrade, a ball type or a monster
   function icon(g, id, size, world) {
     g.clearRect(0, 0, size, size);
+    if (root.BB3 && root.BB3.icon(g, id, size, world)) return;
     if (BALL_COL[id] && id !== 'n') { ball(g, id, size / 2, size / 2, size * 0.3); return; }
     if (id === 'more') { ball(g, 'n', size * 0.35, size * 0.5, size * 0.16); ball(g, 'n', size * 0.65, size * 0.5, size * 0.16); return; }
     if (id === 'power') { g.fillStyle = '#ff6b6b'; g.beginPath(); g.moveTo(size * 0.55, size * 0.1); g.lineTo(size * 0.25, size * 0.55); g.lineTo(size * 0.48, size * 0.55); g.lineTo(size * 0.4, size * 0.9); g.lineTo(size * 0.75, size * 0.42); g.lineTo(size * 0.52, size * 0.42); g.closePath(); g.fill(); return; }

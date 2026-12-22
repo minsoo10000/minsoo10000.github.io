@@ -55,7 +55,8 @@
     var type = e.t, st = o.flash > 0.45 ? 'hit' : e.frozen ? 'ice' : ((t * 0.7 + e.id * 0.37) % 5) < 0.12 ? 'shut' : '';
     var s = sprite(type, Math.round(rc.w), Math.round(rc.h), st);
     var bob = o.calm ? 0 : Math.sin(t * 2.4 + e.col * 0.5 + e.row * 0.3) * 0.5;
-    if (s) g.drawImage(s, rc.x, rc.y + bob, rc.w, rc.h);
+    if (o.bare) { /* 3D draws the block; only its bars go here */ }
+    else if (s) g.drawImage(s, rc.x, rc.y + bob, rc.w, rc.h);
     else { g.save(); g.translate(rc.x, rc.y); paint(g, type, rc.w, rc.h, st); g.restore(); }
     if (e.max > 1 && e.hp < e.max) {           // a hurt monster shows how much is left of it
       var k = Math.max(0.06, e.hp / e.max);

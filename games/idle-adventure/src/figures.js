@@ -565,9 +565,10 @@
     var compact=function(){return prop(kind,opts.step,false);};
     return paint(g,prop(kind,opts.step,opts.high,waitDetail(opts.high,opts))||compact(),{calm:true,yaw:opts.yaw,govern:opts.govern},compact);
   },propMesh:prop,foe:function(g,shape,color,opts){
-    opts=opts||{};var compact=function(){return foe(shape,color,false);};
+    opts=opts||{};if(root.IA3&&root.IA3.on&&color!=='#ffffff'&&root.IA3.picture(g,['f',shape,color].join(),function(){return foe(shape,color,true);},Object.assign({yaw:cameraYaw},opts)))return 0;var compact=function(){return foe(shape,color,false);};
     return paint(g,foe(shape,color,opts.high,waitDetail(opts.high,opts))||compact(),opts,compact);
   },foeMesh:foe,hero:function(g,def,style,opts){
+    if(root.IA3&&root.IA3.on){var st3=Object.assign({},style,{high:true});st3.look=Math.min(4,st3.look||0);if(root.IA3.picture(g,['h',def.id,st3.cloth,st3.trim,st3.look,st3.scarf,st3.cape].join(),function(){return model(def,st3);},Object.assign({yaw:cameraYaw},opts)))return 0;}
     var compact=function(){return model(def,Object.assign({},style,{high:false}));};
     return paint(g,model(def,style,waitDetail(style&&style.high,opts))||compact(),opts||{},compact);
   }, model:model,project:function(point,yaw){return transform([point[0],point[1],point[2],'body'],{groups:{body:{pivot:[0,0,0]}}},0,{},true,yaw==null?cameraYaw:yaw);}, stats:function(def,style){var m=model(def,style);return {vertices:m.v.length,faces:m.f.length,depth:Math.max.apply(null,m.v.map(function(v){return v[2];}))-Math.min.apply(null,m.v.map(function(v){return v[2];})),groups:Object.keys(m.groups)};},cacheSize:function(){return Object.keys(models).length;},frameCacheSize:function(){return imageOrder.length;},detailCacheSize:function(){return detailOrder.length;}};

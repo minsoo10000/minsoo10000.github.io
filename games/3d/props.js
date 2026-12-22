@@ -38,6 +38,26 @@
     b.cyl(r * .86, r * .9, .05, { at: [0, .01, 0], c: '#1c1414', seg: 18 }); P.range(3, function (i, a) { P.log(b, 0, r * (.16 + i * .06), 0, r * 1.45, r * .11, a * .5 + .3, '#4a2c1e', .07 * (i - 1)); });
     P.range(8, function (i, a) { b.rock(r * .09, { at: [Math.cos(a * 1.7) * r * .5, r * .07, Math.sin(a * 1.7) * r * .5], c: '#ff6a2a', m: K.glow, seed: i }); });
   };
+  // a CPU model { v: [[x, y, z, part]], f: [{ v: [index...], c: '#hex' or [r, g, b], m: material }] } -> one smooth-shaded geometry per part,
+  // each moved so that its joint (pivot of the part) sits at 0,0,0
+  P.fromFaces = function (model, mat, pivots) {
+    var parts = {}, out = {}, q = new G.T.Color(), crease = .55;
+    model.f.forEach(function (f) { var v = f.v.map(function (i) { return model.v[i]; }), k = v[0][3] || 'body', p = parts[k] || (parts[k] = { faces: [], at: {} }), n = [0, 0, 0], i;
+      for (i = 0; i < v.length; i++) { var a = v[i], b = v[(i + 1) % v.length]; n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]); }
+      var l = Math.hypot(n[0], n[1], n[2]); if (l < 1e-6) return; var F = { v: v, n: [n[0] / l, n[1] / l, n[2] / l], w: l, f: f }; p.faces.push(F); v.forEach(function (a) { var h = Math.round(a[0] * 50) + ',' + Math.round(a[1] * 50) + ',' + Math.round(a[2] * 50); (p.at[h] || (p.at[h] = [])).push(F); });
+    });
+    Object.keys(parts).forEach(function (k) {
+      var p = parts[k], P0 = pivots && pivots[k] || [0, 0, 0], pos = [], nor = [], col = [], mt = [], idx = [];
+      p.faces.forEach(function (F) {
+        var base = pos.length / 3, c = mat(F.f), m = c.m; if (Array.isArray(c.c)) q.setRGB(c.c[0] / 255, c.c[1] / 255, c.c[2] / 255, 'srgb'); else q.set(c.c);
+        F.v.forEach(function (a) { var h = Math.round(a[0] * 50) + ',' + Math.round(a[1] * 50) + ',' + Math.round(a[2] * 50), x = 0, y = 0, z = 0; p.at[h].forEach(function (o) { if (o.n[0] * F.n[0] + o.n[1] * F.n[1] + o.n[2] * F.n[2] > crease) { x += o.n[0] * o.w; y += o.n[1] * o.w; z += o.n[2] * o.w; } }); var l = Math.hypot(x, y, z) || 1;
+          pos.push(a[0] - P0[0], a[1] - P0[1], a[2] - P0[2]); nor.push(x / l, y / l, z / l); col.push(q.r, q.g, q.b); mt.push(m[0] * 255, m[1] * 255, m[2] * 255, 0); });
+        for (var i = 1; i < F.v.length - 1; i++) idx.push(base, base + i, base + i + 1);
+      });
+      var g = new G.T.BufferGeometry(); g.setAttribute('position', new G.T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new G.T.BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('color', new G.T.BufferAttribute(new Float32Array(col), 3)); g.setAttribute('aMat', new G.T.BufferAttribute(new Uint8Array(mt), 4, true)); g.setIndex(idx); g.computeBoundingSphere(); out[k] = g;
+    });
+    return out;
+  };
   // colours of a ground: fn(x, z, colour) changes the colour of each point
   P.paint = function (geo, fn) { var p = geo.attributes.position, c = geo.attributes.color, q = new G.T.Color(); for (var i = 0; i < p.count; i++) { q.setRGB(c.getX(i), c.getY(i), c.getZ(i)); fn(p.getX(i), p.getZ(i), q, p.getY(i)); c.setXYZ(i, q.r, q.g, q.b); } return geo; };
   // smooth value noise, about -1..1

@@ -1155,3 +1155,6 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 /* the 3D garden: the scene fills the whole board area, the old canvas lies on top of it (words and touches) */
 #board.is3d { position:relative; z-index:1; max-width:none; border-radius:14px; background:radial-gradient(120% 95% at 50% 52%, transparent 58%, #04101c8c 100%); box-shadow:0 0 0 1px #d5bd8866; }
 #boardWrap .g3d { box-shadow:0 14px 45px #030f19ce; }
+
+/* the 3D camera never shakes, so its switch has nothing to do there */
+.is3d .toggle:has(#pShake),.is3d .toggle:has(#sShake){display:none}

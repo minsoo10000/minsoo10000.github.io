@@ -194,6 +194,11 @@ class Pool {
     if (o.color || this.tinted) { this.tinted = true; this.mesh.setColorAt(i, col(o.color || '#ffffff')); }
     const f = this.fx.array, j = i * 4; f[j] = o.flash || 0; f[j + 1] = o.frost || 0; f[j + 2] = o.glow || 0; f[j + 3] = o.alpha == null ? 1 : o.alpha;
   }
+  // the same with a ready matrix, for jointed figures
+  putM(mat, o) {
+    if (this.n >= this.max) return; const i = this.n++; o = o || Pool.none; this.mesh.setMatrixAt(i, mat); if (o.color || this.tinted) { this.tinted = true; this.mesh.setColorAt(i, col(o.color || '#ffffff')); }
+    const f = this.fx.array, j = i * 4; f[j] = o.flash || 0; f[j + 1] = o.frost || 0; f[j + 2] = o.glow || 0; f[j + 3] = o.alpha == null ? 1 : o.alpha;
+  }
   flush() {
     const m = this.mesh, up = (a, k) => { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * k); a.needsUpdate = true; }; m.count = this.n; m.visible = this.n > 0;
     if (this.n) { up(m.instanceMatrix, 16); up(this.fx, 4); if (m.instanceColor) up(m.instanceColor, 3); } this.n = 0;
@@ -227,7 +232,7 @@ export class Stage {
     this.hemi = new HemisphereLight('#ffffff', '#333333', 1); this.sun = new DirectionalLight('#ffffff', 2); this.scene.add(this.hemi, this.sun, this.sun.target);
     this.sun.castShadow = o.shadow !== 0; const sh = this.sun.shadow; sh.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); sh.radius = 3; sh.bias = -.0006; sh.normalBias = .03;
     this.quads = new Quads(o.quads || 1600); this.scene.add(this.quads.mesh); this.pools = []; this.parts = []; this.time = 0; this.w = this.h = 1;
-    this.rig = { pos: V(0, 10, 10), look: V(0, 0, 0), wantPos: V(0, 10, 10), wantLook: V(0, 0, 0), set: false, ease: 4 }; this.quake = 0; this.lost = false; this.slow = 0; this.frames = 0;
+    this.rig = { pos: V(0, 10, 10), look: V(0, 0, 0), wantPos: V(0, 10, 10), wantLook: V(0, 0, 0), set: false, ease: 4 }; this.lost = false; this.slow = 0; this.frames = 0;
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; if (o.onLost) o.onLost(); });
     this.canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.light(this.look); });
     this.light(o); this._ray = new Raycaster(); this._plane = new Plane(V(0, 1, 0), 0);
@@ -250,6 +255,7 @@ export class Stage {
   aim(p, half) { this.focus = p; const s = this.sun, c = s.shadow.camera; s.target.position.copy(p); s.position.copy(p).addScaledVector(this.sunDir, half * 2.5); if (this.half !== half) { this.half = half; c.left = c.bottom = -half; c.right = c.top = half; c.near = .5; c.far = half * 6; c.updateProjectionMatrix(); } }
   pool(geo, max, o = {}) { const p = new Pool(geo, max, o.double ? this.matDouble : this.mat, o.shadow); p.mesh.layers.mask = 1; (o.parent || this.scene).add(p.mesh); this.pools.push(p); return p; }
   mesh(geo, o = {}) { const m = new Mesh(geo, o.double ? this.matDouble : this.mat); m.castShadow = o.cast !== false; m.receiveShadow = o.receive !== false; if (o.at) m.position.set(...o.at); if (!o.loose) (o.parent || this.scene).add(m); return m; }
+  unpool(p) { const i = this.pools.indexOf(p); if (i >= 0) this.pools.splice(i, 1); p.mesh.removeFromParent(); p.mesh.geometry.dispose(); p.mesh.dispose(); }
   drop(m) { if (!m) return; m.removeFromParent(); if (m.geometry) m.geometry.dispose(); }
   point(color, power, dist, x, y, z) { const l = new PointLight(color, power, dist, 1.6); l.position.set(x, y, z); this.scene.add(l); return l; }
   size(w, h) { this.w = Math.max(1, w); this.h = Math.max(1, h); this.renderer.setPixelRatio(Math.max(.75, this.dprMax * this.scale)); this.renderer.setSize(this.w, this.h, false); this.canvas.style.width = this.w + 'px'; this.canvas.style.height = this.h + 'px'; this.camera.aspect = this.w / this.h; this.camera.updateProjectionMatrix(); }
@@ -257,10 +263,8 @@ export class Stage {
   cam(pos, look, now) { const r = this.rig; r.wantPos.copy(pos); r.wantLook.copy(look); if (!r.set || now) { r.pos.copy(pos); r.look.copy(look); r.set = true; this.place(0); } }
   place(dt) {
     const r = this.rig, k = 1 - Math.exp(-r.ease * dt), c = this.camera; r.pos.lerp(r.wantPos, k); r.look.lerp(r.wantLook, k); c.position.copy(r.pos); c.lookAt(r.look);
-    if (this.quake > .001) { const t = this.time, q = still() ? 0 : Math.min(1, this.quake) * r.pos.distanceTo(r.look) * .0055; c.position.addScaledVector(V(1, 0, 0), Math.sin(t * 41) * q).addScaledVector(V(0, 1, 0), Math.sin(t * 53 + 1) * q); this.quake *= Math.pow(.004, dt); } else this.quake = 0;
     c.updateMatrixWorld(); const e = c.matrixWorld.elements, Q = this.quads; Q.right.set(e[0], e[1], e[2]); Q.up.set(e[4], e[5], e[6]); Q.eye.copy(c.position);
   }
-  shake(n) { if (!still()) this.quake = Math.min(1, Math.max(this.quake, n)); }
   // camera direction dir, far enough that all pts fit the view with the given px margins {l,r,t,b}
   frame(pts, dir, pad = {}, now) {
     const c = this.camera, d = V(...dir).normalize(), W = this.w, H = this.h, l = pad.l || 0, r = pad.r || 0, t = pad.t || 0, b = pad.b || 0, tan = Math.tan(c.fov * Math.PI / 360);
@@ -313,8 +317,8 @@ export class Stage {
     // the same lights and fog as the game, so no new shader has to be compiled; only the camera layer differs
     c.layers.set(1); [this.hemi, this.sun].forEach(l => l.layers.enable(1)); T.traverse(l => { if (l.isPointLight) l.layers.enable(1); });
     const g = new Group(), list = Array.isArray(geos) ? geos : [geos]; let hi = -1e9, lo = 1e9, wide = 0;
-    list.forEach(q => { const geo = q.geo || q, m = new Mesh(geo, this.mat); m.layers.set(1); m.receiveShadow = true; m.frustumCulled = false; if (q.at) m.position.set(...q.at); if (q.s) m.scale.setScalar(q.s); if (q.ry) m.rotation.y = q.ry; if (q.rx) m.rotation.x = q.rx; g.add(m); geo.computeBoundingBox(); const b = geo.boundingBox, k = q.s || 1, y = q.at ? q.at[1] : 0; hi = Math.max(hi, b.max.y * k + y); lo = Math.min(lo, b.min.y * k + y); wide = Math.max(wide, b.max.x * k, -b.min.x * k, Math.abs(b.max.z) * k * .8); });
-    g.rotation.y = o.ry == null ? .45 : o.ry; g.position.y = at; T.add(g); const half = Math.max((hi - lo) / 2, wide) * (o.pad || 1.12), d = half / Math.tan(Math.PI / 18), my = (hi + lo) / 2 + at; c.position.set(0, my + d * (o.tilt == null ? .3 : o.tilt), d); c.near = d * .2; c.far = d * 3; c.updateProjectionMatrix(); c.lookAt(0, my, 0); c.updateMatrixWorld();
+    list.forEach(q => { const geo = q.geo || q, m = new Mesh(geo, this.mat); m.layers.set(1); m.receiveShadow = true; m.frustumCulled = false; if (q.mat) { m.matrixAutoUpdate = false; m.matrix.copy(q.mat); } if (q.at) m.position.set(...q.at); if (q.s) m.scale.setScalar(q.s); if (q.ry) m.rotation.y = q.ry; if (q.rx) m.rotation.x = q.rx; g.add(m); geo.computeBoundingBox(); const b = geo.boundingBox, k = q.s || 1, y = q.at ? q.at[1] : 0; hi = Math.max(hi, b.max.y * k + y); lo = Math.min(lo, b.min.y * k + y); wide = Math.max(wide, b.max.x * k, -b.min.x * k, Math.abs(b.max.z) * k * .8); });
+    g.rotation.y = o.ry == null ? .45 : o.ry; g.position.y = at; T.add(g); const half = o.half || Math.max((hi - lo) / 2, wide) * (o.pad || 1.12), d = half / Math.tan(Math.PI / 18), my = (o.half ? o.mid : (hi + lo) / 2) + at; c.position.set(0, my + d * (o.tilt == null ? .3 : o.tilt), d); c.near = d * .2; c.far = d * 3; c.updateProjectionMatrix(); c.lookAt(0, my, 0); c.updateMatrixWorld();
     const r = this.renderer, pr = r.getPixelRatio(), n = Math.floor(Math.min(px, this.canvas.width, this.canvas.height)), out = document.createElement('canvas'), bg = T.background, fog = T.fog, ex = r.toneMappingExposure; out.width = out.height = n;
     T.background = null; if (fog) { fog.near = 1e5; fog.far = 1e6; } r.toneMappingExposure = ex * (o.light || 1.35); r.setViewport(0, 0, n / pr, n / pr); r.setScissor(0, 0, n / pr, n / pr); r.setScissorTest(true); r.setClearColor(0, 0); r.shadowMap.autoUpdate = false; r.clear(); r.render(T, c); out.getContext('2d').drawImage(this.canvas, 0, this.canvas.height - n, n, n, 0, 0, n, n);
     r.shadowMap.autoUpdate = true; r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h); r.toneMappingExposure = ex; T.background = bg; if (fog) { fog.near = this.look.fog[1]; fog.far = this.look.fog[2]; } T.remove(g); if (this.frames) r.render(T, this.camera); return out;

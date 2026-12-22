@@ -80,19 +80,28 @@
   // Phone and PC use the same meshes; a compact projection is needed only
   // while a high-detail cache entry warms, or when raster caching is unavailable.
   function detailMesh() { return typeof root.OffscreenCanvas === 'function'; }
+  // 3D: while `live3` is on, figures drawn on the scene stand in the WebGL world under this canvas (camp3d.js)
+  var live3 = false;
+  function can3() { return !!(root.IA3 && root.IA3.on); }
   function drawHero(g, h, x, y, a, s, pose, govern) {
     var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1], sz = s * (H0.size || 1) * 1.12, fit = h.fit ? FIT[h.fit] : null, walk = pose && pose.walk != null && !reduce ? pose.walk : null;
     if (fit) cloth = fit.c;
+    var in3 = live3 && g === (live3 === 2 ? tcx : cx);
+    if (in3) {
+      var lv3 = h.lv || 1, look3 = root.IA.lookAt(lv3), up = pose && pose.lift || 0;
+      root.IA3.hero(H0, { cloth: cloth, trim: fit && fit.trim, look: look3, scarf: SCARF[Math.floor(lv3 / 5) % SCARF.length], cape: CAPES[Math.floor(lv3 / 25) % CAPES.length] }, x, y + up, sz, { time: clock + x * .01, calm: reduce, pose: pose || {}, alpha: a, lift: up, aw: h.aw | 0, rings: Math.max(0, Math.min(4, look3 - 4)), shiny: h.shiny, flash: pose && pose.flash || 0 });
+    }
     g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(sz, sz);
     if (pose && pose.lean) g.rotate(pose.lean);
     if (pose && pose.squash) g.scale(1 + pose.squash, 1 - pose.squash);
     // awakening: a warm ring under the feet, brighter with each step; a strong talent adds motes in its tier colour
     var aw = h.aw | 0;
-    if (aw > 0) { var ap = reduce ? 0.5 : 0.5 + 0.3 * Math.sin(clock * 3 + x * 0.05); g.fillStyle = 'rgba(255,214,110,' + Math.min(0.5, 0.12 + aw * 0.04) * ap * 2 + ')'; g.beginPath(); g.ellipse(0, 1, 15 + Math.min(8, aw), 4.5, 0, 0, Math.PI * 2); g.fill(); }
+    if (aw > 0 && !in3) { var ap = reduce ? 0.5 : 0.5 + 0.3 * Math.sin(clock * 3 + x * 0.05); g.fillStyle = 'rgba(255,214,110,' + Math.min(0.5, 0.12 + aw * 0.04) * ap * 2 + ')'; g.beginPath(); g.ellipse(0, 1, 15 + Math.min(8, aw), 4.5, 0, 0, Math.PI * 2); g.fill(); }
     if (h.gift && h.gift.t >= 3 && !reduce) { var tc = TIERC[Math.min(6, h.gift.t)]; for (var mi = 0; mi < 3; mi++) { var ma = clock * 1.6 + mi * 2.1; g.globalAlpha = a * (0.5 + 0.4 * Math.sin(ma * 2)); star(g, Math.cos(ma) * 13, -20 + Math.sin(ma) * 9, 1.6, tc); } g.globalAlpha = a; }
     // Newly modeled XYZ miniatures share the expedition's warm key light. Their
     // geometry is depth sorted and projected; the existing strike poses animate
     // actual limb joints, without advancing the game clock or touching a save.
+    if (!in3) {
     g.fillStyle = 'rgba(7,10,22,.17)'; g.beginPath(); g.ellipse(4, 2.5, 14, 3.5, .12, 0, Math.PI * 2); g.fill();
     g.fillStyle = 'rgba(5,8,15,.38)'; g.beginPath(); g.ellipse(0, 1, 8, 2, 0, 0, Math.PI * 2); g.fill();
     if (H0.mix) {
@@ -102,11 +111,12 @@
     }
     var lv = h.lv || 1, look = root.IA.lookAt(lv), high = detailMesh() && !(pose && pose.compact);
     root.IAFigures.hero(g, H0, {high:high,cloth:cloth,trim:fit&&fit.trim,look:look,scarf:SCARF[Math.floor(lv / 5)%SCARF.length],cape:CAPES[Math.floor(lv / 25)%CAPES.length]}, {time:clock,calm:reduce,pose:pose||{},govern:!!govern});
-    if (look >= 5) { var rings = Math.min(4, look - 4), pulse = reduce ? 0 : Math.sin(clock * 2) * 1.5; g.lineWidth = 1.4; for (var ri = 0; ri < rings; ri++) { g.strokeStyle = 'rgba(255,225,140,' + (0.55 - ri * 0.1) + ')'; g.beginPath(); g.ellipse(0, -2, 14 + ri * 4 + pulse, 4 + ri, 0, 0, Math.PI * 2); g.stroke(); } }
+    }
+    if (look >= 5 && !in3) { var rings = Math.min(4, look - 4), pulse = reduce ? 0 : Math.sin(clock * 2) * 1.5; g.lineWidth = 1.4; for (var ri = 0; ri < rings; ri++) { g.strokeStyle = 'rgba(255,225,140,' + (0.55 - ri * 0.1) + ')'; g.beginPath(); g.ellipse(0, -2, 14 + ri * 4 + pulse, 4 + ri, 0, 0, Math.PI * 2); g.stroke(); } }
     // sparkle companion (2.5): a pale shimmer over the body and four-point glints that twinkle around it
     if (h.shiny) {
       var sh = reduce ? 0.6 : 0.45 + 0.35 * Math.sin(clock * 2.4 + x * 0.07);
-      g.globalAlpha = a * 0.22 * sh; roundRect(g, -10, -45, 20, 45, 8, '#fff6c8'); g.globalAlpha = a;
+      g.globalAlpha = a * 0.22 * sh; if (!in3) roundRect(g, -10, -45, 20, 45, 8, '#fff6c8'); g.globalAlpha = a;
       var SP = [[-15, -40], [14, -30], [-12, -12], [13, -48]];
       for (var si = 0; si < SP.length; si++) {
         var tw = reduce ? 0.8 : Math.max(0, Math.sin(clock * 3.1 + si * 1.7)), r0 = 1.2 + 2.4 * tw;
@@ -122,12 +132,14 @@
   function eyes(g, x, y, sp, big) { var r = big ? 2.6 : 2; circle(g, x - sp, y, r + 1, '#fff'); circle(g, x + sp, y, r + 1, '#fff'); circle(g, x - sp - 0.8, y, r * 0.7, '#222'); circle(g, x + sp - 0.8, y, r * 0.7, '#222'); }
   function drawFoe(g, f, x, y, a, flash, sq, compact, govern) {
     var M = D.MOBS[f.mob], mc = f.golden ? '#f2c13a' : M.c, c = flash ? '#ffffff' : mc, s = f.boss ? 1.9 : 1, t = reduce ? 0 : clock;
+    var in3 = live3 && g === cx;
+    if (in3) root.IA3.foe(M.shape, mc, x, y + (f.up3 || 0), s, { time: t + f.slot * .3, calm: reduce, alpha: a, lift: (f.up3 || 0) + (M.shape === 'flyer' || M.shape === 'eye' ? 2 + (reduce ? 0 : Math.sin(t * 3 + f.slot) * 2) : 0), sq: (sq || 0) * .1, flash: f.flash3 || 0, golden: f.golden });
     g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s * (1 + (sq || 0) * 0.12), s * (1 - (sq || 0) * 0.12));
     // a golden foe: same strength, ten times the gold, a warm glow and a few slow sparkles
-    if (f.golden) { g.fillStyle = 'rgba(255,214,90,' + (0.22 + (reduce ? 0 : Math.sin(t * 3) * 0.06)) + ')'; g.beginPath(); g.ellipse(0, -14, 22, 20, 0, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 13, 3.5, 0, 0, Math.PI * 2); g.fill();
+    if (f.golden && !in3) { g.fillStyle = 'rgba(255,214,90,' + (0.22 + (reduce ? 0 : Math.sin(t * 3) * 0.06)) + ')'; g.beginPath(); g.ellipse(0, -14, 22, 20, 0, 0, Math.PI * 2); g.fill(); }
+    if (!in3) { g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(0, 1, 13, 3.5, 0, 0, Math.PI * 2); g.fill(); }
     var sh = M.shape;
-    root.IAFigures.foe(g,sh,c,{time:t+f.slot*.3,calm:reduce,yaw:-.42,high:detailMesh()&&!flash&&!compact,govern:!!govern});
+    if (!in3) root.IAFigures.foe(g,sh,c,{time:t+f.slot*.3,calm:reduce,yaw:-.42,high:detailMesh()&&!flash&&!compact,govern:!!govern});
     if (f.boss) { star(g, 0, sh === 'flyer' || sh === 'eye' ? -48 : sh === 'biped' ? -47 : -24, 5, '#ffd54a'); }
     if (f.golden) { for (var gi = 0; gi < 3; gi++) { var ga = (reduce ? 0 : t * 1.6) + gi * 2.1; star(g, Math.cos(ga) * 17, -18 + Math.sin(ga) * 12, 2.2, '#fff4c0'); } }
     g.restore();
@@ -165,7 +177,15 @@
       default: onFoes('ring');
     }
   }
-  function addFx(o) { fx.push(o); if (fx.length > 120) fx.shift(); }
+  function addFx(o) { fx.push(o); if (fx.length > 120) fx.shift(); if (!reduce && can3() && lastB) spark3(o); }
+  // the same moments also throw light and sparks into the 3D world
+  function spark3(o) {
+    var E = root.IA3, foot = GY + 6, h = Math.max(4, foot - o.y);
+    if (o.k === 'impact') { var c = NUM_COLORS[o.kind] || '#fff3e7'; E.burst(o.x, foot, h, o.kind === 'crit' ? 14 : 7, c, o.kind === 'crit' ? 4.5 : 3, .1); }
+    else if (o.k === 'puff') E.burst(o.x, foot, 12, 2, '#fff0dc', 1.6, .28 * (o.r || 1), { kind: 11, g: -1, add: 0 });
+    else if (o.k === 'coinFly') E.burst(o.x, foot, 22, 2, '#ffd54a', 3, .1);
+    else if (o.k === 'ring' && o.flat) { E.ring(o.x, foot, 46 * (o.s || 1), '#ffd2a0'); }
+  }
   var NUM_MAX = 8, NUM_COLORS = { hit: '#fff3e7', crit: '#ffd569', magic: '#d9c3ff', incoming: '#ffad9c', heal: '#a4f2b0', ward: '#b7e9ff' };
   var visibleNumbers = [], labelAreas = [], actorAreas = [];
   function hitAmount(b, kind, target, value, x, y) {
@@ -336,18 +356,19 @@
     if (enterT > 0) enterT = Math.max(0, enterT - dt);
     var night = !!(G.d && root.IA.isNight && b.mode === 'farm' && root.IA.isNight(G.d, b.place));
     sizeAcc += dt; if (sizeAcc > 0.5) { sizeAcc = 0; if (cv && (+cv.clientWidth !== cssW || +cv.clientHeight !== cssH)) resize(); }
-    var img = scenery(b.place.region, night, false);
+    live3 = can3() ? 1 : false; if (live3) root.IA3.begin(cv, b.place.region.id, night, W, BH, TOP, H, dt); else if (cv.style.position) { cv.style.position = cv.style.background = ''; }
+    var img = live3 ? null : scenery(b.place.region, night, false);
     g.save();
     var travel = !reduce && b.phase==='enter' ? 1-ease(Math.min(1,b.pt/.9)) : 0;
-    if (img) g.drawImage(img, -travel*2, 0, W+2, H); else { g.fillStyle = b.place.region.sky[1]; g.fillRect(0, 0, W, H); }
+    if (live3) g.clearRect(0, 0, W, H); else if (img) g.drawImage(img, -travel*2, 0, W+2, H); else { g.fillStyle = b.place.region.sky[1]; g.fillRect(0, 0, W, H); }
     if (TOP > 0) g.translate(0, TOP);
-    if (b.season) seasonLayer(g, b.season, dt);
+    if (b.season && !live3) seasonLayer(g, b.season, dt);
     // Warm practical light lives behind the party and underneath combat indicators.
     if (!reduce) for (var aj=0;aj<4;aj++){var age=(clock*.19+aj*.24)%1;circle(g,17+Math.sin(age*4+aj)*5,GY-12-age*19,.65,'rgba(253,212,130,'+(0.54*(1-age))+')');}
-    g.save();g.translate(17,GY+1);
+    if (!live3) { g.save();g.translate(17,GY+1);
     g.fillStyle='rgba(28,22,22,.28)';g.beginPath();g.ellipse(1,1,8,2.5,0,0,Math.PI*2);g.fill();
-    root.IAFigures.prop(g,'lantern',{yaw:.49,high:detailMesh(),govern:true});g.restore();
-    if(travel>0){g.fillStyle='rgba(35,41,38,.72)';for(var pi=0;pi<4;pi++){var px=pi*117-24-travel*12;g.beginPath();g.ellipse(px,GY+28+(pi%2)*4,14,4,0,0,Math.PI*2);g.fill();}}
+    root.IAFigures.prop(g,'lantern',{yaw:.49,high:detailMesh(),govern:true});g.restore(); }
+    if(travel>0&&!live3){g.fillStyle='rgba(35,41,38,.72)';for(var pi=0;pi<4;pi++){var px=pi*117-24-travel*12;g.beginPath();g.ellipse(px,GY+28+(pi%2)*4,14,4,0,0,Math.PI*2);g.fill();}}
     if(arrival) arrival.left=Math.max(0,arrival.left-effectsDt);
     actorAreas.length=0;
     if (root.IAMX) root.IAMX.back(g, b, mxApi(), dt);
@@ -397,6 +418,7 @@
       }
       // the mirror blade's two other selves, stepping a little out of time with the real one
       if (h.cloneT > 0 && h.alive) for (var mc = 0; mc < 2; mc++) { var mo = mc ? -1 : 1; g.save(); drawHero(g, h, vx - 11 * mo + (reduce ? 0 : Math.sin(clock * 3 + mc * 2) * 2), vy - 5 + mc * 9, .46, 1, pose, true); g.restore(); }
+      if (live3) { pose.lift = h.alive ? Math.max(0, -dy) : 0; vy += h.alive ? Math.min(0, dy) - bob - dy : 0; pose.flash = a.flash > 0 ? .3 : 0; }
       var big = root.IAMX ? root.IAMX.scaleOf(h, i, dt, reduce) : 1;
       drawHero(g, h, vx, vy, alpha, big, pose, true);
       if (h.alive) {
@@ -425,9 +447,10 @@
       if (a.kb > 0) { var kq = a.kb / 0.28; dx += Math.sin(kq * Math.PI) * 7; sq = reduce ? 0 : kq; a.kb -= dt; }
       if (f.boss && intro && intro.t < 0.7 && !reduce) { var iq = intro.t / 0.7; dyF = -(1 - iq * iq) * 140; al = Math.min(al, 0.3 + iq); }
       if (f.boss && intro && !intro.landed && intro.t >= 0.7) { intro.landed = true; addFx({ k: 'ring', x: p.x, y: p.y - 6, t: 0, dur: 0.7, c: 'rgba(230,210,180,', flat: 1, s: 2.2 }); for (var dj = 0; dj < 8; dj++) addFx({ k: 'puff', x: p.x, y: p.y - 4, a: Math.PI + dj / 7 * Math.PI, r: 1.6, t: 0, dur: 0.6 }); }
-      if(f.alive){g.fillStyle=f.slot%2?'rgba(255,200,114,.20)':'rgba(7,14,29,.45)';g.beginPath();g.ellipse(p.x,p.y+3,f.boss?35:18,4.5,0,0,Math.PI*2);g.fill();}
+      if(f.alive&&!live3){g.fillStyle=f.slot%2?'rgba(255,200,114,.20)':'rgba(7,14,29,.45)';g.beginPath();g.ellipse(p.x,p.y+3,f.boss?35:18,4.5,0,0,Math.PI*2);g.fill();}
       var vx = p.x + dx, vy = p.y + dyF + (f.alive ? 0 : a.die * 10);
-      drawFoe(g, f, vx, vy, al, false, sq, false, true);
+      if (live3) { f.up3 = -dyF; f.flash3 = a.flash > 0 ? .34 : 0; }
+      drawFoe(g, f, vx, vy, al, false, sq, false, true); if (live3) { delete f.up3; delete f.flash3; }
       if(f.alive) actorAreas.push({x:p.x+dx-(f.boss?43:25),y:p.y+(dyF||0)-(f.boss?105:64),w:f.boss?86:50,h:f.boss?116:76});
       if (a.flash > 0) { if(!reduce){g.strokeStyle='rgba(255,238,186,'+Math.min(.8,a.flash/.12)+')';g.lineWidth=1.8;g.beginPath();g.arc(p.x+dx-8,p.y-22,7,-.9,.9);g.stroke();} a.flash-=dt; }
       if (f.alive && f.exposeT > 0) { g.strokeStyle = '#b9e8ff'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y - 18 * (f.boss ? 1.9 : 1), f.boss ? 34 : 21, 0, Math.PI * 2); g.stroke(); }
@@ -450,9 +473,11 @@
     // chest
     if (chest && (b.phase === 'chest' || chest.t < 1.4)) {
       chest.t += dt; var k = Math.min(1, chest.t / 0.4), cxp = 235, cyp = GY - 4;
-      g.save();g.globalAlpha=reduce?1:Math.min(1,k*1.5);g.translate(cxp,cyp);
+      var step3 = reduce ? 7 : Math.round(Math.max(0, Math.min(1, (chest.t - .28) / .47)) * 8);
+      if (live3) { root.IA3.prop('chest', cxp, cyp + 4, 1.15, { step: step3, yaw: -.47, alpha: reduce ? 1 : Math.min(1, k * 1.5) }); if (step3 > 4) root.IA3.glow(cxp, cyp + 4, 16, 34, '#ffd86b', .7); }
+      else { g.save();g.globalAlpha=reduce?1:Math.min(1,k*1.5);g.translate(cxp,cyp);
       g.fillStyle='rgba(25,19,23,.28)';g.beginPath();g.ellipse(2,1,15,3.4,0,0,Math.PI*2);g.fill();
-      root.IAFigures.prop(g,'chest',{step:reduce?7:Math.round(Math.max(0,Math.min(1,(chest.t-.28)/.47))*8),yaw:-.47,high:detailMesh(),govern:true});g.restore();
+      root.IAFigures.prop(g,'chest',{step:reduce?7:Math.round(Math.max(0,Math.min(1,(chest.t-.28)/.47))*8),yaw:-.47,high:detailMesh(),govern:true});g.restore(); }
       if (chest.loot && chest.loot.length && chest.t > 0.4) chest.loot.forEach(function (it, j) { g.globalAlpha = Math.min(1, (chest.t - 0.4) * 3); star(g, cxp - 10 + j * 20, cyp - 34 - Math.min(10, (chest.t - 0.4) * 30), 6, D.RARITY[it.r].c); g.globalAlpha = 1; });
     } else if (chest && b.phase !== 'chest') chest = null;
     // effects
@@ -484,6 +509,7 @@
       else if (e.k === 'label') drawFloatLabel(g, e, q);
     }
     damageNumbers(g, b);
+    if (live3) { root.IA3.end(dt, b.season ? (D.SEASONS[lookKind || b.season.kind] || {}).fx : '', reduce); live3 = false; }
     overlays(g, b, dt);
     if (banner) {
       banner.t += dt; var bq = banner.t / banner.dur;
@@ -623,6 +649,11 @@
       if (lg) { lg.setTransform(dpr, 0, 0, dpr, 0, 0); titleStage(lg); tstill = layer; }
     }
     var g = tcx; if (!g) return; tclock += dt; clock += dt;
+    if (can3()) {
+      g.clearRect(0, 0, 320, 200); live3 = 2;
+      root.IA3.title(canvas, dt, ids, function () { [[106, 174], [214, 174], [78, 167], [243, 166], [131, 189]].forEach(function (s, k) { var H0 = ids && root.IA.HERO[ids[k]]; if (H0) drawHero(g, { id: ids[k], role: H0.role, lv: 1 }, s[0], s[1], 1, 1.1, null, true); }); }, reduce); live3 = false; return;
+    }
+    if (canvas.style.position) canvas.style.position = canvas.style.background = '';
     if (tstill) g.drawImage(tstill, 0, 0, 320, 200);
     else { g.fillStyle = '#213744'; g.fillRect(0, 0, 320, 200); }
     g.save();g.translate(160,173);
