@@ -22,6 +22,13 @@
     company:  { bpm: 88, key: 55, scale: [0, 2, 4, 5, 7, 9, 11], seed: 23, lead: 'harp',  chords: [[0, 'd'], [9, 'm'], [5, 'M'], [7, 's'], [0, 'd'], [4, 'm'], [5, 'M'], [7, 'd']] },
     ember:    { bpm: 82, key: 45, scale: [0, 2, 3, 5, 7, 8, 10], seed: 37, lead: 'harp',  chords: [[0, 'a'], [8, 'M'], [3, 'd'], [10, 'd'], [0, 'a'], [8, 'M'], [5, 'm'], [7, 's']] },
     bounce:   { bpm: 108, key: 48, scale: [0, 2, 4, 5, 7, 9, 11], seed: 41, lead: 'wood', chords: [[0, 'd'], [5, 'd'], [9, 'm'], [7, 's'], [0, 'd'], [5, 'd'], [2, 'm'], [7, 'd']] },
+    'bounce-cave':    { bpm: 100, key: 45, scale: [0, 2, 3, 5, 7, 8, 10], seed: 101, lead: 'harp', chords: [[0, 'a'], [8, 'M'], [5, 'm'], [7, 's'], [0, 'a'], [3, 'd'], [5, 'm'], [7, 's']] },
+    'bounce-snow':    { bpm: 96,  key: 55, scale: [0, 2, 4, 5, 7, 9, 11], seed: 103, lead: 'bell', chords: [[0, 'M'], [4, 'm'], [5, 'M'], [7, 'd'], [9, 'm'], [4, 'm'], [5, 'M'], [7, 's']] },
+    'bounce-castle':  { bpm: 112, key: 47, scale: [0, 2, 3, 5, 7, 8, 10], seed: 107, lead: 'harp', chords: [[0, 'm'], [0, 'a'], [8, 'M'], [10, 'd'], [5, 'm'], [3, 'd'], [8, 'M'], [7, 's']] },
+    'bounce-desert':  { bpm: 104, key: 50, scale: [0, 2, 3, 5, 7, 9, 10], seed: 109, lead: 'wood', chords: [[0, 'm'], [5, 'd'], [0, 'a'], [10, 'd'], [0, 'm'], [5, 'd'], [7, 'm'], [10, 's']] },
+    'bounce-sea':     { bpm: 92,  key: 53, scale: [0, 2, 4, 5, 7, 9, 11], seed: 113, lead: 'harp', chords: [[0, 'd'], [7, 's'], [9, 'm'], [5, 'M'], [0, 'd'], [2, 'm'], [5, 'M'], [7, 'd']] },
+    'bounce-volcano': { bpm: 122, key: 43, scale: [0, 2, 3, 5, 7, 8, 10], seed: 127, lead: 'wood', chords: [[0, 'm'], [8, 'M'], [10, 'd'], [0, 'a'], [5, 'm'], [8, 'M'], [10, 's'], [7, 's']] },
+    'bounce-stars':   { bpm: 90,  key: 57, scale: [0, 2, 4, 5, 7, 9, 11], seed: 131, lead: 'bell', chords: [[0, 'd'], [9, 'a'], [5, 'M'], [2, 'm'], [4, 'm'], [9, 'm'], [5, 'M'], [7, 's']] },
     skiff:    { bpm: 70, key: 52, scale: [0, 2, 4, 5, 7, 9, 11], seed: 53, lead: 'bell',  chords: [[0, 'M'], [9, 'm'], [5, 'M'], [7, 'd'], [0, 'M'], [4, 'm'], [5, 'M'], [7, 's']] },
     stall:    { bpm: 92, key: 53, scale: [0, 2, 4, 5, 7, 9, 11], seed: 67, lead: 'wood',  chords: [[0, 'M'], [4, 'm'], [9, 'm'], [7, 'd'], [5, 'M'], [4, 'm'], [2, 'm'], [7, 's']] },
     dice:     { bpm: 80, key: 50, scale: [0, 2, 3, 5, 7, 8, 10], seed: 79, lead: 'harp',  chords: [[0, 'a'], [5, 'm'], [8, 'M'], [7, 's'], [0, 'a'], [3, 'd'], [5, 'm'], [7, 's']] }

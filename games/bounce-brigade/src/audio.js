@@ -87,6 +87,12 @@
       thud(0.01, 0.01, 400);
       [0, 4, 7, 12, 16, 19].forEach(function (s, j) { tone(s + a, 1.3, 0.085, 0.86 + j * 0.035, j % 2 ? 'sine' : 'triangle', 262); }); tone(-12 + a, 1.4, 0.13, 0.86, 'triangle', 262);
     },
+    // element resonance waking, its sparks, the iron guard, the stage challenge and the near-the-floor warning
+    res: function () { [0, 7, 12, 19, 24].forEach(function (s, i) { tone(s, 0.45, 0.08, i * 0.07, 'triangle', 392); }); thud(0.3, 0.14, 500); },
+    spark: function () { if (!gate(60)) return; tone(14, 0.09, 0.045, 0, 'square', 330); thud(0.05, 0.07, 2400); },
+    guard: function () { thud(0.18, 0.24, 1100); tone(7, 0.4, 0.09, 0, 'square', 220); tone(19, 0.5, 0.05, 0.02, 'sine', 440); },
+    goal: function () { [12, 16, 19, 24].forEach(function (s, i) { tone(s, 0.3, 0.1, i * 0.09, 'triangle', 392); }); tone(28, 0.6, 0.07, 0.4, 'sine', 392); },
+    danger: function () { tone(-12, 0.14, 0.16, 0, 'sine', 140); tone(-12, 0.2, 0.12, 0.2, 'sine', 140); },
     end: function () { [7, 4, 2, 0].forEach(function (s, i) { note(s, 0.9, 0.08, i * 0.16); }); }
   };
 })(typeof window !== 'undefined' ? window : this);
