@@ -16,7 +16,7 @@ try{for(const [w,h] of sizes){const c=await b.newContext({viewport:{width:w,heig
  const insets=w===568?'--ui-safe-left:44px;--ui-safe-right:44px;--ui-safe-bottom:17px':w===390?'--ui-safe-top:47px;--ui-safe-bottom:34px':'';
  if(insets)await p.addInitScript(value=>{const apply=()=>document.documentElement.setAttribute('style',value);if(document.documentElement)apply();else document.addEventListener('DOMContentLoaded',apply,{once:true});},insets);
  await p.goto(origin+'/games/idle-adventure/');await p.locator('#titleGo').click();
- await reach(p,'.dock button,#btnMain,#btnRetry',w,h);const board=await p.locator('#scene').boundingBox();A.ok(board.x>=0&&board.y>=0&&board.width>80&&board.height>80&&board.y+board.height<=h+1,'visible field');
+ A.ok(!await p.locator('#btnRetry').isVisible(),'no wall yet: no button that does nothing');await reach(p,'.dock button,#btnMain',w,h);const board=await p.locator('#scene').boundingBox();A.ok(board.x>=0&&board.y>=0&&board.width>80&&board.height>80&&board.y+board.height<=h+1,'visible field');
  // The wall message, enabled retry and extra growth copy must fit together too.
  if(w===568){
  await p.evaluate(()=>{const g=IAUI.G();g.stuck=21;g.retryN=21;g.retry=14;IAUI._hud();});

@@ -43,8 +43,8 @@
     if (typeof root.adBreak !== 'function') return false;
     st.last = t; st.log.push(kind);
     root.adBreak({ type: KIND[kind], name: String(name || kind),
-      beforeAd: function () { if (st.hooks.pause) st.hooks.pause(); },
-      afterAd: function () { if (st.hooks.resume) st.hooks.resume(); } });
+      beforeAd: function () { if (root.GameMusic) root.GameMusic.hold(true); if (st.hooks.pause) st.hooks.pause(); },
+      afterAd: function () { if (root.GameMusic) root.GameMusic.hold(false); if (st.hooks.resume) st.hooks.resume(); } });
     return true;
   }
   // optional display unit, only on result or knocked-out screens, away from buttons

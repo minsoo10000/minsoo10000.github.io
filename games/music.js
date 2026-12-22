@@ -33,7 +33,7 @@
     play:  { pad: 0.6, lead: 0.5, arp: 0.6, bass: 0.85, beat: 0.5 },
     tense: { pad: 0.75, lead: 0.4, arp: 0.8, bass: 1, beat: 1 }
   };
-  var ac = null, out = null, bus = null, noise = null, song = null, name = '', mood = 'menu', want = null, gameSound = true, timer = 0, step = 0, next = 0, armed = false, stopT = 0;
+  var ac = null, out = null, bus = null, noise = null, song = null, name = '', mood = 'menu', want = null, gameSound = true, held = false, timer = 0, step = 0, next = 0, armed = false, stopT = 0;
 
   function store() { return root.GAMEBOX_STORE || root.localStorage; }
   function readPref() { try { return store().getItem(KEY) !== '0'; } catch (e) { return true; } }
@@ -132,7 +132,7 @@
     Object.keys(MOODS.menu).forEach(function (k) { bus[k] = ctx.createGain(); bus[k].gain.value = MOODS[mood][k]; bus[k].connect(tone); });
     tone.connect(out); tone.connect(room); room.connect(wet); wet.connect(out); out.connect(lim); lim.connect(ctx.destination);
   }
-  function audible() { return !!song && gameSound && want && !(root.document && root.document.hidden); }
+  function audible() { return !!song && gameSound && want && !held && !(root.document && root.document.hidden); }
   function pump() {
     if (!ac) return;
     var now = ac.currentTime; if (next < now) next = now + 0.06;
@@ -158,6 +158,7 @@
     },
     now: function () { return { theme: name, mood: mood, playing: !!timer }; },
     sound: function (b) { gameSound = !!b; sync(); },
+    hold: function (b) { held = !!b; sync(); },   // silent while an ad plays
     on: function () { if (want === null) want = readPref(); return want; },
     set: function (b) { want = !!b; try { store().setItem(KEY, want ? '1' : '0'); } catch (e) { /* */ } armed = true; sync(); return want; },
     duck: function (s) { if (!ac || !timer) return; var g = out.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(LEVEL * 0.3, t + 0.08); g.linearRampToValueAtTime(LEVEL, t + 0.08 + (s || 1.2)); },

@@ -116,7 +116,7 @@ test('combat float groups use real sums, safe lanes, separate meanings and short
   const pk=IAR.peek();
   for (const kind of ['hit','crit','magic','heal','ward']) if (!pk.impacts.includes(kind)) throw Error('no real impact style '+kind);
   const hit=pk.numbers.find(x=>x.kind==='hit'), crit=pk.numbers.find(x=>x.kind==='crit');
-  if (!hit || hit.value!==9e11 || hit.hits!==2 || hit.text!=='Σ900B' || !crit || crit.text!=='1T!') throw Error(JSON.stringify(pk.numbers));
+  if (!hit || hit.value!==9e11 || hit.hits!==2 || hit.text!=='900B' || !crit || crit.text!=='1T!') throw Error(JSON.stringify(pk.numbers));
   if (!pk.numbers.some(x=>x.text==='+120K') || !pk.numbers.some(x=>x.text==='−1.15T')) throw Error('heal/incoming meaning');
   const bounds = ns => ns.forEach((a,i)=>{
     if (a.x<7 || a.x+a.w>353 || a.y<50 || a.y+a.h>205) throw Error('float outside lanes '+JSON.stringify(a));

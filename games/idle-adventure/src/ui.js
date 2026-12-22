@@ -25,7 +25,7 @@
   }
 
   function gameboxCheckpoint() { if (!d.started || !writable()) return true; return save(); }
-  var doc = root.document, IA = root.IA, IAS = root.IAS, IAR = root.IAR, IAA = root.IAA, D = root.IAD, L = root.IAL, ADS = root.GameAds;
+  var doc = root.document, IA = root.IA, IAS = root.IAS, IAR = root.IAR, IAA = root.IAA, D = root.IAD, L = root.IAL, ADS = root.GameAds, MUSIC = root.GameMusic || null;   // ../music.js, optional
   var t = L.t, fmt = L.fmt, nm = L.nm;
   var motionQuery = null;
   try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
@@ -87,7 +87,7 @@
     if(external){
       recentGrowth = null; lastChallengePower=null; joiningId=null; clearTimeout(trainReceiptT); $('trainReceipt').classList.add('hidden');
       G=IA.session(d);IAR.reset();lastFrame=0;joinQ=[];starQ=[];pickCb=null;awayS=null;homeArm=false;gearOffer=null;gearReceipt=null;routes=[];
-      IAA.set(d.sound);setMotionClass();
+      IAA.set(d.sound);if(MUSIC)MUSIC.sound(d.sound);setMotionClass();
       if(!d.started)show('ovTitle');
       else if(open==='ovDrill'&&!d.heroes.morae)show(null);
       else if(open==='ovTitle'||open==='ovPick'||open==='ovAway'||open==='ovJoin'||open==='ovDone')show(sheet?'ovSheet':null);
@@ -397,6 +397,8 @@
     if (slow) hudText('regroupMap', t('regroup.map'));
     mainButton();
     var retryTo = G.retryN || G.stuck, retry = $('btnRetry');
+    if (retryTo) wallSeen = true;
+    $('btnRetry').parentNode && $('btnRetry').parentNode.classList && $('btnRetry').parentNode.classList.toggle('quiet', !wallSeen);   // no wall met yet: no button that does nothing
     retry.disabled = !retryTo || b.mode !== 'farm' || b.n === retryTo;
     retry.setAttribute('data-target', retryTo || 0);
     retry.textContent = retryTo && b.mode==='farm' && b.n===retryTo ? t('retry.active',{s:IA.stageCode(retryTo)}) : retryTo ? t('main.retry', {s:IA.stageCode(retryTo)}) : t('retry.none');
@@ -404,6 +406,9 @@
     var delta = lastChallengePower == null ? '' : t('retry.growth', {n:fmt(Math.max(0,pw-lastChallengePower))});
     if (retryTo && b.mode === 'farm') $('retryStatus').textContent += ' · ' + t('retry.need', {n:fmt(Math.max(0,IA.needPower(retryTo)-pw))}) + (delta ? ' · ' + delta : '');
   }
+  var wallSeen = false, moodN = 0;
+  function setSound(on) { d.sound = !!on; IAA.set(d.sound); if (MUSIC) MUSIC.sound(d.sound); save(); }
+  function tuneMood() { if (!MUSIC) return; var b = G && G.b; MUSIC.mood(open === 'ovTitle' || !d.started || !b ? 'menu' : b.bossFloor && b.phase === 'fight' ? 'tense' : b.phase === 'fight' ? 'play' : 'calm'); }
   // 2.5.1: how long the company has been held at the same wall (seconds), so the hint can say more the longer it lasts
   var STUCK_HOME = 60, STUCK_SLOW = 180, stuckMark = null;
   function stuckFor(s) {
@@ -1786,6 +1791,7 @@
     if(open==='ovDrill')drillFrame(dt);
     else if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
     else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);
+    if (moodN++ % 20 === 0) tuneMood();
     if(active){if(!adWait)emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}
     uiAcc += dt; if (uiAcc > 0.4) { uiAcc = 0; hud(); if (open === 'ovSheet') { markCosts(); if (sheet === 'map' && !!$('sheetBody').querySelector('[data-act=regroup]') !== canRegroup()) sheetDirty = true; if (sheetDirty && sheet !== 'bag') renderSheet(); } }
     dotAcc += dt; if (dotAcc > 2) { dotAcc = 0; dots(); }
@@ -1805,7 +1811,7 @@
 
   // ---------------------------------------------------------------- settings and backup
   function openSettings() {
-    $('optSound').checked = d.sound; $('optFast').checked = d.speed === 2; $('optMotion').checked = d.reduce; $('optSell').checked = d.autoSell; if ($('optCheer')) $('optCheer').checked = d.cheers !== false; $('ioMsg').textContent = '';
+    $('optSound').checked = d.sound; if ($('optMusic')) { $('optMusic').checked = !!MUSIC && MUSIC.on(); $('rowMusic').classList.toggle('hidden', !MUSIC); } $('optFast').checked = d.speed === 2; $('optMotion').checked = d.reduce; $('optSell').checked = d.autoSell; if ($('optCheer')) $('optCheer').checked = d.cheers !== false; $('ioMsg').textContent = '';
     if ($('optNight')) { $('optNight').checked = d.nightOn !== false; $('rowNight').classList.toggle('hidden', !IA.nightsOpen(d)); }
     applyLang(); show('ovSettings');
   }
@@ -1879,7 +1885,10 @@
       else return;
       bagPage = 0; renderSheet(); focusGear('#' + el.id);
     });
-    $('optSound').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.sound = $('optSound').checked; IAA.set(d.sound); save(); });
+    $('optSound').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} setSound($('optSound').checked); });
+    // turning the music on while all sound is off turns the sound on too, so the switch always does something you can hear
+    if ($('optMusic')) $('optMusic').addEventListener('change', function () { if (!MUSIC) return; if (MUSIC.set($('optMusic').checked) && !d.sound && guardWrite()) { setSound(true); $('optSound').checked = true; } });
+    if (MUSIC) { MUSIC.sound(d.sound); MUSIC.start('company'); tuneMood(); }
     $('optFast').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.speed = $('optFast').checked ? 2 : 1; save(); });
     $('optMotion').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });
     $('optSell').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.autoSell = $('optSell').checked; save(); });
