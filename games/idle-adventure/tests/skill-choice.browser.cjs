@@ -23,8 +23,9 @@ const server=http.createServer((req,res)=>{
 });
 async function state(page){return page.evaluate(()=>({star:IAUI.d().heroes.bori.st,copies:IAUI.d().copies,wait:IAUI.d().skillWait,skill:IAUI.d().skill,rev:IAUI.d().skillRevision,serial:IAUI.d().skillSynthN,lv:IAUI.d().heroes.bori.lv,gear:IAUI.d().heroes.bori.g.w?.id,savedLv:JSON.parse(localStorage.getItem(IAS.KEY)).heroes.bori.lv}));}
 async function openForge(page){
- await page.locator('[data-sheet="party"]').click();
+ await page.locator('.dock [data-sheet="party"]').click();
  await page.locator('#sheetBody .forgeEntry').click();
+    await page.locator('.learnFold:not([open])>summary').click({timeout:1500}).catch(()=>{});
  const target=page.locator('[data-act="forgeTarget"][data-id="bori"]');
  if(await target.isEnabled())await target.click();
 }
@@ -239,7 +240,7 @@ async function select(page){
      },{key:S.LEGACY_KEY,data:seed()});
      const legacy=await fallback.newPage();legacy.setDefaultTimeout(7500);
      await legacy.goto(game);
-     await legacy.locator('[data-sheet="party"]').click();
+     await legacy.locator('.dock [data-sheet="party"]').click();
      await legacy.locator('#sheetBody [data-act="lv"][data-id="bori"]').click();
      assert.equal((await state(legacy)).savedLv,11);
      await legacy.locator('#ovSheet [data-act="close"]').click();await openForge(legacy);

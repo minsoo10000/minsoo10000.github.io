@@ -40,6 +40,7 @@
   function gem(m,x,y,z,r,c,part){rings(m,x,y,z,[[-r,.1,.1],[0,r,r*.65],[r*.9,.1,.1]],c,part,6,true);}
   function eye(m,x,y,z){ball(m,x,y,z,.82,1.25,.55,'#252736','head',6);ball(m,x-.17,y+.42,z+.42,.25,.3,.17,'#fff6db','head',4);}
   function hat(m,kind,hair,cloth){var g='head';
+    if(MIXHAT[kind])return;                       // fused companions get their headwear from mixParts
     if(kind==='helm'){rings(m,0,41,0,[[0,10.2,7.7],[5,9.6,7.4],[9,5.4,4.8],[10,.8,1]],'#82949f',g,8,true);box(m,0,42,7,19,2,2,'#d5c7a6',g,true);}
     else if(kind==='acorn'){rings(m,0,42,0,[[0,10.6,7.4],[4,10,7],[8,5,4],[9,.3,.3]],'#9a6847',g,8);rod(m,[0,50,0],[2,54,-1],1,'#58412e',g);}
     else if(kind==='sunhat'){rings(m,0,43,0,[[-1,14,10],[1,14,10],[2,8,6],[7,7,5],[8,3,2]],'#d9bd70',g,10);rings(m,0,45,0,[[0,8.2,6.2],[1.8,8.2,6.2]],'#cf6153',g,10);}
@@ -132,6 +133,64 @@
       rod(m,hood[0],hood[1],.33,pal.thread,b);rod(m,hood[1],hood[2],.33,pal.thread,b);
     }
     if(def.role==='mage')rings(m,0,46,-1,[[0,7.8,6.1],[1.25,8.4,5.9],[2.4,5.4,4.2],[8.4,2.1,1.8],[10.5,.32,.36]],dye(cloth,.73),b,10,'fiber');
+  }
+  // ---- fused companions (2.7): each wears a silhouette of its own, built from the two friends it came from
+  var MIXHAT={oakcrown:1,tricorn:1,wingcap:1,antlers:1,orbit:1,sunhat2:1,mossrock:1,stonehood:1,rainbow:1,mirrormask:1};
+  function arc(m,cx,cy,z,rx,ry,a0,a1,n,r,col,part,metal){var p=null;for(var i=0;i<=n;i++){var a=a0+(a1-a0)*i/n,q=[cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,z];if(p)rod(m,p,q,r,typeof col==='string'?col:col[i%col.length],part,metal);p=q;}}
+  function mixParts(m,def,w){
+    var k=def.hat,h='head',i,s;
+    if(k==='oakcrown'){
+      rings(m,0,43.5,0,[[0,6.5,5.8],[2.2,6.9,6.1]],'#d8b25e',h,10,true);
+      for(s=-1;s<=1;s+=2){rod(m,[s*4,45,-1],[s*9,53,-2],1.15,'#6b4a30',h,'wood');rod(m,[s*7,50,-1.6],[s*13,54,-2],.8,'#7d5838',h,'wood');rod(m,[s*8.4,52,-2],[s*7,60,-2],.8,'#7d5838',h,'wood');
+        [[13,55],[7,61],[10,57]].forEach(function(q){ball(m,s*q[0],q[1],-2,2.6,2.2,2,'#6fae5a',h,6);});
+        ball(m,s*(w+1.6),30,0,5.4,3.9,5,'#7a5232',s<0?'armL':'armR',8);ball(m,s*(w+2.4),32.6,0,3.7,2.1,3.6,'#6fae5a',s<0?'armL':'armR',7);}
+      rod(m,[-5,22,6.6],[5,27,6.6],1.2,'#d8b25e','body',true);
+      gem(m,0,24.6,8.2,2.6,'#ffcf6a','body');
+    }else if(k==='tricorn'){
+      rings(m,0,43.6,0,[[0,10.2,9.4],[1.4,10.6,9.6],[1.9,6.7,6],[6.2,5.7,5],[7,2,2]],'#27466e',h,12,'leather');
+      for(s=-1;s<=1;s+=2)prism(m,s<0?[[-12.4,44.4],[-4,45.2],[-5,51.6]]:[[5,51.6],[4,45.2],[12.4,44.4]],4.8,1.5,'#315a8c',h,'leather');
+      prism(m,[[-5.4,45],[5.4,45],[0,51.8]],8.6,1.4,'#315a8c',h,'leather');gem(m,0,47.6,9.9,2.2,'#ffd76a',h);
+      rod(m,[5.4,48,-1],[13,57,-4],1.25,'#f3efe2',h);rod(m,[13,57,-4],[17,55,-5],1,'#f3efe2',h);
+      for(s=-1;s<=1;s+=2){ball(m,s*(w+.9),29.4,0,4,1.8,4,'#ffd76a',s<0?'armL':'armR',8);for(i=-1;i<=1;i++)rod(m,[s*(w+1.6)+i*1.5,28.6,2.6],[s*(w+2)+i*1.6,25.4,3.2],.45,'#ffd76a',s<0?'armL':'armR',true);}
+      for(i=0;i<3;i++)gem(m,0,26-i*4,5.8,.9,'#ffd76a','body');
+    }else if(k==='wingcap'){
+      rings(m,0,43.4,0,[[0,6.4,5.8],[1.6,6.6,6]],'#ffd97a',h,10,true);gem(m,0,45,6.4,1.9,'#fff2b0',h);
+      for(s=-1;s<=1;s+=2)for(i=0;i<5;i++){var a=.15+i*.27,l=[25,24,21,17,12][i];
+        rod(m,[s*4,25,-6],[s*(4+Math.cos(a)*l),25+Math.sin(a)*l*1.18,-8-i*.5],[1.9,1.8,1.6,1.4,1.2][i],['#ffe9a6','#ffd47a','#f7b45e','#c98fc8','#6f6fc0'][i],'cape','emissive');}
+    }else if(k==='antlers'){
+      for(s=-1;s<=1;s+=2){rod(m,[s*3.6,45,0],[s*8,53,-1],1.05,'#c79a62',h,'wood');rod(m,[s*8,53,-1],[s*7,63,-1],.85,'#d8b07a',h,'wood');rod(m,[s*8,53,-1],[s*14,57,-1],.8,'#d8b07a',h,'wood');rod(m,[s*7.6,57,-1],[s*12,63,-1],.65,'#e6c794',h,'wood');
+        gem(m,s*14.6,54.2,0,1.5,'#ffd76a',h);gem(m,s*7,64.4,0,1.3,'#b6e08a',h);}
+      rings(m,0,27.2,0,[[0,8.6,6.5],[1.8,7.8,5.9],[3.4,5.2,4.3]],'#5f8f56','body',10,'fiber');
+      for(i=0;i<6;i++){var t=i*Math.PI/3;ball(m,Math.cos(t)*8,27.6,Math.sin(t)*6,1.9,1.4,1.6,i%2?'#d98a3a':'#7fae5a','body',6);}
+      rod(m,[-w-1.6,16,4],[-w-8,30,8],.55,'#fff3d0','armL','emissive');
+    }else if(k==='orbit'){
+      var ring=[];for(i=0;i<=20;i++){var th=i*Math.PI/10;ring.push([Math.cos(th)*19,34+Math.sin(th)*6.2,Math.sin(th)*15-2]);if(i)rod(m,ring[i-1],ring[i],.55,i%3?'#8fe3ea':'#ffffff','body','emissive');}
+      [[3,2.7,'#ffe08a'],[9,2.1,'#7fd7e8'],[15,2.4,'#c9a6ff']].forEach(function(q){ball(m,ring[q[0]][0],ring[q[0]][1],ring[q[0]][2],q[1],q[1],q[1],q[2],'body',8);});
+      gem(m,0,61,0,2.7,'#fff0b0',h);
+      for(s=-1;s<=1;s+=2)gem(m,s*(w+1.6),31.6,0,2.5,'#7fd7e8',s<0?'armL':'armR');
+    }else if(k==='sunhat2'){
+      rings(m,0,45,-.6,[[0,14.6,12.4],[1,15,12.8],[1.8,8.4,7]],'#6b2a50',h,14,'fiber');rings(m,0,46.8,-.6,[[0,8.6,7.2],[2,8.1,6.8]],'#ffc65a',h,12,'emissive');
+      rings(m,0,34,-10,[[-.1,.1,.1],[0,.1,.1]],'#ffb347','cape',6);
+      for(i=0;i<12;i++){var b=i*Math.PI/6;rod(m,[Math.cos(b)*12.4,36+Math.sin(b)*12.4,-9],[Math.cos(b)*(i%2?17:21.5),36+Math.sin(b)*(i%2?17:21.5),-9.6],i%2?1:1.5,i%2?'#ff8f3f':'#ffcf5a','cape','emissive');}
+      arc(m,0,36,-9,12.4,12.4,0,Math.PI*2,18,1.25,'#ffd86f','cape','emissive');
+    }else if(k==='mossrock'){
+      ball(m,0,44,-.8,8.6,4.6,7.6,'#7d8478',h,9);ball(m,-2,47.2,0,7,2.8,6.2,'#7fae5a',h,8);ball(m,5,46.2,1,4.2,2.4,4,'#94c268',h,7);rod(m,[2,48,0],[3,55,0],.55,'#5c8a44',h);ball(m,3,56,0,1.9,1.7,1.9,'#f3c7d8',h,6);
+      for(s=-1;s<=1;s+=2){var ar=s<0?'armL':'armR';ball(m,s*(w+3),29.4,-.4,7.4,6,6.4,'#7d8478',ar,9);ball(m,s*(w+3.6),33.6,-.4,5.7,2.6,5.2,'#7fae5a',ar,8);ball(m,s*(w+3),17,2.2,4.4,4.8,4.4,'#8b9186',ar,8);}
+      ball(m,0,17,-5.6,9.5,10,5,'#6d766c','body',9);ball(m,-1,24.6,-6.6,7.6,3.4,4.2,'#7fae5a','body',8);
+    }else if(k==='stonehood'){
+      for(i=-1;i<=1;i++)gem(m,i*4.4,46.8-Math.abs(i)*1.6,1,3.1-Math.abs(i)*.6,i?'#c9a06a':'#f0c47a',h);
+      for(s=-1;s<=1;s+=2){var ap=s<0?'armL':'armR';prism(m,s<0?[[-w-7.4,27],[-w+1,26],[-w+1.6,33],[-w-3,38],[-w-8.4,33]]:[[w+8.4,33],[w+3,38],[w-1.6,33],[w-1,26],[w+7.4,27]],0,7.4,'#8d8577',ap,'leather');gem(m,s*(w+3.4),31.6,4.6,1.7,'#f0c47a',ap);}
+      for(i=0;i<3;i++)ball(m,(i-1)*7.6,12+i%2*3,-7.4,4.4,4,3.4,i%2?'#8d8577':'#77705f','body',7);
+    }else if(k==='rainbow'){
+      ['#ff9aa8','#ffc98a','#fff0a0','#a8e6a4','#98d2f2','#c9b0f2'].forEach(function(c,j){var r=22.5-j*2.1;arc(m,0,27,-8-j*.15,r,r*1.12,.12,Math.PI-.12,14,1.2,c,'cape','emissive');});
+      for(s=-1;s<=1;s+=2){ball(m,s*21,28,-7,5.2,3.7,3.6,'#f7fbff','cape',8);ball(m,s*15.6,26.6,-6.4,4.2,3.1,3.2,'#e6f0fa','cape',8);ball(m,s*4.4,47,0,4.4,3.3,4,'#f7fbff',h,8);}
+      ball(m,0,49.4,0,5.2,3.9,4.6,'#ffffff',h,8);
+      rings(m,0,26.6,0,[[0,8.2,6.1],[2.4,8.6,6.5],[4,5.6,4.6]],'#f2f7fd','body',10,'fiber');
+    }else if(k==='mirrormask'){
+      prism(m,[[-5,38.2],[0,36.4],[5,38.2],[5.6,42],[0,43],[-5.6,42]],5.4,1,'#dff2fb',h,true);rod(m,[-4,40.2,6.1],[-1.3,39.8,6.3],.5,'#2f4a78',h);rod(m,[4,40.2,6.1],[1.3,39.8,6.3],.5,'#2f4a78',h);
+      rings(m,0,43.6,-.4,[[0,6.2,5.6],[1.8,6.4,5.8],[5,4.2,3.6],[6.4,.6,.6]],'#dff2fb',h,10,true);rod(m,[0,48,-1],[9,56,-7],1.2,'#7fb7dc',h);rod(m,[9,56,-7],[16,51,-9],.9,'#a7d3ec',h);
+      for(s=-1;s<=1;s+=2){prism(m,s<0?[[-24,16],[-16,12],[-13,30],[-19,40],[-25,33]]:[[25,33],[19,40],[13,30],[16,12],[24,16]],-9,1.1,'#bfe4f7','cape',true);rod(m,[s*18,17,-8.2],[s*20,35,-8.2],.45,'#ffffff','cape','emissive');}
+    }
   }
   function heroModel(def,style){
     var m=make(style.high),role=def.role,p=TAILOR[role]||TAILOR.warrior,cloth=style.cloth||def.c[1],trim=style.trim||p.thread,lv=style.look||0,
@@ -234,6 +293,7 @@
     if(lv>=1)rings(m,0,28.5,0,[[0,4.55,3.55],[1.8,4.54,3.38],[2.25,4.15,3.02]],style.scarf||p.thread,'body',9,'fiber');
     if(lv>=2)gem(m,.05,23,6.15,1.56,'#e3ba72','body');
     if(lv>=4)rings(m,0,50.05,0,[[0,3.6,3.03],[1.25,3.7,2.98],[1.6,3.54,2.85]],'#e1b56d','head',9,true);
+    if(def.mix)mixParts(m,def,w);
     // The model remains within the existing actor and portrait bounds.
     m.v.forEach(function(v){if(v[1]>49)v[1]=49+(v[1]-49)*.67;});
     return m;

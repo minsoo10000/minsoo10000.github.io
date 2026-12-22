@@ -10,7 +10,8 @@
   var STAGES = 1000;   // 1,000 numbered stages, then the endless Starway
   var CHEST = 0.3;             // chance of a chest on an ordinary floor
   var BIG = 1e300;             // every number stops growing here, so nothing turns into Infinity or NaN
-  var HERO = {}; D.HEROES.forEach(function (h) { HERO[h.id] = h; });
+  var HERO = {}; D.HEROES.concat(D.MIXES).forEach(function (h) { HERO[h.id] = h; });
+  function isMix(id) { return !!(HERO[id] && HERO[id].mix); }
   var RIDX = {}; D.REGIONS.forEach(function (r, i) { RIDX[r.id] = i; });
 
   // ---------------------------------------------------------------- numbers
@@ -107,7 +108,7 @@
       else if (s.kind === 'pair') { if (roles[s.k[0]] && roles[s.k[1]]) lvl = 0; }
       else if (s.kind === 'twice') { if ((roles[s.k] || 0) >= 2) lvl = 0; }
       else if (s.kind === 'distinct') { if (Object.keys(roles).length >= s.k) lvl = 0; }
-      else if (s.kind === 'duo') { if (ids.indexOf(s.k[0]) >= 0 && ids.indexOf(s.k[1]) >= 0) lvl = 0; }
+      else if (s.kind === 'duo') { if (ids.indexOf(s.k[0]) >= 0 && ids.indexOf(s.k[1]) >= 0 || ids.some(function (id) { return HERO[id].syn === s.id; })) lvl = 0; }
       if (lvl >= 0) out.push({ id: s.id, syn: s, v: s.v[lvl], lvl: lvl });
     });
     return out;
@@ -157,7 +158,7 @@
     var g = me.g || {}, w = g.w, a = g.a, c = g.c;
     if (c) { var o = {}; o[c.k] = c.v; addMods(own, o); }
     var gf = giftOf(d, id); if (gf) addMods(own, giftMods(gf));
-    var st = starOf(d, id), aw = awakeOf(d, id), k = growth(lv) * starMul(st) * bondMul(d, id) * awakeMul(aw) * shinyMul(d, id), gm = globalMul(d);
+    var st = starOf(d, id), aw = awakeOf(d, id), k = growth(lv) * starMul(st) * bondMul(d, id) * awakeMul(aw) * shinyMul(d, id) * (h.mix ? MIX_X : 1), gm = globalMul(d);
     var hp = 60 * R.hp * k + (a ? a.v * R.hp : 0);
     hp *= (1 + (own.hpPct || 0) + (pm.allPct || 0) + (h.role === 'tank' ? (pm.tankHp || 0) : 0)) * gm;
     var atk = 10 * R.atk * k + (w ? w.v * R.atk : 0) + (c ? c.v2 * R.atk : 0);
@@ -289,9 +290,11 @@
   }
   function hurtHero(b, f, h, mult) {
     if (!h || !h.alive) return;
-    var dmg = f.atk * mult * (60 / (60 + h.def)) * h.dmgTaken * (h.shieldT > 0 ? 0.5 : 1);
+    var dmg = f.atk * mult * (60 / (60 + h.def)) * h.dmgTaken * (h.shieldT > 0 || h.oakT > 0 || h.giantT > 0 ? 0.5 : 1);
     dmg = Math.max(1, Math.round(sat(dmg)));
+    if (h.oakT > 0) h.oakStore = sat((h.oakStore || 0) + dmg);
     h.hp -= dmg;
+    if (b.guardT > 0 && h.hp < 1) h.hp = 1;      // under the rainbow nobody falls
     b.ev.push({ k: 'hit', side: 'h', i: h.slot, v: dmg, from: f.slot });
     if (h.tauntT > 0 && h.reflV) dealRaw(b, h, f, dmg * h.reflV + h.atk * 0.3 * h.reflV, false);
     if (h.hp <= 0) {
@@ -332,13 +335,24 @@
       case 'lift': return { a: m(20 + 10 * r, 120), p: p };
       case 'quake': return { a: m(1 + 0.5 * r, 5), p: p };
       case 'edge': return { b: m(20 + 5 * r, 60), p: p };
+      // fused companions
+      case 'oakwall': return { a: m(3.5 + 0.5 * r, 8), b: m(100 + 50 * r, 600), p: p };
+      case 'treasure': return { a: m(1 + 0.5 * r, 6), p: p };
+      case 'daybreak': return { a: m(1 + Math.ceil(r / 2), 6), p: p };
+      case 'encore': return { a: m(15 + 5 * r, 60), p: p };
+      case 'galaxy': return { a: m(2 + 0.5 * r, 6), b: m(4 + r, 14), p: p };
+      case 'solar': return { a: m(5 + r, 12), p: p };
+      case 'golem': return { a: m(6 + r, 14), b: m(2 + r, 10), p: p };
+      case 'avalanche': return { a: m(2 + 0.5 * r, 6), p: p };
+      case 'rainbow': return { a: m(3 + 0.5 * r, 7), p: p };
+      case 'mirrorblade': return { a: m(6 + r, 14), b: m(50 + 10 * r, 130), p: p };
     }
     return { p: p };
   }
   function anyFoe(b) { var a = alive(b.F); return a.length ? a[Math.floor(b.rnd() * a.length)] : null; }
   function useSkill(b, h) {
     var k = h.sig, x = sigInfo(k, h.sr), p = x.p, heal = h.atk * h.heal * p;
-    var needFoe = k !== 'rain' && k !== 'grow';
+    var needFoe = k !== 'rain' && k !== 'grow' && k !== 'rainbow';
     if (needFoe && !frontFoe(b)) return false;
     var i, f;
     switch (k) {
@@ -373,6 +387,41 @@
         if (f && !f.boss && f.hp < f.max * x.b / 100) dealRaw(b, h, f, f.hp, true);
         else hurtFoe(b, h, f, 3 * p, true);
         break;
+      // ---- fused companions: each one changes how the fight goes for a few seconds
+      case 'oakwall': h.oakT = x.a; h.oakStore = 0; h.tauntT = Math.max(h.tauntT || 0, x.a); h.reflV = 0; break;
+      case 'treasure':
+        alive(b.F).forEach(function (o) {
+          var g = Math.max(1, Math.round(sat(o.gold * x.a * b.goldMul)));
+          b.gold = sat(b.gold + g); b.ev.push({ k: 'spill', i: o.slot, v: g });
+          hurtFoe(b, h, o, 2 * p, true);
+        });
+        break;
+      case 'daybreak':
+        var sure = b.sureT; b.sureT = 1;
+        alive(b.H).forEach(function (o) {
+          for (var n = 0; n < x.a; n++) { var tg = o.ranged ? weakFoe(b) : frontFoe(b); if (!tg) break; if (!n) b.ev.push({ k: 'act', side: 'h', i: o.slot, kind: o.ranged ? 'shot' : 'melee', to: tg.slot }); hurtFoe(b, o, tg, (o === h ? 1.6 : 1.2) * p, true); }
+        });
+        b.sureT = sure; break;
+      case 'encore':
+        b.songV = b.songT > 0 ? Math.max(b.songV, x.a / 100) : x.a / 100; b.songT = Math.max(b.songT, 6);
+        alive(b.H).forEach(function (o) { if (o !== h && o.sig !== 'encore') useSkill(b, o); });
+        break;
+      case 'galaxy':
+        alive(b.F).forEach(function (o) { o.stunT = Math.max(o.stunT || 0, o.boss ? x.a / 2 : x.a); });
+        b.freezeT = x.a;
+        for (i = 0; i < x.b; i++) hurtFoe(b, h, anyFoe(b), 1.5 * p, true);
+        break;
+      case 'solar': b.sunT = x.a; b.sunN = 1; b.sunBy = h.slot; b.sunV = 1.1 * p; break;
+      case 'golem': h.giantT = x.a; h.giantV = x.b / 100; h.t = Math.min(h.t, 0.4); break;
+      case 'avalanche':
+        alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 1.6 * p, true); if (o.alive) { var st = o.boss ? x.a / 2 : x.a; o.stunT = Math.max(o.stunT || 0, st); o.markT = Math.max(o.markT || 0, st); o.markV = Math.max(o.markV || 0, 1); } });
+        break;
+      case 'rainbow':
+        var lifted = false; b.H.forEach(function (o) { if (!o.alive) { lifted = true; o.alive = true; o.hp = Math.max(1, Math.round(o.max * 0.6)); b.ev.push({ k: 'revive', i: o.slot, from: h.slot }); } });
+        if (!lifted && !injured(b, 0.8)) return false;
+        alive(b.H).forEach(function (o) { healHero(b, h, o, heal * 1.6); }); b.guardT = Math.max(b.guardT || 0, x.a);
+        break;
+      case 'mirrorblade': h.cloneT = x.a; h.cloneV = x.b / 100 * p; break;
       default: return false;
     }
     tacticalSkill(b, h);
@@ -388,7 +437,9 @@
         var exposed = h.role === 'ranger' ? b.F.filter(function (x) { return x.alive && x.exposeT > 0; })[0] : null;
         var f = exposed || (h.role === 'ranger' ? weakFoe(b) : frontFoe(b)); if (!f) return;
         b.ev.push({ k: 'act', side: 'h', i: h.slot, kind: h.ranged ? 'shot' : 'melee', to: f.slot });
-        hurtFoe(b, h, f, 1, false);
+        if (h.giantT > 0) { alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 2.4, false); }); b.ev.push({ k: 'smash', i: h.slot }); }
+        else hurtFoe(b, h, f, 1, false);
+        if (h.cloneT > 0) for (var cl = 0; cl < 2; cl++) { var ct = f.alive ? f : frontFoe(b); if (!ct) break; b.ev.push({ k: 'clone', i: h.slot, n: cl, to: ct.slot }); hurtFoe(b, h, ct, h.cloneV, false); }
       }
     }
   }
@@ -407,13 +458,24 @@
     if (b.tideT > 0) b.tideT -= sp;
     if (b.growT > 0) b.growT -= sp;
     if (b.liftT > 0) b.liftT -= sp;
+    if (b.guardT > 0) b.guardT -= sp;
+    if (b.freezeT > 0) b.freezeT -= sp;
+    if (b.sunT > 0) {
+      b.sunT -= sp; b.sunN -= sp;
+      var sun = b.H[b.sunBy];
+      if (b.sunT <= 0) { alive(b.F).forEach(function (o) { hurtFoe(b, sun, o, b.sunV * 3, true); }); b.ev.push({ k: 'sunset' }); }
+      else if (b.sunN <= 0) { b.sunN += 1; alive(b.F).forEach(function (o) { hurtFoe(b, sun, o, b.sunV, true); }); }
+    }
     var i, h, f, lift = b.liftT > 0 ? 1 + b.liftV : 1, grow = b.growT > 0 ? b.growV : 0;
     for (i = 0; i < b.H.length; i++) {
       h = b.H[i]; if (!h.alive) continue;
-      var rg = (h.regen || 0) + grow;
+      var rg = (h.regen || 0) + grow + (h.giantT > 0 ? h.giantV : 0);
       if (rg && h.hp < h.max) h.hp = Math.min(h.max, h.hp + h.max * rg * sp);
       if (h.shieldT > 0) h.shieldT -= sp;
       if (h.tauntT > 0) h.tauntT -= sp;
+      if (h.giantT > 0) h.giantT -= sp;
+      if (h.cloneT > 0) h.cloneT -= sp;
+      if (h.oakT > 0) { h.oakT -= sp; if (h.oakT <= 0) { var ow = sigInfo('oakwall', h.sr), store = h.oakStore * ow.b / 100; h.oakStore = 0; b.ev.push({ k: 'oakburst', i: h.slot }); alive(b.F).forEach(function (o) { dealRaw(b, h, o, store + h.atk * 1.5 * ow.p, false); }); } }
       h.cd -= sp; if (h.cd <= 0 && useSkill(b, h)) h.cd = h.cdMax;
       h.t -= sp * lift; if (h.t <= 0) { heroAct(b, h); h.t += h.spd; }
       if (!frontFoe(b)) break;
@@ -719,7 +781,7 @@
     });
     return out;
   }
-  function ownedCount(d) { return Object.keys(d.heroes).filter(function (id) { return HERO[id]; }).length; }
+  function ownedCount(d) { return Object.keys(d.heroes).filter(function (id) { return HERO[id] && !HERO[id].mix; }).length; }
 
   // ---------------------------------------------------------------- bonds, outfits, night (2.2)
   // bond level L needs 30, 300, 3000 stages cleared together, then three times more for each level after that
@@ -844,7 +906,7 @@
   function shinyNew(d) { return Object.keys(d.shiny || {}).filter(function (id) { return d.shiny[id] === 1 && HERO[id]; }); }
   function shinyTold(d, id) { if (d.shiny && d.shiny[id]) d.shiny[id] = 2; }
   function collection(d) {
-    var have = ownedCount(d), sh = Object.keys(d.shiny || {}).filter(function (id) { return HERO[id] && d.heroes[id]; }).length;
+    var have = ownedCount(d), sh = Object.keys(d.shiny || {}).filter(function (id) { return HERO[id] && !HERO[id].mix && d.heroes[id]; }).length;
     return { have: have, all: D.HEROES.length, shiny: sh };
   }
 
@@ -947,14 +1009,14 @@
   // Active-skill forge. Legacy passive talents and their pending claims remain separate.
   function equippedSkill(d, id) {
     var h = HERO[id], s = d.skill && d.skill[id], source = s && HERO[s.source];
-    var valid = source && h && source.role === h.role && Number.isInteger(s.rank) && s.rank >= 1 && s.rank <= 1e9;
+    var valid = source && h && !h.mix && !source.mix && source.role === h.role && Number.isInteger(s.rank) && s.rank >= 1 && s.rank <= 1e9;
     return { source: valid ? s.source : id, hero: valid ? source : h, rank: Math.max(sigRank(starOf(d, id)), valid ? s.rank : 1) };
   }
   function canSkillSynth(d, target, mats) {
-    if (!HERO[target] || !d.heroes[target] || d.giftWait || !Array.isArray(mats) || mats.length !== 2 || starOf(d, target) >= 1e9) return false;
+    if (!HERO[target] || HERO[target].mix || !d.heroes[target] || d.giftWait || !Array.isArray(mats) || mats.length !== 2 || starOf(d, target) >= 1e9) return false;
     var seen = {}, role = HERO[target].role, stars = starOf(d, target);
     return mats.every(function (id) {
-      if (id === target || !HERO[id] || !d.heroes[id] || seen[id] || HERO[id].role !== role || starOf(d, id) !== stars || copiesOf(d, id) < 1) return false;
+      if (id === target || !HERO[id] || HERO[id].mix || !d.heroes[id] || seen[id] || HERO[id].role !== role || starOf(d, id) !== stars || copiesOf(d, id) < 1) return false;
       seen[id] = true; return true;
     });
   }
@@ -994,6 +1056,96 @@
     checkAch(d);
     d.skillSynthN = serial + 1; d.skillWait = null; d.skillRevision = (+d.skillRevision || 0) + 1;
     return true;
+  }
+
+  // ---------------------------------------------------------------- fusion (2.7)
+  // A pair fuses once both friends are here, each has cleared enough stages with the company, and there are enough memory
+  // pieces of either one. Both stay. The new one arrives with the better level of the two and one more star than either,
+  // and stands where a friend of the pair stood, wearing that friend's gear. Fused companions grow like everyone else.
+  var MIX_X = 1.6;
+  function mixPieces(d, m) { return copiesOf(d, m.of[0]) + copiesOf(d, m.of[1]); }
+  function mixState(d, id) {
+    var m = HERO[id]; if (!m || !m.mix) return null;
+    var both = !!(d.heroes[m.of[0]] && d.heroes[m.of[1]]), b0 = d.bond ? +d.bond[m.of[0]] || 0 : 0, b1 = d.bond ? +d.bond[m.of[1]] || 0 : 0;
+    var st = { id: id, own: !!d.heroes[id], both: both, need: m.need, bonds: [b0, b1], pieces: mixPieces(d, m), cost: m.pieces };
+    st.ready = !st.own && both && b0 >= m.need && b1 >= m.need && st.pieces >= m.pieces;
+    return st;
+  }
+  function mixReady(d) { return D.MIXES.filter(function (m) { return mixState(d, m.id).ready; }).map(function (m) { return m.id; }); }
+  // pieces a pair still waits for are kept back from one-tap awakening
+  function mixHold(d, id) {
+    var hold = 0;
+    D.MIXES.forEach(function (m) { if (m.of.indexOf(id) < 0 || d.heroes[m.id] || !d.heroes[m.of[0]] || !d.heroes[m.of[1]]) return; hold = Math.max(hold, m.pieces); });
+    return hold;
+  }
+  function fuse(d, id) {
+    var st = mixState(d, id); if (!st || !st.ready) return null;
+    var m = HERO[id], a = m.of[0], b = m.of[1], left = m.pieces;
+    // take the pieces from whoever has more, one at a time
+    while (left > 0) { var from = copiesOf(d, a) >= copiesOf(d, b) ? a : b; d.copies[from] = copiesOf(d, from) - 1; left--; }
+    var star = Math.max(starOf(d, a), starOf(d, b)) + 1;
+    d.heroes[id] = { lv: Math.max(d.heroes[a].lv, d.heroes[b].lv), st: star, g: { w: null, a: null, c: null } };
+    if (star > (d.topStar | 0)) { d.topStar = star; logTop(d, star, id); }
+    d.order.push(id);
+    var p = party(d).slice(), i = p.indexOf(a) >= 0 ? p.indexOf(a) : p.indexOf(b), out = null;
+    if (p.indexOf(a) >= 0 && p.indexOf(b) >= 0) i = HERO[a].role === m.role ? p.indexOf(a) : HERO[b].role === m.role ? p.indexOf(b) : i;
+    if (i >= 0) { out = p[i]; p[i] = id; d.party = p; ['w', 'a', 'c'].forEach(function (s) { d.heroes[id].g[s] = d.heroes[out].g[s]; d.heroes[out].g[s] = null; }); }
+    else if (p.length < seats(d)) { p.push(id); d.party = p; }
+    checkAch(d);
+    return { id: id, of: [a, b], out: out, joined: d.party.indexOf(id) >= 0 };
+  }
+
+  // ---------------------------------------------------------------- one tap for everything (2.7)
+  // The big button does the whole round: better gear on, awakening, camp upgrades with embers, then gold into levels.
+  // opt: which parts the player leaves to it (settings). The order of camp buys: the coach, one level of each, the fifth
+  // seat, then always the cheapest. Pieces a waiting fusion needs are never spent here.
+  function campNextBuy(d) {
+    if (campCost(d, 'tutor')) return 'tutor';
+    var list = D.CAMP.filter(function (c) { return !c.feature; }), fresh = list.filter(function (c) { return !(d.camp[c.id] | 0); });
+    if (!fresh.length && campCost(d, 'seat')) return 'seat';
+    return (fresh.length ? fresh : list).sort(function (a, b) { return campCost(d, a.id) - campCost(d, b.id); })[0].id;
+  }
+  function canAwakenFree(d, id) { return !!d.heroes[id] && copiesOf(d, id) - awakeCost(awakeOf(d, id)) >= mixHold(d, id); }
+  function careTodo(d, opt) {
+    opt = opt || {}; var out = { gear: 0, awaken: 0, camp: 0 };
+    if (opt.gear !== false) {
+      var seen = {};
+      party(d).forEach(function (id) { ['a', 'c'].forEach(function (s) { var sc = itemScore(d.heroes[id].g[s], HERO[id].role); if (d.inv.some(function (it) { return it.s === s && !seen[it.id] && itemScore(it, HERO[id].role) > sc && (seen[it.id] = 1); })) out.gear++; }); });
+      if (d.inv.some(function (it) { return it.s === 'w'; })) out.gear += weaponFit(d, true).rows.length;
+    }
+    if (opt.awaken !== false) out.awaken = ownedIds(d).filter(function (id) { return canAwakenFree(d, id); }).length;
+    if (opt.camp !== false && d.embers >= campCost(d, campNextBuy(d))) out.camp = 1;
+    return out;
+  }
+  function care(d, opt) {
+    opt = opt || {}; var r = { gear: 0, awaken: [], camp: [], levels: 0, before: power(d) };
+    if (opt.gear !== false) r.gear = autoEquip(d);
+    if (opt.awaken !== false) ownedIds(d).forEach(function (id) { var n = 0; while (canAwakenFree(d, id) && n < 200) { awaken(d, id); n++; } if (n) r.awaken.push({ id: id, n: awakeOf(d, id) }); });
+    if (opt.camp !== false) for (var i = 0; i < 300; i++) { var c = campNextBuy(d); if (!buyCamp(d, c)) break; r.camp.push(c); }
+    r.levels = train(d, 100000); r.after = power(d);
+    return r;
+  }
+  // the strongest line-up that still has a guard in front and a healer behind when there is one
+  function bestParty(d) {
+    var ids = ownedIds(d), n = Math.min(seats(d), ids.length), solo = {};
+    ids.forEach(function (id) { solo[id] = power(d, [id]); });
+    var by = ids.slice().sort(function (a, b) { return solo[b] - solo[a]; }), pick = [];
+    ['tank', 'healer'].forEach(function (r) { var x = by.filter(function (id) { return HERO[id].role === r; })[0]; if (x && pick.length < n) pick.push(x); });
+    by.forEach(function (id) { if (pick.length < n && pick.indexOf(id) < 0) pick.push(id); });
+    // swap in anyone who raises the whole team's power (pairs and origins count here)
+    for (var round = 0; round < 3; round++) {
+      var best = power(d, pick), done = true;
+      for (var i = 0; i < pick.length; i++) by.forEach(function (id) {
+        if (pick.indexOf(id) >= 0) return;
+        var t = pick.slice(); t[i] = id;
+        if (!t.some(function (x) { return HERO[x].role === 'tank'; }) && pick.some(function (x) { return HERO[x].role === 'tank'; })) return;
+        if (!t.some(function (x) { return HERO[x].role === 'healer'; }) && pick.some(function (x) { return HERO[x].role === 'healer'; })) return;
+        var v = power(d, t); if (v > best * 1.0001) { best = v; pick = t; done = false; }
+      });
+      if (done) break;
+    }
+    var line = { tank: 0, warrior: 1, bard: 2, ranger: 3, mage: 4, healer: 5 };
+    return pick.sort(function (a, b) { return line[HERO[a].role] - line[HERO[b].role] || solo[b] - solo[a]; });
   }
 
   // ---------------------------------------------------------------- records
@@ -1221,6 +1373,7 @@
     equippedSkill: equippedSkill, canSkillSynth: canSkillSynth, skillChoices: skillChoices, prepareSkillSynth: prepareSkillSynth, chooseSkill: chooseSkill, cancelSkillSynth: cancelSkillSynth,
     SHINY_JOIN: SHINY_JOIN, SHINY_COPY: SHINY_COPY, SHINY_X: SHINY_X, shinyOf: shinyOf, shinyMul: shinyMul, setShiny: setShiny, rollShiny: rollShiny, shinyNew: shinyNew, shinyTold: shinyTold, collection: collection,
     markDay: markDay, campLevel: campLevel, campLook: campLook, campNext: campNext, DOUBLE_MIN: DOUBLE_MIN, canDouble: canDouble, doubleAway: doubleAway, canDoubleAd: canDoubleAd, doubleAwayAd: doubleAwayAd,
+    MIX_X: MIX_X, isMix: isMix, mixState: mixState, mixReady: mixReady, mixHold: mixHold, fuse: fuse, careTodo: careTodo, care: care, campNextBuy: campNextBuy, canAwakenFree: canAwakenFree, bestParty: bestParty, ownedAwaken: ownedIds,
     session: session, step: step, boost: boost, refresh: refresh, startDaily: startDaily, leaveDaily: leaveDaily, setFloor: setFloor, slowFight: slowFight, away: away
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
