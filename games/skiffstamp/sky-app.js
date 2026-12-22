@@ -1,0 +1,241 @@
+import {CRAFT, KEYS, STEP, GIFTS, PERK, stopAt, stopName, stopX, create, near, reach, tap, step, pick, stats, price, empty, readRecord, buy, canUnlock, choose, settle, pay} from './sky-engine.js';
+import * as A from './sky-art.js';
+import {play, setSound} from './sky-sound.js';
+import {KO, say} from './i18n.js';
+
+const KEY = 'skiffstamp-flight-v1', L = KO ? 'ko' : 'en', M = window.GameMusic || null, ADS = window.GameAds || null;
+const store = () => window.GAMEBOX_STORE || window.localStorage, read = k => { try { return store().getItem(k); } catch { return null; } }, put = (k, v) => { try { store().setItem(k, v); return true; } catch { return false; } };
+const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, $ = id => document.getElementById(id), N = n => Math.floor(n).toLocaleString(L);
+const canvas = $('scene'), c = canvas.getContext('2d'), ui = $('ui');
+
+// ---------------------------------------------------------------- the record
+let rec = empty(), receipt = null, writable = true, landedOld = null;
+try { receipt = store().getItem(KEY); if (receipt !== null) { const r = readRecord(JSON.parse(receipt)); if (r) { landedOld = r.landedOld || null; delete r.landedOld; rec = r; } else writable = false; } } catch { writable = false; }
+function commit(draft) {
+  if (!writable) { $('warn').hidden = false; return false; }
+  try { if (store().getItem(KEY) !== receipt) throw 0; const raw = JSON.stringify(draft); store().setItem(KEY, raw); rec = draft; receipt = raw; return true; }
+  catch { writable = false; $('warn').hidden = false; return false; }
+}
+const keep = () => { if (run && (mode === 'fly' || mode === 'pick') && run.phase !== 'landed') { const d = structuredClone(rec); d.checkpoint = structuredClone(run); commit(d); } };
+let sound = read('skiffstamp:sound') !== 'off';
+
+// ---------------------------------------------------------------- the page
+const UP = {launcher: ['Launcher', '발사대'], wing: ['Wings', '날개'], pilot: ['Co-pilot', '부조종사'], rider: ['Wind', '바람 타기']};
+const ICON = {
+  launcher: '<path d="M4 20 12 5l8 15M8 13h8" />', wing: '<path d="M3 15c6-9 12-10 18-9-2 7-8 11-18 9Zm4-1c4-1 7-3 10-6"/>', pilot: '<circle cx="12" cy="9" r="5"/><path d="M7 9h10M4 21c1-5 4-6 8-6s7 1 8 6"/>', rider: '<path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7"/>',
+  sound: '<path d="M4 9v6h4l5 4V5L8 9Z"/><path class="on" d="M16 9c2 2 2 4 0 6M18.5 6.5c4 3 4 8 0 11"/><path class="off" d="m16 9 5 6m0-6-5 6"/>', pause: '<path d="M8 5v14M16 5v14"/>', stamp: '<path d="M4 4h16v16H4z"/><path d="m7 16 4-6 3 4 2-2 1 4"/>', back: '<path d="M14 5 7 12l7 7"/>', coin: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8"/>'
+};
+const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+ui.innerHTML = `
+<div id="top" class="bar"><div id="dist"><b id="distN">0</b><small>m</small></div><div id="road"><div id="roadText"></div><i><em id="roadFill"></em></i></div><div class="chip" id="bag">${svg('coin')}<b id="bagN">0</b></div><button id="pause" class="round" aria-label="${say('Pause', '잠깐 멈추기')}">${svg('pause')}</button></div>
+<div id="combo" aria-hidden="true"></div><div id="cheer" role="status"></div><div id="gifts"></div>
+<section id="title" class="screen"><nav><a id="gamebox-back" class="round wide" href="../" hidden>${svg('back')}<span>${say('Game Box', '게임 상자')}</span></a><span class="gap"></span><button id="lang" class="round wide">${KO ? 'English' : '한국어'}</button><button id="sound" class="round" aria-label="${say('Sound', '소리')}">${svg('sound')}</button></nav>
+ <div class="name"><h1>${say('Moonlight Airmail', '달빛 우편선')}</h1><p>${say('One tap, a little farther, all the way to the moon.', '톡 잡고 휙 날아서, 달까지 편지를 전해요.')}</p></div>
+ <div class="low"><p id="bestLine"></p><button id="play" class="go"></button><button id="book" class="soft">${svg('stamp')}<span></span></button></div></section>
+<section id="ready"><button id="toTitle" class="round" aria-label="${say('Back to title', '처음 화면으로')}">${svg('back')}</button><p id="readyTip"></p><button id="launch" class="go">${say('Launch', '발사')}</button></section>
+<section id="pick" class="veil"><div class="sheet"><h2 id="pickTitle"></h2><p id="pickPay"></p><div id="cards"></div></div></section>
+<section id="paused" class="veil"><div class="sheet small"><h2>${say('Paused', '잠깐 쉬어요')}</h2><button id="resume" class="go">${say('Keep flying', '이어 날기')}</button><button id="land" class="soft">${say('Land now and get paid', '여기서 내리고 코인 받기')}</button><button id="quit" class="soft">${say('Save and go to title', '저장하고 처음 화면으로')}</button></div></section>
+<section id="result" class="veil"><div class="sheet"><div class="head"><p id="rKick"></p><h2 id="rDist"></h2><p id="rWhy"></p><div id="rStamps"></div></div><div class="shop"><div class="wallet"><span>${say('Upgrade for the next flight', '다음 비행을 위해 강화하기')}</span><b class="chip">${svg('coin')}<span id="coins"></span></b></div><div id="ups"></div><button id="upAll" class="soft"></button><div id="planes"></div></div><div class="foot"><button id="twice" class="soft" hidden></button><button id="again" class="go">${say('Fly again', '다시 날리기')}</button><button id="home" class="soft">${say('Title', '처음 화면')}</button></div></div></section>
+<section id="album" class="veil"><div class="sheet"><h2>${say('Stamp book', '우표책')}</h2><p id="albumLine"></p><div id="stamps"></div><button id="albumClose" class="go">${say('Close', '닫기')}</button></div></section>
+<div id="warn" role="alert" hidden>${say('This flight can’t be saved right now. Another tab may have it open. Reload to go on.', '지금은 저장할 수 없어요. 다른 탭에서 열려 있을 수 있으니 새로 고쳐 주세요.')}</div>`;
+canvas.setAttribute('aria-label', say('Tap or press Space when something is on the plane. P pauses.', '비행기에 겹칠 때 화면을 누르거나 스페이스를 눌러요. P는 일시정지예요.'));
+try { if (window.top === window.self && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone && /^(localhost|127\.0\.0\.1|minsoo10000\.github\.io)$/.test(location.hostname)) $('gamebox-back').hidden = false; } catch { /* framed */ }
+
+// ---------------------------------------------------------------- state of the screen
+let mode = 'title', run = null, W = 0, H = 0, D = 1, clock = 0, scroll = 0, last = 0, acc = 0, saveIn = 0, view = {ppm: 3, y: 0, tilt: 0}, look = {from: 0, to: 0, u: 1};
+let bits = [], notes = [], trail = [], drag = null, pull = {x: 0, y: 0}, taught = 0, shownRecord = false, guard = 0, flash = 0, hopT = 9, result = null, wideTop = 0;
+function setMode(m) {
+  mode = m; document.body.dataset.mode = m; ADS?.setPlaying(m === 'fly');
+  M?.mood(m === 'title' || m === 'album' ? 'menu' : m === 'fly' ? (run?.dash > 0 ? 'tense' : 'play') : 'calm');
+}
+function resize() { const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); D = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(W * D); canvas.height = Math.round(H * D); }
+new ResizeObserver(resize).observe(canvas); resize();
+const tall = () => H > W, ground = () => H * (tall() ? .8 : .86), planeX = () => W * (tall() ? .27 : .25), size = () => Math.min(H * .17, W * (tall() ? .25 : .13));
+const padX = () => planeX() + (tall() ? W * .16 : W * .06), padY = () => ground() - H * .16;
+
+// ---------------------------------------------------------------- screens
+function paintTitle() {
+  const cp = rec.checkpoint;
+  $('play').textContent = cp ? say(`Resume at ${N(cp.dist)} m`, `${N(cp.dist)}m에서 이어 날기`) : say('Fly', '날리기');
+  $('bestLine').textContent = rec.best ? say(`Best ${N(rec.best)} m · ${rec.flights} flights`, `최고 ${N(rec.best)}m · ${rec.flights}번 날았어요`) : say('First flight. No rush, a missed ring costs nothing.', '첫 비행이에요. 놓쳐도 괜찮으니 편하게 날아요.');
+  $('book').lastElementChild.textContent = say(`Stamp book ${Math.min(rec.stops, 12)}/12`, `우표책 ${Math.min(rec.stops, 12)}/12`);
+}
+function title() { run = null; look = {from: 0, to: 0, u: 1}; setMode('title'); paintTitle(); if (clock) $('play').focus({preventScroll: true}); }
+function ready() {
+  run = null; pull = {x: 0, y: 0}; drag = null; bits = []; notes = []; trail = []; view.tilt = 0; look = {from: 0, to: 0, u: 1};
+  $('readyTip').textContent = say('Pull the plane back and let go, or just press Launch.', '비행기를 뒤로 당겼다 놓거나, 발사를 눌러요.'); setMode('ready'); $('launch').focus({preventScroll: true});
+}
+function launch(p = .8, angle = .5) {
+  if (mode !== 'ready') return; const from = {x: padX() + pull.x, y: padY() + pull.y};
+  run = create({seed: crypto.getRandomValues(new Uint32Array(1))[0], levels: rec.levels, id: rec.next, craft: rec.craft, pull: p, angle, first: rec.flights === 0});
+  const d = structuredClone(rec); d.next++; d.checkpoint = structuredClone(run); commit(d);
+  view = {ppm: scale(), y: from.y, x: from.x, tilt: -.5}; begin(); play('launch'); M?.duck?.(.4); burst(from.x, from.y, 16, ['#fff6df', '#ffd27a']);
+}
+function scale() { return (W - planeX()) / (run.spd * (tall() ? 2.15 : 2.7)); }
+function begin() { acc = 0; saveIn = 3; shownRecord = false; look = {from: Math.max(0, run.stop - (run.phase === 'pick' ? 1 : 0)), to: Math.max(0, run.stop), u: 1}; paintGifts(); if (run.phase === 'pick') openPick(); else { setMode('fly'); canvas.focus({preventScroll: true}); } hud(); }
+function resumeSaved() { run = structuredClone(rec.checkpoint); view = {ppm: 0, y: 0, x: planeX(), tilt: 0}; view.ppm = scale(); view.y = yOf(run.alt); begin(); if (mode === 'fly') pause(); }
+function pause() { if (mode !== 'fly') return; keep(); setMode('paused'); $('resume').focus({preventScroll: true}); }
+function openPick() {
+  setMode('pick'); guard = performance.now() + 420; const n = run.stop - 1;
+  $('pickTitle').textContent = say(`Welcome to ${stopName(n, 'en')}`, `${stopName(n, 'ko')} 도착`); $('pickPay').textContent = say('Mail delivered. Pick one gift for this flight.', '편지를 전했어요. 이번 비행에 쓸 선물을 하나 골라요.');
+  $('cards').replaceChildren(...run.offer.map((k, i) => {
+    const b = document.createElement('button'), a = document.createElement('canvas'), have = run.gifts[k] || 0; b.className = 'card'; b.dataset.gift = k; a.width = a.height = 144; A.gift(a.getContext('2d'), k, 144);
+    b.append(a); b.insertAdjacentHTML('beforeend', `<span><strong>${GIFTS[k][L][0]}${have ? ` <i>${say('Lv ', '')}${have + 1}${say('', '단계')}</i>` : ''}</strong><small>${GIFTS[k][L][1]}</small></span><kbd>${i + 1}</kbd>`); b.onclick = () => take(i); return b;
+  }));
+  keep();
+}
+function take(i) {
+  if (mode !== 'pick' || performance.now() < guard) return; const k = pick(run, i); if (!k) return;
+  play('pick'); paintGifts(k); setMode('fly'); cheer(GIFTS[k][L][0]); burst(planeX(), view.y, 14, ['#ffe27a', '#9fe0ff', '#ffffff']); if (k === 'rocket') dashOn(); canvas.focus({preventScroll: true});
+}
+function paintGifts(fresh) { $('gifts').replaceChildren(...Object.entries(run.gifts).filter(([, n]) => n > 0).map(([k, n]) => { const s = document.createElement('span'), a = document.createElement('canvas'); a.width = a.height = 72; A.gift(a.getContext('2d'), k, 72); s.append(a); s.title = GIFTS[k][L].join(': '); if (n > 1) s.insertAdjacentHTML('beforeend', `<b>${n}</b>`); if (k === fresh) s.className = 'new'; return s; })); }
+function landed() {
+  const d = structuredClone(rec), prev = rec.best, r = settle(d, run); result = r; if (r) commit(d); play(r?.record ? 'record' : 'land'); if (r?.record && prev) ADS?.happy();
+  setMode('landing'); setTimeout(() => { if (mode === 'landing') openResult(prev); }, quiet ? 200 : 750);
+}
+function openResult(prev = 0) {
+  const r = result || rec.last; if (!r) return title(); const far = stopX(rec.stops) - r.dist, next = stopName(rec.stops, L);
+  $('rKick').textContent = r.old ? say('Your earlier flight has landed', '날고 있던 비행이 도착했어요') : r.record ? (prev ? say('New best!', '최고 기록!') : say('First flight done!', '첫 비행 성공!')) : say('Landed', '착륙했어요'); $('result').classList.toggle('best', !!r.record);
+  $('rDist').textContent = N(r.dist) + ' m';
+  const got = say(`+${N(r.coins + (r.bonus || 0))} coins`, `코인 +${N(r.coins + (r.bonus || 0))}`);
+  $('rWhy').textContent = r.old ? got : r.record || far <= 0 ? say(`${got} · ${r.caught} caught, best combo ${r.top}`, `${got} · ${r.caught}개 잡음, 최고 콤보 ${r.top}`) : say(`${got} · ${N(far)} m short of ${next}`, `${got} · ${next}까지 ${N(far)}m 남았어요`);
+  $('rStamps').replaceChildren(...(r.stamps || []).slice(-4).map(n => { const f = document.createElement('figure'), a = document.createElement('canvas'); a.width = a.height = 132; A.stamp(a.getContext('2d'), n, 132, true); f.append(a); f.insertAdjacentHTML('beforeend', `<figcaption>${stopName(n, L)}</figcaption>`); return f; }));
+  if ((r.stamps || []).length) $('rWhy').textContent += say(' · new stamps', ' · 새 우표');
+  // CrazyGames build only: a video doubles this flight's coins, once, and only when the player asks for it
+  const offer = !!(ADS?.canOffer && r.coins >= 40 && !r.old && rec.flights > 1 && ADS.canOffer('double')); $('twice').hidden = !offer;
+  if (offer) { $('twice').innerHTML = (window.CG?.AD_ICON || '') + say(`Watch a video: +${N(r.coins)} coins`, `영상 보고 코인 +${N(r.coins)}`); ADS.offerShown('double'); $('twice').onclick = () => { $('twice').disabled = true; ADS.rewarded('double', ok => { $('twice').disabled = false; $('twice').hidden = true; if (!ok) return; const d = structuredClone(rec); d.coins += r.coins; if (commit(d)) { play('record'); shop(); } }); }; }
+  setMode('result'); shop(); { const p = $('planes'), sel = p.querySelector('.can') || p.querySelector('.sel'); if (sel) p.scrollLeft = sel.offsetLeft - p.offsetLeft - (p.clientWidth - sel.offsetWidth) / 2; } $('again').focus({preventScroll: true}); if (r.record && !quiet) for (let i = 0; i < 60; i++) bits.push({x: Math.random() * W, y: -Math.random() * H * .4, vx: (Math.random() - .5) * 40, vy: 90 + Math.random() * 120, r: 3 + Math.random() * 4, t: 0, life: 4, col: ['#ffd23c', '#ff7f8f', '#9fe0ff', '#9dffd8'][i % 4], sq: true, g: 0});
+}
+const effect = k => { const a = stats(rec.levels, rec.craft), b = stats({...rec.levels, [k]: rec.levels[k] + 1}, rec.craft); return k === 'launcher' ? say(`Speed ${Math.round(a.cruise)} → ${Math.round(b.cruise)}`, `속도 ${Math.round(a.cruise)} → ${Math.round(b.cruise)}`) : k === 'wing' ? say(`Sinks ${a.sink.toFixed(1)} → ${b.sink.toFixed(1)}`, `내려가는 속도 ${a.sink.toFixed(1)} → ${b.sink.toFixed(1)}`) : k === 'pilot' ? say(`Saves ${Math.round(a.auto * 100)} → ${Math.round(b.auto * 100)}% of misses`, `놓친 것 ${Math.round(a.auto * 100)} → ${Math.round(b.auto * 100)}% 대신 잡기`) : say(`Push ${Math.round(a.wind * 100)} → ${Math.round(b.wind * 100)}%`, `미는 힘 ${Math.round(a.wind * 100)} → ${Math.round(b.wind * 100)}%`); };
+const cheapest = r => KEYS.map(k => [price(k, r.levels[k]), k]).sort((a, b) => a[0] - b[0])[0];
+function shop(hit) {
+  $('coins').textContent = N(rec.coins);
+  $('ups').replaceChildren(...KEYS.map(k => { const b = document.createElement('button'), cost = price(k, rec.levels[k]), ok = rec.coins >= cost && writable; b.className = 'up' + (k === hit || hit === 'all' ? ' hit' : ''); b.dataset.up = k; b.disabled = !ok; b.innerHTML = `${svg(k)}<span><strong>${say(...UP[k])} <i>${rec.levels[k]}</i></strong><small>${effect(k)}</small></span><b>${N(cost)}</b>`; b.onclick = () => { const d = structuredClone(rec); if (buy(d, k) && commit(d)) { play('buy'); shop(k); $('ups').querySelector(`[data-up=${k}]:not(:disabled)`)?.focus({preventScroll: true}); } }; return b; }));
+  const all = $('upAll'); let n = 0; { const d = structuredClone(rec); while (n < 200 && buy(d, cheapest(d)[1])) n++; }
+  all.hidden = n < 2; all.textContent = say(`Upgrade ${n} times at once`, `한 번에 ${n}번 강화하기`); all.onclick = () => { const d = structuredClone(rec); for (let i = 0; i < n; i++) buy(d, cheapest(d)[1]); if (commit(d)) { play('buy'); shop('all'); $('again').focus({preventScroll: true}); } };
+  planes();
+}
+function planes() {
+  const open = canUnlock(rec) || -1;
+  $('planes').replaceChildren(...CRAFT.map((p, i) => {
+    const b = document.createElement('button'), a = document.createElement('canvas'), own = i <= rec.unlocked, sel = i === rec.craft; a.width = 150; a.height = 84; A.plane(a.getContext('2d'), i, 78, 42, 100, -.08, 1, false);
+    b.className = 'plane' + (sel ? ' sel' : '') + (own ? '' : ' far') + (i === open ? ' can' : ''); b.dataset.craft = i; b.disabled = sel || !writable || (!own && i !== open); b.setAttribute('aria-pressed', String(sel));
+    const name = say(p.en, i === 2 ? '복엽기' : i === 4 ? '제트기' : p.ko); b.title = name + (PERK[i] ? ': ' + PERK[i][L] : '');
+    b.append(a); b.insertAdjacentHTML('beforeend', `<strong>${name}</strong><small>${sel ? say('Flying this', '타는 중') : own ? (PERK[i] ? PERK[i][L] : say('Light and simple', '가볍고 단순해요')) : i === open ? say(`Get it · ${p.fee} coins`, `${p.fee}코인에 받기`) : i > rec.unlocked + 1 ? say('After the one before', '앞 비행기 다음에') : rec.best < p.need ? say(`Fly ${N(p.need)} m`, `${N(p.need)}m 날면 열려요`) : say(`${p.fee} coins`, `${p.fee}코인 필요`)}</small>`);
+    b.onclick = () => { const d = structuredClone(rec); if (choose(d, i) && commit(d)) { play('pick'); shop(); $('again').focus({preventScroll: true}); } }; return b;
+  }));
+}
+let albumFrom = 'title';
+function album() { albumFrom = mode; $('albumLine').textContent = rec.stops ? say(`${Math.min(12, rec.stops)} of 12 places reached. Next: ${stopName(rec.stops, 'en')}, ${N(stopX(rec.stops))} m`, `열두 곳 가운데 ${Math.min(12, rec.stops)}곳에 갔어요. 다음은 ${stopName(rec.stops, 'ko')}, ${N(stopX(rec.stops))}m`) : say('Fly 400 m to reach the first stop.', '400m를 날면 첫 우표를 받아요.');
+  $('stamps').replaceChildren(...Array.from({length: 12}, (_, n) => { const f = document.createElement('figure'), a = document.createElement('canvas'), got = n < rec.stops; a.width = a.height = 132; A.stamp(a.getContext('2d'), n, 132, got); f.append(a); if (!got) f.className = 'none'; f.insertAdjacentHTML('beforeend', `<figcaption>${got ? stopAt(n)[L] : N(stopX(n)) + ' m'}</figcaption>`); return f; })); setMode('album'); $('albumClose').focus({preventScroll: true}); }
+
+// ---------------------------------------------------------------- feedback
+function burst(x, y, n, cols, v = 190) { if (quiet) n = Math.min(4, n); for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, q = v * (.35 + Math.random() * .8); bits.push({x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, r: 2 + Math.random() * 3.5, t: 0, life: .45 + Math.random() * .35, col: cols[i % cols.length], g: 160}); } }
+const float = (text, x, y, col, big) => { notes.push({text, x, y, col, big, t: 0}); if (notes.length > 6) notes.shift(); };
+let cheerT = 0; function cheer(text) { const e = $('cheer'); e.textContent = text; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); clearTimeout(cheerT); cheerT = setTimeout(() => e.classList.remove('show'), 1500); }
+function dashOn() { play('star'); flash = quiet ? .15 : .5; cheer(say('Shooting star dash!', '별똥별 돌진!')); M?.mood('tense'); }
+function comboUi() { const e = $('combo'); if (!run || run.combo < 2) { e.className = ''; return; } e.innerHTML = `<b>${run.combo}</b><span>${say('combo', '콤보')}</span>`; e.className = ''; void e.offsetWidth; e.className = 'show' + (run.combo >= 20 ? ' hot2' : run.combo >= 10 ? ' hot' : ''); }
+function handle(ev) {
+  const x = planeX(), y = view.y;
+  for (const e of ev) {
+    if (e.type === 'catch') {
+      const fine = e.grade === 'perfect', ex = x + (e.x - run.dist) * view.ppm; if (e.by === 'you') taught++;
+      if (e.kind === 'star') { dashOn(); burst(ex, y, 26, ['#ffe27a', '#ff9de0', '#fff'], 280); }
+      else if (e.kind === 'letter') { play('letter', e.combo); burst(ex, y, 7, ['#fff8e6', '#e0556a']); float(`+${N(e.coins)}`, ex, y - size() * .6, '#ffe27a', fine); }
+      else { play('ring', e.combo, fine); burst(ex, y, fine ? 16 : 9, fine ? ['#fff', '#ffe27a'] : ['#ffc24a', '#ffe27a']); if (fine || e.by !== 'you') float(e.by === 'pilot' ? say('Co-pilot!', '부조종사!') : e.by === 'birds' ? say('Birds!', '새 친구!') : e.by === 'dash' ? '' : say('Perfect!', '정중앙!'), ex, y - size() * .6, fine ? '#fff' : '#9fe0ff', fine); }
+      hopT = 0; comboUi();
+    } else if (e.type === 'miss') { play('miss'); comboUi(); } else if (e.type === 'whiff') play('whiff');
+    else if (e.type === 'warm') { warmFx = 1.1; } else if (e.type === 'bounce') { play('bounce'); burst(x, ground(), 24, ['#fff', '#cfe4ff'], 240); cheer(say('Boing!', '방방!')); }
+    else if (e.type === 'stop') { look = {from: Math.max(0, e.n), to: e.n + 1, u: 0}; play('stop'); burst(x, y, 24, ['#fff8e6', '#ff7f8f', '#ffe27a'], 230); if (e.gift) openPick(); else { cheer(say(`${stopName(e.n, 'en')} · mail +${N(e.coins)}`, `${stopName(e.n, 'ko')} 배달 +${N(e.coins)}`)); keep(); } }
+    else if (e.type === 'land') { burst(x, ground(), 18, ['#d8c6a6', '#fff'], 150); landed(); }
+  }
+}
+let warmFx = 0;
+const act = () => { if (mode === 'fly') handle(tap(run)); };
+
+// ---------------------------------------------------------------- hands
+const local = e => { const r = canvas.getBoundingClientRect(); return {x: e.clientX - r.x, y: e.clientY - r.y}; };
+canvas.addEventListener('pointerdown', e => {
+  if (e.button) return; e.preventDefault(); if (mode === 'fly') return act();
+  if (mode === 'landing') return openResult(result?.record ? 0 : rec.best);
+  if (mode === 'ready') { const p = local(e); drag = {id: e.pointerId, x: p.x, y: p.y}; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine without */ } }
+});
+window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = local(e), lim = size() * 1.35; let x = Math.min(0, p.x - drag.x), y = Math.max(-lim * .4, Math.min(lim * .8, p.y - drag.y)); const q = Math.hypot(x, y); if (q > lim) { x *= lim / q; y *= lim / q; } pull = {x, y}; });
+window.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; const q = Math.hypot(pull.x, pull.y) / (size() * 1.35), a = .5 + pull.y / (size() * 2.2); drag = null; if (q < .15) { pull = {x: 0, y: 0}; return; } launch(Math.max(.35, q), a); });
+window.addEventListener('pointercancel', e => { if (drag?.id === e.pointerId) { drag = null; pull = {x: 0, y: 0}; } });
+window.addEventListener('keydown', e => {
+  const k = e.key;
+  if ((k === ' ' || k === 'Enter') && mode === 'fly') { e.preventDefault(); if (!e.repeat) act(); }
+  else if (k === ' ' && mode === 'ready' && !e.repeat) { e.preventDefault(); launch(); }
+  else if (mode === 'pick' && /^[123]$/.test(k)) take(+k - 1);
+  else if (mode === 'pick' && (k === 'ArrowRight' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowUp')) { const b = [...$('cards').children], i = b.indexOf(document.activeElement); b[(i + (k === 'ArrowRight' || k === 'ArrowDown' ? 1 : i < 0 ? 0 : 2)) % 3].focus(); e.preventDefault(); }
+  else if (k === 'Escape' || k === 'p' || k === 'P') { if (mode === 'fly') pause(); else if (mode === 'paused') resume(); else if (mode === 'album') closeAlbum(); else if (mode === 'ready') title(); }
+});
+document.addEventListener('contextmenu', e => { if (e.target === canvas) e.preventDefault(); });
+function resume() { setMode('fly'); acc = 0; last = 0; canvas.focus({preventScroll: true}); }
+const closeAlbum = () => { setMode(albumFrom); if (albumFrom === 'title') $('book').focus({preventScroll: true}); };
+$('play').onclick = () => { play('tick'); rec.checkpoint ? resumeSaved() : ready(); }; $('launch').onclick = () => launch(); $('toTitle').onclick = title; $('pause').onclick = pause; $('resume').onclick = resume;
+$('land').onclick = () => { run.phase = 'landed'; run.offer = null; landed(); }; $('quit').onclick = () => { keep(); title(); }; $('again').onclick = () => { const go = () => ready(); ADS && rec.flights > 2 ? ADS.breakAt('next', 'flight', go) : go(); }; $('home').onclick = title; $('book').onclick = album; $('albumClose').onclick = closeAlbum;
+$('lang').onclick = () => { keep(); if (put('gamebox:lang', KO ? 'en' : 'ko')) location.reload(); };
+function paintSound() { $('sound').classList.toggle('mute', !sound); $('sound').setAttribute('aria-pressed', String(sound)); setSound(sound); M?.sound(sound); }
+$('sound').onclick = () => { sound = !sound; put('skiffstamp:sound', sound ? 'on' : 'off'); paintSound(); if (sound) play('pick'); };
+window.addEventListener('blur', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'fly') pause(); else keep(); } }); window.addEventListener('pagehide', keep);
+
+// ---------------------------------------------------------------- drawing
+const yOf = h => { const top = H * .17, g = ground() - size() * .22, ref = run ? stats(run.levels, run.craft).height * 1.15 : 80; return top + (g - top) * Math.exp(-h / ref * 1.05); };
+let hudT = 0;
+function hud() {
+  if (!run) return; $('distN').textContent = N(run.dist); $('bagN').textContent = N(pay(run));
+  const a = run.stop ? stopX(run.stop - 1) : 0, b = stopX(run.stop), left = Math.max(0, b - run.dist); $('roadText').textContent = say(`Next: ${stopName(run.stop, 'en')}, ${N(left)} m`, `다음은 ${stopName(run.stop, 'ko')}, ${N(left)}m`); $('roadFill').style.transform = `scaleX(${Math.max(0, Math.min(1, (run.dist - a) / (b - a)))})`;
+  if (!shownRecord && rec.best && run.dist > rec.best) { shownRecord = true; cheer(say('Farther than ever!', '최고 기록을 넘었어요!')); play('record'); burst(planeX(), view.y, 26, ['#ffd23c', '#9dffd8', '#ff9de0'], 260); }
+}
+function text(s, x, y, px, col, align = 'center') { c.font = `800 ${px}px system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`; c.textAlign = align; c.lineJoin = 'round'; c.lineWidth = px * .26; c.strokeStyle = '#141d45cc'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
+function sling(px, py) { // the launcher: two posts and a band
+  const x = padX(), g = ground() + H * .03, s = size(), y = padY(); c.lineCap = 'round';
+  c.strokeStyle = '#5a3324'; c.lineWidth = s * .13; c.beginPath(); c.moveTo(x + s * .18, g); c.lineTo(x + s * .18, y + s * .32); c.lineTo(x + s * .42, y - s * .1); c.stroke();
+  c.strokeStyle = '#e0556a'; c.lineWidth = s * .06; c.beginPath(); c.moveTo(x + s * .42, y - s * .08); c.lineTo(px - s * .3, py + s * .06); c.lineTo(x - s * .02, y - s * .08); c.stroke();
+  return () => { c.strokeStyle = '#8a5236'; c.lineWidth = s * .14; c.beginPath(); c.moveTo(x + s * .18, y + s * .32); c.lineTo(x - s * .02, y - s * .1); c.stroke(); A.disc(c, x - s * .02, y - s * .1, s * .09, '#ffd27a'); A.disc(c, x + s * .42, y - s * .1, s * .08, '#ffd27a'); };
+}
+function draw(dt) {
+  c.setTransform(D, 0, 0, D, 0, 0); const G = ground(), s = size();
+  A.backdrop(c, W, H, G, {...look, scroll, t: clock, speed: run && mode === 'fly' ? Math.min(2, run.spd / 90 + (run.dash > 0 ? .8 : 0)) : .2, quiet});
+  if (!run) {
+    const show = mode === 'ready', bob = Math.sin(clock * 1.8) * H * .008, x = show ? padX() + pull.x : W * (tall() ? .5 : .7), y = show ? padY() + pull.y + bob * .3 : H * (tall() ? .5 : .46) + bob * 2;
+    if (show) { const front = sling(x, y); if (pull.x || pull.y) for (let i = 1; i < 9; i++) { const q = i / 9, k = Math.hypot(pull.x, pull.y) / s; A.disc(c, padX() + q * s * 3.5 * k, padY() - (q * (1.1 + pull.y / s) - q * q * .7) * s * 2 * k, 4 - q * 2, `rgba(255,240,190,${.9 - q * .7})`); } A.plane(c, rec.craft, x, y, s, pull.x || pull.y ? Math.atan2(-pull.y, Math.max(1, -pull.x)) * .7 : -.12, clock, false); front(); if (!pull.x && !quiet) { const u = clock * .7 % 1; c.globalAlpha = Math.sin(u * Math.PI) * .8; A.disc(c, x - s * .2 - u * s * .9, y + s * .55 + u * s * .3, s * .1, '#fff'); c.globalAlpha = 1; } }
+    else { for (let i = 0; i < (tall() ? 5 : 3); i++) A.envelope(c, x - s * (1.1 + i * .62), y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s * (.3 - i * .025), Math.sin(clock + i) * .4); A.plane(c, rec.craft, x, y, s * 1.5, -.1 + Math.sin(clock * 1.3) * .04, clock, false); }
+  } else {
+    const px = view.x, y = view.y, ppm = view.ppm, X = m => px + (m - run.dist) * ppm;
+    // stops ahead: a post house with a flag
+    for (let n = Math.max(0, run.stop - 1); n < run.stop + 2; n++) { const x = X(stopX(n)); if (x < -s * 2 || x > W + s * 2) continue; c.fillStyle = '#e9d5a3'; c.fillRect(x - 2, G - s * 1.5, 4, s * 1.5 + H * .02); A.poly(c, [x, G - s * 1.5, x + s * .85, G - s * 1.28, x, G - s * 1.05], n < run.stop ? '#9dffd8' : '#ff7f8f', '#28304f', 2); A.envelope(c, x + s * .27, G - s * 1.28, s * .26, 0); text(stopName(n, L), x, G - s * 1.62, Math.max(14, s * .2), '#fff'); }
+    if (rec.best > 0) { const x = X(rec.best); if (x > 0 && x < W) { c.strokeStyle = '#9dffd8aa'; c.setLineDash([8, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(x, H * .16); c.lineTo(x, G); c.stroke(); c.setLineDash([]); text(say('Best', '최고'), x, H * .16 - 6, 14, '#9dffd8'); } }
+    if (warmFx > 0) { c.save(); c.globalAlpha = Math.min(1, warmFx) * .55; const g = c.createLinearGradient(0, G, 0, y - s); g.addColorStop(0, '#ffb34700'); g.addColorStop(.5, '#ffcf7a99'); g.addColorStop(1, '#ffcf7a00'); c.fillStyle = g; c.fillRect(px - s * .7, y - s, s * 1.4, G - y + s); c.restore(); }
+    if (!quiet) { c.lineCap = 'round'; for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i], q = i / trail.length; c.strokeStyle = run.dash > 0 ? `rgba(255,${170 + q * 60},110,${q * .7})` : `rgba(255,248,225,${q * .4})`; c.lineWidth = q * s * (run.dash > 0 ? .3 : .09); c.beginPath(); c.moveTo(X(a.d), a.y); c.lineTo(X(b.d), b.y); c.stroke(); } }
+    const hot = mode === 'fly' ? near(run) : null;
+    for (const t of run.things) { const d = t.x - run.dist, x = px + d * ppm; if (x > W + s || x < -s) continue; const off = Math.max(0, Math.min(1, (Math.abs(d) - reach(run).open) / (run.spd * 1.3))), ty = y + Math.sin(t.n * 2.1) * H * .07 * off, is = hot?.thing === t; if (d < -reach(run).open * .9) c.globalAlpha = .4; if (t.kind === 'ring') A.ring(c, x, ty, s * .95, is, is && hot.sweet, clock); else if (t.kind === 'letter') { if (is) A.glow(c, x, ty, s * .8, '255,240,190', .6); A.balloon(c, x, ty + s * .12, s * .8, clock + t.n); } else A.comet(c, x, ty, s * .8, clock); c.globalAlpha = 1; }
+    if (run.gifts.birds) for (let i = 0; i < 2 + run.gifts.birds; i++) { const bx = px - s * (.75 + i * .3), by = y - s * (.35 + (i % 2) * .3) + Math.sin(clock * 3 + i) * 5, f = Math.sin(clock * 14 + i) * s * .06; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(bx - s * .11, by - f); c.lineTo(bx, by); c.lineTo(bx + s * .11, by - f); c.stroke(); }
+    hopT += dt; const hop = hopT < .25 && !quiet ? Math.sin(hopT / .25 * Math.PI) * .14 : 0;
+    A.oval(c, px, G + H * .03, s * .4 * Math.max(.3, 1 - (G - y) / H), s * .06, '#0a122f44'); A.plane(c, run.craft, px, y, s * (1 + hop), view.tilt, clock, run.dash > 0);
+    if (mode === 'fly' && taught < 3 && rec.flights < 2) { const t = run.things[0]; if (t) { const on = !!hot; text(on ? say('Now, tap!', '지금 톡!') : say('Tap when it reaches the plane', '비행기에 닿을 때 톡 눌러요'), on ? Math.max(px, 70) : W / 2, on ? y - s * .95 : H * (tall() ? .89 : .95), on ? 26 : Math.min(20, W * .048), on ? '#fff' : '#ffe9b8'); } }
+    if (mode === 'fly' && run.alt < stats(run.levels, run.craft).height * .16 && run.vy < 0) text(say('Low!', '낮아요!'), px, y - s * .75, 18, '#ffb0a0');
+  }
+  for (const b of bits) { c.globalAlpha = Math.max(0, 1 - b.t / b.life); if (b.sq) { c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r * 1.5, b.r * (1 + Math.sin(b.t * 9))); } else A.disc(c, b.x, b.y, b.r * (1 - b.t / b.life * .6), b.col); } c.globalAlpha = 1;
+  for (const n of notes) { c.globalAlpha = Math.max(0, Math.min(1, 2.2 - n.t * 2.5)); text(n.text, n.x, n.y - n.t * 46, n.big ? 23 : 18, n.col); } c.globalAlpha = 1;
+  if (flash > 0) { c.fillStyle = `rgba(255,240,200,${flash * .5})`; c.fillRect(0, 0, W, H); }
+}
+function frame(now) {
+  requestAnimationFrame(frame); const dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now; clock += dt;
+  if (mode === 'fly') {
+    acc += dt; let ev = []; while (acc >= STEP && run.phase === 'flying') { acc -= STEP; ev = ev.concat(step(run, STEP)); }
+    const e = 1 - Math.exp(-dt * 4), before = run.dash > 0; view.ppm += (scale() - view.ppm) * (1 - Math.exp(-dt * 2)); view.x += (planeX() - view.x) * e; const ty = yOf(run.alt); view.y += (ty - view.y) * (1 - Math.exp(-dt * 7)); view.tilt += (Math.max(-.45, Math.min(.32, -run.vy * .022)) - view.tilt) * e;
+    scroll += run.spd * dt * view.ppm * .9; trail.push({d: run.dist - size() * .5 / view.ppm, y: view.y}); if (trail.length > 34) trail.shift();
+    if (ev.length) handle(ev); M?.mood(mode !== 'fly' ? 'calm' : before ? 'tense' : 'play'); if ((saveIn -= dt) < 0) { saveIn = 3; keep(); } if ((hudT -= dt) < 0) { hudT = .08; hud(); }
+  } else if (mode === 'landing') { scroll += 40 * dt; } else if (mode === 'title') scroll += quiet ? 0 : 60 * dt;
+  look.u = Math.min(1, look.u + dt / 2.5); if (run && look.u >= 1) look.from = look.to; warmFx = Math.max(0, warmFx - dt); flash = Math.max(0, flash - dt * 1.6);
+  for (const b of bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.g * dt; b.vx *= .985; } bits = bits.filter(b => b.t < b.life); for (const n of notes) n.t += dt; notes = notes.filter(n => n.t < .9);
+  if (mode !== 'paused') draw(dt); else draw(0);
+}
+M?.start('skiff'); paintSound(); ADS?.hooks?.({pause() { M?.hold(true); setSound(false); }, resume() { M?.hold(false); setSound(sound); }});
+if (!writable) $('warn').hidden = false;
+if (landedOld) { const d = structuredClone(rec); d.last = {dist: landedOld.dist, coins: landedOld.coins, bonus: 0, stamps: [], record: false, old: true}; if (commit(d)) { result = d.last; openResult(rec.best); } else title(); } else title();
+requestAnimationFrame(frame);
+window.__sky = {get run() { return run; }, get mode() { return mode; }, get rec() { return rec; }};

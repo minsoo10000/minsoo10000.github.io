@@ -57,12 +57,13 @@ export function create({seed = 1, levels: l = {}, id = 1, craft = 0, pull = .8, 
   fill(s); return s;
 }
 function fill(s) {
+  const pace = Math.min(s.spd, stats(s.levels, s.craft).cruise * 1.15);   // a dash must not leave an empty stretch behind it
   while (s.things.length < 4) {
     const last = s.things.length ? s.things[s.things.length - 1].x : s.dist, beat = TUNE.beat * (.88 + rnd(s) * .3), n = s.n++;
     const r = rnd(s), star = .05 * (1 + 2 * g(s, 'star'));
     let kind = r < star ? 'star' : r < star + .33 ? 'letter' : 'ring';
     if (n < 3) kind = n === 1 ? 'letter' : 'ring'; else if (n === 6 && s.first) kind = 'star';
-    s.things.push({n, kind, x: last + Math.max(70, s.spd * beat) * (n === 0 ? .95 : 1)});
+    s.things.push({n, kind, x: last + Math.max(50, pace * beat) * (n === 0 ? .95 : 1)});
   }
 }
 // how close counts: always the same time on the clock, however fast the plane is
@@ -100,7 +101,7 @@ export function step(s, dt = STEP) {
   if (s.warm > 0) { s.warm -= dt; s.gust += 5.6 * dt * p.wind * (1 + g(s, 'warm')); }
   s.gust *= Math.exp(-TUNE.decay * dt);
   // the plane tires: a strong one still lands within about a minute, it just gets much further
-  const sink = p.sink * Math.pow(.82, g(s, 'feather')) * (1 + TUNE.tirePow * Math.pow(s.t / TUNE.tire, 3) + Math.pow(s.t / 39, 6)), top = p.height * 2.1 + 40;
+  const sink = p.sink * Math.pow(.82, g(s, 'feather')) * (1 + TUNE.tirePow * Math.pow(s.t / TUNE.tire, 3) + Math.pow(s.t / 34, 6)), top = p.height * 2.1 + 40;
   s.vy = s.gust * (s.alt > top ? .15 : 1) - (dashing ? 0 : sink); s.alt += s.vy * dt; s.dist += s.spd * dt;
   s.coins += s.spd * dt / TUNE.coin * (1 + .5 * g(s, 'trail')) * (1 / Math.pow(1.012, s.levels.launcher));
   const r = reach(s);

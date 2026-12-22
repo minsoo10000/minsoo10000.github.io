@@ -4,7 +4,7 @@
  * Only same-origin GET requests inside this folder are handled; nothing else (ads, other sites) is touched.
  */
 'use strict';
-const VERSION = '2026-12-22.3';
+const VERSION = '2026-12-22.4';
 const PREFIX = 'games-box-';
 const CACHE = PREFIX + VERSION;
 const CORE = [
@@ -15,7 +15,7 @@ const CORE = [
   './idle-adventure/', './idle-adventure/index.html',
   './auto-battle/', './auto-battle/index.html',
   './bounce-brigade/', './bounce-brigade/index.html',
-  './skiffstamp/', './skiffstamp/index.html', './skiffstamp/style.css', './skiffstamp/home.js', './skiffstamp/i18n.js', './skiffstamp/flight-engine.js', './skiffstamp/flight-app.js', './skiffstamp/flight-status.js', './skiffstamp/flight.css'
+  './skiffstamp/', './skiffstamp/index.html', './skiffstamp/style.css', './skiffstamp/home.js', './skiffstamp/i18n.js', './skiffstamp/flight-engine.js', './skiffstamp/sky-engine.js', './skiffstamp/sky-art.js', './skiffstamp/sky-sound.js', './skiffstamp/sky-app.js',
 ];
 const SCOPE = new URL('./', self.location).pathname;
 
