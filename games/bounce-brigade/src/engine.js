@@ -306,55 +306,6 @@
     c: { name: '치명타', text: '이 공은 4번 맞힐 때마다 ×5 피해' }
   };
   var BRANCH_IDS = ['a', 'b', 'c'];
-  // element resonance (journey keys that start with 6): every ball level counts for its elements, a fused ball for both.
-  // Enough of one element wakes its resonance for as long as you carry the balls. Levels never go down, so neither does this.
-  var RESON = {
-    fire:    { name: '불 공명',   text: '몬스터가 쓰러지면 가까운 {n}마리에게 불씨가 튀어요', n: [1, 2] },
-    ice:     { name: '얼음 공명', text: '한 발이 끝나면 맨 아래 몬스터 {n}마리를 얼려요',     n: [2, 4] },
-    thunder: { name: '번개 공명', text: '한 발이 끝나면 번개가 {n}마리를 때려요',           n: [2, 4] },
-    split:   { name: '분열 공명', text: '스테이지를 깰 때마다 공 +{n}',                    n: [1, 2] },
-    pierce:  { name: '관통 공명', text: '두목과 방패에 피해 ×{n}',                         n: [2, 3] },
-    heavy:   { name: '쇠 공명',   text: '바닥까지 온 몬스터를 판마다 {n}번 막아 줘요',       n: [1, 2] }
-  };
-  var RES_AT = [4, 9];
-  function resCount(bl) {
-    var c = {};
-    LV_IDS.forEach(function (id) { var l = bl[id] || 0; if (l) (FUSED[id] ? FUSED[id].of : [id]).forEach(function (el) { c[el] = (c[el] || 0) + l; }); });
-    return c;
-  }
-  function resOf(bl) { var c = resCount(bl), out = {}; BALL_IDS.forEach(function (el) { var v = c[el] || 0; if (v >= RES_AT[0]) out[el] = v >= RES_AT[1] ? 2 : 1; }); return out; }
-  // what a ball card would do to the resonances, without changing the game
-  function resAfter(st, u) {
-    var sim = { bl: {}, events: [], specials: [], balls: st.balls };
-    for (var k in st.bl) sim.bl[k] = st.bl[k];
-    meltIn(sim, u);
-    return { before: resCount(st.bl), after: resCount(sim.bl) };
-  }
-  function resN(st, el) { var l = st.reson && st.res[el] || 0; return l ? RESON[el].n[l - 1] : 0; }
-  function liveMonsters(st, skip) { return st.ents.filter(function (e) { return !e.dead && e !== skip && FOES[e.t].kind === 'm'; }); }
-  // fire: the fallen monster throws embers at its nearest neighbours (embers never throw more embers)
-  function ember(st, e) {
-    var n = resN(st, 'fire'); if (!n || st.resBusy) return;
-    var cx = e.col + e.w / 2, cy = e.row + e.h / 2;
-    var far = function (o) { return Math.abs(o.col + o.w / 2 - cx) + Math.abs(o.row + o.h / 2 - cy); };
-    var near = liveMonsters(st, e).sort(function (a, b) { return far(a) - far(b) || a.id - b.id; }).slice(0, n);
-    st.resBusy = 1;
-    near.forEach(function (o) { st.events.push({ k: 'spark', id: o.id, from: e.id }); damage(st, o, Math.max(1, Math.ceil(e.max * 0.25)), 'res'); });
-    st.resBusy = 0;
-  }
-  // thunder and ice answer at the end of every shot, before the monsters come down
-  function resShot(st) {
-    var n = resN(st, 'thunder'), list = liveMonsters(st), i;
-    for (i = 0; i < n && list.length; i++) {
-      var o = list.splice(ri(st, 'rs', list.length), 1)[0]; if (o.dead) continue;
-      st.events.push({ k: 'bolt', id: o.id });
-      damage(st, o, Math.max(1, Math.ceil(o.max * (FOES[o.t].boss ? 0.03 : 0.2))), 'res');
-    }
-    n = resN(st, 'ice');
-    if (n) liveMonsters(st).filter(function (o) { return !FOES[o.t].boss && !o.frozen; })
-      .sort(function (a, b) { return (b.row + b.h) - (a.row + a.h) || a.id - b.id; }).slice(0, n)
-      .forEach(function (o) { o.frozen = 1; st.events.push({ k: 'rfreeze', id: o.id }); });
-  }
   // after a boss: one of three treasures, kept for the rest of the journey
   var RELICS = {
     might: { name: '거인의 장갑', text: '모든 공 피해 ×1.5 (곱해져요)', icon: '🧤' },
@@ -414,15 +365,15 @@
     // P<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>.<branches>.<relics>: the big-field journey
     // 3<the same fields>.<levels>: the picture-wall journey. The last field holds the levels of the balls and the fused balls you carry
     var party = null;
-    if (key[0] === '3' || key[0] === '6') {
+    if (key[0] === '3') {
       var cut = key.lastIndexOf('.'); party = readCounts(key.slice(cut + 1), LV_IDS); if (cut < 0 || !party) return null;
       key = key.slice(0, cut);
     }
-    m = /^([PQRTIABOVE236])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    m = /^([PQRTIABOVE23])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
     if (party && !m) return null;
     if (m) {
       // I1 is the varied opening only. Existing T journey/replay keys keep the old first board.
-      if ((m[1] === '3' || m[1] === '6') !== !!party) return null;
+      if ((m[1] === '3') !== !!party) return null;
       var trial=m[1]==='2',extended = m[1] === 'E', parc = m[1] === 'V' || extended || trial, pcourse = m[1] === 'O' || (parc && +m[2] <= 4), ptactical = m[1] === 'B' || pcourse || parc, pbalanced = m[1] === 'A' || ptactical, popening = m[1] === 'I' || (pbalanced && m[2] === '1');
       if (trial && (+m[2]<2 || +m[2]>4) || m[1] === 'I' && m[2] !== '1' || pbalanced && (+m[2] < 1 || +m[2] > (extended ? 20 : 10))) return null;
       if ((pcourse && +m[2] > 4) || (parc && (+m[2] < 1 || +m[2] > (extended ? 20 : 10)))) return null;
@@ -455,7 +406,7 @@
         for (var bi = 0; bi < BALL_IDS.length; bi++) bcount += pc[BALL_IDS[bi]] || 0;
         for (var li in party) lcount += party[li];
         if (lcount > bcount * 8 || (bcount && !lcount)) return null;
-        parsed.party = 1; parsed.carry.lvs = party; if (key[0] === '6') parsed.reson = 1;
+        parsed.party = 1; parsed.carry.lvs = party;
       }
       if(trial)parsed.trial=1;return parsed;
     }
@@ -627,12 +578,12 @@
       lvs = carry.lvs;
       if (!lvs) { lvs = meltAll(c.counts, carry.br); c.balls += PARTY.balls - 5; }     // a journey from the older walls: its balls pair up on the way in
     }
-    return '6' + journeyKeyP(n, pool, lv, c).slice(1) + '.' + writeCounts(lvs, LV_IDS);
+    return '3' + journeyKeyP(n, pool, lv, c).slice(1) + '.' + writeCounts(lvs, LV_IDS);
   }
   // the same journey on the picture walls: same stage, hearts, picks, treasures and shop levels. '' when the key can't move
   function partyKeyOf(key) {
     var p = parseKey(key); if (!p || !p.chain || p.jv !== 3 || !p.big || p.trial) return '';
-    if (p.party) return key.charAt(0) === '3' ? '6' + key.slice(1) : key;     // an older picture-wall journey gets resonance from its next stage
+    if (p.party) return key;
     var k = partyJourneyKey(p.stageNo, p.pool, p.lv, { hearts: p.carry.hearts, balls: p.carry.balls, counts: p.carry.counts, br: p.carry.br, rel: p.carry.rel });
     return newGame(k) ? k : '';
   }
@@ -728,7 +679,6 @@
       st.hearts = p.carry.hearts; st.balls = p.carry.balls; st.events = [];
     }
     if (p.party && p.day) { st.party = 1; st.waves = st.bossAt = PARTY.tour.length; st.balls = PARTY.balls; }
-    if (p.reson) { st.reson = 1; st.res = resOf(st.bl); st.guardUsed = 0; }
     if (p.opening) st.opening = 1;
     if (p.balanced) st.balanced = 1;
     if (p.tactical) st.tactical = 1;
@@ -1195,11 +1145,6 @@
     }
     st.specials = LV_IDS.filter(function (q) { return st.bl[q]; });
     if (st.specials.length > st.balls) st.balls = st.specials.length;
-    if (st.reson) {
-      var res = resOf(st.bl);
-      BALL_IDS.forEach(function (el) { if ((res[el] || 0) > (st.res[el] || 0)) st.events.push({ k: 'res', id: el, lv: res[el] }); });
-      st.res = res;
-    }
   }
   // three cards: a partner for the ball that waits always comes up, and never three balls once you have one
   function partyOffer(st) {
@@ -1335,7 +1280,6 @@
   }
   function damage(st, e, amount, src) {
     if (e.dead || e.bankFuse || FOES[e.t].kind === 'o') return 0;
-    if (st.reson && st.res.pierce && (e.shield > 0 || FOES[e.t].boss)) amount = Math.min(BIG, amount * resN(st, 'pierce'));
     if (e.shield > 0) { var s = Math.min(e.shield, amount); e.shield -= s; amount -= s; st.events.push({ k: 'shield', id: e.id, n: s }); if (amount <= 0) return 0; }
     var dealt = Math.min(e.hp, amount);
     e.hp -= dealt; if (e.hp < 1e-9) e.hp = 0; st.dmgTotal += dealt; st.score = Math.min(SCORE_TOP, st.score + Math.round(dealt)); if (st.volley) st.volley.dmg += dealt;
@@ -1359,7 +1303,7 @@
         st.events.push({ k: 'bossdown', id: e.id });
         // the boss falls and its little helpers run away
         for (var i = 0; i < st.ents.length; i++) { var o = st.ents[i]; if (!o.dead && FOES[o.t].kind === 'm') { o.dead = true; st.score += 5; st.events.push({ k: 'flee', id: o.id }); } }
-      } else { st.events.push({ k: 'kill', id: e.id }); if (st.reson) ember(st, e); }
+      } else st.events.push({ k: 'kill', id: e.id });
       if (e.relay && st.tactical) {
         var leader = st.ents.filter(function (o) { return o.id === st.boss && !o.dead; })[0];
         if (leader) { st.events.push({ k: 'relay', id: e.id }); damage(st, leader, Math.max(1, Math.round(leader.max * 0.08)), 'relay'); }
@@ -1520,7 +1464,7 @@
   // on the packed field a whole row arrives at once, so a row costs one heart (two with a golem or the boss), not one per monster
   function hurtMax(st) { var h = st.hurtMax || 1; st.hurtMax = 0; return h; }
   function shiftDown(st, quiet) {
-    var hurt = 0, blows = []; st.hurtMax = 0;
+    var hurt = 0; st.hurtMax = 0;
     for (var i = 0; i < st.ents.length; i++) {
       var e = st.ents[i]; if (e.dead) continue;
       var f = FOES[e.t];
@@ -1531,14 +1475,12 @@
       e.row++;
       if (e.row + e.h > ROWS) {
         if (f.kind === 'm') {
-          hurt += f.dmg; st.hurtMax = Math.max(st.hurtMax || 0, f.dmg); blows.push({ k: 'hurt', id: e.id, n: f.dmg });
+          hurt += f.dmg; st.hurtMax = Math.max(st.hurtMax || 0, f.dmg); st.events.push({ k: 'hurt', id: e.id, n: f.dmg });
           if (f.boss) { e.row = 0; continue; }      // the boss steps back to the top instead of leaving
         }
         e.dead = true;
       }
     }
-    if (hurt && !quiet && st.guardUsed < resN(st, 'heavy')) { st.guardUsed++; hurt = 0; st.events.push({ k: 'guard', n: resN(st, 'heavy') - st.guardUsed }); }
-    else blows.forEach(function (b) { st.events.push(b); });
     if (hurt && st.dense) hurt = hurtMax(st);
     if (hurt) { st.hearts = Math.max(0, st.hearts - hurt); st.heartsLost += hurt; }
   }
@@ -1551,7 +1493,6 @@
     st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills, hits: v.hits, mult: v.mult, best: rec, slotPts: v.slotPts || 0, slot3: v.slot3 || 0 });
     // praise only: one volley cleared every monster that was on the board (3 or more, not counting a sweep shot)
     if (v.startM >= 3 && !v.swept && !monstersLeft(st)) st.events.push({ k: 'oneclear', n: v.startM });
-    if (st.reson) resShot(st);
     endTurn(st);
   }
   // the brick wall: once the last rows are in and only a few bricks are left, they crumble by themselves
@@ -1585,7 +1526,6 @@
     // crates and orbs left on the board open by themselves
     for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'c') kill(st, e); }
     st.ents = []; rebuild(st);
-    if (resN(st, 'split')) { st.balls += resN(st, 'split'); st.events.push({ k: 'resball', n: resN(st, 'split') }); }
     st.stagesCleared++; if (!st.heartsLost) st.safeStages = st.stagesCleared; st.score += 100 * st.stage + 50 * difficulty(st) + 60 * st.stage * (st.star || 0);
     st.events.push({ k: 'clear', stage: st.stage });
     if (st.stage >= st.waves) {
@@ -1721,7 +1661,7 @@
     return { mode: st.mode, world: st.world, star: st.star || 0, stageNo: st.stageNo | 0, chain: !!st.chain, jv: st.jv | 0, power0: st.lv ? 1 + st.lv.power : 1, dmgMul: st.dmgMul || 1, next: nextChainKey(st), maxHearts: st.maxHearts, stars: st.stars | 0, waves: st.waves, score: st.score, cause: st.cause, stagesCleared: st.stagesCleared, stage: st.stage,
       kills: st.kills, crates: st.crates, coins: st.coins, hits: st.hits, shots: st.shots, bossKills: st.bossKills, safeStages: st.safeStages | 0, bestVolley: st.bestVolley,
       balls: st.balls, power: st.power, orbs: st.orbs, dense: st.dense | 0, big: st.big | 0, br: JSON.parse(JSON.stringify(st.br || {})), rel: JSON.parse(JSON.stringify(st.rel || {})), bestCombo: st.bestCombo | 0, heartsLost: st.heartsLost, hearts: st.hearts, ups: st.ups.slice(), syn: st.syn.slice(),
-      party: st.party | 0, res: st.reson ? JSON.parse(JSON.stringify(st.res)) : {}, fused: st.party ? FUSED_IDS.filter(function (u) { return st.bl[u]; }) : [], specials: st.specials.slice(), bl: JSON.parse(JSON.stringify(st.bl || {})), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
+      party: st.party | 0, fused: st.party ? FUSED_IDS.filter(function (u) { return st.bl[u]; }) : [], specials: st.specials.slice(), bl: JSON.parse(JSON.stringify(st.bl || {})), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
   }
 
   // ---------------------------------------------------------------- share and verify
@@ -1732,7 +1672,7 @@
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DENUVYLZ45]\d{8}|[36]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DENUVYLZ45]\d{8}|3\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -1761,7 +1701,7 @@
 
   var api = {
     RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
-    BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, RESON: RESON, RES_AT: RES_AT, resCount: resCount, resOf: resOf, resAfter: resAfter, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
+    BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
     weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, extendedJourneyKey: extendedJourneyKey, partyJourneyKey: partyJourneyKey, partyKeyOf: partyKeyOf, FUSED: FUSED, FUSED_IDS: FUSED_IDS, LV_IDS: LV_IDS, fuseOf: fuseOf, soloBall: soloBall, PARTY: PARTY, PICTURES: PICTURES, pictureOf: pictureOf, trialKey:trialKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,

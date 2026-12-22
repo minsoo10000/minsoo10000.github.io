@@ -17,7 +17,7 @@
       schema: SCHEMA, runs: 0, best: 0, xp: 0, candy: 0, shop: {},
       killsTotal: 0, cratesTotal: 0, coinsTotal: 0, stagesTotal: 0, bossTotal: 0, shotsTotal: 0,
       world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0, jshop: {},
-      codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, codexR: {}, goalsTaken: {}, stageTask: '', tasksDone: 0, daily: {}, weekly: {}, recent: [], hpNums: false, hpMarks: false,
+      codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, daily: {}, weekly: {}, recent: [], hpNums: false, hpMarks: false,
       sound: true, vib: false, motion: true, praise: true, topVolley: 0, speed: 1, theme: 'base', tut: false,
       missions: [], missionN: 0, missionsDone: 0, swapReady: true,
       run: null
@@ -153,42 +153,6 @@
   }
   function takeSurprise(d, stageNo) { var c = surpriseCandy(d, stageNo); d.candy = num(d.candy) + c; d.surprises = num(d.surprises) + 1; return c; }
 
-  // ---------------------------------------------------------------- collection goals: each pays once, for good
-  var BASE_BALLS = ['fire', 'ice', 'thunder', 'split', 'pierce', 'heavy'];
-  var GOALS = [
-    { id: 'f2',  kind: 'fused', need: 2,  candy: 200 },
-    { id: 'r1',  kind: 'res',   need: 1,  track: 'balls',  n: 1 },
-    { id: 'f4',  kind: 'fused', need: 4,  track: 'hearts', n: 1 },
-    { id: 'r3',  kind: 'res',   need: 3,  track: 'power',  n: 1 },
-    { id: 'f7',  kind: 'fused', need: 7,  track: 'balls',  n: 2 },
-    { id: 'f10', kind: 'fused', need: 10, track: 'reroll', n: 1 },
-    { id: 'r6',  kind: 'res',   need: 6,  track: 'power',  n: 2 },
-    { id: 'f15', kind: 'fused', need: 15, track: 'hearts', n: 2 }
-  ];
-  function goalValue(d, g) {
-    if (g.kind === 'res') return Object.keys(d.codexR).length;
-    return Object.keys(d.codexB).filter(function (k) { return BASE_BALLS.indexOf(k) < 0; }).length;
-  }
-  function claimGoals(d) {
-    var got = [];
-    GOALS.forEach(function (g) {
-      if (d.goalsTaken[g.id] || goalValue(d, g) < g.need) return;
-      d.goalsTaken[g.id] = 1;
-      if (g.candy) d.candy += g.candy; else d.jshop[g.track] = num(d.jshop[g.track]) + g.n;
-      got.push(g);
-    });
-    return got;
-  }
-  function nextGoal(d) { for (var i = 0; i < GOALS.length; i++) if (!d.goalsTaken[GOALS[i].id]) return GOALS[i]; return null; }
-
-  // ---------------------------------------------------------------- one small challenge on every stage, paid in candy
-  function stageTask(n, bricks, bombs) {
-    var kind = ['combo', 'quick', 'bomb'][n % 3];
-    if (kind === 'bomb' && bombs < 2) kind = 'combo';
-    var need = kind === 'combo' ? Math.max(8, Math.ceil(bricks * 0.4)) : kind === 'quick' ? Math.ceil(bricks / 24) + 1 : 2;
-    return { kind: kind, need: need, candy: 20 + 3 * Math.min(200, n) };
-  }
-
   // ---------------------------------------------------------------- missions
   // Three at a time. Finishing one gives XP and candy and brings the next, a little bigger. No timers, nothing expires.
   var TPL = {
@@ -266,8 +230,6 @@
     (sum.specials || []).forEach(function (b) { if (!d.codexB[b]) { d.codexB[b] = 1; out.newBalls.push(b); } });
     (sum.ups || []).forEach(function (u) { if (!d.codexU[u]) { d.codexU[u] = 1; out.newUps.push(u); } });
     (sum.syn || []).forEach(function (s) { if (!d.codexS[s]) { d.codexS[s] = 1; out.newSyn.push(s); } });
-    out.newRes = [];
-    for (var el in sum.res || {}) { if (!d.codexR[el]) out.newRes.push(el); d.codexR[el] = Math.max(num(d.codexR[el]), sum.res[el]); }
     if (sum.mode === 'free') {
       if (sum.score > d.best) { d.best = sum.score; out.newBest = out.prevBest > 0; }
       var w = sum.world;
@@ -326,7 +288,6 @@
     }
     fillMissions(d); d.swapReady = true;
     d.xp += out.xp; d.candy += out.candy; d.run = null;
-    out.goals = claimGoals(d);
     var r1 = rankOf(d.xp).level; out.rankUp = r1 - r0;
     for (var j = 0; j < UNLOCKS.length; j++) if (UNLOCKS[j].rank > r0 && UNLOCKS[j].rank <= r1) out.newUnlocks.push(UNLOCKS[j]);
     return out;
@@ -354,7 +315,7 @@
   }
 
   var api = { KEY: KEY, RETIRED_KEY: RETIRED_KEY, SCHEMA: SCHEMA, APP: APP, WORLD_ORDER: WORLD_ORDER, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
-    GOALS: GOALS, goalValue: goalValue, claimGoals: claimGoals, nextGoal: nextGoal, stageTask: stageTask, UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, SURPRISE_EVERY: SURPRISE_EVERY, surpriseCandy: surpriseCandy, takeSurprise: takeSurprise, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
+    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, SURPRISE_EVERY: SURPRISE_EVERY, surpriseCandy: surpriseCandy, takeSurprise: takeSurprise, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
     recordRun: recordRun, rankOf: rankOf, xpFor: xpFor, rankName: rankName, BANDS: BANDS, TPL: TPL, missionText: missionText, missionValue: missionValue,
     reward: reward, fillMissions: fillMissions, swapMission: swapMission, shopCost: shopCost, buy: buy, COST: COST,
     runXp: runXp, runCandy: runCandy, makeBackup: makeBackup, readBackup: readBackup };

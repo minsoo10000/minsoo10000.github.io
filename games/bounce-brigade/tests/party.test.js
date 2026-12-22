@@ -50,7 +50,7 @@ for (let n = 2; n < 40; n++) { if (n % 10 === 0) continue; const st = B.newGame(
 { let k = B.partyJourneyKey(1, ALL, { power: 2, balls: 1 }), codes = 0; const r = lcg(5);
   while (k && codes < 11) { const st = B.newGame(k); let g = 0; while (!st.over && g++ < 80) { if (st.phase === 'pick') B.input(st, 'XYZ'[Math.floor(r() * st.offer.length)]); else B.shoot(st, bot.chooseAim(st, 'casual', r)); } const v = B.verify(B.shareCode(st)); assert.ok(v.ok, 'stage ' + st.stageNo + ' verifies'); codes++; k = B.nextChainKey(st); }
   console.log('journey replays:', codes); assert.ok(codes >= 5); }
-for (const bad of ['3', '31', key(2, {}).slice(0, -1).replace(/\.$/, ''), key(2, { steam: 5 }) + 'z', key(2, { steam: 5 }).replace(/^[36]/, 'T'), 'T' + key(2, {}).slice(1)]) assert.equal(B.newGame(bad), null, bad);
+for (const bad of ['3', '31', key(2, {}).slice(0, -1).replace(/\.$/, ''), key(2, { steam: 5 }) + 'z', key(2, { steam: 5 }).replace(/^3/, 'T'), 'T' + key(2, {}).slice(1)]) assert.equal(B.newGame(bad), null, bad);
 
 // a journey on an older wall moves over: same stage, hearts, picks and treasures, its balls paired up, never fewer balls
 { const old = B.extendedJourneyKey(12, ALL, { power: 3, balls: 2, hearts: 1, reroll: 1 }, { hearts: 2, balls: 14, counts: { power: 2, fire: 3, ice: 2, split: 2, heart: 1 }, br: {}, rel: { might: 1 } }), o = B.newGame(old), k = B.partyKeyOf(old), n = B.newGame(k);

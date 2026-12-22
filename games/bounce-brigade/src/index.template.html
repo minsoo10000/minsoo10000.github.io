@@ -30,7 +30,6 @@
     <button class="ghost" id="btnPractice">같은 판 연습</button>
     <div id="resumeBox" class="small hidden"></div>
     <p id="bestLine" class="trophy"></p>
-    <p id="goalLine" class="small"></p>
     <div class="iconRow">
       <button class="ibtn" id="btnMap"><span class="ic">🗺️</span><span data-t="지도">지도</span></button>
       <button class="ibtn hidden" id="btnTrial"><span class="ic" aria-hidden="true">↗</span><span id="trialLabel">다른 길 연습</span></button>
@@ -47,7 +46,7 @@
 
   <section id="play" class="screen" tabindex="-1">
     <div class="hud">
-      <div class="hudL"><div id="hHearts"></div><div id="hStage" class="small"></div><div id="hGoal" class="small"></div></div>
+      <div class="hudL"><div id="hHearts"></div><div id="hStage" class="small"></div></div>
       <div class="hudR"><div id="hScore">0</div><button id="btnPause" class="icon" aria-label="잠깐 쉬기" data-t="쉬기" data-ta="잠깐 쉬기">쉬기</button></div>
     </div>
     <div class="combatReadout"><b id="bossReadout"></b><span id="volleyReadout"></span></div>
@@ -150,8 +149,6 @@
     <h3 data-t="몬스터">몬스터</h3><div id="codexFoes" class="grid3"></div>
     <h3 data-t="공과 강화">공과 강화</h3><div id="codexUps" class="grid"></div>
     <h3><span data-t="합체 공">합체 공</span> <span class="small" id="codexFusedN"></span></h3><p class="small" data-t="다른 공 둘을 모으면 하나로 합쳐져요. 같은 짝을 또 모으면 더 강해져요.">다른 공 둘을 모으면 하나로 합쳐져요. 같은 짝을 또 모으면 더 강해져요.</p><div id="codexFused" class="grid"></div>
-    <h3 data-t="수집 목표">수집 목표</h3><div id="codexGoals" class="grid"></div>
-    <h3 data-t="원소 공명">원소 공명</h3><p class="small" data-t="같은 원소의 공을 여러 번 고르면 깨어나요.">같은 원소의 공을 여러 번 고르면 깨어나요.</p><div id="codexRes" class="grid"></div>
     <h3 data-t="숨은 짝">숨은 짝</h3><div id="codexSyn" class="grid"></div>
     <h3 data-t="두목">두목</h3><div id="codexBoss" class="grid"></div>
   </section>
