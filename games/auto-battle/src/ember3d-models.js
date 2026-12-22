@@ -1,0 +1,82 @@
+/* 내가 모닥불 3D — foes, props and chapter grounds, sculpted in code (no downloaded assets).
+ * A foe is about one unit in radius, stands on y = 0 and looks towards +z. */
+(function (root) {
+  'use strict';
+  var K = null, P = root.G3P, range = P.range;
+  function eye(b, x, y, z, r, c, o) { o = o || {}; [-1, 1].forEach(function (k) { b.ball(r, { at: [x * k, y, z], s: [1, o.tall || 1.1, .6], c: c, m: o.dark ? K.glaze : K.glow, seg: 9 }); if (!o.plain) b.ball(r * .5, { at: [x * k * .94, y - r * .05, z + r * .45], c: o.pupil || '#1a1020', m: K.glaze, seg: 7 }); if (o.dark) b.ball(r * .32, { at: [x * k + r * .3, y + r * .4, z + r * .5], c: '#ffffff', m: K.glow, seg: 5 }); }); }
+  function feet(b, x, z, r, c) { [-1, 1].forEach(function (k) { [-1, 1].forEach(function (q) { b.ball(r, { at: [x * k, r * .55, z * q], s: [1, .7, 1.25], c: c, seg: 7 }); }); }); }
+  var E = {
+    rat: function (b) {
+      feet(b, .42, .5, .22, '#e0a0a8'); b.ball(.78, { at: [0, .68, -.15], s: [.9, .85, 1.15], c: '#5c587c', c2: '#a8a2c8', m: K.matte, seg: 14 }); b.ball(.5, { at: [0, .72, .72], s: [.9, .85, 1.1], c: '#7a759c', c2: '#bcb6d8', m: K.matte, seg: 12 });
+      b.ball(.13, { at: [0, .72, 1.3], c: '#ff9ab0', m: K.glaze, seg: 7 }); [-1, 1].forEach(function (k) { b.ball(.34, { at: [k * .42, 1.25, .42], s: [1, 1.05, .35], c: '#8f8ab0', seg: 10 }); b.ball(.22, { at: [k * .42, 1.25, .53], s: [1, 1.05, .3], c: '#ffb4c4', seg: 8 }); });
+      b.tube([[0, .5, -.95], [.25, .35, -1.45], [-.15, .5, -1.85], [.1, .85, -2.1]], .07, { c: '#e0a0a8', seg: 10, sides: 5 }); eye(b, .24, .92, 1.1, .13, '#ffe9a8');
+    },
+    slime: function (b) {
+      b.lathe([[0, 0], [1.02, 0], [1.1, .18], [1.0, .55], [.75, 1.0], [.42, 1.28], [.16, 1.38], [0, 1.4]], { seg: 20, c: '#3f8a4a', c2: '#b8ec8c', m: [.16, 0, .1, 0] }); range(6, function (i, a) { b.ball(.3, { at: [Math.cos(a) * .92, .12, Math.sin(a) * .92], s: [1, .55, 1], c: '#4f9a54', m: [.18, 0, .06, 0], seg: 8 }); });
+      b.ball(.22, { at: [-.4, 1.02, .52], s: [1, .7, .5], rot: [0, -.5, .5], c: '#f2ffe0', m: K.glow, seg: 8 }); eye(b, .32, .68, .86, .19, '#10201a', { dark: 1, plain: 1 }); b.tube([[-.14, .42, 1.02], [0, .35, 1.05], [.14, .42, 1.02]], .03, { c: '#10301c' });
+      b.tube([[0, 1.36, 0], [.06, 1.6, 0], [.22, 1.75, 0]], .04, { c: '#6fbf5a' }); b.ball(.16, { at: [.34, 1.8, 0], s: [1.4, .4, .8], c: '#8fe07a', m: K.satin, seg: 7 });
+    },
+    bat: function (b) { b.ball(.72, { at: [0, 0, 0], s: [1, .95, .9], c: '#4a3a68', c2: '#8a74b8', m: K.matte, seg: 14 }); [-1, 1].forEach(function (k) { b.cone(.24, .6, { at: [k * .38, .72, 0], rot: [0, 0, -k * .25], c: '#5a4880', c2: '#a88ed0', seg: 7 }); b.cone(.07, .2, { at: [k * .16, -.32, .6], rot: [Math.PI, 0, 0], c: '#ffffff', seg: 5 }); }); eye(b, .26, .12, .58, .17, '#ffe07a'); },
+    batWing: function (b) { b.plate([[0, .25], [.7, .6], [1.75, .5], [1.45, .1], [1.5, -.35], [1.05, -.15], [.8, -.55], [.45, -.2], [0, -.3]], .06, { rot: [-1.25, 0, 0], at: [.45, .05, 0], c: '#7a64a8', m: K.matte }); b.tube([[.4, .1, 0], [1.1, .2, -.5], [2.15, .22, -.45]], .06, { c: '#c0a8e8' }); },
+    beetle: function (b) {
+      range(3, function (i) { [-1, 1].forEach(function (k) { b.tube([[k * .5, .5, (i - 1) * .55], [k * 1.05, .62, (i - 1) * .7], [k * 1.2, .02, (i - 1) * .8]], .08, { c: '#3a2618', seg: 5, sides: 5 }); }); });
+      b.ball(1, { at: [0, .55, -.12], s: [.92, .78, 1.1], c: '#7a4a22', c2: '#e0a050', m: K.glaze, seg: 18 }); b.box(.05, .05, 1.7, { at: [0, 1.31, -.2], c: '#3a2210', r: .02 }); [-1, 1].forEach(function (k) { b.ball(.17, { at: [k * .42, 1.12, -.35], s: [1, .4, 1.2], rot: [0, 0, -k * .5], c: '#ffd890', m: K.glaze, seg: 7 }); });
+      b.ball(.55, { at: [0, .55, .92], s: [1, .8, .8], c: '#4a2c18', c2: '#7a4c2a', m: K.glaze, seg: 12 }); b.tube([[0, .75, 1.2], [0, 1.05, 1.7], [0, 1.55, 1.85]], .13, { c: '#3a2210', c2: '#ffe0a0', seg: 8, sides: 7 }); [-1, 1].forEach(function (k) { b.tube([[k * .2, .4, 1.3], [k * .42, .4, 1.7], [k * .14, .42, 1.95]], .07, { c: '#2a1a10', sides: 5 }); }); eye(b, .32, .72, 1.24, .13, '#ffcf6a');
+    },
+    wisp: function (b) { b.lathe([[0, -.55], [.4, -.5], [.72, -.2], [.76, .15], [.56, .55], [.32, .95], [.14, 1.3], [0, 1.5]], { seg: 16, c: '#4fb4f0', c2: '#e0fbff', m: [.4, 0, .5, 1] }); eye(b, .24, .05, .62, .15, '#123a5a', { dark: 1, plain: 1 }); [-1, 1].forEach(function (k) { b.cone(.17, .5, { at: [k * .74, .1, 0], rot: [0, 0, -k * 1.1], c: '#8fe0ff', m: K.soft, seg: 7 }); }); },
+    golem: function (b) {
+      [-1, 1].forEach(function (k) { b.rock(.38, { at: [k * .42, .26, .05], s: [1, .8, 1.15], c: '#5c646c', c2: '#98a2a8', seed: k + 5 }); b.rock(.4, { at: [k * 1.08, .68, .22], s: [.85, 1.25, .95], c: '#667078', c2: '#aab4b8', seed: k + 9 }); });
+      b.rock(.88, { at: [0, 1.0, 0], s: [1.1, 1, .9], c: '#5f6870', c2: '#b4beC0', seed: 3 }); b.rock(.46, { at: [0, 1.72, .22], s: [1.1, .8, 1], c: '#7a848a', c2: '#c4ccca', seed: 8 }); b.box(.72, .16, .12, { at: [0, 1.86, .58], c: '#4a5258' }); eye(b, .2, 1.68, .64, .11, '#ffd86b', { plain: 1 });
+      b.ball(.42, { at: [-.5, 1.72, -.2], s: [1.2, .5, 1], c: '#4f9a48', c2: '#8fd070', m: K.matte, jit: .2, seg: 9 }); b.ball(.3, { at: [.62, 1.55, -.1], s: [1.2, .5, 1], c: '#4f9a48', c2: '#8fd070', m: K.matte, seg: 8 }); P.flower(b, -.5, 1.88, -.1, 1.8, '#ffb0d0'); [[0, .95, .82], [.22, .8, .78], [-.18, 1.12, .8]].forEach(function (q) { b.box(.26, .05, .05, { at: q, rot: [0, 0, q[0] * 4], c: '#ffc060', m: K.glow }); });
+    },
+    toad: function (b) {
+      [-1, 1].forEach(function (k) { b.ball(.5, { at: [k * .82, .34, -.35], s: [.8, .85, 1.35], c: '#3f7a3c', c2: '#7cc060', m: K.satin, seg: 10 }); b.ball(.24, { at: [k * .72, .12, .85], s: [1.5, .5, 1.3], c: '#5aa04c', seg: 8 }); });
+      b.ball(1, { at: [0, .72, 0], s: [1.05, .78, 1], c: '#3f7f3c', c2: '#8fd068', m: [.3, 0, .02, 0], seg: 20 }); b.ball(.78, { at: [0, .5, .42], s: [1.05, .65, .82], c: '#e6e8a8', m: K.satin, seg: 14 }); b.tube([[-.72, .74, .72], [0, .62, 1.0], [.72, .74, .72]], .035, { c: '#1f4020', seg: 12 });
+      [-1, 1].forEach(function (k) { b.ball(.32, { at: [k * .48, 1.36, .35], c: '#4f9044', c2: '#8fd068', m: K.satin, seg: 10 }); b.ball(.23, { at: [k * .5, 1.42, .52], c: '#ffe98a', m: K.glow, seg: 9 }); b.box(.08, .26, .06, { at: [k * .5, 1.42, .74], c: '#10180c', m: K.glaze }); }); range(7, function (i, a) { b.ball(.1, { at: [Math.cos(a) * .6, 1.24 - Math.abs(Math.cos(a)) * .12, -.25 + Math.sin(a) * .35], c: '#c8e070', m: K.satin, seg: 6 }); });
+      crown(b, 0, 1.52, .0, .4);
+    },
+    crow: function (b) { b.ball(.82, { at: [0, .1, 0], s: [.9, .95, 1.1], c: '#231d38', c2: '#5a4f8a', m: K.glaze, seg: 16 }); b.ball(.5, { at: [0, .82, .5], c: '#2c2548', c2: '#6a5fa0', m: K.glaze, seg: 12 }); b.cone(.2, .8, { at: [0, .74, 1.2], rot: [Math.PI / 2 + .15, 0, 0], c: '#ffc04a', c2: '#ffe08a', m: K.glaze, seg: 8 }); eye(b, .26, .96, .86, .13, '#ff7ab8'); range(3, function (i) { b.ball(.14, { at: [(i - 1) * .14, 1.3, .3 - Math.abs(i - 1) * .1], s: [.5, 1.8, .6], rot: [-.5, 0, -(i - 1) * .5], c: '#4a4080', seg: 6 }); b.box(.3, .06, .95, { at: [(i - 1) * .28, .0, -1.1], rot: [.12, (i - 1) * .25, 0], c: '#2c2548', m: K.glaze }); }); [-1, 1].forEach(function (k) { b.cyl(.04, .04, .45, { at: [k * .25, -.8, .1], c: '#e0a030', seg: 5 }); }); crown(b, 0, 1.3, .45, .26); },
+    crowWing: function (b) { range(5, function (i) { b.box(.36, .07, 1.3 - i * .12, { at: [.4 + i * .36, .08 + i * .03, -.25 - i * .02], rot: [0, .16 + i * .13, 0], c: i % 2 ? '#2c2548' : '#3c3464', c2: '#5a4f8a', m: K.glaze, r: .05 }); }); b.ball(.3, { at: [.55, .14, .15], s: [2.6, .5, .8], c: '#3c3464', m: K.glaze, seg: 9 }); },
+    guard: function (b) {
+      [-1, 1].forEach(function (k) { b.box(.5, .5, .62, { at: [k * .4, .25, .05], c: '#5a6270', c2: '#8a94a2', m: K.metal }); b.rock(.44, { at: [k * 1.02, 1.42, 0], s: [1, .85, 1], c: '#6a7484', c2: '#c8d0da', seed: k + 4 }); b.box(.34, .8, .4, { at: [k * 1.1, .85, .18], c: '#5a6474', c2: '#a4aebb', r: .08 }); b.box(.44, .36, .5, { at: [k * 1.1, .4, .28], c: '#78828f', c2: '#c0c8d2', r: .1 }); });
+      b.box(1.5, 1.15, .95, { at: [0, 1.02, 0], c: '#59626f', c2: '#b2bcc8', r: .18 }); b.box(.86, .74, .78, { at: [0, 1.92, .1], c: '#667080', c2: '#ccd4de', r: .14 }); b.box(.7, .17, .1, { at: [0, 1.96, .48], c: '#141a28' }); eye(b, .18, 1.96, .54, .09, '#8fc8ff', { plain: 1 });
+      b.gem(.27, .62, { at: [0, 1.08, .52], c: '#4f9cff', c2: '#d8f0ff', m: [.1, 0, .75, 0], seg: 4 }); b.ring(.38, .045, { at: [0, 1.08, .5], c: '#ffd27a', m: K.brass, seg: 20 }); range(3, function (i) { b.gem(.1, .34 + (i === 1 ? .16 : 0), { at: [(i - 1) * .26, 2.42, .1], c: '#6fb0ff', c2: '#ffffff', m: [.1, 0, .5, 0], seg: 4 }); });
+    },
+    witch: function (b) {
+      b.lathe([[0, 0], [.95, 0], [.9, .12], [.55, .8], [.36, 1.2], [0, 1.25]], { seg: 18, c: '#4a78b8', c2: '#cfeaff', m: K.satin }); range(12, function (i, a) { b.gem(.07, .3, { at: [Math.cos(a) * .92, .06, Math.sin(a) * .92], c: '#ffffff', c2: '#bfe6ff', m: [.1, 0, .3, 0], seg: 4 }); });
+      b.ball(.42, { at: [0, 1.5, .04], c: '#f2f6ff', m: K.satin, seg: 14 }); b.ball(.46, { at: [0, 1.52, -.08], s: [1.05, 1.1, .95], c: '#cfe4ff', m: K.satin, seg: 12 }); eye(b, .16, 1.48, .38, .08, '#2a6ab0', { dark: 1, plain: 1 }); b.lathe([[.82, 0], [.8, .06], [.42, .1], [.36, .3], [.2, .8], [.06, 1.25], [0, 1.3]], { at: [0, 1.76, -.02], rot: [-.12, 0, -.1], seg: 16, c: '#27457f', c2: '#6fa8e8', m: K.satin }); b.ring(.38, .05, { at: [0, 1.9, -.03], rot: [Math.PI / 2 - .12, 0, 0], c: '#ffe08a', m: K.brass, seg: 18 });
+      b.tube([[.5, .95, .3], [.75, 1.0, .5]], .1, { c: '#8fbce8' }); b.tube([[-.5, .95, .3], [-.7, .85, .5]], .1, { c: '#8fbce8' }); b.cyl(.04, .05, 2.1, { at: [.8, 1.05, .52], c: '#8a6a4a', seg: 6 }); b.star(6, .3, .13, .07, { at: [.8, 2.2, .52], c: '#cfefff', m: K.glow });
+    },
+    drake: function (b) {
+      feet(b, .62, .55, .3, '#a03a24'); b.ball(1, { at: [0, .78, -.05], s: [.88, .72, 1.12], c: '#a83a20', c2: '#f07a3c', m: [.3, 0, .06, 0], seg: 18 }); b.ball(.7, { at: [0, .55, .25], s: [.9, .7, 1.1], c: '#ffd08a', m: K.satin, seg: 12 }); b.ball(.55, { at: [0, 1.28, .95], s: [1, .82, 1.1], c: '#c04a28', c2: '#ff9450', m: [.3, 0, .06, 0], seg: 14 }); b.ball(.36, { at: [0, 1.1, 1.42], s: [1.05, .7, .9], c: '#e06a34', m: K.satin, seg: 10 });
+      [-1, 1].forEach(function (k) { b.tube([[k * .3, 1.62, .75], [k * .5, 1.95, .5], [k * .45, 2.25, .2]], .1, { c: '#4a2018', c2: '#ffe0a8', seg: 7 }); b.ball(.05, { at: [k * .12, 1.24, 1.72], c: '#3a100a', seg: 5 }); b.plate([[0, 0], [.35, .75], [1.0, .95], [.85, .4], [1.05, .1], [.55, .05]], .05, { at: [k * .6, 1.0, -.2], rot: [0, k > 0 ? .5 : Math.PI - .5, 0], c: '#ff8a4a', c2: '#ffc070', m: K.satin }); });
+      eye(b, .28, 1.45, 1.34, .13, '#ffe45a'); b.tube([[0, .7, -.95], [.2, .5, -1.6], [-.15, .55, -2.1], [.05, .9, -2.4]], .24, { c: '#b8482a', seg: 12, sides: 8, warp: null }); b.cone(.24, .6, { at: [.05, 1.2, -2.45], c: '#ff9a3a', c2: '#fff0a0', m: [.5, 0, .8, .6], seg: 8 }); range(5, function (i) { b.cone(.15, .42, { at: [0, 1.5 - Math.abs(i - 1.5) * .1, .45 - i * .36], rot: [-.4, 0, 0], c: '#6a1a10', c2: '#ffb04a', m: K.soft, seg: 5 }); });
+    }
+  };
+  function crown(b, x, y, z, r) { b.cyl(r, r * .9, r * .5, { at: [x, y, z], c: '#ffcc3a', c2: '#ffe88a', m: K.brass, seg: 12 }); range(5, function (i, a) { b.cone(r * .24, r * .75, { at: [x + Math.cos(a) * r * .82, y + r * .55, z + Math.sin(a) * r * .82], c: '#ffd84a', m: K.brass, seg: 5 }); b.ball(r * .13, { at: [x + Math.cos(a) * r * .9, y, z + Math.sin(a) * r * .9], c: '#ff5a7a', m: K.glaze, seg: 5 }); }); }
+  var parts = {
+    crown: function (b) { crown(b, 0, 0, 0, .42); },
+    face: function (b) { eye(b, .16, 0, 0, .085, '#3a1408', { dark: 1, plain: 1, tall: 1.4 }); b.tube([[-.07, -.13, .02], [0, -.175, .03], [.07, -.13, .02]], .018, { c: '#3a1408', seg: 6, sides: 5 }); [-1, 1].forEach(function (k) { b.ball(.06, { at: [k * .27, -.1, -.03], s: [1.2, .7, .4], c: '#ff7a5a', m: K.soft, seg: 6 }); }); },
+    blink: function (b) { [-1, 1].forEach(function (k) { b.tube([[k * .16 - .06, .01, 0], [k * .16, -.02, .01], [k * .16 + .06, .01, 0]], .018, { c: '#3a1408', seg: 5, sides: 5 }); }); b.tube([[-.05, -.15, .02], [.05, -.15, .02]], .018, { c: '#3a1408', seg: 3, sides: 5 }); },
+    gem: function (b) { b.gem(.17, .42, { c: '#3fb0ff', c2: '#e0faff', m: [.08, .05, .55, 0], seg: 5 }); },
+    coin: function (b) { b.cyl(.17, .17, .05, { rot: [Math.PI / 2, 0, 0], c: '#ffc830', m: K.brass, seg: 16 }); b.cyl(.1, .1, .07, { rot: [Math.PI / 2, 0, 0], c: '#fff0a0', m: K.brass, seg: 10 }); },
+    heart: function (b) { b.ball(.17, { at: [-.12, .06, 0], rot: [0, 0, .5], s: [1, 1.25, .8], c: '#ff4a6a', m: [.15, 0, .3, 0], seg: 10 }); b.ball(.17, { at: [.12, .06, 0], rot: [0, 0, -.5], s: [1, 1.25, .8], c: '#ff4a6a', m: [.15, 0, .3, 0], seg: 10 }); b.cone(.2, .3, { at: [0, -.17, 0], rot: [Math.PI, 0, 0], s: [1.15, 1, .75], c: '#ff4a6a', m: [.15, 0, .3, 0], seg: 10 }); },
+    chest: function (b) { b.box(.95, .48, .65, { at: [0, .24, 0], c: '#8a5228', c2: '#c8843c', m: K.satin }); b.cyl(.325, .325, .95, { at: [0, .48, 0], rot: [0, 0, Math.PI / 2], c: '#b06a30', m: K.satin, seg: 14 }); [-.36, .36].forEach(function (x) { b.box(.11, .52, .69, { at: [x, .25, 0], c: '#ffcf5a', m: K.brass }); b.cyl(.345, .345, .11, { at: [x, .48, 0], rot: [0, 0, Math.PI / 2], c: '#ffcf5a', m: K.brass, seg: 14 }); }); b.box(.2, .24, .1, { at: [0, .46, .33], c: '#ffe27a', m: K.brass }); },
+    orb: function (b) { b.ball(.24, { c: '#ffd77a', c2: '#fff8d8', m: [.3, 0, .9, 0], seg: 12 }); b.cyl(.13, .17, .08, { at: [0, .24, 0], c: '#a06a2a', m: K.brass, seg: 8 }); b.cyl(.13, .13, .06, { at: [0, -.24, 0], c: '#a06a2a', m: K.brass, seg: 8 }); b.ring(.07, .02, { at: [0, .33, 0], c: '#ffd27a', m: K.brass, seg: 10, sides: 5 }); range(4, function (i, a) { b.box(.025, .46, .025, { at: [Math.cos(a) * .235, 0, Math.sin(a) * .235], c: '#a06a2a', m: K.brass, r: 0 }); }); },
+    petal: function (b) { range(8, function (i, a) { b.ball(.19, { at: [Math.cos(a) * .4, 0, Math.sin(a) * .4], rot: [0, -a, 0], s: [1.2, .3, .7], c: '#ffc93c', m: K.soft, seg: 7 }); }); },
+    shell: function (b) { b.rock(.24, { c: '#9b8a72', c2: '#d8c8a8', seed: 5 }); },
+    meteor: function (b) { b.rock(.38, { c: '#7a3a22', c2: '#ff9a4a', m: [.7, 0, .6, 0], seed: 7 }); },
+    thorns: function (b) { range(9, function (i, a) { var r = .25 + (i * 37 % 10) / 10 * .55; b.at(Math.cos(a) * r, 0, Math.sin(a) * r, function () { b.tube([[0, -.05, 0], [.06, .2, 0], [.0, .42, 0]], .05, { c: '#4a6a2a', c2: '#c0d870', seg: 5, sides: 5 }); b.cone(.035, .15, { at: [.08, .2, 0], rot: [0, 0, -1.1], c: '#e8d8a0', seg: 4 }); b.cone(.035, .15, { at: [-.05, .3, 0], rot: [0, 0, 1.1], c: '#e8d8a0', seg: 4 }); }, 0, a * 2, 0, 1); }); },
+    rime: function (b) { range(9, function (i, a) { var r = .25 + (i * 37 % 10) / 10 * .55; b.gem(.09, .5, { at: [Math.cos(a) * r, .16, Math.sin(a) * r], rot: [Math.sin(a) * .3, 0, -Math.cos(a) * .3], c: '#8fd4ff', c2: '#ffffff', m: [.08, 0, .35, 0], seg: 5 }); }); },
+    ice: function (b) { b.gem(1.15, 2.6, { at: [0, .75, 0], c: '#8fd8ff', c2: '#ffffff', m: [.05, 0, .2, 0], seg: 6 }); }
+  };
+  // chapter looks: ground colours, leaves, sun, sky, fog
+  var PAL = [
+    { g: ['#37604a', '#5b8650', '#7a6048'], leaf: ['#1d5238', '#4fa05a'], rock: ['#4e5c5e', '#98a89c'], sky: ['#1c3258', '#4c7484', '#24402f'], fog: '#1d3a40', sun: '#b8d4ff', rim: '#5a86a8', tuft: '#5fa850' },
+    { g: ['#2c5250', '#4a7866', '#5e5c4a'], leaf: ['#144640', '#3f9a7c'], rock: ['#3c5450', '#86a89c'], sky: ['#16384a', '#3f7a80', '#1a3a36'], fog: '#17383e', sun: '#a8e0e0', rim: '#4a90a0', tuft: '#4fa88a' },
+    { g: ['#464a62', '#666b88', '#6c6268'], leaf: ['#28305a', '#5a68a0'], rock: ['#5a5f7c', '#b0b6d0'], sky: ['#1c1f4a', '#5a5f98', '#2a2a48'], fog: '#25284e', sun: '#ccd0ff', rim: '#7a80d0', tuft: '#7680b8' },
+    { g: ['#6f8aa2', '#a3bccd', '#6f7480'], leaf: ['#2a5468', '#5f92a4'], rock: ['#6a8094', '#dfeef8'], sky: ['#243c60', '#7fa0bc', '#5a7488'], fog: '#3a5670', sun: '#dcecff', rim: '#8fb8e0', tuft: '#8fb0bc', snow: '#eef7ff' },
+    { g: ['#3f3434', '#5c4a46', '#5a4038'], leaf: ['#3a2020', '#6a3a30'], rock: ['#4a3634', '#94705f'], sky: ['#2c1a2c', '#8a4a3c', '#3a201c'], fog: '#33201f', sun: '#ffd8c0', rim: '#c06a48', tuft: '#8a5a40' }
+  ];
+  root.EK3M = { use: function () { K = root.G3D.M; }, E: E, parts: parts, PAL: PAL };
+})(typeof window !== 'undefined' ? window : globalThis);

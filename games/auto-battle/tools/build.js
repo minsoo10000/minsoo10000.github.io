@@ -1,9 +1,10 @@
 // Assemble src/* into one self-contained index.html (no build step needed to serve).
 'use strict';
 const fs = require('fs'), path = require('path');
-const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
+const src = p => fs.readFileSync(p.startsWith('3d/') ? path.join(__dirname, '..', '..', p) : path.join(__dirname, '..', 'src', p), 'utf8');
 const shared = p => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8');   // used by every game
-const FILES = ['ads.js', 'engine.js', 'save.js', 'i18n.js', 'audio.js', 'render.js', 'drill.js', 'ui.js'];
+const SHARED3D = ['3d/load.js', '3d/props.js'];   // the 3D kernel itself (../3d/g3d.js) is fetched after the page is usable
+const FILES = ['ads.js', 'engine.js', 'save.js', 'i18n.js', 'audio.js', ...SHARED3D, 'ember3d-models.js', 'ember3d.js', 'render.js', 'drill.js', 'ui.js'];
 function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
@@ -31,7 +32,7 @@ function buildCrazyGames(outDir) {
   return make({
     html, js, out: outDir === null ? null : (outDir || CG_OUT), title: 'I Am the Campfire',
     inline: { '../season.js': shared('season.js'), '../music.js': shared('music.js') },
-    drop: ['../ads-config.js'], css: CG_CSS, autoStart: { keys: ['ember-keeper:v1'], click: '#btnPlay' }
+    kernel: shared('3d/g3d.js'), drop: ['../ads-config.js'], css: CG_CSS, autoStart: { keys: ['ember-keeper:v1'], click: '#btnPlay' }
   });
 }
 if (require.main === module && process.argv.includes('--crazygames')) {

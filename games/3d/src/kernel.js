@@ -118,13 +118,14 @@ function toyMaterial(shared, o = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat;varying vec4 vFx;varying vec3 vObj;uniform sampler2D uNoise;uniform vec3 uRim;uniform float uGrain;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         if(vFx.w<.995){float dth=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(dth>vFx.w)discard;}
-        vec2 nuv=vObj.xz*.55+vObj.yy*vec2(.37,.61);float grain=texture2D(uNoise,nuv).r;float fine=texture2D(uNoise,nuv*3.7).r;
+        vec2 nuv=vObj.xz*.55+vObj.yy*vec2(.37,.61);nuv=nuv*mat2(.8,.6,-.6,.8)+(texture2D(uNoise,nuv*.13).rg-.5)*vec2(.6,-.5);float grain=texture2D(uNoise,nuv).r;float fine=texture2D(uNoise,nuv*3.7).r;
         float rough0=vMat.x;diffuseColor.rgb*=1.+uGrain*rough0*((grain-.5)*.55+(fine-.5)*.3);
         vec3 baseCol=diffuseColor.rgb;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.86,1.),vFx.y*.7);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.x+(fine-.5)*.22*uGrain,.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=baseCol*vMat.z*(2.3+vFx.z*3.)+baseCol*vFx.z*.35+vec3(1.)*max(vFx.x,0.)*.9;')
-      .replace('#include <opaque_fragment>', `float rimv=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.6);outgoingLight+=uRim*rimv*(.35+.65*saturate(normal.y))*(.25+baseCol);
+      .replace('#include <opaque_fragment>', `float rimv=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.6);outgoingLight+=uRim*rimv*(.35+.65*saturate(normal.y))*(.25+baseCol)*(1.-min(1.,vMat.z*2.5));
+        if(vMat.y>.97)outgoingLight=baseCol*(.7+.45*saturate(dot(normalize(vViewPosition),normal)))*(1.+vFx.z)+vec3(max(vFx.x,0.)*.6);
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'toy'; return m;
@@ -138,7 +139,7 @@ const FX_FRAG = `varying vec2 vP;varying vec4 vC;varying vec3 vK;uniform float u
 float box(vec2 p,float r){vec2 q=abs(p)-.94+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 void main(){float r=length(vP),a=0.;float k=vK.x,w=vK.y;vec3 c=vC.rgb;float fw=fwidth(r)*1.2;
 if(k<.5){float g=max(0.,1.-r);a=g*g*(1.+.8*g);}
-else if(k<2.5){float d=abs(r-(.96-w*.5));a=smoothstep(w*.5+fw,w*.5,d)+.35*max(0.,1.-abs(r-.9)*6.)*step(r,1.);if(k>1.5){float an=atan(vP.y,vP.x)*w*0.+atan(vP.y,vP.x);a*=smoothstep(.0,.25,sin(an*24.+uTime*2.));}}
+else if(k<2.5){float d=abs(r-(.96-w*.5));a=smoothstep(w*.5+fw,w*.5,d)+(k>1.5?0.:.35*max(0.,1.-abs(r-.9)*6.)*step(r,1.));if(k>1.5){float an=atan(vP.y,vP.x)*w*0.+atan(vP.y,vP.x);a*=smoothstep(.0,.25,sin(an*24.+uTime*2.));}}
 else if(k<3.5||(k>7.5&&k<8.5)){float d=box(vP,.22),f=fwidth(d);a=smoothstep(f,-f,abs(d+w*.5)-w*.5);if(k>7.5)a*=step(0.,sin((vP.x+vP.y)*16.+uTime*4.));}
 else if(k<4.5)a=smoothstep(1.,1.-max(fw,.04),r);
 else if(k<5.5){float y=abs(vP.y);a=pow(max(0.,1.-y),2.)*smoothstep(1.,.9,abs(vP.x));c=mix(c,vec3(1.),smoothstep(.35,0.,y)*w);}

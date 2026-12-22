@@ -307,6 +307,7 @@
     st.ev.length = 0;
   }
   function puff(x, y, c, n, sp) {
+    if (is3D()) { root.EK3.puff(x, y, c, n, sp); return; }
     for (var i = 0; i < n && parts.length < 220; i++) {
       var a = Math.random() * TAU, v = (0.3 + Math.random()) * sp / 30;
       parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.2, t: 0, T: 18 + Math.random() * 14, c: c, s: 1.5 + Math.random() * 2 });
@@ -314,15 +315,54 @@
   }
   function foeColor(t) { return { rat: '#8a86a6', slime: '#7cc46a', bat: '#6a5a8a', beetle: '#a6774a', wisp: '#8fd6ff', golem: '#9aa0a8', toad: '#6fae5a', crow: '#4a4560', guard: '#a0a4b0', witch: '#bfe3ff', drake: '#e0744a' }[t] || '#fff'; }
 
+  // ------------------------------------------------------------ the same frame in 3D: EK3 draws the world, this canvas keeps the words on top
+  var was3D = false, tops = {};
+  function is3D() { return !!(root.EK3 && root.EK3.on); }
+  function frame3(st, alpha, now, opts, dtf) {
+    var i, f, n, p, E3 = root.EK3, tier = fireTier(st.lv), sit = opts.situation || EK.flareSituation(st), evo = null, ang = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[dir(sit.direction)]; was3D = true; tops = {};
+    for (i = fx.length - 1; i >= 0; i--) { fx[i].t += dtf; if (fx[i].t >= fx[i].T) fx.splice(i, 1); }
+    parts.length = 0;
+    if (evoM) { evoM.at += now - (evoM.last || now); evoM.last = now; var eq = evoM.at / 1700; if (eq >= 1) evoM = null; else evo = { c: evoM.c, q: eq, env: eq < 0.15 ? eq / 0.15 : eq > 0.7 ? (1 - eq) / 0.3 : 1 }; }
+    E3.frame({ canvas: cv, cw: cw, ch: ch, insT: insT, insB: insB, turned: turned, stageN: stageN, st: st, alpha: alpha, now: now, dtf: dtf, fx: fx, FX: FX, FY: FY, calm: calmMode, season: season, hurtT: hurtT, reviveT: reviveT, tierT: tierT, tierC: tierC, evo: evo,
+      grow: grow(st), fireCol: tierCol(tier, st.heroId), rounds: Math.min(3, tierRound(tier)), TIER: TIER_COL, EVO: EVO_COL, burst: EK.burstR(st), ready: st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare, tops: tops,
+      dir: st.phase === 'fight' && !st.over && !st.autoFlare && sit.blocks && ang != null ? ang : null, dirReady: sit.ready, pose: function (e) { return foePose(e, now / 1000, calmMode); } });
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (evo) { var eg = ctx.createRadialGradient(cw / 2, ch / 2, 60, cw / 2, ch / 2, Math.max(cw, ch) * 0.7); eg.addColorStop(0, 'rgba(6,4,10,0)'); eg.addColorStop(1, 'rgba(6,4,10,' + 0.75 * evo.env + ')'); ctx.fillStyle = eg; ctx.fillRect(0, 0, cw, ch); }
+    st.warns.forEach(function (w) { if (w.k !== 'circle' || !w.e || !w.e.lp) return; p = E3.point(w.x, w.y - w.r); leapLabel(w.x, p.x, p.y - 20, st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare); });
+    st.enemies.forEach(function (e) { if (!e.pressure || e.hp <= 0) return; p = E3.point(lerp(e.ox, e.x, alpha), lerp(e.oy, e.y, alpha), tops[e.id] || 1); pressureMark(e, p.x, p.y - 14); });
+    for (i = 0; i < fx.length; i++) { f = fx[i]; var q = f.t / f.T; if (f.k === 'seal') { p = E3.point(f.x, f.y, 0.9); combatSeal(ctx, f.kind, p.x, p.y, calmMode ? 11 : 10 + 2 * easeOut(q), 1 - q); } else if (f.k === 'txt') { p = E3.point(f.x, f.y, 1); word(f.s, p.x, p.y - q * 16, 'bold 14px', '#ffe08a', Math.min(1, (1 - q) * 2)); } }
+    if (!evo) { p = E3.point(FX, FY + 34); word('Lv ' + st.lv, p.x, p.y, 'bold 12px', tierCol(tier, st.heroId)[1], 1); }
+    for (i = nums.length - 1; i >= 0; i--) { n = nums[i]; n.t += dtf; if (n.t > 28) { nums.splice(i, 1); continue; } p = E3.point(n.x, n.y, 1); word(n.v, p.x, p.y - n.t * 0.7, n.crit ? 'bold 15px' : '700 12px', n.crit ? '#ffe28a' : '#ffffff', Math.min(1, (28 - n.t) / 10)); }
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
+    if (hurtT > 0) { hurtT -= dtf; edgeTint('rgba(255,90,90,', 0.22 * Math.max(0, hurtT) / 10); }
+    if (chillT > 0 || st.chill > 0) { chillT -= dtf; edgeTint('rgba(160,210,255,', 0.25); }
+    if (reviveT > 0) reviveT -= dtf;
+    if (tierT > 0) tierT -= dtf;
+  }
+  function word(s, x, y, font, c, a) { ctx.globalAlpha = a; ctx.font = font + ' system-ui, sans-serif'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(8,6,12,0.7)'; ctx.strokeText(s, x, y); ctx.fillStyle = c; ctx.fillText(s, x, y); ctx.globalAlpha = 1; }
+  function leapLabel(wx0, x, ly, ready) {
+    ctx.save(); ctx.fillStyle = '#121b26'; ctx.fillRect(x - 38, ly - 10, 76, 20); ctx.strokeStyle = '#fff1c7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 27, ly - 5); ctx.lineTo(x - 22, ly); ctx.lineTo(x - 27, ly + 5); ctx.lineTo(x - 32, ly); ctx.closePath(); ctx.stroke();
+    if (!ready) { ctx.beginPath(); ctx.moveTo(x - 33, ly + 6); ctx.lineTo(x - 21, ly - 6); ctx.stroke(); }
+    ctx.fillStyle = '#fff5db'; ctx.font = 'bold 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(root.EKL ? root.EKL.t(ready ? 'warn.burst' : 'warn.landing') : (ready ? 'BURST' : 'LANDING'), x + 6, ly); ctx.restore();
+  }
+  function pressureMark(e, x, y) {
+    ctx.save(); ctx.fillStyle = '#172128'; ctx.strokeStyle = '#ffe1a6'; ctx.lineWidth = 1.5;
+    if (e.pressure === 'heavy') { ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillRect(-6, -6, 12, 12); ctx.strokeRect(-6, -6, 12, 12); }
+    else { circ(x, y, 8); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff1cf'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e.pressure === 'lead' ? '1' : '2', x, y); }
+    ctx.restore();
+  }
+
   // ------------------------------------------------------------ frame
   function frame(st, alpha, now, opts) {
     if (!cv) return;
-    if (!bg) makeBg();
+    if (!bg && !is3D()) makeBg();
     var dtf = lastNow ? Math.min(3, (now - lastNow) / 16.7) : 1; lastNow = now;
     if (opts.paused) dtf = 0;
     hx = FX; hy = FY;
     if (turned) st = turnState(st);
     take(st, opts);
+    if (is3D()) { frame3(st, alpha, now, opts, dtf); return; }
+    if (was3D) { was3D = false; cv.style.position = ''; }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(bg, 0, 0);
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
@@ -931,6 +971,7 @@
 
   // small icon art for cards and the codex: draws a foe into any canvas
   function foeIcon(canvas, t) {
+    if (is3D() && root.EK3.icon(canvas, t)) return;
     var g = canvas.getContext('2d'), s = canvas.width, keep = ctx; ctx = g;
     g.clearRect(0, 0, s, s); g.save(); g.translate(s / 2, s / 2 + 2);
     var r = (EK.FOES[t] || EK.BOSSES[t]).r, k = (s * 0.32) / r; g.scale(k, k);
