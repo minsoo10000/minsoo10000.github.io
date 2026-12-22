@@ -883,7 +883,69 @@ button:disabled{cursor:default}
 
   <div id="toast" class="toast"></div>
 </div>
-<script>/* ---- ads.js ---- */
+<script>/* ---- gift.js ---- */
+/* 작은 게임 상자 — the daily present: seven stamps in a row, one per day you come back.
+ * Missing a day never resets anything; the next visit simply gets the next stamp. No server: one small
+ * record per game (gamebox:gift:<key>). Each game decides what is inside and hands it out itself.
+ *   GameGift.card(host, { key, lang: () => 'ko'|'en', label: day => '🍬 40', show: () => bool, onClaim: day => {} })
+ * Every build copies this file into the page. */
+(function (root) {
+  'use strict';
+  var PREFIX = 'gamebox:gift:';
+  function store() { return root.GAMEBOX_STORE || root.localStorage; }
+  function dayKey(now) { var d = now || new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function read(key) {
+    try { var v = JSON.parse(store().getItem(PREFIX + key) || 'null'); if (v && v.n >= 0 && v.last >= 0) return v; } catch (e) { /* damaged: start again */ }
+    return { n: 0, last: 0 };
+  }
+  // day = which of the seven stamps is up (when claimable) or was last stamped
+  function state(key, now) {
+    var v = read(key), ok = dayKey(now) > v.last;
+    return { claimable: ok, day: ((ok ? v.n : Math.max(0, v.n - 1)) % 7) + 1, total: v.n };
+  }
+  function claim(key, now) {
+    var s = state(key, now); if (!s.claimable) return null;
+    try { store().setItem(PREFIX + key, JSON.stringify({ n: s.total + 1, last: dayKey(now) })); } catch (e) { return null; }
+    return s.day;
+  }
+  var CSS = '.gbgift{box-sizing:border-box;width:100%;max-width:380px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;margin:0 auto;border:1px solid rgba(255,214,110,.55);border-radius:12px;background:linear-gradient(135deg,rgba(255,214,110,.2),rgba(255,150,90,.12));text-align:left;font-size:13px;line-height:1.35;color:inherit}' +
+    '.gbgift b{display:block;font-size:13px}.gbgift .gbdots{display:flex;gap:3px;margin-top:3px}.gbgift .gbdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}.gbgift .gbdots i.on{background:#ffd34d}.gbgift .gbdots i.now{box-shadow:0 0 0 2px #fff3c4}' +
+    '.gbgift button{flex:none;min-height:40px;width:auto;margin:0;padding:6px 14px;border:0;border-radius:10px;background:#ffd34d!important;color:#3a2600!important;font:800 14px/1.2 inherit;font-family:inherit;cursor:pointer}' +
+    '.gbgift.done{opacity:.85}';
+  function style(doc) {
+    var at = doc.head || doc.documentElement;
+    if (!at || !at.appendChild || doc.getElementById('gbgift-css')) return;
+    var s = doc.createElement('style'); s.id = 'gbgift-css'; s.textContent = CSS; at.appendChild(s);
+  }
+  function card(host, o) {
+    try { return draw(host, o); } catch (e) { return null; }   // the present never stops the game's own screen
+  }
+  function draw(host, o) {
+    var doc = root.document; if (!host || !doc || !doc.createElement) return null;
+    var el = host.querySelector && host.querySelector('.gbgift');
+    if (o.show && !o.show()) { if (el) el.remove(); return null; }
+    style(doc);
+    if (!el) { el = doc.createElement('div'); el.className = 'gbgift'; if (o.before) host.insertBefore(el, o.before); else host.appendChild(el); }
+    var ko = o.lang() === 'ko', s = state(o.key), dots = '';
+    for (var i = 1; i <= 7; i++) dots += '<i class="' + (i < s.day || (i === s.day && !s.claimable) ? 'on' : i === s.day ? 'now' : '') + '"></i>';
+    var next = (s.day % 7) + 1;
+    el.className = 'gbgift' + (s.claimable ? '' : ' done');
+    el.innerHTML = '<div><b></b><span></span><div class="gbdots">' + dots + '</div></div>' + (s.claimable ? '<button type="button"></button>' : '');
+    el.querySelector('b').textContent = s.claimable ? (ko ? '🎁 오늘의 선물 · ' + s.day + '일째' : '🎁 Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
+    el.querySelector('span').textContent = s.claimable ? o.label(s.day) : (ko ? '다음에 오면: ' : 'Next visit: ') + o.label(next);
+    var b = el.querySelector('button');
+    if (b) {
+      b.textContent = ko ? '받기' : 'Claim';
+      b.addEventListener('click', function () { var day = claim(o.key); if (day) o.onClaim(day); card(host, o); });
+    }
+    return el;
+  }
+  var G = { card: card, claim: claim, state: state, KEY: PREFIX };
+  root.GameGift = G;
+  if (typeof module !== 'undefined' && module.exports) module.exports = G;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ---- ads.js ---- */
 /* 작은 게임 상자 — ad breaks, off unless the site turns them on.
  * window.GameAds.breakAt(kind, name)  kind: 'death' | 'next' | 'result'. Shows a Google H5 Games Ads break (Ad Placement API)
  *   only when ../ads-config.js sets window.GAMEBOX_ADS = { enabled: true, client: 'ca-pub-...' }. A missing file means no ads.
@@ -3182,14 +3244,16 @@ button:disabled{cursor:default}
   'use strict';
   var EK = root.EK;
   var W = EK.W, H = EK.H, FX = EK.FIREX, FY = EK.FIREY, TAU = Math.PI * 2;
+  // fire and foes are painted larger than their rule circles, standing on the same spot, so they read on a small screen
+  var FIRE_K = 1.55, FOE_K = 1.4;
   var cv, ctx, bg, scale = 1, dpr = 1, offX = 0, offY = 0, cw = W, ch = H, ext = { x0: 0, y0: 0, x1: W, y1: H }, stageN = 0, fx = [], nums = [], parts = [], hurtT = 0, reviveT = 0, chillT = 0, lastNow = 0, hx = EK.HX, hy = EK.HY, walkT = 0, pings = [];
 
   var PAL = {
-    1: { g1: '#22402f', g2: '#16291f', dot: '#2f5a3e', tree: '#0f2219', tree2: '#1a3a28', rock: '#3c4a42', acc: '#7cc46a' },
-    2: { g1: '#1f3a39', g2: '#132524', dot: '#2c5552', tree: '#0d201f', tree2: '#18403a', rock: '#3a4f4c', acc: '#6fd0b8' },
-    3: { g1: '#2a2c40', g2: '#191a29', dot: '#3a3d58', tree: '#121322', tree2: '#272a44', rock: '#55597a', acc: '#b9b6ff' },
-    4: { g1: '#2b3c50', g2: '#1a2534', dot: '#46607c', tree: '#142030', tree2: '#2b4560', rock: '#7d93ad', acc: '#cfe8ff' },
-    5: { g1: '#3a2826', g2: '#231716', dot: '#55372f', tree: '#1a100f', tree2: '#3a2320', rock: '#5c4640', acc: '#ffa76b' }
+    1: { g1: '#3d6d45', g2: '#274a33', dot: '#4b8458', tree: '#15321f', tree2: '#2a5a3a', rock: '#66796a', acc: '#9fe08a' },
+    2: { g1: '#346461', g2: '#20423f', dot: '#468480', tree: '#132f2d', tree2: '#2a615a', rock: '#62807c', acc: '#8ff0d6' },
+    3: { g1: '#474a6e', g2: '#2d2f49', dot: '#5c618c', tree: '#1f2039', tree2: '#414670', rock: '#7d82a8', acc: '#d0ceff' },
+    4: { g1: '#4a6888', g2: '#2f445e', dot: '#6d8eb0', tree: '#22364e', tree2: '#44688c', rock: '#a0b8d2', acc: '#e4f4ff' },
+    5: { g1: '#63403a', g2: '#3e2926', dot: '#875448', tree: '#2c1a18', tree2: '#5a362f', rock: '#8a6a60', acc: '#ffbd85' }
   };
   // each flame kind burns in its own colours: outer, middle, heart
   // each evolution has its own colour: the fire bursts in it at the moment, and keeps a soft halo of it afterwards
@@ -3504,13 +3568,13 @@ button:disabled{cursor:default}
     var tsec = now / 1000, i, e, hpF = Math.max(0, Math.min(1, st.hp / (st.maxHp || 1)));
     // fire light: bigger and warmer while the fire is strong
     var fl = calmMode ? .94 : .94 + .04 * Math.sin(tsec * 7.3) + .02 * Math.sin(tsec * 13.1);
-    var gr = grow(st), rad = (108 + 104 * hpF) * fl * (.82 + .40 * gr);
+    var gr = grow(st), rad = (150 + 130 * hpF) * fl * (.82 + .40 * gr);
     var light = tierCol(fireTier(st.lv), st.heroId)[1];
     ctx.save(); ctx.translate(FX, FY + 5); ctx.scale(1, .72);
     var lg = ctx.createRadialGradient(0, 0, 4, 0, 0, rad);
-    lg.addColorStop(0, light + (hpF > .5 ? '66' : '38'));
-    lg.addColorStop(.33, 'rgba(223,104,46,' + (.12 + .14 * hpF) + ')');
-    lg.addColorStop(.70, 'rgba(166,72,39,.06)'); lg.addColorStop(1, 'rgba(166,72,39,0)');
+    lg.addColorStop(0, light + (hpF > .5 ? '99' : '55'));
+    lg.addColorStop(.33, 'rgba(240,130,52,' + (.18 + .18 * hpF) + ')');
+    lg.addColorStop(.70, 'rgba(196,96,44,.11)'); lg.addColorStop(1, 'rgba(166,72,39,0)');
     ctx.fillStyle = lg; ctx.fillRect(-rad, -rad, rad * 2, rad * 2); ctx.restore();
     // the burst's reach, faint; brighter when the burst is ready
     var bReady = st.phase === 'fight' && st.flareCd <= 0;
@@ -3797,6 +3861,11 @@ button:disabled{cursor:default}
   function grow(st) { var ev = Object.keys(st.evo || {}).length; return Math.min(1.4, 0.035 * Math.max(0, st.lv - 1) + 0.12 * ev + 0.02 * st.relics.length); }
   // the player: a campfire with a small face, on a ring of logs. It grows with the build and dims as its health drops.
   function drawFire(st, t, f, cOver) {
+    ctx.save(); ctx.translate(FX, FY + 12); ctx.scale(FIRE_K, FIRE_K); ctx.translate(-FX, -(FY + 12));
+    paintFire(st, t, f, cOver);
+    ctx.restore();
+  }
+  function paintFire(st, t, f, cOver) {
     var tier = fireTier(st.lv), x = FX, y = FY + 6, g = grow(st), hot = Math.min(1, ((st.hot || 1) - 1) / 2), k = (0.6 + 0.55 * f) * (1 + 0.55 * g) * (1 + 0.45 * hot), c = cOver || tierCol(tier, st.heroId);
     if (calmMode) t = 0.83;
     // each full round of colours leaves a ring around the fire (three at most are drawn), and a level-up to a new colour sends one out
@@ -3940,6 +4009,12 @@ button:disabled{cursor:default}
   }
 
   function drawFoe(e, alpha, t) {
+    var bx = lerp(e.ox, e.x, alpha), by = lerp(e.oy, e.y, alpha) + e.r * 0.8, k = e.r > 24 ? 1.18 : FOE_K;   // bosses are big already
+    ctx.save(); ctx.translate(bx, by); ctx.scale(k, k); ctx.translate(-bx, -by);
+    paintFoe(e, alpha, t);
+    ctx.restore();
+  }
+  function paintFoe(e, alpha, t) {
     var x = lerp(e.ox, e.x, alpha), y = lerp(e.oy, e.y, alpha), r = e.r, face = x < FX ? 1 : -1;
     var lift = e.air ? 18 : 0;
     var pose = foePose(e, t, calmMode);
@@ -4202,6 +4277,17 @@ button:disabled{cursor:default}
   var calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   var COL = { bolt: '#ffe58a', orbit: '#ffc77a', nova: '#ff9a5a', chain: '#a9d8ff', frost: '#cfeaff', mortar: '#d9c3a0', thorn: '#a8cf6a', armor: '#b8c2d0', haste: '#9fe3c9', might: '#ff9f9f', wisdom: '#c9b8ff', regen: '#ffb8d0', luck: '#ffe08a', area: '#ffd2a0', hunter: '#ffd34d' };
+  // the daily present: camp gold for coming back
+  var GIFT_GOLD = [10, 15, 20, 25, 35, 45, 90];
+  function drawGift() {
+    if (!root.GameGift) return;
+    root.GameGift.card($('btnPlay') && $('btnPlay').parentNode, {
+      key: 'ember', before: $('btnDrill'), lang: function () { return EKL.lang; },
+      show: function () { return (d.runs | 0) > 0 && !d.run; },
+      label: function (day) { return '● +' + num(GIFT_GOLD[day - 1]); },
+      onClaim: function (day) { d.gold += GIFT_GOLD[day - 1]; d.goldTotal += GIFT_GOLD[day - 1]; save(); $('goldN').textContent = num(d.gold); }
+    });
+  }
   var FILL = { ember: ['✦', '#ffb07a'], grow: ['▲', '#ff9a5a'], heal: ['+', '#f0c0a0'], coins: ['●', '#ffd34d'] };
   var CAMPIC = { d: '🗡️', h: '🪵', x: '📘', g: '👛', f: '🔥', b: '💨', r: '🎲', s: '⭐' };
   // each relic has its own picture and colour, so the relic choice is told apart at a glance
@@ -4384,6 +4470,7 @@ button:disabled{cursor:default}
     $('title').classList.toggle('fresh', !d.runs && !d.run && !d.journey && !d.challengeRun && !d.dailyRun && !ui.more);
     $('titleStatus').textContent = t('title.status', { a: nm.hero(ui.hero), b: stName(ui.stage) });
     $('playMain').textContent = main; $('playSub').textContent = sub; $('btnPlay').setAttribute('aria-label', main + ' · ' + sub);
+    drawGift();
     $('btnChallengeResume').classList.toggle('hidden', !d.challengeRun);
     $('btnChallengeResume').textContent = t('ch.resume');
     $('challengeSaveNote').classList.toggle('hidden', !d.challengeRun);

@@ -181,11 +181,23 @@
     $('trophy').classList.toggle('none', prog.bestStage < 0);
     $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
     $('shopInfo').textContent = N(prog.shards);
+    drawGift();
     var bk = bookCount();
     $('guideInfo').textContent = bk.a + '/' + bk.b;
     var dn = decoCount();
     $('decoText').textContent = dn ? t('title.deco', { n: N(dn) }) : t('title.decoNone');
     drawDaily(); drawWeekly(); drawSeason();
+  }
+  // the daily present: light shards for coming back
+  var GIFT_SHARDS = [5, 8, 10, 14, 18, 22, 40];
+  function drawGift() {
+    if (!root.GameGift) return;
+    root.GameGift.card($('title'), {
+      key: 'lantern', before: $('runPreview'), lang: function () { return I.lang; },
+      show: function () { return prog.bestStage >= 0 || (prog.runs || 0) > 0; },
+      label: function (day) { return t('gift.shards', { n: N(GIFT_SHARDS[day - 1]) }); },
+      onClaim: function (day) { prog.shards += GIFT_SHARDS[day - 1]; saveProg(); sfx('coin'); drawTitle(); }
+    });
   }
   function savedRun(mode) {
     LGS.migrateRun(runStore);

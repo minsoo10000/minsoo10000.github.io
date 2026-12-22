@@ -4,8 +4,9 @@
 //                                          (--out=<folder> to write somewhere else)
 'use strict';
 const fs = require('fs'), path = require('path');
-const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
-const FILES = ['engine.js', 'planning.js', 'i18n.js', 'save.js', 'audio.js', 'view.js', 'garden-art.js', 'render.js', 'ads.js', 'ui.js'];
+// gift.js is shared by the games: it lives beside them and is copied into the page
+const src = p => fs.readFileSync(p === 'gift.js' ? path.join(__dirname, '..', '..', p) : path.join(__dirname, '..', 'src', p), 'utf8');
+const FILES = ['gift.js', 'engine.js', 'planning.js', 'i18n.js', 'save.js', 'audio.js', 'view.js', 'garden-art.js', 'render.js', 'ads.js', 'ui.js'];
 const shared = p => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8');   // used by every game
 const bundle = list => list.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
 

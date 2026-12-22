@@ -189,7 +189,18 @@
       (wb ? ' · ' + esc(T('이번 주 최고 {n}', { n: fmt(wb.s) })) : '') + '</div></div><button class="ghost" id="btnWeek">' + esc(T('이번 주 원정')) + '</button>';
     var sea = season();
     $('seasonChip').textContent = sea ? SEASON_ICON[sea] + ' ' + T(SEASON_NAME[sea]) : '';
+    renderGift();
     var p = window.location.pathname || '';
+  }
+  var GIFT_CANDY_DAY = [20, 30, 40, 55, 70, 90, 180];
+  function giftAmount(day) { return Math.round(GIFT_CANDY_DAY[day - 1] * (1 + 0.1 * ((d.jshop && d.jshop.candy) | 0))); }
+  function renderGift() {
+    if (!window.GameGift) return;
+    window.GameGift.card($('title'), {
+      key: 'bounce', before: $('btnPractice'), lang: L.lang, show: function () { return d.runs > 0 && !practice; },
+      label: function (day) { return '🍬 ' + fmt(giftAmount(day)); },
+      onClaim: function (day) { d.candy += giftAmount(day); save(); A.coin(); renderTitle(); }
+    });
   }
   function rankText(r) { return T(r.band) + ' ' + r.sub; }
   function missionText(m) { return T(S.TPL[m.t].text).replace('{n}', fmt(m.need)); }
@@ -304,6 +315,11 @@
     $('hHearts').innerHTML = h;
     $('hStage').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + ' · ' + T(B.WORLDS[st.world].name) + (st.waves > 1 ? ' ' + st.stage + '/' + st.waves : '')
       : T(B.WORLDS[st.world].name) + (st.star ? ' ★' + fmt(st.star) : '') + ' ' + st.stage + '/' + st.waves + (st.mode === 'daily' ? ' · ' + T('오늘의 원정') : st.mode === 'weekly' ? ' · ' + T('이번 주 원정') + ': ' + T(B.WEEK_RULES[st.rule].name) : '');
+    var si = st.stageNo ? B.stageInfo(st.stageNo) : null;
+    if (si && B.stageInfo(st.stageNo + 1)) {
+      var toBoss = 0; while (!B.stageInfo(st.stageNo + toBoss).boss && toBoss < 20) toBoss++;
+      $('hStage').textContent += ' · ' + (toBoss ? words('👑 두목까지 ' + toBoss, '👑 boss in ' + toBoss) : words('👑 두목 판!', '👑 BOSS!'));
+    }
     $('hScore').textContent = fmt(st.score);
     var sp = '';
     if (st.party) sp = '';      // the line-up on the board already shows them
@@ -431,6 +447,7 @@
         case 'shield': fx.flash[e.id] = 0.6; A.shield(); break;
         case 'kill':
           c = centerOf(e.id); contactMark(e.id, true); var en = findEnt(e.id), kc = st.volley ? st.volley.kills : 0;
+          if (en && !calm()) { var pr = entRect(en); fx.pops = fx.pops || []; fx.pops.push({ x: pr.x, y: pr.y, w: pr.w, h: pr.h, c: (PT && PT.FACE[en.t]) || FOE_TINT[en.t] || '#ffffff', life: 1 }); if (fx.pops.length > 40) fx.pops.shift(); }
           var mat = FINISH.material(en ? en.t : 'slime');
           if (WALL()) burst(c[0], c[1], mat.color, 5, false, mat);
           else { burst(c[0], c[1], FOE_TINT[en ? en.t : 'slime'], st.dense ? 12 : 8, st.dense, mat); ring(c[0], c[1], FOE_TINT[en ? en.t : 'slime']); }
@@ -467,9 +484,50 @@
         case 'bossdown': c = centerOf(e.id); burst(c[0], c[1], '#ffd34d', 40, true); A.boss(); toast(T('두목을 쓰러뜨렸어요!'), 2200); if (CGM) ADS.happy(); break;
         case 'syn': toast(T('숨은 짝: {name}', { name: T(B.SYNERGIES[e.id].name) }) + ' · ' + T(B.SYNERGIES[e.id].text), 2600); break;
         case 'clear': A.clear(); break;
-        case 'volley': peakLeft = Math.max(peakLeft, aliveMonsters()); fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
+        case 'volley': cheer(e.kills | 0); peakLeft = Math.max(peakLeft, aliveMonsters()); fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
       }
     }
+  }
+  // the land behind the board and, dimmed, behind the whole screen: painted once per land and kept
+  var lands = {};
+  function paintLand(world) {
+    if (!ART.scene || !document.createElement) return;
+    try {
+      if (!lands[world]) {
+        var made = [[720, 956, 0.16], [1600, 900, 0.46]].map(function (s) {
+          var c = document.createElement('canvas'); c.width = s[0]; c.height = s[1];
+          var x = c.getContext('2d'); ART.scene(x, world, s[0], s[1]);
+          x.fillStyle = 'rgba(8, 12, 30, ' + s[2] + ')'; x.fillRect(0, 0, s[0], s[1]);      // bricks and words stay easy to read
+          if (s[0] < s[1]) { x.fillStyle = 'rgba(8, 12, 30, 0.42)'; x.fillRect(0, s[1] * 0.91, s[0], s[1] * 0.09); }   // the slots at the bottom
+          return 'url(' + c.toDataURL('image/jpeg', 0.86) + ')';
+        });
+        lands[world] = made;
+      }
+      cv.style.backgroundImage = 'linear-gradient(var(--season-paint,transparent),var(--season-paint,transparent)),' + lands[world][0];
+      cv.style.backgroundSize = '100% 100%';
+      var pl = $('play'); pl.style.backgroundImage = lands[world][1]; pl.style.backgroundSize = 'cover'; pl.style.backgroundPosition = 'center bottom';
+    } catch (e) { /* no canvas here: the plain board stays */ }
+  }
+  var CHEERS = [[40, '전설이에요!!', 'LEGENDARY!!', '#ff8ae0'], [24, '굉장해요!', 'AMAZING!', '#ffb84d'], [14, '멋져요!', 'GREAT!', '#ffe14d'], [7, '좋아요!', 'NICE!', '#9ff08a']];
+  function cheer(kills) {
+    if (!praiseOn()) return;
+    for (var i = 0; i < CHEERS.length; i++) if (kills >= CHEERS[i][0]) { fx.cheer = { t: words(CHEERS[i][1], CHEERS[i][2]), n: kills, c: CHEERS[i][3], life: 1.3, size: 34 - i * 3 }; return; }
+  }
+  function drawCheer(dt) {
+    var pops = fx.pops || [];
+    for (var i = pops.length - 1; i >= 0; i--) {
+      var p = pops[i]; p.life -= (dt || 0.016) * 3.6; if (p.life <= 0) { pops.splice(i, 1); continue; }
+      var grow = (1 - p.life) * p.w * 0.45;
+      g.globalAlpha = p.life * 0.8; g.fillStyle = p.c; ART.rr(g, p.x - grow, p.y - grow, p.w + grow * 2, p.h + grow * 2, 7); g.fill();
+      g.globalAlpha = p.life; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke();
+    }
+    g.globalAlpha = 1;
+    var ch = fx.cheer; if (!ch) return;
+    ch.life -= dt || 0.016; if (ch.life <= 0) { fx.cheer = null; return; }
+    var k = calm() ? 1 : Math.min(1, (1.3 - ch.life) / 0.16), size = Math.round(ch.size * (0.6 + 0.4 * k)), y = GG.ROWS * GG.CH * 0.74;
+    g.globalAlpha = Math.min(1, ch.life * 2.4);
+    label(ch.t, GG.W / 2, y, size, ch.c); label(words(ch.n + '마리!', ch.n + ' down!'), GG.W / 2, y + 22, 15, '#ffffff');
+    g.globalAlpha = 1;
   }
   function fusedFx(e) {
     var f = B.FUSED[e.id]; A.fused(e.id, f.of, e.a);
@@ -687,6 +745,7 @@
       cv.style.setProperty('--land-paint', LAND_TINT[st.world] || 'transparent');
       cv.style.setProperty('--season-paint', SEASON_TINT[sea0] || 'transparent');
       cv._tintKey = tintKey;
+      paintLand(st.world);
     }
     // the line monsters must not cross
     g.fillStyle = 'rgba(255, 110, 110, ' + (0.1 + fx.hurt * 0.35) + ')'; g.fillRect(0, GG.ROWS * GG.CH - 2, GG.W, 3);
@@ -788,6 +847,7 @@
     for (var ri2 = 0; ri2 < fx.rings.length; ri2++) { var rg = fx.rings[ri2]; g.globalAlpha = Math.max(0, rg.life); g.strokeStyle = rg.c; g.lineWidth = 2; ART.circ(g, rg.x, rg.y, rg.r); g.stroke(); }
     g.globalAlpha = 1;
     if (!calm()) for (var ci = 0; ci < fx.contacts.length; ci++) FINISH.contact(g, fx.contacts[ci]);
+    drawCheer(dt);
     // particles and words
     for (var q = 0; q < fx.parts.length; q++) { var pt = fx.parts[q], ps = pt.sz || 3; g.globalAlpha = Math.max(0, pt.life); if (pt.shape) FINISH.fragment(g, pt); else { g.fillStyle = pt.c; g.fillRect(pt.x - ps / 2, pt.y - ps / 2, ps, ps); } }
     g.globalAlpha = 1;

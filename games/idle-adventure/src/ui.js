@@ -130,7 +130,7 @@
         return new Promise(function(done,reject){
           writerRelease=done;
           try{
-            updateWriterNote();adoptRaw(readRaw());activateGame();
+            updateWriterNote();adoptRaw(readRaw());activateGame();drawGift();
             if(sheet&&open==='ovSheet')renderSheet();
           }catch(e){writerRelease=null;reject(e);}
         });
@@ -296,6 +296,21 @@
       if ($(id)) hudText(id, t('title.nextFloor', { stage: stage, region: region }));
     });
   }
+  // the daily present for a company that comes back on a later day: camp embers, laid over the foot of the road.
+  // Redrawn only when something about it changed.
+  var GIFT_EMBERS = [2, 3, 4, 5, 6, 8, 14], giftKey = '', giftTaken = false;
+  function drawGift() {
+    var at = $('playScene'); if (!root.GameGift || !at) return;
+    var gs = root.GameGift.state('company'), due = !!d.started && (d.days | 0) >= 2 && writable() && (giftTaken || gs.claimable);
+    var key = [due, gs.claimable, gs.day, L.lang()].join();
+    if (key === giftKey) return;
+    giftKey = key;
+    root.GameGift.card(at, {
+      key: 'company', lang: L.lang, show: function () { return due; },
+      label: function (day) { return t('word.ember') + ' +' + GIFT_EMBERS[day - 1]; },
+      onClaim: function (day) { giftTaken = true; d.embers += GIFT_EMBERS[day - 1]; save(); $('hEmber').textContent = fmt(d.embers); IAA.coin(); setTimeout(function () { giftTaken = false; giftKey = ''; drawGift(); }, 5000); }
+    });
+  }
   function growthRatio(x) {
     if (x >= 1000) return '×' + L.combatFmt(x);
     if (!x) return '×0';
@@ -361,7 +376,7 @@
     var b = G.b, pw = IA.power(d);
     battleHud(b, pw);
     if (open === 'ovTitle' || open === 'ovAway' || open === 'ovDone') resumeInfo();
-    $('hGold').textContent = fmt(d.gold); $('hEmber').textContent = fmt(d.embers);
+    $('hGold').textContent = fmt(d.gold); $('hEmber').textContent = fmt(d.embers); drawGift();
     var permanent = IA.globalMul(d), strength = '×' + (permanent < 1000 ? String(Math.floor(permanent * 100 + 1e-9) / 100) : L.combatFmt(permanent));
     hudText('hMultiplier', strength); $('pillGrowth').classList.toggle('hidden', /^×?1$/.test(strength));   // nothing to show before the first permanent growth
     var growthHelp = t('hud.permanentHelp', { x: strength });
