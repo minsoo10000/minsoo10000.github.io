@@ -1391,7 +1391,69 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 <script src="../season.js"></script>
 <script src="../music.js"></script>
 <script src="../ads-config.js"></script>
-<script>/* ---- engine.js ---- */
+<script>/* ---- gift.js ---- */
+/* 작은 게임 상자 — the daily present: seven stamps in a row, one per day you come back.
+ * Missing a day never resets anything; the next visit simply gets the next stamp. No server: one small
+ * record per game (gamebox:gift:<key>). Each game decides what is inside and hands it out itself.
+ *   GameGift.card(host, { key, lang: () => 'ko'|'en', label: day => '🍬 40', show: () => bool, onClaim: day => {} })
+ * Every build copies this file into the page. */
+(function (root) {
+  'use strict';
+  var PREFIX = 'gamebox:gift:';
+  function store() { return root.GAMEBOX_STORE || root.localStorage; }
+  function dayKey(now) { var d = now || new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function read(key) {
+    try { var v = JSON.parse(store().getItem(PREFIX + key) || 'null'); if (v && v.n >= 0 && v.last >= 0) return v; } catch (e) { /* damaged: start again */ }
+    return { n: 0, last: 0 };
+  }
+  // day = which of the seven stamps is up (when claimable) or was last stamped
+  function state(key, now) {
+    var v = read(key), ok = dayKey(now) > v.last;
+    return { claimable: ok, day: ((ok ? v.n : Math.max(0, v.n - 1)) % 7) + 1, total: v.n };
+  }
+  function claim(key, now) {
+    var s = state(key, now); if (!s.claimable) return null;
+    try { store().setItem(PREFIX + key, JSON.stringify({ n: s.total + 1, last: dayKey(now) })); } catch (e) { return null; }
+    return s.day;
+  }
+  var CSS = '.gbgift{box-sizing:border-box;width:100%;max-width:380px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;margin:0 auto;border:1px solid rgba(255,214,110,.55);border-radius:12px;background:linear-gradient(135deg,rgba(255,214,110,.2),rgba(255,150,90,.12));text-align:left;font-size:13px;line-height:1.35;color:inherit}' +
+    '.gbgift b{display:block;font-size:13px}.gbgift .gbdots{display:flex;gap:3px;margin-top:3px}.gbgift .gbdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}.gbgift .gbdots i.on{background:#ffd34d}.gbgift .gbdots i.now{box-shadow:0 0 0 2px #fff3c4}' +
+    '.gbgift button{flex:none;min-height:40px;width:auto;margin:0;padding:6px 14px;border:0;border-radius:10px;background:#ffd34d;color:#3a2600;font:800 14px/1.2 inherit;font-family:inherit;cursor:pointer}' +
+    '.gbgift.done{opacity:.85}';
+  function style(doc) {
+    var at = doc.head || doc.documentElement;
+    if (!at || !at.appendChild || doc.getElementById('gbgift-css')) return;
+    var s = doc.createElement('style'); s.id = 'gbgift-css'; s.textContent = CSS; at.appendChild(s);
+  }
+  function card(host, o) {
+    try { return draw(host, o); } catch (e) { return null; }   // the present never stops the game's own screen
+  }
+  function draw(host, o) {
+    var doc = root.document; if (!host || !doc || !doc.createElement) return null;
+    var el = host.querySelector && host.querySelector('.gbgift');
+    if (o.show && !o.show()) { if (el) el.remove(); return null; }
+    style(doc);
+    if (!el) { el = doc.createElement('div'); el.className = 'gbgift'; if (o.before) host.insertBefore(el, o.before); else host.appendChild(el); }
+    var ko = o.lang() === 'ko', s = state(o.key), dots = '';
+    for (var i = 1; i <= 7; i++) dots += '<i class="' + (i < s.day || (i === s.day && !s.claimable) ? 'on' : i === s.day ? 'now' : '') + '"></i>';
+    var next = (s.day % 7) + 1;
+    el.className = 'gbgift' + (s.claimable ? '' : ' done');
+    el.innerHTML = '<div><b></b><span></span><div class="gbdots">' + dots + '</div></div>' + (s.claimable ? '<button type="button"></button>' : '');
+    el.querySelector('b').textContent = s.claimable ? (ko ? '🎁 오늘의 선물 · ' + s.day + '일째' : '🎁 Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
+    el.querySelector('span').textContent = s.claimable ? o.label(s.day) : (ko ? '다음에 오면: ' : 'Next visit: ') + o.label(next);
+    var b = el.querySelector('button');
+    if (b) {
+      b.textContent = ko ? '받기' : 'Claim';
+      b.addEventListener('click', function () { var day = claim(o.key); if (day) o.onClaim(day); card(host, o); });
+    }
+    return el;
+  }
+  var G = { card: card, claim: claim, state: state, KEY: PREFIX };
+  root.GameGift = G;
+  if (typeof module !== 'undefined' && module.exports) module.exports = G;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ---- engine.js ---- */
 /* 등불 정원 (Lantern Garden) — game engine.
  * Pure logic, no DOM. Deterministic (seeded RNG, fixed timestep).
  * Works in the browser (window.LG) and in Node (module.exports). */
@@ -4274,7 +4336,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'goal.defend': '웨이브 {n}을 지키고 등불을 키워요',
       'app.title': '등불 정원', 'app.sub': 'Lantern Garden',
       'app.desc': '등불을 뽑고, 합치고, 끝없이 키워서 밤의 정원을 지키는 랜덤 디펜스',
-      'lang.toggle': 'EN', 'lang.name': '한국어', 'lang.switched': '한국어로 바꿨어요',
+      'gift.shards': '빛 조각 +{n}', 'lang.toggle': 'EN', 'lang.name': '한국어', 'lang.switched': '한국어로 바꿨어요',
       'title.tag': '등불을 합쳐 정원을 지켜요',
       'title.start': '모험 시작', 'title.continue': '이어서 모험', 'title.firstTime': '한 번 눌러 바로 시작',
       'title.best': '최고 {s}', 'title.bestNone': '첫 모험을 떠나 볼까요?', 'title.shards': '빛 조각 {n}', 'sea.left': '{n}일 남음', 'sea.lastDay': '오늘까지', 'sea.best': '이번 계절 최고 {s}', 'sea.start': '{name}: {gift}', 'sea.runName': '저장된 계절 효과', 'sea.runGold': '전투 금화 +{n}%', 'sea.runHearts': '시작 목숨 +{n}%', 'sea.runSpeed': '공격 속도 +{n}%', 'sea.runLuck': '행운 +{n}레벨', 'sea.runShards': '모험 빛 조각 +{n}%',
@@ -4471,7 +4533,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'goal.defend': 'Defend wave {n} and grow your lanterns',
       'app.title': 'Lantern Garden', 'app.sub': '등불 정원',
       'app.desc': 'A cozy random defense: summon lanterns, merge them, and grow them forever to guard the night garden',
-      'lang.toggle': '한', 'lang.name': 'English', 'lang.switched': 'Switched to English',
+      'gift.shards': 'Light shards +{n}', 'lang.toggle': '한', 'lang.name': 'English', 'lang.switched': 'Switched to English',
       'title.tag': 'Summon, merge and grow lanterns to guard the garden',
       'title.start': 'Start Adventure', 'title.continue': 'Continue', 'title.firstTime': 'One tap and you\'re in',
       'title.best': 'Best {s}', 'title.bestNone': 'Ready for your first adventure?', 'title.shards': '{n} light shards', 'sea.left': '{n} days left', 'sea.lastDay': 'last day', 'sea.best': 'best this season {s}', 'sea.start': '{name}: {gift}', 'sea.runName': 'Saved season effect', 'sea.runGold': 'Combat gold +{n}%', 'sea.runHearts': 'Starting heart lights +{n}%', 'sea.runSpeed': 'Attack rate +{n}%', 'sea.runLuck': 'Luck +{n} levels', 'sea.runShards': 'Adventure light shards +{n}%',
@@ -6195,9 +6257,30 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         }
         if (Math.abs(t.x - e.x) < 0.6 && Math.abs(t.y - (e.y - 0.3)) < 0.35 + near * 0.3) near++;
       }
+      // a crowd already has its numbers: past two close together (or ten on screen), add to the nearest one instead
+      var best = null, bd = 9, shown = 0;
+      for (k = self.texts.length - 1; k >= 0; k--) {
+        t = self.texts[k]; if (t.dm == null) continue;
+        shown++; var d2 = Math.abs(t.x - e.x) + Math.abs(t.y - (e.y - 0.3));
+        if (d2 < bd) { bd = d2; best = t; }
+      }
+      if (best && (near >= 2 || (shown >= 10))) {
+        best.dm += e.dmg; best.s = String(Math.round(best.dm)); best.life = Math.min(best.max, best.life + 0.1);
+        if (best.dm >= 60) { best.c = '#ffd27a'; best.size = 0.38; }
+        return;
+      }
       if (self.texts.length > 70) self.texts.shift();
       var big = e.dmg >= 60;
       self.texts.push({ x: e.x + (Math.random() - 0.5) * 0.3, y: e.y - 0.3 - Math.min(3, near) * 0.3, s: String(Math.round(e.dmg)), c: big ? '#ffd27a' : '#ffffff', size: big ? 0.38 : 0.28, life: 0.9, max: 0.9, vy: -0.9, dm: e.dmg, id: e.id });
+    }
+    // kills close together pay into one "+gold" instead of a heap of them
+    function goldText(e) {
+      for (var k = self.texts.length - 1; k >= 0; k--) {
+        var t = self.texts[k];
+        if (t.gm == null || t.max - t.life > 0.3 || Math.abs(t.x - e.x) > 1.2 || Math.abs(t.y - e.y) > 1) continue;
+        t.gm += e.gold; t.s = '+' + Math.round(t.gm); t.life = t.max; t.size = 0.36; return;
+      }
+      text(e.x, e.y - 0.2, '+' + e.gold, '#ffcf5a', 0.3, -0.7); self.texts[self.texts.length - 1].gm = e.gold;
     }
     function burst(x, y, n, color, spd, size, life) {
       for (var i = 0; i < n; i++) {
@@ -6229,7 +6312,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
           case 'kill':
             burst(e.x, e.y, e.boss ? 40 : 10, '#3a2050', e.boss ? 3.5 : 2.2, e.boss ? 0.12 : 0.07, 0.6);
             burst(e.x, e.y, e.boss ? 16 : 5, EYE[e.type], 2.5, 0.04, 0.5);
-            text(e.x, e.y - 0.2, '+' + e.gold, '#ffcf5a', 0.3, -0.7);
+            goldText(e);
             ring(e.x, e.y, (e.r || 0.25) * 1.6, 'rgba(255,255,255,0.8)', 0.22, 0.05);
             self.streak = self.time - self.lastKill < 0.6 ? self.streak + 1 : 0; self.lastKill = self.time;
             if (self.streak >= 4 && self.streak % 4 === 0) text(e.x, e.y - 0.6, root.LGI ? root.LGI.t('streak', { n: self.streak }) : self.streak + '연속!', '#ffe7a0', 0.36, -0.9);
@@ -6531,9 +6614,15 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       if (ui && ui.drag && ui.drag.kind === 'move') items.push({ y: ui.drag.y + .5, ghost: ui.drag });
       items.sort(function (a, b) { return a.y - b.y; });
       items.forEach(function (it) {
-        if (it.t) drawTower(ctx, it.t.type, it.t.lvl, it.t.cx * T, it.t.cy * T, T, it.t.aim, time + it.t.id,
-          { g: st.rules >= 4 ? it.t.g : null, kup: st.rules >= 4 ? LG.kupLv(st, it.t.type) : 0,
-            pose: poseAt(it.t.cx, it.t.cy, it.t.aim) });
+        if (it.t) {
+          // lanterns stand a little taller than their tile, planted on its lower edge, so they read at a glance
+          var ax = it.t.cx * T, ay = (it.t.cy + 0.42) * T;
+          ctx.save(); ctx.translate(ax, ay); ctx.scale(1.16, 1.16); ctx.translate(-ax, -ay);
+          drawTower(ctx, it.t.type, it.t.lvl, it.t.cx * T, it.t.cy * T, T, it.t.aim, time + it.t.id,
+            { g: st.rules >= 4 ? it.t.g : null, kup: st.rules >= 4 ? LG.kupLv(st, it.t.type) : 0,
+              pose: poseAt(it.t.cx, it.t.cy, it.t.aim) });
+          ctx.restore();
+        }
         if (it.t && it.t.sh) drawShine(ctx, it.t.cx * T, (it.t.cy - 0.2) * T, T, time + it.t.id);
         if (it.t && self.spot && it.t.id === self.spot) drawSpot(ctx, it.t.cx * T, (it.t.cy - 0.62) * T, T, time);
         else if (it.e) drawE(it.e);
@@ -7229,11 +7318,23 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     $('trophy').classList.toggle('none', prog.bestStage < 0);
     $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
     $('shopInfo').textContent = N(prog.shards);
+    drawGift();
     var bk = bookCount();
     $('guideInfo').textContent = bk.a + '/' + bk.b;
     var dn = decoCount();
     $('decoText').textContent = dn ? t('title.deco', { n: N(dn) }) : t('title.decoNone');
     drawDaily(); drawWeekly(); drawSeason();
+  }
+  // the daily present: light shards for coming back
+  var GIFT_SHARDS = [5, 8, 10, 14, 18, 22, 40];
+  function drawGift() {
+    if (!root.GameGift) return;
+    root.GameGift.card($('title'), {
+      key: 'lantern', before: $('runPreview'), lang: function () { return I.lang; },
+      show: function () { return prog.bestStage >= 0 || (prog.runs || 0) > 0; },
+      label: function (day) { return t('gift.shards', { n: N(GIFT_SHARDS[day - 1]) }); },
+      onClaim: function (day) { prog.shards += GIFT_SHARDS[day - 1]; saveProg(); sfx('coin'); drawTitle(); }
+    });
   }
   function savedRun(mode) {
     LGS.migrateRun(runStore);
