@@ -39,7 +39,8 @@ const CG_CSS = [
   // CrazyGames' default desktop frame is 821x462 (and 800x450 on landscape phones): a wider, tighter result card
   // so its buttons need less scrolling (the github.io page keeps its own look)
   '@media(max-height:520px) and (min-width:535px){#endOv{padding:8px}#endOv .dialog{width:min(100%,560px);gap:7px;padding:12px 16px}' +
-    '#endOv .dialog h2{font-size:20px}#endOv .bigstars{font-size:30px;letter-spacing:4px}}'
+    '#endOv .dialog h2{font-size:20px}#endOv .bigstars{font-size:30px;letter-spacing:4px}}',
+  '@media(min-width:1500px) and (min-height:860px){#title,.overlay .dialog{zoom:1.35}}'
 ].join('\n');
 
 // Code between /*<cg-strip>*/ and /*</cg-strip>*/ (the Game Box service worker and install links) is left out.
@@ -59,7 +60,8 @@ function buildCG(out) {
     inline: { '../season.js': shared('season.js'), '../music.js': shared('music.js') },
     drop: ['../ads-config.js'],
     css: CG_CSS,
-    title: 'Lantern Garden'
+    title: 'Lantern Garden',
+    autoStart: { keys: ['lantern-garden:v1', 'lantern-garden:v1:run'], click: '#btnPlay' }
   });
   if (out !== null) console.log('wrote', path.join(out || CG_OUT, 'index.html'), (Buffer.byteLength(result) / 1024).toFixed(1) + ' KB');
   return result;

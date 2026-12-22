@@ -20,7 +20,8 @@ const CG_CSS = [
   '.cgBoost .btn small{display:block}',
   '.hudDetail .cgBoostT{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}',
   // saves live in the CrazyGames account (SDK data), so the file backup rows are not shown there
-  'html[data-cg] #ovSettings [data-t="set.backup"],html[data-cg] #ovSettings [data-t="set.backupNote"],html[data-cg] #ovSettings .row,html[data-cg] #ioMsg{display:none!important}'
+  'html[data-cg] #ovSettings [data-t="set.backup"],html[data-cg] #ovSettings [data-t="set.backupNote"],html[data-cg] #ovSettings .row,html[data-cg] #ioMsg{display:none!important}',
+  '@media(min-width:1500px) and (min-height:860px){.titleBox{zoom:1.35}}'
 ].join('\n');
 function buildCrazyGames(outDir) {
   const cgb = require(path.join(__dirname, '..', '..', 'crazygames', 'cg-build.js'));
@@ -30,7 +31,8 @@ function buildCrazyGames(outDir) {
   return cgb.make({
     html: page, js, out: outDir === null ? null : (outDir || CG_OUT),
     inline: { '../season.js': shared('season.js'), '../music.js': shared('music.js') },
-    drop: ['../ads-config.js'], css: CG_CSS, title: 'Campfire Company'
+    drop: ['../ads-config.js'], css: CG_CSS, title: 'Campfire Company',
+    autoStart: { keys: ['idle-adventure:v2', 'idle-adventure:v1'], click: '#titleGo' }
   });
 }
 if (require.main === module && process.argv.includes('--crazygames')) {

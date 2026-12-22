@@ -19,7 +19,8 @@ const CG_CSS = [
   '.cgRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
   '.cgBtn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 10px;border-radius:12px;font-weight:700;font-size:15px;line-height:1.2;border:1px solid #7a6656;background:#2c2a33;color:#f3e6d6}',
   '.cgBtn.cgYes{border-color:#ffb46b;color:#ffe2bd}.cgBtn:disabled{opacity:.55}',
-  '#verifyOut button{display:block;margin:10px auto 0;min-height:44px;padding:8px 18px}'
+  '#verifyOut button{display:block;margin:10px auto 0;min-height:44px;padding:8px 18px}',
+  '@media(min-width:1500px) and (min-height:860px){#title.on>*{zoom:1.3}}'
 ].join('\n');
 function buildCrazyGames(outDir) {
   const make = require(path.join(__dirname, '..', '..', 'crazygames', 'cg-build.js')).make;
@@ -30,7 +31,7 @@ function buildCrazyGames(outDir) {
   return make({
     html, js, out: outDir === null ? null : (outDir || CG_OUT), title: 'I Am the Campfire',
     inline: { '../season.js': shared('season.js'), '../music.js': shared('music.js') },
-    drop: ['../ads-config.js'], css: CG_CSS
+    drop: ['../ads-config.js'], css: CG_CSS, autoStart: { keys: ['ember-keeper:v1'], click: '#btnPlay' }
   });
 }
 if (require.main === module && process.argv.includes('--crazygames')) {
