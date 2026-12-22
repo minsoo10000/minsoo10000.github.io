@@ -347,6 +347,8 @@
   // Advice is derived from the current save, never a second reward/quest state.
   function expeditionLead() {
     if (G.b.mode === 'daily') return { text:t('lead.daily'), sheet:'map' };
+    var fuse=IA.mixReady(d)[0];
+    if(fuse)return {text:t('mix.lead',{a:nm(H(H(fuse).of[0])),b:nm(H(H(fuse).of[1]))}),sheet:'forge',hot:true};
     var ids=IA.party(d), reserve=d.order.find(function(id){return d.heroes[id]&&ids.indexOf(id)<0;});
     if(reserve&&ids.length<IA.seats(d))return {text:t('lead.seat',{name:nm(H(reserve))}),sheet:'party'};
     var better=d.inv.some(function(it){return ids.some(function(id){return IA.itemScore(it,H(id).role)>IA.itemScore(d.heroes[id].g[it.s],H(id).role);});});
@@ -389,13 +391,13 @@
     }
     var lead=expeditionLead();
     hudText('nextGoal',lead.text);
-    $('nextGoal').setAttribute('data-sheet',lead.sheet);
+    $('nextGoal').setAttribute('data-sheet',lead.sheet); $('nextGoal').classList.toggle('hot',!!lead.hot);
     $('nextGoal').setAttribute('aria-label',lead.text+' · '+t('menu.'+lead.sheet));
     var slow = IA.slowFight(b);
     $('nextGoal').classList.toggle('hidden', slow);
     $('regroupMap').classList.toggle('hidden', !slow);
     if (slow) hudText('regroupMap', t('regroup.map'));
-    mainButton();
+    mainButton(); squadHud();
     var retryTo = G.retryN || G.stuck, retry = $('btnRetry');
     if (retryTo) wallSeen = true;
     $('btnRetry').parentNode && $('btnRetry').parentNode.classList && $('btnRetry').parentNode.classList.toggle('quiet', !wallSeen);   // no wall met yet: no button that does nothing
@@ -437,13 +439,32 @@
     if (key !== trainCacheKey || !trainCache) { trainCacheKey = key; trainCache = IA.trainPreview(d, 100000); }
     return trainCache;
   }
+  // The big button does the whole round in one tap (engine care()). What it will do is written under its name.
+  function careOpt() { var c = d.care || {}; return { gear: c.gear !== false, awaken: c.awaken !== false, camp: c.camp !== false }; }
+  var todoKey = null, todoCache = { gear: 0, awaken: 0, camp: 0 };
+  function careTodo() {
+    var o = careOpt(), key = [d.itemN, d.inv.length, d.embers, d.copyN, d.order.length, o.gear, o.awaken, o.camp].join() + IA.party(d).map(function (id) { var g = d.heroes[id].g; return id + (g.w ? g.w.id : 0) + '.' + (g.a ? g.a.id : 0) + '.' + (g.c ? g.c.id : 0) + '.' + IA.awakeOf(d, id); }).join() + JSON.stringify(d.camp);
+    if (key !== todoKey) { todoKey = key; todoCache = IA.careTodo(d, o); }
+    return todoCache;
+  }
+  function careWords(x) { var w = []; if (x.levels) w.push(t('care.level', { n: fmt(x.levels) })); if (x.gear) w.push(t('care.gear', { n: x.gear })); if (x.awaken) w.push(t('care.awaken', { n: x.awaken })); if (x.camp) w.push(t('care.camp')); return w; }
   function mainButton() {
-    var B = $('btnMain'), c = cheapest(), st;
-    if (d.gold >= c) st = { act: 'trainAll', label: t('main.grow'), sub: t('train.preview', { n: fmt(trainingPreview().n), name: nm(H(trainingPreview().heroes[0].id)), p: fmt(trainingPreview().before), q: fmt(trainingPreview().after) }), ready: true, fill: 1 };
-    else st = { act: 'wait', label: t('main.wait'), sub: t('main.waitSub', { g: fmt(c - d.gold) }), ready: false, fill: c > 0 ? Math.min(1, d.gold / c) : 0 };
+    var B = $('btnMain'), c = cheapest(), can = d.gold >= c, todo = careTodo(), any = todo.gear || todo.awaken || todo.camp, st;
+    if (can) { var tp = trainingPreview(); st = { label: t('main.grow'), sub: any ? careWords({ levels: tp.n, gear: todo.gear, awaken: todo.awaken, camp: todo.camp }).join(' · ') : t('train.preview', { n: fmt(tp.n), name: nm(H(tp.heroes[0].id)), p: fmt(tp.before), q: fmt(tp.after) }), ready: true, fill: 1 }; }
+    else if (any) st = { label: t('main.grow'), sub: careWords(todo).join(' · '), ready: true, fill: 1 };
+    else st = { label: t('main.wait'), sub: t('main.waitSub', { g: fmt(c - d.gold) }), ready: false, fill: c > 0 ? Math.min(1, d.gold / c) : 0 };
     B.setAttribute('data-act', 'trainAll'); B.classList.toggle('ready', st.ready);
     $('mainLabel').textContent = st.label; $('mainSub').textContent = st.sub;
     $('mainFill').style.width = Math.round(st.fill * 100) + '%';
+  }
+  // the party in one row beside the big button: a tap opens that friend, a dot says something is ready there
+  var squadKey = null;
+  function squadHud() {
+    var el = $('squad'); if (!el || !el.querySelectorAll) return;
+    var ids = IA.party(d), key = L.lang() + ids.map(function (id) { var h = d.heroes[id]; return id + h.lv + '.' + IA.starOf(d, id) + (IA.canAwakenFree(d, id) ? '!' : ''); }).join();
+    if (key === squadKey) return; squadKey = key;
+    el.innerHTML = ids.map(function (id) { var h = H(id); return '<button class="sq' + (h.mix ? ' sqMix' : '') + '" data-act="hero" data-id="' + id + '" style="--hc:' + h.c[1] + '"><canvas data-hero="' + id + '" width="108" height="108" aria-hidden="true"></canvas><span class="sqT"><b>' + esc(nm(h)) + '</b><span>Lv ' + fmt(d.heroes[id].lv) + ' · ★' + fmt(IA.starOf(d, id)) + '</span></span>' + (IA.canAwakenFree(d, id) ? '<i class="dot on"></i>' : '') + '</button>'; }).join('');
+    drawPortraits(el);
   }
   function dots() {
     var better = d.inv.some(function (it) { return IA.party(d).some(function (id) { return IA.itemScore(it, H(id).role) > IA.itemScore(d.heroes[id].g[it.s], H(id).role); }); });
@@ -453,7 +474,7 @@
     $('dotHome').classList.toggle('on', IA.canReturn(d) && !!G.stuck);
     // 2.5.1: when the company has been held at a wall for a minute and going home is open, the 귀환 button glows
     var hb2 = homeBub(); if (hb2) hb2.classList.toggle('call', callHome());
-    $('dotParty').classList.toggle('on', d.order.some(function (id) { return d.heroes[id] && !inParty(id); }) && IA.party(d).length < IA.seats(d) || anyAwaken() || !!d.giftWait || !!d.skillWait);
+    $('dotParty').classList.toggle('on', d.order.some(function (id) { return d.heroes[id] && !inParty(id); }) && IA.party(d).length < IA.seats(d) || anyAwaken() || IA.mixReady(d).length > 0 || !!d.giftWait || !!d.skillWait);
   }
   function markCosts(el) {
     el = el || $('sheetBody'); if (!el || !el.querySelectorAll) return;
@@ -496,7 +517,8 @@
   }
   function renderSheet() {
     if (!sheet) return;
-    var body = $('sheetBody'), mapState = sheet === 'map' ? rememberMap(body) : null;
+    var body = $('sheetBody'); if (renderedSheet === sheet) rememberFolds(body); else kept = {};
+    var mapState = sheet === 'map' ? rememberMap(body) : null;
     var key = !mapState && renderedSheet === sheet && open === 'ovSheet' && body.contains && body.contains(doc.activeElement) ? openerKey(doc.activeElement) : null;
     var html = sheet === 'party' ? partyHTML() : sheet === 'bag' ? bagHTML() : sheet === 'map' ? mapHTML() : sheet === 'camp' ? campHTML() : sheet === 'home' ? homeHTML() : sheet === 'forge' ? forgeHTML() : codexHTML();
     $('sheetTitle').textContent = t('menu.' + sheet);
@@ -529,28 +551,35 @@
     IAR.frame(drillRun.field,speed,speed);
     if(ev.some(function(e){return e.k==='combo';})||drillRun.result)drillHud();
   }
+  var buyN = 1;
+  function buyCost(id) { var n = 0, c = 0, lv = d.heroes[id].lv, lim = buyN === 'max' ? 1000 : buyN; while (n < lim) { var x = IA.levelCostAt(d, id, lv + n); if (buyN === 'max' && n && c + x > d.gold) break; c = IA.sat(c + x); n++; } return { n: n, c: c }; }
+  function growButton(id) {
+    if (buyN === 1) return lvButton(id);
+    var b = buyCost(id); return '<button class="btn" data-act="lvN" data-id="' + id + '" data-gold="' + (buyN === 'max' ? IA.levelCost(d, id) : b.c) + '">+' + fmt(b.n) + '<small>' + fmt(b.c) + '</small></button>';
+  }
   function partyHTML() {
-    var ids = IA.party(d), syn = IA.synergies(ids), s = '';
-    s += '<h3>' + esc(t('party.title', { n: ids.length, m: IA.seats(d) })) + '<span class="small">' + esc(t('party.front')) + '</span></h3>';
+    var ids = IA.party(d), syn = IA.synergies(ids), s = '', ready = IA.mixReady(d)[0];
+    if (ready) s += '<button class="mixCall" data-act="open" data-sheet="forge">' + portraitHTML(H(ready).of[0]) + '<span><b>' + esc(t('mix.ready', { a: nm(H(H(ready).of[0])), b: nm(H(H(ready).of[1])) })) + '</b><span class="small">' + esc(t('mix.see')) + '</span></span>' + portraitHTML(H(ready).of[1]) + '</button>';
+    s += '<div class="partyTop"><h3>' + esc(t('party.title', { n: ids.length, m: IA.seats(d) })) + '<span class="small">' + esc(t('party.front')) + '</span></h3><div class="seg" role="group" aria-label="' + esc(t('party.buy')) + '">' + [1, 10, 'max'].map(function (n) { return '<button data-act="buyN" data-n="' + n + '" aria-pressed="' + (buyN === n) + '">' + (n === 'max' ? esc(t('party.max')) : '×' + n) + '</button>'; }).join('') + '</div></div>';
     ids.forEach(function (id) {
       var st = IA.heroStats(d, id, ids), lv = d.heroes[id].lv;
-      s += '<div class="card hero">' + portraitHTML(id) + '<div class="info" role="button" tabindex="0" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
-        '<div class="small">' + sigLine(id) + '</div><div class="small">' + quirkLine(id) + '</div>' + (IA.awakeOf(d, id) || IA.giftOf(d, id) ? '<div class="small">' + awakeTag(id) + ' ' + giftTag(IA.giftOf(d, id)) + '</div>' : '') +
-        '<div class="small soft">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + ' · ' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</div><div class="gear">' + gearDots(id) + '</div></div>' + lvButton(id) + '</div>';
+      s += '<div class="card hero' + (H(id).mix ? ' mixed' : '') + '" style="--hc:' + H(id).c[1] + '">' + portraitHTML(id) + '<div class="info" role="button" tabindex="0" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
+        '<div class="small">' + sigLine(id) + ' ' + awakeTag(id) + ' ' + giftTag(IA.giftOf(d, id)) + '</div>' +
+        '<div class="small soft">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + '</div><div class="gear">' + gearDots(id) + '<span class="small">' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</span></div></div>' + growButton(id) + '</div>';
     });
-    s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('party.trainAll')) + '</button>' + (d.tutor ? '<button class="ghost autoGlow' + (d.tutorOn ? ' on' : '') + '" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button>' : '') + '</div>';
-    s += '<button class="ghost wide" data-act="autoMergeOpen">' + (L.lang()==='en'?'Companion auto-merge · ':'동료 자동 합성 · ') + (root.IAAutoMerge.settings(d).enabled?(L.lang()==='en'?'ON':'켜짐'):(L.lang()==='en'?'OFF':'꺼짐')) + '</button>';
-    s += growthChoices() + planHTML() + drillEntry();
+    s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('main.grow')) + '</button><button class="ghost" data-act="bestParty">' + esc(t('party.best')) + '</button></div>';
+    s += '<button class="slot forgeEntry' + (anyAwaken() || ready ? ' glow' : '') + '" data-act="forgeOpen"><span class="gem dot" style="width:22px;height:22px;background:#ff6f98"></span><span><b>' + esc(t('forge.open')) + '</b> <span class="small">' + esc(t('forge.openN', { n: fmt(copiesTotal()) })) + '</span></span></button>';
     var bench = d.order.filter(function (id) { return d.heroes[id] && H(id) && ids.indexOf(id) < 0; });
-    s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>' + collectHTML();
+    s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>';
     if (bench.length) {
       s += '<div class="bench">' + bench.map(function (id) {
-        return '<div class="card hero" role="button" tabindex="0" data-act="hero" data-id="' + id + '">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div><div class="small">' + sigLine(id) + '</div></div></div>';
+        return '<div class="card hero' + (H(id).mix ? ' mixed' : '') + '" style="--hc:' + H(id).c[1] + '">' + portraitHTML(id) + '<div class="info" role="button" tabindex="0" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div><div class="small">' + sigLine(id) + '</div></div><button class="btn soft" data-act="join" data-id="' + id + '">' + esc(t('party.join')) + '</button></div>';
       }).join('') + '</div>';
     } else s += '<p class="small">' + esc(nextMeetLine()) + '</p>';
-    s += '<details class="card partyMore"' + (anyAwaken() ? ' open' : '') + '><summary>' + esc(t('flow.partyMore')) + '</summary>';
+    s += '<details class="card partyTools" data-keep="tools"' + (kept.tools ? ' open' : '') + '><summary>' + esc(t('party.more')) + '</summary>' + (d.tutor ? '<div class="row"><button class="ghost autoGlow' + (d.tutorOn ? ' on' : '') + '" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button></div>' : '') +
+      '<button class="ghost wide" data-act="autoMergeOpen">' + (L.lang()==='en'?'Companion auto-merge · ':'동료 자동 합성 · ') + (root.IAAutoMerge.settings(d).enabled?(L.lang()==='en'?'ON':'켜짐'):(L.lang()==='en'?'OFF':'꺼짐')) + '</button>' + growthChoices() + planHTML() + drillEntry() + '</details>';
+    s += '<details class="card partyMore" data-keep="more"' + (kept.more ? ' open' : '') + '><summary>' + esc(t('flow.partyMore')) + '</summary>' + collectHTML();
     s += '<div class="card starcap small">' + starHTML(IA.starCap(d)) + ' ' + esc(t('star.cap', { n: fmt(IA.starCap(d)), s: IA.stageCode(IA.nextStarAt(d)) })) + '<br><span class="soft">' + esc(t('star.why')) + '</span></div>';
-    s += '<button class="slot forgeEntry' + (anyAwaken() ? ' glow' : '') + '" data-act="forgeOpen"><span class="gem dot" style="width:22px;height:22px;background:#ff6f98"></span><span><b>' + esc(t('forge.open')) + '</b> <span class="small">' + esc(t('forge.openN', { n: fmt(copiesTotal()) })) + '</span></span></button>';
     s += '<h3>' + esc(t('party.syn')) + '</h3><div class="card">' + (syn.length ? syn.map(function (x) { return '<span class="syn">' + esc(nm(x.syn)) + ' · ' + esc(L.synDesc(x.syn, x.lvl)) + '</span>'; }).join('') : '<span class="small">' + esc(t('party.synNone')) + '</span>') + '</div>';
     var activeTactics = IA.tactics(ids).map(function (x) { return x.id; });
     s += '<h3>' + esc(t('party.tactics')) + '</h3><p class="small soft">' + esc(t('party.tacticsHint')) + '</p><div class="card tacticalGuide">' + D.TACTICS.map(function (x) {
@@ -559,6 +588,9 @@
     }).join('') + '</div>';
     return s + '</details>';
   }
+  // folds the player opened stay open while the sheet redraws itself
+  var kept = {};
+  function rememberFolds(body) { if (!body || !body.querySelectorAll) return; Array.prototype.forEach.call(body.querySelectorAll('details[data-keep]'), function (x) { kept[x.getAttribute('data-keep')] = x.open; }); }
   function planTarget(){
     return G.b.mode==='farm' ? (G.stuck||G.retryN||Math.min(IA.maxFloor(d),Math.max(1,d.cur))) : 0;
   }
@@ -607,10 +639,8 @@
     var equipped = d.order.some(function(id) { var h = d.heroes[id]; return h && h.g && ['w','a','c'].some(function(slot) { return !!h.g[slot]; }); });
     if (!d.inv.length && !equipped) return s + '<div class="card bagEmpty" role="status"><b>' + esc(t('bag.empty')) + '</b><p class="small">' + esc(t('flow.firstGear')) + '</p><button class="ghost wide" data-act="open" data-sheet="map">' + esc(t('flow.seeRoute')) + '</button></div>';
     s += '<div class="row"><button class="ghost" data-act="autoEquip">' + esc(t('bag.auto')) + '</button><button class="ghost" data-act="sellSpare">' + esc(t('bag.sellSpare')) + '</button></div>';
-    s += '<p class="small" data-gear-rule>'+esc(t('decision.gearRule'))+'</p>';
-    s += '<p class="small bagRarityHelp" data-bag-rarity-help>' + esc(t('bag.rarityHelp', { max: nm(D.RARITY[D.RARITY.length - 1]) })) + '</p>';
     var ids = IA.party(d), selected = ids.indexOf(bagCompanion) >= 0 ? bagCompanion : ids[0], role = selected ? H(selected).role : 'tank';
-    s += bagControls(ids, selected);
+    if (d.inv.length > 6 || bagSlot !== 'all' || bagOrder !== 'effect') s += bagControls(ids, selected);
     if (!d.inv.length) return s + '<div class="card small">' + esc(t('flow.equippedOnly')) + '</div>';
     var groups = { w: [], a: [], c: [] };
     d.inv.forEach(function (it, i) { if (groups[it.s] && (bagSlot === 'all' || it.s === bagSlot)) groups[it.s].push({ it: it, i: i, value: bagSortValue(it, role) }); });
@@ -637,7 +667,7 @@
       var list = group.slice(bagPage * limit, (bagPage + 1) * limit);
       s += list.map(function (row) { return bagItemHTML(row.it, ids); }).join('') + '</div></section>';
     });
-    return s + '<p class="small soft">' + esc(t('bag.note')) + '</p>';
+    return s + '<details class="card bagHelp" data-keep="bagHelp"' + (kept.bagHelp ? ' open' : '') + '><summary>' + esc(t('bag.help')) + '</summary><p class="small" data-gear-rule>' + esc(t('decision.gearRule')) + '</p><p class="small bagRarityHelp" data-bag-rarity-help>' + esc(t('bag.rarityHelp', { max: nm(D.RARITY[D.RARITY.length - 1]) })) + '</p><p class="small soft">' + esc(t('bag.note')) + '</p></details>';
   }
   function bagItemHTML(it, ids) {
     var who = null, gainBy = 0;
@@ -645,7 +675,7 @@
     var v = IA.salvageValue(it);
     return '<div class="item" data-gear-row="' + esc(it.id) + '"><span class="gem" style="background:' + D.RARITY[it.r].c + '">' + esc(nm(D.SLOTS[it.s]).charAt(0)) + '</span><div class="info"><div class="nm" style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</div>' +
       '<div class="small">' + esc(L.itemLine(it)) + ' · ' + esc(t('bag.fromStage', { s: IA.stageCode(it.l) })) + (who ? ' · <span class="up">' + esc(t('bag.better', { name: nm(H(who)) })) + '</span>' : '') + '</div></div>' +
-      '<button class="btn" data-act="equipPick" data-item="' + it.id + '">' + esc(t('bag.equip')) + '</button><button class="btn soft" data-act="sell" data-item="' + it.id + '">' + esc(t('bag.sell')) + '<small>' + fmt(v.gold) + (v.embers ? ' · ' + esc(t('word.ember')) + ' ' + v.embers : '') + '</small></button></div>';
+      (who ? '<button class="btn" data-act="equipBest" data-id="' + who + '" data-item="' + it.id + '">' + esc(t('bag.equip')) + '<small>' + esc(t('bag.wear', { name: nm(H(who)) })) + '</small></button>' : '') + '<button class="btn' + (who ? ' soft more' : '') + '" data-act="equipPick" data-item="' + it.id + '"' + (who ? ' aria-label="' + esc(t('bag.other')) + '" title="' + esc(t('bag.other')) + '">⋯' : '>' + esc(t('bag.equip'))) + '</button><button class="btn soft" data-act="sell" data-item="' + it.id + '">' + esc(t('bag.sell')) + '<small>' + fmt(v.gold) + (v.embers ? ' · ' + esc(t('word.ember')) + ' ' + v.embers : '') + '</small></button></div>';
   }
 
   function gearFitHTML(info, isOffer) {
@@ -1172,9 +1202,9 @@
   }
   // Field note for a settled training action, including any newly awarded achievement bonus.
   var trainReceiptT;
-  function trainReceipt(count, before, after) {
+  function trainReceipt(count, before, after, text) {
     var el = $('trainReceipt'); if (!el) return;
-    el.textContent = t('train.result', { n: fmt(count), p: fmt(before), q: fmt(after) });
+    el.textContent = text || t('train.result', { n: fmt(count), p: fmt(before), q: fmt(after) });
     el.classList.remove('hidden'); clearTimeout(trainReceiptT);
     trainReceiptT = setTimeout(function () { el.classList.add('hidden'); }, 2900);
   }
@@ -1226,7 +1256,8 @@
       '<div class="small soft">' + esc(t('skill.next', { n: fmt(nrs) })) + '</div></div>';
     s += '<p class="small"><b>' + esc(t('hero.gift')) + '</b> ' + esc(L.pd(h)) + (lv >= 50 ? ' ×' + (1 + 0.5 * Math.floor(lv / 50)) : '') +
       (du ? '<br><b>' + esc(t('hero.duo', { name: nm(H(mate)), syn: nm(du), d: L.synDesc(du, 0) })) + '</b> <span class="soft">(' + esc(t(inParty(id) && inParty(mate) ? 'hero.duoOn' : 'hero.duoOff')) + ')</span>' : '') + '</p>';
-    s += '<button class="ghost wide" data-act="autoMergeLock" data-id="'+id+'" aria-pressed="'+(!!root.IAAutoMerge.settings(d).protected[id])+'">'+(root.IAAutoMerge.settings(d).protected[id]?(L.lang()==='en'?'Protected from auto-merge · Unlock':'자동 합성 보호 중 · 해제'):(L.lang()==='en'?'Protect from auto-merge':'자동 합성에서 보호'))+'</button>';
+    if (h.mix) s += '<p class="center mixTag" style="--hc:' + h.c[1] + '"><b>' + esc(t('mix.tag')) + '</b> · ' + esc(t('mix.of', { a: nm(H(h.of[0])), b: nm(H(h.of[1])) })) + '</p>';
+    else s += '<button class="ghost wide" data-act="autoMergeLock" data-id="'+id+'" aria-pressed="'+(!!root.IAAutoMerge.settings(d).protected[id])+'">'+(root.IAAutoMerge.settings(d).protected[id]?(L.lang()==='en'?'Protected from auto-merge · Unlock':'자동 합성 보호 중 · 해제'):(L.lang()==='en'?'Protect from auto-merge':'자동 합성에서 보호'))+'</button>';
     s += forgeCard(id) + bondHTML(id) + fitHTML(id);
     s += '<div class="stat"><div><span>' + esc(t('stat.hp')) + '</span> ' + fmt(st.hp) + '</div><div><span>' + esc(t('stat.atk')) + '</span> ' + fmt(st.atk) + '</div><div><span>' + esc(t('stat.def')) + '</span> ' + fmt(st.def) + '</div><div><span>' + esc(t('stat.spd')) + '</span> ' + st.spd.toFixed(2) + '</div><div><span>' + esc(t('stat.crit')) + '</span> ' + Math.round(st.crit * 100) + '%</div><div><span>' + esc(t('stat.skill')) + '</span> +' + Math.round(st.skillDmg * 100) + '%</div></div>';
     ['w', 'a', 'c'].forEach(function (sl) {
@@ -1245,7 +1276,7 @@
     if (!d.bondSeen) d.bondSeen = {}; d.bondSeen[id] = bl;
     return '<div class="card bondcard"><div class="reg"><b>♥ ' + esc(t('hero.bond', { n: fmt(bl) })) + '</b><span class="small">' + esc(t('hero.bondPow', { p: fmt(bl * 2) })) + '</span></div>' +
       '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, 100 * (c - a) / Math.max(1, b - a))) + '%"></i></div><div class="small soft">' + esc(t('hero.bondNext', { a: fmt(c), b: fmt(b) })) + '</div>' +
-      '<div class="small soft">' + esc(t('hero.stories')) + '</div>' + lines.map(function (x, i) {
+      (lines.length ? '<div class="small soft">' + esc(t('hero.stories')) + '</div>' : '') + lines.map(function (x, i) {
         return bl > i ? '<p class="story">' + esc(L.lang() === 'en' ? x[1] : x[0]) + '</p>' : '<p class="story locked small">' + esc(t('hero.storyLocked', { n: i + 1 })) + '</p>';
       }).join('') + '</div>';
   }
@@ -1279,13 +1310,13 @@
   function giftTag(g) { return g ? '<span class="gtag t' + Math.min(g.t, 6) + '" style="--gc:' + tierDef(g.t).c + '">' + esc(giftName(g)) + '</span>' : ''; }
   function awakeTag(id) { var a = IA.awakeOf(d, id); return a ? '<span class="awk">' + esc(t('forge.awk', { n: fmt(a) })) + '</span>' : ''; }
   function copiesTotal() { var n = 0; ownedIds().forEach(function (id) { n = IA.sat(n + IA.copiesOf(d, id)); }); return n; }
-  function anyAwaken() { return ownedIds().some(function (id) { return IA.canAwaken(d, id); }); }
+  function anyAwaken() { return ownedIds().some(function (id) { return IA.canAwakenFree(d, id); }); }
   function matLeft(id) { var used = 0; forge.mats.forEach(function (x) { if (x === id) used++; }); return IA.copiesOf(d, id) - used; }
   function qText(id) { return String(Math.round(IA.skillQuality(d, id) * 10) / 10); }
   function forgeClean() {
-    var ids = ownedIds();
+    var ids = ownedIds().filter(function (id) { return !H(id).mix; });
     if (d.skillWait) { forge.target = d.skillWait.target; forge.mats = d.skillWait.mats.slice(); return; }
-    if (!forge.target || ids.indexOf(forge.target) < 0) forge.target = IA.party(d)[0] || ids[0];
+    if (!forge.target || ids.indexOf(forge.target) < 0) forge.target = IA.party(d).filter(function (id) { return !H(id).mix; })[0] || ids[0];
     var keep = []; forge.mats.forEach(function (id) { var n = 0; keep.forEach(function (x) { if (x === id) n++; }); if (d.heroes[id] && IA.copiesOf(d, id) > n) keep.push(id); });
     forge.mats = keep.filter(function(id,i,a){return id!==forge.target && a.indexOf(id)===i && H(id).role===H(forge.target).role && IA.starOf(d,id)===IA.starOf(d,forge.target);}).slice(0,2);
   }
@@ -1309,9 +1340,9 @@
       liveRefresh();toast(L.lang()==='en'?'Auto-merged spare memories; companions and selected skill kept.':'기억 자동 합성 완료 · 동료와 선택한 스킬은 남아요.',3800);
     }
   }
-  function forgeHTML() {
+  function skillForgeHTML() {
     forgeClean();
-    var ids = ownedIds(), s = '<p class="small">' + esc(t('skill.rules')) + '</p>';
+    var ids = ownedIds().filter(function (id) { return !H(id).mix; }), s = '<p class="small">' + esc(t('skill.rules')) + '</p>';
     var w = d.giftWait;
     if (w) s += '<div class="card glow">' + esc(t('forge.wait', { name: nm(H(w.id)) })) + '<div class="row"><button class="btn" data-act="forgeShow">' + esc(t('forge.choose')) + '</button></div></div>';
     s += '<h3>' + esc(t('skill.target')) + '</h3><div class="pickrow">' + ids.map(function (id) {
@@ -1333,14 +1364,34 @@
       s += pending.choices.map(function(c,i){var h=H(c.source),r=Math.max(c.rank,IA.sigRank(pending.stars+1));return '<button class="skillChoice pk" data-act="skillTake" data-i="'+i+'" data-serial="'+pending.serial+'"'+(skillStorageReady()?'':' disabled')+'><span class="small soft">'+esc(t(c.bonus?'skill.bonus':'skill.inherit',{name:c.from?nm(H(c.from)):''}))+'</span><b>'+esc(L.sigName(h,r))+'</b><span class="small">'+esc(L.sigDesc(h,IA.sigInfo(h.sig.k,r)))+'</span><span class="small">'+esc(t('hero.every',{s:h.sig.cd}))+'</span></button>';}).join('');
       s += '<p class="small">' + esc(t('skill.fourth')) + '</p><button class="ghost" data-act="skillCancel"' + (skillStorageReady()?'':' disabled') + '>' + esc(t('skill.cancel')) + '</button></section>';
     }
-    s += '<h3>' + esc(t('forge.awkTitle')) + '</h3><p class="small soft">' + esc(t('forge.awkNote')) + '</p>';
-    var aw = ids.slice().sort(function (a, b) { return (IA.canAwaken(d, b) ? 1 : 0) - (IA.canAwaken(d, a) ? 1 : 0) || (inParty(b) ? 1 : 0) - (inParty(a) ? 1 : 0); });
-    s += aw.map(function (id) {
-      var a = IA.awakeOf(d, id), c = IA.awakeCost(a), hv = IA.copiesOf(d, id);
+    return s;
+  }
+  function mixLock(m, st) {
+    if (!st.both) { var miss = m.of.filter(function (x) { return !d.heroes[x]; })[0]; return esc(t('mix.meet', { name: nm(H(miss)) })); }
+    var low = Math.min(st.bonds[0], st.bonds[1]);
+    return '<span class="' + (low >= st.need ? 'ok' : '') + '">' + esc(t('mix.bond', { a: fmt(Math.min(low, st.need)), b: fmt(st.need) })) + '</span>' + (st.cost ? '<span class="' + (st.pieces >= st.cost ? 'ok' : '') + '">' + esc(t('mix.pieces', { a: fmt(Math.min(st.pieces, st.cost)), b: fmt(st.cost) })) + '</span>' : '');
+  }
+  function mixHTML() {
+    var list = D.MIXES.map(function (m) { return { m: m, st: IA.mixState(d, m.id) }; }), have = list.filter(function (x) { return x.st.own; }).length;
+    list.sort(function (a, b) { var k = function (x) { return x.st.ready ? 0 : x.st.own ? 3 : x.st.both ? 1 : 2; }; return k(a) - k(b) || a.m.need - b.m.need; });
+    return '<h3>' + esc(t('mix.title')) + '<span class="small">' + esc(t('mix.sub', { a: have, b: list.length })) + '</span></h3><p class="small">' + esc(t('mix.note')) + '</p><div class="mixGrid">' + list.map(function (x) {
+      var m = x.m, st = x.st, a = H(m.of[0]), b = H(m.of[1]), low = Math.min(st.bonds[0], st.bonds[1]), prog = st.both ? Math.min(1, low / st.need) * (st.cost ? .6 : 1) + (st.cost ? Math.min(1, st.pieces / st.cost) * .4 : 0) : 0;
+      var face = function (id) { return '<span class="pw"><canvas data-hero="' + id + '" width="108" height="108"' + (d.heroes[id] ? '' : ' data-locked="1"') + '></canvas></span>'; };
+      return '<section class="card mix' + (st.ready ? ' ready' : st.own ? ' own' : '') + '" style="--hc:' + m.c[1] + ';--h0:' + m.c[0] + '" data-mix="' + m.id + '"><div class="mixRow">' + face(a.id) + '<i>+</i>' + face(b.id) + '<i>=</i><span class="pw pwMix"><canvas data-hero="' + m.id + '" width="162" height="162"' + (st.own ? '' : ' data-locked="1"') + '></canvas></span></div>' +
+        '<div class="mixT"><b>' + (st.own || st.ready ? esc(nm(m)) : esc(nm(a) + ' + ' + nm(b))) + '</b>' + (st.own || st.ready ? '<span class="small"><span class="sig" style="--hc:' + m.c[1] + '">' + esc(nm(m.sig)) + '</span> ' + esc(L.sigDesc(m, IA.sigInfo(m.sig.k, st.own ? rankOf(m.id) : 2))) + '</span>' : '<span class="small need2">' + mixLock(m, st) + '</span><span class="bar"><i style="width:' + Math.round(prog * 100) + '%"></i></span>') + '</div>' +
+        (st.ready ? '<button class="big ready" data-act="mixGo" data-id="' + m.id + '">' + esc(t('mix.go')) + '</button>' : st.own ? '<button class="ghost wide" data-act="hero" data-id="' + m.id + '">' + esc(t('mix.see')) + '</button>' : st.both && low < st.need ? (inParty(a.id) && inParty(b.id) ? '<p class="small soft center">' + esc(t('mix.pairOn')) + '</p>' : '<button class="ghost wide" data-act="mixPair" data-id="' + m.id + '">' + esc(t('mix.pair')) + '</button>') : '') + '</section>';
+    }).join('') + '</div>';
+  }
+  function forgeHTML() {
+    var learn = skillForgeHTML(), ids = ownedIds(), n = ids.filter(function (id) { return IA.canAwakenFree(d, id); }).length, s = mixHTML();
+    s += '<h3>' + esc(t('forge.awkTitle')) + '<span class="small">' + esc(t('awk.short')) + '</span></h3><button class="big' + (n ? ' ready' : '') + '" data-act="awakenAll"' + (n ? '' : ' disabled') + '>' + esc(n ? t('awk.all', { n: n }) : t('awk.allNone')) + '</button>';
+    var aw = ids.slice().sort(function (a, b) { return (IA.canAwaken(d, b) ? 1 : 0) - (IA.canAwaken(d, a) ? 1 : 0) || (inParty(b) ? 1 : 0) - (inParty(a) ? 1 : 0) || IA.copiesOf(d, b) - IA.copiesOf(d, a); });
+    s += '<div class="awkGrid">' + aw.map(function (id) {
+      var a = IA.awakeOf(d, id), c = IA.awakeCost(a), hv = IA.copiesOf(d, id), hold = hv >= c && !IA.canAwakenFree(d, id);
       return '<div class="card hero awkrow">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + ' ' + awakeTag(id) + '</div><div class="bar"><i style="width:' + Math.min(100, 100 * hv / c) + '%"></i></div><div class="small soft">' +
-        esc(t('forge.awkNext', { a: fmt(hv), b: fmt(c), p: fmtMul(IA.awakeMul(a + 1)) })) + '</div></div><button class="btn' + (hv >= c ? ' ready' : '') + '" data-act="awaken" data-id="' + id + '"' + (hv >= c ? '' : ' disabled') + '>' + esc(t('forge.awkGo')) + '</button></div>';
-    }).join('');
-    return autoMergeHTML() + s;
+        esc(hold ? t('mix.wait') : t('forge.awkNext', { a: fmt(hv), b: fmt(c), p: fmtMul(IA.awakeMul(a + 1)) })) + '</div></div>' + (hv >= c ? '<button class="btn ready" data-act="awaken" data-id="' + id + '">' + esc(t('forge.awkGo')) + '</button>' : '') + '</div>';
+    }).join('') + '</div>';
+    return s + '<details class="card learnFold" data-keep="learn"' + (kept.learn || d.skillWait || d.giftWait ? ' open' : '') + '><summary>' + esc(t('forge.learn')) + '<span class="small">' + esc(t('forge.learnNote')) + '</span></summary>' + autoMergeHTML() + learn + '</details>';
   }
   // the hero sheet: copies, awakening and talent in one card
   function forgeCard(id) {
@@ -1363,6 +1414,28 @@
     $('joinBody').innerHTML = s; drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
   }
 
+  // ---------------------------------------------------------------- fusion: two friends step into one light (mix-fx.js paints it)
+  var fusionRaf = 0;
+  function showFusion(r) {
+    var m = H(r.id), a = nm(H(r.of[0])), b = nm(H(r.of[1])), rk = rankOf(r.id); joiningId = r.id;
+    $('joinBody').classList.add('grand');
+    $('joinBody').innerHTML = '<canvas id="fusionScene" class="fusionScene" width="960" height="690" aria-hidden="true"></canvas><div class="fusionText' + (d.reduce ? ' on' : '') + '" id="fusionText" style="--hc:' + m.c[1] + '"><p class="center small soft">' + esc(t('mix.of', { a: a, b: b })) + '</p><h2>' + esc(t('mix.born', { name: nm(m) })) + '</h2>' +
+      '<div class="card sigcard" style="--hc:' + m.c[1] + '"><b>' + esc(L.sigName(m, rk)) + '</b><div class="small">' + esc(L.sigDesc(m, IA.sigInfo(m.sig.k, rk))) + '</div></div><p class="small center">' + esc(t('mix.power', { x: fmtMul(IA.MIX_X) })) + '<br>' + esc(r.out ? t('mix.seat', { out: nm(H(r.out)) }) : t(r.joined ? 'mix.seatNew' : 'mix.bench')) + ' ' + esc(t('mix.stay', { a: a, b: b })) + '</p>' +
+      '<button class="big ready" data-act="close">' + esc(t('mix.ok')) + '</button></div>';
+    show('ovJoin');
+    var cv = $('fusionScene'), g = cv && cv.getContext && cv.getContext('2d'), t0 = 0, told = false;
+    if (!d.reduce) IAA.rise();
+    function step(ts) {
+      if (!g || !cv.isConnected || open !== 'ovJoin') { fusionRaf = 0; return; }
+      if (!t0) t0 = ts; var sec = (ts - t0) / 1000;
+      g.setTransform(3, 0, 0, 3, 0, 0); g.clearRect(0, 0, 320, 230);
+      var shown = root.IAMX.ceremony(g, sec, m, IAR.drawHero, d.reduce);
+      if (shown && !told) { told = true; IAA.mix(m.tune, true); var ft = $('fusionText'); if (ft) ft.classList.add('on'); }
+      if (!d.reduce || !told) fusionRaf = root.requestAnimationFrame(step);
+    }
+    if (g && root.requestAnimationFrame) root.requestAnimationFrame(step); else { var ft0 = $('fusionText'); if (ft0) ft0.classList.add('on'); IAA.mix(m.tune, true); }
+  }
+
   // ---------------------------------------------------------------- milestones (every 5 levels)
   function checkMilestones() {
     var shown = 0;
@@ -1378,7 +1451,7 @@
   }
 
   // ---------------------------------------------------------------- actions
-  var READ_ACTION = {autoMergeOpen:1,planCompare:1,drillOpen:1,drillRun:1,drillPause:1,close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
+  var READ_ACTION = {autoMergeOpen:1,buyN:1,planCompare:1,drillOpen:1,drillRun:1,drillPause:1,close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
   function act(a, el) {
     var id = el && el.getAttribute ? el.getAttribute('data-id') : null;
     var attr = function (k) { return el && el.getAttribute ? el.getAttribute('data-' + k) : null; };
@@ -1406,12 +1479,53 @@
     if (a === 'lang') { setLang(attr('lang')); return; }
     if (a === 'open') { if (!open && el && el.focus) closingOrigin = el; openSheet(attr('sheet')); return; }
     if (a === 'trainAll') {
-      var pw0 = IA.power(d), k = IA.train(d, 100000);
-      if (k) liveRefresh();
+      var done = IA.care(d, careOpt()), nA = done.awaken.length, any = done.levels || done.gear || nA || done.camp.length;
+      if (any) { trainCacheKey = null; todoKey = null; liveRefresh(); }
       if (!afterChange(actionState)) return;
-      if (!k) toast(t('toast.noGold'));
-      else { IAA.soft(); var grown = IA.power(d); trainReceipt(k, pw0, grown); recordGrowth('grow', pw0, grown); }
+      if (!any) { toast(t('toast.noGold')); return; }
+      var grown = IA.power(d), extra = careWords({ levels: done.levels, gear: done.gear, awaken: nA });
+      IAA.soft(); if (nA) IAA.cheer();
+      if (done.camp.length) { var cs = {}; done.camp.forEach(function (c) { cs[c] = 1; }); extra.push(Object.keys(cs).slice(0, 2).map(function (c) { return nm(campDef(c)) + ' Lv ' + d.camp[c]; }).join(', ') + (Object.keys(cs).length > 2 ? ' +' + (Object.keys(cs).length - 2) : '')); }
+      trainReceipt(done.levels, done.before, grown, done.gear || nA || done.camp.length ? t('care.did', { what: extra.join(' · '), p: fmt(done.before), q: fmt(grown) }) : null);
+      recordGrowth('grow', done.before, grown);
       return;
+    }
+    if (a === 'awakenAll') {
+      var aBefore = IA.power(d), aw = IA.ownedAwaken(d).filter(function (x) { var k = 0; while (IA.canAwakenFree(d, x) && k++ < 200) IA.awaken(d, x); return k > 0; });
+      if (!aw.length) return;
+      liveRefresh(); if (!afterChange(actionState)) return;
+      IAA.join(); toast(t('awk.allDone', { n: aw.length }), 2600); recordGrowth('grow', aBefore, IA.power(d)); return;
+    }
+    if (a === 'buyN') { buyN = attr('n') === 'max' ? 'max' : +attr('n') || 1; renderSheet(); return; }
+    if (a === 'lvN') {
+      var lb = IA.power(d), ln = 0, lim = buyN === 'max' ? 1000 : buyN; while (ln < lim && IA.levelUp(d, id)) ln++;
+      if (!ln) { toast(t('toast.noGold')); return; }
+      liveRefresh(); if (!afterChange(actionState)) return; IAA.soft(); if (inParty(id)) recordGrowth('grow', lb, IA.power(d)); return;
+    }
+    if (a === 'bestParty') {
+      var bp = IA.bestParty(d), b0 = IA.power(d);
+      if (bp.slice().sort().join() === IA.party(d).slice().sort().join()) { toast(t('party.bestOn')); return; }
+      d.party = bp; IA.autoEquip(d); liveRefresh(); if (!afterChange(actionState)) return;
+      IAA.cheer(); toast(t('party.bestDone', { p: fmt(b0), q: fmt(IA.power(d)) }), 3000); return;
+    }
+    if (a === 'mixGo') {
+      var born = IA.fuse(d, id); if (!born) return;
+      lastLv[id] = d.heroes[id].lv; liveRefresh(); if (!afterChange(actionState)) return;
+      showFusion(born); return;
+    }
+    if (a === 'mixPair') {
+      var of = H(id).of, keep = IA.party(d).filter(function (x) { return of.indexOf(x) < 0; });
+      // the two step in, and the friends who were strongest without them keep their places
+      keep.sort(function (x, y) { return IA.power(d, [y]) - IA.power(d, [x]); }); keep = keep.slice(0, Math.max(0, IA.seats(d) - 2));
+      var rank = { tank: 0, warrior: 1, bard: 2, ranger: 3, mage: 4, healer: 5 }; d.party = keep.concat(of).sort(function (x, y) { return rank[H(x).role] - rank[H(y).role]; });
+      IA.autoEquip(d); liveRefresh(); if (!afterChange(actionState)) return;
+      toast(t('mix.paired', { a: nm(H(of[0])), b: nm(H(of[1])) }), 2800); return;
+    }
+    if (a === 'equipBest') {
+      var bi = +attr('item'), bw = attr('id'), bb = IA.power(d);
+      if (!IA.equip(d, bw, bi)) return;
+      gearReceipt = null; liveRefresh(); if (!afterChange(actionState)) return;
+      if (inParty(bw)) recordGrowth('gear', bb, IA.power(d)); toast(t('toast.equipped', { name: nm(H(bw)) })); return;
     }
     if (a === 'wait') { toast(t('toast.wait'), 2600); return; }
     if (a === 'retry') { var target=+(el&&el.getAttribute('data-target')) || G.retryN || G.stuck; if (target && (target===G.retryN||target===G.stuck) && G.b.mode==='farm' && G.b.n!==target) { IA.setFloor(G,target); IAR.reset(); afterChange(actionState); } return; }
@@ -1431,7 +1545,7 @@
     if (a === 'tutor') { d.tutorOn = !d.tutorOn; toast(t(d.tutorOn ? 'toast.tutorOn' : 'toast.tutorOff')); afterChange(); return; }
     if (a === 'auto') { d.auto = !d.auto; if (!d.auto) { G.retry=0; G.retryN=0; } if (d.auto && !G.retryN && G.b.mode === 'farm' && G.b.n <= d.runBest && G.b.phase !== 'fight') IA.setFloor(G, Math.min(d.runBest + 1, G.b.n + 1)); toast(t(d.auto ? 'toast.autoOn' : 'toast.autoOff')); afterChange(); return; }
     if (a === 'hero') { rememberRoute('hero',el); showHero(id); return; }
-    if(a==='autoMergeOpen'){rememberRoute('forge',el);heroOpen=null;openSheet('forge');return;}
+    if(a==='autoMergeOpen'){rememberRoute('forge',el);heroOpen=null;renderedSheet='forge';$('sheetBody').innerHTML='';kept={learn:true};openSheet('forge');var lf=$('sheetBody').querySelector&&$('sheetBody').querySelector('.learnFold');if(lf&&lf.scrollIntoView)lf.scrollIntoView({block:'start'});return;}
     if(a==='autoMergeToggle'){
       skillTransaction(function(latest){var a=root.IAAutoMerge.settings(latest);if(a.v!==1)return false;a.enabled=!a.enabled;a.handled='';latest.autoMerge=a;return true;});return;
     }
@@ -1667,7 +1781,7 @@
       if (e.k === 'hit' && e.side === 'f') IAA.hit(e.crit);
       else if (e.k === 'kill') IAA.coin();
       else if (e.k === 'heal') IAA.heal();
-      else if (e.k === 'skill') IAA.skill();
+      else if (e.k === 'skill') { if (H(e.id) && H(e.id).mix) IAA.mix(H(e.id).tune); else IAA.skill(); }
       else if (e.k === 'floorClear' && e.loot && e.loot.length) IAA.chest();
       else if (e.k === 'wave' && e.boss) IAA.boss();
       else if (e.k === 'clear') {
@@ -1812,6 +1926,7 @@
   // ---------------------------------------------------------------- settings and backup
   function openSettings() {
     $('optSound').checked = d.sound; if ($('optMusic')) { $('optMusic').checked = !!MUSIC && MUSIC.on(); $('rowMusic').classList.toggle('hidden', !MUSIC); } $('optFast').checked = d.speed === 2; $('optMotion').checked = d.reduce; $('optSell').checked = d.autoSell; if ($('optCheer')) $('optCheer').checked = d.cheers !== false; $('ioMsg').textContent = '';
+    ['Gear', 'Awaken', 'Camp'].forEach(function (k) { if ($('optCare' + k)) $('optCare' + k).checked = careOpt()[k.toLowerCase()]; });
     if ($('optNight')) { $('optNight').checked = d.nightOn !== false; $('rowNight').classList.toggle('hidden', !IA.nightsOpen(d)); }
     applyLang(); show('ovSettings');
   }
@@ -1893,6 +2008,7 @@
     $('optMotion').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });
     $('optSell').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.autoSell = $('optSell').checked; save(); });
     if ($('optCheer')) $('optCheer').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.cheers = $('optCheer').checked; if (!d.cheers) cheerClear(); save(); });
+    ['Gear', 'Awaken', 'Camp'].forEach(function (k) { var o = $('optCare' + k); if (o) o.addEventListener('change', function () { if (!guardWrite()) { openSettings(); return; } if (!d.care) d.care = {}; d.care[k.toLowerCase()] = o.checked; todoKey = null; save(); }); });
     if ($('optNight')) $('optNight').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.nightOn = $('optNight').checked; save(); });
     $('btnExport').addEventListener('click', exportBackup);
     $('btnImport').addEventListener('click', function () { if(guardWrite())$('fileImport').click(); });

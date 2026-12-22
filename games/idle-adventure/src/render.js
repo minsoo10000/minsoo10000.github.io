@@ -95,6 +95,11 @@
     // actual limb joints, without advancing the game clock or touching a save.
     g.fillStyle = 'rgba(7,10,22,.17)'; g.beginPath(); g.ellipse(4, 2.5, 14, 3.5, .12, 0, Math.PI * 2); g.fill();
     g.fillStyle = 'rgba(5,8,15,.38)'; g.beginPath(); g.ellipse(0, 1, 8, 2, 0, 0, Math.PI * 2); g.fill();
+    if (H0.mix) {
+      var mt = reduce ? 0 : clock; g.lineWidth = 1.7;
+      g.strokeStyle = rgbaOf(H0.c[1]) + '.85)'; g.beginPath(); g.ellipse(0, 1, 17.5, 5.2, 0, mt * 1.4, mt * 1.4 + 2.3); g.stroke();
+      g.strokeStyle = 'rgba(255,226,150,.85)'; g.beginPath(); g.ellipse(0, 1, 17.5, 5.2, 0, mt * 1.4 + Math.PI, mt * 1.4 + Math.PI + 2.3); g.stroke();
+    }
     var lv = h.lv || 1, look = root.IA.lookAt(lv), high = detailMesh() && !(pose && pose.compact);
     root.IAFigures.hero(g, H0, {high:high,cloth:cloth,trim:fit&&fit.trim,look:look,scarf:SCARF[Math.floor(lv / 5)%SCARF.length],cape:CAPES[Math.floor(lv / 25)%CAPES.length]}, {time:clock,calm:reduce,pose:pose||{},govern:!!govern});
     if (look >= 5) { var rings = Math.min(4, look - 4), pulse = reduce ? 0 : Math.sin(clock * 2) * 1.5; g.lineWidth = 1.4; for (var ri = 0; ri < rings; ri++) { g.strokeStyle = 'rgba(255,225,140,' + (0.55 - ri * 0.1) + ')'; g.beginPath(); g.ellipse(0, -2, 14 + ri * 4 + pulse, 4 + ri, 0, 0, Math.PI * 2); g.stroke(); } }
@@ -267,6 +272,7 @@
     evs.forEach(function (e) {
       var p;
       if (e.b && e.b !== b) return;
+      if (root.IAMX) root.IAMX.on(b, e, mxApi());
       if (e.k === 'hit') {
         if (e.side === 'f') {
           var fa = e.from != null && anim.h[e.from], wait = fa && fa.hitWait > 0 ? fa.hitWait : 0;
@@ -296,11 +302,12 @@
       } else if (e.k === 'skill') {
         p = heroPos(e.i); var HH = e.id && root.IA.HERO[e.id];
         var sigText = HH && HH.sig ? L.sigName(HH, e.r) : L.skillName(e.role);
-        if (HH && HH.sig && !cutin) cutin = { t: 0, dur: .68, id: e.id, text: sigText, c: HH.c[1], h: b.H[e.i] };
+        if (HH && HH.mix) cutin = { t: 0, dur: 1.15, id: e.id, text: sigText, c: HH.c[1], c2: HH.c[0], h: b.H[e.i], grand: true };
+        else if (HH && HH.sig && !cutin) cutin = { t: 0, dur: .68, id: e.id, text: sigText, c: HH.c[1], h: b.H[e.i] };
         else addFx({ k: 'label', x: p.x, y: p.y - 66, t: 0, dur: .72, text: sigText, c: HH ? HH.c[1] : null });
         (anim.h[e.i] = anim.h[e.i] || {}).cast = 0.45;
         if (e.sig === 'bulwark' || e.sig === 'mirror' || e.sig === 'anchor') impact('ward', p.x, p.y - 24);
-        if (HH && HH.sig) sigFx(b, e, p, HH); else if (e.role === 'healer') b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y - 16, t: 0, dur: 0.6, c: 'rgba(160,255,180,' }); } });
+        if (HH && HH.mix) { /* mix-fx.js paints these */ } else if (HH && HH.sig) sigFx(b, e, p, HH); else if (e.role === 'healer') b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y - 16, t: 0, dur: 0.6, c: 'rgba(160,255,180,' }); } });
       } else if (e.k === 'slam') { b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y, t: 0, dur: 0.6, c: 'rgba(255,120,100,', flat: 1 }); } }); }
       else if (e.k === 'kill') {
         var ff = b.F[e.i], ka = anim.h[e.from] ? anim.h[e.from].hitWait || 0 : 0;
@@ -343,6 +350,7 @@
     if(travel>0){g.fillStyle='rgba(35,41,38,.72)';for(var pi=0;pi<4;pi++){var px=pi*117-24-travel*12;g.beginPath();g.ellipse(px,GY+28+(pi%2)*4,14,4,0,0,Math.PI*2);g.fill();}}
     if(arrival) arrival.left=Math.max(0,arrival.left-effectsDt);
     actorAreas.length=0;
+    if (root.IAMX) root.IAMX.back(g, b, mxApi(), dt);
     // Heroes and their HUD share a painted anchor; depth is only presentation.
     var heroMarkers = [];
     b.H.forEach(function (h, i) {
@@ -387,7 +395,10 @@
         });
         vy += depth;
       }
-      drawHero(g, h, vx, vy, alpha, 1, pose, true);
+      // the mirror blade's two other selves, stepping a little out of time with the real one
+      if (h.cloneT > 0 && h.alive) for (var mc = 0; mc < 2; mc++) { var mo = mc ? -1 : 1; g.save(); drawHero(g, h, vx - 11 * mo + (reduce ? 0 : Math.sin(clock * 3 + mc * 2) * 2), vy - 5 + mc * 9, .46, 1, pose, true); g.restore(); }
+      var big = root.IAMX ? root.IAMX.scaleOf(h, i, dt, reduce) : 1;
+      drawHero(g, h, vx, vy, alpha, big, pose, true);
       if (h.alive) {
         heroMarkers.push({ h:h, i:i, x:vx, y:vy, a:inA });
         actorAreas.push({ x:vx-23, y:vy-85, w:46, h:91 });
@@ -424,6 +435,7 @@
       if (f.alive && f.stunT > 0) { g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e8f0ff'; g.fillText('z z', p.x + (reduce ? 0 : Math.sin(clock * 3) * 3), p.y - (f.boss ? 92 : 58)); }
       if (f.alive && al > 0.6 && !f.boss) hpBar(g, vx, vy - 52, 26, f.hp, f.max, '#e88a6a');
     });
+    if (root.IAMX) root.IAMX.front(g, b, mxApi(), dt);
     // Markers are painted above both teams, never behind a crossing sprite.
     heroMarkers.forEach(function (m) {
       var h = m.h, vx = m.x, vy = m.y;
@@ -502,6 +514,17 @@
     if (cutin) {
       cutin.t += dt; var cq = cutin.t / cutin.dur;
       if (cq >= 1) cutin = null;
+      else if (cutin.grand) {
+        // a fused companion's skill: a band across the whole picture, both friends' colours, the figure large on the left
+        var gy0 = boss ? 40 : 18, gs = reduce ? 1 : cq < .16 ? ease(cq / .16) : cq > .84 ? 1 - ease((cq - .84) / .16) : 1, gh = 52 * gs, gm = gy0 + 26;
+        g.save(); g.globalAlpha = .3 * gs; g.fillStyle = '#0c0a16'; g.fillRect(0, -TOP, W, H); g.globalAlpha = 1;
+        var gb = g.createLinearGradient(0, 0, W, 0); gb.addColorStop(0, rgbaOf(cutin.c2) + '.96)'); gb.addColorStop(.55, rgbaOf(cutin.c) + '.92)'); gb.addColorStop(1, rgbaOf(cutin.c) + '0)');
+        g.fillStyle = gb; g.fillRect(0, gm - gh / 2, W, gh); g.fillStyle = 'rgba(255,240,200,.85)'; g.fillRect(0, gm - gh / 2, W * gs, 2); g.fillRect(0, gm + gh / 2 - 2, W * gs, 2);
+        g.beginPath(); g.rect(0, gm - gh / 2 - 14, W, gh + 14); g.clip(); drawHero(g, cutin.h || { id: cutin.id, role: root.IA.HERO[cutin.id].role, lv: 30 }, 50 + (reduce ? 0 : cq * 8), gm + 72, 1, 1.75, null, true);
+        g.textAlign = 'left'; g.globalAlpha = gs; g.font = 'bold 11px sans-serif'; g.fillStyle = 'rgba(255,246,220,.9)'; g.fillText(L.nm(root.IA.HERO[cutin.id]), 104 - (reduce ? 0 : cq * 5), gm - 7);
+        g.font = 'bold 19px sans-serif'; g.lineWidth = 4; g.strokeStyle = shade(cutin.c2, -.6); g.strokeText(cutin.text, 104 - (reduce ? 0 : cq * 5), gm + 13, 236); g.fillStyle = '#fffdf0'; g.fillText(cutin.text, 104 - (reduce ? 0 : cq * 5), gm + 13, 236);
+        g.restore();
+      }
       else {
         var cy0 = boss ? 44 : 22, sx = reduce ? 0 : cq < 0.18 ? (1 - cq / 0.18) * -220 : cq > 0.82 ? (cq - 0.82) / 0.18 * 220 : 0;
         g.save(); g.globalAlpha = reduce ? Math.min(1, (1 - cq) * 4) : 1; g.translate(sx, 0);
@@ -618,7 +641,8 @@
       g.restore();
     });
   }
-  function reset() { arrival = null; actorAreas = []; fx = []; visibleNumbers = []; labelAreas = []; sfx = []; anim = { h: {}, f: {} }; lastB = null; chest = null; banner = null; later = []; intro = null; cutin = null; enterT = 0; }
+  function mxApi() { return { GY: GY, TOP: TOP, reduce: reduce, heroPos: heroPos, foeXY: foeXY }; }
+  function reset() { if (root.IAMX) root.IAMX.reset(); arrival = null; actorAreas = []; fx = []; visibleNumbers = []; labelAreas = []; sfx = []; anim = { h: {}, f: {} }; lastB = null; chest = null; banner = null; later = []; intro = null; cutin = null; enterT = 0; }
 
   root.IAR = { peek: function () { return { H: H, TOP: TOP, heroX: lastB && lastB.H ? lastB.H.map(function (h, i) { return heroPos(i).x; }) : [], arrival:arrival&&arrival.left>0?arrival.id:null, intro: !!intro, cutin: !!cutin, numbers: visibleNumbers.slice(), actors:actorAreas.slice(), labels: labelAreas.slice(), impacts: fx.filter(function (e) { return e.k === 'impact'; }).map(function (e) { return e.kind; }), kinds: fx.map(function (e) { return e.k; }), dash: Object.keys(anim.h).some(function (k) { return !!anim.h[k].dash; }) }; }, highlightHero:function(id){arrival={id:id,left:3};}, title: title, init: init, resize: resize, frame: frame, onEvents: onEvents, reset: reset, setReduce: setReduce, setSeasonLook: setSeasonLook, drawHero: drawHero, drawFoe: drawFoe, W: W, H: H };
 })(this);

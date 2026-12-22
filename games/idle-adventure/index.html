@@ -888,6 +888,50 @@ body{word-break:keep-all;overflow-wrap:break-word}
  #app>.dock{grid-column:1/-1;grid-row:8}#app>.dock button{min-height:44px;flex-direction:row;justify-content:center;gap:5px}#app>.dock .bub{width:30px;height:30px}
  #app>.main{min-height:44px;padding-block:2px}.mainLabel{font-size:16px}.battleHud{padding:3px 8px}.need .small{display:none}.need{padding:3px 8px}
 }
+
+/* ==== 2.7: fewer taps, fusion ==== */
+.squad{display:none}
+.sq{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;flex:1 1 0;padding:2px 2px 5px;border-radius:14px;background:linear-gradient(#1d3234,#15282b);border:1px solid #ffffff1c;color:var(--ink);overflow:hidden;cursor:pointer}
+.sq canvas{width:100%;max-width:58px;height:auto;aspect-ratio:1;display:block}
+.sqT{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%;line-height:1.25}.sqT b{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sqT span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.sq .dot{position:absolute;right:6px;top:6px}
+.sqMix{border-color:var(--hc);box-shadow:inset 0 0 0 1px var(--hc)}
+@media(hover:hover){.sq:hover{filter:brightness(1.2)}}
+@media(orientation:portrait) and (min-height:760px) and (max-width:999px){.squad{display:flex;gap:6px;padding:0 12px}.sq canvas{max-width:50px}.battleNotes{height:44px;min-height:44px}}
+@media(min-width:1000px) and (min-height:600px){
+ #app{grid-template-rows:auto auto auto auto auto auto auto minmax(48px,1fr) auto}
+ #app>.stage{grid-row:1/10}#app>.squad{display:flex;gap:6px;grid-column:2;grid-row:7;width:100%;max-width:none}#app>.battleNotes{grid-row:8}
+ #app>.dock{grid-row:9;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#app>.dock button{min-height:72px;font-size:13px;gap:3px}.dock .bub{width:46px;height:46px}.dock .bub svg{width:29px;height:29px}
+}
+@media(min-width:1000px) and (min-height:840px){
+ #app>.squad{flex-direction:column;gap:8px}.sq{flex-direction:row;justify-content:flex-start;gap:12px;padding:4px 14px 4px 8px;flex:none}.sq canvas{width:60px;max-width:60px}.sqT{align-items:flex-start}.sqT b{font-size:16px}.sqT span{font-size:14px}
+ #app>.dock{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#app>.dock button{min-height:88px;font-size:15px}.dock .bub{width:58px;height:58px}.dock .bub svg{width:35px;height:35px}
+}
+.nextGoal.hot{background:linear-gradient(90deg,#5b3a63,#7a4a3a);border-color:#ffd98a!important;color:#fff3cf;font-weight:800;animation:breathe 2.6s ease-in-out infinite}
+/* party */
+.partyTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.partyTop h3{margin:6px 0;flex:1 1 auto}.partyTop h3 .small{margin-left:8px}
+.seg{display:flex;border-radius:12px;overflow:hidden;border:1px solid #ffffff2e;flex:none}.seg button{min-width:52px;min-height:44px;padding:0 12px;font-weight:700;font-size:14px;color:var(--muted);background:#16292b}.seg button+button{border-left:1px solid #ffffff1c}.seg button[aria-pressed=true]{background:#e2b56b;color:#2c1d0e}
+.card.hero.mixed,.card.mix.own{box-shadow:inset 3px 0 0 var(--hc),0 0 18px -8px var(--hc)}
+.hero .gear{align-items:center}.hero .gear .small{margin-left:6px}
+.bench{grid-template-columns:1fr}@media(min-width:560px){.bench{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
+.bench .card.hero .btn{min-width:64px}
+.mixCall{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:8px 12px;margin:4px 0 10px;border-radius:16px;border:1px solid #ffd98a;background:linear-gradient(90deg,#4b3a63,#7a4a3a);color:#fff3cf;font-size:16px;animation:breathe 2.6s ease-in-out infinite}.mixCall>span:not(.pw){display:flex;flex-direction:column;gap:2px;text-align:center}.mixCall .pw canvas{width:52px;height:52px}
+/* fusion */
+.mixGrid{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:600px){.mixGrid{grid-template-columns:1fr 1fr}}
+.card.mix{display:flex;flex-direction:column;gap:6px;margin:0;padding:10px 12px 12px;background:radial-gradient(120% 90% at 78% 10%,color-mix(in srgb,var(--hc) 26%,transparent),transparent 62%),linear-gradient(#1f3436,#15272a)}
+.card.mix.ready{border-color:#ffd98a;box-shadow:0 0 0 1px #ffd98a,0 0 26px -6px #ffce73}
+.mixRow{display:flex;align-items:center;justify-content:center;gap:4px}.mixRow i{font-style:normal;font-weight:800;color:var(--acc2);font-size:18px;padding:0 2px}.mixRow .pw canvas{width:56px;height:56px}.mixRow .pwMix canvas{width:92px;height:92px}
+.mixT{display:flex;flex-direction:column;gap:4px;min-width:0}.mixT>b{font-size:16.5px}.need2{display:flex;flex-wrap:wrap;gap:2px 12px}.need2 .ok{color:var(--good)}
+.card.mix .big{margin:2px 0 0;min-height:52px}.card.mix .ghost{margin:0}
+.awkGrid{display:grid;grid-template-columns:1fr;gap:8px}@media(min-width:600px){.awkGrid{grid-template-columns:1fr 1fr}}.awkGrid .card{margin:0}
+.learnFold>summary,.partyTools>summary,.partyMore>summary,.bagHelp>summary{min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;cursor:pointer;font-weight:700}.learnFold>summary::before,.partyTools>summary::before,.partyMore>summary::before,.bagHelp>summary::before{content:'▸';color:var(--acc2)}.learnFold[open]>summary::before,.partyTools[open]>summary::before,.partyMore[open]>summary::before,.bagHelp[open]>summary::before{content:'▾'}
+.learnFold,.partyTools,.partyMore,.bagHelp{margin-top:12px}
+.item .btn.more{min-width:44px;padding-inline:0;font-size:20px;line-height:1}
+/* the reveal */
+.fusionScene{display:block;width:100%;height:auto;aspect-ratio:320/230;border-radius:18px;margin-bottom:8px}
+.fusionText{opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s;pointer-events:none}.fusionText.on{opacity:1;transform:none;pointer-events:auto}.fusionText h2{margin:2px 0 8px;font-size:clamp(22px,6vw,30px);text-align:center;color:#fff3cf}
+@media(orientation:landscape) and (max-height:550px){.sheet:has(.fusionScene){display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;max-width:780px}}
+.mixTag{color:var(--hc);filter:brightness(1.5)}
 </style>
 </head>
 <body>
@@ -930,6 +974,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
   </div>
 
   <div class="battleNotes" id="battleNotes"><p class="padHelp" data-t="pad.controls" hidden></p><div id="trainReceipt" class="trainReceipt hidden" role="status" aria-atomic="true"></div><div id="cheer" class="cheer" role="status" aria-live="polite"></div></div>
+  <div class="squad" id="squad" role="group" data-ta="party.squad"></div>
   <button class="nextGoal expeditionLead" id="nextGoal" data-act="open" data-sheet="map" type="button" aria-live="off"></button>
   <button class="nextGoal ghost hidden" id="regroupMap" data-act="open" data-sheet="map"></button>
   <button class="main" id="btnMain" data-act="trainAll">
@@ -998,6 +1043,10 @@ body{word-break:keep-all;overflow-wrap:break-word}
     <label class="opt"><input type="checkbox" id="optMotion"> <span data-t="set.motion">움직임 줄이기</span></label>
     <label class="opt"><input type="checkbox" id="optSell"> <span data-t="set.sell">자동 판매</span></label>
     <label class="opt"><input type="checkbox" id="optCheer"> <span data-t="set.cheer">칭찬 알림</span></label>
+    <h3 data-t="care.set"></h3>
+    <label class="opt"><input type="checkbox" id="optCareGear"> <span data-t="care.setGear"></span></label>
+    <label class="opt"><input type="checkbox" id="optCareAwaken"> <span data-t="care.setAwaken"></span></label>
+    <label class="opt"><input type="checkbox" id="optCareCamp"> <span data-t="care.setCamp"></span></label>
     <label class="opt hidden" id="rowNight"><input type="checkbox" id="optNight"> <span data-t="set.night">밤 모습</span></label>
     <h3 data-t="set.backup">저장 백업</h3>
     <p class="small" data-t="set.backupNote"></p>
@@ -1106,6 +1155,33 @@ body{word-break:keep-all;overflow-wrap:break-word}
     bawi: ['rock', 1.18], byeori: ['tail', 1]
   };
   HEROES.forEach(function (h) { h.sig = SIGS[h.id]; h.quirk = QUIRKS[h.id][0]; h.quirkEn = QUIRKS[h.id][1]; h.hat = LOOKS[h.id][0]; h.size = LOOKS[h.id][1]; });
+
+  // Fused companions (2.7). Two friends of a pair fuse into a third one who fights in a way neither of them could.
+  // Both friends stay. of: the pair, need: stages each has cleared with the company, pieces: memory pieces of either one.
+  // They live outside HEROES on purpose: the twenty friends you meet stay twenty, and skill melting never touches a fused one.
+  var MIXES = [
+    { id: 'mix_oak', of: ['bori', 'doto'], syn: 'duo_neighbors', need: 25, pieces: 0, name: '참나무 기사', en: 'Oak Knight', role: 'tank', origin: 'forest', c: ['#7a4a2a', '#4f8a4a'], p: { dmgTaken: -0.15, crit: 0.1 }, pd: '받는 피해 -15%, 치명타 +10%', pdEn: 'Takes 15% less damage, +10% critical chance',
+      sig: { k: 'oakwall', cd: 13, name: '참나무 성벽', en: 'Oak Rampart', desc: '{a}초 동안 혼자 다 막고, 받은 피해의 {b}%를 모아 한꺼번에 터뜨려요', descEn: 'Takes every blow for {a} s, then bursts {b}% of it back at all foes' }, quirk: ['보리의 어깨에 도토의 성질. 참았다가 한 번에 갚아요.', 'Barley\'s shoulders, Acorn\'s temper. Holds it in, then pays it all back.'], hat: 'oakcrown', size: 1.14, tune: [0, 3, 5, 7, 5, 9] },
+    { id: 'mix_tide', of: ['morae', 'pado'], syn: 'duo_beach', need: 40, pieces: 1, name: '보물 선장', en: 'Treasure Captain', role: 'warrior', origin: 'harbor', c: ['#e2b866', '#2f5f8f'], p: { auraGold: 0.25, hpPct: 0.15 }, pd: '얻는 금화 +25%, 체력 +15%', pdEn: 'Party +25% gold, +15% health',
+      sig: { k: 'treasure', cd: 11, name: '보물선 돌격', en: 'Treasure Ship', desc: '배가 모든 적을 들이받고, 맞은 적마다 금화를 {a}배로 쏟아요', descEn: 'A ship rams every foe, and each one spills {a}× its gold' }, quirk: ['간식도 보물도 넉넉히. 배는 어디서든 나타나요.', 'Plenty of snacks and treasure. The ship turns up anywhere.'], hat: 'tricorn', size: 1.1, tune: [4, 4, 7, 9, 7, 9] },
+    { id: 'mix_dawn', of: ['saebyeok', 'bandi'], syn: 'duo_dawn', need: 50, pieces: 2, name: '여명 사냥꾼', en: 'Daybreak Hunter', role: 'ranger', origin: 'star', c: ['#2f2c55', '#f0c860'], p: { haste: 0.2, crit: 0.2 }, pd: '공격 속도 +20%, 치명타 +20%', pdEn: '+20% attack speed, +20% critical chance',
+      sig: { k: 'daybreak', cd: 11, name: '첫 햇살 신호', en: 'First Light', desc: '모두가 그 자리에서 치명타로 {a}번씩 함께 쏘고 쳐요', descEn: 'The whole party strikes together {a} times, every hit critical' }, quirk: ['밤길도 새벽도 다 아는 길. 신호 한 번이면 모두 움직여요.', 'Knows the road by night and dawn. One signal and everyone moves.'], hat: 'wingcap', size: 1.04, tune: [2, 5, 7, 9, 9, 9] },
+    { id: 'mix_song', of: ['sol', 'goyo'], syn: 'duo_song', need: 60, pieces: 3, name: '숲의 지휘자', en: 'Forest Maestro', role: 'bard', origin: 'forest', c: ['#4b3a5c', '#c98a3a'], p: { auraAtk: 0.12, auraCd: 0.15 }, pd: '모두 공격 +12%, 기술 대기 -15%', pdEn: 'Party +12% attack, skills 15% faster',
+      sig: { k: 'encore', cd: 19, name: '앙코르', en: 'Encore', desc: '다른 동료 모두가 자기 기술을 곧바로 한 번 더 써요. 공격 +{a}%', descEn: 'Everyone else uses their own skill once more, right away. +{a}% attack' }, quirk: ['노래와 고요를 다 알아요. 손짓 하나에 모두가 다시 빛나요.', 'Knows both song and silence. One gesture and everyone shines again.'], hat: 'antlers', size: 1.05, tune: [3, 5, 7, 5, 7, 9] },
+    { id: 'mix_star', of: ['byeolttong', 'neoul'], syn: 'duo_comet', need: 80, pieces: 4, name: '은하 물결', en: 'Galaxy Tide', role: 'mage', origin: 'star', c: ['#2a2f6a', '#5cc3c9'], p: { echo: 0.3, auraSlow: 0.1 }, pd: '공격이 30% 확률로 한 번 더, 적 공격 속도 -10%', pdEn: '30% chance to attack twice, foes attack 10% slower',
+      sig: { k: 'galaxy', cd: 14, name: '멈춘 밤하늘', en: 'Stopped Sky', desc: '{a}초 동안 적의 시간을 멈추고 별 {b}개를 떨어뜨려요 (보스는 절반)', descEn: 'Stops time for foes for {a} s and drops {b} stars (bosses half)' }, quirk: ['파도처럼 밀려와 별처럼 떨어져요. 그동안은 모두 조용해요.', 'Rolls in like a tide, falls like stars. Everything goes quiet.'], hat: 'orbit', size: 1.04, tune: [9, 7, 5, 9, 7, 9] },
+    { id: 'mix_sun', of: ['noeul', 'hae'], syn: 'duo_sky', need: 80, pieces: 4, name: '태양 마녀', en: 'Sun Witch', role: 'mage', origin: 'star', c: ['#7d2f5a', '#f0a23a'], p: { skillDmg: 0.4, atkPct: 0.2 }, pd: '기술 피해 +40%, 공격 +20%', pdEn: '+40% skill damage, +20% attack',
+      sig: { k: 'solar', cd: 14, name: '작은 태양', en: 'Little Sun', desc: '{a}초 동안 해가 떠서 매초 모든 적을 태우고, 질 때 크게 터져요 (위력 ×{p})', descEn: 'A sun rises for {a} s, burning every foe each second, then bursts (power ×{p})' }, quirk: ['해 질 녘과 한낮이 한 몸에. 늘 조금 뜨거워요.', 'Dusk and noon in one. Always a little too warm.'], hat: 'sunhat2', size: 1.05, tune: [0, 4, 7, 9, 7, 9] },
+    { id: 'mix_moss', of: ['musoe', 'ikki'], syn: 'duo_grove', need: 100, pieces: 5, name: '이끼 거인', en: 'Moss Giant', role: 'tank', origin: 'forest', c: ['#4a5a4a', '#6a8a5a'], p: { hpPct: 0.35, regen: 0.012 }, pd: '체력 +35%, 매초 체력 회복', pdEn: '+35% health, heals every second',
+      sig: { k: 'golem', cd: 16, name: '거인의 잠꼬대', en: 'Giant Stirs', desc: '{a}초 동안 거대해져서 모든 적을 후려치고 매초 체력 {b}% 회복', descEn: 'Grows huge for {a} s, smashes every foe and heals {b}% a second' }, quirk: ['평소엔 졸아요. 일어나면 산이 하나 더 생겨요.', 'Dozes most of the time. When it wakes there is one more hill.'], hat: 'mossrock', size: 1.2, tune: [0, 0, 2, 3, 5, 7] },
+    { id: 'mix_echo', of: ['siru', 'bawi'], syn: 'duo_hills', need: 100, pieces: 5, name: '산울림 사냥꾼', en: 'Echo Ranger', role: 'ranger', origin: 'mountain', c: ['#5a5048', '#b58a4a'], p: { execute: 0.3, dmgTaken: -0.15 }, pd: '체력 절반 아래 적에게 +30%, 받는 피해 -15%', pdEn: '+30% to foes under half health, takes 15% less damage',
+      sig: { k: 'avalanche', cd: 13, name: '산사태', en: 'Landslide', desc: '바위가 쏟아져 모든 적을 {a}초 묶고, 묶인 적은 두 배로 아파요 (보스는 시간 절반)', descEn: 'Boulders pin every foe for {a} s; pinned foes take double damage (bosses half as long)' }, quirk: ['화살 하나에 산이 대답해요.', 'Shoot one arrow and the mountain answers.'], hat: 'stonehood', size: 1.12, tune: [2, 0, 3, 0, 5, 7] },
+    { id: 'mix_rain', of: ['danbi', 'gureum'], syn: 'duo_cloud', need: 100, pieces: 5, name: '무지개 구름', en: 'Rainbow Cloud', role: 'healer', origin: 'star', c: ['#9cc6e8', '#f0b8d0'], p: { heal: 0.4, revive: 0.7 }, pd: '치유량 +40%, 층마다 한 번 동료를 일으켜요', pdEn: '+40% healing, once a stage brings a friend back',
+      sig: { k: 'rainbow', cd: 15, name: '비 갠 뒤 무지개', en: 'After the Rain', desc: '쓰러진 동료를 모두 일으키고, {a}초 동안 아무도 쓰러지지 않아요', descEn: 'Lifts every fallen friend, and for {a} s nobody can fall' }, quirk: ['비가 와도 괜찮아요. 곧 무지개가 뜨니까요.', 'Rain is fine. A rainbow always follows.'], hat: 'rainbow', size: 1.03, tune: [4, 5, 7, 8, 9, 9] },
+    { id: 'mix_edge', of: ['yunseul', 'byeori'], syn: 'duo_shine', need: 120, pieces: 6, name: '거울 검객', en: 'Mirror Blade', role: 'warrior', origin: 'harbor', c: ['#b8d8e8', '#4a6a9a'], p: { atkPct: 0.25, crit: 0.15, cmul: 0.5 }, pd: '공격 +25%, 치명타 +15%, 치명 피해 2.5배', pdEn: '+25% attack, +15% critical chance, critical hits deal 2.5×',
+      sig: { k: 'mirrorblade', cd: 14, name: '세 개의 그림자', en: 'Three Shadows', desc: '{a}초 동안 분신 둘이 나와 함께 베어요 (분신 위력 {b}%)', descEn: 'For {a} s two mirror selves strike alongside (each at {b}%)' }, quirk: ['어느 쪽이 진짜인지 본인도 가끔 헷갈려요.', 'Sometimes even they forget which one is real.'], hat: 'mirrormask', size: 1.04, tune: [7, 9, 7, 9, 5, 9] }
+  ];
+  MIXES.forEach(function (h) { h.mix = h.of; h.tier = 4; h.meet = { t: 'mix' }; h.quirkEn = h.quirk[1]; h.quirk = h.quirk[0]; });
 
   // shape: blob | shroom | flyer | biped | beast | crab | eye. back: hits the back row. hp/atk are multipliers.
   var MOBS = {
@@ -1551,7 +1627,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
   ACH.push({ id: 'f500', name: '심해 너머', en: 'Beyond the Abyss', desc: '500단계 지나기', descEn: 'Clear stage 500', stat: 'best', need: 500, e: 24 },
     { id: 'f800', name: '천상으로', en: 'Toward Heaven', desc: '800단계 지나기', descEn: 'Clear stage 800', stat: 'best', need: 800, e: 32 },
     { id: 'f1000', name: '첫 불꽃의 계승자', en: 'Heir to the First Flame', desc: '1000단계 최종 수호자 격파', descEn: 'Defeat the final guardian at stage 1000', stat: 'best', need: 1000, e: 50 });
-  var api = { TACTICS: TACTICS, EXPEDITIONS: EXPEDITIONS, TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
+  var api = { TACTICS: TACTICS, EXPEDITIONS: EXPEDITIONS, TALENTS: TALENTS, TALENT: TALENT, TIERS: TIERS, WEEKLY: WEEKLY, SEASONS: SEASONS, SEASON_MOBS: SEASON_MOBS, OUTFITS: OUTFITS, BOND_AT: BOND_AT, BONDS: BONDS, ROLES: ROLES, ROLE_IDS: ROLE_IDS, ORIGINS: ORIGINS, TIERM: TIERM, HEROES: HEROES, MIXES: MIXES, MOBS: MOBS, REGIONS: REGIONS, ORDER: ORDER, ENDLESS: ENDLESS,
     SYN: SYN, CAMP: CAMP, DAILY_RULES: DAILY_RULES, RARITY: RARITY, SLOTS: SLOTS, MATERIALS: MATERIALS, CHARMS: CHARMS, CHARM_IDS: CHARM_IDS, CHARM_PREF: CHARM_PREF, ACH: ACH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAD = api;
@@ -1725,7 +1801,62 @@ body{word-break:keep-all;overflow-wrap:break-word}
       'hud.starway': '별길 {n}층', 'hud.repeat': '반복 전투', 'hud.push': '새 단계 도전', 'hud.boss': '보스 스테이지', 'hud.best': '최고 통과 {n}단계', 'hud.daily': '일일 전투',
       'hud.tinyUp': '+1% 미만', 'hud.tinyDown': '-1% 미만', 'hud.grow': '최근 훈련', 'hud.gear': '장비 변경', 'hud.home': '귀환 직후', 'hud.recent': '{what}: {a} → {b} ({x})',
       'chip.daily': '오늘의 던전 {i}/5', 'chip.autoOn': '자동 진행', 'chip.autoOff': '자동 꺼짐',
-      'menu.forge': '합성 공방', 'forge.open': '합성 공방', 'forge.openN': '추억 조각 {n}개', 'forge.intro': '보스를 이기거나, 쉬다 오거나, 귀환하면 동료의 추억 조각이 모여요. 같은 동료 조각은 각성에, 아무 조각 3개는 재능 합성에 써요.',
+      'care.gear': '장비 {n}',
+      'care.awaken': '각성 {n}',
+      'care.camp': '캠프',
+      'care.level': '레벨 +{n}',
+      'care.none': '금화를 모으는 중',
+      'care.power': '전투력 {p} → {q}',
+      'care.did': '{what} · 전투력 {p} → {q}',
+      'care.set': '모두 키우기에 함께 하기',
+      'care.setGear': '좋은 장비로 갈아입기',
+      'care.setAwaken': '동료 각성',
+      'care.setCamp': '캠프 올리기',
+      'mix.title': '합체',
+      'mix.sub': '{a}/{b}명 만남',
+      'mix.note': '단짝 둘이 합체하면 둘과는 전혀 다르게 싸우는 새 동료가 와요. 둘은 그대로 남아요.',
+      'mix.go': '합체!',
+      'mix.ready': '{a} + {b}, 합체할 수 있어요!',
+      'mix.lead': '{a}와 {b}가 합체할 수 있어요!',
+      'mix.bond': '함께 넘은 단계 {a}/{b}',
+      'mix.pieces': '둘의 추억 조각 {a}/{b}',
+      'mix.meet': '{name}를 먼저 만나야 해요',
+      'mix.unknown': '아직 아무도 몰라요',
+      'mix.pair': '둘을 원정대에 넣기',
+      'mix.paired': '{a}와 {b}가 함께 나섰어요',
+      'mix.pairOn': '함께 걷는 중',
+      'mix.see': '만나 보기',
+      'mix.born': '{name}가 나타났어요!',
+      'mix.of': '{a} + {b}',
+      'mix.stay': '{a}와 {b}도 그대로 있어요.',
+      'mix.seat': '{out}의 자리에 서고 장비도 물려받았어요.',
+      'mix.seatNew': '원정대에 바로 들어왔어요.',
+      'mix.bench': '원정대 자리가 차서 야영지에서 기다려요.',
+      'mix.power': '혼자서 단짝 효과까지 내고, 힘은 보통 동료의 ×{x}예요.',
+      'mix.ok': '함께 가요',
+      'mix.next': '다음 합체',
+      'mix.nextLine': '{a} + {b} · {what}',
+      'mix.tag': '합체 동료',
+      'mix.wait': '합체에 쓸 조각은 따로 남겨 둬요',
+      'awk.all': '모두 각성 ({n}명)',
+      'awk.allNone': '각성할 조각을 모으는 중',
+      'awk.allDone': '{n}명이 각성했어요',
+      'awk.short': '조각을 모으면 힘 ×1.1씩 끝없이 올라요',
+      'forge.learn': '기술 배우기 (기억 합성)',
+      'forge.learnNote': '같은 직군 동료의 기억으로 다른 기술을 배워요',
+      'party.buy': '한 번에',
+      'party.max': '최대',
+      'party.best': '가장 센 편성',
+      'party.bestDone': '가장 센 편성으로 바꿨어요. 전투력 {p} → {q}',
+      'party.bestOn': '이미 가장 센 편성이에요',
+      'party.join': '넣기',
+      'party.more': '교관, 자동 합성, 다음 단계 계획',
+      'party.squad': '원정대',
+      'bag.wear': '{name}에게',
+      'bag.other': '다른 동료에게 끼우기',
+      'bag.help': '어떻게 고르나요?',
+      'meet.mix': '{a}와 {b}가 합체하면 만나요',
+      'menu.forge': '합체와 각성', 'forge.open': '합체와 각성', 'forge.openN': '추억 조각 {n}개', 'forge.intro': '보스를 이기거나, 쉬다 오거나, 귀환하면 동료의 추억 조각이 모여요. 같은 동료 조각은 각성에, 아무 조각 3개는 재능 합성에 써요.',
       'forge.target': '재능을 받을 동료', 'forge.now': '{name}의 지금 재능: {gift}', 'forge.noneYet': '{name}은 아직 재능이 없어요. 처음 나온 재능은 바로 붙어요.',
       'forge.mats': '재료 조각 {n}개', 'forge.matsNote': '좋은 기술을 가진 동료의 조각일수록 높은 등급이 잘 나와요', 'forge.noCopies': '아직 조각이 없어요. 보스를 이기면 꼭 하나씩 생겨요.',
       'forge.q': '기술 {q}', 'forge.auto': '좋은 조각으로 채우기', 'forge.clear': '비우기', 'forge.up': '한 등급씩 오를 확률 {p}%', 'forge.kindUp': '재료의 재능이 더 잘 나와요: {names}',
@@ -1998,7 +2129,62 @@ body{word-break:keep-all;overflow-wrap:break-word}
       'hud.tinyUp': 'less than +1%', 'hud.tinyDown': 'less than -1%', 'hud.grow': 'Training', 'hud.gear': 'Gear change', 'hud.home': 'Return reset', 'hud.recent': '{what}: {a} → {b} ({x})',
       'chip.daily': 'Daily {i}/5',
       'chip.autoOn': 'Auto on', 'chip.autoOff': 'Auto off',
-      'menu.forge': 'Forge', 'forge.open': 'Forge', 'forge.openN': '{n} memory copies', 'forge.intro': 'Beating bosses, time away and trips home bring memory copies of your friends. Copies of one friend awaken them; any three copies melt into a talent.',
+      'care.gear': 'gear {n}',
+      'care.awaken': 'awaken {n}',
+      'care.camp': 'camp',
+      'care.level': '+{n} levels',
+      'care.none': 'Gathering gold',
+      'care.power': 'Power {p} → {q}',
+      'care.did': '{what} · Power {p} → {q}',
+      'care.set': 'The big button also does',
+      'care.setGear': 'Put on better gear',
+      'care.setAwaken': 'Awaken friends',
+      'care.setCamp': 'Upgrade the camp',
+      'mix.title': 'Fusion',
+      'mix.sub': '{a}/{b} met',
+      'mix.note': 'When two best friends fuse, someone new arrives who fights nothing like either of them. Both friends stay.',
+      'mix.go': 'Fuse!',
+      'mix.ready': '{a} + {b} can fuse!',
+      'mix.lead': '{a} and {b} can fuse!',
+      'mix.bond': 'Stages together {a}/{b}',
+      'mix.pieces': 'Memory pieces of the two {a}/{b}',
+      'mix.meet': 'Meet {name} first',
+      'mix.unknown': 'Nobody knows yet',
+      'mix.pair': 'Put both in the party',
+      'mix.paired': '{a} and {b} set out together',
+      'mix.pairOn': 'Walking together',
+      'mix.see': 'See them',
+      'mix.born': '{name} is here!',
+      'mix.of': '{a} + {b}',
+      'mix.stay': '{a} and {b} are still with you.',
+      'mix.seat': 'Took the place and the gear of {out}.',
+      'mix.seatNew': 'Joined the party right away.',
+      'mix.bench': 'The party is full, so they wait at camp.',
+      'mix.power': 'Carries the pair bonus alone, with ×{x} the strength of a normal friend.',
+      'mix.ok': 'Off we go',
+      'mix.next': 'Next fusion',
+      'mix.nextLine': '{a} + {b} · {what}',
+      'mix.tag': 'Fused friend',
+      'mix.wait': 'Pieces a fusion needs are kept aside',
+      'awk.all': 'Awaken all ({n})',
+      'awk.allNone': 'Gathering pieces to awaken',
+      'awk.allDone': '{n} friends awakened',
+      'awk.short': 'Gather pieces for ×1.1 strength each step, without end',
+      'forge.learn': 'Learn skills (memory melting)',
+      'forge.learnNote': 'Use memories of friends with the same role to learn another skill',
+      'party.buy': 'Buy',
+      'party.max': 'Max',
+      'party.best': 'Strongest party',
+      'party.bestDone': 'Switched to the strongest party. Power {p} → {q}',
+      'party.bestOn': 'This is already the strongest party',
+      'party.join': 'Join',
+      'party.more': 'Coach, auto-merge, next stage plan',
+      'party.squad': 'Party',
+      'bag.wear': 'To {name}',
+      'bag.other': 'Give to someone else',
+      'bag.help': 'How is this chosen?',
+      'meet.mix': 'Arrives when {a} and {b} fuse',
+      'menu.forge': 'Fusion and awakening', 'forge.open': 'Fusion and awakening', 'forge.openN': '{n} memory copies', 'forge.intro': 'Beating bosses, time away and trips home bring memory copies of your friends. Copies of one friend awaken them; any three copies melt into a talent.',
       'forge.target': 'Who gets the talent', 'forge.now': "{name}'s talent now: {gift}", 'forge.noneYet': '{name} has no talent yet. The first one sticks right away.',
       'forge.mats': '{n} copies to melt', 'forge.matsNote': 'Copies of friends with strong skills roll higher tiers more often', 'forge.noCopies': 'No copies yet. Every boss you beat gives one.',
       'forge.q': 'skill {q}', 'forge.auto': 'Fill with the best', 'forge.clear': 'Empty', 'forge.up': '{p}% chance to climb each tier', 'forge.kindUp': 'Their talents show up more: {names}',
@@ -2218,6 +2404,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
   function meetText(h) {
     var A = IA(), D = DD(), m = h.meet;
     if (m.t === 'start') return t('meet.start');
+    if (m.t === 'mix') return t('meet.mix', { a: nm(A.HERO[h.of[0]]), b: nm(A.HERO[h.of[1]]) });
     if (m.t === 'clear') return t('meet.clear', { s: A.stageCode(m.n), r: nm(A.place(m.n).region) });
     return t('meet.bond', { r: nm(D.REGIONS[A.regionIndex(m.r)]), n: m.need });
   }
@@ -2278,7 +2465,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
   var STAGES = 1000;   // 1,000 numbered stages, then the endless Starway
   var CHEST = 0.3;             // chance of a chest on an ordinary floor
   var BIG = 1e300;             // every number stops growing here, so nothing turns into Infinity or NaN
-  var HERO = {}; D.HEROES.forEach(function (h) { HERO[h.id] = h; });
+  var HERO = {}; D.HEROES.concat(D.MIXES).forEach(function (h) { HERO[h.id] = h; });
+  function isMix(id) { return !!(HERO[id] && HERO[id].mix); }
   var RIDX = {}; D.REGIONS.forEach(function (r, i) { RIDX[r.id] = i; });
 
   // ---------------------------------------------------------------- numbers
@@ -2375,7 +2563,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       else if (s.kind === 'pair') { if (roles[s.k[0]] && roles[s.k[1]]) lvl = 0; }
       else if (s.kind === 'twice') { if ((roles[s.k] || 0) >= 2) lvl = 0; }
       else if (s.kind === 'distinct') { if (Object.keys(roles).length >= s.k) lvl = 0; }
-      else if (s.kind === 'duo') { if (ids.indexOf(s.k[0]) >= 0 && ids.indexOf(s.k[1]) >= 0) lvl = 0; }
+      else if (s.kind === 'duo') { if (ids.indexOf(s.k[0]) >= 0 && ids.indexOf(s.k[1]) >= 0 || ids.some(function (id) { return HERO[id].syn === s.id; })) lvl = 0; }
       if (lvl >= 0) out.push({ id: s.id, syn: s, v: s.v[lvl], lvl: lvl });
     });
     return out;
@@ -2425,7 +2613,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
     var g = me.g || {}, w = g.w, a = g.a, c = g.c;
     if (c) { var o = {}; o[c.k] = c.v; addMods(own, o); }
     var gf = giftOf(d, id); if (gf) addMods(own, giftMods(gf));
-    var st = starOf(d, id), aw = awakeOf(d, id), k = growth(lv) * starMul(st) * bondMul(d, id) * awakeMul(aw) * shinyMul(d, id), gm = globalMul(d);
+    var st = starOf(d, id), aw = awakeOf(d, id), k = growth(lv) * starMul(st) * bondMul(d, id) * awakeMul(aw) * shinyMul(d, id) * (h.mix ? MIX_X : 1), gm = globalMul(d);
     var hp = 60 * R.hp * k + (a ? a.v * R.hp : 0);
     hp *= (1 + (own.hpPct || 0) + (pm.allPct || 0) + (h.role === 'tank' ? (pm.tankHp || 0) : 0)) * gm;
     var atk = 10 * R.atk * k + (w ? w.v * R.atk : 0) + (c ? c.v2 * R.atk : 0);
@@ -2557,9 +2745,11 @@ body{word-break:keep-all;overflow-wrap:break-word}
   }
   function hurtHero(b, f, h, mult) {
     if (!h || !h.alive) return;
-    var dmg = f.atk * mult * (60 / (60 + h.def)) * h.dmgTaken * (h.shieldT > 0 ? 0.5 : 1);
+    var dmg = f.atk * mult * (60 / (60 + h.def)) * h.dmgTaken * (h.shieldT > 0 || h.oakT > 0 || h.giantT > 0 ? 0.5 : 1);
     dmg = Math.max(1, Math.round(sat(dmg)));
+    if (h.oakT > 0) h.oakStore = sat((h.oakStore || 0) + dmg);
     h.hp -= dmg;
+    if (b.guardT > 0 && h.hp < 1) h.hp = 1;      // under the rainbow nobody falls
     b.ev.push({ k: 'hit', side: 'h', i: h.slot, v: dmg, from: f.slot });
     if (h.tauntT > 0 && h.reflV) dealRaw(b, h, f, dmg * h.reflV + h.atk * 0.3 * h.reflV, false);
     if (h.hp <= 0) {
@@ -2600,13 +2790,24 @@ body{word-break:keep-all;overflow-wrap:break-word}
       case 'lift': return { a: m(20 + 10 * r, 120), p: p };
       case 'quake': return { a: m(1 + 0.5 * r, 5), p: p };
       case 'edge': return { b: m(20 + 5 * r, 60), p: p };
+      // fused companions
+      case 'oakwall': return { a: m(3.5 + 0.5 * r, 8), b: m(100 + 50 * r, 600), p: p };
+      case 'treasure': return { a: m(1 + 0.5 * r, 6), p: p };
+      case 'daybreak': return { a: m(1 + Math.ceil(r / 2), 6), p: p };
+      case 'encore': return { a: m(15 + 5 * r, 60), p: p };
+      case 'galaxy': return { a: m(2 + 0.5 * r, 6), b: m(4 + r, 14), p: p };
+      case 'solar': return { a: m(5 + r, 12), p: p };
+      case 'golem': return { a: m(6 + r, 14), b: m(2 + r, 10), p: p };
+      case 'avalanche': return { a: m(2 + 0.5 * r, 6), p: p };
+      case 'rainbow': return { a: m(3 + 0.5 * r, 7), p: p };
+      case 'mirrorblade': return { a: m(6 + r, 14), b: m(50 + 10 * r, 130), p: p };
     }
     return { p: p };
   }
   function anyFoe(b) { var a = alive(b.F); return a.length ? a[Math.floor(b.rnd() * a.length)] : null; }
   function useSkill(b, h) {
     var k = h.sig, x = sigInfo(k, h.sr), p = x.p, heal = h.atk * h.heal * p;
-    var needFoe = k !== 'rain' && k !== 'grow';
+    var needFoe = k !== 'rain' && k !== 'grow' && k !== 'rainbow';
     if (needFoe && !frontFoe(b)) return false;
     var i, f;
     switch (k) {
@@ -2641,6 +2842,41 @@ body{word-break:keep-all;overflow-wrap:break-word}
         if (f && !f.boss && f.hp < f.max * x.b / 100) dealRaw(b, h, f, f.hp, true);
         else hurtFoe(b, h, f, 3 * p, true);
         break;
+      // ---- fused companions: each one changes how the fight goes for a few seconds
+      case 'oakwall': h.oakT = x.a; h.oakStore = 0; h.tauntT = Math.max(h.tauntT || 0, x.a); h.reflV = 0; break;
+      case 'treasure':
+        alive(b.F).forEach(function (o) {
+          var g = Math.max(1, Math.round(sat(o.gold * x.a * b.goldMul)));
+          b.gold = sat(b.gold + g); b.ev.push({ k: 'spill', i: o.slot, v: g });
+          hurtFoe(b, h, o, 2 * p, true);
+        });
+        break;
+      case 'daybreak':
+        var sure = b.sureT; b.sureT = 1;
+        alive(b.H).forEach(function (o) {
+          for (var n = 0; n < x.a; n++) { var tg = o.ranged ? weakFoe(b) : frontFoe(b); if (!tg) break; if (!n) b.ev.push({ k: 'act', side: 'h', i: o.slot, kind: o.ranged ? 'shot' : 'melee', to: tg.slot }); hurtFoe(b, o, tg, (o === h ? 1.6 : 1.2) * p, true); }
+        });
+        b.sureT = sure; break;
+      case 'encore':
+        b.songV = b.songT > 0 ? Math.max(b.songV, x.a / 100) : x.a / 100; b.songT = Math.max(b.songT, 6);
+        alive(b.H).forEach(function (o) { if (o !== h && o.sig !== 'encore') useSkill(b, o); });
+        break;
+      case 'galaxy':
+        alive(b.F).forEach(function (o) { o.stunT = Math.max(o.stunT || 0, o.boss ? x.a / 2 : x.a); });
+        b.freezeT = x.a;
+        for (i = 0; i < x.b; i++) hurtFoe(b, h, anyFoe(b), 1.5 * p, true);
+        break;
+      case 'solar': b.sunT = x.a; b.sunN = 1; b.sunBy = h.slot; b.sunV = 1.1 * p; break;
+      case 'golem': h.giantT = x.a; h.giantV = x.b / 100; h.t = Math.min(h.t, 0.4); break;
+      case 'avalanche':
+        alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 1.6 * p, true); if (o.alive) { var st = o.boss ? x.a / 2 : x.a; o.stunT = Math.max(o.stunT || 0, st); o.markT = Math.max(o.markT || 0, st); o.markV = Math.max(o.markV || 0, 1); } });
+        break;
+      case 'rainbow':
+        var lifted = false; b.H.forEach(function (o) { if (!o.alive) { lifted = true; o.alive = true; o.hp = Math.max(1, Math.round(o.max * 0.6)); b.ev.push({ k: 'revive', i: o.slot, from: h.slot }); } });
+        if (!lifted && !injured(b, 0.8)) return false;
+        alive(b.H).forEach(function (o) { healHero(b, h, o, heal * 1.6); }); b.guardT = Math.max(b.guardT || 0, x.a);
+        break;
+      case 'mirrorblade': h.cloneT = x.a; h.cloneV = x.b / 100 * p; break;
       default: return false;
     }
     tacticalSkill(b, h);
@@ -2656,7 +2892,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
         var exposed = h.role === 'ranger' ? b.F.filter(function (x) { return x.alive && x.exposeT > 0; })[0] : null;
         var f = exposed || (h.role === 'ranger' ? weakFoe(b) : frontFoe(b)); if (!f) return;
         b.ev.push({ k: 'act', side: 'h', i: h.slot, kind: h.ranged ? 'shot' : 'melee', to: f.slot });
-        hurtFoe(b, h, f, 1, false);
+        if (h.giantT > 0) { alive(b.F).forEach(function (o) { hurtFoe(b, h, o, 2.4, false); }); b.ev.push({ k: 'smash', i: h.slot }); }
+        else hurtFoe(b, h, f, 1, false);
+        if (h.cloneT > 0) for (var cl = 0; cl < 2; cl++) { var ct = f.alive ? f : frontFoe(b); if (!ct) break; b.ev.push({ k: 'clone', i: h.slot, n: cl, to: ct.slot }); hurtFoe(b, h, ct, h.cloneV, false); }
       }
     }
   }
@@ -2675,13 +2913,24 @@ body{word-break:keep-all;overflow-wrap:break-word}
     if (b.tideT > 0) b.tideT -= sp;
     if (b.growT > 0) b.growT -= sp;
     if (b.liftT > 0) b.liftT -= sp;
+    if (b.guardT > 0) b.guardT -= sp;
+    if (b.freezeT > 0) b.freezeT -= sp;
+    if (b.sunT > 0) {
+      b.sunT -= sp; b.sunN -= sp;
+      var sun = b.H[b.sunBy];
+      if (b.sunT <= 0) { alive(b.F).forEach(function (o) { hurtFoe(b, sun, o, b.sunV * 3, true); }); b.ev.push({ k: 'sunset' }); }
+      else if (b.sunN <= 0) { b.sunN += 1; alive(b.F).forEach(function (o) { hurtFoe(b, sun, o, b.sunV, true); }); }
+    }
     var i, h, f, lift = b.liftT > 0 ? 1 + b.liftV : 1, grow = b.growT > 0 ? b.growV : 0;
     for (i = 0; i < b.H.length; i++) {
       h = b.H[i]; if (!h.alive) continue;
-      var rg = (h.regen || 0) + grow;
+      var rg = (h.regen || 0) + grow + (h.giantT > 0 ? h.giantV : 0);
       if (rg && h.hp < h.max) h.hp = Math.min(h.max, h.hp + h.max * rg * sp);
       if (h.shieldT > 0) h.shieldT -= sp;
       if (h.tauntT > 0) h.tauntT -= sp;
+      if (h.giantT > 0) h.giantT -= sp;
+      if (h.cloneT > 0) h.cloneT -= sp;
+      if (h.oakT > 0) { h.oakT -= sp; if (h.oakT <= 0) { var ow = sigInfo('oakwall', h.sr), store = h.oakStore * ow.b / 100; h.oakStore = 0; b.ev.push({ k: 'oakburst', i: h.slot }); alive(b.F).forEach(function (o) { dealRaw(b, h, o, store + h.atk * 1.5 * ow.p, false); }); } }
       h.cd -= sp; if (h.cd <= 0 && useSkill(b, h)) h.cd = h.cdMax;
       h.t -= sp * lift; if (h.t <= 0) { heroAct(b, h); h.t += h.spd; }
       if (!frontFoe(b)) break;
@@ -2987,7 +3236,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
     });
     return out;
   }
-  function ownedCount(d) { return Object.keys(d.heroes).filter(function (id) { return HERO[id]; }).length; }
+  function ownedCount(d) { return Object.keys(d.heroes).filter(function (id) { return HERO[id] && !HERO[id].mix; }).length; }
 
   // ---------------------------------------------------------------- bonds, outfits, night (2.2)
   // bond level L needs 30, 300, 3000 stages cleared together, then three times more for each level after that
@@ -3112,7 +3361,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
   function shinyNew(d) { return Object.keys(d.shiny || {}).filter(function (id) { return d.shiny[id] === 1 && HERO[id]; }); }
   function shinyTold(d, id) { if (d.shiny && d.shiny[id]) d.shiny[id] = 2; }
   function collection(d) {
-    var have = ownedCount(d), sh = Object.keys(d.shiny || {}).filter(function (id) { return HERO[id] && d.heroes[id]; }).length;
+    var have = ownedCount(d), sh = Object.keys(d.shiny || {}).filter(function (id) { return HERO[id] && !HERO[id].mix && d.heroes[id]; }).length;
     return { have: have, all: D.HEROES.length, shiny: sh };
   }
 
@@ -3215,14 +3464,14 @@ body{word-break:keep-all;overflow-wrap:break-word}
   // Active-skill forge. Legacy passive talents and their pending claims remain separate.
   function equippedSkill(d, id) {
     var h = HERO[id], s = d.skill && d.skill[id], source = s && HERO[s.source];
-    var valid = source && h && source.role === h.role && Number.isInteger(s.rank) && s.rank >= 1 && s.rank <= 1e9;
+    var valid = source && h && !h.mix && !source.mix && source.role === h.role && Number.isInteger(s.rank) && s.rank >= 1 && s.rank <= 1e9;
     return { source: valid ? s.source : id, hero: valid ? source : h, rank: Math.max(sigRank(starOf(d, id)), valid ? s.rank : 1) };
   }
   function canSkillSynth(d, target, mats) {
-    if (!HERO[target] || !d.heroes[target] || d.giftWait || !Array.isArray(mats) || mats.length !== 2 || starOf(d, target) >= 1e9) return false;
+    if (!HERO[target] || HERO[target].mix || !d.heroes[target] || d.giftWait || !Array.isArray(mats) || mats.length !== 2 || starOf(d, target) >= 1e9) return false;
     var seen = {}, role = HERO[target].role, stars = starOf(d, target);
     return mats.every(function (id) {
-      if (id === target || !HERO[id] || !d.heroes[id] || seen[id] || HERO[id].role !== role || starOf(d, id) !== stars || copiesOf(d, id) < 1) return false;
+      if (id === target || !HERO[id] || HERO[id].mix || !d.heroes[id] || seen[id] || HERO[id].role !== role || starOf(d, id) !== stars || copiesOf(d, id) < 1) return false;
       seen[id] = true; return true;
     });
   }
@@ -3262,6 +3511,96 @@ body{word-break:keep-all;overflow-wrap:break-word}
     checkAch(d);
     d.skillSynthN = serial + 1; d.skillWait = null; d.skillRevision = (+d.skillRevision || 0) + 1;
     return true;
+  }
+
+  // ---------------------------------------------------------------- fusion (2.7)
+  // A pair fuses once both friends are here, each has cleared enough stages with the company, and there are enough memory
+  // pieces of either one. Both stay. The new one arrives with the better level of the two and one more star than either,
+  // and stands where a friend of the pair stood, wearing that friend's gear. Fused companions grow like everyone else.
+  var MIX_X = 1.6;
+  function mixPieces(d, m) { return copiesOf(d, m.of[0]) + copiesOf(d, m.of[1]); }
+  function mixState(d, id) {
+    var m = HERO[id]; if (!m || !m.mix) return null;
+    var both = !!(d.heroes[m.of[0]] && d.heroes[m.of[1]]), b0 = d.bond ? +d.bond[m.of[0]] || 0 : 0, b1 = d.bond ? +d.bond[m.of[1]] || 0 : 0;
+    var st = { id: id, own: !!d.heroes[id], both: both, need: m.need, bonds: [b0, b1], pieces: mixPieces(d, m), cost: m.pieces };
+    st.ready = !st.own && both && b0 >= m.need && b1 >= m.need && st.pieces >= m.pieces;
+    return st;
+  }
+  function mixReady(d) { return D.MIXES.filter(function (m) { return mixState(d, m.id).ready; }).map(function (m) { return m.id; }); }
+  // pieces a pair still waits for are kept back from one-tap awakening
+  function mixHold(d, id) {
+    var hold = 0;
+    D.MIXES.forEach(function (m) { if (m.of.indexOf(id) < 0 || d.heroes[m.id] || !d.heroes[m.of[0]] || !d.heroes[m.of[1]]) return; hold = Math.max(hold, m.pieces); });
+    return hold;
+  }
+  function fuse(d, id) {
+    var st = mixState(d, id); if (!st || !st.ready) return null;
+    var m = HERO[id], a = m.of[0], b = m.of[1], left = m.pieces;
+    // take the pieces from whoever has more, one at a time
+    while (left > 0) { var from = copiesOf(d, a) >= copiesOf(d, b) ? a : b; d.copies[from] = copiesOf(d, from) - 1; left--; }
+    var star = Math.max(starOf(d, a), starOf(d, b)) + 1;
+    d.heroes[id] = { lv: Math.max(d.heroes[a].lv, d.heroes[b].lv), st: star, g: { w: null, a: null, c: null } };
+    if (star > (d.topStar | 0)) { d.topStar = star; logTop(d, star, id); }
+    d.order.push(id);
+    var p = party(d).slice(), i = p.indexOf(a) >= 0 ? p.indexOf(a) : p.indexOf(b), out = null;
+    if (p.indexOf(a) >= 0 && p.indexOf(b) >= 0) i = HERO[a].role === m.role ? p.indexOf(a) : HERO[b].role === m.role ? p.indexOf(b) : i;
+    if (i >= 0) { out = p[i]; p[i] = id; d.party = p; ['w', 'a', 'c'].forEach(function (s) { d.heroes[id].g[s] = d.heroes[out].g[s]; d.heroes[out].g[s] = null; }); }
+    else if (p.length < seats(d)) { p.push(id); d.party = p; }
+    checkAch(d);
+    return { id: id, of: [a, b], out: out, joined: d.party.indexOf(id) >= 0 };
+  }
+
+  // ---------------------------------------------------------------- one tap for everything (2.7)
+  // The big button does the whole round: better gear on, awakening, camp upgrades with embers, then gold into levels.
+  // opt: which parts the player leaves to it (settings). The order of camp buys: the coach, one level of each, the fifth
+  // seat, then always the cheapest. Pieces a waiting fusion needs are never spent here.
+  function campNextBuy(d) {
+    if (campCost(d, 'tutor')) return 'tutor';
+    var list = D.CAMP.filter(function (c) { return !c.feature; }), fresh = list.filter(function (c) { return !(d.camp[c.id] | 0); });
+    if (!fresh.length && campCost(d, 'seat')) return 'seat';
+    return (fresh.length ? fresh : list).sort(function (a, b) { return campCost(d, a.id) - campCost(d, b.id); })[0].id;
+  }
+  function canAwakenFree(d, id) { return !!d.heroes[id] && copiesOf(d, id) - awakeCost(awakeOf(d, id)) >= mixHold(d, id); }
+  function careTodo(d, opt) {
+    opt = opt || {}; var out = { gear: 0, awaken: 0, camp: 0 };
+    if (opt.gear !== false) {
+      var seen = {};
+      party(d).forEach(function (id) { ['a', 'c'].forEach(function (s) { var sc = itemScore(d.heroes[id].g[s], HERO[id].role); if (d.inv.some(function (it) { return it.s === s && !seen[it.id] && itemScore(it, HERO[id].role) > sc && (seen[it.id] = 1); })) out.gear++; }); });
+      if (d.inv.some(function (it) { return it.s === 'w'; })) out.gear += weaponFit(d, true).rows.length;
+    }
+    if (opt.awaken !== false) out.awaken = ownedIds(d).filter(function (id) { return canAwakenFree(d, id); }).length;
+    if (opt.camp !== false && d.embers >= campCost(d, campNextBuy(d))) out.camp = 1;
+    return out;
+  }
+  function care(d, opt) {
+    opt = opt || {}; var r = { gear: 0, awaken: [], camp: [], levels: 0, before: power(d) };
+    if (opt.gear !== false) r.gear = autoEquip(d);
+    if (opt.awaken !== false) ownedIds(d).forEach(function (id) { var n = 0; while (canAwakenFree(d, id) && n < 200) { awaken(d, id); n++; } if (n) r.awaken.push({ id: id, n: awakeOf(d, id) }); });
+    if (opt.camp !== false) for (var i = 0; i < 300; i++) { var c = campNextBuy(d); if (!buyCamp(d, c)) break; r.camp.push(c); }
+    r.levels = train(d, 100000); r.after = power(d);
+    return r;
+  }
+  // the strongest line-up that still has a guard in front and a healer behind when there is one
+  function bestParty(d) {
+    var ids = ownedIds(d), n = Math.min(seats(d), ids.length), solo = {};
+    ids.forEach(function (id) { solo[id] = power(d, [id]); });
+    var by = ids.slice().sort(function (a, b) { return solo[b] - solo[a]; }), pick = [];
+    ['tank', 'healer'].forEach(function (r) { var x = by.filter(function (id) { return HERO[id].role === r; })[0]; if (x && pick.length < n) pick.push(x); });
+    by.forEach(function (id) { if (pick.length < n && pick.indexOf(id) < 0) pick.push(id); });
+    // swap in anyone who raises the whole team's power (pairs and origins count here)
+    for (var round = 0; round < 3; round++) {
+      var best = power(d, pick), done = true;
+      for (var i = 0; i < pick.length; i++) by.forEach(function (id) {
+        if (pick.indexOf(id) >= 0) return;
+        var t = pick.slice(); t[i] = id;
+        if (!t.some(function (x) { return HERO[x].role === 'tank'; }) && pick.some(function (x) { return HERO[x].role === 'tank'; })) return;
+        if (!t.some(function (x) { return HERO[x].role === 'healer'; }) && pick.some(function (x) { return HERO[x].role === 'healer'; })) return;
+        var v = power(d, t); if (v > best * 1.0001) { best = v; pick = t; done = false; }
+      });
+      if (done) break;
+    }
+    var line = { tank: 0, warrior: 1, bard: 2, ranger: 3, mage: 4, healer: 5 };
+    return pick.sort(function (a, b) { return line[HERO[a].role] - line[HERO[b].role] || solo[b] - solo[a]; });
   }
 
   // ---------------------------------------------------------------- records
@@ -3489,6 +3828,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
     equippedSkill: equippedSkill, canSkillSynth: canSkillSynth, skillChoices: skillChoices, prepareSkillSynth: prepareSkillSynth, chooseSkill: chooseSkill, cancelSkillSynth: cancelSkillSynth,
     SHINY_JOIN: SHINY_JOIN, SHINY_COPY: SHINY_COPY, SHINY_X: SHINY_X, shinyOf: shinyOf, shinyMul: shinyMul, setShiny: setShiny, rollShiny: rollShiny, shinyNew: shinyNew, shinyTold: shinyTold, collection: collection,
     markDay: markDay, campLevel: campLevel, campLook: campLook, campNext: campNext, DOUBLE_MIN: DOUBLE_MIN, canDouble: canDouble, doubleAway: doubleAway, canDoubleAd: canDoubleAd, doubleAwayAd: doubleAwayAd,
+    MIX_X: MIX_X, isMix: isMix, mixState: mixState, mixReady: mixReady, mixHold: mixHold, fuse: fuse, careTodo: careTodo, care: care, campNextBuy: campNextBuy, canAwakenFree: canAwakenFree, bestParty: bestParty, ownedAwaken: ownedIds,
     session: session, step: step, boost: boost, refresh: refresh, startDaily: startDaily, leaveDaily: leaveDaily, setFloor: setFloor, slowFight: slowFight, away: away
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -3573,7 +3913,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       inv: [], itemN: 0, rare: -1, found: 0,
       best: 0, runBest: 0, star: 0, topStar: 0, returns: 0, started: false, cur: 1, auto: true, att: 0, clears: 0, wipes: 0, bosses: 0, kills: 0, maxLv: 1, away: 0,
       rk: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], mobs: {}, camp: {}, ach: {}, daily: {}, dailies: 0,
-      tutor: false, tutorOn: true, autoSell: true, cheers: true, recRun: 0, sound: true, speed: 1, reduce: false, tut: false, seen: {},
+      tutor: false, tutorOn: true, autoSell: true, cheers: true, care: {}, recRun: 0, sound: true, speed: 1, reduce: false, tut: false, seen: {},
       badges: {}, fit: {}, bond: {}, bondSeen: {}, topLog: [], nightOn: true, persist: false, weekSeen: 0,
       copies: {}, awake: {}, gift: {}, giftWait: null, synthN: 0, bestGift: -1, copyN: 0,
       autoMerge: AM.fresh(),
@@ -3625,7 +3965,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
     NUMS.forEach(function (k) { d[k] = num(d[k], def[k]); });
     Object.keys(d.camp).forEach(function (k) { d.camp[k] = Math.max(0, Math.min(1e6, Math.floor(num(d.camp[k], 0)))); });
     // companions: only known ids, sane levels, valid gear
-    var known = Object.create(null), tierOf = Object.create(null); D.HEROES.forEach(function (h) { known[h.id] = 1; tierOf[h.id] = h.tier; });
+    var known = Object.create(null), tierOf = Object.create(null); D.HEROES.concat(D.MIXES).forEach(function (h) { known[h.id] = 1; tierOf[h.id] = h.tier; });
     Object.keys(d.heroes).forEach(function (id) {
       var h = d.heroes[id];
       if (!known[id] || !isObj(h)) { if (!known[id]) return; d.heroes[id] = hero(); return; }
@@ -3750,6 +4090,14 @@ body{word-break:keep-all;overflow-wrap:break-word}
     skill: function () { var c = gate('skill', 0.2); if (c) { note(c, 3, 0.25, 0.08, 0, 'triangle'); note(c, 5, 0.3, 0.07, 0.06, 'triangle'); } },
     chest: function () { var c = gate('chest', 0.5); if (c) [4, 6, 8].forEach(function (s, i) { note(c, s, 0.4, 0.09, i * 0.08); }); },
     boss: function () { var c = gate('boss', 1); if (c) { note(c, 0, 0.8, 0.1, 0, 'triangle'); note(c, 2, 0.8, 0.08, 0.2, 'triangle'); } },
+    // every fused companion has a short tune of its own: once in full when it is born, then its first notes with each skill
+    mix: function (tune, full) {
+      var c = gate(full ? 'mixborn' : 'mix', full ? 1 : 0.7); if (!c || !tune) return;
+      var gap = full ? 0.13 : 0.075, n = full ? tune.length : 4; if (!full) thump(c, 0.5);
+      for (var i = 0; i < n; i++) { note(c, tune[i], full ? 0.7 : 0.4, 0.1, i * gap, 'triangle'); note(c, Math.max(0, tune[i] - 3), full ? 0.8 : 0.4, 0.045, i * gap + 0.02); }
+      if (full) [0, 4, 7].forEach(function (s) { note(c, s, 1.8, 0.05, tune.length * gap); });
+    },
+    rise: function () { var c = gate('rise', 1); if (c) for (var i = 0; i < 10; i++) note(c, i, 0.22, 0.035 + i * 0.005, i * 0.13, 'triangle'); },
     join: function () { var c = gate('join', 1); if (c) [3, 5, 7, 9].forEach(function (s, i) { note(c, s, 0.6, 0.09, i * 0.1); }); },
     cheer: function () { var c = gate('cheer', 0.8); if (c) [2, 4, 7, 9].forEach(function (s, i) { note(c, s, 0.35, 0.08, i * 0.07, 'triangle'); }); },
     soft: function () { var c = gate('soft', 0.6); if (c) { note(c, 4, 0.5, 0.06); note(c, 2, 0.6, 0.05, 0.15); } }
@@ -4042,6 +4390,7 @@ root.IALandscape={paint:paint,artVersion:2};
   function gem(m,x,y,z,r,c,part){rings(m,x,y,z,[[-r,.1,.1],[0,r,r*.65],[r*.9,.1,.1]],c,part,6,true);}
   function eye(m,x,y,z){ball(m,x,y,z,.82,1.25,.55,'#252736','head',6);ball(m,x-.17,y+.42,z+.42,.25,.3,.17,'#fff6db','head',4);}
   function hat(m,kind,hair,cloth){var g='head';
+    if(MIXHAT[kind])return;                       // fused companions get their headwear from mixParts
     if(kind==='helm'){rings(m,0,41,0,[[0,10.2,7.7],[5,9.6,7.4],[9,5.4,4.8],[10,.8,1]],'#82949f',g,8,true);box(m,0,42,7,19,2,2,'#d5c7a6',g,true);}
     else if(kind==='acorn'){rings(m,0,42,0,[[0,10.6,7.4],[4,10,7],[8,5,4],[9,.3,.3]],'#9a6847',g,8);rod(m,[0,50,0],[2,54,-1],1,'#58412e',g);}
     else if(kind==='sunhat'){rings(m,0,43,0,[[-1,14,10],[1,14,10],[2,8,6],[7,7,5],[8,3,2]],'#d9bd70',g,10);rings(m,0,45,0,[[0,8.2,6.2],[1.8,8.2,6.2]],'#cf6153',g,10);}
@@ -4134,6 +4483,64 @@ root.IALandscape={paint:paint,artVersion:2};
       rod(m,hood[0],hood[1],.33,pal.thread,b);rod(m,hood[1],hood[2],.33,pal.thread,b);
     }
     if(def.role==='mage')rings(m,0,46,-1,[[0,7.8,6.1],[1.25,8.4,5.9],[2.4,5.4,4.2],[8.4,2.1,1.8],[10.5,.32,.36]],dye(cloth,.73),b,10,'fiber');
+  }
+  // ---- fused companions (2.7): each wears a silhouette of its own, built from the two friends it came from
+  var MIXHAT={oakcrown:1,tricorn:1,wingcap:1,antlers:1,orbit:1,sunhat2:1,mossrock:1,stonehood:1,rainbow:1,mirrormask:1};
+  function arc(m,cx,cy,z,rx,ry,a0,a1,n,r,col,part,metal){var p=null;for(var i=0;i<=n;i++){var a=a0+(a1-a0)*i/n,q=[cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,z];if(p)rod(m,p,q,r,typeof col==='string'?col:col[i%col.length],part,metal);p=q;}}
+  function mixParts(m,def,w){
+    var k=def.hat,h='head',i,s;
+    if(k==='oakcrown'){
+      rings(m,0,43.5,0,[[0,6.5,5.8],[2.2,6.9,6.1]],'#d8b25e',h,10,true);
+      for(s=-1;s<=1;s+=2){rod(m,[s*4,45,-1],[s*9,53,-2],1.15,'#6b4a30',h,'wood');rod(m,[s*7,50,-1.6],[s*13,54,-2],.8,'#7d5838',h,'wood');rod(m,[s*8.4,52,-2],[s*7,60,-2],.8,'#7d5838',h,'wood');
+        [[13,55],[7,61],[10,57]].forEach(function(q){ball(m,s*q[0],q[1],-2,2.6,2.2,2,'#6fae5a',h,6);});
+        ball(m,s*(w+1.6),30,0,5.4,3.9,5,'#7a5232',s<0?'armL':'armR',8);ball(m,s*(w+2.4),32.6,0,3.7,2.1,3.6,'#6fae5a',s<0?'armL':'armR',7);}
+      rod(m,[-5,22,6.6],[5,27,6.6],1.2,'#d8b25e','body',true);
+      gem(m,0,24.6,8.2,2.6,'#ffcf6a','body');
+    }else if(k==='tricorn'){
+      rings(m,0,43.6,0,[[0,10.2,9.4],[1.4,10.6,9.6],[1.9,6.7,6],[6.2,5.7,5],[7,2,2]],'#27466e',h,12,'leather');
+      for(s=-1;s<=1;s+=2)prism(m,s<0?[[-12.4,44.4],[-4,45.2],[-5,51.6]]:[[5,51.6],[4,45.2],[12.4,44.4]],4.8,1.5,'#315a8c',h,'leather');
+      prism(m,[[-5.4,45],[5.4,45],[0,51.8]],8.6,1.4,'#315a8c',h,'leather');gem(m,0,47.6,9.9,2.2,'#ffd76a',h);
+      rod(m,[5.4,48,-1],[13,57,-4],1.25,'#f3efe2',h);rod(m,[13,57,-4],[17,55,-5],1,'#f3efe2',h);
+      for(s=-1;s<=1;s+=2){ball(m,s*(w+.9),29.4,0,4,1.8,4,'#ffd76a',s<0?'armL':'armR',8);for(i=-1;i<=1;i++)rod(m,[s*(w+1.6)+i*1.5,28.6,2.6],[s*(w+2)+i*1.6,25.4,3.2],.45,'#ffd76a',s<0?'armL':'armR',true);}
+      for(i=0;i<3;i++)gem(m,0,26-i*4,5.8,.9,'#ffd76a','body');
+    }else if(k==='wingcap'){
+      rings(m,0,43.4,0,[[0,6.4,5.8],[1.6,6.6,6]],'#ffd97a',h,10,true);gem(m,0,45,6.4,1.9,'#fff2b0',h);
+      for(s=-1;s<=1;s+=2)for(i=0;i<5;i++){var a=.15+i*.27,l=[25,24,21,17,12][i];
+        rod(m,[s*4,25,-6],[s*(4+Math.cos(a)*l),25+Math.sin(a)*l*1.18,-8-i*.5],[1.9,1.8,1.6,1.4,1.2][i],['#ffe9a6','#ffd47a','#f7b45e','#c98fc8','#6f6fc0'][i],'cape','emissive');}
+    }else if(k==='antlers'){
+      for(s=-1;s<=1;s+=2){rod(m,[s*3.6,45,0],[s*8,53,-1],1.05,'#c79a62',h,'wood');rod(m,[s*8,53,-1],[s*7,63,-1],.85,'#d8b07a',h,'wood');rod(m,[s*8,53,-1],[s*14,57,-1],.8,'#d8b07a',h,'wood');rod(m,[s*7.6,57,-1],[s*12,63,-1],.65,'#e6c794',h,'wood');
+        gem(m,s*14.6,54.2,0,1.5,'#ffd76a',h);gem(m,s*7,64.4,0,1.3,'#b6e08a',h);}
+      rings(m,0,27.2,0,[[0,8.6,6.5],[1.8,7.8,5.9],[3.4,5.2,4.3]],'#5f8f56','body',10,'fiber');
+      for(i=0;i<6;i++){var t=i*Math.PI/3;ball(m,Math.cos(t)*8,27.6,Math.sin(t)*6,1.9,1.4,1.6,i%2?'#d98a3a':'#7fae5a','body',6);}
+      rod(m,[-w-1.6,16,4],[-w-8,30,8],.55,'#fff3d0','armL','emissive');
+    }else if(k==='orbit'){
+      var ring=[];for(i=0;i<=20;i++){var th=i*Math.PI/10;ring.push([Math.cos(th)*19,34+Math.sin(th)*6.2,Math.sin(th)*15-2]);if(i)rod(m,ring[i-1],ring[i],.55,i%3?'#8fe3ea':'#ffffff','body','emissive');}
+      [[3,2.7,'#ffe08a'],[9,2.1,'#7fd7e8'],[15,2.4,'#c9a6ff']].forEach(function(q){ball(m,ring[q[0]][0],ring[q[0]][1],ring[q[0]][2],q[1],q[1],q[1],q[2],'body',8);});
+      gem(m,0,61,0,2.7,'#fff0b0',h);
+      for(s=-1;s<=1;s+=2)gem(m,s*(w+1.6),31.6,0,2.5,'#7fd7e8',s<0?'armL':'armR');
+    }else if(k==='sunhat2'){
+      rings(m,0,45,-.6,[[0,14.6,12.4],[1,15,12.8],[1.8,8.4,7]],'#6b2a50',h,14,'fiber');rings(m,0,46.8,-.6,[[0,8.6,7.2],[2,8.1,6.8]],'#ffc65a',h,12,'emissive');
+      rings(m,0,34,-10,[[-.1,.1,.1],[0,.1,.1]],'#ffb347','cape',6);
+      for(i=0;i<12;i++){var b=i*Math.PI/6;rod(m,[Math.cos(b)*12.4,36+Math.sin(b)*12.4,-9],[Math.cos(b)*(i%2?17:21.5),36+Math.sin(b)*(i%2?17:21.5),-9.6],i%2?1:1.5,i%2?'#ff8f3f':'#ffcf5a','cape','emissive');}
+      arc(m,0,36,-9,12.4,12.4,0,Math.PI*2,18,1.25,'#ffd86f','cape','emissive');
+    }else if(k==='mossrock'){
+      ball(m,0,44,-.8,8.6,4.6,7.6,'#7d8478',h,9);ball(m,-2,47.2,0,7,2.8,6.2,'#7fae5a',h,8);ball(m,5,46.2,1,4.2,2.4,4,'#94c268',h,7);rod(m,[2,48,0],[3,55,0],.55,'#5c8a44',h);ball(m,3,56,0,1.9,1.7,1.9,'#f3c7d8',h,6);
+      for(s=-1;s<=1;s+=2){var ar=s<0?'armL':'armR';ball(m,s*(w+3),29.4,-.4,7.4,6,6.4,'#7d8478',ar,9);ball(m,s*(w+3.6),33.6,-.4,5.7,2.6,5.2,'#7fae5a',ar,8);ball(m,s*(w+3),17,2.2,4.4,4.8,4.4,'#8b9186',ar,8);}
+      ball(m,0,17,-5.6,9.5,10,5,'#6d766c','body',9);ball(m,-1,24.6,-6.6,7.6,3.4,4.2,'#7fae5a','body',8);
+    }else if(k==='stonehood'){
+      for(i=-1;i<=1;i++)gem(m,i*4.4,46.8-Math.abs(i)*1.6,1,3.1-Math.abs(i)*.6,i?'#c9a06a':'#f0c47a',h);
+      for(s=-1;s<=1;s+=2){var ap=s<0?'armL':'armR';prism(m,s<0?[[-w-7.4,27],[-w+1,26],[-w+1.6,33],[-w-3,38],[-w-8.4,33]]:[[w+8.4,33],[w+3,38],[w-1.6,33],[w-1,26],[w+7.4,27]],0,7.4,'#8d8577',ap,'leather');gem(m,s*(w+3.4),31.6,4.6,1.7,'#f0c47a',ap);}
+      for(i=0;i<3;i++)ball(m,(i-1)*7.6,12+i%2*3,-7.4,4.4,4,3.4,i%2?'#8d8577':'#77705f','body',7);
+    }else if(k==='rainbow'){
+      ['#ff9aa8','#ffc98a','#fff0a0','#a8e6a4','#98d2f2','#c9b0f2'].forEach(function(c,j){var r=22.5-j*2.1;arc(m,0,27,-8-j*.15,r,r*1.12,.12,Math.PI-.12,14,1.2,c,'cape','emissive');});
+      for(s=-1;s<=1;s+=2){ball(m,s*21,28,-7,5.2,3.7,3.6,'#f7fbff','cape',8);ball(m,s*15.6,26.6,-6.4,4.2,3.1,3.2,'#e6f0fa','cape',8);ball(m,s*4.4,47,0,4.4,3.3,4,'#f7fbff',h,8);}
+      ball(m,0,49.4,0,5.2,3.9,4.6,'#ffffff',h,8);
+      rings(m,0,26.6,0,[[0,8.2,6.1],[2.4,8.6,6.5],[4,5.6,4.6]],'#f2f7fd','body',10,'fiber');
+    }else if(k==='mirrormask'){
+      prism(m,[[-5,38.2],[0,36.4],[5,38.2],[5.6,42],[0,43],[-5.6,42]],5.4,1,'#dff2fb',h,true);rod(m,[-4,40.2,6.1],[-1.3,39.8,6.3],.5,'#2f4a78',h);rod(m,[4,40.2,6.1],[1.3,39.8,6.3],.5,'#2f4a78',h);
+      rings(m,0,43.6,-.4,[[0,6.2,5.6],[1.8,6.4,5.8],[5,4.2,3.6],[6.4,.6,.6]],'#dff2fb',h,10,true);rod(m,[0,48,-1],[9,56,-7],1.2,'#7fb7dc',h);rod(m,[9,56,-7],[16,51,-9],.9,'#a7d3ec',h);
+      for(s=-1;s<=1;s+=2){prism(m,s<0?[[-24,16],[-16,12],[-13,30],[-19,40],[-25,33]]:[[25,33],[19,40],[13,30],[16,12],[24,16]],-9,1.1,'#bfe4f7','cape',true);rod(m,[s*18,17,-8.2],[s*20,35,-8.2],.45,'#ffffff','cape','emissive');}
+    }
   }
   function heroModel(def,style){
     var m=make(style.high),role=def.role,p=TAILOR[role]||TAILOR.warrior,cloth=style.cloth||def.c[1],trim=style.trim||p.thread,lv=style.look||0,
@@ -4236,6 +4643,7 @@ root.IALandscape={paint:paint,artVersion:2};
     if(lv>=1)rings(m,0,28.5,0,[[0,4.55,3.55],[1.8,4.54,3.38],[2.25,4.15,3.02]],style.scarf||p.thread,'body',9,'fiber');
     if(lv>=2)gem(m,.05,23,6.15,1.56,'#e3ba72','body');
     if(lv>=4)rings(m,0,50.05,0,[[0,3.6,3.03],[1.25,3.7,2.98],[1.6,3.54,2.85]],'#e1b56d','head',9,true);
+    if(def.mix)mixParts(m,def,w);
     // The model remains within the existing actor and portrait bounds.
     m.v.forEach(function(v){if(v[1]>49)v[1]=49+(v[1]-49)*.67;});
     return m;
@@ -4624,6 +5032,142 @@ root.IALandscape={paint:paint,artVersion:2};
   root.IACFX={number:number,begin:function(){painted=0;strokes=0;},paint:paint,stats:function(){return {budget:MAX,painted:painted,strokes:strokes};}};
 })(typeof window!=='undefined'?window:globalThis);
 
+/* ---- mix-fx.js ---- */
+/* 모닥불 원정대: how the ten fused companions look when they use what only they can do (2.7).
+ * Painting only. It reads the fight and never changes it. "Less motion" keeps every shape on screen and stops the movement. */
+(function (root) {
+  'use strict';
+  var fx = [], sunA = 0, guardA = 0, freezeA = 0, clock = 0, lastB = null, wallA = {}, giant = {}, PI2 = Math.PI * 2;
+  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function ease(k) { return 1 - Math.pow(1 - k, 3); }
+  function add(o) { o.t = o.t || 0; fx.push(o); if (fx.length > 90) fx.shift(); }
+  function ell(g, x, y, rx, ry, c, rot) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, PI2); g.fill(); }
+  function poly(g, p, c) { g.fillStyle = c; g.beginPath(); g.moveTo(p[0], p[1]); for (var i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); }
+  function glow(g, x, y, r, c, a) { var v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, 'rgba(' + c + ',' + a + ')'); v.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = v; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  function spark(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r * 1.7); g.quadraticCurveTo(x, y, x + r * 1.7, y); g.quadraticCurveTo(x, y, x, y + r * 1.7); g.quadraticCurveTo(x, y, x - r * 1.7, y); g.quadraticCurveTo(x, y, x, y - r * 1.7); g.fill(); }
+  function rgb(hex) { var n = parseInt(hex.slice(1), 16); return (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255); }
+
+  // ---- what happens at the moment a skill fires
+  function on(b, e, api) {
+    var GY = api.GY, p, i;
+    if (e.k === 'spill') { p = b.F[e.i] ? api.foeXY(b, b.F[e.i]) : { x: 260, y: GY }; for (i = 0; i < 7; i++) add({ k: 'coinUp', x: p.x, y: p.y - 18, vx: (i - 3) * 11, vy: 74 + (i * 37 % 40), dur: .95, d: .38 }); return; }
+    if (e.k === 'smash') { p = api.heroPos(e.i); add({ k: 'smash', x: 262, y: GY + 6, dur: .42, d: .1 }); return; }
+    if (e.k === 'oakburst') { p = api.heroPos(e.i); add({ k: 'splinter', x: p.x + 22, y: p.y - 22, dur: .75 }); add({ k: 'shock', x: p.x + 24, y: GY + 2, dur: .7, c: '190,230,130' }); return; }
+    if (e.k === 'clone') { var q = b.F[e.to] ? api.foeXY(b, b.F[e.to]) : { x: 230, y: GY }; add({ k: 'cut', x: q.x, y: q.y - 20, dur: .26, d: .08 + e.n * .09, a: e.n ? 2.3 : .8 }); return; }
+    if (e.k === 'sunset') { add({ k: 'nova', x: 262, y: GY - 78, dur: .85 }); return; }
+    if (e.k !== 'skill') return;
+    p = api.heroPos(e.i);
+    switch (e.sig) {
+      case 'treasure': add({ k: 'ship', dur: 1.25 }); break;
+      case 'daybreak': add({ k: 'rays', x: p.x, y: p.y - 40, dur: .9 }); break;
+      case 'encore': for (i = 0; i < b.H.length; i++) if (b.H[i].alive) add({ k: 'spot', x: api.heroPos(i).x, y: api.heroPos(i).y, dur: 1.1, d: i * .07 }); break;
+      case 'galaxy': for (i = 0; i < 12; i++) add({ k: 'starfall', x: 196 + (i * 53 % 150), y: GY - 8 + (i % 3) * 6, dur: .5, d: .12 + i * .08, c: i % 2 ? '#bff3ff' : '#ffe9a0' }); break;
+      case 'avalanche': for (i = 0; i < 9; i++) add({ k: 'rock', x: 190 + (i * 41 % 150), y: GY + (i % 3) * 6, r: 6 + i * 5 % 7, dur: .62, d: i * .055 }); add({ k: 'shock', x: 265, y: GY + 6, dur: .8, d: .5, c: '214,190,150' }); break;
+      case 'rainbow': for (i = 0; i < 16; i++) add({ k: 'drop', x: 14 + i * 11, y: GY + 4, dur: .7, d: (i * 7 % 16) * .03 }); break;
+      case 'mirrorblade': add({ k: 'shards', x: p.x, y: p.y - 26, dur: .7 }); break;
+      case 'golem': add({ k: 'shock', x: p.x, y: p.y + 2, dur: .8, c: '170,210,130' }); break;
+      case 'oakwall': add({ k: 'shock', x: p.x + 20, y: p.y + 2, dur: .6, c: '200,170,110' }); break;
+    }
+  }
+  function tint(b, dt) { clock += dt; if (b !== lastB) { lastB = b; fx = []; wallA = {}; giant = {}; sunA = guardA = freezeA = 0; }
+    sunA += ((b.sunT > 0 ? 1 : 0) - sunA) * Math.min(1, dt * 5); guardA += ((b.guardT > 0 ? 1 : 0) - guardA) * Math.min(1, dt * 5); freezeA += ((b.freezeT > 0 ? 1 : 0) - freezeA) * Math.min(1, dt * 7); }
+
+  // ---- behind the two teams: the sun, the stopped sky, the rainbow
+  function back(g, b, api, dt) {
+    tint(b, dt); var GY = api.GY, top = -api.TOP, calm = api.reduce, i;
+    if (freezeA > .02) {
+      g.globalAlpha = freezeA * .62; var v = g.createLinearGradient(0, top, 0, GY + 10); v.addColorStop(0, '#0d1238'); v.addColorStop(1, '#2a3d7a'); g.fillStyle = v; g.fillRect(0, top, 360, GY + 10 - top);
+      for (i = 0; i < 40; i++) { g.globalAlpha = freezeA * (.45 + .5 * Math.abs(Math.sin(i * 2.1 + (calm ? 0 : clock * 1.3)))); spark(g, (i * 97) % 360, top + 8 + (i * 61) % Math.max(40, GY - top - 40), .8 + (i % 4) * .5, i % 3 ? '#dff3ff' : '#ffe9a0'); }
+      g.globalAlpha = freezeA * .8; g.strokeStyle = '#bfe6ff'; g.lineWidth = 1.6; var cx0 = 264, cy0 = GY - 62; g.beginPath(); g.arc(cx0, cy0, 40, 0, PI2); g.stroke();
+      for (i = 0; i < 12; i++) { var an = i * Math.PI / 6; g.beginPath(); g.moveTo(cx0 + Math.cos(an) * 35, cy0 + Math.sin(an) * 35); g.lineTo(cx0 + Math.cos(an) * 39, cy0 + Math.sin(an) * 39); g.stroke(); }
+      g.lineWidth = 2.4; g.beginPath(); g.moveTo(cx0, cy0); g.lineTo(cx0, cy0 - 26); g.moveTo(cx0, cy0); g.lineTo(cx0 + 17, cy0 + 8); g.stroke(); g.globalAlpha = 1;
+    }
+    if (guardA > .02) {
+      var cols = ['255,140,155', '255,196,120', '255,238,140', '150,226,150', '130,200,245', '190,165,240'];
+      for (i = 0; i < 6; i++) { g.strokeStyle = 'rgba(' + cols[i] + ',' + guardA * .8 + ')'; g.lineWidth = 6.4; g.beginPath(); g.ellipse(92, GY + 12, (104 - i * 6) * (.6 + .4 * guardA), (124 - i * 6) * (.6 + .4 * guardA), 0, Math.PI, PI2); g.stroke(); }
+      glow(g, 92, GY - 30, 100, '255,255,255', .16 * guardA);
+    }
+    if (sunA > .02) {
+      var sy = GY - 78 - 10 * sunA, pulse = calm ? 1 : 1 + Math.sin(clock * 7) * .05; glow(g, 262, sy, 130, '255,176,80', .55 * sunA);
+      g.save(); g.translate(262, sy); g.scale(sunA * pulse, sunA * pulse); if (!calm) g.rotate(clock * .7);
+      for (i = 0; i < 12; i++) { g.rotate(PI2 / 12); poly(g, [-5, -23, 5, -23, 0, i % 2 ? -34 : -42], i % 2 ? '#ff9a3d' : '#ffd05a'); }
+      ell(g, 0, 0, 22, 22, '#ffbd45'); ell(g, -3, -4, 16, 16, '#ffe08a'); ell(g, -6, -7, 7, 7, '#fff7d6'); g.restore();
+    }
+  }
+  // ---- between the teams and over them
+  function front(g, b, api, dt) {
+    var GY = api.GY, calm = api.reduce, j;
+    b.H.forEach(function (h, i) {
+      var want = h.alive && h.oakT > 0 ? 1 : 0; wallA[i] = (wallA[i] || 0) + (want - (wallA[i] || 0)) * Math.min(1, dt * 8);
+      var k = wallA[i]; if (k < .03) return;
+      var p = api.heroPos(i), x0 = p.x + 19, y0 = p.y + 7, heat = clamp((h.oakStore || 0) / (h.max * .8));
+      g.save(); g.globalAlpha = clamp(k * 1.4); if (heat > .05) glow(g, x0 + 8, y0 - 34, 46, '190,240,120', heat * .55);
+      for (var n = 0; n < 4; n++) { var px = x0 + n * 6.4, hh = (60 - Math.abs(n - 1.5) * 5) * ease(clamp(k)); poly(g, [px, y0, px, y0 - hh, px + 3.1, y0 - hh - 7, px + 6.2, y0 - hh, px + 6.2, y0], n % 2 ? '#8a5f38' : '#76502f'); poly(g, [px + .8, y0, px + .8, y0 - hh, px + 2, y0 - hh - 2, px + 2, y0], '#b58453'); }
+      g.fillStyle = '#5a7f3c'; g.fillRect(x0 - 1, y0 - 42 * k, 27, 4); g.fillRect(x0 - 1, y0 - 17 * k, 27, 4); ell(g, x0 + 3, y0 - 44 * k, 4, 2.6, '#8cc265', .4); ell(g, x0 + 21, y0 - 19 * k, 4, 2.6, '#8cc265', -.5);
+      if (heat > .05) { g.fillStyle = 'rgba(200,250,130,' + (.35 + heat * .6) + ')'; for (n = 0; n < 3; n++) g.fillRect(x0 + 4 + n * 8, y0 - 34 * k, 2.2, 20 * heat); }
+      g.restore();
+    });
+    if (freezeA > .02) b.F.forEach(function (f) { if (!f.alive) return; var q = api.foeXY(b, f), s = f.boss ? 1.9 : 1; g.save(); g.globalAlpha = freezeA * .5; poly(g, [q.x - 17 * s, q.y + 4, q.x - 20 * s, q.y - 24 * s, q.x - 6 * s, q.y - 44 * s, q.x + 13 * s, q.y - 40 * s, q.x + 20 * s, q.y - 17 * s, q.x + 15 * s, q.y + 4], '#a8e2ff'); g.globalAlpha = freezeA * .8; g.strokeStyle = '#eefaff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(q.x - 6 * s, q.y - 44 * s); g.lineTo(q.x - 2 * s, q.y - 20 * s); g.lineTo(q.x + 15 * s, q.y + 4); g.stroke(); g.restore(); });
+    if (sunA > .3 && !calm) b.F.forEach(function (f, i) { if (!f.alive) return; var q = api.foeXY(b, f); for (var n = 0; n < 3; n++) { var a = (clock * 1.5 + n * .33 + i * .2) % 1; g.globalAlpha = (1 - a) * sunA; ell(g, q.x - 8 + n * 8 + Math.sin(a * 6 + n) * 3, q.y - 8 - a * 26, 3.4 * (1 - a) + .8, 5 * (1 - a) + 1, n % 2 ? '#ff8a3a' : '#ffc84f'); } g.globalAlpha = 1; });
+    if (guardA > .05) b.H.forEach(function (h, i) { if (!h.alive) return; var q = api.heroPos(i); g.strokeStyle = 'rgba(255,255,255,' + guardA * .55 + ')'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(q.x, q.y - 22, 17, 29, 0, 0, PI2); g.stroke(); });
+    for (j = fx.length - 1; j >= 0; j--) {
+      var e = fx[j]; if (e.d > 0) { e.d -= dt; continue; } e.t += dt; var q0 = e.t / e.dur; if (q0 >= 1) { fx.splice(j, 1); continue; }
+      if (calm) q0 = .45; paint(g, e, q0, GY);
+    }
+    g.globalAlpha = 1;
+  }
+  function paint(g, e, q, GY) {
+    var i, a = 1 - q;
+    g.globalAlpha = 1;
+    if (e.k === 'coinUp') { var x = e.x + e.vx * q * 1.6, y = e.y - e.vy * q * 1.5 + 118 * q * q; g.globalAlpha = Math.min(1, a * 3); ell(g, x, y, 4 * Math.abs(Math.cos(q * 9 + e.vx)) + .8, 4, '#ffd54a'); ell(g, x - .8, y - .9, 1.5, 1.7, '#fff4c0'); }
+    else if (e.k === 'smash') { g.globalAlpha = a; g.strokeStyle = '#dff0b8'; g.lineWidth = 5 * a + 1; g.beginPath(); g.ellipse(e.x, e.y, 30 + q * 74, 7 + q * 12, 0, 0, PI2); g.stroke(); for (i = 0; i < 8; i++) ell(g, e.x - 70 + i * 20, e.y - Math.sin(q * Math.PI) * (12 + i * 7 % 16), 3.4 * a + 1, 2.8 * a + 1, i % 2 ? '#8b9186' : '#7fae5a'); }
+    else if (e.k === 'shock') { g.globalAlpha = a; g.strokeStyle = 'rgba(' + e.c + ',.95)'; g.lineWidth = 6 * a + 1; g.beginPath(); g.ellipse(e.x, e.y, 14 + q * 96, 4 + q * 17, 0, 0, PI2); g.stroke(); }
+    else if (e.k === 'splinter') { for (i = 0; i < 14; i++) { var r = ease(q) * (70 + i * 13 % 90), an = -.75 + i * .1; g.save(); g.globalAlpha = a; g.translate(e.x + Math.cos(an) * r, e.y + Math.sin(an) * r + q * q * 26); g.rotate(i + q * 9); poly(g, [-9, -1.6, 7, -2.4, 11, 0, 7, 2, -9, 1.6], i % 3 ? '#a87848' : '#8cc265'); g.restore(); } }
+    else if (e.k === 'cut') { g.globalAlpha = a; g.save(); g.translate(e.x, e.y); g.rotate(e.a); poly(g, [-30 * (.4 + q), 0, 0, -3.4 * a, 30 * (.4 + q), 0, 0, 3.4 * a], '#e6f7ff'); g.restore(); }
+    else if (e.k === 'nova') { glow(g, e.x, e.y, 60 + q * 160, '255,214,120', a * .9); g.globalAlpha = a; for (i = 0; i < 14; i++) { var b0 = i * PI2 / 14, r0 = 24 + ease(q) * 130; poly(g, [e.x + Math.cos(b0 - .06) * r0 * .5, e.y + Math.sin(b0 - .06) * r0 * .5, e.x + Math.cos(b0) * r0, e.y + Math.sin(b0) * r0, e.x + Math.cos(b0 + .06) * r0 * .5, e.y + Math.sin(b0 + .06) * r0 * .5], i % 2 ? '#ffd76a' : '#ff9a3d'); } }
+    else if (e.k === 'ship') {
+      var sx = -70 + ease(Math.min(1, q / .42)) * 270 + Math.max(0, q - .42) * 120, sy = GY + 12, al = Math.min(1, q * 8, a * 3.4); g.save(); g.globalAlpha = al; g.translate(sx, sy); g.rotate(q < .42 ? -.05 : Math.sin((q - .42) * 14) * .07 * a);
+      poly(g, [-62, -26, 60, -26, 48, -6, 30, 2, -44, 2, -58, -8], '#7a4a2c'); poly(g, [-62, -26, 60, -26, 57, -20, -61, -20], '#c78f4e'); poly(g, [-60, -14, 53, -14, 51, -11, -59, -11], '#ffd76a'); poly(g, [60, -26, 88, -36, 60, -20], '#c78f4e');
+      g.fillStyle = '#5b3821'; g.fillRect(-3, -96, 4, 72); g.fillRect(-38, -78, 3, 54); poly(g, [2, -92, 44, -62, 4, -36], '#f6efdc'); poly(g, [2, -92, 44, -62, 22, -64], '#ffffff'); poly(g, [-36, -76, -8, -56, -36, -36], '#e8dcc0'); poly(g, [-1, -96, 20, -104, -1, -110], '#e2553f'); for (i = 0; i < 4; i++) ell(g, -40 + i * 23, -17, 3, 3, '#2c1c12'); ell(g, 20, -30, 14, 5, '#ffd54a'); ell(g, 15, -33, 6, 4, '#fff0a8'); g.restore();
+      g.globalAlpha = al * .9; g.strokeStyle = '#bfe8f4'; g.lineWidth = 3; for (var w = 0; w < 2; w++) { g.beginPath(); for (i = -90; i <= 90; i += 6) { var wy = GY + 13 + w * 6 + Math.sin(i * .16 + q * 20 + w) * 3; if (i === -90) g.moveTo(sx + i, wy); else g.lineTo(sx + i, wy); } g.stroke(); } }
+    else if (e.k === 'rays') { g.save(); g.globalAlpha = Math.min(1, q * 6) * a; g.translate(e.x, e.y); for (i = 0; i < 7; i++) { var an2 = -.55 + i * .17, len = 330 * ease(Math.min(1, q * 2.2)); g.save(); g.rotate(an2); poly(g, [0, -1.5, len, -9, len, 9, 0, 1.5], i % 2 ? 'rgba(255,226,140,.34)' : 'rgba(255,190,110,.26)'); g.restore(); } g.restore(); glow(g, e.x, e.y, 44, '255,232,160', a); }
+    else if (e.k === 'spot') { g.globalAlpha = Math.min(1, q * 5) * a; poly(g, [e.x - 6, -120, e.x + 6, -120, e.x + 20, e.y + 3, e.x - 20, e.y + 3], 'rgba(255,232,160,.42)'); ell(g, e.x, e.y + 3, 20, 5, 'rgba(255,232,160,.6)'); g.fillStyle = '#fff3c0'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(['♪', '♫', '♬'][Math.round(e.x) % 3], e.x + Math.sin(q * 8) * 5, e.y - 62 - q * 24); }
+    else if (e.k === 'starfall') { var fy = e.y - (1 - q) * 170, fx0 = e.x + (1 - q) * 70; g.globalAlpha = Math.min(1, a * 4); g.strokeStyle = e.c; g.lineWidth = 2.6; g.beginPath(); g.moveTo(fx0 + 20, fy - 48); g.lineTo(fx0, fy); g.stroke(); spark(g, fx0, fy, 5.4, '#ffffff'); if (q > .8) glow(g, e.x, e.y, 26, '200,235,255', (q - .8) * 4); }
+    else if (e.k === 'rock') { var ry = e.y - (1 - Math.min(1, q / .6)) * 190 - (q > .6 ? Math.sin((q - .6) / .4 * Math.PI) * 12 : 0); g.globalAlpha = Math.min(1, a * 4); g.save(); g.translate(e.x - 24 * (1 - q), ry - e.r); g.rotate(q * 6 + e.r); poly(g, [-e.r, -e.r * .3, -e.r * .4, -e.r, e.r * .7, -e.r * .8, e.r, e.r * .1, e.r * .5, e.r * .9, -e.r * .7, e.r * .8], '#8d8577'); poly(g, [-e.r, -e.r * .3, -e.r * .4, -e.r, e.r * .7, -e.r * .8, 0, -e.r * .1], '#bdb39c'); g.restore(); if (q > .6) for (i = 0; i < 3; i++) ell(g, e.x - 10 + i * 10, e.y - (q - .6) * 26, 5 * a + 2, 4 * a + 1, 'rgba(222,208,180,.7)'); }
+    else if (e.k === 'drop') { g.globalAlpha = Math.min(1, a * 3); g.strokeStyle = '#cfeaff'; g.lineWidth = 1.8; var dy = e.y - (1 - q) * 120; g.beginPath(); g.moveTo(e.x + 3, dy - 9); g.lineTo(e.x, dy); g.stroke(); }
+    else if (e.k === 'shards') { for (i = 0; i < 9; i++) { var a1 = i * PI2 / 9 + q, r1 = 10 + ease(q) * 30; g.save(); g.globalAlpha = a; g.translate(e.x + Math.cos(a1) * r1, e.y + Math.sin(a1) * r1); g.rotate(a1 * 2); poly(g, [-3, -7, 4, -4, 3, 7, -4, 4], i % 2 ? '#dff4ff' : '#9fd0ee'); g.restore(); } }
+  }
+  // how big a companion stands (the moss giant), eased so it swells rather than pops
+  function scaleOf(h, i, dt, calm) { var want = h.giantT > 0 ? 1.62 : 1; giant[i] = calm ? want : (giant[i] || 1) + (want - (giant[i] || 1)) * Math.min(1, dt * 6); return giant[i]; }
+
+  // ---------------------------------------------------------------- the fusion itself: two friends step into one light and someone new steps out
+  // t in seconds from the start; about 2.6 s to the reveal. Drawn in a 320 x 230 picture.
+  var SHOW_AT = 1.75;
+  function ceremony(g, t, mix, drawHero, calm) {
+    var D = root.IAD, a = root.IA.HERO[mix.of[0]], b = root.IA.HERO[mix.of[1]], cx = 160, gy = 196, i; if (calm) t = 9;
+    var c0 = rgb(mix.c[0]), c1 = rgb(mix.c[1]), v = g.createLinearGradient(0, 0, 0, 230); v.addColorStop(0, '#141a2c'); v.addColorStop(1, '#3a2c33'); g.fillStyle = v; g.fillRect(0, 0, 320, 230);
+    for (i = 0; i < 26; i++) { g.globalAlpha = .25 + .45 * Math.abs(Math.sin(i * 1.7 + t)); spark(g, (i * 71) % 320, (i * 37) % 120, .7 + i % 3 * .4, '#fff0c8'); } g.globalAlpha = 1;
+    ell(g, cx, gy + 6, 118, 20, 'rgba(0,0,0,.28)'); ell(g, cx, gy + 4, 92, 14, 'rgba(255,200,120,.12)');
+    var meet = ease(clamp(t / 1.1)), show = clamp((t - SHOW_AT) / .45), flash = t > 1.25 ? clamp(1 - Math.abs(t - SHOW_AT) / .5) : 0;
+    if (t >= SHOW_AT) {
+      g.save(); g.translate(cx, gy - 62); if (!calm) g.rotate((t - SHOW_AT) * .22); for (i = 0; i < 16; i++) { g.rotate(PI2 / 16); g.globalAlpha = .5 * show; poly(g, [-9, -24, 9, -24, 22, -190, -22, -190], 'rgba(' + (i % 2 ? c1 : '255,222,140') + ',.34)'); } g.restore(); g.globalAlpha = 1; glow(g, cx, gy - 56, 120, c1, .5 * show);
+    }
+    var orbR = 58 * (1 - meet) + 3;
+    if (t < SHOW_AT) {
+      var up = clamp((t - .75) / .6), fade = 1 - clamp((t - 1.15) / .45);
+      glow(g, cx, gy - 50, 40 + 60 * up, '255,232,170', .25 + .6 * up);
+      if (fade > 0) { drawHero(g, { id: a.id, role: a.role, lv: 30 }, cx - 26 - orbR * 1.25, gy - up * 10, fade, 1.75, { walk: calm ? null : t * 9 }); g.save(); g.translate((cx + 26 + orbR * 1.25) * 2, 0); g.scale(-1, 1); drawHero(g, { id: b.id, role: b.role, lv: 30 }, cx + 26 + orbR * 1.25, gy - up * 10, fade, 1.75, { walk: calm ? null : t * 9 }); g.restore(); }
+      for (i = 0; i < 22; i++) { var th = i * .9 + t * (3 + up * 7), rr = (70 - i * 1.5) * (1 - up * .85) + 6; g.globalAlpha = .3 + up * .6; ell(g, cx + Math.cos(th) * rr, gy - 50 + Math.sin(th) * rr * .62, 2.3, 2.3, i % 2 ? 'rgb(' + c0 + ')' : 'rgb(' + c1 + ')'); } g.globalAlpha = 1;
+    } else {
+      var pop = calm ? 1 : 1 + Math.sin(clamp((t - SHOW_AT) / .5) * Math.PI) * .16; drawHero(g, { id: mix.id, role: mix.role, lv: 30, st: 5 }, cx, gy, 1, 2.45 * pop / (mix.size || 1), null);
+      if (!calm) for (i = 0; i < 26; i++) { var p = clamp((t - SHOW_AT) / 1.5), r2 = ease(p) * (60 + i * 17 % 90), aa = i * 2.4; g.globalAlpha = 1 - p; spark(g, cx + Math.cos(aa) * r2, gy - 60 + Math.sin(aa) * r2 * .8 + p * p * 24, 3.4 * (1 - p) + 1, i % 3 ? '#ffe9a0' : 'rgb(' + c1 + ')'); } g.globalAlpha = 1;
+    }
+    if (flash > 0 && !calm) { g.globalAlpha = flash; g.fillStyle = '#fff8e6'; g.fillRect(0, 0, 320, 230); g.globalAlpha = 1; }
+    return t >= SHOW_AT;
+  }
+  root.IAMX = { on: on, back: back, front: front, scaleOf: scaleOf, ceremony: ceremony, SHOW_AT: SHOW_AT, reset: function () { fx = []; lastB = null; }, peek: function () { return { n: fx.length, kinds: fx.map(function (e) { return e.k; }), sun: sunA, guard: guardA, freeze: freezeA }; } };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* ---- render.js ---- */
 /* 모닥불 원정대 — the battle scene. One still side view: the camera never moves, zooms or shakes.
  * 2.3: the party walks in, fighters run up and strike, arrows and spells fly, foes reel back and burst into coins,
@@ -4722,6 +5266,11 @@ root.IALandscape={paint:paint,artVersion:2};
     // actual limb joints, without advancing the game clock or touching a save.
     g.fillStyle = 'rgba(7,10,22,.17)'; g.beginPath(); g.ellipse(4, 2.5, 14, 3.5, .12, 0, Math.PI * 2); g.fill();
     g.fillStyle = 'rgba(5,8,15,.38)'; g.beginPath(); g.ellipse(0, 1, 8, 2, 0, 0, Math.PI * 2); g.fill();
+    if (H0.mix) {
+      var mt = reduce ? 0 : clock; g.lineWidth = 1.7;
+      g.strokeStyle = rgbaOf(H0.c[1]) + '.85)'; g.beginPath(); g.ellipse(0, 1, 17.5, 5.2, 0, mt * 1.4, mt * 1.4 + 2.3); g.stroke();
+      g.strokeStyle = 'rgba(255,226,150,.85)'; g.beginPath(); g.ellipse(0, 1, 17.5, 5.2, 0, mt * 1.4 + Math.PI, mt * 1.4 + Math.PI + 2.3); g.stroke();
+    }
     var lv = h.lv || 1, look = root.IA.lookAt(lv), high = detailMesh() && !(pose && pose.compact);
     root.IAFigures.hero(g, H0, {high:high,cloth:cloth,trim:fit&&fit.trim,look:look,scarf:SCARF[Math.floor(lv / 5)%SCARF.length],cape:CAPES[Math.floor(lv / 25)%CAPES.length]}, {time:clock,calm:reduce,pose:pose||{},govern:!!govern});
     if (look >= 5) { var rings = Math.min(4, look - 4), pulse = reduce ? 0 : Math.sin(clock * 2) * 1.5; g.lineWidth = 1.4; for (var ri = 0; ri < rings; ri++) { g.strokeStyle = 'rgba(255,225,140,' + (0.55 - ri * 0.1) + ')'; g.beginPath(); g.ellipse(0, -2, 14 + ri * 4 + pulse, 4 + ri, 0, 0, Math.PI * 2); g.stroke(); } }
@@ -4894,6 +5443,7 @@ root.IALandscape={paint:paint,artVersion:2};
     evs.forEach(function (e) {
       var p;
       if (e.b && e.b !== b) return;
+      if (root.IAMX) root.IAMX.on(b, e, mxApi());
       if (e.k === 'hit') {
         if (e.side === 'f') {
           var fa = e.from != null && anim.h[e.from], wait = fa && fa.hitWait > 0 ? fa.hitWait : 0;
@@ -4923,11 +5473,12 @@ root.IALandscape={paint:paint,artVersion:2};
       } else if (e.k === 'skill') {
         p = heroPos(e.i); var HH = e.id && root.IA.HERO[e.id];
         var sigText = HH && HH.sig ? L.sigName(HH, e.r) : L.skillName(e.role);
-        if (HH && HH.sig && !cutin) cutin = { t: 0, dur: .68, id: e.id, text: sigText, c: HH.c[1], h: b.H[e.i] };
+        if (HH && HH.mix) cutin = { t: 0, dur: 1.15, id: e.id, text: sigText, c: HH.c[1], c2: HH.c[0], h: b.H[e.i], grand: true };
+        else if (HH && HH.sig && !cutin) cutin = { t: 0, dur: .68, id: e.id, text: sigText, c: HH.c[1], h: b.H[e.i] };
         else addFx({ k: 'label', x: p.x, y: p.y - 66, t: 0, dur: .72, text: sigText, c: HH ? HH.c[1] : null });
         (anim.h[e.i] = anim.h[e.i] || {}).cast = 0.45;
         if (e.sig === 'bulwark' || e.sig === 'mirror' || e.sig === 'anchor') impact('ward', p.x, p.y - 24);
-        if (HH && HH.sig) sigFx(b, e, p, HH); else if (e.role === 'healer') b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y - 16, t: 0, dur: 0.6, c: 'rgba(160,255,180,' }); } });
+        if (HH && HH.mix) { /* mix-fx.js paints these */ } else if (HH && HH.sig) sigFx(b, e, p, HH); else if (e.role === 'healer') b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y - 16, t: 0, dur: 0.6, c: 'rgba(160,255,180,' }); } });
       } else if (e.k === 'slam') { b.H.forEach(function (h, i) { if (h.alive) { var q = heroPos(i); addFx({ k: 'ring', x: q.x, y: q.y, t: 0, dur: 0.6, c: 'rgba(255,120,100,', flat: 1 }); } }); }
       else if (e.k === 'kill') {
         var ff = b.F[e.i], ka = anim.h[e.from] ? anim.h[e.from].hitWait || 0 : 0;
@@ -4970,6 +5521,7 @@ root.IALandscape={paint:paint,artVersion:2};
     if(travel>0){g.fillStyle='rgba(35,41,38,.72)';for(var pi=0;pi<4;pi++){var px=pi*117-24-travel*12;g.beginPath();g.ellipse(px,GY+28+(pi%2)*4,14,4,0,0,Math.PI*2);g.fill();}}
     if(arrival) arrival.left=Math.max(0,arrival.left-effectsDt);
     actorAreas.length=0;
+    if (root.IAMX) root.IAMX.back(g, b, mxApi(), dt);
     // Heroes and their HUD share a painted anchor; depth is only presentation.
     var heroMarkers = [];
     b.H.forEach(function (h, i) {
@@ -5014,7 +5566,10 @@ root.IALandscape={paint:paint,artVersion:2};
         });
         vy += depth;
       }
-      drawHero(g, h, vx, vy, alpha, 1, pose, true);
+      // the mirror blade's two other selves, stepping a little out of time with the real one
+      if (h.cloneT > 0 && h.alive) for (var mc = 0; mc < 2; mc++) { var mo = mc ? -1 : 1; g.save(); drawHero(g, h, vx - 11 * mo + (reduce ? 0 : Math.sin(clock * 3 + mc * 2) * 2), vy - 5 + mc * 9, .46, 1, pose, true); g.restore(); }
+      var big = root.IAMX ? root.IAMX.scaleOf(h, i, dt, reduce) : 1;
+      drawHero(g, h, vx, vy, alpha, big, pose, true);
       if (h.alive) {
         heroMarkers.push({ h:h, i:i, x:vx, y:vy, a:inA });
         actorAreas.push({ x:vx-23, y:vy-85, w:46, h:91 });
@@ -5051,6 +5606,7 @@ root.IALandscape={paint:paint,artVersion:2};
       if (f.alive && f.stunT > 0) { g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e8f0ff'; g.fillText('z z', p.x + (reduce ? 0 : Math.sin(clock * 3) * 3), p.y - (f.boss ? 92 : 58)); }
       if (f.alive && al > 0.6 && !f.boss) hpBar(g, vx, vy - 52, 26, f.hp, f.max, '#e88a6a');
     });
+    if (root.IAMX) root.IAMX.front(g, b, mxApi(), dt);
     // Markers are painted above both teams, never behind a crossing sprite.
     heroMarkers.forEach(function (m) {
       var h = m.h, vx = m.x, vy = m.y;
@@ -5129,6 +5685,17 @@ root.IALandscape={paint:paint,artVersion:2};
     if (cutin) {
       cutin.t += dt; var cq = cutin.t / cutin.dur;
       if (cq >= 1) cutin = null;
+      else if (cutin.grand) {
+        // a fused companion's skill: a band across the whole picture, both friends' colours, the figure large on the left
+        var gy0 = boss ? 40 : 18, gs = reduce ? 1 : cq < .16 ? ease(cq / .16) : cq > .84 ? 1 - ease((cq - .84) / .16) : 1, gh = 52 * gs, gm = gy0 + 26;
+        g.save(); g.globalAlpha = .3 * gs; g.fillStyle = '#0c0a16'; g.fillRect(0, -TOP, W, H); g.globalAlpha = 1;
+        var gb = g.createLinearGradient(0, 0, W, 0); gb.addColorStop(0, rgbaOf(cutin.c2) + '.96)'); gb.addColorStop(.55, rgbaOf(cutin.c) + '.92)'); gb.addColorStop(1, rgbaOf(cutin.c) + '0)');
+        g.fillStyle = gb; g.fillRect(0, gm - gh / 2, W, gh); g.fillStyle = 'rgba(255,240,200,.85)'; g.fillRect(0, gm - gh / 2, W * gs, 2); g.fillRect(0, gm + gh / 2 - 2, W * gs, 2);
+        g.beginPath(); g.rect(0, gm - gh / 2 - 14, W, gh + 14); g.clip(); drawHero(g, cutin.h || { id: cutin.id, role: root.IA.HERO[cutin.id].role, lv: 30 }, 50 + (reduce ? 0 : cq * 8), gm + 72, 1, 1.75, null, true);
+        g.textAlign = 'left'; g.globalAlpha = gs; g.font = 'bold 11px sans-serif'; g.fillStyle = 'rgba(255,246,220,.9)'; g.fillText(L.nm(root.IA.HERO[cutin.id]), 104 - (reduce ? 0 : cq * 5), gm - 7);
+        g.font = 'bold 19px sans-serif'; g.lineWidth = 4; g.strokeStyle = shade(cutin.c2, -.6); g.strokeText(cutin.text, 104 - (reduce ? 0 : cq * 5), gm + 13, 236); g.fillStyle = '#fffdf0'; g.fillText(cutin.text, 104 - (reduce ? 0 : cq * 5), gm + 13, 236);
+        g.restore();
+      }
       else {
         var cy0 = boss ? 44 : 22, sx = reduce ? 0 : cq < 0.18 ? (1 - cq / 0.18) * -220 : cq > 0.82 ? (cq - 0.82) / 0.18 * 220 : 0;
         g.save(); g.globalAlpha = reduce ? Math.min(1, (1 - cq) * 4) : 1; g.translate(sx, 0);
@@ -5245,7 +5812,8 @@ root.IALandscape={paint:paint,artVersion:2};
       g.restore();
     });
   }
-  function reset() { arrival = null; actorAreas = []; fx = []; visibleNumbers = []; labelAreas = []; sfx = []; anim = { h: {}, f: {} }; lastB = null; chest = null; banner = null; later = []; intro = null; cutin = null; enterT = 0; }
+  function mxApi() { return { GY: GY, TOP: TOP, reduce: reduce, heroPos: heroPos, foeXY: foeXY }; }
+  function reset() { if (root.IAMX) root.IAMX.reset(); arrival = null; actorAreas = []; fx = []; visibleNumbers = []; labelAreas = []; sfx = []; anim = { h: {}, f: {} }; lastB = null; chest = null; banner = null; later = []; intro = null; cutin = null; enterT = 0; }
 
   root.IAR = { peek: function () { return { H: H, TOP: TOP, heroX: lastB && lastB.H ? lastB.H.map(function (h, i) { return heroPos(i).x; }) : [], arrival:arrival&&arrival.left>0?arrival.id:null, intro: !!intro, cutin: !!cutin, numbers: visibleNumbers.slice(), actors:actorAreas.slice(), labels: labelAreas.slice(), impacts: fx.filter(function (e) { return e.k === 'impact'; }).map(function (e) { return e.kind; }), kinds: fx.map(function (e) { return e.k; }), dash: Object.keys(anim.h).some(function (k) { return !!anim.h[k].dash; }) }; }, highlightHero:function(id){arrival={id:id,left:3};}, title: title, init: init, resize: resize, frame: frame, onEvents: onEvents, reset: reset, setReduce: setReduce, setSeasonLook: setSeasonLook, drawHero: drawHero, drawFoe: drawFoe, W: W, H: H };
 })(this);
@@ -5712,6 +6280,8 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   // Advice is derived from the current save, never a second reward/quest state.
   function expeditionLead() {
     if (G.b.mode === 'daily') return { text:t('lead.daily'), sheet:'map' };
+    var fuse=IA.mixReady(d)[0];
+    if(fuse)return {text:t('mix.lead',{a:nm(H(H(fuse).of[0])),b:nm(H(H(fuse).of[1]))}),sheet:'forge',hot:true};
     var ids=IA.party(d), reserve=d.order.find(function(id){return d.heroes[id]&&ids.indexOf(id)<0;});
     if(reserve&&ids.length<IA.seats(d))return {text:t('lead.seat',{name:nm(H(reserve))}),sheet:'party'};
     var better=d.inv.some(function(it){return ids.some(function(id){return IA.itemScore(it,H(id).role)>IA.itemScore(d.heroes[id].g[it.s],H(id).role);});});
@@ -5754,13 +6324,13 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     }
     var lead=expeditionLead();
     hudText('nextGoal',lead.text);
-    $('nextGoal').setAttribute('data-sheet',lead.sheet);
+    $('nextGoal').setAttribute('data-sheet',lead.sheet); $('nextGoal').classList.toggle('hot',!!lead.hot);
     $('nextGoal').setAttribute('aria-label',lead.text+' · '+t('menu.'+lead.sheet));
     var slow = IA.slowFight(b);
     $('nextGoal').classList.toggle('hidden', slow);
     $('regroupMap').classList.toggle('hidden', !slow);
     if (slow) hudText('regroupMap', t('regroup.map'));
-    mainButton();
+    mainButton(); squadHud();
     var retryTo = G.retryN || G.stuck, retry = $('btnRetry');
     if (retryTo) wallSeen = true;
     $('btnRetry').parentNode && $('btnRetry').parentNode.classList && $('btnRetry').parentNode.classList.toggle('quiet', !wallSeen);   // no wall met yet: no button that does nothing
@@ -5802,13 +6372,32 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     if (key !== trainCacheKey || !trainCache) { trainCacheKey = key; trainCache = IA.trainPreview(d, 100000); }
     return trainCache;
   }
+  // The big button does the whole round in one tap (engine care()). What it will do is written under its name.
+  function careOpt() { var c = d.care || {}; return { gear: c.gear !== false, awaken: c.awaken !== false, camp: c.camp !== false }; }
+  var todoKey = null, todoCache = { gear: 0, awaken: 0, camp: 0 };
+  function careTodo() {
+    var o = careOpt(), key = [d.itemN, d.inv.length, d.embers, d.copyN, d.order.length, o.gear, o.awaken, o.camp].join() + IA.party(d).map(function (id) { var g = d.heroes[id].g; return id + (g.w ? g.w.id : 0) + '.' + (g.a ? g.a.id : 0) + '.' + (g.c ? g.c.id : 0) + '.' + IA.awakeOf(d, id); }).join() + JSON.stringify(d.camp);
+    if (key !== todoKey) { todoKey = key; todoCache = IA.careTodo(d, o); }
+    return todoCache;
+  }
+  function careWords(x) { var w = []; if (x.levels) w.push(t('care.level', { n: fmt(x.levels) })); if (x.gear) w.push(t('care.gear', { n: x.gear })); if (x.awaken) w.push(t('care.awaken', { n: x.awaken })); if (x.camp) w.push(t('care.camp')); return w; }
   function mainButton() {
-    var B = $('btnMain'), c = cheapest(), st;
-    if (d.gold >= c) st = { act: 'trainAll', label: t('main.grow'), sub: t('train.preview', { n: fmt(trainingPreview().n), name: nm(H(trainingPreview().heroes[0].id)), p: fmt(trainingPreview().before), q: fmt(trainingPreview().after) }), ready: true, fill: 1 };
-    else st = { act: 'wait', label: t('main.wait'), sub: t('main.waitSub', { g: fmt(c - d.gold) }), ready: false, fill: c > 0 ? Math.min(1, d.gold / c) : 0 };
+    var B = $('btnMain'), c = cheapest(), can = d.gold >= c, todo = careTodo(), any = todo.gear || todo.awaken || todo.camp, st;
+    if (can) { var tp = trainingPreview(); st = { label: t('main.grow'), sub: any ? careWords({ levels: tp.n, gear: todo.gear, awaken: todo.awaken, camp: todo.camp }).join(' · ') : t('train.preview', { n: fmt(tp.n), name: nm(H(tp.heroes[0].id)), p: fmt(tp.before), q: fmt(tp.after) }), ready: true, fill: 1 }; }
+    else if (any) st = { label: t('main.grow'), sub: careWords(todo).join(' · '), ready: true, fill: 1 };
+    else st = { label: t('main.wait'), sub: t('main.waitSub', { g: fmt(c - d.gold) }), ready: false, fill: c > 0 ? Math.min(1, d.gold / c) : 0 };
     B.setAttribute('data-act', 'trainAll'); B.classList.toggle('ready', st.ready);
     $('mainLabel').textContent = st.label; $('mainSub').textContent = st.sub;
     $('mainFill').style.width = Math.round(st.fill * 100) + '%';
+  }
+  // the party in one row beside the big button: a tap opens that friend, a dot says something is ready there
+  var squadKey = null;
+  function squadHud() {
+    var el = $('squad'); if (!el || !el.querySelectorAll) return;
+    var ids = IA.party(d), key = L.lang() + ids.map(function (id) { var h = d.heroes[id]; return id + h.lv + '.' + IA.starOf(d, id) + (IA.canAwakenFree(d, id) ? '!' : ''); }).join();
+    if (key === squadKey) return; squadKey = key;
+    el.innerHTML = ids.map(function (id) { var h = H(id); return '<button class="sq' + (h.mix ? ' sqMix' : '') + '" data-act="hero" data-id="' + id + '" style="--hc:' + h.c[1] + '"><canvas data-hero="' + id + '" width="108" height="108" aria-hidden="true"></canvas><span class="sqT"><b>' + esc(nm(h)) + '</b><span>Lv ' + fmt(d.heroes[id].lv) + ' · ★' + fmt(IA.starOf(d, id)) + '</span></span>' + (IA.canAwakenFree(d, id) ? '<i class="dot on"></i>' : '') + '</button>'; }).join('');
+    drawPortraits(el);
   }
   function dots() {
     var better = d.inv.some(function (it) { return IA.party(d).some(function (id) { return IA.itemScore(it, H(id).role) > IA.itemScore(d.heroes[id].g[it.s], H(id).role); }); });
@@ -5818,7 +6407,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     $('dotHome').classList.toggle('on', IA.canReturn(d) && !!G.stuck);
     // 2.5.1: when the company has been held at a wall for a minute and going home is open, the 귀환 button glows
     var hb2 = homeBub(); if (hb2) hb2.classList.toggle('call', callHome());
-    $('dotParty').classList.toggle('on', d.order.some(function (id) { return d.heroes[id] && !inParty(id); }) && IA.party(d).length < IA.seats(d) || anyAwaken() || !!d.giftWait || !!d.skillWait);
+    $('dotParty').classList.toggle('on', d.order.some(function (id) { return d.heroes[id] && !inParty(id); }) && IA.party(d).length < IA.seats(d) || anyAwaken() || IA.mixReady(d).length > 0 || !!d.giftWait || !!d.skillWait);
   }
   function markCosts(el) {
     el = el || $('sheetBody'); if (!el || !el.querySelectorAll) return;
@@ -5861,7 +6450,8 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   }
   function renderSheet() {
     if (!sheet) return;
-    var body = $('sheetBody'), mapState = sheet === 'map' ? rememberMap(body) : null;
+    var body = $('sheetBody'); if (renderedSheet === sheet) rememberFolds(body); else kept = {};
+    var mapState = sheet === 'map' ? rememberMap(body) : null;
     var key = !mapState && renderedSheet === sheet && open === 'ovSheet' && body.contains && body.contains(doc.activeElement) ? openerKey(doc.activeElement) : null;
     var html = sheet === 'party' ? partyHTML() : sheet === 'bag' ? bagHTML() : sheet === 'map' ? mapHTML() : sheet === 'camp' ? campHTML() : sheet === 'home' ? homeHTML() : sheet === 'forge' ? forgeHTML() : codexHTML();
     $('sheetTitle').textContent = t('menu.' + sheet);
@@ -5894,28 +6484,35 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     IAR.frame(drillRun.field,speed,speed);
     if(ev.some(function(e){return e.k==='combo';})||drillRun.result)drillHud();
   }
+  var buyN = 1;
+  function buyCost(id) { var n = 0, c = 0, lv = d.heroes[id].lv, lim = buyN === 'max' ? 1000 : buyN; while (n < lim) { var x = IA.levelCostAt(d, id, lv + n); if (buyN === 'max' && n && c + x > d.gold) break; c = IA.sat(c + x); n++; } return { n: n, c: c }; }
+  function growButton(id) {
+    if (buyN === 1) return lvButton(id);
+    var b = buyCost(id); return '<button class="btn" data-act="lvN" data-id="' + id + '" data-gold="' + (buyN === 'max' ? IA.levelCost(d, id) : b.c) + '">+' + fmt(b.n) + '<small>' + fmt(b.c) + '</small></button>';
+  }
   function partyHTML() {
-    var ids = IA.party(d), syn = IA.synergies(ids), s = '';
-    s += '<h3>' + esc(t('party.title', { n: ids.length, m: IA.seats(d) })) + '<span class="small">' + esc(t('party.front')) + '</span></h3>';
+    var ids = IA.party(d), syn = IA.synergies(ids), s = '', ready = IA.mixReady(d)[0];
+    if (ready) s += '<button class="mixCall" data-act="open" data-sheet="forge">' + portraitHTML(H(ready).of[0]) + '<span><b>' + esc(t('mix.ready', { a: nm(H(H(ready).of[0])), b: nm(H(H(ready).of[1])) })) + '</b><span class="small">' + esc(t('mix.see')) + '</span></span>' + portraitHTML(H(ready).of[1]) + '</button>';
+    s += '<div class="partyTop"><h3>' + esc(t('party.title', { n: ids.length, m: IA.seats(d) })) + '<span class="small">' + esc(t('party.front')) + '</span></h3><div class="seg" role="group" aria-label="' + esc(t('party.buy')) + '">' + [1, 10, 'max'].map(function (n) { return '<button data-act="buyN" data-n="' + n + '" aria-pressed="' + (buyN === n) + '">' + (n === 'max' ? esc(t('party.max')) : '×' + n) + '</button>'; }).join('') + '</div></div>';
     ids.forEach(function (id) {
       var st = IA.heroStats(d, id, ids), lv = d.heroes[id].lv;
-      s += '<div class="card hero">' + portraitHTML(id) + '<div class="info" role="button" tabindex="0" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
-        '<div class="small">' + sigLine(id) + '</div><div class="small">' + quirkLine(id) + '</div>' + (IA.awakeOf(d, id) || IA.giftOf(d, id) ? '<div class="small">' + awakeTag(id) + ' ' + giftTag(IA.giftOf(d, id)) + '</div>' : '') +
-        '<div class="small soft">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + ' · ' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</div><div class="gear">' + gearDots(id) + '</div></div>' + lvButton(id) + '</div>';
+      s += '<div class="card hero' + (H(id).mix ? ' mixed' : '') + '" style="--hc:' + H(id).c[1] + '">' + portraitHTML(id) + '<div class="info" role="button" tabindex="0" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '<span>Lv ' + fmt(lv) + '</span></div>' +
+        '<div class="small">' + sigLine(id) + ' ' + awakeTag(id) + ' ' + giftTag(IA.giftOf(d, id)) + '</div>' +
+        '<div class="small soft">' + esc(t('stat.hp')) + ' ' + fmt(st.hp) + ' · ' + esc(t('stat.atk')) + ' ' + fmt(st.atk) + '</div><div class="gear">' + gearDots(id) + '<span class="small">' + esc(t('hero.nextIn', { n: IA.nextMilestone(lv) - lv })) + '</span></div></div>' + growButton(id) + '</div>';
     });
-    s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('party.trainAll')) + '</button>' + (d.tutor ? '<button class="ghost autoGlow' + (d.tutorOn ? ' on' : '') + '" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button>' : '') + '</div>';
-    s += '<button class="ghost wide" data-act="autoMergeOpen">' + (L.lang()==='en'?'Companion auto-merge · ':'동료 자동 합성 · ') + (root.IAAutoMerge.settings(d).enabled?(L.lang()==='en'?'ON':'켜짐'):(L.lang()==='en'?'OFF':'꺼짐')) + '</button>';
-    s += growthChoices() + planHTML() + drillEntry();
+    s += '<div class="row"><button class="ghost" data-act="trainAll">' + esc(t('main.grow')) + '</button><button class="ghost" data-act="bestParty">' + esc(t('party.best')) + '</button></div>';
+    s += '<button class="slot forgeEntry' + (anyAwaken() || ready ? ' glow' : '') + '" data-act="forgeOpen"><span class="gem dot" style="width:22px;height:22px;background:#ff6f98"></span><span><b>' + esc(t('forge.open')) + '</b> <span class="small">' + esc(t('forge.openN', { n: fmt(copiesTotal()) })) + '</span></span></button>';
     var bench = d.order.filter(function (id) { return d.heroes[id] && H(id) && ids.indexOf(id) < 0; });
-    s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>' + collectHTML();
+    s += '<h3>' + esc(t('party.bench')) + '<span class="small">' + esc(t('party.met', { n: IA.ownedCount(d), m: D.HEROES.length })) + '</span></h3>';
     if (bench.length) {
       s += '<div class="bench">' + bench.map(function (id) {
-        return '<div class="card hero" role="button" tabindex="0" data-act="hero" data-id="' + id + '">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div><div class="small">' + sigLine(id) + '</div></div></div>';
+        return '<div class="card hero' + (H(id).mix ? ' mixed' : '') + '" style="--hc:' + H(id).c[1] + '">' + portraitHTML(id) + '<div class="info" role="button" tabindex="0" data-act="hero" data-id="' + id + '"><div class="nm">' + esc(nm(H(id))) + '</div><div class="small">Lv ' + fmt(d.heroes[id].lv) + ' · ' + esc(nm(D.ROLES[H(id).role])) + '</div><div class="small">' + sigLine(id) + '</div></div><button class="btn soft" data-act="join" data-id="' + id + '">' + esc(t('party.join')) + '</button></div>';
       }).join('') + '</div>';
     } else s += '<p class="small">' + esc(nextMeetLine()) + '</p>';
-    s += '<details class="card partyMore"' + (anyAwaken() ? ' open' : '') + '><summary>' + esc(t('flow.partyMore')) + '</summary>';
+    s += '<details class="card partyTools" data-keep="tools"' + (kept.tools ? ' open' : '') + '><summary>' + esc(t('party.more')) + '</summary>' + (d.tutor ? '<div class="row"><button class="ghost autoGlow' + (d.tutorOn ? ' on' : '') + '" data-act="tutor">' + esc(t(d.tutorOn ? 'party.tutorOn' : 'party.tutorOff')) + '</button></div>' : '') +
+      '<button class="ghost wide" data-act="autoMergeOpen">' + (L.lang()==='en'?'Companion auto-merge · ':'동료 자동 합성 · ') + (root.IAAutoMerge.settings(d).enabled?(L.lang()==='en'?'ON':'켜짐'):(L.lang()==='en'?'OFF':'꺼짐')) + '</button>' + growthChoices() + planHTML() + drillEntry() + '</details>';
+    s += '<details class="card partyMore" data-keep="more"' + (kept.more ? ' open' : '') + '><summary>' + esc(t('flow.partyMore')) + '</summary>' + collectHTML();
     s += '<div class="card starcap small">' + starHTML(IA.starCap(d)) + ' ' + esc(t('star.cap', { n: fmt(IA.starCap(d)), s: IA.stageCode(IA.nextStarAt(d)) })) + '<br><span class="soft">' + esc(t('star.why')) + '</span></div>';
-    s += '<button class="slot forgeEntry' + (anyAwaken() ? ' glow' : '') + '" data-act="forgeOpen"><span class="gem dot" style="width:22px;height:22px;background:#ff6f98"></span><span><b>' + esc(t('forge.open')) + '</b> <span class="small">' + esc(t('forge.openN', { n: fmt(copiesTotal()) })) + '</span></span></button>';
     s += '<h3>' + esc(t('party.syn')) + '</h3><div class="card">' + (syn.length ? syn.map(function (x) { return '<span class="syn">' + esc(nm(x.syn)) + ' · ' + esc(L.synDesc(x.syn, x.lvl)) + '</span>'; }).join('') : '<span class="small">' + esc(t('party.synNone')) + '</span>') + '</div>';
     var activeTactics = IA.tactics(ids).map(function (x) { return x.id; });
     s += '<h3>' + esc(t('party.tactics')) + '</h3><p class="small soft">' + esc(t('party.tacticsHint')) + '</p><div class="card tacticalGuide">' + D.TACTICS.map(function (x) {
@@ -5924,6 +6521,9 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     }).join('') + '</div>';
     return s + '</details>';
   }
+  // folds the player opened stay open while the sheet redraws itself
+  var kept = {};
+  function rememberFolds(body) { if (!body || !body.querySelectorAll) return; Array.prototype.forEach.call(body.querySelectorAll('details[data-keep]'), function (x) { kept[x.getAttribute('data-keep')] = x.open; }); }
   function planTarget(){
     return G.b.mode==='farm' ? (G.stuck||G.retryN||Math.min(IA.maxFloor(d),Math.max(1,d.cur))) : 0;
   }
@@ -5972,10 +6572,8 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     var equipped = d.order.some(function(id) { var h = d.heroes[id]; return h && h.g && ['w','a','c'].some(function(slot) { return !!h.g[slot]; }); });
     if (!d.inv.length && !equipped) return s + '<div class="card bagEmpty" role="status"><b>' + esc(t('bag.empty')) + '</b><p class="small">' + esc(t('flow.firstGear')) + '</p><button class="ghost wide" data-act="open" data-sheet="map">' + esc(t('flow.seeRoute')) + '</button></div>';
     s += '<div class="row"><button class="ghost" data-act="autoEquip">' + esc(t('bag.auto')) + '</button><button class="ghost" data-act="sellSpare">' + esc(t('bag.sellSpare')) + '</button></div>';
-    s += '<p class="small" data-gear-rule>'+esc(t('decision.gearRule'))+'</p>';
-    s += '<p class="small bagRarityHelp" data-bag-rarity-help>' + esc(t('bag.rarityHelp', { max: nm(D.RARITY[D.RARITY.length - 1]) })) + '</p>';
     var ids = IA.party(d), selected = ids.indexOf(bagCompanion) >= 0 ? bagCompanion : ids[0], role = selected ? H(selected).role : 'tank';
-    s += bagControls(ids, selected);
+    if (d.inv.length > 6 || bagSlot !== 'all' || bagOrder !== 'effect') s += bagControls(ids, selected);
     if (!d.inv.length) return s + '<div class="card small">' + esc(t('flow.equippedOnly')) + '</div>';
     var groups = { w: [], a: [], c: [] };
     d.inv.forEach(function (it, i) { if (groups[it.s] && (bagSlot === 'all' || it.s === bagSlot)) groups[it.s].push({ it: it, i: i, value: bagSortValue(it, role) }); });
@@ -6002,7 +6600,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
       var list = group.slice(bagPage * limit, (bagPage + 1) * limit);
       s += list.map(function (row) { return bagItemHTML(row.it, ids); }).join('') + '</div></section>';
     });
-    return s + '<p class="small soft">' + esc(t('bag.note')) + '</p>';
+    return s + '<details class="card bagHelp" data-keep="bagHelp"' + (kept.bagHelp ? ' open' : '') + '><summary>' + esc(t('bag.help')) + '</summary><p class="small" data-gear-rule>' + esc(t('decision.gearRule')) + '</p><p class="small bagRarityHelp" data-bag-rarity-help>' + esc(t('bag.rarityHelp', { max: nm(D.RARITY[D.RARITY.length - 1]) })) + '</p><p class="small soft">' + esc(t('bag.note')) + '</p></details>';
   }
   function bagItemHTML(it, ids) {
     var who = null, gainBy = 0;
@@ -6010,7 +6608,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     var v = IA.salvageValue(it);
     return '<div class="item" data-gear-row="' + esc(it.id) + '"><span class="gem" style="background:' + D.RARITY[it.r].c + '">' + esc(nm(D.SLOTS[it.s]).charAt(0)) + '</span><div class="info"><div class="nm" style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</div>' +
       '<div class="small">' + esc(L.itemLine(it)) + ' · ' + esc(t('bag.fromStage', { s: IA.stageCode(it.l) })) + (who ? ' · <span class="up">' + esc(t('bag.better', { name: nm(H(who)) })) + '</span>' : '') + '</div></div>' +
-      '<button class="btn" data-act="equipPick" data-item="' + it.id + '">' + esc(t('bag.equip')) + '</button><button class="btn soft" data-act="sell" data-item="' + it.id + '">' + esc(t('bag.sell')) + '<small>' + fmt(v.gold) + (v.embers ? ' · ' + esc(t('word.ember')) + ' ' + v.embers : '') + '</small></button></div>';
+      (who ? '<button class="btn" data-act="equipBest" data-id="' + who + '" data-item="' + it.id + '">' + esc(t('bag.equip')) + '<small>' + esc(t('bag.wear', { name: nm(H(who)) })) + '</small></button>' : '') + '<button class="btn' + (who ? ' soft more' : '') + '" data-act="equipPick" data-item="' + it.id + '"' + (who ? ' aria-label="' + esc(t('bag.other')) + '" title="' + esc(t('bag.other')) + '">⋯' : '>' + esc(t('bag.equip'))) + '</button><button class="btn soft" data-act="sell" data-item="' + it.id + '">' + esc(t('bag.sell')) + '<small>' + fmt(v.gold) + (v.embers ? ' · ' + esc(t('word.ember')) + ' ' + v.embers : '') + '</small></button></div>';
   }
 
   function gearFitHTML(info, isOffer) {
@@ -6537,9 +7135,9 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   }
   // Field note for a settled training action, including any newly awarded achievement bonus.
   var trainReceiptT;
-  function trainReceipt(count, before, after) {
+  function trainReceipt(count, before, after, text) {
     var el = $('trainReceipt'); if (!el) return;
-    el.textContent = t('train.result', { n: fmt(count), p: fmt(before), q: fmt(after) });
+    el.textContent = text || t('train.result', { n: fmt(count), p: fmt(before), q: fmt(after) });
     el.classList.remove('hidden'); clearTimeout(trainReceiptT);
     trainReceiptT = setTimeout(function () { el.classList.add('hidden'); }, 2900);
   }
@@ -6591,7 +7189,8 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
       '<div class="small soft">' + esc(t('skill.next', { n: fmt(nrs) })) + '</div></div>';
     s += '<p class="small"><b>' + esc(t('hero.gift')) + '</b> ' + esc(L.pd(h)) + (lv >= 50 ? ' ×' + (1 + 0.5 * Math.floor(lv / 50)) : '') +
       (du ? '<br><b>' + esc(t('hero.duo', { name: nm(H(mate)), syn: nm(du), d: L.synDesc(du, 0) })) + '</b> <span class="soft">(' + esc(t(inParty(id) && inParty(mate) ? 'hero.duoOn' : 'hero.duoOff')) + ')</span>' : '') + '</p>';
-    s += '<button class="ghost wide" data-act="autoMergeLock" data-id="'+id+'" aria-pressed="'+(!!root.IAAutoMerge.settings(d).protected[id])+'">'+(root.IAAutoMerge.settings(d).protected[id]?(L.lang()==='en'?'Protected from auto-merge · Unlock':'자동 합성 보호 중 · 해제'):(L.lang()==='en'?'Protect from auto-merge':'자동 합성에서 보호'))+'</button>';
+    if (h.mix) s += '<p class="center mixTag" style="--hc:' + h.c[1] + '"><b>' + esc(t('mix.tag')) + '</b> · ' + esc(t('mix.of', { a: nm(H(h.of[0])), b: nm(H(h.of[1])) })) + '</p>';
+    else s += '<button class="ghost wide" data-act="autoMergeLock" data-id="'+id+'" aria-pressed="'+(!!root.IAAutoMerge.settings(d).protected[id])+'">'+(root.IAAutoMerge.settings(d).protected[id]?(L.lang()==='en'?'Protected from auto-merge · Unlock':'자동 합성 보호 중 · 해제'):(L.lang()==='en'?'Protect from auto-merge':'자동 합성에서 보호'))+'</button>';
     s += forgeCard(id) + bondHTML(id) + fitHTML(id);
     s += '<div class="stat"><div><span>' + esc(t('stat.hp')) + '</span> ' + fmt(st.hp) + '</div><div><span>' + esc(t('stat.atk')) + '</span> ' + fmt(st.atk) + '</div><div><span>' + esc(t('stat.def')) + '</span> ' + fmt(st.def) + '</div><div><span>' + esc(t('stat.spd')) + '</span> ' + st.spd.toFixed(2) + '</div><div><span>' + esc(t('stat.crit')) + '</span> ' + Math.round(st.crit * 100) + '%</div><div><span>' + esc(t('stat.skill')) + '</span> +' + Math.round(st.skillDmg * 100) + '%</div></div>';
     ['w', 'a', 'c'].forEach(function (sl) {
@@ -6610,7 +7209,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     if (!d.bondSeen) d.bondSeen = {}; d.bondSeen[id] = bl;
     return '<div class="card bondcard"><div class="reg"><b>♥ ' + esc(t('hero.bond', { n: fmt(bl) })) + '</b><span class="small">' + esc(t('hero.bondPow', { p: fmt(bl * 2) })) + '</span></div>' +
       '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, 100 * (c - a) / Math.max(1, b - a))) + '%"></i></div><div class="small soft">' + esc(t('hero.bondNext', { a: fmt(c), b: fmt(b) })) + '</div>' +
-      '<div class="small soft">' + esc(t('hero.stories')) + '</div>' + lines.map(function (x, i) {
+      (lines.length ? '<div class="small soft">' + esc(t('hero.stories')) + '</div>' : '') + lines.map(function (x, i) {
         return bl > i ? '<p class="story">' + esc(L.lang() === 'en' ? x[1] : x[0]) + '</p>' : '<p class="story locked small">' + esc(t('hero.storyLocked', { n: i + 1 })) + '</p>';
       }).join('') + '</div>';
   }
@@ -6644,13 +7243,13 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   function giftTag(g) { return g ? '<span class="gtag t' + Math.min(g.t, 6) + '" style="--gc:' + tierDef(g.t).c + '">' + esc(giftName(g)) + '</span>' : ''; }
   function awakeTag(id) { var a = IA.awakeOf(d, id); return a ? '<span class="awk">' + esc(t('forge.awk', { n: fmt(a) })) + '</span>' : ''; }
   function copiesTotal() { var n = 0; ownedIds().forEach(function (id) { n = IA.sat(n + IA.copiesOf(d, id)); }); return n; }
-  function anyAwaken() { return ownedIds().some(function (id) { return IA.canAwaken(d, id); }); }
+  function anyAwaken() { return ownedIds().some(function (id) { return IA.canAwakenFree(d, id); }); }
   function matLeft(id) { var used = 0; forge.mats.forEach(function (x) { if (x === id) used++; }); return IA.copiesOf(d, id) - used; }
   function qText(id) { return String(Math.round(IA.skillQuality(d, id) * 10) / 10); }
   function forgeClean() {
-    var ids = ownedIds();
+    var ids = ownedIds().filter(function (id) { return !H(id).mix; });
     if (d.skillWait) { forge.target = d.skillWait.target; forge.mats = d.skillWait.mats.slice(); return; }
-    if (!forge.target || ids.indexOf(forge.target) < 0) forge.target = IA.party(d)[0] || ids[0];
+    if (!forge.target || ids.indexOf(forge.target) < 0) forge.target = IA.party(d).filter(function (id) { return !H(id).mix; })[0] || ids[0];
     var keep = []; forge.mats.forEach(function (id) { var n = 0; keep.forEach(function (x) { if (x === id) n++; }); if (d.heroes[id] && IA.copiesOf(d, id) > n) keep.push(id); });
     forge.mats = keep.filter(function(id,i,a){return id!==forge.target && a.indexOf(id)===i && H(id).role===H(forge.target).role && IA.starOf(d,id)===IA.starOf(d,forge.target);}).slice(0,2);
   }
@@ -6674,9 +7273,9 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
       liveRefresh();toast(L.lang()==='en'?'Auto-merged spare memories; companions and selected skill kept.':'기억 자동 합성 완료 · 동료와 선택한 스킬은 남아요.',3800);
     }
   }
-  function forgeHTML() {
+  function skillForgeHTML() {
     forgeClean();
-    var ids = ownedIds(), s = '<p class="small">' + esc(t('skill.rules')) + '</p>';
+    var ids = ownedIds().filter(function (id) { return !H(id).mix; }), s = '<p class="small">' + esc(t('skill.rules')) + '</p>';
     var w = d.giftWait;
     if (w) s += '<div class="card glow">' + esc(t('forge.wait', { name: nm(H(w.id)) })) + '<div class="row"><button class="btn" data-act="forgeShow">' + esc(t('forge.choose')) + '</button></div></div>';
     s += '<h3>' + esc(t('skill.target')) + '</h3><div class="pickrow">' + ids.map(function (id) {
@@ -6698,14 +7297,34 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
       s += pending.choices.map(function(c,i){var h=H(c.source),r=Math.max(c.rank,IA.sigRank(pending.stars+1));return '<button class="skillChoice pk" data-act="skillTake" data-i="'+i+'" data-serial="'+pending.serial+'"'+(skillStorageReady()?'':' disabled')+'><span class="small soft">'+esc(t(c.bonus?'skill.bonus':'skill.inherit',{name:c.from?nm(H(c.from)):''}))+'</span><b>'+esc(L.sigName(h,r))+'</b><span class="small">'+esc(L.sigDesc(h,IA.sigInfo(h.sig.k,r)))+'</span><span class="small">'+esc(t('hero.every',{s:h.sig.cd}))+'</span></button>';}).join('');
       s += '<p class="small">' + esc(t('skill.fourth')) + '</p><button class="ghost" data-act="skillCancel"' + (skillStorageReady()?'':' disabled') + '>' + esc(t('skill.cancel')) + '</button></section>';
     }
-    s += '<h3>' + esc(t('forge.awkTitle')) + '</h3><p class="small soft">' + esc(t('forge.awkNote')) + '</p>';
-    var aw = ids.slice().sort(function (a, b) { return (IA.canAwaken(d, b) ? 1 : 0) - (IA.canAwaken(d, a) ? 1 : 0) || (inParty(b) ? 1 : 0) - (inParty(a) ? 1 : 0); });
-    s += aw.map(function (id) {
-      var a = IA.awakeOf(d, id), c = IA.awakeCost(a), hv = IA.copiesOf(d, id);
+    return s;
+  }
+  function mixLock(m, st) {
+    if (!st.both) { var miss = m.of.filter(function (x) { return !d.heroes[x]; })[0]; return esc(t('mix.meet', { name: nm(H(miss)) })); }
+    var low = Math.min(st.bonds[0], st.bonds[1]);
+    return '<span class="' + (low >= st.need ? 'ok' : '') + '">' + esc(t('mix.bond', { a: fmt(Math.min(low, st.need)), b: fmt(st.need) })) + '</span>' + (st.cost ? '<span class="' + (st.pieces >= st.cost ? 'ok' : '') + '">' + esc(t('mix.pieces', { a: fmt(Math.min(st.pieces, st.cost)), b: fmt(st.cost) })) + '</span>' : '');
+  }
+  function mixHTML() {
+    var list = D.MIXES.map(function (m) { return { m: m, st: IA.mixState(d, m.id) }; }), have = list.filter(function (x) { return x.st.own; }).length;
+    list.sort(function (a, b) { var k = function (x) { return x.st.ready ? 0 : x.st.own ? 3 : x.st.both ? 1 : 2; }; return k(a) - k(b) || a.m.need - b.m.need; });
+    return '<h3>' + esc(t('mix.title')) + '<span class="small">' + esc(t('mix.sub', { a: have, b: list.length })) + '</span></h3><p class="small">' + esc(t('mix.note')) + '</p><div class="mixGrid">' + list.map(function (x) {
+      var m = x.m, st = x.st, a = H(m.of[0]), b = H(m.of[1]), low = Math.min(st.bonds[0], st.bonds[1]), prog = st.both ? Math.min(1, low / st.need) * (st.cost ? .6 : 1) + (st.cost ? Math.min(1, st.pieces / st.cost) * .4 : 0) : 0;
+      var face = function (id) { return '<span class="pw"><canvas data-hero="' + id + '" width="108" height="108"' + (d.heroes[id] ? '' : ' data-locked="1"') + '></canvas></span>'; };
+      return '<section class="card mix' + (st.ready ? ' ready' : st.own ? ' own' : '') + '" style="--hc:' + m.c[1] + ';--h0:' + m.c[0] + '" data-mix="' + m.id + '"><div class="mixRow">' + face(a.id) + '<i>+</i>' + face(b.id) + '<i>=</i><span class="pw pwMix"><canvas data-hero="' + m.id + '" width="162" height="162"' + (st.own ? '' : ' data-locked="1"') + '></canvas></span></div>' +
+        '<div class="mixT"><b>' + (st.own || st.ready ? esc(nm(m)) : esc(nm(a) + ' + ' + nm(b))) + '</b>' + (st.own || st.ready ? '<span class="small"><span class="sig" style="--hc:' + m.c[1] + '">' + esc(nm(m.sig)) + '</span> ' + esc(L.sigDesc(m, IA.sigInfo(m.sig.k, st.own ? rankOf(m.id) : 2))) + '</span>' : '<span class="small need2">' + mixLock(m, st) + '</span><span class="bar"><i style="width:' + Math.round(prog * 100) + '%"></i></span>') + '</div>' +
+        (st.ready ? '<button class="big ready" data-act="mixGo" data-id="' + m.id + '">' + esc(t('mix.go')) + '</button>' : st.own ? '<button class="ghost wide" data-act="hero" data-id="' + m.id + '">' + esc(t('mix.see')) + '</button>' : st.both && low < st.need ? (inParty(a.id) && inParty(b.id) ? '<p class="small soft center">' + esc(t('mix.pairOn')) + '</p>' : '<button class="ghost wide" data-act="mixPair" data-id="' + m.id + '">' + esc(t('mix.pair')) + '</button>') : '') + '</section>';
+    }).join('') + '</div>';
+  }
+  function forgeHTML() {
+    var learn = skillForgeHTML(), ids = ownedIds(), n = ids.filter(function (id) { return IA.canAwakenFree(d, id); }).length, s = mixHTML();
+    s += '<h3>' + esc(t('forge.awkTitle')) + '<span class="small">' + esc(t('awk.short')) + '</span></h3><button class="big' + (n ? ' ready' : '') + '" data-act="awakenAll"' + (n ? '' : ' disabled') + '>' + esc(n ? t('awk.all', { n: n }) : t('awk.allNone')) + '</button>';
+    var aw = ids.slice().sort(function (a, b) { return (IA.canAwaken(d, b) ? 1 : 0) - (IA.canAwaken(d, a) ? 1 : 0) || (inParty(b) ? 1 : 0) - (inParty(a) ? 1 : 0) || IA.copiesOf(d, b) - IA.copiesOf(d, a); });
+    s += '<div class="awkGrid">' + aw.map(function (id) {
+      var a = IA.awakeOf(d, id), c = IA.awakeCost(a), hv = IA.copiesOf(d, id), hold = hv >= c && !IA.canAwakenFree(d, id);
       return '<div class="card hero awkrow">' + portraitHTML(id) + '<div class="info"><div class="nm">' + esc(nm(H(id))) + ' ' + awakeTag(id) + '</div><div class="bar"><i style="width:' + Math.min(100, 100 * hv / c) + '%"></i></div><div class="small soft">' +
-        esc(t('forge.awkNext', { a: fmt(hv), b: fmt(c), p: fmtMul(IA.awakeMul(a + 1)) })) + '</div></div><button class="btn' + (hv >= c ? ' ready' : '') + '" data-act="awaken" data-id="' + id + '"' + (hv >= c ? '' : ' disabled') + '>' + esc(t('forge.awkGo')) + '</button></div>';
-    }).join('');
-    return autoMergeHTML() + s;
+        esc(hold ? t('mix.wait') : t('forge.awkNext', { a: fmt(hv), b: fmt(c), p: fmtMul(IA.awakeMul(a + 1)) })) + '</div></div>' + (hv >= c ? '<button class="btn ready" data-act="awaken" data-id="' + id + '">' + esc(t('forge.awkGo')) + '</button>' : '') + '</div>';
+    }).join('') + '</div>';
+    return s + '<details class="card learnFold" data-keep="learn"' + (kept.learn || d.skillWait || d.giftWait ? ' open' : '') + '><summary>' + esc(t('forge.learn')) + '<span class="small">' + esc(t('forge.learnNote')) + '</span></summary>' + autoMergeHTML() + learn + '</details>';
   }
   // the hero sheet: copies, awakening and talent in one card
   function forgeCard(id) {
@@ -6728,6 +7347,28 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     $('joinBody').innerHTML = s; drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
   }
 
+  // ---------------------------------------------------------------- fusion: two friends step into one light (mix-fx.js paints it)
+  var fusionRaf = 0;
+  function showFusion(r) {
+    var m = H(r.id), a = nm(H(r.of[0])), b = nm(H(r.of[1])), rk = rankOf(r.id); joiningId = r.id;
+    $('joinBody').classList.add('grand');
+    $('joinBody').innerHTML = '<canvas id="fusionScene" class="fusionScene" width="960" height="690" aria-hidden="true"></canvas><div class="fusionText' + (d.reduce ? ' on' : '') + '" id="fusionText" style="--hc:' + m.c[1] + '"><p class="center small soft">' + esc(t('mix.of', { a: a, b: b })) + '</p><h2>' + esc(t('mix.born', { name: nm(m) })) + '</h2>' +
+      '<div class="card sigcard" style="--hc:' + m.c[1] + '"><b>' + esc(L.sigName(m, rk)) + '</b><div class="small">' + esc(L.sigDesc(m, IA.sigInfo(m.sig.k, rk))) + '</div></div><p class="small center">' + esc(t('mix.power', { x: fmtMul(IA.MIX_X) })) + '<br>' + esc(r.out ? t('mix.seat', { out: nm(H(r.out)) }) : t(r.joined ? 'mix.seatNew' : 'mix.bench')) + ' ' + esc(t('mix.stay', { a: a, b: b })) + '</p>' +
+      '<button class="big ready" data-act="close">' + esc(t('mix.ok')) + '</button></div>';
+    show('ovJoin');
+    var cv = $('fusionScene'), g = cv && cv.getContext && cv.getContext('2d'), t0 = 0, told = false;
+    if (!d.reduce) IAA.rise();
+    function step(ts) {
+      if (!g || !cv.isConnected || open !== 'ovJoin') { fusionRaf = 0; return; }
+      if (!t0) t0 = ts; var sec = (ts - t0) / 1000;
+      g.setTransform(3, 0, 0, 3, 0, 0); g.clearRect(0, 0, 320, 230);
+      var shown = root.IAMX.ceremony(g, sec, m, IAR.drawHero, d.reduce);
+      if (shown && !told) { told = true; IAA.mix(m.tune, true); var ft = $('fusionText'); if (ft) ft.classList.add('on'); }
+      if (!d.reduce || !told) fusionRaf = root.requestAnimationFrame(step);
+    }
+    if (g && root.requestAnimationFrame) root.requestAnimationFrame(step); else { var ft0 = $('fusionText'); if (ft0) ft0.classList.add('on'); IAA.mix(m.tune, true); }
+  }
+
   // ---------------------------------------------------------------- milestones (every 5 levels)
   function checkMilestones() {
     var shown = 0;
@@ -6743,7 +7384,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   }
 
   // ---------------------------------------------------------------- actions
-  var READ_ACTION = {autoMergeOpen:1,planCompare:1,drillOpen:1,drillRun:1,drillPause:1,close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
+  var READ_ACTION = {autoMergeOpen:1,buyN:1,planCompare:1,drillOpen:1,drillRun:1,drillPause:1,close:1,dismiss:1,back:1,lang:1,lobby:1,resume:1,open:1,wait:1,hero:1,forgeOpen:1,forgeTarget:1,forgeAdd:1,skillDrop:1,forgeDrop:1,forgeClear:1,forgeShow:1,forgeBack:1,meet:1,awayOk:1,doneOk:1,bagFilter:1,bagPage:1,autoEquipCancel:1};
   function act(a, el) {
     var id = el && el.getAttribute ? el.getAttribute('data-id') : null;
     var attr = function (k) { return el && el.getAttribute ? el.getAttribute('data-' + k) : null; };
@@ -6771,12 +7412,53 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     if (a === 'lang') { setLang(attr('lang')); return; }
     if (a === 'open') { if (!open && el && el.focus) closingOrigin = el; openSheet(attr('sheet')); return; }
     if (a === 'trainAll') {
-      var pw0 = IA.power(d), k = IA.train(d, 100000);
-      if (k) liveRefresh();
+      var done = IA.care(d, careOpt()), nA = done.awaken.length, any = done.levels || done.gear || nA || done.camp.length;
+      if (any) { trainCacheKey = null; todoKey = null; liveRefresh(); }
       if (!afterChange(actionState)) return;
-      if (!k) toast(t('toast.noGold'));
-      else { IAA.soft(); var grown = IA.power(d); trainReceipt(k, pw0, grown); recordGrowth('grow', pw0, grown); }
+      if (!any) { toast(t('toast.noGold')); return; }
+      var grown = IA.power(d), extra = careWords({ levels: done.levels, gear: done.gear, awaken: nA });
+      IAA.soft(); if (nA) IAA.cheer();
+      if (done.camp.length) { var cs = {}; done.camp.forEach(function (c) { cs[c] = 1; }); extra.push(Object.keys(cs).slice(0, 2).map(function (c) { return nm(campDef(c)) + ' Lv ' + d.camp[c]; }).join(', ') + (Object.keys(cs).length > 2 ? ' +' + (Object.keys(cs).length - 2) : '')); }
+      trainReceipt(done.levels, done.before, grown, done.gear || nA || done.camp.length ? t('care.did', { what: extra.join(' · '), p: fmt(done.before), q: fmt(grown) }) : null);
+      recordGrowth('grow', done.before, grown);
       return;
+    }
+    if (a === 'awakenAll') {
+      var aBefore = IA.power(d), aw = IA.ownedAwaken(d).filter(function (x) { var k = 0; while (IA.canAwakenFree(d, x) && k++ < 200) IA.awaken(d, x); return k > 0; });
+      if (!aw.length) return;
+      liveRefresh(); if (!afterChange(actionState)) return;
+      IAA.join(); toast(t('awk.allDone', { n: aw.length }), 2600); recordGrowth('grow', aBefore, IA.power(d)); return;
+    }
+    if (a === 'buyN') { buyN = attr('n') === 'max' ? 'max' : +attr('n') || 1; renderSheet(); return; }
+    if (a === 'lvN') {
+      var lb = IA.power(d), ln = 0, lim = buyN === 'max' ? 1000 : buyN; while (ln < lim && IA.levelUp(d, id)) ln++;
+      if (!ln) { toast(t('toast.noGold')); return; }
+      liveRefresh(); if (!afterChange(actionState)) return; IAA.soft(); if (inParty(id)) recordGrowth('grow', lb, IA.power(d)); return;
+    }
+    if (a === 'bestParty') {
+      var bp = IA.bestParty(d), b0 = IA.power(d);
+      if (bp.slice().sort().join() === IA.party(d).slice().sort().join()) { toast(t('party.bestOn')); return; }
+      d.party = bp; IA.autoEquip(d); liveRefresh(); if (!afterChange(actionState)) return;
+      IAA.cheer(); toast(t('party.bestDone', { p: fmt(b0), q: fmt(IA.power(d)) }), 3000); return;
+    }
+    if (a === 'mixGo') {
+      var born = IA.fuse(d, id); if (!born) return;
+      lastLv[id] = d.heroes[id].lv; liveRefresh(); if (!afterChange(actionState)) return;
+      showFusion(born); return;
+    }
+    if (a === 'mixPair') {
+      var of = H(id).of, keep = IA.party(d).filter(function (x) { return of.indexOf(x) < 0; });
+      // the two step in, and the friends who were strongest without them keep their places
+      keep.sort(function (x, y) { return IA.power(d, [y]) - IA.power(d, [x]); }); keep = keep.slice(0, Math.max(0, IA.seats(d) - 2));
+      var rank = { tank: 0, warrior: 1, bard: 2, ranger: 3, mage: 4, healer: 5 }; d.party = keep.concat(of).sort(function (x, y) { return rank[H(x).role] - rank[H(y).role]; });
+      IA.autoEquip(d); liveRefresh(); if (!afterChange(actionState)) return;
+      toast(t('mix.paired', { a: nm(H(of[0])), b: nm(H(of[1])) }), 2800); return;
+    }
+    if (a === 'equipBest') {
+      var bi = +attr('item'), bw = attr('id'), bb = IA.power(d);
+      if (!IA.equip(d, bw, bi)) return;
+      gearReceipt = null; liveRefresh(); if (!afterChange(actionState)) return;
+      if (inParty(bw)) recordGrowth('gear', bb, IA.power(d)); toast(t('toast.equipped', { name: nm(H(bw)) })); return;
     }
     if (a === 'wait') { toast(t('toast.wait'), 2600); return; }
     if (a === 'retry') { var target=+(el&&el.getAttribute('data-target')) || G.retryN || G.stuck; if (target && (target===G.retryN||target===G.stuck) && G.b.mode==='farm' && G.b.n!==target) { IA.setFloor(G,target); IAR.reset(); afterChange(actionState); } return; }
@@ -6796,7 +7478,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     if (a === 'tutor') { d.tutorOn = !d.tutorOn; toast(t(d.tutorOn ? 'toast.tutorOn' : 'toast.tutorOff')); afterChange(); return; }
     if (a === 'auto') { d.auto = !d.auto; if (!d.auto) { G.retry=0; G.retryN=0; } if (d.auto && !G.retryN && G.b.mode === 'farm' && G.b.n <= d.runBest && G.b.phase !== 'fight') IA.setFloor(G, Math.min(d.runBest + 1, G.b.n + 1)); toast(t(d.auto ? 'toast.autoOn' : 'toast.autoOff')); afterChange(); return; }
     if (a === 'hero') { rememberRoute('hero',el); showHero(id); return; }
-    if(a==='autoMergeOpen'){rememberRoute('forge',el);heroOpen=null;openSheet('forge');return;}
+    if(a==='autoMergeOpen'){rememberRoute('forge',el);heroOpen=null;renderedSheet='forge';$('sheetBody').innerHTML='';kept={learn:true};openSheet('forge');var lf=$('sheetBody').querySelector&&$('sheetBody').querySelector('.learnFold');if(lf&&lf.scrollIntoView)lf.scrollIntoView({block:'start'});return;}
     if(a==='autoMergeToggle'){
       skillTransaction(function(latest){var a=root.IAAutoMerge.settings(latest);if(a.v!==1)return false;a.enabled=!a.enabled;a.handled='';latest.autoMerge=a;return true;});return;
     }
@@ -7032,7 +7714,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
       if (e.k === 'hit' && e.side === 'f') IAA.hit(e.crit);
       else if (e.k === 'kill') IAA.coin();
       else if (e.k === 'heal') IAA.heal();
-      else if (e.k === 'skill') IAA.skill();
+      else if (e.k === 'skill') { if (H(e.id) && H(e.id).mix) IAA.mix(H(e.id).tune); else IAA.skill(); }
       else if (e.k === 'floorClear' && e.loot && e.loot.length) IAA.chest();
       else if (e.k === 'wave' && e.boss) IAA.boss();
       else if (e.k === 'clear') {
@@ -7177,6 +7859,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   // ---------------------------------------------------------------- settings and backup
   function openSettings() {
     $('optSound').checked = d.sound; if ($('optMusic')) { $('optMusic').checked = !!MUSIC && MUSIC.on(); $('rowMusic').classList.toggle('hidden', !MUSIC); } $('optFast').checked = d.speed === 2; $('optMotion').checked = d.reduce; $('optSell').checked = d.autoSell; if ($('optCheer')) $('optCheer').checked = d.cheers !== false; $('ioMsg').textContent = '';
+    ['Gear', 'Awaken', 'Camp'].forEach(function (k) { if ($('optCare' + k)) $('optCare' + k).checked = careOpt()[k.toLowerCase()]; });
     if ($('optNight')) { $('optNight').checked = d.nightOn !== false; $('rowNight').classList.toggle('hidden', !IA.nightsOpen(d)); }
     applyLang(); show('ovSettings');
   }
@@ -7258,6 +7941,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     $('optMotion').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.reduce = $('optMotion').checked; IAR.setReduce(d.reduce); setMotionClass(); save(); });
     $('optSell').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.autoSell = $('optSell').checked; save(); });
     if ($('optCheer')) $('optCheer').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.cheers = $('optCheer').checked; if (!d.cheers) cheerClear(); save(); });
+    ['Gear', 'Awaken', 'Camp'].forEach(function (k) { var o = $('optCare' + k); if (o) o.addEventListener('change', function () { if (!guardWrite()) { openSettings(); return; } if (!d.care) d.care = {}; d.care[k.toLowerCase()] = o.checked; todoKey = null; save(); }); });
     if ($('optNight')) $('optNight').addEventListener('change', function () { if(!guardWrite()){openSettings();return;} d.nightOn = $('optNight').checked; save(); });
     $('btnExport').addEventListener('click', exportBackup);
     $('btnImport').addEventListener('click', function () { if(guardWrite())$('fileImport').click(); });

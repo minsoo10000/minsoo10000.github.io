@@ -21,7 +21,7 @@
       inv: [], itemN: 0, rare: -1, found: 0,
       best: 0, runBest: 0, star: 0, topStar: 0, returns: 0, started: false, cur: 1, auto: true, att: 0, clears: 0, wipes: 0, bosses: 0, kills: 0, maxLv: 1, away: 0,
       rk: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], mobs: {}, camp: {}, ach: {}, daily: {}, dailies: 0,
-      tutor: false, tutorOn: true, autoSell: true, cheers: true, recRun: 0, sound: true, speed: 1, reduce: false, tut: false, seen: {},
+      tutor: false, tutorOn: true, autoSell: true, cheers: true, care: {}, recRun: 0, sound: true, speed: 1, reduce: false, tut: false, seen: {},
       badges: {}, fit: {}, bond: {}, bondSeen: {}, topLog: [], nightOn: true, persist: false, weekSeen: 0,
       copies: {}, awake: {}, gift: {}, giftWait: null, synthN: 0, bestGift: -1, copyN: 0,
       autoMerge: AM.fresh(),
@@ -73,7 +73,7 @@
     NUMS.forEach(function (k) { d[k] = num(d[k], def[k]); });
     Object.keys(d.camp).forEach(function (k) { d.camp[k] = Math.max(0, Math.min(1e6, Math.floor(num(d.camp[k], 0)))); });
     // companions: only known ids, sane levels, valid gear
-    var known = Object.create(null), tierOf = Object.create(null); D.HEROES.forEach(function (h) { known[h.id] = 1; tierOf[h.id] = h.tier; });
+    var known = Object.create(null), tierOf = Object.create(null); D.HEROES.concat(D.MIXES).forEach(function (h) { known[h.id] = 1; tierOf[h.id] = h.tier; });
     Object.keys(d.heroes).forEach(function (id) {
       var h = d.heroes[id];
       if (!known[id] || !isObj(h)) { if (!known[id]) return; d.heroes[id] = hero(); return; }
