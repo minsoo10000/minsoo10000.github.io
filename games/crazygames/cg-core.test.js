@@ -133,6 +133,17 @@ function world(opts) {
     const w = world(); w.CG.start(); await tick(20); w.calls.length = 0;
     w.GA.happy(); w.GA.happy(); assert.deepStrictEqual(w.calls, ['happytime']);
   });
+  await test('a first visit presses the start button once; a returning player keeps the title', async () => {
+    for (const saved of [false, true]) {
+      let clicks = 0;
+      const w = world();
+      w.win.CG_AUTO = { keys: ['g:v1'], click: '#go' };
+      w.win.document.querySelector = sel => sel === '#go' ? { click: () => { clicks++; }, getClientRects: () => [1] } : null;
+      if (saved) w.data.set('g:v1', '{}');
+      w.CG.start(); await tick(160);
+      assert.strictEqual(clicks, saved ? 0 : 1);
+    }
+  });
   await test('cg-build: refuses AdSense, ../ paths and Game Box links', () => {
     const B = require('./cg-build.js');
     const base = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>x</title><link rel="manifest" href="../m.json"></head><body><script src="../season.js"></script><script src="../ads-config.js"></script><script>/*JS*/</script></body></html>';

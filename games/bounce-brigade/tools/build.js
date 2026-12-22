@@ -18,10 +18,12 @@ const CG_CSS = [
   '.cgOffer p{margin:0}.cgOffer .row{max-width:none}.cgOffer .ghost{min-height:48px;display:flex;align-items:center;justify-content:center;line-height:1.25}',
   '.cgOffer .cgYes{border-color:var(--acc2)}.cgOffer .ghost:disabled{opacity:.55}',
   // the play screen uses the game's own landscape layout (src/ui.js sizeArena + style.css), shared with github.io
-  // short wide frames: the title and result screens flow into two columns instead of scrolling the main button away
-  'html.cg-wide #title.on,html.cg-wide #result.on{flex-wrap:wrap;align-content:center;column-gap:28px}',
-  'html.cg-wide #title>*,html.cg-wide #result>*{max-width:min(44vw,420px)}',
-  'html.cg-wide #resScore{font-size:40px}',
+  // short wide frames: the result screen flows into two columns instead of scrolling the main button away
+  '@media(max-height:640px){html.cg-wide #result.on{flex-wrap:wrap;align-content:center;column-gap:28px}html.cg-wide #result>*{max-width:min(44vw,420px)}html.cg-wide #resScore{font-size:40px}}',
+  // large desktop frames (1920x1080 fullscreen): the title and result screens at a comfortable size
+  '@media(min-width:1500px) and (min-height:860px){#title.on>*,#result.on>*{zoom:1.3}}',
+  // no text under 11px (CrazyGames requirement)
+  '@media(max-width:500px){.combatReadout span{font-size:11px}}',
   // the three upgrade cards side by side, so the pick screen fits a short frame without scrolling
   'html.cg-wide #pickCards{flex-direction:row;align-items:stretch;max-width:min(96vw,1040px)}',
   'html.cg-wide #pickCards .pcard{flex:1 1 0;min-width:0;align-content:flex-start}'
@@ -35,7 +37,7 @@ function buildCrazyGames(outDir) {
   return make({
     html, js, out: outDir === null ? null : (outDir || CG_OUT), title: 'Bounce Brigade',
     inline: { '../season.js': fs.readFileSync(path.join(__dirname, '..', '..', 'season.js'), 'utf8'), '../music.js': fs.readFileSync(path.join(__dirname, '..', '..', 'music.js'), 'utf8') },
-    drop: ['../ads-config.js'], css: CG_CSS
+    drop: ['../ads-config.js'], css: CG_CSS, autoStart: { keys: ['bounce-brigade:v1'], click: '#btnPlay' }
   });
 }
 if (require.main === module && process.argv.includes('--crazygames')) {
