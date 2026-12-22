@@ -353,6 +353,12 @@
     key = String(key || '');
     var m = /^([NUVL])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: 1, big: m[1] === 'N' ? 1 : 2, det: m[1] === 'V' || m[1] === 'L' ? 1 : 0, tall: m[1] === 'L' ? 1 : 0, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
+    // 4<day> and 5<monday>: the day's and the week's expedition on picture walls, eight boards with a pick after each
+    m = /^([45])(\d{8})$/.exec(key);
+    if (m) {
+      var wk5 = m[1] === '5'; if (!validDayKey(m[2]) || (wk5 && mondayOf(+m[2]) !== +m[2])) return null;
+      return { mode: wk5 ? 'weekly' : 'daily', dense: 1, big: 2, det: 1, tall: 1, party: 1, rule: wk5 ? weekRule(+m[2]) : '', seed: hashSeed((wk5 ? 'week' : 'day') + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] };
+    }
     // Y<monday>: the week's expedition, the brick wall with that week's rule
     m = /^([YZ])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2]) || mondayOf(+m[2]) !== +m[2]) return null; return { mode: 'weekly', dense: 1, big: 2, det: 1, tall: m[1] === 'Z' ? 1 : 0, rule: weekRule(+m[2]), seed: hashSeed('week' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
@@ -510,9 +516,10 @@
   function dailyKeyN(k) { return 'N' + k; }
   function dailyKeyU(k) { return 'U' + k; }
   function dailyKeyV(k) { return 'V' + k; }
-  function dailyKey(k) { return 'L' + k; }
+  var PICTURE_DAY = 20261223, PICTURE_WEEK = 20261228;     // from these dates the daily and the weekly run are picture walls too; earlier ones keep their old wall
+  function dailyKey(k) { return (+k >= PICTURE_DAY ? '4' : 'L') + k; }
   function weeklyKeyY(k) { return 'Y' + mondayOf(+k); }
-  function weeklyKey(k) { return 'Z' + mondayOf(+k); }
+  function weeklyKey(k) { var w = mondayOf(+k); return (w >= PICTURE_WEEK ? '5' : 'Z') + w; }
   // the journey: how many upgrade picks can have come before stage n (one in every stage but a boss stage)
   function picksBefore(n) { return (n - 1) - Math.floor((n - 1) / PER_LAND); }
   function pad2(v) { var s = (v | 0).toString(36); return s.length < 2 ? '0' + s : s; }
@@ -671,6 +678,7 @@
       if (p.carry.hearts > st.maxHearts || p.carry.balls < st.balls) return null;
       st.hearts = p.carry.hearts; st.balls = p.carry.balls; st.events = [];
     }
+    if (p.party && p.day) { st.party = 1; st.waves = st.bossAt = PARTY.tour.length; st.balls = PARTY.balls; }
     if (p.opening) st.opening = 1;
     if (p.balanced) st.balanced = 1;
     if (p.tactical) st.tactical = 1;
@@ -968,7 +976,7 @@
   // ---------------------------------------------------------------- the picture walls (key prefix 3)
   // Every stage is one picture made of monsters, 15 across. Half pictures are 8 wide and mirrored; the rest are drawn in full.
   // s slime, b bat, t shield beetle, g golem, i imp, c treasure, X bomb, * star, o extra ball, h heart
-  var PARTY = { balls: 10, fuse: 7, bomb: 2.6, hp0: 1, hpA: 0.35, hpE: 1.9, hpP: 1.095, boss: 24, kidMax: 150, crumble: 0.18, golem: 1.6 };
+  var PARTY = { balls: 10, fuse: 7, bomb: 2.6, hp0: 1, hpA: 0.35, hpE: 1.9, hpP: 1.095, boss: 24, kidMax: 150, crumble: 0.18, golem: 1.6, tour: [1, 2, 3, 5, 7, 9, 11, 13], tourW: [1, 2, 4, 6, 8, 10, 12, 14] };   // how strong each board of the daily and the weekly run is, in stage numbers
   var PICTURES = [
     { id: 'smile', rows: ['....ssss', '..ssssss', '.sssssss', '.ssXssss', '.sssssss', '.ssbssss', '.sssbbbX', '..ssssss', '....sssh'] },
     { id: 'heart', rows: ['..iii...', '.iiiii..', '.iiXiiio', '.iiiiiii', '..iiiiii', '...iiXii', '....iiii', '.....iii', '......ii', '.......i'] },
@@ -996,11 +1004,13 @@
     ['X.......', '.X.gg...', '..Xgg...', '.X.gg...', 'X.bbbbbb', '..b.b.bX', '.b.b.b.b', 'o.......'],
     ['iii.....', 'iXi.X...', 'iii.X...', '....X...', '.t.t.t.t', 'tXt.tXt.', '.t.t.t.X', '...h...o']
   ];
+  // the strength of the board you are on, as a stage number
+  function partyNo(st) { return st.stageNo || (st.mode === 'weekly' ? PARTY.tourW : PARTY.tour)[st.stage - 1] || 1; }
   function pictureOf(n) { return PICTURES[(n - 1 - Math.floor((n - 1) / PER_LAND)) % PICTURES.length]; }
   function partyHp(n) { return PARTY.hp0 * POW(1 + PARTY.hpA * (n - 1), PARTY.hpE) * POW(PARTY.hpP, n - 1); }
   var CELL_OF = { s: 'slime', b: 'bat', t: 'beetle', g: 'golem', i: 'imp', c: 'crate', X: 'bomb', '*': 'slime', o: 'ball', h: 'heart' };
   function putPicture(st, rows, top, base) {
-    var flip = st.stageNo % 2 === 0;
+    var flip = (st.stageNo || st.stage) % 2 === 0;
     rows.forEach(function (r, y) {
       for (var c = 0; c < COLS; c++) {
         var ch = r.length === 8 ? r.charAt(c < 8 ? c : 14 - c) : r.charAt(flip ? 14 - c : c), t = CELL_OF[ch];
@@ -1013,12 +1023,13 @@
     });
   }
   function partyWall(st) {
-    var n = st.stageNo, base = partyHp(n), boss = stageInfo(n).boss, i, m, spare;
-    st.spawnLeft = 0; st.bossDue = 0; st.bossAt = boss ? 1 : 0;
+    var n = partyNo(st), base = partyHp(n), tour = !st.stageNo, boss = tour ? st.stage === st.waves : stageInfo(n).boss, i, m, spare;
+    st.spawnLeft = 0; st.bossDue = 0; if (!tour) st.bossAt = boss ? 1 : 0;
     if (boss) {
       var b = addEnt(st, 'boss', 5, 2, Math.max(10, Math.round(base * PARTY.boss)), 5, 3); b.name = WORLDS[st.world].boss; st.boss = b.id;
-      putPicture(st, BOSS_WALLS[Math.floor(n / PER_LAND - 1) % BOSS_WALLS.length], 1, base);
-    } else putPicture(st, pictureOf(n).rows, 3, n === 1 ? 1 : base);
+      putPicture(st, BOSS_WALLS[(tour ? st.seed0 : Math.floor(n / PER_LAND - 1)) % BOSS_WALLS.length], 1, base);
+    } else putPicture(st, (tour ? PICTURES[(st.seed0 % PICTURES.length + (st.stage - 1) * 7) % PICTURES.length] : pictureOf(n)).rows, 3, n === 1 ? 1 : base);
+    if (st.rule) partyRule(st, base);
     // the treasures from bosses: more bombs and more star cells
     spare = st.ents.filter(function (e) { return FOES[e.t].kind === 'm' && !FOES[e.t].boss && !FOES[e.t].boom && !e.star; });
     for (i = 0; i < (st.rel.boom || 0) * 2 && spare.length; i++) { m = spare.splice(ri(st, 'rs', spare.length), 1)[0]; m.t = 'bomb'; m.shield = 0; m.hp = m.max = Math.max(1, Math.round(base * FOES.bomb.hp)); }
@@ -1026,9 +1037,18 @@
     st.waveBricks = st.ents.filter(function (e) { return FOES[e.t].kind === 'm'; }).length;
     st.phase = 'aim'; rebuild(st);
   }
+  // the week's rule on a picture wall
+  function partyRule(st, base) {
+    var ms = st.ents.filter(function (e) { return FOES[e.t].kind === 'm' && !FOES[e.t].boss && !FOES[e.t].boom && !e.star; }), bombs = st.ents.filter(function (e) { return FOES[e.t].boom; }).length, i, e, c, r;
+    function some() { return ms.length ? ms.splice(ri(st, 'rs', ms.length), 1)[0] : null; }
+    if (st.rule === 'bombs') for (i = 0; i < Math.max(3, bombs); i++) { if ((e = some())) { e.t = 'bomb'; e.shield = 0; e.hp = e.max = Math.max(1, Math.round(base * FOES.bomb.hp)); } }
+    else if (st.rule === 'stars') for (i = 0; i < 4; i++) { if ((e = some())) e.star = 1; }
+    else if (st.rule === 'gaps') { for (i = Math.floor(ms.length / 5); i > 0; i--) { e = some(); st.ents.splice(st.ents.indexOf(e), 1); } }
+    else if (st.rule === 'orbs') for (i = 0; i < 2; i++) for (var t = 0; t < 12; t++) { c = 1 + ri(st, 'rs', COLS - 2); r = 3 + ri(st, 'rs', 10); if (!occupied(st, c, r)) { addEnt(st, 'ball', c, r, 0); break; } }
+  }
   // a boss calls five friends to the top row now and then
   function partyHelpers(st) {
-    [1, 3, 11, 13].forEach(function (c) { if (!occupied(st, c, 0)) addEnt(st, st.helpers % 2 ? 'bat' : 'bomb', c, 0, Math.max(1, Math.round(partyHp(st.stageNo)))); });
+    [1, 3, 11, 13].forEach(function (c) { if (!occupied(st, c, 0)) addEnt(st, st.helpers % 2 ? 'bat' : 'bomb', c, 0, Math.max(1, Math.round(partyHp(partyNo(st))))); });
   }
 
   // everything next to a cell once, however many cells it covers
@@ -1042,7 +1062,7 @@
   }
   function partyBoom(st, q) {
     st.events.push({ k: 'boom', id: q.id });
-    around(st, q.col, q.row, 1, 1, 1, Math.max(3, Math.ceil(partyHp(st.stageNo) * PARTY.bomb)) * (st.rel.boom ? POW(2, st.rel.boom) : 1), 'boom', 0, q.id);
+    around(st, q.col, q.row, 1, 1, st.rule === 'boom' ? 2 : 1, Math.max(3, Math.ceil(partyHp(partyNo(st)) * PARTY.bomb)) * (st.rel.boom ? POW(2, st.rel.boom) : 1), 'boom', 0, q.id);
   }
   function partyFuses(st, v) {
     var left = [];
@@ -1480,7 +1500,7 @@
     if (st.big !== 2 || st.spawnLeft > 0 || st.bossDue || st.stage === st.bossAt) return;
     var left = st.ents.filter(function (e) { return !e.dead && FOES[e.t].kind === 'm'; });
     var limit=st.trial&&st.shots>=2?4:3;
-    if (!left.length || left.length > Math.max(limit, Math.round((st.waveBricks || 0) * (st.party ? PARTY.crumble : tb(st, 'Crumble'))))) return;
+    if (!left.length || left.length > Math.max(limit, Math.round((st.waveBricks || 0) * (st.party ? st.rule === 'crumble' ? 0.25 : PARTY.crumble : tb(st, 'Crumble'))))) return;
     st.events.push({ k: 'crumble', n: left.length });
     for (var i = 0; i < left.length; i++) damage(st, left[i], left[i].hp + left[i].shield, 'boom');
   }
@@ -1494,7 +1514,7 @@
       if (st.hearts <= 0) { rebuild(st); return finish(st, 'out'); }
       if (st.bossDue && st.turn >= 2) { placeBoss(st); }
       else if (st.spawnLeft > 0) { if (st.course) courseReinforcements(st); else spawnRow(st, 0); st.spawnLeft--; }
-      else if (st.party) { if (st.bossAt && st.turn % 3 === 2 && st.helpers < 6) { st.helpers++; partyHelpers(st); } }
+      else if (st.party) { if ((st.stageNo ? st.bossAt : st.stage === st.bossAt) && st.turn % 3 === 2 && st.helpers < 6) { st.helpers++; partyHelpers(st); } }
       else if (!st.arc && st.stage === st.bossAt && st.helpers < 5 && monstersLeft(st) && st.turn % (st.dense ? 2 : 3) === 0) { st.helpers++; spawnRow(st, 0); }   // the boss calls a few helpers
       st.turn++;
       rebuild(st);
@@ -1652,7 +1672,7 @@
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DENUVYLZ]\d{8}|3\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DENUVYLZ45]\d{8}|3\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };

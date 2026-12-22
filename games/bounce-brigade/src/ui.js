@@ -133,7 +133,7 @@
       if (id === 'play' && wasPicking && $('play').focus) $('play').focus({ preventScroll: true });
     }
     if (id === 'title') { refreshFromDisk();renderTitle();if(storageState)saveWarning(); }
-    if (MUSIC) MUSIC.mood(id === 'play' && st && !st.over ? (st.bossAt && st.party || st.stage === st.bossAt ? 'tense' : 'play') : id === 'pick' || id === 'melt' ? 'calm' : 'menu');
+    if (MUSIC) MUSIC.mood(id === 'play' && st && !st.over ? (st.bossAt && st.party && st.stageNo || st.stage === st.bossAt ? 'tense' : 'play') : id === 'pick' || id === 'melt' ? 'calm' : 'menu');
     if (CGM) ADS.setPlaying(id === 'play' && !!st && !st.over && !paused);   // CrazyGames: gameplay only while a board is really played
     else ADS.playing(id === 'play' || id === 'pick' || id === 'pause');   // ads never while a board is on
   }
@@ -340,7 +340,7 @@
     var solo = B.soloBall(st);
     if (st.stageNo === 1 && st.shots === 0) return T('누른 채로 겨누고, 떼면 쏴요');
     if (st.stageNo === 1) return words('빨간 폭탄을 맞히면 옆 폭탄까지 줄줄이 터져요', 'Hit a red bomb and the ones beside it go off too');
-    if (st.bossAt) return words('두목 옆 폭탄을 터뜨리면 크게 아파해요', 'Bombs next to the boss hurt it a lot');
+    if (st.stageNo ? st.bossAt : st.stage === st.bossAt) return words('두목 옆 폭탄을 터뜨리면 크게 아파해요', 'Bombs next to the boss hurt it a lot');
     if (st.stageNo <= 4 && solo) return words(T(B.UPS[solo].name) + '은 다른 공을 만나면 합쳐져요', 'Your ' + T(B.UPS[solo].name) + ' melts together with the next different ball');
     return words('그림 안쪽 빈틈으로 넣으면 오래 튕겨요', 'Slip balls into the gaps and they bounce for longer');
   }

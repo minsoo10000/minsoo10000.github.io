@@ -156,7 +156,7 @@
       "여기까지의 보상을 절반 받았어요.": "You kept half the rewards so far.",
       "몬스터가 너무 많이 내려왔어요. 모은 동전과 경험치는 남아요.": "Too many monsters reached the bottom. Your coins and XP stay.",
       "{boss}를 쓰러뜨렸어요. 남은 하트도 점수가 돼요.": "You beat {boss}. Leftover hearts count as points too.",
-      "{n}판을 깼어요. 모은 동전과 경험치는 그대로 남아요.": "You cleared {n} boards. Your coins and XP stay.",
+      "{n}판을 깼어요. 모은 동전과 경험치는 그대로 남아요.": "Boards cleared: {n}. Your coins and XP stay.",
       "친구 기록 {n}점을 넘었어요!": "You beat your friend's {n} points!",
       "친구 기록까지 {n}점 남았어요.": "{n} points short of your friend.",
       "하트": "Hearts",
