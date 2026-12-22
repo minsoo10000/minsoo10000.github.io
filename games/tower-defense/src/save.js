@@ -18,7 +18,7 @@
   var BACKUP_FORMAT = 1;
 
   function defaults() {
-    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: false, foes: {}, legends: {}, sea: {}, shiny: {} };
+    return { schema: SCHEMA, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: true, dmg: true, shake: true, tutorial: false, shards: 0, meta: {}, run: null, bestStage: -1, recipes: {}, runs: 0, autoWave: false, foes: {}, legends: {}, sea: {}, shiny: {} };
   }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.

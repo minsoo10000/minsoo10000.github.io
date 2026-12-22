@@ -5,7 +5,8 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
-const FILES = ['engine.js', 'planning.js', 'i18n.js', 'save.js', 'audio.js', 'garden-art.js', 'render.js', 'ads.js', 'ui.js'];
+const FILES = ['engine.js', 'planning.js', 'i18n.js', 'save.js', 'audio.js', 'view.js', 'garden-art.js', 'render.js', 'ads.js', 'ui.js'];
+const shared = p => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8');   // used by every game
 const bundle = list => list.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
 
 function page() {
@@ -55,7 +56,7 @@ function buildCG(out) {
   const html = page().replace(/<a class="gamebox-back"[^>]*>[\s\S]*?<\/a>/g, '');
   const result = B.make({
     html, js, out: out === null ? null : (out || CG_OUT),
-    inline: { '../season.js': fs.readFileSync(path.join(__dirname, '..', '..', 'season.js'), 'utf8') },
+    inline: { '../season.js': shared('season.js'), '../music.js': shared('music.js') },
     drop: ['../ads-config.js'],
     css: CG_CSS,
     title: 'Lantern Garden'

@@ -1,7 +1,7 @@
 /* 등불 정원 — canvas renderer. All art is drawn in code. */
 (function (root) {
   'use strict';
-  var LG = root.LG, ART = root.LGArt;
+  var LG = root.LGView || root.LG, ART = root.LGArt;   // LGView: the same rules data, turned for wide screens
   var TAU = Math.PI * 2;
 
   var EYE = { blot: '#ffe066', dart: '#ff9d5c', shell: '#d8e0e8', moth: '#e0b0ff', split: '#7cf0c0', mite: '#7cf0c0', mender: '#8be08b', brute: '#ff6b6b', lord: '#ff3b6b', wisp: '#9ff3ff', guard: '#8fc8ff' };
@@ -391,6 +391,7 @@
       g.restore();
     }
     self.setSpot = function (id, x, y) {
+      if (LG.tile) { var sp = LG.tile(x, y); x = sp.x; y = sp.y; }
       self.spot = id || 0;
       if (id) { text(x, y - 0.9, root.LGI ? root.LGI.t('praise.spot') : 'Best spot!', '#ffd84a', 0.42, -0.5); ring(x, y, 1.1, 'rgba(255,216,74,0.85)', 0.5, 0.07); }
     };
@@ -433,7 +434,7 @@
 
     self.events = function (evs, sound) {
       for (var i = 0; i < evs.length; i++) {
-        var e = evs[i];
+        var e = LG.event ? LG.event(evs[i]) : evs[i];
         switch (e.k) {
           case 'hit':
             if (contacts.length >= 24) contacts.shift();
@@ -563,6 +564,7 @@
     };
 
     self.draw = function (st, ui, dt) {
+      if (LG.state) { st = LG.state(st); ui = LG.ui(ui); }
       var T = self.T, dpr = self.dpr;
       self.time += dt;
       var steady = motion && motion.matches, time = steady ? 2 : self.time;

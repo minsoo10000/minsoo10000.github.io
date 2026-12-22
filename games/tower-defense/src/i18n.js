@@ -23,10 +23,10 @@
       "cg.datedNew":"새 {mode} 시작…",
       "cg.datedReplace":"{date}에 저장한 {mode}를 포기하고 새 도전을 시작할까요? 저장한 도전은 되돌릴 수 없어요.",
       "cg.datedConflict":"저장 상태가 바뀌었거나 확인되지 않아요. 기존 저장을 덮어쓰지 않았어요.",
-      "cg.challengeResume":"저장된 물결 {n} 이어하기",
+      "cg.challengeResume":"저장된 웨이브 {n} 이어하기",
       "cg.challengeGoal":"첫 기록에 도전",
       "cg.pitch":"소환은 운, 배치는 전략. 등불을 합치고 길목을 지켜요.",
-      "cg.firstGoal":"첫 목표: 같은 등불 둘을 합치고 첫 물결 막기",
+      "cg.firstGoal":"첫 목표: 같은 등불 둘을 합치고 첫 웨이브 막기",
       "cg.lesson":"첫 등불 키우기 · {n}/4",
       "input.explicitMerge":"빈 칸에 배치해 주세요. 합성은 합성 버튼으로 선택해요.",
       "bk.writeFail":"저장하지 못했어요. 기존 기록을 유지했으니 공간을 확보한 뒤 다시 시도해 주세요.",
@@ -40,17 +40,17 @@
       "native.checkpoint": "\ub3cc\uc544\uac08 \uc815\uc6d0",
       "native.party": "\ub4f1\ubd88 {n} \u00b7 \ube5b {l} \u00b7 \uae08\ud654 {g}",
       "native.intermission": "\uc815\uc6d0\uc0ac\uc758 \uc27c\ud130",
-      "native.fullscreen": "\ud654\uba74 \uac00\ub4dd \uc815\uc6d0 \ubcf4\uae30",
+      "native.fullscreen": "전체 화면",
       "native.window": "\ucc3d \ubaa8\ub4dc\ub85c \ub3cc\uc544\uac00\uae30",
       "native.fullscreenFail": "\uc774 \ud658\uacbd\uc5d0\uc11c\ub294 \uc804\uccb4 \ud654\uba74\uc744 \uc5f4 \uc218 \uc5c6\uc5b4\uc694.",
-      "native.keys": "Space \ub2e4\uc74c \ubb3c\uacb0 \u00b7 S \uc18c\ud658 \u00b7 U \uac15\ud654 \u00b7 F \ubc30\uc18d \u00b7 Esc \ub2eb\uae30 / \uc26c\uae30",
-      "native.wave": "\ubb3c\uacb0 {n} / {total}",
+      "native.keys": "Space 다음 웨이브 \u00b7 S \uc18c\ud658 \u00b7 U \uac15\ud654 \u00b7 F \ubc30\uc18d \u00b7 Esc \ub2eb\uae30 / \uc26c\uae30",
+      "native.wave": "웨이브 {n} / {total}",
 
       'title.edition': '달빛 숲을 지키는 등불 수호록',
       'board.label': '등불 정원 전장', 'drag.blocked': '등불을 놓을 수 없는 칸이에요',
       'placement.details': '등불 수치와 범위',
-      'placement.ground': '지상 경로 {n}%',
-      'placement.air': '비행 직선 {n}%',
+      'placement.ground': '길의 {n}%에 닿아요',
+      'placement.air': '하늘길 {n}%',
       'placement.lowAir': '대공 피해 60%',
       'placement.noAir': '대공 불가',
       'placement.note': '범위 안 이동 거리 비율 · 피해 예측 아님',
@@ -104,12 +104,12 @@
       'hud.wave': '웨이브', 'hud.speed': '속도', 'hud.sound': '소리', 'hud.pause': '일시정지',
       'game.summon': '소환', 'game.summonCost': '소환 {n}', 'game.pity': '{n}번 뒤 ★2 보장', 'game.pityNow': '이번엔 ★2 보장!',
       'flow.details': '안내', 'flow.on': '자동 진행 끄기', 'flow.off': '자동 진행 켜기', 'flow.ready': '소환·배치 후 첫 웨이브는 직접 시작해요', 'flow.empty': '등불이 없어서 자동 시작을 기다려요', 'flow.manual': '준비되면 웨이브 시작을 눌러요', 'flow.wait': '다음 웨이브 자동 · 끄면 기다려요', 'flow.count': '{n}초 뒤 자동 · 끄면 기다려요',
-      'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.auto': '{n}초 뒤 자동', 'game.coming': '그림자가 오는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
+      'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.auto': '{n}초 뒤 자동', 'game.coming': '막는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
       'game.handEmpty': '소환을 눌러 등불을 뽑아요', 'game.handHint': '등불을 고르고 빈 칸이나 같은 등불을 눌러요',
       'game.placeHere': '여기에 놓기', 'game.sellHand': '판매 +{n}', 'game.sold': '+{n} 골드',
       'game.merge': '합치기', 'game.sell': '판매 +{n}', 'game.sellSure': '정말 팔까요?', 'game.moveHint': '드래그로 이동·자리 교환 · 누르기는 선택·합치기 · 키보드: 등불 선택 후 Shift+방향키',
       'game.noMerge': '이 둘은 합칠 수 없어요', 'game.noTile': '여기엔 놓을 수 없어요', 'game.gold': '골드가 부족해요', 'game.gate': '두 등불 모두 강화 Lv{n}이 되면 합칠 수 있어요',
-      'game.recipeNear': '조합 {name} 재료 {a}/{b}', 'game.ready': '지금 가능', 'game.mergeTo': '합치기 → {c}', 'game.readyMore': '+{n}개 더', 'game.comboAria': '{a} + {b} → {c} 바로 합치기', 'game.needPiece': '{a}와 짝이 될 재료가 하나 더 필요해요', 'game.recipeNew': '새 조합!', 'game.recipeFound': '조합식 발견! 도감 {a}/{b}',
+      'game.recipeNear': '숨은 조합 재료 {a}/{b} 모음', 'game.ready': '지금 가능', 'game.mergeTo': '합치기 → {c}', 'game.readyMore': '+{n}개 더', 'game.comboAria': '{a} + {b} → {c} 바로 합치기', 'game.needPiece': '{a}와 짝이 될 재료가 하나 더 필요해요', 'game.recipeNew': '새 조합!', 'game.recipeFound': '조합식 발견! 도감 {a}/{b}',
       'game.stats.dmg': '피해', 'game.stats.dps': '초당 피해', 'game.stats.rate': '속도', 'game.stats.range': '사거리', 'game.stats.slow': '둔화', 'game.stats.income': '수입', 'game.stats.splash': '범위', 'game.stats.kills': '처치', 'game.stats.dealt': '누적 피해',
       'game.grade': '★{g}', 'game.air': '하늘',
       'kup.title': '종류별 강화', 'kup.lv': 'Lv {n}', 'kup.next': 'Lv {n}까지 {k}', 'kup.cost': '{n}', 'kup.max': '',
@@ -142,7 +142,7 @@
       'end.tip.ground': '길이 꺾이는 곳에 등불을 모으면 같은 적을 더 오래 때려요.',
       'end.tip.armor': '껍질이의 갑옷에 막혔어요. 햇살 렌즈 계열이 갑옷을 무시해요.',
       'pause.title': '잠시 멈춤', 'pause.resume': '계속하기', 'pause.quit': '처음 화면으로', 'pause.giveUp': '모험 그만두기', 'pause.giveUpSure': '한 번 더 누르면 모험이 끝나요',
-      'set.title': '설정', 'set.sound': '소리', 'set.dmg': '피해 숫자 보기', 'set.shake': '화면 흔들림', 'set.auto': '웨이브 자동 시작', 'set.lang': '언어 · Language',
+      'set.title': '설정', 'set.sound': '소리', 'set.music': '음악', 'set.dmg': '피해 숫자 보기', 'set.shake': '화면 흔들림', 'set.auto': '웨이브 자동 시작', 'set.lang': '언어 · Language',
       'set.backup': '기록 백업 · 가져오기', 'set.verify': '친구 기록 확인', 'set.reset': '진행 기록 지우기', 'set.resetSure': '한 번 더 누르면 모두 지워져요', 'set.resetDone': '지웠어요', 'set.close': '닫기',
       'set.about': '등불 정원 v{v} · 그림과 소리 모두 코드로 만든 오리지널 게임 · 인터넷 없이도 돼요',
       'bk.title': '기록 백업', 'bk.note': '진행 기록은 이 기기의 브라우저에만 있어요. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 파일로 저장해 두세요.',
@@ -198,7 +198,7 @@
       "native.checkpoint": "YOUR WAITING GARDEN",
       "native.party": "{n} lanterns \u00b7 {l} light \u00b7 {g} gold",
       "native.intermission": "THE GARDENER\u2019S REST",
-      "native.fullscreen": "Fill screen with the garden",
+      "native.fullscreen": "Full screen",
       "native.window": "Return to window",
       "native.fullscreenFail": "Full screen is unavailable in this environment.",
       "native.keys": "Space next wave \u00b7 S summon \u00b7 U upgrade \u00b7 F speed \u00b7 Esc back / pause",
@@ -207,8 +207,8 @@
       'title.edition': 'A moonlit defense adventure',
       'board.label': 'Lantern Garden battlefield', 'drag.blocked': 'This tile cannot hold a lantern',
       'placement.details': 'Lantern stats and range',
-      'placement.ground': 'Ground lanes {n}%',
-      'placement.air': 'Direct air lanes {n}%',
+      'placement.ground': 'Reaches {n}% of the path',
+      'placement.air': '{n}% of the air route',
       'placement.lowAir': '60% air damage',
       'placement.noAir': 'Cannot hit air',
       'placement.note': 'Travel inside range, not predicted damage',
@@ -267,7 +267,7 @@
       'game.placeHere': 'Place here', 'game.sellHand': 'Sell +{n}', 'game.sold': '+{n} gold',
       'game.merge': 'Merge', 'game.sell': 'Sell +{n}', 'game.sellSure': 'Sell it?', 'game.moveHint': 'Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow',
       'game.noMerge': 'These two can\'t merge', 'game.noTile': 'Can\'t place it here', 'game.gold': 'Not enough gold', 'game.gate': 'Both kinds need upgrade Lv{n} to merge',
-      'game.recipeNear': 'Recipe {name}: {a}/{b} ingredients', 'game.ready': 'Ready now', 'game.mergeTo': 'Merge → {c}', 'game.readyMore': '+{n} more', 'game.comboAria': 'Combine {a} + {b} → {c} now', 'game.needPiece': '{a} needs one more ingredient to pair with', 'game.recipeNew': 'New recipe!', 'game.recipeFound': 'Recipe found! Codex {a}/{b}',
+      'game.recipeNear': 'Hidden recipe: {a} of {b} found', 'game.ready': 'Ready now', 'game.mergeTo': 'Merge → {c}', 'game.readyMore': '+{n} more', 'game.comboAria': 'Combine {a} + {b} → {c} now', 'game.needPiece': '{a} needs one more ingredient to pair with', 'game.recipeNew': 'New recipe!', 'game.recipeFound': 'Recipe found! Codex {a}/{b}',
       'game.stats.dmg': 'Damage', 'game.stats.dps': 'DPS', 'game.stats.rate': 'Speed', 'game.stats.range': 'Range', 'game.stats.slow': 'Slow', 'game.stats.income': 'Income', 'game.stats.splash': 'Splash', 'game.stats.kills': 'Defeats', 'game.stats.dealt': 'Total dmg',
       'game.grade': '★{g}', 'game.air': 'Air',
       'kup.title': 'Kind Upgrades', 'kup.lv': 'Lv {n}', 'kup.next': '{k} to Lv {n}', 'kup.cost': '{n}', 'kup.max': '',
@@ -300,7 +300,7 @@
       'end.tip.ground': 'Lanterns grouped at the bends of the path hit each shadow for longer.',
       'end.tip.armor': 'Armored shells held out. Sun Lens lanterns ignore armor.',
       'pause.title': 'Paused', 'pause.resume': 'Resume', 'pause.quit': 'Home', 'pause.giveUp': 'End adventure', 'pause.giveUpSure': 'Tap again to end the adventure',
-      'set.title': 'Settings', 'set.sound': 'Sound', 'set.dmg': 'Damage numbers', 'set.shake': 'Screen shake', 'set.auto': 'Auto-start waves', 'set.lang': 'Language · 언어',
+      'set.title': 'Settings', 'set.sound': 'Sound', 'set.music': 'Music', 'set.dmg': 'Damage numbers', 'set.shake': 'Screen shake', 'set.auto': 'Auto-start waves', 'set.lang': 'Language · 언어',
       'set.backup': 'Back up · restore', 'set.verify': 'Check a friend\'s score', 'set.reset': 'Erase progress', 'set.resetSure': 'Tap again to erase everything', 'set.resetDone': 'Erased', 'set.close': 'Close',
       'set.about': 'Lantern Garden v{v} · an original game, art and sound all made in code · works offline',
       'bk.title': 'Backup', 'bk.note': 'Your progress lives only in this browser. Save a file before clearing browser data or switching devices.',
@@ -510,20 +510,21 @@
   S.ko["audit.fresh"]="새 모험을 준비해요."; S.en["audit.fresh"]="Prepare a new adventure.";
   S.ko["plan.buyAria"]="{name} 강화 · {n}골드"; S.en["plan.buyAria"]="Upgrade {name} for {n} gold";
   S.ko["plan.shortGold"]="금화 {n} 더 필요"; S.en["plan.shortGold"]="Need {n} more gold";
+  S.ko["audit.carryMore"]="그 밖에 {n}종류"; S.en["audit.carryMore"]="and {n} more kinds";
   S.ko["plan.hit"]="한 발 {n}"; S.en["plan.hit"]="Hit {n}";
   S.ko["plan.beam"]="광선 DPS {a}~{b}"; S.en["plan.beam"]="Beam DPS {a}–{b}";
   S.ko["plan.rate"]="간격 {a}→{b}초"; S.en["plan.rate"]="Interval {a}→{b}s";
   S.ko["plan.crit"]="치명 확률 {a}→{b}%"; S.en["plan.crit"]="Critical chance {a}→{b}%";
   S.ko["plan.range"]="사거리 {a}→{b}"; S.en["plan.range"]="Range {a}→{b}";
   S.ko["plan.sampleField"]="현재 ★{g} 등불 ({x},{y}) 기준"; S.en["plan.sampleField"]="Current ★{g} lantern at ({x},{y})";
-  S.ko["plan.sampleEmpty"]="아직 미배치 · ★1 기본형 예시"; S.en["plan.sampleEmpty"]="Not placed yet · ★1 base example";
+  S.ko["plan.sampleEmpty"]="아직 놓지 않은 등불"; S.en["plan.sampleEmpty"]="not placed yet";
   S.ko["plan.normal"]="일반 {p}% · Lv{a}→{b}"; S.en["plan.normal"]="Normal {p}% · Lv{a}→{b}";
-  S.ko["plan.great"]="대성공 {p}% · Lv{a}→{b}"; S.en["plan.great"]="Great success {p}% · Lv{a}→{b}";
+  S.ko["plan.great"]="{p}% 확률로 두 레벨,"; S.en["plan.great"]="{p}% chance of two levels:";
   S.ko["plan.excludes"]="기본 공격 기준 · 적 방어·범위·스킬 피해는 별도"; S.en["plan.excludes"]="Basic attack only · enemy armor, area and skill damage are separate";
   S.ko["plan.mergeTitle"]="합성 전 확인"; S.en["plan.mergeTitle"]="Before merging";
-  S.ko["plan.mergeField"]="전장 {a}개→{b}개 · 재료 자리의 공격이 사라져요"; S.en["plan.mergeField"]="Field {a}→{b} · the material position stops firing";
-  S.ko["plan.mergeHand"]="전장 {a}개→{b}개 · 가방 재료 1개 사용"; S.en["plan.mergeHand"]="Field {a}→{b} · consumes 1 hand material";
-  S.ko["plan.mergeGrade"]="합성 후 ★{n}"; S.en["plan.mergeGrade"]="Result ★{n}";
+  S.ko["plan.mergeField"]="두 등불이 한자리로 모여요"; S.en["plan.mergeField"]="Two lanterns become one on this tile";
+  S.ko["plan.mergeHand"]="손에 든 등불을 하나 써요"; S.en["plan.mergeHand"]="Uses one lantern from your hand";
+  S.ko["plan.mergeGrade"]="합치면 ★{n}"; S.en["plan.mergeGrade"]="Merged: ★{n}";
   S.ko["plan.mergeNote"]="경로 비율은 피해 예측이 아니에요. 두 위치가 한 위치로 모이는 점도 보세요."; S.en["plan.mergeNote"]="Path coverage is not damage. Two firing positions become one when the material is on the field.";
   S.ko["plan.airReady"]="대공 등불 사거리가 비행 경로를 덮는지 확인해요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
   S.ko["plan.airLow"]="일반 등불은 공중 효율이 낮아요. 대공 등불을 비행 경로 곁에 배치해요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";
@@ -532,7 +533,7 @@
   S.ko["plan.fast"]="빠른 적이 사거리 안에 오래 머물도록 배치해요"; S.en["plan.fast"]="Place lanterns so fast enemies stay in range longer";
   S.ko["plan.ground"]="굽이 안쪽에서 긴 구간을 공격하도록 배치해요"; S.en["plan.ground"]="Cover a long section of a bend from the inside";
   S.ko["plan.early"]="+{n}금 · 적 {k}와 겹침"; S.en["plan.early"]="+{n} gold · {k} foes overlap";
-  S.ko["plan.earlyRisk"]="+{n}골드를 받고, 남은 적 {k}마리와 다음 웨이브를 함께 상대해요"; S.en["plan.earlyRisk"]="Gain {n} gold and face the next wave alongside {k} remaining enemies";
+  S.ko["plan.earlyRisk"]="지금 부르면 +{n}골드 · 남은 적 {k}마리"; S.en["plan.earlyRisk"]="Call now for +{n} gold · {k} still walking";
   S.ko["plan.overlap"]="남은 적 {n}마리와 겹쳐요"; S.en["plan.overlap"]="Overlaps {n} remaining foes";
   S.ko["plan.leak"]="{name} 통과로 빛 −{n}"; S.en["plan.leak"]="{name} leaks cost {n} heart lights";
   S.ko["plan.retryAction"]="다음 시도: {action}"; S.en["plan.retryAction"]="Next attempt: {action}";
@@ -541,7 +542,7 @@
   S.ko["plan.locked"]="아직 재료가 없는 상위 조합 {n}개 보기"; S.en["plan.locked"]="View {n} higher recipes with no materials yet";
   S.ko["audit.outcome"]="도달 웨이브 {n} / 완료 웨이브 {d}"; S.en["audit.outcome"]="Wave reached {n} / waves cleared {d}";
   S.ko["audit.carryTitle"]="다음 정원으로 함께 가요"; S.en["audit.carryTitle"]="Carried to the next garden";
-  S.ko["audit.carrySummary"]="보존 · 금화 {g} · 계열 강화 유지 / 새 정원 목숨 {l}"; S.en["audit.carrySummary"]="Kept \u00b7 gold {g} \u00b7 kind upgrades kept / next lives {l}";
+  S.ko["audit.carrySummary"]="금화 {g}, 등불 심장 {l}개로 시작"; S.en["audit.carrySummary"]="Start with {g} gold and {l} heart lights";
   S.ko['tactics.full']='정원이 가득 찼어요. 소환한 등불은 손패에 보관했어요. 합성하거나 판매해 자리를 만드세요.';
   S.en['tactics.full']='Garden full: the summoned lantern is safe in your hand. Merge or sell to free a tile.';
   if (typeof module !== 'undefined' && module.exports) module.exports = I;

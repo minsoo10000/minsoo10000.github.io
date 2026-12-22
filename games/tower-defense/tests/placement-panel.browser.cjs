@@ -18,7 +18,7 @@ const root=path.resolve(__dirname,'../../..'), server=http.createServer((q,res)=
     const xy=await p.evaluate(type=>{
      const st=LGUI.G.st;st.towers.length=0;st.hand.splice(0,st.hand.length,{t:type,g:1,s:40});
      const tile={x:4,y:5};if(!LG.place(st,0,tile.x,tile.y).ok)throw Error(type);
-     const b=document.getElementById('board').getBoundingClientRect();return[b.x+(tile.x+.5)*b.width/LG.COLS,b.y+(tile.y+.5)*b.height/LG.ROWS];
+     const b=document.getElementById('board').getBoundingClientRect();const at=LGView.tile(tile.x,tile.y);return[b.x+(at.x+.5)*b.width/LGView.COLS,b.y+(at.y+.5)*b.height/LGView.ROWS];
     },type);
     await p.mouse.click(...xy);try{await p.locator('.placement-stats').waitFor({state:'visible',timeout:4000});}catch(e){throw Error(JSON.stringify({engine,lang,type,width,height,xy,state:await p.evaluate(()=>({mode:LGUI.G.mode,selected:LGUI.G.tId,overlay:[...document.querySelectorAll('.overlay.on')].map(x=>x.id)}))}),{cause:e});}
     if(type==='mortar')await p.waitForTimeout(700);
