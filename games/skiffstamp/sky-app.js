@@ -79,7 +79,7 @@ function openPick() {
   setMode('pick'); guard = performance.now() + 420; const n = run.stop - 1;
   $('pickTitle').textContent = say(`Welcome to ${stopName(n, 'en')}`, `${stopName(n, 'ko')} 도착`); $('pickPay').textContent = say('Mail delivered. Pick one gift for this flight.', '편지를 전했어요. 이번 비행에 쓸 선물을 하나 골라요.');
   $('cards').replaceChildren(...run.offer.map((k, i) => {
-    const b = document.createElement('button'), a = document.createElement('canvas'), have = run.gifts[k] || 0; b.className = 'card'; b.dataset.gift = k; a.width = a.height = 144; A.gift(a.getContext('2d'), k, 144);
+    const b = document.createElement('button'), a = document.createElement('canvas'), have = run.gifts[k] || 0; b.className = 'card'; b.dataset.gift = k; a.width = a.height = 144; gift(a.getContext('2d'), k, 144);
     b.append(a); b.insertAdjacentHTML('beforeend', `<span><strong>${GIFTS[k][L][0]}${have ? ` <i>${say('Lv ', '')}${have + 1}${say('', '단계')}</i>` : ''}</strong><small>${GIFTS[k][L][1]}</small></span><kbd>${i + 1}</kbd>`); b.onclick = () => take(i); return b;
   }));
   keep();
@@ -88,7 +88,7 @@ function take(i) {
   if (mode !== 'pick' || performance.now() < guard) return; const k = pick(run, i); if (!k) return;
   play('pick'); paintGifts(k); setMode('fly'); cheer(GIFTS[k][L][0]); burst(planeX(), view.y, 14, ['#ffe27a', '#9fe0ff', '#ffffff']); if (k === 'rocket') dashOn(); canvas.focus({preventScroll: true});
 }
-function paintGifts(fresh) { $('gifts').replaceChildren(...Object.entries(run.gifts).filter(([, n]) => n > 0).map(([k, n]) => { const s = document.createElement('span'), a = document.createElement('canvas'); a.width = a.height = 72; A.gift(a.getContext('2d'), k, 72); s.append(a); s.title = GIFTS[k][L].join(': '); if (n > 1) s.insertAdjacentHTML('beforeend', `<b>${n}</b>`); if (k === fresh) s.className = 'new'; return s; })); }
+function paintGifts(fresh) { $('gifts').replaceChildren(...Object.entries(run.gifts).filter(([, n]) => n > 0).map(([k, n]) => { const s = document.createElement('span'), a = document.createElement('canvas'); a.width = a.height = 72; gift(a.getContext('2d'), k, 72); s.append(a); s.title = GIFTS[k][L].join(': '); if (n > 1) s.insertAdjacentHTML('beforeend', `<b>${n}</b>`); if (k === fresh) s.className = 'new'; return s; })); }
 function landed() {
   const d = structuredClone(rec), prev = rec.best, r = settle(d, run); result = r; if (r) commit(d); play(r?.record ? 'record' : 'land'); if (r?.record && prev) ADS?.happy();
   setMode('landing'); setTimeout(() => { if (mode === 'landing') openResult(prev); }, quiet ? 200 : 750);
@@ -118,7 +118,7 @@ function shop(hit) {
 function planes() {
   const open = canUnlock(rec) || -1;
   $('planes').replaceChildren(...CRAFT.map((p, i) => {
-    const b = document.createElement('button'), a = document.createElement('canvas'), own = i <= rec.unlocked, sel = i === rec.craft; a.width = 150; a.height = 84; A.plane(a.getContext('2d'), i, 78, 42, 100, -.08, 1, false);
+    const b = document.createElement('button'), a = document.createElement('canvas'), own = i <= rec.unlocked, sel = i === rec.craft; a.width = 150; a.height = 84; { const q = a.getContext('2d'); if (!window.SK3?.on || !window.SK3.plane(q, i, 75, 44, 104)) A.plane(q, i, 78, 42, 100, -.08, 1, false); }
     b.className = 'plane' + (sel ? ' sel' : '') + (own ? '' : ' far') + (i === open ? ' can' : ''); b.dataset.craft = i; b.disabled = sel || !writable || (!own && i !== open); b.setAttribute('aria-pressed', String(sel));
     const name = say(p.en, i === 2 ? '복엽기' : i === 4 ? '제트기' : p.ko); b.title = name + (PERK[i] ? ': ' + PERK[i][L] : '');
     b.append(a); b.insertAdjacentHTML('beforeend', `<strong>${name}</strong><small>${sel ? say('Flying this', '타는 중') : own ? (PERK[i] ? PERK[i][L] : say('Light and simple', '가볍고 단순해요')) : i === open ? say(`Get it · ${p.fee} coins`, `${p.fee}코인에 받기`) : i > rec.unlocked + 1 ? say('After the one before', '앞 비행기 다음에') : rec.best < p.need ? say(`Fly ${N(p.need)} m`, `${N(p.need)}m 날면 열려요`) : say(`${p.fee} coins`, `${p.fee}코인 필요`)}</small>`);
@@ -128,6 +128,8 @@ function planes() {
 let albumFrom = 'title';
 function album() { albumFrom = mode; $('albumLine').textContent = rec.stops ? say(`${Math.min(12, rec.stops)} of 12 places reached. Next: ${stopName(rec.stops, 'en')}, ${N(stopX(rec.stops))} m`, `열두 곳 가운데 ${Math.min(12, rec.stops)}곳에 갔어요. 다음은 ${stopName(rec.stops, 'ko')}, ${N(stopX(rec.stops))}m`) : say('Fly 400 m to reach the first stop.', '400m를 날면 첫 우표를 받아요.');
   $('stamps').replaceChildren(...Array.from({length: 12}, (_, n) => { const f = document.createElement('figure'), a = document.createElement('canvas'), got = n < rec.stops; a.width = a.height = 132; A.stamp(a.getContext('2d'), n, 132, got); f.append(a); if (!got) f.className = 'none'; f.insertAdjacentHTML('beforeend', `<figcaption>${got ? stopAt(n)[L] : N(stopX(n)) + ' m'}</figcaption>`); return f; })); setMode('album'); $('albumClose').focus({preventScroll: true}); }
+
+const gift = (q, k, px) => { if (!window.SK3?.on || !window.SK3.gift(q, k, px)) A.gift(q, k, px); };
 
 // ---------------------------------------------------------------- feedback
 function burst(x, y, n, cols, v = 190) { if (quiet) n = Math.min(4, n); for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, q = v * (.35 + Math.random() * .8); bits.push({x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, r: 2 + Math.random() * 3.5, t: 0, life: .45 + Math.random() * .35, col: cols[i % cols.length], g: 160}); } }
@@ -199,29 +201,44 @@ function sling(px, py) { // the launcher: two posts and a band
   c.strokeStyle = '#e0556a'; c.lineWidth = s * .06; c.beginPath(); c.moveTo(x + s * .42, y - s * .08); c.lineTo(px - s * .3, py + s * .06); c.lineTo(x - s * .02, y - s * .08); c.stroke();
   return () => { c.strokeStyle = '#8a5236'; c.lineWidth = s * .14; c.beginPath(); c.moveTo(x + s * .18, y + s * .32); c.lineTo(x - s * .02, y - s * .1); c.stroke(); A.disc(c, x - s * .02, y - s * .1, s * .09, '#ffd27a'); A.disc(c, x + s * .42, y - s * .1, s * .08, '#ffd27a'); };
 }
-function draw(dt) {
-  c.setTransform(D, 0, 0, D, 0, 0); const G = ground(), s = size();
-  A.backdrop(c, W, H, G, {...look, scroll, t: clock, speed: run && mode === 'fly' ? Math.min(2, run.spd / 90 + (run.dash > 0 ? .8 : 0)) : .2, quiet});
+// the same picture for sky3d.js: what is where, in page pixels
+function scene3(G, s) {
+  const o = {W, H, G, s, t: quiet ? 2 : clock, look, scroll, quiet, bits, warm: warmFx, fresh: run ? run.id : 'home'};
   if (!run) {
     const show = mode === 'ready', bob = Math.sin(clock * 1.8) * H * .008, x = show ? padX() + pull.x : W * (tall() ? .5 : .7), y = show ? padY() + pull.y + bob * .3 : H * (tall() ? .5 : .46) + bob * 2;
-    if (show) { const front = sling(x, y); if (pull.x || pull.y) for (let i = 1; i < 9; i++) { const q = i / 9, k = Math.hypot(pull.x, pull.y) / s; A.disc(c, padX() + q * s * 3.5 * k, padY() - (q * (1.1 + pull.y / s) - q * q * .7) * s * 2 * k, 4 - q * 2, `rgba(255,240,190,${.9 - q * .7})`); } A.plane(c, rec.craft, x, y, s, pull.x || pull.y ? Math.atan2(-pull.y, Math.max(1, -pull.x)) * .7 : -.12, clock, false); front(); if (!pull.x && !quiet) { const u = clock * .7 % 1; c.globalAlpha = Math.sin(u * Math.PI) * .8; A.disc(c, x - s * .2 - u * s * .9, y + s * .55 + u * s * .3, s * .1, '#fff'); c.globalAlpha = 1; } }
-    else { for (let i = 0; i < (tall() ? 5 : 3); i++) A.envelope(c, x - s * (1.1 + i * .62), y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s * (.3 - i * .025), Math.sin(clock + i) * .4); A.plane(c, rec.craft, x, y, s * 1.5, -.1 + Math.sin(clock * 1.3) * .04, clock, false); }
+    o.air = !show; o.plane = {id: rec.craft, x, y, s: show ? s : s * 1.5, rot: show ? (pull.x || pull.y ? Math.atan2(-pull.y, Math.max(1, -pull.x)) * .7 : -.12) : -.1 + Math.sin(clock * 1.3) * .04}; if (show) o.sling = {x: padX(), y: padY()};
+    else o.mail = Array.from({length: tall() ? 5 : 3}, (_, i) => ({x: x - s * (1.1 + i * .62), y: y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s: s * (.42 - i * .035), r: Math.sin(clock + i) * .4})); return o;
+  }
+  const px = view.x, y = view.y, ppm = view.ppm, X = m => px + (m - run.dist) * ppm, hot = mode === 'fly' ? near(run) : null, hop = hopT < .25 && !quiet ? Math.sin(hopT / .25 * Math.PI) * .14 : 0;
+  o.stops = []; for (let n = Math.max(0, run.stop - 1); n < run.stop + 2; n++) { const x = X(stopX(n)); if (x > -s * 2 && x < W + s * 2) o.stops.push({x, done: n < run.stop}); }
+  if (rec.best > 0 && X(rec.best) > 0 && X(rec.best) < W) o.best = X(rec.best); o.dash = run.dash > 0; if (!quiet) o.trail = trail.map(q => ({x: X(q.d), y: q.y})); if (run.gifts.birds) o.birds = Math.min(8, 2 + run.gifts.birds);
+  o.things = []; for (const t of run.things) { const [x, ty, dim] = place(t, px, y, ppm, s); if (x > W + s || x < -s) continue; const is = hot?.thing === t; o.things.push({kind: t.kind, n: t.n, x, y: ty, s: s * (t.kind === 'ring' ? .95 : .8), hot: is, sweet: is && hot.sweet, dim}); }
+  o.plane = {id: run.craft, x: px, y, s: s * (1 + hop), rot: view.tilt, dash: run.dash > 0}; return o;
+}
+function place(t, px, y, ppm, s) { const d = t.x - run.dist, off = Math.max(0, Math.min(1, (Math.abs(d) - reach(run).open) / (run.spd * 1.3))); return [px + d * ppm, y + Math.sin(t.n * 2.1) * H * .07 * off, d < -reach(run).open * .9]; }
+function draw(dt) {
+  c.setTransform(D, 0, 0, D, 0, 0); const G = ground(), s = size(), three = !!window.SK3?.on && window.SK3.frame(canvas, scene3(G, s)); if (three) c.clearRect(0, 0, W, H); else {
+  A.backdrop(c, W, H, G, {...look, scroll, t: clock, speed: run && mode === 'fly' ? Math.min(2, run.spd / 90 + (run.dash > 0 ? .8 : 0)) : .2, quiet}); }
+  if (!run) {
+    const show = mode === 'ready', bob = Math.sin(clock * 1.8) * H * .008, x = show ? padX() + pull.x : W * (tall() ? .5 : .7), y = show ? padY() + pull.y + bob * .3 : H * (tall() ? .5 : .46) + bob * 2;
+    if (show) { const front = three ? () => {} : sling(x, y); if (pull.x || pull.y) for (let i = 1; i < 9; i++) { const q = i / 9, k = Math.hypot(pull.x, pull.y) / s; A.disc(c, padX() + q * s * 3.5 * k, padY() - (q * (1.1 + pull.y / s) - q * q * .7) * s * 2 * k, 4 - q * 2, `rgba(255,240,190,${.9 - q * .7})`); } if (!three) A.plane(c, rec.craft, x, y, s, pull.x || pull.y ? Math.atan2(-pull.y, Math.max(1, -pull.x)) * .7 : -.12, clock, false); front(); if (!pull.x && !quiet) { const u = clock * .7 % 1; c.globalAlpha = Math.sin(u * Math.PI) * .8; A.disc(c, x - s * .2 - u * s * .9, y + s * .55 + u * s * .3, s * .1, '#fff'); c.globalAlpha = 1; } }
+    else if (!three) { for (let i = 0; i < (tall() ? 5 : 3); i++) A.envelope(c, x - s * (1.1 + i * .62), y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s * (.3 - i * .025), Math.sin(clock + i) * .4); A.plane(c, rec.craft, x, y, s * 1.5, -.1 + Math.sin(clock * 1.3) * .04, clock, false); }
   } else {
     const px = view.x, y = view.y, ppm = view.ppm, X = m => px + (m - run.dist) * ppm;
     // stops ahead: a post house with a flag
-    for (let n = Math.max(0, run.stop - 1); n < run.stop + 2; n++) { const x = X(stopX(n)); if (x < -s * 2 || x > W + s * 2) continue; c.fillStyle = '#e9d5a3'; c.fillRect(x - 2, G - s * 1.5, 4, s * 1.5 + H * .02); A.poly(c, [x, G - s * 1.5, x + s * .85, G - s * 1.28, x, G - s * 1.05], n < run.stop ? '#9dffd8' : '#ff7f8f', '#28304f', 2); A.envelope(c, x + s * .27, G - s * 1.28, s * .26, 0); text(stopName(n, L), x, G - s * 1.62, Math.max(14, s * .2), '#fff'); }
-    if (rec.best > 0) { const x = X(rec.best); if (x > 0 && x < W) { c.strokeStyle = '#9dffd8aa'; c.setLineDash([8, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(x, H * .16); c.lineTo(x, G); c.stroke(); c.setLineDash([]); text(say('Best', '최고'), x, H * .16 - 6, 14, '#9dffd8'); } }
-    if (warmFx > 0) { c.save(); c.globalAlpha = Math.min(1, warmFx) * .55; const g = c.createLinearGradient(0, G, 0, y - s); g.addColorStop(0, '#ffb34700'); g.addColorStop(.5, '#ffcf7a99'); g.addColorStop(1, '#ffcf7a00'); c.fillStyle = g; c.fillRect(px - s * .7, y - s, s * 1.4, G - y + s); c.restore(); }
-    if (!quiet) { c.lineCap = 'round'; for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i], q = i / trail.length; c.strokeStyle = run.dash > 0 ? `rgba(255,${170 + q * 60},110,${q * .7})` : `rgba(255,248,225,${q * .4})`; c.lineWidth = q * s * (run.dash > 0 ? .3 : .09); c.beginPath(); c.moveTo(X(a.d), a.y); c.lineTo(X(b.d), b.y); c.stroke(); } }
+    for (let n = Math.max(0, run.stop - 1); n < run.stop + 2; n++) { const x = X(stopX(n)); if (x < -s * 2 || x > W + s * 2) continue; if (three) { text(stopName(n, L), x, G - s * 1.9, Math.max(14, s * .2), '#fff'); continue; } c.fillStyle = '#e9d5a3'; c.fillRect(x - 2, G - s * 1.5, 4, s * 1.5 + H * .02); A.poly(c, [x, G - s * 1.5, x + s * .85, G - s * 1.28, x, G - s * 1.05], n < run.stop ? '#9dffd8' : '#ff7f8f', '#28304f', 2); A.envelope(c, x + s * .27, G - s * 1.28, s * .26, 0); text(stopName(n, L), x, G - s * 1.62, Math.max(14, s * .2), '#fff'); }
+    if (rec.best > 0) { const x = X(rec.best); if (x > 0 && x < W) { if (three) { text(say('Best', '최고'), x, H * .16 - 6, 14, '#9dffd8'); } else { c.strokeStyle = '#9dffd8aa'; c.setLineDash([8, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(x, H * .16); c.lineTo(x, G); c.stroke(); c.setLineDash([]); text(say('Best', '최고'), x, H * .16 - 6, 14, '#9dffd8'); } } }
+    if (warmFx > 0 && !three) { c.save(); c.globalAlpha = Math.min(1, warmFx) * .55; const g = c.createLinearGradient(0, G, 0, y - s); g.addColorStop(0, '#ffb34700'); g.addColorStop(.5, '#ffcf7a99'); g.addColorStop(1, '#ffcf7a00'); c.fillStyle = g; c.fillRect(px - s * .7, y - s, s * 1.4, G - y + s); c.restore(); }
+    if (!quiet && !three) { c.lineCap = 'round'; for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i], q = i / trail.length; c.strokeStyle = run.dash > 0 ? `rgba(255,${170 + q * 60},110,${q * .7})` : `rgba(255,248,225,${q * .4})`; c.lineWidth = q * s * (run.dash > 0 ? .3 : .09); c.beginPath(); c.moveTo(X(a.d), a.y); c.lineTo(X(b.d), b.y); c.stroke(); } }
     const hot = mode === 'fly' ? near(run) : null;
-    for (const t of run.things) { const d = t.x - run.dist, x = px + d * ppm; if (x > W + s || x < -s) continue; const off = Math.max(0, Math.min(1, (Math.abs(d) - reach(run).open) / (run.spd * 1.3))), ty = y + Math.sin(t.n * 2.1) * H * .07 * off, is = hot?.thing === t; if (d < -reach(run).open * .9) c.globalAlpha = .4; if (t.kind === 'ring') A.ring(c, x, ty, s * .95, is, is && hot.sweet, clock); else if (t.kind === 'letter') { if (is) A.glow(c, x, ty, s * .8, '255,240,190', .6); A.balloon(c, x, ty + s * .12, s * .8, clock + t.n); } else A.comet(c, x, ty, s * .8, clock); c.globalAlpha = 1; }
-    if (run.gifts.birds) for (let i = 0; i < 2 + run.gifts.birds; i++) { const bx = px - s * (.75 + i * .3), by = y - s * (.35 + (i % 2) * .3) + Math.sin(clock * 3 + i) * 5, f = Math.sin(clock * 14 + i) * s * .06; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(bx - s * .11, by - f); c.lineTo(bx, by); c.lineTo(bx + s * .11, by - f); c.stroke(); }
+    if (!three) for (const t of run.things) { const [x, ty, dim] = place(t, px, y, ppm, s); if (x > W + s || x < -s) continue; const is = hot?.thing === t; if (dim) c.globalAlpha = .4; if (t.kind === 'ring') A.ring(c, x, ty, s * .95, is, is && hot.sweet, clock); else if (t.kind === 'letter') { if (is) A.glow(c, x, ty, s * .8, '255,240,190', .6); A.balloon(c, x, ty + s * .12, s * .8, clock + t.n); } else A.comet(c, x, ty, s * .8, clock); c.globalAlpha = 1; }
+    if (run.gifts.birds && !three) for (let i = 0; i < 2 + run.gifts.birds; i++) { const bx = px - s * (.75 + i * .3), by = y - s * (.35 + (i % 2) * .3) + Math.sin(clock * 3 + i) * 5, f = Math.sin(clock * 14 + i) * s * .06; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(bx - s * .11, by - f); c.lineTo(bx, by); c.lineTo(bx + s * .11, by - f); c.stroke(); }
     hopT += dt; const hop = hopT < .25 && !quiet ? Math.sin(hopT / .25 * Math.PI) * .14 : 0;
-    A.oval(c, px, G + H * .03, s * .4 * Math.max(.3, 1 - (G - y) / H), s * .06, '#0a122f44'); A.plane(c, run.craft, px, y, s * (1 + hop), view.tilt, clock, run.dash > 0);
+    if (!three) { A.oval(c, px, G + H * .03, s * .4 * Math.max(.3, 1 - (G - y) / H), s * .06, '#0a122f44'); A.plane(c, run.craft, px, y, s * (1 + hop), view.tilt, clock, run.dash > 0); }
     if (mode === 'fly' && taught < 3 && rec.flights < 2) { const t = run.things[0]; if (t) { const on = !!hot; text(on ? say('Now, tap!', '지금 톡!') : say('Tap when it reaches the plane', '비행기에 닿을 때 톡 눌러요'), on ? Math.max(px, 70) : W / 2, on ? y - s * .95 : H * (tall() ? .89 : .95), on ? 26 : Math.min(20, W * .048), on ? '#fff' : '#ffe9b8'); } }
     if (mode === 'fly' && run.alt < stats(run.levels, run.craft).height * .16 && run.vy < 0) text(say('Low!', '낮아요!'), px, y - s * .75, 18, '#ffb0a0');
   }
-  for (const b of bits) { c.globalAlpha = Math.max(0, 1 - b.t / b.life); if (b.sq) { c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r * 1.5, b.r * (1 + Math.sin(b.t * 9))); } else A.disc(c, b.x, b.y, b.r * (1 - b.t / b.life * .6), b.col); } c.globalAlpha = 1;
+  for (const b of bits) { c.globalAlpha = Math.max(0, 1 - b.t / b.life); if (b.sq) { c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r * 1.5, b.r * (1 + Math.sin(b.t * 9))); } else if (!three) A.disc(c, b.x, b.y, b.r * (1 - b.t / b.life * .6), b.col); } c.globalAlpha = 1;
   for (const n of notes) { c.globalAlpha = Math.max(0, Math.min(1, 2.2 - n.t * 2.5)); text(n.text, n.x, n.y - n.t * 46, n.big ? 23 : 18, n.col); } c.globalAlpha = 1;
   if (flash > 0) { c.fillStyle = `rgba(255,240,200,${flash * .5})`; c.fillRect(0, 0, W, H); }
 }

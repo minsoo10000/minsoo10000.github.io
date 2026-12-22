@@ -214,7 +214,8 @@ export function supported() {
     const q = root.location ? root.location.search + root.location.hash : ''; if (/[?&#]flat\b/.test(q) || root.localStorage && root.localStorage.getItem('gamebox:flat') === '1') return ask;
     const force = /[?&]3d=(1|try)\b/.test(q) || root.G3D_FORCE; if (!force && root.sessionStorage && root.sessionStorage.getItem('gamebox:slow3d')) return ask;
     const c = document.createElement('canvas'), g = c.getContext('webgl2', { failIfMajorPerformanceCaveat: !force }), info = g && g.getExtension('WEBGL_debug_renderer_info'); ask = !!g;
-    if (g && !force && info && /swiftshader|llvmpipe|softpipe|basic render|software/i.test(g.getParameter(info.UNMASKED_RENDERER_WEBGL))) ask = false;   // no graphics chip: the drawn picture runs far better const x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+    if (g && !force && info && /swiftshader|llvmpipe|softpipe|basic render|software/i.test(g.getParameter(info.UNMASKED_RENDERER_WEBGL))) ask = false;   // no graphics chip: the drawn picture runs far better
+    const x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
   } catch (e) { ask = false; } return ask;
 }
 const still = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -307,7 +308,7 @@ export class Stage {
   }
   // slow phone: first a smaller picture, then softer shadows, then none. Never back up during a visit, so it cannot flicker between looks
   pace() {
-    const t = performance.now(), d = t - (this.prev || t); this.prev = t; if (d <= 0 || d > 1500) return; const e = Math.min(d, 250); this.ms = this.ms ? this.ms * .94 + e * .06 : e; if (this.frames < 30 || root.G3D_FORCE || /3d=1/.test(root.location.search)) return;
+    const t = performance.now(), d = t - (this.prev || t); this.prev = t; if (d <= 0 || d > 5000) return; const e = Math.min(d, 250); this.ms = this.ms ? this.ms * .94 + e * .06 : e; if (this.frames < 30 || this.o.pace === false || root.G3D_FORCE || /3d=1/.test(root.location.search)) return;
     this.slow = this.ms > 23 ? this.slow + 1 : Math.max(0, this.slow - 2); if (this.slow > 70 && this.tier < 4) { this.tier++; this.slow = 0; this.ms = 16; this.setTier(this.tier); }
     // still far too slow with the smallest picture, or hopeless from the start: hand the game back to its drawn picture, for this visit
     if (this.ms > 110 ? this.slow > 25 : this.tier === 4 && this.ms > 45 && this.slow > 60) this.quit();
@@ -337,10 +338,10 @@ export function board(stage, w, h, px, draw) {
 }
 // sky dome with a gradient, optional stars and moon; drawn behind everything
 export function dome(stage, o) {
-  const m = new Mesh(new SphereGeometry(180, 24, 16), new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false, uniforms: { a: { value: col(o.top) }, b: { value: col(o.mid) }, c: { value: col(o.low) }, m: { value: V(...(o.moon || [0, -1, 0])).normalize() }, mc: { value: col(o.moonColor || '#fff3d0') }, ms: { value: o.moonSize || .035 }, st: { value: o.stars || 0 }, uTime: stage.shared.uTime },
+  const m = new Mesh(new SphereGeometry(180, 24, 16), new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false, uniforms: { a: { value: col(o.top) }, b: { value: col(o.mid) }, c: { value: col(o.low) }, m: { value: V(...(o.moon || [0, -1, 0])).normalize() }, mc: { value: col(o.moonColor || '#fff3d0') }, ms: { value: o.moonSize || .035 }, rise: { value: o.rise || 1.7 }, halo: { value: o.halo == null ? 1 : o.halo }, st: { value: o.stars || 0 }, uTime: stage.shared.uTime },
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position.z=gl_Position.w*.9999;}',
-    fragmentShader: `varying vec3 d;uniform vec3 a,b,c,m,mc;uniform float ms,st,uTime;float h(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55);}
-    void main(){vec3 n=normalize(d);float y=n.y;vec3 k=y>0.?mix(b,a,pow(min(1.,y*1.7),.7)):mix(b,c,min(1.,-y*4.));float q=distance(n,m);k+=mc*(smoothstep(ms,ms*.93,q)*.95+.22*exp(-q*7.)+.25*exp(-q*22.));
+    fragmentShader: `varying vec3 d;uniform vec3 a,b,c,m,mc;uniform float ms,st,uTime,rise,halo;float h(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55);}
+    void main(){vec3 n=normalize(d);float y=n.y;vec3 k=y>0.?mix(b,a,pow(min(1.,y*rise),.7)):mix(b,c,min(1.,-y*4.));float q=distance(n,m);k+=mc*(smoothstep(ms,ms*.93,q)*.95+(.22*exp(-q*7.)+.25*exp(-q*22.))*halo);
     if(st>0.&&y>-.02){vec3 g=n*70.,i=floor(g);float r=h(i);if(r>.985){vec3 f=fract(g)-.5;k+=vec3(1.,.95,.85)*st*smoothstep(.22,0.,length(f))*(.6+.4*sin(uTime*2.+r*900.));}}
     gl_FragColor=vec4(k,1.);
     #include <colorspace_fragment>

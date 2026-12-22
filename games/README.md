@@ -22,6 +22,15 @@
 
 주사위 던전은 별도 저장소(`minsoo10000/dice-dungeon`, `/dice-dungeon/`)에 있고, 같은 사이트라 허브 백업에 함께 들어갑니다.
 
+## 3D 그림 (3d/)
+
+- 일곱 게임의 그림은 WebGL 2로 그린 3D입니다. 규칙, 저장, 터치, 글자는 예전 그대로이고 3D는 그 아래에 그림만 그립니다.
+- `3d/src/kernel.js`가 원본이고 `3d/tools/build.js`가 three.js(MIT, `3d/LICENSE-three.txt`)의 필요한 부분과 묶어 `3d/g3d.js`를 만듭니다. `3d/load.js`는 불러오기, `3d/props.js`는 나무·불꽃 같은 공용 소품입니다. 모델과 무늬는 모두 코드로 직접 만들어 외부 소재가 없습니다.
+- `3d/g3d.js`는 화면을 쓸 수 있게 된 뒤에 따로 불러옵니다. CrazyGames 빌드에는 페이지 안에 들어갑니다.
+- 카메라는 고정이고 화면 흔들림이 없습니다. 느리면 해상도와 그림자를 줄이고, 그래도 느리거나 WebGL 2·그래픽 칩이 없으면 예전 2D 그림으로 돌아갑니다.
+- 주소 끝 `?flat`은 2D, `?3d=1`은 3D를 강제합니다. 확인은 `node games/tests/3d.browser.cjs [게임 이름]`과 `node games/tower-defense/tests/garden3d.browser.cjs`입니다.
+- 주사위 던전은 다른 저장소라 `3d/` 파일의 사본을 씁니다. 이 폴더를 고치면 그쪽에도 복사하세요.
+
 ## 백업, 수첩, 계절
 
 - 첫 화면의 백업 파일에는 `games.js`의 모든 `keys`와 첫 화면 기록(`games-box:*`, `gamebox:lang`)이 들어갑니다. 게임이 새 저장 키를 쓰면 `games.js`의 `keys`와 `hub/box.test.js`의 `KNOWN_SAVE_KEYS`에 같이 넣으세요. 빠지면 테스트가 실패합니다.

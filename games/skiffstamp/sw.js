@@ -1,7 +1,7 @@
 // Network first with a short wait, the stored copy when offline.
-const CACHE='skiffstamp-courier-v1.0.0';
+const CACHE='skiffstamp-courier-v1.1.0';
 const BASE=new URL('./',self.location.href);
-const ASSETS=['./','index.html','style.css','home.js','i18n.js','flight-engine.js','sky-engine.js','sky-art.js','sky-sound.js','sky-app.js','../music.js'].map(p=>new URL(p,BASE).href);
+const ASSETS=['./','index.html','style.css','home.js','i18n.js','flight-engine.js','sky-engine.js','sky-art.js','sky-sound.js','sky-app.js','sky3d.js','../music.js','../3d/load.js','../3d/props.js','../3d/g3d.js'].map(p=>new URL(p,BASE).href);
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   const old=(await caches.keys()).filter(k=>k.startsWith('skiffstamp-courier-')&&k!==CACHE);
