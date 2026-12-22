@@ -26,7 +26,7 @@ h1{margin:0;font-size:clamp(26px,7vw,38px);line-height:1.05;letter-spacing:-.5px
 .bubble::before{content:"";position:absolute;left:-6px;top:10px;border:6px solid transparent;border-right-color:#fff;border-left:0}
 .langs{flex:none;align-self:flex-start;margin-top:4px;display:flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.75);box-shadow:0 2px 0 var(--line)}
 .langs button{min-width:44px;min-height:36px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
-.langs button[aria-pressed=true]{background:#ff9a52;color:#fff}
+.langs button[aria-pressed=true]{background:#ff9a52;color:#43200a}
 h2{font-size:17px;font-weight:900;margin:22px 2px 10px;display:flex;align-items:center;gap:8px;color:#5a3418}
 h2 small{font-weight:800;font-size:12px;padding:1px 8px;border-radius:999px;background:#ffe0bd;color:#9a5a24}
 /* continue card */
@@ -49,7 +49,7 @@ h2 small{font-weight:800;font-size:12px;padding:1px 8px;border-radius:999px;back
 .today .cal{flex:none;width:46px;height:46px}
 .today b{display:block;font-size:16px;font-weight:900}
 .today span.tt{font-size:14px;color:#7a4e30}
-.today .go{margin-left:auto;flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:999px;background:#ff8a5c;color:#fff;font-weight:900}
+.today .go{margin-left:auto;flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:999px;background:#ff9a6b;color:#43200a;font-weight:900}
 /* season of the year (games/season.js) */
 .season{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:5px 14px 5px 5px;border-radius:999px;background:var(--ss,#fff);color:var(--si,#5a3418);font-size:14px;font-weight:800;box-shadow:0 3px 0 rgba(90,50,20,.08)}
 .season[hidden],.nudge[hidden],.book[hidden]{display:none}
@@ -59,7 +59,7 @@ h2 small{font-weight:800;font-size:12px;padding:1px 8px;border-radius:999px;back
 .nudge{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px;padding:10px 10px 10px 14px;border-radius:18px;background:#fff;border:2px dashed #ffb37a;font-size:14px;font-weight:700;color:#7a4e30}
 .nudge .nt{flex:1 1 220px}
 .nudge .nb{display:flex;gap:4px;margin-left:auto}
-.nudge button{min-height:44px;padding:0 16px;border-radius:999px;border:0;font:inherit;font-size:14px;font-weight:900;cursor:pointer;background:#ff8a5c;color:#fff}
+.nudge button{min-height:44px;padding:0 16px;border-radius:999px;border:0;font:inherit;font-size:14px;font-weight:900;cursor:pointer;background:#ff9a6b;color:#43200a}
 .nudge button.ghost{background:transparent;color:var(--muted)}
 /* stamp notebook card */
 .book{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:12px 14px;border:0;border-radius:22px;background:linear-gradient(100deg,#e7f6ff,#f1e9ff);box-shadow:0 5px 0 #bccbf3,0 10px 24px rgba(60,40,120,.08);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:transform .15s ease}
@@ -113,13 +113,13 @@ dialog::backdrop{background:rgba(60,35,15,.45)}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1 1 100%;padding-bottom:4px}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:#fff;box-shadow:0 3px 0 var(--line);color:var(--muted);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
-.chips button[aria-pressed=true]{background:#ff9a52;color:#fff;box-shadow:0 3px 0 #d9742f}
+.chips button[aria-pressed=true]{background:#ff9a52;color:#43200a;box-shadow:0 3px 0 #d9742f}
 /* game cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:14px 12px}
 .g{display:flex;flex-direction:column;gap:6px;padding:8px 8px 10px;border-radius:24px;background:var(--card);box-shadow:0 6px 0 var(--c,#ffcf9a),0 12px 26px rgba(120,60,10,.08);color:inherit;text-decoration:none;position:relative;transition:transform .15s ease}
 .g .th{display:block;width:100%;aspect-ratio:16/11;height:auto;border-radius:18px}
 .g b{padding:0 4px;font-size:17px;line-height:1.2;font-weight:900}
-.g .tg{padding:0 4px;color:var(--muted);font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.g .tg{padding:0 4px;color:var(--muted);font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .g .row{margin-top:auto;padding:2px 2px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .play{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--c,var(--sun));color:var(--btn);font-weight:900;font-size:15px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
 .g .play{flex:1 1 auto}
@@ -129,7 +129,7 @@ dialog::backdrop{background:rgba(60,35,15,.45)}
 .me svg{width:13px;height:13px;flex:none}
 .g.soon{background:rgba(255,255,255,.55);box-shadow:none;border:3px dashed #ffcf9a;cursor:default}
 .g.soon .me{background:#ffe6cc;color:#a06030}
-.badge{position:absolute;top:2px;right:2px;padding:3px 9px;border-radius:999px;background:#ff5f7e;color:#fff;font-size:11px;font-weight:900;box-shadow:0 2px 0 #c93d5a;transform:rotate(6deg)}
+.badge{position:absolute;top:2px;right:2px;padding:3px 9px;border-radius:999px;background:#cf2d50;color:#fff;font-size:12px;font-weight:900;box-shadow:0 2px 0 #96203b;transform:rotate(6deg)}
 a:focus-visible,button:focus-visible,#q:focus-visible{outline:3px solid #ff7a2f;outline-offset:3px}
 @media (hover:hover){.book:hover,.g:not(.soon):hover,.rc:hover,.today a:hover{transform:translateY(-3px) rotate(-.4deg)}}
 .book:active,.g:not(.soon):active,.rc:active,.today a:active{transform:translateY(2px) scale(.98)}
@@ -177,6 +177,12 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* wide screens: today's challenge and the notebook share one row, so the games start higher up */
+@media (min-width:700px){.bars{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}.bars .today:empty{display:none}.bars .today:empty+.book{grid-column:1/-1}.bars .today a,.bars .book{margin-top:0;height:100%;box-sizing:border-box}h2{margin-top:18px}}
+@media (min-width:700px) and (max-height:520px){.quick-play[href]{display:none}.bars{gap:10px;margin-top:8px}header{align-items:center}.season{position:absolute;top:calc(14px + var(--st));right:calc(max(16px,50vw - 460px) + 112px);margin:0}.tools{margin-top:10px}h2{margin:10px 2px 8px}.keep{margin-top:20px}}
+@media (min-width:1000px){.g .tg{min-height:2.7em}}
+@media (min-width:1500px) and (min-height:800px){.wrap{max-width:1280px}.grid{grid-template-columns:repeat(4,1fr);gap:24px 22px}.g b{font-size:22px}.g .tg{font-size:15px}.play{min-height:52px;font-size:17px}}
+
 /* Status is not a promise that a checkpoint can resume: game readers decide that. */
 .local-status{display:block;font-size:12px;line-height:1.4;color:#71513b;margin-top:5px;font-weight:700}
 .recent-note{font-size:13px;color:#71513b;margin:6px 2px}
@@ -223,8 +229,8 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   <div class="nudge" id="nudge" role="status" hidden><span class="nt" id="nudgeTxt"></span><span class="nb"><button type="button" class="ghost" id="nudgeLater">나중에</button><button type="button" id="nudgeGo">지금 백업</button></span></div>
   <section id="recentBox" hidden><h2 id="contHead">이어서 하기</h2><p class="recent-note" id="recentNote"></p><div class="recent" id="recent"></div></section>
   <a class="quick-play" id="quickPlay"></a>
-  <div class="today" id="today"></div>
-  <button type="button" class="book" id="book" hidden></button>
+  <div class="bars"><div class="today" id="today"></div>
+  <button type="button" class="book" id="book" hidden></button></div>
   <div class="pop" id="newPop" role="status" aria-live="polite" hidden>
   <h3 id="newHead">새 도장을 받았어요!</h3><div class="pops" id="pops"></div>
   <div class="pb"><button type="button" class="ok" id="newBook">수첩 보기</button><button type="button" class="ok ghost" id="newOk">좋아요</button></div>
@@ -245,7 +251,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     <p id="msg" role="status" aria-live="polite"></p>
   </div>
 </div>
-<footer class="wrap"><span id="foot">폰에서도 컴퓨터에서도 돼요. 한 번 열면 인터넷 없이도 할 수 있어요.</span> · v2026.12.18l</footer>
+<footer class="wrap"><span id="foot">폰에서도 컴퓨터에서도 돼요. 한 번 열면 인터넷 없이도 할 수 있어요.</span> · v2026.12.22</footer>
 <dialog id="bookDlg" aria-labelledby="bookDlgHead"><div class="dlg">
   <div class="dlg-top"><h3 id="bookDlgHead">게임 상자 수첩</h3><button type="button" class="x" id="bookX" aria-label="닫기">×</button></div>
   <p class="ttl" id="bookTtl"></p><div id="bookRows"></div><p class="note" id="bookNote"></p>
@@ -270,8 +276,8 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     if (lang === 'en' && g.bestEn) return safe(() => g.bestEn(read), '');
     return g.best ? I.record(lang, safe(() => g.best(read), ''), games) : '';
   };
-  const localStatus = g => t(window.HubStatus.inspect(g, location.href, k => localStorage.getItem(k)));
-  const localBadge = g => `<span class="local-status">${esc(localStatus(g))}</span>`;
+  // a save is worth a line; having none, or living on another address, is not (a card then says what the game is, and that is enough)
+  const localBadge = g => { const s = window.HubStatus.inspect(g, location.href, k => localStorage.getItem(k)); return s === 'localNone' || s === 'localElsewhere' ? '' : `<span class="local-status">${esc(t(s))}</span>`; };
   const trophy = m => m ? `<span class="me">${CUP}${esc(m)}</span>` : '';
   const HK = window.HUB_KEYS || { recent: RECENT_KEY }, SB = window.hubStamps, STAMPS = window.HUB_STAMPS || [];
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -379,7 +385,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   }
   const card = g => g.soon
     ? `<div class="g soon" aria-disabled="true">${hubArt(g)}<b>${esc(nm(g))}</b><span class="tg">${esc(tg(g))}</span><div class="row"><span class="me">${esc(t('soon'))}</span></div></div>`
-    : `<a class="g" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${colour(g)}">${hubArt(g)}<b>${esc(nm(g))}</b><span class="tg">${esc(tg(g))}</span>${localBadge(g)}<div class="row">${trophy(best(g))}<span class="play">${PLAY}${esc(t('play'))}</span></div>${g.isNew ? '<span class="badge">NEW</span>' : ''}</a>`;
+    : `<a class="g" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${colour(g)}">${hubArt(g)}<b>${esc(nm(g))}</b><span class="tg">${esc(tg(g))}</span>${best(g) ? '' : localBadge(g)}<div class="row">${trophy(best(g))}<span class="play">${PLAY}${esc(t('play'))}</span></div>${g.isNew ? '<span class="badge">NEW</span>' : ''}</a>`;
 
   function draw() {
     const play = games.filter(g => !g.soon), q = query.trim().toLowerCase();
@@ -423,8 +429,8 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     const byId = {}; play.forEach(g => { byId[g.id] = g; });
     const rec = recentIds().map(id => byId[id]).filter(Boolean);
     $('recentBox').hidden = !rec.length;
-    $('recent').innerHTML = rec.length ? (g => `<a class="rc" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${colour(g)}">${hubArt(g)}<div class="tx"><b>${esc(nm(g))}</b>${trophy(best(g)) || `<span class="tg">${esc(tg(g))}</span>`}${localBadge(g)}</div><span class="go">${PLAY}${esc(t('continueBtn'))}</span></a>`)(rec[0]) +
-      (rec.length > 1 ? `<div class="more" aria-label="${esc(t('recentMore'))}">` + rec.slice(1).map(g => { const m = best(g); return `<a class="rc" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${colour(g)}">${hubArt(g)}<div class="tx"><b>${esc(nm(g))}</b>${m ? `<span class="me">${esc(m)}</span>` : ''}${localBadge(g)}</div></a>`; }).join('') + '</div>' : '') : '';
+    $('recent').innerHTML = rec.length ? (g => `<a class="rc" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${colour(g)}">${hubArt(g)}<div class="tx"><b>${esc(nm(g))}</b>${trophy(best(g)) || `<span class="tg">${esc(tg(g))}</span>${localBadge(g)}`}</div><span class="go">${PLAY}${esc(t('continueBtn'))}</span></a>`)(rec[0]) +
+      (rec.length > 1 ? `<div class="more" aria-label="${esc(t('recentMore'))}">` + rec.slice(1).map(g => { const m = best(g); return `<a class="rc" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${colour(g)}">${hubArt(g)}<div class="tx"><b>${esc(nm(g))}</b>${m ? `<span class="me">${esc(m)}</span>` : ''}</div></a>`; }).join('') + '</div>' : '') : '';
     // The compact first-visit shortcut is a normal game link, never a save claim.
     const quick = $('quickPlay'), first = rec.length ? null : play[0];
     if (first) {
@@ -515,8 +521,12 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
         }
         if (data) for (const k of keys()) {
           if (camp && (k === camp.key || k === camp.legacy)) continue;
+          if (/^nst\./.test(k)) continue;
           if (val(data[k])) { try { localStorage.setItem(k, data[k]); n++; } catch (e) {} }
         }
+        // Night Stall: the newest save in the file goes to the place the game reads first; a broken one never replaces a good one
+        const stall = data && ['nst.director.save', 'nst.management.save', 'nst.save'].map(k => data[k]).find(val);
+        if (stall && window.NightStatus && window.NightStatus.inspect(k => k === 'nst.director.save' ? stall : null) !== 'localUnavailable') { try { localStorage.setItem('nst.director.save', stall); n++; } catch (e) {} }
         msg(n ? 'msgRestored' : 'msgEmpty');
         if (n) setTimeout(() => location.reload(), 700);
       };

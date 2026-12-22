@@ -14,16 +14,19 @@
   var LG = function (r) { return obj(r, 'lantern-garden:v1'); }, DD = function (r) { return obj(r, 'diceDungeon.v1'); };
   var IA = function (r) { return r('idle-adventure:v2') == null ? obj(r, 'idle-adventure:v1') : obj(r, 'idle-adventure:v2'); }, EK = function (r) { return obj(r, 'ember-keeper:v1'); };
   var BB = function (r) { return obj(r, 'bounce-brigade:v1'); }, BOX = function (r, k) { return obj(r, 'games-box:' + k); };
+  var SK = function (r) { return obj(r, 'skiffstamp-flight-v1'); };
+  var NS = function (r) { var k = ['nst.director.save', 'nst.management.save', 'nst.save'].filter(function (x) { return r(x) != null; })[0]; return k ? obj(r, k) : {}; };
+  var NT = function (r) { var s = NS(r).stats; return s && typeof s === 'object' ? s : {}; };
   var GAME_KEYS = ['lantern-garden:v1', 'diceDungeon.v1', 'ember-keeper:v1', 'bounce-brigade:v1'];
-  var played = function (r) { return GAME_KEYS.filter(function (k) { return r(k) != null; }).length + (r('idle-adventure:v2') != null || r('idle-adventure:v1') != null ? 1 : 0); };
+  var played = function (r) { return GAME_KEYS.filter(function (k) { return r(k) != null; }).length + (r('idle-adventure:v2') != null || r('idle-adventure:v1') != null ? 1 : 0) + (num(SK(r).flights) > 0 ? 1 : 0) + (num(NT(r).nights) > 0 ? 1 : 0); };
 
   var S = function (id, game, kind, ko, en, hko, hen, get) { return { id: id, game: game, kind: kind, ko: ko, en: en, hko: hko, hen: hen, get: get }; };
   root.HUB_STAMPS = [
     S('lg1', 'lantern', 'flag', '첫 등불', 'First light', '첫 단계를 지키기', 'Clear the first stage', function (r) { return num(LG(r).bestStage) >= 1 || size(LG(r).cleared) > 0; }),
     S('lg2', 'lantern', 'star', '1장 정원지기', 'Chapter 1 keeper', '2-1 단계에 닿기', 'Reach stage 2-1', function (r) { return num(LG(r).bestStage) >= 10; }),
     S('lg3', 'lantern', 'crown', '5장 정원사', 'Master gardener', '6-1 단계에 닿기', 'Reach stage 6-1', function (r) { return num(LG(r).bestStage) >= 50; }),
-    S('lg4', 'lantern', 'book', '조합 책 절반', 'Half the recipes', '조합 4개 알아내기', 'Find 4 recipes', function (r) { return size(LG(r).recipes) >= 4; }),
-    S('lg5', 'lantern', 'gem', '조합 책 완성', 'Recipe master', '조합 8개 알아내기', 'Find 8 recipes', function (r) { return size(LG(r).recipes) >= 8; }),
+    S('lg4', 'lantern', 'book', '조합 책 절반', 'Half the recipes', '조합 4개 알아내기', 'Find 4 recipes', function (r) { return size(LG(r).recipes) + size(LG(r).uniq) >= 4; }),
+    S('lg5', 'lantern', 'gem', '조합 책 완성', 'Recipe master', '조합과 특별한 등불 12개', 'Find 12 recipes and special lanterns', function (r) { return size(LG(r).recipes) + size(LG(r).uniq) >= 12; }),
     S('lg6', 'lantern', 'cal', '오늘의 지도 7일', 'Seven daily maps', '오늘의 지도 7번 하기', 'Play 7 daily maps', function (r) { return size(LG(r).daily) >= 7; }),
 
     S('dd1', 'dice', 'flag', '첫 승리', 'First victory', '모험 지도 첫 단계 깨기', 'Clear the first map stage', function (r) { return num(DD(r).chainBest) >= 1 || num(DD(r).wins) >= 1; }),
@@ -54,8 +57,16 @@
     S('bb5', 'bounce', 'heart', '임무 10개', 'Helping hand', '임무 10개 끝내기', 'Finish 10 missions', function (r) { return num(BB(r).missionsDone) >= 10; }),
     S('bb6', 'bounce', 'cal', '오늘의 원정 7일', 'Seven daily trips', '오늘의 원정 7번 하기', 'Play 7 daily trips', function (r) { return size(BB(r).daily) >= 7; }),
 
+    S('sk1', 'skiffstamp', 'flag', '첫 배달', 'First delivery', '편지 한 통 전하기', 'Deliver one letter', function (r) { return num(SK(r).letters) >= 1; }),
+    S('sk2', 'skiffstamp', 'star', '구름 넘어', 'Over the clouds', '한 번에 3,000m 날기', 'Fly 3,000 m in one flight', function (r) { return num(SK(r).best) >= 3000; }),
+    S('sk3', 'skiffstamp', 'crown', '단골 우체부', 'Trusted mail pilot', '편지 50통 전하기', 'Deliver 50 letters', function (r) { return num(SK(r).letters) >= 50; }),
+
+    S('ns1', 'nightstall', 'flag', '첫 장사', 'First night open', '첫 밤 장사 마치기', 'Finish your first night', function (r) { return num(NT(r).nights) >= 1; }),
+    S('ns2', 'nightstall', 'star', '골목 시장 졸업', 'Alley Market graduate', '9밤까지 가기', 'Reach night 9', function (r) { return num(NT(r).maxReached) >= 9; }),
+    S('ns3', 'nightstall', 'crown', '야시장 한 바퀴', 'All the way round', '48밤을 모두 넘기기', 'Get past all 48 nights', function (r) { return num(NT(r).maxReached) >= 49; }),
+
     S('box1', 'box', 'box', '상자 열기', 'Box opener', '게임 3가지 해 보기', 'Try 3 different games', function (r) { return played(r) >= 3; }),
-    S('box2', 'box', 'crown', '모든 게임', 'Tried them all', '게임 5가지 모두 해 보기', 'Try all 5 games', function (r) { return played(r) >= 5; }),
+    S('box2', 'box', 'crown', '모든 게임', 'Tried them all', '게임 7가지 모두 해 보기', 'Try all 7 games', function (r) { return played(r) >= 7; }),
     S('box3', 'box', 'heart', '기록 지킴이', 'Safe keeper', '모든 게임 기록 백업하기', 'Make a backup of everything', function (r) { return num(r('games-box:backup')) > 0; }),
     S('box4', 'box', 'leaf', '사계절', 'Four seasons', '봄·여름·가을·겨울에 들르기', 'Visit in all four seasons', function (r) {
       var v = BOX(r, 'seasons'), seen = {}; for (var k in v) seen[String(k).split('-')[0]] = 1;
@@ -74,7 +85,7 @@
   // titles from the number of stamps collected
   root.HUB_TITLES = [
     [0, '새내기 모험가', 'Rookie'], [3, '떠돌이 여행자', 'Wanderer'], [8, '단골 손님', 'Regular'], [14, '수집가', 'Collector'],
-    [20, '상자 지기', 'Box keeper'], [27, '전설의 수첩', 'Living legend'], [34, '게임 상자의 주인', 'Master of the box']
+    [20, '상자 지기', 'Box keeper'], [29, '전설의 수첩', 'Living legend'], [40, '게임 상자의 주인', 'Master of the box']
   ];
   root.hubStamps = {
     // ids earned now (safe: a broken save never throws)

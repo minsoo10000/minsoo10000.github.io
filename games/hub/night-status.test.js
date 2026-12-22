@@ -15,7 +15,7 @@ for(const raw of ['','{bad','{}','null',JSON.stringify({...base,v:99}),JSON.stri
 check({'nst.director.save':'broken','nst.director.save.bak':JSON.stringify({...base,tour})},'localUnavailable');
 A.equal(status.inspect(()=>{throw Error('denied')}),'localUnavailable');
 const sandbox={};vm.runInNewContext(fs.readFileSync(require.resolve('./night-status'),'utf8'),sandbox);A.equal(sandbox.NSTEngine,undefined);A.equal(sandbox.NSTSave,undefined);A.ok(sandbox.NightStatus);
-const registry={};vm.runInNewContext(fs.readFileSync(require.resolve('../games.js'),'utf8'),registry);A.deepEqual(Array.from(registry.GAMES.find(x=>x.id==='nightstall').keys),[]);
+const registry={};vm.runInNewContext(fs.readFileSync(require.resolve('../games.js'),'utf8'),registry);A.deepEqual(Array.from(registry.GAMES.find(x=>x.id==='nightstall').keys),['nst.director.save','nst.management.save','nst.save']);
 A.equal(fs.readFileSync(require.resolve('./night-status'),'utf8'),require('../night-stall/tools/build').status());
 A.equal(status.best(k=>({'nst.director.save':JSON.stringify({...base,stats:{best:10,nights:1,maxReached:2}})})[k]??null),2);
 A.equal(status.best(k=>({'nst.director.save':'broken','nst.save':JSON.stringify({...base,stats:{best:10,nights:1,maxReached:7}})})[k]??null),0);
