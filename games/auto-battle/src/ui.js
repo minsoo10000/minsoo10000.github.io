@@ -127,7 +127,7 @@
       if (restore && $('play').focus) $('play').focus({ preventScroll: true });
     }
   }
-  var toastT = 0;
+  var toastT = 0, hotRun = '';
   function toast(msg, top) { var x = $('toast'); x.textContent = msg; x.classList.toggle('top', !!top); x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
   var bannerT = 0;
   function banner(html, ms, cls) { var b = $('banner'); b.innerHTML = html; b.className = 'banner on' + (cls ? ' ' + cls : ''); b.classList.add('on'); root.clearTimeout(bannerT); bannerT = root.setTimeout(function () { b.classList.remove('on'); }, ms || 1400); }
@@ -260,7 +260,7 @@
   function journeyRun() {
     if (!d.journey) EKS.startJourney(d, ui.hero, (thisWeek() || {}).id);
     var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
-    startRun((j.cadence === 1 ? EK.cadenceKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
+    startRun((j.cadence === 1 ? EK.deepKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null; ui.reportedBlocks = st.blocks || 0;
@@ -440,9 +440,9 @@
   function prevName(id, except) { var ks = Object.keys(st.syn), out = nm.sk(id); ks.forEach(function (k) { var s = synDef(k); if (k !== except && s && s.a === id) out = nm.syn(k); }); return out; }
   function evoMoment(id, from) {
     var first = !d.codexE[id], el = $('evoMoment');
-    el.innerHTML = '<small>' + esc(t('evolve.banner')) + '</small><b>' + esc(nm.evo(id)) + '</b><span>' + esc(prevName(id, '') + ' → ' + nm.evo(id)) + '<br>' + esc(t('evo.lv', { a: num(from || EK.EVO_LV) })) + '</span><em>' + esc(first ? t('evo.first') : t('evo.since', { a: d.codexE[id] })) + '</em>';
+    el.innerHTML = '<small>' + esc(t('evolve.banner')) + '</small><b>' + esc(nm.evo(id)) + '</b><span>' + esc(prevName(id, '') + ' → ' + nm.evo(id)) + '<br>' + esc(st && st.deep ? nm.evoD(id) : t('evo.lv', { a: num(from || EK.EVO_LV) })) + '</span><em>' + esc(first ? t('evo.first') : t('evo.since', { a: d.codexE[id] })) + '</em>';
     if (el.style.setProperty) el.style.setProperty('--evo', EKR.EVO_COL[id] || '#fff1a0'); el.classList.add('on');
-    holdUntil = Date.now() + 1500; root.clearTimeout(evoT); evoT = root.setTimeout(function () { el.classList.remove('on'); }, 2100);
+    holdUntil = Date.now() + 1900; root.clearTimeout(evoT); evoT = root.setTimeout(function () { el.classList.remove('on'); }, 3200);
   }
   // praise for what the player already does: one line at a time, the same praise at most once in 3 s, off in settings
   var killN = 0, killT = -99, praiseT = 0, praiseAt = {}, multiT = 0, recBase = 0, recShown = true;
@@ -514,6 +514,7 @@
         case 'coin': EKA.coin(); break;
         case 'lvl': EKA.lvl(); if (EKR.fireTier(e.lv) > EKR.fireTier(e.lv - 1)) { pendTier = EKR.fireTier(e.lv); pendLv = e.lv; } break;
         case 'nova': EKA.nova(); break;
+        case 'move': EKA.move(e.id); break;
         case 'flareWarn': EKA.flare(); break;
         case 'syn': EKA.syn(); var sd = synDef(e.id);
           // a combo that leads with a weapon upgrades that weapon's name and look: say so on the banner, level kept
@@ -527,6 +528,7 @@
         case 'warn': if (coach && !coach.w) { coach.w = 1; banner('<small>' + esc(t('coach.2')) + '</small>', 2200); } break;
         case 'chest': toast(t('chest.drop')); break;
         case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
+        case 'hot': if (hotRun !== st.key) { hotRun = st.key; banner('<small>' + esc(t('hot')) + '</small>', 1600); } break;
         case 'chill': banner('<small>' + esc(t('chill')) + '</small>', 1200); break;
         case 'win': EKA.win(); if (bl && bl.k === 'j' && st.stageNo === bl.T && d.praise) { EKA.record(); praise(t('praise.journey'), t('praise.journeySub'), 'record'); }
           if (st.lowFr < 0.1 && d.praise) banner(esc(t('praise.clutch')) + '<small>' + esc(t('praise.clutchSub')) + '</small>', 2400, 'evo'); break;
@@ -818,7 +820,7 @@
       if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p>'+exactPreview+'</div></button>';
       if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
-      var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.EVO_LV && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
+      var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.evoLv(st) && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
       var locked = st.lock === id, plan = EKS.choicePlan(st, id), combo = plan.combos[0];
       var intent = '<p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
       if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
@@ -826,7 +828,7 @@
         (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') +
         '<details class="choiceMore"><summary>' + esc(t('flow.choiceMore')) + '</summary>' + exactPreview + '<p class="choiceRole">' + esc(t('role.' + id)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
-        (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</details></div>';
+        (evoSoon ? '<div class="hint done">' + esc(t(st.deep ? 'offer.evoHint2' : 'offer.evoHint')) + '</div>' : '') + '</details></div>';
     }).join('');
     $('offerLockHint').textContent = o.kind === 'skill' ? t(st.lock ? 'offer.lockOn' : 'offer.lockHint', { a: st.lock ? EKL.skName(st, st.lock) : '' }) : '';
     $('rerollN').textContent = st.rerolls; $('btnReroll').disabled = st.rerolls <= 0; $('btnReroll').style.opacity = st.rerolls > 0 ? 1 : 0.45;
@@ -1089,7 +1091,7 @@
     if (codexTab === 'sk') h = EK.SK_IDS.map(function (id) {
       var s = EK.SK[id], seen = d.codexK[id];
       return '<div class="item' + (seen ? '' : ' off') + '">' + icon(id) + '<div><b>' + esc(nm.sk(id)) + '</b> <span class="small">' + esc(t(s.kind === 'w' ? 'codex.w' : 'codex.p')) + '</span><p>' + esc(EKL.skillDesc(id, 0)) +
-        (EK.EVO[id] ? '<br>' + esc(t('codex.evo', { a: nm.evo(id), b: EK.EVO_LV })) : '') + '</p></div><span></span></div>';
+        (EK.EVO[id] ? '<br>' + esc(t('codex.evo', { a: nm.evo(id), b: EK.EVO_LV2 })) : '') + '</p></div><span></span></div>';
     }).join('');
     else if (codexTab === 'syn') h = EK.SYN.map(function (s) { var seen = d.codexS[s.id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(s.a) + '<div><b>' + (seen ? esc(nm.syn(s.id)) : '???') + '</b><p>' + esc(t('codex.synNeed', { a: nm.sk(s.a), b: nm.sk(s.b), c: EK.SYN_LV })) + (seen ? ' · ' + esc(nm.synD(s.id)) : '') + '</p></div>' + icon(s.b) + '</div>'; }).join('');
     else if (codexTab === 'evo') {
@@ -1097,7 +1099,7 @@
       h = '<p class="small">' + esc(t('codex.evoCount', { a: got, b: Object.keys(EK.EVO).length })) + '</p>' + Object.keys(EK.EVO).map(function (id) {
         var day = d.codexE[id], pair = EK.SYN.filter(function (s) { return s.a === id || s.b === id; })[0], other = pair ? (pair.a === id ? pair.b : pair.a) : '';
         return '<div class="item evoItem' + (day ? '' : ' off') + '" style="--evo:' + (EKR.EVO_COL[id] || '#fff1a0') + '">' + icon(id) + '<div><b>' + (day ? esc(nm.evo(id)) : '???') + '</b><p>' +
-          esc(day ? t('codex.evoGot', { a: nm.sk(id), b: day === '?' ? t('codex.evoDayUnknown') : day }) : t('codex.evoHow', { a: nm.sk(id), b: EK.EVO_LV, c: other ? nm.sk(other) : '' })) + '</p></div><span>' + (day ? '✨' : '') + '</span></div>';
+          esc(day ? nm.evoD(id) + ' · ' + t('codex.evoGot', { a: nm.sk(id), b: day === '?' ? t('codex.evoDayUnknown') : day }) : t('codex.evoHow', { a: nm.sk(id), b: EK.EVO_LV2, c: other ? nm.sk(other) : '' })) + '</p></div><span>' + (day ? '✨' : '') + '</span></div>';
       }).join('');
     }
     else if (codexTab === 'rel') h = EK.RELIC_IDS.map(function (id) { var seen = d.codexR[id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(id) + '<div><b>' + (seen ? esc(nm.relic(id)) : '???') + '</b><p>' + esc(seen ? nm.relicD(id) : t('codex.relHidden')) + '</p></div><span></span></div>'; }).join('');

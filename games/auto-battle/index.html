@@ -1058,6 +1058,8 @@ button:disabled{cursor:default}
     var end = TUNE.hpA[depth - 1], start = Math.min(end, foeHp(no - (no - 1) % PER - 1) * 1.5);
     return start + (end - start) * ((no - 1) % PER) / (PER - 1);
   }
+  // evolved weapons do more under b5, so foes keep step with them from chapter 2 on
+  function deepHp(no) { return TUNE.deepHp[Math.min(5, Math.ceil(no / PER)) - 1]; }
   function journeyFoeDmg(no) {
     var depth = Math.ceil(no / PER); if (depth < 2 || no > NSTAGES) return foeDmg(no);
     var end = TUNE.dmA[depth - 1], start = Math.min(end, TUNE.dmA[depth - 2] * (depth === 2 ? 2 : 1.1));
@@ -1104,13 +1106,16 @@ button:disabled{cursor:default}
     { id: 'insight', a: 'wisdom', b: 'haste', name: '깨달음', d: '다시 뽑기 +2' }
   ];
   var SYN_LV = 2;
-  // evolution: a weapon at Lv 5 or more whose combo is on can evolve when a chest says so. It hits twice as hard and
-  // takes a new name; nothing else about it changes, so the field stays readable.
+  // evolution: a weapon whose combo is on. Older rules: at Lv 5, from a chest, twice the damage. b5: at Lv 3, when a wave ends,
+  // and the weapon learns the move in d (tickMoves).
   var EVO = {
-    bolt: { name: '별빛 창' }, orbit: { name: '해바라기 등불' }, nova: { name: '작은 태양' }, chain: { name: '천둥 왕관' },
-    frost: { name: '겨울 심장' }, mortar: { name: '유성 비' }, thorn: { name: '가시 숲' }
+    bolt: { name: '별빛 창', d: '빛의 창이 줄지어 선 적을 한꺼번에 꿰뚫어요' }, orbit: { name: '해바라기 등불', d: '등불이 불타는 씨앗을 사방으로 뿌려요' },
+    nova: { name: '작은 태양', d: '폭발할 때마다 훨씬 넓게 한 번 더 터져요' }, chain: { name: '천둥 왕관', d: '하늘에서 여섯 적에게 벼락이 떨어져요' },
+    frost: { name: '겨울 심장', d: '둘레가 통째로 얼고, 언 적은 얼음으로 터져요' }, mortar: { name: '유성 비', d: '적이 몰린 곳에 별똥별 일곱 개가 쏟아져요' },
+    thorn: { name: '가시 숲', d: '모닥불 둘레에 가시 울타리가 자라나요' }
   };
-  var EVO_LV = 5;
+  var EVO_LV = 5, EVO_LV2 = 3, DEEP_FROM = 20261223;   // the daily fire follows the b5 rules from this date on; earlier days replay as they were
+  function evoLv(st) { return st && st.deep ? EVO_LV2 : EVO_LV; }
   // weekly rules: one rule for every stage of a journey started that week (Monday to Sunday, from the player's own date).
   // The rule is written into the run key (.w<n>), so a run replays and verifies the same way any week. Each rule is mild:
   // some give more, some change the shape of the waves.
@@ -1192,6 +1197,8 @@ button:disabled{cursor:default}
   function journeyKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b1'; }
   function staggerKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b2'; }
   function cadenceKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b4'; }
+  // b5: the b4 rules, and an evolved weapon learns a move of its own (evolution comes at Lv 3, by itself, when a wave ends)
+  function deepKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b5'; }
   function dailyKey(n) { return 'D' + n; }
   function parseKey(k) {
     if (typeof k !== 'string') return null;
@@ -1200,10 +1207,10 @@ button:disabled{cursor:default}
       var n = +m[1]; if (!validDate(n)) return null;
       var dn = dayNum(Math.floor(n / 10000), Math.floor(n / 100) % 100, n % 100);
       var dch = (dn % STAGES.length) + 1;
-      return { mode: 'daily', seed: hashS(k), stage: (dch - 1) * PER + 6, ch: dch, heat: 0, hero: HERO_IDS[Math.floor(dn / 5) % HERO_IDS.length], camp: {}, scale: 2, date: n,
+      return { mode: 'daily', deep: n >= DEEP_FROM ? 1 : 0, seed: hashS(k), stage: (dch - 1) * PER + 6, ch: dch, heat: 0, hero: HERO_IDS[Math.floor(dn / 5) % HERO_IDS.length], camp: {}, scale: 2, date: n,
         plan: { ch: dch, idx: 6, waves: 5, w0: 6, boss: true, eliteW: 3, scale: 2, picks: 3 + 5 } };
     }
-    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b[124])?$/.exec(k);
+    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b[1245])?$/.exec(k);
     if (!m || +m[1] > 4294967295 || !HEROES[m[4]]) return null;
     var camp = {};
     if (m[5] !== '-') {
@@ -1214,14 +1221,14 @@ button:disabled{cursor:default}
       }
     }
     var info = stageInfo(+m[2]);
-    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, tactics: m[7] === '.b2' || m[7] === '.b4' ? 1 : 0, cadence: m[7] === '.b4' ? 1 : 0, scale: info.ch, plan: info };
+    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, tactics: m[7] === '.b2' || m[7] === '.b4' || m[7] === '.b5' ? 1 : 0, cadence: m[7] === '.b4' || m[7] === '.b5' ? 1 : 0, deep: m[7] === '.b5' ? 1 : 0, scale: info.ch, plan: info };
   }
   function campDef(id) { for (var i = 0; i < CAMP.length; i++) if (CAMP[i].id === id) return CAMP[i]; return null; }
 
   // ------------------------------------------------------------ run
   // carry: what the keeper brings from the stage before on a journey (fire, level, skills, relics), as a carry string.
   // A run with a carry starts with that build instead of the prep picks.
-  var TUNE = { rest: 0.2, xpFrom: 12, xp2: 0.6, hpA: [1.3, 24, 78, 170, 315], dmA: [1.1, 4.2, 6, 7.2, 8.6], boss: [1.4, 2.6, 2.9, 3.1, 3.1], hpG: 1.05, dmG: 1.02, goldK: 0.6, ch1: 0.7 };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
+  var TUNE = { evoMul: 1.6, hotAfter: 10, hotStep: 0.1, deepHp: [1, 1.2, 1.35, 1.5, 1.6], rest: 0.2, xpFrom: 12, xp2: 0.6, hpA: [1.3, 24, 78, 170, 315], dmA: [1.1, 4.2, 6, 7.2, 8.6], boss: [1.4, 2.6, 2.9, 3.1, 3.1], hpG: 1.05, dmG: 1.02, goldK: 0.6, ch1: 0.7 };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
   function makeCarry(st) {
     var sk = st.order.map(function (id) { return id + ':' + st.skills[id]; }).join(','), hp = Math.max(1, Math.round(st.hp * 10));
     return 'h' + hp + ';l' + st.lv + ';x' + Math.round(st.xp * 100) + ';s' + sk + ';r' + st.relics.join(',') + ';p' + (st.pendPicks | 0) + ';q' + (st.pendRelic | 0) + ';v' + Math.max(0, st.revives | 0) + ';k' + st.stk.ember + ',' + st.stk.grow + ';e' + Object.keys(st.evo).sort().join(',') + baseStr(st);
@@ -1243,7 +1250,7 @@ button:disabled{cursor:default}
     });
     if (!ok || used.w > SLOTS.w || used.p > SLOTS.p) return null;
     if (c.relics.some(function (id, i) { return !RELICS[id] || c.relics.indexOf(id) !== i; })) return null;
-    if (c.evo.some(function (id, i) { return !EVO[id] || c.evo.indexOf(id) !== i || (c.skills[id] | 0) < EVO_LV; })) return null;
+    if (c.evo.some(function (id, i) { return !EVO[id] || c.evo.indexOf(id) !== i || (c.skills[id] | 0) < EVO_LV2; })) return null;
     if (m[12]) m[12].split(',').forEach(function (x) { var a = x.split(':'); if (!c.skills[a[0]] || c.base[a[0]] || +a[1] >= c.skills[a[0]]) ok = false; else c.base[a[0]] = +a[1]; });
     if (!ok) return null;
     return c;
@@ -1255,7 +1262,7 @@ button:disabled{cursor:default}
     var st = {
       key: key, seedKey: seedKey, balance: p.balance || 0, mode: p.mode, stageN: pl.ch, depth: pl.depth || pl.ch, endless: !!pl.endless, stageNo: p.stage, idx: pl.idx, waves: pl.waves, w0: pl.w0, bossStage: pl.boss, eliteW: pl.eliteW, weff: pl.w0, fell: 0, stars: 0, stage: stg, heat: p.heat, heroId: p.hero, camp: p.camp,
       week: p.week | 0, wk: WEEKLY[p.week | 0] ? WEEKLY[p.week | 0].id : '', lock: '', lvBase: {},
-      hpMul: sc.hp * (1 + 0.15 * p.heat) * (p.week === 3 ? 0.75 : p.week === 6 ? 1.35 : 1), dmgMul: sc.dmg * (1 + 0.1 * p.heat), scoreMul: 1 + 0.5 * p.heat,
+      hpMul: sc.hp * (p.deep && p.mode !== 'daily' ? deepHp(p.stage) : 1) * (1 + 0.15 * p.heat) * (p.week === 3 ? 0.75 : p.week === 6 ? 1.35 : 1), dmgMul: sc.dmg * (1 + 0.1 * p.heat), scoreMul: 1 + 0.5 * p.heat,
       ro: rng(hashS(seedKey + '/offer')), rc: rng(hashS(seedKey + '/combat')),
       t: 0, wave: 0, phase: 'rest', phaseT: 60, over: false, won: false,
       hp: 0, maxHp: 0, inv: 0, lv: 1, px: FIREX, py: FIREY, logCd: 200, blocks: 0, taps: 0, warns: [], xp: 0, gold: 0, kills: 0, score: 0, dmgDone: 0, hurt: 0, lowFr: 1,
@@ -1265,6 +1272,7 @@ button:disabled{cursor:default}
       pendPicks: 0, pendRelic: 0, offer: null, rerolls: 1 + (p.camp.r | 0), revives: 1, stk: { ember: 0, grow: 0 }, evo: {}, pendChest: [], ending: false, flareCdMax: 300,
       chill: 0, boss: null, bossDone: false, waveClear: 0, seen: {}, picks: [], log: [], ev: [], noEv: false
     };
+    if (p.deep) { st.deep = 1; st.moves = { n: {}, seeds: 0 }; st.iceQ = []; st.suns = []; }
     if (p.tactics) st.tactics = 1;
     if (p.cadence) { st.cadence = 1; st.pressure = {heavy:0,pair:0,other:0,blocked:0,last:''}; }
     if (cr) {
@@ -1293,8 +1301,8 @@ button:disabled{cursor:default}
   function over(st, id) { return Math.max(0, (st.skills[id] | 0) - MAXL); }
   // past Lv 5 a weapon hits 20% harder per level, and every 5th level (10, 15, ...) is a milestone worth 30% more on top.
   // An evolved weapon hits twice as hard.
-  function wMul(st, id) { var L = st.skills[id] | 0, o = Math.max(0, L - MAXL); return (1 + 0.2 * o) * powi(1.3, Math.floor(o / 5)) * (st.evo[id] ? 2 : 1); }
-  function evoReady(st) { return Object.keys(EVO).filter(function (id) { return !st.evo[id] && (st.skills[id] | 0) >= EVO_LV && SYN.some(function (s) { return (s.a === id || s.b === id) && st.syn[s.id]; }); }); }
+  function wMul(st, id) { var L = st.skills[id] | 0, o = Math.max(0, L - MAXL); return (1 + 0.2 * o) * powi(1.3, Math.floor(o / 5)) * (st.evo[id] ? (st.deep ? TUNE.evoMul : 2) : 1); }
+  function evoReady(st) { return Object.keys(EVO).filter(function (id) { return !st.evo[id] && (st.skills[id] | 0) >= evoLv(st) && SYN.some(function (s) { return (s.a === id || s.b === id) && st.syn[s.id]; }); }); }
   function skillDesc(id, L) {
     var sk = SK[id]; if (!sk) return '';
     if (L < MAXL) return sk.d[L];
@@ -1327,7 +1335,7 @@ button:disabled{cursor:default}
 
   // ------------------------------------------------------------ waves
   function startWave(st) {
-    st.wave++; st.phase = 'fight'; st.phaseT = 0; st.waveT = 0;
+    st.wave++; st.phase = 'fight'; st.phaseT = 0; st.waveT = 0; if (st.deep) { st.calmT = 0; st.hot = 1; }
     var r = rng(hashS((st.seedKey || st.key) + '/wave' + st.wave)), sn = Math.min(st.depth, 7), stg = st.stage;
     var w = st.weff = Math.min(WAVES, st.w0 + st.wave - 1);
     var boss = st.bossStage && st.wave === st.waves, n = Math.round((9 + 3 * (w - 1) + 2 * (sn - 1)) * CROWD * (st.wk === 'swarm' ? 1.3 : st.wk === 'giant' ? 0.7 : 1));
@@ -1427,6 +1435,12 @@ button:disabled{cursor:default}
     st.waveT++;
     markSpawns(st);
     while (st.spawnQ.length && st.spawnQ[0].at <= st.waveT) spawn(st, st.spawnQ.shift());
+    // a wave never drags: a while after the last foe came in, the fire burns hotter and hotter until they are gone
+    if (st.deep) {
+      if (st.spawnQ.length) st.calmT = st.waveT;
+      var over = st.waveT - (st.calmT || 0) - TUNE.hotAfter * TPS, was = st.hot; st.hot = over > 0 ? 1 + Math.floor(over / 15) * TUNE.hotStep : 1;
+      if (was === 1 && st.hot > 1) ev(st, { k: 'hot' });
+    }
     if (st.chill > 0) st.chill--;
     if (st.inv > 0) st.inv--;
     if (st.logCd > 0) st.logCd--;
@@ -1452,6 +1466,7 @@ button:disabled{cursor:default}
     }
   }
   function endWave(st) {
+    if (st.deep) { var due = evoReady(st); if (due.length) applyReward(st, 'E:' + due[0]); }      // one a wave, the oldest weapon first: no chest needed
     if (st.syn.hearth) st.hp = Math.min(st.maxHp, st.hp + st.maxHp * 0.3);
     st.gold += GOLDM * (3 + (st.mode === 'free' ? TUNE.goldK * st.stageNo : st.stageN)) * st.m.gold;   // further along the journey, more gold each wave
     if (st.wave >= st.waves) { if (st.pendChest.length || st.pendRelic) { st.ending = true; openOffer(st); } else finish(st, true); return; }
@@ -1621,6 +1636,7 @@ button:disabled{cursor:default}
     if (e.hp <= 0) return 0;
     var crit = !noCrit && st.rc() < st.m.crit; st.lastCrit = crit; var d = base * st.m.dmg * (crit ? 2 : 1);
     if (SK[src] && SK[src].kind === 'w') d *= wMul(st, src);
+    if (st.hot > 1) d *= st.hot;
     if (e.frz > 0 && st.syn.icefire) d *= 1.3;
     if ((st.tactics && e.boss && e.t === 'guard' || st.cadence && e.pressure) && e.exposed > 0) d *= 1.3;
     if (e.armor) d *= 1 - Math.min(0.5, e.armor * 0.08);
@@ -1638,6 +1654,7 @@ button:disabled{cursor:default}
   }
   function kill(st, e, crit) {
     st.kills++;
+    if (st.deep && st.evo.frost && e.frz > 0) st.iceQ.push({ x: e.x, y: e.y });
     st.score += Math.round((e.boss ? 1500 * st.depth : e.elite ? 200 : 10 * Math.max(1, e.xp)) * st.scoreMul);
     ev(st, { k: 'die', x: e.x, y: e.y, t: e.t, boss: e.boss, elite: e.elite, r: e.r });
     if (e.xp) st.drops.push({ k: 'gem', x: e.x, y: e.y, ox: e.x, oy: e.y, v: e.xp, age: 0 });
@@ -1696,6 +1713,7 @@ button:disabled{cursor:default}
   }
   function tickWeapons(st) {
     var L, m = st.m;
+    if (st.deep) tickMoves(st);
     if ((L = lv(st, 'bolt')) && ready(st, 'bolt', L >= 4 ? 22 : 27)) {
       var n = L >= 5 ? 3 : L >= 3 ? 2 : 1, tg = nearestN(st, n, 340);
       for (var i = 0; i < n && tg.length; i++) {
@@ -1730,6 +1748,7 @@ button:disabled{cursor:default}
         e.x += dx / d * kb; e.y += dy / d * kb;
       });
       ev(st, { k: 'nova', x: st.px, y: st.py, r: nr, ice: !!st.syn.icefire });
+      if (st.deep && st.evo.nova) st.suns.push({ t: 0, r: nr * 1.5, dmg: nd * 0.8 });
     }
     if ((L = lv(st, 'chain')) && ready(st, 'chain', [54, 52, 46, 44, 38][L - 1])) {
       var first = nearest(st, st.px, st.py, 230);
@@ -1792,8 +1811,50 @@ button:disabled{cursor:default}
       }
     }
   }
+  // ------------------------------------------------------------ what an evolved weapon can do (b5)
+  function due(st, id, base) { var n = st.moves.n; if (n[id] == null) n[id] = 20; if (n[id] > 0) { n[id]--; return false; } n[id] = cdTicks(st, base); return true; }
+  function tickMoves(st) {
+    var m = st.m, i, j, e, q, es = st.enemies;
+    // Starlight Lance: a spear of light through everything from the fire to the edge of the field
+    if (st.evo.bolt && es.length && due(st, 'bolt', 120)) {
+      e = densest(st, 70) || es[0]; var dx = e.x - FIREX, dy = e.y - FIREY, d = Math.sqrt(dx * dx + dy * dy) || 1, w = 17 * m.area; dx /= d; dy /= d;
+      for (i = 0; i < es.length; i++) { q = es[i]; if (q.hp <= 0) continue; var ax = q.x - FIREX, ay = q.y - FIREY, f = ax * dx + ay * dy, s = Math.abs(ax * dy - ay * dx); if (f > -q.r && s <= w + q.r) hit(st, q, 46, 'bolt'); }
+      ev(st, { k: 'move', id: 'bolt', r: w, pts: [{ x: FIREX, y: FIREY - 6 }, { x: FIREX + dx * 460, y: FIREY + dy * 460 }] });
+    }
+    // Sunflower Lanterns: the lanterns throw a ring of burning seeds
+    if (st.evo.orbit && st.orbs && es.length && due(st, 'orbit', 78)) {
+      st.moves.seeds = (st.moves.seeds + 11) % AN;
+      for (i = 0; i < 12; i++) { j = ai(st.moves.seeds + i * AN / 12); st.shots.push({ k: 'seed', src: 'orbit', x: FIREX + COS[j] * 40, y: FIREY + SIN[j] * 40, ox: FIREX, oy: FIREY, vx: COS[j] * 7, vy: SIN[j] * 7, dmg: 15, pierce: 1, life: 40, hitIds: {} }); }
+      ev(st, { k: 'move', id: 'orbit', x: FIREX, y: FIREY, r: 56 * m.area });
+    }
+    // Little Sun: the blast hangs in the air and goes off once more, half as wide again
+    for (i = st.suns.length - 1; i >= 0; i--) { q = st.suns[i]; if (++q.t < 16) continue; aoe(st, FIREX, FIREY, q.r, q.dmg, 'nova'); ev(st, { k: 'move', id: 'nova', x: FIREX, y: FIREY, r: q.r }); st.suns.splice(i, 1); }
+    // Thunder Crown: lightning falls on six foes at once, wherever they are
+    if (st.evo.chain && es.length && due(st, 'chain', 105)) {
+      var tg = nearestN(st, 60, 460), pts = [];
+      for (i = 0; i < 6 && tg.length; i++) { q = tg.splice(ri(st.rc, tg.length), 1)[0]; pts.push({ x: q.x, y: q.y }); }
+      pts.forEach(function (p) { aoe(st, p.x, p.y, 24 * m.area, 26, 'chain'); }); ev(st, { k: 'move', id: 'chain', x: FIREX, y: FIREY, r: 24 * m.area, pts: pts });
+    }
+    // Winter Heart: every few heartbeats the whole ring freezes solid, and what falls while frozen bursts into ice
+    if (st.evo.frost && es.length && due(st, 'frost', 130)) {
+      var fr = st.aura * 1.35; for (i = 0; i < es.length; i++) { e = es[i]; if (e.hp > 0 && dist2(e.x, e.y, FIREX, FIREY) <= (fr + e.r) * (fr + e.r)) { e.frz = Math.max(e.frz, e.boss ? 8 : 26); hit(st, e, 34, 'frost', true); } }
+      ev(st, { k: 'move', id: 'frost', x: FIREX, y: FIREY, r: fr });
+    }
+    if (st.iceQ.length) { var ice = st.iceQ; st.iceQ = []; ice.slice(0, 12).forEach(function (p) { aoe(st, p.x, p.y, 32 * m.area, 14, 'frost'); ev(st, { k: 'iceBurst', x: p.x, y: p.y, r: 32 * m.area }); }); }
+    // Meteor Shower: seven burning stones come down around the thickest crowd
+    if (st.evo.mortar && es.length && due(st, 'mortar', 165)) {
+      e = densest(st, 60) || es[0];
+      for (i = 0; i < 7; i++) { j = ai(i * AN / 6 + st.t); var off = i ? 46 : 0; st.shells.push({ m: 1, x0: e.x + COS[j] * off + 90, y0: e.y + SIN[j] * off - 230, tx: e.x + COS[j] * off, ty: e.y + SIN[j] * off, t: -i * 4, T: 16, r: 36 * m.area, dmg: 34 }); }
+      ev(st, { k: 'move', id: 'mortar', x: e.x, y: e.y, r: 82 });
+    }
+    // Bramble Wood: a hedge of thorns grows all the way round the fire
+    if (st.evo.thorn && es.length && due(st, 'thorn', 210)) {
+      for (i = 0; i < 8; i++) { j = ai(i * AN / 8 + 16); st.patches.push({ hedge: 1, x: FIREX + COS[j] * 92, y: FIREY + SIN[j] * 92, r: 30 * m.area, dmg: 13, life: 110, max: 110 }); }
+      ev(st, { k: 'move', id: 'thorn', x: FIREX, y: FIREY, r: 118 });
+    }
+  }
   function addPatch(st, x, y, L) {
-    if (st.patches.length >= 7) st.patches.shift();
+    if (st.patches.filter(function (p) { return !p.hedge; }).length >= 7) st.patches.splice(st.patches.findIndex(function (p) { return !p.hedge; }), 1);
     st.patches.push({ x: x, y: y, r: (24 + 3 * Math.min(L, 4)) * st.m.area, dmg: 3 + 2 * ((L >= 2) + (L >= 4)) + L, life: 120 + 15 * L + (L >= 5 ? 30 : 0), max: 120 + 15 * L + (L >= 5 ? 30 : 0) });
   }
   function tickShots(st) {
@@ -1805,8 +1866,8 @@ button:disabled{cursor:default}
         for (var j = 0; j < es.length; j++) {
           var e = es[j]; if (e.hp <= 0 || s.hitIds[e.id]) continue;
           var rr = e.r + 5; if (dist2(s.x, s.y, e.x, e.y) > rr * rr) continue;
-          s.hitIds[e.id] = 1; hit(st, e, s.dmg, 'bolt');
-          if (st.syn.zap) { var z = nearest(st, e.x, e.y, 80, s.hitIds); if (z) { hit(st, z, s.dmg * 0.5, 'chain'); ev(st, { k: 'chain', pts: [{ x: e.x, y: e.y }, { x: z.x, y: z.y }], small: true }); } }
+          s.hitIds[e.id] = 1; hit(st, e, s.dmg, s.src || 'bolt');
+          if (st.syn.zap && !s.src) { var z = nearest(st, e.x, e.y, 80, s.hitIds); if (z) { hit(st, z, s.dmg * 0.5, 'chain'); ev(st, { k: 'chain', pts: [{ x: e.x, y: e.y }, { x: z.x, y: z.y }], small: true }); } }
           if (s.pierce-- <= 0) { dead = true; break; }
         }
       }
@@ -1994,7 +2055,7 @@ button:disabled{cursor:default}
   // a chest: 1 reward, sometimes 3, now and then 5 (a boss chest gives 3 or 5). An evolution that is ready always comes first,
   // then a relic choice if any are left, then levels for skills you have, gold or a warm fire.
   function rollChest(st, big) {
-    var r = st.ro(), n = big ? (r < 0.15 ? 5 : 3) : (r < 0.05 ? 5 : r < 0.3 ? 3 : 1), out = [], evo = evoReady(st);
+    var r = st.ro(), n = big ? (r < 0.15 ? 5 : 3) : (r < 0.05 ? 5 : r < 0.3 ? 3 : 1), out = [], evo = st.deep ? [] : evoReady(st);
     if (st.wk === 'lucky' && n < 2) n = 2;
     if (evo.length) out.push('E:' + evo[ri(st.ro, evo.length)]);
     if (out.length < n && RELIC_IDS.some(function (id) { return !hasR(st, id); }) && st.ro() < 0.6) out.push('R');
@@ -2187,6 +2248,7 @@ button:disabled{cursor:default}
       picks: st.picks.slice(), syn: Object.keys(st.syn), evo: Object.keys(st.evo), week: st.week, balance: st.balance || 0, tactics: st.tactics || 0, relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
     };
     if(st.cadence) out.cadence=1;
+    if(st.deep) out.deep=1;
     return out;
   }
 
@@ -2194,7 +2256,7 @@ button:disabled{cursor:default}
     W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, flareSituation: flareSituation, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, journeyFoeHp: journeyFoeHp, journeyFoeDmg: journeyFoeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
     HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG, PERFECT: PERFECT,
-    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, staggerKey: staggerKey, cadenceKey: cadenceKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
+    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, staggerKey: staggerKey, cadenceKey: cadenceKey, deepKey: deepKey, evoLv: evoLv, EVO_LV2: EVO_LV2, DEEP_FROM: DEEP_FROM, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
     newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, lock: lock, rollChest: rollChest, WEEKLY: WEEKLY, weekRule: weekRule, flare: flare, setAuto: setAuto, quit: quit, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },
     replay: replay, shareCode: shareCode, decode: decode, verify: verify, summary: summary, synHint: synHint, needXp: needXp, lv: lv,
@@ -2537,7 +2599,8 @@ button:disabled{cursor:default}
       ember: ['Add Embers', 'All damage +8% (stacks forever)'], grow: ['Grow the Fire', 'Fire HP +15 (stacks forever)'],
       heal: ['Dry Kindling', 'Heal the fire 30%'], coins: ['Little Coin Sack', 'Gold +12']
     },
-    evo: { bolt: 'Starlight Lance', orbit: 'Sunflower Lanterns', nova: 'Little Sun', chain: 'Thunder Crown', frost: 'Winter Heart', mortar: 'Meteor Shower', thorn: 'Bramble Wood' }
+    evo: { bolt: 'Starlight Lance', orbit: 'Sunflower Lanterns', nova: 'Little Sun', chain: 'Thunder Crown', frost: 'Winter Heart', mortar: 'Meteor Shower', thorn: 'Bramble Wood' },
+    evoD: { bolt: 'Spears of light run through everything in their way', orbit: 'Lanterns throw a ring of burning seeds', nova: 'Every blast goes off a second time, much wider', chain: 'Lightning falls from the sky on six foes', frost: 'The whole ring freezes, and frozen foes burst into ice', mortar: 'Seven meteors come down on the thickest crowd', thorn: 'A hedge of thorns grows all the way round the fire' }
   };
 
   // ------------------------------------------------------------------ words on screen
@@ -2767,6 +2830,7 @@ button:disabled{cursor:default}
     'revive': ['모닥불이 다시 타올랐어요', 'The fire flared back up'],
     'revive.sub': ['한 번 더 지킬 수 있어요', 'You get one more go'],
     'chest.drop': ['보물 상자! 웨이브가 끝나면 열어요', 'A treasure chest! It opens after the wave'],
+    'hot': ['불길이 점점 뜨거워져요', 'The fire burns hotter and hotter'],
     'chill': ['찬 바람에 기술이 잠깐 느려져요', 'A cold wind slows your skills for a moment'],
     'hud.prep': ['준비', 'Get ready'],
     'hud.wave': ['웨이브 {a}/{b}', 'Wave {a}/{b}'],
@@ -2813,6 +2877,7 @@ button:disabled{cursor:default}
     'rw.L': ['{a} +1레벨', '{a} +1 level'],
     'rw.G': ['금화 +{a}', '+{a} gold'],
     'rw.H': ['모닥불 30% 회복', 'Fire heals 30%'],
+    'offer.evoHint2': ['진화할 수 있어요! 이번 웨이브가 끝나면 바뀌어요', 'Ready to evolve! It changes when this wave ends'],
     'evolve.banner': ['진화!', 'Evolved!'],
     'evo.first': ['처음 만난 진화예요 · 도감에 오늘 날짜로 남아요', 'Your first time · the book keeps today\'s date'],
     'evo.since': ['처음 만난 날: {a}', 'First seen: {a}'],
@@ -2834,7 +2899,7 @@ button:disabled{cursor:default}
     'codex.evoTab': ['진화', 'Evolved'],
     'codex.evoCount': ['진화 {a}/{b} · 처음 만난 날이 남아요', 'Evolutions {a}/{b} · each keeps the day you first saw it'],
     'codex.evoGot': ['{a}에서 · {b}', 'from {a} · {b}'], 'codex.evoDayUnknown': ['날짜 모름', 'date unknown'],
-    'codex.evoHow': ['{a} Lv {b} + {c}과 짝 효과, 상자에서', '{a} Lv {b} + its combo with {c}, from a chest'],
+    'codex.evoHow': ['{a} Lv {b} + {c}과 짝 효과, 웨이브 끝에', '{a} Lv {b} + its combo with {c}, when a wave ends'],
     'build.syn': ['짝 효과: {a}', 'Combos: {a}'], 'build.rel': ['유물: {a}', 'Relics: {a}'],
     'build.line': ['모닥불 {a}/{b} · 다시 뽑기 {c} · 다시 타오르기 {d}', 'Fire {a}/{b} · rerolls {c} · revives {d}'],
     'build.evo': ['진화', 'evolved'],
@@ -2894,7 +2959,7 @@ button:disabled{cursor:default}
     'codex.sk': ['기술', 'Skills'], 'codex.syn': ['짝 효과', 'Combos'], 'codex.rel': ['유물', 'Relics'], 'codex.foe': ['적', 'Foes'],
     'codex.w': ['공격', 'attack'], 'codex.p': ['강화', 'boost'],
     'codex.synNeed': ['{a} + {b} (둘 다 Lv {c})', '{a} + {b} (both Lv {c})'],
-    'codex.evo': ['진화: {a} (짝 효과를 켜고 모두 합쳐 {b}레벨 이상 키우면 상자에서)', 'Evolves into {a} (with its combo on and {b}+ levels in all, from a chest)'],
+    'codex.evo': ['진화: {a} (짝 효과를 켜고 모두 합쳐 {b}레벨 이상 키우면 웨이브 끝에)', 'Evolves into {a} (with its combo on and {b}+ levels in all, when a wave ends)'],
     'codex.relHidden': ['강한 적과 보스가 남긴 보물 상자에서 나와요', 'Found in chests from tough foes and bosses'],
     'codex.boss': ['보스', 'boss'], 'codex.unseen': ['아직 만나지 않았어요', 'Not met yet'],
     'set.title': ['설정', 'Settings'],
@@ -3001,7 +3066,8 @@ button:disabled{cursor:default}
     campD: function (id) { return pick(campDef(id).d, EN.camp[id][1]); },
     filler: function (id) { return pick(EK.FILLERS[id].name, EN.filler[id][0]); },
     fillerD: function (id) { return pick(EK.FILLERS[id].d, EN.filler[id][1]); },
-    evo: function (id) { return pick(EK.EVO[id].name, EN.evo[id]); }
+    evo: function (id) { return pick(EK.EVO[id].name, EN.evo[id]); },
+    evoD: function (id) { return pick(EK.EVO[id].d, EN.evoD[id]); }
   };
   function synDef(id) { for (var i = 0; i < EK.SYN.length; i++) if (EK.SYN[i].id === id) return EK.SYN[i]; return null; }
   function campDef(id) { for (var i = 0; i < EK.CAMP.length; i++) if (EK.CAMP[i].id === id) return EK.CAMP[i]; return null; }
@@ -3058,13 +3124,13 @@ button:disabled{cursor:default}
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
   }
-  function hush(dur, vol, freq) {
+  function hush(dur, vol, freq, delay) {
     var c = ensure(); if (!c) return;
     var n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
     var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     f.type = 'lowpass'; f.frequency.value = freq || 900; g.gain.value = vol || 0.2;
-    s.buffer = buf; s.connect(f); f.connect(g); g.connect(master); s.start();
+    s.buffer = buf; s.connect(f); f.connect(g); g.connect(master); s.start(c.currentTime + (delay || 0));
   }
   root.EKA = {
     set: function (v) { on = !!v; if (!on && ctx && ctx.state === 'running') ctx.suspend(); },
@@ -3090,6 +3156,17 @@ button:disabled{cursor:default}
     win: function () { [0, 2, 4, 7, 9].forEach(function (s, i) { note(s, 1.0, 0.1, i * 0.13); }); },
     // a chest: one rising note per reward as it is revealed, higher each time; 5 rewards end on a little fanfare
     chest: function (i, n) { note(Math.min(9, 2 + i * 2), 0.32, 0.1, 0, 'triangle', 440); if (i === n - 1 && n >= 3) [4, 7, 9].forEach(function (s, k) { note(s, 0.6, 0.08, 0.12 + k * 0.09, 'sine', 660); }); },
+    // the moves of evolved weapons, each with a voice of its own
+    move: function (id) {
+      if (!gate('move' + id, 300)) return;
+      if (id === 'bolt') { [9, 7, 9].forEach(function (s, i) { note(s, 0.35, 0.07, i * 0.04, 'triangle', 660); }); hush(0.25, 0.06, 3000); }
+      else if (id === 'orbit') [4, 5, 7, 9].forEach(function (s, i) { note(s, 0.14, 0.05, i * 0.035, 'triangle', 520); });
+      else if (id === 'nova') { hush(0.45, 0.13, 600); note(0, 0.5, 0.1, 0, 'triangle', 165); }
+      else if (id === 'chain') { hush(0.12, 0.12, 4200); hush(0.4, 0.09, 380); note(9, 0.09, 0.05, 0, 'sawtooth', 330); }
+      else if (id === 'frost') [9, 7, 5, 9].forEach(function (s, i) { note(s, 0.5, 0.045, i * 0.05, 'sine', 880); });
+      else if (id === 'mortar') { for (var i = 0; i < 4; i++) hush(0.3, 0.1, 420 + i * 60, i * 0.13); note(0, 0.7, 0.09, 0.45, 'triangle', 110); }
+      else if (id === 'thorn') { hush(0.3, 0.07, 1500); note(2, 0.25, 0.06, 0.05, 'triangle', 262); note(5, 0.3, 0.05, 0.12, 'triangle', 262); }
+    },
     evolve: function () { hush(0.5, 0.14, 1400); [0, 4, 7, 9].forEach(function (s, i) { note(s, 0.9, 0.11, 0.1 + i * 0.1, 'triangle', 330); }); },
     lose: function () { [4, 2, 0].forEach(function (s, i) { note(s, 0.9, 0.08, i * 0.18, 'triangle'); }); }
   };
@@ -3374,6 +3451,7 @@ button:disabled{cursor:default}
           break;
         case 'fade': puff(e.x, e.y, '#9aa', 6, 30); break;
         case 'nova': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 14, r1: e.r, t: 0, T: 16, c: e.ice ? '#bfe9ff' : '#ffb46b', w: 5 }); break;
+        case 'move': fx.push({ k: 'mv', id: e.id, x: e.x, y: e.y, r: e.r, pts: e.pts, t: 0, T: e.id === 'bolt' ? 16 : e.id === 'mortar' ? 40 : e.id === 'thorn' ? 26 : 20, a: Math.random() * TAU }); if (e.id === 'chain' && e.pts) e.pts.forEach(function (p) { puff(p.x, p.y, '#e2ccff', 6, 60); }); break;
         case 'chain': fx.push({ k: 'zap', pts: e.pts.map(function (p) { return { x: p.x, y: p.y }; }), t: 0, T: e.small ? 6 : 9, w: e.small ? 1.5 : 2.5 }); break;
         case 'boom': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: e.r, t: 0, T: 12, c: e.small ? '#ffd27a' : '#d9c3a0', w: e.small ? 2 : 4, fill: true }); puff(e.x, e.y, '#c8b08a', e.small ? 3 : 8, 50); break;
         case 'flareWarn': fx.push({ k: 'warn', x: e.x, y: e.y, r: e.r, t: 0, T: 12, c: '#ffb46b' }); break;
@@ -3391,7 +3469,8 @@ button:disabled{cursor:default}
         case 'spawn': if (e.boss || e.elite) fx.push({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: e.boss ? 46 : 30, t: 0, T: 20, c: e.boss ? '#ff9a9a' : '#ffd86b', w: 3 }); break;
         case 'chest': fx.push({ k: 'chest', x: e.x, y: e.y, t: 0, T: 50 }); break;
         case 'lvl': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 40, t: 0, T: 18, c: '#9fd8ff', w: 3 }); break;
-        case 'evolve': evoM = { id: e.id, at: 0, c: EVO_COL[e.id] || '#fff1a0' }; fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 160, t: 0, T: 36, c: '#fff1a0', w: 8 }); fx.push({ k: 'ring', x: hx, y: hy, r0: 4, r1: 110, t: 0, T: 28, c: '#ffb46b', w: 5 }); puff(hx, hy, '#fff1c2', 40, 140); break;
+        case 'hot': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 90, t: 0, T: 26, c: '#ff9a4a', w: 6 }); break;
+        case 'evolve': nums = []; evoM = { id: e.id, at: 0, c: EVO_COL[e.id] || '#fff1a0' }; fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 160, t: 0, T: 36, c: '#fff1a0', w: 8 }); fx.push({ k: 'ring', x: hx, y: hy, r0: 4, r1: 110, t: 0, T: 28, c: '#ffb46b', w: 5 }); puff(hx, hy, '#fff1c2', 40, 140); break;
         case 'perfect': outcomeSeal('perfect', FX, FY); break;
         case 'guard': outcomeSeal('interrupt', e.x, e.y); fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: 44, t: 0, T: 18, c: '#ffe08a', w: 5 }); fx.push({ k: 'txt', x: e.x, y: e.y - 20, s: root.EKL ? root.EKL.t('fx.block') : '막았다!', t: 0, T: 40 }); puff(e.x, e.y, '#fff1c2', 12, 60); break;
         case 'log': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: 60, t: 0, T: 22, c: '#ffcf7a', w: 4, fill: true }); puff(e.x, e.y - 8, '#ffd27a', 18, 70); break;
@@ -3458,7 +3537,7 @@ button:disabled{cursor:default}
       else if (d.k === 'chest') { var cb = Math.sin(tsec * 3) * 1.5; ctx.fillStyle = 'rgba(255,216,107,0.25)'; circ(x, y, 14); ctx.fill(); ctx.fillStyle = '#c98b2a'; ctx.fillRect(x - 8, y - 6 + cb, 16, 11); ctx.fillStyle = '#8a5a1a'; ctx.fillRect(x - 8, y - 2 + cb, 16, 2); ctx.fillStyle = '#ffe08a'; ctx.fillRect(x - 2, y - 3 + cb, 4, 4); }
     });
     // shells' shadows
-    st.shells.forEach(function (s) { var a = s.t / s.T; ctx.fillStyle = 'rgba(0,0,0,0.25)'; ell(ctx, s.tx, s.ty, 4 + 6 * a, 2 + 3 * a); ctx.strokeStyle = 'rgba(230,210,170,' + (0.25 + 0.3 * a) + ')'; ctx.lineWidth = 1; circ(s.tx, s.ty, s.r); ctx.stroke(); });
+    st.shells.forEach(function (s) { var a = Math.max(0, s.t / s.T); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ell(ctx, s.tx, s.ty, 4 + 6 * a, 2 + 3 * a); ctx.strokeStyle = 'rgba(230,210,170,' + (0.25 + 0.3 * a) + ')'; ctx.lineWidth = 1; circ(s.tx, s.ty, s.r); ctx.stroke(); });
     // enemies, sorted by y so the lower ones stand in front
     var es = st.enemies.slice().sort(function (a, b) { return a.y - b.y; });
     // the fire stands in the same depth order as the foes
@@ -3471,12 +3550,14 @@ button:disabled{cursor:default}
     if (!fireDrawn) drawFire(st, tsec, hpF);
     // lanterns
     if (st.orbs) st.orbs.forEach(function (o) {
+      if (st.deep && st.evo.orbit) { ctx.fillStyle = '#ffc93c'; for (var pe = 0; pe < 8; pe++) { var pa = pe * TAU / 8 + tsec * 2; ell(ctx, o.x + Math.cos(pa) * 8, o.y + Math.sin(pa) * 8, 4.2, 4.2); } }
       var g = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, 14); g.addColorStop(0, 'rgba(255,225,150,0.9)'); g.addColorStop(1, 'rgba(255,190,90,0)');
       ctx.fillStyle = g; circ(o.x, o.y, 14); ctx.fill(); ctx.fillStyle = '#fff1c2'; circ(o.x, o.y, 4.5); ctx.fill(); ctx.strokeStyle = '#a06a2a'; ctx.lineWidth = 1.2; circ(o.x, o.y, 5.5); ctx.stroke();
     });
     // shots
     st.shots.forEach(function (s) {
       var x = lerp(s.ox, s.x, alpha), y = lerp(s.oy, s.y, alpha);
+      if (s.k === 'seed') { ctx.fillStyle = 'rgba(255,190,70,.4)'; circ(x, y, 7); ctx.fill(); ctx.fillStyle = '#ffe066'; circ(x, y, 3.6); ctx.fill(); ctx.fillStyle = '#a0561a'; circ(x, y, 1.4); ctx.fill(); return; }
       ctx.strokeStyle = 'rgba(255,240,180,0.45)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(x - s.vx * 1.6, y - s.vy * 1.6); ctx.lineTo(x, y); ctx.stroke();
       ctx.strokeStyle = '#fffbe8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - s.vx * 0.9, y - s.vy * 0.9); ctx.lineTo(x, y); ctx.stroke();
@@ -3486,6 +3567,11 @@ button:disabled{cursor:default}
       ctx.fillStyle = 'rgba(255,120,160,0.3)'; circ(x, y, 6); ctx.fill(); ctx.fillStyle = '#ff9fc0'; circ(x, y, 3); ctx.fill();
     });
     st.shells.forEach(function (s) {
+      if (s.m) {            // a meteor comes straight down out of the sky with a burning tail
+        if (s.t < 0) return; var ma = s.t / s.T, mx = s.tx + 100 * (1 - ma), my = s.ty - 260 * (1 - ma);
+        [[13, 'rgba(255,120,50,.35)', 74], [8, 'rgba(255,180,80,.7)', 48], [4, '#fff2c0', 22]].forEach(function (w) { ctx.strokeStyle = w[1]; ctx.lineWidth = w[0]; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + w[2] * 0.36, my - w[2] * 0.93); ctx.stroke(); });
+        ctx.fillStyle = '#6a3a2a'; circ(mx, my, 7); ctx.fill(); ctx.fillStyle = '#ffcf8a'; circ(mx - 2, my - 2, 2.6); ctx.fill(); return;
+      }
       var a = s.t / s.T, x = lerp(s.x0, s.tx, a), y = lerp(s.y0, s.ty, a) - Math.sin(a * Math.PI) * 60;
       ctx.fillStyle = '#9b8a72'; circ(x, y, 4.5); ctx.fill(); ctx.fillStyle = '#c9b89a'; circ(x - 1.2, y - 1.2, 1.6); ctx.fill();
     });
@@ -3500,6 +3586,7 @@ button:disabled{cursor:default}
         var rr = f.r0 + (f.r1 - f.r0) * easeOut(q);
         if (f.fill) { ctx.fillStyle = f.c; ctx.globalAlpha = 0.18 * (1 - q); circ(f.x, f.y, rr); ctx.fill(); }
         ctx.strokeStyle = f.c; ctx.globalAlpha = 0.85 * (1 - q); ctx.lineWidth = f.w * (1 - q * 0.6); circ(f.x, f.y, rr); ctx.stroke(); ctx.globalAlpha = 1;
+      } else if (f.k === 'mv') { drawMove(f, q);
       } else if (f.k === 'blast') {
         var br = calmMode ? f.r : Math.max(2, f.r * (.14 + .86 * easeOut(q)));
         ctx.strokeStyle = '#f5a259'; ctx.lineWidth = 6; ctx.globalAlpha = .42 * (1 - q);
@@ -3710,7 +3797,7 @@ button:disabled{cursor:default}
   function grow(st) { var ev = Object.keys(st.evo || {}).length; return Math.min(1.4, 0.035 * Math.max(0, st.lv - 1) + 0.12 * ev + 0.02 * st.relics.length); }
   // the player: a campfire with a small face, on a ring of logs. It grows with the build and dims as its health drops.
   function drawFire(st, t, f, cOver) {
-    var tier = fireTier(st.lv), x = FX, y = FY + 6, g = grow(st), k = (0.6 + 0.55 * f) * (1 + 0.55 * g), c = cOver || tierCol(tier, st.heroId);
+    var tier = fireTier(st.lv), x = FX, y = FY + 6, g = grow(st), hot = Math.min(1, ((st.hot || 1) - 1) / 2), k = (0.6 + 0.55 * f) * (1 + 0.55 * g) * (1 + 0.45 * hot), c = cOver || tierCol(tier, st.heroId);
     if (calmMode) t = 0.83;
     // each full round of colours leaves a ring around the fire (three at most are drawn), and a level-up to a new colour sends one out
     var rounds = Math.min(3, tierRound(tier));
@@ -3723,6 +3810,8 @@ button:disabled{cursor:default}
       hg.addColorStop(0, hc + '55'); hg.addColorStop(1, hc + '00'); ctx.fillStyle = hg; circ(x, y - 12, 44 + 10 * g); ctx.fill();
       for (var q = 0; q < evs.length; q++) { var qa = t * 0.9 + q * TAU / evs.length; ctx.fillStyle = EVO_COL[evs[q]] || '#fff'; circ(x + Math.cos(qa) * (30 + 6 * g), y - 12 + Math.sin(qa) * (12 + 3 * g), 2.2); ctx.fill(); }
     }
+    // the longer a wave drags, the hotter the fire: a wider orange glow
+    if (hot > 0) { var hR = (40 + 46 * hot) * (1 + 0.06 * Math.sin(t * 7)), hG = ctx.createRadialGradient(x, y - 12, 6, x, y - 12, hR); hG.addColorStop(0, 'rgba(255,170,70,' + (0.3 + 0.3 * hot) + ')'); hG.addColorStop(1, 'rgba(255,110,40,0)'); ctx.fillStyle = hG; circ(x, y - 12, hR); ctx.fill(); }
     if (reviveT > 0) { ctx.fillStyle = 'rgba(255,224,138,' + (0.3 * reviveT / 60) + ')'; circ(x, y - 10, 34 * (1 + g * 0.4)); ctx.fill(); }
     if (hurtT > 0) { ctx.fillStyle = 'rgba(255,90,90,' + (0.25 * hurtT / 10) + ')'; circ(x, y - 10, 28 * (1 + g * 0.4)); ctx.fill(); }
     // Wash of ember light on rough stone and charred cross-logs, then a tapered three-tongue flame.
@@ -3782,6 +3871,30 @@ button:disabled{cursor:default}
     // the fire's level under it, in its colour
     if (!cOver) { ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillText('Lv ' + st.lv, x + 1, y + 19 + 3 * g); ctx.fillStyle = (tierCol(tier, st.heroId))[1]; ctx.fillText('Lv ' + st.lv, x, y + 18 + 3 * g); }
     if (st.inv > 0 && (calmMode || Math.floor(t * 10) % 2)) { ctx.strokeStyle = 'rgba(255,230,150,0.7)'; ctx.lineWidth = 1.5; circ(x, y - 10, 26 + 8 * g); ctx.stroke(); }
+  }
+  // the move of an evolved weapon, for a moment: a spear, petals, a second sun, falling lightning, a snowflake, a red glow, a growing hedge
+  function drawMove(f, q) {
+    var c = EVO_COL[f.id], i, a, u = easeOut(q); ctx.save(); ctx.lineCap = 'round';
+    if (f.id === 'bolt') {
+      var p0 = f.pts[0], p1 = f.pts[1], h = Math.min(1, q * 3), ex = lerp(p0.x, p1.x, h), ey = lerp(p0.y, p1.y, h); ctx.globalAlpha = 1 - q * q;
+      [[f.r * 2, c, 0.3], [f.r * 1.1, c, 0.6], [f.r * 0.45, '#ffffff', 1]].forEach(function (w) { ctx.globalAlpha = (1 - q * q) * w[2]; ctx.strokeStyle = w[1]; ctx.lineWidth = w[0] * (1 - q * 0.7); ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(ex, ey); ctx.stroke(); });
+    } else if (f.id === 'orbit') {
+      ctx.globalAlpha = 0.85 * (1 - q); for (i = 0; i < 12; i++) { a = f.a + i * TAU / 12; ctx.save(); ctx.translate(f.x + Math.cos(a) * (18 + u * f.r), f.y + Math.sin(a) * (18 + u * f.r)); ctx.rotate(a); ctx.fillStyle = i % 2 ? '#ffb43c' : c; ctx.beginPath(); ctx.ellipse(0, 0, 13, 5, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    } else if (f.id === 'nova') {
+      var g = ctx.createRadialGradient(f.x, f.y, 4, f.x, f.y, f.r * u + 6); g.addColorStop(0, 'rgba(255,246,200,.75)'); g.addColorStop(0.6, 'rgba(255,196,90,.35)'); g.addColorStop(1, 'rgba(255,150,60,0)'); ctx.globalAlpha = 1 - q; ctx.fillStyle = g; circ(f.x, f.y, f.r * u + 6); ctx.fill();
+      ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = 5 * (1 - q) + 1; circ(f.x, f.y, f.r * u); ctx.stroke();
+      for (i = 0; i < 14; i++) { a = f.a + i * TAU / 14; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(a) * f.r * u, f.y + Math.sin(a) * f.r * u); ctx.lineTo(f.x + Math.cos(a) * (f.r * u + 14), f.y + Math.sin(a) * (f.r * u + 14)); ctx.stroke(); }
+    } else if (f.id === 'chain') {
+      f.pts.forEach(function (p, n) { ctx.globalAlpha = 1 - q; [[7, c], [2.4, '#ffffff']].forEach(function (w) { ctx.strokeStyle = w[1]; ctx.lineWidth = w[0] * (1 - q * 0.6); ctx.beginPath(); ctx.moveTo(p.x + 26, p.y - 230); for (var s = 1; s < 6; s++) ctx.lineTo(p.x + 26 * (1 - s / 6) + (((n * 7 + s * 13) % 9) - 4) * 4, p.y - 230 * (1 - s / 6)); ctx.lineTo(p.x, p.y); ctx.stroke(); }); ctx.lineWidth = 2; circ(p.x, p.y, 6 + f.r * u); ctx.stroke(); });
+    } else if (f.id === 'frost') {
+      ctx.globalAlpha = 0.3 * (1 - q); ctx.fillStyle = '#dff6ff'; circ(f.x, f.y, f.r * Math.min(1, u * 1.4)); ctx.fill(); ctx.globalAlpha = 1 - q; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      for (i = 0; i < 6; i++) { a = i * TAU / 6 + 0.26; var R = f.r * Math.min(1, u * 1.4), cx = Math.cos(a), cy = Math.sin(a); ctx.beginPath(); ctx.moveTo(f.x + cx * 22, f.y + cy * 22); ctx.lineTo(f.x + cx * R, f.y + cy * R); [0.5, 0.78].forEach(function (k) { [-0.7, 0.7].forEach(function (o) { ctx.moveTo(f.x + cx * R * k, f.y + cy * R * k); ctx.lineTo(f.x + cx * R * k + Math.cos(a + o) * R * 0.17, f.y + cy * R * k + Math.sin(a + o) * R * 0.17); }); }); ctx.stroke(); }
+    } else if (f.id === 'mortar') {
+      ctx.globalAlpha = 0.3 * (1 - q); ctx.fillStyle = '#ff8a4a'; circ(f.x, f.y, f.r); ctx.fill(); ctx.globalAlpha = 0.8 * (1 - q); ctx.strokeStyle = '#ffd0a0'; ctx.lineWidth = 2; ctx.setLineDash([8, 7]); circ(f.x, f.y, f.r); ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      ctx.globalAlpha = 1 - q; ctx.strokeStyle = c; ctx.lineWidth = 9 * (1 - q) + 2; ctx.beginPath(); ctx.arc(f.x, f.y, 92, f.a, f.a + TAU * Math.min(1, u * 1.2)); ctx.stroke();
+    }
+    ctx.restore();
   }
   function drawPatch(p, t, st) {
     var a = Math.min(1, p.life / 20);
@@ -4173,7 +4286,7 @@ button:disabled{cursor:default}
       if (restore && $('play').focus) $('play').focus({ preventScroll: true });
     }
   }
-  var toastT = 0;
+  var toastT = 0, hotRun = '';
   function toast(msg, top) { var x = $('toast'); x.textContent = msg; x.classList.toggle('top', !!top); x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
   var bannerT = 0;
   function banner(html, ms, cls) { var b = $('banner'); b.innerHTML = html; b.className = 'banner on' + (cls ? ' ' + cls : ''); b.classList.add('on'); root.clearTimeout(bannerT); bannerT = root.setTimeout(function () { b.classList.remove('on'); }, ms || 1400); }
@@ -4306,7 +4419,7 @@ button:disabled{cursor:default}
   function journeyRun() {
     if (!d.journey) EKS.startJourney(d, ui.hero, (thisWeek() || {}).id);
     var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
-    startRun((j.cadence === 1 ? EK.cadenceKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
+    startRun((j.cadence === 1 ? EK.deepKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null; ui.reportedBlocks = st.blocks || 0;
@@ -4486,9 +4599,9 @@ button:disabled{cursor:default}
   function prevName(id, except) { var ks = Object.keys(st.syn), out = nm.sk(id); ks.forEach(function (k) { var s = synDef(k); if (k !== except && s && s.a === id) out = nm.syn(k); }); return out; }
   function evoMoment(id, from) {
     var first = !d.codexE[id], el = $('evoMoment');
-    el.innerHTML = '<small>' + esc(t('evolve.banner')) + '</small><b>' + esc(nm.evo(id)) + '</b><span>' + esc(prevName(id, '') + ' → ' + nm.evo(id)) + '<br>' + esc(t('evo.lv', { a: num(from || EK.EVO_LV) })) + '</span><em>' + esc(first ? t('evo.first') : t('evo.since', { a: d.codexE[id] })) + '</em>';
+    el.innerHTML = '<small>' + esc(t('evolve.banner')) + '</small><b>' + esc(nm.evo(id)) + '</b><span>' + esc(prevName(id, '') + ' → ' + nm.evo(id)) + '<br>' + esc(st && st.deep ? nm.evoD(id) : t('evo.lv', { a: num(from || EK.EVO_LV) })) + '</span><em>' + esc(first ? t('evo.first') : t('evo.since', { a: d.codexE[id] })) + '</em>';
     if (el.style.setProperty) el.style.setProperty('--evo', EKR.EVO_COL[id] || '#fff1a0'); el.classList.add('on');
-    holdUntil = Date.now() + 1500; root.clearTimeout(evoT); evoT = root.setTimeout(function () { el.classList.remove('on'); }, 2100);
+    holdUntil = Date.now() + 1900; root.clearTimeout(evoT); evoT = root.setTimeout(function () { el.classList.remove('on'); }, 3200);
   }
   // praise for what the player already does: one line at a time, the same praise at most once in 3 s, off in settings
   var killN = 0, killT = -99, praiseT = 0, praiseAt = {}, multiT = 0, recBase = 0, recShown = true;
@@ -4560,6 +4673,7 @@ button:disabled{cursor:default}
         case 'coin': EKA.coin(); break;
         case 'lvl': EKA.lvl(); if (EKR.fireTier(e.lv) > EKR.fireTier(e.lv - 1)) { pendTier = EKR.fireTier(e.lv); pendLv = e.lv; } break;
         case 'nova': EKA.nova(); break;
+        case 'move': EKA.move(e.id); break;
         case 'flareWarn': EKA.flare(); break;
         case 'syn': EKA.syn(); var sd = synDef(e.id);
           // a combo that leads with a weapon upgrades that weapon's name and look: say so on the banner, level kept
@@ -4573,6 +4687,7 @@ button:disabled{cursor:default}
         case 'warn': if (coach && !coach.w) { coach.w = 1; banner('<small>' + esc(t('coach.2')) + '</small>', 2200); } break;
         case 'chest': toast(t('chest.drop')); break;
         case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
+        case 'hot': if (hotRun !== st.key) { hotRun = st.key; banner('<small>' + esc(t('hot')) + '</small>', 1600); } break;
         case 'chill': banner('<small>' + esc(t('chill')) + '</small>', 1200); break;
         case 'win': EKA.win(); if (bl && bl.k === 'j' && st.stageNo === bl.T && d.praise) { EKA.record(); praise(t('praise.journey'), t('praise.journeySub'), 'record'); }
           if (st.lowFr < 0.1 && d.praise) banner(esc(t('praise.clutch')) + '<small>' + esc(t('praise.clutchSub')) + '</small>', 2400, 'evo'); break;
@@ -4864,7 +4979,7 @@ button:disabled{cursor:default}
       if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p>'+exactPreview+'</div></button>';
       if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
-      var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.EVO_LV && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
+      var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.evoLv(st) && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
       var locked = st.lock === id, plan = EKS.choicePlan(st, id), combo = plan.combos[0];
       var intent = '<p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
       if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
@@ -4872,7 +4987,7 @@ button:disabled{cursor:default}
         (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') +
         '<details class="choiceMore"><summary>' + esc(t('flow.choiceMore')) + '</summary>' + exactPreview + '<p class="choiceRole">' + esc(t('role.' + id)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
-        (evoSoon ? '<div class="hint done">' + esc(t('offer.evoHint')) + '</div>' : '') + '</details></div>';
+        (evoSoon ? '<div class="hint done">' + esc(t(st.deep ? 'offer.evoHint2' : 'offer.evoHint')) + '</div>' : '') + '</details></div>';
     }).join('');
     $('offerLockHint').textContent = o.kind === 'skill' ? t(st.lock ? 'offer.lockOn' : 'offer.lockHint', { a: st.lock ? EKL.skName(st, st.lock) : '' }) : '';
     $('rerollN').textContent = st.rerolls; $('btnReroll').disabled = st.rerolls <= 0; $('btnReroll').style.opacity = st.rerolls > 0 ? 1 : 0.45;
@@ -5135,7 +5250,7 @@ button:disabled{cursor:default}
     if (codexTab === 'sk') h = EK.SK_IDS.map(function (id) {
       var s = EK.SK[id], seen = d.codexK[id];
       return '<div class="item' + (seen ? '' : ' off') + '">' + icon(id) + '<div><b>' + esc(nm.sk(id)) + '</b> <span class="small">' + esc(t(s.kind === 'w' ? 'codex.w' : 'codex.p')) + '</span><p>' + esc(EKL.skillDesc(id, 0)) +
-        (EK.EVO[id] ? '<br>' + esc(t('codex.evo', { a: nm.evo(id), b: EK.EVO_LV })) : '') + '</p></div><span></span></div>';
+        (EK.EVO[id] ? '<br>' + esc(t('codex.evo', { a: nm.evo(id), b: EK.EVO_LV2 })) : '') + '</p></div><span></span></div>';
     }).join('');
     else if (codexTab === 'syn') h = EK.SYN.map(function (s) { var seen = d.codexS[s.id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(s.a) + '<div><b>' + (seen ? esc(nm.syn(s.id)) : '???') + '</b><p>' + esc(t('codex.synNeed', { a: nm.sk(s.a), b: nm.sk(s.b), c: EK.SYN_LV })) + (seen ? ' · ' + esc(nm.synD(s.id)) : '') + '</p></div>' + icon(s.b) + '</div>'; }).join('');
     else if (codexTab === 'evo') {
@@ -5143,7 +5258,7 @@ button:disabled{cursor:default}
       h = '<p class="small">' + esc(t('codex.evoCount', { a: got, b: Object.keys(EK.EVO).length })) + '</p>' + Object.keys(EK.EVO).map(function (id) {
         var day = d.codexE[id], pair = EK.SYN.filter(function (s) { return s.a === id || s.b === id; })[0], other = pair ? (pair.a === id ? pair.b : pair.a) : '';
         return '<div class="item evoItem' + (day ? '' : ' off') + '" style="--evo:' + (EKR.EVO_COL[id] || '#fff1a0') + '">' + icon(id) + '<div><b>' + (day ? esc(nm.evo(id)) : '???') + '</b><p>' +
-          esc(day ? t('codex.evoGot', { a: nm.sk(id), b: day === '?' ? t('codex.evoDayUnknown') : day }) : t('codex.evoHow', { a: nm.sk(id), b: EK.EVO_LV, c: other ? nm.sk(other) : '' })) + '</p></div><span>' + (day ? '✨' : '') + '</span></div>';
+          esc(day ? nm.evoD(id) + ' · ' + t('codex.evoGot', { a: nm.sk(id), b: day === '?' ? t('codex.evoDayUnknown') : day }) : t('codex.evoHow', { a: nm.sk(id), b: EK.EVO_LV2, c: other ? nm.sk(other) : '' })) + '</p></div><span>' + (day ? '✨' : '') + '</span></div>';
       }).join('');
     }
     else if (codexTab === 'rel') h = EK.RELIC_IDS.map(function (id) { var seen = d.codexR[id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(id) + '<div><b>' + (seen ? esc(nm.relic(id)) : '???') + '</b><p>' + esc(seen ? nm.relicD(id) : t('codex.relHidden')) + '</p></div><span></span></div>'; }).join('');

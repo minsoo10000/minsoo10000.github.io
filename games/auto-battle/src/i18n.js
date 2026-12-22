@@ -72,7 +72,8 @@
       ember: ['Add Embers', 'All damage +8% (stacks forever)'], grow: ['Grow the Fire', 'Fire HP +15 (stacks forever)'],
       heal: ['Dry Kindling', 'Heal the fire 30%'], coins: ['Little Coin Sack', 'Gold +12']
     },
-    evo: { bolt: 'Starlight Lance', orbit: 'Sunflower Lanterns', nova: 'Little Sun', chain: 'Thunder Crown', frost: 'Winter Heart', mortar: 'Meteor Shower', thorn: 'Bramble Wood' }
+    evo: { bolt: 'Starlight Lance', orbit: 'Sunflower Lanterns', nova: 'Little Sun', chain: 'Thunder Crown', frost: 'Winter Heart', mortar: 'Meteor Shower', thorn: 'Bramble Wood' },
+    evoD: { bolt: 'Spears of light run through everything in their way', orbit: 'Lanterns throw a ring of burning seeds', nova: 'Every blast goes off a second time, much wider', chain: 'Lightning falls from the sky on six foes', frost: 'The whole ring freezes, and frozen foes burst into ice', mortar: 'Seven meteors come down on the thickest crowd', thorn: 'A hedge of thorns grows all the way round the fire' }
   };
 
   // ------------------------------------------------------------------ words on screen
@@ -302,6 +303,7 @@
     'revive': ['모닥불이 다시 타올랐어요', 'The fire flared back up'],
     'revive.sub': ['한 번 더 지킬 수 있어요', 'You get one more go'],
     'chest.drop': ['보물 상자! 웨이브가 끝나면 열어요', 'A treasure chest! It opens after the wave'],
+    'hot': ['불길이 점점 뜨거워져요', 'The fire burns hotter and hotter'],
     'chill': ['찬 바람에 기술이 잠깐 느려져요', 'A cold wind slows your skills for a moment'],
     'hud.prep': ['준비', 'Get ready'],
     'hud.wave': ['웨이브 {a}/{b}', 'Wave {a}/{b}'],
@@ -348,6 +350,7 @@
     'rw.L': ['{a} +1레벨', '{a} +1 level'],
     'rw.G': ['금화 +{a}', '+{a} gold'],
     'rw.H': ['모닥불 30% 회복', 'Fire heals 30%'],
+    'offer.evoHint2': ['진화할 수 있어요! 이번 웨이브가 끝나면 바뀌어요', 'Ready to evolve! It changes when this wave ends'],
     'evolve.banner': ['진화!', 'Evolved!'],
     'evo.first': ['처음 만난 진화예요 · 도감에 오늘 날짜로 남아요', 'Your first time · the book keeps today\'s date'],
     'evo.since': ['처음 만난 날: {a}', 'First seen: {a}'],
@@ -369,7 +372,7 @@
     'codex.evoTab': ['진화', 'Evolved'],
     'codex.evoCount': ['진화 {a}/{b} · 처음 만난 날이 남아요', 'Evolutions {a}/{b} · each keeps the day you first saw it'],
     'codex.evoGot': ['{a}에서 · {b}', 'from {a} · {b}'], 'codex.evoDayUnknown': ['날짜 모름', 'date unknown'],
-    'codex.evoHow': ['{a} Lv {b} + {c}과 짝 효과, 상자에서', '{a} Lv {b} + its combo with {c}, from a chest'],
+    'codex.evoHow': ['{a} Lv {b} + {c}과 짝 효과, 웨이브 끝에', '{a} Lv {b} + its combo with {c}, when a wave ends'],
     'build.syn': ['짝 효과: {a}', 'Combos: {a}'], 'build.rel': ['유물: {a}', 'Relics: {a}'],
     'build.line': ['모닥불 {a}/{b} · 다시 뽑기 {c} · 다시 타오르기 {d}', 'Fire {a}/{b} · rerolls {c} · revives {d}'],
     'build.evo': ['진화', 'evolved'],
@@ -429,7 +432,7 @@
     'codex.sk': ['기술', 'Skills'], 'codex.syn': ['짝 효과', 'Combos'], 'codex.rel': ['유물', 'Relics'], 'codex.foe': ['적', 'Foes'],
     'codex.w': ['공격', 'attack'], 'codex.p': ['강화', 'boost'],
     'codex.synNeed': ['{a} + {b} (둘 다 Lv {c})', '{a} + {b} (both Lv {c})'],
-    'codex.evo': ['진화: {a} (짝 효과를 켜고 모두 합쳐 {b}레벨 이상 키우면 상자에서)', 'Evolves into {a} (with its combo on and {b}+ levels in all, from a chest)'],
+    'codex.evo': ['진화: {a} (짝 효과를 켜고 모두 합쳐 {b}레벨 이상 키우면 웨이브 끝에)', 'Evolves into {a} (with its combo on and {b}+ levels in all, when a wave ends)'],
     'codex.relHidden': ['강한 적과 보스가 남긴 보물 상자에서 나와요', 'Found in chests from tough foes and bosses'],
     'codex.boss': ['보스', 'boss'], 'codex.unseen': ['아직 만나지 않았어요', 'Not met yet'],
     'set.title': ['설정', 'Settings'],
@@ -536,7 +539,8 @@
     campD: function (id) { return pick(campDef(id).d, EN.camp[id][1]); },
     filler: function (id) { return pick(EK.FILLERS[id].name, EN.filler[id][0]); },
     fillerD: function (id) { return pick(EK.FILLERS[id].d, EN.filler[id][1]); },
-    evo: function (id) { return pick(EK.EVO[id].name, EN.evo[id]); }
+    evo: function (id) { return pick(EK.EVO[id].name, EN.evo[id]); },
+    evoD: function (id) { return pick(EK.EVO[id].d, EN.evoD[id]); }
   };
   function synDef(id) { for (var i = 0; i < EK.SYN.length; i++) if (EK.SYN[i].id === id) return EK.SYN[i]; return null; }
   function campDef(id) { for (var i = 0; i < EK.CAMP.length; i++) if (EK.CAMP[i].id === id) return EK.CAMP[i]; return null; }

@@ -109,7 +109,7 @@ if (badNums) fail('non-finite numbers passed to canvas after tapping: ' + badNum
 {
   const s = U.state(), t0 = s.t; s.ev.push({ k: 'evolve', id: 'bolt' }); frames(3);
   if (!E.evoMoment.classList.contains('on') || !/진화/.test(E.evoMoment.innerHTML) || !/처음/.test(E.evoMoment.innerHTML)) fail('evolution moment: ' + E.evoMoment.innerHTML);
-  if (!/레벨 표시는 Lv 1부터 다시, 피해는 2배/.test(E.evoMoment.innerHTML)) fail('evolution moment should say the level count restarts: ' + E.evoMoment.innerHTML);
+  if (!/빛의 창이|씨앗을|한 번 더 터져요|벼락이|얼음으로|별똥별|울타리가/.test(E.evoMoment.innerHTML)) fail('evolution moment should say what the weapon can do now: ' + E.evoMoment.innerHTML);
   if (s.t > t0 + 2 && s.phase === 'fight') fail('the fight should hold during the evolution moment: ' + t0 + ' -> ' + s.t);
   if (badNums) fail('non-finite numbers in the evolution moment');
   const realNow = Date.now; Date.now = () => realNow() + 5000; frames(2); Date.now = realNow;
