@@ -151,5 +151,67 @@
     if (id === 'guide') { g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.setLineDash && g.setLineDash([3, 3]); g.beginPath(); g.moveTo(size * 0.2, size * 0.85); g.lineTo(size * 0.6, size * 0.2); g.lineTo(size * 0.85, size * 0.5); g.stroke(); g.setLineDash && g.setLineDash([]); return; }
     foe(g, id, 0, 0, size, size, 0, {}, world);
   }
-  root.BBArt = { foe: foe, ball: ball, icon: icon, heart: heart, rr: rr, circ: circ, BALL_COL: BALL_COL };
+
+  // ---------------------------------------------------------------- the land behind the board: painted once per land, never moves
+  var SCENES = {
+    meadow: { sky: ['#2f6f94', '#4f9d86'], far: '#2f7452', near: '#23593f', glow: 'rgba(255,240,170,0.55)', deco: 'tree', dot: ['#ffd34d', '#ff9bd2', '#ffffff'] },
+    cave: { sky: ['#2b1e4d', '#1b1436'], far: '#342657', near: '#251a40', glow: 'rgba(150,120,255,0.35)', deco: 'crystal', dot: ['#7fe8ff', '#d59bff'] },
+    snow: { sky: ['#35618f', '#7da3c4'], far: '#8fb0cc', near: '#c4dbec', glow: 'rgba(255,255,255,0.45)', deco: 'pine', dot: ['#ffffff'] },
+    castle: { sky: ['#3f3466', '#b4697a'], far: '#54406b', near: '#2f2748', glow: 'rgba(255,190,130,0.5)', deco: 'tower', dot: ['#ffe08a'] },
+    desert: { sky: ['#7a4766', '#e09a58'], far: '#b4713f', near: '#84512f', glow: 'rgba(255,220,140,0.65)', deco: 'cactus', dot: ['#ffd9a0'] },
+    sea: { sky: ['#1b7a9c', '#0b2f55'], far: '#0f4668', near: '#0b304e', glow: 'rgba(160,240,255,0.45)', deco: 'coral', dot: ['#bff4ff', '#ff8fa8'] },
+    volcano: { sky: ['#3a1526', '#97382a'], far: '#4c1f24', near: '#2e1418', glow: 'rgba(255,130,60,0.6)', deco: 'lava', dot: ['#ffb04d', '#ff6a3d'] },
+    stars: { sky: ['#10123a', '#32205f'], far: '#2a2160', near: '#191540', glow: 'rgba(190,160,255,0.45)', deco: 'moon', dot: ['#ffffff', '#ffe9a8', '#bcd0ff'] }
+  };
+  function scene(g, world, w, h) {
+    var c = SCENES[world] || SCENES.meadow, u = Math.min(w, h) / 100, seed = 7, i, x, y;
+    for (i = 0; i < world.length; i++) seed = (seed * 31 + world.charCodeAt(i)) >>> 0;
+    function R() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
+    var sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, c.sky[0]); sky.addColorStop(1, c.sky[1]); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    var gx = w * 0.76, gy = h * (world === 'desert' ? 0.55 : 0.12), gl = g.createRadialGradient(gx, gy, 0, gx, gy, u * 46);
+    gl.addColorStop(0, c.glow); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, w, h);
+    var n = world === 'stars' ? 150 : world === 'snow' ? 90 : world === 'sea' ? 40 : 46;
+    for (i = 0; i < n; i++) {                                     // specks: flowers, stars, snow, bubbles, embers
+      x = R() * w; y = world === 'meadow' ? h * (0.84 + R() * 0.15) : R() * h * (world === 'stars' || world === 'snow' || world === 'sea' ? 1 : 0.7);
+      var r = u * (0.25 + R() * (world === 'sea' ? 1.6 : 0.55)); g.globalAlpha = 0.25 + R() * 0.5;
+      if (world === 'sea') { g.strokeStyle = c.dot[0]; g.lineWidth = u * 0.25; circ(g, x, y, r); g.stroke(); }
+      else { g.fillStyle = c.dot[(R() * c.dot.length) | 0]; circ(g, x, y, r); g.fill(); }
+    }
+    g.globalAlpha = 1;
+    if (world === 'sea') { g.fillStyle = 'rgba(190,245,255,0.07)'; for (i = 0; i < 4; i++) { x = w * (0.1 + i * 0.27 + R() * 0.08); g.beginPath(); g.moveTo(x, 0); g.lineTo(x + u * 9, 0); g.lineTo(x - u * 14, h); g.lineTo(x - u * 34, h); g.closePath(); g.fill(); } }
+    if (world === 'stars') { var mr = u * 6.5, my = h * 0.12; g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(gx, my, mr, Math.PI / 2, -Math.PI / 2, false); g.quadraticCurveTo(gx - mr * 1.15, my, gx, my + mr); g.fill(); }
+    if (world === 'desert' || world === 'meadow' || world === 'castle') { g.fillStyle = world === 'meadow' ? '#fff2b0' : '#ffd58a'; g.globalAlpha = 0.9; circ(g, gx, gy, u * 6); g.fill(); g.globalAlpha = 1; }
+    if (world === 'meadow' || world === 'snow' || world === 'castle') {   // a few soft clouds
+      g.fillStyle = 'rgba(255,255,255,0.13)';
+      for (i = 0; i < 3; i++) { x = R() * w; y = h * (0.07 + i * 0.09 + R() * 0.04); circ(g, x, y, u * 4.5); g.fill(); circ(g, x + u * 5, y + u * 1.2, u * 3.6); g.fill(); circ(g, x - u * 5, y + u * 1.4, u * 3.2); g.fill(); }
+    }
+    function ridge(base, amp, col, peaks) {
+      var step = w / (peaks || 5), px = -step / 2; g.fillStyle = col; g.beginPath(); g.moveTo(-step, h); g.lineTo(-step, base);
+      while (px < w + step) { var top = base - amp * (0.4 + R() * 0.8);
+        if (world === 'snow' || world === 'volcano' || world === 'cave') { g.lineTo(px, top); g.lineTo(px + step / 2, base + amp * 0.1 * R()); }
+        else g.quadraticCurveTo(px, top, px + step / 2, base - amp * 0.1 * R());
+        px += step; }
+      g.lineTo(w + step, h); g.closePath(); g.fill();
+    }
+    ridge(h * 0.83, h * 0.13, c.far, w > h ? 8 : 4);
+    if (world === 'volcano') {
+      g.fillStyle = '#35161c'; g.beginPath(); g.moveTo(w * 0.04, h * 0.9); g.lineTo(w * 0.19, h * 0.62); g.lineTo(w * 0.29, h * 0.62); g.lineTo(w * 0.46, h * 0.9); g.closePath(); g.fill();
+      g.fillStyle = '#ff7a2e'; g.beginPath(); g.moveTo(w * 0.19, h * 0.62); g.lineTo(w * 0.29, h * 0.62); g.lineTo(w * 0.26, h * 0.68); g.lineTo(w * 0.245, h * 0.645); g.lineTo(w * 0.225, h * 0.71); g.lineTo(w * 0.21, h * 0.65); g.closePath(); g.fill();
+    }
+    ridge(h * 0.92, h * 0.07, c.near, w > h ? 10 : 5);
+    var count = w > h ? 12 : 6;
+    for (i = 0; i < count; i++) {                                 // the things that live here, along the ground
+      x = (i + 0.2 + R() * 0.6) * w / count; y = h * (0.9 + R() * 0.07); var s = u * (5 + R() * 5);
+      if (c.deco === 'tree') { g.fillStyle = '#5a3b27'; g.fillRect(x - s * 0.09, y - s * 0.5, s * 0.18, s * 0.6); g.fillStyle = i % 2 ? '#3f9a5a' : '#2f8450'; circ(g, x, y - s * 0.85, s * 0.55); g.fill(); circ(g, x - s * 0.36, y - s * 0.55, s * 0.38); g.fill(); circ(g, x + s * 0.36, y - s * 0.55, s * 0.38); g.fill(); }
+      else if (c.deco === 'pine') { g.fillStyle = i % 2 ? '#2f6a68' : '#3d7d78'; for (var k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x, y - s * (1.6 - k * 0.36)); g.lineTo(x + s * (0.34 + k * 0.14), y - s * (0.75 - k * 0.36)); g.lineTo(x - s * (0.34 + k * 0.14), y - s * (0.75 - k * 0.36)); g.closePath(); g.fill(); } }
+      else if (c.deco === 'crystal') { var cc = i % 2 ? '#62d8f0' : '#b97cf0'; g.fillStyle = cc; g.globalAlpha = 0.18; circ(g, x, y - s * 0.6, s); g.fill(); g.globalAlpha = 0.85; g.beginPath(); g.moveTo(x, y - s * 1.4); g.lineTo(x + s * 0.28, y - s * 0.4); g.lineTo(x, y); g.lineTo(x - s * 0.28, y - s * 0.4); g.closePath(); g.fill(); g.globalAlpha = 1; }
+      else if (c.deco === 'tower') { g.fillStyle = '#231d3a'; var th = s * (1.6 + R()); g.fillRect(x - s * 0.34, y - th, s * 0.68, th + h); for (var q = -1; q <= 1; q++) g.fillRect(x + q * s * 0.26 - s * 0.08, y - th - s * 0.2, s * 0.16, s * 0.22); g.fillStyle = '#ffd86b'; g.fillRect(x - s * 0.08, y - th * 0.72, s * 0.16, s * 0.24); }
+      else if (c.deco === 'cactus') { g.fillStyle = '#4c7b4a'; rr(g, x - s * 0.14, y - s * 1.3, s * 0.28, s * 1.4, s * 0.14); g.fill(); rr(g, x - s * 0.52, y - s * 0.95, s * 0.2, s * 0.5, s * 0.1); g.fill(); g.fillRect(x - s * 0.42, y - s * 0.6, s * 0.34, s * 0.16); rr(g, x + s * 0.32, y - s * 1.1, s * 0.2, s * 0.55, s * 0.1); g.fill(); g.fillRect(x + s * 0.08, y - s * 0.7, s * 0.32, s * 0.16); }
+      else if (c.deco === 'coral') { g.strokeStyle = i % 3 === 0 ? '#ff7f9e' : i % 3 === 1 ? '#ffb35c' : '#3fb08a'; g.lineWidth = s * 0.16; g.lineCap = 'round'; for (var b = -1; b <= 1; b++) { g.beginPath(); g.moveTo(x, y + s * 0.2); g.quadraticCurveTo(x + b * s * 0.5, y - s * 0.3, x + b * s * 0.42 + (R() - 0.5) * s * 0.3, y - s * (0.7 + R() * 0.6)); g.stroke(); } }
+      else if (c.deco === 'lava') { g.fillStyle = 'rgba(255,120,40,0.75)'; g.beginPath(); g.ellipse(x, y + s * 0.2, s * 0.8, s * 0.14, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1f0d11'; circ(g, x + s * 0.5, y, s * 0.3); g.fill(); }
+      else { g.fillStyle = '#100e2c'; circ(g, x, y + s * 0.2, s * 0.55); g.fill(); g.fillStyle = 'rgba(180,160,255,0.5)'; circ(g, x - s * 0.18, y + s * 0.05, s * 0.1); g.fill(); }
+    }
+    if (world === 'cave') { g.fillStyle = '#140f28'; for (i = 0; i < (w > h ? 16 : 8); i++) { x = R() * w; var dh = u * (6 + R() * 14); g.beginPath(); g.moveTo(x - u * 4, 0); g.lineTo(x + u * 4, 0); g.lineTo(x, dh); g.closePath(); g.fill(); } }
+  }
+  root.BBArt = { scene: scene, foe: foe, ball: ball, icon: icon, heart: heart, rr: rr, circ: circ, BALL_COL: BALL_COL };
 })(typeof window !== 'undefined' ? window : this);

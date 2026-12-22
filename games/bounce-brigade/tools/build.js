@@ -1,8 +1,9 @@
 // Assemble src/* into one self-contained index.html (no build step needed to serve).
 'use strict';
 const fs = require('fs'), path = require('path');
-const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
-const FILES = ['ads.js', 'engine.js', 'save.js', 'audio.js', 'art.js', 'finish.js', 'party.js', 'i18n.js', 'ui.js'];
+// gift.js is shared by the games: it lives beside them and is copied into the page
+const src = p => fs.readFileSync(p === 'gift.js' ? path.join(__dirname, '..', '..', p) : path.join(__dirname, '..', 'src', p), 'utf8');
+const FILES = ['gift.js', 'ads.js', 'engine.js', 'save.js', 'audio.js', 'art.js', 'finish.js', 'party.js', 'i18n.js', 'ui.js'];
 function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
