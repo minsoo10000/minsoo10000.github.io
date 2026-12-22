@@ -88,7 +88,7 @@ test('offline shell includes current read-only status helpers and every precache
   vm.createContext(scope);
   const core = vm.runInContext(source + '\nCORE', scope);
   assert.ok(core.includes('./hub/night-status.js'), 'Night status helper is available on a fresh offline visit');
-  assert.ok(core.includes('./skiffstamp/flight-status.js'), 'Flight status helper is available on a fresh offline visit');
+  assert.ok(core.includes('./skiffstamp/sky-engine.js'), 'The flight rules are available on a fresh offline visit');
   for (const asset of core) {
     const relative = asset.endsWith('/') ? asset + 'index.html' : asset;
     const file = path.resolve(GAMES_DIR, relative);
@@ -215,7 +215,7 @@ test('season: works with no date, a bad date and a timestamp', () => {
 });
 
 
-test('Skiff distance-flight checkpoints are backed up and distance is not mixed with old chart points', () => { const g=GAMES.find(g=>g.id==='skiffstamp');assert.ok(g.keys.includes('skiffstamp-flight-v1'));assert.match(g.tagEn,/thermals/);const v={'skiffstamp-flight-v1':{version:1,best:716},'skiffstamp-local-v2':{best:9000}};assert.equal(g.bestEn(k=>v[k]),'Flight best: 716m');assert.match(g.best(k=>v[k]),/716m/);v['skiffstamp-flight-v1'].version=2;assert.equal(g.bestEn(k=>v[k]),'Flight best: 716m');v['skiffstamp-flight-v1'].version=3;assert.equal(g.bestEn(k=>v[k]),'Flight best: 716m');assert.match(g.best(k=>v[k]),/716m/);v['skiffstamp-flight-v1'].version=4;assert.equal(g.bestEn(k=>v[k]),'');delete v['skiffstamp-flight-v1'];assert.equal(g.bestEn(k=>v[k]),'');});
+test('Skiff distance-flight checkpoints are backed up and distance is not mixed with old chart points', () => { const g=GAMES.find(g=>g.id==='skiffstamp');assert.ok(g.keys.includes('skiffstamp-flight-v1'));assert.match(g.tagEn,/rings/);const v={'skiffstamp-flight-v1':{version:1,best:716},'skiffstamp-local-v2':{best:9000}};assert.equal(g.bestEn(k=>v[k]),'Flight best: 716m');assert.match(g.best(k=>v[k]),/716m/);v['skiffstamp-flight-v1'].version=2;assert.equal(g.bestEn(k=>v[k]),'Flight best: 716m');v['skiffstamp-flight-v1'].version=3;assert.equal(g.bestEn(k=>v[k]),'Flight best: 716m');assert.match(g.best(k=>v[k]),/716m/);v['skiffstamp-flight-v1'].version=4;assert.equal(g.bestEn(k=>v[k]),'Flight best: 716m');v['skiffstamp-flight-v1'].version=5;assert.equal(g.bestEn(k=>v[k]),'');delete v['skiffstamp-flight-v1'];assert.equal(g.bestEn(k=>v[k]),'');});
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

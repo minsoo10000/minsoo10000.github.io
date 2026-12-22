@@ -1,6 +1,17 @@
-const CACHE='skiffstamp-courier-v0.18';
+// Network first with a short wait, the stored copy when offline.
+const CACHE='skiffstamp-courier-v1.0.0';
 const BASE=new URL('./',self.location.href);
-const ASSETS=['./','index.html','style.css','home.js','i18n.js','flight-engine.js','flight-status.js','flight-app.js','flight.css'].map(p=>new URL(p,BASE).href);
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
-self.addEventListener('activate',event=>event.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('skiffstamp-courier-')&&k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()])));
-self.addEventListener('fetch',event=>{if(event.request.method!=='GET'||!ASSETS.includes(event.request.url))return;event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(event.request))||fetch(event.request)));});
+const ASSETS=['./','index.html','style.css','home.js','i18n.js','flight-engine.js','sky-engine.js','sky-art.js','sky-sound.js','sky-app.js','../music.js'].map(p=>new URL(p,BASE).href);
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  const old=(await caches.keys()).filter(k=>k.startsWith('skiffstamp-courier-')&&k!==CACHE);
+  await Promise.all(old.map(k=>caches.delete(k)));await self.clients.claim();
+  // the versions before 1.0 always showed their stored page first: show the new one right away, once (they save their flight when a page closes)
+  if(old.some(k=>k.startsWith('skiffstamp-courier-v0')))for(const c of await self.clients.matchAll({type:'window'}))if(c.url.startsWith(BASE.href))c.navigate(c.url).catch(()=>{});
+})()));
+self.addEventListener('fetch',event=>{
+  const url=event.request.url.split(/[?#]/)[0];if(event.request.method!=='GET'||!ASSETS.includes(url))return;
+  event.respondWith((async()=>{const cache=await caches.open(CACHE);
+    try{const res=await Promise.race([fetch(event.request),new Promise((_,no)=>setTimeout(no,4000))]);if(res&&res.ok)cache.put(url,res.clone());return res;}
+    catch{return (await cache.match(url))||fetch(event.request);}})());
+});
