@@ -173,17 +173,18 @@ if (win.GameAds.enabled()) fail('ads should be off without a config');
 E.btnPlay.click(); if (!win.GameAds._state.playing) fail('ads should know a board is being played'); U.quit();
 if (win.GameAds._state.playing) fail('result screen is not play');
 if (win.GameAds._state.log.length) fail('an ad was asked for with ads off');
-// weekly run: the title card's button starts this week's key (Y + Monday), with this week's rule
+// weekly run: the title card's button starts this week's key (Z or 5 + Monday), with this week's rule
 E.btnMenu.click(); if (!/btnWeek/.test(E.weekBox.innerHTML)) fail('weekly card missing on the title');
 console.log('weekly card:', E.weekBox.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), '| season chip:', E.seasonChip.textContent);
 { const b = el('btnWeek'); doc.l.click.forEach(f => f({ target: b })); }
-const ws = U.state(); if (!ws || ws.mode !== 'weekly' || !/^Z\d{8}$/.test(ws.key) || !ws.det || !ws.rule) fail('weekly button did not start a weekly run: ' + (ws && ws.key));
+const ws = U.state(); if (!ws || ws.mode !== 'weekly' || !/^[Z5]\d{8}$/.test(ws.key) || !ws.det || !ws.rule) fail('weekly button did not start a weekly run: ' + (ws && ws.key));
 // brick HP numbers and stripes: both settings draw without errors on the wall
 E.btnPause.click(); E.btnResume.click();
 E.setHpNums.checked = true; E.setHpMarks.checked = true; E.setHpNums.fire('change');
 if (!U.data().hpNums || !U.data().hpMarks) fail('HP settings not saved');
 { const before = drawCalls; for (let i = 0; i < 3; i++) U.tick(); if (drawCalls - before < 50) fail('wall with HP numbers drew too little'); }
 // awakening: a ball reaching level 25 wakes up, and the next shot sweeps the board
+U.quit(); E.btnMenu.click(); U.start('Z20261221');      // on the older wall, whatever today is
 { let c = 0; while (U.state().phase !== 'pick' && !U.state().over && c++ < 400) { U.aim(bot.chooseAim(U.state(), 'careful', rnd)); flush(); } }
 const as = U.state(); if (as.phase !== 'pick') fail('no pick reached on the weekly run');
 as.offer = ['fire', 'fire', 'fire']; as.offerKind = ''; if (!as.bl.fire) as.specials.push('fire'); as.bl.fire = 24;

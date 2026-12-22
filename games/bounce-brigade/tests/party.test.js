@@ -58,3 +58,22 @@ for (const bad of ['3', '31', key(2, {}).slice(0, -1).replace(/\.$/, ''), key(2,
 for (const f of [B.journeyKeyT, B.journeyKeyQ, B.journeyKeyR, B.journeyKeyP, B.arcJourneyKey]) { const o = f(9, ALL, {}, { hearts: 1, balls: 9, counts: { fire: 5 }, br: {}, rel: {} }); assert.ok(B.newGame(o)); assert.ok(B.newGame(B.partyKeyOf(o)), o); }
 assert.equal(B.partyKeyOf('D20261218'), ''); assert.equal(B.partyKeyOf(B.trialKey(2)), '');
 console.log('PASS picture walls');
+
+// the daily and the weekly run are picture walls from their start dates: eight boards, a pick after each, the boss last
+{ assert.equal(B.dailyKey('20261222'), 'L20261222'); assert.equal(B.dailyKey('20261223'), '420261223'); assert.equal(B.weeklyKey('20261227'), 'Z20261221'); assert.equal(B.weeklyKey('20261230'), '520261228');
+  for (const bad of ['520261229', '420260230', '4', '4202612230']) assert.equal(B.newGame(bad), null, bad);
+  const r = lcg(3), rules = new Set(), keys = [B.dailyKey('20270101'), B.dailyKey('20270102')]; let boards = 0;
+  for (let i = 0, d = new Date(Date.UTC(2026, 11, 28)); i < 6; i++, d = new Date(d.getTime() + 7 * 864e5)) keys.push(B.weeklyKey(d.toISOString().slice(0, 10).replace(/-/g, '')));
+  for (const k of keys) {
+    let st = B.newGame(k), guard = 0, last = 0; st.maxHearts = st.hearts = 99; assert.ok(st.party && st.waves === 8, k); if (st.rule) rules.add(st.rule);
+    const plain = B.newGame(k); assert.deepEqual(plain.ents.map(e => [e.t, e.col, e.row, e.hp]), st.ents.map(e => [e.t, e.col, e.row, e.hp]), 'same board for everyone');
+    while (!st.over && guard++ < 600) {
+      if (st.stage !== last) { last = st.stage; boards++; assert.equal(st.ents.some(e => B.FOES[e.t].boss), st.stage === 8, k + ' board ' + st.stage); assert.ok(st.ents.filter(e => !e.dead).length > 20, k); }
+      if (st.phase === 'pick') { B.input(st, 'XYZ'[guard % 3]); continue; }
+      B.shoot(st, 20 + Math.floor(r() * 140));
+    }
+    assert.ok(st.over, k + ' ends');
+    const c = B.newGame(k); guard = 0; while (!c.over && guard++ < 200) { if (c.phase === 'pick') { B.input(c, 'XYZ'[guard % 3]); continue; } B.shoot(c, 20 + Math.floor(r() * 140)); }
+    assert.ok(B.verify(B.shareCode(c)).ok, k + ' verifies');
+  }
+  assert.equal(rules.size, 6); console.log('daily and weekly boards seen:', boards); }
