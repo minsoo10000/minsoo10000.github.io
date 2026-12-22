@@ -1,10 +1,11 @@
 'use strict';
 const fs=require('fs'),path=require('path'),root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,'src',f),'utf8');
-const files=['path.js','economy.js','content.js','daily.js','engine.js','i18n.js','save.js','audio.js','ads.js','art.js','render.js','ui.js'];
+const files=['path.js','economy.js','content.js','daily.js','engine.js','i18n.js','save.js','audio.js','ads.js','art.js','stage.js','render.js','desk.js','ui.js'];
 function source(){return files.map(read).join('\n').replace(/<\/script/gi,'<\\/script');}
 function html(){return read('index.template.html').replace('/*CSS*/',()=>read('style.css')).replace('/*JS*/',source).replace('</body>',()=>read('pages-nav.html')+'</body>');}
-function crazygames(out){return require('../../crazygames/cg-build').make({html:read('index.template.html').replace('/*CSS*/',()=>read('style.css')),js:source(),out:out===null?null:out||path.join(root,'dist-cg'),title:'Night Stall Tour'});}
+const CG_OUT=process.env.CG_OUT||(fs.existsSync('/mnt/project-files/crazygames')?'/mnt/project-files/crazygames/night-stall':path.join(root,'dist-cg'));
+function crazygames(out){return require('../../crazygames/cg-build').make({html:read('index.template.html').replace('/*CSS*/',()=>read('style.css')),js:source(),out:out===null?null:out||CG_OUT,title:'Night Stall Tour',inline:{'../music.js':fs.readFileSync(path.join(root,'../music.js'),'utf8')}});}
 function status(){return '(function(root){const globalThis={};\n'+['path.js','economy.js','content.js','engine.js','save.js'].map(read).join('\n')+'\n'+read('hub-status.js')+'\nroot.NightStatus=NightStatus;if(typeof module!=="undefined")module.exports=NightStatus;})(typeof window!=="undefined"?window:globalThis);\n';}
-if(require.main===module){if(process.argv.includes('--crazygames'))crazygames();else {fs.writeFileSync(path.join(root,'index.html'),html());fs.writeFileSync(path.join(root,'../hub/night-status.js'),status());}}
+if(require.main===module){if(process.argv.includes('--crazygames')){const h=crazygames();console.log('wrote',path.join(CG_OUT,'index.html'),(Buffer.byteLength(h)/1024).toFixed(1)+' KB');}else {fs.writeFileSync(path.join(root,'index.html'),html());fs.writeFileSync(path.join(root,'../hub/night-status.js'),status());}}
 module.exports={html,crazygames,files,status};
 
