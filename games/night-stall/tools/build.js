@@ -1,6 +1,7 @@
 'use strict';
-const fs=require('fs'),path=require('path'),root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,'src',f),'utf8');
-const files=['path.js','economy.js','content.js','daily.js','engine.js','i18n.js','save.js','audio.js','ads.js','art.js','stage.js','render.js','desk.js','ui.js'];
+// gift.js is shared by the games: it lives beside them and is copied into the page
+const fs=require('fs'),path=require('path'),root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(f==='gift.js'?path.join(root,'..',f):path.join(root,'src',f),'utf8');
+const files=['gift.js','path.js','economy.js','content.js','daily.js','engine.js','i18n.js','save.js','audio.js','ads.js','art.js','stage.js','render.js','desk.js','ui.js'];
 function source(){return files.map(read).join('\n').replace(/<\/script/gi,'<\\/script');}
 function html(){return read('index.template.html').replace('/*CSS*/',()=>read('style.css')).replace('/*JS*/',source).replace('</body>',()=>read('pages-nav.html')+'</body>');}
 const CG_OUT=process.env.CG_OUT||(fs.existsSync('/mnt/project-files/crazygames')?'/mnt/project-files/crazygames/night-stall':path.join(root,'dist-cg'));
