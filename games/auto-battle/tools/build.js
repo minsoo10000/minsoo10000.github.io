@@ -2,6 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
+const shared = p => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8');   // used by every game
 const FILES = ['ads.js', 'engine.js', 'save.js', 'i18n.js', 'audio.js', 'render.js', 'drill.js', 'ui.js'];
 function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
@@ -28,7 +29,7 @@ function buildCrazyGames(outDir) {
   html = html.replace(/<div class="gamebox-nav"><a [^>]*data-gamebox-back[\s\S]*?<\/a><\/div>/g, '');
   return make({
     html, js, out: outDir === null ? null : (outDir || CG_OUT), title: 'I Am the Campfire',
-    inline: { '../season.js': fs.readFileSync(path.join(__dirname, '..', '..', 'season.js'), 'utf8') },
+    inline: { '../season.js': shared('season.js'), '../music.js': shared('music.js') },
     drop: ['../ads-config.js'], css: CG_CSS
   });
 }

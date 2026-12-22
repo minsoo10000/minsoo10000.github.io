@@ -494,3 +494,122 @@ a.gamebox-back[hidden] { display:none!important; }
 }
 
 #offerTools button{min-height:44px;}
+
+/* ==== Dec 22: one look from phone to full screen ==== */
+body{word-break:keep-all;overflow-wrap:break-word}
+#app{max-width:none}
+/* Panels fill the screen and keep their text in a readable column. */
+.screen,.overlay{--col:520px;padding-inline:max(16px,env(safe-area-inset-left),calc((100% - var(--col))/2)) max(16px,env(safe-area-inset-right),calc((100% - var(--col))/2))}
+#play{padding:0}
+.overlay{background:#0b1119;gap:10px}
+#title.on~.overlay{background:radial-gradient(90% 60% at 50% 0,#1c2634,#0d141e 70%)}
+.overlay h2{font-size:clamp(21px,2.6vh + 6px,30px)}
+.overlay>.small,.tutList{line-height:1.55;color:#b5c1cf}
+#camp,#codex,#settings{--col:620px}#tut,#verify,#result{--col:600px}
+#btnCampClose,#btnCodexClose,#btnSetClose,#btnTutOk{position:sticky;bottom:0;z-index:2;flex:none;margin-top:4px;box-shadow:0 4px 0 #b85a20,0 6px 0 9px #0d141e,0 -5px 10px 6px #0d141e}
+#btnVerifyClose{min-height:46px}
+.item{min-height:58px;font-size:15px}.item p{font-size:13px;line-height:1.45;color:#aebccb}
+.item.off{opacity:1;background:#151d28;border-style:dashed}.item.off b{color:#aeb9c6}.item.off .ic{opacity:.5}
+.item .buy{min-height:44px;min-width:84px}.item .buy[disabled]{opacity:1;background:#1b2430;border-color:#3b4757;color:#93a1b1;cursor:default}
+.tabs{grid-template-columns:repeat(5,1fr)}.tabs button{min-height:44px;padding:6px 2px;white-space:nowrap}
+/* switches instead of browser check boxes */
+.opt{min-height:50px;border:1px solid var(--line);cursor:pointer}.opt.lang{cursor:default}
+.opt input[type=checkbox]{appearance:none;-webkit-appearance:none;order:2;flex:none;margin:0 0 0 auto;width:48px;height:28px;border-radius:99px;background:#303b49;border:1px solid #4a586a;position:relative;cursor:pointer;transition:background .18s,border-color .18s}
+.opt input[type=checkbox]::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#b9c5d3;transition:transform .18s,background .18s}
+.opt input[type=checkbox]:checked{background:#d9772f;border-color:#ffb46b}.opt input[type=checkbox]:checked::after{transform:translateX(20px);background:#fff6e6}
+.opt input:focus-visible{outline:2px solid #ffe8ad;outline-offset:3px}
+.seg button{min-height:40px;padding:6px 16px}
+/* small text is never below 12px */
+.nextGoal{font-size:13px;padding:4px 2px}.bestLine,.boss span,.eyebrow,.beatLabel,.nativeControl,.nativeKeys,.routeGoal>b,.routeGoal small,.sk{font-size:12px}
+.routeGoal{font-size:14px;line-height:1.5}.routeGoal>b{letter-spacing:0;text-transform:none;font-size:13px}.routeGoal small{color:#c4b9a8;font-size:12.5px}.goalCamp{min-height:44px;padding:8px 14px;font-weight:600}
+.eyebrow,.beatLabel{letter-spacing:.06em}
+.sk{padding:2px 7px 2px 2px;white-space:nowrap}.sk .ic{color:var(--sigil-color,#b6cad0)}.sk .ic .sigil{width:16px;height:16px;flex:none}.sk i{width:20px;height:20px}
+.ctrl .ghost{font-size:13px;color:#d5dde7}.icon{font-size:14px}.hudL .small{font-size:12.5px}.hudR b{font-size:15px}.coin{font-size:13px}.nativeControl{color:#b7c4d2}
+.node em{font-size:10px}
+
+/* title: the picture fades into the night, and the name sits clear of it */
+#title .titleCover .art,#title .titleCover .art svg{max-height:none}
+#title .titleCover .art{height:clamp(120px,27vh,230px);width:calc(100% + 32px);margin:-6px -16px 0;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+#title .titleCover .art svg{width:100%;height:100%}
+#title .eyebrow{margin:2px 0 4px}
+#title .logo{font-size:clamp(34px,10vw,46px);line-height:1.12;margin:0 0 6px;font-weight:800;text-shadow:0 2px 18px #ff8a3c55}
+#title .tag{margin:0;font-size:15px;line-height:1.5;color:#dccdc4}
+#title .titleStatus{border:0;background:none;padding:0;font-size:14px}
+#title .play{max-width:420px;min-height:68px;font-size:25px;transition:filter .15s,transform .1s}
+#title .play small{font-size:14px;font-weight:650}
+#title .icons{max-width:420px}#title .rico{min-height:62px}#title .rico em{font-size:13px}
+#title .titleLaunch .drillLaunch{align-self:center;width:100%;max-width:420px;min-height:46px}
+#title .weekCard{max-width:none}#title .weekCard span{font-size:13.5px}
+#title.fresh .routeGoal,#title.fresh .weekCard,#title.fresh #heroCard,#title.fresh .mapCard,#title.fresh .drillLaunch,#title.fresh>.topBar{display:none}
+#title.fresh{justify-content:safe center;gap:18px}#title.fresh .titleCover .art{height:clamp(120px,36vh,320px)}
+
+/* pause and results */
+#pause{--col:420px;background:radial-gradient(ellipse at 50% 10%,#4a3224,#131a20 75%);gap:12px}
+#pause h2{margin:0}.nativeSettings{max-width:none;display:grid;grid-template-columns:repeat(2,1fr);width:100%}.nativeSettings button{min-width:0}
+#pause>button,#pause .big{width:100%;max-width:none}#pauseBuild{color:#c4d0dd}
+#pauseFull{color:inherit}
+.resultActions>.row3{display:flex;flex-wrap:wrap;gap:6px}.resultActions>.row3>button{flex:1 1 90px;white-space:nowrap}
+.verdict{gap:6px;padding:14px 8px}.verdict>.small{font-size:14px}
+.news div{line-height:1.5;font-size:14.5px}#resStats{font-size:14px;color:#b9c6d4}
+.beat small{font-size:13.5px;line-height:1.45;color:#eadcd2}
+.banner.beat{min-width:180px;padding:10px 18px 12px;border-radius:8px}
+.toast{white-space:normal;word-break:keep-all;width:max-content;max-width:min(88%,460px);background:#26313f;border:1px solid #4f6076;box-shadow:0 6px 18px #0009}
+
+/* offers: same height cards, clear hover */
+#offer{--col:760px}
+.ocard b{font-size:17px}.ocard p,#offerCards .ocard p{font-size:14px;line-height:1.5}.choiceMore,.choiceMore summary{font-size:13px}
+.lockHint{line-height:1.5}
+
+/* mouse: everything that can be pressed answers */
+@media(hover:hover){
+ #title .play:hover,button.big:hover{filter:brightness(1.07)}
+ .ghost:not(:disabled):hover,.rico:hover,.icon:hover,.tabs button:hover,.chip:hover,.arrow:not(:disabled):hover,.goalCamp:hover,.lockb:hover{background-color:#314156;border-color:#7f93aa}
+ #title .rico:hover{background:#26374a;border-color:#ffb46b}
+ .ocard:hover{border-color:var(--acc);background:#27344a;transform:translateY(-2px)}.ocard{transition:transform .12s,background .12s,border-color .12s}
+ .opt:not(.lang):hover{border-color:#5f728a}.item .buy:not([disabled]):hover{background:#5a3a1c}
+ .flare:hover{filter:brightness(1.18)}
+}
+button:disabled{cursor:default}
+
+/* wide: two columns on the title, the fight fills the screen with its buttons in the corners */
+@media (orientation:landscape) and (min-width:560px){
+ .overlay{padding-block:14px}
+ #title.on{--col:1080px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;align-content:start;gap:12px 28px;padding-block:12px}
+ #title.on>.gamebox-nav{grid-area:1/1;margin:0}#title.on>.topBar{grid-area:1/2;justify-content:flex-end;order:0}
+ #title.on>.titleCover{grid-area:2/1;align-self:start;margin:0}
+ #title.on>.titleLaunch{grid-column:2;grid-row:2/span 2;align-self:start}
+ #title.on>.mapCard{grid-area:3/1;align-self:start}#title.on>#heroCard,#title.on>#challengeBox,#title.on>#btnNew,#title.on>#btnChallengeResume,#title.on>#challengeSaveNote{grid-column:2}
+ #title .titleCover .art{height:clamp(150px,44vh,400px);width:100%;margin:0;border-radius:0;-webkit-mask-image:radial-gradient(74% 78% at 50% 44%,#000 58%,transparent);mask-image:radial-gradient(74% 78% at 50% 44%,#000 58%,transparent)}
+ #title .logo{font-size:clamp(34px,4.6vw,60px)}#title .tag{font-size:clamp(14px,1.3vw,18px)}
+ #title.fresh{grid-template-rows:0 1fr 0;align-content:stretch}#title.fresh>.titleCover,#title.fresh>.titleLaunch{grid-row:2;align-self:center}
+ #title .play,#title .icons,#title .titleLaunch .drillLaunch{max-width:none}
+ #camp,#codex{--col:1000px}#settings{--col:860px}#settings.on{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:safe center}#settings>:not(.opt),#settings>.lang{grid-column:1/-1}
+ #campList,#codexBody,.setGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#codexBody>p{grid-column:1/-1}
+ #app:has(#play.on),#app:has(#title.on),#app:has(#offer.on){max-width:none;border:0}
+ #play .hud{width:auto;left:0;right:0;transform:none;padding-inline:max(12px,var(--ui-safe-left,env(safe-area-inset-left))) max(12px,var(--ui-safe-right,env(safe-area-inset-right)))}
+ .hudRow{gap:12px}.hudL{max-width:none}
+ .hud .nextGoal{padding:2px}
+ #play .bottom{width:auto;max-width:none;left:0;right:0;transform:none;display:grid;grid-template-columns:minmax(120px,210px) auto auto minmax(0,1fr) minmax(120px,210px);grid-template-areas:"log aut speed keys flare" "log aut speed skills flare";gap:0 8px;align-items:center;padding:8px max(12px,var(--ui-safe-right,env(safe-area-inset-right))) calc(env(safe-area-inset-bottom) + 8px) max(12px,var(--ui-safe-left,env(safe-area-inset-left)))}
+ .bottom .ctrl{display:contents}#btnLog{grid-area:log}#btnAuto{grid-area:aut}#btnSpeed{grid-area:speed}#btnFlare{grid-area:flare}
+ .bottom .nativeControl{grid-area:keys;display:block;margin:0}.bottom .skillRow{grid-area:skills}
+ .bottom .flare{height:54px;font-size:16px}
+ .banner.beat{top:20%}
+ #result{--col:900px}#pause{--col:560px}.nativeSettings{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+}
+@media (orientation:landscape) and (min-width:900px) and (min-height:600px){
+ .hudL b{font-size:17px}.hudL .small{font-size:14px}.hp{height:24px;border-radius:7px}.hp span{line-height:22px;font-size:14px}.xp{height:6px}.nextGoal{font-size:15px}.hudR b{font-size:18px}.icon{min-width:48px;min-height:46px;font-size:16px}
+ .sk{font-size:14px;padding:3px 9px 3px 3px}.sk i{width:24px;height:24px}.nativeControl{font-size:13px}.bottom .flare{height:64px;font-size:19px}.flare small:not(:empty){font-size:13px}.ctrl .ghost{font-size:15px;min-height:52px;padding-inline:16px}
+ .banner{font-size:30px}.banner.beat{font-size:28px}.beat small{font-size:16px}.beatLabel{font-size:14px}
+ #offer{--col:1000px;inset:0;border:0;border-radius:0;justify-content:safe center;background:#0a1119e0;gap:14px}
+ #offerCards .ocard b{font-size:20px}#offerCards .ocard p{font-size:16px}#offerCards .ocard{min-height:210px}#offerSub{font-size:15px}
+ .item{padding:12px 14px}.overlay h2{font-size:30px}
+}
+@media (orientation:landscape) and (max-height:500px){
+ #title.on{gap:6px 20px;padding-block:8px}#title .topBar .pill{padding:4px 10px}#title .play{min-height:58px;font-size:22px;padding:8px}#title .rico{min-height:54px;padding:5px 2px}#title .titleLaunch{gap:8px}
+ #title .titleCover .art{height:46vh}#title .logo{margin-bottom:2px}#title .eyebrow{margin:0 0 2px}#title .tag{font-size:14px}
+ #title.on>.nativeKeys,#nativeStart{display:none}
+ #play .bottom{grid-template-columns:minmax(92px,170px) auto auto minmax(0,1fr) minmax(92px,170px)}
+ .overlay h2{margin:0}.bottom .flare{height:48px}.bottom .nativeControl{display:none}#play .bottom{padding-block:4px 6px;grid-template-areas:"log aut speed skills flare"}
+ .hud .nextGoal{font-size:12.5px;line-height:1.3;padding:0 2px}
+ #pause{display:none}#pause.on{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;--col:680px;align-content:safe center}#pause h2,#pause>.small:not(#pauseBuild),#pause>.nativeSettings,#pause .gamebox-nav{grid-column:1/-1}#pause>.nativeKeys{display:none}#pauseBuild{align-self:center;grid-row:span 3}#pause>button{grid-column:2}
+}

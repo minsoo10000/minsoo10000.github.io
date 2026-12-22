@@ -29,6 +29,32 @@
 
   function rnd(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+  // On a wide screen the field is drawn lying on its side: what comes from the top of the 400 x 720 field comes from the left,
+  // so the same fight fills the width and everything is nearly twice as big. Only the drawing turns; rules and saves do not know.
+  var turned = false, DIRS = { left: 'up', up: 'left', right: 'down', down: 'right' };
+  function setTurned(b) {
+    if (b === turned) return; turned = b;
+    W = b ? EK.H : EK.W; H = b ? EK.W : EK.H; FX = b ? EK.FIREY : EK.FIREX; FY = b ? EK.FIREX : EK.FIREY;
+    fx = []; nums = []; parts = []; wx = [];
+  }
+  // where something comes from, in the words of the picture on screen
+  function dir(d) { return turned && DIRS[d] || d; }
+  function flip(o) {
+    var c = Object.create(o); c.x = o.y; c.y = o.x;
+    if (o.ox != null) { c.ox = o.oy; c.oy = o.ox; }
+    if (o.vx != null) { c.vx = o.vy; c.vy = o.vx; }
+    if (o.x2 != null) { c.x2 = o.y2; c.y2 = o.x2; }
+    if (o.tx != null) { c.tx = o.ty; c.ty = o.tx; }
+    if (o.x0 != null) { c.x0 = o.y0; c.y0 = o.x0; }
+    return c;
+  }
+  function turnState(st) {
+    var v = Object.create(st);
+    ['enemies', 'drops', 'shells', 'shots', 'foeShots', 'warns', 'patches', 'orbs'].forEach(function (k) { if (st[k]) v[k] = st[k].map(flip); });
+    for (var i = 0; i < st.ev.length; i++) { var e = st.ev[i]; if (e.x != null || e.pts) { var c = Object.assign({}, e); if (e.x != null) { c.x = e.y; c.y = e.x; } if (e.pts) c.pts = e.pts.map(flip); st.ev[i] = c; } }
+    return v;
+  }
+
   function init(canvas) { cv = canvas; ctx = cv.getContext('2d'); resize(); }
   // the canvas covers the whole play screen; the W x H field is scaled to fit between the top bar and the buttons
   // (ins.t, ins.b in CSS px), so nothing on the field passes under them; the space around it is drawn as more forest
@@ -38,7 +64,8 @@
     cw = cv.clientWidth || W; ch = cv.clientHeight || H; dpr = Math.min(3, root.devicePixelRatio || 1);
     if (ins) { insT = Math.max(0, +ins.t || 0); insB = Math.max(0, +ins.b || 0); }
     var t = insT, b = insB; if (t + b > ch * 0.4) { t = 0; b = 0; }
-    var ah = ch - t - b;
+    var ah = ch - t - b, wide = cw / ah;
+    setTurned(wide > (turned ? 1.02 : 1.12));
     scale = Math.min(cw / W, ah / H); offX = (cw - W * scale) / 2; offY = t + (ah - H * scale) / 2;
     ext = { x0: -offX / scale, y0: -offY / scale, x1: W + offX / scale, y1: H + (ch - offY - H * scale) / scale };
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
@@ -47,9 +74,10 @@
   // screen point (client px) -> field point
   function toField(clientX, clientY) {
     var r = cv.getBoundingClientRect();
-    return { x: (clientX - r.left - offX) / scale, y: (clientY - r.top - offY) / scale };
+    var p = { x: (clientX - r.left - offX) / scale, y: (clientY - r.top - offY) / scale };
+    return turned ? { x: p.y, y: p.x } : p;
   }
-  function layout() { return { scale: scale, offX: offX, offY: offY, cw: cw, ch: ch }; }
+  function layout() { return { scale: scale, offX: offX, offY: offY, cw: cw, ch: ch, turned: turned }; }
   function ping() {}
   function setStage(n) { if (n !== stageN) { stageN = n; bg = null; wx = []; } fx = []; nums = []; parts = []; evoM = null; hurtT = 0; reviveT = 0; chillT = 0; tierT = 0; }
 
@@ -125,7 +153,7 @@
     g.fillStyle = m; g.fillRect(-184, -184, 368, 368); g.restore();
     // Cached boundary ruins give the clearing a built silhouette; the combat center stays untouched.
     for(var pillar=0;pillar<6;pillar++) {
-      var pa=-Math.PI*.9+pillar*Math.PI*.36, pr=216, px=FX+Math.cos(pa)*pr, py=FY+Math.sin(pa)*pr*1.23;
+      var pa=-Math.PI*.9+pillar*Math.PI*.36, pr=216, px=FX+Math.cos(pa)*pr*(turned?1.23:1), py=FY+Math.sin(pa)*pr*(turned?.8:1.23);
       var ph=18+(pillar%3)*9;
       g.fillStyle='rgba(2,6,13,.35)';ell(g,px+7,py+3,18,5);
       g.fillStyle=p.tree;polygon(g,px,py,[-9,0,-8,-ph,2,-ph-6,9,-ph+1,10,0]);
@@ -176,7 +204,7 @@
     var trees = [];
     for (i = 0; i < 48; i++) {
       a = TAU * i / 48 + r() * .12;
-      trees.push({ x: FX + Math.cos(a) * (179 + flank * .64 + r() * 30), y: FY + Math.sin(a) * (274 + r() * 96), s: 15 + r() * 24, back: i % 2 === 0, lean: r() - .5 });
+      trees.push({ x: FX + Math.cos(a) * ((turned ? 318 : 179) + flank * .64 + r() * 30), y: FY + Math.sin(a) * ((turned ? 172 : 274) + r() * (turned ? 44 : 96)), s: 15 + r() * 24, back: i % 2 === 0, lean: r() - .5 });
     }
     trees.sort(function (a, b) { return a.y - b.y; });
     trees.forEach(function (tr) {
@@ -291,6 +319,7 @@
     var dtf = lastNow ? Math.min(3, (now - lastNow) / 16.7) : 1; lastNow = now;
     if (opts.paused) dtf = 0;
     hx = FX; hy = FY;
+    if (turned) st = turnState(st);
     take(st, opts);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(bg, 0, 0);
@@ -430,7 +459,7 @@
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (i = nums.length - 1; i >= 0; i--) {
       var n = nums[i]; n.t += dtf; if (n.t > 28) { nums.splice(i, 1); continue; }
-      ctx.globalAlpha = Math.min(1, (28 - n.t) / 10); ctx.font = (n.crit ? 'bold 13px' : '600 10px') + ' system-ui, sans-serif';
+      ctx.globalAlpha = Math.min(1, (28 - n.t) / 10); ctx.font = (n.crit ? 'bold 14px' : '700 11.5px') + ' system-ui, sans-serif';
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.strokeText(n.v, n.x, n.y - n.t * 0.7);
       ctx.fillStyle = n.crit ? '#ffe28a' : '#ffffff'; ctx.fillText(n.v, n.x, n.y - n.t * 0.7);
     }
@@ -558,7 +587,7 @@
   // It points toward the source, not its distance or hitbox; dashed stem means cooling down.
   function drawDirection(situation) {
     var angles = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
-    var a = angles[situation.direction];
+    var a = angles[dir(situation.direction)];
     if (!situation.blocks || a == null) return;
     var ready = situation.ready;
     ctx.save(); ctx.translate(FX, FY); ctx.rotate(a);
@@ -872,5 +901,5 @@
     (SHAPES[t] || SHAPES.slime)(r, 1, {}); g.restore(); ctx = keep;
   }
 
-  root.EKR = { init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER, fireTier: fireTier, tierCol: tierCol, TIER_COL: TIER_COL };
+  root.EKR = { init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, dir: dir, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER, fireTier: fireTier, tierCol: tierCol, TIER_COL: TIER_COL };
 })(typeof window !== 'undefined' ? window : this);
