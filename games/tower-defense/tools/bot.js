@@ -165,6 +165,7 @@ function makeBot4(st, skill, rnd) {
   function baseShare(type, out, w) {
     const d = LG.TOWERS[type];
     if (!d.special) { out[type] = (out[type] || 0) + w; return; }
+    if (st.rules >= 13) { const r = d.uniq && LG.recipe13(st, type); if (r) { baseShare(r.a, out, w); baseShare(r.b, out, w); } return; }
     baseShare(d.from[0], out, w / 2); baseShare(d.from[1], out, w / 2);
   }
   function mergeBoard() {
@@ -265,6 +266,7 @@ function playGame(mapIdx, seed, skill, opts) {
     } else if (LG.canCallWave(st) && st.enemies.length === 0) { bot.act(); LG.callWave(st); }
     else if (opts.early && LG.canCallWave(st) && st.enemies.length < 3) LG.callWave(st);
     LG.step(st, LG.DT);
+    if (opts.onEvents && st.events.length) opts.onEvents(st.events);
     st.events.length = 0;
     t += LG.DT;
     if (opts.endless && st.wave >= 200) break;

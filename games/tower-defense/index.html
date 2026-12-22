@@ -1080,6 +1080,85 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #endOv #eRetry, #endOv #eMaps { grid-column:auto; margin:0; }
   #endOv #eNext[style*="none"] ~ #eRetry { grid-column:1; }
 }
+
+/* ==========================================================================================
+   Dec 22: wonder lanterns. This adventure's recipes stay in view, a page to pick after each stage,
+   and a moment of its own when one is born.
+   ========================================================================================== */
+.wpart { position:relative; display:inline-grid; place-items:center; border-radius:8px; background:#0c171c; opacity:.42; filter:grayscale(.9); }
+.wpart.half { opacity:.72; filter:grayscale(.35); }
+.wpart.ok { opacity:1; filter:none; background:#24433a; box-shadow:0 0 0 1.5px #9be3a4; }
+#ready .rchip.goal { border-color:#ffffff38; background:#142028; gap:3px; padding:0 6px; }
+#ready .rchip.goal.own { opacity:.75; }
+#ready .rchip.goal canvas { display:block; }
+#ready .rchip.wonder { border-width:2px; border-color:var(--rc); background:linear-gradient(120deg,#2b2140,#1b3440); box-shadow:0 0 14px var(--rc); animation:wready .9s ease-in-out infinite; }
+@keyframes wready { 50% { transform:translateY(-3px) scale(1.05); box-shadow:0 0 22px var(--rc); } }
+.dialog.pagebox { width:min(94vw,860px); max-width:none; }
+.dialog.pagebox p { margin:0; text-align:center; }
+.pagelist { display:grid; gap:9px; }
+.wpage { position:relative; display:grid; grid-template-columns:92px minmax(0,1fr); grid-template-areas:'art text' 'art pair'; gap:4px 10px; align-items:center; text-align:left; padding:9px 11px; border-radius:14px; color:#fff6df; border:2px solid var(--lc); background:radial-gradient(circle at 46px 50%,color-mix(in srgb,var(--lc) 34%,transparent),transparent 62%),#1a2932; }
+.wpage > canvas { grid-area:art; } .wpage .wtext { grid-area:text; } .wpage .wpair { grid-area:pair; }
+.wtext { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.wtext b { font-size:17px; } .wtext i { font-style:normal; font-weight:700; color:var(--lc); font-size:13px; } .wtext .small { font-size:12.5px; line-height:1.42; color:#d9ddce; }
+.wrow .wtext > b { display:inline; } .wtext em { font-style:normal; color:#ffd98a; font-size:12px; font-weight:800; }
+.wpair { display:flex; align-items:center; gap:5px; flex-wrap:wrap; } .wpair em { font-style:normal; color:#cfd8cb; } .wpair .small { font-size:12px; color:#e8dfc0; }
+.wtag { position:absolute; right:9px; top:8px; font-size:11px; font-weight:800; padding:2px 7px; border-radius:9px; color:#22191a; background:#ffe08a; }
+.wpage.up .wtag { background:#bfe5d0; }
+@media(max-width:519px) { .wtag { position:static; grid-column:2; justify-self:start; } }
+.wbook { width:min(94vw,640px); } .wbook p { margin:0; }
+.wbooklist { display:grid; gap:8px; max-height:58vh; overflow:auto; }
+.wrow { display:grid; grid-template-columns:58px minmax(0,1fr); gap:3px 10px; align-items:center; padding:8px 10px; border-radius:12px; border:1.5px solid #ffffff24; background:#16252b; text-align:left; }
+.wrow > canvas { grid-row:1/3; } .wrow .wpair { grid-column:2; } .wrow.ready { border-color:var(--lc); box-shadow:0 0 12px color-mix(in srgb,var(--lc) 55%,transparent); }
+.overlay.legend.wonder { background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--lc) 34%,transparent),rgba(4,8,14,.93) 66%); }
+.overlay.legend.wonder .lgicon, .overlay.legend.wonder .lgicon canvas { width:220px; height:220px; }
+.overlay.legend.wonder .lgtier { font-size:19px; letter-spacing:.04em; }
+.overlay.legend.wonder .lgname { font-size:31px; }
+.overlay.legend.wonder .lgdesc { color:var(--lc); font-weight:800; font-size:16px; }
+.overlay.legend.wonder .lgskill { font-size:15px; max-width:320px; }
+.overlay.legend.wonder.on .lgicon { animation:wborn 1s cubic-bezier(.2,1.2,.3,1) both; }
+@keyframes wborn { 0% { transform:scale(.1) rotate(-14deg); filter:brightness(4) drop-shadow(0 0 60px #fff); } 45% { transform:scale(1.22) rotate(3deg); filter:brightness(1.7) drop-shadow(0 0 40px var(--lc)); } 100% { transform:none; } }
+.wdesc { font-weight:700; color:#fff0c9; }
+.gitem.wonder { border-color:color-mix(in srgb,var(--lc) 55%,transparent); }
+.gitem.wonder canvas.sil { width:52px !important; height:52px !important; }
+.kuprow.wbookbtn { border-color:#ffe08a80; background:linear-gradient(90deg,#ffe08a24,#00000038); }
+@media(min-width:700px) {
+  .pagelist { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .wpage { grid-template-columns:minmax(0,1fr); grid-template-areas:'art' 'text' 'pair'; align-content:start; text-align:center; justify-items:center; padding:12px 12px 14px; background:radial-gradient(circle at 50% 62px,color-mix(in srgb,var(--lc) 34%,transparent),transparent 60%),#1a2932; }
+  .wpage .wtext { align-items:center; } .wpage .wpair { justify-content:center; margin-top:4px; }
+  .wpage .wtag { right:8px; top:8px; }
+}
+@media(max-height:520px) {
+  .overlay.legend.wonder .lgbox { display:grid; grid-template-columns:200px minmax(0,300px); column-gap:18px; row-gap:4px; max-width:none; text-align:left; justify-items:start; }
+  .overlay.legend.wonder .lgicon { grid-column:1; grid-row:1/6; } .overlay.legend.wonder .lgicon, .overlay.legend.wonder .lgicon canvas { width:200px; height:200px; }
+  .overlay.legend.wonder .lgbox > :is(.lgtier,.lgname,.lgdesc,.lgskill,.lgtap) { grid-column:2; }
+  .dialog.pagebox { gap:6px; padding:10px 12px; width:min(96vw,800px) !important; } .dialog.pagebox h2 { font-size:18px; margin:0; } .wpage { padding:6px 10px 8px; gap:1px; background:radial-gradient(circle at 50% 40px,color-mix(in srgb,var(--lc) 34%,transparent),transparent 60%),#1a2932; }
+  .wpage > canvas { width:66px !important; height:66px !important; } .wpage .wtext .small { font-size:12px; line-height:1.32; } .wtext b { font-size:15px; }
+  .wbooklist { max-height:46vh; }
+}
+@media (prefers-reduced-motion: reduce) { #ready .rchip.wonder { animation:none; } }
+
+@media(min-width:535px) and (min-aspect-ratio:5/4) {
+  .lanternRail { flex-wrap:wrap; }
+  #ready, .lanternRail:has(.hcard) #ready { flex:1 1 100%; flex-wrap:wrap; overflow:visible; row-gap:6px; }
+  #ready .rlabel { flex:1 1 100%; background:none; padding:0; font-size:12px; }
+}
+@media(max-width:699px) {
+  .wpage { grid-template-columns:76px minmax(0,1fr); padding:6px 9px; background:radial-gradient(circle at 42px 50%,color-mix(in srgb,var(--lc) 34%,transparent),transparent 62%),#1a2932; }
+  .wpage > canvas { width:76px !important; height:76px !important; }
+  .wpage .wtag { position:absolute; right:7px; top:6px; } .wpage .wtext b { font-size:16px; padding-right:52px; } .wpage .wtext .small { font-size:12px; line-height:1.36; }
+  .wpage .wpart canvas { width:26px !important; height:26px !important; }
+  .dialog.pagebox { gap:8px; padding:14px 11px; } .dialog.pagebox h2 { margin:0; font-size:20px; }
+}
+.newart { display:flex; justify-content:center; } .newbox { text-align:center; width:min(94vw,460px); } .newbox p { margin:0; line-height:1.5; }
+/* the lantern's panel: name and close on the first line, who to aim at under them when it is narrow */
+#towerPanel .ph { flex-wrap:nowrap; min-width:0; }
+#towerPanel .ph #tpName { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#towerPanel .ph #tpSeg { flex:none; } #towerPanel .ph #tpSeg button { padding-inline:7px; font-size:12px; }
+#towerPanel .ph .close { flex:none; }
+@media(min-width:535px) and (min-aspect-ratio:5/4) {
+  #towerPanel .ph { flex-wrap:wrap; } #towerPanel .ph .sp { flex:1; } #towerPanel .ph #tpName { max-width:calc(100% - 96px); }
+  #towerPanel .ph #tpSeg { order:5; flex:1 1 100%; } #towerPanel .ph #tpSeg button { flex:1; }
+}
 </style>
 </head>
 <body>
@@ -1214,6 +1293,24 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     <div id="pickList" style="display:flex;flex-direction:column;gap:8px"></div>
   </div></div>
 
+  <div class="overlay" id="pageOv" role="dialog" aria-modal="true" aria-labelledby="pageTitle"><div class="dialog pagebox">
+    <h2 id="pageTitle" data-i18n="wonder.pageTitle"></h2>
+    <p class="small" data-i18n="wonder.pageSub"></p>
+    <div id="pageList" class="pagelist"></div>
+  </div></div>
+  <div class="overlay" id="newOv" role="dialog" aria-modal="true" aria-labelledby="newTitle"><div class="dialog newbox">
+    <div class="newart" id="newArt" aria-hidden="true"></div>
+    <h2 id="newTitle" data-i18n="wonder.new"></h2>
+    <p data-i18n="wonder.newBody"></p>
+    <button class="big" id="newKeep" data-i18n="wonder.newKeep"></button>
+    <button class="ghost" id="newStart" data-i18n="wonder.newStart"></button>
+  </div></div>
+  <div class="overlay" id="wbookOv" role="dialog" aria-modal="true" aria-labelledby="wbookTitle"><div class="dialog wbook">
+    <h2 id="wbookTitle" data-i18n="wonder.bookTitle"></h2>
+    <p class="small" data-i18n="wonder.bookSub"></p>
+    <div id="wbookList" class="wbooklist"></div>
+    <button class="big" id="wbookClose" data-i18n="tip.ok"></button>
+  </div></div>
   <div class="overlay legend" id="legendOv" role="dialog" aria-modal="true"><div class="lgbox">
     <div class="lgrays"></div>
     <div class="lgtier" id="lgTier"></div>
@@ -1262,7 +1359,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     <button class="ghost" id="sVerify" data-i18n="set.verify"></button>
     <button class="ghost" id="sReset" data-i18n="set.reset"></button>
     <button class="big" id="sClose" data-i18n="set.close"></button>
-    <p class="small" data-i18n="set.about" data-v="2.0.0"></p>
+    <p class="small" data-i18n="set.about" data-v="2.1.0"></p>
   </div></div>
 
   <div class="overlay" id="backupOv"><div class="dialog">
@@ -1299,7 +1396,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   'use strict';
 
   var COLS = 9, ROWS = 14;
-  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6 };
+  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6, uq: 1, c131: 0.3, c132: 0.06, c133: 0.05, c13x: 1.05 };
   // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // 4 = random lanterns (LG4). 5 = short waves that grow denser, wave twists, new shadows, a boss every 5 waves (LG5).
@@ -1310,6 +1407,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   //     Neither touches today's or this week's run, so those still make (and replay as) LG8 codes.
   // 10 = first flying shadows arrive in small mixed packs and the 1-5 difficulty step is smoother.
   // 12 = three later authored air/ground tactical gardens, frozen separately from rules 11.
+  // 13 = wonder lanterns: twelve that each fight in their own way, from recipes drawn anew for every adventure.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -1563,6 +1661,120 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function legendChance(st) {
     var p = st.lpity || 0, l = metaLuck(st);
     return p < TUNE.lp0 ? 0 : Math.min(1, TUNE.lp1 * (p - TUNE.lp0 + 1) * (1 + 0.02 * l));
+  }
+  // ---------------------------------------------------------------- rules 13: wonder lanterns
+  // Twelve lanterns that each change how the fight plays. Which two first lanterns make which wonder is
+  // drawn anew for every adventure (st.rb); an adventure starts knowing three of them, one for every pair
+  // of the six first kinds, and finds one more page after each stage (pick one of three).
+  // Both parts need two stars or more, and the wonder takes the higher of the two. A wonder grows by
+  // joining its twin, or by eating one of its own parts with the same stars.
+  // sk: the skill's damage (grows with stars like everything else). cd: seconds between skills.
+  var UNIQUES = {
+    icejail: { cd: 6.5, name: '얼음 감옥', role: '꽁꽁 얼리기 · 깨지면 연쇄 폭발', air: true, ground: true, color: '#9fe6ff', target: 'first', kind: 'pulse', look: 'frost', tint: '#9fe6ff',
+      desc: '둘레의 그림자를 통째로 얼려요. 언 채로 쓰러지면 산산이 깨지며 옆 그림자까지 함께 터져요.',
+      levels: [{ cost: 0, dmg: 7.5, rate: 0.9, range: 2.4, slow: 0.25, slowDur: 1, sk: 29 }, { cost: 0, dmg: 14, rate: 0.9, range: 2.6, slow: 0.25, slowDur: 1, sk: 54 }, { cost: 0, dmg: 26, rate: 0.85, range: 2.8, slow: 0.3, slowDur: 1.1, sk: 101 }] },
+    starfall: { cd: 6, name: '별똥비', role: '어디든 떨어지는 별', air: true, ground: true, color: '#ffb8f0', target: 'first', kind: 'arc', look: 'mortar', tint: '#ffb8f0',
+      desc: '그림자가 가장 많이 몰린 곳을 찾아 별을 우수수 떨어뜨려요. 거리는 상관없어요.',
+      levels: [{ cost: 0, dmg: 16, rate: 1.5, range: 3.0, splash: 0.8, sk: 34 }, { cost: 0, dmg: 30, rate: 1.45, range: 3.2, splash: 0.85, sk: 64 }, { cost: 0, dmg: 56, rate: 1.4, range: 3.4, splash: 0.9, sk: 120 }] },
+    rainbow: { cd: 0, name: '무지개 다리', role: '튕길수록 세지는 빛', air: true, ground: true, color: '#d9a8ff', target: 'first', kind: 'shot', shot: 'spark', look: 'lens', tint: '#d9a8ff',
+      desc: '빛 한 줄기가 그림자 사이를 튕겨 다녀요. 튕길 때마다 더 아파져서 떼로 올수록 신나요.',
+      levels: [{ cost: 0, dmg: 10, rate: 0.95, range: 3.0, bow: 5 }, { cost: 0, dmg: 19, rate: 0.9, range: 3.2, bow: 6 }, { cost: 0, dmg: 35, rate: 0.85, range: 3.4, bow: 7 }] },
+    beequeen: { cd: 0, name: '여왕벌', role: '쓰러질 때마다 벌이 늘어요', air: true, ground: true, color: '#ffd23c', target: 'close', kind: 'shot', shot: 'hive', look: 'hive', tint: '#ffd23c',
+      desc: '정원 어디서든 그림자가 쓰러지면 새 벌이 태어나 다음 그림자를 쫓아가요. 모인 벌은 다음 웨이브까지 기다려요.',
+      levels: [{ cost: 0, dmg: 8, rate: 0.8, range: 2.4, sk: 9, bees: 8 }, { cost: 0, dmg: 15, rate: 0.75, range: 2.6, sk: 17, bees: 10 }, { cost: 0, dmg: 28, rate: 0.7, range: 2.8, sk: 32, bees: 12 }] },
+    honey: { cd: 0, name: '황금 꿀단지', role: '금화 두 배 · 잭팟', air: true, ground: true, color: '#ffb52e', target: 'first', kind: 'beam', look: 'hive', tint: '#ffb52e',
+      desc: '둘레에서 쓰러진 그림자가 금화를 두 배로 떨어뜨려요. 열둘이 모이면 단지가 터지며 금화가 쏟아져요.',
+      levels: [{ cost: 0, dpsMin: 8, dpsMax: 34, ramp: 1.4, range: 2.8, sk: 40 }, { cost: 0, dpsMin: 15, dpsMax: 64, ramp: 1.4, range: 3.0, sk: 75 }, { cost: 0, dpsMin: 28, dpsMax: 120, ramp: 1.3, range: 3.2, sk: 140 }] },
+    bigsun: { cd: 0, name: '한낮의 해님', role: '끝까지 뜨거워지는 광선 · 보스 사냥', air: true, ground: true, color: '#ffe06a', target: 'strong', kind: 'beam', look: 'lens', tint: '#ff9a3c',
+      desc: '정원 어디에 있든 가장 센 그림자를 비춰요. 오래 비출수록 끝없이 뜨거워져서 보스가 녹아내려요.',
+      levels: [{ cost: 0, dpsMin: 28, dpsMax: 60, ramp: 1.5, range: 40, heat: 0.22 }, { cost: 0, dpsMin: 52, dpsMax: 112, ramp: 1.5, range: 40, heat: 0.24 }, { cost: 0, dpsMin: 96, dpsMax: 208, ramp: 1.4, range: 40, heat: 0.26 }] },
+    goblin: { cd: 7, name: '도깨비불', role: '길을 거슬러 달리는 불', air: true, ground: true, color: '#7dffb0', target: 'first', kind: 'shot', shot: 'spark', look: 'spark', tint: '#7dffb0',
+      desc: '파란 불덩이가 길 끝에서 거꾸로 달려 나가요. 마주친 그림자를 모두 태우고 뒤로 밀어내요.',
+      levels: [{ cost: 0, dmg: 8, rate: 0.6, range: 2.5, sk: 22 }, { cost: 0, dmg: 15, rate: 0.55, range: 2.7, sk: 41 }, { cost: 0, dmg: 28, rate: 0.5, range: 2.9, sk: 76 }] },
+    whirl: { cd: 7.5, name: '소용돌이', role: '한곳으로 끌어모으기', air: true, ground: true, color: '#6fb8ff', target: 'first', kind: 'pulse', look: 'frost', tint: '#6fb8ff',
+      desc: '둘레의 그림자를 맨 뒤쪽 한 점으로 빨아들여요. 한데 뭉친 그림자는 잠깐 훨씬 더 아프게 맞아요.',
+      levels: [{ cost: 0, dmg: 6, rate: 1.0, range: 2.6, slow: 0.2, slowDur: 1, sk: 27 }, { cost: 0, dmg: 11, rate: 0.95, range: 2.8, slow: 0.2, slowDur: 1, sk: 50 }, { cost: 0, dmg: 20, rate: 0.9, range: 3.0, slow: 0.25, slowDur: 1, sk: 93 }] },
+    bell: { cd: 9, name: '메아리 종', role: '옆 등불을 두 배로 바쁘게', air: true, ground: true, color: '#ffcf8a', target: 'first', kind: 'pulse', look: 'spark', tint: '#ffcf8a',
+      desc: '맞닿은 여덟 칸의 등불이 훨씬 빨라져요. 종이 울리면 옆 등불의 기술이 곧바로 준비돼요.',
+      levels: [{ cost: 0, dmg: 11, rate: 1.1, range: 2.2, slow: 0.1, slowDur: 0.6, haste: 0.3 }, { cost: 0, dmg: 20, rate: 1.1, range: 2.3, slow: 0.1, slowDur: 0.6, haste: 0.4 }, { cost: 0, dmg: 36, rate: 1.0, range: 2.4, slow: 0.1, slowDur: 0.6, haste: 0.5 }] },
+    reaper: { cd: 0, name: '그믐달 낫', role: '거두기 · 거둘수록 영원히 세져요', air: true, ground: true, color: '#c9a2ff', target: 'last', kind: 'shot', shot: 'needle', look: 'needle', tint: '#c9a2ff',
+      desc: '약해진 그림자를 단번에 거둬요. 열을 거둘 때마다 영원히 더 세져서 이 판의 주인공으로 자라요.',
+      levels: [{ cost: 0, dmg: 26, rate: 1.0, range: 2.8, reap: 0.16 }, { cost: 0, dmg: 49, rate: 0.95, range: 3.0, reap: 0.18 }, { cost: 0, dmg: 91, rate: 0.9, range: 3.2, reap: 0.2 }] },
+    fox: { cd: 0, name: '행운 여우', role: '웨이브마다 등불 선물 · 대박 한 방', air: true, ground: true, color: '#ff9f5c', target: 'first', kind: 'shot', shot: 'spark', look: 'spark', tint: '#ff9f5c',
+      desc: '웨이브를 막을 때마다 등불 하나를 물어 와요. 일곱 번째 공격은 언제나 열 배로 아파요.',
+      levels: [{ cost: 0, dmg: 11, rate: 0.55, range: 2.7 }, { cost: 0, dmg: 20, rate: 0.5, range: 2.9 }, { cost: 0, dmg: 37, rate: 0.46, range: 3.1 }] },
+    thorn: { cd: 2.1, name: '가시덩굴', role: '길에 가시를 심어요', air: true, ground: true, color: '#9be36a', target: 'first', kind: 'shot', shot: 'needle', look: 'needle', tint: '#9be36a',
+      desc: '쉬는 동안에도 길 위에 가시를 심어 둬요. 밟은 그림자는 크게 다치고 잠깐 발이 묶여요.',
+      levels: [{ cost: 0, dmg: 12, rate: 0.9, range: 2.6, sk: 58, traps: 8 }, { cost: 0, dmg: 22, rate: 0.85, range: 2.8, sk: 109, traps: 10 }, { cost: 0, dmg: 40, rate: 0.8, range: 3.0, sk: 201, traps: 12 }] }
+  };
+  var UNIQUE_ORDER = ['starfall', 'beequeen', 'icejail', 'goblin', 'rainbow', 'thorn', 'honey', 'bigsun', 'whirl', 'reaper', 'fox', 'bell'];
+  UNIQUE_ORDER.forEach(function (k) { var d = UNIQUES[k]; d.special = true; d.uniq = true; d.from = []; TOWERS[k] = d; KIND[k] = d.kind; });
+  var UNIQUE_MIN = 2, LEGEND_MIN = 6;
+  // the ones that hurt by themselves: an adventure's first pages always hold at least two of these
+  var UNIQUE_HIT = ['starfall', 'beequeen', 'goblin', 'rainbow', 'thorn', 'bigsun', 'reaper'];
+  function shuffled(list, dice) { var a = list.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand(dice) * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  // every adventure's own recipes: pages[0..2] are known from the start and use each first kind once
+  function drawRecipes(seed, first) {
+    var dice = { rng: hashSeed('pages:' + seed) }, k = shuffled(TOWER_ORDER, dice), u = shuffled(UNIQUE_ORDER, dice);
+    if (first) { k = ['spark', 'frost', 'mortar', 'needle', 'hive', 'lens']; u = ['starfall', 'beequeen', 'icejail'].concat(u.filter(function (x) { return ['starfall', 'beequeen', 'icejail'].indexOf(x) < 0; })); }
+    else for (var g = 0; g < 9 && u.slice(0, 3).filter(function (x) { return UNIQUE_HIT.indexOf(x) >= 0; }).length < 2; g++) u.push(u.shift());
+    var pairs = [[k[0], k[1]], [k[2], k[3]], [k[4], k[5]]], rest = [];
+    for (var i = 0; i < 6; i++) for (var j = i + 1; j < 6; j++) if (!(i % 2 === 0 && j === i + 1)) rest.push([k[i], k[j]]);
+    pairs = pairs.concat(shuffled(rest, dice));
+    return u.map(function (t, n) { return { a: pairs[n][0], b: pairs[n][1], out: t, on: n < 3 ? 1 : 0 }; });
+  }
+  function recipe13(st, out) { for (var i = 0; i < (st.rb || []).length; i++) if (st.rb[i].out === out) return st.rb[i]; return null; }
+  function knownRecipes(st) { return (st.rb || []).filter(function (r) { return r.on; }); }
+  // three pages to pick from: new recipes first, then a stronger copy of one already known
+  function drawPages(st) {
+    var dice = { rng: hashSeed('offer:' + st.srng + ':' + st.chain) }, unknown = shuffled(st.rb.filter(function (r) { return !r.on; }), dice), known = shuffled(knownRecipes(st), dice);
+    st.pages = unknown.slice(0, 3).map(function (r) { return { t: r.out }; });
+    while (st.pages.length < 3 && known.length) st.pages.push({ t: known.shift().out, up: 1 });
+  }
+  function takePage(st, i) {
+    var p = st.pages && st.pages[i];
+    if (!p) return { ok: false };
+    if (p.up) { if (!st.ub) st.ub = {}; st.ub[p.t] = (st.ub[p.t] || 0) + 1; } else {
+      // a new page comes with one of its two parts (the one the garden has less of), so the wonder is close at once
+      var r = recipe13(st, p.t), best = 1, n = {}; r.on = 1;
+      st.towers.concat(st.hand.map(function (h) { return { type: h.t, g: h.g }; })).forEach(function (x) { if (!TOWERS[x.type].special) { best = Math.max(best, x.g); if (x.g >= UNIQUE_MIN) n[x.type] = (n[x.type] || 0) + 1; } });
+      p.gift = (n[r.a] || 0) <= (n[r.b] || 0) ? r.a : r.b; p.g = Math.max(UNIQUE_MIN, best - 2);
+      st.hand.push({ t: p.gift, g: p.g, s: 0 });
+    }
+    st.pages = null; st.pv++;
+    logMove(st, ['g', i]);
+    emit(st, { k: 'page', type: p.t, up: !!p.up, gift: p.gift || null, g: p.g || 0 });
+    return { ok: true, type: p.t, up: !!p.up, gift: p.gift || null, g: p.g || 0 };
+  }
+  function pageBoost(st, type) { return 1 + 0.4 * ((st.ub && st.ub[type]) || 0); }
+  // which legend two different wonders become this adventure, and which myth two legends become
+  function legend13(st, a, b) {
+    var x = a < b ? a : b, y = a < b ? b : a;
+    return LEGEND_ORDER[hashSeed('legend:' + (st.rseed || 0) + ':' + x + ':' + y) % 4];
+  }
+  function mergeResult13(a, b, st) {
+    var da = TOWERS[a.t], db = TOWERS[b.t], hi = Math.max(a.g, b.g), lo = Math.min(a.g, b.g);
+    if (a.t === b.t) return a.g === b.g ? { t: a.t, g: a.g + 1, merge: true } : null;
+    if (!da.special && !db.special) {
+      if (lo < UNIQUE_MIN) return null;
+      for (var i = 0; i < st.rb.length; i++) {
+        var r = st.rb[i];
+        if (r.on && ((r.a === a.t && r.b === b.t) || (r.a === b.t && r.b === a.t))) return { t: r.out, g: hi, recipe: 'u-' + r.out, uniq: true };
+      }
+      return null;
+    }
+    // a wonder eats one of its own parts
+    if (da.uniq !== db.uniq && !da.legend && !db.legend) {
+      var u = da.uniq ? a : b, p = da.uniq ? b : a, q = recipe13(st, u.t);
+      return q && (q.a === p.t || q.b === p.t) && p.g === u.g ? { t: u.t, g: u.g + 1, merge: true, fed: true } : null;
+    }
+    if (da.uniq && db.uniq) return lo >= (TUNE.lmin || LEGEND_MIN) ? { t: legend13(st, a.t, b.t), g: hi, recipe: 'l-any', legend: 1 } : null;
+    if (da.legend && db.legend && da.legend === db.legend) {
+      if (lo < (TUNE.lmin || LEGEND_MIN) + 2 * da.legend) return null;
+      if (da.legend === 1) return { t: a.t === 'storm' || b.t === 'storm' ? 'eclipse' : 'grove', g: hi, recipe: 'l-any', legend: 2 };
+      if (da.legend === 2) return { t: 'origin', g: hi, recipe: 'l-any', legend: 3 };
+    }
+    return null;
   }
   var GRADE_MUL = 2.2;            // power per star past the third
 
@@ -2382,6 +2594,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       st.hand = []; st.srng = hashSeed('summon:' + st.rng); st.summons = 0; st.kup = {}; st.kbr = {}; st.recipes = []; st.pv = 1;
       if (st.rules >= 6) { st.lup = {}; st.lpity = 0; st.legends = []; }
       st.meta = opts.meta ? cleanMeta(opts.meta) : null;
+      if (st.rules >= 13) { st.rseed = st.rng; st.rb = drawRecipes(st.rseed, opts.first); st.ub = {}; st.pages = null; st.walk = []; st.traps = []; }
       if (st.meta) {
         st.maxLives += 2 * st.meta.life; st.lives = st.maxLives;
         if (!opts.chain) st.gold += 20 * st.meta.gold;
@@ -2402,7 +2615,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   var CHAIN_GIFT = 60;           // gold every new stage adds to what you carried
   var CHAIN_HEAL = 5;            // lights back after a chapter boss
   var FIRST_EASE = 0.7;          // rules 9: HP of 1-1's waves 6 on
-  function chainHp(n, rules) { var a = rules >= 4 ? TUNE.c41 : TUNE.c1, b = rules >= 4 ? TUNE.c42 : TUNE.c2; return Math.round((1 + a * n + b * n * n) * 100) / 100; }
+  function chainHp(n, rules) {
+    if (rules >= 13) return Math.round((1 + TUNE.c131 * n + TUNE.c132 * n * n + TUNE.c133 * n * n * n) * dpow(TUNE.c13x, Math.max(0, n - 10)) * 100) / 100;
+    var a = rules >= 4 ? TUNE.c41 : TUNE.c1, b = rules >= 4 ? TUNE.c42 : TUNE.c2; return Math.round((1 + a * n + b * n * n) * 100) / 100;
+  }
   // chain: { n: stages cleared in this adventure, gold, lives, bag: [{ t, l, s }], bonus: star gold every stage }
   function startChain(st, chain) {
     st.chain = chain.n || 0;
@@ -2415,13 +2631,23 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       // rules 9: every stage starts with at least half the garden's lights, so one leak at a low count can't end the next stage at once
       if (st.rules >= 9) st.lives = Math.max(st.lives, Math.ceil(st.maxLives / 2));
       st.lives0 = st.lives;
-      (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) { var h = { t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }; if (b.sh) h.sh = 1; st.hand.push(h); } });
+      (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) { var h = { t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }; if (b.sh) h.sh = 1; if (b.sl) h.sl = b.sl | 0; st.hand.push(h); } });
       for (var k in (chain.kup || {})) if (TOWERS[k] && !TOWERS[k].special) st.kup[k] = Math.max(0, chain.kup[k] | 0);
       for (k in (chain.kbr || {})) if (KUP_BRANCH && TOWERS[k] && Array.isArray(chain.kbr[k])) st.kbr[k] = chain.kbr[k].filter(function (b) { return KUP_BRANCH[b]; }).slice(0, Math.floor(st.kup[k] / 10 || 0));
       st.summons = Math.max(0, chain.summons | 0);
       if (st.rules >= 6) {
         st.lpity = Math.max(0, chain.lpity | 0);
         for (k in (chain.lup || {})) if (LEGENDS[k]) st.lup[k] = Math.max(0, chain.lup[k] | 0);
+      }
+      if (st.rules >= 13) {
+        if (Array.isArray(chain.rb) && chain.rb.length) {
+          st.rseed = chain.rseed >>> 0;
+          var on = {}; chain.rb.forEach(function (o) { on[o] = 1; });
+          st.rb = drawRecipes(st.rseed, chain.first); st.rb.forEach(function (r) { r.on = on[r.out] ? 1 : 0; });
+          for (k in (chain.ub || {})) if (UNIQUES[k]) st.ub[k] = Math.max(0, chain.ub[k] | 0);
+        }
+        if (chain.first) st.first1 = 1;
+        if (st.chain) drawPages(st);
       }
       st.pv++;
       return;
@@ -2475,6 +2701,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     for (var k in base) o[k] = base[k];
     var extra = g - L.length, kl = kupLv(st, t.type), p = kupPow(kl) * metaPow(st);
     if (TOWERS[t.type].legend) p *= lupPow(lupLv(st, t.type));
+    if (TOWERS[t.type].uniq) { p *= pageBoost(st, t.type) * TUNE.uq; if (t.sl) p *= 1 + 0.06 * Math.floor(t.sl / 10); }
     if (st.sea && st.sea.stat === 'speed' && o.rate) o.rate = o.rate / st.sea.mult;
     if (extra > 0) {
       p *= dpow(GRADE_MUL, extra);
@@ -2559,6 +2786,17 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       }
     }
     st.links = links;
+    if (st.rules >= 13) for (i = 0; i < T.length; i++) {
+      if (T[i].type !== 'bell') continue;
+      var hs = 1 + Math.min(1.2, gradeLv(st, T[i]).haste + 0.06 * Math.max(0, T[i].g - 3));
+      for (j = 0; j < T.length; j++) {
+        if (!neighbours(T[i], T[j]) || T[j].type === 'bell') continue;
+        var f = T[j].fx = T[j].fx || {};
+        if (f.bell >= hs) continue;   // two bells do not add up: the better one counts
+        var was = f.bell || 1; f.bell = hs;
+        if (KIND[T[j].type] === 'beam') f.dmg = (f.dmg || 1) * hs / was; else f.rate = (f.rate || 1) * hs / was;
+      }
+    }
   }
   // combos a new tower of this type would make at (x,y) — for the build panel preview
   function combosAt(st, type, x, y) {
@@ -2658,6 +2896,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function kupLv(st, type) {
     var d = TOWERS[type];
     if (!d) return 0;
+    if (d.uniq) { var r13 = recipe13(st, type); return r13 ? (kupLv(st, r13.a) + kupLv(st, r13.b)) / 2 : 0; }
+    // rules 13: a legend grows by the two kinds that were upgraded the most
+    if (d.legend && st.rules >= 13) { var ks = TOWER_ORDER.map(function (k) { return (st.kup && st.kup[k]) || 0; }).sort(function (a, b) { return b - a; }); return (ks[0] + ks[1]) / 2; }
     if (d.special) return (kupLv(st, d.from[0]) + kupLv(st, d.from[1])) / 2;
     return (st.kup && st.kup[type]) || 0;
   }
@@ -2716,6 +2957,11 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       if (st.summons === 1) { st.ft = t; st.fg = g; }
       else if (st.summons === 2 && st.ft && pool.indexOf(st.ft) >= 0) { t = st.ft; g = st.fg || 1; }
     }
+    // rules 13: the partner of the first kind comes as the 4th and 6th lantern, so the first wonder is always within six summons
+    if (st.rules >= 13 && !st.chain && st.ft && (st.summons === 4 || st.summons === 6)) {
+      var fr = knownRecipes(st).filter(function (r) { return r.a === st.ft || r.b === st.ft; })[0];
+      if (fr) { t = fr.a === st.ft ? fr.b : fr.a; if (st.summons === 4) st.fg2 = g; else g = st.fg2 || 1; }
+    }
     var leg = null;
     if (st.rules >= 6) {
       if (legendOpen(st)) {
@@ -2737,6 +2983,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   // a recipe opens when both kinds it uses have reached its level (specials: their parents' average)
   function recipeOpen(st, r) { return !r.gate || (kupLv(st, r.a) >= r.gate && kupLv(st, r.b) >= r.gate); }
   function mergeResult(a, b, st) {
+    if (st && st.rules >= 13) return mergeResult13(a, b, st);
     if (a.g !== b.g) return null;
     if (a.t === b.t) return { t: a.t, g: a.g + 1, merge: true };
     for (var i = 0; i < RECIPES.length; i++) {
@@ -2757,6 +3004,12 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (st.legends.indexOf(type) < 0) st.legends.push(type);
     emit(st, { k: 'legend', type: type, tier: LEGENDS[type].tier, g: g, x: x, y: y, how: how });
   }
+  // a wonder was just made: `fresh` the first time this adventure
+  function uniqueBorn(st, type, g, x, y, how) {
+    var id = 'u-' + type, fresh = st.recipes.indexOf(id) < 0;
+    if (fresh) st.recipes.push(id);
+    emit(st, { k: 'unique', type: type, g: g, x: x, y: y, how: how, fresh: fresh });
+  }
   function newTower(st, type, g, x, y, spent) {
     var t = { id: st.nextId++, type: type, x: x, y: y, cx: x + 0.5, cy: y + 0.5, g: g, lvl: Math.min(g, 3) - 1, spent: spent, cd: 0.2, target: TOWERS[type].target, beam: 0, beamT: 0, aim: -Math.PI / 2, dealt: 0, kills: 0 };
     st.towers.push(t);
@@ -2768,8 +3021,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     into.type = res.t; into.g = res.g; into.lvl = Math.min(res.g, 3) - 1; into.spent += other.s;
     into.target = TOWERS[res.t].target; into.beam = 0; into.beamT = 0; into.cd = Math.max(into.cd, 0.2);
     if (other.sh) into.sh = 1;   // a sparkle lantern stays a sparkle whatever it joins
+    if (st.rules >= 13) { if (into.sl || other.sl) into.sl = (into.sl || 0) + (other.sl || 0); if (res.uniq) { into.sl = 0; into.sk = 0.5; uniqueBorn(st, into.type, into.g, into.cx, into.cy, 'field'); } }
     if (res.legend) { into.sk = 2; legendBorn(st, res.t, res.g, into.cx, into.cy, 'field'); }
-    else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, x: into.cx, y: into.cy }); }
+    else if (res.recipe && !res.uniq && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, x: into.cx, y: into.cy }); }
     emit(st, { k: 'merge', x: into.cx, y: into.cy, type: res.t, g: res.g, recipe: res.recipe || null, shiny: !!into.sh });
     return res;
   }
@@ -2787,7 +3041,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (err) return { ok: false, err: err };
     var it = st.hand.splice(hi, 1)[0], t = towerAt(st, x, y), res = null;
     if (t) res = combine(st, t, it);
-    else { t = newTower(st, it.t, it.g, x, y, it.s); if (it.sh) t.sh = 1; st.stats.built++; emit(st, { k: 'build', x: t.cx, y: t.cy, type: t.type }); }
+    else { t = newTower(st, it.t, it.g, x, y, it.s); if (it.sh) t.sh = 1; if (it.sl) t.sl = it.sl; if (TOWERS[it.t].uniq) t.sk = 1; st.stats.built++; emit(st, { k: 'build', x: t.cx, y: t.cy, type: t.type }); }
     relink(st);
     logMove(st, ['p', hi, x, y]);
     return { ok: true, tower: t, merged: res };
@@ -2805,7 +3059,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     var err = canMove(st, id, x, y);
     if (err) return { ok: false, err: err };
     var a = towerById(st, id), b = towerAt(st, x, y), res = null;
-    if (b) { st.towers.splice(st.towers.indexOf(a), 1); res = combine(st, b, { t: a.type, g: a.g, s: a.spent, sh: a.sh }); a = b; }
+    if (b) { st.towers.splice(st.towers.indexOf(a), 1); res = combine(st, b, { t: a.type, g: a.g, s: a.spent, sh: a.sh, sl: a.sl }); a = b; }
     else { a.x = x; a.y = y; a.cx = x + 0.5; a.cy = y + 0.5; a.beam = 0; a.beamT = 0; emit(st, { k: 'move', x: a.cx, y: a.cy }); }
     relink(st);
     logMove(st, ['m', id, x, y]);
@@ -2842,7 +3096,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       autoCov[key] = pts;
     }
     var r = 1.5;
-    try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range; } catch (e) { /* default reach */ }
+    try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range > 9 ? 3 : lv.range; } catch (e) { /* default reach */ }
     var best = null, bv = -1, cx, cy, n, k, q;
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
       if (!isBuildable(st.map, x, y, gardenRules(st)) || towerAt(st, x, y)) continue;
@@ -2939,8 +3193,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     var a = st.hand[i], b = st.hand[j], res = mergeResult(b, a, st);
     var it = { t: res.t, g: res.g, s: a.s + b.s };
     if (a.sh || b.sh) it.sh = 1;
+    if (!res.uniq && (a.sl || b.sl)) it.sl = (a.sl || 0) + (b.sl || 0);
     st.hand[j] = it; st.hand.splice(i, 1);
     if (res.legend) legendBorn(st, res.t, res.g, null, null, 'hand');
+    else if (res.uniq) uniqueBorn(st, res.t, res.g, null, null, 'hand');
     else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, hand: true }); }
     emit(st, { k: 'merge', type: res.t, g: res.g, recipe: res.recipe || null, hand: true, shiny: !!it.sh });
     logMove(st, ['h', i, j]);
@@ -3007,8 +3263,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   // a lantern's strength as one number (for sorting what the adventure carries)
   function power(it) { return dpow(2.1, it.g - 1) * (TOWERS[it.t].special ? 2 : 1); }
   function chainCarry4(st) {
-    var o = stageOf(st.map), bag = st.hand.map(function (b) { var c = { t: b.t, g: b.g, s: b.s }; if (b.sh) c.sh = 1; return c; });
-    st.towers.forEach(function (t) { var c = { t: t.type, g: t.g, s: t.spent }; if (t.sh) c.sh = 1; bag.push(c); });
+    var o = stageOf(st.map), bag = st.hand.map(function (b) { var c = { t: b.t, g: b.g, s: b.s }; if (b.sh) c.sh = 1; if (b.sl) c.sl = b.sl; return c; });
+    st.towers.forEach(function (t) { var c = { t: t.type, g: t.g, s: t.spent }; if (t.sh) c.sh = 1; if (t.sl) c.sl = t.sl; bag.push(c); });
     bag.sort(function (a, b) { return power(b) - power(a) || b.s - a.s; });
     var gold = st.gold;
     bag.slice(TUNE.bag).forEach(function (b) { gold += Math.floor(b.s * 0.7); });
@@ -3016,6 +3272,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     for (k in st.kbr) kbr[k] = st.kbr[k].slice();
     var out = { n: (st.chain || 0) + 1, gold: Math.min(gold, TUNE.carry), lives: Math.min(st.maxLives, st.lives + (o && o.n === STAGE_N ? CHAIN_HEAL : 0)), bag: bag.slice(0, TUNE.bag), kup: kup, kbr: kbr, summons: st.summons || 0 };
     if (st.rules >= 6) { out.lpity = st.lpity || 0; out.lup = {}; for (k in (st.lup || {})) out.lup[k] = st.lup[k]; }
+    if (st.rules >= 13) { out.rseed = st.rseed; out.rb = knownRecipes(st).map(function (r) { return r.out; }); out.ub = {}; for (k in (st.ub || {})) out.ub[k] = st.ub[k]; if (st.first1) out.first = 1; }
     return out;
   }
 
@@ -3145,6 +3402,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     // events only (never saved): how close to the end of the path it fell, and which lantern got it
     var tot = e.flying ? e.flen : mapGeo(st.map, gardenRules(st)).paths[e.path].total;
     emit(st, { k: 'kill', x: e.x, y: e.y, type: e.type, gold: bounty, r: def.r, boss: !!def.boss, near: tot > 0 && e.dist > 0 && remaining(st, e) <= tot * 0.1, tw: tower ? tower.id : 0 });
+    if (st.rules >= 13) wonderKill(st, e, def, bounty);
     if (def.splits) {
       for (var i = 0; i < def.splits; i++) {
         var back = (i - 1) * 0.22;
@@ -3191,7 +3449,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       if (!cur || cur.hp <= 0 || !inRange(t, cur, lv.range + 0.15)) {
         var nt = pickTarget(st, t, def, lv);
         if (!nt) { t.beam = 0; t.beamT = 0; return; }
-        if (!cur || nt.id !== cur.id) t.beamT = 0;
+        if (!cur || nt.id !== cur.id) t.beamT = lv.heat ? t.beamT * 0.5 : 0;   // the noon sun keeps half its heat for the next one
         cur = nt; t.beam = nt.id;
       }
       t.beamT += dt;
@@ -3199,6 +3457,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       if (lv.chill) { var cap0 = ENEMIES[cur.type].slowCap, cs0 = Math.min(lv.chill, cap0 != null ? cap0 : 1); if (cs0 >= cur.slow || cur.slowT <= 0) cur.slow = cs0; cur.slowT = Math.max(cur.slowT, 0.3); }
       if (lv.brit) { cur.brittleAmt = Math.max(cur.brittleT > 0 ? cur.brittleAmt || 0 : 0, lv.brit); cur.brittleT = Math.max(cur.brittleT, 0.5); }
       var dps = lv.dpsMin + (lv.dpsMax - lv.dpsMin) * f;
+      if (lv.heat) dps *= 1 + lv.heat * t.beamT;   // the noon sun never stops heating up on one shadow
       t.aim = datan2(cur.y - t.cy, cur.x - t.cx);
       damage(st, cur, dps * dt, { pierce: true, tower: t, quiet: true });
       t.beamAcc = (t.beamAcc || 0) + dps * dt;
@@ -3228,7 +3487,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     t.aim = datan2(tg.y - t.cy, tg.x - t.cx);
     // critical hits come in a fixed, even pattern (no dice), so replays stay exact
     var crit = 1;
-    if (lv.crit) { t.nshot = (t.nshot || 0) + 1; if ((t.nshot * 0.6180339887) % 1 < lv.crit) { crit = 3; emit(st, { k: 'crit', x: tg.x, y: tg.y }); } }
+    if (t.type === 'fox') { t.nshot = (t.nshot || 0) + 1; if (t.nshot % 7 === 0) { crit = 10; emit(st, { k: 'crit', x: tg.x, y: tg.y }); emit(st, { k: 'paw', x: tg.x, y: tg.y }); } }
+    else if (lv.crit) { t.nshot = (t.nshot || 0) + 1; if ((t.nshot * 0.6180339887) % 1 < lv.crit) { crit = 3; emit(st, { k: 'crit', x: tg.x, y: tg.y }); } }
     if (kind === 'arc') {
       var fl = 0.6;
       var p = predict(st, tg, fl);
@@ -3248,6 +3508,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         if (lv.chill) shot.chill = lv.chill;
         if (lv.brit) shot.brit = lv.brit;
         if (lv.pierce) shot.pierce = 1;
+        if (lv.bow) { shot.bow = Math.floor(lv.bow + Math.max(0, (t.g || 1) - 3)); shot.seen = []; }
+        if (def.uniq) shot.u = t.type;
         st.shots.push(shot);
       });
     }
@@ -3280,6 +3542,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         keep.push(s);
         continue;
       }
+      if (s.bee) { if (stepBee(st, s, dt, tw)) keep.push(s); continue; }
       var tg = enemyById(st, s.target);
       if (tg && tg.hp > 0) { s.lx = tg.x; s.ly = tg.y; }
       var dx = s.lx - s.x, dy = s.ly - s.y, dist = dhypot(dx, dy);
@@ -3289,6 +3552,13 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
           if (s.chill) { var cap = ENEMIES[tg.type].slowCap; var cs = Math.min(s.chill, cap != null ? cap : 1); if (cs > tg.slow || tg.slowT <= 0) tg.slow = Math.max(tg.slow, cs); tg.slowT = Math.max(tg.slowT, 0.8); }
           if (s.brit) { tg.brittleAmt = tg.brittleT > 0 ? Math.max(tg.brittleAmt || 0, s.brit) : s.brit; tg.brittleT = Math.max(tg.brittleT, 1.5); }
           damage(st, tg, s.dmg * (tg.flying ? (TOWERS[s.k].air ? s.airMul : AIR4) : 1), { tower: tw, kind: s.k, pierce: !!s.pierce });
+          if (s.bow > 0) {
+            // the rainbow leaps to the nearest shadow it has not touched yet, stronger every time
+            s.seen.push(tg.id); var nx = null, nd = 2.6;
+            for (var b = 0; b < st.enemies.length; b++) { var be = st.enemies[b]; if (be.hp <= 0 || s.seen.indexOf(be.id) >= 0) continue; var bd = dhypot(be.x - tg.x, be.y - tg.y); if (bd < nd) { nx = be; nd = bd; } }
+            if (!nx && s.seen.length > 1 && st.enemies.some(function (o) { return o.hp > 0 && o.id !== tg.id && dhypot(o.x - tg.x, o.y - tg.y) < 2.6; })) { s.seen = [tg.id]; s.bow--; keep.push(s); s.target = tg.id; continue; }
+            if (nx) { emit(st, { k: 'bow', x: tg.x, y: tg.y, x2: nx.x, y2: nx.y, n: s.seen.length }); s.x = tg.x; s.y = tg.y; s.target = nx.id; s.bow--; s.dmg *= 1.18; s.spd = 16; keep.push(s); continue; }
+          }
         }
         else if (!tg || tg.hp <= 0) {
           // retarget a nearby enemy so shots aren't wasted
@@ -3364,6 +3634,202 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     emit(st, { k: 'lskill', type: t.type, tier: d.tier, skill: d.skill.slice(), x: t.cx, y: t.cy, dmg: Math.round(total), n: live.length, pts: pts, lv: L, m: Math.floor(L / 5) });
   }
 
+  // ---------------------------------------------------------------- rules 13: what the wonders do
+  function wonderKill(st, e, def, bounty) {
+    var i, t, lv, paid = false;
+    if (e.frz > 0 && !def.boss) {
+      // a frozen shadow bursts into shards: its neighbours lose a share of what it had, and may burst in turn
+      var amt = e.maxHp * 0.35; e.frz = 0;
+      emit(st, { k: 'shatter', x: e.x, y: e.y });
+      for (i = 0; i < st.enemies.length; i++) { var o = st.enemies[i]; if (o !== e && o.hp > 0 && dhypot(o.x - e.x, o.y - e.y) <= 1.15) damage(st, o, amt, { pierce: true, quiet: true, kind: 'legend' }); }
+    }
+    for (i = 0; i < st.towers.length; i++) {
+      t = st.towers[i];
+      if (t.type === 'beequeen') {
+        lv = effLv(st, t);
+        var cap = lv.bees + 2 * Math.max(0, t.g - 3), have = 0;
+        for (var k = 0; k < st.shots.length; k++) if (st.shots[k].bee && st.shots[k].tower === t.id) have++;
+        if (have + (t.nb || 0) < cap) { t.nb = (t.nb || 0) + 1; emit(st, { k: 'bee', x: e.x, y: e.y, tx: t.cx, ty: t.cy }); if (!t.nbx) t.nbx = []; t.nbx.push(e.x, e.y); }
+      } else if (t.type === 'honey' && !paid) {
+        lv = effLv(st, t);
+        if (!inRange(t, e, lv.range)) continue;
+        paid = true;                                        // one shadow fills one pot
+        st.gold += bounty; st.stats.earned += bounty; t.jar = (t.jar || 0) + 1;
+        emit(st, { k: 'coin', x: e.x, y: e.y, gold: bounty });
+        if (t.jar >= 12) {
+          t.jar = 0;
+          var pot = Math.round((10 + 2 * st.wave + 4 * (st.chain || 0)) * (1 + 0.25 * (t.g - 2)));
+          st.gold += pot; st.stats.earned += pot;
+          emit(st, { k: 'jackpot', x: t.cx, y: t.cy, gold: pot, r: lv.range });
+          st.enemies.slice().forEach(function (o) { if (o.hp > 0 && inRange(t, o, lv.range)) damage(st, o, lv.sk, { pierce: true, tower: t, kind: 'boom' }); });
+        }
+      }
+    }
+  }
+  // a bee follows one shadow after another; bees left over circle their queen until the next wave
+  function stepBee(st, s, dt, queen) {
+    if (!queen || queen.type !== 'beequeen') return false;
+    var tg = s.target ? enemyById(st, s.target) : null, i;
+    if (s.wait > 0) { s.wait -= dt; s.x += s.vx * dt; s.y += s.vy * dt; return true; }
+    if (!tg || tg.hp <= 0) {
+      tg = null; var bd = 1e9;
+      for (i = 0; i < st.enemies.length; i++) { var e = st.enemies[i]; if (e.hp <= 0 || (e.dist < 0 && !e.flying)) continue; var d = dhypot(e.x - s.x, e.y - s.y) + (s.id % 5) * 0.4 * (i % 3); if (d < bd) { bd = d; tg = e; } }
+      s.target = tg ? tg.id : 0;
+    }
+    var gx, gy;
+    if (tg) { gx = tg.x; gy = tg.y; } else { var a = st.time * 1.6 + s.id * 2.4; gx = queen.cx + 0.7 * cosT(a); gy = queen.cy - 0.2 + 0.45 * cosT(a - 1.5707963267948966); }
+    var dx = gx - s.x, dy = gy - s.y, dist = dhypot(dx, dy), stp = (tg ? 5.5 : 3) * dt;
+    if (tg && dist <= stp + 0.1) {
+      damage(st, tg, effLv(st, queen).sk, { tower: queen, kind: 'hive' });
+      s.hits--; s.wait = 0.28; s.vx = -dy / (dist || 1) * 2.2; s.vy = dx / (dist || 1) * 2.2 - 0.6;
+      return s.hits > 0;
+    }
+    if (dist > 0.01) { s.x += dx / dist * Math.min(stp, dist); s.y += dy / dist * Math.min(stp, dist); }
+    return true;
+  }
+  // cosine from a short table, the same in every browser
+  var COS_T = [1, 0.9238795325112867, 0.7071067811865476, 0.3826834323650898, 0, -0.3826834323650898, -0.7071067811865476, -0.9238795325112867, -1, -0.9238795325112867, -0.7071067811865476, -0.3826834323650898, 0, 0.3826834323650898, 0.7071067811865476, 0.9238795325112867];
+  function cosT(a) { var u = a / 6.283185307179586 * 16, i = Math.floor(u), f = u - i; i = ((i % 16) + 16) % 16; return COS_T[i] * (1 - f) + COS_T[(i + 1) % 16] * f; }
+  function foxGifts(st) {
+    st.towers.forEach(function (t) {
+      if (t.type !== 'fox') return;
+      var pool = st.allowed.filter(function (k) { return !TOWERS[k].special; }), k = pool[Math.floor(srand(st) * pool.length)], g = 1 + Math.floor(Math.max(0, t.g - 2) / 2);
+      if (srand(st) < 0.25) g++;
+      st.hand.push({ t: k, g: g, s: 0 });
+      emit(st, { k: 'gift', type: k, g: g, x: t.cx, y: t.cy });
+    });
+  }
+  function anyLive(st, t, r) { for (var i = 0; i < st.enemies.length; i++) { var e = st.enemies[i]; if (e.hp > 0 && e.dist > 0 && (!r || inRange(t, e, r))) return true; } return false; }
+  function updateWonders(st, dt) {
+    var i, j, t, d, lv, e, geo = mapGeo(st.map, gardenRules(st));
+    for (i = 0; i < st.towers.length; i++) {
+      t = st.towers[i]; d = UNIQUES[t.type];
+      if (!d) continue;
+      if (t.type === 'beequeen') {
+        while (t.nb > 0) { t.nb--; var by = t.nbx.pop(), bx = t.nbx.pop(); st.shots.push({ k: 'hive', bee: 1, id: st.nextId++, x: bx, y: by, target: 0, hits: 4 + Math.floor(t.g / 2), wait: 0.35, vx: 0, vy: -1.2, tower: t.id, lx: bx, ly: by, dmg: 0, spd: 5.5 }); }
+        continue;
+      }
+      if (t.type === 'reaper') {
+        lv = effLv(st, t);
+        for (j = 0; j < st.enemies.length; j++) {
+          e = st.enemies[j];
+          if (e.hp <= 0 || e.dist < 0 || !inRange(t, e, lv.range)) continue;
+          if (e.hp > e.maxHp * (ENEMIES[e.type].boss ? 0.05 : Math.min(0.4, lv.reap + 0.01 * Math.max(0, t.g - 3)))) continue;
+          e.sh = 0; t.sl = (t.sl || 0) + 1;
+          emit(st, { k: 'reap', x: e.x, y: e.y, fx: t.cx, fy: t.cy, n: t.sl });
+          if (t.sl % 10 === 0) { st.pv++; emit(st, { k: 'soul', x: t.cx, y: t.cy, n: t.sl }); }
+          e.hp = 0; t.dealt += e.maxHp * lv.reap; kill(st, e, t);
+        }
+        continue;
+      }
+      if (!d.cd) continue;
+      if (t.sk == null) t.sk = 1;
+      t.sk -= dt;
+      if (t.sk > 0) continue;
+      if (t.type === 'thorn') { layThorn(st, t, geo); t.sk = d.cd; continue; }
+      lv = effLv(st, t);
+      var local = t.type === 'icejail' || t.type === 'whirl';
+      if (!anyLive(st, t, local ? lv.range : 0)) { t.sk = 0; continue; }
+      castWonder(st, t, lv, geo);
+      t.sk = d.cd;
+    }
+    // goblin fire runs up the path, burning and pushing back whatever it meets
+    for (i = st.walk.length - 1; i >= 0; i--) {
+      var w = st.walk[i], P = geo.paths[w.path % geo.paths.length];
+      w.d -= 2.6 * dt;
+      var pp = pathPos(P, Math.max(0, w.d)); w.x = pp.x; w.y = pp.y;
+      var src = towerById(st, w.tower);
+      for (j = 0; j < st.enemies.length; j++) {
+        e = st.enemies[j];
+        if (e.hp <= 0 || e.dist < 0 || w.hit[e.id] > st.time || dhypot(e.x - w.x, e.y - w.y) > 0.62) continue;
+        w.hit[e.id] = st.time + 0.6;
+        damage(st, e, w.dmg, { tower: src, pierce: true, kind: 'boom' });
+        if (e.hp > 0 && !ENEMIES[e.type].boss) { e.dist = Math.max(0, e.dist - tire(e, 0.6)); placeEnemy(st, e); }
+      }
+      if (w.d <= 0) st.walk.splice(i, 1);
+    }
+    for (i = st.traps.length - 1; i >= 0; i--) {
+      var tp = st.traps[i];
+      for (j = 0; j < st.enemies.length; j++) {
+        e = st.enemies[j];
+        if (e.hp <= 0 || e.flying || e.dist < 0 || dhypot(e.x - tp.x, e.y - tp.y) > 0.32) continue;
+        var ts = towerById(st, tp.tower), amtT = tp.dmg;
+        st.traps.splice(i, 1);
+        emit(st, { k: 'thorn', x: tp.x, y: tp.y });
+        st.enemies.slice().forEach(function (o) {
+          if (o.hp <= 0 || o.flying || dhypot(o.x - tp.x, o.y - tp.y) > 0.75) return;
+          var c = ENEMIES[o.type].slowCap; o.slow = Math.max(o.slow, Math.min(0.85, c != null ? c : 1)); o.slowT = Math.max(o.slowT, 0.8);
+          damage(st, o, amtT, { tower: ts, pierce: true, kind: 'boom' });
+        });
+        break;
+      }
+    }
+  }
+  // every shove or freeze works less on a shadow that has already been through one, so nothing is held forever
+  function tire(e, amt) { var k = e.tired || 0; e.tired = k + 1; return amt * dpow(0.68, k); }
+  function layThorn(st, t, geo) {
+    var lv = effLv(st, t), cap = lv.traps + 2 * Math.max(0, t.g - 3), mine = 0, i;
+    for (i = 0; i < st.traps.length; i++) if (st.traps[i].tower === t.id) { mine++; st.traps[i].dmg = lv.sk; }
+    if (mine >= cap) return;
+    // the free spot of the path in reach that is furthest from the thorns already there
+    var best = null, bv = -1;
+    geo.paths.forEach(function (P) {
+      for (var d = 0.6; d < P.total - 0.4; d += 0.4) {
+        var p = pathPos(P, d);
+        if (dhypot(p.x - t.cx, p.y - t.cy) > lv.range) continue;
+        var near = 9;
+        for (var k = 0; k < st.traps.length; k++) near = Math.min(near, dhypot(p.x - st.traps[k].x, p.y - st.traps[k].y));
+        if (near > bv + 0.001) { bv = near; best = p; }
+      }
+    });
+    if (!best || bv < 0.2) return;
+    st.traps.push({ x: best.x, y: best.y, tower: t.id, dmg: lv.sk, at: st.time });
+    emit(st, { k: 'plant', x: best.x, y: best.y });
+  }
+  function castWonder(st, t, lv, geo) {
+    var live = st.enemies.filter(function (e) { return e.hp > 0 && e.dist > 0; }), i;
+    if (t.type === 'icejail') {
+      var n = 0;
+      live.forEach(function (e) {
+        if (!inRange(t, e, lv.range)) return;
+        e.frz = Math.max(e.frz || 0, tire(e, 2.4 + 0.1 * Math.min(10, t.g - 2))); n++;
+        damage(st, e, lv.sk, { tower: t, pierce: true, kind: 'frost' });
+      });
+      emit(st, { k: 'wonder', type: t.type, x: t.cx, y: t.cy, r: lv.range, n: n });
+    } else if (t.type === 'starfall') {
+      // the thickest crowd first, then the next one away from it
+      var spots = [], cnt = 5 + Math.min(8, t.g - 2);
+      var val = live.map(function (e) { var c = 0; live.forEach(function (o) { if (dhypot(o.x - e.x, o.y - e.y) < 1) c++; }); return { e: e, c: c + (ENEMIES[e.type].boss ? 4 : 0) }; });
+      val.sort(function (a, b) { return b.c - a.c || remaining(st, a.e) - remaining(st, b.e); });
+      for (i = 0; i < cnt; i++) {
+        var v = val[i % val.length].e, dur = 0.55 + i * 0.13, p = predict(st, v, dur * (v.frz > 0 ? 0 : 1));
+        spots.push(p.x, p.y);
+        st.shots.push({ k: 'arc', star: 1, sx: p.x + 3, sy: p.y - 7, tx: p.x, ty: p.y, t: 0, dur: dur, dmg: lv.sk, splash: 0.95, tower: t.id, brit: 0 });
+      }
+      emit(st, { k: 'wonder', type: t.type, x: t.cx, y: t.cy, n: cnt, pts: spots });
+    } else if (t.type === 'goblin') {
+      for (i = 0; i < geo.paths.length; i++) st.walk.push({ path: i, d: geo.paths[i].total, dmg: lv.sk, tower: t.id, hit: {}, x: geo.goal.x, y: geo.goal.y, g: t.g });
+      emit(st, { k: 'wonder', type: t.type, x: t.cx, y: t.cy, tx: geo.goal.x, ty: geo.goal.y });
+    } else if (t.type === 'whirl') {
+      var by = {}, pts = [];
+      live.forEach(function (e) { if (inRange(t, e, lv.range) && !e.flying && !ENEMIES[e.type].boss) by[e.path] = Math.min(by[e.path] == null ? 1e9 : by[e.path], e.dist); });
+      live.forEach(function (e) {
+        if (!inRange(t, e, lv.range)) return;
+        if (!ENEMIES[e.type].boss) {
+          pts.push(e.x, e.y);
+          var pull = tire(e, 3); e.dist = e.flying ? Math.max(0, e.dist - pull * 0.4) : Math.max(0, Math.max(e.dist - pull, by[e.path] - 0.4)); placeEnemy(st, e);
+        }
+        e.brittleAmt = Math.max(e.brittleT > 0 ? e.brittleAmt || 0 : 0, 0.45); e.brittleT = Math.max(e.brittleT, 2.6);
+        damage(st, e, lv.sk, { tower: t, pierce: true, kind: 'frost' });
+      });
+      emit(st, { k: 'wonder', type: t.type, x: t.cx, y: t.cy, r: lv.range, pts: pts });
+    } else if (t.type === 'bell') {
+      var got = [];
+      st.towers.forEach(function (o) { if (!neighbours(t, o) || o.type === 'bell') return; o.cd = 0; if (o.sk != null) o.sk = Math.min(o.sk, 0.15); got.push(o.cx, o.cy); });
+      emit(st, { k: 'wonder', type: t.type, x: t.cx, y: t.cy, r: 1.6, pts: got });
+    }
+  }
+
   function updateEnemies(st, dt) {
     var geo = mapGeo(st.map, gardenRules(st));
     for (var i = 0; i < st.enemies.length; i++) {
@@ -3374,7 +3840,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       if (e.flash > 0) e.flash -= dt;
       var def = ENEMIES[e.type];
       if (def.shield) { if (e.shT > 0) e.shT -= dt; else if (e.sh < e.shMax) e.sh = Math.min(e.shMax, e.sh + e.shMax * 0.3 * dt); }
-      e.dist += e.speed * (1 - e.slow) * dt;
+      if (e.frz > 0) { e.frz -= dt; if (!def.boss) { if (def.shield && e.shT > 0) e.shT -= dt; continue; } }
+      e.dist += e.speed * (1 - e.slow) * (e.frz > 0 ? 0.5 : 1) * dt;
       e.wob += dt * (3 + e.speed * 2);
       placeEnemy(st, e);
       if (def.heal) {
@@ -3423,6 +3890,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     }
     for (var i = 0; i < st.towers.length; i++) updateTower(st, st.towers[i], dt);
     if (st.rules >= 6) updateLegends(st, dt);
+    if (st.rules >= 13) updateWonders(st, dt);
     updateShots(st, dt);
     updateEnemies(st, dt);
     if (st.lives <= 0) {
@@ -3435,6 +3903,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       var b = Math.round((20 + st.wave * 3) * seaMult(st, 'gold'));
       st.gold += b; st.stats.earned += b;
       emit(st, { k: 'clear', n: st.wave, gold: b });
+      if (st.rules >= 13) foxGifts(st);
       if (st.wave >= totalWaves(st)) { st.result = 'win'; emit(st, { k: 'win' }); }
     }
   }
@@ -3660,6 +4129,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (!st.found) st.found = [];
     if (!st.links) st.links = [];
     if (st.rules >= 4) { if (!st.hand) st.hand = []; if (!st.kup) st.kup = {}; if (!st.kbr) st.kbr = {}; if (!st.recipes) st.recipes = []; st.pv = 1; }
+    if (st.rules >= 13) { if (!st.rb) st.rb = drawRecipes(st.rseed || 1); if (!st.ub) st.ub = {}; if (!st.walk) st.walk = []; if (!st.traps) st.traps = []; }
     if (st.rules >= 6) { if (!st.lup) st.lup = {}; if (!st.legends) st.legends = []; if (!st.lpity) st.lpity = 0; }
     if (!st.stats.leakType) { st.stats.leakType = {}; st.stats.leakWave = {}; }
     st.events = [];
@@ -3683,6 +4153,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, placementFootprint: placementFootprint, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, KIND_GREAT_CHANCE: KIND_GREAT_CHANCE, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
+    UNIQUES: UNIQUES, UNIQUE_ORDER: UNIQUE_ORDER, UNIQUE_MIN: UNIQUE_MIN, LEGEND_MIN: LEGEND_MIN, drawRecipes: drawRecipes, recipe13: recipe13, knownRecipes: knownRecipes, takePage: takePage, pageBoost: pageBoost, castWonder: castWonder,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
     WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
@@ -3811,6 +4282,45 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'maps.note': '모험은 1-1부터 이어서 가요. 지면 처음부터 다시 시작하지만, 별·강화·도감은 그대로 남아요.',
       'maps.go': '이 모험 이어가기', 'maps.start': '모험 시작', 'maps.notYet': '아직 못 가 본 곳', 'maps.stars': '별 {n}',
       'maps.waves': '웨이브 {n}', 'maps.endless': '끝없는 밤',
+      'wonder.born': '새 조합!',
+      'wonder.again': '또 만났어요!',
+      'wonder.first': '처음 만난 등불이에요',
+      'wonder.how': '이렇게 싸워요',
+      'wonder.pageTitle': '새 조합식을 하나 골라요',
+      'wonder.pageSub': '고른 조합식과 재료 등불 하나를 바로 받아요. 이번 모험이 끝날 때까지 쓸 수 있어요.',
+      'wonder.pageGift': '재료 {name} ★{g} 받기',
+      'wonder.pageUp': '{name} 더 세게 +40%',
+      'wonder.pageUpTag': '강화',
+      'wonder.pageNew': '새 등불',
+      'wonder.pageGot': '{name} 조합식을 배웠어요',
+      'wonder.pageUpGot': '{name}이(가) 더 세졌어요',
+      'wonder.strip': '이번 판 조합',
+      'wonder.bookTitle': '이번 모험의 조합식',
+      'wonder.bookSub': '조합식은 모험을 시작할 때마다 새로 섞여요. 두 재료가 모두 ★2 이상이면 겹쳐서 만들고, 둘 중 높은 별을 이어받아요.',
+      'wonder.bookGrow': '만든 등불은 같은 등불끼리, 또는 같은 별의 재료를 먹여서 키워요.',
+      'wonder.bookLegend': '★6 이상인 서로 다른 특별한 등불 둘을 겹치면 전설이 돼요. 무엇이 나올지는 모험마다 달라요.',
+      'wonder.need': '{name} ★2 이상',
+      'wonder.lack': '{a} ★2가 더 필요해요',
+      'wonder.lackBoth': '{a} ★2와 {b} ★2가 필요해요',
+      'wonder.ready': '지금 만들 수 있어요',
+      'wonder.have': '정원에 있어요',
+      'wonder.boost': '강화 +{n}%',
+      'wonder.soul': '영혼 {n}',
+      'wonder.jackpot': '잭팟',
+      'wonder.gift': '선물!',
+      'wonder.jar': '꿀단지 {a}/12',
+      'wonder.souls': '거둔 영혼 {n} · 공격력 +{p}%',
+      'wonder.cd': '기술 {s}초마다',
+      'wonder.auraNear': '옆 등불 {n}개가 빨라졌어요',
+      'wonder.guide': '특별한 등불 {a} / {b}',
+      'wonder.guideHow': '서로 다른 두 등불을 ★2 이상으로 키워 겹치면 저마다 다르게 싸우는 등불이 태어나요. 어떤 둘이 짝인지는 모험을 시작할 때마다 바뀌고, 스테이지를 깰 때마다 조합식을 하나씩 더 골라요.',
+      'wonder.oldRecipes': '오늘의 도전과 주간 규칙의 조합식 {a} / {b}',
+      'wonder.tip': '두 재료가 ★2가 되면 겹쳐 보세요. <b>특별한 등불</b>이 태어나요.',
+      'wonder.new': '특별한 등불 열두 개가 생겼어요',
+      'wonder.newKeep': '하던 모험 계속하기',
+      'wonder.newStart': '여기까지 하고 새 모험 시작',
+      'wonder.newBody': '이제 조합식이 모험마다 새로 섞이고, 조합한 등불은 저마다 다르게 싸워요. 하던 모험은 예전 규칙으로 이어지고, 새 모험부터 만날 수 있어요. 여기서 끝내도 별과 빛 조각은 그대로 받아요.',
+      'wonder.eat': '재료를 먹고 자랐어요',
       'guide.title': '도감', 'guide.lanterns': '등불', 'guide.recipes': '조합식 {a} / {b}', 'guide.foes': '그림자', 'guide.help': '도움말',
       'guide.recipeHow': '서로 다른 두 등불(같은 별)을 겹치면 특별한 등불이 돼요. 처음 만든 조합은 여기에 남아요.',
       'guide.unknown': '???', 'guide.gate': '두 등불 모두 강화 Lv{n} 필요', 'guide.abilities': '강화 능력',
@@ -3969,6 +4479,45 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'maps.note': 'Every adventure runs on from 1-1. If you fall, you start over, but your stars, upgrades and codex stay.',
       'maps.go': 'Continue this adventure', 'maps.start': 'Start Adventure', 'maps.notYet': 'Not visited yet', 'maps.stars': '{n} stars',
       'maps.waves': '{n} waves', 'maps.endless': 'Endless Night',
+      'wonder.born': 'New combination!',
+      'wonder.again': 'Here it is again!',
+      'wonder.first': 'You have never met this one',
+      'wonder.how': 'How it fights',
+      'wonder.pageTitle': 'Pick a new recipe',
+      'wonder.pageSub': 'You learn the recipe and get one of its parts right away. It is yours until this adventure ends.',
+      'wonder.pageGift': 'Comes with {name} ★{g}',
+      'wonder.pageUp': '{name} hits harder +40%',
+      'wonder.pageUpTag': 'Power up',
+      'wonder.pageNew': 'New',
+      'wonder.pageGot': 'You learned {name}',
+      'wonder.pageUpGot': '{name} grew stronger',
+      'wonder.strip': 'This run',
+      'wonder.bookTitle': 'Recipes of this adventure',
+      'wonder.bookSub': 'Recipes are shuffled every time an adventure starts. Overlap the two parts once both have ★2 or more. The result keeps the higher star.',
+      'wonder.bookGrow': 'Grow a wonder with its twin, or feed it one of its parts with the same stars.',
+      'wonder.bookLegend': 'Overlap two different wonders with ★6 or more to make a legend. Which one you get changes every adventure.',
+      'wonder.need': '{name} ★2 or more',
+      'wonder.lack': 'Needs {a} ★2',
+      'wonder.lackBoth': 'Needs {a} ★2 and {b} ★2',
+      'wonder.ready': 'Ready to make now',
+      'wonder.have': 'In your garden',
+      'wonder.boost': 'Power +{n}%',
+      'wonder.soul': 'Souls {n}',
+      'wonder.jackpot': 'Jackpot',
+      'wonder.gift': 'A gift!',
+      'wonder.jar': 'Pot {a}/12',
+      'wonder.souls': '{n} souls · power +{p}%',
+      'wonder.cd': 'Skill every {s}s',
+      'wonder.auraNear': 'Speeding up {n} neighbours',
+      'wonder.guide': 'Wonder lanterns {a} / {b}',
+      'wonder.guideHow': 'Raise two different lanterns to ★2 or more and overlap them: a lantern that fights in its own way is born. Which two make which one changes every adventure, and every stage you clear lets you pick one more recipe.',
+      'wonder.oldRecipes': 'Recipes of the daily and weekly challenges {a} / {b}',
+      'wonder.tip': 'When both parts reach ★2, overlap them. A <b>wonder lantern</b> is born.',
+      'wonder.new': 'Twelve wonder lanterns are here',
+      'wonder.newKeep': 'Keep going with this adventure',
+      'wonder.newStart': 'End it here and start a new one',
+      'wonder.newBody': 'Recipes are now shuffled for every adventure, and every combined lantern fights in its own way. The adventure you are in keeps its old rules; the new ones start with your next adventure. Ending here still pays your stars and light shards.',
+      'wonder.eat': 'It ate its part and grew',
       'guide.title': 'Codex', 'guide.lanterns': 'Lanterns', 'guide.recipes': 'Recipes {a} / {b}', 'guide.foes': 'Shadows', 'guide.help': 'How to play',
       'guide.recipeHow': 'Drop two different lanterns with the same stars onto each other to make a special lantern. Every recipe you discover is kept here.',
       'guide.unknown': '???', 'guide.gate': 'Both lanterns need upgrade Lv{n}', 'guide.abilities': 'Upgrade skills',
@@ -4083,7 +4632,19 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       moon: ['Moon Clock', 'Time stop · big slow', 'A clock that runs on moonlight. When its hands stop, every shadow crawls.'],
       eclipse: ['Eclipse', 'Chain lightning · time stop', 'Sun and moon overlap. Time stops, and lightning threads the whole path.'],
       grove: ['World Tree', 'Light burst · push back', 'A great tree in the middle of the garden. Its roots shake the ground and its leaves burst with light.'],
-      origin: ['First Light', 'Every power · endless light', 'The first light that ever shone in the garden. Lightning, light, time and earth move at once.']
+      origin: ['First Light', 'Every power · endless light', 'The first light that ever shone in the garden. Lightning, light, time and earth move at once.'],
+      icejail: ['Ice Jail', 'Freezes solid · shatters in chains', 'Freezes every shadow around it. One that falls while frozen shatters and takes its neighbours with it.'],
+      starfall: ['Starfall', 'Stars that land anywhere', 'Finds the thickest crowd on the whole path and drops a shower of stars on it. Distance does not matter.'],
+      rainbow: ['Rainbow Bridge', 'Light that grows as it bounces', 'One ray leaps from shadow to shadow and hurts more with every bounce. The bigger the crowd, the better.'],
+      beequeen: ['Bee Queen', 'Every fallen shadow hatches a bee', 'Wherever a shadow falls, a new bee is born and chases the next one. Bees left over wait for the next wave.'],
+      honey: ['Golden Honeypot', 'Double gold · jackpots', 'Shadows that fall near it drop twice the gold. After twelve the pot bursts open and coins pour out.'],
+      bigsun: ['Noon Sun', 'A beam that never stops heating · boss hunter', 'Shines on the strongest shadow anywhere in the garden. The longer it shines the hotter it gets, until bosses melt.'],
+      goblin: ['Goblin Fire', 'Fire that runs up the path', 'A green fire runs the path backwards from its end, burning every shadow it meets and shoving it back.'],
+      whirl: ['Whirlpool', 'Pulls a crowd into one spot', 'Drags every shadow around it back to a single point. Bunched together, they take far more damage for a while.'],
+      bell: ['Echo Bell', 'Makes its neighbours twice as busy', 'Lanterns on the eight tiles around it work much faster. When the bell rings, their skills are ready at once.'],
+      reaper: ['Crescent Scythe', 'Reaps the weak · grows for good', 'Finishes weakened shadows in one stroke. Every ten it reaps make it stronger for the rest of the adventure.'],
+      fox: ['Lucky Fox', 'A lantern every wave · lucky strikes', 'Brings you a free lantern after every wave you hold. Every seventh strike always hurts ten times as much.'],
+      thorn: ['Thorn Vine', 'Plants thorns on the path', 'Keeps planting thorns on the path, even while you rest. Shadows that step on one are badly hurt and stuck for a moment.']
     },
     enemy: {
       blot: ['Blot', 'An ordinary inky shadow'], dart: ['Dart', 'Very fast'], shell: ['Shell', 'Armor 5: weak hits barely scratch it'],
@@ -4584,13 +5145,32 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) { tone(f * up, f * up * 1.01, 0.5, 'triangle', 0.1, 0.25 + i * 0.09); });
       tone(2093 * up, 2093 * up, 0.9, 'sine', 0.07, 0.85);
     },
+    // a wonder is born: a breath, a low swell and a bright run that ends on its own chord
+    unique: function (type) {
+      var root0 = { starfall: 587, beequeen: 523, icejail: 698, goblin: 466, rainbow: 659, thorn: 494, honey: 554, bigsun: 622, whirl: 440, reaper: 415, fox: 740, bell: 784 }[type] || 523;
+      noise(0.7, 1400, 0.1); tone(root0 / 4, root0 / 8, 0.9, 'sine', 0.22);
+      [1, 1.25, 1.5, 2, 2.5, 3].forEach(function (m, i) { tone(root0 * m, root0 * m * 1.005, 0.4, 'triangle', 0.1, 0.18 + i * 0.075); });
+      [2, 2.5, 3, 4].forEach(function (m) { tone(root0 * m, root0 * m, 1.1, 'sine', 0.045, 0.68); });
+    },
+    w_icejail: function () { [2093, 2637, 3136, 3520].forEach(function (f, i) { tone(f, f * 0.98, 0.35, 'sine', 0.05, i * 0.03); }); noise(0.4, 7000, 0.09); },
+    w_shatter: function () { noise(0.16, 8000, 0.16); tone(2600, 1300, 0.12, 'triangle', 0.06); tone(3400, 1900, 0.1, 'square', 0.025, 0.03); },
+    w_starfall: function () { [0, 0.13, 0.26, 0.39, 0.52].forEach(function (d, i) { tone(2400 - i * 180, 500, 0.4, 'sine', 0.05, d); }); },
+    w_goblin: function () { tone(180, 420, 0.35, 'sawtooth', 0.09); tone(420, 760, 0.3, 'triangle', 0.09, 0.12); noise(0.5, 1800, 0.1); },
+    w_whirl: function () { tone(240, 900, 0.5, 'sine', 0.13); tone(360, 1200, 0.45, 'sine', 0.06, 0.05); noise(0.6, 1200, 0.14); },
+    w_bell: function () { [[523, 0.16], [1046, 0.09], [1567, 0.06], [2217, 0.035]].forEach(function (p) { tone(p[0], p[0] * 0.995, 1.5, 'sine', p[1]); }); },
+    w_bow: function (n) { var f = 660 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, (n || 1) - 1)] / 12); tone(f, f * 1.01, 0.12, 'triangle', 0.07); },
+    w_reap: function () { noise(0.12, 5000, 0.08); tone(900, 240, 0.16, 'triangle', 0.08); },
+    w_soul: function () { [330, 440, 660].forEach(function (f, i) { tone(f, f * 1.02, 0.5, 'sine', 0.09, i * 0.09); }); },
+    w_thorn: function () { tone(700, 180, 0.08, 'square', 0.05); noise(0.07, 2600, 0.12); },
+    w_jackpot: function () { for (var i = 0; i < 9; i++) tone(1200 + (i % 4) * 260, 1800 + (i % 4) * 260, 0.09, 'square', 0.045, i * 0.055); [784, 988, 1319, 1568].forEach(function (f, i) { tone(f, f, 0.3, 'triangle', 0.1, 0.1 + i * 0.07); }); },
+    w_gift: function () { [880, 1175, 1480, 1760].forEach(function (f, i) { tone(f, f * 1.01, 0.14, 'triangle', 0.09, i * 0.06); }); },
     sk_chain: function () { noise(0.35, 6000, 0.16); [0, 0.06, 0.12, 0.2].forEach(function (d) { tone(1400 + Math.random() * 900, 200, 0.12, 'square', 0.05, d); }); },
     sk_burst: function () { noise(0.6, 4000, 0.12); [784, 1175, 1568, 2349].forEach(function (f, i) { tone(f, f * 1.02, 0.6, 'triangle', 0.08, i * 0.03); }); },
     sk_time: function () { tone(880, 220, 1.2, 'sine', 0.12); [0, 0.3, 0.6, 0.9].forEach(function (d) { tone(1760, 1760, 0.05, 'square', 0.05, d); }); },
     sk_stomp: function () { tone(70, 30, 0.8, 'sine', 0.4); noise(0.7, 300, 0.4); tone(140, 60, 0.4, 'sawtooth', 0.1, 0.05); },
     great: function () { [1047, 1319, 1568, 2093].forEach(function (f, i) { tone(f, f * 1.01, 0.14, 'triangle', 0.09, 0.12 + i * 0.05); }); noise(0.2, 5000, 0.04, 0.1); }
   };
-  var GAP = { sk_chain: 0.3, sk_burst: 0.3, sk_time: 0.3, sk_stomp: 0.3, kup: 0.04, summon: 0.04, crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
+  var GAP = { w_shatter: 0.05, w_bow: 0.03, w_reap: 0.08, w_thorn: 0.08, w_starfall: 0.4, w_goblin: 0.4, w_whirl: 0.3, w_icejail: 0.3, w_bell: 0.5, w_soul: 0.3, w_gift: 0.3, sk_chain: 0.3, sk_burst: 0.3, sk_time: 0.3, sk_stomp: 0.3, kup: 0.04, summon: 0.04, crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
   // a page may not make sound before the first tap or key; asking earlier only fills the console with warnings
   function awake() { var u = root.navigator && root.navigator.userActivation; return !!ac || !u || u.hasBeenActive; }
   var Audio = {
@@ -4649,6 +5229,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     for (var k in map) if (src[map[k]] !== undefined) o[k] = src[map[k]];
     return o;
   }
+  var EV = { x: 'y', y: 'x', x2: 'y2', y2: 'x2', tx: 'ty', ty: 'tx', fx: 'fy', fy: 'fx' };
   var AT = { x: 'y', y: 'x' }, LAMP = { x: 'y', y: 'x', cx: 'cy', cy: 'cx' }, FOE = { x: 'y', y: 'x', dx: 'dy', dy: 'dx' };
   var SHOT = { x: 'y', y: 'x', lx: 'ly', ly: 'lx', sx: 'sy', sy: 'sx', tx: 'ty', ty: 'tx' }, DRAG = { x: 'y', y: 'x', ox: 'oy', oy: 'ox' };
   // what the renderer reads each frame, seen from the turned side
@@ -4659,6 +5240,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     v.towers = st.towers.map(function (t) { var o = over(t, LAMP); o.asRules = t; o.aim = Math.PI / 2 - (t.aim || 0); return o; });
     v.enemies = st.enemies.map(function (e) { return over(e, FOE); });
     v.shots = st.shots.map(function (s) { return over(s, SHOT); });
+    if (st.walk) v.walk = st.walk.map(function (w) { return over(w, AT); });
+    if (st.traps) v.traps = st.traps.map(function (w) { return over(w, AT); });
     return v;
   };
   V.ui = function (ui) {
@@ -4670,7 +5253,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   };
   V.event = function (e) {
     if (!wide || e.x == null) return e;
-    var o = over(e, AT);
+    var o = over(e, EV);
     if (e.pts) { o.pts = []; for (var i = 0; i < e.pts.length; i += 2) o.pts.push(e.pts[i + 1], e.pts[i]); }
     return o;
   };
@@ -5074,7 +5657,120 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     poly(g,[-T*.055,0,0,-T*.125,T*.055,0,0,T*.13],light);
     g.restore();
   }
-  root.LGArt={map:drawMap,title:titleBackdrop,body:body,glaze:lanternGlaze,corners:fourCorners,portal:portal,well:moonWell};
+  // ------------------------------------------------------------ wonder lanterns: each has a body of its own, bigger than a tile
+  // unit space: the tile centre is 0,0, one tile is 1, up is negative. t = seconds.
+  function glow(g,x,y,r,col,a){g.save();g.globalCompositeOperation='lighter';g.globalAlpha*=a;g.fillStyle=grad(g,x,y,r,col);g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.restore();}
+  function eyes(g,x,y,d,r,col,t){var b=Math.sin(t*1.3+x*9)>.965?.15:1;oval(g,x-d,y,r,r*1.25*b,col);oval(g,x+d,y,r,r*1.25*b,col);oval(g,x-d+r*.3,y-r*.4,r*.35,r*.4*b,'#ffffff');oval(g,x+d+r*.3,y-r*.4,r*.35,r*.4*b,'#ffffff');}
+  function foot(g,col,dark){oval(g,0,.23,.42,.12,'#061517a8');poly(g,[-.34,.10,-.24,.02,.24,.02,.34,.10,.30,.22,.18,.28,-.18,.28,-.30,.22],dark,'#0d1a20',.02);poly(g,[-.34,.10,-.24,.02,.24,.02,.34,.10,.18,.16,-.18,.16],col,'#0d1a20',.018);}
+  function star(g,x,y,r,rot,col,edge){var p=[];for(var i=0;i<10;i++){var a=rot+i*Math.PI/5-Math.PI/2,q=i%2?r*.46:r;p.push(x+Math.cos(a)*q,y+Math.sin(a)*q);}poly(g,p,col,edge||'#5a3a10',r*.12);}
+  function wing(g,x,y,sx,flap,col){g.save();g.translate(x,y);g.scale(sx,1);g.rotate(-.35-flap*.45);oval(g,.15,-.05,.17,.085,col);oval(g,.11,.05,.11,.06,col);g.restore();}
+  var WONDER={
+    icejail:function(g,t){
+      foot(g,'#d9f3ff','#3d6f92');glow(g,0,-.35,.62,'#8fe0ff80',.7);
+      var cols=['#5fb4e0','#a9e6ff','#7fcdf2'];
+      [[-.27,-.62,.10,-.12],[.27,-.66,.10,.12],[-.14,-.90,.12,-.04],[.15,-.86,.11,.05],[0,-1.04,.13,0]].forEach(function(c,i){var x=c[0],h=c[1],w=c[2],l=c[3];
+        poly(g,[x-w,.08,x-w*.9+l*.4,h+.16,x+l,h,x+w*.9+l*.4,h+.16,x+w,.08],cols[i%3],'#17415f',.022);poly(g,[x-w*.55,.04,x-w*.5+l*.4,h+.2,x+l*.8,h+.09,x-w*.05,.04],'#eafbff99');});
+      oval(g,0,-.33,.155,.15,'#1c3550');oval(g,0,-.31,.13,.12,'#3b2a55');eyes(g,0,-.33,.055,.032,'#bff3ff',t);
+      for(var i=0;i<4;i++){var a=t*.9+i*TAU/4;poly(g,[Math.cos(a)*.44,-.45+Math.sin(a)*.13-.05,Math.cos(a)*.44+.03,-.45+Math.sin(a)*.13,Math.cos(a)*.44,-.45+Math.sin(a)*.13+.05,Math.cos(a)*.44-.03,-.45+Math.sin(a)*.13],'#ffffff');}
+    },
+    starfall:function(g,t){
+      foot(g,'#e8c8ff','#553a78');glow(g,0,-.62,.6,'#ff9ce080',.8);
+      poly(g,[-.16,.06,-.10,-.24,.10,-.24,.16,.06],'#7a559f','#25143a',.02);
+      g.save();g.translate(0,-.36);g.rotate(-.32+Math.sin(t*.8)*.05);poly(g,[-.17,.16,-.20,-.36,.20,-.36,.17,.16],'#4a3a86','#1d1236',.024);poly(g,[-.12,.12,-.14,-.34,-.03,-.34,-.02,.12],'#7f6cd0');line(g,[-.17,-.02,.17,-.02],'#ffd88a',.04);oval(g,0,-.38,.24,.09,'#ffd88a');oval(g,0,-.385,.19,.06,'#1a1033');for(var k=0;k<3;k++)oval(g,-.1+k*.1,-.39+Math.sin(t*3+k)*.015,.018,.018,'#fff');g.restore();
+      for(var i=0;i<3;i++){var u=(t*.55+i/3)%1,x=.40-u*.72,y=-1.12+u*.55;g.globalAlpha=Math.sin(u*Math.PI);line(g,[x+.16,y-.12,x,y],'#ffd6f3',.03);star(g,x,y,.075,t*3+i,'#fff3b8','#c0508f');g.globalAlpha=1;}
+      star(g,0,-.13,.10,0,'#ffe27a','#5a3a10');
+    },
+    rainbow:function(g,t){
+      foot(g,'#efe6ff','#5b4b86');var c=['#ff6b6b','#ffb347','#ffe066','#7be38a','#6cc8ff','#b08bff'];
+      glow(g,0,-.55,.65,'#d9a8ff80',.6);g.lineCap='round';
+      for(var i=0;i<6;i++){g.strokeStyle=c[i];g.lineWidth=.052;g.beginPath();g.arc(0,-.12,.50-i*.050,Math.PI*1.02,Math.PI*1.98);g.stroke();}
+      poly(g,[-.17,.05,0,-.52,.17,.05],'#cfe8ff','#33416b',.024);poly(g,[-.05,.03,0,-.45,.13,.03],'#ffffff');poly(g,[-.13,.03,0,-.45,-.05,.03],'#9fb7ff');
+      eyes(g,.0,-.13,.045,.026,'#33305e',t);
+      var a=Math.PI*(1+((t*.6)%1)),r=.375;glow(g,Math.cos(a)*r,-.12+Math.sin(a)*r,.13,'#ffffff',1);oval(g,Math.cos(a)*r,-.12+Math.sin(a)*r,.035,.035,'#fff');
+      [-.44,.44].forEach(function(x){oval(g,x,-.08,.12,.075,'#fff');oval(g,x-.06,-.05,.07,.05,'#eef2ff');});
+    },
+    beequeen:function(g,t){
+      foot(g,'#ffd873','#8a5416');glow(g,0,-.45,.6,'#ffd23c80',.7);
+      var f=Math.abs(Math.sin(t*16)),b=Math.sin(t*2.4)*.03;
+      wing(g,.12,-.55+b,1,f,'#eafcffcc');wing(g,-.12,-.55+b,-1,f,'#eafcffcc');
+      poly(g,[0,.08+b,-.17,-.10+b,-.20,-.30+b,-.12,-.44+b,.12,-.44+b,.20,-.30+b,.17,-.10+b],'#ffc22e','#4a2a08',.024);
+      poly(g,[-.195,-.30+b,.195,-.30+b,.20,-.22+b,-.20,-.22+b],'#5a3210');poly(g,[-.18,-.14+b,.18,-.14+b,.14,-.06+b,-.14,-.06+b],'#5a3210');
+      oval(g,0,-.58+b,.20,.175,'#ffd75a');oval(g,-.05,-.63+b,.10,.07,'#fff0b0');eyes(g,0,-.56+b,.075,.04,'#3a2008',t);line(g,[-.04,-.485+b,0,-.47+b,.04,-.485+b],'#8a4a10',.016);
+      line(g,[-.08,-.73+b,-.14,-.84+b],'#5a3210',.022);line(g,[.08,-.73+b,.14,-.84+b],'#5a3210',.022);oval(g,-.145,-.85+b,.025,.025,'#ff8f5a');oval(g,.145,-.85+b,.025,.025,'#ff8f5a');
+      poly(g,[-.12,-.74+b,-.14,-.88+b,-.06,-.81+b,0,-.93+b,.06,-.81+b,.14,-.88+b,.12,-.74+b],'#ffef9a','#9a5a10',.018);oval(g,0,-.785+b,.024,.024,'#ff5f7a');
+    },
+    honey:function(g,t){
+      foot(g,'#e8b25a','#6b3a12');glow(g,0,-.3,.6,'#ffc13a80',.8);var w=Math.sin(t*2)*.012;
+      poly(g,[-.20,.10,-.36,-.06,-.38-w,-.32,-.24,-.52,.24,-.52,.38+w,-.32,.36,-.06,.20,.10],'#d9812a','#4a2208',.026);
+      poly(g,[-.29,-.08,-.31,-.30,-.20,-.46,-.10,-.46,-.20,-.28,-.19,-.06],'#ffb95a');
+      poly(g,[-.27,-.50,-.24,-.62,.24,-.62,.27,-.50],'#8f5520','#3a1a06',.02);oval(g,0,-.63,.24,.07,'#ffd23c');oval(g,-.05,-.64,.13,.035,'#fff0a8');
+      poly(g,[-.20,-.60,-.19,-.40,-.13,-.34,-.08,-.42,-.03,-.30,.04,-.26,.09,-.38,.14,-.46,.20,-.60],'#ffc928');
+      oval(g,.04,-.25,.032,.045+Math.sin(t*3)*.008,'#ffc928');
+      oval(g,0,-.15,.115,.115,'#fff1bf');oval(g,0,-.15,.085,.085,'#ffc02e');line(g,[0,-.21,0,-.09],'#9a5a10',.03);
+      for(var i=0;i<3;i++){var u=(t*.5+i/3)%1;g.globalAlpha=1-u;oval(g,-.16+i*.16,-.72-u*.34,.055,.055*Math.abs(Math.cos(t*4+i*2))+.008,'#ffe066');g.globalAlpha=1;}
+    },
+    bigsun:function(g,t){
+      foot(g,'#ffe3a0','#9a4a18');glow(g,0,-.55,.85,'#ffb347a0',.8);
+      for(var i=0;i<12;i++){var a=i*TAU/12+t*.35,l=i%2?.47:.40+Math.sin(t*3+i)*.02;poly(g,[Math.cos(a-.13)*.26,-.52+Math.sin(a-.13)*.26,Math.cos(a)*l,-.52+Math.sin(a)*l,Math.cos(a+.13)*.26,-.52+Math.sin(a+.13)*.26],i%2?'#ffb02e':'#ffd95a','#b0561a',.012);}
+      oval(g,0,-.52,.295,.295,'#c4651c');oval(g,0,-.52,.27,.27,'#ffd042');oval(g,-.06,-.59,.17,.15,'#fff0a0');
+      eyes(g,0,-.53,.10,.036,'#7a3210',t);oval(g,-.155,-.46,.04,.026,'#ff9a6a');oval(g,.155,-.46,.04,.026,'#ff9a6a');
+      g.strokeStyle='#7a3210';g.lineWidth=.02;g.beginPath();g.arc(0,-.485,.06,.25,Math.PI-.25);g.stroke();
+      line(g,[0,.05,0,-.23],'#c4651c',.06);poly(g,[0,-.06,-.17,-.13,-.20,-.02],'#8ac45a','#2c4a1a',.014);poly(g,[0,-.10,.17,-.17,.20,-.06],'#a6dc6a','#2c4a1a',.014);
+    },
+    goblin:function(g,t){
+      foot(g,'#9df0c0','#1f5a4a');glow(g,0,-.4,.65,'#5fffa880',.8);
+      var s=Math.sin(t*5)*.035,q=Math.cos(t*6.3)*.03;
+      poly(g,[-.26,.02,-.33,-.24,-.24,-.48,-.26+s,-.70,-.10,-.56,s,-1.00,.10,-.62,.25+q,-.78,.24,-.46,.33,-.22,.26,.02,0,.12],'#1fae86','#0c3d33',.024);
+      poly(g,[-.18,.0,-.23,-.22,-.15,-.42,-.03,-.50,s*.7,-.74,.08,-.50,.17,-.40,.23,-.20,.17,.0,0,.07],'#6dffb4');poly(g,[-.10,.0,-.13,-.16,0,-.36,.13,-.16,.10,.0],'#eafff2');
+      eyes(g,0,-.22,.085,.05,'#0c3d33',t);poly(g,[-.09,-.105,0,-.125,.09,-.105,.06,-.05,0,-.035,-.06,-.05],'#0c3d33');poly(g,[-.05,-.108,-.025,-.07,0,-.112],'#fff');poly(g,[.0,-.112,.025,-.07,.05,-.108],'#fff');
+      for(var i=0;i<2;i++){var a=t*1.8+i*Math.PI;oval(g,Math.cos(a)*.42,-.42+Math.sin(a)*.12,.05,.06,'#8dffc4');oval(g,Math.cos(a)*.42,-.41+Math.sin(a)*.12,.025,.03,'#fff');}
+    },
+    whirl:function(g,t){
+      foot(g,'#a9d8ff','#234a86');glow(g,0,-.4,.65,'#6fb8ff80',.7);
+      for(var i=0;i<6;i++){var y=-.02-i*.155,w=.13+i*.062,x=Math.sin(t*3+i*.7)*.028*i/2;oval(g,x,y,w,.085,'#173a72');oval(g,x,y-.014,w*.95,.07,i%2?'#4f9af0':'#86c6ff');
+        g.strokeStyle='#eaf7ff';g.lineWidth=.022;g.beginPath();var a=t*5+i*1.3;g.ellipse(x,y-.014,w*.78,.045,0,a,a+1.7);g.stroke();}
+      eyes(g,Math.sin(t*3+2.1)*.03,-.33,.08,.042,'#10285a',t);
+      for(i=0;i<4;i++){a=t*2.6+i*TAU/4;oval(g,Math.cos(a)*.42,-.62+Math.sin(a)*.14,.03,.03,'#dff2ff');}
+    },
+    bell:function(g,t){
+      foot(g,'#f3cf95','#6a3c1c');glow(g,0,-.4,.6,'#ffcf8a80',.6);
+      line(g,[-.36,.08,-.32,-.88,.32,-.88,.36,.08],'#5a3218',.07);line(g,[-.36,.08,-.32,-.88,.32,-.88,.36,.08],'#b0703a',.04);
+      g.save();g.translate(0,-.86);g.rotate(Math.sin(t*2.6)*.16);
+      poly(g,[-.07,.03,-.17,.16,-.20,.42,-.29,.58,.29,.58,.20,.42,.17,.16,.07,.03],'#e0a03a','#4a2808',.026);poly(g,[-.05,.07,-.13,.19,-.15,.42,-.20,.53,-.09,.53,-.06,.2],'#ffe39a');line(g,[-.20,.42,.20,.42],'#8a5016',.026);
+      eyes(g,.0,.33,.07,.034,'#4a2808',t);oval(g,Math.sin(t*2.6+.6)*.05,.63,.06,.06,'#7a4418');g.restore();
+      for(var i=0;i<2;i++){var u=(t*.7+i*.5)%1;g.globalAlpha=(1-u)*.8;g.strokeStyle='#fff0c0';g.lineWidth=.022;g.beginPath();g.arc(0,-.5,.30+u*.30,-.5,.5);g.stroke();g.beginPath();g.arc(0,-.5,.30+u*.30,Math.PI-.5,Math.PI+.5);g.stroke();g.globalAlpha=1;}
+    },
+    reaper:function(g,t){
+      foot(g,'#cdb6ff','#33225a');glow(g,0,-.45,.62,'#a884ff80',.7);var b=Math.sin(t*1.7)*.025;
+      poly(g,[-.26,.08,-.24,-.20+b,-.20,-.50+b,-.04,-.70+b,.13,-.58+b,.21,-.34+b,.25,.08,.13,.02,.04,.10,-.06,.02,-.15,.10],'#3a2766','#150c2c',.024);poly(g,[-.18,.0,-.17,-.24+b,-.13,-.46+b,-.05,-.58+b,-.09,-.24+b,-.10,.0],'#5f45a0');
+      oval(g,.0,-.44+b,.125,.13,'#0f0820');oval(g,-.045,-.445+b,.028,.034,'#e6d4ff');oval(g,.055,-.445+b,.028,.034,'#e6d4ff');
+      g.save();g.translate(.22,-.28+b);g.rotate(.16+Math.sin(t*1.7)*.07);line(g,[0,.40,0,-.62],'#6b4a2c',.045);
+      poly(g,[.06,-.62,-.10,-.76,-.34,-.76,-.58,-.56,-.36,-.62,-.12,-.58,.04,-.50],'#f1e8ff','#3a2766',.022);line(g,[-.52,-.585,-.34,-.70,-.12,-.70],'#ffffff',.02);g.restore();
+      for(var i=0;i<3;i++){var u=(t*.4+i/3)%1;g.globalAlpha=Math.sin(u*Math.PI)*.9;oval(g,-.34+i*.08+Math.sin(t*2+i)*.04,.0-u*.6,.032,.042,'#d9c4ff');g.globalAlpha=1;}
+    },
+    fox:function(g,t){
+      foot(g,'#ffd2a8','#8a3c16');glow(g,0,-.4,.6,'#ff9f5c80',.6);var w=Math.sin(t*3)*.12;
+      [-.55,0,.55].forEach(function(r,i){g.save();g.translate(.10,-.10);g.rotate(.75+r*.75+w*(i-1)*.6+w*.4);poly(g,[-.05,0,-.13,-.26,-.09,-.52,.02,-.66,.12,-.50,.13,-.24,.05,0],'#f07a2c','#5a240a',.02);poly(g,[-.075,-.48,.02,-.66,.105,-.47,.03,-.42],'#fff4e0');g.restore();});
+      poly(g,[-.20,.08,-.22,-.14,-.10,-.32,.12,-.32,.20,-.12,.18,.08],'#f58a3a','#5a240a',.022);poly(g,[-.11,.07,-.11,-.12,-.03,-.24,.05,-.10,.05,.07],'#fff4e0');
+      poly(g,[-.27,-.44,-.29,-.78,-.11,-.62,.09,-.62,.27,-.78,.25,-.44,.12,-.28,-.01,-.20,-.14,-.28],'#ff9a48','#5a240a',.022);poly(g,[-.24,-.66,-.245,-.73,-.16,-.64],'#5a240a');poly(g,[.22,-.66,.225,-.73,.14,-.64],'#5a240a');
+      poly(g,[-.24,-.42,-.10,-.38,-.01,-.30,.08,-.38,.22,-.42,.11,-.28,-.01,-.20,-.13,-.28],'#fff4e0');eyes(g,-.01,-.46,.10,.036,'#3a1606',t);oval(g,-.01,-.235,.032,.026,'#3a1606');
+      star(g,-.01,-.60,.055,Math.sin(t*2)*.3,'#ffe27a','#b0561a');
+    },
+    thorn:function(g,t){
+      foot(g,'#cfe8a0','#3a5a24');glow(g,0,-.4,.6,'#9be36a80',.6);var s=Math.sin(t*1.8)*.03;
+      line(g,[-.18,.08,-.34,-.18,-.24+s,-.46,-.38+s,-.66],'#2c5a22',.075);line(g,[-.18,.08,-.34,-.18,-.24+s,-.46,-.38+s,-.66],'#6fb84a',.042);
+      line(g,[.18,.08,.36,-.12,.25-s,-.42,.38-s,-.62],'#2c5a22',.075);line(g,[.18,.08,.36,-.12,.25-s,-.42,.38-s,-.62],'#6fb84a',.042);
+      [[-.33,-.16,-1],[-.27,-.40,-1],[.34,-.10,1],[.28,-.36,1],[-.33+s,-.58,-1],[.33-s,-.54,1]].forEach(function(p){poly(g,[p[0],p[1]-.05,p[0]+p[2]*.13,p[1]-.02,p[0],p[1]+.04],'#fff3d0','#2c3a1a',.014);});
+      line(g,[0,.08,0,-.34],'#2c5a22',.09);line(g,[0,.08,0,-.34],'#6fb84a',.05);
+      for(var i=0;i<7;i++){var a=i*TAU/7+t*.15;g.save();g.translate(0,-.54);g.rotate(a);poly(g,[-.10,-.06,-.12,-.22,0,-.33,.12,-.22,.10,-.06],i%2?'#e0507a':'#ff7a9c','#6a1432',.016);g.restore();}
+      oval(g,0,-.54,.145,.14,'#6a1432');oval(g,0,-.55,.125,.12,'#ffd9a0');eyes(g,0,-.56,.05,.027,'#5a1a2a',t);line(g,[-.04,-.50,-.015,-.48,.015,-.50,.04,-.48],'#5a1a2a',.014);
+    }
+  };
+  function wonder(g,type,x,y,s,time) {
+    var f=WONDER[type];if(!f)return false;
+    g.save();g.translate(x,y);g.scale(s,s);g.lineJoin='round';g.lineCap='round';f(g,time||0);g.restore();return true;
+  }
+  root.LGArt={map:drawMap,title:titleBackdrop,body:body,glaze:lanternGlaze,corners:fourCorners,portal:portal,well:moonWell,wonder:wonder,star:star};
 })(window);
 
 /* ---- render.js ---- */
@@ -5257,10 +5953,13 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       g.scale(pose.sx, pose.sy);
       g.translate(-x + pose.dx * T, -y - T * .18 + pose.dy * T);
     }
-    ART.body(g, paint, lvl, aim, x, y, s, !opt.noBase);
+    // a wonder has a body of its own, taller than a tile, and it keeps growing a little with its stars
+    if (def && def.uniq && !opt.noBase && y < T * .8) ART.wonder(g, type, x, y + T * .1, s * .88, time);   // the top row of the garden has no room above it
+    else if (def && def.uniq) ART.wonder(g, type, x, y + T * .02, s * (opt.noBase ? 1 : 1.16 + Math.min(.24, Math.max(0, grade - 2) * .03)), time);
+    else ART.body(g, paint, lvl, aim, x, y, s, !opt.noBase);
     g.restore();
     if (def && def.legend) drawLegendMark(g, def, x, y, s, time);
-    else if (def && def.special) drawSpecialMark(g, type, x, y, s, time);
+    else if (def && def.special && !def.uniq) drawSpecialMark(g, type, x, y, s, time);
     if (kind >= 20) {
       for (var i = 0, n = Math.min(5, 2 + Math.floor(kind / 25)); i < n; i++) {
         var a = time * .86 + i / n * TAU;
@@ -5454,7 +6153,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       self.bg = c; self.bgKey = key;
     }
 
-    self.reset = function () { poses = Object.create(null); contacts = []; self.spot = 0; self.seals = []; self.bolts = []; self.flakes = []; self.tint = null; self.fx = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
+    self.reset = function () { poses = Object.create(null); contacts = []; self.spot = 0; self.seals = []; self.bolts = []; self.flakes = []; self.tint = null; self.fx = []; self.arcs = []; self.rings = []; self.texts = []; self.shake = 0; self.flash = 0; self.lampHurt = 0; self.hold = 0; self.streak = 0; self.white = 0; };
     function shake(n) { if (!motion || !motion.matches) self.shake = Math.max(self.shake, n * self.shakeMul); }
 
     // the best spot of the last wave: a small gold tag above that lantern
@@ -5575,6 +6274,38 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
             if (rr) text(e.x, e.y - 0.9, root.LGI ? root.LGI.tower(rr.out).name : rr.out, rc, 0.42, -0.6);
             self.hold = Math.max(self.hold, 0.12); self.white = 0.15; shake(4);
             break;
+          case 'unique': {
+            // the garden holds its breath: a pillar of light, then the wonder drops in
+            var ucol = lanternColor(e.type);
+            if (e.x != null) {
+              actionPose(e, 'merge'); seal(e, 'merge', ucol);
+              ring(e.x, e.y, 3.2, ucol, 1.1, .2); ring(e.x, e.y, 1.9, '#ffffff', .7, .12); ring(e.x, e.y, 1, '#fff2bd', .5, .1);
+              burst(e.x, e.y - .3, 46, ucol, 4, .08, 1.1); burst(e.x, e.y - .3, 22, '#ffffff', 3, .05, .8);
+            }
+            self.white = Math.max(self.white || 0, .3); self.hold = Math.max(self.hold, .16); shake(6);
+            sound && sound('unique', e.type);
+            break;
+          }
+          case 'wonder': {
+            var wc = lanternColor(e.type); actionPose(e, 'merge');
+            sound && sound('w_' + e.type);
+            if (e.type === 'icejail') { ring(e.x, e.y, e.r, '#eafbff', .6, .16); ring(e.x, e.y, e.r * .7, wc, .5, .1); self.flakes.push({ x: e.x, y: e.y, r: e.r, life: .8, max: .8, rot: self.time }); burst(e.x, e.y, 22, '#ffffff', 3, .05, .7); }
+            else if (e.type === 'starfall') { ring(e.x, e.y - .4, 1.3, wc, .5, .1); burst(e.x, e.y - .7, 16, '#fff3b8', 3.4, .05, .6); self.tint = { c: '60,20,90', life: .9, max: .9 }; }
+            else if (e.type === 'goblin') { ring(e.tx, e.ty, 1.5, wc, .5, .14); burst(e.tx, e.ty, 26, wc, 3, .08, .7); self.arcs = self.arcs || []; self.arcs.push({ k: 'fly', x: e.x, y: e.y - .3, x2: e.tx, y2: e.ty, c: wc, life: .3, max: .3 }); }
+            else if (e.type === 'whirl') { self.arcs = self.arcs || []; self.arcs.push({ k: 'whirl', x: e.x, y: e.y, r: e.r, life: .75, max: .75 }); for (var wi = 0; wi < (e.pts || []).length; wi += 2) burst(e.pts[wi], e.pts[wi + 1], 4, '#dff2ff', 1.5, .04, .4); }
+            else if (e.type === 'bell') { ring(e.x, e.y - .3, 1.9, '#fff0c0', .7, .1); ring(e.x, e.y - .3, 1.3, wc, .55, .1); for (var bi = 0; bi < (e.pts || []).length; bi += 2) { ring(e.pts[bi], e.pts[bi + 1], .6, '#fff2bd', .4, .08); burst(e.pts[bi], e.pts[bi + 1] - .3, 5, wc, 1.6, .04, .5); } }
+            break;
+          }
+          case 'shatter': ring(e.x, e.y, 1.15, '#eafbff', .3, .12); burst(e.x, e.y, 20, '#c9f0ff', 4, .07, .5); burst(e.x, e.y, 8, '#ffffff', 5, .045, .4); sound && sound('w_shatter'); shake(2.5); break;
+          case 'bow': self.arcs = self.arcs || []; if (self.arcs.length < 40) self.arcs.push({ k: 'bow', x: e.x, y: e.y, x2: e.x2, y2: e.y2, life: .32, max: .32 }); sound && sound('w_bow', e.n); break;
+          case 'bee': burst(e.x, e.y, 5, '#ffd23c', 1.8, .045, .45); break;
+          case 'reap': self.arcs = self.arcs || []; if (self.arcs.length < 40) self.arcs.push({ k: 'reap', x: e.x, y: e.y, life: .28, max: .28 }, { k: 'fly', x: e.x, y: e.y, x2: e.fx, y2: e.fy - .4, c: '#c9a2ff', life: .55, max: .55 }); sound && sound('w_reap'); break;
+          case 'soul': ring(e.x, e.y - .3, 1.2, '#c9a2ff', .6, .1); burst(e.x, e.y - .4, 14, '#e6d4ff', 2.2, .05, .7); text(e.x, e.y - 1.0, (root.LGI ? root.LGI.t('wonder.soul', { n: root.LGI.num(e.n) }) : '+'), '#e6d4ff', .36, -.5); sound && sound('w_soul'); break;
+          case 'plant': burst(e.x, e.y, 4, '#9be36a', 1, .04, .4); break;
+          case 'thorn': ring(e.x, e.y, .75, '#b8f08a', .25, .1); burst(e.x, e.y, 12, '#7ec850', 3, .055, .45); burst(e.x, e.y, 4, '#ff8fae', 2.4, .05, .5); sound && sound('w_thorn'); break;
+          case 'jackpot': ring(e.x, e.y, e.r, '#ffd23c', .6, .16); ring(e.x, e.y, e.r * .6, '#ffffff', .4, .1); burst(e.x, e.y - .5, 40, '#ffd84a', 4.6, .075, 1); burst(e.x, e.y - .5, 14, '#fff3b0', 5, .05, .8); text(e.x, e.y - 1.0, (root.LGI ? root.LGI.t('wonder.jackpot') + ' ' : '') + '+' + e.gold, '#ffd84a', .58, -.45); shake(3); sound && sound('w_jackpot'); break;
+          case 'gift': self.arcs = self.arcs || []; self.arcs.push({ k: 'fly', x: e.x, y: e.y - .3, x2: e.x, y2: e.y - 2.2, c: '#ff9f5c', life: .8, max: .8 }); burst(e.x, e.y - .4, 14, '#ffcf9a', 2, .05, .7); text(e.x, e.y - .9, root.LGI ? root.LGI.t('wonder.gift') : '!', '#ffd0a0', .36, -.5); sound && sound('w_gift'); break;
+          case 'paw': ring(e.x, e.y, .9, '#ffb070', .35, .14); burst(e.x, e.y, 16, '#ff9f5c', 3.6, .06, .5); text(e.x, e.y - .55, '×10', '#ffb070', .46, -.8); shake(2); break;
           case 'kupfx': ring(e.x, e.y, 0.95, lanternColor(e.type), 0.5, 0.08); burst(e.x, e.y - 0.3, 10, '#ffe7a0', 2.2, 0.045, 0.55); break;
           case 'move': actionPose(e, 'move'); seal(e, 'move', '#a9e8d2'); ring(e.x, e.y, 0.6, '#a9e8d2', 0.3, 0.05); sound && sound('tap'); break;
           case 'crit': ring(e.x, e.y, 0.5, '#ffffff', 0.2, 0.08); break;
@@ -5776,6 +6507,19 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       }
       ctx.globalCompositeOperation = 'source-over';
 
+      (st.traps || []).forEach(function (p) {
+        var g = Math.min(1, (st.time - p.at) / .3 + (steady ? 1 : 0)), px = p.x * T, py = p.y * T, r = T * .17 * Math.max(.2, g);
+        ctx.fillStyle = 'rgba(0,0,0,.28)'; ell(ctx, px, py + r * .5, r * 1.1, r * .45); ctx.fill();
+        ctx.fillStyle = '#5a9a3c'; ctx.strokeStyle = '#1f3a16'; ctx.lineWidth = Math.max(1, T * .022);
+        for (var q = 0; q < 5; q++) { var a = -Math.PI / 2 + (q - 2) * .55; ctx.beginPath(); ctx.moveTo(px + Math.cos(a - .5) * r * .5, py + r * .4 + Math.sin(a - .5) * r * .3); ctx.lineTo(px + Math.cos(a) * r * 1.35, py + r * .3 + Math.sin(a) * r * 1.35); ctx.lineTo(px + Math.cos(a + .5) * r * .5, py + r * .4 + Math.sin(a + .5) * r * .3); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        ctx.fillStyle = '#ff8fae'; circ(ctx, px, py + r * .15, r * .32); ctx.fill();
+      });
+      // the echo bell's reach: the eight tiles around it breathe softly
+      st.towers.forEach(function (t) {
+        if (t.type !== 'bell') return;
+        ctx.save(); ctx.globalAlpha = .13 + .05 * Math.sin(time * 2.6); ctx.fillStyle = '#ffcf8a'; rrect(ctx, (t.cx - 1.5) * T, (t.cy - 1.5) * T, T * 3, T * 3, T * .4); ctx.fill();
+        ctx.globalAlpha = .4; ctx.strokeStyle = '#ffe7b8'; ctx.lineWidth = Math.max(1, T * .025); ctx.setLineDash([T * .1, T * .12]); ctx.stroke(); ctx.restore();
+      });
       // sorted entities: towers + ground enemies + lamp
       var items = [];
       st.towers.forEach(function (t) { items.push({ y: t.cy, t: t }); });
@@ -5794,9 +6538,26 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         else if (it.ghost) { ctx.save(); ctx.globalAlpha = .58; drawTower(ctx, it.ghost.type, it.ghost.level, (it.ghost.x+.5)*T, (it.ghost.y+.5)*T, T, -1.2, time, {g:it.ghost.grade}); ctx.restore(); }
       });
       function drawE(e) {
+        if (e.frz > 0) {
+          // shut in a block of ice
+          var ir = Math.max(.24, LG.ENEMIES[e.type].r * 1.25) * T, ex = e.x * T, ey = e.y * T;
+          drawEnemy(ctx, e.type, ex, ey, T, 2, { wob: 1, dx: e.dx, dy: e.dy, hpFrac: e.hp / e.maxHp });
+          ctx.save(); ctx.lineJoin = 'round'; ctx.globalAlpha = .62; ctx.fillStyle = '#a9e6ff'; ctx.strokeStyle = '#effbff'; ctx.lineWidth = Math.max(1.2, T * .035);
+          ctx.beginPath(); ctx.moveTo(ex - ir * .7, ey + ir); ctx.lineTo(ex - ir * 1.05, ey - ir * .2); ctx.lineTo(ex - ir * .5, ey - ir * 1.15); ctx.lineTo(ex + ir * .45, ey - ir * 1.2); ctx.lineTo(ex + ir * 1.05, ey - ir * .1); ctx.lineTo(ex + ir * .75, ey + ir); ctx.closePath(); ctx.fill(); ctx.globalAlpha = .95; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ex - ir * .55, ey - ir * .75); ctx.lineTo(ex - ir * .75, ey + ir * .1); ctx.moveTo(ex - ir * .2, ey - ir * .8); ctx.lineTo(ex - ir * .3, ey - ir * .4); ctx.stroke(); ctx.restore();
+          return;
+        }
         drawEnemy(ctx, e.type, e.x * T, e.y * T, T, time, { wob: e.wob, dx: e.dx, dy: e.dy, slow: e.slow > 0, flash: e.flash, hpFrac: e.hp / e.maxHp, shFrac: e.shMax ? e.sh / e.shMax : 0 });
       }
       st.enemies.forEach(function (e) { if (e.flying) drawE(e); });
+      // goblin fire running up the path
+      (st.walk || []).forEach(function (w) {
+        var wx = w.x * T, wy = w.y * T;
+        if (!steady) { burst(w.x, w.y + .1, 1, '#7dffb0', .9, .07, .45); burst(w.x, w.y, 1, '#eafff2', .5, .035, .3); }
+        ctx.globalCompositeOperation = 'lighter'; drawGlow(ctx, '#4fffa0', wx, wy, T * .95, .55); ctx.globalCompositeOperation = 'source-over';
+        ctx.save(); ctx.translate(wx, wy); if (!steady) ctx.rotate(Math.sin(time * 14) * .16); ctx.translate(-wx, -wy);
+        ART.wonder(ctx, 'goblin', wx, wy + T * .16, T * .92, time); ctx.restore();
+      });
 
       // beams
       st.towers.forEach(function (t) {
@@ -5847,6 +6608,17 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         var from = ttype[s.tower];
         if (s.k === 'arc') {
           var p = Math.min(1, s.t / s.dur);
+          if (s.star) {
+            // a star out of the sky, straight down onto the crowd
+            var ux = s.tx * T, uy = s.ty * T, q0 = p * p, gx = ux + (1 - q0) * T * 2.6, gy = uy - (1 - q0) * T * 6;
+            ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(255,170,230,.55)'; ctx.lineWidth = T * .16; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + T * .55, gy - T * 1.27); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,250,220,.9)'; ctx.lineWidth = T * .06; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + T * .3, gy - T * .7); ctx.stroke();
+            drawGlow(ctx, '#ffb8f0', gx, gy, T * .45, .9); ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#fff3b8'; ctx.strokeStyle = '#c0508f'; ctx.lineWidth = 1.5; star5(ctx, gx, gy, T * .2, p * 7); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,184,240,' + (.25 + p * .5) + ')'; ctx.lineWidth = 1.5; circ(ctx, ux, uy, s.splash * T * (1.25 - p * .45)); ctx.stroke();
+            return;
+          }
           var x = (s.sx + (s.tx - s.sx) * p) * T, yb = (s.sy + (s.ty - s.sy) * p) * T;
           var h = T * 1.3 * 4 * p * (1 - p);
           ctx.fillStyle = 'rgba(0,0,0,0.3)'; ell(ctx, x, yb, T * 0.08, T * 0.04); ctx.fill();
@@ -5872,7 +6644,21 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         var ang = Math.atan2(s.ly - s.y, s.lx - s.x);
         var x0 = s.x * T, y0 = (s.y - 0.15) * T;
         ctx.globalCompositeOperation = 'lighter';
-        if (s.k === 'spark' && from === 'ember') {
+        if (s.bee) {
+          var bw = Math.sin(self.time * 12 + s.id) * T * .04, up = Math.abs(Math.sin(self.time * 38 + s.id));
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = 'rgba(0,0,0,.22)'; ell(ctx, x0, y0 + T * .22, T * .07, T * .03); ctx.fill();
+          ctx.fillStyle = 'rgba(240,252,255,.9)'; ell(ctx, x0 - T * .05, y0 + bw - T * .09, T * .06, T * (.03 + up * .03), -.5); ctx.fill(); ell(ctx, x0 + T * .05, y0 + bw - T * .09, T * .06, T * (.03 + up * .03), .5); ctx.fill();
+          ctx.fillStyle = '#ffd23c'; ctx.strokeStyle = '#4a2a08'; ctx.lineWidth = Math.max(1, T * .022); ell(ctx, x0, y0 + bw, T * .105, T * .078); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#4a2a08'; ctx.fillRect(x0 - T * .035, y0 + bw - T * .068, T * .028, T * .136); ctx.fillRect(x0 + T * .02, y0 + bw - T * .068, T * .028, T * .136);
+        } else if (s.bow != null && from === 'rainbow') {
+          ctx.lineCap = 'round';
+          for (var rb = 0; rb < 6; rb++) { var off = (rb - 2.5) * T * .028; ctx.strokeStyle = RAINBOW[rb]; ctx.lineWidth = T * .032; ctx.beginPath(); ctx.moveTo(x0 - Math.sin(ang) * off, y0 + Math.cos(ang) * off); ctx.lineTo(x0 - Math.cos(ang) * T * .6 - Math.sin(ang) * off, y0 - Math.sin(ang) * T * .6 + Math.cos(ang) * off); ctx.stroke(); }
+          drawGlow(ctx, '#ffffff', x0, y0, T * .26, 1);
+        } else if (s.u && s.k === 'spark') {
+          var uc = lanternColor(s.u); drawGlow(ctx, uc, x0, y0, T * .3, .9); ctx.strokeStyle = hexA(uc, .7); ctx.lineWidth = T * .07; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 - Math.cos(ang) * T * .34, y0 - Math.sin(ang) * T * .34); ctx.stroke(); ctx.fillStyle = '#ffffff'; circ(ctx, x0, y0, T * .055); ctx.fill();
+        } else if (s.k === 'spark' && from === 'ember') {
           // frost ember: a spinning ice shard with a cold trail
           ctx.strokeStyle = 'rgba(150,220,255,0.55)'; ctx.lineWidth = T * 0.06; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 - Math.cos(ang) * T * 0.35, y0 - Math.sin(ang) * T * 0.35); ctx.stroke();
@@ -5949,6 +6735,26 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         for (var fi = 0; fi < 6; fi++) { var fa = fi / 6 * TAU + fl.rot; flake(ctx, (fl.x + Math.cos(fa) * fl.r * (0.3 + 0.7 * q)) * T, (fl.y + Math.sin(fa) * fl.r * (0.3 + 0.7 * q)) * T, T * 0.12, fl.rot + q * 3, Math.max(1, T * 0.025)); }
         ctx.globalAlpha = 1;
         return true;
+      });
+      // rainbow leaps, vortex spirals, reaped wisps: short shapes that belong to one wonder each
+      self.arcs = (self.arcs || []).filter(function (b) {
+        b.life -= dt; if (b.life <= 0) return false;
+        var f = b.life / b.max, u = 1 - f; ctx.save(); ctx.lineCap = 'round';
+        if (b.k === 'bow') {
+          var mx = (b.x + b.x2) / 2 * T, my = (Math.min(b.y, b.y2) - .55) * T;
+          ctx.globalAlpha = f;
+          for (var r = 0; r < 6; r++) { ctx.strokeStyle = RAINBOW[r]; ctx.lineWidth = T * .045; ctx.beginPath(); ctx.moveTo(b.x * T, b.y * T - r * T * .035); ctx.quadraticCurveTo(mx, my - r * T * .06, b.x2 * T, b.y2 * T - r * T * .035); ctx.stroke(); }
+        } else if (b.k === 'whirl') {
+          ctx.globalAlpha = Math.min(1, f * 1.6); ctx.translate(b.x * T, b.y * T); ctx.rotate(u * 9);
+          for (var a = 0; a < 3; a++) { ctx.rotate(TAU / 3); ctx.strokeStyle = a % 2 ? '#dff2ff' : '#6fb8ff'; ctx.lineWidth = T * .11 * f; ctx.beginPath(); for (var q = 0; q <= 14; q++) { var rr = b.r * T * (1 - u * .75) * q / 14, an = q * .24; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } ctx.stroke(); }
+        } else if (b.k === 'reap') {
+          ctx.globalAlpha = f; ctx.translate(b.x * T, b.y * T); ctx.rotate(-1.1 + u * 2.6); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = T * .13 * f; ctx.beginPath(); ctx.arc(0, 0, T * .55, -.9, .9); ctx.stroke(); ctx.strokeStyle = '#c9a2ff'; ctx.lineWidth = T * .06 * f; ctx.beginPath(); ctx.arc(0, 0, T * .66, -.8, .8); ctx.stroke();
+        } else if (b.k === 'fly') {
+          // something small flies from here to there (a soul, a gift, a coin)
+          var e = u * u * (3 - 2 * u), fx = b.x + (b.x2 - b.x) * e, fy = b.y + (b.y2 - b.y) * e - Math.sin(u * Math.PI) * .7;
+          ctx.globalCompositeOperation = 'lighter'; drawGlow(ctx, b.c, fx * T, fy * T, T * .3, .9); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#ffffff'; circ(ctx, fx * T, fy * T, T * .06); ctx.fill();
+        }
+        ctx.restore(); return true;
       });
       // legend lightning: a jagged line through every shadow it hit, redrawn with new jags each frame
       self.bolts = self.bolts.filter(function (b) {
@@ -6138,7 +6944,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     g.scale(dpr, dpr);
     if (kind === 'tower') {
       g.globalCompositeOperation = 'lighter'; drawGlow(g, lanternColor(type), w / 2, w * 0.45, w * 0.5, 0.35); g.globalCompositeOperation = 'source-over';
-      drawTower(g, type, Math.min(2, lvl || 0), w / 2, w * 0.58, w * 0.95, -1.0, 1.3, { noBase: !!grade, g: grade });
+      if (LG.TOWERS[type] && LG.TOWERS[type].uniq) ART.wonder(g, type, w / 2, w * 0.76, w * 0.72, 0.9);   // a wonder is taller than a tile
+      else drawTower(g, type, Math.min(2, lvl || 0), w / 2, w * 0.58, w * 0.95, -1.0, 1.3, { noBase: !!grade, g: grade });
     } else {
       var def = LG.ENEMIES[type];
       var T = w / (def.r * 2.9 + (def.flying ? 0.5 : 0.25));
@@ -6272,7 +7079,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
   var RULES = 9;                 // challenge behavior remains the same (LG8 share codes)
-  var ADVENTURE_RULES = 12, LEGACY_ADVENTURE_RULES = 9;
+  var ADVENTURE_RULES = 13, LEGACY_ADVENTURE_RULES = 9;
 
   // ------------------------------------------------------------ storage
   // CrazyGames build: window.GAMEBOX_STORE is the SDK's data module (same calls), set before this file runs
@@ -6614,7 +7421,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function startStage(id, chain, rules) {
     var sea = seasonNow();
     var st = LG.createGame(id, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, rules: rules == null ? ADVENTURE_RULES : rules, meta: prog.meta, chain: chain || undefined,
-      season: sea ? { id: sea.id, key: sea.seasonKey, stat: sea.modifier.stat, mult: sea.modifier.mult } : undefined });
+      first: ADVENTURE_RULES >= 13 && !chain && !prog.runs && !(prog.bestStage >= 0) ? 1 : 0, season: sea ? { id: sea.id, key: sea.seasonKey, stat: sea.modifier.stat, mult: sea.modifier.mult } : undefined });
     st.adv = 1;
     startGame(st);
     // The season benefit belongs in the resource rail, never over a path.
@@ -6780,8 +7587,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   }
   // the whole book: recipes, legends and sparkle lanterns found so far
   function bookCount() {
-    var r = LG.RECIPES.filter(function (x) { return prog.recipes[x.id]; }).length, l = RULES >= 6 ? LG.LEGEND_ORDER.filter(function (k) { return prog.legends && prog.legends[k]; }).length : 0, sh = shinyCount();
-    return { r: r, rb: LG.RECIPES.length, l: l, lb: RULES >= 6 ? LG.LEGEND_ORDER.length : 0, s: sh.a, sb: sh.b, a: r + l + sh.a, b: LG.RECIPES.length + (RULES >= 6 ? LG.LEGEND_ORDER.length : 0) + sh.b };
+    var r = LG.RECIPES.filter(function (x) { return prog.recipes[x.id]; }).length + LG.UNIQUE_ORDER.filter(function (k) { return prog.uniq && prog.uniq[k]; }).length, RB = LG.RECIPES.length + LG.UNIQUE_ORDER.length, l = RULES >= 6 ? LG.LEGEND_ORDER.filter(function (k) { return prog.legends && prog.legends[k]; }).length : 0, sh = shinyCount();
+    return { r: r, rb: RB, l: l, lb: RULES >= 6 ? LG.LEGEND_ORDER.length : 0, s: sh.a, sb: sh.b, a: r + l + sh.a, b: RB + (RULES >= 6 ? LG.LEGEND_ORDER.length : 0) + sh.b };
   }
   // garden decorations: one more for every chapter boss ever beaten (twelve kinds, then they turn golden)
   var DECO_N = 12;
@@ -6809,8 +7616,17 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       it.appendChild(el('div', null, '<b>' + esc(d.name) + '</b> · ' + esc(d.role) + '<br>' + esc(d.desc) + '<br><span class="small">' + t('guide.abilities') + ': ' + ab + '</span>'));
       list.appendChild(it);
     });
+    var uq = prog.uniq || {}, ua = LG.UNIQUE_ORDER.filter(function (k) { return uq[k]; }).length;
+    list.appendChild(el('div', 'gsec', esc(t('wonder.guide', { a: ua, b: LG.UNIQUE_ORDER.length }))));
+    list.appendChild(el('div', 'gitem', '<div class="small">' + esc(t('wonder.guideHow')) + '</div>'));
+    LG.UNIQUE_ORDER.forEach(function (k) {
+      var o = I.tower(k), it = el('div', 'gitem wonder' + (uq[k] ? '' : ' lock')); it.style.setProperty('--lc', LGR.lanternColor(k));
+      it.appendChild(uq[k] ? icon('tower', k, 62, 2, 2) : silIcon(k));
+      it.appendChild(el('div', null, '<b>' + esc(uq[k] ? o.name : t('guide.unknown')) + '</b><br>' + esc(o.role) + (uq[k] ? '<br><span class="small">' + esc(o.desc) + '</span>' + (+uq[k] > 19000000 ? '<br><span class="small got">' + esc(t('guide.firstGot', { d: fmtDay(uq[k]) })) + '</span>' : '') : '')));
+      list.appendChild(it);
+    });
     var found = LG.RECIPES.filter(function (r) { return prog.recipes[r.id]; }).length;
-    list.appendChild(el('div', 'gsec', t('guide.recipes', { a: found, b: LG.RECIPES.length })));
+    list.appendChild(el('div', 'gsec', esc(t('wonder.oldRecipes', { a: found, b: LG.RECIPES.length }))));
     list.appendChild(el('div', 'gitem', '<div class="small">' + t('guide.recipeHow') + '</div>'));
     LG.RECIPES.forEach(function (r) {
       var got = !!prog.recipes[r.id], it = el('div', 'gitem' + (got ? '' : ' lock'));
@@ -6884,7 +7700,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
     $('bSpeed').textContent = G.speed + '×';
     $('game').removeAttribute('inert');
-    ['pauseOv', 'endOv', 'pickOv'].forEach(function (o) { $(o).classList.remove('on'); });
+    ['pauseOv', 'endOv', 'pickOv', 'pageOv', 'wbookOv', 'newOv'].forEach(function (o) { $(o).classList.remove('on'); });
     setMode('main');
     syncWaveFlow(st); // Saved preference must be truthful before the first animation frame.
     show('game');
@@ -6899,7 +7715,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (st.wave > 0) toast(t('resume', { n: st.wave }));
     if (!receipt) saveRun();
     G.last = 0;
-    if (ADS) ADS.setPlaying(true);
+    if (ADS && !st.pages) ADS.setPlaying(true);
+    if (st.pages) openPages();
+    if (st.adv && st.rules < 13 && !prog.seen13) showNew();
     if (!G.raf) G.raf = requestAnimationFrame(frame);
     return true;
   }
@@ -7073,6 +7891,17 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         G.legendQ.push(e); setTimeout(showLegend, e.how === 'field' ? 450 : 150);
         if (navigator.vibrate) try { navigator.vibrate([30, 40, 30, 40, 120]); } catch (x) { /* */ }
         G.dirty = true; G.kupKey = '';
+      } else if (e.k === 'unique') {
+        if (!prog.uniq) prog.uniq = {};
+        var firstEver = !prog.uniq[e.type];
+        if (firstEver) { prog.uniq[e.type] = LG.dayKey(); saveProg(); }
+        if (e.fresh) { G.legendQ.push({ type: e.type, g: e.g, wonder: true, first: firstEver }); setTimeout(showLegend, e.how === 'field' ? 420 : 120); }
+        else banner(tname(e.type) + ' ★' + N(e.g), I.tower(e.type).role);
+        if (e.how === 'hand') sfx('unique', e.type);
+        if (navigator.vibrate) try { navigator.vibrate([20, 30, 20, 30, 90]); } catch (x) { /* */ }
+        G.dirty = true; G.kupKey = ''; G.readyKey = '';
+      } else if (e.k === 'gift') {
+        G.eggs[st.hand.length - 1] = { g: e.g, at: Date.now(), gold: true }; G.dirty = true;
       } else if (e.k === 'lskill') {
         var sn = e.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + ');
         banner(sn, tname(e.type) + (e.dmg > 0 ? ' · ' + t('leg.dmg', { n: N(e.dmg) }) : ''));
@@ -7120,6 +7949,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function showLegend() {
     var ov = $('legendOv');
     if (!G.st || ov.classList.contains('on') || !G.legendQ.length) return;
+    if (G.legendQ[0].wonder) { showWonder(G.legendQ.shift()); return; }
     var e = G.legendQ.shift(), d = LG.LEGENDS[e.type], tier = t('leg.tier.' + Math.min(3, d.tier));
     G.paused = true; if (ADS) ADS.setPlaying(false);
     ov.className = 'overlay legend on t' + Math.min(3, d.tier);
@@ -7131,7 +7961,95 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     $('lgSkill').innerHTML = skillText(e.type, LG.lupLv(G.st, e.type));
     G.legendAt = Date.now();
   }
+  // a wonder made for the first time this adventure: big, with one line on how it fights. A first meeting waits for a tap; the rest move on by themselves
+  function showWonder(e) {
+    var ov = $('legendOv'), d = I.tower(e.type);
+    G.paused = true; if (ADS) ADS.setPlaying(false);
+    ov.className = 'overlay legend wonder on';
+    ov.style.setProperty('--lc', LGR.lanternColor(e.type)); ov.style.setProperty('--tc', LGR.lanternColor(e.type));
+    $('lgTier').textContent = t(e.first ? 'wonder.born' : 'wonder.again');
+    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(liveWonder(e.type));
+    $('lgName').textContent = d.name + ' ★' + N(e.g);
+    $('lgDesc').textContent = d.role;
+    $('lgSkill').textContent = d.desc;
+    G.legendAt = Date.now();
+    clearTimeout(G.wonderT); if (!e.first) G.wonderT = setTimeout(function () { if (ov.classList.contains('wonder') && ov.classList.contains('on')) closeLegend(); }, 2200);
+  }
+  // the wonder itself, moving, on its own canvas while the moment is open
+  function liveWonder(type) {
+    var c = doc.createElement('canvas'), g = c.getContext('2d'), t0 = performance.now(); c.width = c.height = 440;
+    (function draw(now) {
+      if (!$('legendOv').classList.contains('on')) return;
+      g.clearRect(0, 0, 440, 440); LGArt.wonder(g, type, 220, 318, 272, (now - t0) / 1000);
+      requestAnimationFrame(draw);
+    })(t0);
+    return c;
+  }
+  // ------------------------------------------------------------ recipes of this adventure (rules 13)
+  function wonderState(st, r) {
+    var hi = {}, own = false;
+    st.towers.forEach(function (x) { hi[x.type] = Math.max(hi[x.type] || 0, x.g); if (x.type === r.out) own = true; });
+    st.hand.forEach(function (h) { hi[h.t] = Math.max(hi[h.t] || 0, h.g); if (h.t === r.out) own = true; });
+    var a = hi[r.a] || 0, b = hi[r.b] || 0, m = LG.UNIQUE_MIN;
+    return { a: a, b: b, own: own, n: (a >= m ? 2 : a ? 1 : 0) + (b >= m ? 2 : b ? 1 : 0), ready: a >= m && b >= m };
+  }
+  function partIcon(type, g, size) {
+    var s = el('span', 'wpart' + (g >= LG.UNIQUE_MIN ? ' ok' : g ? ' half' : ''));
+    s.appendChild(icon('tower', type, size, 1, 2)); return s;
+  }
+  function openPages() {
+    var st = G.st; if (!st || !st.pages) return;
+    G.paused = true; if (ADS) ADS.setPlaying(false);
+    var list = $('pageList'); list.innerHTML = '';
+    st.pages.forEach(function (p, i) {
+      var d = I.tower(p.t), r = LG.recipe13(st, p.t), known = !!(prog.uniq && prog.uniq[p.t]);
+      var b = el('button', 'wpage' + (p.up ? ' up' : '')); b.style.setProperty('--lc', LGR.lanternColor(p.t));
+      b.appendChild(icon('tower', p.t, 92, 2, 2));
+      var tx = el('span', 'wtext', '<b>' + esc(d.name) + '</b><i>' + esc(p.up ? t('wonder.pageUp', { name: d.name }) : d.role) + '</i><span class="small">' + esc(d.desc) + '</span>');
+      b.appendChild(tx);
+      var pr = el('span', 'wpair'); pr.appendChild(partIcon(r.a, 2, 34)); pr.appendChild(el('em', '', '+')); pr.appendChild(partIcon(r.b, 2, 34));
+      pr.appendChild(el('span', 'small', esc(tname(r.a) + ' + ' + tname(r.b)))); b.appendChild(pr);
+      if (!known || p.up) b.appendChild(el('span', 'wtag', esc(t(p.up ? 'wonder.pageUpTag' : 'wonder.pageNew'))));
+      b.setAttribute('aria-label', d.name + '. ' + d.role + '. ' + tname(r.a) + ' + ' + tname(r.b));
+      b.onclick = function () {
+        var res = LG.takePage(st, i); if (!res.ok) return;
+        $('pageOv').classList.remove('on'); G.paused = false; if (ADS) ADS.setPlaying(true);
+        sfx('unique', p.t); G.handKey = ''; G.readyKey = ''; G.kupKey = ''; G.dirty = true; G.combo = null;
+        if (res.gift) G.eggs[st.hand.length - 1] = { g: res.g, at: Date.now(), gold: true };
+        banner(t(res.up ? 'wonder.pageUpGot' : 'wonder.pageGot', { name: d.name }), res.gift ? t('wonder.pageGift', { name: tname(res.gift), g: N(res.g) }) : '');
+        saveRun();
+      };
+      list.appendChild(b);
+    });
+    $('pageOv').classList.add('on');
+    if (root.matchMedia && root.matchMedia('(pointer:fine)').matches && list.firstChild) list.firstChild.focus({ preventScroll: true });
+  }
+  // an adventure begun before the wonders: said once, with the choice left to the player
+  function showNew() {
+    prog.seen13 = 1; saveProg(); G.paused = true;
+    var a = $('newArt'); a.innerHTML = ''; ['beequeen', 'icejail', 'goblin', 'fox', 'starfall'].forEach(function (k) { a.appendChild(icon('tower', k, 62, 2, 2)); });
+    $('newOv').classList.add('on');
+  }
+  function openWbook() {
+    var st = G.st; if (!st || !st.rb) return;
+    G.paused = true; var list = $('wbookList'); list.innerHTML = '';
+    LG.knownRecipes(st).map(function (r) { return { r: r, s: wonderState(st, r) }; }).sort(function (a, b) { return b.s.n - a.s.n; }).forEach(function (x) {
+      var r = x.r, s = x.s, d = I.tower(r.out), row = el('div', 'wrow' + (s.ready ? ' ready' : '') + (s.own ? ' own' : '')); row.style.setProperty('--lc', LGR.lanternColor(r.out));
+      row.appendChild(icon('tower', r.out, 58, 2, 2));
+      var boost = st.ub && st.ub[r.out] ? ' <em>' + esc(t('wonder.boost', { n: N(40 * st.ub[r.out]) })) + '</em>' : '';
+      row.appendChild(el('div', 'wtext', '<b>' + esc(d.name) + '</b>' + boost + '<i>' + esc(d.role) + '</i><span class="small">' + esc(d.desc) + '</span>'));
+      var pr = el('div', 'wpair'); pr.appendChild(partIcon(r.a, s.a, 32)); pr.appendChild(el('em', '', '+')); pr.appendChild(partIcon(r.b, s.b, 32));
+      var m = LG.UNIQUE_MIN, need = s.ready ? t('wonder.ready') : s.a < m && s.b < m ? t('wonder.lackBoth', { a: tname(r.a), b: tname(r.b) }) : t('wonder.lack', { a: tname(s.a < m ? r.a : r.b) });
+      pr.appendChild(el('span', 'small', esc((s.own ? t('wonder.have') + ' · ' : '') + need))); row.appendChild(pr);
+      list.appendChild(row);
+    });
+    list.appendChild(el('p', 'small', esc(t('wonder.bookGrow')) + '<br>' + esc(t('wonder.bookLegend'))));
+    $('wbookOv').classList.add('on');
+  }
+  function closeWbook() { $('wbookOv').classList.remove('on'); G.paused = false; }
+
   function closeLegend() {
+    clearTimeout(G.wonderT);
     if (Date.now() - (G.legendAt || 0) < 700) return;   // a stray tap can't skip the moment
     $('legendOv').classList.remove('on');
     G.paused = false; if (ADS) ADS.setPlaying(true);
@@ -7322,6 +8240,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   });
   $('formationPanel').addEventListener('toggle', resize);
   function recipeHint(st) {
+    if (st.rules >= 13) return null;
     var have = {};
     st.hand.forEach(function (h) { have[h.t] = 1; });
     st.towers.forEach(function (x) { have[x.type] = 1; });
@@ -7376,23 +8295,26 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function silIcon(type) { var c = icon('tower', type, 24, 0, 1); c.className = 'sil'; return c; }
   function refreshReady() {
     var st = G.st, box = $('ready'), list = st.result ? [] : readyCombos(st);
-    var near = !list.length && !st.result && !st.enemies.length && !st.queue.length ? recipeHint(st) : null;
-    var key = list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + I.lang;
+    var W = st.rules >= 13 && !st.result;
+    var near = !W && !list.length && !st.result && !st.enemies.length && !st.queue.length ? recipeHint(st) : null;
+    // rules 13: the recipes of this adventure stay in view, closest to done first, with the part still missing dimmed
+    var goals = W ? LG.knownRecipes(st).map(function (r) { return { r: r, s: wonderState(st, r) }; }).filter(function (x) { return !x.s.ready; }).sort(function (a, b) { return (a.s.own ? 1 : 0) - (b.s.own ? 1 : 0) || b.s.n - a.s.n; }).slice(0, Math.max(1, 3 - list.length)) : [];
+    var key = list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + goals.map(function (x) { return x.r.out + x.s.a + x.s.b + x.s.own; }).join(',') + '|' + I.lang;
     if (key === G.readyKey) return;
     G.readyKey = key;
     box.innerHTML = '';
-    box.classList.toggle('on', !!(list.length || near));
+    box.classList.toggle('on', !!(list.length || near || goals.length));
     document.body.classList.toggle('readyOn', box.classList.contains('on'));
     if (list.length) {
       box.appendChild(el('span', 'rlabel', t('game.ready')));
       list.slice(0, 3).forEach(function (c) {
-        var b = el('button', 'rchip' + (c.res.recipe ? ' recipe' : '') + (c.res.legend ? ' legend' : ''));
+        var b = el('button', 'rchip' + (c.res.recipe ? ' recipe' : '') + (c.res.uniq ? ' wonder' : '') + (c.res.legend ? ' legend' : ''));
         b.style.setProperty('--rc', LGR.lanternColor(c.res.t));
         b.appendChild(icon('tower', c.a.t, 24, Math.min(c.a.g, 3) - 1, c.a.g));
         b.appendChild(el('i', '', '+'));
         b.appendChild(icon('tower', c.b.t, 24, Math.min(c.b.g, 3) - 1, c.b.g));
         b.appendChild(el('i', '', '→'));
-        var known = !c.res.recipe || prog.recipes[c.res.recipe];
+        var known = !c.res.recipe || c.res.uniq || prog.recipes[c.res.recipe] || (st.rules >= 13 && prog.legends && prog.legends[c.res.t]);
         if (known) b.appendChild(icon('tower', c.res.t, 26, Math.min(c.res.g, 3) - 1, c.res.g)); else b.appendChild(el('b', 'qm', '?'));
         b.appendChild(el('span', 'rg', '★' + N(c.res.g)));
         var rname = known ? tname(c.res.t) : t('guide.unknown');
@@ -7401,6 +8323,16 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         box.appendChild(b);
       });
       if (list.length > 3) box.appendChild(el('span', 'rlabel', t('game.readyMore', { n: list.length - 3 })));
+    }
+    if (goals.length) {
+      if (!list.length) box.appendChild(el('span', 'rlabel', esc(t('wonder.strip'))));
+      goals.forEach(function (x) {
+        var r = x.r, gb = el('button', 'rchip goal' + (x.s.own ? ' own' : '')); gb.style.setProperty('--rc', LGR.lanternColor(r.out));
+        gb.appendChild(partIcon(r.a, x.s.a, 24)); gb.appendChild(partIcon(r.b, x.s.b, 24)); gb.appendChild(el('i', '', '→')); gb.appendChild(icon('tower', r.out, 32, 2, 2));
+        gb.setAttribute('aria-label', tname(r.a) + ' + ' + tname(r.b) + ' → ' + tname(r.out)); gb.title = tname(r.a) + ' + ' + tname(r.b) + ' → ' + tname(r.out);
+        gb.onclick = function () { sfx('tap'); openWbook(); };
+        box.appendChild(gb);
+      });
     } else if (near) {
       var have = {}, mn = near.r.min || 1; st.hand.forEach(function (h) { if (h.g >= mn) have[h.t] = 1; }); st.towers.forEach(function (x) { if (x.g >= mn) have[x.type] = 1; });
       var got = have[near.r.a] ? near.r.a : near.r.b, miss = got === near.r.a ? near.r.b : near.r.a;
@@ -7570,7 +8502,13 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       };
       list.appendChild(row);
     });
+    if (st.rules >= 13) wonderRows(st, list);
     if (st.rules >= 6) legendRows(st, list);
+  }
+  function wonderRows(st, list) {
+    var b = el('button', 'kuprow wbookbtn', '<div class="kt"><b>' + esc(t('wonder.bookTitle')) + '</b><br><span class="small">' + LG.knownRecipes(st).map(function (r) { return esc(tname(r.out)); }).join(' · ') + '</span></div>');
+    b.onclick = function () { sfx('tap'); openWbook(); };
+    list.appendChild(b);
   }
   // legends: the ones you own can grow their skill; the rest show how far their parts are
   function legendRows(st, list) {
@@ -7580,7 +8518,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     list.appendChild(el('div', 'ksec legend', esc(t('leg.title'))));
     var locked=el('details','locked-recipes'), lockedBody=el('div'), lockedCount=0;
     locked.open=!!G.lockedRecipesOpen; locked.ontoggle=function(){G.lockedRecipesOpen=locked.open;};
-    LG.LRECIPES.slice().sort(function (a, b) { return (LG.ownsLegend(st, b.out) ? 1 : 0) - (LG.ownsLegend(st, a.out) ? 1 : 0); }).forEach(function (r) {
+    var LR = st.rules >= 13 ? LG.LRECIPES.filter(function (r) { return LG.ownsLegend(st, r.out); }) : LG.LRECIPES.slice();
+    if (!LR.length) { list.appendChild(el('p', 'small', esc(t('wonder.bookLegend')))); return; }
+    LR.sort(function (a, b) { return (LG.ownsLegend(st, b.out) ? 1 : 0) - (LG.ownsLegend(st, a.out) ? 1 : 0); }).forEach(function (r) {
       var type = r.out, d = LG.LEGENDS[type], known = prog.legends && prog.legends[type];
       if (LG.ownsLegend(st, type)) {
         var L = LG.lupLv(st, type), c = LG.lupCost(st, type), nx = (Math.floor(L / 5) + 1) * 5, a0 = LG.lskillAt(type, L), a1 = LG.lskillAt(type, nx), f = [];
@@ -7654,6 +8594,16 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (lv.rate) p.push(t('game.stats.rate') + ' <b>' + (1 / lv.rate).toFixed(1) + '/s</b>');
     p.push(t('game.stats.range') + ' <b>' + (Math.round(lv.range * 10) / 10) + '</b>');
     p.push(t('game.stats.kills') + ' <b>' + N(tw.kills) + '</b>');
+    var ud = LG.UNIQUES[tw.type];
+    if (ud) {
+      if (lv.range > 20) p.splice(p.length - 2, 1);
+      var ux = [];
+      if (ud.cd) ux.push(t('wonder.cd', { s: N(ud.cd) }));
+      if (tw.type === 'reaper') ux.push(t('wonder.souls', { n: N(tw.sl || 0), p: N(6 * Math.floor((tw.sl || 0) / 10)) }));
+      if (tw.type === 'honey') ux.push(t('wonder.jar', { a: N(tw.jar || 0) }));
+      if (st.ub && st.ub[tw.type]) ux.push(t('wonder.boost', { n: N(40 * st.ub[tw.type]) }));
+      return '<b class="wdesc">' + esc(I.tower(tw.type).desc) + '</b><br>' + (ux.length ? esc(ux.join(' · ')) + '<br>' : '') + p.join(' · ');
+    }
     var ld = LG.LEGENDS && LG.LEGENDS[tw.type];
     if (ld) {
       var sk = LG.lskillAt(tw.type, LG.lupLv(st, tw.type));
@@ -7691,7 +8641,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     sb.textContent = sb.dataset.arm === String(tw.id) ? t('game.sellSure') : t('game.sell', { n: N(LG.sellValue(tw)) });
     var mres = mp ? LG.mergeResult({ t: tw.type, g: tw.g }, mp.item, st) : null;
     $('tpMerge').disabled = !mp;
-    var mlabel = mres ? t('game.mergeTo', { c: (!mres.recipe || prog.recipes[mres.recipe] ? tname(mres.t) : t('guide.unknown')) + ' ★' + N(mres.g) }) : t('game.merge');
+    var mlabel = mres ? t('game.mergeTo', { c: (!mres.recipe || mres.uniq || prog.recipes[mres.recipe] || (prog.legends && prog.legends[mres.t]) ? tname(mres.t) : t('guide.unknown')) + ' ★' + N(mres.g) }) : t('game.merge');
     if ($('tpMerge').textContent !== mlabel) $('tpMerge').textContent = mlabel;
   }
   // one tap merge: the nearest partner flies onto this lantern
@@ -7784,7 +8734,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (G.tut === 3 && G.st.rewarded < 1) { tip.classList.remove('on'); return; }
     var lesson = G.tut === 0 || G.tut === 1 ? 1 : G.tut === 2 && G.tm === 1 ? 2 : G.tut === 2 && G.tm === 2 ? 3 : 4;
     $('lessonProgress').textContent = t('cg.lesson', { n:N(lesson) });
-    $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : 'tip.' + G.tut);
+    $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : G.tut === 3 && G.st.rules >= 13 ? 'wonder.tip' : 'tip.' + G.tut);
     $('tipOk').style.display = G.tut === 3 ? '' : 'none';
     tip.classList.add('on');
     placeTip();
@@ -8086,6 +9036,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     $('bSummon').onclick = doSummon;
     $('bSummon10').onclick = doSummon10;
     $('legendOv').onclick = function () { closeLegend(); };
+    $('newKeep').onclick = function () { sfx('tap'); $('newOv').classList.remove('on'); G.paused = false; };
+    $('newStart').onclick = function () { sfx('tap'); $('newOv').classList.remove('on'); giveUp(); };
+    $('wbookClose').onclick = function () { sfx('tap'); closeWbook(); };
+    $('wbookOv').onclick = function (e) { if (e.target === this) closeWbook(); };
     $('bKup').onclick = function () { sfx('tap'); G.hand = -1; G.handKey = ''; setMode('kup'); };
     $('kupClose').onclick = function () { setMode('main'); };
     $('tpClose').onclick = function () { setMode('main'); };

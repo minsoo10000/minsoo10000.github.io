@@ -5,7 +5,7 @@
   'use strict';
 
   var COLS = 9, ROWS = 14;
-  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6 };
+  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6, uq: 1, c131: 0.3, c132: 0.06, c133: 0.05, c13x: 1.05 };
   // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // 4 = random lanterns (LG4). 5 = short waves that grow denser, wave twists, new shadows, a boss every 5 waves (LG5).
@@ -16,6 +16,7 @@
   //     Neither touches today's or this week's run, so those still make (and replay as) LG8 codes.
   // 10 = first flying shadows arrive in small mixed packs and the 1-5 difficulty step is smoother.
   // 12 = three later authored air/ground tactical gardens, frozen separately from rules 11.
+  // 13 = wonder lanterns: twelve that each fight in their own way, from recipes drawn anew for every adventure.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   var DT = 1 / 60;
@@ -269,6 +270,120 @@
   function legendChance(st) {
     var p = st.lpity || 0, l = metaLuck(st);
     return p < TUNE.lp0 ? 0 : Math.min(1, TUNE.lp1 * (p - TUNE.lp0 + 1) * (1 + 0.02 * l));
+  }
+  // ---------------------------------------------------------------- rules 13: wonder lanterns
+  // Twelve lanterns that each change how the fight plays. Which two first lanterns make which wonder is
+  // drawn anew for every adventure (st.rb); an adventure starts knowing three of them, one for every pair
+  // of the six first kinds, and finds one more page after each stage (pick one of three).
+  // Both parts need two stars or more, and the wonder takes the higher of the two. A wonder grows by
+  // joining its twin, or by eating one of its own parts with the same stars.
+  // sk: the skill's damage (grows with stars like everything else). cd: seconds between skills.
+  var UNIQUES = {
+    icejail: { cd: 6.5, name: '얼음 감옥', role: '꽁꽁 얼리기 · 깨지면 연쇄 폭발', air: true, ground: true, color: '#9fe6ff', target: 'first', kind: 'pulse', look: 'frost', tint: '#9fe6ff',
+      desc: '둘레의 그림자를 통째로 얼려요. 언 채로 쓰러지면 산산이 깨지며 옆 그림자까지 함께 터져요.',
+      levels: [{ cost: 0, dmg: 7.5, rate: 0.9, range: 2.4, slow: 0.25, slowDur: 1, sk: 29 }, { cost: 0, dmg: 14, rate: 0.9, range: 2.6, slow: 0.25, slowDur: 1, sk: 54 }, { cost: 0, dmg: 26, rate: 0.85, range: 2.8, slow: 0.3, slowDur: 1.1, sk: 101 }] },
+    starfall: { cd: 6, name: '별똥비', role: '어디든 떨어지는 별', air: true, ground: true, color: '#ffb8f0', target: 'first', kind: 'arc', look: 'mortar', tint: '#ffb8f0',
+      desc: '그림자가 가장 많이 몰린 곳을 찾아 별을 우수수 떨어뜨려요. 거리는 상관없어요.',
+      levels: [{ cost: 0, dmg: 16, rate: 1.5, range: 3.0, splash: 0.8, sk: 34 }, { cost: 0, dmg: 30, rate: 1.45, range: 3.2, splash: 0.85, sk: 64 }, { cost: 0, dmg: 56, rate: 1.4, range: 3.4, splash: 0.9, sk: 120 }] },
+    rainbow: { cd: 0, name: '무지개 다리', role: '튕길수록 세지는 빛', air: true, ground: true, color: '#d9a8ff', target: 'first', kind: 'shot', shot: 'spark', look: 'lens', tint: '#d9a8ff',
+      desc: '빛 한 줄기가 그림자 사이를 튕겨 다녀요. 튕길 때마다 더 아파져서 떼로 올수록 신나요.',
+      levels: [{ cost: 0, dmg: 10, rate: 0.95, range: 3.0, bow: 5 }, { cost: 0, dmg: 19, rate: 0.9, range: 3.2, bow: 6 }, { cost: 0, dmg: 35, rate: 0.85, range: 3.4, bow: 7 }] },
+    beequeen: { cd: 0, name: '여왕벌', role: '쓰러질 때마다 벌이 늘어요', air: true, ground: true, color: '#ffd23c', target: 'close', kind: 'shot', shot: 'hive', look: 'hive', tint: '#ffd23c',
+      desc: '정원 어디서든 그림자가 쓰러지면 새 벌이 태어나 다음 그림자를 쫓아가요. 모인 벌은 다음 웨이브까지 기다려요.',
+      levels: [{ cost: 0, dmg: 8, rate: 0.8, range: 2.4, sk: 9, bees: 8 }, { cost: 0, dmg: 15, rate: 0.75, range: 2.6, sk: 17, bees: 10 }, { cost: 0, dmg: 28, rate: 0.7, range: 2.8, sk: 32, bees: 12 }] },
+    honey: { cd: 0, name: '황금 꿀단지', role: '금화 두 배 · 잭팟', air: true, ground: true, color: '#ffb52e', target: 'first', kind: 'beam', look: 'hive', tint: '#ffb52e',
+      desc: '둘레에서 쓰러진 그림자가 금화를 두 배로 떨어뜨려요. 열둘이 모이면 단지가 터지며 금화가 쏟아져요.',
+      levels: [{ cost: 0, dpsMin: 8, dpsMax: 34, ramp: 1.4, range: 2.8, sk: 40 }, { cost: 0, dpsMin: 15, dpsMax: 64, ramp: 1.4, range: 3.0, sk: 75 }, { cost: 0, dpsMin: 28, dpsMax: 120, ramp: 1.3, range: 3.2, sk: 140 }] },
+    bigsun: { cd: 0, name: '한낮의 해님', role: '끝까지 뜨거워지는 광선 · 보스 사냥', air: true, ground: true, color: '#ffe06a', target: 'strong', kind: 'beam', look: 'lens', tint: '#ff9a3c',
+      desc: '정원 어디에 있든 가장 센 그림자를 비춰요. 오래 비출수록 끝없이 뜨거워져서 보스가 녹아내려요.',
+      levels: [{ cost: 0, dpsMin: 28, dpsMax: 60, ramp: 1.5, range: 40, heat: 0.22 }, { cost: 0, dpsMin: 52, dpsMax: 112, ramp: 1.5, range: 40, heat: 0.24 }, { cost: 0, dpsMin: 96, dpsMax: 208, ramp: 1.4, range: 40, heat: 0.26 }] },
+    goblin: { cd: 7, name: '도깨비불', role: '길을 거슬러 달리는 불', air: true, ground: true, color: '#7dffb0', target: 'first', kind: 'shot', shot: 'spark', look: 'spark', tint: '#7dffb0',
+      desc: '파란 불덩이가 길 끝에서 거꾸로 달려 나가요. 마주친 그림자를 모두 태우고 뒤로 밀어내요.',
+      levels: [{ cost: 0, dmg: 8, rate: 0.6, range: 2.5, sk: 22 }, { cost: 0, dmg: 15, rate: 0.55, range: 2.7, sk: 41 }, { cost: 0, dmg: 28, rate: 0.5, range: 2.9, sk: 76 }] },
+    whirl: { cd: 7.5, name: '소용돌이', role: '한곳으로 끌어모으기', air: true, ground: true, color: '#6fb8ff', target: 'first', kind: 'pulse', look: 'frost', tint: '#6fb8ff',
+      desc: '둘레의 그림자를 맨 뒤쪽 한 점으로 빨아들여요. 한데 뭉친 그림자는 잠깐 훨씬 더 아프게 맞아요.',
+      levels: [{ cost: 0, dmg: 6, rate: 1.0, range: 2.6, slow: 0.2, slowDur: 1, sk: 27 }, { cost: 0, dmg: 11, rate: 0.95, range: 2.8, slow: 0.2, slowDur: 1, sk: 50 }, { cost: 0, dmg: 20, rate: 0.9, range: 3.0, slow: 0.25, slowDur: 1, sk: 93 }] },
+    bell: { cd: 9, name: '메아리 종', role: '옆 등불을 두 배로 바쁘게', air: true, ground: true, color: '#ffcf8a', target: 'first', kind: 'pulse', look: 'spark', tint: '#ffcf8a',
+      desc: '맞닿은 여덟 칸의 등불이 훨씬 빨라져요. 종이 울리면 옆 등불의 기술이 곧바로 준비돼요.',
+      levels: [{ cost: 0, dmg: 11, rate: 1.1, range: 2.2, slow: 0.1, slowDur: 0.6, haste: 0.3 }, { cost: 0, dmg: 20, rate: 1.1, range: 2.3, slow: 0.1, slowDur: 0.6, haste: 0.4 }, { cost: 0, dmg: 36, rate: 1.0, range: 2.4, slow: 0.1, slowDur: 0.6, haste: 0.5 }] },
+    reaper: { cd: 0, name: '그믐달 낫', role: '거두기 · 거둘수록 영원히 세져요', air: true, ground: true, color: '#c9a2ff', target: 'last', kind: 'shot', shot: 'needle', look: 'needle', tint: '#c9a2ff',
+      desc: '약해진 그림자를 단번에 거둬요. 열을 거둘 때마다 영원히 더 세져서 이 판의 주인공으로 자라요.',
+      levels: [{ cost: 0, dmg: 26, rate: 1.0, range: 2.8, reap: 0.16 }, { cost: 0, dmg: 49, rate: 0.95, range: 3.0, reap: 0.18 }, { cost: 0, dmg: 91, rate: 0.9, range: 3.2, reap: 0.2 }] },
+    fox: { cd: 0, name: '행운 여우', role: '웨이브마다 등불 선물 · 대박 한 방', air: true, ground: true, color: '#ff9f5c', target: 'first', kind: 'shot', shot: 'spark', look: 'spark', tint: '#ff9f5c',
+      desc: '웨이브를 막을 때마다 등불 하나를 물어 와요. 일곱 번째 공격은 언제나 열 배로 아파요.',
+      levels: [{ cost: 0, dmg: 11, rate: 0.55, range: 2.7 }, { cost: 0, dmg: 20, rate: 0.5, range: 2.9 }, { cost: 0, dmg: 37, rate: 0.46, range: 3.1 }] },
+    thorn: { cd: 2.1, name: '가시덩굴', role: '길에 가시를 심어요', air: true, ground: true, color: '#9be36a', target: 'first', kind: 'shot', shot: 'needle', look: 'needle', tint: '#9be36a',
+      desc: '쉬는 동안에도 길 위에 가시를 심어 둬요. 밟은 그림자는 크게 다치고 잠깐 발이 묶여요.',
+      levels: [{ cost: 0, dmg: 12, rate: 0.9, range: 2.6, sk: 58, traps: 8 }, { cost: 0, dmg: 22, rate: 0.85, range: 2.8, sk: 109, traps: 10 }, { cost: 0, dmg: 40, rate: 0.8, range: 3.0, sk: 201, traps: 12 }] }
+  };
+  var UNIQUE_ORDER = ['starfall', 'beequeen', 'icejail', 'goblin', 'rainbow', 'thorn', 'honey', 'bigsun', 'whirl', 'reaper', 'fox', 'bell'];
+  UNIQUE_ORDER.forEach(function (k) { var d = UNIQUES[k]; d.special = true; d.uniq = true; d.from = []; TOWERS[k] = d; KIND[k] = d.kind; });
+  var UNIQUE_MIN = 2, LEGEND_MIN = 6;
+  // the ones that hurt by themselves: an adventure's first pages always hold at least two of these
+  var UNIQUE_HIT = ['starfall', 'beequeen', 'goblin', 'rainbow', 'thorn', 'bigsun', 'reaper'];
+  function shuffled(list, dice) { var a = list.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand(dice) * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  // every adventure's own recipes: pages[0..2] are known from the start and use each first kind once
+  function drawRecipes(seed, first) {
+    var dice = { rng: hashSeed('pages:' + seed) }, k = shuffled(TOWER_ORDER, dice), u = shuffled(UNIQUE_ORDER, dice);
+    if (first) { k = ['spark', 'frost', 'mortar', 'needle', 'hive', 'lens']; u = ['starfall', 'beequeen', 'icejail'].concat(u.filter(function (x) { return ['starfall', 'beequeen', 'icejail'].indexOf(x) < 0; })); }
+    else for (var g = 0; g < 9 && u.slice(0, 3).filter(function (x) { return UNIQUE_HIT.indexOf(x) >= 0; }).length < 2; g++) u.push(u.shift());
+    var pairs = [[k[0], k[1]], [k[2], k[3]], [k[4], k[5]]], rest = [];
+    for (var i = 0; i < 6; i++) for (var j = i + 1; j < 6; j++) if (!(i % 2 === 0 && j === i + 1)) rest.push([k[i], k[j]]);
+    pairs = pairs.concat(shuffled(rest, dice));
+    return u.map(function (t, n) { return { a: pairs[n][0], b: pairs[n][1], out: t, on: n < 3 ? 1 : 0 }; });
+  }
+  function recipe13(st, out) { for (var i = 0; i < (st.rb || []).length; i++) if (st.rb[i].out === out) return st.rb[i]; return null; }
+  function knownRecipes(st) { return (st.rb || []).filter(function (r) { return r.on; }); }
+  // three pages to pick from: new recipes first, then a stronger copy of one already known
+  function drawPages(st) {
+    var dice = { rng: hashSeed('offer:' + st.srng + ':' + st.chain) }, unknown = shuffled(st.rb.filter(function (r) { return !r.on; }), dice), known = shuffled(knownRecipes(st), dice);
+    st.pages = unknown.slice(0, 3).map(function (r) { return { t: r.out }; });
+    while (st.pages.length < 3 && known.length) st.pages.push({ t: known.shift().out, up: 1 });
+  }
+  function takePage(st, i) {
+    var p = st.pages && st.pages[i];
+    if (!p) return { ok: false };
+    if (p.up) { if (!st.ub) st.ub = {}; st.ub[p.t] = (st.ub[p.t] || 0) + 1; } else {
+      // a new page comes with one of its two parts (the one the garden has less of), so the wonder is close at once
+      var r = recipe13(st, p.t), best = 1, n = {}; r.on = 1;
+      st.towers.concat(st.hand.map(function (h) { return { type: h.t, g: h.g }; })).forEach(function (x) { if (!TOWERS[x.type].special) { best = Math.max(best, x.g); if (x.g >= UNIQUE_MIN) n[x.type] = (n[x.type] || 0) + 1; } });
+      p.gift = (n[r.a] || 0) <= (n[r.b] || 0) ? r.a : r.b; p.g = Math.max(UNIQUE_MIN, best - 2);
+      st.hand.push({ t: p.gift, g: p.g, s: 0 });
+    }
+    st.pages = null; st.pv++;
+    logMove(st, ['g', i]);
+    emit(st, { k: 'page', type: p.t, up: !!p.up, gift: p.gift || null, g: p.g || 0 });
+    return { ok: true, type: p.t, up: !!p.up, gift: p.gift || null, g: p.g || 0 };
+  }
+  function pageBoost(st, type) { return 1 + 0.4 * ((st.ub && st.ub[type]) || 0); }
+  // which legend two different wonders become this adventure, and which myth two legends become
+  function legend13(st, a, b) {
+    var x = a < b ? a : b, y = a < b ? b : a;
+    return LEGEND_ORDER[hashSeed('legend:' + (st.rseed || 0) + ':' + x + ':' + y) % 4];
+  }
+  function mergeResult13(a, b, st) {
+    var da = TOWERS[a.t], db = TOWERS[b.t], hi = Math.max(a.g, b.g), lo = Math.min(a.g, b.g);
+    if (a.t === b.t) return a.g === b.g ? { t: a.t, g: a.g + 1, merge: true } : null;
+    if (!da.special && !db.special) {
+      if (lo < UNIQUE_MIN) return null;
+      for (var i = 0; i < st.rb.length; i++) {
+        var r = st.rb[i];
+        if (r.on && ((r.a === a.t && r.b === b.t) || (r.a === b.t && r.b === a.t))) return { t: r.out, g: hi, recipe: 'u-' + r.out, uniq: true };
+      }
+      return null;
+    }
+    // a wonder eats one of its own parts
+    if (da.uniq !== db.uniq && !da.legend && !db.legend) {
+      var u = da.uniq ? a : b, p = da.uniq ? b : a, q = recipe13(st, u.t);
+      return q && (q.a === p.t || q.b === p.t) && p.g === u.g ? { t: u.t, g: u.g + 1, merge: true, fed: true } : null;
+    }
+    if (da.uniq && db.uniq) return lo >= (TUNE.lmin || LEGEND_MIN) ? { t: legend13(st, a.t, b.t), g: hi, recipe: 'l-any', legend: 1 } : null;
+    if (da.legend && db.legend && da.legend === db.legend) {
+      if (lo < (TUNE.lmin || LEGEND_MIN) + 2 * da.legend) return null;
+      if (da.legend === 1) return { t: a.t === 'storm' || b.t === 'storm' ? 'eclipse' : 'grove', g: hi, recipe: 'l-any', legend: 2 };
+      if (da.legend === 2) return { t: 'origin', g: hi, recipe: 'l-any', legend: 3 };
+    }
+    return null;
   }
   var GRADE_MUL = 2.2;            // power per star past the third
 
@@ -1088,6 +1203,7 @@
       st.hand = []; st.srng = hashSeed('summon:' + st.rng); st.summons = 0; st.kup = {}; st.kbr = {}; st.recipes = []; st.pv = 1;
       if (st.rules >= 6) { st.lup = {}; st.lpity = 0; st.legends = []; }
       st.meta = opts.meta ? cleanMeta(opts.meta) : null;
+      if (st.rules >= 13) { st.rseed = st.rng; st.rb = drawRecipes(st.rseed, opts.first); st.ub = {}; st.pages = null; st.walk = []; st.traps = []; }
       if (st.meta) {
         st.maxLives += 2 * st.meta.life; st.lives = st.maxLives;
         if (!opts.chain) st.gold += 20 * st.meta.gold;
@@ -1108,7 +1224,10 @@
   var CHAIN_GIFT = 60;           // gold every new stage adds to what you carried
   var CHAIN_HEAL = 5;            // lights back after a chapter boss
   var FIRST_EASE = 0.7;          // rules 9: HP of 1-1's waves 6 on
-  function chainHp(n, rules) { var a = rules >= 4 ? TUNE.c41 : TUNE.c1, b = rules >= 4 ? TUNE.c42 : TUNE.c2; return Math.round((1 + a * n + b * n * n) * 100) / 100; }
+  function chainHp(n, rules) {
+    if (rules >= 13) return Math.round((1 + TUNE.c131 * n + TUNE.c132 * n * n + TUNE.c133 * n * n * n) * dpow(TUNE.c13x, Math.max(0, n - 10)) * 100) / 100;
+    var a = rules >= 4 ? TUNE.c41 : TUNE.c1, b = rules >= 4 ? TUNE.c42 : TUNE.c2; return Math.round((1 + a * n + b * n * n) * 100) / 100;
+  }
   // chain: { n: stages cleared in this adventure, gold, lives, bag: [{ t, l, s }], bonus: star gold every stage }
   function startChain(st, chain) {
     st.chain = chain.n || 0;
@@ -1121,13 +1240,23 @@
       // rules 9: every stage starts with at least half the garden's lights, so one leak at a low count can't end the next stage at once
       if (st.rules >= 9) st.lives = Math.max(st.lives, Math.ceil(st.maxLives / 2));
       st.lives0 = st.lives;
-      (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) { var h = { t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }; if (b.sh) h.sh = 1; st.hand.push(h); } });
+      (chain.bag || []).forEach(function (b) { if (TOWERS[b.t]) { var h = { t: b.t, g: Math.max(1, b.g | 0), s: b.s | 0 }; if (b.sh) h.sh = 1; if (b.sl) h.sl = b.sl | 0; st.hand.push(h); } });
       for (var k in (chain.kup || {})) if (TOWERS[k] && !TOWERS[k].special) st.kup[k] = Math.max(0, chain.kup[k] | 0);
       for (k in (chain.kbr || {})) if (KUP_BRANCH && TOWERS[k] && Array.isArray(chain.kbr[k])) st.kbr[k] = chain.kbr[k].filter(function (b) { return KUP_BRANCH[b]; }).slice(0, Math.floor(st.kup[k] / 10 || 0));
       st.summons = Math.max(0, chain.summons | 0);
       if (st.rules >= 6) {
         st.lpity = Math.max(0, chain.lpity | 0);
         for (k in (chain.lup || {})) if (LEGENDS[k]) st.lup[k] = Math.max(0, chain.lup[k] | 0);
+      }
+      if (st.rules >= 13) {
+        if (Array.isArray(chain.rb) && chain.rb.length) {
+          st.rseed = chain.rseed >>> 0;
+          var on = {}; chain.rb.forEach(function (o) { on[o] = 1; });
+          st.rb = drawRecipes(st.rseed, chain.first); st.rb.forEach(function (r) { r.on = on[r.out] ? 1 : 0; });
+          for (k in (chain.ub || {})) if (UNIQUES[k]) st.ub[k] = Math.max(0, chain.ub[k] | 0);
+        }
+        if (chain.first) st.first1 = 1;
+        if (st.chain) drawPages(st);
       }
       st.pv++;
       return;
@@ -1181,6 +1310,7 @@
     for (var k in base) o[k] = base[k];
     var extra = g - L.length, kl = kupLv(st, t.type), p = kupPow(kl) * metaPow(st);
     if (TOWERS[t.type].legend) p *= lupPow(lupLv(st, t.type));
+    if (TOWERS[t.type].uniq) { p *= pageBoost(st, t.type) * TUNE.uq; if (t.sl) p *= 1 + 0.06 * Math.floor(t.sl / 10); }
     if (st.sea && st.sea.stat === 'speed' && o.rate) o.rate = o.rate / st.sea.mult;
     if (extra > 0) {
       p *= dpow(GRADE_MUL, extra);
@@ -1265,6 +1395,17 @@
       }
     }
     st.links = links;
+    if (st.rules >= 13) for (i = 0; i < T.length; i++) {
+      if (T[i].type !== 'bell') continue;
+      var hs = 1 + Math.min(1.2, gradeLv(st, T[i]).haste + 0.06 * Math.max(0, T[i].g - 3));
+      for (j = 0; j < T.length; j++) {
+        if (!neighbours(T[i], T[j]) || T[j].type === 'bell') continue;
+        var f = T[j].fx = T[j].fx || {};
+        if (f.bell >= hs) continue;   // two bells do not add up: the better one counts
+        var was = f.bell || 1; f.bell = hs;
+        if (KIND[T[j].type] === 'beam') f.dmg = (f.dmg || 1) * hs / was; else f.rate = (f.rate || 1) * hs / was;
+      }
+    }
   }
   // combos a new tower of this type would make at (x,y) — for the build panel preview
   function combosAt(st, type, x, y) {
@@ -1364,6 +1505,9 @@
   function kupLv(st, type) {
     var d = TOWERS[type];
     if (!d) return 0;
+    if (d.uniq) { var r13 = recipe13(st, type); return r13 ? (kupLv(st, r13.a) + kupLv(st, r13.b)) / 2 : 0; }
+    // rules 13: a legend grows by the two kinds that were upgraded the most
+    if (d.legend && st.rules >= 13) { var ks = TOWER_ORDER.map(function (k) { return (st.kup && st.kup[k]) || 0; }).sort(function (a, b) { return b - a; }); return (ks[0] + ks[1]) / 2; }
     if (d.special) return (kupLv(st, d.from[0]) + kupLv(st, d.from[1])) / 2;
     return (st.kup && st.kup[type]) || 0;
   }
@@ -1422,6 +1566,11 @@
       if (st.summons === 1) { st.ft = t; st.fg = g; }
       else if (st.summons === 2 && st.ft && pool.indexOf(st.ft) >= 0) { t = st.ft; g = st.fg || 1; }
     }
+    // rules 13: the partner of the first kind comes as the 4th and 6th lantern, so the first wonder is always within six summons
+    if (st.rules >= 13 && !st.chain && st.ft && (st.summons === 4 || st.summons === 6)) {
+      var fr = knownRecipes(st).filter(function (r) { return r.a === st.ft || r.b === st.ft; })[0];
+      if (fr) { t = fr.a === st.ft ? fr.b : fr.a; if (st.summons === 4) st.fg2 = g; else g = st.fg2 || 1; }
+    }
     var leg = null;
     if (st.rules >= 6) {
       if (legendOpen(st)) {
@@ -1443,6 +1592,7 @@
   // a recipe opens when both kinds it uses have reached its level (specials: their parents' average)
   function recipeOpen(st, r) { return !r.gate || (kupLv(st, r.a) >= r.gate && kupLv(st, r.b) >= r.gate); }
   function mergeResult(a, b, st) {
+    if (st && st.rules >= 13) return mergeResult13(a, b, st);
     if (a.g !== b.g) return null;
     if (a.t === b.t) return { t: a.t, g: a.g + 1, merge: true };
     for (var i = 0; i < RECIPES.length; i++) {
@@ -1463,6 +1613,12 @@
     if (st.legends.indexOf(type) < 0) st.legends.push(type);
     emit(st, { k: 'legend', type: type, tier: LEGENDS[type].tier, g: g, x: x, y: y, how: how });
   }
+  // a wonder was just made: `fresh` the first time this adventure
+  function uniqueBorn(st, type, g, x, y, how) {
+    var id = 'u-' + type, fresh = st.recipes.indexOf(id) < 0;
+    if (fresh) st.recipes.push(id);
+    emit(st, { k: 'unique', type: type, g: g, x: x, y: y, how: how, fresh: fresh });
+  }
   function newTower(st, type, g, x, y, spent) {
     var t = { id: st.nextId++, type: type, x: x, y: y, cx: x + 0.5, cy: y + 0.5, g: g, lvl: Math.min(g, 3) - 1, spent: spent, cd: 0.2, target: TOWERS[type].target, beam: 0, beamT: 0, aim: -Math.PI / 2, dealt: 0, kills: 0 };
     st.towers.push(t);
@@ -1474,8 +1630,9 @@
     into.type = res.t; into.g = res.g; into.lvl = Math.min(res.g, 3) - 1; into.spent += other.s;
     into.target = TOWERS[res.t].target; into.beam = 0; into.beamT = 0; into.cd = Math.max(into.cd, 0.2);
     if (other.sh) into.sh = 1;   // a sparkle lantern stays a sparkle whatever it joins
+    if (st.rules >= 13) { if (into.sl || other.sl) into.sl = (into.sl || 0) + (other.sl || 0); if (res.uniq) { into.sl = 0; into.sk = 0.5; uniqueBorn(st, into.type, into.g, into.cx, into.cy, 'field'); } }
     if (res.legend) { into.sk = 2; legendBorn(st, res.t, res.g, into.cx, into.cy, 'field'); }
-    else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, x: into.cx, y: into.cy }); }
+    else if (res.recipe && !res.uniq && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, x: into.cx, y: into.cy }); }
     emit(st, { k: 'merge', x: into.cx, y: into.cy, type: res.t, g: res.g, recipe: res.recipe || null, shiny: !!into.sh });
     return res;
   }
@@ -1493,7 +1650,7 @@
     if (err) return { ok: false, err: err };
     var it = st.hand.splice(hi, 1)[0], t = towerAt(st, x, y), res = null;
     if (t) res = combine(st, t, it);
-    else { t = newTower(st, it.t, it.g, x, y, it.s); if (it.sh) t.sh = 1; st.stats.built++; emit(st, { k: 'build', x: t.cx, y: t.cy, type: t.type }); }
+    else { t = newTower(st, it.t, it.g, x, y, it.s); if (it.sh) t.sh = 1; if (it.sl) t.sl = it.sl; if (TOWERS[it.t].uniq) t.sk = 1; st.stats.built++; emit(st, { k: 'build', x: t.cx, y: t.cy, type: t.type }); }
     relink(st);
     logMove(st, ['p', hi, x, y]);
     return { ok: true, tower: t, merged: res };
@@ -1511,7 +1668,7 @@
     var err = canMove(st, id, x, y);
     if (err) return { ok: false, err: err };
     var a = towerById(st, id), b = towerAt(st, x, y), res = null;
-    if (b) { st.towers.splice(st.towers.indexOf(a), 1); res = combine(st, b, { t: a.type, g: a.g, s: a.spent, sh: a.sh }); a = b; }
+    if (b) { st.towers.splice(st.towers.indexOf(a), 1); res = combine(st, b, { t: a.type, g: a.g, s: a.spent, sh: a.sh, sl: a.sl }); a = b; }
     else { a.x = x; a.y = y; a.cx = x + 0.5; a.cy = y + 0.5; a.beam = 0; a.beamT = 0; emit(st, { k: 'move', x: a.cx, y: a.cy }); }
     relink(st);
     logMove(st, ['m', id, x, y]);
@@ -1548,7 +1705,7 @@
       autoCov[key] = pts;
     }
     var r = 1.5;
-    try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range; } catch (e) { /* default reach */ }
+    try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range > 9 ? 3 : lv.range; } catch (e) { /* default reach */ }
     var best = null, bv = -1, cx, cy, n, k, q;
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
       if (!isBuildable(st.map, x, y, gardenRules(st)) || towerAt(st, x, y)) continue;
@@ -1645,8 +1802,10 @@
     var a = st.hand[i], b = st.hand[j], res = mergeResult(b, a, st);
     var it = { t: res.t, g: res.g, s: a.s + b.s };
     if (a.sh || b.sh) it.sh = 1;
+    if (!res.uniq && (a.sl || b.sl)) it.sl = (a.sl || 0) + (b.sl || 0);
     st.hand[j] = it; st.hand.splice(i, 1);
     if (res.legend) legendBorn(st, res.t, res.g, null, null, 'hand');
+    else if (res.uniq) uniqueBorn(st, res.t, res.g, null, null, 'hand');
     else if (res.recipe && st.recipes.indexOf(res.recipe) < 0) { st.recipes.push(res.recipe); emit(st, { k: 'recipe', id: res.recipe, hand: true }); }
     emit(st, { k: 'merge', type: res.t, g: res.g, recipe: res.recipe || null, hand: true, shiny: !!it.sh });
     logMove(st, ['h', i, j]);
@@ -1713,8 +1872,8 @@
   // a lantern's strength as one number (for sorting what the adventure carries)
   function power(it) { return dpow(2.1, it.g - 1) * (TOWERS[it.t].special ? 2 : 1); }
   function chainCarry4(st) {
-    var o = stageOf(st.map), bag = st.hand.map(function (b) { var c = { t: b.t, g: b.g, s: b.s }; if (b.sh) c.sh = 1; return c; });
-    st.towers.forEach(function (t) { var c = { t: t.type, g: t.g, s: t.spent }; if (t.sh) c.sh = 1; bag.push(c); });
+    var o = stageOf(st.map), bag = st.hand.map(function (b) { var c = { t: b.t, g: b.g, s: b.s }; if (b.sh) c.sh = 1; if (b.sl) c.sl = b.sl; return c; });
+    st.towers.forEach(function (t) { var c = { t: t.type, g: t.g, s: t.spent }; if (t.sh) c.sh = 1; if (t.sl) c.sl = t.sl; bag.push(c); });
     bag.sort(function (a, b) { return power(b) - power(a) || b.s - a.s; });
     var gold = st.gold;
     bag.slice(TUNE.bag).forEach(function (b) { gold += Math.floor(b.s * 0.7); });
@@ -1722,6 +1881,7 @@
     for (k in st.kbr) kbr[k] = st.kbr[k].slice();
     var out = { n: (st.chain || 0) + 1, gold: Math.min(gold, TUNE.carry), lives: Math.min(st.maxLives, st.lives + (o && o.n === STAGE_N ? CHAIN_HEAL : 0)), bag: bag.slice(0, TUNE.bag), kup: kup, kbr: kbr, summons: st.summons || 0 };
     if (st.rules >= 6) { out.lpity = st.lpity || 0; out.lup = {}; for (k in (st.lup || {})) out.lup[k] = st.lup[k]; }
+    if (st.rules >= 13) { out.rseed = st.rseed; out.rb = knownRecipes(st).map(function (r) { return r.out; }); out.ub = {}; for (k in (st.ub || {})) out.ub[k] = st.ub[k]; if (st.first1) out.first = 1; }
     return out;
   }
 
@@ -1851,6 +2011,7 @@
     // events only (never saved): how close to the end of the path it fell, and which lantern got it
     var tot = e.flying ? e.flen : mapGeo(st.map, gardenRules(st)).paths[e.path].total;
     emit(st, { k: 'kill', x: e.x, y: e.y, type: e.type, gold: bounty, r: def.r, boss: !!def.boss, near: tot > 0 && e.dist > 0 && remaining(st, e) <= tot * 0.1, tw: tower ? tower.id : 0 });
+    if (st.rules >= 13) wonderKill(st, e, def, bounty);
     if (def.splits) {
       for (var i = 0; i < def.splits; i++) {
         var back = (i - 1) * 0.22;
@@ -1897,7 +2058,7 @@
       if (!cur || cur.hp <= 0 || !inRange(t, cur, lv.range + 0.15)) {
         var nt = pickTarget(st, t, def, lv);
         if (!nt) { t.beam = 0; t.beamT = 0; return; }
-        if (!cur || nt.id !== cur.id) t.beamT = 0;
+        if (!cur || nt.id !== cur.id) t.beamT = lv.heat ? t.beamT * 0.5 : 0;   // the noon sun keeps half its heat for the next one
         cur = nt; t.beam = nt.id;
       }
       t.beamT += dt;
@@ -1905,6 +2066,7 @@
       if (lv.chill) { var cap0 = ENEMIES[cur.type].slowCap, cs0 = Math.min(lv.chill, cap0 != null ? cap0 : 1); if (cs0 >= cur.slow || cur.slowT <= 0) cur.slow = cs0; cur.slowT = Math.max(cur.slowT, 0.3); }
       if (lv.brit) { cur.brittleAmt = Math.max(cur.brittleT > 0 ? cur.brittleAmt || 0 : 0, lv.brit); cur.brittleT = Math.max(cur.brittleT, 0.5); }
       var dps = lv.dpsMin + (lv.dpsMax - lv.dpsMin) * f;
+      if (lv.heat) dps *= 1 + lv.heat * t.beamT;   // the noon sun never stops heating up on one shadow
       t.aim = datan2(cur.y - t.cy, cur.x - t.cx);
       damage(st, cur, dps * dt, { pierce: true, tower: t, quiet: true });
       t.beamAcc = (t.beamAcc || 0) + dps * dt;
@@ -1934,7 +2096,8 @@
     t.aim = datan2(tg.y - t.cy, tg.x - t.cx);
     // critical hits come in a fixed, even pattern (no dice), so replays stay exact
     var crit = 1;
-    if (lv.crit) { t.nshot = (t.nshot || 0) + 1; if ((t.nshot * 0.6180339887) % 1 < lv.crit) { crit = 3; emit(st, { k: 'crit', x: tg.x, y: tg.y }); } }
+    if (t.type === 'fox') { t.nshot = (t.nshot || 0) + 1; if (t.nshot % 7 === 0) { crit = 10; emit(st, { k: 'crit', x: tg.x, y: tg.y }); emit(st, { k: 'paw', x: tg.x, y: tg.y }); } }
+    else if (lv.crit) { t.nshot = (t.nshot || 0) + 1; if ((t.nshot * 0.6180339887) % 1 < lv.crit) { crit = 3; emit(st, { k: 'crit', x: tg.x, y: tg.y }); } }
     if (kind === 'arc') {
       var fl = 0.6;
       var p = predict(st, tg, fl);
@@ -1954,6 +2117,8 @@
         if (lv.chill) shot.chill = lv.chill;
         if (lv.brit) shot.brit = lv.brit;
         if (lv.pierce) shot.pierce = 1;
+        if (lv.bow) { shot.bow = Math.floor(lv.bow + Math.max(0, (t.g || 1) - 3)); shot.seen = []; }
+        if (def.uniq) shot.u = t.type;
         st.shots.push(shot);
       });
     }
@@ -1986,6 +2151,7 @@
         keep.push(s);
         continue;
       }
+      if (s.bee) { if (stepBee(st, s, dt, tw)) keep.push(s); continue; }
       var tg = enemyById(st, s.target);
       if (tg && tg.hp > 0) { s.lx = tg.x; s.ly = tg.y; }
       var dx = s.lx - s.x, dy = s.ly - s.y, dist = dhypot(dx, dy);
@@ -1995,6 +2161,13 @@
           if (s.chill) { var cap = ENEMIES[tg.type].slowCap; var cs = Math.min(s.chill, cap != null ? cap : 1); if (cs > tg.slow || tg.slowT <= 0) tg.slow = Math.max(tg.slow, cs); tg.slowT = Math.max(tg.slowT, 0.8); }
           if (s.brit) { tg.brittleAmt = tg.brittleT > 0 ? Math.max(tg.brittleAmt || 0, s.brit) : s.brit; tg.brittleT = Math.max(tg.brittleT, 1.5); }
           damage(st, tg, s.dmg * (tg.flying ? (TOWERS[s.k].air ? s.airMul : AIR4) : 1), { tower: tw, kind: s.k, pierce: !!s.pierce });
+          if (s.bow > 0) {
+            // the rainbow leaps to the nearest shadow it has not touched yet, stronger every time
+            s.seen.push(tg.id); var nx = null, nd = 2.6;
+            for (var b = 0; b < st.enemies.length; b++) { var be = st.enemies[b]; if (be.hp <= 0 || s.seen.indexOf(be.id) >= 0) continue; var bd = dhypot(be.x - tg.x, be.y - tg.y); if (bd < nd) { nx = be; nd = bd; } }
+            if (!nx && s.seen.length > 1 && st.enemies.some(function (o) { return o.hp > 0 && o.id !== tg.id && dhypot(o.x - tg.x, o.y - tg.y) < 2.6; })) { s.seen = [tg.id]; s.bow--; keep.push(s); s.target = tg.id; continue; }
+            if (nx) { emit(st, { k: 'bow', x: tg.x, y: tg.y, x2: nx.x, y2: nx.y, n: s.seen.length }); s.x = tg.x; s.y = tg.y; s.target = nx.id; s.bow--; s.dmg *= 1.18; s.spd = 16; keep.push(s); continue; }
+          }
         }
         else if (!tg || tg.hp <= 0) {
           // retarget a nearby enemy so shots aren't wasted
@@ -2070,6 +2243,202 @@
     emit(st, { k: 'lskill', type: t.type, tier: d.tier, skill: d.skill.slice(), x: t.cx, y: t.cy, dmg: Math.round(total), n: live.length, pts: pts, lv: L, m: Math.floor(L / 5) });
   }
 
+  // ---------------------------------------------------------------- rules 13: what the wonders do
+  function wonderKill(st, e, def, bounty) {
+    var i, t, lv, paid = false;
+    if (e.frz > 0 && !def.boss) {
+      // a frozen shadow bursts into shards: its neighbours lose a share of what it had, and may burst in turn
+      var amt = e.maxHp * 0.35; e.frz = 0;
+      emit(st, { k: 'shatter', x: e.x, y: e.y });
+      for (i = 0; i < st.enemies.length; i++) { var o = st.enemies[i]; if (o !== e && o.hp > 0 && dhypot(o.x - e.x, o.y - e.y) <= 1.15) damage(st, o, amt, { pierce: true, quiet: true, kind: 'legend' }); }
+    }
+    for (i = 0; i < st.towers.length; i++) {
+      t = st.towers[i];
+      if (t.type === 'beequeen') {
+        lv = effLv(st, t);
+        var cap = lv.bees + 2 * Math.max(0, t.g - 3), have = 0;
+        for (var k = 0; k < st.shots.length; k++) if (st.shots[k].bee && st.shots[k].tower === t.id) have++;
+        if (have + (t.nb || 0) < cap) { t.nb = (t.nb || 0) + 1; emit(st, { k: 'bee', x: e.x, y: e.y, tx: t.cx, ty: t.cy }); if (!t.nbx) t.nbx = []; t.nbx.push(e.x, e.y); }
+      } else if (t.type === 'honey' && !paid) {
+        lv = effLv(st, t);
+        if (!inRange(t, e, lv.range)) continue;
+        paid = true;                                        // one shadow fills one pot
+        st.gold += bounty; st.stats.earned += bounty; t.jar = (t.jar || 0) + 1;
+        emit(st, { k: 'coin', x: e.x, y: e.y, gold: bounty });
+        if (t.jar >= 12) {
+          t.jar = 0;
+          var pot = Math.round((10 + 2 * st.wave + 4 * (st.chain || 0)) * (1 + 0.25 * (t.g - 2)));
+          st.gold += pot; st.stats.earned += pot;
+          emit(st, { k: 'jackpot', x: t.cx, y: t.cy, gold: pot, r: lv.range });
+          st.enemies.slice().forEach(function (o) { if (o.hp > 0 && inRange(t, o, lv.range)) damage(st, o, lv.sk, { pierce: true, tower: t, kind: 'boom' }); });
+        }
+      }
+    }
+  }
+  // a bee follows one shadow after another; bees left over circle their queen until the next wave
+  function stepBee(st, s, dt, queen) {
+    if (!queen || queen.type !== 'beequeen') return false;
+    var tg = s.target ? enemyById(st, s.target) : null, i;
+    if (s.wait > 0) { s.wait -= dt; s.x += s.vx * dt; s.y += s.vy * dt; return true; }
+    if (!tg || tg.hp <= 0) {
+      tg = null; var bd = 1e9;
+      for (i = 0; i < st.enemies.length; i++) { var e = st.enemies[i]; if (e.hp <= 0 || (e.dist < 0 && !e.flying)) continue; var d = dhypot(e.x - s.x, e.y - s.y) + (s.id % 5) * 0.4 * (i % 3); if (d < bd) { bd = d; tg = e; } }
+      s.target = tg ? tg.id : 0;
+    }
+    var gx, gy;
+    if (tg) { gx = tg.x; gy = tg.y; } else { var a = st.time * 1.6 + s.id * 2.4; gx = queen.cx + 0.7 * cosT(a); gy = queen.cy - 0.2 + 0.45 * cosT(a - 1.5707963267948966); }
+    var dx = gx - s.x, dy = gy - s.y, dist = dhypot(dx, dy), stp = (tg ? 5.5 : 3) * dt;
+    if (tg && dist <= stp + 0.1) {
+      damage(st, tg, effLv(st, queen).sk, { tower: queen, kind: 'hive' });
+      s.hits--; s.wait = 0.28; s.vx = -dy / (dist || 1) * 2.2; s.vy = dx / (dist || 1) * 2.2 - 0.6;
+      return s.hits > 0;
+    }
+    if (dist > 0.01) { s.x += dx / dist * Math.min(stp, dist); s.y += dy / dist * Math.min(stp, dist); }
+    return true;
+  }
+  // cosine from a short table, the same in every browser
+  var COS_T = [1, 0.9238795325112867, 0.7071067811865476, 0.3826834323650898, 0, -0.3826834323650898, -0.7071067811865476, -0.9238795325112867, -1, -0.9238795325112867, -0.7071067811865476, -0.3826834323650898, 0, 0.3826834323650898, 0.7071067811865476, 0.9238795325112867];
+  function cosT(a) { var u = a / 6.283185307179586 * 16, i = Math.floor(u), f = u - i; i = ((i % 16) + 16) % 16; return COS_T[i] * (1 - f) + COS_T[(i + 1) % 16] * f; }
+  function foxGifts(st) {
+    st.towers.forEach(function (t) {
+      if (t.type !== 'fox') return;
+      var pool = st.allowed.filter(function (k) { return !TOWERS[k].special; }), k = pool[Math.floor(srand(st) * pool.length)], g = 1 + Math.floor(Math.max(0, t.g - 2) / 2);
+      if (srand(st) < 0.25) g++;
+      st.hand.push({ t: k, g: g, s: 0 });
+      emit(st, { k: 'gift', type: k, g: g, x: t.cx, y: t.cy });
+    });
+  }
+  function anyLive(st, t, r) { for (var i = 0; i < st.enemies.length; i++) { var e = st.enemies[i]; if (e.hp > 0 && e.dist > 0 && (!r || inRange(t, e, r))) return true; } return false; }
+  function updateWonders(st, dt) {
+    var i, j, t, d, lv, e, geo = mapGeo(st.map, gardenRules(st));
+    for (i = 0; i < st.towers.length; i++) {
+      t = st.towers[i]; d = UNIQUES[t.type];
+      if (!d) continue;
+      if (t.type === 'beequeen') {
+        while (t.nb > 0) { t.nb--; var by = t.nbx.pop(), bx = t.nbx.pop(); st.shots.push({ k: 'hive', bee: 1, id: st.nextId++, x: bx, y: by, target: 0, hits: 4 + Math.floor(t.g / 2), wait: 0.35, vx: 0, vy: -1.2, tower: t.id, lx: bx, ly: by, dmg: 0, spd: 5.5 }); }
+        continue;
+      }
+      if (t.type === 'reaper') {
+        lv = effLv(st, t);
+        for (j = 0; j < st.enemies.length; j++) {
+          e = st.enemies[j];
+          if (e.hp <= 0 || e.dist < 0 || !inRange(t, e, lv.range)) continue;
+          if (e.hp > e.maxHp * (ENEMIES[e.type].boss ? 0.05 : Math.min(0.4, lv.reap + 0.01 * Math.max(0, t.g - 3)))) continue;
+          e.sh = 0; t.sl = (t.sl || 0) + 1;
+          emit(st, { k: 'reap', x: e.x, y: e.y, fx: t.cx, fy: t.cy, n: t.sl });
+          if (t.sl % 10 === 0) { st.pv++; emit(st, { k: 'soul', x: t.cx, y: t.cy, n: t.sl }); }
+          e.hp = 0; t.dealt += e.maxHp * lv.reap; kill(st, e, t);
+        }
+        continue;
+      }
+      if (!d.cd) continue;
+      if (t.sk == null) t.sk = 1;
+      t.sk -= dt;
+      if (t.sk > 0) continue;
+      if (t.type === 'thorn') { layThorn(st, t, geo); t.sk = d.cd; continue; }
+      lv = effLv(st, t);
+      var local = t.type === 'icejail' || t.type === 'whirl';
+      if (!anyLive(st, t, local ? lv.range : 0)) { t.sk = 0; continue; }
+      castWonder(st, t, lv, geo);
+      t.sk = d.cd;
+    }
+    // goblin fire runs up the path, burning and pushing back whatever it meets
+    for (i = st.walk.length - 1; i >= 0; i--) {
+      var w = st.walk[i], P = geo.paths[w.path % geo.paths.length];
+      w.d -= 2.6 * dt;
+      var pp = pathPos(P, Math.max(0, w.d)); w.x = pp.x; w.y = pp.y;
+      var src = towerById(st, w.tower);
+      for (j = 0; j < st.enemies.length; j++) {
+        e = st.enemies[j];
+        if (e.hp <= 0 || e.dist < 0 || w.hit[e.id] > st.time || dhypot(e.x - w.x, e.y - w.y) > 0.62) continue;
+        w.hit[e.id] = st.time + 0.6;
+        damage(st, e, w.dmg, { tower: src, pierce: true, kind: 'boom' });
+        if (e.hp > 0 && !ENEMIES[e.type].boss) { e.dist = Math.max(0, e.dist - tire(e, 0.6)); placeEnemy(st, e); }
+      }
+      if (w.d <= 0) st.walk.splice(i, 1);
+    }
+    for (i = st.traps.length - 1; i >= 0; i--) {
+      var tp = st.traps[i];
+      for (j = 0; j < st.enemies.length; j++) {
+        e = st.enemies[j];
+        if (e.hp <= 0 || e.flying || e.dist < 0 || dhypot(e.x - tp.x, e.y - tp.y) > 0.32) continue;
+        var ts = towerById(st, tp.tower), amtT = tp.dmg;
+        st.traps.splice(i, 1);
+        emit(st, { k: 'thorn', x: tp.x, y: tp.y });
+        st.enemies.slice().forEach(function (o) {
+          if (o.hp <= 0 || o.flying || dhypot(o.x - tp.x, o.y - tp.y) > 0.75) return;
+          var c = ENEMIES[o.type].slowCap; o.slow = Math.max(o.slow, Math.min(0.85, c != null ? c : 1)); o.slowT = Math.max(o.slowT, 0.8);
+          damage(st, o, amtT, { tower: ts, pierce: true, kind: 'boom' });
+        });
+        break;
+      }
+    }
+  }
+  // every shove or freeze works less on a shadow that has already been through one, so nothing is held forever
+  function tire(e, amt) { var k = e.tired || 0; e.tired = k + 1; return amt * dpow(0.68, k); }
+  function layThorn(st, t, geo) {
+    var lv = effLv(st, t), cap = lv.traps + 2 * Math.max(0, t.g - 3), mine = 0, i;
+    for (i = 0; i < st.traps.length; i++) if (st.traps[i].tower === t.id) { mine++; st.traps[i].dmg = lv.sk; }
+    if (mine >= cap) return;
+    // the free spot of the path in reach that is furthest from the thorns already there
+    var best = null, bv = -1;
+    geo.paths.forEach(function (P) {
+      for (var d = 0.6; d < P.total - 0.4; d += 0.4) {
+        var p = pathPos(P, d);
+        if (dhypot(p.x - t.cx, p.y - t.cy) > lv.range) continue;
+        var near = 9;
+        for (var k = 0; k < st.traps.length; k++) near = Math.min(near, dhypot(p.x - st.traps[k].x, p.y - st.traps[k].y));
+        if (near > bv + 0.001) { bv = near; best = p; }
+      }
+    });
+    if (!best || bv < 0.2) return;
+    st.traps.push({ x: best.x, y: best.y, tower: t.id, dmg: lv.sk, at: st.time });
+    emit(st, { k: 'plant', x: best.x, y: best.y });
+  }
+  function castWonder(st, t, lv, geo) {
+    var live = st.enemies.filter(function (e) { return e.hp > 0 && e.dist > 0; }), i;
+    if (t.type === 'icejail') {
+      var n = 0;
+      live.forEach(function (e) {
+        if (!inRange(t, e, lv.range)) return;
+        e.frz = Math.max(e.frz || 0, tire(e, 2.4 + 0.1 * Math.min(10, t.g - 2))); n++;
+        damage(st, e, lv.sk, { tower: t, pierce: true, kind: 'frost' });
+      });
+      emit(st, { k: 'wonder', type: t.type, x: t.cx, y: t.cy, r: lv.range, n: n });
+    } else if (t.type === 'starfall') {
+      // the thickest crowd first, then the next one away from it
+      var spots = [], cnt = 5 + Math.min(8, t.g - 2);
+      var val = live.map(function (e) { var c = 0; live.forEach(function (o) { if (dhypot(o.x - e.x, o.y - e.y) < 1) c++; }); return { e: e, c: c + (ENEMIES[e.type].boss ? 4 : 0) }; });
+      val.sort(function (a, b) { return b.c - a.c || remaining(st, a.e) - remaining(st, b.e); });
+      for (i = 0; i < cnt; i++) {
+        var v = val[i % val.length].e, dur = 0.55 + i * 0.13, p = predict(st, v, dur * (v.frz > 0 ? 0 : 1));
+        spots.push(p.x, p.y);
+        st.shots.push({ k: 'arc', star: 1, sx: p.x + 3, sy: p.y - 7, tx: p.x, ty: p.y, t: 0, dur: dur, dmg: lv.sk, splash: 0.95, tower: t.id, brit: 0 });
+      }
+      emit(st, { k: 'wonder', type: t.type, x: t.cx, y: t.cy, n: cnt, pts: spots });
+    } else if (t.type === 'goblin') {
+      for (i = 0; i < geo.paths.length; i++) st.walk.push({ path: i, d: geo.paths[i].total, dmg: lv.sk, tower: t.id, hit: {}, x: geo.goal.x, y: geo.goal.y, g: t.g });
+      emit(st, { k: 'wonder', type: t.type, x: t.cx, y: t.cy, tx: geo.goal.x, ty: geo.goal.y });
+    } else if (t.type === 'whirl') {
+      var by = {}, pts = [];
+      live.forEach(function (e) { if (inRange(t, e, lv.range) && !e.flying && !ENEMIES[e.type].boss) by[e.path] = Math.min(by[e.path] == null ? 1e9 : by[e.path], e.dist); });
+      live.forEach(function (e) {
+        if (!inRange(t, e, lv.range)) return;
+        if (!ENEMIES[e.type].boss) {
+          pts.push(e.x, e.y);
+          var pull = tire(e, 3); e.dist = e.flying ? Math.max(0, e.dist - pull * 0.4) : Math.max(0, Math.max(e.dist - pull, by[e.path] - 0.4)); placeEnemy(st, e);
+        }
+        e.brittleAmt = Math.max(e.brittleT > 0 ? e.brittleAmt || 0 : 0, 0.45); e.brittleT = Math.max(e.brittleT, 2.6);
+        damage(st, e, lv.sk, { tower: t, pierce: true, kind: 'frost' });
+      });
+      emit(st, { k: 'wonder', type: t.type, x: t.cx, y: t.cy, r: lv.range, pts: pts });
+    } else if (t.type === 'bell') {
+      var got = [];
+      st.towers.forEach(function (o) { if (!neighbours(t, o) || o.type === 'bell') return; o.cd = 0; if (o.sk != null) o.sk = Math.min(o.sk, 0.15); got.push(o.cx, o.cy); });
+      emit(st, { k: 'wonder', type: t.type, x: t.cx, y: t.cy, r: 1.6, pts: got });
+    }
+  }
+
   function updateEnemies(st, dt) {
     var geo = mapGeo(st.map, gardenRules(st));
     for (var i = 0; i < st.enemies.length; i++) {
@@ -2080,7 +2449,8 @@
       if (e.flash > 0) e.flash -= dt;
       var def = ENEMIES[e.type];
       if (def.shield) { if (e.shT > 0) e.shT -= dt; else if (e.sh < e.shMax) e.sh = Math.min(e.shMax, e.sh + e.shMax * 0.3 * dt); }
-      e.dist += e.speed * (1 - e.slow) * dt;
+      if (e.frz > 0) { e.frz -= dt; if (!def.boss) { if (def.shield && e.shT > 0) e.shT -= dt; continue; } }
+      e.dist += e.speed * (1 - e.slow) * (e.frz > 0 ? 0.5 : 1) * dt;
       e.wob += dt * (3 + e.speed * 2);
       placeEnemy(st, e);
       if (def.heal) {
@@ -2129,6 +2499,7 @@
     }
     for (var i = 0; i < st.towers.length; i++) updateTower(st, st.towers[i], dt);
     if (st.rules >= 6) updateLegends(st, dt);
+    if (st.rules >= 13) updateWonders(st, dt);
     updateShots(st, dt);
     updateEnemies(st, dt);
     if (st.lives <= 0) {
@@ -2141,6 +2512,7 @@
       var b = Math.round((20 + st.wave * 3) * seaMult(st, 'gold'));
       st.gold += b; st.stats.earned += b;
       emit(st, { k: 'clear', n: st.wave, gold: b });
+      if (st.rules >= 13) foxGifts(st);
       if (st.wave >= totalWaves(st)) { st.result = 'win'; emit(st, { k: 'win' }); }
     }
   }
@@ -2366,6 +2738,7 @@
     if (!st.found) st.found = [];
     if (!st.links) st.links = [];
     if (st.rules >= 4) { if (!st.hand) st.hand = []; if (!st.kup) st.kup = {}; if (!st.kbr) st.kbr = {}; if (!st.recipes) st.recipes = []; st.pv = 1; }
+    if (st.rules >= 13) { if (!st.rb) st.rb = drawRecipes(st.rseed || 1); if (!st.ub) st.ub = {}; if (!st.walk) st.walk = []; if (!st.traps) st.traps = []; }
     if (st.rules >= 6) { if (!st.lup) st.lup = {}; if (!st.legends) st.legends = []; if (!st.lpity) st.lpity = 0; }
     if (!st.stats.leakType) { st.stats.leakType = {}; st.stats.leakWave = {}; }
     st.events = [];
@@ -2389,6 +2762,7 @@
     RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, placementFootprint: placementFootprint, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, KIND_GREAT_CHANCE: KIND_GREAT_CHANCE, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
+    UNIQUES: UNIQUES, UNIQUE_ORDER: UNIQUE_ORDER, UNIQUE_MIN: UNIQUE_MIN, LEGEND_MIN: LEGEND_MIN, drawRecipes: drawRecipes, recipe13: recipe13, knownRecipes: knownRecipes, takePage: takePage, pageBoost: pageBoost, castWonder: castWonder,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
     WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed

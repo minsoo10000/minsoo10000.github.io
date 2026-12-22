@@ -309,6 +309,7 @@ function world(opts) {
     assert.ok(!x.GA().busy());
     assert.ok(!x.dom.endDlg.find(c => c.id === 'cgOffer'), 'no offer at a break with an ad');
     x.$('eNext').click();
+    assert.ok(x.UI().G.st.pages && x.UI().G.paused, 'the new recipe is picked first'); x.$('pageList').children[0].click();
     assert.strictEqual(x.calls[x.calls.length - 1], 'gameplayStart', 'next stage is gameplay again');
   });
   await test('stage 9 cleared: the boss-gold offer instead of a break; gold lands in the carried purse', async () => {

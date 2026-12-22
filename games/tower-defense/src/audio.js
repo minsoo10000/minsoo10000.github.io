@@ -68,13 +68,32 @@
       [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) { tone(f * up, f * up * 1.01, 0.5, 'triangle', 0.1, 0.25 + i * 0.09); });
       tone(2093 * up, 2093 * up, 0.9, 'sine', 0.07, 0.85);
     },
+    // a wonder is born: a breath, a low swell and a bright run that ends on its own chord
+    unique: function (type) {
+      var root0 = { starfall: 587, beequeen: 523, icejail: 698, goblin: 466, rainbow: 659, thorn: 494, honey: 554, bigsun: 622, whirl: 440, reaper: 415, fox: 740, bell: 784 }[type] || 523;
+      noise(0.7, 1400, 0.1); tone(root0 / 4, root0 / 8, 0.9, 'sine', 0.22);
+      [1, 1.25, 1.5, 2, 2.5, 3].forEach(function (m, i) { tone(root0 * m, root0 * m * 1.005, 0.4, 'triangle', 0.1, 0.18 + i * 0.075); });
+      [2, 2.5, 3, 4].forEach(function (m) { tone(root0 * m, root0 * m, 1.1, 'sine', 0.045, 0.68); });
+    },
+    w_icejail: function () { [2093, 2637, 3136, 3520].forEach(function (f, i) { tone(f, f * 0.98, 0.35, 'sine', 0.05, i * 0.03); }); noise(0.4, 7000, 0.09); },
+    w_shatter: function () { noise(0.16, 8000, 0.16); tone(2600, 1300, 0.12, 'triangle', 0.06); tone(3400, 1900, 0.1, 'square', 0.025, 0.03); },
+    w_starfall: function () { [0, 0.13, 0.26, 0.39, 0.52].forEach(function (d, i) { tone(2400 - i * 180, 500, 0.4, 'sine', 0.05, d); }); },
+    w_goblin: function () { tone(180, 420, 0.35, 'sawtooth', 0.09); tone(420, 760, 0.3, 'triangle', 0.09, 0.12); noise(0.5, 1800, 0.1); },
+    w_whirl: function () { tone(240, 900, 0.5, 'sine', 0.13); tone(360, 1200, 0.45, 'sine', 0.06, 0.05); noise(0.6, 1200, 0.14); },
+    w_bell: function () { [[523, 0.16], [1046, 0.09], [1567, 0.06], [2217, 0.035]].forEach(function (p) { tone(p[0], p[0] * 0.995, 1.5, 'sine', p[1]); }); },
+    w_bow: function (n) { var f = 660 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, (n || 1) - 1)] / 12); tone(f, f * 1.01, 0.12, 'triangle', 0.07); },
+    w_reap: function () { noise(0.12, 5000, 0.08); tone(900, 240, 0.16, 'triangle', 0.08); },
+    w_soul: function () { [330, 440, 660].forEach(function (f, i) { tone(f, f * 1.02, 0.5, 'sine', 0.09, i * 0.09); }); },
+    w_thorn: function () { tone(700, 180, 0.08, 'square', 0.05); noise(0.07, 2600, 0.12); },
+    w_jackpot: function () { for (var i = 0; i < 9; i++) tone(1200 + (i % 4) * 260, 1800 + (i % 4) * 260, 0.09, 'square', 0.045, i * 0.055); [784, 988, 1319, 1568].forEach(function (f, i) { tone(f, f, 0.3, 'triangle', 0.1, 0.1 + i * 0.07); }); },
+    w_gift: function () { [880, 1175, 1480, 1760].forEach(function (f, i) { tone(f, f * 1.01, 0.14, 'triangle', 0.09, i * 0.06); }); },
     sk_chain: function () { noise(0.35, 6000, 0.16); [0, 0.06, 0.12, 0.2].forEach(function (d) { tone(1400 + Math.random() * 900, 200, 0.12, 'square', 0.05, d); }); },
     sk_burst: function () { noise(0.6, 4000, 0.12); [784, 1175, 1568, 2349].forEach(function (f, i) { tone(f, f * 1.02, 0.6, 'triangle', 0.08, i * 0.03); }); },
     sk_time: function () { tone(880, 220, 1.2, 'sine', 0.12); [0, 0.3, 0.6, 0.9].forEach(function (d) { tone(1760, 1760, 0.05, 'square', 0.05, d); }); },
     sk_stomp: function () { tone(70, 30, 0.8, 'sine', 0.4); noise(0.7, 300, 0.4); tone(140, 60, 0.4, 'sawtooth', 0.1, 0.05); },
     great: function () { [1047, 1319, 1568, 2093].forEach(function (f, i) { tone(f, f * 1.01, 0.14, 'triangle', 0.09, 0.12 + i * 0.05); }); noise(0.2, 5000, 0.04, 0.1); }
   };
-  var GAP = { sk_chain: 0.3, sk_burst: 0.3, sk_time: 0.3, sk_stomp: 0.3, kup: 0.04, summon: 0.04, crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
+  var GAP = { w_shatter: 0.05, w_bow: 0.03, w_reap: 0.08, w_thorn: 0.08, w_starfall: 0.4, w_goblin: 0.4, w_whirl: 0.3, w_icejail: 0.3, w_bell: 0.5, w_soul: 0.3, w_gift: 0.3, sk_chain: 0.3, sk_burst: 0.3, sk_time: 0.3, sk_stomp: 0.3, kup: 0.04, summon: 0.04, crit: 0.08, fire_spark: 0.07, fire_hive: 0.12, fire_needle: 0.06, fire_mortar: 0.08, fire_frost: 0.2, kill: 0.04, boom: 0.06 };
   // a page may not make sound before the first tap or key; asking earlier only fills the console with warnings
   function awake() { var u = root.navigator && root.navigator.userActivation; return !!ac || !u || u.hasBeenActive; }
   var Audio = {
