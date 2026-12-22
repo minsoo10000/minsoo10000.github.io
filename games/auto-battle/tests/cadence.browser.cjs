@@ -10,7 +10,7 @@ const c=await b.newContext({viewport:{width,height},locale:lang==='ko'?'ko-KR':'
 await c.addInitScript(()=>{window.requestAnimationFrame=f=>(window.__frame=f,1);localStorage.setItem('gamebox:lang',navigator.language.startsWith('ko')?'ko':'en')});
 const outer=await c.newPage(),errors=[];outer.on('pageerror',e=>errors.push(e.message));await outer.goto(url+(embed?'/embed':'/'));
 let p=embed?outer.frames().find(f=>f.parentFrame()):outer;
-await p.locator('#btnPlay').click();A.match(await p.evaluate(()=>EKUI.state().key),/\.b4$/);
+await p.locator('#btnPlay').click();A.match(await p.evaluate(()=>EKUI.state().key),/\.b5$/);
 await p.evaluate(()=>{EKUI.tick(200);window.__frame?.(1000);window.__frame?.(1034)});
 let ss=await p.evaluate(()=>({key:EKUI.state().key,pressure:EKUI.state().pressureKind,enemies:EKUI.state().enemies.filter(e=>e.pressure).length,goal:document.querySelector('#nextGoal').innerText}));
 A.equal(ss.pressure,'heavy');A.ok(ss.enemies>=1);
@@ -18,13 +18,13 @@ const flareBox=await p.locator('#btnFlare').boundingBox();A.ok(flareBox.width>=4
 await p.locator('#btnFlare').click();const log=await p.evaluate(()=>EKUI.state().log.slice());A.ok(log.some(x=>/^f/.test(x)));
 await p.locator('#btnPause').click();await p.locator('#btnHome').click();const checkpoint=await p.evaluate(()=>JSON.stringify(EKUI.data().run));A.ok(checkpoint.includes('.b4'));
 await outer.reload();p=embed?outer.frames().find(f=>f.parentFrame()):outer;
-await p.locator('#btnPlay').click();A.match(await p.evaluate(()=>EKUI.state().key),/\.b4$/);A.deepEqual(await p.evaluate(()=>EKUI.state().log),log);
+await p.locator('#btnPlay').click();A.match(await p.evaluate(()=>EKUI.state().key),/\.b5$/);A.deepEqual(await p.evaluate(()=>EKUI.state().log),log);
 // Complete actual restored run by its existing controls/test clock; normal economy records one result only.
 for(let n=0;n<500;n++){const state=await p.evaluate(()=>({over:EKUI.state().over,phase:EKUI.state().phase}));if(state.over)break;if(state.phase==='offer')await p.evaluate(()=>EKUI.pick(0));else await p.evaluate(()=>EKUI.tick(300))}
 A.equal(await p.locator('#result.on').count(),1);A.match(await p.locator('#resNews').innerText(),lang==='ko'?/이번 구성/:/This build/);
 const runs=await p.evaluate(()=>EKUI.data().runs);await p.evaluate(()=>EKUI.tick(10));A.equal(await p.evaluate(()=>EKUI.data().runs),runs);
 if(await p.evaluate(()=>EKUI.state().won)){
- await p.locator('#btnAgain').click();A.match(await p.evaluate(()=>EKUI.state().key),/\.b4$/);A.equal(await p.evaluate(()=>EKUI.state().stageNo),2);
+ await p.locator('#btnAgain').click();A.match(await p.evaluate(()=>EKUI.state().key),/\.b5$/);A.equal(await p.evaluate(()=>EKUI.state().stageNo),2);
  await p.evaluate(()=>{for(let i=0;i<12&&EKUI.state().phase==='offer';i++)EKUI.pick(0);EKUI.tick(200);window.__frame?.(2000);window.__frame?.(2034)});
  A.equal(await p.evaluate(()=>EKUI.state().pressureKind),'pair');A.match(await p.locator('#nextGoal').innerText(),lang==='ko'?/쌍 파수꾼/:/Twin sentinels/);
 }

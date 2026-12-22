@@ -96,7 +96,7 @@ function journeys(seed, opts, maxJ) {
     n++; S.startJourney(d, bestHero(d), opts && opts.week);
     while (d.journey) {
       const j = S.journeyNext(d), o = Object.assign({}, opts || {}, { carry: j.carry });
-      const st = play((!opts || !opts.legacy ? T.journeyKey : T.freeKey)(seed * 131 + (++stages) * 7919, j.stage, 0, j.hero, j.camp, j.week), o);
+      const st = play((opts && opts.deep ? T.deepKey : opts && opts.cadence ? T.cadenceKey : !opts || !opts.legacy ? T.journeyKey : T.freeKey)(seed * 131 + (++stages) * 7919, j.stage, 0, j.hero, j.camp, j.week), o);
       secs += st.t / 30; const out = S.recordRun(d, T.summary(st)); buyAll(S, d);
       if (out.journeyDone && !done) { done = true; if (!after) { S.endJourney(d); out.journeyEnd = true; out.journeyReached = T.NSTAGES; } }
       if (d.journey && d.journey.stage > 200) { out.journeyReached = d.journey.stage - 1; S.endJourney(d); out.journeyEnd = true; }

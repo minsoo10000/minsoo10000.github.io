@@ -97,6 +97,8 @@
     var end = TUNE.hpA[depth - 1], start = Math.min(end, foeHp(no - (no - 1) % PER - 1) * 1.5);
     return start + (end - start) * ((no - 1) % PER) / (PER - 1);
   }
+  // evolved weapons do more under b5, so foes keep step with them from chapter 2 on
+  function deepHp(no) { return TUNE.deepHp[Math.min(5, Math.ceil(no / PER)) - 1]; }
   function journeyFoeDmg(no) {
     var depth = Math.ceil(no / PER); if (depth < 2 || no > NSTAGES) return foeDmg(no);
     var end = TUNE.dmA[depth - 1], start = Math.min(end, TUNE.dmA[depth - 2] * (depth === 2 ? 2 : 1.1));
@@ -143,13 +145,16 @@
     { id: 'insight', a: 'wisdom', b: 'haste', name: '깨달음', d: '다시 뽑기 +2' }
   ];
   var SYN_LV = 2;
-  // evolution: a weapon at Lv 5 or more whose combo is on can evolve when a chest says so. It hits twice as hard and
-  // takes a new name; nothing else about it changes, so the field stays readable.
+  // evolution: a weapon whose combo is on. Older rules: at Lv 5, from a chest, twice the damage. b5: at Lv 3, when a wave ends,
+  // and the weapon learns the move in d (tickMoves).
   var EVO = {
-    bolt: { name: '별빛 창' }, orbit: { name: '해바라기 등불' }, nova: { name: '작은 태양' }, chain: { name: '천둥 왕관' },
-    frost: { name: '겨울 심장' }, mortar: { name: '유성 비' }, thorn: { name: '가시 숲' }
+    bolt: { name: '별빛 창', d: '빛의 창이 줄지어 선 적을 한꺼번에 꿰뚫어요' }, orbit: { name: '해바라기 등불', d: '등불이 불타는 씨앗을 사방으로 뿌려요' },
+    nova: { name: '작은 태양', d: '폭발할 때마다 훨씬 넓게 한 번 더 터져요' }, chain: { name: '천둥 왕관', d: '하늘에서 여섯 적에게 벼락이 떨어져요' },
+    frost: { name: '겨울 심장', d: '둘레가 통째로 얼고, 언 적은 얼음으로 터져요' }, mortar: { name: '유성 비', d: '적이 몰린 곳에 별똥별 일곱 개가 쏟아져요' },
+    thorn: { name: '가시 숲', d: '모닥불 둘레에 가시 울타리가 자라나요' }
   };
-  var EVO_LV = 5;
+  var EVO_LV = 5, EVO_LV2 = 3, DEEP_FROM = 20261223;   // the daily fire follows the b5 rules from this date on; earlier days replay as they were
+  function evoLv(st) { return st && st.deep ? EVO_LV2 : EVO_LV; }
   // weekly rules: one rule for every stage of a journey started that week (Monday to Sunday, from the player's own date).
   // The rule is written into the run key (.w<n>), so a run replays and verifies the same way any week. Each rule is mild:
   // some give more, some change the shape of the waves.
@@ -231,6 +236,8 @@
   function journeyKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b1'; }
   function staggerKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b2'; }
   function cadenceKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b4'; }
+  // b5: the b4 rules, and an evolved weapon learns a move of its own (evolution comes at Lv 3, by itself, when a wave ends)
+  function deepKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b5'; }
   function dailyKey(n) { return 'D' + n; }
   function parseKey(k) {
     if (typeof k !== 'string') return null;
@@ -239,10 +246,10 @@
       var n = +m[1]; if (!validDate(n)) return null;
       var dn = dayNum(Math.floor(n / 10000), Math.floor(n / 100) % 100, n % 100);
       var dch = (dn % STAGES.length) + 1;
-      return { mode: 'daily', seed: hashS(k), stage: (dch - 1) * PER + 6, ch: dch, heat: 0, hero: HERO_IDS[Math.floor(dn / 5) % HERO_IDS.length], camp: {}, scale: 2, date: n,
+      return { mode: 'daily', deep: n >= DEEP_FROM ? 1 : 0, seed: hashS(k), stage: (dch - 1) * PER + 6, ch: dch, heat: 0, hero: HERO_IDS[Math.floor(dn / 5) % HERO_IDS.length], camp: {}, scale: 2, date: n,
         plan: { ch: dch, idx: 6, waves: 5, w0: 6, boss: true, eliteW: 3, scale: 2, picks: 3 + 5 } };
     }
-    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b[124])?$/.exec(k);
+    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b[1245])?$/.exec(k);
     if (!m || +m[1] > 4294967295 || !HEROES[m[4]]) return null;
     var camp = {};
     if (m[5] !== '-') {
@@ -253,14 +260,14 @@
       }
     }
     var info = stageInfo(+m[2]);
-    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, tactics: m[7] === '.b2' || m[7] === '.b4' ? 1 : 0, cadence: m[7] === '.b4' ? 1 : 0, scale: info.ch, plan: info };
+    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, tactics: m[7] === '.b2' || m[7] === '.b4' || m[7] === '.b5' ? 1 : 0, cadence: m[7] === '.b4' || m[7] === '.b5' ? 1 : 0, deep: m[7] === '.b5' ? 1 : 0, scale: info.ch, plan: info };
   }
   function campDef(id) { for (var i = 0; i < CAMP.length; i++) if (CAMP[i].id === id) return CAMP[i]; return null; }
 
   // ------------------------------------------------------------ run
   // carry: what the keeper brings from the stage before on a journey (fire, level, skills, relics), as a carry string.
   // A run with a carry starts with that build instead of the prep picks.
-  var TUNE = { rest: 0.2, xpFrom: 12, xp2: 0.6, hpA: [1.3, 24, 78, 170, 315], dmA: [1.1, 4.2, 6, 7.2, 8.6], boss: [1.4, 2.6, 2.9, 3.1, 3.1], hpG: 1.05, dmG: 1.02, goldK: 0.6, ch1: 0.7 };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
+  var TUNE = { evoMul: 1.6, hotAfter: 10, hotStep: 0.1, deepHp: [1, 1.2, 1.35, 1.5, 1.6], rest: 0.2, xpFrom: 12, xp2: 0.6, hpA: [1.3, 24, 78, 170, 315], dmA: [1.1, 4.2, 6, 7.2, 8.6], boss: [1.4, 2.6, 2.9, 3.1, 3.1], hpG: 1.05, dmG: 1.02, goldK: 0.6, ch1: 0.7 };   // tuned with tools/bot.js --journey   // rest: how much of the fire comes back between two stages of a journey; boss: boss strength per chapter on a journey
   function makeCarry(st) {
     var sk = st.order.map(function (id) { return id + ':' + st.skills[id]; }).join(','), hp = Math.max(1, Math.round(st.hp * 10));
     return 'h' + hp + ';l' + st.lv + ';x' + Math.round(st.xp * 100) + ';s' + sk + ';r' + st.relics.join(',') + ';p' + (st.pendPicks | 0) + ';q' + (st.pendRelic | 0) + ';v' + Math.max(0, st.revives | 0) + ';k' + st.stk.ember + ',' + st.stk.grow + ';e' + Object.keys(st.evo).sort().join(',') + baseStr(st);
@@ -282,7 +289,7 @@
     });
     if (!ok || used.w > SLOTS.w || used.p > SLOTS.p) return null;
     if (c.relics.some(function (id, i) { return !RELICS[id] || c.relics.indexOf(id) !== i; })) return null;
-    if (c.evo.some(function (id, i) { return !EVO[id] || c.evo.indexOf(id) !== i || (c.skills[id] | 0) < EVO_LV; })) return null;
+    if (c.evo.some(function (id, i) { return !EVO[id] || c.evo.indexOf(id) !== i || (c.skills[id] | 0) < EVO_LV2; })) return null;
     if (m[12]) m[12].split(',').forEach(function (x) { var a = x.split(':'); if (!c.skills[a[0]] || c.base[a[0]] || +a[1] >= c.skills[a[0]]) ok = false; else c.base[a[0]] = +a[1]; });
     if (!ok) return null;
     return c;
@@ -294,7 +301,7 @@
     var st = {
       key: key, seedKey: seedKey, balance: p.balance || 0, mode: p.mode, stageN: pl.ch, depth: pl.depth || pl.ch, endless: !!pl.endless, stageNo: p.stage, idx: pl.idx, waves: pl.waves, w0: pl.w0, bossStage: pl.boss, eliteW: pl.eliteW, weff: pl.w0, fell: 0, stars: 0, stage: stg, heat: p.heat, heroId: p.hero, camp: p.camp,
       week: p.week | 0, wk: WEEKLY[p.week | 0] ? WEEKLY[p.week | 0].id : '', lock: '', lvBase: {},
-      hpMul: sc.hp * (1 + 0.15 * p.heat) * (p.week === 3 ? 0.75 : p.week === 6 ? 1.35 : 1), dmgMul: sc.dmg * (1 + 0.1 * p.heat), scoreMul: 1 + 0.5 * p.heat,
+      hpMul: sc.hp * (p.deep && p.mode !== 'daily' ? deepHp(p.stage) : 1) * (1 + 0.15 * p.heat) * (p.week === 3 ? 0.75 : p.week === 6 ? 1.35 : 1), dmgMul: sc.dmg * (1 + 0.1 * p.heat), scoreMul: 1 + 0.5 * p.heat,
       ro: rng(hashS(seedKey + '/offer')), rc: rng(hashS(seedKey + '/combat')),
       t: 0, wave: 0, phase: 'rest', phaseT: 60, over: false, won: false,
       hp: 0, maxHp: 0, inv: 0, lv: 1, px: FIREX, py: FIREY, logCd: 200, blocks: 0, taps: 0, warns: [], xp: 0, gold: 0, kills: 0, score: 0, dmgDone: 0, hurt: 0, lowFr: 1,
@@ -304,6 +311,7 @@
       pendPicks: 0, pendRelic: 0, offer: null, rerolls: 1 + (p.camp.r | 0), revives: 1, stk: { ember: 0, grow: 0 }, evo: {}, pendChest: [], ending: false, flareCdMax: 300,
       chill: 0, boss: null, bossDone: false, waveClear: 0, seen: {}, picks: [], log: [], ev: [], noEv: false
     };
+    if (p.deep) { st.deep = 1; st.moves = { n: {}, seeds: 0 }; st.iceQ = []; st.suns = []; }
     if (p.tactics) st.tactics = 1;
     if (p.cadence) { st.cadence = 1; st.pressure = {heavy:0,pair:0,other:0,blocked:0,last:''}; }
     if (cr) {
@@ -332,8 +340,8 @@
   function over(st, id) { return Math.max(0, (st.skills[id] | 0) - MAXL); }
   // past Lv 5 a weapon hits 20% harder per level, and every 5th level (10, 15, ...) is a milestone worth 30% more on top.
   // An evolved weapon hits twice as hard.
-  function wMul(st, id) { var L = st.skills[id] | 0, o = Math.max(0, L - MAXL); return (1 + 0.2 * o) * powi(1.3, Math.floor(o / 5)) * (st.evo[id] ? 2 : 1); }
-  function evoReady(st) { return Object.keys(EVO).filter(function (id) { return !st.evo[id] && (st.skills[id] | 0) >= EVO_LV && SYN.some(function (s) { return (s.a === id || s.b === id) && st.syn[s.id]; }); }); }
+  function wMul(st, id) { var L = st.skills[id] | 0, o = Math.max(0, L - MAXL); return (1 + 0.2 * o) * powi(1.3, Math.floor(o / 5)) * (st.evo[id] ? (st.deep ? TUNE.evoMul : 2) : 1); }
+  function evoReady(st) { return Object.keys(EVO).filter(function (id) { return !st.evo[id] && (st.skills[id] | 0) >= evoLv(st) && SYN.some(function (s) { return (s.a === id || s.b === id) && st.syn[s.id]; }); }); }
   function skillDesc(id, L) {
     var sk = SK[id]; if (!sk) return '';
     if (L < MAXL) return sk.d[L];
@@ -366,7 +374,7 @@
 
   // ------------------------------------------------------------ waves
   function startWave(st) {
-    st.wave++; st.phase = 'fight'; st.phaseT = 0; st.waveT = 0;
+    st.wave++; st.phase = 'fight'; st.phaseT = 0; st.waveT = 0; if (st.deep) { st.calmT = 0; st.hot = 1; }
     var r = rng(hashS((st.seedKey || st.key) + '/wave' + st.wave)), sn = Math.min(st.depth, 7), stg = st.stage;
     var w = st.weff = Math.min(WAVES, st.w0 + st.wave - 1);
     var boss = st.bossStage && st.wave === st.waves, n = Math.round((9 + 3 * (w - 1) + 2 * (sn - 1)) * CROWD * (st.wk === 'swarm' ? 1.3 : st.wk === 'giant' ? 0.7 : 1));
@@ -466,6 +474,12 @@
     st.waveT++;
     markSpawns(st);
     while (st.spawnQ.length && st.spawnQ[0].at <= st.waveT) spawn(st, st.spawnQ.shift());
+    // a wave never drags: a while after the last foe came in, the fire burns hotter and hotter until they are gone
+    if (st.deep) {
+      if (st.spawnQ.length) st.calmT = st.waveT;
+      var over = st.waveT - (st.calmT || 0) - TUNE.hotAfter * TPS, was = st.hot; st.hot = over > 0 ? 1 + Math.floor(over / 15) * TUNE.hotStep : 1;
+      if (was === 1 && st.hot > 1) ev(st, { k: 'hot' });
+    }
     if (st.chill > 0) st.chill--;
     if (st.inv > 0) st.inv--;
     if (st.logCd > 0) st.logCd--;
@@ -491,6 +505,7 @@
     }
   }
   function endWave(st) {
+    if (st.deep) { var due = evoReady(st); if (due.length) applyReward(st, 'E:' + due[0]); }      // one a wave, the oldest weapon first: no chest needed
     if (st.syn.hearth) st.hp = Math.min(st.maxHp, st.hp + st.maxHp * 0.3);
     st.gold += GOLDM * (3 + (st.mode === 'free' ? TUNE.goldK * st.stageNo : st.stageN)) * st.m.gold;   // further along the journey, more gold each wave
     if (st.wave >= st.waves) { if (st.pendChest.length || st.pendRelic) { st.ending = true; openOffer(st); } else finish(st, true); return; }
@@ -660,6 +675,7 @@
     if (e.hp <= 0) return 0;
     var crit = !noCrit && st.rc() < st.m.crit; st.lastCrit = crit; var d = base * st.m.dmg * (crit ? 2 : 1);
     if (SK[src] && SK[src].kind === 'w') d *= wMul(st, src);
+    if (st.hot > 1) d *= st.hot;
     if (e.frz > 0 && st.syn.icefire) d *= 1.3;
     if ((st.tactics && e.boss && e.t === 'guard' || st.cadence && e.pressure) && e.exposed > 0) d *= 1.3;
     if (e.armor) d *= 1 - Math.min(0.5, e.armor * 0.08);
@@ -677,6 +693,7 @@
   }
   function kill(st, e, crit) {
     st.kills++;
+    if (st.deep && st.evo.frost && e.frz > 0) st.iceQ.push({ x: e.x, y: e.y });
     st.score += Math.round((e.boss ? 1500 * st.depth : e.elite ? 200 : 10 * Math.max(1, e.xp)) * st.scoreMul);
     ev(st, { k: 'die', x: e.x, y: e.y, t: e.t, boss: e.boss, elite: e.elite, r: e.r });
     if (e.xp) st.drops.push({ k: 'gem', x: e.x, y: e.y, ox: e.x, oy: e.y, v: e.xp, age: 0 });
@@ -735,6 +752,7 @@
   }
   function tickWeapons(st) {
     var L, m = st.m;
+    if (st.deep) tickMoves(st);
     if ((L = lv(st, 'bolt')) && ready(st, 'bolt', L >= 4 ? 22 : 27)) {
       var n = L >= 5 ? 3 : L >= 3 ? 2 : 1, tg = nearestN(st, n, 340);
       for (var i = 0; i < n && tg.length; i++) {
@@ -769,6 +787,7 @@
         e.x += dx / d * kb; e.y += dy / d * kb;
       });
       ev(st, { k: 'nova', x: st.px, y: st.py, r: nr, ice: !!st.syn.icefire });
+      if (st.deep && st.evo.nova) st.suns.push({ t: 0, r: nr * 1.5, dmg: nd * 0.8 });
     }
     if ((L = lv(st, 'chain')) && ready(st, 'chain', [54, 52, 46, 44, 38][L - 1])) {
       var first = nearest(st, st.px, st.py, 230);
@@ -831,8 +850,50 @@
       }
     }
   }
+  // ------------------------------------------------------------ what an evolved weapon can do (b5)
+  function due(st, id, base) { var n = st.moves.n; if (n[id] == null) n[id] = 20; if (n[id] > 0) { n[id]--; return false; } n[id] = cdTicks(st, base); return true; }
+  function tickMoves(st) {
+    var m = st.m, i, j, e, q, es = st.enemies;
+    // Starlight Lance: a spear of light through everything from the fire to the edge of the field
+    if (st.evo.bolt && es.length && due(st, 'bolt', 120)) {
+      e = densest(st, 70) || es[0]; var dx = e.x - FIREX, dy = e.y - FIREY, d = Math.sqrt(dx * dx + dy * dy) || 1, w = 17 * m.area; dx /= d; dy /= d;
+      for (i = 0; i < es.length; i++) { q = es[i]; if (q.hp <= 0) continue; var ax = q.x - FIREX, ay = q.y - FIREY, f = ax * dx + ay * dy, s = Math.abs(ax * dy - ay * dx); if (f > -q.r && s <= w + q.r) hit(st, q, 46, 'bolt'); }
+      ev(st, { k: 'move', id: 'bolt', r: w, pts: [{ x: FIREX, y: FIREY - 6 }, { x: FIREX + dx * 460, y: FIREY + dy * 460 }] });
+    }
+    // Sunflower Lanterns: the lanterns throw a ring of burning seeds
+    if (st.evo.orbit && st.orbs && es.length && due(st, 'orbit', 78)) {
+      st.moves.seeds = (st.moves.seeds + 11) % AN;
+      for (i = 0; i < 12; i++) { j = ai(st.moves.seeds + i * AN / 12); st.shots.push({ k: 'seed', src: 'orbit', x: FIREX + COS[j] * 40, y: FIREY + SIN[j] * 40, ox: FIREX, oy: FIREY, vx: COS[j] * 7, vy: SIN[j] * 7, dmg: 15, pierce: 1, life: 40, hitIds: {} }); }
+      ev(st, { k: 'move', id: 'orbit', x: FIREX, y: FIREY, r: 56 * m.area });
+    }
+    // Little Sun: the blast hangs in the air and goes off once more, half as wide again
+    for (i = st.suns.length - 1; i >= 0; i--) { q = st.suns[i]; if (++q.t < 16) continue; aoe(st, FIREX, FIREY, q.r, q.dmg, 'nova'); ev(st, { k: 'move', id: 'nova', x: FIREX, y: FIREY, r: q.r }); st.suns.splice(i, 1); }
+    // Thunder Crown: lightning falls on six foes at once, wherever they are
+    if (st.evo.chain && es.length && due(st, 'chain', 105)) {
+      var tg = nearestN(st, 60, 460), pts = [];
+      for (i = 0; i < 6 && tg.length; i++) { q = tg.splice(ri(st.rc, tg.length), 1)[0]; pts.push({ x: q.x, y: q.y }); }
+      pts.forEach(function (p) { aoe(st, p.x, p.y, 24 * m.area, 26, 'chain'); }); ev(st, { k: 'move', id: 'chain', x: FIREX, y: FIREY, r: 24 * m.area, pts: pts });
+    }
+    // Winter Heart: every few heartbeats the whole ring freezes solid, and what falls while frozen bursts into ice
+    if (st.evo.frost && es.length && due(st, 'frost', 130)) {
+      var fr = st.aura * 1.35; for (i = 0; i < es.length; i++) { e = es[i]; if (e.hp > 0 && dist2(e.x, e.y, FIREX, FIREY) <= (fr + e.r) * (fr + e.r)) { e.frz = Math.max(e.frz, e.boss ? 8 : 26); hit(st, e, 34, 'frost', true); } }
+      ev(st, { k: 'move', id: 'frost', x: FIREX, y: FIREY, r: fr });
+    }
+    if (st.iceQ.length) { var ice = st.iceQ; st.iceQ = []; ice.slice(0, 12).forEach(function (p) { aoe(st, p.x, p.y, 32 * m.area, 14, 'frost'); ev(st, { k: 'iceBurst', x: p.x, y: p.y, r: 32 * m.area }); }); }
+    // Meteor Shower: seven burning stones come down around the thickest crowd
+    if (st.evo.mortar && es.length && due(st, 'mortar', 165)) {
+      e = densest(st, 60) || es[0];
+      for (i = 0; i < 7; i++) { j = ai(i * AN / 6 + st.t); var off = i ? 46 : 0; st.shells.push({ m: 1, x0: e.x + COS[j] * off + 90, y0: e.y + SIN[j] * off - 230, tx: e.x + COS[j] * off, ty: e.y + SIN[j] * off, t: -i * 4, T: 16, r: 36 * m.area, dmg: 34 }); }
+      ev(st, { k: 'move', id: 'mortar', x: e.x, y: e.y, r: 82 });
+    }
+    // Bramble Wood: a hedge of thorns grows all the way round the fire
+    if (st.evo.thorn && es.length && due(st, 'thorn', 210)) {
+      for (i = 0; i < 8; i++) { j = ai(i * AN / 8 + 16); st.patches.push({ hedge: 1, x: FIREX + COS[j] * 92, y: FIREY + SIN[j] * 92, r: 30 * m.area, dmg: 13, life: 110, max: 110 }); }
+      ev(st, { k: 'move', id: 'thorn', x: FIREX, y: FIREY, r: 118 });
+    }
+  }
   function addPatch(st, x, y, L) {
-    if (st.patches.length >= 7) st.patches.shift();
+    if (st.patches.filter(function (p) { return !p.hedge; }).length >= 7) st.patches.splice(st.patches.findIndex(function (p) { return !p.hedge; }), 1);
     st.patches.push({ x: x, y: y, r: (24 + 3 * Math.min(L, 4)) * st.m.area, dmg: 3 + 2 * ((L >= 2) + (L >= 4)) + L, life: 120 + 15 * L + (L >= 5 ? 30 : 0), max: 120 + 15 * L + (L >= 5 ? 30 : 0) });
   }
   function tickShots(st) {
@@ -844,8 +905,8 @@
         for (var j = 0; j < es.length; j++) {
           var e = es[j]; if (e.hp <= 0 || s.hitIds[e.id]) continue;
           var rr = e.r + 5; if (dist2(s.x, s.y, e.x, e.y) > rr * rr) continue;
-          s.hitIds[e.id] = 1; hit(st, e, s.dmg, 'bolt');
-          if (st.syn.zap) { var z = nearest(st, e.x, e.y, 80, s.hitIds); if (z) { hit(st, z, s.dmg * 0.5, 'chain'); ev(st, { k: 'chain', pts: [{ x: e.x, y: e.y }, { x: z.x, y: z.y }], small: true }); } }
+          s.hitIds[e.id] = 1; hit(st, e, s.dmg, s.src || 'bolt');
+          if (st.syn.zap && !s.src) { var z = nearest(st, e.x, e.y, 80, s.hitIds); if (z) { hit(st, z, s.dmg * 0.5, 'chain'); ev(st, { k: 'chain', pts: [{ x: e.x, y: e.y }, { x: z.x, y: z.y }], small: true }); } }
           if (s.pierce-- <= 0) { dead = true; break; }
         }
       }
@@ -1033,7 +1094,7 @@
   // a chest: 1 reward, sometimes 3, now and then 5 (a boss chest gives 3 or 5). An evolution that is ready always comes first,
   // then a relic choice if any are left, then levels for skills you have, gold or a warm fire.
   function rollChest(st, big) {
-    var r = st.ro(), n = big ? (r < 0.15 ? 5 : 3) : (r < 0.05 ? 5 : r < 0.3 ? 3 : 1), out = [], evo = evoReady(st);
+    var r = st.ro(), n = big ? (r < 0.15 ? 5 : 3) : (r < 0.05 ? 5 : r < 0.3 ? 3 : 1), out = [], evo = st.deep ? [] : evoReady(st);
     if (st.wk === 'lucky' && n < 2) n = 2;
     if (evo.length) out.push('E:' + evo[ri(st.ro, evo.length)]);
     if (out.length < n && RELIC_IDS.some(function (id) { return !hasR(st, id); }) && st.ro() < 0.6) out.push('R');
@@ -1226,6 +1287,7 @@
       picks: st.picks.slice(), syn: Object.keys(st.syn), evo: Object.keys(st.evo), week: st.week, balance: st.balance || 0, tactics: st.tactics || 0, relics: st.relics.slice(), seen: Object.keys(st.seen), skills: JSON.parse(JSON.stringify(st.skills))
     };
     if(st.cadence) out.cadence=1;
+    if(st.deep) out.deep=1;
     return out;
   }
 
@@ -1233,7 +1295,7 @@
     W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, flareSituation: flareSituation, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, journeyFoeHp: journeyFoeHp, journeyFoeDmg: journeyFoeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
     HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG, PERFECT: PERFECT,
-    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, staggerKey: staggerKey, cadenceKey: cadenceKey, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
+    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, staggerKey: staggerKey, cadenceKey: cadenceKey, deepKey: deepKey, evoLv: evoLv, EVO_LV2: EVO_LV2, DEEP_FROM: DEEP_FROM, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
     newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, lock: lock, rollChest: rollChest, WEEKLY: WEEKLY, weekRule: weekRule, flare: flare, setAuto: setAuto, quit: quit, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },
     replay: replay, shareCode: shareCode, decode: decode, verify: verify, summary: summary, synHint: synHint, needXp: needXp, lv: lv,

@@ -24,13 +24,13 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
   }
-  function hush(dur, vol, freq) {
+  function hush(dur, vol, freq, delay) {
     var c = ensure(); if (!c) return;
     var n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
     var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     f.type = 'lowpass'; f.frequency.value = freq || 900; g.gain.value = vol || 0.2;
-    s.buffer = buf; s.connect(f); f.connect(g); g.connect(master); s.start();
+    s.buffer = buf; s.connect(f); f.connect(g); g.connect(master); s.start(c.currentTime + (delay || 0));
   }
   root.EKA = {
     set: function (v) { on = !!v; if (!on && ctx && ctx.state === 'running') ctx.suspend(); },
@@ -56,6 +56,17 @@
     win: function () { [0, 2, 4, 7, 9].forEach(function (s, i) { note(s, 1.0, 0.1, i * 0.13); }); },
     // a chest: one rising note per reward as it is revealed, higher each time; 5 rewards end on a little fanfare
     chest: function (i, n) { note(Math.min(9, 2 + i * 2), 0.32, 0.1, 0, 'triangle', 440); if (i === n - 1 && n >= 3) [4, 7, 9].forEach(function (s, k) { note(s, 0.6, 0.08, 0.12 + k * 0.09, 'sine', 660); }); },
+    // the moves of evolved weapons, each with a voice of its own
+    move: function (id) {
+      if (!gate('move' + id, 300)) return;
+      if (id === 'bolt') { [9, 7, 9].forEach(function (s, i) { note(s, 0.35, 0.07, i * 0.04, 'triangle', 660); }); hush(0.25, 0.06, 3000); }
+      else if (id === 'orbit') [4, 5, 7, 9].forEach(function (s, i) { note(s, 0.14, 0.05, i * 0.035, 'triangle', 520); });
+      else if (id === 'nova') { hush(0.45, 0.13, 600); note(0, 0.5, 0.1, 0, 'triangle', 165); }
+      else if (id === 'chain') { hush(0.12, 0.12, 4200); hush(0.4, 0.09, 380); note(9, 0.09, 0.05, 0, 'sawtooth', 330); }
+      else if (id === 'frost') [9, 7, 5, 9].forEach(function (s, i) { note(s, 0.5, 0.045, i * 0.05, 'sine', 880); });
+      else if (id === 'mortar') { for (var i = 0; i < 4; i++) hush(0.3, 0.1, 420 + i * 60, i * 0.13); note(0, 0.7, 0.09, 0.45, 'triangle', 110); }
+      else if (id === 'thorn') { hush(0.3, 0.07, 1500); note(2, 0.25, 0.06, 0.05, 'triangle', 262); note(5, 0.3, 0.05, 0.12, 'triangle', 262); }
+    },
     evolve: function () { hush(0.5, 0.14, 1400); [0, 4, 7, 9].forEach(function (s, i) { note(s, 0.9, 0.11, 0.1 + i * 0.1, 'triangle', 330); }); },
     lose: function () { [4, 2, 0].forEach(function (s, i) { note(s, 0.9, 0.08, i * 0.18, 'triangle'); }); }
   };
