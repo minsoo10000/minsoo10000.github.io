@@ -4867,6 +4867,8 @@ a.gamebox-back[hidden] { display:none!important; }
     if (!st || st.phase !== 'aim' || paused || !$('play').classList.contains('on')) return;
     if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); inputOwner = 'native'; aiming = true; bankDemo = null; if (aimControl && ev.target.blur) ev.target.blur(); if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
     if ((ev.key === ' ' || ev.key === 'Enter') && aiming && aimK >= 0) { ev.preventDefault(); var k = aimK; cancelAim(); fire(k); }
+    // the first press with no aim yet shows the line straight up; the arrows turn it and the next press fires
+    else if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); inputOwner = 'native'; aiming = true; bankDemo = null; aimK = 90; }
   });
 
   // ---------------------------------------------------------------- pick an upgrade

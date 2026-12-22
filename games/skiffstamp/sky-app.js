@@ -163,10 +163,13 @@ canvas.addEventListener('pointerdown', e => {
 window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = local(e), lim = size() * 1.35; let x = Math.min(0, p.x - drag.x), y = Math.max(-lim * .4, Math.min(lim * .8, p.y - drag.y)); const q = Math.hypot(x, y); if (q > lim) { x *= lim / q; y *= lim / q; } pull = {x, y}; });
 window.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; const q = Math.hypot(pull.x, pull.y) / (size() * 1.35), a = .5 + pull.y / (size() * 2.2); drag = null; if (q < .15) { pull = {x: 0, y: 0}; return; } launch(Math.max(.35, q), a); });
 window.addEventListener('pointercancel', e => { if (drag?.id === e.pointerId) { drag = null; pull = {x: 0, y: 0}; } });
+const BIG = {title: 'play', result: 'again', paused: 'resume'};
 window.addEventListener('keydown', e => {
   const k = e.key;
   if ((k === ' ' || k === 'Enter') && mode === 'fly') { e.preventDefault(); if (!e.repeat) act(); }
-  else if (k === ' ' && mode === 'ready' && !e.repeat) { e.preventDefault(); launch(); }
+  else if ((k === ' ' || k === 'Enter') && mode === 'ready' && !e.repeat && (k === ' ' || !document.activeElement?.matches('button'))) { e.preventDefault(); launch(); }
+  // with nothing focused, Enter or Space presses the big button of the screen that is open
+  else if ((k === ' ' || k === 'Enter') && !e.repeat && BIG[mode] && !document.activeElement?.matches('button,a,input,summary')) { e.preventDefault(); $(BIG[mode]).click(); }
   else if (mode === 'pick' && /^[123]$/.test(k)) take(+k - 1);
   else if (mode === 'pick' && (k === 'ArrowRight' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowUp')) { const b = [...$('cards').children], i = b.indexOf(document.activeElement); b[(i + (k === 'ArrowRight' || k === 'ArrowDown' ? 1 : i < 0 ? 0 : 2)) % 3].focus(); e.preventDefault(); }
   else if (k === 'Escape' || k === 'p' || k === 'P') { if (mode === 'fly') pause(); else if (mode === 'paused') resume(); else if (mode === 'album') closeAlbum(); else if (mode === 'ready') title(); }
