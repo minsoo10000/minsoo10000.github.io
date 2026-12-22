@@ -83,6 +83,8 @@
   // 3D: while `live3` is on, figures drawn on the scene stand in the WebGL world under this canvas (camp3d.js)
   var live3 = false;
   function can3() { return !!(root.IA3 && root.IA3.on); }
+  // the fighters on the road stand a size larger than the art's own scale, so faces and weapons read on a small screen
+  var HERO_K = 1.22, FOE_K = 1.25;
   function drawHero(g, h, x, y, a, s, pose, govern) {
     var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1], sz = s * (H0.size || 1) * 1.12, fit = h.fit ? FIT[h.fit] : null, walk = pose && pose.walk != null && !reduce ? pose.walk : null;
     if (fit) cloth = fit.c;
@@ -132,6 +134,7 @@
   function eyes(g, x, y, sp, big) { var r = big ? 2.6 : 2; circle(g, x - sp, y, r + 1, '#fff'); circle(g, x + sp, y, r + 1, '#fff'); circle(g, x - sp - 0.8, y, r * 0.7, '#222'); circle(g, x + sp - 0.8, y, r * 0.7, '#222'); }
   function drawFoe(g, f, x, y, a, flash, sq, compact, govern) {
     var M = D.MOBS[f.mob], mc = f.golden ? '#f2c13a' : M.c, c = flash ? '#ffffff' : mc, s = f.boss ? 1.9 : 1, t = reduce ? 0 : clock;
+    if (govern && !compact) s *= FOE_K; else if (govern) s *= f.boss ? 1.08 : FOE_K;
     var in3 = live3 && g === cx;
     if (in3) root.IA3.foe(M.shape, mc, x, y + (f.up3 || 0), s, { time: t + f.slot * .3, calm: reduce, alpha: a, lift: (f.up3 || 0) + (M.shape === 'flyer' || M.shape === 'eye' ? 2 + (reduce ? 0 : Math.sin(t * 3 + f.slot) * 2) : 0), sq: (sq || 0) * .1, flash: f.flash3 || 0, golden: f.golden });
     g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s * (1 + (sq || 0) * 0.12), s * (1 - (sq || 0) * 0.12));
@@ -417,13 +420,13 @@
         vy += depth;
       }
       // the mirror blade's two other selves, stepping a little out of time with the real one
-      if (h.cloneT > 0 && h.alive) for (var mc = 0; mc < 2; mc++) { var mo = mc ? -1 : 1; g.save(); drawHero(g, h, vx - 11 * mo + (reduce ? 0 : Math.sin(clock * 3 + mc * 2) * 2), vy - 5 + mc * 9, .46, 1, pose, true); g.restore(); }
+      if (h.cloneT > 0 && h.alive) for (var mc = 0; mc < 2; mc++) { var mo = mc ? -1 : 1; g.save(); drawHero(g, h, vx - 11 * mo + (reduce ? 0 : Math.sin(clock * 3 + mc * 2) * 2), vy - 5 + mc * 9, .46, HERO_K, pose, true); g.restore(); }
       if (live3) { pose.lift = h.alive ? Math.max(0, -dy) : 0; vy += h.alive ? Math.min(0, dy) - bob - dy : 0; pose.flash = a.flash > 0 ? .3 : 0; }
       var big = root.IAMX ? root.IAMX.scaleOf(h, i, dt, reduce) : 1;
-      drawHero(g, h, vx, vy, alpha, big, pose, true);
+      drawHero(g, h, vx, vy, alpha, big * HERO_K, pose, true);
       if (h.alive) {
         heroMarkers.push({ h:h, i:i, x:vx, y:vy, a:inA });
-        actorAreas.push({ x:vx-23, y:vy-85, w:46, h:91 });
+        actorAreas.push({ x:vx-27, y:vy-101, w:54, h:107 });
       }
       if (a.flash > 0) { g.fillStyle = 'rgba(255,120,110,' + (a.flash / 0.12 * 0.45) + ')'; circle(g, vx, vy - 24, 14, null); a.flash -= dt; }
     });
@@ -456,17 +459,17 @@
       if (f.alive && f.exposeT > 0) { g.strokeStyle = '#b9e8ff'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y - 18 * (f.boss ? 1.9 : 1), f.boss ? 34 : 21, 0, Math.PI * 2); g.stroke(); }
       if (f.alive && f.markT > 0) { g.fillStyle = 'rgba(255,140,200,' + (0.18 + (reduce ? 0 : Math.sin(clock * 4) * 0.08)) + ')'; circle(g, p.x, p.y - 18 * (f.boss ? 1.9 : 1), f.boss ? 30 : 17, null); }
       if (f.alive && f.stunT > 0) { g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e8f0ff'; g.fillText('z z', p.x + (reduce ? 0 : Math.sin(clock * 3) * 3), p.y - (f.boss ? 92 : 58)); }
-      if (f.alive && al > 0.6 && !f.boss) hpBar(g, vx, vy - 52, 26, f.hp, f.max, '#e88a6a');
+      if (f.alive && al > 0.6 && !f.boss) hpBar(g, vx, vy - 58, 30, f.hp, f.max, '#e88a6a');
     });
     if (root.IAMX) root.IAMX.front(g, b, mxApi(), dt);
     // Markers are painted above both teams, never behind a crossing sprite.
     heroMarkers.forEach(function (m) {
       var h = m.h, vx = m.x, vy = m.y;
       g.save(); g.globalAlpha = .95 * m.a;
-      hpBar(g, vx, vy - 69, 26, h.hp, h.max, h.hp / h.max > .35 ? '#6fd17a' : '#f0a24a');
-      if (h.st) starTag(g, vx, vy - 76, h.st);
+      hpBar(g, vx, vy - 83, 28, h.hp, h.max, h.hp / h.max > .35 ? '#6fd17a' : '#f0a24a');
+      if (h.st) starTag(g, vx, vy - 90, h.st);
       var cdk = 1 - Math.max(0, h.cd) / h.cdMax;
-      g.fillStyle = 'rgba(255,220,120,.9)'; g.fillRect(vx - 13, vy - 63, 26 * cdk, 1.6);
+      g.fillStyle = 'rgba(255,220,120,.9)'; g.fillRect(vx - 14, vy - 77, 28 * cdk, 1.6);
       if (arrival && arrival.left > 0 && arrival.id === h.id) { g.strokeStyle='#ffe3a5';g.lineWidth=2;g.beginPath();g.ellipse(vx,vy+2,22,5,0,0,Math.PI*2);g.stroke();g.font='bold 9px sans-serif';g.textAlign='center';g.fillStyle='#fff0c1';g.fillText(String(m.i+1),vx,vy+14); }
       g.restore();
     });

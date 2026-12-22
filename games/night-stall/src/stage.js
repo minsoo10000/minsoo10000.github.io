@@ -8,7 +8,7 @@
   // ---- layout: a stage that always fills its box
   function frame(w, h) {
     const tall = w / Math.max(1, h) < 1.1, a = w / Math.max(1, h);
-    const W = tall ? 560 : Math.max(900, 620 * a), H = W / a;
+    const W = tall ? 540 : Math.max(800, 560 * a), H = W / a;
     return { tall, W, H, k: w / W };
   }
   function place(s, w, h) {
@@ -97,10 +97,20 @@
   const coin = (p, i) => ({ x: p.hall.x - 150 * p.scale + (i % 3) * 30, y: p.hall.y + 78 + Math.floor(i / 3) * 26 });
 
   // ---- drawing
+  // while the street front is still empty, two tables of happy diners sit there (part of the painted floor)
+  function diners(c, a, w, h) {
+    for (const [x, v] of [[w * .19, 1], [w * .42, 2]]) {
+      const y = h - 62;
+      a.actor(c, x - 34, y - 14, { kind: 'customer', variant: v, mood: 'happy', scale: .8 }); a.actor(c, x + 36, y - 14, { kind: 'customer', variant: v + 2, hat: v === 2, mood: 'happy', scale: .8 });
+      c.fillStyle = '#122e3855'; c.beginPath(); c.ellipse(x + 4, y + 34, 62, 14, 0, 0, TAU); c.fill();
+      c.fillStyle = '#4f4b3f'; c.beginPath(); c.ellipse(x, y + 12, 46, 20, 0, 0, TAU); c.fill(); c.fillStyle = '#b8976a'; c.beginPath(); c.ellipse(x, y + 6, 46, 20, 0, 0, TAU); c.fill();
+      a.food(c, x - 16, y, v === 1 ? 'odeng' : 'tteok', .72); a.food(c, x + 18, y + 5, v === 1 ? 'punch' : 'fishbun', .62);
+    }
+  }
   function floor(c, s, p, style) {
-    const w = Math.ceil(p.W), h = Math.ceil(p.H), key = [NSTEngine.chapter(s.night).id, w, h, !!style.lanterns].join(':');
+    const w = Math.ceil(p.W), h = Math.ceil(p.H), room = !p.tall && s.stations.length <= 2, key = [NSTEngine.chapter(s.night).id, w, h, !!style.lanterns, room].join(':');
     let image = floors.get(key);
-    if (!image) { image = c.canvas.ownerDocument.createElement('canvas'); image.width = w; image.height = h; g.NSTArt.ground(image.getContext('2d'), { width: w, height: h, chapter: NSTEngine.chapter(s.night).id, time: 0, style }); if (floors.size > 2) floors.delete(floors.keys().next().value); floors.set(key, image); }
+    if (!image) { image = c.canvas.ownerDocument.createElement('canvas'); image.width = w; image.height = h; const fc = image.getContext('2d'); g.NSTArt.ground(fc, { width: w, height: h, chapter: NSTEngine.chapter(s.night).id, time: 0, style }); if (room) diners(fc, g.NSTArt, w, h); if (floors.size > 2) floors.delete(floors.keys().next().value); floors.set(key, image); }
     c.drawImage(image, 0, 0);
   }
   function words(c, text, x, y, color, size, max) { c.font = '800 ' + size + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = size * .24; c.strokeStyle = '#141b22'; c.strokeText(text, x, y, max); c.fillStyle = color; c.fillText(text, x, y, max); }
@@ -121,11 +131,20 @@
     if (n > 1) { c.font = '800 20px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3a2a22'; c.fillText('×' + n, x + 20, y - 1); }
     const full = Math.max(1, q.left + q.age); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), 54, 7, 3.5); c.fill(); c.fillStyle = late ? '#ee7e61' : '#93cda6'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), Math.max(6, 54 * q.left / full), 7, 3.5); c.fill();
   }
+  // people strolling along the back of the street: company only, drawn behind the stalls and never tapped
+  function strollers(s, p, still, each) {
+    const n = p.tall ? 3 : 6, y = Math.min(120, p.H * .16) + 36, t = still ? 4 : s.time, span = p.W + 180;
+    for (let i = 0; i < n; i++) { const dir = i % 2 ? -1 : 1; each(i, (((i * 263 + dir * t * (26 + i % 3 * 9)) % span) + span) % span - 90, y + (i % 3) * 12, dir, t); }
+  }
+  function passersby(cast, a, s, p, still, style) {
+    strollers(s, p, still, (i, x, yy, dir, t) => cast.push([yy - 40, (c) => { c.save(); c.globalAlpha = .7; a.actor(c, x, yy, { kind: 'customer', variant: i + 2, hat: i % 3 === 0, mood: 'happy', action: 'walk', phase: (t * 1.7 + i * .2) % 1, scale: .74, style }); c.restore(); }]));
+  }
   // the same night in 3D: the street, stalls and people come from market3d.js, words and bars stay here
   const live = () => !!(g.NST3 && g.NST3.on);
   function figures(d, s, t, p, v, still, style) {
     const o = s.ops, base = { still, style }, helper = (x, y, role, id, extra) => d.person(x, y, 1.12, { ...base, role, id, ...extra });
     if (o.focus !== 'balanced') { const q = o.focus === 'cook' ? p.kitchen : p.hall; d.spot(q.x, q.y + 30, 190); }
+    strollers(s, p, still, (i, x, y, dir) => d.person(x, y - 22, .8, { ...base, role: 'guest', id: i + 2, hat: i % 3 === 0, mood: 'waiting', walk: true, yaw: dir * 1.4 }));
     for (const z of p.stations) d.stall('s' + z.uid, z.x, z.y, z.scale, { ...base, menu: z.id, level: s.lv.fire, stock: z.z.stock, label: t[z.id] });
     p.counters.forEach((q, i) => d.counter('c' + i, q.x, q.y, p.scale, { ...base, label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), shelf: i ? [] : o.ready.filter(z => s.time - z.at > .8).slice(0, 5).map(z => z.menu) }));
     for (let i = 0; i < o.crew.cook; i++) { const z = p.stations[i % p.stations.length]; helper(z.x - 60 * z.scale + Math.floor(i / p.stations.length) * 46, z.y + 58 * z.scale, 'cook', i, { work: !(o.errand && s.time < o.errand.cook), walk: !!(o.errand && s.time < o.errand.cook), yaw: .5 }); }
@@ -157,6 +176,7 @@
     // where the owner stands to help
     if (o.focus !== 'balanced') { const q = o.focus === 'cook' ? p.kitchen : p.hall, m = c.createRadialGradient(q.x, q.y + 30, 20, q.x, q.y + 30, 210); m.addColorStop(0, '#ffd98a40'); m.addColorStop(1, '#ffd98a00'); c.fillStyle = m; c.fillRect(q.x - 210, q.y - 180, 420, 420); }
     const cast = [];
+    passersby(cast, a, s, p, still, style);
     for (const z of p.stations) cast.push([z.y + 40 * z.scale, () => { c.save(); c.translate(z.x, z.y); c.scale(z.scale, z.scale); a.stall(c, 0, 0, { menu: z.id, level: s.lv.fire, stock: z.z.stock, cook: z.z.clock, label: t[z.id], time, style }); c.restore(); }]);
     p.counters.forEach((q, i) => cast.push([q.y + 30, () => { c.save(); c.translate(q.x, q.y); c.scale(p.scale, p.scale); a.counter(c, 0, 0, { label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), time, style }); const shelf = o.ready.filter(z => s.time - z.at > .8).slice(0, 5); if (!i) shelf.forEach((z, k) => a.food(c, -54 + k * 25, -49, z.menu, .95)); c.restore(); if (!i && o.ready.length > 5) words(c, '+' + (o.ready.length - 5), q.x + 84 * p.scale, q.y - 42 * p.scale, '#ffe6ae', 20); }]));
     const helper = (x, y, role, action, variant, extra) => cast.push([y, () => a.actor(c, x, y, { kind: 'helper', role, action, phase, scale: 1.15, variant, style, ...extra })]);
@@ -168,7 +188,7 @@
     for (const q of v.gone) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', action: s.time - q.at > .45 ? 'walk' : 'idle', phase, scale: p.guest, style }); if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); else { c.strokeStyle = '#e88469'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(q.x - 12 + i * 12, q.y - 66); c.lineTo(q.x - 12 + i * 12, q.y - 76); c.stroke(); } } }]);
     cast.push([v.owner.y + .5, () => { const w = v.owner; c.fillStyle = '#ffd88a30'; c.beginPath(); c.ellipse(w.x, w.y + 46, 44, 13, 0, 0, TAU); c.fill(); a.actor(c, w.x, w.y, { kind: 'vendor', role: 'manager', action: w.act, carrying: w.carry || undefined, phase, scale: 1.5, style }); }]);
     if (s.boss) { const x = p.tall ? p.W - 54 : p.W - 70, y = p.hall.y + (p.tall ? 16 : -30); cast.push([y, () => { a.actor(c, x, y, { kind: 'customer', variant: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', action: 'idle', carrying: s.boss.menus[0], phase, scale: 1.75, style }); const f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); }]); }
-    cast.sort((m, n) => m[0] - n[0]); for (const q of cast) q[1]();
+    cast.sort((m, n) => m[0] - n[0]); for (const q of cast) q[1](c);
     }
     if (v.more) words(c, '+' + v.more, p.tall ? p.W - 34 : p.W - 46, p.H - 20, '#ffe6ae', 24);
     if (!three) s.pickups.slice(0, 6).forEach((_, i) => { const q = coin(p, i), y = q.y - (still ? 0 : Math.abs(Math.sin(s.time * 3 + i)) * 5); c.fillStyle = '#a8792f'; c.beginPath(); c.arc(q.x, y + 2, 12, 0, TAU); c.fill(); c.fillStyle = '#ffd36a'; c.beginPath(); c.arc(q.x, y, 12, 0, TAU); c.fill(); c.fillStyle = '#fff1bd'; c.beginPath(); c.arc(q.x - 3, y - 3, 4, 0, TAU); c.fill(); });

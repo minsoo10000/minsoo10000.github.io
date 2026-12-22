@@ -416,9 +416,30 @@
         }
         if (Math.abs(t.x - e.x) < 0.6 && Math.abs(t.y - (e.y - 0.3)) < 0.35 + near * 0.3) near++;
       }
+      // a crowd already has its numbers: past two close together (or ten on screen), add to the nearest one instead
+      var best = null, bd = 9, shown = 0;
+      for (k = self.texts.length - 1; k >= 0; k--) {
+        t = self.texts[k]; if (t.dm == null) continue;
+        shown++; var d2 = Math.abs(t.x - e.x) + Math.abs(t.y - (e.y - 0.3));
+        if (d2 < bd) { bd = d2; best = t; }
+      }
+      if (best && (near >= 2 || (shown >= 10))) {
+        best.dm += e.dmg; best.s = String(Math.round(best.dm)); best.life = Math.min(best.max, best.life + 0.1);
+        if (best.dm >= 60) { best.c = '#ffd27a'; best.size = 0.38; }
+        return;
+      }
       if (self.texts.length > 70) self.texts.shift();
       var big = e.dmg >= 60;
       self.texts.push({ x: e.x + (Math.random() - 0.5) * 0.3, y: e.y - 0.3 - Math.min(3, near) * 0.3, s: String(Math.round(e.dmg)), c: big ? '#ffd27a' : '#ffffff', size: big ? 0.38 : 0.28, life: 0.9, max: 0.9, vy: -0.9, dm: e.dmg, id: e.id });
+    }
+    // kills close together pay into one "+gold" instead of a heap of them
+    function goldText(e) {
+      for (var k = self.texts.length - 1; k >= 0; k--) {
+        var t = self.texts[k];
+        if (t.gm == null || t.max - t.life > 0.3 || Math.abs(t.x - e.x) > 1.2 || Math.abs(t.y - e.y) > 1) continue;
+        t.gm += e.gold; t.s = '+' + Math.round(t.gm); t.life = t.max; t.size = 0.36; return;
+      }
+      text(e.x, e.y - 0.2, '+' + e.gold, '#ffcf5a', 0.3, -0.7); self.texts[self.texts.length - 1].gm = e.gold;
     }
     function burst(x, y, n, color, spd, size, life) {
       if (D3.on) { D3.burst(x, y, n, color, spd, size, life); return; }
@@ -451,7 +472,7 @@
           case 'kill':
             burst(e.x, e.y, e.boss ? 40 : 10, '#3a2050', e.boss ? 3.5 : 2.2, e.boss ? 0.12 : 0.07, 0.6);
             burst(e.x, e.y, e.boss ? 16 : 5, EYE[e.type], 2.5, 0.04, 0.5);
-            text(e.x, e.y - 0.2, '+' + e.gold, '#ffcf5a', 0.3, -0.7);
+            goldText(e);
             ring(e.x, e.y, (e.r || 0.25) * 1.6, 'rgba(255,255,255,0.8)', 0.22, 0.05);
             self.streak = self.time - self.lastKill < 0.6 ? self.streak + 1 : 0; self.lastKill = self.time;
             if (self.streak >= 4 && self.streak % 4 === 0) text(e.x, e.y - 0.6, root.LGI ? root.LGI.t('streak', { n: self.streak }) : self.streak + '연속!', '#ffe7a0', 0.36, -0.9);
@@ -798,9 +819,15 @@
       if (ui && ui.drag && ui.drag.kind === 'move') items.push({ y: ui.drag.y + .5, ghost: ui.drag });
       items.sort(function (a, b) { return a.y - b.y; });
       items.forEach(function (it) {
-        if (it.t) drawTower(ctx, it.t.type, it.t.lvl, it.t.cx * T, it.t.cy * T, T, it.t.aim, time + it.t.id,
-          { g: st.rules >= 4 ? it.t.g : null, kup: st.rules >= 4 ? LG.kupLv(st, it.t.type) : 0,
-            pose: poseAt(it.t.cx, it.t.cy, it.t.aim) });
+        if (it.t) {
+          // lanterns stand a little taller than their tile, planted on its lower edge, so they read at a glance
+          var ax = it.t.cx * T, ay = (it.t.cy + 0.42) * T;
+          ctx.save(); ctx.translate(ax, ay); ctx.scale(1.16, 1.16); ctx.translate(-ax, -ay);
+          drawTower(ctx, it.t.type, it.t.lvl, it.t.cx * T, it.t.cy * T, T, it.t.aim, time + it.t.id,
+            { g: st.rules >= 4 ? it.t.g : null, kup: st.rules >= 4 ? LG.kupLv(st, it.t.type) : 0,
+              pose: poseAt(it.t.cx, it.t.cy, it.t.aim) });
+          ctx.restore();
+        }
         if (it.t && it.t.sh) drawShine(ctx, it.t.cx * T, (it.t.cy - 0.2) * T, T, time + it.t.id);
         if (it.t && self.spot && it.t.id === self.spot) drawSpot(ctx, it.t.cx * T, (it.t.cy - 0.62) * T, T, time);
         else if (it.e) drawE(it.e);

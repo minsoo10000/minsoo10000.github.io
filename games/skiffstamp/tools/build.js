@@ -14,6 +14,6 @@ export function bundle() { return `(() => {\n'use strict';\n${ORDER.map(wrap).jo
 export function buildCrazyGames(out = '/mnt/project-files/crazygames/skiffstamp') {
   const {make} = createRequire(import.meta.url)('../../crazygames/cg-build.js');
   const html = src('index.html').replace('<link rel="stylesheet" href="style.css">', () => `<style>${src('style.css')}</style>`).replace('<script type="module" src="home.js"></script><script type="module" src="sky-app.js"></script>', '<script>/*JS*/</script>');
-  return make({html, js: bundle(), out, title: 'Moonlight Airmail', kernel: src('../3d/g3d.js'), inline: Object.fromEntries(['../music.js', '../3d/load.js', '../3d/props.js', 'sky3d.js'].map(p => [p, src(p)])), autoStart: {keys: ['skiffstamp-flight-v1'], click: '#play'}, css: '#gamebox-back{display:none!important}'});
+  return make({html, js: bundle(), out, title: 'Moonlight Airmail', kernel: src('../3d/g3d.js'), inline: Object.fromEntries(['../music.js', '../gift.js', '../3d/load.js', '../3d/props.js', 'sky3d.js'].map(p => [p, src(p)])), autoStart: {keys: ['skiffstamp-flight-v1'], click: '#play'}, css: '#gamebox-back{display:none!important}'});
 }
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--crazygames')) { const d = process.argv[process.argv.indexOf('--crazygames') + 1], html = buildCrazyGames(d ? resolve(d) : undefined); console.log('wrote', (html.length / 1024).toFixed(1) + ' KB'); }

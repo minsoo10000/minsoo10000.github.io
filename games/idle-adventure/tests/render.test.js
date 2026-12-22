@@ -13,7 +13,7 @@ function ctx() {
       if (k in t) return t[k];
       if (typeof k !== 'string') return undefined;
       if (!OK.has(k)) { bad.push('unknown call ' + k); return () => {}; }
-      return (...a) => { if (cooldownMarks && k === 'fillRect' && t.fillStyle === 'rgba(255,220,120,.9)') cooldownMarks.push([a[0]+13,a[1]+63]); calls++; a.forEach((v, i) => { if (typeof v === 'number' && !isFinite(v)) bad.push(k + ' arg ' + i + ' = ' + v); });
+      return (...a) => { if (cooldownMarks && k === 'fillRect' && t.fillStyle === 'rgba(255,220,120,.9)') cooldownMarks.push([a[0]+14,a[1]+77]); calls++; a.forEach((v, i) => { if (typeof v === 'number' && !isFinite(v)) bad.push(k + ' arg ' + i + ' = ' + v); });
         if (k.startsWith('create')) return grad; if (k === 'measureText') return { width: 10 }; };
     },
     set(t, k, v) { if (typeof v === 'number' && !isFinite(v)) bad.push('set ' + String(k) + ' = ' + v); if (typeof v === 'string' && /NaN|undefined/.test(v)) bad.push('set ' + String(k) + ' = ' + v); t[k] = v; return true; }
@@ -239,7 +239,7 @@ test('hero cooldown markers follow the painted actor through a real renderer das
     if(!cooldownMarks.length) throw Error('missing actor markers');
     cooldownMarks.forEach(([x,y],j)=>{
       const body=actors[j];
-      if(!body || Math.abs(x-body.x-23)>1e-6 || Math.abs(y-body.y-85)>1e-6) throw Error('detached actor marker');
+      if(!body || Math.abs(x-body.x-27)>1e-6 || Math.abs(y-body.y-101)>1e-6) throw Error('detached actor marker');
       moved ||= Math.abs(x-origins[j])>16;
     });
   }} finally { cooldownMarks=null; IAR.reset(); }

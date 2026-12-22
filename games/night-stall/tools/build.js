@@ -1,6 +1,7 @@
 'use strict';
-const fs=require('fs'),path=require('path'),root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(f.startsWith('3d/')?path.join(root,'..',f):path.join(root,'src',f),'utf8');   // 3d/ is shared by the games
-const files=['path.js','economy.js','content.js','daily.js','engine.js','i18n.js','save.js','audio.js','ads.js','art.js','3d/load.js','3d/props.js','market3d.js','stage.js','render.js','desk.js','ui.js'];
+// gift.js and 3d/ are shared by the games: they live beside them and are copied into the page
+const fs=require('fs'),path=require('path'),root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(f==='gift.js'||f.startsWith('3d/')?path.join(root,'..',f):path.join(root,'src',f),'utf8');
+const files=['gift.js','path.js','economy.js','content.js','daily.js','engine.js','i18n.js','save.js','audio.js','ads.js','art.js','3d/load.js','3d/props.js','market3d.js','stage.js','render.js','desk.js','ui.js'];
 function source(){return files.map(read).join('\n').replace(/<\/script/gi,'<\\/script');}
 function html(){return read('index.template.html').replace('/*CSS*/',()=>read('style.css')).replace('/*JS*/',source).replace('</body>',()=>read('pages-nav.html')+'</body>');}
 const CG_OUT=process.env.CG_OUT||(fs.existsSync('/mnt/project-files/crazygames')?'/mnt/project-files/crazygames/night-stall':path.join(root,'dist-cg'));

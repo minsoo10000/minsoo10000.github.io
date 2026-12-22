@@ -38,6 +38,9 @@ jobs:
       - name: Shared background music (no packages)
         working-directory: games
         run: node tests/music.test.js
+      - name: Shared daily present (no packages)
+        working-directory: games
+        run: node tests/gift.test.js
       - name: CrazyGames SDK layer (no packages)
         working-directory: games
         run: node crazygames/cg-core.test.js

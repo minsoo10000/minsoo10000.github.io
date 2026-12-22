@@ -72,9 +72,9 @@
   function under(cv, w, h) {
     var W = cv.clientWidth || cv.width, Hh = cv.clientHeight || cv.height, k = place(cv, w, h), host = cv.parentNode, c = S.canvas;
     if (c.parentNode !== host || c.nextSibling !== cv) { if (root.getComputedStyle(host).position === 'static') host.style.position = 'relative';  c.style.position = "absolute"; host.insertBefore(c, cv); last = ''; }
-    if (k !== last) { last = k; c.style.cssText = 'position:absolute;pointer-events:none;margin:0;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px;border-radius:' + root.getComputedStyle(cv).borderRadius; cv.style.position = 'relative'; cv.style.background = 'none'; S.size(W, Hh); fit(w, h); }
+    if (k !== last) { last = k; c.style.cssText = 'position:absolute;pointer-events:none;margin:0;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px;border-radius:' + root.getComputedStyle(cv).borderRadius; cv.style.position = 'relative'; cv.classList.add('in3d'); S.size(W, Hh); fit(w, h); }
   }
-  A.release = function (cv) { if (cv.style.position) cv.style.position = cv.style.background = ''; };
+  A.release = function (cv) { if (cv.style.position) { cv.style.position = ''; cv.classList.remove('in3d'); } };
 
   // ------------------------------------------------------------ the table of each land
   function setLand(id, w, h, title) {

@@ -392,6 +392,11 @@ a.gamebox-back[hidden] { display:none!important; }
 @media(min-width:1200px) and (max-width:1499px),(min-width:1200px) and (max-height:849px){#play .tools span,#play .tools .nativeControl{font-size:14px!important;line-height:1.45}}
 #weekBox .wtxt,#weekBox .wtxt .small{text-align:left}
 .iconRow{display:flex;flex-wrap:wrap;justify-content:center}.iconRow .ibtn{flex:0 1 auto;min-width:58px}
+
+#hGoal { color:#ffe9a8; font-size:11.5px; line-height:1.25; } #goalLine { text-align:center; margin:0; color:#ffe9a8; } #goalLine:empty, #hGoal:empty { display:none; }
+
+/* the 3D table lies under this canvas: the painted land behind the board steps aside, and comes back with the drawn board */
+canvas.in3d { background:none!important; }
 </style>
 </head>
 <body class="theme-base motion">
@@ -413,6 +418,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <button class="ghost" id="btnPractice">같은 판 연습</button>
     <div id="resumeBox" class="small hidden"></div>
     <p id="bestLine" class="trophy"></p>
+    <p id="goalLine" class="small"></p>
     <div class="iconRow">
       <button class="ibtn" id="btnMap"><span class="ic">🗺️</span><span data-t="지도">지도</span></button>
       <button class="ibtn hidden" id="btnTrial"><span class="ic" aria-hidden="true">↗</span><span id="trialLabel">다른 길 연습</span></button>
@@ -429,7 +435,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
   <section id="play" class="screen" tabindex="-1">
     <div class="hud">
-      <div class="hudL"><div id="hHearts"></div><div id="hStage" class="small"></div></div>
+      <div class="hudL"><div id="hHearts"></div><div id="hStage" class="small"></div><div id="hGoal" class="small"></div></div>
       <div class="hudR"><div id="hScore">0</div><button id="btnPause" class="icon" aria-label="잠깐 쉬기" data-t="쉬기" data-ta="잠깐 쉬기">쉬기</button></div>
     </div>
     <div class="combatReadout"><b id="bossReadout"></b><span id="volleyReadout"></span></div>
@@ -532,6 +538,8 @@ a.gamebox-back[hidden] { display:none!important; }
     <h3 data-t="몬스터">몬스터</h3><div id="codexFoes" class="grid3"></div>
     <h3 data-t="공과 강화">공과 강화</h3><div id="codexUps" class="grid"></div>
     <h3><span data-t="합체 공">합체 공</span> <span class="small" id="codexFusedN"></span></h3><p class="small" data-t="다른 공 둘을 모으면 하나로 합쳐져요. 같은 짝을 또 모으면 더 강해져요.">다른 공 둘을 모으면 하나로 합쳐져요. 같은 짝을 또 모으면 더 강해져요.</p><div id="codexFused" class="grid"></div>
+    <h3 data-t="수집 목표">수집 목표</h3><div id="codexGoals" class="grid"></div>
+    <h3 data-t="원소 공명">원소 공명</h3><p class="small" data-t="같은 원소의 공을 여러 번 고르면 깨어나요.">같은 원소의 공을 여러 번 고르면 깨어나요.</p><div id="codexRes" class="grid"></div>
     <h3 data-t="숨은 짝">숨은 짝</h3><div id="codexSyn" class="grid"></div>
     <h3 data-t="두목">두목</h3><div id="codexBoss" class="grid"></div>
   </section>
@@ -569,7 +577,69 @@ a.gamebox-back[hidden] { display:none!important; }
 <script src="../season.js"></script>
 <script src="../ads-config.js"></script>
 <script src="../music.js"></script>
-<script>/* ---- ads.js ---- */
+<script>/* ---- gift.js ---- */
+/* 작은 게임 상자 — the daily present: seven stamps in a row, one per day you come back.
+ * Missing a day never resets anything; the next visit simply gets the next stamp. No server: one small
+ * record per game (gamebox:gift:<key>). Each game decides what is inside and hands it out itself.
+ *   GameGift.card(host, { key, lang: () => 'ko'|'en', label: day => '🍬 40', show: () => bool, onClaim: day => {} })
+ * Every build copies this file into the page. */
+(function (root) {
+  'use strict';
+  var PREFIX = 'gamebox:gift:';
+  function store() { return root.GAMEBOX_STORE || root.localStorage; }
+  function dayKey(now) { var d = now || new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function read(key) {
+    try { var v = JSON.parse(store().getItem(PREFIX + key) || 'null'); if (v && v.n >= 0 && v.last >= 0) return v; } catch (e) { /* damaged: start again */ }
+    return { n: 0, last: 0 };
+  }
+  // day = which of the seven stamps is up (when claimable) or was last stamped
+  function state(key, now) {
+    var v = read(key), ok = dayKey(now) > v.last;
+    return { claimable: ok, day: ((ok ? v.n : Math.max(0, v.n - 1)) % 7) + 1, total: v.n };
+  }
+  function claim(key, now) {
+    var s = state(key, now); if (!s.claimable) return null;
+    try { store().setItem(PREFIX + key, JSON.stringify({ n: s.total + 1, last: dayKey(now) })); } catch (e) { return null; }
+    return s.day;
+  }
+  var CSS = '.gbgift{box-sizing:border-box;width:100%;max-width:380px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;margin:0 auto;border:1px solid rgba(255,214,110,.55);border-radius:12px;background:linear-gradient(135deg,rgba(255,214,110,.2),rgba(255,150,90,.12));text-align:left;font-size:13px;line-height:1.35;color:inherit}' +
+    '.gbgift b{display:block;font-size:13px}.gbgift .gbdots{display:flex;gap:3px;margin-top:3px}.gbgift .gbdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}.gbgift .gbdots i.on{background:#ffd34d}.gbgift .gbdots i.now{box-shadow:0 0 0 2px #fff3c4}' +
+    '.gbgift button{flex:none;min-height:40px;width:auto;margin:0;padding:6px 14px;border:0;border-radius:10px;background:#ffd34d!important;color:#3a2600!important;font:800 14px/1.2 inherit;font-family:inherit;cursor:pointer}' +
+    '.gbgift.done{opacity:.85}';
+  function style(doc) {
+    var at = doc.head || doc.documentElement;
+    if (!at || !at.appendChild || doc.getElementById('gbgift-css')) return;
+    var s = doc.createElement('style'); s.id = 'gbgift-css'; s.textContent = CSS; at.appendChild(s);
+  }
+  function card(host, o) {
+    try { return draw(host, o); } catch (e) { return null; }   // the present never stops the game's own screen
+  }
+  function draw(host, o) {
+    var doc = root.document; if (!host || !doc || !doc.createElement) return null;
+    var el = host.querySelector && host.querySelector('.gbgift');
+    if (o.show && !o.show()) { if (el) el.remove(); return null; }
+    style(doc);
+    if (!el) { el = doc.createElement('div'); el.className = 'gbgift'; if (o.before) host.insertBefore(el, o.before); else host.appendChild(el); }
+    var ko = o.lang() === 'ko', s = state(o.key), dots = '';
+    for (var i = 1; i <= 7; i++) dots += '<i class="' + (i < s.day || (i === s.day && !s.claimable) ? 'on' : i === s.day ? 'now' : '') + '"></i>';
+    var next = (s.day % 7) + 1;
+    el.className = 'gbgift' + (s.claimable ? '' : ' done');
+    el.innerHTML = '<div><b></b><span></span><div class="gbdots">' + dots + '</div></div>' + (s.claimable ? '<button type="button"></button>' : '');
+    el.querySelector('b').textContent = s.claimable ? (ko ? '🎁 오늘의 선물 · ' + s.day + '일째' : '🎁 Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
+    el.querySelector('span').textContent = s.claimable ? o.label(s.day) : (ko ? '다음에 오면: ' : 'Next visit: ') + o.label(next);
+    var b = el.querySelector('button');
+    if (b) {
+      b.textContent = ko ? '받기' : 'Claim';
+      b.addEventListener('click', function () { var day = claim(o.key); if (day) o.onClaim(day); card(host, o); });
+    }
+    return el;
+  }
+  var G = { card: card, claim: claim, state: state, KEY: PREFIX };
+  root.GameGift = G;
+  if (typeof module !== 'undefined' && module.exports) module.exports = G;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ---- ads.js ---- */
 /* Game box ads, the same small module in every game. Off unless ../ads-config.js sets
    window.GAMEBOX_ADS = { enabled: true, client: 'ca-pub-…', slots: { result: '1234567890' } }.
    A missing config file means no ads at all. Ads use Google's H5 Games Ads (Ad Placement API: adBreak/adConfig).
@@ -947,6 +1017,55 @@ a.gamebox-back[hidden] { display:none!important; }
     c: { name: '치명타', text: '이 공은 4번 맞힐 때마다 ×5 피해' }
   };
   var BRANCH_IDS = ['a', 'b', 'c'];
+  // element resonance (journey keys that start with 6): every ball level counts for its elements, a fused ball for both.
+  // Enough of one element wakes its resonance for as long as you carry the balls. Levels never go down, so neither does this.
+  var RESON = {
+    fire:    { name: '불 공명',   text: '몬스터가 쓰러지면 가까운 {n}마리에게 불씨가 튀어요', n: [1, 2] },
+    ice:     { name: '얼음 공명', text: '한 발이 끝나면 맨 아래 몬스터 {n}마리를 얼려요',     n: [2, 4] },
+    thunder: { name: '번개 공명', text: '한 발이 끝나면 번개가 {n}마리를 때려요',           n: [2, 4] },
+    split:   { name: '분열 공명', text: '스테이지를 깰 때마다 공 +{n}',                    n: [1, 2] },
+    pierce:  { name: '관통 공명', text: '두목과 방패에 피해 ×{n}',                         n: [2, 3] },
+    heavy:   { name: '쇠 공명',   text: '바닥까지 온 몬스터를 판마다 {n}번 막아 줘요',       n: [1, 2] }
+  };
+  var RES_AT = [4, 9];
+  function resCount(bl) {
+    var c = {};
+    LV_IDS.forEach(function (id) { var l = bl[id] || 0; if (l) (FUSED[id] ? FUSED[id].of : [id]).forEach(function (el) { c[el] = (c[el] || 0) + l; }); });
+    return c;
+  }
+  function resOf(bl) { var c = resCount(bl), out = {}; BALL_IDS.forEach(function (el) { var v = c[el] || 0; if (v >= RES_AT[0]) out[el] = v >= RES_AT[1] ? 2 : 1; }); return out; }
+  // what a ball card would do to the resonances, without changing the game
+  function resAfter(st, u) {
+    var sim = { bl: {}, events: [], specials: [], balls: st.balls };
+    for (var k in st.bl) sim.bl[k] = st.bl[k];
+    meltIn(sim, u);
+    return { before: resCount(st.bl), after: resCount(sim.bl) };
+  }
+  function resN(st, el) { var l = st.reson && st.res[el] || 0; return l ? RESON[el].n[l - 1] : 0; }
+  function liveMonsters(st, skip) { return st.ents.filter(function (e) { return !e.dead && e !== skip && FOES[e.t].kind === 'm'; }); }
+  // fire: the fallen monster throws embers at its nearest neighbours (embers never throw more embers)
+  function ember(st, e) {
+    var n = resN(st, 'fire'); if (!n || st.resBusy) return;
+    var cx = e.col + e.w / 2, cy = e.row + e.h / 2;
+    var far = function (o) { return Math.abs(o.col + o.w / 2 - cx) + Math.abs(o.row + o.h / 2 - cy); };
+    var near = liveMonsters(st, e).sort(function (a, b) { return far(a) - far(b) || a.id - b.id; }).slice(0, n);
+    st.resBusy = 1;
+    near.forEach(function (o) { st.events.push({ k: 'spark', id: o.id, from: e.id }); damage(st, o, Math.max(1, Math.ceil(e.max * 0.25)), 'res'); });
+    st.resBusy = 0;
+  }
+  // thunder and ice answer at the end of every shot, before the monsters come down
+  function resShot(st) {
+    var n = resN(st, 'thunder'), list = liveMonsters(st), i;
+    for (i = 0; i < n && list.length; i++) {
+      var o = list.splice(ri(st, 'rs', list.length), 1)[0]; if (o.dead) continue;
+      st.events.push({ k: 'bolt', id: o.id });
+      damage(st, o, Math.max(1, Math.ceil(o.max * (FOES[o.t].boss ? 0.03 : 0.2))), 'res');
+    }
+    n = resN(st, 'ice');
+    if (n) liveMonsters(st).filter(function (o) { return !FOES[o.t].boss && !o.frozen; })
+      .sort(function (a, b) { return (b.row + b.h) - (a.row + a.h) || a.id - b.id; }).slice(0, n)
+      .forEach(function (o) { o.frozen = 1; st.events.push({ k: 'rfreeze', id: o.id }); });
+  }
   // after a boss: one of three treasures, kept for the rest of the journey
   var RELICS = {
     might: { name: '거인의 장갑', text: '모든 공 피해 ×1.5 (곱해져요)', icon: '🧤' },
@@ -1006,15 +1125,15 @@ a.gamebox-back[hidden] { display:none!important; }
     // P<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>.<branches>.<relics>: the big-field journey
     // 3<the same fields>.<levels>: the picture-wall journey. The last field holds the levels of the balls and the fused balls you carry
     var party = null;
-    if (key[0] === '3') {
+    if (key[0] === '3' || key[0] === '6') {
       var cut = key.lastIndexOf('.'); party = readCounts(key.slice(cut + 1), LV_IDS); if (cut < 0 || !party) return null;
       key = key.slice(0, cut);
     }
-    m = /^([PQRTIABOVE23])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    m = /^([PQRTIABOVE236])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
     if (party && !m) return null;
     if (m) {
       // I1 is the varied opening only. Existing T journey/replay keys keep the old first board.
-      if ((m[1] === '3') !== !!party) return null;
+      if ((m[1] === '3' || m[1] === '6') !== !!party) return null;
       var trial=m[1]==='2',extended = m[1] === 'E', parc = m[1] === 'V' || extended || trial, pcourse = m[1] === 'O' || (parc && +m[2] <= 4), ptactical = m[1] === 'B' || pcourse || parc, pbalanced = m[1] === 'A' || ptactical, popening = m[1] === 'I' || (pbalanced && m[2] === '1');
       if (trial && (+m[2]<2 || +m[2]>4) || m[1] === 'I' && m[2] !== '1' || pbalanced && (+m[2] < 1 || +m[2] > (extended ? 20 : 10))) return null;
       if ((pcourse && +m[2] > 4) || (parc && (+m[2] < 1 || +m[2] > (extended ? 20 : 10)))) return null;
@@ -1047,7 +1166,7 @@ a.gamebox-back[hidden] { display:none!important; }
         for (var bi = 0; bi < BALL_IDS.length; bi++) bcount += pc[BALL_IDS[bi]] || 0;
         for (var li in party) lcount += party[li];
         if (lcount > bcount * 8 || (bcount && !lcount)) return null;
-        parsed.party = 1; parsed.carry.lvs = party;
+        parsed.party = 1; parsed.carry.lvs = party; if (key[0] === '6') parsed.reson = 1;
       }
       if(trial)parsed.trial=1;return parsed;
     }
@@ -1219,12 +1338,12 @@ a.gamebox-back[hidden] { display:none!important; }
       lvs = carry.lvs;
       if (!lvs) { lvs = meltAll(c.counts, carry.br); c.balls += PARTY.balls - 5; }     // a journey from the older walls: its balls pair up on the way in
     }
-    return '3' + journeyKeyP(n, pool, lv, c).slice(1) + '.' + writeCounts(lvs, LV_IDS);
+    return '6' + journeyKeyP(n, pool, lv, c).slice(1) + '.' + writeCounts(lvs, LV_IDS);
   }
   // the same journey on the picture walls: same stage, hearts, picks, treasures and shop levels. '' when the key can't move
   function partyKeyOf(key) {
     var p = parseKey(key); if (!p || !p.chain || p.jv !== 3 || !p.big || p.trial) return '';
-    if (p.party) return key;
+    if (p.party) return key.charAt(0) === '3' ? '6' + key.slice(1) : key;     // an older picture-wall journey gets resonance from its next stage
     var k = partyJourneyKey(p.stageNo, p.pool, p.lv, { hearts: p.carry.hearts, balls: p.carry.balls, counts: p.carry.counts, br: p.carry.br, rel: p.carry.rel });
     return newGame(k) ? k : '';
   }
@@ -1320,6 +1439,7 @@ a.gamebox-back[hidden] { display:none!important; }
       st.hearts = p.carry.hearts; st.balls = p.carry.balls; st.events = [];
     }
     if (p.party && p.day) { st.party = 1; st.waves = st.bossAt = PARTY.tour.length; st.balls = PARTY.balls; }
+    if (p.reson) { st.reson = 1; st.res = resOf(st.bl); st.guardUsed = 0; }
     if (p.opening) st.opening = 1;
     if (p.balanced) st.balanced = 1;
     if (p.tactical) st.tactical = 1;
@@ -1786,6 +1906,11 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     st.specials = LV_IDS.filter(function (q) { return st.bl[q]; });
     if (st.specials.length > st.balls) st.balls = st.specials.length;
+    if (st.reson) {
+      var res = resOf(st.bl);
+      BALL_IDS.forEach(function (el) { if ((res[el] || 0) > (st.res[el] || 0)) st.events.push({ k: 'res', id: el, lv: res[el] }); });
+      st.res = res;
+    }
   }
   // three cards: a partner for the ball that waits always comes up, and never three balls once you have one
   function partyOffer(st) {
@@ -1921,6 +2046,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   function damage(st, e, amount, src) {
     if (e.dead || e.bankFuse || FOES[e.t].kind === 'o') return 0;
+    if (st.reson && st.res.pierce && (e.shield > 0 || FOES[e.t].boss)) amount = Math.min(BIG, amount * resN(st, 'pierce'));
     if (e.shield > 0) { var s = Math.min(e.shield, amount); e.shield -= s; amount -= s; st.events.push({ k: 'shield', id: e.id, n: s }); if (amount <= 0) return 0; }
     var dealt = Math.min(e.hp, amount);
     e.hp -= dealt; if (e.hp < 1e-9) e.hp = 0; st.dmgTotal += dealt; st.score = Math.min(SCORE_TOP, st.score + Math.round(dealt)); if (st.volley) st.volley.dmg += dealt;
@@ -1944,7 +2070,7 @@ a.gamebox-back[hidden] { display:none!important; }
         st.events.push({ k: 'bossdown', id: e.id });
         // the boss falls and its little helpers run away
         for (var i = 0; i < st.ents.length; i++) { var o = st.ents[i]; if (!o.dead && FOES[o.t].kind === 'm') { o.dead = true; st.score += 5; st.events.push({ k: 'flee', id: o.id }); } }
-      } else st.events.push({ k: 'kill', id: e.id });
+      } else { st.events.push({ k: 'kill', id: e.id }); if (st.reson) ember(st, e); }
       if (e.relay && st.tactical) {
         var leader = st.ents.filter(function (o) { return o.id === st.boss && !o.dead; })[0];
         if (leader) { st.events.push({ k: 'relay', id: e.id }); damage(st, leader, Math.max(1, Math.round(leader.max * 0.08)), 'relay'); }
@@ -2105,7 +2231,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // on the packed field a whole row arrives at once, so a row costs one heart (two with a golem or the boss), not one per monster
   function hurtMax(st) { var h = st.hurtMax || 1; st.hurtMax = 0; return h; }
   function shiftDown(st, quiet) {
-    var hurt = 0; st.hurtMax = 0;
+    var hurt = 0, blows = []; st.hurtMax = 0;
     for (var i = 0; i < st.ents.length; i++) {
       var e = st.ents[i]; if (e.dead) continue;
       var f = FOES[e.t];
@@ -2116,12 +2242,14 @@ a.gamebox-back[hidden] { display:none!important; }
       e.row++;
       if (e.row + e.h > ROWS) {
         if (f.kind === 'm') {
-          hurt += f.dmg; st.hurtMax = Math.max(st.hurtMax || 0, f.dmg); st.events.push({ k: 'hurt', id: e.id, n: f.dmg });
+          hurt += f.dmg; st.hurtMax = Math.max(st.hurtMax || 0, f.dmg); blows.push({ k: 'hurt', id: e.id, n: f.dmg });
           if (f.boss) { e.row = 0; continue; }      // the boss steps back to the top instead of leaving
         }
         e.dead = true;
       }
     }
+    if (hurt && !quiet && st.guardUsed < resN(st, 'heavy')) { st.guardUsed++; hurt = 0; st.events.push({ k: 'guard', n: resN(st, 'heavy') - st.guardUsed }); }
+    else blows.forEach(function (b) { st.events.push(b); });
     if (hurt && st.dense) hurt = hurtMax(st);
     if (hurt) { st.hearts = Math.max(0, st.hearts - hurt); st.heartsLost += hurt; }
   }
@@ -2134,6 +2262,7 @@ a.gamebox-back[hidden] { display:none!important; }
     st.events.push({ k: 'volley', dmg: v.dmg, kills: v.kills, hits: v.hits, mult: v.mult, best: rec, slotPts: v.slotPts || 0, slot3: v.slot3 || 0 });
     // praise only: one volley cleared every monster that was on the board (3 or more, not counting a sweep shot)
     if (v.startM >= 3 && !v.swept && !monstersLeft(st)) st.events.push({ k: 'oneclear', n: v.startM });
+    if (st.reson) resShot(st);
     endTurn(st);
   }
   // the brick wall: once the last rows are in and only a few bricks are left, they crumble by themselves
@@ -2167,6 +2296,7 @@ a.gamebox-back[hidden] { display:none!important; }
     // crates and orbs left on the board open by themselves
     for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'c') kill(st, e); }
     st.ents = []; rebuild(st);
+    if (resN(st, 'split')) { st.balls += resN(st, 'split'); st.events.push({ k: 'resball', n: resN(st, 'split') }); }
     st.stagesCleared++; if (!st.heartsLost) st.safeStages = st.stagesCleared; st.score += 100 * st.stage + 50 * difficulty(st) + 60 * st.stage * (st.star || 0);
     st.events.push({ k: 'clear', stage: st.stage });
     if (st.stage >= st.waves) {
@@ -2302,7 +2432,7 @@ a.gamebox-back[hidden] { display:none!important; }
     return { mode: st.mode, world: st.world, star: st.star || 0, stageNo: st.stageNo | 0, chain: !!st.chain, jv: st.jv | 0, power0: st.lv ? 1 + st.lv.power : 1, dmgMul: st.dmgMul || 1, next: nextChainKey(st), maxHearts: st.maxHearts, stars: st.stars | 0, waves: st.waves, score: st.score, cause: st.cause, stagesCleared: st.stagesCleared, stage: st.stage,
       kills: st.kills, crates: st.crates, coins: st.coins, hits: st.hits, shots: st.shots, bossKills: st.bossKills, safeStages: st.safeStages | 0, bestVolley: st.bestVolley,
       balls: st.balls, power: st.power, orbs: st.orbs, dense: st.dense | 0, big: st.big | 0, br: JSON.parse(JSON.stringify(st.br || {})), rel: JSON.parse(JSON.stringify(st.rel || {})), bestCombo: st.bestCombo | 0, heartsLost: st.heartsLost, hearts: st.hearts, ups: st.ups.slice(), syn: st.syn.slice(),
-      party: st.party | 0, fused: st.party ? FUSED_IDS.filter(function (u) { return st.bl[u]; }) : [], specials: st.specials.slice(), bl: JSON.parse(JSON.stringify(st.bl || {})), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
+      party: st.party | 0, res: st.reson ? JSON.parse(JSON.stringify(st.res)) : {}, fused: st.party ? FUSED_IDS.filter(function (u) { return st.bl[u]; }) : [], specials: st.specials.slice(), bl: JSON.parse(JSON.stringify(st.bl || {})), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
   }
 
   // ---------------------------------------------------------------- share and verify
@@ -2313,7 +2443,7 @@ a.gamebox-back[hidden] { display:none!important; }
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DENUVYLZ45]\d{8}|3\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DENUVYLZ45]\d{8}|[36]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -2342,7 +2472,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
   var api = {
     RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
-    BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
+    BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, RESON: RESON, RES_AT: RES_AT, resCount: resCount, resOf: resOf, resAfter: resAfter, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
     weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, extendedJourneyKey: extendedJourneyKey, partyJourneyKey: partyJourneyKey, partyKeyOf: partyKeyOf, FUSED: FUSED, FUSED_IDS: FUSED_IDS, LV_IDS: LV_IDS, fuseOf: fuseOf, soloBall: soloBall, PARTY: PARTY, PICTURES: PICTURES, pictureOf: pictureOf, trialKey:trialKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
@@ -2379,7 +2509,7 @@ a.gamebox-back[hidden] { display:none!important; }
       schema: SCHEMA, runs: 0, best: 0, xp: 0, candy: 0, shop: {},
       killsTotal: 0, cratesTotal: 0, coinsTotal: 0, stagesTotal: 0, bossTotal: 0, shotsTotal: 0,
       world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0, jshop: {},
-      codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, daily: {}, weekly: {}, recent: [], hpNums: false, hpMarks: false,
+      codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, codexR: {}, goalsTaken: {}, stageTask: '', tasksDone: 0, daily: {}, weekly: {}, recent: [], hpNums: false, hpMarks: false,
       sound: true, vib: false, motion: true, praise: true, topVolley: 0, speed: 1, theme: 'base', tut: false,
       missions: [], missionN: 0, missionsDone: 0, swapReady: true,
       run: null
@@ -2515,6 +2645,42 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   function takeSurprise(d, stageNo) { var c = surpriseCandy(d, stageNo); d.candy = num(d.candy) + c; d.surprises = num(d.surprises) + 1; return c; }
 
+  // ---------------------------------------------------------------- collection goals: each pays once, for good
+  var BASE_BALLS = ['fire', 'ice', 'thunder', 'split', 'pierce', 'heavy'];
+  var GOALS = [
+    { id: 'f2',  kind: 'fused', need: 2,  candy: 200 },
+    { id: 'r1',  kind: 'res',   need: 1,  track: 'balls',  n: 1 },
+    { id: 'f4',  kind: 'fused', need: 4,  track: 'hearts', n: 1 },
+    { id: 'r3',  kind: 'res',   need: 3,  track: 'power',  n: 1 },
+    { id: 'f7',  kind: 'fused', need: 7,  track: 'balls',  n: 2 },
+    { id: 'f10', kind: 'fused', need: 10, track: 'reroll', n: 1 },
+    { id: 'r6',  kind: 'res',   need: 6,  track: 'power',  n: 2 },
+    { id: 'f15', kind: 'fused', need: 15, track: 'hearts', n: 2 }
+  ];
+  function goalValue(d, g) {
+    if (g.kind === 'res') return Object.keys(d.codexR).length;
+    return Object.keys(d.codexB).filter(function (k) { return BASE_BALLS.indexOf(k) < 0; }).length;
+  }
+  function claimGoals(d) {
+    var got = [];
+    GOALS.forEach(function (g) {
+      if (d.goalsTaken[g.id] || goalValue(d, g) < g.need) return;
+      d.goalsTaken[g.id] = 1;
+      if (g.candy) d.candy += g.candy; else d.jshop[g.track] = num(d.jshop[g.track]) + g.n;
+      got.push(g);
+    });
+    return got;
+  }
+  function nextGoal(d) { for (var i = 0; i < GOALS.length; i++) if (!d.goalsTaken[GOALS[i].id]) return GOALS[i]; return null; }
+
+  // ---------------------------------------------------------------- one small challenge on every stage, paid in candy
+  function stageTask(n, bricks, bombs) {
+    var kind = ['combo', 'quick', 'bomb'][n % 3];
+    if (kind === 'bomb' && bombs < 2) kind = 'combo';
+    var need = kind === 'combo' ? Math.max(8, Math.ceil(bricks * 0.4)) : kind === 'quick' ? Math.ceil(bricks / 24) + 1 : 2;
+    return { kind: kind, need: need, candy: 20 + 3 * Math.min(200, n) };
+  }
+
   // ---------------------------------------------------------------- missions
   // Three at a time. Finishing one gives XP and candy and brings the next, a little bigger. No timers, nothing expires.
   var TPL = {
@@ -2592,6 +2758,8 @@ a.gamebox-back[hidden] { display:none!important; }
     (sum.specials || []).forEach(function (b) { if (!d.codexB[b]) { d.codexB[b] = 1; out.newBalls.push(b); } });
     (sum.ups || []).forEach(function (u) { if (!d.codexU[u]) { d.codexU[u] = 1; out.newUps.push(u); } });
     (sum.syn || []).forEach(function (s) { if (!d.codexS[s]) { d.codexS[s] = 1; out.newSyn.push(s); } });
+    out.newRes = [];
+    for (var el in sum.res || {}) { if (!d.codexR[el]) out.newRes.push(el); d.codexR[el] = Math.max(num(d.codexR[el]), sum.res[el]); }
     if (sum.mode === 'free') {
       if (sum.score > d.best) { d.best = sum.score; out.newBest = out.prevBest > 0; }
       var w = sum.world;
@@ -2650,6 +2818,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     fillMissions(d); d.swapReady = true;
     d.xp += out.xp; d.candy += out.candy; d.run = null;
+    out.goals = claimGoals(d);
     var r1 = rankOf(d.xp).level; out.rankUp = r1 - r0;
     for (var j = 0; j < UNLOCKS.length; j++) if (UNLOCKS[j].rank > r0 && UNLOCKS[j].rank <= r1) out.newUnlocks.push(UNLOCKS[j]);
     return out;
@@ -2677,7 +2846,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   var api = { KEY: KEY, RETIRED_KEY: RETIRED_KEY, SCHEMA: SCHEMA, APP: APP, WORLD_ORDER: WORLD_ORDER, defaults: defaults, migrate: migrate, MIGRATIONS: MIGRATIONS,
-    UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, SURPRISE_EVERY: SURPRISE_EVERY, surpriseCandy: surpriseCandy, takeSurprise: takeSurprise, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
+    GOALS: GOALS, goalValue: goalValue, claimGoals: claimGoals, nextGoal: nextGoal, stageTask: stageTask, UNLOCKS: UNLOCKS, unlocked: unlocked, unlockFor: unlockFor, unlockedUps: unlockedUps, nextUnlock: nextUnlock, worldOpen: worldOpen, STAGE_COUNT: STAGE_COUNT, GIFT_EVERY: GIFT_EVERY, stageOpen: stageOpen, journeyStage: journeyStage, JTRACKS: JTRACKS, JTRACK_IDS: JTRACK_IDS, jCost: jCost, jBuy: jBuy, journeyLv: journeyLv, journeyCandy: journeyCandy, SURPRISE_EVERY: SURPRISE_EVERY, surpriseCandy: surpriseCandy, takeSurprise: takeSurprise, nextStage: nextStage, starTotal: starTotal, STARS: STARS, starsOpen: starsOpen, starOf: starOf,
     recordRun: recordRun, rankOf: rankOf, xpFor: xpFor, rankName: rankName, BANDS: BANDS, TPL: TPL, missionText: missionText, missionValue: missionValue,
     reward: reward, fillMissions: fillMissions, swapMission: swapMission, shopCost: shopCost, buy: buy, COST: COST,
     runXp: runXp, runCandy: runCandy, makeBackup: makeBackup, readBackup: readBackup };
@@ -2775,6 +2944,12 @@ a.gamebox-back[hidden] { display:none!important; }
       thud(0.01, 0.01, 400);
       [0, 4, 7, 12, 16, 19].forEach(function (s, j) { tone(s + a, 1.3, 0.085, 0.86 + j * 0.035, j % 2 ? 'sine' : 'triangle', 262); }); tone(-12 + a, 1.4, 0.13, 0.86, 'triangle', 262);
     },
+    // element resonance waking, its sparks, the iron guard, the stage challenge and the near-the-floor warning
+    res: function () { [0, 7, 12, 19, 24].forEach(function (s, i) { tone(s, 0.45, 0.08, i * 0.07, 'triangle', 392); }); thud(0.3, 0.14, 500); },
+    spark: function () { if (!gate(60)) return; tone(14, 0.09, 0.045, 0, 'square', 330); thud(0.05, 0.07, 2400); },
+    guard: function () { thud(0.18, 0.24, 1100); tone(7, 0.4, 0.09, 0, 'square', 220); tone(19, 0.5, 0.05, 0.02, 'sine', 440); },
+    goal: function () { [12, 16, 19, 24].forEach(function (s, i) { tone(s, 0.3, 0.1, i * 0.09, 'triangle', 392); }); tone(28, 0.6, 0.07, 0.4, 'sine', 392); },
+    danger: function () { tone(-12, 0.14, 0.16, 0, 'sine', 140); tone(-12, 0.2, 0.12, 0.2, 'sine', 140); },
     end: function () { [7, 4, 2, 0].forEach(function (s, i) { note(s, 0.9, 0.08, i * 0.16); }); }
   };
 })(typeof window !== 'undefined' ? window : this);
@@ -2934,7 +3109,69 @@ a.gamebox-back[hidden] { display:none!important; }
     if (id === 'guide') { g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.setLineDash && g.setLineDash([3, 3]); g.beginPath(); g.moveTo(size * 0.2, size * 0.85); g.lineTo(size * 0.6, size * 0.2); g.lineTo(size * 0.85, size * 0.5); g.stroke(); g.setLineDash && g.setLineDash([]); return; }
     foe(g, id, 0, 0, size, size, 0, {}, world);
   }
-  root.BBArt = { foe: foe, ball: ball, icon: icon, heart: heart, rr: rr, circ: circ, BALL_COL: BALL_COL };
+
+  // ---------------------------------------------------------------- the land behind the board: painted once per land, never moves
+  var SCENES = {
+    meadow: { sky: ['#2f6f94', '#4f9d86'], far: '#2f7452', near: '#23593f', glow: 'rgba(255,240,170,0.55)', deco: 'tree', dot: ['#ffd34d', '#ff9bd2', '#ffffff'] },
+    cave: { sky: ['#2b1e4d', '#1b1436'], far: '#342657', near: '#251a40', glow: 'rgba(150,120,255,0.35)', deco: 'crystal', dot: ['#7fe8ff', '#d59bff'] },
+    snow: { sky: ['#35618f', '#7da3c4'], far: '#8fb0cc', near: '#c4dbec', glow: 'rgba(255,255,255,0.45)', deco: 'pine', dot: ['#ffffff'] },
+    castle: { sky: ['#3f3466', '#b4697a'], far: '#54406b', near: '#2f2748', glow: 'rgba(255,190,130,0.5)', deco: 'tower', dot: ['#ffe08a'] },
+    desert: { sky: ['#7a4766', '#e09a58'], far: '#b4713f', near: '#84512f', glow: 'rgba(255,220,140,0.65)', deco: 'cactus', dot: ['#ffd9a0'] },
+    sea: { sky: ['#1b7a9c', '#0b2f55'], far: '#0f4668', near: '#0b304e', glow: 'rgba(160,240,255,0.45)', deco: 'coral', dot: ['#bff4ff', '#ff8fa8'] },
+    volcano: { sky: ['#3a1526', '#97382a'], far: '#4c1f24', near: '#2e1418', glow: 'rgba(255,130,60,0.6)', deco: 'lava', dot: ['#ffb04d', '#ff6a3d'] },
+    stars: { sky: ['#10123a', '#32205f'], far: '#2a2160', near: '#191540', glow: 'rgba(190,160,255,0.45)', deco: 'moon', dot: ['#ffffff', '#ffe9a8', '#bcd0ff'] }
+  };
+  function scene(g, world, w, h) {
+    var c = SCENES[world] || SCENES.meadow, u = Math.min(w, h) / 100, seed = 7, i, x, y;
+    for (i = 0; i < world.length; i++) seed = (seed * 31 + world.charCodeAt(i)) >>> 0;
+    function R() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
+    var sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, c.sky[0]); sky.addColorStop(1, c.sky[1]); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    var gx = w * 0.76, gy = h * (world === 'desert' ? 0.55 : 0.12), gl = g.createRadialGradient(gx, gy, 0, gx, gy, u * 46);
+    gl.addColorStop(0, c.glow); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, w, h);
+    var n = world === 'stars' ? 150 : world === 'snow' ? 90 : world === 'sea' ? 40 : 46;
+    for (i = 0; i < n; i++) {                                     // specks: flowers, stars, snow, bubbles, embers
+      x = R() * w; y = world === 'meadow' ? h * (0.84 + R() * 0.15) : R() * h * (world === 'stars' || world === 'snow' || world === 'sea' ? 1 : 0.7);
+      var r = u * (0.25 + R() * (world === 'sea' ? 1.6 : 0.55)); g.globalAlpha = 0.25 + R() * 0.5;
+      if (world === 'sea') { g.strokeStyle = c.dot[0]; g.lineWidth = u * 0.25; circ(g, x, y, r); g.stroke(); }
+      else { g.fillStyle = c.dot[(R() * c.dot.length) | 0]; circ(g, x, y, r); g.fill(); }
+    }
+    g.globalAlpha = 1;
+    if (world === 'sea') { g.fillStyle = 'rgba(190,245,255,0.07)'; for (i = 0; i < 4; i++) { x = w * (0.1 + i * 0.27 + R() * 0.08); g.beginPath(); g.moveTo(x, 0); g.lineTo(x + u * 9, 0); g.lineTo(x - u * 14, h); g.lineTo(x - u * 34, h); g.closePath(); g.fill(); } }
+    if (world === 'stars') { var mr = u * 6.5, my = h * 0.12; g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(gx, my, mr, Math.PI / 2, -Math.PI / 2, false); g.quadraticCurveTo(gx - mr * 1.15, my, gx, my + mr); g.fill(); }
+    if (world === 'desert' || world === 'meadow' || world === 'castle') { g.fillStyle = world === 'meadow' ? '#fff2b0' : '#ffd58a'; g.globalAlpha = 0.9; circ(g, gx, gy, u * 6); g.fill(); g.globalAlpha = 1; }
+    if (world === 'meadow' || world === 'snow' || world === 'castle') {   // a few soft clouds
+      g.fillStyle = 'rgba(255,255,255,0.13)';
+      for (i = 0; i < 3; i++) { x = R() * w; y = h * (0.07 + i * 0.09 + R() * 0.04); circ(g, x, y, u * 4.5); g.fill(); circ(g, x + u * 5, y + u * 1.2, u * 3.6); g.fill(); circ(g, x - u * 5, y + u * 1.4, u * 3.2); g.fill(); }
+    }
+    function ridge(base, amp, col, peaks) {
+      var step = w / (peaks || 5), px = -step / 2; g.fillStyle = col; g.beginPath(); g.moveTo(-step, h); g.lineTo(-step, base);
+      while (px < w + step) { var top = base - amp * (0.4 + R() * 0.8);
+        if (world === 'snow' || world === 'volcano' || world === 'cave') { g.lineTo(px, top); g.lineTo(px + step / 2, base + amp * 0.1 * R()); }
+        else g.quadraticCurveTo(px, top, px + step / 2, base - amp * 0.1 * R());
+        px += step; }
+      g.lineTo(w + step, h); g.closePath(); g.fill();
+    }
+    ridge(h * 0.83, h * 0.13, c.far, w > h ? 8 : 4);
+    if (world === 'volcano') {
+      g.fillStyle = '#35161c'; g.beginPath(); g.moveTo(w * 0.04, h * 0.9); g.lineTo(w * 0.19, h * 0.62); g.lineTo(w * 0.29, h * 0.62); g.lineTo(w * 0.46, h * 0.9); g.closePath(); g.fill();
+      g.fillStyle = '#ff7a2e'; g.beginPath(); g.moveTo(w * 0.19, h * 0.62); g.lineTo(w * 0.29, h * 0.62); g.lineTo(w * 0.26, h * 0.68); g.lineTo(w * 0.245, h * 0.645); g.lineTo(w * 0.225, h * 0.71); g.lineTo(w * 0.21, h * 0.65); g.closePath(); g.fill();
+    }
+    ridge(h * 0.92, h * 0.07, c.near, w > h ? 10 : 5);
+    var count = w > h ? 12 : 6;
+    for (i = 0; i < count; i++) {                                 // the things that live here, along the ground
+      x = (i + 0.2 + R() * 0.6) * w / count; y = h * (0.9 + R() * 0.07); var s = u * (5 + R() * 5);
+      if (c.deco === 'tree') { g.fillStyle = '#5a3b27'; g.fillRect(x - s * 0.09, y - s * 0.5, s * 0.18, s * 0.6); g.fillStyle = i % 2 ? '#3f9a5a' : '#2f8450'; circ(g, x, y - s * 0.85, s * 0.55); g.fill(); circ(g, x - s * 0.36, y - s * 0.55, s * 0.38); g.fill(); circ(g, x + s * 0.36, y - s * 0.55, s * 0.38); g.fill(); }
+      else if (c.deco === 'pine') { g.fillStyle = i % 2 ? '#2f6a68' : '#3d7d78'; for (var k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x, y - s * (1.6 - k * 0.36)); g.lineTo(x + s * (0.34 + k * 0.14), y - s * (0.75 - k * 0.36)); g.lineTo(x - s * (0.34 + k * 0.14), y - s * (0.75 - k * 0.36)); g.closePath(); g.fill(); } }
+      else if (c.deco === 'crystal') { var cc = i % 2 ? '#62d8f0' : '#b97cf0'; g.fillStyle = cc; g.globalAlpha = 0.18; circ(g, x, y - s * 0.6, s); g.fill(); g.globalAlpha = 0.85; g.beginPath(); g.moveTo(x, y - s * 1.4); g.lineTo(x + s * 0.28, y - s * 0.4); g.lineTo(x, y); g.lineTo(x - s * 0.28, y - s * 0.4); g.closePath(); g.fill(); g.globalAlpha = 1; }
+      else if (c.deco === 'tower') { g.fillStyle = '#231d3a'; var th = s * (1.6 + R()); g.fillRect(x - s * 0.34, y - th, s * 0.68, th + h); for (var q = -1; q <= 1; q++) g.fillRect(x + q * s * 0.26 - s * 0.08, y - th - s * 0.2, s * 0.16, s * 0.22); g.fillStyle = '#ffd86b'; g.fillRect(x - s * 0.08, y - th * 0.72, s * 0.16, s * 0.24); }
+      else if (c.deco === 'cactus') { g.fillStyle = '#4c7b4a'; rr(g, x - s * 0.14, y - s * 1.3, s * 0.28, s * 1.4, s * 0.14); g.fill(); rr(g, x - s * 0.52, y - s * 0.95, s * 0.2, s * 0.5, s * 0.1); g.fill(); g.fillRect(x - s * 0.42, y - s * 0.6, s * 0.34, s * 0.16); rr(g, x + s * 0.32, y - s * 1.1, s * 0.2, s * 0.55, s * 0.1); g.fill(); g.fillRect(x + s * 0.08, y - s * 0.7, s * 0.32, s * 0.16); }
+      else if (c.deco === 'coral') { g.strokeStyle = i % 3 === 0 ? '#ff7f9e' : i % 3 === 1 ? '#ffb35c' : '#3fb08a'; g.lineWidth = s * 0.16; g.lineCap = 'round'; for (var b = -1; b <= 1; b++) { g.beginPath(); g.moveTo(x, y + s * 0.2); g.quadraticCurveTo(x + b * s * 0.5, y - s * 0.3, x + b * s * 0.42 + (R() - 0.5) * s * 0.3, y - s * (0.7 + R() * 0.6)); g.stroke(); } }
+      else if (c.deco === 'lava') { g.fillStyle = 'rgba(255,120,40,0.75)'; g.beginPath(); g.ellipse(x, y + s * 0.2, s * 0.8, s * 0.14, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1f0d11'; circ(g, x + s * 0.5, y, s * 0.3); g.fill(); }
+      else { g.fillStyle = '#100e2c'; circ(g, x, y + s * 0.2, s * 0.55); g.fill(); g.fillStyle = 'rgba(180,160,255,0.5)'; circ(g, x - s * 0.18, y + s * 0.05, s * 0.1); g.fill(); }
+    }
+    if (world === 'cave') { g.fillStyle = '#140f28'; for (i = 0; i < (w > h ? 16 : 8); i++) { x = R() * w; var dh = u * (6 + R() * 14); g.beginPath(); g.moveTo(x - u * 4, 0); g.lineTo(x + u * 4, 0); g.lineTo(x, dh); g.closePath(); g.fill(); } }
+  }
+  root.BBArt = { scene: scene, foe: foe, ball: ball, icon: icon, heart: heart, rr: rr, circ: circ, BALL_COL: BALL_COL };
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- finish.js ---- */
@@ -3473,9 +3710,9 @@ a.gamebox-back[hidden] { display:none!important; }
   function under(cv, w, h) {
     var W = cv.clientWidth || cv.width, Hh = cv.clientHeight || cv.height, k = place(cv, w, h), host = cv.parentNode, c = S.canvas;
     if (c.parentNode !== host || c.nextSibling !== cv) { if (root.getComputedStyle(host).position === 'static') host.style.position = 'relative';  c.style.position = "absolute"; host.insertBefore(c, cv); last = ''; }
-    if (k !== last) { last = k; c.style.cssText = 'position:absolute;pointer-events:none;margin:0;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px;border-radius:' + root.getComputedStyle(cv).borderRadius; cv.style.position = 'relative'; cv.style.background = 'none'; S.size(W, Hh); fit(w, h); }
+    if (k !== last) { last = k; c.style.cssText = 'position:absolute;pointer-events:none;margin:0;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px;border-radius:' + root.getComputedStyle(cv).borderRadius; cv.style.position = 'relative'; cv.classList.add('in3d'); S.size(W, Hh); fit(w, h); }
   }
-  A.release = function (cv) { if (cv.style.position) cv.style.position = cv.style.background = ''; };
+  A.release = function (cv) { if (cv.style.position) { cv.style.position = ''; cv.classList.remove('in3d'); } };
 
   // ------------------------------------------------------------ the table of each land
   function setLand(id, w, h, title) {
@@ -3557,6 +3794,14 @@ a.gamebox-back[hidden] { display:none!important; }
   var KEY = 'gamebox:lang';
   var EN = {
     '벽을 튕겨 뒤를 노리고, 속성 공을 키우세요': 'Bank off walls. Build an elemental volley.',
+    '수집 목표': 'Collection goals', '원소 공명': 'Element resonance', '같은 원소의 공을 여러 번 고르면 깨어나요.': 'Pick the same element often and it wakes.',
+    '불 공명': 'Fire resonance', '얼음 공명': 'Ice resonance', '번개 공명': 'Thunder resonance', '분열 공명': 'Split resonance', '관통 공명': 'Pierce resonance', '쇠 공명': 'Iron resonance',
+    '몬스터가 쓰러지면 가까운 {n}마리에게 불씨가 튀어요': 'A fallen monster throws embers at {n} neighbor(s)',
+    '한 발이 끝나면 맨 아래 몬스터 {n}마리를 얼려요': 'After each shot the {n} lowest monsters freeze',
+    '한 발이 끝나면 번개가 {n}마리를 때려요': 'After each shot lightning strikes {n} monsters',
+    '스테이지를 깰 때마다 공 +{n}': 'Every cleared stage: +{n} ball(s)',
+    '두목과 방패에 피해 ×{n}': 'Damage to bosses and shields ×{n}',
+    '바닥까지 온 몬스터를 판마다 {n}번 막아 줘요': 'Stops monsters at the floor {n} time(s) per stage',
     '스틱·십자키로 조준 · A 놓아서 발사 · B/Start 쉬기': 'Stick/D-pad to aim · Release A to fire · B/Start to pause',
     '십자키로 이동 · A 놓아서 선택': 'D-pad to move · Release A to select',
     '도화선 3개를 깨면 하나마다 두목 체력 8% 피해': 'Break the 3 fuses: each deals 8% boss HP',
@@ -4144,6 +4389,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if (id === 'play' && wasPicking && $('play').focus) $('play').focus({ preventScroll: true });
     }
     if (id === 'title') { refreshFromDisk();renderTitle();if(storageState)saveWarning(); }
+    if (MUSIC && (id === 'title' || (id === 'play' && st))) MUSIC.start(id === 'play' && st.world !== 'meadow' ? 'bounce-' + st.world : 'bounce');   // every land has its own tune
     if (MUSIC) MUSIC.mood(id === 'play' && st && !st.over ? (st.bossAt && st.party && st.stageNo || st.stage === st.bossAt ? 'tense' : 'play') : id === 'pick' || id === 'melt' ? 'calm' : 'menu');
     if (CGM) ADS.setPlaying(id === 'play' && !!st && !st.over && !paused);   // CrazyGames: gameplay only while a board is really played
     else ADS.playing(id === 'play' || id === 'pick' || id === 'pause');   // ads never while a board is on
@@ -4188,6 +4434,8 @@ a.gamebox-back[hidden] { display:none!important; }
     $('resumeBox').classList.toggle('hidden', !resumeOk&&!retired);
     if (resumeOk) $('resumeBox').textContent = T('하던 판이 저장돼 있어요');
     if(retired)$('resumeBox').textContent=words('이전 자유 원정은 보관돼요. 시작하면 최신 원정을 열고 기존 기록은 백업에 남겨요.','The retired free run is kept. Start opens the current expedition; the original record remains in your backup.');
+    var ng = S.nextGoal(d);
+    $('goalLine').textContent = ng && d.runs > 0 ? words('다음 목표: ', 'Next goal: ') + goalName(ng) + ' ' + Math.min(ng.need, S.goalValue(d, ng)) + '/' + ng.need + ' → ' + goalReward(ng) : '';
     $('bestLine').textContent = d.journeyBest ? '🏆 ' + T('최고 스테이지 {n}', { n: fmt(d.journeyBest) }) : '';
     var canBuy = S.JTRACK_IDS.some(function (id) { return d.candy >= S.jCost(d, id); });
     $('shopDot').textContent = canBuy ? '●' : '';
@@ -4200,7 +4448,18 @@ a.gamebox-back[hidden] { display:none!important; }
       (wb ? ' · ' + esc(T('이번 주 최고 {n}', { n: fmt(wb.s) })) : '') + '</div></div><button class="ghost" id="btnWeek">' + esc(T('이번 주 원정')) + '</button>';
     var sea = season();
     $('seasonChip').textContent = sea ? SEASON_ICON[sea] + ' ' + T(SEASON_NAME[sea]) : '';
+    renderGift();
     var p = window.location.pathname || '';
+  }
+  var GIFT_CANDY_DAY = [20, 30, 40, 55, 70, 90, 180];
+  function giftAmount(day) { return Math.round(GIFT_CANDY_DAY[day - 1] * (1 + 0.1 * ((d.jshop && d.jshop.candy) | 0))); }
+  function renderGift() {
+    if (!window.GameGift) return;
+    window.GameGift.card($('title'), {
+      key: 'bounce', before: $('btnPractice'), lang: L.lang, show: function () { return d.runs > 0 && !practice; },
+      label: function (day) { return '🍬 ' + fmt(giftAmount(day)); },
+      onClaim: function (day) { d.candy += giftAmount(day); save(); A.coin(); renderTitle(); }
+    });
   }
   function rankText(r) { return T(r.band) + ' ' + r.sub; }
   function missionText(m) { return T(S.TPL[m.t].text).replace('{n}', fmt(m.need)); }
@@ -4307,14 +4566,53 @@ a.gamebox-back[hidden] { display:none!important; }
   function persist() { if(!st||st.over)return true;if(practice){var ok=persistPractice();if(!ok)saveWarning();return ok;}d.run={key:st.key,log:st.log.join(''),journey:!!st.journeyRun,flightScore:st.phase==='fly'?shotStartScore:null};return save(); }
 
   // ---------------------------------------------------------------- hud
+  // one small challenge on every journey stage: paid once per stage, straight into the candy jar
+  var RES_ICON = { fire: '🔥', ice: '❄️', thunder: '⚡', split: '✳️', pierce: '🏹', heavy: '🛡️' };
+  var taskMemo = { key: '', task: null };
+  function stageTask() {
+    if (!st || !st.stageNo || !st.journeyRun || practice) return null;
+    if (taskMemo.key !== st.key) {
+      var fresh = B.newGame(st.key);
+      taskMemo = { key: st.key, task: fresh ? S.stageTask(st.stageNo, fresh.waveBricks || 0, fresh.ents.filter(function (e) { return e.t === 'bomb'; }).length) : null };
+    }
+    return taskMemo.task;
+  }
+  function taskText(t) {
+    var n = fmt(t.need);
+    if (t.kind === 'combo') return words('한 발에 ' + n + '개 깨기', 'Break ' + n + ' in one shot');
+    if (t.kind === 'quick') return words(n + '발 안에 판 깨기', 'Clear within ' + n + ' shots');
+    return words('한 발에 폭탄 ' + n + '개 터뜨리기', 'Set off ' + n + ' bombs in one shot');
+  }
+  function checkTask(cleared) {
+    var t = stageTask(); if (!t || d.stageTask === st.key) return;
+    var done = t.kind === 'combo' ? st.bestCombo >= t.need : t.kind === 'quick' ? cleared && st.shots <= t.need : (fx.boomShot | 0) >= t.need;
+    if (!done) return;
+    d.stageTask = st.key; d.tasksDone++; d.candy += t.candy; save(); A.goal(); vib(20);
+    toast(words('도전 성공! 🍬 +' + fmt(t.candy), 'Challenge done! 🍬 +' + fmt(t.candy)), 2200);
+  }
+  function goalLine() {
+    var t = stageTask(), h = '';
+    if (t) {
+      var done = d.stageTask === st.key, gone = !done && t.kind === 'quick' && st.shots >= t.need && st.phase === 'aim';
+      h = done ? words('🎯 도전 성공!', '🎯 Challenge done!') : gone ? '' : '🎯 ' + taskText(t) + ' · 🍬' + fmt(t.candy);
+    }
+    if (st.reson) for (var el in st.res) h += (h ? '  ' : '') + RES_ICON[el] + (st.res[el] > 1 ? 'II' : 'I');
+    put('hGoal', h);
+  }
   function hud() {
     if (!st) return;
+    goalLine();
     var h = '';
     if (st.maxHearts <= 8) for (var i = 0; i < st.maxHearts; i++) h += i < st.hearts ? '♥' : '<span class="e">♥</span>';
     else h = '♥ ' + fmt(st.hearts) + '<span class="e">/' + fmt(st.maxHearts) + '</span>';
     $('hHearts').innerHTML = h;
     $('hStage').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + ' · ' + T(B.WORLDS[st.world].name) + (st.waves > 1 ? ' ' + st.stage + '/' + st.waves : '')
       : T(B.WORLDS[st.world].name) + (st.star ? ' ★' + fmt(st.star) : '') + ' ' + st.stage + '/' + st.waves + (st.mode === 'daily' ? ' · ' + T('오늘의 원정') : st.mode === 'weekly' ? ' · ' + T('이번 주 원정') + ': ' + T(B.WEEK_RULES[st.rule].name) : '');
+    var si = st.stageNo ? B.stageInfo(st.stageNo) : null;
+    if (si && B.stageInfo(st.stageNo + 1)) {
+      var toBoss = 0; while (!B.stageInfo(st.stageNo + toBoss).boss && toBoss < 20) toBoss++;
+      $('hStage').textContent += ' · ' + (toBoss ? words('👑 두목까지 ' + toBoss, '👑 boss in ' + toBoss) : words('👑 두목 판!', '👑 BOSS!'));
+    }
     $('hScore').textContent = fmt(st.score);
     var sp = '';
     if (st.party) sp = '';      // the line-up on the board already shows them
@@ -4322,6 +4620,7 @@ a.gamebox-back[hidden] { display:none!important; }
     else if (st.specials.length) sp = ' (' + T('특별 {n}', { n: st.specials.length }) + ')';
     $('hBalls').textContent = T('공 {n}개', { n: fmt(st.balls) }) + (st.power > 1 ? ' · ' + T('힘 {n}', { n: fmt(st.power) }) : '') + sp;
     var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
+    if (danger && st.phase === 'aim' && fx.dangerTurn !== st.turn) { fx.dangerTurn = st.turn; A.danger(); }
     var hint = T('누른 채로 겨누고, 떼면 쏴요');
     if (danger) hint = T('바닥에 가까운 몬스터부터 노려요');
     else if (st.party) hint = partyHint();
@@ -4466,6 +4765,7 @@ a.gamebox-back[hidden] { display:none!important; }
         case 'shield': fx.flash[e.id] = 0.6; A.shield(); break;
         case 'kill':
           c = centerOf(e.id); contactMark(e.id, true); var en = findEnt(e.id), kc = st.volley ? st.volley.kills : 0;
+          if (en && !calm()) { var pr = entRect(en); fx.pops = fx.pops || []; fx.pops.push({ x: pr.x, y: pr.y, w: pr.w, h: pr.h, c: (PT && PT.FACE[en.t]) || FOE_TINT[en.t] || '#ffffff', life: 1 }); if (fx.pops.length > 40) fx.pops.shift(); }
           var mat = FINISH.material(en ? en.t : 'slime');
           if (WALL()) burst(c[0], c[1], mat.color, 5, false, mat);
           else { burst(c[0], c[1], FOE_TINT[en ? en.t : 'slime'], st.dense ? 12 : 8, st.dense, mat); ring(c[0], c[1], FOE_TINT[en ? en.t : 'slime']); }
@@ -4474,9 +4774,16 @@ a.gamebox-back[hidden] { display:none!important; }
         case 'coins': c = centerOf(e.id); burst(c[0], c[1], '#f2c94c', 12); floatText(c[0], c[1] - 14, T('+{n} 동전', { n: fmt(e.n) }), '#ffd34d'); A.coin(); break;
         case 'orb': c = centerOf(e.id); floatText(c[0], c[1], T('+1 공'), '#ffffff', 1); burst(c[0], c[1], '#ffffff', 8); A.orb(); break;
         case 'heal': c = centerOf(e.id); floatText(c[0], c[1], '+♥', '#ff7aa2', 1); A.orb(); break;
-        case 'boom': c = centerOf(e.id); burst(c[0], c[1], '#ff9a3d', 22, true); ring(c[0], c[1], '#ff9a3d'); A.boom();
+        case 'boom': fx.boomShot = (fx.boomShot | 0) + 1; c = centerOf(e.id); burst(c[0], c[1], '#ff9a3d', 22, true); ring(c[0], c[1], '#ff9a3d'); A.boom();
           if (st.party && st.volley) { st.volley.chain = (st.volley.chain | 0) + 1; if (st.volley.chain >= 3) { floatText(c[0], c[1] - 14, words('연쇄 ' + st.volley.chain + '!', 'Chain ' + st.volley.chain + '!'), '#ffd34d', 1); A.chord(Math.min(7, st.volley.chain - 3)); } } break;
         case 'zap': fx.zap.push({ row: e.row, life: 1 }); A.zap(); break;
+        case 'res': banner(words(RES_ICON[e.id] + ' ' + T(B.RESON[e.id].name) + (e.lv > 1 ? ' II!' : ' 켜짐!'), RES_ICON[e.id] + ' ' + T(B.RESON[e.id].name) + (e.lv > 1 ? ' II!' : '!')));
+          toast(T(B.RESON[e.id].text).replace('{n}', fmt(B.RESON[e.id].n[e.lv - 1])), 2800); fx.wash = Math.max(fx.wash, 0.7); A.res(); vib(30); break;
+        case 'spark': c = centerOf(e.id); link(centerOf(e.from), c, '#ffb04d'); burst(c[0], c[1], '#ff8a3d', 5); A.spark(); break;
+        case 'bolt': c = centerOf(e.id); link([c[0] + (Math.random() - 0.5) * 40, 0], c, '#ffe95a'); fx.flash[e.id] = 1; burst(c[0], c[1], '#ffe95a', 6); A.zap(); break;
+        case 'rfreeze': c = centerOf(e.id); ring(c[0], c[1], '#aee6ff'); A.freeze(); break;
+        case 'guard': banner(words('🛡️ 바닥을 지켰어요!', '🛡️ Floor held!')); fx.wash = Math.max(fx.wash, 0.5); A.guard(); vib(30); break;
+        case 'resball': toast(words('✳️ 분열 공명: 공 +' + e.n, '✳️ Split resonance: +' + e.n + ' ball(s)'), 1600); A.orb(); break;
         case 'freeze': A.freeze(); break;
         case 'first': c = centerOf(e.id); floatText(c[0], c[1] - 20, T('첫 한 방 ×3'), '#ffb84d', 1); break;
         case 'starcell': c = centerOf(e.id); floatText(c[0], c[1] - 18, T('별 칸! 피해 ×{n}', { n: fmt(e.mult) }), '#ffe14d', 1); burst(c[0], c[1], '#ffe14d', 24, true); ring(c[0], c[1], '#ffe14d'); A.star(); break;
@@ -4501,10 +4808,62 @@ a.gamebox-back[hidden] { display:none!important; }
         case 'relay': c = centerOf(e.id); burst(c[0], c[1], '#82f2e3', 16, true); toast(T('도화선 폭발! 두목 체력 8% 피해'), 1500); break;
         case 'bossdown': c = centerOf(e.id); burst(c[0], c[1], '#ffd34d', 40, true); A.boss(); toast(T('두목을 쓰러뜨렸어요!'), 2200); if (CGM) ADS.happy(); break;
         case 'syn': toast(T('숨은 짝: {name}', { name: T(B.SYNERGIES[e.id].name) }) + ' · ' + T(B.SYNERGIES[e.id].text), 2600); break;
-        case 'clear': A.clear(); break;
-        case 'volley': peakLeft = Math.max(peakLeft, aliveMonsters()); fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
+        case 'clear': A.clear(); checkTask(true); break;
+        case 'volley': checkTask(false); fx.boomShot = 0; cheer(e.kills | 0); peakLeft = Math.max(peakLeft, aliveMonsters()); fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
       }
     }
+    checkTask(false);
+  }
+  function link(a, b, col) { if (calm()) return; (fx.links = fx.links || []).push({ a: a, b: b, c: col, life: 1 }); if (fx.links.length > 40) fx.links.shift(); }
+  function drawLinks(dt) {
+    var l = fx.links || [];
+    for (var i = l.length - 1; i >= 0; i--) {
+      var q = l[i]; q.life -= (dt || 0.016) * 3.2; if (q.life <= 0) { l.splice(i, 1); continue; }
+      var mx = (q.a[0] + q.b[0]) / 2 + Math.sin(i * 7.3) * 14, my = (q.a[1] + q.b[1]) / 2 + Math.cos(i * 5.1) * 10;
+      g.globalAlpha = Math.min(1, q.life * 1.4); g.strokeStyle = q.c; g.lineWidth = 3.5 * q.life + 1;
+      g.beginPath(); g.moveTo(q.a[0], q.a[1]); g.lineTo(mx, my); g.lineTo(q.b[0], q.b[1]); g.stroke(); g.globalAlpha = 1;
+    }
+  }
+  // the land behind the board and, dimmed, behind the whole screen: painted once per land and kept
+  var lands = {};
+  function paintLand(world) {
+    if (!ART.scene || !document.createElement) return;
+    try {
+      if (!lands[world]) {
+        var made = [[720, 956, 0.16], [1600, 900, 0.46]].map(function (s) {
+          var c = document.createElement('canvas'); c.width = s[0]; c.height = s[1];
+          var x = c.getContext('2d'); ART.scene(x, world, s[0], s[1]);
+          x.fillStyle = 'rgba(8, 12, 30, ' + s[2] + ')'; x.fillRect(0, 0, s[0], s[1]);      // bricks and words stay easy to read
+          if (s[0] < s[1]) { x.fillStyle = 'rgba(8, 12, 30, 0.42)'; x.fillRect(0, s[1] * 0.91, s[0], s[1] * 0.09); }   // the slots at the bottom
+          return 'url(' + c.toDataURL('image/jpeg', 0.86) + ')';
+        });
+        lands[world] = made;
+      }
+      cv.style.backgroundImage = 'linear-gradient(var(--season-paint,transparent),var(--season-paint,transparent)),' + lands[world][0];
+      cv.style.backgroundSize = '100% 100%';
+      var pl = $('play'); pl.style.backgroundImage = lands[world][1]; pl.style.backgroundSize = 'cover'; pl.style.backgroundPosition = 'center bottom';
+    } catch (e) { /* no canvas here: the plain board stays */ }
+  }
+  var CHEERS = [[40, '전설이에요!!', 'LEGENDARY!!', '#ff8ae0'], [24, '굉장해요!', 'AMAZING!', '#ffb84d'], [14, '멋져요!', 'GREAT!', '#ffe14d'], [7, '좋아요!', 'NICE!', '#9ff08a']];
+  function cheer(kills) {
+    if (!praiseOn()) return;
+    for (var i = 0; i < CHEERS.length; i++) if (kills >= CHEERS[i][0]) { fx.cheer = { t: words(CHEERS[i][1], CHEERS[i][2]), n: kills, c: CHEERS[i][3], life: 1.3, size: 34 - i * 3 }; return; }
+  }
+  function drawCheer(dt) {
+    var pops = fx.pops || [];
+    for (var i = pops.length - 1; i >= 0; i--) {
+      var p = pops[i]; p.life -= (dt || 0.016) * 3.6; if (p.life <= 0) { pops.splice(i, 1); continue; }
+      var grow = (1 - p.life) * p.w * 0.45;
+      g.globalAlpha = p.life * 0.8; g.fillStyle = p.c; ART.rr(g, p.x - grow, p.y - grow, p.w + grow * 2, p.h + grow * 2, 7); g.fill();
+      g.globalAlpha = p.life; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke();
+    }
+    g.globalAlpha = 1;
+    var ch = fx.cheer; if (!ch) return;
+    ch.life -= dt || 0.016; if (ch.life <= 0) { fx.cheer = null; return; }
+    var k = calm() ? 1 : Math.min(1, (1.3 - ch.life) / 0.16), size = Math.round(ch.size * (0.6 + 0.4 * k)), y = GG.ROWS * GG.CH * 0.74;
+    g.globalAlpha = Math.min(1, ch.life * 2.4);
+    label(ch.t, GG.W / 2, y, size, ch.c); label(words(ch.n + '마리!', ch.n + ' down!'), GG.W / 2, y + 22, 15, '#ffffff');
+    g.globalAlpha = 1;
   }
   function fusedFx(e) {
     var f = B.FUSED[e.id]; A.fused(e.id, f.of, e.a);
@@ -4728,6 +5087,7 @@ a.gamebox-back[hidden] { display:none!important; }
       cv.style.setProperty('--land-paint', LAND_TINT[st.world] || 'transparent');
       cv.style.setProperty('--season-paint', SEASON_TINT[sea0] || 'transparent');
       cv._tintKey = tintKey;
+      paintLand(st.world);
     }
     // the line monsters must not cross
     g.fillStyle = 'rgba(255, 110, 110, ' + (0.1 + fx.hurt * 0.35) + ')'; g.fillRect(0, GG.ROWS * GG.CH - 2, GG.W, 3);
@@ -4829,6 +5189,8 @@ a.gamebox-back[hidden] { display:none!important; }
     for (var ri2 = 0; ri2 < fx.rings.length; ri2++) { var rg = fx.rings[ri2]; g.globalAlpha = Math.max(0, rg.life); g.strokeStyle = rg.c; g.lineWidth = 2; ART.circ(g, rg.x, rg.y, rg.r); g.stroke(); }
     g.globalAlpha = 1;
     if (!live3) if (!calm()) for (var ci = 0; ci < fx.contacts.length; ci++) FINISH.contact(g, fx.contacts[ci]);
+    drawLinks(dt);
+    drawCheer(dt);
     // particles and words
     for (var q = 0; q < fx.parts.length; q++) { var pt = fx.parts[q], ps = pt.sz || 3; g.globalAlpha = Math.max(0, pt.life); if (pt.shape) FINISH.fragment(g, pt); else { g.fillStyle = pt.c; g.fillRect(pt.x - ps / 2, pt.y - ps / 2, ps, ps); } }
     g.globalAlpha = 1;
@@ -5189,6 +5551,14 @@ a.gamebox-back[hidden] { display:none!important; }
     if (st.party) return '<div class="rewardDelta">' + parts.filter(function (part) { return part[1] && !part[2]; }).map(function (part) { return '<span class="rewardChanged">' + esc(part[0]) + '</span>'; }).join('') + '</div>';
     return '<div class="rewardBoard" aria-hidden="true"><i></i><i></i><i></i><span>● → ▣</span></div><div class="rewardDelta">' + parts.map(function(part){return '<span class="'+(part[2]?'rewardRepetition':part[1]?'rewardChanged':'rewardUnchanged')+'">'+esc(part[0])+'</span>';}).join('') + '</div>';
   }
+  // "this pick wakes fire resonance" or "fire 2/4": what makes one ball card different from another in the long run
+  function resNote(u) {
+    var r = B.resAfter(st, u), tier = function (v) { return v >= B.RES_AT[1] ? 2 : v >= B.RES_AT[0] ? 1 : 0; }, up = '';
+    for (var el in r.after) if (tier(r.after[el]) > tier(r.before[el] || 0)) up += (up ? ' · ' : '') + RES_ICON[el] + ' ' + T(B.RESON[el].name) + (tier(r.after[el]) > 1 ? ' II' : '') + words(' 켜짐!', ' wakes!');
+    if (up) return up;
+    var have = r.after[u] || 0, next = have >= B.RES_AT[0] ? B.RES_AT[1] : B.RES_AT[0];
+    return have < B.RES_AT[1] ? RES_ICON[u] + ' ' + T(B.RESON[u].name) + ' ' + have + '/' + next : '';
+  }
   function showPick() {
     if (!st || paused || st.phase !== 'pick') return;
     if (st.offerKind) return showSpecialPick();
@@ -5214,7 +5584,8 @@ a.gamebox-back[hidden] { display:none!important; }
         pair.appendChild(iconCanvas(B.soloBall(st), 30)); pair.appendChild(document.createTextNode('+')); pair.appendChild(iconCanvas(u, 30)); pair.appendChild(document.createTextNode('=')); pair.appendChild(iconCanvas(into, 46));
         b.innerHTML = ''; b.appendChild(pair);
         var fd = document.createElement('div');
-        fd.innerHTML = '<b>' + esc(T(B.FUSED[into].name)) + (d.codexB[into] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.FUSED[into].text)) + '</p>' + (had ? '<div class="syn">Lv ' + fmt(had) + ' → ' + fmt(had + st.bl[B.soloBall(st)] + 1) + '</div>' : '');
+        var rn = st.reson ? resNote(u) : '';
+        fd.innerHTML = (rn ? '<div class="syn">' + esc(rn) + '</div>' : '') + '<b>' + esc(T(B.FUSED[into].name)) + (d.codexB[into] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.FUSED[into].text)) + '</p>' + (had ? '<div class="syn">Lv ' + fmt(had) + ' → ' + fmt(had + st.bl[B.soloBall(st)] + 1) + '</div>' : '');
         b.appendChild(fd); box.appendChild(b); return;
       }
       if (st.party && B.UPS[u].ball) lvNote = st.bl[u] ? 'Lv ' + fmt(st.bl[u]) + ' → ' + fmt(st.bl[u] + 1) : words('다른 공을 만나면 합쳐져요', 'Melts with a different ball');
@@ -5223,6 +5594,7 @@ a.gamebox-back[hidden] { display:none!important; }
         lvNote = L0 ? 'Lv ' + fmt(L0) + ' → ' + fmt(L0 + 1) + ((L0 + 1) % 5 === 0 ? ' · ' + T('모양이 바뀌고 공이 하나 더!') + (L0 + 1 === 5 ? ' ' + T(AWAKE[u]) : '') : ' · ' + T('피해 +50%')) : T('새 공');
         if (st.big && L0 && (L0 + 1) % 10 === 0) lvNote += ' · ' + T('갈림길이 열려요!');
       }
+      synNote = st.reson && B.UPS[u].ball ? resNote(u) : synNote;
       div.innerHTML = '<b>' + esc(T(B.UPS[u].name)) + (d.codexU[u] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.UPS[u].text)) + '</p>' + (lvNote ? '<div class="syn">' + esc(lvNote) + '</div>' : '') + (synNote ? '<div class="syn">' + esc(synNote) + '</div>' : '');
       b.appendChild(div);
       var comparison = document.createElement('div'); comparison.innerHTML = rewardPreview(u, i); b.appendChild(comparison);
@@ -5296,6 +5668,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (st.bestVolley > (+d.topVolley || 0)) d.topVolley = st.bestVolley;
     save(); if (storageState) { show('play'); return false; }
     var bits = ['★★★'.slice(0, stars) + ' 🍬 +' + fmt(out.candy)];
+    if (out.goals && out.goals.length) { bits.unshift('🎯 ' + goalName(out.goals[0]) + ' · ' + goalReward(out.goals[0])); A.goal(); }
     out.done.forEach(function (m) { bits.push(T('임무 완료: {text}', { text: missionText(m.m) })); });
     out.newUnlocks.forEach(function (u) { bits.push(T('새로 열림') + ': ' + T(u.name)); });
     if (oldBest > 0 && n === oldBest + 1) { bits.push(words('최고 기록!', 'New best!')); A.star(); if (CGM) ADS.happy(); }
@@ -5380,6 +5753,8 @@ a.gamebox-back[hidden] { display:none!important; }
     var news = [];
     out.newUnlocks.forEach(function (u) { news.push(esc(T('새로 열림')) + ': <b>' + esc(T(u.name)) + '</b>'); });
     out.newFoes.forEach(function (f) { news.push(esc(T('도감에 추가')) + ': ' + esc(T(B.FOES[f].name))); });
+    (out.goals || []).forEach(function (q) { news.push('🎯 <b>' + esc(goalName(q)) + '</b> · ' + esc(goalReward(q))); });
+    (out.newRes || []).forEach(function (el) { news.push(esc(words('새 공명', 'New resonance')) + ': <b>' + RES_ICON[el] + ' ' + esc(T(B.RESON[el].name)) + '</b>'); });
     out.newSyn.forEach(function (s) { news.push(esc(T('숨은 짝 발견')) + ': <b>' + esc(T(B.SYNERGIES[s].name)) + '</b>'); });
     if (jr && st.cause === 'clear' && oldBest > 0 && st.stageNo === oldBest + 1) { news.unshift('🏆 <b>' + esc(T('신기록! 지난 최고 스테이지 {n}을 넘었어요', { n: fmt(oldBest) })) + '</b>'); A.star(); if (CGM) ADS.happy(); }
     $('resNew').innerHTML = news.slice(0, 6).join('<br>');
@@ -5607,6 +5982,12 @@ a.gamebox-back[hidden] { display:none!important; }
       return '<div class="item"><div class="it"><b>' + ICON[id] + ' ' + esc(T(t.name)) + ' Lv ' + fmt(lv) + '</b><span>' + esc(T('다음 레벨 {a}', { a: T(t.text) })) + ' (' + esc(T('지금 {b}', { b: now[id] })) + ')</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>🍬 ' + fmt(c) + '</button></div>';
     }).join('');
   }
+  function goalName(q) { return q.kind === 'res' ? words('원소 공명 ' + q.need + '가지 깨우기', 'Wake ' + q.need + ' resonance(s)') : words('합체 공 ' + q.need + '가지 만들기', 'Create ' + q.need + ' fused balls'); }
+  function goalReward(q) {
+    if (q.candy) return '🍬 +' + fmt(q.candy);
+    var what = { balls: words('시작 공 +', 'starting balls +'), hearts: words('하트 +', 'hearts +'), power: words('힘 +', 'power +'), reroll: words('다시 뽑기 +', 'rerolls +') }[q.track];
+    return words('보상: ', 'Reward: ') + what + q.n + words(' (다음 원정부터 영구)', ' for good, from your next run');
+  }
   function renderCodex() {
     var foes = B.FOE_IDS.concat(['ball', 'heart']);
     $('codexFoes').innerHTML = foes.map(function (f) {
@@ -5619,6 +6000,14 @@ a.gamebox-back[hidden] { display:none!important; }
     $('codexFused').innerHTML = B.FUSED_IDS.map(function (id) {
       var ok = d.codexB[id], f = B.FUSED[id];
       return '<div class="cx' + (ok ? '' : ' locked') + '">' + (ok ? '<canvas data-icon="' + id + '" width="68" height="68"></canvas>' : '<span class="qq">?</span>') + '<div><b>' + (ok ? esc(T(f.name)) : esc(T(B.UPS[f.of[0]].name) + ' + ' + T(B.UPS[f.of[1]].name))) + '</b>' + esc(ok ? T(B.UPS[f.of[0]].name) + ' + ' + T(B.UPS[f.of[1]].name) + ' · ' + T(f.text) : words('아직 못 만났어요', 'Not met yet')) + '</div></div>';
+    }).join('');
+    $('codexRes').innerHTML = B.BALL_IDS.map(function (el) {
+      var lv = num(d.codexR[el]), R = B.RESON[el];
+      return '<div class="cx' + (lv ? '' : ' locked') + '"><span class="qq">' + RES_ICON[el] + '</span><div><b>' + esc(T(R.name)) + (lv > 1 ? ' II' : '') + '</b>' + esc(T(R.text).replace('{n}', fmt(R.n[Math.max(0, lv - 1)]))) + '</div></div>';
+    }).join('');
+    $('codexGoals').innerHTML = S.GOALS.map(function (q) {
+      var got = d.goalsTaken[q.id];
+      return '<div class="cx' + (got ? '' : ' locked') + '"><span class="qq">' + (got ? '✅' : '🎯') + '</span><div><b>' + esc(goalName(q)) + ' (' + Math.min(q.need, S.goalValue(d, q)) + '/' + q.need + ')</b>' + esc(goalReward(q)) + '</div></div>';
     }).join('');
     $('codexSyn').innerHTML = B.SYN_IDS.map(function (s) {
       var ok = d.codexS[s], S2 = B.SYNERGIES[s];

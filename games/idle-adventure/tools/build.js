@@ -1,9 +1,10 @@
 // Assemble src/* into one self-contained index.html (no build step needed to serve).
 'use strict';
 const fs = require('fs'), path = require('path');
-const src = p => fs.readFileSync(p.startsWith('3d/') ? path.join(__dirname, '..', '..', p) : path.join(__dirname, '..', 'src', p), 'utf8');   // 3d/ is shared by the games
+// gift.js and 3d/ are shared by the games: they live beside them and are copied into the page
+const src = p => fs.readFileSync(p === 'gift.js' || p.startsWith('3d/') ? path.join(__dirname, '..', '..', p) : path.join(__dirname, '..', 'src', p), 'utf8');
 const shared = p => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8');   // used by every game
-const FILES = ['data.js', 'i18n.js', 'engine.js', 'auto-merge.js', 'save.js', 'audio.js', 'ads.js', 'landscape.js', 'figures.js', 'combat-fx.js', 'mix-fx.js', '3d/load.js', '3d/props.js', 'camp3d.js', 'render.js', 'pad.js', 'drill.js', 'plan.js', 'decisions.js', 'ui.js'];
+const FILES = ['gift.js', 'data.js', 'i18n.js', 'engine.js', 'auto-merge.js', 'save.js', 'audio.js', 'ads.js', 'landscape.js', 'figures.js', 'combat-fx.js', 'mix-fx.js', '3d/load.js', '3d/props.js', 'camp3d.js', 'render.js', 'pad.js', 'drill.js', 'plan.js', 'decisions.js', 'ui.js'];
 function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));

@@ -54,11 +54,15 @@ const tall = () => H > W, ground = () => H * (tall() ? .8 : .86), planeX = () =>
 const padX = () => planeX() + (tall() ? W * .16 : W * .06), padY = () => ground() - H * .16;
 
 // ---------------------------------------------------------------- screens
+const GIFT_COINS = [30, 45, 60, 80, 100, 130, 260];
 function paintTitle() {
   const cp = rec.checkpoint;
   $('play').textContent = cp ? say(`Resume at ${N(cp.dist)} m`, `${N(cp.dist)}m에서 이어 날기`) : say('Fly', '날리기');
   $('bestLine').textContent = rec.best ? say(`Best ${N(rec.best)} m · ${rec.flights} flights`, `최고 ${N(rec.best)}m · ${rec.flights}번 날았어요`) : say('First flight. No rush, a missed ring costs nothing.', '첫 비행이에요. 놓쳐도 괜찮으니 편하게 날아요.');
   $('book').lastElementChild.textContent = say(`Stamp book ${Math.min(rec.stops, 12)}/12`, `우표책 ${Math.min(rec.stops, 12)}/12`);
+  // the daily present: coins for coming back
+  window.GameGift?.card($('play').parentNode, {key: 'skiff', before: $('bestLine'), lang: () => L, show: () => rec.flights > 0 && writable, label: day => say(`+${N(GIFT_COINS[day - 1])} coins`, `코인 +${N(GIFT_COINS[day - 1])}`),
+    onClaim: day => { const d = structuredClone(rec); d.coins += GIFT_COINS[day - 1]; if (commit(d)) play('letter', 1); }});
 }
 function title() { run = null; look = {from: 0, to: 0, u: 1}; setMode('title'); paintTitle(); if (clock) $('play').focus({preventScroll: true}); }
 function ready() {
