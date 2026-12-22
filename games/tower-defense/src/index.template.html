@@ -143,6 +143,24 @@
     <div id="pickList" style="display:flex;flex-direction:column;gap:8px"></div>
   </div></div>
 
+  <div class="overlay" id="pageOv" role="dialog" aria-modal="true" aria-labelledby="pageTitle"><div class="dialog pagebox">
+    <h2 id="pageTitle" data-i18n="wonder.pageTitle"></h2>
+    <p class="small" data-i18n="wonder.pageSub"></p>
+    <div id="pageList" class="pagelist"></div>
+  </div></div>
+  <div class="overlay" id="newOv" role="dialog" aria-modal="true" aria-labelledby="newTitle"><div class="dialog newbox">
+    <div class="newart" id="newArt" aria-hidden="true"></div>
+    <h2 id="newTitle" data-i18n="wonder.new"></h2>
+    <p data-i18n="wonder.newBody"></p>
+    <button class="big" id="newKeep" data-i18n="wonder.newKeep"></button>
+    <button class="ghost" id="newStart" data-i18n="wonder.newStart"></button>
+  </div></div>
+  <div class="overlay" id="wbookOv" role="dialog" aria-modal="true" aria-labelledby="wbookTitle"><div class="dialog wbook">
+    <h2 id="wbookTitle" data-i18n="wonder.bookTitle"></h2>
+    <p class="small" data-i18n="wonder.bookSub"></p>
+    <div id="wbookList" class="wbooklist"></div>
+    <button class="big" id="wbookClose" data-i18n="tip.ok"></button>
+  </div></div>
   <div class="overlay legend" id="legendOv" role="dialog" aria-modal="true"><div class="lgbox">
     <div class="lgrays"></div>
     <div class="lgtier" id="lgTier"></div>

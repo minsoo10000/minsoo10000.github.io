@@ -1069,3 +1069,82 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #endOv #eRetry, #endOv #eMaps { grid-column:auto; margin:0; }
   #endOv #eNext[style*="none"] ~ #eRetry { grid-column:1; }
 }
+
+/* ==========================================================================================
+   Dec 22: wonder lanterns. This adventure's recipes stay in view, a page to pick after each stage,
+   and a moment of its own when one is born.
+   ========================================================================================== */
+.wpart { position:relative; display:inline-grid; place-items:center; border-radius:8px; background:#0c171c; opacity:.42; filter:grayscale(.9); }
+.wpart.half { opacity:.72; filter:grayscale(.35); }
+.wpart.ok { opacity:1; filter:none; background:#24433a; box-shadow:0 0 0 1.5px #9be3a4; }
+#ready .rchip.goal { border-color:#ffffff38; background:#142028; gap:3px; padding:0 6px; }
+#ready .rchip.goal.own { opacity:.75; }
+#ready .rchip.goal canvas { display:block; }
+#ready .rchip.wonder { border-width:2px; border-color:var(--rc); background:linear-gradient(120deg,#2b2140,#1b3440); box-shadow:0 0 14px var(--rc); animation:wready .9s ease-in-out infinite; }
+@keyframes wready { 50% { transform:translateY(-3px) scale(1.05); box-shadow:0 0 22px var(--rc); } }
+.dialog.pagebox { width:min(94vw,860px); max-width:none; }
+.dialog.pagebox p { margin:0; text-align:center; }
+.pagelist { display:grid; gap:9px; }
+.wpage { position:relative; display:grid; grid-template-columns:92px minmax(0,1fr); grid-template-areas:'art text' 'art pair'; gap:4px 10px; align-items:center; text-align:left; padding:9px 11px; border-radius:14px; color:#fff6df; border:2px solid var(--lc); background:radial-gradient(circle at 46px 50%,color-mix(in srgb,var(--lc) 34%,transparent),transparent 62%),#1a2932; }
+.wpage > canvas { grid-area:art; } .wpage .wtext { grid-area:text; } .wpage .wpair { grid-area:pair; }
+.wtext { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.wtext b { font-size:17px; } .wtext i { font-style:normal; font-weight:700; color:var(--lc); font-size:13px; } .wtext .small { font-size:12.5px; line-height:1.42; color:#d9ddce; }
+.wrow .wtext > b { display:inline; } .wtext em { font-style:normal; color:#ffd98a; font-size:12px; font-weight:800; }
+.wpair { display:flex; align-items:center; gap:5px; flex-wrap:wrap; } .wpair em { font-style:normal; color:#cfd8cb; } .wpair .small { font-size:12px; color:#e8dfc0; }
+.wtag { position:absolute; right:9px; top:8px; font-size:11px; font-weight:800; padding:2px 7px; border-radius:9px; color:#22191a; background:#ffe08a; }
+.wpage.up .wtag { background:#bfe5d0; }
+@media(max-width:519px) { .wtag { position:static; grid-column:2; justify-self:start; } }
+.wbook { width:min(94vw,640px); } .wbook p { margin:0; }
+.wbooklist { display:grid; gap:8px; max-height:58vh; overflow:auto; }
+.wrow { display:grid; grid-template-columns:58px minmax(0,1fr); gap:3px 10px; align-items:center; padding:8px 10px; border-radius:12px; border:1.5px solid #ffffff24; background:#16252b; text-align:left; }
+.wrow > canvas { grid-row:1/3; } .wrow .wpair { grid-column:2; } .wrow.ready { border-color:var(--lc); box-shadow:0 0 12px color-mix(in srgb,var(--lc) 55%,transparent); }
+.overlay.legend.wonder { background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--lc) 34%,transparent),rgba(4,8,14,.93) 66%); }
+.overlay.legend.wonder .lgicon, .overlay.legend.wonder .lgicon canvas { width:220px; height:220px; }
+.overlay.legend.wonder .lgtier { font-size:19px; letter-spacing:.04em; }
+.overlay.legend.wonder .lgname { font-size:31px; }
+.overlay.legend.wonder .lgdesc { color:var(--lc); font-weight:800; font-size:16px; }
+.overlay.legend.wonder .lgskill { font-size:15px; max-width:320px; }
+.overlay.legend.wonder.on .lgicon { animation:wborn 1s cubic-bezier(.2,1.2,.3,1) both; }
+@keyframes wborn { 0% { transform:scale(.1) rotate(-14deg); filter:brightness(4) drop-shadow(0 0 60px #fff); } 45% { transform:scale(1.22) rotate(3deg); filter:brightness(1.7) drop-shadow(0 0 40px var(--lc)); } 100% { transform:none; } }
+.wdesc { font-weight:700; color:#fff0c9; }
+.gitem.wonder { border-color:color-mix(in srgb,var(--lc) 55%,transparent); }
+.gitem.wonder canvas.sil { width:52px !important; height:52px !important; }
+.kuprow.wbookbtn { border-color:#ffe08a80; background:linear-gradient(90deg,#ffe08a24,#00000038); }
+@media(min-width:700px) {
+  .pagelist { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .wpage { grid-template-columns:minmax(0,1fr); grid-template-areas:'art' 'text' 'pair'; align-content:start; text-align:center; justify-items:center; padding:12px 12px 14px; background:radial-gradient(circle at 50% 62px,color-mix(in srgb,var(--lc) 34%,transparent),transparent 60%),#1a2932; }
+  .wpage .wtext { align-items:center; } .wpage .wpair { justify-content:center; margin-top:4px; }
+  .wpage .wtag { right:8px; top:8px; }
+}
+@media(max-height:520px) {
+  .overlay.legend.wonder .lgbox { display:grid; grid-template-columns:200px minmax(0,300px); column-gap:18px; row-gap:4px; max-width:none; text-align:left; justify-items:start; }
+  .overlay.legend.wonder .lgicon { grid-column:1; grid-row:1/6; } .overlay.legend.wonder .lgicon, .overlay.legend.wonder .lgicon canvas { width:200px; height:200px; }
+  .overlay.legend.wonder .lgbox > :is(.lgtier,.lgname,.lgdesc,.lgskill,.lgtap) { grid-column:2; }
+  .dialog.pagebox { gap:6px; padding:10px 12px; width:min(96vw,800px) !important; } .dialog.pagebox h2 { font-size:18px; margin:0; } .wpage { padding:6px 10px 8px; gap:1px; background:radial-gradient(circle at 50% 40px,color-mix(in srgb,var(--lc) 34%,transparent),transparent 60%),#1a2932; }
+  .wpage > canvas { width:66px !important; height:66px !important; } .wpage .wtext .small { font-size:12px; line-height:1.32; } .wtext b { font-size:15px; }
+  .wbooklist { max-height:46vh; }
+}
+@media (prefers-reduced-motion: reduce) { #ready .rchip.wonder { animation:none; } }
+
+@media(min-width:535px) and (min-aspect-ratio:5/4) {
+  .lanternRail { flex-wrap:wrap; }
+  #ready, .lanternRail:has(.hcard) #ready { flex:1 1 100%; flex-wrap:wrap; overflow:visible; row-gap:6px; }
+  #ready .rlabel { flex:1 1 100%; background:none; padding:0; font-size:12px; }
+}
+@media(max-width:699px) {
+  .wpage { grid-template-columns:76px minmax(0,1fr); padding:6px 9px; background:radial-gradient(circle at 42px 50%,color-mix(in srgb,var(--lc) 34%,transparent),transparent 62%),#1a2932; }
+  .wpage > canvas { width:76px !important; height:76px !important; }
+  .wpage .wtag { position:absolute; right:7px; top:6px; } .wpage .wtext b { font-size:16px; padding-right:52px; } .wpage .wtext .small { font-size:12px; line-height:1.36; }
+  .wpage .wpart canvas { width:26px !important; height:26px !important; }
+  .dialog.pagebox { gap:8px; padding:14px 11px; } .dialog.pagebox h2 { margin:0; font-size:20px; }
+}
+.newart { display:flex; justify-content:center; } .newbox { text-align:center; width:min(94vw,460px); } .newbox p { margin:0; line-height:1.5; }
+/* the lantern's panel: name and close on the first line, who to aim at under them when it is narrow */
+#towerPanel .ph { flex-wrap:nowrap; min-width:0; }
+#towerPanel .ph #tpName { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#towerPanel .ph #tpSeg { flex:none; } #towerPanel .ph #tpSeg button { padding-inline:7px; font-size:12px; }
+#towerPanel .ph .close { flex:none; }
+@media(min-width:535px) and (min-aspect-ratio:5/4) {
+  #towerPanel .ph { flex-wrap:wrap; } #towerPanel .ph .sp { flex:1; } #towerPanel .ph #tpName { max-width:calc(100% - 96px); }
+  #towerPanel .ph #tpSeg { order:5; flex:1 1 100%; } #towerPanel .ph #tpSeg button { flex:1; }
+}

@@ -34,7 +34,7 @@
   try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
   var RULES = 9;                 // challenge behavior remains the same (LG8 share codes)
-  var ADVENTURE_RULES = 12, LEGACY_ADVENTURE_RULES = 9;
+  var ADVENTURE_RULES = 13, LEGACY_ADVENTURE_RULES = 9;
 
   // ------------------------------------------------------------ storage
   // CrazyGames build: window.GAMEBOX_STORE is the SDK's data module (same calls), set before this file runs
@@ -376,7 +376,7 @@
   function startStage(id, chain, rules) {
     var sea = seasonNow();
     var st = LG.createGame(id, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, rules: rules == null ? ADVENTURE_RULES : rules, meta: prog.meta, chain: chain || undefined,
-      season: sea ? { id: sea.id, key: sea.seasonKey, stat: sea.modifier.stat, mult: sea.modifier.mult } : undefined });
+      first: ADVENTURE_RULES >= 13 && !chain && !prog.runs && !(prog.bestStage >= 0) ? 1 : 0, season: sea ? { id: sea.id, key: sea.seasonKey, stat: sea.modifier.stat, mult: sea.modifier.mult } : undefined });
     st.adv = 1;
     startGame(st);
     // The season benefit belongs in the resource rail, never over a path.
@@ -542,8 +542,8 @@
   }
   // the whole book: recipes, legends and sparkle lanterns found so far
   function bookCount() {
-    var r = LG.RECIPES.filter(function (x) { return prog.recipes[x.id]; }).length, l = RULES >= 6 ? LG.LEGEND_ORDER.filter(function (k) { return prog.legends && prog.legends[k]; }).length : 0, sh = shinyCount();
-    return { r: r, rb: LG.RECIPES.length, l: l, lb: RULES >= 6 ? LG.LEGEND_ORDER.length : 0, s: sh.a, sb: sh.b, a: r + l + sh.a, b: LG.RECIPES.length + (RULES >= 6 ? LG.LEGEND_ORDER.length : 0) + sh.b };
+    var r = LG.RECIPES.filter(function (x) { return prog.recipes[x.id]; }).length + LG.UNIQUE_ORDER.filter(function (k) { return prog.uniq && prog.uniq[k]; }).length, RB = LG.RECIPES.length + LG.UNIQUE_ORDER.length, l = RULES >= 6 ? LG.LEGEND_ORDER.filter(function (k) { return prog.legends && prog.legends[k]; }).length : 0, sh = shinyCount();
+    return { r: r, rb: RB, l: l, lb: RULES >= 6 ? LG.LEGEND_ORDER.length : 0, s: sh.a, sb: sh.b, a: r + l + sh.a, b: RB + (RULES >= 6 ? LG.LEGEND_ORDER.length : 0) + sh.b };
   }
   // garden decorations: one more for every chapter boss ever beaten (twelve kinds, then they turn golden)
   var DECO_N = 12;
@@ -571,8 +571,17 @@
       it.appendChild(el('div', null, '<b>' + esc(d.name) + '</b> · ' + esc(d.role) + '<br>' + esc(d.desc) + '<br><span class="small">' + t('guide.abilities') + ': ' + ab + '</span>'));
       list.appendChild(it);
     });
+    var uq = prog.uniq || {}, ua = LG.UNIQUE_ORDER.filter(function (k) { return uq[k]; }).length;
+    list.appendChild(el('div', 'gsec', esc(t('wonder.guide', { a: ua, b: LG.UNIQUE_ORDER.length }))));
+    list.appendChild(el('div', 'gitem', '<div class="small">' + esc(t('wonder.guideHow')) + '</div>'));
+    LG.UNIQUE_ORDER.forEach(function (k) {
+      var o = I.tower(k), it = el('div', 'gitem wonder' + (uq[k] ? '' : ' lock')); it.style.setProperty('--lc', LGR.lanternColor(k));
+      it.appendChild(uq[k] ? icon('tower', k, 62, 2, 2) : silIcon(k));
+      it.appendChild(el('div', null, '<b>' + esc(uq[k] ? o.name : t('guide.unknown')) + '</b><br>' + esc(o.role) + (uq[k] ? '<br><span class="small">' + esc(o.desc) + '</span>' + (+uq[k] > 19000000 ? '<br><span class="small got">' + esc(t('guide.firstGot', { d: fmtDay(uq[k]) })) + '</span>' : '') : '')));
+      list.appendChild(it);
+    });
     var found = LG.RECIPES.filter(function (r) { return prog.recipes[r.id]; }).length;
-    list.appendChild(el('div', 'gsec', t('guide.recipes', { a: found, b: LG.RECIPES.length })));
+    list.appendChild(el('div', 'gsec', esc(t('wonder.oldRecipes', { a: found, b: LG.RECIPES.length }))));
     list.appendChild(el('div', 'gitem', '<div class="small">' + t('guide.recipeHow') + '</div>'));
     LG.RECIPES.forEach(function (r) {
       var got = !!prog.recipes[r.id], it = el('div', 'gitem' + (got ? '' : ' lock'));
@@ -646,7 +655,7 @@
     G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
     $('bSpeed').textContent = G.speed + '×';
     $('game').removeAttribute('inert');
-    ['pauseOv', 'endOv', 'pickOv'].forEach(function (o) { $(o).classList.remove('on'); });
+    ['pauseOv', 'endOv', 'pickOv', 'pageOv', 'wbookOv', 'newOv'].forEach(function (o) { $(o).classList.remove('on'); });
     setMode('main');
     syncWaveFlow(st); // Saved preference must be truthful before the first animation frame.
     show('game');
@@ -661,7 +670,9 @@
     if (st.wave > 0) toast(t('resume', { n: st.wave }));
     if (!receipt) saveRun();
     G.last = 0;
-    if (ADS) ADS.setPlaying(true);
+    if (ADS && !st.pages) ADS.setPlaying(true);
+    if (st.pages) openPages();
+    if (st.adv && st.rules < 13 && !prog.seen13) showNew();
     if (!G.raf) G.raf = requestAnimationFrame(frame);
     return true;
   }
@@ -835,6 +846,17 @@
         G.legendQ.push(e); setTimeout(showLegend, e.how === 'field' ? 450 : 150);
         if (navigator.vibrate) try { navigator.vibrate([30, 40, 30, 40, 120]); } catch (x) { /* */ }
         G.dirty = true; G.kupKey = '';
+      } else if (e.k === 'unique') {
+        if (!prog.uniq) prog.uniq = {};
+        var firstEver = !prog.uniq[e.type];
+        if (firstEver) { prog.uniq[e.type] = LG.dayKey(); saveProg(); }
+        if (e.fresh) { G.legendQ.push({ type: e.type, g: e.g, wonder: true, first: firstEver }); setTimeout(showLegend, e.how === 'field' ? 420 : 120); }
+        else banner(tname(e.type) + ' ★' + N(e.g), I.tower(e.type).role);
+        if (e.how === 'hand') sfx('unique', e.type);
+        if (navigator.vibrate) try { navigator.vibrate([20, 30, 20, 30, 90]); } catch (x) { /* */ }
+        G.dirty = true; G.kupKey = ''; G.readyKey = '';
+      } else if (e.k === 'gift') {
+        G.eggs[st.hand.length - 1] = { g: e.g, at: Date.now(), gold: true }; G.dirty = true;
       } else if (e.k === 'lskill') {
         var sn = e.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + ');
         banner(sn, tname(e.type) + (e.dmg > 0 ? ' · ' + t('leg.dmg', { n: N(e.dmg) }) : ''));
@@ -882,6 +904,7 @@
   function showLegend() {
     var ov = $('legendOv');
     if (!G.st || ov.classList.contains('on') || !G.legendQ.length) return;
+    if (G.legendQ[0].wonder) { showWonder(G.legendQ.shift()); return; }
     var e = G.legendQ.shift(), d = LG.LEGENDS[e.type], tier = t('leg.tier.' + Math.min(3, d.tier));
     G.paused = true; if (ADS) ADS.setPlaying(false);
     ov.className = 'overlay legend on t' + Math.min(3, d.tier);
@@ -893,7 +916,95 @@
     $('lgSkill').innerHTML = skillText(e.type, LG.lupLv(G.st, e.type));
     G.legendAt = Date.now();
   }
+  // a wonder made for the first time this adventure: big, with one line on how it fights. A first meeting waits for a tap; the rest move on by themselves
+  function showWonder(e) {
+    var ov = $('legendOv'), d = I.tower(e.type);
+    G.paused = true; if (ADS) ADS.setPlaying(false);
+    ov.className = 'overlay legend wonder on';
+    ov.style.setProperty('--lc', LGR.lanternColor(e.type)); ov.style.setProperty('--tc', LGR.lanternColor(e.type));
+    $('lgTier').textContent = t(e.first ? 'wonder.born' : 'wonder.again');
+    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(liveWonder(e.type));
+    $('lgName').textContent = d.name + ' ★' + N(e.g);
+    $('lgDesc').textContent = d.role;
+    $('lgSkill').textContent = d.desc;
+    G.legendAt = Date.now();
+    clearTimeout(G.wonderT); if (!e.first) G.wonderT = setTimeout(function () { if (ov.classList.contains('wonder') && ov.classList.contains('on')) closeLegend(); }, 2200);
+  }
+  // the wonder itself, moving, on its own canvas while the moment is open
+  function liveWonder(type) {
+    var c = doc.createElement('canvas'), g = c.getContext('2d'), t0 = performance.now(); c.width = c.height = 440;
+    (function draw(now) {
+      if (!$('legendOv').classList.contains('on')) return;
+      g.clearRect(0, 0, 440, 440); LGArt.wonder(g, type, 220, 318, 272, (now - t0) / 1000);
+      requestAnimationFrame(draw);
+    })(t0);
+    return c;
+  }
+  // ------------------------------------------------------------ recipes of this adventure (rules 13)
+  function wonderState(st, r) {
+    var hi = {}, own = false;
+    st.towers.forEach(function (x) { hi[x.type] = Math.max(hi[x.type] || 0, x.g); if (x.type === r.out) own = true; });
+    st.hand.forEach(function (h) { hi[h.t] = Math.max(hi[h.t] || 0, h.g); if (h.t === r.out) own = true; });
+    var a = hi[r.a] || 0, b = hi[r.b] || 0, m = LG.UNIQUE_MIN;
+    return { a: a, b: b, own: own, n: (a >= m ? 2 : a ? 1 : 0) + (b >= m ? 2 : b ? 1 : 0), ready: a >= m && b >= m };
+  }
+  function partIcon(type, g, size) {
+    var s = el('span', 'wpart' + (g >= LG.UNIQUE_MIN ? ' ok' : g ? ' half' : ''));
+    s.appendChild(icon('tower', type, size, 1, 2)); return s;
+  }
+  function openPages() {
+    var st = G.st; if (!st || !st.pages) return;
+    G.paused = true; if (ADS) ADS.setPlaying(false);
+    var list = $('pageList'); list.innerHTML = '';
+    st.pages.forEach(function (p, i) {
+      var d = I.tower(p.t), r = LG.recipe13(st, p.t), known = !!(prog.uniq && prog.uniq[p.t]);
+      var b = el('button', 'wpage' + (p.up ? ' up' : '')); b.style.setProperty('--lc', LGR.lanternColor(p.t));
+      b.appendChild(icon('tower', p.t, 92, 2, 2));
+      var tx = el('span', 'wtext', '<b>' + esc(d.name) + '</b><i>' + esc(p.up ? t('wonder.pageUp', { name: d.name }) : d.role) + '</i><span class="small">' + esc(d.desc) + '</span>');
+      b.appendChild(tx);
+      var pr = el('span', 'wpair'); pr.appendChild(partIcon(r.a, 2, 34)); pr.appendChild(el('em', '', '+')); pr.appendChild(partIcon(r.b, 2, 34));
+      pr.appendChild(el('span', 'small', esc(tname(r.a) + ' + ' + tname(r.b)))); b.appendChild(pr);
+      if (!known || p.up) b.appendChild(el('span', 'wtag', esc(t(p.up ? 'wonder.pageUpTag' : 'wonder.pageNew'))));
+      b.setAttribute('aria-label', d.name + '. ' + d.role + '. ' + tname(r.a) + ' + ' + tname(r.b));
+      b.onclick = function () {
+        var res = LG.takePage(st, i); if (!res.ok) return;
+        $('pageOv').classList.remove('on'); G.paused = false; if (ADS) ADS.setPlaying(true);
+        sfx('unique', p.t); G.handKey = ''; G.readyKey = ''; G.kupKey = ''; G.dirty = true; G.combo = null;
+        if (res.gift) G.eggs[st.hand.length - 1] = { g: res.g, at: Date.now(), gold: true };
+        banner(t(res.up ? 'wonder.pageUpGot' : 'wonder.pageGot', { name: d.name }), res.gift ? t('wonder.pageGift', { name: tname(res.gift), g: N(res.g) }) : '');
+        saveRun();
+      };
+      list.appendChild(b);
+    });
+    $('pageOv').classList.add('on');
+    if (root.matchMedia && root.matchMedia('(pointer:fine)').matches && list.firstChild) list.firstChild.focus({ preventScroll: true });
+  }
+  // an adventure begun before the wonders: said once, with the choice left to the player
+  function showNew() {
+    prog.seen13 = 1; saveProg(); G.paused = true;
+    var a = $('newArt'); a.innerHTML = ''; ['beequeen', 'icejail', 'goblin', 'fox', 'starfall'].forEach(function (k) { a.appendChild(icon('tower', k, 62, 2, 2)); });
+    $('newOv').classList.add('on');
+  }
+  function openWbook() {
+    var st = G.st; if (!st || !st.rb) return;
+    G.paused = true; var list = $('wbookList'); list.innerHTML = '';
+    LG.knownRecipes(st).map(function (r) { return { r: r, s: wonderState(st, r) }; }).sort(function (a, b) { return b.s.n - a.s.n; }).forEach(function (x) {
+      var r = x.r, s = x.s, d = I.tower(r.out), row = el('div', 'wrow' + (s.ready ? ' ready' : '') + (s.own ? ' own' : '')); row.style.setProperty('--lc', LGR.lanternColor(r.out));
+      row.appendChild(icon('tower', r.out, 58, 2, 2));
+      var boost = st.ub && st.ub[r.out] ? ' <em>' + esc(t('wonder.boost', { n: N(40 * st.ub[r.out]) })) + '</em>' : '';
+      row.appendChild(el('div', 'wtext', '<b>' + esc(d.name) + '</b>' + boost + '<i>' + esc(d.role) + '</i><span class="small">' + esc(d.desc) + '</span>'));
+      var pr = el('div', 'wpair'); pr.appendChild(partIcon(r.a, s.a, 32)); pr.appendChild(el('em', '', '+')); pr.appendChild(partIcon(r.b, s.b, 32));
+      var m = LG.UNIQUE_MIN, need = s.ready ? t('wonder.ready') : s.a < m && s.b < m ? t('wonder.lackBoth', { a: tname(r.a), b: tname(r.b) }) : t('wonder.lack', { a: tname(s.a < m ? r.a : r.b) });
+      pr.appendChild(el('span', 'small', esc((s.own ? t('wonder.have') + ' · ' : '') + need))); row.appendChild(pr);
+      list.appendChild(row);
+    });
+    list.appendChild(el('p', 'small', esc(t('wonder.bookGrow')) + '<br>' + esc(t('wonder.bookLegend'))));
+    $('wbookOv').classList.add('on');
+  }
+  function closeWbook() { $('wbookOv').classList.remove('on'); G.paused = false; }
+
   function closeLegend() {
+    clearTimeout(G.wonderT);
     if (Date.now() - (G.legendAt || 0) < 700) return;   // a stray tap can't skip the moment
     $('legendOv').classList.remove('on');
     G.paused = false; if (ADS) ADS.setPlaying(true);
@@ -1084,6 +1195,7 @@
   });
   $('formationPanel').addEventListener('toggle', resize);
   function recipeHint(st) {
+    if (st.rules >= 13) return null;
     var have = {};
     st.hand.forEach(function (h) { have[h.t] = 1; });
     st.towers.forEach(function (x) { have[x.type] = 1; });
@@ -1138,23 +1250,26 @@
   function silIcon(type) { var c = icon('tower', type, 24, 0, 1); c.className = 'sil'; return c; }
   function refreshReady() {
     var st = G.st, box = $('ready'), list = st.result ? [] : readyCombos(st);
-    var near = !list.length && !st.result && !st.enemies.length && !st.queue.length ? recipeHint(st) : null;
-    var key = list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + I.lang;
+    var W = st.rules >= 13 && !st.result;
+    var near = !W && !list.length && !st.result && !st.enemies.length && !st.queue.length ? recipeHint(st) : null;
+    // rules 13: the recipes of this adventure stay in view, closest to done first, with the part still missing dimmed
+    var goals = W ? LG.knownRecipes(st).map(function (r) { return { r: r, s: wonderState(st, r) }; }).filter(function (x) { return !x.s.ready; }).sort(function (a, b) { return (a.s.own ? 1 : 0) - (b.s.own ? 1 : 0) || b.s.n - a.s.n; }).slice(0, Math.max(1, 3 - list.length)) : [];
+    var key = list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + goals.map(function (x) { return x.r.out + x.s.a + x.s.b + x.s.own; }).join(',') + '|' + I.lang;
     if (key === G.readyKey) return;
     G.readyKey = key;
     box.innerHTML = '';
-    box.classList.toggle('on', !!(list.length || near));
+    box.classList.toggle('on', !!(list.length || near || goals.length));
     document.body.classList.toggle('readyOn', box.classList.contains('on'));
     if (list.length) {
       box.appendChild(el('span', 'rlabel', t('game.ready')));
       list.slice(0, 3).forEach(function (c) {
-        var b = el('button', 'rchip' + (c.res.recipe ? ' recipe' : '') + (c.res.legend ? ' legend' : ''));
+        var b = el('button', 'rchip' + (c.res.recipe ? ' recipe' : '') + (c.res.uniq ? ' wonder' : '') + (c.res.legend ? ' legend' : ''));
         b.style.setProperty('--rc', LGR.lanternColor(c.res.t));
         b.appendChild(icon('tower', c.a.t, 24, Math.min(c.a.g, 3) - 1, c.a.g));
         b.appendChild(el('i', '', '+'));
         b.appendChild(icon('tower', c.b.t, 24, Math.min(c.b.g, 3) - 1, c.b.g));
         b.appendChild(el('i', '', '→'));
-        var known = !c.res.recipe || prog.recipes[c.res.recipe];
+        var known = !c.res.recipe || c.res.uniq || prog.recipes[c.res.recipe] || (st.rules >= 13 && prog.legends && prog.legends[c.res.t]);
         if (known) b.appendChild(icon('tower', c.res.t, 26, Math.min(c.res.g, 3) - 1, c.res.g)); else b.appendChild(el('b', 'qm', '?'));
         b.appendChild(el('span', 'rg', '★' + N(c.res.g)));
         var rname = known ? tname(c.res.t) : t('guide.unknown');
@@ -1163,6 +1278,16 @@
         box.appendChild(b);
       });
       if (list.length > 3) box.appendChild(el('span', 'rlabel', t('game.readyMore', { n: list.length - 3 })));
+    }
+    if (goals.length) {
+      if (!list.length) box.appendChild(el('span', 'rlabel', esc(t('wonder.strip'))));
+      goals.forEach(function (x) {
+        var r = x.r, gb = el('button', 'rchip goal' + (x.s.own ? ' own' : '')); gb.style.setProperty('--rc', LGR.lanternColor(r.out));
+        gb.appendChild(partIcon(r.a, x.s.a, 24)); gb.appendChild(partIcon(r.b, x.s.b, 24)); gb.appendChild(el('i', '', '→')); gb.appendChild(icon('tower', r.out, 32, 2, 2));
+        gb.setAttribute('aria-label', tname(r.a) + ' + ' + tname(r.b) + ' → ' + tname(r.out)); gb.title = tname(r.a) + ' + ' + tname(r.b) + ' → ' + tname(r.out);
+        gb.onclick = function () { sfx('tap'); openWbook(); };
+        box.appendChild(gb);
+      });
     } else if (near) {
       var have = {}, mn = near.r.min || 1; st.hand.forEach(function (h) { if (h.g >= mn) have[h.t] = 1; }); st.towers.forEach(function (x) { if (x.g >= mn) have[x.type] = 1; });
       var got = have[near.r.a] ? near.r.a : near.r.b, miss = got === near.r.a ? near.r.b : near.r.a;
@@ -1332,7 +1457,13 @@
       };
       list.appendChild(row);
     });
+    if (st.rules >= 13) wonderRows(st, list);
     if (st.rules >= 6) legendRows(st, list);
+  }
+  function wonderRows(st, list) {
+    var b = el('button', 'kuprow wbookbtn', '<div class="kt"><b>' + esc(t('wonder.bookTitle')) + '</b><br><span class="small">' + LG.knownRecipes(st).map(function (r) { return esc(tname(r.out)); }).join(' · ') + '</span></div>');
+    b.onclick = function () { sfx('tap'); openWbook(); };
+    list.appendChild(b);
   }
   // legends: the ones you own can grow their skill; the rest show how far their parts are
   function legendRows(st, list) {
@@ -1342,7 +1473,9 @@
     list.appendChild(el('div', 'ksec legend', esc(t('leg.title'))));
     var locked=el('details','locked-recipes'), lockedBody=el('div'), lockedCount=0;
     locked.open=!!G.lockedRecipesOpen; locked.ontoggle=function(){G.lockedRecipesOpen=locked.open;};
-    LG.LRECIPES.slice().sort(function (a, b) { return (LG.ownsLegend(st, b.out) ? 1 : 0) - (LG.ownsLegend(st, a.out) ? 1 : 0); }).forEach(function (r) {
+    var LR = st.rules >= 13 ? LG.LRECIPES.filter(function (r) { return LG.ownsLegend(st, r.out); }) : LG.LRECIPES.slice();
+    if (!LR.length) { list.appendChild(el('p', 'small', esc(t('wonder.bookLegend')))); return; }
+    LR.sort(function (a, b) { return (LG.ownsLegend(st, b.out) ? 1 : 0) - (LG.ownsLegend(st, a.out) ? 1 : 0); }).forEach(function (r) {
       var type = r.out, d = LG.LEGENDS[type], known = prog.legends && prog.legends[type];
       if (LG.ownsLegend(st, type)) {
         var L = LG.lupLv(st, type), c = LG.lupCost(st, type), nx = (Math.floor(L / 5) + 1) * 5, a0 = LG.lskillAt(type, L), a1 = LG.lskillAt(type, nx), f = [];
@@ -1416,6 +1549,16 @@
     if (lv.rate) p.push(t('game.stats.rate') + ' <b>' + (1 / lv.rate).toFixed(1) + '/s</b>');
     p.push(t('game.stats.range') + ' <b>' + (Math.round(lv.range * 10) / 10) + '</b>');
     p.push(t('game.stats.kills') + ' <b>' + N(tw.kills) + '</b>');
+    var ud = LG.UNIQUES[tw.type];
+    if (ud) {
+      if (lv.range > 20) p.splice(p.length - 2, 1);
+      var ux = [];
+      if (ud.cd) ux.push(t('wonder.cd', { s: N(ud.cd) }));
+      if (tw.type === 'reaper') ux.push(t('wonder.souls', { n: N(tw.sl || 0), p: N(6 * Math.floor((tw.sl || 0) / 10)) }));
+      if (tw.type === 'honey') ux.push(t('wonder.jar', { a: N(tw.jar || 0) }));
+      if (st.ub && st.ub[tw.type]) ux.push(t('wonder.boost', { n: N(40 * st.ub[tw.type]) }));
+      return '<b class="wdesc">' + esc(I.tower(tw.type).desc) + '</b><br>' + (ux.length ? esc(ux.join(' · ')) + '<br>' : '') + p.join(' · ');
+    }
     var ld = LG.LEGENDS && LG.LEGENDS[tw.type];
     if (ld) {
       var sk = LG.lskillAt(tw.type, LG.lupLv(st, tw.type));
@@ -1453,7 +1596,7 @@
     sb.textContent = sb.dataset.arm === String(tw.id) ? t('game.sellSure') : t('game.sell', { n: N(LG.sellValue(tw)) });
     var mres = mp ? LG.mergeResult({ t: tw.type, g: tw.g }, mp.item, st) : null;
     $('tpMerge').disabled = !mp;
-    var mlabel = mres ? t('game.mergeTo', { c: (!mres.recipe || prog.recipes[mres.recipe] ? tname(mres.t) : t('guide.unknown')) + ' ★' + N(mres.g) }) : t('game.merge');
+    var mlabel = mres ? t('game.mergeTo', { c: (!mres.recipe || mres.uniq || prog.recipes[mres.recipe] || (prog.legends && prog.legends[mres.t]) ? tname(mres.t) : t('guide.unknown')) + ' ★' + N(mres.g) }) : t('game.merge');
     if ($('tpMerge').textContent !== mlabel) $('tpMerge').textContent = mlabel;
   }
   // one tap merge: the nearest partner flies onto this lantern
@@ -1546,7 +1689,7 @@
     if (G.tut === 3 && G.st.rewarded < 1) { tip.classList.remove('on'); return; }
     var lesson = G.tut === 0 || G.tut === 1 ? 1 : G.tut === 2 && G.tm === 1 ? 2 : G.tut === 2 && G.tm === 2 ? 3 : 4;
     $('lessonProgress').textContent = t('cg.lesson', { n:N(lesson) });
-    $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : 'tip.' + G.tut);
+    $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : G.tut === 3 && G.st.rules >= 13 ? 'wonder.tip' : 'tip.' + G.tut);
     $('tipOk').style.display = G.tut === 3 ? '' : 'none';
     tip.classList.add('on');
     placeTip();
@@ -1848,6 +1991,10 @@
     $('bSummon').onclick = doSummon;
     $('bSummon10').onclick = doSummon10;
     $('legendOv').onclick = function () { closeLegend(); };
+    $('newKeep').onclick = function () { sfx('tap'); $('newOv').classList.remove('on'); G.paused = false; };
+    $('newStart').onclick = function () { sfx('tap'); $('newOv').classList.remove('on'); giveUp(); };
+    $('wbookClose').onclick = function () { sfx('tap'); closeWbook(); };
+    $('wbookOv').onclick = function (e) { if (e.target === this) closeWbook(); };
     $('bKup').onclick = function () { sfx('tap'); G.hand = -1; G.handKey = ''; setMode('kup'); };
     $('kupClose').onclick = function () { setMode('main'); };
     $('tpClose').onclick = function () { setMode('main'); };

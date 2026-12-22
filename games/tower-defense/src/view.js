@@ -32,6 +32,7 @@
     for (var k in map) if (src[map[k]] !== undefined) o[k] = src[map[k]];
     return o;
   }
+  var EV = { x: 'y', y: 'x', x2: 'y2', y2: 'x2', tx: 'ty', ty: 'tx', fx: 'fy', fy: 'fx' };
   var AT = { x: 'y', y: 'x' }, LAMP = { x: 'y', y: 'x', cx: 'cy', cy: 'cx' }, FOE = { x: 'y', y: 'x', dx: 'dy', dy: 'dx' };
   var SHOT = { x: 'y', y: 'x', lx: 'ly', ly: 'lx', sx: 'sy', sy: 'sx', tx: 'ty', ty: 'tx' }, DRAG = { x: 'y', y: 'x', ox: 'oy', oy: 'ox' };
   // what the renderer reads each frame, seen from the turned side
@@ -42,6 +43,8 @@
     v.towers = st.towers.map(function (t) { var o = over(t, LAMP); o.asRules = t; o.aim = Math.PI / 2 - (t.aim || 0); return o; });
     v.enemies = st.enemies.map(function (e) { return over(e, FOE); });
     v.shots = st.shots.map(function (s) { return over(s, SHOT); });
+    if (st.walk) v.walk = st.walk.map(function (w) { return over(w, AT); });
+    if (st.traps) v.traps = st.traps.map(function (w) { return over(w, AT); });
     return v;
   };
   V.ui = function (ui) {
@@ -53,7 +56,7 @@
   };
   V.event = function (e) {
     if (!wide || e.x == null) return e;
-    var o = over(e, AT);
+    var o = over(e, EV);
     if (e.pts) { o.pts = []; for (var i = 0; i < e.pts.length; i += 2) o.pts.push(e.pts[i + 1], e.pts[i]); }
     return o;
   };
