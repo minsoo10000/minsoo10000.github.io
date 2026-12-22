@@ -944,6 +944,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
  #app>.battleNotes{grid-row:6}#app>.main{grid-row:7}#app>.retryRail{grid-row:8}#app>.dock{grid-row:9}
 }
 @media(max-width:480px){.item{flex-wrap:wrap}.item .info{flex:1 1 calc(100% - 60px)}.item .btn{flex:1 1 0;margin:0}.item .btn.more{flex:0 0 52px}.partyTop h3 .small{display:none}}
+
+/* the daily present sits over the foot of the scene, so nothing else moves */
+.stage > .gbgift { position:absolute; left:8px; right:8px; bottom:8px; width:auto; max-width:360px; z-index:4; background:linear-gradient(135deg,rgba(72,58,24,.94),rgba(62,38,24,.94)); color:#f7efdc; }
 </style>
 </head>
 <body>
@@ -1070,7 +1073,69 @@ body{word-break:keep-all;overflow-wrap:break-word}
 <script src="../season.js"></script>
 <script src="../music.js"></script>
 <script src="../ads-config.js"></script>
-<script>/* ---- data.js ---- */
+<script>/* ---- gift.js ---- */
+/* 작은 게임 상자 — the daily present: seven stamps in a row, one per day you come back.
+ * Missing a day never resets anything; the next visit simply gets the next stamp. No server: one small
+ * record per game (gamebox:gift:<key>). Each game decides what is inside and hands it out itself.
+ *   GameGift.card(host, { key, lang: () => 'ko'|'en', label: day => '🍬 40', show: () => bool, onClaim: day => {} })
+ * Every build copies this file into the page. */
+(function (root) {
+  'use strict';
+  var PREFIX = 'gamebox:gift:';
+  function store() { return root.GAMEBOX_STORE || root.localStorage; }
+  function dayKey(now) { var d = now || new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function read(key) {
+    try { var v = JSON.parse(store().getItem(PREFIX + key) || 'null'); if (v && v.n >= 0 && v.last >= 0) return v; } catch (e) { /* damaged: start again */ }
+    return { n: 0, last: 0 };
+  }
+  // day = which of the seven stamps is up (when claimable) or was last stamped
+  function state(key, now) {
+    var v = read(key), ok = dayKey(now) > v.last;
+    return { claimable: ok, day: ((ok ? v.n : Math.max(0, v.n - 1)) % 7) + 1, total: v.n };
+  }
+  function claim(key, now) {
+    var s = state(key, now); if (!s.claimable) return null;
+    try { store().setItem(PREFIX + key, JSON.stringify({ n: s.total + 1, last: dayKey(now) })); } catch (e) { return null; }
+    return s.day;
+  }
+  var CSS = '.gbgift{box-sizing:border-box;width:100%;max-width:380px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;margin:0 auto;border:1px solid rgba(255,214,110,.55);border-radius:12px;background:linear-gradient(135deg,rgba(255,214,110,.2),rgba(255,150,90,.12));text-align:left;font-size:13px;line-height:1.35;color:inherit}' +
+    '.gbgift b{display:block;font-size:13px}.gbgift .gbdots{display:flex;gap:3px;margin-top:3px}.gbgift .gbdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}.gbgift .gbdots i.on{background:#ffd34d}.gbgift .gbdots i.now{box-shadow:0 0 0 2px #fff3c4}' +
+    '.gbgift button{flex:none;min-height:40px;width:auto;margin:0;padding:6px 14px;border:0;border-radius:10px;background:#ffd34d!important;color:#3a2600!important;font:800 14px/1.2 inherit;font-family:inherit;cursor:pointer}' +
+    '.gbgift.done{opacity:.85}';
+  function style(doc) {
+    var at = doc.head || doc.documentElement;
+    if (!at || !at.appendChild || doc.getElementById('gbgift-css')) return;
+    var s = doc.createElement('style'); s.id = 'gbgift-css'; s.textContent = CSS; at.appendChild(s);
+  }
+  function card(host, o) {
+    try { return draw(host, o); } catch (e) { return null; }   // the present never stops the game's own screen
+  }
+  function draw(host, o) {
+    var doc = root.document; if (!host || !doc || !doc.createElement) return null;
+    var el = host.querySelector && host.querySelector('.gbgift');
+    if (o.show && !o.show()) { if (el) el.remove(); return null; }
+    style(doc);
+    if (!el) { el = doc.createElement('div'); el.className = 'gbgift'; if (o.before) host.insertBefore(el, o.before); else host.appendChild(el); }
+    var ko = o.lang() === 'ko', s = state(o.key), dots = '';
+    for (var i = 1; i <= 7; i++) dots += '<i class="' + (i < s.day || (i === s.day && !s.claimable) ? 'on' : i === s.day ? 'now' : '') + '"></i>';
+    var next = (s.day % 7) + 1;
+    el.className = 'gbgift' + (s.claimable ? '' : ' done');
+    el.innerHTML = '<div><b></b><span></span><div class="gbdots">' + dots + '</div></div>' + (s.claimable ? '<button type="button"></button>' : '');
+    el.querySelector('b').textContent = s.claimable ? (ko ? '🎁 오늘의 선물 · ' + s.day + '일째' : '🎁 Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
+    el.querySelector('span').textContent = s.claimable ? o.label(s.day) : (ko ? '다음에 오면: ' : 'Next visit: ') + o.label(next);
+    var b = el.querySelector('button');
+    if (b) {
+      b.textContent = ko ? '받기' : 'Claim';
+      b.addEventListener('click', function () { var day = claim(o.key); if (day) o.onClaim(day); card(host, o); });
+    }
+    return el;
+  }
+  var G = { card: card, claim: claim, state: state, KEY: PREFIX };
+  root.GameGift = G;
+  if (typeof module !== 'undefined' && module.exports) module.exports = G;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ---- data.js ---- */
 /* 모닥불 원정대 (Campfire Company) — game data: roles, companions, regions, monsters, synergies, camp, daily rules, records.
  * Plain tables, no logic. Ids are saved in player data, so never rename or reuse an id; add new ones instead.
  * Every shown text has a Korean field (name, desc, pd ...) and an English twin (en, descEn, pdEn ...). tests/i18n.test.js checks both. */
@@ -5263,6 +5328,8 @@ root.IALandscape={paint:paint,artVersion:2};
   // Phone and PC use the same meshes; a compact projection is needed only
   // while a high-detail cache entry warms, or when raster caching is unavailable.
   function detailMesh() { return typeof root.OffscreenCanvas === 'function'; }
+  // the fighters on the road stand a size larger than the art's own scale, so faces and weapons read on a small screen
+  var HERO_K = 1.22, FOE_K = 1.25;
   function drawHero(g, h, x, y, a, s, pose, govern) {
     var H0 = root.IA.HERO[h.id], hair = H0.c[0], cloth = H0.c[1], sz = s * (H0.size || 1) * 1.12, fit = h.fit ? FIT[h.fit] : null, walk = pose && pose.walk != null && !reduce ? pose.walk : null;
     if (fit) cloth = fit.c;
@@ -5305,6 +5372,7 @@ root.IALandscape={paint:paint,artVersion:2};
   function eyes(g, x, y, sp, big) { var r = big ? 2.6 : 2; circle(g, x - sp, y, r + 1, '#fff'); circle(g, x + sp, y, r + 1, '#fff'); circle(g, x - sp - 0.8, y, r * 0.7, '#222'); circle(g, x + sp - 0.8, y, r * 0.7, '#222'); }
   function drawFoe(g, f, x, y, a, flash, sq, compact, govern) {
     var M = D.MOBS[f.mob], mc = f.golden ? '#f2c13a' : M.c, c = flash ? '#ffffff' : mc, s = f.boss ? 1.9 : 1, t = reduce ? 0 : clock;
+    if (govern && !compact) s *= FOE_K; else if (govern) s *= f.boss ? 1.08 : FOE_K;
     g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s * (1 + (sq || 0) * 0.12), s * (1 - (sq || 0) * 0.12));
     // a golden foe: same strength, ten times the gold, a warm glow and a few slow sparkles
     if (f.golden) { g.fillStyle = 'rgba(255,214,90,' + (0.22 + (reduce ? 0 : Math.sin(t * 3) * 0.06)) + ')'; g.beginPath(); g.ellipse(0, -14, 22, 20, 0, 0, Math.PI * 2); g.fill(); }
@@ -5579,12 +5647,12 @@ root.IALandscape={paint:paint,artVersion:2};
         vy += depth;
       }
       // the mirror blade's two other selves, stepping a little out of time with the real one
-      if (h.cloneT > 0 && h.alive) for (var mc = 0; mc < 2; mc++) { var mo = mc ? -1 : 1; g.save(); drawHero(g, h, vx - 11 * mo + (reduce ? 0 : Math.sin(clock * 3 + mc * 2) * 2), vy - 5 + mc * 9, .46, 1, pose, true); g.restore(); }
+      if (h.cloneT > 0 && h.alive) for (var mc = 0; mc < 2; mc++) { var mo = mc ? -1 : 1; g.save(); drawHero(g, h, vx - 11 * mo + (reduce ? 0 : Math.sin(clock * 3 + mc * 2) * 2), vy - 5 + mc * 9, .46, HERO_K, pose, true); g.restore(); }
       var big = root.IAMX ? root.IAMX.scaleOf(h, i, dt, reduce) : 1;
-      drawHero(g, h, vx, vy, alpha, big, pose, true);
+      drawHero(g, h, vx, vy, alpha, big * HERO_K, pose, true);
       if (h.alive) {
         heroMarkers.push({ h:h, i:i, x:vx, y:vy, a:inA });
-        actorAreas.push({ x:vx-23, y:vy-85, w:46, h:91 });
+        actorAreas.push({ x:vx-27, y:vy-101, w:54, h:107 });
       }
       if (a.flash > 0) { g.fillStyle = 'rgba(255,120,110,' + (a.flash / 0.12 * 0.45) + ')'; circle(g, vx, vy - 24, 14, null); a.flash -= dt; }
     });
@@ -5616,17 +5684,17 @@ root.IALandscape={paint:paint,artVersion:2};
       if (f.alive && f.exposeT > 0) { g.strokeStyle = '#b9e8ff'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y - 18 * (f.boss ? 1.9 : 1), f.boss ? 34 : 21, 0, Math.PI * 2); g.stroke(); }
       if (f.alive && f.markT > 0) { g.fillStyle = 'rgba(255,140,200,' + (0.18 + (reduce ? 0 : Math.sin(clock * 4) * 0.08)) + ')'; circle(g, p.x, p.y - 18 * (f.boss ? 1.9 : 1), f.boss ? 30 : 17, null); }
       if (f.alive && f.stunT > 0) { g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e8f0ff'; g.fillText('z z', p.x + (reduce ? 0 : Math.sin(clock * 3) * 3), p.y - (f.boss ? 92 : 58)); }
-      if (f.alive && al > 0.6 && !f.boss) hpBar(g, vx, vy - 52, 26, f.hp, f.max, '#e88a6a');
+      if (f.alive && al > 0.6 && !f.boss) hpBar(g, vx, vy - 58, 30, f.hp, f.max, '#e88a6a');
     });
     if (root.IAMX) root.IAMX.front(g, b, mxApi(), dt);
     // Markers are painted above both teams, never behind a crossing sprite.
     heroMarkers.forEach(function (m) {
       var h = m.h, vx = m.x, vy = m.y;
       g.save(); g.globalAlpha = .95 * m.a;
-      hpBar(g, vx, vy - 69, 26, h.hp, h.max, h.hp / h.max > .35 ? '#6fd17a' : '#f0a24a');
-      if (h.st) starTag(g, vx, vy - 76, h.st);
+      hpBar(g, vx, vy - 83, 28, h.hp, h.max, h.hp / h.max > .35 ? '#6fd17a' : '#f0a24a');
+      if (h.st) starTag(g, vx, vy - 90, h.st);
       var cdk = 1 - Math.max(0, h.cd) / h.cdMax;
-      g.fillStyle = 'rgba(255,220,120,.9)'; g.fillRect(vx - 13, vy - 63, 26 * cdk, 1.6);
+      g.fillStyle = 'rgba(255,220,120,.9)'; g.fillRect(vx - 14, vy - 77, 28 * cdk, 1.6);
       if (arrival && arrival.left > 0 && arrival.id === h.id) { g.strokeStyle='#ffe3a5';g.lineWidth=2;g.beginPath();g.ellipse(vx,vy+2,22,5,0,0,Math.PI*2);g.stroke();g.font='bold 9px sans-serif';g.textAlign='center';g.fillStyle='#fff0c1';g.fillText(String(m.i+1),vx,vy+14); }
       g.restore();
     });
@@ -6075,7 +6143,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
         return new Promise(function(done,reject){
           writerRelease=done;
           try{
-            updateWriterNote();adoptRaw(readRaw());activateGame();
+            updateWriterNote();adoptRaw(readRaw());activateGame();drawGift();
             if(sheet&&open==='ovSheet')renderSheet();
           }catch(e){writerRelease=null;reject(e);}
         });
@@ -6241,6 +6309,21 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
       if ($(id)) hudText(id, t('title.nextFloor', { stage: stage, region: region }));
     });
   }
+  // the daily present for a company that comes back on a later day: camp embers, laid over the foot of the road.
+  // Redrawn only when something about it changed.
+  var GIFT_EMBERS = [2, 3, 4, 5, 6, 8, 14], giftKey = '', giftTaken = false;
+  function drawGift() {
+    var at = $('playScene'); if (!root.GameGift || !at) return;
+    var gs = root.GameGift.state('company'), due = !!d.started && (d.days | 0) >= 2 && writable() && (giftTaken || gs.claimable);
+    var key = [due, gs.claimable, gs.day, L.lang()].join();
+    if (key === giftKey) return;
+    giftKey = key;
+    root.GameGift.card(at, {
+      key: 'company', lang: L.lang, show: function () { return due; },
+      label: function (day) { return t('word.ember') + ' +' + GIFT_EMBERS[day - 1]; },
+      onClaim: function (day) { giftTaken = true; d.embers += GIFT_EMBERS[day - 1]; save(); $('hEmber').textContent = fmt(d.embers); IAA.coin(); setTimeout(function () { giftTaken = false; giftKey = ''; drawGift(); }, 5000); }
+    });
+  }
   function growthRatio(x) {
     if (x >= 1000) return '×' + L.combatFmt(x);
     if (!x) return '×0';
@@ -6306,7 +6389,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     var b = G.b, pw = IA.power(d);
     battleHud(b, pw);
     if (open === 'ovTitle' || open === 'ovAway' || open === 'ovDone') resumeInfo();
-    $('hGold').textContent = fmt(d.gold); $('hEmber').textContent = fmt(d.embers);
+    $('hGold').textContent = fmt(d.gold); $('hEmber').textContent = fmt(d.embers); drawGift();
     var permanent = IA.globalMul(d), strength = '×' + (permanent < 1000 ? String(Math.floor(permanent * 100 + 1e-9) / 100) : L.combatFmt(permanent));
     hudText('hMultiplier', strength); $('pillGrowth').classList.toggle('hidden', /^×?1$/.test(strength));   // nothing to show before the first permanent growth
     var growthHelp = t('hud.permanentHelp', { x: strength });

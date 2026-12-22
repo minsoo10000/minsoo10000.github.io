@@ -1,9 +1,10 @@
 // Assemble src/* into one self-contained index.html (no build step needed to serve).
 'use strict';
 const fs = require('fs'), path = require('path');
-const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
+// gift.js is shared by the games: it lives beside them and is copied into the page
+const src = p => fs.readFileSync(p === 'gift.js' ? path.join(__dirname, '..', '..', p) : path.join(__dirname, '..', 'src', p), 'utf8');
 const shared = p => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8');   // used by every game
-const FILES = ['data.js', 'i18n.js', 'engine.js', 'auto-merge.js', 'save.js', 'audio.js', 'ads.js', 'landscape.js', 'figures.js', 'combat-fx.js', 'mix-fx.js', 'render.js', 'pad.js', 'drill.js', 'plan.js', 'decisions.js', 'ui.js'];
+const FILES = ['gift.js', 'data.js', 'i18n.js', 'engine.js', 'auto-merge.js', 'save.js', 'audio.js', 'ads.js', 'landscape.js', 'figures.js', 'combat-fx.js', 'mix-fx.js', 'render.js', 'pad.js', 'drill.js', 'plan.js', 'decisions.js', 'ui.js'];
 function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
