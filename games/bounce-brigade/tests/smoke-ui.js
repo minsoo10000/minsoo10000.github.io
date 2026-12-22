@@ -40,8 +40,8 @@ if (!U) fail('BBUI missing');
 if (!E.title.classList.contains('on')) fail('title not shown');
 // first start shows the tutorial, then the run
 E.btnPlay.click(); if (E.tut.classList.contains('on')) fail('first play should start at once, not behind the tutorial');
-if (!/^E1\./.test(U.state().key) || !U.state().ents.some(e => e.t === 'beetle' && e.shield === 1) || !U.state().ents.some(e => e.t === 'golem' && e.hp === 2)) fail('first browser start lacks the varied opening');
-if (!/겨누고/.test(E.toast.textContent)) fail('first play hint missing');
+if (!/^31\./.test(U.state().key) || !U.state().party || !U.state().ents.some(e => e.t === 'bomb') || U.state().ents.some(e => e.hp > 1)) fail('first browser start is not the one-hit picture wall');
+if (!/겨누고/.test(E.hHint.textContent)) fail('first play hint missing');
 let st = U.state(); if (!st || !E.play.classList.contains('on')) fail('run did not start');
 // one real touch: press, drag, release, then let the animation play frame by frame
 const arena = E.arena, sc = parseFloat(arena.style.width) / B.W;
@@ -50,7 +50,7 @@ arena.fire('pointermove', { clientX: (st.lx - 60) * sc, clientY: (B.H - 200) * s
 U.tick(); U.tick();   // draw a frame while aiming (the brick wall shows the first brick's number)
 arena.fire('pointerup', {});
 if (U.state().phase !== 'fly') fail('release did not shoot');
-let frames = 0; while (U.state().phase === 'fly' && frames++ < 20000) U.tick();
+let frames = 0, clock = Date.now(); while (U.state().phase === 'fly' && frames++ < 20000) U.tick(clock += 16.7);
 flush();
 console.log('touch volley played in', frames, 'frames, draw calls', drawCalls);
 if (!drawCalls) fail('nothing drawn');
@@ -67,9 +67,8 @@ function playOut(limit) {
   }
   flush();
 }
-// Use a historical wall for the unfinished-checkpoint regression. O1 can
-// already be at its upgrade after one or two good volleys.
-U.data().run = null; U.start(B.tacticalJourneyKey(1, B.BASE_POOL), true);
+// A harder picture for the unfinished-checkpoint regression: stage 1 can already be at its cards after two good volleys.
+U.data().run = null; U.start(B.partyJourneyKey(9, B.BASE_POOL), true);
 for (let c=0;c<3;c++){U.aim(90);flush();}
 const saved = JSON.parse(store['bounce-brigade:v1']);
 if (!saved.run || saved.run.log.length < 6) fail('run not saved while playing');
@@ -101,12 +100,15 @@ U.quit();
 const bot = require('../tools/bot.js'), BE = require('../src/engine.js'); let seed = 5; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
 function playSmart(limit) { let c = 0; while (U.state() && !U.state().over && c++ < limit) { const s = U.state(); if (s.phase === 'pick') { U.pick(0); continue; } U.aim(bot.chooseAim(s, 'careful', rnd)); flush(); } flush(); }
 const dj = U.data(); dj.journey = null; dj.stageTop = 0; dj.run = null;
-U.startJourney(); if (!/^E1\./.test(U.state().key) || !U.state().journeyRun) fail('journey did not start at stage 1');
-playSmart(200);
-if (U.state().cause !== 'clear') fail('careful aim could not clear stage 1');
+U.startJourney(); if (!/^31\./.test(U.state().key) || !U.state().journeyRun) fail('journey did not start at stage 1');
 const end1 = U.state();
-console.log('stage 1:', E.resTitle.textContent, '|', E.resBadge.innerHTML.replace(/<[^>]+>/g, ''), '| next button:', E.btnAgain.textContent, '|', E.resStats.innerHTML.replace(/<[^>]+>/g, ' ').trim());
-E.btnAgain.click(); const s2 = U.state();
+{ let c = 0; while (end1.phase !== 'pick' && !end1.over && c++ < 60) { U.aim(bot.chooseAim(end1, 'careful', rnd)); flush(); } }
+if (end1.phase !== 'pick') fail('careful aim could not clear stage 1');
+if (!end1.offer.every(u => BE.UPS[u].ball)) fail('the first three cards should all be balls');
+U.pick(0); flush();
+if (end1.cause !== 'clear' || E.result.classList.contains('on')) fail('a cleared stage should go straight on, without the result screen');
+console.log('stage 1 to 2:', E.toast.textContent);
+const s2 = U.state();
 if (s2.stageNo !== 2 || s2.balls !== end1.balls || JSON.stringify(s2.counts) !== JSON.stringify(end1.counts) || s2.hearts !== Math.min(end1.maxHearts, end1.hearts + 1)) fail('stage 2 did not carry hearts, balls and picks');
 console.log('stage 2 carries: hearts', s2.hearts + '/' + s2.maxHearts, 'balls', s2.balls, 'picks', s2.ups.join(',') || '-');
 // the surprise present: it shows over the board, one tap takes it for candy, then the next one waits another 30 seconds
@@ -152,12 +154,12 @@ if ((U.data().jshop.power | 0) !== ps + 2) fail('endless shop did not buy');
 // a journey saved by the version with a last stage carries over
 U.data().run = null; U.data().journey = { key: BE.chainKey(5, BE.BASE_POOL, {}, { hearts: 2, balls: 9, ups: ['power', 'fire'] }), n: 5 };
 U.startJourney(); console.log('old journey carried over:', U.state().key);
-if (!/^T5\./.test(U.state().key) || U.state().hearts !== 2 || U.state().specials.join() !== 'fire') fail('old journey not carried over');
+if (!/^35\./.test(U.state().key) || U.state().hearts !== 2 || U.state().specials.join() !== 'fire') fail('old journey not carried over');
 U.quit();
 // a save from the single-stage version: its half-played stage resumes, then leads into the journey
 E.btnMenu.click(); U.data().run = { key: BE.stageKey(5, BE.BASE_POOL), log: '' }; U.data().journey = null;
 E.btnPlay.click(); if (U.state().key[0] !== 'S') fail('old stage save did not resume');
-U.quit(); E.btnAgain.click(); if (!/^E1\./.test(U.state().key)) fail('old stage result should lead into a fresh journey');
+U.quit(); E.btnAgain.click(); if (!/^31\./.test(U.state().key)) fail('old stage result should lead into a fresh journey');
 console.log('old stage save: resumed, then', E.resTitle.textContent ? 'journey started at stage 1' : '');
 // language: the settings toggle switches every text and remembers the choice for the whole game box
 E.btnMenu.click(); E.btnSettings.click(); E.langKo.click();

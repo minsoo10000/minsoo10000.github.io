@@ -334,3 +334,43 @@ a.gamebox-back[hidden] { display:none!important; }
  #pickCards .pcard .rewardDelta{font-size:9px;}
  #pickCards .pcard .syn{line-height:1.25;}
 }
+
+/* the picture walls: cards that melt two balls, and the melting scene */
+#pickCards .pcard.fuses{border-color:#ffd34d;background:linear-gradient(145deg,rgba(255,211,77,.2),rgba(180,140,255,.12));box-shadow:0 4px 0 rgba(0,0,0,.18),0 0 18px rgba(255,211,77,.22)}
+.pairUp{display:flex;align-items:center;gap:5px;flex:none;font-weight:800;font-size:16px;color:#ffe9a8}
+#pickCards .pcard .pairUp canvas{width:30px;height:30px}#pickCards .pcard .pairUp canvas:last-child{width:46px;height:46px}
+#pick.party #pickCards .pcard{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;min-height:76px;padding:10px 12px}
+#pick.party #pickCards .pcard b{font-size:17px}#pick.party #pickCards .pcard p{font-size:14px;line-height:1.35;margin:3px 0 0}#pick.party #pickCards .pcard .syn{font-size:13px}
+#pick.party #pickCards .pcard>canvas{width:44px;height:44px}#pick.party #pickCards .pcard>div{flex:0 1 auto}#pick.party #pickCards .pcard>div.pairUp{flex:none}
+#pick.party #pickCards .pcard>div:last-child:not(:nth-child(2)){margin-left:auto;flex:none}
+#pick.party #pickCards .rewardDelta{font-size:13px;font-weight:700;color:var(--acc2);white-space:nowrap}
+#melt{background:radial-gradient(circle at 50% 42%,rgba(46,40,84,.98),rgba(12,16,32,.98));text-align:center;gap:6px;justify-content:safe center}
+#melt canvas{width:min(280px,42vh);height:min(280px,42vh)}#melt h2{font-size:28px;margin:0}#meltText{margin:0;max-width:340px;line-height:1.45}#melt .tagline{margin:2px 0 6px;color:var(--acc2);font-weight:700;font-size:14px}
+.cx .qq{width:34px;flex:none;text-align:center;font-weight:800;opacity:.6}
+@media(min-width:760px) and (min-aspect-ratio:27/20){
+ #pick.party #pickCards{flex-direction:row;align-items:stretch;max-width:min(94vw,860px)}
+ #pick.party #pickCards .pcard{flex:1 1 0;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:16px 12px}
+ #pick.party #pickCards .pcard>div:last-child:not(:nth-child(2)){margin:0}#pick.party #pickCards .rewardDelta{text-align:center}
+}
+#toast{width:max-content;max-width:min(92vw,440px);line-height:1.4}
+#toast{pointer-events:none}@media(max-width:759px){#toast{bottom:auto;top:calc(env(safe-area-inset-top) + 104px)}#play .tools #hHint{flex:1 1 100%;order:-1;text-align:center;min-height:18px;white-space:normal}}
+@media(max-width:759px){#hHint{font-size:14px;color:var(--ink)}}
+@media(min-width:760px) and (min-aspect-ratio:27/20){#toast{bottom:auto;top:calc(env(safe-area-inset-top) + 16px)}}
+@media(min-width:1200px) and (min-height:640px){#play .combatReadout b{font-size:17px}#play .combatReadout span,#play .tools .small,#play .hud .small{font-size:15px;line-height:1.45}#play .hud{gap:14px}}
+/* a short wide window keeps the start button and the icons in one view */
+@media(min-width:760px) and (max-height:560px){#title{gap:7px}#titleArt{height:112px;width:auto;max-width:none}#title .logo{font-size:26px;margin:0}#title .hook{margin:0}#title .play{padding:9px 20px;min-height:0}#title .nativeKeys{display:none}}
+/* settings: switches instead of browser tick boxes, and a language row that reads as one choice */
+.tog{display:flex;align-items:center;gap:12px;width:100%;max-width:440px;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;box-sizing:border-box}
+.tog input{appearance:none;-webkit-appearance:none;flex:none;order:2;margin:0 0 0 auto;width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.16);position:relative;cursor:pointer;transition:background .15s}
+.tog input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.tog input:checked{background:#58b98c}.tog input:checked::after{transform:translateX(20px)}.tog input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.langRow{display:flex;align-items:center;gap:8px;width:100%;max-width:440px;box-sizing:border-box}.langRow>span{margin-right:auto}.langRow .ghost{min-width:96px}
+.langRow .sel{background:var(--acc);color:#1d2340;border-color:var(--acc)}
+#map>p.small,#shop>p.small,#codex>p.small,#settings>p.small,#verify>p.small{max-width:560px;text-align:center;line-height:1.5}
+/* large monitors: the menus and cards grow with the screen instead of staying phone-sized in the middle */
+@media(min-width:1500px) and (min-height:850px){.overlay,.screen:not(#play){zoom:1.4}#toast{font-size:19px}
+ #play .tools,#play .combatReadout,#play .hud{max-width:300px;width:300px}#play .combatReadout b{font-size:20px}#play .combatReadout span,#play .tools .small,#play .hud .small{font-size:18px}#play .hud #hScore{font-size:34px}#play .hud #hHearts{font-size:26px}#play .icon{font-size:17px}}
+@media(min-width:1500px) and (min-height:850px){#play .tools span,#play .tools .nativeControl{font-size:18px!important;line-height:1.5}}
+@media(min-width:1200px) and (max-width:1499px),(min-width:1200px) and (max-height:849px){#play .tools span,#play .tools .nativeControl{font-size:14px!important;line-height:1.45}}
+#weekBox .wtxt,#weekBox .wtxt .small{text-align:left}
+.iconRow{display:flex;flex-wrap:wrap;justify-content:center}.iconRow .ibtn{flex:0 1 auto;min-width:58px}

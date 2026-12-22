@@ -345,6 +345,46 @@ a.gamebox-back[hidden] { display:none!important; }
  #pickCards .pcard .rewardDelta{font-size:9px;}
  #pickCards .pcard .syn{line-height:1.25;}
 }
+
+/* the picture walls: cards that melt two balls, and the melting scene */
+#pickCards .pcard.fuses{border-color:#ffd34d;background:linear-gradient(145deg,rgba(255,211,77,.2),rgba(180,140,255,.12));box-shadow:0 4px 0 rgba(0,0,0,.18),0 0 18px rgba(255,211,77,.22)}
+.pairUp{display:flex;align-items:center;gap:5px;flex:none;font-weight:800;font-size:16px;color:#ffe9a8}
+#pickCards .pcard .pairUp canvas{width:30px;height:30px}#pickCards .pcard .pairUp canvas:last-child{width:46px;height:46px}
+#pick.party #pickCards .pcard{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;min-height:76px;padding:10px 12px}
+#pick.party #pickCards .pcard b{font-size:17px}#pick.party #pickCards .pcard p{font-size:14px;line-height:1.35;margin:3px 0 0}#pick.party #pickCards .pcard .syn{font-size:13px}
+#pick.party #pickCards .pcard>canvas{width:44px;height:44px}#pick.party #pickCards .pcard>div{flex:0 1 auto}#pick.party #pickCards .pcard>div.pairUp{flex:none}
+#pick.party #pickCards .pcard>div:last-child:not(:nth-child(2)){margin-left:auto;flex:none}
+#pick.party #pickCards .rewardDelta{font-size:13px;font-weight:700;color:var(--acc2);white-space:nowrap}
+#melt{background:radial-gradient(circle at 50% 42%,rgba(46,40,84,.98),rgba(12,16,32,.98));text-align:center;gap:6px;justify-content:safe center}
+#melt canvas{width:min(280px,42vh);height:min(280px,42vh)}#melt h2{font-size:28px;margin:0}#meltText{margin:0;max-width:340px;line-height:1.45}#melt .tagline{margin:2px 0 6px;color:var(--acc2);font-weight:700;font-size:14px}
+.cx .qq{width:34px;flex:none;text-align:center;font-weight:800;opacity:.6}
+@media(min-width:760px) and (min-aspect-ratio:27/20){
+ #pick.party #pickCards{flex-direction:row;align-items:stretch;max-width:min(94vw,860px)}
+ #pick.party #pickCards .pcard{flex:1 1 0;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:16px 12px}
+ #pick.party #pickCards .pcard>div:last-child:not(:nth-child(2)){margin:0}#pick.party #pickCards .rewardDelta{text-align:center}
+}
+#toast{width:max-content;max-width:min(92vw,440px);line-height:1.4}
+#toast{pointer-events:none}@media(max-width:759px){#toast{bottom:auto;top:calc(env(safe-area-inset-top) + 104px)}#play .tools #hHint{flex:1 1 100%;order:-1;text-align:center;min-height:18px;white-space:normal}}
+@media(max-width:759px){#hHint{font-size:14px;color:var(--ink)}}
+@media(min-width:760px) and (min-aspect-ratio:27/20){#toast{bottom:auto;top:calc(env(safe-area-inset-top) + 16px)}}
+@media(min-width:1200px) and (min-height:640px){#play .combatReadout b{font-size:17px}#play .combatReadout span,#play .tools .small,#play .hud .small{font-size:15px;line-height:1.45}#play .hud{gap:14px}}
+/* a short wide window keeps the start button and the icons in one view */
+@media(min-width:760px) and (max-height:560px){#title{gap:7px}#titleArt{height:112px;width:auto;max-width:none}#title .logo{font-size:26px;margin:0}#title .hook{margin:0}#title .play{padding:9px 20px;min-height:0}#title .nativeKeys{display:none}}
+/* settings: switches instead of browser tick boxes, and a language row that reads as one choice */
+.tog{display:flex;align-items:center;gap:12px;width:100%;max-width:440px;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;box-sizing:border-box}
+.tog input{appearance:none;-webkit-appearance:none;flex:none;order:2;margin:0 0 0 auto;width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.16);position:relative;cursor:pointer;transition:background .15s}
+.tog input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.tog input:checked{background:#58b98c}.tog input:checked::after{transform:translateX(20px)}.tog input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.langRow{display:flex;align-items:center;gap:8px;width:100%;max-width:440px;box-sizing:border-box}.langRow>span{margin-right:auto}.langRow .ghost{min-width:96px}
+.langRow .sel{background:var(--acc);color:#1d2340;border-color:var(--acc)}
+#map>p.small,#shop>p.small,#codex>p.small,#settings>p.small,#verify>p.small{max-width:560px;text-align:center;line-height:1.5}
+/* large monitors: the menus and cards grow with the screen instead of staying phone-sized in the middle */
+@media(min-width:1500px) and (min-height:850px){.overlay,.screen:not(#play){zoom:1.4}#toast{font-size:19px}
+ #play .tools,#play .combatReadout,#play .hud{max-width:300px;width:300px}#play .combatReadout b{font-size:20px}#play .combatReadout span,#play .tools .small,#play .hud .small{font-size:18px}#play .hud #hScore{font-size:34px}#play .hud #hHearts{font-size:26px}#play .icon{font-size:17px}}
+@media(min-width:1500px) and (min-height:850px){#play .tools span,#play .tools .nativeControl{font-size:18px!important;line-height:1.5}}
+@media(min-width:1200px) and (max-width:1499px),(min-width:1200px) and (max-height:849px){#play .tools span,#play .tools .nativeControl{font-size:14px!important;line-height:1.45}}
+#weekBox .wtxt,#weekBox .wtxt .small{text-align:left}
+.iconRow{display:flex;flex-wrap:wrap;justify-content:center}.iconRow .ibtn{flex:0 1 auto;min-width:58px}
 </style>
 </head>
 <body class="theme-base motion">
@@ -403,6 +443,15 @@ a.gamebox-back[hidden] { display:none!important; }
     <p class="pad-help" data-t="십자키로 이동 · A 놓아서 선택"></p>
     <div id="pickCards"></div>
     <button class="ghost" id="btnReroll" data-t="다시 뽑기">다시 뽑기</button>
+  </section>
+
+  <section id="melt" class="overlay" role="dialog" aria-modal="true" aria-labelledby="meltName">
+    <p id="meltFrom" class="small"></p>
+    <canvas id="meltArt" width="560" height="560" aria-hidden="true"></canvas>
+    <h2 id="meltName"></h2>
+    <p id="meltText"></p>
+    <p id="meltTag" class="tagline"></p>
+    <button class="big" id="btnMelt"></button>
   </section>
 
   <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
@@ -475,6 +524,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <div class="head"><button class="icon" data-back data-t="뒤로">뒤로</button><h2 data-t="도감">도감</h2></div>
     <h3 data-t="몬스터">몬스터</h3><div id="codexFoes" class="grid3"></div>
     <h3 data-t="공과 강화">공과 강화</h3><div id="codexUps" class="grid"></div>
+    <h3><span data-t="합체 공">합체 공</span> <span class="small" id="codexFusedN"></span></h3><p class="small" data-t="다른 공 둘을 모으면 하나로 합쳐져요. 같은 짝을 또 모으면 더 강해져요.">다른 공 둘을 모으면 하나로 합쳐져요. 같은 짝을 또 모으면 더 강해져요.</p><div id="codexFused" class="grid"></div>
     <h3 data-t="숨은 짝">숨은 짝</h3><div id="codexSyn" class="grid"></div>
     <h3 data-t="두목">두목</h3><div id="codexBoss" class="grid"></div>
   </section>
@@ -492,6 +542,7 @@ a.gamebox-back[hidden] { display:none!important; }
     <div class="head"><button class="icon" data-back data-t="뒤로">뒤로</button><h2 data-t="설정">설정</h2></div>
     <div class="langRow"><span data-t="언어">언어</span><button class="ghost" id="langKo">한국어</button><button class="ghost" id="langEn">English</button></div>
     <label class="tog"><input type="checkbox" id="setSound"> <span data-t="소리">소리</span></label>
+    <label class="tog" id="rowMusic"><input type="checkbox" id="setMusic"> <span data-t="음악">음악</span></label>
     <label class="tog"><input type="checkbox" id="setVib"> <span data-t="진동 (맞힐 때 아주 살짝)">진동 (맞힐 때 아주 살짝)</span></label>
     <label class="tog"><input type="checkbox" id="setMotion"> <span data-t="반짝임과 튀는 조각">반짝임과 튀는 조각</span></label>
     <label class="tog"><input type="checkbox" id="setPraise"> <span data-t="잘 쏜 한 발 칭찬 (묘기!, 한 발 정리!)">잘 쏜 한 발 칭찬 (묘기!, 한 발 정리!)</span></label>
@@ -510,6 +561,7 @@ a.gamebox-back[hidden] { display:none!important; }
 </div>
 <script src="../season.js"></script>
 <script src="../ads-config.js"></script>
+<script src="../music.js"></script>
 <script>/* ---- ads.js ---- */
 /* Game box ads, the same small module in every game. Off unless ../ads-config.js sets
    window.GAMEBOX_ADS = { enabled: true, client: 'ca-pub-…', slots: { result: '1234567890' } }.
@@ -617,17 +669,19 @@ a.gamebox-back[hidden] { display:none!important; }
     G5 = { COLS: 30, ROWS: 36, CELL: 12, R: 3, GAP: 1, STRIP: 28 },
     // the tall-brick wall (T, M, L, Z keys, the newest): still 30 across, but each brick is 12 wide and 15 tall, 30 rows deep,
     // so on a phone the bricks are a quarter bigger and the board keeps the same shape
-    G6 = { COLS: 30, ROWS: 30, CELL: 12, CH: 15, R: 3, GAP: 1, STRIP: 28 };
+    G6 = { COLS: 30, ROWS: 30, CELL: 12, CH: 15, R: 3, GAP: 1, STRIP: 28 },
+    // the picture walls (key prefix 3, the newest journey): 15 across, monsters big enough to have a face, livelier balls
+    G7 = { COLS: 15, ROWS: 20, CELL: 24, CH: 22, R: 5, GAP: 2, STRIP: 38, SPEED: 7 };
   var COLS, ROWS, CELL, CH, W, H, R, GAP, curG = null;  // below the last row is the free strip with the launcher
   var SPEED = 5, SUB = 2;                          // units per step, sub-steps per step
-  function gOf(st) { return st && st.big === 2 ? (st.tall ? G6 : G5) : st && st.big ? G4 : G1; }
+  function gOf(st) { return st && st.party ? G7 : st && st.big === 2 ? (st.tall ? G6 : G5) : st && st.big ? G4 : G1; }
   // R, X, V and Y keys (the newest) use fpow below, so every browser gets the same numbers; older keys keep Math.pow,
   // so codes made with them still replay exactly as they did
   var POW = Math.pow;
   function geo(st) {
     POW = st && st.det ? fpow : Math.pow;
     var g = gOf(st); if (g === curG) return; curG = g;
-    COLS = g.COLS; ROWS = g.ROWS; CELL = g.CELL; CH = g.CH || g.CELL; R = g.R; GAP = g.GAP; W = COLS * CELL; H = ROWS * CH + g.STRIP;
+    COLS = g.COLS; ROWS = g.ROWS; CELL = g.CELL; CH = g.CH || g.CELL; R = g.R; GAP = g.GAP; SPEED = g.SPEED || 5; W = COLS * CELL; H = ROWS * CH + g.STRIP;
   }
   // ---- pow that gives the same bits in every browser. Math.pow may differ in the last digit between browsers, so this
   // is fdlibm's textbook pow written with + - * / and bit reads only (no Math function but sqrt and abs, which are exact).
@@ -840,6 +894,45 @@ a.gamebox-back[hidden] { display:none!important; }
     clover: { name: '네잎클로버', need: ['lucky', 'heart'],  text: '상자 5개마다 하트 하나' }
   };
   var SYN_IDS = Object.keys(SYNERGIES);
+  // two different special balls melt into one ball that plays by its own rule (picture-wall journey)
+  var FUSED = {
+    steam:    { of: ['fire', 'ice'],      name: '김 폭탄 공',    text: '맞을 때마다 뜨거운 김이 둘레 여덟 칸을 데워요' },
+    plasma:   { of: ['fire', 'thunder'],  name: '플라스마 공',   text: '맞을 때마다 번개가 가까운 셋에게 옮겨붙어요' },
+    firework: { of: ['fire', 'split'],    name: '불꽃놀이 공',   text: '맞으면 불꽃 여섯 개로 터져 사방으로 날아가요' },
+    lava:     { of: ['fire', 'pierce'],   name: '용암 공',       text: '무엇이든 뚫고 가며 양옆까지 태워요' },
+    meteor:   { of: ['fire', 'heavy'],    name: '운석 공',       text: '천장을 찍고 내려와 다섯 칸 넓이로 터져요' },
+    blizzard: { of: ['ice', 'thunder'],   name: '눈보라 공',     text: '두 번 맞힐 때마다 한 줄을 얼리고 때려요' },
+    shard:    { of: ['ice', 'split'],     name: '얼음 조각 공',  text: '맞을 때마다 얼음 조각 둘이 튀어 나가요' },
+    lance:    { of: ['ice', 'pierce'],    name: '서리 창 공',    text: '맞은 세로줄을 통째로 꿰뚫고 얼려요' },
+    iceberg:  { of: ['ice', 'heavy'],     name: '빙산 공',       text: '둘레를 얼리고, 언 몬스터는 네 배로 부숴요' },
+    twin:     { of: ['thunder', 'split'], name: '쌍둥이 번개 공', text: '셋으로 갈라져 저마다 가로줄에 번개를 쳐요' },
+    cross:    { of: ['thunder', 'pierce'], name: '십자 번개 공', text: '천장에 닿을 때마다 십자 번개를 다시 쏴요' },
+    quake:    { of: ['thunder', 'heavy'], name: '천둥 망치 공',  text: '세 번 맞힐 때마다 판 전체가 피해를 입어요' },
+    pinwheel: { of: ['split', 'pierce'],  name: '바람개비 공',   text: '뚫고 가는 칼날 넷으로 갈라져요' },
+    cascade:  { of: ['split', 'heavy'],   name: '구슬 폭포 공',  text: '맞으면 천장에서 무거운 구슬 다섯이 쏟아져요' },
+    comet:    { of: ['pierce', 'heavy'],  name: '혜성 공',       text: '앞을 막는 것을 세 배로 부수며 곧장 뚫어요' }
+  };
+  var FUSED_IDS = Object.keys(FUSED);
+  var LV_IDS = BALL_IDS.concat(FUSED_IDS);
+  function fuseOf(a, b) {
+    if (a === b) return '';
+    for (var i = 0; i < FUSED_IDS.length; i++) { var o = FUSED[FUSED_IDS[i]].of; if (o.indexOf(a) >= 0 && o.indexOf(b) >= 0) return FUSED_IDS[i]; }
+    return '';
+  }
+  // the one special ball still waiting for a partner
+  function soloBall(st) { for (var i = 0; i < BALL_IDS.length; i++) if (st.bl[BALL_IDS[i]]) return BALL_IDS[i]; return ''; }
+  // many balls at once (a journey moving over): they pair up in order, forks turn into levels
+  function meltAll(counts, br) {
+    var out = {}, wait = '', wl = 0;
+    BALL_IDS.forEach(function (u) {
+      var l = counts[u] || 0; if (!l) return;
+      var f = br && br[u]; if (f) l = Math.min(l * 8, l * Math.pow(2, Math.min(3, f[0])) + 2 * f[1] + 2 * f[2]);
+      if (!wait) { wait = u; wl = l; return; }
+      var id = fuseOf(wait, u); out[id] = (out[id] || 0) + wl + l; wait = '';
+    });
+    if (wait) out[wait] = wl;
+    return out;
+  }
   // every 10 levels a ball comes to a fork: one of three, and only that ball gets it (stacks with no top)
   var BRANCHES = {
     a: { name: '강타', text: '이 공 피해 ×2 (곱해져요)' },
@@ -898,13 +991,21 @@ a.gamebox-back[hidden] { display:none!important; }
     m = /^([YZ])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2]) || mondayOf(+m[2]) !== +m[2]) return null; return { mode: 'weekly', dense: 1, big: 2, det: 1, tall: m[1] === 'Z' ? 1 : 0, rule: weekRule(+m[2]), seed: hashSeed('week' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
     // P<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>.<branches>.<relics>: the big-field journey
-    m = /^([PQRTIABOVE2])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    // 3<the same fields>.<levels>: the picture-wall journey. The last field holds the levels of the balls and the fused balls you carry
+    var party = null;
+    if (key[0] === '3') {
+      var cut = key.lastIndexOf('.'); party = readCounts(key.slice(cut + 1), LV_IDS); if (cut < 0 || !party) return null;
+      key = key.slice(0, cut);
+    }
+    m = /^([PQRTIABOVE23])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    if (party && !m) return null;
     if (m) {
       // I1 is the varied opening only. Existing T journey/replay keys keep the old first board.
+      if ((m[1] === '3') !== !!party) return null;
       var trial=m[1]==='2',extended = m[1] === 'E', parc = m[1] === 'V' || extended || trial, pcourse = m[1] === 'O' || (parc && +m[2] <= 4), ptactical = m[1] === 'B' || pcourse || parc, pbalanced = m[1] === 'A' || ptactical, popening = m[1] === 'I' || (pbalanced && m[2] === '1');
       if (trial && (+m[2]<2 || +m[2]>4) || m[1] === 'I' && m[2] !== '1' || pbalanced && (+m[2] < 1 || +m[2] > (extended ? 20 : 10))) return null;
       if ((pcourse && +m[2] > 4) || (parc && (+m[2] < 1 || +m[2] > (extended ? 20 : 10)))) return null;
-      var pbig = m[1] === 'P' ? 1 : 2, pdet = m[1] === 'R' || m[1] === 'T' || popening || pbalanced ? 1 : 0, ptall = m[1] === 'T' || popening || pbalanced ? 1 : 0; m.splice(1, 1);
+      var pbig = m[1] === 'P' ? 1 : 2, pdet = party || m[1] === 'R' || m[1] === 'T' || popening || pbalanced ? 1 : 0, ptall = party || m[1] === 'T' || popening || pbalanced ? 1 : 0; m.splice(1, 1);
       var pi = stageInfo(+m[1]), pmask = parseInt(m[2], 36); if (!pi || String(+m[1]) !== m[1]) return null;
       if ((pmask & BASE_MASK) !== BASE_MASK || pmask >= (1 << UP_IDS.length)) return null;
       var plv = { power: parseInt(m[3], 36), balls: parseInt(m[4], 36), hearts: parseInt(m[5], 36), reroll: parseInt(m[6], 36) };
@@ -928,6 +1029,13 @@ a.gamebox-back[hidden] { display:none!important; }
       }
       var parsed={ mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, tall: ptall, arc: parc ? 1 : 0, extended: extended ? 1 : 0, opening: popening ? 1 : 0, course: pcourse ? 1 : 0, balanced: pbalanced ? 1 : 0, tactical: ptactical ? 1 : 0, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
         carry: { hearts: parseInt(m[7], 36), balls: parseInt(m[8], 36), counts: pc, br: pb, rel: pr } };
+      if (party) {
+        var bcount = 0, lcount = 0;
+        for (var bi = 0; bi < BALL_IDS.length; bi++) bcount += pc[BALL_IDS[bi]] || 0;
+        for (var li in party) lcount += party[li];
+        if (lcount > bcount * 8 || (bcount && !lcount)) return null;
+        parsed.party = 1; parsed.carry.lvs = party;
+      }
       if(trial)parsed.trial=1;return parsed;
     }
     // H: the big-field free expedition, the same fields as G
@@ -1087,6 +1195,25 @@ a.gamebox-back[hidden] { display:none!important; }
     pool = (pool || BASE_POOL).slice(); if (pool.indexOf('pierce') < 0) pool.push('pierce');
     return 'E' + journeyKeyP(n, pool, lv, carry).slice(1);
   }
+  // the newest journey: picture walls, livelier balls, and two different special balls melt into one new ball
+  function partyJourneyKey(n, pool, lv, carry) {
+    pool = (pool || BASE_POOL).slice(); if (pool.indexOf('pierce') < 0) pool.push('pierce');
+    lv = lv || {};
+    var c = { hearts: 3 + (+lv.hearts || 0), balls: PARTY.balls + (+lv.balls || 0), counts: {}, rel: {} }, lvs = {};
+    if (carry) {
+      c = { hearts: carry.hearts, balls: carry.balls, counts: carry.counts || countsOf(carry.ups || []), rel: carry.rel };
+      lvs = carry.lvs;
+      if (!lvs) { lvs = meltAll(c.counts, carry.br); c.balls += PARTY.balls - 5; }     // a journey from the older walls: its balls pair up on the way in
+    }
+    return '3' + journeyKeyP(n, pool, lv, c).slice(1) + '.' + writeCounts(lvs, LV_IDS);
+  }
+  // the same journey on the picture walls: same stage, hearts, picks, treasures and shop levels. '' when the key can't move
+  function partyKeyOf(key) {
+    var p = parseKey(key); if (!p || !p.chain || p.jv !== 3 || !p.big || p.trial) return '';
+    if (p.party) return key;
+    var k = partyJourneyKey(p.stageNo, p.pool, p.lv, { hearts: p.carry.hearts, balls: p.carry.balls, counts: p.carry.counts, br: p.carry.br, rel: p.carry.rel });
+    return newGame(k) ? k : '';
+  }
   function trialKey(n) { return n>=2&&n<=4&&Number.isInteger(n)?'2'+journeyKeyP(n, BASE_POOL.concat(['pierce','split']), {}).slice(1):''; }
   function journeyKeyT(n, pool, lv, carry) { return 'T' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyR(n, pool, lv, carry) { return 'R' + journeyKeyP(n, pool, lv, carry).slice(1); }
@@ -1106,7 +1233,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (!st || !st.chain || !st.over || st.cause !== 'clear') return '';
     var boss = stageInfo(st.stageNo).boss, h = Math.min(st.maxHearts, st.hearts + (boss ? TUNE.cHealBoss : TUNE.cHeal));
     // every journey, whatever key it started on, goes on to a big-field key
-    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.extended ? extendedJourneyKey : st.arc ? arcJourneyKey : st.course ? courseJourneyKey : st.tactical ? tacticalJourneyKey : st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel });
+    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.party ? partyJourneyKey : st.extended ? extendedJourneyKey : st.arc ? arcJourneyKey : st.course ? courseJourneyKey : st.tactical ? tacticalJourneyKey : st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel, lvs: st.party ? st.bl : null });
     if (st.stageNo >= STAGE_COUNT) return '';
     return chainKey(st.stageNo + 1, st.pool, st.shop, { hearts: h, balls: st.balls, ups: st.ups });
   }
@@ -1153,8 +1280,10 @@ a.gamebox-back[hidden] { display:none!important; }
       st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 6 + p.lv.balls; st.dmgMul = Math.min(BIG, POW(TUNE.kShop, p.lv.power));
     }
     if (p.jv === 3) {
-      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 5 + p.lv.balls; st.dmgMul = Math.min(BIG, POW(TUNE.kShop, p.lv.power));
+      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = (p.party ? PARTY.balls : 5) + p.lv.balls; st.dmgMul = Math.min(BIG, POW(TUNE.kShop, p.lv.power));
+      if (p.party) { st.party = 1; st.waves = 1; }
       applyCounts(st, p.carry.counts);
+      if (p.party) { st.bl = {}; for (var pl in p.carry.lvs) st.bl[pl] = p.carry.lvs[pl]; st.specials = LV_IDS.filter(function (u) { return st.bl[u]; }); }
       if (p.big) {
         for (var bk in p.carry.br) st.br[bk] = p.carry.br[bk].slice();
         for (var rk in p.carry.rel) st.rel[rk] = p.carry.rel[rk];
@@ -1415,6 +1544,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var boss = st.stage === st.bossAt;
     st.spawnLeft = boss ? 6 : st.stageNo ? 2 + ((st.stage > 1 && (st.stageNo - 1) % PER_LAND >= 5) ? 1 : 0) : 4 + Math.floor(st.stage / 2);
     st.bossDue = boss ? 1 : 0; st.helpers = 0;
+    if (st.party) { partyWall(st); return; }
     if (st.arc && st.stageNo >= 5) {
       st.spawnLeft = 0; st.bossDue = 0;
       if (st.stageNo === 10 || st.extended && st.stageNo === 20) {
@@ -1467,6 +1597,178 @@ a.gamebox-back[hidden] { display:none!important; }
       }
     }
     return b;
+  }
+
+  // ---------------------------------------------------------------- the picture walls (key prefix 3)
+  // Every stage is one picture made of monsters, 15 across. Half pictures are 8 wide and mirrored; the rest are drawn in full.
+  // s slime, b bat, t shield beetle, g golem, i imp, c treasure, X bomb, * star, o extra ball, h heart
+  var PARTY = { balls: 10, fuse: 7, bomb: 2.6, hp0: 1, hpA: 0.35, hpE: 1.9, hpP: 1.095, boss: 24, kidMax: 150, crumble: 0.18, golem: 1.6 };
+  var PICTURES = [
+    { id: 'smile', rows: ['....ssss', '..ssssss', '.sssssss', '.ssXssss', '.sssssss', '.ssbssss', '.sssbbbX', '..ssssss', '....sssh'] },
+    { id: 'heart', rows: ['..iii...', '.iiiii..', '.iiXiiio', '.iiiiiii', '..iiiiii', '...iiXii', '....iiii', '.....iii', '......ii', '.......i'] },
+    { id: 'fish', rows: ['............s..', '....ssss...ss..', '..ssssssss.ss..', '.ssXsssssssssX.', '.ssssssXssssss.', '..ssssssss.ss..', '....ssss...ss..', '..o...s.....s..'] },
+    { id: 'mushroom', rows: ['....iiii', '..iiggii', '.iiigXii', '.iXiiiii', '.iiiiigg', '....tttt', '....tXtt', '....tttt', '...o....'] },
+    { id: 'cat', rows: ['.b......', '.bb.....', '.bbb.bbb', '.bbbbbbb', '.bXXbbbb', '.bbbbbbi', '.bbbbbiX', '..bbbbbb', '....bbbb', 'o.......'] },
+    { id: 'tree', rows: ['.......*', '......ss', '.....sXs', '....ssss', '...ssssX', '..ssXsss', '.sssssss', '......gg', '..o...gg'] },
+    { id: 'castle', rows: ['g.g....t', 'ggg..g.t', 'gXg..ggg', 'gggggXgg', 'gggggggg', 'ggtggccc', 'gXtggc.c', 'ggggg..o'] },
+    { id: 'moon', rows: ['......iiii.....', '....iiiii......', '...iiiXi.....*.', '..iiiii........', '..iiii.....o...', '..iiiii........', '...iiiXi....i..', '....iiiiiiXii..', '......iiiiii...'] },
+    { id: 'butterfly', rows: ['.bb.....', 'bbbb....', 'bbXbb..t', 'bbbbbb.t', '.bbbbbXt', '...bbbbt', '..iiiiit', '.iiXii..', '.iiii..o', '..ii....'] },
+    { id: 'boat', rows: ['.......c.......', '.......cb......', '.......cbbb....', '.......cbbXb...', '.o.....cbbbbbb.', '.......c.......', '.iiiiiiiiiiiii.', '..iXiiiiiiiXi..', '...iiiiXiiii...'] },
+    { id: 'rocket', rows: ['.......g', '......gg', '.....ggg', '.....gtt', '.....gtX', '.....ggg', '..i..gXg', '.iiiiggg', '.ii..ggg', '......Xi', '..o....i'] },
+    { id: 'crown', rows: ['*......i', 'i...i..i', 'ii..ii.i', 'iii.iiii', 'iiiiiiii', 'iiXiiXii', 'iiiiiiii', 'ttttttXt', '..o.....'] },
+    { id: 'ghost', rows: ['....gggg', '..gggggg', '..gXXggg', '..gXXggg', '..gggggg', '..gggbbb', '..ggbbXb', '..gggggg', '..g.gg.g', 'o.......'] },
+    { id: 'rainbow', rows: ['....iiii', '..iiiiii', '.iiiXsss', '.iisssss', 'iiisXbbb', 'iissbbbb', 'iissbb..', 'iXsXbX.o'] },
+    { id: 'robot', rows: ['.......X', '......tt', '...ttttt', '...tXXtt', '...ttttt', '....tbbb', 't.gggggg', 't.ggXggg', 'tgggggcc', '..gggggg', '..gg...o'] },
+    { id: 'flower', rows: ['...bb.bb', '..bbbbbb', '..bbXbii', '...bbiiX', '..bbXbii', '..bbbbbb', '...bb.bb', '.......s', '...ss..s', '....sXss', 'o......s'] },
+    { id: 'gem', rows: ['...ttttt', '..tttttt', '.ttXttXt', 'tttttttt', '.ttttttt', '..ttXttt', '...ttttt', '....tttX', '.....ttt', '......tt', '.o.....t'] },
+    { id: 'owl', rows: ['..g....g', '..ggggg.', '.ggttggg', '.gtXXtgi', '.gtXXtgX', '.ggttggi', '.gggggggg'.slice(0, 8), '.gigigig', '..gggggg', '...i.i..', 'o.......'] },
+    { id: 'invader', rows: ['..s....', '...s....', '..ssssss', '.ssXssss', 'ssssssss', 's.ssssXs', 's.s.....', '....sss.', '..o.....'].map(function (r) { return (r + '........').slice(0, 8); }) },
+    { id: 'whale', rows: ['...t.t.........', '....t..........', '..ttttttt....t.', '.tttttttttt.tt.', '.tXtttttttttt..', '.tttttXttttXt..', '..ttttttttt....', '...bbbbbb..o...'] }
+  ];
+  var BOSS_WALLS = [
+    ['........', '.tt.X...', '.tt.X...', '.ttsX...', '..ssssss', '..X..X.X', 's.s.s.s.', '...o....'],
+    ['X.......', '.X.gg...', '..Xgg...', '.X.gg...', 'X.bbbbbb', '..b.b.bX', '.b.b.b.b', 'o.......'],
+    ['iii.....', 'iXi.X...', 'iii.X...', '....X...', '.t.t.t.t', 'tXt.tXt.', '.t.t.t.X', '...h...o']
+  ];
+  function pictureOf(n) { return PICTURES[(n - 1 - Math.floor((n - 1) / PER_LAND)) % PICTURES.length]; }
+  function partyHp(n) { return PARTY.hp0 * POW(1 + PARTY.hpA * (n - 1), PARTY.hpE) * POW(PARTY.hpP, n - 1); }
+  var CELL_OF = { s: 'slime', b: 'bat', t: 'beetle', g: 'golem', i: 'imp', c: 'crate', X: 'bomb', '*': 'slime', o: 'ball', h: 'heart' };
+  function putPicture(st, rows, top, base) {
+    var flip = st.stageNo % 2 === 0;
+    rows.forEach(function (r, y) {
+      for (var c = 0; c < COLS; c++) {
+        var ch = r.length === 8 ? r.charAt(c < 8 ? c : 14 - c) : r.charAt(flip ? 14 - c : c), t = CELL_OF[ch];
+        if (!t || occupied(st, c, top + y)) continue;
+        // one extra ball or heart a stage, not a mirrored pair
+        if ((t === 'ball' || t === 'heart') && r.length === 8 && c > 7) continue;
+        var e = addEnt(st, t, c, top + y, FOES[t].kind === 'o' ? 0 : Math.max(1, Math.round(base * (t === 'golem' ? PARTY.golem : FOES[t].hp))));
+        if (ch === '*') e.star = 1;
+      }
+    });
+  }
+  function partyWall(st) {
+    var n = st.stageNo, base = partyHp(n), boss = stageInfo(n).boss, i, m, spare;
+    st.spawnLeft = 0; st.bossDue = 0; st.bossAt = boss ? 1 : 0;
+    if (boss) {
+      var b = addEnt(st, 'boss', 5, 2, Math.max(10, Math.round(base * PARTY.boss)), 5, 3); b.name = WORLDS[st.world].boss; st.boss = b.id;
+      putPicture(st, BOSS_WALLS[Math.floor(n / PER_LAND - 1) % BOSS_WALLS.length], 1, base);
+    } else putPicture(st, pictureOf(n).rows, 3, n === 1 ? 1 : base);
+    // the treasures from bosses: more bombs and more star cells
+    spare = st.ents.filter(function (e) { return FOES[e.t].kind === 'm' && !FOES[e.t].boss && !FOES[e.t].boom && !e.star; });
+    for (i = 0; i < (st.rel.boom || 0) * 2 && spare.length; i++) { m = spare.splice(ri(st, 'rs', spare.length), 1)[0]; m.t = 'bomb'; m.shield = 0; m.hp = m.max = Math.max(1, Math.round(base * FOES.bomb.hp)); }
+    for (i = 0; i < (st.rel.star || 0) && spare.length; i++) spare.splice(ri(st, 'rs', spare.length), 1)[0].star = 1;
+    st.waveBricks = st.ents.filter(function (e) { return FOES[e.t].kind === 'm'; }).length;
+    st.phase = 'aim'; rebuild(st);
+  }
+  // a boss calls five friends to the top row now and then
+  function partyHelpers(st) {
+    [1, 3, 11, 13].forEach(function (c) { if (!occupied(st, c, 0)) addEnt(st, st.helpers % 2 ? 'bat' : 'bomb', c, 0, Math.max(1, Math.round(partyHp(st.stageNo)))); });
+  }
+
+  // everything next to a cell once, however many cells it covers
+  function around(st, col, row, w, h, rad, amt, src, freeze, skip) {
+    var seen = {};
+    for (var r = row - rad; r < row + h + rad; r++) for (var c = col - rad; c < col + w + rad; c++) {
+      var o = at(st, c, r); if (!o || o.dead || o.id === skip || seen[o.id] || FOES[o.t].kind === 'o') continue;
+      seen[o.id] = 1; if (freeze && FOES[o.t].kind === 'm') o.frozen = 1;
+      damage(st, o, amt, src);
+    }
+  }
+  function partyBoom(st, q) {
+    st.events.push({ k: 'boom', id: q.id });
+    around(st, q.col, q.row, 1, 1, 1, Math.max(3, Math.ceil(partyHp(st.stageNo) * PARTY.bomb)) * (st.rel.boom ? POW(2, st.rel.boom) : 1), 'boom', 0, q.id);
+  }
+  function partyFuses(st, v) {
+    var left = [];
+    for (var i = 0; i < v.booms.length; i++) { if (v.booms[i].at <= v.steps) { var q = v.booms[i]; v.booms.splice(i, 1); i--; partyBoom(st, q); } }
+    return v.booms.length;
+  }
+
+  // ---- fused balls. fusedHit runs in place of the plain hit and returns true when the ball flies on through
+  var FAN = [[0.94, -0.34], [0.5, -0.866], [0.17, -0.985], [-0.17, -0.985], [-0.5, -0.866], [-0.94, -0.34]];
+  function kid(st, b, kind, dx, dy, life) {
+    var v = st.volley; if (v.balls.length >= PARTY.kidMax) return null;
+    var k = newBall(st, v, b.type, b.x, b.y, dx, dy); k.kid = kind; k.life = life; k.w = b.w; k.temp = 1; k.split = 0;
+    k.pass = b.pass; k.passAt = 0; return k;
+  }
+  function fxEvent(st, b, e, a, more) {
+    var ev = { k: 'fused', id: b.type, a: a, x: b.x, y: b.y, e: e ? e.id : 0 }; for (var m in more) ev[m] = more[m]; st.events.push(ev);
+  }
+  function fusedHit(st, b, e, amt) {
+    var v = st.volley, t = b.type, half = Math.max(1, Math.ceil(amt / 2)), most = Math.max(1, Math.ceil(amt * 0.7)), i, o, list;
+    if (b.pass === e.id && b.steps - b.passAt <= 1) { b.passAt = b.steps; return true; }   // still inside the monster it is flying through
+    st.hits++; b.hits++; v.hits++;
+    if (b.kid) {
+      b.life--;
+      if (b.kid === 'ice' && FOES[e.t].kind === 'm') e.frozen = 1;
+      if (b.kid === 'twin' && b.hits % 3 === 0) { fxEvent(st, b, e, 'row', { row: e.row }); line(st, e, 'row', half, t); }
+      damage(st, e, b.kid === 'blade' ? half : amt, t);
+      if (b.kid === 'blade') { b.pass = e.id; b.passAt = b.steps; return true; }
+      return false;
+    }
+    var fly = t === 'lava' || t === 'lance' || t === 'pinwheel' || t === 'comet' || t === 'cross';
+    if (t === 'comet' || t === 'iceberg' || t === 'meteor' || t === 'quake' || t === 'cascade') amt *= t === 'comet' ? 3 : 2;
+    if (t === 'iceberg' && e.frozen) amt *= 2;
+    damage(st, e, amt, t);
+    switch (t) {
+      case 'steam': fxEvent(st, b, e, 'puff'); around(st, e.col, e.row, e.w, e.h, 1, half, t, 0, e.id); break;
+      case 'plasma':
+        list = st.ents.filter(function (q) { return !q.dead && q.id !== e.id && FOES[q.t].kind === 'm'; }).sort(function (p, q) { return dist2(p, e) - dist2(q, e) || p.id - q.id; }).slice(0, 3);
+        if (list.length) fxEvent(st, b, e, 'arc', { to: list.map(function (q) { return q.id; }) });
+        list.forEach(function (q) { damage(st, q, half, t); }); break;
+      case 'firework': if (!b.used) { b.used = 1; fxEvent(st, b, e, 'spark'); for (i = 0; i < 6; i++) kid(st, b, 'spark', FAN[i][0], b.vy > 0 ? -FAN[i][1] : FAN[i][1], 4); } break;
+      case 'lava': fxEvent(st, b, e, 'ember'); [-1, 1].forEach(function (dx) { o = at(st, dx < 0 ? e.col - 1 : e.col + e.w, e.row); if (o && !o.dead) damage(st, o, half, t); }); break;
+      case 'meteor': if (!b.used) { b.used = 1; fxEvent(st, b, e, 'blast'); around(st, e.col, e.row, e.w, e.h, 2, most, t, 0, e.id); } break;
+      case 'blizzard': if (!e.dead) e.frozen = 1; if (b.hits % 2 === 1) { fxEvent(st, b, e, 'snow', { row: e.row }); line(st, e, 'row', amt, t, 1); } break;
+      case 'shard': if (!e.dead) e.frozen = 1; else { fxEvent(st, b, e, 'crack'); kid(st, b, 'ice', 0, -1, 4); } kid(st, b, 'ice', -0.7071, -0.7071, 4); kid(st, b, 'ice', 0.7071, -0.7071, 4); break;
+      case 'lance': if (!e.dead) e.frozen = 1; if (!b.used) { b.used = 1; fxEvent(st, b, e, 'col', { col: e.col }); line(st, e, 'col', most, t, 1); } break;
+      case 'iceberg': fxEvent(st, b, e, 'frost'); around(st, e.col, e.row, e.w, e.h, 1, 1, t, 1, e.id); if (!e.dead) e.frozen = 1; break;
+      case 'twin':
+        if (!b.used) { b.used = 1; kid(st, b, 'twin', -0.5, b.vy > 0 ? 0.866 : -0.866, 14); kid(st, b, 'twin', 0.5, b.vy > 0 ? 0.866 : -0.866, 14); }
+        if (b.hits % 3 === 1) { fxEvent(st, b, e, 'row', { row: e.row }); line(st, e, 'row', half, t); } break;
+      case 'cross': if (!b.used) { b.used = 1; fxEvent(st, b, e, 'cross', { row: e.row, col: e.col }); line(st, e, 'row', half, t); line(st, e, 'col', half, t); } break;
+      case 'quake': v.drum = (v.drum | 0) + 1; if (v.drum % 3 === 0) { fxEvent(st, b, e, 'quake'); list = st.ents.slice(); for (i = 0; i < list.length; i++) if (!list[i].dead && FOES[list[i].t].kind === 'm') damage(st, list[i], Math.max(1, Math.ceil(amt / 3)), t); } break;
+      case 'pinwheel': if (!b.used) { b.used = 1; fxEvent(st, b, e, 'spark'); [1, 2, 3, 4].forEach(function (q) { kid(st, b, 'blade', FAN[q][0], b.vy > 0 ? -FAN[q][1] : FAN[q][1], 7); }); } break;
+      case 'comet': fxEvent(st, b, e, 'smash'); break;
+      case 'cascade': fxEvent(st, b, e, 'smash'); if (!b.used) { b.used = 1; fxEvent(st, b, e, 'pour'); for (i = 0; i < 5; i++) { o = kid(st, b, 'pebble', i % 2 ? 0.17 : -0.17, 0.985, 3); if (o) { o.x = W * (i + 0.5) / 5; o.y = R + 2; } } } break;
+    }
+    if (fly) { b.pass = e.id; b.passAt = b.steps; }
+    return fly;
+  }
+  function dist2(p, q) { var x = (p.col - q.col) * CELL, y = (p.row - q.row) * CH; return x * x + y * y; }
+  function line(st, e, dir, amt, src, freeze) {
+    var seen = {}; seen[e.id] = 1;
+    for (var i = 0; i < (dir === 'row' ? COLS : ROWS); i++) {
+      var o = dir === 'row' ? at(st, i, e.row) : at(st, e.col, i); if (!o || o.dead || seen[o.id] || FOES[o.t].kind === 'o') continue;
+      seen[o.id] = 1; if (freeze && FOES[o.t].kind === 'm') o.frozen = 1; damage(st, o, amt, src);
+    }
+  }
+  // the ceiling winds some fused balls up again
+  function ceilingHit(st, b) {
+    if (b.kid || !FUSED[b.type]) return;
+    b.ceil = (b.ceil | 0) + 1;
+    if (b.type === 'meteor' || b.type === 'cross' || b.type === 'lance' || b.type === 'cascade' && b.ceil <= 1) b.used = 0;
+  }
+  // a picked ball: alone it waits, with a different one waiting the two melt into one
+  function meltIn(st, u) {
+    var solo = soloBall(st), id = solo && fuseOf(solo, u);
+    if (!id) { st.bl[u] = (st.bl[u] || 0) + 1; }
+    else {
+      var had = st.bl[id] || 0; st.bl[id] = had + st.bl[solo] + 1; delete st.bl[solo];
+      st.events.push({ k: 'melt', id: id, a: solo, b: u, lv: st.bl[id], had: had });
+    }
+    st.specials = LV_IDS.filter(function (q) { return st.bl[q]; });
+    if (st.specials.length > st.balls) st.balls = st.specials.length;
+  }
+  // three cards: a partner for the ball that waits always comes up, and never three balls once you have one
+  function partyOffer(st) {
+    var solo = soloBall(st), balls = st.pool.filter(function (u) { return UPS[u].ball; });
+    var rest = st.pool.filter(function (u) { return !UPS[u].ball && !(u === 'guide' && st.guide) && !(u === 'first' && st.firstX) && !(u === 'lucky' && st.lucky); });
+    function take(list) { return list.length ? list.splice(ri(st, 'rp', list.length), 1)[0] : null; }
+    var first = !solo && !FUSED_IDS.some(function (q) { return st.bl[q]; }), offer = [];
+    if (solo) balls = balls.filter(function (u) { return u !== solo; });
+    offer.push(take(balls)); offer.push(first || rand(st, 'rp') < 0.45 ? take(balls) : take(rest)); offer.push(first ? take(balls) : take(rest));
+    st.offer = offer.filter(Boolean); st.offerKind = ''; st.phase = 'pick';
   }
 
   // ---------------------------------------------------------------- grid
@@ -1558,7 +1860,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // every ball you have flies; past MAXPHYS they share out into glowing balls that each count for several
   function ballListW(st) {
     var cnt = {}, order = [], total = 0, i;
-    for (i = 0; i < st.specials.length; i++) { var s = st.specials[i]; if (!cnt[s]) { cnt[s] = ballCopies(st.bl[s]) + (st.br && st.br[s] ? 2 * st.br[s][1] : 0); order.push(s); } }
+    for (i = 0; i < st.specials.length; i++) { var s = st.specials[i]; if (!cnt[s]) { cnt[s] = (st.party ? (FUSED[s] ? 1 + Math.floor(st.bl[s] / 2) : 1) : ballCopies(st.bl[s])) + (st.br && st.br[s] ? 2 * st.br[s][1] : 0); order.push(s); } }
     for (i = 0; i < order.length; i++) total += cnt[order[i]];
     var normals = Math.max(0, st.balls - st.specials.length); if (normals) { cnt.n = normals; order.push('n'); total += normals; }
     var types = [], w = [];
@@ -1571,7 +1873,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   function startVolley(st, k) {
     var d = AIM[k], bl = st.dense ? ballListW(st) : null, list = bl ? bl.types : ballList(st);
-    st.volley = { k: k, dx: d[0], dy: d[1], list: list, wts: bl ? bl.w : null, mult: 1, hits: 0, launched: 0, balls: [], steps: 0, landX: -1, dmg: 0, kills: 0, firstDone: false, sinceLaunch: LAUNCH_GAP };
+    st.volley = { k: k, dx: d[0], dy: d[1], list: list, wts: bl ? bl.w : null, mult: 1, hits: 0, launched: 0, balls: [], booms: [], steps: 0, landX: -1, dmg: 0, kills: 0, firstDone: false, sinceLaunch: LAUNCH_GAP };
     st.phase = 'fly'; st.shots++; st.events = [];
     if (st.det && st.sweep > 0) {
       st.sweep--; var sw = 0;
@@ -1620,7 +1922,11 @@ a.gamebox-back[hidden] { display:none!important; }
         var leader = st.ents.filter(function (o) { return o.id === st.boss && !o.dead; })[0];
         if (leader) { st.events.push({ k: 'relay', id: e.id }); damage(st, leader, Math.max(1, Math.round(leader.max * 0.08)), 'relay'); }
       }
-      if (f.boom) {
+      if (f.boom && st.party) {
+        // a short fuse, so a chain runs through the picture instead of going off all at once
+        if (st.volley) st.volley.booms.push({ id: e.id, col: e.col, row: e.row, at: st.volley.steps + PARTY.fuse });
+        else partyBoom(st, { id: e.id, col: e.col, row: e.row });
+      } else if (f.boom) {
         st.events.push({ k: 'boom', id: e.id });
         for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
           var n = at(st, e.col + dc, e.row + dr); if (n && n !== e) damage(st, n, f.boom + st.power - 1 + (st.dense ? Math.ceil(e.max * 0.8) : 0), 'boom');
@@ -1639,6 +1945,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (b.type === 'fire') amt += 1;
     if (b.type === 'heavy') amt = 3 + (st.power - 1);
     amt *= b.w;
+    var fu = st.party && b.type !== 'n' && (FUSED[b.type] || b.kid);
     var L = st.dense && b.type !== 'n' ? st.bl[b.type] || 1 : 0, awake = L >= 5;
     if (L) amt = Math.round(amt * lvMul(L));
     var br = L && st.big ? st.br[b.type] : null, bombNow = false;
@@ -1656,6 +1963,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
     if (st.arc && e.t === 'boss' && v.bankOpen) amt *= 3;
     if (!v.firstDone && st.firstX && FOES[e.t].kind !== 'o') { amt *= 3; v.firstDone = true; st.events.push({ k: 'first', id: e.id }); }
+    if (fu) return fusedHit(st, b, e, amt);
     st.hits++; b.hits++; v.hits++;
     var killed = damage(st, e, amt, b.type) > 0 && e.dead;
     if (bombNow) blast(st, e, amt);
@@ -1717,12 +2025,13 @@ a.gamebox-back[hidden] { display:none!important; }
       if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vx = -b.vx; else b.x = nx; } else b.x = nx;
       var rawY = b.y + b.vy, ny = rawY < R ? reflectedNext(b.y, b.vy, R, Infinity) : rawY;
-      if (rawY < R) { b.vy = -b.vy; b.wb = (b.wb | 0) + 1; }
+      if (rawY < R) { b.vy = -b.vy; b.wb = (b.wb | 0) + 1; if (st.party) ceilingHit(st, b); }
       e = solidHit(st, b.x, ny, orbs);
       if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vy = -b.vy; else b.y = ny; } else b.y = ny;
       for (var i = 0; i < orbs.length; i++) collect(st, orbs[i]);
       orbs.length = 0;
+      if (b.kid && b.life <= 0) { b.done = true; b.gone = 1; return true; }
       if (b.y >= H - R && b.vy > 0) { b.done = true; b.y = H - R; return true; }
     }
     // long flights curve gently down so every volley ends
@@ -1739,9 +2048,10 @@ a.gamebox-back[hidden] { display:none!important; }
     var alive = 0;
     for (var i = 0; i < v.balls.length; i++) {
       var b = v.balls[i]; if (b.done) continue;
-      if (moveBall(st, b)) { if (v.landX < 0 && !b.temp) v.landX = b.x; if (st.tall && !b.temp) floorSlot(st, v, b); }
+      if (moveBall(st, b)) { if (b.gone) continue; if (v.landX < 0 && !b.temp) v.landX = b.x; if (st.tall && !b.temp) floorSlot(st, v, b); }
       else alive++;
     }
+    if (st.party) alive += partyFuses(st, v);
     if (v.steps > 6000) for (i = 0; i < v.balls.length; i++) v.balls[i].done = true, alive = 0;
     if (alive === 0 && v.launched >= v.list.length) { endVolley(st); return true; }
     return false;
@@ -1774,7 +2084,7 @@ a.gamebox-back[hidden] { display:none!important; }
       var f = FOES[e.t];
       if (e.bankFuse) continue; // persistent harmless bumper switches never reach the floor
       if (!quiet && e.frozen) { e.frozen = 0; continue; }
-      if (f.slow && !quiet) { e.skip = (e.skip + 1) % 2; if (e.skip) continue; }
+      if (f.slow && !quiet && !st.party) { e.skip = (e.skip + 1) % 2; if (e.skip) continue; }
       if (f.boss && !quiet) { e.skip = (e.skip + 1) % 2; if (e.skip) continue; }
       e.row++;
       if (e.row + e.h > ROWS) {
@@ -1804,7 +2114,7 @@ a.gamebox-back[hidden] { display:none!important; }
     if (st.big !== 2 || st.spawnLeft > 0 || st.bossDue || st.stage === st.bossAt) return;
     var left = st.ents.filter(function (e) { return !e.dead && FOES[e.t].kind === 'm'; });
     var limit=st.trial&&st.shots>=2?4:3;
-    if (!left.length || left.length > Math.max(limit, Math.round((st.waveBricks || 0) * tb(st, 'Crumble')))) return;
+    if (!left.length || left.length > Math.max(limit, Math.round((st.waveBricks || 0) * (st.party ? PARTY.crumble : tb(st, 'Crumble'))))) return;
     st.events.push({ k: 'crumble', n: left.length });
     for (var i = 0; i < left.length; i++) damage(st, left[i], left[i].hp + left[i].shield, 'boom');
   }
@@ -1818,6 +2128,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if (st.hearts <= 0) { rebuild(st); return finish(st, 'out'); }
       if (st.bossDue && st.turn >= 2) { placeBoss(st); }
       else if (st.spawnLeft > 0) { if (st.course) courseReinforcements(st); else spawnRow(st, 0); st.spawnLeft--; }
+      else if (st.party) { if (st.bossAt && st.turn % 3 === 2 && st.helpers < 6) { st.helpers++; partyHelpers(st); } }
       else if (!st.arc && st.stage === st.bossAt && st.helpers < 5 && monstersLeft(st) && st.turn % (st.dense ? 2 : 3) === 0) { st.helpers++; spawnRow(st, 0); }   // the boss calls a few helpers
       st.turn++;
       rebuild(st);
@@ -1855,6 +2166,7 @@ a.gamebox-back[hidden] { display:none!important; }
     st.events.push({ k: 'relic', id: r });
   }
   function makeOffer(st) {
+    if (st.party) return partyOffer(st);
     var pool = st.pool.filter(function (u) {
       if (u === 'guide' && st.guide) return false;
       if (u === 'more' && st.chain && st.ballCap && st.balls >= st.ballCap) return false;
@@ -1877,6 +2189,7 @@ a.gamebox-back[hidden] { display:none!important; }
     else if (u === 'guide') st.guide = 1;
     else if (UPS[u].ball && st.dense) {
       // the packed field: a ball you already have levels up instead (no top). Every 5 levels it changes look and gets one more copy; at 5 it wakes up
+      if (st.party && !counted) return meltIn(st, u);
       if (!st.bl[u]) st.specials.push(u);
       st.bl[u] = (st.bl[u] || 0) + 1;
       if (st.bl[u] % 5 === 0) st.events.push({ k: 'ballup', id: u, lv: st.bl[u] });
@@ -1906,6 +2219,7 @@ a.gamebox-back[hidden] { display:none!important; }
     }
   }
   function synCheck(st) {
+    if (st.party) { if (st.syn.indexOf('clover') < 0 && has(st, 'lucky') && has(st, 'heart')) { st.syn.push('clover'); st.events.push({ k: 'syn', id: 'clover' }); } return; }
     for (var i = 0; i < SYN_IDS.length; i++) {
       var s = SYNERGIES[SYN_IDS[i]];
       if (st.syn.indexOf(SYN_IDS[i]) < 0 && has(st, s.need[0]) && has(st, s.need[1])) { st.syn.push(SYN_IDS[i]); st.events.push({ k: 'syn', id: SYN_IDS[i] }); }
@@ -1939,7 +2253,7 @@ a.gamebox-back[hidden] { display:none!important; }
         return nextWave(st);
       }
       applyUp(st, u); st.offer = null;
-      if (st.big && UPS[u].ball && st.bl[u] % 10 === 0) {    // a fork every 10 levels: pick one of three for this ball
+      if (st.big && !st.party && UPS[u].ball && st.bl[u] % 10 === 0) {    // a fork every 10 levels: pick one of three for this ball
         st.offer = BRANCH_IDS.slice(); st.offerKind = 'branch'; st.branchBall = u; st.events.push({ k: 'fork', id: u, lv: st.bl[u] });
         return true;
       }
@@ -1961,7 +2275,7 @@ a.gamebox-back[hidden] { display:none!important; }
     return { mode: st.mode, world: st.world, star: st.star || 0, stageNo: st.stageNo | 0, chain: !!st.chain, jv: st.jv | 0, power0: st.lv ? 1 + st.lv.power : 1, dmgMul: st.dmgMul || 1, next: nextChainKey(st), maxHearts: st.maxHearts, stars: st.stars | 0, waves: st.waves, score: st.score, cause: st.cause, stagesCleared: st.stagesCleared, stage: st.stage,
       kills: st.kills, crates: st.crates, coins: st.coins, hits: st.hits, shots: st.shots, bossKills: st.bossKills, safeStages: st.safeStages | 0, bestVolley: st.bestVolley,
       balls: st.balls, power: st.power, orbs: st.orbs, dense: st.dense | 0, big: st.big | 0, br: JSON.parse(JSON.stringify(st.br || {})), rel: JSON.parse(JSON.stringify(st.rel || {})), bestCombo: st.bestCombo | 0, heartsLost: st.heartsLost, hearts: st.hearts, ups: st.ups.slice(), syn: st.syn.slice(),
-      specials: st.specials.slice(), bl: JSON.parse(JSON.stringify(st.bl || {})), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
+      party: st.party | 0, fused: st.party ? FUSED_IDS.filter(function (u) { return st.bl[u]; }) : [], specials: st.specials.slice(), bl: JSON.parse(JSON.stringify(st.bl || {})), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
   }
 
   // ---------------------------------------------------------------- share and verify
@@ -1972,7 +2286,7 @@ a.gamebox-back[hidden] { display:none!important; }
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DENUVYLZ]\d{8}|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DENUVYLZ]\d{8}|3\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -2002,7 +2316,7 @@ a.gamebox-back[hidden] { display:none!important; }
   var api = {
     RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
     BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
-    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, extendedJourneyKey: extendedJourneyKey, trialKey:trialKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
+    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, extendedJourneyKey: extendedJourneyKey, partyJourneyKey: partyJourneyKey, partyKeyOf: partyKeyOf, FUSED: FUSED, FUSED_IDS: FUSED_IDS, LV_IDS: LV_IDS, fuseOf: fuseOf, soloBall: soloBall, PARTY: PARTY, PICTURES: PICTURES, pictureOf: pictureOf, trialKey:trialKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,
@@ -2184,7 +2498,7 @@ a.gamebox-back[hidden] { display:none!important; }
     balls:   { scope: 'run',   steps: [10, 14, 18, 22, 26, 30],          text: '공을 {n}개까지 늘리기' },
     boss:    { scope: 'run',   steps: [1, 1, 1, 1, 1, 1],                text: '두목 쓰러뜨리기' },
     special: { scope: 'run',   steps: [1, 2, 2, 3, 3, 4],                text: '한 원정에서 특별한 공 {n}개 모으기' },
-    syn:     { scope: 'run',   steps: [1, 1, 1, 2, 2, 2],                text: '숨은 짝 {n}개 켜기' },
+    syn:     { scope: 'run',   steps: [1, 1, 1, 2, 2, 2],                text: '합체 공 {n}개 만들기' },
     safe:    { scope: 'run',   steps: [2, 3, 3, 4, 5, 5],                text: '하트를 잃지 않고 {n}판 깨기' },
     tkills:  { scope: 'total', steps: [60, 150, 300, 500, 800, 1200],    text: '모두 몬스터 {n}마리' },
     tcoins:  { scope: 'total', steps: [30, 80, 160, 300, 500, 800],      text: '모두 동전 {n}개 모으기' },
@@ -2221,8 +2535,8 @@ a.gamebox-back[hidden] { display:none!important; }
       case 'volley':  return sum.bestVolley;
       case 'balls':   return sum.balls;
       case 'boss':    return sum.bossKills;
-      case 'special': return (sum.specials || []).length;
-      case 'syn':     return (sum.syn || []).length;
+      case 'special': return (sum.specials || []).length + (sum.fused || []).length;
+      case 'syn':     return (sum.syn || []).length + (sum.fused || []).length;
       case 'safe':    return sum.heartsLost === 0 ? sum.stagesCleared : num(sum.safeStages);
       case 'tkills':  return m.have + sum.kills;
       case 'tcoins':  return m.have + sum.coins;
@@ -2417,6 +2731,23 @@ a.gamebox-back[hidden] { display:none!important; }
     clear: function () { [0, 4, 7, 12].forEach(function (s, i) { note(s, 0.8, 0.1, i * 0.12); }); },
     star: function () { [7, 9, 12].forEach(function (s, i) { note(s, 0.3, 0.1, i * 0.05, 'triangle', 440); }); },
     crunch: function (n) { if (!gate(22)) return; thud(0.06, 0.1, 1800 + Math.min(10, n) * 120); tone(penta(rise(n, 14) + 3), 0.1, 0.07, 0, 'square', 330); },
+    // fused balls: each pair of elements has its own two-note voice, and each kind of effect its own noise
+    fused: function (id, of, a) {
+      if (!gate(45)) return; var V = { fire: 0, ice: 12, thunder: 7, split: 4, pierce: 9, heavy: -12 };
+      if (a === 'puff') { thud(0.22, 0.09, 2600); tone(V.ice, 0.18, 0.04, 0, 'sine', 330); }
+      else if (a === 'arc' || a === 'row' || a === 'cross') { tone(19, 0.07, 0.06, 0, 'sawtooth', 220); tone(12, 0.09, 0.05, 0.04, 'sawtooth', 220); tone(24, 0.06, 0.04, 0.07, 'square', 220); }
+      else if (a === 'blast') { thud(0.5, 0.3, 380); tone(-12, 0.5, 0.14, 0, 'triangle', 110); }
+      else if (a === 'quake') { thud(0.4, 0.26, 240); tone(-17, 0.6, 0.16, 0, 'sine', 110); }
+      else if (a === 'snow' || a === 'col' || a === 'frost' || a === 'crack') { [12, 19, 24].forEach(function (s, i) { tone(s, 0.35, 0.045, i * 0.035, 'sine', 440); }); }
+      else if (a === 'spark' || a === 'pour') { for (var i = 0; i < 5; i++) tone(7 + i * 5 + V[of[1]] % 5, 0.12, 0.045, i * 0.03, 'triangle', 440); }
+      else { thud(0.12, 0.14, 700); tone(V[of[0]], 0.12, 0.05, 0, 'triangle', 220); }
+    },
+    melt: function (of) {
+      var V = { fire: 0, ice: 4, thunder: 7, split: 9, pierce: 11, heavy: -5 }, a = V[of[0]], b = V[of[1]], i;
+      for (i = 0; i < 8; i++) tone((i % 2 ? b : a) + i * 1.5, 0.16, 0.05 + i * 0.006, i * 0.1, 'triangle', 262);
+      thud(0.01, 0.01, 400);
+      [0, 4, 7, 12, 16, 19].forEach(function (s, j) { tone(s + a, 1.3, 0.085, 0.86 + j * 0.035, j % 2 ? 'sine' : 'triangle', 262); }); tone(-12 + a, 1.4, 0.13, 0.86, 'triangle', 262);
+    },
     end: function () { [7, 4, 2, 0].forEach(function (s, i) { note(s, 0.9, 0.08, i * 0.16); }); }
   };
 })(typeof window !== 'undefined' ? window : this);
@@ -2776,6 +3107,172 @@ a.gamebox-back[hidden] { display:none!important; }
   root.BBFinish = { surface: surface, tile: tile, launcher: launcher, material: material, fragment: fragment, contact: contact, flight: flight, wallTile: wallTile, wallMaterial: wallMaterial };
 })(typeof window !== 'undefined' ? window : this);
 
+/* ---- party.js ---- */
+/* 통통 원정대 — the look of the picture walls (key prefix 3): face bricks, fused balls, their effects and the melting scene.
+ * Paint only. Every rule lives in engine.js, and nothing here moves the screen itself. */
+(function (root) {
+  'use strict';
+  var A = root.BBArt, F = root.BBFinish, B = root.BB, COL = A.BALL_COL;
+  var FACE = { slime: '#6fcf63', bat: '#a07bea', beetle: '#35b8ab', bomb: '#ea5b49', golem: '#a3a59c', imp: '#f7a03c', crate: '#c98d4c' };
+  function mix(a, b, k) {
+    var p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16), o = 0;
+    for (var s = 16; s >= 0; s -= 8) { var u = (p >> s) & 255, v = (q >> s) & 255; o = o * 256 + Math.round(u + (v - u) * k); }
+    return '#' + ('000000' + o.toString(16)).slice(-6);
+  }
+  B.FUSED_IDS.forEach(function (id) { var f = B.FUSED[id].of; COL[id] = mix(COL[f[0]], COL[f[1]], 0.5); });
+
+  // ---------------------------------------------------------------- bricks with a face, kept as small pictures so a full wall stays cheap
+  var cache = {}, SS = 3;
+  function sprite(type, w, h, state) {
+    var key = type + w + 'x' + h + state; if (cache[key]) return cache[key];
+    if (!root.document || !root.document.createElement) return null;
+    var c = root.document.createElement('canvas'); c.width = w * SS; c.height = h * SS;
+    var g = c.getContext && c.getContext('2d'); if (!g) return null;
+    g.scale(SS, SS); paint(g, type, w, h, state); return (cache[key] = c);
+  }
+  function paint(g, type, w, h, state) {
+    var col = FACE[type] || '#888888', dark = mix(col, '#10142a', 0.42), lite = mix(col, '#ffffff', 0.42), cx = w / 2, cy = h * 0.46;
+    if (state === 'hit') { col = mix(col, '#ffffff', 0.7); dark = mix(dark, '#ffffff', 0.5); lite = '#ffffff'; }
+    if (state === 'ice') { col = mix(col, '#aee6ff', 0.62); dark = mix(dark, '#7fbfe8', 0.5); lite = '#ffffff'; }
+    g.fillStyle = dark; A.rr(g, 0.5, 1.5, w - 1, h - 2, 5); g.fill();
+    g.fillStyle = col; A.rr(g, 0.5, 0.5, w - 1, h - 3.5, 5); g.fill();
+    g.fillStyle = lite; g.globalAlpha = 0.55; A.rr(g, 3, 1.8, w - 6, 2.4, 1.2); g.fill(); g.globalAlpha = 1;
+    if (type === 'crate') {
+      g.strokeStyle = '#7a4a22'; g.lineWidth = 1.6; g.strokeRect(3.5, 3.8, w - 7, h - 10);
+      g.fillStyle = '#ffd95c'; g.fillRect(3, h * 0.38, w - 6, 3); g.fillStyle = '#7a4a22'; g.fillRect(cx - 1.6, h * 0.34, 3.2, 5); return;
+    }
+    if (type === 'bomb') {
+      g.fillStyle = '#3a2230'; A.circ(g, cx, cy + 1, h * 0.3); g.fill();
+      g.strokeStyle = '#ffe28a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx + h * 0.18, cy - h * 0.2); g.quadraticCurveTo(cx + h * 0.32, cy - h * 0.4, cx + h * 0.42, cy - h * 0.24); g.stroke();
+      g.fillStyle = '#ffd34d'; A.circ(g, cx + h * 0.43, cy - h * 0.22, 1.9); g.fill();
+    } else if (type === 'bat') {
+      g.fillStyle = dark; g.beginPath(); g.moveTo(3, 1); g.lineTo(6.5, 6); g.lineTo(2, 7); g.moveTo(w - 3, 1); g.lineTo(w - 6.5, 6); g.lineTo(w - 2, 7); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(cx - 3.4, cy + 4); g.lineTo(cx - 1.4, cy + 4); g.lineTo(cx - 2.4, cy + 7); g.moveTo(cx + 3.4, cy + 4); g.lineTo(cx + 1.4, cy + 4); g.lineTo(cx + 2.4, cy + 7); g.fill();
+    } else if (type === 'beetle') {
+      g.strokeStyle = dark; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx, 1.5); g.lineTo(cx, h - 4); g.moveTo(3, h * 0.72); g.quadraticCurveTo(cx, h * 0.5, w - 3, h * 0.72); g.stroke();
+    } else if (type === 'golem') {
+      g.strokeStyle = dark; g.lineWidth = 1.2; g.beginPath(); g.moveTo(4, 3); g.lineTo(7, 7); g.lineTo(5, 10); g.moveTo(w - 4, h - 6); g.lineTo(w - 8, h - 9); g.stroke();
+    } else if (type === 'imp') {
+      g.fillStyle = '#8a4210'; g.beginPath(); g.moveTo(4, 6); g.lineTo(6, 0.5); g.lineTo(9, 5); g.moveTo(w - 4, 6); g.lineTo(w - 6, 0.5); g.lineTo(w - 9, 5); g.fill();
+    }
+    var ex = type === 'bomb' ? 2.6 : 4.3, er = type === 'bomb' ? 1.7 : 2.7;
+    if (state === 'shut') { g.strokeStyle = '#1b1530'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx - ex - 2, cy); g.lineTo(cx - ex + 2, cy); g.moveTo(cx + ex - 2, cy); g.lineTo(cx + ex + 2, cy); g.stroke(); return; }
+    g.fillStyle = '#ffffff'; A.circ(g, cx - ex, cy, er); g.fill(); A.circ(g, cx + ex, cy, er); g.fill();
+    g.fillStyle = '#1b1530'; A.circ(g, cx - ex + 0.4, cy + 0.5, er * 0.52); g.fill(); A.circ(g, cx + ex + 0.4, cy + 0.5, er * 0.52); g.fill();
+    if (type === 'slime') { g.strokeStyle = '#1b1530'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy + 3, 2, 0.2, Math.PI - 0.2); g.stroke(); }
+  }
+  function brick(g, e, rc, t, o) {
+    var type = e.t, st = o.flash > 0.45 ? 'hit' : e.frozen ? 'ice' : ((t * 0.7 + e.id * 0.37) % 5) < 0.12 ? 'shut' : '';
+    var s = sprite(type, Math.round(rc.w), Math.round(rc.h), st);
+    var bob = o.calm ? 0 : Math.sin(t * 2.4 + e.col * 0.5 + e.row * 0.3) * 0.5;
+    if (s) g.drawImage(s, rc.x, rc.y + bob, rc.w, rc.h);
+    else { g.save(); g.translate(rc.x, rc.y); paint(g, type, rc.w, rc.h, st); g.restore(); }
+    if (e.max > 1 && e.hp < e.max) {           // a hurt monster shows how much is left of it
+      var k = Math.max(0.06, e.hp / e.max);
+      g.fillStyle = 'rgba(10,14,30,0.6)'; g.fillRect(rc.x + 3, rc.y + rc.h - 5.5, rc.w - 6, 2.6); g.fillStyle = k > 0.5 ? '#d8ffd0' : '#ffd0a0'; g.fillRect(rc.x + 3, rc.y + rc.h - 5.5, (rc.w - 6) * k, 2.6);
+    }
+    if (e.shield > 0) { g.strokeStyle = 'rgba(150, 220, 255, 0.95)'; g.lineWidth = 1.8; A.rr(g, rc.x + 0.9, rc.y + 0.9, rc.w - 1.8, rc.h - 1.8, 5); g.stroke(); }
+    if (e.star && !e.starUsed) star(g, rc.x + rc.w / 2, rc.y + rc.h * 0.46, rc.h * 0.44, '#ffe14d', t);
+  }
+  function star(g, x, y, r, col, a) {
+    g.fillStyle = col; g.strokeStyle = '#7a5200'; g.lineWidth = 1; g.beginPath();
+    for (var i = 0; i < 10; i++) { var q = i % 2 ? r * 0.46 : r, an = i * Math.PI / 5 - Math.PI / 2 + Math.sin((a || 0) * 2) * 0.12; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(an) * q, y + Math.sin(an) * q); }
+    g.closePath(); g.fill(); g.stroke();
+  }
+
+  // ---------------------------------------------------------------- fused balls: both colours swirl round each other, and each kind wears its own shape
+  var DECO = { steam: 'puff', plasma: 'bolt', firework: 'spark', lava: 'drip', meteor: 'flame', blizzard: 'flake', shard: 'spike', lance: 'spear', iceberg: 'hex', twin: 'pair', cross: 'plus', quake: 'ring', pinwheel: 'blade', cascade: 'bead', comet: 'flame' };
+  function fusedBall(g, id, x, y, r, t) {
+    var f = B.FUSED[id].of, a = COL[f[0]], b = COL[f[1]], i, q, spin = t * 7, d = DECO[id];
+    g.save();
+    g.globalAlpha *= 0.32; g.fillStyle = COL[id]; A.circ(g, x, y, r * (1.75 + Math.sin(t * 9) * 0.12)); g.fill(); g.globalAlpha /= 0.32;
+    g.translate(x, y);
+    if (d === 'blade') { g.fillStyle = b; for (i = 0; i < 4; i++) { g.save(); g.rotate(spin * 1.6 + i * Math.PI / 2); g.beginPath(); g.moveTo(0, -r * 0.4); g.quadraticCurveTo(r * 1.5, -r * 1.1, r * 1.9, 0); g.lineTo(0, r * 0.3); g.fill(); g.restore(); } }
+    else if (d === 'spike' || d === 'hex') { g.fillStyle = '#dff6ff'; q = d === 'hex' ? 6 : 5; g.rotate(d === 'hex' ? 0 : spin * 0.5); g.beginPath(); for (i = 0; i < q * 2; i++) { var rr = i % 2 ? r * 1.02 : r * (d === 'hex' ? 1.35 : 1.75), an = i * Math.PI / q; g[i ? 'lineTo' : 'moveTo'](Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); g.fill(); if (d !== 'hex') g.rotate(-spin * 0.5); }
+    else if (d === 'plus' || d === 'spark' || d === 'flake') { g.strokeStyle = d === 'flake' ? '#ffffff' : a; g.lineWidth = Math.max(1, r * 0.32); q = d === 'plus' ? 4 : 6; g.beginPath(); for (i = 0; i < q; i++) { var a2 = i * Math.PI * 2 / q + (d === 'plus' ? 0 : spin * 0.6); g.moveTo(Math.cos(a2) * r, Math.sin(a2) * r); g.lineTo(Math.cos(a2) * r * 1.8, Math.sin(a2) * r * 1.8); } g.stroke(); }
+    else if (d === 'ring') { g.strokeStyle = b; g.lineWidth = Math.max(1, r * 0.25); q = (t * 2.2) % 1; g.globalAlpha *= 1 - q; A.circ(g, 0, 0, r * (1 + q * 1.4)); g.stroke(); g.globalAlpha = 1; }
+    else if (d === 'pair' || d === 'bead' || d === 'puff' || d === 'drip') { q = d === 'pair' ? 2 : 3; for (i = 0; i < q; i++) { var a3 = spin + i * Math.PI * 2 / q; g.fillStyle = d === 'puff' ? 'rgba(255,255,255,0.75)' : i % 2 ? b : a; A.circ(g, Math.cos(a3) * r * 1.45, Math.sin(a3) * r * 1.45, r * 0.42); g.fill(); } }
+    else if (d === 'bolt') { g.strokeStyle = '#fff6b0'; g.lineWidth = Math.max(1, r * 0.22); g.beginPath(); for (i = 0; i < 3; i++) { var a4 = spin * 1.4 + i * 2.1; g.moveTo(Math.cos(a4) * r, Math.sin(a4) * r); g.lineTo(Math.cos(a4 + 0.4) * r * 1.4, Math.sin(a4 + 0.4) * r * 1.4); g.lineTo(Math.cos(a4 + 0.1) * r * 1.9, Math.sin(a4 + 0.1) * r * 1.9); } g.stroke(); }
+    else if (d === 'spear') { g.fillStyle = '#eafaff'; g.rotate(-0.4); g.beginPath(); g.moveTo(0, -r * 2.1); g.lineTo(r * 0.7, 0); g.lineTo(0, r * 2.1); g.lineTo(-r * 0.7, 0); g.closePath(); g.fill(); g.rotate(0.4); }
+    // the body: two halves chasing each other
+    g.rotate(spin); g.fillStyle = a; A.circ(g, 0, 0, r); g.fill();
+    g.fillStyle = b; g.beginPath(); g.arc(0, 0, r, 0, Math.PI); g.arc(-r / 2, 0, r / 2, Math.PI, 0, false); g.arc(r / 2, 0, r / 2, Math.PI, 0, true); g.fill();
+    g.rotate(-spin); g.strokeStyle = 'rgba(16,20,42,0.55)'; g.lineWidth = 1; A.circ(g, 0, 0, r); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.8)'; A.circ(g, -r * 0.3, -r * 0.34, Math.max(0.8, r * 0.22)); g.fill();
+    g.restore();
+  }
+  function streak(g, x, y, vx, vy, len, w, c, alpha) {
+    var s = Math.sqrt(vx * vx + vy * vy); if (!s) return;
+    g.save(); g.globalAlpha = alpha; g.strokeStyle = c; g.lineCap = 'round';
+    for (var i = 3; i >= 1; i--) { g.lineWidth = w * (1.2 - i * 0.28); g.beginPath(); g.moveTo(x, y); g.lineTo(x - vx / s * len * i / 3, y - vy / s * len * i / 3); g.stroke(); }
+    g.restore();
+  }
+  // one flying ball or a spark, blade or pebble it threw off
+  function flying(g, b, r, t, calm) {
+    var id = b.type, f = B.FUSED[id]; if (!f) return false;
+    if (b.kid) {
+      var c = b.kid === 'ice' ? '#dff6ff' : b.kid === 'spark' ? COL[f.of[b.life % 2]] : b.kid === 'pebble' ? COL.heavy : COL[f.of[1]];
+      if (!calm) streak(g, b.x, b.y, b.vx, b.vy, b.kid === 'spark' ? 20 : 13, r * 0.8, c, 0.45);
+      g.fillStyle = c;
+      if (b.kid === 'blade' || b.kid === 'ice') { g.save(); g.translate(b.x, b.y); g.rotate(t * 12 + b.x * 0.02); g.beginPath(); g.moveTo(0, -r * 1.1); g.lineTo(r * 0.6, 0); g.lineTo(0, r * 1.1); g.lineTo(-r * 0.6, 0); g.closePath(); g.fill(); g.strokeStyle = 'rgba(16,20,42,.5)'; g.lineWidth = 0.8; g.stroke(); g.restore(); }
+      else { A.circ(g, b.x, b.y, r * (b.kid === 'pebble' ? 0.85 : 0.6)); g.fill(); }
+      return true;
+    }
+    if (!calm) { var tail = id === 'meteor' || id === 'comet' ? 40 : id === 'lance' || id === 'lava' ? 30 : 20; streak(g, b.x, b.y, b.vx, b.vy, tail, r * 1.7, COL[f.of[0]], 0.3); streak(g, b.x, b.y, b.vx, b.vy, tail * 0.7, r * 0.9, COL[f.of[1]], 0.55); }
+    fusedBall(g, id, b.x, b.y, r * 1.15, t); return true;
+  }
+
+  // ---------------------------------------------------------------- what a fused ball does, drawn for a moment
+  function effect(g, m, W, H, CELL, CH) {
+    var k = 1 - m.life, a = COL[m.c1], b = COL[m.c2], i, an, r;
+    g.save(); g.globalAlpha = Math.max(0, m.life);
+    if (m.a === 'puff') { g.fillStyle = 'rgba(255,240,228,0.75)'; for (i = 0; i < 8; i++) { an = i * Math.PI / 4 + 0.3; r = 8 + k * 26; A.circ(g, m.x + Math.cos(an) * r, m.y + Math.sin(an) * r, 7 + k * 6); g.fill(); } }
+    else if (m.a === 'arc') { m.to.forEach(function (p) { bolt(g, m.x, m.y, p[0], p[1], b, m.life); }); }
+    else if (m.a === 'spark') { g.strokeStyle = a; g.lineWidth = 2; g.beginPath(); for (i = 0; i < 12; i++) { an = i * Math.PI / 6; g.moveTo(m.x + Math.cos(an) * (6 + k * 20), m.y + Math.sin(an) * (6 + k * 20)); g.lineTo(m.x + Math.cos(an) * (12 + k * 34), m.y + Math.sin(an) * (12 + k * 34)); } g.stroke(); }
+    else if (m.a === 'blast') { r = 14 + k * CELL * 2.4; g.fillStyle = 'rgba(255,150,60,0.4)'; A.circ(g, m.x, m.y, r); g.fill(); g.strokeStyle = '#ffe28a'; g.lineWidth = 5 * m.life + 1; A.circ(g, m.x, m.y, r); g.stroke(); }
+    else if (m.a === 'row' || m.a === 'snow' || m.a === 'cross' || m.a === 'col') {
+      if (m.a !== 'col') { var y = (m.row + 0.5) * CH; if (m.a === 'snow') { g.fillStyle = 'rgba(190,235,255,0.55)'; g.fillRect(0, y - CH * 0.5, W, CH); g.fillStyle = '#ffffff'; for (i = 0; i < 15; i++) { A.circ(g, (i + 0.5) * CELL, y + Math.sin(i * 2 + k * 9) * 7, 2.2); g.fill(); } } else { bolt(g, 0, y, W, y, b, m.life); bolt(g, 0, y, W, y, '#ffffff', m.life); } }
+      if (m.a === 'col' || m.a === 'cross') { var x = (m.col + 0.5) * CELL; if (m.a === 'col') { g.fillStyle = 'rgba(190,240,255,0.6)'; g.fillRect(x - CELL * 0.35 * m.life, 0, CELL * 0.7 * m.life, H); } else { bolt(g, x, 0, x, H, b, m.life); bolt(g, x, 0, x, H, '#ffffff', m.life); } }
+    } else if (m.a === 'quake') { g.strokeStyle = '#ffe9a8'; for (i = 0; i < 3; i++) { r = k * 260 - i * 34; if (r > 4) { g.lineWidth = 4 - i; A.circ(g, m.x, m.y, r); g.stroke(); } } }
+    else if (m.a === 'frost') { g.strokeStyle = '#dff6ff'; g.lineWidth = 3 * m.life + 1; g.beginPath(); for (i = 0; i <= 6; i++) { an = i * Math.PI / 3; r = 12 + k * 26; g[i ? 'lineTo' : 'moveTo'](m.x + Math.cos(an) * r, m.y + Math.sin(an) * r); } g.stroke(); }
+    else { g.strokeStyle = m.a === 'ember' ? '#ffb05c' : m.a === 'crack' ? '#dff6ff' : '#ffffff'; g.lineWidth = 2; g.beginPath(); for (i = 0; i < 6; i++) { an = i * Math.PI / 3 + 0.4; g.moveTo(m.x + Math.cos(an) * (3 + k * 8), m.y + Math.sin(an) * (3 + k * 8)); g.lineTo(m.x + Math.cos(an) * (8 + k * 16), m.y + Math.sin(an) * (8 + k * 16)); } g.stroke(); }
+    g.restore();
+  }
+  function bolt(g, x0, y0, x1, y1, col, life) {
+    var n = 7, dx = (x1 - x0) / n, dy = (y1 - y0) / n, l = Math.sqrt(dx * dx + dy * dy) || 1;
+    g.strokeStyle = col; g.lineWidth = 1 + 2.4 * life; g.beginPath(); g.moveTo(x0, y0);
+    for (var i = 1; i < n; i++) { var j = (Math.random() - 0.5) * 13; g.lineTo(x0 + dx * i - dy / l * j, y0 + dy * i + dx / l * j); }
+    g.lineTo(x1, y1); g.stroke();
+  }
+
+  // ---------------------------------------------------------------- two balls melt into one (k runs 0..1, then the new ball stays and glows)
+  function melt(g, W, H, ev, ms, calm) {
+    var k = calm ? 1 : Math.min(1, ms / 850), t = ms / 1000, cx = W / 2, cy = H / 2, a = COL[ev.a], b = COL[ev.b], i, an;
+    g.clearRect(0, 0, W, H);
+    if (k < 1) {
+      var rad = (1 - k) * (1 - k) * W * 0.36 + 5, sp = k * k * 15;
+      [[a, 0], [b, Math.PI]].forEach(function (p) {
+        for (i = 6; i >= 0; i--) { an = p[1] + sp - i * 0.16; g.globalAlpha = i ? 0.3 - i * 0.04 : 1; g.fillStyle = p[0]; A.circ(g, cx + Math.cos(an) * rad, cy + Math.sin(an) * rad * 0.8, 21 - i * 1.6); g.fill(); }
+      });
+      g.globalAlpha = 1; return;
+    }
+    var u = Math.min(1, (ms - 850) / 420); if (calm) u = 1;
+    g.save(); g.translate(cx, cy); g.rotate(t * 0.35);
+    for (i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.globalAlpha = 0.16 + 0.05 * Math.sin(t * 3 + i); g.fillStyle = i % 2 ? a : b; g.beginPath(); g.moveTo(0, 0); g.lineTo(-13 * u, -W * 0.52 * u); g.lineTo(13 * u, -W * 0.52 * u); g.closePath(); g.fill(); }
+    g.restore();
+    if (u < 1) { g.globalAlpha = (1 - u) * 0.9; g.fillStyle = '#ffffff'; A.circ(g, cx, cy, 24 + u * W * 0.5); g.fill(); g.globalAlpha = 1; }
+    fusedBall(g, ev.id, cx, cy, 25 * (0.5 + 0.5 * u) * (1 + (1 - u) * 0.35), calm ? 0 : t);
+  }
+  var icon = A.icon;
+  A.icon = function (g, id, size, world) {
+    if (!B.FUSED[id]) return icon(g, id, size, world);
+    g.clearRect(0, 0, size, size); fusedBall(g, id, size / 2, size / 2, size * 0.24, 0.12);
+  };
+  var ball = A.ball;
+  A.ball = function (g, type, x, y, r, tier, count) { if (B.FUSED[type]) return fusedBall(g, type, x, y, r * 1.05, 0.12); ball(g, type, x, y, r, tier, count); };
+  root.BBParty = { brick: brick, flying: flying, effect: effect, melt: melt, fusedBall: fusedBall, star: star, FACE: FACE };
+})(typeof window !== 'undefined' ? window : this);
+
 /* ---- i18n.js ---- */
 /* 통통 원정대 — Korean and English. Korean text is the key; EN maps it to English. Language: saved choice in
    localStorage "gamebox:lang" (shared by the whole game box), else the browser's first language (ko → Korean, anything else → English).
@@ -3110,7 +3607,26 @@ a.gamebox-back[hidden] { display:none!important; }
       "공을 {n}개까지 늘리기": "Grow to {n} balls",
       "두목 쓰러뜨리기": "Beat a boss",
       "한 원정에서 특별한 공 {n}개 모으기": "Collect {n} special balls in one trip",
-      "숨은 짝 {n}개 켜기": "Light up {n} secret combos",
+      "합체 공 {n}개 만들기": "Melt {n} pairs of balls together",
+      "합체 공": "Fused balls",
+      "다른 공 둘을 모으면 하나로 합쳐져요. 같은 짝을 또 모으면 더 강해져요.": "Two different balls melt into one. Meet the same pair again and it gets stronger.",
+      "좋아요, 다음 판으로": "Nice! Next stage",
+      "음악": "Music",
+      "김 폭탄 공": "Steam Ball", "맞을 때마다 뜨거운 김이 둘레 여덟 칸을 데워요": "Every hit scalds all eight neighbours",
+      "플라스마 공": "Plasma Ball", "맞을 때마다 번개가 가까운 셋에게 옮겨붙어요": "Every hit arcs to the three nearest foes",
+      "불꽃놀이 공": "Firework Ball", "맞으면 불꽃 여섯 개로 터져 사방으로 날아가요": "Bursts into six flying sparks on its first hit",
+      "용암 공": "Lava Ball", "무엇이든 뚫고 가며 양옆까지 태워요": "Flies through everything and burns both sides",
+      "운석 공": "Meteor Ball", "천장을 찍고 내려와 다섯 칸 넓이로 터져요": "Blasts a five-wide area, ready again after the ceiling",
+      "눈보라 공": "Blizzard Ball", "두 번 맞힐 때마다 한 줄을 얼리고 때려요": "Every second hit freezes and strikes a whole row",
+      "얼음 조각 공": "Ice Shard Ball", "맞을 때마다 얼음 조각 둘이 튀어 나가요": "Every hit throws two ice shards",
+      "서리 창 공": "Frost Lance", "맞은 세로줄을 통째로 꿰뚫고 얼려요": "Skewers and freezes the whole column",
+      "빙산 공": "Iceberg Ball", "둘레를 얼리고, 언 몬스터는 네 배로 부숴요": "Freezes neighbours, then hits frozen foes for ×4",
+      "쌍둥이 번개 공": "Twin Bolt Ball", "셋으로 갈라져 저마다 가로줄에 번개를 쳐요": "Splits in three, each zapping whole rows",
+      "십자 번개 공": "Cross Bolt Ball", "천장에 닿을 때마다 십자 번개를 다시 쏴요": "Fires a cross of lightning after every ceiling touch",
+      "천둥 망치 공": "Thunder Hammer", "세 번 맞힐 때마다 판 전체가 피해를 입어요": "Every third hit damages the whole board",
+      "바람개비 공": "Pinwheel Ball", "뚫고 가는 칼날 넷으로 갈라져요": "Splits into four blades that fly through foes",
+      "구슬 폭포 공": "Marble Rain", "맞으면 천장에서 무거운 구슬 다섯이 쏟아져요": "Its hit drops five heavy marbles from the ceiling",
+      "혜성 공": "Comet Ball", "앞을 막는 것을 세 배로 부수며 곧장 뚫어요": "Smashes straight through for triple damage",
       "하트를 잃지 않고 {n}판 깨기": "Clear {n} boards without losing a heart",
       "모두 몬스터 {n}마리": "Knock out {n} monsters in total",
       "모두 동전 {n}개 모으기": "Collect {n} coins in total",
@@ -3246,7 +3762,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
 
   function gameboxCheckpoint() { if (!st || st.over) return true;return persist(); }
-  var B = window.BB, S = window.BBS, A = window.BBA, ART = window.BBArt, FINISH = window.BBFinish, L = window.BBL, T = L.T, ADS = window.GameAds;
+  var B = window.BB, S = window.BBS, A = window.BBA, ART = window.BBArt, FINISH = window.BBFinish, PT = window.BBParty, MUSIC = window.GameMusic || null, L = window.BBL, T = L.T, ADS = window.GameAds;
   function $(id) { return document.getElementById(id); }
   // the CrazyGames build (games/crazygames/cg-core.js) sets window.CG and GAMEBOX_STORE (its saved data) before this runs;
   // the github.io page has neither, so everything below that asks CGM behaves there exactly as before
@@ -3335,7 +3851,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
   // ---------------------------------------------------------------- screens
   var SCREENS = ['title', 'play', 'map', 'shop', 'codex', 'verify', 'settings'];
-  var OVERLAYS = ['pick', 'pause', 'result', 'tut'];
+  var OVERLAYS = ['pick', 'melt', 'pause', 'result', 'tut'];
   var screenId = '', shopReturn = 'title';
   function show(id) {
     if (id !== screenId && padFocus && document.activeElement === padFocus && padFocus.blur) padFocus.blur();
@@ -3353,6 +3869,7 @@ a.gamebox-back[hidden] { display:none!important; }
       if (id === 'play' && wasPicking && $('play').focus) $('play').focus({ preventScroll: true });
     }
     if (id === 'title') { refreshFromDisk();renderTitle();if(storageState)saveWarning(); }
+    if (MUSIC) MUSIC.mood(id === 'play' && st && !st.over ? (st.bossAt && st.party || st.stage === st.bossAt ? 'tense' : 'play') : id === 'pick' || id === 'melt' ? 'calm' : 'menu');
     if (CGM) ADS.setPlaying(id === 'play' && !!st && !st.over && !paused);   // CrazyGames: gameplay only while a board is really played
     else ADS.playing(id === 'play' || id === 'pick' || id === 'pause');   // ads never while a board is on
   }
@@ -3362,7 +3879,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var my = ++toastT; later(function () { if (my === toastT) t.classList.add('hidden'); }, ms || 1800);
   }
   function applySettings() {
-    A.set(d.sound);
+    A.set(d.sound); if (MUSIC) MUSIC.sound(d.sound);
     document.body.className = 'theme-' + d.theme + (d.motion ? ' motion' : '');
     $('btnSpeed').textContent = '×' + ([1, 1, 2, 4][d.speed] || 1);
     syncNative(); syncVolleyAdvance();
@@ -3453,15 +3970,13 @@ a.gamebox-back[hidden] { display:none!important; }
     peakLeft = 0;
     // a first-time player is bouncing after one tap: no tutorial wall, just a short hint on the board (the full how-to is in settings)
     var first = !d.tut; if (first) { d.tut = true; save(); }
-    if(!begin(s, journey))return false; if(storageState)saveWarning();else if (first) toast(T('누른 채로 겨누고, 떼면 쏴요'), 4000); return true;
+    if(!begin(s, journey))return false; if(storageState)saveWarning();else if (first && !s.party) toast(T('누른 채로 겨누고, 떼면 쏴요'), 4000); return true;
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && 'TIABOVE'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
-    if (d.journey && 'PQR'.indexOf(d.journey.key[0]) >= 0 && B.newGame('T' + d.journey.key.slice(1))) {
-      // a journey from the 10 x 13 field or an earlier brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules (taller bricks)
-      d.journey = { key: 'T' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
-    }
+    // the picture walls: a journey already there goes on, one from any earlier brick wall moves over at the same stage
+    var up = d.journey && B.partyKeyOf(d.journey.key);
+    if (up) { d.journey = { key: up, n: d.journey.n }; return up; }
     if (d.journey && 'KJC'.indexOf(d.journey.key[0]) >= 0) {
       // a journey from an older version: carry it onto the big field, same stage, same hearts, balls and picks
       var old = B.parseKey(d.journey.key);
@@ -3472,14 +3987,26 @@ a.gamebox-back[hidden] { display:none!important; }
         var g = B.newGame(B.journeyKey(old.stageNo, pool, lv, { hearts: 1, balls: 5 + lv.balls, counts: cnt }));
         if (g) {
           var k = B.journeyKey(old.stageNo, pool, lv, { hearts: Math.max(1, Math.min(g.maxHearts, old.carry.hearts)), balls: Math.max(g.balls, old.carry.balls), counts: cnt });
-          if (B.newGame(k)) { d.journey = { key: k, n: old.stageNo }; return k; }
+          k = B.partyKeyOf(k); if (k) { d.journey = { key: k, n: old.stageNo }; return k; }
         }
       }
     }
     d.journey = null;
-    return B.extendedJourneyKey(1, pool, lv);
+    return B.partyJourneyKey(1, pool, lv);
   }
-  function startJourney() { if(!st)refreshFromDisk();if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
+  function startJourney() {
+    if(!st)refreshFromDisk();
+    if (moveOver()) return true;
+    if (d.run && d.run.journey) return resume(); return start(journeyKey(), true);
+  }
+  // a journey stage left half done on an older wall starts again on its picture wall, with everything it began with
+  function moveOver() {
+    if (!d.run || !d.run.journey) return false;
+    var p = B.parseKey(d.run.key), up = p && !p.party && B.partyKeyOf(d.run.key); if (!up) return false;
+    d.run = null; d.journey = { key: up, n: p.stageNo }; if (!save()) return false;
+    if (!start(up, true)) return false;
+    toast(words('벽이 새로워졌어요. 스테이지 ' + fmt(p.stageNo) + '를 가진 것 그대로 다시 시작해요', 'New walls! Stage ' + fmt(p.stageNo) + ' starts again with all you had'), 4200); return true;
+  }
   function startFree() { return startJourney(); }
   function startStage(n) {
     var cur = S.journeyStage(d);
@@ -3490,6 +4017,7 @@ a.gamebox-back[hidden] { display:none!important; }
     practice = false;
     if(!st)refreshFromDisk();if (!d.run) return false;
     if(isRetiredFree(d.run))return startJourney();
+    if(moveOver())return true;
     var pending = d.run.flightScore, s = B.replay(d.run.key, d.run.log);
     if(!s){storageState='damaged';saveWarning();return false;}
     if(s.over){d.run=null;save();return startFree();}
@@ -3514,12 +4042,14 @@ a.gamebox-back[hidden] { display:none!important; }
       : T(B.WORLDS[st.world].name) + (st.star ? ' ★' + fmt(st.star) : '') + ' ' + st.stage + '/' + st.waves + (st.mode === 'daily' ? ' · ' + T('오늘의 원정') : st.mode === 'weekly' ? ' · ' + T('이번 주 원정') + ': ' + T(B.WEEK_RULES[st.rule].name) : '');
     $('hScore').textContent = fmt(st.score);
     var sp = '';
-    if (st.dense) st.specials.forEach(function (u) { sp += ' · ' + T(B.UPS[u].name) + ' Lv ' + fmt(st.bl[u] || 1); });
+    if (st.party) sp = '';      // the line-up on the board already shows them
+    else if (st.dense) st.specials.forEach(function (u) { sp += ' · ' + T((B.UPS[u] || B.FUSED[u]).name) + ' Lv ' + fmt(st.bl[u] || 1); });
     else if (st.specials.length) sp = ' (' + T('특별 {n}', { n: st.specials.length }) + ')';
     $('hBalls').textContent = T('공 {n}개', { n: fmt(st.balls) }) + (st.power > 1 ? ' · ' + T('힘 {n}', { n: fmt(st.power) }) : '') + sp;
     var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
     var hint = T('누른 채로 겨누고, 떼면 쏴요');
     if (danger) hint = T('바닥에 가까운 몬스터부터 노려요');
+    else if (st.party) hint = partyHint();
     else if (st.extended && st.stageNo === 20) hint = words('이번 발사 '+(st.turn%2?'오른쪽':'왼쪽')+' 금빛 스위치 · 다음 발사는 반대편', 'This volley: '+(st.turn%2?'right':'left')+' gold switch · next volley changes sides');
     else if (st.arc && st.stageNo === 10) hint = words('금빛 표식을 벽 반사로 맞히면 그 발사 동안 보스 피해 ×3', 'Bank into a gold switch: boss damage ×3 for that volley');
     else if (st.extended && st.stageNo > 10) hint = words('세로 기둥은 관통 · 흩어진 날개는 분열 · 빈 옆길은 반사', 'Pierce columns · split across wings · bank through open sides');
@@ -3542,6 +4072,15 @@ a.gamebox-back[hidden] { display:none!important; }
     $('hHint').textContent = st.phase === 'aim' ? hint : st.phase === 'fly' ? T('누르면 배속 변경') : '';
   }
 
+  function partyHint() {
+    var solo = B.soloBall(st);
+    if (st.stageNo === 1 && st.shots === 0) return T('누른 채로 겨누고, 떼면 쏴요');
+    if (st.stageNo === 1) return words('빨간 폭탄을 맞히면 옆 폭탄까지 줄줄이 터져요', 'Hit a red bomb and the ones beside it go off too');
+    if (st.bossAt) return words('두목 옆 폭탄을 터뜨리면 크게 아파해요', 'Bombs next to the boss hurt it a lot');
+    if (st.stageNo <= 4 && solo) return words(T(B.UPS[solo].name) + '은 다른 공을 만나면 합쳐져요', 'Your ' + T(B.UPS[solo].name) + ' melts together with the next different ball');
+    return words('그림 안쪽 빈틈으로 넣으면 오래 튕겨요', 'Slip balls into the gaps and they bounce for longer');
+  }
+
   // ---------------------------------------------------------------- canvas
   var cv = null, g = null, scale = 1, dpr = 1;
   function sizeArena() {
@@ -3550,7 +4089,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var vw = window.innerWidth || 380, vh = window.innerHeight || 700;
     if (CGM) cgLayout();
     var landscape = vw >= 760 && vw / vh >= 1.35;
-    var availW = landscape ? Math.min(660, vw - 332) : Math.min(vw - 4, vw >= 1000 ? 660 : 460);
+    var availW = landscape ? Math.min(vh >= 850 ? 820 : 660, vw - (vw >= 1500 && vh >= 850 ? 660 : 332)) : Math.min(vw - 4, vw >= 1000 ? 660 : 460);
     var availH = landscape ? Math.max(240, vh - 28) : Math.max(320, vh - 205);
     var slot=$('arenaWrap');
     // On phones CSS reserves the controls first. Fit to the actual remaining slot instead of forcing a 320px canvas.
@@ -3612,7 +4151,7 @@ a.gamebox-back[hidden] { display:none!important; }
     for (var i = 0; i < ev.length; i++) {
       var e = ev[i], c;
       switch (e.k) {
-        case 'hit': c = centerOf(e.id); contactMark(e.id, false); fx.flash[e.id] = 1; combo++; if (!WALL() && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo);
+        case 'hit': c = centerOf(e.id); contactMark(e.id, false); fx.flash[e.id] = 1; combo++; if (!WALL() && !st.party && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo);
           if (combo >= 50 && combo % 50 === 0 && ((combo / 50) & (combo / 50 - 1)) === 0) {   // 50, 100, 200, 400 ... hits in one volley
             A.chord(Math.round(Math.log(combo / 50) / Math.LN2)); if (praiseOn()) floatText(GG.W / 2, 40, T('{n}타!', { n: fmt(combo) }), '#ffe14d', 1);
           }
@@ -3636,7 +4175,8 @@ a.gamebox-back[hidden] { display:none!important; }
         case 'coins': c = centerOf(e.id); burst(c[0], c[1], '#f2c94c', 12); floatText(c[0], c[1] - 14, T('+{n} 동전', { n: fmt(e.n) }), '#ffd34d'); A.coin(); break;
         case 'orb': c = centerOf(e.id); floatText(c[0], c[1], T('+1 공'), '#ffffff', 1); burst(c[0], c[1], '#ffffff', 8); A.orb(); break;
         case 'heal': c = centerOf(e.id); floatText(c[0], c[1], '+♥', '#ff7aa2', 1); A.orb(); break;
-        case 'boom': c = centerOf(e.id); burst(c[0], c[1], '#ff9a3d', 22, true); ring(c[0], c[1], '#ff9a3d'); A.boom(); break;
+        case 'boom': c = centerOf(e.id); burst(c[0], c[1], '#ff9a3d', 22, true); ring(c[0], c[1], '#ff9a3d'); A.boom();
+          if (st.party && st.volley) { st.volley.chain = (st.volley.chain | 0) + 1; if (st.volley.chain >= 3) { floatText(c[0], c[1] - 14, words('연쇄 ' + st.volley.chain + '!', 'Chain ' + st.volley.chain + '!'), '#ffd34d', 1); A.chord(Math.min(7, st.volley.chain - 3)); } } break;
         case 'zap': fx.zap.push({ row: e.row, life: 1 }); A.zap(); break;
         case 'freeze': A.freeze(); break;
         case 'first': c = centerOf(e.id); floatText(c[0], c[1] - 20, T('첫 한 방 ×3'), '#ffb84d', 1); break;
@@ -3645,6 +4185,8 @@ a.gamebox-back[hidden] { display:none!important; }
         case 'bankopen': toast(words('약점 개방! 이번 발사 보스 피해 ×3', 'Weak point open! Boss damage ×3 this volley'), 1600); A.boss(); break;
         case 'ballup': toast(T('{ball} Lv {n}! 모양이 바뀌었어요', { ball: T(B.UPS[e.id].name), n: e.lv }) + (e.lv === 5 ? ' · ' + T(AWAKE[e.id] || '') : ''), 2600); break;
         case 'split': break;
+        case 'fused': fusedFx(e); break;
+        case 'melt': break;                 // the melting scene has the screen (showMelt)
         case 'arm': c = centerOf(e.id); floatText(c[0], c[1] - 16, T('한 번 더!'), '#ff9a7a', 1); ring(c[0], c[1], '#ff7a5a'); break;
         case 'blast': c = centerOf(e.id); burst(c[0], c[1], '#ff7a3d', 30, true); ring(c[0], c[1], '#ffb84d'); floatText(c[0], c[1] - 20, T('펑!'), '#ffb84d', 1); A.boom(); vib(20); break;
         case 'awaken': banner(T('{ball} 각성! {name}', { ball: T(B.UPS[e.id].name), name: awakeName(e.id, e.lv) })); fx.wash = 1; A.boss(); vib(40);
@@ -3664,6 +4206,13 @@ a.gamebox-back[hidden] { display:none!important; }
         case 'volley': peakLeft = Math.max(peakLeft, aliveMonsters()); fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
       }
     }
+  }
+  function fusedFx(e) {
+    var f = B.FUSED[e.id]; A.fused(e.id, f.of, e.a);
+    fx.melts = fx.melts || []; if (calm()) return;
+    if (fx.melts.length > 26) fx.melts.shift();
+    var c = e.e ? centerOf(e.e) : [e.x, e.y];
+    fx.melts.push({ a: e.a, x: c[0], y: c[1], row: e.row, col: e.col, c1: f.of[0], c2: f.of[1], life: 1, to: (e.to || []).map(centerOf) });
   }
   // the floor of the tall wall: seven slots, x1 x2 x3. A ball that lands there scores its hits times the slot.
   var SLOT_COL = { 1: 'rgba(200, 210, 240, ', 2: 'rgba(110, 200, 255, ', 3: 'rgba(255, 210, 70, ' };
@@ -3688,7 +4237,7 @@ a.gamebox-back[hidden] { display:none!important; }
     label(T('다음'), x0 + 15, y + 4, 10, '#c9d3ff');
     for (var j = 0; j < order.length; j++) {
       var bx = x0 + 30 + j * item + 6, tp = order[j];
-      ART.ball(g, tp, bx, y, 4.5, tp !== 'n' ? B.ballTier(st.bl[tp]) : 0);
+      if (B.FUSED[tp]) PT.fusedBall(g, tp, bx, y, 5, frame / 60); else ART.ball(g, tp, bx, y, 4.5, tp !== 'n' ? B.ballTier(st.bl[tp]) : 0);
       label('×' + fmt(seen[tp]), bx + 19, y + 4, 10, '#ffffff');
     }
     if (more) label('…', x0 + width - 8, y + 4, 10, '#ffffff');
@@ -3886,6 +4435,12 @@ a.gamebox-back[hidden] { display:none!important; }
       var e = st.ents[i]; if (e.dead || (WALL() && !B.FOES[e.t].boss && !e.bankFuse)) continue;
       var o = fx.disp[e.id] || { a: 1 }, rc = entRect(e);
       g.globalAlpha = o.a == null ? 1 : o.a;
+      if (st.party && !B.FOES[e.t].boss && B.FOES[e.t].kind !== 'o') {
+        PT.brick(g, e, rc, t, { flash: fx.flash[e.id] || 0, calm: calm() }); g.globalAlpha = 1;
+        if (d.hpNums) label(tiny(Math.ceil(e.hp)), rc.x + rc.w / 2, rc.y + rc.h - 4, 9);
+        if (e.row + e.h >= GG.ROWS && !e.frozen) { g.strokeStyle = 'rgba(255, 110, 110, ' + (0.6 + 0.4 * Math.sin(t * 6)) + ')'; g.lineWidth = 2; ART.rr(g, rc.x, rc.y, rc.w, rc.h, 5); g.stroke(); }
+        continue;
+      }
       if (e.bankFuse) FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, st.extended && st.stageNo===20 && (e.col<10?0:1)!==st.turn%2 ? '#555d75' : '#b88a29', true);
       else ART.foe(g, e.t, rc.x, rc.y, rc.w, rc.h, t, { flash: fx.flash[e.id] || 0, frozen: e.frozen }, st.world);
       g.globalAlpha = 1;
@@ -3954,7 +4509,7 @@ a.gamebox-back[hidden] { display:none!important; }
     // balls
     if (st.volley) {
       var v = st.volley;
-      for (var bi = 0; bi < v.balls.length; bi++) { var b = v.balls[bi]; if (!b.done) { if (!calm() && bi < 24) FINISH.flight(g, b.x, b.y, b.vx, b.vy, GG.R, b.type); ART.ball(g, b.type, b.x, b.y, bi === 0 ? GG.R + .7 : GG.R * .82, st.dense && b.type !== 'n' ? B.ballTier(st.bl[b.type]) : 0, b.w);
+      for (var bi = 0; bi < v.balls.length; bi++) { var b = v.balls[bi]; if (!b.done && st.party && PT.flying(g, b, GG.R, t, calm())) continue; if (!b.done) { if (!calm() && bi < 24) FINISH.flight(g, b.x, b.y, b.vx, b.vy, GG.R, b.type); ART.ball(g, b.type, b.x, b.y, bi === 0 ? GG.R + .7 : GG.R * .82, st.dense && b.type !== 'n' ? B.ballTier(st.bl[b.type]) : 0, b.w);
         if (bi === 0 || bi === v.list.length - 1) { g.strokeStyle = bi === 0 ? '#ffe2a0' : '#78e1dd'; g.lineWidth = 2; ART.circ(g, b.x, b.y, GG.R + 3); g.stroke(); } } }
       var left = v.list.length - v.launched; if (left > 0) labelIn('×' + left, lx, ly - 13, 12, '#ffffff');
       ART.ball(g, 'n', lx, ly, GG.R);
@@ -3965,6 +4520,7 @@ a.gamebox-back[hidden] { display:none!important; }
       dp.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); g.restore();
     }
 
+    if (fx.melts) for (var mi = 0; mi < fx.melts.length; mi++) PT.effect(g, fx.melts[mi], GG.W, GG.ROWS * GG.CH, GG.CELL, GG.CH);
     for (var ri2 = 0; ri2 < fx.rings.length; ri2++) { var rg = fx.rings[ri2]; g.globalAlpha = Math.max(0, rg.life); g.strokeStyle = rg.c; g.lineWidth = 2; ART.circ(g, rg.x, rg.y, rg.r); g.stroke(); }
     g.globalAlpha = 1;
     if (!calm()) for (var ci = 0; ci < fx.contacts.length; ci++) FINISH.contact(g, fx.contacts[ci]);
@@ -4042,7 +4598,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // otherwise fly the balls 2.4 times as fast). The github.io page keeps one step per drawn frame, as before.
   function tick(now) {
     frame++;
-    pollPad(now);
+    pollPad(now); if (melting) meltTick(typeof now === 'number' ? now : Date.now());
     var clock = typeof now === 'number' && isFinite(now) ? now : Date.now();
     var dt = flightLast === null ? 1000 / 60 : Math.max(0, Math.min(100, clock - flightLast));
     flightLast = clock;
@@ -4068,6 +4624,7 @@ a.gamebox-back[hidden] { display:none!important; }
       for (var q = fx.texts.length - 1; q >= 0; q--) { var tx = fx.texts[q]; tx.y -= 0.4; tx.life -= 0.022; if (tx.life <= 0) fx.texts.splice(q, 1); }
       for (var z = fx.zap.length - 1; z >= 0; z--) { fx.zap[z].life -= 0.06; if (fx.zap[z].life <= 0) fx.zap.splice(z, 1); }
       for (var rq = fx.rings.length - 1; rq >= 0; rq--) { var rg = fx.rings[rq]; rg.r += 1.6; rg.life -= 0.05; if (rg.life <= 0) fx.rings.splice(rq, 1); }
+      if (fx.melts) for (var me = fx.melts.length - 1; me >= 0; me--) { fx.melts[me].life -= fx.melts[me].a === 'quake' ? 0.035 : 0.065; if (fx.melts[me].life <= 0) fx.melts.splice(me, 1); }
       for (var ci = fx.contacts.length - 1; ci >= 0; ci--) { fx.contacts[ci].life -= fx.contacts[ci].broken ? .09 : .16; if (fx.contacts[ci].life <= 0 || calm()) fx.contacts.splice(ci, 1); }
       if (fx.release > 0) fx.release = Math.max(0, fx.release - 0.055);
       if (fx.returned > 0) fx.returned = Math.max(0, fx.returned - 0.035);
@@ -4316,13 +4873,15 @@ a.gamebox-back[hidden] { display:none!important; }
     var parts = [[words('공 ', 'Balls ') + before.balls + ' → ' + after.balls,before.balls!==after.balls], [words('타격 힘 ', 'Hit power ') + before.power + ' → ' + after.power,before.power!==after.power], [words('최대 하트 ', 'Max hearts ') + before.maxHearts + ' → ' + after.maxHearts,before.maxHearts!==after.maxHearts]];
     if (B.UPS[u] && B.UPS[u].ball) parts.push([T(B.UPS[u].name) + ' Lv ' + (before.bl[u] || 0) + ' → ' + (after.bl[u] || 0) + ' · ' + T(B.UPS[u].text),true,true]);
     if (!B.UPS[u]) { var detail = B.RELICS[u] || B.BRANCHES[u]; if (detail) parts.push([T(detail.text),true,true]); }
+    if (st.party) return '<div class="rewardDelta">' + parts.filter(function (part) { return part[1] && !part[2]; }).map(function (part) { return '<span class="rewardChanged">' + esc(part[0]) + '</span>'; }).join('') + '</div>';
     return '<div class="rewardBoard" aria-hidden="true"><i></i><i></i><i></i><span>● → ▣</span></div><div class="rewardDelta">' + parts.map(function(part){return '<span class="'+(part[2]?'rewardRepetition':part[1]?'rewardChanged':'rewardUnchanged')+'">'+esc(part[0])+'</span>';}).join('') + '</div>';
   }
   function showPick() {
     if (!st || paused || st.phase !== 'pick') return;
     if (st.offerKind) return showSpecialPick();
     $('pickTitle').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '') + ' ' + T('깨기!') : T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + ' ' + T('깨기!');
-    $('pickSub').textContent = '♥ ' + fmt(st.hearts) + '/' + fmt(st.maxHearts) + ' · ' + T('다음 판에 가져갈 강화 하나를 골라요');
+    $('pick').classList.toggle('party', !!st.party);
+    $('pickSub').textContent = st.party ? words('다른 공 둘이 만나면 새 공으로 합쳐져요', 'Two different balls melt into a new one') : '♥ ' + fmt(st.hearts) + '/' + fmt(st.maxHearts) + ' · ' + T('다음 판에 가져갈 강화 하나를 골라요');
     var box = $('pickCards'); box.innerHTML = '';
     st.offer.forEach(function (u, i) {
       var b = document.createElement('button'); b.className = 'pcard'; b.setAttribute('data-pick', i);
@@ -4335,12 +4894,23 @@ a.gamebox-back[hidden] { display:none!important; }
       b.appendChild(iconCanvas(u, 48));
       var div = document.createElement('div');
       var lvNote = '';
-      if (st.dense && B.UPS[u].ball) {
+      var into = st.party && B.UPS[u].ball ? B.fuseOf(B.soloBall(st), u) : '';
+      if (st.party) synNote = '';
+      if (into) {
+        b.className = 'pcard fuses'; var had = st.bl[into] || 0, pair = document.createElement('div'); pair.className = 'pairUp';
+        pair.appendChild(iconCanvas(B.soloBall(st), 30)); pair.appendChild(document.createTextNode('+')); pair.appendChild(iconCanvas(u, 30)); pair.appendChild(document.createTextNode('=')); pair.appendChild(iconCanvas(into, 46));
+        b.innerHTML = ''; b.appendChild(pair);
+        var fd = document.createElement('div');
+        fd.innerHTML = '<b>' + esc(T(B.FUSED[into].name)) + (d.codexB[into] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.FUSED[into].text)) + '</p>' + (had ? '<div class="syn">Lv ' + fmt(had) + ' → ' + fmt(had + st.bl[B.soloBall(st)] + 1) + '</div>' : '');
+        b.appendChild(fd); box.appendChild(b); return;
+      }
+      if (st.party && B.UPS[u].ball) lvNote = st.bl[u] ? 'Lv ' + fmt(st.bl[u]) + ' → ' + fmt(st.bl[u] + 1) : words('다른 공을 만나면 합쳐져요', 'Melts with a different ball');
+      else if (st.dense && B.UPS[u].ball) {
         var L0 = st.bl[u] || 0;
         lvNote = L0 ? 'Lv ' + fmt(L0) + ' → ' + fmt(L0 + 1) + ((L0 + 1) % 5 === 0 ? ' · ' + T('모양이 바뀌고 공이 하나 더!') + (L0 + 1 === 5 ? ' ' + T(AWAKE[u]) : '') : ' · ' + T('피해 +50%')) : T('새 공');
         if (st.big && L0 && (L0 + 1) % 10 === 0) lvNote += ' · ' + T('갈림길이 열려요!');
       }
-      div.innerHTML = '<b>' + esc(T(B.UPS[u].name)) + (d.codexU[u] ? '' : '<span class="tagn">' + esc(T('처음')) + '</span>') + '</b><p>' + esc(T(B.UPS[u].text)) + '</p>' + (lvNote ? '<div class="syn">' + esc(lvNote) + '</div>' : '') + (synNote ? '<div class="syn">' + esc(synNote) + '</div>' : '');
+      div.innerHTML = '<b>' + esc(T(B.UPS[u].name)) + (d.codexU[u] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.UPS[u].text)) + '</p>' + (lvNote ? '<div class="syn">' + esc(lvNote) + '</div>' : '') + (synNote ? '<div class="syn">' + esc(synNote) + '</div>' : '');
       b.appendChild(div);
       var comparison = document.createElement('div'); comparison.innerHTML = rewardPreview(u, i); b.appendChild(comparison);
       box.appendChild(b);
@@ -4352,6 +4922,7 @@ a.gamebox-back[hidden] { display:none!important; }
   // a fork for one ball (every 10 levels) or a boss treasure: three big cards, no reroll
   function showSpecialPick() {
     var relic = st.offerKind === 'relic', bb = st.branchBall;
+    $('pick').classList.toggle('party', !!st.party);
     $('pickTitle').textContent = relic ? T('두목 보상!') : T('{ball} Lv {n} 갈림길!', { ball: T(B.UPS[bb].name), n: fmt(st.bl[bb]) });
     $('pickSub').textContent = relic ? T('남은 여정 내내 가져가요') : T('셋 중 하나를 골라요. 이 공만 세져요');
     var box = $('pickCards'); box.innerHTML = '';
@@ -4370,12 +4941,55 @@ a.gamebox-back[hidden] { display:none!important; }
   function pick(i) {
     if (!st || st.phase !== 'pick') return false;
     if (!B.input(st, 'XYZ'.charAt(i))) return false;
+    if (st.party && st.over) {
+      var ev = st.events.filter(function (q) { return q.k === 'melt'; })[0], from = st; A.pick(); handleEvents();
+      if (ev) showMelt(ev, function () { if (st === from) passStage(); }); else passStage();
+      return true;
+    }
     if (st.over) { A.pick(); handleEvents(); show('play'); hud(); finish(); return true; }
     if (st.phase === 'pick') { A.pick(); handleEvents(); persist(); showPick(); return true; }   // a fork right after a level-up pick
     A.pick(); resetFx(); syncDisp(true); persist();
     handleEvents();
     banner(bannerText());
     show('play'); hud(); return true;
+  }
+  // ---- two balls melt into one: the scene, then straight on. A ball met for the first time waits for a tap; an old friend moves on by itself
+  var melting = null;
+  function showMelt(ev, then) {
+    var f = B.FUSED[ev.id], fresh = !d.codexB[ev.id]; if (!practice) d.codexB[ev.id] = num(d.codexB[ev.id]) + 1;
+    put('meltFrom', T(B.UPS[ev.a].name) + ' + ' + T(B.UPS[ev.b].name)); put('meltName', T(f.name)); put('meltText', T(f.text));
+    put('meltTag', fresh ? words('처음 만났어요 · 합체 공 ' + foundFused() + '/' + B.FUSED_IDS.length, 'New! Fused balls ' + foundFused() + '/' + B.FUSED_IDS.length) : 'Lv ' + fmt(ev.lv));
+    put('btnMelt', T('좋아요, 다음 판으로'));
+    var c = $('meltArt'), x = c && c.getContext ? c.getContext('2d') : null;
+    melting = { ev: ev, then: then, t0: 0, x: x, w: c ? c.width : 0, h: c ? c.height : 0, wait: fresh ? 0 : 2300 };
+    $('melt').classList.remove('on'); show('melt'); A.melt(f.of);
+    if (x && x.setTransform) x.setTransform(1, 0, 0, 1, 0, 0);
+    if ($('btnMelt').focus) $('btnMelt').focus({ preventScroll: true });
+  }
+  function foundFused() { return B.FUSED_IDS.filter(function (id) { return d.codexB[id]; }).length; }
+  function meltTick(now) {
+    if (!melting) return; var m = melting; if (!m.t0) m.t0 = now;
+    var ms = now - m.t0;
+    if (m.x) { m.x.save(); m.x.scale(2, 2); PT.melt(m.x, m.w / 2, m.h / 2, m.ev, ms, calm()); m.x.restore(); }
+    if (m.wait && ms > m.wait) endMelt();
+  }
+  function endMelt() { if (!melting) return false; var f = melting.then; melting = null; $('melt').classList.remove('on'); f(); return true; }
+  // a cleared stage of the picture walls goes straight on to the next one. Bosses keep the full result screen: a place to rest and shop
+  function passStage() {
+    if (!st || !st.over) return false;
+    if (st.cause !== 'clear' || st.bossAt || practice || !st.journeyRun) { show('play'); hud(); finish(); return true; }
+    lastOut = st;
+    var n = st.stageNo, stars = st.stars, oldBest = num(d.journeyBest), out = S.recordRun(d, B.summary(st), { journey: true });
+    if (st.bestVolley > (+d.topVolley || 0)) d.topVolley = st.bestVolley;
+    save(); if (storageState) { show('play'); return false; }
+    var bits = ['★★★'.slice(0, stars) + ' 🍬 +' + fmt(out.candy)];
+    out.done.forEach(function (m) { bits.push(T('임무 완료: {text}', { text: missionText(m.m) })); });
+    out.newUnlocks.forEach(function (u) { bits.push(T('새로 열림') + ': ' + T(u.name)); });
+    if (oldBest > 0 && n === oldBest + 1) { bits.push(words('최고 기록!', 'New best!')); A.star(); if (CGM) ADS.happy(); }
+    var go = function () { if (start(journeyKey(), true)) toast(bits.slice(0, 3).join(' · '), bits.length > 1 ? 3600 : 1800); };
+    if (CGM && cgBreakOk()) ADS.breakAt('next', 'stage-' + (n + 1), go);
+    else { if (!CGM) ADS.breakAt('next', 'stage-' + (n + 1)); go(); }
+    return true;
   }
   function reroll() { if (!st || !B.input(st, 'R')) return false; persist(); showPick(); return true; }
 
@@ -4413,7 +5027,7 @@ a.gamebox-back[hidden] { display:none!important; }
     lastOut = st; bankDemo = null; ++toastT; if ($('toast')) $('toast').classList.add('hidden'); put('hHint', ''); put('volleyReadout', '');
     fx.banner = null; fx.texts = []; fx.meter = null; draw();     // no praise or banner left on the board behind the result
     if (practice) { finishPractice(); return; }
-    paintTrialButton(!!st.journeyRun&&st.cause==='clear'&&st.stageNo<4,Math.min(4,st.stageNo+1));
+    paintTrialButton(!!st.journeyRun&&!st.party&&st.cause==='clear'&&st.stageNo<4,Math.min(4,st.stageNo+1));
     if ($('btnPracticeAgain')) $('btnPracticeAgain').classList.remove('hidden');
     var sum = B.summary(st), code = B.shareCode(st), oldBest = d.journeyBest | 0, oldTop = +d.topVolley || 0;
     var out = S.recordRun(d, sum, { day: st.day, code: code, journey: !!st.journeyRun });
@@ -4433,7 +5047,7 @@ a.gamebox-back[hidden] { display:none!important; }
     $('resBadge').innerHTML = stars ? '<div class="resStars">' + stars + '</div>' : '';
     if (!stars) $('resBadge').textContent = out.newWorld ? T('새 땅이 열렸어요: {name}', { name: T(B.WORLDS[out.newWorld].name) }) : out.newStar ? T('{name} ★{n}이 열렸어요', { name: T(B.WORLDS[st.world].name), n: fmt(out.newStar) }) : out.newBest ? T('최고 기록!') : out.newDaily ? T('오늘의 원정 기록') : out.newWeekly ? T('이번 주 원정 기록') : '';
     var canUp = S.JTRACK_IDS.filter(function (id) { return d.candy >= S.jCost(d, id); }).length;
-    var why = jr && st.cause !== 'clear' ? T('다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.') + (out.journeyBest ? '' : ' ' + T('이번 기록 스테이지 {n}, 최고 {best}.', { n: fmt(st.stageNo - 1), best: fmt(d.journeyBest) })) + (canUp ? ' ' + T('지금 사탕으로 상점에서 강화할 수 있어요.') : '')
+    var why = jr && st.cause !== 'clear' ? (st.party ? words('다음엔 1부터예요. 사탕과 강화는 그대로 남아요.', 'Next time from stage 1. Candy and upgrades stay.') : T('다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.')) + (out.journeyBest ? '' : ' ' + T('이번 기록 스테이지 {n}, 최고 {best}.', { n: fmt(st.stageNo - 1), best: fmt(d.journeyBest) })) + (canUp ? ' ' + T('지금 사탕으로 상점에서 강화할 수 있어요.') : '')
       : jr && st.stageNo === B.STAGE_COUNT ? T('별나라 두목까지 넘었어요! 81부터는 끝없는 길이에요. 땅이 다시 돌고 몬스터가 더 세져요.')
       : st.stageNo ? (st.cause === 'clear' ? (st.stars < 3 ? T('하트를 잃지 않으면 별 세 개예요.') : T('하트 하나 안 잃고 깼어요.')) + (out.starGift ? ' ' + T('별 {every}개마다 주는 사탕 {n}개를 받았어요.', { every: S.GIFT_EVERY, n: fmt(out.starGift) }) : '') + (st.bossAt ? ' ' + T('{boss}를 쓰러뜨렸어요.', { boss: T(B.WORLDS[st.world].boss) }) : '')
         : st.cause === 'quit' ? T('여기까지의 보상을 절반 받았어요.') : T('몬스터가 너무 많이 내려왔어요. 모은 동전과 경험치는 남아요.'))
@@ -4462,7 +5076,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var hasNext = st.stageNo && st.cause === 'clear' && (st.chain ? !!sum.next : st.stageNo < B.STAGE_COUNT);
     $('btnAgain').textContent = jr ? (hasNext ? T('다음 스테이지 {n}', { n: fmt(st.stageNo + 1) }) : T('스테이지 1부터 다시')) : st.mode === 'daily' ? T('오늘의 원정 다시') : st.mode === 'weekly' ? T('이번 주 원정 다시') : st.stageNo ? T('스테이지 도전 {n}', { n: fmt(S.journeyStage(d)) }) : T('다시 떠나기');
     $('btnRetry').classList.toggle('hidden', !hasNext || !!st.chain);
-    restartNote(jr && st.cause !== 'clear');
+    restartNote(jr && st.cause !== 'clear'); $('restartNote').classList.toggle('hidden', !!st.party);
     resultGrowth={jr:jr,hasNext:hasNext,earned:out.candy};paintResultGrowth(jr,hasNext,out.candy);
     var detail=$('result').querySelector && $('result').querySelector('details');if(detail)detail.open=false;
     show('result');
@@ -4630,7 +5244,7 @@ a.gamebox-back[hidden] { display:none!important; }
       }
       html += '<div class="land"><div class="landHead"><b>' + esc(T(B.WORLDS[land].name)) + '</b><span class="small">★ ' + got + '/30 · ' + esc(T('두목')) + ' ' + esc(T(B.WORLDS[land].boss)) + '</span></div><div class="sgrid">' + cells + '</div></div>';
     }
-    html += '<div class="land"><div class="landHead"><b>' + esc(T('끝없는 길')) + '</b><span class="small">' + esc(T('81부터 땅이 다시 돌고 몬스터가 계속 세져요')) + (d.journeyBest > B.STAGE_COUNT ? ' · 🏆 ' + fmt(d.journeyBest) : '') + '</span></div></div>';
+    html += '<div class="land"><div class="landHead"><b>' + esc(T('끝없는 길')) + '</b> <span class="small">' + esc(T('81부터 땅이 다시 돌고 몬스터가 계속 세져요')) + (d.journeyBest > B.STAGE_COUNT ? ' · 🏆 ' + fmt(d.journeyBest) : '') + '</span></div></div>';
     $('stageMap').innerHTML = html;
   }
   function mult(x) { return x < 100 ? String(Math.round(x * 100) / 100) : fmt(x); }
@@ -4673,7 +5287,7 @@ a.gamebox-back[hidden] { display:none!important; }
     $('candyNow').textContent = fmt(d.candy);
     if (shopReturn === 'result' && resultGrowth) {growthPrompt('shopGrowth',false,0); if(resultGrowth.hasNext)$('shopGrowth').textContent+=words(' · 구매한 시작 능력은 새 원정부터, 사탕 보너스는 다음 보상부터 적용돼요.',' · Starting stats apply to a new expedition; candy bonuses apply to later rewards.');}
     else $('shopGrowth').classList.add('hidden');
-    var jl = S.journeyLv(d), now = { power: T('피해 ×{n}', { n: mult(Math.pow(B.TUNE.kShop, jl.power)) }), balls: T('시작 공 {n}', { n: fmt(5 + jl.balls) }), hearts: T('시작 하트 {n}', { n: fmt(3 + jl.hearts) }), candy: T('사탕 +{n}%', { n: fmt(10 * num(d.jshop.candy)) }), reroll: T('판마다 {n}번', { n: fmt(jl.reroll) }) };
+    var jl = S.journeyLv(d), now = { power: T('피해 ×{n}', { n: mult(Math.pow(B.TUNE.kShop, jl.power)) }), balls: T('시작 공 {n}', { n: fmt(B.PARTY.balls + jl.balls) }), hearts: T('시작 하트 {n}', { n: fmt(3 + jl.hearts) }), candy: T('사탕 +{n}%', { n: fmt(10 * num(d.jshop.candy)) }), reroll: T('판마다 {n}번', { n: fmt(jl.reroll) }) };
     var ICON = { power: '⚡', balls: '●', hearts: '♥', candy: '🍬', reroll: '🔄' };
     $('jshopList').innerHTML = S.JTRACK_IDS.map(function (id) {
       var t = S.JTRACKS[id], lv = num(d.jshop[id]), c = S.jCost(d, id);
@@ -4688,6 +5302,11 @@ a.gamebox-back[hidden] { display:none!important; }
     $('codexUps').innerHTML = B.UP_IDS.map(function (u) {
       var ok = d.codexU[u]; return '<div class="cx' + (ok ? '' : ' locked') + '"><canvas data-icon="' + u + '" width="68" height="68"></canvas><div><b>' + (ok ? esc(T(B.UPS[u].name)) : '?') + '</b>' + esc(ok ? T(B.UPS[u].text) + (B.UPS[u].ball ? ' · Lv 5: ' + T(AWAKE[u]) : '') : T('아직 고르지 않았어요')) + '</div></div>';
     }).join('');
+    $('codexFusedN').textContent = foundFused() + '/' + B.FUSED_IDS.length;
+    $('codexFused').innerHTML = B.FUSED_IDS.map(function (id) {
+      var ok = d.codexB[id], f = B.FUSED[id];
+      return '<div class="cx' + (ok ? '' : ' locked') + '">' + (ok ? '<canvas data-icon="' + id + '" width="68" height="68"></canvas>' : '<span class="qq">?</span>') + '<div><b>' + (ok ? esc(T(f.name)) : esc(T(B.UPS[f.of[0]].name) + ' + ' + T(B.UPS[f.of[1]].name))) + '</b>' + esc(ok ? T(B.UPS[f.of[0]].name) + ' + ' + T(B.UPS[f.of[1]].name) + ' · ' + T(f.text) : words('아직 못 만났어요', 'Not met yet')) + '</div></div>';
+    }).join('');
     $('codexSyn').innerHTML = B.SYN_IDS.map(function (s) {
       var ok = d.codexS[s], S2 = B.SYNERGIES[s];
       return '<div class="cx' + (ok ? '' : ' locked') + '"><div><b>' + (ok ? esc(T(S2.name)) : esc(T('숨은 짝')) + ' ?') + '</b>' + esc(ok ? T(B.UPS[S2.need[0]].name) + ' + ' + T(B.UPS[S2.need[1]].name) + ': ' + T(S2.text) : T('어떤 두 강화를 함께 고르면 켜져요')) + '</div></div>';
@@ -4699,6 +5318,7 @@ a.gamebox-back[hidden] { display:none!important; }
   }
   function renderSettings() {
     $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setPraise').checked = d.praise !== false; $('setHpMarks').checked = !!d.hpMarks;
+    if ($('setMusic')) { $('setMusic').checked = !!MUSIC && MUSIC.on(); $('rowMusic').classList.toggle('hidden', !MUSIC); }
     $('langKo').classList.toggle('sel', L.lang() === 'ko'); $('langEn').classList.toggle('sel', L.lang() === 'en');
   }
   function setLang(l) { L.set(l); syncGameboxNav(L.lang() === 'ko'); L.applyDom(document); renderSettings(); syncNative(); syncVolleyAdvance(); }
@@ -4768,6 +5388,7 @@ a.gamebox-back[hidden] { display:none!important; }
     d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings();
   });
   on('btnAdvance', advanceVolley);
+  on('btnMelt', endMelt);
   on('btnReroll', function () { reroll(); });
   on('gift', function () { takeGift(); });
   on('btnRetry', function () { if (st && st.stageNo && !st.chain) start(st.key); });
@@ -4832,6 +5453,7 @@ a.gamebox-back[hidden] { display:none!important; }
     var e = $(id); if (!e) return;
     e.addEventListener('change', function () { d.sound = $('setSound').checked; d.vib = $('setVib').checked; d.motion = $('setMotion').checked; d.hpNums = $('setHpNums').checked; d.hpMarks = $('setHpMarks').checked; d.praise = $('setPraise').checked; save(); applySettings(); });
   });
+  if ($('setMusic')) $('setMusic').addEventListener('change', function () { if (!MUSIC) return; if (MUSIC.set($('setMusic').checked) && !d.sound) { d.sound = true; $('setSound').checked = true; save(); applySettings(); } });
   // clicks inside lists
   document.addEventListener('click', function (ev) {
     var t = ev.target; if (!t || !t.closest) return;
@@ -4858,6 +5480,7 @@ a.gamebox-back[hidden] { display:none!important; }
   syncGameboxNav(L.lang() === 'ko');
   if (CGM) { ADS.hooks({ pause: function () { A.hold(true); }, resume: function () { A.hold(false); } }); cgLayout(); }
   else ADS.init({ pause: function () { A.hold(true); }, resume: function () { A.hold(false); } });
+  if (MUSIC) { MUSIC.sound(d.sound); MUSIC.start('bounce'); }
   applySettings();
   bindArena();
   var go = readHash();
@@ -4868,7 +5491,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
   window.BBUI = {
     start: start, startFree: startFree, resume: resume, state: function () { return st; }, data: function () { return d; },
-    startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, showPick: showPick, reroll: reroll, quit: quit, finish: finish, tick: tick, show: show,
+    startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, showPick: showPick, reroll: reroll, melt: endMelt, pass: passStage, quit: quit, finish: finish, tick: tick, show: show,
     gift: { show: showGift, take: takeGift, tick: giftTick, state: function () { return gift; } }
   };
   if (CGM) window.BBUI.cg = { offerFor: cgOfferFor, result: cgResult, breakOk: cgBreakOk, watch: cgWatch, state: function () { return cg; }, contUsed: cgContUsed };

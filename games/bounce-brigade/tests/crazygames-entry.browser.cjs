@@ -13,7 +13,7 @@ for(const version of ['before','after']){const c=await browser.newContext({viewp
 await p.addInitScript(()=>{localStorage.setItem('gamebox:lang','en');Math.random=()=>.315;window.__raf=[];requestAnimationFrame=f=>(__raf.push(f),__raf.length)});
 await p.goto(origin+'/games/?v='+version);await p.getByRole('link',{name:'Bounce Brigade'}).click();
 // The geometry regression is intentionally paired on the exact legacy B1 run.
-await p.waitForFunction(()=>typeof BBUI!=='undefined',null,{polling:25});await p.evaluate(()=>{BBUI.data().run={key:BB.tacticalJourneyKey(1,BB.BASE_POOL),log:'',journey:true};});
+await p.waitForFunction(()=>typeof BBUI!=='undefined',null,{polling:25});await p.evaluate(()=>{BBUI.data().run={key:BB.dailyKey(20261218),log:'',journey:false};});
 await p.getByRole('button',{name:/Play/}).click();
 await p.evaluate(()=>__raf.splice(0).forEach(f=>f(1000)));
 const board=await p.locator('#arena').boundingBox(),strip=await p.locator('.combatReadout').boundingBox(),hud=await p.locator('.hud').boundingBox(),tools=await p.locator('.tools').boundingBox();
