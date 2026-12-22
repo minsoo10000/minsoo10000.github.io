@@ -163,7 +163,7 @@
     balls:   { scope: 'run',   steps: [10, 14, 18, 22, 26, 30],          text: '공을 {n}개까지 늘리기' },
     boss:    { scope: 'run',   steps: [1, 1, 1, 1, 1, 1],                text: '두목 쓰러뜨리기' },
     special: { scope: 'run',   steps: [1, 2, 2, 3, 3, 4],                text: '한 원정에서 특별한 공 {n}개 모으기' },
-    syn:     { scope: 'run',   steps: [1, 1, 1, 2, 2, 2],                text: '숨은 짝 {n}개 켜기' },
+    syn:     { scope: 'run',   steps: [1, 1, 1, 2, 2, 2],                text: '합체 공 {n}개 만들기' },
     safe:    { scope: 'run',   steps: [2, 3, 3, 4, 5, 5],                text: '하트를 잃지 않고 {n}판 깨기' },
     tkills:  { scope: 'total', steps: [60, 150, 300, 500, 800, 1200],    text: '모두 몬스터 {n}마리' },
     tcoins:  { scope: 'total', steps: [30, 80, 160, 300, 500, 800],      text: '모두 동전 {n}개 모으기' },
@@ -200,8 +200,8 @@
       case 'volley':  return sum.bestVolley;
       case 'balls':   return sum.balls;
       case 'boss':    return sum.bossKills;
-      case 'special': return (sum.specials || []).length;
-      case 'syn':     return (sum.syn || []).length;
+      case 'special': return (sum.specials || []).length + (sum.fused || []).length;
+      case 'syn':     return (sum.syn || []).length + (sum.fused || []).length;
       case 'safe':    return sum.heartsLost === 0 ? sum.stagesCleared : num(sum.safeStages);
       case 'tkills':  return m.have + sum.kills;
       case 'tcoins':  return m.have + sum.coins;

@@ -69,6 +69,15 @@
     <button class="ghost" id="btnReroll" data-t="다시 뽑기">다시 뽑기</button>
   </section>
 
+  <section id="melt" class="overlay" role="dialog" aria-modal="true" aria-labelledby="meltName">
+    <p id="meltFrom" class="small"></p>
+    <canvas id="meltArt" width="560" height="560" aria-hidden="true"></canvas>
+    <h2 id="meltName"></h2>
+    <p id="meltText"></p>
+    <p id="meltTag" class="tagline"></p>
+    <button class="big" id="btnMelt"></button>
+  </section>
+
   <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
     <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
     <p class="nativeEyebrow" data-t="원정 메뉴">원정 메뉴</p>
@@ -139,6 +148,7 @@
     <div class="head"><button class="icon" data-back data-t="뒤로">뒤로</button><h2 data-t="도감">도감</h2></div>
     <h3 data-t="몬스터">몬스터</h3><div id="codexFoes" class="grid3"></div>
     <h3 data-t="공과 강화">공과 강화</h3><div id="codexUps" class="grid"></div>
+    <h3><span data-t="합체 공">합체 공</span> <span class="small" id="codexFusedN"></span></h3><p class="small" data-t="다른 공 둘을 모으면 하나로 합쳐져요. 같은 짝을 또 모으면 더 강해져요.">다른 공 둘을 모으면 하나로 합쳐져요. 같은 짝을 또 모으면 더 강해져요.</p><div id="codexFused" class="grid"></div>
     <h3 data-t="숨은 짝">숨은 짝</h3><div id="codexSyn" class="grid"></div>
     <h3 data-t="두목">두목</h3><div id="codexBoss" class="grid"></div>
   </section>
@@ -156,6 +166,7 @@
     <div class="head"><button class="icon" data-back data-t="뒤로">뒤로</button><h2 data-t="설정">설정</h2></div>
     <div class="langRow"><span data-t="언어">언어</span><button class="ghost" id="langKo">한국어</button><button class="ghost" id="langEn">English</button></div>
     <label class="tog"><input type="checkbox" id="setSound"> <span data-t="소리">소리</span></label>
+    <label class="tog" id="rowMusic"><input type="checkbox" id="setMusic"> <span data-t="음악">음악</span></label>
     <label class="tog"><input type="checkbox" id="setVib"> <span data-t="진동 (맞힐 때 아주 살짝)">진동 (맞힐 때 아주 살짝)</span></label>
     <label class="tog"><input type="checkbox" id="setMotion"> <span data-t="반짝임과 튀는 조각">반짝임과 튀는 조각</span></label>
     <label class="tog"><input type="checkbox" id="setPraise"> <span data-t="잘 쏜 한 발 칭찬 (묘기!, 한 발 정리!)">잘 쏜 한 발 칭찬 (묘기!, 한 발 정리!)</span></label>
@@ -174,6 +185,7 @@
 </div>
 <script src="../season.js"></script>
 <script src="../ads-config.js"></script>
+<script src="../music.js"></script>
 <script>/*JS*/</script>
 </body>
 </html>

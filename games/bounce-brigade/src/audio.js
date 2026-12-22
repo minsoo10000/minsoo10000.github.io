@@ -70,6 +70,23 @@
     clear: function () { [0, 4, 7, 12].forEach(function (s, i) { note(s, 0.8, 0.1, i * 0.12); }); },
     star: function () { [7, 9, 12].forEach(function (s, i) { note(s, 0.3, 0.1, i * 0.05, 'triangle', 440); }); },
     crunch: function (n) { if (!gate(22)) return; thud(0.06, 0.1, 1800 + Math.min(10, n) * 120); tone(penta(rise(n, 14) + 3), 0.1, 0.07, 0, 'square', 330); },
+    // fused balls: each pair of elements has its own two-note voice, and each kind of effect its own noise
+    fused: function (id, of, a) {
+      if (!gate(45)) return; var V = { fire: 0, ice: 12, thunder: 7, split: 4, pierce: 9, heavy: -12 };
+      if (a === 'puff') { thud(0.22, 0.09, 2600); tone(V.ice, 0.18, 0.04, 0, 'sine', 330); }
+      else if (a === 'arc' || a === 'row' || a === 'cross') { tone(19, 0.07, 0.06, 0, 'sawtooth', 220); tone(12, 0.09, 0.05, 0.04, 'sawtooth', 220); tone(24, 0.06, 0.04, 0.07, 'square', 220); }
+      else if (a === 'blast') { thud(0.5, 0.3, 380); tone(-12, 0.5, 0.14, 0, 'triangle', 110); }
+      else if (a === 'quake') { thud(0.4, 0.26, 240); tone(-17, 0.6, 0.16, 0, 'sine', 110); }
+      else if (a === 'snow' || a === 'col' || a === 'frost' || a === 'crack') { [12, 19, 24].forEach(function (s, i) { tone(s, 0.35, 0.045, i * 0.035, 'sine', 440); }); }
+      else if (a === 'spark' || a === 'pour') { for (var i = 0; i < 5; i++) tone(7 + i * 5 + V[of[1]] % 5, 0.12, 0.045, i * 0.03, 'triangle', 440); }
+      else { thud(0.12, 0.14, 700); tone(V[of[0]], 0.12, 0.05, 0, 'triangle', 220); }
+    },
+    melt: function (of) {
+      var V = { fire: 0, ice: 4, thunder: 7, split: 9, pierce: 11, heavy: -5 }, a = V[of[0]], b = V[of[1]], i;
+      for (i = 0; i < 8; i++) tone((i % 2 ? b : a) + i * 1.5, 0.16, 0.05 + i * 0.006, i * 0.1, 'triangle', 262);
+      thud(0.01, 0.01, 400);
+      [0, 4, 7, 12, 16, 19].forEach(function (s, j) { tone(s + a, 1.3, 0.085, 0.86 + j * 0.035, j % 2 ? 'sine' : 'triangle', 262); }); tone(-12 + a, 1.4, 0.13, 0.86, 'triangle', 262);
+    },
     end: function () { [7, 4, 2, 0].forEach(function (s, i) { note(s, 0.9, 0.08, i * 0.16); }); }
   };
 })(typeof window !== 'undefined' ? window : this);

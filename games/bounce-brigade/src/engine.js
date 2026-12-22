@@ -35,17 +35,19 @@
     G5 = { COLS: 30, ROWS: 36, CELL: 12, R: 3, GAP: 1, STRIP: 28 },
     // the tall-brick wall (T, M, L, Z keys, the newest): still 30 across, but each brick is 12 wide and 15 tall, 30 rows deep,
     // so on a phone the bricks are a quarter bigger and the board keeps the same shape
-    G6 = { COLS: 30, ROWS: 30, CELL: 12, CH: 15, R: 3, GAP: 1, STRIP: 28 };
+    G6 = { COLS: 30, ROWS: 30, CELL: 12, CH: 15, R: 3, GAP: 1, STRIP: 28 },
+    // the picture walls (key prefix 3, the newest journey): 15 across, monsters big enough to have a face, livelier balls
+    G7 = { COLS: 15, ROWS: 20, CELL: 24, CH: 22, R: 5, GAP: 2, STRIP: 38, SPEED: 7 };
   var COLS, ROWS, CELL, CH, W, H, R, GAP, curG = null;  // below the last row is the free strip with the launcher
   var SPEED = 5, SUB = 2;                          // units per step, sub-steps per step
-  function gOf(st) { return st && st.big === 2 ? (st.tall ? G6 : G5) : st && st.big ? G4 : G1; }
+  function gOf(st) { return st && st.party ? G7 : st && st.big === 2 ? (st.tall ? G6 : G5) : st && st.big ? G4 : G1; }
   // R, X, V and Y keys (the newest) use fpow below, so every browser gets the same numbers; older keys keep Math.pow,
   // so codes made with them still replay exactly as they did
   var POW = Math.pow;
   function geo(st) {
     POW = st && st.det ? fpow : Math.pow;
     var g = gOf(st); if (g === curG) return; curG = g;
-    COLS = g.COLS; ROWS = g.ROWS; CELL = g.CELL; CH = g.CH || g.CELL; R = g.R; GAP = g.GAP; W = COLS * CELL; H = ROWS * CH + g.STRIP;
+    COLS = g.COLS; ROWS = g.ROWS; CELL = g.CELL; CH = g.CH || g.CELL; R = g.R; GAP = g.GAP; SPEED = g.SPEED || 5; W = COLS * CELL; H = ROWS * CH + g.STRIP;
   }
   // ---- pow that gives the same bits in every browser. Math.pow may differ in the last digit between browsers, so this
   // is fdlibm's textbook pow written with + - * / and bit reads only (no Math function but sqrt and abs, which are exact).
@@ -258,6 +260,45 @@
     clover: { name: '네잎클로버', need: ['lucky', 'heart'],  text: '상자 5개마다 하트 하나' }
   };
   var SYN_IDS = Object.keys(SYNERGIES);
+  // two different special balls melt into one ball that plays by its own rule (picture-wall journey)
+  var FUSED = {
+    steam:    { of: ['fire', 'ice'],      name: '김 폭탄 공',    text: '맞을 때마다 뜨거운 김이 둘레 여덟 칸을 데워요' },
+    plasma:   { of: ['fire', 'thunder'],  name: '플라스마 공',   text: '맞을 때마다 번개가 가까운 셋에게 옮겨붙어요' },
+    firework: { of: ['fire', 'split'],    name: '불꽃놀이 공',   text: '맞으면 불꽃 여섯 개로 터져 사방으로 날아가요' },
+    lava:     { of: ['fire', 'pierce'],   name: '용암 공',       text: '무엇이든 뚫고 가며 양옆까지 태워요' },
+    meteor:   { of: ['fire', 'heavy'],    name: '운석 공',       text: '천장을 찍고 내려와 다섯 칸 넓이로 터져요' },
+    blizzard: { of: ['ice', 'thunder'],   name: '눈보라 공',     text: '두 번 맞힐 때마다 한 줄을 얼리고 때려요' },
+    shard:    { of: ['ice', 'split'],     name: '얼음 조각 공',  text: '맞을 때마다 얼음 조각 둘이 튀어 나가요' },
+    lance:    { of: ['ice', 'pierce'],    name: '서리 창 공',    text: '맞은 세로줄을 통째로 꿰뚫고 얼려요' },
+    iceberg:  { of: ['ice', 'heavy'],     name: '빙산 공',       text: '둘레를 얼리고, 언 몬스터는 네 배로 부숴요' },
+    twin:     { of: ['thunder', 'split'], name: '쌍둥이 번개 공', text: '셋으로 갈라져 저마다 가로줄에 번개를 쳐요' },
+    cross:    { of: ['thunder', 'pierce'], name: '십자 번개 공', text: '천장에 닿을 때마다 십자 번개를 다시 쏴요' },
+    quake:    { of: ['thunder', 'heavy'], name: '천둥 망치 공',  text: '세 번 맞힐 때마다 판 전체가 피해를 입어요' },
+    pinwheel: { of: ['split', 'pierce'],  name: '바람개비 공',   text: '뚫고 가는 칼날 넷으로 갈라져요' },
+    cascade:  { of: ['split', 'heavy'],   name: '구슬 폭포 공',  text: '맞으면 천장에서 무거운 구슬 다섯이 쏟아져요' },
+    comet:    { of: ['pierce', 'heavy'],  name: '혜성 공',       text: '앞을 막는 것을 세 배로 부수며 곧장 뚫어요' }
+  };
+  var FUSED_IDS = Object.keys(FUSED);
+  var LV_IDS = BALL_IDS.concat(FUSED_IDS);
+  function fuseOf(a, b) {
+    if (a === b) return '';
+    for (var i = 0; i < FUSED_IDS.length; i++) { var o = FUSED[FUSED_IDS[i]].of; if (o.indexOf(a) >= 0 && o.indexOf(b) >= 0) return FUSED_IDS[i]; }
+    return '';
+  }
+  // the one special ball still waiting for a partner
+  function soloBall(st) { for (var i = 0; i < BALL_IDS.length; i++) if (st.bl[BALL_IDS[i]]) return BALL_IDS[i]; return ''; }
+  // many balls at once (a journey moving over): they pair up in order, forks turn into levels
+  function meltAll(counts, br) {
+    var out = {}, wait = '', wl = 0;
+    BALL_IDS.forEach(function (u) {
+      var l = counts[u] || 0; if (!l) return;
+      var f = br && br[u]; if (f) l = Math.min(l * 8, l * Math.pow(2, Math.min(3, f[0])) + 2 * f[1] + 2 * f[2]);
+      if (!wait) { wait = u; wl = l; return; }
+      var id = fuseOf(wait, u); out[id] = (out[id] || 0) + wl + l; wait = '';
+    });
+    if (wait) out[wait] = wl;
+    return out;
+  }
   // every 10 levels a ball comes to a fork: one of three, and only that ball gets it (stacks with no top)
   var BRANCHES = {
     a: { name: '강타', text: '이 공 피해 ×2 (곱해져요)' },
@@ -316,13 +357,21 @@
     m = /^([YZ])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2]) || mondayOf(+m[2]) !== +m[2]) return null; return { mode: 'weekly', dense: 1, big: 2, det: 1, tall: m[1] === 'Z' ? 1 : 0, rule: weekRule(+m[2]), seed: hashSeed('week' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
     // P<n>.<pool>.<power>-<balls>-<hearts>-<rerolls>.<hearts now>-<balls now>.<pick counts>.<branches>.<relics>: the big-field journey
-    m = /^([PQRTIABOVE2])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    // 3<the same fields>.<levels>: the picture-wall journey. The last field holds the levels of the balls and the fused balls you carry
+    var party = null;
+    if (key[0] === '3') {
+      var cut = key.lastIndexOf('.'); party = readCounts(key.slice(cut + 1), LV_IDS); if (cut < 0 || !party) return null;
+      key = key.slice(0, cut);
+    }
+    m = /^([PQRTIABOVE23])(\d{1,16})\.([0-9a-z]{1,4})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z]{1,11})-([0-9a-z]{1,11})\.([0-9a-z_]*)\.([0-9a-z_-]*)\.([0-9a-z_]*)$/.exec(key);
+    if (party && !m) return null;
     if (m) {
       // I1 is the varied opening only. Existing T journey/replay keys keep the old first board.
+      if ((m[1] === '3') !== !!party) return null;
       var trial=m[1]==='2',extended = m[1] === 'E', parc = m[1] === 'V' || extended || trial, pcourse = m[1] === 'O' || (parc && +m[2] <= 4), ptactical = m[1] === 'B' || pcourse || parc, pbalanced = m[1] === 'A' || ptactical, popening = m[1] === 'I' || (pbalanced && m[2] === '1');
       if (trial && (+m[2]<2 || +m[2]>4) || m[1] === 'I' && m[2] !== '1' || pbalanced && (+m[2] < 1 || +m[2] > (extended ? 20 : 10))) return null;
       if ((pcourse && +m[2] > 4) || (parc && (+m[2] < 1 || +m[2] > (extended ? 20 : 10)))) return null;
-      var pbig = m[1] === 'P' ? 1 : 2, pdet = m[1] === 'R' || m[1] === 'T' || popening || pbalanced ? 1 : 0, ptall = m[1] === 'T' || popening || pbalanced ? 1 : 0; m.splice(1, 1);
+      var pbig = m[1] === 'P' ? 1 : 2, pdet = party || m[1] === 'R' || m[1] === 'T' || popening || pbalanced ? 1 : 0, ptall = party || m[1] === 'T' || popening || pbalanced ? 1 : 0; m.splice(1, 1);
       var pi = stageInfo(+m[1]), pmask = parseInt(m[2], 36); if (!pi || String(+m[1]) !== m[1]) return null;
       if ((pmask & BASE_MASK) !== BASE_MASK || pmask >= (1 << UP_IDS.length)) return null;
       var plv = { power: parseInt(m[3], 36), balls: parseInt(m[4], 36), hearts: parseInt(m[5], 36), reroll: parseInt(m[6], 36) };
@@ -346,6 +395,13 @@
       }
       var parsed={ mode: 'stage', chain: true, jv: 3, dense: 1, big: pbig, det: pdet, tall: ptall, arc: parc ? 1 : 0, extended: extended ? 1 : 0, opening: popening ? 1 : 0, course: pcourse ? 1 : 0, balanced: pbalanced ? 1 : 0, tactical: ptactical ? 1 : 0, seed: hashSeed('stage' + pi.n), world: pi.land, pool: ppool, shop: { reroll: plv.reroll }, lv: plv, stageNo: pi.n,
         carry: { hearts: parseInt(m[7], 36), balls: parseInt(m[8], 36), counts: pc, br: pb, rel: pr } };
+      if (party) {
+        var bcount = 0, lcount = 0;
+        for (var bi = 0; bi < BALL_IDS.length; bi++) bcount += pc[BALL_IDS[bi]] || 0;
+        for (var li in party) lcount += party[li];
+        if (lcount > bcount * 8 || (bcount && !lcount)) return null;
+        parsed.party = 1; parsed.carry.lvs = party;
+      }
       if(trial)parsed.trial=1;return parsed;
     }
     // H: the big-field free expedition, the same fields as G
@@ -505,6 +561,25 @@
     pool = (pool || BASE_POOL).slice(); if (pool.indexOf('pierce') < 0) pool.push('pierce');
     return 'E' + journeyKeyP(n, pool, lv, carry).slice(1);
   }
+  // the newest journey: picture walls, livelier balls, and two different special balls melt into one new ball
+  function partyJourneyKey(n, pool, lv, carry) {
+    pool = (pool || BASE_POOL).slice(); if (pool.indexOf('pierce') < 0) pool.push('pierce');
+    lv = lv || {};
+    var c = { hearts: 3 + (+lv.hearts || 0), balls: PARTY.balls + (+lv.balls || 0), counts: {}, rel: {} }, lvs = {};
+    if (carry) {
+      c = { hearts: carry.hearts, balls: carry.balls, counts: carry.counts || countsOf(carry.ups || []), rel: carry.rel };
+      lvs = carry.lvs;
+      if (!lvs) { lvs = meltAll(c.counts, carry.br); c.balls += PARTY.balls - 5; }     // a journey from the older walls: its balls pair up on the way in
+    }
+    return '3' + journeyKeyP(n, pool, lv, c).slice(1) + '.' + writeCounts(lvs, LV_IDS);
+  }
+  // the same journey on the picture walls: same stage, hearts, picks, treasures and shop levels. '' when the key can't move
+  function partyKeyOf(key) {
+    var p = parseKey(key); if (!p || !p.chain || p.jv !== 3 || !p.big || p.trial) return '';
+    if (p.party) return key;
+    var k = partyJourneyKey(p.stageNo, p.pool, p.lv, { hearts: p.carry.hearts, balls: p.carry.balls, counts: p.carry.counts, br: p.carry.br, rel: p.carry.rel });
+    return newGame(k) ? k : '';
+  }
   function trialKey(n) { return n>=2&&n<=4&&Number.isInteger(n)?'2'+journeyKeyP(n, BASE_POOL.concat(['pierce','split']), {}).slice(1):''; }
   function journeyKeyT(n, pool, lv, carry) { return 'T' + journeyKeyP(n, pool, lv, carry).slice(1); }
   function journeyKeyR(n, pool, lv, carry) { return 'R' + journeyKeyP(n, pool, lv, carry).slice(1); }
@@ -524,7 +599,7 @@
     if (!st || !st.chain || !st.over || st.cause !== 'clear') return '';
     var boss = stageInfo(st.stageNo).boss, h = Math.min(st.maxHearts, st.hearts + (boss ? TUNE.cHealBoss : TUNE.cHeal));
     // every journey, whatever key it started on, goes on to a big-field key
-    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.extended ? extendedJourneyKey : st.arc ? arcJourneyKey : st.course ? courseJourneyKey : st.tactical ? tacticalJourneyKey : st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel });
+    if (st.jv >= 2) return st.stageNo >= STAGE_MAX ? '' : (st.party ? partyJourneyKey : st.extended ? extendedJourneyKey : st.arc ? arcJourneyKey : st.course ? courseJourneyKey : st.tactical ? tacticalJourneyKey : st.balanced ? balancedJourneyKey : journeyKey)(st.stageNo + 1, st.pool, st.lv, { hearts: h, balls: st.balls, counts: st.jv === 3 ? st.counts : countsOf(st.ups), br: st.br, rel: st.rel, lvs: st.party ? st.bl : null });
     if (st.stageNo >= STAGE_COUNT) return '';
     return chainKey(st.stageNo + 1, st.pool, st.shop, { hearts: h, balls: st.balls, ups: st.ups });
   }
@@ -571,8 +646,10 @@
       st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 6 + p.lv.balls; st.dmgMul = Math.min(BIG, POW(TUNE.kShop, p.lv.power));
     }
     if (p.jv === 3) {
-      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = 5 + p.lv.balls; st.dmgMul = Math.min(BIG, POW(TUNE.kShop, p.lv.power));
+      st.maxHearts = 3 + p.lv.hearts; st.hearts = st.maxHearts; st.balls = (p.party ? PARTY.balls : 5) + p.lv.balls; st.dmgMul = Math.min(BIG, POW(TUNE.kShop, p.lv.power));
+      if (p.party) { st.party = 1; st.waves = 1; }
       applyCounts(st, p.carry.counts);
+      if (p.party) { st.bl = {}; for (var pl in p.carry.lvs) st.bl[pl] = p.carry.lvs[pl]; st.specials = LV_IDS.filter(function (u) { return st.bl[u]; }); }
       if (p.big) {
         for (var bk in p.carry.br) st.br[bk] = p.carry.br[bk].slice();
         for (var rk in p.carry.rel) st.rel[rk] = p.carry.rel[rk];
@@ -833,6 +910,7 @@
     var boss = st.stage === st.bossAt;
     st.spawnLeft = boss ? 6 : st.stageNo ? 2 + ((st.stage > 1 && (st.stageNo - 1) % PER_LAND >= 5) ? 1 : 0) : 4 + Math.floor(st.stage / 2);
     st.bossDue = boss ? 1 : 0; st.helpers = 0;
+    if (st.party) { partyWall(st); return; }
     if (st.arc && st.stageNo >= 5) {
       st.spawnLeft = 0; st.bossDue = 0;
       if (st.stageNo === 10 || st.extended && st.stageNo === 20) {
@@ -885,6 +963,178 @@
       }
     }
     return b;
+  }
+
+  // ---------------------------------------------------------------- the picture walls (key prefix 3)
+  // Every stage is one picture made of monsters, 15 across. Half pictures are 8 wide and mirrored; the rest are drawn in full.
+  // s slime, b bat, t shield beetle, g golem, i imp, c treasure, X bomb, * star, o extra ball, h heart
+  var PARTY = { balls: 10, fuse: 7, bomb: 2.6, hp0: 1, hpA: 0.35, hpE: 1.9, hpP: 1.095, boss: 24, kidMax: 150, crumble: 0.18, golem: 1.6 };
+  var PICTURES = [
+    { id: 'smile', rows: ['....ssss', '..ssssss', '.sssssss', '.ssXssss', '.sssssss', '.ssbssss', '.sssbbbX', '..ssssss', '....sssh'] },
+    { id: 'heart', rows: ['..iii...', '.iiiii..', '.iiXiiio', '.iiiiiii', '..iiiiii', '...iiXii', '....iiii', '.....iii', '......ii', '.......i'] },
+    { id: 'fish', rows: ['............s..', '....ssss...ss..', '..ssssssss.ss..', '.ssXsssssssssX.', '.ssssssXssssss.', '..ssssssss.ss..', '....ssss...ss..', '..o...s.....s..'] },
+    { id: 'mushroom', rows: ['....iiii', '..iiggii', '.iiigXii', '.iXiiiii', '.iiiiigg', '....tttt', '....tXtt', '....tttt', '...o....'] },
+    { id: 'cat', rows: ['.b......', '.bb.....', '.bbb.bbb', '.bbbbbbb', '.bXXbbbb', '.bbbbbbi', '.bbbbbiX', '..bbbbbb', '....bbbb', 'o.......'] },
+    { id: 'tree', rows: ['.......*', '......ss', '.....sXs', '....ssss', '...ssssX', '..ssXsss', '.sssssss', '......gg', '..o...gg'] },
+    { id: 'castle', rows: ['g.g....t', 'ggg..g.t', 'gXg..ggg', 'gggggXgg', 'gggggggg', 'ggtggccc', 'gXtggc.c', 'ggggg..o'] },
+    { id: 'moon', rows: ['......iiii.....', '....iiiii......', '...iiiXi.....*.', '..iiiii........', '..iiii.....o...', '..iiiii........', '...iiiXi....i..', '....iiiiiiXii..', '......iiiiii...'] },
+    { id: 'butterfly', rows: ['.bb.....', 'bbbb....', 'bbXbb..t', 'bbbbbb.t', '.bbbbbXt', '...bbbbt', '..iiiiit', '.iiXii..', '.iiii..o', '..ii....'] },
+    { id: 'boat', rows: ['.......c.......', '.......cb......', '.......cbbb....', '.......cbbXb...', '.o.....cbbbbbb.', '.......c.......', '.iiiiiiiiiiiii.', '..iXiiiiiiiXi..', '...iiiiXiiii...'] },
+    { id: 'rocket', rows: ['.......g', '......gg', '.....ggg', '.....gtt', '.....gtX', '.....ggg', '..i..gXg', '.iiiiggg', '.ii..ggg', '......Xi', '..o....i'] },
+    { id: 'crown', rows: ['*......i', 'i...i..i', 'ii..ii.i', 'iii.iiii', 'iiiiiiii', 'iiXiiXii', 'iiiiiiii', 'ttttttXt', '..o.....'] },
+    { id: 'ghost', rows: ['....gggg', '..gggggg', '..gXXggg', '..gXXggg', '..gggggg', '..gggbbb', '..ggbbXb', '..gggggg', '..g.gg.g', 'o.......'] },
+    { id: 'rainbow', rows: ['....iiii', '..iiiiii', '.iiiXsss', '.iisssss', 'iiisXbbb', 'iissbbbb', 'iissbb..', 'iXsXbX.o'] },
+    { id: 'robot', rows: ['.......X', '......tt', '...ttttt', '...tXXtt', '...ttttt', '....tbbb', 't.gggggg', 't.ggXggg', 'tgggggcc', '..gggggg', '..gg...o'] },
+    { id: 'flower', rows: ['...bb.bb', '..bbbbbb', '..bbXbii', '...bbiiX', '..bbXbii', '..bbbbbb', '...bb.bb', '.......s', '...ss..s', '....sXss', 'o......s'] },
+    { id: 'gem', rows: ['...ttttt', '..tttttt', '.ttXttXt', 'tttttttt', '.ttttttt', '..ttXttt', '...ttttt', '....tttX', '.....ttt', '......tt', '.o.....t'] },
+    { id: 'owl', rows: ['..g....g', '..ggggg.', '.ggttggg', '.gtXXtgi', '.gtXXtgX', '.ggttggi', '.gggggggg'.slice(0, 8), '.gigigig', '..gggggg', '...i.i..', 'o.......'] },
+    { id: 'invader', rows: ['..s....', '...s....', '..ssssss', '.ssXssss', 'ssssssss', 's.ssssXs', 's.s.....', '....sss.', '..o.....'].map(function (r) { return (r + '........').slice(0, 8); }) },
+    { id: 'whale', rows: ['...t.t.........', '....t..........', '..ttttttt....t.', '.tttttttttt.tt.', '.tXtttttttttt..', '.tttttXttttXt..', '..ttttttttt....', '...bbbbbb..o...'] }
+  ];
+  var BOSS_WALLS = [
+    ['........', '.tt.X...', '.tt.X...', '.ttsX...', '..ssssss', '..X..X.X', 's.s.s.s.', '...o....'],
+    ['X.......', '.X.gg...', '..Xgg...', '.X.gg...', 'X.bbbbbb', '..b.b.bX', '.b.b.b.b', 'o.......'],
+    ['iii.....', 'iXi.X...', 'iii.X...', '....X...', '.t.t.t.t', 'tXt.tXt.', '.t.t.t.X', '...h...o']
+  ];
+  function pictureOf(n) { return PICTURES[(n - 1 - Math.floor((n - 1) / PER_LAND)) % PICTURES.length]; }
+  function partyHp(n) { return PARTY.hp0 * POW(1 + PARTY.hpA * (n - 1), PARTY.hpE) * POW(PARTY.hpP, n - 1); }
+  var CELL_OF = { s: 'slime', b: 'bat', t: 'beetle', g: 'golem', i: 'imp', c: 'crate', X: 'bomb', '*': 'slime', o: 'ball', h: 'heart' };
+  function putPicture(st, rows, top, base) {
+    var flip = st.stageNo % 2 === 0;
+    rows.forEach(function (r, y) {
+      for (var c = 0; c < COLS; c++) {
+        var ch = r.length === 8 ? r.charAt(c < 8 ? c : 14 - c) : r.charAt(flip ? 14 - c : c), t = CELL_OF[ch];
+        if (!t || occupied(st, c, top + y)) continue;
+        // one extra ball or heart a stage, not a mirrored pair
+        if ((t === 'ball' || t === 'heart') && r.length === 8 && c > 7) continue;
+        var e = addEnt(st, t, c, top + y, FOES[t].kind === 'o' ? 0 : Math.max(1, Math.round(base * (t === 'golem' ? PARTY.golem : FOES[t].hp))));
+        if (ch === '*') e.star = 1;
+      }
+    });
+  }
+  function partyWall(st) {
+    var n = st.stageNo, base = partyHp(n), boss = stageInfo(n).boss, i, m, spare;
+    st.spawnLeft = 0; st.bossDue = 0; st.bossAt = boss ? 1 : 0;
+    if (boss) {
+      var b = addEnt(st, 'boss', 5, 2, Math.max(10, Math.round(base * PARTY.boss)), 5, 3); b.name = WORLDS[st.world].boss; st.boss = b.id;
+      putPicture(st, BOSS_WALLS[Math.floor(n / PER_LAND - 1) % BOSS_WALLS.length], 1, base);
+    } else putPicture(st, pictureOf(n).rows, 3, n === 1 ? 1 : base);
+    // the treasures from bosses: more bombs and more star cells
+    spare = st.ents.filter(function (e) { return FOES[e.t].kind === 'm' && !FOES[e.t].boss && !FOES[e.t].boom && !e.star; });
+    for (i = 0; i < (st.rel.boom || 0) * 2 && spare.length; i++) { m = spare.splice(ri(st, 'rs', spare.length), 1)[0]; m.t = 'bomb'; m.shield = 0; m.hp = m.max = Math.max(1, Math.round(base * FOES.bomb.hp)); }
+    for (i = 0; i < (st.rel.star || 0) && spare.length; i++) spare.splice(ri(st, 'rs', spare.length), 1)[0].star = 1;
+    st.waveBricks = st.ents.filter(function (e) { return FOES[e.t].kind === 'm'; }).length;
+    st.phase = 'aim'; rebuild(st);
+  }
+  // a boss calls five friends to the top row now and then
+  function partyHelpers(st) {
+    [1, 3, 11, 13].forEach(function (c) { if (!occupied(st, c, 0)) addEnt(st, st.helpers % 2 ? 'bat' : 'bomb', c, 0, Math.max(1, Math.round(partyHp(st.stageNo)))); });
+  }
+
+  // everything next to a cell once, however many cells it covers
+  function around(st, col, row, w, h, rad, amt, src, freeze, skip) {
+    var seen = {};
+    for (var r = row - rad; r < row + h + rad; r++) for (var c = col - rad; c < col + w + rad; c++) {
+      var o = at(st, c, r); if (!o || o.dead || o.id === skip || seen[o.id] || FOES[o.t].kind === 'o') continue;
+      seen[o.id] = 1; if (freeze && FOES[o.t].kind === 'm') o.frozen = 1;
+      damage(st, o, amt, src);
+    }
+  }
+  function partyBoom(st, q) {
+    st.events.push({ k: 'boom', id: q.id });
+    around(st, q.col, q.row, 1, 1, 1, Math.max(3, Math.ceil(partyHp(st.stageNo) * PARTY.bomb)) * (st.rel.boom ? POW(2, st.rel.boom) : 1), 'boom', 0, q.id);
+  }
+  function partyFuses(st, v) {
+    var left = [];
+    for (var i = 0; i < v.booms.length; i++) { if (v.booms[i].at <= v.steps) { var q = v.booms[i]; v.booms.splice(i, 1); i--; partyBoom(st, q); } }
+    return v.booms.length;
+  }
+
+  // ---- fused balls. fusedHit runs in place of the plain hit and returns true when the ball flies on through
+  var FAN = [[0.94, -0.34], [0.5, -0.866], [0.17, -0.985], [-0.17, -0.985], [-0.5, -0.866], [-0.94, -0.34]];
+  function kid(st, b, kind, dx, dy, life) {
+    var v = st.volley; if (v.balls.length >= PARTY.kidMax) return null;
+    var k = newBall(st, v, b.type, b.x, b.y, dx, dy); k.kid = kind; k.life = life; k.w = b.w; k.temp = 1; k.split = 0;
+    k.pass = b.pass; k.passAt = 0; return k;
+  }
+  function fxEvent(st, b, e, a, more) {
+    var ev = { k: 'fused', id: b.type, a: a, x: b.x, y: b.y, e: e ? e.id : 0 }; for (var m in more) ev[m] = more[m]; st.events.push(ev);
+  }
+  function fusedHit(st, b, e, amt) {
+    var v = st.volley, t = b.type, half = Math.max(1, Math.ceil(amt / 2)), most = Math.max(1, Math.ceil(amt * 0.7)), i, o, list;
+    if (b.pass === e.id && b.steps - b.passAt <= 1) { b.passAt = b.steps; return true; }   // still inside the monster it is flying through
+    st.hits++; b.hits++; v.hits++;
+    if (b.kid) {
+      b.life--;
+      if (b.kid === 'ice' && FOES[e.t].kind === 'm') e.frozen = 1;
+      if (b.kid === 'twin' && b.hits % 3 === 0) { fxEvent(st, b, e, 'row', { row: e.row }); line(st, e, 'row', half, t); }
+      damage(st, e, b.kid === 'blade' ? half : amt, t);
+      if (b.kid === 'blade') { b.pass = e.id; b.passAt = b.steps; return true; }
+      return false;
+    }
+    var fly = t === 'lava' || t === 'lance' || t === 'pinwheel' || t === 'comet' || t === 'cross';
+    if (t === 'comet' || t === 'iceberg' || t === 'meteor' || t === 'quake' || t === 'cascade') amt *= t === 'comet' ? 3 : 2;
+    if (t === 'iceberg' && e.frozen) amt *= 2;
+    damage(st, e, amt, t);
+    switch (t) {
+      case 'steam': fxEvent(st, b, e, 'puff'); around(st, e.col, e.row, e.w, e.h, 1, half, t, 0, e.id); break;
+      case 'plasma':
+        list = st.ents.filter(function (q) { return !q.dead && q.id !== e.id && FOES[q.t].kind === 'm'; }).sort(function (p, q) { return dist2(p, e) - dist2(q, e) || p.id - q.id; }).slice(0, 3);
+        if (list.length) fxEvent(st, b, e, 'arc', { to: list.map(function (q) { return q.id; }) });
+        list.forEach(function (q) { damage(st, q, half, t); }); break;
+      case 'firework': if (!b.used) { b.used = 1; fxEvent(st, b, e, 'spark'); for (i = 0; i < 6; i++) kid(st, b, 'spark', FAN[i][0], b.vy > 0 ? -FAN[i][1] : FAN[i][1], 4); } break;
+      case 'lava': fxEvent(st, b, e, 'ember'); [-1, 1].forEach(function (dx) { o = at(st, dx < 0 ? e.col - 1 : e.col + e.w, e.row); if (o && !o.dead) damage(st, o, half, t); }); break;
+      case 'meteor': if (!b.used) { b.used = 1; fxEvent(st, b, e, 'blast'); around(st, e.col, e.row, e.w, e.h, 2, most, t, 0, e.id); } break;
+      case 'blizzard': if (!e.dead) e.frozen = 1; if (b.hits % 2 === 1) { fxEvent(st, b, e, 'snow', { row: e.row }); line(st, e, 'row', amt, t, 1); } break;
+      case 'shard': if (!e.dead) e.frozen = 1; else { fxEvent(st, b, e, 'crack'); kid(st, b, 'ice', 0, -1, 4); } kid(st, b, 'ice', -0.7071, -0.7071, 4); kid(st, b, 'ice', 0.7071, -0.7071, 4); break;
+      case 'lance': if (!e.dead) e.frozen = 1; if (!b.used) { b.used = 1; fxEvent(st, b, e, 'col', { col: e.col }); line(st, e, 'col', most, t, 1); } break;
+      case 'iceberg': fxEvent(st, b, e, 'frost'); around(st, e.col, e.row, e.w, e.h, 1, 1, t, 1, e.id); if (!e.dead) e.frozen = 1; break;
+      case 'twin':
+        if (!b.used) { b.used = 1; kid(st, b, 'twin', -0.5, b.vy > 0 ? 0.866 : -0.866, 14); kid(st, b, 'twin', 0.5, b.vy > 0 ? 0.866 : -0.866, 14); }
+        if (b.hits % 3 === 1) { fxEvent(st, b, e, 'row', { row: e.row }); line(st, e, 'row', half, t); } break;
+      case 'cross': if (!b.used) { b.used = 1; fxEvent(st, b, e, 'cross', { row: e.row, col: e.col }); line(st, e, 'row', half, t); line(st, e, 'col', half, t); } break;
+      case 'quake': v.drum = (v.drum | 0) + 1; if (v.drum % 3 === 0) { fxEvent(st, b, e, 'quake'); list = st.ents.slice(); for (i = 0; i < list.length; i++) if (!list[i].dead && FOES[list[i].t].kind === 'm') damage(st, list[i], Math.max(1, Math.ceil(amt / 3)), t); } break;
+      case 'pinwheel': if (!b.used) { b.used = 1; fxEvent(st, b, e, 'spark'); [1, 2, 3, 4].forEach(function (q) { kid(st, b, 'blade', FAN[q][0], b.vy > 0 ? -FAN[q][1] : FAN[q][1], 7); }); } break;
+      case 'comet': fxEvent(st, b, e, 'smash'); break;
+      case 'cascade': fxEvent(st, b, e, 'smash'); if (!b.used) { b.used = 1; fxEvent(st, b, e, 'pour'); for (i = 0; i < 5; i++) { o = kid(st, b, 'pebble', i % 2 ? 0.17 : -0.17, 0.985, 3); if (o) { o.x = W * (i + 0.5) / 5; o.y = R + 2; } } } break;
+    }
+    if (fly) { b.pass = e.id; b.passAt = b.steps; }
+    return fly;
+  }
+  function dist2(p, q) { var x = (p.col - q.col) * CELL, y = (p.row - q.row) * CH; return x * x + y * y; }
+  function line(st, e, dir, amt, src, freeze) {
+    var seen = {}; seen[e.id] = 1;
+    for (var i = 0; i < (dir === 'row' ? COLS : ROWS); i++) {
+      var o = dir === 'row' ? at(st, i, e.row) : at(st, e.col, i); if (!o || o.dead || seen[o.id] || FOES[o.t].kind === 'o') continue;
+      seen[o.id] = 1; if (freeze && FOES[o.t].kind === 'm') o.frozen = 1; damage(st, o, amt, src);
+    }
+  }
+  // the ceiling winds some fused balls up again
+  function ceilingHit(st, b) {
+    if (b.kid || !FUSED[b.type]) return;
+    b.ceil = (b.ceil | 0) + 1;
+    if (b.type === 'meteor' || b.type === 'cross' || b.type === 'lance' || b.type === 'cascade' && b.ceil <= 1) b.used = 0;
+  }
+  // a picked ball: alone it waits, with a different one waiting the two melt into one
+  function meltIn(st, u) {
+    var solo = soloBall(st), id = solo && fuseOf(solo, u);
+    if (!id) { st.bl[u] = (st.bl[u] || 0) + 1; }
+    else {
+      var had = st.bl[id] || 0; st.bl[id] = had + st.bl[solo] + 1; delete st.bl[solo];
+      st.events.push({ k: 'melt', id: id, a: solo, b: u, lv: st.bl[id], had: had });
+    }
+    st.specials = LV_IDS.filter(function (q) { return st.bl[q]; });
+    if (st.specials.length > st.balls) st.balls = st.specials.length;
+  }
+  // three cards: a partner for the ball that waits always comes up, and never three balls once you have one
+  function partyOffer(st) {
+    var solo = soloBall(st), balls = st.pool.filter(function (u) { return UPS[u].ball; });
+    var rest = st.pool.filter(function (u) { return !UPS[u].ball && !(u === 'guide' && st.guide) && !(u === 'first' && st.firstX) && !(u === 'lucky' && st.lucky); });
+    function take(list) { return list.length ? list.splice(ri(st, 'rp', list.length), 1)[0] : null; }
+    var first = !solo && !FUSED_IDS.some(function (q) { return st.bl[q]; }), offer = [];
+    if (solo) balls = balls.filter(function (u) { return u !== solo; });
+    offer.push(take(balls)); offer.push(first || rand(st, 'rp') < 0.45 ? take(balls) : take(rest)); offer.push(first ? take(balls) : take(rest));
+    st.offer = offer.filter(Boolean); st.offerKind = ''; st.phase = 'pick';
   }
 
   // ---------------------------------------------------------------- grid
@@ -976,7 +1226,7 @@
   // every ball you have flies; past MAXPHYS they share out into glowing balls that each count for several
   function ballListW(st) {
     var cnt = {}, order = [], total = 0, i;
-    for (i = 0; i < st.specials.length; i++) { var s = st.specials[i]; if (!cnt[s]) { cnt[s] = ballCopies(st.bl[s]) + (st.br && st.br[s] ? 2 * st.br[s][1] : 0); order.push(s); } }
+    for (i = 0; i < st.specials.length; i++) { var s = st.specials[i]; if (!cnt[s]) { cnt[s] = (st.party ? (FUSED[s] ? 1 + Math.floor(st.bl[s] / 2) : 1) : ballCopies(st.bl[s])) + (st.br && st.br[s] ? 2 * st.br[s][1] : 0); order.push(s); } }
     for (i = 0; i < order.length; i++) total += cnt[order[i]];
     var normals = Math.max(0, st.balls - st.specials.length); if (normals) { cnt.n = normals; order.push('n'); total += normals; }
     var types = [], w = [];
@@ -989,7 +1239,7 @@
   }
   function startVolley(st, k) {
     var d = AIM[k], bl = st.dense ? ballListW(st) : null, list = bl ? bl.types : ballList(st);
-    st.volley = { k: k, dx: d[0], dy: d[1], list: list, wts: bl ? bl.w : null, mult: 1, hits: 0, launched: 0, balls: [], steps: 0, landX: -1, dmg: 0, kills: 0, firstDone: false, sinceLaunch: LAUNCH_GAP };
+    st.volley = { k: k, dx: d[0], dy: d[1], list: list, wts: bl ? bl.w : null, mult: 1, hits: 0, launched: 0, balls: [], booms: [], steps: 0, landX: -1, dmg: 0, kills: 0, firstDone: false, sinceLaunch: LAUNCH_GAP };
     st.phase = 'fly'; st.shots++; st.events = [];
     if (st.det && st.sweep > 0) {
       st.sweep--; var sw = 0;
@@ -1038,7 +1288,11 @@
         var leader = st.ents.filter(function (o) { return o.id === st.boss && !o.dead; })[0];
         if (leader) { st.events.push({ k: 'relay', id: e.id }); damage(st, leader, Math.max(1, Math.round(leader.max * 0.08)), 'relay'); }
       }
-      if (f.boom) {
+      if (f.boom && st.party) {
+        // a short fuse, so a chain runs through the picture instead of going off all at once
+        if (st.volley) st.volley.booms.push({ id: e.id, col: e.col, row: e.row, at: st.volley.steps + PARTY.fuse });
+        else partyBoom(st, { id: e.id, col: e.col, row: e.row });
+      } else if (f.boom) {
         st.events.push({ k: 'boom', id: e.id });
         for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
           var n = at(st, e.col + dc, e.row + dr); if (n && n !== e) damage(st, n, f.boom + st.power - 1 + (st.dense ? Math.ceil(e.max * 0.8) : 0), 'boom');
@@ -1057,6 +1311,7 @@
     if (b.type === 'fire') amt += 1;
     if (b.type === 'heavy') amt = 3 + (st.power - 1);
     amt *= b.w;
+    var fu = st.party && b.type !== 'n' && (FUSED[b.type] || b.kid);
     var L = st.dense && b.type !== 'n' ? st.bl[b.type] || 1 : 0, awake = L >= 5;
     if (L) amt = Math.round(amt * lvMul(L));
     var br = L && st.big ? st.br[b.type] : null, bombNow = false;
@@ -1074,6 +1329,7 @@
     }
     if (st.arc && e.t === 'boss' && v.bankOpen) amt *= 3;
     if (!v.firstDone && st.firstX && FOES[e.t].kind !== 'o') { amt *= 3; v.firstDone = true; st.events.push({ k: 'first', id: e.id }); }
+    if (fu) return fusedHit(st, b, e, amt);
     st.hits++; b.hits++; v.hits++;
     var killed = damage(st, e, amt, b.type) > 0 && e.dead;
     if (bombNow) blast(st, e, amt);
@@ -1135,12 +1391,13 @@
       if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vx = -b.vx; else b.x = nx; } else b.x = nx;
       var rawY = b.y + b.vy, ny = rawY < R ? reflectedNext(b.y, b.vy, R, Infinity) : rawY;
-      if (rawY < R) { b.vy = -b.vy; b.wb = (b.wb | 0) + 1; }
+      if (rawY < R) { b.vy = -b.vy; b.wb = (b.wb | 0) + 1; if (st.party) ceilingHit(st, b); }
       e = solidHit(st, b.x, ny, orbs);
       if (e && !b.hits) trickShot(st, b);
       if (e) { through = hitBy(st, b, e); if (!through) b.vy = -b.vy; else b.y = ny; } else b.y = ny;
       for (var i = 0; i < orbs.length; i++) collect(st, orbs[i]);
       orbs.length = 0;
+      if (b.kid && b.life <= 0) { b.done = true; b.gone = 1; return true; }
       if (b.y >= H - R && b.vy > 0) { b.done = true; b.y = H - R; return true; }
     }
     // long flights curve gently down so every volley ends
@@ -1157,9 +1414,10 @@
     var alive = 0;
     for (var i = 0; i < v.balls.length; i++) {
       var b = v.balls[i]; if (b.done) continue;
-      if (moveBall(st, b)) { if (v.landX < 0 && !b.temp) v.landX = b.x; if (st.tall && !b.temp) floorSlot(st, v, b); }
+      if (moveBall(st, b)) { if (b.gone) continue; if (v.landX < 0 && !b.temp) v.landX = b.x; if (st.tall && !b.temp) floorSlot(st, v, b); }
       else alive++;
     }
+    if (st.party) alive += partyFuses(st, v);
     if (v.steps > 6000) for (i = 0; i < v.balls.length; i++) v.balls[i].done = true, alive = 0;
     if (alive === 0 && v.launched >= v.list.length) { endVolley(st); return true; }
     return false;
@@ -1192,7 +1450,7 @@
       var f = FOES[e.t];
       if (e.bankFuse) continue; // persistent harmless bumper switches never reach the floor
       if (!quiet && e.frozen) { e.frozen = 0; continue; }
-      if (f.slow && !quiet) { e.skip = (e.skip + 1) % 2; if (e.skip) continue; }
+      if (f.slow && !quiet && !st.party) { e.skip = (e.skip + 1) % 2; if (e.skip) continue; }
       if (f.boss && !quiet) { e.skip = (e.skip + 1) % 2; if (e.skip) continue; }
       e.row++;
       if (e.row + e.h > ROWS) {
@@ -1222,7 +1480,7 @@
     if (st.big !== 2 || st.spawnLeft > 0 || st.bossDue || st.stage === st.bossAt) return;
     var left = st.ents.filter(function (e) { return !e.dead && FOES[e.t].kind === 'm'; });
     var limit=st.trial&&st.shots>=2?4:3;
-    if (!left.length || left.length > Math.max(limit, Math.round((st.waveBricks || 0) * tb(st, 'Crumble')))) return;
+    if (!left.length || left.length > Math.max(limit, Math.round((st.waveBricks || 0) * (st.party ? PARTY.crumble : tb(st, 'Crumble'))))) return;
     st.events.push({ k: 'crumble', n: left.length });
     for (var i = 0; i < left.length; i++) damage(st, left[i], left[i].hp + left[i].shield, 'boom');
   }
@@ -1236,6 +1494,7 @@
       if (st.hearts <= 0) { rebuild(st); return finish(st, 'out'); }
       if (st.bossDue && st.turn >= 2) { placeBoss(st); }
       else if (st.spawnLeft > 0) { if (st.course) courseReinforcements(st); else spawnRow(st, 0); st.spawnLeft--; }
+      else if (st.party) { if (st.bossAt && st.turn % 3 === 2 && st.helpers < 6) { st.helpers++; partyHelpers(st); } }
       else if (!st.arc && st.stage === st.bossAt && st.helpers < 5 && monstersLeft(st) && st.turn % (st.dense ? 2 : 3) === 0) { st.helpers++; spawnRow(st, 0); }   // the boss calls a few helpers
       st.turn++;
       rebuild(st);
@@ -1273,6 +1532,7 @@
     st.events.push({ k: 'relic', id: r });
   }
   function makeOffer(st) {
+    if (st.party) return partyOffer(st);
     var pool = st.pool.filter(function (u) {
       if (u === 'guide' && st.guide) return false;
       if (u === 'more' && st.chain && st.ballCap && st.balls >= st.ballCap) return false;
@@ -1295,6 +1555,7 @@
     else if (u === 'guide') st.guide = 1;
     else if (UPS[u].ball && st.dense) {
       // the packed field: a ball you already have levels up instead (no top). Every 5 levels it changes look and gets one more copy; at 5 it wakes up
+      if (st.party && !counted) return meltIn(st, u);
       if (!st.bl[u]) st.specials.push(u);
       st.bl[u] = (st.bl[u] || 0) + 1;
       if (st.bl[u] % 5 === 0) st.events.push({ k: 'ballup', id: u, lv: st.bl[u] });
@@ -1324,6 +1585,7 @@
     }
   }
   function synCheck(st) {
+    if (st.party) { if (st.syn.indexOf('clover') < 0 && has(st, 'lucky') && has(st, 'heart')) { st.syn.push('clover'); st.events.push({ k: 'syn', id: 'clover' }); } return; }
     for (var i = 0; i < SYN_IDS.length; i++) {
       var s = SYNERGIES[SYN_IDS[i]];
       if (st.syn.indexOf(SYN_IDS[i]) < 0 && has(st, s.need[0]) && has(st, s.need[1])) { st.syn.push(SYN_IDS[i]); st.events.push({ k: 'syn', id: SYN_IDS[i] }); }
@@ -1357,7 +1619,7 @@
         return nextWave(st);
       }
       applyUp(st, u); st.offer = null;
-      if (st.big && UPS[u].ball && st.bl[u] % 10 === 0) {    // a fork every 10 levels: pick one of three for this ball
+      if (st.big && !st.party && UPS[u].ball && st.bl[u] % 10 === 0) {    // a fork every 10 levels: pick one of three for this ball
         st.offer = BRANCH_IDS.slice(); st.offerKind = 'branch'; st.branchBall = u; st.events.push({ k: 'fork', id: u, lv: st.bl[u] });
         return true;
       }
@@ -1379,7 +1641,7 @@
     return { mode: st.mode, world: st.world, star: st.star || 0, stageNo: st.stageNo | 0, chain: !!st.chain, jv: st.jv | 0, power0: st.lv ? 1 + st.lv.power : 1, dmgMul: st.dmgMul || 1, next: nextChainKey(st), maxHearts: st.maxHearts, stars: st.stars | 0, waves: st.waves, score: st.score, cause: st.cause, stagesCleared: st.stagesCleared, stage: st.stage,
       kills: st.kills, crates: st.crates, coins: st.coins, hits: st.hits, shots: st.shots, bossKills: st.bossKills, safeStages: st.safeStages | 0, bestVolley: st.bestVolley,
       balls: st.balls, power: st.power, orbs: st.orbs, dense: st.dense | 0, big: st.big | 0, br: JSON.parse(JSON.stringify(st.br || {})), rel: JSON.parse(JSON.stringify(st.rel || {})), bestCombo: st.bestCombo | 0, heartsLost: st.heartsLost, hearts: st.hearts, ups: st.ups.slice(), syn: st.syn.slice(),
-      specials: st.specials.slice(), bl: JSON.parse(JSON.stringify(st.bl || {})), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
+      party: st.party | 0, fused: st.party ? FUSED_IDS.filter(function (u) { return st.bl[u]; }) : [], specials: st.specials.slice(), bl: JSON.parse(JSON.stringify(st.bl || {})), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
   }
 
   // ---------------------------------------------------------------- share and verify
@@ -1390,7 +1652,7 @@
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DENUVYLZ]\d{8}|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([DENUVYLZ]\d{8}|3\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -1420,7 +1682,7 @@
   var api = {
     RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
     BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
-    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, extendedJourneyKey: extendedJourneyKey, trialKey:trialKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
+    weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, extendedJourneyKey: extendedJourneyKey, partyJourneyKey: partyJourneyKey, partyKeyOf: partyKeyOf, FUSED: FUSED, FUSED_IDS: FUSED_IDS, LV_IDS: LV_IDS, fuseOf: fuseOf, soloBall: soloBall, PARTY: PARTY, PICTURES: PICTURES, pictureOf: pictureOf, trialKey:trialKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
     BASE_POOL: BASE_POOL, SYNERGIES: SYNERGIES, SYN_IDS: SYN_IDS, SHOP: SHOP, SHOP_IDS: SHOP_IDS, JSHOP_IDS: JSHOP_IDS,
     dayKey: dayKey, validDayKey: validDayKey, dailyWorld: dailyWorld, parseKey: parseKey, dailyKey: dailyKey, freeKey: freeKey,

@@ -18,7 +18,6 @@ legacy keys and challenges are unchanged. The generated index is rebuilt from sr
 
 - npm test
 - node tests/quality-audit.browser.cjs
-- node tests/tactical-meadow.browser.cjs
 - node tests/standardpad.browser.cjs
 - node tests/pc-fx.browser.cjs
 

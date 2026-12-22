@@ -26,7 +26,7 @@
   }
 
   function gameboxCheckpoint() { if (!st || st.over) return true;return persist(); }
-  var B = window.BB, S = window.BBS, A = window.BBA, ART = window.BBArt, FINISH = window.BBFinish, L = window.BBL, T = L.T, ADS = window.GameAds;
+  var B = window.BB, S = window.BBS, A = window.BBA, ART = window.BBArt, FINISH = window.BBFinish, PT = window.BBParty, MUSIC = window.GameMusic || null, L = window.BBL, T = L.T, ADS = window.GameAds;
   function $(id) { return document.getElementById(id); }
   // the CrazyGames build (games/crazygames/cg-core.js) sets window.CG and GAMEBOX_STORE (its saved data) before this runs;
   // the github.io page has neither, so everything below that asks CGM behaves there exactly as before
@@ -115,7 +115,7 @@
 
   // ---------------------------------------------------------------- screens
   var SCREENS = ['title', 'play', 'map', 'shop', 'codex', 'verify', 'settings'];
-  var OVERLAYS = ['pick', 'pause', 'result', 'tut'];
+  var OVERLAYS = ['pick', 'melt', 'pause', 'result', 'tut'];
   var screenId = '', shopReturn = 'title';
   function show(id) {
     if (id !== screenId && padFocus && document.activeElement === padFocus && padFocus.blur) padFocus.blur();
@@ -133,6 +133,7 @@
       if (id === 'play' && wasPicking && $('play').focus) $('play').focus({ preventScroll: true });
     }
     if (id === 'title') { refreshFromDisk();renderTitle();if(storageState)saveWarning(); }
+    if (MUSIC) MUSIC.mood(id === 'play' && st && !st.over ? (st.bossAt && st.party || st.stage === st.bossAt ? 'tense' : 'play') : id === 'pick' || id === 'melt' ? 'calm' : 'menu');
     if (CGM) ADS.setPlaying(id === 'play' && !!st && !st.over && !paused);   // CrazyGames: gameplay only while a board is really played
     else ADS.playing(id === 'play' || id === 'pick' || id === 'pause');   // ads never while a board is on
   }
@@ -142,7 +143,7 @@
     var my = ++toastT; later(function () { if (my === toastT) t.classList.add('hidden'); }, ms || 1800);
   }
   function applySettings() {
-    A.set(d.sound);
+    A.set(d.sound); if (MUSIC) MUSIC.sound(d.sound);
     document.body.className = 'theme-' + d.theme + (d.motion ? ' motion' : '');
     $('btnSpeed').textContent = '×' + ([1, 1, 2, 4][d.speed] || 1);
     syncNative(); syncVolleyAdvance();
@@ -233,15 +234,13 @@
     peakLeft = 0;
     // a first-time player is bouncing after one tap: no tutorial wall, just a short hint on the board (the full how-to is in settings)
     var first = !d.tut; if (first) { d.tut = true; save(); }
-    if(!begin(s, journey))return false; if(storageState)saveWarning();else if (first) toast(T('누른 채로 겨누고, 떼면 쏴요'), 4000); return true;
+    if(!begin(s, journey))return false; if(storageState)saveWarning();else if (first && !s.party) toast(T('누른 채로 겨누고, 떼면 쏴요'), 4000); return true;
   }
   function journeyKey() {
     var lv = S.journeyLv(d), pool = S.unlockedUps(d, B.BASE_POOL);
-    if (d.journey && 'TIABOVE'.indexOf(d.journey.key[0]) >= 0 && B.newGame(d.journey.key)) return d.journey.key;
-    if (d.journey && 'PQR'.indexOf(d.journey.key[0]) >= 0 && B.newGame('T' + d.journey.key.slice(1))) {
-      // a journey from the 10 x 13 field or an earlier brick wall: the same stage, hearts, balls, forks and treasures, now on the newest rules (taller bricks)
-      d.journey = { key: 'T' + d.journey.key.slice(1), n: d.journey.n }; return d.journey.key;
-    }
+    // the picture walls: a journey already there goes on, one from any earlier brick wall moves over at the same stage
+    var up = d.journey && B.partyKeyOf(d.journey.key);
+    if (up) { d.journey = { key: up, n: d.journey.n }; return up; }
     if (d.journey && 'KJC'.indexOf(d.journey.key[0]) >= 0) {
       // a journey from an older version: carry it onto the big field, same stage, same hearts, balls and picks
       var old = B.parseKey(d.journey.key);
@@ -252,14 +251,26 @@
         var g = B.newGame(B.journeyKey(old.stageNo, pool, lv, { hearts: 1, balls: 5 + lv.balls, counts: cnt }));
         if (g) {
           var k = B.journeyKey(old.stageNo, pool, lv, { hearts: Math.max(1, Math.min(g.maxHearts, old.carry.hearts)), balls: Math.max(g.balls, old.carry.balls), counts: cnt });
-          if (B.newGame(k)) { d.journey = { key: k, n: old.stageNo }; return k; }
+          k = B.partyKeyOf(k); if (k) { d.journey = { key: k, n: old.stageNo }; return k; }
         }
       }
     }
     d.journey = null;
-    return B.extendedJourneyKey(1, pool, lv);
+    return B.partyJourneyKey(1, pool, lv);
   }
-  function startJourney() { if(!st)refreshFromDisk();if (d.run && d.run.journey) return resume(); return start(journeyKey(), true); }
+  function startJourney() {
+    if(!st)refreshFromDisk();
+    if (moveOver()) return true;
+    if (d.run && d.run.journey) return resume(); return start(journeyKey(), true);
+  }
+  // a journey stage left half done on an older wall starts again on its picture wall, with everything it began with
+  function moveOver() {
+    if (!d.run || !d.run.journey) return false;
+    var p = B.parseKey(d.run.key), up = p && !p.party && B.partyKeyOf(d.run.key); if (!up) return false;
+    d.run = null; d.journey = { key: up, n: p.stageNo }; if (!save()) return false;
+    if (!start(up, true)) return false;
+    toast(words('벽이 새로워졌어요. 스테이지 ' + fmt(p.stageNo) + '를 가진 것 그대로 다시 시작해요', 'New walls! Stage ' + fmt(p.stageNo) + ' starts again with all you had'), 4200); return true;
+  }
   function startFree() { return startJourney(); }
   function startStage(n) {
     var cur = S.journeyStage(d);
@@ -270,6 +281,7 @@
     practice = false;
     if(!st)refreshFromDisk();if (!d.run) return false;
     if(isRetiredFree(d.run))return startJourney();
+    if(moveOver())return true;
     var pending = d.run.flightScore, s = B.replay(d.run.key, d.run.log);
     if(!s){storageState='damaged';saveWarning();return false;}
     if(s.over){d.run=null;save();return startFree();}
@@ -294,12 +306,14 @@
       : T(B.WORLDS[st.world].name) + (st.star ? ' ★' + fmt(st.star) : '') + ' ' + st.stage + '/' + st.waves + (st.mode === 'daily' ? ' · ' + T('오늘의 원정') : st.mode === 'weekly' ? ' · ' + T('이번 주 원정') + ': ' + T(B.WEEK_RULES[st.rule].name) : '');
     $('hScore').textContent = fmt(st.score);
     var sp = '';
-    if (st.dense) st.specials.forEach(function (u) { sp += ' · ' + T(B.UPS[u].name) + ' Lv ' + fmt(st.bl[u] || 1); });
+    if (st.party) sp = '';      // the line-up on the board already shows them
+    else if (st.dense) st.specials.forEach(function (u) { sp += ' · ' + T((B.UPS[u] || B.FUSED[u]).name) + ' Lv ' + fmt(st.bl[u] || 1); });
     else if (st.specials.length) sp = ' (' + T('특별 {n}', { n: st.specials.length }) + ')';
     $('hBalls').textContent = T('공 {n}개', { n: fmt(st.balls) }) + (st.power > 1 ? ' · ' + T('힘 {n}', { n: fmt(st.power) }) : '') + sp;
     var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
     var hint = T('누른 채로 겨누고, 떼면 쏴요');
     if (danger) hint = T('바닥에 가까운 몬스터부터 노려요');
+    else if (st.party) hint = partyHint();
     else if (st.extended && st.stageNo === 20) hint = words('이번 발사 '+(st.turn%2?'오른쪽':'왼쪽')+' 금빛 스위치 · 다음 발사는 반대편', 'This volley: '+(st.turn%2?'right':'left')+' gold switch · next volley changes sides');
     else if (st.arc && st.stageNo === 10) hint = words('금빛 표식을 벽 반사로 맞히면 그 발사 동안 보스 피해 ×3', 'Bank into a gold switch: boss damage ×3 for that volley');
     else if (st.extended && st.stageNo > 10) hint = words('세로 기둥은 관통 · 흩어진 날개는 분열 · 빈 옆길은 반사', 'Pierce columns · split across wings · bank through open sides');
@@ -322,6 +336,15 @@
     $('hHint').textContent = st.phase === 'aim' ? hint : st.phase === 'fly' ? T('누르면 배속 변경') : '';
   }
 
+  function partyHint() {
+    var solo = B.soloBall(st);
+    if (st.stageNo === 1 && st.shots === 0) return T('누른 채로 겨누고, 떼면 쏴요');
+    if (st.stageNo === 1) return words('빨간 폭탄을 맞히면 옆 폭탄까지 줄줄이 터져요', 'Hit a red bomb and the ones beside it go off too');
+    if (st.bossAt) return words('두목 옆 폭탄을 터뜨리면 크게 아파해요', 'Bombs next to the boss hurt it a lot');
+    if (st.stageNo <= 4 && solo) return words(T(B.UPS[solo].name) + '은 다른 공을 만나면 합쳐져요', 'Your ' + T(B.UPS[solo].name) + ' melts together with the next different ball');
+    return words('그림 안쪽 빈틈으로 넣으면 오래 튕겨요', 'Slip balls into the gaps and they bounce for longer');
+  }
+
   // ---------------------------------------------------------------- canvas
   var cv = null, g = null, scale = 1, dpr = 1;
   function sizeArena() {
@@ -330,7 +353,7 @@
     var vw = window.innerWidth || 380, vh = window.innerHeight || 700;
     if (CGM) cgLayout();
     var landscape = vw >= 760 && vw / vh >= 1.35;
-    var availW = landscape ? Math.min(660, vw - 332) : Math.min(vw - 4, vw >= 1000 ? 660 : 460);
+    var availW = landscape ? Math.min(vh >= 850 ? 820 : 660, vw - (vw >= 1500 && vh >= 850 ? 660 : 332)) : Math.min(vw - 4, vw >= 1000 ? 660 : 460);
     var availH = landscape ? Math.max(240, vh - 28) : Math.max(320, vh - 205);
     var slot=$('arenaWrap');
     // On phones CSS reserves the controls first. Fit to the actual remaining slot instead of forcing a 320px canvas.
@@ -392,7 +415,7 @@
     for (var i = 0; i < ev.length; i++) {
       var e = ev[i], c;
       switch (e.k) {
-        case 'hit': c = centerOf(e.id); contactMark(e.id, false); fx.flash[e.id] = 1; combo++; if (!WALL() && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo);
+        case 'hit': c = centerOf(e.id); contactMark(e.id, false); fx.flash[e.id] = 1; combo++; if (!WALL() && !st.party && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo);
           if (combo >= 50 && combo % 50 === 0 && ((combo / 50) & (combo / 50 - 1)) === 0) {   // 50, 100, 200, 400 ... hits in one volley
             A.chord(Math.round(Math.log(combo / 50) / Math.LN2)); if (praiseOn()) floatText(GG.W / 2, 40, T('{n}타!', { n: fmt(combo) }), '#ffe14d', 1);
           }
@@ -416,7 +439,8 @@
         case 'coins': c = centerOf(e.id); burst(c[0], c[1], '#f2c94c', 12); floatText(c[0], c[1] - 14, T('+{n} 동전', { n: fmt(e.n) }), '#ffd34d'); A.coin(); break;
         case 'orb': c = centerOf(e.id); floatText(c[0], c[1], T('+1 공'), '#ffffff', 1); burst(c[0], c[1], '#ffffff', 8); A.orb(); break;
         case 'heal': c = centerOf(e.id); floatText(c[0], c[1], '+♥', '#ff7aa2', 1); A.orb(); break;
-        case 'boom': c = centerOf(e.id); burst(c[0], c[1], '#ff9a3d', 22, true); ring(c[0], c[1], '#ff9a3d'); A.boom(); break;
+        case 'boom': c = centerOf(e.id); burst(c[0], c[1], '#ff9a3d', 22, true); ring(c[0], c[1], '#ff9a3d'); A.boom();
+          if (st.party && st.volley) { st.volley.chain = (st.volley.chain | 0) + 1; if (st.volley.chain >= 3) { floatText(c[0], c[1] - 14, words('연쇄 ' + st.volley.chain + '!', 'Chain ' + st.volley.chain + '!'), '#ffd34d', 1); A.chord(Math.min(7, st.volley.chain - 3)); } } break;
         case 'zap': fx.zap.push({ row: e.row, life: 1 }); A.zap(); break;
         case 'freeze': A.freeze(); break;
         case 'first': c = centerOf(e.id); floatText(c[0], c[1] - 20, T('첫 한 방 ×3'), '#ffb84d', 1); break;
@@ -425,6 +449,8 @@
         case 'bankopen': toast(words('약점 개방! 이번 발사 보스 피해 ×3', 'Weak point open! Boss damage ×3 this volley'), 1600); A.boss(); break;
         case 'ballup': toast(T('{ball} Lv {n}! 모양이 바뀌었어요', { ball: T(B.UPS[e.id].name), n: e.lv }) + (e.lv === 5 ? ' · ' + T(AWAKE[e.id] || '') : ''), 2600); break;
         case 'split': break;
+        case 'fused': fusedFx(e); break;
+        case 'melt': break;                 // the melting scene has the screen (showMelt)
         case 'arm': c = centerOf(e.id); floatText(c[0], c[1] - 16, T('한 번 더!'), '#ff9a7a', 1); ring(c[0], c[1], '#ff7a5a'); break;
         case 'blast': c = centerOf(e.id); burst(c[0], c[1], '#ff7a3d', 30, true); ring(c[0], c[1], '#ffb84d'); floatText(c[0], c[1] - 20, T('펑!'), '#ffb84d', 1); A.boom(); vib(20); break;
         case 'awaken': banner(T('{ball} 각성! {name}', { ball: T(B.UPS[e.id].name), name: awakeName(e.id, e.lv) })); fx.wash = 1; A.boss(); vib(40);
@@ -444,6 +470,13 @@
         case 'volley': peakLeft = Math.max(peakLeft, aliveMonsters()); fx.meter = { dmg: e.dmg, hits: e.hits, kills: e.kills, mult: e.mult, best: e.best && st.shots > 1, life: 1.6, end: 1 }; break;
       }
     }
+  }
+  function fusedFx(e) {
+    var f = B.FUSED[e.id]; A.fused(e.id, f.of, e.a);
+    fx.melts = fx.melts || []; if (calm()) return;
+    if (fx.melts.length > 26) fx.melts.shift();
+    var c = e.e ? centerOf(e.e) : [e.x, e.y];
+    fx.melts.push({ a: e.a, x: c[0], y: c[1], row: e.row, col: e.col, c1: f.of[0], c2: f.of[1], life: 1, to: (e.to || []).map(centerOf) });
   }
   // the floor of the tall wall: seven slots, x1 x2 x3. A ball that lands there scores its hits times the slot.
   var SLOT_COL = { 1: 'rgba(200, 210, 240, ', 2: 'rgba(110, 200, 255, ', 3: 'rgba(255, 210, 70, ' };
@@ -468,7 +501,7 @@
     label(T('다음'), x0 + 15, y + 4, 10, '#c9d3ff');
     for (var j = 0; j < order.length; j++) {
       var bx = x0 + 30 + j * item + 6, tp = order[j];
-      ART.ball(g, tp, bx, y, 4.5, tp !== 'n' ? B.ballTier(st.bl[tp]) : 0);
+      if (B.FUSED[tp]) PT.fusedBall(g, tp, bx, y, 5, frame / 60); else ART.ball(g, tp, bx, y, 4.5, tp !== 'n' ? B.ballTier(st.bl[tp]) : 0);
       label('×' + fmt(seen[tp]), bx + 19, y + 4, 10, '#ffffff');
     }
     if (more) label('…', x0 + width - 8, y + 4, 10, '#ffffff');
@@ -666,6 +699,12 @@
       var e = st.ents[i]; if (e.dead || (WALL() && !B.FOES[e.t].boss && !e.bankFuse)) continue;
       var o = fx.disp[e.id] || { a: 1 }, rc = entRect(e);
       g.globalAlpha = o.a == null ? 1 : o.a;
+      if (st.party && !B.FOES[e.t].boss && B.FOES[e.t].kind !== 'o') {
+        PT.brick(g, e, rc, t, { flash: fx.flash[e.id] || 0, calm: calm() }); g.globalAlpha = 1;
+        if (d.hpNums) label(tiny(Math.ceil(e.hp)), rc.x + rc.w / 2, rc.y + rc.h - 4, 9);
+        if (e.row + e.h >= GG.ROWS && !e.frozen) { g.strokeStyle = 'rgba(255, 110, 110, ' + (0.6 + 0.4 * Math.sin(t * 6)) + ')'; g.lineWidth = 2; ART.rr(g, rc.x, rc.y, rc.w, rc.h, 5); g.stroke(); }
+        continue;
+      }
       if (e.bankFuse) FINISH.tile(g, rc.x, rc.y, rc.w, rc.h, st.extended && st.stageNo===20 && (e.col<10?0:1)!==st.turn%2 ? '#555d75' : '#b88a29', true);
       else ART.foe(g, e.t, rc.x, rc.y, rc.w, rc.h, t, { flash: fx.flash[e.id] || 0, frozen: e.frozen }, st.world);
       g.globalAlpha = 1;
@@ -734,7 +773,7 @@
     // balls
     if (st.volley) {
       var v = st.volley;
-      for (var bi = 0; bi < v.balls.length; bi++) { var b = v.balls[bi]; if (!b.done) { if (!calm() && bi < 24) FINISH.flight(g, b.x, b.y, b.vx, b.vy, GG.R, b.type); ART.ball(g, b.type, b.x, b.y, bi === 0 ? GG.R + .7 : GG.R * .82, st.dense && b.type !== 'n' ? B.ballTier(st.bl[b.type]) : 0, b.w);
+      for (var bi = 0; bi < v.balls.length; bi++) { var b = v.balls[bi]; if (!b.done && st.party && PT.flying(g, b, GG.R, t, calm())) continue; if (!b.done) { if (!calm() && bi < 24) FINISH.flight(g, b.x, b.y, b.vx, b.vy, GG.R, b.type); ART.ball(g, b.type, b.x, b.y, bi === 0 ? GG.R + .7 : GG.R * .82, st.dense && b.type !== 'n' ? B.ballTier(st.bl[b.type]) : 0, b.w);
         if (bi === 0 || bi === v.list.length - 1) { g.strokeStyle = bi === 0 ? '#ffe2a0' : '#78e1dd'; g.lineWidth = 2; ART.circ(g, b.x, b.y, GG.R + 3); g.stroke(); } } }
       var left = v.list.length - v.launched; if (left > 0) labelIn('×' + left, lx, ly - 13, 12, '#ffffff');
       ART.ball(g, 'n', lx, ly, GG.R);
@@ -745,6 +784,7 @@
       dp.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); g.restore();
     }
 
+    if (fx.melts) for (var mi = 0; mi < fx.melts.length; mi++) PT.effect(g, fx.melts[mi], GG.W, GG.ROWS * GG.CH, GG.CELL, GG.CH);
     for (var ri2 = 0; ri2 < fx.rings.length; ri2++) { var rg = fx.rings[ri2]; g.globalAlpha = Math.max(0, rg.life); g.strokeStyle = rg.c; g.lineWidth = 2; ART.circ(g, rg.x, rg.y, rg.r); g.stroke(); }
     g.globalAlpha = 1;
     if (!calm()) for (var ci = 0; ci < fx.contacts.length; ci++) FINISH.contact(g, fx.contacts[ci]);
@@ -822,7 +862,7 @@
   // otherwise fly the balls 2.4 times as fast). The github.io page keeps one step per drawn frame, as before.
   function tick(now) {
     frame++;
-    pollPad(now);
+    pollPad(now); if (melting) meltTick(typeof now === 'number' ? now : Date.now());
     var clock = typeof now === 'number' && isFinite(now) ? now : Date.now();
     var dt = flightLast === null ? 1000 / 60 : Math.max(0, Math.min(100, clock - flightLast));
     flightLast = clock;
@@ -848,6 +888,7 @@
       for (var q = fx.texts.length - 1; q >= 0; q--) { var tx = fx.texts[q]; tx.y -= 0.4; tx.life -= 0.022; if (tx.life <= 0) fx.texts.splice(q, 1); }
       for (var z = fx.zap.length - 1; z >= 0; z--) { fx.zap[z].life -= 0.06; if (fx.zap[z].life <= 0) fx.zap.splice(z, 1); }
       for (var rq = fx.rings.length - 1; rq >= 0; rq--) { var rg = fx.rings[rq]; rg.r += 1.6; rg.life -= 0.05; if (rg.life <= 0) fx.rings.splice(rq, 1); }
+      if (fx.melts) for (var me = fx.melts.length - 1; me >= 0; me--) { fx.melts[me].life -= fx.melts[me].a === 'quake' ? 0.035 : 0.065; if (fx.melts[me].life <= 0) fx.melts.splice(me, 1); }
       for (var ci = fx.contacts.length - 1; ci >= 0; ci--) { fx.contacts[ci].life -= fx.contacts[ci].broken ? .09 : .16; if (fx.contacts[ci].life <= 0 || calm()) fx.contacts.splice(ci, 1); }
       if (fx.release > 0) fx.release = Math.max(0, fx.release - 0.055);
       if (fx.returned > 0) fx.returned = Math.max(0, fx.returned - 0.035);
@@ -1096,13 +1137,15 @@
     var parts = [[words('공 ', 'Balls ') + before.balls + ' → ' + after.balls,before.balls!==after.balls], [words('타격 힘 ', 'Hit power ') + before.power + ' → ' + after.power,before.power!==after.power], [words('최대 하트 ', 'Max hearts ') + before.maxHearts + ' → ' + after.maxHearts,before.maxHearts!==after.maxHearts]];
     if (B.UPS[u] && B.UPS[u].ball) parts.push([T(B.UPS[u].name) + ' Lv ' + (before.bl[u] || 0) + ' → ' + (after.bl[u] || 0) + ' · ' + T(B.UPS[u].text),true,true]);
     if (!B.UPS[u]) { var detail = B.RELICS[u] || B.BRANCHES[u]; if (detail) parts.push([T(detail.text),true,true]); }
+    if (st.party) return '<div class="rewardDelta">' + parts.filter(function (part) { return part[1] && !part[2]; }).map(function (part) { return '<span class="rewardChanged">' + esc(part[0]) + '</span>'; }).join('') + '</div>';
     return '<div class="rewardBoard" aria-hidden="true"><i></i><i></i><i></i><span>● → ▣</span></div><div class="rewardDelta">' + parts.map(function(part){return '<span class="'+(part[2]?'rewardRepetition':part[1]?'rewardChanged':'rewardUnchanged')+'">'+esc(part[0])+'</span>';}).join('') + '</div>';
   }
   function showPick() {
     if (!st || paused || st.phase !== 'pick') return;
     if (st.offerKind) return showSpecialPick();
     $('pickTitle').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '') + ' ' + T('깨기!') : T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + ' ' + T('깨기!');
-    $('pickSub').textContent = '♥ ' + fmt(st.hearts) + '/' + fmt(st.maxHearts) + ' · ' + T('다음 판에 가져갈 강화 하나를 골라요');
+    $('pick').classList.toggle('party', !!st.party);
+    $('pickSub').textContent = st.party ? words('다른 공 둘이 만나면 새 공으로 합쳐져요', 'Two different balls melt into a new one') : '♥ ' + fmt(st.hearts) + '/' + fmt(st.maxHearts) + ' · ' + T('다음 판에 가져갈 강화 하나를 골라요');
     var box = $('pickCards'); box.innerHTML = '';
     st.offer.forEach(function (u, i) {
       var b = document.createElement('button'); b.className = 'pcard'; b.setAttribute('data-pick', i);
@@ -1115,12 +1158,23 @@
       b.appendChild(iconCanvas(u, 48));
       var div = document.createElement('div');
       var lvNote = '';
-      if (st.dense && B.UPS[u].ball) {
+      var into = st.party && B.UPS[u].ball ? B.fuseOf(B.soloBall(st), u) : '';
+      if (st.party) synNote = '';
+      if (into) {
+        b.className = 'pcard fuses'; var had = st.bl[into] || 0, pair = document.createElement('div'); pair.className = 'pairUp';
+        pair.appendChild(iconCanvas(B.soloBall(st), 30)); pair.appendChild(document.createTextNode('+')); pair.appendChild(iconCanvas(u, 30)); pair.appendChild(document.createTextNode('=')); pair.appendChild(iconCanvas(into, 46));
+        b.innerHTML = ''; b.appendChild(pair);
+        var fd = document.createElement('div');
+        fd.innerHTML = '<b>' + esc(T(B.FUSED[into].name)) + (d.codexB[into] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.FUSED[into].text)) + '</p>' + (had ? '<div class="syn">Lv ' + fmt(had) + ' → ' + fmt(had + st.bl[B.soloBall(st)] + 1) + '</div>' : '');
+        b.appendChild(fd); box.appendChild(b); return;
+      }
+      if (st.party && B.UPS[u].ball) lvNote = st.bl[u] ? 'Lv ' + fmt(st.bl[u]) + ' → ' + fmt(st.bl[u] + 1) : words('다른 공을 만나면 합쳐져요', 'Melts with a different ball');
+      else if (st.dense && B.UPS[u].ball) {
         var L0 = st.bl[u] || 0;
         lvNote = L0 ? 'Lv ' + fmt(L0) + ' → ' + fmt(L0 + 1) + ((L0 + 1) % 5 === 0 ? ' · ' + T('모양이 바뀌고 공이 하나 더!') + (L0 + 1 === 5 ? ' ' + T(AWAKE[u]) : '') : ' · ' + T('피해 +50%')) : T('새 공');
         if (st.big && L0 && (L0 + 1) % 10 === 0) lvNote += ' · ' + T('갈림길이 열려요!');
       }
-      div.innerHTML = '<b>' + esc(T(B.UPS[u].name)) + (d.codexU[u] ? '' : '<span class="tagn">' + esc(T('처음')) + '</span>') + '</b><p>' + esc(T(B.UPS[u].text)) + '</p>' + (lvNote ? '<div class="syn">' + esc(lvNote) + '</div>' : '') + (synNote ? '<div class="syn">' + esc(synNote) + '</div>' : '');
+      div.innerHTML = '<b>' + esc(T(B.UPS[u].name)) + (d.codexU[u] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.UPS[u].text)) + '</p>' + (lvNote ? '<div class="syn">' + esc(lvNote) + '</div>' : '') + (synNote ? '<div class="syn">' + esc(synNote) + '</div>' : '');
       b.appendChild(div);
       var comparison = document.createElement('div'); comparison.innerHTML = rewardPreview(u, i); b.appendChild(comparison);
       box.appendChild(b);
@@ -1132,6 +1186,7 @@
   // a fork for one ball (every 10 levels) or a boss treasure: three big cards, no reroll
   function showSpecialPick() {
     var relic = st.offerKind === 'relic', bb = st.branchBall;
+    $('pick').classList.toggle('party', !!st.party);
     $('pickTitle').textContent = relic ? T('두목 보상!') : T('{ball} Lv {n} 갈림길!', { ball: T(B.UPS[bb].name), n: fmt(st.bl[bb]) });
     $('pickSub').textContent = relic ? T('남은 여정 내내 가져가요') : T('셋 중 하나를 골라요. 이 공만 세져요');
     var box = $('pickCards'); box.innerHTML = '';
@@ -1150,12 +1205,55 @@
   function pick(i) {
     if (!st || st.phase !== 'pick') return false;
     if (!B.input(st, 'XYZ'.charAt(i))) return false;
+    if (st.party && st.over) {
+      var ev = st.events.filter(function (q) { return q.k === 'melt'; })[0], from = st; A.pick(); handleEvents();
+      if (ev) showMelt(ev, function () { if (st === from) passStage(); }); else passStage();
+      return true;
+    }
     if (st.over) { A.pick(); handleEvents(); show('play'); hud(); finish(); return true; }
     if (st.phase === 'pick') { A.pick(); handleEvents(); persist(); showPick(); return true; }   // a fork right after a level-up pick
     A.pick(); resetFx(); syncDisp(true); persist();
     handleEvents();
     banner(bannerText());
     show('play'); hud(); return true;
+  }
+  // ---- two balls melt into one: the scene, then straight on. A ball met for the first time waits for a tap; an old friend moves on by itself
+  var melting = null;
+  function showMelt(ev, then) {
+    var f = B.FUSED[ev.id], fresh = !d.codexB[ev.id]; if (!practice) d.codexB[ev.id] = num(d.codexB[ev.id]) + 1;
+    put('meltFrom', T(B.UPS[ev.a].name) + ' + ' + T(B.UPS[ev.b].name)); put('meltName', T(f.name)); put('meltText', T(f.text));
+    put('meltTag', fresh ? words('처음 만났어요 · 합체 공 ' + foundFused() + '/' + B.FUSED_IDS.length, 'New! Fused balls ' + foundFused() + '/' + B.FUSED_IDS.length) : 'Lv ' + fmt(ev.lv));
+    put('btnMelt', T('좋아요, 다음 판으로'));
+    var c = $('meltArt'), x = c && c.getContext ? c.getContext('2d') : null;
+    melting = { ev: ev, then: then, t0: 0, x: x, w: c ? c.width : 0, h: c ? c.height : 0, wait: fresh ? 0 : 2300 };
+    $('melt').classList.remove('on'); show('melt'); A.melt(f.of);
+    if (x && x.setTransform) x.setTransform(1, 0, 0, 1, 0, 0);
+    if ($('btnMelt').focus) $('btnMelt').focus({ preventScroll: true });
+  }
+  function foundFused() { return B.FUSED_IDS.filter(function (id) { return d.codexB[id]; }).length; }
+  function meltTick(now) {
+    if (!melting) return; var m = melting; if (!m.t0) m.t0 = now;
+    var ms = now - m.t0;
+    if (m.x) { m.x.save(); m.x.scale(2, 2); PT.melt(m.x, m.w / 2, m.h / 2, m.ev, ms, calm()); m.x.restore(); }
+    if (m.wait && ms > m.wait) endMelt();
+  }
+  function endMelt() { if (!melting) return false; var f = melting.then; melting = null; $('melt').classList.remove('on'); f(); return true; }
+  // a cleared stage of the picture walls goes straight on to the next one. Bosses keep the full result screen: a place to rest and shop
+  function passStage() {
+    if (!st || !st.over) return false;
+    if (st.cause !== 'clear' || st.bossAt || practice || !st.journeyRun) { show('play'); hud(); finish(); return true; }
+    lastOut = st;
+    var n = st.stageNo, stars = st.stars, oldBest = num(d.journeyBest), out = S.recordRun(d, B.summary(st), { journey: true });
+    if (st.bestVolley > (+d.topVolley || 0)) d.topVolley = st.bestVolley;
+    save(); if (storageState) { show('play'); return false; }
+    var bits = ['★★★'.slice(0, stars) + ' 🍬 +' + fmt(out.candy)];
+    out.done.forEach(function (m) { bits.push(T('임무 완료: {text}', { text: missionText(m.m) })); });
+    out.newUnlocks.forEach(function (u) { bits.push(T('새로 열림') + ': ' + T(u.name)); });
+    if (oldBest > 0 && n === oldBest + 1) { bits.push(words('최고 기록!', 'New best!')); A.star(); if (CGM) ADS.happy(); }
+    var go = function () { if (start(journeyKey(), true)) toast(bits.slice(0, 3).join(' · '), bits.length > 1 ? 3600 : 1800); };
+    if (CGM && cgBreakOk()) ADS.breakAt('next', 'stage-' + (n + 1), go);
+    else { if (!CGM) ADS.breakAt('next', 'stage-' + (n + 1)); go(); }
+    return true;
   }
   function reroll() { if (!st || !B.input(st, 'R')) return false; persist(); showPick(); return true; }
 
@@ -1193,7 +1291,7 @@
     lastOut = st; bankDemo = null; ++toastT; if ($('toast')) $('toast').classList.add('hidden'); put('hHint', ''); put('volleyReadout', '');
     fx.banner = null; fx.texts = []; fx.meter = null; draw();     // no praise or banner left on the board behind the result
     if (practice) { finishPractice(); return; }
-    paintTrialButton(!!st.journeyRun&&st.cause==='clear'&&st.stageNo<4,Math.min(4,st.stageNo+1));
+    paintTrialButton(!!st.journeyRun&&!st.party&&st.cause==='clear'&&st.stageNo<4,Math.min(4,st.stageNo+1));
     if ($('btnPracticeAgain')) $('btnPracticeAgain').classList.remove('hidden');
     var sum = B.summary(st), code = B.shareCode(st), oldBest = d.journeyBest | 0, oldTop = +d.topVolley || 0;
     var out = S.recordRun(d, sum, { day: st.day, code: code, journey: !!st.journeyRun });
@@ -1213,7 +1311,7 @@
     $('resBadge').innerHTML = stars ? '<div class="resStars">' + stars + '</div>' : '';
     if (!stars) $('resBadge').textContent = out.newWorld ? T('새 땅이 열렸어요: {name}', { name: T(B.WORLDS[out.newWorld].name) }) : out.newStar ? T('{name} ★{n}이 열렸어요', { name: T(B.WORLDS[st.world].name), n: fmt(out.newStar) }) : out.newBest ? T('최고 기록!') : out.newDaily ? T('오늘의 원정 기록') : out.newWeekly ? T('이번 주 원정 기록') : '';
     var canUp = S.JTRACK_IDS.filter(function (id) { return d.candy >= S.jCost(d, id); }).length;
-    var why = jr && st.cause !== 'clear' ? T('다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.') + (out.journeyBest ? '' : ' ' + T('이번 기록 스테이지 {n}, 최고 {best}.', { n: fmt(st.stageNo - 1), best: fmt(d.journeyBest) })) + (canUp ? ' ' + T('지금 사탕으로 상점에서 강화할 수 있어요.') : '')
+    var why = jr && st.cause !== 'clear' ? (st.party ? words('다음엔 1부터예요. 사탕과 강화는 그대로 남아요.', 'Next time from stage 1. Candy and upgrades stay.') : T('다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.')) + (out.journeyBest ? '' : ' ' + T('이번 기록 스테이지 {n}, 최고 {best}.', { n: fmt(st.stageNo - 1), best: fmt(d.journeyBest) })) + (canUp ? ' ' + T('지금 사탕으로 상점에서 강화할 수 있어요.') : '')
       : jr && st.stageNo === B.STAGE_COUNT ? T('별나라 두목까지 넘었어요! 81부터는 끝없는 길이에요. 땅이 다시 돌고 몬스터가 더 세져요.')
       : st.stageNo ? (st.cause === 'clear' ? (st.stars < 3 ? T('하트를 잃지 않으면 별 세 개예요.') : T('하트 하나 안 잃고 깼어요.')) + (out.starGift ? ' ' + T('별 {every}개마다 주는 사탕 {n}개를 받았어요.', { every: S.GIFT_EVERY, n: fmt(out.starGift) }) : '') + (st.bossAt ? ' ' + T('{boss}를 쓰러뜨렸어요.', { boss: T(B.WORLDS[st.world].boss) }) : '')
         : st.cause === 'quit' ? T('여기까지의 보상을 절반 받았어요.') : T('몬스터가 너무 많이 내려왔어요. 모은 동전과 경험치는 남아요.'))
@@ -1242,7 +1340,7 @@
     var hasNext = st.stageNo && st.cause === 'clear' && (st.chain ? !!sum.next : st.stageNo < B.STAGE_COUNT);
     $('btnAgain').textContent = jr ? (hasNext ? T('다음 스테이지 {n}', { n: fmt(st.stageNo + 1) }) : T('스테이지 1부터 다시')) : st.mode === 'daily' ? T('오늘의 원정 다시') : st.mode === 'weekly' ? T('이번 주 원정 다시') : st.stageNo ? T('스테이지 도전 {n}', { n: fmt(S.journeyStage(d)) }) : T('다시 떠나기');
     $('btnRetry').classList.toggle('hidden', !hasNext || !!st.chain);
-    restartNote(jr && st.cause !== 'clear');
+    restartNote(jr && st.cause !== 'clear'); $('restartNote').classList.toggle('hidden', !!st.party);
     resultGrowth={jr:jr,hasNext:hasNext,earned:out.candy};paintResultGrowth(jr,hasNext,out.candy);
     var detail=$('result').querySelector && $('result').querySelector('details');if(detail)detail.open=false;
     show('result');
@@ -1410,7 +1508,7 @@
       }
       html += '<div class="land"><div class="landHead"><b>' + esc(T(B.WORLDS[land].name)) + '</b><span class="small">★ ' + got + '/30 · ' + esc(T('두목')) + ' ' + esc(T(B.WORLDS[land].boss)) + '</span></div><div class="sgrid">' + cells + '</div></div>';
     }
-    html += '<div class="land"><div class="landHead"><b>' + esc(T('끝없는 길')) + '</b><span class="small">' + esc(T('81부터 땅이 다시 돌고 몬스터가 계속 세져요')) + (d.journeyBest > B.STAGE_COUNT ? ' · 🏆 ' + fmt(d.journeyBest) : '') + '</span></div></div>';
+    html += '<div class="land"><div class="landHead"><b>' + esc(T('끝없는 길')) + '</b> <span class="small">' + esc(T('81부터 땅이 다시 돌고 몬스터가 계속 세져요')) + (d.journeyBest > B.STAGE_COUNT ? ' · 🏆 ' + fmt(d.journeyBest) : '') + '</span></div></div>';
     $('stageMap').innerHTML = html;
   }
   function mult(x) { return x < 100 ? String(Math.round(x * 100) / 100) : fmt(x); }
@@ -1453,7 +1551,7 @@
     $('candyNow').textContent = fmt(d.candy);
     if (shopReturn === 'result' && resultGrowth) {growthPrompt('shopGrowth',false,0); if(resultGrowth.hasNext)$('shopGrowth').textContent+=words(' · 구매한 시작 능력은 새 원정부터, 사탕 보너스는 다음 보상부터 적용돼요.',' · Starting stats apply to a new expedition; candy bonuses apply to later rewards.');}
     else $('shopGrowth').classList.add('hidden');
-    var jl = S.journeyLv(d), now = { power: T('피해 ×{n}', { n: mult(Math.pow(B.TUNE.kShop, jl.power)) }), balls: T('시작 공 {n}', { n: fmt(5 + jl.balls) }), hearts: T('시작 하트 {n}', { n: fmt(3 + jl.hearts) }), candy: T('사탕 +{n}%', { n: fmt(10 * num(d.jshop.candy)) }), reroll: T('판마다 {n}번', { n: fmt(jl.reroll) }) };
+    var jl = S.journeyLv(d), now = { power: T('피해 ×{n}', { n: mult(Math.pow(B.TUNE.kShop, jl.power)) }), balls: T('시작 공 {n}', { n: fmt(B.PARTY.balls + jl.balls) }), hearts: T('시작 하트 {n}', { n: fmt(3 + jl.hearts) }), candy: T('사탕 +{n}%', { n: fmt(10 * num(d.jshop.candy)) }), reroll: T('판마다 {n}번', { n: fmt(jl.reroll) }) };
     var ICON = { power: '⚡', balls: '●', hearts: '♥', candy: '🍬', reroll: '🔄' };
     $('jshopList').innerHTML = S.JTRACK_IDS.map(function (id) {
       var t = S.JTRACKS[id], lv = num(d.jshop[id]), c = S.jCost(d, id);
@@ -1468,6 +1566,11 @@
     $('codexUps').innerHTML = B.UP_IDS.map(function (u) {
       var ok = d.codexU[u]; return '<div class="cx' + (ok ? '' : ' locked') + '"><canvas data-icon="' + u + '" width="68" height="68"></canvas><div><b>' + (ok ? esc(T(B.UPS[u].name)) : '?') + '</b>' + esc(ok ? T(B.UPS[u].text) + (B.UPS[u].ball ? ' · Lv 5: ' + T(AWAKE[u]) : '') : T('아직 고르지 않았어요')) + '</div></div>';
     }).join('');
+    $('codexFusedN').textContent = foundFused() + '/' + B.FUSED_IDS.length;
+    $('codexFused').innerHTML = B.FUSED_IDS.map(function (id) {
+      var ok = d.codexB[id], f = B.FUSED[id];
+      return '<div class="cx' + (ok ? '' : ' locked') + '">' + (ok ? '<canvas data-icon="' + id + '" width="68" height="68"></canvas>' : '<span class="qq">?</span>') + '<div><b>' + (ok ? esc(T(f.name)) : esc(T(B.UPS[f.of[0]].name) + ' + ' + T(B.UPS[f.of[1]].name))) + '</b>' + esc(ok ? T(B.UPS[f.of[0]].name) + ' + ' + T(B.UPS[f.of[1]].name) + ' · ' + T(f.text) : words('아직 못 만났어요', 'Not met yet')) + '</div></div>';
+    }).join('');
     $('codexSyn').innerHTML = B.SYN_IDS.map(function (s) {
       var ok = d.codexS[s], S2 = B.SYNERGIES[s];
       return '<div class="cx' + (ok ? '' : ' locked') + '"><div><b>' + (ok ? esc(T(S2.name)) : esc(T('숨은 짝')) + ' ?') + '</b>' + esc(ok ? T(B.UPS[S2.need[0]].name) + ' + ' + T(B.UPS[S2.need[1]].name) + ': ' + T(S2.text) : T('어떤 두 강화를 함께 고르면 켜져요')) + '</div></div>';
@@ -1479,6 +1582,7 @@
   }
   function renderSettings() {
     $('setSound').checked = d.sound; $('setVib').checked = d.vib; $('setMotion').checked = d.motion; $('setHpNums').checked = !!d.hpNums; $('setPraise').checked = d.praise !== false; $('setHpMarks').checked = !!d.hpMarks;
+    if ($('setMusic')) { $('setMusic').checked = !!MUSIC && MUSIC.on(); $('rowMusic').classList.toggle('hidden', !MUSIC); }
     $('langKo').classList.toggle('sel', L.lang() === 'ko'); $('langEn').classList.toggle('sel', L.lang() === 'en');
   }
   function setLang(l) { L.set(l); syncGameboxNav(L.lang() === 'ko'); L.applyDom(document); renderSettings(); syncNative(); syncVolleyAdvance(); }
@@ -1548,6 +1652,7 @@
     d.speed = d.speed >= 3 ? 1 : d.speed + 1; save(); applySettings();
   });
   on('btnAdvance', advanceVolley);
+  on('btnMelt', endMelt);
   on('btnReroll', function () { reroll(); });
   on('gift', function () { takeGift(); });
   on('btnRetry', function () { if (st && st.stageNo && !st.chain) start(st.key); });
@@ -1612,6 +1717,7 @@
     var e = $(id); if (!e) return;
     e.addEventListener('change', function () { d.sound = $('setSound').checked; d.vib = $('setVib').checked; d.motion = $('setMotion').checked; d.hpNums = $('setHpNums').checked; d.hpMarks = $('setHpMarks').checked; d.praise = $('setPraise').checked; save(); applySettings(); });
   });
+  if ($('setMusic')) $('setMusic').addEventListener('change', function () { if (!MUSIC) return; if (MUSIC.set($('setMusic').checked) && !d.sound) { d.sound = true; $('setSound').checked = true; save(); applySettings(); } });
   // clicks inside lists
   document.addEventListener('click', function (ev) {
     var t = ev.target; if (!t || !t.closest) return;
@@ -1638,6 +1744,7 @@
   syncGameboxNav(L.lang() === 'ko');
   if (CGM) { ADS.hooks({ pause: function () { A.hold(true); }, resume: function () { A.hold(false); } }); cgLayout(); }
   else ADS.init({ pause: function () { A.hold(true); }, resume: function () { A.hold(false); } });
+  if (MUSIC) { MUSIC.sound(d.sound); MUSIC.start('bounce'); }
   applySettings();
   bindArena();
   var go = readHash();
@@ -1648,7 +1755,7 @@
 
   window.BBUI = {
     start: start, startFree: startFree, resume: resume, state: function () { return st; }, data: function () { return d; },
-    startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, showPick: showPick, reroll: reroll, quit: quit, finish: finish, tick: tick, show: show,
+    startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, showPick: showPick, reroll: reroll, melt: endMelt, pass: passStage, quit: quit, finish: finish, tick: tick, show: show,
     gift: { show: showGift, take: takeGift, tick: giftTick, state: function () { return gift; } }
   };
   if (CGM) window.BBUI.cg = { offerFor: cgOfferFor, result: cgResult, breakOk: cgBreakOk, watch: cgWatch, state: function () { return cg; }, contUsed: cgContUsed };

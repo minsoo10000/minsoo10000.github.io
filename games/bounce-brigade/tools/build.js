@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const src = p => fs.readFileSync(path.join(__dirname, '..', 'src', p), 'utf8');
-const FILES = ['ads.js', 'engine.js', 'save.js', 'audio.js', 'art.js', 'finish.js', 'i18n.js', 'ui.js'];
+const FILES = ['ads.js', 'engine.js', 'save.js', 'audio.js', 'art.js', 'finish.js', 'party.js', 'i18n.js', 'ui.js'];
 function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
@@ -34,7 +34,7 @@ function buildCrazyGames(outDir) {
   html = html.replace(/<div class="gamebox-nav"><a [^>]*data-gamebox-back[\s\S]*?<\/a><\/div>/g, '');
   return make({
     html, js, out: outDir === null ? null : (outDir || CG_OUT), title: 'Bounce Brigade',
-    inline: { '../season.js': fs.readFileSync(path.join(__dirname, '..', '..', 'season.js'), 'utf8') },
+    inline: { '../season.js': fs.readFileSync(path.join(__dirname, '..', '..', 'season.js'), 'utf8'), '../music.js': fs.readFileSync(path.join(__dirname, '..', '..', 'music.js'), 'utf8') },
     drop: ['../ads-config.js'], css: CG_CSS
   });
 }
