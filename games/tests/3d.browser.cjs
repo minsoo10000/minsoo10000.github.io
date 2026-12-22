@@ -8,6 +8,7 @@ const root = path.join(__dirname, '..');
 const SPEC = {
   'auto-battle': { api: 'EK3', play: p => p.click('#btnPlay'), cv: '#cv' },
   'idle-adventure': { api: 'IA3', play: p => p.click('#titleGo'), cv: '#scene' },
+  'night-stall': { api: 'NST3', play: p => p.click('#main'), cv: '#scene' },
   'bounce-brigade': { api: 'BB3', play: p => p.click('#btnPlay'), cv: '#arena', clear: 1, extra: async p => {   // a block's middle on the canvas must be the block's middle in 3D: aiming relies on it
     const off = await p.evaluate(() => { const S = BB3.stage, g = BB.geoOf(BBUI.state()); let worst = 0; for (const [x, y] of [[0, 0], [g.W, 0], [0, g.H], [g.W, g.H], [g.W * .3, g.H * .4]]) { const q = S.project((x - g.W / 2) / 24, 0, (y - g.H / 2) / 24); worst = Math.max(worst, Math.hypot(q.x - x / g.W * S.w, q.y - y / g.H * S.h)); } return worst; }); assert.ok(off < .6, 'the 3D table is ' + off + ' px off the board'); } }
 };
@@ -29,6 +30,12 @@ const server = http.createServer((q, s) => { let f = path.join(root, decodeURICo
     assert.deepStrictEqual(f, { on: false, canvas: false, alpha: 255 }, at + ': no fallback'); assert.deepStrictEqual(p.errors, [], at); await p.context().close(); console.log('ok ' + at, 'calls', st.calls, 'triangles', st.tris);
   }
   async function flat(game) { const p = await open(game, '?flat', { width: 390, height: 844 }); await SPEC[game].play(p); await p.waitForTimeout(500); assert.ok(!p.asked.some(u => /g3d\.js/.test(u)), game + ': flat must not load the kernel'); assert.deepStrictEqual(p.errors, []); await p.context().close(); console.log('ok ' + game + ' flat'); }
+  // a machine without a graphics chip (this one): 3D gives up by itself, the game goes on, and it is not tried again during the visit
+  async function slow(game) {
+    const p = await open(game, '?3d=try', { width: 1600, height: 1000 }), S = SPEC[game]; await p.waitForFunction(k => window[k] && window[k].on, S.api, { timeout: 60000 }); await S.play(p);
+    await p.waitForFunction(k => !window[k].on && !document.querySelector('.g3d'), S.api, { timeout: 60000 }); assert.deepStrictEqual(p.errors, [], game + ' slow'); assert.strictEqual(await p.evaluate(() => sessionStorage.getItem('gamebox:slow3d')), '1'); await p.context().close(); console.log('ok ' + game + ' gives up when too slow');
+  }
   for (const g of names) await Promise.all([run(g, { width: 390, height: 844 }, 'phone'), run(g, { width: 1280, height: 720 }, 'desktop'), flat(g)]);
+  for (const g of names) await slow(g);
   await browser.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });

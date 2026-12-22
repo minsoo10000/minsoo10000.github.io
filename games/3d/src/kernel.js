@@ -10,7 +10,7 @@ import {
   MeshStandardMaterial, ShaderMaterial, DirectionalLight, HemisphereLight, PointLight, Fog, DataTexture, PMREMGenerator,
   BoxGeometry, CylinderGeometry, SphereGeometry, IcosahedronGeometry, TorusGeometry, LatheGeometry, PlaneGeometry, ExtrudeGeometry, TubeGeometry,
   CatmullRomCurve3, Shape, DynamicDrawUsage, FloatType, RGBAFormat, RedFormat, UnsignedByteType, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter,
-  EquirectangularReflectionMapping, LinearSRGBColorSpace, NeutralToneMapping, PCFShadowMap, BackSide, DoubleSide, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, AddEquation, MathUtils
+  EquirectangularReflectionMapping, LinearSRGBColorSpace, NeutralToneMapping, PCFShadowMap, BackSide, DoubleSide, CustomBlending, CanvasTexture, MeshBasicMaterial, SRGBColorSpace, OneFactor, OneMinusSrcAlphaFactor, AddEquation, MathUtils
 } from 'three';
 
 const TAU = Math.PI * 2, root = window;
@@ -212,7 +212,9 @@ export function supported() {
   if (ask !== null) return ask; ask = false;
   try {
     const q = root.location ? root.location.search + root.location.hash : ''; if (/[?&#]flat\b/.test(q) || root.localStorage && root.localStorage.getItem('gamebox:flat') === '1') return ask;
-    const force = /[?&]3d=1/.test(q) || root.G3D_FORCE, c = document.createElement('canvas'), g = c.getContext('webgl2', { failIfMajorPerformanceCaveat: !force }); ask = !!g; const x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+    const force = /[?&]3d=(1|try)\b/.test(q) || root.G3D_FORCE; if (!force && root.sessionStorage && root.sessionStorage.getItem('gamebox:slow3d')) return ask;
+    const c = document.createElement('canvas'), g = c.getContext('webgl2', { failIfMajorPerformanceCaveat: !force }), info = g && g.getExtension('WEBGL_debug_renderer_info'); ask = !!g;
+    if (g && !force && info && /swiftshader|llvmpipe|softpipe|basic render|software/i.test(g.getParameter(info.UNMASKED_RENDERER_WEBGL))) ask = false;   // no graphics chip: the drawn picture runs far better const x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
   } catch (e) { ask = false; } return ask;
 }
 const still = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -305,9 +307,12 @@ export class Stage {
   }
   // slow phone: first a smaller picture, then softer shadows, then none. Never back up during a visit, so it cannot flicker between looks
   pace() {
-    const t = performance.now(), d = t - (this.prev || t); this.prev = t; if (d <= 0 || d > 250) return; this.ms = this.ms ? this.ms * .94 + d * .06 : d; if (this.frames < 60 || root.G3D_FORCE || /3d=1/.test(root.location.search)) return;
+    const t = performance.now(), d = t - (this.prev || t); this.prev = t; if (d <= 0 || d > 1500) return; const e = Math.min(d, 250); this.ms = this.ms ? this.ms * .94 + e * .06 : e; if (this.frames < 30 || root.G3D_FORCE || /3d=1/.test(root.location.search)) return;
     this.slow = this.ms > 23 ? this.slow + 1 : Math.max(0, this.slow - 2); if (this.slow > 70 && this.tier < 4) { this.tier++; this.slow = 0; this.ms = 16; this.setTier(this.tier); }
+    // still far too slow with the smallest picture, or hopeless from the start: hand the game back to its drawn picture, for this visit
+    if (this.ms > 110 ? this.slow > 25 : this.tier === 4 && this.ms > 45 && this.slow > 60) this.quit();
   }
+  quit() { try { root.sessionStorage.setItem('gamebox:slow3d', '1'); } catch (e) { /* only for this page then */ } this.lost = true; if (this.o.onLost) this.o.onLost(); setTimeout(() => this.renderer.dispose(), 0); }
   setTier(n) { this.tier = n; this.scale = [1, .8, .65, .55, .5][n]; const s = n >= 2 ? 512 : this.phone ? 1024 : 2048, sh = this.sun.shadow; if (n >= 3) this.sun.castShadow = false; if (sh.mapSize.x !== s) { sh.mapSize.set(s, s); if (sh.map) { sh.map.dispose(); sh.map = null; } } this.size(this.w, this.h); }
   // compile everything without stopping the page, then resolve
   warm() { this.pools.forEach(p => { p.mesh.visible = true; }); const r = this.renderer.compileAsync(this.scene, this.camera); return r.then(() => { this.ready = true; }, () => { this.ready = true; }); }
@@ -324,6 +329,11 @@ export class Stage {
     r.shadowMap.autoUpdate = true; r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h); r.toneMappingExposure = ex; T.background = bg; if (fog) { fog.near = this.look.fog[1]; fog.far = this.look.fog[2]; } T.remove(g); if (this.frames) r.render(T, this.camera); return out;
   }
   stats() { const i = this.renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures, quads: this.quads.last, tier: this.tier, ms: this.ms && +this.ms.toFixed(1), px: this.canvas.width + 'x' + this.canvas.height }; }
+}
+// a flat board with drawn words or a picture: draw(g, w, h) paints it once. Not lit, so it stays readable at night
+export function board(stage, w, h, px, draw) {
+  const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); draw(c.getContext('2d'), c.width, c.height); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4;
+  const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); m.renderOrder = 2; stage.scene.add(m); return m;
 }
 // sky dome with a gradient, optional stars and moon; drawn behind everything
 export function dome(stage, o) {
@@ -346,5 +356,5 @@ export function water(stage, geo, o = {}) {
     }` })); m.renderOrder = 1; (o.parent || stage.scene).add(m); return m;
 }
 const ease = { out: t => 1 - Math.pow(1 - t, 3), back: t => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2), inout: t => t * t * (3 - 2 * t) };
-export const G3D = { version: 1, make, M, Stage, Builder, supported, still, rng, dome, water, ease, V, col, TAU, T: { Vector3, Color, Group, Mesh, PlaneGeometry, BufferGeometry, BufferAttribute, Shape, Matrix4, CylinderGeometry, Object3D: Group } };
+export const G3D = { version: 1, make, M, Stage, Builder, supported, still, rng, dome, water, board, ease, V, col, TAU, T: { Vector3, Color, Group, Mesh, PlaneGeometry, BufferGeometry, BufferAttribute, Shape, Matrix4, CylinderGeometry, Object3D: Group } };
 root.G3D = G3D; try { root.dispatchEvent(new Event('g3dready')); } catch (e) { /* no events here: nobody is waiting */ }

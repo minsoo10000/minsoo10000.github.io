@@ -161,7 +161,7 @@
   }
   function menus(wrap, saved) {
     const t = api.t(), box = document.createElement('div'); box.className = 'menuRows';
-    for (const m of g.NSTEcon.menus) { const n = saved.meta.mastery[m.id] || 0, d = document.createElement('div'), c = document.createElement('canvas'), b = document.createElement('b'), k = document.createElement('small'); c.width = c.height = 96; const x = c.getContext('2d'); x.translate(48, 50); x.scale(1.7, 1.7); if (!n) x.globalAlpha = .35; g.NSTArt.food(x, 0, 0, m.id, 1); b.textContent = t[m.id]; k.textContent = T().served(n); d.append(c, b, k); box.append(d); } wrap.append(box);
+    for (const m of g.NSTEcon.menus) { const n = saved.meta.mastery[m.id] || 0, d = document.createElement('div'), c = document.createElement('canvas'), b = document.createElement('b'), k = document.createElement('small'); c.width = c.height = 96; const x = c.getContext('2d'); x.translate(48, 50); x.scale(1.7, 1.7); if (!n) x.globalAlpha = .35; if (!(g.NST3 && g.NST3.icon(x, 0, 0, m.id, 1))) g.NSTArt.food(x, 0, 0, m.id, 1); b.textContent = t[m.id]; k.textContent = T().served(n); d.append(c, b, k); box.append(d); } wrap.append(box);
   }
   g.NSTDesk = { meta, map, menus, mount(x) { api = x; }, build, update, result, say, words: () => T(), icon: ICON };
 })(globalThis);

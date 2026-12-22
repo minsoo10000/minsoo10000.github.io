@@ -117,15 +117,43 @@
     const q = a.q, late = q.left < 8, x = a.x, y = a.y - (p.crowd ? 82 : 96) + (late && !still ? Math.sin(s.time * 16) * 2 : 0), n = q.items.length, wide = n > 1 ? 74 : 54;
     c.fillStyle = late ? '#ffe0d2' : '#fff4df'; c.strokeStyle = order ? '#ffc04f' : late ? '#e26a50' : '#3a4448'; c.lineWidth = order ? 5 : 2.5;
     c.beginPath(); c.roundRect(x - wide / 2, y - 24, wide, 44, 13); c.moveTo(x - 6, y + 20); c.lineTo(x, y + 28); c.lineTo(x + 6, y + 20); c.fill(); c.beginPath(); c.roundRect(x - wide / 2, y - 24, wide, 44, 13); c.stroke();
-    g.NSTArt.food(c, n > 1 ? x - 14 : x, y - 3, q.menu, 1.12);
+    if (!live() || !g.NST3.icon(c, n > 1 ? x - 14 : x, y - 2, q.menu, .95)) g.NSTArt.food(c, n > 1 ? x - 14 : x, y - 3, q.menu, 1.12);
     if (n > 1) { c.font = '800 20px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3a2a22'; c.fillText('×' + n, x + 20, y - 1); }
     const full = Math.max(1, q.left + q.age); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), 54, 7, 3.5); c.fill(); c.fillStyle = late ? '#ee7e61' : '#93cda6'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), Math.max(6, 54 * q.left / full), 7, 3.5); c.fill();
+  }
+  // the same night in 3D: the street, stalls and people come from market3d.js, words and bars stay here
+  const live = () => !!(g.NST3 && g.NST3.on);
+  function figures(d, s, t, p, v, still, style) {
+    const o = s.ops, base = { still, style }, helper = (x, y, role, id, extra) => d.person(x, y, 1.12, { ...base, role, id, ...extra });
+    if (o.focus !== 'balanced') { const q = o.focus === 'cook' ? p.kitchen : p.hall; d.spot(q.x, q.y + 30, 190); }
+    for (const z of p.stations) d.stall('s' + z.uid, z.x, z.y, z.scale, { ...base, menu: z.id, level: s.lv.fire, stock: z.z.stock, label: t[z.id] });
+    p.counters.forEach((q, i) => d.counter('c' + i, q.x, q.y, p.scale, { ...base, label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), shelf: i ? [] : o.ready.filter(z => s.time - z.at > .8).slice(0, 5).map(z => z.menu) }));
+    for (let i = 0; i < o.crew.cook; i++) { const z = p.stations[i % p.stations.length]; helper(z.x - 60 * z.scale + Math.floor(i / p.stations.length) * 46, z.y + 58 * z.scale, 'cook', i, { work: !(o.errand && s.time < o.errand.cook), walk: !!(o.errand && s.time < o.errand.cook), yaw: .5 }); }
+    for (let i = 0; i < o.crew.service; i++) helper(p.hall.x - 44 * p.scale + i * 44 * p.scale, p.hall.y - 34 * p.scale, 'service', i + 3, { work: true });
+    for (const z of o.ready) { const age = s.time - z.at; if (age > .8 || still) continue; const from = front(p, z.menu), q = clamp(age / .8, 0, 1), dx = p.hall.x - from.x, dy = p.hall.y + 34 - from.y; helper(from.x + dx * q, from.y + dy * q, 'service', 5, { carry: z.menu, walk: true, yaw: clamp(Math.atan2(dx, dy), -1.2, 1.2) }); }
+    const list = o.errands || [], turn = (a, rest) => a.moving ? (a.face || 1) * 1 : rest;
+    for (const [id, q] of v.guests) { const c = p.counters[q.q.counter || 0] || p.hall, order = o.errand?.id === id || list.includes(id); d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id, hat: id % 5 === 0, mood: q.q.left < 8 ? 'angry' : 'waiting', walk: q.moving, yaw: turn(q, clamp((c.x - q.x) / 260, -.6, .6)) }); if (order || q.q.left < 8) d.guests(q.x, q.y, order); }
+    for (const q of v.gone) d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', walk: s.time - q.at > .45, yaw: q.x < p.W * .5 ? -1 : 1 });
+    const w = v.owner; d.person(w.x, w.y, 1.38, { ...base, role: 'owner', id: 0, mood: 'happy2', walk: w.act === 'walk', work: w.act === 'work', carry: w.carry, yaw: w.moving ? (w.face || 1) * .9 : 0 });
+    if (s.boss) d.person(p.tall ? p.W - 54 : p.W - 70, p.hall.y + (p.tall ? 16 : -30), 1.75, { ...base, role: 'guest', id: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', carry: s.boss.menus[0] });
+    s.pickups.slice(0, 6).forEach((_, i) => { const q = coin(p, i); d.coin(q.x, q.y, i, still); });
+    s.gulls.forEach((b, i) => { const q = gull(p, b, i); d.gull(q.x, q.y, clamp(1 - b.age / 4, 0, 1), still); });
+    for (const q of v.tossed) { const age = s.time - q.f.t; if (q.menu && age < .3 && !still && !q.f.heart) { const z = age / .3; d.dish(p.hall.x + (q.x - p.hall.x) * z, p.hall.y - 50 + (q.y + 10 - p.hall.y) * z - Math.sin(z * Math.PI) * 60, q.menu); } if (!q.popped) { q.popped = true; if (!still) d.pop(q.x, q.y, q.f.heart ? '#ff9d8e' : '#ffd860', q.f.heart ? 14 : 8); } }
+  }
+  const bossBar = (c, s, p) => { const x = p.tall ? p.W - 54 : p.W - 70, y = p.hall.y + (p.tall ? 16 : -30), f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); };
+  function signs(c, s, p, v, still) {
+    const o = s.ops, list = o.errands || []; if (o.ready.length > 5) words(c, '+' + (o.ready.length - 5), p.hall.x + 84 * p.scale, p.hall.y - 42 * p.scale, '#ffe6ae', 20);
+    for (const [id, q] of [...v.guests].sort((m, n) => m[1].y - n[1].y)) bubble(c, q, p, s, o.errand?.id === id || list.includes(id), still);
+    for (const q of v.gone) if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); if (s.boss) bossBar(c, s, p);
   }
   function render(c, s, t, still, style = {}, ui = {}) {
     const el = c.canvas, r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
     const d = Math.min(2, g.devicePixelRatio || 1), cw = Math.round(r.width * d), ch = Math.round(r.height * d); if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; }
     const p = place(s, r.width, r.height), v = animate(s, p, still), a = g.NSTArt, o = s.ops, time = still ? 0 : s.time, phase = still ? 0 : (s.time * 2.4) % 1;
-    c.setTransform(cw / p.W, 0, 0, cw / p.W, 0, 0); floor(c, s, p, style);
+    c.setTransform(cw / p.W, 0, 0, cw / p.W, 0, 0); const three = live() && g.NST3.frame(el, p, { chapter: NSTEngine.chapter(s.night).id, style, still }, d => figures(d, s, t, p, v, still, style));
+    if (three) { c.clearRect(0, 0, p.W, p.H + 2); signs(c, s, p, v, still); }
+    else {
+    floor(c, s, p, style);
     // where the owner stands to help
     if (o.focus !== 'balanced') { const q = o.focus === 'cook' ? p.kitchen : p.hall, m = c.createRadialGradient(q.x, q.y + 30, 20, q.x, q.y + 30, 210); m.addColorStop(0, '#ffd98a40'); m.addColorStop(1, '#ffd98a00'); c.fillStyle = m; c.fillRect(q.x - 210, q.y - 180, 420, 420); }
     const cast = [];
@@ -141,17 +169,22 @@
     cast.push([v.owner.y + .5, () => { const w = v.owner; c.fillStyle = '#ffd88a30'; c.beginPath(); c.ellipse(w.x, w.y + 46, 44, 13, 0, 0, TAU); c.fill(); a.actor(c, w.x, w.y, { kind: 'vendor', role: 'manager', action: w.act, carrying: w.carry || undefined, phase, scale: 1.5, style }); }]);
     if (s.boss) { const x = p.tall ? p.W - 54 : p.W - 70, y = p.hall.y + (p.tall ? 16 : -30); cast.push([y, () => { a.actor(c, x, y, { kind: 'customer', variant: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', action: 'idle', carrying: s.boss.menus[0], phase, scale: 1.75, style }); const f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); }]); }
     cast.sort((m, n) => m[0] - n[0]); for (const q of cast) q[1]();
+    }
     if (v.more) words(c, '+' + v.more, p.tall ? p.W - 34 : p.W - 46, p.H - 20, '#ffe6ae', 24);
-    s.pickups.slice(0, 6).forEach((_, i) => { const q = coin(p, i), y = q.y - (still ? 0 : Math.abs(Math.sin(s.time * 3 + i)) * 5); c.fillStyle = '#a8792f'; c.beginPath(); c.arc(q.x, y + 2, 12, 0, TAU); c.fill(); c.fillStyle = '#ffd36a'; c.beginPath(); c.arc(q.x, y, 12, 0, TAU); c.fill(); c.fillStyle = '#fff1bd'; c.beginPath(); c.arc(q.x - 3, y - 3, 4, 0, TAU); c.fill(); });
-    s.gulls.forEach((b, i) => { const q = gull(p, b, i), f = still ? 0 : Math.sin(s.time * 11) * 9; c.save(); c.translate(q.x, q.y); c.fillStyle = '#ff9e7430'; c.beginPath(); c.arc(0, 0, 40, 0, TAU); c.fill(); c.strokeStyle = '#ff9e74'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 40, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - b.age / 4, 0, 1)); c.stroke(); c.fillStyle = '#f6f2e6'; c.beginPath(); c.ellipse(0, 4, 17, 11, 0, 0, TAU); c.fill(); c.beginPath(); c.moveTo(-6, 2); c.lineTo(-30, -8 - f); c.lineTo(-2, -6); c.moveTo(6, 2); c.lineTo(30, -8 - f); c.lineTo(2, -6); c.fill(); c.fillStyle = '#8c99a0'; c.beginPath(); c.ellipse(-26, -7 - f, 6, 3, .4, 0, TAU); c.ellipse(26, -7 - f, 6, 3, -.4, 0, TAU); c.fill(); c.fillStyle = '#e8a24a'; c.beginPath(); c.moveTo(-3, 8); c.lineTo(3, 8); c.lineTo(0, 17); c.fill(); c.fillStyle = '#2b3338'; c.beginPath(); c.arc(-5, 1, 2, 0, TAU); c.arc(5, 1, 2, 0, TAU); c.fill(); c.restore(); });
+    if (!three) s.pickups.slice(0, 6).forEach((_, i) => { const q = coin(p, i), y = q.y - (still ? 0 : Math.abs(Math.sin(s.time * 3 + i)) * 5); c.fillStyle = '#a8792f'; c.beginPath(); c.arc(q.x, y + 2, 12, 0, TAU); c.fill(); c.fillStyle = '#ffd36a'; c.beginPath(); c.arc(q.x, y, 12, 0, TAU); c.fill(); c.fillStyle = '#fff1bd'; c.beginPath(); c.arc(q.x - 3, y - 3, 4, 0, TAU); c.fill(); });
+    if (!three) s.gulls.forEach((b, i) => { const q = gull(p, b, i), f = still ? 0 : Math.sin(s.time * 11) * 9; c.save(); c.translate(q.x, q.y); c.fillStyle = '#ff9e7430'; c.beginPath(); c.arc(0, 0, 40, 0, TAU); c.fill(); c.strokeStyle = '#ff9e74'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 40, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - b.age / 4, 0, 1)); c.stroke(); c.fillStyle = '#f6f2e6'; c.beginPath(); c.ellipse(0, 4, 17, 11, 0, 0, TAU); c.fill(); c.beginPath(); c.moveTo(-6, 2); c.lineTo(-30, -8 - f); c.lineTo(-2, -6); c.moveTo(6, 2); c.lineTo(30, -8 - f); c.lineTo(2, -6); c.fill(); c.fillStyle = '#8c99a0'; c.beginPath(); c.ellipse(-26, -7 - f, 6, 3, .4, 0, TAU); c.ellipse(26, -7 - f, 6, 3, -.4, 0, TAU); c.fill(); c.fillStyle = '#e8a24a'; c.beginPath(); c.moveTo(-3, 8); c.lineTo(3, 8); c.lineTo(0, 17); c.fill(); c.fillStyle = '#2b3338'; c.beginPath(); c.arc(-5, 1, 2, 0, TAU); c.arc(5, 1, 2, 0, TAU); c.fill(); c.restore(); });
     weather(c, s, p, still);
-    for (const q of v.tossed) { const age = s.time - q.f.t; if (q.menu && age < .3 && !still && !q.f.heart) { const z = age / .3; a.food(c, p.hall.x + (q.x - p.hall.x) * z, p.hall.y - 50 + (q.y - 40 - p.hall.y + 50) * z - Math.sin(z * Math.PI) * 60, q.menu, 1); } c.globalAlpha = clamp((1.1 - age) * 2.4, 0, 1); words(c, '+' + NSTEcon.compact(q.f.value), q.x, q.y - 118 - age * 46, q.f.heart ? '#ffc9b8' : '#ffe39a', q.f.heart ? 32 : 27); if (q.f.heart) heart(c, q.x + 44, q.y - 128 - age * 46, 10, '#ff8f80'); c.globalAlpha = 1; }
+    for (const q of v.tossed) { const age = s.time - q.f.t; if (!three && q.menu && age < .3 && !still && !q.f.heart) { const z = age / .3; a.food(c, p.hall.x + (q.x - p.hall.x) * z, p.hall.y - 50 + (q.y - 40 - p.hall.y + 50) * z - Math.sin(z * Math.PI) * 60, q.menu, 1); } c.globalAlpha = clamp((1.1 - age) * 2.4, 0, 1); words(c, '+' + NSTEcon.compact(q.f.value), q.x, q.y - 118 - age * 46, q.f.heart ? '#ffc9b8' : '#ffe39a', q.f.heart ? 32 : 27); if (q.f.heart) heart(c, q.x + 44, q.y - 128 - age * 46, 10, '#ff8f80'); c.globalAlpha = 1; }
     if (ui.teach) { const q = [...v.guests.values()].find(z => !z.moving); if (q) { const z = still ? .5 : (s.time * .9) % 1; c.strokeStyle = '#ffd57c'; c.globalAlpha = 1 - z; c.lineWidth = 6; c.beginPath(); c.arc(q.x, q.y - 34, 40 + z * 34, 0, TAU); c.stroke(); c.globalAlpha = 1; words(c, ko(t) ? '눌러 보세요' : 'Tap me', clamp(q.x, 80, p.W - 80), Math.max(40, q.y - 138), '#ffe39a', 25); } }
     for (const q of ui.taps || []) { const z = (ui.now - q.at) / 320; if (z < 1) { c.globalAlpha = 1 - z; c.strokeStyle = '#fff0c4'; c.lineWidth = 4; c.beginPath(); c.arc(q.x / p.k, q.y / p.k, 14 + z * 34, 0, TAU); c.stroke(); c.globalAlpha = 1; } }
     c.setTransform(1, 0, 0, 1, 0, 0);
   }
   // a still picture for the title card
+  let shown = null; const again = () => { if (shown && shown[0].canvas.isConnected && shown[0].canvas.clientWidth) poster(...shown); };
+  if (g.NST3) g.NST3.ready = again;
   function poster(c, t, style = {}) {
+    shown = [c, t, style]; if (live() && c.canvas.clientWidth) { const h = 330, w = h * c.canvas.clientWidth / Math.max(1, c.canvas.clientHeight), x = w / 2, y = 200;
+      if (g.NST3.poster(c.canvas, w, h, { chapter: 1 }, d => { [['tteok', -205], ['odeng', 0], ['fishbun', 205]].forEach(([id, dx], i) => d.stall('p' + i, x + dx, y - (dx ? 22 : 6), dx ? .9 : 1.05, { menu: id, level: 3, stock: 4, label: t[id], still: true })); d.person(x, y + 62, 1.35, { role: 'owner', id: 0, mood: 'happy2', carry: 'odeng', still: true }); d.person(x - 116, y + 72, 1.2, { role: 'guest', id: 1, mood: 'happy', yaw: .4, still: true }); d.person(x + 122, y + 74, 1.2, { role: 'guest', id: 5, hat: true, mood: 'happy', yaw: -.4, still: true }); })) return; }
     const el = c.canvas, r = el.getBoundingClientRect(), d = Math.min(2, g.devicePixelRatio || 1); el.width = Math.round(r.width * d); el.height = Math.round(r.height * d); if (!el.width) return;
     const H = 330, W = H * r.width / Math.max(1, r.height), a = g.NSTArt, x = W / 2, y = 205; c.setTransform(el.width / W, 0, 0, el.width / W, 0, 0);
     a.ground(c, { width: W, height: H, chapter: 1, time: 0, style }); const m = c.createRadialGradient(x, y, 20, x, y, 260); m.addColorStop(0, '#ffcf7a55'); m.addColorStop(1, '#ffcf7a00'); c.fillStyle = m; c.fillRect(0, 0, W, H);
