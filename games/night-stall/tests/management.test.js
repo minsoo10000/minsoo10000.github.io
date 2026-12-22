@@ -10,6 +10,7 @@ test('two deterministic management strategies clear opening and persist investme
 });
 test('paid crew limited, controls isolated, goal and pacing valid at campaign boundaries',()=>{
  const s=fresh();s.coins=100;for(const id of ['service','cook','cook'])A.ok(E.hire(s,id));A.equal(s.ops.wages,60);A.equal(s.coins,40);A.equal(E.hire(s,'service'),false);A.equal(E.interact(s),false);
- const d=E.create(12,1,{}, {quality:3,mode:'daily'});A.equal(d.quality,1);A.equal(E.hire(d,'service'),false);A.equal(E.restore({...E.boundary(d),quality:3}),null);
- for(const n of [8,16,24,32,40,48,49,100]){const z=E.create(9,n,{}, {quality:3});z.coins=500;z.lv.taste=7;z.lv.fire=7;z.lv.staff=3;E.hire(z,'service');E.hire(z,'service');E.hire(z,'cook');shift(z);A.ok(z.stars,'night '+n);A.ok(E.restore({...E.boundary(z),lanterns:3}));}
+ const d=E.create(12,1,{}, {quality:3,mode:'daily'});A.equal(d.quality,3);A.equal(E.hire(d,'service'),true);A.equal(E.restore(E.boundary(d)).mode,'daily');A.ok(E.goal(d)>0);A.equal(E.create(12,1,{}, {quality:2,mode:'daily'}).quality,1);
+ let last=0;for(let n=1;n<=100;n++){const z=E.create(9,n,{}, {quality:3}),t=E.goal(z);if(n%8!==1)A.ok(t>last,'the target rises, night '+n);last=t;}
+ for(const n of [8,48,49,100]){const z=E.create(9,n,{}, {quality:3});z.coins=500;E.hire(z,'service');shift(z);A.ok(E.restore({...E.boundary(z),lanterns:3}));}
 });

@@ -53,8 +53,15 @@
       if (gain) try { gain.disconnect(); } catch (_) {}
     }
   }
+  // The shared soft score (../music.js) plays when the page has it; it keeps humming quietly between nights.
+  function score() {
+    const m = g.GameMusic; if (!m) return;
+    if (enabled) m.start('stall');
+    m.mood(playing ? 'play' : 'menu'); m.sound(enabled && music && !forcedMute);
+  }
   function pulse() {
     timer = null;
+    if (g.GameMusic) return;
     if (!audible() || !music || !ctx || ctx.state !== 'running') return;
     // One short original pentatonic note, no long lookahead queue to survive a pause.
     pluck(NOTES[note++ % NOTES.length] / 2, .23, .012, 'triangle');
@@ -75,17 +82,19 @@
     enable(value) {
       enabled = !!value;
       if (enabled) { playing = true; wake(true); } else silence();
+      score();
     },
-    stop() { playing = false; silence(); },
-    resume() { playing = true; wake(true); },
+    stop() { playing = false; silence(); score(); },
+    resume() { playing = true; wake(true); score(); },
     settings(value) {
       if (!value || typeof value !== 'object') return;
       if (typeof value.music === 'boolean') music = value.music;
       if (typeof value.sfx === 'boolean') sfx = value.sfx;
       // Settings must not create a context or override paused state.
       silence(); if (ctx) wake(false);
+      score();
     },
-    mute(value) { forcedMute = !!value; if (forcedMute) silence(); else if (ctx) wake(false); },
+    mute(value) { forcedMute = !!value; if (forcedMute) silence(); else if (ctx) wake(false); score(); },
     event(kind, opts) {
       if (!sfx || !audible() || !ctx) return;
       const p = opts && Number.isFinite(opts.pitch) ? Math.max(0, Math.min(7, Math.floor(opts.pitch))) : null;

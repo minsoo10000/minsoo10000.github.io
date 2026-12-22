@@ -1,0 +1,167 @@
+// The counter top: everything the owner decides during a night, one tap each, without stopping the shift.
+// Also the closing card between nights. State lives in the engine; this file only shows it and calls it.
+(function (g) {
+  'use strict';
+  const $ = id => document.getElementById(id), E = g.NSTEngine, N = n => g.NSTEcon.compact(n);
+  const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+  const ICON = {
+    fire: svg('<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-5 1-9z" fill="currentColor"/>'),
+    staff: svg('<path d="M4 15c4 0 5-2 6-6l4 1c0 3 1 4 6 5v3H4z" fill="currentColor"/><path d="M2 8h5M3 11h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+    taste: svg('<path d="M4 11h16a8 8 0 0 1-16 0z" fill="currentColor"/><path d="M9 8c-1-2 1-2 0-4M14 8c-1-2 1-2 0-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>'),
+    tray: svg('<path d="M3 7h18v3H3zM3 15h18v3H3z" fill="currentColor"/><circle cx="8" cy="5" r="2" fill="currentColor"/><circle cx="15" cy="13" r="2" fill="currentColor"/>'),
+    sign: svg('<path d="M4 4h16v10H4z" fill="currentColor"/><path d="M8 14v6M16 14v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'),
+    cook: svg('<path d="M6 12a4 4 0 1 1 2-7 5 5 0 0 1 8 0 4 4 0 1 1 2 7v7H6z" fill="currentColor"/>'),
+    service: svg('<circle cx="12" cy="6" r="3.4" fill="currentColor"/><path d="M5 20c0-6 3-9 7-9s7 3 7 9z" fill="currentColor"/>'),
+    stall: svg('<path d="M3 9l2-5h14l2 5z" fill="currentColor"/><path d="M5 11v9M19 11v9M5 14h14" stroke="currentColor" stroke-width="2.4"/>'),
+    walk: svg('<path d="M5 12a7 7 0 1 1 3 5.700M5 18v-5h5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+    coin: svg('<circle cx="12" cy="12" r="8.500" fill="#ffd067"/><circle cx="12" cy="12" r="5.200" fill="none" stroke="#b98529" stroke-width="1.800"/>'),
+    lamp: svg('<path d="M9 3h6v2H9z" fill="currentColor"/><ellipse cx="12" cy="12" rx="6" ry="7" fill="currentColor"/><path d="M9 19h6v2H9z" fill="currentColor"/>'),
+    moon: svg('<path d="M15 3a9 9 0 1 0 6 12A8 8 0 0 1 15 3z" fill="currentColor"/>')
+  };
+  const TEXT = {
+    ko: {
+      up: { fire: ['화력', '요리가 빨라져요'], staff: ['발걸음', '더 빨리 내줘요'], taste: ['맛', '음식값이 올라요'], tray: ['진열대', '미리 만들어 둬요'], sign: ['간판', '손님이 늘어요'] },
+      hire: { cook: ['요리사', '오늘 밤 알바'], service: ['서빙', '오늘 밤 알바'] }, post: { balanced: '돌아보기', cook: '주방 돕기', service: '홀 돕기' },
+      open: m => m, more: '새 매대', moreSub: m => m + ' 한 곳 더', full: '최대', crewFull: '세 명 다 찼어요', short: n => '동전 ' + n + '개 더 필요해요',
+      invest: '한 번에 강화', investSub: n => n + '가지 가능', investNext: (m, n) => m + '까지 ' + n, speed: ['빠르게', '느긋하게'],
+      teach: '손님을 누르면 사장님이 직접 챙겨요', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
+      bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
+      left: '남은 밤', night: (a, b) => a + '-' + b, done: ['오늘은 아쉬웠어요', '별 하나!', '별 둘!', '별 셋!'], over: '이번 여행은 여기까지예요', overText: (n, k) => n + '번째 밤까지 왔어요. ' + (k ? '달조각 ' + k + '개로 더 세져서 다시 떠나요.' : '다시 떠나면 더 멀리 갈 수 있어요.'), lost: n => '목표를 못 채워 등불 하나가 꺼졌어요. ' + n + '개 남았어요.',
+      stat: ['번 돈', '받은 손님', '직접 챙긴 손님', '놓친 손님'], goal: '목표', rumor: '손님들 소문 하나를 골라요', chosen: '골랐어요. 다음 밤에 바로 쓰여요', plan: '내일 장사 방식을 하나 골라요', shop: '동전으로 강화', meta: '달조각으로 영구 강화', metaAll: '한 번에', ready: n => n + '가지 가능', arrange: '매대 배치', pick: '하나를 골라 주세요', next: '다음 밤',
+      plans: { compact: ['짧은 길', '음식을 더 빨리 내줘요'], warm: ['보온 진열대', '음식이 오래 따뜻하고 팁이 늘어요'], tray: ['넓은 진열대', '두 그릇 더 만들어 둬요'] },
+      metas: { startCoins: ['두둑한 주머니', '처음 동전 +15'], sauce: ['비법 양념', '음식값 +18%'], regulars: ['단골 손님', '손님 +6%'], arms: ['큰 진열대', '진열 +1칸'] },
+      advice: { cook: '손님이 요리를 더 오래 기다렸어요. 화력을 올리면 좋아요.', service: '다 된 음식이 더 오래 기다렸어요. 홀을 돕거나 발걸음을 올리면 좋아요.', even: '' },
+      boss: (b, m, n) => b + ': ' + m + ' ' + n + '그릇을 기다려요', rehire: '어제 알바 다시 부르기', and: '과 ', book: '많이 낼수록 값이 올라요', served: n => n + '그릇', daily: '오늘의 한 밤', best: n => '오늘 최고 기록 ' + n
+    },
+    en: {
+      up: { fire: ['Fire', 'Cooks faster'], staff: ['Speed', 'Serves faster'], taste: ['Taste', 'Higher prices'], tray: ['Shelf', 'More ready food'], sign: ['Sign', 'More guests'] },
+      hire: { cook: ['Cook', 'Tonight only'], service: ['Server', 'Tonight only'] }, post: { balanced: 'Patrol', cook: 'Help cook', service: 'Help serve' },
+      open: m => m, more: 'Stall +1', moreSub: m => 'One more ' + m, full: 'Max', crewFull: 'All three hired', short: n => n + ' more coins needed',
+      invest: 'Upgrade all', investSub: n => n + (n === 1 ? ' ready' : ' ready'), investNext: (m, n) => m + ' in ' + n, speed: ['Faster', 'Easy pace'],
+      teach: 'Tap a guest and you serve them yourself', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
+      bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
+      left: 'Night left', night: (a, b) => a + '-' + b, done: ['So close tonight', 'One star!', 'Two stars!', 'Three stars!'], over: 'This tour ends here', overText: (n, k) => 'You reached night ' + n + '. ' + (k ? 'Spend ' + k + ' moon shards and set out stronger.' : 'You will get further next time.'), lost: n => 'The goal was missed, so one lantern went out. ' + n + ' left.',
+      stat: ['Earned', 'Guests', 'Served by you', 'Walked away'], goal: 'Goal', rumor: 'Pick one rumour', chosen: 'Picked. It counts from the next night', plan: 'Pick how you run the stall', shop: 'Spend coins', meta: 'Permanent boosts', metaAll: 'All at once', ready: n => n + ' ready', arrange: 'Arrange stalls', pick: 'Pick one first', next: 'Next night',
+      plans: { compact: ['Short path', 'Serve faster'], warm: ['Warm shelf', 'Food stays warm, bigger tips'], tray: ['Wide shelf', 'Two more dishes ready'] },
+      metas: { startCoins: ['Deep pockets', 'Start with +15 coins'], sauce: ['Secret sauce', 'Prices +18%'], regulars: ['Regulars', 'Guests +6%'], arms: ['Big shelf', 'Shelf +1'] },
+      advice: { cook: 'Guests waited longer for cooking. Fire helps.', service: 'Ready food waited longer. Help serve, or raise Speed.', even: '' },
+      boss: (b, m, n) => b + ' wants ' + n + ' × ' + m, rehire: 'Call last night’s crew back', and: ' and ', book: 'The more you serve, the more it sells for', served: n => n + ' served', daily: 'Tonight only', best: n => 'Best today ' + n
+    }
+  };
+  const UPS = ['fire', 'taste', 'tray', 'sign', 'staff'], POSTS = ['cook', 'service', 'balanced'];
+  let api = null, dock = null, toast = '', toastAt = 0, starsSeen = 0, starsRun = null, tiles = new Map();
+  const T = () => TEXT[api.lang()], run = () => api.run();
+  function say(text) { toast = text; toastAt = performance.now(); }
+  function tile(key, icon, onclick) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.dataset.tile = key;
+    b.innerHTML = '<i>' + icon + '</i><b></b><small></small><em></em>'; b.onclick = onclick;
+    // hold to keep buying
+    let hold = 0, rep = 0; const stop = () => { clearTimeout(hold); clearInterval(rep); hold = rep = 0; };
+    b.onpointerdown = () => { stop(); hold = setTimeout(() => { rep = setInterval(() => { if (b.disabled || !b.isConnected) stop(); else onclick(); }, 130); }, 420); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.oncontextmenu = e => e.preventDefault();
+    return b;
+  }
+  function put(b, name, sub, price, off, why, hot, pips) {
+    const key = [name, sub, price, off, why, hot, pips, b.dataset.lang].join('|'); if (b.dataset.key === key) return; b.dataset.key = key;
+    b.querySelector('b').textContent = name; b.querySelector('small').textContent = sub; b.querySelector('em').innerHTML = pips ? '' : ''; b.querySelector('em').append(...(price === null ? [] : [price]));
+    b.disabled = off; b.title = off && why ? why : sub; b.toggleAttribute('data-hot', !!hot && !off); b.setAttribute('aria-label', name + ', ' + sub + (price === null ? '' : ', ' + price) + (off && why ? ', ' + why : ''));
+  }
+  // what one more level does, in plain numbers
+  function upgradeTile(b, s, id) {
+    const w = T(), level = s.lv[id], full = (id === 'tray' && E.displayCapacity(s) >= 64) || (id === 'staff' && level >= 20), cost = E.quote(s, id), off = full || s.coins < cost;
+    put(b, w.up[id][0] + ' ' + level, w.up[id][1], full ? w.full : N(cost), off, full ? w.full : w.short(N(Math.ceil(cost - s.coins))), b.dataset.want === '1');
+  }
+  function bump(b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  function buy(id, b) { const s = run(); if (!api.can()) return; if (E.buy(s, id)) { api.sound('upgrade'); const w = T(); say(id.startsWith('station:') || id === 'tteok' ? w.more + '!' : w.bought(w.up[id][0], s.lv[id]) + w.up[id][1]); bump(b); api.changed(); } }
+  function investAll(b) { const s = run(); if (!api.can()) return; const got = E.invest(s), w = T(), list = Object.entries(got); if (!list.length) return; api.sound('chapter'); bump(b); say(list.map(([id, n]) => (id === 'tteok' ? api.t().tteok : w.up[id][0]) + ' +' + n).join(', ')); api.changed(); }
+  // demand per menu decides which stall is worth doubling
+  function busiest(s) { const n = {}; for (const c of s.customers) n[c.menu] = (n[c.menu] || 0) + 1; return s.stations.map(z => z.id).filter((id, i, a) => a.indexOf(id) === i).sort((a, b) => (n[b] || 0) - (n[a] || 0) || E.price(s, b) - E.price(s, a))[0]; }
+  function build() {
+    dock = $('managerDock'); $('focusChoices').replaceChildren(); $('quickChoices').replaceChildren(); tiles = new Map();
+    for (const id of POSTS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.focus = id; b.innerHTML = '<i>' + ICON[id === 'balanced' ? 'walk' : id] + '</i><span></span>'; b.onclick = () => { if (api.can() && E.focus(run(), id)) api.sound('pickup'); }; $('focusChoices').append(b); }
+    const add = (key, icon, fn) => { const b = tile(key, icon, () => fn(b)); tiles.set(key, b); $('quickChoices').append(b); };
+    for (const role of ['cook', 'service']) add('hire-' + role, ICON[role], b => { if (api.can() && E.hire(run(), role)) { api.sound('upgrade'); say(T().hired); bump(b); } });
+    for (const id of UPS) add(id, ICON[id], b => buy(id, b));
+    add('stall', ICON.stall, b => { const s = run(); buy(s.stations.some(z => z.id === 'tteok') ? 'station:' + busiest(s) : 'tteok', b); });
+    let foot = $('dockFoot'); if (!foot) { foot = document.createElement('div'); foot.id = 'dockFoot'; dock.append(foot); }
+    const fast = $('interact'); foot.replaceChildren(); const all = document.createElement('button'); all.type = 'button'; all.id = 'investAll'; all.innerHTML = '<b></b><small></small>'; all.onclick = () => investAll(all); foot.append(all, fast);
+    const hud = $('hud'); hud.innerHTML = '<span id="hud-shift"></span><span id="hud-coins">' + ICON.coin + '<b></b></span><span id="hud-lamps"></span><span id="hud-time">' + ICON.moon + '<i></i></span><span id="hud-goal"><i></i><u></u><u></u><u></u><b></b></span>'; hud.dataset.desk = '';
+  }
+  function advice(s) {
+    const w = T(), t = api.t(), o = s.ops, now = performance.now();
+    if (toast && now - toastAt < 2400) return [toast, 'good'];
+    if (s.gulls.length) return [w.gull, 'warn'];
+    if (api.teach()) return [w.teach, 'teach'];
+    if (s.pickups.length > 1) return [w.coins, 'good'];
+    const flow = E.bottleneck(s);
+    if (s.customers.length > 2 && flow !== 'idle') return o.focus === flow ? [w[flow + 'On'], 'busy'] : [w[flow], 'warn', flow];
+    if (s.boss && !s.boss.done) return [w.boss(t['boss.' + s.boss.id], s.boss.menus.slice(0, 2).map(id => t[id]).join(', ') + (s.boss.menus.length > 2 ? '…' : ''), s.boss.need - s.boss.served), 'busy'];
+    return [w.idle, 'calm'];
+  }
+  function update() {
+    const s = run(), w = T(), t = api.t(), o = s.ops, on = api.live(); dock = $('managerDock'); dock.hidden = false;
+    if (!tiles.size || $('hud').dataset.desk === undefined) build();
+    const set = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+    set($('hud-shift'), w.night(Math.ceil(s.night / 8), (s.night - 1) % 8 + 1)); $('hud-shift').title = t[E.chapter(s.night).nameKey] || '';
+    set($('title'), s.mode === 'daily' ? w.daily : t[E.chapter(s.night).nameKey] || t.title); $('hud-lamps').hidden = $('hud-shift').hidden = s.mode === 'daily';
+    set($('hud-coins').querySelector('b'), N(s.coins));
+    if ($('hud-lamps').dataset.n !== String(s.lanterns)) { $('hud-lamps').dataset.n = s.lanterns; $('hud-lamps').innerHTML = [0, 1, 2].map(i => '<i' + (i < s.lanterns ? ' data-lit' : '') + '>' + ICON.lamp + '</i>').join(''); $('hud-lamps').setAttribute('aria-label', t.lanterns + ' ' + s.lanterns); }
+    $('hud-time').style.setProperty('--p', (1 - s.time / s.duration).toFixed(3)); $('hud-time').title = w.left;
+    const goal = E.goal(s), r = s.revenue / goal, bar = $('hud-goal'), stars = r >= 2.2 ? 3 : r >= 1.5 ? 2 : r >= 1 ? 1 : 0;
+    bar.style.setProperty('--p', Math.min(1, r / 2.2).toFixed(3)); if (bar.dataset.stars !== String(stars)) { bar.dataset.stars = stars; }
+    set(bar.querySelector('b'), N(s.revenue) + ' / ' + N(goal * (stars === 0 ? 1 : stars === 1 ? 1.5 : 2.2)));
+    if (starsRun !== s) { starsRun = s; starsSeen = stars; } else if (stars > starsSeen) { starsSeen = stars; say(w.star(stars)); api.sound('star'); bump(bar); }
+    const early = $('closeOpening'); early.hidden = !on || !E.canCloseOpening(s); if (!early.hidden) set(early, s.night === 1 && stars < 3 ? w.closeOne : w.close);
+    const [text, mood, flow] = advice(s), line = $('flowStatus'); set(line, text); line.dataset.flow = mood;
+    for (const b of $('focusChoices').children) { const id = b.dataset.focus; set(b.querySelector('span'), w.post[id]); b.setAttribute('aria-pressed', String(o.focus === id)); b.toggleAttribute('data-hot', flow === id); b.disabled = !on; }
+    const top = E.investPlan(s), full = o.crew.cook + o.crew.service >= 3;
+    for (const role of ['cook', 'service']) { const cost = E.hireQuote(s, role), n = o.crew[role]; put(tiles.get('hire-' + role), w.hire[role][0] + (n ? ' ' + n : ''), full ? w.crewFull : w.hire[role][1], full ? '✓' : N(cost), !on || full || s.coins < cost, full ? w.crewFull : w.short(N(Math.ceil(cost - s.coins))), !full && !n && s.coins >= cost); }
+    for (const id of UPS) { tiles.get(id).dataset.want = top?.id === id ? '1' : ''; upgradeTile(tiles.get(id), s, id); }
+    const first = !s.stations.some(z => z.id === 'tteok'), menu = first ? 'tteok' : busiest(s), cost = first ? E.firstTteokQuote(s) : E.stationQuote(s, menu); put(tiles.get('stall'), first ? w.open(t.tteok) : w.more, first ? t.tteok + ' ' + N(E.price(s, 'tteok')) : w.moreSub(t[menu]), cost === null ? w.full : N(cost), !on || cost === null || s.coins < cost, cost === null ? w.full : w.short(N(Math.ceil((cost || 0) - s.coins))), first && s.coins >= 40);
+    const all = $('investAll'), can = UPS.filter(id => s.coins >= E.quote(s, id)).length + (first && s.coins >= 40 ? 1 : 0), name = top && (top.id === 'tteok' ? t.tteok : w.up[top.id][0]);
+    set(all.querySelector('b'), w.invest); set(all.querySelector('small'), can ? w.investSub(can) : top ? w.investNext(name, N(Math.ceil(top.cost - s.coins))) : w.full); all.disabled = !on || !can;
+    $('interact').disabled = !on; set($('interact'), o.speed === 1 ? '▶▶ ' + w.speed[0] : '▶ ' + w.speed[1]); $('interact').setAttribute('aria-pressed', String(o.speed === 2));
+  }
+  // ---- the closing card
+  function cards(wrap, list) { wrap.replaceChildren(); for (const q of list) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pickCard'; Object.assign(b.dataset, q.data); const n = document.createElement('b'), d = document.createElement('span'); n.textContent = q.name; d.textContent = q.text; b.append(n, d); if (q.on) b.setAttribute('aria-pressed', 'true'); b.disabled = !!q.off; b.onclick = q.pick; wrap.append(b); } }
+  function result(saved, redraw) {
+    const s = run(), w = T(), t = api.t(), daily = s.mode === 'daily', over = !s.lanterns && !daily, el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
+    $('panelTitle').textContent = over ? w.over : w.night(Math.ceil(s.night / 8), (s.night - 1) % 8 + 1) + ' · ' + (s.night % 8 === 0 && s.stars ? t.chapterDone : w.done[s.stars]);
+    const slow = s.ops.reportKnown === false ? 'even' : Math.abs(s.ops.stalled.cook - s.ops.stalled.service) < 8 ? 'even' : s.ops.stalled.cook > s.ops.stalled.service ? 'cook' : 'service';
+    $('panelText').textContent = over ? w.overText(s.night, saved.meta.shards) : !s.stars ? w.lost(s.lanterns) + (w.advice[slow] ? ' ' + w.advice[slow] : '') : s.stars < 3 ? w.advice[slow] : '';
+    $('panelText').hidden = !$('panelText').textContent;
+    $('stars').innerHTML = ''; for (let i = 0; i < 3; i++) { const x = el('i', i < s.stars ? 'on' : '', '★'); x.style.setProperty('--i', i); $('stars').append(x); }
+    const stats = [[w.stat[0], N(s.revenue)], [w.goal, N(E.goal(s))], [w.stat[1], s.served], [w.stat[2], s.ops.cared || 0], [w.stat[3], s.lost]]; for (const [k, v] of stats) { const x = el('div'); x.append(el('small', '', k), el('b', '', String(v))); $('stats').append(x); }
+    if (daily) { $('panelTitle').textContent = w.daily + ' · ' + w.done[s.stars]; $('panelText').hidden = false; $('panelText').textContent = w.best(N(saved.daily.best[s.day] || s.revenue)); $('main').disabled = false; $('main').textContent = t.dailyAgain; $('secondary').hidden = false; $('secondary').textContent = t.backTitle; return; }
+    if (!over) {
+      const shop = $('shop'), head = el('h3', '', w.shop), purse = el('span', 'purse'); purse.innerHTML = ICON.coin; purse.append(N(s.coins)); head.append(purse); const all = el('button', 'allBtn', w.invest); all.type = 'button'; all.disabled = !UPS.some(id => s.coins >= E.quote(s, id)); all.onclick = () => { investAll(all); redraw(); }; head.append(all); shop.append(head);
+      const grid = el('div', 'tileGrid'); for (const id of UPS) { const b = tile(id, ICON[id], () => { buy(id, b); purse.lastChild.textContent = N(run().coins); for (const q of grid.children) upgradeTile(q, run(), q.dataset.tile); all.disabled = !UPS.some(k => run().coins >= E.quote(run(), k)); }); b.dataset.upgrade = id; upgradeTile(b, s, id); grid.append(b); } shop.append(grid);
+      const p = el('p', 'pickHead', s.night === 1 ? w.plan : s.rumorChoice ? w.rumor : w.chosen); $('rumors').append(p);
+      if (s.night === 1) cards($('planChoices'), ['compact', 'warm', 'tray'].map(id => ({ data: { plan: id }, name: w.plans[id][0], text: w.plans[id][1], on: s.plan === id, off: !!s.plan && s.plan !== id, pick: () => { if (E.choosePlan(run(), id)) { api.sound('upgrade'); api.changed(); redraw(); } } })));
+      else if (s.rumorChoice) { const row = el('div', 'cardRow'); cards(row, s.rumorChoice.map(id => ({ data: { card: id }, ...rumorWords(s, id), pick: () => { if (E.choose(run(), id)) { api.sound('upgrade'); api.changed(); redraw(); } } }))); $('rumors').append(row); }
+    }
+    meta(saved, over, redraw);
+    const wait = !over && (s.night === 1 ? !s.plan : !!s.rumorChoice); $('main').disabled = wait; $('main').textContent = over ? t.restart : wait ? w.pick : w.next; $('main').title = '';
+  }
+  function rumorWords(s, id) {
+    const t = api.t(), w = T(), key = g.NSTContent.rumors.find(x => x.id === id).key, raw = id === 'tray' ? w.up.tray[0] + ' +1' : id === 'staffSpeed' ? w.up.staff[0] + ' +20%' : id === 'padDiscount' ? (api.lang() === 'ko' ? '강화 값 −10%' : 'Upgrades −10%') : t[key] || id;
+    const cut = raw.search(/[+−]\s?\d/), name = cut > 0 ? raw.slice(0, cut).trim() : raw, text = cut > 0 ? raw.slice(cut) : ''; return { name, text };
+  }
+  function meta(saved, open, redraw) {
+    const w = T(), ids = ['startCoins', 'sauce', 'regulars', 'arms'], cost = id => Math.round(g.NSTEcon.cap(6 * g.NSTEcon.pow(1.25, saved.meta.lv[id] || 0))), can = id => saved.meta.shards >= cost(id) && !(id === 'arms' && (saved.meta.lv.arms || 0) >= 32), wrap = $('metaShop'); wrap.replaceChildren();
+    const n = ids.filter(can).length, d = document.createElement('details'), h = document.createElement('summary'), name = document.createElement('span'), badge = document.createElement('b'), grid = document.createElement('div'); name.textContent = w.meta + ' · ' + saved.meta.shards; badge.textContent = n ? w.ready(n) : ''; h.append(name, badge); d.open = !!open; grid.className = 'metaGrid';
+    const take = id => { if (!can(id)) return false; saved.meta.shards -= cost(id); saved.meta.lv[id] = (saved.meta.lv[id] || 0) + 1; return true; }, after = () => { api.sound('upgrade'); api.save(); meta(saved, true, redraw); };
+    for (const id of ids) { const b = document.createElement('button'), a = document.createElement('b'), c = document.createElement('small'), e = document.createElement('em'); b.type = 'button'; b.dataset.meta = id; a.textContent = w.metas[id][0] + ' ' + (saved.meta.lv[id] || 0); c.textContent = w.metas[id][1]; e.textContent = (id === 'arms' && (saved.meta.lv.arms || 0) >= 32) ? w.full : cost(id); b.append(a, c, e); b.disabled = !can(id); b.onclick = () => { if (take(id)) after(); }; grid.append(b); }
+    d.append(h, grid); if (n) { const all = document.createElement('button'); all.type = 'button'; all.className = 'allBtn'; all.dataset.metaAll = ''; all.textContent = w.metaAll; all.onclick = () => { let k = 0, best; while (k++ < 300 && (best = ids.filter(can).sort((x, y) => cost(x) - cost(y))[0])) take(best); after(); }; d.append(all); }
+    wrap.append(d);
+  }
+  function map(wrap, saved) {
+    const t = api.t(), box = document.createElement('div'); box.className = 'mapRows';
+    g.NSTContent.chapters.forEach((c, k) => { const row = document.createElement('div'), n = document.createElement('b'), cells = document.createElement('span'), got = saved.stars.slice(k * 8, k * 8 + 8), sum = document.createElement('em'); n.textContent = t[c.nameKey]; got.forEach((v, i) => { const x = document.createElement('i'); x.dataset.stars = v; x.textContent = i + 1; x.title = (k + 1) + '-' + (i + 1) + ' · ' + v + '★'; cells.append(x); }); sum.textContent = got.reduce((a, b) => a + b, 0) + '/24'; row.append(n, cells, sum); box.append(row); }); wrap.append(box);
+  }
+  function menus(wrap, saved) {
+    const t = api.t(), box = document.createElement('div'); box.className = 'menuRows';
+    for (const m of g.NSTEcon.menus) { const n = saved.meta.mastery[m.id] || 0, d = document.createElement('div'), c = document.createElement('canvas'), b = document.createElement('b'), k = document.createElement('small'); c.width = c.height = 96; const x = c.getContext('2d'); x.translate(48, 50); x.scale(1.7, 1.7); if (!n) x.globalAlpha = .35; g.NSTArt.food(x, 0, 0, m.id, 1); b.textContent = t[m.id]; k.textContent = T().served(n); d.append(c, b, k); box.append(d); } wrap.append(box);
+  }
+  g.NSTDesk = { meta, map, menus, mount(x) { api = x; }, build, update, result, say, words: () => T(), icon: ICON };
+})(globalThis);
