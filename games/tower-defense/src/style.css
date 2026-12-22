@@ -298,6 +298,9 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .kuprow canvas { width: 36px; height: 36px; flex: none; }
 .kuprow .kt { flex: 1; min-width: 0; font-size: 14px; line-height: 1.25; }
 .kuprow .kt .small { font-size: 11px; }
+.kuprow.kind-planning { flex-wrap: wrap; row-gap: 4px; }
+.kuprow .kx { flex: 1 1 100%; }
+.kuprow .kx .kup-preview { margin-top: 4px; padding-top: 4px; }
 .kuprow .lv { color: var(--green); font-weight: 800; font-size: 12px; }
 .kuprow .kc { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 6px 10px; border-radius: 999px; background: linear-gradient(180deg, #ffd27a, #f29d38); color: #2b1a06; font-weight: 900; font-size: 13px; }
 .kuprow .kc svg { width: 13px; height: 13px; }

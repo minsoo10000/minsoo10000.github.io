@@ -16,7 +16,7 @@ let ss=await p.evaluate(()=>({key:EKUI.state().key,pressure:EKUI.state().pressur
 A.equal(ss.pressure,'heavy');A.ok(ss.enemies>=1);
 const flareBox=await p.locator('#btnFlare').boundingBox();A.ok(flareBox.width>=44&&flareBox.height>=44);A.ok(flareBox.y>=0&&flareBox.y+flareBox.height<=height,JSON.stringify({flareBox,width,height,goal:ss.goal}));A.match(ss.goal,lang==='ko'?/파수꾼/:/sentinel/);
 await p.locator('#btnFlare').click();const log=await p.evaluate(()=>EKUI.state().log.slice());A.ok(log.some(x=>/^f/.test(x)));
-await p.locator('#btnPause').click();await p.locator('#btnHome').click();const checkpoint=await p.evaluate(()=>JSON.stringify(EKUI.data().run));A.ok(checkpoint.includes('.b4'));
+await p.locator('#btnPause').click();await p.locator('#btnHome').click();const checkpoint=await p.evaluate(()=>JSON.stringify(EKUI.data().run));A.ok(checkpoint.includes('.b5'));
 await outer.reload();p=embed?outer.frames().find(f=>f.parentFrame()):outer;
 await p.locator('#btnPlay').click();A.match(await p.evaluate(()=>EKUI.state().key),/\.b5$/);A.deepEqual(await p.evaluate(()=>EKUI.state().log),log);
 // Complete actual restored run by its existing controls/test clock; normal economy records one result only.

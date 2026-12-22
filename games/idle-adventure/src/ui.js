@@ -363,7 +363,7 @@
     if (open === 'ovTitle' || open === 'ovAway' || open === 'ovDone') resumeInfo();
     $('hGold').textContent = fmt(d.gold); $('hEmber').textContent = fmt(d.embers);
     var permanent = IA.globalMul(d), strength = '×' + (permanent < 1000 ? String(Math.floor(permanent * 100 + 1e-9) / 100) : L.combatFmt(permanent));
-    hudText('hMultiplier', strength);
+    hudText('hMultiplier', strength); $('pillGrowth').classList.toggle('hidden', /^×?1$/.test(strength));   // nothing to show before the first permanent growth
     var growthHelp = t('hud.permanentHelp', { x: strength });
     $('pillGrowth').title = growthHelp; $('pillGrowth').setAttribute('aria-label', growthHelp);
     $('pillGold').classList.toggle('boost', G.boostT > 0);

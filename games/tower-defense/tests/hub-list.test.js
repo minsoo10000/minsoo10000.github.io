@@ -27,7 +27,7 @@ test('ids are unique letters and every playable game has name, href, cat, tag, i
     assert.ok(/^(https:\/\/|\/|[a-z0-9-]+\/)/i.test(g.href), g.id + ' href ' + g.href);
     assert.ok(g.cat && g.tag && g.tag.length <= 40, g.id + ' cat/tag');
     assert.ok(Array.isArray(g.keys), g.id + ' keys');
-    if (g.id === 'nightstall') assert.deepStrictEqual(g.keys, [], 'Night Stall backup stays local');
+    if (g.id === 'nightstall') assert.deepStrictEqual(g.keys, ['nst.director.save', 'nst.management.save', 'nst.save'], 'Night Stall saves are in the hub backup');
     else assert.ok(g.keys.length, g.id + ' keys');
     assert.ok(/^<[a-z]/.test(g.icon) && !/<script|on[a-z]+=|href=/i.test(g.icon), g.id + ' icon is plain svg');
   }

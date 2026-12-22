@@ -19,7 +19,7 @@ function test(name, fn) {
 const HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
 const gameKeys = [].concat(...GAMES.map(g => g.keys || []));
 
-test('Night Stall saves remain outside Hub backup and restore', () => { assert.deepStrictEqual(GAMES.find(g => g.id === 'nightstall').keys, []); assert.ok(!gameKeys.some(k => k.startsWith('nst.'))); });
+test('Night Stall saves go into the Hub backup, and a broken one is never restored', () => { assert.deepStrictEqual(GAMES.find(g => g.id === 'nightstall').keys, ['nst.director.save', 'nst.management.save', 'nst.save']); assert.ok(fs.readFileSync(path.join(GAMES_DIR, 'index.html'), 'utf8').includes("!== 'localUnavailable') { try { localStorage.setItem('nst.director.save', stall)")); });
 
 // ---- backup keys
 // Every place a game keeps progress in this browser. A new game or a new save key goes here AND in games.js,
@@ -31,7 +31,8 @@ const KNOWN_SAVE_KEYS = [
   'idle-adventure:v1',                                          // 모닥불 원정대
   'ember-keeper:v1',                                            // 내가 모닥불 (옛 이름 모닥불 지킴이)
   'skiffstamp-local-v1', 'skiffstamp-local-v2', 'skiffstamp-local-v2-voyage', 'skiffstamp-local-v2-daily', 'skiffstamp-flight-v1',
-  'bounce-brigade:v1', 'bounce-brigade:v1:retired-free'                                           // 통통 원정대
+  'bounce-brigade:v1', 'bounce-brigade:v1:retired-free',                                          // 통통 원정대
+  'nst.director.save', 'nst.management.save', 'nst.save'                                           // 야시장 한 바퀴 (now, and its two older places)
 ];
 test('every known save key is in games.js, so the backup file holds it', () => {
   const missing = KNOWN_SAVE_KEYS.filter(k => !gameKeys.includes(k));
@@ -126,10 +127,12 @@ test('stamps: milestones from each game come out as expected', () => {
     'diceDungeon.v1': { wins: 1, chainBest: 9, codex: { a: 1 } },
     'idle-adventure:v1': { best: 55, returns: 0, heroes: { a: 1, b: 1 } },
     'ember-keeper:v1': { cleared: 8, kills: 999 },
-    'bounce-brigade:v1': { stageTop: 1 }
+    'bounce-brigade:v1': { stageTop: 1 },
+    'skiffstamp-flight-v1': { version: 4, flights: 3, letters: 2, best: 900 },
+    'nst.director.save': { stats: { nights: 9, best: 5, maxReached: 9 } }
   });
   const got = hubStamps.earned(r).sort();
-  assert.deepStrictEqual(got, ['bb1', 'box1', 'box2', 'dd1', 'dd2', 'ek1', 'ek2', 'ia1', 'ia2', 'lg1', 'lg2', 'lg4', 'lg6'].sort());
+  assert.deepStrictEqual(got, ['bb1', 'box1', 'box2', 'dd1', 'dd2', 'ek1', 'ek2', 'ia1', 'ia2', 'lg1', 'lg2', 'lg4', 'lg6', 'sk1', 'ns1', 'ns2'].sort());
 });
 test('Campfire uses the canonical save for records and stamps, without counting two games', () => {
   const current = 'idle-adventure:v2', legacy = 'idle-adventure:v1';

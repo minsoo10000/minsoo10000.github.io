@@ -2134,7 +2134,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       'title.hub': 'Game box',
       'menu.party': 'Party', 'menu.bag': 'Bag', 'menu.map': 'Map', 'menu.camp': 'Camp', 'menu.home': 'Home', 'menu.codex': 'Book',
       'aria.settings': 'Settings', 'aria.close': 'Close', 'aria.ember': 'Sparkling ember',
-      'hud.permanentShort': 'Permanent', 'hud.permanentHelp': 'Permanent growth {x}: base-stat multiplier from starlight and achievements, excluding levels, equipment and temporary effects.',
+      'hud.permanentShort': 'Growth', 'hud.permanentHelp': 'Permanent growth {x}: base-stat multiplier from starlight and achievements, excluding levels, equipment and temporary effects.',
       'hud.label': 'Expedition status', 'hud.power': 'Party power', 'hud.floor': 'Stage {n}', 'hud.local': 'Path {s}',
       'hud.expedition': 'Expedition {r} · {n}/100', 'hud.finale': 'Final boss',
       'hud.starway': 'Starway {n}', 'hud.repeat': 'Farming', 'hud.push': 'Pushing', 'hud.boss': 'Boss floor', 'hud.best': 'Best clear: {n}', 'hud.daily': 'Daily battle',
@@ -2260,7 +2260,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       'cg.x2': 'Watch an ad: ×2', 'cg.adPlays': 'A short ad plays', 'cg.asIs': 'Gold as it is', 'cg.noAd': 'No ad right now. Try again later',
       'cg.boostTitle': 'Campfire luck', 'cg.boostLine': 'Double gold for {m} minutes', 'cg.boostBtn': 'Watch an ad', 'cg.boostOn': 'Double gold · {t} left', 'cg.boostGot': 'Double gold for {m} minutes!', 'cg.boostHud': 'Gold ×2 · {t}', 'cg.boostLeft': '{n} left today', 'cg.boostDone': 'All {n} used today. More tomorrow',
       'away.big': 'Gold brought back', 'away.dbl': 'Take ×2', 'away.dblSub': 'Once today · free', 'away.plain': 'Just take it', 'away.dblDone': '×2! Gold and memory copies doubled', 'away.dblUsed': 'You can take ×2 again tomorrow', 'away.dblShort': 'Away for 30 minutes or more, you can take it ×2 once a day', 'away.day': 'The camp grew by a day · day {n} together', 'away.shiny': 'Sparkling {name}! Power ×{x}',
-      'camp.lv': 'Camp Lv {n}', 'camp.days': '{n} days together', 'camp.next.flower': 'Come back tomorrow and one more flower blooms', 'camp.next.tree': '{n} more days and a tree grows', 'camp.next.lv': '{n} more days and the camp gains a level', 'camp.grow': 'The campfire, lanterns and cart show in the picture as they grow. More friends, more tents',
+      'camp.lv': 'Camp Lv {n}', 'camp.days': 'Day {n} together', 'camp.next.flower': 'Come back tomorrow and one more flower blooms', 'camp.next.tree': '{n} more days and a tree grows', 'camp.next.lv': '{n} more days and the camp gains a level', 'camp.grow': 'The campfire, lanterns and cart show in the picture as they grow. More friends, more tents',
       'coll.title': 'Friends collected {a}/{b}', 'coll.shiny': 'Sparkling ✦ {n}', 'coll.note': 'A sparkling friend has ×{x} power and keeps it after going home. They turn up now and then when a friend joins or memory copies drop', 'coll.all': 'You have met every friend! Now collect the sparkling ones',
       'cheer.shiny': 'A sparkling friend appeared!', 'cheer.shinySub': '{name} power ×{x}, for good', 'join.shiny': 'Joined sparkling! Power ×{x}', 'word.shiny': 'Sparkling',
       'away.title': 'A treasure chest is waiting', 'away.time': 'Your party adventured for {d}', 'away.open': 'Open it',
@@ -6308,7 +6308,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     if (open === 'ovTitle' || open === 'ovAway' || open === 'ovDone') resumeInfo();
     $('hGold').textContent = fmt(d.gold); $('hEmber').textContent = fmt(d.embers);
     var permanent = IA.globalMul(d), strength = '×' + (permanent < 1000 ? String(Math.floor(permanent * 100 + 1e-9) / 100) : L.combatFmt(permanent));
-    hudText('hMultiplier', strength);
+    hudText('hMultiplier', strength); $('pillGrowth').classList.toggle('hidden', /^×?1$/.test(strength));   // nothing to show before the first permanent growth
     var growthHelp = t('hud.permanentHelp', { x: strength });
     $('pillGrowth').title = growthHelp; $('pillGrowth').setAttribute('aria-label', growthHelp);
     $('pillGold').classList.toggle('boost', G.boostT > 0);

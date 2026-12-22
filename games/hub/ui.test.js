@@ -94,10 +94,10 @@ const server = http.createServer((req, res) => {
   await en.reload({ waitUntil: 'networkidle0' });
   ok(await en.$eval('#newPop', e => e.hidden), 'seen stamps do not pop up again');
   const card = await en.$eval('#book', e => e.textContent);
-  ok(card.includes('Game Box Notebook') && card.includes('2 of 34'), 'notebook card counts stamps: ' + card);
+  ok(card.includes('Game Box Notebook') && card.includes('2 of 40'), 'notebook card counts stamps: ' + card);
   await en.click('#book');
   const book = await en.evaluate(() => ({ open: document.getElementById('bookDlg').open, secs: document.querySelectorAll('#bookRows .sec').length, on: document.querySelectorAll('#bookRows .st:not(.off)').length, off: document.querySelectorAll('#bookRows .st.off').length, text: document.getElementById('bookDlg').textContent }));
-  ok(book.open && book.secs === 6 && book.on === 2 && book.off === 32 && !HANGUL.test(book.text.replace('한', '')), `notebook opens with 6 rows, 2 stamped and 32 to find (${book.secs}/${book.on}/${book.off})`);
+  ok(book.open && book.secs === 8 && book.on === 2 && book.off === 38 && !HANGUL.test(book.text.replace('한', '')), `notebook opens with 8 rows, 2 stamped and 38 to find (${book.secs}/${book.on}/${book.off})`);
   ok(!(await wide(en)), 'phone with the notebook open: nothing spills sideways');
   await en.click('#bookX');
   ok(!(await en.evaluate(() => document.getElementById('bookDlg').open)), 'notebook closes');
