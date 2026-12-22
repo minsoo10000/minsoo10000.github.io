@@ -1442,13 +1442,13 @@
       var row = el('div', 'kuprow kind-planning' + (st.gold >= c ? '' : ' poor'));
       row.dataset.k = k;
       row.appendChild(icon('tower', k, 36, Math.min(2, Math.floor(L / 10)), 1 + Math.floor(L / 10)));
-      row.appendChild(el('div', 'kt', '<b>' + esc(I.title(L) + tname(k)) + '</b> <span class="lv">' + t('kup.lv', { n: N(L) }) + '</span><br><span class="small">' +
-        t('kup.next', { n: N(nx), k: N(nx - L) }) + (abI >= 0 ? ' · ' + esc(I.ability(k, abI).name) : '') + ' · ' + (mine ? t('kup.owned', { n: mine }) : t('kup.none')) + '</span>'));
-      row.querySelector('.kt').insertAdjacentHTML('beforeend', upgradePreview(st,k));
+      row.appendChild(el('div', 'kt', '<b>' + esc(I.title(L) + tname(k)) + '</b> <span class="lv">' + t('kup.lv', { n: N(L) }) + '</span>'));
+      var more = el('div', 'kt kx', '<span class="small">' +
+        t('kup.next', { n: N(nx), k: N(nx - L) }) + (abI >= 0 ? ' · ' + esc(I.ability(k, abI).name) : '') + ' · ' + (mine ? t('kup.owned', { n: mine }) : t('kup.none')) + '</span>' + upgradePreview(st,k));
       var buy=el('button','kc','<b>'+esc(t('game.upgrade'))+'</b><span><svg><use href="#i-coin"/></svg>'+N(c)+'</span>');
       buy.setAttribute('aria-label',t('plan.buyAria',{name:tname(k),n:N(c)})); buy.disabled=st.gold<c;
-      row.appendChild(buy);
-      if(st.gold<c) row.querySelector('.kt').appendChild(el('span','planning-note',esc(t('plan.shortGold',{n:N(c-st.gold)}))));
+      row.appendChild(buy); row.appendChild(more);
+      if(st.gold<c) more.appendChild(el('span','planning-note',esc(t('plan.shortGold',{n:N(c-st.gold)}))));
       buy.onclick = function () {
         var r = LG.kindUpgrade(st, k);
         if (!r.ok) { toast(t('game.gold')); return; }

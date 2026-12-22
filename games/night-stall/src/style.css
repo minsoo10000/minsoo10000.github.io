@@ -242,3 +242,8 @@ header>div:first-child{min-width:0;flex:1}header h1{overflow:hidden;text-overflo
 @media (min-aspect-ratio:11/10) and (max-height:639px){#quickChoices .tile b{font-size:11.5px;letter-spacing:-.03em}#app[data-quality="3"] #focusChoices button{flex-wrap:wrap;gap:0 3px}}
 #panel #metaShop:has(details){display:block;margin:8px 0}.mapRows em{grid-row:1;grid-column:2}.mapRows span{grid-row:2}
 #panel[data-kind="result"] #extra textarea{min-height:0;height:38px;margin-top:6px;white-space:nowrap;overflow:hidden;resize:none;font-size:12px;border-radius:10px;background:#18252b;border-color:#4c6163;opacity:.7}
+
+body{word-break:keep-all;overflow-wrap:break-word}
+/* short wide windows: a two-word dish keeps its whole name, and the spare height goes to the buttons */
+@media (min-aspect-ratio:11/10) and (min-height:430px) and (max-height:639px){#app[data-quality="3"] #quickChoices .tile{min-height:64px;grid-template-rows:minmax(0,1fr) auto}#quickChoices .tile b{white-space:normal;line-height:1.1;align-self:center}#panel[data-kind="result"] #panelDecisions{padding-top:4px}#panel .pickHead{margin:2px 0 8px}}
+#panel .pickCard:focus-visible{outline-offset:-1px}
