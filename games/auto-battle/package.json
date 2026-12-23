@@ -13,6 +13,7 @@
     "sim:campaign": "node tools/bot.js --campaign 3",
     "sim:journey": "node tools/bot.js --journey 6",
     "build:crazygames": "node tools/build.js --crazygames",
-    "test:early-flow": "node tests/early-flow.browser.cjs"
+    "test:early-flow": "node tests/early-flow.browser.cjs",
+    "test:choice-synergy": "node tests/choice-synergy.browser.cjs"
   }
 }

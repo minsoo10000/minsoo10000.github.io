@@ -624,6 +624,19 @@ button:disabled{cursor:default}
  .hud .nextGoal{font-size:12.5px;line-height:1.3;padding:0 2px}
  #pause{display:none}#pause.on{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;--col:680px;align-content:safe center}#pause h2,#pause>.small:not(#pauseBuild),#pause>.nativeSettings,#pause .gamebox-nav{grid-column:1/-1}#pause>.nativeKeys{display:none}#pauseBuild{align-self:center;grid-row:span 3}#pause>button{grid-column:2}
 }
+
+
+/* A real, already-owned combination is readable at the moment of choice.
+   The optional details remain separate and never spend an upgrade. */
+.choiceSignal{display:block;margin-top:7px;padding:6px 8px;border:1px solid #52664c;border-radius:7px;background:#1e3029;color:#c9e6bc;font-size:12px;line-height:1.25;overflow-wrap:anywhere;text-align:left}
+.choiceSignal.ready{border-color:#d9af5c;background:#3a2d1b;color:#ffe1a1}
+.ocard.comboReady{border-color:#c49b52;box-shadow:inset 0 0 0 1px #c49b5240}
+.choiceTrack{display:block;height:3px;margin-top:5px;border-radius:2px;background:#08150c;overflow:hidden}
+.choiceTrack>span{display:block;height:100%;background:#a7cd8e}
+.ready .choiceTrack>span{background:#ffd074}
+@media(max-height:600px){.choiceSignal{margin-top:3px;padding:3px 6px;font-size:12px}.choiceTrack{margin-top:3px}}
+
+@media(max-width:360px) and (max-height:650px){.choiceSignal{margin-top:2px;padding:2px 6px;line-height:1.2}.choiceTrack{display:none}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -2680,6 +2693,8 @@ button:disabled{cursor:default}
     "offer.slot.p": ["보조", "support slots"],
     "offer.slotNew": ["새 {c} 자리 사용 · 선택 후 {a}/{b}", "Uses a new slot · {c} after pick: {a}/{b}"],
     "offer.slotUpgrade": ["기존 {c} 강화 · 자리 {a}/{b} 유지", "Upgrades existing skill · {c} stay {a}/{b}"],
+    "offer.signalReady": ["{a} · 이번에 완성", "Activate {a}"],
+    "offer.signalNext": ["{a} · {b}회 남음", "{a} · {b} left"],
     "offer.comboNow": ["이번 선택으로 {a} 조합 완성", "This pick activates {a}"],
     "offer.comboPath": ["{a}까지 필요한 강화 {b} → {c}회", "Upgrades needed for {a}: {b} → {c}"],
     "role.bolt": ["가까운 적을 집중 공격 · 단단한 한 적에 유리", "Focuses the nearest foe · steady pressure on one target"],
@@ -5500,9 +5515,15 @@ button:disabled{cursor:default}
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
       var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.evoLv(st) && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
       var locked = st.lock === id, plan = EKS.choicePlan(st, id), combo = plan.combos[0];
+      // Show the nearest combination already supported by the player's build.
+      // These are exact engine level requirements, never a recommendation or simulated pick.
+      var signal = plan.combos.filter(function (path) { return EK.lvAll(st, path.other) > 0 && path.after < path.before; })[0];
+      var signalHtml = signal ? '<span class="choiceSignal' + (signal.ready ? ' ready' : '') + '" data-choice-synergy="' + esc(signal.id) + '" title="' + esc(t(signal.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(signal.id), b: signal.before, c: signal.after })) + '">' +
+        esc(t(signal.ready ? 'offer.signalReady' : 'offer.signalNext', { a: nm.syn(signal.id), b: signal.after })) +
+        '<span class="choiceTrack" aria-hidden="true"><span style="width:' + (100 * (2 * EK.SYN_LV - signal.after) / (2 * EK.SYN_LV)) + '%"></span></span></span>' : '';
       var intent = '<p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
       if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
-      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p></div></button>' +
+      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + (signal && signal.ready ? ' comboReady' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p>' + signalHtml + '</div></button>' +
         (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') +
         '<details class="choiceMore"><summary>' + esc(t('flow.choiceMore')) + '</summary>' + exactPreview + '<p class="choiceRole">' + esc(t('role.' + id)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +

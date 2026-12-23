@@ -91,6 +91,8 @@
     "offer.slot.p": ["보조", "support slots"],
     "offer.slotNew": ["새 {c} 자리 사용 · 선택 후 {a}/{b}", "Uses a new slot · {c} after pick: {a}/{b}"],
     "offer.slotUpgrade": ["기존 {c} 강화 · 자리 {a}/{b} 유지", "Upgrades existing skill · {c} stay {a}/{b}"],
+    "offer.signalReady": ["{a} · 이번에 완성", "Activate {a}"],
+    "offer.signalNext": ["{a} · {b}회 남음", "{a} · {b} left"],
     "offer.comboNow": ["이번 선택으로 {a} 조합 완성", "This pick activates {a}"],
     "offer.comboPath": ["{a}까지 필요한 강화 {b} → {c}회", "Upgrades needed for {a}: {b} → {c}"],
     "role.bolt": ["가까운 적을 집중 공격 · 단단한 한 적에 유리", "Focuses the nearest foe · steady pressure on one target"],
