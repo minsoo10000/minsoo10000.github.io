@@ -6929,7 +6929,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       }
     };
 
-    // 3D: the scene is drawn below this canvas; only words, badges and short screen tints are painted here
+    // Keep the 3D scene and HUD on one presented canvas. Separate WebGL layers beneath a
+    // transparent 2D canvas can disappear in WebKit even when the GL frame is valid.
     var HELP = { pose: poseAt, lanternColor: lanternColor, tierColor: tierColor };
     function draw3(st, ui, dt) {
       var T = self.T, dpr = self.dpr, steady = motion && motion.matches;
@@ -6939,7 +6940,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       self.seals = self.seals.filter(function (e) { e.age += dt; return e.age <= .5; });
       if (self.lampHurt > 0) self.lampHurt = Math.max(0, self.lampHurt - dt);
       self.shake = 0; D3.draw(self, st, ui, dt, HELP);
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(D3.stage.canvas, 0, 0, canvas.width, canvas.height);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       var FONT = 'px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
       st.towers.forEach(function (t) {
