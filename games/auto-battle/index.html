@@ -4724,7 +4724,7 @@ button:disabled{cursor:default}
   function save() { try { if (!LS || saveConflict) return false; if (LS.getItem(EKS.KEY) !== lastRaw) { saveConflict = true; toast(t('save.conflict')); return false; } var raw = JSON.stringify(d); LS.setItem(EKS.KEY, raw); if (LS.getItem(EKS.KEY) !== raw) return false; lastRaw = raw; return true; } catch (e) { return false; } }
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
-  var padOwnsPlay = false, padConnected = false, padIndex = null, padArmed = false, padPrev = [], padDir = 0, padLooping = false;
+  var padOwnsPlay = false, padConnected = false, padIndex = null, padId = null, padArmed = false, padPrev = [], padDir = 0, padLooping = false;
   var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, coach = null;
   var ui = { stage: EKS.journeyNext(d).stage, hero: EKS.journeyNext(d).hero, heat: 0, ch: 0, hud: {} };
   var calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -5382,7 +5382,8 @@ button:disabled{cursor:default}
     if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { doFlareBtn(); e.preventDefault && e.preventDefault(); }
     else if (e.key === 'l' || e.key === 'L' || e.key === 'e' || e.key === 'E') { e.preventDefault(); doLogBtn(); }
   });
-  // Standard pads only. Edge-triggered input and neutral arming prevent a held A/Start
+  // Standard pads only. Device index and id together identify the selected controller.
+  // Edge-triggered input and neutral arming prevent a held A/Start
   // from starting, spending a burst or resuming after connection/focus changes.
   var CLOSER = { drill: 'drillClose', pause: 'btnResume', camp: 'btnCampClose', codex: 'btnCodexClose', settings: 'btnSetClose', verify: 'btnVerifyClose', tut: 'btnTutOk' };
   function standardPad() {
@@ -5413,10 +5414,10 @@ button:disabled{cursor:default}
     if (doc.hidden || (doc.hasFocus && !doc.hasFocus())) { if (padOwnsPlay && st && !st.over) pauseGame(); padArmed = false; padPrev = []; padDir = 0; return; }
     var p = standardPad();
     if (!p) {
-      if (padConnected) { var owned = padOwnsPlay && st && !st.over; padConnected = false; padIndex = null; padArmed = false; padPrev = []; padDir = 0; if (owned) pauseGame(); padOwnsPlay = false; syncNative(); toast(t(owned ? 'pad.lost' : 'pad.detached')); }
+      if (padConnected) { var owned = padOwnsPlay && st && !st.over; padConnected = false; padIndex = null; padId = null; padArmed = false; padPrev = []; padDir = 0; if (owned) pauseGame(); padOwnsPlay = false; syncNative(); toast(t(owned ? 'pad.lost' : 'pad.detached')); }
       return;
     }
-    if (!padConnected || padIndex !== p.index) { if (padConnected && padOwnsPlay && st && !st.over) pauseGame(); padOwnsPlay = false; padConnected = true; padIndex = p.index; padArmed = false; padPrev = []; padDir = 0; syncNative(); fit(); }
+    if (!padConnected || padIndex !== p.index || padId !== p.id) { if (padConnected && padOwnsPlay && st && !st.over) pauseGame(); padOwnsPlay = false; padConnected = true; padIndex = p.index; padId = p.id; padArmed = false; padPrev = []; padDir = 0; syncNative(); fit(); }
     var down = Array.prototype.map.call(p.buttons || [], function (b) { return !!(b && (b.pressed || b.value > 0.5)); });
     // CrazyGames: while an ad is asked for or plays, the pad does nothing, and a button held through it must be let go first
     if (CGM && GA.busy && GA.busy()) { padArmed = false; padPrev = down; padLooping = true; raf(pollPad); return; }
@@ -5440,7 +5441,7 @@ button:disabled{cursor:default}
   function wakePad() { if (!padLooping && !doc.hidden) { padLooping = true; raf(pollPad); } }
   if (root.addEventListener) {
     root.addEventListener('gamepadconnected', function (ev) { if (ev.gamepad && ev.gamepad.mapping !== 'standard') return; padArmed = false; padPrev = []; padDir = 0; wakePad(); });
-    root.addEventListener('gamepaddisconnected', function (ev) { if (ev.gamepad && ev.gamepad.index !== padIndex) return; var owned = padConnected && padOwnsPlay && st && !st.over; if (owned) pauseGame(); padOwnsPlay = false; padConnected = false; padIndex = null; padArmed = false; padPrev = []; padDir = 0; syncNative(); toast(t(owned ? 'pad.lost' : 'pad.detached')); wakePad(); });
+    root.addEventListener('gamepaddisconnected', function (ev) { if (ev.gamepad && ev.gamepad.index !== padIndex) return; var owned = padConnected && padOwnsPlay && st && !st.over; if (owned) pauseGame(); padOwnsPlay = false; padConnected = false; padIndex = null; padId = null; padArmed = false; padPrev = []; padDir = 0; syncNative(); toast(t(owned ? 'pad.lost' : 'pad.detached')); wakePad(); });
     root.addEventListener('blur', function () { padArmed = false; padPrev = []; padDir = 0; if (padConnected && padOwnsPlay && st && !st.over) pauseGame(); });
     root.addEventListener('focus', function () { padArmed = false; padPrev = []; padDir = 0; if (standardPad()) wakePad(); });
     root.addEventListener('pointerdown', function () { padOwnsPlay = false; }, true);
