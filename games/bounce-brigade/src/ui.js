@@ -392,7 +392,7 @@
 
   // ---------------------------------------------------------------- canvas
   var cv = null, g = null, scale = 1, dpr = 1, live3 = false, last3 = 0;
-  // 3D: arena3d.js draws the table, blocks and balls under this canvas; words, aim dots, bars and warnings stay here
+  // 3D: arena3d.js presents the table, blocks and balls on this canvas before the HUD; words, aim dots, bars and warnings stay here
   function can3() { return !!(window.BB3 && window.BB3.on); }
   function balls3() {
     var out = [], v = st.volley, lx = st.lx, ly = GG.H - GG.R - 0.5, s0 = st.specials[0];
@@ -817,7 +817,7 @@
     if (!g || !st) return;
     g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
     var CELL = GG.CELL, t = frame / 60;
-    // The browser paints the static tabletop below the transparent canvas. Avoid a full-size bitmap copy each frame.
+    // 3D frames and the HUD share one presented canvas; fallback keeps its existing 2D field.
     g.clearRect(0, 0, GG.W, GG.H); live3 = can3();
     var ready = st.phase === 'aim' && aiming && aimK >= 0, direction = null;
     if (ready) { var route = currentAimPreview().points; if (route.length > 1) direction = [route[1][0] - st.lx, route[1][1] - (GG.H - GG.R - 0.5)]; }

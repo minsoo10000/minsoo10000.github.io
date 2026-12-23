@@ -1,4 +1,4 @@
-/* 통통 원정대 3D — the board as a real, lit table. ui.js keeps every rule, time and word on its own canvas; this file only draws under it.
+/* 통통 원정대 3D — the board as a real, lit table. ui.js keeps every rule, time and word on its own canvas; this file presents the 3D scene on that same canvas.
  * Height 0 is the plane the balls fly in, and the top face of every block lies in it: the camera looks straight down on that plane, so a point
  * (x, y) of the board is the same point on screen and aiming stays exact. Blocks hang down into the table; a fixed shear shows their fronts. */
 (function (root) {
@@ -76,6 +76,15 @@
   }
   A.release = function (cv) { if (cv.style.position) { cv.style.position = ''; cv.classList.remove('in3d'); } };
 
+  // Copy immediately after rendering, before the WebGL drawing buffer may be discarded.
+  // A separate GL layer under a transparent HUD is not reliably composited in WebKit.
+  A.present = function (cv) {
+    var g = cv.getContext('2d');
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.drawImage(A.stage.canvas, 0, 0, cv.width, cv.height);
+    g.restore();
+  };
+
   // ------------------------------------------------------------ the table of each land
   function setLand(id, w, h, title) {
     var key = [id, w, h, title].join(); if (key === land) return; land = key; ['floor', 'deco'].forEach(function (k) { S.drop(board[k]); });
@@ -124,7 +133,9 @@
     if (gun) { x = X(gun.x); z = Z(gun.y); var an = gun.dir ? Math.atan2(gun.dir[1], gun.dir[0]) : -Math.PI / 2, back = (gun.k || 0) * .16; s = gun.s || 1; board.gun.position.set(x - Math.cos(an) * back, -.04, z - Math.sin(an) * back); board.gun.rotation.y = -an; board.gun.scale.setScalar(s); if (gun.ready) { Q.flat(1, x, -.1, z, s * 1.0, '#ffe08a', .8, .08); Q.glow(x, .1, z, s * 1.1, '#ffd070', .35); } if (gun.k > 0) Q.flat(1, x, .05, z, s * (.7 + (1 - gun.k) * .8), '#c3f0d4', gun.k * .8, .1); lamp.position.set(x, 1.6, z - .5); lamp.intensity = 5; }
     if (o.slots) for (i = 0; i < 7; i++) { var sw = o.w / 7, m = o.slots[i], f = o.slotFlash && o.slotFlash[i] || 0, col = m === 3 ? '#ffd246' : m === 2 ? '#6ec8ff' : '#8c98c8', h0 = o.h - o.slotTop; Q.flat(12, X(sw * (i + .5)), -.9, Z(o.slotTop + h0 / 2), sw / U * .45, col, (m === 1 ? .06 : .2) + f * .5, .1, 1, h0 / U * .46); pool('peg', function (b) { b.cyl(.09, .12, .9, { at: [0, -.5, 0], c: '#a07038', c2: '#ffe090', m: M.metal, seg: 12 }); b.ball(.11, { c: '#ffe8a8', m: M.metal, seg: 12 }); }, 10).put(X(sw * i), 0, Z(o.h - 4), 0, i ? 1 : 0); }
     (o.zap || []).forEach(function (q) { Q.beam(-o.w / 2 / U, .15, Z(q.y), o.w / 2 / U, .15, Z(q.y), .5, '#ffe65a', q.life, 1); });
-    return S.end(Math.min(.1, dt));
+    var image = S.end(Math.min(.1, dt));
+    A.present(cv);
+    return image;
   };
   A.burst = function (x, y, n, c, big) { S.burst(X(x), .1, Z(y), Math.min(n, 18), c, big ? 5 : 3.2, big ? .13 : .09, big ? .6 : .45, { g: 5 }); };
   A.ring = function (x, y, r, c) { S.ringOut(X(x), .08, Z(y), r / U, c, .4, .1); };
