@@ -117,7 +117,7 @@
     const hand = v.dishes.some(q => q.state === 'shelf' && !q.who && s.customers.some(c => c.menu === q.menu));
     const wait = () => v.dishes.filter(q => q.state === 'pot' && !q.by && q.who !== 'away');
     v.dishes = v.dishes.filter(q => !(q.who === 'away' && q.state !== 'hand'));
-    const helpful = !alone && !e && o.focus !== 'cook' && (w.job || wait().length > service.length), crew = alone ? [w] : helpful ? [...service, w] : service, rush = clamp(wait().length / crew.length, 1, 2.2), pace = 250 * (1 + .025 * Math.min(20, s.lv.staff)) * (.6 + .4 * rush);
+    const crew = service, rush = clamp(wait().length / Math.max(1, crew.length), 1, 2.2), pace = 250 * (1 + .025 * Math.min(20, s.lv.staff)) * (.6 + .4 * rush);
     const side = (a, c) => { if (a.end == null) a.end = (a.x < c.x ? -1 : 1) * (service.some(q => q !== a && q.end && (q.end < 0) === (a.x < c.x) && Math.abs(q.end) < 50) ? 78 : 44); return { x: c.x + a.end * p.scale, y: c.y - 36 * p.scale }; };
     const slot = (a, z) => { if (a.pot !== z.uid) { a.pot = z.uid; const used = [w, ...service].filter(q => q !== a && q.pot === z.uid).map(q => q.slot); a.slot = [0, 1, 2].find(i => !used.includes(i)) ?? 2; } return pot(z, a.slot); };
     const run = (a, n) => {   // one round: to the pot, wait for the food, carry it to the counter, put it down
@@ -135,25 +135,30 @@
     };
     service.forEach((a, n) => { if (a.settle) { Object.assign(a, desk(p, p.counters[0], n + 1)); a.settle = false; } if (!run(a, n)) idle(a, n); face(a, a.rest || 0, still ? 1 : dt); });
     cooks.forEach((a, i) => { const z = p.stations[i % p.stations.length], to = { x: z.x - 60 * z.scale + Math.floor(i / p.stations.length) * 46, y: z.y + 58 * z.scale }; if (a.settle) { Object.assign(a, to); a.settle = false; } const busy = need.includes(z.id) || v.dishes.some(q => q.menu === z.id && q.state === 'pot'); a.busy = busy ? 1.2 : Math.max(0, (a.busy || 0) - dt); a.act = move(a, to, 200) ? (a.busy > 0 ? 'work' : 'idle') : 'walk'; face(a, .5, still ? 1 : dt); });
-    // the owner: a guest he looks after himself comes first, then the carrying when there is no waiter, then his post
+    // The owner moves only for a player-selected guest, post or ground destination.
     let to, act = 'idle'; w.id = 0;
     if (e) {
+      v.ownerTo = null; v.ownerCommand = o.ownerCommand;
       if (w.job) { w.job.forEach(q => { q.by = null; if (q.state === 'hand') q.state = 'shelf'; }); w.job = null; }
       const a = v.guests.get(e.id), taken = e.cook <= e.start; w.carry = null;
       if (s.time < e.cook) { to = pot(stallOf(e.menu), 0); act = 'work'; w.rest = -2.1; } else if (taken && s.time < e.start + .45) { to = desk(p, p.counters[0], 0); w.rest = 0; } else { to = a ? { x: a.x - 46, y: a.y + 4 } : p.hall; w.carry = e.menu; w.rest = .9; }
       const d = Math.hypot(to.x - w.x, to.y - w.y); w.give = null; move(w, to, clamp(d * 1.2 / Math.max(.12, s.time < e.cook ? .5 : taken && s.time < e.start + .45 ? .35 : e.at - s.time - .25), 300, 640)); w.act = w.moving ? 'walk' : act;
       if (!service.length) for (const q of wait()) if (s.time - q.at > 1.6) q.state = 'shelf';   // his hands are full, so the kitchen passes it across
-    } else if (!(alone || helpful) || !run(w, 0)) {
-      w.carry = null;
-      if (!service.length && (need.length || hand)) idle(w, 0);
-      else {
-        // with waiters about he keeps the till, and looks in on a stall now and then
-        const buyer = v.dishes.find(q => q.who > 0 && q.state === 'shelf'), c = p.counters[buyer?.side || 0] || p.hall, round = Math.floor(s.time / 4.5);
-        if (o.focus === 'cook') { to = slot(w, p.stations[0]); act = 'work'; w.rest = -2.1; }
-        else if (buyer || o.focus === 'service' || !alone && round % 4 !== 3 || alone && round % 2) { w.pot = null; to = desk(p, c, 0); act = buyer || o.focus === 'service' ? 'work' : 'idle'; w.rest = 0; }
-        else { to = slot(w, p.stations[(round >> 1) % p.stations.length]); w.rest = -2.1; }
-        move(w, to, 190); w.act = w.moving ? 'walk' : act;
+    } else {
+      // No autonomous patrol or carrying: the owner only follows an explicit player order.
+      w.carry = null; w.job = null; w.give = null;
+      if (o.ownerCommand !== v.ownerCommand) {
+        v.ownerCommand = o.ownerCommand; v.ownerTo = null;
+        if (o.ownerPoint) v.ownerTo = { x: o.ownerPoint.u * p.W, y: o.ownerPoint.v * p.H };
+        else if (o.focus === 'cook') v.ownerTo = slot(w, p.stations.find(z => String(z.uid) === o.ownerStation) || p.stations[0]);
+        else if (o.focus === 'service') v.ownerTo = desk(p, p.counters[o.ownerCounter || 0] || p.hall, 0);
       }
+      if (v.ownerTo) {
+        if (move(w, v.ownerTo, 250)) v.ownerTo = null;
+        w.act = w.moving ? 'walk' : o.focus === 'balanced' ? 'idle' : 'work';
+      } else { w.vx = w.vy = 0; w.moving = false; w.act = o.focus === 'balanced' ? 'idle' : 'work'; }
+      // The automated kitchen passes dishes across when no server is hired. It never moves the owner.
+      if (!service.length) for (const q of wait()) if (s.time - q.at > 1.6 || still) q.state = 'shelf';
     }
     face(w, w.rest || 0, still ? 1 : dt);
     if (s.boss) { const at = { x: p.tall ? p.W - 54 : p.W - 70, y: p.hall.y + (p.tall ? 16 : -30) }; if (!v.boss) v.boss = v.start || still ? { ...at } : { ...edge(p, true, at.y) }; move(v.boss, at, 130); face(v.boss, -.5, still ? 1 : dt); } else v.boss = null;
@@ -164,6 +169,20 @@
     const v = look(s), dt = clamp(s.time - v.time, 0, .2); v.time = s.time; v.start = v.fresh && s.time > 1.5;
     if (!v.owner) v.owner = { ...desk(p, p.counters[0] || p.hall, 0), job: null, wait: 0 };
     v.world = { walls: wallsOf(p), people: [v.owner, ...v.crew.cook, ...v.crew.service, ...v.guests.values(), ...v.gone] };
+    const topology = v.world.walls.map(b => b.join(',')).join('|');
+    if (v.topology && v.topology !== topology) {
+      // A player moved furniture (or resized the view). Never strand a person inside the new footprint.
+      v.ownerTo = null;
+      for (const a of v.world.people) {
+        a.way = null;
+        for (let n = 0; n < v.world.walls.length; n++) {
+          const box = v.world.walls.find(b => inside(b, a.x, a.y)); if (!box) break;
+          const edges = [{x:box[0]-6,y:a.y},{x:box[2]+6,y:a.y},{x:a.x,y:box[1]-6},{x:a.x,y:box[3]+6}].filter(q => q.x>12&&q.x<p.W-12&&q.y>100&&q.y<p.H-20&&!v.world.walls.some(b=>inside(b,q.x,q.y))).sort((u,z)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(z.x-a.x,z.y-a.y));
+          if (edges[0]) { a.x=edges[0].x;a.y=edges[0].y;a.vx=a.vy=0;a.moving=false; } else break;
+        }
+      }
+    }
+    v.topology = topology;
     track(s, p, v, still); carriers(s, p, v, still, dt);
     // the line: whoever has paid but not yet eaten keeps the place until the dish is in hand
     const seats = SEATS(p), here = new Set(s.customers.map(q => q.id)), all = s.customers.map(q => ({ id: q.id, q }));
@@ -214,9 +233,27 @@
     p.counters.forEach((c, i) => add('counter', 'c' + i, c.x, c.y - 8, 74 * p.scale));
     return out;
   }
-  function hit(s, w, h, x, y) {
+  function hit(s, w, h, x, y, equipmentOnly = false) {
     const order = { gull: 0, coin: 1, guest: 2, station: 3, counter: 3 };
-    return hits(s, w, h).filter(q => Math.hypot(q.x - x, q.y - y) < q.r).sort((a, b) => order[a.kind] - order[b.kind] || Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] || null;
+    return hits(s, w, h).filter(q => (!equipmentOnly || q.kind === 'station' || q.kind === 'counter') && Math.hypot(q.x - x, q.y - y) < q.r).sort((a, b) => order[a.kind] - order[b.kind] || Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] || null;
+  }
+  function layoutSpots(s, w, h, id) {
+    const p = place(s, w, h), top = p.tall ? Math.max(138, p.H * .19) : p.H * .33;
+    return NSTEngine.layoutSlots.map((q, slot) => ({ slot, x: ((p.tall ? 78 : 110) + (q.x - 150) / 1000 * (p.W - (p.tall ? 156 : 320))) * p.k, y: (top + (q.y - 150) / 520 * (p.H * (p.tall ? .5 : .52))) * p.k, ...NSTEngine.layoutQuote(s, id, slot) }));
+  }
+  function command(s, w, h, x, y, q) {
+    if (!NSTEngine.managed(s) || s.phase !== 'playing' || ![w,h,x,y].every(Number.isFinite) || w<=0 || h<=0) return false;
+    const p = place(s, w, h), o = s.ops;
+    if (q?.kind === 'station' || q?.kind === 'counter') {
+      if (q.kind === 'station') o.ownerStation = String(q.id); else o.ownerCounter = Number(String(q.id).slice(1));
+      return NSTEngine.focus(s, q.kind === 'station' ? 'cook' : 'service', true);
+    }
+    const to = { x: clamp(x / p.k, 20, p.W - 20), y: clamp(y / p.k, 115, p.H - 32) };
+    if (wallsOf(p).some(box => inside(box, to.x, to.y))) return false;
+    // Moving elsewhere is a new explicit order, not an implicit continuation of a guest errand.
+    if (o.errand || o.errands?.length) return false;
+    o.focus = 'balanced'; o.ownerPoint = { u: to.x / p.W, v: to.y / p.H }; o.ownerCommand = (o.ownerCommand || 0) + 1;
+    return true;
   }
   const gull = (p, b, i) => { const z = p.stations.find(q => q.id === b.menu) || p.stations[0]; return { x: z.x + 40 * z.scale + (i % 2) * 30, y: z.y - 92 * z.scale }; };
   const coin = (p, i) => ({ x: p.hall.x - 150 * p.scale + (i % 3) * 30, y: p.hall.y + 78 + Math.floor(i / 3) * 26 });
@@ -335,5 +372,5 @@
     [['tteok', -205], ['odeng', 0], ['fishbun', 205]].forEach(([id, dx]) => { c.save(); c.translate(x + dx, y - (dx ? 14 : 0)); c.scale(dx ? .86 : 1.08, dx ? .86 : 1.08); a.stall(c, 0, 0, { menu: id, level: 3, stock: 4, label: t[id], time: 1, style }); c.restore(); });
     a.actor(c, x + 6, y + 66, { kind: 'vendor', role: 'manager', action: 'serve', carrying: 'odeng', scale: 1.5, style }); a.actor(c, x - 120, y + 74, { kind: 'customer', variant: 1, mood: 'happy', scale: 1.2 }); a.actor(c, x + 130, y + 76, { kind: 'customer', variant: 2, hat: true, mood: 'happy', scale: 1.2 }); heart(c, x + 158, y + 4, 9, '#ff9d8e'); c.setTransform(1, 0, 0, 1, 0, 0);
   }
-  g.NSTStage = { render, hits, hit, poster, place, due, follow: (s, w, h, still) => animate(s, place(s, w, h), !!still) };
+  g.NSTStage = { command, layoutSpots, render, hits, hit, poster, place, due, follow: (s, w, h, still) => animate(s, place(s, w, h), !!still) };
 })(globalThis);

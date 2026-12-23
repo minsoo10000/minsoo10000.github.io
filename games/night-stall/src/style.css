@@ -247,3 +247,15 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* short wide windows: a two-word dish keeps its whole name, and the spare height goes to the buttons */
 @media (min-aspect-ratio:11/10) and (min-height:430px) and (max-height:639px){#app[data-quality="3"] #quickChoices .tile{min-height:64px;grid-template-rows:minmax(0,1fr) auto}#quickChoices .tile b{white-space:normal;line-height:1.1;align-self:center}#panel[data-kind="result"] #panelDecisions{padding-top:4px}#panel .pickHead{margin:2px 0 8px}}
 #panel .pickCard:focus-visible{outline-offset:-1px}
+
+/* A compact in-scene editor, not a modal: the shift keeps running. */
+#liveLayout{position:absolute;z-index:9;left:8px;right:8px;top:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:8px 10px;background:#14292af2;border:1px solid #a7d8bb;border-radius:13px;box-shadow:0 6px 22px #0005;pointer-events:auto}
+#liveLayout select{min-width:0;min-height:42px;font:700 14px system-ui;color:#f1ffef;background:#25463e;border:1px solid #84b397;border-radius:8px;padding:5px 8px;touch-action:manipulation}
+#liveLayout button{min-height:42px;font-size:14px;padding:8px 16px;background:#a7e2b7;color:#17352b}
+#liveLayout p{grid-column:1/-1;margin:0;font:12px/1.35 system-ui;color:#e2f3de;overflow-wrap:anywhere}
+
+#app[data-quality="3"] header #liveArrange{display:block;min-height:44px;padding:6px 10px;font-size:13px;border-color:#a5d4bc;background:#25463e;color:#e6ffef;flex-shrink:0}#app[data-quality="3"] header #liveArrange[aria-pressed="true"]{background:#a7e2b7;color:#17352b}@media(max-height:720px){#app[data-quality="3"] header #liveArrange{min-height:38px;padding:5px 8px}}
+
+/* Explicit canvas layers also prevent WebKit from covering the 3D street with the HUD canvas. */
+#app[data-quality="3"] #market{isolation:isolate}#app[data-quality="3"] #scene{position:relative;z-index:1}
+#liveLayout select{appearance:none;-webkit-appearance:none;background:#25463e;color:#f1ffef;padding-right:24px;background-image:linear-gradient(45deg,transparent 50%,#cfe9d7 50%),linear-gradient(135deg,#cfe9d7 50%,transparent 50%);background-position:calc(100% - 14px) 17px,calc(100% - 9px) 17px;background-size:5px 5px;background-repeat:no-repeat}

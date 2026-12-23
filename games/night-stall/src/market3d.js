@@ -207,7 +207,7 @@
   // ------------------------------------------------------------ frames
   function under(cv, W, H) {
     var host = cv.parentNode, w = cv.clientWidth, h = cv.clientHeight, k = [w, h, W, H, cv.offsetLeft, cv.offsetTop].join(); cv0 = cv; if (S.canvas.parentNode !== host) { S.canvas.style.position = 'absolute'; host.insertBefore(S.canvas, cv); last = ''; } if (cv.style.background !== 'none') cv.style.background = 'none';
-    if (k === last) return; last = k; S.canvas.style.cssText = 'position:absolute;pointer-events:none;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px'; S.size(w, h); fit(W, H);
+    if (k === last) return; last = k; S.canvas.style.cssText = 'position:absolute;z-index:0;pointer-events:none;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px'; S.size(w, h); fit(W, H);
   }
   function open(ch, style) { var now = root.performance.now(), dt = Math.min(.1, (now - then) / 1000 || 0); then = now; build(ch, style); S.begin(dt); A.dt = dt; Object.keys(boards).forEach(function (k) { boards[k].visible = false; }); }
   function close(still, spots) {

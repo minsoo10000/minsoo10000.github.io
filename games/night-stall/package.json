@@ -13,6 +13,7 @@
     "test:offline": "node --test tests/management-offline.cjs",
     "test:director:rewards": "node tests/director-rewards-ui.cjs",
     "test:layout": "node tests/director-layout-ui.cjs",
-    "test:profile": "node tests/director-profile-ui.cjs"
+    "test:profile": "node tests/director-profile-ui.cjs",
+    "test:touch-layout": "node tests/touch-layout.browser.cjs"
   }
 }
