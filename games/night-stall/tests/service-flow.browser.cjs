@@ -9,7 +9,7 @@ try{
  await p.goto(url+'/games/');await p.locator('a[href="night-stall/"]').first().click();await p.click('#main');await p.waitForTimeout(2500);
  const snap=()=>p.evaluate(()=>{const s=NightStall._run();return {time:s.time,sales:s.revenue,served:s.served,coins:s.coins,ready:s.ops.ready.length,made:s.ops.flow?.produced||0,owner:{x:s.player.x,y:s.player.y,phase:s.player.job?.phase,carry:s.player.carry?.menu},crew:s.ops.crew,stars:s.stars,phase:s.phase};});
  let a=await snap();A.ok(a.time>1);A.equal(a.sales,0);A.equal(a.made,0);A.equal(a.ready,0);A.deepEqual({x:a.owner.x,y:a.owner.y},{x:640,y:480});
- await p.evaluate(()=>{window.__workTrace=[];const tick=()=>{const s=NightStall._run(),a=s.player,j=a.job;window.__workTrace.push({t:s.time,phase:j?.phase,x:a.x,y:a.y,made:s.ops.flow?.produced||0,sales:s.revenue});if(s.phase==='playing')requestAnimationFrame(tick);};requestAnimationFrame(tick);});
+ await p.evaluate(()=>{window.__workTrace=[];const original=NSTEngine.step;NSTEngine.step=function(s){const result=original(s),a=s.player,j=a.job;window.__workTrace.push({t:s.time,phase:j?.phase,x:a.x,y:a.y,made:s.ops.flow?.produced||0,sales:s.revenue});return result;};});
  await p.click('#interact'); // ordinary 2x speed control, not a simulation shortcut
  const q=await p.evaluate(()=>{const r=document.getElementById('scene').getBoundingClientRect(),s=NightStall._run(),h=NSTStage.hits(s,r.width,r.height).find(q=>q.kind==='guest');return {x:r.x+h.x,y:r.y+h.y};});
  if(touch)await p.touchscreen.tap(q.x,q.y);else await p.mouse.click(q.x,q.y);

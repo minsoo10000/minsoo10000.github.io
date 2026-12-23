@@ -90,6 +90,8 @@
   function advice(s) {
     const w = T(), t = api.t(), o = s.ops, now = performance.now();
     if (toast && now - toastAt < 2400) return [toast, 'good'];
+    const graph=g.NSTServiceFlow?.active(s)?g.NSTServiceFlow.layoutGraph(s):null,blocked=graph?graph.blockedStations.length+graph.blockedCounters.length:0;if(graph&&(!graph.entry||graph.seats.length<4))return [api.lang()==='ko'?'통로와 좌석이 부족해요 · 배치를 정리해 주세요':'Keep an entry aisle and dining space · Arrange to reopen','warn'];if(blocked)return [api.lang()==='ko'?'통로가 막힌 매대 '+blocked+'개 · 배치에서 옮겨 주세요':'Blocked stalls: '+blocked+' · Arrange to reopen the aisle','warn'];
+    if(s.layout?.sharedQueues)return [api.lang()==='ko'?'공유 계산대로 두 줄 결제 · 빈 공간이 생기면 다음 밤에 확장해요':'Shared till for both queues · more room enables a second till next night','calm'];
     if (s.gulls.length) return [w.gull, 'warn'];
     if(!o.crew.cook&&!o.crew.service&&!o.errand&&o.focus==='balanced')return [w.teach,'teach'];
     if (api.teach()) return [w.teach, 'teach'];

@@ -14,8 +14,8 @@
   function place(s, w, h) {
     const f = frame(w, h), { W, H, tall } = f, menus = [...new Set(s.stations.map(z => z.id))];
     const arranged = g.NSTServiceFlow?.active(s) || !!s.layout?.active || s.stations.length > menus.length;
-    const top = tall ? Math.max(138, H * .19) : H * .33;
-    const map = q => ({ x: (tall ? 78 : 110) + (q.x - 150) / 1000 * (W - (tall ? 156 : 320)), y: top + (q.y - 150) / 520 * (H * (tall ? .5 : .52)) });
+    const top = tall ? Math.max(138, H * .19) : H * .33,span=g.NSTServiceFlow?.active(s)?680:520;
+    const map = q => ({ x: (tall ? 78 : 110) + (q.x - 150) / 1000 * (W - (tall ? 156 : 320)), y: top + (q.y - 150) / span * (H * (tall ? .5 : .52)) });
     const small = arranged ? (tall ? .56 : .74) : menus.length > 4 ? (tall ? .72 : .74) : menus.length > 3 ? (tall ? .72 : .84) : menus.length > 1 ? (tall ? .82 : 1) : tall ? 1.05 : 1.15;
     const cols = Math.min(tall ? 3 : menus.length > 4 ? 3 : 2, Math.max(1, menus.length));
     const gapX = (tall ? 178 : 196) * Math.min(1, small + (tall ? .06 : .04)), gapY = (tall ? 128 : 152) * Math.min(1, small + .1);
@@ -28,7 +28,7 @@
       return { ...q, z, id: z.id, uid: z.uid ?? s.stations.indexOf(z) + 1, scale: small };
     });
     const counters = s.counters.map((c, i) => arranged ? map(c) : { x: hall.x + (s.counters.length > 1 ? (i ? 1 : -1) * (tall ? 112 : 100) : 0), y: hall.y });
-    return { ...f, map, arranged, crowd: tall && rows > 1, guest: tall && rows > 1 ? 1.08 : 1.28, kitchen, hall, stations, counters, scale: arranged ? small : tall ? .95 : 1.05 };
+    return { ...f, map, span, arranged, crowd: tall && rows > 1, guest: tall && rows > 1 ? 1.08 : 1.28, kitchen, hall, stations, counters, scale: arranged ? small : tall ? .95 : 1.05 };
   }
   const front = (p, id) => { const z = p.stations.find(q => q.id === id) || p.stations[0]; return { x: z.x + 74 * z.scale, y: z.y + 62 * z.scale }; };
   function seat(p, s, q, i) {   // i: place in the line of its own counter
@@ -178,7 +178,7 @@
     for(const fx of s.fx)if(!v.known.has(fx)){v.known.set(fx,true);const p0=p.map({x:fx.x,y:fx.y+40});v.tossed.push({f:fx,at:fx.t,x:p0.x,y:p0.y,px:p0.x,py:p0.y});}
     v.tossed=v.tossed.filter(q=>now-q.at<1.1);if(v.known.size>100)v.known=new Map(s.fx.map(q=>[q,true]));
     v.world={walls:wallsOf(p),people:[v.owner,...v.crew.cook,...v.crew.service,...v.guests.values()]};
-    v.boss=s.boss?{...p.map(g.NSTServiceFlow.nearest(s,{x:1100,y:420})),moving:false,steps:0,yaw:0,hold:f.lastBossMenu||null}:null;
+    v.boss=s.boss?{...p.map(g.NSTServiceFlow.closestConnected(s,{x:1100,y:420})),moving:false,steps:0,yaw:0,hold:f.lastBossMenu||null}:null;
     return v;
   }
   const stockOnStage=(s,z)=>g.NSTServiceFlow?.active(s)?s.ops.ready.filter(q=>q.station===z.uid).length:z.stock;
@@ -256,22 +256,18 @@
     const order = { gull: 0, coin: 1, guest: 2, station: 3, counter: 3 };
     return hits(s, w, h).filter(q => (!equipmentOnly || q.kind === 'station' || q.kind === 'counter') && Math.hypot(q.x - x, q.y - y) < q.r).sort((a, b) => order[a.kind] - order[b.kind] || Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] || null;
   }
-  function layoutSpots(s, w, h, id) {
-    const p = place(s, w, h), top = p.tall ? Math.max(138, p.H * .19) : p.H * .33;
-    return NSTEngine.layoutSlots.map((q, slot) => ({ slot, x: ((p.tall ? 78 : 110) + (q.x - 150) / 1000 * (p.W - (p.tall ? 156 : 320))) * p.k, y: (top + (q.y - 150) / 520 * (p.H * (p.tall ? .5 : .52))) * p.k, ...NSTEngine.layoutQuote(s, id, slot) }));
-  }
+  function layoutSpots(s,w,h,id) {const p=place(s,w,h);return NSTEngine.layoutSlots.map((q,slot)=>({slot,x:p.map(q).x*p.k,y:p.map(q).y*p.k,...NSTEngine.layoutQuote(s,id,slot)}));}
   function command(s, w, h, x, y, q) {
     if (!NSTEngine.managed(s) || s.phase !== 'playing' || ![w,h,x,y].every(Number.isFinite) || w<=0 || h<=0) return false;
     const p = place(s, w, h), o = s.ops;
     if (q?.kind === 'station' || q?.kind === 'counter') {
-      if (q.kind === 'station') o.ownerStation = String(q.id); else o.ownerCounter = Number(String(q.id).slice(1));
-      return NSTEngine.focus(s, q.kind === 'station' ? 'cook' : 'service', true);
+      const ok=NSTEngine.focus(s,q.kind==='station'?'cook':'service',true);if(ok){if(q.kind==='station')o.ownerStation=String(q.id);else o.ownerCounter=Number(String(q.id).slice(1));}return ok;
     }
     const to = { x: clamp(x / p.k, 20, p.W - 20), y: clamp(y / p.k, 115, p.H - 32) };
     if (wallsOf(p).some(box => inside(box, to.x, to.y))) return false;
     // Moving elsewhere is a new explicit order, not an implicit continuation of a guest errand.
-    if (o.errand || o.errands?.length) return false;
-    if(g.NSTServiceFlow?.active(s)){const top=p.tall?Math.max(138,p.H*.19):p.H*.33;NSTEngine.point(s,150+(to.x-(p.tall?78:110))/(p.W-(p.tall?156:320))*1000,150+(to.y-top)/(p.H*(p.tall?.5:.52))*520,false);}
+    if((o.errand||o.errands?.length)&&!g.NSTServiceFlow?.active(s))return false;
+    if(g.NSTServiceFlow?.active(s)){const top=p.tall?Math.max(138,p.H*.19):p.H*.33;NSTEngine.point(s,150+(to.x-(p.tall?78:110))/(p.W-(p.tall?156:320))*1000,150+(to.y-top)/(p.H*(p.tall?.5:.52))*p.span,false);}
     o.focus = 'balanced'; o.ownerPoint = { u: to.x / p.W, v: to.y / p.H }; o.ownerCommand = (o.ownerCommand || 0) + 1;
     return true;
   }
@@ -334,7 +330,7 @@
     p.counters.forEach((q, i) => d.counter('c' + i, q.x, q.y, p.scale, { ...base, label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), shelf: shelf(v, i).slice(0, 5).map(z => z.menu) }));
     for (const a of [...v.crew.cook, ...v.crew.service]) helper(a.x, a.y, a.role, a.artId??a.id, { work: a.act === 'work' && !a.moving, walk: a.moving, steps: a.steps, carry: a.carry, yaw: a.yaw });
     const list = o.errands || [];
-    for (const [id, q] of v.guests) { if(g.NSTServiceFlow?.active(s)&&q.q.arrived)d.table(q.x-14,q.y+10,.9);const order = o.errand?.id === id || list.includes(id); d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id, hat: id % 5 === 0, mood: q.held ? 'happy2' : q.q.left < 8 ? 'angry' : 'waiting', walk: q.moving, steps: q.steps, carry: q.hold, yaw: q.yaw }); if (order || (q.q.left < 8 && !q.held)) d.guests(q.x, q.y, order); }
+    for (const [id, q] of v.guests) { if(g.NSTServiceFlow?.active(s)&&q.q.arrived)d.table(q.x,q.y+38,.75);const order = o.errand?.id === id || list.includes(id); d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id, hat: id % 5 === 0, mood: q.held ? 'happy2' : q.q.left < 8 ? 'angry' : 'waiting', walk: q.moving, steps: q.steps, carry: q.hold, yaw: q.yaw }); if (order || (q.q.left < 8 && !q.held)) d.guests(q.x, q.y, order); }
     for (const q of v.gone) d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', carry: q.happy ? q.hold : null, walk: q.moving, steps: q.steps, yaw: q.yaw });
     const w = v.owner; d.person(w.x, w.y, 1.38, { ...base, role: 'owner', id: 0, mood: 'happy2', walk: w.moving, steps: w.steps, work: w.act === 'work' && !w.moving, carry: w.carry, yaw: w.yaw });
     if (v.boss) d.person(v.boss.x, v.boss.y, 1.75, { ...base, walk: v.boss.moving, steps: v.boss.steps, yaw: v.boss.yaw, role: 'guest', id: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', carry: g.NSTServiceFlow?.active(s)?v.boss.hold:s.boss.menus[0] });
@@ -366,6 +362,7 @@
     const helper = (x, y, role, action, variant, extra) => cast.push([y, () => a.actor(c, x, y, { kind: 'helper', role, action, phase, scale: 1.15, variant, style, ...extra })]);
     for (const w of [...v.crew.cook, ...v.crew.service]) helper(w.x, w.y, w.role, w.moving ? 'walk' : w.act === 'walk' ? 'idle' : w.act, w.artId??w.id, { carrying: w.carry || undefined, phase: (w.steps || 0) % 1 });
     const list = o.errands || [];
+    if(g.NSTServiceFlow?.active(s))for(const q of v.guests.values())if(q.q.arrived)cast.push([q.y+30,()=>{c.fillStyle='#424852';c.fillRect(q.x-4,q.y+35,8,24);c.fillStyle='#c79862';c.beginPath();c.ellipse(q.x,q.y+31,27,12,0,0,TAU);c.fill();c.strokeStyle='#efc68b';c.lineWidth=2;c.stroke();}]);
     for (const [id, q] of v.guests) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: id, hat: id % 5 === 0, mood: q.held ? 'happy' : q.q.left < 8 ? 'angry' : 'waiting', action: q.moving ? 'walk' : 'idle', carrying: q.hold || undefined, phase: (q.steps || 0) % 1, scale: p.guest, style }); bubble(c, q, p, s, o.errand?.id === id || list.includes(id), still, v); }]);
     for (const q of v.gone) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', action: q.moving ? 'walk' : 'idle', carrying: (q.happy && q.hold) || undefined, phase: (q.steps || 0) % 1, scale: p.guest, style }); if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); else { c.strokeStyle = '#e88469'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(q.x - 12 + i * 12, q.y - 66); c.lineTo(q.x - 12 + i * 12, q.y - 76); c.stroke(); } } }]);
     cast.push([v.owner.y + .5, () => { const w = v.owner; c.fillStyle = '#ffd88a30'; c.beginPath(); c.ellipse(w.x, w.y + 46, 44, 13, 0, 0, TAU); c.fill(); a.actor(c, w.x, w.y, { kind: 'vendor', role: 'manager', action: w.moving ? 'walk' : w.act === 'walk' ? 'idle' : w.act, carrying: w.carry || undefined, phase: (w.steps || 0) % 1, scale: 1.5, style }); }]);

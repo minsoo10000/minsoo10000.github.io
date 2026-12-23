@@ -1,0 +1,181 @@
+{
+  "quality": 3,
+  "plan": null,
+  "mode": "tour",
+  "day": null,
+  "week": null,
+  "weekly": null,
+  "night": 1,
+  "seed": 12,
+  "coins": 999291794,
+  "lv": {
+    "taste": 0,
+    "fire": 0,
+    "sign": 0,
+    "tray": 0,
+    "staff": 0
+  },
+  "meta": {
+    "startCoins": 0,
+    "sauce": 0,
+    "regulars": 0,
+    "arms": 0
+  },
+  "mastery": {},
+  "cards": [],
+  "lanterns": 3,
+  "stations": [
+    {
+      "id": "odeng",
+      "uid": 1,
+      "x": 400,
+      "y": 280,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 2,
+      "x": 220,
+      "y": 220,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 3,
+      "x": 540,
+      "y": 220,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 4,
+      "x": 700,
+      "y": 220,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 5,
+      "x": 860,
+      "y": 220,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 6,
+      "x": 1020,
+      "y": 220,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 7,
+      "x": 220,
+      "y": 340,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 8,
+      "x": 540,
+      "y": 340,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 9,
+      "x": 860,
+      "y": 340,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 10,
+      "x": 1020,
+      "y": 340,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 11,
+      "x": 220,
+      "y": 460,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 12,
+      "x": 380,
+      "y": 460,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 13,
+      "x": 540,
+      "y": 460,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 14,
+      "x": 860,
+      "y": 460,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 15,
+      "x": 1020,
+      "y": 460,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 16,
+      "x": 220,
+      "y": 580,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 17,
+      "x": 380,
+      "y": 580,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 18,
+      "x": 540,
+      "y": 580,
+      "stock": 6,
+      "clock": 0
+    },
+    {
+      "id": "odeng",
+      "uid": 19,
+      "x": 700,
+      "y": 580,
+      "stock": 6,
+      "clock": 0
+    }
+  ]
+}
