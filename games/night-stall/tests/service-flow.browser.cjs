@@ -6,7 +6,7 @@ const server=http.createServer((req,res)=>{let n=new URL(req.url,'http://x').pat
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let failed=0;const url='http://127.0.0.1:'+server.address().port;
 for(const kind of (process.env.NST_BROWSER?[process.env.NST_BROWSER]:['chromium','webkit'])){const browser=await PW[kind].launch();for(const [width,height,touch]of [[390,844,true],[1280,720,false]]){const context=await browser.newContext({viewport:{width,height},locale:'ko-KR',hasTouch:touch,isMobile:touch}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
 try{
- await p.goto(url+'/games/');await p.locator('a[href="night-stall/"]').first().click();await p.click('#main');await p.waitForTimeout(2500);
+ await p.goto(url+'/games/');await p.locator('a[href="night-stall/"]').first().click();await p.click('#main');await p.waitForFunction(()=>NightStall._run()?.time>2,null,{timeout:30000});
  const snap=()=>p.evaluate(()=>{const s=NightStall._run();return {time:s.time,sales:s.revenue,served:s.served,coins:s.coins,ready:s.ops.ready.length,made:s.ops.flow?.produced||0,owner:{x:s.player.x,y:s.player.y,phase:s.player.job?.phase,carry:s.player.carry?.menu},crew:s.ops.crew,stars:s.stars,phase:s.phase};});
  let a=await snap();A.ok(a.time>1);A.equal(a.sales,0);A.equal(a.made,0);A.equal(a.ready,0);A.deepEqual({x:a.owner.x,y:a.owner.y},{x:640,y:480});
  await p.evaluate(()=>{window.__workTrace=[];const original=NSTEngine.step;NSTEngine.step=function(s){const result=original(s),a=s.player,j=a.job;window.__workTrace.push({t:s.time,phase:j?.phase,x:a.x,y:a.y,made:s.ops.flow?.produced||0,sales:s.revenue});return result;};});

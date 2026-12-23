@@ -11,3 +11,23 @@ test('all fresh authored Tour/Daily chapters and endless entries have connected 
 test('cancelling a cooking job clears only that actor\'s station clock and never makes food',()=>{const s=fresh();E.step(s);E.errand(s,1);for(let i=0;i<600&&s.player.job?.phase!=='cooking';i++)E.step(s);run(s,40);A.ok(s.stations[0].clock>0);E.focus(s,'balanced',true);A.equal(s.stations[0].clock,0);run(s,180);A.equal(s.stations[0].clock,0);A.equal(s.revenue,0);A.equal(s.ops.flow.produced,0);});
 
 test('explicit floor command cancels cooking safely and moves only on that new order',()=>{const s=fresh();E.step(s);E.errand(s,1);for(let i=0;i<600&&s.player.job?.phase!=='cooking';i++)E.step(s);run(s,30);A.ok(s.stations[0].clock>0);E.point(s,1060,780,false);A.equal(s.stations[0].clock,0);const at={x:s.player.x,y:s.player.y};run(s,600);A.ok(Math.hypot(s.player.x-at.x,s.player.y-at.y)>50);A.equal(s.revenue,0);A.equal(s.ops.flow.produced,0);A.equal(s.player.job,null);});
+
+
+test('a deferred second till survives every dense legacy chapter transition and reload without losing assets',()=>{
+ let s=E.restore(legacy);const owned=()=>[...s.stations,...(s.layout?.stored||[])].map(z=>[z.uid,z.id,z.x,z.y]).sort((a,b)=>a[0]-b[0]);const original=owned();
+ for(let night=1;night<=42;night++){
+  A.equal(s.night,night);let b=E.boundary(s);const raw=JSON.stringify(b);for(let j=0;j<3;j++){s=E.restore(b);A.ok(s,'round trip '+night);b=E.boundary(s);A.equal(JSON.stringify(b),raw);}
+  for(const old of original)A.deepEqual(owned().find(z=>z[0]===old[0]),old);
+  if(night===41){A.equal(s.counters.length,1);A.equal(s.layout.sharedQueues,true);}
+  if(night<42){s.phase='result';s.stars=3;s.rumorChoice=null;s=E.next(s);A.ok(s);}
+ }
+ const boundary=E.boundary(s);for(const mutate of [b=>b.layout.sharedQueues='yes',b=>b.layout.sharedQueues=false,b=>b.layout.counters=[]]){const b=JSON.parse(JSON.stringify(boundary));mutate(b);A.equal(E.restore(b),null);}
+ const prior=E.restore(legacy);prior.phase='result';prior.stars=3;prior.rumorChoice=null;E.next(prior);const early=E.boundary(prior);early.layout.sharedQueues=true;A.equal(E.restore(early),null,'deferral flag is only accepted for the authored two-till stage');
+});
+
+test('waitlisted recipe selection skips geometrically free but physically blocked slots with one authoritative predicate',()=>{
+ const s=fresh();E.moveEquipment(s,'c0',6);s.layout.unclaimed=['tteok'];A.ok(E.layoutFree(s,E.layoutSlots[0]));const raw=JSON.stringify(s),cash=s.coins;
+ A.equal(E.claimRecipe(s,'tteok',0),false);A.equal(JSON.stringify(s),raw);const slot=E.recipeSlot(s,'tteok');A.ok(slot>0);A.ok(E.claimRecipe(s,'tteok',slot));A.equal(s.coins,cash);A.equal(s.layout.unclaimed.length,0);A.ok(F.layoutGraph(s).ok);A.ok(E.restore(E.boundary(s)));
+ const done=JSON.stringify(s);A.equal(E.recipeSlot(s,'tteok'),-1);A.equal(E.claimRecipe(s,'tteok',slot),false);A.equal(JSON.stringify(s),done);
+ const full=fresh();E.moveEquipment(full,'c0',6);full.layout.unclaimed=['tteok'];full.layout.next=1000000;A.equal(E.recipeSlot(full,'tteok'),-1);const before=JSON.stringify(full);A.equal(E.claimRecipe(full,'tteok',slot),false);A.equal(JSON.stringify(full),before);
+});

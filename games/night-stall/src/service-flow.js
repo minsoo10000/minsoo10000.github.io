@@ -28,7 +28,7 @@ function layoutGraph(s){
  while(unseen.size){const first=unseen.values().next().value,keys=new Set([first]),points=[open.get(first)];unseen.delete(first);for(let i=0;i<points.length;i++){const p=points[i];for(const [dx,dy]of [[40,0],[-40,0],[0,40],[0,-40]]){const key=cellKey({x:p.x+dx,y:p.y+dy});if(unseen.delete(key)){keys.add(key);points.push(open.get(key));}}}if(points.some(p=>p.x===180||p.x===1100||p.y===180||p.y===820))groups.push({keys,points});}
  groups.sort((a,b)=>b.points.length-a.points.length);const main=groups[0]||{keys:new Set,points:[]},preferred={x:1100,y:820};
  const edges=main.points.filter(p=>p.x===180||p.x===1100||p.y===180||p.y===820).sort((a,b)=>dist(a,preferred)-dist(b,preferred)),entry=edges[0]||null;
- const outside=entry?entry.x===1100?{x:1400,y:entry.y}:entry.y===660?{x:entry.x,y:900}:entry.x===180?{x:-100,y:entry.y}:{x:entry.x,y:-100}:null;
+ const outside=entry?entry.x===1100?{x:1400,y:entry.y}:entry.y===820?{x:entry.x,y:900}:entry.x===180?{x:-100,y:entry.y}:{x:entry.x,y:-100}:null;
  const post=z=>main.points.filter(p=>p.y>=z.y+60&&p.y<=z.y+145&&Math.abs(p.x-z.x)<=145&&dist(p,z)<=180).sort((a,b)=>dist(a,front(z))-dist(b,front(z)))[0]||null;
  const work=new Map,blockedStations=[];s.stations.forEach((z,i)=>{const id=String(z.uid||i+1),p=post(z);if(p)work.set(id,p);else blockedStations.push(id);});
  const blockedCounters=s.counters.map((z,i)=>post(z)?null:i).filter(i=>i!==null);
