@@ -2189,7 +2189,8 @@
       var d = VIEW.tile(dirs[e.key][0], dirs[e.key][1]), r = LG.rearrange(G.st, tw.id, tw.x + d.x, tw.y + d.y);
       if (r.ok) { G.hand = -1; G.tId = tw.id; setMode('tower'); G.dirty = true; placeTip(); saveRun(); }
     });
-    root.addEventListener('resize', function () { resize(); placeTip(); });
+    // A viewport change invalidates the held pointer's old board coordinates.
+    root.addEventListener('resize', function () { clearDrag(); resize(); placeTip(); });
     // the board follows its own space: the lesson card leaving, a hint line appearing, the window turning
     if (root.ResizeObserver) new root.ResizeObserver(function () { resize(); }).observe($('boardWrap'));
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });

@@ -17,6 +17,7 @@
     "test:preparation": "node tests/preparation.browser.cjs",
     "test:planning": "node tests/planning.browser.cjs",
     "test:merge-preview": "node tests/merge-material.browser.cjs",
+    "test:resize-gesture": "node tests/resize-gesture.browser.cjs",
     "test:presentation": "node tests/presentation.test.js && node tests/presentation.browser.cjs"
   },
   "devDependencies": {
