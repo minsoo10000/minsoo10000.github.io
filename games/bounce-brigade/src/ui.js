@@ -416,6 +416,8 @@
       gun: { x: st.lx, y: GG.H - GG.R - .5, dir: direction, ready: ready, k: calm() ? 0 : Math.max(fx.release || 0, fx.returned || 0), s: Math.max(.6, GG.R / 5) } }, dt);
   }
   function sizeArena() {
+    // A pointer aim is tied to the old arena geometry; never fire it after a resize.
+    if (aimPointer !== null) cancelAim();
     cv = $('arena'); if (!cv || !cv.getContext) return;
     g = cv.getContext('2d'); if (!g) return;
     var vw = window.innerWidth || 380, vh = window.innerHeight || 700;
