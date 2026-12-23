@@ -2114,6 +2114,8 @@
       for(var i=0;pads&&i<pads.length;i++)if(pads[i]&&pads[i].mapping==='standard'&&pads[i].connected!==false){padRAF=requestAnimationFrame(padLoop);break;}
     }
     function suspendPad() {lostPad();if(padRAF)cancelAnimationFrame(padRAF);padRAF=0;padState.id='';padState.ready=false;padState.previous=[];if(G.cursor)G.cursor.carry=0;}
+    // A same-device reconnect can occur between polls; require neutral again on its disconnect event.
+    root.addEventListener('gamepaddisconnected',function(e){var p=e.gamepad;if(p&&padState.id===p.index+':'+p.id)suspendPad();});
     root.addEventListener('gamepadconnected',wakePad);root.addEventListener('focus',wakePad);root.addEventListener('blur',suspendPad);
     doc.addEventListener('visibilitychange',function(){if(doc.hidden)suspendPad();else wakePad();});wakePad();
 
