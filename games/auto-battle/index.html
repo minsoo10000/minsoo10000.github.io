@@ -5332,9 +5332,10 @@ button:disabled{cursor:default}
   }
   function dialogTab(ev) {
     if (ev.key !== 'Tab') return false;
-    var panel = $('pause').classList.contains('on') ? $('pause') : $('offer');
-    if (!panel.classList.contains('on')) return false;
-    var buttons = Array.prototype.filter.call(panel.querySelectorAll('button, a[href], summary'), function (b) { return !b.hidden && !b.disabled && !b.classList.contains('hidden') && (!b.getClientRects || b.getClientRects().length); });
+    // Every open overlay owns Tab; never send keyboard focus to the covered screen.
+    var panel = padScope();
+    if (!panel || !panel.classList.contains('overlay') || !panel.classList.contains('on')) return false;
+    var buttons = Array.prototype.filter.call(panel.querySelectorAll('button, a[href], input, textarea, select, summary'), function (b) { return b.tabIndex >= 0 && !b.hidden && !b.disabled && !b.closest('[inert]') && !b.classList.contains('hidden') && (!b.getClientRects || b.getClientRects().length); });
     if (!buttons.length) return false;
     var at = buttons.indexOf(doc.activeElement);
     var next = at < 0 ? (ev.shiftKey ? buttons.length - 1 : 0) : (at + (ev.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
