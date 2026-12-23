@@ -708,7 +708,7 @@
     // a tall screen keeps the upright garden unless lying down is a great help (very short phones); no flipping back and forth
     var turn = flat > tall * (was ? 0.9 : root.innerWidth > root.innerHeight ? 1.12 : 1.4);
     var D3 = root.LG3 && root.LG3.on;
-    if (turn !== was) { VIEW.setWide(turn); G.r.reset(); G.r.T = 0; if (G.drag) G.drag = null; }
+    if (turn !== was) { VIEW.setWide(turn); G.dirty = true; G.r.reset(); G.r.T = 0; if (G.drag) G.drag = null; }
     var T = Math.max(12, Math.floor(turn ? flat : tall));
     var dpr = Math.min(2.5, root.devicePixelRatio || 1);
     if (D3) G.r.dpr = dpr;   // the 3D garden fills the whole area and fits itself (LG3.fit)
@@ -1435,11 +1435,12 @@
   }
   function mergePreview(st,tw,mp) {
     if (!mp) return '';
-    var key=[st.pv,tw.id,tw.type,tw.g,tw.x,tw.y,JSON.stringify(st.hand),I.lang].join(':');
+    var key=[st.pv,tw.id,tw.type,tw.g,tw.x,tw.y,JSON.stringify(st.hand),I.lang,VIEW.isWide()].join(':');
     if (G.mergePlanState===st && G.mergePlanKey===key) return G.mergePlanHtml;
     var p=Plan.merge(st,tw,mp); if (!p) return '';
     G.mergePlanState=st; G.mergePlanKey=key;
-    var source=mp.tower ? t('plan.materialField',{name:tname(mp.item.t),g:N(mp.item.g),row:N(mp.tower.y+1),col:N(mp.tower.x+1)}) : t('plan.materialHand',{name:tname(mp.item.t),g:N(mp.item.g)});
+    var materialTile=mp.tower ? VIEW.tile(mp.tower.x,mp.tower.y) : null;
+    var source=mp.tower ? t('plan.materialField',{name:tname(mp.item.t),g:N(mp.item.g),row:N(materialTile.y+1),col:N(materialTile.x+1)}) : t('plan.materialHand',{name:tname(mp.item.t),g:N(mp.item.g)});
     var reach=t('plan.afterReach',{ground:footprintPercent(p.after.ground),air:footprintPercent(p.after.air)})+(p.after.airPower<1?' · '+t(p.after.airPower?'placement.lowAir':'placement.noAir'):'');
     G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(attackSample(p.stats))+'</b><br><span class="merge-material">'+esc(source)+'</span><br>'+esc(t('plan.fieldCount',{a:N(p.from),b:N(p.to)}))+' · '+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'<br><span class="merge-reach">'+esc(reach)+'</span></p>';
     return G.mergePlanHtml;
