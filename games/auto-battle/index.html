@@ -3971,7 +3971,13 @@ button:disabled{cursor:default}
     E3.frame({ canvas: cv, cw: cw, ch: ch, insT: insT, insB: insB, turned: turned, stageN: stageN, st: st, alpha: alpha, now: now, dtf: dtf, fx: fx, FX: FX, FY: FY, calm: calmMode, season: season, hurtT: hurtT, reviveT: reviveT, tierT: tierT, tierC: tierC, evo: evo,
       grow: grow(st), fireCol: tierCol(tier, st.heroId), rounds: Math.min(3, tierRound(tier)), TIER: TIER_COL, EVO: EVO_COL, burst: EK.burstR(st), ready: st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare, tops: tops,
       dir: st.phase === 'fight' && !st.over && !st.autoFlare && sit.blocks && ang != null ? ang : null, dirReady: sit.ready, pose: function (e) { return foePose(e, now / 1000, calmMode); } });
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    // Present the completed GL frame on the same canvas as the combat HUD.
+    // Separate GL/transparent-2D layers can lose their world on WebKit.
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(E3.stage.canvas, 0, 0, cv.width, cv.height);
+    ctx.restore();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (evo) { var eg = ctx.createRadialGradient(cw / 2, ch / 2, 60, cw / 2, ch / 2, Math.max(cw, ch) * 0.7); eg.addColorStop(0, 'rgba(6,4,10,0)'); eg.addColorStop(1, 'rgba(6,4,10,' + 0.75 * evo.env + ')'); ctx.fillStyle = eg; ctx.fillRect(0, 0, cw, ch); }
     st.warns.forEach(function (w) { if (w.k !== 'circle' || !w.e || !w.e.lp) return; p = E3.point(w.x, w.y - w.r); leapLabel(w.x, p.x, p.y - 20, st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare); });
     st.enemies.forEach(function (e) { if (!e.pressure || e.hp <= 0) return; p = E3.point(lerp(e.ox, e.x, alpha), lerp(e.oy, e.y, alpha), tops[e.id] || 1); pressureMark(e, p.x, p.y - 14); });
