@@ -195,6 +195,8 @@ canvas.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerI
 const BIG = {title: 'play', result: 'again', paused: 'resume'};
 window.addEventListener('keydown', e => {
   const k = e.key;
+  // Focused controls own their native activation; flight shortcuts belong to the playfield.
+  if (e.defaultPrevented || ((k === ' ' || k === 'Enter') && (e.target?.isContentEditable || e.target?.closest?.('button,a[href],input,select,textarea,summary,[role="button"],[role="link"]')))) return;
   if ((k === ' ' || k === 'Enter') && mode === 'fly') { e.preventDefault(); if (!e.repeat) act(); }
   else if ((k === ' ' || k === 'Enter') && mode === 'ready' && !e.repeat && (k === ' ' || !document.activeElement?.matches('button'))) { e.preventDefault(); launch(); }
   // with nothing focused, Enter or Space presses the big button of the screen that is open
