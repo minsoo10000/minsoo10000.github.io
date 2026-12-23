@@ -1,4 +1,4 @@
-import {CRAFT, KEYS, STEP, GIFTS, PERK, stopAt, stopName, stopX, create, near, reach, tap, step, pick, stats, price, empty, readRecord, buy, canUnlock, choose, settle, pay} from './sky-engine.js';
+import {CRAFT, KEYS, STEP, GIFTS, PERK, stopAt, stopName, stopX, create, near, reach, tap, step, pick, stats, price, empty, readRecord, buy, canUnlock, choose, settle, pay, contract, contractProgress, instruments} from './sky-engine.js';
 import * as A from './sky-art.js';
 import {play, setSound} from './sky-sound.js';
 import {KO, say} from './i18n.js';
@@ -28,14 +28,15 @@ const ICON = {
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 ui.innerHTML = `
 <div id="top" class="bar"><div id="dist"><b id="distN">0</b><small>m</small></div><div id="road"><div id="roadText"></div><i><em id="roadFill"></em></i></div><div class="chip" id="bag">${svg('coin')}<b id="bagN">0</b></div><button id="pause" class="round" aria-label="${say('Pause', '잠깐 멈추기')}">${svg('pause')}</button></div>
+<div id="instruments" aria-label="${say('Flight instruments', '비행 계기')}"><div class="alt"><small>${say('Altitude', '고도 · 지면 위')}</small><b id="altN">0 m</b></div><div class="vertical"><b id="verticalN">→ 0.0 m/s</b><span id="motionN"></span><small id="airN"></small></div><div class="speed"><small>${say('Forward speed', '수평 속도')}</small><b id="speedN">0 m/s</b></div><p id="flightTask"></p></div>
 <div id="combo" aria-hidden="true"></div><div id="cheer" role="status"></div><div id="gifts"></div>
 <section id="title" class="screen"><nav><a id="gamebox-back" class="round wide" href="../" hidden>${svg('back')}<span>${say('Game Box', '게임 상자')}</span></a><span class="gap"></span><button id="lang" class="round wide">${KO ? 'English' : '한국어'}</button><button id="sound" class="round" aria-label="${say('Sound', '소리')}">${svg('sound')}</button></nav>
  <div class="name"><h1>${say('Moonlight Airmail', '달빛 우편선')}</h1><p>${say('One tap, a little farther, all the way to the moon.', '톡 잡고 휙 날아서, 달까지 편지를 전해요.')}</p></div>
  <div class="low"><p id="bestLine"></p><button id="play" class="go"></button><button id="book" class="soft">${svg('stamp')}<span></span></button></div></section>
-<section id="ready"><button id="toTitle" class="round" aria-label="${say('Back to title', '처음 화면으로')}">${svg('back')}</button><p id="readyTip"></p><button id="launch" class="go">${say('Launch', '발사')}</button></section>
+<section id="ready"><button id="toTitle" class="round" aria-label="${say('Back to title', '처음 화면으로')}">${svg('back')}</button><p id="readyMission"></p><p id="readyTip"></p><button id="launch" class="go">${say('Launch', '발사')}</button></section>
 <section id="pick" class="veil"><div class="sheet"><h2 id="pickTitle"></h2><p id="pickPay"></p><div id="cards"></div></div></section>
 <section id="paused" class="veil"><div class="sheet small"><h2>${say('Paused', '잠깐 쉬어요')}</h2><button id="resume" class="go">${say('Keep flying', '이어 날기')}</button><button id="land" class="soft">${say('Land now and get paid', '여기서 내리고 코인 받기')}</button><button id="quit" class="soft">${say('Save and go to title', '저장하고 처음 화면으로')}</button></div></section>
-<section id="result" class="veil"><div class="sheet"><div class="head"><p id="rKick"></p><h2 id="rDist"></h2><p id="rWhy"></p><div id="rStamps"></div></div><div class="shop"><div class="wallet"><span>${say('Upgrade for the next flight', '다음 비행을 위해 강화하기')}</span><b class="chip">${svg('coin')}<span id="coins"></span></b></div><div id="ups"></div><button id="upAll" class="soft"></button><div id="planes"></div></div><div class="foot"><button id="twice" class="soft" hidden></button><button id="again" class="go">${say('Fly again', '다시 날리기')}</button><button id="home" class="soft">${say('Title', '처음 화면')}</button></div></div></section>
+<section id="result" class="veil"><div class="sheet"><div class="head"><p id="rKick"></p><h2 id="rDist"></h2><p id="rWhy"></p><div id="rStamps"></div></div><div class="shop"><div class="wallet"><span>${say('Upgrade for the next flight', '다음 비행을 위해 강화하기')}</span><b class="chip">${svg('coin')}<span id="coins"></span></b></div><div id="career"></div><div id="ups"></div><button id="upAll" class="soft"></button><div id="planes"></div></div><div class="foot"><button id="twice" class="soft" hidden></button><button id="again" class="go">${say('Fly again', '다시 날리기')}</button><button id="home" class="soft">${say('Title', '처음 화면')}</button></div></div></section>
 <section id="album" class="veil"><div class="sheet"><h2>${say('Stamp book', '우표책')}</h2><p id="albumLine"></p><div id="stamps"></div><button id="albumClose" class="go">${say('Close', '닫기')}</button></div></section>
 <div id="warn" role="alert" hidden>${say('This flight can’t be saved right now. Another tab may have it open. Reload to go on.', '지금은 저장할 수 없어요. 다른 탭에서 열려 있을 수 있으니 새로 고쳐 주세요.')}</div>`;
 canvas.setAttribute('aria-label', say('Tap or press Space when something is on the plane. P pauses.', '비행기에 겹칠 때 화면을 누르거나 스페이스를 눌러요. P는 일시정지예요.'));
@@ -67,6 +68,7 @@ function paintTitle() {
 function title() { cancelPull(); run = null; look = {from: 0, to: 0, u: 1}; setMode('title'); paintTitle(); if (clock) $('play').focus({preventScroll: true}); }
 function ready() {
   run = null; pull = {x: 0, y: 0}; drag = null; bits = []; notes = []; trail = []; view.tilt = 0; look = {from: 0, to: 0, u: 1};
+  $('readyMission').textContent = craftName(rec.craft) + ' · ' + taskText(contract(rec)); $('readyMission').title = taskHint(contract(rec));
   $('readyTip').textContent = say('Pull the plane back and let go, or just press Launch.', '비행기를 뒤로 당겼다 놓거나, 발사를 눌러요.'); setMode('ready'); $('launch').focus({preventScroll: true});
 }
 function launch(p = .8, angle = .5) {
@@ -117,15 +119,34 @@ function shop(hit) {
   $('ups').replaceChildren(...KEYS.map(k => { const b = document.createElement('button'), cost = price(k, rec.levels[k]), ok = rec.coins >= cost && writable; b.className = 'up' + (k === hit || hit === 'all' ? ' hit' : ''); b.dataset.up = k; b.disabled = !ok; b.innerHTML = `${svg(k)}<span><strong>${say(...UP[k])} <i>${rec.levels[k]}</i></strong><small>${effect(k)}</small></span><b>${N(cost)}</b>`; b.onclick = () => { const d = structuredClone(rec); if (buy(d, k) && commit(d)) { play('buy'); shop(k); $('ups').querySelector(`[data-up=${k}]:not(:disabled)`)?.focus({preventScroll: true}); } }; return b; }));
   const all = $('upAll'); let n = 0; { const d = structuredClone(rec); while (n < 200 && buy(d, cheapest(d)[1])) n++; }
   all.hidden = n < 2; all.textContent = say(`Upgrade ${n} times at once`, `한 번에 ${n}번 강화하기`); all.onclick = () => { const d = structuredClone(rec); for (let i = 0; i < n; i++) buy(d, cheapest(d)[1]); if (commit(d)) { play('buy'); shop('all'); $('again').focus({preventScroll: true}); } };
-  planes();
+  paintCareer(); planes();
+}
+const craftName = i => say(CRAFT[i].en, i === 2 ? '복엽기' : i === 4 ? '제트기' : CRAFT[i].ko);
+function taskText(t) {
+  if (!t) return say('All four routes certified. Keep extending your record!', '항로 4단계 인증 완료. 최고 기록에 도전해요!');
+  const p = N(t.progress), g = N(t.goal);
+  return t.kind === 'distance' ? say(`Reach ${g} m in one flight · best ${p} m`, `한 번에 ${g}m 날기 · 현재 ${p}m`) : t.kind === 'route' ? say(`Deliver ${t.mail} letters and fly ${g} m in one flight · ${p} m`, `한 번에 편지 ${t.mail}개와 ${g}m 달성 · ${p}m`) : t.kind === 'letters' ? say(`Deliver ${g} letters · ${p}/${g}`, `편지 누적 ${g}개 배달 · ${p}/${g}`) : t.kind === 'rings' ? say(`Ride ${g} wind rings · ${p}/${g}`, `바람 고리 누적 ${g}개 타기 · ${p}/${g}`) : t.kind === 'climbed' ? say(`Climb ${g} m in total · ${p}/${g} m`, `실제 상승 고도 누적 ${g}m · ${p}/${g}m`) : t.kind === 'bounces' ? say(`Recover with Cloud Trampoline ${g} times · ${p}/${g}`, `구름 뜀틀로 누적 ${g}번 회복 · ${p}/${g}`) : t.kind === 'dash' ? say(`Dash for ${g} seconds in total · ${p}/${g} s`, `질주 누적 ${g}초 · ${p}/${g}초`) : say(`Catch ${g} shooting stars · ${p}/${g}`, `별똥별 누적 ${g}개 잡기 · ${p}/${g}`);
+}
+function taskHint(t, craft = rec.craft) {
+  if (!t) return PERK[craft]?.[L] || say('A light, simple first plane.', '가볍고 단순한 첫 기체예요.');
+  if (t.kind === 'climbed') return say('Catch rings in rising air. Feather Wings keeps the glider aloft; Warm Scarf increases thermal lift.', '상승기류에서 고리를 잡아요. 깃털 날개는 체공을, 따뜻한 목도리는 상승기류의 힘을 늘려요.');
+  if (t.kind === 'bounces') return say('Your Cloud Trampoline recovers one low flight. Feather Wings helps it carry you farther after recovery.', '기본 구름 뜀틀로 저고도에서 한 번 회복해요. 깃털 날개로 회복 뒤 더 멀리 날아보세요.');
+  if (t.kind === 'dash' || t.kind === 'stars') return say('Choose Star Whistle for more stars, Rocket Fuse for longer dashes; dashes catch mail on the way.', '별 부르는 휘파람으로 별을 늘리고 로켓 심지로 질주를 늘려요. 질주 중에는 편지를 자동으로 잡아요.');
+  if (t.kind === 'rings') return say('Tap a ring over the plane for lift. Wide Rings makes timing easier; Tailwind Sail boosts the push.', '기체와 고리가 겹칠 때 눌러 상승해요. 넓은 고리는 타이밍을, 순풍 돛은 미는 힘을 도와요.');
+  if (t.kind === 'letters') return say('Aim for envelope balloons. Wide Rings and Bird Friends help collect them; upgrades remain permanent.', '편지 풍선을 노려요. 넓은 고리와 새 친구가 수집을 도와주고, 강화는 계속 유지돼요.');
+  return say('Balance Launcher speed with Wings endurance; choose flight gifts for distance and mail, not just coins.', '발사대의 속도와 날개의 체공을 균형 있게 강화하고, 코인보다 거리·편지에 맞는 선물을 골라요.');
+}
+function paintCareer() {
+  const t = contract(rec), stage = rec.licenses?.[rec.craft]?.stage || 0, won = result?.certificate;
+  $('career').innerHTML = `<strong>${craftName(rec.craft)} · ${say('Route certificate', '항로 인증')} ${stage}/4</strong><div class="seals" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i class="${i < stage ? 'done' : ''}">${i < stage ? '✓' : i + 1}</i>`).join('')}</div><p>${taskText(t)}</p><p class="taskHint">${taskHint(t)}</p><small>${won ? say(`Certificate earned! +${won.reward} coins. `, `항로 인증 성공! +${won.reward}코인. `) : ''}${t ? say(`One contract per flight, settled on landing · reward ${t.reward} coins`, `비행마다 한 임무, 착륙 시 인증 · 보상 ${t.reward}코인`) : say('Owned planes and upgrades stay yours.', '기체와 강화는 계속 유지돼요.')}</small>`;
 }
 function planes() {
   const open = canUnlock(rec) || -1;
   $('planes').replaceChildren(...CRAFT.map((p, i) => {
     const b = document.createElement('button'), a = document.createElement('canvas'), own = i <= rec.unlocked, sel = i === rec.craft; a.width = 150; a.height = 84; { const q = a.getContext('2d'); if (!window.SK3?.on || !window.SK3.plane(q, i, 75, 44, 104)) A.plane(q, i, 78, 42, 100, -.08, 1, false); }
     b.className = 'plane' + (sel ? ' sel' : '') + (own ? '' : ' far') + (i === open ? ' can' : ''); b.dataset.craft = i; b.disabled = sel || !writable || (!own && i !== open); b.setAttribute('aria-pressed', String(sel));
-    const name = say(p.en, i === 2 ? '복엽기' : i === 4 ? '제트기' : p.ko); b.title = name + (PERK[i] ? ': ' + PERK[i][L] : '');
-    b.append(a); b.insertAdjacentHTML('beforeend', `<strong>${name}</strong><small>${sel ? say('Flying this', '타는 중') : own ? (PERK[i] ? PERK[i][L] : say('Light and simple', '가볍고 단순해요')) : i === open ? say(`Get it · ${p.fee} coins`, `${p.fee}코인에 받기`) : i > rec.unlocked + 1 ? say('After the one before', '앞 비행기 다음에') : rec.best < p.need ? say(`Fly ${N(p.need)} m`, `${N(p.need)}m 날면 열려요`) : say(`${p.fee} coins`, `${p.fee}코인 필요`)}</small>`);
+    const name = craftName(i); b.title = name + (PERK[i] ? ': ' + PERK[i][L] : '');
+    b.append(a); b.insertAdjacentHTML('beforeend', `<strong>${name}</strong><small>${sel ? say('Flying this', '타는 중') : own ? (PERK[i] ? PERK[i][L] : say('Light and simple', '가볍고 단순해요')) : i === open ? say(`Get it · ${p.fee} coins`, `${p.fee}코인에 받기`) : i > rec.unlocked + 1 ? say('After the one before', '앞 비행기 다음에') : (rec.licenses?.[rec.unlocked]?.stage || 0) < 4 ? say('Certify the previous plane’s 4 routes', '이전 기체 항로 4단계 인증') : rec.best < p.need ? say(`Fly ${N(p.need)} m`, `${N(p.need)}m 날면 열려요`) : say(`${p.fee} coins`, `${p.fee}코인 필요`)}</small>`);
     b.onclick = () => { const d = structuredClone(rec); if (choose(d, i) && commit(d)) { play('pick'); shop(); $('again').focus({preventScroll: true}); } }; return b;
   }));
 }
@@ -196,7 +217,16 @@ window.addEventListener('blur', () => { cancelPull(); pause(); }); document.addE
 const yOf = h => { const top = H * .17, g = ground() - size() * .22, ref = run ? stats(run.levels, run.craft).height * 1.15 : 80; return top + (g - top) * Math.exp(-h / ref * 1.05); };
 let hudT = 0;
 function hud() {
-  if (!run) return; $('distN').textContent = N(run.dist); $('bagN').textContent = N(pay(run));
+  if (!run) return;
+  const v = instruments(run), dir = {up: '↑', down: '↓', level: '→'}[v.direction];
+  $('instruments').dataset.direction = v.direction; $('instruments').classList.toggle('low', v.low);
+  $('altN').textContent = N(v.altitude) + ' m';
+  $('verticalN').textContent = dir + ' ' + (v.vertical >= 0 ? '+' : '−') + Math.abs(v.vertical).toFixed(1) + ' m/s';
+  $('motionN').textContent = v.source === 'ground' ? say('Landed', '착륙') : v.low ? say('Descending · ground near', '하강 중 · 지면 가까움') : v.direction === 'up' ? say('Climbing', '상승 중') : v.direction === 'down' ? say('Descending', '하강 중') : say('Level flight', '수평 비행');
+  $('airN').textContent = {ground: say('On the ground', '지면에 도착'), dash: say('Star dash', '별똥별 질주'), thermal: say('In rising air', '상승기류 통과 중'), lift: say('Remaining lift', '남아 있는 상승력'), glide: say('Natural glide', '자연 활공')}[v.source];
+  $('speedN').textContent = N(v.speed) + ' m/s';
+  const task = contractProgress(rec, run); $('flightTask').textContent = task ? (task.done ? say('✓ Contract ready · land to certify', '✓ 임무 달성 · 착륙하면 인증') : taskText(task)) : say('All routes certified · beat your best', '항로 인증 완료 · 최고 기록에 도전');
+  $('distN').textContent = N(run.dist); $('bagN').textContent = N(pay(run));
   const a = run.stop ? stopX(run.stop - 1) : 0, b = stopX(run.stop), left = Math.max(0, b - run.dist); $('roadText').textContent = say(`Next: ${stopName(run.stop, 'en')}, ${N(left)} m`, `다음은 ${stopName(run.stop, 'ko')}, ${N(left)}m`); $('roadFill').style.transform = `scaleX(${Math.max(0, Math.min(1, (run.dist - a) / (b - a)))})`;
   if (!shownRecord && rec.best && run.dist > rec.best) { shownRecord = true; cheer(say('Farther than ever!', '최고 기록을 넘었어요!')); play('record'); burst(planeX(), view.y, 26, ['#ffd23c', '#9dffd8', '#ff9de0'], 260); }
 }
@@ -231,6 +261,12 @@ function draw(dt) {
     else if (!three) { for (let i = 0; i < (tall() ? 5 : 3); i++) A.envelope(c, x - s * (1.1 + i * .62), y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s * (.3 - i * .025), Math.sin(clock + i) * .4); A.plane(c, rec.craft, x, y, s * 1.5, -.1 + Math.sin(clock * 1.3) * .04, clock, false); }
   } else {
     const px = view.x, y = view.y, ppm = view.ppm, X = m => px + (m - run.dist) * ppm;
+    const unit = Math.max(25, 25 * Math.pow(2, Math.floor(Math.log2(stats(run.levels, run.craft).height / 62))));
+    for (const metres of [0, unit, unit * 2, unit * 4]) {
+      const ay = metres ? yOf(metres) : ground(); if (ay < H * .24 || ay > H * .87) continue;
+      c.save(); c.strokeStyle = '#e9f1ff3a'; c.lineWidth = 1; c.setLineDash([3, 9]); c.beginPath(); c.moveTo(W * .7, ay); c.lineTo(W - 12, ay); c.stroke(); c.restore();
+      text(metres ? N(metres) + ' m' : say('Ground · 0 m', '지면 · 0 m'), W - 16, ay - 5, 13, '#e9f1ff', 'right');
+    }
     // stops ahead: a post house with a flag
     for (let n = Math.max(0, run.stop - 1); n < run.stop + 2; n++) { const x = X(stopX(n)); if (x < -s * 2 || x > W + s * 2) continue; if (three) { text(stopName(n, L), x, G - s * 1.9, Math.max(14, s * .2), '#fff'); continue; } c.fillStyle = '#e9d5a3'; c.fillRect(x - 2, G - s * 1.5, 4, s * 1.5 + H * .02); A.poly(c, [x, G - s * 1.5, x + s * .85, G - s * 1.28, x, G - s * 1.05], n < run.stop ? '#9dffd8' : '#ff7f8f', '#28304f', 2); A.envelope(c, x + s * .27, G - s * 1.28, s * .26, 0); text(stopName(n, L), x, G - s * 1.62, Math.max(14, s * .2), '#fff'); }
     if (rec.best > 0) { const x = X(rec.best); if (x > 0 && x < W) { if (three) { text(say('Best', '최고'), x, H * .16 - 6, 14, '#9dffd8'); } else { c.strokeStyle = '#9dffd8aa'; c.setLineDash([8, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(x, H * .16); c.lineTo(x, G); c.stroke(); c.setLineDash([]); text(say('Best', '최고'), x, H * .16 - 6, 14, '#9dffd8'); } } }

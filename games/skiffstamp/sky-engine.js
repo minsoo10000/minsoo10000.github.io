@@ -1,7 +1,33 @@
 // Moonlight Airmail, the brisk flight: something to catch every two seconds, a stop with a gift to pick every ten,
 // and a flight that never runs much past a minute however strong the plane grows. Pure rules, no screen, no dice of its own.
-import {CRAFT, KEYS, readRecord as readOld, restore as restoreOld, step as stepOld, snapshot} from './flight-engine.js';
-export {CRAFT, KEYS};
+import {CRAFT as LEGACY_CRAFT, KEYS, readRecord as readOld, restore as restoreOld, step as stepOld, snapshot} from './flight-engine.js';
+export {KEYS};
+// Career prices belong to the brisk flight, not the preserved classic/daily rules.
+export const CRAFT = LEGACY_CRAFT.map((c, i) => ({...c, need: [0, 900, 2400, 5000, 9000, 16000][i], fee: [0, 80, 180, 350, 650, 1000][i]}));
+const ENTRY = [400, 1100, 2600, 5200, 9000, 15000], ROUTE = [900, 2400, 5000, 9000, 16000, 26000], MAIL = [3, 5, 7, 8, 10, 12];
+export const CONTRACTS = CRAFT.map((_, i) => [
+  {kind: 'distance', goal: ENTRY[i], reward: 40 + i * 25},
+  {kind: 'letters', goal: [6, 10, 14, 18, 24, 32][i], reward: 60 + i * 35},
+  {kind: ['rings', 'climbed', 'bounces', 'rings', 'dash', 'stars'][i], goal: [8, 30, 2, 18, 10, 4][i], reward: 80 + i * 45},
+  {kind: 'route', goal: ROUTE[i], mail: MAIL[i], reward: i < 5 ? CRAFT[i + 1].fee : 1500}
+]);
+const licenses = v => CRAFT.map((_, i) => ({stage: clamp(whole(v?.[i]?.stage), 0, 4), progress: whole(v?.[i]?.progress)}));
+export function contract(r, craft = r.craft) {
+  const l = r.licenses?.[craft] || {stage: 0, progress: 0}, task = CONTRACTS[craft]?.[l.stage];
+  return task ? {...task, stage: l.stage, progress: Math.min(task.goal, l.progress)} : null;
+}
+export function contractProgress(r, s) {
+  const task = contract(r, s.craft); if (!task) return null;
+  const log = s.log || {};
+  const value = task.kind === 'distance' ? s.dist : task.kind === 'route' ? (s.letters >= task.mail ? s.dist : 0) : task.kind === 'letters' ? s.letters : task.kind === 'bounces' ? s.bounced : log[task.kind] || 0;
+  const progress = Math.min(task.goal, ['distance', 'route'].includes(task.kind) ? Math.max(task.progress, value) : task.progress + value);
+  return {...task, progress, done: progress >= task.goal};
+}
+// No invented direction: thermals may merely slow a descent, so source and motion are separate.
+export function instruments(s) {
+  const landed = s.phase === 'landed', vy = !landed && Number.isFinite(s.vy) ? s.vy : 0;
+  return {altitude: Math.max(0, s.alt), vertical: vy, speed: landed ? 0 : Math.max(0, s.spd), direction: vy > .4 ? 'up' : vy < -.4 ? 'down' : 'level', source: landed ? 'ground' : s.dash > 0 ? 'dash' : s.warm > 0 ? 'thermal' : s.gust > 4 ? 'lift' : 'glide', low: s.alt < stats(s.levels, s.craft).height * .2 && vy < -.4};
+}
 export const STEP = 1 / 60;
 export const TUNE = {cruise: 56, speedUp: 1.05, height: 62, heightUp: 1.03, sink: 6.1, sinkUp: 1.05, tire: 18, tirePow: .26, ring: 7.6, push: 7, decay: 1.6, beat: 1.6, price: 1.24, coin: 9};
 // the stops of the mail route: a name, and how the sky looks there. After the last one the route goes on among the stars.
@@ -52,7 +78,7 @@ export function create({seed = 1, levels: l = {}, id = 1, craft = 0, pull = .8, 
   l = levels(l); craft = CRAFT[craft] ? craft : 0; pull = clamp(num(pull, .8), 0, 1); angle = clamp(num(angle, .5), 0, 1);
   const p = stats(l, craft);
   const s = {v: 4, id, seed: seed >>> 0, rng: seed >>> 0, first: !!first, levels: l, craft, pull, angle, phase: 'flying', t: 0, dist: 0, alt: p.height * (.72 + pull * .28), spd: p.cruise * (.9 + pull * .55), vy: 0, gust: 6 + pull * 9 + angle * 7,
-    things: [], n: 0, warmX: 260, warm: 0, combo: 0, top: 0, caught: 0, perfect: 0, missed: 0, letters: 0, coins: 0, gifts: {}, dash: craft === 4 ? 1.6 : 0, echo: 0, stop: 0, picked: 0, offer: null, bounced: 0};
+    log: {rings: 0, climbed: 0, dash: 0, stars: 0}, things: [], n: 0, warmX: 260, warm: 0, combo: 0, top: 0, caught: 0, perfect: 0, missed: 0, letters: 0, coins: 0, gifts: {}, dash: craft === 4 ? 1.6 : 0, echo: 0, stop: 0, picked: 0, offer: null, bounced: 0};
   if (PERK[craft]?.gift) s.gifts[PERK[craft].gift] = 1;
   fill(s); return s;
 }
@@ -79,6 +105,7 @@ function take(s, t, grade, by, ev) {
   s.things.splice(s.things.indexOf(t), 1);
   s.combo++; s.top = Math.max(s.top, s.combo); s.caught++; if (grade === 'perfect') s.perfect++;
   const p = stats(s.levels, s.craft), power = (grade === 'perfect' ? 1.4 : 1) * p.wind * (1 + Math.min(.6, s.combo * .015 * (1 + g(s, 'ribbon')))); let coins = 0;
+  if (s.log) { if (t.kind === 'ring') s.log.rings++; if (t.kind === 'star') s.log.stars++; }
   if (t.kind === 'ring') { s.gust += TUNE.ring * power * (1 + .45 * g(s, 'gust')); s.spd += p.cruise * .13 * Math.min(2, power); if (g(s, 'echo')) s.echo = .45; }
   else if (t.kind === 'letter') { s.letters++; coins = letterPay(s) * (grade === 'perfect' ? 2 : 1); s.coins += coins; s.gust += TUNE.ring * .4 * power; }
   else { s.dash = Math.max(s.dash, 1.7 + .8 * g(s, 'rocket')); s.gust += TUNE.ring * power; }
@@ -103,6 +130,7 @@ export function step(s, dt = STEP) {
   // the plane tires: a strong one still lands within about a minute, it just gets much further
   const sink = p.sink * Math.pow(.82, g(s, 'feather')) * (1 + TUNE.tirePow * Math.pow(s.t / TUNE.tire, 3) + Math.pow(s.t / 34, 6)), top = p.height * 2.1 + 40;
   s.vy = s.gust * (s.alt > top ? .15 : 1) - (dashing ? 0 : sink); s.alt += s.vy * dt; s.dist += s.spd * dt;
+  if (s.log) { s.log.climbed += Math.max(0, s.vy) * dt; if (dashing) s.log.dash += dt; }
   s.coins += s.spd * dt / TUNE.coin * (1 + .5 * g(s, 'trail')) * (1 / Math.pow(1.012, s.levels.launcher));
   const r = reach(s);
   for (const t of s.things.slice()) {
@@ -141,7 +169,7 @@ export function pick(s, i) {
 export const pay = s => Math.floor(s.coins);
 
 // ---------------------------------------------------------------- the record (same storage key as before)
-export function empty() { return {version: 4, coins: 0, levels: levels(), flights: 0, best: 0, craft: 0, unlocked: 0, next: 1, settled: 0, stops: 0, letters: 0, combo: 0, checkpoint: null, last: null}; }
+export function empty() { return {version: 4, coins: 0, levels: levels(), flights: 0, best: 0, craft: 0, unlocked: 0, next: 1, settled: 0, stops: 0, letters: 0, combo: 0, licenses: CRAFT.map(() => ({stage: 0, progress: 0})), checkpoint: null, last: null}; }
 const whole = (v, d = 0) => Number.isFinite(v) && v >= 0 ? Math.floor(v) : d;
 // Reads any earlier version. A flight that was in the air under the old rules is landed for the player and paid (landedOld).
 export function readRecord(v) {
@@ -150,7 +178,7 @@ export function readRecord(v) {
     if (!v.levels || !Number.isFinite(v.coins)) return null;
     const unlocked = clamp(whole(v.unlocked), 0, CRAFT.length - 1);
     const cp = v.checkpoint && v.checkpoint.v === 4 && Array.isArray(v.checkpoint.things) && ['flying', 'pick'].includes(v.checkpoint.phase) && ['dist', 'alt', 'spd', 'gust', 'coins', 't', 'rng'].every(k => Number.isFinite(v.checkpoint[k])) && v.checkpoint.id > whole(v.settled) ? structuredClone(v.checkpoint) : null;
-    return {...empty(), ...v, coins: whole(v.coins), levels: levels(v.levels), flights: whole(v.flights), best: whole(v.best), unlocked, craft: clamp(whole(v.craft), 0, unlocked), next: Math.max(1, whole(v.next, 1)), settled: whole(v.settled), stops: whole(v.stops), letters: whole(v.letters), combo: whole(v.combo), checkpoint: cp};
+    return {...empty(), ...v, coins: whole(v.coins), levels: levels(v.levels), flights: whole(v.flights), best: whole(v.best), unlocked, craft: clamp(whole(v.craft), 0, unlocked), next: Math.max(1, whole(v.next, 1)), settled: whole(v.settled), stops: whole(v.stops), letters: whole(v.letters), combo: whole(v.combo), licenses: licenses(v.licenses), checkpoint: cp};
   }
   const old = readOld(v); if (!old) return null;
   const r = {...empty(), coins: old.coins, levels: levels(old.levels), flights: old.flights, best: Math.floor(old.best), craft: old.craft, unlocked: old.unlocked, next: old.next, settled: old.settled, last: null};
@@ -164,7 +192,7 @@ export function readRecord(v) {
   return r;
 }
 export function buy(r, kind) { if (!KEYS.includes(kind)) return false; const c = price(kind, r.levels[kind]); if (r.coins < c) return false; r.coins -= c; r.levels[kind]++; return true; }
-export const canUnlock = r => { const n = r.unlocked + 1, c = CRAFT[n]; return c && r.best >= c.need && r.coins >= c.fee ? n : 0; };
+export const canUnlock = r => { const n = r.unlocked + 1, c = CRAFT[n]; return c && r.best >= c.need && (r.licenses?.[r.unlocked]?.stage || 0) >= 4 && r.coins >= c.fee ? n : 0; };
 export function choose(r, id) {
   if (!CRAFT[id]) return false;
   if (id > r.unlocked) { if (id !== canUnlock(r)) return false; r.coins -= CRAFT[id].fee; r.unlocked = id; }
@@ -176,6 +204,12 @@ export function settle(r, s) {
   if (s.phase !== 'landed' || s.id <= r.settled) return null;
   const dist = Math.floor(s.dist), earned = pay(s) + (r.flights === 0 ? 30 : 0), stamps = []; let bonus = 0;
   for (let n = r.stops; n < s.stop; n++) { stamps.push(n); bonus += stampPay(n); }
+  const task = contractProgress(r, s); let certificate = null;
+  r.licenses = licenses(r.licenses);
+  if (task) {
+    const l = r.licenses[s.craft]; l.progress = Math.floor(task.progress);
+    if (task.done) { l.stage++; l.progress = 0; bonus += task.reward; certificate = {craft: s.craft, stage: task.stage, reward: task.reward}; }
+  }
   const record = dist > r.best; r.stops = Math.max(r.stops, s.stop); r.coins += earned + bonus; r.flights++; r.best = Math.max(r.best, dist); r.letters += s.letters; r.combo = Math.max(r.combo, s.top); r.settled = s.id; r.next = Math.max(r.next, s.id + 1); r.checkpoint = null;
-  return r.last = {id: s.id, dist, coins: earned, bonus, stamps, record, caught: s.caught, perfect: s.perfect, letters: s.letters, top: s.top, time: Math.round(s.t * 10) / 10};
+  return r.last = {id: s.id, dist, coins: earned, bonus, stamps, record, caught: s.caught, perfect: s.perfect, letters: s.letters, top: s.top, time: Math.round(s.t * 10) / 10, certificate};
 }
