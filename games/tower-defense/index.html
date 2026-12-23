@@ -9855,19 +9855,24 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });
     root.addEventListener('pagehide', saveRun);
     doc.addEventListener('keydown', function (e) {
+      // Every visible menu owns native Tab, including title menus and editable backup text.
+      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented) {
+        var panel = activeOverlay();
+        if (panel) {
+          var focusable = Array.prototype.filter.call(panel.querySelectorAll('button, a[href], input, textarea, select, summary'), function (b) { var style = root.getComputedStyle(b); return b.tabIndex >= 0 && !b.hidden && !b.disabled && !b.closest('[inert]') && style.visibility === 'visible' && b.getClientRects().length; });
+          if (focusable.length) {
+            var current = focusable.indexOf(doc.activeElement), next = current < 0 ? (e.shiftKey ? focusable.length - 1 : 0) : (current + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
+            e.preventDefault(); focusable[next].focus();
+          }
+          return;
+        }
+      }
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
       if (e.key === 'Enter' && onScreen('title') && e.target === doc.body && !doc.querySelector('.overlay.on')) {
         e.preventDefault(); $('btnPlay').click(); return;
       }
       if (!onScreen('game') || !G.st) return;
       if (doc.querySelector('.overlay.on')) {
-        if (e.key === 'Tab' && $('pauseOv').classList.contains('on')) {
-          var focusable = Array.prototype.filter.call($('pauseOv').querySelectorAll('button, a[href]'), function (b) { var style = root.getComputedStyle(b); return !b.hidden && !b.disabled && style.visibility === 'visible' && b.getClientRects().length; });
-          if (focusable.length) {
-            var current = focusable.indexOf(doc.activeElement), next = current < 0 ? (e.shiftKey ? focusable.length - 1 : 0) : (current + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
-            e.preventDefault(); focusable[next].focus();
-          }
-        }
         if ((e.key === 'Escape' || e.key === 'p') && $('pauseOv').classList.contains('on')) { e.preventDefault(); pause(false); }
         return;
       }
