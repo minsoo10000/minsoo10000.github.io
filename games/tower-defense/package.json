@@ -15,7 +15,8 @@
     "test:tactics": "node tests/authored-tactics.browser.cjs",
     "build:crazygames": "node tools/build.js --crazygames",
     "test:preparation": "node tests/preparation.browser.cjs",
-    "test:planning": "node tests/planning.browser.cjs"
+    "test:planning": "node tests/planning.browser.cjs",
+    "test:merge-preview": "node tests/merge-material.browser.cjs"
   },
   "devDependencies": {
     "puppeteer-core": "^23.0.0",

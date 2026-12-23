@@ -1158,3 +1158,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 
 /* the 3D camera never shakes, so its switch has nothing to do there */
 .is3d .toggle:has(#pShake),.is3d .toggle:has(#sShake){display:none}
+
+/* On a short landscape screen the selected lantern is itself the merge lesson.
+   Keep its explicit action reachable; the unchanged tutorial returns on closing. */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px) {
+  #bottom:has(#towerPanel.on) > #tip { display:none; }
+  #bottom #towerPanel.on { flex:1 1 0; min-height:0; }
+}

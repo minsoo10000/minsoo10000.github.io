@@ -615,6 +615,10 @@
   S.ko["plan.mergeField"]="두 등불이 한자리로 모여요"; S.en["plan.mergeField"]="Two lanterns become one on this tile";
   S.ko["plan.mergeHand"]="손에 든 등불을 하나 써요"; S.en["plan.mergeHand"]="Uses one lantern from your hand";
   S.ko["plan.mergeGrade"]="합치면 ★{n}"; S.en["plan.mergeGrade"]="Merged: ★{n}";
+  S.ko["plan.materialField"]="재료: {name} ★{g} · {row}행 {col}열"; S.en["plan.materialField"]="Uses {name} ★{g} · row {row}, col {col}";
+  S.ko["plan.materialHand"]="재료: 손의 {name} ★{g}"; S.en["plan.materialHand"]="Uses {name} ★{g} from hand";
+  S.ko["plan.fieldCount"]="정원 {a} → {b}개"; S.en["plan.fieldCount"]="Field {a} → {b}";
+  S.ko["plan.afterReach"]="합성 후: 길 {ground}% · 하늘길 {air}%"; S.en["plan.afterReach"]="After merge: ground {ground}% · air {air}%";
   S.ko["plan.mergeNote"]="경로 비율은 피해 예측이 아니에요. 두 위치가 한 위치로 모이는 점도 보세요."; S.en["plan.mergeNote"]="Path coverage is not damage. Two firing positions become one when the material is on the field.";
   S.ko["plan.airReady"]="대공 등불 사거리가 비행 경로를 덮는지 확인해요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
   S.ko["plan.airLow"]="일반 등불은 공중 효율이 낮아요. 대공 등불을 비행 경로 곁에 배치해요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";

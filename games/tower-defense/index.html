@@ -1169,6 +1169,13 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 
 /* the 3D camera never shakes, so its switch has nothing to do there */
 .is3d .toggle:has(#pShake),.is3d .toggle:has(#sShake){display:none}
+
+/* On a short landscape screen the selected lantern is itself the merge lesson.
+   Keep its explicit action reachable; the unchanged tutorial returns on closing. */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px) {
+  #bottom:has(#towerPanel.on) > #tip { display:none; }
+  #bottom #towerPanel.on { flex:1 1 0; min-height:0; }
+}
 </style>
 </head>
 <body>
@@ -4883,6 +4890,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   S.ko["plan.mergeField"]="두 등불이 한자리로 모여요"; S.en["plan.mergeField"]="Two lanterns become one on this tile";
   S.ko["plan.mergeHand"]="손에 든 등불을 하나 써요"; S.en["plan.mergeHand"]="Uses one lantern from your hand";
   S.ko["plan.mergeGrade"]="합치면 ★{n}"; S.en["plan.mergeGrade"]="Merged: ★{n}";
+  S.ko["plan.materialField"]="재료: {name} ★{g} · {row}행 {col}열"; S.en["plan.materialField"]="Uses {name} ★{g} · row {row}, col {col}";
+  S.ko["plan.materialHand"]="재료: 손의 {name} ★{g}"; S.en["plan.materialHand"]="Uses {name} ★{g} from hand";
+  S.ko["plan.fieldCount"]="정원 {a} → {b}개"; S.en["plan.fieldCount"]="Field {a} → {b}";
+  S.ko["plan.afterReach"]="합성 후: 길 {ground}% · 하늘길 {air}%"; S.en["plan.afterReach"]="After merge: ground {ground}% · air {air}%";
   S.ko["plan.mergeNote"]="경로 비율은 피해 예측이 아니에요. 두 위치가 한 위치로 모이는 점도 보세요."; S.en["plan.mergeNote"]="Path coverage is not damage. Two firing positions become one when the material is on the field.";
   S.ko["plan.airReady"]="대공 등불 사거리가 비행 경로를 덮는지 확인해요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
   S.ko["plan.airLow"]="일반 등불은 공중 효율이 낮아요. 대공 등불을 비행 경로 곁에 배치해요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";
@@ -9080,7 +9091,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (G.mergePlanState===st && G.mergePlanKey===key) return G.mergePlanHtml;
     var p=Plan.merge(st,tw,mp); if (!p) return '';
     G.mergePlanState=st; G.mergePlanKey=key;
-    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(attackSample(p.stats))+'</b><br>'+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'</p>';
+    var source=mp.tower ? t('plan.materialField',{name:tname(mp.item.t),g:N(mp.item.g),row:N(mp.tower.y+1),col:N(mp.tower.x+1)}) : t('plan.materialHand',{name:tname(mp.item.t),g:N(mp.item.g)});
+    var reach=t('plan.afterReach',{ground:footprintPercent(p.after.ground),air:footprintPercent(p.after.air)})+(p.after.airPower<1?' · '+t(p.after.airPower?'placement.lowAir':'placement.noAir'):'');
+    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(attackSample(p.stats))+'</b><br><span class="merge-material">'+esc(source)+'</span><br>'+esc(t('plan.fieldCount',{a:N(p.from),b:N(p.to)}))+' · '+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'<br><span class="merge-reach">'+esc(reach)+'</span></p>';
     return G.mergePlanHtml;
   }
 
