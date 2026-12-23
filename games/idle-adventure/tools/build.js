@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 // gift.js and 3d/ are shared by the games: they live beside them and are copied into the page
 const src = p => fs.readFileSync(p === 'gift.js' || p.startsWith('3d/') ? path.join(__dirname, '..', '..', p) : path.join(__dirname, '..', 'src', p), 'utf8');
 const shared = p => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8');   // used by every game
-const FILES = ['gift.js', 'data.js', 'i18n.js', 'engine.js', 'auto-merge.js', 'save.js', 'audio.js', 'ads.js', 'landscape.js', 'figures.js', 'combat-fx.js', 'mix-fx.js', '3d/load.js', '3d/props.js', 'camp3d.js', 'render.js', 'pad.js', 'drill.js', 'plan.js', 'decisions.js', 'ui.js'];
+const FILES = ['gift.js', 'data.js', 'i18n.js', 'engine.js', 'auto-merge.js', 'save.js', 'audio.js', 'ads.js', 'landscape.js', 'figures.js', 'combat-fx.js', 'mix-fx.js', '3d/load.js', '3d/props.js', 'cast3d.js', 'camp3d.js', 'render.js', 'pad.js', 'drill.js', 'plan.js', 'decisions.js', 'ui.js'];
 function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));

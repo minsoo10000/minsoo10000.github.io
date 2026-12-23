@@ -136,7 +136,7 @@
     var M = D.MOBS[f.mob], mc = f.golden ? '#f2c13a' : M.c, c = flash ? '#ffffff' : mc, s = f.boss ? 1.9 : 1, t = reduce ? 0 : clock;
     if (govern && !compact) s *= FOE_K; else if (govern) s *= f.boss ? 1.08 : FOE_K;
     var in3 = live3 && g === cx;
-    if (in3) root.IA3.foe(M.shape, mc, x, y + (f.up3 || 0), s, { time: t + f.slot * .3, calm: reduce, alpha: a, lift: (f.up3 || 0) + (M.shape === 'flyer' || M.shape === 'eye' ? 2 + (reduce ? 0 : Math.sin(t * 3 + f.slot) * 2) : 0), sq: (sq || 0) * .1, flash: f.flash3 || 0, golden: f.golden });
+    if (in3) root.IA3.foe(M.shape, mc, x, y + (f.up3 || 0), s, { mob: f.mob, time: t + f.slot * .3, calm: reduce, alpha: a, lift: (f.up3 || 0) + (M.shape === 'flyer' || M.shape === 'eye' ? 2 + (reduce ? 0 : Math.sin(t * 3 + f.slot) * 2) : 0), sq: (sq || 0) * .1, flash: f.flash3 || 0, golden: f.golden });
     g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s * (1 + (sq || 0) * 0.12), s * (1 - (sq || 0) * 0.12));
     // a golden foe: same strength, ten times the gold, a warm glow and a few slow sparkles
     if (f.golden && !in3) { g.fillStyle = 'rgba(255,214,90,' + (0.22 + (reduce ? 0 : Math.sin(t * 3) * 0.06)) + ')'; g.beginPath(); g.ellipse(0, -14, 22, 20, 0, 0, Math.PI * 2); g.fill(); }
@@ -654,7 +654,7 @@
     var g = tcx; if (!g) return; tclock += dt; clock += dt;
     if (can3()) {
       g.clearRect(0, 0, 320, 200); live3 = 2;
-      root.IA3.title(canvas, dt, ids, function () { [[106, 174], [214, 174], [78, 167], [243, 166], [131, 189]].forEach(function (s, k) { var H0 = ids && root.IA.HERO[ids[k]]; if (H0) drawHero(g, { id: ids[k], role: H0.role, lv: 1 }, s[0], s[1], 1, 1.1, null, true); }); }, reduce); live3 = false; return;
+      root.IA3.title(canvas, dt, ids, function () { [[106, 174], [214, 174], [78, 167], [243, 166], [131, 189]].forEach(function (s, k) { var H0 = ids && root.IA.HERO[ids[k]]; if (H0) drawHero(g, { id: ids[k], role: H0.role, lv: 1 }, s[0] + [-14, 14, -12, 12, 0][k], s[1] + 2, 1, 1.42, null, true); }); }, reduce); live3 = false; return;
     }
     if (canvas.style.position) canvas.style.position = canvas.style.background = '';
     if (tstill) g.drawImage(tstill, 0, 0, 320, 200);
