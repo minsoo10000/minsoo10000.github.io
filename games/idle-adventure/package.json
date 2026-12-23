@@ -16,6 +16,7 @@
     "build:crazygames": "node tools/build.js --crazygames",
     "test:early-flow": "node tests/early-flow.browser.cjs",
     "test:figures": "node tests/figures.browser.cjs",
+    "test:party-redraw": "node tests/party-redraw.browser.cjs",
     "test:auto-merge": "node tests/auto-merge.browser.cjs"
   }
 }

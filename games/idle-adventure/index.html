@@ -7375,7 +7375,9 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   }
   function renderSheet() {
     if (!sheet) return;
-    var body = $('sheetBody'); if (renderedSheet === sheet) rememberFolds(body); else kept = {};
+    var body = $('sheetBody'), sameSheet = renderedSheet === sheet && open === 'ovSheet';
+    var scroll = sameSheet ? body.parentNode.scrollTop : null;
+    if (renderedSheet === sheet) rememberFolds(body); else kept = {};
     var mapState = sheet === 'map' ? rememberMap(body) : null;
     var key = !mapState && renderedSheet === sheet && open === 'ovSheet' && body.contains && body.contains(doc.activeElement) ? openerKey(doc.activeElement) : null;
     var html = sheet === 'party' ? partyHTML() : sheet === 'bag' ? bagHTML() : sheet === 'map' ? mapHTML() : sheet === 'camp' ? campHTML() : sheet === 'home' ? homeHTML() : sheet === 'forge' ? forgeHTML() : codexHTML();
@@ -7383,6 +7385,8 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     body.innerHTML = html; if (mapState) restoreMap(body, mapState); drawPortraits(body); markCosts(); sheetDirty = false;
     renderedSheet = sheet;
     if (key) restoreKey(body,key);
+    // Earnings and upgrades redraw a live sheet; keep the section the player is reading.
+    if (!mapState && scroll !== null) body.parentNode.scrollTop = scroll;
   }
   function lvButton(id) { var c = IA.levelCost(d, id); return '<button class="btn" data-act="lv" data-id="' + id + '" data-gold="' + c + '">' + esc(t('hero.grow')) + '<small>' + fmt(c) + '</small></button>'; }
   function drillEntry() { return d.started && d.heroes.morae ? '<button class="ghost wide" data-act="drillOpen">'+esc(t('drill.entry'))+'</button>' : ''; }
@@ -7455,7 +7459,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   function planHTML() {
     if(!planTarget())return '';
     var en=L.lang()==='en', title=en?'Try your formation against the next stage':'다음 전투, 진형 미리 비교';
-    var out='<div class="card formationPlan"><h3>'+title+'</h3><details><summary>'+esc(t('flow.planNote'))+'</summary><p class="small soft">'+(en?'Same companions, different front line. One fixed-seed sample, up to 60 combat seconds; no rewards or save changes. A preview is not a victory guarantee.':'동료는 그대로, 앞줄만 바꿔 비교해요. 같은 조건의 고정 시드 표본으로 최대 60초만 계산하며 보상과 저장은 바뀌지 않아요. 결과가 승리를 보장하지는 않아요.')+'</p></details><button class="ghost wide" data-act="planCompare">'+(en?'Compare front-line choices':'앞줄 선택 비교하기')+'</button>';
+    var out='<div class="card formationPlan"><h3>'+title+'</h3><details data-keep="planNote"'+(kept.planNote?' open':'')+'><summary>'+esc(t('flow.planNote'))+'</summary><p class="small soft">'+(en?'Same companions, different front line. One fixed-seed sample, up to 60 combat seconds; no rewards or save changes. A preview is not a victory guarantee.':'동료는 그대로, 앞줄만 바꿔 비교해요. 같은 조건의 고정 시드 표본으로 최대 60초만 계산하며 보상과 저장은 바뀌지 않아요. 결과가 승리를 보장하지는 않아요.')+'</p></details><button class="ghost wide" data-act="planCompare">'+(en?'Compare front-line choices':'앞줄 선택 비교하기')+'</button>';
     if(planPreview){out+='<p class="small">'+(en?'Stage ':'스테이지 ')+IA.stageCode(planPreview.n)+' · '+(en?'Permanent growth ':'영구 성장 ')+'×'+L.combatFmt(IA.globalMul(d))+'</p><div role="status">';planPreview.rows.forEach(function(row,i){
       var outcome=row.result==='clear'?(en?'Cleared':'돌파'):row.result==='wipe'?(en?'Defeated':'패배'):(en?'Still fighting at the limit':'시간 안에 결론 안 남');
       out+='<section class="planRow"><b>'+esc(row.party.map(function(id){return nm(H(id));}).join(' → '))+'</b><p class="small">'+outcome+' · '+row.seconds+'s · '+(en?'Team HP ':'팀 체력 ')+row.hp+'%</p>'+(i?'<button class="ghost" data-act="planApply" data-id="'+i+'">'+(en?'Use this order':'이 순서로 배치')+'</button>':'<span class="small">'+(en?'Current order':'현재 순서')+'</span>')+'</section>';
@@ -7472,7 +7476,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
       lines.push(t('decision.'+k)+': '+format(a)+' → '+format(b));});
     return '<span class="kitComparison">'+esc(lines.join(' · ')||t('decision.sameStats'))+'</span>';
   }
-  function growthChoices(){var rows=root.IADecisions.nextLevels(d);return '<details class="card growthChoices" data-growth-choices><summary>'+esc(t('decision.title'))+'</summary><p class="small">'+esc(t('decision.note'))+'</p>'+rows.map(function(r){return '<button class="slot" data-act="hero" data-id="'+r.id+'"><span><b>'+esc(nm(H(r.id)))+' · Lv '+r.level+' → '+r.target+'</b><span class="small">'+esc(t('decision.cost',{n:fmt(r.cost)}))+' · '+esc(r.capped?t('decision.capped'):r.affordable?t('decision.ready'):t('decision.missing',{n:fmt(r.missing)}))+'</span><span class="small">'+esc(t('stat.hp'))+' '+fmt(r.before.hp)+' → '+fmt(r.after.hp)+' · '+esc(t('stat.atk'))+' '+fmt(r.before.atk)+' → '+fmt(r.after.atk)+'</span></span></button><button class="ghost wide" data-act="milestone" data-id="'+r.id+'" data-target="'+r.target+'" data-cost="'+r.cost+'"'+(r.affordable?'':' disabled')+'>'+esc(t('decision.grow',{n:r.target}))+'</button>';}).join('')+'<p class="small">'+esc(t('decision.notBattle'))+'</p></details>';}
+  function growthChoices(){var rows=root.IADecisions.nextLevels(d);return '<details class="card growthChoices" data-growth-choices data-keep="growthChoices"'+(kept.growthChoices?' open':'')+'><summary>'+esc(t('decision.title'))+'</summary><p class="small">'+esc(t('decision.note'))+'</p>'+rows.map(function(r){return '<button class="slot" data-act="hero" data-id="'+r.id+'"><span><b>'+esc(nm(H(r.id)))+' · Lv '+r.level+' → '+r.target+'</b><span class="small">'+esc(t('decision.cost',{n:fmt(r.cost)}))+' · '+esc(r.capped?t('decision.capped'):r.affordable?t('decision.ready'):t('decision.missing',{n:fmt(r.missing)}))+'</span><span class="small">'+esc(t('stat.hp'))+' '+fmt(r.before.hp)+' → '+fmt(r.after.hp)+' · '+esc(t('stat.atk'))+' '+fmt(r.before.atk)+' → '+fmt(r.after.atk)+'</span></span></button><button class="ghost wide" data-act="milestone" data-id="'+r.id+'" data-target="'+r.target+'" data-cost="'+r.cost+'"'+(r.affordable?'':' disabled')+'>'+esc(t('decision.grow',{n:r.target}))+'</button>';}).join('')+'<p class="small">'+esc(t('decision.notBattle'))+'</p></details>';}
   function bagOption(value, label, selected) {
     return '<option value="' + esc(value) + '"' + (value === selected ? ' selected' : '') + '>' + esc(label) + '</option>';
   }
