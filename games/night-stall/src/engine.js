@@ -64,12 +64,14 @@ function end(s){s.phase='result';if(s.boss?.done){s.coins=cap(s.coins+s.revenue*
 // The opening shift can end on the player's terms once the existing sales target is secured.
 function canCloseOpening(s){if(!managed(s)||s.mode!=='tour'||s.phase!=='playing'||s.time>=s.duration)return false;return s.night===1?s.time>=45&&s.revenue>=goal(s):s.time>=20&&s.revenue>=goal(s)*2.2&&(!s.boss||s.boss.done);}
 function closeOpening(s){if(!canCloseOpening(s))return false;end(s);return true;}
+// Physical travel replaces the old virtual delivery timer. The early curve is retuned (1.25 vs 1.62)
+// so paid crews plus active owner work can still progress through the first district without resetting assets.
 // Targets keep pace with a stall that is being improved. A first tour without permanent boosts ends about a quarter in;
 // the boosts bought with moon shards carry later tours further, and the target keeps rising after night 48.
-const GOAL={start:100,early:1.25,turn:11,late:1.12,boss:1.18,endless:1.06};
+const GOAL={start:100,early:1.25,turn:11,late:1.12,boss:1.18,endless:1.06},LEGACY_GOAL={...GOAL,start:115,early:1.62};
 // The daily night starts everyone alike, so its stars are set per market, not per tour.
 const DAILY=[160,440,620,1450,1800,1850],WORK_DAILY=[70,90,110,140,180,200];
-function goal(s){if(managed(s)&&s.mode==='daily')return (s.serviceRules===2?WORK_DAILY:DAILY)[Math.ceil(((s.night-1)%48+1)/8)-1];if(!managed(s)||s.night<=3)return C.target(s.night);const n=s.night,G=GOAL;return Math.round(cap(G.start*C.pow(G.early,Math.min(n,G.turn)-4)*C.pow(G.late,Math.min(48,Math.max(n,G.turn))-G.turn)*(n%8===0?G.boss:1)*C.pow(G.endless,Math.max(0,n-48))));}
+function goal(s){if(managed(s)&&s.mode==='daily')return (s.serviceRules===2?WORK_DAILY:DAILY)[Math.ceil(((s.night-1)%48+1)/8)-1];if(!managed(s)||s.night<=3)return C.target(s.night);const n=s.night,G=s.serviceRules===1?LEGACY_GOAL:GOAL;return Math.round(cap(G.start*C.pow(G.early,Math.min(n,G.turn)-4)*C.pow(G.late,Math.min(48,Math.max(n,G.turn))-G.turn)*(n%8===0?G.boss:1)*C.pow(G.endless,Math.max(0,n-48))));}
 function hireQuote(s,role){return ['cook','service'].includes(role)?12+8*(s.ops.crew.cook+s.ops.crew.service):null;}
 function hire(s,role){const cost=hireQuote(s,role),o=s.ops;if(!managed(s)||s.phase!=='playing'||cost===null||s.coins<cost||o.crew.cook+o.crew.service>=3)return false;s.coins-=cost;o.wages+=cost;o.crew[role]++;return true;}
 function policy(s,id){if(!managed(s)||!['fifo','urgent','sets','premium'].includes(id))return false;s.ops.policy=id;return true;}
@@ -116,7 +118,7 @@ function management(s){
  o.service=serviceInterval(s,o.worker?.source||s.stations[0],o.worker?.counter||s.counter);
 }
 function step(s){if(s.phase!=='playing')return;s.frame++;s.time=Math.min(s.duration,s.frame*DT);s.fx=s.fx.filter(x=>s.time-x.t<.8);const speed=230*walkMultiplier(s);if(quality(s)&&(s.input?.x||s.input?.y))direct(s,DT,speed);else if(!F.active(s))move(s.player,DT,speed);
- for(const st of s.stations){const m=C.menus.find(x=>x.id===st.id);if(!F.active(s))st.clock+=DT*(1+.15*s.lv.fire+(managed(s)?.45*s.ops.crew.cook:0))*(1+effect(s,'menuCook',st.id));const made=Math.floor(st.clock/m.cook);if(made){st.clock%=m.cook;st.stock=Math.min(6+s.lv.tray,st.stock+made);}if(!managed(s)&&!quality(s)&&near(s.player,st)){pickUp(s,s.player,st);s.tutorial=Math.max(1,s.tutorial);}}
+ for(const st of s.stations){const m=C.menus.find(x=>x.id===st.id);if(!F.active(s)){st.clock+=DT*(1+.15*s.lv.fire+(managed(s)?.45*s.ops.crew.cook:0))*(1+effect(s,'menuCook',st.id));const made=Math.floor(st.clock/m.cook);if(made){st.clock%=m.cook;st.stock=Math.min(6+s.lv.tray,st.stock+made);}}if(!managed(s)&&!quality(s)&&near(s.player,st)){pickUp(s,s.player,st);s.tutorial=Math.max(1,s.tutorial);}}
  const interval=Math.max(.05,Math.max(.9,(managed(s)?3.15:4)*Math.pow(.965,s.night-1))/(1+.1*s.lv.sign)/C.pow(1.06,s.meta.regulars||0)/arrivalMultiplier(s));
  s.spawn-=DT;if(s.spawn<=0){s.spawn+=interval;spawn(s,s.night===1?'odeng':null);}
  if(s.night===1&&s.stations.some(x=>x.id==='tteok')){s.premiumSpawn-=DT;if(s.premiumSpawn<=0){s.premiumSpawn+=6;spawn(s,'tteok');}}

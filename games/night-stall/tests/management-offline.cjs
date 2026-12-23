@@ -1,31 +1,23 @@
+// Exact old-worker -> new-worker lifecycle, every cached byte, real TCP failure and original profile bytes.
 'use strict';
-const {test}=require('node:test'),A=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process'),{chromium,webkit}=require(process.env.NIGHT_PW||'playwright-core'),E=require('../src/engine');
-const root=path.resolve(__dirname,'../../..'),oldRef=process.env.NIGHT_OLD_REF;
-const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/management-previous.json'),'utf8'));
-const prior=Object.fromEntries(['games/sw.js','games/night-stall/index.html'].map(p=>{if(oldRef)return[p,execFileSync('git',['show',oldRef+':'+p],{cwd:root})];const item=fixture.files[p],bytes=require('node:zlib').gunzipSync(Buffer.from(item.gzipBase64,'base64'));A.equal(bytes.length,item.bytes);A.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),item.sha256);return[p,bytes];}));
-const version=src=>'games-box-'+String(src).match(/const VERSION = '([^']+)'/)[1];
-for(const [name,driver] of Object.entries({chromium,webkit}))test(name+' real parent worker upgrade + offline Night management',async t=>{
- let old=true,unplugged=false;const failedNetwork=[];
- const server=http.createServer((req,res)=>{if(unplugged){failedNetwork.push(req.url);req.socket.destroy();return;}let p=new URL(req.url,'http://localhost').pathname.slice(1);if(p.endsWith('/'))p+='index.html';const ext=path.extname(p);res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type',ext==='.js'?'application/javascript':ext==='.css'?'text/css':ext==='.png'?'image/png':'text/html; charset=utf-8');try{res.end(old&&prior[p]?prior[p]:fs.readFileSync(path.join(root,p)));}catch{res.writeHead(404).end();}});
- await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));const b=await driver.launch();t.after(()=>b.close());
- const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),p=await c.newPage(),url='http://127.0.0.1:'+server.address().port;
- const raw=JSON.stringify({v:1,lang:'en',stats:{best:400,nights:2},tour:E.boundary(E.create(13,3,{}, {quality:2}))});
- await p.goto(url+'/games/');
- const oldVersion=version(prior['games/sw.js']),freshVersion=version(fs.readFileSync(path.join(root,'games/sw.js')));A.notEqual(oldVersion,freshVersion);
- await p.waitForFunction(k=>!!navigator.serviceWorker.controller&&caches.has(k),oldVersion);
- await p.evaluate(v=>localStorage.setItem('nst.save',v),raw);
- await p.goto(url+'/games/night-stall/');A.equal(await p.evaluate(()=>NightStall.version),'market-management-3');
- const oldBytes=await p.evaluate(()=>localStorage.getItem('nst.save'));
- // Real TCP loss (not WebKit's platform-specific offline-emulation gate). Old cache is the control.
- unplugged=true;const baseline=await c.newPage();await baseline.goto(url+'/games/night-stall/index.html?old-control=1');A.equal(await baseline.evaluate(()=>NightStall.version),'market-management-3');await baseline.close();unplugged=false;
- await p.evaluate(()=>{window.replacedWorker=false;navigator.serviceWorker.addEventListener('controllerchange',()=>window.replacedWorker=true,{once:true});});
- old=false;
- await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration('/games/');await r.update();});
- await p.waitForFunction(async([newKey,oldKey])=>window.replacedWorker&&await caches.has(newKey)&&!await caches.has(oldKey),[freshVersion,oldVersion],{timeout:25000});
- const expected=fs.readFileSync(path.join(root,'games/night-stall/index.html'),'utf8');
- await p.waitForFunction(async({key,expected})=>{const cache=await caches.open(key);for(const name of ['/games/night-stall/','/games/night-stall/index.html']){const hit=await cache.match(name);if(!hit||await hit.text()!==expected)return false;}return true;},{key:freshVersion,expected},{timeout:7000});
- unplugged=true;const offline=await c.newPage();const response=await offline.goto(url+'/games/night-stall/index.html?offline-management=1');A.equal(await offline.evaluate(()=>NightStall.version),'market-director-4',String(response?.fromServiceWorker()));
- await offline.locator('#main').tap();await offline.waitForFunction(()=>NightStall.state().run.served>0);
- A.equal(await offline.evaluate(()=>localStorage.getItem('nst.save')),oldBytes);
- A.equal(await offline.evaluate(()=>NightStall.state().run.night),3);const canonical=await c.newPage();await canonical.goto(url+'/games/night-stall/');A.equal(await canonical.evaluate(()=>NightStall.version),'market-director-4');A.ok(failedNetwork.some(x=>x.includes('old-control')));A.ok(failedNetwork.some(x=>x.includes('offline-management')));await c.close();
+const {test}=require('node:test'),A=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process'),PW=require(process.env.NIGHT_PW||process.env.PLAYWRIGHT_MODULE||'playwright-core'),E=require('../src/engine');
+const root=path.resolve(__dirname,'../../..'),base=process.env.NIGHT_OLD_REF||'e5581c9712fe87738f34f1a1f7b3bca72f7711f6',oldFiles=new Map;
+const previous=rel=>{if(!oldFiles.has(rel))oldFiles.set(rel,execFileSync('git',['show',base+':'+rel],{cwd:root}));return oldFiles.get(rel);};
+const version=b=>'games-box-'+String(b).match(/const VERSION = '([^']+)'/)[1],newSW=fs.readFileSync(path.join(root,'games/sw.js'),'utf8'),newKey=version(newSW),oldKey=version(previous('games/sw.js'));
+const core=Array.from(newSW.match(/const CORE = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g),q=>q[1]);
+for(const kind of ['chromium','webkit'])for(const [width,height,touch]of [[390,844,true],[1280,720,false]])test(`${kind} ${width}: real worker activation, all ${core.length} cached hashes, aliases, TCP-offline flow, raw bytes`,async t=>{
+ let old=true,unplugged=false,failed=0;const server=http.createServer((req,res)=>{if(unplugged){failed++;req.socket.destroy();return;}let rel=new URL(req.url,'http://x').pathname.slice(1);if(rel.endsWith('/'))rel+='index.html';try{res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type',rel.endsWith('.js')?'text/javascript':rel.endsWith('.css')?'text/css':rel.endsWith('.html')?'text/html;charset=utf-8':'application/octet-stream');res.end(old?previous(rel):fs.readFileSync(path.join(root,rel)));}catch{res.writeHead(404).end();}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));const browser=await PW[kind].launch();t.after(()=>browser.close());const c=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,locale:'en-US'});t.after(()=>c.close());let p=await c.newPage();const origin='http://127.0.0.1:'+server.address().port;A.notEqual(newKey,oldKey);
+ await p.goto(origin+'/games/');await p.waitForFunction(async key=>navigator.serviceWorker.controller&&await caches.has(key),oldKey);
+ const boundary=E.boundary(E.create(12,1,{}, {quality:3}));delete boundary.serviceRules;
+ const samples={'nst.director.save':JSON.stringify({v:1,lang:'en',stats:{best:999,nights:2},tour:boundary,daily:{best:{'2026-12-22':999},completed:['2026-12-22'],claimed:['2026-12-22']}}),'nst.save':'{legacy raw invalid untouched','future.unrelated':'{"v":999,"secret":"synthetic-only"}','preservation.raw':'not-json'};
+ await p.evaluate(values=>{for(const[k,v]of Object.entries(values))localStorage.setItem(k,v)},samples);const raw=await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+ await p.evaluate(()=>{window.changed=false;navigator.serviceWorker.addEventListener('controllerchange',()=>window.changed=true,{once:true});});old=false;await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration('/games/');await r.update();});
+ await p.waitForFunction(async({fresh,prior})=>window.changed&&await caches.has(fresh)&&!await caches.has(prior),{fresh:newKey,prior:oldKey},{timeout:30000});
+ for(const file of core){const pathname=new URL(file,origin+'/games/').pathname,rel=pathname.slice(1)+(pathname.endsWith('/')?'index.html':''),expected=fs.readFileSync(path.join(root,rel));const actual=await p.evaluate(async({key,href})=>{const cache=await caches.open(key),hit=await cache.match(href);return hit?Array.from(new Uint8Array(await hit.arrayBuffer())):null;},{key:newKey,href:origin+pathname});A.deepEqual(Buffer.from(actual||[]),expected,file+' exact cached bytes');}
+ A.deepEqual(await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),raw,'activation cannot rewrite any profile');
+ unplugged=true;await p.close();p=await c.newPage();const hub=await p.goto(origin+'/games/?tcp-offline=1');A.ok(hub.fromServiceWorker());await p.locator('a[href="night-stall/"]').first().click();A.equal(await p.evaluate(()=>NightStall.version),'market-physical-service-7');A.deepEqual(await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),raw,'startup cannot rewrite any profile');
+ for(const route of ['/games/night-stall/','/games/night-stall/index.html']){const res=await p.goto(origin+route+'?tcp-alias=1');A.ok(res.fromServiceWorker());A.deepEqual(await res.body(),fs.readFileSync(path.join(root,'games/night-stall/index.html')));A.equal(await p.evaluate(()=>NightStall.version),'market-physical-service-7');}
+ await p.click('#main');await p.waitForTimeout(1200);A.equal(await p.evaluate(()=>NightStall._run().revenue),0);const hit=await p.evaluate(()=>{const r=document.getElementById('scene').getBoundingClientRect(),q=NSTStage.hits(NightStall._run(),r.width,r.height).find(q=>q.kind==='guest'&&q.x<r.width-20);return q&&{x:r.x+q.x,y:r.y+q.y};});if(!hit)await p.waitForTimeout(600);
+ const guest=hit||await p.evaluate(()=>{const r=document.getElementById('scene').getBoundingClientRect(),q=NSTStage.hits(NightStall._run(),r.width,r.height).find(q=>q.kind==='guest');return{x:r.x+q.x,y:r.y+q.y};});touch?await p.touchscreen.tap(guest.x,guest.y):await p.mouse.click(guest.x,guest.y);await p.waitForFunction(()=>NightStall._run().ops.cared===1,null,{timeout:25000});A.ok(await p.evaluate(()=>NightStall._run().revenue>0));A.equal(await p.evaluate(()=>localStorage.getItem('nst.save')),samples['nst.save']);A.equal(await p.evaluate(()=>localStorage.getItem('future.unrelated')),samples['future.unrelated']);A.ok(failed>0,'actual network socket failure was attempted');
 });
