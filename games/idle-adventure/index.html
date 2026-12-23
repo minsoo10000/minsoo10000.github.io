@@ -6129,6 +6129,14 @@ root.IALandscape={paint:paint,artVersion:2};
   // 3D: while `live3` is on, figures drawn on the scene stand in the WebGL world under this canvas (camp3d.js)
   var live3 = false;
   function can3() { return !!(root.IA3 && root.IA3.on); }
+  // Keep the completed world and its existing HUD on one presented canvas.
+  // The HUD is already painted while actors are queued, so place the world behind it.
+  function present3(g, canvas) {
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'destination-over';
+    g.drawImage(root.IA3.stage.canvas, 0, 0, canvas.width, canvas.height);
+    g.restore();
+  }
   // the fighters on the road stand a size larger than the art's own scale, so faces and weapons read on a small screen
   var HERO_K = 1.22, FOE_K = 1.25;
   function drawHero(g, h, x, y, a, s, pose, govern) {
@@ -6558,7 +6566,7 @@ root.IALandscape={paint:paint,artVersion:2};
       else if (e.k === 'label') drawFloatLabel(g, e, q);
     }
     damageNumbers(g, b);
-    if (live3) { root.IA3.end(dt, b.season ? (D.SEASONS[lookKind || b.season.kind] || {}).fx : '', reduce); live3 = false; }
+    if (live3) { root.IA3.end(dt, b.season ? (D.SEASONS[lookKind || b.season.kind] || {}).fx : '', reduce); present3(g, cv); live3 = false; }
     overlays(g, b, dt);
     if (banner) {
       banner.t += dt; var bq = banner.t / banner.dur;
@@ -6700,7 +6708,7 @@ root.IALandscape={paint:paint,artVersion:2};
     var g = tcx; if (!g) return; tclock += dt; clock += dt;
     if (can3()) {
       g.clearRect(0, 0, 320, 200); live3 = 2;
-      root.IA3.title(canvas, dt, ids, function () { [[106, 174], [214, 174], [78, 167], [243, 166], [131, 189]].forEach(function (s, k) { var H0 = ids && root.IA.HERO[ids[k]]; if (H0) drawHero(g, { id: ids[k], role: H0.role, lv: 1 }, s[0] + [-14, 14, -12, 12, 0][k], s[1] + 2, 1, 1.42, null, true); }); }, reduce); live3 = false; return;
+      root.IA3.title(canvas, dt, ids, function () { [[106, 174], [214, 174], [78, 167], [243, 166], [131, 189]].forEach(function (s, k) { var H0 = ids && root.IA.HERO[ids[k]]; if (H0) drawHero(g, { id: ids[k], role: H0.role, lv: 1 }, s[0] + [-14, 14, -12, 12, 0][k], s[1] + 2, 1, 1.42, null, true); }); }, reduce); present3(g, canvas); live3 = false; return;
     }
     if (canvas.style.position) canvas.style.position = canvas.style.background = '';
     if (tstill) g.drawImage(tstill, 0, 0, 320, 200);
