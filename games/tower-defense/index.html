@@ -9831,6 +9831,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     root.addEventListener('blur', clearDrag);
     board.tabIndex = 0;board.setAttribute('aria-describedby','boardCursor inputHelp');
     board.addEventListener('keydown', function (e) {
+      // System/browser modifier chords are not the explicit Shift-only rearrange shortcut.
+      if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
       var dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
       if(!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&G.st&&!G.st.result&&!G.paused&&!activeOverlay()) {
         if(dirs[e.key]) {e.preventDefault();e.stopPropagation();cursorMove(dirs[e.key][0],dirs[e.key][1]);return;}
