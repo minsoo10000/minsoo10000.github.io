@@ -5386,7 +5386,7 @@ canvas.in3d { background:none!important; }
   function bindArena() {
     var c = $('arena'); if (!c || !c.addEventListener) return;
     c.addEventListener('pointerdown', function (ev) {
-      if (aimPointer !== null || ev.isPrimary === false) return;
+      if (aimPointer !== null || ev.isPrimary === false || (ev.button !== undefined && ev.button !== 0)) return;
       A.unlock(); if (!st || paused || !$('play').classList.contains('on') || $('pause').classList.contains('on')) return;
       if (st.phase === 'fly') { advanceVolley(); ev.preventDefault && ev.preventDefault(); return; }
       if (st.phase !== 'aim' || paused) return;
@@ -6171,7 +6171,7 @@ canvas.in3d { background:none!important; }
     b = t.closest('#btnWeek'); if (b) { A.unlock(); start(B.weeklyKey(B.dayKey())); }
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) padClear(); if (document.hidden && st && !st.over && $('play').classList.contains('on')) { pauseRun(); } });
-  if (window.addEventListener) { window.addEventListener('blur', padClear); window.addEventListener('focus', padClear); }
+  if (window.addEventListener) { window.addEventListener('blur', function () { cancelAim(); padClear(); }); window.addEventListener('focus', padClear); }
   if (window.addEventListener) window.addEventListener('gamepaddisconnected', function (event) { if (event.gamepad && padId === event.gamepad.index + ':' + event.gamepad.id) losePad(); });
   window.addEventListener && window.addEventListener('resize', function () { if (CGM) cgLayout(); if (st) sizeArena(); });
   if(typeof ResizeObserver==='function'){var arenaSlot=$('arenaWrap');if(arenaSlot)new ResizeObserver(function(){if(st&&window.innerWidth<760)sizeArena();}).observe(arenaSlot);}
