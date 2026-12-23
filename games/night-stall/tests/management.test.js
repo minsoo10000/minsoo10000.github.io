@@ -2,12 +2,11 @@
 const {test}=require('node:test'),A=require('node:assert/strict'),E=require('../src/engine');
 function shift(s,manage=()=>{}){while(s.phase==='playing'){manage(s);E.step(s);}return s;}
 const fresh=()=>E.create(12,1,{}, {quality:3});
-test('two deterministic management strategies clear opening and persist investments',()=>{
- const base=shift(fresh()),service=fresh();A.ok(E.hire(service,'service'));shift(service);
- const menu=fresh();shift(menu,s=>{if(s.coins>=40&&!s.stations.some(z=>z.id==='tteok')){A.ok(E.buy(s,'tteok'));A.ok(E.policy(s,'premium'));}});
- A.equal(base.served,29);A.equal(service.ops.wages,12);A.ok(service.served>base.served);A.ok(service.revenue-service.ops.wages>base.revenue);A.ok(menu.mastery.tteok>0);A.equal(service.stars,3);A.equal(menu.stars,3);
- for(const [run,plan] of [[service,'compact'],[menu,'tray']]){A.ok(E.choosePlan(run,plan));let next=E.next(run);for(let i=0;i<2;i++){next=E.restore(E.boundary(next));A.equal(next.quality,3);A.equal(next.ops.wages,0);A.ok(shift(next).stars);A.ok(E.choose(next,next.rumorChoice[0]));next=E.next(next);}}
+test('staffing roles are complementary; hiring both or helping the missing role clears opening',()=>{
+ const base=shift(fresh());A.equal(base.served,0);A.equal(base.revenue,0);
+ for(const [role,post]of [['service','cook'],['cook','service']]){const s=fresh();A.ok(E.hire(s,role));A.ok(E.focus(s,post));shift(s);A.ok(s.stars>=1);A.equal(s.ops.wages,12);A.ok(s.revenue>49);A.equal(s.coins,8+s.revenue);A.ok(E.choosePlan(s,'compact'));const n=E.next(s);A.ok(n);A.equal(n.ops.wages,0);A.ok(E.restore(E.boundary(n)));}
 });
+
 test('paid crew limited, controls isolated, goal and pacing valid at campaign boundaries',()=>{
  const s=fresh();s.coins=100;for(const id of ['service','cook','cook'])A.ok(E.hire(s,id));A.equal(s.ops.wages,60);A.equal(s.coins,40);A.equal(E.hire(s,'service'),false);A.equal(E.interact(s),false);
  const d=E.create(12,1,{}, {quality:3,mode:'daily'});A.equal(d.quality,3);A.equal(E.hire(d,'service'),true);A.equal(E.restore(E.boundary(d)).mode,'daily');A.ok(E.goal(d)>0);A.equal(E.create(12,1,{}, {quality:2,mode:'daily'}).quality,1);

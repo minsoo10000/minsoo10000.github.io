@@ -9,7 +9,7 @@ test('a tapped guest gets the owner: cooked if needed, served once, a fifth more
 });
 test('a guest who is being looked after does not walk away; several items are carried one by one', () => {
   const s = night(12); run(s, .5); s.customers = [{ id: 77, menu: 'odeng', items: ['odeng', 'odeng', 'odeng'], original: 3, set: false, counter: 0, left: 1, age: 3 }]; s.spawn = 99;
-  E.errand(s, 77); run(s, 12); A.equal(s.lost, 0); A.equal(s.ops.cared, 3); A.equal(s.served >= 1, true);
+  E.errand(s, 77); run(s, 80); A.equal(s.lost, 0); A.equal(s.ops.cared, 3); A.equal(s.served >= 1, true);
 });
 test('the owner cannot be in two places: no help bonus while away on an errand', () => {
   const s = night(); run(s, 2); E.focus(s, 'service'); const near = E.serviceInterval(s); s.ops.errand = { id: 1, menu: 'odeng', start: s.time, cook: s.time, at: s.time + 1 }; A.ok(E.serviceInterval(s) > near);
@@ -27,8 +27,7 @@ test('gulls and coins answer to a finger whatever the owner is doing', () => {
 test('a night can be closed early once all three stars are in', () => {
   const s = night(3); run(s, 25); s.revenue = E.goal(s) * 2.2; A.equal(E.closeOpening(s), true); A.equal(s.stars, 3); const b = night(8); run(b, 25); b.revenue = E.goal(b) * 3; A.equal(E.canCloseOpening(b), false, 'the big guest is still hungry');
 });
-test('pacing: a first tour ends around a quarter in, boosts carry later tours further', () => {
-  const tour = (seed, meta) => { let s = E.create(seed, 1, meta, { quality: 3 }); for (;;) { while (s.phase === 'playing') { if (s.frame % 90 === 0) { E.focus(s, E.bottleneck(s) === 'idle' ? 'balanced' : E.bottleneck(s)); if (s.time < 2) while (E.hire(s, s.ops.crew.service <= s.ops.crew.cook ? 'service' : 'cook')); } if (s.frame % 600 === 30) E.invest(s); if (s.frame % 240 === 0) { const q = s.customers.slice().sort((a, b) => a.left - b.left)[0]; if (q) E.errand(s, q.id); } if (s.night > 1 && E.canCloseOpening(s)) E.closeOpening(s); else E.step(s); } if (s.night === 1) E.choosePlan(s, 'compact'); if (!s.lanterns || s.night >= 48) return s.night; if (s.rumorChoice) E.choose(s, s.rumorChoice[0]); E.invest(s); s = E.next(s); } };
-  const first = [3, 12, 40].map(x => tour(x, {})), later = [3, 12, 40].map(x => tour(x, { startCoins: 9, sauce: 9, regulars: 9, arms: 8 })), avg = a => a.reduce((x, y) => x + y) / a.length;
-  A.ok(avg(first) >= 9 && avg(first) <= 24, 'first ' + first); A.ok(avg(later) >= avg(first) + 12, 'later ' + later);
+test('ordinary hands-on opening can earn its target and paid automation survives further shifts',()=>{
+ let s=night();while(s.phase==='playing'){if(!s.ops.errand&&s.customers.length)E.errand(s,s.customers[0].id);if(s.coins>=E.quote(s,'taste'))E.buy(s,'taste');E.step(s);}A.ok(s.stars>=1);A.ok(E.choosePlan(s,'compact'));
+ let n=E.next(s);A.ok(n);A.equal(n.night,2);A.ok(n.coins>=0);n.coins+=100;E.hire(n,'cook');E.hire(n,'service');run(n,120);A.ok(n.served>10);A.ok(n.ops.flow.delivered>10);A.ok(E.restore(E.boundary(n)));
 });

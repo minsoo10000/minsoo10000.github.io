@@ -24,7 +24,7 @@
       hire: { cook: ['요리사', '오늘 밤 알바'], service: ['서빙', '오늘 밤 알바'] }, post: { balanced: '여기 대기', cook: '주방 돕기', service: '홀 돕기' },
       open: m => m, more: '새 매대', moreSub: m => m + ' 한 곳 더', full: '최대', crewFull: '세 명 다 찼어요', short: n => '동전 ' + n + '개 더 필요해요',
       invest: '한 번에 강화', investSub: n => n + '가지 가능', investNext: (m, n) => m + '까지 ' + n, speed: ['빠르게', '느긋하게'],
-      teach: '바닥 터치로 이동 · 손님 터치로 직접 서빙', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
+      teach: '손님 터치: 직접 조리·배달 | 알바 고용: 자동 작업', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
       bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
       left: '남은 밤', night: (a, b) => a + '-' + b, done: ['오늘은 아쉬웠어요', '별 하나!', '별 둘!', '별 셋!'], over: '이번 여행은 여기까지예요', overText: (n, k) => n + '번째 밤까지 왔어요. ' + (k ? '달조각 ' + k + '개로 더 세져서 다시 떠나요.' : '다시 떠나면 더 멀리 갈 수 있어요.'), lost: n => '목표를 못 채워 등불 하나가 꺼졌어요. ' + n + '개 남았어요.',
       stat: ['번 돈', '받은 손님', '직접 챙긴 손님', '놓친 손님'], goal: '목표', rumor: '손님들 소문 하나를 골라요', chosen: '골랐어요. 다음 밤에 바로 쓰여요', plan: '내일 장사 방식을 하나 골라요', shop: '동전으로 강화', meta: '달조각으로 영구 강화', metaAll: '한 번에', ready: n => n + '가지 가능', arrange: '매대 배치', pick: '하나를 골라 주세요', next: '다음 밤',
@@ -38,7 +38,7 @@
       hire: { cook: ['Cook', 'Tonight only'], service: ['Server', 'Tonight only'] }, post: { balanced: 'Stay here', cook: 'Help cook', service: 'Help serve' },
       open: m => m, more: 'Stall +1', moreSub: m => 'One more ' + m, full: 'Max', crewFull: 'All three hired', short: n => n + ' more coins needed',
       invest: 'Upgrade all', investSub: n => n + (n === 1 ? ' ready' : ' ready'), investNext: (m, n) => m + ' in ' + n, speed: ['Faster', 'Easy pace'],
-      teach: 'Tap floor to walk · tap guests to serve', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
+      teach: 'Tap a guest to cook & deliver. Hire cooks + servers for automatic work.', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
       bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
       left: 'Night left', night: (a, b) => a + '-' + b, done: ['So close tonight', 'One star!', 'Two stars!', 'Three stars!'], over: 'This tour ends here', overText: (n, k) => 'You reached night ' + n + '. ' + (k ? 'Spend ' + k + ' moon shards and set out stronger.' : 'You will get further next time.'), lost: n => 'The goal was missed, so one lantern went out. ' + n + ' left.',
       stat: ['Earned', 'Guests', 'Served by you', 'Walked away'], goal: 'Goal', rumor: 'Pick one rumour', chosen: 'Picked. It counts from the next night', plan: 'Pick how you run the stall', shop: 'Spend coins', meta: 'Permanent boosts', metaAll: 'All at once', ready: n => n + ' ready', arrange: 'Arrange stalls', pick: 'Pick one first', next: 'Next night',
@@ -91,6 +91,7 @@
     const w = T(), t = api.t(), o = s.ops, now = performance.now();
     if (toast && now - toastAt < 2400) return [toast, 'good'];
     if (s.gulls.length) return [w.gull, 'warn'];
+    if(!o.crew.cook&&!o.crew.service&&!o.errand&&o.focus==='balanced')return [w.teach,'teach'];
     if (api.teach()) return [w.teach, 'teach'];
     if (s.pickups.length > 1) return [w.coins, 'good'];
     const flow = E.bottleneck(s);
@@ -132,7 +133,7 @@
     $('panelText').hidden = !$('panelText').textContent;
     $('stars').innerHTML = ''; for (let i = 0; i < 3; i++) { const x = el('i', i < s.stars ? 'on' : '', '★'); x.style.setProperty('--i', i); $('stars').append(x); }
     const stats = [[w.stat[0], N(s.revenue)], [w.goal, N(E.goal(s))], [w.stat[1], s.served], [w.stat[2], s.ops.cared || 0], [w.stat[3], s.lost]]; for (const [k, v] of stats) { const x = el('div'); x.append(el('small', '', k), el('b', '', String(v))); $('stats').append(x); }
-    if (daily) { $('panelTitle').textContent = w.daily + ' · ' + w.done[s.stars]; $('panelText').hidden = false; $('panelText').textContent = w.best(N(saved.daily.best[s.day] || s.revenue)); $('main').disabled = false; $('main').textContent = t.dailyAgain; $('secondary').hidden = false; $('secondary').textContent = t.backTitle; return; }
+    if (daily) { $('panelTitle').textContent = w.daily + ' · ' + w.done[s.stars]; $('panelText').hidden = false; $('panelText').textContent = (api.lang()==='ko'?'조리·운반 규칙 v2 · ':'Cooking & delivery rules v2 · ')+w.best(N(saved.daily.bestWork?.[s.day] || s.revenue))+(saved.daily.best[s.day]!=null?' / '+(api.lang()==='ko'?'이전 자동 규칙 v1: ':'Previous automatic rules v1: ')+N(saved.daily.best[s.day]):'');if(s.serviceRules!==2)$('panelText').textContent=(api.lang()==='ko'?'이전 자동 규칙 v1 기록: ':'Previous automatic rules v1 result: ')+N(s.revenue); $('main').disabled = false; $('main').textContent = t.dailyAgain; $('secondary').hidden = false; $('secondary').textContent = t.backTitle; return; }
     if (!over) {
       const shop = $('shop'), head = el('h3', '', w.shop), purse = el('span', 'purse'); purse.innerHTML = ICON.coin; purse.append(N(s.coins)); head.append(purse); const all = el('button', 'allBtn', w.invest); all.type = 'button'; all.disabled = !UPS.some(id => s.coins >= E.quote(s, id)); all.onclick = () => { investAll(all); redraw(); }; head.append(all); shop.append(head);
       const grid = el('div', 'tileGrid'); for (const id of UPS) { const b = tile(id, ICON[id], () => { buy(id, b); purse.lastChild.textContent = N(run().coins); for (const q of grid.children) upgradeTile(q, run(), q.dataset.tile); all.disabled = !UPS.some(k => run().coins >= E.quote(run(), k)); }); b.dataset.upgrade = id; upgradeTile(b, s, id); grid.append(b); } shop.append(grid);
