@@ -401,6 +401,9 @@ canvas.in3d { background:none!important; }
 /* Exact next-purchase comparison stays in the item text, not inside the buy target. */
 #jshopList .shopComparison{display:block;margin-top:5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 #jshopList .shopAfford{display:block;margin-top:3px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+
+/* The all-bricks floor never removes a target: warn before the next volley. */
+.combatReadout .floor-danger{color:#ffb6a3}
 </style>
 </head>
 <body class="theme-base motion">
@@ -512,7 +515,7 @@ canvas.in3d { background:none!important; }
     <h2 data-t="이렇게 해요">이렇게 해요</h2>
     <p data-th="tut1">1. 판 아무 곳이나 누른 채로 쏠 곳을 겨눠요. 점선이 공이 갈 길이에요.<br>
        2. 손을 떼면 공이 차례로 날아가 벽돌처럼 꽉 찬 몬스터들 사이를 튕기며 와르르 부숴요.<br>
-       3. 공이 다 돌아오면 몬스터가 한 줄 내려와요. 맨 아래까지 오면 하트 하나를 잃어요.<br>
+       3. 공이 다 돌아오면 몬스터가 한 줄 내려와요. 맨 아래의 적은 없어지지 않고 발사마다 하트를 깎아요. 벽돌과 상자를 모두 깨야 통과해요. 무적 스위치와 구슬은 제외예요.<br>
        4. <b>+1</b> 구슬은 공을, 반짝이는 <b>별 칸</b>은 그 한 발 피해를 두 배로, <b>새싹 칸</b>은 보물 상자를 키워 줘요.<br>
        5. 깨면 하트, 공, 강화를 들고 다음 스테이지로 가요. 하트를 다 잃으면 1부터예요. 사탕으로 상점에서 강화하면 더 멀리 가요. 강화도 스테이지도 끝이 없어요.</p>
     <button class="big" id="btnTutOk" data-t="알겠어요">알겠어요</button>
@@ -1115,6 +1118,12 @@ canvas.in3d { background:none!important; }
   var BASE_MASK = poolMask(BASE_POOL);
   function parseKey(key) {
     key = String(key || '');
+    // Prefix 7 opts into the all-bricks rules. Older keys/logs retain their exact replay.
+    if (key.charAt(0) === '7') {
+      if (key.charAt(1) === '7') return null;
+      var all = parseKey(key.slice(1)); if (!all) return null;
+      all.allBricks = 1; return all;
+    }
     var m = /^([NUVL])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: 1, big: m[1] === 'N' ? 1 : 2, det: m[1] === 'V' || m[1] === 'L' ? 1 : 0, tall: m[1] === 'L' ? 1 : 0, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
     // 4<day> and 5<monday>: the day's and the week's expedition on picture walls, eight boards with a pick after each
@@ -1345,7 +1354,9 @@ canvas.in3d { background:none!important; }
     return '6' + journeyKeyP(n, pool, lv, c).slice(1) + '.' + writeCounts(lvs, LV_IDS);
   }
   // the same journey on the picture walls: same stage, hearts, picks, treasures and shop levels. '' when the key can't move
+  function allBricksKey(key) { var p = parseKey(key); return p ? p.allBricks ? key : '7' + key : ''; }
   function partyKeyOf(key) {
+    if (String(key).charAt(0) === '7') { var up = partyKeyOf(key.slice(1)); return up ? allBricksKey(up) : ''; }
     var p = parseKey(key); if (!p || !p.chain || p.jv !== 3 || !p.big || p.trial) return '';
     if (p.party) return key.charAt(0) === '3' ? '6' + key.slice(1) : key;     // an older picture-wall journey gets resonance from its next stage
     var k = partyJourneyKey(p.stageNo, p.pool, p.lv, { hearts: p.carry.hearts, balls: p.carry.balls, counts: p.carry.counts, br: p.carry.br, rel: p.carry.rel });
@@ -1366,7 +1377,8 @@ canvas.in3d { background:none!important; }
   }
   function countsOf(ups) { var c = {}; for (var i = 0; i < ups.length; i++) c[ups[i]] = (c[ups[i]] || 0) + 1; return c; }
   // after a cleared journey stage: the key of the next one, with what you carry
-  function nextChainKey(st) {
+  function nextChainKey(st) { var key = nextChainKeyOld(st); return key && st.allBricks ? allBricksKey(key) : key; }
+  function nextChainKeyOld(st) {
     if (!st || !st.chain || !st.over || st.cause !== 'clear') return '';
     var boss = stageInfo(st.stageNo).boss, h = Math.min(st.maxHearts, st.hearts + (boss ? TUNE.cHealBoss : TUNE.cHeal));
     // every journey, whatever key it started on, goes on to a big-field key
@@ -1407,6 +1419,7 @@ canvas.in3d { background:none!important; }
       score: 0, coins: 0, kills: 0, crates: 0, hits: 0, dmgTotal: 0, stagesCleared: 0, bossKills: 0,
       shots: 0, heartsLost: 0, bestVolley: 0, bestCombo: 0, orbs: 0, seen: {}, killed: {}, log: [], volley: null, events: []
     };
+    if (p.allBricks) st.allBricks = 1;
     if (p.stageNo) {
       var si = stageInfo(p.stageNo);
       st.waves = si.waves; st.bossAt = si.boss ? 1 : 0;
@@ -2050,6 +2063,8 @@ canvas.in3d { background:none!important; }
   }
   function damage(st, e, amount, src) {
     if (e.dead || e.bankFuse || FOES[e.t].kind === 'o') return 0;
+    // The rubble weekly rule helps the finishing shots, never destroys targets for free.
+    if (st.allBricks && st.rule === 'crumble' && bricksLeft(st) <= Math.max(3, Math.round((st.waveBricks || 0) * 0.25))) amount *= 2;
     if (st.reson && st.res.pierce && (e.shield > 0 || FOES[e.t].boss)) amount = Math.min(BIG, amount * resN(st, 'pierce'));
     if (e.shield > 0) { var s = Math.min(e.shield, amount); e.shield -= s; amount -= s; st.events.push({ k: 'shield', id: e.id, n: s }); if (amount <= 0) return 0; }
     var dealt = Math.min(e.hp, amount);
@@ -2073,7 +2088,7 @@ canvas.in3d { background:none!important; }
         st.bossKills++;
         st.events.push({ k: 'bossdown', id: e.id });
         // the boss falls and its little helpers run away
-        for (var i = 0; i < st.ents.length; i++) { var o = st.ents[i]; if (!o.dead && FOES[o.t].kind === 'm') { o.dead = true; st.score += 5; st.events.push({ k: 'flee', id: o.id }); } }
+        if (!st.allBricks) for (var i = 0; i < st.ents.length; i++) { var o = st.ents[i]; if (!o.dead && FOES[o.t].kind === 'm') { o.dead = true; st.score += 5; st.events.push({ k: 'flee', id: o.id }); } }
       } else { st.events.push({ k: 'kill', id: e.id }); if (st.reson) ember(st, e); }
       if (e.relay && st.tactical) {
         var leader = st.ents.filter(function (o) { return o.id === st.boss && !o.dead; })[0];
@@ -2234,7 +2249,33 @@ canvas.in3d { background:none!important; }
   // ---------------------------------------------------------------- after the volley
   // on the packed field a whole row arrives at once, so a row costs one heart (two with a golem or the boss), not one per monster
   function hurtMax(st) { var h = st.hurtMax || 1; st.hurtMax = 0; return h; }
+  // Required targets cannot escape at the floor. Move bottom-first and stop above
+  // occupied cells, so a parked brick never overlaps/hides the bricks behind it.
+  // Monsters on the floor keep dealing normal damage each volley until hit;
+  // this pressure ends an underpowered run instead of leaving it stuck forever.
+  function shiftAllBricks(st, quiet) {
+    var hurt = 0, blows = []; st.hurtMax = 0;
+    var order = st.ents.filter(function (e) { return !e.dead && !e.bankFuse; }).slice().sort(function (a, b) { return (b.row + b.h) - (a.row + a.h) || b.row - a.row || a.id - b.id; });
+    order.forEach(function (e) {
+      var f = FOES[e.t];
+      if (!quiet && e.frozen) { e.frozen = 0; return; }
+      if (f.slow && !quiet && !st.party) { e.skip = (e.skip + 1) % 2; if (e.skip) return; }
+      if (f.boss && !quiet) { e.skip = (e.skip + 1) % 2; if (e.skip) return; }
+      if (f.kind === 'o' && e.row + 1 + e.h > ROWS) { e.dead = true; return; }
+      var next = Math.min(ROWS - e.h, e.row + 1);
+      var blocked = st.ents.some(function (o) { return o !== e && !o.dead && next < o.row + o.h && next + e.h > o.row && e.col < o.col + o.w && e.col + e.w > o.col; });
+      if (!blocked) e.row = next;
+      if (e.row + e.h >= ROWS && !quiet && f.kind === 'm') {
+        hurt += f.dmg; st.hurtMax = Math.max(st.hurtMax, f.dmg); blows.push({ k: 'hurt', id: e.id, n: f.dmg });
+      }
+    });
+    if (hurt && !quiet && st.guardUsed < resN(st, 'heavy')) { st.guardUsed++; hurt = 0; st.events.push({ k: 'guard', n: resN(st, 'heavy') - st.guardUsed }); }
+    else blows.forEach(function (b) { st.events.push(b); });
+    if (hurt && st.dense) hurt = hurtMax(st);
+    if (hurt) { st.hearts = Math.max(0, st.hearts - hurt); st.heartsLost += hurt; }
+  }
   function shiftDown(st, quiet) {
+    if (st.allBricks) return shiftAllBricks(st, quiet);
     var hurt = 0, blows = []; st.hurtMax = 0;
     for (var i = 0; i < st.ents.length; i++) {
       var e = st.ents[i]; if (e.dead) continue;
@@ -2257,6 +2298,8 @@ canvas.in3d { background:none!important; }
     if (hurt && st.dense) hurt = hurtMax(st);
     if (hurt) { st.hearts = Math.max(0, st.hearts - hurt); st.heartsLost += hurt; }
   }
+  function bricksLeft(st) { return st.ents.filter(function (e) { return !e.dead && !e.bankFuse && (FOES[e.t].kind === 'm' || FOES[e.t].kind === 'c'); }).length; }
+  function targetsLeft(st) { return st.allBricks ? bricksLeft(st) > 0 : monstersLeft(st); }
   function monstersLeft(st) { for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'm') return true; } return false; }
   function endVolley(st) {
     var v = st.volley;
@@ -2271,7 +2314,7 @@ canvas.in3d { background:none!important; }
   }
   // the brick wall: once the last rows are in and only a few bricks are left, they crumble by themselves
   function crumble(st) {
-    if (st.big !== 2 || st.spawnLeft > 0 || st.bossDue || st.stage === st.bossAt) return;
+    if (st.allBricks || st.big !== 2 || st.spawnLeft > 0 || st.bossDue || st.stage === st.bossAt) return;
     var left = st.ents.filter(function (e) { return !e.dead && FOES[e.t].kind === 'm'; });
     var limit=st.trial&&st.shots>=2?4:3;
     if (!left.length || left.length > Math.max(limit, Math.round((st.waveBricks || 0) * (st.party ? st.rule === 'crumble' ? 0.25 : PARTY.crumble : tb(st, 'Crumble'))))) return;
@@ -2281,22 +2324,23 @@ canvas.in3d { background:none!important; }
   function endTurn(st) {
     st.ents = st.ents.filter(function (e) { return !e.dead; });
     crumble(st); st.ents = st.ents.filter(function (e) { return !e.dead; });
-    var stageOver = !monstersLeft(st) && st.spawnLeft <= 0 && !st.bossDue;
+    var stageOver = !targetsLeft(st) && st.spawnLeft <= 0 && !st.bossDue;
     if (!stageOver) {
       shiftDown(st, false);
       st.ents = st.ents.filter(function (e) { return !e.dead; });
       if (st.hearts <= 0) { rebuild(st); return finish(st, 'out'); }
       if (st.bossDue && st.turn >= 2) { placeBoss(st); }
       else if (st.spawnLeft > 0) { if (st.course) courseReinforcements(st); else spawnRow(st, 0); st.spawnLeft--; }
-      else if (st.party) { if ((st.stageNo ? st.bossAt : st.stage === st.bossAt) && st.turn % 3 === 2 && st.helpers < 6) { st.helpers++; partyHelpers(st); } }
-      else if (!st.arc && st.stage === st.bossAt && st.helpers < 5 && monstersLeft(st) && st.turn % (st.dense ? 2 : 3) === 0) { st.helpers++; spawnRow(st, 0); }   // the boss calls a few helpers
+      else if (st.party) { if ((!st.allBricks || st.ents.some(function (e) { return !e.dead && FOES[e.t].boss; })) && (st.stageNo ? st.bossAt : st.stage === st.bossAt) && st.turn % 3 === 2 && st.helpers < 6) { st.helpers++; partyHelpers(st); } }
+      else if ((!st.allBricks || st.ents.some(function (e) { return !e.dead && FOES[e.t].boss; })) && !st.arc && st.stage === st.bossAt && st.helpers < 5 && monstersLeft(st) && st.turn % (st.dense ? 2 : 3) === 0) { st.helpers++; spawnRow(st, 0); }   // the boss calls a few helpers
       st.turn++;
       rebuild(st);
-      if (monstersLeft(st) || st.spawnLeft > 0 || st.bossDue) { st.phase = 'aim'; return; }
+      if (targetsLeft(st) || st.spawnLeft > 0 || st.bossDue) { st.phase = 'aim'; return; }
     }
     clearStage(st);
   }
   function clearStage(st) {
+    if (st.allBricks && (bricksLeft(st) || st.spawnLeft > 0 || st.bossDue)) { st.phase = 'aim'; return; }
     // crates and orbs left on the board open by themselves
     for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (!e.dead && FOES[e.t].kind === 'c') kill(st, e); }
     st.ents = []; rebuild(st);
@@ -2433,7 +2477,7 @@ canvas.in3d { background:none!important; }
   function shoot(st, k) { if (!input(st, aimCode(k))) return false; runVolley(st); return true; }
   function quit(st) { if (!st || st.over) return false; finish(st, 'quit'); return true; }
   function summary(st) {
-    return { mode: st.mode, world: st.world, star: st.star || 0, stageNo: st.stageNo | 0, chain: !!st.chain, jv: st.jv | 0, power0: st.lv ? 1 + st.lv.power : 1, dmgMul: st.dmgMul || 1, next: nextChainKey(st), maxHearts: st.maxHearts, stars: st.stars | 0, waves: st.waves, score: st.score, cause: st.cause, stagesCleared: st.stagesCleared, stage: st.stage,
+    return { allBricks: st.allBricks | 0, mode: st.mode, world: st.world, star: st.star || 0, stageNo: st.stageNo | 0, chain: !!st.chain, jv: st.jv | 0, power0: st.lv ? 1 + st.lv.power : 1, dmgMul: st.dmgMul || 1, next: nextChainKey(st), maxHearts: st.maxHearts, stars: st.stars | 0, waves: st.waves, score: st.score, cause: st.cause, stagesCleared: st.stagesCleared, stage: st.stage,
       kills: st.kills, crates: st.crates, coins: st.coins, hits: st.hits, shots: st.shots, bossKills: st.bossKills, safeStages: st.safeStages | 0, bestVolley: st.bestVolley,
       balls: st.balls, power: st.power, orbs: st.orbs, dense: st.dense | 0, big: st.big | 0, br: JSON.parse(JSON.stringify(st.br || {})), rel: JSON.parse(JSON.stringify(st.rel || {})), bestCombo: st.bestCombo | 0, heartsLost: st.heartsLost, hearts: st.hearts, ups: st.ups.slice(), syn: st.syn.slice(),
       party: st.party | 0, res: st.reson ? JSON.parse(JSON.stringify(st.res)) : {}, fused: st.party ? FUSED_IDS.filter(function (u) { return st.bl[u]; }) : [], specials: st.specials.slice(), bl: JSON.parse(JSON.stringify(st.bl || {})), seen: Object.keys(st.seen), killed: JSON.parse(JSON.stringify(st.killed)) };
@@ -2447,7 +2491,7 @@ canvas.in3d { background:none!important; }
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([DENUVYLZ45]\d{8}|[36]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*)-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-(7?(?:[DENUVYLZ45]\d{8}|[36]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*))-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -2475,7 +2519,7 @@ canvas.in3d { background:none!important; }
   }
 
   var api = {
-    RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
+    allBricksKey: allBricksKey, bricksLeft: bricksLeft, RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
     BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, RESON: RESON, RES_AT: RES_AT, resCount: resCount, resOf: resOf, resAfter: resAfter, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
     weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, extendedJourneyKey: extendedJourneyKey, partyJourneyKey: partyJourneyKey, partyKeyOf: partyKeyOf, FUSED: FUSED, FUSED_IDS: FUSED_IDS, LV_IDS: LV_IDS, fuseOf: fuseOf, soloBall: soloBall, PARTY: PARTY, PICTURES: PICTURES, pictureOf: pictureOf, trialKey:trialKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
@@ -2513,7 +2557,7 @@ canvas.in3d { background:none!important; }
       schema: SCHEMA, runs: 0, best: 0, xp: 0, candy: 0, shop: {},
       killsTotal: 0, cratesTotal: 0, coinsTotal: 0, stagesTotal: 0, bossTotal: 0, shotsTotal: 0,
       world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0, jshop: {},
-      codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, codexR: {}, goalsTaken: {}, stageTask: '', tasksDone: 0, daily: {}, weekly: {}, recent: [], hpNums: false, hpMarks: false,
+      codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, codexR: {}, goalsTaken: {}, stageTask: '', tasksDone: 0, daily: {}, weekly: {}, dailyAll: {}, weeklyAll: {}, recent: [], hpNums: false, hpMarks: false,
       sound: true, vib: false, motion: true, praise: true, topVolley: 0, speed: 1, theme: 'base', tut: false,
       missions: [], missionN: 0, missionsDone: 0, swapReady: true,
       run: null
@@ -2799,14 +2843,14 @@ canvas.in3d { background:none!important; }
       }
     }
     if (sum.mode === 'weekly' && extra.day) {
-      var wrec = d.weekly[extra.day];
-      if (!wrec || sum.score > wrec.s) { d.weekly[extra.day] = { s: sum.score, c: extra.code || '' }; out.newWeekly = true; }
-      trimKeys(d.weekly, 60);
+      var weekly = sum.allBricks ? d.weeklyAll : d.weekly, wrec = weekly[extra.day];
+      if (!wrec || sum.score > wrec.s) { weekly[extra.day] = { s: sum.score, c: extra.code || '' }; out.newWeekly = true; }
+      trimKeys(weekly, 60);
     }
     if (sum.mode === 'daily' && extra.day) {
-      var rec = d.daily[extra.day];
-      if (!rec || sum.score > rec.s) { d.daily[extra.day] = { s: sum.score, c: extra.code || '' }; out.newDaily = true; }
-      trimKeys(d.daily, 120);
+      var daily = sum.allBricks ? d.dailyAll : d.daily, rec = daily[extra.day];
+      if (!rec || sum.score > rec.s) { daily[extra.day] = { s: sum.score, c: extra.code || '' }; out.newDaily = true; }
+      trimKeys(daily, 120);
     }
     d.recent.push(sum.score); if (d.recent.length > 20) d.recent.shift();
     var x = runXp(sum), c = sum.jv >= 2 && extra.journey ? journeyCandy(d, sum) : Math.round(runCandy(sum) * (1 + 0.1 * num(d.jshop.candy)));
@@ -4191,7 +4235,7 @@ canvas.in3d { background:none!important; }
       "화약 상자": "Powder Keg",
       "폭탄 칸이 하나 더, 폭발 피해 ×2": "One more bomb cell, blasts deal ×2"
   };
-  var TH = { tut1: { ko: "1. 판 아무 곳이나 누른 채로 쏠 곳을 겨눠요. 점선이 공이 갈 길이에요.<br>\n       2. 손을 떼면 공이 차례로 날아가 벽돌처럼 꽉 찬 몬스터들 사이를 튕기며 와르르 부숴요.<br>\n       3. 공이 다 돌아오면 몬스터가 한 줄 내려와요. 맨 아래까지 오면 하트 하나를 잃어요.<br>\n       4. <b>+1</b> 구슬은 공을, 반짝이는 <b>별 칸</b>은 그 한 발 피해를 두 배로, <b>새싹 칸</b>은 보물 상자를 키워 줘요.<br>\n       5. 깨면 하트, 공, 강화를 들고 다음 스테이지로 가요. 하트를 다 잃으면 1부터예요. 사탕으로 상점에서 강화하면 더 멀리 가요. 강화도 스테이지도 끝이 없어요.", en: "1. Press anywhere on the board and hold to aim. The dotted line shows where your balls will go.<br>\n       2. Let go and the balls fly out one after another, bouncing through the packed wall of monsters and smashing them to bits.<br>\n       3. When every ball is back, the monsters step down one row. If they reach the bottom you lose a heart.<br>\n       4. <b>+1</b> orbs give you more balls, a glowing <b>star block</b> doubles that shot's damage, and a <b>sprout block</b> grows treasure chests.<br>\n       5. Clear a stage and you carry your hearts, balls and boosts to the next one. Lose every heart and it's back to 1. Spend candy in the shop to go further. Boosts and stages never end." } };
+  var TH = { tut1: { ko: "1. 판 아무 곳이나 누른 채로 쏠 곳을 겨눠요. 점선이 공이 갈 길이에요.<br>\n       2. 손을 떼면 공이 차례로 날아가 벽돌처럼 꽉 찬 몬스터들 사이를 튕기며 와르르 부숴요.<br>\n       3. 공이 다 돌아오면 몬스터가 한 줄 내려와요. 맨 아래의 적은 없어지지 않고 발사마다 하트를 깎아요. 벽돌과 상자를 모두 깨야 통과해요. 무적 스위치와 구슬은 제외예요.<br>\n       4. <b>+1</b> 구슬은 공을, 반짝이는 <b>별 칸</b>은 그 한 발 피해를 두 배로, <b>새싹 칸</b>은 보물 상자를 키워 줘요.<br>\n       5. 깨면 하트, 공, 강화를 들고 다음 스테이지로 가요. 하트를 다 잃으면 1부터예요. 사탕으로 상점에서 강화하면 더 멀리 가요. 강화도 스테이지도 끝이 없어요.", en: "1. Press anywhere on the board and hold to aim. The dotted line shows where your balls will go.<br>\n       2. Let go and the balls fly out one after another, bouncing through the packed wall of monsters and smashing them to bits.<br>\n       3. When every ball is back, the monsters step down one row. In new expeditions, enemies at the floor remain and cost hearts after each volley until destroyed. Break every brick and crate to clear; indestructible switches and orbs are excluded.<br>\n       4. <b>+1</b> orbs give you more balls, a glowing <b>star block</b> doubles that shot's damage, and a <b>sprout block</b> grows treasure chests.<br>\n       5. Clear a stage and you carry your hearts, balls and boosts to the next one. Lose every heart and it's back to 1. Spend candy in the shop to go further. Boosts and stages never end." } };
   var META = {
     ko: { title: '통통 원정대 · Bounce Brigade', desc: '통통 원정대 — 공을 조준해 튕겨서 몬스터와 상자를 깨는 차분한 핀볼 원정. 판마다 강화를 고르고, 두목을 쓰러뜨려 새 땅을 열어요.' },
     en: { title: 'Bounce Brigade', desc: 'Bounce Brigade: aim, let go, and watch your balls bounce through a wall of monsters. Pick a boost every stage, beat bosses and keep going forever.' }
@@ -4430,13 +4474,13 @@ canvas.in3d { background:none!important; }
     $('missionList').innerHTML = ml;
     $('missionCount').textContent = d.missions.length ? '· ' + d.missions.length : '';
     $('swapHint').textContent = d.swapReady ? T('원정 사이에 하나 바꿀 수 있어요') : '';
-    var retired = isRetiredFree(d.run), resumeOk = d.run && d.run.key && d.run.log && !retired;
+    var retired = isRetiredFree(d.run), resumeOk = d.run && d.run.key && typeof d.run.log === 'string' && !retired;
     var ns = S.journeyStage(d), si = B.stageInfo(ns), jg = d.journey ? B.newGame(d.journey.key) : null;
     $('playLabel').textContent = resumeOk ? T('이어서 하기') : !d.runs ? T('놀기') : T('스테이지 {n}', { n: fmt(ns) });
     $('playSub').textContent = resumeOk ? T('하던 곳부터 그대로') : !d.runs ? T('한 번 눌러서 바로 시작') : T(B.WORLDS[si.land].name) + (si.boss ? ' · ' + T('두목') : '') +
       (jg ? ' · ♥' + fmt(jg.hearts) + ' · ●' + fmt(jg.balls) : '');
     $('resumeBox').classList.toggle('hidden', !resumeOk&&!retired);
-    if (resumeOk) $('resumeBox').textContent = T('하던 판이 저장돼 있어요');
+    if (resumeOk) $('resumeBox').textContent = (B.parseKey(d.run.key) || {}).allBricks ? words('모든 벽돌과 상자를 깨야 통과해요.', 'Break every brick and crate to clear.') : words('이 원정은 이전 규칙으로 이어가요. 새 원정부터 모든 벽돌·상자를 제거해요. 기존 진행과 기록은 유지돼요.', 'This expedition keeps its original rules. New expeditions require every brick and crate; existing progress and records are kept.');
     if(retired)$('resumeBox').textContent=words('이전 자유 원정은 보관돼요. 시작하면 최신 원정을 열고 기존 기록은 백업에 남겨요.','The retired free run is kept. Start opens the current expedition; the original record remains in your backup.');
     var ng = S.nextGoal(d);
     $('goalLine').textContent = ng && d.runs > 0 ? words('다음 목표: ', 'Next goal: ') + goalName(ng) + ' ' + Math.min(ng.need, S.goalValue(d, ng)) + '/' + ng.need + ' → ' + goalReward(ng) : '';
@@ -4445,10 +4489,10 @@ canvas.in3d { background:none!important; }
     $('shopDot').textContent = canBuy ? '●' : '';
     var cb = $('challengeBox');
     if(challenge&&retiredKey(challenge.key)){cb.classList.remove('hidden');cb.textContent=retiredNote();}
-    else if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>' + esc(T('친구의 도전장')) + '</b><div class="small">' + esc(T('{score}점. 같은 판으로 해 볼까요?', { score: fmt(challenge.score) })) + '</div><button class="ghost" id="btnChallenge">' + esc(T('도전하기')) + '</button>'; }
+    else if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>' + esc(T('친구의 도전장') + ((B.parseKey(challenge.key) || {}).allBricks ? words(' · 전체 제거', ' · all bricks') : words(' · 이전 규칙', ' · original rules'))) + '</b><div class="small">' + esc(T('{score}점. 같은 판으로 해 볼까요?', { score: fmt(challenge.score) })) + '</div><button class="ghost" id="btnChallenge">' + esc(T('도전하기')) + '</button>'; }
     else cb.classList.add('hidden');
-    var wk = B.mondayOf(B.dayKey()), wr = B.WEEK_RULES[B.weekRule(wk)], wb = d.weekly[wk];
-    $('weekBox').innerHTML = '<div class="wtxt"><div class="small">' + esc(T('이번 주 규칙 · 월요일에 바뀌어요')) + '</div><div class="wname">' + esc(T(wr.name)) + '</div><div class="small">' + esc(T(wr.text)) +
+    var wk = B.mondayOf(B.dayKey()), wr = B.WEEK_RULES[B.weekRule(wk)], wb = d.weeklyAll[wk];
+    $('weekBox').innerHTML = '<div class="wtxt"><div class="small">' + esc(T('이번 주 규칙 · 월요일에 바뀌어요')) + '</div><div class="wname">' + esc(T(wr.name)) + '</div><div class="small">' + esc(B.weekRule(wk) === 'crumble' ? words('마지막 소수 벽돌은 받는 피해 ×2 · 모두 직접 깨야 통과', 'Final few bricks take ×2 damage; hit every target to clear') : T(wr.text)) +
       (wb ? ' · ' + esc(T('이번 주 최고 {n}', { n: fmt(wb.s) })) : '') + '</div></div><button class="ghost" id="btnWeek">' + esc(T('이번 주 원정')) + '</button>';
     var sea = season();
     $('seasonChip').textContent = sea ? SEASON_ICON[sea] + ' ' + T(SEASON_NAME[sea]) : '';
@@ -4530,21 +4574,13 @@ canvas.in3d { background:none!important; }
       }
     }
     d.journey = null;
-    return B.partyJourneyKey(1, pool, lv);
+    return B.allBricksKey(B.partyJourneyKey(1, pool, lv));
   }
   function startJourney() {
     if(!st)refreshFromDisk();
-    if (moveOver()) return true;
     if (d.run && d.run.journey) return resume(); return start(journeyKey(), true);
   }
-  // a journey stage left half done on an older wall starts again on its picture wall, with everything it began with
-  function moveOver() {
-    if (!d.run || !d.run.journey) return false;
-    var p = B.parseKey(d.run.key), up = p && !p.party && B.partyKeyOf(d.run.key); if (!up) return false;
-    d.run = null; d.journey = { key: up, n: p.stageNo }; if (!save()) return false;
-    if (!start(up, true)) return false;
-    toast(words('벽이 새로워졌어요. 스테이지 ' + fmt(p.stageNo) + '를 가진 것 그대로 다시 시작해요', 'New walls! Stage ' + fmt(p.stageNo) + ' starts again with all you had'), 4200); return true;
-  }
+  // Old active runs resume exactly; only a fresh expedition changes rules.
   function startFree() { return startJourney(); }
   function startStage(n) {
     var cur = S.journeyStage(d);
@@ -4555,7 +4591,6 @@ canvas.in3d { background:none!important; }
     practice = false;
     if(!st)refreshFromDisk();if (!d.run) return false;
     if(isRetiredFree(d.run))return startJourney();
-    if(moveOver())return true;
     var pending = d.run.flightScore, s = B.replay(d.run.key, d.run.log);
     if(!s){storageState='damaged';saveWarning();return false;}
     if(s.over){d.run=null;save();return startFree();}
@@ -4564,8 +4599,8 @@ canvas.in3d { background:none!important; }
     toast(typeof pending === 'number' && isFinite(pending) && pending >= 0 && pending <= s.score ? words('지난 발사 계산 완료 · 점수 +', 'Previous volley settled · score +') + fmt(Math.max(0, s.score - pending)) : T('하던 곳부터 이어서 해요'), 4000); return true;
   }
   function bannerText() {
-    if (st.stageNo) return T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.bossAt ? ' · ' + T('두목') : st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '');
-    return T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + (st.stage === st.bossAt ? ' · ' + T('두목') : '');
+    if (st.stageNo) return (st.allBricks ? '' : words('이전 규칙 · ', 'Original rules · ')) + T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.bossAt ? ' · ' + T('두목') : st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '');
+    return (st.allBricks ? '' : words('이전 규칙 · ', 'Original rules · ')) + T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + (st.stage === st.bossAt ? ' · ' + T('두목') : '');
   }
   function persist() { if(!st||st.over)return true;if(practice){var ok=persistPractice();if(!ok)saveWarning();return ok;}d.run={key:st.key,log:st.log.join(''),journey:!!st.journeyRun,flightScore:st.phase==='fly'?shotStartScore:null};return save(); }
 
@@ -5044,8 +5079,12 @@ canvas.in3d { background:none!important; }
 
   function combatReadout() {
     var boss = st.ents.filter(function (e) { return !e.dead && B.FOES[e.t].boss; })[0];
-    var remaining = st.ents.filter(function (e) { return !e.dead && B.FOES[e.t].kind === 'm'; }).length;
-    put('bossReadout', boss ? T(boss.name || B.WORLDS[st.world].boss) + ' · ' + fmt(Math.ceil(boss.hp)) + ' / ' + fmt(boss.max) : (WALL() ? words('벽을 깨세요 · ', 'Break the wall · ') : words('적을 물리치세요 · ', 'Defeat the foes · ')) + fmt(remaining) + words('개 남음', ' targets left'));
+    var remaining = st.allBricks ? B.bricksLeft(st) : st.ents.filter(function (e) { return !e.dead && B.FOES[e.t].kind === 'm'; }).length;
+    var floorDanger = !!st.allBricks && st.ents.some(function (e) { return !e.dead && !e.bankFuse && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS; });
+    $('bossReadout').classList.toggle('floor-danger', floorDanger);
+    var count = st.allBricks ? words('벽돌·상자 ', 'Bricks + crates: ') + fmt(remaining) + words('개 남음', ' left') : words('이전 규칙 · ', 'Original rules · ') + fmt(remaining) + words('개 남음', ' targets left');
+    if (floorDanger) count += words(' · 바닥 적! ♥ 피해', ' · Floor foe! Heart damage');
+    put('bossReadout', (boss ? T(boss.name || B.WORLDS[st.world].boss) + ' · HP ' + fmt(Math.ceil(boss.hp)) + ' · ' : '') + count);
     var m = st.volley || (!aiming && fx.meter), text = '';
     if (bankDemo && !aiming) text = words('예시 · 가까운 벽을 거쳐 뒤를 노려요', 'Example · bank off the near wall');
     else if (st.phase === 'aim' && aiming && aimK >= 0) {
@@ -5060,9 +5099,10 @@ canvas.in3d { background:none!important; }
       var untilBoss = Math.max(1, 3 - st.turn);
       text = untilBoss === 1 ? words('다음 발사 후 두목 등장', 'Boss arrives after this volley') : words('두목 등장까지 ', 'Boss arrives in ') + fmt(untilBoss) + words('번 발사', ' volleys');
     }
+    else if (st.phase === 'aim' && floorDanger) text = words('바닥 적을 깨지 않으면 발사 후 하트를 잃어요', 'Floor foes cost hearts after each volley until destroyed');
     else if (m && m.bankOpen) text=words('약점 열림 · 보스 피해 ×3 · ', 'Weak point open · boss damage ×3 · ')+fmt(m.dmg||0);
     else if (m) text = T('{hits}번 맞힘 · 피해 {dmg}', { hits: fmt(m.hits || 0), dmg: fmt(m.dmg || 0) });
-    else if (st.phase === 'aim') text = st.spawnLeft > 0 ? fmt(st.spawnLeft) + words('줄 더 내려와요 · 바닥에 닿기 전에 깨세요', ' more rows incoming · keep foes off the floor') : words('남은 적을 깨면 다음 단계', 'Clear remaining foes to finish this wave');
+    else if (st.phase === 'aim') text = st.spawnLeft > 0 ? fmt(st.spawnLeft) + words('줄 더 내려와요 · 바닥에 닿기 전에 깨세요', ' more rows incoming · keep foes off the floor') : floorDanger ? words('바닥 적을 깨지 않으면 발사 후 하트를 잃어요', 'Floor foes cost hearts after each volley until destroyed') : st.allBricks ? words('모두 깨야 통과 · 바닥에 남은 벽돌도 노리세요', 'Clear every brick, including those at the floor') : words('이전 규칙 · 새 원정부터 전체 제거', 'Original rules · new expeditions use all bricks');
     put('volleyReadout', text);
   }
   function offerBankDemo() {
@@ -5789,7 +5829,7 @@ canvas.in3d { background:none!important; }
     var own=local?local.data:d,checkpoint=resumeIt&&own.practiceRun;
     if(!resumeIt && own.practiceRun && own.practiceRun.key !== key){if(trial)return startPractice('',true,true);toast(words('저장된 연습을 먼저 이어서 마쳐 주세요.', 'Continue the saved practice first.'));return false;}
     var ps = checkpoint ? (typeof checkpoint.key==='string'&&typeof checkpoint.log==='string'?B.replay(checkpoint.key,checkpoint.log):null) : B.newGame(key);
-    if(!ps || !!ps.trial!==!!trial || trial&&ps.key!==B.trialKey(ps.stageNo) || (!checkpoint&&ps.over)){toast(words('시험판 저장을 열 수 없어요. 백업을 보관해 주세요.', 'Could not open practice save; keep your backup.'));return false;}
+    if(!ps || !!ps.trial!==!!trial || trial&&ps.key!==(ps.allBricks?B.allBricksKey(B.trialKey(ps.stageNo)):B.trialKey(ps.stageNo)) || (!checkpoint&&ps.over)){toast(words('시험판 저장을 열 수 없어요. 백업을 보관해 주세요.', 'Could not open practice save; keep your backup.'));return false;}
     if(st&&!st.over)persist();trialRun=!!trial;trialRaw=local?local.raw:null;
     practiceCheckpoint=JSON.stringify(own.practiceRun||null);practiceId=(checkpoint&&checkpoint.id)||(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));practice=true;hideGift();begin(ps,false);if(ps.over)return true;
     toast(trial?trialHint(ps.stageNo):words('같은 판 연습 · 본 여정과 보상은 그대로','Same-board practice · journey and rewards untouched'),2200);return true;
@@ -6074,7 +6114,7 @@ canvas.in3d { background:none!important; }
   });
   document.addEventListener('fullscreenchange', syncNative);
   on('btnPlay', function () { if(!st)refreshFromDisk();if (d.run&&!isRetiredFree(d.run)) resume(); else startJourney(); });
-  on('btnDaily', function () { start(B.dailyKey(B.dayKey())); });
+  on('btnDaily', function () { start(B.allBricksKey(B.dailyKey(B.dayKey()))); });
   on('btnMap', function () { renderMap(); show('map'); });
   on('btnShop', function () { shopReturn='title';renderShop(); show('shop'); });
   on('btnResShop', function () { if(!resultGrowth||!resultGrowth.jr||practice||storageState)return;shopReturn='result';renderShop();show('shop'); });
@@ -6112,8 +6152,8 @@ canvas.in3d { background:none!important; }
     if (st && st.chain && st.journeyRun) { startJourney(); return; }
     if (st && st.stageNo) { startJourney(); return; }     // an old single-stage save leads into the journey
     if (st && (st.mode === 'daily' || st.mode === 'weekly')) start(st.key); else if (challenge && st && st.key === challenge.key) start(st.key); else startFree(); });
-  on('btnTrial',function(){var local=readTrial();if(local&&local.data.practiceRun)startPractice('',true,true);else startPractice(B.trialKey(2),false,true);});
-  on('btnTrialAgain',function(ev){startPractice(B.trialKey(+ev.currentTarget.getAttribute('data-trial-stage')),false,true);});
+  on('btnTrial',function(){var local=readTrial();if(local&&local.data.practiceRun)startPractice('',true,true);else startPractice(B.allBricksKey(B.trialKey(2)),false,true);});
+  on('btnTrialAgain',function(ev){startPractice(B.allBricksKey(B.trialKey(+ev.currentTarget.getAttribute('data-trial-stage'))),false,true);});
   on('btnPracticeAgain',function(){if(st&&st.over)startPractice(st.key);});
   on('btnPractice',function(){if(d.practiceRun)startPractice('',true);else if(d.practiceLast)startPractice(d.practiceLast);else toast(words('한 판을 마친 뒤 같은 판을 연습할 수 있어요.','Finish a board to practise the same layout.'));});
   on('btnMenu', function () { st = null; practice=false;show('title'); });
@@ -6180,7 +6220,7 @@ canvas.in3d { background:none!important; }
     b = t.closest('[data-theme]'); if (b) { var th = b.getAttribute('data-theme'); if (S.unlocked(d, th, 'theme')) { d.theme = th; save(); applySettings(); renderMap(); } return; }
     b = t.closest('[data-jbuy]'); if (b) { var jid = b.getAttribute('data-jbuy'); if (S.jBuy(d, jid)) { save(); renderShop(); toast(T(S.JTRACKS[jid].name) + ' Lv ' + fmt(d.jshop[jid]) + '!'); } return; }
     b = t.closest('#btnChallenge'); if (b && challenge) { start(challenge.key); return; }
-    b = t.closest('#btnWeek'); if (b) { A.unlock(); start(B.weeklyKey(B.dayKey())); }
+    b = t.closest('#btnWeek'); if (b) { A.unlock(); start(B.allBricksKey(B.weeklyKey(B.dayKey()))); }
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) padClear(); if (document.hidden && st && !st.over && $('play').classList.contains('on')) { pauseRun(); } });
   if (window.addEventListener) { window.addEventListener('blur', function () { cancelAim(); padClear(); }); window.addEventListener('focus', padClear); }
@@ -6199,8 +6239,8 @@ canvas.in3d { background:none!important; }
   bindArena();
   var go = readHash();
   show('title');
-  if (go === 'daily') start(B.dailyKey(B.dayKey()));
-  else if (go === 'weekly') start(B.weeklyKey(B.dayKey()));
+  if (go === 'daily') start(B.allBricksKey(B.dailyKey(B.dayKey())));
+  else if (go === 'weekly') start(B.allBricksKey(B.weeklyKey(B.dayKey())));
   if (window.requestAnimationFrame) window.requestAnimationFrame(tick);
 
   window.BBUI = {

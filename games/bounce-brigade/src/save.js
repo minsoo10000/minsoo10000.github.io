@@ -17,7 +17,7 @@
       schema: SCHEMA, runs: 0, best: 0, xp: 0, candy: 0, shop: {},
       killsTotal: 0, cratesTotal: 0, coinsTotal: 0, stagesTotal: 0, bossTotal: 0, shotsTotal: 0,
       world: 'meadow', worldClear: {}, worldBest: {}, worldStage: {}, starClear: {}, starSel: {}, stageTop: 0, stageStars: {}, starGifts: 0, journey: null, journeys: 0, journeyBest: 0, journeyWins: 0, jshop: {},
-      codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, codexR: {}, goalsTaken: {}, stageTask: '', tasksDone: 0, daily: {}, weekly: {}, recent: [], hpNums: false, hpMarks: false,
+      codexF: {}, codexK: {}, codexB: {}, codexU: {}, codexS: {}, codexR: {}, goalsTaken: {}, stageTask: '', tasksDone: 0, daily: {}, weekly: {}, dailyAll: {}, weeklyAll: {}, recent: [], hpNums: false, hpMarks: false,
       sound: true, vib: false, motion: true, praise: true, topVolley: 0, speed: 1, theme: 'base', tut: false,
       missions: [], missionN: 0, missionsDone: 0, swapReady: true,
       run: null
@@ -303,14 +303,14 @@
       }
     }
     if (sum.mode === 'weekly' && extra.day) {
-      var wrec = d.weekly[extra.day];
-      if (!wrec || sum.score > wrec.s) { d.weekly[extra.day] = { s: sum.score, c: extra.code || '' }; out.newWeekly = true; }
-      trimKeys(d.weekly, 60);
+      var weekly = sum.allBricks ? d.weeklyAll : d.weekly, wrec = weekly[extra.day];
+      if (!wrec || sum.score > wrec.s) { weekly[extra.day] = { s: sum.score, c: extra.code || '' }; out.newWeekly = true; }
+      trimKeys(weekly, 60);
     }
     if (sum.mode === 'daily' && extra.day) {
-      var rec = d.daily[extra.day];
-      if (!rec || sum.score > rec.s) { d.daily[extra.day] = { s: sum.score, c: extra.code || '' }; out.newDaily = true; }
-      trimKeys(d.daily, 120);
+      var daily = sum.allBricks ? d.dailyAll : d.daily, rec = daily[extra.day];
+      if (!rec || sum.score > rec.s) { daily[extra.day] = { s: sum.score, c: extra.code || '' }; out.newDaily = true; }
+      trimKeys(daily, 120);
     }
     d.recent.push(sum.score); if (d.recent.length > 20) d.recent.shift();
     var x = runXp(sum), c = sum.jv >= 2 && extra.journey ? journeyCandy(d, sum) : Math.round(runCandy(sum) * (1 + 0.1 * num(d.jshop.candy)));

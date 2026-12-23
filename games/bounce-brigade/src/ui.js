@@ -170,13 +170,13 @@
     $('missionList').innerHTML = ml;
     $('missionCount').textContent = d.missions.length ? '· ' + d.missions.length : '';
     $('swapHint').textContent = d.swapReady ? T('원정 사이에 하나 바꿀 수 있어요') : '';
-    var retired = isRetiredFree(d.run), resumeOk = d.run && d.run.key && d.run.log && !retired;
+    var retired = isRetiredFree(d.run), resumeOk = d.run && d.run.key && typeof d.run.log === 'string' && !retired;
     var ns = S.journeyStage(d), si = B.stageInfo(ns), jg = d.journey ? B.newGame(d.journey.key) : null;
     $('playLabel').textContent = resumeOk ? T('이어서 하기') : !d.runs ? T('놀기') : T('스테이지 {n}', { n: fmt(ns) });
     $('playSub').textContent = resumeOk ? T('하던 곳부터 그대로') : !d.runs ? T('한 번 눌러서 바로 시작') : T(B.WORLDS[si.land].name) + (si.boss ? ' · ' + T('두목') : '') +
       (jg ? ' · ♥' + fmt(jg.hearts) + ' · ●' + fmt(jg.balls) : '');
     $('resumeBox').classList.toggle('hidden', !resumeOk&&!retired);
-    if (resumeOk) $('resumeBox').textContent = T('하던 판이 저장돼 있어요');
+    if (resumeOk) $('resumeBox').textContent = (B.parseKey(d.run.key) || {}).allBricks ? words('모든 벽돌과 상자를 깨야 통과해요.', 'Break every brick and crate to clear.') : words('이 원정은 이전 규칙으로 이어가요. 새 원정부터 모든 벽돌·상자를 제거해요. 기존 진행과 기록은 유지돼요.', 'This expedition keeps its original rules. New expeditions require every brick and crate; existing progress and records are kept.');
     if(retired)$('resumeBox').textContent=words('이전 자유 원정은 보관돼요. 시작하면 최신 원정을 열고 기존 기록은 백업에 남겨요.','The retired free run is kept. Start opens the current expedition; the original record remains in your backup.');
     var ng = S.nextGoal(d);
     $('goalLine').textContent = ng && d.runs > 0 ? words('다음 목표: ', 'Next goal: ') + goalName(ng) + ' ' + Math.min(ng.need, S.goalValue(d, ng)) + '/' + ng.need + ' → ' + goalReward(ng) : '';
@@ -185,10 +185,10 @@
     $('shopDot').textContent = canBuy ? '●' : '';
     var cb = $('challengeBox');
     if(challenge&&retiredKey(challenge.key)){cb.classList.remove('hidden');cb.textContent=retiredNote();}
-    else if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>' + esc(T('친구의 도전장')) + '</b><div class="small">' + esc(T('{score}점. 같은 판으로 해 볼까요?', { score: fmt(challenge.score) })) + '</div><button class="ghost" id="btnChallenge">' + esc(T('도전하기')) + '</button>'; }
+    else if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>' + esc(T('친구의 도전장') + ((B.parseKey(challenge.key) || {}).allBricks ? words(' · 전체 제거', ' · all bricks') : words(' · 이전 규칙', ' · original rules'))) + '</b><div class="small">' + esc(T('{score}점. 같은 판으로 해 볼까요?', { score: fmt(challenge.score) })) + '</div><button class="ghost" id="btnChallenge">' + esc(T('도전하기')) + '</button>'; }
     else cb.classList.add('hidden');
-    var wk = B.mondayOf(B.dayKey()), wr = B.WEEK_RULES[B.weekRule(wk)], wb = d.weekly[wk];
-    $('weekBox').innerHTML = '<div class="wtxt"><div class="small">' + esc(T('이번 주 규칙 · 월요일에 바뀌어요')) + '</div><div class="wname">' + esc(T(wr.name)) + '</div><div class="small">' + esc(T(wr.text)) +
+    var wk = B.mondayOf(B.dayKey()), wr = B.WEEK_RULES[B.weekRule(wk)], wb = d.weeklyAll[wk];
+    $('weekBox').innerHTML = '<div class="wtxt"><div class="small">' + esc(T('이번 주 규칙 · 월요일에 바뀌어요')) + '</div><div class="wname">' + esc(T(wr.name)) + '</div><div class="small">' + esc(B.weekRule(wk) === 'crumble' ? words('마지막 소수 벽돌은 받는 피해 ×2 · 모두 직접 깨야 통과', 'Final few bricks take ×2 damage; hit every target to clear') : T(wr.text)) +
       (wb ? ' · ' + esc(T('이번 주 최고 {n}', { n: fmt(wb.s) })) : '') + '</div></div><button class="ghost" id="btnWeek">' + esc(T('이번 주 원정')) + '</button>';
     var sea = season();
     $('seasonChip').textContent = sea ? SEASON_ICON[sea] + ' ' + T(SEASON_NAME[sea]) : '';
@@ -270,21 +270,13 @@
       }
     }
     d.journey = null;
-    return B.partyJourneyKey(1, pool, lv);
+    return B.allBricksKey(B.partyJourneyKey(1, pool, lv));
   }
   function startJourney() {
     if(!st)refreshFromDisk();
-    if (moveOver()) return true;
     if (d.run && d.run.journey) return resume(); return start(journeyKey(), true);
   }
-  // a journey stage left half done on an older wall starts again on its picture wall, with everything it began with
-  function moveOver() {
-    if (!d.run || !d.run.journey) return false;
-    var p = B.parseKey(d.run.key), up = p && !p.party && B.partyKeyOf(d.run.key); if (!up) return false;
-    d.run = null; d.journey = { key: up, n: p.stageNo }; if (!save()) return false;
-    if (!start(up, true)) return false;
-    toast(words('벽이 새로워졌어요. 스테이지 ' + fmt(p.stageNo) + '를 가진 것 그대로 다시 시작해요', 'New walls! Stage ' + fmt(p.stageNo) + ' starts again with all you had'), 4200); return true;
-  }
+  // Old active runs resume exactly; only a fresh expedition changes rules.
   function startFree() { return startJourney(); }
   function startStage(n) {
     var cur = S.journeyStage(d);
@@ -295,7 +287,6 @@
     practice = false;
     if(!st)refreshFromDisk();if (!d.run) return false;
     if(isRetiredFree(d.run))return startJourney();
-    if(moveOver())return true;
     var pending = d.run.flightScore, s = B.replay(d.run.key, d.run.log);
     if(!s){storageState='damaged';saveWarning();return false;}
     if(s.over){d.run=null;save();return startFree();}
@@ -304,8 +295,8 @@
     toast(typeof pending === 'number' && isFinite(pending) && pending >= 0 && pending <= s.score ? words('지난 발사 계산 완료 · 점수 +', 'Previous volley settled · score +') + fmt(Math.max(0, s.score - pending)) : T('하던 곳부터 이어서 해요'), 4000); return true;
   }
   function bannerText() {
-    if (st.stageNo) return T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.bossAt ? ' · ' + T('두목') : st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '');
-    return T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + (st.stage === st.bossAt ? ' · ' + T('두목') : '');
+    if (st.stageNo) return (st.allBricks ? '' : words('이전 규칙 · ', 'Original rules · ')) + T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.bossAt ? ' · ' + T('두목') : st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '');
+    return (st.allBricks ? '' : words('이전 규칙 · ', 'Original rules · ')) + T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + (st.stage === st.bossAt ? ' · ' + T('두목') : '');
   }
   function persist() { if(!st||st.over)return true;if(practice){var ok=persistPractice();if(!ok)saveWarning();return ok;}d.run={key:st.key,log:st.log.join(''),journey:!!st.journeyRun,flightScore:st.phase==='fly'?shotStartScore:null};return save(); }
 
@@ -784,8 +775,12 @@
 
   function combatReadout() {
     var boss = st.ents.filter(function (e) { return !e.dead && B.FOES[e.t].boss; })[0];
-    var remaining = st.ents.filter(function (e) { return !e.dead && B.FOES[e.t].kind === 'm'; }).length;
-    put('bossReadout', boss ? T(boss.name || B.WORLDS[st.world].boss) + ' · ' + fmt(Math.ceil(boss.hp)) + ' / ' + fmt(boss.max) : (WALL() ? words('벽을 깨세요 · ', 'Break the wall · ') : words('적을 물리치세요 · ', 'Defeat the foes · ')) + fmt(remaining) + words('개 남음', ' targets left'));
+    var remaining = st.allBricks ? B.bricksLeft(st) : st.ents.filter(function (e) { return !e.dead && B.FOES[e.t].kind === 'm'; }).length;
+    var floorDanger = !!st.allBricks && st.ents.some(function (e) { return !e.dead && !e.bankFuse && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS; });
+    $('bossReadout').classList.toggle('floor-danger', floorDanger);
+    var count = st.allBricks ? words('벽돌·상자 ', 'Bricks + crates: ') + fmt(remaining) + words('개 남음', ' left') : words('이전 규칙 · ', 'Original rules · ') + fmt(remaining) + words('개 남음', ' targets left');
+    if (floorDanger) count += words(' · 바닥 적! ♥ 피해', ' · Floor foe! Heart damage');
+    put('bossReadout', (boss ? T(boss.name || B.WORLDS[st.world].boss) + ' · HP ' + fmt(Math.ceil(boss.hp)) + ' · ' : '') + count);
     var m = st.volley || (!aiming && fx.meter), text = '';
     if (bankDemo && !aiming) text = words('예시 · 가까운 벽을 거쳐 뒤를 노려요', 'Example · bank off the near wall');
     else if (st.phase === 'aim' && aiming && aimK >= 0) {
@@ -800,9 +795,10 @@
       var untilBoss = Math.max(1, 3 - st.turn);
       text = untilBoss === 1 ? words('다음 발사 후 두목 등장', 'Boss arrives after this volley') : words('두목 등장까지 ', 'Boss arrives in ') + fmt(untilBoss) + words('번 발사', ' volleys');
     }
+    else if (st.phase === 'aim' && floorDanger) text = words('바닥 적을 깨지 않으면 발사 후 하트를 잃어요', 'Floor foes cost hearts after each volley until destroyed');
     else if (m && m.bankOpen) text=words('약점 열림 · 보스 피해 ×3 · ', 'Weak point open · boss damage ×3 · ')+fmt(m.dmg||0);
     else if (m) text = T('{hits}번 맞힘 · 피해 {dmg}', { hits: fmt(m.hits || 0), dmg: fmt(m.dmg || 0) });
-    else if (st.phase === 'aim') text = st.spawnLeft > 0 ? fmt(st.spawnLeft) + words('줄 더 내려와요 · 바닥에 닿기 전에 깨세요', ' more rows incoming · keep foes off the floor') : words('남은 적을 깨면 다음 단계', 'Clear remaining foes to finish this wave');
+    else if (st.phase === 'aim') text = st.spawnLeft > 0 ? fmt(st.spawnLeft) + words('줄 더 내려와요 · 바닥에 닿기 전에 깨세요', ' more rows incoming · keep foes off the floor') : floorDanger ? words('바닥 적을 깨지 않으면 발사 후 하트를 잃어요', 'Floor foes cost hearts after each volley until destroyed') : st.allBricks ? words('모두 깨야 통과 · 바닥에 남은 벽돌도 노리세요', 'Clear every brick, including those at the floor') : words('이전 규칙 · 새 원정부터 전체 제거', 'Original rules · new expeditions use all bricks');
     put('volleyReadout', text);
   }
   function offerBankDemo() {
@@ -1529,7 +1525,7 @@
     var own=local?local.data:d,checkpoint=resumeIt&&own.practiceRun;
     if(!resumeIt && own.practiceRun && own.practiceRun.key !== key){if(trial)return startPractice('',true,true);toast(words('저장된 연습을 먼저 이어서 마쳐 주세요.', 'Continue the saved practice first.'));return false;}
     var ps = checkpoint ? (typeof checkpoint.key==='string'&&typeof checkpoint.log==='string'?B.replay(checkpoint.key,checkpoint.log):null) : B.newGame(key);
-    if(!ps || !!ps.trial!==!!trial || trial&&ps.key!==B.trialKey(ps.stageNo) || (!checkpoint&&ps.over)){toast(words('시험판 저장을 열 수 없어요. 백업을 보관해 주세요.', 'Could not open practice save; keep your backup.'));return false;}
+    if(!ps || !!ps.trial!==!!trial || trial&&ps.key!==(ps.allBricks?B.allBricksKey(B.trialKey(ps.stageNo)):B.trialKey(ps.stageNo)) || (!checkpoint&&ps.over)){toast(words('시험판 저장을 열 수 없어요. 백업을 보관해 주세요.', 'Could not open practice save; keep your backup.'));return false;}
     if(st&&!st.over)persist();trialRun=!!trial;trialRaw=local?local.raw:null;
     practiceCheckpoint=JSON.stringify(own.practiceRun||null);practiceId=(checkpoint&&checkpoint.id)||(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));practice=true;hideGift();begin(ps,false);if(ps.over)return true;
     toast(trial?trialHint(ps.stageNo):words('같은 판 연습 · 본 여정과 보상은 그대로','Same-board practice · journey and rewards untouched'),2200);return true;
@@ -1814,7 +1810,7 @@
   });
   document.addEventListener('fullscreenchange', syncNative);
   on('btnPlay', function () { if(!st)refreshFromDisk();if (d.run&&!isRetiredFree(d.run)) resume(); else startJourney(); });
-  on('btnDaily', function () { start(B.dailyKey(B.dayKey())); });
+  on('btnDaily', function () { start(B.allBricksKey(B.dailyKey(B.dayKey()))); });
   on('btnMap', function () { renderMap(); show('map'); });
   on('btnShop', function () { shopReturn='title';renderShop(); show('shop'); });
   on('btnResShop', function () { if(!resultGrowth||!resultGrowth.jr||practice||storageState)return;shopReturn='result';renderShop();show('shop'); });
@@ -1852,8 +1848,8 @@
     if (st && st.chain && st.journeyRun) { startJourney(); return; }
     if (st && st.stageNo) { startJourney(); return; }     // an old single-stage save leads into the journey
     if (st && (st.mode === 'daily' || st.mode === 'weekly')) start(st.key); else if (challenge && st && st.key === challenge.key) start(st.key); else startFree(); });
-  on('btnTrial',function(){var local=readTrial();if(local&&local.data.practiceRun)startPractice('',true,true);else startPractice(B.trialKey(2),false,true);});
-  on('btnTrialAgain',function(ev){startPractice(B.trialKey(+ev.currentTarget.getAttribute('data-trial-stage')),false,true);});
+  on('btnTrial',function(){var local=readTrial();if(local&&local.data.practiceRun)startPractice('',true,true);else startPractice(B.allBricksKey(B.trialKey(2)),false,true);});
+  on('btnTrialAgain',function(ev){startPractice(B.allBricksKey(B.trialKey(+ev.currentTarget.getAttribute('data-trial-stage'))),false,true);});
   on('btnPracticeAgain',function(){if(st&&st.over)startPractice(st.key);});
   on('btnPractice',function(){if(d.practiceRun)startPractice('',true);else if(d.practiceLast)startPractice(d.practiceLast);else toast(words('한 판을 마친 뒤 같은 판을 연습할 수 있어요.','Finish a board to practise the same layout.'));});
   on('btnMenu', function () { st = null; practice=false;show('title'); });
@@ -1920,7 +1916,7 @@
     b = t.closest('[data-theme]'); if (b) { var th = b.getAttribute('data-theme'); if (S.unlocked(d, th, 'theme')) { d.theme = th; save(); applySettings(); renderMap(); } return; }
     b = t.closest('[data-jbuy]'); if (b) { var jid = b.getAttribute('data-jbuy'); if (S.jBuy(d, jid)) { save(); renderShop(); toast(T(S.JTRACKS[jid].name) + ' Lv ' + fmt(d.jshop[jid]) + '!'); } return; }
     b = t.closest('#btnChallenge'); if (b && challenge) { start(challenge.key); return; }
-    b = t.closest('#btnWeek'); if (b) { A.unlock(); start(B.weeklyKey(B.dayKey())); }
+    b = t.closest('#btnWeek'); if (b) { A.unlock(); start(B.allBricksKey(B.weeklyKey(B.dayKey()))); }
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) padClear(); if (document.hidden && st && !st.over && $('play').classList.contains('on')) { pauseRun(); } });
   if (window.addEventListener) { window.addEventListener('blur', function () { cancelAim(); padClear(); }); window.addEventListener('focus', padClear); }
@@ -1939,8 +1935,8 @@
   bindArena();
   var go = readHash();
   show('title');
-  if (go === 'daily') start(B.dailyKey(B.dayKey()));
-  else if (go === 'weekly') start(B.weeklyKey(B.dayKey()));
+  if (go === 'daily') start(B.allBricksKey(B.dailyKey(B.dayKey())));
+  else if (go === 'weekly') start(B.allBricksKey(B.weeklyKey(B.dayKey())));
   if (window.requestAnimationFrame) window.requestAnimationFrame(tick);
 
   window.BBUI = {

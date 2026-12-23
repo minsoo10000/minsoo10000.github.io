@@ -390,3 +390,6 @@ canvas.in3d { background:none!important; }
 /* Exact next-purchase comparison stays in the item text, not inside the buy target. */
 #jshopList .shopComparison{display:block;margin-top:5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 #jshopList .shopAfford{display:block;margin-top:3px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+
+/* The all-bricks floor never removes a target: warn before the next volley. */
+.combatReadout .floor-danger{color:#ffb6a3}
