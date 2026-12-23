@@ -534,7 +534,7 @@
   function renderSheet() {
     if (!sheet) return;
     var body = $('sheetBody'), sameSheet = renderedSheet === sheet && open === 'ovSheet';
-    var scroll = sameSheet ? body.parentNode.scrollTop : null;
+    var scroller = body.parentNode, scroll = sameSheet && scroller ? scroller.scrollTop : null;
     if (renderedSheet === sheet) rememberFolds(body); else kept = {};
     var mapState = sheet === 'map' ? rememberMap(body) : null;
     var key = !mapState && renderedSheet === sheet && open === 'ovSheet' && body.contains && body.contains(doc.activeElement) ? openerKey(doc.activeElement) : null;
@@ -544,7 +544,7 @@
     renderedSheet = sheet;
     if (key) restoreKey(body,key);
     // Earnings and upgrades redraw a live sheet; keep the section the player is reading.
-    if (!mapState && scroll !== null) body.parentNode.scrollTop = scroll;
+    if (!mapState && scroller && scroll !== null) scroller.scrollTop = scroll;
   }
   function lvButton(id) { var c = IA.levelCost(d, id); return '<button class="btn" data-act="lv" data-id="' + id + '" data-gold="' + c + '">' + esc(t('hero.grow')) + '<small>' + fmt(c) + '</small></button>'; }
   function drillEntry() { return d.started && d.heroes.morae ? '<button class="ghost wide" data-act="drillOpen">'+esc(t('drill.entry'))+'</button>' : ''; }
