@@ -338,11 +338,11 @@
     s.gulls.forEach((b, i) => { const q = gull(p, b, i); d.gull(q.x, q.y, clamp(1 - b.age / 4, 0, 1), still); });
     for (const q of v.tossed) { if (!q.f) continue; if (!q.popped) { q.popped = true; if (!still) d.pop(q.px ?? q.x, q.py ?? q.y, q.f.heart ? '#ff9d8e' : '#ffd860', q.f.heart ? 14 : 8); } }
   }
-  const bossBar = (c, s, p) => { const x = p.tall ? p.W - 54 : p.W - 70, y = p.hall.y + (p.tall ? 16 : -30), f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); };
+  const bossBar = (c, s, p, boss) => { const x = boss?.x ?? (p.tall ? p.W - 54 : p.W - 70), y = boss?.y ?? (p.hall.y + (p.tall ? 16 : -30)), f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); };
   function signs(c, s, p, v, still) {
     const o = s.ops, list = o.errands || []; cooking(c, s, p, v); { const n = shelf(v, 0).length; if (n > 5) words(c, '+' + (n - 5), p.hall.x + 84 * p.scale, p.hall.y - 42 * p.scale, '#ffe6ae', 20); }
     for (const [id, q] of [...v.guests].sort((m, n) => m[1].y - n[1].y)) bubble(c, q, p, s, o.errand?.id === id || list.includes(id), still, v);
-    for (const q of v.gone) if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); if (s.boss) bossBar(c, s, p);
+    for (const q of v.gone) if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); if (s.boss) bossBar(c, s, p, g.NSTServiceFlow?.active(s)?v.boss:null);
   }
   function render(c, s, t, still, style = {}, ui = {}) {
     const el = c.canvas, r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;

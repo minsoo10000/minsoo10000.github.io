@@ -99,7 +99,7 @@ async function chooseSlot(page, mobile, avoid = null) {
   A.ok(await page.locator('[data-layout-slot]:disabled').count(), 'occupied slots are unavailable');
   await usable.scrollIntoViewIfNeeded();
   await usable[mobile ? 'tap' : 'click']({trial: true});
-  A.match(await usable.textContent(), /\d.*(?:→|->).*\d/, 'touch users can read the candidate delivery-time effect before committing');
+  if((await state(page)).run.quality===3)A.match(await usable.textContent(), /Aisle clear.*workers re-route/i, 'touch users can read actual route safety, not a fictitious auto-service timer');else A.match(await usable.textContent(), /\d.*(?:→|->).*\d/, 'touch users can read the candidate delivery-time effect before committing');
   await assertHit(usable, page);
   await activate(usable, mobile);
 }
@@ -216,22 +216,20 @@ async function layoutCase(browser, engine, viewport) {
     }, second);
     A.ok(graphic && graphic.unobstructed, 'the paid duplicate has a visible selectable graphic: ' + JSON.stringify(graphic));
     if (mobile) await page.touchscreen.tap(graphic.x, graphic.y); else await page.mouse.click(graphic.x, graphic.y);
-    A.equal(await page.locator('#panel').getAttribute('data-kind'), 'equipment');
-    A.equal(await page.locator('[data-layout-id=\"' + second + '\"]').getAttribute('aria-pressed'), 'true', 'native graphic selection opens the corresponding equipment');
-    A.equal((await state(page)).paused, true);
-    await activate(page.locator('#main'), mobile);
-    A.equal((await state(page)).paused, false);
-    await openEditor(page, mobile);
-    await select(page, second, mobile);
-    A.equal(await page.locator('[data-layout-action=\"move\"]').isDisabled(), true, 'cannot rearrange during live orders');
-    A.equal(await page.locator('[data-layout-action=\"store\"]').isDisabled(), true, 'cannot remove equipment during live orders');
-    A.match(await page.locator('#panel').textContent(), /(?:clos|shift|prepar)/i, 'live editing explains its safe preparation/save timing');
-    await activate(page.locator('#main'), mobile);
-    A.equal((await state(page)).paused, false);
+    A.equal((await state(page)).run.ops.ownerStation,String(second),'normal station touch assigns work at that exact stove');
+    A.equal((await state(page)).paused,false,'normal station touch does not interrupt business');
+    await activate(page.locator('#liveArrange'),mobile);
+    if(mobile)await page.touchscreen.tap(graphic.x,graphic.y);else await page.mouse.click(graphic.x,graphic.y);
+    A.equal(await page.locator('#liveEquipment').inputValue(),String(second),'live arrange touch selects the exact visible paid equipment');
+    await activate(page.locator('#liveLayout button'),mobile);
+    const protectedStore=await page.evaluate(id=>{const s=NightStall._run(),before=JSON.stringify(NSTEngine.boundary(s)),ok=NSTEngine.storeEquipment(s,id);return {ok,before,after:JSON.stringify(NSTEngine.boundary(s))};},second);
+    A.equal(protectedStore.ok,false,'put-away is unavailable while business continues');
+    A.equal(protectedStore.after,protectedStore.before,'rejected live storage cannot lose paid equipment');
+    A.equal(await page.locator('[data-layout-action="store"]:visible').count(),0);
     const crewBefore = (await state(page)).run;
     for (const [role, cost] of [['cook', 12], ['service', 20], ['service', 28]]) {
-      const hire = page.locator('[data-quick-hire="' + role + '"]');
-      A.match(await hire.textContent(), new RegExp(String(cost)));
+      const hire = page.locator('[data-tile="hire-' + role + '"]');
+      await page.waitForFunction(({role,cost})=>document.querySelector('[data-tile="hire-'+role+'"]').textContent.endsWith(String(cost)),{role,cost});A.match(await hire.textContent(),new RegExp(String(cost)));
       await assertHit(hire, page);
       await activate(hire, mobile);
     }
@@ -239,8 +237,8 @@ async function layoutCase(browser, engine, viewport) {
     A.equal(run.ops.crew.cook, crewBefore.ops.crew.cook + 1);
     A.equal(run.ops.crew.service, crewBefore.ops.crew.service + 2);
     A.equal(run.ops.wages, 60);
-    A.equal(await page.locator('[data-quick-hire="cook"]').isDisabled(), true);
-    A.equal(await page.locator('[data-quick-hire="service"]').isDisabled(), true);
+    await page.waitForFunction(()=>document.querySelector('[data-tile="hire-cook"]').disabled);A.equal(await page.locator('[data-tile="hire-cook"]').isDisabled(), true);
+    A.equal(await page.locator('[data-tile="hire-service"]').isDisabled(), true);
     await checkRaw(page, raw);
     await assertFits(page);
     A.deepEqual(errors, []);
@@ -287,12 +285,9 @@ async function resultCase(browser, engine) {
     A.equal(reloaded.lv.fire, paid.lv.fire);
     A.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('nst.director.save')).stats), beforeReload.stats);
     await activate(page.locator('#main'), true);
-    A.equal(await page.locator('#panel').getAttribute('data-kind'), 'equipment', 'an arranged tour offers safe preparation before the next night');
-    A.equal((await state(page)).run.night, initial.night + 1);
-    A.equal((await state(page)).run.frame, 0);
-    A.equal((await state(page)).paused, true, 'next-night clock waits for explicit opening');
-    await activate(page.locator('#main'), true);
-    A.equal((await state(page)).paused, false);
+    A.equal((await state(page)).run.night,initial.night+1);
+    A.equal((await state(page)).paused,false,'next shift opens normally; real-time arrange remains available');
+    await activate(page.locator('#liveArrange'),true);A.equal(await page.locator('#liveLayout').count(),1);A.equal((await state(page)).paused,false);await activate(page.locator('#liveLayout button'),true);
     await checkRaw(page, old, managementRaw);
     await assertFits(page);
     A.deepEqual(errors, []);
@@ -304,27 +299,18 @@ async function resultCase(browser, engine) {
 }
 
 async function prepaidCase(browser, engine) {
-  const raw = legacySave(9), prior = raw;
-  const {context, page, errors} = await boot(browser, {width:390,height:844}, raw, prior, false);
-  try {
-    const enter = () => activate(page.locator('#panel [data-equipment]:visible'), true);
-    await enter();
-    const coins = (await state(page)).run.coins;
-    await activate(page.locator('[data-layout-tab="crew"]'), true);
-    for (const role of ['cook','service','service']) await activate(page.locator('[data-ops="'+role+'"]'), true);
-    const check = async () => {
-      const {run} = await state(page);
-      A.deepEqual(run.ops.crew, {cook:1,service:2});
-      A.equal(run.ops.wages, 60);
-      A.equal(run.coins, coins-60);
-    };
+  const raw=legacySave(9),prepared=E.create(12,9,{}, {quality:3});prepared.coins=5000;for(const role of ['cook','service','service'])A.ok(E.hire(prepared,role));const prior=JSON.stringify({v:1,lang:'en',stats:{best:100,nights:8},tour:E.boundary(prepared)});
+  const {context,page,errors}=await boot(browser,{width:390,height:844},raw,prior,false);
+  try{
+    const enter=()=>activate(page.locator('#panel [data-equipment]:visible'),true);await enter();
+    const check=async()=>{const {run}=await state(page);A.deepEqual(run.ops.crew,{cook:1,service:2});A.equal(run.ops.wages,60);A.equal(run.coins,5000-60);};
     await check();
     await page.reload();
     await enter();
     await check();
     await activate(page.locator('#main'), true);
     await check();
-    A.equal(await page.locator('[data-quick-hire="cook"]').isDisabled(), true);
+    await page.waitForFunction(()=>document.querySelector('[data-tile="hire-cook"]').disabled);A.equal(await page.locator('[data-tile="hire-cook"]').isDisabled(), true);
     await checkRaw(page, raw, prior);
     A.deepEqual(errors, []);
     console.log('LAYOUT_PREPAID_RELOAD_PASS', engine);
@@ -335,7 +321,6 @@ async function ownedPricingCase(browser, engine) {
   const {context, page, errors} = await boot(browser, {width:390,height:844}, raw, null, false);
   try {
     const enter = () => activate(page.locator('#panel [data-equipment]:visible'), true);
-    const crew = () => activate(page.locator('[data-layout-tab="crew"]'), true);
     await enter();
     const initial = (await state(page)).run;
     const first = initial.stations.find(z=>z.id==='odeng').uid;
@@ -351,21 +336,17 @@ async function ownedPricingCase(browser, engine) {
     const savedCash = (await state(page)).run.coins;
     await page.reload();
     await enter();
-    await crew();
-    A.equal(await page.locator('[data-ops="menu"]').count(), 0);
-    A.equal(await page.locator('[data-ops="restore-tteok"]').isEnabled(), true);
-    await activate(page.locator('[data-ops="restore-tteok"]'), true);
-    A.equal(await page.locator('[data-layout-id][aria-pressed="true"]').getAttribute('data-layout-id'), String(tteok));
+    await select(page,tteok,true,true);A.equal(await page.locator('[data-layout-action="restore"]').isEnabled(),true);await activate(page.locator('[data-layout-action="restore"]'),true);
+    A.equal(await page.locator('[data-layout-id][aria-pressed="true"]').getAttribute('data-layout-id'),String(tteok));
     await chooseSlot(page, true);
     A.equal((await state(page)).run.coins, savedCash);
     A.match(await page.locator('[data-layout-action="add"]').textContent(), /120/);
     await activate(page.locator('[data-layout-action="store"]'), true);
     await activate(page.locator('#main'), true);
     await page.waitForFunction(()=>NightStall.state().run.frame>0);
-    await activate(page.locator('#routes'), true);
-    await crew();
-    A.equal(await page.locator('[data-ops="menu"]').count(), 0);
-    A.equal(await page.locator('[data-ops="restore-tteok"]').isDisabled(), true);
+    const liveCash=(await state(page)).run.coins;await activate(page.locator('#liveArrange'),true);await page.selectOption('#liveEquipment',String(tteok));
+    const target=await page.evaluate(id=>{const el=document.getElementById('scene'),r=el.getBoundingClientRect(),q=NSTStage.layoutSpots(NightStall._run(),r.width,r.height,String(id)).find(q=>q.ok);return q&&{x:r.x+q.x,y:r.y+q.y};},tteok);A.ok(target,'a stored recipe has a safe actual live destination');await page.touchscreen.tap(target.x,target.y);
+    A.ok((await state(page)).run.stations.some(z=>z.uid===tteok));A.equal((await state(page)).run.coins,liveCash);await activate(page.locator('#liveLayout button'),true);
     A.ok((await state(page)).run.layout.stored.some(z=>z.uid===paid));
     A.deepEqual(errors, []);
     console.log('LAYOUT_OWNED_PRICING_PASS', engine);
@@ -381,12 +362,12 @@ async function dailyCase(browser, engine) {
     await page.locator('#secondary').tap();
     const current = await state(page);
     A.equal(current.run.mode, 'daily');
-    A.equal(current.run.quality, 1);
-    A.equal(current.run.layout, undefined, 'layout does not contaminate Daily rules');
+    A.equal(current.run.quality, 3);
+    A.equal(current.run.layout, undefined, 'Daily starts without a persisted Tour layout');
     A.equal(await page.locator('[data-equipment]:visible').count(), 0);
     A.equal(await page.locator('[data-layout-action]:visible').count(), 0);
     A.deepEqual(errors, []);
-    console.log('LAYOUT_DAILY_UNCHANGED_PASS', engine);
+    console.log('LAYOUT_DAILY_PHYSICAL_RULES_PASS', engine);
   } finally { await context.close(); }
 }
 (async () => {
