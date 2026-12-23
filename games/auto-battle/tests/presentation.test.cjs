@@ -13,3 +13,7 @@ for(const dpr of [1,2,3])for(const [width,height]of[[320,568],[1280,800]])for(co
  A.equal(JSON.stringify(st),before);A.equal(stack.length,0);A.equal(state.alpha,.72);A.equal(state.composite,'multiply');A.ok(calls.indexOf('GL complete')<calls.indexOf('present'));A.ok(calls.indexOf('present')<calls.indexOf('HUD'));A.ok(calls.indexOf('restore')<calls.indexOf('HUD'));checks++;
 }
 console.log('PASS single-canvas play presentation',checks,'DPR/mobile/PC/calm-paused, GL before HUD, state preservation and no engine mutation');
+
+// Only the old display scratch field may differ across orientation: never a rule input.
+A.ok(fs.readFileSync(path.join(__dirname,'../src/ember3d.js'),'utf8').includes('e.top3 = 0;'));
+A.ok(!/\btop3\b/.test(fs.readFileSync(path.join(__dirname,'../src/engine.js'),'utf8')));

@@ -5,8 +5,22 @@ const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
 const root=path.resolve(process.env.SITE_ROOT||path.join(__dirname,'../../..')),out=process.env.EVIDENCE_DIR;if(out)fs.mkdirSync(out,{recursive:true});
 const host=http.createServer((q,r)=>{try{let f=path.join(root,new URL(q.url,'http://fixture').pathname);if(fs.statSync(f).isDirectory())f=path.join(f,'index.html');r.setHeader('content-type',f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'text/html;charset=utf-8');r.end(fs.readFileSync(f))}catch{r.writeHead(404).end()}});
 const frames=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-const snap=p=>p.evaluate(()=>JSON.stringify(EKUI.state()));
-async function pic(p,label){await frames(p);const v=await p.evaluate(()=>{const c=document.querySelector('#cv'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,colors=new Set();let n=0;for(let i=0;i<d.length;i+=4){if(d[i+3]>250)n++;if(i%64===0)colors.add(d[i]<<16|d[i+1]<<8|d[i+2])}return{on:EK3.on,frames:EK3.stage&&EK3.stage.frames,opaque:n/(d.length/4),colors:colors.size}});if(out)await p.locator('#cv').screenshot({path:path.join(out,label+'.png')});A.ok(v.opaque>.97&&v.colors>150,'world must be visible, not only HUD '+label+' '+JSON.stringify(v));return v;}
+// The unchanged legacy 3D renderer writes a display-only top3=0 scratch field.
+// Landscape renders a turnState copy; portrait writes it on the original enemy.
+// Assert that sole known scratch value, compare every other state byte and engine summary.
+const snap=p=>p.evaluate(()=>{const st=EKUI.state();return JSON.stringify({state:JSON.stringify(st,(k,v)=>{if(k==='top3'){if(v!==0)throw Error('unexpected visual cache');return undefined}return v}),summary:EK.summary(st),key:st.key,log:st.log.join(','),t:st.t})});
+async function pic(p,label){
+ // Input and ResizeObserver can clear a newly resized backing canvas after a RAF.
+ // Observe two complete ordinary paints at stable dimensions; never draw/step for tests.
+ const v=await p.evaluate(async()=>{let previous='',stable=0,last;const until=Date.now()+20000;
+  while(Date.now()<until){await new Promise(r=>requestAnimationFrame(r));const c=document.querySelector('#cv'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,colors=new Set();let n=0;
+   for(let i=0;i<d.length;i+=4){if(d[i+3]>250)n++;if(i%64===0)colors.add(d[i]<<16|d[i+1]<<8|d[i+2])}
+   last={on:EK3.on,frames:EK3.stage&&EK3.stage.frames,opaque:n/(d.length/4),colors:colors.size,w:c.width,h:c.height};const key=[last.w,last.h,last.on].join(':');
+   stable=last.opaque>.97&&last.colors>150?(key===previous?stable+1:1):0;previous=key;if(stable>=2)return last;
+  }throw Error('ordinary game paint never became visible '+JSON.stringify(last));
+ });
+ if(out)await p.locator('#cv').screenshot({path:path.join(out,label+'.png')});A.ok(v.opaque>.97&&v.colors>150,'world must be visible, not only HUD '+label+' '+JSON.stringify(v));return v;
+}
 async function ready(p){await p.waitForFunction(()=>window.EKUI&&document.querySelector('#title').classList.contains('on'),null,{timeout:45000})}
 (async()=>{await new Promise(r=>host.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+host.address().port;let count=0;try{for(const en of(process.env.BROWSERS||'chromium,webkit').split(',')){const forced=en==='chromium'&&process.env.FORCE_3D==='1',b=await pw[en].launch({headless:true,...(forced?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}:{})});try{for(const[w,h,dpr]of(forced?[[390,844,1]]:[[320,568,1],[390,844,2],[1280,800,1],[844,390,1]])){const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr,hasTouch:true,locale:'ko-KR'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));const label=en+'-'+w;try{
  await p.goto(url+'/games/');await p.locator('a[href="auto-battle/index.html"]').first().click();await ready(p);if(forced){await p.goto(p.url()+'?3d=1');await ready(p)}if(en==='webkit'||forced)await p.waitForFunction(()=>EK3.on,null,{timeout:45000});await p.locator('#btnPlay').click();await p.waitForFunction(()=>EKUI.state()&&document.querySelector('#play').classList.contains('on'));await p.waitForTimeout(300);const v=await pic(p,label+'-fresh');if(en==='webkit'||forced)A.equal(v.on,true);
