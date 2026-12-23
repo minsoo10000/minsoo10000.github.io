@@ -19,7 +19,7 @@ function test(name, fn) {
 const HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
 const gameKeys = [].concat(...GAMES.map(g => g.keys || []));
 
-test('Night Stall saves go into the Hub backup, and a broken one is never restored', () => { assert.deepStrictEqual(GAMES.find(g => g.id === 'nightstall').keys, ['nst.director.save', 'nst.management.save', 'nst.save']); assert.ok(fs.readFileSync(path.join(GAMES_DIR, 'index.html'), 'utf8').includes("!== 'localUnavailable') { try { localStorage.setItem('nst.director.save', stall)")); });
+test('Night Stall saves go into the Hub backup, and a broken one is never restored', () => { assert.deepStrictEqual(GAMES.find(g => g.id === 'nightstall').keys, ['nst.director.save', 'nst.management.save', 'nst.save']); const html=fs.readFileSync(path.join(GAMES_DIR, 'index.html'), 'utf8'); assert.ok(html.includes('api.restorePlan(originalNight, data)')); assert.ok(html.includes('api.sameRestoreSnapshot(originalNight, latest)')); assert.ok(!html.includes("!== 'localUnavailable') { try { localStorage.setItem('nst.director.save', stall)")); });
 
 // ---- backup keys
 // Every place a game keeps progress in this browser. A new game or a new save key goes here AND in games.js,
