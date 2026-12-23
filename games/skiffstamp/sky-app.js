@@ -138,7 +138,7 @@ function taskHint(t, craft = rec.craft) {
 }
 function paintCareer() {
   const t = contract(rec), stage = rec.licenses?.[rec.craft]?.stage || 0, won = result?.certificate;
-  $('career').innerHTML = `<strong>${craftName(rec.craft)} · ${say('Route certificate', '항로 인증')} ${stage}/4</strong><div class="seals" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i class="${i < stage ? 'done' : ''}">${i < stage ? '✓' : i + 1}</i>`).join('')}</div><p>${taskText(t)}</p><p class="taskHint">${taskHint(t)}</p><small>${won ? say(`Certificate earned! +${won.reward} coins. `, `항로 인증 성공! +${won.reward}코인. `) : ''}${t ? say(`One contract per flight, settled on landing · reward ${t.reward} coins`, `비행마다 한 임무, 착륙 시 인증 · 보상 ${t.reward}코인`) : say('Owned planes and upgrades stay yours.', '기체와 강화는 계속 유지돼요.')}</small>`;
+  $('career').innerHTML = `<strong>${craftName(rec.craft)} · ${say('Route certificate', '항로 인증')} ${stage}/4</strong><div class="seals" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i class="${i < stage ? 'done' : ''}">${i < stage ? '✓' : i + 1}</i>`).join('')}</div><p>${taskText(t)}</p>${won ? `<small>${say(`Certificate earned! +${won.reward} coins`, `항로 인증 성공! +${won.reward}코인`)}</small>` : ''}<details><summary>${say('Flight tips', '조종 팁')}${t ? say(` · reward ${t.reward} coins`, ` · 보상 ${t.reward}코인`) : ''}</summary><p class="taskHint">${taskHint(t)}</p><small>${t ? say('One contract per flight, settled on landing', '비행마다 한 임무, 착륙 시 인증') : say('Owned planes and upgrades stay yours.', '기체와 강화는 계속 유지돼요.')}</small></details>`;
 }
 function planes() {
   const open = canUnlock(rec) || -1;

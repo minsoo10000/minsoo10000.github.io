@@ -25,7 +25,12 @@ for (const engine of ['chromium', 'webkit']) {
     A.equal(await p.evaluate(()=>__sky.mode),'result');A.ok(up&&down,'actual rising and falling both rendered');A.ok(picked>=1);
     A.equal(await p.evaluate(()=>__sky.rec.licenses[0].stage),1,'real first flight certifies exactly the first route');
     A.equal(await p.locator('.plane.can').count(),0);A.match(await p.textContent('#career'),/1\/4/);
-    await p.screenshot({path:path.join(out,engine+'-'+width+'-certificate.png')});
+    await p.locator('#career summary').click();
+    for (const v of [{width:360,height:640},{width:821,height:462},{width:width,height:height}]) {
+      await p.setViewportSize(v); await p.waitForTimeout(350);
+      A.ok(await p.evaluate(()=>['again','home'].every(id=>{const r=document.getElementById(id).getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;})), 'result actions visible even with flight tips expanded '+JSON.stringify(v));
+    }
+    await p.locator('#career summary').click(); await p.screenshot({path:path.join(out,engine+'-'+width+'-certificate.png')});
     await p.click('#again');await p.click('#launch');await p.waitForTimeout(600);await p.keyboard.press('p');
     const before=await p.evaluate(()=>({alt:__sky.run.alt,dist:__sky.run.dist,rec:structuredClone(__sky.rec)}));
     await p.reload();await p.click('#play');A.equal(await p.evaluate(()=>__sky.mode),'paused');A.equal(await p.evaluate(()=>__sky.run.alt),before.alt);

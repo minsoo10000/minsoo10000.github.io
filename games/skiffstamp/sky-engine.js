@@ -178,6 +178,7 @@ export function readRecord(v) {
     if (!v.levels || !Number.isFinite(v.coins)) return null;
     const unlocked = clamp(whole(v.unlocked), 0, CRAFT.length - 1);
     const cp = v.checkpoint && v.checkpoint.v === 4 && Array.isArray(v.checkpoint.things) && ['flying', 'pick'].includes(v.checkpoint.phase) && ['dist', 'alt', 'spd', 'gust', 'coins', 't', 'rng'].every(k => Number.isFinite(v.checkpoint[k])) && v.checkpoint.id > whole(v.settled) ? structuredClone(v.checkpoint) : null;
+    if (cp?.log && (typeof cp.log !== 'object' || !['rings', 'climbed', 'dash', 'stars'].every(k => Number.isFinite(cp.log[k]) && cp.log[k] >= 0))) delete cp.log;
     return {...empty(), ...v, coins: whole(v.coins), levels: levels(v.levels), flights: whole(v.flights), best: whole(v.best), unlocked, craft: clamp(whole(v.craft), 0, unlocked), next: Math.max(1, whole(v.next, 1)), settled: whole(v.settled), stops: whole(v.stops), letters: whole(v.letters), combo: whole(v.combo), licenses: licenses(v.licenses), checkpoint: cp};
   }
   const old = readOld(v); if (!old) return null;

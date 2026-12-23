@@ -81,3 +81,11 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 @media (orientation: landscape) and (max-height: 520px) { #instruments { width: 405px; margin-top: 4px; padding: 5px 9px } #instruments b { font-size: 15px } #airN { display: none !important } #flightTask { padding-top: 3px } #ready { gap: 8px } #readyMission { padding: 6px 10px; font-size: 14px } #career { padding: 6px 9px; margin-bottom: 6px } .seals { float: right; margin-top: 0; margin-left: 8px } }
 
 #career .taskHint { font-size: 13px; color: #d2ddf3 }
+
+#career details summary { cursor: pointer; font-size: 13px; color: #ffe3a0; margin-top: 4px; min-height: 22px } #career details[open] { border-top: 1px solid #ffffff26; margin-top: 6px }
+@media (orientation: landscape) and (max-height: 520px) {
+  #result .sheet { height: 100%; grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; overflow: hidden }
+  #result .head { align-self: center; min-width: 0 } #result .shop { min-height: 0; overflow-y: auto; padding-right: 3px; padding-bottom: 3px }
+  #result .foot { grid-column: 1; grid-row: 2; align-self: end; align-items: stretch; margin-top: 8px }
+  #result .foot .go { padding: 8px 12px; font-size: 18px; white-space: nowrap }
+}
