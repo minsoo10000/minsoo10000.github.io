@@ -1101,7 +1101,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
   function part(k, x, y, z, rx, rz, color, fx) { m1.makeTranslation(x, y, z); m2.multiplyMatrices(m0, m1); if (rz) m2.multiply(m1.makeRotationZ(rz)); if (rx) m2.multiply(m1.makeRotationX(rx)); pools[k].putM(m2, { color: color, flash: fx || 0 }); }
   /* one person; x, y: the old picture's place of the actor (its feet were 34 px lower). o: role guest|cook|service|owner, id, hat, mood, walk, yaw, carry, work, style */
   A.person = function (x, y, sc, o) {
-    var v = at(x, y + 32 * sc), s = sc * v.k, t = S.time, still = o.still, id = Math.abs(o.id || 0), q = id % 4, st = o.style || {}, role = o.role, w = o.walk && !still ? Math.sin(t * 11 + id) : 0, bob = o.walk && !still ? Math.abs(Math.cos(t * 11 + id)) * .07 : still ? 0 : Math.sin(t * 2.2 + id * 1.7) * .015, mad = o.mood === 'angry' && !still ? Math.sin(t * 22) * .025 : 0;
+    var v = at(x, y + 32 * sc), s = sc * v.k, t = S.time, still = o.still, id = Math.abs(o.id || 0), q = id % 4, st = o.style || {}, role = o.role, beat = o.steps == null ? t * 11 + id : o.steps * TAU, w = o.walk && !still ? Math.sin(beat) : 0, bob = o.walk && !still ? Math.abs(Math.cos(beat)) * .07 : still ? 0 : Math.sin(t * 2.2 + id * 1.7) * .015, mad = o.mood === 'angry' && !still ? Math.sin(t * 22) * .025 : 0;
     var coat = role === 'guest' ? COAT[q] : role === 'cook' ? '#fff2dc' : role === 'service' ? '#2f8f86' : '#e07a3a', skin = SKIN[role === 'owner' ? 0 : q], hair = HAIR[q]; if (st.staffOutfit && (role === 'cook' || role === 'service')) coat = '#ffbe4c';
     m0.makeRotationY((o.yaw || 0) + mad * 3); m0.setPosition(v.x, bob * s, v.z); m0.multiply(m1.makeScale(s, s, s)); if (w) m0.multiply(m1.makeRotationZ(w * .05));
     part('leg', -.16, .54, 0, w * .75); part('leg', .16, .54, 0, -w * .75); part('coat', 0, .5, 0, 0, 0, coat);
@@ -1265,13 +1265,49 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
   // The rules hand a dish over in an instant; here it is cooked, picked up at the stall, carried to the counter and
   // taken by its guest. So the picture runs a second or so behind the till, and never changes a number.
   function look(s) { let v = looks.get(s); if (!v) { v = { guests: new Map(), gone: [], owner: null, crew: { cook: [], service: [] }, boss: null, dishes: [], known: new Map(), parts: 0, time: s.time, tossed: [], seen: 0, bossServes: s.ops?.bossServes || 0, fresh: true, taps: [] }; looks.set(s, v); } return v; }
-  function go(a, to, dist) { const dx = to.x - a.x, dy = to.y - a.y, d = Math.hypot(dx, dy); a.moving = d > 2; if (Math.abs(dx) > 1) a.face = dx < 0 ? -1 : 1; if (a.moving) a.head = Math.atan2(dx, dy); if (d <= dist || d < .5) { a.x = to.x; a.y = to.y; return true; } a.x += dx / d * dist; a.y += dy / d * dist; return false; }
+  // Walking for real: speed builds up and dies down, feet turn over with the ground covered, nobody walks through a
+  // stall, the counter or another person. walls are boxes in the same coordinates as the people.
+  const wallsOf = p => [...p.stations.map(z => [z.x - 70 * z.scale, z.y - 46 * z.scale, z.x + 70 * z.scale, z.y + 34 * z.scale]), ...p.counters.map(c => [c.x - 72 * p.scale, c.y - 22 * p.scale, c.x + 72 * p.scale, c.y + 26 * p.scale])];
+  const inside = (w, x, y) => x > w[0] && x < w[2] && y > w[1] && y < w[3];
+  function blocked(walls, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay;
+    for (const w of walls) { if (inside(w, ax, ay) || inside(w, bx, by)) continue; let t0 = 0, t1 = 1; for (const [o, d, lo, hi] of [[ax, dx, w[0], w[2]], [ay, dy, w[1], w[3]]]) { if (Math.abs(d) < 1e-6) { if (o <= lo || o >= hi) t0 = 2; continue; } const m = (lo - o) / d, n = (hi - o) / d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); } if (t0 < t1) return true; }
+    return false;
+  }
+  function route(walls, a, to) {   // the shortest way round, corner by corner
+    const pts = [{ x: a.x, y: a.y, d: 0 }, { x: to.x, y: to.y, d: 1e9 }]; for (const w of walls) for (const [x, y] of [[w[0] - 5, w[1] - 5], [w[2] + 5, w[1] - 5], [w[0] - 5, w[3] + 5], [w[2] + 5, w[3] + 5]]) if (!walls.some(q => inside(q, x, y))) pts.push({ x, y, d: 1e9 });
+    for (;;) { let at = null; for (const q of pts) if (!q.done && q.d < 1e9 && (!at || q.d < at.d)) at = q; if (!at || at === pts[1]) break; at.done = true; for (const q of pts) if (!q.done) { const d = at.d + Math.hypot(q.x - at.x, q.y - at.y); if (d < q.d && !blocked(walls, at.x, at.y, q.x, q.y)) { q.d = d; q.from = at; } } }
+    const way = []; for (let q = pts[1]; q && q !== pts[0]; q = q.from) way.unshift({ x: q.x, y: q.y }); return pts[1].from ? way : [to];
+  }
+  function go(a, to, speed, dt, world) {
+    if (!(speed < 1e6)) { a.x = to.x; a.y = to.y; a.vx = a.vy = 0; a.moving = false; return true; }
+    const left = Math.hypot(to.x - a.x, to.y - a.y); a.vx ||= 0; a.vy ||= 0;
+    if (left < 3 || !(dt > 0)) { if (left < 3) { a.x = to.x; a.y = to.y; a.vx = a.vy = 0; a.moving = false; a.way = null; return true; } return false; }
+    const walls = world.walls, free = a.ghost > 0; a.ghost = Math.max(0, (a.ghost || 0) - dt); let aim = to, last = true;
+    if (!free && blocked(walls, a.x, a.y, to.x, to.y)) {
+      if (!a.way?.length || Math.hypot(a.way.at(-1).x - to.x, a.way.at(-1).y - to.y) > 14) a.way = route(walls, a, to);
+      while (a.way.length > 1 && (Math.hypot(a.way[0].x - a.x, a.way[0].y - a.y) < 7 || !blocked(walls, a.x, a.y, a.way[1].x, a.way[1].y))) a.way.shift();
+      aim = a.way[0]; last = a.way.length === 1;
+    } else a.way = null;
+    const dx = aim.x - a.x, dy = aim.y - a.y, d = Math.hypot(dx, dy) || 1, pace = speed * (last ? clamp(left / 30, .28, 1) : 1); let wx = dx / d * pace, wy = dy / d * pace;
+    if (!free && left > 34) for (const o of world.people) {   // step aside, always to the same side, so two never dance
+      if (o === a) continue; const ox = a.x - o.x, oy = (a.y - o.y) * 1.6, r = Math.hypot(ox, oy); if (r > 62 || Math.hypot(o.x - to.x, o.y - to.y) < 20) continue;
+      const k = (1 - r / 62) * speed * 1.45, n = r || 1, ahead = -(ox * wx + oy * wy) > 0; wx += ox / n * k * .9; wy += oy / n * k * .55; if (ahead) { wx += -dy / d * k * 1.1; wy += dx / d * k * .9; }
+    }
+    const most = Math.hypot(wx, wy); if (most > speed * 1.1) { wx *= speed * 1.1 / most; wy *= speed * 1.1 / most; }
+    const ease = Math.min(1, dt * 10); a.vx += (wx - a.vx) * ease; a.vy += (wy - a.vy) * ease;
+    let nx = a.x + a.vx * dt, ny = a.y + a.vy * dt; if (left < Math.hypot(a.vx, a.vy) * dt) { nx = to.x; ny = to.y; }
+    if (!free) for (const w of walls) if (!inside(w, a.x, a.y) && inside(w, nx, ny)) { if (!inside(w, nx, a.y)) ny = a.y; else if (!inside(w, a.x, ny)) nx = a.x; else { nx = a.x; ny = a.y; } }
+    const step = Math.hypot(nx - a.x, ny - a.y); a.x = nx; a.y = ny; a.steps = (a.steps || 0) + step / 84; const v = step / dt; a.moving = v > 16;
+    a.stuck = v < speed * .15 && left > 12 ? (a.stuck || 0) + dt : 0; if (a.stuck > .7) { a.ghost = 1; a.stuck = 0; }
+    if (a.moving) { a.head = Math.atan2(a.vx, a.vy); if (Math.abs(a.vx) > 8) a.face = a.vx < 0 ? -1 : 1; } return false;
+  }
   function face(a, rest, dt) { const want = a.moving ? a.head : rest; if (a.yaw == null) a.yaw = want; let d = (want - a.yaw) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; a.yaw += d * Math.min(1, dt * 11); }
   const edge = (p, side, y) => ({ x: side ? p.W + 60 : -60, y });
   // where work is done: beside the pot, behind the counter, and the guests' side of the counter
-  const pot = (z, n) => ({ x: z.x + (70 + n * 40) * z.scale, y: z.y + (60 + n * 10) * z.scale });
-  const desk = (p, c, n) => ({ x: c.x + (n ? (n % 2 ? 1 : -1) * 46 : 0) * p.scale, y: c.y - 34 * p.scale });
-  const till = (p, c, id) => p.tall ? { x: clamp(c.x + (id % 3 - 1) * 46, 40, p.W - 40), y: c.y + (p.arranged && c.y > p.H * .62 ? -78 : 74) } : { x: c.x + 100 * p.scale, y: c.y + 6 + id % 3 * 20 };
+  const pot = (z, n) => ({ x: z.x + [66, 14, 108][Math.min(2, n)] * z.scale, y: z.y + (60 + (n ? 14 : 0)) * z.scale });
+  const desk = (p, c, n) => ({ x: c.x + ([0, 46, -46, 74][n] || 0) * p.scale, y: c.y - 36 * p.scale });
+  const till = (p, c, n) => ({ x: clamp(c.x + [0, 56, -56][n], 40, p.W - 40), y: c.y + (p.tall && p.arranged && c.y > p.H * .62 ? -78 : 72) });
   function track(s, p, v, still) {   // what happened in the rules since the last picture
     const o = s.ops, now = new Set(o.ready), fresh = v.fresh;
     const cook = (menu, at) => { const q = { menu, at, state: 'pot', who: null, side: 0 }; v.dishes.push(q); return q; };
@@ -1287,7 +1323,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     v.seen = s.time; v.fresh = false;
   }
   function carriers(s, p, v, still, dt) {
-    const o = s.ops, e = o.errand, far = still ? 1e9 : 0, service = v.crew.service, cooks = v.crew.cook, late = s.time < 1.5;
+    const o = s.ops, e = o.errand, w = v.owner, service = v.crew.service, cooks = v.crew.cook, move = (a, to, speed) => go(a, to, still ? 1e9 : speed, dt, v.world), alone = !service.length;
     const stallOf = menu => p.stations.find(z => z.id === menu) || p.stations[0];
     for (const role of ['cook', 'service']) while (v.crew[role].length < o.crew[role]) { const n = v.crew.cook.length + v.crew.service.length, a = { ...edge(p, n % 2 === 0, p.tall ? p.hall.y - 20 : p.hall.y + 120), role, id: role === 'cook' ? v.crew.cook.length : v.crew.service.length + 3, job: null, wait: 0 }; if (v.start || still) a.settle = true; v.crew[role].push(a); }
     // what guests want that nobody has put on the counter yet, in the order the kitchen will make it
@@ -1297,74 +1333,83 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     const hand = v.dishes.some(q => q.state === 'shelf' && !q.who && s.customers.some(c => c.menu === q.menu));
     const wait = () => v.dishes.filter(q => q.state === 'pot' && !q.by && q.who !== 'away');
     v.dishes = v.dishes.filter(q => !(q.who === 'away' && q.state !== 'hand'));
-    const crew = service.length ? service : [v.owner], rush = clamp(wait().length / crew.length, 1, 2.2), pace = 235 * (1 + .025 * Math.min(20, s.lv.staff)) * (.6 + .4 * rush);
+    const helpful = !alone && !e && o.focus !== 'cook' && (w.job || wait().length > service.length), crew = alone ? [w] : helpful ? [...service, w] : service, rush = clamp(wait().length / crew.length, 1, 2.2), pace = 250 * (1 + .025 * Math.min(20, s.lv.staff)) * (.6 + .4 * rush);
+    const side = (a, c) => { if (a.end == null) a.end = (a.x < c.x ? -1 : 1) * (service.some(q => q !== a && q.end && (q.end < 0) === (a.x < c.x) && Math.abs(q.end) < 50) ? 78 : 44); return { x: c.x + a.end * p.scale, y: c.y - 36 * p.scale }; };
+    const slot = (a, z) => { if (a.pot !== z.uid) { a.pot = z.uid; const used = [w, ...service].filter(q => q !== a && q.pot === z.uid).map(q => q.slot); a.slot = [0, 1, 2].find(i => !used.includes(i)) ?? 2; } return pot(z, a.slot); };
     const run = (a, n) => {   // one round: to the pot, wait for the food, carry it to the counter, put it down
+      if (a.give) { a.gave += dt; if (!a.give.gone && a.gave < 2.6 && !still) { a.act = 'work'; a.rest = 0; a.carry = null; a.moving = false; return true; } a.give = null; }   // he hands it over himself
       if (!a.job) { const list = wait(); if (!list.length) return false; const most = Math.min(3, Math.ceil(list.length / crew.length)), first = list[0]; a.job = list.filter(q => q.menu === first.menu && q.side === first.side).slice(0, most); a.job.forEach(q => { q.by = a; }); a.leg = 'pot'; a.wait = 0; }
       const z = stallOf(a.job[0].menu), c = p.counters[a.job[0].side] || p.hall;
-      if (a.leg === 'pot') { if (go(a, pot(z, n), far || dt * pace)) { a.wait += dt; a.act = 'work'; a.need = (a.job[0].who ? .8 : 1.15) / (rush * rush); if (a.wait > a.need || still) { a.leg = 'desk'; a.job.forEach(q => { q.state = 'hand'; }); } } else a.act = 'walk'; a.rest = -2.1; }
-      else { a.carry = a.job[0].menu; a.act = 'walk'; if (go(a, desk(p, c, n), far || dt * pace)) { a.job.forEach(q => { q.state = 'shelf'; q.by = null; }); a.job = null; a.carry = null; a.act = 'idle'; } a.rest = 0; }
+      if (a.leg === 'pot') { if (move(a, slot(a, z), pace)) { if (!a.wait) a.need = Math.max(.35, (a.job[0].who ? .8 : 1.15) - (a.heat === z.id ? a.stood : 0)) / (rush * rush); a.wait += dt; a.act = 'work'; if (a.wait > a.need || still) { a.leg = 'desk'; a.job.forEach(q => { q.state = 'hand'; }); } } else a.act = 'walk'; a.rest = -2.1; }
+      else { a.pot = null; a.carry = a.job[0].menu; a.act = 'walk'; if (move(a, a === w ? desk(p, c, 0) : side(a, c), pace)) { a.job.forEach(q => { q.state = 'shelf'; q.by = null; }); if (alone) { a.give = a.job.find(q => q.who > 0) || null; a.gave = 0; } a.stood = 0; a.end = null; a.job = null; a.carry = null; a.act = 'idle'; } a.rest = 0; }
       return true;
     };
     const idle = (a, n) => {   // nothing to carry: hand over at the counter, or stand by the pot that is cooking
-      a.carry = null; const c = p.counters[n % p.counters.length] || p.hall, z = need.length ? stallOf(need[n % need.length]) : p.stations[n % p.stations.length], at = hand && n === 0 || (n && !need.length) ? desk(p, c, n) : pot(z, n);
-      const there = go(a, at, far || dt * 200); a.rest = at.y < c.y - 40 * p.scale && !(hand && n === 0) ? -2.1 : 0; a.act = there ? (hand && n === 0) || need.length ? 'work' : 'idle' : 'walk';
+      a.carry = null; const c = p.counters[n % p.counters.length] || p.hall, z = need.length ? stallOf(need[n % need.length]) : p.stations[n % p.stations.length], sell = hand && alone;
+      if (sell) a.pot = null; const there = move(a, sell ? desk(p, c, 0) : slot(a, z), 190); a.rest = sell ? 0 : -2.1; a.act = there ? sell || need.length ? 'work' : 'idle' : 'walk';
+      if (there && !sell && need.length) { a.stood = a.heat === z.id ? (a.stood || 0) + dt : 0; a.heat = z.id; }
     };
-    service.forEach((a, n) => { if (a.settle) { Object.assign(a, desk(p, p.hall, n)); a.settle = false; } if (!run(a, n)) idle(a, n); face(a, a.rest || 0, still ? 1 : dt); });
-    cooks.forEach((a, i) => { const z = p.stations[i % p.stations.length], to = { x: z.x - 60 * z.scale + Math.floor(i / p.stations.length) * 46, y: z.y + 58 * z.scale }; if (a.settle) { Object.assign(a, to); a.settle = false; } a.act = go(a, to, far || dt * 210) ? 'work' : 'walk'; face(a, .5, still ? 1 : dt); });
+    service.forEach((a, n) => { if (a.settle) { Object.assign(a, desk(p, p.counters[0], n + 1)); a.settle = false; } if (!run(a, n)) idle(a, n); face(a, a.rest || 0, still ? 1 : dt); });
+    cooks.forEach((a, i) => { const z = p.stations[i % p.stations.length], to = { x: z.x - 60 * z.scale + Math.floor(i / p.stations.length) * 46, y: z.y + 58 * z.scale }; if (a.settle) { Object.assign(a, to); a.settle = false; } const busy = need.includes(z.id) || v.dishes.some(q => q.menu === z.id && q.state === 'pot'); a.busy = busy ? 1.2 : Math.max(0, (a.busy || 0) - dt); a.act = move(a, to, 200) ? (a.busy > 0 ? 'work' : 'idle') : 'walk'; face(a, .5, still ? 1 : dt); });
     // the owner: a guest he looks after himself comes first, then the carrying when there is no waiter, then his post
-    const w = v.owner; let to, act = 'idle'; w.id = 0;
+    let to, act = 'idle'; w.id = 0;
     if (e) {
       if (w.job) { w.job.forEach(q => { q.by = null; if (q.state === 'hand') q.state = 'shelf'; }); w.job = null; }
       const a = v.guests.get(e.id), taken = e.cook <= e.start; w.carry = null;
-      if (s.time < e.cook) { to = pot(stallOf(e.menu), 0); act = 'work'; w.rest = -2.1; } else if (taken && s.time < e.start + .45) { to = desk(p, p.hall, 0); w.rest = 0; } else { to = a ? { x: a.x - 46, y: a.y + 4 } : p.hall; w.carry = e.menu; w.rest = .9; }
-      const d = Math.hypot(to.x - w.x, to.y - w.y); go(w, to, far || dt * Math.max(300, d / Math.max(.12, s.time < e.cook ? .5 : taken && s.time < e.start + .45 ? .35 : e.at - s.time - .25))); w.act = w.moving ? 'walk' : act;
+      if (s.time < e.cook) { to = pot(stallOf(e.menu), 0); act = 'work'; w.rest = -2.1; } else if (taken && s.time < e.start + .45) { to = desk(p, p.counters[0], 0); w.rest = 0; } else { to = a ? { x: a.x - 46, y: a.y + 4 } : p.hall; w.carry = e.menu; w.rest = .9; }
+      const d = Math.hypot(to.x - w.x, to.y - w.y); w.give = null; move(w, to, clamp(d * 1.2 / Math.max(.12, s.time < e.cook ? .5 : taken && s.time < e.start + .45 ? .35 : e.at - s.time - .25), 300, 640)); w.act = w.moving ? 'walk' : act;
       if (!service.length) for (const q of wait()) if (s.time - q.at > 1.6) q.state = 'shelf';   // his hands are full, so the kitchen passes it across
-    } else if (service.length || !run(w, 0)) {
-      if (service.length && w.job) { w.job.forEach(q => { q.by = null; if (q.state === 'hand') q.state = 'shelf'; }); w.job = null; }
+    } else if (!(alone || helpful) || !run(w, 0)) {
       w.carry = null;
       if (!service.length && (need.length || hand)) idle(w, 0);
       else {
-        if (o.focus === 'cook') { to = pot(p.stations[0], 0); act = 'work'; w.rest = -2.1; }
-        else if (o.focus === 'service') { to = { x: p.hall.x - 104 * p.scale, y: p.hall.y + (p.tall ? 14 : 58) }; act = 'work'; w.rest = .5; }
-        else {   // on patrol he strolls: stall, counter, along the line, back again
-          const stops = [front(p, s.stations[Math.floor(s.time / 5) % s.stations.length].id), { x: p.hall.x - 118 * p.scale, y: p.hall.y + (p.tall ? 12 : 62) }, { x: p.tall ? p.W * .17 : p.W * .42, y: p.tall ? p.hall.y - 30 : p.hall.y + 130 }];
-          to = stops[Math.floor(s.time / 4.4) % stops.length]; w.rest = 0;
-        }
-        go(w, to, far || dt * 190); w.act = w.moving ? 'walk' : act;
+        // with waiters about he keeps the till, and looks in on a stall now and then
+        const buyer = v.dishes.find(q => q.who > 0 && q.state === 'shelf'), c = p.counters[buyer?.side || 0] || p.hall, round = Math.floor(s.time / 4.5);
+        if (o.focus === 'cook') { to = slot(w, p.stations[0]); act = 'work'; w.rest = -2.1; }
+        else if (buyer || o.focus === 'service' || !alone && round % 4 !== 3 || alone && round % 2) { w.pot = null; to = desk(p, c, 0); act = buyer || o.focus === 'service' ? 'work' : 'idle'; w.rest = 0; }
+        else { to = slot(w, p.stations[(round >> 1) % p.stations.length]); w.rest = -2.1; }
+        move(w, to, 190); w.act = w.moving ? 'walk' : act;
       }
     }
     face(w, w.rest || 0, still ? 1 : dt);
-    if (s.boss) { const at = { x: p.tall ? p.W - 54 : p.W - 70, y: p.hall.y + (p.tall ? 16 : -30) }; if (!v.boss) v.boss = v.start || still ? { ...at } : { ...edge(p, true, at.y) }; go(v.boss, at, far || dt * 150); face(v.boss, -.5, still ? 1 : dt); } else v.boss = null;
+    if (s.boss) { const at = { x: p.tall ? p.W - 54 : p.W - 70, y: p.hall.y + (p.tall ? 16 : -30) }; if (!v.boss) v.boss = v.start || still ? { ...at } : { ...edge(p, true, at.y) }; move(v.boss, at, 130); face(v.boss, -.5, still ? 1 : dt); } else v.boss = null;
     for (const q of v.dishes) if (q.who === 'boss' && (q.state === 'shelf' || s.time - q.sold > 6)) { q.gone = true; }
     v.dishes = v.dishes.filter(q => !q.gone);
   }
   function animate(s, p, still) {
-    const v = look(s), dt = clamp(s.time - v.time, 0, .2), far = still ? 1e9 : 0; v.time = s.time; v.start = v.fresh && s.time > 1.5;
-    if (!v.owner) v.owner = { ...desk(p, p.hall, 0), job: null, wait: 0 };
+    const v = look(s), dt = clamp(s.time - v.time, 0, .2); v.time = s.time; v.start = v.fresh && s.time > 1.5;
+    if (!v.owner) v.owner = { ...desk(p, p.counters[0] || p.hall, 0), job: null, wait: 0 };
+    v.world = { walls: wallsOf(p), people: [v.owner, ...v.crew.cook, ...v.crew.service, ...v.guests.values(), ...v.gone] };
     track(s, p, v, still); carriers(s, p, v, still, dt);
     // the line: whoever has paid but not yet eaten keeps the place until the dish is in hand
-    const line = new Map(), seats = SEATS(p), here = new Set(s.customers.map(q => q.id)), all = s.customers.map(q => ({ id: q.id, q }));
+    const seats = SEATS(p), here = new Set(s.customers.map(q => q.id)), all = s.customers.map(q => ({ id: q.id, q }));
     for (const [id, a] of v.guests) if (!here.has(id)) { if (a.due.length && !still) { a.held = true; all.push({ id, q: a.q, a }); } else { v.guests.delete(id); v.gone.push({ ...a, at: s.time, happy: a.held || a.left > .12 }); } }
     all.sort((m, n) => m.id - n.id); v.more = 0;
+    // everybody keeps the spot he chose; only when a place at the front frees up does somebody from the back row move up
+    const order = p.counters.length < 2 && p.tall ? [1, 2, 0, 3, 5, 6, 4, 7] : Array.from({ length: seats }, (_, i) => i), used = p.counters.map(() => new Set()); for (const a of v.guests.values()) used[a.side]?.add(a.rank);
     for (const { id, q } of all) {
-      const c = q.counter || 0, i = line.get(c) || 0; let a = v.guests.get(id); line.set(c, i + 1);
-      if (i >= seats && !a) { v.more++; continue; }
-      const seatAt = seat(p, s, q, Math.min(i, seats - 1)), cc = p.counters[c] || p.hall;
-      if (!a) { a = v.start || still ? { ...seatAt } : p.tall ? edge(p, id % 2 === 0, p.H - 60) : edge(p, true, seatAt.y + 30); a.due = []; a.side = c; v.guests.set(id, a); }
+      const c = q.counter || 0, mine = used[c] || used[0]; let a = v.guests.get(id), open = 0; while (mine.has(open)) open++;
+      if (!a && open >= seats) { v.more++; continue; }
+      const rank = a && (a.held || open > a.rank - 3 || s.time - a.sat < 2) ? a.rank : open; if (a && rank !== a.rank) { mine.delete(a.rank); a.rank = rank; a.sat = s.time; } mine.add(rank);
+      const seatAt = seat(p, s, q, order[rank]), cc = p.counters[c] || p.hall;
+      if (!a) { a = v.start || still ? { ...seatAt } : p.tall ? edge(p, id % 2 === 0, p.H - 60) : edge(p, true, seatAt.y + 30); a.due = []; a.side = c; a.rank = rank; a.sat = s.time; v.guests.set(id, a); v.world.people.push(a); }
       a.q = q; if (!a.held) a.left = q.left; if (!a.due.length) a.next = null;
       const dish = a.due[0], ready = dish && dish.state === 'shelf'; let to = seatAt;
-      if (ready) to = till(p, cc, id);
-      const there = go(a, to, far || dt * (ready ? 260 : 230));
-      if (dish && ((ready && there && (a.pause = (a.pause || 0) + dt) > .22) || s.time - dish.sold > 7)) { a.due.shift(); a.pause = 0; a.hold = dish.menu; dish.gone = true; if (dish.by) { dish.by.job = dish.by.job.filter(z => z !== dish); if (!dish.by.job.length) dish.by.job = null; } v.tossed.push({ f: dish.fx, at: s.time, x: clamp(a.x, 40, p.W - 40), y: a.y }); }
-      a.near = ready; a.menu = a.due[0]?.menu ?? a.q.menu ?? a.hold; a.count = a.due.length + (a.held ? 0 : a.q.items.length);
-      face(a, ready ? (p.tall ? Math.PI : -1.6) : clamp((cc.x - a.x) / 260, -.6, .6), still ? 1 : dt);
+      if (dish && a.till == null) { const taken = [...v.guests.values()].filter(q => q.side === c && q.till != null).map(q => q.till); a.till = [0, 1, 2].find(i => !taken.includes(i)) ?? null; }   // paid: come up to the counter
+      if (!dish) a.till = null; else if (a.till != null) to = till(p, cc, a.till);
+      const there = go(a, to, still ? 1e9 : dish ? 235 : 205, dt, v.world);
+      if (dish && ((ready && a.till != null && there && (a.pause = (a.pause || 0) + dt) > .22) || s.time - dish.sold > 7)) { a.due.shift(); a.pause = 0; a.hold = dish.menu; dish.gone = true; if (dish.by) { dish.by.job = dish.by.job.filter(z => z !== dish); if (!dish.by.job.length) dish.by.job = null; } v.tossed.push({ f: dish.fx, at: s.time, x: clamp(a.x + 58, 40, p.W - 40), y: a.y + 46, px: a.x, py: a.y }); }
+      a.menu = a.due[0]?.menu ?? a.q.menu ?? a.hold; a.count = a.due.length + (a.held ? 0 : a.q.items.length);
+      face(a, dish && a.till != null ? Math.PI : clamp((cc.x - a.x) / 260, -.6, .6), still ? 1 : dt);
     }
     v.dishes = v.dishes.filter(q => !q.gone);
-    for (const a of v.gone) { if (s.time - a.at > .45) go(a, { x: a.x < p.W * .5 ? -80 : p.W + 80, y: a.y + 6 }, far || dt * 250); face(a, a.x < p.W * .5 ? -1 : 1, still ? 1 : dt); }
-    v.gone = v.gone.filter(a => a.x > -70 && a.x < p.W + 70 && s.time - a.at < 9).slice(-14);
+    for (const a of v.gone) { if (s.time - a.at > .45) { a.out ||= p.tall || !a.hold ? { x: a.x < p.W * .5 ? -80 : p.W + 80, y: a.y + 12 } : { x: -80, y: p.H - 74 }; go(a, a.out, still ? 1e9 : 215, dt, v.world); } else a.moving = false; face(a, a.yaw || 0, still ? 1 : dt); }
+    v.gone = v.gone.filter(a => a.x > -70 && a.x < p.W + 70 && s.time - a.at < 14).slice(-14);
     v.tossed = v.tossed.filter(q => s.time - q.at < 1.1);
     return v;
   }
+  // what guests have paid but not yet collected: the purse on screen waits for the hand-over
+  function due(s) { const v = looks.get(s); let n = 0; if (v && s.phase === 'playing') for (const a of v.guests.values()) for (const q of a.due) n += q.fx?.value || 0; return n; }
   const shelf = (v, i) => v.dishes.filter(q => q.state === 'shelf' && q.side === i);
   // a bar over the pot that is cooking what the next guest wants
   function cooking(c, s, p, v) {
@@ -1420,7 +1465,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     if (id === 'doubleFireworks' || (rule === 'fireworks' && s.time % 50 >= 25 && s.time % 50 < 45)) for (let i = 0; i < 4; i++) { const z = still ? .5 : (t * .8 + i * .31) % 1, n = Math.floor(t * .8 + i * .31), x = p.W * (((n * 37 + i * 53) % 80 + 10) / 100), y = 34 + (n * 23 + i * 17) % 60, col = ['#ffd67e', '#ff9d8a', '#a9e2d0', '#d6b7ff'][(n + i) % 4]; c.globalAlpha = 1 - z; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, r = 12 + z * 52; c.moveTo(x + Math.cos(a) * r * .7, y + Math.sin(a) * r * .7); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.stroke(); c.globalAlpha = 1; }
   }
   function bubble(c, a, p, s, order, still) {
-    if (a.held && a.near) return;   // paid and on the way to the counter
+    if (a.held && a.till != null) return;   // paid and on the way to the counter
     const q = a.q, late = q.left < 8 && !a.held, x = a.x, y = a.y - (p.crowd ? 82 : 96) + (late && !still ? Math.sin(s.time * 16) * 2 : 0), n = a.count, wide = n > 1 ? 74 : 54;
     c.fillStyle = late ? '#ffe0d2' : '#fff4df'; c.strokeStyle = order ? '#ffc04f' : late ? '#e26a50' : '#3a4448'; c.lineWidth = order ? 5 : 2.5;
     c.beginPath(); c.roundRect(x - wide / 2, y - 24, wide, 44, 13); c.moveTo(x - 6, y + 20); c.lineTo(x, y + 28); c.lineTo(x + 6, y + 20); c.fill(); c.beginPath(); c.roundRect(x - wide / 2, y - 24, wide, 44, 13); c.stroke();
@@ -1444,15 +1489,15 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     strollers(s, p, still, (i, x, y, dir) => d.person(x, y - 22, .8, { ...base, role: 'guest', id: i + 2, hat: i % 3 === 0, mood: 'waiting', walk: true, yaw: dir * 1.4 }));
     for (const z of p.stations) d.stall('s' + z.uid, z.x, z.y, z.scale, { ...base, menu: z.id, level: s.lv.fire, stock: z.z.stock, label: t[z.id] });
     p.counters.forEach((q, i) => d.counter('c' + i, q.x, q.y, p.scale, { ...base, label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), shelf: shelf(v, i).slice(0, 5).map(z => z.menu) }));
-    for (const a of [...v.crew.cook, ...v.crew.service]) helper(a.x, a.y, a.role, a.id, { work: a.act === 'work', walk: a.act === 'walk', carry: a.carry, yaw: a.yaw });
+    for (const a of [...v.crew.cook, ...v.crew.service]) helper(a.x, a.y, a.role, a.id, { work: a.act === 'work' && !a.moving, walk: a.moving, steps: a.steps, carry: a.carry, yaw: a.yaw });
     const list = o.errands || [];
-    for (const [id, q] of v.guests) { const order = o.errand?.id === id || list.includes(id); d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id, hat: id % 5 === 0, mood: q.held ? 'happy2' : q.q.left < 8 ? 'angry' : 'waiting', walk: q.moving, carry: q.hold, yaw: q.yaw }); if (order || (q.q.left < 8 && !q.held)) d.guests(q.x, q.y, order); }
-    for (const q of v.gone) d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', carry: q.happy ? q.hold : null, walk: s.time - q.at > .45, yaw: q.yaw });
-    const w = v.owner; d.person(w.x, w.y, 1.38, { ...base, role: 'owner', id: 0, mood: 'happy2', walk: w.act === 'walk', work: w.act === 'work', carry: w.carry, yaw: w.yaw });
-    if (v.boss) d.person(v.boss.x, v.boss.y, 1.75, { ...base, walk: v.boss.moving, yaw: v.boss.yaw, role: 'guest', id: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', carry: s.boss.menus[0] });
+    for (const [id, q] of v.guests) { const order = o.errand?.id === id || list.includes(id); d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id, hat: id % 5 === 0, mood: q.held ? 'happy2' : q.q.left < 8 ? 'angry' : 'waiting', walk: q.moving, steps: q.steps, carry: q.hold, yaw: q.yaw }); if (order || (q.q.left < 8 && !q.held)) d.guests(q.x, q.y, order); }
+    for (const q of v.gone) d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', carry: q.happy ? q.hold : null, walk: q.moving, steps: q.steps, yaw: q.yaw });
+    const w = v.owner; d.person(w.x, w.y, 1.38, { ...base, role: 'owner', id: 0, mood: 'happy2', walk: w.moving, steps: w.steps, work: w.act === 'work' && !w.moving, carry: w.carry, yaw: w.yaw });
+    if (v.boss) d.person(v.boss.x, v.boss.y, 1.75, { ...base, walk: v.boss.moving, steps: v.boss.steps, yaw: v.boss.yaw, role: 'guest', id: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', carry: s.boss.menus[0] });
     s.pickups.slice(0, 6).forEach((_, i) => { const q = coin(p, i); d.coin(q.x, q.y, i, still); });
     s.gulls.forEach((b, i) => { const q = gull(p, b, i); d.gull(q.x, q.y, clamp(1 - b.age / 4, 0, 1), still); });
-    for (const q of v.tossed) { if (!q.f) continue; if (!q.popped) { q.popped = true; if (!still) d.pop(q.x, q.y, q.f.heart ? '#ff9d8e' : '#ffd860', q.f.heart ? 14 : 8); } }
+    for (const q of v.tossed) { if (!q.f) continue; if (!q.popped) { q.popped = true; if (!still) d.pop(q.px ?? q.x, q.py ?? q.y, q.f.heart ? '#ff9d8e' : '#ffd860', q.f.heart ? 14 : 8); } }
   }
   const bossBar = (c, s, p) => { const x = p.tall ? p.W - 54 : p.W - 70, y = p.hall.y + (p.tall ? 16 : -30), f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); };
   function signs(c, s, p, v, still) {
@@ -1475,11 +1520,11 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     for (const z of p.stations) cast.push([z.y + 40 * z.scale, () => { c.save(); c.translate(z.x, z.y); c.scale(z.scale, z.scale); a.stall(c, 0, 0, { menu: z.id, level: s.lv.fire, stock: z.z.stock, cook: z.z.clock, label: t[z.id], time, style }); c.restore(); }]);
     p.counters.forEach((q, i) => cast.push([q.y + 30, () => { c.save(); c.translate(q.x, q.y); c.scale(p.scale, p.scale); a.counter(c, 0, 0, { label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), time, style }); const all = shelf(v, i); all.slice(0, 5).forEach((z, k) => a.food(c, -54 + k * 25, -49, z.menu, .95)); c.restore(); if (all.length > 5) words(c, '+' + (all.length - 5), q.x + 84 * p.scale, q.y - 42 * p.scale, '#ffe6ae', 20); }]));
     const helper = (x, y, role, action, variant, extra) => cast.push([y, () => a.actor(c, x, y, { kind: 'helper', role, action, phase, scale: 1.15, variant, style, ...extra })]);
-    for (const w of [...v.crew.cook, ...v.crew.service]) helper(w.x, w.y, w.role, w.act, w.id, { carrying: w.carry || undefined });
+    for (const w of [...v.crew.cook, ...v.crew.service]) helper(w.x, w.y, w.role, w.moving ? 'walk' : w.act === 'walk' ? 'idle' : w.act, w.id, { carrying: w.carry || undefined, phase: (w.steps || 0) % 1 });
     const list = o.errands || [];
-    for (const [id, q] of v.guests) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: id, hat: id % 5 === 0, mood: q.held ? 'happy' : q.q.left < 8 ? 'angry' : 'waiting', action: q.moving ? 'walk' : 'idle', carrying: q.hold || undefined, phase, scale: p.guest, style }); bubble(c, q, p, s, o.errand?.id === id || list.includes(id), still); }]);
-    for (const q of v.gone) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', action: s.time - q.at > .45 ? 'walk' : 'idle', carrying: (q.happy && q.hold) || undefined, phase, scale: p.guest, style }); if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); else { c.strokeStyle = '#e88469'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(q.x - 12 + i * 12, q.y - 66); c.lineTo(q.x - 12 + i * 12, q.y - 76); c.stroke(); } } }]);
-    cast.push([v.owner.y + .5, () => { const w = v.owner; c.fillStyle = '#ffd88a30'; c.beginPath(); c.ellipse(w.x, w.y + 46, 44, 13, 0, 0, TAU); c.fill(); a.actor(c, w.x, w.y, { kind: 'vendor', role: 'manager', action: w.act, carrying: w.carry || undefined, phase, scale: 1.5, style }); }]);
+    for (const [id, q] of v.guests) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: id, hat: id % 5 === 0, mood: q.held ? 'happy' : q.q.left < 8 ? 'angry' : 'waiting', action: q.moving ? 'walk' : 'idle', carrying: q.hold || undefined, phase: (q.steps || 0) % 1, scale: p.guest, style }); bubble(c, q, p, s, o.errand?.id === id || list.includes(id), still); }]);
+    for (const q of v.gone) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', action: q.moving ? 'walk' : 'idle', carrying: (q.happy && q.hold) || undefined, phase: (q.steps || 0) % 1, scale: p.guest, style }); if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); else { c.strokeStyle = '#e88469'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(q.x - 12 + i * 12, q.y - 66); c.lineTo(q.x - 12 + i * 12, q.y - 76); c.stroke(); } } }]);
+    cast.push([v.owner.y + .5, () => { const w = v.owner; c.fillStyle = '#ffd88a30'; c.beginPath(); c.ellipse(w.x, w.y + 46, 44, 13, 0, 0, TAU); c.fill(); a.actor(c, w.x, w.y, { kind: 'vendor', role: 'manager', action: w.moving ? 'walk' : w.act === 'walk' ? 'idle' : w.act, carrying: w.carry || undefined, phase: (w.steps || 0) % 1, scale: 1.5, style }); }]);
     if (v.boss) { const { x, y } = v.boss; cast.push([y, () => { a.actor(c, x, y, { kind: 'customer', variant: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', action: v.boss.moving ? 'walk' : 'idle', carrying: s.boss.menus[0], phase, scale: 1.75, style }); const f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); }]); }
     cast.sort((m, n) => m[0] - n[0]); for (const q of cast) q[1](c); cooking(c, s, p, v);
     }
@@ -1504,7 +1549,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     [['tteok', -205], ['odeng', 0], ['fishbun', 205]].forEach(([id, dx]) => { c.save(); c.translate(x + dx, y - (dx ? 14 : 0)); c.scale(dx ? .86 : 1.08, dx ? .86 : 1.08); a.stall(c, 0, 0, { menu: id, level: 3, stock: 4, label: t[id], time: 1, style }); c.restore(); });
     a.actor(c, x + 6, y + 66, { kind: 'vendor', role: 'manager', action: 'serve', carrying: 'odeng', scale: 1.5, style }); a.actor(c, x - 120, y + 74, { kind: 'customer', variant: 1, mood: 'happy', scale: 1.2 }); a.actor(c, x + 130, y + 76, { kind: 'customer', variant: 2, hat: true, mood: 'happy', scale: 1.2 }); heart(c, x + 158, y + 4, 9, '#ff9d8e'); c.setTransform(1, 0, 0, 1, 0, 0);
   }
-  g.NSTStage = { render, hits, hit, poster, place, follow: (s, w, h, still) => animate(s, place(s, w, h), !!still) };
+  g.NSTStage = { render, hits, hit, poster, place, due, follow: (s, w, h, still) => animate(s, place(s, w, h), !!still) };
 })(globalThis);
 
 (function(g){'use strict';const floors=new Map;function ground(c,s,height,style){const key=[NSTEngine.chapter(s.night).id,Math.ceil(height),!!style.lanterns].join(':');let image=floors.get(key);if(!image){image=c.canvas.ownerDocument.createElement('canvas');image.width=1280;image.height=Math.ceil(height);g.NSTArt.ground(image.getContext('2d'),{width:1280,height:image.height,chapter:NSTEngine.chapter(s.night).id,time:0,style});if(floors.size>=2)floors.delete(floors.keys().next().value);floors.set(key,image);}c.drawImage(image,0,0);}
@@ -1635,7 +1680,7 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
     const set = (el, v) => { if (el.textContent !== v) el.textContent = v; };
     set($('hud-shift'), w.night(Math.ceil(s.night / 8), (s.night - 1) % 8 + 1)); $('hud-shift').title = t[E.chapter(s.night).nameKey] || '';
     set($('title'), s.mode === 'daily' ? w.daily : t[E.chapter(s.night).nameKey] || t.title); $('hud-lamps').hidden = $('hud-shift').hidden = s.mode === 'daily';
-    set($('hud-coins').querySelector('b'), N(s.coins));
+    set($('hud-coins').querySelector('b'), N(Math.max(0, s.coins - g.NSTStage.due(s))));
     if ($('hud-lamps').dataset.n !== String(s.lanterns)) { $('hud-lamps').dataset.n = s.lanterns; $('hud-lamps').innerHTML = [0, 1, 2].map(i => '<i' + (i < s.lanterns ? ' data-lit' : '') + '>' + ICON.lamp + '</i>').join(''); $('hud-lamps').setAttribute('aria-label', t.lanterns + ' ' + s.lanterns); }
     $('hud-time').style.setProperty('--p', (1 - s.time / s.duration).toFixed(3)); $('hud-time').title = w.left;
     const goal = E.goal(s), r = s.revenue / goal, bar = $('hud-goal'), stars = r >= 2.2 ? 3 : r >= 1.5 ? 2 : r >= 1 ? 1 : 0;

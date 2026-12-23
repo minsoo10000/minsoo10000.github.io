@@ -104,7 +104,7 @@
     const set = (el, v) => { if (el.textContent !== v) el.textContent = v; };
     set($('hud-shift'), w.night(Math.ceil(s.night / 8), (s.night - 1) % 8 + 1)); $('hud-shift').title = t[E.chapter(s.night).nameKey] || '';
     set($('title'), s.mode === 'daily' ? w.daily : t[E.chapter(s.night).nameKey] || t.title); $('hud-lamps').hidden = $('hud-shift').hidden = s.mode === 'daily';
-    set($('hud-coins').querySelector('b'), N(s.coins));
+    set($('hud-coins').querySelector('b'), N(Math.max(0, s.coins - g.NSTStage.due(s))));
     if ($('hud-lamps').dataset.n !== String(s.lanterns)) { $('hud-lamps').dataset.n = s.lanterns; $('hud-lamps').innerHTML = [0, 1, 2].map(i => '<i' + (i < s.lanterns ? ' data-lit' : '') + '>' + ICON.lamp + '</i>').join(''); $('hud-lamps').setAttribute('aria-label', t.lanterns + ' ' + s.lanterns); }
     $('hud-time').style.setProperty('--p', (1 - s.time / s.duration).toFixed(3)); $('hud-time').title = w.left;
     const goal = E.goal(s), r = s.revenue / goal, bar = $('hud-goal'), stars = r >= 2.2 ? 3 : r >= 1.5 ? 2 : r >= 1 ? 1 : 0;
