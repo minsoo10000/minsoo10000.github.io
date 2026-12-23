@@ -480,14 +480,18 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     write(HK.backup, Date.now()); write(HK.later, 0);
     drawNudge(); checkStamps();
   };
-  $('rs').onclick = () => $('rf').click();
+  let restoreRequest = 0, restoreReload = null;
+  const beginRestore = () => { restoreRequest++; if (restoreReload !== null) clearTimeout(restoreReload); restoreReload = null; return restoreRequest; };
+  $('rs').onclick = () => { beginRestore(); $('rf').click(); };
   $('rf').onchange = function () {
     const f = this.files && this.files[0]; this.value = ''; if (!f) return;
+    const request = beginRestore();
     const camp = games.find(g => g.id === 'company')?.restoreSave;
     // Reject an in-flight restore if the destination changed while the file was being read.
     const originalCamp = camp ? safe(() => localStorage.getItem(camp.key), undefined) : undefined;
     const originalNight = safe(() => window.NightStatus.restoreSnapshot(k => localStorage.getItem(k)), {readable:false});
     f.text().then(async txt => {
+      if (request !== restoreRequest) return;
       let b; try { b = JSON.parse(txt); } catch (e) { msg('msgBad'); return; }
       const data = b && b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : null;
       const val = v => typeof v === 'string' && v.length < 2e6;
@@ -501,6 +505,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
         if (!validCamp) { msg('msgBad'); return; }
       }
       const restore = () => {
+        if (request !== restoreRequest) return;
         const retiredKey='bounce-brigade:v1:retired-free';
         if(data&&Object.prototype.hasOwnProperty.call(data,retiredKey)){
           const incoming=data[retiredKey],valid=val(incoming)&&safe(()=>{const a=JSON.parse(incoming);return a&&typeof a==='object'&&!Array.isArray(a)&&a.run&&typeof a.run.key==='string'&&typeof a.run.log==='string';},false);
@@ -539,29 +544,38 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
             try {
               // Final synchronous compare directly at the write boundary, including recovery slots.
               const latest = api.restoreSnapshot(k => localStorage.getItem(k));
-              if (!api.sameRestoreSnapshot(originalNight, latest)) nightNotice = 'msgNightBusy';
+              if (!latest.readable) nightNotice = 'msgNightUnavailable';
+              else if (!api.sameRestoreSnapshot(originalNight, latest)) nightNotice = 'msgNightBusy';
               else {
-                if (latest.values['nst.director.save'] !== plan.raw) localStorage.setItem('nst.director.save', plan.raw);
-                if (localStorage.getItem('nst.director.save') !== plan.raw) nightNotice = 'msgNightWrite'; else n++;
+                // localStorage has no atomic CAS. Recheck recovery slots, then the target LAST,
+                // and do not yield between that direct target read and the synchronous write.
+                const recoverySame = Object.keys(originalNight.values).filter(k => k !== 'nst.director.save').every(k => localStorage.getItem(k) === originalNight.values[k]);
+                const current = localStorage.getItem('nst.director.save');
+                if (!recoverySame || current !== originalNight.values['nst.director.save']) nightNotice = 'msgNightBusy';
+                else {
+                  if (current !== plan.raw) localStorage.setItem('nst.director.save', plan.raw);
+                  if (localStorage.getItem('nst.director.save') !== plan.raw) nightNotice = 'msgNightWrite'; else n++;
+                }
               }
             } catch (e) { nightNotice = 'msgNightWrite'; }
           }
         }
         if (nightNotice) {
           // Do not reload away a partial/blocked restore explanation after 700ms.
-          render(source); checkStamps();
+          try { render(source); checkStamps(); } catch (e) {}
           const explanation = t(nightNotice, {n});
           $('msg').textContent = typeof explanation === 'string' ? explanation : (lang === 'ko' ? `야시장 복원을 확인할 수 없어요. 다른 항목 ${n}개를 복원했어요. 게임 상자를 다시 열어 저장을 확인해 주세요.` : `Could not confirm the Night Stall restore. Restored ${n} other items. Reopen Game Box and check its save.`);
         } else {
           msg(n ? 'msgRestored' : 'msgEmpty');
-          if (n) setTimeout(() => location.reload(), 700);
+          if (hasNight && n) { try { render(source); checkStamps(); } catch (e) {} }
+          if (n) restoreReload = setTimeout(() => { restoreReload = null; if (request === restoreRequest) location.reload(); }, 700);
         }
       };
       if (!hasCamp || !navigator.locks || typeof navigator.locks.request !== 'function') { restore(); return; }
       try {
         await navigator.locks.request(camp.lock, { ifAvailable: true }, lock => { if (lock) restore(); else msg('msgCampBusy'); });
       } catch (e) { msg('msgCampBusy'); }
-    }).catch(() => msg('msgBad'));
+    }).catch(() => { if (request === restoreRequest) msg('msgBad'); });
   };
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

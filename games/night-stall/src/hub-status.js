@@ -21,7 +21,7 @@ const nightPrimary=['nst.director.save','nst.management.save','nst.save'];
 const nightSlots=nightPrimary.flatMap(k=>[k,k+'.bak',k+'.broken']);
 const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const meaningful=v=>v!=null&&v!==false&&v!==0&&v!==''&&(!Array.isArray(v)||v.length>0)&&(!object(v)||Object.keys(v).length>0);
-const extra=(v,known)=>object(v)&&Object.keys(v).some(k=>!known.includes(k)&&meaningful(v[k]));
+const extra=(v,known)=>object(v)&&Object.keys(v).some(k=>!known.includes(k));
 function importInfo(raw){
  if(typeof raw!=='string'||!raw||raw.length>1000000)return{valid:false,progress:false,preserve:false,future:false};
  let value;try{value=JSON.parse(raw);}catch{return{valid:false,progress:false,preserve:false,future:false};}
@@ -30,10 +30,10 @@ function importInfo(raw){
  const s=globalThis.NSTSave.read({getItem:k=>k==='nst.save'?raw:null},globalThis.NSTEngine.restore);
  if(s.blocked)return{valid:false,progress:false,preserve:false,future:false};
  const positive=v=>Number.isFinite(v)&&v>0;
- const progress=!!(s.tour||s.pending||s.dailyPending||['nights','best','maxReached','maxEndlessPassed'].some(k=>positive(s.stats[k]))||s.stars?.some(positive)||s.discovered?.some(n=>n>1)||s.daily?.completed?.length||s.daily?.claimed?.length||s.daily?.adDays?.length||Object.values(s.daily?.best||{}).some(positive)||Object.values(s.daily?.bestWork||{}).some(positive)||positive(s.meta?.shards)||positive(s.meta?.coupons)||['startCoins','sauce','regulars','arms'].some(k=>positive(s.meta?.lv?.[k]))||globalThis.NSTContent.menuIds.some(k=>positive(s.meta?.mastery?.[k]))||Object.values(s.cosmetics||{}).some(v=>v===true)||s.adUsed?.claims?.length||positive(s.adUsed?.lastDouble)||s.adUsed?.relight===true);
+ const progress=!!(s.tour||s.pending||s.dailyPending||['nights','best','maxReached','maxEndlessPassed'].some(k=>positive(s.stats[k]))||s.stars?.some(positive)||s.discovered?.some(n=>n>1)||s.daily?.completed?.length||s.daily?.claimed?.length||s.daily?.adDays?.length||Object.keys(s.daily?.best||{}).length||Object.keys(s.daily?.bestWork||{}).length||positive(s.meta?.shards)||positive(s.meta?.coupons)||['startCoins','sauce','regulars','arms'].some(k=>positive(s.meta?.lv?.[k]))||globalThis.NSTContent.menuIds.some(k=>positive(s.meta?.mastery?.[k]))||Object.values(s.cosmetics||{}).some(v=>v===true)||s.adUsed?.claims?.length||positive(s.adUsed?.lastDouble)||s.adUsed?.relight===true);
  // Unknown retained fields are not proof that an incoming zero-record file contains progress.
  // They are nevertheless preserved when considering whether settings may replace existing data.
- const retained=extra(value,['v','lang','stats','meta','stars','discovered','settings','cosmetics','daily','adUsed','tour','pending','dailyPending','tourId'])||extra(s.stats,['nights','best','maxReached','maxEndlessPassed'])||extra(s.meta,['shards','lv','coupons','mastery'])||extra(s.meta?.lv,['startCoins','sauce','regulars','arms'])||extra(s.meta?.mastery,globalThis.NSTContent.menuIds)||extra(s.daily,['claimed','completed','adDays','best','bestWork'])||extra(s.adUsed,['lastDouble','relight','claims'])||(meaningful(s.adUsed?.lastDouble)&&!Number.isFinite(s.adUsed.lastDouble))||(meaningful(s.adUsed?.relight)&&typeof s.adUsed.relight!=='boolean');
+ const retained=Object.keys(s.meta?.mastery||{}).length>0||extra(value,['v','lang','stats','meta','stars','discovered','settings','cosmetics','daily','adUsed','tour','pending','dailyPending','tourId',...(value.v===0?['nights','best']:[])])||extra(s.stats,['nights','best','maxReached','maxEndlessPassed'])||extra(s.meta,['shards','lv','coupons','mastery'])||extra(s.meta?.lv,['startCoins','sauce','regulars','arms'])||extra(s.meta?.mastery,globalThis.NSTContent.menuIds)||extra(s.daily,['claimed','completed','adDays','best','bestWork'])||extra(s.adUsed,['lastDouble','relight','claims'])||(meaningful(s.adUsed?.lastDouble)&&!Number.isFinite(s.adUsed.lastDouble))||(meaningful(s.adUsed?.relight)&&typeof s.adUsed.relight!=='boolean');
  return{valid:true,progress,preserve:progress||retained,future:false};
 }
 NightStatus.importInfo=importInfo;
