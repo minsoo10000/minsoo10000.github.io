@@ -14,3 +14,12 @@ for(const [mode,expected] of [['title','play'],['ready','launch'],['fly','act'],
 test('already handled keys are not intercepted',()=>{const h=harness('fly');assert.equal(h.fire({defaultPrevented:true}),false);assert.deepEqual(h.calls,[])});
 test('held key does not repeatedly activate playfield',()=>{const h=harness('fly');assert.equal(h.fire({repeat:true}),true);assert.deepEqual(h.calls,[])});
 test('pause shortcut remains available',()=>{const h=harness('fly');h.fire({key:'p'});assert.deepEqual(h.calls,['pause'])});
+
+// Native key repeat must never undo the pause made by the initial keydown.
+for(const mode of ['ready','fly','paused','album']) for(const key of ['p','P','Escape']) test('held pause key stays stable '+mode+' '+key,()=>{
+ const h=harness(mode);assert.equal(h.fire({key,repeat:true}),false);assert.deepEqual(h.calls,[]);
+});
+for(const mode of ['ready','fly','paused','pick','album']) for(const prop of ['ctrlKey','metaKey','altKey','isComposing']) for(const key of [' ','Enter','p','Escape','1']) test('reserved key does not change flight '+mode+' '+prop+' '+JSON.stringify(key),()=>{
+ const h=harness(mode);assert.equal(h.fire({key,[prop]:true}),false);assert.deepEqual(h.calls,[]);
+});
+for(const [mode,expected] of [['ready','title'],['fly','pause'],['paused','resume'],['album','closeAlbum']]) for(const key of ['p','P','Escape']) test('fresh pause key still works '+mode+' '+key,()=>{const h=harness(mode);h.fire({key});assert.deepEqual(h.calls,[expected]);});

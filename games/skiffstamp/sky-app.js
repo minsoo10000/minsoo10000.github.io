@@ -196,14 +196,14 @@ const BIG = {title: 'play', result: 'again', paused: 'resume'};
 window.addEventListener('keydown', e => {
   const k = e.key;
   // Focused controls own their native activation; flight shortcuts belong to the playfield.
-  if (e.defaultPrevented || ((k === ' ' || k === 'Enter') && (e.target?.isContentEditable || e.target?.closest?.('button,a[href],input,select,textarea,summary,[role="button"],[role="link"]')))) return;
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || ((k === ' ' || k === 'Enter') && (e.target?.isContentEditable || e.target?.closest?.('button,a[href],input,select,textarea,summary,[role="button"],[role="link"]')))) return;
   if ((k === ' ' || k === 'Enter') && mode === 'fly') { e.preventDefault(); if (!e.repeat) act(); }
   else if ((k === ' ' || k === 'Enter') && mode === 'ready' && !e.repeat && (k === ' ' || !document.activeElement?.matches('button'))) { e.preventDefault(); launch(); }
   // with nothing focused, Enter or Space presses the big button of the screen that is open
   else if ((k === ' ' || k === 'Enter') && !e.repeat && BIG[mode] && !document.activeElement?.matches('button,a,input,summary')) { e.preventDefault(); $(BIG[mode]).click(); }
   else if (mode === 'pick' && /^[123]$/.test(k)) take(+k - 1);
   else if (mode === 'pick' && (k === 'ArrowRight' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowUp')) { const b = [...$('cards').children], i = b.indexOf(document.activeElement); b[(i + (k === 'ArrowRight' || k === 'ArrowDown' ? 1 : i < 0 ? 0 : 2)) % 3].focus(); e.preventDefault(); }
-  else if (k === 'Escape' || k === 'p' || k === 'P') { if (mode === 'fly') pause(); else if (mode === 'paused') resume(); else if (mode === 'album') closeAlbum(); else if (mode === 'ready') title(); }
+  else if (!e.repeat && (k === 'Escape' || k === 'p' || k === 'P')) { if (mode === 'fly') pause(); else if (mode === 'paused') resume(); else if (mode === 'album') closeAlbum(); else if (mode === 'ready') title(); }
 });
 document.addEventListener('contextmenu', e => { if (e.target === canvas) e.preventDefault(); });
 function resume() { setMode('fly'); acc = 0; last = 0; canvas.focus({preventScroll: true}); }
