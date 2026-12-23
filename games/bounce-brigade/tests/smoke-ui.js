@@ -148,7 +148,7 @@ if (Object.keys(U.state().rel).length !== 1) fail('the boss treasure from stage 
 // the endless shop: buy power twice, the next journey starts stronger
 E.btnMenu.click(); U.data().candy = 1000; E.btnShop.click();
 console.log('shop:', E.jshopList.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160));
-if (!/다음 레벨 받는 사탕 \+10% \(지금 사탕 \+0%\)/.test(E.jshopList.innerHTML)) fail('shop line should read next level, then now');
+if (!/data-shop-preview="candy">사탕 \+0% → 사탕 \+10%<\/span>/.test(E.jshopList.innerHTML)) fail('shop line should compare actual current and next candy bonus');
 const ps = U.data().jshop.power | 0; for (let i = 0; i < 2; i++) { const b = el('x'); b.attrs['data-jbuy'] = ''; b.getAttribute = () => 'power'; b.closest = sel => sel === '[data-jbuy]' ? b : null; doc.l.click.forEach(f => f({ target: b })); }
 if ((U.data().jshop.power | 0) !== ps + 2) fail('endless shop did not buy');
 // a journey saved by the version with a last stage carries over

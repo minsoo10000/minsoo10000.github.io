@@ -1719,11 +1719,19 @@
     $('candyNow').textContent = fmt(d.candy);
     if (shopReturn === 'result' && resultGrowth) {growthPrompt('shopGrowth',false,0); if(resultGrowth.hasNext)$('shopGrowth').textContent+=words(' · 구매한 시작 능력은 새 원정부터, 사탕 보너스는 다음 보상부터 적용돼요.',' · Starting stats apply to a new expedition; candy bonuses apply to later rewards.');}
     else $('shopGrowth').classList.add('hidden');
-    var jl = S.journeyLv(d), now = { power: T('피해 ×{n}', { n: mult(Math.pow(B.TUNE.kShop, jl.power)) }), balls: T('시작 공 {n}', { n: fmt(B.PARTY.balls + jl.balls) }), hearts: T('시작 하트 {n}', { n: fmt(3 + jl.hearts) }), candy: T('사탕 +{n}%', { n: fmt(10 * num(d.jshop.candy)) }), reroll: T('판마다 {n}번', { n: fmt(jl.reroll) }) };
+    function stat(id, extra) {
+      var jl = S.journeyLv(d), level = num(d.jshop[id]) + extra;
+      return id === 'power' ? T('피해 ×{n}', { n: mult(Math.min(1e300, B.fpow(B.TUNE.kShop, level))) })
+        : id === 'balls' ? T('시작 공 {n}', { n: fmt(B.PARTY.balls + level) })
+        : id === 'hearts' ? T('시작 하트 {n}', { n: fmt(3 + level) })
+        : id === 'candy' ? T('사탕 +{n}%', { n: fmt(10 * level) })
+        : T('판마다 {n}번', { n: fmt(jl.reroll + extra) });
+    }
     var ICON = { power: '⚡', balls: '●', hearts: '♥', candy: '🍬', reroll: '🔄' };
     $('jshopList').innerHTML = S.JTRACK_IDS.map(function (id) {
       var t = S.JTRACKS[id], lv = num(d.jshop[id]), c = S.jCost(d, id);
-      return '<div class="item"><div class="it"><b>' + ICON[id] + ' ' + esc(T(t.name)) + ' Lv ' + fmt(lv) + '</b><span>' + esc(T('다음 레벨 {a}', { a: T(t.text) })) + ' (' + esc(T('지금 {b}', { b: now[id] })) + ')</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>🍬 ' + fmt(c) + '</button></div>';
+      var short = Math.max(0, c - d.candy);
+      return '<div class="item"><div class="it"><b>' + ICON[id] + ' ' + esc(T(t.name)) + ' Lv ' + fmt(lv) + '</b><span>' + esc(T('다음 레벨 {a}', { a: T(t.text) })) + '</span><span class="shopComparison" data-shop-preview="' + id + '">' + esc(stat(id, 0)) + ' → ' + esc(stat(id, 1)) + '</span><span class="shopAfford" data-shop-shortage="' + id + '">' + esc(short > 0 ? words('사탕 ', 'Need ') + fmt(short) + words('개 더 필요', ' more candy') : words('구매 후 사탕 ', 'Candy after purchase: ') + fmt(d.candy - c)) + '</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>🍬 ' + fmt(c) + '</button></div>';
     }).join('');
   }
   function goalName(q) { return q.kind === 'res' ? words('원소 공명 ' + q.need + '가지 깨우기', 'Wake ' + q.need + ' resonance(s)') : words('합체 공 ' + q.need + '가지 만들기', 'Create ' + q.need + ' fused balls'); }

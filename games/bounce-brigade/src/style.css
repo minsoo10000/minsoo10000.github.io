@@ -386,3 +386,7 @@ a.gamebox-back[hidden] { display:none!important; }
 
 /* the 3D table lies under this canvas: the painted land behind the board steps aside, and comes back with the drawn board */
 canvas.in3d { background:none!important; }
+
+/* Exact next-purchase comparison stays in the item text, not inside the buy target. */
+#jshopList .shopComparison{display:block;margin-top:5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+#jshopList .shopAfford{display:block;margin-top:3px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}

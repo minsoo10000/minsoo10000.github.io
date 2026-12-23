@@ -12,6 +12,7 @@
     "sim:stages": "node tools/bot.js --stages 3 --shop x",
     "sim:endless": "node tools/bot.js --endless 10",
     "sim:balance": "node tools/balance-audit.js",
-    "build:crazygames": "node tools/build.js --crazygames"
+    "build:crazygames": "node tools/build.js --crazygames",
+    "test:shop-preview": "node tests/shop-preview.browser.cjs"
   }
 }
