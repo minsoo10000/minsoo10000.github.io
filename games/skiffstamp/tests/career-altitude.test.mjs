@@ -84,3 +84,16 @@ test('broken optional telemetry cannot break an otherwise valid in-air checkpoin
   }
   const r = S.empty(); r.checkpoint = S.create(); A.deepEqual(S.readRecord(r).checkpoint, r.checkpoint);
 });
+
+test('actual short jet dashes accumulate fractional seconds across flights and save reloads', () => {
+  let r = S.empty(); r.craft = r.unlocked = 4; r.licenses[4].stage = 2; let actual = 0;
+  for (let seed = 21; seed <= 27; seed++) {
+    const s = S.create({seed, craft: 4, id: r.next});
+    while (s.phase !== 'landed') { if (s.phase === 'pick') S.pick(s, s.offer.findIndex(k => k !== 'rocket')); else S.step(s); A.ok(s.t < 120); }
+    actual += s.log.dash; const result = S.settle(r, s); r = S.readRecord(JSON.parse(JSON.stringify(r)));
+    if (actual < 10) { A.equal(r.licenses[4].stage, 2); A.ok(Math.abs(r.licenses[4].progress - actual) < 1e-9); A.equal(result.certificate, null); }
+    else { A.equal(r.licenses[4].stage, 3); A.equal(result.certificate.stage, 2); A.equal(r.licenses[4].progress, 0); }
+  }
+  A.ok(actual > 11 && actual < 12); A.equal(r.licenses[4].stage, 3);
+  for (const craft of [1, 4]) { const save = S.empty(); save.licenses[craft] = {stage: 2, progress: 1.23456789}; A.equal(S.readRecord(JSON.parse(JSON.stringify(save))).licenses[craft].progress, 1.23456789); }
+});

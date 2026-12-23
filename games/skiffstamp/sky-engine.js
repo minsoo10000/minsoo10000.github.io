@@ -11,7 +11,7 @@ export const CONTRACTS = CRAFT.map((_, i) => [
   {kind: ['rings', 'climbed', 'bounces', 'rings', 'dash', 'stars'][i], goal: [8, 30, 2, 18, 10, 4][i], reward: 80 + i * 45},
   {kind: 'route', goal: ROUTE[i], mail: MAIL[i], reward: i < 5 ? CRAFT[i + 1].fee : 1500}
 ]);
-const licenses = v => CRAFT.map((_, i) => ({stage: clamp(whole(v?.[i]?.stage), 0, 4), progress: whole(v?.[i]?.progress)}));
+const licenses = v => CRAFT.map((_, i) => ({stage: clamp(whole(v?.[i]?.stage), 0, 4), progress: Math.max(0, num(v?.[i]?.progress, 0))}));
 export function contract(r, craft = r.craft) {
   const l = r.licenses?.[craft] || {stage: 0, progress: 0}, task = CONTRACTS[craft]?.[l.stage];
   return task ? {...task, stage: l.stage, progress: Math.min(task.goal, l.progress)} : null;
@@ -208,7 +208,7 @@ export function settle(r, s) {
   const task = contractProgress(r, s); let certificate = null;
   r.licenses = licenses(r.licenses);
   if (task) {
-    const l = r.licenses[s.craft]; l.progress = Math.floor(task.progress);
+    const l = r.licenses[s.craft]; l.progress = task.progress;
     if (task.done) { l.stage++; l.progress = 0; bonus += task.reward; certificate = {craft: s.craft, stage: task.stage, reward: task.reward}; }
   }
   const record = dist > r.best; r.stops = Math.max(r.stops, s.stop); r.coins += earned + bonus; r.flights++; r.best = Math.max(r.best, dist); r.letters += s.letters; r.combo = Math.max(r.combo, s.top); r.settled = s.id; r.next = Math.max(r.next, s.id + 1); r.checkpoint = null;
