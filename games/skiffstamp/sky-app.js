@@ -202,7 +202,8 @@ window.addEventListener('keydown', e => {
   else if ((k === ' ' || k === 'Enter') && mode === 'ready' && !e.repeat && (k === ' ' || !document.activeElement?.matches('button'))) { e.preventDefault(); launch(); }
   // with nothing focused, Enter or Space presses the big button of the screen that is open
   else if ((k === ' ' || k === 'Enter') && !e.repeat && BIG[mode] && !document.activeElement?.matches('button,a,input,summary')) { e.preventDefault(); $(BIG[mode]).click(); }
-  else if (mode === 'pick' && /^[123]$/.test(k)) take(+k - 1);
+  // A digit held before delivery is not a new gift choice.
+  else if (mode === 'pick' && /^[123]$/.test(k) && !e.repeat) take(+k - 1);
   else if (mode === 'pick' && (k === 'ArrowRight' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowUp')) { const b = [...$('cards').children], i = b.indexOf(document.activeElement); b[(i + (k === 'ArrowRight' || k === 'ArrowDown' ? 1 : i < 0 ? 0 : 2)) % 3].focus(); e.preventDefault(); }
   else if (!e.repeat && (k === 'Escape' || k === 'p' || k === 'P')) { if (mode === 'fly') pause(); else if (mode === 'paused') resume(); else if (mode === 'album') closeAlbum(); else if (mode === 'ready') title(); }
 });

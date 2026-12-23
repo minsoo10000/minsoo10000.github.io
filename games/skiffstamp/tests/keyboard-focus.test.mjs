@@ -23,3 +23,6 @@ for(const mode of ['ready','fly','paused','pick','album']) for(const prop of ['c
  const h=harness(mode);assert.equal(h.fire({key,[prop]:true}),false);assert.deepEqual(h.calls,[]);
 });
 for(const [mode,expected] of [['ready','title'],['fly','pause'],['paused','resume'],['album','closeAlbum']]) for(const key of ['p','P','Escape']) test('fresh pause key still works '+mode+' '+key,()=>{const h=harness(mode);h.fire({key});assert.deepEqual(h.calls,[expected]);});
+
+// A key held before delivery is not a fresh choice when its offer appears.
+for(const key of ["1","2","3"]) test("held gift digit does not choose "+key,()=>{const h=harness("pick");assert.equal(h.fire({key,repeat:true}),false);assert.deepEqual(h.calls,[]);h.fire({key,repeat:false});assert.deepEqual(h.calls,[Number(key)-1]);});

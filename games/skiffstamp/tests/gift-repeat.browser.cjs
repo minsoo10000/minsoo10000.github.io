@@ -1,0 +1,18 @@
+'use strict';
+// Natural flight, real Hub entry and trusted key down/up; only an isolated older synthetic save is supplied.
+const A=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
+const root=path.resolve(process.env.SITE_ROOT||path.join(__dirname,'../../..'));
+const old={version:3,coins:900,levels:{launcher:4,wing:3,pilot:2,rider:2},flights:9,best:4210,craft:2,unlocked:2,next:10,settled:9,checkpoint:null,last:null};
+const server=http.createServer((q,r)=>{try{let f=path.join(root,new URL(q.url,'http://x').pathname);if(fs.statSync(f).isDirectory())f=path.join(f,'index.html');r.setHeader('content-type',f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html;charset=utf-8');r.end(fs.readFileSync(f));}catch{r.writeHead(404).end()}});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));try{for(const engine of ['chromium','webkit']){const browser=await pw[engine].launch();try{for(const [w,h] of [[390,844],[1280,800]]){const context=await browser.newContext({viewport:{width:w,height:h},hasTouch:w<500,isMobile:w<500,serviceWorkers:'block'}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));try{
+ await page.addInitScript(v=>{if(!localStorage.getItem('skiffstamp-flight-v1'))localStorage.setItem('skiffstamp-flight-v1',JSON.stringify(v))},old);
+ await page.goto('http://127.0.0.1:'+server.address().port+'/games/');await page.locator('a[href="skiffstamp/index.html"]:visible').first().click();await page.waitForFunction(()=>window.__sky&&document.getElementById('play').onclick);
+ await page.locator('#play').click();await page.locator('#launch').click();await page.locator('#scene').focus();const key=engine==='webkit'&&w===1280?'3':w<500?'1':'2';
+ await page.keyboard.down(key);await page.waitForFunction(()=>__sky.mode==='pick',null,{timeout:20000});await page.waitForTimeout(500);
+ const snapshot=()=>page.evaluate(()=>({mode:__sky.mode,run:JSON.stringify(__sky.run),raw:JSON.stringify(Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])))}));
+ const before=await snapshot();A.equal(before.mode,'pick');for(let n=0;n<4;n++){await page.keyboard.down(key);await page.waitForTimeout(70);A.deepEqual(await snapshot(),before,'held digit cannot consume any gift or rewrite a checkpoint');}
+ await page.keyboard.up(key);A.deepEqual(await snapshot(),before,'release alone does not choose');await page.keyboard.press(key);await page.waitForFunction(()=>__sky.mode==='fly');A.equal(await page.evaluate(()=>__sky.run.offer),null,'a distinct press still chooses');
+ await page.locator('#pause').click();const checkpoint=await page.evaluate(()=>structuredClone(__sky.rec.checkpoint));A.ok(checkpoint);await page.reload();await page.waitForFunction(()=>window.__sky&&document.getElementById('play').onclick);await page.locator('#play').click();await page.waitForFunction(()=>__sky.mode==='paused');A.deepEqual(await page.evaluate(()=>__sky.run),checkpoint,'chosen gift and flight restore exactly');
+ A.deepEqual(errors,[]);if(process.env.EVIDENCE_DIR){fs.mkdirSync(process.env.EVIDENCE_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.EVIDENCE_DIR,engine+'-'+w+'-gift-resume.png')})}console.log('PASS natural held gift digit/new choice/save',engine,w,key);
+ }finally{await context.close()}}}finally{await browser.close()}}}finally{await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);server.closeAllConnections();server.close();process.exitCode=1});
