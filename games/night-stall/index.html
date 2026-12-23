@@ -393,27 +393,38 @@ const api={menuIds,chapters,rumors,cosmetics,i18n,rarityWeights,chapterFor,event
 (function(g){
 'use strict';
 const P=g.NSTPath||(typeof require==='function'?require('./path'):null), DT=1/60;
-const spaces=new WeakMap;
+const spaces=new WeakMap,freeCells=new WeakMap;
 const active=s=>s.quality===3;
 const station=(s,id)=>s.stations.find(z=>String(z.uid)===String(id));
 const front=z=>({x:z.x,y:Math.min(680,z.y+100)});
-const serving=c=>({x:c.table.x-80,y:c.table.y});
+// A handoff must be reachable AND adjacent to the real customer, not merely the nearest point to a blocked offset.
+function serving(s,c,a){
+ const key=s.ops.flow.epoch+'|'+c.table.x+','+c.table.y;
+ if(a.job?.serviceKey===key&&a.job?.servicePoint)return a.job.servicePoint;
+ const points=[];for(let y=180;y<=660;y+=40)for(let x=180;x<=1100;x+=40){const q={x,y},d=dist(q,c.table);if(d<=100&&free(s,q))points.push(q);}
+ const preferred={x:c.table.x-80,y:c.table.y};points.sort((p,q)=>(dist(p,preferred)+dist(p,a)*.01)-(dist(q,preferred)+dist(q,a)*.01));
+ for(const q of points){const same=Math.floor(a.x/40)===Math.floor(q.x/40)&&Math.floor(a.y/40)===Math.floor(q.y/40);if(same||P.route({x:a.x/40,y:a.y/40},{x:q.x/40,y:q.y/40},s.ops.flow.blocked).length){if(a.job){a.job.servicePoint=q;a.job.serviceKey=key;}return q;}}
+ return null;
+}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function init(s){
  if(s.ops.flow)return s.ops.flow;
  const ids=new Set;let next=Math.max(0,...s.stations.map(z=>Number.isSafeInteger(z.uid)?z.uid:0))+1;for(const z of s.stations){if(!Number.isSafeInteger(z.uid)||z.uid<1||ids.has(z.uid))z.uid=next++;ids.add(z.uid);}
  const a=s.player;Object.assign(a,{id:'owner',role:'owner',job:null,carry:null,steps:0});a.path=[];
- return s.ops.flow={actors:[a],nextDish:1,topology:'',ownerOrder:null,produced:0,delivered:0};
+ return s.ops.flow={actors:[a],nextDish:1,epoch:0,topology:'',ownerOrder:null,produced:0,delivered:0};
 }
-function free(s,p){return p.x>=160&&p.x<=1120&&p.y>=160&&p.y<=680&&![...s.stations,...s.counters].some(z=>Math.abs(p.x-z.x)<82&&p.y>z.y-55&&p.y<z.y+62);}
+function free(s,p){const epoch=s.ops.flow?.topology||topology(s),isCell=p.x%40===20&&p.y%40===20,key=p.x+','+p.y;let memo=freeCells.get(s);if(!memo||memo.epoch!==epoch){memo={epoch,cells:new Map};freeCells.set(s,memo);}if(isCell&&memo.cells.has(key))return memo.cells.get(key);let ok=p.x>=160&&p.x<=1120&&p.y>=160&&p.y<=680;if(ok)for(const list of [s.stations,s.counters]){for(const z of list)if(Math.abs(p.x-z.x)<82&&p.y>z.y-55&&p.y<z.y+62){ok=false;break;}if(!ok)break;}if(isCell)memo.cells.set(key,ok);return ok;}
 function topology(s){return [...s.stations,...s.counters].map(z=>[z.uid,z.x,z.y].join(',')).join(';');}
 function grid(s){const out=[];for(let y=0;y<18;y++)for(let x=0;x<32;x++)if(!free(s,{x:x*40+20,y:y*40+20}))out.push({x,y});return out;}
-function nearest(s,to){const t=topology(s);let memo=spaces.get(s);if(!memo||memo.t!==t){const points=[];for(let y=180;y<=660;y+=40)for(let x=180;x<=1100;x+=40)if(free(s,{x,y}))points.push({x,y});memo={t,points,cache:new Map};spaces.set(s,memo);}const key=to.x+','+to.y;if(memo.cache.has(key))return memo.cache.get(key);let best=null;for(const p of memo.points)if(!best||dist(p,to)<dist(best,to))best=p;if(memo.cache.size>256)memo.cache.clear();memo.cache.set(key,best);return best;}
+function nearest(s,to){const t=s.ops.flow?.topology||topology(s);let memo=spaces.get(s);if(!memo||memo.t!==t){const points=[];for(let y=180;y<=660;y+=40)for(let x=180;x<=1100;x+=40)if(free(s,{x,y}))points.push({x,y});memo={t,points,cache:new Map};spaces.set(s,memo);}const key=to.x+','+to.y;if(memo.cache.has(key))return memo.cache.get(key);let best=null;for(const p of memo.points)if(!best||dist(p,to)<dist(best,to))best=p;if(memo.cache.size>256)memo.cache.clear();memo.cache.set(key,best);return best;}
 function walk(s,a,to,api){
  if(a.entering){const speed=DT*260;const dx=1120-a.x;if(Math.abs(dx)>speed){a.x+=Math.sign(dx)*speed;a.moving=true;a.steps+=speed/70;a.yaw=-Math.PI/2;return false;}a.x=1120;a.entering=false;a.routeKey=null;}
  const goal=nearest(s,to);if(!goal)return false;
- const key=goal.x+','+goal.y+'|'+s.ops.flow.topology;
- if(a.routeKey!==key){a.path=P.route({x:a.x/40,y:a.y/40},{x:goal.x/40,y:goal.y/40},s.ops.flow.blocked);a.routeKey=key;}
+ // A live furniture move may enclose somebody. Walk to the closest free edge before resuming any job.
+ if(a.evacuate&&!free(s,a)){const d=dist(a,goal),length=Math.min(d,DT*230);if(d){a.x+=(goal.x-a.x)*length/d;a.y+=(goal.y-a.y)*length/d;}a.moving=length>0;a.steps+=length/70;return d<=length;}
+ if(a.x===goal.x&&a.y===goal.y){a.moving=false;return true;}
+ const key=goal.x+','+goal.y+'|'+s.ops.flow.epoch;
+ if(a.routeKey!==key){a.path=P.route({x:a.x/40,y:a.y/40},{x:goal.x/40,y:goal.y/40},s.ops.flow.blocked);a.routeKey=key;if(!a.path.length&&Math.floor(a.x/40)===Math.floor(goal.x/40)&&Math.floor(a.y/40)===Math.floor(goal.y/40)&&dist(a,goal)>2)a.path=[{...goal}];}
  const before={x:a.x,y:a.y};let left=DT*(a.role==='cook'?230:260)*(s.plan==='compact'&&(a.carry||a.job?.phase==='toPickup')?4.25/3.35:1)*(1+.06*Math.min(30,s.lv.staff))*(1+api.effect(s,'staffSpeed'))*api.walkMultiplier(s);
  while(a.path.length&&left>0){const p=a.path[0],d=dist(a,p);if(d<=left){a.x=p.x;a.y=p.y;a.path.shift();left-=d;}else{a.x+=(p.x-a.x)*left/d;a.y+=(p.y-a.y)*left/d;left=0;}}
  a.moving=dist(before,a)>.001;a.steps+=dist(before,a)/70;if(a.moving)a.yaw=Math.atan2(a.x-before.x,a.y-before.y);return dist(a,goal)<2;
@@ -450,13 +461,13 @@ function assign(s,a,list,api){
   if(exact)role='full';else role=f.ownerOrder?.kind;
  }
  if(!['cook','service','full'].includes(role)){a.moving=false;a.act='idle';return;}
- if(a.carry){const c=(exact&&exact.menu===a.carry.menu?exact:null)||list.find(c=>c.menu===a.carry.menu&&!claimed(s,c.id,a));if(c){a.job={phase:'toGuest',customer:c.id,menu:c.menu};return;}const z=station(s,a.carry.station)||s.stations.find(z=>z.id===a.carry.menu);if(z)a.job={phase:'return',station:z.uid,menu:a.carry.menu};return;}
+ if(a.carry){const c=(exact&&exact.menu===a.carry.menu&&!claimed(s,exact.id,a)?exact:null)||(exact?null:list.find(c=>c.menu===a.carry.menu&&!claimed(s,c.id,a)));if(c){a.job={phase:'toGuest',customer:c.id,menu:c.menu};return;}const z=station(s,a.carry.station)||s.stations.find(z=>z.id===a.carry.menu);if(z)a.job={phase:'return',station:z.uid,menu:a.carry.menu};return;}
  const eligible=exact?[exact]:list;
  if(role==='service'||role==='full')for(const c of eligible){if(claimed(s,c.id,a))continue;const q=available(s,c.menu);if(q){q.claim=a.id;a.job={phase:'toPickup',customer:c.id,menu:c.menu,dish:q.id,station:q.station};return;}}
  if(role==='service')return;
  if(o.ready.length+f.actors.filter(z=>['toCook','cooking'].includes(z.job?.phase)).length>=api.displayCapacity(s))return;
  const menuCounts={};for(const c of list)menuCounts[c.menu]=(menuCounts[c.menu]||0)+1;
- for(const c of eligible){if(role==='full'&&claimed(s,c.id,a))continue;
+ const seenMenus=new Set;for(const c of eligible){if(role==='cook'){if(seenMenus.has(c.menu))continue;seenMenus.add(c.menu);}if(role==='full'&&claimed(s,c.id,a))continue;
   const supply=o.ready.filter(q=>q.menu===c.menu).length+f.actors.filter(b=>b!==a&&(b.carry?.menu===c.menu||['toCook','cooking'].includes(b.job?.phase)&&b.job.menu===c.menu)).length;
   if(role==='cook'&&supply>=(menuCounts[c.menu]||0))continue;
   const z=stove(s,c.menu,a,role==='cook'&&a.role==='owner'?o.ownerStation:null);if(!z)continue;
@@ -464,7 +475,7 @@ function assign(s,a,list,api){
  }
 }
 function step(s,api){
- const f=init(s),o=s.ops,t=topology(s);if(t!==f.topology){f.topology=t;f.blocked=grid(s);for(const a of f.actors){a.routeKey=null;if(!free(s,a))a.evacuate=nearest(s,a);}}
+ const f=init(s),o=s.ops,t=topology(s);if(t!==f.topology){f.topology=t;f.epoch++;f.blocked=grid(s);for(const a of f.actors){a.routeKey=null;if(!free(s,a))a.evacuate=nearest(s,a);}}
  for(const role of ['cook','service'])for(let i=0;i<o.crew[role];i++)if(!f.actors.some(a=>a.id===role+i)){const p=nearest(s,front(s.counter))||{x:640,y:480};f.actors.push({...p,x:1400,entering:true,id:role+i,role,path:[],job:null,carry:null,steps:0});}
  // Customers walk to an unoccupied table. They never fetch food from a till.
  for(const c of s.customers){const p=customerSpot(s,c);if(!p){c.arrived=false;continue;}if(!c.walker)c.walker={x:1400,y:660,entering:true,path:[],role:'guest',steps:0};c.arrived=walk(s,c.walker,p,api);}
@@ -475,27 +486,28 @@ function step(s,api){
   if(!j){assign(s,a,list,api);j=a.job;if(!j)continue;}
   const z=station(s,j.station),c=list.find(c=>c.id===j.customer);
   if(['toCook','cooking','toPickup','return'].includes(j.phase)&&(!z||z.id!==j.menu)){cancel(s,a);continue;}
-  if(j.phase==='toCook'){if(walk(s,a,front(z),api)){j.phase='cooking';j.duration=Math.max(.55,api.menus.find(m=>m.id===j.menu).cook/(1+.15*s.lv.fire)/(1+api.effect(s,'menuCook',j.menu)));j.elapsed=0;}continue;}
+  if(j.phase==='toCook'){if(walk(s,a,front(z),api)){j.phase='cooking';j.duration=Math.max(.55,api.menus.find(m=>m.id===j.menu).cook/(1+.15*s.lv.fire)/(1+api.effect(s,'menuCook',j.menu)));j.elapsed=0;j.stationAt={x:z.x,y:z.y};}continue;}
   if(j.phase==='cooking'){
-   if(dist(a,nearest(s,front(z)))>2){j.phase='toCook';j.elapsed=0;continue;}
+   if(j.stationAt?.x!==z.x||j.stationAt?.y!==z.y||dist(a,nearest(s,front(z)))>2){j.phase='toCook';j.elapsed=0;z.clock=0;continue;}
    a.act='work';j.elapsed+=DT;z.clock=j.elapsed;
-   if(j.elapsed+1e-9>=j.duration){const q={id:f.nextDish++,menu:j.menu,station:z.uid,from:{x:z.x,y:z.y},at:s.time};f.produced++;z.clock=0;
+   if(j.elapsed+1e-9>=j.duration){if(!j.customer&&o.ready.length>=api.displayCapacity(s)){j.elapsed=j.duration;continue;}const q={id:f.nextDish++,menu:j.menu,station:z.uid,from:{x:z.x,y:z.y},at:s.time};f.produced++;z.clock=0;
     if(j.customer){a.carry=q;a.pickedAt=q.at;a.tray=[q.menu];a.job={phase:'toGuest',customer:j.customer,menu:j.menu};}else{o.ready.push(q);cancel(s,a);}}
    continue;
   }
   if(j.phase==='toPickup'){const q=o.ready.find(q=>q.id===j.dish&&q.claim===a.id);if(!q){cancel(s,a);continue;}
    if(walk(s,a,front(z),api)){o.ready.splice(o.ready.indexOf(q),1);delete q.claim;a.carry=q;a.pickedAt=q.at;a.tray=[q.menu];a.job={phase:'toGuest',customer:j.customer,menu:j.menu};}continue;}
-  if(j.phase==='return'){if(walk(s,a,front(z),api)){if(a.carry){a.carry.station=z.uid;a.carry.from={x:z.x,y:z.y};o.ready.push(a.carry);}a.carry=null;a.tray=[];cancel(s,a);}continue;}
+  if(j.phase==='return'){if(walk(s,a,front(z),api)){if(a.carry){if(o.ready.length>=api.displayCapacity(s))continue;a.carry.station=z.uid;a.carry.from={x:z.x,y:z.y};o.ready.push(a.carry);}a.carry=null;a.tray=[];cancel(s,a);}continue;}
   if(j.phase==='toGuest'){
    if(!a.carry||a.carry.menu!==c?.menu){cancel(s,a);continue;}
-   if(!walk(s,a,serving(c),api)||(!c.boss&&!c.arrived))continue;
+   const point=serving(s,c,a);if(!point||!walk(s,a,point,api)||(!c.boss&&!c.arrived))continue;
    j.phase='handoff';j.elapsed=0;continue;
   }
   if(j.phase==='handoff'){
-   if(!a.carry||!c||dist(a,nearest(s,serving(c)))>2||(!c.boss&&!c.arrived)){j.phase='toGuest';continue;}
+   const point=c&&serving(s,c,a);if(!a.carry||!c||!point||dist(a,point)>2||dist(a,c.table)>100||(!c.boss&&!c.arrived)){j.phase='toGuest';continue;}
    a.act='work';j.elapsed+=DT;if(j.elapsed<.3)continue;
    const before=s.revenue,ok=c.boss?api.bossProgress(s,j.menu):api.deliver(s,a,false,c);
-   if(ok){f.delivered++;if(c.boss)o.bossServes++;if(a.role==='owner'&&o.errand?.id===c.id){const tip=(s.revenue-before)*.2;s.revenue=api.cap(s.revenue+tip);s.coins=api.cap(s.coins+tip);const fx=s.fx.at(-1);if(fx?.who===c.id){fx.value+=tip;fx.heart=true;}o.cared=(o.cared||0)+1;}}
+   if(!ok){j.phase='toGuest';j.servicePoint=null;j.serviceKey=null;j.elapsed=0;continue;}
+   if(ok){f.delivered++;if(c.boss){o.bossServes++;f.lastBossMenu=j.menu;}if(a.role==='owner'&&o.errand?.id===c.id){const tip=(s.revenue-before)*.2;s.revenue=api.cap(s.revenue+tip);s.coins=api.cap(s.coins+tip);const fx=s.fx.at(-1);if(fx?.who===c.id){fx.value+=tip;fx.heart=true;}o.cared=(o.cared||0)+1;}}
    a.carry=null;a.tray=[];cancel(s,a);
   }
  }
@@ -570,11 +582,11 @@ function end(s){s.phase='result';if(s.boss?.done){s.coins=cap(s.coins+s.revenue*
 // The opening shift can end on the player's terms once the existing sales target is secured.
 function canCloseOpening(s){if(!managed(s)||s.mode!=='tour'||s.phase!=='playing'||s.time>=s.duration)return false;return s.night===1?s.time>=45&&s.revenue>=goal(s):s.time>=20&&s.revenue>=goal(s)*2.2&&(!s.boss||s.boss.done);}
 function closeOpening(s){if(!canCloseOpening(s))return false;end(s);return true;}
-// Physical travel replaces the old virtual delivery timer. The early curve is retuned (1.25 vs 1.62)
+// Physical travel replaces the old virtual delivery timer. The early curve is retuned (1.31 vs 1.62)
 // so paid crews plus active owner work can still progress through the first district without resetting assets.
 // Targets keep pace with a stall that is being improved. A first tour without permanent boosts ends about a quarter in;
 // the boosts bought with moon shards carry later tours further, and the target keeps rising after night 48.
-const GOAL={start:100,early:1.25,turn:11,late:1.12,boss:1.18,endless:1.06},LEGACY_GOAL={...GOAL,start:115,early:1.62};
+const GOAL={start:100,early:1.31,turn:11,late:1.12,boss:1.18,endless:1.06},LEGACY_GOAL={...GOAL,start:115,early:1.62};
 // The daily night starts everyone alike, so its stars are set per market, not per tour.
 const DAILY=[160,440,620,1450,1800,1850],WORK_DAILY=[70,90,110,140,180,200];
 function goal(s){if(managed(s)&&s.mode==='daily')return (s.serviceRules===2?WORK_DAILY:DAILY)[Math.ceil(((s.night-1)%48+1)/8)-1];if(!managed(s)||s.night<=3)return C.target(s.night);const n=s.night,G=s.serviceRules===1?LEGACY_GOAL:GOAL;return Math.round(cap(G.start*C.pow(G.early,Math.min(n,G.turn)-4)*C.pow(G.late,Math.min(48,Math.max(n,G.turn))-G.turn)*(n%8===0?G.boss:1)*C.pow(G.endless,Math.max(0,n-48))));}
@@ -1518,7 +1530,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
   }
   function physicalView(s,p,v,still) {
     const f=g.NSTServiceFlow.init(s), now=s.time, dt=clamp(now-v.time,0,.2);v.time=now;v.need=[];v.more=0;v.fresh=false;
-    const person=a=>({...p.map(a),id:a.id,role:a.role,moving:!still&&a.moving,steps:a.steps||0,yaw:a.yaw||0,carry:a.carry?.menu||null,act:a.act||'idle',job:a.job});
+    const person=a=>({...p.map(a),id:a.id,artId:a.role==='cook'?20+Number(String(a.id).replace(/\D/g,'')):a.role==='service'?30+Number(String(a.id).replace(/\D/g,'')):0,role:a.role,moving:!still&&a.moving,steps:a.steps||0,yaw:a.yaw||0,carry:a.carry?.menu||null,act:a.act||'idle',job:a.job});
     v.owner=person(f.actors[0]);v.crew={cook:f.actors.filter(a=>a.role==='cook').map(person),service:f.actors.filter(a=>a.role==='service').map(person)};
     const here=new Set(s.customers.map(c=>c.id));
     for(const [id,a]of v.guests)if(!here.has(id)){v.guests.delete(id);v.gone.push({...a,at:now,happy:s.fx.some(q=>q.who===id),hold:a.menu});}
@@ -1529,7 +1541,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     for(const fx of s.fx)if(!v.known.has(fx)){v.known.set(fx,true);const p0=p.map({x:fx.x,y:fx.y+40});v.tossed.push({f:fx,at:fx.t,x:p0.x,y:p0.y,px:p0.x,py:p0.y});}
     v.tossed=v.tossed.filter(q=>now-q.at<1.1);if(v.known.size>100)v.known=new Map(s.fx.map(q=>[q,true]));
     v.world={walls:wallsOf(p),people:[v.owner,...v.crew.cook,...v.crew.service,...v.guests.values()]};
-    v.boss=s.boss?{...p.map(g.NSTServiceFlow.nearest(s,{x:1100,y:420})),moving:false,steps:0,yaw:0}:null;
+    v.boss=s.boss?{...p.map(g.NSTServiceFlow.nearest(s,{x:1100,y:420})),moving:false,steps:0,yaw:0,hold:f.lastBossMenu||null}:null;
     return v;
   }
   const stockOnStage=(s,z)=>g.NSTServiceFlow?.active(s)?s.ops.ready.filter(q=>q.station===z.uid).length:z.stock;
@@ -1683,12 +1695,12 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     strollers(s, p, still, (i, x, y, dir) => d.person(x, y - 22, .8, { ...base, role: 'guest', id: i + 2, hat: i % 3 === 0, mood: 'waiting', walk: true, yaw: dir * 1.4 }));
     for (const z of p.stations) d.stall('s' + z.uid, z.x, z.y, z.scale, { ...base, menu: z.id, level: s.lv.fire, stock: stockOnStage(s,z.z), label: t[z.id] });
     p.counters.forEach((q, i) => d.counter('c' + i, q.x, q.y, p.scale, { ...base, label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), shelf: shelf(v, i).slice(0, 5).map(z => z.menu) }));
-    for (const a of [...v.crew.cook, ...v.crew.service]) helper(a.x, a.y, a.role, a.id, { work: a.act === 'work' && !a.moving, walk: a.moving, steps: a.steps, carry: a.carry, yaw: a.yaw });
+    for (const a of [...v.crew.cook, ...v.crew.service]) helper(a.x, a.y, a.role, a.artId??a.id, { work: a.act === 'work' && !a.moving, walk: a.moving, steps: a.steps, carry: a.carry, yaw: a.yaw });
     const list = o.errands || [];
     for (const [id, q] of v.guests) { if(g.NSTServiceFlow?.active(s)&&q.q.arrived)d.table(q.x-14,q.y+10,.9);const order = o.errand?.id === id || list.includes(id); d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id, hat: id % 5 === 0, mood: q.held ? 'happy2' : q.q.left < 8 ? 'angry' : 'waiting', walk: q.moving, steps: q.steps, carry: q.hold, yaw: q.yaw }); if (order || (q.q.left < 8 && !q.held)) d.guests(q.x, q.y, order); }
     for (const q of v.gone) d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', carry: q.happy ? q.hold : null, walk: q.moving, steps: q.steps, yaw: q.yaw });
     const w = v.owner; d.person(w.x, w.y, 1.38, { ...base, role: 'owner', id: 0, mood: 'happy2', walk: w.moving, steps: w.steps, work: w.act === 'work' && !w.moving, carry: w.carry, yaw: w.yaw });
-    if (v.boss) d.person(v.boss.x, v.boss.y, 1.75, { ...base, walk: v.boss.moving, steps: v.boss.steps, yaw: v.boss.yaw, role: 'guest', id: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', carry: s.boss.menus[0] });
+    if (v.boss) d.person(v.boss.x, v.boss.y, 1.75, { ...base, walk: v.boss.moving, steps: v.boss.steps, yaw: v.boss.yaw, role: 'guest', id: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', carry: g.NSTServiceFlow?.active(s)?v.boss.hold:s.boss.menus[0] });
     s.pickups.slice(0, 6).forEach((_, i) => { const q = coin(p, i); d.coin(q.x, q.y, i, still); });
     s.gulls.forEach((b, i) => { const q = gull(p, b, i); d.gull(q.x, q.y, clamp(1 - b.age / 4, 0, 1), still); });
     for (const q of v.tossed) { if (!q.f) continue; if (!q.popped) { q.popped = true; if (!still) d.pop(q.px ?? q.x, q.py ?? q.y, q.f.heart ? '#ff9d8e' : '#ffd860', q.f.heart ? 14 : 8); } }
@@ -1704,7 +1716,8 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     const d = Math.min(2, g.devicePixelRatio || 1), cw = Math.round(r.width * d), ch = Math.round(r.height * d); if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; }
     const p = place(s, r.width, r.height), v = animate(s, p, still), a = g.NSTArt, o = s.ops, time = still ? 0 : s.time, phase = still ? 0 : (s.time * 2.4) % 1;
     c.setTransform(cw / p.W, 0, 0, cw / p.W, 0, 0); const three = live() && g.NST3.frame(el, p, { chapter: NSTEngine.chapter(s.night).id, style, still }, d => figures(d, s, t, p, v, still, style));
-    if (three) { c.clearRect(0, 0, p.W, p.H + 2); signs(c, s, p, v, still); }
+    // Composite the actual WebGL frame and HUD in one canvas: WebKit may drop the separate GPU layer under a transparent 2D HUD.
+    if (three) { c.clearRect(0, 0, p.W, p.H + 2);c.drawImage(g.NST3.stage.canvas,0,0,p.W,p.H); signs(c, s, p, v, still); }
     else {
     floor(c, s, p, style);
     // where the owner stands to help
@@ -1714,12 +1727,12 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     for (const z of p.stations) cast.push([z.y + 40 * z.scale, () => { c.save(); c.translate(z.x, z.y); c.scale(z.scale, z.scale); a.stall(c, 0, 0, { menu: z.id, level: s.lv.fire, stock: stockOnStage(s,z.z), cook: z.z.clock, label: t[z.id], time, style }); c.restore(); }]);
     p.counters.forEach((q, i) => cast.push([q.y + 30, () => { c.save(); c.translate(q.x, q.y); c.scale(p.scale, p.scale); a.counter(c, 0, 0, { label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), time, style }); const all = shelf(v, i); all.slice(0, 5).forEach((z, k) => { const x = -54 + k * 25; for (const [rx, ry, col] of [[13, 4.6, '#fff2d8'], [11.6, 3.6, '#2f6796']]) { c.fillStyle = col; c.beginPath(); c.ellipse(x, -41, rx, ry, 0, 0, TAU); c.fill(); } a.food(c, x, -49, z.menu, .95); }); c.restore(); if (all.length > 5) words(c, '+' + (all.length - 5), q.x + 84 * p.scale, q.y - 42 * p.scale, '#ffe6ae', 20); }]));
     const helper = (x, y, role, action, variant, extra) => cast.push([y, () => a.actor(c, x, y, { kind: 'helper', role, action, phase, scale: 1.15, variant, style, ...extra })]);
-    for (const w of [...v.crew.cook, ...v.crew.service]) helper(w.x, w.y, w.role, w.moving ? 'walk' : w.act === 'walk' ? 'idle' : w.act, w.id, { carrying: w.carry || undefined, phase: (w.steps || 0) % 1 });
+    for (const w of [...v.crew.cook, ...v.crew.service]) helper(w.x, w.y, w.role, w.moving ? 'walk' : w.act === 'walk' ? 'idle' : w.act, w.artId??w.id, { carrying: w.carry || undefined, phase: (w.steps || 0) % 1 });
     const list = o.errands || [];
     for (const [id, q] of v.guests) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: id, hat: id % 5 === 0, mood: q.held ? 'happy' : q.q.left < 8 ? 'angry' : 'waiting', action: q.moving ? 'walk' : 'idle', carrying: q.hold || undefined, phase: (q.steps || 0) % 1, scale: p.guest, style }); bubble(c, q, p, s, o.errand?.id === id || list.includes(id), still, v); }]);
     for (const q of v.gone) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', action: q.moving ? 'walk' : 'idle', carrying: (q.happy && q.hold) || undefined, phase: (q.steps || 0) % 1, scale: p.guest, style }); if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); else { c.strokeStyle = '#e88469'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(q.x - 12 + i * 12, q.y - 66); c.lineTo(q.x - 12 + i * 12, q.y - 76); c.stroke(); } } }]);
     cast.push([v.owner.y + .5, () => { const w = v.owner; c.fillStyle = '#ffd88a30'; c.beginPath(); c.ellipse(w.x, w.y + 46, 44, 13, 0, 0, TAU); c.fill(); a.actor(c, w.x, w.y, { kind: 'vendor', role: 'manager', action: w.moving ? 'walk' : w.act === 'walk' ? 'idle' : w.act, carrying: w.carry || undefined, phase: (w.steps || 0) % 1, scale: 1.5, style }); }]);
-    if (v.boss) { const { x, y } = v.boss; cast.push([y, () => { a.actor(c, x, y, { kind: 'customer', variant: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', action: v.boss.moving ? 'walk' : 'idle', carrying: s.boss.menus[0], phase, scale: 1.75, style }); const f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); }]); }
+    if (v.boss) { const { x, y } = v.boss; cast.push([y, () => { a.actor(c, x, y, { kind: 'customer', variant: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', action: v.boss.moving ? 'walk' : 'idle', carrying: g.NSTServiceFlow?.active(s)?v.boss.hold:s.boss.menus[0], phase, scale: 1.75, style }); const f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); }]); }
     cast.sort((m, n) => m[0] - n[0]); for (const q of cast) q[1](c); cooking(c, s, p, v);
     }
     if (v.more) words(c, '+' + v.more, p.tall ? p.W - 34 : p.W - 46, p.H - 20, '#ffe6ae', 24);

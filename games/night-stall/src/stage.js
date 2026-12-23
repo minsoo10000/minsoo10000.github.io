@@ -167,7 +167,7 @@
   }
   function physicalView(s,p,v,still) {
     const f=g.NSTServiceFlow.init(s), now=s.time, dt=clamp(now-v.time,0,.2);v.time=now;v.need=[];v.more=0;v.fresh=false;
-    const person=a=>({...p.map(a),id:a.id,role:a.role,moving:!still&&a.moving,steps:a.steps||0,yaw:a.yaw||0,carry:a.carry?.menu||null,act:a.act||'idle',job:a.job});
+    const person=a=>({...p.map(a),id:a.id,artId:a.role==='cook'?20+Number(String(a.id).replace(/\D/g,'')):a.role==='service'?30+Number(String(a.id).replace(/\D/g,'')):0,role:a.role,moving:!still&&a.moving,steps:a.steps||0,yaw:a.yaw||0,carry:a.carry?.menu||null,act:a.act||'idle',job:a.job});
     v.owner=person(f.actors[0]);v.crew={cook:f.actors.filter(a=>a.role==='cook').map(person),service:f.actors.filter(a=>a.role==='service').map(person)};
     const here=new Set(s.customers.map(c=>c.id));
     for(const [id,a]of v.guests)if(!here.has(id)){v.guests.delete(id);v.gone.push({...a,at:now,happy:s.fx.some(q=>q.who===id),hold:a.menu});}
@@ -178,7 +178,7 @@
     for(const fx of s.fx)if(!v.known.has(fx)){v.known.set(fx,true);const p0=p.map({x:fx.x,y:fx.y+40});v.tossed.push({f:fx,at:fx.t,x:p0.x,y:p0.y,px:p0.x,py:p0.y});}
     v.tossed=v.tossed.filter(q=>now-q.at<1.1);if(v.known.size>100)v.known=new Map(s.fx.map(q=>[q,true]));
     v.world={walls:wallsOf(p),people:[v.owner,...v.crew.cook,...v.crew.service,...v.guests.values()]};
-    v.boss=s.boss?{...p.map(g.NSTServiceFlow.nearest(s,{x:1100,y:420})),moving:false,steps:0,yaw:0}:null;
+    v.boss=s.boss?{...p.map(g.NSTServiceFlow.nearest(s,{x:1100,y:420})),moving:false,steps:0,yaw:0,hold:f.lastBossMenu||null}:null;
     return v;
   }
   const stockOnStage=(s,z)=>g.NSTServiceFlow?.active(s)?s.ops.ready.filter(q=>q.station===z.uid).length:z.stock;
@@ -332,12 +332,12 @@
     strollers(s, p, still, (i, x, y, dir) => d.person(x, y - 22, .8, { ...base, role: 'guest', id: i + 2, hat: i % 3 === 0, mood: 'waiting', walk: true, yaw: dir * 1.4 }));
     for (const z of p.stations) d.stall('s' + z.uid, z.x, z.y, z.scale, { ...base, menu: z.id, level: s.lv.fire, stock: stockOnStage(s,z.z), label: t[z.id] });
     p.counters.forEach((q, i) => d.counter('c' + i, q.x, q.y, p.scale, { ...base, label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), shelf: shelf(v, i).slice(0, 5).map(z => z.menu) }));
-    for (const a of [...v.crew.cook, ...v.crew.service]) helper(a.x, a.y, a.role, a.id, { work: a.act === 'work' && !a.moving, walk: a.moving, steps: a.steps, carry: a.carry, yaw: a.yaw });
+    for (const a of [...v.crew.cook, ...v.crew.service]) helper(a.x, a.y, a.role, a.artId??a.id, { work: a.act === 'work' && !a.moving, walk: a.moving, steps: a.steps, carry: a.carry, yaw: a.yaw });
     const list = o.errands || [];
     for (const [id, q] of v.guests) { if(g.NSTServiceFlow?.active(s)&&q.q.arrived)d.table(q.x-14,q.y+10,.9);const order = o.errand?.id === id || list.includes(id); d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id, hat: id % 5 === 0, mood: q.held ? 'happy2' : q.q.left < 8 ? 'angry' : 'waiting', walk: q.moving, steps: q.steps, carry: q.hold, yaw: q.yaw }); if (order || (q.q.left < 8 && !q.held)) d.guests(q.x, q.y, order); }
     for (const q of v.gone) d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', carry: q.happy ? q.hold : null, walk: q.moving, steps: q.steps, yaw: q.yaw });
     const w = v.owner; d.person(w.x, w.y, 1.38, { ...base, role: 'owner', id: 0, mood: 'happy2', walk: w.moving, steps: w.steps, work: w.act === 'work' && !w.moving, carry: w.carry, yaw: w.yaw });
-    if (v.boss) d.person(v.boss.x, v.boss.y, 1.75, { ...base, walk: v.boss.moving, steps: v.boss.steps, yaw: v.boss.yaw, role: 'guest', id: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', carry: s.boss.menus[0] });
+    if (v.boss) d.person(v.boss.x, v.boss.y, 1.75, { ...base, walk: v.boss.moving, steps: v.boss.steps, yaw: v.boss.yaw, role: 'guest', id: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', carry: g.NSTServiceFlow?.active(s)?v.boss.hold:s.boss.menus[0] });
     s.pickups.slice(0, 6).forEach((_, i) => { const q = coin(p, i); d.coin(q.x, q.y, i, still); });
     s.gulls.forEach((b, i) => { const q = gull(p, b, i); d.gull(q.x, q.y, clamp(1 - b.age / 4, 0, 1), still); });
     for (const q of v.tossed) { if (!q.f) continue; if (!q.popped) { q.popped = true; if (!still) d.pop(q.px ?? q.x, q.py ?? q.y, q.f.heart ? '#ff9d8e' : '#ffd860', q.f.heart ? 14 : 8); } }
@@ -353,7 +353,8 @@
     const d = Math.min(2, g.devicePixelRatio || 1), cw = Math.round(r.width * d), ch = Math.round(r.height * d); if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; }
     const p = place(s, r.width, r.height), v = animate(s, p, still), a = g.NSTArt, o = s.ops, time = still ? 0 : s.time, phase = still ? 0 : (s.time * 2.4) % 1;
     c.setTransform(cw / p.W, 0, 0, cw / p.W, 0, 0); const three = live() && g.NST3.frame(el, p, { chapter: NSTEngine.chapter(s.night).id, style, still }, d => figures(d, s, t, p, v, still, style));
-    if (three) { c.clearRect(0, 0, p.W, p.H + 2); signs(c, s, p, v, still); }
+    // Composite the actual WebGL frame and HUD in one canvas: WebKit may drop the separate GPU layer under a transparent 2D HUD.
+    if (three) { c.clearRect(0, 0, p.W, p.H + 2);c.drawImage(g.NST3.stage.canvas,0,0,p.W,p.H); signs(c, s, p, v, still); }
     else {
     floor(c, s, p, style);
     // where the owner stands to help
@@ -363,12 +364,12 @@
     for (const z of p.stations) cast.push([z.y + 40 * z.scale, () => { c.save(); c.translate(z.x, z.y); c.scale(z.scale, z.scale); a.stall(c, 0, 0, { menu: z.id, level: s.lv.fire, stock: stockOnStage(s,z.z), cook: z.z.clock, label: t[z.id], time, style }); c.restore(); }]);
     p.counters.forEach((q, i) => cast.push([q.y + 30, () => { c.save(); c.translate(q.x, q.y); c.scale(p.scale, p.scale); a.counter(c, 0, 0, { label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), time, style }); const all = shelf(v, i); all.slice(0, 5).forEach((z, k) => { const x = -54 + k * 25; for (const [rx, ry, col] of [[13, 4.6, '#fff2d8'], [11.6, 3.6, '#2f6796']]) { c.fillStyle = col; c.beginPath(); c.ellipse(x, -41, rx, ry, 0, 0, TAU); c.fill(); } a.food(c, x, -49, z.menu, .95); }); c.restore(); if (all.length > 5) words(c, '+' + (all.length - 5), q.x + 84 * p.scale, q.y - 42 * p.scale, '#ffe6ae', 20); }]));
     const helper = (x, y, role, action, variant, extra) => cast.push([y, () => a.actor(c, x, y, { kind: 'helper', role, action, phase, scale: 1.15, variant, style, ...extra })]);
-    for (const w of [...v.crew.cook, ...v.crew.service]) helper(w.x, w.y, w.role, w.moving ? 'walk' : w.act === 'walk' ? 'idle' : w.act, w.id, { carrying: w.carry || undefined, phase: (w.steps || 0) % 1 });
+    for (const w of [...v.crew.cook, ...v.crew.service]) helper(w.x, w.y, w.role, w.moving ? 'walk' : w.act === 'walk' ? 'idle' : w.act, w.artId??w.id, { carrying: w.carry || undefined, phase: (w.steps || 0) % 1 });
     const list = o.errands || [];
     for (const [id, q] of v.guests) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: id, hat: id % 5 === 0, mood: q.held ? 'happy' : q.q.left < 8 ? 'angry' : 'waiting', action: q.moving ? 'walk' : 'idle', carrying: q.hold || undefined, phase: (q.steps || 0) % 1, scale: p.guest, style }); bubble(c, q, p, s, o.errand?.id === id || list.includes(id), still, v); }]);
     for (const q of v.gone) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', action: q.moving ? 'walk' : 'idle', carrying: (q.happy && q.hold) || undefined, phase: (q.steps || 0) % 1, scale: p.guest, style }); if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); else { c.strokeStyle = '#e88469'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(q.x - 12 + i * 12, q.y - 66); c.lineTo(q.x - 12 + i * 12, q.y - 76); c.stroke(); } } }]);
     cast.push([v.owner.y + .5, () => { const w = v.owner; c.fillStyle = '#ffd88a30'; c.beginPath(); c.ellipse(w.x, w.y + 46, 44, 13, 0, 0, TAU); c.fill(); a.actor(c, w.x, w.y, { kind: 'vendor', role: 'manager', action: w.moving ? 'walk' : w.act === 'walk' ? 'idle' : w.act, carrying: w.carry || undefined, phase: (w.steps || 0) % 1, scale: 1.5, style }); }]);
-    if (v.boss) { const { x, y } = v.boss; cast.push([y, () => { a.actor(c, x, y, { kind: 'customer', variant: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', action: v.boss.moving ? 'walk' : 'idle', carrying: s.boss.menus[0], phase, scale: 1.75, style }); const f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); }]); }
+    if (v.boss) { const { x, y } = v.boss; cast.push([y, () => { a.actor(c, x, y, { kind: 'customer', variant: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', action: v.boss.moving ? 'walk' : 'idle', carrying: g.NSTServiceFlow?.active(s)?v.boss.hold:s.boss.menus[0], phase, scale: 1.75, style }); const f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); }]); }
     cast.sort((m, n) => m[0] - n[0]); for (const q of cast) q[1](c); cooking(c, s, p, v);
     }
     if (v.more) words(c, '+' + v.more, p.tall ? p.W - 34 : p.W - 46, p.H - 20, '#ffe6ae', 24);

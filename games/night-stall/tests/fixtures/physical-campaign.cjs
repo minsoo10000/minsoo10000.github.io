@@ -1,0 +1,4 @@
+// Independent seeded campaign trials run on separate CPU workers; no money or earned assets are injected.
+'use strict';const {parentPort,workerData}=require('node:worker_threads'),E=require('../../src/engine');
+function tour(seed,meta){let s=E.create(seed,1,meta,{quality:3});for(;;){while(s.phase==='playing'){if(!s.ops.crew.cook)E.hire(s,'cook');if(!s.ops.crew.service)E.hire(s,'service');if(s.stations.length>1&&s.ops.crew.cook===1)E.hire(s,'cook');E.focus(s,s.ops.crew.cook?'service':'cook');if(s.frame%600===0&&s.ops.crew.cook&&s.ops.crew.service)E.invest(s);E.step(s);}if(s.night===1)E.choosePlan(s,'compact');if(!s.lanterns||s.night>=48)return s.night;if(s.rumorChoice)E.choose(s,s.rumorChoice[0]);s=E.next(s);}}
+const seed=workerData.seed;parentPort.postMessage({seed,first:tour(seed,{}),later:tour(seed,{startCoins:9,sauce:9,regulars:9,arms:8})});

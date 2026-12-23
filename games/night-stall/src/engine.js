@@ -64,11 +64,11 @@ function end(s){s.phase='result';if(s.boss?.done){s.coins=cap(s.coins+s.revenue*
 // The opening shift can end on the player's terms once the existing sales target is secured.
 function canCloseOpening(s){if(!managed(s)||s.mode!=='tour'||s.phase!=='playing'||s.time>=s.duration)return false;return s.night===1?s.time>=45&&s.revenue>=goal(s):s.time>=20&&s.revenue>=goal(s)*2.2&&(!s.boss||s.boss.done);}
 function closeOpening(s){if(!canCloseOpening(s))return false;end(s);return true;}
-// Physical travel replaces the old virtual delivery timer. The early curve is retuned (1.25 vs 1.62)
+// Physical travel replaces the old virtual delivery timer. The early curve is retuned (1.31 vs 1.62)
 // so paid crews plus active owner work can still progress through the first district without resetting assets.
 // Targets keep pace with a stall that is being improved. A first tour without permanent boosts ends about a quarter in;
 // the boosts bought with moon shards carry later tours further, and the target keeps rising after night 48.
-const GOAL={start:100,early:1.25,turn:11,late:1.12,boss:1.18,endless:1.06},LEGACY_GOAL={...GOAL,start:115,early:1.62};
+const GOAL={start:100,early:1.31,turn:11,late:1.12,boss:1.18,endless:1.06},LEGACY_GOAL={...GOAL,start:115,early:1.62};
 // The daily night starts everyone alike, so its stars are set per market, not per tour.
 const DAILY=[160,440,620,1450,1800,1850],WORK_DAILY=[70,90,110,140,180,200];
 function goal(s){if(managed(s)&&s.mode==='daily')return (s.serviceRules===2?WORK_DAILY:DAILY)[Math.ceil(((s.night-1)%48+1)/8)-1];if(!managed(s)||s.night<=3)return C.target(s.night);const n=s.night,G=s.serviceRules===1?LEGACY_GOAL:GOAL;return Math.round(cap(G.start*C.pow(G.early,Math.min(n,G.turn)-4)*C.pow(G.late,Math.min(48,Math.max(n,G.turn))-G.turn)*(n%8===0?G.boss:1)*C.pow(G.endless,Math.max(0,n-48))));}
