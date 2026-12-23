@@ -29,7 +29,9 @@ async function pixels(p, label) {
   let count = 0;
   try { for (const name of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
     const browser = await pw[name].launch({ headless: true, ...(name === 'chromium' && process.env.FORCE_3D === '1' ? { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {}) });
-    try { for (const [width, height, dpr] of [[320,568,1], [390,844,2], [1280,800,1], [844,390,1]]) {
+    // Software GL is only a presentation-correctness lane, not a performance benchmark.
+    const views = process.env.FORCE_3D === '1' ? [[390,844,1]] : [[320,568,1], [390,844,2], [1280,800,1], [844,390,1]];
+    try { for (const [width, height, dpr] of views) {
       const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, locale: 'ko-KR', hasTouch: true });
       const p = await c.newPage(), errors = [], asked = []; p.on('pageerror', e => errors.push(e.message)); p.on('request', r => asked.push(r.url()));
       const label = name + '-' + width;
@@ -67,16 +69,17 @@ async function pixels(p, label) {
         await p.waitForTimeout(700); await pixels(p, label + '-wave');
         if (evidence) await p.screenshot({ path: path.join(evidence, label + '-page.png') });
         A.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, 'no horizontal page overflow');
-        A.deepEqual(errors, []); console.log('PASS actual presentation, selection, rotation, saved run, wave', label, picture); count++;
+        A.deepEqual(errors, []);
         if (picture.live && width === 390) {
-          const supported = await p.evaluate(() => !!LG3.stage.renderer.getContext().getExtension('WEBGL_lose_context'));
+          const supported = await p.evaluate(() => { window.__presentationContextLoss = LG3.stage.renderer.getContext().getExtension('WEBGL_lose_context'); return !!window.__presentationContextLoss; });
           A.equal(supported, true, 'this validation lane needs context-loss support');
-          await p.evaluate(() => LG3.stage.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
+          await p.evaluate(() => window.__presentationContextLoss.loseContext());
           await p.waitForFunction(() => !LG3.on); await frames(p); await pixels(p, label + '-context-lost');
           A.equal(await p.evaluate(() => document.getElementById('board').classList.contains('is3d')), false);
-          await p.evaluate(() => LG3.stage.renderer.getContext().getExtension('WEBGL_lose_context').restoreContext());
+          await p.evaluate(() => window.__presentationContextLoss.restoreContext());
           await p.waitForFunction(() => LG3.on && LG3.live()); await frames(p); await pixels(p, label + '-context-restored');
         }
+        A.deepEqual(errors, []); console.log('PASS actual presentation, selection, rotation, saved run, wave and recovery', label, picture); count++;
       } finally { await c.close(); }
     }
     // The explicit compatibility mode keeps its original picture and never asks for WebGL.
