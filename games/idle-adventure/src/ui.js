@@ -908,10 +908,10 @@
     var s = '<h3>' + esc(t('codex.heroes')) + '<span class="small">' + IA.ownedCount(d) + '/' + D.HEROES.length + '</span></h3>' + collectHTML() + '<div class="grid4">';
     D.HEROES.forEach(function (h) {
       var own = !!d.heroes[h.id];
-      s += '<div class="cx" data-act="' + (own ? 'hero' : 'meet') + '" data-id="' + h.id + '"><span class="pw"><canvas data-hero="' + h.id + '" width="108" height="108"' + (own ? '' : ' data-locked="1"') + '></canvas>' + (own ? starHTML(IA.starOf(d, h.id)) : '') + (own ? shinyMark(h.id) : '') + '</span>' + (own ? esc(nm(h)) : '?') + '</div>';
+      s += '<button type="button" class="cx" data-act="' + (own ? 'hero' : 'meet') + '" data-id="' + h.id + '"><span class="pw"><canvas data-hero="' + h.id + '" width="108" height="108"' + (own ? '' : ' data-locked="1"') + '></canvas>' + (own ? starHTML(IA.starOf(d, h.id)) : '') + (own ? shinyMark(h.id) : '') + '</span>' + (own ? esc(nm(h)) : '?') + '</button>';
     });
     s += '</div><h3>' + esc(t('mix.title')) + '<span class="small">' + esc(t('mix.sub', { a: D.MIXES.filter(function (m) { return d.heroes[m.id]; }).length, b: D.MIXES.length })) + '</span></h3><div class="grid4">';
-    D.MIXES.forEach(function (h) { var own = !!d.heroes[h.id]; s += '<div class="cx" data-act="' + (own ? 'hero' : 'meet') + '" data-id="' + h.id + '"><span class="pw"><canvas data-hero="' + h.id + '" width="108" height="108"' + (own ? '' : ' data-locked="1"') + '></canvas>' + (own ? starHTML(IA.starOf(d, h.id)) : '') + '</span>' + (own ? esc(nm(h)) : '?') + '</div>'; });
+    D.MIXES.forEach(function (h) { var own = !!d.heroes[h.id]; s += '<button type="button" class="cx" data-act="' + (own ? 'hero' : 'meet') + '" data-id="' + h.id + '"><span class="pw"><canvas data-hero="' + h.id + '" width="108" height="108"' + (own ? '' : ' data-locked="1"') + '></canvas>' + (own ? starHTML(IA.starOf(d, h.id)) : '') + '</span>' + (own ? esc(nm(h)) : '?') + '</button>'; });
     s += '</div><h3>' + esc(t('codex.foes')) + '<span class="small">' + esc(t('codex.foesNote')) + '</span></h3><div class="grid4">';
     Object.keys(D.MOBS).forEach(function (id) {
       var n = d.mobs[id] | 0;

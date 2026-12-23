@@ -142,6 +142,7 @@ h3 .small { font-weight: 400; }
 /* codex */
 .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .grid4 .cx { text-align: center; font-size: 12px; cursor: pointer; }
+.grid4 button.cx { padding: 0; }
 .grid4 canvas { width: 100%; aspect-ratio: 1; border-radius: 16px; background: rgba(255,240,220,.06); display: block; }
 .ach { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .ach:first-child { border-top: 0; }
