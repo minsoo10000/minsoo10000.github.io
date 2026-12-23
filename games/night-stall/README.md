@@ -10,7 +10,7 @@ Run a night-market stall. Food cooks and goes out by itself; you decide where to
 - 48 nights in six markets, then endless. Missing a target puts out one of three lanterns; moon shards buy permanent boosts for the next tour. "Tonight only" is one shared night a day.
 
 ## Code
-- `src/engine.js` rules at a fixed step, no drawing. `src/stage.js` the scene and what can be tapped. `src/desk.js` the tiles, HUD and closing card. `src/ui.js` flow, saves, input. `src/render.js` also draws the older walking modes that old saves may hold.
+- `src/engine.js` rules at a fixed step, no drawing. `src/stage.js` the scene, who walks where and what can be tapped (people and dishes follow the rules a moment later, so nobody pops in; `tests/walk.test.js`). `src/desk.js` the tiles, HUD and closing card. `src/ui.js` flow, saves, input. `src/render.js` also draws the older walking modes that old saves may hold.
 - `node tools/build.js` writes `index.html` and `../hub/night-status.js`; `--crazygames` writes the CrazyGames build.
 - `npm test` rules and pacing; `node tests/hands.browser.cjs` real taps on five screen sizes. The older `*-ui.cjs` files describe the previous screens and are kept for reference.
 - Saves: `nst.director.save` (and `.bak`, `.broken`); older `nst.save` data is read, never overwritten.

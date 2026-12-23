@@ -1261,38 +1261,118 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
   }
   const SEATS = p => p.counters.length > 1 ? 4 : p.tall ? 8 : 9;
 
-  // ---- walking: positions ease along with the game's own clock
-  function look(s) { let v = looks.get(s); if (!v) { v = { guests: new Map(), gone: [], owner: null, time: s.time, tossed: [], seen: 0, taps: [] }; looks.set(s, v); } return v; }
-  function go(a, to, dist) { const dx = to.x - a.x, dy = to.y - a.y, d = Math.hypot(dx, dy); a.moving = d > 2; if (Math.abs(dx) > 1) a.face = dx < 0 ? -1 : 1; if (d <= dist || d < .5) { a.x = to.x; a.y = to.y; } else { a.x += dx / d * dist; a.y += dy / d * dist; } }
+  // ---- walking: everybody on the street is somebody who came on foot. Positions ease along with the game's own clock.
+  // The rules hand a dish over in an instant; here it is cooked, picked up at the stall, carried to the counter and
+  // taken by its guest. So the picture runs a second or so behind the till, and never changes a number.
+  function look(s) { let v = looks.get(s); if (!v) { v = { guests: new Map(), gone: [], owner: null, crew: { cook: [], service: [] }, boss: null, dishes: [], known: new Map(), parts: 0, time: s.time, tossed: [], seen: 0, bossServes: s.ops?.bossServes || 0, fresh: true, taps: [] }; looks.set(s, v); } return v; }
+  function go(a, to, dist) { const dx = to.x - a.x, dy = to.y - a.y, d = Math.hypot(dx, dy); a.moving = d > 2; if (Math.abs(dx) > 1) a.face = dx < 0 ? -1 : 1; if (a.moving) a.head = Math.atan2(dx, dy); if (d <= dist || d < .5) { a.x = to.x; a.y = to.y; return true; } a.x += dx / d * dist; a.y += dy / d * dist; return false; }
+  function face(a, rest, dt) { const want = a.moving ? a.head : rest; if (a.yaw == null) a.yaw = want; let d = (want - a.yaw) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; a.yaw += d * Math.min(1, dt * 11); }
+  const edge = (p, side, y) => ({ x: side ? p.W + 60 : -60, y });
+  // where work is done: beside the pot, behind the counter, and the guests' side of the counter
+  const pot = (z, n) => ({ x: z.x + (70 + n * 40) * z.scale, y: z.y + (60 + n * 10) * z.scale });
+  const desk = (p, c, n) => ({ x: c.x + (n ? (n % 2 ? 1 : -1) * 46 : 0) * p.scale, y: c.y - 34 * p.scale });
+  const till = (p, c, id) => p.tall ? { x: clamp(c.x + (id % 3 - 1) * 46, 40, p.W - 40), y: c.y + (p.arranged && c.y > p.H * .62 ? -78 : 74) } : { x: c.x + 100 * p.scale, y: c.y + 6 + id % 3 * 20 };
+  function track(s, p, v, still) {   // what happened in the rules since the last picture
+    const o = s.ops, now = new Set(o.ready), fresh = v.fresh;
+    const cook = (menu, at) => { const q = { menu, at, state: 'pot', who: null, side: 0 }; v.dishes.push(q); return q; };
+    for (const z of o.ready) if (!v.known.has(z)) { const q = cook(z.menu, s.time); if (fresh || still) q.state = 'shelf'; v.known.set(z, q); }
+    const left = []; for (const [z, q] of v.known) if (!now.has(z)) { v.known.delete(z); left.push(q); }
+    const take = menu => { const i = left.findIndex(q => q.menu === menu); return i < 0 ? null : left.splice(i, 1)[0]; };
+    for (const f of s.fx) if (f.who && f.t > v.seen) {
+      const a = v.guests.get(f.who); if (f.heart || !a || still) { v.tossed.push({ f, at: s.time, x: clamp(a?.x ?? p.hall.x, 40, p.W - 40), y: a?.y ?? p.hall.y }); if (a) a.hold = a.menu; else if (!f.heart) { const q = take(o.worker?.menu); if (q) q.who = 'away'; } if (still && a) { const q = take(a.menu); if (q) q.who = 'away'; } continue; }
+      const menu = a.next || a.menu, q = take(menu) || cook(menu, s.time); q.who = f.who; q.fx = f; q.sold = s.time; q.side = a.side; a.due.push(q); a.next = a.q.items[0];
+    }
+    while ((o.bossServes || 0) > v.bossServes) { v.bossServes++; const q = left.shift() || cook(o.worker?.menu || s.boss?.menus[0], s.time); q.who = 'boss'; q.sold = s.time; }
+    for (const q of left) q.who = 'away';   // the owner took it for a guest himself, or it got cold
+    v.seen = s.time; v.fresh = false;
+  }
+  function carriers(s, p, v, still, dt) {
+    const o = s.ops, e = o.errand, far = still ? 1e9 : 0, service = v.crew.service, cooks = v.crew.cook, late = s.time < 1.5;
+    const stallOf = menu => p.stations.find(z => z.id === menu) || p.stations[0];
+    for (const role of ['cook', 'service']) while (v.crew[role].length < o.crew[role]) { const n = v.crew.cook.length + v.crew.service.length, a = { ...edge(p, n % 2 === 0, p.tall ? p.hall.y - 20 : p.hall.y + 120), role, id: role === 'cook' ? v.crew.cook.length : v.crew.service.length + 3, job: null, wait: 0 }; if (v.start || still) a.settle = true; v.crew[role].push(a); }
+    // what guests want that nobody has put on the counter yet, in the order the kitchen will make it
+    const have = {}, need = []; for (const q of v.dishes) if (!q.who) have[q.menu] = (have[q.menu] || 0) + 1;
+    for (const c of s.customers) { if (c.age <= .2 || c.id === e?.id) continue; if (have[c.menu] > 0) have[c.menu]--; else if (!need.includes(c.menu)) need.push(c.menu); }
+    v.need = need; if (o.parts > v.last + .01) v.parts = o.parts; v.last = Math.max(0, o.parts);
+    const hand = v.dishes.some(q => q.state === 'shelf' && !q.who && s.customers.some(c => c.menu === q.menu));
+    const wait = () => v.dishes.filter(q => q.state === 'pot' && !q.by && q.who !== 'away');
+    v.dishes = v.dishes.filter(q => !(q.who === 'away' && q.state !== 'hand'));
+    const crew = service.length ? service : [v.owner], rush = clamp(wait().length / crew.length, 1, 2.2), pace = 235 * (1 + .025 * Math.min(20, s.lv.staff)) * (.6 + .4 * rush);
+    const run = (a, n) => {   // one round: to the pot, wait for the food, carry it to the counter, put it down
+      if (!a.job) { const list = wait(); if (!list.length) return false; const most = Math.min(3, Math.ceil(list.length / crew.length)), first = list[0]; a.job = list.filter(q => q.menu === first.menu && q.side === first.side).slice(0, most); a.job.forEach(q => { q.by = a; }); a.leg = 'pot'; a.wait = 0; }
+      const z = stallOf(a.job[0].menu), c = p.counters[a.job[0].side] || p.hall;
+      if (a.leg === 'pot') { if (go(a, pot(z, n), far || dt * pace)) { a.wait += dt; a.act = 'work'; a.need = (a.job[0].who ? .8 : 1.15) / (rush * rush); if (a.wait > a.need || still) { a.leg = 'desk'; a.job.forEach(q => { q.state = 'hand'; }); } } else a.act = 'walk'; a.rest = -2.1; }
+      else { a.carry = a.job[0].menu; a.act = 'walk'; if (go(a, desk(p, c, n), far || dt * pace)) { a.job.forEach(q => { q.state = 'shelf'; q.by = null; }); a.job = null; a.carry = null; a.act = 'idle'; } a.rest = 0; }
+      return true;
+    };
+    const idle = (a, n) => {   // nothing to carry: hand over at the counter, or stand by the pot that is cooking
+      a.carry = null; const c = p.counters[n % p.counters.length] || p.hall, z = need.length ? stallOf(need[n % need.length]) : p.stations[n % p.stations.length], at = hand && n === 0 || (n && !need.length) ? desk(p, c, n) : pot(z, n);
+      const there = go(a, at, far || dt * 200); a.rest = at.y < c.y - 40 * p.scale && !(hand && n === 0) ? -2.1 : 0; a.act = there ? (hand && n === 0) || need.length ? 'work' : 'idle' : 'walk';
+    };
+    service.forEach((a, n) => { if (a.settle) { Object.assign(a, desk(p, p.hall, n)); a.settle = false; } if (!run(a, n)) idle(a, n); face(a, a.rest || 0, still ? 1 : dt); });
+    cooks.forEach((a, i) => { const z = p.stations[i % p.stations.length], to = { x: z.x - 60 * z.scale + Math.floor(i / p.stations.length) * 46, y: z.y + 58 * z.scale }; if (a.settle) { Object.assign(a, to); a.settle = false; } a.act = go(a, to, far || dt * 210) ? 'work' : 'walk'; face(a, .5, still ? 1 : dt); });
+    // the owner: a guest he looks after himself comes first, then the carrying when there is no waiter, then his post
+    const w = v.owner; let to, act = 'idle'; w.id = 0;
+    if (e) {
+      if (w.job) { w.job.forEach(q => { q.by = null; if (q.state === 'hand') q.state = 'shelf'; }); w.job = null; }
+      const a = v.guests.get(e.id), taken = e.cook <= e.start; w.carry = null;
+      if (s.time < e.cook) { to = pot(stallOf(e.menu), 0); act = 'work'; w.rest = -2.1; } else if (taken && s.time < e.start + .45) { to = desk(p, p.hall, 0); w.rest = 0; } else { to = a ? { x: a.x - 46, y: a.y + 4 } : p.hall; w.carry = e.menu; w.rest = .9; }
+      const d = Math.hypot(to.x - w.x, to.y - w.y); go(w, to, far || dt * Math.max(300, d / Math.max(.12, s.time < e.cook ? .5 : taken && s.time < e.start + .45 ? .35 : e.at - s.time - .25))); w.act = w.moving ? 'walk' : act;
+      if (!service.length) for (const q of wait()) if (s.time - q.at > 1.6) q.state = 'shelf';   // his hands are full, so the kitchen passes it across
+    } else if (service.length || !run(w, 0)) {
+      if (service.length && w.job) { w.job.forEach(q => { q.by = null; if (q.state === 'hand') q.state = 'shelf'; }); w.job = null; }
+      w.carry = null;
+      if (!service.length && (need.length || hand)) idle(w, 0);
+      else {
+        if (o.focus === 'cook') { to = pot(p.stations[0], 0); act = 'work'; w.rest = -2.1; }
+        else if (o.focus === 'service') { to = { x: p.hall.x - 104 * p.scale, y: p.hall.y + (p.tall ? 14 : 58) }; act = 'work'; w.rest = .5; }
+        else {   // on patrol he strolls: stall, counter, along the line, back again
+          const stops = [front(p, s.stations[Math.floor(s.time / 5) % s.stations.length].id), { x: p.hall.x - 118 * p.scale, y: p.hall.y + (p.tall ? 12 : 62) }, { x: p.tall ? p.W * .17 : p.W * .42, y: p.tall ? p.hall.y - 30 : p.hall.y + 130 }];
+          to = stops[Math.floor(s.time / 4.4) % stops.length]; w.rest = 0;
+        }
+        go(w, to, far || dt * 190); w.act = w.moving ? 'walk' : act;
+      }
+    }
+    face(w, w.rest || 0, still ? 1 : dt);
+    if (s.boss) { const at = { x: p.tall ? p.W - 54 : p.W - 70, y: p.hall.y + (p.tall ? 16 : -30) }; if (!v.boss) v.boss = v.start || still ? { ...at } : { ...edge(p, true, at.y) }; go(v.boss, at, far || dt * 150); face(v.boss, -.5, still ? 1 : dt); } else v.boss = null;
+    for (const q of v.dishes) if (q.who === 'boss' && (q.state === 'shelf' || s.time - q.sold > 6)) { q.gone = true; }
+    v.dishes = v.dishes.filter(q => !q.gone);
+  }
   function animate(s, p, still) {
-    const v = look(s), dt = clamp(s.time - v.time, 0, .2), far = still ? 1e9 : 0; v.time = s.time;
-    const line = new Map(), seats = SEATS(p), here = new Set();
-    v.more = 0;
-    for (const q of s.customers) {
-      const c = q.counter || 0, i = line.get(c) || 0; line.set(c, i + 1); here.add(q.id);
-      if (i >= seats) { v.more++; v.guests.delete(q.id); continue; }
-      const to = seat(p, s, q, i); let a = v.guests.get(q.id);
-      if (!a) { a = q.age < 1 ? { x: p.tall ? (q.id % 2 ? -50 : p.W + 50) : p.W + 60, y: p.tall ? p.H - 60 : to.y + 30 } : { ...to }; v.guests.set(q.id, a); }
-      a.q = q; a.left = q.left; go(a, to, far || dt * 300);
+    const v = look(s), dt = clamp(s.time - v.time, 0, .2), far = still ? 1e9 : 0; v.time = s.time; v.start = v.fresh && s.time > 1.5;
+    if (!v.owner) v.owner = { ...desk(p, p.hall, 0), job: null, wait: 0 };
+    track(s, p, v, still); carriers(s, p, v, still, dt);
+    // the line: whoever has paid but not yet eaten keeps the place until the dish is in hand
+    const line = new Map(), seats = SEATS(p), here = new Set(s.customers.map(q => q.id)), all = s.customers.map(q => ({ id: q.id, q }));
+    for (const [id, a] of v.guests) if (!here.has(id)) { if (a.due.length && !still) { a.held = true; all.push({ id, q: a.q, a }); } else { v.guests.delete(id); v.gone.push({ ...a, at: s.time, happy: a.held || a.left > .12 }); } }
+    all.sort((m, n) => m.id - n.id); v.more = 0;
+    for (const { id, q } of all) {
+      const c = q.counter || 0, i = line.get(c) || 0; let a = v.guests.get(id); line.set(c, i + 1);
+      if (i >= seats && !a) { v.more++; continue; }
+      const seatAt = seat(p, s, q, Math.min(i, seats - 1)), cc = p.counters[c] || p.hall;
+      if (!a) { a = v.start || still ? { ...seatAt } : p.tall ? edge(p, id % 2 === 0, p.H - 60) : edge(p, true, seatAt.y + 30); a.due = []; a.side = c; v.guests.set(id, a); }
+      a.q = q; if (!a.held) a.left = q.left; if (!a.due.length) a.next = null;
+      const dish = a.due[0], ready = dish && dish.state === 'shelf'; let to = seatAt;
+      if (ready) to = till(p, cc, id);
+      const there = go(a, to, far || dt * (ready ? 260 : 230));
+      if (dish && ((ready && there && (a.pause = (a.pause || 0) + dt) > .22) || s.time - dish.sold > 7)) { a.due.shift(); a.pause = 0; a.hold = dish.menu; dish.gone = true; if (dish.by) { dish.by.job = dish.by.job.filter(z => z !== dish); if (!dish.by.job.length) dish.by.job = null; } v.tossed.push({ f: dish.fx, at: s.time, x: clamp(a.x, 40, p.W - 40), y: a.y }); }
+      a.near = ready; a.menu = a.due[0]?.menu ?? a.q.menu ?? a.hold; a.count = a.due.length + (a.held ? 0 : a.q.items.length);
+      face(a, ready ? (p.tall ? Math.PI : -1.6) : clamp((cc.x - a.x) / 260, -.6, .6), still ? 1 : dt);
     }
-    for (const [id, a] of v.guests) if (!here.has(id)) { v.guests.delete(id); v.gone.push({ ...a, at: s.time, happy: a.left > .12 }); }
-    for (const a of v.gone) if (s.time - a.at > .45) go(a, { x: a.x < p.W * .5 ? -80 : p.W + 80, y: a.y + 6 }, far || dt * 330);
-    v.gone = v.gone.filter(a => a.x > -70 && a.x < p.W + 70 && s.time - a.at < 5).slice(-12);
-    const o = s.ops, e = o.errand; let to, act = 'idle', carry = null;
-    if (e) { const a = v.guests.get(e.id); if (s.time < e.cook) { to = front(p, e.menu); act = 'work'; } else { to = a ? { x: a.x - 46, y: a.y + 4 } : p.hall; carry = e.menu; } }
-    else if (o.focus === 'cook') { to = front(p, s.stations[0].id); act = 'work'; }
-    else if (o.focus === 'service') { to = { x: p.hall.x - 104 * p.scale, y: p.hall.y + (p.tall ? 14 : 58) }; act = 'work'; }
-    else {   // on patrol he strolls: stall, counter, along the line, back again
-      const stops = [front(p, s.stations[Math.floor(s.time / 5) % s.stations.length].id), { x: p.hall.x - 118 * p.scale, y: p.hall.y + (p.tall ? 12 : 62) }, { x: p.tall ? p.W * .17 : p.W * .42, y: p.tall ? p.hall.y - 30 : p.hall.y + 130 }];
-      to = stops[Math.floor(s.time / 3.2) % stops.length];
-    }
-    if (!v.owner) v.owner = { ...to };
-    const d = Math.hypot(to.x - v.owner.x, to.y - v.owner.y), pace = e ? Math.max(360, d / Math.max(.12, (s.time < e.cook ? .5 : e.at - s.time - .25))) : 210;
-    go(v.owner, to, far || dt * pace); v.owner.act = v.owner.moving ? 'walk' : act; v.owner.carry = carry;
-    for (const f of s.fx) if (f.who && f.t > v.seen) { const a = v.guests.get(f.who) || v.gone.find(q => q.q?.id === f.who); v.tossed.push({ f, x: clamp(a?.x ?? p.hall.x, 40, p.W - 40), y: a?.y ?? p.hall.y, menu: a?.q?.menu }); }
-    v.seen = s.time; v.tossed = v.tossed.filter(q => s.time - q.f.t < 1.1);
+    v.dishes = v.dishes.filter(q => !q.gone);
+    for (const a of v.gone) { if (s.time - a.at > .45) go(a, { x: a.x < p.W * .5 ? -80 : p.W + 80, y: a.y + 6 }, far || dt * 250); face(a, a.x < p.W * .5 ? -1 : 1, still ? 1 : dt); }
+    v.gone = v.gone.filter(a => a.x > -70 && a.x < p.W + 70 && s.time - a.at < 9).slice(-14);
+    v.tossed = v.tossed.filter(q => s.time - q.at < 1.1);
     return v;
   }
+  const shelf = (v, i) => v.dishes.filter(q => q.state === 'shelf' && q.side === i);
+  // a bar over the pot that is cooking what the next guest wants
+  function cooking(c, s, p, v) {
+    const bars = new Map(), id = v.need[0]; if (id && v.parts > .25 && v.last > 0) bars.set(id, .75 * (1 - v.last / v.parts));   // the last quarter is dishing up
+    for (const a of [v.owner, ...v.crew.service]) if (a.job && a.leg === 'pot' && !a.moving && a.need) bars.set(a.job[0].menu, .75 + .25 * a.wait / a.need);
+    for (const [menu, f] of bars) { const z = p.stations.find(q => q.id === menu); if (z) bar(c, z.x, z.y - 98 * z.scale, clamp(f, 0, 1)); }
+  }
+  function bar(c, x, y, f) { const w = 74; c.fillStyle = '#141b22'; c.beginPath(); c.roundRect(x - w / 2 - 3, y - 3, w + 6, 16, 8); c.fill(); c.fillStyle = '#ffb648'; c.beginPath(); c.roundRect(x - w / 2, y, Math.max(10, w * f), 10, 5); c.fill(); }
 
   // ---- what a finger can reach, nearest first
   function hits(s, w, h) {
@@ -1300,7 +1380,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     const p = place(s, w, h), v = look(s), out = [], add = (kind, id, x, y, r) => out.push({ kind, id, x: x * p.k, y: y * p.k, r: Math.max(24, r * p.k) });
     s.gulls.forEach((b, i) => { const q = gull(p, b, i); add('gull', i, q.x, q.y, 46); });
     s.pickups.slice(0, 6).forEach((b, i) => { const q = coin(p, i); add('coin', i, q.x, q.y, 30); });
-    for (const [id, a] of v.guests) add('guest', id, a.x, a.y - 34, 62);
+    for (const [id, a] of v.guests) if (!a.held) add('guest', id, a.x, a.y - 34, 62);
     for (const z of p.stations) add('station', String(z.uid), z.x, z.y - 24 * z.scale, 84 * z.scale);
     p.counters.forEach((c, i) => add('counter', 'c' + i, c.x, c.y - 8, 74 * p.scale));
     return out;
@@ -1340,10 +1420,11 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     if (id === 'doubleFireworks' || (rule === 'fireworks' && s.time % 50 >= 25 && s.time % 50 < 45)) for (let i = 0; i < 4; i++) { const z = still ? .5 : (t * .8 + i * .31) % 1, n = Math.floor(t * .8 + i * .31), x = p.W * (((n * 37 + i * 53) % 80 + 10) / 100), y = 34 + (n * 23 + i * 17) % 60, col = ['#ffd67e', '#ff9d8a', '#a9e2d0', '#d6b7ff'][(n + i) % 4]; c.globalAlpha = 1 - z; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, r = 12 + z * 52; c.moveTo(x + Math.cos(a) * r * .7, y + Math.sin(a) * r * .7); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.stroke(); c.globalAlpha = 1; }
   }
   function bubble(c, a, p, s, order, still) {
-    const q = a.q, late = q.left < 8, x = a.x, y = a.y - (p.crowd ? 82 : 96) + (late && !still ? Math.sin(s.time * 16) * 2 : 0), n = q.items.length, wide = n > 1 ? 74 : 54;
+    if (a.held && a.near) return;   // paid and on the way to the counter
+    const q = a.q, late = q.left < 8 && !a.held, x = a.x, y = a.y - (p.crowd ? 82 : 96) + (late && !still ? Math.sin(s.time * 16) * 2 : 0), n = a.count, wide = n > 1 ? 74 : 54;
     c.fillStyle = late ? '#ffe0d2' : '#fff4df'; c.strokeStyle = order ? '#ffc04f' : late ? '#e26a50' : '#3a4448'; c.lineWidth = order ? 5 : 2.5;
     c.beginPath(); c.roundRect(x - wide / 2, y - 24, wide, 44, 13); c.moveTo(x - 6, y + 20); c.lineTo(x, y + 28); c.lineTo(x + 6, y + 20); c.fill(); c.beginPath(); c.roundRect(x - wide / 2, y - 24, wide, 44, 13); c.stroke();
-    if (!live() || !g.NST3.icon(c, n > 1 ? x - 14 : x, y - 2, q.menu, .95)) g.NSTArt.food(c, n > 1 ? x - 14 : x, y - 3, q.menu, 1.12);
+    if (!live() || !g.NST3.icon(c, n > 1 ? x - 14 : x, y - 2, a.menu, .95)) g.NSTArt.food(c, n > 1 ? x - 14 : x, y - 3, a.menu, 1.12);
     if (n > 1) { c.font = '800 20px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3a2a22'; c.fillText('×' + n, x + 20, y - 1); }
     const full = Math.max(1, q.left + q.age); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), 54, 7, 3.5); c.fill(); c.fillStyle = late ? '#ee7e61' : '#93cda6'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), Math.max(6, 54 * q.left / full), 7, 3.5); c.fill();
   }
@@ -1362,22 +1443,20 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     if (o.focus !== 'balanced') { const q = o.focus === 'cook' ? p.kitchen : p.hall; d.spot(q.x, q.y + 30, 190); }
     strollers(s, p, still, (i, x, y, dir) => d.person(x, y - 22, .8, { ...base, role: 'guest', id: i + 2, hat: i % 3 === 0, mood: 'waiting', walk: true, yaw: dir * 1.4 }));
     for (const z of p.stations) d.stall('s' + z.uid, z.x, z.y, z.scale, { ...base, menu: z.id, level: s.lv.fire, stock: z.z.stock, label: t[z.id] });
-    p.counters.forEach((q, i) => d.counter('c' + i, q.x, q.y, p.scale, { ...base, label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), shelf: i ? [] : o.ready.filter(z => s.time - z.at > .8).slice(0, 5).map(z => z.menu) }));
-    for (let i = 0; i < o.crew.cook; i++) { const z = p.stations[i % p.stations.length]; helper(z.x - 60 * z.scale + Math.floor(i / p.stations.length) * 46, z.y + 58 * z.scale, 'cook', i, { work: !(o.errand && s.time < o.errand.cook), walk: !!(o.errand && s.time < o.errand.cook), yaw: .5 }); }
-    for (let i = 0; i < o.crew.service; i++) helper(p.hall.x - 44 * p.scale + i * 44 * p.scale, p.hall.y - 34 * p.scale, 'service', i + 3, { work: true });
-    for (const z of o.ready) { const age = s.time - z.at; if (age > .8 || still) continue; const from = front(p, z.menu), q = clamp(age / .8, 0, 1), dx = p.hall.x - from.x, dy = p.hall.y + 34 - from.y; helper(from.x + dx * q, from.y + dy * q, 'service', 5, { carry: z.menu, walk: true, yaw: clamp(Math.atan2(dx, dy), -1.2, 1.2) }); }
-    const list = o.errands || [], turn = (a, rest) => a.moving ? (a.face || 1) * 1 : rest;
-    for (const [id, q] of v.guests) { const c = p.counters[q.q.counter || 0] || p.hall, order = o.errand?.id === id || list.includes(id); d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id, hat: id % 5 === 0, mood: q.q.left < 8 ? 'angry' : 'waiting', walk: q.moving, yaw: turn(q, clamp((c.x - q.x) / 260, -.6, .6)) }); if (order || q.q.left < 8) d.guests(q.x, q.y, order); }
-    for (const q of v.gone) d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', walk: s.time - q.at > .45, yaw: q.x < p.W * .5 ? -1 : 1 });
-    const w = v.owner; d.person(w.x, w.y, 1.38, { ...base, role: 'owner', id: 0, mood: 'happy2', walk: w.act === 'walk', work: w.act === 'work', carry: w.carry, yaw: w.moving ? (w.face || 1) * .9 : 0 });
-    if (s.boss) d.person(p.tall ? p.W - 54 : p.W - 70, p.hall.y + (p.tall ? 16 : -30), 1.75, { ...base, role: 'guest', id: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', carry: s.boss.menus[0] });
+    p.counters.forEach((q, i) => d.counter('c' + i, q.x, q.y, p.scale, { ...base, label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), shelf: shelf(v, i).slice(0, 5).map(z => z.menu) }));
+    for (const a of [...v.crew.cook, ...v.crew.service]) helper(a.x, a.y, a.role, a.id, { work: a.act === 'work', walk: a.act === 'walk', carry: a.carry, yaw: a.yaw });
+    const list = o.errands || [];
+    for (const [id, q] of v.guests) { const order = o.errand?.id === id || list.includes(id); d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id, hat: id % 5 === 0, mood: q.held ? 'happy2' : q.q.left < 8 ? 'angry' : 'waiting', walk: q.moving, carry: q.hold, yaw: q.yaw }); if (order || (q.q.left < 8 && !q.held)) d.guests(q.x, q.y, order); }
+    for (const q of v.gone) d.person(q.x, q.y, p.guest, { ...base, role: 'guest', id: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', carry: q.happy ? q.hold : null, walk: s.time - q.at > .45, yaw: q.yaw });
+    const w = v.owner; d.person(w.x, w.y, 1.38, { ...base, role: 'owner', id: 0, mood: 'happy2', walk: w.act === 'walk', work: w.act === 'work', carry: w.carry, yaw: w.yaw });
+    if (v.boss) d.person(v.boss.x, v.boss.y, 1.75, { ...base, walk: v.boss.moving, yaw: v.boss.yaw, role: 'guest', id: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', carry: s.boss.menus[0] });
     s.pickups.slice(0, 6).forEach((_, i) => { const q = coin(p, i); d.coin(q.x, q.y, i, still); });
     s.gulls.forEach((b, i) => { const q = gull(p, b, i); d.gull(q.x, q.y, clamp(1 - b.age / 4, 0, 1), still); });
-    for (const q of v.tossed) { const age = s.time - q.f.t; if (q.menu && age < .3 && !still && !q.f.heart) { const z = age / .3; d.dish(p.hall.x + (q.x - p.hall.x) * z, p.hall.y - 50 + (q.y + 10 - p.hall.y) * z - Math.sin(z * Math.PI) * 60, q.menu); } if (!q.popped) { q.popped = true; if (!still) d.pop(q.x, q.y, q.f.heart ? '#ff9d8e' : '#ffd860', q.f.heart ? 14 : 8); } }
+    for (const q of v.tossed) { if (!q.f) continue; if (!q.popped) { q.popped = true; if (!still) d.pop(q.x, q.y, q.f.heart ? '#ff9d8e' : '#ffd860', q.f.heart ? 14 : 8); } }
   }
   const bossBar = (c, s, p) => { const x = p.tall ? p.W - 54 : p.W - 70, y = p.hall.y + (p.tall ? 16 : -30), f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); };
   function signs(c, s, p, v, still) {
-    const o = s.ops, list = o.errands || []; if (o.ready.length > 5) words(c, '+' + (o.ready.length - 5), p.hall.x + 84 * p.scale, p.hall.y - 42 * p.scale, '#ffe6ae', 20);
+    const o = s.ops, list = o.errands || []; cooking(c, s, p, v); { const n = shelf(v, 0).length; if (n > 5) words(c, '+' + (n - 5), p.hall.x + 84 * p.scale, p.hall.y - 42 * p.scale, '#ffe6ae', 20); }
     for (const [id, q] of [...v.guests].sort((m, n) => m[1].y - n[1].y)) bubble(c, q, p, s, o.errand?.id === id || list.includes(id), still);
     for (const q of v.gone) if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); if (s.boss) bossBar(c, s, p);
   }
@@ -1394,24 +1473,22 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     const cast = [];
     passersby(cast, a, s, p, still, style);
     for (const z of p.stations) cast.push([z.y + 40 * z.scale, () => { c.save(); c.translate(z.x, z.y); c.scale(z.scale, z.scale); a.stall(c, 0, 0, { menu: z.id, level: s.lv.fire, stock: z.z.stock, cook: z.z.clock, label: t[z.id], time, style }); c.restore(); }]);
-    p.counters.forEach((q, i) => cast.push([q.y + 30, () => { c.save(); c.translate(q.x, q.y); c.scale(p.scale, p.scale); a.counter(c, 0, 0, { label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), time, style }); const shelf = o.ready.filter(z => s.time - z.at > .8).slice(0, 5); if (!i) shelf.forEach((z, k) => a.food(c, -54 + k * 25, -49, z.menu, .95)); c.restore(); if (!i && o.ready.length > 5) words(c, '+' + (o.ready.length - 5), q.x + 84 * p.scale, q.y - 42 * p.scale, '#ffe6ae', 20); }]));
+    p.counters.forEach((q, i) => cast.push([q.y + 30, () => { c.save(); c.translate(q.x, q.y); c.scale(p.scale, p.scale); a.counter(c, 0, 0, { label: t.counter + (p.counters.length > 1 ? ' ' + (i + 1) : ''), time, style }); const all = shelf(v, i); all.slice(0, 5).forEach((z, k) => a.food(c, -54 + k * 25, -49, z.menu, .95)); c.restore(); if (all.length > 5) words(c, '+' + (all.length - 5), q.x + 84 * p.scale, q.y - 42 * p.scale, '#ffe6ae', 20); }]));
     const helper = (x, y, role, action, variant, extra) => cast.push([y, () => a.actor(c, x, y, { kind: 'helper', role, action, phase, scale: 1.15, variant, style, ...extra })]);
-    for (let i = 0; i < o.crew.cook; i++) { const z = p.stations[i % p.stations.length]; helper(z.x - 60 * z.scale + Math.floor(i / p.stations.length) * 46, z.y + 58 * z.scale, 'cook', o.errand && s.time < o.errand.cook ? 'walk' : 'work', i); }
-    for (let i = 0; i < o.crew.service; i++) helper(p.hall.x - 44 * p.scale + i * 44 * p.scale, p.hall.y - 26 * p.scale, 'service', 'work', i + 3);
-    for (const z of o.ready) { const age = s.time - z.at; if (age > .8 || still) continue; const from = front(p, z.menu), q = clamp(age / .8, 0, 1); helper(from.x + (p.hall.x - from.x) * q, from.y + (p.hall.y + 34 - from.y) * q, 'service', 'walk', 5, { carrying: z.menu }); }
+    for (const w of [...v.crew.cook, ...v.crew.service]) helper(w.x, w.y, w.role, w.act, w.id, { carrying: w.carry || undefined });
     const list = o.errands || [];
-    for (const [id, q] of v.guests) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: id, hat: id % 5 === 0, mood: q.q.left < 8 ? 'angry' : 'waiting', action: q.moving ? 'walk' : 'idle', phase, scale: p.guest, style }); bubble(c, q, p, s, o.errand?.id === id || list.includes(id), still); }]);
-    for (const q of v.gone) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', action: s.time - q.at > .45 ? 'walk' : 'idle', phase, scale: p.guest, style }); if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); else { c.strokeStyle = '#e88469'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(q.x - 12 + i * 12, q.y - 66); c.lineTo(q.x - 12 + i * 12, q.y - 76); c.stroke(); } } }]);
+    for (const [id, q] of v.guests) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: id, hat: id % 5 === 0, mood: q.held ? 'happy' : q.q.left < 8 ? 'angry' : 'waiting', action: q.moving ? 'walk' : 'idle', carrying: q.hold || undefined, phase, scale: p.guest, style }); bubble(c, q, p, s, o.errand?.id === id || list.includes(id), still); }]);
+    for (const q of v.gone) cast.push([q.y, () => { a.actor(c, q.x, q.y, { kind: 'customer', variant: q.q.id, hat: q.q.id % 5 === 0, mood: q.happy ? 'happy' : 'angry', action: s.time - q.at > .45 ? 'walk' : 'idle', carrying: (q.happy && q.hold) || undefined, phase, scale: p.guest, style }); if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); else { c.strokeStyle = '#e88469'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(q.x - 12 + i * 12, q.y - 66); c.lineTo(q.x - 12 + i * 12, q.y - 76); c.stroke(); } } }]);
     cast.push([v.owner.y + .5, () => { const w = v.owner; c.fillStyle = '#ffd88a30'; c.beginPath(); c.ellipse(w.x, w.y + 46, 44, 13, 0, 0, TAU); c.fill(); a.actor(c, w.x, w.y, { kind: 'vendor', role: 'manager', action: w.act, carrying: w.carry || undefined, phase, scale: 1.5, style }); }]);
-    if (s.boss) { const x = p.tall ? p.W - 54 : p.W - 70, y = p.hall.y + (p.tall ? 16 : -30); cast.push([y, () => { a.actor(c, x, y, { kind: 'customer', variant: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', action: 'idle', carrying: s.boss.menus[0], phase, scale: 1.75, style }); const f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); }]); }
-    cast.sort((m, n) => m[0] - n[0]); for (const q of cast) q[1](c);
+    if (v.boss) { const { x, y } = v.boss; cast.push([y, () => { a.actor(c, x, y, { kind: 'customer', variant: 99, hat: true, mood: s.boss.done ? 'happy' : 'waiting', action: v.boss.moving ? 'walk' : 'idle', carrying: s.boss.menus[0], phase, scale: 1.75, style }); const f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); }]); }
+    cast.sort((m, n) => m[0] - n[0]); for (const q of cast) q[1](c); cooking(c, s, p, v);
     }
     if (v.more) words(c, '+' + v.more, p.tall ? p.W - 34 : p.W - 46, p.H - 20, '#ffe6ae', 24);
     if (!three) s.pickups.slice(0, 6).forEach((_, i) => { const q = coin(p, i), y = q.y - (still ? 0 : Math.abs(Math.sin(s.time * 3 + i)) * 5); c.fillStyle = '#a8792f'; c.beginPath(); c.arc(q.x, y + 2, 12, 0, TAU); c.fill(); c.fillStyle = '#ffd36a'; c.beginPath(); c.arc(q.x, y, 12, 0, TAU); c.fill(); c.fillStyle = '#fff1bd'; c.beginPath(); c.arc(q.x - 3, y - 3, 4, 0, TAU); c.fill(); });
     if (!three) s.gulls.forEach((b, i) => { const q = gull(p, b, i), f = still ? 0 : Math.sin(s.time * 11) * 9; c.save(); c.translate(q.x, q.y); c.fillStyle = '#ff9e7430'; c.beginPath(); c.arc(0, 0, 40, 0, TAU); c.fill(); c.strokeStyle = '#ff9e74'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 40, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - b.age / 4, 0, 1)); c.stroke(); c.fillStyle = '#f6f2e6'; c.beginPath(); c.ellipse(0, 4, 17, 11, 0, 0, TAU); c.fill(); c.beginPath(); c.moveTo(-6, 2); c.lineTo(-30, -8 - f); c.lineTo(-2, -6); c.moveTo(6, 2); c.lineTo(30, -8 - f); c.lineTo(2, -6); c.fill(); c.fillStyle = '#8c99a0'; c.beginPath(); c.ellipse(-26, -7 - f, 6, 3, .4, 0, TAU); c.ellipse(26, -7 - f, 6, 3, -.4, 0, TAU); c.fill(); c.fillStyle = '#e8a24a'; c.beginPath(); c.moveTo(-3, 8); c.lineTo(3, 8); c.lineTo(0, 17); c.fill(); c.fillStyle = '#2b3338'; c.beginPath(); c.arc(-5, 1, 2, 0, TAU); c.arc(5, 1, 2, 0, TAU); c.fill(); c.restore(); });
     weather(c, s, p, still);
-    for (const q of v.tossed) { const age = s.time - q.f.t; if (!three && q.menu && age < .3 && !still && !q.f.heart) { const z = age / .3; a.food(c, p.hall.x + (q.x - p.hall.x) * z, p.hall.y - 50 + (q.y - 40 - p.hall.y + 50) * z - Math.sin(z * Math.PI) * 60, q.menu, 1); } c.globalAlpha = clamp((1.1 - age) * 2.4, 0, 1); words(c, '+' + NSTEcon.compact(q.f.value), q.x, q.y - 118 - age * 46, q.f.heart ? '#ffc9b8' : '#ffe39a', q.f.heart ? 32 : 27); if (q.f.heart) heart(c, q.x + 44, q.y - 128 - age * 46, 10, '#ff8f80'); c.globalAlpha = 1; }
-    if (ui.teach) { const q = [...v.guests.values()].find(z => !z.moving); if (q) { const z = still ? .5 : (s.time * .9) % 1; c.strokeStyle = '#ffd57c'; c.globalAlpha = 1 - z; c.lineWidth = 6; c.beginPath(); c.arc(q.x, q.y - 34, 40 + z * 34, 0, TAU); c.stroke(); c.globalAlpha = 1; words(c, ko(t) ? '눌러 보세요' : 'Tap me', clamp(q.x, 80, p.W - 80), Math.max(40, q.y - 138), '#ffe39a', 25); } }
+    for (const q of v.tossed) { if (!q.f) continue; const age = s.time - q.at; if (!q.rung) { q.rung = true; g.NSTStage.onpaid?.(); } c.globalAlpha = clamp((1.1 - age) * 2.4, 0, 1); words(c, '+' + NSTEcon.compact(q.f.value), q.x, q.y - 118 - age * 46, q.f.heart ? '#ffc9b8' : '#ffe39a', q.f.heart ? 32 : 27); if (q.f.heart) heart(c, q.x + 44, q.y - 128 - age * 46, 10, '#ff8f80'); c.globalAlpha = 1; }
+    if (ui.teach) { const q = [...v.guests.values()].find(z => !z.moving && !z.held); if (q) { const z = still ? .5 : (s.time * .9) % 1; c.strokeStyle = '#ffd57c'; c.globalAlpha = 1 - z; c.lineWidth = 6; c.beginPath(); c.arc(q.x, q.y - 34, 40 + z * 34, 0, TAU); c.stroke(); c.globalAlpha = 1; words(c, ko(t) ? '눌러 보세요' : 'Tap me', clamp(q.x, 80, p.W - 80), Math.max(40, q.y - 138), '#ffe39a', 25); } }
     for (const q of ui.taps || []) { const z = (ui.now - q.at) / 320; if (z < 1) { c.globalAlpha = 1 - z; c.strokeStyle = '#fff0c4'; c.lineWidth = 4; c.beginPath(); c.arc(q.x / p.k, q.y / p.k, 14 + z * 34, 0, TAU); c.stroke(); c.globalAlpha = 1; } }
     c.setTransform(1, 0, 0, 1, 0, 0);
   }
@@ -1427,7 +1504,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     [['tteok', -205], ['odeng', 0], ['fishbun', 205]].forEach(([id, dx]) => { c.save(); c.translate(x + dx, y - (dx ? 14 : 0)); c.scale(dx ? .86 : 1.08, dx ? .86 : 1.08); a.stall(c, 0, 0, { menu: id, level: 3, stock: 4, label: t[id], time: 1, style }); c.restore(); });
     a.actor(c, x + 6, y + 66, { kind: 'vendor', role: 'manager', action: 'serve', carrying: 'odeng', scale: 1.5, style }); a.actor(c, x - 120, y + 74, { kind: 'customer', variant: 1, mood: 'happy', scale: 1.2 }); a.actor(c, x + 130, y + 76, { kind: 'customer', variant: 2, hat: true, mood: 'happy', scale: 1.2 }); heart(c, x + 158, y + 4, 9, '#ff9d8e'); c.setTransform(1, 0, 0, 1, 0, 0);
   }
-  g.NSTStage = { render, hits, hit, poster, place };
+  g.NSTStage = { render, hits, hit, poster, place, follow: (s, w, h, still) => animate(s, place(s, w, h), !!still) };
 })(globalThis);
 
 (function(g){'use strict';const floors=new Map;function ground(c,s,height,style){const key=[NSTEngine.chapter(s.night).id,Math.ceil(height),!!style.lanterns].join(':');let image=floors.get(key);if(!image){image=c.canvas.ownerDocument.createElement('canvas');image.width=1280;image.height=Math.ceil(height);g.NSTArt.ground(image.getContext('2d'),{width:1280,height:image.height,chapter:NSTEngine.chapter(s.night).id,time:0,style});if(floors.size>=2)floors.delete(floors.keys().next().value);floors.set(key,image);}c.drawImage(image,0,0);}
@@ -1709,7 +1786,8 @@ function modal(kind){$('actions').classList.remove('open');$('routes').setAttrib
 $('scene').addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!isManaged())return;const b=e.currentTarget.getBoundingClientRect();e.currentTarget.style.cursor=started&&!paused&&NSTStage.hit(run,b.width,b.height,e.clientX-b.x,e.clientY-b.y)?'pointer':'';});
 function interact(){if(NSTEngine.managed(run)){if(started&&!paused)run.ops.speed=run.ops.speed===1?2:1;return;}if(started&&!paused&&!adPending&&NSTEngine.interact(run))NSTAudio.event(run.player.action==='serve'?'serve':'pickup');} $('interact').onclick=interact;$('closeOpening').onclick=()=>{if(started&&!paused&&!adPending&&NSTEngine.closeOpening(run))settleResult();};let padPressed=false;
 $('sound').onclick=()=>{sound=!sound;saved.settings.sound=sound;save();NSTAudio.enable(sound);words();};$('reduce').checked=reduced;$('reduce').onchange=()=>{reduced=$('reduce').checked;saved.settings.reduceMotion=reduced;save();};document.addEventListener('keydown',e=>{if(NSTEngine.managed(run)&&e.repeat&&['Space','Enter'].includes(e.code)&&e.target.closest?.('button')){e.preventDefault();return;}if(started&&!paused&&!adPending&&NSTEngine.managed(run)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!['INPUT','TEXTAREA','BUTTON'].includes(e.target.tagName)&&['Digit1','Digit2','Digit3','KeyB','KeyQ'].includes(e.code)){e.preventDefault();if(e.code==='KeyB')$('investAll')?.click();else if(e.code==='KeyQ'){const q=run.customers.filter(c=>c.age>.2&&c.id!==run.ops.errand?.id&&!run.ops.errands?.includes(c.id)).sort((a,b)=>a.left-b.left)[0];if(q&&NSTEngine.errand(run,q.id))NSTAudio.event('pickup');}else NSTEngine.focus(run,{Digit1:'cook',Digit2:'service',Digit3:'balanced'}[e.code]);return;}if(adPending||e.ctrlKey||e.metaKey||e.altKey||['INPUT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Escape'&&started){e.preventDefault();if(!$('panel').open)$('pause').click();else if($('panel').dataset.kind==='pause')$('main').click();return;}if(e.code==='KeyP'&&started&&!$('panel').open){e.preventDefault();$('pause').click();}if($('panel').open&&$('panel').dataset.kind==='result'&&['Digit1','Digit2','Digit3'].includes(e.code)){const buttons=[...$('rumors').querySelectorAll('button')];buttons[Number(e.code.slice(-1))-1]?.click();return;}if(!started||paused||e.ctrlKey||e.metaKey)return;if(['Space','Enter'].includes(e.code)&&e.target.closest?.('button,a,select')?.getClientRects().length)return;if(['Space','Enter','KeyE'].includes(e.code)){e.preventDefault();if(!e.repeat)interact();return;}if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}});document.addEventListener('keyup',e=>keys.delete(e.code));function hide(){keys.clear();NSTEngine.drive(run,0,0);if(started&&!paused){paused=true;NSTAudio.stop();modal('pause');}}addEventListener('blur',hide);document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();});function settleResult(){if(run.phase!=='result'||ended)return;ended=true;paused=true;NSTAudio.event('star');NSTAudio.stop();saved.stats.nights++;saved.stats.best=Math.max(saved.stats.best,run.revenue);if(run.mode==='daily'){const day=run.day;if(!saved.daily.completed.includes(day)){saved.daily.completed.push(day);saved.daily.completed=saved.daily.completed.slice(-31);saved.meta.shards+=5;}saved.daily.best[day]=Math.max(saved.daily.best[day]||0,run.revenue);const days=Object.keys(saved.daily.best).sort();while(days.length>31)delete saved.daily.best[days.shift()];}else{if(run.night<=48)saved.stars[run.night-1]=Math.max(saved.stars[run.night-1]||0,run.stars);saved.stats=NSTEngine.records(saved.stats,run);const result=NSTEngine.settlement(run,saved.discovered);saved.discovered=result.discovered;saved.meta.shards=NSTEcon.cap(saved.meta.shards+result.reward);saved.meta.mastery=result.mastery;if(run.boss?.done){saved.meta.coupons++;NSTAds.happy();}else if(run.night===48&&run.stars)NSTAds.happy();}pending();modal('result');}
-function loop(now){const dt=Math.min(.08,(now-last)/1000);last=now;if(started&&!paused&&run.phase==='playing'){let x=0,y=0;if(keys.has('KeyA')||keys.has('ArrowLeft'))x--;if(keys.has('KeyD')||keys.has('ArrowRight'))x++;if(keys.has('KeyW')||keys.has('ArrowUp'))y--;if(keys.has('KeyS')||keys.has('ArrowDown'))y++;let gp=null;try{gp=Array.from(navigator.getGamepads?.()||[]).find(Boolean);}catch{/* Sandboxed embeds may deny the Gamepad API; keyboard/touch keep working. */}if(gp){const gx=Number.isFinite(gp.axes?.[0])?Math.max(-1,Math.min(1,gp.axes[0])):0,gy=Number.isFinite(gp.axes?.[1])?Math.max(-1,Math.min(1,gp.axes[1])):0;if(Math.hypot(gx,gy)>.2){x=gx;y=gy;}const fire=!!gp.buttons[0]?.pressed;if(fire&&!padPressed)interact();padPressed=fire;}else padPressed=false;if(run.quality===2)NSTEngine.drive(run,x,y);else if(!NSTEngine.managed(run)&&(x||y))NSTEngine.point(run,run.player.x+x*60,run.player.y+y*60);visitPlay+=dt;acc+=dt*(NSTEngine.managed(run)?1.5*run.ops.speed:1);let count=0;while(acc>=NSTEngine.DT&&count++<(NSTEngine.managed(run)?18:10)){let n=run.served,m=run.lost,k=run.ops.cared||0,px=run.player.x,py=run.player.y;NSTEngine.step(run);if(run.quality===2&&run.time>=nextFoot&&Math.hypot(run.player.x-px,run.player.y-py)>1){nextFoot=run.time+.24;NSTAudio.event('step');}if((run.ops.cared||0)>k)NSTAudio.event('serve');if(run.served>n)NSTAudio.tone();if(run.lost>m)NSTAudio.event('lost');acc-=NSTEngine.DT;}settleResult();}NSTRender.render(ctx,run,t,reduced,Object.fromEntries(NSTContent.cosmetics.map(x=>[x.kind,!!saved.cosmetics[x.kind]&&saved.stars.reduce((a,b)=>a+b,0)>=x.stars])),{taps,now,teach:started&&!paused&&!saved.settings.taught});hud();requestAnimationFrame(loop);}$('app').dataset.quality='3';NSTDesk.build();NSTAudio.settings({music:saved.settings.music!==false,sfx:saved.settings.sfx!==false});globalThis.CG?.onMute?.(v=>NSTAudio.mute(v));words();modal('title');requestAnimationFrame(loop);window.NightStall={state:()=>structuredClone({run,paused,started,lang}),version:'market-hands-5'};if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname))Object.assign(window.NightStall,{_run:()=>run,_jump:n=>{const s=NSTEngine.create(12,n,saved.meta.lv,{quality:3,plan:'compact'});s.coins=4000;s.lv={taste:12,fire:14,sign:11,tray:9,staff:2};prepare(s);NSTEngine.hire(s,'cook');NSTEngine.hire(s,'service');}});})();</script><style>#nightBoxBack{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;margin-top:10px;color:#f4f6fa;background:#20242b;border:1px solid #59616e;border-radius:12px;font:700 14px system-ui;text-decoration:none}#nightBoxBack:focus-visible{outline:3px solid #ffdc9d;outline-offset:3px}</style>
+NSTStage.onpaid=()=>{if(started&&!paused)NSTAudio.tone();};// the coin rings when the guest takes the dish
+function loop(now){const dt=Math.min(.08,(now-last)/1000);last=now;if(started&&!paused&&run.phase==='playing'){let x=0,y=0;if(keys.has('KeyA')||keys.has('ArrowLeft'))x--;if(keys.has('KeyD')||keys.has('ArrowRight'))x++;if(keys.has('KeyW')||keys.has('ArrowUp'))y--;if(keys.has('KeyS')||keys.has('ArrowDown'))y++;let gp=null;try{gp=Array.from(navigator.getGamepads?.()||[]).find(Boolean);}catch{/* Sandboxed embeds may deny the Gamepad API; keyboard/touch keep working. */}if(gp){const gx=Number.isFinite(gp.axes?.[0])?Math.max(-1,Math.min(1,gp.axes[0])):0,gy=Number.isFinite(gp.axes?.[1])?Math.max(-1,Math.min(1,gp.axes[1])):0;if(Math.hypot(gx,gy)>.2){x=gx;y=gy;}const fire=!!gp.buttons[0]?.pressed;if(fire&&!padPressed)interact();padPressed=fire;}else padPressed=false;if(run.quality===2)NSTEngine.drive(run,x,y);else if(!NSTEngine.managed(run)&&(x||y))NSTEngine.point(run,run.player.x+x*60,run.player.y+y*60);visitPlay+=dt;acc+=dt*(NSTEngine.managed(run)?1.5*run.ops.speed:1);let count=0;while(acc>=NSTEngine.DT&&count++<(NSTEngine.managed(run)?18:10)){let n=run.served,m=run.lost,k=run.ops.cared||0,px=run.player.x,py=run.player.y;NSTEngine.step(run);if(run.quality===2&&run.time>=nextFoot&&Math.hypot(run.player.x-px,run.player.y-py)>1){nextFoot=run.time+.24;NSTAudio.event('step');}if((run.ops.cared||0)>k)NSTAudio.event('serve');if(run.quality!==3&&run.served>n)NSTAudio.tone();if(run.lost>m)NSTAudio.event('lost');acc-=NSTEngine.DT;}settleResult();}NSTRender.render(ctx,run,t,reduced,Object.fromEntries(NSTContent.cosmetics.map(x=>[x.kind,!!saved.cosmetics[x.kind]&&saved.stars.reduce((a,b)=>a+b,0)>=x.stars])),{taps,now,teach:started&&!paused&&!saved.settings.taught});hud();requestAnimationFrame(loop);}$('app').dataset.quality='3';NSTDesk.build();NSTAudio.settings({music:saved.settings.music!==false,sfx:saved.settings.sfx!==false});globalThis.CG?.onMute?.(v=>NSTAudio.mute(v));words();modal('title');requestAnimationFrame(loop);window.NightStall={state:()=>structuredClone({run,paused,started,lang}),version:'market-hands-5'};if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname))Object.assign(window.NightStall,{_run:()=>run,_jump:n=>{const s=NSTEngine.create(12,n,saved.meta.lv,{quality:3,plan:'compact'});s.coins=4000;s.lv={taste:12,fire:14,sign:11,tray:9,staff:2};prepare(s);NSTEngine.hire(s,'cook');NSTEngine.hire(s,'service');}});})();</script><style>#nightBoxBack{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;margin-top:10px;color:#f4f6fa;background:#20242b;border:1px solid #59616e;border-radius:12px;font:700 14px system-ui;text-decoration:none}#nightBoxBack:focus-visible{outline:3px solid #ffdc9d;outline-offset:3px}</style>
 <script>
 (function(){if(!/^https?:$/.test(location.protocol)||self!==top||!['minsoo10000.github.io','127.0.0.1','localhost'].includes(location.hostname)||!/^\/games\/night-stall\/(?:index\.html)?$/.test(location.pathname))return;const panel=document.getElementById('panel'),a=document.createElement('a');a.id='nightBoxBack';a.dataset.gameboxBack='';a.href='../';document.getElementById('panelFooter').append(a);function update(){const ko=document.documentElement.lang==='ko';a.hidden=!['title','pause'].includes(panel.dataset.kind);a.textContent=ko?'게임 상자':'Game Box';a.title=ko?'게임 상자로 돌아가기':'Back to Game Box';a.setAttribute('aria-label',a.title);}new MutationObserver(update).observe(panel,{attributes:true,attributeFilter:['data-kind']});new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});update();})();
 </script>
