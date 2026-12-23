@@ -249,6 +249,7 @@
     }
     if (async) schedulePortraits();
   }
+  if (root.IA3) root.IA3.ready = function () { drawPortraits(doc); };   // cards painted flat while the 3D was still loading
   function gearDots(id) {
     var g = d.heroes[id].g;
     return ['w', 'a', 'c'].map(function (s) { var it = g[s]; return '<span class="dot" title="' + esc(nm(D.SLOTS[s])) + '" style="' + (it ? 'background:' + D.RARITY[it.r].c : '') + '"></span>'; }).join('');
