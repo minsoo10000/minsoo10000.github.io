@@ -23,7 +23,9 @@ const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const meaningful=v=>v!=null&&v!==false&&v!==0&&v!==''&&(!Array.isArray(v)||v.length>0)&&(!object(v)||Object.keys(v).length>0);
 const extra=(v,known)=>object(v)&&Object.keys(v).some(k=>!known.includes(k));
 function importInfo(raw){
- if(typeof raw!=='string'||!raw||raw.length>1000000)return{valid:false,progress:false,preserve:false,future:false};
+ if(typeof raw!=='string'||!raw)return{valid:false,progress:false,preserve:false,future:false};
+ // Above the supported limit, the version is UNKNOWN, not known to be old/corrupt.
+ if(raw.length>1000000)return{valid:false,progress:false,preserve:true,future:null,uninterpretable:true};
  let value;try{value=JSON.parse(raw);}catch{return{valid:false,progress:false,preserve:false,future:false};}
  const future=object(value)&&value.v!=null&&![0,1].includes(value.v);
  if(future)return{valid:false,progress:false,preserve:true,future:true};
@@ -50,6 +52,7 @@ NightStatus.restorePlan=function(snapshot,data){
  if(!snapshot?.readable)return{kind:'unavailable',source};
  // Keep exact runtime priority: a present current key, even malformed, cannot select a lower legacy input.
  const slots=nightSlots.map(k=>({key:k,raw:snapshot.values[k],info:importInfo(snapshot.values[k])}));
+ if(slots.some(s=>nightPrimary.includes(s.key)&&s.raw!==null&&s.info.uninterpretable))return{kind:'uninterpretable',source};
  if(slots.some(s=>nightPrimary.includes(s.key)&&s.raw!==null&&s.info.future))return{kind:'future',source};
  if(!incoming.progress&&slots.some(s=>s.raw!==null&&(s.info.preserve||!s.info.valid)))return{kind:'protected',source};
  return{kind:'ready',source,raw,progress:incoming.progress};

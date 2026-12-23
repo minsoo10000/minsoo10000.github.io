@@ -539,7 +539,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
           const plan = safe(() => api.restorePlan(originalNight, data), {kind:'unavailable'});
           if (!api || !['restoreSnapshot','restorePlan','sameRestoreSnapshot'].every(k => typeof api[k] === 'function') || !originalNight.readable || !now.readable) nightNotice = 'msgNightUnavailable';
           else if (!safe(() => api.sameRestoreSnapshot(originalNight, now), false)) nightNotice = 'msgNightBusy';
-          else if (plan.kind !== 'ready') nightNotice = ({invalid:'msgNightBad',future:'msgNightFuture',protected:'msgNightProtected'})[plan.kind] || 'msgNightUnavailable';
+          else if (plan.kind !== 'ready') nightNotice = ({invalid:'msgNightBad',future:'msgNightFuture',protected:'msgNightProtected',uninterpretable:'msgNightUninterpretable'})[plan.kind] || 'msgNightUnavailable';
           else {
             try {
               // Final synchronous compare directly at the write boundary, including recovery slots.
@@ -573,8 +573,8 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
       };
       if (!hasCamp || !navigator.locks || typeof navigator.locks.request !== 'function') { restore(); return; }
       try {
-        await navigator.locks.request(camp.lock, { ifAvailable: true }, lock => { if (lock) restore(); else msg('msgCampBusy'); });
-      } catch (e) { msg('msgCampBusy'); }
+        await navigator.locks.request(camp.lock, { ifAvailable: true }, lock => { if (request !== restoreRequest) return; if (lock) restore(); else msg('msgCampBusy'); });
+      } catch (e) { if (request === restoreRequest) msg('msgCampBusy'); }
     }).catch(() => { if (request === restoreRequest) msg('msgBad'); });
   };
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
