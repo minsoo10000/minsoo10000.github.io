@@ -16,7 +16,7 @@ for(const lang of ['ko','en']){
  U.openSheet('party');html=E.sheetBody.innerHTML;
  A.ok(html.indexOf('card hero')<html.indexOf('starcap'));
  A.ok(html.indexOf('data-act="trainAll"')<html.indexOf('partyMore'));
- A.match(html,/formationPlan[\s\S]*<details><summary>/);
+ A.match(html,/formationPlan[\s\S]*<details data-keep="planNote"><summary>/);
  A.equal(JSON.stringify(d),raw);A.equal(JSON.stringify(U.G().b),battle);
 }
 // Long-term current route and stocked bag remain complete; this only changes ordering.
