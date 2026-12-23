@@ -375,8 +375,9 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .lgdesc { font-size: 14px; color: #e8e3d6; line-height: 1.45; }
 .lgskill { font-size: 13px; color: #fff3c4; line-height: 1.5; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); }
 .overlay.legend.on .lgdesc, .overlay.legend.on .lgskill { animation: lgdrop .6s .8s ease-out both; }
-.lgtap { color: #b9b2a0; margin-top: 6px; }
+.lgtap { color: #b9b2a0; margin-top: 6px; min-height:44px; padding:8px 18px; border:1px solid #b9b2a077; border-radius:12px; }
 .overlay.legend.on .lgtap { animation: lgfade .6s 1.4s ease-out both; }
+.overlay.legend.on .lgtap:focus-visible { animation:none; }
 @keyframes lgrise { 0% { opacity: 0; transform: translateY(60px) scale(.5); } 60% { opacity: 1; transform: translateY(-8px) scale(1.12); } 100% { transform: none; } }
 @keyframes lgdrop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 @keyframes lgfade { from { opacity: 0; } }
@@ -1176,6 +1177,15 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #bottom:has(#towerPanel.on) > #tip { display:none; }
   #bottom #towerPanel.on { flex:1 1 0; min-height:0; }
 }
+
+/* Keep the full reveal and its 44px action on short landscape screens. */
+@media (min-width:480px) and (max-height:500px) {
+  .overlay.legend:not(.wonder) .lgbox { display:grid; grid-template-columns:132px minmax(0,1fr); gap:2px 12px; width:min(100%,520px); max-width:520px; text-align:left; justify-items:start; }
+  .overlay.legend:not(.wonder) .lgicon { grid-column:1; grid-row:1/6; align-self:center; }
+  .overlay.legend:not(.wonder) .lgbox > :is(.lgtier,.lgname,.lgdesc,.lgskill,.lgtap) { grid-column:2; }
+  .overlay.legend:not(.wonder) .lgrays { left:66px; top:50%; }
+  .overlay.legend:not(.wonder) .lgskill { line-height:1.4; padding:6px 10px; }
+}
 </style>
 </head>
 <body>
@@ -1328,14 +1338,14 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     <div id="wbookList" class="wbooklist"></div>
     <button class="big" id="wbookClose" data-i18n="tip.ok"></button>
   </div></div>
-  <div class="overlay legend" id="legendOv" role="dialog" aria-modal="true"><div class="lgbox">
+  <div class="overlay legend" id="legendOv" role="dialog" aria-modal="true" aria-labelledby="lgName" aria-describedby="lgDesc"><div class="lgbox">
     <div class="lgrays"></div>
     <div class="lgtier" id="lgTier"></div>
     <div class="lgicon" id="lgIcon"></div>
     <div class="lgname" id="lgName"></div>
     <div class="lgdesc" id="lgDesc"></div>
     <div class="lgskill" id="lgSkill"></div>
-    <div class="small lgtap" data-i18n="leg.tap"></div>
+    <button type="button" class="small lgtap" id="lgContinue" data-i18n="leg.tap"></button>
   </div></div>
 
   <div class="overlay" id="pauseOv" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="dialog">
@@ -8572,6 +8582,12 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       return '<b>' + esc(t('leg.sk.' + k)) + '</b> · ' + esc(t('leg.skd.' + k, { n: k === 'chain' ? sk.chain : N(Math.round(sk.push * 10) / 10), s: N(Math.round(sk.slowT * 10) / 10) }));
     }).join('<br>') + '<br><span class="small">' + esc(t('leg.every', { s: N(Math.round(sk.cd * 10) / 10) })) + '</span>';
   }
+  var legendKeysHeld = new Set();
+  function focusLegend() {
+    G.legendAt = Date.now(); G.legendKey = null; G.legendHeld = legendKeysHeld; G.legendClosePending = false;
+    G.legendFocus = doc.activeElement;
+    $('lgContinue').focus({ preventScroll: true });
+  }
   function showLegend() {
     var ov = $('legendOv');
     if (!G.st || ov.classList.contains('on') || !G.legendQ.length) return;
@@ -8585,7 +8601,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     $('lgName').textContent = tname(e.type) + ' ★' + N(e.g);
     $('lgDesc').textContent = I.tower(e.type).desc;
     $('lgSkill').innerHTML = skillText(e.type, LG.lupLv(G.st, e.type));
-    G.legendAt = Date.now();
+    focusLegend();
   }
   // a wonder made for the first time this adventure: big, with one line on how it fights. A first meeting waits for a tap; the rest move on by themselves
   function showWonder(e) {
@@ -8598,7 +8614,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     $('lgName').textContent = d.name + ' ★' + N(e.g);
     $('lgDesc').textContent = d.role;
     $('lgSkill').textContent = d.desc;
-    G.legendAt = Date.now();
+    focusLegend();
     clearTimeout(G.wonderT); if (!e.first) G.wonderT = setTimeout(function () { if (ov.classList.contains('wonder') && ov.classList.contains('on')) closeLegend(); }, 2200);
   }
   // the wonder itself, moving, on its own canvas while the moment is open
@@ -8675,10 +8691,14 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function closeWbook() { $('wbookOv').classList.remove('on'); G.paused = false; }
 
   function closeLegend() {
-    clearTimeout(G.wonderT);
     if (Date.now() - (G.legendAt || 0) < 700) return;   // a stray tap can't skip the moment
-    $('legendOv').classList.remove('on');
+    if (G.legendHeld && G.legendHeld.size) { G.legendClosePending = true; return; }
+    clearTimeout(G.wonderT);
+    $('legendOv').classList.remove('on'); G.legendKey = null; G.legendClosePending = false;
     G.paused = false; if (ADS) ADS.setPlaying(true);
+    var target = G.legendFocus; G.legendFocus = null;
+    if (!target || target === doc.body || !target.isConnected || target.disabled || !target.getClientRects().length || $('legendOv').contains(target)) target = $('board');
+    target.focus({ preventScroll: true });
     if (G.legendQ.length) setTimeout(showLegend, 250);
   }
 
@@ -9665,6 +9685,28 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     $('bSummon').onclick = doSummon;
     $('bSummon10').onclick = doSummon10;
     $('legendOv').onclick = function () { closeLegend(); };
+    // Track physical activation keys before a reveal can move focus from their origin.
+    doc.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') legendKeysHeld.add(e.code || e.key); }, true);
+    $('lgContinue').onkeydown = function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (!e.repeat) G.legendKey = !e.ctrlKey && !e.altKey && !e.metaKey && Date.now() - G.legendAt >= 700 ? (e.code || e.key) : null;
+    };
+    // Keep focus until release so held Enter cannot repeat into the restored control.
+    doc.addEventListener('keyup', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var key = e.code || e.key, held = legendKeysHeld.has(key); legendKeysHeld.delete(key);
+      if (!held || !$('legendOv').classList.contains('on')) return;
+      e.preventDefault();
+      var accept = G.legendKey === key && !e.ctrlKey && !e.altKey && !e.metaKey;
+      var pending = G.legendClosePending; G.legendKey = null; G.legendClosePending = false;
+      if (accept || pending) closeLegend();
+    }, true);
+    $('lgContinue').onkeyup = function (e) { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); };
+    function resetLegendKey() { G.legendKey = null; legendKeysHeld = new Set(); G.legendHeld = legendKeysHeld; G.legendClosePending = false; }
+    $('lgContinue').onblur = function () { G.legendKey = null; };
+    root.addEventListener('blur', resetLegendKey);
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden) resetLegendKey(); });
     $('newKeep').onclick = function () { sfx('tap'); $('newOv').classList.remove('on'); G.paused = false; };
     $('newStart').onclick = function () { sfx('tap'); $('newOv').classList.remove('on'); giveUp(); };
     $('wbookClose').onclick = function () { sfx('tap'); closeWbook(); };

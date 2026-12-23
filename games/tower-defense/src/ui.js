@@ -917,6 +917,12 @@
       return '<b>' + esc(t('leg.sk.' + k)) + '</b> · ' + esc(t('leg.skd.' + k, { n: k === 'chain' ? sk.chain : N(Math.round(sk.push * 10) / 10), s: N(Math.round(sk.slowT * 10) / 10) }));
     }).join('<br>') + '<br><span class="small">' + esc(t('leg.every', { s: N(Math.round(sk.cd * 10) / 10) })) + '</span>';
   }
+  var legendKeysHeld = new Set();
+  function focusLegend() {
+    G.legendAt = Date.now(); G.legendKey = null; G.legendHeld = legendKeysHeld; G.legendClosePending = false;
+    G.legendFocus = doc.activeElement;
+    $('lgContinue').focus({ preventScroll: true });
+  }
   function showLegend() {
     var ov = $('legendOv');
     if (!G.st || ov.classList.contains('on') || !G.legendQ.length) return;
@@ -930,7 +936,7 @@
     $('lgName').textContent = tname(e.type) + ' ★' + N(e.g);
     $('lgDesc').textContent = I.tower(e.type).desc;
     $('lgSkill').innerHTML = skillText(e.type, LG.lupLv(G.st, e.type));
-    G.legendAt = Date.now();
+    focusLegend();
   }
   // a wonder made for the first time this adventure: big, with one line on how it fights. A first meeting waits for a tap; the rest move on by themselves
   function showWonder(e) {
@@ -943,7 +949,7 @@
     $('lgName').textContent = d.name + ' ★' + N(e.g);
     $('lgDesc').textContent = d.role;
     $('lgSkill').textContent = d.desc;
-    G.legendAt = Date.now();
+    focusLegend();
     clearTimeout(G.wonderT); if (!e.first) G.wonderT = setTimeout(function () { if (ov.classList.contains('wonder') && ov.classList.contains('on')) closeLegend(); }, 2200);
   }
   // the wonder itself, moving, on its own canvas while the moment is open
@@ -1020,10 +1026,14 @@
   function closeWbook() { $('wbookOv').classList.remove('on'); G.paused = false; }
 
   function closeLegend() {
-    clearTimeout(G.wonderT);
     if (Date.now() - (G.legendAt || 0) < 700) return;   // a stray tap can't skip the moment
-    $('legendOv').classList.remove('on');
+    if (G.legendHeld && G.legendHeld.size) { G.legendClosePending = true; return; }
+    clearTimeout(G.wonderT);
+    $('legendOv').classList.remove('on'); G.legendKey = null; G.legendClosePending = false;
     G.paused = false; if (ADS) ADS.setPlaying(true);
+    var target = G.legendFocus; G.legendFocus = null;
+    if (!target || target === doc.body || !target.isConnected || target.disabled || !target.getClientRects().length || $('legendOv').contains(target)) target = $('board');
+    target.focus({ preventScroll: true });
     if (G.legendQ.length) setTimeout(showLegend, 250);
   }
 
@@ -2010,6 +2020,28 @@
     $('bSummon').onclick = doSummon;
     $('bSummon10').onclick = doSummon10;
     $('legendOv').onclick = function () { closeLegend(); };
+    // Track physical activation keys before a reveal can move focus from their origin.
+    doc.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') legendKeysHeld.add(e.code || e.key); }, true);
+    $('lgContinue').onkeydown = function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (!e.repeat) G.legendKey = !e.ctrlKey && !e.altKey && !e.metaKey && Date.now() - G.legendAt >= 700 ? (e.code || e.key) : null;
+    };
+    // Keep focus until release so held Enter cannot repeat into the restored control.
+    doc.addEventListener('keyup', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var key = e.code || e.key, held = legendKeysHeld.has(key); legendKeysHeld.delete(key);
+      if (!held || !$('legendOv').classList.contains('on')) return;
+      e.preventDefault();
+      var accept = G.legendKey === key && !e.ctrlKey && !e.altKey && !e.metaKey;
+      var pending = G.legendClosePending; G.legendKey = null; G.legendClosePending = false;
+      if (accept || pending) closeLegend();
+    }, true);
+    $('lgContinue').onkeyup = function (e) { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(); };
+    function resetLegendKey() { G.legendKey = null; legendKeysHeld = new Set(); G.legendHeld = legendKeysHeld; G.legendClosePending = false; }
+    $('lgContinue').onblur = function () { G.legendKey = null; };
+    root.addEventListener('blur', resetLegendKey);
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden) resetLegendKey(); });
     $('newKeep').onclick = function () { sfx('tap'); $('newOv').classList.remove('on'); G.paused = false; };
     $('newStart').onclick = function () { sfx('tap'); $('newOv').classList.remove('on'); giveUp(); };
     $('wbookClose').onclick = function () { sfx('tap'); closeWbook(); };

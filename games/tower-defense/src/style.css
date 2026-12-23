@@ -364,8 +364,9 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .lgdesc { font-size: 14px; color: #e8e3d6; line-height: 1.45; }
 .lgskill { font-size: 13px; color: #fff3c4; line-height: 1.5; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); }
 .overlay.legend.on .lgdesc, .overlay.legend.on .lgskill { animation: lgdrop .6s .8s ease-out both; }
-.lgtap { color: #b9b2a0; margin-top: 6px; }
+.lgtap { color: #b9b2a0; margin-top: 6px; min-height:44px; padding:8px 18px; border:1px solid #b9b2a077; border-radius:12px; }
 .overlay.legend.on .lgtap { animation: lgfade .6s 1.4s ease-out both; }
+.overlay.legend.on .lgtap:focus-visible { animation:none; }
 @keyframes lgrise { 0% { opacity: 0; transform: translateY(60px) scale(.5); } 60% { opacity: 1; transform: translateY(-8px) scale(1.12); } 100% { transform: none; } }
 @keyframes lgdrop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 @keyframes lgfade { from { opacity: 0; } }
@@ -1164,4 +1165,13 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 @media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px) {
   #bottom:has(#towerPanel.on) > #tip { display:none; }
   #bottom #towerPanel.on { flex:1 1 0; min-height:0; }
+}
+
+/* Keep the full reveal and its 44px action on short landscape screens. */
+@media (min-width:480px) and (max-height:500px) {
+  .overlay.legend:not(.wonder) .lgbox { display:grid; grid-template-columns:132px minmax(0,1fr); gap:2px 12px; width:min(100%,520px); max-width:520px; text-align:left; justify-items:start; }
+  .overlay.legend:not(.wonder) .lgicon { grid-column:1; grid-row:1/6; align-self:center; }
+  .overlay.legend:not(.wonder) .lgbox > :is(.lgtier,.lgname,.lgdesc,.lgskill,.lgtap) { grid-column:2; }
+  .overlay.legend:not(.wonder) .lgrays { left:66px; top:50%; }
+  .overlay.legend:not(.wonder) .lgskill { line-height:1.4; padding:6px 10px; }
 }
