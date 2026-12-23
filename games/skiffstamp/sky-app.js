@@ -64,7 +64,7 @@ function paintTitle() {
   window.GameGift?.card($('play').parentNode, {key: 'skiff', before: $('bestLine'), lang: () => L, show: () => rec.flights > 0 && writable, label: day => say(`+${N(GIFT_COINS[day - 1])} coins`, `코인 +${N(GIFT_COINS[day - 1])}`),
     onClaim: day => { const d = structuredClone(rec); d.coins += GIFT_COINS[day - 1]; if (commit(d)) play('letter', 1); }});
 }
-function title() { run = null; look = {from: 0, to: 0, u: 1}; setMode('title'); paintTitle(); if (clock) $('play').focus({preventScroll: true}); }
+function title() { cancelPull(); run = null; look = {from: 0, to: 0, u: 1}; setMode('title'); paintTitle(); if (clock) $('play').focus({preventScroll: true}); }
 function ready() {
   run = null; pull = {x: 0, y: 0}; drag = null; bits = []; notes = []; trail = []; view.tilt = 0; look = {from: 0, to: 0, u: 1};
   $('readyTip').textContent = say('Pull the plane back and let go, or just press Launch.', '비행기를 뒤로 당겼다 놓거나, 발사를 눌러요.'); setMode('ready'); $('launch').focus({preventScroll: true});
@@ -164,11 +164,13 @@ const local = e => { const r = canvas.getBoundingClientRect(); return {x: e.clie
 canvas.addEventListener('pointerdown', e => {
   if (e.button) return; e.preventDefault(); if (mode === 'fly') return act();
   if (mode === 'landing') return openResult(result?.record ? 0 : rec.best);
-  if (mode === 'ready') { const p = local(e); drag = {id: e.pointerId, x: p.x, y: p.y}; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine without */ } }
+  if (mode === 'ready' && !drag) { const p = local(e); drag = {id: e.pointerId, x: p.x, y: p.y}; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine without */ } }
 });
 window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = local(e), lim = size() * 1.35; let x = Math.min(0, p.x - drag.x), y = Math.max(-lim * .4, Math.min(lim * .8, p.y - drag.y)); const q = Math.hypot(x, y); if (q > lim) { x *= lim / q; y *= lim / q; } pull = {x, y}; });
 window.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; const q = Math.hypot(pull.x, pull.y) / (size() * 1.35), a = .5 + pull.y / (size() * 2.2); drag = null; if (q < .15) { pull = {x: 0, y: 0}; return; } launch(Math.max(.35, q), a); });
-window.addEventListener('pointercancel', e => { if (drag?.id === e.pointerId) { drag = null; pull = {x: 0, y: 0}; } });
+function cancelPull() { const id = drag?.id; drag = null; pull = {x: 0, y: 0}; if (id !== undefined) try { canvas.releasePointerCapture(id); } catch { /* already released */ } }
+window.addEventListener('pointercancel', e => { if (drag?.id === e.pointerId) cancelPull(); });
+canvas.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerId) cancelPull(); });
 const BIG = {title: 'play', result: 'again', paused: 'resume'};
 window.addEventListener('keydown', e => {
   const k = e.key;
@@ -188,7 +190,7 @@ $('land').onclick = () => { run.phase = 'landed'; run.offer = null; landed(); };
 $('lang').onclick = () => { keep(); if (put('gamebox:lang', KO ? 'en' : 'ko')) location.reload(); };
 function paintSound() { $('sound').classList.toggle('mute', !sound); $('sound').setAttribute('aria-pressed', String(sound)); setSound(sound); M?.sound(sound); }
 $('sound').onclick = () => { sound = !sound; put('skiffstamp:sound', sound ? 'on' : 'off'); paintSound(); if (sound) play('pick'); };
-window.addEventListener('blur', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'fly') pause(); else keep(); } }); window.addEventListener('pagehide', keep);
+window.addEventListener('blur', () => { cancelPull(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelPull(); if (mode === 'fly') pause(); else keep(); } }); window.addEventListener('pagehide', keep);
 
 // ---------------------------------------------------------------- drawing
 const yOf = h => { const top = H * .17, g = ground() - size() * .22, ref = run ? stats(run.levels, run.craft).height * 1.15 : 80; return top + (g - top) * Math.exp(-h / ref * 1.05); };
