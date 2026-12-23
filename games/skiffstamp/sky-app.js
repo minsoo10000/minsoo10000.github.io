@@ -49,7 +49,8 @@ function setMode(m) {
   mode = m; document.body.dataset.mode = m; ADS?.setPlaying(m === 'fly');
   M?.mood(m === 'title' || m === 'album' ? 'menu' : m === 'fly' ? (run?.dash > 0 ? 'tense' : 'play') : 'calm');
 }
-function resize() { const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); D = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(W * D); canvas.height = Math.round(H * D); }
+// A pull belongs to the canvas geometry where it began, not the rotated launcher.
+function resize() { const r = canvas.getBoundingClientRect(); if (r.width !== W || r.height !== H) cancelPull(); W = Math.max(1, r.width); H = Math.max(1, r.height); D = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(W * D); canvas.height = Math.round(H * D); }
 new ResizeObserver(resize).observe(canvas); resize();
 const tall = () => H > W, ground = () => H * (tall() ? .8 : .86), planeX = () => W * (tall() ? .27 : .25), size = () => Math.min(H * .17, W * (tall() ? .25 : .13));
 const padX = () => planeX() + (tall() ? W * .16 : W * .06), padY = () => ground() - H * .16;
