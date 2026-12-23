@@ -11,3 +11,10 @@ for(const [w,h]of [[390,560],[1280,640]])test('actors, carried plates and sales 
  }
  A.ok(carried>100&&working>100);A.ok(seen>15);A.equal(s.served,seen);A.equal(V.follow(s,w,h).dishes.some(q=>q.state==='shelf'),false,'no magical counter shelf or self pickup');
 });
+
+for(const scene of [{night:12,crew:['service','service','service'],lv:{fire:6,staff:8,sign:6}},{night:20,crew:['cook','cook','cook'],lv:{fire:12,staff:20,sign:20}},{night:30,crew:['cook','service','service'],lv:{fire:10,staff:14,sign:15}},{night:41,crew:['cook','service'],lv:{fire:4,staff:3,sign:4}},{night:48,crew:['cook','service'],lv:{fire:12,staff:14,sign:5}}])test('late/crowded physical picture and handoff geometry: '+scene.night,()=>{
+ const s=E.create(7,scene.night,{}, {quality:3});s.coins=1000;Object.assign(s.lv,scene.lv);scene.crew.forEach(role=>E.hire(s,role));let carried=0;
+ for(let i=0;i<4800;i++){E.step(s);const v=V.follow(s,1280,640),p=V.place(s,1280,640);A.equal(V.due(s),0);A.ok(v.dishes.length<=E.displayCapacity(s));for(const actor of s.ops.flow.actors){const drawn=actor.role==='owner'?v.owner:v.crew[actor.role].find(a=>a.id===actor.id);A.ok([drawn.x,drawn.y,drawn.artId].every(Number.isFinite));const at=p.map(actor);A.equal(drawn.x,at.x);A.equal(drawn.y,at.y);if(actor.carry)carried++;if(actor.job?.phase==='handoff'){const c=s.customers.find(c=>c.id===actor.job.customer);if(c)A.ok(Math.hypot(c.table.x-actor.x,c.table.y-actor.y)<=100);}}}
+ if(!scene.crew.includes('cook'))A.equal(s.ops.flow.produced,0);else if(!scene.crew.includes('service'))A.equal(s.revenue,0);else A.ok(carried>0);
+ A.ok(s.ops.flow.delivered<=s.ops.flow.produced);
+});

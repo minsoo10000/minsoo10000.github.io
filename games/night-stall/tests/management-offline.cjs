@@ -1,7 +1,7 @@
 // Exact old-worker -> new-worker lifecycle, every cached byte, real TCP failure and original profile bytes.
 'use strict';
 const {test}=require('node:test'),A=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process'),PW=require(process.env.NIGHT_PW||process.env.PLAYWRIGHT_MODULE||'playwright-core'),E=require('../src/engine');
-const root=path.resolve(__dirname,'../../..'),base=process.env.NIGHT_OLD_REF||'e5581c9712fe87738f34f1a1f7b3bca72f7711f6',oldFiles=new Map;
+const root=path.resolve(__dirname,'../../..'),base=process.env.NIGHT_OLD_REF||'a295a1948962af92b4230a73b2e9b25edc458998',oldFiles=new Map;
 const previous=rel=>{if(!oldFiles.has(rel))oldFiles.set(rel,execFileSync('git',['show',base+':'+rel],{cwd:root}));return oldFiles.get(rel);};
 const version=b=>'games-box-'+String(b).match(/const VERSION = '([^']+)'/)[1],newSW=fs.readFileSync(path.join(root,'games/sw.js'),'utf8'),newKey=version(newSW),oldKey=version(previous('games/sw.js'));
 const core=Array.from(newSW.match(/const CORE = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g),q=>q[1]);
