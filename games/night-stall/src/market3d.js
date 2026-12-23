@@ -100,7 +100,8 @@
     pool('cap', 3, function (b) { b.ball(.52, { at: [0, .45, -.06], t1: 1.45, rot: [-.45, 0, 0], c: '#e0e0e0', c2: '#ffffff', m: M.satin, seg: 20 }); b.cyl(.33, .36, .05, { at: [0, .72, .24], s: [1, 1, .8], rot: [-.25, 0, 0], c: '#c8c8c8', seg: 18 }); b.ball(.06, { at: [0, .9, -.24], c: '#ffe08a', m: M.brass, seg: 8 }); });
     pool('apron', 24, function (b) { b.box(.46, .56, .06, { at: [0, .28, .27], rot: [-.08, 0, 0], c: '#e0e0e0', c2: '#ffffff', r: .03 }); b.box(.3, .15, .04, { at: [0, .24, .32], rot: [-.08, 0, 0], c: '#c0c0c0', r: .02 }); [-1, 1].forEach(function (k) { b.box(.05, .3, .04, { at: [k * .14, .6, .2], rot: [-.5, 0, 0], c: '#e8e8e8', r: .01 }); }); });
     pool('scarf', n, function (b) { b.ring(.2, .075, { at: [0, .7, .01], rot: [Math.PI / 2, 0, 0], c: '#ffffff', seg: 16 }); b.box(.13, .34, .06, { at: [.12, .5, .25], rot: [-.15, 0, .1], c: '#e8e8e8', r: .02 }); });
-    pool('tray', 14, function (b) { b.cyl(.44, .4, .06, { c: '#c89058', c2: '#f0cc94', m: M.satin, seg: 20 }); });
+    pool('tray', 40, function (b) { b.cyl(.5, .44, .06, { c: '#2c1a14', c2: '#4a2c20', m: M.satin, seg: 22 }); b.ring(.48, .025, { at: [0, .04, 0], rot: [Math.PI / 2, 0, 0], c: '#f0c070', seg: 22, sides: 5 }); });   // dark, so that pale food stands out
+    pool('plate', 24, function (b) { b.cyl(.5, .36, .07, { at: [0, .035, 0], c: '#1f4a78', c2: '#3f7fb4', m: M.glaze, seg: 22 }); b.ring(.48, .028, { at: [0, .075, 0], rot: [Math.PI / 2, 0, 0], c: '#fff2d8', seg: 22, sides: 5 }); });
     pool('coin', 8, function (b) { b.cyl(.28, .28, .1, { rot: [Math.PI / 2, 0, 0], c: '#ffc83c', m: M.brass, seg: 20 }); b.star(4, .16, .07, .13, { c: '#fff0a8', m: [.3, .3, .3, 0] }); });
     pool('gull', 4, function (b) { b.ball(.34, { s: [.8, .75, 1.25], c: '#f4f2ec', c2: '#ffffff', seg: 14 }); b.ball(.22, { at: [0, .2, .36], c: '#ffffff', seg: 12 }); b.eyes(.1, .25, .53, .035); b.cone(.07, .24, { at: [0, .16, .62], rot: [Math.PI / 2, 0, 0], c: '#ffa838', seg: 7 }); b.cone(.16, .4, { at: [0, .04, -.52], rot: [-Math.PI / 2, 0, 0], s: [1, 1, .4], c: '#8c9aa4', seg: 6 }); });
     pool('wing', 8, function (b) { b.plate([[0, -.16], [.5, -.12], [.98, .1], [.52, .2], [0, .2]], .05, { rot: [-Math.PI / 2, 0, 0], c: '#dfe6ea', m: M.satin }); b.plate([[.7, -.02], [1, .1], [.74, .16]], .06, { rot: [-Math.PI / 2, 0, 0], c: '#5a6670' }); });
@@ -113,12 +114,13 @@
     var coat = role === 'guest' ? COAT[q] : role === 'cook' ? '#fff2dc' : role === 'service' ? '#2f8f86' : '#e07a3a', skin = SKIN[role === 'owner' ? 0 : q], hair = HAIR[q]; if (st.staffOutfit && (role === 'cook' || role === 'service')) coat = '#ffbe4c';
     m0.makeRotationY((o.yaw || 0) + mad * 3); m0.setPosition(v.x, bob * s, v.z); m0.multiply(m1.makeScale(s, s, s)); if (w) m0.multiply(m1.makeRotationZ(w * .05));
     part('leg', -.16, .54, 0, w * .75); part('leg', .16, .54, 0, -w * .75); part('coat', 0, .5, 0, 0, 0, coat);
-    var hold = o.carry ? -1.15 : 0, l = hold || -w * .7, r = hold || w * .7; if (o.work && !still) { l = -1 + Math.sin(t * 7 + id) * .3; r = -1 - Math.sin(t * 7 + id) * .3; } else if (o.mood === 'happy' && !o.carry) l = r = -2.6 + (still ? 0 : Math.sin(t * 9 + id) * .25);
-    [[-1, l], [1, r]].forEach(function (k) { part('arm', k[0] * .33, 1.12, 0, k[1], k[0] * .22, coat); part('hand', k[0] * .33, 1.12, 0, k[1], k[0] * .22, skin); });
+    // seen from behind, the body would hide the dish: then it is carried on one hand, out at the shoulder
+    var back = o.carry ? Math.max(0, Math.min(1, (.25 - Math.cos(o.yaw || 0)) / .7)) : 0, hold = o.carry ? -1.15 : 0, l = hold || -w * .7, r = hold || w * .7; if (o.work && !still) { l = -1 + Math.sin(t * 7 + id) * .3; r = -1 - Math.sin(t * 7 + id) * .3; } else if (back) { l = hold * (1 - back) - w * .5 * back; r = -1.15 - .35 * back; } else if (o.mood === 'happy' && !o.carry) l = r = -2.6 + (still ? 0 : Math.sin(t * 9 + id) * .25);
+    [[-1, l], [1, r]].forEach(function (k) { var out = k[0] * (k[0] > 0 ? .22 + back * 1.15 : .22); part('arm', k[0] * .33, 1.12, 0, k[1], out, coat); part('hand', k[0] * .33, 1.12, 0, k[1], out, skin); });
     var hy = 1.2, tip = o.work && !still ? -.2 : -.4; part('head', 0, hy, 0, tip, 0, skin); part(o.mood === 'angry' ? 'angry' : o.mood === 'waiting' ? 'calm' : 'happy', 0, hy, 0, tip); part('hair', 0, hy, 0, tip, 0, hair);
     if (role === 'guest') { if (o.hat) part('straw', 0, hy, 0, tip); if (q !== 3) part('scarf', 0, .5, 0, 0, 0, SCARF[q]); }
     else { part('apron', 0, .5, 0, 0, 0, role === 'cook' ? '#b05a42' : role === 'service' ? '#ffe6b0' : '#4a3a3c'); if (role === 'cook') part('cookhat', 0, hy, 0, tip); else if (role === 'service') part('band', 0, hy, 0, tip); else part('cap', 0, hy, 0, tip, 0, st.ownerHat ? '#7ad0b4' : '#c83c2c'); }
-    if (o.carry && pools['f:' + o.carry]) { part('tray', 0, 1.0, .56); m1.makeTranslation(0, 1.03, .56); m2.multiplyMatrices(m0, m1); m2.multiply(m1.makeScale(.8, .8, .8)); pools['f:' + o.carry].putM(m2); }
+    if (o.carry && pools['f:' + o.carry]) { var tx = back * .98, ty = 1 + back * .22, tz = .56 - back * .3; part('tray', tx, ty, tz); m1.makeTranslation(tx, ty + .04, tz); m2.multiplyMatrices(m0, m1); m2.multiply(m1.makeScale(.9, .9, .9)); pools['f:' + o.carry].putM(m2); }
     S.quads.flat(7, v.x, .03, v.z, .62 * s, '#000000', .4, .1, 0, .46 * s); if (role === 'owner') { S.quads.flat(1, v.x, .05, v.z, .95 * s, '#ffd88a', .75, .1); S.quads.flat(0, v.x, .04, v.z, 1.3 * s, '#ffc860', .3); } return v;
   };
 
@@ -137,7 +139,7 @@
   };
   A.counter = function (key, x, y, sc, o) {
     var v = at(x, y + 28 * sc), s = sc * v.k; pools.counter.put(v.x, 0, v.z, 0, s); var b = board(key, o.label, 2.1, .6, o.style); b.visible = true; b.position.set(v.x, .72 * s, v.z + .59 * s); b.scale.setScalar(s); S.quads.flat(7, v.x, .025, v.z + .2 * s, 2.1 * s, '#000000', .45, .1, 0, 1.2 * s);
-    (o.shelf || []).forEach(function (m, i) { pools['f:' + m] && pools['f:' + m].put(v.x + (-1.45 + i * .52) * s, 1.5 * s, v.z + (i % 2 ? -.1 : .2) * s, .2, s * .66); }); if (o.style && o.style.goldStall) S.quads.beam(v.x - 1.7 * s, 1.52 * s, v.z + .72 * s, v.x + 1.7 * s, 1.52 * s, v.z + .72 * s, .05, '#ffd060', .9);
+    (o.shelf || []).forEach(function (m, i) { if (!pools['f:' + m]) return; var x = v.x + (-1.4 + i * .55) * s, z = v.z + (i % 2 ? -.16 : .2) * s; pools.plate.put(x, 1.48 * s, z, 0, s * .66); pools['f:' + m].put(x, 1.53 * s, z, .2, s * .86); }); if (o.style && o.style.goldStall) S.quads.beam(v.x - 1.7 * s, 1.52 * s, v.z + .72 * s, v.x + 1.7 * s, 1.52 * s, v.z + .72 * s, .05, '#ffd060', .9);
   };
   A.coin = function (x, y, i, still) { var v = at(x, y + 14); pools.coin.put(v.x, (.42 + (still ? 0 : Math.abs(Math.sin(S.time * 3 + i)) * .16)) * v.k, v.z, still ? .3 : S.time * 2 + i, v.k); S.quads.flat(7, v.x, .03, v.z, .34, '#000000', .4, .1, 0, .24); S.quads.glow(v.x, .4, v.z + .2, .6, '#ffd050', .35); };
   A.gull = function (x, y, life, still) {   // flies above the ground: the point in the air that covers x, y
