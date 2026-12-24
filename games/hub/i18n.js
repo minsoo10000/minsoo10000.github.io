@@ -129,7 +129,7 @@
       msgNightWrite: 'Could not confirm the Night Stall restore. Restored {n} other items. Open Night Stall to check its save.',
       msgRestored: 'Your progress is back!',
       msgEmpty: 'No game progress in this file.',
-      seasonDays: '{n} days left',
+      seasonDays: 'Days left: {n}',
       seasonLast: 'Last day today',
       nudge: 'Your last backup was {n} days ago. Save a copy of your progress?',
       nudgeNever: "You haven't made a backup yet. Save a copy of your progress?",

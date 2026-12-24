@@ -4335,11 +4335,12 @@ canvas.in3d { background:none!important; }
       var text = a.querySelector && a.querySelector('span'); if (text) text.textContent = label;
       if (!a.__gameboxBound && a.addEventListener) { a.__gameboxBound = true; a.addEventListener('click', function (ev) {
         var saved = false; try { saved = gameboxCheckpoint(); } catch (e) { }
-        if (saved) return;
-        ev.preventDefault();
+        // when saving cannot work (full storage, another tab), the second press leaves anyway
+        if (saved || a.__gameboxLeave) { a.__gameboxLeave = false; return; }
+        a.__gameboxLeave = true; ev.preventDefault();
         var scope = a.closest && a.closest('[role=dialog], .overlay, .screen');
         var note = scope && scope.querySelector('[data-gamebox-save-note]');
-        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \uc774 \ud654\uba74\uc5d0\uc11c \ub2e4\uc2dc \uc2dc\ub3c4\ud574 \uc8fc\uc138\uc694.' : 'Could not save. Stay here and try again.'; }
+        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \ud55c \ubc88 \ub354 \ub204\ub974\uba74 \uc800\uc7a5\ud558\uc9c0 \uc54a\uace0 \ub098\uac00\uc694.' : 'Could not save. Press again to leave without saving.'; }
       }); }
     });
   }
@@ -5578,10 +5579,25 @@ canvas.in3d { background:none!important; }
     }
     return false;
   }
+  // A letter shortcut follows the physical key when the key itself is not a Latin letter (Korean input mode), and ignores Caps Lock.
+  function keyOf(e) {
+    var k = e.key || '', m = /^Key([A-Z])$/.exec(e.code || '');
+    if (/^[a-z]$/i.test(k)) return k.toLowerCase();
+    return m && (k.length <= 1 || k === 'Process' || k === 'Unidentified') ? m[1].toLowerCase() : k;
+  }
+  function typing(e) { var n = e.target; return !!n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)); }
+  // A button pressed with the mouse keeps focus, so the next Space would press it again (pause, speed) instead of playing.
+  // Hand the keyboard back to the field. Keyboard and touch presses keep their focus.
+  document.addEventListener('click', function (ev) {
+    if (ev.pointerType === undefined ? !(ev.detail > 0) : ev.pointerType !== 'mouse') return;
+    var game = $('play'), at = document.activeElement;
+    if (at && at.tagName === 'BUTTON' && game.classList.contains('on') && game.contains(at) && game.focus) game.focus({ preventScroll: true });
+  });
   document.addEventListener('keydown', function (ev) {
     if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || dialogTab(ev)) return;
-    if (ev.repeat && (ev.key === 'Escape' || ev.key === 'p' || ev.key === 'P')) return;
-    if (ev.key === 'Escape' || (!nativeOwned(ev) && (ev.key === 'p' || ev.key === 'P'))) {
+    var pauseKey = ev.key === 'Escape' || keyOf(ev) === 'p' && !typing(ev);
+    if (ev.repeat && pauseKey) return;
+    if (pauseKey) {
       if ($('pause').classList.contains('on')) { ev.preventDefault(); $('btnResume').click(); }
       else if (st && !st.over && $('play').classList.contains('on') && !$('pick').classList.contains('on') && !$('tut').classList.contains('on')) { ev.preventDefault(); $('btnPause').click(); }
       return;
