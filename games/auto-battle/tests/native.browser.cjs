@@ -15,7 +15,7 @@ async function visual(browser,engine,w,h,v){
  await p.screenshot({path:path.join(out,GAME+'-'+v+'-'+engine+'-'+w+'.png')});
  const state=await p.evaluate(B=>{const s=(B?BBUI:EKUI).state();return {key:s.key,log:s.log,score:s.score,hp:s.hp,stage:s.stage,wave:s.wave,shots:s.shots};},B);
  fs.writeFileSync(path.join(out,GAME+'-'+v+'-'+engine+'-'+w+'-state.json'),JSON.stringify(state));
- assert.ok(state.hp>0&&state.stage>=1,'420 frames play on');
+ assert.ok(state.key&&state.hp>0,'420 frames play on');
  assert.deepEqual(errors,[]);await c.close();
 }
 async function iframeLane(browser,engine){

@@ -38,6 +38,8 @@ async function check(browser, fixture, offline, width, height) {
       await p.click('a.g[data-id=company]');
       await p.waitForFunction(() => window.IAUI && IAUI.d().lastSeen === Date.now()
         && JSON.parse(localStorage.getItem(IAS.KEY)).att === IAUI.d().att);
+      // A stray frame would add ticks of its own: a hidden page never steps the fight.
+      await p.evaluate(() => Object.defineProperty(document, 'hidden', { value: true, configurable: true }));
       return p;
     }
     const p = await enter(true);

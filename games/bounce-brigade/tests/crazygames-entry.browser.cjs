@@ -46,8 +46,8 @@ const boss=await f.locator('#arena').evaluate(()=>{
   for(let i=0;i<3;i++){early.push(document.getElementById('volleyReadout').textContent);BBUI.aim(90);BBUI.tick();}
   return {outcomes,early,after:BBUI.state().bossDue,hp:document.getElementById('bossReadout').textContent};
 });
-for(const x of boss.outcomes){assert.equal(x.initial,1);assert.equal(x.before,'Boss arrives after this volley');assert.equal(x.after,0);assert.match(x.hp,/\//);}
-assert.deepEqual(boss.early,['Boss arrives in 3 volleys','Boss arrives in 2 volleys','Boss arrives after this volley']);assert.equal(boss.after,0);assert.match(boss.hp,/\//);
+for(const x of boss.outcomes){assert.equal(x.initial,1);assert.equal(x.before,'Boss arrives after this volley');assert.equal(x.after,0);assert.match(x.hp,/HP \d+/);}
+assert.deepEqual(boss.early,['Boss arrives in 3 volleys','Boss arrives in 2 volleys','Boss arrives after this volley']);assert.equal(boss.after,0);assert.match(boss.hp,/HP \d+/);
 await c.close();
 }finally{await browser.close();}}
 fs.writeFileSync(path.join(out,'crazygames-entry.json'),JSON.stringify(rows,null,2));console.log('PASS CrazyGames entry: '+rows.length+' paired viewport/engine conditions + 2 real sandbox iframes');
