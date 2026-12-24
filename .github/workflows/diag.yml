@@ -4,7 +4,7 @@ jobs:
   loop:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { n: [1,2,3,4,5,6], v: [A,B,C] } }
+    strategy: { fail-fast: false, matrix: { n: [1,2,3], v: [A,D,G] } }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -13,4 +13,4 @@ jobs:
       - run: |
           npm install --prefix "$RUNNER_TEMP/pw" --no-save playwright@1.63.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
-      - run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" timeout 900 node games/tools/diag/loop.cjs 140 ${{ matrix.v }}
+      - run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" timeout 480 node games/tools/diag/loop.cjs 200 ${{ matrix.v }}
