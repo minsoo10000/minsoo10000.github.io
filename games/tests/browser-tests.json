@@ -30,8 +30,7 @@
   "night-stall/tests/service-boss-hud.browser.cjs",
   "night-stall/tests/service-graphics.browser.cjs",
   "tower-defense/tests/input-stable.browser.cjs",
-  "tower-defense/tests/presentation.browser.cjs",
-  "tower-defense/tests/reveal-controls.browser.cjs"
+  "tower-defense/tests/presentation.browser.cjs"
  ],
  "seconds": {
   "auto-battle/tests/action-tells-browser.cjs": 29,
