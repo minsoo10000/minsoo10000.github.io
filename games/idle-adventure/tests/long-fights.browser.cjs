@@ -52,8 +52,8 @@ async function check(browser, fixture, offline, width, height) {
       A.equal(await p.isVisible(choice), !winTick);
     } else {
       A.equal(await p.evaluate(() => IAUI.d().att), d.att + 1);
-      // The map can stay open during a long healing gap. The displayed choice
-      // must expire as soon as the healer damages the enemy again.
+      // The map can stay open during a long healing gap. The choice
+      // stays usable for as long as the same fight goes on.
       let elapsed = 0;
       if (d.cur === 19 && width === 1920) {
         await p.evaluate(() => { IA.step(IAUI.G(), 212.3); IAUI._hud(); });
@@ -61,8 +61,7 @@ async function check(browser, fixture, offline, width, height) {
         await p.waitForSelector(choice);
         await p.evaluate(() => { IA.step(IAUI.G(), 1); IAUI._hud(); });
         elapsed = 2133;
-        await p.click(choice);
-        A.ok(await p.isDisabled(choice));
+        A.ok(await p.isEnabled(choice));
         A.equal(await p.evaluate(() => IAUI.d().cur), 19);
         await p.keyboard.press('Escape');
       }

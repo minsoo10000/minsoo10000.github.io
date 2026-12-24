@@ -8,8 +8,10 @@ try{const c=await browser.newContext({viewport:{width:390,height:844},hasTouch:t
  await p.goto(url+'/games/');await p.locator('a[href*="bounce-brigade/"]').first().click();await p.locator('#btnPlay').tap();
  const shot=async k=>{const pos=await p.evaluate(k=>{const s=BBUI.state(),g=BB.geoOf(s),[dx,dy]=BB.AIM[k],r=document.getElementById('arena').getBoundingClientRect();return [r.left+(s.lx+dx*65)/g.W*r.width,r.top+(g.H-g.R-.5+dy*65)/g.H*r.height];},k);await p.touchscreen.tap(...pos);};
  const read=()=>p.evaluate(()=>localStorage.getItem('bounce-brigade:v1'));
- await shot(62);await p.locator('#pick [data-pick]').first().tap({timeout:45000});await p.locator('#result.on').waitFor();const exact=await read();
- await p.locator('#btnTrialAgain').tap();await p.locator('#play.on').waitFor();const start=await p.evaluate(()=>BBUI.state());A.equal(start.stageNo,2);A.equal(start.trial,1);A.match(await p.locator('#hHint').innerText(),/Shield alley/);
+ // Play the first picture wall out with legal shots, then leave from the pause menu.
+ await p.evaluate(async()=>{const s=BBUI.state(),wait=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<900&&s.phase!=='pick'&&!s.over;i++){if(s.phase==='aim'){let best=90,top=-1;for(let k=10;k<175;k+=12){const t=BB.clone(s);BB.shoot(t,k);if(t.kills-t.heartsLost*99>top){top=t.kills-t.heartsLost*99;best=k;}}BBUI.aim(best);}await wait(20);}});
+ await p.locator('#pick.on [data-pick]').first().tap();await p.waitForFunction(()=>BBUI.state().stageNo===2);await p.locator('#btnPause').tap();await p.locator('#btnHome').tap();const exact=await read();
+ await p.locator('#btnTrial').tap();await p.locator('#play.on').waitFor();const start=await p.evaluate(()=>BBUI.state());A.equal(start.stageNo,2);A.equal(start.trial,1);A.match(await p.locator('#hHint').innerText(),/Shield alley/);
  await shot(65);await p.waitForFunction(()=>BBUI.state().phase==='aim'&&BBUI.state().shots===1);await p.locator('#btnPause').tap();await p.locator('#btnHome').tap();A.equal(await read(),exact);
  await p.reload();await p.locator('#btnTrial').tap();A.equal(await p.evaluate(()=>BBUI.state().shots),1);A.equal(await p.evaluate(()=>BBUI.state().key),start.key);
  await p.locator('#btnPause').tap();await p.locator('#btnGiveUp').tap();await p.locator('#result.on').waitFor();A.match(await p.locator('#resWhy').textContent(),/Journey, candy and XP unchanged/);A.equal(await read(),exact);

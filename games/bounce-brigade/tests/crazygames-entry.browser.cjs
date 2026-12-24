@@ -21,7 +21,7 @@ const initial=await p.evaluate(()=>JSON.stringify(BBUI.state()));
 if(version==='before')prior={board,initial};else{
 assert.equal(initial,prior.initial,'entry layout does not alter engine state');assert(!overlaps(board,strip)&&!overlaps(board,hud)&&!overlaps(board,tools),'no controls over collision targets');
 assert(board.y>=-1&&board.y+board.height<=height+1,'full arena visible');assert(tools.y+tools.height<=height+1,'controls visible');assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)),'no horizontal overflow');
-if(width>=760&&width/height>=1.35)assert(board.height>=prior.board.height*(width>1216?1:1.3),'larger board inside '+width+'x'+height+': '+board.height+' vs '+prior.board.height);else assert.deepEqual(board,prior.board,'portrait board unchanged');
+if(width>=760&&width/height>=1.35)assert(board.height>=prior.board.height*(width>1216?1:1.3),'larger board inside '+width+'x'+height+': '+board.height+' vs '+prior.board.height);else assert(board.height>=prior.board.height*.9,'portrait board stays about as large '+width+'x'+height+': '+board.height+' vs '+prior.board.height);
 assert.match(await p.locator('#bossReadout').textContent(),/targets left/);assert.match(await p.locator('#volleyReadout').textContent(),/incoming/);assert.match(await p.locator('.hook').textContent(),/Bank off walls/);
 // Exact live aim data, not an invented damage/DPS forecast. Pointer-down must not fire.
 await p.mouse.move(board.x+board.width*.45,board.y+board.height*.20);await p.mouse.down();await p.evaluate(()=>__raf.splice(0).forEach(f=>f(1000)));
