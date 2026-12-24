@@ -701,6 +701,7 @@
 
   function resize() {
     if (!G.r || !onScreen('game')) return;
+    placeTowerDetails();
     var wrap = $('boardWrap');
     var w = wrap.clientWidth - 12, h = wrap.clientHeight - 8;
     // the garden lies on its side when that makes the tiles clearly bigger (wide screens); the rules never change
@@ -921,6 +922,7 @@
   function focusLegend() {
     G.legendAt = Date.now(); G.legendKey = null; G.legendHeld = legendKeysHeld; G.legendClosePending = false;
     G.legendFocus = doc.activeElement;
+    $('lgContinue').closest('.lgbox').scrollTop = 0;
     $('lgContinue').focus({ preventScroll: true });
   }
   function showLegend() {
@@ -1600,6 +1602,16 @@
     var p=LG.placementFootprint(st,tw,tw.x,tw.y); if(!p)return '';
     return t('placement.ground',{n:footprintPercent(p.ground)})+' · '+t('placement.air',{n:footprintPercent(p.air)})+(p.airPower<1?' · '+t(p.airPower?'placement.lowAir':'placement.noAir'):'');
   }
+  // Keep the same live targeting buttons, including their focus, on rotation.
+  function placeTowerDetails() {
+    var seg = $('tpSeg'), detail = $('tpDetails'), close = $('tpClose');
+    var compact = root.matchMedia && root.matchMedia('(max-width:534px) and (orientation:landscape)').matches;
+    var parent = compact ? detail : close.parentNode;
+    if (seg.parentNode === parent) return;
+    var active = doc.activeElement;
+    parent.insertBefore(seg, compact ? detail.firstChild : close);
+    if (seg.contains(active)) active.focus({ preventScroll: true });
+  }
   function refreshTower() {
     var st = G.st, tw = LG.towerById(st, G.tId);
     if (!tw) { setMode('main'); return; }
@@ -1607,7 +1619,8 @@
     $('tpPips').textContent = '★' + N(tw.g);
     var terrain = LG.terrainAt(st,tw.x,tw.y);
     var stats = $('tpStats'), statsKey = st.map + ':' + tw.id;
-    if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; }
+    placeTowerDetails();
+    if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; $('tpDetails').scrollTop = 0; }
     var mp = mergePlan(st,tw);
     var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
     stats.innerHTML = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
@@ -1720,13 +1733,14 @@
     $('lessonProgress').textContent = t('cg.lesson', { n:N(lesson) });
     $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : G.tut === 3 && G.st.rules >= 13 ? 'wonder.tip' : 'tip.' + G.tut);
     $('tipOk').style.display = G.tut === 3 ? '' : 'none';
+    tip.scrollTop = 0;
     tip.classList.add('on');
     placeTip();
     G.dirty = true;
   }
   // The lesson card never covers the garden: it takes the goal line's place above the board, or, when the controls
   // have their own column, the top of that column.
-  var SIDE = '(min-width:535px) and (min-aspect-ratio:5/4)';
+  var SIDE = '(min-width:840px), (min-width:535px) and (max-height:500px), (min-width:535px) and (min-aspect-ratio:5/4), (max-width:534px) and (orientation:landscape)';
   function placeTip() {
     var tip = $('tip'), wrap = $('boardWrap');
     if (!tip || !tip.classList.contains('on')) return;
@@ -2122,7 +2136,7 @@
       if(!padState.ready){if(!b.some(Boolean)&&!dx&&!dy){padState.ready=true;padState.previous=b;}return;}
       var game=onScreen('game');if(padState.game!==game){padState.game=game;padState.controls=!game;}
       var fresh=function(i){return b[i]&&!padState.previous[i];};
-      if(b.some(Boolean)||dx||dy)$('inputHelp').style.display='block';
+      if(b.some(Boolean)||dx||dy)$('inputHelp').classList.add('pad-help');
       var editing=doc.activeElement&&(/^(INPUT|TEXTAREA|SELECT)$/.test(doc.activeElement.tagName)||doc.activeElement.isContentEditable);
       if(editing){padState.previous=b;padState.ready=false;return;}
       if(game&&!G.paused&&!activeOverlay()&&(dx||dy||[0,1,4,5,9].some(fresh)))padState.owned=true;

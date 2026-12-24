@@ -100,12 +100,12 @@
     </div>
     <div id="nextGoal" class="nextGoal" aria-live="off"></div>
     <p id="inputHelp" class="input-help" data-i18n="input.help"></p>
-    <p id="boardCursor" class="input-help" role="status" aria-live="polite" hidden></p>
     <p id="terrainNote" class="terrain-note" hidden></p>
     <div id="waveFlow" class="wave-flow"><button id="waveAuto" type="button" role="switch" aria-checked="false" aria-describedby="waveFlowNote"></button><span id="waveFlowNote"></span><details id="waveNotes" class="wave-notes"><summary data-i18n="flow.details"></summary><div><p id="waveGoalCopy"></p><p id="waveSeasonCopy" hidden></p><p id="waveTerrainCopy" hidden></p></div></details></div>
     <div id="boardWrap">
       <canvas id="board" data-i18n-aria="board.label" aria-describedby="boardHelp"></canvas>
       <p class="visuallyHidden" id="boardHelp" data-i18n="game.moveHint"></p>
+      <p id="boardCursor" class="input-help" role="status" aria-live="polite" hidden></p>
       <div id="dragPreview" class="dragPreview" hidden><strong id="dragTitle"></strong><span id="dragDetail"></span></div>
       <div id="banner"></div>
       <div id="tip"><div class="box"><div class="lesson-copy"><p id="lessonProgress" class="lesson-progress"></p><p id="tipText"></p></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none" data-i18n="tip.ok"></button><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
@@ -126,7 +126,7 @@
       </div>
       <div class="panel" id="towerPanel">
         <div class="ph"><b id="tpName"></b><span class="pips" id="tpPips"></span><span class="sp"></span><div class="seg" id="tpSeg"></div><button class="close" id="tpClose" data-i18n-aria="close">✕</button></div>
-        <div class="statline" id="tpStats" tabindex="0" role="region" data-i18n-aria="placement.details"></div>
+        <div id="tpDetails"><div class="statline" id="tpStats" tabindex="0" role="region" data-i18n-aria="placement.details"></div></div>
         <div class="act"><button class="sell" id="tpSell"></button><button class="go" id="tpMerge" data-i18n="game.merge"></button></div>
       </div>
       <section id="fieldNotes">
@@ -181,6 +181,7 @@
     <div class="toggle"><span data-i18n="set.shake"></span><button class="sw" id="pShake" data-i18n-aria="set.shake"></button></div>
     <div class="toggle"><span data-i18n="set.auto"></span><button class="sw" id="pAuto" data-i18n-aria="set.auto"></button></div>
     <button class="ghost" id="pFullscreen" hidden data-i18n="native.fullscreen"></button><p class="desktopKeys" data-i18n="native.keys"></p>
+    <p id="pauseInputHelp" data-i18n="input.help"></p>
     <button class="ghost" id="pRestart" data-i18n="pause.giveUp"></button>
 
   </div></div>
