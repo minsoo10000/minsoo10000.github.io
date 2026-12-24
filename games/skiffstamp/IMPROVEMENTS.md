@@ -1,5 +1,7 @@
 # Skiffstamp: eight kinds of water
 
+> History: this describes the retired boat edition (the voyage). Its rules file `engine.js` and its tests were removed on 2026-12-24; they stay in git history. The game today is the flight described in `SKY-FLIGHT.md`. Old boat records (`skiffstamp-local-*`) are left untouched in the browser and still go into Game Box backups.
+
 This pass strengthens the original one-gesture voyage. It is not evidence of player retention or a commercial-quality claim.
 
 ## Implemented

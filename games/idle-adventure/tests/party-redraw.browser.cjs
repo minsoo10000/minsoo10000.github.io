@@ -14,5 +14,5 @@ const scroll=await p.locator('#sheetBody').evaluate(e=>{const s=e.parentNode;s.s
 await p.evaluate(()=>IAUI.setLang('en'));A.equal(await p.locator('#sheetBody').evaluate(e=>e.parentNode.scrollTop),scroll,'same-sheet redraw keeps scroll');
 A.ok(await p.locator('.growthChoices').evaluate(e=>e.open),'growth comparison stays open after redraw');
 await p.locator('.growthChoices>summary').click();await p.evaluate(()=>IAUI.setLang('ko'));A.equal(await p.locator('.growthChoices').evaluate(e=>e.open),false,'explicitly collapsed remains collapsed');
-await p.screenshot({path:'C:/Users/minso/campfire-redraw-'+name+'-'+width+'.png'});
+await p.screenshot({path:require('node:path').join(require('node:os').tmpdir(),'campfire-redraw-'+name+'-'+width+'.png')});
 console.log('PASS stable party folds',name,width); }finally{await c.close()}}}finally{await browser.close()}}}finally{host.close()}})().catch(e=>{console.error(e);process.exitCode=1;host.close()});

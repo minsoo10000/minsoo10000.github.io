@@ -85,11 +85,8 @@ node tools/bot.js --endless 10         # 처음 저장부터 10번 도전, 도�
 - 결과 화면 설명 아래(버튼과 떨어진 곳)에 작은 광고 자리 하나(`slots.result`). 보상형 광고나 광고를 봐야 진행되는 것은 없어요.
 - 실제로 켜려면 애드센스 계정과 승인, 광고 단위 번호가 필요해요. 그건 사이트 주인이 직접 해요.
 
-## 게임 상자에 넣는 법
-1. 이 폴더를 games/bounce-brigade/ 로 복사
-2. games/games.js 목록에 통통 원정대 카드 추가, 백업 KEYS 에 `bounce-brigade:v1` 과 `gamebox:lang` 추가
-3. sw.js CORE 에 `games/bounce-brigade/` 추가하고 VERSION 올리기
-4. CI 워크플로에 `node games/bounce-brigade/tools/build.js --check && node games/bounce-brigade/tests/logic.test.js && node games/bounce-brigade/tests/smoke-ui.js` 추가
+## 게임 상자 안에서
+이미 게임 상자에 들어 있어요(`games/games.js`의 카드, 백업 키 `bounce-brigade:v1`·`bounce-brigade:v1:retired-free`, `games/sw.js`의 오프라인 목록, CI의 `npm test`). 고친 뒤에는 `node tools/build.js`가 `index.html`을 만들고 오프라인 캐시 이름도 맞춰요(`games/tools/stamp-sw.js`).
 
 
 ## Varied first-round journey (2026-12-19)
