@@ -9,10 +9,10 @@ function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
 }
-// CrazyGames build (node tools/build.js --crazygames [outDir]): one self-contained page for the CrazyGames upload.
+// CrazyGames build (node tools/build.js --crazygames [--out=<folder>]): one self-contained page for the CrazyGames upload.
 // Same game code without ads.js (../../crazygames/cg-core.js provides window.GameAds and the SDK), ../season.js inside
 // the page, no ../ads-config.js, no Game Box links. The github.io index.html above is not touched by this.
-const CG_OUT = '/mnt/project-files/crazygames/idle-adventure';
+const CG_OUT = require('../../crazygames/cg-build.js').defaultOut('idle-adventure');
 const CG_CSS = [
   // a rewarded offer and its plain choice side by side, the same size and style
   '.cgPair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch}',
@@ -37,7 +37,7 @@ function buildCrazyGames(outDir) {
   });
 }
 if (require.main === module && process.argv.includes('--crazygames')) {
-  const i = process.argv.indexOf('--crazygames'), dir = process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : CG_OUT;
+  const dir = require('../../crazygames/cg-build.js').outDir('idle-adventure');
   const html = buildCrazyGames(dir);
   console.log('wrote', path.join(dir, 'index.html'), (Buffer.byteLength(html) / 1024).toFixed(1) + ' KB');
 } else if (require.main === module) {

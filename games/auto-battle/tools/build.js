@@ -10,10 +10,10 @@ function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
 }
-// CrazyGames build: one self-contained page for the CrazyGames upload (node tools/build.js --crazygames [outDir]).
+// CrazyGames build: one self-contained page for the CrazyGames upload (node tools/build.js --crazygames [--out=<folder>]).
 // The same sources without ads.js (cg-core.js provides window.GameAds), ../season.js inside the page, no ../ads-config.js,
 // no Game Box back links. The live index.html above is not touched by this.
-const CG_OUT = '/mnt/project-files/crazygames/auto-battle';
+const CG_OUT = require('../../crazygames/cg-build.js').defaultOut('auto-battle');
 const CG_CSS = [
   '#pauseFull{display:none!important}',
   '.cgOffer{display:flex;flex-direction:column;gap:8px;flex:none;width:100%;max-width:560px;align-self:center;padding:10px;border:1px solid #8a6a46;border-radius:12px;background:#251d1a}',
@@ -37,7 +37,7 @@ function buildCrazyGames(outDir) {
   });
 }
 if (require.main === module && process.argv.includes('--crazygames')) {
-  const i = process.argv.indexOf('--crazygames'), dir = process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? path.resolve(process.argv[i + 1]) : CG_OUT;
+  const dir = require('../../crazygames/cg-build.js').outDir('auto-battle');
   const html = buildCrazyGames(dir);
   console.log('wrote', path.join(dir, 'index.html'), (Buffer.byteLength(html) / 1024).toFixed(1) + ' KB');
 } else if (require.main === module) {
