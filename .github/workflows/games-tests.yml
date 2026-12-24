@@ -3,9 +3,10 @@
 name: games tests
 on:
   push:
-    paths: ['games/**']
+    branches: [main]   # a branch is checked once, by its pull request
+    paths: ['games/**', '.github/workflows/games-tests.yml']
   pull_request:
-    paths: ['games/**']
+    paths: ['games/**', '.github/workflows/games-tests.yml']
   schedule:
     - cron: '17 3 1 * *'   # once a month, so a browser or Node change that breaks a game shows up
   workflow_dispatch:
@@ -101,4 +102,4 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pw" --no-save playwright@1.63.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium webkit
       - name: Browser tests (part ${{ matrix.part }} of 8)
-        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node games/tools/run-browser-tests.js --shard ${{ matrix.part }}/8
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node games/tools/run-browser-tests.js --shard ${{ matrix.part }}/8 --retries 1

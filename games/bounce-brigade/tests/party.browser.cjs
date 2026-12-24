@@ -15,7 +15,7 @@ const server = http.createServer((q, r) => { let f = path.join(root, decodeURICo
       await p.goto(url); await p.locator('#btnPlay').click();
       const state = () => p.evaluate(() => { const s = BBUI.state(); return { key: s.key, n: s.stageNo, phase: s.phase, shots: s.shots, bl: s.bl }; });
       const inView = async sel => { const q = await p.locator(sel).boundingBox(); A.ok(q && q.x >= -1 && q.y >= -1 && q.x + q.width <= w + 1 && q.y + q.height <= h + 1, sel + ' is on screen at ' + w + 'x' + h + ' ' + JSON.stringify(q)); };
-      A.match((await state()).key, /^31\./); await inView('#arena');
+      A.match((await state()).key, /\.31r?\./); await inView('#arena');
       const a = await p.locator('#arena').boundingBox(); await p.mouse.move(a.x + a.width / 2, a.y + a.height * .9); await p.mouse.down(); await p.mouse.move(a.x + a.width * .35, a.y + a.height * .4, { steps: 3 }); await p.mouse.up();
       A.equal((await state()).shots, 1, 'a drag shoots');
       const clear = async () => { await p.evaluate(async () => { const s = BBUI.state(), wait = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 900 && s.phase !== 'pick' && !s.over; i++) { if (s.phase === 'aim') { let best = 90, top = -1; for (let k = 10; k < 175; k += 12) { const t = BB.clone(s); BB.shoot(t, k); if (t.kills - t.heartsLost * 99 > top) { top = t.kills - t.heartsLost * 99; best = k; } } BBUI.aim(best); } await wait(20); } }); await p.locator('#pick.on').waitFor(); };

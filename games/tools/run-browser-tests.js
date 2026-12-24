@@ -45,6 +45,7 @@ async function main() {
     else words.push(args[i]);
   }
   const { quarantine, seconds } = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
+  for (const f of Object.keys(quarantine)) if (!find().includes(f)) throw new Error('tests/browser-tests.json names a missing file: ' + f);
   let files = find().filter(f => !words.length || words.some(w => f.includes(w)));
   const skipped = withQuarantined ? [] : files.filter(f => quarantine[f]);
   files = files.filter(f => !skipped.includes(f));

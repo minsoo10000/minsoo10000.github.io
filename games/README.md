@@ -75,7 +75,8 @@
 - GitHub Actions 설정은 저장소의 `.github/workflows/games-tests.yml` 하나뿐입니다. `games/` 안이 바뀔 때와 한 달에 한 번 돌고, 배포는 하지 않습니다. 새 게임이나 새 테스트 명령을 넣으면 여기에 한 줄 추가하세요.
 - 각 게임의 `npm test`와 `hub/`의 `npm test`, `node tests/music.test.js`, `node tests/gift.test.js`, `node crazygames/cg-core.test.js`는 패키지 없이 돌아갑니다.
 - `lint` 작업은 선언하지 않은 이름이나 절대 실행되지 않는 코드처럼 실행해야만 드러나는 실수를 잡습니다(`npx --yes eslint@10.16.0 -c games/tools/eslint.config.mjs games`). 모양 규칙은 없습니다. 게임 파일끼리 나눠 쓰는 새 전역 이름은 그 설정의 `shared`에 적으세요.
-- `*.browser.cjs`와 `*-ui.cjs` 브라우저 테스트는 `playwright-core`(또는 `puppeteer-core`)와 브라우저가 필요합니다. 따로 설치한 뒤 `node 파일`로 돌리고, 다른 곳에 설치했다면 `PLAYWRIGHT_PATH`(테스트에 따라 `PLAYWRIGHT_MODULE`)로 위치를 알려 주세요. 스크린샷은 시스템 임시 폴더에 남습니다.
+- 실제 브라우저 테스트(`*.browser.cjs`, `*-browser.cjs`)는 `tools/run-browser-tests.js`가 찾아서 돌립니다. CI의 `e2e` 작업이 PR마다 크로미움과 웹킷에서 여덟 묶음으로 나눠 돌리므로, 새 파일은 이름만 맞추면 저절로 들어갑니다. 직접 돌리려면 Playwright를 저장소 밖 폴더에 설치하고 `NODE_PATH=<폴더>/node_modules node games/tools/run-browser-tests.js [경로 일부 ...]`를 쓰세요. 스크린샷은 시스템 임시 폴더에 남습니다.
+- 지금 실패하는 파일은 이유와 함께 `tests/browser-tests.json`의 `quarantine`에 있고 CI가 건너뜁니다(`--quarantined`로 돌림). 대부분 화면이나 규칙이 바뀐 뒤 고치지 않은 낡은 테스트입니다. 하나를 고치면 목록에서 지우세요. `seconds`는 묶음 길이를 맞추는 데만 쓰는 걸린 시간이고, 없어도 됩니다.
 
 ## 크레이지게임즈 빌드
 
