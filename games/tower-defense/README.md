@@ -38,6 +38,13 @@ Campaign IDs, old rules ≤10, daily/weekly geometry, saves and replay codes rem
 - 맨 위 막대는 언제나 한 줄입니다. 휴대폰에서는 보스 이름을 숨기고 체력만 보여서 정원 크기가 전투 중에 바뀌지 않습니다.
 - 드래그는 빈 칸이 아니라 눈에 보이는 등불(칸보다 키가 큼)을 기준으로 잡고 놓습니다. 확인: `npm run test:stage-start`.
 
+### Fewer taps
+
+- "모두 합치기"(키보드 M): 같은 등불 짝이 둘 이상이면 제안 줄 맨 앞에 나옵니다. 평범한 `move`/`place`를 0.11초 간격으로 이어서 하고, 길을 더 많이 덮는 쪽 자리에 남깁니다. 조합식·신비·전설은 건드리지 않고, 신비가 먹을 수 있는 짝은 남겨 둡니다(`ui.js`의 `keptKinds`, `twinPair`).
+- 강화 창: 휴대폰에서는 종류를 두 칸 타일로 보여 주고, 타일을 누르면 자세한 수치가 열립니다. 가격 단추를 길게 누르면 계속 삽니다(`holdable`, 상점도 같음). 10레벨 선택지가 나오면 멈춥니다.
+- 단추를 누르고 있는 동안에는 아래 칸을 다시 그리지 않습니다(`pressing`). 전투 중 골드가 들어올 때마다 단추가 바뀌어 누름이 사라지던 것을 막습니다.
+- 배속(`prog.speed`)은 저장됩니다. 확인: `tests/comfort.browser.cjs`.
+
 ### Optional standard gamepad and keyboard
 
 Focus the board: arrows move a cell cursor; Enter picks a lantern and confirms a free move/swap, never an implicit merge; Escape cancels. A standard-mapped controller uses D-pad/left stick and A/B for that same operation. LB/RB cycle visible buttons (A explicitly activates), Start pauses/resumes. Connection, reconnection and window focus changes require neutral input before arming. No controller means no extra polling animation loop. Existing touch drag, pointer selection and Shift+arrow rearrangement remain available. Controller tests inject a standard-pad fixture through navigator.getGamepads in Chromium/WebKit; physical hardware is not verified.
