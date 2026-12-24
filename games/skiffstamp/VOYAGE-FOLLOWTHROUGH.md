@@ -1,5 +1,7 @@
 # Voyage follow-through
 
+> History: this describes the retired boat edition (the voyage). Its rules file `engine.js` and its tests were removed on 2026-12-24; they stay in git history. The game today is the flight described in `SKY-FLIGHT.md`. Old boat records (`skiffstamp-local-*`) are left untouched in the browser and still go into Game Box backups.
+
 This is a compatible gameplay/UI candidate, not a claim of human retention.
 
 ## Implemented
