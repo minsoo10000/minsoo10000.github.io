@@ -234,7 +234,14 @@ window.addEventListener('keydown', e => {
   else if ((k === ' ' || k === 'Enter') && !e.repeat && BIG[mode] && !document.activeElement?.matches('button,a,input,summary')) { e.preventDefault(); $(BIG[mode]).click(); }
   // A digit held before delivery is not a new gift choice.
   else if (mode === 'pick' && /^[123]$/.test(k) && !e.repeat) take(+k - 1);
-  else if (mode === 'pick' && (k === 'ArrowRight' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowUp')) { const b = [...$('cards').children], i = b.indexOf(document.activeElement); b[(i + (k === 'ArrowRight' || k === 'ArrowDown' ? 1 : i < 0 ? 0 : 2)) % 3].focus(); e.preventDefault(); }
+  else if (mode === 'pick' && (k === 'ArrowRight' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowUp')) {
+    const b = [...$('cards').children], n = b.length;
+    if (!n) return;
+    const i = b.indexOf(document.activeElement), forward = k === 'ArrowRight' || k === 'ArrowDown';
+    // The announcement owns initial focus. Enter the row at the corresponding edge.
+    b[i < 0 ? (forward ? 0 : n - 1) : (i + (forward ? 1 : n - 1)) % n].focus();
+    e.preventDefault();
+  }
   else if (!e.repeat && (k === 'Escape' || k === 'p' || k === 'P')) { if (mode === 'fly') pause(); else if (mode === 'paused') resume(); else if (mode === 'album') closeAlbum(); else if (mode === 'ready') title(); }
 });
 document.addEventListener('contextmenu', e => { if (e.target === canvas) e.preventDefault(); });
