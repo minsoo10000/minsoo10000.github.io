@@ -5,7 +5,7 @@
   'use strict';
 
   var COLS = 9, ROWS = 14;
-  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6, uq: 1, c131: 0.3, c132: 0.06, c133: 0.05, c13x: 1.05 };
+  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6, uq: 1, c131: 0.3, c132: 0.06, c133: 0.05, c13x: 1.05, healHalf: 3 };
   // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // 4 = random lanterns (LG4). 5 = short waves that grow denser, wave twists, new shadows, a boss every 5 waves (LG5).
@@ -17,6 +17,7 @@
   // 10 = first flying shadows arrive in small mixed packs and the 1-5 difficulty step is smoother.
   // 12 = three later authored air/ground tactical gardens, frozen separately from rules 11.
   // 13 = wonder lanterns: twelve that each fight in their own way, from recipes drawn anew for every adventure.
+  // Outside the numbers: in every run except today's and this week's, a Mender's heals fade (healFade), saved runs included.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   // the rules a new adventure starts with (ui.js and tools/sim.js read this; saved adventures keep their own)
@@ -2441,6 +2442,19 @@
     }
   }
 
+  // Menders: a crowd of them healed faster than a garden could hurt, so a round went on until everything leaked.
+  // From a shadow's first heal on, every heal it gets is worth half as much each TUNE.healHalf seconds and nothing
+  // once under HEAL_MIN of a full one (about 13 s), however many Menders there are and whenever they arrived.
+  // Runs in progress get it too. Today's and this week's runs do not: their share codes replay move for move.
+  var HEAL_MIN = 0.05;
+  function healFades(st) { return !st.daily && !st.week; }
+  // how much of a full heal shadow o gets now (1 = all of it); healAt is the time of its first heal
+  function healFade(st, o) {
+    if (!healFades(st) || o.healAt == null) return 1;
+    var f = dpow(0.5, (st.time - o.healAt) / TUNE.healHalf);
+    return f < HEAL_MIN ? 0 : f;
+  }
+
   function updateEnemies(st, dt) {
     var geo = mapGeo(st.map, gardenRules(st));
     for (var i = 0; i < st.enemies.length; i++) {
@@ -2459,11 +2473,13 @@
         e.healCd -= dt;
         if (e.healCd <= 0) {
           e.healCd = def.healCd;
-          var healed = 0;
+          var healed = 0, fade;
           for (var j = 0; j < st.enemies.length; j++) {
             var o = st.enemies[j];
             if (o === e || o.hp <= 0 || o.hp >= o.maxHp) continue;
-            if (dhypot(o.x - e.x, o.y - e.y) <= def.healR) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * def.heal); healed++; }
+            if (dhypot(o.x - e.x, o.y - e.y) > def.healR || !(fade = healFade(st, o))) continue;
+            if (o.healAt == null && healFades(st)) o.healAt = st.time;
+            o.hp = Math.min(o.maxHp, o.hp + o.maxHp * def.heal * fade); healed++;
           }
           if (healed) emit(st, { k: 'heal', x: e.x, y: e.y, r: def.healR });
         }
@@ -2767,7 +2783,7 @@
     UNIQUES: UNIQUES, UNIQUE_ORDER: UNIQUE_ORDER, UNIQUE_MIN: UNIQUE_MIN, LEGEND_MIN: LEGEND_MIN, drawRecipes: drawRecipes, recipe13: recipe13, knownRecipes: knownRecipes, takePage: takePage, pageBoost: pageBoost, castWonder: castWonder,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
-    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
+    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, healFade: healFade, healFades: healFades, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LG = api;
