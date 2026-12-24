@@ -1,10 +1,11 @@
 /* 작은 게임 상자 — offline support for everything under /games/.
- * Change VERSION on every release: the old cache is deleted and the new files are stored.
+ * VERSION is set by tools/stamp-sw.js (each game's build runs it; hub npm test checks it): it changes whenever a
+ * cached file changes, so the old cache is deleted and the new files are stored.
  * Pages are fetched from the network first (so updates show up), and from the cache when offline.
  * Only same-origin GET requests inside this folder are handled; nothing else (ads, other sites) is touched.
  */
 'use strict';
-const VERSION = '2026-12-24.37';
+const VERSION = '2026-12-24.0e4546c6';
 const PREFIX = 'games-box-';
 const CACHE = PREFIX + VERSION;
 const CORE = [

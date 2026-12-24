@@ -23,6 +23,7 @@ function buildLive() {
   const out = path.join(__dirname, '..', 'index.html');
   fs.writeFileSync(out, html);
   console.log('wrote', out, (html.length / 1024).toFixed(1) + ' KB');
+  require('../../tools/stamp-sw.js').stamp();   // the offline cache name follows the new page
   return html;
 }
 

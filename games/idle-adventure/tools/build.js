@@ -46,6 +46,6 @@ if (require.main === module && process.argv.includes('--crazygames')) {
     const cur = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
     if (cur !== html) { console.error('index.html is out of date: run node tools/build.js'); process.exit(1); }
     console.log('index.html is up to date');
-  } else { fs.writeFileSync(out, html); console.log('wrote', out, (html.length / 1024).toFixed(1) + ' KB'); }
+  } else { fs.writeFileSync(out, html); console.log('wrote', out, (html.length / 1024).toFixed(1) + ' KB'); require('../../tools/stamp-sw.js').stamp(); }
 }
 module.exports = { build, FILES, buildCrazyGames, CG_OUT };
