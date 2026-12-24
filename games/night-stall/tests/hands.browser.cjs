@@ -27,7 +27,7 @@ const SIZES = [[390, 844, true], [360, 640, true], [821, 462, false], [1280, 720
       A.deepEqual(await at(() => { const p = document.getElementById('panel').getBoundingClientRect(), m = document.getElementById('main').getBoundingClientRect(); return [p.top >= 0, p.bottom <= innerHeight + 1, m.bottom <= innerHeight, document.getElementById('panel').scrollWidth <= document.getElementById('panel').clientWidth + 1]; }), [true, true, true, true], 'the closing card fits');
       await page.locator('[data-card]').first().click(); const coins = (await S()).coins; await page.reload(); await page.click('#main'); A.equal(await page.locator('#panel').getAttribute('data-kind'), 'result'); A.equal((await S()).coins, coins); await page.click('#main'); await page.waitForTimeout(150); A.equal((await S()).night, 3);
       A.deepEqual(errors, []); console.log('ok', width, height);
-    } catch (e) { fail++; console.log('FAIL', width, height, String(e.message).slice(0, 700), errors); await page.screenshot({ path: '/tmp/hands-' + width + '.png' }).catch(() => {}); }
+    } catch (e) { fail++; console.log('FAIL', width, height, String(e.message).slice(0, 700), errors); await page.screenshot({ path: require('node:path').join(require('node:os').tmpdir(),'hands-' + width + '.png') }).catch(() => {}); }
     await ctx.close();
   }));
   await browser.close(); server.close(); process.exitCode = fail ? 1 : 0;

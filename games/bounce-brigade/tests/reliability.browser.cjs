@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
-const pw=require(process.env.PLAYWRIGHT_PATH||'C:/Users/minso/AppData/Local/Programs/Python/Python312/Lib/site-packages/playwright/driver/package');
+const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'));const server=http.createServer((q,s)=>{if(q.url!=='/'){s.writeHead(404).end();return;}s.setHeader('Content-Type','text/html; charset=utf-8');s.end(html)});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let count=0;try{for(const engine of ['chromium','webkit']){const browser=await pw[engine].launch({headless:true});try{for(const [w,h,lang] of [[320,568,'ko'],[390,844,'en'],[1280,720,'en']]){
 const c=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));

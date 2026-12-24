@@ -4,8 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
 const root=path.resolve(__dirname,'../..'),out=process.env.NAV_EVIDENCE||path.join(require('node:os').tmpdir(),'gamebox-nav-four');fs.mkdirSync(out,{recursive:true});
 const games=['idle-adventure','auto-battle','bounce-brigade','tower-defense'];
-const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const webkit=process.env.WEBKIT_EXECUTABLE||'C:/Users/minso/AppData/Local/ms-playwright/webkit-2370/Playwright.exe';
+const chrome=process.env.CHROME_PATH||undefined;
+const webkit=process.env.WEBKIT_EXECUTABLE||undefined;
 const records=[];
 async function route(context,iframeGame){
  await context.route('**/*',async r=>{const u=new URL(r.request().url());
