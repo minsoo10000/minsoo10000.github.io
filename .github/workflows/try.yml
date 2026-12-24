@@ -1,0 +1,16 @@
+name: try
+on: { push: { branches: ['claude/r2-try'] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { cmd: ['idle-adventure/tests/codex-controls'], n: [1, 2, 3, 4, 5] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --no-save playwright@1.63.0 playwright-core@1.63.0 && npx playwright install --with-deps chromium webkit
+      - run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node games/tools/run-browser-tests.js ${{ matrix.cmd }}
