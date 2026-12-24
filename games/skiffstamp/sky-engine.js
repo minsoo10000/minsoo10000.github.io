@@ -106,9 +106,10 @@ function take(s, t, grade, by, ev) {
   s.combo++; s.top = Math.max(s.top, s.combo); s.caught++; if (grade === 'perfect') s.perfect++;
   const p = stats(s.levels, s.craft), power = (grade === 'perfect' ? 1.4 : 1) * p.wind * (1 + Math.min(.6, s.combo * .015 * (1 + g(s, 'ribbon')))); let coins = 0;
   if (s.log) { if (t.kind === 'ring') s.log.rings++; if (t.kind === 'star') s.log.stars++; }
-  if (t.kind === 'ring') { s.gust += TUNE.ring * power * (1 + .45 * g(s, 'gust')); s.spd += p.cruise * .13 * Math.min(2, power); if (g(s, 'echo')) s.echo = .45; }
+  if (t.kind === 'ring') { s.gust += TUNE.ring * power * (1 + .45 * g(s, 'gust')); s.spd += p.cruise * .13 * Math.min(2, power); }
   else if (t.kind === 'letter') { s.letters++; coins = letterPay(s) * (grade === 'perfect' ? 2 : 1); s.coins += coins; s.gust += TUNE.ring * .4 * power; }
   else { s.dash = Math.max(s.dash, 1.7 + .8 * g(s, 'rocket')); s.gust += TUNE.ring * power; }
+  if (g(s, 'echo')) s.echo = .45;
   ev.push({type: 'catch', kind: t.kind, grade, by, combo: s.combo, coins, x: t.x, n: t.n});
 }
 // one button: take whatever is on the plane right now. Too early or too late costs nothing.
@@ -153,6 +154,8 @@ export function step(s, dt = STEP) {
     }
     ev.push({type: 'stop', n, coins: pay, gift});
   }
+  // touching down on the very step that reaches a stop: the gift comes first, the plane is lifted off the ground for it
+  if (s.alt <= 0 && s.phase === 'pick') s.alt = 1;
   if (s.alt <= 0) {
     if (g(s, 'net') > s.bounced) { s.bounced++; s.alt = 1; s.gust = Math.max(s.gust, 0) + 26; ev.push({type: 'bounce'}); }
     else { s.alt = 0; s.phase = 'landed'; s.offer = null; ev.push({type: 'land'}); }

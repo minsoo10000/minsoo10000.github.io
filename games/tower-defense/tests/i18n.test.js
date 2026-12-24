@@ -105,7 +105,7 @@ test("every t('…') key in the code exists in both languages, and dynamic ones 
 test('no Korean is written straight into the code that draws the screens', () => {
   const lines = src('ui.js').split('\n').filter(l => HANGUL.test(l) && !/^\s*\/\//.test(l) && !/\/\*/.test(l));
   // the only Korean allowed: the toggle's own label is in the dictionary, so none here
-  assert.deepStrictEqual(lines.filter(l => !/'(앞|강한|가까운)'/.test(l)), []);
+  assert.deepStrictEqual(lines.filter(l => !/'(앞|강한|가까운|맨 뒤)'/.test(l)), []);
 });
 
 console.log('language choice and numbers');

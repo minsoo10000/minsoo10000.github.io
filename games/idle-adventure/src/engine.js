@@ -133,16 +133,18 @@
     }
   }
   function addMods(into, m) { for (var k in m) into[k] = (into[k] || 0) + m[k]; return into; }
+  // every 50 levels the companion's own gift grows by half again, whether it helps them alone or the whole party
+  function giftGrowth(d, id) { var me = d.heroes[id]; return 1 + 0.5 * msCount(me ? me.lv : 1, 50); }
   // party-wide modifiers: companion auras, synergies, camp, daily rule
   function partyMods(d, ids, rule) {
     var m = {};
     ids.forEach(function (id) {
-      var p = HERO[id].p;
-      if (p.auraAtk) addMods(m, { atkPct: p.auraAtk });
-      if (p.auraGold) addMods(m, { gold: p.auraGold });
-      if (p.auraCd) addMods(m, { cd: p.auraCd });
-      if (p.auraSlow) addMods(m, { slow: p.auraSlow });
-      if (p.regen) addMods(m, { regenAll: p.regen / 2 });
+      var p = HERO[id].p, x = giftGrowth(d, id);
+      if (p.auraAtk) addMods(m, { atkPct: p.auraAtk * x });
+      if (p.auraGold) addMods(m, { gold: p.auraGold * x });
+      if (p.auraCd) addMods(m, { cd: p.auraCd * x });
+      if (p.auraSlow) addMods(m, { slow: p.auraSlow * x });
+      if (p.regen) addMods(m, { regenAll: p.regen / 2 * x });
     });
     synergies(ids).forEach(function (s) { addMods(m, s.v); });
     addMods(m, { gold: campEffect(d, 'purse') });
@@ -151,8 +153,7 @@
   }
   function heroStats(d, id, ids, rule) {
     var h = HERO[id], R = D.ROLES[h.role], me = d.heroes[id] || { lv: 1, g: {} }, lv = me.lv, pm = partyMods(d, ids || [id], rule);
-    // every 50 levels the companion's own gift grows by half again
-    var own = {}, pm50 = 1 + 0.5 * msCount(lv, 50), pp = {};
+    var own = {}, pm50 = giftGrowth(d, id), pp = {};
     for (var pk in h.p) pp[pk] = h.p[pk] * pm50;
     addMods(own, pp);
     var g = me.g || {}, w = g.w, a = g.a, c = g.c;
@@ -219,6 +220,16 @@
     list.forEach(function (m) { b.F.push(makeFoe(b, m, b.F.length, false)); });
     b.ev.push({ k: 'wave', wave: b.wave, boss: bossWave, golden: b.F.filter(function (x) { return x.golden; }).length });
   }
+  // what the party's kills pay: the shared bonuses once, plus every member's own charm and talent, plus the season's region
+  function battleGold(d, b) {
+    if (!b.H.length) return b.season ? 1.25 : 1;
+    var g = b.H[0].gold; for (var i = 1; i < b.H.length; i++) g += ownGold(d, b.H[i].id) * globalMul(d);
+    return g * (b.season ? 1.25 : 1);
+  }
+  function ownGold(d, id) {
+    var c = d.heroes[id] && d.heroes[id].g ? d.heroes[id].g.c : null, gf = giftOf(d, id);
+    return (HERO[id].p.gold || 0) * giftGrowth(d, id) + (c && c.k === 'gold' ? c.v : 0) + (gf && giftMods(gf).gold || 0);
+  }
   // opts: { daily: { key, i, ri, rule }, week: weekRule(...), season: seasonAt(...), at: ms }
   function createBattle(d, n, opts) {
     opts = opts || {};
@@ -246,7 +257,7 @@
       s.shieldT = 0; b.H.push(s);
     });
     b.slow = b.H.length ? b.H[0].slow : 0;
-    b.goldMul = (b.H.length ? b.H[0].gold : 1) * (inSeason ? 1.25 : 1);
+    b.goldMul = battleGold(d, b);
     b.swift = mods.swift || 0;
     spawn(b);
     return b;
@@ -1286,7 +1297,7 @@
       h.cdMax = s.sigCd * s.cdMul;
       if (activeChanged) h.cd = Math.min(h.cd, h.cdMax);
     });
-    b.goldMul = b.H[0].gold; b.slow = b.H[0].slow;
+    b.goldMul = battleGold(d, b); b.slow = b.H[0].slow;
     return 'live';
   }
 

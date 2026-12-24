@@ -1354,7 +1354,7 @@
       var b = document.createElement('button'); b.className = 'pcard'; b.setAttribute('data-pick', i);
       var synNote = '';
       B.SYN_IDS.forEach(function (sid) {
-        var s = B.SYNERGIES[sid]; if (st.syn.indexOf(sid) >= 0) return;
+        var s = B.SYNERGIES[sid]; if (st.syn.indexOf(sid) >= 0 || (st.party && sid !== 'clover')) return;   // picture walls melt balls instead: only the clover pair works there
         var j = s.need.indexOf(u); if (j < 0) return;
         if (st.ups.indexOf(s.need[1 - j]) >= 0) synNote = T('숨은 짝이 켜져요: {name}', { name: T(s.name) });
       });
@@ -1379,7 +1379,7 @@
         if (st.big && L0 && (L0 + 1) % 10 === 0) lvNote += ' · ' + T('갈림길이 열려요!');
       }
       synNote = st.reson && B.UPS[u].ball ? resNote(u) : synNote;
-      div.innerHTML = '<b>' + esc(T(B.UPS[u].name)) + (d.codexU[u] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.UPS[u].text)) + '</p>' + (lvNote ? '<div class="syn">' + esc(lvNote) + '</div>' : '') + (synNote ? '<div class="syn">' + esc(synNote) + '</div>' : '');
+      div.innerHTML = '<b>' + esc(T(B.UPS[u].name)) + (d.codexU[u] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(upText(u)) + '</p>' + (lvNote ? '<div class="syn">' + esc(lvNote) + '</div>' : '') + (synNote ? '<div class="syn">' + esc(synNote) + '</div>' : '');
       b.appendChild(div);
       var comparison = document.createElement('div'); comparison.innerHTML = rewardPreview(u, i); b.appendChild(comparison);
       box.appendChild(b);
@@ -1388,6 +1388,8 @@
     $('btnReroll').classList.toggle('hidden', !(st.rerollsLeft > 0) || !!(st.arc && st.stageNo === 4));
     show('pick');
   }
+  // the boards played now are fixed pictures, so the lucky pick no longer adds ball orbs there: its words say only what it does
+  function upText(u) { return u === 'lucky' && !(st && !st.party) ? words('상자에서 나오는 동전이 두 배가 돼요', 'Crates give double coins') : T(B.UPS[u].text); }
   // a fork for one ball (every 10 levels) or a boss treasure: three big cards, no reroll
   function showSpecialPick() {
     var relic = st.offerKind === 'relic', bb = st.branchBall;
@@ -1787,7 +1789,7 @@
       var seen = d.codexF[f]; return '<div class="ct' + (seen ? '' : ' locked') + '"><canvas data-icon="' + f + '" width="104" height="104"></canvas>' + (seen ? esc(T(B.FOES[f].name)) + (d.codexK[f] ? '<br>' + fmt(d.codexK[f]) : '') : '?') + '</div>';
     }).join('');
     $('codexUps').innerHTML = B.UP_IDS.map(function (u) {
-      var ok = d.codexU[u]; return '<div class="cx' + (ok ? '' : ' locked') + '"><canvas data-icon="' + u + '" width="68" height="68"></canvas><div><b>' + (ok ? esc(T(B.UPS[u].name)) : '?') + '</b>' + esc(ok ? T(B.UPS[u].text) + (B.UPS[u].ball ? ' · Lv 5: ' + T(AWAKE[u]) : '') : T('아직 고르지 않았어요')) + '</div></div>';
+      var ok = d.codexU[u]; return '<div class="cx' + (ok ? '' : ' locked') + '"><canvas data-icon="' + u + '" width="68" height="68"></canvas><div><b>' + (ok ? esc(T(B.UPS[u].name)) : '?') + '</b>' + esc(ok ? upText(u) + (B.UPS[u].ball ? ' · Lv 5: ' + T(AWAKE[u]) : '') : T('아직 고르지 않았어요')) + '</div></div>';
     }).join('');
     $('codexFusedN').textContent = foundFused() + '/' + B.FUSED_IDS.length;
     $('codexFused').innerHTML = B.FUSED_IDS.map(function (id) {
@@ -1802,7 +1804,9 @@
       var got = d.goalsTaken[q.id];
       return '<div class="cx' + (got ? '' : ' locked') + '"><span class="qq">' + (got ? '✅' : '🎯') + '</span><div><b>' + esc(goalName(q)) + ' (' + Math.min(q.need, S.goalValue(d, q)) + '/' + q.need + ')</b>' + esc(goalReward(q)) + '</div></div>';
     }).join('');
-    $('codexSyn').innerHTML = B.SYN_IDS.map(function (s) {
+    // three of the four hidden pairs only work on the older walls; once the weekly run is a picture too, they stay only if already found
+    var oldWalls = B.weeklyKey(B.dayKey()).charAt(0) !== '5';
+    $('codexSyn').innerHTML = B.SYN_IDS.filter(function (s) { return s === 'clover' || oldWalls || d.codexS[s]; }).map(function (s) {
       var ok = d.codexS[s], S2 = B.SYNERGIES[s];
       return '<div class="cx' + (ok ? '' : ' locked') + '"><div><b>' + (ok ? esc(T(S2.name)) : esc(T('숨은 짝')) + ' ?') + '</b>' + esc(ok ? T(B.UPS[S2.need[0]].name) + ' + ' + T(B.UPS[S2.need[1]].name) + ': ' + T(S2.text) : T('어떤 두 강화를 함께 고르면 켜져요')) + '</div></div>';
     }).join('');
@@ -1909,7 +1913,7 @@
   });
   on('btnDoVerify', function () {
     var v = B.verify($('verifyIn').value);
-    if (v.ok) { $('verifyOut').textContent = T('맞아요. {where}, {score}점이에요.', { where: v.stageNo ? T('스테이지 {n}', { n: fmt(v.stageNo) }) + (v.stars ? ' ' + '★'.repeat(v.stars) : '') : T(B.WORLDS[v.world].name) + ' ' + v.stages + '/5', score: fmt(v.score) }); challenge = { key: v.key, score: v.score, world: v.world }; $('btnTryIt').classList.toggle('hidden',retiredKey(v.key));if(retiredKey(v.key))$('verifyOut').textContent+=' '+retiredNote(); }
+    if (v.ok) { $('verifyOut').textContent = T('맞아요. {where}, {score}점이에요.', { where: v.stageNo ? T('스테이지 {n}', { n: fmt(v.stageNo) }) + (v.stars ? ' ' + '★'.repeat(v.stars) : '') : T(B.WORLDS[v.world].name) + ' ' + v.stages + '/' + v.state.waves, score: fmt(v.score) }); challenge = { key: v.key, score: v.score, world: v.world }; $('btnTryIt').classList.toggle('hidden',retiredKey(v.key));if(retiredKey(v.key))$('verifyOut').textContent+=' '+retiredNote(); }
     else $('verifyOut').textContent = v.err === 'code' ? T('코드 모양이 맞지 않아요.') : v.err === 'moves' ? T('이 코드대로 다시 해 볼 수 없어요.') : T('다시 해 보니 {n}점이에요. 적힌 점수와 달라요.', { n: fmt(v.score) });
   });
   on('btnTryIt', function () { if (challenge) start(challenge.key); });

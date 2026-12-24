@@ -1328,7 +1328,8 @@
     var ab = KUP_ABIL[t.type];
     if (ab) {
       for (var i = 0; i < ab.length && (i + 1) * 5 <= kl; i++) applyMod(o, ab[i][2]);
-      (st.kbr && st.kbr[t.type] || []).forEach(function (b) { applyMod(o, KUP_BRANCH[b][2]); });
+      // a beam has no shot rate, so the quicker pick makes its light stronger instead; daily and weekly codes replay the old way
+      (st.kbr && st.kbr[t.type] || []).forEach(function (b) { var m = KUP_BRANCH[b][2]; applyMod(o, m.rate && o.dpsMax != null && beamPick(st) ? { dmg: m.rate } : m); });
     }
     return o;
   }
@@ -1515,6 +1516,8 @@
     return (st.kup && st.kup[type]) || 0;
   }
   function kupCost(st, type) { var l = (st.kup && st.kup[type]) || 0; return Math.round(30 + 12 * l + 0.6 * l * l); }
+  // the "attack speed" pick for a beam: stronger light. Not in daily and weekly runs, where the menu leaves it out for beams
+  function beamPick(st) { return !st.daily && !st.week; }
   // picks still owed for a kind (one at Lv10, Lv20, ...)
   function kupPicks(st, type) { return Math.max(0, Math.floor(((st.kup && st.kup[type]) || 0) / 10) - ((st.kbr && st.kbr[type]) || []).length); }
   function pickBranch(st, type, b) {
@@ -2783,7 +2786,7 @@
     UNIQUES: UNIQUES, UNIQUE_ORDER: UNIQUE_ORDER, UNIQUE_MIN: UNIQUE_MIN, LEGEND_MIN: LEGEND_MIN, drawRecipes: drawRecipes, recipe13: recipe13, knownRecipes: knownRecipes, takePage: takePage, pageBoost: pageBoost, castWonder: castWonder,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
-    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, healFade: healFade, healFades: healFades, rand: rand, hashSeed: hashSeed
+    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, healFade: healFade, beamPick: beamPick, healFades: healFades, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LG = api;
