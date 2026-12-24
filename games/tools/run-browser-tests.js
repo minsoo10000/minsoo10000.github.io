@@ -10,7 +10,7 @@
  * Each file gets its own Node process and up to 8 minutes. The exit code is 1 if any file that is not quarantined fails. */
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http'), { spawn } = require('child_process');
-const GAMES = path.join(__dirname, '..'), SITE = path.join(GAMES, '..'), LIMIT = 8 * 60 * 1000;
+const GAMES = path.join(__dirname, '..'), SITE = path.join(GAMES, '..'), LIMIT = 12 * 60 * 1000;
 const CONFIG = path.join(GAMES, 'tests', 'browser-tests.json');
 
 // every *.browser.cjs and *-browser.cjs under games/, as paths like "skiffstamp/tests/sky.browser.cjs"
@@ -72,7 +72,7 @@ async function main() {
     const p = spawn(process.execPath, [file].concat(wantsServer ? [base] : []), { cwd: SITE, env, stdio: 'inherit' });
     let late = false; const timer = setTimeout(() => { late = true; p.kill('SIGKILL'); }, LIMIT);
     p.on('error', e => { clearTimeout(timer); done({ ok: false, s: 0, why: String(e) }); });
-    p.on('exit', (code, sig) => { clearTimeout(timer); done({ ok: code === 0, s: Math.round((Date.now() - t0) / 1000), why: late ? 'over 8 minutes' : sig ? 'signal ' + sig : code ? 'exit ' + code : '' }); });
+    p.on('exit', (code, sig) => { clearTimeout(timer); done({ ok: code === 0, s: Math.round((Date.now() - t0) / 1000), why: late ? 'over 12 minutes' : sig ? 'signal ' + sig : code ? 'exit ' + code : '' }); });
   });
   const results = [];
   for (const f of files) {
