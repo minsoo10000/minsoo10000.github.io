@@ -579,8 +579,8 @@
     situation = situation || EK.flareSituation(st);
     var speed = d.speed || 1, seconds = EK.TPS * speed;
     var cd = Math.max(0, Math.ceil(st.flareCd / seconds));
-    var impact = (situation.impact / speed).toFixed(speed === 2 ? 2 : 1);
-    var timing = { w: 0.5 / speed, d: 3 / speed, s: impact };
+    var impact = (situation.impact / speed).toFixed(speed > 1 ? 2 : 1);
+    var timing = { w: Math.round(50 / speed) / 100, d: 3 / speed, s: impact };
     setT($('flareTime'), 'ft', situation.auto ? t('flow.auto') : cd ? t('flow.cooldown', { s: cd }) : t(situation.attack || situation.blocks ? 'flow.interrupt' : ui.desk ? 'flow.readyKey' : 'flow.ready'));
     setT($('logTime'), 'lt', st.logCd > 0 ? Math.ceil(st.logCd / seconds) + 's' : '');
     var goal = t('goal.skill', { n: num(st.lv + 1), x: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
@@ -814,7 +814,7 @@
   $('btnFlare').addEventListener('click', doFlareBtn);
   $('btnLog').addEventListener('click', doLogBtn);
   $('btnAuto').addEventListener('click', function () { d.autoFlare = !d.autoFlare; save(); syncAuto(); toast(t(d.autoFlare ? 'auto.on' : 'auto.off')); });
-  $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 2 ? 1 : 2; save(); });
+  $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 1 ? 2 : d.speed === 2 ? 3 : 1; save(); });
   function pauseGame() {
     if (!st || st.over || paused || offerOpen) return;
     paused = true; $('toast').classList.remove('on'); var saved = saveRun(); EKA.pause(); tuneMood(); $('pauseBuild').innerHTML = buildHtml();
@@ -1131,6 +1131,7 @@
     var x = e.target; if (!x || !x.dataset || !x.dataset.buy) return; var id = x.dataset.buy;
     if (EKS.buyCamp(d, id)) { save(); renderCamp(); renderProgression(); toast(t('camp.bought', { a: nm.camp(id), b: num(d.camp[id]) }), true); /* at the top, so it never covers the list */ }
   });
+  if (root.GameHold) root.GameHold.list($('campList'), 'data-buy');   // ../hold.js: hold to keep buying
   $('btnCamp').addEventListener('click', function () { renderCamp(); openO('camp'); });
   $('btnCampClose').addEventListener('click', function () { closeO('camp'); refreshTitle(); $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d)); });
 

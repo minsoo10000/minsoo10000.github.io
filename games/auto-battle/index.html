@@ -965,6 +965,41 @@ button:disabled{cursor:default}
   if (typeof module !== 'undefined' && module.exports) module.exports = G;
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* ---- hold.js ---- */
+/* 작은 게임 상자 — press and hold a buy button to keep buying.
+ *   GameHold.list(host, 'data-buy')
+ * `host` holds buttons that carry that attribute. The game keeps its own click handler: a hold simply presses the same
+ * button again and again, faster and faster, until the finger lifts or the button goes grey. The list may be redrawn
+ * after every purchase; the button is looked up again by its attribute. auto-battle and bounce-brigade copy this file
+ * into the page. */
+(function (root) {
+  'use strict';
+  function list(host, attr) {
+    if (!host || !host.addEventListener) return;
+    var timer = 0, key = null, held = false, ours = false, sel = '[' + attr + ']';
+    function find() { var q = host.querySelectorAll(sel); for (var i = 0; i < q.length; i++) if (q[i].getAttribute(attr) === key) return q[i]; return null; }
+    function stop() { clearTimeout(timer); timer = 0; if (held) setTimeout(function () { held = false; }, 80); }   // after the click this release makes
+    host.addEventListener('pointerdown', function (e) {
+      var b = e.target && e.target.closest && e.target.closest(sel), wait = 160;
+      if (!b || b.disabled || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      clearTimeout(timer); held = false; key = b.getAttribute(attr);
+      // a finger's own events stay with the first button even after the list is redrawn
+      b.addEventListener('touchend', stop); b.addEventListener('touchcancel', stop);
+      timer = setTimeout(function again() {
+        var now = find(); if (!now || now.disabled || root.document.hidden) { stop(); return; }
+        held = ours = true; now.click(); ours = false;
+        wait = Math.max(50, wait * 0.92); timer = setTimeout(again, wait);
+      }, 420);
+    });
+    // the click of the release itself buys nothing more
+    host.addEventListener('click', function (e) { if (held && !ours) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    host.addEventListener('contextmenu', function (e) { if (e.target && e.target.closest && e.target.closest(sel)) e.preventDefault(); });
+    ['pointerup', 'pointercancel', 'blur'].forEach(function (n) { root.addEventListener(n, stop, true); });
+  }
+  root.GameHold = { list: list };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.GameHold;
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* ---- ads.js ---- */
 /* 작은 게임 상자 — ad breaks, off unless the site turns them on.
  * window.GameAds.breakAt(kind, name)  kind: 'death' | 'next' | 'result'. Shows a Google H5 Games Ads break (Ad Placement API)
@@ -2460,7 +2495,7 @@ button:disabled{cursor:default}
     if (!heroOpen(d, d.hero)) d.hero = 'k';
     if (!stageOpen(d, d.stage)) d.stage = 1;
     d.heatSel = Math.max(0, Math.min(maxHeat(d, d.stage), d.heatSel | 0));
-    if ([1, 2].indexOf(d.speed) < 0) d.speed = 1;
+    if ([1, 2, 3].indexOf(d.speed) < 0) d.speed = 1;
     for (var ek in d.codexE) if (!EK.EVO[ek] || typeof d.codexE[ek] !== 'string') delete d.codexE[ek];
     return d;
   }
@@ -5272,8 +5307,8 @@ button:disabled{cursor:default}
     situation = situation || EK.flareSituation(st);
     var speed = d.speed || 1, seconds = EK.TPS * speed;
     var cd = Math.max(0, Math.ceil(st.flareCd / seconds));
-    var impact = (situation.impact / speed).toFixed(speed === 2 ? 2 : 1);
-    var timing = { w: 0.5 / speed, d: 3 / speed, s: impact };
+    var impact = (situation.impact / speed).toFixed(speed > 1 ? 2 : 1);
+    var timing = { w: Math.round(50 / speed) / 100, d: 3 / speed, s: impact };
     setT($('flareTime'), 'ft', situation.auto ? t('flow.auto') : cd ? t('flow.cooldown', { s: cd }) : t(situation.attack || situation.blocks ? 'flow.interrupt' : ui.desk ? 'flow.readyKey' : 'flow.ready'));
     setT($('logTime'), 'lt', st.logCd > 0 ? Math.ceil(st.logCd / seconds) + 's' : '');
     var goal = t('goal.skill', { n: num(st.lv + 1), x: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
@@ -5507,7 +5542,7 @@ button:disabled{cursor:default}
   $('btnFlare').addEventListener('click', doFlareBtn);
   $('btnLog').addEventListener('click', doLogBtn);
   $('btnAuto').addEventListener('click', function () { d.autoFlare = !d.autoFlare; save(); syncAuto(); toast(t(d.autoFlare ? 'auto.on' : 'auto.off')); });
-  $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 2 ? 1 : 2; save(); });
+  $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 1 ? 2 : d.speed === 2 ? 3 : 1; save(); });
   function pauseGame() {
     if (!st || st.over || paused || offerOpen) return;
     paused = true; $('toast').classList.remove('on'); var saved = saveRun(); EKA.pause(); tuneMood(); $('pauseBuild').innerHTML = buildHtml();
@@ -5824,6 +5859,7 @@ button:disabled{cursor:default}
     var x = e.target; if (!x || !x.dataset || !x.dataset.buy) return; var id = x.dataset.buy;
     if (EKS.buyCamp(d, id)) { save(); renderCamp(); renderProgression(); toast(t('camp.bought', { a: nm.camp(id), b: num(d.camp[id]) }), true); /* at the top, so it never covers the list */ }
   });
+  if (root.GameHold) root.GameHold.list($('campList'), 'data-buy');   // ../hold.js: hold to keep buying
   $('btnCamp').addEventListener('click', function () { renderCamp(); openO('camp'); });
   $('btnCampClose').addEventListener('click', function () { closeO('camp'); refreshTitle(); $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d)); });
 
