@@ -1280,3 +1280,20 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 @media (any-pointer: coarse) {
   :is(#bSpeed,#bSound), :is(#bSpeed,#bSound) * { touch-action: none; }
 }
+
+/* The top bar is always one line. It used to wrap when a boss's name made the wave chip wider, which shrank the garden
+   (and could turn it on its side) in the middle of a fight. Phones show the boss's health only; the panel below names it. */
+#hud { flex-wrap:nowrap; }
+#hWave { flex:0 1 auto; min-width:0; }
+#hWave svg { flex:none; }
+.bname { font-style:normal; }
+@media(max-width:534px) {
+  .bname, #hud .stagetag { display:none; }
+  .ph .wpStage { display:inline-block; }
+  #game #nextGoal { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* the 안내 button has the whole text */
+}
+@media(max-width:374px) {
+  #hud .stat { padding:3px 4px; gap:3px; font-size:12px; }
+  #hud .stat svg { width:13px; height:13px; }
+  #hud { gap:3px; padding-inline:5px; }
+}

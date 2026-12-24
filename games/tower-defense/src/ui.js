@@ -662,6 +662,7 @@
     G.cursor = null; G.autoAt = null; G.autoLen = 0; lastGoalKey = ''; G.drag = null;
     $('dragPreview').hidden = true; $('board').classList.remove('dragging');
     if (!receipt) LGS.migrateRun(runStore); G.runReceipt = receipt;
+    var laid = layOut(st);
     G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
     G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
@@ -682,6 +683,7 @@
     syncRunSeason(st);
     $('wpStage').textContent = $('hStage').textContent; // narrow phones show the stage here instead of the top bar
     if (st.wave > 0) toast(t('resume', { n: st.wave }));
+    else if (laid && !st.pages) toast(t('game.laidOut'), 3200);
     if (!receipt) saveRun();
     G.last = 0;
     if (ADS && !st.pages) ADS.setPlaying(true);
@@ -689,6 +691,17 @@
     if (st.adv && st.rules < 13 && !prog.seen13) showNew();
     if (!G.raf) G.raf = requestAnimationFrame(frame);
     return true;
+  }
+
+  // A new stage has its own garden, so the lanterns carried over used to wait in the hand to be placed one by one.
+  // They now stand in the garden from the first moment, strongest first, each on the free tile a summon would pick
+  // (ordinary placements, nothing new for the rules). What does not fit stays in the hand; dragging still rearranges.
+  function layOut(st) {
+    if (!st.adv || !st.chain || st.wave !== 0 || st.result || st.towers.length || !st.hand.length) return 0;
+    var n = 0, at;
+    while (st.hand.length && (at = LG.autoTile(st, st.hand[0].t, st.hand[0].g)) && LG.place(st, 0, at.x, at.y).ok) n++;
+    st.events = st.events.filter(function (e) { return e.k !== 'build'; }); // not forty building sounds at once
+    return n;
   }
 
   function saveRun() {
@@ -709,7 +722,8 @@
     // a tall screen keeps the upright garden unless lying down is a great help (very short phones); no flipping back and forth
     var turn = flat > tall * (was ? 0.9 : root.innerWidth > root.innerHeight ? 1.12 : 1.4);
     var D3 = root.LG3 && root.LG3.on;
-    if (turn !== was) { VIEW.setWide(turn); G.dirty = true; G.r.reset(); G.r.T = 0; if (G.drag) G.drag = null; }
+    if (G.drag) turn = was;   // never turn the garden under a finger that is moving a lantern
+    if (turn !== was) { VIEW.setWide(turn); G.dirty = true; G.r.reset(); G.r.T = 0; }
     var T = Math.max(12, Math.floor(turn ? flat : tall));
     var dpr = Math.min(2.5, root.devicePixelRatio || 1);
     if (D3) G.r.dpr = dpr;   // the 3D garden fills the whole area and fits itself (LG3.fit)
@@ -994,8 +1008,13 @@
         var res = LG.takePage(st, i); if (!res.ok) return;
         $('pageOv').classList.remove('on'); G.paused = false; if (ADS) ADS.setPlaying(true);
         sfx('unique', p.t); G.handKey = ''; G.readyKey = ''; G.kupKey = ''; G.dirty = true; G.combo = null;
-        if (res.gift) G.eggs[st.hand.length - 1] = { g: res.g, at: Date.now(), gold: true };
+        // the part it brings goes straight into the garden too, like a summon; a full garden keeps it in the hand
+        if (res.gift) {
+          var spot = LG.autoTile(st, res.gift, res.g);
+          if (!spot || !LG.place(st, st.hand.length - 1, spot.x, spot.y).ok) G.eggs[st.hand.length - 1] = { g: res.g, at: Date.now(), gold: true };
+        }
         banner(t(res.up ? 'wonder.pageUpGot' : 'wonder.pageGot', { name: d.name }), res.gift ? t('wonder.pageGift', { name: tname(res.gift), g: N(res.g) }) : '');
+        if (st.wave === 0 && st.towers.length) toast(t('game.laidOut'), 3200);
         saveRun();
       };
       list.appendChild(b);
@@ -1088,11 +1107,13 @@
     var hw = $('hWave');
     if (boss) {
       var bp = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
-      wtxt = I.enemy(boss.type).name + ' ' + Math.ceil(bp * 100) + '%';
+      var bname = I.enemy(boss.type).name + ' ';
+      wtxt = bname + Math.ceil(bp * 100) + '%';
       hw.style.setProperty('--bp', (bp * 100).toFixed(1) + '%');
     }
     if (hw.classList.contains('boss') !== !!boss) hw.classList.toggle('boss', !!boss);
-    if (hw.lastChild.textContent !== wtxt) hw.lastChild.textContent = wtxt;
+    // the name is its own element: phones hide it (the panel below names the boss), so the top bar stays one line
+    if (hw.lastChild.textContent !== wtxt) hw.lastChild.innerHTML = boss ? '<i class="bname">' + esc(bname) + '</i>' + esc(wtxt.slice(bname.length)) : esc(wtxt);
     var q = st.queue.length > 0 ? 1 : 0;
     if (q !== G.lastWave) { G.lastWave = q; hw.classList.toggle('incoming', !!q); G.dirty = true; }
     for (var k in G.eggs) if (Date.now() - G.eggs[k].at > 800) { delete G.eggs[k]; G.dirty = true; G.handKey = ''; }
@@ -2170,12 +2191,32 @@
       if (root.LG3 && root.LG3.live()) { var hit = root.LG3.pick(cx - r.left, cy - r.top); return VIEW.tile(hit.x, hit.y); }
       return VIEW.tile(Math.floor((cx - r.left) * VIEW.COLS / r.width), Math.floor((cy - r.top) * VIEW.ROWS / r.height));
     }
+    // Lanterns are taller than their tile: the top half is drawn over the tile behind it, and a phone's tile is smaller
+    // than a fingertip. So a drag goes by the lantern one sees under the finger, not by the bare tile.
+    // Returns the lantern whose middle is nearest, within `reach` tiles.
+    function lampAt(cx, cy, reach, skip) {
+      var r = board.getBoundingClientRect(), D3 = root.LG3 && root.LG3.live(), px = cx - r.left, py = cy - r.top, best = null, bd = reach;
+      function spot(x, y) { return D3 ? root.LG3.point(x, y) : { x: x * r.width / VIEW.COLS, y: y * r.height / VIEW.ROWS }; }
+      G.st.towers.forEach(function (tw) {
+        if (tw.id === skip) return;
+        var v = VIEW.tile(tw.x, tw.y), c = spot(v.x + .5, v.y + .5), w = Math.abs(spot(v.x + 1, v.y + .5).x - spot(v.x, v.y + .5).x), h = Math.abs(spot(v.x + .5, v.y + 1).y - spot(v.x + .5, v.y).y);
+        var d = Math.hypot((px - c.x) / w, (py - c.y) / h + .15);
+        if (d < bd) { bd = d; best = tw; }
+      });
+      return best;
+    }
+    // where a dragged lantern would land: the lantern under the finger, else the free tile, else a lantern close by
+    function dropAt(cx, cy, id) {
+      var p = tileAt(cx, cy), st = G.st, seen = lampAt(cx, cy, .5, id), own = LG.towerById(st, id);
+      if (!seen && !(own && own.x === p.x && own.y === p.y) && !LG.isBuildable(st.map, p.x, p.y, LG.gardenRules(st))) seen = lampAt(cx, cy, .85, id);
+      return seen ? { x: seen.x, y: seen.y } : p;
+    }
     function clearDrag() { down = null; G.drag = null; $('dragPreview').hidden = true; board.classList.remove('dragging'); }
     board.addEventListener('pointerdown', function (e) {
       // Primary is per pointer type: a mouse/pen must not take over a held touch (or vice versa).
       if (down || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !onScreen('game') || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
       G.cursor=null;$('boardCursor').hidden=true;
-      var p = tileAt(e.clientX, e.clientY), tw = LG.towerAt(G.st, p.x, p.y);
+      var tw = lampAt(e.clientX, e.clientY, .85);
       down = { x: e.clientX, y: e.clientY, id: e.pointerId, st: G.st, tower: tw && tw.id, moved: false };
       try { board.setPointerCapture(e.pointerId); } catch (ignored) { clearDrag(); }
     });
@@ -2184,14 +2225,14 @@
       if (down.st !== G.st || G.st.result || G.paused || !onScreen('game') || doc.querySelector('.overlay.on')) { clearDrag(); return; }
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 10) down.moved = true;
       if (down.moved && down.tower) {
-        var p = tileAt(e.clientX, e.clientY);
+        var p = dropAt(e.clientX, e.clientY, down.tower);
         if (G.drag && G.drag.x === p.x && G.drag.y === p.y) return;
         var st = G.st, moving = LG.towerById(st, down.tower);
         var label = $('dragPreview'); label.hidden = true;
         if (!moving) { clearDrag(); return; }
         var inside = p.x >= 0 && p.x < LG.COLS && p.y >= 0 && p.y < LG.ROWS;
         var same = moving.x === p.x && moving.y === p.y;
-        var valid = inside && !same && LG.isBuildable(st.map, p.x, p.y, st.rules);
+        var valid = inside && !same && LG.isBuildable(st.map, p.x, p.y, LG.gardenRules(st));
         var other = valid && LG.towerAt(st, p.x, p.y);
         var kind = same ? 'same' : !valid ? 'blocked' : other ? 'swap' : 'move';
         G.drag = {x:p.x,y:p.y,ox:moving.x,oy:moving.y,inside:inside,kind:kind,type:moving.type,level:moving.lvl,grade:moving.g};
@@ -2212,7 +2253,7 @@
     });
     board.addEventListener('pointerup', function (e) {
       if (!down || e.pointerId !== down.id) return;
-      var d = down, p = tileAt(e.clientX, e.clientY); clearDrag();
+      var d = down, p = d.tower && G.st === d.st ? dropAt(e.clientX, e.clientY, d.tower) : tileAt(e.clientX, e.clientY); clearDrag();
       if (d.st !== G.st || G.st.result || G.paused || !onScreen('game') || doc.querySelector('.overlay.on')) return;
       if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) boardTap(e.clientX, e.clientY);
       else if (d.tower && p.x >= 0 && p.x < LG.COLS && p.y >= 0 && p.y < LG.ROWS) {

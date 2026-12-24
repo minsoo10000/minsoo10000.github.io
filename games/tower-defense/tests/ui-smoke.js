@@ -311,7 +311,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(await pg.evaluate(() => document.querySelector('#legendOv.wonder.on') && document.getElementById('lgName').textContent.includes(LGI.tower(window.__want).name) && !!LGUI.prog().uniq[window.__want]), 'the wonder shows itself and goes in the book');
   await wait(400); await click(pg, '#legendOv'); await wait(150);
   await pg.evaluate(() => { const st = LGUI.G.st; st.hand.length = 0; st.hand.push(...window.__hand); LGUI.G.handKey = LGUI.G.readyKey = ''; LGUI.G.dirty = true; });
-  ok(await pg.evaluate(() => LGUI.G.st.map === 's1-2' && LGUI.G.st.rules === 13 && LGUI.G.st.chain === 1 && LGUI.G.st.hand.length > 40 && LGUI.G.st.kup && Object.keys(LGUI.G.st.kup).length > 0), 'stage 1-2 starts with every lantern and upgrade carried over, ready in the hand');
+  ok(await pg.evaluate(() => LGUI.G.st.map === 's1-2' && LGUI.G.st.rules === 13 && LGUI.G.st.chain === 1 && LGUI.G.st.towers.length > 40 && LGUI.G.st.kup && Object.keys(LGUI.G.st.kup).length > 0), 'stage 1-2 starts with every lantern and upgrade carried over, already standing in the garden');
 
   // lose: light shards, back to 1-1, the shop
   await pg.evaluate(() => { LGUI.G.st.lives = 0; LGUI.G.st.wave = Math.max(3, LGUI.G.st.wave); });
