@@ -25,7 +25,9 @@ function el(id) {
 const E = {}; ids.forEach(i => E[i] = el(i));
 const doc = { getElementById: i => E[i] || null, createElement: t => el(t), querySelectorAll: () => [], addEventListener(t, f) { (doc.l[t] = doc.l[t] || []).push(f); }, l: {}, body: el('body'), hidden: false };
 // SAVE=damaged|blocked boots with a save that can't be read: Play must still start a run, and the stored bytes must survive
-const badSave = process.env.SAVE || '', store = badSave ? { 'bounce-brigade:v1': '{wrong-json' } : {};
+const badSave = process.env.SAVE || '', staleRun = { key: '761.unreadable', log: 'x', journey: true },
+  // SAVE=stale has a readable save whose open run cannot be replayed: the first Play explains it, the second starts fresh and keeps the run aside
+  store = badSave === 'stale' ? { 'bounce-brigade:v1': JSON.stringify({ schema: 1, runs: 3, candy: 77, tut: true, run: staleRun }) } : badSave ? { 'bounce-brigade:v1': '{wrong-json' } : {};
 const timers = [];
 const win = { document: doc, localStorage: { getItem: k => { if (badSave === 'blocked') throw new Error('blocked'); return k in store ? store[k] : null; }, setItem: (k, v) => store[k] = String(v), removeItem: k => delete store[k] },
   location: { hash: '', pathname: '/games/bounce-brigade/', href: 'https://x/games/bounce-brigade/' }, navigator: { languages: ['ko-KR', 'en'], vibrate() {}, clipboard: { writeText: () => Promise.resolve() } },
@@ -39,6 +41,15 @@ const U = win.BBUI, B = win.BB;
 const fail = m => { console.error('SMOKE FAIL:', m); process.exit(1); };
 if (!U) fail('BBUI missing');
 if (!E.title.classList.contains('on')) fail('title not shown');
+if (badSave === 'stale') {
+  E.btnPlay.click();
+  if (U.state() || !/한 번 더/.test(E.toast.textContent)) fail('an unreplayable run is not explained first: ' + E.toast.textContent);
+  E.btnPlay.click();
+  const kept = JSON.parse(store['bounce-brigade:v1']);
+  if (!E.play.classList.contains('on') || !U.state()) fail('an unreplayable run blocks Play for good');
+  if (kept.candy !== 77 || JSON.stringify(kept.staleRuns) !== JSON.stringify([staleRun])) fail('the old run was not kept aside');
+  console.log('SMOKE OK (stale run)'); process.exit(0);
+}
 if (badSave) {
   E.btnPlay.click();
   if (!E.play.classList.contains('on') || !U.state()) fail(badSave + ' save keeps the game from starting');
