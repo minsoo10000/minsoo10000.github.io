@@ -10,6 +10,10 @@ on:
   schedule:
     - cron: '17 3 1 * *'   # once a month, so a browser or Node change that breaks a game shows up
   workflow_dispatch:
+# a newer push to the same pull request makes the older run pointless
+concurrency:
+  group: games-tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 jobs:
   logic:
     runs-on: ubuntu-latest
