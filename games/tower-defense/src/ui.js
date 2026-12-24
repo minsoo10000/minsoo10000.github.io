@@ -2178,9 +2178,10 @@
     $('tipSkip').onclick = endTut; $('tipOk').onclick = endTut;
 
     // press tracking for the panels below the garden (see pressing)
-    $('bottom').addEventListener('pointerdown', function () { G.press = Date.now(); });
+    var letGo = 0;
+    $('bottom').addEventListener('pointerdown', function () { clearTimeout(letGo); G.press = Date.now(); });   // a quick second tap keeps the panel still too
     ['pointerup', 'pointercancel', 'blur'].forEach(function (n) {
-      root.addEventListener(n, function () { clearTimeout(holdT); setTimeout(function () { G.press = 0; endHold(); }, 80); }, true);   // after the click this release makes
+      root.addEventListener(n, function () { clearTimeout(holdT); clearTimeout(letGo); letGo = setTimeout(function () { G.press = 0; endHold(); }, 80); }, true);   // after the click this release makes
     });
     var board = $('board'), down = null;
     var padState = { id:'', ready:false, previous:[], dir:'', at:0, controls:false };
