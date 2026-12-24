@@ -1756,6 +1756,7 @@
       return '<div class="item"><div class="it"><b>' + ICON[id] + ' ' + esc(T(t.name)) + ' Lv ' + fmt(lv) + '</b><span>' + esc(T('다음 레벨 {a}', { a: T(t.text) })) + '</span><span class="shopComparison" data-shop-preview="' + id + '">' + esc(stat(id, 0)) + ' → ' + esc(stat(id, 1)) + '</span><span class="shopAfford" data-shop-shortage="' + id + '">' + esc(short > 0 ? words('사탕 ', 'Need ') + fmt(short) + words('개 더 필요', ' more candy') : words('구매 후 사탕 ', 'Candy after purchase: ') + fmt(d.candy - c)) + '</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>🍬 ' + fmt(c) + '</button></div>';
     }).join('');
   }
+  if (window.GameHold) window.GameHold.list($('jshopList'), 'data-jbuy');   // ../hold.js: hold to keep buying
   function goalName(q) { return q.kind === 'res' ? words('원소 공명 ' + q.need + '가지 깨우기', 'Wake ' + q.need + ' resonance(s)') : words('합체 공 ' + q.need + '가지 만들기', 'Create ' + q.need + ' fused balls'); }
   function goalReward(q) {
     if (q.candy) return '🍬 +' + fmt(q.candy);
