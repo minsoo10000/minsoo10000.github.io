@@ -295,4 +295,15 @@ win.location.hash = '#c=' + code;
   console.log('record beaten: ' + E.bestLine.textContent + ' / ' + E.resNews.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60));
   E.btnResHome.click(); dd.journey = null; dd.run = null; dd.journeyBest = jb;
 }
+// an early loss with both buttons left alone offers to hand them over; never after a win, once auto is on, or past the first chapter
+{
+  const dd = U.data(), auto0 = dd.autoFlare, lose = () => { let s = U.state(), g = 0; while (!s.over && g++ < 200) { if (s.phase === 'offer') { if (s.offer.kind === 'chest') U.takeChest(), U.takeChest(); else U.pick(0); } else { s.fallen = true; s.revive = 0; s.hp = 0; T.quit(s); s.quit = false; U.tick(1); } } if (s.won) fail('that run should be lost'); };
+  dd.autoFlare = false; dd.journey = null; dd.run = null; E.btnSettings.click(); E.btnSetClose.click(); E.btnPlay.click(); lose();
+  if (E.btnRetry.classList.contains('hidden') || !/자동/.test(E.btnRetry.textContent)) fail('an early loss should offer auto: ' + E.btnRetry.textContent);
+  E.btnRetry.click(); frames(1);
+  if (!dd.autoFlare || U.state().over || !U.state().autoFlare || T.parseKey(U.state().key).stage !== 1) fail('the offer should turn auto on and start again');
+  lose(); if (!E.btnRetry.classList.contains('hidden')) fail('auto is already on: nothing to offer');
+  E.btnResHome.click(); dd.autoFlare = auto0; dd.run = null; dd.journey = null;
+  console.log('early loss: offers burst and logs on auto');
+}
 console.log('smoke ok');

@@ -406,6 +406,7 @@
     'res.star1': ['모닥불 지키기', 'Keep the fire'], 'res.star2': ['다시 타오르기를 쓰지 않기', 'No revives'], 'res.star3': ['모닥불이 절반보다 적게 다치기', 'Fire loses less than half'],
     'res.next': ['다음 스테이지 · {a}', 'Next stage · {a}'],
     'res.newJourney': ['새 여정 · 1-1', 'New journey · 1-1'],
+    'res.withAuto': ['폭발과 장작은 자동으로 하고 다시', 'Again, with burst and logs on auto'],
     'res.again': ['다시 하기', 'Play again'],
     'res.camp': ['야영지', 'Camp'], 'res.share': ['기록 공유', 'Share'], 'res.home': ['처음으로', 'Title'],
     'share.msg': ['내가 모닥불 {a} · {b}점 · 같은 판으로 도전해 보세요: {c}', 'I Am the Campfire {a} · {b} points · try the same run: {c}'],

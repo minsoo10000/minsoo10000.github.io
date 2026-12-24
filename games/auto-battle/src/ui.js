@@ -1018,7 +1018,9 @@
     // after a win there is always somewhere to go next
     ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
     $('btnAgain').textContent = challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');
-    $('btnRetry').classList.add('hidden');
+    // An early loss with both buttons left to the player: most of that damage is a burst that never came. Offer to hand them over.
+    var early = !sum.won && !sum.quit && !challenge && !d.autoFlare && sum.stage <= EK.PER;
+    $('btnRetry').textContent = early ? t('res.withAuto') : ''; $('btnRetry').classList.toggle('hidden', !early);
     $('resCampDot').classList.toggle('hidden', !EKS.canBuyAny(d));
     $('btnShare').classList.toggle('hidden', sum.quit);
     $('shareMsg').textContent = '';
@@ -1104,7 +1106,7 @@
     else { ui.ch = 0; journeyRun(); }
   }
   $('btnAgain').addEventListener('click', again);
-  $('btnRetry').addEventListener('click', again);
+  $('btnRetry').addEventListener('click', function () { d.autoFlare = true; save(); syncGlow(); again(); toast(t('auto.on')); });
   $('btnResHome').addEventListener('click', function () { closeO('result'); goHome(); });
   $('btnResCamp').addEventListener('click', function () { renderCamp(); openO('camp'); });
   $('btnShare').addEventListener('click', function () {
