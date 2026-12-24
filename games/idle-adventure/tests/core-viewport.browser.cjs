@@ -15,7 +15,7 @@ try{for(const [w,h] of sizes){const c=await b.newContext({viewport:{width:w,heig
  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
  const insets=w===568?'--ui-safe-left:44px;--ui-safe-right:44px;--ui-safe-bottom:17px':w===390?'--ui-safe-top:47px;--ui-safe-bottom:34px':'';
  if(insets)await p.addInitScript(value=>{const apply=()=>document.documentElement.setAttribute('style',value);if(document.documentElement)apply();else document.addEventListener('DOMContentLoaded',apply,{once:true});},insets);
- await p.goto(origin+'/games/idle-adventure/');await p.locator('#titleGo').click();
+ await p.goto(origin+'/games/idle-adventure/?flat');await p.locator('#titleGo').click();
  A.ok(!await p.locator('#btnRetry').isVisible(),'no wall yet: no button that does nothing');await reach(p,'.dock button,#btnMain',w,h);const board=await p.locator('#scene').boundingBox();A.ok(board.x>=0&&board.y>=0&&board.width>80&&board.height>80&&board.y+board.height<=h+1,'visible field');
  // The wall message, enabled retry and extra growth copy must fit together too.
  if(w===568){
@@ -24,7 +24,8 @@ try{for(const [w,h] of sizes){const c=await b.newContext({viewport:{width:w,heig
  A.ok(await p.locator('#btnRetry').isEnabled());A.ok(await p.locator('#needText').isVisible());
  }
  await p.locator('.dock [data-sheet=codex]').click();await p.locator('#ovSheet.on').waitFor();await p.keyboard.press('Escape');await p.locator('#ovSheet.on').waitFor({state:'hidden'});A.ok(await p.locator('.dock [data-sheet=codex]').evaluate(e=>document.activeElement===e));
- await p.goto(origin+'/games/auto-battle/');await p.locator('#btnPlay').click();await reach(p,'#btnPause,#btnAuto,#btnLog,#btnSpeed,#btnFlare',w,h);
+ await p.waitForTimeout(400);// closing a panel steps back in history; leaving in the same instant would be undone by that step
+ await p.goto(origin+'/games/auto-battle/?flat');await p.locator('#btnPlay').click();await reach(p,'#btnPause,#btnAuto,#btnLog,#btnSpeed,#btnFlare',w,h);
  // First actual skill offer: all cards, locks and reroll actionable before any scroll.
  await p.evaluate(()=>EKUI.tick(10000));
  await p.locator('#offer.on').waitFor();
@@ -49,7 +50,7 @@ try{for(const [w,h] of sizes){const c=await b.newContext({viewport:{width:w,heig
 }finally{await c.close()}}
  // At an effective 200%-zoom natural scrolling may be needed; focus and exit still work.
  const p=await b.newPage({viewport:{width:280,height:400},reducedMotion:'reduce'});
- await p.goto(origin+'/games/idle-adventure/');await p.locator('#titleGo').click();A.doesNotMatch(await p.locator('meta[name=viewport]').getAttribute('content'),/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:,|$)/i);
+ await p.goto(origin+'/games/idle-adventure/?flat');await p.locator('#titleGo').click();A.doesNotMatch(await p.locator('meta[name=viewport]').getAttribute('content'),/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:,|$)/i);
  const book=p.locator('.dock [data-sheet=codex]');await book.scrollIntoViewIfNeeded();await book.click();await p.locator('#ovSheet.on').waitFor();await p.keyboard.press('Escape');await p.locator('#ovSheet.on').waitFor({state:'hidden'});await p.close();
  console.log('PASS small zoom-equivalent viewport with keyboard exit',name);
 }finally{await b.close()}}

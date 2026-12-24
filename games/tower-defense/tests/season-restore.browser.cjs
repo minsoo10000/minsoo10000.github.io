@@ -44,7 +44,7 @@ const fallback = 'Saved season effect: Starting heart lights +10%';
       assert.deepEqual(await page.evaluate(()=>LGUI.G.st.sea),saved);
       assert.equal(await page.evaluate(()=>LGUI.G.st.maxLives),22);
       await page.locator('#bPause').click(); await page.locator('#pQuit').click();
-      assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem(LGS.RUN_KEY)).sea),saved);
+      assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem(LGS.RUN_SLOTS.adventure)).sea),saved);
 
       await page.clock.setFixedTime(new Date('2026-12-20T12:00:00Z'));
       await page.reload();

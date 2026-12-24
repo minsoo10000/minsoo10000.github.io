@@ -16,7 +16,7 @@ await p.mouse.move(x,y);await p.mouse.down();await p.evaluate(()=>__raf.splice(0
 await p.evaluate(()=>{for(let i=0;i<10000&&BBUI.state().phase==='fly';i++)__raf.splice(0).forEach(f=>f(1017+i*17));if(BBUI.state().phase==='fly')throw Error('volley did not settle');});
 const state=await p.evaluate(()=>JSON.stringify(BBUI.state()));if(version==='before')baseline=state;else assert.equal(state,baseline,'completed B1 volley state parity (presentation cadence may differ)');
 if(version==='after'){
-assert.equal(await p.locator('.iconRow .ic svg').count(),6);
+assert.equal(await p.locator('.iconRow .ic svg').count(),5);
 assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)));
 await p.locator('#btnSpeed').click();await p.keyboard.press('ArrowRight');const shots=await p.evaluate(()=>BBUI.state().shots);await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>BBUI.state().shots),shots+1);
 const atFire=await p.evaluate(()=>({score:BBUI.state().score,key:BBS.KEY}));await p.reload();await p.locator('#btnPlay').click();const settled=await p.evaluate(()=>({score:BBUI.state().score,toast:document.getElementById('toast').textContent}));assert.match(settled.toast,/Previous volley settled/);assert(settled.score>=atFire.score);
@@ -31,7 +31,7 @@ await p.keyboard.press('ArrowLeft');await p.evaluate(()=>__raf.splice(0).forEach
 assert.doesNotMatch(await p.locator('#volleyReadout').textContent(),/Example/);
 // Isolated deterministic boss/26-ball rendering fixture; no production state is written.
 await p.evaluate(()=>{BBUI.data().run=null;BBUI.start(BB.tacticalJourneyKey(10,BB.BASE_POOL,{balls:21}),false);const s=BBUI.state();const boss=s.ents.find(e=>BB.FOES[e.t].kind==='m');boss.t='boss';boss.name='Boss fixture';boss.max=boss.hp=1153;boss.col=10;boss.row=1;boss.w=6;boss.h=3;BB.rebuild(s);BB.input(s,BB.aimCode(90));for(let i=0;i<1000&&s.volley&&s.volley.launched<26;i++)BB.stepVolley(s);__raf.splice(0).forEach(f=>f(1000))});
-assert.match(await p.locator('#bossReadout').textContent(),/\//);const strip=await p.locator('.combatReadout').boundingBox();box=await p.locator('#arena').boundingBox();assert(Math.min(strip.x+strip.width,box.x+box.width)-Math.max(strip.x,box.x)<=1||Math.min(strip.y+strip.height,box.y+box.height)-Math.max(strip.y,box.y)<=1,'readout outside collision board');
+assert.match(await p.locator('#bossReadout').textContent(),/HP 1,153/);const strip=await p.locator('.combatReadout').boundingBox();box=await p.locator('#arena').boundingBox();assert(Math.min(strip.x+strip.width,box.x+box.width)-Math.max(strip.x,box.x)<=1||Math.min(strip.y+strip.height,box.y+box.height)-Math.max(strip.y,box.y)<=1,'readout outside collision board');
 await p.screenshot({path:path.join(out,eng+'-'+w+'-after-boss.png')});
 // Actual engine upgrade clone: rendering choices never changes engine state.
 const reward=await p.evaluate(()=>{const s=BBUI.state();s.phase='pick';s.offerKind=null;s.offer=['more','power','heart'];const expected=JSON.stringify(s);BBUI.showPick();return {same:JSON.stringify(s)===expected,delta:[...document.querySelectorAll('.rewardDelta')].map(x=>x.textContent)}});

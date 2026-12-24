@@ -3,12 +3,17 @@
 name: games tests
 on:
   push:
-    paths: ['games/**']
+    branches: [main]   # a branch is checked once, by its pull request
+    paths: ['games/**', '.github/workflows/games-tests.yml']
   pull_request:
-    paths: ['games/**']
+    paths: ['games/**', '.github/workflows/games-tests.yml']
   schedule:
     - cron: '17 3 1 * *'   # once a month, so a browser or Node change that breaks a game shows up
   workflow_dispatch:
+# a newer push to the same pull request makes the older run pointless
+concurrency:
+  group: games-tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 jobs:
   logic:
     runs-on: ubuntu-latest
@@ -81,3 +86,24 @@ jobs:
       - name: Hub in a browser (English/Korean, language switch, phone and computer layout)
         working-directory: games/hub
         run: NODE_PATH=../tower-defense/node_modules CHROME_PATH="$(command -v google-chrome || command -v chromium)" node ui.test.js
+  e2e:
+    # every *.browser.cjs / *-browser.cjs under games/ in real Chromium and WebKit (Playwright), split into parts of about equal length
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # some tests compare with an older release from git history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright and its browsers (kept outside the repository)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Browser tests (part ${{ matrix.part }} of 8)
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node games/tools/run-browser-tests.js --shard ${{ matrix.part }}/8 --retries 1

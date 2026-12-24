@@ -308,9 +308,12 @@ export class Stage {
   }
   // slow phone: first a smaller picture, then softer shadows, then none. Never back up during a visit, so it cannot flicker between looks
   pace() {
-    const t = performance.now(), d = t - (this.prev || t); this.prev = t; if (d <= 0 || d > 5000) return; const e = Math.min(d, 250); this.ms = this.ms ? this.ms * .94 + e * .06 : e; if (this.frames < 30 || this.o.pace === false || root.G3D_FORCE || /3d=1/.test(root.location.search)) return;
+    const t = performance.now(), d = t - (this.prev || t); this.prev = t; if (d <= 0 || d > 5000) return; const e = Math.min(d, 250); this.ms = this.ms ? this.ms * .94 + e * .06 : e; if (this.o.pace === false || root.G3D_FORCE || /3d=1/.test(root.location.search)) return;
+    // hopeless from the start: eight pictures in a row over 110 ms each and four seconds gone. The first four may still be compiling, and a gap over two seconds is a still screen, not a slow one.
+    // Judged by the clock: when one picture takes a second, counting thirty and then twenty-five more would take a minute
+    this.bad = d > 110 && d < 2000 && this.frames > 4 ? (this.bad || 0) + 1 : 0; if (!this.bad) this.badAt = t; if (this.bad > 7 && t - this.badAt > 4000) return this.quit(); if (this.frames < 30) return;
     this.slow = this.ms > 23 ? this.slow + 1 : Math.max(0, this.slow - 2); if (this.slow > 70 && this.tier < 4) { this.tier++; this.slow = 0; this.ms = 16; this.setTier(this.tier); }
-    // still far too slow with the smallest picture, or hopeless from the start: hand the game back to its drawn picture, for this visit
+    // still far too slow with the smallest picture, or slow without a break: hand the game back to its drawn picture, for this visit
     if (this.ms > 110 ? this.slow > 25 : this.tier === 4 && this.ms > 45 && this.slow > 60) this.quit();
   }
   quit() { try { root.sessionStorage.setItem('gamebox:slow3d', '1'); } catch (e) { /* only for this page then */ } this.lost = true; if (this.o.onLost) this.o.onLost(); setTimeout(() => this.renderer.dispose(), 0); }

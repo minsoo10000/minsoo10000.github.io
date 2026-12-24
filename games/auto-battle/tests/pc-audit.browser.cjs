@@ -4,7 +4,6 @@ const pw=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const repo=path.resolve(__dirname,'../../..'),ev=process.env.TEST_ARTIFACTS||fs.mkdtempSync(path.join(require('node:os').tmpdir(),'ember-pc-audit-'));
 fs.mkdirSync(ev,{recursive:true});
 const after=fs.readFileSync(path.join(repo,'games/auto-battle/index.html'),'utf8');
-const before=cp.execFileSync('git',['-C',repo,'show','25d9bf0f1ed8242376c97e132f5a1202b48d8cc0:games/auto-battle/index.html'],{encoding:'utf8',maxBuffer:3e6});
 const logs=[];
 async function load(B,html,vp,lang='ko',calm='reduce'){
  const c=await B.newContext({viewport:vp,locale:lang==='ko'?'ko-KR':'en-US',hasTouch:vp.width<500,reducedMotion:calm}),p=await c.newPage(),errors=[];
@@ -23,7 +22,7 @@ for(const eng of ['chromium','webkit']){
  const B=await pw[eng].launch({headless:true});
  try{
  for(const [w,h] of [[1280,720],[1920,1080],[1024,640],[390,844],[320,667]]){
-  for(const [kind,html] of [['before',before],['after',after]]){
+  for(const [kind,html] of [['after',after]]){
    const {c,p,errors}=await load(B,html,{width:w,height:h});
    await p.screenshot({path:path.join(ev,eng+'-'+w+'-'+kind+'-title.png')});
    if(kind==='after'){

@@ -41,7 +41,7 @@ The existing challenge already rotates actual combat rather than awarding login 
 
 **Save regression reproduced:** an exact R1 browser run saved a journey at tick 30, then clicking Daily replaced its persisted `F…` key with `D20261220` in Chromium and WebKit. R2 retains the single existing run slot. If occupied, the explicit button resumes that exact journey or dated challenge; finishing/ending it enables a new daily. It adds no save keys, schema, migration, engine rules, streak, score incentive, extra gold or shared-site changes. The existing destructive journey-abandon flow still asks twice.
 
-`node tests/daily-return-browser.cjs` uses controlled local dates and the built page to witness old overwrite, raw unchanged bytes on preview, exact key/tick resumed, older-day daily resume and actual iframe entry. Desktop/phone browser automation demonstrates available real variety and continuity, not whether users will return. Source/cover submission and audience metrics remain outside this pass.
+`node tests/independent-slots-browser.cjs` uses controlled local dates and the built page to witness old overwrite, raw unchanged bytes on preview, exact key/tick resumed, older-day daily resume and actual iframe entry. Desktop/phone browser automation demonstrates available real variety and continuity, not whether users will return. Source/cover submission and audience metrics remain outside this pass.
 
 ## Iteration 3: a short playable alternative, not another help card
 

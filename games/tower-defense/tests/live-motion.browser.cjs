@@ -26,7 +26,7 @@ async function assertQuiet(p, message) {
   A.equal(stopped.pass,true,message+'; observed '+stopped.ticks+' scheduler ticks, '+stopped.last+' draws');
   return stopped.last;
 }
-(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let passed=0;try{for(const engine of ['chromium','webkit']){const b=await pw[engine].launch(engine==='chromium'?{channel:'chrome'}:{});try{for(const width of [320,390,1280]){const context=await b.newContext({viewport:{width,height:width===320?568:width===390?844:720},reducedMotion:'no-preference'}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:'+server.address().port+route);
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let passed=0;try{for(const engine of ['chromium','webkit']){const b=await pw[engine].launch(engine==='chromium'?{channel:'chrome'}:{});try{for(const width of [320,390,1280]){const context=await b.newContext({viewport:{width,height:width===320?568:width===390?844:720},reducedMotion:'no-preference'}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:'+server.address().port+route+'?flat');
 await p.waitForFunction(()=>window.LGUI&&document.querySelector('#titleArt').width>0);
 await p.evaluate(()=>{window.auditFrames=0;const old=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(){if(this.canvas.id==='titleArt')auditFrames++;return old.apply(this,arguments)};});
 await p.waitForFunction(()=>auditFrames>1);A.ok(await p.evaluate(()=>auditFrames)>1,'normal title animates');

@@ -24,7 +24,8 @@ const server = http.createServer((q, s) => { let f = path.join(root, decodeURICo
     const S = SPEC[game], p = await open(game, '?3d=1', vp), at = game + ' ' + name; await p.waitForFunction(k => window[k] && window[k].on, S.api, { timeout: 60000 });
     await S.play(p); await p.waitForTimeout(2500);
     const cam = () => p.evaluate(k => { const c = window[k].stage.camera; return c.matrixWorld.elements.concat(c.projectionMatrix.elements).map(v => +v.toFixed(4)).join(); }, S.api);
-    const a = await cam(); await p.waitForTimeout(900); const b = await cam(); if (!S.follows) { const u = a.split(','), v = b.split(','); const worst = Math.max(...u.map((n, i) => Math.abs(n - v[i]))); assert.ok(worst < .12, at + ': the camera moved by ' + worst); }
+    // the picture eases into its place first, which takes seconds on a test machine without a graphics chip; once there it must stay
+    if (!S.follows) for (let a = await cam(), n = 0; ; n++) { await p.waitForTimeout(900); const b = await cam(), v = b.split(','), worst = Math.max(...a.split(',').map((x, i) => Math.abs(x - v[i]))); if (worst < .12) break; assert.ok(n < 15, at + ': the camera keeps moving, now by ' + worst); a = b; }
     const st = await p.evaluate(k => window[k].stage.stats(), S.api); assert.ok(st.calls > 3 && st.calls < 170 && st.tris < 700000, at + ': too heavy ' + JSON.stringify(st));
     if (S.extra) await S.extra(p);
     await p.setViewportSize({ width: vp.height, height: vp.width }); await p.waitForTimeout(500); await p.setViewportSize(vp); await p.waitForTimeout(600); assert.deepStrictEqual(p.errors, [], at);

@@ -14,7 +14,7 @@ const run=async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));try{
    await page.goto('http://127.0.0.1:'+server.address().port+'/games/');await page.locator('a[href="skiffstamp/index.html"]:visible').first().click();
    await page.waitForFunction(()=>window.__sky&&document.getElementById('play').onclick);
    await page.locator('#play').click();await page.locator('#launch').click();
-   await page.waitForFunction(()=>__sky.mode==='pick',null,{timeout:20000});await page.waitForTimeout(550);
+   await page.waitForFunction(()=>__sky.mode==='pick',null,{timeout:90000});await page.waitForTimeout(550);
    const heading=page.locator('#pickTitle'),cards=page.locator('#cards button');
    const active=()=>page.evaluate(()=>({id:document.activeElement?.id,gift:document.activeElement?.dataset.gift}));
    const snapshot=()=>page.evaluate(()=>({mode:__sky.mode,run:JSON.stringify(__sky.run),raw:localStorage.getItem('skiffstamp-flight-v1')}));

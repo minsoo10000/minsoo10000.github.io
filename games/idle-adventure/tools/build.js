@@ -26,7 +26,7 @@ const CG_CSS = [
 ].join('\n');
 function buildCrazyGames(outDir) {
   const cgb = require(path.join(__dirname, '..', '..', 'crazygames', 'cg-build.js'));
-  const js = FILES.filter(f => f !== 'ads.js').map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
+  const js = FILES.filter(f => f !== 'ads.js').map(f => '/* ---- ' + f + ' ---- */\n' + src(f).replace(/^[ \t]*\/\/.*\n/gm, '')).join('\n');   // whole-line comments stay out of this page: it has a size limit
   // the Game Box back links (href="/games/") do not belong inside CrazyGames; ui.js copes with their absence
   const page = src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace(/<div class="gamebox-nav">[\s\S]*?<\/div>/g, '');
   return cgb.make({

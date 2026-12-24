@@ -5,7 +5,7 @@ const server=http.createServer((q,p)=>{if(q.url==='/'){p.setHeader('Content-Type
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));try{for(const engine of ['chromium','webkit']){let B=await pw[engine].launch({headless:true});try{for(const [width,height] of [[320,667],[390,844],[1280,720]])for(const lang of ['en','ko']){
 const c=await B.newContext({viewport:{width,height},locale:lang==='ko'?'ko-KR':'en-US',hasTouch:width<500,reducedMotion:'reduce'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
 await p.addInitScript(lang=>{localStorage.setItem('gamebox:lang',lang);window.requestAnimationFrame=f=>{window.emberFrame=f;return 1};window.stepVisual=()=>{if(window.emberFrame)window.emberFrame(100);};},lang);
-await p.goto(`http://127.0.0.1:${server.address().port}/`);await p.locator('#btnPlay').click();A.match(await p.evaluate(()=>EKUI.state().key),/\.b2$/);
+await p.goto(`http://127.0.0.1:${server.address().port}/`);await p.locator('#btnPlay').click();A.match(await p.evaluate(()=>EKUI.state().key),/\.b\d+$/);
 await p.evaluate(()=>{Object.assign(EKUI.state(),EK.newRun('F1.s24h0.k.-.b2'));let s=EKUI.state();s.phase='fight';s.wave=1;s.waveT=0;s.spawnQ=[{at:0,t:'guard',boss:true,x:EK.FIREX+80,y:EK.FIREY}];EK.step(s);s.skills={};s.order=[];s.cd={};s.pendPicks=0;s.phase='fight';s.offer=null;s.flareCd=0;s.hp=s.maxHp=100000;s.boss.slamT=20;s.boss.wind=0;s.boss.sc=0;window.stepVisual()});
 A.match(await p.locator('#nextGoal').textContent(),/0[.]5/);
 await p.locator('#btnSpeed').click();

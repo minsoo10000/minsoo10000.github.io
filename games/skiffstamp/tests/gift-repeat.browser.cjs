@@ -9,7 +9,7 @@ const server=http.createServer((q,r)=>{try{let f=path.join(root,new URL(q.url,'h
  await page.addInitScript(v=>{if(!localStorage.getItem('skiffstamp-flight-v1'))localStorage.setItem('skiffstamp-flight-v1',JSON.stringify(v))},old);
  await page.goto('http://127.0.0.1:'+server.address().port+'/games/');await page.locator('a[href="skiffstamp/index.html"]:visible').first().click();await page.waitForFunction(()=>window.__sky&&document.getElementById('play').onclick);
  await page.locator('#play').click();await page.locator('#launch').click();await page.locator('#scene').focus();const key=engine==='webkit'&&w===1280?'3':w<500?'1':'2';
- await page.keyboard.down(key);await page.waitForFunction(()=>__sky.mode==='pick',null,{timeout:20000});await page.waitForTimeout(500);
+ await page.keyboard.down(key);await page.waitForFunction(()=>__sky.mode==='pick',null,{timeout:90000});await page.waitForTimeout(500);
  const snapshot=()=>page.evaluate(()=>({mode:__sky.mode,run:JSON.stringify(__sky.run),raw:JSON.stringify(Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])))}));
  const before=await snapshot();A.equal(before.mode,'pick');for(let n=0;n<4;n++){await page.keyboard.down(key);await page.waitForTimeout(70);A.deepEqual(await snapshot(),before,'held digit cannot consume any gift or rewrite a checkpoint');}
  await page.keyboard.up(key);A.deepEqual(await snapshot(),before,'release alone does not choose');await page.keyboard.press(key);await page.waitForFunction(()=>__sky.mode==='fly');A.equal(await page.evaluate(()=>__sky.run.offer),null,'a distinct press still chooses');

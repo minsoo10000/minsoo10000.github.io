@@ -3,7 +3,7 @@
 const A=require('node:assert/strict'),fs=require('fs'),http=require('http'),path=require('path');
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),root=path.resolve(__dirname,'../../..'),game='/games/idle-adventure/';
 const host=http.createServer((q,r)=>{const u=new URL(q.url,'http://x').pathname,f=path.join(root,u.slice(1)+(u.endsWith('/')?'index.html':''));try{r.setHeader('content-type',f.endsWith('.js')?'text/javascript':'text/html');r.end(fs.readFileSync(f));}catch(e){r.statusCode=404;r.end();}});
-(async()=>{await new Promise(r=>host.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+host.address().port+game;let n=0;
+(async()=>{await new Promise(r=>host.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+host.address().port+game+'?flat';let n=0;
 for(const engine of (process.env.BROWSERS||'chromium,webkit').split(',')){const b=await pw[engine].launch({headless:true});
  try{for(const [width,height,locale] of [[390,844,'ko-KR'],[360,640,'en-US'],[821,462,'en-US'],[1280,720,'ko-KR']]){
   const c=await b.newContext({viewport:{width,height},locale,hasTouch:width<500}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);

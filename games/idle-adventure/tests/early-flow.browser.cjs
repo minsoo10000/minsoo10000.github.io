@@ -21,7 +21,7 @@ try{for(const engine of (process.env.BROWSERS||'chromium,webkit').split(',')){
  // Live idle combat intentionally continues under sheets; synchronous render non-mutation is tested in early-flow.test.js.
  await p.locator('#ovSheet .sheetHead [data-act=close]').click();await p.locator('.dock [data-sheet=party]').click();
  const hero=await p.locator('#sheetBody .hero').first().boundingBox(),advanced=await p.locator('.partyMore').boundingBox();A.ok(hero.y<advanced.y);
- A.equal(await p.locator('.partyMore').evaluate(x=>x.open),false);await p.locator('.partyTools:not([open])>summary').click({timeout:1500}).catch(()=>{});await p.locator('.formationPlan>details>summary').click();A.ok(await p.locator('.formationPlan details').evaluate(x=>x.open));
+ A.equal(await p.locator('.partyMore').evaluate(x=>x.open),false);await p.locator('.partyTools').evaluate(e=>{if(!e.open)e.querySelector('summary').click()});await p.locator('.formationPlan>details>summary').click();A.ok(await p.locator('.formationPlan details').evaluate(x=>x.open));
  A.ok(await p.locator('.forgeEntry').isVisible());await p.locator('.partyMore>summary').click();A.ok(await p.locator('.partyMore .tacticalGuide').isVisible());
  await p.locator('#ovSheet .sheetHead [data-act=close]').click();
  // One real first-join/reload journey, no test clock or state edits.
