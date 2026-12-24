@@ -118,6 +118,7 @@
   "tower-defense/tests/run-slots.browser.cjs": 115,
   "tower-defense/tests/same-pad-reconnect.browser.cjs": 38,
   "tower-defense/tests/season-restore.browser.cjs": 40,
-  "idle-adventure/tests/early-flow.browser.cjs": 120
+  "idle-adventure/tests/early-flow.browser.cjs": 120,
+  "tower-defense/tests/terrain.browser.cjs": 40
  }
 }

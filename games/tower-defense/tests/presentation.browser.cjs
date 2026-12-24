@@ -33,6 +33,7 @@ async function pixels(p, label) {
     const views = process.env.FORCE_3D === '1' ? [[390,844,1]] : [[320,568,1], [390,844,2], [1280,800,1], [844,390,1]];
     try { for (const [width, height, dpr] of views) {
       const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, locale: 'ko-KR', hasTouch: true });
+      if (name === 'webkit') await c.addInitScript(() => { window.G3D_FORCE = true; });   // without a graphics card the game would rightly leave 3D halfway through
       const p = await c.newPage(), errors = [], asked = []; p.on('pageerror', e => errors.push(e.message)); p.on('request', r => asked.push(r.url()));
       const label = name + '-' + width;
       try {

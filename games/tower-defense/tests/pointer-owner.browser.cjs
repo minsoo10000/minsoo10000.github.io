@@ -8,6 +8,7 @@ const server=http.createServer((req,res)=>{let f=path.resolve(root,'.'+new URL(r
 function snapshot(){const s=LGUI.G.st;return{gold:s.gold,rng:s.rng,srng:s.srng,log:s.log,towers:s.towers.map(t=>[t.id,t.x,t.y,t.type,t.g,t.lvl])};}
 function raw(){return Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)]));}
 async function setup(p){
+ await p.addInitScript(()=>{try{localStorage.setItem('gamebox:flat','1');}catch(e){}});   // the picture must not change from 3D to flat in the middle of a drag on a machine without a graphics card
  await p.goto('http://127.0.0.1:'+server.address().port+'/games/');
  await p.locator('a[href="tower-defense/index.html"]:visible').first().click();await p.locator('#btnPlay').click();
  await p.evaluate(()=>{LGUI.G.tut=-1;LGUI.prog().autoWave=false;document.getElementById('tip').classList.remove('on');window.pointerHistory=[];const board=document.getElementById('board');for(const type of ['pointerdown','pointerup','pointercancel','lostpointercapture'])board.addEventListener(type,e=>pointerHistory.push({type,id:e.pointerId,trusted:e.isTrusted,primary:e.isPrimary,kind:e.pointerType}));});
