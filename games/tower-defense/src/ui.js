@@ -641,7 +641,7 @@
     Object.keys(LG.ENEMIES).forEach(function (type) {
       var d = LG.ENEMIES[type], e = I.enemy(type), it = el('div', 'gitem');
       it.appendChild(icon('enemy', type, 46));
-      it.appendChild(el('div', null, '<b>' + esc(e.name) + '</b> · ' + t('guide.hp', { n: d.hp }) + (d.armor ? ' · ' + t('guide.armor', { n: d.armor }) : '') + '<br>' + esc(e.desc)));
+      it.appendChild(el('div', null, '<b>' + esc(e.name) + '</b> · ' + t('guide.hp', { n: d.hp }) + (d.armor ? ' · ' + t('guide.armor', { n: d.armor }) : '') + '<br>' + esc(e.desc) + (d.heal ? '<br>' + esc(t('guide.healFade', { n: LG.TUNE.healHalf })) : '')));
       list.appendChild(it);
     });
     list.appendChild(el('div', 'gsec', t('guide.help')));
@@ -1536,6 +1536,7 @@
     }
     if (d.armor>0) return t('plan.armor');
     if (d.shield) return t('plan.shield');
+    if (d.heal && LG.healFades(st)) return t('plan.heal');
     if (d.speed>=1.8) return t('plan.fast');
     return t('plan.ground');
   }
