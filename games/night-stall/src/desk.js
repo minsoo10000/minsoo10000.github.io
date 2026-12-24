@@ -23,7 +23,7 @@
       up: { fire: ['화력', '요리가 빨라져요'], staff: ['발걸음', '더 빨리 내줘요'], taste: ['맛', '음식값이 올라요'], tray: ['진열대', '미리 만들어 둬요'], sign: ['간판', '손님이 늘어요'] },
       hire: { cook: ['요리사', '오늘 밤 알바'], service: ['서빙', '오늘 밤 알바'] }, post: { balanced: '여기 대기', cook: '주방 돕기', service: '홀 돕기' },
       open: m => m, more: '새 매대', moreSub: m => m + ' 한 곳 더', full: '최대', crewFull: '세 명 다 찼어요', short: n => '동전 ' + n + '개 더 필요해요',
-      invest: '한 번에 강화', investSub: n => n + '가지 가능', investNext: (m, n) => m + '까지 ' + n, speed: ['빠르게', '느긋하게'],
+      invest: '한 번에 강화', investSub: n => n + '가지 가능', investHire: m => m + ' 먼저', investNext: (m, n) => m + '까지 ' + n, speed: ['빠르게', '느긋하게'],
       teach: '손님 터치: 직접 조리·배달 | 알바 고용: 자동 작업', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
       bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
       left: '남은 밤', night: (a, b) => a + '-' + b, done: ['오늘은 아쉬웠어요', '별 하나!', '별 둘!', '별 셋!'], over: '이번 여행은 여기까지예요', overText: (n, k) => n + '번째 밤까지 왔어요. ' + (k ? '달조각 ' + k + '개로 더 세져서 다시 떠나요.' : '다시 떠나면 더 멀리 갈 수 있어요.'), lost: n => '목표를 못 채워 등불 하나가 꺼졌어요. ' + n + '개 남았어요.',
@@ -37,7 +37,7 @@
       up: { fire: ['Fire', 'Cooks faster'], staff: ['Speed', 'Serves faster'], taste: ['Taste', 'Higher prices'], tray: ['Shelf', 'More ready food'], sign: ['Sign', 'More guests'] },
       hire: { cook: ['Cook', 'Tonight only'], service: ['Server', 'Tonight only'] }, post: { balanced: 'Stay here', cook: 'Help cook', service: 'Help serve' },
       open: m => m, more: 'Stall +1', moreSub: m => 'One more ' + m, full: 'Max', crewFull: 'All three hired', short: n => n + ' more coins needed',
-      invest: 'Upgrade all', investSub: n => n + (n === 1 ? ' ready' : ' ready'), investNext: (m, n) => m + ' in ' + n, speed: ['Faster', 'Easy pace'],
+      invest: 'Upgrade all', investSub: n => n + (n === 1 ? ' ready' : ' ready'), investHire: m => m + ' first', investNext: (m, n) => m + ' in ' + n, speed: ['Faster', 'Easy pace'],
       teach: 'Tap a guest to cook & deliver. Hire cooks + servers for automatic work.', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
       bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
       left: 'Night left', night: (a, b) => a + '-' + b, done: ['So close tonight', 'One star!', 'Two stars!', 'Three stars!'], over: 'This tour ends here', overText: (n, k) => 'You reached night ' + n + '. ' + (k ? 'Spend ' + k + ' moon shards and set out stronger.' : 'You will get further next time.'), lost: n => 'The goal was missed, so one lantern went out. ' + n + ' left.',
@@ -73,7 +73,9 @@
   }
   function bump(b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
   function buy(id, b) { const s = run(); if (!api.can()) return; if (E.buy(s, id)) { api.sound('upgrade'); const w = T(); say(id.startsWith('station:') || id === 'tteok' ? w.more + '!' : w.bought(w.up[id][0], s.lv[id]) + w.up[id][1]); bump(b); api.changed(); } }
-  function investAll(b) { const s = run(); if (!api.can()) return; const got = E.invest(s), w = T(), list = Object.entries(got); if (!list.length) return; api.sound('chapter'); bump(b); say(list.map(([id, n]) => (id === 'tteok' ? api.t().tteok : w.up[id][0]) + ' +' + n).join(', ')); api.changed(); }
+  // what the one button is about to buy, in the words of its tile
+  function itemName(id) { const w = T(); return id === 'tteok' ? api.t().tteok : id.startsWith('hire-') ? w.hire[id.slice(5)][0] : w.up[id][0]; }
+  function investAll(b) { const s = run(); if (!api.can()) return; const got = E.invest(s), list = Object.entries(got); if (!list.length) return; api.sound('chapter'); bump(b); say(list.map(([id, n]) => itemName(id) + ' +' + n).join(', ')); api.changed(); }
   // demand per menu decides which stall is worth doubling
   function busiest(s) { const n = {}; for (const c of s.customers) n[c.menu] = (n[c.menu] || 0) + 1; return s.stations.map(z => z.id).filter((id, i, a) => a.indexOf(id) === i).sort((a, b) => (n[b] || 0) - (n[a] || 0) || E.price(s, b) - E.price(s, a))[0]; }
   function build() {
@@ -123,8 +125,8 @@
     for (const role of ['cook', 'service']) { const cost = E.hireQuote(s, role), n = o.crew[role]; put(tiles.get('hire-' + role), w.hire[role][0] + (n ? ' ' + n : ''), full ? w.crewFull : w.hire[role][1], full ? '✓' : N(cost), !on || full || s.coins < cost, full ? w.crewFull : w.short(N(Math.ceil(cost - s.coins))), !full && !n && s.coins >= cost); }
     for (const id of UPS) { tiles.get(id).dataset.want = top?.id === id ? '1' : ''; upgradeTile(tiles.get(id), s, id); }
     const first = !s.stations.some(z => z.id === 'tteok'), menu = first ? 'tteok' : busiest(s), cost = first ? E.firstTteokQuote(s) : E.stationQuote(s, menu); put(tiles.get('stall'), first ? w.open(t.tteok) : w.more, first ? t.tteok + ' ' + N(E.price(s, 'tteok')) : w.moreSub(t[menu]), cost === null ? w.full : N(cost), !on || cost === null || s.coins < cost, cost === null ? w.full : w.short(N(Math.ceil((cost || 0) - s.coins))), first && s.coins >= 40);
-    const all = $('investAll'), can = UPS.filter(id => s.coins >= E.quote(s, id)).length + (first && s.coins >= 40 ? 1 : 0), name = top && (top.id === 'tteok' ? t.tteok : w.up[top.id][0]);
-    set(all.querySelector('b'), w.invest); set(all.querySelector('small'), can ? w.investSub(can) : top ? w.investNext(name, N(Math.ceil(top.cost - s.coins))) : w.full); all.disabled = !on || !can;
+    const all = $('investAll'), can = UPS.filter(id => s.coins >= E.quote(s, id)).length + (first && s.coins >= 40 ? 1 : 0), name = top && itemName(top.id), hireNow = top?.ready && !!top.role;
+    set(all.querySelector('b'), w.invest); set(all.querySelector('small'), hireNow ? w.investHire(name) : can ? w.investSub(can) : top ? w.investNext(name, N(Math.ceil(top.cost - s.coins))) : w.full); all.disabled = !on || !(can || hireNow);
     $('interact').disabled = !on; set($('interact'), o.speed === 1 ? '▶▶ ' + w.speed[0] : '▶ ' + w.speed[1]); $('interact').setAttribute('aria-pressed', String(o.speed === 2));
   }
   // ---- the closing card
