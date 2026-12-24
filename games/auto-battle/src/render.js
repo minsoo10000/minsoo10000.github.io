@@ -295,7 +295,6 @@
         case 'block': outcomeSeal('block', e.x, e.y); puff(e.x, e.y, '#ffe9b0', 3, 30); break;
         case 'spawn': if (e.boss || e.elite) fx.push({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: e.boss ? 46 : 30, t: 0, T: 20, c: e.boss ? '#ff9a9a' : '#ffd86b', w: 3 }); break;
         case 'chest': fx.push({ k: 'chest', x: e.x, y: e.y, t: 0, T: 50 }); break;
-        case 'lvl': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 40, t: 0, T: 18, c: '#9fd8ff', w: 3 }); break;
         case 'hot': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 90, t: 0, T: 26, c: '#ff9a4a', w: 6 }); break;
         case 'evolve': nums = []; evoM = { id: e.id, at: 0, c: EVO_COL[e.id] || '#fff1a0' }; fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 160, t: 0, T: 36, c: '#fff1a0', w: 8 }); fx.push({ k: 'ring', x: hx, y: hy, r0: 4, r1: 110, t: 0, T: 28, c: '#ffb46b', w: 5 }); puff(hx, hy, '#fff1c2', 40, 140); break;
         case 'perfect': outcomeSeal('perfect', FX, FY); break;

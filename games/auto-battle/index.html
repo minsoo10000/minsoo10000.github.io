@@ -3588,7 +3588,7 @@ button:disabled{cursor:default}
       x = X(s.x0) + (tx - X(s.x0)) * a; z = Z(s.y0) + (tz - Z(s.y0)) * a; y = .4 + Math.sin(a * Math.PI) * 3.4; part('shell', 40).put(x, y, z, a * 6, 1.1, { rx: a * 8 });
     });
     V.fx.forEach(function (f) { effect(V, f, X, Z); });
-    weather(V, t); if (V.evo && !V.calm) { var eq = V.evo.q, er = 3 + 8 * (1 - Math.pow(1 - Math.min(1, eq * 1.6), 2)); Q.glow(0, 1.4, 0, er, V.evo.c, V.evo.env * .8); for (i = 0; i < 12; i++) { a = i * TAU / 12 + t * .5; Q.beam(0, 1.2, 0, Math.cos(a) * er * 1.1, 1.2 + Math.sin(i * 2) * .5, Math.sin(a) * er * 1.1, .25, V.evo.c, V.evo.env * .4, .3); } }
+    weather(V, t); if (V.evo && !V.calm) { var eq = V.evo.q, er = 3 + 8 * (1 - Math.pow(1 - Math.min(1, eq * 1.6), 2)); Q.glow(0, 1.4, 0, er, V.evo.c, V.evo.env * .8); for (i = 0; i < 12; i++) { var a = i * TAU / 12 + t * .5; Q.beam(0, 1.2, 0, Math.cos(a) * er * 1.1, 1.2 + Math.sin(i * 2) * .5, Math.sin(a) * er * 1.1, .25, V.evo.c, V.evo.env * .4, .3); } }
     return S.end(dt);
   };
   function out(q) { return 1 - (1 - q) * (1 - q); }
@@ -3942,7 +3942,6 @@ button:disabled{cursor:default}
         case 'block': outcomeSeal('block', e.x, e.y); puff(e.x, e.y, '#ffe9b0', 3, 30); break;
         case 'spawn': if (e.boss || e.elite) fx.push({ k: 'ring', x: e.x, y: e.y, r0: 4, r1: e.boss ? 46 : 30, t: 0, T: 20, c: e.boss ? '#ff9a9a' : '#ffd86b', w: 3 }); break;
         case 'chest': fx.push({ k: 'chest', x: e.x, y: e.y, t: 0, T: 50 }); break;
-        case 'lvl': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 40, t: 0, T: 18, c: '#9fd8ff', w: 3 }); break;
         case 'hot': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 90, t: 0, T: 26, c: '#ff9a4a', w: 6 }); break;
         case 'evolve': nums = []; evoM = { id: e.id, at: 0, c: EVO_COL[e.id] || '#fff1a0' }; fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 160, t: 0, T: 36, c: '#fff1a0', w: 8 }); fx.push({ k: 'ring', x: hx, y: hy, r0: 4, r1: 110, t: 0, T: 28, c: '#ffb46b', w: 5 }); puff(hx, hy, '#fff1c2', 40, 140); break;
         case 'perfect': outcomeSeal('perfect', FX, FY); break;

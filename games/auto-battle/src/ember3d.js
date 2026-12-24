@@ -152,7 +152,7 @@
       x = X(s.x0) + (tx - X(s.x0)) * a; z = Z(s.y0) + (tz - Z(s.y0)) * a; y = .4 + Math.sin(a * Math.PI) * 3.4; part('shell', 40).put(x, y, z, a * 6, 1.1, { rx: a * 8 });
     });
     V.fx.forEach(function (f) { effect(V, f, X, Z); });
-    weather(V, t); if (V.evo && !V.calm) { var eq = V.evo.q, er = 3 + 8 * (1 - Math.pow(1 - Math.min(1, eq * 1.6), 2)); Q.glow(0, 1.4, 0, er, V.evo.c, V.evo.env * .8); for (i = 0; i < 12; i++) { a = i * TAU / 12 + t * .5; Q.beam(0, 1.2, 0, Math.cos(a) * er * 1.1, 1.2 + Math.sin(i * 2) * .5, Math.sin(a) * er * 1.1, .25, V.evo.c, V.evo.env * .4, .3); } }
+    weather(V, t); if (V.evo && !V.calm) { var eq = V.evo.q, er = 3 + 8 * (1 - Math.pow(1 - Math.min(1, eq * 1.6), 2)); Q.glow(0, 1.4, 0, er, V.evo.c, V.evo.env * .8); for (i = 0; i < 12; i++) { var a = i * TAU / 12 + t * .5; Q.beam(0, 1.2, 0, Math.cos(a) * er * 1.1, 1.2 + Math.sin(i * 2) * .5, Math.sin(a) * er * 1.1, .25, V.evo.c, V.evo.env * .4, .3); } }
     return S.end(dt);
   };
   function out(q) { return 1 - (1 - q) * (1 - q); }
