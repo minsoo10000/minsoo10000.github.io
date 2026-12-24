@@ -32,6 +32,12 @@ Only newly started adventures use the three authored opening gardens. Lookout ti
 
 Campaign IDs, old rules ≤10, daily/weekly geometry, saves and replay codes remain unchanged. Continuing an old adventure keeps its original rules/layout. New rules11 saves freeze the authored map version. Map HP is adjusted only by the ratio of new/old shortest route length to preserve its prior exposure window; no reward inflation. These are three opening encounters, not a claim that the entire campaign has been reauthored.
 
+### Stage start, top bar and drag
+
+- 새 단계는 가져온 등불을 바로 정원에 놓고 시작합니다(`ui.js`의 `layOut`: 강한 것부터 소환과 같은 자리 고르기, 평범한 `place`라서 규칙·기록은 그대로). 자리가 없으면 손에 남습니다.
+- 맨 위 막대는 언제나 한 줄입니다. 휴대폰에서는 보스 이름을 숨기고 체력만 보여서 정원 크기가 전투 중에 바뀌지 않습니다.
+- 드래그는 빈 칸이 아니라 눈에 보이는 등불(칸보다 키가 큼)을 기준으로 잡고 놓습니다. 확인: `npm run test:stage-start`.
+
 ### Optional standard gamepad and keyboard
 
 Focus the board: arrows move a cell cursor; Enter picks a lantern and confirms a free move/swap, never an implicit merge; Escape cancels. A standard-mapped controller uses D-pad/left stick and A/B for that same operation. LB/RB cycle visible buttons (A explicitly activates), Start pauses/resumes. Connection, reconnection and window focus changes require neutral input before arming. No controller means no extra polling animation loop. Existing touch drag, pointer selection and Shift+arrow rearrangement remain available. Controller tests inject a standard-pad fixture through navigator.getGamepads in Chromium/WebKit; physical hardware is not verified.
