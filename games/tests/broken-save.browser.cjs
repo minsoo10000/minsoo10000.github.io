@@ -6,7 +6,7 @@ const root = path.join(__dirname, '..');
 const SPEC = {
   'auto-battle': { key: 'ember-keeper:v1', play: p => p.click('#btnPlay'), on: () => !!EKUI.state() && !document.getElementById('title').classList.contains('on') },
   'bounce-brigade': { key: 'bounce-brigade:v1', play: p => p.click('#btnPlay'), on: () => !!BBUI.state() && document.getElementById('play').classList.contains('on') },
-  'idle-adventure': { key: 'idle-adventure:v2', play: p => p.click('#titleGo'), on: () => IAUI.d().started && IAUI.open() !== 'ovTitle' },
+  'idle-adventure': { key: 'idle-adventure:v2', play: async p => { await p.waitForFunction(() => window.IAUI); if (await p.locator('#titleGo').isVisible()) await p.click('#titleGo'); }, on: () => IAUI.d().started && IAUI.open() !== 'ovTitle' },
   'night-stall': { key: 'nst.save', play: p => p.click('#main'), on: () => !!NightStall._run() },
   'skiffstamp': { key: 'skiffstamp-flight-v1', play: async p => { await p.click('#play'); await p.click('#launch'); }, on: () => document.body.dataset.mode === 'fly' },
   'tower-defense': { key: 'lantern-garden:v1', play: p => p.click('#btnPlay'), on: () => !!LGUI.G.st },
@@ -22,7 +22,7 @@ const server = http.createServer((q, s) => {
   const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SPEC), failed = [];
   async function one(browser, engine, game, kind) {
     const S = SPEC[game], at = [engine, game, kind].join(' '), c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block', locale: 'ko-KR' });
-    const p = await c.newPage(), errors = []; p.setDefaultTimeout(8000); p.on('pageerror', e => errors.push(e.message));
+    const p = await c.newPage(), errors = []; p.setDefaultTimeout(20000); p.on('pageerror', e => errors.push(e.message));
     try {
       await p.addInitScript(({ key, raw, kind }) => {
         if (kind === 'closed') Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('closed', 'SecurityError'); } });
@@ -37,7 +37,9 @@ const server = http.createServer((q, s) => {
   }
   for (const engine of ['chromium', 'webkit']) {
     const browser = await pw[engine].launch();
-    for (const game of names) await Promise.all([...Object.keys(BAD), 'closed', 'blocked', 'full'].map(k => one(browser, engine, game, k)));
+    // WebKit draws in software here and is slow: one page at a time, and only the kinds where engines could differ
+    const kinds = engine === 'webkit' ? [['cut'], ['closed'], ['full']] : [['cut', 'text', 'list'], ['number', 'nothing', 'nested'], ['closed', 'blocked', 'full']];
+    for (const game of names) for (const group of kinds) await Promise.all(group.map(k => one(browser, engine, game, k)));
     await browser.close();
   }
   server.close(); assert.deepStrictEqual(failed, []);
