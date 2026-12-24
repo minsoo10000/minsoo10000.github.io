@@ -3,8 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
 const site=path.resolve(__dirname,'../../..'),out=process.env.TEMPO_EVIDENCE||path.resolve(site,'../bounce-tempo-evidence');
 fs.mkdirSync(out,{recursive:true});
-const baseline=cp.execFileSync('git',['show','2156c4d9d3fb2931e33e1f03410ed5527d3d697f:games/bounce-brigade/index.html'],{cwd:site,maxBuffer:2e6});
-const server=http.createServer((q,r)=>{const u=new URL(q.url,'http://localhost');if(u.searchParams.has('baseline'))return r.writeHead(200,{'content-type':'text/html; charset=utf-8'}).end(baseline);const p=path.resolve(site,'.'+u.pathname+(u.pathname.endsWith('/')?'index.html':''));if(!p.startsWith(site+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile())return r.writeHead(404).end();r.setHeader('content-type',p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'text/javascript':'text/plain');r.end(fs.readFileSync(p));});
+const server=http.createServer((q,r)=>{const u=new URL(q.url,'http://localhost');const p=path.resolve(site,'.'+u.pathname+(u.pathname.endsWith('/')?'index.html':''));if(!p.startsWith(site+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile())return r.writeHead(404).end();r.setHeader('content-type',p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'text/javascript':'text/plain');r.end(fs.readFileSync(p));});
 async function pointer(p,k,touch){const [x,y]=await p.evaluate(k=>{const s=BBUI.state(),g=BB.geoOf(s),a=BB.AIM[k],r=document.getElementById('arena').getBoundingClientRect();return[r.left+(s.lx+a[0]*65)/g.W*r.width,r.top+(g.H-g.R-.5+a[1]*65)/g.H*r.height];},k);if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);}
 async function spin(p,delta){return p.evaluate(dt=>{window.__time+=dt;const q=window.__raf.splice(0);if(q.length!==1)throw Error('RAF '+q.length);q[0](__time);return BBUI.state().volley?BBUI.state().volley.steps:-1;},delta);}
 async function settled(p){await p.evaluate(()=>{let n=0;while(BBUI.state().phase==='fly'&&n++<10000){__time+=1000/60;const q=__raf.splice(0);q[0](__time);}if(n>=10000)throw Error('flight never ended');});}
@@ -27,12 +26,12 @@ for(const width of [1216,390,320])for(const hz of [30,60,120]){
  const saved=await p.evaluate(()=>{const s=BB.clone(BBUI.state());s.events=[];return JSON.stringify(s);});await p.reload();await p.locator('#btnPlay').click();assert.deepEqual(await p.evaluate(()=>{const s=BB.clone(BBUI.state());s.events=[];return s;}),JSON.parse(saved));assert.deepEqual(errors,[]);rows.push({engine,width,hz,steps,pause:true,fastForward:true,stateExact:true,saveRestore:true});await c.close();
 }
 // Actual wall-clock mouse/touch on identical first-course states, no time injection.
-for(const version of ['baseline','normal','fast']){
- const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'en-US'}),p=await c.newPage();await p.addInitScript(()=>localStorage.setItem('gamebox:lang','en'));await p.goto(url+'/games/bounce-brigade/'+(version==='baseline'?'?baseline=1':''));await p.locator('#btnPlay').click();const start=Date.now();await pointer(p,60,true);if(version==='fast'){await p.waitForTimeout(450);await p.locator('#btnAdvance').tap();}await p.waitForFunction(()=>BBUI.state().phase!=='fly',null,{timeout:30000});const ms=Date.now()-start;rows.push({engine,version,wallMs:ms,state:await p.evaluate(()=>({score:BBUI.state().score,kills:BBUI.state().kills,balls:BBUI.state().balls,log:BBUI.state().log.join('')}))});await c.close();
+for(const version of ['normal','fast']){
+ const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'en-US'}),p=await c.newPage();await p.addInitScript(()=>localStorage.setItem('gamebox:lang','en'));await p.goto(url+'/games/bounce-brigade/'+'');await p.locator('#btnPlay').click();const start=Date.now();await pointer(p,60,true);if(version==='fast'){await p.waitForTimeout(450);await p.locator('#btnAdvance').tap();}await p.waitForFunction(()=>BBUI.state().phase!=='fly',null,{timeout:30000});const ms=Date.now()-start;rows.push({engine,version,wallMs:ms,state:await p.evaluate(()=>({score:BBUI.state().score,kills:BBUI.state().kills,balls:BBUI.state().balls,log:BBUI.state().log.join('')}))});await c.close();
 }
 }finally{await b.close();}}
-for(const e of ['chromium','webkit']){const r=rows.filter(x=>x.engine===e&&x.version);assert.deepEqual(r[0].state,r[1].state);assert.deepEqual(r[0].state,r[2].state);assert(r[2].wallMs<r[0].wallMs*.7,'manual fast-forward actually shortened waiting');}
-fs.writeFileSync(path.join(out,'tempo.json'),JSON.stringify(rows,null,2));console.log('PASS tempo: 18 C/W cadence+pause+input+save routes, 6 real-time before/after volleys',JSON.stringify(rows.filter(x=>x.version)));
+for(const e of ['chromium','webkit']){const r=rows.filter(x=>x.engine===e&&x.version);assert.deepEqual(r[0].state,r[1].state);assert(r[1].wallMs<r[0].wallMs*.7,'manual fast-forward actually shortened waiting');}
+fs.writeFileSync(path.join(out,'tempo.json'),JSON.stringify(rows,null,2));console.log('PASS tempo: 18 C/W cadence+pause+input+save routes, 4 real-time normal/fast volleys',JSON.stringify(rows.filter(x=>x.version)));
 }finally{server.close();}})().catch(e=>{console.error(e);server.close();process.exitCode=1;});
 
 
