@@ -129,7 +129,7 @@
       'guide.recipeHow': '서로 다른 두 등불(같은 별)을 겹치면 특별한 등불이 돼요. 처음 만든 조합은 여기에 남아요.',
       'guide.unknown': '???', 'guide.gate': '두 등불 모두 강화 Lv{n} 필요', 'guide.abilities': '강화 능력',
       'guide.helpText': '소환으로 등불을 뽑아 빈 칸에 놓아요. 같은 등불 두 개를 겹치면 별이 하나 올라가요(끝이 없어요). 종류별 강화는 그 종류의 모든 등불을 함께 키워요. 5레벨마다 새 능력, 10레벨마다 셋 중 하나를 골라요.',
-      'guide.hp': '체력 {n}', 'guide.armor': '갑옷 {n}',
+      'guide.healFade': '한 적이 받는 회복량은 처음 치료받은 뒤 {n}초마다 절반으로 줄어요 (오늘·이번 주 도전 제외)', 'guide.hp': '체력 {n}', 'guide.armor': '갑옷 {n}',
       'shop.title': '영구 강화', 'shop.note': '모험이 끝날 때마다 빛 조각을 받아요. 더 멀리 갈수록 더 많이 받아요. 강화에는 끝이 없어요.',
       'shop.buy': '강화 · {n}', 'shop.poor': '빛 조각 {n} 필요', 'shop.lv': 'Lv {n}', 'shop.bought': '{name} Lv {n}!',
       'meta.pow.name': '등불의 힘', 'meta.pow.desc': '모든 등불 피해 +10% (레벨마다)',
@@ -326,7 +326,7 @@
       'guide.recipeHow': 'Drop two different lanterns with the same stars onto each other to make a special lantern. Every recipe you discover is kept here.',
       'guide.unknown': '???', 'guide.gate': 'Both lanterns need upgrade Lv{n}', 'guide.abilities': 'Upgrade skills',
       'guide.helpText': 'Summon lanterns and set them on empty tiles. Drop two identical lanterns together to add a star, with no limit. Upgrading a kind powers up every lantern of that kind. Every 5 levels unlocks a skill, and every 10 levels you pick one of three bonuses.',
-      'guide.hp': 'HP {n}', 'guide.armor': 'Armor {n}',
+      'guide.healFade': 'Heals on the same shadow halve every {n} seconds (not in daily or weekly runs)', 'guide.hp': 'HP {n}', 'guide.armor': 'Armor {n}',
       'shop.title': 'Forever Upgrades', 'shop.note': 'Every adventure pays out light shards, and going further pays more. These upgrades never cap out.',
       'shop.buy': 'Upgrade · {n}', 'shop.poor': 'Need {n} shards', 'shop.lv': 'Lv {n}', 'shop.bought': '{name} Lv {n}!',
       'meta.pow.name': 'Lantern Power', 'meta.pow.desc': '+10% damage for every lantern (per level)',
@@ -623,6 +623,7 @@
   S.ko["plan.airReady"]="대공 등불 사거리가 비행 경로를 덮는지 확인해요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
   S.ko["plan.airLow"]="일반 등불은 공중 효율이 낮아요. 대공 등불을 비행 경로 곁에 배치해요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";
   S.ko["plan.armor"]="갑옷에는 작은 연타보다 강한 한 발이나 방어 무시 수단을 확인해요"; S.en["plan.armor"]="Armor favors a strong hit or an armor-piercing option over weak repeated hits";
+  S.ko["plan.heal"]="같은 적은 치료를 받을수록 회복량이 줄어요"; S.en["plan.heal"]="Heals on the same shadow fade over time";
   S.ko["plan.shield"]="보호막이 회복되기 전에 같은 적을 집중 공격해요"; S.en["plan.shield"]="Focus the same enemy before its shield recovers";
   S.ko["plan.fast"]="빠른 적이 사거리 안에 오래 머물도록 배치해요"; S.en["plan.fast"]="Place lanterns so fast enemies stay in range longer";
   S.ko["plan.ground"]="굽이 안쪽에서 긴 구간을 공격하도록 배치해요"; S.en["plan.ground"]="Cover a long section of a bend from the inside";

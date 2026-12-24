@@ -38,6 +38,12 @@ Campaign IDs, old rules ≤10, daily/weekly geometry, saves and replay codes rem
 - 맨 위 막대는 언제나 한 줄입니다. 휴대폰에서는 보스 이름을 숨기고 체력만 보여서 정원 크기가 전투 중에 바뀌지 않습니다.
 - 드래그는 빈 칸이 아니라 눈에 보이는 등불(칸보다 키가 큼)을 기준으로 잡고 놓습니다. 확인: `npm run test:stage-start`.
 
+### Menders (땜쟁이)
+
+- 땜쟁이가 많이 겹치면 회복이 등불의 피해를 앞질러 라운드가 모두 샐 때까지 늘어졌습니다. 이제 한 적이 처음 치료받은 때부터 그 적이 받는 회복량이 3초(`TUNE.healHalf`)마다 절반이 되고, 약 13초 뒤에는 멈춥니다. 땜쟁이가 몇 마리든, 나중에 온 땜쟁이든 같습니다.
+- 진행 중이던 모험에도 바로 적용됩니다. 적에게 `healAt`(처음 치료받은 시각)만 덧붙고, 없는 예전 저장은 그대로 읽습니다. 오늘·이번 주 도전은 공유 코드가 같은 결과로 다시 돌아가야 해서 예전 그대로입니다.
+- 확인: `node tests/heal-fade.test.js`, 전후 비교 `npm run sim:heal`.
+
 ### Optional standard gamepad and keyboard
 
 Focus the board: arrows move a cell cursor; Enter picks a lantern and confirms a free move/swap, never an implicit merge; Escape cancels. A standard-mapped controller uses D-pad/left stick and A/B for that same operation. LB/RB cycle visible buttons (A explicitly activates), Start pauses/resumes. Connection, reconnection and window focus changes require neutral input before arming. No controller means no extra polling animation loop. Existing touch drag, pointer selection and Shift+arrow rearrangement remain available. Controller tests inject a standard-pad fixture through navigator.getGamepads in Chromium/WebKit; physical hardware is not verified.

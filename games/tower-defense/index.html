@@ -1616,7 +1616,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   'use strict';
 
   var COLS = 9, ROWS = 14;
-  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6, uq: 1, c131: 0.3, c132: 0.06, c133: 0.05, c13x: 1.05 };
+  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6, uq: 1, c131: 0.3, c132: 0.06, c133: 0.05, c13x: 1.05, healHalf: 3 };
   // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // 4 = random lanterns (LG4). 5 = short waves that grow denser, wave twists, new shadows, a boss every 5 waves (LG5).
@@ -1628,6 +1628,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   // 10 = first flying shadows arrive in small mixed packs and the 1-5 difficulty step is smoother.
   // 12 = three later authored air/ground tactical gardens, frozen separately from rules 11.
   // 13 = wonder lanterns: twelve that each fight in their own way, from recipes drawn anew for every adventure.
+  // Outside the numbers: in every run except today's and this week's, a Mender's heals fade (healFade), saved runs included.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   // the rules a new adventure starts with (ui.js and tools/sim.js read this; saved adventures keep their own)
@@ -4052,6 +4053,19 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     }
   }
 
+  // Menders: a crowd of them healed faster than a garden could hurt, so a round went on until everything leaked.
+  // From a shadow's first heal on, every heal it gets is worth half as much each TUNE.healHalf seconds and nothing
+  // once under HEAL_MIN of a full one (about 13 s), however many Menders there are and whenever they arrived.
+  // Runs in progress get it too. Today's and this week's runs do not: their share codes replay move for move.
+  var HEAL_MIN = 0.05;
+  function healFades(st) { return !st.daily && !st.week; }
+  // how much of a full heal shadow o gets now (1 = all of it); healAt is the time of its first heal
+  function healFade(st, o) {
+    if (!healFades(st) || o.healAt == null) return 1;
+    var f = dpow(0.5, (st.time - o.healAt) / TUNE.healHalf);
+    return f < HEAL_MIN ? 0 : f;
+  }
+
   function updateEnemies(st, dt) {
     var geo = mapGeo(st.map, gardenRules(st));
     for (var i = 0; i < st.enemies.length; i++) {
@@ -4070,11 +4084,13 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         e.healCd -= dt;
         if (e.healCd <= 0) {
           e.healCd = def.healCd;
-          var healed = 0;
+          var healed = 0, fade;
           for (var j = 0; j < st.enemies.length; j++) {
             var o = st.enemies[j];
             if (o === e || o.hp <= 0 || o.hp >= o.maxHp) continue;
-            if (dhypot(o.x - e.x, o.y - e.y) <= def.healR) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * def.heal); healed++; }
+            if (dhypot(o.x - e.x, o.y - e.y) > def.healR || !(fade = healFade(st, o))) continue;
+            if (o.healAt == null && healFades(st)) o.healAt = st.time;
+            o.hp = Math.min(o.maxHp, o.hp + o.maxHp * def.heal * fade); healed++;
           }
           if (healed) emit(st, { k: 'heal', x: e.x, y: e.y, r: def.healR });
         }
@@ -4378,7 +4394,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     UNIQUES: UNIQUES, UNIQUE_ORDER: UNIQUE_ORDER, UNIQUE_MIN: UNIQUE_MIN, LEGEND_MIN: LEGEND_MIN, drawRecipes: drawRecipes, recipe13: recipe13, knownRecipes: knownRecipes, takePage: takePage, pageBoost: pageBoost, castWonder: castWonder,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
-    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, rand: rand, hashSeed: hashSeed
+    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, healFade: healFade, healFades: healFades, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LG = api;
@@ -4547,7 +4563,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'guide.recipeHow': '서로 다른 두 등불(같은 별)을 겹치면 특별한 등불이 돼요. 처음 만든 조합은 여기에 남아요.',
       'guide.unknown': '???', 'guide.gate': '두 등불 모두 강화 Lv{n} 필요', 'guide.abilities': '강화 능력',
       'guide.helpText': '소환으로 등불을 뽑아 빈 칸에 놓아요. 같은 등불 두 개를 겹치면 별이 하나 올라가요(끝이 없어요). 종류별 강화는 그 종류의 모든 등불을 함께 키워요. 5레벨마다 새 능력, 10레벨마다 셋 중 하나를 골라요.',
-      'guide.hp': '체력 {n}', 'guide.armor': '갑옷 {n}',
+      'guide.healFade': '한 적이 받는 회복량은 처음 치료받은 뒤 {n}초마다 절반으로 줄어요 (오늘·이번 주 도전 제외)', 'guide.hp': '체력 {n}', 'guide.armor': '갑옷 {n}',
       'shop.title': '영구 강화', 'shop.note': '모험이 끝날 때마다 빛 조각을 받아요. 더 멀리 갈수록 더 많이 받아요. 강화에는 끝이 없어요.',
       'shop.buy': '강화 · {n}', 'shop.poor': '빛 조각 {n} 필요', 'shop.lv': 'Lv {n}', 'shop.bought': '{name} Lv {n}!',
       'meta.pow.name': '등불의 힘', 'meta.pow.desc': '모든 등불 피해 +10% (레벨마다)',
@@ -4744,7 +4760,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'guide.recipeHow': 'Drop two different lanterns with the same stars onto each other to make a special lantern. Every recipe you discover is kept here.',
       'guide.unknown': '???', 'guide.gate': 'Both lanterns need upgrade Lv{n}', 'guide.abilities': 'Upgrade skills',
       'guide.helpText': 'Summon lanterns and set them on empty tiles. Drop two identical lanterns together to add a star, with no limit. Upgrading a kind powers up every lantern of that kind. Every 5 levels unlocks a skill, and every 10 levels you pick one of three bonuses.',
-      'guide.hp': 'HP {n}', 'guide.armor': 'Armor {n}',
+      'guide.healFade': 'Heals on the same shadow halve every {n} seconds (not in daily or weekly runs)', 'guide.hp': 'HP {n}', 'guide.armor': 'Armor {n}',
       'shop.title': 'Forever Upgrades', 'shop.note': 'Every adventure pays out light shards, and going further pays more. These upgrades never cap out.',
       'shop.buy': 'Upgrade · {n}', 'shop.poor': 'Need {n} shards', 'shop.lv': 'Lv {n}', 'shop.bought': '{name} Lv {n}!',
       'meta.pow.name': 'Lantern Power', 'meta.pow.desc': '+10% damage for every lantern (per level)',
@@ -5041,6 +5057,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   S.ko["plan.airReady"]="대공 등불 사거리가 비행 경로를 덮는지 확인해요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
   S.ko["plan.airLow"]="일반 등불은 공중 효율이 낮아요. 대공 등불을 비행 경로 곁에 배치해요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";
   S.ko["plan.armor"]="갑옷에는 작은 연타보다 강한 한 발이나 방어 무시 수단을 확인해요"; S.en["plan.armor"]="Armor favors a strong hit or an armor-piercing option over weak repeated hits";
+  S.ko["plan.heal"]="같은 적은 치료를 받을수록 회복량이 줄어요"; S.en["plan.heal"]="Heals on the same shadow fade over time";
   S.ko["plan.shield"]="보호막이 회복되기 전에 같은 적을 집중 공격해요"; S.en["plan.shield"]="Focus the same enemy before its shield recovers";
   S.ko["plan.fast"]="빠른 적이 사거리 안에 오래 머물도록 배치해요"; S.en["plan.fast"]="Place lanterns so fast enemies stay in range longer";
   S.ko["plan.ground"]="굽이 안쪽에서 긴 구간을 공격하도록 배치해요"; S.en["plan.ground"]="Cover a long section of a bend from the inside";
@@ -8436,7 +8453,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     Object.keys(LG.ENEMIES).forEach(function (type) {
       var d = LG.ENEMIES[type], e = I.enemy(type), it = el('div', 'gitem');
       it.appendChild(icon('enemy', type, 46));
-      it.appendChild(el('div', null, '<b>' + esc(e.name) + '</b> · ' + t('guide.hp', { n: d.hp }) + (d.armor ? ' · ' + t('guide.armor', { n: d.armor }) : '') + '<br>' + esc(e.desc)));
+      it.appendChild(el('div', null, '<b>' + esc(e.name) + '</b> · ' + t('guide.hp', { n: d.hp }) + (d.armor ? ' · ' + t('guide.armor', { n: d.armor }) : '') + '<br>' + esc(e.desc) + (d.heal ? '<br>' + esc(t('guide.healFade', { n: LG.TUNE.healHalf })) : '')));
       list.appendChild(it);
     });
     list.appendChild(el('div', 'gsec', t('guide.help')));
@@ -9262,6 +9279,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     }
     if (d.armor>0) return t('plan.armor');
     if (d.shield) return t('plan.shield');
+    if (d.heal && LG.healFades(st)) return t('plan.heal');
     if (d.speed>=1.8) return t('plan.fast');
     return t('plan.ground');
   }
