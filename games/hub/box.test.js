@@ -144,6 +144,8 @@ test('stamps: milestones from each game come out as expected', () => {
   });
   const got = hubStamps.earned(r).sort();
   assert.deepStrictEqual(got, ['bb1', 'box1', 'box2', 'dd1', 'dd2', 'ek1', 'ek2', 'ia1', 'ia2', 'lg1', 'lg2', 'lg4', 'lg6', 'sk1', 'ns1', 'ns2'].sort());
+  const garden = n => hubStamps.earned(store({ 'lantern-garden:v1': { bestStage: n, cleared: { 's1-1': true } } }));
+  assert.deepStrictEqual([8, 9, 48, 49].map(garden), [['lg1'], ['lg1', 'lg2'], ['lg1', 'lg2'], ['lg1', 'lg2', 'lg3']], 'clearing 1-10 reaches 2-1');
 });
 test('Campfire uses the canonical save for records and stamps, without counting two games', () => {
   const current = 'idle-adventure:v2', legacy = 'idle-adventure:v1';
