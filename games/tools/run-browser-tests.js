@@ -44,8 +44,8 @@ async function main() {
     else if (args[i] === '--retries') { retries = Number(args[++i]); if (!(retries >= 0 && retries <= 3)) throw new Error('--retries needs 0 to 3'); }
     else words.push(args[i]);
   }
-  const { quarantine, seconds } = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
-  for (const f of Object.keys(quarantine)) if (!find().includes(f)) throw new Error('tests/browser-tests.json names a missing file: ' + f);
+  const { quarantine, seconds, webkit3d } = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
+  for (const f of Object.keys(quarantine).concat(webkit3d)) if (!find().includes(f)) throw new Error('tests/browser-tests.json names a missing file: ' + f);
   let files = find().filter(f => !words.length || words.some(w => f.includes(w)));
   const skipped = withQuarantined ? [] : files.filter(f => quarantine[f]);
   files = files.filter(f => !skipped.includes(f));
@@ -69,7 +69,7 @@ async function main() {
 
   const once = f => new Promise(done => {
     const file = path.join(GAMES, f), t0 = Date.now(), wantsServer = /process\.argv\[2\]\s*\|\|\s*'http/.test(fs.readFileSync(file, 'utf8'));
-    const p = spawn(process.execPath, ['--require', path.join(__dirname, 'webkit-keeps-3d.js'), file].concat(wantsServer ? [base] : []), { cwd: SITE, env, stdio: 'inherit' });
+    const p = spawn(process.execPath, ['--require', path.join(__dirname, 'webkit-picture.js'), file].concat(wantsServer ? [base] : []), { cwd: SITE, env: Object.assign({}, env, { WEBKIT_3D: webkit3d.includes(f) ? '1' : '' }), stdio: 'inherit' });
     let late = false; const timer = setTimeout(() => { late = true; p.kill('SIGKILL'); }, LIMIT);
     p.on('error', e => { clearTimeout(timer); done({ ok: false, s: 0, why: String(e) }); });
     p.on('exit', (code, sig) => { clearTimeout(timer); done({ ok: code === 0, s: Math.round((Date.now() - t0) / 1000), why: late ? 'over 12 minutes' : sig ? 'signal ' + sig : code ? 'exit ' + code : '' }); });
