@@ -74,6 +74,7 @@
 
 - GitHub Actions 설정은 저장소의 `.github/workflows/games-tests.yml` 하나뿐입니다. `games/` 안이 바뀔 때와 한 달에 한 번 돌고, 배포는 하지 않습니다. 새 게임이나 새 테스트 명령을 넣으면 여기에 한 줄 추가하세요.
 - 각 게임의 `npm test`와 `hub/`의 `npm test`, `node tests/music.test.js`, `node tests/gift.test.js`, `node crazygames/cg-core.test.js`는 패키지 없이 돌아갑니다.
+- `lint` 작업은 선언하지 않은 이름이나 절대 실행되지 않는 코드처럼 실행해야만 드러나는 실수를 잡습니다(`npx --yes eslint@10.16.0 -c games/tools/eslint.config.mjs games`). 모양 규칙은 없습니다. 게임 파일끼리 나눠 쓰는 새 전역 이름은 그 설정의 `shared`에 적으세요.
 - `*.browser.cjs`와 `*-ui.cjs` 브라우저 테스트는 `playwright-core`(또는 `puppeteer-core`)와 브라우저가 필요합니다. 따로 설치한 뒤 `node 파일`로 돌리고, 다른 곳에 설치했다면 `PLAYWRIGHT_PATH`(테스트에 따라 `PLAYWRIGHT_MODULE`)로 위치를 알려 주세요. 스크린샷은 시스템 임시 폴더에 남습니다.
 
 ## 크레이지게임즈 빌드

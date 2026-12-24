@@ -47,6 +47,15 @@ jobs:
       - name: Hub Korean/English words and game list (no packages)
         working-directory: games/hub
         run: npm test
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Undeclared names and code that can never run (ESLint, bug rules only)
+        run: npx --yes eslint@10.16.0 -c games/tools/eslint.config.mjs games
   pacing:
     runs-on: ubuntu-latest
     steps:
