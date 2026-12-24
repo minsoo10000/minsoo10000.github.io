@@ -69,7 +69,7 @@ async function main() {
 
   const once = f => new Promise(done => {
     const file = path.join(GAMES, f), t0 = Date.now(), wantsServer = /process\.argv\[2\]\s*\|\|\s*'http/.test(fs.readFileSync(file, 'utf8'));
-    const p = spawn(process.execPath, [file].concat(wantsServer ? [base] : []), { cwd: SITE, env, stdio: 'inherit' });
+    const p = spawn(process.execPath, ['--require', path.join(__dirname, 'webkit-keeps-3d.js'), file].concat(wantsServer ? [base] : []), { cwd: SITE, env, stdio: 'inherit' });
     let late = false; const timer = setTimeout(() => { late = true; p.kill('SIGKILL'); }, LIMIT);
     p.on('error', e => { clearTimeout(timer); done({ ok: false, s: 0, why: String(e) }); });
     p.on('exit', (code, sig) => { clearTimeout(timer); done({ ok: code === 0, s: Math.round((Date.now() - t0) / 1000), why: late ? 'over 12 minutes' : sig ? 'signal ' + sig : code ? 'exit ' + code : '' }); });
