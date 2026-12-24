@@ -1964,8 +1964,10 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
   }
   function update() {
     const s = run(), w = T(), t = api.t(), o = s.ops, on = api.live(); dock = $('managerDock'); dock.hidden = false;
-    if (!tiles.size || $('hud').dataset.desk === undefined) build();$('liveArrange').textContent=api.lang()==='ko'?'배치':'Arrange';$('liveArrange').hidden=s.mode==='daily';$('liveArrange').disabled=!on;
+    if (!tiles.size || $('hud').dataset.desk === undefined) build();
+    // Text is written only when it changes: Safari drops a click if the pressed button's text is replaced before release.
     const set = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+    set($('liveArrange'), api.lang() === 'ko' ? '배치' : 'Arrange'); $('liveArrange').hidden = s.mode === 'daily'; $('liveArrange').disabled = !on;
     set($('hud-shift'), w.night(Math.ceil(s.night / 8), (s.night - 1) % 8 + 1)); $('hud-shift').title = t[E.chapter(s.night).nameKey] || '';
     set($('title'), s.mode === 'daily' ? w.daily : t[E.chapter(s.night).nameKey] || t.title); $('hud-lamps').hidden = $('hud-shift').hidden = s.mode === 'daily';
     set($('hud-coins').querySelector('b'), N(Math.max(0, s.coins - g.NSTStage.due(s))));
