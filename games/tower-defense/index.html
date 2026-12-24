@@ -1306,11 +1306,16 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   .wave-flow { padding-block:1px; }   /* room for a three-line note */
   #game #nextGoal { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* the 안내 button has the whole text */
 }
+@media(max-width:400px) {
+  #hud .stat { padding:4px 5px; gap:3px; font-size:14px; }
+  #hud .stat svg { width:14px; height:14px; }
+}
 @media(max-width:374px) {
   #hud .stat { padding:3px 4px; gap:3px; font-size:12px; }
   #hud .stat svg { width:13px; height:13px; }
   #hud { gap:3px; padding-inline:5px; }
 }
+@media(max-width:350px) { #hWave svg { display:none; } }   /* the smallest phones: the numbers before the flag */
 </style>
 </head>
 <body>

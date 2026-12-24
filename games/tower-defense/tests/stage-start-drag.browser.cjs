@@ -12,7 +12,7 @@ const top=p=>p.evaluate(()=>{const b=document.getElementById('boardWrap').getBou
 const on=(p,id,up)=>p.evaluate(([id,up])=>{const t=LG.towerById(LGUI.G.st,id),box=document.getElementById('board').getBoundingClientRect(),v=LGView.tile(t.x,t.y),at=(x,y)=>LG3.live()?LG3.point(x,y):{x:x*box.width/LGView.COLS,y:y*box.height/LGView.ROWS},c=at(v.x+.5,v.y+.5),h=Math.abs(at(v.x+.5,v.y+1).y-at(v.x+.5,v.y).y);return[box.left+c.x,box.top+c.y-up*h];},[id,up]);
 const where=(p,id)=>p.evaluate(id=>{const t=LG.towerById(LGUI.G.st,id);return[t.x,t.y];},id);
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));
-try{for(const engine of ['chromium','webkit']){const b=await pw[engine].launch({headless:true});try{for(const [width,height,locale]of [[320,568,'ko-KR'],[360,640,'en-US'],[390,664,'ko-KR'],[402,700,'ko-KR'],[820,1100,'ko-KR']]){
+try{for(const engine of ['chromium','webkit']){const b=await pw[engine].launch({headless:true});try{for(const [width,height,locale]of [[320,568,'ko-KR'],[360,640,'en-US'],[375,667,'ko-KR'],[390,664,'ko-KR'],[402,700,'ko-KR'],[820,1100,'ko-KR']]){
  const c=await b.newContext({viewport:{width,height},locale,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));const label=engine+' '+width+'x'+height;
  try{await p.addInitScript(()=>{try{localStorage.setItem('gamebox:flat','1');}catch(e){}});
  await p.goto('http://127.0.0.1:'+server.address().port+'/games/tower-defense/');
@@ -27,7 +27,7 @@ try{for(const engine of ['chromium','webkit']){const b=await pw[engine].launch({
  await p.evaluate(()=>{const s=LGUI.G.st;s.gold=12345;s.wave=LG.totalWaves(s)-1;LG.callWave(s);const isBoss=e=>LG.ENEMIES[e.type].boss;for(let n=0;n<6000&&!s.enemies.some(isBoss);n++){LG.step(s,LG.DT);s.lives=20;s.enemies=s.enemies.filter(isBoss);}s.events.length=0;LG.step=()=>{};const e=s.enemies.find(isBoss);e.type=Object.keys(LG.ENEMIES).filter(k=>LG.ENEMIES[k].boss).sort((a,b)=>LGI.enemy(b).name.length-LGI.enemy(a).name.length)[0];e.hp=876;e.maxHp=1000;s.gold=12345;});
  await p.waitForFunction(()=>document.getElementById('hWave').classList.contains('boss'));await frames(p);
  const boss=await top(p);A.deepEqual(boss,calm,label+': the top bar and the garden stay put when a boss comes');
- A.ok(await p.evaluate(()=>{const s=document.querySelector('#hWave span');return /88%/.test(s.innerText)&&s.scrollWidth<=s.clientWidth+1;}),label+': the boss health is readable');
+ A.ok(await p.evaluate(()=>{const s=document.querySelector('#hWave span');return /88%/.test(s.innerText)&&s.getBoundingClientRect().right<=s.parentNode.getBoundingClientRect().right;}),label+': the boss health is readable');
  // 3. lanterns swap by dragging what one sees: the base, the middle and the head, onto the base or the head
  const ids=await p.evaluate(()=>{const T=LGUI.G.st.towers;return[T[0].id,T[7].id];});let[a,z]=ids;
  for(const [from,to]of [[-.3,0],[0,.5],[.55,.55],[.55,-.3]]){const A0=await where(p,a),Z0=await where(p,z),s=await on(p,a,from),e=await on(p,z,to);
