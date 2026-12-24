@@ -18,7 +18,7 @@
       // a finger's own events stay with the first button even after the list is redrawn
       b.addEventListener('touchend', stop); b.addEventListener('touchcancel', stop);
       timer = setTimeout(function again() {
-        var now = find(); if (!now || now.disabled || root.document.hidden) { stop(); return; }
+        var now = find(); if (!now || now.disabled || now.getAttribute('aria-disabled') === 'true' || root.document.hidden) { stop(); return; }
         held = ours = true; now.click(); ours = false;
         wait = Math.max(50, wait * 0.92); timer = setTimeout(again, wait);
       }, 420);
