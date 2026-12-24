@@ -1,5 +1,5 @@
 # GitHub Actions workflow for the games in /games/.
-# Copy of games/ci/games-tests.yml. Runs only when something under games/ changes, plus once a month; it does not deploy anything.
+# Runs only when something under games/ changes, plus once a month; it does not deploy anything.
 name: games tests
 on:
   push:
