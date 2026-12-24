@@ -346,9 +346,15 @@ function grab(s,i){if(!managed(s)||s.phase!=='playing'||!s.pickups[i])return fal
 // equipment (one each; more hands stay the player's choice, and nobody is hired for the last moments of a night).
 const HIRE={cook:'hire-cook',service:'hire-service'};
 function helperNeeds(s){if(s.phase!=='playing'||s.duration-s.time<20)return [];return ['cook','service'].filter(role=>!s.ops.crew[role]&&hireQuote(s,role)!==null&&s.ops.crew.cook+s.ops.crew.service<3).map(role=>({id:HIRE[role],role,cost:hireQuote(s,role),score:99}));}
+// The one button never spends tomorrow's opening wages (one cook, one server): an evening that starts with no helper and no
+// money sells nothing. Between nights, and in the last moments of a night, that much stays in the purse.
+const WAGES=12+20;
+function spendable(s){return Math.max(0,s.coins-(s.phase==='result'||s.duration-s.time<20?WAGES:0));}
+// With a helper on one side only, food piles up or never gets made. An owner who is just standing by takes the other side.
+function cover(s){const o=s.ops;if(!managed(s)||s.phase!=='playing'||o.focus!=='balanced'||o.errand||!o.crew.cook===!o.crew.service)return false;return focus(s,o.crew.cook?'service':'cook',true);}
 function shopping(s){const list=helperNeeds(s),flow=s.ops.stalled,slow=flow.cook>flow.service?'cook':'service',weight={fire:slow==='cook'?1.5:.9,staff:.8,taste:1.35,tray:.75,sign:1};if(!s.stations.some(x=>x.id==='tteok')&&firstTteokQuote(s)!=null)list.push({id:'tteok',cost:40,score:9});for(const id of UPGRADES){if((id==='tray'&&displayCapacity(s)>=64)||(id==='staff'&&s.lv.staff>=20))continue;const cost=quote(s,id);list.push({id,cost,score:weight[id]/cost});}return list.sort((a,b)=>b.score-a.score);}
-function invest(s){const bought={};if(!managed(s)||!['playing','result'].includes(s.phase))return bought;for(let i=0;i<400;i++){const top=shopping(s).find(x=>x.cost<=s.coins);if(!top||!(top.role?hire(s,top.role):buy(s,top.id)))break;bought[top.id]=(bought[top.id]||0)+1;}return bought;}
-function investPlan(s){const list=shopping(s),top=list.find(x=>x.cost<=s.coins)||list.sort((a,b)=>a.cost-b.cost)[0];return top?{...top,ready:top.cost<=s.coins}:null;}
+function invest(s){const bought={};if(!managed(s)||!['playing','result'].includes(s.phase))return bought;for(let i=0;i<400;i++){const top=shopping(s).find(x=>x.cost<=(x.role?s.coins:spendable(s)));if(!top||!(top.role?hire(s,top.role):buy(s,top.id)))break;bought[top.id]=(bought[top.id]||0)+1;}return bought;}
+function investPlan(s){const list=shopping(s),has=x=>x.role?s.coins:spendable(s),top=list.find(x=>x.cost<=has(x))||list.sort((a,b)=>a.cost-b.cost)[0];return top?{...top,ready:top.cost<=has(top),short:Math.max(0,top.cost-has(top))}:null;}
 // Call back the same crew as last night, as far as the money goes.
 function rehire(s,crew){let n=0;if(!managed(s)||!crew)return n;for(const role of ['service','cook'])for(let i=0;i<(crew[role]||0);i++)if(hire(s,role))n++;return n;}
 function management(s){
@@ -416,7 +422,7 @@ function next(s){if(s.phase!=='result'||!s.lanterns||s.rumorChoice)return null;i
 function records(stats,s){return s.mode==='tour'?{...stats,maxReached:Math.max(stats.maxReached||0,s.night),maxEndlessPassed:Math.max(stats.maxEndlessPassed||0,s.night>48&&s.stars?s.night:0)}:stats;}
 function settlement(s,discovered=[]){const ch=chapter(s.night).id,isNew=!!s.stars&&!discovered.includes(ch);return{reward:s.stars*2+(s.boss?.done?10:0)+(s.night>48&&s.stars?Math.floor((s.night-48)/4):0)+(isNew?5:0),discovered:isNew?[...discovered,ch]:discovered.slice(),mastery:{...s.mastery}};}
 function clock(s){let acc=0;return dt=>{acc+=Math.max(0,dt);while(acc+1e-10>=DT){step(s);acc-=DT;}};}
-const api={create,managed,nightEvent,errand,shoo,grab,invest,investPlan,rehire,canCloseOpening,closeOpening,layoutFree,equipment,layoutQuote,moveEquipment,storeReason,storeEquipment,restoreEquipment,claimRecipe,recipeSlot,serviceInterval,servicePreview,layoutSlots:LAYOUT_SLOTS,focus,bottleneck,goal,hire,hireQuote,policy,action,selectOrder,drive,interact,context,choosePlan,walkable,point,command,buy,step,clock,DT,choose,next,boundary,restore,capacity,displayCapacity,price,quote,effect,chapter,targetOrder,settlement,stationQuote,firstTteokQuote,records};g.NSTEngine=api;if(typeof module!=='undefined')module.exports=api;
+const api={create,managed,nightEvent,errand,shoo,grab,invest,investPlan,spendable,WAGES,cover,rehire,canCloseOpening,closeOpening,layoutFree,equipment,layoutQuote,moveEquipment,storeReason,storeEquipment,restoreEquipment,claimRecipe,recipeSlot,serviceInterval,servicePreview,layoutSlots:LAYOUT_SLOTS,focus,bottleneck,goal,hire,hireQuote,policy,action,selectOrder,drive,interact,context,choosePlan,walkable,point,command,buy,step,clock,DT,choose,next,boundary,restore,capacity,displayCapacity,price,quote,effect,chapter,targetOrder,settlement,stationQuote,firstTteokQuote,records};g.NSTEngine=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
 
 (function(g){

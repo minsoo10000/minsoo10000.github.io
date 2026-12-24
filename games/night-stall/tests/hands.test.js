@@ -36,4 +36,16 @@ test('ordinary hands-on opening can earn its target and paid automation survives
  let s=night();while(s.phase==='playing'){if(!s.ops.errand&&s.customers.length)E.errand(s,s.customers[0].id);if(s.coins>=E.quote(s,'taste'))E.buy(s,'taste');E.step(s);}A.ok(s.stars>=1);A.ok(E.choosePlan(s,'compact'));
  let n=E.next(s);A.ok(n);A.equal(n.night,2);A.ok(n.coins>=0);n.coins+=100;E.hire(n,'cook');E.hire(n,'service');run(n,120);A.ok(n.served>10);A.ok(n.ops.flow.delivered>10);A.ok(E.restore(E.boundary(n)));
 });
-
+test('the one button keeps the wages for one cook and one server, so the next night never opens empty-handed', () => {
+  const s = night(4); for (const role of ['cook', 'service']) s.ops.crew[role] = 1; s.time = s.duration - 5; s.coins = 200; E.invest(s); A.ok(s.coins >= E.WAGES, 'late in a night'); while (s.phase === 'playing') E.step(s);
+  s.coins = 300; E.invest(s); A.ok(s.coins >= E.WAGES, 'between nights'); A.equal(E.investPlan(s).ready, false); A.ok(E.investPlan(s).short > 0);
+  if (s.rumorChoice) E.choose(s, s.rumorChoice[0]); const n = E.next(s); A.equal(E.rehire(n, { cook: 1, service: 1 }), 2);
+});
+test('an idle owner covers the side without a helper; an owner who is busy is left alone', () => {
+  const s = night(); A.equal(E.cover(s), false, 'nobody hired: the guests are his'); E.hire(s, 'cook'); A.equal(E.cover(s), true); A.equal(s.ops.focus, 'service'); A.equal(E.cover(s), false);
+  const t = night(2); t.coins = 100; E.hire(t, 'service'); E.cover(t); A.equal(t.ops.focus, 'cook'); const u = night(2); u.coins = 100; E.hire(u, 'cook'); E.hire(u, 'service'); A.equal(E.cover(u), false);
+  const v = night(3); v.coins = 100; E.hire(v, 'cook'); v.ops.errand = { id: 1 }; A.equal(E.cover(v), false);
+});
+test('a first tour on the one button alone earns every night', () => {
+  let s = night(); for (let n = 1; n <= 4; n++) { for (let i = 0; s.phase === 'playing'; i++) { if (i % 60 === 0) { E.invest(s); E.cover(s); } E.step(s); } A.ok(s.stars >= 1, 'night ' + n + ': ' + s.revenue); E.invest(s); const crew = { ...s.ops.crew }; if (s.night === 1) E.choosePlan(s, 'compact'); else if (s.rumorChoice) E.choose(s, s.rumorChoice[0]); s = E.next(s); E.rehire(s, crew); E.cover(s); }
+});
