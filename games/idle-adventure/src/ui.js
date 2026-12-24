@@ -1822,6 +1822,8 @@
           if (ADS && !open && breakOk()) { ADS.setPlaying(false); asked = ADS.breakAt('next', 'boss'); ADS.setPlaying(true); }
           if (!asked && ADS && ADS.happy) ADS.happy();
         }
+        // the first time going home opens (first clear of RETURN_AT on the first trip): say so before the next wall, not only once stuck
+        if (e.first && e.n === IA.RETURN_AT && !(d.returns | 0)) plainCheer('homeOpen', t('cheer.homeOpen'), t('cheer.homeOpenSub'), 'chReady', 4200);
         e.loot.forEach(function(x){lootReceipt(x.it,x.kept);});
         e.loot.forEach(function (x) { if (x.it.r >= 2 && (x.kept === 'bag'||x.kept.kept==='bag')) toast(t('toast.found', { name: L.itemName(x.it) }), 3000); });
       } else if (e.k === 'join') { queueJoin(e.id); dirty = true; }

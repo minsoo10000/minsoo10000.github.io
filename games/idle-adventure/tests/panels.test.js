@@ -239,6 +239,12 @@ test('2.4 cheers: star card, training receipt, power past the mark, golden monst
   while (U._cheer()) U._cheerTick(99);
   G.ev.push({ k: 'clear', n: 32, first: true, boss: false, gold: 1, loot: [], embers: 0 }); U._drain(); ok(U._cheer() !== 'record', 'not again on the next stage');
   while (U._cheer()) U._cheerTick(99);
+  // the first clear of the stage where going home opens says so on the first trip only
+  const returns0 = dd.returns; dd.returns = 0; G.ev.push({ k: 'clear', n: IA.RETURN_AT, first: true, boss: true, gold: 1, loot: [], embers: 4 }); U._drain();
+  ok(U._cheer() === 'homeOpen' && /귀환|home/i.test($('cheer').textContent), 'going home opened is called out');
+  while (U._cheer()) U._cheerTick(99);
+  dd.returns = 1; G.ev.push({ k: 'clear', n: IA.RETURN_AT, first: true, boss: true, gold: 1, loot: [], embers: 4 }); U._drain();
+  let seen = false; while (U._cheer()) { if (U._cheer() === 'homeOpen') seen = true; U._cheerTick(99); } ok(!seen, 'not after a trip home'); dd.returns = returns0;
   // the switch in settings turns them all off
   dd.cheers = false; U._starNews([{ id: 'bori', from: 2, to: 3 }]); ok(!U._cheer(), 'off means off'); dd.cheers = true;
   closeAllNow();
