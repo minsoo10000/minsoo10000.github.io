@@ -49,7 +49,8 @@ async function check(p,selector,lang){
    await p.evaluate(g=>{if(g==='idle-adventure')IAUI.d().gold+=1;else if(g==='auto-battle')EKUI.state().t+=1;else if(g==='bounce-brigade')BBUI.data().candy+=1;else LGUI.G.st.gold+=1;window.__savedSet=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('blocked','QuotaExceededError')};},g);
    await p.keyboard.press('Enter');await p.waitForTimeout(80);assert.equal(p.url(),url,'failed checkpoint stays in this game');await p.locator(menu+' [data-gamebox-save-note]').waitFor({state:'visible'});
    assert.ok(await p.evaluate(g=>g==='idle-adventure'?!!IAUI.G():g==='tower-defense'?!!LGUI.G.st:!!(g==='auto-battle'?EKUI:BBUI).state(),g));
-   await p.evaluate(()=>{Storage.prototype.setItem=window.__savedSet});await m.a.focus();
+   // Korean lane: storage works again. English lane: it never does, and the second press still leaves.
+   if(lang==='ko')await p.evaluate(()=>{Storage.prototype.setItem=window.__savedSet});await m.a.focus();
   }
 
   await Promise.all([p.waitForURL('**/games/'),p.keyboard.press('Enter')]);assert.equal(await p.locator('#box').count(),1);assert.equal(await p.evaluate(()=>localStorage.getItem('nav:test:keep')),'unchanged');

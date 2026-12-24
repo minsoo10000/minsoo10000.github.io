@@ -15,11 +15,12 @@
       var text = a.querySelector && a.querySelector('span'); if (text) text.textContent = label;
       if (!a.__gameboxBound && a.addEventListener) { a.__gameboxBound = true; a.addEventListener('click', function (ev) {
         var saved = false; try { saved = gameboxCheckpoint(); } catch (e) { }
-        if (saved) return;
-        ev.preventDefault();
+        // when saving cannot work (full storage, another tab), the second press leaves anyway
+        if (saved || a.__gameboxLeave) { a.__gameboxLeave = false; return; }
+        a.__gameboxLeave = true; ev.preventDefault();
         var scope = a.closest && a.closest('[role=dialog], .overlay, .screen');
         var note = scope && scope.querySelector('[data-gamebox-save-note]');
-        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \uc774 \ud654\uba74\uc5d0\uc11c \ub2e4\uc2dc \uc2dc\ub3c4\ud574 \uc8fc\uc138\uc694.' : 'Could not save. Stay here and try again.'; }
+        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \ud55c \ubc88 \ub354 \ub204\ub974\uba74 \uc800\uc7a5\ud558\uc9c0 \uc54a\uace0 \ub098\uac00\uc694.' : 'Could not save. Press again to leave without saving.'; }
       }); }
     });
   }

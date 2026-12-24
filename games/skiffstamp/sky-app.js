@@ -242,7 +242,7 @@ window.addEventListener('keydown', e => {
     b[i < 0 ? (forward ? 0 : n - 1) : (i + (forward ? 1 : n - 1)) % n].focus();
     e.preventDefault();
   }
-  else if (!e.repeat && (k === 'Escape' || k === 'p' || k === 'P')) { if (mode === 'fly') pause(); else if (mode === 'paused') resume(); else if (mode === 'album') closeAlbum(); else if (mode === 'ready') title(); }
+  else if (!e.repeat && (k === 'Escape' || k === 'p' || k === 'P' || (e.code === 'KeyP' && !/^[a-z]$/i.test(k)))) { if (mode === 'fly') pause(); else if (mode === 'paused') resume(); else if (mode === 'album') closeAlbum(); else if (mode === 'ready') title(); }
 });
 document.addEventListener('contextmenu', e => { if (e.target === canvas) e.preventDefault(); });
 function resume() { setMode('fly'); acc = 0; last = 0; canvas.focus({preventScroll: true}); }

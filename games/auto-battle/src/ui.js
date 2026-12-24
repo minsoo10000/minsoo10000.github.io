@@ -14,11 +14,12 @@
       var text = a.querySelector && a.querySelector('span'); if (text) text.textContent = label;
       if (!a.__gameboxBound && a.addEventListener) { a.__gameboxBound = true; a.addEventListener('click', function (ev) {
         var saved = false; try { saved = gameboxCheckpoint(); } catch (e) { }
-        if (saved) return;
-        ev.preventDefault();
+        // when saving cannot work (full storage, another tab), the second press leaves anyway
+        if (saved || a.__gameboxLeave) { a.__gameboxLeave = false; return; }
+        a.__gameboxLeave = true; ev.preventDefault();
         var scope = a.closest && a.closest('[role=dialog], .overlay, .screen');
         var note = scope && scope.querySelector('[data-gamebox-save-note]');
-        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \uc774 \ud654\uba74\uc5d0\uc11c \ub2e4\uc2dc \uc2dc\ub3c4\ud574 \uc8fc\uc138\uc694.' : 'Could not save. Stay here and try again.'; }
+        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \ud55c \ubc88 \ub354 \ub204\ub974\uba74 \uc800\uc7a5\ud558\uc9c0 \uc54a\uace0 \ub098\uac00\uc694.' : 'Could not save. Press again to leave without saving.'; }
       }); }
     });
   }
@@ -294,11 +295,21 @@
     beginPlay();
     beat('beat.entry', esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + (coach ? esc(t('coach.1')) : esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + (st.wk ? ' · ' + esc(t('banner.week', { a: t('week.n.' + st.wk) })) : '')) + '</small>', coach ? 2600 : 1600, 'entry');
   }
+  // A checkpoint from older rules cannot be replayed. The first press says so; the second sets it aside
+  // (kept in the save and in backups) so that Daily, the journey stage or friend links are not blocked for good.
+  var staleArm = '';
+  function setAside(slot, saved) {
+    if (staleArm !== slot + saved.key) { staleArm = slot + saved.key; toast(t('resume.preserved')); return; }
+    staleArm = '';
+    d.staleRuns = (Array.isArray(d.staleRuns) ? d.staleRuns : []).concat([{ slot: slot, run: saved }]).slice(-5);
+    if (slot === 'challengeRun') EKS.finishChallenge(d); else d[slot] = null;
+    save(); if ($('title').classList.contains('on')) refreshTitle();
+  }
   function resumeRun(slot) {
     slot = slot || 'run'; var saved = d[slot];
     if (!saved) return false;
     var r = null; if ((saved.rs || 1) === EK.RULESET) { try { r = EK.replay(saved.key, saved.log, saved.t, false, saved.carry || null); } catch (e) { r = null; } }
-    if (!r || r.bad || r.st.over) { toast(t('resume.preserved')); return false; }
+    if (!r || r.bad || r.st.over) { setAside(slot, saved); return false; }
     challenge = saved.ch != null ? { score: saved.ch } : null; coach = null;
     st = r.st; EKA.unlock(); beginPlay(); beat('beat.resume', esc(t('resume.ok')), 1200, 'resume'); return true;
   }
@@ -308,7 +319,7 @@
   }
   $('btnPlay').addEventListener('click', function () {
     ui.newArm = false;
-    if (d.run) { resumeRun(); return; }
+    if (d.run && (resumeRun() || d.run)) return;
     journeyRun();
   });
   $('btnChallengeResume').addEventListener('click', function () { resumeRun('challengeRun'); });
@@ -319,7 +330,7 @@
   });
   function beginDaily() {
     // Daily and Journey have independent checkpoints. Old Daily dates resume exactly.
-    if (d.dailyRun) { resumeRun('dailyRun'); return; }
+    if (d.dailyRun && (resumeRun('dailyRun') || d.dailyRun)) return;
     var day = today();
     if (ui.dailyDate !== day) { dailyPreview(); return; }
     startRun(EK.dailyKey(day));
@@ -410,7 +421,7 @@
       var buttons = drillState ? drillState.result ? ['drillClose','drillAgain','drillOther'] : ['drillClose','drillBurst'] : ['drillClose','drillStart'];
       var index = buttons.map($).indexOf(doc.activeElement);
       e.preventDefault(); drillFocus(index < 0 ? buttons[0] : buttons[(index + (e.shiftKey ? buttons.length - 1 : 1)) % buttons.length]);
-    } else if (/^[fF]$/.test(e.key) && drillState && !drillState.result) { e.preventDefault(); if (!e.repeat) drillBurst(); }
+    } else if (keyOf(e) === 'f' && drillState && !drillState.result) { e.preventDefault(); if (!e.repeat) drillBurst(); }
     else if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
   }
 
@@ -660,15 +671,30 @@
     }
     return false;
   }
+  // A letter shortcut follows the physical key when the key itself is not a Latin letter (Korean input mode), and ignores Caps Lock.
+  function keyOf(e) {
+    var k = e.key || '', m = /^Key([A-Z])$/.exec(e.code || '');
+    if (/^[a-z]$/i.test(k)) return k.toLowerCase();
+    return m && (k.length <= 1 || k === 'Process' || k === 'Unidentified') ? m[1].toLowerCase() : k;
+  }
+  function typing(e) { var n = e.target; return !!n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)); }
+  // A button pressed with the mouse keeps focus, so the next Space would press it again (pause, speed) instead of playing.
+  // Hand the keyboard back to the field. Keyboard and touch presses keep their focus.
+  doc.addEventListener('click', function (ev) {
+    if (ev.pointerType === undefined ? !(ev.detail > 0) : ev.pointerType !== 'mouse') return;
+    var game = $('play'), at = doc.activeElement;
+    if (at && at.tagName === 'BUTTON' && game.classList.contains('on') && game.contains(at) && game.focus) game.focus({ preventScroll: true });
+  });
   root.addEventListener && root.addEventListener('keydown', function (e) {
     // A held pause shortcut must not resume the run on keyboard auto-repeat.
     // Tab intentionally keeps repeating so keyboard traversal remains native.
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = keyOf(e);
     if ($('drill').classList.contains('on')) { drillKeys(e); return; }
     if (dialogTab(e)) return;
     if ($('offer').classList.contains('on')) {
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
-      if (!e.repeat && st && st.offer && st.offer.kind === 'chest' && !nativeOwned(e) && (e.key === 'Enter' || e.key === ' ' || /^[fF]$/.test(e.key))) {
+      if (!e.repeat && st && st.offer && st.offer.kind === 'chest' && !nativeOwned(e) && (e.key === 'Enter' || e.key === ' ' || k === 'f')) {
         e.preventDefault(); takeChest(); return;
       }
       if (!e.repeat && e.key === 'Escape' && !$('buildBox').classList.contains('hidden')) {
@@ -685,16 +711,16 @@
       var panel = padScope();
       if (panel && CLOSER[panel.id]) { e.preventDefault(); $(CLOSER[panel.id]).click(); return; }
     }
-    if (e.key === 'Escape' || (!nativeOwned(e) && (e.key === 'p' || e.key === 'P'))) {
+    if (e.key === 'Escape' || (k === 'p' && !typing(e))) {
       if ($('pause').classList.contains('on')) { e.preventDefault(); $('btnResume').click(); }
       else if (st && !$('offer').classList.contains('on') && !$('tut').classList.contains('on') && !$('result').classList.contains('on')) { e.preventDefault(); pauseGame(); }
       return;
     }
-    if (nativeOwned(e) && !($('play').contains(e.target) && /^[fFeElL]$/.test(e.key))) return;
+    if (nativeOwned(e) && !($('play').contains(e.target) && /^[fel]$/.test(k))) return;
     if (!st && $('title').classList.contains('on') && e.key === 'Enter' && !(doc.querySelector && doc.querySelector('.overlay.on'))) { e.preventDefault(); $('btnPlay').click(); return; }
     if (!st || paused || !$('play').classList.contains('on')) return;
-    if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { doFlareBtn(); e.preventDefault && e.preventDefault(); }
-    else if (e.key === 'l' || e.key === 'L' || e.key === 'e' || e.key === 'E') { e.preventDefault(); doLogBtn(); }
+    if (e.key === ' ' || k === 'f' || e.key === 'Enter') { doFlareBtn(); e.preventDefault && e.preventDefault(); }
+    else if (k === 'l' || k === 'e') { e.preventDefault(); doLogBtn(); }
   });
   // Standard pads only. Device index and id together identify the selected controller.
   // Edge-triggered input and neutral arming prevent a held A/Start
