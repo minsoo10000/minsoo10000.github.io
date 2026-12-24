@@ -317,6 +317,12 @@ test('balance stays in its band (bot, 8 journeys each)', () => {
   ok(tpw <= 6, 'a few presses per wave, never constant: ' + tpw.toFixed(1)); ok(mps < 3, 'stages stay short: ' + mps.toFixed(2) + ' min');
   ok(Math.max.apply(null, all.map(x => x.logMax)) < 6000, 'share codes stay short enough');
 });
+test('bot --all follows journeys: later stages are met with the carried keeper, not at level 1', () => {
+  const rows = B.stageFunnel('-', 3, { kind: 'deep' });
+  eq(rows[1].reached, 3, 'every journey starts at 1-1'); ok(rows[2] && rows[2].lvIn / rows[2].reached > 1, 'stage 2 starts above level 1');
+  for (let no = 2; rows[no]; no++) ok(rows[no].reached <= rows[no - 1].kept, 'only a kept stage leads on: ' + no);
+  ok(B.KINDS.deep === T.deepKey && !B.campaign, 'new journeys play deepKey; the old fresh-keeper --campaign is gone');
+});
 test('journeys from nothing: the camp grows and 5 to 10 journeys reach the end (casual bot)', () => {
   const c = B.journeys(7, {}, 14); ok(c.done, 'not done in 14 journeys: ' + c.reach);
   ok(c.journeys >= 4 && c.journeys <= 10, 'journeys ' + c.journeys + ': ' + c.reach); ok(c.mins >= 180 && c.mins <= 540, 'minutes ' + c.mins);

@@ -34,7 +34,7 @@
   try { if (root.matchMedia) motionQuery = root.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { }
   var KEY = LGS.KEY, RUN_KEY = LGS.RUN_KEY;
   var RULES = 9;                 // challenge behavior remains the same (LG8 share codes)
-  var ADVENTURE_RULES = 13, LEGACY_ADVENTURE_RULES = 9;
+  var ADVENTURE_RULES = LG.ADVENTURE_RULES, LEGACY_ADVENTURE_RULES = 9;
 
   // ------------------------------------------------------------ storage
   // CrazyGames build: window.GAMEBOX_STORE is the SDK's data module (same calls), set before this file runs

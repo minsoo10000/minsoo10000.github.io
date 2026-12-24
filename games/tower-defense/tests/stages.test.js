@@ -28,6 +28,11 @@ test('60 stages in 6 chapters; chapters 1-5 start on the old hand-made map', () 
   assert.strictEqual(LG.nextStage('s1-10'), 1);
   assert.strictEqual(LG.nextStage('s6-10'), 's7-1', 'endless chapters follow the campaign');
 });
+test('one place says which rules a new adventure uses: the game and npm run sim both read LG.ADVENTURE_RULES', () => {
+  assert.strictEqual(LG.ADVENTURE_RULES, 13);
+  assert.ok(/var ADVENTURE_RULES = LG\.ADVENTURE_RULES\b/.test(fs.readFileSync(path.join(__dirname, '..', 'src', 'ui.js'), 'utf8')));
+  assert.ok(/LG\.ADVENTURE_RULES/.test(fs.readFileSync(path.join(__dirname, '..', 'tools', 'sim.js'), 'utf8')));
+});
 test('stage ids outside the campaign are not maps', () => {
   ['s1-1', 's1-11', 's0-3', 's1-02x', 'x1-2', 's7-11', 's99999999999999-1'].forEach(id => assert.strictEqual(LG.getMap(id), undefined, id));
 });

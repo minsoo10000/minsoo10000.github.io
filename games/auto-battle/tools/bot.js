@@ -1,5 +1,11 @@
 // Balance bot for 내가 모닥불. Plays many runs with a sensible pick strategy (--sharp: presses the buttons well, --idle: never presses).
-// node tools/bot.js [--stage 1] [--heat 0] [--hero k] [--camp h2d2] [--n 200] [--all] [--daily 20]
+// node tools/bot.js [--stage 1] [--heat 0] [--hero k] [--camp h2d2] [--n 200] [--all] [--daily 20] [--journey 3] [--kind deep]
+// In the game every stage after 1-1 is reached by a journey that carries the keeper (level, skills, relics) from 1-1.
+//   --journey N   N players from a fresh save, journey after journey, buying camp upgrades between them
+//   --all         journeys with a fixed camp (--camp): how many reach each stage and how many of those keep it
+//   --stage S     S with a fresh level-1 keeper (only stage 1 is played like that in the game)
+//   --kind        the journey rules: deep (default, what a new journey uses today), cadence, stagger, balance, free
+//   --campaign N  old name for --journey N
 'use strict';
 const T = require('../src/engine.js');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
@@ -58,23 +64,28 @@ function run(stage, heat, hero, campS, n, quiet, opts) {
   if (!quiet) console.log(JSON.stringify(r), 'waves cleared:', JSON.stringify(dist));
   return r;
 }
-// a whole journey: start with nothing, play stages in order, spend gold on the camp between tries
-function campaign(seed, opts, upTo) {
-  const S = require('../src/save.js'); const d = S.defaults(); const out = []; let tries = 0, secs = 0;
-  for (let no = 1; no <= (upTo || T.NSTAGES); no++) {
-    let t = 0, st;
-    do {
-      t++; tries++;
-      st = play(T.freeKey(seed * 131 + tries * 7919, no, 0, bestHero(d), d.camp), opts || {});
-      secs += st.t / 30; const sum = T.summary(st); S.recordRun(d, sum);
-      while (true) { const c = T.CAMP.map(x => ({ id: x.id, k: S.campCost(d, x.id) })).filter(x => x.k && x.k <= d.gold).sort((a, b) => a.k - b.k)[0]; if (!c) break; S.buyCamp(d, c.id); }
-    } while (!st.won && t < 30);
-    out.push({ no, tries: t, stars: st.stars });
-    if (!st.won) break;
-  }
-  return { stages: out, tries, mins: Math.round(secs / 60), camp: T.campStr(d.camp), gold: d.goldTotal };
-}
 function bestHero(d) { return 'k'; }
+// the key each kind of journey plays with (ui.js: new journeys are cadence 1, which plays deepKey)
+const KINDS = { deep: T.deepKey, cadence: T.cadenceKey, stagger: T.staggerKey, balance: T.journeyKey, free: T.freeKey };
+function kindKey(opts) {
+  if (opts && opts.kind) { if (!KINDS[opts.kind]) throw Error('unknown --kind ' + opts.kind + ' (' + Object.keys(KINDS).join(', ') + ')'); return KINDS[opts.kind]; }
+  return opts && opts.deep ? T.deepKey : opts && opts.cadence ? T.cadenceKey : !opts || !opts.legacy ? T.journeyKey : T.freeKey;
+}
+// --all: n journeys with one fixed camp; for each stage, how many journeys got there, how many kept it, the keeper's level on arrival
+function stageFunnel(campS, n, opts) {
+  const rows = {};
+  for (let i = 0; i < n; i++) {
+    let carry = null;
+    for (let no = 1; no <= T.NSTAGES; no++) {
+      const st = play(kindKey(opts)((1000 + i * 7919) * 7 + no * 101, no, 0, (opts && opts.hero) || 'k', camp(campS), 0), Object.assign({}, opts || {}, { carry }));
+      const r = rows[no] || (rows[no] = { reached: 0, kept: 0, lvIn: 0 });
+      r.reached++; r.lvIn += carry ? (T.parseCarry(carry) || {}).lv || 0 : 1; if (st.won) r.kept++;
+      if (!st.won) break;
+      carry = T.summary(st).next;
+    }
+  }
+  return rows;
+}
 // one journey with a fixed camp: stages in a row from 1-1, carrying the keeper, until the fire goes out or 5-8 is kept
 function journey(seed, campS, opts) {
   let carry = null, no = 1, secs = 0, taps = 0, waves = 0, logMax = 0;
@@ -96,7 +107,7 @@ function journeys(seed, opts, maxJ) {
     n++; S.startJourney(d, bestHero(d), opts && opts.week);
     while (d.journey) {
       const j = S.journeyNext(d), o = Object.assign({}, opts || {}, { carry: j.carry });
-      const st = play((opts && opts.deep ? T.deepKey : opts && opts.cadence ? T.cadenceKey : !opts || !opts.legacy ? T.journeyKey : T.freeKey)(seed * 131 + (++stages) * 7919, j.stage, 0, j.hero, j.camp, j.week), o);
+      const st = play(kindKey(opts)(seed * 131 + (++stages) * 7919, j.stage, 0, j.hero, j.camp, j.week), o);
       secs += st.t / 30; const out = S.recordRun(d, T.summary(st)); buyAll(S, d);
       if (out.journeyDone && !done) { done = true; if (!after) { S.endJourney(d); out.journeyEnd = true; out.journeyReached = T.NSTAGES; } }
       if (d.journey && d.journey.stage > 200) { out.journeyReached = d.journey.stage - 1; S.endJourney(d); out.journeyEnd = true; }
@@ -105,21 +116,25 @@ function journeys(seed, opts, maxJ) {
   }
   return { journeys: n, done, reach, campAt, goldAt, mins: Math.round(secs / 60), stages, camp: T.campStr(d.camp), gold: d.goldTotal, stars: S.starCount(d) };
 }
-module.exports = { play, run, campaign, journey, journeys };
+module.exports = { play, run, journey, journeys, stageFunnel, KINDS };
 if (require.main === module) {
   const n = +arg('n', 100);
-  if (arg('journey')) {
-    const n2 = +arg('journey', 3);
-    for (let i = 0; i < n2; i++) { const c = journeys(i + 1, { idle: !!arg('idle'), sharp: !!arg('sharp'), week: +arg('week', 0) }, +arg('max', 60)); console.log(JSON.stringify({ journeys: c.journeys, done: c.done, mins: c.mins, stages: c.stages, camp: c.camp, stars: c.stars })); console.log(' reached: ' + c.reach.join(' ')); }
-  } else if (arg('campaign')) {
-    const n2 = +arg('campaign', 3), upTo = +arg('upto', 40);
-    for (let i = 0; i < n2; i++) { const c = campaign(i + 1, { idle: !!arg('idle'), sharp: !!arg('sharp') }, upTo); console.log(JSON.stringify({ tries: c.tries, mins: c.mins, camp: c.camp, gold: c.gold, reached: c.stages.length })); console.log(' ' + c.stages.map(x => x.no + ':' + x.tries + (x.stars ? '*' + x.stars : '')).join(' ')); }
+  const kind = arg('kind', 'deep');
+  if (arg('campaign') && !arg('journey')) console.error('(--campaign now plays journeys: stages are one journey from 1-1 since save version 3)');
+  if (arg('journey') || arg('campaign')) {
+    const n2 = +(arg('journey') ? arg('journey', 3) : arg('campaign', 3));
+    for (let i = 0; i < n2; i++) { const c = journeys(i + 1, { idle: !!arg('idle'), sharp: !!arg('sharp'), week: +arg('week', 0), kind }, +arg('max', 60)); console.log(JSON.stringify({ journeys: c.journeys, done: c.done, mins: c.mins, stages: c.stages, camp: c.camp, stars: c.stars })); console.log(' reached: ' + c.reach.join(' ')); }
   } else if (arg('daily')) {
     let tot = 0, wins = 0, logn = 0, hurt = 0, stars = 0, taps = 0, wv = 0, blocks = 0; const days = +arg('daily', 20);
     for (let d = 0; d < days; d++) { const dt = new Date(Date.UTC(2026, 11, 1 + d)); const k = 'D' + dt.toISOString().slice(0, 10).replace(/-/g, ''); const st = play(k, {}); tot += st.score; if (st.won) wins++; stars += st.stars; taps += st.taps; wv += Math.max(1, st.wave); blocks += st.blocks; logn += st.log.join(',').length; hurt += st.hurt; console.log(k, 'chapter', st.stageN, 'hero', st.heroId, 'won', st.won, 'wave', st.waveClear, 'score', st.score); }
     console.log("daily win", wins + "/" + days, "avg score", Math.round(tot / days), "taps per wave", (taps / wv).toFixed(1));
   } else if (arg('all')) {
-    const c = arg('camp', '-');
-    for (const s of [1, 4, 8, 9, 12, 16, 17, 20, 24, 25, 28, 32, 33, 36, 40]) run(s, +arg('heat', 0), arg('hero', 'k'), c, n, false, { idle: !!arg('idle'), sharp: !!arg('sharp') });
-  } else run(+arg('stage', 1), +arg('heat', 0), arg('hero', 'k'), arg('camp', '-'), n, false, { idle: !!arg('idle'), sharp: !!arg('sharp') });
+    const c = arg('camp', '-'), nn = +arg('n', 40), rows = stageFunnel(c, nn, { idle: !!arg('idle'), sharp: !!arg('sharp'), hero: arg('hero', 'k'), kind });
+    console.log('journeys from 1-1 with camp ' + c + ' (' + kind + '), ' + nn + ' each: reached = got to the stage, kept = of those, won it');
+    console.table([1, 4, 8, 9, 12, 16, 17, 20, 24, 25, 28, 32, 33, 36, 40].map(s => { const r = rows[s] || { reached: 0, kept: 0, lvIn: 0 };
+      return { stage: s, reached: r.reached + '/' + nn, kept: r.reached ? (100 * r.kept / r.reached).toFixed(0) + '%' : '-', 'level on arrival': r.reached ? (r.lvIn / r.reached).toFixed(1) : '-' }; }));
+  } else {
+    if (+arg('stage', 1) > 1) console.error('(--stage starts a fresh level-1 keeper; the game reaches later stages only on a journey: see --all and --journey)');
+    run(+arg('stage', 1), +arg('heat', 0), arg('hero', 'k'), arg('camp', '-'), n, false, { idle: !!arg('idle'), sharp: !!arg('sharp') });
+  }
 }
