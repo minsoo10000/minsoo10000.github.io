@@ -1263,8 +1263,16 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #waveNotes summary { min-width:44px; }
 }
 
-/* also up to 567px when the screen is lower still: a card taller than the screen lost its first line above the edge, out of reach */
-@media(max-width:479px) and (orientation:landscape) and (max-height:500px), (max-width:567px) and (orientation:landscape) and (max-height:340px) {
+/* A card taller than the screen lost its first line above the edge, out of reach: here it is packed tighter and can scroll. */
+@media(min-width:480px) and (max-width:567px) and (orientation:landscape) and (max-height:340px) {
+  .overlay.legend { padding:6px 14px; }
+  .overlay.legend .lgbox { max-height:calc(100dvh - 12px); overflow:auto; }
+  .overlay.legend .lgname { font-size:21px; }
+  .overlay.legend .lgdesc { font-size:13px; line-height:1.35; }
+  .overlay.legend .lgskill { font-size:12px; line-height:1.35; padding:5px 9px; }
+  .overlay.legend .lgtap { margin-top:2px; }
+}
+@media(max-width:479px) and (orientation:landscape) and (max-height:500px) {
   .overlay.legend .lgbox { max-height:calc(100dvh - 40px); overflow:auto; width:100%; }
   .overlay.legend.wonder .lgbox { grid-template-columns:min(132px,32vw) minmax(0,1fr); column-gap:10px; }
   .overlay.legend.wonder .lgicon, .overlay.legend.wonder .lgicon canvas { width:min(132px,32vw); height:min(132px,32vw); }
