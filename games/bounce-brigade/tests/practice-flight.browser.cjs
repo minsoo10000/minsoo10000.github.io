@@ -1,4 +1,4 @@
-'use strict';const A=require('assert/strict'),fs=require('fs'),http=require('http'),path=require('path'),pw=require('D:/Code/total_web_site/node_modules/playwright-core');
+'use strict';const A=require('assert/strict'),fs=require('fs'),http=require('http'),path=require('path'),pw=require('playwright-core');
 const root=path.resolve(__dirname,'../../..'), B=require(root+'/games/bounce-brigade/src/engine'),S=require(root+'/games/bounce-brigade/src/save'),bot=require(root+'/games/bounce-brigade/tools/bot');
 function fixture(won){
  const s=won?bot.play(B.extendedJourneyKey(10,B.BASE_POOL),'careful',1):B.newGame(B.extendedJourneyKey(19,B.BASE_POOL));

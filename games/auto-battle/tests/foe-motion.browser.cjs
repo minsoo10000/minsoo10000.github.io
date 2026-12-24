@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),cp=require('node:child_process'),assert=require('node:assert/strict');
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),root=path.resolve(__dirname,'..');
-const out=process.env.MOTION_EVIDENCE||'D:/tmp/ember-motion-evidence-1219';fs.mkdirSync(out,{recursive:true});
+const out=process.env.MOTION_EVIDENCE||require('node:path').join(require('node:os').tmpdir(),'ember-motion-evidence-1219');fs.mkdirSync(out,{recursive:true});
 const versions={after:fs.readFileSync(path.join(root,'index.html')),before:cp.execFileSync('git',['show','d0b51ae31726e9580e347c07f4c421f6067c5da7:games/auto-battle/index.html'],{cwd:root})};
 const server=http.createServer((q,s)=>{const v=q.url.split('/')[1];if(!versions[v])return s.writeHead(404).end();s.setHeader('content-type','text/html;charset=utf-8');s.end(versions[v]);});
 async function sample(p,calm){

@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),http=require('http'),cp=require('child_process'),assert=require('node:assert/strict');
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),root=path.resolve(__dirname,'..'),base='0258ede35cb8cbd02f1d6a6348bd8bcb1eb6ca6e';
-const out=process.env.ARCADE_EVIDENCE||'D:/tmp/pc-fx-bounce-arcade-evidence-1219';fs.mkdirSync(out,{recursive:true});
+const out=process.env.ARCADE_EVIDENCE||require('node:path').join(require('node:os').tmpdir(),'pc-fx-bounce-arcade-evidence-1219');fs.mkdirSync(out,{recursive:true});
 const pages={after:fs.readFileSync(path.join(root,'index.html')),before:cp.execFileSync('git',['show',base+':games/bounce-brigade/index.html'],{cwd:root,maxBuffer:2000000})};
 const server=http.createServer((q,r)=>{const key=q.url.slice(1).split('?')[0];if(pages[key]){r.setHeader('Content-Type','text/html; charset=utf8');return r.end(pages[key]);}r.writeHead(404).end();});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const results=[];try{for(const engine of ['chromium','webkit']){const browser=await pw[engine].launch({headless:true});try{for(const [w,h] of [[320,568],[390,844],[1280,720]])for(const reducedMotion of ['reduce','no-preference']){let reference,baseline;for(const version of ['before','after']){

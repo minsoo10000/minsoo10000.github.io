@@ -1,5 +1,5 @@
 'use strict';
-const A=require('node:assert/strict'),fs=require('fs'),path=require('path'),http=require('http'),pw=require('D:/Code/total_web_site/node_modules/playwright-core'),B=require('../src/engine'),S=require('../src/save');
+const A=require('node:assert/strict'),fs=require('fs'),path=require('path'),http=require('http'),pw=require('playwright-core'),B=require('../src/engine'),S=require('../src/save');
 const root=path.resolve(__dirname,'../../..'),game='/games/bounce-brigade/';
 const server=http.createServer((q,r)=>{let f=path.resolve(root,'.'+new URL(q.url,'http://l').pathname);if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return r.writeHead(404).end();r.setHeader('content-type',f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html;charset=utf-8');r.end(fs.readFileSync(f))});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+game;

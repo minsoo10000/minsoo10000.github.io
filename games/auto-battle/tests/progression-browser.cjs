@@ -1,5 +1,5 @@
 const fs=require('node:fs'), http=require('node:http'), path=require('node:path'), cp=require('node:child_process'), A=require('node:assert/strict');
-const pw=require(process.env.PLAYWRIGHT_MODULE||'D:/Code/total_web_site/node_modules/playwright-core');
+const pw=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const root=path.resolve(__dirname,'../../..'), baseline=cp.execFileSync('git',['show','f9862cb6495b3d9d1a22a1c3b45cb7bb948515c4:games/auto-battle/index.html'],{cwd:root,maxBuffer:2e6});
 const server=http.createServer((q,r)=>{r.setHeader('Content-Type','text/html;charset=utf-8'); if(q.url==='/embed')r.end('<!doctype html><iframe style="border:0;width:1216px;height:684px" src="/"></iframe>');else if(q.url==='/before')r.end(baseline);else if(q.url==='/')r.end(fs.readFileSync(path.join(root,'games/auto-battle/index.html')));else r.writeHead(404).end()});
 async function click(p,s){await p.locator(s).first().scrollIntoViewIfNeeded();await p.locator(s).first().click()}

@@ -1,6 +1,6 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
-const pw=require(process.env.PLAYWRIGHT_PATH||'D:/Code/total_web_site/node_modules/playwright-core');
+const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
 const root=path.resolve(__dirname,'../../..');
 const host=http.createServer((q,r)=>{const u=new URL(q.url,'http://fixture').pathname;const f=path.join(root,u.slice(1)+(u.endsWith('/')?'index.html':''));try{r.setHeader('content-type',f.endsWith('.js')?'text/javascript':'text/html;charset=utf-8');r.end(fs.readFileSync(f))}catch{r.writeHead(404).end()}});
 (async()=>{await new Promise(r=>host.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+host.address().port+'/games/auto-battle/';
