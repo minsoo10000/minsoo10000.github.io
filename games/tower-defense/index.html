@@ -1242,6 +1242,11 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #game:has(#tip.on) #mainPanel .act3 { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #game:has(#tip.on) #mainPanel .act3 button { height:44px; }
 }
+/* 320px wide on its side: the English "Summon" ran past its button by a hair. */
+@media(max-width:360px) and (orientation:landscape) {
+  #game:has(#tip.on) #mainPanel .act3 button { padding-inline:1px; }
+  #game:has(#tip.on) #mainPanel .act3 b { letter-spacing:-.02em; }
+}
 
 @media(max-width:534px) and (orientation:landscape) {
   /* Keep the selected lantern's name/close and actions fixed; its targeting
@@ -9641,28 +9646,12 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     return t('game.noMerge');
   }
   function terrainLabel(a) { return a.id === 'lookout' ? t('terrain.lookout') : t('terrain.sunbed'); }
-  // Lanterns are taller than their tile: the top half is drawn over the tile behind it, and a phone's tile is smaller
-  // than a fingertip. So a drag (and a tap on a free tile) goes by the lantern one sees under the finger, not by the bare tile.
-  // Returns the lantern whose middle is nearest, within `reach` tiles.
-  function lampAt(cx, cy, reach, skip) {
-    var r = $('board').getBoundingClientRect(), D3 = root.LG3 && root.LG3.live(), px = cx - r.left, py = cy - r.top, best = null, bd = reach;
-    function spot(x, y) { return D3 ? root.LG3.point(x, y) : { x: x * r.width / VIEW.COLS, y: y * r.height / VIEW.ROWS }; }
-    G.st.towers.forEach(function (tw) {
-      if (tw.id === skip) return;
-      var v = VIEW.tile(tw.x, tw.y), c = spot(v.x + .5, v.y + .5), w = Math.abs(spot(v.x + 1, v.y + .5).x - spot(v.x, v.y + .5).x), h = Math.abs(spot(v.x + .5, v.y + 1).y - spot(v.x + .5, v.y).y);
-      var d = Math.hypot((px - c.x) / w, (py - c.y) / h + .15);
-      if (d < bd) { bd = d; best = tw; }
-    });
-    return best;
-  }
   function boardTap(cx, cy) {
     var st = G.st; if (!st || st.result) return;
     var rect = $('board').getBoundingClientRect(), T = G.r.T, hit = root.LG3 && root.LG3.live() ? root.LG3.pick(cx - rect.left, cy - rect.top) : null;
     var on = hit ? VIEW.tile(hit.x, hit.y) : VIEW.tile(Math.floor((cx - rect.left) / T), Math.floor((cy - rect.top) / T)), x = on.x, y = on.y;
     if (x < 0 || y < 0 || x >= LG.COLS || y >= LG.ROWS) return;
     var at = LG.towerAt(st, x, y);
-    // nothing in hand, nothing selected: a tap on a lantern's head, drawn over the free tile behind it, means that lantern
-    if (!at && G.hand < 0 && G.mode !== 'tower') { var seen = lampAt(cx, cy, .7); if (seen && VIEW.tile(seen.x, seen.y).x === VIEW.tile(x, y).x) at = seen; }
     if (G.hand >= 0 && st.hand[G.hand]) {
       var it = st.hand[G.hand], err = LG.canPlace(st, G.hand, x, y);
       if (err) { if (err === 'nomerge' && at) toast(at.g !== it.g ? t('game.noMerge') : gateMsg(st, at.type, it.t)); else if (!at) toast(t('game.noTile')); if (at && err === 'nomerge') { /* keep the hand */ } return; }
@@ -10038,20 +10027,11 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     };
     $('tipSkip').onclick = endTut; $('tipOk').onclick = endTut;
 
-    // A button pressed with the mouse keeps focus, so the next Space summoned again (and spent gold) instead of starting
-    // the wave the hint promises. Hand the keyboard back to the garden; keyboard and touch presses keep their focus.
-    doc.addEventListener('click', function (e) {
-      if (e.pointerType === undefined ? !(e.detail > 0) : e.pointerType !== 'mouse') return;
-      var at = doc.activeElement;
-      if (at && at.tagName === 'BUTTON' && onScreen('game') && $('game').contains(at) && !doc.querySelector('.overlay.on')) at.blur();
-    });
-
     // press tracking for the panels below the garden (see pressing)
     var letGo = 0;
     $('bottom').addEventListener('pointerdown', function () { clearTimeout(letGo); G.press = Date.now(); });   // a quick second tap keeps the panel still too
-    // 'blur' is the window's own (no capture): a mouse press also blurs the button or garden that had focus, and that is no release
     ['pointerup', 'pointercancel', 'blur'].forEach(function (n) {
-      root.addEventListener(n, function () { clearTimeout(holdT); clearTimeout(letGo); letGo = setTimeout(function () { G.press = 0; endHold(); }, 80); }, n !== 'blur');   // after the click this release makes
+      root.addEventListener(n, function () { clearTimeout(holdT); clearTimeout(letGo); letGo = setTimeout(function () { G.press = 0; endHold(); }, 80); }, true);   // after the click this release makes
     });
     var board = $('board'), down = null;
     var padState = { id:'', ready:false, previous:[], dir:'', at:0, controls:false };
@@ -10150,6 +10130,20 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       var r = board.getBoundingClientRect();
       if (root.LG3 && root.LG3.live()) { var hit = root.LG3.pick(cx - r.left, cy - r.top); return VIEW.tile(hit.x, hit.y); }
       return VIEW.tile(Math.floor((cx - r.left) * VIEW.COLS / r.width), Math.floor((cy - r.top) * VIEW.ROWS / r.height));
+    }
+    // Lanterns are taller than their tile: the top half is drawn over the tile behind it, and a phone's tile is smaller
+    // than a fingertip. So a drag goes by the lantern one sees under the finger, not by the bare tile.
+    // Returns the lantern whose middle is nearest, within `reach` tiles.
+    function lampAt(cx, cy, reach, skip) {
+      var r = board.getBoundingClientRect(), D3 = root.LG3 && root.LG3.live(), px = cx - r.left, py = cy - r.top, best = null, bd = reach;
+      function spot(x, y) { return D3 ? root.LG3.point(x, y) : { x: x * r.width / VIEW.COLS, y: y * r.height / VIEW.ROWS }; }
+      G.st.towers.forEach(function (tw) {
+        if (tw.id === skip) return;
+        var v = VIEW.tile(tw.x, tw.y), c = spot(v.x + .5, v.y + .5), w = Math.abs(spot(v.x + 1, v.y + .5).x - spot(v.x, v.y + .5).x), h = Math.abs(spot(v.x + .5, v.y + 1).y - spot(v.x + .5, v.y).y);
+        var d = Math.hypot((px - c.x) / w, (py - c.y) / h + .15);
+        if (d < bd) { bd = d; best = tw; }
+      });
+      return best;
     }
     // where a dragged lantern would land: the lantern under the finger, else the free tile, else a lantern close by
     function dropAt(cx, cy, id) {
