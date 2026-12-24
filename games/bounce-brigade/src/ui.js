@@ -396,6 +396,7 @@
   function partyHint() {
     var solo = B.soloBall(st);
     if (st.stageNo === 1 && st.shots === 0) return T('누른 채로 겨누고, 떼면 쏴요');
+    if (lastFew()) return words('거의 다 깼어요! 점선이 노란 테두리 벽돌에 닿으면 쏘세요', 'Almost there! Shoot when the dotted line ends at a yellow-framed brick');
     if (st.stageNo === 1) return words('빨간 폭탄을 맞히면 옆 폭탄까지 줄줄이 터져요', 'Hit a red bomb and the ones beside it go off too');
     if (st.stageNo ? st.bossAt : st.stage === st.bossAt) return words('두목 옆 폭탄을 터뜨리면 크게 아파해요', 'Bombs next to the boss hurt it a lot');
     if (st.stageNo <= 4 && solo) return words(T(B.UPS[solo].name) + '은 다른 공을 만나면 합쳐져요', 'Your ' + T(B.UPS[solo].name) + ' melts together with the next different ball');
@@ -748,9 +749,13 @@
 
   }
   var aimCache = null;
+  // The last few bricks of a picture wall are thin targets: the dotted line then runs on through four bounces and
+  // marks the brick it ends up at, so clearing them is a shot to line up and not a guess.
+  var LAST_FEW = 5;
+  function lastFew() { return !!st.party && !!st.allBricks && !st.boss && !st.spawnLeft && B.bricksLeft(st) <= LAST_FEW; }
   function currentAimPreview() {
     if (!aimCache || aimCache.st !== st || aimCache.k !== aimK || aimCache.shots !== st.shots || aimCache.grid !== st.grid || aimCache.lx !== st.lx || aimCache.sweep !== st.sweep || aimCache.guide !== st.guide) {
-      aimCache = { st: st, k: aimK, shots: st.shots, grid: st.grid, lx: st.lx, sweep: st.sweep, guide: st.guide, value: B.aimPreview(st, aimK, st.guide ? 3 : st.course ? 2 : 1) };
+      aimCache = { st: st, k: aimK, shots: st.shots, grid: st.grid, lx: st.lx, sweep: st.sweep, guide: st.guide, value: B.aimPreview(st, aimK, lastFew() ? 4 : st.guide ? 3 : st.course ? 2 : 1) };
     }
     return aimCache.value;
   }
@@ -910,6 +915,10 @@
       if (contact) {
         g.strokeStyle = '#ffd34d'; g.lineWidth = 2;
         ART.circ(g, contact.x, contact.y, 5); g.stroke();
+      }
+      if (!target && preview.struck != null && lastFew()) {
+        var end = findEnt(preview.struck);
+        if (end && !end.dead) { var er = entRect(end); g.strokeStyle = '#ffd34d'; g.lineWidth = 2; g.strokeRect(er.x - 1.5, er.y - 1.5, er.w + 3, er.h + 3); }
       }
       if (target && !target.dead) {
         var tr = entRect(target);

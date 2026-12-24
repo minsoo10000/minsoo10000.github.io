@@ -49,3 +49,10 @@ assert.equal(liveBoss.ents[0].hp,bossPreview.first.hp);assert.equal(liveBoss.ent
 for(let i=0;i<1500&&!liveBoss._contact&&liveBoss.phase==='fly';i++)W.stepVolley(liveBoss);
 for(const k of ['kind','id','axis','x','y'])assert.equal(liveBoss._contact[k],bossPreview.first[k]);
 console.log('PASS read-only exact first-contact cases',cases);
+// The brick at the end of a bank shot: named as soon as the line reaches it, and only then. The first contact stays what it was.
+{
+  const st=B.newGame(B.allBricksKey(B.partyJourneyKey(1,B.BASE_POOL,{}))),live=st.ents.filter(e=>!e.dead&&B.FOES[e.t].kind!=='o');live.slice(3).forEach(e=>{e.dead=true;});st.ents=st.ents.filter(e=>!e.dead);B.rebuild(st);
+  let direct=0,banked=0;for(let k=5;k<=175;k++){const one=B.aimPreview(st,k,1),four=B.aimPreview(st,k,4);assert.deepEqual(four.first,one.first);
+    if(one.struck!=null){assert.equal(one.struck,one.first.id);assert.equal(four.struck,one.struck);direct++;}else if(four.struck!=null){assert(st.ents.some(e=>e.id===four.struck));assert.equal(four.first.kind,'wall');banked++;}}
+  assert(direct>0&&banked>direct,'four bounces show far more ways in: '+direct+' / '+banked);console.log('PASS the last bricks can be lined up off the walls',direct,banked);
+}
