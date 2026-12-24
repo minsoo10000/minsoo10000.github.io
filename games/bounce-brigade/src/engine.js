@@ -1263,8 +1263,8 @@
     var type = list[0] || 'n';
     var sp = (type === 'heavy' ? SPEED * 0.8 : SPEED) / SUB;
     var x = st.lx, y = H - R - 0.5, vx = AIM[k][0] * sp, vy = AIM[k][1] * sp;
-    var pts = [[x, y]], first = null, count = 0;
-    bounces = Math.max(1, Math.min(3, bounces | 0));
+    var pts = [[x, y]], first = null, struck = null, count = 0;      // struck: the first brick on the route, however many walls it takes
+    bounces = Math.max(1, Math.min(6, bounces | 0));
     for (var n = 0; n < 6000; n++) {
       var raw = x + vx, wallX = raw < R || raw > W - R;
       var nx = reflectedNext(x, vx, R, W - R);
@@ -1275,8 +1275,9 @@
       if (wallX || ex) {
         var cx = nx;
         if (!first) first = { kind: wallX ? 'wall' : 'brick', id: wallX ? null : ex.id, hp: wallX ? null : ex.hp, shield: wallX ? null : (ex.shield || 0), x: cx, y: y, axis: 'x', step: n };
+        if (ex && struck == null) struck = ex.id;
         pts.push([cx, y]);
-        if (++count >= bounces) return { points: pts, first: first, type: type };
+        if (++count >= bounces) return { points: pts, first: first, struck: struck, type: type };
       }
       raw = y + vy;
       var wallY = raw < R, ny = wallY ? reflectedNext(y, vy, R, Infinity) : raw;
@@ -1286,12 +1287,13 @@
       if (wallY || ey) {
         var cy = ny;
         if (!first) first = { kind: wallY ? 'wall' : 'brick', id: wallY ? null : ey.id, hp: wallY ? null : ey.hp, shield: wallY ? null : (ey.shield || 0), x: x, y: cy, axis: 'y', step: n };
+        if (ey && struck == null) struck = ey.id;
         pts.push([x, cy]);
-        if (++count >= bounces) return { points: pts, first: first, type: type };
+        if (++count >= bounces) return { points: pts, first: first, struck: struck, type: type };
       }
       if (y >= H - R && vy > 0) break;
     }
-    pts.push([x, y]); return { points: pts, first: first, type: type };
+    pts.push([x, y]); return { points: pts, first: first, struck: struck, type: type };
   }
   function traceAim(st, k, bounces) {
     var preview = aimPreview(st, k, bounces || 1);

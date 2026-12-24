@@ -25,7 +25,7 @@
       open: m => m, more: '새 매대', moreSub: m => m + ' 한 곳 더', full: '최대', crewFull: '세 명 다 찼어요', short: n => '동전 ' + n + '개 더 필요해요',
       invest: '한 번에 강화', investSub: n => n + '가지 가능', investHire: m => m + ' 먼저', investNext: (m, n) => m + '까지 ' + n, speed: ['빠르게', '느긋하게'],
       teach: '손님 터치: 직접 조리·배달 | 알바 고용: 자동 작업', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
-      bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
+      bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', cover: { cook: '사장님은 주방으로!', service: '사장님은 홀로!' }, wages: n => '한 번에 강화는 내일 알바비 ' + n + '개를 남겨 둬요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
       left: '남은 밤', night: (a, b) => a + '-' + b, done: ['오늘은 아쉬웠어요', '별 하나!', '별 둘!', '별 셋!'], over: '이번 여행은 여기까지예요', overText: (n, k) => n + '번째 밤까지 왔어요. ' + (k ? '달조각 ' + k + '개로 더 세져서 다시 떠나요.' : '다시 떠나면 더 멀리 갈 수 있어요.'), lost: n => '목표를 못 채워 등불 하나가 꺼졌어요. ' + n + '개 남았어요.',
       stat: ['번 돈', '받은 손님', '직접 챙긴 손님', '놓친 손님'], goal: '목표', rumor: '손님들 소문 하나를 골라요', chosen: '골랐어요. 다음 밤에 바로 쓰여요', plan: '내일 장사 방식을 하나 골라요', shop: '동전으로 강화', meta: '달조각으로 영구 강화', metaAll: '한 번에', ready: n => n + '가지 가능', arrange: '매대 배치', pick: '하나를 골라 주세요', next: '다음 밤',
       plans: { compact: ['짧은 길', '음식을 더 빨리 내줘요'], warm: ['보온 진열대', '음식이 오래 따뜻하고 팁이 늘어요'], tray: ['넓은 진열대', '두 그릇 더 만들어 둬요'] },
@@ -39,7 +39,7 @@
       open: m => m, more: 'Stall +1', moreSub: m => 'One more ' + m, full: 'Max', crewFull: 'All three hired', short: n => n + ' more coins needed',
       invest: 'Upgrade all', investSub: n => n + (n === 1 ? ' ready' : ' ready'), investHire: m => m + ' first', investNext: (m, n) => m + ' in ' + n, speed: ['Faster', 'Easy pace'],
       teach: 'Tap a guest to cook & deliver. Hire cooks + servers for automatic work.', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
-      bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
+      bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', cover: { cook: 'You take the kitchen!', service: 'You take the floor!' }, wages: n => 'Upgrade all keeps ' + n + ' coins for tomorrow’s helpers', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
       left: 'Night left', night: (a, b) => a + '-' + b, done: ['So close tonight', 'One star!', 'Two stars!', 'Three stars!'], over: 'This tour ends here', overText: (n, k) => 'You reached night ' + n + '. ' + (k ? 'Spend ' + k + ' moon shards and set out stronger.' : 'You will get further next time.'), lost: n => 'The goal was missed, so one lantern went out. ' + n + ' left.',
       stat: ['Earned', 'Guests', 'Served by you', 'Walked away'], goal: 'Goal', rumor: 'Pick one rumour', chosen: 'Picked. It counts from the next night', plan: 'Pick how you run the stall', shop: 'Spend coins', meta: 'Permanent boosts', metaAll: 'All at once', ready: n => n + ' ready', arrange: 'Arrange stalls', pick: 'Pick one first', next: 'Next night',
       plans: { compact: ['Short path', 'Serve faster'], warm: ['Warm shelf', 'Food stays warm, bigger tips'], tray: ['Wide shelf', 'Two more dishes ready'] },
@@ -77,14 +77,16 @@
   function buy(id, b) { const s = run(); if (!api.can()) return; if (E.buy(s, id)) { api.sound('upgrade'); const w = T(); say(id.startsWith('station:') || id === 'tteok' ? w.more + '!' : w.bought(w.up[id][0], s.lv[id]) + w.up[id][1]); bump(b); api.changed(); } }
   // what the one button is about to buy, in the words of its tile
   function itemName(id) { const w = T(); return id === 'tteok' ? api.t().tteok : id.startsWith('hire-') ? w.hire[id.slice(5)][0] : w.up[id][0]; }
-  function investAll(b) { const s = run(); if (!api.can()) return; const got = E.invest(s), list = Object.entries(got); if (!list.length) return; api.sound('chapter'); bump(b); say(list.map(([id, n]) => itemName(id) + ' +' + n).join(', ')); api.changed(); }
+  function investAll(b) { const s = run(); if (!api.can()) return; const got = E.invest(s), list = Object.entries(got); if (!list.length) return; api.sound('chapter'); bump(b); say(list.map(([id, n]) => itemName(id) + ' +' + n).join(', ') + cover()); api.changed(); }
+  // one helper cannot run both sides: an idle owner steps in on the other one, and the line under the scene says so
+  function cover() { const s = run(); return E.cover(s) ? ' · ' + T().cover[s.ops.focus] : ''; }
   // demand per menu decides which stall is worth doubling
   function busiest(s) { const n = {}; for (const c of s.customers) n[c.menu] = (n[c.menu] || 0) + 1; return s.stations.map(z => z.id).filter((id, i, a) => a.indexOf(id) === i).sort((a, b) => (n[b] || 0) - (n[a] || 0) || E.price(s, b) - E.price(s, a))[0]; }
   function build() {
     dock = $('managerDock'); if(!$('liveArrange')){const b=document.createElement('button');b.id='liveArrange';b.type='button';b.setAttribute('aria-pressed','false');b.onclick=()=>{if(api.live())api.arrange();};$('pause').before(b);} $('focusChoices').replaceChildren(); $('quickChoices').replaceChildren(); tiles = new Map();
     for (const id of POSTS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.focus = id; b.innerHTML = '<i>' + ICON[id === 'balanced' ? 'walk' : id] + '</i><span></span>'; b.onclick = () => { if (api.can() && E.focus(run(), id, true)) api.sound('pickup'); }; $('focusChoices').append(b); }
     const add = (key, icon, fn) => { const b = tile(key, icon, () => fn(b)); tiles.set(key, b); $('quickChoices').append(b); };
-    for (const role of ['cook', 'service']) add('hire-' + role, ICON[role], b => { if (api.can() && E.hire(run(), role)) { api.sound('upgrade'); say(T().hired); bump(b); } });
+    for (const role of ['cook', 'service']) add('hire-' + role, ICON[role], b => { if (api.can() && E.hire(run(), role)) { api.sound('upgrade'); say(T().hired + cover()); bump(b); } });
     for (const id of UPS) add(id, ICON[id], b => buy(id, b));
     add('stall', ICON.stall, b => { const s = run(); buy(s.stations.some(z => z.id === 'tteok') ? 'station:' + busiest(s) : 'tteok', b); });
     let foot = $('dockFoot'); if (!foot) { foot = document.createElement('div'); foot.id = 'dockFoot'; dock.append(foot); }
@@ -127,8 +129,8 @@
     for (const role of ['cook', 'service']) { const cost = E.hireQuote(s, role), n = o.crew[role]; put(tiles.get('hire-' + role), w.hire[role][0] + (n ? ' ' + n : ''), full ? w.crewFull : w.hire[role][1], full ? '✓' : N(cost), !on || full || s.coins < cost, full ? w.crewFull : lack(w, cost, s), !full && !n && s.coins >= cost); }
     for (const id of UPS) { tiles.get(id).dataset.want = top?.id === id ? '1' : ''; upgradeTile(tiles.get(id), s, id); }
     const first = !s.stations.some(z => z.id === 'tteok'), menu = first ? 'tteok' : busiest(s), cost = first ? E.firstTteokQuote(s) : E.stationQuote(s, menu); put(tiles.get('stall'), first ? w.open(t.tteok) : w.more, first ? t.tteok + ' ' + N(E.price(s, 'tteok')) : w.moreSub(t[menu]), cost === null ? w.full : N(cost), !on || cost === null || s.coins < cost, cost === null ? w.full : lack(w, cost, s), first && s.coins >= 40);
-    const all = $('investAll'), can = UPS.filter(id => s.coins >= E.quote(s, id)).length + (first && s.coins >= 40 ? 1 : 0), name = top && itemName(top.id), hireNow = top?.ready && !!top.role;
-    set(all.querySelector('b'), w.invest); set(all.querySelector('small'), hireNow ? w.investHire(name) : can ? w.investSub(can) : top ? w.investNext(name, N(Math.ceil(top.cost - s.coins))) : w.full); all.disabled = !on || !(can || hireNow);
+    const all = $('investAll'), purse = E.spendable(s), can = UPS.filter(id => purse >= E.quote(s, id)).length + (first && purse >= 40 ? 1 : 0), name = top && itemName(top.id), hireNow = top?.ready && !!top.role;
+    set(all.querySelector('b'), w.invest); set(all.querySelector('small'), hireNow ? w.investHire(name) : can ? w.investSub(can) : top ? w.investNext(name, N(Math.ceil(top.short))) : w.full); all.disabled = !on || !(can || hireNow);
     $('interact').disabled = !on; set($('interact'), o.speed === 1 ? '▶▶ ' + w.speed[0] : '▶ ' + w.speed[1]); $('interact').setAttribute('aria-pressed', String(o.speed === 2));
   }
   // ---- the closing card
@@ -143,8 +145,8 @@
     const stats = [[w.stat[0], N(s.revenue)], [w.goal, N(E.goal(s))], [w.stat[1], s.served], [w.stat[2], s.ops.cared || 0], [w.stat[3], s.lost]]; for (const [k, v] of stats) { const x = el('div'); x.append(el('small', '', k), el('b', '', String(v))); $('stats').append(x); }
     if (daily) { $('panelTitle').textContent = w.daily + ' · ' + w.done[s.stars]; $('panelText').hidden = false; $('panelText').textContent = (api.lang()==='ko'?'조리·운반 규칙 v2 · ':'Cooking & delivery rules v2 · ')+w.best(N(saved.daily.bestWork?.[s.day] || s.revenue))+(saved.daily.best[s.day]!=null?' / '+(api.lang()==='ko'?'이전 자동 규칙 v1: ':'Previous automatic rules v1: ')+N(saved.daily.best[s.day]):'');if(s.serviceRules!==2)$('panelText').textContent=(api.lang()==='ko'?'이전 자동 규칙 v1 기록: ':'Previous automatic rules v1 result: ')+N(s.revenue); $('main').disabled = false; $('main').textContent = t.dailyAgain; $('secondary').hidden = false; $('secondary').textContent = t.backTitle; return; }
     if (!over) {
-      const shop = $('shop'), head = el('h3', '', w.shop), purse = el('span', 'purse'); purse.innerHTML = ICON.coin; purse.append(N(s.coins)); head.append(purse); const all = el('button', 'allBtn', w.invest); all.type = 'button'; all.disabled = !UPS.some(id => s.coins >= E.quote(s, id)); all.onclick = () => { investAll(all); redraw(); }; head.append(all); shop.append(head);
-      const grid = el('div', 'tileGrid'); for (const id of UPS) { const b = tile(id, ICON[id], () => { buy(id, b); purse.lastChild.textContent = N(run().coins); for (const q of grid.children) upgradeTile(q, run(), q.dataset.tile); all.disabled = !UPS.some(k => run().coins >= E.quote(run(), k)); }); b.dataset.upgrade = id; upgradeTile(b, s, id); grid.append(b); } shop.append(grid);
+      const shop = $('shop'), head = el('h3', '', w.shop), purse = el('span', 'purse'); purse.innerHTML = ICON.coin; purse.append(N(s.coins)); head.append(purse); const all = el('button', 'allBtn', w.invest); all.type = 'button'; all.disabled = !UPS.some(id => E.spendable(s) >= E.quote(s, id)); all.title = w.wages(E.WAGES); all.onclick = () => { investAll(all); redraw(); }; head.append(all); shop.append(head);
+      const grid = el('div', 'tileGrid'); for (const id of UPS) { const b = tile(id, ICON[id], () => { buy(id, b); purse.lastChild.textContent = N(run().coins); for (const q of grid.children) upgradeTile(q, run(), q.dataset.tile); all.disabled = !UPS.some(k => E.spendable(run()) >= E.quote(run(), k)); }); b.dataset.upgrade = id; upgradeTile(b, s, id); grid.append(b); } shop.append(grid); shop.append(el('p', 'wageNote', w.wages(E.WAGES)));
       const p = el('p', 'pickHead', s.night === 1 ? w.plan : s.rumorChoice ? w.rumor : w.chosen); $('rumors').append(p);
       if (s.night === 1) cards($('planChoices'), ['compact', 'warm', 'tray'].map(id => ({ data: { plan: id }, name: w.plans[id][0], text: w.plans[id][1], on: s.plan === id, off: !!s.plan && s.plan !== id, pick: () => { if (E.choosePlan(run(), id)) { api.sound('upgrade'); api.changed(); redraw(); } } })));
       else if (s.rumorChoice) { const row = el('div', 'cardRow'); cards(row, s.rumorChoice.map(id => ({ data: { card: id }, ...rumorWords(s, id), pick: () => { if (E.choose(run(), id)) { api.sound('upgrade'); api.changed(); redraw(); } } }))); $('rumors').append(row); }
@@ -172,5 +174,5 @@
     const t = api.t(), box = document.createElement('div'); box.className = 'menuRows';
     for (const m of g.NSTEcon.menus) { const n = saved.meta.mastery[m.id] || 0, d = document.createElement('div'), c = document.createElement('canvas'), b = document.createElement('b'), k = document.createElement('small'); c.width = c.height = 96; const x = c.getContext('2d'); x.translate(48, 50); x.scale(1.7, 1.7); if (!n) x.globalAlpha = .35; if (!(g.NST3 && g.NST3.icon(x, 0, 0, m.id, 1))) g.NSTArt.food(x, 0, 0, m.id, 1); b.textContent = t[m.id]; k.textContent = T().served(n); d.append(c, b, k); box.append(d); } wrap.append(box);
   }
-  g.NSTDesk = { meta, map, menus, mount(x) { api = x; }, build, update, result, say, words: () => T(), icon: ICON };
+  g.NSTDesk = { meta, map, menus, mount(x) { api = x; }, build, update, result, say, cover, words: () => T(), icon: ICON };
 })(globalThis);

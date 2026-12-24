@@ -207,6 +207,7 @@ header>div:first-child{min-width:0;flex:1}header h1{overflow:hidden;text-overflo
 #panel[data-kind="result"] #shop{display:block}#shop h3{display:flex;align-items:center;gap:8px;margin:0 0 7px;font-size:15px}.purse{display:inline-flex;align-items:center;gap:4px;color:#ffdf9a}.purse svg{width:19px;height:19px}
 #panel .allBtn{width:auto;margin:0 0 0 auto;min-height:44px;padding:0 16px;font-size:14px;background:#ffc65f;color:#2a1b0c;border:0}#panel .allBtn:disabled{background:#2b3a40;color:#aab7b1}
 #panel .tileGrid{grid-template-columns:repeat(5,minmax(0,1fr))}#panel .tileGrid .tile{font-size:13px}
+#panel .wageNote{margin:6px 0 0;font-size:12px;color:#b9c7c9}
 #panel .pickHead{margin:12px 0 6px;font-size:15px;font-weight:750;color:#ffe3a6}
 #panel .cardRow,#panel[data-kind="result"] #planChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#panel #planChoices:empty{display:none}
 #panel .pickCard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0;min-height:76px;padding:8px 6px;text-align:center;font-size:14px;line-height:1.25;background:#33454b;border:2px solid #c69a55;border-radius:14px;word-break:keep-all;overflow-wrap:normal}.pickCard b{font-size:15px}.pickCard span{font-size:13px;font-weight:550;color:#ffdf9a}#panel .pickCard[aria-pressed="true"]{background:#ffdf9f;color:#2a2219;opacity:1}.pickCard[aria-pressed="true"] span{color:#6a4312}#panel .pickCard:disabled:not([aria-pressed="true"]){opacity:.4}

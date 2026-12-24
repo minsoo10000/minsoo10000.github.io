@@ -2020,8 +2020,8 @@ canvas.in3d { background:none!important; }
     var type = list[0] || 'n';
     var sp = (type === 'heavy' ? SPEED * 0.8 : SPEED) / SUB;
     var x = st.lx, y = H - R - 0.5, vx = AIM[k][0] * sp, vy = AIM[k][1] * sp;
-    var pts = [[x, y]], first = null, count = 0;
-    bounces = Math.max(1, Math.min(3, bounces | 0));
+    var pts = [[x, y]], first = null, struck = null, count = 0;      // struck: the first brick on the route, however many walls it takes
+    bounces = Math.max(1, Math.min(6, bounces | 0));
     for (var n = 0; n < 6000; n++) {
       var raw = x + vx, wallX = raw < R || raw > W - R;
       var nx = reflectedNext(x, vx, R, W - R);
@@ -2032,8 +2032,9 @@ canvas.in3d { background:none!important; }
       if (wallX || ex) {
         var cx = nx;
         if (!first) first = { kind: wallX ? 'wall' : 'brick', id: wallX ? null : ex.id, hp: wallX ? null : ex.hp, shield: wallX ? null : (ex.shield || 0), x: cx, y: y, axis: 'x', step: n };
+        if (ex && struck == null) struck = ex.id;
         pts.push([cx, y]);
-        if (++count >= bounces) return { points: pts, first: first, type: type };
+        if (++count >= bounces) return { points: pts, first: first, struck: struck, type: type };
       }
       raw = y + vy;
       var wallY = raw < R, ny = wallY ? reflectedNext(y, vy, R, Infinity) : raw;
@@ -2043,12 +2044,13 @@ canvas.in3d { background:none!important; }
       if (wallY || ey) {
         var cy = ny;
         if (!first) first = { kind: wallY ? 'wall' : 'brick', id: wallY ? null : ey.id, hp: wallY ? null : ey.hp, shield: wallY ? null : (ey.shield || 0), x: x, y: cy, axis: 'y', step: n };
+        if (ey && struck == null) struck = ey.id;
         pts.push([x, cy]);
-        if (++count >= bounces) return { points: pts, first: first, type: type };
+        if (++count >= bounces) return { points: pts, first: first, struck: struck, type: type };
       }
       if (y >= H - R && vy > 0) break;
     }
-    pts.push([x, y]); return { points: pts, first: first, type: type };
+    pts.push([x, y]); return { points: pts, first: first, struck: struck, type: type };
   }
   function traceAim(st, k, bounces) {
     var preview = aimPreview(st, k, bounces || 1);
@@ -4750,6 +4752,7 @@ canvas.in3d { background:none!important; }
   function partyHint() {
     var solo = B.soloBall(st);
     if (st.stageNo === 1 && st.shots === 0) return T('누른 채로 겨누고, 떼면 쏴요');
+    if (lastFew()) return words('거의 다 깼어요! 점선이 노란 테두리 벽돌에 닿으면 쏘세요', 'Almost there! Shoot when the dotted line ends at a yellow-framed brick');
     if (st.stageNo === 1) return words('빨간 폭탄을 맞히면 옆 폭탄까지 줄줄이 터져요', 'Hit a red bomb and the ones beside it go off too');
     if (st.stageNo ? st.bossAt : st.stage === st.bossAt) return words('두목 옆 폭탄을 터뜨리면 크게 아파해요', 'Bombs next to the boss hurt it a lot');
     if (st.stageNo <= 4 && solo) return words(T(B.UPS[solo].name) + '은 다른 공을 만나면 합쳐져요', 'Your ' + T(B.UPS[solo].name) + ' melts together with the next different ball');
@@ -5102,9 +5105,13 @@ canvas.in3d { background:none!important; }
 
   }
   var aimCache = null;
+  // The last few bricks of a picture wall are thin targets: the dotted line then runs on through four bounces and
+  // marks the brick it ends up at, so clearing them is a shot to line up and not a guess.
+  var LAST_FEW = 5;
+  function lastFew() { return !!st.party && !!st.allBricks && !st.boss && !st.spawnLeft && B.bricksLeft(st) <= LAST_FEW; }
   function currentAimPreview() {
     if (!aimCache || aimCache.st !== st || aimCache.k !== aimK || aimCache.shots !== st.shots || aimCache.grid !== st.grid || aimCache.lx !== st.lx || aimCache.sweep !== st.sweep || aimCache.guide !== st.guide) {
-      aimCache = { st: st, k: aimK, shots: st.shots, grid: st.grid, lx: st.lx, sweep: st.sweep, guide: st.guide, value: B.aimPreview(st, aimK, st.guide ? 3 : st.course ? 2 : 1) };
+      aimCache = { st: st, k: aimK, shots: st.shots, grid: st.grid, lx: st.lx, sweep: st.sweep, guide: st.guide, value: B.aimPreview(st, aimK, lastFew() ? 4 : st.guide ? 3 : st.course ? 2 : 1) };
     }
     return aimCache.value;
   }
@@ -5264,6 +5271,10 @@ canvas.in3d { background:none!important; }
       if (contact) {
         g.strokeStyle = '#ffd34d'; g.lineWidth = 2;
         ART.circ(g, contact.x, contact.y, 5); g.stroke();
+      }
+      if (!target && preview.struck != null && lastFew()) {
+        var end = findEnt(preview.struck);
+        if (end && !end.dead) { var er = entRect(end); g.strokeStyle = '#ffd34d'; g.lineWidth = 2; g.strokeRect(er.x - 1.5, er.y - 1.5, er.w + 3, er.h + 3); }
       }
       if (target && !target.dead) {
         var tr = entRect(target);

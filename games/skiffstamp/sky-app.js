@@ -73,7 +73,7 @@ function title() { cancelPull(); run = null; look = {from: 0, to: 0, u: 1}; setM
 function ready() {
   run = null; pull = {x: 0, y: 0}; drag = null; bits = []; notes = []; trail = []; view.tilt = 0; look = {from: 0, to: 0, u: 1};
   $('readyMission').textContent = craftName(rec.craft) + ' · ' + taskText(contract(rec)); $('readyMission').title = taskHint(contract(rec));
-  $('readyTip').textContent = say('Pull the plane back and let go, or just press Launch.', '비행기를 뒤로 당겼다 놓거나, 발사를 눌러요.'); setMode('ready'); $('launch').focus({preventScroll: true});
+  $('readyTip').textContent = say('Tap to fly, or pull back for a stronger start.', '톡 누르면 출발, 당겼다 놓으면 더 세게!'); setMode('ready'); $('launch').focus({preventScroll: true});
 }
 function launch(p = .8, angle = .5) {
   if (mode !== 'ready') return; const from = {x: padX() + pull.x, y: padY() + pull.y};
@@ -191,10 +191,12 @@ const local = e => { const r = canvas.getBoundingClientRect(); return {x: e.clie
 canvas.addEventListener('pointerdown', e => {
   if (e.button) return; e.preventDefault(); if (mode === 'fly') return act();
   if (mode === 'landing') return openResult(result?.record ? 0 : rec.best);
-  if (mode === 'ready' && !drag) { const p = local(e); drag = {id: e.pointerId, x: p.x, y: p.y}; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine without */ } }
+  if (mode === 'ready' && !drag) { const p = local(e); drag = {id: e.pointerId, x: p.x, y: p.y, far: 0}; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine without */ } }
 });
-window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = local(e), lim = size() * 1.35; let x = Math.min(0, p.x - drag.x), y = Math.max(-lim * .4, Math.min(lim * .8, p.y - drag.y)); const q = Math.hypot(x, y); if (q > lim) { x *= lim / q; y *= lim / q; } pull = {x, y}; });
-window.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; const q = Math.hypot(pull.x, pull.y) / (size() * 1.35), a = .5 + pull.y / (size() * 2.2); drag = null; if (q < .15) { pull = {x: 0, y: 0}; return; } launch(Math.max(.35, q), a); });
+window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = local(e), lim = size() * 1.35; let x = Math.min(0, p.x - drag.x), y = Math.max(-lim * .4, Math.min(lim * .8, p.y - drag.y)); const q = Math.hypot(x, y); if (q > lim) { x *= lim / q; y *= lim / q; } pull = {x, y}; drag.far = Math.max(drag.far, Math.hypot(p.x - drag.x, p.y - drag.y)); });
+window.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; const q = Math.hypot(pull.x, pull.y) / (size() * 1.35), a = .5 + pull.y / (size() * 2.2), tapped = drag.far < 10; drag = null;
+  // a plain tap launches like the button does; a pull that was brought back to where it began is a change of mind
+  if (q < .15) { pull = {x: 0, y: 0}; if (tapped) launch(); return; } launch(Math.max(.35, q), a); });
 function cancelPull() { const id = drag?.id; drag = null; pull = {x: 0, y: 0}; if (id !== undefined) try { canvas.releasePointerCapture(id); } catch { /* already released */ } }
 window.addEventListener('pointercancel', e => { if (drag?.id === e.pointerId) cancelPull(); });
 canvas.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerId) cancelPull(); });
