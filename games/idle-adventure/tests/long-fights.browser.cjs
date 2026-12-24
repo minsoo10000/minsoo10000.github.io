@@ -56,25 +56,23 @@ async function check(browser, fixture, offline, width, height) {
       A.equal(await p.evaluate(() => IAUI.d().att), d.att + 1);
       // The map can stay open during a long healing gap. The choice
       // stays usable for as long as the same fight goes on.
-      let elapsed = 0;
       if (d.cur === 19 && width === 1920) {
         await p.evaluate(() => { IA.step(IAUI.G(), 212.3); IAUI._hud(); });
         await p.click('#regroupMap');
         await p.waitForSelector(choice);
         await p.evaluate(() => { IA.step(IAUI.G(), 1); IAUI._hud(); });
-        elapsed = 2133;
         A.ok(await p.isEnabled(choice));
         A.equal(await p.evaluate(() => IAUI.d().cur), 19);
         await p.keyboard.press('Escape');
       }
       const outcome = await p.evaluate(limit => {
         const g = IAUI.G(), b = g.b;
-        for (let i = 0; i < limit && !b.done; i++) {
+        while (Math.round(b.time * 10) < limit && !b.done) {
           IA.step(g, 0.1); g.ev = [];
         }
         IAUI._hud();
         return [b.done, Math.round(b.time * 10)];
-      }, seconds * 10 - elapsed);
+      }, seconds * 10);
       A.deepEqual(outcome, [winTick ? 'clear' : null, winTick || seconds * 10]);
       A.equal(await p.isVisible('#regroupMap'), !winTick);
     }
