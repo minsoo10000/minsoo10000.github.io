@@ -529,12 +529,15 @@
       it.appendChild(el('div', null, '<b>' + t('meta.' + k + '.name') + '</b> <span class="lv">' + t('shop.lv', { n: N(L) }) + '</span><br>' + t('meta.' + k + '.desc') + '<br><span class="up">' + t('meta.now', { a: metaEffect(k, L), b: metaEffect(k, L + 1) }) + '</span>'));
       var b = el('button', 'buy', prog.shards >= c ? t('shop.buy', { n: N(c) }) : t('shop.poor', { n: N(c) }));
       b.disabled = prog.shards < c;
-      b.onclick = function () {
-        if (prog.shards < c) return;
-        prog.shards -= c; prog.meta[k] = L + 1; saveProg(); sfx('kup', L + 1);
-        toast(t('shop.bought', { name: t('meta.' + k + '.name'), n: N(L + 1) }));
-        renderShop();
-      };
+      holdable(b, function () {
+        var lv = prog.meta[k] || 0, cost = LG.metaCost(lv);
+        if (prog.shards < cost) return false;
+        prog.shards -= cost; prog.meta[k] = lv + 1; sfx('kup', lv + 1);
+        $('shopShards').textContent = N(prog.shards); it.querySelector('.lv').textContent = t('shop.lv', { n: N(lv + 1) });
+        it.querySelector('.up').textContent = t('meta.now', { a: metaEffect(k, lv + 1), b: metaEffect(k, lv + 2) }); b.textContent = t('shop.buy', { n: N(LG.metaCost(lv + 1)) });
+        toast(t('shop.bought', { name: t('meta.' + k + '.name'), n: N(lv + 1) }));
+        return true;
+      }, function () { saveProg(); renderShop(); });
       it.appendChild(b);
       list.appendChild(it);
     });
@@ -664,8 +667,8 @@
     $('dragPreview').hidden = true; $('board').classList.remove('dragging');
     if (!receipt) LGS.migrateRun(runStore); G.runReceipt = receipt;
     var laid = layOut(st);
-    G.st = st; G.speed = G.speed || 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
-    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
+    G.st = st; G.speed = [1, 2, 3].indexOf(prog.speed) >= 0 ? prog.speed : 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
+    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.merging = 0; clearTimeout(G.mergeT); G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
     $('game').inert = false;
     G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
@@ -1118,7 +1121,7 @@
     var q = st.queue.length > 0 ? 1 : 0;
     if (q !== G.lastWave) { G.lastWave = q; hw.classList.toggle('incoming', !!q); G.dirty = true; }
     for (var k in G.eggs) if (Date.now() - G.eggs[k].at > 800) { delete G.eggs[k]; G.dirty = true; G.handKey = ''; }
-    if (G.dirty) { G.dirty = false; refreshPanels(); }
+    if (G.dirty && !pressing()) { G.dirty = false; refreshPanels(); }
   }
 
   // ------------------------------------------------------------ panels
@@ -1131,6 +1134,29 @@
     G.kupKey = ''; $('tpSell').dataset.arm = '';
     refreshPanels();
   }
+  // Gold comes in all through a wave, and every change redraws the buttons below the garden. A button replaced between
+  // press and release loses its click, so nothing there is redrawn while a finger is down (at most 1.5 s, in case the
+  // release is never heard; holding an upgrade keeps its own numbers fresh).
+  function pressing() { return !!G.press && (!!holding || Date.now() - G.press < 1500); }
+  // Press and hold a buy button: the first purchase comes with the ordinary click, a hold repeats it faster and faster.
+  // `buy` returns false when it cannot go on; `after` redraws once the finger lifts.
+  var holding = null, holdT = 0;
+  function holdable(b, buy, after) {
+    var held = false;
+    b.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary || b.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      held = false; endHold();
+      var wait = 150;
+      holdT = setTimeout(function again() {
+        held = true; holding = after;
+        if (!buy()) { endHold(); return; }
+        wait = Math.max(45, wait * 0.93); holdT = setTimeout(again, wait);
+      }, 420);
+    });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    b.onclick = function () { if (held) { held = false; return; } if (buy()) after(); };
+  }
+  function endHold() { clearTimeout(holdT); var f = holding; holding = null; if (f) f(); }
   function refreshPanels() {
     if (!G.st) return;
     if (G.mode === 'main') refreshMain();
@@ -1297,6 +1323,46 @@
     if (r && r.ok) { G.hand = -1; G.eggs = {}; G.handKey = ''; G.readyKey = ''; if (G.mode === 'tower') setMode('main'); G.dirty = true; saveRun(); if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* */ } }
     return r;
   }
+  // Every ordinary pair of twins, over and over until none is left. Pairs a wonder could still eat are left alone, and so
+  // are wonders and legends: those stay the player's own choice. Each step is the same move as a tap on one suggestion.
+  function keptKinds(st) {
+    var all = st.towers.map(function (x) { return { t: x.type, g: x.g }; }).concat(st.hand), keep = {};
+    if (st.rules >= 13) all.forEach(function (x) {
+      var q = LG.UNIQUES[x.t] && LG.recipe13(st, x.t); if (q) keep[q.a + ':' + x.g] = keep[q.b + ':' + x.g] = 1;
+    });
+    // older rules (today's and this week's challenge): a recipe needs equal stars, so both of its parts wait
+    else all.forEach(function (x) { if (all.some(function (y) { var m = y.t !== x.t && LG.mergeResult(x, y, st); return m && m.recipe; })) keep[x.t + ':' + x.g] = 1; });
+    return keep;
+  }
+  function twinPair(st) {
+    var feed = keptKinds(st), by = {}, best = null;
+    function add(o) { var k = o.t + ':' + o.g; if (!LG.TOWERS[o.t].special && !feed[k]) (by[k] = by[k] || []).push(o); }
+    st.towers.forEach(function (x) { add({ f: x.id, t: x.type, g: x.g, x: x.x, y: x.y, tw: x }); });
+    st.hand.forEach(function (h, i) { add({ h: i, t: h.t, g: h.g }); });
+    for (var k in by) if (by[k].length > 1 && (!best || by[k][0].g < best[0].g)) best = by[k];
+    if (!best) return null;
+    // the one standing on the better stretch of path keeps its tile
+    best.forEach(function (o) { var p = o.tw && LG.placementFootprint(st, o.tw, o.x, o.y); o.v = p ? p.ground.concat(p.air).reduce(function (n, q) { return n + q.covered; }, 0) : -1; });
+    best.sort(function (p, q) { return q.v - p.v; });
+    return { a: best[best.length - 1], b: best[0] };
+  }
+  // how many merges one press would make (each pair of twins makes a star higher, which may find its own twin)
+  function twinMerges(st) {
+    var n = 0, by = {}, feed = keptKinds(st);
+    st.towers.forEach(function (x) { if (!LG.TOWERS[x.type].special) { by[x.type] = by[x.type] || []; by[x.type][x.g] = (by[x.type][x.g] || 0) + 1; } });
+    st.hand.forEach(function (h) { if (!LG.TOWERS[h.t].special) { by[h.t] = by[h.t] || []; by[h.t][h.g] = (by[h.t][h.g] || 0) + 1; } });
+    for (var k in by) for (var g = 1; g < by[k].length; g++) { var c = by[k][g] || 0; if (c < 2 || feed[k + ':' + g]) continue; n += c >> 1; by[k][g + 1] = (by[k][g + 1] || 0) + (c >> 1); }
+    return n;
+  }
+  function mergeAll() {
+    var st = G.st; if (!st || st.result || G.merging) return;
+    var left = 200, c;
+    G.merging = 1; G.hand = -1; if (G.mode === 'tower') setMode('main');
+    (function next() {
+      if (G.st !== st || st.result || !left-- || !(c = twinPair(st)) || !doCombo(c).ok) { G.merging = 0; G.readyKey = ''; G.dirty = true; return; }
+      G.mergeT = setTimeout(next, 110);
+    })();
+  }
   function silIcon(type) { var c = icon('tower', type, 24, 0, 1); c.className = 'sil'; return c; }
   function refreshReady() {
     var st = G.st, box = $('ready'), list = st.result ? [] : readyCombos(st);
@@ -1304,14 +1370,20 @@
     var near = !W && !list.length && !st.result && !st.enemies.length && !st.queue.length ? recipeHint(st) : null;
     // rules 13: the recipes of this adventure stay in view, closest to done first, with the part still missing dimmed
     var goals = W ? LG.knownRecipes(st).map(function (r) { return { r: r, s: wonderState(st, r) }; }).filter(function (x) { return !x.s.ready; }).sort(function (a, b) { return (a.s.own ? 1 : 0) - (b.s.own ? 1 : 0) || b.s.n - a.s.n; }).slice(0, Math.max(1, 3 - list.length)) : [];
-    var key = list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + goals.map(function (x) { return x.r.out + x.s.a + x.s.b + x.s.own; }).join(',') + '|' + I.lang;
+    var many = st.result || G.tut >= 0 && G.tut < 3 ? 0 : twinMerges(st); if (many < 2) many = 0;
+    var key = many + '|' + list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + goals.map(function (x) { return x.r.out + x.s.a + x.s.b + x.s.own; }).join(',') + '|' + I.lang;
     if (key === G.readyKey) return;
     G.readyKey = key;
     box.innerHTML = '';
     box.classList.toggle('on', !!(list.length || near || goals.length));
     document.body.classList.toggle('readyOn', box.classList.contains('on'));
     if (list.length) {
-      box.appendChild(el('span', 'rlabel', t('game.ready')));
+      if (many) {
+        var ab = el('button', 'rchip mergeall', '<b>' + esc(t('game.mergeAll')) + '</b><span class="rg">×' + N(many) + '</span>');
+        ab.setAttribute('aria-label', t('game.mergeAllAria', { n: N(many) }));
+        ab.onclick = function () { sfx('tap'); mergeAll(); };
+        box.appendChild(ab);
+      } else box.appendChild(el('span', 'rlabel', t('game.ready')));
       list.slice(0, 3).forEach(function (c) {
         var b = el('button', 'rchip' + (c.res.recipe ? ' recipe' : '') + (c.res.uniq ? ' wonder' : '') + (c.res.legend ? ' legend' : ''));
         b.style.setProperty('--rc', LGR.lanternColor(c.res.t));
@@ -1493,22 +1565,32 @@
       var L = st.kup[k] || 0, c = LG.kupCost(st, k), nx = LG.nextMilestone(L);
       var mine = st.towers.filter(function (x) { return x.type === k || (LG.TOWERS[x.type].from && LG.TOWERS[x.type].from.indexOf(k) >= 0); }).length;
       var abI = nx <= 30 ? nx / 5 - 1 : -1;
-      var row = el('div', 'kuprow kind-planning' + (st.gold >= c ? '' : ' poor'));
+      var row = el('div', 'kuprow kind-planning' + (st.gold >= c ? '' : ' poor') + (mine ? '' : ' unused') + (G.kupOpen === k ? ' open' : ''));
       row.dataset.k = k;
       row.appendChild(icon('tower', k, 36, Math.min(2, Math.floor(L / 10)), 1 + Math.floor(L / 10)));
       row.appendChild(el('div', 'kt', '<b>' + esc(I.title(L) + tname(k)) + '</b> <span class="lv">' + t('kup.lv', { n: N(L) }) + '</span>'));
       var more = el('div', 'kt kx', '<span class="small">' +
         t('kup.next', { n: N(nx), k: N(nx - L) }) + (abI >= 0 ? ' · ' + esc(I.ability(k, abI).name) : '') + ' · ' + (mine ? t('kup.owned', { n: mine }) : t('kup.none')) + '</span>' + upgradePreview(st,k));
-      var buy=el('button','kc','<b>'+esc(t('game.upgrade'))+'</b><span><svg><use href="#i-coin"/></svg>'+N(c)+'</span>');
+      var buy=el('button','kc','<b>'+esc(t('game.upgrade'))+'</b><span><svg><use href="#i-coin"/></svg><em>'+N(c)+'</em></span>');
       buy.setAttribute('aria-label',t('plan.buyAria',{name:tname(k),n:N(c)})); buy.disabled=st.gold<c;
       row.appendChild(buy); row.appendChild(more);
       if(st.gold<c) more.appendChild(el('span','planning-note',esc(t('plan.shortGold',{n:N(c-st.gold)}))));
-      buy.onclick = function () {
-        var r = LG.kindUpgrade(st, k);
-        if (!r.ok) { toast(t('game.gold')); return; }
-        if (G.tut === 3) endTut();
-        G.kupKey = ''; G.dirty = true; saveRun(); refreshKup();
+      // phones show small tiles; a tap on one (not on its price) opens its details, it never buys
+      row.onclick = function (e) {
+        if (buy.contains(e.target)) return;
+        G.kupOpen = G.kupOpen === k ? '' : k;
+        Array.prototype.forEach.call(list.querySelectorAll('.kind-planning'), function (x) { x.classList.toggle('open', x.dataset.k === G.kupOpen); });
+        if (G.kupOpen && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
       };
+      holdable(buy, function () {
+        var r = LG.kindUpgrade(st, k);
+        if (!r.ok) { if (!holding) toast(t('game.gold')); return false; }
+        if (G.tut === 3) endTut();
+        var lv = st.kup[k] || 0, nc = LG.kupCost(st, k);
+        row.querySelector('.lv').textContent = t('kup.lv', { n: N(lv) }); buy.querySelector('em').textContent = N(nc);
+        $('kupGold').lastChild.textContent = N(st.gold);
+        return !G.paused && !st.result && G.st === st && !(LG.kupPicks(st, k) > 0);
+      }, function () { G.kupKey = ''; G.dirty = true; saveRun(); refreshKup(); });
       list.appendChild(row);
     });
     if (st.rules >= 13) wonderRows(st, list);
@@ -1589,6 +1671,7 @@
       };
       list.appendChild(btn);
     });
+    $('toast').classList.remove('on');   // the last level's note would lie over the choices
     $('pickOv').classList.add('on');
   }
 
@@ -2020,7 +2103,7 @@
       lsDel(KEY); LGS.RUN_KEYS.forEach(lsDel); prog = loadProg(); prog.sound = snd; saveProg();
       b.textContent = t('set.resetDone'); toast(t('set.resetDone'));
     };
-    $('bSpeed').onclick = function () { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; $('bSpeed').textContent = G.speed + '×'; sfx('tap'); };
+    $('bSpeed').onclick = function () { G.speed = prog.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; saveProg(); $('bSpeed').textContent = G.speed + '×'; sfx('tap'); };
     var full = $('pFullscreen');
     function syncFullscreen() {
       // Do not ask an embedded host for permission or emit a policy error in older WebKit.
@@ -2095,6 +2178,12 @@
     };
     $('tipSkip').onclick = endTut; $('tipOk').onclick = endTut;
 
+    // press tracking for the panels below the garden (see pressing)
+    var letGo = 0;
+    $('bottom').addEventListener('pointerdown', function () { clearTimeout(letGo); G.press = Date.now(); });   // a quick second tap keeps the panel still too
+    ['pointerup', 'pointercancel', 'blur'].forEach(function (n) {
+      root.addEventListener(n, function () { clearTimeout(holdT); clearTimeout(letGo); letGo = setTimeout(function () { G.press = 0; endHold(); }, 80); }, true);   // after the click this release makes
+    });
     var board = $('board'), down = null;
     var padState = { id:'', ready:false, previous:[], dir:'', at:0, controls:false };
     function activeOverlay() { return doc.querySelector('.overlay.on'); }
@@ -2333,6 +2422,7 @@
       if (e.key === ' ') { e.preventDefault(); $('callBtn').click(); }
       else if (k === 's') doSummon();
       else if (k === 'u') $('bKup').click();
+      else if (k === 'm') mergeAll();
       else if (k === 'f') $('bSpeed').click();
     });
     SND.set(prog.sound);

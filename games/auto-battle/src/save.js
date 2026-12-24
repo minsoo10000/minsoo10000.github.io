@@ -106,7 +106,7 @@
     if (!heroOpen(d, d.hero)) d.hero = 'k';
     if (!stageOpen(d, d.stage)) d.stage = 1;
     d.heatSel = Math.max(0, Math.min(maxHeat(d, d.stage), d.heatSel | 0));
-    if ([1, 2].indexOf(d.speed) < 0) d.speed = 1;
+    if ([1, 2, 3].indexOf(d.speed) < 0) d.speed = 1;
     for (var ek in d.codexE) if (!EK.EVO[ek] || typeof d.codexE[ek] !== 'string') delete d.codexE[ek];
     return d;
   }
