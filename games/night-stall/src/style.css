@@ -263,3 +263,18 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media (any-pointer: coarse) {
   #app[data-quality="3"][data-playing="true"] :is(#interact,#focusChoices button,#quickChoices button), #app[data-quality="3"][data-playing="true"] :is(#interact,#focusChoices button,#quickChoices button) * { touch-action: none; }
 }
+
+#liveLayoutKeyboard{color:#e0ffad;text-decoration:underline;text-underline-offset:2px}#liveLayoutKeyboard:focus-visible{outline:2px solid #ffe372;outline-offset:2px}
+
+/* Overlay the scene's grid cell, choosing the clear edge using actual slot
+   geometry. A very short field can use the management rail instead. */
+#app[data-quality="3"] > #liveLayout{position:relative;inset:auto;grid-column:1;grid-row:3;align-self:start;margin:10px;min-width:0}
+#liveLayout select,#liveLayout button{min-height:44px}
+#app[data-quality="3"] > #liveLayout[data-side="bottom"]{align-self:end}
+#app[data-quality="3"] > #liveLayout[data-compact="true"]{margin:3px 6px;padding:3px 6px;gap:2px 6px}
+#app[data-quality="3"] > #liveLayout[data-side="dock"]{grid-row:4;align-self:start;margin:0}
+#app[data-layout-dock="true"] #managerDock{visibility:hidden}
+@media(min-aspect-ratio:11/10){
+ #app[data-quality="3"] > #liveLayout{grid-row:1/4}
+ #app[data-quality="3"] > #liveLayout[data-side="dock"]{grid-column:2;grid-row:3}
+}
