@@ -549,7 +549,11 @@
     }
   }
   function setW(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.style.width = v; } }
-  function setT(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.textContent = v; } }
+  // The text node stays and only its words change: Safari drops a click when the pressed text is replaced before the release.
+  function setT(el, key, v) {
+    if (ui.hud[key] === v) return; ui.hud[key] = v; var n = el.firstChild;
+    if (n && n.nodeType === 3 && n === el.lastChild) n.nodeValue = v; else el.textContent = v;
+  }
   // the shared game box look: while auto is on, a light runs around the auto button, the burst it drives and the settings switch
   function syncGlow() { ['btnAuto', 'btnFlare', 'optAutoRow'].forEach(function (id) { $(id).classList.toggle('autoglow', !!d.autoFlare); }); }
   function hud(situation) {

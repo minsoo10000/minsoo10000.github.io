@@ -28,7 +28,7 @@ const GAMES = {
         requestAnimationFrame(step);
       }));
       console.log(game, 'frames', frames, 'button changes', JSON.stringify(hits));
-      for (const [k, n] of Object.entries(hits)) if (n > frames / 6) bad.push(game + ' ' + k + ' changed ' + n + ' times in ' + frames + ' frames');
+      for (const [k, n] of Object.entries(hits)) if (n > 1) bad.push(game + ' ' + k + ' changed ' + n + ' times in ' + frames + ' frames');
       await c.close();
     }
     A.deepEqual(bad, [], 'no button is rewritten while it could be pressed');
