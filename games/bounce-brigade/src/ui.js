@@ -51,6 +51,8 @@
   function isRetiredFree(run) { var parsed=run&&B.parseKey(run.key);return !!(parsed&&!parsed.stageNo&&parsed.mode==='free'&&!run.journey); }
   function archiveRetiredFree(keepRun, original) {
     original=original===undefined?knownRaw:original;
+    // a damaged or blocked save was never read, so there is nothing to archive: play on, and save() keeps the original bytes
+    if(original===undefined)return true;
     try {
       var source=original===null?null:JSON.parse(original);
       if(!source||!isRetiredFree(source.run))return true;
