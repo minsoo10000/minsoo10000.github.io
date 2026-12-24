@@ -25,7 +25,7 @@ async function state(page){return page.evaluate(()=>({star:IAUI.d().heroes.bori.
 async function openForge(page){
  await page.locator('.dock [data-sheet="party"]').click();
  await page.locator('#sheetBody .forgeEntry').click();
-    await page.locator('.learnFold:not([open])>summary').click({timeout:1500}).catch(()=>{});
+ if(!await page.locator('.learnFold').evaluate(e=>e.open))await page.locator('.learnFold>summary').click();
  const target=page.locator('[data-act="forgeTarget"][data-id="bori"]');
  if(await target.isEnabled())await target.click();
 }

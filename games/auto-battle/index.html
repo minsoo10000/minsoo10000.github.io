@@ -482,6 +482,8 @@ a.gamebox-back[hidden] { display:none!important; }
  #offerCards .choiceMore{padding:0 7px;}
  #offerCards .choiceMore summary{min-height:30px;padding-block:5px;}
  #offerTools button{min-height:44px;padding:4px 8px;}
+ /* the longest skill texts used to push Reroll just below the screen: it now stays at the bottom edge */
+ #offerTools{position:sticky;bottom:0;z-index:1;}
 }
 @media(min-width:530px) and (max-height:440px), (orientation:landscape) and (min-width:470px) and (max-height:380px){
  #offerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;}

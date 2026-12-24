@@ -4571,9 +4571,18 @@ canvas.in3d { background:none!important; }
     return B.freeKey(seed, S.unlockedUps(d, B.BASE_POOL), d.world, S.journeyLv(d), S.starOf(d, d.world));
   }
   function resetFx() { fx = { flash: {}, parts: [], texts: [], disp: {}, last: {}, banner: null, hurt: 0, zap: [], rings: [], contacts: [], meter: null, wash: 0 }; combo = 0; flyFrames = 0; flightLast = null; flightBudget = flightMs = quietMs = 0; quickVolley = false; aiming = false; aimK = -1; aimPointer = null; syncVolleyAdvance(); }
+  // A saved run whose moves no longer replay can never be resumed. The first press says so; the second sets it aside
+  // (kept in the save and in backups) so that Play is not blocked for good. True once it is set aside.
+  var staleArm = '';
+  function setAsideRun() {
+    var id = d.run.key + '|' + d.run.log;
+    if (staleArm !== id) { staleArm = id; toast(words('저장된 판을 다시 열 수 없어요. 한 번 더 누르면 그 판은 따로 두고 새로 시작해요.', 'This saved run cannot be reopened. Press again to set it aside and start fresh.'), 4000); return false; }
+    staleArm = ''; d.staleRuns = (Array.isArray(d.staleRuns) ? d.staleRuns : []).concat([d.run]).slice(-5); d.run = null;
+    return save();
+  }
   // starting something new while another saved run waits: that run ends as a rest stop (half rewards), never lost silently
   function closeSaved() {
-    var old = B.replay(d.run.key, d.run.log); if(!old){storageState='damaged';saveWarning();return false;} d.run = null;
+    var old = B.replay(d.run.key, d.run.log); if (!old) return setAsideRun(); d.run = null;
     if (old && !old.over && old.log.length) { B.quit(old); S.recordRun(d, B.summary(old), {}); toast(T('하던 판은 쉬어 가기로 마쳤어요')); }
     return save();
   }
@@ -4645,7 +4654,7 @@ canvas.in3d { background:none!important; }
     if(!st)refreshFromDisk();if (!d.run) return false;
     if(isRetiredFree(d.run))return startJourney();
     var pending = d.run.flightScore, s = B.replay(d.run.key, d.run.log);
-    if(!s){storageState='damaged';saveWarning();return false;}
+    if(!s)return setAsideRun()&&startJourney();
     if(s.over){d.run=null;save();return startFree();}
     begin(s, d.run && d.run.journey);
     if(storageState){saveWarning();return true;}

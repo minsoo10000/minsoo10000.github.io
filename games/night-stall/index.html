@@ -1931,10 +1931,12 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
     b.querySelector('b').textContent = name; b.querySelector('small').textContent = sub; b.querySelector('em').innerHTML = pips ? '' : ''; b.querySelector('em').append(...(price === null ? [] : [price]));
     b.disabled = off; b.title = off && why ? why : sub; b.toggleAttribute('data-hot', !!hot && !off); b.setAttribute('aria-label', name + ', ' + sub + (price === null ? '' : ', ' + price) + (off && why ? ', ' + why : ''));
   }
+  // a tile can also be off because the stall is closed; only a real shortage names a number
+  const lack = (w, cost, s) => cost > s.coins ? w.short(N(Math.ceil(cost - s.coins))) : '';
   // what one more level does, in plain numbers
   function upgradeTile(b, s, id) {
     const w = T(), level = s.lv[id], full = (id === 'tray' && E.displayCapacity(s) >= 64) || (id === 'staff' && level >= 20), cost = E.quote(s, id), off = full || s.coins < cost;
-    put(b, w.up[id][0] + ' ' + level, w.up[id][1], full ? w.full : N(cost), off, full ? w.full : w.short(N(Math.ceil(cost - s.coins))), b.dataset.want === '1');
+    put(b, w.up[id][0] + ' ' + level, w.up[id][1], full ? w.full : N(cost), off, full ? w.full : lack(w, cost, s), b.dataset.want === '1');
   }
   function bump(b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
   function buy(id, b) { const s = run(); if (!api.can()) return; if (E.buy(s, id)) { api.sound('upgrade'); const w = T(); say(id.startsWith('station:') || id === 'tteok' ? w.more + '!' : w.bought(w.up[id][0], s.lv[id]) + w.up[id][1]); bump(b); api.changed(); } }
@@ -1987,9 +1989,9 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
     const [text, mood, flow] = advice(s), line = $('flowStatus'); set(line, text); line.dataset.flow = mood;
     for (const b of $('focusChoices').children) { const id = b.dataset.focus; set(b.querySelector('span'), w.post[id]); b.setAttribute('aria-pressed', String(o.focus === id)); b.toggleAttribute('data-hot', flow === id); b.disabled = !on; }
     const top = E.investPlan(s), full = o.crew.cook + o.crew.service >= 3;
-    for (const role of ['cook', 'service']) { const cost = E.hireQuote(s, role), n = o.crew[role]; put(tiles.get('hire-' + role), w.hire[role][0] + (n ? ' ' + n : ''), full ? w.crewFull : w.hire[role][1], full ? '✓' : N(cost), !on || full || s.coins < cost, full ? w.crewFull : w.short(N(Math.ceil(cost - s.coins))), !full && !n && s.coins >= cost); }
+    for (const role of ['cook', 'service']) { const cost = E.hireQuote(s, role), n = o.crew[role]; put(tiles.get('hire-' + role), w.hire[role][0] + (n ? ' ' + n : ''), full ? w.crewFull : w.hire[role][1], full ? '✓' : N(cost), !on || full || s.coins < cost, full ? w.crewFull : lack(w, cost, s), !full && !n && s.coins >= cost); }
     for (const id of UPS) { tiles.get(id).dataset.want = top?.id === id ? '1' : ''; upgradeTile(tiles.get(id), s, id); }
-    const first = !s.stations.some(z => z.id === 'tteok'), menu = first ? 'tteok' : busiest(s), cost = first ? E.firstTteokQuote(s) : E.stationQuote(s, menu); put(tiles.get('stall'), first ? w.open(t.tteok) : w.more, first ? t.tteok + ' ' + N(E.price(s, 'tteok')) : w.moreSub(t[menu]), cost === null ? w.full : N(cost), !on || cost === null || s.coins < cost, cost === null ? w.full : w.short(N(Math.ceil((cost || 0) - s.coins))), first && s.coins >= 40);
+    const first = !s.stations.some(z => z.id === 'tteok'), menu = first ? 'tteok' : busiest(s), cost = first ? E.firstTteokQuote(s) : E.stationQuote(s, menu); put(tiles.get('stall'), first ? w.open(t.tteok) : w.more, first ? t.tteok + ' ' + N(E.price(s, 'tteok')) : w.moreSub(t[menu]), cost === null ? w.full : N(cost), !on || cost === null || s.coins < cost, cost === null ? w.full : lack(w, cost, s), first && s.coins >= 40);
     const all = $('investAll'), can = UPS.filter(id => s.coins >= E.quote(s, id)).length + (first && s.coins >= 40 ? 1 : 0), name = top && itemName(top.id), hireNow = top?.ready && !!top.role;
     set(all.querySelector('b'), w.invest); set(all.querySelector('small'), hireNow ? w.investHire(name) : can ? w.investSub(can) : top ? w.investNext(name, N(Math.ceil(top.cost - s.coins))) : w.full); all.disabled = !on || !(can || hireNow);
     $('interact').disabled = !on; set($('interact'), o.speed === 1 ? '▶▶ ' + w.speed[0] : '▶ ' + w.speed[1]); $('interact').setAttribute('aria-pressed', String(o.speed === 2));
