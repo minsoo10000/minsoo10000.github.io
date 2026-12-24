@@ -19,6 +19,8 @@
   // 13 = wonder lanterns: twelve that each fight in their own way, from recipes drawn anew for every adventure.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
+  // the rules a new adventure starts with (ui.js and tools/sim.js read this; saved adventures keep their own)
+  var ADVENTURE_RULES = 13;
   var DT = 1 / 60;
 
   // ---------------------------------------------------------------- portable math
@@ -2759,7 +2761,7 @@
     parseWave: parseWave, endlessWave: endlessWave, hpScale: hpScale,
     dayKey: dayKey, validDayKey: validDayKey, dailyRule: dailyRule, dailyGame: dailyGame, dailyScore: dailyScore, DAILY_MODS: DAILY_MODS,
     shareCode: shareCode, parseShare: parseShare, verifyShare: verifyShare, cleanSeason: cleanSeason, seaMult: seaMult, replayShare: replayShare, fingerprint: fingerprint, applyMove: applyMove, TARGETS: TGT,
-    RULES: RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
+    RULES: RULES, ADVENTURE_RULES: ADVENTURE_RULES, COMBOS: COMBOS, SPECIALS: SPECIALS, SPECIAL_ORDER: SPECIAL_ORDER, RECIPES: RECIPES, RECIPE_BY_ID: RECIPE_BY_ID, KIND: KIND, HAND_MAX: HAND_MAX, META_KEYS: META_KEYS,
     summon: summon, canSummon: canSummon, pityLeft: pityLeft, PITY: PITY, runShards: runShards, metaCost: metaCost, summonCost: summonCost, place: place, canPlace: canPlace, move: move, canMove: canMove, rearrange: rearrange, autoTile: autoTile, coveredPathSegments: coveredPathSegments, placementFootprint: placementFootprint, formationReady: formationReady, captureFormation: captureFormation, checkFormation: checkFormation, restoreFormation: restoreFormation, mergeResult: mergeResult, mergeTargets: mergeTargets,
     kindUpgrade: kindUpgrade, KIND_GREAT_CHANCE: KIND_GREAT_CHANCE, kupCost: kupCost, kupPicks: kupPicks, pickBranch: pickBranch, KUP_ABIL: KUP_ABIL, KUP_BRANCH: KUP_BRANCH, kupTitle: kupTitle, KUP_TITLES: KUP_TITLES, kupStar: kupStar, kupPow: kupPow, nextMilestone: nextMilestone, recipeOpen: recipeOpen, kindDmg: kindDmg, kupLv: kupLv, sellHand: sellHand, luckChance: luckChance, luckyChance: luckyChance, luckyGrade: luckyGrade, SHINY: SHINY, chapterDef: chapterDef, stageAt: stageAt, MAX_CHAPTER: MAX_CHAPTER, gradeLv: gradeLv, power: power, COMBO_BY_ID: COMBO_BY_ID, effLv: effLv, combosAt: combosAt, towerCombos: towerCombos, relink: relink,
     UNIQUES: UNIQUES, UNIQUE_ORDER: UNIQUE_ORDER, UNIQUE_MIN: UNIQUE_MIN, LEGEND_MIN: LEGEND_MIN, drawRecipes: drawRecipes, recipe13: recipe13, knownRecipes: knownRecipes, takePage: takePage, pageBoost: pageBoost, castWonder: castWonder,
