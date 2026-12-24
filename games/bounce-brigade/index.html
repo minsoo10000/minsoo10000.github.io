@@ -404,6 +404,10 @@ canvas.in3d { background:none!important; }
 
 /* The all-bricks floor never removes a target: warn before the next volley. */
 .combatReadout .floor-danger{color:#ffb6a3}
+/* Fixed, frequently tapped controls also guard older touch browsers. Keep native pan and pinch on surrounding and scrollable UI. */
+@media (any-pointer: coarse) {
+  #btnSpeed, #btnSpeed * { touch-action: none; }
+}
 </style>
 </head>
 <body class="theme-base motion">

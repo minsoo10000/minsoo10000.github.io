@@ -1278,6 +1278,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #mainPanel .ph { order:-2; }
   #mainPanel .lanternRail { order:-1; }
 }
+/* Fixed, frequently tapped controls also guard older touch browsers. Keep native pan and pinch on surrounding and scrollable UI. */
+@media (any-pointer: coarse) {
+  :is(#bSpeed,#bSound), :is(#bSpeed,#bSound) * { touch-action: none; }
+}
 </style>
 </head>
 <body>

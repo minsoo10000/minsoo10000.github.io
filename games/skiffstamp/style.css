@@ -89,3 +89,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   #result .foot { grid-column: 1; grid-row: 2; align-self: end; align-items: stretch; margin-top: 8px }
   #result .foot .go { padding: 8px 12px; font-size: 18px; white-space: nowrap }
 }
+/* Fixed, frequently tapped controls also guard older touch browsers. Keep native pan and pinch on surrounding and scrollable UI. */
+@media (any-pointer: coarse) {
+  :is(#sound,#pause), :is(#sound,#pause) * { touch-action: none; }
+}

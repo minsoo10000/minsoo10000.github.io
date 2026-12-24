@@ -259,3 +259,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* Explicit canvas layers also prevent WebKit from covering the 3D street with the HUD canvas. */
 #app[data-quality="3"] #market{isolation:isolate}#app[data-quality="3"] #scene{position:relative;z-index:1}
 #liveLayout select{appearance:none;-webkit-appearance:none;background:#25463e;color:#f1ffef;padding-right:24px;background-image:linear-gradient(45deg,transparent 50%,#cfe9d7 50%),linear-gradient(135deg,#cfe9d7 50%,transparent 50%);background-position:calc(100% - 14px) 17px,calc(100% - 9px) 17px;background-size:5px 5px;background-repeat:no-repeat}
+/* Fixed, frequently tapped controls also guard older touch browsers. Keep native pan and pinch on surrounding and scrollable UI. */
+@media (any-pointer: coarse) {
+  #app[data-quality="3"][data-playing="true"] :is(#interact,#focusChoices button,#quickChoices button), #app[data-quality="3"][data-playing="true"] :is(#interact,#focusChoices button,#quickChoices button) * { touch-action: none; }
+}

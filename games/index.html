@@ -10,6 +10,9 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="claude:search" content="작은 게임 상자(Little Game Box)는 브라우저에서 바로 하는 작은 게임들을 모은 게임 선택 페이지입니다. 따뜻한 색 바탕에 게임마다 그림이 그려진 큰 카드와 플레이 버튼이 있고, 맨 위에 이어서 하기 카드와 오늘의 도전, 내 최고 기록 트로피가 보입니다. 한국어와 영어를 지원합니다.">
 <style>
+/* Quick navigation taps are not a zoom gesture; keep panning and deliberate pinch available. */
+html { touch-action: manipulation; }
+:where(body, body *) { touch-action: manipulation; }
 :root{color-scheme:light;--ink:#3b2618;--muted:#8a6a55;--card:#fffdf8;--line:rgba(120,72,30,.13);--sun:#ffb347;--pink:#ff8fb1;--btn:#2a1a0e;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
