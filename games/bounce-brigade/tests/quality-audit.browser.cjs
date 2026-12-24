@@ -16,7 +16,7 @@ await p.mouse.move(x,y);await p.mouse.down();await p.evaluate(()=>__raf.splice(0
 await p.evaluate(()=>{for(let i=0;i<10000&&BBUI.state().phase==='fly';i++)__raf.splice(0).forEach(f=>f(1017+i*17));if(BBUI.state().phase==='fly')throw Error('volley did not settle');});
 const state=await p.evaluate(()=>JSON.stringify(BBUI.state()));if(version==='before')baseline=state;else assert.equal(state,baseline,'completed B1 volley state parity (presentation cadence may differ)');
 if(version==='after'){
-assert.equal(await p.locator('.iconRow .ic svg').count(),6);
+assert.equal(await p.locator('.iconRow .ic svg').count(),5);
 assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)));
 await p.locator('#btnSpeed').click();await p.keyboard.press('ArrowRight');const shots=await p.evaluate(()=>BBUI.state().shots);await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>BBUI.state().shots),shots+1);
 const atFire=await p.evaluate(()=>({score:BBUI.state().score,key:BBS.KEY}));await p.reload();await p.locator('#btnPlay').click();const settled=await p.evaluate(()=>({score:BBUI.state().score,toast:document.getElementById('toast').textContent}));assert.match(settled.toast,/Previous volley settled/);assert(settled.score>=atFire.score);

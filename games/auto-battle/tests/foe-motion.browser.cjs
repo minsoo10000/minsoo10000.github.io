@@ -18,7 +18,7 @@ async function sample(p,calm){
    const c=document.querySelector('#cv'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
    let hash=2166136261;for(let i=0;i<d.length;i++)hash=Math.imul(hash^d[i],16777619);
    const L=EKR.layout(),rect=c.getBoundingClientRect(),pt=EKR.toField(rect.left+L.offX+100*L.scale,rect.top+L.offY+200*L.scale);
-   return {hash:hash>>>0,point:pt,overflow:document.documentElement.scrollWidth>innerWidth+1};
+   return {hash:hash>>>0,point:L.turned?{x:pt.y,y:pt.x}:pt,overflow:document.documentElement.scrollWidth>innerWidth+1};
  },calm);
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const results=[];try{

@@ -43,7 +43,7 @@ async function navigation(browser,url,kind,lang) {
   try {
     const party=p.locator('.dock [data-sheet=party]');
     await party.click();
-    const hero=p.locator('#sheetBody [data-act=hero][data-id=bori]');
+    const hero=p.locator('#sheetBody .info[data-act=hero][data-id=bori]');
     await hero.press('Enter');
     const gear=p.locator('#ovHero [data-act=slot][data-slot=w]');
     await gear.click(); await p.locator('#ovPick.on').waitFor();
