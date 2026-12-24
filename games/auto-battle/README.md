@@ -66,7 +66,9 @@
 ```
 npm run build    # index.html 다시 만들기
 npm test         # 빌드 최신인지 + 규칙 테스트 + 화면 흐름 테스트
-npm run sim -- --stage 24 --n 60     # (--hero --camp h3d2 --all --daily 14 --journey 6 --idle --sharp)
+npm run sim:journey                  # 새 저장으로 여정을 거듭하며 야영지를 사는 플레이어 6명 (--idle --sharp --week 2)
+npm run sim:all -- --camp h3d2       # 같은 야영지로 1-1부터 여정 40번: 스테이지마다 도착한 수, 지킨 비율, 도착 레벨
+npm run sim -- --stage 1 --n 60      # 한 스테이지를 레벨 1 지킴이로 (게임에서 이렇게 하는 건 1-1뿐)
 ```
 입력 기록: `f<틱>` 폭발, `l<틱>` 장작, `a<틱>:<0|1>:0` 자동, `q<틱>` 그만, `p<n>`/`r`/`k<n>` 고르기·다시 뽑기·잠금. (예전 `g` 이동은 없어져서 거부돼요.)
 규칙을 바꿨다면 `RULESET`을 올리고 `node tools/make-fixtures.js`로 고정본을 새로 만들어요.
