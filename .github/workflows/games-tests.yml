@@ -47,6 +47,16 @@ jobs:
       - name: Hub Korean/English words and game list (no packages)
         working-directory: games/hub
         run: npm test
+  pacing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Night Stall Tour whole-tour pacing (slow, no packages)
+        working-directory: games/night-stall
+        run: npm run test:pacing
   browser:
     runs-on: ubuntu-latest
     steps:

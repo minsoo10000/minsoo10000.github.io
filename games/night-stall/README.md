@@ -13,5 +13,6 @@ Run a night-market stall. Food cooks and goes out by itself; you decide where to
 ## Code
 - `src/engine.js` rules at a fixed step, no drawing. `src/stage.js` the scene, who walks where and what can be tapped (people and dishes follow the rules a moment later, so nobody pops in; `tests/walk.test.js`). `src/desk.js` the tiles, HUD and closing card. `src/ui.js` flow, saves, input. `src/render.js` also draws the older walking modes that old saves may hold.
 - `node tools/build.js` writes `index.html` and `../hub/night-status.js`; `--crazygames` writes the CrazyGames build.
-- `npm test` rules and pacing; `node tests/hands.browser.cjs` real taps on five screen sizes. The older `*-ui.cjs` files describe the previous screens and are kept for reference.
+- `npm test` rules and quick pacing checks; `npm run test:pacing` (about 100 s) plays three whole first tours with the real rules, with and without permanent boosts (CI runs it as its own job); `node tests/hands.browser.cjs` real taps on five screen sizes. The older `*-ui.cjs` files describe the previous screens and are kept for reference only: no npm script runs them.
+- `src/render.js` draws the older walking stall (quality 1 and 2). New tours are quality 3 and use `src/stage.js`, but a tour saved by an older version still resumes on the older drawing, so that path stays.
 - Saves: `nst.director.save` (and `.bak`, `.broken`); older `nst.save` data is read, never overwritten.

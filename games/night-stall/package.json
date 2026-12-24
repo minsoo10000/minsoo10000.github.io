@@ -5,15 +5,11 @@
   "scripts": {
     "build": "node tools/build.js",
     "test": "node --test tests/*.test.js",
+    "test:pacing": "node --test tests/pacing.sim.cjs",
     "test:ui": "node tests/hands.browser.cjs",
     "bot": "node tools/bot.js",
     "build:crazygames": "node tools/build.js --crazygames",
-    "test:ui:m1": "node tests/m1-ui.cjs",
-    "test:director:ui": "node tests/director-ui.cjs",
     "test:offline": "node --test tests/management-offline.cjs",
-    "test:director:rewards": "node tests/director-rewards-ui.cjs",
-    "test:layout": "node tests/director-layout-ui.cjs",
-    "test:profile": "node tests/director-profile-ui.cjs",
     "test:touch-layout": "node tests/touch-layout.browser.cjs"
   }
 }
