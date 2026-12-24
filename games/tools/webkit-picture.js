@@ -1,7 +1,7 @@
 // Loaded into every browser test by run-browser-tests.js (node --require). The CI machines have no graphics card, so WebKit
 // draws 3D many times too slowly: clicks time out, and the games rightly switch to the flat picture in the middle of a test.
 // So a test gets one picture from start to end: WebKit looks like a browser without WebGL 2 and draws flat, and the tests
-// listed under "webkit3d" in tests/browser-tests.json, which are about the 3D picture, keep 3D (window.G3D_FORCE, the kernel's
+// listed under "webkit3d" in tests/browser-tests.json keep 3D (window.G3D_FORCE, the kernel's
 // own test switch). Chromium decides by itself, and leaving 3D is tested in tests/3d.browser.cjs.
 'use strict';
 const Module = require('module'), load = Module._load, done = new WeakSet();

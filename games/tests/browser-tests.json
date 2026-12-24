@@ -1,5 +1,5 @@
 {
- "_": "quarantine: 지금 실패하는 테스트와 이유(CI가 건너뜀, --quarantined로 돌림). 고치면 여기서 지우세요. seconds: CI에서 걸린 시간(묶음 길이를 맞추는 데만 씀). webkit3d: 3D 그림을 보는 테스트라 웹킷에서도 3D로 돌려요(나머지는 평면 그림, tools/webkit-picture.js).",
+ "_": "quarantine: 지금 실패하는 테스트와 이유(CI가 건너뜀, --quarantined로 돌림). 고치면 여기서 지우세요. seconds: CI에서 걸린 시간(묶음 길이를 맞추는 데만 씀). webkit3d: 3D 그림을 보거나 평면 그림에서는 CI 웹킷이 실패하는 테스트라 웹킷에서도 3D로 돌려요(나머지는 평면 그림, tools/webkit-picture.js).",
  "quarantine": {
   "idle-adventure/tests/core-viewport.browser.cjs": "내가 모닥불의 스킬 설명이 길게 뽑히면 작은 화면에서 다시 뽑기 단추가 최대 20px 아래로 밀려 가끔 실패함(스크롤하면 보임)",
   "night-stall/tests/hub-trust.browser.cjs": "바뀌기 전의 쉬기 화면 문구와 버튼을 기대함",
@@ -29,7 +29,9 @@
   "idle-adventure/tests/presentation.browser.cjs",
   "night-stall/tests/service-boss-hud.browser.cjs",
   "night-stall/tests/service-graphics.browser.cjs",
-  "tower-defense/tests/presentation.browser.cjs"
+  "tower-defense/tests/input-stable.browser.cjs",
+  "tower-defense/tests/presentation.browser.cjs",
+  "tower-defense/tests/reveal-controls.browser.cjs"
  ],
  "seconds": {
   "auto-battle/tests/action-tells-browser.cjs": 29,
