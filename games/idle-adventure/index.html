@@ -7159,7 +7159,11 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   function setLang(code) { L.setLang(code); applyLang(); IAR.reset(); hud(); dots(); if (sheet) renderSheet(); }
 
   // ---------------------------------------------------------------- the main screen
-  function hudText(id, value) { var el = $(id); if (el.textContent !== value) el.textContent = value; }
+  // The text node stays and only its words change: Safari drops a click when the pressed text is replaced before the release.
+  function hudText(id, value) {
+    var el = $(id), n = el.firstChild; if (el.textContent === value) return;
+    if (n && n.nodeType === 3 && n === el.lastChild) n.nodeValue = value; else el.textContent = value;
+  }
   function stageNumber(n) { return Math.floor(n).toLocaleString(L.lang() === 'ko' ? 'ko-KR' : 'en-US'); }
   function resumeInfo() {
     var go = $('titleGo'), row = $('titleSave');
@@ -7262,7 +7266,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     $('pillGold').classList.toggle('boost', G.boostT > 0);
     if (CGM) cgBoostHud();
     $('btnLeaveDaily').classList.toggle('hidden', b.mode !== 'daily');
-    var ac = $('autoChip'); if (ac) { ac.classList.toggle('on', !!d.auto); ac.classList.toggle('hidden', b.mode === 'daily'); ac.textContent = t(d.auto ? 'chip.autoOn' : 'chip.autoOff'); }
+    var ac = $('autoChip'); if (ac) { ac.classList.toggle('on', !!d.auto); ac.classList.toggle('hidden', b.mode === 'daily'); hudText('autoChip', t(d.auto ? 'chip.autoOn' : 'chip.autoOff')); }
     var tag = $('dailyTag'); tag.classList.toggle('hidden', b.mode !== 'daily'); if (b.mode === 'daily') tag.textContent = nm(b.rule) + ' · ' + L.desc(b.rule);
     // the power bar shows only while a stage keeps sending the company back
     var stuck = G.stuck && b.mode === 'farm' ? G.stuck : 0, need = $('need');
@@ -7296,7 +7300,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     $('btnRetry').parentNode && $('btnRetry').parentNode.classList && $('btnRetry').parentNode.classList.toggle('quiet', !wallSeen);   // no wall met yet: no button that does nothing
     retry.disabled = !retryTo || b.mode !== 'farm' || b.n === retryTo;
     retry.setAttribute('data-target', retryTo || 0);
-    retry.textContent = retryTo && b.mode==='farm' && b.n===retryTo ? t('retry.active',{s:IA.stageCode(retryTo)}) : retryTo ? t('main.retry', {s:IA.stageCode(retryTo)}) : t('retry.none');
+    hudText('btnRetry', retryTo && b.mode==='farm' && b.n===retryTo ? t('retry.active',{s:IA.stageCode(retryTo)}) : retryTo ? t('main.retry', {s:IA.stageCode(retryTo)}) : t('retry.none'));
     $('retryStatus').textContent = b.mode === 'daily' ? t('goal.daily') : G.retryN ? t('retry.count', {n:fmt(G.retry), s:IA.stageCode(G.retryN)}) : t(d.auto ? 'retry.auto' : 'retry.manual');
     var delta = lastChallengePower == null ? '' : t('retry.growth', {n:fmt(Math.max(0,pw-lastChallengePower))});
     if (retryTo && b.mode === 'farm') $('retryStatus').textContent += ' · ' + t('retry.need', {n:fmt(Math.max(0,IA.needPower(retryTo)-pw))}) + (delta ? ' · ' + delta : '');
@@ -7347,7 +7351,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     else if (any) st = { label: t('main.grow'), sub: careWords(todo).join(' · '), ready: true, fill: 1 };
     else st = { label: t('main.wait'), sub: t('main.waitSub', { g: fmt(c - d.gold) }), ready: false, fill: c > 0 ? Math.min(1, d.gold / c) : 0 };
     B.setAttribute('data-act', 'trainAll'); B.classList.toggle('ready', st.ready);
-    $('mainLabel').textContent = st.label; $('mainSub').textContent = st.sub;
+    hudText('mainLabel', st.label); hudText('mainSub', st.sub);
     $('mainFill').style.width = Math.round(st.fill * 100) + '%';
   }
   // the party in one row beside the big button: a tap opens that friend, a dot says something is ready there

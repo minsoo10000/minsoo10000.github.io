@@ -591,6 +591,8 @@ button:disabled{cursor:default}
  #title.on>.titleCover{grid-area:2/1;align-self:start;margin:0}
  #title.on>.titleLaunch{grid-column:2;grid-row:2/span 2;align-self:start}
  #title.on>.mapCard{grid-area:3/1;align-self:start}#title.on>#heroCard,#title.on>#challengeBox,#title.on>#btnNew,#title.on>#btnChallengeResume,#title.on>#challengeSaveNote{grid-column:2}
+ /* the launch panel fills rows 2 and 3: the keeper card goes under it, not over the daily challenge and the week's rule */
+ #title.on>#heroCard{grid-row:auto;align-self:start}
  #title .titleCover .art{height:clamp(150px,44vh,400px);width:100%;margin:0;border-radius:0;-webkit-mask-image:radial-gradient(74% 78% at 50% 44%,#000 58%,transparent);mask-image:radial-gradient(74% 78% at 50% 44%,#000 58%,transparent)}
  #title .logo{font-size:clamp(34px,4.6vw,60px)}#title .tag{font-size:clamp(14px,1.3vw,18px)}
  #title.fresh{grid-template-rows:0 1fr 0;align-content:stretch}#title.fresh>.titleCover,#title.fresh>.titleLaunch{grid-row:2;align-self:center}
@@ -5251,7 +5253,11 @@ button:disabled{cursor:default}
     }
   }
   function setW(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.style.width = v; } }
-  function setT(el, key, v) { if (ui.hud[key] !== v) { ui.hud[key] = v; el.textContent = v; } }
+  // The text node stays and only its words change: Safari drops a click when the pressed text is replaced before the release.
+  function setT(el, key, v) {
+    if (ui.hud[key] === v) return; ui.hud[key] = v; var n = el.firstChild;
+    if (n && n.nodeType === 3 && n === el.lastChild) n.nodeValue = v; else el.textContent = v;
+  }
   // the shared game box look: while auto is on, a light runs around the auto button, the burst it drives and the settings switch
   function syncGlow() { ['btnAuto', 'btnFlare', 'optAutoRow'].forEach(function (id) { $(id).classList.toggle('autoglow', !!d.autoFlare); }); }
   function hud(situation) {
