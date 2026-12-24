@@ -304,14 +304,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(await pg.evaluate(() => document.getElementById('pageOv').classList.contains('on') && LGUI.G.paused && document.querySelectorAll('.wpage').length === 3), 'three recipe pages to pick from');
   await click(pg, '.wpage'); await wait(250);
   ok(await pg.evaluate(() => !document.getElementById('pageOv').classList.contains('on') && !LGUI.G.paused && LG.knownRecipes(LGUI.G.st).length === 4 && LGUI.G.st.pages === null), 'the picked recipe is known and the stage goes on');
-  await pg.evaluate(() => { const st = LGUI.G.st, r = LG.knownRecipes(st)[0]; window.__hand = st.hand.splice(0); st.hand.push({ t: r.a, g: 2, s: 0 }, { t: r.b, g: 2, s: 0 }); window.__want = r.out; LGUI.G.handKey = LGUI.G.readyKey = ''; LGUI.G.dirty = true; });
+  await pg.evaluate(() => { const st = LGUI.G.st, r = LG.knownRecipes(st)[0]; window.__hand = st.hand.splice(0); window.__field = st.towers.splice(0); /* only the two parts, so no other combination lights up */ st.hand.push({ t: r.a, g: 2, s: 0 }, { t: r.b, g: 2, s: 0 }); window.__want = r.out; LGUI.G.handKey = LGUI.G.readyKey = ''; LGUI.G.dirty = true; });
   await wait(200);
   ok(await pg.evaluate(() => !!document.querySelector('#ready .rchip.wonder')), 'two parts at two stars light the wonder chip');
   await click(pg, '#ready .rchip.wonder'); await wait(700);
   ok(await pg.evaluate(() => document.querySelector('#legendOv.wonder.on') && document.getElementById('lgName').textContent.includes(LGI.tower(window.__want).name) && !!LGUI.prog().uniq[window.__want]), 'the wonder shows itself and goes in the book');
   await wait(400); await click(pg, '#legendOv'); await wait(150);
-  await pg.evaluate(() => { const st = LGUI.G.st; st.hand.length = 0; st.hand.push(...window.__hand); LGUI.G.handKey = LGUI.G.readyKey = ''; LGUI.G.dirty = true; });
-  ok(await pg.evaluate(() => LGUI.G.st.map === 's1-2' && LGUI.G.st.rules === 13 && LGUI.G.st.chain === 1 && LGUI.G.st.hand.length > 40 && LGUI.G.st.kup && Object.keys(LGUI.G.st.kup).length > 0), 'stage 1-2 starts with every lantern and upgrade carried over, ready in the hand');
+  await pg.evaluate(() => { const st = LGUI.G.st; st.hand.length = 0; st.hand.push(...window.__hand); st.towers.push(...window.__field); LGUI.G.handKey = LGUI.G.readyKey = ''; LGUI.G.dirty = true; });
+  ok(await pg.evaluate(() => LGUI.G.st.map === 's1-2' && LGUI.G.st.rules === 13 && LGUI.G.st.chain === 1 && LGUI.G.st.towers.length > 40 && LGUI.G.st.kup && Object.keys(LGUI.G.st.kup).length > 0), 'stage 1-2 starts with every lantern and upgrade carried over, already standing in the garden');
 
   // lose: light shards, back to 1-1, the shop
   await pg.evaluate(() => { LGUI.G.st.lives = 0; LGUI.G.st.wave = Math.max(3, LGUI.G.st.wave); });
