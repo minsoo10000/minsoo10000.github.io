@@ -19,6 +19,7 @@
     "test:party-redraw": "node tests/party-redraw.browser.cjs",
     "test:auto-merge": "node tests/auto-merge.browser.cjs",
     "test:keyboard-owner-browser": "node tests/keyboard-owner.browser.cjs",
-    "test:presentation-browser": "node tests/presentation.browser.cjs"
+    "test:presentation-browser": "node tests/presentation.browser.cjs",
+    "test:compact-title-browser": "node tests/compact-title.browser.cjs"
   }
 }

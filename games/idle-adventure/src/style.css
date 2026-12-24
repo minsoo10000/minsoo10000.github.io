@@ -942,3 +942,22 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media (any-pointer: coarse) and (min-width:560px), (any-pointer: coarse) and (min-width:320px) and (min-height:501px) {
   :is(#autoChip,#btnMain), :is(#autoChip,#btnMain) * { touch-action: none; }
 }
+
+/* Compact title: keep full copy, 44px targets and outer scroll fallback. */
+@media (orientation:landscape) and (min-width:560px) and (max-height:500px){
+ .overlay.title{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ .titleBox{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);grid-template-rows:auto 1fr;gap:4px 12px;padding:6px 12px}
+ .titleBox>.gamebox-nav{grid-column:1;grid-row:1;align-self:start;margin:0}
+ .titleBox #titleScene{grid-column:1;grid-row:2;align-self:center}
+ .titleBox:not(:has(>.gamebox-nav>:not([hidden]))) #titleScene{grid-row:1/3}
+ .titleBox .titleWords{grid-column:2;grid-row:1/3;min-width:0;display:flex;flex-direction:column;gap:3px}
+ .titleBox>.titleWords>p{margin:0;line-height:1.25}
+ .titleBox .titleMark{font-size:12px}
+ .titleBox h1{font-size:clamp(24px,4.2vw,34px);margin:0;line-height:1.12}
+ .titleBox>.titleWords>p:not([class]){font-size:14px}
+ .titleBox .titleSave{padding:3px 4px}
+ .titleBox .titleSeason{align-self:center;padding:2px 8px}
+ .titleBox .titleDeparture{font-size:13px}
+ .titleBox .go{margin:0;min-height:44px;padding:5px 8px;font-size:19px}
+ .titleBox .langs{margin:0}
+}
