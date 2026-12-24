@@ -1,5 +1,5 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),A=require('node:assert/strict'),pw=require(process.env.PLAYWRIGHT_PATH||'D:/Code/total_web_site/node_modules/playwright-core');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),A=require('node:assert/strict'),pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
 const root=path.resolve(process.env.LG_SITE_ROOT||path.resolve(__dirname,'../../..'));
 const host=http.createServer((q,r)=>{try{let f=path.join(root,new URL(q.url,'http://x').pathname);if(fs.statSync(f).isDirectory())f=path.join(f,'index.html');r.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'text/html;charset=utf-8');r.end(fs.readFileSync(f));}catch{r.writeHead(404).end();}});
 (async()=>{await new Promise(r=>host.listen(0,'127.0.0.1',r));try{for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try{for(const[width,height,touch]of [[390,844,true],[1280,800,false]]){const c=await b.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,locale:'en-US',serviceWorkers:'block'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));try{

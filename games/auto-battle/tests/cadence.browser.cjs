@@ -1,6 +1,6 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
-const pw=require(process.env.PLAYWRIGHT_MODULE||'D:/Code/total_web_site/node_modules/playwright-core'),E=require('../src/engine'),B=require('../tools/bot');
+const pw=require(process.env.PLAYWRIGHT_MODULE||'playwright-core'),E=require('../src/engine'),B=require('../tools/bot');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'));
 
 const host=http.createServer((q,r)=>{if(q.url!=='/'&&!q.url.startsWith('/embed')){r.writeHead(404).end();return;}r.setHeader('content-type','text/html;charset=utf-8');r.end(q.url.startsWith('/embed')?'<body style="margin:0"><iframe sandbox="allow-scripts allow-same-origin" style="display:block;width:100%;height:100vh;border:0" src="/"></iframe>':html)});

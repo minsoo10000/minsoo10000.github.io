@@ -1,7 +1,7 @@
 'use strict';
 // Real Game Box entry with native keyboard events, isolated synthetic browser storage only.
 const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
-const pw=require(process.env.PLAYWRIGHT_PATH||'D:/Code/total_web_site/node_modules/playwright-core');
+const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
 const root=path.resolve(process.env.LG_SITE_ROOT||path.join(__dirname,'../../..')),out=process.env.EVIDENCE_DIR;if(out)fs.mkdirSync(out,{recursive:true});
 const host=http.createServer((q,r)=>{try{let f=path.join(root,new URL(q.url,'http://fixture').pathname);if(fs.statSync(f).isDirectory())f=path.join(f,'index.html');r.setHeader('content-type',f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'text/html;charset=utf-8');r.end(fs.readFileSync(f))}catch{r.writeHead(404).end()}});
 const raw=p=>p.evaluate(()=>JSON.stringify(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])));

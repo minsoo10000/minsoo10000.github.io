@@ -153,6 +153,18 @@ function world(opts) {
     assert.throws(() => B.make({ html: base, js: 'x="pagead2.googlesyndication.com"', inline: { '../season.js': '' }, drop: ['../ads-config.js'] }), /AdSense/);
     assert.throws(() => B.make({ html: base, js: '', drop: ['../ads-config.js'] }), /\.\.\/ path/);
   });
+  await test('build: every game writes to --out=<folder>, else to the ignored games/crazygames/dist/<game>', () => {
+    const B = require('./cg-build.js');
+    assert.strictEqual(B.outDir('night-stall', ['node', 'build.js', '--crazygames']), path.join(__dirname, 'dist', 'night-stall'));
+    assert.strictEqual(B.outDir('x', ['node', 'build.js', '--crazygames', '--out=/tmp/cg-a']), path.resolve('/tmp/cg-a'));
+    assert.strictEqual(B.outDir('x', ['node', 'build.js', '--crazygames', '/tmp/cg-b']), path.resolve('/tmp/cg-b'), 'the older form still works');
+    assert.strictEqual(B.outDir('x', ['node', 'build.js', '--crazygames', '--check']), path.join(__dirname, 'dist', 'x'));
+    assert.ok(/^dist\/$/m.test(fs.readFileSync(path.join(__dirname, '.gitignore'), 'utf8')), 'dist/ is never committed');
+    for (const g of ['tower-defense', 'idle-adventure', 'auto-battle', 'bounce-brigade', 'night-stall', 'skiffstamp']) {
+      const tool = fs.readFileSync(path.join(__dirname, '..', g, 'tools', 'build.js'), 'utf8');
+      assert.ok(/outDir\('/.test(tool) && !/\/mnt\//.test(tool), g + ' uses outDir and no machine-specific folder');
+    }
+  });
   console.log(failed ? failed + ' failed' : 'all passed');
   process.exit(failed ? 1 : 0);
 })();

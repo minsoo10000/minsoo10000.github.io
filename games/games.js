@@ -12,7 +12,7 @@
  *   best   optional function(read) → short text like "별 9개"; read(key) returns the parsed JSON or null
  *   today  optional function(read) → { href, text } for the "오늘의 도전" bar
  *   soon   true for a "곧 나와요" placeholder (not clickable)
- *   isNew  optional true: a small "NEW" sticker on the card
+ *   isNew  optional 'YYYY-MM-DD', the day the game came out: a small "NEW" sticker for NEW_DAYS days after it (see isNewGame)
  * English: the hub (hub/i18n.js) turns best()/today() text like "최고 12단계" into English; a new text shape needs a line in
  * its RECORDS list, or give the game its own bestEn(read). hub/i18n.test.js checks every game has en + tagEn.
  * Order in this list = order on the screen.
@@ -23,7 +23,7 @@
   root.GAMES = [
     {
       id: 'lantern', name: '등불 정원', en: 'Lantern Garden', href: 'tower-defense/index.html',
-      cat: '전략', tag: '등불을 뽑고 합쳐서 정원을 지켜요', tagEn: 'Summon, merge and grow lanterns', color: '#ffb347', isNew: true,
+      cat: '전략', tag: '등불을 뽑고 합쳐서 정원을 지켜요', tagEn: 'Summon, merge and grow lanterns', color: '#ffb347',
       keys: ['lantern-garden:v1', 'lantern-garden:v1:run', 'lantern-garden:v1:run:adventure', 'lantern-garden:v1:run:daily', 'lantern-garden:v1:run:weekly'],
       icon: '<rect width="64" height="64" rx="14" fill="#13302f"/><circle cx="32" cy="30" r="22" fill="#ffb347" opacity=".22"/>' +
         '<rect x="22" y="16" width="20" height="28" rx="6" fill="#ffd77a"/><rect x="19" y="12" width="26" height="5" rx="2" fill="#3a2f22"/>' +
@@ -111,7 +111,7 @@
     },
     {
       id: 'skiffstamp', name: '달빛 우편선', en: 'Moonlight Airmail', href: 'skiffstamp/index.html',
-      cat: '캐주얼', tag: '톡 잡고 휙 날아, 달까지 편지를 전해요', tagEn: 'Tap to catch rings and fly the mail to the moon', color: '#79d6cd', isNew: true,
+      cat: '캐주얼', tag: '톡 잡고 휙 날아, 달까지 편지를 전해요', tagEn: 'Tap to catch rings and fly the mail to the moon', color: '#79d6cd', isNew: '2026-12-20',
       keys: ['skiffstamp-local-v1','skiffstamp-local-v2','skiffstamp-local-v2-voyage','skiffstamp-local-v2-daily','skiffstamp-flight-v1'],
       icon: '<rect width="64" height="64" rx="14" fill="#172b45"/><circle cx="49" cy="14" r="6" fill="#f3d99b"/><path d="M8 44Q28 30 53 38" stroke="#e9d5a3" stroke-width="2" fill="none" stroke-dasharray="3 4"/><g transform="translate(31 31) rotate(-12)"><path d="M-20 2L14-4Q25-3 27 1L13 5H-19z" fill="#e8dbb8"/><path d="M-7 0L-13-14H-6L7 0zM-4 3L-12 17H-3L12 3z" fill="#d68460"/><path d="M-17 1L-25-8H-20L-8 2z" fill="#e8dbb8"/></g>',
       best: function (read) { var f=read('skiffstamp-flight-v1');return f&&[1,2,3,4].includes(f.version)&&Number.isFinite(f.best)&&f.best>0?'최고 비행 '+f.best+'m':''; },
@@ -120,11 +120,19 @@
     {
       id: 'nightstall', name: '야시장 한 바퀴', en: 'Night Stall Tour', href: 'night-stall/',
       cat: '캐주얼', tag: '요리하고 손님을 맞으며 야시장 여섯 곳을 돌아요', tagEn: 'Cook, serve guests, and tour six night markets',
-      color: '#ffb347', isNew: true, keys: ['nst.director.save', 'nst.management.save', 'nst.save'],
+      color: '#ffb347', isNew: '2026-12-21', keys: ['nst.director.save', 'nst.management.save', 'nst.save'],
       icon: '<rect width="64" height="64" rx="14" fill="#252343"/><circle cx="46" cy="15" r="6" fill="#ffdc9d"/><path d="M10 28l7-11h30l7 11z" fill="#e86b4c"/><path d="M15 29h34v22H15z" fill="#b46d41"/><path d="M18 39h28v5H18z" fill="#ffdc9d"/>',
       best: function (read) { var n=root.NightStatus?root.NightStatus.best(function(k){return root.localStorage.getItem(k);}):0;return Number.isSafeInteger(n)&&n>0?'가장 멀리 '+n+'밤':''; },
       bestEn: function (read) { var n=root.NightStatus?root.NightStatus.best(function(k){return root.localStorage.getItem(k);}):0;return Number.isSafeInteger(n)&&n>0?'Farthest night: '+n:''; }
     },
     { id: 'soon1', name: '다음 게임', en: 'Next game', cat: '', tag: '새 게임을 만들고 있어요', tagEn: 'A new game is on the way', soon: true }
   ];
+  // The NEW sticker: shown from the game's isNew day for NEW_DAYS days, so it never stays on an old game.
+  var NEW_DAYS = 30;
+  root.isNewGame = function (g, now) {
+    var m = g && typeof g.isNew === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(g.isNew);
+    if (!m) return false;
+    var start = new Date(+m[1], +m[2] - 1, +m[3]).getTime(), t = (now || new Date()).getTime();
+    return t >= start && t < start + NEW_DAYS * 864e5;
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

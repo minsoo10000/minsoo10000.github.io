@@ -2,7 +2,7 @@
 // Exact files over real TCP under the public hostname. Only the controller-hardware
 // boundary and isolated synthetic game state are supplied; rendering/input are real.
 const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),crypto=require('node:crypto');
-const pw=require(process.env.PLAYWRIGHT_PATH||'D:/Code/total_web_site/node_modules/playwright-core');
+const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
 const root=path.resolve(process.env.LG_SITE_ROOT||path.join(__dirname,'../../..')),out=process.env.EVIDENCE_DIR;
 if(out)fs.mkdirSync(out,{recursive:true});
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');

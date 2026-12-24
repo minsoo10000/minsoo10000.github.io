@@ -1,7 +1,7 @@
 'use strict';
 // Real pointer gestures at normal speed. Isolated storage; no existing player data.
 const A=require('node:assert/strict'),fs=require('fs'),http=require('http'),path=require('path');
-const pw=require(process.env.PLAYWRIGHT_PATH||'D:/Code/total_web_site/node_modules/playwright-core');
+const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
 const root=path.resolve(__dirname,'../../..'),evidence=process.env.LG_RESIZE_EVIDENCE;
 const server=http.createServer((req,res)=>{let f=path.join(root,new URL(req.url,'http://local').pathname);try{if(fs.statSync(f).isDirectory())f=path.join(f,'index.html');res.setHeader('content-type',f.endsWith('.js')?'application/javascript':f.endsWith('.html')?'text/html;charset=utf-8':'text/plain');res.end(fs.readFileSync(f));}catch{res.writeHead(404).end();}});
 function snapshot(){const s=LGUI.G.st;return{gold:s.gold,rng:s.rng,srng:s.srng,log:s.log,towers:s.towers.map(t=>[t.id,t.x,t.y,t.type,t.g,t.lvl])};}

@@ -21,6 +21,17 @@ const gameKeys = [].concat(...GAMES.map(g => g.keys || []));
 
 test('Night Stall saves go into the Hub backup, and a broken one is never restored', () => { assert.deepStrictEqual(GAMES.find(g => g.id === 'nightstall').keys, ['nst.director.save', 'nst.management.save', 'nst.save']); const html=fs.readFileSync(path.join(GAMES_DIR, 'index.html'), 'utf8'); assert.ok(html.includes('api.restorePlan(originalNight, data)')); assert.ok(html.includes('api.sameRestoreSnapshot(originalNight, latest)')); assert.ok(!html.includes("!== 'localUnavailable') { try { localStorage.setItem('nst.director.save', stall)")); });
 
+test('the NEW sticker is a dated window, never a forever flag', () => {
+  for (const g of GAMES) if ('isNew' in g) assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(g.isNew), g.id + ': isNew is the release day');
+  const g = { isNew: '2026-12-20' };
+  assert.strictEqual(window.isNewGame(g, new Date(2026, 11, 19)), false, 'not before the day');
+  assert.strictEqual(window.isNewGame(g, new Date(2026, 11, 20, 9)), true);
+  assert.strictEqual(window.isNewGame(g, new Date(2027, 0, 18)), true, 'still new four weeks on');
+  assert.strictEqual(window.isNewGame(g, new Date(2027, 0, 20)), false, 'gone after thirty days');
+  assert.strictEqual(window.isNewGame({ isNew: true }), false);
+  assert.strictEqual(window.isNewGame({}), false);
+});
+
 // ---- backup keys
 // Every place a game keeps progress in this browser. A new game or a new save key goes here AND in games.js,
 // so the hub's backup file never leaves a record behind.

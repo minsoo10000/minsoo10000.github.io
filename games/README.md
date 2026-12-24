@@ -18,7 +18,15 @@
 | `idle-adventure/` | 모닥불 원정대(방치형 모험). `index.html`은 `src/`를 합친 빌드 결과 한 파일, 테스트는 `npm test` |
 | `auto-battle/` | 내가 모닥불(자동 전투, 옛 이름 모닥불 지킴이). `index.html`은 `src/`를 합친 빌드 결과 한 파일, 테스트는 `npm test` |
 | `bounce-brigade/` | 통통 원정대(공 튕기기 원정, 80단계). `index.html`은 `src/`를 합친 빌드 결과 한 파일, 테스트는 `npm test` |
-| `ci/games-tests.yml` | GitHub Actions 테스트 설정 (켜려면 `.github/workflows/`로 복사) |
+| `skiffstamp/` | 달빛 우편선(톡 잡고 날아가는 우편 비행). 빌드 없이 ES 모듈 파일들을 그대로 씀, 자기 서비스 워커 `skiffstamp/sw.js`, 테스트는 `npm test` |
+| `night-stall/` | 야시장 한 바퀴(야시장 요리·손님 맞이). `index.html`은 `src/`를 합친 빌드 결과 한 파일(빌드가 `hub/night-status.js`도 만듦), 테스트는 `npm test` |
+| `hub/status.js`, `hub/night-status.js` | 첫 화면의 "이어서 하기" 카드가 각 게임 저장을 읽는 도우미(`night-status.js`는 야시장 빌드가 만드는 파일이라 손으로 고치지 않음) |
+| `gift.js` | 모든 게임이 같이 쓰는 매일 선물(7일 도장). 각 게임 빌드가 페이지 안에 넣음 |
+| `ads-config.js`, `game-ads.js` | 광고(기본은 꺼짐). 쉬는 화면에서만, 플레이 중에는 없음 |
+| `3d/` | 3D 그림 공용 파일(아래 "3D 그림") |
+| `crazygames/` | 크레이지게임즈 올리기용 한 파일 빌드 도구(아래 "크레이지게임즈 빌드") |
+| `tools/stamp-sw.js` | 오프라인 캐시 이름을 캐시하는 파일들의 지문으로 맞춤(아래 "새 버전 올리는 순서") |
+| `tests/` | 여러 게임에 걸친 테스트(배경 음악, 매일 선물, 브라우저 확인) |
 
 주사위 던전은 별도 저장소(`minsoo10000/dice-dungeon`, `/dice-dungeon/`)에 있고, 같은 사이트라 허브 백업에 함께 들어갑니다.
 
@@ -46,11 +54,11 @@
 
 ## 새 버전 올리는 순서
 
-1. `tower-defense/src/` 수정 → `node tools/build.js`
-2. `npm test` (패키지 없이 돌아감), 가능하면 `npm run test:ui`
-3. `sw.js`의 `VERSION` 날짜 올리기 (안 올리면 오프라인 사용자는 옛 파일을 계속 씀)
-4. 저장 형식을 바꿨다면 `src/save.js`의 `SCHEMA`를 올리고 `MIGRATIONS`에 한 단계 추가, `tests/fixtures/`의 옛 저장으로 테스트
-5. 오늘의 도전 규칙(`dailyRule`, 끝없는 웨이브, 전투 수치)을 바꾸면 예전 공유 코드가 검증에 실패합니다. 바꿔야 한다면 코드 앞머리를 `LG2`로 올리고 `LG1` 코드는 "예전 버전 기록"으로 안내하세요. 테스트가 이 경우를 잡습니다.
+1. 게임의 `src/` 수정 → 그 게임 폴더에서 `node tools/build.js` (달빛 우편선은 빌드 없음). `index.html`을 직접 고치지 마세요: `npm test`가 `src/`와 다르면 실패합니다(`--check` 또는 빌드 비교 테스트).
+2. 그 게임 폴더에서 `npm test` (패키지 없이 돌아감). 첫 화면은 `hub/`에서 `npm test`.
+3. 오프라인 캐시 이름: 각 게임의 빌드가 `tools/stamp-sw.js`를 돌려 `sw.js`의 `VERSION`(그리고 `skiffstamp/sw.js`의 `CACHE`)을 캐시 파일들의 지문으로 바꿉니다. 빌드 없이 공용 파일(`music.js`, `games.js`, 달빛 우편선 파일 등)을 고쳤다면 `node games/tools/stamp-sw.js`를 직접 돌리세요. 잊으면 `hub/`의 `npm test`(CI)가 실패합니다. 손으로 날짜를 올릴 필요는 없습니다.
+4. 저장 형식을 바꿨다면 그 게임의 저장 파일(`src/save.js` 등)에서 버전을 올리고 옛 저장을 옮기는 단계를 추가, 옛 저장 예시(`tests/fixtures/` 등)로 테스트. 옛 기록은 버리지 말고 옮기세요.
+5. (등불 정원) 오늘의 도전 규칙(`dailyRule`, 끝없는 웨이브, 전투 수치)을 바꾸면 예전 공유 코드가 검증에 실패합니다. 바꿔야 한다면 코드 앞머리를 `LG2`로 올리고 `LG1` 코드는 "예전 버전 기록"으로 안내하세요. 테스트가 이 경우를 잡습니다.
 
 ## GitHub Pages가 아닌 곳으로 옮길 때
 
@@ -60,4 +68,15 @@
 - 주사위 던전 링크(`games.js`의 `/dice-dungeon/`)는 그 게임을 어디에 두는지에 맞게 고쳐야 합니다.
 - 브라우저 저장소는 사이트 주소마다 따로라서, 주소가 바뀌면 기록이 자동으로 따라가지 않습니다. 옛 주소에서 "모든 게임 기록 백업" → 새 주소에서 "백업에서 되살리기"로 옮깁니다.
 
-각 게임 `index.html`은 한 파일로 완결이라 내려받아 파일로 열어도 플레이됩니다(오프라인 캐시·설치 기능만 빠짐).
+등불 정원, 모닥불 원정대, 내가 모닥불, 통통 원정대, 야시장 한 바퀴의 `index.html`은 한 파일로 완결이라 내려받아 파일로 열어도 플레이됩니다(오프라인 캐시·설치 기능만 빠짐). 달빛 우편선은 ES 모듈 여러 파일이라 `file://`로는 브라우저가 막습니다. 웹 서버로 열거나(예: `games/`에서 `python3 -m http.server`) 크레이지게임즈 빌드(한 파일)를 쓰세요.
+
+## 테스트와 CI
+
+- GitHub Actions 설정은 저장소의 `.github/workflows/games-tests.yml` 하나뿐입니다. `games/` 안이 바뀔 때와 한 달에 한 번 돌고, 배포는 하지 않습니다. 새 게임이나 새 테스트 명령을 넣으면 여기에 한 줄 추가하세요.
+- 각 게임의 `npm test`와 `hub/`의 `npm test`, `node tests/music.test.js`, `node tests/gift.test.js`, `node crazygames/cg-core.test.js`는 패키지 없이 돌아갑니다.
+- `*.browser.cjs`와 `*-ui.cjs` 브라우저 테스트는 `playwright-core`(또는 `puppeteer-core`)와 브라우저가 필요합니다. 따로 설치한 뒤 `node 파일`로 돌리고, 다른 곳에 설치했다면 `PLAYWRIGHT_PATH`(테스트에 따라 `PLAYWRIGHT_MODULE`)로 위치를 알려 주세요. 스크린샷은 시스템 임시 폴더에 남습니다.
+
+## 크레이지게임즈 빌드
+
+- 각 게임 폴더에서 `node tools/build.js --crazygames` → `games/crazygames/dist/<게임>/index.html` (이 폴더는 `.gitignore`라 커밋되지 않음). 다른 곳에 쓰려면 `--out=<폴더>`.
+- 광고·저장은 `crazygames/cg-core.js`가 크레이지게임즈 SDK로 바꿔 주고, `crazygames/cg-build.js`가 AdSense, `../` 경로, 게임 상자 링크가 남아 있으면 빌드를 멈춥니다.

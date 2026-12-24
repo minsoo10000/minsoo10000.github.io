@@ -1,6 +1,6 @@
 'use strict';
-const fs=require('fs'),http=require('http'),path=require('path'),A=require('node:assert/strict'),pw=require(process.env.PLAYWRIGHT_ROOT||'D:/tmp/indrev-d3fa-a448-7a2/node_modules/playwright-core');
-const root=path.resolve(__dirname,'..'),out='D:/tmp/nst-m0-browser';fs.mkdirSync(out,{recursive:true});
+const fs=require('fs'),http=require('http'),path=require('path'),A=require('node:assert/strict'),pw=require(process.env.PLAYWRIGHT_ROOT||'playwright-core');
+const root=path.resolve(__dirname,'..'),out=require('node:path').join(require('node:os').tmpdir(),'nst-m0-browser');fs.mkdirSync(out,{recursive:true});
 const server=http.createServer((q,r)=>{let name=new URL(q.url,'http://local').pathname;if(name==='/')name='/index.html';let p=path.resolve(root,'.'+name);if(!p.startsWith(root+path.sep)){r.writeHead(404).end();return;}try{r.setHeader('Content-Type',p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'text/javascript':'text/plain');r.end(fs.readFileSync(p));}catch{r.writeHead(404).end();}});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let url='http://127.0.0.1:'+server.address().port;let count=0;
 try{for(const eng of ['chromium','webkit']){const b=await pw[eng].launch();try{for(const [w,h]of [[320,568],[844,390],[1280,720]]){let c=await b.newContext({viewport:{width:w,height:h},isMobile:w<900,hasTouch:w<900,locale:'en-US',reducedMotion:'reduce'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));// Freeze wall clock before loading the game: runFor alone still permits real time between actions.

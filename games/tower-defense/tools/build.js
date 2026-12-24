@@ -1,6 +1,6 @@
 // Assemble src/* into a single self-contained index.html (no build step needed to serve).
 //   node tools/build.js                 -> index.html (the github.io page)
-//   node tools/build.js --crazygames    -> the CrazyGames page: /mnt/project-files/crazygames/tower-defense/index.html
+//   node tools/build.js --crazygames    -> the CrazyGames page: games/crazygames/dist/tower-defense/index.html
 //                                          (--out=<folder> to write somewhere else)
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -23,11 +23,12 @@ function buildLive() {
   const out = path.join(__dirname, '..', 'index.html');
   fs.writeFileSync(out, html);
   console.log('wrote', out, (html.length / 1024).toFixed(1) + ' KB');
+  require('../../tools/stamp-sw.js').stamp();   // the offline cache name follows the new page
   return html;
 }
 
 // ---- CrazyGames
-const CG_OUT = '/mnt/project-files/crazygames/tower-defense';
+const CG_OUT = require('../../crazygames/cg-build.js').defaultOut('tower-defense');
 // cg-core.js gives window.GameAds, so ads.js stays out; cg.js (offers and breaks) goes in before ui.js
 const CG_FILES = FILES.filter(f => f !== 'ads.js').reduce((a, f) => (f === 'ui.js' ? a.concat('cg.js', f) : a.concat(f)), []);
 const CG_CSS = [
@@ -73,7 +74,6 @@ module.exports = { buildLive, buildCG, stripCG, FILES, CG_FILES, CG_OUT };
 
 if (require.main === module) {
   const cg = process.argv.includes('--crazygames');
-  const outArg = process.argv.find(a => a.startsWith('--out='));
-  if (cg) buildCG(outArg ? path.resolve(outArg.slice(6)) : undefined);
+  if (cg) buildCG(require('../../crazygames/cg-build.js').outDir('tower-defense'));
   else buildLive();
 }

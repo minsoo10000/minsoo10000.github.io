@@ -8,10 +8,10 @@ function build() {
   const js = FILES.map(f => '/* ---- ' + f + ' ---- */\n' + src(f)).join('\n');
   return src('index.template.html').replace('/*CSS*/', () => src('style.css')).replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'));
 }
-// CrazyGames build: one self-contained page for the CrazyGames upload (node tools/build.js --crazygames [outDir]).
+// CrazyGames build: one self-contained page for the CrazyGames upload (node tools/build.js --crazygames [--out=<folder>]).
 // The same sources without ads.js (cg-core.js provides window.GameAds), ../season.js inside the page, no ../ads-config.js,
 // no Game Box back links. The live index.html above is not touched by this.
-const CG_OUT = '/mnt/project-files/crazygames/bounce-brigade';
+const CG_OUT = require('../../crazygames/cg-build.js').defaultOut('bounce-brigade');
 const CG_CSS = [
   '#pauseFull{display:none!important}',
   // rewarded offer on the result screen: two buttons of the same size, the ad one marked with the video icon
@@ -42,7 +42,7 @@ function buildCrazyGames(outDir) {
   });
 }
 if (require.main === module && process.argv.includes('--crazygames')) {
-  const i = process.argv.indexOf('--crazygames'), dir = process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? path.resolve(process.argv[i + 1]) : CG_OUT;
+  const dir = require('../../crazygames/cg-build.js').outDir('bounce-brigade');
   const html = buildCrazyGames(dir);
   console.log('wrote', path.join(dir, 'index.html'), (Buffer.byteLength(html) / 1024).toFixed(1) + ' KB');
 } else if (require.main === module) {
@@ -51,6 +51,6 @@ if (require.main === module && process.argv.includes('--crazygames')) {
     const cur = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
     if (cur !== html) { console.error('index.html is out of date: run node tools/build.js'); process.exit(1); }
     console.log('index.html is up to date');
-  } else { fs.writeFileSync(out, html); console.log('wrote', out, (html.length / 1024).toFixed(1) + ' KB'); }
+  } else { fs.writeFileSync(out, html); console.log('wrote', out, (html.length / 1024).toFixed(1) + ' KB'); require('../../tools/stamp-sw.js').stamp(); }
 }
 module.exports = { build, FILES, buildCrazyGames, CG_OUT };

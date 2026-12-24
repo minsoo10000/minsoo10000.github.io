@@ -1,5 +1,5 @@
 'use strict';
-const {chromium,webkit}=require(process.env.PLAYWRIGHT_PATH||'D:/Code/total_web_site/node_modules/playwright-core');
+const {chromium,webkit}=require(process.env.PLAYWRIGHT_PATH||'playwright-core');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'../../..'),ev=process.env.LG_AUDIT_EVIDENCE||path.join(require('os').tmpdir(),'lantern-audit-evidence');fs.mkdirSync(ev,{recursive:true});
 const srv=http.createServer((q,r)=>{let f=path.join(root,new URL(q.url,'http://x').pathname);try{if(fs.statSync(f).isDirectory())f=path.join(f,'index.html');r.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.html')?'text/html; charset=utf-8':'text/plain');r.end(fs.readFileSync(f));}catch{r.writeHead(404).end()}});
