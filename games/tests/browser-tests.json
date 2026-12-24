@@ -5,9 +5,7 @@
   "bounce-brigade/tests/presentation.browser.cjs": "웹킷에서 진짜 3D 그림을 비교하는데, CI 기계에는 그래픽 장치가 없어 시간 안에 끝나지 않음",
   "idle-adventure/tests/audit-detail.browser.cjs": "비교 대상인 옛 커밋(25d9bf0)이 저장소에 없음",
   "idle-adventure/tests/presentation.browser.cjs": "웹킷에서 진짜 3D 그림을 비교하는데, CI 기계에는 그래픽 장치가 없어 시간 안에 끝나지 않음",
-  "night-stall/tests/service-graphics.browser.cjs": "웹킷에서 진짜 3D 그림을 비교하는데, CI 기계에는 그래픽 장치가 없어 시간 안에 끝나지 않음",
-  "tower-defense/tests/pad-help-layout.browser.cjs": "웹킷 영어 320폭 안내에서 소환 버튼 글자가 잘린다고 봄, 글꼴 차이인지 버그인지 확인 필요",
-  "tower-defense/tests/placement-footprint.browser.cjs": "놓은 등불을 눌러도 정보 칸이 안 열림: 3D 판에서 누를 자리를 평면 좌표로 계산하는 탓으로 보임"
+  "night-stall/tests/service-graphics.browser.cjs": "웹킷에서 진짜 3D 그림을 비교하는데, CI 기계에는 그래픽 장치가 없어 시간 안에 끝나지 않음"
  },
  "webkit3d": [
   "auto-battle/tests/presentation.browser.cjs",
@@ -55,6 +53,7 @@
   "idle-adventure/tests/compact-title.browser.cjs": 65,
   "idle-adventure/tests/competitiveness.browser.cjs": 59,
   "idle-adventure/tests/drill.browser.cjs": 68,
+  "idle-adventure/tests/early-flow.browser.cjs": 120,
   "idle-adventure/tests/figures.browser.cjs": 121,
   "idle-adventure/tests/formation-plan.browser.cjs": 44,
   "idle-adventure/tests/fusion.browser.cjs": 60,
@@ -102,7 +101,9 @@
   "tower-defense/tests/modal-keyboard.browser.cjs": 52,
   "tower-defense/tests/modifier-rearrange.browser.cjs": 45,
   "tower-defense/tests/native-shell.browser.cjs": 15,
+  "tower-defense/tests/pad-help-layout.browser.cjs": 165,
   "tower-defense/tests/pause-fit.browser.cjs": 66,
+  "tower-defense/tests/placement-footprint.browser.cjs": 26,
   "tower-defense/tests/placement-panel.browser.cjs": 130,
   "tower-defense/tests/planning.browser.cjs": 66,
   "tower-defense/tests/pointer-owner.browser.cjs": 44,
@@ -113,7 +114,6 @@
   "tower-defense/tests/run-slots.browser.cjs": 115,
   "tower-defense/tests/same-pad-reconnect.browser.cjs": 38,
   "tower-defense/tests/season-restore.browser.cjs": 40,
-  "idle-adventure/tests/early-flow.browser.cjs": 120,
   "tower-defense/tests/terrain.browser.cjs": 40
  }
 }
