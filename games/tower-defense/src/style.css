@@ -1231,6 +1231,11 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #game:has(#tip.on) #mainPanel .act3 { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #game:has(#tip.on) #mainPanel .act3 button { height:44px; }
 }
+/* 320px wide on its side: the English "Summon" ran past its button by a hair. */
+@media(max-width:360px) and (orientation:landscape) {
+  #game:has(#tip.on) #mainPanel .act3 button { padding-inline:1px; }
+  #game:has(#tip.on) #mainPanel .act3 b { letter-spacing:-.02em; }
+}
 
 @media(max-width:534px) and (orientation:landscape) {
   /* Keep the selected lantern's name/close and actions fixed; its targeting
