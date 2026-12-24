@@ -4,6 +4,8 @@ const LG=require('../src/engine.js'), viewRoot={LG}; vm.runInNewContext(fs.readF
 const source=fs.readFileSync(path.join(__dirname,'../src/ui.js'),'utf8');
 const begin=source.indexOf('    function tileAt(cx, cy) {'),end=source.indexOf('    board.tabIndex = 0;',begin);
 A.ok(begin>=0&&end>begin);
+const near=source.indexOf('  function lampAt(cx, cy, reach, skip) {'),nearEnd=source.indexOf('  function boardTap(cx, cy) {',near);   // shared with taps, so it sits outside the handler block
+A.ok(near>=0&&nearEnd>near);
 function fixture(){
  const st=LG.createGame(0,{rules:13,seed:74});st.gold=1000;LG.summon(st);
  const tiles=[];for(let y=0;y<LG.ROWS;y++)for(let x=0;x<LG.COLS;x++)if(LG.isBuildable(st.map,x,y,st.rules))tiles.push([x,y]);
@@ -12,8 +14,8 @@ function fixture(){
  const label=id=>labels[id]??=( {hidden:true,dataset:{},textContent:''} );
  const G={st,paused:false,drag:null,cursor:null},board={addEventListener:(k,f)=>listeners[k]=f,getBoundingClientRect:()=>({left:0,top:0,width:LG.COLS*100,height:LG.ROWS*100}),classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)},setPointerCapture:id=>captures.push(id)};
  const root={addEventListener:(k,f)=>rootListeners[k]=f};
- const context={LG,VIEW,G,board,root,down:null,doc:{querySelector:()=>null},$:label,onScreen:()=>true,t:(k)=>k,tname:k=>k,detailNum:n=>n,footprintPercent:n=>0,boardTap:()=>taps++,setMode:()=>{},placeTip:()=>{},saveRun:()=>saves++};
- vm.runInNewContext(source.slice(begin,end),context);
+ const context={LG,VIEW,G,board,root,down:null,doc:{querySelector:()=>null},$:id=>id==='board'?board:label(id),onScreen:()=>true,t:(k)=>k,tname:k=>k,detailNum:n=>n,footprintPercent:n=>0,boardTap:()=>taps++,setMode:()=>{},placeTip:()=>{},saveRun:()=>saves++};
+ vm.runInNewContext(source.slice(near,nearEnd)+source.slice(begin,end),context);
  const event=(kind,id,tile,extra={})=>listeners[kind]({pointerId:id,pointerType:'touch',isPrimary:true,button:0,clientX:tile[0]*100+50,clientY:tile[1]*100+50,...extra});
  const start=()=>{event('pointerdown',7,tiles[0]);event('pointermove',7,tiles[1]);A.ok(G.drag);};
  const unchanged=before=>{A.equal(LG.serialize(st),before);A.equal(saves,0);A.equal(taps,0);};

@@ -72,6 +72,13 @@ const isOn = (p, id) => p.evaluate(id => document.getElementById(id).classList.c
               .filter(r => r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5).length;
           });
           assert.equal(over, 0, '소환 단추 글자가 잘리지 않는다');
+          // 마우스로 소환이나 배속을 누른 뒤의 Space는 그 단추를 다시 누르지 않고, 안내대로 웨이브를 시작한다.
+          await p.evaluate(() => { LGUI.G.tut = -1; LGUI.prog().autoWave = false; LGUI.G.st.gold = 500; document.querySelector('#tip').classList.remove('on'); });
+          await p.locator('#bSummon').click();
+          const lamps = () => p.evaluate(() => LGUI.G.st.towers.length + LGUI.G.st.hand.length), had = await lamps();
+          await p.keyboard.press('Space');
+          assert.equal(await lamps(), had, '등불 정원: Space가 소환을 다시 누르지 않는다');
+          assert.equal(await p.evaluate(() => LGUI.G.st.wave), 1, '등불 정원: Space는 다음 웨이브');
           await done();
           console.log('PASS', kind, 'tower-defense');
         }
