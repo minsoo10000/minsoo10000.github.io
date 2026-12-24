@@ -93,3 +93,21 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 @media (any-pointer: coarse) {
   :is(#sound,#pause), :is(#sound,#pause) * { touch-action: none; }
 }
+
+/* The title contains a daily gift only on returning visits. Keep both flight
+   and stamp-book actions on the screen even when that extra row is present.
+   Extremely small or enlarged-text views can still scroll to every control. */
+#title { pointer-events: auto; overflow-y: auto }
+#title > * { flex: none }
+#title .gbgift button { min-height: 44px }
+@media (orientation: landscape) and (max-height: 520px) {
+  #title { gap: 8px; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) }
+  #title .name { max-width: 56%; margin: auto 0 auto 2vw }
+  #title h1 { font-size: clamp(27px, 5.2vw, 50px) }
+  #title .name p { font-size: 15px; line-height: 1.3; margin-top: 5px }
+  #title .low { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 8px; margin: 0 }
+  #title #bestLine { grid-column: 1 / -1; width: auto; font-size: 14px }
+  #title .gbgift + #bestLine { grid-column: auto }
+  #title .gbgift { width: 100%; min-width: 0; padding: 5px 8px; gap: 6px }
+  #title .low :is(.go, .soft) { width: 100%; min-width: 0; min-height: 48px; padding: 7px 12px; font-size: 17px }
+}
