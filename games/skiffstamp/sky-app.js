@@ -34,10 +34,10 @@ ui.innerHTML = `
  <div class="name"><h1>${say('Moonlight Airmail', '달빛 우편선')}</h1><p>${say('One tap, a little farther, all the way to the moon.', '톡 잡고 휙 날아서, 달까지 편지를 전해요.')}</p></div>
  <div class="low"><p id="bestLine"></p><button id="play" class="go"></button><button id="book" class="soft">${svg('stamp')}<span></span></button></div></section>
 <section id="ready"><button id="toTitle" class="round" aria-label="${say('Back to title', '처음 화면으로')}">${svg('back')}</button><p id="readyMission"></p><p id="readyTip"></p><button id="launch" class="go">${say('Launch', '발사')}</button></section>
-<section id="pick" class="veil"><div class="sheet"><h2 id="pickTitle"></h2><p id="pickPay"></p><div id="cards"></div></div></section>
-<section id="paused" class="veil"><div class="sheet small"><h2>${say('Paused', '잠깐 쉬어요')}</h2><button id="resume" class="go">${say('Keep flying', '이어 날기')}</button><button id="land" class="soft">${say('Land now and get paid', '여기서 내리고 코인 받기')}</button><button id="quit" class="soft">${say('Save and go to title', '저장하고 처음 화면으로')}</button></div></section>
-<section id="result" class="veil"><div class="sheet"><div class="head"><p id="rKick"></p><h2 id="rDist"></h2><p id="rWhy"></p><div id="rStamps"></div></div><div class="shop"><div class="wallet"><span>${say('Upgrade for the next flight', '다음 비행을 위해 강화하기')}</span><b class="chip">${svg('coin')}<span id="coins"></span></b></div><div id="career"></div><div id="ups"></div><button id="upAll" class="soft"></button><div id="planes"></div></div><div class="foot"><button id="twice" class="soft" hidden></button><button id="again" class="go">${say('Fly again', '다시 날리기')}</button><button id="home" class="soft">${say('Title', '처음 화면')}</button></div></div></section>
-<section id="album" class="veil"><div class="sheet"><h2>${say('Stamp book', '우표책')}</h2><p id="albumLine"></p><div id="stamps"></div><button id="albumClose" class="go">${say('Close', '닫기')}</button></div></section>
+<section id="pick" class="veil" role="dialog" aria-modal="true" aria-labelledby="pickTitle"><div class="sheet"><h2 id="pickTitle" tabindex="-1"></h2><p id="pickPay"></p><div id="cards"></div></div></section>
+<section id="paused" class="veil" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="sheet small"><h2 id="pauseTitle">${say('Paused', '잠깐 쉬어요')}</h2><button id="resume" class="go">${say('Keep flying', '이어 날기')}</button><button id="land" class="soft">${say('Land now and get paid', '여기서 내리고 코인 받기')}</button><button id="quit" class="soft">${say('Save and go to title', '저장하고 처음 화면으로')}</button></div></section>
+<section id="result" class="veil" role="dialog" aria-modal="true" aria-labelledby="rKick rDist"><div class="sheet"><div class="head"><p id="rKick"></p><h2 id="rDist"></h2><p id="rWhy"></p><div id="rStamps"></div></div><div class="shop"><div class="wallet"><span>${say('Upgrade for the next flight', '다음 비행을 위해 강화하기')}</span><b class="chip">${svg('coin')}<span id="coins"></span></b></div><div id="career"></div><div id="ups"></div><button id="upAll" class="soft"></button><div id="planes"></div></div><div class="foot"><button id="twice" class="soft" hidden></button><button id="again" class="go">${say('Fly again', '다시 날리기')}</button><button id="home" class="soft">${say('Title', '처음 화면')}</button></div></div></section>
+<section id="album" class="veil" role="dialog" aria-modal="true" aria-labelledby="albumTitle"><div class="sheet"><h2 id="albumTitle">${say('Stamp book', '우표책')}</h2><p id="albumLine"></p><div id="stamps"></div><button id="albumClose" class="go">${say('Close', '닫기')}</button></div></section>
 <div id="warn" role="alert" hidden>${say('This flight can’t be saved right now. Another tab may have it open. Reload to go on.', '지금은 저장할 수 없어요. 다른 탭에서 열려 있을 수 있으니 새로 고쳐 주세요.')}</div>`;
 canvas.setAttribute('aria-label', say('Tap or press Space when something is on the plane. P pauses.', '비행기에 겹칠 때 화면을 누르거나 스페이스를 눌러요. P는 일시정지예요.'));
 try { if (window.top === window.self && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone && /^(localhost|127\.0\.0\.1|minsoo10000\.github\.io)$/.test(location.hostname)) $('gamebox-back').hidden = false; } catch { /* framed */ }
@@ -45,8 +45,11 @@ try { if (window.top === window.self && !matchMedia('(display-mode: standalone)'
 // ---------------------------------------------------------------- state of the screen
 let mode = 'title', run = null, W = 0, H = 0, D = 1, clock = 0, scroll = 0, last = 0, acc = 0, saveIn = 0, view = {ppm: 3, y: 0, tilt: 0}, look = {from: 0, to: 0, u: 1};
 let bits = [], notes = [], trail = [], drag = null, pull = {x: 0, y: 0}, taught = 0, shownRecord = false, guard = 0, flash = 0, hopT = 9, result = null, wideTop = 0;
+const activeDialog = () => ['pick', 'paused', 'result', 'album'].includes(mode) ? $(mode) : null;
 function setMode(m) {
   mode = m; document.body.dataset.mode = m; ADS?.setPlaying(m === 'fly');
+  // The picture/HUD can stay visible behind a sheet, but cannot receive focus.
+  const covered = !!activeDialog(); canvas.inert = covered; $('top').inert = covered;
   M?.mood(m === 'title' || m === 'album' ? 'menu' : m === 'fly' ? (run?.dash > 0 ? 'tense' : 'play') : 'calm');
 }
 // A pull belongs to the canvas geometry where it began, not the rotated launcher.
@@ -89,6 +92,8 @@ function openPick() {
     const b = document.createElement('button'), a = document.createElement('canvas'), have = run.gifts[k] || 0; b.className = 'card'; b.dataset.gift = k; a.width = a.height = 144; gift(a.getContext('2d'), k, 144);
     b.append(a); b.insertAdjacentHTML('beforeend', `<span><strong>${GIFTS[k][L][0]}${have ? ` <i>${say('Lv ', '')}${have + 1}${say('', '단계')}</i>` : ''}</strong><small>${GIFTS[k][L][1]}</small></span><kbd>${i + 1}</kbd>`); b.onclick = () => take(i); return b;
   }));
+  // Focus the announcement, not a gift that could receive a held flight key.
+  $('pickTitle').focus();
   keep();
 }
 function take(i) {
@@ -117,7 +122,7 @@ const effect = k => { const a = stats(rec.levels, rec.craft), b = stats({...rec.
 const cheapest = r => KEYS.map(k => [price(k, r.levels[k]), k]).sort((a, b) => a[0] - b[0])[0];
 function shop(hit) {
   $('coins').textContent = N(rec.coins);
-  $('ups').replaceChildren(...KEYS.map(k => { const b = document.createElement('button'), cost = price(k, rec.levels[k]), ok = rec.coins >= cost && writable; b.className = 'up' + (k === hit || hit === 'all' ? ' hit' : ''); b.dataset.up = k; b.disabled = !ok; b.innerHTML = `${svg(k)}<span><strong>${say(...UP[k])} <i>${rec.levels[k]}</i></strong><small>${effect(k)}</small></span><b>${N(cost)}</b>`; b.onclick = () => { const d = structuredClone(rec); if (buy(d, k) && commit(d)) { play('buy'); shop(k); $('ups').querySelector(`[data-up=${k}]:not(:disabled)`)?.focus({preventScroll: true}); } }; return b; }));
+  $('ups').replaceChildren(...KEYS.map(k => { const b = document.createElement('button'), cost = price(k, rec.levels[k]), ok = rec.coins >= cost && writable; b.className = 'up' + (k === hit || hit === 'all' ? ' hit' : ''); b.dataset.up = k; b.disabled = !ok; b.innerHTML = `${svg(k)}<span><strong>${say(...UP[k])} <i>${rec.levels[k]}</i></strong><small>${effect(k)}</small></span><b>${N(cost)}</b>`; b.onclick = () => { const d = structuredClone(rec); if (buy(d, k) && commit(d)) { play('buy'); shop(k); ($('ups').querySelector(`[data-up=${k}]:not(:disabled)`) || $('again')).focus({preventScroll: true}); } }; return b; }));
   const all = $('upAll'); let n = 0; { const d = structuredClone(rec); while (n < 200 && buy(d, cheapest(d)[1])) n++; }
   all.hidden = n < 2; all.textContent = say(`Upgrade ${n} times at once`, `한 번에 ${n}번 강화하기`); all.onclick = () => { const d = structuredClone(rec); for (let i = 0; i < n; i++) buy(d, cheapest(d)[1]); if (commit(d)) { play('buy'); shop('all'); $('again').focus({preventScroll: true}); } };
   paintCareer(); planes();
@@ -193,11 +198,36 @@ window.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id
 function cancelPull() { const id = drag?.id; drag = null; pull = {x: 0, y: 0}; if (id !== undefined) try { canvas.releasePointerCapture(id); } catch { /* already released */ } }
 window.addEventListener('pointercancel', e => { if (drag?.id === e.pointerId) cancelPull(); });
 canvas.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerId) cancelPull(); });
+// Tab moves between all currently available sheet controls. Keep the browser's
+// normal focus behavior outside the sheets (including the title and launcher).
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const dialog = activeDialog(); if (!dialog) return;
+  // Do not intercept Tab for an external dialog (for example, an ad SDK).
+  if (e.target !== document.body && e.target !== document.documentElement && !e.target?.closest?.('#game')) return;
+  const controls = [...dialog.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')].filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+  if (!controls.length) return;
+  const i = controls.indexOf(document.activeElement), n = controls.length;
+  e.preventDefault(); controls[i < 0 ? (e.shiftKey ? n - 1 : 0) : (i + (e.shiftKey ? n - 1 : 1)) % n].focus();
+});
 const BIG = {title: 'play', result: 'again', paused: 'resume'};
 window.addEventListener('keydown', e => {
   const k = e.key;
   // Focused controls own their native activation; flight shortcuts belong to the playfield.
-  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || ((k === ' ' || k === 'Enter') && (e.target?.isContentEditable || e.target?.closest?.('button,a[href],input,select,textarea,summary,[role="button"],[role="link"]')))) return;
+  if (e.defaultPrevented || e.isComposing) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) {
+    // A visible game's sheet button can now retain focus while the canvas is inert.
+    // Block native activation by a modified Enter/Space on that button only;
+    // browser shortcuts, editable input and links outside the sheet remain native.
+    if ((k === ' ' || k === 'Enter') && ['pick', 'paused', 'result', 'album'].includes(mode) &&
+        !e.target?.isContentEditable && e.target?.closest?.('button') && e.target?.closest?.('#' + mode)) e.preventDefault();
+    return;
+  }
+  if ((k === ' ' || k === 'Enter') && (e.target?.isContentEditable || e.target?.closest?.('button,a[href],input,select,textarea,summary,[role="button"],[role="link"]'))) {
+    // Enter held while a newly focused button replaces the old one must not activate it.
+    if (e.repeat && e.target?.closest?.('#game') && e.target?.closest?.('button,a[href],summary,[role="button"],[role="link"]')) e.preventDefault();
+    return;
+  }
   if ((k === ' ' || k === 'Enter') && mode === 'fly') { e.preventDefault(); if (!e.repeat) act(); }
   else if ((k === ' ' || k === 'Enter') && mode === 'ready' && !e.repeat && (k === ' ' || !document.activeElement?.matches('button'))) { e.preventDefault(); launch(); }
   // with nothing focused, Enter or Space presses the big button of the screen that is open
