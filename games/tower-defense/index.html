@@ -1297,10 +1297,13 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 #hud { flex-wrap:nowrap; }
 #hWave { flex:0 1 auto; min-width:0; }
 #hWave svg { flex:none; }
-.bname { font-style:normal; }
+#hWave.boss { max-width:200px; }
+#hWave.boss span { display:flex; }   /* a long name is cut short, the health never */
+.bname { font-style:normal; min-width:0; margin-right:4px; overflow:hidden; text-overflow:ellipsis; }
 @media(max-width:534px) {
   .bname, #hud .stagetag { display:none; }
   .ph .wpStage { display:inline-block; }
+  .wave-flow { padding-block:1px; }   /* room for a three-line note */
   #game #nextGoal { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* the 안내 button has the whole text */
 }
 @media(max-width:374px) {
