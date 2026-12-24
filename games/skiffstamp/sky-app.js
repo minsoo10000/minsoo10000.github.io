@@ -73,7 +73,7 @@ function title() { cancelPull(); run = null; look = {from: 0, to: 0, u: 1}; setM
 function ready() {
   run = null; pull = {x: 0, y: 0}; drag = null; bits = []; notes = []; trail = []; view.tilt = 0; look = {from: 0, to: 0, u: 1};
   $('readyMission').textContent = craftName(rec.craft) + ' · ' + taskText(contract(rec)); $('readyMission').title = taskHint(contract(rec));
-  $('readyTip').textContent = say('Tap anywhere to fly, or pull the plane back for a stronger start.', '아무 데나 톡 누르면 출발! 뒤로 당겼다 놓으면 더 세게 날아요.'); setMode('ready'); $('launch').focus({preventScroll: true});
+  $('readyTip').textContent = say('Tap to fly, or pull back for a stronger start.', '톡 누르면 출발, 당겼다 놓으면 더 세게!'); setMode('ready'); $('launch').focus({preventScroll: true});
 }
 function launch(p = .8, angle = .5) {
   if (mode !== 'ready') return; const from = {x: padX() + pull.x, y: padY() + pull.y};
