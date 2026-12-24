@@ -2172,7 +2172,8 @@
     }
     function clearDrag() { down = null; G.drag = null; $('dragPreview').hidden = true; board.classList.remove('dragging'); }
     board.addEventListener('pointerdown', function (e) {
-      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !onScreen('game') || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
+      // Primary is per pointer type: a mouse/pen must not take over a held touch (or vice versa).
+      if (down || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !onScreen('game') || !G.st || G.st.result || G.paused || doc.querySelector('.overlay.on')) return;
       G.cursor=null;$('boardCursor').hidden=true;
       var p = tileAt(e.clientX, e.clientY), tw = LG.towerAt(G.st, p.x, p.y);
       down = { x: e.clientX, y: e.clientY, id: e.pointerId, st: G.st, tower: tw && tw.id, moved: false };
@@ -2219,8 +2220,10 @@
         if (r.ok) { G.hand = -1; G.tId = r.tower.id; G.selAt = 0; setMode('tower'); G.dirty = true; placeTip(); saveRun(); }
       }
     });
-    board.addEventListener('pointercancel', clearDrag);
-    board.addEventListener('lostpointercapture', clearDrag);
+    // A second finger can have implicit capture on the board, even if its down was ignored.
+    function cancelPointer(e) { if (down && e.pointerId === down.id) clearDrag(); }
+    board.addEventListener('pointercancel', cancelPointer);
+    board.addEventListener('lostpointercapture', cancelPointer);
     root.addEventListener('blur', clearDrag);
     board.tabIndex = 0;board.setAttribute('aria-describedby','boardCursor inputHelp');
     board.addEventListener('keydown', function (e) {
