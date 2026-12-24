@@ -269,7 +269,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .summon i { font-style: normal; font-size: 10px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 4px; }
 .summon:active { transform: translateY(2px); box-shadow: 0 2px 0 #5e3fa8; }
 .summon { position: relative; overflow: hidden; }
-.summon > b, .summon > span, .summon > i { position: relative; z-index: 1; }
+.summon > b, .summon > span, .summon > i { position: relative; z-index: 1; line-height: 1.15; }   /* three lines must fit the 48-54px button */
 .summon10 { flex: 0 0 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4px; background: linear-gradient(180deg, #f3e3ff, #c3a2f5); color: #20103a; box-shadow: 0 4px 0 #5e3fa8; }
 .summon10 b { font-size: 14px; }
 .summon10 span { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; }

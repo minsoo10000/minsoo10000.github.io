@@ -81,7 +81,7 @@
   var S = {
     'ch.continueQueued': ['다음 저장된 친구 도전 이어 하기', 'Continue next saved friend challenge'],
     'ch.savedCount': ['기존 도전 {a}개가 더 보관돼요. 지금 도전을 마치면 다음 도전을 이어 할 수 있어요.', '{a} older challenges are also kept. Finish this one to continue the next.'],
-    'resume.preserved': ['저장된 판을 재구성하지 못했어요. 원본은 그대로 두었어요. 설정에서 백업해 주세요.', 'Could not rebuild this checkpoint. The original is kept. Export a backup in Settings.'],
+    'resume.preserved': ['규칙이 바뀌어 저장된 판을 이어 할 수 없어요. 한 번 더 누르면 그 판은 따로 두고 새로 시작해요.', 'The rules changed, so this saved run cannot continue. Press again to set it aside and start fresh.'],
     'best.friend': ['친구 점수를 넘기까지 {a}점', '{a} points to beat your friend'],
     'best.friendPast': ['친구 점수를 넘었어요', 'Friend score beaten'],
     "ch.resume": ["친구 도전 이어 하기", "Continue friend challenge"],
@@ -363,7 +363,7 @@
     'week.n.spark': ['불꽃의 주', 'Spark Week'], 'week.d.spark': ['폭발 대기 -30%, 폭발 범위 +20%', 'Burst cooldown -30%, burst reach +20%'],
     'week.n.lucky': ['행운의 주', 'Lucky Week'], 'week.d.lucky': ['치명타 +5%, 작은 상자도 보상 2개 이상', 'Crit +5%, small chests give at least 2'],
     'week.n.giant': ['거인의 주', 'Giant Week'], 'week.d.giant': ['적이 30% 적지만 35% 단단해요. 대신 하나하나 경험치·금화 +40%', '30% fewer foes, 35% tougher, each worth 40% more XP and gold'],
-    'week.left': ['새 여정에 적용돼요 · {a}일 뒤 월요일에 바뀌어요', 'Applies to new journeys · changes Monday, in {a} days'],
+    'week.left': ['새 여정에 적용돼요 · {a}일 뒤 월요일에 바뀌어요', 'Applies to new journeys · changes on Monday (days left: {a})'],
     'week.journeyOld': ['지금 여정은 시작할 때 규칙({a})으로 이어가요', 'Your current journey keeps the rule it started with ({a})'],
     'week.journeyNone': ['지금 여정은 규칙 없이 이어가요. 새 여정부터 적용돼요', 'Your current journey has no rule; the next one will'],
     'season.spring': ['봄 · 꽃잎이 날려요', 'Spring · petals in the air'], 'season.summer': ['여름 · 반딧불이가 떠요', 'Summer · fireflies out'],

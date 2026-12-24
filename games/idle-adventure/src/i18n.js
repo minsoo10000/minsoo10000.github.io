@@ -463,7 +463,7 @@
       'home.wall': 'Every boss is a tall wall. When one stops you, a trip home gets you over it', 'home.unlock': 'Next trip home brings: {what}',
       'home.night': '{name} at night', 'home.fit': 'the "{name}" outfit', 'home.bonusX': 'Forever power ×{a} → ×{b}',
       'need.homeX': "This trip gives ×{x} permanent bonus. Train back up to pass the wall",
-      'week.title': 'This week', 'week.left': '{n} days left', 'week.line': '{name} · {desc}',
+      'week.title': 'This week', 'week.left': 'Days left: {n}', 'week.line': '{name} · {desc}',
       'season.title': 'Seasonal trip', 'season.line': '{mob} and {boss} have come to {region}', 'season.goal': 'Beat the boss at {s} for the {season} badge',
       'season.got': '{season} badge earned', 'season.badges': 'Season badges', 'season.none': 'None yet. You can earn one each season',
       'season.chip': '{season} · {region}', 'season.at': '{s} boss', 'toast.badge': 'You earned the {season} badge!',

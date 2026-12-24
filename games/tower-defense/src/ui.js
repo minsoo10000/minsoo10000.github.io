@@ -14,11 +14,12 @@
       var text = a.querySelector && a.querySelector('span'); if (text) text.textContent = label;
       if (!a.__gameboxBound && a.addEventListener) { a.__gameboxBound = true; a.addEventListener('click', function (ev) {
         var saved = false; try { saved = gameboxCheckpoint(); } catch (e) { }
-        if (saved) return;
-        ev.preventDefault();
+        // when saving cannot work (full storage, another tab), the second press leaves anyway
+        if (saved || a.__gameboxLeave) { a.__gameboxLeave = false; return; }
+        a.__gameboxLeave = true; ev.preventDefault();
         var scope = a.closest && a.closest('[role=dialog], .overlay, .screen');
         var note = scope && scope.querySelector('[data-gamebox-save-note]');
-        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \uc774 \ud654\uba74\uc5d0\uc11c \ub2e4\uc2dc \uc2dc\ub3c4\ud574 \uc8fc\uc138\uc694.' : 'Could not save. Stay here and try again.'; }
+        if (note) { note.hidden = false; note.textContent = doc.documentElement.lang === 'ko' ? '\uc800\uc7a5\ud558\uc9c0 \ubabb\ud588\uc5b4\uc694. \ud55c \ubc88 \ub354 \ub204\ub974\uba74 \uc800\uc7a5\ud558\uc9c0 \uc54a\uace0 \ub098\uac00\uc694.' : 'Could not save. Press again to leave without saving.'; }
       }); }
     });
   }
@@ -2289,6 +2290,12 @@
     if (root.ResizeObserver) new root.ResizeObserver(function () { resize(); }).observe($('boardWrap'));
     doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });
     root.addEventListener('pagehide', saveRun);
+    // A letter shortcut follows the physical key when the key itself is not a Latin letter (Korean input mode), and ignores Caps Lock.
+    function keyOf(e) {
+      var k = e.key || '', m = /^Key([A-Z])$/.exec(e.code || '');
+      if (/^[a-z]$/i.test(k)) return k.toLowerCase();
+      return m && (k.length <= 1 || k === 'Process' || k === 'Unidentified') ? m[1].toLowerCase() : k;
+    }
     doc.addEventListener('keydown', function (e) {
       // Every visible menu owns native Tab, including title menus and editable backup text.
       if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented) {
@@ -2307,24 +2314,25 @@
         e.preventDefault(); $('btnPlay').click(); return;
       }
       if (!onScreen('game') || !G.st) return;
+      var k = keyOf(e);
       if (doc.querySelector('.overlay.on')) {
-        if ((e.key === 'Escape' || e.key === 'p') && $('pauseOv').classList.contains('on')) { e.preventDefault(); pause(false); }
+        if ((e.key === 'Escape' || k === 'p') && $('pauseOv').classList.contains('on')) { e.preventDefault(); pause(false); }
         return;
       }
       if (e.defaultPrevented) return;
       var target = e.target, tag = target && target.tagName;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tag))) return;
       if (G.paused || G.st.result) return;
-      if (e.key === 'p' || e.key === 'Escape') {
+      if (k === 'p' || e.key === 'Escape') {
         e.preventDefault();
         if (G.mode !== 'main' && e.key === 'Escape') setMode('main'); else pause(true);
         return;
       }
       if (/^(BUTTON|A)$/.test(tag) && e.key === ' ') return;
       if (e.key === ' ') { e.preventDefault(); $('callBtn').click(); }
-      else if (e.key === 's') doSummon();
-      else if (e.key === 'u') $('bKup').click();
-      else if (e.key === 'f') $('bSpeed').click();
+      else if (k === 's') doSummon();
+      else if (k === 'u') $('bKup').click();
+      else if (k === 'f') $('bSpeed').click();
     });
     SND.set(prog.sound);
     if (MUSIC) { MUSIC.sound(prog.sound); MUSIC.start('lantern'); }

@@ -17,14 +17,14 @@ try{for(const engine of ['chromium','webkit']){const b=await pw[engine].launch({
  try{await p.addInitScript(()=>{try{localStorage.setItem('gamebox:flat','1');}catch(e){}});
  await p.goto('http://127.0.0.1:'+server.address().port+'/games/tower-defense/');
  // 1. the next stage starts with the carried lanterns already in the garden, strongest first, none lost
- const carried=await p.evaluate(()=>{const bag=Array.from({length:24},(_,i)=>({t:LG.TOWER_ORDER[i%5],g:1+i%3,s:40})).sort((a,b)=>b.g-a.g);LGUI.startStage('s1-5',{n:4,gold:8766,lives:20,bag,kup:{}},13);LGUI.G.tut=-1;LGUI.prog().autoWave=false;return bag.map(q=>q.t+q.g).sort();});
+ const carried=await p.evaluate(()=>{const bag=Array.from({length:24},(_,i)=>({t:LG.TOWER_ORDER[i%5],g:1+i%3,s:40})).sort((a,b)=>b.g-a.g);LGUI.startStage('s1-10',{n:9,gold:8766,lives:20,bag,kup:{}},13);LGUI.G.tut=-1;LGUI.prog().autoWave=false;return bag.map(q=>q.t+q.g).sort();});
  const start=await p.evaluate(()=>{const s=LGUI.G.st;return{towers:s.towers.map(t=>t.type+t.g).sort(),hand:s.hand.length,ok:s.towers.every(t=>LG.isBuildable(s.map,t.x,t.y,LG.gardenRules(s))),first:s.towers[0].g,wave:s.wave};});
  A.deepEqual(start.towers,carried,label+': every carried lantern stands in the garden');A.deepEqual([start.hand,start.ok,start.first,start.wave],[0,true,3,0]);
  A.equal(await p.locator('#pageOv.on').count(),1);await p.locator('.wpage').first().click();await frames(p);
  A.deepEqual(await p.evaluate(()=>[LGUI.G.st.hand.length,LGUI.G.st.towers.length]),[0,25],label+': the recipe page\'s part is placed too');
  // 2. the top never changes height, with a rich purse and a boss walking in
  const calm=await top(p);A.ok(calm.oneLine&&calm.fits,label+' calm '+JSON.stringify(calm));
- await p.evaluate(()=>{const s=LGUI.G.st;s.gold=12345;s.wave=LG.totalWaves(s)-1;LG.callWave(s);s.queue.length=0;LG.step=()=>{};const boss=Object.keys(LG.ENEMIES).filter(k=>LG.ENEMIES[k].boss).sort((a,b)=>LGI.enemy(b).name.length-LGI.enemy(a).name.length)[0];s.enemies=[{id:9999,type:boss,hp:876,maxHp:1000,x:3,y:3,d:1,dx:0,dy:1,path:0,slow:0,speed:1}];});
+ await p.evaluate(()=>{const s=LGUI.G.st;s.gold=12345;s.wave=LG.totalWaves(s)-1;LG.callWave(s);const isBoss=e=>LG.ENEMIES[e.type].boss;for(let n=0;n<6000&&!s.enemies.some(isBoss);n++){LG.step(s,LG.DT);s.lives=20;s.enemies=s.enemies.filter(isBoss);}s.events.length=0;LG.step=()=>{};const e=s.enemies.find(isBoss);e.type=Object.keys(LG.ENEMIES).filter(k=>LG.ENEMIES[k].boss).sort((a,b)=>LGI.enemy(b).name.length-LGI.enemy(a).name.length)[0];e.hp=876;e.maxHp=1000;s.gold=12345;});
  await p.waitForFunction(()=>document.getElementById('hWave').classList.contains('boss'));await frames(p);
  const boss=await top(p);A.deepEqual(boss,calm,label+': the top bar and the garden stay put when a boss comes');
  A.ok(await p.evaluate(()=>{const s=document.querySelector('#hWave span');return /88%/.test(s.innerText)&&s.scrollWidth<=s.clientWidth+1;}),label+': the boss health is readable');
