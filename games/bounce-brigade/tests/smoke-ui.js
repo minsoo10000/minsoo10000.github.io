@@ -43,6 +43,26 @@ E.btnPlay.click(); if (E.tut.classList.contains('on')) fail('first play should s
 if (!/^761\./.test(U.state().key) || !U.state().party || !U.state().ents.some(e => e.t === 'bomb') || U.state().ents.some(e => e.hp > 1)) fail('first browser start is not the one-hit picture wall');
 if (!/겨누고/.test(E.hHint.textContent)) fail('first play hint missing');
 let st = U.state(); if (!st || !E.play.classList.contains('on')) fail('run did not start');
+// Switching devices must not let a previous controller press fire a keyboard-owned aim.
+const testPad = { id:'mixed smoke', index:0, mapping:'standard', connected:true, axes:[0,0],
+  buttons:Array.from({length:17},()=>({pressed:false,value:0})) };
+win.navigator.getGamepads = () => testPad.connected ? [testPad] : [];
+function samplePad(pressed) { testPad.buttons[0].pressed=pressed; testPad.buttons[0].value=pressed?1:0; U.tick(); }
+function key(k) { for(const f of doc.l.keydown || []) f({key:k,target:doc.body,preventDefault(){}}); }
+samplePad(false); samplePad(true); key('ArrowRight'); samplePad(false);
+if (st.shots !== 0) fail('stale controller release fired a keyboard-owned aim');
+key('Enter');
+if (st.shots !== 1 || st.log[0] !== B.aimCode(92)) fail('explicit keyboard confirmation did not fire the expected aim');
+testPad.connected=false; samplePad(false);
+if (E.pause.classList.contains('on')) fail('passive controller disconnect paused a keyboard-owned shot');
+U.data().run=null; U.start(st.key,true); st=U.state();
+const mixArena=E.arena, mixGeo=B.geoOf(st), mixScale=parseFloat(mixArena.style.width)/mixGeo.W;
+mixArena.fire('pointerdown',{clientX:st.lx*mixScale,clientY:(mixGeo.H-200)*mixScale});
+key('ArrowRight'); key('Enter');
+if (st.shots !== 0) fail('keyboard fired while a pointer owned the drag');
+mixArena.fire('pointerup',{});
+if (st.shots !== 1 || st.log[0] !== B.aimCode(90)) fail('pointer release did not fire the original aim exactly once');
+U.data().run=null; U.start(st.key,true); st=U.state();
 // one real touch: press, drag, release, then let the animation play frame by frame
 const arena = E.arena, sc = parseFloat(arena.style.width) / B.W;
 arena.fire('pointerdown', { clientX: st.lx * sc, clientY: (B.H - 10) * sc });

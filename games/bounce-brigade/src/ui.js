@@ -1132,7 +1132,7 @@
       A.unlock(); if (!st || paused || !$('play').classList.contains('on') || $('pause').classList.contains('on')) return;
       if (st.phase === 'fly') { advanceVolley(); ev.preventDefault && ev.preventDefault(); return; }
       if (st.phase !== 'aim' || paused) return;
-      inputOwner = 'native'; aimPointer = ev.pointerId; aiming = true; bankDemo = null; aimK = aimFromPoint(toArena(ev));
+      takeNativeAim(); aimPointer = ev.pointerId; aiming = true; bankDemo = null; aimK = aimFromPoint(toArena(ev));
       try { c.setPointerCapture(ev.pointerId); } catch (e) { /* old browsers */ }
       ev.preventDefault && ev.preventDefault();
     });
@@ -1169,6 +1169,8 @@
     padReady = false; padA = null; padBlockA = false; padBack = false; padDir = 0; padNext = 0;
     if (padFocus) { padFocus.classList.remove('pad-focus'); padFocus = null; }
   }
+  // A native aim invalidates any uncommitted controller press and requires a new neutral sample.
+  function takeNativeAim() { inputOwner = 'native'; padClear(); }
   function losePad() {
     var ownsPlay = inputOwner === padId && !!padId;
     padId = ''; padClear();
@@ -1244,7 +1246,7 @@
       }
     } else if (!a && padA) {
       var armed = padA; padA = null;
-      if (board && armed.run === st && armed.turn === st.turn && aiming && aimK >= 0) {
+      if (board && inputOwner === padId && armed.run === st && armed.turn === st.turn && aiming && aimK >= 0) {
         A.unlock(); var k = aimK; cancelAim(); fire(k, padId);
       } else if (!board && armed.target === document.activeElement && padItems().indexOf(armed.target) >= 0) armed.target.click();
     }
@@ -1273,10 +1275,14 @@
     if (!st && $('title').classList.contains('on') && ev.key === 'Enter') { ev.preventDefault(); $('btnPlay').click(); return; }
     if (st && st.phase === 'fly' && !paused && $('play').classList.contains('on') && ev.key === ' ') { ev.preventDefault(); advanceVolley(); return; }
     if (!st || st.phase !== 'aim' || paused || !$('play').classList.contains('on')) return;
-    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); inputOwner = 'native'; aiming = true; bankDemo = null; if (aimControl && ev.target.blur) ev.target.blur(); if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
+    // A live pointer drag owns the preview and release, even if a keyboard key is pressed.
+    var aimKey = ev.key === 'ArrowLeft' || ev.key === 'ArrowRight' || ev.key === ' ' || ev.key === 'Enter';
+    if (aimPointer !== null && aimKey) { ev.preventDefault(); return; }
+    if (aimKey) takeNativeAim();
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); aiming = true; bankDemo = null; if (aimControl && ev.target.blur) ev.target.blur(); if (aimK < 0) aimK = 90; aimK = Math.max(0, Math.min(180, aimK + (ev.key === 'ArrowLeft' ? -2 : 2))); }
     if ((ev.key === ' ' || ev.key === 'Enter') && aiming && aimK >= 0) { ev.preventDefault(); var k = aimK; cancelAim(); fire(k); }
     // the first press with no aim yet shows the line straight up; the arrows turn it and the next press fires
-    else if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); inputOwner = 'native'; aiming = true; bankDemo = null; aimK = 90; }
+    else if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); aiming = true; bankDemo = null; aimK = 90; }
   });
 
   // ---------------------------------------------------------------- pick an upgrade
