@@ -6,7 +6,9 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const root = path.join(__dirname, '..');
 // api: the global that owns the 3D layer · play: how to get from the title into the game · cv: the canvas that is painted again after the fall
 const SPEC = {
-  'auto-battle': { api: 'EK3', play: p => p.click('#btnPlay'), cv: '#cv' },
+  'auto-battle': { api: 'EK3', play: p => p.click('#btnPlay'), cv: '#cv', extra: async p => {   // the picture must keep going through the moment a skill evolves
+    const from = await p.evaluate(() => { EKUI.state().ev.push({ k: 'evolve', id: 'bolt', from: 0 }); return EK3.stage.frames; });
+    await p.waitForFunction(n => EK3.stage.frames > n + 2, from, { timeout: 20000 }); } },
   'idle-adventure': { api: 'IA3', play: p => p.click('#titleGo'), cv: '#scene' },
   'skiffstamp': { api: 'SK3', play: async p => { await p.click('#play'); await p.click('#launch'); }, cv: '#scene' },
   'night-stall': { api: 'NST3', play: p => p.click('#main'), cv: '#scene' },
