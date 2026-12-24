@@ -6023,8 +6023,9 @@ root.IALandscape={paint:paint,artVersion:2};
     if (!im) {
       var r = rig(key), list = Object.keys(r.geo).map(function (part) { return { geo: r.geo[part], mat: joints(r, part, { yaw: o.yaw, calm: o.calm, time: 0, pose: { walk: w === '' ? null : w / 12 * TAU, swing: s } }, new G.T.Matrix4()).clone() }; });
       var H = S.hemi, N = S.sun, T = S.scene, keep = [H.color.clone(), H.groundColor.clone(), H.intensity, N.color.clone(), N.intensity, T.environmentIntensity, lamp.intensity];   // portraits always stand in the same clear light
+      var frames = S.frames; S.frames = 0;   // icon() would redraw the whole scene in the portrait light; it is drawn once below, in its own
       H.color.set('#fff4e4'); H.groundColor.set('#8a7a78'); H.intensity = 1.25; N.color.set('#fff0d8'); N.intensity = 2.5; T.environmentIntensity = .22; lamp.intensity = 0;
-      im = S.icon(list, Math.min(S.canvas.width, S.canvas.height, 300), { half: 38, mid: 30, ry: 0, tilt: .1, light: 1.05 }); H.color.copy(keep[0]); H.groundColor.copy(keep[1]); H.intensity = keep[2]; N.color.copy(keep[3]); N.intensity = keep[4]; T.environmentIntensity = keep[5]; lamp.intensity = keep[6]; if (S.frames && !S.lost) S.renderer.render(T, S.camera); if (!im) return false; if (++picN > 140) { pics = {}; picN = 0; } pics[id] = im;
+      im = S.icon(list, Math.min(S.canvas.width, S.canvas.height, 300), { half: 38, mid: 30, ry: 0, tilt: .1, light: 1.05 }); S.frames = frames; H.color.copy(keep[0]); H.groundColor.copy(keep[1]); H.intensity = keep[2]; N.color.copy(keep[3]); N.intensity = keep[4]; T.environmentIntensity = keep[5]; lamp.intensity = keep[6]; if (S.frames && !S.lost) S.renderer.render(T, S.camera); if (!im) return false; if (++picN > 140) { pics = {}; picN = 0; } pics[id] = im;
     }
     g.drawImage(im, -38, -68, 76, 76); return true;
   };

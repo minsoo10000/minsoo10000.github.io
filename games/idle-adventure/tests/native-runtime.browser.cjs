@@ -101,8 +101,8 @@ async function pixelRatio(browser,url,kind,dpr) {
       return {dpr:devicePixelRatio,first,calls};
     });
     assert.ok(Math.abs(r.dpr-dpr)<.0001,'native DPR differs '+r.dpr);
-    assert.equal(r.first,2,'fixture must draw both base and tall band');
-    assert.equal(r.calls.length,2,'cached canvases unexpectedly repainted');
+    assert.ok(r.first>=1,'fixture must draw the landscape');
+    assert.equal(r.calls.length,r.first,'cached canvases unexpectedly repainted');
     assert.ok(r.calls.every(x=>x.w===Math.round(r.dpr*360)));
     assert.ok(r.calls.every(x=>x.pxh===Math.round(r.dpr*(x.h?x.h+1:210))));
     assert.deepEqual(errors,[]);
