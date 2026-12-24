@@ -1993,6 +1993,8 @@
     });
     OVS.forEach(function (o) { var ov = $(o); if (ov && o !== 'ovTitle') ov.addEventListener('click', function (e) { if (e.target === ov) dismiss(); }); });
     doc.addEventListener('keydown', function (e) {
+      // Do not treat browser shortcuts, an active IME composition, or an already handled key as game input.
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey || e.ctrlKey || e.metaKey) return;
       if ((e.key === 'Escape' || e.key === 'Esc') && !e.repeat) {
         if (dismiss()) { if (e.preventDefault) e.preventDefault(); }
         else if (!open && d.started) { if (e.preventDefault) e.preventDefault(); closingOrigin=$('btnSettings'); openSettings(); }
