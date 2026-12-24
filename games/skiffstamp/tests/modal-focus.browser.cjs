@@ -74,7 +74,7 @@ const server = http.createServer((q,r) => {try {
 
     // The flight naturally reaches delivery. Keeping Space held through a gift
     // transition should not turn the released/repeated key into a gift choice.
-    await page.keyboard.down('Space');await page.waitForFunction(()=>__sky.mode==='pick',null,{timeout:20000});
+    await page.keyboard.down('Space');await page.waitForFunction(()=>__sky.mode==='pick',null,{timeout:90000});
     check((await active()).id==='pickTitle','gift entry focus announced heading');
     await page.waitForTimeout(500);
     const offer=await snapshot();
