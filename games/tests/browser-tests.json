@@ -10,7 +10,6 @@
   "idle-adventure/tests/audit-detail.browser.cjs": "비교 대상인 옛 커밋(25d9bf0)이 저장소에 없음",
   "idle-adventure/tests/core-viewport.browser.cjs": "#btnPlay를 기다리지만 지금 시작 버튼은 #titleGo",
   "idle-adventure/tests/early-flow.browser.cjs": "편성 비교 설명이 보이지 않아 누르지 못함(접힌 칸 안에 있는 듯함)",
-  "idle-adventure/tests/fusion.browser.cjs": "목표 버튼(#nextGoal)을 8초 안에 누르지 못함, 원인은 아직 확인하지 못함",
   "idle-adventure/tests/growth-decisions.browser.cjs": "성장 버튼이 보이지 않아 누르지 못함(접힌 칸 안에 있는 듯함)",
   "idle-adventure/tests/growth-hud.browser.cjs": "성장 버튼이 0×0 크기로 잡힘(숨겨진 버튼을 재는 듯함), 확인 필요",
   "idle-adventure/tests/long-fights.browser.cjs": "긴 전투의 재정비 선택 버튼이 꺼지기를 기대하지만 켜져 있음, 규칙이 바뀐 것인지 버그인지 확인 필요",
