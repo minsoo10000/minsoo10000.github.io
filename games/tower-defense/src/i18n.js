@@ -43,7 +43,7 @@
       "native.fullscreen": "전체 화면",
       "native.window": "\ucc3d \ubaa8\ub4dc\ub85c \ub3cc\uc544\uac00\uae30",
       "native.fullscreenFail": "\uc774 \ud658\uacbd\uc5d0\uc11c\ub294 \uc804\uccb4 \ud654\uba74\uc744 \uc5f4 \uc218 \uc5c6\uc5b4\uc694.",
-      "native.keys": "Space 다음 웨이브 \u00b7 S \uc18c\ud658 \u00b7 U \uac15\ud654 \u00b7 F \ubc30\uc18d \u00b7 Esc \ub2eb\uae30 / \uc26c\uae30",
+      "native.keys": "Space 다음 웨이브 \u00b7 S \uc18c\ud658 \u00b7 M \ubaa8\ub450 \ud569\uce58\uae30 \u00b7 U \uac15\ud654 \u00b7 F \ubc30\uc18d \u00b7 Esc \ub2eb\uae30 / \uc26c\uae30",
       "native.wave": "웨이브 {n} / {total}",
 
       'title.edition': '달빛 숲을 지키는 등불 수호록',
@@ -240,7 +240,7 @@
       "native.fullscreen": "Full screen",
       "native.window": "Return to window",
       "native.fullscreenFail": "Full screen is unavailable in this environment.",
-      "native.keys": "Space next wave \u00b7 S summon \u00b7 U upgrade \u00b7 F speed \u00b7 Esc back / pause",
+      "native.keys": "Space next wave \u00b7 S summon \u00b7 M merge all \u00b7 U upgrade \u00b7 F speed \u00b7 Esc back / pause",
       "native.wave": "Wave {n} / {total}",
 
       'title.edition': 'A moonlit defense adventure',
@@ -640,6 +640,8 @@
   S.ko["audit.carrySummary"]="금화 {g}, 등불 심장 {l}개로 시작"; S.en["audit.carrySummary"]="Start with {g} gold and {l} heart lights";
   S.ko['tactics.full']='정원이 가득 찼어요. 소환한 등불은 손패에 보관했어요. 합성하거나 판매해 자리를 만드세요.';
   S.en['tactics.full']='Garden full: the summoned lantern is safe in your hand. Merge or sell to free a tile.';
+  S.ko['game.mergeAll']='모두 합치기'; S.en['game.mergeAll']='Merge all';
+  S.ko['game.mergeAllAria']='같은 등불끼리 모두 합치기, {n}번'; S.en['game.mergeAllAria']='Merge every pair of twins, {n} merges';
   if (typeof module !== 'undefined' && module.exports) module.exports = I;
   else root.LGI = I;
 })(typeof window !== 'undefined' ? window : this);

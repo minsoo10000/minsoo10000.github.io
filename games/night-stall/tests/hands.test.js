@@ -15,8 +15,13 @@ test('the owner cannot be in two places: no help bonus while away on an errand',
   const s = night(); run(s, 2); E.focus(s, 'service'); const near = E.serviceInterval(s); s.ops.errand = { id: 1, menu: 'odeng', start: s.time, cook: s.time, at: s.time + 1 }; A.ok(E.serviceInterval(s) > near);
 });
 test('one button spends only what there is, at the normal prices', () => {
-  for (const coins of [0, 19, 40, 500, 1e5]) { const s = night(9); s.coins = coins; const got = E.invest(s); A.ok(s.coins >= 0); let left = coins; const z = night(9); z.coins = coins; for (const [id, n] of Object.entries(got)) for (let i = 0; i < n; i++) { left -= id === 'tteok' ? 40 : E.quote(z, id); if (id !== 'tteok') z.lv[id]++; } A.ok(Math.abs(left - s.coins) < 1e-6); A.equal(E.investPlan(s)?.ready, false); }
+  for (const coins of [0, 19, 40, 500, 1e5]) { const s = night(9); s.coins = coins; for (const role of ['cook', 'service']) s.ops.crew[role] = 1; const got = E.invest(s); A.ok(s.coins >= 0); let left = coins; const z = night(9); z.coins = coins; for (const [id, n] of Object.entries(got)) for (let i = 0; i < n; i++) { left -= id === 'tteok' ? 40 : E.quote(z, id); if (id !== 'tteok') z.lv[id]++; } A.ok(Math.abs(left - s.coins) < 1e-6); A.equal(E.investPlan(s)?.ready, false); }
   const daily = E.create(9, 7, {}, { mode: 'daily' }); daily.coins = 500; A.deepEqual(E.invest(daily), {});
+});
+test('the one button hires the missing helper before any equipment, but never for the last moments of a night', () => {
+  const first = E.create(4, 1, {}, { quality: 3 }); A.equal(E.investPlan(first).id, 'hire-cook'); A.deepEqual(E.invest(first), { 'hire-cook': 1 }); A.equal(first.coins, 8); A.equal(E.investPlan(first).id, 'hire-service');
+  const rich = night(4); rich.coins = 400; const got = E.invest(rich); A.equal(got['hire-cook'], 1); A.equal(got['hire-service'], 1); A.deepEqual(rich.ops.crew, { cook: 1, service: 1 }, 'more hands stay the player’s choice'); A.ok(got.tteok || got.taste);
+  const late = night(4); late.time = late.duration - 5; late.coins = 400; A.equal(E.invest(late)['hire-cook'], undefined);
 });
 test('last night’s crew returns at tonight’s prices and only as far as the money goes', () => {
   const s = night(2); s.coins = 40; A.equal(E.rehire(s, { cook: 1, service: 2 }), 2); A.deepEqual(s.ops.crew, { cook: 0, service: 2 }); A.equal(s.coins, 8); A.ok(E.restore(E.boundary(s)));
