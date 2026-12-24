@@ -24,9 +24,10 @@ function el(id) {
 }
 const E = {}; ids.forEach(i => E[i] = el(i));
 const doc = { getElementById: i => E[i] || null, createElement: t => el(t), querySelectorAll: () => [], addEventListener(t, f) { (doc.l[t] = doc.l[t] || []).push(f); }, l: {}, body: el('body'), hidden: false };
-const store = {};
+// SAVE=damaged|blocked boots with a save that can't be read: Play must still start a run, and the stored bytes must survive
+const badSave = process.env.SAVE || '', store = badSave ? { 'bounce-brigade:v1': '{wrong-json' } : {};
 const timers = [];
-const win = { document: doc, localStorage: { getItem: k => k in store ? store[k] : null, setItem: (k, v) => store[k] = String(v), removeItem: k => delete store[k] },
+const win = { document: doc, localStorage: { getItem: k => { if (badSave === 'blocked') throw new Error('blocked'); return k in store ? store[k] : null; }, setItem: (k, v) => store[k] = String(v), removeItem: k => delete store[k] },
   location: { hash: '', pathname: '/games/bounce-brigade/', href: 'https://x/games/bounce-brigade/' }, navigator: { languages: ['ko-KR', 'en'], vibrate() {}, clipboard: { writeText: () => Promise.resolve() } },
   innerWidth: 390, innerHeight: 844, devicePixelRatio: 3, getComputedStyle: () => ({ getPropertyValue: () => '' }), addEventListener() {},
   setTimeout: (f) => { timers.push(f); return timers.length; }, clearTimeout() {}, console, Math, Date, JSON, Object, Array, String, Number, Promise, Error, encodeURIComponent, decodeURIComponent };
@@ -38,6 +39,13 @@ const U = win.BBUI, B = win.BB;
 const fail = m => { console.error('SMOKE FAIL:', m); process.exit(1); };
 if (!U) fail('BBUI missing');
 if (!E.title.classList.contains('on')) fail('title not shown');
+if (badSave) {
+  E.btnPlay.click();
+  if (!E.play.classList.contains('on') || !U.state()) fail(badSave + ' save keeps the game from starting');
+  if (store['bounce-brigade:v1'] !== '{wrong-json') fail(badSave + ' save was overwritten');
+  if (!/없어요/.test(E.toast.textContent)) fail(badSave + ' save is not explained');
+  console.log('SMOKE OK (' + badSave + ' save)'); process.exit(0);
+}
 // first start shows the tutorial, then the run
 E.btnPlay.click(); if (E.tut.classList.contains('on')) fail('first play should start at once, not behind the tutorial');
 if (!/^761\./.test(U.state().key) || !U.state().party || !U.state().ents.some(e => e.t === 'bomb') || U.state().ents.some(e => e.hp > 1)) fail('first browser start is not the one-hit picture wall');
