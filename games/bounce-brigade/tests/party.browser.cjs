@@ -29,11 +29,11 @@ const server = http.createServer((q, r) => { let f = path.join(root, decodeURICo
       await p.locator('#btnPause').click(); await p.locator('#btnHome').click(); await p.locator('#btnCodex').click(); A.match(await p.locator('#codexFusedN').innerText(), /^1\/15$/); if (lang === 'en') A.doesNotMatch(await p.locator('#codex').innerText(), /[가-힣]/);
       A.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll'); A.deepEqual(errors, []); await c.close(); console.log('PASS', w + 'x' + h, lang);
     }
-    // a half-played stage on an older wall starts again on its picture wall with everything it began with
+    // a half-played stage on an older wall goes on exactly as it was (only a fresh expedition moves to the new rules)
     const d = S.defaults(); d.tut = true; d.candy = 321; d.stageTop = 11; d.jshop = { power: 2, balls: 1 };
     const old = B.extendedJourneyKey(12, B.BASE_POOL, S.journeyLv(d), { hearts: 2, balls: 12, counts: { fire: 2, ice: 1, power: 1 }, br: {}, rel: { might: 1 } }), g = B.newGame(old); B.shoot(g, 70); d.run = { key: old, log: g.log.join(''), journey: true }; d.journey = { key: old, n: 12 };
     const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); await p.addInitScript(raw => { if (!localStorage.getItem('bounce-brigade:v1')) localStorage.setItem('bounce-brigade:v1', raw); }, JSON.stringify(d)); await p.goto(url); await p.locator('#btnPlay').click();
     const n = await p.evaluate(() => { const s = BBUI.state(), q = BBUI.data(); return { n: s.stageNo, party: s.party, hearts: s.hearts, bl: s.bl, rel: s.rel, power: s.power, candy: q.candy, top: q.stageTop, shop: q.jshop.power }; });
-    A.deepEqual(n, { n: 12, party: 1, hearts: 2, bl: { steam: 3 }, rel: { might: 1 }, power: 2, candy: 321, top: 11, shop: 2 }); console.log('PASS older journey moves over, candy and shop kept');
+    A.deepEqual(n, { n: 12, party: undefined, hearts: 2, bl: { fire: 2, ice: 1 }, rel: { might: 1 }, power: 2, candy: 321, top: 11, shop: 2 }); console.log('PASS older journey resumes as it was, candy and shop kept');
   } finally { await b.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

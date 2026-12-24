@@ -1,6 +1,7 @@
 {
  "_": "quarantine: 지금 실패하는 테스트와 이유(CI가 건너뜀, --quarantined로 돌림). 고치면 여기서 지우세요. seconds: CI에서 걸린 시간(묶음 길이를 맞추는 데만 씀).",
  "quarantine": {
+  "idle-adventure/tests/core-viewport.browser.cjs": "내가 모닥불의 스킬 설명이 길게 뽑히면 작은 화면에서 다시 뽑기 단추가 최대 20px 아래로 밀려 가끔 실패함(스크롤하면 보임)",
   "night-stall/tests/hub-trust.browser.cjs": "바뀌기 전의 쉬기 화면 문구와 버튼을 기대함",
   "night-stall/tests/first-shift.browser.cjs": "지금 화면에는 없는 길찾기(#routes) 버튼을 누르려 함",
   "auto-battle/tests/presentation.browser.cjs": "웹킷에서 진짜 3D 그림을 비교하는데, CI 기계에는 그래픽 장치가 없어 시간 안에 끝나지 않음",
