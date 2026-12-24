@@ -19,7 +19,8 @@ const GAMES = [
         await p.click(g.open); const buy = p.locator(g.sel).first(); await buy.waitFor(); await buy.scrollIntoViewIfNeeded();
         const start = await p.evaluate(g.total);
         await buy.click(); A.equal(await p.evaluate(g.total), start + 1, g.dir + ': one click buys one');
-        await p.waitForTimeout(150); const q = await p.locator(g.sel).first().boundingBox();
+        // (another button has focus, as when the shop was just opened with it: the press that takes that focus away is no release)
+        await p.waitForTimeout(150); await p.evaluate(sel => { const at = document.querySelector(sel).closest('.overlay, .screen, .modal, body').querySelectorAll('button:not([data-buy]):not([data-jbuy])'); [...at].find(b => b.getClientRects().length).focus(); }, g.sel); const q = await p.locator(g.sel).first().boundingBox();
         await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2); await p.mouse.down(); await p.waitForTimeout(1500); await p.mouse.up();
         const held = await p.evaluate(g.total); A.ok(held >= start + 4, g.dir + ': a hold buys several, got ' + (held - start));
         await p.waitForTimeout(500); A.equal(await p.evaluate(g.total), held, g.dir + ': nothing more after the release');

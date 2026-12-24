@@ -37,6 +37,9 @@ try{for(const engine of ['chromium','webkit']){const b=await pw[engine].launch({
  // a free tile is still a move, also right behind another lantern
  const free=await p.evaluate(id=>{const s=LGUI.G.st;for(const t of s.towers){const v=LGView.tile(t.x,t.y),q=LGView.tile(v.x,v.y-1);if(t.id!==id&&q.y>=0&&q.x>=0&&LG.isBuildable(s.map,q.x,q.y,LG.gardenRules(s))&&!LG.towerAt(s,q.x,q.y)){const box=document.getElementById('board').getBoundingClientRect();return{tile:[q.x,q.y],at:[box.left+(v.x+.5)*box.width/LGView.COLS,box.top+(v.y-.5)*box.height/LGView.ROWS]};}}return null;},a);
  A.ok(free,'a free tile behind a lantern');const s=await on(p,a,.5);await p.mouse.move(...s);await p.mouse.down();await p.mouse.move(...free.at,{steps:6});await p.mouse.up();A.deepEqual(await where(p,a),free.tile,label+' moves to the free tile');
+ // a tap on the head, drawn over a free tile, opens that lantern
+ const head=await p.evaluate(()=>{LGUI.G.mode==='tower'&&document.querySelector('#tpClose').click();const s=LGUI.G.st;const t=s.towers.find(t=>{const v=LGView.tile(t.x,t.y),q=LGView.tile(v.x,v.y-1);return v.y>0&&!LG.towerAt(s,q.x,q.y);});return t&&t.id;});A.ok(head,'a lantern with nothing behind it');await frames(p);
+ await p.touchscreen.tap(...await on(p,head,.62));await p.locator('#towerPanel.on').waitFor();A.equal(await p.evaluate(()=>LGUI.G.tId),head,label+' the lantern one tapped');await p.locator('#tpClose').tap();
  // leaving and coming back keeps what the player arranged
  const kept=await p.evaluate(()=>LGUI.G.st.towers.map(t=>[t.type,t.x,t.y]));await p.reload();await p.locator('#btnPlay').click();await p.waitForFunction(()=>LGUI.G.st);A.deepEqual(await p.evaluate(()=>LGUI.G.st.towers.map(t=>[t.type,t.x,t.y])),kept,label+' keeps the arrangement');
  A.deepEqual(errors,[]);console.log('PASS',label);

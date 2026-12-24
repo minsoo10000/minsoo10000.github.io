@@ -49,7 +49,8 @@ const SAVE = { schema: 4, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {
         await p.mouse.up(); await p.waitForFunction(k => (LGUI.G.st.kup[k] || 0) > 0, kind);
         const one = await lv(); assert.ok(one <= 2, 'one click buys once (a great success gives two levels)');
         // holding goes on until the choice at level 10
-        await p.waitForTimeout(150); q = await p.locator('.kind-planning .kc').first().boundingBox();
+        // (with the garden focused, as after a click on it: the press that takes that focus away is no release)
+        await p.waitForTimeout(150); await p.evaluate(() => document.querySelector('#board').focus()); q = await p.locator('.kind-planning .kc').first().boundingBox();
         await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2); await p.mouse.down();
         await p.locator('#pickOv.on').waitFor({ timeout: 8000 }); await p.mouse.up();
         const held = await lv(); assert.ok(held >= 10 && held <= 11, 'the hold stops at the level 10 choice, got ' + held);
