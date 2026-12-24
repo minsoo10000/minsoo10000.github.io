@@ -66,7 +66,8 @@ test('every record and daily text turns into English', () => {
   const store = { 'lantern-garden:v1': { stars: { 0: 3, 1: 2 }, cleared: { 0: true }, daily: {} }, 'diceDungeon.v1': { best: 7 }, 'idle-adventure:v1': { best: 23 }, 'ember-keeper:v1': { cleared: 12 }, 'bounce-brigade:v1': { stageTop: 31 } };
   const d = new Date(), day = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
   const daily = JSON.parse(JSON.stringify(store)); daily['lantern-garden:v1'].daily[day] = { s: 14 };
-  for (const st of [store, daily, {}]) {
+  const dice = n => ({ 'diceDungeon.v1': { best: 7, chainBest: n } });
+  for (const st of [store, daily, {}, dice(9), dice(50)]) {
     const read = k => st[k] || null;
     for (const g of GAMES) {
       if (g.best) {
@@ -78,6 +79,10 @@ test('every record and daily text turns into English', () => {
     }
   }
   assert.strictEqual(I.record('en', '최고 12단계', GAMES), 'Best: stage 12');
+  // Dice Dungeon: the adventure's record, not the floor of its old ten-floor runs
+  const dd = GAMES.find(g => g.id === 'dice'), best = n => dd.best(k => dice(n)[k]);
+  assert.deepStrictEqual([0, 1, 9, 48, 50].map(best), ['최고 7층', '최고 1-1', '최고 2-1', '최고 6-8', '최고 탑 2층']);
+  assert.strictEqual(dd.bestEn(k => dice(50)[k]), 'Best: Tower 2');
   assert.strictEqual(I.record('en', '등불 정원 · 오늘 최고 웨이브 3', GAMES), "Lantern Garden · Today's best: wave 3");
 });
 test('dates and counts read naturally', () => {

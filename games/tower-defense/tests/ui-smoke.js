@@ -374,6 +374,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => { LGUI.G.st.result = 'win'; LGUI.endGame(); });
   await wait(200);
   ok(/새 장식/.test(await text(pg, '#eUnlock')) && /꽃밭/.test(await text(pg, '#eUnlock')) && await pg.$$eval('#eUnlock .decoNew canvas', l => l.length) === 1, 'a chapter boss win shows the new garden decoration');
+  await click(pg, '#treasure button'); await wait(50);   // the chapter's present comes first; then the way out opens
   await pg.evaluate(() => { LGUI.prog().run = null; });
   await click(pg, '#eMaps'); await wait(200);
   ok(/정원 장식 1개/.test(await text(pg, '#decoText')), 'the title counts one decoration');
