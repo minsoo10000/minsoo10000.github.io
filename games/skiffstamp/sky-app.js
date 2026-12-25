@@ -101,8 +101,9 @@ function take(i) {
   play('pick'); paintGifts(k); setMode('fly'); cheer(GIFTS[k][L][0]); burst(planeX(), view.y, 14, ['#ffe27a', '#9fe0ff', '#ffffff']); if (k === 'rocket') dashOn(); canvas.focus({preventScroll: true});
 }
 function paintGifts(fresh) { $('gifts').replaceChildren(...Object.entries(run.gifts).filter(([, n]) => n > 0).map(([k, n]) => { const s = document.createElement('span'), a = document.createElement('canvas'); a.width = a.height = 72; gift(a.getContext('2d'), k, 72); s.append(a); s.title = GIFTS[k][L].join(': '); if (n > 1) s.insertAdjacentHTML('beforeend', `<b>${n}</b>`); if (k === fresh) s.className = 'new'; return s; })); }
+let bestBefore = 0;
 function landed() {
-  const d = structuredClone(rec), prev = rec.best, r = settle(d, run); result = r; if (r) commit(d); play(r?.record ? 'record' : 'land'); if (r?.record && prev) ADS?.happy();
+  const d = structuredClone(rec), prev = bestBefore = rec.best, r = settle(d, run); result = r; if (r) commit(d); play(r?.record ? 'record' : 'land'); if (r?.record && prev) ADS?.happy();
   setMode('landing'); setTimeout(() => { if (mode === 'landing') openResult(prev); }, quiet ? 200 : 750);
 }
 function openResult(prev = 0) {
@@ -190,7 +191,7 @@ const act = () => { if (mode === 'fly') handle(tap(run)); };
 const local = e => { const r = canvas.getBoundingClientRect(); return {x: e.clientX - r.x, y: e.clientY - r.y}; };
 canvas.addEventListener('pointerdown', e => {
   if (e.button) return; e.preventDefault(); if (mode === 'fly') return act();
-  if (mode === 'landing') return openResult(result?.record ? 0 : rec.best);
+  if (mode === 'landing') return openResult(bestBefore);
   if (mode === 'ready' && !drag) { const p = local(e); drag = {id: e.pointerId, x: p.x, y: p.y, far: 0}; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine without */ } }
 });
 window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = local(e), lim = size() * 1.35; let x = Math.min(0, p.x - drag.x), y = Math.max(-lim * .4, Math.min(lim * .8, p.y - drag.y)); const q = Math.hypot(x, y); if (q > lim) { x *= lim / q; y *= lim / q; } pull = {x, y}; drag.far = Math.max(drag.far, Math.hypot(p.x - drag.x, p.y - drag.y)); });

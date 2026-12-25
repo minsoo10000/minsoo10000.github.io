@@ -2971,7 +2971,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     var ab = KUP_ABIL[t.type];
     if (ab) {
       for (var i = 0; i < ab.length && (i + 1) * 5 <= kl; i++) applyMod(o, ab[i][2]);
-      (st.kbr && st.kbr[t.type] || []).forEach(function (b) { applyMod(o, KUP_BRANCH[b][2]); });
+      // a beam has no shot rate, so the quicker pick makes its light stronger instead; daily and weekly codes replay the old way
+      (st.kbr && st.kbr[t.type] || []).forEach(function (b) { var m = KUP_BRANCH[b][2]; applyMod(o, m.rate && o.dpsMax != null && beamPick(st) ? { dmg: m.rate } : m); });
     }
     return o;
   }
@@ -3158,6 +3159,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     return (st.kup && st.kup[type]) || 0;
   }
   function kupCost(st, type) { var l = (st.kup && st.kup[type]) || 0; return Math.round(30 + 12 * l + 0.6 * l * l); }
+  // the "attack speed" pick for a beam: stronger light. Not in daily and weekly runs, where the menu leaves it out for beams
+  function beamPick(st) { return !st.daily && !st.week; }
   // picks still owed for a kind (one at Lv10, Lv20, ...)
   function kupPicks(st, type) { return Math.max(0, Math.floor(((st.kup && st.kup[type]) || 0) / 10) - ((st.kbr && st.kbr[type]) || []).length); }
   function pickBranch(st, type, b) {
@@ -4426,7 +4429,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     UNIQUES: UNIQUES, UNIQUE_ORDER: UNIQUE_ORDER, UNIQUE_MIN: UNIQUE_MIN, LEGEND_MIN: LEGEND_MIN, drawRecipes: drawRecipes, recipe13: recipe13, knownRecipes: knownRecipes, takePage: takePage, pageBoost: pageBoost, castWonder: castWonder,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
-    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, healFade: healFade, healFades: healFades, rand: rand, hashSeed: hashSeed
+    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, healFade: healFade, beamPick: beamPick, healFades: healFades, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LG = api;
@@ -5040,7 +5043,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     combo: function (c) { return I.lang === 'en' && EN.combo[c.id] ? { name: EN.combo[c.id][0], desc: EN.combo[c.id][1] } : { name: c.name, desc: c.desc }; },
     ability: function (type, i) { var a = root.LG.KUP_ABIL[type][i]; return I.lang === 'en' ? { name: EN.ability[type][i][0], desc: EN.ability[type][i][1] } : { name: a[0], desc: a[1] }; },
     abilityByName: function (type, ko) { var L = root.LG.KUP_ABIL[type]; for (var i = 0; i < L.length; i++) if (L[i][0] === ko) return I.ability(type, i); return { name: ko, desc: '' }; },
-    branch: function (i) { var b = root.LG.KUP_BRANCH[i]; return I.lang === 'en' ? { name: EN.branch[i][0], desc: EN.branch[i][1] } : { name: b[0], desc: b[1] }; },
+    // a beam has no shots to speed up: its "attack speed" pick makes the light stronger
+    branch: function (i, beam) { if (beam && i === 1) return I.lang === 'en' ? { name: 'Brighter', desc: 'Beam damage +15%' } : { name: '밝게', desc: '광선 피해 +15%' }; var b = root.LG.KUP_BRANCH[i]; return I.lang === 'en' ? { name: EN.branch[i][0], desc: EN.branch[i][1] } : { name: b[0], desc: b[1] }; },
     title: function (L) {
       var s = Math.floor(L / 50);
       if (s) return '★' + num(s) + ' ';
@@ -9510,7 +9514,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     $('pickTitle').textContent = t('kup.pickTitle', { name: tname(type), n: N(st.kup[type]) });
     var list = $('pickList'); list.innerHTML = '';
     LG.KUP_BRANCH.forEach(function (b, i) {
-      var br = I.branch(i), btn = el('button', 'ghost pick', '<b>' + esc(br.name) + '</b><br><span class="small">' + esc(br.desc) + '</span>');
+      var beam = LG.KIND[type] === 'beam';
+      if (beam && b[2].rate && !LG.beamPick(st)) return;
+      var br = I.branch(i, beam), btn = el('button', 'ghost pick', '<b>' + esc(br.name) + '</b><br><span class="small">' + esc(br.desc) + '</span>');
       btn.onclick = function () {
         LG.pickBranch(st, type, i); sfx('upgrade');
         $('pickOv').classList.remove('on'); G.paused = false; if (ADS) ADS.setPlaying(true);
@@ -9580,6 +9586,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
     stats.innerHTML = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
+    if (modes.length && LG.TOWERS[tw.type].target === 'last') modes.push(['last', I.lang === 'en' ? 'Last' : '맨 뒤']);   // its own default, so it can be chosen again
     var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
       seg.dataset.k = key; seg.innerHTML = ''; seg.style.display = modes.length ? '' : 'none';
@@ -9756,6 +9763,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     LGS.clearRun(runStore, G.runReceipt);
     if (ADS) ADS.setPlaying(false);
     $('carryParty').hidden = true; $('carryParty').innerHTML = '';
+    $('eNext').disabled = $('eMaps').disabled = false;   // a chapter's present may have locked them last time
     $('eShare').style.display = 'none'; $('treasure').style.display = 'none'; $('eStars').innerHTML = ''; $('eUnlock').innerHTML = '';
     var win = st.result === 'win';
     var trial = !!(st.daily || st.week), result = trial ? 'trial' : win ? 'clear' : 'retreat';
@@ -9827,7 +9835,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     $('eKicker').textContent = t({trial:'end.kickerTrial', clear:'end.kickerClear', chapter:'end.kickerChapter', retreat:'end.kickerRetreat'}[result]);
     eOv.classList.add('on');
     $('game').inert = true;
-    var nextAction = ['eNext','eRetry','eMaps'].map($).find(function(b){ return b.style.display !== 'none' && b.classList.contains('big'); });
+    var gift = $('treasure').style.display !== 'none' && $('treasure').querySelector('button');
+    var nextAction = gift || ['eNext','eRetry','eMaps'].map($).find(function(b){ return b.style.display !== 'none' && b.classList.contains('big'); });
     (nextAction || $('eMaps')).focus({ preventScroll:true });
     if (!route.hidden) LGR.mapThumb($('eRouteMap'), prog.run.at);
     var breakKind = win && !st.daily && !st.week ? 'next' : (st.daily || st.week) ? 'result' : 'death';
@@ -9862,8 +9871,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function showTreasure(chap) {
     var box = $('treasure'); box.innerHTML = ''; box.style.display = 'flex';
     box.appendChild(el('p', 'small', t('end.treasure')));
-    var gold = 150 * chap, eNext = $('eNext');
-    eNext.disabled = true;
+    var gold = 150 * chap, eNext = $('eNext'), eMaps = $('eMaps');
+    eNext.disabled = eMaps.disabled = true;   // leaving now would lose the present for good
     [['gold', t('tr.gold', { n: N(gold) })], ['heal', t('tr.heal')], ['lantern', t('tr.lantern')]].forEach(function (o) {
       var b = el('button', 'ghost', esc(o[1]));
       b.onclick = function () {
@@ -9873,7 +9882,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         else { var pool = LG.TOWER_ORDER.filter(function (k) { return !LG.TOWERS[k].special; }); for (var i = 0; i < 2; i++) ch.bag.push({ t: pool[Math.floor(Math.random() * pool.length)], g: 2, s: 80 }); }
         saveProg(); sfx('upgrade');
         box.innerHTML = '<p class="tag" style="margin:0">✓ ' + esc(o[1]) + '</p>';
-        eNext.disabled = false;
+        eNext.disabled = eMaps.disabled = false; drawCarry(G.st, ch); eNext.focus({ preventScroll: true });
       };
       box.appendChild(b);
     });

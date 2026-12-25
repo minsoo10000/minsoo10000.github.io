@@ -22,9 +22,10 @@
 
   var S = function (id, game, kind, ko, en, hko, hen, get) { return { id: id, game: game, kind: kind, ko: ko, en: en, hko: hko, hen: hen, get: get }; };
   root.HUB_STAMPS = [
+    // bestStage is the furthest stage cleared, counted from 0: 9 is stage 1-10, and clearing it reaches 2-1
     S('lg1', 'lantern', 'flag', '첫 등불', 'First light', '첫 단계를 지키기', 'Clear the first stage', function (r) { return num(LG(r).bestStage) >= 1 || size(LG(r).cleared) > 0; }),
-    S('lg2', 'lantern', 'star', '1장 정원지기', 'Chapter 1 keeper', '2-1 단계에 닿기', 'Reach stage 2-1', function (r) { return num(LG(r).bestStage) >= 10; }),
-    S('lg3', 'lantern', 'crown', '5장 정원사', 'Master gardener', '6-1 단계에 닿기', 'Reach stage 6-1', function (r) { return num(LG(r).bestStage) >= 50; }),
+    S('lg2', 'lantern', 'star', '1장 정원지기', 'Chapter 1 keeper', '2-1 단계에 닿기', 'Reach stage 2-1', function (r) { return num(LG(r).bestStage) >= 9; }),
+    S('lg3', 'lantern', 'crown', '5장 정원사', 'Master gardener', '6-1 단계에 닿기', 'Reach stage 6-1', function (r) { return num(LG(r).bestStage) >= 49; }),
     S('lg4', 'lantern', 'book', '조합 책 절반', 'Half the recipes', '조합 4개 알아내기', 'Find 4 recipes', function (r) { return size(LG(r).recipes) + size(LG(r).uniq) >= 4; }),
     S('lg5', 'lantern', 'gem', '조합 책 완성', 'Recipe master', '조합과 특별한 등불 12개', 'Find 12 recipes and special lanterns', function (r) { return size(LG(r).recipes) + size(LG(r).uniq) >= 12; }),
     S('lg6', 'lantern', 'cal', '오늘의 지도 7일', 'Seven daily maps', '오늘의 지도 7번 하기', 'Play 7 daily maps', function (r) { return size(LG(r).daily) >= 7; }),

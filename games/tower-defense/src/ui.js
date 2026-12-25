@@ -1661,7 +1661,9 @@
     $('pickTitle').textContent = t('kup.pickTitle', { name: tname(type), n: N(st.kup[type]) });
     var list = $('pickList'); list.innerHTML = '';
     LG.KUP_BRANCH.forEach(function (b, i) {
-      var br = I.branch(i), btn = el('button', 'ghost pick', '<b>' + esc(br.name) + '</b><br><span class="small">' + esc(br.desc) + '</span>');
+      var beam = LG.KIND[type] === 'beam';
+      if (beam && b[2].rate && !LG.beamPick(st)) return;
+      var br = I.branch(i, beam), btn = el('button', 'ghost pick', '<b>' + esc(br.name) + '</b><br><span class="small">' + esc(br.desc) + '</span>');
       btn.onclick = function () {
         LG.pickBranch(st, type, i); sfx('upgrade');
         $('pickOv').classList.remove('on'); G.paused = false; if (ADS) ADS.setPlaying(true);
@@ -1731,6 +1733,7 @@
     var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
     stats.innerHTML = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
+    if (modes.length && LG.TOWERS[tw.type].target === 'last') modes.push(['last', I.lang === 'en' ? 'Last' : '맨 뒤']);   // its own default, so it can be chosen again
     var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
       seg.dataset.k = key; seg.innerHTML = ''; seg.style.display = modes.length ? '' : 'none';
@@ -1907,6 +1910,7 @@
     LGS.clearRun(runStore, G.runReceipt);
     if (ADS) ADS.setPlaying(false);
     $('carryParty').hidden = true; $('carryParty').innerHTML = '';
+    $('eNext').disabled = $('eMaps').disabled = false;   // a chapter's present may have locked them last time
     $('eShare').style.display = 'none'; $('treasure').style.display = 'none'; $('eStars').innerHTML = ''; $('eUnlock').innerHTML = '';
     var win = st.result === 'win';
     var trial = !!(st.daily || st.week), result = trial ? 'trial' : win ? 'clear' : 'retreat';
@@ -1978,7 +1982,8 @@
     $('eKicker').textContent = t({trial:'end.kickerTrial', clear:'end.kickerClear', chapter:'end.kickerChapter', retreat:'end.kickerRetreat'}[result]);
     eOv.classList.add('on');
     $('game').inert = true;
-    var nextAction = ['eNext','eRetry','eMaps'].map($).find(function(b){ return b.style.display !== 'none' && b.classList.contains('big'); });
+    var gift = $('treasure').style.display !== 'none' && $('treasure').querySelector('button');
+    var nextAction = gift || ['eNext','eRetry','eMaps'].map($).find(function(b){ return b.style.display !== 'none' && b.classList.contains('big'); });
     (nextAction || $('eMaps')).focus({ preventScroll:true });
     if (!route.hidden) LGR.mapThumb($('eRouteMap'), prog.run.at);
     var breakKind = win && !st.daily && !st.week ? 'next' : (st.daily || st.week) ? 'result' : 'death';
@@ -2013,8 +2018,8 @@
   function showTreasure(chap) {
     var box = $('treasure'); box.innerHTML = ''; box.style.display = 'flex';
     box.appendChild(el('p', 'small', t('end.treasure')));
-    var gold = 150 * chap, eNext = $('eNext');
-    eNext.disabled = true;
+    var gold = 150 * chap, eNext = $('eNext'), eMaps = $('eMaps');
+    eNext.disabled = eMaps.disabled = true;   // leaving now would lose the present for good
     [['gold', t('tr.gold', { n: N(gold) })], ['heal', t('tr.heal')], ['lantern', t('tr.lantern')]].forEach(function (o) {
       var b = el('button', 'ghost', esc(o[1]));
       b.onclick = function () {
@@ -2024,7 +2029,7 @@
         else { var pool = LG.TOWER_ORDER.filter(function (k) { return !LG.TOWERS[k].special; }); for (var i = 0; i < 2; i++) ch.bag.push({ t: pool[Math.floor(Math.random() * pool.length)], g: 2, s: 80 }); }
         saveProg(); sfx('upgrade');
         box.innerHTML = '<p class="tag" style="margin:0">✓ ' + esc(o[1]) + '</p>';
-        eNext.disabled = false;
+        eNext.disabled = eMaps.disabled = false; drawCarry(G.st, ch); eNext.focus({ preventScroll: true });
       };
       box.appendChild(b);
     });

@@ -20,6 +20,12 @@
 'use strict';
 (function (root) {
   var onPages = typeof location !== 'undefined' && /github\.io$/.test(location.hostname);
+  // Dice Dungeon's adventure: 6 chapters of 8 stages, then an endless tower. chainBest counts the stages cleared in one go.
+  // `best` is the floor reached in its older ten-floor runs (now the daily and weekly ones), used when there is no adventure yet.
+  function diceStage(p) {
+    var n = p ? Math.floor(+p.chainBest) : 0;
+    return !(n > 0) ? null : n > 48 ? { tower: n - 48 } : { id: (Math.floor((n - 1) / 8) + 1) + '-' + ((n - 1) % 8 + 1) };
+  }
   root.GAMES = [
     {
       id: 'lantern', name: '등불 정원', en: 'Lantern Garden', href: 'tower-defense/index.html',
@@ -55,8 +61,12 @@
         '<g fill="#2a1f3a"><circle cx="18" cy="26" r="3"/><circle cx="32" cy="40" r="3"/><circle cx="25" cy="33" r="3"/></g></g>' +
         '<g transform="rotate(10 46 40)"><rect x="34" y="28" width="24" height="24" rx="6" fill="#9c8cff"/><g fill="#fff"><circle cx="41" cy="35" r="2.6"/><circle cx="51" cy="45" r="2.6"/></g></g>',
       best: function (read) {
-        var p = read('diceDungeon.v1');
-        return p && +p.best ? '최고 ' + (+p.best) + '층' : '';
+        var p = read('diceDungeon.v1'), n = diceStage(p);
+        return n ? '최고 ' + (n.tower ? '탑 ' + n.tower + '층' : n.id) : p && +p.best ? '최고 ' + (+p.best) + '층' : '';
+      },
+      bestEn: function (read) {
+        var p = read('diceDungeon.v1'), n = diceStage(p);
+        return n ? 'Best: ' + (n.tower ? 'Tower ' + n.tower : n.id) : p && +p.best ? 'Best: floor ' + (+p.best) : '';
       }
     },
     {

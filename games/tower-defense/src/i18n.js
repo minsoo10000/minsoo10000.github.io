@@ -574,7 +574,8 @@
     combo: function (c) { return I.lang === 'en' && EN.combo[c.id] ? { name: EN.combo[c.id][0], desc: EN.combo[c.id][1] } : { name: c.name, desc: c.desc }; },
     ability: function (type, i) { var a = root.LG.KUP_ABIL[type][i]; return I.lang === 'en' ? { name: EN.ability[type][i][0], desc: EN.ability[type][i][1] } : { name: a[0], desc: a[1] }; },
     abilityByName: function (type, ko) { var L = root.LG.KUP_ABIL[type]; for (var i = 0; i < L.length; i++) if (L[i][0] === ko) return I.ability(type, i); return { name: ko, desc: '' }; },
-    branch: function (i) { var b = root.LG.KUP_BRANCH[i]; return I.lang === 'en' ? { name: EN.branch[i][0], desc: EN.branch[i][1] } : { name: b[0], desc: b[1] }; },
+    // a beam has no shots to speed up: its "attack speed" pick makes the light stronger
+    branch: function (i, beam) { if (beam && i === 1) return I.lang === 'en' ? { name: 'Brighter', desc: 'Beam damage +15%' } : { name: '밝게', desc: '광선 피해 +15%' }; var b = root.LG.KUP_BRANCH[i]; return I.lang === 'en' ? { name: EN.branch[i][0], desc: EN.branch[i][1] } : { name: b[0], desc: b[1] }; },
     title: function (L) {
       var s = Math.floor(L / 50);
       if (s) return '★' + num(s) + ' ';
