@@ -651,9 +651,9 @@
   function synSkills() { var o = {}; Object.keys(st.syn).forEach(function (id) { var s = synDef(id); o[s.a] = o[s.b] = 1; }); return o; }
   function renderSkills() {
     var syn = synSkills();
-    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (syn[id] ? ' syn' : '') + (st.evo[id] ? ' evo' : '') + (EK.tier(st, id) ? ' up' : '') + '">' + icon(id) + tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)) + '</span>'; }).join('') +
+    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (syn[id] ? ' syn' : '') + (st.evo[id] ? ' evo' : '') + (EK.tier(st, id) ? ' up' : '') + '">' + icon(id) + tierMark(st, id) + '<u class="skn">' + esc(EKL.skName(st, id)) + ' </u>' + num(EK.shownLv(st, id)) + '</span>'; }).join('') +
       ['ember', 'grow'].map(function (id) { return st.stk[id] ? '<span class="sk">' + icon(id) + '×' + num(st.stk[id]) + '</span>' : ''; }).join('') +
-      st.relics.map(function (id) { return '<span class="sk">' + icon(id) + esc(nm.relic(id)) + '</span>'; }).join('');
+      st.relics.map(function (id) { return '<span class="sk">' + icon(id) + '<u class="skn">' + esc(nm.relic(id)) + '</u></span>'; }).join('');
   }
   // upgraded weapons wear a mark: one star after a combo upgrade, two once evolved
   function tierMark(st, id) { var k = EK.tier(st, id); return k ? '<em class="tier">' + (k > 1 ? '\u2605\u2605' : '\u2605') + '</em>' : ''; }

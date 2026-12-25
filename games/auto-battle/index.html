@@ -489,7 +489,7 @@ a.gamebox-back[hidden] { display:none!important; }
  #offerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;}
  #offerCards .ocw{display:flex;flex-direction:column;gap:3px;align-items:stretch;}
  #offerCards .ocard{display:block;min-height:83px;}
- #offerCards .ocard .ic{float:left;width:26px;height:26px;margin:-1px 7px 2px 0;}#offerCards .ocard .ic .sigil{width:70%;height:70%}#offerCards .ocard>div{display:block}
+ #offerCards .ocard{position:relative;}#offerCards .ocard .ic{position:absolute;left:8px;top:9px;width:26px;height:26px;margin:0;}#offerCards .ocard .ic .sigil{width:70%;height:70%}#offerCards .ocard>div{display:block;padding-left:33px}
  #offerCards .lockb{min-height:44px;}
  #offerCards .choiceMore summary{font-size:12px;overflow-wrap:anywhere;}
  #offer>#offerThreat{padding-block:3px;}
@@ -706,8 +706,11 @@ button:disabled{cursor:default}
 @media (orientation:landscape) and (min-width:1100px) and (min-height:640px) and (min-aspect-ratio:5/4){#title.on>.titleCover>:not(.art),#title.on>.titleLaunch{zoom:1.25}}
 
 /* ---- improvement round 4 ---- */
-@media(min-width:530px) and (max-height:440px), (orientation:landscape) and (min-width:470px) and (max-height:380px){#offerCards .ocw{grid-template-rows:1fr auto}#offerCards .ocard{text-align:left;align-content:start}}
+@media(min-width:530px) and (max-height:440px), (orientation:landscape) and (min-width:470px) and (max-height:380px){#offerCards .ocw{grid-template-rows:1fr auto}#offerCards .ocard{text-align:left;align-content:start;padding-top:9px}#offerCards>.ocard{grid-column:auto}}
 .toast.top{min-width:min(88%,460px);text-align:center;box-sizing:border-box;padding-block:14px}
+.skn{text-decoration:none}
+/* a phone on its side: late in a journey a dozen named skills covered half the field; pictures and levels keep to two rows (the pause screen has the names) */
+@media(orientation:landscape) and (max-height:480px){.bottom .skn{display:none}.bottom .skillRow{gap:4px}.bottom .sk{padding-right:6px}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -4093,9 +4096,10 @@ button:disabled{cursor:default}
         case 'hit':
           // numbers rise side by side: a new one starts just under the last one at the same spot, and a fourth at once is left out
           if (opts.nums) {
-            var nx = e.x + (Math.random() - 0.5) * 8, ny = e.y, m, again = true;
-            while (again && ny < e.y + 40) { again = false; for (m = 0; m < nums.length; m++) if (Math.abs(nums[m].x - nx) < 26 && Math.abs(nums[m].y - nums[m].t * 0.7 - ny) < 12.5) { ny = nums[m].y - nums[m].t * 0.7 + 13; again = true; } }
-            if (ny < e.y + 40) nums.push({ x: nx, y: ny, v: e.d >= 1e4 && root.EKL ? root.EKL.num(e.d) : e.d >= 10 ? Math.round(e.d) : Math.round(e.d * 10) / 10, crit: e.crit, t: 0 });
+            var E3 = root.EK3, flat = !(E3 && E3.on), q0 = flat ? null : E3.point(e.x, e.y, 1), q1 = flat ? null : E3.point(e.x + 20, e.y + 20, 1), ux = flat ? 1 : Math.max(0.2, Math.abs(q1.x - q0.x) / 20) || 1, uy = flat ? 1 : Math.max(0.2, Math.abs(q1.y - q0.y) / 20) || 1;   // screen pixels to one step of the field
+            var nx = e.x + (Math.random() - 0.5) * 8, ny = e.y, m, again = true, low = e.y + 40 / uy;
+            while (again && ny < low) { again = false; for (m = 0; m < nums.length; m++) { var up = nums[m].y - nums[m].t * 0.7 / uy; if (Math.abs(nums[m].x - nx) < 28 / ux && Math.abs(up - ny) < 12.5 / uy) { ny = up + 13 / uy; again = true; } } }
+            if (ny < low) nums.push({ x: nx, y: ny, v: e.d >= 1e4 && root.EKL ? root.EKL.num(e.d) : e.d >= 10 ? Math.round(e.d) : Math.round(e.d * 10) / 10, crit: e.crit, t: 0 });
           }
           if (nums.length > 40) nums.shift();
           puff(e.x, e.y + 6, e.crit ? '#ffe28a' : '#ffffff', e.crit ? 6 : 3, e.crit ? 55 : 38);
@@ -5522,9 +5526,9 @@ button:disabled{cursor:default}
   function synSkills() { var o = {}; Object.keys(st.syn).forEach(function (id) { var s = synDef(id); o[s.a] = o[s.b] = 1; }); return o; }
   function renderSkills() {
     var syn = synSkills();
-    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (syn[id] ? ' syn' : '') + (st.evo[id] ? ' evo' : '') + (EK.tier(st, id) ? ' up' : '') + '">' + icon(id) + tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)) + '</span>'; }).join('') +
+    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (syn[id] ? ' syn' : '') + (st.evo[id] ? ' evo' : '') + (EK.tier(st, id) ? ' up' : '') + '">' + icon(id) + tierMark(st, id) + '<u class="skn">' + esc(EKL.skName(st, id)) + ' </u>' + num(EK.shownLv(st, id)) + '</span>'; }).join('') +
       ['ember', 'grow'].map(function (id) { return st.stk[id] ? '<span class="sk">' + icon(id) + '×' + num(st.stk[id]) + '</span>' : ''; }).join('') +
-      st.relics.map(function (id) { return '<span class="sk">' + icon(id) + esc(nm.relic(id)) + '</span>'; }).join('');
+      st.relics.map(function (id) { return '<span class="sk">' + icon(id) + '<u class="skn">' + esc(nm.relic(id)) + '</u></span>'; }).join('');
   }
   // upgraded weapons wear a mark: one star after a combo upgrade, two once evolved
   function tierMark(st, id) { var k = EK.tier(st, id); return k ? '<em class="tier">' + (k > 1 ? '\u2605\u2605' : '\u2605') + '</em>' : ''; }

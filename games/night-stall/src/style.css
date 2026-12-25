@@ -294,3 +294,20 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @keyframes tileIn{from{opacity:0;transform:translateY(8px)}}
 @media (prefers-reduced-motion:reduce){#quickChoices .tile.join{animation:none}}
 #panel.byHand .pickCard:focus-visible{outline:0}
+
+/* ---- improvement round 4 ---- */
+/* the closing card on a phone held sideways: choices and the button on the left, stars, coins to spend and boosts on the right, all in sight */
+@media (max-height:430px) and (min-aspect-ratio:3/2){
+ #panel[data-kind="result"][open]{width:min(860px,calc(100vw - 16px));grid-template-columns:minmax(0,5fr) minmax(0,8fr);grid-template-rows:auto minmax(0,1fr) auto;gap:4px 14px;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px)}
+ #panel[data-kind="result"] #panelTitle{grid-area:1/1}
+ #panel[data-kind="result"] #panelBody{grid-area:1/2/-1/3;padding-right:4px}
+ #panel[data-kind="result"] #panelDecisions{grid-area:2/1;align-self:center;overflow:auto;max-height:100%}
+ #panel[data-kind="result"] #panelFooter{grid-area:3/1;margin-top:4px}
+ #panel[data-kind="result"] :is(#rumors,#planChoices){grid-template-columns:minmax(0,1fr)!important;gap:6px}
+ #panel[data-kind="result"] .pickCard{min-height:50px}
+ #panel[data-kind="result"] :is(#panelText,#stars){margin:0}
+ #panel[data-kind="result"] .tileGrid .tile{grid-template-columns:minmax(0,1fr);justify-items:stretch;padding:5px 4px}
+ #panel[data-kind="result"] .tileGrid .tile i{display:none}#panel[data-kind="result"] .tileGrid .tile b{font-size:13px;text-align:center}
+ #app[data-quality="3"] #quickChoices .tile b{white-space:normal;line-height:1.02;font-size:11px;align-self:center}#app[data-quality="3"] #quickChoices .tile{padding:3px 4px}
+ #app[data-quality="3"] header h1{font-size:13.5px;line-height:1.08;white-space:normal;overflow:visible}
+}

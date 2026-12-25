@@ -644,7 +644,8 @@
         }
         if (self.spot && t.id === self.spot) { p = D3.point(t.cx, t.cy, 1.25); drawSpot(ctx, p.x, p.y, T, self.time); }
       });
-      if (ui && ui.ready) ui.ready.forEach(function (p, pi) {
+      // letters pair up twins; with more than six pairs at once they only clutter the garden, and the merge-all button does the work
+      if (ui && ui.ready && ui.ready.length <= 6) ui.ready.forEach(function (p, pi) {
         [p.a, p.b].forEach(function (id) {
           var t = id != null && LG.towerById(st, id); if (!t) return; var q = D3.point(t.cx + .36, t.cy + .3, .05), r = T * .15;
           ctx.fillStyle = '#162b32'; ctx.strokeStyle = '#fff2bd'; ctx.lineWidth = T * .03; circ(ctx, q.x, q.y, r); ctx.fill(); ctx.stroke();

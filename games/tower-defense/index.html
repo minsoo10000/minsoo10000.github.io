@@ -1421,6 +1421,27 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 @media (orientation:portrait) and (max-width:534px) and (max-height:760px) {
   #tpStats .merge-planning { font-size:12px; line-height:1.26; margin-block:0; padding-block:3px; }
 }
+
+/* ---- improvement round 4 ---- */
+/* a five-figure purse on a narrow phone: the flag and the coin give their room to the numbers, so the wave count stays in sight */
+@media(max-width:400px){#hud.longSum #hWave svg{display:none}#hud.longSum .stat{padding-inline:4px}#hud.longSum #waveAuto{padding:0 4px}}
+@media(max-width:440px){#hWave{flex:none}}
+/* a kind's name may take two lines instead of ending in dots */
+@media(max-width:839px) and (orientation:portrait){.kuprow.kind-planning > .kt:not(.kx) b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.12;word-break:keep-all}}
+/* touch alone has no arrow keys and no pad: the pause sheet names them only once one is there */
+@media(hover:none) and (pointer:coarse){body:not(:has(#inputHelp.pad-help)) #pauseInputHelp{display:none}}
+/* a phone on its side: the kinds stand as short rows, so several are in sight; a tap on one opens its details */
+@media(max-height:480px) and (orientation:landscape){
+  .kuplist{gap:5px}
+  .kuprow.kind-planning{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 6px;padding:0 0 0 6px;overflow:hidden;min-height:44px;flex:none;border-radius:11px;cursor:pointer}
+  .kuprow.kind-planning canvas{width:28px;height:28px;margin:0}
+  .kuprow.kind-planning>.kt:not(.kx){display:flex;flex-direction:column;font-size:13px;line-height:1.15}
+  .kuprow.kind-planning .kx{display:none}
+  .kuprow.kind-planning.open{padding-bottom:6px}
+  .kuprow.kind-planning.open .kx{display:block;grid-column:1/-1;padding-right:8px}
+  .kuprow.kind-planning .kc{min-width:58px;min-height:44px;padding:4px 8px;border-radius:10px}
+  .kuprow.kind-planning .kc b{font-size:11px;line-height:1.1}
+}
 </style>
 </head>
 <body>
@@ -7448,7 +7469,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         }
         if (self.spot && t.id === self.spot) { p = D3.point(t.cx, t.cy, 1.25); drawSpot(ctx, p.x, p.y, T, self.time); }
       });
-      if (ui && ui.ready) ui.ready.forEach(function (p, pi) {
+      // letters pair up twins; with more than six pairs at once they only clutter the garden, and the merge-all button does the work
+      if (ui && ui.ready && ui.ready.length <= 6) ui.ready.forEach(function (p, pi) {
         [p.a, p.b].forEach(function (id) {
           var t = id != null && LG.towerById(st, id); if (!t) return; var q = D3.point(t.cx + .36, t.cy + .3, .05), r = T * .15;
           ctx.fillStyle = '#162b32'; ctx.strokeStyle = '#fff2bd'; ctx.lineWidth = T * .03; circ(ctx, q.x, q.y, r); ctx.fill(); ctx.stroke();
@@ -9292,7 +9314,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     syncWaveNotes();
     if (st.gold !== G.lastGold) {
       if (G.lastGold >= 0 && st.gold > G.lastGold) bump($('hGold'), 'bump');
-      G.lastGold = st.gold; $('hGold').lastChild.textContent = N(st.gold); G.dirty = true;
+      G.lastGold = st.gold; $('hGold').lastChild.textContent = N(st.gold); G.dirty = true; $('hud').classList.toggle('longSum', N(st.gold).length > 4);
     }
     if (st.lives !== G.lastLives) {
       G.lastLives = st.lives;
