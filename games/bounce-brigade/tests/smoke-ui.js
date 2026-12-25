@@ -27,7 +27,7 @@ const doc = { getElementById: i => E[i] || null, createElement: t => el(t), quer
 // SAVE=damaged|blocked boots with a save that can't be read: Play must still start a run, and the stored bytes must survive
 const badSave = process.env.SAVE || '', staleRun = { key: '761.unreadable', log: 'x', journey: true },
   // SAVE=stale has a readable save whose open run cannot be replayed: the first Play explains it, the second starts fresh and keeps the run aside
-  store = badSave === 'stale' ? { 'bounce-brigade:v1': JSON.stringify({ schema: 1, runs: 3, candy: 77, tut: true, run: staleRun }) } : badSave ? { 'bounce-brigade:v1': '{wrong-json' } : {};
+  store = badSave === 'stale' ? { 'bounce-brigade:v1': JSON.stringify({ schema: 1, runs: 3, candy: 77, tut: true, run: staleRun }) } : badSave === 'ask' ? { 'bounce-brigade:v1': JSON.stringify({ schema: 1, runs: 3, tut: true }) } : badSave ? { 'bounce-brigade:v1': '{wrong-json' } : {};
 const timers = [];
 const win = { document: doc, localStorage: { getItem: k => { if (badSave === 'blocked') throw new Error('blocked'); return k in store ? store[k] : null; }, setItem: (k, v) => store[k] = String(v), removeItem: k => delete store[k] },
   location: { hash: '', pathname: '/games/bounce-brigade/', href: 'https://x/games/bounce-brigade/' }, navigator: { languages: ['ko-KR', 'en'], vibrate() {}, clipboard: { writeText: () => Promise.resolve() } },
@@ -49,6 +49,40 @@ if (badSave === 'stale') {
   if (!E.play.classList.contains('on') || !U.state()) fail('an unreplayable run blocks Play for good');
   if (kept.candy !== 77 || JSON.stringify(kept.staleRuns) !== JSON.stringify([staleRun])) fail('the old run was not kept aside');
   console.log('SMOKE OK (stale run)'); process.exit(0);
+}
+if (badSave === 'ask') {
+  // One run is saved at a time. Starting another asks first: keep playing, end it, or go back; nothing ends without a press.
+  const KEY = 'bounce-brigade:v1', saved = () => JSON.parse(store[KEY]), on = id => E[id].classList.contains('on');
+  const week = () => { const b = el('btnWeek'); doc.l.click.forEach(f => f({ target: b })); };
+  const now = new Date(), today = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  const daily = B.allBricksKey(B.dailyKey(today));
+  E.btnDaily.click(); if (on('ask') || U.state().key !== daily) fail('the first run needs no question');
+  E.btnPause.click(); E.btnHome.click(); week();
+  if (on('ask') || U.state().mode !== 'weekly') fail('a run with no shot yet is replaced without a question');
+  E.btnPause.click(); E.btnHome.click(); E.btnDaily.click(); if (on('ask')) fail('asked about an untouched run');
+  U.aim(90); flush(); if (U.state().phase === 'pick') U.pick(0);
+  E.btnPause.click(); E.btnHome.click();
+  const pin = () => saved().run.key + '|' + saved().run.log, parked = pin(), before = saved();
+  const same = why => { if (pin() !== parked || saved().candy !== before.candy || saved().runs !== before.runs) fail(why + ' touched the saved run'); };
+  if (!saved().run.log) fail('the shot was not saved');
+  week(); if (!on('ask') || U.state()) fail('another run ended the saved one without asking'); same('asking');
+  if (!/오늘의 원정 \d+\/\d+ · /.test(E.askWhere.textContent) || !/이번 주 원정/.test(E.btnAskEnd.textContent) || !/절반.*기록/.test(E.askCost.textContent)) fail('the question does not say what ends: ' + E.askWhere.textContent + E.askCost.textContent);
+  E.btnAskEnd.click(); if (!on('ask')) fail('a double tap ended the run'); same('a double tap');
+  E.btnAskBack.click(); if (!on('title')) fail('back does not return to the title'); same('back');
+  week(); doc.l.keydown.forEach(f => f({ key: 'Escape', target: doc.body, preventDefault() {} })); if (!on('title')) fail('Escape does not go back'); same('Escape');
+  week(); E.btnAskKeep.click(); if (!on('play') || U.state().key !== daily || !U.state().log.length) fail('keep did not resume the saved run'); same('keep');
+  E.btnPause.click(); E.btnHome.click();
+  E.btnDaily.click(); if (!on('ask') || !/처음부터/.test(E.btnAskEnd.textContent)) fail('pressing the same run again must ask too'); same('the same run'); E.btnAskBack.click();
+  week(); flush(); E.btnAskEnd.click();
+  if (!on('play') || U.state().mode !== 'weekly' || saved().runs !== before.runs + 1 || saved().run.key !== U.state().key) fail('ending did not start the other run');
+  // a journey stage still waits to be finished: no question, no way round a fall
+  E.btnPause.click(); E.btnHome.click(); E.btnPlay.click(); U.quit(); E.btnMenu.click(); E.btnPlay.click();
+  if (!U.state().journeyRun) fail('no journey to test');
+  U.aim(90); flush(); if (!U.state().over && U.state().journeyRun && U.state().log.length) {
+    E.btnPause.click(); E.btnHome.click(); const j = JSON.stringify(saved().run); E.btnDaily.click();
+    if (on('ask') || !on('title') || JSON.stringify(saved().run) !== j) fail('a journey stage no longer waits');
+  }
+  console.log('SMOKE OK (ask before ending)'); process.exit(0);
 }
 if (badSave) {
   E.btnPlay.click();
