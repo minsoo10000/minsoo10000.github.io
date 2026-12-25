@@ -11,7 +11,7 @@ const server = http.createServer((q, s) => { let f = path.join(root, decodeURICo
   async function open(q, vp) { const c = await browser.newContext({ viewport: vp, serviceWorkers: 'block', hasTouch: true, locale: 'ko-KR' }), p = await c.newPage(); p.errors = []; p.asked = []; p.on('pageerror', e => p.errors.push(e.message)); p.on('request', r => p.asked.push(r.url())); await p.goto(url + q); return p; }
   async function run(vp, name) {
     const p = await open('?3d=1', vp); await p.waitForFunction(() => window.LG3 && LG3.on, null, { timeout: 45000 });
-    await p.click('#btnPlay'); await p.waitForFunction(() => LG3.live() && LGUI.G.st);
+    await p.click('#btnPlay'); await p.waitForFunction(() => LG3.live() && LGUI.G.st, null, { timeout: 90000 });   // drawn without a graphics card: on a slow runner the first garden takes over half a minute
     const cam = () => p.evaluate(() => LG3.stage.camera.matrixWorld.elements.map(v => +v.toFixed(5)).join());
     await p.waitForTimeout(300); const before = await cam();
     // every buildable tile: the middle of the tile on screen must come back as that tile
