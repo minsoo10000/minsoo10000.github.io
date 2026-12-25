@@ -51,6 +51,12 @@ Campaign IDs, old rules ≤10, daily/weekly geometry, saves and replay codes rem
 - 진행 중이던 모험에도 바로 적용됩니다. 적에게 `healAt`(처음 치료받은 시각)만 덧붙고, 없는 예전 저장은 그대로 읽습니다. 오늘·이번 주 도전은 공유 코드가 같은 결과로 다시 돌아가야 해서 예전 그대로입니다.
 - 확인: `node tests/heal-fade.test.js`, 전후 비교 `npm run sim:heal`.
 
+### Calling the next wave early
+
+- 웨이브마다 따로 끝나고 따로 보상합니다. 그림자는 자기가 나온 웨이브(`w`)를 기억하고(갈래이 조각과 군주의 졸개 포함), 그 웨이브의 그림자가 모두 사라지면 완료 골드와 행운 여우의 등불이 한 번씩 나옵니다. 예전에는 길이 완전히 빌 때 한 번만 줘서, 겹쳐 부른 웨이브 수만큼 사라졌습니다. 순서는 항상 앞 웨이브부터입니다.
+- 진행 중이던 모험도 바로 적용됩니다. `w`가 없는 예전 저장의 그림자가 남아 있으면 길이 빌 때 밀린 만큼 한꺼번에 줍니다. 오늘·이번 주 도전은 공유 코드 때문에 예전 그대로입니다.
+- 확인: `node tests/early-call.test.js`.
+
 ### Optional standard gamepad and keyboard
 
 Focus the board: arrows move a cell cursor; Enter picks a lantern and confirms a free move/swap, never an implicit merge; Escape cancels. A standard-mapped controller uses D-pad/left stick and A/B for that same operation. LB/RB cycle visible buttons (A explicitly activates), Start pauses/resumes. Connection, reconnection and window focus changes require neutral input before arming. No controller means no extra polling animation loop. Existing touch drag, pointer selection and Shift+arrow rearrangement remain available. Controller tests inject a standard-pad fixture through navigator.getGamepads in Chromium/WebKit; physical hardware is not verified.

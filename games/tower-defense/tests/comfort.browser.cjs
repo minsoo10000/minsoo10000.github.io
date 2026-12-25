@@ -44,7 +44,15 @@ const SAVE = { schema: 4, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {
         // one click is one purchase, even when gold comes in while the button is down
         const kind = await p.locator('.kind-planning').first().getAttribute('data-k'), lv = () => p.evaluate(k => LGUI.G.st.kup[k] || 0, kind);
         const kc = p.locator('.kind-planning .kc').first(); let q = await kc.boundingBox();
+        // (a slow machine can keep the button down longer than the game's hold time, so timers set during this press wait: it stays a click)
+        await p.evaluate(() => {
+          const real = window.setTimeout, opt = { capture: true, once: true }; let down = false; window.pressTimers = [];
+          window.setTimeout = (f, ms, ...a) => { if (down) window.pressTimers.push(ms); return real(f, ms + 60000, ...a); };
+          document.addEventListener('pointerdown', () => { down = true; }, opt); window.addEventListener('pointerdown', () => { down = false; }, { once: true });
+          document.addEventListener('pointerup', () => { window.setTimeout = real; }, opt);
+        });
         await p.mouse.move(q.x + q.width / 2, q.y + q.height / 2); await p.mouse.down();
+        assert.ok(await p.evaluate(() => window.pressTimers.length && Math.min(...window.pressTimers)) >= 300, 'a press becomes a hold only after a clear wait');
         await p.evaluate(() => new Promise(r => { let n = 0; (function f() { LGUI.G.st.gold += 5; if (++n < 6) requestAnimationFrame(f); else r(); })(); }));
         await p.mouse.up(); await p.waitForFunction(k => (LGUI.G.st.kup[k] || 0) > 0, kind);
         const one = await lv(); assert.ok(one <= 2, 'one click buys once (a great success gives two levels)');
