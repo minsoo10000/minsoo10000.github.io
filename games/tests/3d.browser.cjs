@@ -40,7 +40,7 @@ const server = http.createServer((q, s) => { let f = path.join(root, decodeURICo
     await p.evaluate(() => { const busy = () => { const t = performance.now(); while (performance.now() - t < 140); requestAnimationFrame(busy); }; busy(); });   // the same slowness on every test machine
     await p.waitForFunction(k => !window[k].on && !document.querySelector('.g3d'), S.api, { timeout: 60000 }); assert.deepStrictEqual(p.errors, [], game + ' slow'); assert.strictEqual(await p.evaluate(() => sessionStorage.getItem('gamebox:slow3d')), '1'); await p.context().close(); console.log('ok ' + game + ' gives up when too slow');
   }
-  if (!process.env.SLOW_ONLY) for (const g of names) await Promise.all([run(g, { width: 390, height: 844 }, 'phone'), run(g, { width: 1280, height: 720 }, 'desktop'), flat(g)]);
+  if (!process.env.SLOW_ONLY) for (const g of names) { await flat(g); await run(g, { width: 390, height: 844 }, 'phone'); await run(g, { width: 1280, height: 720 }, 'desktop'); }   // one at a time: two pictures sharing one software renderer can starve each other
   for (const g of names) await slow(g);
   await browser.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });
