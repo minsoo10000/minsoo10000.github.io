@@ -66,13 +66,14 @@ while (U.state() && !U.state().over && guard++ < 40000) {
     const s0 = U.state(), id = s0.offer.ch[1], tap = i => ({ closest: sel => sel === '[data-lock]' ? { dataset: { lock: String(i) } } : null });
     if (!/data-lock="1"/.test(E.offerCards.innerHTML)) fail('no lock button on skill cards');
     E.offerCards.listeners.click[0]({ target: tap(1) });
-    if (s0.lock !== id || s0.offer.ch[0] !== id || !/🔒/.test(E.offerCards.innerHTML)) fail('lock did not take: ' + s0.lock + ' ' + s0.offer.ch);
+    if (s0.lock !== id || s0.offer.ch[0] !== id || !/lockb on" data-lock="0" aria-pressed="true"/.test(E.offerCards.innerHTML)) fail('lock did not take: ' + s0.lock + ' ' + s0.offer.ch);
     if (s0.rerolls > 0) { U.reroll(); if (s0.offer.ch[0] !== id) fail('lock lost on reroll'); }
     console.log('lock: ' + id + ' stays first' + (s0.rerolls >= 0 ? ' through a reroll' : '') + '; offer now ' + s0.offer.ch.join(','));
     locked = true;
   }
   const s = U.state();
   if (s.phase === 'offer') { if (!E.offer.classList.contains('on')) frames(1); U.pick(0); continue; }
+  if (!E.teach.classList.contains('hidden')) E[E.btnFlare.classList.contains('teachMe') ? 'btnFlare' : 'btnLog'].click();   // the first journey's lesson waits for its button
   frames(1);
   if (s.t > 600 && !s._saved) { s._saved = 1; break; }
 }

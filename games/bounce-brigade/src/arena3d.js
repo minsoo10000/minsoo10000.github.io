@@ -155,10 +155,31 @@
   A.icon = function (g, id, size, world) {
     if (!A.on || !S.frames) return false; var B = root.BB, f = B && B.FUSED[id], k = id + (id === 'boss' ? world : ''), im = pics[k];
     if (!im) {
-      var ge = f || BALL[id] && id !== 'n' ? G.make(function (b) { var c = f ? BALL[f.of[0]] : BALL[id], c2 = f ? BALL[f.of[1]] : P.mix(c, '#ffffff', .5); b.ball(.5, { c: f ? c : P.shade(c, -.2), c2: c2, m: [.14, .1, .18, 0], seg: 26 }); if (f) b.ring(.52, .1, { rot: [1.3, .4, 0], c: c2, m: M.metal }); else b.ball(.1, { at: [-.2, .32, .3], c: '#ffffff', m: M.glow, seg: 9 }); }) : id === 'boss' ? geo('boss:' + world + ':2') : MAKE[id] ? geo(id) : null; if (!ge) return false;
-      im = S.icon(ge, 160, { ry: 0, tilt: MAKE[id] || id === 'boss' ? 1.9 : .5, half: id === 'boss' ? 1.05 : .72, mid: id === 'boss' ? 0 : MAKE[id] ? -.12 : 0, light: 1.25 }); ge.dispose(); if (!im) return false; pics[k] = im;
+      var ge = f || BALL[id] && id !== 'n' ? G.make(function (b) { var c = f ? BALL[f.of[0]] : BALL[id], c2 = f ? BALL[f.of[1]] : P.mix(c, '#ffffff', .06); b.ball(.5, { c: P.shade(c, f ? 1 : .5), c2: c2, m: [.2, .05, .12, 0], seg: 26 }); if (f) b.ring(.52, .1, { rot: [1.3, .4, 0], c: c2, m: M.metal }); else b.ball(.1, { at: [-.2, .32, .3], c: '#ffffff', m: M.glow, seg: 9 }); }) : id === 'boss' ? geo('boss:' + world + ':2') : MAKE[id] ? geo(id) : null; if (!ge) return false;
+      im = S.icon(ge, 160, { ry: 0, tilt: MAKE[id] || id === 'boss' ? 1.9 : .5, half: id === 'boss' ? 1.05 : .72, mid: id === 'boss' ? 0 : MAKE[id] ? -.12 : 0, light: BALL[id] ? 1.02 : 1.25 }); ge.dispose(); if (!im) return false; pics[k] = im;
     }
     g.drawImage(im, 0, 0, size, size); return true;
+  };
+  // the ball of the melting scene, large: two halves that both stay in sight, held by a bright band, and round it the sign of what it does
+  var born = {}, SIGN = { steam: 'orb', plasma: 'star', firework: 'flame', lava: 'orb', meteor: 'flame', blizzard: 'gem', shard: 'gem', lance: 'gem', iceberg: 'gem', twin: 'orb', cross: 'star', quake: 'arc', pinwheel: 'arc', cascade: 'orb', comet: 'flame' };
+  A.meltBall = function (id, of, px, t) {
+    if (!A.on || !S.frames) return null; var k = id, a = BALL[of[0]], c = BALL[of[1]], ge = born[k] || (born[k] = [G.make(function (b) {
+      var m = [.2, .04, .1, 0];
+      b.at(0, 0, 0, function () {
+        b.ball(.5, { t0: 0, t1: Math.PI / 2, c: a, c2: P.shade(a, .55), m: m, seg: 36, rings: 14 }); b.ball(.5, { t0: Math.PI / 2, t1: Math.PI / 2, c: P.shade(c, .55), c2: c, m: m, seg: 36, rings: 14 });
+        b.ring(.505, .05, { rot: [Math.PI / 2, 0, 0], c: '#ffe08a', m: M.metal, seg: 40, sides: 8 }); P.range(6, function (i, q) { b.ball(.06, { at: [Math.cos(q) * .55, 0, Math.sin(q) * .55], c: '#fff6d8', m: M.glow, seg: 10 }); });
+      }, 0, 0, 1.15);
+    }), G.make(function (b) {
+      var kind = SIGN[id] || 'orb', n = kind === 'star' ? 4 : kind === 'arc' ? 2 : 6;
+      for (var i = 0; i < n; i++) (function (q, col) {
+        if (kind === 'arc') { b.ring(.7, .045, { rot: [0, 0, q], arc: 2.2, c: col, m: M.glow, seg: 22, sides: 7 }); b.at(Math.cos(q + 2.3) * .7, Math.sin(q + 2.3) * .7, 0, function () { b.cone(.12, .24, { c: col, m: M.glow, seg: 8 }); }, 0, 0, q + 2.3); return; }
+        b.at(Math.cos(q) * .69, Math.sin(q) * .69, 0, function () {
+          if (kind === 'gem') b.gem(.075, .3, { c: P.mix(col, '#ffffff', .35), m: M.glow, seg: 5 }); else if (kind === 'flame') { b.cone(.085, .26, { c: col, m: M.glow, seg: 9 }); b.ball(.085, { at: [0, -.13, 0], c: '#ffe28a', m: M.glow, seg: 9 }); } else if (kind === 'star') b.star(4, .16, .05, .05, { c: '#fff2a0', m: M.glow }); else b.ball(i % 2 ? .062 : .09, { c: P.mix(col, '#ffffff', .15), m: M.glow, seg: 12 });
+        }, 0, 0, q - Math.PI / 2);
+      })(i / n * Math.PI * 2, i % 2 ? c : a);
+    })]);
+    var z = t * .9, cz = Math.cos(z), sz = Math.sin(z), fr = S.frames; S.frames = 0;
+    var im = S.icon([{ geo: ge[0], rx: Math.sin(t * .8) * .3, ry: Math.sin(t * 1.1) * .4 }, { geo: ge[1], mat: { elements: [cz, sz, 0, 0, -sz, cz, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } }], px, { ry: 0, tilt: .12, half: .9, mid: 0, light: 1.05 }); S.frames = fr; return im;
   };
   root.BB3 = A;
 })(typeof window !== 'undefined' ? window : globalThis);

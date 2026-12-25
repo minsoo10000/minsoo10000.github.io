@@ -22,7 +22,10 @@ const server=http.createServer((q,r)=>{try{let f=path.join(root,new URL(q.url,'h
       await p.locator('#bSummon').click();await p.clock.runFor(12000);
       assert.equal(await p.evaluate(()=>LGUI.G.st.wave),0,'summoning does not bypass first-wave preparation');
       assert.match(await p.locator('#waveFlowNote').textContent(),/first wave yourself/);
-      const bounds=await p.locator('#waveFlow').boundingBox(), button=await p.locator('#waveAuto').boundingBox();
+      // an upright phone has no row of its own for the switch: it sits in the top bar, and the garden takes the row
+      const seated=viewport.width===390;assert.equal(await p.locator('#waveFlow').isVisible(),!seated);assert.equal(await p.evaluate(()=>document.getElementById('hud').contains(document.getElementById('waveAuto'))),seated);
+      if(seated){const row=await p.evaluate(()=>['waveAuto','bSpeed','bSound','bPause'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.left,r.right,r.top]}));assert.ok(row.every((r,i)=>r[0]>=0&&r[1]<=viewport.width&&Math.abs(r[2]-row[0][2])<4&&(!i||r[0]>=row[i-1][1]-1)),'top bar keeps one row: '+JSON.stringify(row));assert.ok(await p.evaluate(()=>document.getElementById('boardWrap').clientHeight/innerHeight)>.55,'the garden has more than half of the screen');}
+      const bounds=await p.locator(seated?'#hud':'#waveFlow').boundingBox(), button=await p.locator('#waveAuto').boundingBox();
       assert.ok(bounds.x>=0&&bounds.x+bounds.width<=viewport.width+1&&bounds.y>=0&&bounds.y+bounds.height<=viewport.height+1,'auto control visible');
       assert.ok(button.height>=44&&button.width>=44,'touch target');
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'no horizontal overflow');

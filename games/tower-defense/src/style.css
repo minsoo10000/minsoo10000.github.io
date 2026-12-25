@@ -1337,3 +1337,73 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   .kuprow.kind-planning:not(.open) canvas { display:none; }
   .kuprow.kind-planning > .kt:not(.kx) { font-size:12px; }
 }
+
+/* Upright phones: no row between the top bar and the garden (ui.js seatFlow moves its two buttons), so the garden is taller. */
+#game.flowSeated #waveFlow { display:none; }
+#hud #waveAuto { flex:none; min-width:44px; min-height:44px; margin-left:auto; padding:0 7px; border:1px solid #6486808f; border-radius:9px; background:#213b40; color:#f4e8d1; font-size:13px; font-weight:800; }
+#hud #waveAuto.on { background:#d4c28e; color:#202f2d; border-color:#f2e2b7; }
+#hud #waveAuto:focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
+#hud #waveAuto ~ #bSpeed { margin-left:0; }
+#mainPanel .ph .wave-notes { margin-left:auto; }
+#mainPanel .ph .wave-notes summary { min-width:44px; min-height:40px; margin-block:-4px; padding:0 8px; }
+#mainPanel .ph .wave-notes>div { position:fixed; left:10px; right:10px; top:auto; bottom:calc(200px + env(safe-area-inset-bottom,0px)); width:auto; max-height:50dvh; }
+@media(max-width:534px) and (orientation:portrait) {
+  .flowSeated #mainPanel .act3 button, .flowSeated #mainPanel .act3 #callBtn { height:46px; }
+  .flowSeated #mainPanel .act3 .summon { gap:0; padding-block:1px; }
+  .flowSeated #mainPanel .act3 .summon > * { line-height:1.15; }
+}
+/* a phone with the browser's bars showing: every button of the first screen stays above the bottom edge */
+@media (orientation:portrait) and (max-height:700px) and (max-width:534px) {
+  #title .hero { height:168px; }
+  #title .edition, #title .decoline { display:none; }
+  #title .mode i { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; }
+}
+@media (orientation:portrait) and (max-height:760px) {
+  /* with the formation row on, the buttons under it stay whole above the browser's bar */
+  #game.flowSeated:not(.fighting) #bottom:has(#formationPanel:not([hidden])) { padding-block:3px; }
+  #game.flowSeated:not(.fighting) #bottom #mainPanel:has(#formationPanel:not([hidden])) { padding-block:3px; gap:3px; }
+  #game.flowSeated .combat-intel { margin:0; padding:1px 9px; min-height:0; font-size:13px; line-height:1.55; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:none; }
+}
+/* a device that asks for less motion gets its windows at once, at their full size */
+@media (prefers-reduced-motion:reduce) { .dialog { animation:none; } }
+
+/* round 2: the big card shows the real 3D lantern on a glow instead of a blurred shadow (a shadow filter over a moving picture is dear on a phone) */
+.overlay.legend .lgicon:has(.hero3d) { filter:none; background:radial-gradient(circle,color-mix(in srgb,var(--lc) 50%,transparent),transparent 66%); }
+.overlay.legend.on .lgicon:has(.hero3d) { animation:lgfade .3s ease-out both; }
+/* the lesson card keeps one height through all its texts, so the garden under it never moves */
+#game > #tip .box { min-height:76px; box-sizing:border-box; }
+#tip .box button.ok { color:#2b1a06; }
+@media(max-width:534px) and (orientation:portrait) {
+  .overlay.legend.wonder .lgicon:has(.hero3d), .overlay.legend.wonder .lgicon .hero3d { width:min(272px,38dvh); height:min(272px,38dvh); }
+  /* what happens next is always on the screen, however many lanterns travel along */
+  #endOv .carry-party p { display:none; } #endOv .carry-lanterns { justify-content:center; margin:2px 0 0; }
+  #endOv #eNext { position:sticky; bottom:-8px; z-index:3; flex:none; box-shadow:0 4px 0 #6b523d,0 -14px 22px 8px #14282d; }
+}
+
+/* A wide title: the garden at night fills the window, the words and buttons stand beside the lantern. */
+@media(min-width:535px) and (min-aspect-ratio:5/4) {
+  #title { border:0; width:100%; max-width:none; padding:calc(10px + var(--safe-t)) max(clamp(16px,4vw,64px),env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));
+    grid-template-columns:minmax(0,1fr) minmax(0,clamp(310px,46%,600px)); grid-template-areas:'nav nav' '. copy' '. action' '. stats' '. modes' '. season'; grid-template-rows:auto; align-content:safe center; column-gap:0; row-gap:clamp(6px,1.6vh,14px); }
+  #title > * { position:relative; z-index:1; }
+  #title > .runPreview { grid-column:2; }
+  #title .ttop { justify-content:flex-end; }
+  #title .hero { position:fixed; inset:0; z-index:0; grid-area:auto; place-self:stretch; width:auto; height:auto; max-width:none; aspect-ratio:auto; border:0; border-radius:0; box-shadow:none; filter:none; pointer-events:none; }
+  #title .hero::before { display:none; }
+  #title .hero::after { opacity:1; background:linear-gradient(90deg,#08182000 38%,#081820b8 66%,#081820e0); }
+  #title #titleArt { width:100%; height:100%; aspect-ratio:auto; object-fit:cover; }
+  #title .titleCopy { align-items:center; text-align:center; padding:0; align-self:end; }
+  #title .titleCopy .tag { margin-inline:auto; max-width:none; }
+  #title .big.play { justify-self:center; }
+  #title .titleStats { justify-content:center; text-align:center; }
+  #title .titleStats .decoline { text-align:center; }
+  #title .seachip { justify-self:center; }
+  #title .mode { background-color:#16323ad9; }
+}
+/* a big window: the words grow with it */
+@media(min-width:1100px) and (min-height:640px) and (min-aspect-ratio:5/4) { #title .titleCopy, #title .big.play, #title .titleStats, #title .modes, #title .seachip { zoom:1.25; } }
+/* the picture's shadow stays behind the name of the game */
+#title .titleCopy { position:relative; z-index:1; }
+/* an upright phone: a merge shows its four lines whole */
+@media (orientation:portrait) and (max-width:534px) and (max-height:760px) {
+  #tpStats .merge-planning { font-size:12px; line-height:1.26; margin-block:0; padding-block:3px; }
+}

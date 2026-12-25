@@ -1348,6 +1348,76 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   .kuprow.kind-planning:not(.open) canvas { display:none; }
   .kuprow.kind-planning > .kt:not(.kx) { font-size:12px; }
 }
+
+/* Upright phones: no row between the top bar and the garden (ui.js seatFlow moves its two buttons), so the garden is taller. */
+#game.flowSeated #waveFlow { display:none; }
+#hud #waveAuto { flex:none; min-width:44px; min-height:44px; margin-left:auto; padding:0 7px; border:1px solid #6486808f; border-radius:9px; background:#213b40; color:#f4e8d1; font-size:13px; font-weight:800; }
+#hud #waveAuto.on { background:#d4c28e; color:#202f2d; border-color:#f2e2b7; }
+#hud #waveAuto:focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
+#hud #waveAuto ~ #bSpeed { margin-left:0; }
+#mainPanel .ph .wave-notes { margin-left:auto; }
+#mainPanel .ph .wave-notes summary { min-width:44px; min-height:40px; margin-block:-4px; padding:0 8px; }
+#mainPanel .ph .wave-notes>div { position:fixed; left:10px; right:10px; top:auto; bottom:calc(200px + env(safe-area-inset-bottom,0px)); width:auto; max-height:50dvh; }
+@media(max-width:534px) and (orientation:portrait) {
+  .flowSeated #mainPanel .act3 button, .flowSeated #mainPanel .act3 #callBtn { height:46px; }
+  .flowSeated #mainPanel .act3 .summon { gap:0; padding-block:1px; }
+  .flowSeated #mainPanel .act3 .summon > * { line-height:1.15; }
+}
+/* a phone with the browser's bars showing: every button of the first screen stays above the bottom edge */
+@media (orientation:portrait) and (max-height:700px) and (max-width:534px) {
+  #title .hero { height:168px; }
+  #title .edition, #title .decoline { display:none; }
+  #title .mode i { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; }
+}
+@media (orientation:portrait) and (max-height:760px) {
+  /* with the formation row on, the buttons under it stay whole above the browser's bar */
+  #game.flowSeated:not(.fighting) #bottom:has(#formationPanel:not([hidden])) { padding-block:3px; }
+  #game.flowSeated:not(.fighting) #bottom #mainPanel:has(#formationPanel:not([hidden])) { padding-block:3px; gap:3px; }
+  #game.flowSeated .combat-intel { margin:0; padding:1px 9px; min-height:0; font-size:13px; line-height:1.55; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:none; }
+}
+/* a device that asks for less motion gets its windows at once, at their full size */
+@media (prefers-reduced-motion:reduce) { .dialog { animation:none; } }
+
+/* round 2: the big card shows the real 3D lantern on a glow instead of a blurred shadow (a shadow filter over a moving picture is dear on a phone) */
+.overlay.legend .lgicon:has(.hero3d) { filter:none; background:radial-gradient(circle,color-mix(in srgb,var(--lc) 50%,transparent),transparent 66%); }
+.overlay.legend.on .lgicon:has(.hero3d) { animation:lgfade .3s ease-out both; }
+/* the lesson card keeps one height through all its texts, so the garden under it never moves */
+#game > #tip .box { min-height:76px; box-sizing:border-box; }
+#tip .box button.ok { color:#2b1a06; }
+@media(max-width:534px) and (orientation:portrait) {
+  .overlay.legend.wonder .lgicon:has(.hero3d), .overlay.legend.wonder .lgicon .hero3d { width:min(272px,38dvh); height:min(272px,38dvh); }
+  /* what happens next is always on the screen, however many lanterns travel along */
+  #endOv .carry-party p { display:none; } #endOv .carry-lanterns { justify-content:center; margin:2px 0 0; }
+  #endOv #eNext { position:sticky; bottom:-8px; z-index:3; flex:none; box-shadow:0 4px 0 #6b523d,0 -14px 22px 8px #14282d; }
+}
+
+/* A wide title: the garden at night fills the window, the words and buttons stand beside the lantern. */
+@media(min-width:535px) and (min-aspect-ratio:5/4) {
+  #title { border:0; width:100%; max-width:none; padding:calc(10px + var(--safe-t)) max(clamp(16px,4vw,64px),env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));
+    grid-template-columns:minmax(0,1fr) minmax(0,clamp(310px,46%,600px)); grid-template-areas:'nav nav' '. copy' '. action' '. stats' '. modes' '. season'; grid-template-rows:auto; align-content:safe center; column-gap:0; row-gap:clamp(6px,1.6vh,14px); }
+  #title > * { position:relative; z-index:1; }
+  #title > .runPreview { grid-column:2; }
+  #title .ttop { justify-content:flex-end; }
+  #title .hero { position:fixed; inset:0; z-index:0; grid-area:auto; place-self:stretch; width:auto; height:auto; max-width:none; aspect-ratio:auto; border:0; border-radius:0; box-shadow:none; filter:none; pointer-events:none; }
+  #title .hero::before { display:none; }
+  #title .hero::after { opacity:1; background:linear-gradient(90deg,#08182000 38%,#081820b8 66%,#081820e0); }
+  #title #titleArt { width:100%; height:100%; aspect-ratio:auto; object-fit:cover; }
+  #title .titleCopy { align-items:center; text-align:center; padding:0; align-self:end; }
+  #title .titleCopy .tag { margin-inline:auto; max-width:none; }
+  #title .big.play { justify-self:center; }
+  #title .titleStats { justify-content:center; text-align:center; }
+  #title .titleStats .decoline { text-align:center; }
+  #title .seachip { justify-self:center; }
+  #title .mode { background-color:#16323ad9; }
+}
+/* a big window: the words grow with it */
+@media(min-width:1100px) and (min-height:640px) and (min-aspect-ratio:5/4) { #title .titleCopy, #title .big.play, #title .titleStats, #title .modes, #title .seachip { zoom:1.25; } }
+/* the picture's shadow stays behind the name of the game */
+#title .titleCopy { position:relative; z-index:1; }
+/* an upright phone: a merge shows its four lines whole */
+@media (orientation:portrait) and (max-width:534px) and (max-height:760px) {
+  #tpStats .merge-planning { font-size:12px; line-height:1.26; margin-block:0; padding-block:3px; }
+}
 </style>
 </head>
 <body>
@@ -1447,7 +1517,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       <p id="boardCursor" class="input-help" role="status" aria-live="polite" hidden></p>
       <div id="dragPreview" class="dragPreview" hidden><strong id="dragTitle"></strong><span id="dragDetail"></span></div>
       <div id="banner"></div>
-      <div id="tip"><div class="box"><div class="lesson-copy"><p id="lessonProgress" class="lesson-progress"></p><p id="tipText"></p></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none" data-i18n="tip.ok"></button><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
+      <div id="tip"><div class="box"><div class="lesson-copy"><p id="lessonProgress" class="lesson-progress"></p><p id="tipText"></p></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
     </div>
     <div id="bottom">
       <div class="panel on" id="mainPanel">
@@ -1648,7 +1718,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   'use strict';
 
   var COLS = 9, ROWS = 14;
-  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6, uq: 1, c131: 0.3, c132: 0.06, c133: 0.05, c13x: 1.05, healHalf: 3 };
+  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6, uq: 1, c131: 0.3, c132: 0.06, c133: 0.05, c13x: 1.05, healHalf: 3, stompTire: 0.68 };
   // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // 4 = random lanterns (LG4). 5 = short waves that grow denser, wave twists, new shadows, a boss every 5 waves (LG5).
@@ -1660,7 +1730,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   // 10 = first flying shadows arrive in small mixed packs and the 1-5 difficulty step is smoother.
   // 12 = three later authored air/ground tactical gardens, frozen separately from rules 11.
   // 13 = wonder lanterns: twelve that each fight in their own way, from recipes drawn anew for every adventure.
-  // Outside the numbers: in every run except today's and this week's, a Mender's heals fade (healFade), saved runs included.
+  // Outside the numbers: in every run except today's and this week's, a Mender's heals fade and a giant's stomps wear off (roundsEnd), saved runs included.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   // the rules a new adventure starts with (ui.js and tools/sim.js read this; saved adventures keep their own)
@@ -3854,6 +3924,16 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       t.sk = sk.cd;
     }
   }
+  // Two rules keep a round from going on forever: heals fade (healFade) and stomps wear off (stompPush). Every run has
+  // them, saved ones too, except today's and this week's, whose share codes replay move for move.
+  function roundsEnd(st) { return !st.daily && !st.week; }
+  // how far a stomp throws shadow e: each one works less on a shadow already stomped, whichever giant did it.
+  // Before, two giants threw a Shield Bug back faster than it walked, again and again, and no lantern could break its shield.
+  function stompPush(st, e, amt) {
+    if (!roundsEnd(st)) return amt;
+    var k = e.stomped || 0; e.stomped = k + 1;
+    return amt * dpow(TUNE.stompTire, k);
+  }
   function fireLegend(st, t, d, sk, L) {
     var lv = effLv(st, t), D = (lv.sk || 0) * TUNE.lsk, total = 0, pts = [], live = [];
     st.enemies.forEach(function (e) { if (e.hp > 0 && e.dist > 0) live.push(e); });
@@ -3885,7 +3965,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       } else if (s === 'stomp') {
         live.forEach(function (e) {
           if (e.hp <= 0) return;
-          if (!e.flying && !ENEMIES[e.type].boss) { e.dist = Math.max(0, e.dist - sk.push); placeEnemy(st, e); }
+          if (!e.flying && !ENEMIES[e.type].boss) { e.dist = Math.max(0, e.dist - stompPush(st, e, sk.push)); placeEnemy(st, e); }
           hit(e, D * (e.flying ? 0.5 : 1));
         });
       }
@@ -4092,12 +4172,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   // Menders: a crowd of them healed faster than a garden could hurt, so a round went on until everything leaked.
   // From a shadow's first heal on, every heal it gets is worth half as much each TUNE.healHalf seconds and nothing
   // once under HEAL_MIN of a full one (about 13 s), however many Menders there are and whenever they arrived.
-  // Runs in progress get it too. Today's and this week's runs do not: their share codes replay move for move.
   var HEAL_MIN = 0.05;
-  function healFades(st) { return !st.daily && !st.week; }
   // how much of a full heal shadow o gets now (1 = all of it); healAt is the time of its first heal
   function healFade(st, o) {
-    if (!healFades(st) || o.healAt == null) return 1;
+    if (!roundsEnd(st) || o.healAt == null) return 1;
     var f = dpow(0.5, (st.time - o.healAt) / TUNE.healHalf);
     return f < HEAL_MIN ? 0 : f;
   }
@@ -4125,7 +4203,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
             var o = st.enemies[j];
             if (o === e || o.hp <= 0 || o.hp >= o.maxHp) continue;
             if (dhypot(o.x - e.x, o.y - e.y) > def.healR || !(fade = healFade(st, o))) continue;
-            if (o.healAt == null && healFades(st)) o.healAt = st.time;
+            if (o.healAt == null && roundsEnd(st)) o.healAt = st.time;
             o.hp = Math.min(o.maxHp, o.hp + o.maxHp * def.heal * fade); healed++;
           }
           if (healed) emit(st, { k: 'heal', x: e.x, y: e.y, r: def.healR });
@@ -4443,7 +4521,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     UNIQUES: UNIQUES, UNIQUE_ORDER: UNIQUE_ORDER, UNIQUE_MIN: UNIQUE_MIN, LEGEND_MIN: LEGEND_MIN, drawRecipes: drawRecipes, recipe13: recipe13, knownRecipes: knownRecipes, takePage: takePage, pageBoost: pageBoost, castWonder: castWonder,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
-    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, healFade: healFade, beamPick: beamPick, healFades: healFades, rand: rand, hashSeed: hashSeed
+    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, healFade: healFade, beamPick: beamPick, roundsEnd: roundsEnd, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LG = api;
@@ -4625,7 +4703,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'meta.now': '지금 {a} → 다음 {b}',
       'hud.wave': '웨이브', 'hud.speed': '속도', 'hud.sound': '소리', 'hud.pause': '일시정지',
       'game.summon': '소환', 'game.summonCost': '소환 {n}', 'game.pity': '{n}번 뒤 ★2 보장', 'game.pityNow': '이번엔 ★2 보장!',
-      'flow.details': '안내', 'flow.on': '자동 진행 끄기', 'flow.off': '자동 진행 켜기', 'flow.ready': '소환·배치 후 첫 웨이브는 직접 시작해요', 'flow.empty': '등불이 없어서 자동 시작을 기다려요', 'flow.manual': '준비되면 웨이브 시작을 눌러요', 'flow.wait': '다음 웨이브 자동 · 끄면 기다려요', 'flow.count': '{n}초 뒤 자동 · 끄면 기다려요',
+      'flow.details': '안내', 'flow.short': '자동', 'flow.on': '자동 진행 끄기', 'flow.off': '자동 진행 켜기', 'flow.ready': '소환·배치 후 첫 웨이브는 직접 시작해요', 'flow.empty': '등불이 없어서 자동 시작을 기다려요', 'flow.manual': '준비되면 웨이브 시작을 눌러요', 'flow.wait': '다음 웨이브 자동 · 끄면 기다려요', 'flow.count': '{n}초 뒤 자동 · 끄면 기다려요',
       'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.auto': '{n}초 뒤 자동', 'game.coming': '막는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
       'game.handEmpty': '소환을 눌러 등불을 뽑아요', 'game.handHint': '등불을 고르고 빈 칸이나 같은 등불을 눌러요',
       'game.placeHere': '여기에 놓기', 'game.sellHand': '판매 +{n}', 'game.sold': '+{n} 골드',
@@ -4641,7 +4719,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'leg.tier.1': '전설', 'leg.tier.2': '신화', 'leg.tier.3': '태초',
       'leg.born': '{tier} 등불 탄생!', 'leg.summoned': '소환에서 {tier} 등불이 나왔어요!', 'leg.tap': '눌러서 계속',
       'leg.sk.chain': '번개 사슬', 'leg.sk.burst': '새벽 빛', 'leg.sk.time': '멈춘 시간', 'leg.sk.stomp': '땅 울림',
-      'leg.skd.chain': '앞선 적부터 {n}마리를 번개로 꿰어요', 'leg.skd.burst': '화면의 모든 적에게 빛을 터뜨리고 더 아프게 만들어요', 'leg.skd.time': '모든 적을 {s}초 동안 아주 느리게 해요', 'leg.skd.stomp': '땅에 있는 적을 {n}칸 뒤로 밀어내요',
+      'leg.skd.chain': '앞선 적부터 {n}마리를 번개로 꿰어요', 'leg.skd.burst': '화면의 모든 적에게 빛을 터뜨리고 더 아프게 만들어요', 'leg.skd.time': '모든 적을 {s}초 동안 아주 느리게 해요', 'leg.skd.stomp': '땅에 있는 적을 {n}칸 뒤로 밀어내요', 'leg.stompFade': '같은 적은 밀릴수록 덜 밀려요 (오늘·이번 주 도전 제외)',
       'leg.dmg': '총 피해 {n}', 'leg.every': '{s}초마다', 'leg.skillLine': '{name} · {s}초마다',
       'leg.title': '전설 등불', 'leg.note': '★4 특별 등불 두 개로 전설을, 전설 두 개로 신화를 만들어요. 3장부터는 소환에서도 가끔 나와요.',
       'leg.need': '★{g} 이상 둘', 'leg.have': '재료 {a}/2', 'leg.made': '만든 적 있어요', 'leg.inRun': '지금 있어요',
@@ -4683,6 +4761,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'tip.1': '손의 등불을 누른 뒤 <b>반짝이는 빈 칸</b>을 눌러 놓아요.',
       'tip.2': '<b>웨이브 시작</b>을 눌러요. 다음 등불은 길이 꺾이는 안쪽에 놓으면 더 오래 공격해요.',
       'tip.3': '잘 막았어요! <b>강화</b>를 누르면 한 종류의 등불이 모두 함께 세져요. 강화에는 끝이 없어요.',
+      'tip.watch': '등불이 알아서 지켜요. 그동안 금화가 모이면 <b>소환</b>을 더 해 보세요.', 'tip.extra': '알아 두면 좋아요',
       'tip.ok': '알겠어요', 'tip.skip': '건너뛰기',
       'tip.m1': '좋아요! <b>소환</b>을 한 번 더 눌러요. 이번엔 <b>똑같은 등불</b>이 나와요.',
       'tip.m2': '똑같은 등불이에요! <b>합치기</b>를 누르면 둘이 합쳐져요.',
@@ -4822,7 +4901,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'meta.now': 'Now {a} → next {b}',
       'hud.wave': 'Wave', 'hud.speed': 'Speed', 'hud.sound': 'Sound', 'hud.pause': 'Pause',
       'game.summon': 'Summon', 'game.summonCost': 'Summon {n}', 'game.pity': 'Sure ★2 in {n}', 'game.pityNow': 'This one is ★2 for sure!',
-      'flow.details': 'Info', 'flow.on': 'Turn auto off', 'flow.off': 'Turn auto on', 'flow.ready': 'Summon and place, then start the first wave yourself', 'flow.empty': 'Auto-start waits until a lantern is placed', 'flow.manual': 'Start the wave when you are ready', 'flow.wait': 'Next wave is automatic · turn off to wait', 'flow.count': 'Auto in {n}s · turn off to wait',
+      'flow.details': 'Info', 'flow.short': 'Auto', 'flow.on': 'Turn auto off', 'flow.off': 'Turn auto on', 'flow.ready': 'Summon and place, then start the first wave yourself', 'flow.empty': 'Auto-start waits until a lantern is placed', 'flow.manual': 'Start the wave when you are ready', 'flow.wait': 'Next wave is automatic · turn off to wait', 'flow.count': 'Auto in {n}s · turn off to wait',
       'game.upgrade': 'Upgrade', 'game.call': 'Start Wave', 'game.next': 'Next Wave', 'game.early': 'Call early +{n}', 'game.auto': 'auto in {n}s', 'game.coming': 'Incoming…', 'game.lastWave': 'Final wave underway',
       'game.handEmpty': 'Tap Summon to get a lantern', 'game.handHint': 'Pick a lantern, then tap an empty tile or a matching lantern',
       'game.placeHere': 'Place here', 'game.sellHand': 'Sell +{n}', 'game.sold': '+{n} gold',
@@ -4838,7 +4917,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'leg.tier.1': 'Legendary', 'leg.tier.2': 'Mythic', 'leg.tier.3': 'Primordial',
       'leg.born': 'A {tier} lantern awakens!', 'leg.summoned': 'A {tier} lantern from a summon!', 'leg.tap': 'Tap to continue',
       'leg.sk.chain': 'Chain Lightning', 'leg.sk.burst': 'Dawnburst', 'leg.sk.time': 'Time Stop', 'leg.sk.stomp': 'Earthshake',
-      'leg.skd.chain': 'Lightning threads the {n} shadows nearest the garden', 'leg.skd.burst': 'Light bursts on every shadow on screen and makes them fragile', 'leg.skd.time': 'Every shadow crawls for {s}s', 'leg.skd.stomp': 'Pushes ground shadows {n} tiles back',
+      'leg.skd.chain': 'Lightning threads the {n} shadows nearest the garden', 'leg.skd.burst': 'Light bursts on every shadow on screen and makes them fragile', 'leg.skd.time': 'Every shadow crawls for {s}s', 'leg.skd.stomp': 'Pushes ground shadows {n} tiles back', 'leg.stompFade': 'Each push on the same shadow is shorter (not in daily or weekly runs)',
       'leg.dmg': '{n} damage in total', 'leg.every': 'every {s}s', 'leg.skillLine': '{name} · every {s}s',
       'leg.title': 'Legendary lanterns', 'leg.note': 'Two ★4 special lanterns make a legend, two legends make a myth. From chapter 3, a summon can bring one too.',
       'leg.need': 'two at ★{g}+', 'leg.have': 'Parts {a}/2', 'leg.made': 'Made before', 'leg.inRun': 'In this run',
@@ -4880,6 +4959,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'tip.1': 'Tap a lantern in your hand, then a <b>glowing empty tile</b> to set it down.',
       'tip.2': 'Press <b>Start Wave</b>. Place the next lantern inside a bend to keep enemies in range longer.',
       'tip.3': 'Well held! <b>Upgrade</b> powers up every lantern of one kind at once, and it never caps out.',
+      'tip.watch': 'The lanterns fight by themselves. Tap <b>Summon</b> again whenever you have the gold.', 'tip.extra': 'Good to know',
       'tip.ok': 'Got it', 'tip.skip': 'Skip',
       'tip.m1': 'Nice! Tap <b>Summon</b> once more. This one will be <b>the same lantern</b>.',
       'tip.m2': 'A matching lantern! Select a lantern, then tap <b>Merge</b> to combine the two.',
@@ -6491,7 +6571,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   }
   function setMode(m) {
     if (mode === m) return; mode = m; titleSet.visible = titleSet.dome.visible = m === 'title'; if (board) board.meshes.forEach(function (x) { x.visible = m === 'board'; });
-    if (m === 'title') { S.light(Object.assign(look(MD.PAL[0]), { fog: ['#2b6078', 11, 40], shadow: 6, sunDir: [.5, .7, .25], sunPower: 1.7, hemi: .75, back: null })); S.aim(G.V(0, 0, 0), 6); lampLight.position.set(0, 1.4, .8); lampLight.intensity = 7; S.camera.fov = 26; }
+    if (m === 'title') { S.light(Object.assign(look(MD.PAL[0]), { fog: ['#2b6078', 11, 40], shadow: 6, sunDir: [.5, .7, .25], sunPower: 1.7, hemi: .75, back: null })); S.aim(G.V(0, 0, 0), 6); lampLight.position.set(0, 1.5, 1.5); lampLight.intensity = 8; S.camera.fov = 26; }
     else { S.camera.fov = 15; boardKey = ''; }
     S.rig.set = false; stale = true;
   }
@@ -6500,10 +6580,11 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (!A.on) return false; setMode('title');
     if (S.canvas.parentNode !== cv.parentNode) { cv.parentNode.insertBefore(S.canvas, cv); tSize = ''; } S.canvas.style.cssText = 'position:absolute;left:0;top:0;border-radius:inherit;pointer-events:none;width:' + (cv.clientWidth || 340) + 'px;height:' + (cv.clientHeight || 214) + 'px'; if (getComputedStyle(cv.parentNode).position === 'static') cv.parentNode.style.position = 'relative'; cv.style.opacity = '0';
     var w = cv.clientWidth || 340, h = cv.clientHeight || 214, k = w + 'x' + h; if (tSize !== k) { tSize = k; S.size(w, h); } S.canvas.style.left = cv.offsetLeft + 'px'; S.canvas.style.top = cv.offsetTop + 'px';
-    var sw = still() ? 0 : Math.sin(time * .22) * .5; S.rig.ease = 60; S.cam(G.V(sw, 1.75, 8.4 * Math.max(1, 1.6 / (w / h))), G.V(0, 1.32, 0)); S.begin(Math.min(.05, Math.max(0, time - (A.tt || time)))); A.tt = time;
+    var sw = still() ? 0 : Math.sin(time * .22) * .5; S.rig.ease = 60; var off = w > h * 1.2 && w >= (root.innerWidth || 1e9) - 2 ? .22 * 3.88 * w / h : 0;   // a picture that fills a wide window: the lantern stands on the left, the words on the right
+    S.cam(G.V(sw + off, 1.75, 8.4 * Math.max(1, 1.6 / (w / h))), G.V(off, 1.32, 0)); S.begin(Math.min(.05, Math.max(0, time - (A.tt || time)))); A.tt = time;
     lampPool().put(0, .06, 0, .3, 1.5, { glow: .1 + Math.sin(time * 5) * .06 });
     [['spark', -1.75, .55, 0], ['frost', 1.8, .6, 1], ['needle', -1.05, -1.1, 0], ['hive', 1.1, -1.15, 0], ['fox', 2.7, 1.5, 0], ['mortar', -2.75, 1.45, 1]].forEach(function (q, i) { putTower(q[0], q[3], q[1], 0, q[2], 1.05, -1.2 + i * .1, time + i, null); });
-    var Q = S.quads; Q.glow(0, 1.2, -.8, 3.1, '#ff9a3c', .6); Q.flat(0, 0, .05, .2, 3.4, '#ff9a40', .5);
+    var Q = S.quads; Q.glow(0, 1.2, -.8, 3.1, '#ff9a3c', .34); Q.flat(0, 0, .05, .2, 3.4, '#ff9a40', .5);
     for (var i = 0; i < 26; i++) { var x = Math.sin(i * 12.9 + time * (.1 + i % 5 * .03)) * 4, y = .5 + ((i * .37) % 1) * 2.2 + Math.sin(time * .7 + i) * .2, z = Math.cos(i * 7.7 + time * .1) * 2.5; Q.glow(x, y, z, .09, '#d8ff8a', .5 + .5 * Math.sin(time * 1.8 + i * 2)); }
     return S.end(0);
   };
@@ -6515,7 +6596,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (S.canvas.parentNode !== canvas.parentNode) { canvas.parentNode.insertBefore(S.canvas, canvas); self.fitKey = ''; } S.canvas.style.cssText = 'position:absolute;inset:0;border-radius:14px;pointer-events:none;width:' + w + 'px;height:' + h + 'px'; canvas.classList.add('is3d');
     if (self.fitKey === key && !stale) return true; self.fitKey = key; stale = false; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; self.dpr = dpr;
     S.camera.fov = wide ? 19 : 14; S.size(w, h); var pts = [[0, 0, 0], [C, 0, 0], [0, 0, N], [C, 0, N], [.4, .95, .5], [C - .4, .95, .5]].map(function (p) { return G.V(p[0], p[1], p[2]); });
-    var far = S.frame(pts, wide ? [0, .8, .6] : [0, .86, .51], { l: 5, r: 5, t: 6, b: 9 }, true); S.rig.ease = 60; A.far = far; S.haze(far + 5, far + 42);
+    // a short, wide place for the upright garden: look from a little lower, so that the beds use the width too and come out bigger
+    var lean = Math.max(0, Math.min(1, (w / h - .72) / .5)), up = .86 - .11 * lean;
+    var far = S.frame(pts, wide ? [0, .8, .6] : [0, up, Math.sqrt(1 - up * up)], { l: 5, r: 5, t: 6, b: 9 }, true); S.rig.ease = 60; A.far = far; S.haze(far + 5, far + 42);
     var a = S.project(C / 2 - .5, 0, N / 2), b = S.project(C / 2 + .5, 0, N / 2); self.T = Math.max(12, b.x - a.x); self.px = w; self.py = h; return true;
   };
   A.pick = function (px, py) { var v = S.ground(px, py, 0); return v ? { x: Math.floor(v.x), y: Math.floor(v.z) } : { x: -1, y: -1 }; };
@@ -6539,6 +6622,20 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     }
     cv.width = cv.height = px; cv.getContext('2d').drawImage(im, 0, 0, px, px); return true;
   };
+  // the lantern of a big moment (a new combination, a legend): the real model, large, turning and hopping on its own canvas
+  // while that card is open. It is painted right before the garden's own picture, so the shared canvas never shows it.
+  var hero = null;
+  A.hero = function (cv, type, lvl, on) { if (!A.live()) return false; hero = { cv: cv, type: type, l: Math.max(0, Math.min(2, lvl | 0)), on: on, t: 0 }; return true; };
+  function drawHero(dt) {
+    if (!hero) return; var h = hero, cv = h.cv; if (!cv.isConnected || !h.on()) { hero = null; return; }
+    var calm = still(), t = h.t += Math.min(.05, dt), g = cv.getContext('2d'), n = cv.width, up = Math.min(1, t / .7), pop = calm ? 1 : G.ease.back(up), hop = calm ? 0 : Math.max(0, Math.sin(t * 2.4)) * .045, sq = calm ? 0 : Math.cos(t * 4.8) * .012, hd = MD.headOf(h.type), list = [{ geo: geo('T' + h.type + h.l, function (b) { MD.T[h.type](b, h.l); }) }];
+    if (hd && hd.h) list.push({ geo: geo('H' + h.type + h.l, function (b) { hd.h.f(b, h.l, hd.x); }), at: [0, hd.h.y, 0], ry: hd.h.spin && !calm ? t * hd.h.spin : .2 });
+    var frames = S.frames; S.frames = 0; var im = S.icon(list, n, { ry: calm ? .35 : .35 + Math.sin(t * .9) * .55 + (1 - up) * 2.4, pad: 1.36, light: 1.5 }); S.frames = frames;   // no second garden picture: the frame's own one follows
+    g.clearRect(0, 0, n, n); if (!im) return; var w = n * pop * (1 + sq), hh = n * pop * (1 - sq); g.drawImage(im, (n - w) / 2, (n - hh) * .62 - hop * n, w, hh);
+    if (calm) return; g.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 14; i++) { var u = (t * .32 + i * .619) % 1, a = i * 2.4 + t * .3, r = n * (.2 + .2 * ((i * .37) % 1)), x = n / 2 + Math.cos(a) * r, y = n * (.9 - u * .8), z = n * .02 * (.5 + (i % 3) * .3) * Math.sin(u * Math.PI); g.fillStyle = i % 3 ? '#ffe9a8' : '#ffffff'; g.globalAlpha = Math.sin(u * Math.PI) * .9; g.beginPath(); g.moveTo(x, y - z * 2); g.quadraticCurveTo(x, y, x + z * 2, y); g.quadraticCurveTo(x, y, x, y + z * 2); g.quadraticCurveTo(x, y, x - z * 2, y); g.quadraticCurveTo(x, y, x, y - z * 2); g.fill(); }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
   function wingL(b) { b.at(0, 0, 0, MD.parts.wing, 0, 0, 0, [-1, 1, 1]); }
 
   // ---- effects that events ask for (x, y on the ground; h above it)
@@ -6551,6 +6648,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   // ------------------------------------------------------------ one frame
   A.draw = function (self, st, ui, dt, H) {
     var geoB, Q = S.quads, time = S.time, rules = LG.gardenRules(st), wasKey = boardKey; buildBoard(st.map, rules); geoB = board.geo; if (wasKey !== boardKey) enters = {};
+    var nowT = performance.now(); if (hero) drawHero((nowT - (hero.at || nowT)) / 1000); if (hero) hero.at = nowT;   // on its own clock: the garden stands still meanwhile
     S.begin(dt); time = still() ? 2 : S.time;
     var px = function (x) { return x + .5; }, col = H.lanternColor, i;
     board.posts.forEach(function (o, k) { var f = .9 + .1 * Math.sin(time * 3 + k * 2); Q.glow(o[0], .35, o[1] + .15, .85, '#ffb050', .95 * f); Q.flat(0, o[0], .03, o[1] + .1, 2.1, '#ff9a40', .75 * f); });
@@ -6579,7 +6677,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     st.towers.forEach(function (t) {
       var c = col(t.type), kl = st.rules >= 4 ? LG.kupLv(st, t.type) : 0, g = st.rules >= 4 && t.g ? t.g : t.lvl + 1, k = t.id, d = LG.TOWERS[t.type], z = t.cy, x = t.cx; alive[k] = 1; if (enters[k] == null) enters[k] = S.time;
       var u = still() ? 1 : Math.min(1, (S.time - enters[k]) / .38), pose = H.pose(t.cx, t.cy, t.aim), want = t.aim || 0, la = lastAim[k] == null ? want : lastAim[k], df = Math.atan2(Math.sin(want - la), Math.cos(want - la)); la = lastAim[k] = la + df * Math.min(1, dt * 14);
-      var s = (1.13 + Math.min(.2, Math.floor(kl / 10) * .035) + (d.uniq ? .08 + Math.min(.2, Math.max(0, g - 2) * .025) : 0)) * (u < 1 ? .4 + .6 * G.ease.back(u) : 1);
+      var s = (1.26 + Math.min(.2, Math.floor(kl / 10) * .035) + (d.uniq ? .08 + Math.min(.2, Math.max(0, g - 2) * .025) : 0)) * (u < 1 ? .4 + .6 * G.ease.back(u) : 1);
       putTower(t.type, t.lvl, x, u < 1 ? (1 - u) * (1 - u) * .7 : 0, z, s, la, time + k, { pose: pose, glow: .05 + .05 * Math.sin(time * 3 + k) + (pose && pose.fire ? .5 * pose.fire : 0) + Math.min(.35, kl / 160) });
       Q.flat(0, x, .03, z, .92 + Math.min(.3, kl / 90), c, .34 + .05 * Math.sin(time * 3 + k)); Q.glow(x, .42, z, .5, c, .22 + (pose && pose.fire ? .4 * pose.fire : 0));
       if (g <= 3) for (i = 0; i < g; i++) pip.put(x + (i - (g - 1) / 2) * .15, .1, z + .41, time * 1.5 + i, 1);
@@ -8628,7 +8726,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         it.appendChild(icon('tower', r.b, 34, 2, r.min)); it.appendChild(el('span', 'plus', '='));
         it.appendChild(got ? icon('tower', r.out, 44, 2, r.min) : silIcon(r.out));
         var o = I.tower(r.out);
-        it.appendChild(el('div', null, '<span class="tier t' + d.tier + '">' + esc(t('leg.tier.' + d.tier)) + '</span> ' + (got ? '<b>' + esc(o.name) + '</b><br>' + esc(o.desc) + '<br><span class="small">' + skillText(r.out, 0) + '</span>' : '<b>' + t('guide.unknown') + '</b>') +
+        it.appendChild(el('div', null, '<span class="tier t' + d.tier + '">' + esc(t('leg.tier.' + d.tier)) + '</span> ' + (got ? '<b>' + esc(o.name) + '</b><br>' + esc(o.desc) + '<br><span class="small">' + skillText(r.out, 0) + (LG.LEGENDS[r.out].skill.indexOf('stomp') >= 0 ? '<br>' + esc(t('leg.stompFade')) : '') + '</span>' : '<b>' + t('guide.unknown') + '</b>') +
           '<br><span class="small">' + esc(tname(r.a) + ' ★' + r.min + ' + ' + tname(r.b) + ' ★' + r.min) + '</span>' +
           (got && +prog.legends[r.out] > 19000000 ? '<br><span class="small got">' + esc(t('guide.firstGot', { d: fmtDay(prog.legends[r.out]) })) + '</span>' : '')));
         list.appendChild(it);
@@ -8728,9 +8826,19 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 
   function leaveSave() { if (G.st && G.st.result && !G.ended) endGame(true); else saveRun(); }
 
+  // An upright phone has no room for a row of its own above the garden: the auto switch sits in the top bar (the sound
+  // switch stays in the pause window) and 안내 next to the coming wave. The garden gets the height.
+  var seated = null;
+  function seatFlow() {
+    var phone = root.innerWidth >= 375 && root.innerWidth <= 534 && root.innerHeight > root.innerWidth; if (seated === phone) return; seated = phone;
+    $('game').classList.toggle('flowSeated', phone);
+    if (phone) { $('hud').insertBefore($('waveAuto'), $('bSpeed')); $('wpList').parentNode.appendChild($('waveNotes')); }
+    else { $('waveFlow').insertBefore($('waveAuto'), $('waveFlowNote')); $('waveFlow').appendChild($('waveNotes')); }
+    if (G.st) syncWaveFlow(G.st);
+  }
   function resize() {
     if (!G.r || !onScreen('game')) return;
-    placeTowerDetails();
+    seatFlow(); placeTowerDetails();
     var wrap = $('boardWrap');
     var w = wrap.clientWidth - 12, h = wrap.clientHeight - 8;
     // the garden lies on its side when that makes the tiles clearly bigger (wide screens); the rules never change
@@ -8756,6 +8864,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function syncWaveFlow(st) {
     var b = $('waveAuto'), on = autoOn(), left = autoLeft(st);
     var label = t(on ? 'flow.on' : 'flow.off');
+    b.setAttribute('aria-label', label); if (seated) label = t('flow.short');
     if (b.textContent !== label) b.textContent = label;
     b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on);
     b.disabled = !!st.result;
@@ -8840,6 +8949,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       if (e.k === 'kill') {
         if (e.tw) G.wk[e.tw] = (G.wk[e.tw] || 0) + 1;
       } else if (e.k === 'wave') {
+        if (G.tut === 3 && st.rewarded >= 2) endTut();   // read or not, the last tip has had two waves
         G.wk = {};
         var tw5 = e.mod ? I.twist(e.mod) : null;
         banner(t('wave.n', { n: e.n }), e.tier === 'boss' ? t('wave.bigBoss') : e.tier === 'mini' ? t('wave.mini') : tw5 ? tw5.name + ' · ' + tw5.desc : e.boss ? t('wave.boss') : st.rival && st.wave === st.rival.s + 1 ? t('wave.friend') : st.daily ? t('wave.daily') : st.week ? t('wave.weekly') : stageText(st.map) + ' · ' + I.map(st.map, st.rules).name);
@@ -8968,7 +9078,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     ov.className = 'overlay legend on t' + Math.min(3, d.tier);
     ov.style.setProperty('--lc', LGR.lanternColor(e.type)); ov.style.setProperty('--tc', LGR.tierColor(d.tier));
     $('lgTier').textContent = e.how === 'summon' ? t('leg.summoned', { tier: tier }) : t('leg.born', { tier: tier });
-    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(icon('tower', e.type, 132, 2, e.g));
+    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(heroCanvas(e.type) || icon('tower', e.type, 132, 2, e.g));
     $('lgName').textContent = tname(e.type) + ' ★' + N(e.g);
     $('lgDesc').textContent = I.tower(e.type).desc;
     $('lgSkill').innerHTML = skillText(e.type, LG.lupLv(G.st, e.type));
@@ -8981,12 +9091,18 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     ov.className = 'overlay legend wonder on';
     ov.style.setProperty('--lc', LGR.lanternColor(e.type)); ov.style.setProperty('--tc', LGR.lanternColor(e.type));
     $('lgTier').textContent = t(e.first ? 'wonder.born' : 'wonder.again');
-    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(liveWonder(e.type));
+    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(heroCanvas(e.type) || liveWonder(e.type));
     $('lgName').textContent = d.name + ' ★' + N(e.g);
     $('lgDesc').textContent = d.role;
     $('lgSkill').textContent = d.desc;
     focusLegend();
     clearTimeout(G.wonderT); if (!e.first) G.wonderT = setTimeout(function () { if (ov.classList.contains('wonder') && ov.classList.contains('on')) closeLegend(); }, 2200);
+  }
+  // in 3D: the very model that now stands in the garden, large and turning
+  function heroCanvas(type) {
+    var c = doc.createElement('canvas'); c.width = c.height = 440;
+    if (!root.LG3 || !root.LG3.hero || !root.LG3.hero(c, type, 2, function () { return $('legendOv').classList.contains('on'); })) return null;
+    c.className = 'hero3d'; return c;
   }
   // the wonder itself, moving, on its own canvas while the moment is open
   function liveWonder(type) {
@@ -9097,7 +9213,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     var foeType = previewFoe && (previewFoe.type || previewFoe.t);
     if (foeType && LG.ENEMIES[foeType]) {
       var ed = LG.ENEMIES[foeType], weak = I.enemy(foeType);
-      $('combatIntel').textContent = weak.name + ' · ' + weak.desc + ((previewFoe.armor || ed.armor) ? ' · ' + t('guide.armor', {n:previewFoe.armor || ed.armor}) : '');
+      $('combatIntel').textContent = weak.name + ' · ' + weak.desc + ((previewFoe.armor || ed.armor) && weak.desc.indexOf(t('guide.armor', {n:ed.armor})) < 0 ? ' · ' + t('guide.armor', {n:previewFoe.armor || ed.armor}) : '');
     }
     if (st.wave > 0) $('seasonResource').hidden = true;
     var tw = LG.totalWaves(st), next = st.wave + 1;
@@ -9552,7 +9668,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     }
     if (d.armor>0) return t('plan.armor');
     if (d.shield) return t('plan.shield');
-    if (d.heal && LG.healFades(st)) return t('plan.heal');
+    if (d.heal && LG.roundsEnd(st)) return t('plan.heal');
     if (d.speed>=1.8) return t('plan.fast');
     return t('plan.ground');
   }
@@ -9869,11 +9985,12 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function showTip() {
     var tip = $('tip');
     if (G.tut < 0 || G.tut > 3) { tip.classList.remove('on'); return; }
-    if (G.tut === 3 && G.st.rewarded < 1) { tip.classList.remove('on'); return; }
+    // the card stays from the first word to the last, always one size: the garden must not jump up and down in the middle of the first wave
+    var watch = G.tut === 3 && G.st.rewarded < 1, extra = G.tut === 3 && !watch;
     var lesson = G.tut === 0 || G.tut === 1 ? 1 : G.tut === 2 && G.tm === 1 ? 2 : G.tut === 2 && G.tm === 2 ? 3 : 4;
-    $('lessonProgress').textContent = t('cg.lesson', { n:N(lesson) });
-    $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : G.tut === 3 && G.st.rules >= 13 ? 'wonder.tip' : 'tip.' + G.tut);
-    $('tipOk').style.display = G.tut === 3 ? '' : 'none';
+    $('lessonProgress').textContent = extra ? t('tip.extra') : t('cg.lesson', { n:N(lesson) });
+    $('tipText').innerHTML = t(watch ? 'tip.watch' : G.tut === 2 && G.tm ? 'tip.m' + G.tm : G.tut === 3 && G.st.rules >= 13 ? 'wonder.tip' : 'tip.' + G.tut);
+    $('tipSkip').textContent = t(extra ? 'tip.ok' : 'tip.skip'); $('tipSkip').classList.toggle('ok', extra);
     tip.scrollTop = 0;
     tip.classList.add('on');
     placeTip();
@@ -10233,7 +10350,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       b.dataset.arm = '';
       LG.sell(G.st, G.tId); setMode('main'); saveRun();
     };
-    $('tipSkip').onclick = endTut; $('tipOk').onclick = endTut;
+    $('tipSkip').onclick = endTut;
 
     // A button pressed with the mouse keeps focus, so the next Space summoned again (and spent gold) instead of starting
     // the wave the hint promises. Hand the keyboard back to the garden; keyboard and touch presses keep their focus.

@@ -411,6 +411,38 @@ canvas.in3d { background:none!important; }
 @media (any-pointer: coarse) {
   #btnSpeed, #btnSpeed * { touch-action: none; }
 }
+
+/* The arena keeps one size: the hint's line stays reserved while the balls fly, instead of growing and shrinking the whole table with every shot. */
+@media(max-width:759px) { #play .tools #hHint { min-height:20px; } #play .tools #hHint.hidden { display:block !important; visibility:hidden; } }
+/* A finger needs the aiming hint once: the second line said the same thing again and took room from the table. */
+@media (max-width:534px) and (orientation:portrait) and (pointer:coarse) { #play .tools .nativeControl { display:none; } }
+
+/* round 2 */
+.lineup { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px 6px; padding:6px 12px; border-radius:999px; background:#0a1420b8; color:#fff; font-weight:700; }
+.lineup em { font-style:normal; font-weight:600; color:#c9d3ff; margin-right:2px; }
+.lineup i { width:15px; height:15px; border-radius:50%; background:radial-gradient(circle at 34% 28%,#fff 0 9%,transparent 34%),linear-gradient(135deg,var(--a) 50%,var(--b) 50%); box-shadow:0 1px 3px #0008; margin-left:4px; }
+#hScore::after { content:attr(data-unit); font-size:13px; font-weight:700; opacity:.75; margin-left:1px; }
+@media (max-width:534px) and (orientation:portrait) { #play .tools { padding-inline:10px; } }
+#meltName { font-size:32px; }
+#melt canvas { width:min(320px,46vh); height:min(320px,46vh); }
+@media (max-width:534px) and (orientation:portrait) { #pick.party #pickCards .pcard>canvas { width:64px; height:64px; } #pick.party .pairUp canvas { width:auto; height:auto; max-width:46px; } .combatReadout span { font-size:12px; } #play #hGoal { font-size:13px; } }
+
+/* A wide title: the meadow fills the window, the words and buttons stand on the right. The 3D picture must not take part in the grid. */
+#title>.g3d{grid-area:auto;max-width:none}
+@media(min-width:560px) and (min-aspect-ratio:5/4){
+#title.on{display:grid;width:100%;max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,clamp(310px,44%,560px));grid-template-rows:none;grid-auto-rows:auto;justify-content:stretch;align-content:safe center;align-items:center;justify-items:center;gap:clamp(6px,1.4vh,12px) 0;padding:10px max(clamp(16px,4vw,64px),env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));background:none}
+#title>*{grid-column:2;grid-row:auto;position:relative;z-index:1}#title>.gamebox-nav{grid-area:1/1;justify-self:start}#title>.titleTop{grid-area:1/2;width:100%}
+#title>#titleArt,#title>.g3d{position:fixed!important;left:0!important;top:0!important;grid-area:auto;z-index:0;width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;margin:0!important;border-radius:0!important;box-shadow:none;object-fit:cover;pointer-events:none}
+#title::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;grid-area:auto;background:linear-gradient(90deg,#0b1d2400 40%,#0b1d24b0 60%,#0b1d24e0)}
+#title>.logo{grid-area:auto/2;align-self:center;margin:0;font-size:clamp(30px,4.2vw,58px)}#title>.hook{grid-area:auto/2;align-self:center;margin:0;font-size:clamp(13px,1.25vw,17px)}
+#title>.play{width:100%;max-width:440px}#title>.card,#title>.iconRow{width:100%;max-width:440px;box-sizing:border-box}#title .ibtn,#title>.card{background-color:#14292fd9}}
+@media(min-width:560px) and (min-aspect-ratio:5/4) and (max-height:430px){#title>.logo{font-size:28px}#title>.hook{display:none}#title>.play{padding:8px 20px}#title .iconRow .ibtn{min-height:46px}}
+#title>canvas{zoom:1!important}
+@media(min-width:1100px) and (min-height:640px) and (min-aspect-ratio:5/4){#title>.logo,#title>.hook,#title>.play,#title>.card,#title>.iconRow{zoom:1.2}}
+/* the task line keeps its place when the task is over, so the table never changes size in the middle of a stage */
+@media (max-width:534px) and (orientation:portrait){#play #hGoal:empty{display:block;min-height:1.25em}}
+/* the speed button says what its number is */
+#btnSpeed::before{content:"";display:inline-block;width:0;height:0;margin-right:4px;border:5px solid transparent;border-left:8px solid currentColor;border-right:0;vertical-align:0}
 </style>
 </head>
 <body class="theme-base motion">
@@ -3556,6 +3588,7 @@ canvas.in3d { background:none!important; }
     if (e.shield > 0) { g.strokeStyle = 'rgba(150, 220, 255, 0.95)'; g.lineWidth = 1.8; A.rr(g, rc.x + 0.9, rc.y + 0.9, rc.w - 1.8, rc.h - 1.8, 5); g.stroke(); }
     if (e.star && !e.starUsed) star(g, rc.x + rc.w / 2, rc.y + rc.h * 0.46, rc.h * 0.44, '#ffe14d', t);
   }
+  function spark(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); }
   function star(g, x, y, r, col, a) {
     g.fillStyle = col; g.strokeStyle = '#7a5200'; g.lineWidth = 1; g.beginPath();
     for (var i = 0; i < 10; i++) { var q = i % 2 ? r * 0.46 : r, an = i * Math.PI / 5 - Math.PI / 2 + Math.sin((a || 0) * 2) * 0.12; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(an) * q, y + Math.sin(an) * q); }
@@ -3629,21 +3662,31 @@ canvas.in3d { background:none!important; }
 
   // ---------------------------------------------------------------- two balls melt into one (k runs 0..1, then the new ball stays and glows)
   function melt(g, W, H, ev, ms, calm) {
-    var k = calm ? 1 : Math.min(1, ms / 850), t = ms / 1000, cx = W / 2, cy = H / 2, a = COL[ev.a], b = COL[ev.b], i, an;
+    var k = calm ? 1 : Math.min(1, ms / 850), t = ms / 1000, cx = W / 2, cy = H / 2, a = COL[ev.a], b = COL[ev.b], i, an, B3 = root.BB3 && root.BB3.on ? root.BB3 : null, B0 = root.BB && root.BB.FUSED[ev.id];
     g.clearRect(0, 0, W, H);
+    var glow = function (r, c, al) { var q = g.createRadialGradient && g.createRadialGradient(cx, cy, 0, cx, cy, r); if (!q || !q.addColorStop) return; q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = al; g.fillStyle = q; g.fillRect(cx - r, cy - r, r * 2, r * 2); g.globalAlpha = 1; };
     if (k < 1) {
-      var rad = (1 - k) * (1 - k) * W * 0.36 + 5, sp = k * k * 15;
-      [[a, 0], [b, Math.PI]].forEach(function (p) {
-        for (i = 6; i >= 0; i--) { an = p[1] + sp - i * 0.16; g.globalAlpha = i ? 0.3 - i * 0.04 : 1; g.fillStyle = p[0]; A.circ(g, cx + Math.cos(an) * rad, cy + Math.sin(an) * rad * 0.8, 21 - i * 1.6); g.fill(); }
+      var rad = (1 - k) * (1 - k) * W * 0.36 + 5, sp = k * k * 15; glow(W * .5, '#ffe9b0', k * k * .55);
+      [[a, 0, ev.a], [b, Math.PI, ev.b]].forEach(function (p) {
+        for (i = 6; i >= 1; i--) { an = p[1] + sp - i * 0.16; g.globalAlpha = 0.3 - i * 0.04; g.fillStyle = p[0]; A.circ(g, cx + Math.cos(an) * rad, cy + Math.sin(an) * rad * 0.8, 26 - i * 1.8); g.fill(); }
+        an = p[1] + sp; var x = cx + Math.cos(an) * rad, y = cy + Math.sin(an) * rad * 0.8; g.globalAlpha = 1; g.save(); g.translate(x - 42, y - 42);
+        if (!(B3 && B3.icon(g, p[2], 84))) { g.fillStyle = p[0]; A.circ(g, 42, 42, 26); g.fill(); } g.restore();
       });
       g.globalAlpha = 1; return;
     }
-    var u = Math.min(1, (ms - 850) / 420); if (calm) u = 1;
-    g.save(); g.translate(cx, cy); g.rotate(t * 0.35);
-    for (i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.globalAlpha = 0.16 + 0.05 * Math.sin(t * 3 + i); g.fillStyle = i % 2 ? a : b; g.beginPath(); g.moveTo(0, 0); g.lineTo(-13 * u, -W * 0.52 * u); g.lineTo(13 * u, -W * 0.52 * u); g.closePath(); g.fill(); }
-    g.restore();
-    if (u < 1) { g.globalAlpha = (1 - u) * 0.9; g.fillStyle = '#ffffff'; A.circ(g, cx, cy, 24 + u * W * 0.5); g.fill(); g.globalAlpha = 1; }
-    fusedBall(g, ev.id, cx, cy, 25 * (0.5 + 0.5 * u) * (1 + (1 - u) * 0.35), calm ? 0 : t);
+    var u = Math.min(1, (ms - 850) / 420), i2; if (calm) u = 1;
+    // rays that end softly inside the picture, never at its edge
+    g.save(); g.translate(cx, cy); g.rotate(calm ? 0.2 : t * 0.3);
+    [a, b].forEach(function (c, w) {
+      var q = g.createRadialGradient && g.createRadialGradient(0, 0, W * .1, 0, 0, W * .49 * u + 1); if (q && q.addColorStop) { q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); }
+      g.fillStyle = q && q.addColorStop ? q : c; g.globalAlpha = .5; g.beginPath(); for (i2 = 0; i2 < 7; i2++) { an = (i2 * 2 + w) * Math.PI / 7; g.moveTo(0, 0); g.lineTo(Math.cos(an - .085) * W * .5, Math.sin(an - .085) * W * .5); g.lineTo(Math.cos(an + .085) * W * .5, Math.sin(an + .085) * W * .5); g.closePath(); } g.fill();
+    });
+    g.restore(); g.globalAlpha = 1; glow(W * .42, '#fff0c4', .5);
+    var pop = calm ? 1 : (0.5 + 0.5 * u) * (1 + (1 - u) * 0.35) * (1 + Math.sin(t * 3) * .012), im = B3 && B0 && B3.meltBall ? B3.meltBall(ev.id, B0.of, Math.round(W * 1.5), calm ? .6 : t) : null, sz = W * .84 * pop;
+    if (im) g.drawImage(im, cx - sz / 2, cy - sz / 2, sz, sz); else fusedBall(g, ev.id, cx, cy, 25 * pop, calm ? 0 : t);
+    if (!calm) for (i = 0; i < 12; i++) { var v = (t * .5 + i * .381) % 1; an = i * 2.4; g.globalAlpha = (1 - v) * u; g.fillStyle = i % 2 ? '#fff4cf' : i % 4 ? a : b; spark(g, cx + Math.cos(an) * W * (.24 + v * .22), cy + Math.sin(an) * W * (.24 + v * .22), 9 * (1 - v * .6)); }
+    g.globalAlpha = 1;
+    if (u < 1) { g.globalAlpha = (1 - u) * 0.9; g.fillStyle = '#ffffff'; A.circ(g, cx, cy, 24 + u * W * 0.4); g.fill(); g.globalAlpha = 1; }
   }
   var icon = A.icon;
   A.icon = function (g, id, size, world) {
@@ -3962,10 +4005,31 @@ canvas.in3d { background:none!important; }
   A.icon = function (g, id, size, world) {
     if (!A.on || !S.frames) return false; var B = root.BB, f = B && B.FUSED[id], k = id + (id === 'boss' ? world : ''), im = pics[k];
     if (!im) {
-      var ge = f || BALL[id] && id !== 'n' ? G.make(function (b) { var c = f ? BALL[f.of[0]] : BALL[id], c2 = f ? BALL[f.of[1]] : P.mix(c, '#ffffff', .5); b.ball(.5, { c: f ? c : P.shade(c, -.2), c2: c2, m: [.14, .1, .18, 0], seg: 26 }); if (f) b.ring(.52, .1, { rot: [1.3, .4, 0], c: c2, m: M.metal }); else b.ball(.1, { at: [-.2, .32, .3], c: '#ffffff', m: M.glow, seg: 9 }); }) : id === 'boss' ? geo('boss:' + world + ':2') : MAKE[id] ? geo(id) : null; if (!ge) return false;
-      im = S.icon(ge, 160, { ry: 0, tilt: MAKE[id] || id === 'boss' ? 1.9 : .5, half: id === 'boss' ? 1.05 : .72, mid: id === 'boss' ? 0 : MAKE[id] ? -.12 : 0, light: 1.25 }); ge.dispose(); if (!im) return false; pics[k] = im;
+      var ge = f || BALL[id] && id !== 'n' ? G.make(function (b) { var c = f ? BALL[f.of[0]] : BALL[id], c2 = f ? BALL[f.of[1]] : P.mix(c, '#ffffff', .06); b.ball(.5, { c: P.shade(c, f ? 1 : .5), c2: c2, m: [.2, .05, .12, 0], seg: 26 }); if (f) b.ring(.52, .1, { rot: [1.3, .4, 0], c: c2, m: M.metal }); else b.ball(.1, { at: [-.2, .32, .3], c: '#ffffff', m: M.glow, seg: 9 }); }) : id === 'boss' ? geo('boss:' + world + ':2') : MAKE[id] ? geo(id) : null; if (!ge) return false;
+      im = S.icon(ge, 160, { ry: 0, tilt: MAKE[id] || id === 'boss' ? 1.9 : .5, half: id === 'boss' ? 1.05 : .72, mid: id === 'boss' ? 0 : MAKE[id] ? -.12 : 0, light: BALL[id] ? 1.02 : 1.25 }); ge.dispose(); if (!im) return false; pics[k] = im;
     }
     g.drawImage(im, 0, 0, size, size); return true;
+  };
+  // the ball of the melting scene, large: two halves that both stay in sight, held by a bright band, and round it the sign of what it does
+  var born = {}, SIGN = { steam: 'orb', plasma: 'star', firework: 'flame', lava: 'orb', meteor: 'flame', blizzard: 'gem', shard: 'gem', lance: 'gem', iceberg: 'gem', twin: 'orb', cross: 'star', quake: 'arc', pinwheel: 'arc', cascade: 'orb', comet: 'flame' };
+  A.meltBall = function (id, of, px, t) {
+    if (!A.on || !S.frames) return null; var k = id, a = BALL[of[0]], c = BALL[of[1]], ge = born[k] || (born[k] = [G.make(function (b) {
+      var m = [.2, .04, .1, 0];
+      b.at(0, 0, 0, function () {
+        b.ball(.5, { t0: 0, t1: Math.PI / 2, c: a, c2: P.shade(a, .55), m: m, seg: 36, rings: 14 }); b.ball(.5, { t0: Math.PI / 2, t1: Math.PI / 2, c: P.shade(c, .55), c2: c, m: m, seg: 36, rings: 14 });
+        b.ring(.505, .05, { rot: [Math.PI / 2, 0, 0], c: '#ffe08a', m: M.metal, seg: 40, sides: 8 }); P.range(6, function (i, q) { b.ball(.06, { at: [Math.cos(q) * .55, 0, Math.sin(q) * .55], c: '#fff6d8', m: M.glow, seg: 10 }); });
+      }, 0, 0, 1.15);
+    }), G.make(function (b) {
+      var kind = SIGN[id] || 'orb', n = kind === 'star' ? 4 : kind === 'arc' ? 2 : 6;
+      for (var i = 0; i < n; i++) (function (q, col) {
+        if (kind === 'arc') { b.ring(.7, .045, { rot: [0, 0, q], arc: 2.2, c: col, m: M.glow, seg: 22, sides: 7 }); b.at(Math.cos(q + 2.3) * .7, Math.sin(q + 2.3) * .7, 0, function () { b.cone(.12, .24, { c: col, m: M.glow, seg: 8 }); }, 0, 0, q + 2.3); return; }
+        b.at(Math.cos(q) * .69, Math.sin(q) * .69, 0, function () {
+          if (kind === 'gem') b.gem(.075, .3, { c: P.mix(col, '#ffffff', .35), m: M.glow, seg: 5 }); else if (kind === 'flame') { b.cone(.085, .26, { c: col, m: M.glow, seg: 9 }); b.ball(.085, { at: [0, -.13, 0], c: '#ffe28a', m: M.glow, seg: 9 }); } else if (kind === 'star') b.star(4, .16, .05, .05, { c: '#fff2a0', m: M.glow }); else b.ball(i % 2 ? .062 : .09, { c: P.mix(col, '#ffffff', .15), m: M.glow, seg: 12 });
+        }, 0, 0, q - Math.PI / 2);
+      })(i / n * Math.PI * 2, i % 2 ? c : a);
+    })]);
+    var z = t * .9, cz = Math.cos(z), sz = Math.sin(z), fr = S.frames; S.frames = 0;
+    var im = S.icon([{ geo: ge[0], rx: Math.sin(t * .8) * .3, ry: Math.sin(t * 1.1) * .4 }, { geo: ge[1], mat: { elements: [cz, sz, 0, 0, -sz, cz, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } }], px, { ry: 0, tilt: .12, half: .9, mid: 0, light: 1.05 }); S.frames = fr; return im;
   };
   root.BB3 = A;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4822,6 +4886,7 @@ canvas.in3d { background:none!important; }
     if (st.reson) for (var el in st.res) h += (h ? '  ' : '') + RES_ICON[el] + (st.res[el] > 1 ? 'II' : 'I');
     put('hGoal', h);
   }
+  var hudBalls = '';
   function hud() {
     if (!st) return;
     goalLine();
@@ -4841,7 +4906,10 @@ canvas.in3d { background:none!important; }
     if (st.party) sp = '';      // the line-up on the board already shows them
     else if (st.dense) st.specials.forEach(function (u) { sp += ' · ' + T((B.UPS[u] || B.FUSED[u]).name) + ' Lv ' + fmt(st.bl[u] || 1); });
     else if (st.specials.length) sp = ' (' + T('특별 {n}', { n: st.specials.length }) + ')';
-    $('hBalls').textContent = T('공 {n}개', { n: fmt(st.balls) }) + (st.power > 1 ? ' · ' + T('힘 {n}', { n: fmt(st.power) }) : '') + sp;
+    var words1 = esc(T('공 {n}개', { n: fmt(st.balls) }) + (st.power > 1 ? ' · ' + T('힘 {n}', { n: fmt(st.power) }) : '') + sp);
+    if (st.party) words1 = lineup() + (st.power > 1 ? '<span>' + esc(T('힘 {n}', { n: fmt(st.power) })) + '</span>' : '');
+    if (hudBalls !== words1) { hudBalls = words1; $('hBalls').innerHTML = words1; }
+    $('hScore').setAttribute && $('hScore').setAttribute('data-unit', words('점', ' pts'));
     var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
     if (danger && st.phase === 'aim' && fx.dangerTurn !== st.turn) { fx.dangerTurn = st.turn; A.danger(); }
     var hint = T('누른 채로 겨누고, 떼면 쏴요');
@@ -5108,24 +5176,18 @@ canvas.in3d { background:none!important; }
       var m = sl[i], x = i * w, f = fl[i] || 0, base = SLOT_COL[m];
       if (!live3) { g.fillStyle = base + (m === 1 ? 0.03 : m === 2 ? 0.07 : 0.11) + f * 0.35 + ')'; g.fillRect(x + 1, top + 1, w - 2, h - 1); }
       g.fillStyle = base + (m === 1 ? 0.35 : 0.85) + ')'; g.fillRect(x + 3, GG.H - 3, w - 6, 3);
+      if (st.phase !== 'over' && st.lx >= x && st.lx < x + w && (st.phase !== 'fly' || st.volley && st.volley.launched < st.volley.list.length)) continue;   // the cannon stands here with a number of its own
       label('×' + m, x + w / 2, GG.H - 6, m === 3 ? 10 : 9, base + (m === 1 ? 0.5 : 0.95) + ')');
     }
   }
-  // the next volley, in firing order: special balls first, then the plain ones, on the side away from the launcher
-  function drawLineup(lx) {
+  // the next volley, in firing order: special balls first, then the plain ones. It stands under the board, so the numbers of the slots stay free
+  function lineup() {
     var bl = B.ballListW(st), seen = {}, order = [];
     for (var i = 0; i < bl.types.length; i++) { var ty = bl.types[i]; if (!(ty in seen)) { seen[ty] = 0; order.push(ty); } seen[ty] += bl.w[i]; }
-    var more = order.length > 4; order = order.slice(0, 4);
-    var item = 38, width = 30 + order.length * item + (more ? 10 : 0), y = GG.H - (GG.H - GG.ROWS * GG.CH) / 2;
-    var x0 = lx > GG.W / 2 ? 6 : GG.W - 6 - width;
-    g.fillStyle = 'rgba(10, 14, 30, 0.45)'; ART.rr(g, x0, y - 10, width, 20, 10); g.fill();
-    label(T('다음'), x0 + 15, y + 4, 10, '#c9d3ff');
-    for (var j = 0; j < order.length; j++) {
-      var bx = x0 + 30 + j * item + 6, tp = order[j];
-      if (B.FUSED[tp]) PT.fusedBall(g, tp, bx, y, 5, frame / 60); else ART.ball(g, tp, bx, y, 4.5, tp !== 'n' ? B.ballTier(st.bl[tp]) : 0);
-      label('×' + fmt(seen[tp]), bx + 19, y + 4, 10, '#ffffff');
-    }
-    if (more) label('…', x0 + width - 8, y + 4, 10, '#ffffff');
+    return '<span class="lineup"><em>' + esc(T('다음')) + '</em>' + order.slice(0, 4).map(function (tp) {
+      var f = B.FUSED[tp], c = f ? ART.BALL_COL[f.of[0]] : ART.BALL_COL[tp] || '#fff6e4', c2 = f ? ART.BALL_COL[f.of[1]] : tp === 'n' ? '#c3cbe2' : c;
+      return '<i style="--a:' + c + ';--b:' + c2 + '" title="' + esc(tp === 'n' ? words('보통 공', 'Plain ball') : T((f || B.UPS[tp] || { name: tp }).name)) + '"></i>×' + fmt(seen[tp]);
+    }).join(' ') + (order.length > 4 ? ' …' : '') + '</span>';
   }
   // what a ball gains when it wakes up at level 5 (packed field)
   var AWAKE = { fire: '양옆 블록도 태워요', ice: '얼어붙은 몬스터는 피해 두 배', thunder: '번개가 3번마다 쳐요', split: '두 번 쪼개져요', pierce: '무엇이든 뚫고 지나가요', heavy: '앞뒤 양옆까지 부숴요' };
@@ -5408,7 +5470,6 @@ canvas.in3d { background:none!important; }
       var s0 = st.specials[0];
       if (!live3) ART.ball(g, s0 || 'n', lx, ly, GG.R + 1, s0 && st.dense ? B.ballTier(st.bl[s0]) : 0);
       labelIn('×' + fmt(st.balls), lx, ly - 13, 12, '#ffffff');
-      if (st.dense && st.phase === 'aim') drawLineup(lx);
     }
     // balls
     if (st.volley) {
@@ -5460,12 +5521,16 @@ canvas.in3d { background:none!important; }
   function calm() { return !d.motion || !!(motionQuery && motionQuery.matches); }
   function taInit() {
     var types = ['slime', 'bat', 'crate', 'beetle', 'slime', 'imp'], cells = [];
-    for (var r = 0; r < 3; r++) for (var c = 0; c < 9; c++) cells.push({ c: c, r: r, t: types[(c * 7 + r * 3) % types.length], on: 1, back: 0 });
-    TA = { cells: cells, balls: [{ x: 160, y: 300, vx: 3.1, vy: -3.6, k: 'fire' }, { x: 400, y: 320, vx: -2.7, vy: -3.9, k: 'n' }, { x: 560, y: 290, vx: 2.4, vy: -3.3, k: 'ice' }], bits: [], drawn: false, w: 'grass' };
+    var cv = $('titleArt'), W = cv && cv.width || 720, wide = W > 720, side = wide ? Math.round(W * .54) : W, cols = Math.floor((side - 28) / 76), rows = wide ? 4 : 3;   // a wide picture keeps its right side free for the words
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) cells.push({ c: c, r: r, t: types[(c * 7 + r * 3) % types.length], on: 1, back: 0 });
+    TA = { cells: cells, balls: [{ x: 160, y: 300, vx: 3.1, vy: -3.6, k: 'fire' }, { x: 400, y: 320, vx: -2.7, vy: -3.9, k: 'n' }, { x: 560, y: 290, vx: 2.4, vy: -3.3, k: 'ice' }], bits: [], drawn: false, w: 'grass', side: side, x0: Math.round((side - cols * 76 + 8) / 2) };
   }
-  function taRect(cl) { return { x: 18 + cl.c * 76, y: 16 + cl.r * 62, w: 68, h: 54 }; }
+  function taRect(cl) { return { x: TA.x0 + cl.c * 76, y: 16 + cl.r * 62, w: 68, h: 54 }; }
   function titleArt(steps) {
     var cv = $('titleArt'); if (!cv || !cv.getContext) return;
+    // in a wide window the picture fills the whole title, with more monsters in it; on a phone it stays a card
+    var cw = cv.clientWidth, ch = cv.clientHeight, full = cw > ch * 1.2 && cw >= (window.innerWidth || 1e9) - 2, bw = full ? Math.round(620 * cw / ch) : 720, bh = full ? 620 : 360;
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; TA = null; }
     if (!TA) taInit();
     var still = calm();
     if (still && TA.drawn && !(can3() && $('title').classList.contains('on') && window.BB3.stale(cv, cv.width / 2, cv.height / 2))) return;
@@ -5475,7 +5540,7 @@ canvas.in3d { background:none!important; }
     if (!still) for (var ts = 0; ts < steps; ts++) {
       TA.balls.forEach(function (b) {
         b.x += b.vx; b.y += b.vy;
-        if (b.x < 14 || b.x > W - 14) { b.vx = -b.vx; b.x = Math.max(14, Math.min(W - 14, b.x)); }
+        if (b.x < 14 || b.x > TA.side - 14) { b.vx = -b.vx; b.x = Math.max(14, Math.min(TA.side - 14, b.x)); }
         if (b.y < 14) { b.vy = Math.abs(b.vy); }
         if (b.y > H - 14) { b.vy = -Math.abs(b.vy); b.y = H - 14; }
         for (var i = 0; i < TA.cells.length; i++) {
@@ -5835,7 +5900,7 @@ canvas.in3d { background:none!important; }
         var j = s.need.indexOf(u); if (j < 0) return;
         if (st.ups.indexOf(s.need[1 - j]) >= 0) synNote = T('숨은 짝이 켜져요: {name}', { name: T(s.name) });
       });
-      b.appendChild(iconCanvas(u, 48));
+      b.appendChild(iconCanvas(u, st.party ? 64 : 48));
       var div = document.createElement('div');
       var lvNote = '';
       var into = st.party && B.UPS[u].ball ? B.fuseOf(B.soloBall(st), u) : '';
@@ -5849,7 +5914,7 @@ canvas.in3d { background:none!important; }
         fd.innerHTML = (rn ? '<div class="syn">' + esc(rn) + '</div>' : '') + '<b>' + esc(T(B.FUSED[into].name)) + (d.codexB[into] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.FUSED[into].text)) + '</p>' + (had ? '<div class="syn">Lv ' + fmt(had) + ' → ' + fmt(had + st.bl[B.soloBall(st)] + 1) + '</div>' : '');
         b.appendChild(fd); box.appendChild(b); return;
       }
-      if (st.party && B.UPS[u].ball) lvNote = st.bl[u] ? 'Lv ' + fmt(st.bl[u]) + ' → ' + fmt(st.bl[u] + 1) : words('다른 공을 만나면 합쳐져요', 'Melts with a different ball');
+      if (st.party && B.UPS[u].ball) lvNote = st.bl[u] ? 'Lv ' + fmt(st.bl[u]) + ' → ' + fmt(st.bl[u] + 1) : '';   // that different balls melt is said once, above the cards
       else if (st.dense && B.UPS[u].ball) {
         var L0 = st.bl[u] || 0;
         lvNote = L0 ? 'Lv ' + fmt(L0) + ' → ' + fmt(L0 + 1) + ((L0 + 1) % 5 === 0 ? ' · ' + T('모양이 바뀌고 공이 하나 더!') + (L0 + 1 === 5 ? ' ' + T(AWAKE[u]) : '') : ' · ' + T('피해 +50%')) : T('새 공');

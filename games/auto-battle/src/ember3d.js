@@ -75,12 +75,14 @@
 
   // ------------------------------------------------------------ the campfire that is you
   function drawFire(o) {
-    var t = o.t, k = o.k, c = o.c, Q = S.quads, f = flames(), g = o.g, x = o.x || 0, z = o.z || 0, w = (.95 + .32 * g) * (.8 + .3 * o.hp), h = 1.95 * k, y = .28, bob = o.calm ? 0 : Math.sin(t * 6.2) * .05 + Math.sin(t * 11) * .025;
-    hearth().put(x, 0, z, .2, 1 + .16 * g);
+    var t = o.t, k = o.k, c = o.c, Q = S.quads, f = flames(), g = o.g, x = o.x || 0, z = o.z || 0, s = o.s || 1, w = (.95 + .32 * g) * (.8 + .3 * o.hp) * s, h = 1.95 * k * s, y = .28, bob = o.calm ? 0 : Math.sin(t * 6.2) * .05 + Math.sin(t * 11) * .025;
+    hearth().put(x, 0, z, .2, (1 + .16 * g) * (1 + (s - 1) * .7));
+    // seen from high above, the spirit leans back so that it looks up at you: its face sits on the flame, not down between the stones
+    var lean = o.up ? .62 : 0, cl = Math.cos(lean), sl = Math.sin(lean), put = function (px, py, pz, i, q) { if (lean) q.rx = -lean; f.put(x + px, y + py * cl + pz * sl, z + pz * cl - py * sl, i, 1, q); };
     // tongues at the back, body, inner light, heart: a small spirit, not a real fire
-    [[-.5, -.18, .62, .3], [.52, -.16, .58, -.3], [-.2, -.4, .72, .12], [.25, -.42, .8, -.14]].forEach(function (q, i) { var u = o.calm ? 1 : 1 + Math.sin(t * (7 + i) + i * 2) * .14; f.put(x + q[0] * w, y, z + q[1] * w, i, 1, { sx: w * .68, sy: h * q[2] * u, sz: w * .68, rz: q[3], color: c[0] }); });
-    f.put(x, y, z, 0, 1, { sx: w * 1.32, sy: h * (1 + bob), sz: w * 1.15, color: c[0], flash: o.flash }); f.put(x, y + .02, z + .22 * w, 0, 1, { sx: w * 1.0, sy: h * .72 * (1 - bob), sz: w, color: c[1], glow: .15, flash: o.flash }); f.put(x, y + .04, z + .42 * w, 0, 1, { sx: w * .72, sy: h * .47 * (1 + bob * 1.6), sz: w * .8, color: c[2], glow: .2 });
-    var fs = w * 1.25; part(!o.calm && Math.floor(t * 10) % 37 === 0 ? 'blink' : 'face', 2, { shadow: false }).put(x, y + h * .235 + .02, z + .82 * w, 0, fs, { rx: -.28 });
+    [[-.5, -.18, .62, .3], [.52, -.16, .58, -.3], [-.2, -.4, .72, .12], [.25, -.42, .8, -.14]].forEach(function (q, i) { var u = o.calm ? 1 : 1 + Math.sin(t * (7 + i) + i * 2) * .14; put(q[0] * w, 0, q[1] * w, i, { sx: w * .68, sy: h * q[2] * u, sz: w * .68, rz: q[3], color: c[0] }); });
+    put(0, 0, 0, 0, { sx: w * 1.32, sy: h * (1 + bob), sz: w * 1.15, color: c[0], flash: o.flash }); put(0, .02, .22 * w, 0, { sx: w * 1.0, sy: h * .72 * (1 - bob), sz: w, color: c[1], glow: .15, flash: o.flash }); put(0, .04, .42 * w, 0, { sx: w * .72, sy: h * .47 * (1 + bob * 1.6), sz: w * .8, color: c[2], glow: .2 });
+    var fs = w * 1.25; part(!o.calm && Math.floor(t * 10) % 37 === 0 ? 'blink' : 'face', 2, { shadow: false }).put(x, y + (h * .235 + .02) * cl + .84 * w * sl, z + .84 * w * cl - (h * .235 + .02) * sl, 0, o.up ? fs * 1.3 : fs, { rx: -.28 - lean });
     Q.glow(x, y + h * .4, z - .6, 2.4 * w, c[0], .3); Q.flat(0, x, .06, z, 4.2 + 2 * g + 2.2 * o.hp, c[0], .14 * (.5 + .5 * o.hp)); Q.flat(0, x, .05, z, 7.5 + 3 * o.hp, c[1], .1 * (.4 + .6 * o.hp));
     if (!o.calm) for (var i = 0; i < 9 + 8 * g; i++) { var u = (t * (.28 + i % 4 * .07) + i * .37) % 1, a = i * 2.4 + t * .4; Q.glow(x + Math.cos(a) * (.25 + u * .7) * w, y + .7 * h + u * 2.6, z + Math.sin(a) * .4 * w, .085 * (1 - u) + .025, i % 3 ? c[1] : c[2], (1 - u) * .95); }
     var fl = o.calm ? 1 : 1 + .06 * Math.sin(t * 7.3) + .04 * Math.sin(t * 13.1); fire.color.set(P.mix(c[0], c[1], .8)); fire.position.set(x, 5.4 + .3 * k, z + .9); fire.intensity = (84 + 92 * o.hp) * (.8 + .3 * g) * fl; fire.distance = 27 + 5 * g;
@@ -114,7 +116,10 @@
   A.frame = function (V) {
     view = V; var st = V.st, t = V.calm ? .83 : V.now / 1000, dt = V.dtf / 60, Q, i, X = function (x) { return (x - V.FX) * U; }, Z = function (y) { return (y - V.FY) * U; }, al = V.alpha, L = function (a, b) { return a + (b - a) * al; };
     A.fit(V); S.begin(dt); Q = S.quads; var hpF = Math.max(0, Math.min(1, st.hp / (st.maxHp || 1))), g = V.grow, hot = Math.min(1, ((st.hot || 1) - 1) / 2), c = V.evo ? [V.evo.c, '#ffffff', '#ffffff'] : V.fireCol, k = (.78 + .37 * hpF) * (1 + .4 * g) * (1 + .3 * hot);
-    drawFire({ t: t, k: V.evo ? k * 1.25 : k, c: c, hp: hpF, g: g, calm: V.calm, flash: V.hurtT > 0 ? .25 * V.hurtT / 10 : 0 });
+    // held upright a phone shows the whole clearing from far above: the fire and its visitors are drawn larger there, their reach is not
+    var near = V.ch > V.cw && V.cw <= 534 ? 1 : 0;
+    // you are the fire: it is the one big figure on the field, and its face looks up at the player
+    drawFire({ s: near ? 1.72 : 1.3, up: 1, t: t, k: V.evo ? k * 1.25 : k, c: c, hp: hpF, g: g, calm: V.calm, flash: V.hurtT > 0 ? .25 * V.hurtT / 10 : 0 });
     if (hot > 0) Q.glow(0, 1.2, 0, 2.4 + 2.6 * hot, '#ff8a3a', .25 + .25 * hot); if (V.reviveT > 0) Q.glow(0, 1, 0, 3.4, '#ffe08a', .7 * V.reviveT / 60);
     for (i = 0; i < V.rounds; i++) Q.flat(1, 0, .1, 0, 2 + .4 * g + i * .42 + (V.calm ? 0 : Math.sin(t * 2 + i) * .06), V.TIER[(i * 3) % 7 + 1][0], .75, .05);
     if (V.tierT > 0) { var tq = 1 - V.tierT / 40; Q.flat(1, 0, .12, 0, 1.6 + 6.4 * tq, V.tierC, 1 - tq, .12); }
@@ -146,7 +151,7 @@
     });
     // foes
     st.enemies.forEach(function (e) {
-      if (e.hp <= 0) return; var x = X(L(e.ox, e.x)), z = Z(L(e.oy, e.y)), r = e.r * U * (e.boss ? 1.12 : 1.22), wn = e.wind > 0 ? 1 - e.wind / 14 : 0, y = drawFoe(e, x, z, { t: t, r: r, pose: V.pose(e), calm: V.calm, wind: Math.max(0, wn), alpha: Math.min(1, e.age / 12) }), top = y + r * { rat: 1.75, slime: 1.9, bat: 1.2, beetle: 1.9, wisp: 1.7, golem: 2.4, toad: 2.1, crow: 1.8, guard: 2.8, witch: 3, drake: 2.4 }[e.t];
+      if (e.hp <= 0) return; var x = X(L(e.ox, e.x)), z = Z(L(e.oy, e.y)), r = e.r * U * (e.boss ? 1.12 + .08 * near : 1.22 + .24 * near), wn = e.wind > 0 ? 1 - e.wind / 14 : 0, y = drawFoe(e, x, z, { t: t, r: r, pose: V.pose(e), calm: V.calm, wind: Math.max(0, wn), alpha: Math.min(1, e.age / 12) }), top = y + r * { rat: 1.75, slime: 1.9, bat: 1.2, beetle: 1.9, wisp: 1.7, golem: 2.4, toad: 2.1, crow: 1.8, guard: 2.8, witch: 3, drake: 2.4 }[e.t];
       if (e.wind > 0 || e.cs > 0 || e.slamT > 0) { Q.flat(1, x, .08, z, r * 1.5, '#ff6e64', .65 + .35 * Math.sin(t * 20), .12); Q.glow(x, y + r, z, r * 1.7, '#ff5a4a', .35); }
       if (e.exposed > 0) Q.flat(2, x, .08, z, r * 1.75, '#a9f6dc', .95, .12); if (e.elite) { Q.flat(1, x, .07, z, r * 1.45, '#ffd76b', .7 + .3 * Math.sin(t * 4), .13); Q.glow(x, y + r, z, r * 1.8, '#ffc84a', .22); part('crown', 40).put(x, top - r * .22, z, t, r * .8); }
       if (!e.boss && e.hp < e.max) Q.face(10, x, top + .22, z, Math.max(.36, r * .95), e.elite ? '#ffd86b' : '#ff8a7a', 1, Math.max(0, e.hp / e.max), .13, .065); e.top3 = 0; V.tops[e.id] = top;
@@ -202,8 +207,9 @@
   function art(on) { var a = doc.querySelector && doc.querySelector('#title .art'), s = a && a.querySelector('svg'); if (s) s.style.visibility = on ? 'hidden' : ''; return a; }
   function title(now) {
     if (!A.on) return; var el = art(true); if (!el) return; setMode('title'); build(1, false); if (!dome) dome = G.dome(S, { top: '#0a1230', mid: '#3a5f80', low: '#1a2e34', moon: [.15, .13, -1], moonSize: .042, stars: 1 }); dome.visible = true;
-    if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; if (P.under(S, el, '-webkit-mask-image:linear-gradient(transparent,#000 26%);mask-image:linear-gradient(transparent,#000 26%)') === 2 || !S.rig.set) { S.light({ sky: ['#15224a', '#46708a', '#22382f'], fog: ['#24435a', 14, 48], back: null, sunColor: '#a8c8ff', sunPower: 1.5, sunDir: [.5, .7, -.2], hemi: .7, rim: '#6a9ac8', exposure: 1.15, envPower: .8, shadow: 9 }); S.aim(G.V(0, 0, 0), 9); }
-    var t = P.still() ? .83 : now / 1000, dt = Math.min(.05, (now - (A.tt || now)) / 1000), asp = S.w / S.h, d = 10.5 * Math.max(1, 1.5 / asp); A.tt = now; S.rig.ease = 60; S.cam(G.V(Math.sin(t * .2) * .6, 2.1, d), G.V(0, 1.5, 0)); S.begin(dt);
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; var wide = el.clientWidth >= (root.innerWidth || 1e9) - 2 && el.clientWidth > el.clientHeight * 1.2; if (P.under(S, el, wide ? '' : '-webkit-mask-image:linear-gradient(transparent,#000 26%);mask-image:linear-gradient(transparent,#000 26%)') === 2 || !S.rig.set) { S.light({ sky: ['#15224a', '#46708a', '#22382f'], fog: ['#24435a', 14, 48], back: null, sunColor: '#a8c8ff', sunPower: 1.5, sunDir: [.5, .7, -.2], hemi: .7, rim: '#6a9ac8', exposure: 1.15, envPower: .8, shadow: 9 }); S.aim(G.V(0, 0, 0), 9); }
+    var t = P.still() ? .83 : now / 1000, dt = Math.min(.05, (now - (A.tt || now)) / 1000), asp = S.w / S.h, d = 10.5 * Math.max(1, 1.5 / asp), off = wide ? .235 * asp * d * .48 : 0; A.tt = now; S.rig.ease = 60;   // a picture that fills a wide window: the fire stands on the left, the words on the right
+    S.cam(G.V(Math.sin(t * .2) * .6 + off, 2.1, d), G.V(off, 1.5, 0)); S.begin(dt);
     drawFire({ t: t, k: 1.25, c: ['#ff7a2a', '#ffb43c', '#fff0a0'], hp: 1, g: .55, calm: P.still() }); var pose = { lean: 0, sx: 1, sy: 1, lift: 0, step: 0 };
     [['slime', -3.3, .9, .62], ['rat', 3.2, 1.3, .5], ['bat', -2.5, -2.6, .5], ['golem', 4.6, -2.6, 1], ['beetle', -5.2, -1.6, .75], ['wisp', 2.3, -3.4, .5], ['rat', -1.7, 3.0, .42]].forEach(function (q, i) { var st = Math.sin(t * 6 + i * 2); drawFoe({ t: q[0], id: i, frz: 0 }, q[1], q[2], { t: t, r: q[3], pose: P.still() ? pose : { lean: 0, sx: 1, sy: 1, lift: Math.abs(st) * .9, step: st }, alpha: 1 }); });
     for (var i = 0; i < 24; i++) S.quads.glow(Math.sin(i * 12.9 + t * .1) * 7, .5 + (i * .37 % 1) * 3, Math.cos(i * 7.7) * 4 - 2, .08, '#d8ff8a', Math.max(0, Math.sin(t * 1.8 + i * 2)));

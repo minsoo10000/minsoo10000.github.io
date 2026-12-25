@@ -80,7 +80,11 @@
       b.box(.2, .62, .22, { at: [w * .27, top - .22, -.2], c: '#6a3c34', c2: '#a8685a', r: .02 }); b.box(.26, .07, .28, { at: [w * .27, top + .1, -.2], c: '#c8b4a4', r: .015 });
       if (o.leaf) { tuck(b, w / 2 + .05, .5, .24, o.leaf, h); tuck(b, -w / 2 - .02, .56, .17, o.leaf, h + 3); }
     }; };
-    var palmy = function (b) { b.tube([[0, -.1, 0], [.12, .6, 0], [0, 1.25, 0]], .08, { c: '#6a5038', c2: '#a08058', seg: 8 }); P.range(9, function (i, a) { b.tube([[0, 1.25, 0], [Math.cos(a) * .4, 1.42, Math.sin(a) * .4], [Math.cos(a) * .72, 1.05, Math.sin(a) * .72], [Math.cos(a) * .8, .45, Math.sin(a) * .8]], .055, { c: '#4a9a70', c2: '#a8e0a0', m: M.leaf, seg: 7, sides: 4 }); }); b.ball(.42, { at: [0, 1.25, 0], s: [1, .6, 1], c: '#4a9a70', c2: '#b4e8a4', m: M.leaf, jit: .2, flat: true, seg: 9 }); };
+    // a willow: a round crown with soft curtains of leaves hanging from it
+    var palmy = function (b) {
+      b.tube([[0, -.1, 0], [.1, .55, 0], [-.02, 1.2, 0]], .1, { c: '#5a4430', c2: '#927650', seg: 8 }); P.leaves(b, 0, 1.36, 0, .5, 80, .15, '#2f7a4c', '#a8dc84', 3, { sy: .66 });
+      P.range(8, function (i, a) { var r = .52 + (i % 2) * .12, x = Math.cos(a + .3) * r, z = Math.sin(a + .3) * r * .85, long = i % 3 ? 2.5 : 3; P.leaves(b, x, 1.02 - (i % 3 ? 0 : .08), z, .17, 34, .13, '#2a7048', i % 2 ? '#98d480' : '#b8e494', 5 + i * 3.3, { sy: long, sway: .4 }); });
+    };
     var autumn = function (a, c) { return function (b) { P.oak(b, 0, 0, 0, .58, { leaf: [a, c], bark: '#4a3230' }, a.length + c.charCodeAt(2), 0); P.range(5, function (i, t) { b.ball(.05, { at: [Math.cos(t) * .5, .03, Math.sin(t) * .4], s: [1, .3, 1], c: c, seg: 5 }); }); }; };
     var PROP = {
       0: [house('#f4c890', '#d4452e', .95, 1.35, { door: '#2f7a78', leaf: ['#1f5a3a', '#8cc858'] }), house('#dce0ea', '#2f62b0', 1.4, 1.15, { door: '#b04a3c', leaf: ['#24603a', '#a4cc5a'] }), function (b) { P.oak(b, 0, 0, 0, .52, { leaf: ['#1f5f38', '#96d050'] }, 1, 0); }],

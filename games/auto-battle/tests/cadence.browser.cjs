@@ -14,7 +14,7 @@ await p.locator('#btnPlay').click();A.match(await p.evaluate(()=>EKUI.state().ke
 await p.evaluate(()=>{EKUI.tick(200);window.__frame?.(1000);window.__frame?.(1034)});
 let ss=await p.evaluate(()=>({key:EKUI.state().key,pressure:EKUI.state().pressureKind,enemies:EKUI.state().enemies.filter(e=>e.pressure).length,goal:document.querySelector('#nextGoal').innerText}));
 A.equal(ss.pressure,'heavy');A.ok(ss.enemies>=1);
-const flareBox=await p.locator('#btnFlare').boundingBox();A.ok(flareBox.width>=44&&flareBox.height>=44);A.ok(flareBox.y>=0&&flareBox.y+flareBox.height<=height,JSON.stringify({flareBox,width,height,goal:ss.goal}));A.match(ss.goal,lang==='ko'?/파수꾼/:/sentinel/);
+const flareBox=await p.locator('#btnFlare').boundingBox();A.ok(flareBox.width>=44&&flareBox.height>=44);A.ok(flareBox.y>=0&&flareBox.y+flareBox.height<=height,JSON.stringify({flareBox,width,height,goal:ss.goal}));A.match(ss.goal,lang==='ko'?/붉은 원/:/red ring/);
 await p.locator('#btnFlare').click();const log=await p.evaluate(()=>EKUI.state().log.slice());A.ok(log.some(x=>/^f/.test(x)));
 await p.locator('#btnPause').click();await p.locator('#btnHome').click();const checkpoint=await p.evaluate(()=>JSON.stringify(EKUI.data().run));A.ok(checkpoint.includes('.b5'));
 await outer.reload();p=embed?outer.frames().find(f=>f.parentFrame()):outer;
@@ -26,7 +26,7 @@ const runs=await p.evaluate(()=>EKUI.data().runs);await p.evaluate(()=>EKUI.tick
 if(await p.evaluate(()=>EKUI.state().won)){
  await p.locator('#btnAgain').click();A.match(await p.evaluate(()=>EKUI.state().key),/\.b5$/);A.equal(await p.evaluate(()=>EKUI.state().stageNo),2);
  await p.evaluate(()=>{for(let i=0;i<12&&EKUI.state().phase==='offer';i++)EKUI.pick(0);EKUI.tick(200);window.__frame?.(2000);window.__frame?.(2034)});
- A.equal(await p.evaluate(()=>EKUI.state().pressureKind),'pair');A.match(await p.locator('#nextGoal').innerText(),lang==='ko'?/쌍 파수꾼/:/Twin sentinels/);
+ A.equal(await p.evaluate(()=>EKUI.state().pressureKind),'pair');A.match(await p.locator('#nextGoal').innerText(),lang==='ko'?/②번 큰 공격/:/big hit, number 2/);
 }
 A.deepEqual(errors,[]);await c.close();console.log('PASS cadence native start/telegraph/manual Burst/resume/result',engine,width,lang,embed)
 }}finally{await b.close()}}

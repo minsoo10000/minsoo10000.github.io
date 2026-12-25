@@ -381,6 +381,7 @@
     if (st.reson) for (var el in st.res) h += (h ? '  ' : '') + RES_ICON[el] + (st.res[el] > 1 ? 'II' : 'I');
     put('hGoal', h);
   }
+  var hudBalls = '';
   function hud() {
     if (!st) return;
     goalLine();
@@ -400,7 +401,10 @@
     if (st.party) sp = '';      // the line-up on the board already shows them
     else if (st.dense) st.specials.forEach(function (u) { sp += ' · ' + T((B.UPS[u] || B.FUSED[u]).name) + ' Lv ' + fmt(st.bl[u] || 1); });
     else if (st.specials.length) sp = ' (' + T('특별 {n}', { n: st.specials.length }) + ')';
-    $('hBalls').textContent = T('공 {n}개', { n: fmt(st.balls) }) + (st.power > 1 ? ' · ' + T('힘 {n}', { n: fmt(st.power) }) : '') + sp;
+    var words1 = esc(T('공 {n}개', { n: fmt(st.balls) }) + (st.power > 1 ? ' · ' + T('힘 {n}', { n: fmt(st.power) }) : '') + sp);
+    if (st.party) words1 = lineup() + (st.power > 1 ? '<span>' + esc(T('힘 {n}', { n: fmt(st.power) })) + '</span>' : '');
+    if (hudBalls !== words1) { hudBalls = words1; $('hBalls').innerHTML = words1; }
+    $('hScore').setAttribute && $('hScore').setAttribute('data-unit', words('점', ' pts'));
     var danger = st.ents.some(function (e) { return !e.dead && B.FOES[e.t].kind === 'm' && e.row + e.h >= GG.ROWS - 1 && !e.frozen; });
     if (danger && st.phase === 'aim' && fx.dangerTurn !== st.turn) { fx.dangerTurn = st.turn; A.danger(); }
     var hint = T('누른 채로 겨누고, 떼면 쏴요');
@@ -667,24 +671,18 @@
       var m = sl[i], x = i * w, f = fl[i] || 0, base = SLOT_COL[m];
       if (!live3) { g.fillStyle = base + (m === 1 ? 0.03 : m === 2 ? 0.07 : 0.11) + f * 0.35 + ')'; g.fillRect(x + 1, top + 1, w - 2, h - 1); }
       g.fillStyle = base + (m === 1 ? 0.35 : 0.85) + ')'; g.fillRect(x + 3, GG.H - 3, w - 6, 3);
+      if (st.phase !== 'over' && st.lx >= x && st.lx < x + w && (st.phase !== 'fly' || st.volley && st.volley.launched < st.volley.list.length)) continue;   // the cannon stands here with a number of its own
       label('×' + m, x + w / 2, GG.H - 6, m === 3 ? 10 : 9, base + (m === 1 ? 0.5 : 0.95) + ')');
     }
   }
-  // the next volley, in firing order: special balls first, then the plain ones, on the side away from the launcher
-  function drawLineup(lx) {
+  // the next volley, in firing order: special balls first, then the plain ones. It stands under the board, so the numbers of the slots stay free
+  function lineup() {
     var bl = B.ballListW(st), seen = {}, order = [];
     for (var i = 0; i < bl.types.length; i++) { var ty = bl.types[i]; if (!(ty in seen)) { seen[ty] = 0; order.push(ty); } seen[ty] += bl.w[i]; }
-    var more = order.length > 4; order = order.slice(0, 4);
-    var item = 38, width = 30 + order.length * item + (more ? 10 : 0), y = GG.H - (GG.H - GG.ROWS * GG.CH) / 2;
-    var x0 = lx > GG.W / 2 ? 6 : GG.W - 6 - width;
-    g.fillStyle = 'rgba(10, 14, 30, 0.45)'; ART.rr(g, x0, y - 10, width, 20, 10); g.fill();
-    label(T('다음'), x0 + 15, y + 4, 10, '#c9d3ff');
-    for (var j = 0; j < order.length; j++) {
-      var bx = x0 + 30 + j * item + 6, tp = order[j];
-      if (B.FUSED[tp]) PT.fusedBall(g, tp, bx, y, 5, frame / 60); else ART.ball(g, tp, bx, y, 4.5, tp !== 'n' ? B.ballTier(st.bl[tp]) : 0);
-      label('×' + fmt(seen[tp]), bx + 19, y + 4, 10, '#ffffff');
-    }
-    if (more) label('…', x0 + width - 8, y + 4, 10, '#ffffff');
+    return '<span class="lineup"><em>' + esc(T('다음')) + '</em>' + order.slice(0, 4).map(function (tp) {
+      var f = B.FUSED[tp], c = f ? ART.BALL_COL[f.of[0]] : ART.BALL_COL[tp] || '#fff6e4', c2 = f ? ART.BALL_COL[f.of[1]] : tp === 'n' ? '#c3cbe2' : c;
+      return '<i style="--a:' + c + ';--b:' + c2 + '" title="' + esc(tp === 'n' ? words('보통 공', 'Plain ball') : T((f || B.UPS[tp] || { name: tp }).name)) + '"></i>×' + fmt(seen[tp]);
+    }).join(' ') + (order.length > 4 ? ' …' : '') + '</span>';
   }
   // what a ball gains when it wakes up at level 5 (packed field)
   var AWAKE = { fire: '양옆 블록도 태워요', ice: '얼어붙은 몬스터는 피해 두 배', thunder: '번개가 3번마다 쳐요', split: '두 번 쪼개져요', pierce: '무엇이든 뚫고 지나가요', heavy: '앞뒤 양옆까지 부숴요' };
@@ -967,7 +965,6 @@
       var s0 = st.specials[0];
       if (!live3) ART.ball(g, s0 || 'n', lx, ly, GG.R + 1, s0 && st.dense ? B.ballTier(st.bl[s0]) : 0);
       labelIn('×' + fmt(st.balls), lx, ly - 13, 12, '#ffffff');
-      if (st.dense && st.phase === 'aim') drawLineup(lx);
     }
     // balls
     if (st.volley) {
@@ -1019,12 +1016,16 @@
   function calm() { return !d.motion || !!(motionQuery && motionQuery.matches); }
   function taInit() {
     var types = ['slime', 'bat', 'crate', 'beetle', 'slime', 'imp'], cells = [];
-    for (var r = 0; r < 3; r++) for (var c = 0; c < 9; c++) cells.push({ c: c, r: r, t: types[(c * 7 + r * 3) % types.length], on: 1, back: 0 });
-    TA = { cells: cells, balls: [{ x: 160, y: 300, vx: 3.1, vy: -3.6, k: 'fire' }, { x: 400, y: 320, vx: -2.7, vy: -3.9, k: 'n' }, { x: 560, y: 290, vx: 2.4, vy: -3.3, k: 'ice' }], bits: [], drawn: false, w: 'grass' };
+    var cv = $('titleArt'), W = cv && cv.width || 720, wide = W > 720, side = wide ? Math.round(W * .54) : W, cols = Math.floor((side - 28) / 76), rows = wide ? 4 : 3;   // a wide picture keeps its right side free for the words
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) cells.push({ c: c, r: r, t: types[(c * 7 + r * 3) % types.length], on: 1, back: 0 });
+    TA = { cells: cells, balls: [{ x: 160, y: 300, vx: 3.1, vy: -3.6, k: 'fire' }, { x: 400, y: 320, vx: -2.7, vy: -3.9, k: 'n' }, { x: 560, y: 290, vx: 2.4, vy: -3.3, k: 'ice' }], bits: [], drawn: false, w: 'grass', side: side, x0: Math.round((side - cols * 76 + 8) / 2) };
   }
-  function taRect(cl) { return { x: 18 + cl.c * 76, y: 16 + cl.r * 62, w: 68, h: 54 }; }
+  function taRect(cl) { return { x: TA.x0 + cl.c * 76, y: 16 + cl.r * 62, w: 68, h: 54 }; }
   function titleArt(steps) {
     var cv = $('titleArt'); if (!cv || !cv.getContext) return;
+    // in a wide window the picture fills the whole title, with more monsters in it; on a phone it stays a card
+    var cw = cv.clientWidth, ch = cv.clientHeight, full = cw > ch * 1.2 && cw >= (window.innerWidth || 1e9) - 2, bw = full ? Math.round(620 * cw / ch) : 720, bh = full ? 620 : 360;
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; TA = null; }
     if (!TA) taInit();
     var still = calm();
     if (still && TA.drawn && !(can3() && $('title').classList.contains('on') && window.BB3.stale(cv, cv.width / 2, cv.height / 2))) return;
@@ -1034,7 +1035,7 @@
     if (!still) for (var ts = 0; ts < steps; ts++) {
       TA.balls.forEach(function (b) {
         b.x += b.vx; b.y += b.vy;
-        if (b.x < 14 || b.x > W - 14) { b.vx = -b.vx; b.x = Math.max(14, Math.min(W - 14, b.x)); }
+        if (b.x < 14 || b.x > TA.side - 14) { b.vx = -b.vx; b.x = Math.max(14, Math.min(TA.side - 14, b.x)); }
         if (b.y < 14) { b.vy = Math.abs(b.vy); }
         if (b.y > H - 14) { b.vy = -Math.abs(b.vy); b.y = H - 14; }
         for (var i = 0; i < TA.cells.length; i++) {
@@ -1394,7 +1395,7 @@
         var j = s.need.indexOf(u); if (j < 0) return;
         if (st.ups.indexOf(s.need[1 - j]) >= 0) synNote = T('숨은 짝이 켜져요: {name}', { name: T(s.name) });
       });
-      b.appendChild(iconCanvas(u, 48));
+      b.appendChild(iconCanvas(u, st.party ? 64 : 48));
       var div = document.createElement('div');
       var lvNote = '';
       var into = st.party && B.UPS[u].ball ? B.fuseOf(B.soloBall(st), u) : '';
@@ -1408,7 +1409,7 @@
         fd.innerHTML = (rn ? '<div class="syn">' + esc(rn) + '</div>' : '') + '<b>' + esc(T(B.FUSED[into].name)) + (d.codexB[into] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.FUSED[into].text)) + '</p>' + (had ? '<div class="syn">Lv ' + fmt(had) + ' → ' + fmt(had + st.bl[B.soloBall(st)] + 1) + '</div>' : '');
         b.appendChild(fd); box.appendChild(b); return;
       }
-      if (st.party && B.UPS[u].ball) lvNote = st.bl[u] ? 'Lv ' + fmt(st.bl[u]) + ' → ' + fmt(st.bl[u] + 1) : words('다른 공을 만나면 합쳐져요', 'Melts with a different ball');
+      if (st.party && B.UPS[u].ball) lvNote = st.bl[u] ? 'Lv ' + fmt(st.bl[u]) + ' → ' + fmt(st.bl[u] + 1) : '';   // that different balls melt is said once, above the cards
       else if (st.dense && B.UPS[u].ball) {
         var L0 = st.bl[u] || 0;
         lvNote = L0 ? 'Lv ' + fmt(L0) + ' → ' + fmt(L0 + 1) + ((L0 + 1) % 5 === 0 ? ' · ' + T('모양이 바뀌고 공이 하나 더!') + (L0 + 1 === 5 ? ' ' + T(AWAKE[u]) : '') : ' · ' + T('피해 +50%')) : T('새 공');

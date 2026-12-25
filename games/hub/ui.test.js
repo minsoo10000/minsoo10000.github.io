@@ -126,7 +126,7 @@ const server = http.createServer((req, res) => {
   ok(cols >= 3 && !(await wide(pc)), 'computer: ' + cols + ' columns, nothing spills sideways');
   // reduced motion switches the little animations off
   await pc.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  ok(await pc.evaluate(() => getComputedStyle(document.querySelector('.th .flick, .th .bnc, .th .glow')).animationName === 'none' && getComputedStyle(document.querySelector('.mascot')).animationName === 'none'), 'reduced motion: animations off');
+  ok(await pc.evaluate(() => getComputedStyle(document.querySelector('.th .tw, .th .bob')).animationName === 'none' && getComputedStyle(document.querySelector('.mascot')).animationName === 'none'), 'reduced motion: animations off');
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close(); server.close();

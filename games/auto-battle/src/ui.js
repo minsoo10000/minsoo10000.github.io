@@ -39,7 +39,7 @@
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
   var padOwnsPlay = false, padConnected = false, padIndex = null, padId = null, padArmed = false, padPrev = [], padDir = 0, padLooping = false;
-  var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, coach = null;
+  var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, coach = null, teach = '';
   var ui = { stage: EKS.journeyNext(d).stage, hero: EKS.journeyNext(d).hero, heat: 0, ch: 0, hud: {} };
   var calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -56,7 +56,19 @@
     });
   }
   var FILL = { ember: ['✦', '#ffb07a'], grow: ['▲', '#ff9a5a'], heal: ['+', '#f0c0a0'], coins: ['●', '#ffd34d'] };
-  var CAMPIC = { d: '🗡️', h: '🪵', x: '📘', g: '👛', f: '🔥', b: '💨', r: '🎲', s: '⭐' };
+  // the camp's own little paintings: [drawing, light behind it]
+  var CAMPIC = {
+    m: ['<path fill="#e6dcff" d="M20 5l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z"/><path fill="#b49cf0" d="M20 5v23l-10 6 3-11-8-7 11-1z" opacity=".6"/>', '#8a6be0'],
+    d: ['<path fill="#eef4fb" d="M31 4l5 1-1 6-17 18-5-5z"/><path fill="#a9bdd2" d="M36 5l-1 6-17 18-2.500-2.500z"/><path fill="#d8a24a" d="M8 21l11 11-3 3L5 24z"/><path fill="#7a4a2c" d="M10 28l3 3-6 6-3-3z"/>', '#5a8fc4'],
+    h: ['<rect x="4" y="12" width="29" height="16" rx="7" fill="#8a5530"/><path fill="#a86c40" d="M10 14h20v3H10z"/><path d="M12 22h9M15 25h12" stroke="#5e371d" stroke-width="1.800" stroke-linecap="round"/><ellipse cx="30" cy="20" rx="6" ry="8" fill="#f0cf96"/><ellipse cx="30" cy="20" rx="3.200" ry="4.600" fill="none" stroke="#b9854c" stroke-width="1.500"/>', '#a8703c'],
+    x: ['<path fill="#4a83c8" d="M4 9c6-2 12-1 16 2 4-3 10-4 16-2v23c-6-2-12-1-16 2-4-3-10-4-16-2z"/><path fill="#fff4dc" d="M7 10c5-1 9 0 12 2v18c-3-2-7-3-12-2zM33 10c-5-1-9 0-12 2v18c3-2 7-3 12-2z"/><path d="M10 15l6 1M10 20l6 1M30 15l-6 1M30 20l-6 1" stroke="#c6ab7c" stroke-width="1.600" stroke-linecap="round"/>', '#4a83c8'],
+    g: ['<path fill="#c98a3c" d="M14 12h12c6 6 9 11 9 16 0 6-6 8-15 8S5 34 5 28c0-5 3-10 9-16z"/><path fill="#e8b265" d="M13 14c-4 5-6 9-6 14 0 3 2 5 5 6-2-7 0-14 4-20z"/><path fill="#8c5a24" d="M12 5l4 3 4-3 4 3 4-3-3 8H15z"/><circle cx="21" cy="25" r="6" fill="#ffd95e"/><circle cx="21" cy="25" r="3.500" fill="none" stroke="#c48a1e" stroke-width="1.600"/>', '#d09a3c'],
+    f: ['<path fill="#ff7a2e" d="M21 3c2 8 12 11 12 21 0 8-6 13-13 13S7 32 7 24c0-6 4-9 6-14 2 2 3 4 3 6 4-3 5-8 5-13z"/><path fill="#ffd35c" d="M20 17c1 5 7 7 7 12 0 5-3 7-7 7s-7-3-7-7c0-4 5-6 7-12z"/>', '#ff7a2e'],
+    b: ['<path d="M4 15h20c7 0 7-10 0-10-3 0-5 2-5 4M4 22h27c7 0 7 11 0 11-3 0-5-2-5-4M4 29h14" fill="none" stroke="#c9f2ff" stroke-width="3.400" stroke-linecap="round"/>', '#4aa9c8'],
+    r: ['<rect x="6" y="7" width="27" height="27" rx="7" fill="#fff3da"/><path fill="#e0c79a" d="M6 27c0 4 3 7 7 7h13c4 0 7-3 7-7v-3c0 4-3 6-7 6H13c-4 0-7-2-7-6z"/><g fill="#a83a34"><circle cx="13" cy="14" r="2.600"/><circle cx="26" cy="14" r="2.600"/><circle cx="19.500" cy="19.500" r="2.600"/><circle cx="13" cy="25" r="2.600"/><circle cx="26" cy="25" r="2.600"/></g>', '#c06a5a'],
+    s: ['<path fill="#ffd95e" d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/><path fill="#fff1b0" d="M20 8l3 8 7 1-10 4z"/>', '#e0a83a']
+  };
+  function campIcon(id) { var c = CAMPIC[id] || CAMPIC.s; return '<i class="ic campic" style="--cl:' + c[1] + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + c[0] + '</svg></i>'; }
   // each relic has its own picture and colour, so the relic choice is told apart at a glance
   var REL = { feather: ['🪶', '#f08a5a'], star: ['⭐', '#6a5acd'], shell: ['🐢', '#4f9a6a'], boots: ['👟', '#5ab0d8'], purse: ['💰', '#c9a23a'], bonfire: ['🔥', '#d8643a'],
     map: ['🗺️', '#a0805a'], frostheart: ['❄️', '#4a8ad8'], crown: ['👑', '#b0569a'], lens: ['🔍', '#5a7ab0'], seed: ['🌱', '#6aa04a'] };
@@ -291,7 +303,7 @@
     EKA.unlock();
     challenge = ch || null; st = EK.newRun(key, carry || null);
     // a first-time player starts with one tap; three short hints show up as the moments come
-    coach = d.tut ? null : { w: 0, o: 0 };
+    coach = d.tut ? null : { w: 0, o: 0 }; endTeach();
     beginPlay();
     beat('beat.entry', esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + (coach ? esc(t('coach.1')) : esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + (st.wk ? ' · ' + esc(t('banner.week', { a: t('week.n.' + st.wk) })) : '')) + '</small>', coach ? 2600 : 1600, 'entry');
   }
@@ -310,7 +322,7 @@
     if (!saved) return false;
     var r = null; if ((saved.rs || 1) === EK.RULESET) { try { r = EK.replay(saved.key, saved.log, saved.t, false, saved.carry || null); } catch (e) { r = null; } }
     if (!r || r.bad || r.st.over) { setAside(slot, saved); return false; }
-    challenge = saved.ch != null ? { score: saved.ch } : null; coach = null;
+    challenge = saved.ch != null ? { score: saved.ch } : null; coach = null; endTeach();
     st = r.st; EKA.unlock(); beginPlay(); beat('beat.resume', esc(t('resume.ok')), 1200, 'resume'); return true;
   }
   function saveRun() {
@@ -432,7 +444,7 @@
     raf(loop);
     if (!lastT) lastT = now;
     var dt = Math.min(100, now - lastT); lastT = now;
-    var live = !paused && !offerOpen && !$('tut').classList.contains('on') && st.phase !== 'offer' && !st.over && Date.now() >= holdUntil;
+    var live = !teach && !paused && !offerOpen && !$('tut').classList.contains('on') && st.phase !== 'offer' && !st.over && Date.now() >= holdUntil;
     if (live) {
       syncAuto();
       acc += dt * (d.speed || 1);
@@ -443,7 +455,7 @@
     handleEv();
     var situation = EK.flareSituation(st);
     EKR.frame(st, live ? acc / STEP : 1, now, { nums: d.nums, paused: !live, situation: situation });
-    hud(situation);
+    hud(situation); teaching(situation, live);
     if (st.phase === 'offer' && !offerOpen) showOffer();
     if (st.over && !resultShown) endRun();
     if (live && Date.now() - lastSave > 5000) saveRun();
@@ -451,6 +463,20 @@
     if (moodN++ % 20 === 0) tuneMood();
   }
   var moodN = 0;
+  // The very first journey: just before the first marked attack lands, and once when the fire runs low, the fight holds its
+  // breath until the right button is pressed. Everybody meets both buttons once, at the moment they matter; nothing in the rules changes.
+  function teaching(s, live) {
+    if (teach) { if (st.over || !coach || !(teach === 'flare' ? EK.canFlare(st) : EK.canLog(st))) endTeach(); return; }
+    if (!live || !coach || st.over || d.autoFlare) return;
+    if (!coach.f && s.ready && s.attack && s.attack !== 'shot' && s.impact != null && s.impact <= .7) { coach.f = 1; startTeach('flare', 'btnFlare', 'teach.flare'); }
+    else if (coach.f && !coach.l && EK.canLog(st) && st.hp < st.maxHp * .65 && !s.attack) { coach.l = 1; startTeach('log', 'btnLog', 'teach.log'); }
+  }
+  function startTeach(k, id, words) {
+    teach = k; var el = $('teach'), b = $(id), p = $('play').getBoundingClientRect(), q = b.getBoundingClientRect(); b.classList.add('teachMe'); el.innerHTML = t(words);
+    el.style.bottom = Math.round(p.bottom - q.top + 16) + 'px'; if (el.style.setProperty) el.style.setProperty('--at', Math.round(q.left - p.left + q.width / 2) + 'px'); el.classList.toggle('atRight', q.left - p.left > p.width / 2); el.classList.remove('hidden');
+    try { b.focus({ preventScroll: true }); } catch (e) { /* the button works without it */ }
+  }
+  function endTeach() { teach = ''; $('teach').classList.add('hidden'); $('btnFlare').classList.remove('teachMe'); $('btnLog').classList.remove('teachMe'); lastT = 0; }
   // CrazyGames: gameplayStart only while the fight is really on screen; menus, the pause screen, level-up choices and results stop it
   function syncPlay() {
     if (!CGM) return;
@@ -598,7 +624,7 @@
     }
     if (st.cadence && st.phase === 'fight' && !st.over) {
       var sentinels = st.enemies.filter(function(e){return e.hp>0&&e.pressure;}).sort(function(a,b){return (a.slamT||999)-(b.slamT||999);});
-      if (sentinels.length) {var si=sentinels[0];goal=t('pressure.'+(si.pressure==='heavy'?'heavy':'pair'));if(si.slamT>0)goal+=' · '+t('pressure.timer',{s:(si.slamT/seconds).toFixed(1),c:cd});if(sentinels.some(function(e){return e.exposed>0;}))goal=t('pressure.exposed');}
+      if (sentinels.length) {var si=sentinels[0];goal=t('pressure.'+(si.pressure==='heavy'?'heavy':'pair'));if(si.slamT>0)goal+=' · '+t('pressure.timer',{s:(si.slamT/seconds).toFixed(1)})+(cd>0?' · '+t('pressure.wait',{c:cd}):'');if(sentinels.some(function(e){return e.exposed>0;}))goal=t('pressure.exposed');}
     }
     setT($('nextGoal'), 'goal', goal);
     $('nextGoal').classList.toggle('dangerCue', !!(situation.attack && situation.impact <= 0.5));
@@ -844,6 +870,8 @@
     var fmt=function(n){return String(Math.round(n*100)/100);};
     return rows.length?'<p class="choiceCombat">'+esc(t('pressure.preview'))+' '+rows.map(function(k){return esc(t('pressure.stat.'+k))+' '+(k==='crit'?fmt(p.before[k]*100)+'%':fmt(p.before[k]))+' → '+(k==='crit'?fmt(p.after[k]*100)+'%':fmt(p.after[k]));}).join(' · ')+'</p>':'';
   }
+  // an open and a closed padlock, drawn like the skill marks beside them
+  var LOCK = ['M8 11V7.5a4 4 0 0 1 7.6-1.7', 'M8 11V7.5a4 4 0 0 1 8 0V11'].map(function (d, i) { return '<svg class="lockIcon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="' + d + '"/><rect x="5.5" y="11" width="13" height="9" rx="2.5"' + (i ? ' fill="currentColor"' : '') + '/></svg>'; });
   function showOffer() {
     offerOpen = true; syncPlay();
     var o = st.offer, chest = o.kind === 'chest';
@@ -874,8 +902,8 @@
         '<span class="choiceTrack" aria-hidden="true"><span style="width:' + (100 * (2 * EK.SYN_LV - signal.after) / (2 * EK.SYN_LV)) + '%"></span></span></span>' : '';
       var intent = '<p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
       if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
-      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + (signal && signal.ready ? ' comboReady' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p>' + signalHtml + '</div></button>' +
-        (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') +
+      return '<div class="ocw" style="--c:' + COL[id] + '"><button class="ocard' + (locked ? ' locked' : '') + (signal && signal.ready ? ' comboReady' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p>' + signalHtml + '</div></button>' +
+        (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + LOCK[locked ? 1 : 0] + '</button>' : '') +
         '<details class="choiceMore"><summary>' + esc(t('flow.choiceMore')) + '</summary>' + exactPreview + '<p class="choiceRole">' + esc(t('role.' + id)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
         (evoSoon ? '<div class="hint done">' + esc(t(st.deep ? 'offer.evoHint2' : 'offer.evoHint')) + '</div>' : '') + '</details></div>';
@@ -1121,11 +1149,11 @@
   function renderCamp() {
     $('campGold').textContent = num(d.gold);
     var m = EKS.mastery(d), need = Math.max(0, 10 * (m + 1) * (m + 2) - d.mxp);
-    $('campList').innerHTML = '<div class="item"><i class="ic" style="background:#c9b8ff">✦</i><div><b>' + esc(t('camp.mastery')) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(m) })) + '</span><p>' + esc(t('camp.masteryD', { a: num(need) })) + '</p></div><span></span></div>' +
+    $('campList').innerHTML = '<div class="item">' + campIcon('m') + '<div><b>' + esc(t('camp.mastery')) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(m) })) + '</span><p>' + esc(t('camp.masteryD', { a: num(need) })) + '</p></div><span></span></div>' +
       EK.CAMP.map(function (c) {
         var l = d.camp[c.id] | 0, k = EKS.campCost(d, c.id);
         var extra = c.id === 'b' ? ' · ' + t('camp.revive', { a: Math.round(100 * (1 - 0.5 * Math.pow(0.8, l))) }) : '';
-        return '<div class="item"><i class="ic" style="background:#3a2a1c">' + CAMPIC[c.id] + '</i><div><b>' + esc(nm.camp(c.id)) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(l) })) + '</span><p>' + esc(nm.campD(c.id) + extra) + '</p></div>' +
+        return '<div class="item">' + campIcon(c.id) + '<div><b>' + esc(nm.camp(c.id)) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(l) })) + '</span><p>' + esc(nm.campD(c.id) + extra) + '</p></div>' +
           (k ? '<button class="buy" data-buy="' + c.id + '"' + (d.gold < k ? ' disabled' : '') + '>' + esc(t('camp.buy', { a: num(k) })) + '</button>' : '<span></span>') + '</div>';
       }).join('');
   }

@@ -16,9 +16,9 @@
 
   // ------------------------------------------------------------ the fixed camera and the old picture's coordinates
   var TILT = 9 * Math.PI / 180, DIST = 210 / 2 / U / Math.tan(12 * Math.PI / 180), eye;
-  function base(w, h, top, full) {
+  function base(w, h, top, full, ox) {
     view.w = w; view.h = full; view.top = top; eye = G.V(0, 0, 0); S.rig.ease = 60; var c = S.camera; c.fov = h === 210 ? 24 : 30; var d = h === 210 ? DIST : 200 / 2 / U / Math.tan(15 * Math.PI / 180) * .92, t = h === 210 ? TILT : 7 * Math.PI / 180, look = G.V(0, 2.2, 0);
-    S.cam(G.V(0, look.y + Math.sin(t) * d, Math.cos(t) * d), look, true); c.setViewOffset(w, h, 0, -top, w, full); c.updateProjectionMatrix(); view.d = d;
+    S.cam(G.V(0, look.y + Math.sin(t) * d, Math.cos(t) * d), look, true); c.setViewOffset(w, h, ox || 0, -top, w, full); c.updateProjectionMatrix(); view.d = d;
   }
   // old picture point -> ground point, plus the size of one old pixel there
   function ground(x, y) { var v = S.ground(x / view.w * S.w, (y + view.top) / view.h * S.h, 0); if (!v) return null; var c = S.camera.position, f = G.V(0, 2.2, 0).sub(c).normalize(), z = v.clone().sub(c).dot(f); v.k = z / view.d / U; return v; }
@@ -236,10 +236,10 @@
 
   // ------------------------------------------------------------ frames
   var last = null;
-  function under(cv, w, h, top, full) {
-    var host = cv.parentNode, W = cv.clientWidth || 360, H = cv.clientHeight || 210, k = [W, H, w, h, top, full, cv.offsetLeft, cv.offsetTop].join(), cs;
+  function under(cv, w, h, top, full, ox) {
+    var host = cv.parentNode, W = cv.clientWidth || 360, H = cv.clientHeight || 210, k = [W, H, w, h, top, full, ox || 0, cv.offsetLeft, cv.offsetTop].join(), cs;
     if (S.canvas.parentNode !== host) { if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; S.canvas.style.position = 'absolute'; host.insertBefore(S.canvas, cv); last = null; }
-    if (k === last) return; last = k; cs = getComputedStyle(cv); S.canvas.style.cssText = 'position:absolute;pointer-events:none;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px;border-radius:' + cs.borderRadius; cv.style.position = 'relative'; cv.style.background = 'none'; S.size(W, H); base(w, h, top, full); mode = '';
+    if (k === last) return; last = k; cs = getComputedStyle(cv); S.canvas.style.cssText = 'position:absolute;pointer-events:none;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px;border-radius:' + cs.borderRadius; cv.style.position = 'relative'; cv.style.background = 'none'; S.size(W, H); base(w, h, top, full, ox); mode = '';
   }
   A.begin = function (cv, regionId, night, W, BH, TOP, H, dt) {
     tick++; build(regionId, night); if (camp) camp.visible = false; world.meshes.forEach(function (m) { m.visible = true; }); under(cv, W, BH, TOP, H); if (mode !== worldKey) { mode = worldKey; light(world.L, night); lamp.distance = 9; }
@@ -274,11 +274,11 @@
     camp = new G.T.Group(); S.scene.add(camp); var R = G.rng(71), add = function (g, o) { return S.mesh(g, Object.assign({ parent: camp }, o)); }, gg = new G.T.PlaneGeometry(2, 1, 100, 80), L = { leaf: ['#1c5048', '#6ab07c'], rock: ['#565e6c', '#b0b0b0'], bark: '#5a4234' }, hill = function (x, z) { var d = Math.max(0, -z - 3.4); return Math.min(3.4, d * .14) * (.7 + .3 * P.wave(x * .3, z * .3)) + (fbm(x * .8, z * .8) - .5) * .1; }; gg.rotateX(-Math.PI / 2);
     var gr = G.make(function (b) { b.add(gg, { c: '#fff', m: [.95, 0, 0, 0], warp: function (v) { var x = v.x, w = v.z + .5; v.x = x * 10 + Math.pow(x, 5) * 34; v.z = w > .4 ? -7 + (w - .4) / .6 * 17 : -7 - Math.pow((.4 - w) / .4, 2) * 50; v.y = hill(v.x, v.z); } }); }), a = C('#2f5a40'), a2 = C('#5c8a50'), d = C('#a07a50'), d2 = C('#6a4c36'); P.paint(gr, function (x, z, c) { var n = fbm(x * .8, z * .9), f = fbm(x * 2.6, z * 2.8); c.copy(a).lerp(a2, clamp((n - .5) * 2 + .5)).lerp(f > .5 ? d : d2, clamp(1.75 - Math.hypot(x * .72, z - .9) / 2.7 + (n - .5) * 1.3) * .9); }); add(gr, { cast: false });
     var bl = []; for (var i = 0; i < 1900; i++) { var x = (R() * 2 - 1) * 10, z = 5 - R() * 11; if (Math.hypot(x * .72, z - .9) < 3.6 + R() * .9) continue; bl.push([x, hill(x, z) - .02, z, .16 + fbm(x, z) * .22]); } add(meadow(bl, '#2f6a44', '#90c870'), { cast: false, double: true });
-    halves(G.make(function (b) {
-      var tent = function (x, z, s, ry, c, c2, st) { b.at(x, 0, z, function () {
+    var tent = function (b, x, z, s, ry, c, c2, st) { b.at(x, 0, z, function () {
         [-1, 1].forEach(function (k) { root.IACast.sheet(b, function (u, v) { return [k * (.03 + v * (1.0 + Math.sin(u * Math.PI) * -.08)), 1.62 - v * 1.6 + (1 - Math.sin(u * Math.PI)) * .05 * (1 - v), (.5 - u) * 2.3 * (1 + v * .05)]; }, 10, 7, { c: c, c2: c2, m: [.85, 0, .02, 0] }); [-.3, .3].forEach(function (z) { b.box(.05, 1.88, .16, { at: [k * .53, .82, z * 1.6], rot: [0, 0, k * .55], c: st, m: [.85, 0, 0, 0], r: .02 }); }); b.tube([[k * .98, .06, 1.1], [k * 1.4, .0, 1.35]], .014, { c: '#e8d8b0', seg: 1 }); b.box(.05, .3, .05, { at: [k * 1.4, .08, 1.35], rot: [.3, 0, -k * .3], c: '#7a5636' }); });
         b.cyl(.04, .04, 2.7, { at: [0, 1.64, 0], rot: [Math.PI / 2, 0, 0], c: '#7a5636', seg: 7 }); b.plate([[-.93, .02], [.93, .02], [0, 1.52]], .03, { at: [0, 0, -.2], c: '#ff9a3c', c2: '#ffe0a0', m: [.7, 0, .75, 0] }); [-1, 1].forEach(function (k) { root.IACast.sheet(b, function (u, v) { return [k * (.02 + u * .96 * v + (1 - u) * v * .3), 1.55 - v * 1.52, 1.1 + Math.sin(u * 9) * .04 * v + (1 - u) * .22 * v]; }, 8, 7, { c: P.shade(c, .85), c2: c2, m: [.85, 0, .06, 0] }); }); b.box(1.2, .1, .5, { at: [0, .05, .6], c: '#a84a4a', c2: '#e88a70', r: .04 }); }, 0, ry, 0, s); };
-      tent(-5.2, -2.3, 1.45, .55, '#a8482e', '#ffb070', '#ffe8c0'); tent(5.4, -2.7, 1.35, -.55, '#2a5f86', '#8ad0dc', '#f4f0e0');
+    halves(G.make(function (b) {
+      tent(b, -5.2, -2.3, 1.45, .55, '#a8482e', '#ffb070', '#ffe8c0'); tent(b, 5.4, -2.7, 1.35, -.55, '#2a5f86', '#8ad0dc', '#f4f0e0');
       for (var i = 0; i < 84; i++) { var x = (R() * 2 - 1) * 22, z = -4.6 - R() * 24, t = R(); if (Math.abs(x) < 3 && z > -11) continue; t < .68 ? fir(b, x, hill(x, z) - .1, z, 1.35 + R() * .75, L, i, z > -8 ? 1 : 0) : oak(b, x, hill(x, z) - .1, z, 1 + R() * .4, L, i, z > -8 ? 1 : 0); }
       [[-8.2, .1, 1.9], [8.4, -.1, 2.1]].forEach(function (q, i) { fir(b, q[0], 0, q[1], q[2], L, i * 4, 2); }); for (i = 0; i < 9; i++) { x = -8 + i * 2 + R(); if (Math.abs(x) > 1.6) bush(b, x, 0, -4 - R(), .7 + R() * .3, L, i, i % 3 ? 0 : '#ff6a6a'); }
       P.log(b, -2.7, .24, 2.0, 1.7, .26, .5, '#7a5236'); P.log(b, 2.8, .24, 1.9, 1.7, .26, -.5, '#7a5236'); [[3.9, 1.4], [-4.1, 2.6], [1.5, 3.5], [-1.7, 3.7]].forEach(function (q, i) { P.shroom(b, q[0], 0, q[1], 1.1 + i % 2 * .6, i % 2 ? '#ff6a7a' : '#ffa850'); stone(b, q[0] + .42, .05, q[1], .2, L, i, .8, '#5a8a4a'); }); stone(b, -6.6, .1, .8, .5, L, 3, .8, '#5a8a4a'); stone(b, 6.8, .1, .9, .6, L, 6, .8, '#5a8a4a');
@@ -288,16 +288,29 @@
       for (i = 0; i < 30; i++) { x = (R() * 2 - 1) * 8; z = 4 - R() * 7; if (Math.hypot(x, z - .8) > 3.4) P.flower(b, x, 0, z, 1.4, ['#ff9ab8', '#ffe08a', '#ffffff'][i % 3]); }
     }), -8.5).forEach(function (g, i) { add(g, { cast: !i }); }); add(G.make(function (b) { P.hearth(b, .95); }));
     pool('flame', 24, P.flame, { shadow: false });
+    // what the camp page adds as it grows: more tents, a cart and its crates, pennants, flowers for the days together
+    camp.tents = [[-2.7, -3.9, 1.1, .2, '#6a4a8c', '#c8a0f0', '#f0e4ff'], [2.6, -4.1, 1.1, -.2, '#3a7048', '#a8dc90', '#f4f8dc'], [-8.4, -3.6, 1.2, .7, '#9a7424', '#ffdc80', '#fff4d0']].map(function (q) { return add(G.make(function (b) { tent.apply(null, [b].concat(q)); })); });
+    camp.cart = add(G.make(function (b) { b.at(5.1, 0, 1.0, function () { b.box(1.7, .46, .9, { at: [0, .72, 0], c: '#7a4a26', c2: '#c08848', r: .06 }); b.box(1.8, .1, 1.0, { at: [0, .98, 0], c: '#a06a34', c2: '#d8a060', r: .03 }); [-.55, .55].forEach(function (x) { b.ring(.36, .07, { at: [x, .4, .52], c: '#4a3020', c2: '#8a6038', seg: 18 }); [0, 1, 2].forEach(function (k) { b.box(.05, .66, .05, { at: [x, .4, .52], rot: [0, 0, k * 1.05], c: '#8a6038' }); }); }); b.tube([[-.85, .7, .2], [-1.3, .5, .3], [-1.7, .3, .35]], .05, { c: '#6a4a2c' }); }, 0, -.35, 0); }));
+    camp.poles = add(G.make(function (b) { b.cyl(.05, .07, 3.2, { at: [-1.9, 1.6, -2.2], c: '#5a3a26', c2: '#8a6038', seg: 8 }); }));
+  }
+  function grown(L) {   // L: IA.campLook, or nothing on the title (which shows the camp as everybody first sees it)
+    camp.tents.forEach(function (m, i) { m.visible = !!L && L.tents > i + 2; }); camp.cart.visible = !!L && L.cart > 0; camp.poles.visible = !!L && L.flags > 0; if (!L) return;
+    for (var i = 0; i < L.crates; i++) pool('crate', 6, function (b) { b.box(.42, .38, .42, { at: [0, .19, 0], c: '#a87038', c2: '#e8b870', r: .04 }); b.box(.46, .07, .46, { at: [0, .19, 0], c: '#6a4422', r: .02 }); }).put(4.6 + i % 2 * .5, 1.02 + (i > 1 ? .38 : 0), .8 + i % 2 * .16, -.35 + i * .2, 1);
+    for (i = 0; i < L.flags; i++) pool('pennant', 6, function (b) { b.plate([[0, .14], [.62, 0], [0, -.14]], .03, { c: '#ffffff' }); }, { shadow: false }).put(-1.88, 3.0 - i * .34, -2.2, Math.sin(S.time * 2 + i) * .25, 1, { color: ['#e2553f', '#f2b134', '#4fa35a', '#3f7fd0', '#9a5fd0'][i] });
+    for (i = 0; i < L.flowers; i++) (function (i) { pool('cflower' + i % 3, 6, function (b) { P.flower(b, 0, 0, 0, 2.6, ['#ff9ab8', '#ffe08a', '#c8e4ff'][i % 3]); }, { shadow: false }).put([-2.2, 2.4, -3.2, 3.3, -1.2, 1.3, -4.2, 4.4, .2, -5.2, 5.4, -2.9, 2.9, -.6][i], 0, [3.2, 3.3, 2.7, 2.6, 3.6, 3.7, 2.2, 2.4, 3.9, 1.6, 2.5, 3.8, 3.8, 4.1][i], i, 1); })(i);
+    for (i = 0; i < L.purse; i++) pool('pcoin', 8, function (b) { b.cyl(.2, .2, .06, { at: [0, .03, 0], c: '#c8902a', c2: '#ffe08a', m: M.metal, seg: 16 }); }).put(3.72 + Math.sin(i * 2) * .04, .52 + i * .07, .12, i, 1);
   }
   var BULB = [[-6.9, 3.3], [-5.3, 2.98], [-3.7, 3.08], [-2.1, 3.3], [-.3, 3.18], [1.5, 2.96], [3.3, 2.94], [4.9, 2.92], [6.6, 3.24]], NIGHT = { sky: ['#0a1440', '#4f74a8', '#2a4444'], fog: '#3a6084', sun: '#a8c0ff', stars: 1, dim: .62 };
-  A.title = function (cv, dt, ids, heroOn, calm) {
-    if (!camp) buildCamp(); tick++; camp.visible = true; if (world) world.meshes.forEach(function (m) { m.visible = false; }); under(cv, 320, 200, 0, 200);
+  // w: how many of the picture's 200-high units the canvas is wide (320 on a card, more when it fills a screen); ox: how far everything stands to the left
+  A.title = function (cv, dt, ids, heroOn, calm, L, w, ox) {
+    w = w || 320; ox = ox || 0;
+    if (!camp) buildCamp(); tick++; camp.visible = true; if (world) world.meshes.forEach(function (m) { m.visible = false; }); under(cv, w, 200, 0, 200, ox);
     if (mode !== 'camp') { mode = 'camp'; light(NIGHT, true); S.haze(view.d + 4, view.d + 40); S.look.post.dof = [view.d + 4, view.d + 18, .85]; lamp.distance = 17; }
-    S.begin(Math.min(.1, dt)); air(NIGHT, S.time, calm); var t = calm ? .8 : S.time, v = ground(160, 171), f = pool('flame', 24), Q = S.quads, x = v.x, z = v.z, c = ['#ff6a1a', '#ffa82c', '#fff0a0'], i;
+    S.begin(Math.min(.1, dt)); air(NIGHT, S.time, calm); var t = calm ? .8 : S.time, v = ground(w / 2 - ox, 171), f = pool('flame', 24), Q = S.quads, x = v.x, z = v.z, c = ['#ff6a1a', '#ffa82c', '#fff0a0'], i, big = L ? .84 + L.fire * .07 : 1, lit = L ? L.lanterns : 99; grown(L);
     if (camp.children[4]) camp.children[4].position.set(x, 0, z);
-    [[-.4, -.16, 1.1, .3], [.42, -.14, 1.0, -.3], [.02, -.28, 1.7, .05], [-.2, .12, .9, .16], [.24, .16, .8, -.18]].forEach(function (q, i) { f.put(x + q[0], .2, z + q[1], i, 1, { sx: .74, sy: q[2] * (1 + Math.sin(t * (7 + i) + i * 2) * .14), sz: .74, rz: q[3] + Math.sin(t * 5 + i) * .05, color: i > 2 ? c[1] : c[0] }); }); f.put(x, .2, z, 0, 1, { sx: 1.1, sy: 1.7 * (1 + Math.sin(t * 6) * .07), sz: 1, color: c[0] }); f.put(x, .22, z + .42, 0, 1, { sx: .72, sy: 1.1 * (1 - Math.sin(t * 7) * .08), sz: .5, color: c[1] }); f.put(x, .24, z + .66, 0, 1, { sx: .4, sy: .62, sz: .3, color: c[2] });
-    Q.glow(x, 1, z - .4, 4.2, '#ff8a3a', .5); Q.glow(x, .8, z + .5, 1.4, '#ffd070', .4); Q.flat(0, x, .05, z, 7.5, '#ff8a3a', .3); lamp.position.set(x, 1.5, z + .9); lamp.intensity = 30 * (calm ? 1 : 1 + .06 * Math.sin(t * 7.3) + .04 * Math.sin(t * 13));
-    BULB.forEach(function (q, i) { var bz = -.3 - (1 - Math.pow(Math.abs(q[0]) / 8.4, 1.5)) * 4.1, k = .85 + .15 * Math.sin(t * 2 + i * 2); Q.glow(q[0], q[1], bz, .62, '#ffb050', .55 * k); Q.glow(q[0], q[1], bz, .16, '#fff4c0', 1); }); [[-5.1, -1.6], [5.3, -2]].forEach(function (q) { Q.glow(q[0], .9, q[1] + 1.2, 1.9, '#ffa040', .3); });
+    [[-.4, -.16, 1.1, .3], [.42, -.14, 1.0, -.3], [.02, -.28, 1.7, .05], [-.2, .12, .9, .16], [.24, .16, .8, -.18]].forEach(function (q, i) { f.put(x + q[0], .2, z + q[1], i, 1, { sx: .74 * big, sy: big * q[2] * (1 + Math.sin(t * (7 + i) + i * 2) * .14), sz: .74, rz: q[3] + Math.sin(t * 5 + i) * .05, color: i > 2 ? c[1] : c[0] }); }); f.put(x, .2, z, 0, 1, { sx: 1.1 * big, sy: 1.7 * big * (1 + Math.sin(t * 6) * .07), sz: 1, color: c[0] }); f.put(x, .22, z + .42, 0, 1, { sx: .72 * big, sy: 1.1 * big * (1 - Math.sin(t * 7) * .08), sz: .5, color: c[1] }); f.put(x, .24, z + .66, 0, 1, { sx: .4 * big, sy: .62 * big, sz: .3, color: c[2] });
+    Q.glow(x, 1, z - .4, 4.2, '#ff8a3a', .5); Q.glow(x, .8, z + .5, 1.4, '#ffd070', .4); Q.flat(0, x, .05, z, 7.5, '#ff8a3a', .3); lamp.position.set(x, 1.5, z + .9); lamp.intensity = 30 * big * (calm ? 1 : 1 + .06 * Math.sin(t * 7.3) + .04 * Math.sin(t * 13));
+    BULB.forEach(function (q, i) { if (i >= lit) return; var bz = -.3 - (1 - Math.pow(Math.abs(q[0]) / 8.4, 1.5)) * 4.1, k = .85 + .15 * Math.sin(t * 2 + i * 2); Q.glow(q[0], q[1], bz, .62, '#ffb050', .55 * k); Q.glow(q[0], q[1], bz, .16, '#fff4c0', 1); }); [[-5.1, -1.6], [5.3, -2]].forEach(function (q) { Q.glow(q[0], .9, q[1] + 1.2, 1.9, '#ffa040', .3); });
     if (!calm) { for (i = 0; i < 26; i++) { var u = (t * (.16 + i % 4 * .05) + i * .37) % 1; Q.glow(x + Math.sin(i * 2.4 + t) * (.2 + u * 1.1), 1.2 + u * 4.4, z, .07 * (1 - u) + .02, i % 3 ? '#ffb43c' : '#fff0a0', 1 - u); } for (i = 0; i < 5; i++) { u = (t * .12 + i * .2) % 1; Q.face(11, x + Math.sin(t * .4 + i) * .3 * u + u * .8, 2 + u * 4, z - .3, .4 + u * 1.1, '#8a90b0', .1 * (1 - u) * Math.min(1, u * 5), .1, 0); } for (i = 0; i < 12; i++) Q.glow(h2(i, 2) * 15 - 7.5 + Math.sin(t * .5 + i) * .5, .5 + h2(i, 4) * 1.8 + Math.sin(t * .8 + i * 2) * .2, -2 + h2(i, 6) * 5, .09, '#d8ff8a', .8 * Math.max(0, Math.sin(t * 1.2 + i * 2.3))); }
     heroOn(); return shown(S.end(Math.min(.1, dt)));
   };

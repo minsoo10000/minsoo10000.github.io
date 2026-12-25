@@ -65,6 +65,7 @@
     if (e.shield > 0) { g.strokeStyle = 'rgba(150, 220, 255, 0.95)'; g.lineWidth = 1.8; A.rr(g, rc.x + 0.9, rc.y + 0.9, rc.w - 1.8, rc.h - 1.8, 5); g.stroke(); }
     if (e.star && !e.starUsed) star(g, rc.x + rc.w / 2, rc.y + rc.h * 0.46, rc.h * 0.44, '#ffe14d', t);
   }
+  function spark(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); }
   function star(g, x, y, r, col, a) {
     g.fillStyle = col; g.strokeStyle = '#7a5200'; g.lineWidth = 1; g.beginPath();
     for (var i = 0; i < 10; i++) { var q = i % 2 ? r * 0.46 : r, an = i * Math.PI / 5 - Math.PI / 2 + Math.sin((a || 0) * 2) * 0.12; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(an) * q, y + Math.sin(an) * q); }
@@ -138,21 +139,31 @@
 
   // ---------------------------------------------------------------- two balls melt into one (k runs 0..1, then the new ball stays and glows)
   function melt(g, W, H, ev, ms, calm) {
-    var k = calm ? 1 : Math.min(1, ms / 850), t = ms / 1000, cx = W / 2, cy = H / 2, a = COL[ev.a], b = COL[ev.b], i, an;
+    var k = calm ? 1 : Math.min(1, ms / 850), t = ms / 1000, cx = W / 2, cy = H / 2, a = COL[ev.a], b = COL[ev.b], i, an, B3 = root.BB3 && root.BB3.on ? root.BB3 : null, B0 = root.BB && root.BB.FUSED[ev.id];
     g.clearRect(0, 0, W, H);
+    var glow = function (r, c, al) { var q = g.createRadialGradient && g.createRadialGradient(cx, cy, 0, cx, cy, r); if (!q || !q.addColorStop) return; q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = al; g.fillStyle = q; g.fillRect(cx - r, cy - r, r * 2, r * 2); g.globalAlpha = 1; };
     if (k < 1) {
-      var rad = (1 - k) * (1 - k) * W * 0.36 + 5, sp = k * k * 15;
-      [[a, 0], [b, Math.PI]].forEach(function (p) {
-        for (i = 6; i >= 0; i--) { an = p[1] + sp - i * 0.16; g.globalAlpha = i ? 0.3 - i * 0.04 : 1; g.fillStyle = p[0]; A.circ(g, cx + Math.cos(an) * rad, cy + Math.sin(an) * rad * 0.8, 21 - i * 1.6); g.fill(); }
+      var rad = (1 - k) * (1 - k) * W * 0.36 + 5, sp = k * k * 15; glow(W * .5, '#ffe9b0', k * k * .55);
+      [[a, 0, ev.a], [b, Math.PI, ev.b]].forEach(function (p) {
+        for (i = 6; i >= 1; i--) { an = p[1] + sp - i * 0.16; g.globalAlpha = 0.3 - i * 0.04; g.fillStyle = p[0]; A.circ(g, cx + Math.cos(an) * rad, cy + Math.sin(an) * rad * 0.8, 26 - i * 1.8); g.fill(); }
+        an = p[1] + sp; var x = cx + Math.cos(an) * rad, y = cy + Math.sin(an) * rad * 0.8; g.globalAlpha = 1; g.save(); g.translate(x - 42, y - 42);
+        if (!(B3 && B3.icon(g, p[2], 84))) { g.fillStyle = p[0]; A.circ(g, 42, 42, 26); g.fill(); } g.restore();
       });
       g.globalAlpha = 1; return;
     }
-    var u = Math.min(1, (ms - 850) / 420); if (calm) u = 1;
-    g.save(); g.translate(cx, cy); g.rotate(t * 0.35);
-    for (i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.globalAlpha = 0.16 + 0.05 * Math.sin(t * 3 + i); g.fillStyle = i % 2 ? a : b; g.beginPath(); g.moveTo(0, 0); g.lineTo(-13 * u, -W * 0.52 * u); g.lineTo(13 * u, -W * 0.52 * u); g.closePath(); g.fill(); }
-    g.restore();
-    if (u < 1) { g.globalAlpha = (1 - u) * 0.9; g.fillStyle = '#ffffff'; A.circ(g, cx, cy, 24 + u * W * 0.5); g.fill(); g.globalAlpha = 1; }
-    fusedBall(g, ev.id, cx, cy, 25 * (0.5 + 0.5 * u) * (1 + (1 - u) * 0.35), calm ? 0 : t);
+    var u = Math.min(1, (ms - 850) / 420), i2; if (calm) u = 1;
+    // rays that end softly inside the picture, never at its edge
+    g.save(); g.translate(cx, cy); g.rotate(calm ? 0.2 : t * 0.3);
+    [a, b].forEach(function (c, w) {
+      var q = g.createRadialGradient && g.createRadialGradient(0, 0, W * .1, 0, 0, W * .49 * u + 1); if (q && q.addColorStop) { q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); }
+      g.fillStyle = q && q.addColorStop ? q : c; g.globalAlpha = .5; g.beginPath(); for (i2 = 0; i2 < 7; i2++) { an = (i2 * 2 + w) * Math.PI / 7; g.moveTo(0, 0); g.lineTo(Math.cos(an - .085) * W * .5, Math.sin(an - .085) * W * .5); g.lineTo(Math.cos(an + .085) * W * .5, Math.sin(an + .085) * W * .5); g.closePath(); } g.fill();
+    });
+    g.restore(); g.globalAlpha = 1; glow(W * .42, '#fff0c4', .5);
+    var pop = calm ? 1 : (0.5 + 0.5 * u) * (1 + (1 - u) * 0.35) * (1 + Math.sin(t * 3) * .012), im = B3 && B0 && B3.meltBall ? B3.meltBall(ev.id, B0.of, Math.round(W * 1.5), calm ? .6 : t) : null, sz = W * .84 * pop;
+    if (im) g.drawImage(im, cx - sz / 2, cy - sz / 2, sz, sz); else fusedBall(g, ev.id, cx, cy, 25 * pop, calm ? 0 : t);
+    if (!calm) for (i = 0; i < 12; i++) { var v = (t * .5 + i * .381) % 1; an = i * 2.4; g.globalAlpha = (1 - v) * u; g.fillStyle = i % 2 ? '#fff4cf' : i % 4 ? a : b; spark(g, cx + Math.cos(an) * W * (.24 + v * .22), cy + Math.sin(an) * W * (.24 + v * .22), 9 * (1 - v * .6)); }
+    g.globalAlpha = 1;
+    if (u < 1) { g.globalAlpha = (1 - u) * 0.9; g.fillStyle = '#ffffff'; A.circ(g, cx, cy, 24 + u * W * 0.4); g.fill(); g.globalAlpha = 1; }
   }
   var icon = A.icon;
   A.icon = function (g, id, size, world) {
