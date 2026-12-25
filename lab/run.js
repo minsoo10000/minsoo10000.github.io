@@ -16,7 +16,7 @@ const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: {
     const p = await c.newPage(); p.on('pageerror', e => console.log('PAGEERROR', e.message)); p.on('console', m => { if (m.type() === 'error') console.log('CONSOLE', m.text().slice(0, 200)); });
     await p.goto(base + url + (o.flat ? '?flat' : '?3d=1')); await sleep(o.wait || 2500);
     p.shot = async (label, q = 72) => { const b = await p.screenshot({ type: 'jpeg', quality: q, timeout: 60000, caret: 'hide' }).catch(e => { console.log('SHOTFAIL', label, e.message.slice(0, 100)); return null; }); if (!b) return; const id = name + '-' + String(++n).padStart(2, '0') + '-' + label; console.log('@@IMG ' + id + ' ' + ((Date.now() - t0) / 1000 | 0) + 's'); const s = b.toString('base64'); for (let i = 0; i < s.length; i += 6000) console.log('@@' + s.slice(i, i + 6000)); console.log('@@END'); };
-    p.tap = async (sel, o2 = {}) => { try { await p.locator(sel).first().click({ timeout: o2.t || 5000, force: !!o2.force, noWaitAfter: true }); await sleep(o2.wait == null ? 600 : o2.wait); return true; } catch (e) { console.log('TAPFAIL', sel, e.message.split('\n')[0]); return false; } };
+    p.tap = async (sel, o2 = {}) => { const t1 = Date.now(); for (;;) { const b = await p.evaluate(([s]) => { const m = /^(.*?) >> nth=(\d+)$/.exec(s), l = [...document.querySelectorAll(m ? m[1] : s)].filter(e => e.getClientRects().length); const e = l[m ? +m[2] : 0]; if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return { x, y, ok: !!t && (e.contains(t) || t.contains(e)), off: !!e.disabled }; }, [sel]); if (b && b.ok && !b.off) { await p.mouse.click(b.x, b.y); await sleep(o2.wait == null ? 600 : o2.wait); return true; } if (Date.now() - t1 > (o2.t || 5000)) { console.log('TAPFAIL', sel, JSON.stringify(b)); return false; } await sleep(150); } };
     // the game goes on for ms without drawing 3D, then draws a few frames
     p.ff = async (ms, step = 5000) => { await p.evaluate(() => { window.__nogl = 1; }); for (let t = 0; t < ms; t += step) await p.clock.runFor(Math.min(step, ms - t)); await p.evaluate(() => { window.__nogl = 0; }); await p.clock.runFor(100); await sleep(900); };
     p.vis = sel => p.locator(sel).first().isVisible().catch(() => false);
@@ -28,6 +28,7 @@ const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: {
       return { b, small, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight }; }); console.log('UI ' + label + ' sw' + r.sw + ' sh' + r.sh + '\n  ' + r.b.join('\n  ') + '\n  small: ' + JSON.stringify(r.small)); };
     return p;
   }
+  setTimeout(() => { console.log('DEADLINE'); console.log('##FIN'); process.exit(0); }, 1000 * (+process.env.LAB_S || 240)).unref();
   try { await require('./s/' + name.split(':')[0] + '.js')({ open, sleep, browser, arg: name.split(':')[1], V, base }); } catch (e) { console.log('SCRIPTFAIL', e.stack); process.exitCode = 1; }
   await browser.close(); srv.close(); console.log('##FIN'); process.exit();
 })();
