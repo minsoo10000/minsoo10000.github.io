@@ -73,7 +73,7 @@ function title() { cancelPull(); run = null; look = {from: 0, to: 0, u: 1}; setM
 function ready() {
   run = null; pull = {x: 0, y: 0}; drag = null; bits = []; notes = []; trail = []; view.tilt = 0; look = {from: 0, to: 0, u: 1};
   $('readyMission').textContent = craftName(rec.craft) + ' · ' + taskText(contract(rec)); $('readyMission').title = taskHint(contract(rec));
-  $('readyTip').textContent = say('Tap to fly, or pull back for a stronger start.', '톡 누르면 출발, 당겼다 놓으면 더 세게!'); setMode('ready'); $('launch').focus({preventScroll: true});
+  $('readyTip').textContent = say('Tap to fly, or drag and let go for a stronger start.', '톡 누르면 출발, 끌었다 놓으면 더 세게!'); setMode('ready'); $('launch').focus({preventScroll: true});
 }
 function launch(p = .8, angle = .5) {
   if (mode !== 'ready') return; const from = {x: padX() + pull.x, y: padY() + pull.y};
@@ -194,9 +194,14 @@ canvas.addEventListener('pointerdown', e => {
   if (mode === 'landing') return openResult(bestBefore);
   if (mode === 'ready' && !drag) { const p = local(e); drag = {id: e.pointerId, x: p.x, y: p.y, far: 0}; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine without */ } }
 });
-window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = local(e), lim = size() * 1.35; let x = Math.min(0, p.x - drag.x), y = Math.max(-lim * .4, Math.min(lim * .8, p.y - drag.y)); const q = Math.hypot(x, y); if (q > lim) { x *= lim / q; y *= lim / q; } pull = {x, y}; drag.far = Math.max(drag.far, Math.hypot(p.x - drag.x, p.y - drag.y)); });
-window.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; const q = Math.hypot(pull.x, pull.y) / (size() * 1.35), a = .5 + pull.y / (size() * 2.2), tapped = drag.far < 10; drag = null;
-  // a plain tap launches like the button does; a pull that was brought back to where it began is a change of mind
+// Any direction launches. Pulling back works like a sling; pushing up or forward throws the plane that way.
+function thrown(x, y) { return y < 0 && x > y * .3; }
+const lift = () => thrown(pull.x, pull.y) ? -pull.y : pull.y;
+// touch-action alone does not stop an in-app browser from taking a drag for its own swipe
+for (const name of ['touchstart', 'touchmove']) canvas.addEventListener(name, e => { if ((mode === 'ready' || mode === 'fly') && e.touches.length < 2 && e.cancelable) e.preventDefault(); }, {passive: false});
+window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = local(e), lim = size() * 1.35; let x = p.x - drag.x, y = Math.min(lim * .8, p.y - drag.y); if (!thrown(x, y)) y = Math.max(-lim * .4, y); const q = Math.hypot(x, y); if (q > lim) { x *= lim / q; y *= lim / q; } pull = {x, y}; drag.far = Math.max(drag.far, Math.hypot(p.x - drag.x, p.y - drag.y)); });
+window.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; const q = Math.hypot(pull.x, pull.y) / (size() * 1.35), a = .5 + lift() / (size() * 2.2), tapped = drag.far < Math.max(10, size() * .27); drag = null;
+  // a plain tap, or one with a small slip of the finger, launches like the button does; a pull that was brought back to where it began is a change of mind
   if (q < .15) { pull = {x: 0, y: 0}; if (tapped) launch(); return; } launch(Math.max(.35, q), a); });
 function cancelPull() { const id = drag?.id; drag = null; pull = {x: 0, y: 0}; if (id !== undefined) try { canvas.releasePointerCapture(id); } catch { /* already released */ } }
 window.addEventListener('pointercancel', e => { if (drag?.id === e.pointerId) cancelPull(); });
@@ -286,7 +291,7 @@ function scene3(G, s) {
   const o = {W, H, G, s, t: quiet ? 2 : clock, look, scroll, quiet, bits, warm: warmFx, fresh: run ? run.id : 'home'};
   if (!run) {
     const show = mode === 'ready', bob = Math.sin(clock * 1.8) * H * .008, x = show ? padX() + pull.x : W * (tall() ? .5 : .7), y = show ? padY() + pull.y + bob * .3 : H * (tall() ? .5 : .46) + bob * 2;
-    o.air = !show; o.plane = {id: rec.craft, x, y, s: show ? s : s * 1.5, rot: show ? (pull.x || pull.y ? Math.atan2(-pull.y, Math.max(1, -pull.x)) * .7 : -.12) : -.1 + Math.sin(clock * 1.3) * .04}; if (show) o.sling = {x: padX(), y: padY()};
+    o.air = !show; o.plane = {id: rec.craft, x, y, s: show ? s : s * 1.5, rot: show ? (pull.x || pull.y ? Math.atan2(-lift(), Math.max(1, Math.abs(pull.x))) * .7 : -.12) : -.1 + Math.sin(clock * 1.3) * .04}; if (show) o.sling = {x: padX(), y: padY()};
     else o.mail = Array.from({length: tall() ? 5 : 3}, (_, i) => ({x: x - s * (1.1 + i * .62), y: y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s: s * (.42 - i * .035), r: Math.sin(clock + i) * .4})); return o;
   }
   const px = view.x, y = view.y, ppm = view.ppm, X = m => px + (m - run.dist) * ppm, hot = mode === 'fly' ? near(run) : null, hop = hopT < .25 && !quiet ? Math.sin(hopT / .25 * Math.PI) * .14 : 0;
@@ -301,7 +306,7 @@ function draw(dt) {
   A.backdrop(c, W, H, G, {...look, scroll, t: clock, speed: run && mode === 'fly' ? Math.min(2, run.spd / 90 + (run.dash > 0 ? .8 : 0)) : .2, quiet}); }
   if (!run) {
     const show = mode === 'ready', bob = Math.sin(clock * 1.8) * H * .008, x = show ? padX() + pull.x : W * (tall() ? .5 : .7), y = show ? padY() + pull.y + bob * .3 : H * (tall() ? .5 : .46) + bob * 2;
-    if (show) { const front = three ? () => {} : sling(x, y); if (pull.x || pull.y) for (let i = 1; i < 9; i++) { const q = i / 9, k = Math.hypot(pull.x, pull.y) / s; A.disc(c, padX() + q * s * 3.5 * k, padY() - (q * (1.1 + pull.y / s) - q * q * .7) * s * 2 * k, 4 - q * 2, `rgba(255,240,190,${.9 - q * .7})`); } if (!three) A.plane(c, rec.craft, x, y, s, pull.x || pull.y ? Math.atan2(-pull.y, Math.max(1, -pull.x)) * .7 : -.12, clock, false); front(); if (!pull.x && !quiet) { const u = clock * .7 % 1; c.globalAlpha = Math.sin(u * Math.PI) * .8; A.disc(c, x - s * .2 - u * s * .9, y + s * .55 + u * s * .3, s * .1, '#fff'); c.globalAlpha = 1; } }
+    if (show) { const front = three ? () => {} : sling(x, y); if (pull.x || pull.y) for (let i = 1; i < 9; i++) { const q = i / 9, k = Math.hypot(pull.x, pull.y) / s; A.disc(c, padX() + q * s * 3.5 * k, padY() - (q * (1.1 + lift() / s) - q * q * .7) * s * 2 * k, 4 - q * 2, `rgba(255,240,190,${.9 - q * .7})`); } if (!three) A.plane(c, rec.craft, x, y, s, pull.x || pull.y ? Math.atan2(-lift(), Math.max(1, Math.abs(pull.x))) * .7 : -.12, clock, false); front(); if (!pull.x && !pull.y && !quiet) { const u = clock * .7 % 1; c.globalAlpha = Math.sin(u * Math.PI) * .8; A.disc(c, x - s * .2 - u * s * .9, y + s * .55 + u * s * .3, s * .1, '#fff'); c.globalAlpha = 1; } }
     else if (!three) { for (let i = 0; i < (tall() ? 5 : 3); i++) A.envelope(c, x - s * (1.1 + i * .62), y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s * (.3 - i * .025), Math.sin(clock + i) * .4); A.plane(c, rec.craft, x, y, s * 1.5, -.1 + Math.sin(clock * 1.3) * .04, clock, false); }
   } else {
     const px = view.x, y = view.y, ppm = view.ppm, X = m => px + (m - run.dist) * ppm;

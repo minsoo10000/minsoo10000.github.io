@@ -84,6 +84,7 @@
   "skiffstamp/tests/sky.browser.cjs": 43,
   "skiffstamp/tests/sling-ownership.browser.cjs": 26,
   "skiffstamp/tests/sling-resize.browser.cjs": 32,
+  "skiffstamp/tests/sling-touch.browser.cjs": 60,
   "tests/3d.browser.cjs": 17,
   "tests/broken-save.browser.cjs": 47,
   "tests/gamebox-nav.browser.cjs": 411,
