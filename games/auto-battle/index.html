@@ -3585,7 +3585,7 @@ button:disabled{cursor:default}
     // the wood around it
     out.push(S.mesh(G.make(function (b) {
       for (var i = 0; i < 520; i++) {
-        var a = R() * TAU, q = R(), x = Math.cos(a) * (hw + 1 + q * q * 17) * 1.12, z = Math.sin(a) * (hh + 1 + q * q * 17) * 1.12, d = edge(x, z), t = R(), y = hill(x, z) - .08; if (d < .75) continue;
+        var a = R() * TAU, q = R(), x = Math.cos(a) * (hw + 1 + q * q * 17) * 1.12, z = Math.sin(a) * (hh + 1 + q * q * 17) * 1.12, d = edge(x, z), t = R(), y = hill(x, z) - .08; if (d < .75 || d > 8 && i % 5 < 3) continue;
         if (z > hh - 1 && Math.abs(x) < hw + 6) { if (d < 1.2) continue; t < .5 ? b.rock(.3 + t * .7, { at: [x, y + .1, z], c: p.rock[0], c2: p.rock[1], seed: i }) : P.tuft(b, x, y, z, 2.6, p.tuft, t * 9); continue; }
         var s = 1.35 + R() * .9;
         if (n === 4) t < .62 ? P.dead(b, x, y, z, s, t * 20) : b.rock(.5 + R() * .7, { at: [x, y + .2, z], s: [1, 1.5, 1], c: p.rock[0], c2: p.rock[1], seed: i });
