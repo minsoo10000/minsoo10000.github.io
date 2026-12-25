@@ -468,3 +468,5 @@ canvas.in3d { background:none!important; }
 .volleyAdvance{text-align:center;justify-content:center}
 /* the sheets: heading, words and cards share one left edge */
 :is(#map,#shop,#codex,#settings)>:not(.chip,button){width:100%;max-width:440px;box-sizing:border-box}
+/* the score's room is kept from the start: as it grew, the goal beside it wrapped to a new line and the whole board slid down mid-stage */
+@media (max-width:534px) and (orientation:portrait){#play #hScore{min-width:96px;text-align:right;white-space:nowrap}}

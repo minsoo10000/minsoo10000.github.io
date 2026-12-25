@@ -99,7 +99,7 @@
       'wonder.pageUpTag': '강화',
       'wonder.pageNew': '새 등불',
       'wonder.pageGot': '{name} 조합식을 배웠어요',
-      'wonder.pageUpGot': '{name}이(가) 더 세졌어요',
+      'wonder.pageUpGot': '{name}이 더 세졌어요',
       'wonder.strip': '이번 판 조합',
       'wonder.bookTitle': '이번 모험의 조합식',
       'wonder.bookSub': '조합식은 모험을 시작할 때마다 새로 섞여요. 두 재료가 모두 ★2 이상이면 겹쳐서 만들고, 둘 중 높은 별을 이어받아요.',

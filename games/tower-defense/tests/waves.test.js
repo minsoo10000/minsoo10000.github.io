@@ -148,5 +148,10 @@ test('the good bot still clears chapter 1 under the new waves', () => {
   assert.ok(cleared >= 8, 'cleared ' + cleared);
 });
 
+test('no shadow shares its name with a lantern (the wisp and the goblin fire once did)', () => {
+  const lanterns = Object.keys(LG.TOWERS).map(k => LG.TOWERS[k].name);
+  for (const k in LG.ENEMIES) assert.ok(!lanterns.includes(LG.ENEMIES[k].name), k + ' ' + LG.ENEMIES[k].name);
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
