@@ -15,12 +15,12 @@ const save = bestStage => ({ schema: 4, cleared: {}, stars: { 's1-4': 1 }, best:
         const prog = () => p.evaluate(() => JSON.parse(localStorage.getItem('lantern-garden:v1')));
         await p.goto('http://127.0.0.1:' + srv.address().port + '/games/tower-defense/?flat'); await p.waitForFunction(() => window.LGUI);
         // too little cleared: straight into 1-1, no question
-        await load(1); await p.click('#btnPlay'); await p.locator('#game.on').waitFor(); assert.equal(await p.evaluate(() => LGUI.G.st.map), 's1-1'); assert.equal(await p.locator('#headOv.on').count(), 0);
+        await load(1); await p.click('#btnPlay'); await p.locator('#game.on').waitFor(); assert.equal(await p.evaluate(() => LG.stageIndex(LGUI.G.st.map)), 0); assert.equal(await p.locator('#headOv.on').count(), 0);
         // the question: back out, the old way, the head start
         await load(9); await p.click('#btnPlay'); await p.locator('#headOv.on').waitFor();
         const box = await p.locator('#headOv .dialog').boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= viewport.width + 1); assert.ok(await p.evaluate(() => document.querySelector('#headOv .dialog').scrollWidth <= document.querySelector('#headOv .dialog').clientWidth + 1));
         await p.click('#headBack'); assert.ok(await p.locator('#title.on').isVisible());
-        await p.click('#btnPlay'); await p.click('#headFull'); await p.locator('#game.on').waitFor(); assert.deepEqual(await p.evaluate(() => [LGUI.G.st.map, LGUI.G.st.head || 0]), ['s1-1', 0]);
+        await p.click('#btnPlay'); await p.click('#headFull'); await p.locator('#game.on').waitFor(); assert.deepEqual(await p.evaluate(() => [LG.stageIndex(LGUI.G.st.map), LGUI.G.st.head || 0]), [0, 0]);
         await load(9); await p.click('#btnPlay'); await p.click('#headSkip'); await p.locator('#pageOv.on').waitFor(); assert.equal(await p.evaluate(() => LGUI.G.st.map), 's1-4');
         for (let i = 0; i < 3; i++) { await p.waitForTimeout(350); await p.locator('#pageList button').first().click(); }
         await p.waitForFunction(() => !document.querySelector('#pageOv').classList.contains('on')); assert.equal(await p.evaluate(() => LG.knownRecipes(LGUI.G.st).length), 6);
