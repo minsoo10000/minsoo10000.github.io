@@ -5,7 +5,7 @@
  *   stage.pool(geo, max)    many copies of one model in one draw call, filled again every frame
  * three.js (MIT, see LICENSE-three.txt) is bundled into g3d.js by tools/build.js. */
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, Matrix4, Quaternion, Euler, Vector2, Raycaster, Plane,
+  WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, Matrix4, Quaternion, Euler, Vector2, Vector4, Raycaster, Plane,
   BufferGeometry, BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Mesh, Group,
   MeshStandardMaterial, ShaderMaterial, DirectionalLight, HemisphereLight, PointLight, Fog, DataTexture, PMREMGenerator,
   BoxGeometry, CylinderGeometry, SphereGeometry, IcosahedronGeometry, TorusGeometry, LatheGeometry, PlaneGeometry, ExtrudeGeometry, TubeGeometry,
@@ -122,7 +122,7 @@ function toyMaterial(shared, o = {}) {
         float rough0=vMat.x;diffuseColor.rgb*=1.+uGrain*rough0*((grain-.5)*.55+(fine-.5)*.3);
         vec3 baseCol=diffuseColor.rgb;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.86,1.),vFx.y*.7);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        {float relief=(grain*.75+fine*.25)*uGrain*smoothstep(.12,.7,rough0)*.055;vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition);vec3 r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1);
+        {float relief=(grain*.75*(1.-smoothstep(.04,.14,fwidth(grain)))+fine*.25*(1.-smoothstep(.04,.14,fwidth(fine))))*uGrain*smoothstep(.12,.7,rough0)*.055;vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition);vec3 r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1);
         vec3 gr=sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2);normal=normalize(abs(det)*normal+gr);}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
@@ -237,9 +237,10 @@ const still = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-moti
 // ------------------------------------------------------------ the finish: contact shade, bloom, depth of field, colour
 /* The scene is drawn in linear light into a buffer with room above white; small buffers then collect shade and light, and one last
  * pass puts everything together. look.post = { ao, aoR (size in units), bloom, dof: [near, far, amount] from the camera, vig, sat, con, warm }.
+ * post.wet = { y, k, dry } makes the flat ground at height y mirror what stands on it, as after rain; dry: how much of it stays dull.
  * A slow device loses the shade first, then the bloom (setTier); without float buffers the scene goes straight to the canvas as before. */
 const FULL = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
-const POST = { ao: 1, aoR: .6, bloom: 1, dof: null, vig: .22, sat: 1.05, con: .16, warm: .5 };
+const POST = { ao: 1, aoR: .6, bloom: 1, dof: null, vig: .22, sat: 1.05, con: .16, warm: .5, wet: null };
 class Finish {
   constructor(stage) {
     this.s = stage; this.ok = !!(stage.renderer.extensions.has('EXT_color_buffer_float') || stage.renderer.extensions.has('EXT_color_buffer_half_float')); if (!this.ok) return;
@@ -257,7 +258,19 @@ class Finish {
     this.last = mat(`varying vec2 u;uniform sampler2D t,dep,ao,b0,b1;uniform vec2 cut,apx,bpx,hpx;uniform float expo,aoK,blK,vig,sat,con,warm,uTime;uniform vec3 dof;uniform vec2 nf;
       vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(.0031308,c));}
       vec3 tone(vec3 c){float x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;c-=o;float p=max(c.r,max(c.g,c.b));if(p<.76)return c;float d=.24,q=1.-d*d/(p+d-.76);c*=q/p;float g=1.-1./(.15*(p-q)+1.);return mix(c,vec3(q),g);}
+      #ifdef WET
+      uniform mat4 inv,prj,wld;uniform vec4 wet;uniform vec3 upv;
+      float hs(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+1.),f.x),f.y);}
+      vec3 vp(vec2 q,float d){vec4 p=inv*vec4(q*2.-1.,d*2.-1.,1.);return p.xyz/p.w;}
+      vec3 mirror(vec2 q,vec3 c){float d=texture2D(dep,q).r;if(d>.99999)return c;vec3 p=vp(q,d);float h=dot(p,upv)-wet.x;if(abs(h)>wet.w)return c;vec2 w=(wld*vec4(p,1.)).xz;
+      float m=smoothstep(wet.z-.32,wet.z+.32,ns(w*.55)*.7+ns(w*1.7+9.)*.3);vec3 v=normalize(p),n=normalize(upv+vec3(ns(w*3.)-.5,0.,ns(w*3.+7.)-.5)*.035),r=reflect(v,n);float f=.35+.65*pow(1.-max(0.,-dot(v,upv)),2.);
+      vec3 hit=vec3(0.);float a=0.,s=.22;for(int i=0;i<STEPS;i++){vec3 x=p+upv*.05+r*s;vec4 k=prj*vec4(x,1.);vec2 g=k.xy/k.w*.5+.5;if(g.x<0.||g.x>1.||g.y<0.||g.y>1.)break;float z=vp(g,texture2D(dep,g).r).z,gap=z-x.z;if(gap>0.&&gap<.35+s*.4){vec2 e=min(g,1.-g);a=smoothstep(0.,.08,min(e.x,e.y));{vec2 o=bpx*(.6+min(s,4.)*.5);hit=min((texture2D(b0,g+o).rgb+texture2D(b0,g-o).rgb+texture2D(b0,g+vec2(o.x,-o.y)).rgb+texture2D(b0,g+vec2(-o.x,o.y)).rgb)*.25,vec3(2.5));}break;}s*=GROW;}
+      return mix(c*(1.-.28*m),c*.55+hit*f*1.5,wet.y*m*a);}
+      #endif
       void main(){vec2 q=u*cut;vec4 s=texture2D(t,q);vec3 c=s.rgb;
+      #ifdef WET
+      c=mirror(q,c);
+      #endif
       if(dof.z>0.){float z=texture2D(dep,q).r*2.-1.;z=2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));float k=smoothstep(dof.x,dof.y,z)*dof.z;vec3 b=(texture2D(b0,q+bpx*.7).rgb+texture2D(b0,q-bpx*.7).rgb+texture2D(b0,q+vec2(bpx.x,-bpx.y)*.7).rgb+texture2D(b0,q+vec2(-bpx.x,bpx.y)*.7).rgb)*.25;c=mix(c,b,k);}
       if(aoK>0.){float a=(texture2D(ao,q+apx).r+texture2D(ao,q-apx).r+texture2D(ao,q+vec2(apx.x,-apx.y)).r+texture2D(ao,q+vec2(-apx.x,apx.y)).r)*.25;float l=max(c.r,max(c.g,c.b));a=mix(1.,a,aoK*(1.-smoothstep(.7,1.6,l)));c*=mix(vec3(.2,.14,.24),vec3(1.),a)*mix(1.,a,.25);}
       if(blK>0.){vec2 o=hpx*.75;c+=(texture2D(b1,q+o).rgb+texture2D(b1,q-o).rgb+texture2D(b1,q+vec2(o.x,-o.y)).rgb+texture2D(b1,q+vec2(-o.x,o.y)).rgb+texture2D(b1,q+vec2(o.x*1.6,0.)).rgb+texture2D(b1,q-vec2(o.x*1.6,0.)).rgb+texture2D(b1,q+vec2(0.,o.y*1.6)).rgb+texture2D(b1,q-vec2(0.,o.y*1.6)).rgb)*.125*blK;}
@@ -266,7 +279,8 @@ class Finish {
       c+=warm*(vec3(.022,.006,-.02)*smoothstep(.35,.95,l)+vec3(-.012,-.002,.022)*smoothstep(.5,.0,l)*smoothstep(0.,.12,l));
       vec2 v=(u-.5)*1.15;c*=1.-vig*a*smoothstep(.12,.72,dot(v,v)*1.5);
       c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/200.;if(a>.02&&a<.999)c*=a;gl_FragColor=vec4(max(c,0.),a);}`,
-      { t: { value: null }, dep: { value: null }, ao: { value: null }, b0: { value: null }, b1: { value: null }, cut: { value: new Vector2(1, 1) }, apx: { value: new Vector2() }, bpx: { value: new Vector2() }, hpx: { value: new Vector2() }, expo: { value: 1 }, aoK: { value: 1 }, blK: { value: 1 }, vig: { value: 0 }, sat: { value: 1 }, con: { value: 0 }, warm: { value: 0 }, dof: { value: V(0, 0, 0) }, nf: { value: new Vector2() } });
+      { t: { value: null }, dep: { value: null }, ao: { value: null }, b0: { value: null }, b1: { value: null }, cut: { value: new Vector2(1, 1) }, apx: { value: new Vector2() }, bpx: { value: new Vector2() }, hpx: { value: new Vector2() }, expo: { value: 1 }, aoK: { value: 1 }, blK: { value: 1 }, vig: { value: 0 }, sat: { value: 1 }, con: { value: 0 }, warm: { value: 0 }, dof: { value: V(0, 0, 0) }, nf: { value: new Vector2() }, inv: { value: new Matrix4() }, prj: { value: new Matrix4() }, wld: { value: new Matrix4() }, wet: { value: new Vector4() }, upv: { value: V(0, 1, 0) } });
+    this.rain = this.last.clone(); this.rain.uniforms = this.last.uniforms; this.rain.defines = { WET: 1, STEPS: stage.phone ? 12 : 20, GROW: stage.phone ? '1.32' : '1.19' };
     stage.quads.mesh.material.defines = { LINEAR: 1 };
   }
   size(w, h) {
@@ -275,16 +289,16 @@ class Finish {
   }
   drop() { if (this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); this.ao.dispose(); this.b.forEach(t => t.dispose()); this.rt = null; } }
   pass(m, to) { const r = this.s.renderer; this.quad.material = m; r.setRenderTarget(to); r.render(this.scene, this.cam); }
-  warm() { const T = new Scene(); [this.shade, this.down, this.up].forEach(m => { const q = new Mesh(this.quad.geometry, m); q.frustumCulled = false; T.add(q); }); const r = this.s.renderer; r.setRenderTarget(this.b[0]); const a = r.compileAsync(T, this.cam); r.setRenderTarget(null); this.quad.material = this.last; return Promise.all([a, r.compileAsync(this.scene, this.cam)]); }
+  warm() { const T = new Scene(); [this.shade, this.down, this.up].forEach(m => { const q = new Mesh(this.quad.geometry, m); q.frustumCulled = false; T.add(q); }); const r = this.s.renderer; r.setRenderTarget(this.b[0]); const a = r.compileAsync(T, this.cam); r.setRenderTarget(null); this.quad.material = this.last; const b = r.compileAsync(this.scene, this.cam); if (!this.s.look.post || !this.s.look.post.wet) return Promise.all([a, b]); this.quad.material = this.rain; return Promise.all([a, b, r.compileAsync(this.scene, this.cam)]); }
   // cam: the camera that looked at the scene; n: only the lower left n x n pixels, for icons (no shade, no bloom there)
   draw(scene, cam, n) {
     const r = this.s.renderer, L = this.last.uniforms, k = Object.assign({}, POST, this.s.look.post), t = this.s.tier, auto = r.autoClear; let ao = n || t >= 1 ? 0 : k.ao; const bl = n || t >= 3 ? 0 : k.bloom, dof = n || t >= 3 ? null : k.dof;
     this.rt.viewport.set(0, 0, n || this.w, n || this.h); this.rt.scissor.copy(this.rt.viewport); this.rt.scissorTest = !!n; r.setRenderTarget(this.rt); r.render(scene, cam); const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
     if (ao) { const A = this.shade.uniforms; A.dep.value = this.rt.depthTexture; A.inv.value.copy(cam.projectionMatrixInverse); A.prj.value.copy(cam.projectionMatrix); A.rad.value = k.aoR; A.px.value.set(1 / this.w, 1 / this.h); this.pass(this.shade, this.ao); }
-    if (bl || dof) { const D = this.down.uniforms, B = this.b; let src = this.rt, w = this.w, h = this.h; B.forEach((b, i) => { D.t.value = src.texture; D.px.value.set(1 / w, 1 / h); D.hot.value = i === 1 ? 1 : 0; this.pass(this.down, b); src = b; w = b.width * 2; h = b.height * 2; });
+    const wet = n || t >= 2 ? null : k.wet; if (bl || dof || wet) { const D = this.down.uniforms, B = this.b; let src = this.rt, w = this.w, h = this.h; B.forEach((b, i) => { D.t.value = src.texture; D.px.value.set(1 / w, 1 / h); D.hot.value = i === 1 ? 1 : 0; this.pass(this.down, b); src = b; w = b.width * 2; h = b.height * 2; });
       r.autoClear = false; for (let i = B.length - 1; i > 1; i--) { this.up.uniforms.t.value = B[i].texture; this.up.uniforms.px.value.set(1 / B[i].width, 1 / B[i].height); this.pass(this.up, B[i - 1]); } r.autoClear = auto; }
     L.t.value = this.rt.texture; L.dep.value = this.rt.depthTexture; L.ao.value = this.ao.texture; L.b0.value = this.b[0].texture; L.b1.value = this.b[1].texture; L.cut.value.set(n ? n / this.w : 1, n ? n / this.h : 1); L.apx.value.set(2 / this.w, 2 / this.h); L.bpx.value.set(1 / this.b[0].width, 1 / this.b[0].height);
-    L.hpx.value.set(1 / this.b[1].width, 1 / this.b[1].height); L.expo.value = r.toneMappingExposure; L.aoK.value = ao; L.blK.value = bl * .3; L.vig.value = n ? 0 : k.vig; L.sat.value = k.sat; L.con.value = k.con; L.warm.value = n ? 0 : k.warm; L.dof.value.set(...(dof || [0, 0, 0])); L.nf.value.set(cam.near, cam.far); this.pass(this.last, null); r.shadowMap.autoUpdate = sh;
+    L.hpx.value.set(1 / this.b[1].width, 1 / this.b[1].height); L.expo.value = r.toneMappingExposure; L.aoK.value = ao; L.blK.value = bl * .3; L.vig.value = n ? 0 : k.vig; L.sat.value = k.sat; L.con.value = k.con; L.warm.value = n ? 0 : k.warm; L.dof.value.set(...(dof || [0, 0, 0])); L.nf.value.set(cam.near, cam.far); if (wet) { L.inv.value.copy(cam.projectionMatrixInverse); L.prj.value.copy(cam.projectionMatrix); L.wld.value.copy(cam.matrixWorld); const e = cam.matrixWorldInverse.elements; L.upv.value.set(e[4], e[5], e[6]); L.wet.value.set(wet.y + L.upv.value.dot(V(e[12], e[13], e[14])), wet.k, wet.dry == null ? .45 : wet.dry, wet.h || .12); } this.pass(wet ? this.rain : this.last, null); r.shadowMap.autoUpdate = sh;
   }
 }
 

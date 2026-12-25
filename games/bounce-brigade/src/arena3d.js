@@ -112,7 +112,7 @@
       }
     }));
     // the light keeps only half of the colour of its sky, or floor and creatures all turn into one colour
-    S.light({ sky: L.sky.map(function (c) { return P.mix(c, '#a4a4a0', .5); }), fog: [L.sky[2], 60, 300], sunColor: P.mix(L.sun, '#ffffff', .4), sunPower: 2.9, sunDir: [-.62, 1, -.45], hemi: .8, rim: L.sky[1], exposure: 1.03, envPower: .5, shadow: 9 });
+    S.light({ sky: L.sky.map(function (c) { return P.mix(c, '#a4a4a0', .5); }), fog: [L.sky[2], 60, 300], sunColor: P.mix(L.sun, '#ffffff', .4), sunPower: 3.5, sunDir: [-.62, 1, -.45], hemi: .58, rim: L.sky[1], exposure: 1.03, envPower: .5, shadow: 9 });
   }
 
   // ------------------------------------------------------------ one frame
