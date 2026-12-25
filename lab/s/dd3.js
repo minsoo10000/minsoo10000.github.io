@@ -1,5 +1,5 @@
 module.exports = async ({ open, sleep, arg }) => {
-  const p = await open('/dice-dungeon/', { v: arg || 'p' }); await p.tap('#playBtn', { wait: 1500 }); await p.tap('button.die', { wait: 800 }); await p.tap('button.card', { wait: 350 }); await p.shot('sum'); await p.tap('#coachSkip', { t: 1000 }); let last = '', shots = 0;
+  const p = await open('/dice-dungeon/', { v: arg || 'p' }); await p.tap('#playBtn', { wait: 1500 }); await p.tap('button.die', { wait: 800 }); await p.tap('button.card', { wait: 10 }); await p.waitForFunction(() => document.querySelector('#score.on.t'), null, { timeout: 8000 }).catch(() => console.log('no sum')); await p.shot('sum'); await p.tap('#coachSkip', { t: 1000 }); let last = '', shots = 0;
   for (let i = 0; i < 90 && shots < 7; i++) {
     const st = await p.evaluate(() => { const s = DDUI.state(); return { m: s.mode, b: s.busy, ph: s.S && s.S.phase, n: s.S.cards.length, t: s.S.turn }; }); const key = st.m + st.ph;
     if (st.m !== 'play' && key !== last && (st.m === 'map' || st.m === 'reward')) { await p.ff(1200); await sleep(900); await p.shot(st.m); shots++; } else if (st.m === 'play' && !st.b && last !== key) { await p.ff(1500); await sleep(700); await p.shot('play' + st.n); shots++; } last = key;
