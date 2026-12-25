@@ -102,3 +102,6 @@ Evidence is exploratory, not a real-player retention result: `node tools/balance
 ## Balance audit follows the current journey (2026-12-24)
 `npm run sim:balance` (tools/balance-audit.js) now audits the journey a new player starts today by default: picture walls, every brick, party balls, and the next stage taken from the save module exactly as in the game. `--routes old,balanced` repeats the I/T and A comparison above; players meet those routes only in older saved runs. On the current route with `--seeds 4 --stages 12`, the novice, casual and strong bots clear every stage through 12, including the stage-10 boss, and the no-lookahead single profile clears the boss in the one run that reaches it. These are bot checks, not human results, so no numbers were changed.
 
+
+## 무거운 그림 벽 고르게 하기 (2026-12-25)
+여정 7, 14, 16, 19, 29, 36, 38, 42, 52 …스테이지(성, 로켓, 유령, 부엉이처럼 돌덩이가 많은 그림)는 앞뒤 그림보다 깰 체력이 2~3배 많아서, 봇의 여정이 거의 이 판들에서 끝났어요. 새 키 앞글자 `8`은 `7`(모든 벽돌)과 같은 규칙에, 그 스테이지 말랑이 72마리 몫을 넘는 체력을 30%만 남겨요(`engine.js`의 `EVEN`). 그림, 몬스터 종류와 자리, 두목 판, 오늘/이번 주 원정은 그대로예요. 하던 스테이지와 예전 코드(`7`, `6`)는 예전 벽 그대로 열리고, 다음 스테이지부터 `8`로 이어져요. 봇(대충 쏘기)의 여정 끝은 예전에 29·38·52에 몰렸다가 이제 고르게 퍼져요. 사람이 잰 값은 아니에요.

@@ -317,7 +317,7 @@
       }
     }
     d.journey = null;
-    return B.allBricksKey(B.partyJourneyKey(1, pool, lv));
+    return B.evenKey(B.partyJourneyKey(1, pool, lv));
   }
   function startJourney() {
     if(!st)refreshFromDisk();
