@@ -707,7 +707,7 @@ button:disabled{cursor:default}
 
 /* ---- improvement round 4 ---- */
 @media(min-width:530px) and (max-height:440px), (orientation:landscape) and (min-width:470px) and (max-height:380px){#offerCards .ocw{grid-template-rows:1fr auto}#offerCards .ocard{text-align:left;align-content:start}#offerCards>.ocard{grid-column:auto}}
-@media(min-width:700px) and (min-height:330px) and (max-height:440px){#offerCards .ocard .ic{display:grid;position:absolute;left:8px;top:9px;width:26px;height:26px;margin:0}#offerCards .ocard .ic .sigil{width:70%;height:70%}#offerCards .ocard>div{padding-left:33px}}
+@media(min-width:700px) and (min-height:330px) and (max-height:440px){#offerCards .ocard .ic{display:grid;position:absolute;left:8px;top:9px;width:26px;height:26px;margin:0}#offerCards .ocard .ic .sigil{width:70%;height:70%}#offerCards .ocard>div{padding-left:33px}#offerCards .ocard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}}
 .toast.top{min-width:min(88%,460px);text-align:center;box-sizing:border-box;padding-block:14px}
 .skn{text-decoration:none}
 /* a phone on its side: late in a journey a dozen named skills covered half the field; pictures and levels keep to two rows (the pause screen has the names) */
@@ -3120,7 +3120,7 @@ button:disabled{cursor:default}
     'res.chShort': ['친구 기록 {a}점까지 {b}점 남았어요. 도전 판은 금화와 진행에 들어가지 않아요.', '{b} short of your friend\'s {a}. Challenge runs don\'t count toward gold or progress.'],
     'res.chapter': ['{a}장을 모두 지켰어요! 다음 장이 열렸어요.', 'Chapter {a} cleared! The next one is open.'],
     'res.all40': ['40 스테이지를 모두 지켰어요! 이제 끝없는 길이 이어져요.', 'All 40 stages kept! The Endless Road goes on from here.'],
-    'res.stars': ['새 별 {a}개 · 별 보상 금화 {b}개도 위 금화에 들어 있어요', '{a} new stars · the gold above includes {b} for the stars'],
+    'res.stars': ['새 별 {a}개 · 별 보상 금화 {b}개도 위 금화에 들어 있어요', 'New stars: {a} · the gold above includes {b} for them'],
     'res.hero': ['새 불꽃: {a} · {b}', 'New flame: {a} · {b}'],
     'res.codex': ['도감에 새로 올랐어요: {a}', 'New in your book: {a}'],
     'res.codexMore': [' 외 {a}', ' and {a} more'],
@@ -5030,6 +5030,7 @@ button:disabled{cursor:default}
     $(id).classList.add('on');
     if (id === 'pause') pauseFocus();
     if (id === 'offer') {
+      $('toast').classList.remove('on');   // a short note never lies on the cards
       $('play').setAttribute('inert', '');
       var box = $('offerCards');
       var first = box.classList.contains('hidden') ? $('btnChestTake') : box.querySelector && box.querySelector('.ocard');
@@ -5045,7 +5046,7 @@ button:disabled{cursor:default}
     }
   }
   var toastT = 0, hotRun = '';
-  function toast(msg, top) { var x = $('toast'); x.textContent = msg; x.classList.toggle('top', !!top); x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
+  function toast(msg, top) { var x = $('toast'); if ($('offer').classList.contains('on')) top = true; x.textContent = msg; x.classList.toggle('top', !!top); x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
   var bannerT = 0;
   function banner(html, ms, cls) { var b = $('banner'); b.innerHTML = html; b.className = 'banner on' + (cls ? ' ' + cls : ''); b.classList.add('on'); root.clearTimeout(bannerT); bannerT = root.setTimeout(function () { b.classList.remove('on'); }, ms || 1400); }
 
@@ -5933,7 +5934,7 @@ button:disabled{cursor:default}
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
     $('resCarry').textContent = sum.won ? !sum.fell && sum.low ? t('res.starAll') : t('res.starMissing', { a: sum.stars, b: [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
-    $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + ' ' + num(EK.shownLv(st, id)); }).join(' · ') }) : '';
+    $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + '\u00a0' + num(EK.shownLv(st, id)); }).join(' · ') }) : '';
     $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.toggle('hidden', !sum.won || calm);
     root.clearTimeout(skipT); if (sum.won && !calm) skipT = root.setTimeout(function () { $('btnResSkip').classList.add('hidden'); }, 900);   // the stars have landed: nothing is left to skip
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small">' +

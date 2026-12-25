@@ -385,7 +385,7 @@
       var s = root.LGI ? root.LGI.t('praise.spotTag') : 'Best spot', fs = Math.round(T * 0.24);
       g.save();
       g.font = '800 ' + fs + 'px system-ui, sans-serif';
-      var w = g.measureText(s).width + fs * 1.4, h = fs * 1.45, bob = Math.sin(time * 2.4) * T * 0.03;
+      var w = g.measureText('★ ' + s).width + fs * 1.1, h = fs * 1.45, bob = Math.sin(time * 2.4) * T * 0.03;
       g.fillStyle = 'rgba(40,24,8,0.82)'; g.strokeStyle = '#ffd84a'; g.lineWidth = Math.max(1, T * 0.03);
       g.beginPath(); if (g.roundRect) g.roundRect(x - w / 2, y - h / 2 + bob, w, h, h / 2); else g.rect(x - w / 2, y - h / 2 + bob, w, h);
       g.fill(); g.stroke();
@@ -395,7 +395,7 @@
     }
     self.setSpot = function (id, x, y) {
       if (LG.tile) { var sp = LG.tile(x, y); x = sp.x; y = sp.y; }
-      self.spot = id || 0;
+      self.spot = id || 0; self.spotAt = self.time + 1.3;   // the tag comes once the big words have flown off
       if (id) { text(x, y - 0.9, root.LGI ? root.LGI.t('praise.spot') : 'Best spot!', '#ffd84a', 0.42, -0.5); ring(x, y, 1.1, 'rgba(255,216,74,0.85)', 0.5, 0.07); }
     };
     function text(x, y, s, color, size, vy) {
@@ -644,7 +644,7 @@
           p = D3.point(t.cx, t.cy + .42, .06); var lab = '×' + (g >= 1e6 && root.LGI ? root.LGI.num(g) : g);
           ctx.font = '800 ' + Math.round(T * .27) + FONT; ctx.lineWidth = Math.max(2.5, T * .085); ctx.strokeStyle = '#0c171e'; ctx.strokeText(lab, p.x, p.y); ctx.fillStyle = g >= 6 ? '#ffd27a' : '#fff3c4'; ctx.fillText(lab, p.x, p.y);
         }
-        if (self.spot && t.id === self.spot) { p = D3.point(t.cx, t.cy, 1.25); drawSpot(ctx, p.x, p.y, T, self.time); }
+        if (self.spot && t.id === self.spot && self.time >= (self.spotAt || 0)) { p = D3.point(t.cx, t.cy, 1.25); drawSpot(ctx, p.x, p.y, T, self.time); }
       });
       // letters pair up twins; with more than six pairs at once they only clutter the garden, and the merge-all button does the work
       if (ui && ui.ready && ui.ready.length <= 6) ui.ready.forEach(function (p, pi) {
@@ -835,7 +835,7 @@
           ctx.restore();
         }
         if (it.t && it.t.sh) drawShine(ctx, it.t.cx * T, (it.t.cy - 0.2) * T, T, time + it.t.id);
-        if (it.t && self.spot && it.t.id === self.spot) drawSpot(ctx, it.t.cx * T, (it.t.cy - 0.62) * T, T, time);
+        if (it.t && self.spot && it.t.id === self.spot && time >= (self.spotAt || 0)) drawSpot(ctx, it.t.cx * T, (it.t.cy - 0.62) * T, T, time);
         else if (it.e) drawE(it.e);
         else if (it.lamp) drawLamp(ctx, geo.goal.x * T, geo.goal.y * T, T, time, st.lives / st.maxLives, self.lampHurt);
         else if (it.ghost) { ctx.save(); ctx.globalAlpha = .58; drawTower(ctx, it.ghost.type, it.ghost.level, (it.ghost.x+.5)*T, (it.ghost.y+.5)*T, T, -1.2, time, {g:it.ghost.grade}); ctx.restore(); }

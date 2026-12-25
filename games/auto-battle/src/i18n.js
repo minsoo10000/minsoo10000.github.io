@@ -388,7 +388,7 @@
     'res.chShort': ['친구 기록 {a}점까지 {b}점 남았어요. 도전 판은 금화와 진행에 들어가지 않아요.', '{b} short of your friend\'s {a}. Challenge runs don\'t count toward gold or progress.'],
     'res.chapter': ['{a}장을 모두 지켰어요! 다음 장이 열렸어요.', 'Chapter {a} cleared! The next one is open.'],
     'res.all40': ['40 스테이지를 모두 지켰어요! 이제 끝없는 길이 이어져요.', 'All 40 stages kept! The Endless Road goes on from here.'],
-    'res.stars': ['새 별 {a}개 · 별 보상 금화 {b}개도 위 금화에 들어 있어요', '{a} new stars · the gold above includes {b} for the stars'],
+    'res.stars': ['새 별 {a}개 · 별 보상 금화 {b}개도 위 금화에 들어 있어요', 'New stars: {a} · the gold above includes {b} for them'],
     'res.hero': ['새 불꽃: {a} · {b}', 'New flame: {a} · {b}'],
     'res.codex': ['도감에 새로 올랐어요: {a}', 'New in your book: {a}'],
     'res.codexMore': [' 외 {a}', ' and {a} more'],
