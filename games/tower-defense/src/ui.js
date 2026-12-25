@@ -940,7 +940,7 @@
   function skillText(type, L) {
     var d = LG.LEGENDS[type], sk = LG.lskillAt(type, L || 0);
     return d.skill.map(function (k) {
-      return '<b>' + esc(t('leg.sk.' + k)) + '</b> · ' + esc(t('leg.skd.' + k, { n: k === 'chain' ? sk.chain : N(Math.round(sk.push * 10) / 10), s: N(Math.round(sk.slowT * 10) / 10) }));
+      return '<b>' + esc(t('leg.sk.' + k)) + '</b> · ' + esc(t('leg.skd.' + k, { n: k === 'chain' ? sk.chain : N(Math.round(sk.push * 10) / 10), s: N(Math.round(sk.slowT * 10) / 10) })) + (k === 'stomp' && !(G.st && !LG.roundsEnd(G.st)) ? ' (' + esc(t('leg.stompFade')) + ')' : '');
     }).join('<br>') + '<br><span class="small">' + esc(t('leg.every', { s: N(Math.round(sk.cd * 10) / 10) })) + '</span>';
   }
   var legendKeysHeld = new Set();
@@ -1543,7 +1543,7 @@
     }
     if (d.armor>0) return t('plan.armor');
     if (d.shield) return t('plan.shield');
-    if (d.heal && LG.healFades(st)) return t('plan.heal');
+    if (d.heal && LG.roundsEnd(st)) return t('plan.heal');
     if (d.speed>=1.8) return t('plan.fast');
     return t('plan.ground');
   }
