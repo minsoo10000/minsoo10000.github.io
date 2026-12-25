@@ -157,3 +157,4 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 @media (min-width: 1100px) and (min-height: 640px) { #result .sheet { width: min(1160px, 100%) } #result #planes { overflow: visible } #result .plane { flex: 1 1 0; min-width: 0 } #result .plane canvas { max-width: 100% } }
 /* upright, the line under the name lies right across the moon: a quiet strip of night behind it */
 @media (orientation:portrait) and (max-width:600px){.name p{width:fit-content;max-width:92%;margin-inline:auto;padding:4px 12px;border-radius:14px;background:#141d459e;text-wrap:balance}}
+@media (min-width: 1100px) and (min-height: 640px) { #result .plane { padding-inline: 4px } #result .plane strong { font-size: 13.5px; letter-spacing: -.02em } }

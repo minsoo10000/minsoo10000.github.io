@@ -1435,6 +1435,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 /* ---- improvement round 5 ---- */
 /* a number stays beside its own word */
 #tpStats .sv{white-space:nowrap}
+@media(min-width:1000px) and (min-height:600px){#tpStats{line-height:1.5}}
 /* a phone on its side: the five doors stand whole on the screen, with whole words; a locked door shows its lock, not half a sentence */
 @media(orientation:landscape) and (max-height:500px){
   #title{row-gap:4px;padding-block:6px}#title .logo{font-size:36px;line-height:1.05}#title .titleCopy .tag{font-size:12.5px;line-height:1.32}
