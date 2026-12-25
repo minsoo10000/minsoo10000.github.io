@@ -478,7 +478,7 @@ a.gamebox-back[hidden] { display:none!important; }
  #offerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;}
  #offerCards .ocw{display:flex;flex-direction:column;gap:3px;align-items:stretch;}
  #offerCards .ocard{display:block;min-height:83px;}
- #offerCards .ocard{position:relative;}#offerCards .ocard .ic{position:absolute;left:8px;top:9px;width:26px;height:26px;margin:0;}#offerCards .ocard .ic .sigil{width:70%;height:70%}#offerCards .ocard>div{display:block;padding-left:33px}
+ #offerCards .ocard{position:relative;}#offerCards .ocard .ic{display:none;}#offerCards .ocard>div{display:block} /* pictures come back where the window has room: improvement round 4, below */
  #offerCards .lockb{min-height:44px;}
  #offerCards .choiceMore summary{font-size:12px;overflow-wrap:anywhere;}
  #offer>#offerThreat{padding-block:3px;}
@@ -695,7 +695,8 @@ button:disabled{cursor:default}
 @media (orientation:landscape) and (min-width:1100px) and (min-height:640px) and (min-aspect-ratio:5/4){#title.on>.titleCover>:not(.art),#title.on>.titleLaunch{zoom:1.25}}
 
 /* ---- improvement round 4 ---- */
-@media(min-width:530px) and (max-height:440px), (orientation:landscape) and (min-width:470px) and (max-height:380px){#offerCards .ocw{grid-template-rows:1fr auto}#offerCards .ocard{text-align:left;align-content:start;padding-top:9px}#offerCards>.ocard{grid-column:auto}}
+@media(min-width:530px) and (max-height:440px), (orientation:landscape) and (min-width:470px) and (max-height:380px){#offerCards .ocw{grid-template-rows:1fr auto}#offerCards .ocard{text-align:left;align-content:start}#offerCards>.ocard{grid-column:auto}}
+@media(min-width:700px) and (min-height:330px) and (max-height:440px){#offerCards .ocard .ic{display:grid;position:absolute;left:8px;top:9px;width:26px;height:26px;margin:0}#offerCards .ocard .ic .sigil{width:70%;height:70%}#offerCards .ocard>div{padding-left:33px}}
 .toast.top{min-width:min(88%,460px);text-align:center;box-sizing:border-box;padding-block:14px}
 .skn{text-decoration:none}
 /* a phone on its side: late in a journey a dozen named skills covered half the field; pictures and levels keep to two rows (the pause screen has the names) */
