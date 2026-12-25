@@ -199,9 +199,9 @@
   function starBand(n) { return n <= 5 ? 1 : n < 10 ? 2 : n < 20 ? 3 : n < 50 ? 4 : 5; }
   function starText(n) { n = Math.max(1, Math.floor(n)); return n <= 5 ? new Array(n + 1).join('★') : '★' + fmt(n); }
   function starHTML(n, cls) { n = Math.max(1, Math.floor(n)); return '<b class="stars b' + starBand(n) + (cls ? ' ' + cls : '') + '" aria-label="' + esc(t('star.aria', { n: fmt(n) })) + '">' + starText(n) + '</b>'; }
-  function portraitHTML(id, cls) {
+  function portraitHTML(id, cls, noStar) {
     var c = '<canvas data-hero="' + id + '" width="108" height="108"' + (cls ? ' class="' + cls + '"' : '') + '></canvas>';
-    return '<span class="pw' + (cls ? ' pwBig' : '') + (IA.shinyOf(d, id) ? ' pwShiny' : '') + '">' + c + (d.heroes[id] ? starHTML(IA.starOf(d, id)) : '') + shinyMark(id) + '</span>';
+    return '<span class="pw' + (cls ? ' pwBig' : '') + (IA.shinyOf(d, id) ? ' pwShiny' : '') + '">' + c + (d.heroes[id] && !noStar ? starHTML(IA.starOf(d, id)) : '') + shinyMark(id) + '</span>';
   }
   function shinyMark(id) { return IA.shinyOf(d, id) ? '<i class="shinyMark" aria-label="' + esc(t('word.shiny')) + '">✦</i>' : ''; }
   // 2.5: how many friends are met and how many sparkle
@@ -1160,8 +1160,8 @@
     var h = H(id), here = inParty(id); joiningId = id;
     var sn = IA.starOf(d, id), grand = sn >= 4 && sn >= (d.topStar | 0);
     $('joinBody').classList.toggle('grand', !!grand);
-    $('joinBody').innerHTML = '<h2>' + esc(t('join.title', { name: nm(h) })) + '</h2>' + (grand ? '<div class="rays" aria-hidden="true"></div>' : '') + '<div class="arrivalPortrait">' + portraitHTML(id, 'portrait') + '</div>' +
-      '<p class="center reveal">' + starHTML(sn, 'starBig') + '<br><b>' + esc(t(grand ? 'join.grand' : 'join.stars', { n: fmt(sn) })) + '</b></p>' + (IA.shinyOf(d, id) ? '<p class="center shinyLine"><span class="shinyMark inl">✦</span> <b>' + esc(t('join.shiny', { x: fmtMul(IA.SHINY_X) })) + '</b></p>' : '') + '<p class="center joinRole"><b>' + esc(roleLine(id)) + '</b></p><p class="center">' + quirkLine(id) + '</p>' +
+    $('joinBody').innerHTML = '<h2>' + esc(t('join.title', { name: nm(h) })) + '</h2>' + (grand ? '<div class="rays" aria-hidden="true"></div>' : '') + '<div class="arrivalPortrait">' + portraitHTML(id, 'portrait', true) + '</div>' +
+      '<p class="center reveal">' + starHTML(sn, 'starBig') + (grand ? '<br><b>' + esc(t('join.grand')) + '</b>' : '') + '</p>' + (IA.shinyOf(d, id) ? '<p class="center shinyLine"><span class="shinyMark inl">✦</span> <b>' + esc(t('join.shiny', { x: fmtMul(IA.SHINY_X) })) + '</b></p>' : '') + '<p class="center joinRole"><b>' + esc(roleLine(id)) + '</b></p><p class="center">' + quirkLine(id) + '</p>' +
       '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
       '<p class="small center">' + esc(L.pd(h)) + '</p>' +
       '<p class="small center joinSeat">' + esc(t(here ? 'join.seat' : 'join.bench', {n:IA.party(d).indexOf(id)+1})) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
@@ -2080,7 +2080,8 @@
     // Only an uninitialized canonical save reads v1; do it again after acquiring the write lease.
     if(savedRaw===null){var legacy=readRaw(IAS.LEGACY_KEY);if(legacy!=null)adoptSave(IAS.migrate(legacy),true);}
     var now=Date.now();
-    if(!d.created)d.created=now;
+    // a brand new camp has enough gold for its first two trainings: the big button does something from the first second
+    if(!d.created){d.created=now;if(savedRaw===null&&!d.started&&!d.gold&&!d.kills)d.gold=2*cheapest()+2;}
     var nd=IA.markDay(d,now), s=d.lastSeen&&d.started?IA.away(d,now):null;
     if(s)s.newDay=nd;
     d.lastSeen=now;G=IA.session(d);

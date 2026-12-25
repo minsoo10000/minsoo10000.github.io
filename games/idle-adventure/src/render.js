@@ -664,8 +664,11 @@
     }
     var g = tcx; if (!g) return; tclock += dt; clock += dt;
     if (can3()) {
-      g.clearRect(0, 0, 320, 200); live3 = 2;
-      root.IA3.title(canvas, dt, ids, function () { [[106, 174], [214, 174], [78, 167], [243, 166], [131, 189]].forEach(function (s, k) { var H0 = ids && root.IA.HERO[ids[k]]; if (H0) drawHero(g, { id: ids[k], role: H0.role, lv: lvOf ? lvOf(ids[k]) : 1 }, s[0] + [-14, 14, -12, 12, 0][k], s[1] + 2, 1, 1.42, null, true); }); }, reduce, look); present3(g, canvas); live3 = false; return;
+      // the picture is as sharp as the screen, and on a wide title it fills the whole window with the fire on the left
+      var px = Math.min(2, root.devicePixelRatio || 1), W = canvas.clientWidth || 320, Hh = canvas.clientHeight || 200, bw = Math.round(W * px), bh = Math.round(Hh * px), u = 200 * W / Hh, full = W / Hh > 1.2 && W >= (root.innerWidth || 1e9) - 2, off = full ? u * .2 : 0, sh = (u - 320) / 2 - off;
+      if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; tcv = canvas; } g.setTransform(bh / 200, 0, 0, bh / 200, 0, 0);
+      g.clearRect(0, 0, u, 200); live3 = 2;
+      root.IA3.title(canvas, dt, ids, function () { [[106, 174], [214, 174], [78, 167], [243, 166], [131, 189]].forEach(function (s, k) { var H0 = ids && root.IA.HERO[ids[k]]; if (H0) drawHero(g, { id: ids[k], role: H0.role, lv: lvOf ? lvOf(ids[k]) : 1 }, s[0] + sh + [-14, 14, -12, 12, 0][k], s[1] + 2, 1, 1.42, null, true); }); }, reduce, look, u, off); present3(g, canvas); live3 = false; return;
     }
     if (canvas.style.position) canvas.style.position = canvas.style.background = '';
     if (tstill) g.drawImage(tstill, 0, 0, 320, 200);

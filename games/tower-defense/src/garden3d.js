@@ -121,7 +121,8 @@
     if (!A.on) return false; setMode('title');
     if (S.canvas.parentNode !== cv.parentNode) { cv.parentNode.insertBefore(S.canvas, cv); tSize = ''; } S.canvas.style.cssText = 'position:absolute;left:0;top:0;border-radius:inherit;pointer-events:none;width:' + (cv.clientWidth || 340) + 'px;height:' + (cv.clientHeight || 214) + 'px'; if (getComputedStyle(cv.parentNode).position === 'static') cv.parentNode.style.position = 'relative'; cv.style.opacity = '0';
     var w = cv.clientWidth || 340, h = cv.clientHeight || 214, k = w + 'x' + h; if (tSize !== k) { tSize = k; S.size(w, h); } S.canvas.style.left = cv.offsetLeft + 'px'; S.canvas.style.top = cv.offsetTop + 'px';
-    var sw = still() ? 0 : Math.sin(time * .22) * .5; S.rig.ease = 60; S.cam(G.V(sw, 1.75, 8.4 * Math.max(1, 1.6 / (w / h))), G.V(0, 1.32, 0)); S.begin(Math.min(.05, Math.max(0, time - (A.tt || time)))); A.tt = time;
+    var sw = still() ? 0 : Math.sin(time * .22) * .5; S.rig.ease = 60; var off = w > h * 1.2 && w >= (root.innerWidth || 1e9) - 2 ? .22 * 3.88 * w / h : 0;   // a picture that fills a wide window: the lantern stands on the left, the words on the right
+    S.cam(G.V(sw + off, 1.75, 8.4 * Math.max(1, 1.6 / (w / h))), G.V(off, 1.32, 0)); S.begin(Math.min(.05, Math.max(0, time - (A.tt || time)))); A.tt = time;
     lampPool().put(0, .06, 0, .3, 1.5, { glow: .1 + Math.sin(time * 5) * .06 });
     [['spark', -1.75, .55, 0], ['frost', 1.8, .6, 1], ['needle', -1.05, -1.1, 0], ['hive', 1.1, -1.15, 0], ['fox', 2.7, 1.5, 0], ['mortar', -2.75, 1.45, 1]].forEach(function (q, i) { putTower(q[0], q[3], q[1], 0, q[2], 1.05, -1.2 + i * .1, time + i, null); });
     var Q = S.quads; Q.glow(0, 1.2, -.8, 3.1, '#ff9a3c', .34); Q.flat(0, 0, .05, .2, 3.4, '#ff9a40', .5);

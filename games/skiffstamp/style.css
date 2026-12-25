@@ -130,3 +130,11 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 #career { margin: 10px 0 0 }
 @media (orientation: portrait) { #result .sheet { padding-top: 14px } #result .up { min-height: 70px; padding: 8px 10px } #result figure canvas { width: 58px; height: 58px } #rDist { font-size: 38px } }
 #rWhy { text-wrap: balance; word-break: keep-all }
+/* a phone on its side: one slim line of numbers beside the plane's own column, never over the plane or its hint */
+@media (orientation: landscape) and (max-height: 520px) {
+  #instruments { width: min(400px, 52vw); margin-left: 34vw; grid-template-columns: auto 1fr auto; gap: 0 10px; padding: 3px 11px 4px; border-color: #b9d5ff40; border-radius: 13px; background: #101a3cb8; box-shadow: none }
+  #instruments .alt, #instruments .speed { display: flex; align-items: baseline; gap: 5px }
+  #instruments .vertical { border: 0; padding-inline: 0; text-align: center }
+  #instruments:not(.low) #motionN { display: none }
+  #flightTask { border-top: 0; padding-top: 0; text-align: center }
+}

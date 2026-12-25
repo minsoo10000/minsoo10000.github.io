@@ -995,3 +995,24 @@ body{word-break:keep-all;overflow-wrap:break-word}
   #app>.retryRail:not(.quiet) p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .mainSub{line-height:1.2!important}.main{padding-block:5px 7px}
 }
+
+/* A wide title: the camp fills the window and the words stand beside the fire. */
+@media (min-aspect-ratio:5/4) and (min-width:560px){
+ .overlay.title .titleBox{position:absolute;inset:0;max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,clamp(300px,42%,580px));grid-template-rows:auto minmax(0,1fr);align-items:center;gap:0;padding:10px clamp(16px,4vw,64px) 10px 16px;overflow:hidden auto}
+ .titleBox #titleScene{position:absolute!important;grid-area:auto!important;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:cover;object-position:0 70%;border:0;border-radius:0;box-shadow:none}
+ .overlay.title .titleBox::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#08141a00 38%,#08141ab8 66%,#08141ad9)}
+ .titleBox>.gamebox-nav{position:relative;z-index:3;grid-area:1/1;align-self:start}
+ .overlay.title .titleBox>.titleWords{position:relative;z-index:2;grid-area:1/2/3/3;align-self:center;display:flex;flex-direction:column;align-items:stretch;gap:3px}
+ .titleBox .titleSeason{align-self:center}.titleBox .langs{align-self:center}.titleBox h1{text-shadow:0 2px 1px #071316,0 6px 22px #000a}
+ .titleBox p{text-shadow:0 1px 3px #000a}
+}
+@media (min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4){.titleWords>p:not([class]){margin-bottom:10px}.titleBox .go{min-height:74px;font-size:28px;margin-top:14px}}
+@media (min-width:1100px) and (min-height:640px) and (min-aspect-ratio:5/4){.overlay.title .titleBox>.titleWords{zoom:1.2}}
+/* a phone on its side: the companions' faces fill the space that stood empty between the numbers and the button */
+@media(orientation:landscape) and (min-width:560px) and (max-height:415px){
+ #app>.squad{display:flex;gap:5px;grid-column:2;grid-row:5;width:100%;max-width:none;padding:0;align-self:center}
+ .sq{padding:0 2px 3px}.sq canvas{max-width:38px}.sqT b{font-size:12px}.sqT span{display:none}
+ .squad:not(:has(.sq:nth-child(3))) .sq canvas{max-width:56px}.squad:not(:has(.sq:nth-child(3))) .sqT span{display:block}
+ #app>.battleNotes{height:0;overflow:visible;align-self:end;pointer-events:none;z-index:6}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-height:360px){#app>.main{min-height:48px;padding-block:3px 5px}#app>.main .mainLabel{line-height:1.15}#app>.main .mainSub{line-height:1.15}}

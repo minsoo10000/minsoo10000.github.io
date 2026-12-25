@@ -255,7 +255,7 @@
     'drill.lost': ['불씨가 꺼졌어요.', 'The fire went out.'],
     'drill.report': ['차단 {a}개 · 동시 차단 {b}회 · 빈 폭발 {c}회', '{a} blocked · {b} double blocks · {c} empty bursts'],
     'drill.hp': ['불꽃 {a}/{b}', 'Fire {a}/{b}'],
-    'daily.match': ['{a} · {b}로 {c}웨이브', '{a} · {c} waves as {b}'],
+    'daily.match': ['{a} · {b} · {c}웨이브', '{a} · {c} waves as {b}'],
     'daily.fair': ['모두 같은 시작 기술: {a} · 야영지 강화 미적용', 'Same starting skill for everyone: {a} · no camp bonuses'],
     'daily.tomorrow': ['내일: {a} · {b}', 'Tomorrow: {a} · {b}'],
     'daily.start': ['오늘의 도전 시작', 'Play today’s challenge'],
