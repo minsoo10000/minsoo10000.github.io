@@ -1,12 +1,14 @@
 {
- "_": "quarantine: 지금 실패하는 테스트와 이유(CI가 건너뜀, --quarantined로 돌림). 고치면 여기서 지우세요. seconds: CI에서 걸린 시간(묶음 길이를 맞추는 데만 씀). webkit3d: 3D 그림을 보거나 평면 그림에서는 CI 웹킷이 실패하는 테스트라 웹킷에서도 3D로 돌려요(나머지는 평면 그림, tools/webkit-picture.js).",
+ "_": "quarantine: 지금 실패하는 테스트와 이유(CI가 건너뜀, --quarantined로 돌림). 고치면 여기서 지우세요. seconds: CI에서 걸린 시간(묶음 길이를 맞추는 데만 씀). webkit3d: 3D 그림을 보거나 평면 그림에서는 CI 웹킷이 실패하는 테스트라 웹킷에서도 3D로 돌려요(나머지는 평면 그림, tools/webkit-picture.js). chromiumOnly: 웹킷에서 진짜 3D 그림을 비교하는데 CI 기계에는 그래픽 장치가 없어 시간 안에 끝나지 않는 테스트라, 크로미움에서만 돌려요(BROWSERS로 정하면 그대로 따름).",
  "quarantine": {
-  "auto-battle/tests/presentation.browser.cjs": "웹킷에서 진짜 3D 그림을 비교하는데, CI 기계에는 그래픽 장치가 없어 시간 안에 끝나지 않음",
-  "bounce-brigade/tests/presentation.browser.cjs": "웹킷에서 진짜 3D 그림을 비교하는데, CI 기계에는 그래픽 장치가 없어 시간 안에 끝나지 않음",
-  "idle-adventure/tests/audit-detail.browser.cjs": "비교 대상인 옛 커밋(25d9bf0)이 저장소에 없음",
-  "idle-adventure/tests/presentation.browser.cjs": "웹킷에서 진짜 3D 그림을 비교하는데, CI 기계에는 그래픽 장치가 없어 시간 안에 끝나지 않음",
-  "night-stall/tests/service-graphics.browser.cjs": "웹킷에서 진짜 3D 그림을 비교하는데, CI 기계에는 그래픽 장치가 없어 시간 안에 끝나지 않음"
+  "idle-adventure/tests/audit-detail.browser.cjs": "비교 대상인 옛 커밋(25d9bf0)이 저장소에 없음"
  },
+ "chromiumOnly": [
+  "auto-battle/tests/presentation.browser.cjs",
+  "bounce-brigade/tests/presentation.browser.cjs",
+  "idle-adventure/tests/presentation.browser.cjs",
+  "night-stall/tests/service-graphics.browser.cjs"
+ ],
  "webkit3d": [
   "auto-battle/tests/presentation.browser.cjs",
   "bounce-brigade/tests/presentation.browser.cjs",
