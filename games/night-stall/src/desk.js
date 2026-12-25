@@ -20,11 +20,11 @@
   };
   const TEXT = {
     ko: {
-      up: { fire: ['화력', '요리가 빨라져요'], staff: ['발걸음', '더 빨리 내줘요'], taste: ['맛', '음식값이 올라요'], tray: ['진열대', '미리 만들어 둬요'], sign: ['간판', '손님이 늘어요'] },
+      up: { fire: ['화력', '요리가 빨라져요'], staff: ['발걸음', '더 빨리 내줘요'], taste: ['맛', '음식값이 올라요'], tray: ['진열대', '찰수록 값이 올라요'], sign: ['간판', '손님이 늘어요'] },
       hire: { cook: ['요리사', '오늘 밤 알바'], service: ['서빙', '오늘 밤 알바'] }, post: { balanced: '손님 응대', cook: '주방 돕기', service: '홀 돕기' },
       open: m => m, more: '새 매대', moreSub: m => m + ' 한 곳 더', full: '최대', crewFull: '세 명 다 찼어요', short: n => '동전 ' + n + '개 더 필요해요',
       invest: '한 번에 강화', investSub: n => n + '가지 가능', investHire: m => m + ' 먼저', investNext: (m, n) => m + '까지 ' + n, speed: ['빠르게', '느긋하게'],
-      teach: '손님을 누르면 사장님이 만들어서 가져다줘요', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
+      teach: '손님을 누르면 사장님이 만들어서 가져다줘요', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', shelf: n => '진열대가 든든해요. 음식값 +' + n + '%', shelfDaily: '미리 만들어 둬요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
       bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', cover: { cook: '사장님은 주방으로!', service: '사장님은 홀로!' }, moreRow: '살 수 있는 게 늘었어요!', wages: n => '한 번에 강화는 내일 알바비 ' + n + '개를 남겨 둬요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
       left: '남은 밤', night: (a, b) => a + '-' + b, done: ['오늘은 아쉬웠어요', '별 하나!', '별 둘!', '별 셋!'], over: '이번 여행은 여기까지예요', overText: (n, k) => n + '번째 밤까지 왔어요. ' + (k ? '달조각 ' + k + '개로 더 세져서 다시 떠나요.' : '다시 떠나면 더 멀리 갈 수 있어요.'), lost: n => '목표를 못 채워 등불 하나가 꺼졌어요. ' + n + '개 남았어요.',
       stat: ['번 돈', '받은 손님', '직접 챙긴 손님', '놓친 손님'], goal: '목표', rumor: '손님들 소문 하나를 골라요', chosen: '골랐어요. 다음 밤에 바로 쓰여요', plan: '내일 장사 방식을 하나 골라요', shop: '동전으로 강화', meta: '달조각으로 영구 강화', metaAll: '한 번에', metaWhen: '산 강화는 새 여행을 시작할 때부터 쓰여요', ready: n => n + '가지 가능', arrange: '매대 배치', pick: '하나를 골라 주세요', next: '다음 밤',
@@ -34,11 +34,11 @@
       boss: (b, m, n) => b + ': ' + m + ' ' + n + '그릇을 기다려요', rehire: '어제 알바 다시 부르기', and: '과 ', book: '많이 낼수록 값이 올라요', served: n => n + '그릇', daily: '오늘의 한 밤', best: n => '오늘 최고 기록 ' + n
     },
     en: {
-      up: { fire: ['Fire', 'Cooks faster'], staff: ['Speed', 'Serves faster'], taste: ['Taste', 'Higher prices'], tray: ['Shelf', 'More ready food'], sign: ['Sign', 'More guests'] },
+      up: { fire: ['Fire', 'Cooks faster'], staff: ['Speed', 'Serves faster'], taste: ['Taste', 'Higher prices'], tray: ['Shelf', 'Full shelf, better prices'], sign: ['Sign', 'More guests'] },
       hire: { cook: ['Cook', 'Tonight only'], service: ['Server', 'Tonight only'] }, post: { balanced: 'Guests', cook: 'Kitchen', service: 'Serving' },
       open: m => m, more: 'Stall +1', moreSub: m => 'One more ' + m, full: 'Max', crewFull: 'All three hired', short: n => n + ' more coins needed',
       invest: 'Upgrade all', investSub: n => n + (n === 1 ? ' ready' : ' ready'), investHire: m => m + ' first', investNext: (m, n) => m + ' in ' + n, speed: ['Faster', 'Easy pace'],
-      teach: 'Tap a guest: the owner cooks and serves', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
+      teach: 'Tap a guest: the owner cooks and serves', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', shelf: n => 'A full shelf: prices +' + n + '%', shelfDaily: 'More ready food', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
       bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', cover: { cook: 'You take the kitchen!', service: 'You take the floor!' }, moreRow: 'More things to buy!', wages: n => 'Upgrade all keeps ' + n + ' coins for tomorrow’s helpers', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
       left: 'Night left', night: (a, b) => a + '-' + b, done: ['So close tonight', 'One star!', 'Two stars!', 'Three stars!'], over: 'This tour ends here', overText: (n, k) => 'You reached night ' + n + '. ' + (k ? 'Spend ' + k + ' moon shards and set out stronger.' : 'You will get further next time.'), lost: n => 'The goal was missed, so one lantern went out. ' + n + ' left.',
       stat: ['Earned', 'Guests', 'Served by you', 'Walked away'], goal: 'Goal', rumor: 'Pick one rumour', chosen: 'Picked. It counts from the next night', plan: 'Pick how you run the stall', shop: 'Spend coins', meta: 'Permanent boosts', metaAll: 'All at once', metaWhen: 'Boosts count from the next tour you start', ready: n => n + ' ready', arrange: 'Arrange stalls', pick: 'Pick one first', next: 'Next night',
@@ -71,10 +71,12 @@
   // what one more level does, in plain numbers
   function upgradeTile(b, s, id) {
     const w = T(), level = s.lv[id], full = (id === 'tray' && E.displayCapacity(s) >= 64) || (id === 'staff' && level >= 20), cost = E.quote(s, id), off = full || s.coins < cost;
-    put(b, w.up[id][0] + ' ' + level, w.up[id][1], full ? w.full : N(cost), off, full ? w.full : lack(w, cost, s), b.dataset.want === '1');
+    put(b, w.up[id][0] + ' ' + level, upText(w, s, id), full ? w.full : N(cost), off, full ? w.full : lack(w, cost, s), b.dataset.want === '1');
   }
+  // the daily night has no shelf bonus: every player meets the same rules there
+  function upText(w, s, id) { return id === 'tray' && s.mode === 'daily' ? w.shelfDaily : w.up[id][1]; }
   function bump(b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
-  function buy(id, b) { const s = run(); if (!api.can()) return; if (E.buy(s, id)) { api.sound('upgrade'); const w = T(); say(id.startsWith('station:') || id === 'tteok' ? w.more + '!' : w.bought(w.up[id][0], s.lv[id]) + w.up[id][1]); bump(b); api.changed(); } }
+  function buy(id, b) { const s = run(); if (!api.can()) return; if (E.buy(s, id)) { api.sound('upgrade'); const w = T(); say(id.startsWith('station:') || id === 'tteok' ? w.more + '!' : w.bought(w.up[id][0], s.lv[id]) + upText(w, s, id)); bump(b); api.changed(); } }
   // what the one button is about to buy, in the words of its tile
   function itemName(id) { const w = T(); return id === 'tteok' ? api.t().tteok : id.startsWith('hire-') ? w.hire[id.slice(5)][0] : w.up[id][0]; }
   function investAll(b) { const s = run(); if (!api.can()) return; const got = E.invest(s), list = Object.entries(got); if (!list.length) return; api.sound('chapter'); bump(b); say(list.map(([id, n]) => itemName(id) + ' +' + n).join(', ') + cover()); api.changed(); }
@@ -107,7 +109,8 @@
     const flow = E.bottleneck(s);
     if (s.customers.length > 2 && flow !== 'idle') return o.focus === flow ? [w[flow + 'On'], 'busy'] : [w[flow], 'warn', flow];
     if (s.boss && !s.boss.done) return [w.boss(t['boss.' + s.boss.id], s.boss.menus.slice(0, 2).map(id => t[id]).join(', ') + (s.boss.menus.length > 2 ? '…' : ''), s.boss.need - s.boss.served), 'busy'];
-    return [w.idle, 'calm'];
+    const more = Math.round(E.shelfBonus(s) * 100);
+    return [more >= 5 ? w.shelf(more) : w.idle, 'calm'];
   }
   // An owner with nothing to do does not stand and watch a guest wait: after a short pause he goes to the one whose
   // patience runs out first, exactly as if that guest had been tapped. A tap is still faster, and lines up three at once.

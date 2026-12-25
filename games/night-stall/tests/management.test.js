@@ -4,7 +4,7 @@ function shift(s,manage=()=>{}){while(s.phase==='playing'){manage(s);E.step(s);}
 const fresh=()=>E.create(12,1,{}, {quality:3});
 test('staffing roles are complementary; hiring both or helping the missing role clears opening',()=>{
  const base=shift(fresh());A.equal(base.served,0);A.equal(base.revenue,0);
- for(const [role,post]of [['service','cook'],['cook','service']]){const s=fresh();A.ok(E.hire(s,role));A.ok(E.focus(s,post));shift(s);A.ok(s.stars>=1);A.equal(s.ops.wages,12);A.ok(s.revenue>49);A.equal(s.coins,8+s.revenue);A.ok(E.choosePlan(s,'compact'));const n=E.next(s);A.ok(n);A.equal(n.ops.wages,0);A.ok(E.restore(E.boundary(n)));}
+ for(const [role,post]of [['service','cook'],['cook','service']]){const s=fresh();A.ok(E.hire(s,role));A.ok(E.focus(s,post));shift(s);A.ok(s.stars>=1);A.equal(s.ops.wages,12);A.ok(s.revenue>49);A.ok(Math.abs(s.coins-8-s.revenue)<1e-6);A.ok(E.choosePlan(s,'compact'));const n=E.next(s);A.ok(n);A.equal(n.ops.wages,0);A.ok(E.restore(E.boundary(n)));}
 });
 
 test('paid crew limited, controls isolated, goal and pacing valid at campaign boundaries',()=>{
