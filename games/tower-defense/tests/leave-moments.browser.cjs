@@ -34,6 +34,19 @@ async function checks(browser,label,url){
   assert.equal(await page.evaluate(()=>LG.stageIndex(LGUI.prog().run.at)),4,'the win is kept');
   await start('s1-5',4);await page.evaluate(()=>{LGUI.G.st.wave=3;LGUI.G.st.result='lose';});const shards=await page.evaluate(()=>LGUI.prog().shards);await page.reload();
   assert(await page.evaluate(()=>LGUI.prog().shards)>shards,'the loss still pays');assert.equal(await page.evaluate(()=>LGUI.prog().run),null);
+  // 4. waves called on top of each other with a fox in the garden: its lanterns still come after coming back, one for each wave
+  await start('s1-3',2);
+  await page.evaluate(()=>{const st=LGUI.G.st;LGUI.prog().autoWave=false;st.lives=st.maxLives=1e6;st.hand=[{t:'fox',g:3,s:0}];const a=LG.autoTile(st,'fox',3);LG.place(st,0,a.x,a.y);
+    window.hold=()=>LGUI.G.st.enemies.forEach(e=>{e.speed=0;e.hp=e.maxHp=1e12;});
+    for(let n=0;n<2;n++){LG.callWave(st);while(st.queue.length){LG.step(st,LG.DT);hold();}}});
+  await page.waitForFunction(()=>!document.querySelector('#callBtn').disabled);await page.locator('#callBtn').click();
+  await page.waitForFunction(()=>LGUI.G.st.wave===3);assert.equal(await page.evaluate(()=>LGUI.G.st.hand.length),0);
+  await page.reload();await page.locator('#btnPlay').click();await on('#game');
+  assert.deepEqual(await page.evaluate(()=>[LGUI.G.st.wave,LGUI.G.st.rewarded]),[3,0]);
+  await page.evaluate(()=>{const st=LGUI.G.st;st.enemies=st.enemies.filter(e=>e.w===3);});await page.waitForFunction(()=>LGUI.G.st.rewarded===2);
+  assert.equal(await page.evaluate(()=>LGUI.G.st.hand.length),2);
+  await page.reload();await page.locator('#btnPlay').click();await on('#game');await page.evaluate(()=>{const st=LGUI.G.st;st.queue=[];st.enemies=[];});await page.waitForFunction(()=>LGUI.G.st.rewarded===3);
+  assert.equal(await page.evaluate(()=>LGUI.G.st.hand.length),3);
   assert.deepEqual(errors,[]);await context.close();return label;
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/games/tower-defense/';
