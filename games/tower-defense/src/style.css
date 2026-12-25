@@ -1337,3 +1337,18 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   .kuprow.kind-planning:not(.open) canvas { display:none; }
   .kuprow.kind-planning > .kt:not(.kx) { font-size:12px; }
 }
+
+/* Upright phones: no row between the top bar and the garden (ui.js seatFlow moves its two buttons), so the garden is taller. */
+#game.flowSeated #waveFlow, #game.flowSeated #bSound { display:none; }
+#hud #waveAuto { flex:none; min-width:48px; min-height:44px; margin-left:auto; padding:0 9px; border:1px solid #6486808f; border-radius:9px; background:#213b40; color:#f4e8d1; font-size:13px; font-weight:800; }
+#hud #waveAuto.on { background:#d4c28e; color:#202f2d; border-color:#f2e2b7; }
+#hud #waveAuto:focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
+#hud #waveAuto ~ #bSpeed { margin-left:0; }
+#mainPanel .ph .wave-notes { margin-left:auto; }
+#mainPanel .ph .wave-notes summary { min-width:44px; min-height:34px; padding:0 8px; }
+#mainPanel .ph .wave-notes>div { position:fixed; left:10px; right:10px; top:auto; bottom:calc(200px + env(safe-area-inset-bottom,0px)); width:auto; max-height:50dvh; }
+@media(max-width:534px) and (orientation:portrait) {
+  .flowSeated #mainPanel .act3 button, .flowSeated #mainPanel .act3 #callBtn { height:50px; }
+  .flowSeated #mainPanel .act3 .summon { gap:0; padding-block:2px; }
+  .flowSeated #mainPanel .act3 .summon > * { line-height:1.15; }
+}

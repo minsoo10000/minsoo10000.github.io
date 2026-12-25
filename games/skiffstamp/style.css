@@ -111,3 +111,14 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   #title .gbgift { width: 100%; min-width: 0; padding: 5px 8px; gap: 6px }
   #title .low :is(.go, .soft) { width: 100%; min-width: 0; min-height: 48px; padding: 7px 12px; font-size: 17px }
 }
+
+/* Upright phones: the numbers are one slim line, so the sky under them belongs to the plane. What the plane is
+   doing in words comes back only when the ground is near. */
+@media (orientation: portrait) and (max-width: 600px) {
+  #instruments { grid-template-columns: auto 1fr auto; gap: 2px 8px; margin-top: 7px; padding: 5px 11px 6px; border-color: #b9d5ff40; border-radius: 13px; background: #101a3cb8; box-shadow: none }
+  #instruments .alt, #instruments .speed { display: flex; align-items: baseline; gap: 5px }
+  #instruments b { font-size: 16px }
+  #instruments .vertical { border: 0; padding-inline: 0; text-align: center }
+  #instruments #airN, #instruments:not(.low) #motionN { display: none }
+  #flightTask { border-top: 0; padding-top: 0; text-align: center }
+}

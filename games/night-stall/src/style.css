@@ -279,3 +279,5 @@ body{word-break:keep-all;overflow-wrap:break-word}
  #app[data-quality="3"] > #liveLayout{grid-row:1/4}
  #app[data-quality="3"] > #liveLayout[data-side="dock"]{grid-column:2;grid-row:3}
 }
+/* phones: the picture on the opening card keeps inside the card, so the card never slides sideways */
+@media (max-width:600px){#panel[data-kind="title"] #poster{width:100%;margin:0 0 8px;border-radius:12px}#panel[data-kind="title"]{overflow-x:hidden}}

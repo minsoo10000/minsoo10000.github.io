@@ -279,6 +279,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
  #app[data-quality="3"] > #liveLayout{grid-row:1/4}
  #app[data-quality="3"] > #liveLayout[data-side="dock"]{grid-column:2;grid-row:3}
 }
+/* phones: the picture on the opening card keeps inside the card, so the card never slides sideways */
+@media (max-width:600px){#panel[data-kind="title"] #poster{width:100%;margin:0 0 8px;border-radius:12px}#panel[data-kind="title"]{overflow-x:hidden}}
 </style></head><body data-game="night-stall"><main id="app"><header><div><h1 id="title"></h1><p id="tag"></p></div><div class="controls"><button id="lang"></button><button id="pause"></button><button id="map"></button><button id="book"></button></div></header><div id="hud"></div><section id="market"><canvas id="scene" width="1280" height="720" tabindex="0" aria-label="Night market"></canvas><div id="nightGoal" hidden><span></span><progress max="1" value="0" aria-label="Shift sales target"></progress><button id="closeOpening" type="button" hidden></button></div><span id="modeBadge" hidden></span><button id="routes" aria-expanded="false" aria-controls="actions"></button><nav id="actions" aria-label="Market destinations"><button id="odeng"></button><button id="counter"></button><button id="pad"></button></nav></section><section id="managerDock" hidden aria-label="Shift management"><div id="flowStatus" role="status" aria-live="polite"></div><div id="focusChoices" role="group" aria-label="Owner assignment"></div><div id="quickChoices"></div></section><button id="interact" class="primary" aria-keyshortcuts="Space Enter KeyE"></button><div id="inventory" aria-live="off"></div><div id="orders" aria-live="off"></div><div id="coach" aria-live="polite"><span></span><button id="skip"></button></div><p id="orientation"></p><div id="settings"><button id="sound"></button><label><input type="checkbox" id="reduce"> <span id="reduceLabel"></span></label></div><span id="notice" role="status" aria-live="polite"></span></main><dialog id="panel" aria-labelledby="panelTitle" aria-describedby="panelText"><canvas id="poster" aria-hidden="true"></canvas><h2 id="panelTitle"></h2><div id="panelBody"><p id="panelText"></p><div id="stars"></div><div id="stats"></div><div id="shop"></div><div id="metaShop"></div><div id="extra"></div><div id="adOffers"></div></div><div id="panelDecisions"><div id="rumors"></div><div id="planChoices"></div></div><div id="panelFooter"><button id="main" class="primary"></button><button id="secondary"></button></div></dialog><script src="../music.js"></script><script>/* 작은 게임 상자 — the daily present: seven stamps in a row, one per day you come back.
  * Missing a day never resets anything; the next visit simply gets the next stamp. No server: one small
  * record per game (gamebox:gift:<key>). Each game decides what is inside and hands it out itself.
@@ -1290,7 +1292,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     G = root.G3D; M = G.M; P.use(); m0 = new G.T.Matrix4(); m1 = new G.T.Matrix4(); m2 = new G.T.Matrix4();
     S = A.stage = new G.Stage({ fov: 24, quads: 1000, shadow: 16, sky: ['#16243c', '#5a6a80', '#4a3a34'], onLost: function () { A.on = false; S.canvas.remove(); last = ''; if (cv0) A.release(cv0); } });
     S.canvas.addEventListener('webglcontextrestored', function () { A.on = true; worldKey = ''; });
-    lamps = [S.point('#ffb866', 60, 13, 0, 3, 0), S.point('#ffc27a', 40, 11, 0, 3, 0)];
+    lamps = [S.point('#ffb866', 60, 16, 0, 5, 0), S.point('#ffc27a', 40, 14, 0, 5, 0)];
     stalls(); people(); foods(); S.size(64, 64); fit(900, 620); build(1, {}); S.warm().then(function () { A.on = true; if (A.ready) A.ready(); });
   });
 
@@ -1494,7 +1496,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
   function close(still, spots) {
     var Q = S.quads, t = still ? 0 : S.time, L = world.L; world.strings.forEach(function (r, j) { for (var i = 0; i < r.n; i++) { var u = (i + .5) / r.n * 2 - 1, x = u * r.hx, y = r.y - (1 - u * u) * 1.05 - .42, c = L.lan[(i + j) % L.lan.length]; pools.lantern.put(x, y, r.z, 0, 1, { rz: Math.sin(t * 1.1 + i * 1.7) * .07, color: c, glow: .06 }); Q.glow(x, y, r.z + .2, 1.1, c, .38); if (i % 2 === j % 2) Q.flat(0, x, .03, r.z + 1.2 + j * 1.6, 2.7, c, .26, .1, 1, 1.9); } });
     world.lights.forEach(function (q) { Q.glow(q[0], q[1], q[2] + .3, q[4], q[3], .4); }); if (!still) for (var i = 0; i < 16; i++) Q.glow(((i * .618 + t * .004) % 1 * 2 - 1) * world.hb, 1 + (i * .37 % 1) * 3 + Math.sin(t * .7 + i) * .3, world.zb + (i * .77 % 1) * 16, .07, world.L.snow ? '#ffffff' : '#ffe09a', .7 * Math.max(0, Math.sin(t * 1.3 + i * 2.1)));
-    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 3.2, v.z + 1.6); l.intensity = [33, 27][i] * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .03); }); return S.end(A.dt);
+    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 5.4, v.z + 2.6); l.intensity = [62, 50][i] * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .03); }); return S.end(A.dt);
   }
   // the whole night: fill() places everything
   A.frame = function (cv, p, o, fill) { under(cv, p.W, p.H); open(o.chapter, o.style || {}); fill(A); return close(o.still, [p.kitchen, p.hall]); };
@@ -1946,10 +1948,10 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
   const TEXT = {
     ko: {
       up: { fire: ['화력', '요리가 빨라져요'], staff: ['발걸음', '더 빨리 내줘요'], taste: ['맛', '음식값이 올라요'], tray: ['진열대', '미리 만들어 둬요'], sign: ['간판', '손님이 늘어요'] },
-      hire: { cook: ['요리사', '오늘 밤 알바'], service: ['서빙', '오늘 밤 알바'] }, post: { balanced: '여기 대기', cook: '주방 돕기', service: '홀 돕기' },
+      hire: { cook: ['요리사', '오늘 밤 알바'], service: ['서빙', '오늘 밤 알바'] }, post: { balanced: '손님 응대', cook: '주방 돕기', service: '홀 돕기' },
       open: m => m, more: '새 매대', moreSub: m => m + ' 한 곳 더', full: '최대', crewFull: '세 명 다 찼어요', short: n => '동전 ' + n + '개 더 필요해요',
       invest: '한 번에 강화', investSub: n => n + '가지 가능', investHire: m => m + ' 먼저', investNext: (m, n) => m + '까지 ' + n, speed: ['빠르게', '느긋하게'],
-      teach: '손님 터치: 직접 조리·배달 | 알바 고용: 자동 작업', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
+      teach: '손님을 누르면 사장님이 만들어서 가져다줘요', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
       bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', cover: { cook: '사장님은 주방으로!', service: '사장님은 홀로!' }, wages: n => '한 번에 강화는 내일 알바비 ' + n + '개를 남겨 둬요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
       left: '남은 밤', night: (a, b) => a + '-' + b, done: ['오늘은 아쉬웠어요', '별 하나!', '별 둘!', '별 셋!'], over: '이번 여행은 여기까지예요', overText: (n, k) => n + '번째 밤까지 왔어요. ' + (k ? '달조각 ' + k + '개로 더 세져서 다시 떠나요.' : '다시 떠나면 더 멀리 갈 수 있어요.'), lost: n => '목표를 못 채워 등불 하나가 꺼졌어요. ' + n + '개 남았어요.',
       stat: ['번 돈', '받은 손님', '직접 챙긴 손님', '놓친 손님'], goal: '목표', rumor: '손님들 소문 하나를 골라요', chosen: '골랐어요. 다음 밤에 바로 쓰여요', plan: '내일 장사 방식을 하나 골라요', shop: '동전으로 강화', meta: '달조각으로 영구 강화', metaAll: '한 번에', metaWhen: '산 강화는 새 여행을 시작할 때부터 쓰여요', ready: n => n + '가지 가능', arrange: '매대 배치', pick: '하나를 골라 주세요', next: '다음 밤',
@@ -1960,10 +1962,10 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
     },
     en: {
       up: { fire: ['Fire', 'Cooks faster'], staff: ['Speed', 'Serves faster'], taste: ['Taste', 'Higher prices'], tray: ['Shelf', 'More ready food'], sign: ['Sign', 'More guests'] },
-      hire: { cook: ['Cook', 'Tonight only'], service: ['Server', 'Tonight only'] }, post: { balanced: 'Stay here', cook: 'Help cook', service: 'Help serve' },
+      hire: { cook: ['Cook', 'Tonight only'], service: ['Server', 'Tonight only'] }, post: { balanced: 'Serve guests', cook: 'Help cook', service: 'Help serve' },
       open: m => m, more: 'Stall +1', moreSub: m => 'One more ' + m, full: 'Max', crewFull: 'All three hired', short: n => n + ' more coins needed',
       invest: 'Upgrade all', investSub: n => n + (n === 1 ? ' ready' : ' ready'), investHire: m => m + ' first', investNext: (m, n) => m + ' in ' + n, speed: ['Faster', 'Easy pace'],
-      teach: 'Tap a guest to cook & deliver. Hire cooks + servers for automatic work.', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
+      teach: 'Tap a guest: the owner cooks and brings it over', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
       bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', cover: { cook: 'You take the kitchen!', service: 'You take the floor!' }, wages: n => 'Upgrade all keeps ' + n + ' coins for tomorrow’s helpers', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
       left: 'Night left', night: (a, b) => a + '-' + b, done: ['So close tonight', 'One star!', 'Two stars!', 'Three stars!'], over: 'This tour ends here', overText: (n, k) => 'You reached night ' + n + '. ' + (k ? 'Spend ' + k + ' moon shards and set out stronger.' : 'You will get further next time.'), lost: n => 'The goal was missed, so one lantern went out. ' + n + ' left.',
       stat: ['Earned', 'Guests', 'Served by you', 'Walked away'], goal: 'Goal', rumor: 'Pick one rumour', chosen: 'Picked. It counts from the next night', plan: 'Pick how you run the stall', shop: 'Spend coins', meta: 'Permanent boosts', metaAll: 'All at once', metaWhen: 'Boosts count from the next tour you start', ready: n => n + ' ready', arrange: 'Arrange stalls', pick: 'Pick one first', next: 'Next night',
@@ -2009,7 +2011,7 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
   function busiest(s) { const n = {}; for (const c of s.customers) n[c.menu] = (n[c.menu] || 0) + 1; return s.stations.map(z => z.id).filter((id, i, a) => a.indexOf(id) === i).sort((a, b) => (n[b] || 0) - (n[a] || 0) || E.price(s, b) - E.price(s, a))[0]; }
   function build() {
     dock = $('managerDock'); if(!$('liveArrange')){const b=document.createElement('button');b.id='liveArrange';b.type='button';b.setAttribute('aria-pressed','false');b.onclick=()=>{if(api.live())api.arrange();};$('pause').before(b);} $('focusChoices').replaceChildren(); $('quickChoices').replaceChildren(); tiles = new Map();
-    for (const id of POSTS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.focus = id; b.innerHTML = '<i>' + ICON[id === 'balanced' ? 'walk' : id] + '</i><span></span>'; b.onclick = () => { if (api.can() && E.focus(run(), id, true)) api.sound('pickup'); }; $('focusChoices').append(b); }
+    for (const id of POSTS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.focus = id; b.innerHTML = '<i>' + ICON[id === 'balanced' ? 'walk' : id] + '</i><span></span>'; b.onclick = () => { if (api.can() && E.focus(run(), id, true)) { api.sound('pickup'); askedNow = id === 'balanced'; } }; $('focusChoices').append(b); }
     const add = (key, icon, fn) => { const b = tile(key, icon, () => fn(b)); tiles.set(key, b); $('quickChoices').append(b); };
     for (const role of ['cook', 'service']) add('hire-' + role, ICON[role], b => { if (api.can() && E.hire(run(), role)) { api.sound('upgrade'); say(T().hired + cover()); bump(b); } });
     for (const id of UPS) add(id, ICON[id], b => buy(id, b));
@@ -2032,7 +2034,17 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
     if (s.boss && !s.boss.done) return [w.boss(t['boss.' + s.boss.id], s.boss.menus.slice(0, 2).map(id => t[id]).join(', ') + (s.boss.menus.length > 2 ? '…' : ''), s.boss.need - s.boss.served), 'busy'];
     return [w.idle, 'calm'];
   }
+  // An owner with nothing to do does not stand and watch a guest wait: after a short pause he goes to the one whose
+  // patience runs out first, exactly as if that guest had been tapped. A tap is still faster, and lines up three at once.
+  const IDLE = 5; let idleRun = null, idleFrom = 0, askedNow = false;
+  function lend(s) {
+    const o = s.ops; if (idleRun !== s) { idleRun = s; idleFrom = s.time; }
+    if (s.mode === 'daily' || !api.live() || o.focus !== 'balanced' || o.errand || s.player.moving && !askedNow) { idleFrom = s.time; askedNow = false; return; }
+    if (!askedNow && s.time - idleFrom < IDLE) return;
+    const c = s.customers.filter(q => q.left > 0 && q.arrived !== false).sort((a, b) => a.left - b.left)[0]; if (c && E.errand(s, c.id)) { idleFrom = s.time; askedNow = false; }
+  }
   function update() {
+    lend(run());
     const s = run(), w = T(), t = api.t(), o = s.ops, on = api.live(); dock = $('managerDock'); dock.hidden = false;
     if (!tiles.size || $('hud').dataset.desk === undefined) build();
     // Text is written only when it changes: Safari drops a click if the pressed button's text is replaced before release.
@@ -2117,8 +2129,8 @@ const opsPlans={
  en:{compact:'Quick carrying · carrying and pickup walks are 27% faster',warm:'Heated display · holds for 45s instead of 26s, warm-food tip up to 14%',tray:'Larger display · two extra ready-food slots'}
 };
 const directorWords={
- ko:{help:'사장은 어디를 도울까요?',balanced:'여기서 대기',cook:'주방 돕기',service:'홀 돕기',trade:'주방: 조리하기 / 홀: 완성된 음식 운반 / 대기: 여기서 멈춤',cookWait:'조리가 밀려요',serviceWait:'완성 음식이 기다려요',idle:'다음 손님 준비 중',customers:'대기',ready:'완성',hire:'알바',kitchen:'주방',hall:'홀',invest:'설비 투자',intro:'손님 터치: 직접 조리해 서빙. 요리사와 서빙 알바를 고용하면 실제로 이동하며 일해요.',wait:'초 뒤 재배치 가능'},
- en:{help:'Where should the owner help?',balanced:'Stay here',cook:'Help kitchen',service:'Help service',trade:'Kitchen: cook at a stove. Service: carry ready food. Stay here: stop.',cookWait:'Kitchen is the bottleneck',serviceWait:'Ready food is waiting',idle:'Preparing for the next guest',customers:'Waiting',ready:'Ready',hire:'Hire',kitchen:'Kitchen',hall:'Service',invest:'Equipment',intro:'No one works without an assignment. Tap guests to cook and deliver; hired cooks and servers walk and work automatically.',wait:'s until reassignment'}
+ ko:{help:'사장은 어디를 도울까요?',balanced:'손님 응대',cook:'주방 돕기',service:'홀 돕기',trade:'주방: 조리하기 / 홀: 완성된 음식 운반 / 손님 응대: 한 명씩 만들어서 가져다주기',cookWait:'조리가 밀려요',serviceWait:'완성 음식이 기다려요',idle:'다음 손님 준비 중',customers:'대기',ready:'완성',hire:'알바',kitchen:'주방',hall:'홀',invest:'설비 투자',intro:'손님 터치: 직접 조리해 서빙. 요리사와 서빙 알바를 고용하면 실제로 이동하며 일해요.',wait:'초 뒤 재배치 가능'},
+ en:{help:'Where should the owner help?',balanced:'Serve guests',cook:'Help kitchen',service:'Help service',trade:'Kitchen: cook at a stove. Service: carry ready food. Serve guests: cook and carry one order at a time.',cookWait:'Kitchen is the bottleneck',serviceWait:'Ready food is waiting',idle:'Preparing for the next guest',customers:'Waiting',ready:'Ready',hire:'Hire',kitchen:'Kitchen',hall:'Service',invest:'Equipment',intro:'No one works without an assignment. Tap guests to cook and deliver; hired cooks and servers walk and work automatically.',wait:'s until reassignment'}
 };
 const M=()=>directorWords[lang];let dockStamp='';
 function sceneLabel(){return NSTEngine.managed(run)?(lang==='ko'?'빈 바닥을 터치하면 사장님이 이동해요. 손님을 누르면 직접 서빙해요. 배치 버튼으로 영업 중 매대와 계산대를 옮겨요.':'Tap the floor to move the owner, or a guest to cook and deliver their order. Arrange moves stalls and counters during business.'):t.directHint;}

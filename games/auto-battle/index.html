@@ -646,6 +646,31 @@ button:disabled{cursor:default}
 @media (any-pointer: coarse) {
   :is(#btnLog,#btnAuto,#btnSpeed,#btnFlare), :is(#btnLog,#btnAuto,#btnSpeed,#btnFlare) * { touch-action: none; }
 }
+
+/* Upright phones: a level-up is the best moment of a run, so its three cards fill the screen, each in its own skill's colour. */
+.lockb{display:grid;place-items:center;color:#9fb0c2}.lockb.on{color:#ffd27a}
+@media (orientation:portrait) and (min-height:600px) and (max-width:534px){
+ #offer{background:radial-gradient(120% 46% at 50% 104%,#ff8a3a3d,transparent),radial-gradient(90% 34% at 50% -4%,#ffc46a26,transparent),#0b121b}
+ #offer h2{font-size:25px;margin:6px 0 0;color:#ffe9c6}
+ #offerCards{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:10px}
+ #offerCards .ocw{position:relative;display:flex;flex-direction:column;flex:0 1 auto;gap:0;border:1.5px solid color-mix(in srgb,var(--c,#8fa3b8) 55%,#1d2836);border-radius:18px;background:linear-gradient(100deg,color-mix(in srgb,var(--c,#8fa3b8) 26%,#141d29),#17212e 62%);box-shadow:0 6px 18px #0006,inset 0 1px 0 #ffffff1f}
+ #offerCards .ocw:has(.ocard.comboReady){border-color:#ffce6b;box-shadow:0 0 0 1px #ffce6b66,0 6px 22px #ffb84833}
+ #offerCards .ocw:has(.ocard.locked){border-color:#ffd27a}
+ #offerCards .ocw:has(.ocard:active){filter:brightness(1.15)}
+ #offerCards .ocw .ocard{flex:none;height:auto;min-height:112px;grid-template-columns:66px minmax(0,1fr);gap:14px;padding:14px 48px 10px 14px;align-items:center;background:none;border:0;box-shadow:none}
+ #offerCards>.ocard{min-height:104px;grid-template-columns:66px minmax(0,1fr);gap:14px;padding:14px;align-items:center;border-radius:18px;height:auto}
+ #offerCards .ocard .ic{width:66px;height:66px;border-radius:50%;border-width:2px;background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--sigil-color) 42%,#1a2534),#101925 74%)!important;box-shadow:0 0 18px color-mix(in srgb,var(--sigil-color) 45%,transparent),inset 0 2px 0 #ffffff30}
+ #offerCards .ocard .ic .sigil{width:62%;height:62%}
+ #offerCards .ocard b{font-size:19px}#offerCards .ocard .lv{font-size:13px}#offerCards .ocard p{font-size:14.5px;line-height:1.4;margin-top:4px;color:#e4ecf5}
+ #offerCards .lockb{position:absolute;top:4px;right:4px;width:44px;height:44px;min-height:44px;padding:0;background:none;border:0}
+ #offerCards .choiceMore{border:0;padding:0 14px 4px}#offerCards .choiceMore summary{display:flex;justify-content:flex-end;align-items:center;gap:4px;min-height:32px;padding:0;color:#a9bacb;font-size:13px;list-style:none}
+ #offerCards .choiceMore summary::-webkit-details-marker{display:none}#offerCards .choiceMore summary::after{content:"";width:7px;height:7px;margin:-3px 3px 0 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+ #offerCards .choiceMore[open] summary::after{transform:rotate(225deg);margin-top:4px}
+}
+@media (orientation:portrait) and (min-height:600px) and (max-height:700px) and (max-width:534px){
+ #offerCards{gap:7px}#offerCards .ocw .ocard{min-height:96px;padding-block:10px 4px}#offerCards .ocard .ic,#offerCards>.ocard .ic{width:58px;height:58px}
+ #offerCards .ocw .ocard,#offerCards>.ocard{grid-template-columns:58px minmax(0,1fr);gap:12px}#offerCards .choiceMore summary{min-height:28px}
+}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -2809,7 +2834,7 @@ button:disabled{cursor:default}
     'flow.clearedShots': ['날아오던 탄 {n}개 제거', 'Cleared {n} incoming shots'],
     'flow.damageBurst': ['차단할 예고 공격은 없었어요 · 가까운 적을 태워요', 'No telegraphed attack to interrupt · burning nearby foes'],
     'flow.emptyBurst': ['예고 공격도 가까운 적도 없었어요 · 다음 위험에 폭발을 아껴보세요', 'No telegraphed attacks or nearby foes · save Burst for the next threat'],
-    'flow.choiceMore': ['수치·연계 자세히', 'Stats and combos'],
+    'flow.choiceMore': ['자세히', 'Details'],
     'pressure.preview':['선택 후 구성','Build after choice'],
     'pressure.stat.armor':['방어','Armor'],'pressure.stat.regen':['초당 회복','Recovery/sec'],'pressure.stat.hp':['최대 체력','Max HP'],
     'pressure.stat.burst':['폭발 재충전(초)','Burst recharge(s)'],'pressure.stat.taken':['받는 피해 배율','Damage taken ×'],
@@ -2817,9 +2842,10 @@ button:disabled{cursor:default}
     'pressure.stat.crit':['치명 확률','Crit chance'],'pressure.stat.area':['범위 배율','Area ×'],
     'pressure.exposed': ['늦은 차단 성공: 3초간 파수꾼 피해 +30%.', 'Late interrupt: sentinel takes +30% damage for 3s.'],
     'pressure.build': ['이번 구성: 방어 {a} · 초당 회복 {r} · 폭발 재충전 {c}초', 'This build: armor {a} · recovery/sec {r} · Burst recharge {c}s'],
-    'pressure.heavy': ['중량 파수꾼: 큰 원에 폭발', 'Heavy sentinel: Burst on the large ring'],
-    'pressure.pair': ['쌍 파수꾼: ① 약공격 → ② 강공격. ②에 폭발', 'Twin sentinels: 1 light → 2 heavy. Burst on 2'],
-    'pressure.timer': ['타격 {s}초 · 재충전 {c}초', 'Hit {s}s · recharge {c}s'],
+    'pressure.heavy': ['붉은 원이 다 차기 전에 폭발!', 'Burst before the red ring fills!'],
+    'pressure.pair': ['②번 큰 공격에 맞춰 폭발!', 'Save Burst for the big hit, number 2!'],
+    'pressure.timer': ['{s}초 남음', '{s}s left'],
+    'pressure.wait': ['폭발은 {c}초 뒤', 'Burst in {c}s'],
     'pressure.loss.heavy': ['중량 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 큰 원이 완성되기 전에 폭발을 써보세요.', 'Heavy-sentinel damage {n}; sentinel interrupts {b}. Try Burst before the large ring lands.'],
     'pressure.loss.pair': ['쌍 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 작은 선공보다 강한 후속 공격에 폭발을 남겨보세요.', 'Twin-sentinel damage {n}; sentinel interrupts {b}. Save Burst for the stronger follow-up, not the light lead.'],
     'pressure.loss.other': ['일반 공격 피해 {n} · 파수꾼 차단 {b}회. 방어 또는 회복 지원을 다음 선택에서 비교해보세요.', 'Other attack damage {n}; sentinel interrupts {b}. Compare defense or recovery support on your next choice.'],
@@ -3017,7 +3043,7 @@ button:disabled{cursor:default}
     'season.spring': ['봄 · 꽃잎이 날려요', 'Spring · petals in the air'], 'season.summer': ['여름 · 반딧불이가 떠요', 'Summer · fireflies out'],
     'season.autumn': ['가을 · 낙엽이 져요', 'Autumn · falling leaves'], 'season.winter': ['겨울 · 눈송이가 내려요', 'Winter · snowflakes'],
     'offer.lock': ['이 기술 잠그기', 'Lock this skill'], 'offer.unlock': ['잠금 풀기', 'Unlock'],
-    'offer.lockHint': ['🔓를 누르면 그 기술이 다음 선택에도 남아요 (다시 뽑기를 해도)', 'Tap 🔓 to keep a skill for the next pick (rerolls too)'],
+    'offer.lockHint': ['자물쇠를 잠그면 그 기술이 다음 선택에도 남아요', 'Close a lock to keep that skill for the next pick'],
     'offer.lockOn': ['{a} 잠금: 가져갈 때까지 계속 나와요', '{a} locked: it stays until you take it'],
     'codex.evoTab': ['진화', 'Evolved'],
     'codex.evoCount': ['진화 {a}/{b} · 처음 만난 날이 남아요', 'Evolutions {a}/{b} · each keeps the day you first saw it'],
@@ -3607,8 +3633,8 @@ button:disabled{cursor:default}
 
   // ------------------------------------------------------------ the campfire that is you
   function drawFire(o) {
-    var t = o.t, k = o.k, c = o.c, Q = S.quads, f = flames(), g = o.g, x = o.x || 0, z = o.z || 0, w = (.95 + .32 * g) * (.8 + .3 * o.hp), h = 1.95 * k, y = .28, bob = o.calm ? 0 : Math.sin(t * 6.2) * .05 + Math.sin(t * 11) * .025;
-    hearth().put(x, 0, z, .2, 1 + .16 * g);
+    var t = o.t, k = o.k, c = o.c, Q = S.quads, f = flames(), g = o.g, x = o.x || 0, z = o.z || 0, s = o.s || 1, w = (.95 + .32 * g) * (.8 + .3 * o.hp) * s, h = 1.95 * k * s, y = .28, bob = o.calm ? 0 : Math.sin(t * 6.2) * .05 + Math.sin(t * 11) * .025;
+    hearth().put(x, 0, z, .2, (1 + .16 * g) * (1 + (s - 1) * .7));
     // tongues at the back, body, inner light, heart: a small spirit, not a real fire
     [[-.5, -.18, .62, .3], [.52, -.16, .58, -.3], [-.2, -.4, .72, .12], [.25, -.42, .8, -.14]].forEach(function (q, i) { var u = o.calm ? 1 : 1 + Math.sin(t * (7 + i) + i * 2) * .14; f.put(x + q[0] * w, y, z + q[1] * w, i, 1, { sx: w * .68, sy: h * q[2] * u, sz: w * .68, rz: q[3], color: c[0] }); });
     f.put(x, y, z, 0, 1, { sx: w * 1.32, sy: h * (1 + bob), sz: w * 1.15, color: c[0], flash: o.flash }); f.put(x, y + .02, z + .22 * w, 0, 1, { sx: w * 1.0, sy: h * .72 * (1 - bob), sz: w, color: c[1], glow: .15, flash: o.flash }); f.put(x, y + .04, z + .42 * w, 0, 1, { sx: w * .72, sy: h * .47 * (1 + bob * 1.6), sz: w * .8, color: c[2], glow: .2 });
@@ -3646,7 +3672,9 @@ button:disabled{cursor:default}
   A.frame = function (V) {
     view = V; var st = V.st, t = V.calm ? .83 : V.now / 1000, dt = V.dtf / 60, Q, i, X = function (x) { return (x - V.FX) * U; }, Z = function (y) { return (y - V.FY) * U; }, al = V.alpha, L = function (a, b) { return a + (b - a) * al; };
     A.fit(V); S.begin(dt); Q = S.quads; var hpF = Math.max(0, Math.min(1, st.hp / (st.maxHp || 1))), g = V.grow, hot = Math.min(1, ((st.hot || 1) - 1) / 2), c = V.evo ? [V.evo.c, '#ffffff', '#ffffff'] : V.fireCol, k = (.78 + .37 * hpF) * (1 + .4 * g) * (1 + .3 * hot);
-    drawFire({ t: t, k: V.evo ? k * 1.25 : k, c: c, hp: hpF, g: g, calm: V.calm, flash: V.hurtT > 0 ? .25 * V.hurtT / 10 : 0 });
+    // held upright a phone shows the whole clearing from far above: the fire and its visitors are drawn larger there, their reach is not
+    var near = V.ch > V.cw && V.cw <= 534 ? 1 : 0;
+    drawFire({ s: 1 + .32 * near, t: t, k: V.evo ? k * 1.25 : k, c: c, hp: hpF, g: g, calm: V.calm, flash: V.hurtT > 0 ? .25 * V.hurtT / 10 : 0 });
     if (hot > 0) Q.glow(0, 1.2, 0, 2.4 + 2.6 * hot, '#ff8a3a', .25 + .25 * hot); if (V.reviveT > 0) Q.glow(0, 1, 0, 3.4, '#ffe08a', .7 * V.reviveT / 60);
     for (i = 0; i < V.rounds; i++) Q.flat(1, 0, .1, 0, 2 + .4 * g + i * .42 + (V.calm ? 0 : Math.sin(t * 2 + i) * .06), V.TIER[(i * 3) % 7 + 1][0], .75, .05);
     if (V.tierT > 0) { var tq = 1 - V.tierT / 40; Q.flat(1, 0, .12, 0, 1.6 + 6.4 * tq, V.tierC, 1 - tq, .12); }
@@ -3678,7 +3706,7 @@ button:disabled{cursor:default}
     });
     // foes
     st.enemies.forEach(function (e) {
-      if (e.hp <= 0) return; var x = X(L(e.ox, e.x)), z = Z(L(e.oy, e.y)), r = e.r * U * (e.boss ? 1.12 : 1.22), wn = e.wind > 0 ? 1 - e.wind / 14 : 0, y = drawFoe(e, x, z, { t: t, r: r, pose: V.pose(e), calm: V.calm, wind: Math.max(0, wn), alpha: Math.min(1, e.age / 12) }), top = y + r * { rat: 1.75, slime: 1.9, bat: 1.2, beetle: 1.9, wisp: 1.7, golem: 2.4, toad: 2.1, crow: 1.8, guard: 2.8, witch: 3, drake: 2.4 }[e.t];
+      if (e.hp <= 0) return; var x = X(L(e.ox, e.x)), z = Z(L(e.oy, e.y)), r = e.r * U * (e.boss ? 1.12 + .08 * near : 1.22 + .24 * near), wn = e.wind > 0 ? 1 - e.wind / 14 : 0, y = drawFoe(e, x, z, { t: t, r: r, pose: V.pose(e), calm: V.calm, wind: Math.max(0, wn), alpha: Math.min(1, e.age / 12) }), top = y + r * { rat: 1.75, slime: 1.9, bat: 1.2, beetle: 1.9, wisp: 1.7, golem: 2.4, toad: 2.1, crow: 1.8, guard: 2.8, witch: 3, drake: 2.4 }[e.t];
       if (e.wind > 0 || e.cs > 0 || e.slamT > 0) { Q.flat(1, x, .08, z, r * 1.5, '#ff6e64', .65 + .35 * Math.sin(t * 20), .12); Q.glow(x, y + r, z, r * 1.7, '#ff5a4a', .35); }
       if (e.exposed > 0) Q.flat(2, x, .08, z, r * 1.75, '#a9f6dc', .95, .12); if (e.elite) { Q.flat(1, x, .07, z, r * 1.45, '#ffd76b', .7 + .3 * Math.sin(t * 4), .13); Q.glow(x, y + r, z, r * 1.8, '#ffc84a', .22); part('crown', 40).put(x, top - r * .22, z, t, r * .8); }
       if (!e.boss && e.hp < e.max) Q.face(10, x, top + .22, z, Math.max(.36, r * .95), e.elite ? '#ffd86b' : '#ff8a7a', 1, Math.max(0, e.hp / e.max), .13, .065); e.top3 = 0; V.tops[e.id] = top;
@@ -5392,7 +5420,7 @@ button:disabled{cursor:default}
     }
     if (st.cadence && st.phase === 'fight' && !st.over) {
       var sentinels = st.enemies.filter(function(e){return e.hp>0&&e.pressure;}).sort(function(a,b){return (a.slamT||999)-(b.slamT||999);});
-      if (sentinels.length) {var si=sentinels[0];goal=t('pressure.'+(si.pressure==='heavy'?'heavy':'pair'));if(si.slamT>0)goal+=' · '+t('pressure.timer',{s:(si.slamT/seconds).toFixed(1),c:cd});if(sentinels.some(function(e){return e.exposed>0;}))goal=t('pressure.exposed');}
+      if (sentinels.length) {var si=sentinels[0];goal=t('pressure.'+(si.pressure==='heavy'?'heavy':'pair'));if(si.slamT>0)goal+=' · '+t('pressure.timer',{s:(si.slamT/seconds).toFixed(1)})+(cd>0?' · '+t('pressure.wait',{c:cd}):'');if(sentinels.some(function(e){return e.exposed>0;}))goal=t('pressure.exposed');}
     }
     setT($('nextGoal'), 'goal', goal);
     $('nextGoal').classList.toggle('dangerCue', !!(situation.attack && situation.impact <= 0.5));
@@ -5638,6 +5666,8 @@ button:disabled{cursor:default}
     var fmt=function(n){return String(Math.round(n*100)/100);};
     return rows.length?'<p class="choiceCombat">'+esc(t('pressure.preview'))+' '+rows.map(function(k){return esc(t('pressure.stat.'+k))+' '+(k==='crit'?fmt(p.before[k]*100)+'%':fmt(p.before[k]))+' → '+(k==='crit'?fmt(p.after[k]*100)+'%':fmt(p.after[k]));}).join(' · ')+'</p>':'';
   }
+  // an open and a closed padlock, drawn like the skill marks beside them
+  var LOCK = ['M8 11V7.5a4 4 0 0 1 7.6-1.7', 'M8 11V7.5a4 4 0 0 1 8 0V11'].map(function (d, i) { return '<svg class="lockIcon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="' + d + '"/><rect x="5.5" y="11" width="13" height="9" rx="2.5"' + (i ? ' fill="currentColor"' : '') + '/></svg>'; });
   function showOffer() {
     offerOpen = true; syncPlay();
     var o = st.offer, chest = o.kind === 'chest';
@@ -5668,8 +5698,8 @@ button:disabled{cursor:default}
         '<span class="choiceTrack" aria-hidden="true"><span style="width:' + (100 * (2 * EK.SYN_LV - signal.after) / (2 * EK.SYN_LV)) + '%"></span></span></span>' : '';
       var intent = '<p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
       if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
-      return '<div class="ocw"><button class="ocard' + (locked ? ' locked' : '') + (signal && signal.ready ? ' comboReady' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p>' + signalHtml + '</div></button>' +
-        (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + (locked ? '🔒' : '🔓') + '</button>' : '') +
+      return '<div class="ocw" style="--c:' + COL[id] + '"><button class="ocard' + (locked ? ' locked' : '') + (signal && signal.ready ? ' comboReady' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p>' + signalHtml + '</div></button>' +
+        (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + LOCK[locked ? 1 : 0] + '</button>' : '') +
         '<details class="choiceMore"><summary>' + esc(t('flow.choiceMore')) + '</summary>' + exactPreview + '<p class="choiceRole">' + esc(t('role.' + id)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
         (evoSoon ? '<div class="hint done">' + esc(t(st.deep ? 'offer.evoHint2' : 'offer.evoHint')) + '</div>' : '') + '</details></div>';

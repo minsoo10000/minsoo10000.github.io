@@ -112,7 +112,7 @@
   }
   function setMode(m) {
     if (mode === m) return; mode = m; titleSet.visible = titleSet.dome.visible = m === 'title'; if (board) board.meshes.forEach(function (x) { x.visible = m === 'board'; });
-    if (m === 'title') { S.light(Object.assign(look(MD.PAL[0]), { fog: ['#2b6078', 11, 40], shadow: 6, sunDir: [.5, .7, .25], sunPower: 1.7, hemi: .75, back: null })); S.aim(G.V(0, 0, 0), 6); lampLight.position.set(0, 1.4, .8); lampLight.intensity = 7; S.camera.fov = 26; }
+    if (m === 'title') { S.light(Object.assign(look(MD.PAL[0]), { fog: ['#2b6078', 11, 40], shadow: 6, sunDir: [.5, .7, .25], sunPower: 1.7, hemi: .75, back: null })); S.aim(G.V(0, 0, 0), 6); lampLight.position.set(0, 1.5, 1.5); lampLight.intensity = 8; S.camera.fov = 26; }
     else { S.camera.fov = 15; boardKey = ''; }
     S.rig.set = false; stale = true;
   }
@@ -124,7 +124,7 @@
     var sw = still() ? 0 : Math.sin(time * .22) * .5; S.rig.ease = 60; S.cam(G.V(sw, 1.75, 8.4 * Math.max(1, 1.6 / (w / h))), G.V(0, 1.32, 0)); S.begin(Math.min(.05, Math.max(0, time - (A.tt || time)))); A.tt = time;
     lampPool().put(0, .06, 0, .3, 1.5, { glow: .1 + Math.sin(time * 5) * .06 });
     [['spark', -1.75, .55, 0], ['frost', 1.8, .6, 1], ['needle', -1.05, -1.1, 0], ['hive', 1.1, -1.15, 0], ['fox', 2.7, 1.5, 0], ['mortar', -2.75, 1.45, 1]].forEach(function (q, i) { putTower(q[0], q[3], q[1], 0, q[2], 1.05, -1.2 + i * .1, time + i, null); });
-    var Q = S.quads; Q.glow(0, 1.2, -.8, 3.1, '#ff9a3c', .6); Q.flat(0, 0, .05, .2, 3.4, '#ff9a40', .5);
+    var Q = S.quads; Q.glow(0, 1.2, -.8, 3.1, '#ff9a3c', .34); Q.flat(0, 0, .05, .2, 3.4, '#ff9a40', .5);
     for (var i = 0; i < 26; i++) { var x = Math.sin(i * 12.9 + time * (.1 + i % 5 * .03)) * 4, y = .5 + ((i * .37) % 1) * 2.2 + Math.sin(time * .7 + i) * .2, z = Math.cos(i * 7.7 + time * .1) * 2.5; Q.glow(x, y, z, .09, '#d8ff8a', .5 + .5 * Math.sin(time * 1.8 + i * 2)); }
     return S.end(0);
   };
@@ -136,7 +136,9 @@
     if (S.canvas.parentNode !== canvas.parentNode) { canvas.parentNode.insertBefore(S.canvas, canvas); self.fitKey = ''; } S.canvas.style.cssText = 'position:absolute;inset:0;border-radius:14px;pointer-events:none;width:' + w + 'px;height:' + h + 'px'; canvas.classList.add('is3d');
     if (self.fitKey === key && !stale) return true; self.fitKey = key; stale = false; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; self.dpr = dpr;
     S.camera.fov = wide ? 19 : 14; S.size(w, h); var pts = [[0, 0, 0], [C, 0, 0], [0, 0, N], [C, 0, N], [.4, .95, .5], [C - .4, .95, .5]].map(function (p) { return G.V(p[0], p[1], p[2]); });
-    var far = S.frame(pts, wide ? [0, .8, .6] : [0, .86, .51], { l: 5, r: 5, t: 6, b: 9 }, true); S.rig.ease = 60; A.far = far; S.haze(far + 5, far + 42);
+    // a short, wide place for the upright garden: look from a little lower, so that the beds use the width too and come out bigger
+    var lean = Math.max(0, Math.min(1, (w / h - .72) / .5)), up = .86 - .11 * lean;
+    var far = S.frame(pts, wide ? [0, .8, .6] : [0, up, Math.sqrt(1 - up * up)], { l: 5, r: 5, t: 6, b: 9 }, true); S.rig.ease = 60; A.far = far; S.haze(far + 5, far + 42);
     var a = S.project(C / 2 - .5, 0, N / 2), b = S.project(C / 2 + .5, 0, N / 2); self.T = Math.max(12, b.x - a.x); self.px = w; self.py = h; return true;
   };
   A.pick = function (px, py) { var v = S.ground(px, py, 0); return v ? { x: Math.floor(v.x), y: Math.floor(v.z) } : { x: -1, y: -1 }; };
@@ -200,7 +202,7 @@
     st.towers.forEach(function (t) {
       var c = col(t.type), kl = st.rules >= 4 ? LG.kupLv(st, t.type) : 0, g = st.rules >= 4 && t.g ? t.g : t.lvl + 1, k = t.id, d = LG.TOWERS[t.type], z = t.cy, x = t.cx; alive[k] = 1; if (enters[k] == null) enters[k] = S.time;
       var u = still() ? 1 : Math.min(1, (S.time - enters[k]) / .38), pose = H.pose(t.cx, t.cy, t.aim), want = t.aim || 0, la = lastAim[k] == null ? want : lastAim[k], df = Math.atan2(Math.sin(want - la), Math.cos(want - la)); la = lastAim[k] = la + df * Math.min(1, dt * 14);
-      var s = (1.13 + Math.min(.2, Math.floor(kl / 10) * .035) + (d.uniq ? .08 + Math.min(.2, Math.max(0, g - 2) * .025) : 0)) * (u < 1 ? .4 + .6 * G.ease.back(u) : 1);
+      var s = (1.26 + Math.min(.2, Math.floor(kl / 10) * .035) + (d.uniq ? .08 + Math.min(.2, Math.max(0, g - 2) * .025) : 0)) * (u < 1 ? .4 + .6 * G.ease.back(u) : 1);
       putTower(t.type, t.lvl, x, u < 1 ? (1 - u) * (1 - u) * .7 : 0, z, s, la, time + k, { pose: pose, glow: .05 + .05 * Math.sin(time * 3 + k) + (pose && pose.fire ? .5 * pose.fire : 0) + Math.min(.35, kl / 160) });
       Q.flat(0, x, .03, z, .92 + Math.min(.3, kl / 90), c, .34 + .05 * Math.sin(time * 3 + k)); Q.glow(x, .42, z, .5, c, .22 + (pose && pose.fire ? .4 * pose.fire : 0));
       if (g <= 3) for (i = 0; i < g; i++) pip.put(x + (i - (g - 1) / 2) * .15, .1, z + .41, time * 1.5 + i, 1);
