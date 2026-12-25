@@ -622,7 +622,7 @@
         it.appendChild(icon('tower', r.b, 34, 2, r.min)); it.appendChild(el('span', 'plus', '='));
         it.appendChild(got ? icon('tower', r.out, 44, 2, r.min) : silIcon(r.out));
         var o = I.tower(r.out);
-        it.appendChild(el('div', null, '<span class="tier t' + d.tier + '">' + esc(t('leg.tier.' + d.tier)) + '</span> ' + (got ? '<b>' + esc(o.name) + '</b><br>' + esc(o.desc) + '<br><span class="small">' + skillText(r.out, 0) + '</span>' : '<b>' + t('guide.unknown') + '</b>') +
+        it.appendChild(el('div', null, '<span class="tier t' + d.tier + '">' + esc(t('leg.tier.' + d.tier)) + '</span> ' + (got ? '<b>' + esc(o.name) + '</b><br>' + esc(o.desc) + '<br><span class="small">' + skillText(r.out, 0) + (LG.LEGENDS[r.out].skill.indexOf('stomp') >= 0 ? '<br>' + esc(t('leg.stompFade')) : '') + '</span>' : '<b>' + t('guide.unknown') + '</b>') +
           '<br><span class="small">' + esc(tname(r.a) + ' ★' + r.min + ' + ' + tname(r.b) + ' ★' + r.min) + '</span>' +
           (got && +prog.legends[r.out] > 19000000 ? '<br><span class="small got">' + esc(t('guide.firstGot', { d: fmtDay(prog.legends[r.out]) })) + '</span>' : '')));
         list.appendChild(it);
@@ -940,7 +940,7 @@
   function skillText(type, L) {
     var d = LG.LEGENDS[type], sk = LG.lskillAt(type, L || 0);
     return d.skill.map(function (k) {
-      return '<b>' + esc(t('leg.sk.' + k)) + '</b> · ' + esc(t('leg.skd.' + k, { n: k === 'chain' ? sk.chain : N(Math.round(sk.push * 10) / 10), s: N(Math.round(sk.slowT * 10) / 10) })) + (k === 'stomp' && !(G.st && !LG.roundsEnd(G.st)) ? ' (' + esc(t('leg.stompFade')) + ')' : '');
+      return '<b>' + esc(t('leg.sk.' + k)) + '</b> · ' + esc(t('leg.skd.' + k, { n: k === 'chain' ? sk.chain : N(Math.round(sk.push * 10) / 10), s: N(Math.round(sk.slowT * 10) / 10) }));
     }).join('<br>') + '<br><span class="small">' + esc(t('leg.every', { s: N(Math.round(sk.cd * 10) / 10) })) + '</span>';
   }
   var legendKeysHeld = new Set();
