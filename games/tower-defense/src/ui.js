@@ -69,7 +69,7 @@
     clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, duration || 1900);
   }
   var toastLaterT = 0;
-  function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { toast(m); }, 350); }
+  function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { if (['pickOv', 'pageOv', 'newOv'].some(function (o) { return $(o).classList.contains('on'); })) toastLater(m); else toast(m); }, 350); }   // a note waits while a choice is open, or it would lie over the cards and be gone before the garden shows
   var SCREENS = ['title', 'maps', 'guide', 'shop', 'game'];
   function show(id) {
     dismissDatedReplacement(false);
