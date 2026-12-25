@@ -1449,7 +1449,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 /* ---- improvement round 6 ---- */
 /* three lines inside the summon button, none of them on its edge */
 #mainPanel .act3 .summon b{font-size:14px;line-height:1.1}
-@media(orientation:portrait) and (max-width:534px) and (min-height:640px){.flowSeated #mainPanel .act3 button,.flowSeated #mainPanel .act3 #callBtn{height:52px}}
+@media(orientation:portrait) and (max-width:534px) and (min-height:640px){.flowSeated #mainPanel .act3 button,.flowSeated #mainPanel .act3 #callBtn{height:50px}}
 #mainPanel .act3 #callBtn{word-break:keep-all;text-wrap:balance}
 /* a phone on its side */
 @media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px){
