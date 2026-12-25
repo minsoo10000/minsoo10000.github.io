@@ -355,6 +355,10 @@ test('weekly rule changes the fight it is part of', () => {
   const a = IA.createBattle(clone(d), 2, { week: wk, at: T0 }), b = IA.createBattle(clone(d), 2, { week: none, at: T0 });
   ok(a.mods.gold > 0 && !b.mods.gold, 'the week shows in the fight');
 });
+test('the gold day doubles the gold, whatever the pouch adds', () => {
+  const d = fresh(); reach(d, 50); d.camp.purse = 12; const p = IA.dailyPlan(20261219, d), day = r => IA.createBattle(d, 20, { at: T0, daily: { key: 1, i: 0, ri: p.ri, rule: r } }).goldMul;
+  ok(Math.abs(day(D.DAILY_RULES.find(r => r.id === 'gold')) / day(D.DAILY_RULES.find(r => r.id === 'fire')) - 2) < 1e-9);
+});
 test('seasons: three months each, from the date only, a region and its own guests', () => {
   const w1 = IA.seasonAt(Date.UTC(2026, 11, 18, 12)), w2 = IA.seasonAt(Date.UTC(2027, 1, 10, 12)), sp = IA.seasonAt(Date.UTC(2027, 2, 10, 12));
   eq(w1.key, '2026-winter'); eq(w2.key, w1.key, 'December to February is one winter'); eq(sp.kind, 'spring');

@@ -59,6 +59,11 @@ test('oak: holds every blow, then bursts it back', () => {
   A.ok(f.b.ev.some(e => e.k === 'oakburst')); A.ok(f.b.F[f.b.F.length - 1].hp < last && f.b.F[0].hp < hp);
 });
 test('captain: every foe hit spills gold', () => { const f = fight('mix_tide', ['bori']); f.run(.1); A.equal(f.b.ev.filter(e => e.k === 'spill').length, f.b.F.length); A.ok(f.b.gold > 0); });
+test('captain: the spilled gold reaches the purse', () => {
+  const d = save({ best: 60, runBest: 60, cur: 41, auto: false, gold: 0 }); own(d, 'mix_tide', 40, 6); own(d, 'bori', 40, 5); d.party = ['mix_tide', 'bori'];
+  const G = IA.session(d, { at: Date.UTC(2026, 11, 20) }); G.b.H[0].cd = 0; G.b.F.forEach(f => { f.hp = f.max = 1e9; });
+  let g = 0; while (!d.gold && g++ < 600) IA.step(G, IA.T); A.ok(d.gold > 0, 'nothing fell, so all of it is spilled gold'); A.equal(d.kills | 0, 0);
+});
 test('daybreak: the whole party strikes at once, all critical', () => { const f = fight('mix_dawn', ['bori', 'doto']); f.run(.05); const hits = f.b.ev.filter(e => e.k === 'hit' && e.side === 'f'); A.ok([0, 1, 2].every(s => hits.some(h => h.from === s))); A.ok(hits.every(h => h.crit)); });
 test('encore: every friend uses their own skill again', () => { const f = fight('mix_song', ['doto', 'saebyeok', 'noeul']); f.run(.05); A.deepEqual(f.b.ev.filter(e => e.k === 'skill').map(e => e.i).sort(), [0, 1, 2, 3]); });
 test('galaxy: foes stand still', () => { const f = fight('mix_star', ['bori']); f.run(.05); f.b.ev = []; f.b.F.forEach(x => { x.t = 0; }); f.run(1.5); A.ok(f.b.freezeT > 0); A.ok(!f.b.ev.some(e => e.k === 'act' && e.side === 'f')); });

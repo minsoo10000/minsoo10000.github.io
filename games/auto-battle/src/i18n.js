@@ -20,12 +20,12 @@
     },
     sk: {
       bolt: ['Light Arrow', ['Shoots light arrows at the nearest foe', 'Arrow damage +4', 'One more arrow', 'Damage +4, shoots faster', 'One more arrow']],
-      orbit: ['Circling Lanterns', ['Two lanterns circle you and bonk whatever they touch', 'Lantern damage +3', 'One more lantern', 'Damage +3, spins faster', 'One more lantern']],
+      orbit: ['Circling Lanterns', ['Two lanterns circle you and bonk whatever they touch', 'Lantern damage +4', 'One more lantern', 'Damage +4, spins faster', 'One more lantern']],
       nova: ['Ember Burst', ['Every 3 s embers burst and push nearby foes back', 'More damage and range', 'Bursts more often', 'More damage and range', 'More often, and harder']],
       chain: ['Chain Lightning', ['Lightning hops between foes 3 times', '1 more hop, damage +5', '1 more hop, and more often', '1 more hop, damage +5', '1 more hop, and more often']],
       frost: ['Frost Ring', ['Foes near you slow down and slowly freeze', 'The ring grows wider', 'Slower and stingier', 'The ring grows wider', 'Slower and stingier']],
       mortar: ['Pebble Toss', ['Lobs stones where foes bunch up', 'Damage +10', 'Throws more often', 'Damage +10, bigger splash', 'One more stone']],
-      thorn: ['Thorn Traps', ['Drops thorn traps on the paths foes take', 'Damage +2, lasts longer', 'Drops them more often', 'Damage +2, wider', 'More often, lasts longer']],
+      thorn: ['Thorn Traps', ['Drops thorn traps on the paths foes take', 'Damage +3, lasts longer', 'Drops them more often', 'Damage +3, wider', 'More often, lasts longer']],
       armor: ['Sturdy Armor', ['Fire HP +15, armor +1', 'Fire HP +15, armor +1', 'Fire HP +15, armor +1', 'Fire HP +15, armor +1', 'Fire HP +15, armor +1']],
       haste: ['Quick Hands', ['All skill cooldowns -8%', 'Cooldowns -8% more', 'Cooldowns -8% more', 'Cooldowns -8% more', 'Cooldowns -8% more']],
       might: ['Sharp Edge', ['All damage +12%', 'Damage +12% more', 'Damage +12% more', 'Damage +12% more', 'Damage +12% more']],
@@ -56,7 +56,7 @@
     },
     syn: {
       pierce: ['Piercing Light', 'Light arrows pass through 2 more foes'], bigorb: ['Big Lantern', 'One more lantern, circling wider'],
-      icefire: ['Icefire', 'Ember Burst briefly freezes foes, and frozen foes take 30% more'], storm: ['Storm Chain', 'Lightning hops 2 more times, crit +10%'],
+      icefire: ['Icefire', 'Ember Burst briefly freezes foes, and frozen foes take 30% more'], storm: ['Storm Chain', 'Lightning crits hop up to 2 more times, crit +10%'],
       barrage: ['Barrage', 'Throws one more stone'], rime: ['Rime Thorns', 'Foes on thorn traps nearly stop'],
       hearth: ['Hearth Hug', 'The fire heals 30% after each wave, armor +2'], zap: ['Zap Arrow', 'Arrow hits spark lightning to a neighbor'],
       flamelamp: ['Flame Lantern', 'Lanterns pop in small blasts when they hit'], golden: ['Golden Touch', 'Crit kills drop one more coin'],

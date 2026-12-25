@@ -224,7 +224,7 @@
   function battleGold(d, b) {
     if (!b.H.length) return b.season ? 1.25 : 1;
     var g = b.H[0].gold; for (var i = 1; i < b.H.length; i++) g += ownGold(d, b.H[i].id) * globalMul(d);
-    return g * (b.season ? 1.25 : 1);
+    return g * (b.goldX || 1) * (b.season ? 1.25 : 1);
   }
   function ownGold(d, id) {
     var c = d.heroes[id] && d.heroes[id].g ? d.heroes[id].g.c : null, gf = giftOf(d, id);
@@ -236,6 +236,7 @@
     var ids = party(d), dl = opts.daily, at = opts.at != null ? opts.at : nowMs();
     var wk = opts.week || weekRule(at), se = opts.season || seasonAt(at);
     var mods = {}; addMods(mods, wk.m); if (dl) addMods(mods, dl.rule.m);
+    var gx = 1 + (dl && dl.rule.m.gold || 0); if (gx > 1) mods.gold -= gx - 1;   // "2x gold" doubles what falls, whatever the pouches add
     var pl = place(n);
     if (!dl && pl.route) addMods(mods, pl.route.m);
     var rule = { m: mods };
@@ -257,6 +258,7 @@
       s.shieldT = 0; b.H.push(s);
     });
     b.slow = b.H.length ? b.H[0].slow : 0;
+    if (gx > 1) b.goldX = gx;
     b.goldMul = battleGold(d, b);
     b.swift = mods.swift || 0;
     spawn(b);
@@ -1203,6 +1205,9 @@
         if (G.boostT > 0) { e.gold = sat(e.gold * 2); e.boost = 1; }
         d.gold = sat(d.gold + e.gold); d.kills++; d.mobs[e.mob] = (d.mobs[e.mob] | 0) + 1;
         if (!e.daily) d.rk[e.ri] = (+d.rk[e.ri] || 0) + 1;
+      } else if (e.k === 'spill') {
+        if (G.boostT > 0) e.v = sat(e.v * 2);
+        d.gold = sat(d.gold + e.v);   // the Treasure Ship's gold is kept like any other
       }
     }
     if (!G.quiet) push(G, b.ev);

@@ -64,7 +64,7 @@
 
     S('ns1', 'nightstall', 'flag', '첫 장사', 'First night open', '첫 밤 장사 마치기', 'Finish your first night', function (r) { return num(NT(r).nights) >= 1; }),
     S('ns2', 'nightstall', 'star', '골목 시장 졸업', 'Alley Market graduate', '9밤까지 가기', 'Reach night 9', function (r) { return num(NT(r).maxReached) >= 9; }),
-    S('ns3', 'nightstall', 'crown', '야시장 한 바퀴', 'All the way round', '48밤을 모두 넘기기', 'Get past all 48 nights', function (r) { return num(NT(r).maxReached) >= 49; }),
+    S('ns3', 'nightstall', 'crown', '야시장 한 바퀴', 'All the way round', '48밤을 모두 넘기기', 'Get past all 48 nights', function (r) { var st = NS(r).stars; return num(NT(r).maxReached) >= 49 || !!(st && num(st[47]) > 0); }),
 
     S('box1', 'box', 'box', '상자 열기', 'Box opener', '게임 3가지 해 보기', 'Try 3 different games', function (r) { return played(r) >= 3; }),
     S('box2', 'box', 'crown', '모든 게임', 'Tried them all', '게임 7가지 모두 해 보기', 'Try all 7 games', function (r) { return played(r) >= 7; }),
