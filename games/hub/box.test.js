@@ -144,6 +144,8 @@ test('stamps: milestones from each game come out as expected', () => {
   });
   const got = hubStamps.earned(r).sort();
   assert.deepStrictEqual(got, ['bb1', 'box1', 'box2', 'dd1', 'dd2', 'ek1', 'ek2', 'ia1', 'ia2', 'lg1', 'lg2', 'lg4', 'lg6', 'sk1', 'ns1', 'ns2'].sort());
+  const market = s => hubStamps.earned(store({ 'nst.director.save': { stats: { nights: 60, best: 5, maxReached: 48 }, stars: Array.from({ length: 48 }, (_, i) => i === 47 ? s : 1) } }));
+  assert.deepStrictEqual([market(0).includes('ns3'), market(1).includes('ns3')], [false, true], 'getting past night 48 is enough');
   const garden = n => hubStamps.earned(store({ 'lantern-garden:v1': { bestStage: n, cleared: { 's1-1': true } } }));
   assert.deepStrictEqual([8, 9, 48, 49].map(garden), [['lg1'], ['lg1', 'lg2'], ['lg1', 'lg2'], ['lg1', 'lg2', 'lg3']], 'clearing 1-10 reaches 2-1');
 });

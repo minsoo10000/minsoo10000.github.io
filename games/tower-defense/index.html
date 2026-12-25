@@ -8234,6 +8234,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     prog = loadProg();
     var run = savedRun('adventure');
     if (run) { startGame(run); return; }
+    // the page was closed before a chapter's present was chosen: it is still waiting, so ask again before the next stage
+    if (prog.run && prog.run.gift > 0 && prog.run.chain && Array.isArray(prog.run.chain.bag) && LG.getMap(prog.run.at)) { askTreasure(); return; }
     if (prog.run && prog.run.at != null && LG.getMap(prog.run.at)) { startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); return; }
     startStage(LG.stageAt(0), null);
   }
@@ -8521,7 +8523,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (!receipt) LGS.migrateRun(runStore); G.runReceipt = receipt;
     var laid = layOut(st);
     G.st = st; G.speed = [1, 2, 3].indexOf(prog.speed) >= 0 ? prog.speed : 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
-    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.merging = 0; clearTimeout(G.mergeT); G.picks = []; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
+    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.merging = 0; clearTimeout(G.mergeT);
+    // a Lv10 bonus not chosen yet (the page was closed, or the stage ended first) is asked for again
+    G.picks = st.result ? [] : LG.TOWER_ORDER.filter(function (k) { return LG.kupPicks(st, k) > 0; }); G.pickAt = Date.now() + 700; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
     $('game').inert = false;
     G.r.reset(); G.r.showDamage = prog.dmg; G.r.shakeMul = prog.shake ? 1 : 0;
@@ -8568,6 +8572,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (saved) G.runReceipt = saved;
     return !!saved;
   }
+
+  function leaveSave() { if (G.st && G.st.result && !G.ended) endGame(true); else saveRun(); }
 
   function resize() {
     if (!G.r || !onScreen('game')) return;
@@ -8641,6 +8647,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (st.result && !G.endTimer) { if (CGX && ADS) ADS.setPlaying(false); var me = st; G.endTimer = setTimeout(function () { if (G.st === me) endGame(); }, 700); }
     G.r.draw(st, uiState(), G.paused ? 0 : dt * Math.min(G.speed, 2));
     hud();
+    if (G.picks.length && !G.paused && !G.drag && Date.now() >= G.pickAt) openPick();   // waits for any other panel to close
   }
 
   // pairs that can merge right now: lanterns with a twin (same kind and stars) or an open recipe partner
@@ -8770,7 +8777,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         else if (e.star) banner(t('kup.star'), I.title(e.lvl) + nm + ' · ' + sub);
         else if (e.great) banner(t('kup.great'), t('kup.done', { name: nm, n: N(e.lvl) }) + ' · ' + sub);
         else toast(t('kup.done', { name: nm, n: N(e.lvl) }) + ' · ' + sub);
-        if (e.pick) { G.picks.push(e.type); setTimeout(openPick, 650); }
+        if (e.pick) { G.picks.push(e.type); G.pickAt = Date.now() + 650; }
         G.dirty = true;
       } else if (e.k === 'combo') {
         var c = LG.COMBO_BY_ID[e.id];
@@ -9506,7 +9513,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if(lockedCount){locked.appendChild(el('summary','',esc(t('plan.locked',{n:lockedCount}))));locked.appendChild(lockedBody);list.appendChild(locked);}
   }
   function openPick() {
-    var st = G.st; if (!st || st.result || $('pickOv').classList.contains('on')) return;
+    var st = G.st; if (!st || st.result || doc.querySelector('.overlay.on')) return;
     var type = null;
     while (G.picks.length && !type) { var k = G.picks.shift(); if (LG.kupPicks(st, k) > 0) type = k; }
     if (!type) return;
@@ -9522,7 +9529,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         $('pickOv').classList.remove('on'); G.paused = false; if (ADS) ADS.setPlaying(true);
         G.kupKey = ''; G.dirty = true; saveRun();
         if (LG.kupPicks(st, type) > 0) G.picks.unshift(type);
-        if (G.picks.length) setTimeout(openPick, 200);
+        G.pickAt = Date.now() + 200;
       };
       list.appendChild(btn);
     });
@@ -9758,8 +9765,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     var dlg = $('eMaps').parentNode;
     list.forEach(function (b) { var e = $(b[0]); e.style.display = ''; e.textContent = b[1]; e.className = b[2] ? 'big' : 'ghost'; dlg.appendChild(e); });
   }
-  function endGame() {
-    var st = G.st; if (G.ended) return; G.ended = true;
+  // away: the page is being closed or hidden in the moment between the last foe and this panel, so the result is kept now, without an ad
+  function endGame(away) {
+    var st = G.st; if (G.ended) return; G.ended = true; clearTimeout(G.endTimer);
     LGS.clearRun(runStore, G.runReceipt);
     if (ADS) ADS.setPlaying(false);
     $('carryParty').hidden = true; $('carryParty').innerHTML = '';
@@ -9786,6 +9794,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       var chain = LG.chainCarry(st), next = LG.nextStage(id);
       drawCarry(st, chain);
       prog.run = { at: next, chain: chain, rules: st.rules };
+      if (so && so.n === LG.STAGE_N) prog.run.gift = so.chapter;   // kept until it is chosen, even if the page closes now
       saveProg();
       $('eTitle').textContent = t('end.stageWin', { s: stageText(id) });
       $('eStars').innerHTML = [0, 1, 2].map(function (k) { return '<span class="' + (k < s ? '' : 'off') + '" style="animation-delay:' + (0.15 + k * 0.2) + 's">★</span>'; }).join('');
@@ -9839,6 +9848,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     var nextAction = gift || ['eNext','eRetry','eMaps'].map($).find(function(b){ return b.style.display !== 'none' && b.classList.contains('big'); });
     (nextAction || $('eMaps')).focus({ preventScroll:true });
     if (!route.hidden) LGR.mapThumb($('eRouteMap'), prog.run.at);
+    if (away === true) return;
     var breakKind = win && !st.daily && !st.week ? 'next' : (st.daily || st.week) ? 'result' : 'death';
     if (CGX) {
       var nextOf = win && !trial && next ? LG.stageOf(next) : null;
@@ -9868,24 +9878,41 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     box.appendChild(row);
     box.appendChild(el('p','small', t('audit.carrySummary',{g:N(chain.gold),l:N(Math.min(st.maxLives, st.rules >= 9 ? Math.max(chain.lives,Math.ceil(st.maxLives/2)) : chain.lives))})));
   }
+  // the three presents of a chapter; taking one changes only what the next stage starts with
+  function treasures(chap) { return [['gold', t('tr.gold', { n: N(150 * chap) })], ['heal', t('tr.heal')], ['lantern', t('tr.lantern')]]; }
+  function takeTreasure(kind, chap) {
+    var ch = prog.run.chain;
+    if (kind === 'gold') ch.gold += 150 * chap;
+    else if (kind === 'heal') ch.lives = 1e9;
+    else { var pool = LG.TOWER_ORDER.filter(function (k) { return !LG.TOWERS[k].special; }); for (var i = 0; i < 2; i++) ch.bag.push({ t: pool[Math.floor(Math.random() * pool.length)], g: 2, s: 80 }); }
+    delete prog.run.gift; saveProg(); sfx('upgrade');
+  }
   function showTreasure(chap) {
     var box = $('treasure'); box.innerHTML = ''; box.style.display = 'flex';
     box.appendChild(el('p', 'small', t('end.treasure')));
-    var gold = 150 * chap, eNext = $('eNext'), eMaps = $('eMaps');
-    eNext.disabled = eMaps.disabled = true;   // leaving now would lose the present for good
-    [['gold', t('tr.gold', { n: N(gold) })], ['heal', t('tr.heal')], ['lantern', t('tr.lantern')]].forEach(function (o) {
+    var eNext = $('eNext'), eMaps = $('eMaps');
+    eNext.disabled = eMaps.disabled = true;   // choose first; a page closed here asks again on the next start
+    treasures(chap).forEach(function (o) {
       var b = el('button', 'ghost', esc(o[1]));
       b.onclick = function () {
-        var ch = prog.run.chain;
-        if (o[0] === 'gold') ch.gold += gold;
-        else if (o[0] === 'heal') { ch.lives = 1e9; var nl = $('eNextLives'); if (nl && G.st) nl.innerHTML = t('end.nextLives', { n: '<b>' + N(G.st.maxLives) + '</b>' }); }
-        else { var pool = LG.TOWER_ORDER.filter(function (k) { return !LG.TOWERS[k].special; }); for (var i = 0; i < 2; i++) ch.bag.push({ t: pool[Math.floor(Math.random() * pool.length)], g: 2, s: 80 }); }
-        saveProg(); sfx('upgrade');
+        takeTreasure(o[0], chap);
+        if (o[0] === 'heal') { var nl = $('eNextLives'); if (nl && G.st) nl.innerHTML = t('end.nextLives', { n: '<b>' + N(G.st.maxLives) + '</b>' }); }
         box.innerHTML = '<p class="tag" style="margin:0">✓ ' + esc(o[1]) + '</p>';
-        eNext.disabled = eMaps.disabled = false; drawCarry(G.st, ch); eNext.focus({ preventScroll: true });
+        eNext.disabled = eMaps.disabled = false; drawCarry(G.st, prog.run.chain); eNext.focus({ preventScroll: true });
       };
       box.appendChild(b);
     });
+  }
+  // the same choice on the way back in, before the next stage starts with it
+  function askTreasure() {
+    var chap = prog.run.gift, list = $('pickList'); list.innerHTML = '';
+    $('pickTitle').textContent = t('end.chapter', { c: N(chap) });
+    treasures(chap).forEach(function (o) {
+      var b = el('button', 'ghost pick', '<b>' + esc(o[1]) + '</b>');
+      b.onclick = function () { $('pickOv').classList.remove('on'); takeTreasure(o[0], chap); startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); };
+      list.appendChild(b);
+    });
+    $('pickOv').classList.add('on'); list.firstChild.focus({ preventScroll: true });
   }
   function afterEnd(action) {
     $('endOv').classList.remove('on'); $('game').inert = false;
@@ -10247,8 +10274,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     root.addEventListener('resize', function () { clearDrag(); resize(); placeTip(); });
     // the board follows its own space: the lesson card leaving, a hint line appearing, the window turning
     if (root.ResizeObserver) new root.ResizeObserver(function () { resize(); }).observe($('boardWrap'));
-    doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else saveRun(); } });
-    root.addEventListener('pagehide', saveRun);
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden && onScreen('game')) { if (G.st && !G.st.result && !G.paused) pause(true); else leaveSave(); } });
+    root.addEventListener('pagehide', leaveSave);
     // A letter shortcut follows the physical key when the key itself is not a Latin letter (Korean input mode), and ignores Caps Lock.
     function keyOf(e) {
       var k = e.key || '', m = /^Key([A-Z])$/.exec(e.code || '');

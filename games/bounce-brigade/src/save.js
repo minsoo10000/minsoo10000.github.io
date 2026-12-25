@@ -40,6 +40,7 @@
     }
     d.schema = Math.max(v, SCHEMA);
     d.missions = d.missions.filter(function (m) { return isObj(m) && TPL[m.t]; });
+    d.missions.forEach(function (m) { if (CAPS[m.t] && m.need > CAPS[m.t]) m.need = CAPS[m.t]; });   // older saves may hold one nobody can finish
     fillMissions(d);
     // the old capped shop became the endless one: every level bought there moves across, nothing is lost
     var MOVE = { power: 'power', balls: 'balls', hearts: 'hearts', reroll: 'reroll', coins: 'candy' };
@@ -193,7 +194,7 @@
   // Three at a time. Finishing one gives XP and candy and brings the next, a little bigger. No timers, nothing expires.
   var TPL = {
     kills:   { scope: 'run',   steps: [15, 30, 50, 70, 90, 120],        text: '한 원정에서 몬스터 {n}마리 쓰러뜨리기' },
-    crates:  { scope: 'run',   steps: [3, 5, 8, 10, 14, 18],             text: '한 원정에서 상자 {n}개 열기' },
+    crates:  { scope: 'run',   steps: [3, 5, 6, 8, 8, 8],                text: '한 원정에서 상자 {n}개 열기' },
     stages:  { scope: 'run',   steps: [2, 3, 4, 5, 5, 5],                text: '한 원정에서 {n}판 깨기' },
     volley:  { scope: 'run',   steps: [20, 40, 70, 110, 160, 220],       text: '한 번 쏴서 피해 {n} 주기' },
     balls:   { scope: 'run',   steps: [10, 14, 18, 22, 26, 30],          text: '공을 {n}개까지 늘리기' },
@@ -206,12 +207,14 @@
     daily:   { scope: 'run',   steps: [1, 1, 1, 1, 1, 1],                text: '오늘의 원정 한 번 가기' }
   };
   var TPL_IDS = Object.keys(TPL);
+  // the most one trip can hold: a single wall has up to 8 boxes, the eight walls of a daily trip about 600 bricks
+  var CAPS = { crates: 8, kills: 600 };
   function hashN(s) { var h = 2166136261 >>> 0; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
   function target(t, tier) {
     var st = TPL[t].steps, n = st[Math.min(tier, st.length - 1)];
     if (tier >= st.length && TPL[t].scope === 'total') n = Math.round(n * (1 + 0.35 * (tier - st.length + 1)));
     if (tier >= st.length && (t === 'volley' || t === 'kills')) n = Math.round(n * (1 + 0.2 * (tier - st.length + 1)));
-    return n;
+    return CAPS[t] ? Math.min(CAPS[t], n) : n;
   }
   function newMission(d) {
     var n = d.missionN++, tier = Math.floor(n / 4), used = d.missions.map(function (m) { return m.t; });

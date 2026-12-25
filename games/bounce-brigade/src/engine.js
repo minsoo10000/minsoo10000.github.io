@@ -361,7 +361,7 @@
     heart: { name: '용의 심장',   text: '최대 하트 +1, 하트 하나 채우기', icon: '❤️' },
     pouch: { name: '공 주머니',   text: '공 +5개', icon: '👝' },
     star:  { name: '별 나침반',   text: '판마다 별 칸이 하나 더', icon: '🧭' },
-    boom:  { name: '화약 상자',   text: '폭탄 칸이 하나 더, 폭발 피해 ×2', icon: '🧨' }
+    boom:  { name: '화약 상자',   text: '폭탄 칸이 더 생기고, 폭발 피해 ×2', icon: '🧨' }
   };
   var RELIC_IDS = ['might', 'heart', 'pouch', 'star', 'boom'];
 

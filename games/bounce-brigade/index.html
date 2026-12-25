@@ -1120,7 +1120,7 @@ canvas.in3d { background:none!important; }
     heart: { name: '용의 심장',   text: '최대 하트 +1, 하트 하나 채우기', icon: '❤️' },
     pouch: { name: '공 주머니',   text: '공 +5개', icon: '👝' },
     star:  { name: '별 나침반',   text: '판마다 별 칸이 하나 더', icon: '🧭' },
-    boom:  { name: '화약 상자',   text: '폭탄 칸이 하나 더, 폭발 피해 ×2', icon: '🧨' }
+    boom:  { name: '화약 상자',   text: '폭탄 칸이 더 생기고, 폭발 피해 ×2', icon: '🧨' }
   };
   var RELIC_IDS = ['might', 'heart', 'pouch', 'star', 'boom'];
 
@@ -2623,6 +2623,7 @@ canvas.in3d { background:none!important; }
     }
     d.schema = Math.max(v, SCHEMA);
     d.missions = d.missions.filter(function (m) { return isObj(m) && TPL[m.t]; });
+    d.missions.forEach(function (m) { if (CAPS[m.t] && m.need > CAPS[m.t]) m.need = CAPS[m.t]; });   // older saves may hold one nobody can finish
     fillMissions(d);
     // the old capped shop became the endless one: every level bought there moves across, nothing is lost
     var MOVE = { power: 'power', balls: 'balls', hearts: 'hearts', reroll: 'reroll', coins: 'candy' };
@@ -2776,7 +2777,7 @@ canvas.in3d { background:none!important; }
   // Three at a time. Finishing one gives XP and candy and brings the next, a little bigger. No timers, nothing expires.
   var TPL = {
     kills:   { scope: 'run',   steps: [15, 30, 50, 70, 90, 120],        text: '한 원정에서 몬스터 {n}마리 쓰러뜨리기' },
-    crates:  { scope: 'run',   steps: [3, 5, 8, 10, 14, 18],             text: '한 원정에서 상자 {n}개 열기' },
+    crates:  { scope: 'run',   steps: [3, 5, 6, 8, 8, 8],                text: '한 원정에서 상자 {n}개 열기' },
     stages:  { scope: 'run',   steps: [2, 3, 4, 5, 5, 5],                text: '한 원정에서 {n}판 깨기' },
     volley:  { scope: 'run',   steps: [20, 40, 70, 110, 160, 220],       text: '한 번 쏴서 피해 {n} 주기' },
     balls:   { scope: 'run',   steps: [10, 14, 18, 22, 26, 30],          text: '공을 {n}개까지 늘리기' },
@@ -2789,12 +2790,14 @@ canvas.in3d { background:none!important; }
     daily:   { scope: 'run',   steps: [1, 1, 1, 1, 1, 1],                text: '오늘의 원정 한 번 가기' }
   };
   var TPL_IDS = Object.keys(TPL);
+  // the most one trip can hold: a single wall has up to 8 boxes, the eight walls of a daily trip about 600 bricks
+  var CAPS = { crates: 8, kills: 600 };
   function hashN(s) { var h = 2166136261 >>> 0; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
   function target(t, tier) {
     var st = TPL[t].steps, n = st[Math.min(tier, st.length - 1)];
     if (tier >= st.length && TPL[t].scope === 'total') n = Math.round(n * (1 + 0.35 * (tier - st.length + 1)));
     if (tier >= st.length && (t === 'volley' || t === 'kills')) n = Math.round(n * (1 + 0.2 * (tier - st.length + 1)));
-    return n;
+    return CAPS[t] ? Math.min(CAPS[t], n) : n;
   }
   function newMission(d) {
     var n = d.missionN++, tier = Math.floor(n / 4), used = d.missions.map(function (m) { return m.t; });
@@ -4287,7 +4290,7 @@ canvas.in3d { background:none!important; }
       "별 나침반": "Star Compass",
       "판마다 별 칸이 하나 더": "One more star cell every board",
       "화약 상자": "Powder Keg",
-      "폭탄 칸이 하나 더, 폭발 피해 ×2": "One more bomb cell, blasts deal ×2"
+      "폭탄 칸이 더 생기고, 폭발 피해 ×2": "More bomb cells, blasts deal ×2"
   };
   var TH = { tut1: { ko: "1. 판 아무 곳이나 누른 채로 쏠 곳을 겨눠요. 점선이 공이 갈 길이에요.<br>\n       2. 손을 떼면 공이 차례로 날아가 벽돌처럼 꽉 찬 몬스터들 사이를 튕기며 와르르 부숴요.<br>\n       3. 공이 다 돌아오면 몬스터가 한 줄 내려와요. 맨 아래의 적은 없어지지 않고 발사마다 하트를 깎아요. 벽돌과 상자를 모두 깨야 통과해요. 무적 스위치와 구슬은 제외예요.<br>\n       4. <b>+1</b> 구슬은 공을, 반짝이는 <b>별 칸</b>은 그 한 발 피해를 두 배로, <b>새싹 칸</b>은 보물 상자를 키워 줘요.<br>\n       5. 깨면 하트, 공, 강화를 들고 다음 스테이지로 가요. 하트를 다 잃으면 1부터예요. 사탕으로 상점에서 강화하면 더 멀리 가요. 강화도 스테이지도 끝이 없어요.", en: "1. Press anywhere on the board and hold to aim. The dotted line shows where your balls will go.<br>\n       2. Let go and the balls fly out one after another, bouncing through the packed wall of monsters and smashing them to bits.<br>\n       3. When every ball is back, the monsters step down one row. In new expeditions, enemies at the floor remain and cost hearts after each volley until destroyed. Break every brick and crate to clear; indestructible switches and orbs are excluded.<br>\n       4. <b>+1</b> orbs give you more balls, a glowing <b>star block</b> doubles that shot's damage, and a <b>sprout block</b> grows treasure chests.<br>\n       5. Clear a stage and you carry your hearts, balls and boosts to the next one. Lose every heart and it's back to 1. Spend candy in the shop to go further. Boosts and stages never end." } };
   var META = {

@@ -171,6 +171,12 @@ test('save: missions finish and refill', () => {
   const out = S.recordRun(d, B.summary(st), {}); eq(out.done.length, 2); eq(d.missions.length, 3); ok(d.missions.some(m => m.t === 'boss'));
   ok(S.swapMission(d, 0) && !S.swapMission(d, 1), 'one swap between runs');
 });
+test('save: no mission asks for more than one trip can hold', () => {
+  const boxes = Math.max(...B.PICTURES.map(p => p.rows.reduce((n, r) => { for (let c = 0; c < 15; c++) if ((r.length === 8 ? r[c < 8 ? c : 14 - c] : r[c]) === 'c') n++; return n; }, 0)));
+  const d = S.migrate(null); let worst = 0, kills = 0; for (let i = 0; i < 400; i++) { d.missions = []; S.fillMissions(d); d.missions.forEach(m => { if (m.t === 'crates') worst = Math.max(worst, m.need); if (m.t === 'kills') kills = Math.max(kills, m.need); }); }
+  eq([worst, kills], [boxes, 600]);
+  eq(S.migrate({ missions: [{ t: 'crates', need: 18, have: 0, tier: 5 }] }).missions[0].need, boxes, 'an unreachable one from an older save');
+});
 test('save: shop costs and limits', () => {
   const d = S.migrate(null); d.candy = 10000; let n = 0; while (S.buy(d, 'balls', B.SHOP.balls.max)) n++;
   eq([n, d.shop.balls, d.candy], [5, 5, 10000 - (80 + 240 + 600 + 1200 + 2000)]); const d2 = S.migrate(null); ok(!S.buy(d2, 'hearts', 3), 'needs candy');
