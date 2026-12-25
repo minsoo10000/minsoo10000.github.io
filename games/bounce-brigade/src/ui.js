@@ -118,7 +118,7 @@
 
   // ---------------------------------------------------------------- screens
   var SCREENS = ['title', 'play', 'map', 'shop', 'codex', 'verify', 'settings'];
-  var OVERLAYS = ['pick', 'melt', 'pause', 'result', 'tut'];
+  var OVERLAYS = ['pick', 'melt', 'pause', 'ask', 'result', 'tut'];
   var screenId = '', shopReturn = 'title';
   function show(id) {
     if (id !== screenId && padFocus && document.activeElement === padFocus && padFocus.blur) padFocus.blur();
@@ -127,6 +127,7 @@
     SCREENS.concat(OVERLAYS).forEach(function (s) { var e = $(s); if (e) e.classList.toggle('on', s === id); });
     if (OVERLAYS.indexOf(id) >= 0 && st) $('play').classList.add('on');
     if (id === 'pause') pauseFocus();
+    else if (id === 'ask') { $('play').setAttribute('inert', ''); if ($('btnAskKeep').focus) $('btnAskKeep').focus({ preventScroll: true }); }
     else if (id === 'pick') {
       $('play').setAttribute('inert', '');
       var first = $('pickCards').querySelector && $('pickCards').querySelector('[data-pick]');
@@ -226,14 +227,47 @@
     staleArm = ''; d.staleRuns = (Array.isArray(d.staleRuns) ? d.staleRuns : []).concat([d.run]).slice(-5); d.run = null;
     return save();
   }
-  // starting something new while another saved run waits: that run ends as a rest stop (half rewards), never lost silently
+  // Only one run is saved at a time, so starting another ends the one that waits. The player is asked first (askEnd);
+  // a run with no shot yet has nothing to lose and is simply replaced.
+  var ask = null;
+  function runId() { return d.run ? d.run.key + '|' + d.run.log : ''; }
+  function runName(s) {
+    if (s.stageNo) return words('스테이지 ', 'stage ') + fmt(s.stageNo);
+    if (s.mode === 'daily') return s.day === B.dayKey() ? words('오늘의 원정', "today's run") : words('지난 날짜의 원정', 'an earlier daily run');
+    if (s.mode === 'weekly') return s.day === B.mondayOf(B.dayKey()) ? words('이번 주 원정', "this week's run") : words('지난 주 원정', 'an earlier weekly run');
+    return words('새 원정', 'the new run');
+  }
+  function askEnd(next, journey) {
+    if (!d.run || !d.run.log || isRetiredFree(d.run)) return false;
+    var old = B.replay(d.run.key, d.run.log); if (!old || old.over || !old.log.length) return false;
+    ask = { key: next.key, journey: !!journey, id: runId(), from: ask ? ask.from : screenId || 'title' };
+    var kept = old.mode === 'daily' || old.mode === 'weekly', name = kept || old.stageNo ? runName(old) : words('하던 원정', 'your saved run');
+    $('askTitle').textContent = words('하던 판을 끝낼까요?', 'End the run you started?');
+    $('askWhere').textContent = name.charAt(0).toUpperCase() + name.slice(1) + (old.stageNo ? '' : ' ' + old.stage + '/' + old.waves) + ' · ' + fmt(old.score) + words('점', ' points');
+    $('askCost').textContent = words('새로 시작하면 이 판은 여기서 끝나요. 보상은 절반만 받아요.', 'Starting another run ends this one here, with half the rewards.') +
+      (kept ? words(' 점수는 기록에 남지 않아요.', ' Its score is not kept as a record.') : '');
+    $('btnAskKeep').textContent = words('하던 판 이어서 하기', 'Keep playing it');
+    $('btnAskEnd').textContent = old.key === next.key ? words('끝내고 처음부터 다시', 'End it and start over') : words('끝내고 시작: ', 'End it and start ') + runName(next);
+    $('btnAskBack').textContent = words('돌아가기', 'Back');
+    // a double tap on the button that opened this must not end the run
+    var end = $('btnAskEnd'), mine = ask; end.disabled = true; later(function () { if (ask === mine) end.disabled = false; }, 400);
+    show('ask'); return true;
+  }
+  function askKeep() { if (!ask) return; var from = ask.from; ask = null; if (!resume() && screenId === 'ask') show(from); }
+  function askBack() { if (!ask) return; var from = ask.from; ask = null; show(from); }
+  function askGo() {
+    if (!ask || $('btnAskEnd').disabled) return;
+    var a = ask; if (!st) refreshFromDisk();
+    start(a.key, a.journey, a.id); if (ask === a) askBack();   // could not start (the reason is in the toast): back where it was asked
+  }
+  // ends the saved run as a rest stop (half rewards), never lost silently
   function closeSaved() {
     var old = B.replay(d.run.key, d.run.log); if (!old) return setAsideRun(); d.run = null;
     if (old && !old.over && old.log.length) { B.quit(old); S.recordRun(d, B.summary(old), {}); toast(T('하던 판은 쉬어 가기로 마쳤어요')); }
     return save();
   }
   function begin(s, journey) {
-    inputOwner = 'native';
+    inputOwner = 'native'; ask = null;
     if (!practice && d.run && !(d.run.key === s.key && d.run.log === s.log.join('')) && !closeSaved())return false;
     s.journeyRun = !!journey;
     if (CGM) { cgHide(); if (s.journeyRun && num(s.stageNo) === 1) cgContMark(false); }
@@ -249,13 +283,14 @@
     if (!d.run || !d.run.journey || d.run.key === key) return false;
     toast(T('하던 스테이지 {n}부터 먼저 이어서 해요', { n: fmt((B.parseKey(d.run.key) || {}).stageNo) })); return true;
   }
-  function start(key, journey) {
+  function start(key, journey, endId) {
     var requested=B.parseKey(key);
     if(requested&&requested.trial)return startPractice(key,false,true);
     if(requested&&retiredKey(key)){toast(retiredNote(),3600);return false;}
     if (journeyWaits(key)) return false;
     practice = false;
     var s = B.newGame(key); if (!s) { toast(T('이 원정은 열 수 없어요')); return false; }
+    if (endId !== runId() && askEnd(s, journey)) return false;   // endId: the player already agreed to end exactly this run
     if(!archiveRetiredFree())return false;
     peakLeft = 0;
     // a first-time player is bouncing after one tap: no tutorial wall, just a short hint on the board (the full how-to is in settings)
@@ -1174,7 +1209,7 @@
   }
   function dialogTab(ev) {
     if (ev.key !== 'Tab') return false;
-    var panel = $('pause').classList.contains('on') ? $('pause') : $('pick');
+    var panel = $('pause').classList.contains('on') ? $('pause') : $('ask').classList.contains('on') ? $('ask') : $('pick');
     if (!panel.classList.contains('on')) return false;
     var buttons = Array.prototype.filter.call(panel.querySelectorAll('button, a[href]'), function (b) { return !b.hidden && !b.disabled && !b.classList.contains('hidden') && (!b.getClientRects || b.getClientRects().length); });
     if (!buttons.length) return false;
@@ -1298,10 +1333,11 @@
     if (ev.repeat && pauseKey) return;
     if (pauseKey) {
       if ($('pause').classList.contains('on')) { ev.preventDefault(); $('btnResume').click(); }
+      else if (ev.key === 'Escape' && $('ask').classList.contains('on')) { ev.preventDefault(); askBack(); }
       else if (st && !st.over && $('play').classList.contains('on') && !$('pick').classList.contains('on') && !$('tut').classList.contains('on')) { ev.preventDefault(); $('btnPause').click(); }
       return;
     }
-    if ($('pick').classList.contains('on')) {
+    if ($('pick').classList.contains('on') || $('ask').classList.contains('on')) {
       if (ev.repeat && (ev.key === 'Enter' || ev.key === ' ')) ev.preventDefault();
       return;
     }
@@ -1860,6 +1896,9 @@
   document.addEventListener('fullscreenchange', syncNative);
   on('btnPlay', function () { if(!st)refreshFromDisk();if (d.run&&!isRetiredFree(d.run)) resume(); else startJourney(); });
   on('btnDaily', function () { start(B.allBricksKey(B.dailyKey(B.dayKey()))); });
+  on('btnAskKeep', askKeep);
+  on('btnAskEnd', askGo);
+  on('btnAskBack', askBack);
   on('btnMap', function () { renderMap(); show('map'); });
   on('btnShop', function () { shopReturn='title';renderShop(); show('shop'); });
   on('btnResShop', function () { if(!resultGrowth||!resultGrowth.jr||practice||storageState)return;shopReturn='result';renderShop();show('shop'); });
