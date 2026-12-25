@@ -1041,7 +1041,7 @@
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
     $('resCarry').textContent = sum.won ? !sum.fell && sum.low ? t('res.starAll') : t('res.starMissing', { a: sum.stars, b: [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
-    $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + ' ' + num(EK.shownLv(st, id)); }).join(' · ') }) : '';
+    $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + '\u00a0' + num(EK.shownLv(st, id)); }).join(' · ') }) : '';
     $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.toggle('hidden', !sum.won || calm);
     root.clearTimeout(skipT); if (sum.won && !calm) skipT = root.setTimeout(function () { $('btnResSkip').classList.add('hidden'); }, 900);   // the stars have landed: nothing is left to skip
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small">' +

@@ -1,0 +1,59 @@
+'use strict';
+// The fault that kept coming back in every round of looking at the games with fresh eyes: words and buttons cut off, covered, or past
+// the edge of the window, mostly on a phone held sideways, on a low computer window and in English. The everyday screens of
+// each game are gone through at those sizes and every text and button on them is measured (tests/screen-audit.js).
+const A = require('assert/strict'), http = require('http'), fs = require('fs'), path = require('path'), pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core'), audit = require('./screen-audit.js');
+const root = path.resolve(__dirname, '../..');
+const srv = http.createServer((q, r) => { try { let f = path.join(root, new URL(q.url, 'http://local').pathname); if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); r.setHeader('Content-Type', f.endsWith('.js') ? 'application/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html; charset=utf-8'); r.end(fs.readFileSync(f)); } catch { r.writeHead(404).end(); } });
+const VIEWS = [['phone', 390, 664, 'ko-KR'], ['phone', 390, 664, 'en-US'], ['sideways', 844, 340, 'ko-KR'], ['sideways', 844, 340, 'en-US'], ['computer', 1440, 800, 'ko-KR'], ['low window', 1366, 650, 'en-US']];
+const GAMES = {
+  'tower-defense/': async (p, look) => { await p.click('#btnPlay'); await p.waitForTimeout(500); await look('first lesson'); for (const b of ['#bSummon', '#callBtn']) await p.click(b, { trial: true }); },
+  'tower-defense/#later': async (p, look) => {
+    await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 50000, meta: { pow: 60, gold: 60 }, run: null, bestStage: 24, recipes: {}, runs: 9 }))); await p.reload(); await p.waitForTimeout(400);
+    await p.click('#btnPlay'); await p.waitForTimeout(400); A.ok(await p.locator('#headSkip').isVisible()); await look('where to begin');
+  },
+  // four friends, a goal, a wall and "try again" at the same time: the fullest everyday screen
+  'idle-adventure/': async (p, look) => {
+    await p.click('#titleGo'); await p.evaluate(() => { for (let i = 0; i < 60; i++) { const G = IAUI.G(); for (let k = 0; k < 400; k++) IA.step(G, .1); document.getElementById('btnMain').click(); } });
+    for (let k = 0; k < 14; k++) { await p.waitForTimeout(250); if (!await p.evaluate(() => { const o = [...document.querySelectorAll('[id^=ov]')].find(e => e.getClientRects().length); if (!o) return false; const b = [...o.querySelectorAll('button')].filter(e => e.getClientRects().length && !e.disabled), x = b.find(e => /반가워|닫기|확인|좋아|×|✕|Close|Nice|Welcome|OK/.test(e.innerText + (e.getAttribute('aria-label') || ''))) || b[b.length - 1]; x.click(); return true; })) break; }
+    await p.waitForTimeout(700); await look('four friends before a wall');
+  },
+  'auto-battle/': async (p, look) => {
+    await p.click('#btnPlay'); await p.evaluate(() => { const s = EKUI.state(); s.skills.bolt = 2; s.skills.might = 1; s.order = ['bolt', 'might']; s.phase = 'offer'; s.offer = { kind: 'skill', ch: ['might', 'orbit', 'armor'], left: 0 }; EKUI.tick(0); });
+    await p.locator('#offerCards .ocard').first().waitFor(); await p.waitForTimeout(500); await look('level up'); A.equal(await p.locator('#toast.on:not(.top)').count(), 0, 'no note lies on the cards');
+  },
+  'bounce-brigade/': async (p, look, view) => {
+    await p.click('#btnPlay'); await p.waitForTimeout(300); if (await p.locator('#btnTutOk').isVisible()) await p.click('#btnTutOk'); await p.waitForTimeout(300); await look('aiming');
+    if (view[0] === 'phone') return; const tops = () => p.evaluate(() => ['.hud', '.combatReadout', '.tools'].map(s => Math.round(document.querySelector('#play ' + s).getBoundingClientRect().top))), at = await tops();
+    await p.evaluate(() => { document.getElementById('hHint').textContent = document.documentElement.lang === 'en' ? 'Almost there! Shoot when the dotted line ends at a yellow-framed brick' : '거의 다 깼어요! 점선이 노란 테두리 벽돌에 닿으면 쏘세요'; }); if (view[0] === 'sideways') A.deepEqual(await tops(), at, 'the side panels keep their places when the hint grows');
+  },
+  'night-stall/': async (p, look) => { await p.click('#main'); await p.waitForTimeout(700); await look('first night'); await p.evaluate(() => { NightStall._run().coins = 999; }); await p.waitForTimeout(500); await look('both rows of buttons'); },
+  'skiffstamp/': async (p, look, view) => {
+    await p.evaluate(() => { const r = __sky.rec; for (const k in r.levels) r.levels[k] = 25; r.best = 9000; r.flights = 12; }); await p.click('#play'); await p.waitForTimeout(400); await look('on the sling'); await p.click('#launch'); await p.waitForTimeout(300);
+    await p.evaluate(() => { for (const k of ['sail', 'rocket', 'bag', 'feather', 'scarf', 'gold']) __sky.run.gifts[k] = 1; }); await p.waitForTimeout(100); await look('in the air');
+    if (view[0] === 'sideways') { const r = await p.evaluate(() => { const g = document.getElementById('gifts'); g.replaceChildren(...Array.from({ length: 7 }, () => document.createElement('span'))); const b = g.getBoundingClientRect(), i = document.getElementById('instruments').getBoundingClientRect(); return { bottom: b.bottom, right: b.right, inst: i.left }; }); A.ok(r.bottom <= 100 && r.right <= r.inst + 1, 'seven gifts stay above the plane and beside the numbers: ' + JSON.stringify(r)); }
+  },
+  '#stamps': async (p, look) => {
+    await p.evaluate(() => { localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: { 's1-1': 1 }, stars: { 's1-1': 3 }, best: {}, daily: {}, weekly: {}, codex: {}, tutorial: true, shards: 20, meta: {}, run: null, bestStage: 6, recipes: {}, runs: 3 })); localStorage.setItem('diceDungeon.v1', JSON.stringify({ schema: 7, runs: 6, chainBest: 14, chainRuns: 6, stages: { '1-1': 7 } })); }); await p.reload(); await p.waitForTimeout(700);
+    A.ok(await p.locator('#newPop').isVisible(), 'the new stamps are told'); await look('new stamps');
+    A.deepEqual(await p.evaluate(() => { const a = document.getElementById('newPop').getBoundingClientRect(); return [...document.querySelectorAll('h1,.bars>*,main a')].filter(e => { const b = e.getBoundingClientRect(); return b.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; }).map(e => e.innerText.slice(0, 30)); }), [], 'the stamp card lies on nothing');
+  }
+};
+(async () => {
+  await new Promise(r => srv.listen(0, '127.0.0.1', r)); let bad = 0;
+  for (const engine of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
+    const b = await pw[engine].launch({ headless: true });
+    try {
+      await Promise.all(Object.entries(GAMES).map(async ([dir, play]) => {
+        for (const view of VIEWS) {
+          const c = await b.newContext({ viewport: { width: view[1], height: view[2] }, locale: view[3], reducedMotion: 'reduce' }), p = await c.newPage(), at = [engine, dir, view.join(' ')].join(' · ');
+          try {
+            await p.goto('http://127.0.0.1:' + srv.address().port + '/games/' + dir.replace(/#.*/, '') + '?flat'); await p.waitForTimeout(400);
+            await play(p, async what => { let f; for (let k = 0; k < 4; k++) { f = await p.evaluate(audit); if (!f.length) break; await p.waitForTimeout(400); } A.deepEqual(f, [], what); }, view); console.log('PASS', at);
+          } catch (e) { bad++; console.error('FAIL', at, String(e.message).slice(0, 900)); } finally { await c.close(); }
+        }
+      }));
+    } finally { await b.close(); }
+  }
+  if (bad) process.exitCode = 1;
+})().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => srv.close());
