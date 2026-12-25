@@ -307,6 +307,9 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .kuprow.poor .kc { background: rgba(255, 255, 255, .08); color: var(--muted); }
 .kuprow:active { transform: scale(.98); }
 .pick { text-align: left; border-radius: 18px; }
+.headpick { display: flex; flex-direction: column; gap: 3px; align-items: center; height: auto; padding: 12px 14px; line-height: 1.35; }
+.headpick b { font-size: 18px; }
+.headpick span { font-size: 13px; font-weight: 600; word-break: keep-all; }
 #tpMerge:disabled { opacity: .4; }
 /* shop and codex */
 #shop { padding: calc(14px + var(--safe-t)) 14px calc(14px + var(--safe-b)); gap: 10px; overflow-y: auto; }

@@ -339,7 +339,7 @@
   function knownRecipes(st) { return (st.rb || []).filter(function (r) { return r.on; }); }
   // three pages to pick from: new recipes first, then a stronger copy of one already known
   function drawPages(st) {
-    var dice = { rng: hashSeed('offer:' + st.srng + ':' + st.chain) }, unknown = shuffled(st.rb.filter(function (r) { return !r.on; }), dice), known = shuffled(knownRecipes(st), dice);
+    var dice = { rng: hashSeed('offer:' + st.srng + ':' + st.chain + (st.morePages ? '+' + st.morePages : '')) }, unknown = shuffled(st.rb.filter(function (r) { return !r.on; }), dice), known = shuffled(knownRecipes(st), dice);
     st.pages = unknown.slice(0, 3).map(function (r) { return { t: r.out }; });
     while (st.pages.length < 3 && known.length) st.pages.push({ t: known.shift().out, up: 1 });
   }
@@ -354,6 +354,7 @@
       st.hand.push({ t: p.gift, g: p.g, s: 0 });
     }
     st.pages = null; st.pv++;
+    if (st.morePages) { st.morePages--; drawPages(st); }   // a head start still shows the pages of the stages it passed
     logMove(st, ['g', i]);
     emit(st, { k: 'page', type: p.t, up: !!p.up, gift: p.gift || null, g: p.g || 0 });
     return { ok: true, type: p.t, up: !!p.up, gift: p.gift || null, g: p.g || 0 };
@@ -1236,6 +1237,7 @@
     st.chain = chain.n || 0;
     st.chainBonus = chain.bonus || 0;
     st.hpMul = chainHp(st.chain, st.rules);
+    if (chain.head) st.head = Math.min(HEAD_MAX, chain.head | 0);
     if (st.rules >= 4) {
       var mg = st.meta ? st.meta.gold : 0;
       st.gold = st.chain ? (chain.gold || 0) + CHAIN_GIFT + 5 * mg : st.gold + 20 * mg;
@@ -1259,6 +1261,7 @@
           for (k in (chain.ub || {})) if (UNIQUES[k]) st.ub[k] = Math.max(0, chain.ub[k] | 0);
         }
         if (chain.first) st.first1 = 1;
+        if (chain.pages > 0) st.morePages = Math.min(HEAD_MAX, chain.pages | 0);
         if (st.chain) drawPages(st);
       }
       st.pv++;
@@ -1276,6 +1279,33 @@
       else st.gold += b.s | 0;   // a lantern this stage can't use is paid back in full
     });
   }
+  // ---------------------------------------------------------------- a head start
+  // A player who has cleared stages may start a new adventure a little further on: a third of what was cleared from 1-1,
+  // never more than three stages (measured: nobody loses there, and it is about seven of the first twenty-one minutes).
+  // It is no present: the garden starts empty, with exactly the gold those stages would have paid, and the recipe pages
+  // they would have shown. Its records are kept apart (ui.js), and it never unlocks a longer head start.
+  var HEAD_MAX = 3, HEAD_PART = 3;
+  function headStart(cleared) { return Math.max(0, Math.min(HEAD_MAX, Math.floor((cleared | 0) / HEAD_PART))); }
+  // the gold stages 1..n pay when nothing gets through, with the gold every stage starts with
+  function headGold(n, opts) {
+    opts = opts || {};
+    var gold = 0, sea = opts.season && opts.season.stat === 'gold' && opts.season.mult > 0 ? opts.season.mult : 1;
+    for (var i = 0; i < n; i++) {
+      var st = createGame(stageAt(i), { seed: 1, rules: ADVENTURE_RULES, meta: opts.meta }), more = 1 + 0.04 * (st.meta ? st.meta.bounty : 0);
+      gold += i ? CHAIN_GIFT + 5 * (st.meta ? st.meta.gold : 0) : st.gold;
+      for (var w = 1; w <= totalWaves(st); w++) {
+        gold += Math.round((20 + 3 * w) * sea);
+        wavePreview(st, w).forEach(function (g) {
+          var d = ENEMIES[g.type], one = Math.round(Math.round(d.bounty * more) * sea);
+          if (d.splits) one += d.splits * Math.round(Math.round(ENEMIES.mite.bounty * more) * sea);
+          gold += g.count * one;
+        });
+      }
+    }
+    return gold;
+  }
+  function headChain(n, opts) { n = Math.max(0, Math.min(HEAD_MAX, n | 0)); return n ? { n: n, head: n, gold: headGold(n, opts), lives: 0, bag: [], pages: n - 1 } : null; }
+
   function bagItem(st, type) {
     var best = -1;
     (st.bag || []).forEach(function (b, i) { if (b.t === type && (best < 0 || b.l > st.bag[best].l)) best = i; });
@@ -1886,6 +1916,7 @@
     var kup = {}, kbr = {}; for (var k in st.kup) kup[k] = st.kup[k];
     for (k in st.kbr) kbr[k] = st.kbr[k].slice();
     var out = { n: (st.chain || 0) + 1, gold: Math.min(gold, TUNE.carry), lives: Math.min(st.maxLives, st.lives + (o && o.n === STAGE_N ? CHAIN_HEAL : 0)), bag: bag.slice(0, TUNE.bag), kup: kup, kbr: kbr, summons: st.summons || 0 };
+    if (st.head) out.head = st.head;
     if (st.rules >= 6) { out.lpity = st.lpity || 0; out.lup = {}; for (k in (st.lup || {})) out.lup[k] = st.lup[k]; }
     if (st.rules >= 13) { out.rseed = st.rseed; out.rb = knownRecipes(st).map(function (r) { return r.out; }); out.ub = {}; for (k in (st.ub || {})) out.ub[k] = st.ub[k]; if (st.first1) out.first = 1; }
     return out;
@@ -2794,7 +2825,7 @@
     dpow: dpow, dexp: dexp, dlog: dlog, dhypot: dhypot, datan2: datan2,
     COLS: COLS, ROWS: ROWS, DT: DT, TUNE: TUNE,
     TOWERS: TOWERS, TOWER_ORDER: TOWER_ORDER, ENEMIES: ENEMIES, MAPS: MAPS,
-    mapGeo: mapGeo, getMap: getMap, terrainAt: terrainAt, gardenRules: gardenRules, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
+    mapGeo: mapGeo, getMap: getMap, terrainAt: terrainAt, gardenRules: gardenRules, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, headStart: headStart, headGold: headGold, headChain: headChain, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
     createGame: createGame, step: step, build: build, canBuild: canBuild, upgrade: upgrade, upgradeCost: upgradeCost,
     mergeHand: mergeHand, canMergeHand: canMergeHand, sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
     earlyBonus: earlyBonus, totalWaves: totalWaves, wavePreview: wavePreview, wavePlan: wavePlan, waveMod: waveMod, waveTier: waveTier, WMOD: WMOD, w5Window: w5Window, newTypesIn: newTypesIn, stars: stars,

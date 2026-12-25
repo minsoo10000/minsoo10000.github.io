@@ -384,16 +384,30 @@
     // the page was closed before a chapter's present was chosen: it is still waiting, so ask again before the next stage
     if (prog.run && prog.run.gift > 0 && prog.run.chain && Array.isArray(prog.run.chain.bag) && LG.getMap(prog.run.at)) { askTreasure(); return; }
     if (prog.run && prog.run.at != null && LG.getMap(prog.run.at)) { startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); return; }
-    startStage(LG.stageAt(0), null);
+    newAdventure();
   }
+  // A new adventure begins at 1-1. Whoever has cleared enough of it may pass the first few stages; the records of such
+  // an adventure (furthest stage, stars, season, garden decorations) stay apart, so 1-1 keeps its meaning.
+  function newAdventure() {
+    var n = LG.headStart(prog.bestStage + 1);
+    if (!n) { startStage(LG.stageAt(0), null); return; }
+    var at = LG.stageAt(n), opts = { meta: prog.meta, season: seasonGift() }, skip = $('headSkip'), full = $('headFull');
+    var best = function (i) { return i >= 0 ? '<span>' + esc(t('title.best', { s: stageText(LG.stageAt(i)) })) + '</span>' : ''; };
+    skip.innerHTML = '<b>' + esc(t('head.from', { s: stageText(at) })) + '</b><span>' + esc(t('head.gift', { g: N(LG.headGold(n, opts)), n: N(n) })) + '</span>' + best(prog.headBest);
+    full.innerHTML = '<b>' + esc(t('head.from', { s: stageText(LG.stageAt(0)) })) + '</b><span>' + esc(t('head.full')) + '</span>' + best(prog.bestStage);
+    var go = function (chain) { return function () { sfx('tap'); $('headOv').classList.remove('on'); startStage(chain ? at : LG.stageAt(0), chain); }; };
+    skip.onclick = go(LG.headChain(n, opts)); full.onclick = go(null);
+    $('headBack').onclick = function () { sfx('tap'); $('headOv').classList.remove('on'); show('title'); };
+    $('headOv').classList.add('on'); skip.focus({ preventScroll: true });
+  }
+  function seasonGift() { var s = seasonNow(); return s ? { id: s.id, key: s.seasonKey, stat: s.modifier.stat, mult: s.modifier.mult } : undefined; }
   function continuationRules(run) {
     var version = run.rules;
     return Number.isInteger(version) && version >= 4 && version <= ADVENTURE_RULES ? version : LEGACY_ADVENTURE_RULES;
   }
   function startStage(id, chain, rules) {
-    var sea = seasonNow();
     var st = LG.createGame(id, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, rules: rules == null ? ADVENTURE_RULES : rules, meta: prog.meta, chain: chain || undefined,
-      first: ADVENTURE_RULES >= 13 && !chain && !prog.runs && !(prog.bestStage >= 0) ? 1 : 0, season: sea ? { id: sea.id, key: sea.seasonKey, stat: sea.modifier.stat, mult: sea.modifier.mult } : undefined });
+      first: ADVENTURE_RULES >= 13 && !chain && !prog.runs && !(prog.bestStage >= 0) ? 1 : 0, season: seasonGift() });
     st.adv = 1;
     startGame(st);
     // The season benefit belongs in the resource rail, never over a path.
@@ -433,7 +447,7 @@
     rail.hidden = st.wave !== 0 || !gift;
   }
   function noteSeason(st) {
-    if (!st.sea || !st.sea.key || st.daily || st.week) return;
+    if (!st.sea || !st.sea.key || st.daily || st.week || st.head) return;
     var i = LG.stageIndex(st.map); if (!(i >= 0)) return;
     prog.sea = prog.sea || {};
     var keys = Object.keys(prog.sea);
@@ -1025,7 +1039,8 @@
   function openPages() {
     var st = G.st; if (!st || !st.pages) return;
     G.paused = true; if (ADS) ADS.setPlaying(false);
-    var list = $('pageList'); list.innerHTML = '';
+    $('pageTitle').textContent = t('wonder.pageTitle') + (st.morePages ? ' ' + t('wonder.pageMore', { n: N(st.morePages) }) : '');
+    var list = $('pageList'), shown = Date.now(); list.innerHTML = '';
     st.pages.forEach(function (p, i) {
       var d = I.tower(p.t), r = LG.recipe13(st, p.t), known = !!(prog.uniq && prog.uniq[p.t]);
       var b = el('button', 'wpage' + (p.up ? ' up' : '')); b.style.setProperty('--lc', LGR.lanternColor(p.t));
@@ -1037,6 +1052,7 @@
       if (!known || p.up) b.appendChild(el('span', 'wtag', esc(t(p.up ? 'wonder.pageUpTag' : 'wonder.pageNew'))));
       b.setAttribute('aria-label', d.name + '. ' + d.role + '. ' + tname(r.a) + ' + ' + tname(r.b));
       b.onclick = function () {
+        if (st.head && Date.now() - shown < 300) return;   // the second half of a double tap is not a choice of the next page
         var res = LG.takePage(st, i); if (!res.ok) return;
         $('pageOv').classList.remove('on'); G.paused = false; if (ADS) ADS.setPlaying(true);
         sfx('unique', p.t); G.handKey = ''; G.readyKey = ''; G.kupKey = ''; G.dirty = true; G.combo = null;
@@ -1046,7 +1062,9 @@
           if (!spot || !LG.place(st, st.hand.length - 1, spot.x, spot.y).ok) G.eggs[st.hand.length - 1] = { g: res.g, at: Date.now(), gold: true };
         }
         banner(t(res.up ? 'wonder.pageUpGot' : 'wonder.pageGot', { name: d.name }), res.gift ? t('wonder.pageGift', { name: tname(res.gift), g: N(res.g) }) : '');
-        if (st.wave === 0 && st.towers.length) toast(t('game.laidOut'), 3200);
+        if (st.pages) { saveRun(); openPages(); return; }   // a head start picks the pages of the stages it passed as well
+        if (st.head && st.chain === st.head && st.wave === 0) toast(t('head.start'), 4200);
+        else if (st.wave === 0 && st.towers.length) toast(t('game.laidOut'), 3200);
         saveRun();
       };
       list.appendChild(b);
@@ -1956,9 +1974,9 @@
     } else if (win) {
       var id = st.map, so = LG.stageOf(id), idx = LG.stageIndex(id), s = LG.stars(st);
       var deco0 = decoCount();
-      prog.cleared[id] = true; prog.stars[id] = Math.max(prog.stars[id] || 0, s);
+      if (!st.head) { prog.cleared[id] = true; prog.stars[id] = Math.max(prog.stars[id] || 0, s); }
       var deco1 = decoCount();
-      var newBest = idx > prog.bestStage; prog.bestStage = Math.max(prog.bestStage, idx);
+      var bestKey = st.head ? 'headBest' : 'bestStage', newBest = !(prog[bestKey] >= idx); if (newBest) prog[bestKey] = idx;
       noteSeason(st);
       var chain = LG.chainCarry(st), next = LG.nextStage(id);
       drawCarry(st, chain);
@@ -1969,7 +1987,7 @@
       $('eStars').innerHTML = [0, 1, 2].map(function (k) { return '<span class="' + (k < s ? '' : 'off') + '" style="animation-delay:' + (0.15 + k * 0.2) + 's">★</span>'; }).join('');
       // the hearts the next stage starts with (rules 9 tops them up to half), so a low count is never a surprise
       var nextLives = Math.min(st.maxLives, st.rules >= 9 ? Math.max(chain.lives, Math.ceil(st.maxLives / 2)) : chain.lives);
-      $('eText').innerHTML = t('end.carry') + (next ? '<br><span id="eNextLives">' + t('end.nextLives', { n: '<b>' + N(nextLives) + '</b>' }) + '</span>' : '') + (newBest ? '<br><b>' + t('end.newBest') + '</b>' : '');
+      $('eText').innerHTML = t('end.carry') + (next ? '<br><span id="eNextLives">' + t('end.nextLives', { n: '<b>' + N(nextLives) + '</b>' }) + '</span>' : '') + (newBest ? '<br><b>' + t(st.head ? 'head.newBest' : 'end.newBest') + '</b>' : '') + (st.head ? '<br><span class="small">' + esc(t('head.apart')) + '</span>' : '');
       if (so && so.n === LG.STAGE_N) {
         $('eUnlock').innerHTML = '<p class="tag" style="margin:4px 0 0">' + t('end.chapter', { c: N(so.chapter) }) + '</p>';
         if (deco1 > deco0) {
@@ -1995,7 +2013,7 @@
     } else {
       // the adventure ends: light shards for how far it got, then back to 1-1 next time
       // plus one shard for every wave reached on the stage it ended on, so even a first loss at 1-1 leaves something to spend
-      var cleared = st.chain || 0, waveSh = Math.max(0, st.wave | 0), sh = LG.runShards(cleared) + waveSh;
+      var cleared = st.chain || 0, waveSh = Math.max(0, st.wave | 0), sh = LG.runShards(cleared) - LG.runShards(st.head || 0) + waveSh;   // a head start pays only for the stages played
       if (st.sea && (st.sea.stat === 'xp' || st.sea.stat === 'drops')) sh = Math.round(sh * st.sea.mult);
       noteSeason(st);
       prog.shards += sh; prog.run = null; prog.runs = (prog.runs || 0) + 1;
@@ -2088,7 +2106,7 @@
     var st = G.st;
     if (action === 'next') {
       if (st.daily || st.week) { startGame(st.week ? LG.weeklyGame(st.week, RULES) : LG.dailyGame(st.daily, RULES)); if (st.rival) G.st.rival = st.rival; return; }
-      if (st.result === 'win' && prog.run) startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); else startStage(LG.stageAt(0), null);
+      if (st.result === 'win' && prog.run) startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); else newAdventure();
     } else if (action === 'retry') {
       if (st.daily || st.week) { var n2 = st.week ? LG.weeklyGame(st.week, RULES) : LG.dailyGame(st.daily, RULES); if (st.rival) n2.rival = st.rival; startGame(n2); return; }
       renderShop(); show('shop');
