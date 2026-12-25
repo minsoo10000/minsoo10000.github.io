@@ -52,6 +52,12 @@ Campaign IDs, old rules ≤10, daily/weekly geometry, saves and replay codes rem
 - 확인: `node tests/heal-fade.test.js`, 전후 비교 `npm run sim:heal`.
 - 이끼 거인·세계수의 땅 울림도 같은 적에게는 갈수록 덜 듣습니다(매번 68%, `TUNE.stompTire`, 다른 밀기·얼리기와 같은 비율). 예전에는 거인 둘이 방패벌레를 걷는 것보다 빨리 되밀어 방패가 계속 다시 차고 라운드가 끝나지 않았습니다. 진행 중인 모험에 적용되고 오늘·이번 주 도전은 예전 그대로입니다. 확인: `node tests/stomp-fade.test.js`.
 
+### Calling the next wave early
+
+- 웨이브마다 따로 끝나고 따로 보상합니다. 그림자는 자기가 나온 웨이브(`w`)를 기억하고(갈래이 조각과 군주의 졸개 포함), 그 웨이브의 그림자가 모두 사라지면 완료 골드와 행운 여우의 등불이 한 번씩 나옵니다. 예전에는 길이 완전히 빌 때 한 번만 줘서, 겹쳐 부른 웨이브 수만큼 사라졌습니다. 순서는 항상 앞 웨이브부터입니다.
+- 진행 중이던 모험도 바로 적용됩니다. `w`가 없는 예전 저장의 그림자가 남아 있으면 길이 빌 때 밀린 만큼 한꺼번에 줍니다. 오늘·이번 주 도전은 공유 코드 때문에 예전 그대로입니다.
+- 확인: `node tests/early-call.test.js`.
+
 ### Optional standard gamepad and keyboard
 
 Focus the board: arrows move a cell cursor; Enter picks a lantern and confirms a free move/swap, never an implicit merge; Escape cancels. A standard-mapped controller uses D-pad/left stick and A/B for that same operation. LB/RB cycle visible buttons (A explicitly activates), Start pauses/resumes. Connection, reconnection and window focus changes require neutral input before arming. No controller means no extra polling animation loop. Existing touch drag, pointer selection and Shift+arrow rearrangement remain available. Controller tests inject a standard-pad fixture through navigator.getGamepads in Chromium/WebKit; physical hardware is not verified.

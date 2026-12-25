@@ -843,7 +843,10 @@
         if (navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (x) { /* */ }
         G.dirty = true;
       } else if (e.k === 'clear') {
-        if (!st.result) banner(t('wave.clear', { n: e.n }), t('wave.gold', { n: N(e.gold) }));
+        // waves called on top of each other can end in the same moment: one banner with all their gold
+        var later = evs.slice(i + 1).filter(function (x) { return x.k === 'clear'; })[0];
+        if (later) { later.sum = (e.sum || 0) + e.gold; continue; }
+        if (!st.result) banner(t('wave.clear', { n: e.n }), t('wave.gold', { n: N(e.gold + (e.sum || 0)) }));
         // the lantern that stopped the most foes this wave is the best spot (it needs 3 or more)
         var spId = 0, spN = 2;
         for (var wk in G.wk) if (G.wk[wk] > spN) { spN = G.wk[wk]; spId = +wk; }
@@ -898,7 +901,7 @@
         if (navigator.vibrate) try { navigator.vibrate([20, 30, 20, 30, 90]); } catch (x) { /* */ }
         G.dirty = true; G.kupKey = ''; G.readyKey = '';
       } else if (e.k === 'gift') {
-        G.eggs[st.hand.length - 1] = { g: e.g, at: Date.now(), gold: true }; G.dirty = true;
+        G.eggs[e.i] = { g: e.g, at: Date.now(), gold: true }; G.dirty = true;   // several can come at once
       } else if (e.k === 'lskill') {
         var sn = e.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + ');
         banner(sn, tname(e.type) + (e.dmg > 0 ? ' · ' + t('leg.dmg', { n: N(e.dmg) }) : ''));

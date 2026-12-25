@@ -2023,6 +2023,7 @@
         var back = (i - 1) * 0.22;
         var m = spawnEnemy(st, 'mite', e.path, e.scale, Math.max(0, e.dist + back));
         if (e.flying) { m.x = e.x; m.y = e.y; }
+        if (e.w) m.w = e.w;
       }
     }
   }
@@ -2321,7 +2322,7 @@
       var pool = st.allowed.filter(function (k) { return !TOWERS[k].special; }), k = pool[Math.floor(srand(st) * pool.length)], g = 1 + Math.floor(Math.max(0, t.g - 2) / 2);
       if (srand(st) < 0.25) g++;
       st.hand.push({ t: k, g: g, s: 0 });
-      emit(st, { k: 'gift', type: k, g: g, x: t.cx, y: t.cy });
+      emit(st, { k: 'gift', type: k, g: g, x: t.cx, y: t.cy, i: st.hand.length - 1 });
     });
   }
   function anyLive(st, t, r) { for (var i = 0; i < st.enemies.length; i++) { var e = st.enemies[i]; if (e.hp > 0 && e.dist > 0 && (!r || inRange(t, e, r))) return true; } return false; }
@@ -2499,7 +2500,7 @@
         e.summonCd -= dt;
         if (e.summonCd <= 0 && !e.flying) {
           e.summonCd = def.summonCd;
-          for (var q = 0; q < def.summonN; q++) spawnEnemy(st, def.summon, e.path, e.scale * 0.8, Math.max(0, e.dist - 0.4 - q * 0.35));
+          for (var q = 0; q < def.summonN; q++) { var kid = spawnEnemy(st, def.summon, e.path, e.scale * 0.8, Math.max(0, e.dist - 0.4 - q * 0.35)); if (e.w) kid.w = e.w; }
           emit(st, { k: 'summon', x: e.x, y: e.y });
         }
       }
@@ -2513,6 +2514,17 @@
     st.enemies = st.enemies.filter(function (e) { return e.hp > 0; });
   }
 
+  // Every shadow remembers the wave it came with (e.w), so each wave is over, and pays its gold and its foxes'
+  // lanterns, when its own shadows are gone, even with later waves already on the path. Shadows saved before this
+  // have no wave: nothing is over until they are gone. Today's and this week's runs keep the old rule (one payment
+  // when the whole path is clear): their share codes replay move for move.
+  function waveTagged(st) { return !st.daily && !st.week; }
+  function waveOver(st, n) {
+    if (n === st.wave && st.queue.length) return false;   // only the newest wave can still be coming out
+    for (var i = 0; i < st.enemies.length; i++) if ((st.enemies[i].w || 0) <= n) return false;
+    return true;
+  }
+
   function step(st, dt) {
     if (st.result) return;
     dt = dt || DT;
@@ -2524,6 +2536,7 @@
       var ne = spawnEnemy(st, q.type, q.path, q.scale, -0.4);
       if (q.spd) ne.speed *= q.spd;
       if (q.arm) ne.armor += q.arm;
+      if (waveTagged(st)) ne.w = q.wave;
       if (q.boss) emit(st, { k: 'bossIn', type: q.type, tier: q.boss, x: ne.x, y: ne.y, id: ne.id });
     }
     for (var i = 0; i < st.towers.length; i++) updateTower(st, st.towers[i], dt);
@@ -2536,13 +2549,14 @@
       emit(st, { k: 'lose' });
       return;
     }
-    if (st.queue.length === 0 && st.enemies.length === 0 && st.wave > st.rewarded) {
-      st.rewarded = st.wave;
-      var b = Math.round((20 + st.wave * 3) * seaMult(st, 'gold'));
+    // one payment per wave, in order, so a wave called early never swallows the one before it
+    while (st.rewarded < st.wave && waveOver(st, waveTagged(st) ? st.rewarded + 1 : st.wave)) {
+      st.rewarded = waveTagged(st) ? st.rewarded + 1 : st.wave;
+      var b = Math.round((20 + st.rewarded * 3) * seaMult(st, 'gold'));
       st.gold += b; st.stats.earned += b;
-      emit(st, { k: 'clear', n: st.wave, gold: b });
+      emit(st, { k: 'clear', n: st.rewarded, gold: b });
       if (st.rules >= 13) foxGifts(st);
-      if (st.wave >= totalWaves(st)) { st.result = 'win'; emit(st, { k: 'win' }); }
+      if (st.rewarded >= totalWaves(st)) { st.result = 'win'; emit(st, { k: 'win' }); }
     }
   }
 
