@@ -293,3 +293,4 @@ body{word-break:keep-all;overflow-wrap:break-word}
 #quickChoices .tile.join{animation:tileIn .35s ease-out}
 @keyframes tileIn{from{opacity:0;transform:translateY(8px)}}
 @media (prefers-reduced-motion:reduce){#quickChoices .tile.join{animation:none}}
+#panel.byHand .pickCard:focus-visible{outline:0}

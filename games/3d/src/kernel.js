@@ -123,7 +123,7 @@ function toyMaterial(shared, o = {}) {
         vec3 baseCol=diffuseColor.rgb;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.86,1.),vFx.y*.7);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {float relief=(grain*.75*(1.-smoothstep(.04,.14,fwidth(grain)))+fine*.25*(1.-smoothstep(.04,.14,fwidth(fine))))*uGrain*smoothstep(.12,.7,rough0)*.055;vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition);vec3 r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1);
-        vec3 gr=sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2);normal=normalize(abs(det)*normal+gr);}`)
+        vec3 gr=sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2);vec3 nn=abs(det)*normal+gr;float nl=dot(nn,nn);if(nl>1e-28)normal=nn*inversesqrt(nl);if(!(dot(normal,normal)>.5))normal=normalize(vViewPosition);}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
         {float thr=saturate(.25-dot(normal,directionalLights[0].direction));reflectedLight.directDiffuse+=baseCol*directionalLights[0].color*thr*(vMat.w>0.?.16:.035);}
@@ -254,7 +254,7 @@ class Finish {
       vec3 n=normalize(cross(abs(ex.z)<abs(e2.z)?ex:e2,abs(ey.z)<abs(f2.z)?ey:f2));vec4 c0=prj*vec4(p,1.),c1=prj*vec4(p+vec3(rad,0.,0.),1.);float R=min(.12,abs(c1.x/c1.w-c0.x/c0.w)*.5),near=smoothstep(3.,9.,R/px.x);if(near<=0.){gl_FragColor=vec4(1.);return;}float bias=.02*rad-p.z*.0012;vec2 asp=vec2(1.,px.y/px.x);
       vec2 m=mod(floor(gl_FragCoord.xy),4.);float a0=fract((m.x*4.+m.y)*.4375+.031)*6.283,sum=0.;for(int i=0;i<TAPS;i++){float k=(float(i)+.5+fract(a0*3.7)*.5)/float(TAPS),a=a0+float(i)*2.4;vec3 v=at(u+vec2(cos(a),sin(a))*asp*R*k)-p;float l=dot(v,v);sum+=max(0.,dot(v,n)-bias)*step(l,rad*rad*6.)/(l+.02*rad*rad);}
       gl_FragColor=vec4(vec3(clamp(1.-near*sum*rad*1.5/float(TAPS),0.,1.)),1.);}`, { dep: { value: null }, inv: { value: new Matrix4() }, prj: { value: new Matrix4() }, rad: { value: 1 }, px: { value: new Vector2() } }, { defines: { TAPS: stage.phone ? 7 : 11 } });
-    this.down = mat(`varying vec2 u;uniform sampler2D t;uniform vec2 px;uniform float hot;void main(){vec4 c=(texture2D(t,u+px)+texture2D(t,u-px)+texture2D(t,u+vec2(px.x,-px.y))+texture2D(t,u+vec2(-px.x,px.y)))*.25;c=min(c,vec4(hot>0.?3.:12.));if(hot>0.){float l=max(c.r,max(c.g,c.b));c.rgb*=smoothstep(.72,2.,l);}gl_FragColor=c;}`, { t: { value: null }, px: { value: new Vector2() }, hot: { value: 0 } });
+    this.down = mat(`varying vec2 u;uniform sampler2D t;uniform vec2 px;uniform float hot;vec4 g(vec2 q){vec4 v=texture2D(t,q);return v.r+v.g+v.b<1e4?v:vec4(0.,0.,0.,1.);}void main(){vec4 c=(g(u+px)+g(u-px)+g(u+vec2(px.x,-px.y))+g(u+vec2(-px.x,px.y)))*.25;c=min(c,vec4(hot>0.?3.:12.));if(hot>0.){float l=max(c.r,max(c.g,c.b));c.rgb*=smoothstep(.72,2.,l);}gl_FragColor=c;}`, { t: { value: null }, px: { value: new Vector2() }, hot: { value: 0 } });
     this.up = mat(`varying vec2 u;uniform sampler2D t;uniform vec2 px;void main(){gl_FragColor=(texture2D(t,u)*4.+(texture2D(t,u+vec2(px.x,0.))+texture2D(t,u-vec2(px.x,0.))+texture2D(t,u+vec2(0.,px.y))+texture2D(t,u-vec2(0.,px.y)))*2.+texture2D(t,u+px)+texture2D(t,u-px)+texture2D(t,u+vec2(px.x,-px.y))+texture2D(t,u+vec2(-px.x,px.y)))/16.*.8;}`, { t: { value: null }, px: { value: new Vector2() } }, { blending: AdditiveBlending, transparent: true });
     this.rain = mat(`varying vec2 u;uniform sampler2D dep,b0;uniform vec2 bpx;
       uniform mat4 inv,prj,wld;uniform vec4 wet;uniform vec3 upv;
@@ -269,7 +269,7 @@ class Finish {
     this.last = mat(`varying vec2 u;uniform float wetK;uniform sampler2D wt,t,dep,ao,b0,b1;uniform vec2 cut,apx,bpx,hpx;uniform float expo,aoK,blK,vig,sat,con,warm,uTime;uniform vec3 dof;uniform vec2 nf;
       vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(.0031308,c));}
       vec3 tone(vec3 c){float x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;c-=o;float p=max(c.r,max(c.g,c.b));if(p<.76)return c;float d=.24,q=1.-d*d/(p+d-.76);c*=q/p;float g=1.-1./(.07*(p-q)+1.);return mix(c,vec3(q),g);}
-      void main(){vec2 q=u*cut;vec4 s=texture2D(t,q);vec3 c=s.rgb;
+      void main(){vec2 q=u*cut;vec4 s=texture2D(t,q);vec3 c=s.r+s.g+s.b<1e4?s.rgb:vec3(0.);
       if(wetK>0.){vec2 o=apx*.8;vec4 m=(texture2D(wt,q+o)+texture2D(wt,q-o)+texture2D(wt,q+vec2(o.x,-o.y))+texture2D(wt,q+vec2(-o.x,o.y)))*.25;c=c*(1.-m.a)+m.rgb;}
       if(dof.z>0.){float z=texture2D(dep,q).r*2.-1.;z=2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));float k=smoothstep(dof.x,dof.y,z)*dof.z;vec3 b=(texture2D(b0,q+bpx*.7).rgb+texture2D(b0,q-bpx*.7).rgb+texture2D(b0,q+vec2(bpx.x,-bpx.y)*.7).rgb+texture2D(b0,q+vec2(-bpx.x,bpx.y)*.7).rgb)*.25;c=mix(c,b,k);}
       if(aoK>0.){float a=(texture2D(ao,q+apx).r+texture2D(ao,q-apx).r+texture2D(ao,q+vec2(apx.x,-apx.y)).r+texture2D(ao,q+vec2(-apx.x,apx.y)).r)*.25;float l=max(c.r,max(c.g,c.b));a=mix(1.,a,aoK*(1.-smoothstep(.7,1.6,l)));c*=mix(vec3(.2,.14,.24),vec3(1.),a)*mix(1.,a,.25);}

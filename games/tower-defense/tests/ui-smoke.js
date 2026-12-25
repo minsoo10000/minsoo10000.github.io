@@ -519,6 +519,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // The action rail sits beside the map on wide and landscape screens, below it on portrait phones.
   for (const vp of [
     { width: 1280, height: 800 },
+    { width: 390, height: 664, isMobile: true, hasTouch: true },
     { width: 360, height: 640, isMobile: true, hasTouch: true },
     { width: 320, height: 568, isMobile: true, hasTouch: true },
     { width: 700, height: 390, isMobile: true, hasTouch: true }
@@ -535,11 +536,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       return {
         T: LGUI.G.r.T,
         ok: separated && b.top >= 40 && fits(b) && fits(rail),
-        taps: actions.every(r => fits(r) && r.width >= 43.5 && r.height >= 43.5)
+        taps: actions.every(r => fits(r) && r.width >= 43.5 && r.height >= 43.5),
+        seen: actions.map(r => [r.left, r.top, r.width, r.height].map(Math.round).join()).join(' ') + ' rail ' + Math.round(rail.top) + '-' + Math.round(rail.bottom) + ' ' + [...document.querySelectorAll('#mainPanel > *')].map(e => (e.id || e.className) + ' ' + Math.round(e.getBoundingClientRect().height)).join(' ')
       };
     });
     ok(r.ok && r.T >= 18, `layout ${vp.width}x${vp.height}: tile ${r.T}px without panel overlap`);
-    ok(r.taps, `layout ${vp.width}x${vp.height}: all seven actions fit 44px touch targets`);
+    ok(r.taps, `layout ${vp.width}x${vp.height}: all seven actions fit 44px touch targets${r.taps ? '' : ' ' + r.seen}`);
     if (await p2.$eval('#waveNotes', e => getComputedStyle(e).display !== 'none')) {
       await p2.click('#waveNotes summary');
       const notes = await p2.evaluate(() => { const ids = [['nextGoal','waveGoalCopy'],['seasonResource','waveSeasonCopy'],['terrainNote','waveTerrainCopy']]; return document.getElementById('waveNotes').open && ids.every(([a,b]) => { const source=document.getElementById(a), copy=document.getElementById(b); return source.textContent===copy.textContent && copy.hidden===(source.hidden || !source.textContent); }); });

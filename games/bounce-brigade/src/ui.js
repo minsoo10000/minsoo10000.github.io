@@ -636,6 +636,7 @@
       var m = sl[i], x = i * w, f = fl[i] || 0, base = SLOT_COL[m];
       if (!live3) { g.fillStyle = base + (m === 1 ? 0.03 : m === 2 ? 0.07 : 0.11) + f * 0.35 + ')'; g.fillRect(x + 1, top + 1, w - 2, h - 1); }
       g.fillStyle = base + (m === 1 ? 0.35 : 0.85) + ')'; g.fillRect(x + 3, GG.H - 3, w - 6, 3);
+      if (st.phase !== 'over' && st.lx >= x && st.lx < x + w && (st.phase !== 'fly' || st.volley && st.volley.launched < st.volley.list.length)) continue;   // the cannon stands here with a number of its own
       label('×' + m, x + w / 2, GG.H - 6, m === 3 ? 10 : 9, base + (m === 1 ? 0.5 : 0.95) + ')');
     }
   }
@@ -644,7 +645,7 @@
     var bl = B.ballListW(st), seen = {}, order = [];
     for (var i = 0; i < bl.types.length; i++) { var ty = bl.types[i]; if (!(ty in seen)) { seen[ty] = 0; order.push(ty); } seen[ty] += bl.w[i]; }
     return '<span class="lineup"><em>' + esc(T('다음')) + '</em>' + order.slice(0, 4).map(function (tp) {
-      var f = B.FUSED[tp], c = f ? ART.BALL_COL[f.of[0]] : ART.BALL_COL[tp] || '#fff6e4', c2 = f ? ART.BALL_COL[f.of[1]] : c;
+      var f = B.FUSED[tp], c = f ? ART.BALL_COL[f.of[0]] : ART.BALL_COL[tp] || '#fff6e4', c2 = f ? ART.BALL_COL[f.of[1]] : tp === 'n' ? '#c3cbe2' : c;
       return '<i style="--a:' + c + ';--b:' + c2 + '" title="' + esc(tp === 'n' ? words('보통 공', 'Plain ball') : T((f || B.UPS[tp] || { name: tp }).name)) + '"></i>×' + fmt(seen[tp]);
     }).join(' ') + (order.length > 4 ? ' …' : '') + '</span>';
   }
@@ -980,12 +981,16 @@
   function calm() { return !d.motion || !!(motionQuery && motionQuery.matches); }
   function taInit() {
     var types = ['slime', 'bat', 'crate', 'beetle', 'slime', 'imp'], cells = [];
-    for (var r = 0; r < 3; r++) for (var c = 0; c < 9; c++) cells.push({ c: c, r: r, t: types[(c * 7 + r * 3) % types.length], on: 1, back: 0 });
-    TA = { cells: cells, balls: [{ x: 160, y: 300, vx: 3.1, vy: -3.6, k: 'fire' }, { x: 400, y: 320, vx: -2.7, vy: -3.9, k: 'n' }, { x: 560, y: 290, vx: 2.4, vy: -3.3, k: 'ice' }], bits: [], drawn: false, w: 'grass' };
+    var cv = $('titleArt'), W = cv && cv.width || 720, wide = W > 720, side = wide ? Math.round(W * .54) : W, cols = Math.floor((side - 28) / 76), rows = wide ? 4 : 3;   // a wide picture keeps its right side free for the words
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) cells.push({ c: c, r: r, t: types[(c * 7 + r * 3) % types.length], on: 1, back: 0 });
+    TA = { cells: cells, balls: [{ x: 160, y: 300, vx: 3.1, vy: -3.6, k: 'fire' }, { x: 400, y: 320, vx: -2.7, vy: -3.9, k: 'n' }, { x: 560, y: 290, vx: 2.4, vy: -3.3, k: 'ice' }], bits: [], drawn: false, w: 'grass', side: side, x0: Math.round((side - cols * 76 + 8) / 2) };
   }
-  function taRect(cl) { return { x: 18 + cl.c * 76, y: 16 + cl.r * 62, w: 68, h: 54 }; }
+  function taRect(cl) { return { x: TA.x0 + cl.c * 76, y: 16 + cl.r * 62, w: 68, h: 54 }; }
   function titleArt(steps) {
     var cv = $('titleArt'); if (!cv || !cv.getContext) return;
+    // in a wide window the picture fills the whole title, with more monsters in it; on a phone it stays a card
+    var cw = cv.clientWidth, ch = cv.clientHeight, full = cw > ch * 1.2 && cw >= (window.innerWidth || 1e9) - 2, bw = full ? Math.round(620 * cw / ch) : 720, bh = full ? 620 : 360;
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; TA = null; }
     if (!TA) taInit();
     var still = calm();
     if (still && TA.drawn && !(can3() && $('title').classList.contains('on') && window.BB3.stale(cv, cv.width / 2, cv.height / 2))) return;
@@ -995,7 +1000,7 @@
     if (!still) for (var ts = 0; ts < steps; ts++) {
       TA.balls.forEach(function (b) {
         b.x += b.vx; b.y += b.vy;
-        if (b.x < 14 || b.x > W - 14) { b.vx = -b.vx; b.x = Math.max(14, Math.min(W - 14, b.x)); }
+        if (b.x < 14 || b.x > TA.side - 14) { b.vx = -b.vx; b.x = Math.max(14, Math.min(TA.side - 14, b.x)); }
         if (b.y < 14) { b.vy = Math.abs(b.vy); }
         if (b.y > H - 14) { b.vy = -Math.abs(b.vy); b.y = H - 14; }
         for (var i = 0; i < TA.cells.length; i++) {

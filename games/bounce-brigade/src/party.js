@@ -159,7 +159,7 @@
       g.fillStyle = q && q.addColorStop ? q : c; g.globalAlpha = .5; g.beginPath(); for (i2 = 0; i2 < 7; i2++) { an = (i2 * 2 + w) * Math.PI / 7; g.moveTo(0, 0); g.lineTo(Math.cos(an - .085) * W * .5, Math.sin(an - .085) * W * .5); g.lineTo(Math.cos(an + .085) * W * .5, Math.sin(an + .085) * W * .5); g.closePath(); } g.fill();
     });
     g.restore(); g.globalAlpha = 1; glow(W * .42, '#fff0c4', .5);
-    var pop = calm ? 1 : (0.5 + 0.5 * u) * (1 + (1 - u) * 0.35) * (1 + Math.sin(t * 3) * .012), im = B3 && B0 && B3.meltBall ? B3.meltBall(B0.of, Math.round(W * 1.15), calm ? .6 : t) : null, sz = W * .62 * pop;
+    var pop = calm ? 1 : (0.5 + 0.5 * u) * (1 + (1 - u) * 0.35) * (1 + Math.sin(t * 3) * .012), im = B3 && B0 && B3.meltBall ? B3.meltBall(ev.id, B0.of, Math.round(W * 1.5), calm ? .6 : t) : null, sz = W * .84 * pop;
     if (im) g.drawImage(im, cx - sz / 2, cy - sz / 2, sz, sz); else fusedBall(g, ev.id, cx, cy, 25 * pop, calm ? 0 : t);
     if (!calm) for (i = 0; i < 12; i++) { var v = (t * .5 + i * .381) % 1; an = i * 2.4; g.globalAlpha = (1 - v) * u; g.fillStyle = i % 2 ? '#fff4cf' : i % 4 ? a : b; spark(g, cx + Math.cos(an) * W * (.24 + v * .22), cy + Math.sin(an) * W * (.24 + v * .22), 9 * (1 - v * .6)); }
     g.globalAlpha = 1;

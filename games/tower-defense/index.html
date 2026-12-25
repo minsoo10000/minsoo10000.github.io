@@ -1370,6 +1370,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #title .mode i { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; }
 }
 @media (orientation:portrait) and (max-height:760px) {
+  /* with the formation row on, the buttons under it stay whole above the browser's bar */
+  #game.flowSeated:not(.fighting) #bottom:has(#formationPanel:not([hidden])) { padding-block:3px; }
+  #game.flowSeated:not(.fighting) #bottom #mainPanel:has(#formationPanel:not([hidden])) { padding-block:3px; gap:3px; }
   #game.flowSeated .combat-intel { margin:0; padding:1px 9px; min-height:0; font-size:13px; line-height:1.55; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:none; }
 }
 /* a device that asks for less motion gets its windows at once, at their full size */
@@ -1386,6 +1389,34 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   /* what happens next is always on the screen, however many lanterns travel along */
   #endOv .carry-party p { display:none; } #endOv .carry-lanterns { justify-content:center; margin:2px 0 0; }
   #endOv #eNext { position:sticky; bottom:-8px; z-index:3; flex:none; box-shadow:0 4px 0 #6b523d,0 -14px 22px 8px #14282d; }
+}
+
+/* A wide title: the garden at night fills the window, the words and buttons stand beside the lantern. */
+@media(min-width:535px) and (min-aspect-ratio:5/4) {
+  #title { border:0; width:100%; max-width:none; padding:calc(10px + var(--safe-t)) max(clamp(16px,4vw,64px),env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));
+    grid-template-columns:minmax(0,1fr) minmax(0,clamp(310px,46%,600px)); grid-template-areas:'nav nav' '. copy' '. action' '. stats' '. modes' '. season'; grid-template-rows:auto; align-content:safe center; column-gap:0; row-gap:clamp(6px,1.6vh,14px); }
+  #title > * { position:relative; z-index:1; }
+  #title > .runPreview { grid-column:2; }
+  #title .ttop { justify-content:flex-end; }
+  #title .hero { position:fixed; inset:0; z-index:0; grid-area:auto; place-self:stretch; width:auto; height:auto; max-width:none; aspect-ratio:auto; border:0; border-radius:0; box-shadow:none; filter:none; pointer-events:none; }
+  #title .hero::before { display:none; }
+  #title .hero::after { opacity:1; background:linear-gradient(90deg,#08182000 38%,#081820b8 66%,#081820e0); }
+  #title #titleArt { width:100%; height:100%; aspect-ratio:auto; object-fit:cover; }
+  #title .titleCopy { align-items:center; text-align:center; padding:0; align-self:end; }
+  #title .titleCopy .tag { margin-inline:auto; max-width:none; }
+  #title .big.play { justify-self:center; }
+  #title .titleStats { justify-content:center; text-align:center; }
+  #title .titleStats .decoline { text-align:center; }
+  #title .seachip { justify-self:center; }
+  #title .mode { background-color:#16323ad9; }
+}
+/* a big window: the words grow with it */
+@media(min-width:1100px) and (min-height:640px) and (min-aspect-ratio:5/4) { #title .titleCopy, #title .big.play, #title .titleStats, #title .modes, #title .seachip { zoom:1.25; } }
+/* the picture's shadow stays behind the name of the game */
+#title .titleCopy { position:relative; z-index:1; }
+/* an upright phone: a merge shows its four lines whole */
+@media (orientation:portrait) and (max-width:534px) and (max-height:760px) {
+  #tpStats .merge-planning { font-size:12px; line-height:1.26; margin-block:0; padding-block:3px; }
 }
 </style>
 </head>
@@ -6549,7 +6580,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (!A.on) return false; setMode('title');
     if (S.canvas.parentNode !== cv.parentNode) { cv.parentNode.insertBefore(S.canvas, cv); tSize = ''; } S.canvas.style.cssText = 'position:absolute;left:0;top:0;border-radius:inherit;pointer-events:none;width:' + (cv.clientWidth || 340) + 'px;height:' + (cv.clientHeight || 214) + 'px'; if (getComputedStyle(cv.parentNode).position === 'static') cv.parentNode.style.position = 'relative'; cv.style.opacity = '0';
     var w = cv.clientWidth || 340, h = cv.clientHeight || 214, k = w + 'x' + h; if (tSize !== k) { tSize = k; S.size(w, h); } S.canvas.style.left = cv.offsetLeft + 'px'; S.canvas.style.top = cv.offsetTop + 'px';
-    var sw = still() ? 0 : Math.sin(time * .22) * .5; S.rig.ease = 60; S.cam(G.V(sw, 1.75, 8.4 * Math.max(1, 1.6 / (w / h))), G.V(0, 1.32, 0)); S.begin(Math.min(.05, Math.max(0, time - (A.tt || time)))); A.tt = time;
+    var sw = still() ? 0 : Math.sin(time * .22) * .5; S.rig.ease = 60; var off = w > h * 1.2 && w >= (root.innerWidth || 1e9) - 2 ? .22 * 3.88 * w / h : 0;   // a picture that fills a wide window: the lantern stands on the left, the words on the right
+    S.cam(G.V(sw + off, 1.75, 8.4 * Math.max(1, 1.6 / (w / h))), G.V(off, 1.32, 0)); S.begin(Math.min(.05, Math.max(0, time - (A.tt || time)))); A.tt = time;
     lampPool().put(0, .06, 0, .3, 1.5, { glow: .1 + Math.sin(time * 5) * .06 });
     [['spark', -1.75, .55, 0], ['frost', 1.8, .6, 1], ['needle', -1.05, -1.1, 0], ['hive', 1.1, -1.15, 0], ['fox', 2.7, 1.5, 0], ['mortar', -2.75, 1.45, 1]].forEach(function (q, i) { putTower(q[0], q[3], q[1], 0, q[2], 1.05, -1.2 + i * .1, time + i, null); });
     var Q = S.quads; Q.glow(0, 1.2, -.8, 3.1, '#ff9a3c', .34); Q.flat(0, 0, .05, .2, 3.4, '#ff9a40', .5);

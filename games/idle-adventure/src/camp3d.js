@@ -16,9 +16,9 @@
 
   // ------------------------------------------------------------ the fixed camera and the old picture's coordinates
   var TILT = 9 * Math.PI / 180, DIST = 210 / 2 / U / Math.tan(12 * Math.PI / 180), eye;
-  function base(w, h, top, full) {
+  function base(w, h, top, full, ox) {
     view.w = w; view.h = full; view.top = top; eye = G.V(0, 0, 0); S.rig.ease = 60; var c = S.camera; c.fov = h === 210 ? 24 : 30; var d = h === 210 ? DIST : 200 / 2 / U / Math.tan(15 * Math.PI / 180) * .92, t = h === 210 ? TILT : 7 * Math.PI / 180, look = G.V(0, 2.2, 0);
-    S.cam(G.V(0, look.y + Math.sin(t) * d, Math.cos(t) * d), look, true); c.setViewOffset(w, h, 0, -top, w, full); c.updateProjectionMatrix(); view.d = d;
+    S.cam(G.V(0, look.y + Math.sin(t) * d, Math.cos(t) * d), look, true); c.setViewOffset(w, h, ox || 0, -top, w, full); c.updateProjectionMatrix(); view.d = d;
   }
   // old picture point -> ground point, plus the size of one old pixel there
   function ground(x, y) { var v = S.ground(x / view.w * S.w, (y + view.top) / view.h * S.h, 0); if (!v) return null; var c = S.camera.position, f = G.V(0, 2.2, 0).sub(c).normalize(), z = v.clone().sub(c).dot(f); v.k = z / view.d / U; return v; }
@@ -236,10 +236,10 @@
 
   // ------------------------------------------------------------ frames
   var last = null;
-  function under(cv, w, h, top, full) {
-    var host = cv.parentNode, W = cv.clientWidth || 360, H = cv.clientHeight || 210, k = [W, H, w, h, top, full, cv.offsetLeft, cv.offsetTop].join(), cs;
+  function under(cv, w, h, top, full, ox) {
+    var host = cv.parentNode, W = cv.clientWidth || 360, H = cv.clientHeight || 210, k = [W, H, w, h, top, full, ox || 0, cv.offsetLeft, cv.offsetTop].join(), cs;
     if (S.canvas.parentNode !== host) { if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; S.canvas.style.position = 'absolute'; host.insertBefore(S.canvas, cv); last = null; }
-    if (k === last) return; last = k; cs = getComputedStyle(cv); S.canvas.style.cssText = 'position:absolute;pointer-events:none;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px;border-radius:' + cs.borderRadius; cv.style.position = 'relative'; cv.style.background = 'none'; S.size(W, H); base(w, h, top, full); mode = '';
+    if (k === last) return; last = k; cs = getComputedStyle(cv); S.canvas.style.cssText = 'position:absolute;pointer-events:none;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px;border-radius:' + cs.borderRadius; cv.style.position = 'relative'; cv.style.background = 'none'; S.size(W, H); base(w, h, top, full, ox); mode = '';
   }
   A.begin = function (cv, regionId, night, W, BH, TOP, H, dt) {
     tick++; build(regionId, night); if (camp) camp.visible = false; world.meshes.forEach(function (m) { m.visible = true; }); under(cv, W, BH, TOP, H); if (mode !== worldKey) { mode = worldKey; light(world.L, night); lamp.distance = 9; }
@@ -301,10 +301,12 @@
     for (i = 0; i < L.purse; i++) pool('pcoin', 8, function (b) { b.cyl(.2, .2, .06, { at: [0, .03, 0], c: '#c8902a', c2: '#ffe08a', m: M.metal, seg: 16 }); }).put(3.72 + Math.sin(i * 2) * .04, .52 + i * .07, .12, i, 1);
   }
   var BULB = [[-6.9, 3.3], [-5.3, 2.98], [-3.7, 3.08], [-2.1, 3.3], [-.3, 3.18], [1.5, 2.96], [3.3, 2.94], [4.9, 2.92], [6.6, 3.24]], NIGHT = { sky: ['#0a1440', '#4f74a8', '#2a4444'], fog: '#3a6084', sun: '#a8c0ff', stars: 1, dim: .62 };
-  A.title = function (cv, dt, ids, heroOn, calm, L) {
-    if (!camp) buildCamp(); tick++; camp.visible = true; if (world) world.meshes.forEach(function (m) { m.visible = false; }); under(cv, 320, 200, 0, 200);
+  // w: how many of the picture's 200-high units the canvas is wide (320 on a card, more when it fills a screen); ox: how far everything stands to the left
+  A.title = function (cv, dt, ids, heroOn, calm, L, w, ox) {
+    w = w || 320; ox = ox || 0;
+    if (!camp) buildCamp(); tick++; camp.visible = true; if (world) world.meshes.forEach(function (m) { m.visible = false; }); under(cv, w, 200, 0, 200, ox);
     if (mode !== 'camp') { mode = 'camp'; light(NIGHT, true); S.haze(view.d + 4, view.d + 40); S.look.post.dof = [view.d + 4, view.d + 18, .85]; lamp.distance = 17; }
-    S.begin(Math.min(.1, dt)); air(NIGHT, S.time, calm); var t = calm ? .8 : S.time, v = ground(160, 171), f = pool('flame', 24), Q = S.quads, x = v.x, z = v.z, c = ['#ff6a1a', '#ffa82c', '#fff0a0'], i, big = L ? .84 + L.fire * .07 : 1, lit = L ? L.lanterns : 99; grown(L);
+    S.begin(Math.min(.1, dt)); air(NIGHT, S.time, calm); var t = calm ? .8 : S.time, v = ground(w / 2 - ox, 171), f = pool('flame', 24), Q = S.quads, x = v.x, z = v.z, c = ['#ff6a1a', '#ffa82c', '#fff0a0'], i, big = L ? .84 + L.fire * .07 : 1, lit = L ? L.lanterns : 99; grown(L);
     if (camp.children[4]) camp.children[4].position.set(x, 0, z);
     [[-.4, -.16, 1.1, .3], [.42, -.14, 1.0, -.3], [.02, -.28, 1.7, .05], [-.2, .12, .9, .16], [.24, .16, .8, -.18]].forEach(function (q, i) { f.put(x + q[0], .2, z + q[1], i, 1, { sx: .74 * big, sy: big * q[2] * (1 + Math.sin(t * (7 + i) + i * 2) * .14), sz: .74, rz: q[3] + Math.sin(t * 5 + i) * .05, color: i > 2 ? c[1] : c[0] }); }); f.put(x, .2, z, 0, 1, { sx: 1.1 * big, sy: 1.7 * big * (1 + Math.sin(t * 6) * .07), sz: 1, color: c[0] }); f.put(x, .22, z + .42, 0, 1, { sx: .72 * big, sy: 1.1 * big * (1 - Math.sin(t * 7) * .08), sz: .5, color: c[1] }); f.put(x, .24, z + .66, 0, 1, { sx: .4 * big, sy: .62 * big, sz: .3, color: c[2] });
     Q.glow(x, 1, z - .4, 4.2, '#ff8a3a', .5); Q.glow(x, .8, z + .5, 1.4, '#ffd070', .4); Q.flat(0, x, .05, z, 7.5, '#ff8a3a', .3); lamp.position.set(x, 1.5, z + .9); lamp.intensity = 30 * big * (calm ? 1 : 1 + .06 * Math.sin(t * 7.3) + .04 * Math.sin(t * 13));
