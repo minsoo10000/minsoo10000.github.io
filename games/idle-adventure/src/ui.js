@@ -843,9 +843,11 @@
   }
 
   // 2.5: the camp picture grows with the days played, the camp upgrades and the friends met
+  // with 3D the camp page shows the real camp of the title picture, grown as far as this company has grown it
+  function camp3() { return !!(root.IA3 && root.IA3.on && IAR.title); }
   function campPicture() {
     var L = IA.campLook(d), nx = IA.campNext(d);
-    return '<div class="card campPic">' + campSVG(L) + '<div class="campCap"><b>' + esc(t('camp.lv', { n: fmt(L.lv) })) + '</b> <span class="small">' + esc(t('camp.days', { n: fmt(L.days) })) + '</span></div>' +
+    return '<div class="card campPic">' + (camp3() ? '<div class="campView"><canvas id="campCv" class="campCv" role="img" aria-label="' + esc(t('camp.lv', { n: fmt(L.lv) })) + '"></canvas></div>' : campSVG(L)) + '<div class="campCap"><b>' + esc(t('camp.lv', { n: fmt(L.lv) })) + '</b> <span class="small">' + esc(t('camp.days', { n: fmt(L.days) })) + '</span></div>' +
       '<div class="small up">' + esc(t('camp.next.' + nx.k, { n: nx.n })) + '</div><div class="small soft">' + esc(t('camp.grow')) + '</div></div>';
   }
   function campSVG(L) {
@@ -1933,6 +1935,7 @@
     if(active)drain(); if(active&&!adWait&&!adPause)maybeAutoMerge(); cheerTick(dt);
     if(open==='ovDrill')drillFrame(dt);
     else if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
+    else if (open === 'ovSheet' && sheet === 'camp' && camp3() && $('campCv') && $('campCv').getContext) IAR.title($('campCv'), dt, titleParty(), IA.campLook(d), function (id) { return (H(id) || { lv: 1 }).lv; });
     else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);
     if (moodN++ % 20 === 0) tuneMood();
     if(active){if(!adWait)emberTick(dt);saveAcc += dt;if(saveAcc>5){saveAcc=0;save();}}

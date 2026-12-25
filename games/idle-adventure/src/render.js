@@ -653,19 +653,19 @@
     shape(g,'#101d29',[320,173,303,179,297,175,284,186,266,188,256,200,320,200]);
 
   }
-  function title(canvas, dt, ids) {
+  function title(canvas, dt, ids, look, lvOf) {   // look and lvOf: the camp page shows the camp as it has grown, with everybody as they are now
     if (!canvas || !canvas.getContext) return;
     if (canvas !== tcv) {
       tcv = canvas; tcx = canvas.getContext('2d'); var dpr = Math.min(3, root.devicePixelRatio || 1);
       canvas.width = 320 * dpr; canvas.height = 200 * dpr; if (tcx) tcx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var layer = root.document.createElement('canvas'); layer.width = canvas.width; layer.height = canvas.height;
+      var layer = can3() ? {} : root.document.createElement('canvas'); layer.width = canvas.width; layer.height = canvas.height;
       var lg = layer.getContext && layer.getContext('2d'); tstill = null;
       if (lg) { lg.setTransform(dpr, 0, 0, dpr, 0, 0); titleStage(lg); tstill = layer; }
     }
     var g = tcx; if (!g) return; tclock += dt; clock += dt;
     if (can3()) {
       g.clearRect(0, 0, 320, 200); live3 = 2;
-      root.IA3.title(canvas, dt, ids, function () { [[106, 174], [214, 174], [78, 167], [243, 166], [131, 189]].forEach(function (s, k) { var H0 = ids && root.IA.HERO[ids[k]]; if (H0) drawHero(g, { id: ids[k], role: H0.role, lv: 1 }, s[0] + [-14, 14, -12, 12, 0][k], s[1] + 2, 1, 1.42, null, true); }); }, reduce); present3(g, canvas); live3 = false; return;
+      root.IA3.title(canvas, dt, ids, function () { [[106, 174], [214, 174], [78, 167], [243, 166], [131, 189]].forEach(function (s, k) { var H0 = ids && root.IA.HERO[ids[k]]; if (H0) drawHero(g, { id: ids[k], role: H0.role, lv: lvOf ? lvOf(ids[k]) : 1 }, s[0] + [-14, 14, -12, 12, 0][k], s[1] + 2, 1, 1.42, null, true); }); }, reduce, look); present3(g, canvas); live3 = false; return;
     }
     if (canvas.style.position) canvas.style.position = canvas.style.background = '';
     if (tstill) g.drawImage(tstill, 0, 0, 320, 200);

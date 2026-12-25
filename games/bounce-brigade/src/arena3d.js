@@ -160,5 +160,15 @@
     }
     g.drawImage(im, 0, 0, size, size); return true;
   };
+  // the ball of the melting scene, large and tumbling: two real halves held by a bright band
+  var born = {};
+  A.meltBall = function (of, px, t) {
+    if (!A.on || !S.frames) return null; var k = of.join(), ge = born[k] || (born[k] = G.make(function (b) {
+      var a = BALL[of[0]], c = BALL[of[1]], m = [.16, .06, .16, 0];
+      b.ball(.5, { t0: 0, t1: Math.PI / 2, c: P.shade(a, -.12), c2: P.mix(a, '#ffffff', .22), m: m, seg: 36, rings: 14 }); b.ball(.5, { t0: Math.PI / 2, t1: Math.PI / 2, c: P.mix(c, '#ffffff', .22), c2: P.shade(c, -.12), m: m, seg: 36, rings: 14 });
+      b.ring(.505, .045, { rot: [Math.PI / 2, 0, 0], c: '#fff0c0', m: M.metal, seg: 40, sides: 8 }); P.range(6, function (i, q) { b.ball(.055, { at: [Math.cos(q) * .54, 0, Math.sin(q) * .54], c: '#fff6d8', m: M.glow, seg: 10 }); });
+    }));
+    var fr = S.frames; S.frames = 0; var im = S.icon([{ geo: ge, rx: .5 + Math.sin(t * .8) * .35, ry: t * 1.1 }], px, { ry: 0, tilt: .25, half: .68, mid: 0, light: 1.35 }); S.frames = fr; return im;
+  };
   root.BB3 = A;
 })(typeof window !== 'undefined' ? window : globalThis);

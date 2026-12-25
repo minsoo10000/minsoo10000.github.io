@@ -1374,6 +1374,19 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 }
 /* a device that asks for less motion gets its windows at once, at their full size */
 @media (prefers-reduced-motion:reduce) { .dialog { animation:none; } }
+
+/* round 2: the big card shows the real 3D lantern on a glow instead of a blurred shadow (a shadow filter over a moving picture is dear on a phone) */
+.overlay.legend .lgicon:has(.hero3d) { filter:none; background:radial-gradient(circle,color-mix(in srgb,var(--lc) 50%,transparent),transparent 66%); }
+.overlay.legend.on .lgicon:has(.hero3d) { animation:lgfade .3s ease-out both; }
+/* the lesson card keeps one height through all its texts, so the garden under it never moves */
+#game > #tip .box { min-height:76px; box-sizing:border-box; }
+#tip .box button.ok { color:#2b1a06; }
+@media(max-width:534px) and (orientation:portrait) {
+  .overlay.legend.wonder .lgicon:has(.hero3d), .overlay.legend.wonder .lgicon .hero3d { width:min(272px,38dvh); height:min(272px,38dvh); }
+  /* what happens next is always on the screen, however many lanterns travel along */
+  #endOv .carry-party p { display:none; } #endOv .carry-lanterns { justify-content:center; margin:2px 0 0; }
+  #endOv #eNext { position:sticky; bottom:-8px; z-index:3; flex:none; box-shadow:0 4px 0 #6b523d,0 -14px 22px 8px #14282d; }
+}
 </style>
 </head>
 <body>
@@ -1473,7 +1486,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       <p id="boardCursor" class="input-help" role="status" aria-live="polite" hidden></p>
       <div id="dragPreview" class="dragPreview" hidden><strong id="dragTitle"></strong><span id="dragDetail"></span></div>
       <div id="banner"></div>
-      <div id="tip"><div class="box"><div class="lesson-copy"><p id="lessonProgress" class="lesson-progress"></p><p id="tipText"></p></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipOk" class="ok" style="display:none" data-i18n="tip.ok"></button><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
+      <div id="tip"><div class="box"><div class="lesson-copy"><p id="lessonProgress" class="lesson-progress"></p><p id="tipText"></p></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><button id="tipSkip" data-i18n="tip.skip"></button></div></div></div>
     </div>
     <div id="bottom">
       <div class="panel on" id="mainPanel">
@@ -4717,6 +4730,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'tip.1': '손의 등불을 누른 뒤 <b>반짝이는 빈 칸</b>을 눌러 놓아요.',
       'tip.2': '<b>웨이브 시작</b>을 눌러요. 다음 등불은 길이 꺾이는 안쪽에 놓으면 더 오래 공격해요.',
       'tip.3': '잘 막았어요! <b>강화</b>를 누르면 한 종류의 등불이 모두 함께 세져요. 강화에는 끝이 없어요.',
+      'tip.watch': '등불이 알아서 지켜요. 그동안 금화가 모이면 <b>소환</b>을 더 해 보세요.', 'tip.extra': '알아 두면 좋아요',
       'tip.ok': '알겠어요', 'tip.skip': '건너뛰기',
       'tip.m1': '좋아요! <b>소환</b>을 한 번 더 눌러요. 이번엔 <b>똑같은 등불</b>이 나와요.',
       'tip.m2': '똑같은 등불이에요! <b>합치기</b>를 누르면 둘이 합쳐져요.',
@@ -4914,6 +4928,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'tip.1': 'Tap a lantern in your hand, then a <b>glowing empty tile</b> to set it down.',
       'tip.2': 'Press <b>Start Wave</b>. Place the next lantern inside a bend to keep enemies in range longer.',
       'tip.3': 'Well held! <b>Upgrade</b> powers up every lantern of one kind at once, and it never caps out.',
+      'tip.watch': 'The lanterns fight by themselves. Tap <b>Summon</b> again whenever you have the gold.', 'tip.extra': 'Good to know',
       'tip.ok': 'Got it', 'tip.skip': 'Skip',
       'tip.m1': 'Nice! Tap <b>Summon</b> once more. This one will be <b>the same lantern</b>.',
       'tip.m2': 'A matching lantern! Select a lantern, then tap <b>Merge</b> to combine the two.',
@@ -6575,6 +6590,20 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     }
     cv.width = cv.height = px; cv.getContext('2d').drawImage(im, 0, 0, px, px); return true;
   };
+  // the lantern of a big moment (a new combination, a legend): the real model, large, turning and hopping on its own canvas
+  // while that card is open. It is painted right before the garden's own picture, so the shared canvas never shows it.
+  var hero = null;
+  A.hero = function (cv, type, lvl, on) { if (!A.live()) return false; hero = { cv: cv, type: type, l: Math.max(0, Math.min(2, lvl | 0)), on: on, t: 0 }; return true; };
+  function drawHero(dt) {
+    if (!hero) return; var h = hero, cv = h.cv; if (!cv.isConnected || !h.on()) { hero = null; return; }
+    var calm = still(), t = h.t += Math.min(.05, dt), g = cv.getContext('2d'), n = cv.width, up = Math.min(1, t / .7), pop = calm ? 1 : G.ease.back(up), hop = calm ? 0 : Math.max(0, Math.sin(t * 2.4)) * .045, sq = calm ? 0 : Math.cos(t * 4.8) * .012, hd = MD.headOf(h.type), list = [{ geo: geo('T' + h.type + h.l, function (b) { MD.T[h.type](b, h.l); }) }];
+    if (hd && hd.h) list.push({ geo: geo('H' + h.type + h.l, function (b) { hd.h.f(b, h.l, hd.x); }), at: [0, hd.h.y, 0], ry: hd.h.spin && !calm ? t * hd.h.spin : .2 });
+    var frames = S.frames; S.frames = 0; var im = S.icon(list, n, { ry: calm ? .35 : .35 + Math.sin(t * .9) * .55 + (1 - up) * 2.4, pad: 1.16, light: 1.5 }); S.frames = frames;   // no second garden picture: the frame's own one follows
+    g.clearRect(0, 0, n, n); if (!im) return; var w = n * pop * (1 + sq), hh = n * pop * (1 - sq); g.drawImage(im, (n - w) / 2, (n - hh) * .62 - hop * n, w, hh);
+    if (calm) return; g.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 14; i++) { var u = (t * .32 + i * .619) % 1, a = i * 2.4 + t * .3, r = n * (.2 + .2 * ((i * .37) % 1)), x = n / 2 + Math.cos(a) * r, y = n * (.9 - u * .8), z = n * .02 * (.5 + (i % 3) * .3) * Math.sin(u * Math.PI); g.fillStyle = i % 3 ? '#ffe9a8' : '#ffffff'; g.globalAlpha = Math.sin(u * Math.PI) * .9; g.beginPath(); g.moveTo(x, y - z * 2); g.quadraticCurveTo(x, y, x + z * 2, y); g.quadraticCurveTo(x, y, x, y + z * 2); g.quadraticCurveTo(x, y, x - z * 2, y); g.quadraticCurveTo(x, y, x, y - z * 2); g.fill(); }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
   function wingL(b) { b.at(0, 0, 0, MD.parts.wing, 0, 0, 0, [-1, 1, 1]); }
 
   // ---- effects that events ask for (x, y on the ground; h above it)
@@ -6587,6 +6616,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   // ------------------------------------------------------------ one frame
   A.draw = function (self, st, ui, dt, H) {
     var geoB, Q = S.quads, time = S.time, rules = LG.gardenRules(st), wasKey = boardKey; buildBoard(st.map, rules); geoB = board.geo; if (wasKey !== boardKey) enters = {};
+    var nowT = performance.now(); if (hero) drawHero((nowT - (hero.at || nowT)) / 1000); if (hero) hero.at = nowT;   // on its own clock: the garden stands still meanwhile
     S.begin(dt); time = still() ? 2 : S.time;
     var px = function (x) { return x + .5; }, col = H.lanternColor, i;
     board.posts.forEach(function (o, k) { var f = .9 + .1 * Math.sin(time * 3 + k * 2); Q.glow(o[0], .35, o[1] + .15, .85, '#ffb050', .95 * f); Q.flat(0, o[0], .03, o[1] + .1, 2.1, '#ff9a40', .75 * f); });
@@ -8887,6 +8917,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       if (e.k === 'kill') {
         if (e.tw) G.wk[e.tw] = (G.wk[e.tw] || 0) + 1;
       } else if (e.k === 'wave') {
+        if (G.tut === 3 && st.rewarded >= 2) endTut();   // read or not, the last tip has had two waves
         G.wk = {};
         var tw5 = e.mod ? I.twist(e.mod) : null;
         banner(t('wave.n', { n: e.n }), e.tier === 'boss' ? t('wave.bigBoss') : e.tier === 'mini' ? t('wave.mini') : tw5 ? tw5.name + ' · ' + tw5.desc : e.boss ? t('wave.boss') : st.rival && st.wave === st.rival.s + 1 ? t('wave.friend') : st.daily ? t('wave.daily') : st.week ? t('wave.weekly') : stageText(st.map) + ' · ' + I.map(st.map, st.rules).name);
@@ -9015,7 +9046,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     ov.className = 'overlay legend on t' + Math.min(3, d.tier);
     ov.style.setProperty('--lc', LGR.lanternColor(e.type)); ov.style.setProperty('--tc', LGR.tierColor(d.tier));
     $('lgTier').textContent = e.how === 'summon' ? t('leg.summoned', { tier: tier }) : t('leg.born', { tier: tier });
-    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(icon('tower', e.type, 132, 2, e.g));
+    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(heroCanvas(e.type) || icon('tower', e.type, 132, 2, e.g));
     $('lgName').textContent = tname(e.type) + ' ★' + N(e.g);
     $('lgDesc').textContent = I.tower(e.type).desc;
     $('lgSkill').innerHTML = skillText(e.type, LG.lupLv(G.st, e.type));
@@ -9028,12 +9059,18 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     ov.className = 'overlay legend wonder on';
     ov.style.setProperty('--lc', LGR.lanternColor(e.type)); ov.style.setProperty('--tc', LGR.lanternColor(e.type));
     $('lgTier').textContent = t(e.first ? 'wonder.born' : 'wonder.again');
-    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(liveWonder(e.type));
+    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(heroCanvas(e.type) || liveWonder(e.type));
     $('lgName').textContent = d.name + ' ★' + N(e.g);
     $('lgDesc').textContent = d.role;
     $('lgSkill').textContent = d.desc;
     focusLegend();
     clearTimeout(G.wonderT); if (!e.first) G.wonderT = setTimeout(function () { if (ov.classList.contains('wonder') && ov.classList.contains('on')) closeLegend(); }, 2200);
+  }
+  // in 3D: the very model that now stands in the garden, large and turning
+  function heroCanvas(type) {
+    var c = doc.createElement('canvas'); c.width = c.height = 440;
+    if (!root.LG3 || !root.LG3.hero || !root.LG3.hero(c, type, 2, function () { return $('legendOv').classList.contains('on'); })) return null;
+    c.className = 'hero3d'; return c;
   }
   // the wonder itself, moving, on its own canvas while the moment is open
   function liveWonder(type) {
@@ -9916,11 +9953,12 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function showTip() {
     var tip = $('tip');
     if (G.tut < 0 || G.tut > 3) { tip.classList.remove('on'); return; }
-    if (G.tut === 3 && G.st.rewarded < 1) { tip.classList.remove('on'); return; }
+    // the card stays from the first word to the last, always one size: the garden must not jump up and down in the middle of the first wave
+    var watch = G.tut === 3 && G.st.rewarded < 1, extra = G.tut === 3 && !watch;
     var lesson = G.tut === 0 || G.tut === 1 ? 1 : G.tut === 2 && G.tm === 1 ? 2 : G.tut === 2 && G.tm === 2 ? 3 : 4;
-    $('lessonProgress').textContent = t('cg.lesson', { n:N(lesson) });
-    $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : G.tut === 3 && G.st.rules >= 13 ? 'wonder.tip' : 'tip.' + G.tut);
-    $('tipOk').style.display = G.tut === 3 ? '' : 'none';
+    $('lessonProgress').textContent = extra ? t('tip.extra') : t('cg.lesson', { n:N(lesson) });
+    $('tipText').innerHTML = t(watch ? 'tip.watch' : G.tut === 2 && G.tm ? 'tip.m' + G.tm : G.tut === 3 && G.st.rules >= 13 ? 'wonder.tip' : 'tip.' + G.tut);
+    $('tipSkip').textContent = t(extra ? 'tip.ok' : 'tip.skip'); $('tipSkip').classList.toggle('ok', extra);
     tip.scrollTop = 0;
     tip.classList.add('on');
     placeTip();
@@ -10280,7 +10318,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       b.dataset.arm = '';
       LG.sell(G.st, G.tId); setMode('main'); saveRun();
     };
-    $('tipSkip').onclick = endTut; $('tipOk').onclick = endTut;
+    $('tipSkip').onclick = endTut;
 
     // A button pressed with the mouse keeps focus, so the next Space summoned again (and spent gold) instead of starting
     // the wave the hint promises. Hand the keyboard back to the garden; keyboard and touch presses keep their focus.

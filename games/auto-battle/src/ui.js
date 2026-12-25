@@ -39,7 +39,7 @@
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
   var padOwnsPlay = false, padConnected = false, padIndex = null, padId = null, padArmed = false, padPrev = [], padDir = 0, padLooping = false;
-  var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, coach = null;
+  var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, coach = null, teach = '';
   var ui = { stage: EKS.journeyNext(d).stage, hero: EKS.journeyNext(d).hero, heat: 0, ch: 0, hud: {} };
   var calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -291,7 +291,7 @@
     EKA.unlock();
     challenge = ch || null; st = EK.newRun(key, carry || null);
     // a first-time player starts with one tap; three short hints show up as the moments come
-    coach = d.tut ? null : { w: 0, o: 0 };
+    coach = d.tut ? null : { w: 0, o: 0 }; endTeach();
     beginPlay();
     beat('beat.entry', esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + (coach ? esc(t('coach.1')) : esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + (st.wk ? ' · ' + esc(t('banner.week', { a: t('week.n.' + st.wk) })) : '')) + '</small>', coach ? 2600 : 1600, 'entry');
   }
@@ -310,7 +310,7 @@
     if (!saved) return false;
     var r = null; if ((saved.rs || 1) === EK.RULESET) { try { r = EK.replay(saved.key, saved.log, saved.t, false, saved.carry || null); } catch (e) { r = null; } }
     if (!r || r.bad || r.st.over) { setAside(slot, saved); return false; }
-    challenge = saved.ch != null ? { score: saved.ch } : null; coach = null;
+    challenge = saved.ch != null ? { score: saved.ch } : null; coach = null; endTeach();
     st = r.st; EKA.unlock(); beginPlay(); beat('beat.resume', esc(t('resume.ok')), 1200, 'resume'); return true;
   }
   function saveRun() {
@@ -432,7 +432,7 @@
     raf(loop);
     if (!lastT) lastT = now;
     var dt = Math.min(100, now - lastT); lastT = now;
-    var live = !paused && !offerOpen && !$('tut').classList.contains('on') && st.phase !== 'offer' && !st.over && Date.now() >= holdUntil;
+    var live = !teach && !paused && !offerOpen && !$('tut').classList.contains('on') && st.phase !== 'offer' && !st.over && Date.now() >= holdUntil;
     if (live) {
       syncAuto();
       acc += dt * (d.speed || 1);
@@ -443,7 +443,7 @@
     handleEv();
     var situation = EK.flareSituation(st);
     EKR.frame(st, live ? acc / STEP : 1, now, { nums: d.nums, paused: !live, situation: situation });
-    hud(situation);
+    hud(situation); teaching(situation, live);
     if (st.phase === 'offer' && !offerOpen) showOffer();
     if (st.over && !resultShown) endRun();
     if (live && Date.now() - lastSave > 5000) saveRun();
@@ -451,6 +451,20 @@
     if (moodN++ % 20 === 0) tuneMood();
   }
   var moodN = 0;
+  // The very first journey: just before the first marked attack lands, and once when the fire runs low, the fight holds its
+  // breath until the right button is pressed. Everybody meets both buttons once, at the moment they matter; nothing in the rules changes.
+  function teaching(s, live) {
+    if (teach) { if (st.over || !coach || !(teach === 'flare' ? EK.canFlare(st) : EK.canLog(st))) endTeach(); return; }
+    if (!live || !coach || st.over || d.autoFlare) return;
+    if (!coach.f && s.ready && s.attack && s.attack !== 'shot' && s.impact != null && s.impact <= .7) { coach.f = 1; startTeach('flare', 'btnFlare', 'teach.flare'); }
+    else if (coach.f && !coach.l && EK.canLog(st) && st.hp < st.maxHp * .65 && !s.attack) { coach.l = 1; startTeach('log', 'btnLog', 'teach.log'); }
+  }
+  function startTeach(k, id, words) {
+    teach = k; var el = $('teach'), b = $(id), p = $('play').getBoundingClientRect(), q = b.getBoundingClientRect(); b.classList.add('teachMe'); el.innerHTML = t(words);
+    el.style.bottom = Math.round(p.bottom - q.top + 16) + 'px'; if (el.style.setProperty) el.style.setProperty('--at', Math.round(q.left - p.left + q.width / 2) + 'px'); el.classList.toggle('atRight', q.left - p.left > p.width / 2); el.classList.remove('hidden');
+    try { b.focus({ preventScroll: true }); } catch (e) { /* the button works without it */ }
+  }
+  function endTeach() { teach = ''; $('teach').classList.add('hidden'); $('btnFlare').classList.remove('teachMe'); $('btnLog').classList.remove('teachMe'); lastT = 0; }
   // CrazyGames: gameplayStart only while the fight is really on screen; menus, the pause screen, level-up choices and results stop it
   function syncPlay() {
     if (!CGM) return;

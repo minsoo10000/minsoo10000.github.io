@@ -975,3 +975,23 @@ body{word-break:keep-all;overflow-wrap:break-word}
   body:not(.padConnected) .battleNotes>*{pointer-events:auto}
   body:not(.padConnected) .battleNotes .trainReceipt,body:not(.padConnected) .battleNotes .cheer{position:absolute;inset:auto 18px 8px;width:auto}
 }
+
+/* round 2 · the camp page: the real camp, as wide as the page */
+.campView { position:relative; border-radius:14px; overflow:hidden; background:#16263a; }
+.campCv { display:block; width:100%; aspect-ratio:320/200; }
+
+/* round 2 · an upright phone with the browser's bars showing: the fight is the picture, everything else makes room for it.
+   Training and "try again" share one row, and what a line already says is not said twice under it. */
+@media(orientation:portrait) and (min-height:600px) and (max-height:759px) and (max-width:534px){
+  .battleHud .hudGrowth{display:none}
+  .need .small{display:none}.need{padding:5px 10px 7px}
+  #app{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto auto auto;justify-items:center;align-content:stretch}
+  #app>*{grid-column:1/-1}
+  #app>.stage{height:auto;align-self:stretch;min-height:200px}
+  #app>.main{grid-column:1/-1}
+  #app:has(>.retryRail:not(.quiet))>.main{grid-column:1;margin-left:10px;width:calc(100% - 10px)!important}
+  #app>.retryRail:not(.quiet){grid-column:2;padding:0 10px 0 6px;align-self:stretch;display:flex}
+  #app>.retryRail:not(.quiet) button{height:auto;min-height:47px;line-height:1.2;padding:4px 6px}
+  #app>.retryRail:not(.quiet) p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .mainSub{line-height:1.2!important}.main{padding-block:5px 7px}
+}

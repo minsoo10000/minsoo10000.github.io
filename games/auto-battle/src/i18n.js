@@ -476,6 +476,8 @@
     'tut.ok': ['알겠어요', 'Got it'],
     'coach.1': ['공격은 자동이에요. 폭발로 적의 공격을 끊고 장작으로 회복해요.', 'Attacks are automatic. Interrupt with Burst and heal with Log.'],
     'coach.2': ['붉은 표시가 떴어요. 폭발을 누르면 끊어요', 'A marked attack! Press Burst to break it'],
+    'teach.flare': ['<b>지금이에요!</b> 폭발을 누르면 큰 공격이 끊겨요', '<b>Now!</b> Press Burst to break the big attack'],
+    'teach.log': ['<b>불이 약해졌어요.</b> 장작을 넣으면 다시 커져요', '<b>Your fire is low.</b> Add a log and it grows back'],
     'coach.3': ['카드를 누르면 바로 내 불에 붙어요', 'Tap a card and it joins your fire at once'],
     'fx.block': ['끊었다!', 'Broken!'],
     'skill.over.w': ['피해 +20% 더', 'Damage +20% more'],

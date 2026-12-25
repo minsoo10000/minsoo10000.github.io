@@ -660,3 +660,15 @@ button:disabled{cursor:default}
  #offerCards{gap:7px}#offerCards .ocw .ocard{min-height:96px;padding-block:10px 4px}#offerCards .ocard .ic,#offerCards>.ocard .ic{width:58px;height:58px}
  #offerCards .ocw .ocard,#offerCards>.ocard{grid-template-columns:58px minmax(0,1fr);gap:12px}#offerCards .choiceMore summary{min-height:28px}
 }
+
+/* round 2 · the first journey's two lessons: everything but the right button steps into the dark */
+.teach { position:absolute; left:14px; right:14px; z-index:12; pointer-events:none; }
+.teach { width:fit-content; max-width:min(330px,calc(100% - 28px)); padding:12px 16px; border-radius:16px; background:#fff0cf; color:#3a2210; font-size:17px; line-height:1.45; box-shadow:0 8px 26px #000a; animation:teachIn .25s ease-out; }
+.teach.atRight { margin-left:auto; }
+.teach b { color:#b4420f; }
+.teach::after { content:''; position:absolute; bottom:-9px; left:calc(var(--at) - 24px); border:10px solid transparent; border-bottom:0; border-top-color:#fff0cf; }
+.teach.atRight::after { left:auto; right:46px; }
+@keyframes teachIn { from { opacity:0; transform:translateY(8px); } }
+.flare.teachMe, .flare.log.teachMe { z-index:11; outline:3px solid #ffe2a0; outline-offset:3px; box-shadow:0 0 0 200vmax #04060ca6, 0 0 26px 8px #ffb45a; animation:none; }
+.bottom:has(.teachMe) { z-index:11; }
+@media (prefers-reduced-motion: reduce) { .teach { animation:none; } }
