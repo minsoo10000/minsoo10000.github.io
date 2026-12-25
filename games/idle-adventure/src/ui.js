@@ -410,7 +410,7 @@
     if (stuck) {
       var np = IA.needPower(stuck);
       $('needFill').style.width = Math.min(100, Math.round(100 * pw / np)) + '%';
-      $('needText').textContent = t('need.line', { s: IA.stageCode(stuck), p: fmt(pw), n: fmt(np) });
+      $('needText').textContent = t('need.line', { s: IA.stageCode(stuck), p: L.combatFmt(pw), n: L.combatFmt(np) });
       var hb = IA.canReturn(d) ? IA.homeBoost(d) : 1, ready = pw >= np;
       // the moment growth carries the power past what the stage needs: the bar lights up once
       if (G.needWas && G.needWas.s === stuck && !G.needWas.ready && ready && b.n !== stuck) {
@@ -1526,7 +1526,7 @@
       var grown = IA.power(d), extra = careWords({ levels: done.levels, gear: done.gear, awaken: nA });
       IAA.soft(); if (nA) IAA.cheer();
       if (done.camp.length) { var cs = {}; done.camp.forEach(function (c) { cs[c] = 1; }); extra.push(Object.keys(cs).slice(0, 2).map(function (c) { return nm(campDef(c)) + ' Lv ' + d.camp[c]; }).join(', ') + (Object.keys(cs).length > 2 ? ' +' + (Object.keys(cs).length - 2) : '')); }
-      trainReceipt(done.levels, done.before, grown, done.gear || nA || done.camp.length ? t('care.did', { what: extra.join(' · '), p: fmt(done.before), q: fmt(grown) }) : null);
+      trainReceipt(done.levels, done.before, grown, done.gear || nA || done.camp.length ? t('care.did', { what: extra.join(' · '), p: L.combatFmt(done.before), q: L.combatFmt(grown) }) : null);
       recordGrowth('grow', done.before, grown);
       return;
     }

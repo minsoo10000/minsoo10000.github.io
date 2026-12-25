@@ -82,13 +82,13 @@ test('every signature skill and personality line has an English twin with the sa
   L.setLang('ko');
 });
 
-test('combat numbers are compact SI-style without changing locale money or rounding units up', () => {
-  const samples = [[12,'12'],[1234,'1.23K'],[3400000,'3.4M'],[5600000000,'5.6B'],[900000000000,'900B'],
-    [999999999999,'999B'],[1000000000000,'1T'],[1150000000000,'1.15T'],[1e15,'1Qa'],[1e18,'1Qi'],[1e300,'1e300'],[Infinity,'0']];
+test('combat numbers are compact, in the units of the language, and never round a unit up', () => {
+  const samples = { en: [[12,'12'],[1234,'1.23K'],[3400000,'3.4M'],[5600000000,'5.6B'],[900000000000,'900B'],
+    [999999999999,'999B'],[1000000000000,'1T'],[1150000000000,'1.15T'],[1e15,'1Qa'],[1e18,'1Qi'],[1e300,'1e300'],[Infinity,'0']],
+  ko: [[12,'12'],[9963,'9,963'],[12345,'1.23만'],[3400000,'340만'],[99999999,'9,999만'],[89870000000,'898억'],[1150000000000,'1.15조'],[1e16,'1경'],[1e300,'1e300'],[Infinity,'0']] };
   for (const lang of ['ko','en']) {
     L.setLang(lang);
-    samples.forEach(([n,want])=>{if(L.combatFmt(n)!==want)throw Error(n + ' = ' + L.combatFmt(n) + ', expected ' + want);});
-    if (L.fmt(900e9)===L.combatFmt(900e9) && lang==='ko') throw Error('money formatter changed');
+    samples[lang].forEach(([n,want])=>{if(L.combatFmt(n)!==want)throw Error(n + ' = ' + L.combatFmt(n) + ', expected ' + want);});
   }
   L.setLang('ko');
 });

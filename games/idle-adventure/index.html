@@ -2536,20 +2536,22 @@ body{word-break:keep-all;overflow-wrap:break-word}
     }
     return (neg ? '-' : '') + s;
   }
-  // Combat-only compact notation. Units advance only at their real threshold.
+  // Combat-only compact notation. Units advance only at their real threshold. Korean counts in 만 and 억 here too, so the
+  // same power never reads "89.8B" on one line and "898억" on the next.
   function combatFmt(value) {
     var abs = Math.abs(+value); if (!isFinite(abs) || abs === 0) return '0';
-    var neg = value < 0 ? '-' : '', units = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
-    var i = 0, unit = 1;
-    while (i < units.length && abs >= unit * 1000) { i++; unit *= 1000; }
+    var ko = cur === 'ko', neg = value < 0 ? '-' : '', units = ko ? KO_U : ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+    var i = 0, unit = 1, step = ko ? 10000 : 1000;
+    while (i < units.length && abs >= unit * step) { i++; unit *= step; }
     if (i === units.length) {
       var sciParts = abs.toExponential().split('e+');
       return neg + (Math.floor(+sciParts[0] * 10) / 10) + 'e' + sciParts[1];
     }
-    if (!i) return neg + Math.floor(abs);
+    if (!i) return neg + (ko ? commas(Math.floor(abs)) : Math.floor(abs));
     var scaled = abs / unit, precision = scaled >= 100 ? 1 : scaled >= 10 ? 10 : 100;
     var raw = Math.floor(abs / (unit / precision));
-    return neg + (Math.min(raw, 1000 * precision - 1) / precision) + units[i];
+    raw = Math.min(raw, step * precision - 1) / precision;
+    return neg + (ko && raw >= 1000 ? commas(raw) : raw) + units[i];
   }
   function dur(secs) {
     secs = Math.max(0, Math.round(+secs || 0));
@@ -3295,6 +3297,11 @@ body{word-break:keep-all;overflow-wrap:break-word}
     plan.rows.forEach(function (row) { d.heroes[row.hero].g.w = row.to; });
     plan.rows.forEach(function (row) { if (row.from && !reused.has(row.from)) d.inv.push(row.from); });
   }
+  // "grow" and "wear the best" never leave the company weaker than before the press (a set trait can be worth more)
+  function weakens(d, id, it) {
+    var g = d.heroes[id].g, worn = g[it.s], was = power(d); g[it.s] = it;
+    var now = power(d); g[it.s] = worn; return now < was;
+  }
   // Weapon transfers which weaken one wearer require UI consent; other gear still upgrades front-first.
   function autoEquip(d, allowTradeoff, report) {
     var plan = weaponFit(d), n = 0;
@@ -3307,7 +3314,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       var role = HERO[id].role, me = d.heroes[id];
       ['a', 'c'].forEach(function (s) {
         var best = null, bs = itemScore(me.g[s], role);
-        d.inv.forEach(function (it) { if (it.s === s) { var sc = itemScore(it, role); if (sc > bs) { bs = sc; best = it; } } });
+        d.inv.forEach(function (it) { if (it.s === s) { var sc = itemScore(it, role); if (sc > bs && !weakens(d, id, it)) { bs = sc; best = it; } } });
         if (best) { equip(d, id, best.id); n++; }
       });
     });
@@ -3751,7 +3758,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
     opt = opt || {}; var out = { gear: 0, awaken: 0, camp: 0 };
     if (opt.gear !== false) {
       var seen = {};
-      party(d).forEach(function (id) { ['a', 'c'].forEach(function (s) { var sc = itemScore(d.heroes[id].g[s], HERO[id].role); if (d.inv.some(function (it) { return it.s === s && !seen[it.id] && itemScore(it, HERO[id].role) > sc && (seen[it.id] = 1); })) out.gear++; }); });
+      party(d).forEach(function (id) { ['a', 'c'].forEach(function (s) { var sc = itemScore(d.heroes[id].g[s], HERO[id].role); if (d.inv.some(function (it) { return it.s === s && !seen[it.id] && itemScore(it, HERO[id].role) > sc && !weakens(d, id, it) && (seen[it.id] = 1); })) out.gear++; }); });
       if (d.inv.some(function (it) { return it.s === 'w'; })) out.gear += weaponFit(d, true).rows.length;
     }
     if (opt.awaken !== false) out.awaken = ownedIds(d).filter(function (id) { return canAwakenFree(d, id); }).length;
@@ -6427,7 +6434,7 @@ root.IALandscape={paint:paint,artVersion:2};
     var w = Math.min(W - 12, Math.ceil(g.measureText(e.text).width) + 6), x = Math.max(6 + w / 2, Math.min(W - 6 - w / 2, e.x));
     var y = GY + 45, area = null;
     for(var li=0;li<4&&!area;li++){var ly=[GY+45,62,82,102][li], trial={x:x-w/2,y:ly-14,w:w,h:17};
-      if(!(cutin&&intersects(trial,{x:0,y:lastB&&lastB.bossFloor?44:22,w:174,h:28}))&&!(intro&&intersects(trial,{x:94,y:56,w:172,h:38}))&&!actorAreas.some(function(a){return intersects(trial,a);})&&!labelAreas.some(function(a){return intersects(trial,a);})) {area=trial;y=ly;}
+      if(!(cutin&&intersects(trial,{x:0,y:bannerY(lastB&&lastB.bossFloor),w:174,h:28}))&&!(intro&&intersects(trial,{x:94,y:56,w:172,h:38}))&&!actorAreas.some(function(a){return intersects(trial,a);})&&!labelAreas.some(function(a){return intersects(trial,a);})) {area=trial;y=ly;}
     }
     if(!area)return;
     g.globalAlpha = reduce ? 1 : Math.min(1, (1 - q) * 3); g.lineWidth = 3; g.strokeStyle = e.c ? shade(e.c, -0.55) : 'rgba(0,0,0,0.45)';
@@ -6710,6 +6717,8 @@ root.IALandscape={paint:paint,artVersion:2};
     }
     g.restore();
   }
+  // a skill's name slides in under the auto-advance button (44 px high at the top left of the picture), not behind it
+  function bannerY(boss) { return Math.max(boss ? 44 : 22, cssW ? Math.ceil(52 * W / cssW) - TOP : 0); }
   // over the scene: wave pips, the boss's own health bar, the boss's arrival, and a skill banner
   function overlays(g, b, dt) {
     if (b.waves > 1) for (var w = 0; w < b.waves; w++) { var px = W - 14 - (b.waves - 1 - w) * 11; g.fillStyle = w < b.wave ? 'rgba(255,220,140,0.95)' : w === b.wave ? '#ffffff' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(px, 10, w === b.wave ? 3.6 : 3, 0, Math.PI * 2); g.fill(); }
@@ -6744,7 +6753,7 @@ root.IALandscape={paint:paint,artVersion:2};
         g.restore();
       }
       else {
-        var cy0 = boss ? 44 : 22, sx = reduce ? 0 : cq < 0.18 ? (1 - cq / 0.18) * -220 : cq > 0.82 ? (cq - 0.82) / 0.18 * 220 : 0;
+        var cy0 = bannerY(boss), sx = reduce ? 0 : cq < 0.18 ? (1 - cq / 0.18) * -220 : cq > 0.82 ? (cq - 0.82) / 0.18 * 220 : 0;
         g.save(); g.globalAlpha = reduce ? Math.min(1, (1 - cq) * 4) : 1; g.translate(sx, 0);
         g.fillStyle = rgbaOf(cutin.c) + '0.85)'; g.beginPath(); g.moveTo(0, cy0); g.lineTo(170, cy0); g.lineTo(156, cy0 + 26); g.lineTo(0, cy0 + 26); g.fill();
         g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(0, cy0, 170, 2);
@@ -7398,7 +7407,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     if (stuck) {
       var np = IA.needPower(stuck);
       $('needFill').style.width = Math.min(100, Math.round(100 * pw / np)) + '%';
-      $('needText').textContent = t('need.line', { s: IA.stageCode(stuck), p: fmt(pw), n: fmt(np) });
+      $('needText').textContent = t('need.line', { s: IA.stageCode(stuck), p: L.combatFmt(pw), n: L.combatFmt(np) });
       var hb = IA.canReturn(d) ? IA.homeBoost(d) : 1, ready = pw >= np;
       // the moment growth carries the power past what the stage needs: the bar lights up once
       if (G.needWas && G.needWas.s === stuck && !G.needWas.ready && ready && b.n !== stuck) {
@@ -8514,7 +8523,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
       var grown = IA.power(d), extra = careWords({ levels: done.levels, gear: done.gear, awaken: nA });
       IAA.soft(); if (nA) IAA.cheer();
       if (done.camp.length) { var cs = {}; done.camp.forEach(function (c) { cs[c] = 1; }); extra.push(Object.keys(cs).slice(0, 2).map(function (c) { return nm(campDef(c)) + ' Lv ' + d.camp[c]; }).join(', ') + (Object.keys(cs).length > 2 ? ' +' + (Object.keys(cs).length - 2) : '')); }
-      trainReceipt(done.levels, done.before, grown, done.gear || nA || done.camp.length ? t('care.did', { what: extra.join(' · '), p: fmt(done.before), q: fmt(grown) }) : null);
+      trainReceipt(done.levels, done.before, grown, done.gear || nA || done.camp.length ? t('care.did', { what: extra.join(' · '), p: L.combatFmt(done.before), q: L.combatFmt(grown) }) : null);
       recordGrowth('grow', done.before, grown);
       return;
     }

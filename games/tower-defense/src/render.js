@@ -400,6 +400,8 @@
     };
     function text(x, y, s, color, size, vy) {
       if (self.texts.length > 70) self.texts.shift();
+      // a word of praise steps up over the numbers and words already there, so neither is written across the other
+      for (var up = 0; up < 4 && self.texts.some(function (q) { return q.life > 0.3 && Math.abs(q.y - y) < 0.38 && Math.abs(q.x - x) < 0.5 + 0.11 * (String(s).length + String(q.s).length); }); up++) y -= 0.4;
       self.texts.push({ x: x, y: y, s: s, c: color, size: size || 0.32, life: 0.9, max: 0.9, vy: vy == null ? -0.9 : vy });
     }
     // damage numbers: hits on the same shadow close together add up into one number that keeps rising,

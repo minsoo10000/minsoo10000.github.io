@@ -462,6 +462,10 @@ canvas.in3d { background:none!important; }
  #play .volleyAdvance{font-size:15px}
 }
 .lineup u{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;text-decoration:none}
+
+/* ---------- improvement round 5 ---------- */
+/* five doors or six, they share one row */
+.iconRow{flex-wrap:nowrap;gap:6px}.iconRow .ibtn{flex:1 1 0;min-width:0;max-width:84px;line-height:1.12}
 </style>
 </head>
 <body class="theme-base motion">
@@ -4145,6 +4149,8 @@ canvas.in3d { background:none!important; }
       "한 발 정리!": "One-shot clear!",
       "신기록! 지난 최고 스테이지 {n}을 넘었어요": "New record! You passed your old best, stage {n}",
       "두목 체력이 {p}% 남았어요. 조금만 더!": "The boss had only {p}% health left. So close!",
+      "벽돌이 딱 1개 남아 있었어요. 거의 다 왔어요!": "Only 1 brick was left. Nearly there!",
+      "몬스터가 딱 1마리 남아 있었어요. 거의 다 왔어요!": "Only 1 monster was left. Nearly there!",
       "벽돌이 {n}개만 남아 있었어요. 거의 다 왔어요!": "Only {n} bricks were left. Nearly there!",
       "몬스터가 {n}마리만 남아 있었어요. 거의 다 왔어요!": "Only {n} monsters were left. Nearly there!",
       "최고 한 발까지 {n} 남았어요.": "{n} short of your best shot ever.",
@@ -5032,6 +5038,15 @@ canvas.in3d { background:none!important; }
     var e = findEnt(id); if (e) { var r = entRect(e); fx.last[id] = [r.x + r.w / 2, r.y + r.h / 2]; }
     return fx.last[id] || [GG.W / 2, GG.H / 2];
   }
+  // balls that drop into one pocket together add up in one number; a different pocket right beside it stands a line higher
+  function pocketText(m, x, pts) {
+    var y = GG.ROWS * GG.CH - 6, same = null, near = 0;
+    fx.texts.forEach(function (q) { if (!q.pk || q.life < 0.35 || Math.abs(q.x - x) > 62) return; if (q.pk === m) same = q; else near++; });
+    if (same) { same.sum += pts; same.t = '×' + m + ' +' + fmt(same.sum); same.life = Math.max(same.life, 0.8); return; }
+    if (fx.texts.length >= 24) return;
+    floatText(x, y - near * 15, '×' + m + ' +' + fmt(pts), m === 3 ? '#ffd54a' : '#8fd8ff', m === 3 ? 1 : 0);
+    var made = fx.texts[fx.texts.length - 1]; made.pk = m; made.sum = pts;
+  }
   function floatText(x, y, text, col, big) { fx.texts.push({ x: x, y: y, t: text, c: col || '#fff', life: 1, big: big }); var cap=(window.innerWidth||380)<500?12:24; if(fx.texts.length>cap)fx.texts.splice(0,fx.texts.length-cap); }
   function burst(x, y, col, n, big, material) {
     if (calm()) return;
@@ -5071,7 +5086,7 @@ canvas.in3d { background:none!important; }
         case 'slot': {
           var si0 = Math.max(0, Math.min(6, Math.floor(e.x / (GG.W / 7))));
           fx.slotFlash = fx.slotFlash || [0, 0, 0, 0, 0, 0, 0]; fx.slotFlash[si0] = 1;
-          if (e.m >= 2 && fx.texts.length < 24) floatText(Math.max(22, Math.min(GG.W - 22, e.x)), GG.ROWS * GG.CH - 6, '×' + e.m + ' +' + fmt(e.pts), e.m === 3 ? '#ffd54a' : '#8fd8ff', e.m === 3 ? 1 : 0);
+          if (e.m >= 2) pocketText(e.m, Math.max(34, Math.min(GG.W - 34, e.x)), e.pts);
           A.slot(e.m); break;
         }
         case 'trick': if (praiseOn()) { floatText(Math.max(30, Math.min(GG.W - 30, e.x)), Math.max(24, e.y - 12), T('묘기!'), '#ffe14d', 1); burst(e.x, e.y, '#ffe14d', 10); A.trick(); } break;
@@ -6034,6 +6049,7 @@ canvas.in3d { background:none!important; }
     var boss = null, left = 0;
     for (var i = 0; i < st.ents.length; i++) { var e = st.ents[i]; if (e.dead) continue; var f = B.FOES[e.t]; if (f.boss) boss = e; else if (f.kind === 'm') left++; }
     if (boss && boss.max > 0) return T('두목 체력이 {p}% 남았어요. 조금만 더!', { p: Math.max(1, Math.ceil(boss.hp / boss.max * 100)) });
+    if (left === 1 && peakLeft >= 4) return T(WALL() ? '벽돌이 딱 1개 남아 있었어요. 거의 다 왔어요!' : '몬스터가 딱 1마리 남아 있었어요. 거의 다 왔어요!');
     if (left > 0 && peakLeft > 0 && left <= peakLeft * 0.25) return WALL() ? T('벽돌이 {n}개만 남아 있었어요. 거의 다 왔어요!', { n: fmt(left) }) : T('몬스터가 {n}마리만 남아 있었어요. 거의 다 왔어요!', { n: fmt(left) });
     if (top > 0 && st.bestVolley > 0 && st.bestVolley < top && st.bestVolley >= top * 0.5) return T('최고 한 발까지 {n} 남았어요.', { n: fmt(top - st.bestVolley) });
     return '';

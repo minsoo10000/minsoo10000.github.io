@@ -221,7 +221,7 @@ test('2.4 cheers: star card, training receipt, power past the mark, golden monst
   dd.gold = 1e12; const previous = IA.power(dd), progressBefore = Object.keys(dd.ach).length;
   const projected = IA.trainPreview(dd); U.act('trainAll', null);
   ok(Object.keys(dd.ach).length > progressBefore && IA.power(dd) > projected.after, 'fixture awards a new power-granting record');
-  const note = $('trainReceipt'), expected = win.IAL.fmt(previous) + ' → ' + win.IAL.fmt(IA.power(dd));
+  const note = $('trainReceipt'), expected = win.IAL.combatFmt(previous) + ' → ' + win.IAL.combatFmt(IA.power(dd));
   ok(!note.classList.contains('hidden') && note.textContent.includes(expected), 'real training before → after');
   U._cheerReset();
   while (U._cheer()) U._cheerTick(99);
@@ -518,7 +518,7 @@ test('permanent HUD replaces currency, preserves route and reads only authoritat
   try {
     for (const language of ['ko','en']) {
       U.setLang(language);
-      for (const [star,expected] of [[0,'×1'],[1,'×1.25'],[2068950,'×517K'],[1e30,'×2.5e29']]) {
+      for (const [star,expected] of [[0,'×1'],[1,'×1.25'],[2068950,language==='ko'?'×51.7만':'×517K'],[1e30,language==='ko'?'×25양':'×2.5e29']]) {
         dd.star=star;dd.ach={};const raw=JSON.stringify(dd),battle=JSON.stringify(U.G().b);U._hud();
         ok($('hMultiplier').textContent===expected,language+' exact multiplier '+star);
         ok(JSON.stringify(dd)===raw && JSON.stringify(U.G().b)===battle,'HUD must not alter save/battle');

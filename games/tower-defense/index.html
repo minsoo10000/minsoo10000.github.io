@@ -1442,6 +1442,18 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   .kuprow.kind-planning .kc{min-width:58px;min-height:44px;padding:4px 8px;border-radius:10px}
   .kuprow.kind-planning .kc b{font-size:11px;line-height:1.1}
 }
+
+/* ---- improvement round 5 ---- */
+/* a number stays beside its own word */
+#tpStats .sv{white-space:nowrap}
+/* a phone on its side: the five doors stand whole on the screen, with whole words; a locked door shows its lock, not half a sentence */
+@media(orientation:landscape) and (max-height:500px){
+  #title{row-gap:4px;padding-block:6px}#title .logo{font-size:36px;line-height:1.05}#title .titleCopy .tag{font-size:12.5px;line-height:1.32}
+  #title .mode{padding:4px 3px!important}#title .mode b{font-size:12.5px;letter-spacing:-.2px;white-space:nowrap}#title .mode:disabled i{display:none!important}
+  /* more to read than fits: the last line fades instead of being cut through the letters */
+  #towerPanel #tpDetails{-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),#0000);mask-image:linear-gradient(#000 calc(100% - 16px),#0000)}#towerPanel #tpStats{padding-bottom:12px}
+}
+@media(orientation:landscape) and (max-height:360px){#title .logo{font-size:31px}#title .big.play{min-height:46px;padding-block:4px}#title .titleStats{font-size:12px}}
 </style>
 </head>
 <body>
@@ -7225,6 +7237,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     };
     function text(x, y, s, color, size, vy) {
       if (self.texts.length > 70) self.texts.shift();
+      // a word of praise steps up over the numbers and words already there, so neither is written across the other
+      for (var up = 0; up < 4 && self.texts.some(function (q) { return q.life > 0.3 && Math.abs(q.y - y) < 0.38 && Math.abs(q.x - x) < 0.5 + 0.11 * (String(s).length + String(q.s).length); }); up++) y -= 0.4;
       self.texts.push({ x: x, y: y, s: s, c: color, size: size || 0.32, life: 0.9, max: 0.9, vy: vy == null ? -0.9 : vy });
     }
     // damage numbers: hits on the same shadow close together add up into one number that keeps rising,
@@ -9896,6 +9910,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   }
 
   // ------------------------------------------------------------ a placed lantern
+  function joinStats(p) { return p.map(function (x) { return x.indexOf('<br>') === 0 ? x : '<span class="sv">' + x + '</span>'; }).join(' · '); }
   function statText(st, tw) {
     var lv = LG.effLv(st, tw), p = [];
     if (lv.dpsMax != null) p.push(t('game.stats.dps') + ' <b>' + N(lv.dpsMin) + '~' + N(lv.dpsMax) + '</b>');
@@ -9914,14 +9929,14 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       if (tw.type === 'reaper') ux.push(t('wonder.souls', { n: N(tw.sl || 0), p: N(6 * Math.floor((tw.sl || 0) / 10)) }));
       if (tw.type === 'honey') ux.push(t('wonder.jar', { a: N(tw.jar || 0) }));
       if (st.ub && st.ub[tw.type]) ux.push(t('wonder.boost', { n: N(40 * st.ub[tw.type]) }));
-      return '<b class="wdesc">' + esc(I.tower(tw.type).desc) + '</b><br>' + (ux.length ? esc(ux.join(' · ')) + '<br>' : '') + p.join(' · ');
+      return '<b class="wdesc">' + esc(I.tower(tw.type).desc) + '</b><br>' + (ux.length ? esc(ux.join(' · ')) + '<br>' : '') + joinStats(p);
     }
     var ld = LG.LEGENDS && LG.LEGENDS[tw.type];
     if (ld) {
       var sk = LG.lskillAt(tw.type, LG.lupLv(st, tw.type));
       p.push('<br><span class="tier t' + ld.tier + '">' + esc(t('leg.tier.' + ld.tier)) + '</span> ' + esc(t('leg.skillLine', { name: ld.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + '), s: N(Math.round(sk.cd * 10) / 10) })) + ' · <b>' + N(lv.sk * LG.TUNE.lsk) + '</b>');
     }
-    return p.join(' · ');
+    return joinStats(p);
   }
   function footprintPercent(lanes) { return lanes.map(function(p){return N(p.percent);}).join('/'); }
   function footprintText(st,tw) {

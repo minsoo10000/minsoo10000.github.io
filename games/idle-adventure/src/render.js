@@ -249,7 +249,7 @@
     var w = Math.min(W - 12, Math.ceil(g.measureText(e.text).width) + 6), x = Math.max(6 + w / 2, Math.min(W - 6 - w / 2, e.x));
     var y = GY + 45, area = null;
     for(var li=0;li<4&&!area;li++){var ly=[GY+45,62,82,102][li], trial={x:x-w/2,y:ly-14,w:w,h:17};
-      if(!(cutin&&intersects(trial,{x:0,y:lastB&&lastB.bossFloor?44:22,w:174,h:28}))&&!(intro&&intersects(trial,{x:94,y:56,w:172,h:38}))&&!actorAreas.some(function(a){return intersects(trial,a);})&&!labelAreas.some(function(a){return intersects(trial,a);})) {area=trial;y=ly;}
+      if(!(cutin&&intersects(trial,{x:0,y:bannerY(lastB&&lastB.bossFloor),w:174,h:28}))&&!(intro&&intersects(trial,{x:94,y:56,w:172,h:38}))&&!actorAreas.some(function(a){return intersects(trial,a);})&&!labelAreas.some(function(a){return intersects(trial,a);})) {area=trial;y=ly;}
     }
     if(!area)return;
     g.globalAlpha = reduce ? 1 : Math.min(1, (1 - q) * 3); g.lineWidth = 3; g.strokeStyle = e.c ? shade(e.c, -0.55) : 'rgba(0,0,0,0.45)';
@@ -532,6 +532,8 @@
     }
     g.restore();
   }
+  // a skill's name slides in under the auto-advance button (44 px high at the top left of the picture), not behind it
+  function bannerY(boss) { return Math.max(boss ? 44 : 22, cssW ? Math.ceil(52 * W / cssW) - TOP : 0); }
   // over the scene: wave pips, the boss's own health bar, the boss's arrival, and a skill banner
   function overlays(g, b, dt) {
     if (b.waves > 1) for (var w = 0; w < b.waves; w++) { var px = W - 14 - (b.waves - 1 - w) * 11; g.fillStyle = w < b.wave ? 'rgba(255,220,140,0.95)' : w === b.wave ? '#ffffff' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(px, 10, w === b.wave ? 3.6 : 3, 0, Math.PI * 2); g.fill(); }
@@ -566,7 +568,7 @@
         g.restore();
       }
       else {
-        var cy0 = boss ? 44 : 22, sx = reduce ? 0 : cq < 0.18 ? (1 - cq / 0.18) * -220 : cq > 0.82 ? (cq - 0.82) / 0.18 * 220 : 0;
+        var cy0 = bannerY(boss), sx = reduce ? 0 : cq < 0.18 ? (1 - cq / 0.18) * -220 : cq > 0.82 ? (cq - 0.82) / 0.18 * 220 : 0;
         g.save(); g.globalAlpha = reduce ? Math.min(1, (1 - cq) * 4) : 1; g.translate(sx, 0);
         g.fillStyle = rgbaOf(cutin.c) + '0.85)'; g.beginPath(); g.moveTo(0, cy0); g.lineTo(170, cy0); g.lineTo(156, cy0 + 26); g.lineTo(0, cy0 + 26); g.fill();
         g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(0, cy0, 170, 2);

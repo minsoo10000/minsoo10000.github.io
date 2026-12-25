@@ -116,7 +116,7 @@ function openResult(prev = 0) {
   if ((r.stamps || []).length) $('rWhy').textContent += say(' · new stamps', ' · 새 우표');
   if (r.certificate) $('rWhy').textContent += say(' · certificate!', ' · 항로 인증!');
   // each fact stays whole on its line
-  $('rWhy').replaceChildren(...$('rWhy').textContent.split(' · ').flatMap((part, i) => { const n = document.createElement('span'); n.textContent = part; return i ? [' · ', n] : [n]; }));
+  $('rWhy').replaceChildren(...$('rWhy').textContent.split(' · ').flatMap((part, i) => { const n = document.createElement('span'); n.textContent = part; if (!i) return [n]; const dot = document.createElement('i'); dot.textContent = ' · '; return [dot, n]; }));
   // CrazyGames build only: a video doubles this flight's coins, once, and only when the player asks for it
   const offer = !!(ADS?.canOffer && r.coins >= 40 && !r.old && rec.flights > 1 && ADS.canOffer('double')); $('twice').hidden = !offer;
   if (offer) { $('twice').innerHTML = (window.CG?.AD_ICON || '') + say(`Watch a video: +${N(r.coins)} coins`, `영상 보고 코인 +${N(r.coins)}`); ADS.offerShown('double'); $('twice').onclick = () => { $('twice').disabled = true; ADS.rewarded('double', ok => { $('twice').disabled = false; $('twice').hidden = true; if (!ok) return; const d = structuredClone(rec); d.coins += r.coins; if (commit(d)) { play('record'); shop(); } }); }; }
@@ -280,7 +280,7 @@ function hud() {
   const v = instruments(run), dir = {up: '↑', down: '↓', level: '→'}[v.direction];
   $('instruments').dataset.direction = v.direction; $('instruments').classList.toggle('low', v.low);
   $('altN').textContent = N(v.altitude) + ' m';
-  $('verticalN').textContent = dir + ' ' + (v.vertical >= 0 ? '+' : '−') + Math.abs(v.vertical).toFixed(1) + ' m/s';
+  $('verticalN').textContent = dir + ' ' + (v.vertical >= 0 ? '+' : '−') + (Math.abs(v.vertical) < 10 ? Math.abs(v.vertical).toFixed(1) : N(Math.abs(v.vertical))) + ' m/s'; $('instruments').classList.toggle('long', v.speed >= 1000 || v.altitude >= 1000);
   $('motionN').textContent = v.source === 'ground' ? say('Landed', '착륙') : v.low ? say('Descending · ground near', '하강 중 · 지면 가까움') : v.direction === 'up' ? say('Climbing', '상승 중') : v.direction === 'down' ? say('Descending', '하강 중') : say('Level flight', '수평 비행');
   $('airN').textContent = {ground: say('On the ground', '지면에 도착'), dash: say('Star dash', '별똥별 질주'), thermal: say('In rising air', '상승기류 통과 중'), lift: say('Remaining lift', '남아 있는 상승력'), glide: say('Natural glide', '자연 활공')}[v.source];
   $('speedN').textContent = N(v.speed) + ' m/s';
@@ -312,9 +312,10 @@ function scene3(G, s) {
 }
 function place(t, px, y, ppm, s) { const d = t.x - run.dist, off = Math.max(0, Math.min(1, (Math.abs(d) - reach(run).open) / (run.spd * 1.3))); return [px + d * ppm, y + Math.sin(t.n * 2.1) * H * .07 * off, d < -reach(run).open * .9]; }
 // a place's name stands on the ground under its houses, clear of the plane and the rings, and is never cut by the edge it comes in from
-function stopSign(name, x, y, px, passed) {
+function stopSign(name, x, y, px, passed, taken) {
   c.font = `800 ${px}px system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`; const w = c.measureText(name).width + px * 1.5, h = px * 1.8, left = Math.min(x - w / 2, W - w - 8);
-  if (left + w < 0) return; c.fillStyle = passed ? '#2c6a5ccc' : '#141d45cc'; c.beginPath(); if (c.roundRect) c.roundRect(left, y - h * .68, w, h, h / 2); else c.rect(left, y - h * .68, w, h); c.fill();
+  // a fast plane has several places in view at once: a name that would lie on another one stays away
+  if (left + w < 0 || taken.some(t => left < t[1] + 6 && left + w > t[0] - 6)) return; taken.push([left, left + w]); c.fillStyle = passed ? '#2c6a5ccc' : '#141d45cc'; c.beginPath(); if (c.roundRect) c.roundRect(left, y - h * .68, w, h, h / 2); else c.rect(left, y - h * .68, w, h); c.fill();
   c.textAlign = 'center'; c.fillStyle = passed ? '#c8ffe8' : '#fff0c7'; c.fillText(name, left + w / 2, y);
 }
 function draw(dt) {
@@ -332,9 +333,10 @@ function draw(dt) {
       c.save(); c.strokeStyle = '#e9f1ff3a'; c.lineWidth = 1; c.setLineDash([3, 9]); c.beginPath(); c.moveTo(W * .7, ay); c.lineTo(W - 12, ay); c.stroke(); c.restore();
       text(metres ? N(metres) + ' m' : say('Ground · 0 m', '지면 · 0 m'), W - 16, ay - 5, 13, '#e9f1ff', 'right');
     }
+    const coach = mode === 'fly' && taught < 3 && rec.flights < 2;
     // stops ahead: a post house with a flag
-    for (let n = Math.max(0, run.stop - 1); n < run.stop + 2; n++) { const x = X(stopX(n)); if (x < -s * 2 || x > W + s * 2) continue; if (three) { stopSign(stopName(n, L), x, G + H * (tall() ? .05 : .045), Math.max(14, Math.min(19, s * .2)), n < run.stop); continue; } c.fillStyle = '#e9d5a3'; c.fillRect(x - 2, G - s * 1.5, 4, s * 1.5 + H * .02); A.poly(c, [x, G - s * 1.5, x + s * .85, G - s * 1.28, x, G - s * 1.05], n < run.stop ? '#9dffd8' : '#ff7f8f', '#28304f', 2); A.envelope(c, x + s * .27, G - s * 1.28, s * .26, 0); text(stopName(n, L), x, G - s * 1.62, Math.max(14, s * .2), '#fff'); }
-    if (rec.best > 0) { const x = X(rec.best); if (x > 0 && x < W) { if (three) { text(say('Best', '최고'), x, H * .16 - 6, 14, '#9dffd8'); } else { c.strokeStyle = '#9dffd8aa'; c.setLineDash([8, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(x, H * .16); c.lineTo(x, G); c.stroke(); c.setLineDash([]); text(say('Best', '최고'), x, H * .16 - 6, 14, '#9dffd8'); } } }
+    const named = []; for (const n of [run.stop, run.stop + 1, run.stop - 1]) { if (n < 0) continue; const x = X(stopX(n)); if (x < -s * 2 || x > W + s * 2) continue; if (three) { stopSign(stopName(n, L), x, G + H * (tall() ? .05 : coach && H < 420 ? .02 : .045), Math.max(14, Math.min(19, s * .2)), n < run.stop, named); continue; } c.fillStyle = '#e9d5a3'; c.fillRect(x - 2, G - s * 1.5, 4, s * 1.5 + H * .02); A.poly(c, [x, G - s * 1.5, x + s * .85, G - s * 1.28, x, G - s * 1.05], n < run.stop ? '#9dffd8' : '#ff7f8f', '#28304f', 2); A.envelope(c, x + s * .27, G - s * 1.28, s * .26, 0); text(stopName(n, L), x, G - s * 1.62, Math.max(14, s * .2), '#fff'); }
+    if (rec.best > 0) { const x = X(rec.best); if (x > 0 && x < W) { if (three) { text(say('Best', '최고'), x, Math.max(H * .16 - 6, skyLow + 18), 14, '#9dffd8'); } else { c.strokeStyle = '#9dffd8aa'; c.setLineDash([8, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(x, H * .16); c.lineTo(x, G); c.stroke(); c.setLineDash([]); text(say('Best', '최고'), x, H * .16 - 6, 14, '#9dffd8'); } } }
     if (warmFx > 0 && !three) { c.save(); c.globalAlpha = Math.min(1, warmFx) * .55; const g = c.createLinearGradient(0, G, 0, y - s); g.addColorStop(0, '#ffb34700'); g.addColorStop(.5, '#ffcf7a99'); g.addColorStop(1, '#ffcf7a00'); c.fillStyle = g; c.fillRect(px - s * .7, y - s, s * 1.4, G - y + s); c.restore(); }
     if (!quiet && !three) { c.lineCap = 'round'; for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i], q = i / trail.length; c.strokeStyle = run.dash > 0 ? `rgba(255,${170 + q * 60},110,${q * .7})` : `rgba(255,248,225,${q * .4})`; c.lineWidth = q * s * (run.dash > 0 ? .3 : .09); c.beginPath(); c.moveTo(X(a.d), a.y); c.lineTo(X(b.d), b.y); c.stroke(); } }
     const hot = mode === 'fly' ? near(run) : null;
@@ -342,8 +344,8 @@ function draw(dt) {
     if (run.gifts.birds && !three) for (let i = 0; i < 2 + run.gifts.birds; i++) { const bx = px - s * (.75 + i * .3), by = y - s * (.35 + (i % 2) * .3) + Math.sin(clock * 3 + i) * 5, f = Math.sin(clock * 14 + i) * s * .06; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(bx - s * .11, by - f); c.lineTo(bx, by); c.lineTo(bx + s * .11, by - f); c.stroke(); }
     hopT += dt; const hop = hopT < .25 && !quiet ? Math.sin(hopT / .25 * Math.PI) * .14 : 0;
     if (!three) { A.oval(c, px, G + H * .03, s * .4 * Math.max(.3, 1 - (G - y) / H), s * .06, '#0a122f44'); A.plane(c, run.craft, px, y, s * (1 + hop), view.tilt, clock, run.dash > 0); }
-    if (mode === 'fly' && taught < 3 && rec.flights < 2) { const t = run.things[0]; if (t) { const on = !!hot; text(on ? say('Now, tap!', '지금 톡!') : say('Tap when it reaches the plane', '비행기에 닿을 때 톡 눌러요'), on ? Math.max(px, 70) : W / 2, on ? (y - s * .95 - 26 > Math.max(skyLow, tall() ? 0 : 64) ? y - s * .95 : y + s * 1.25) : H * (tall() ? .915 : .95), on ? 26 : Math.min(20, W * .048), on ? '#fff' : '#ffe9b8'); } }
-    if (mode === 'fly' && run.alt < stats(run.levels, run.craft).height * .16 && run.vy < 0) text(say('Low!', '낮아요!'), px, y - s * .75, 18, '#ffb0a0');
+    if (coach) { const t = run.things[0]; if (t) { const on = !!hot; text(on ? say('Now, tap!', '지금 톡!') : say('Tap when it reaches the plane', '비행기에 닿을 때 톡 눌러요'), on ? Math.max(px, 70) : W / 2, on ? (y - s * .95 - 26 > Math.max(skyLow, tall() ? 0 : 64) ? y - s * .95 : y + s * 1.25) : tall() ? H * .915 : H < 420 ? H - 9 : H * .95, on ? 26 : H < 420 && !tall() ? 17 : Math.min(20, W * .048), on ? '#fff' : '#ffe9b8'); } }
+    if (mode === 'fly' && run.alt < stats(run.levels, run.craft).height * .16 && run.vy < 0 && !notes.length) text(say('Low!', '낮아요!'), px, y - s * .75, 18, '#ffb0a0');
   }
   for (const b of bits) { c.globalAlpha = Math.max(0, 1 - b.t / b.life); if (b.sq) { c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r * 1.5, b.r * (1 + Math.sin(b.t * 9))); } else if (!three) A.disc(c, b.x, b.y, b.r * (1 - b.t / b.life * .6), b.col); } c.globalAlpha = 1;
   for (const n of notes) { c.globalAlpha = Math.max(0, Math.min(1, 2.2 - n.t * 2.5)); text(n.text, n.x, n.y - n.t * 46, n.big ? 23 : 18, n.col); } c.globalAlpha = 1;

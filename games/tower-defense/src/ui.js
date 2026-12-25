@@ -1724,6 +1724,7 @@
   }
 
   // ------------------------------------------------------------ a placed lantern
+  function joinStats(p) { return p.map(function (x) { return x.indexOf('<br>') === 0 ? x : '<span class="sv">' + x + '</span>'; }).join(' · '); }
   function statText(st, tw) {
     var lv = LG.effLv(st, tw), p = [];
     if (lv.dpsMax != null) p.push(t('game.stats.dps') + ' <b>' + N(lv.dpsMin) + '~' + N(lv.dpsMax) + '</b>');
@@ -1742,14 +1743,14 @@
       if (tw.type === 'reaper') ux.push(t('wonder.souls', { n: N(tw.sl || 0), p: N(6 * Math.floor((tw.sl || 0) / 10)) }));
       if (tw.type === 'honey') ux.push(t('wonder.jar', { a: N(tw.jar || 0) }));
       if (st.ub && st.ub[tw.type]) ux.push(t('wonder.boost', { n: N(40 * st.ub[tw.type]) }));
-      return '<b class="wdesc">' + esc(I.tower(tw.type).desc) + '</b><br>' + (ux.length ? esc(ux.join(' · ')) + '<br>' : '') + p.join(' · ');
+      return '<b class="wdesc">' + esc(I.tower(tw.type).desc) + '</b><br>' + (ux.length ? esc(ux.join(' · ')) + '<br>' : '') + joinStats(p);
     }
     var ld = LG.LEGENDS && LG.LEGENDS[tw.type];
     if (ld) {
       var sk = LG.lskillAt(tw.type, LG.lupLv(st, tw.type));
       p.push('<br><span class="tier t' + ld.tier + '">' + esc(t('leg.tier.' + ld.tier)) + '</span> ' + esc(t('leg.skillLine', { name: ld.skill.map(function (k) { return t('leg.sk.' + k); }).join(' + '), s: N(Math.round(sk.cd * 10) / 10) })) + ' · <b>' + N(lv.sk * LG.TUNE.lsk) + '</b>');
     }
-    return p.join(' · ');
+    return joinStats(p);
   }
   function footprintPercent(lanes) { return lanes.map(function(p){return N(p.percent);}).join('/'); }
   function footprintText(st,tw) {

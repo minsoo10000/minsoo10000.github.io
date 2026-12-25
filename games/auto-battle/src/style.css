@@ -701,3 +701,12 @@ button:disabled{cursor:default}
 .skn{text-decoration:none}
 /* a phone on its side: late in a journey a dozen named skills covered half the field; pictures and levels keep to two rows (the pause screen has the names) */
 @media(orientation:landscape) and (max-height:480px){.bottom .skn{display:none}.bottom .skillRow{gap:4px}.bottom .sk{padding-right:6px}}
+
+/* ---------- improvement round 5 ---------- */
+/* four choices stand in one row on a computer, so the reroll never leaves the screen */
+@media (min-width:900px) and (min-height:600px){
+ #offerCards:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}#offer:has(#offerCards>:nth-child(4)){--col:1180px}
+}
+/* the list ends at the Close button instead of peeking out under it */
+#btnCampClose::after,#btnCodexClose::after,#btnSetClose::after,#btnTutOk::after{content:"";position:absolute;inset:calc(100% + 4px) -16px auto;height:44px;background:#0d141e;pointer-events:none}
+#offerCards .ocard .lv{white-space:nowrap}

@@ -451,3 +451,7 @@ canvas.in3d { background:none!important; }
  #play .volleyAdvance{font-size:15px}
 }
 .lineup u{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;text-decoration:none}
+
+/* ---------- improvement round 5 ---------- */
+/* five doors or six, they share one row */
+.iconRow{flex-wrap:nowrap;gap:6px}.iconRow .ibtn{flex:1 1 0;min-width:0;max-width:84px;line-height:1.12}

@@ -140,3 +140,18 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   #instruments:not(.low) #motionN { display: none }
   #flightTask { border-top: 0; padding-top: 0; text-align: center }
 }
+/* fast planes: four-figure numbers keep inside the panel, and the combo keeps clear of the next place's name */
+@media (orientation: portrait) and (max-width: 600px) {
+  #instruments.long { padding-inline: 9px; gap: 2px 5px } #instruments.long b { font-size: 14px } #instruments.long small { font-size: 12px }
+  [data-mode=fly] #roadText { padding-right: 78px } #combo b { font-size: 23px } #combo span { font-size: 12px }
+  #gifts { justify-content: flex-end }
+}
+@media (orientation: landscape) and (max-height: 520px) { #combo { right: 74px } #combo b { font-size: 32px } #combo span { font-size: 13px } }
+#rWhy { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px } #rWhy i { display: none }
+/* words that lie on the picture stay readable over the moon and the lit houses */
+.name p, #bestLine, #readyTip { text-shadow: 0 0 2px #0a1030, 0 0 5px #0a1030, 0 0 10px #0a1030d0, 0 2px 14px #0a1030 }
+/* the certificate is one row, so the row above the buttons is whole */
+#career strong { display: inline-block } .seals { float: right; margin: 0 0 0 8px }
+@media (orientation: portrait) { #result .foot { background: linear-gradient(#1b255000, #1b2550 14px); padding-top: 14px } }
+/* a computer has room for all six planes */
+@media (min-width: 1100px) and (min-height: 640px) { #result .sheet { width: min(1160px, 100%) } #result #planes { overflow: visible } #result .plane { flex: 1 1 0; min-width: 0 } #result .plane canvas { max-width: 100% } }
