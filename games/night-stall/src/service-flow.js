@@ -5,6 +5,8 @@
 const DT=1/60;
 const spaces=new WeakMap,freeCells=new WeakMap,graphs=new WeakMap,placements=new WeakMap;
 const active=s=>s.quality===3;
+// The shelf is filled ahead of orders on a tour. The daily night keeps its rules, so scores of the same day stay comparable.
+const ahead=s=>s.mode!=='daily';
 const station=(s,id)=>s.stations.find(z=>String(z.uid)===String(id));
 const front=z=>({x:z.x,y:Math.min(680,z.y+100)});
 // A handoff must be reachable AND adjacent to the real customer, not merely the nearest point to a blocked offset.
@@ -133,13 +135,21 @@ function assign(s,a,list,api){
  const eligible=exact?[exact]:list;
  if(role==='service'||role==='full')for(const c of eligible){if(claimed(s,c.id,a))continue;const q=available(s,c.menu);if(q){q.claim=a.id;a.job={phase:'toPickup',customer:c.id,menu:c.menu,dish:q.id,station:q.station};return;}}
  if(role==='service')return;
- if(o.ready.length+f.actors.filter(z=>['toCook','cooking'].includes(z.job?.phase)).length>=api.displayCapacity(s))return;
+ const full=()=>o.ready.length+f.actors.filter(z=>['toCook','cooking'].includes(z.job?.phase)).length>=api.displayCapacity(s);
+ if(!ahead(s)&&full())return;
  const menuCounts={};for(const c of list)menuCounts[c.menu]=(menuCounts[c.menu]||0)+1;
  const seenMenus=new Set;for(const c of eligible){if(role==='cook'){if(seenMenus.has(c.menu))continue;seenMenus.add(c.menu);}if(role==='full'&&claimed(s,c.id,a))continue;
   const supply=o.ready.filter(q=>q.menu===c.menu).length+f.actors.filter(b=>b!==a&&(b.carry?.menu===c.menu||['toCook','cooking'].includes(b.job?.phase)&&b.job.menu===c.menu)).length;
   if(role==='cook'&&supply>=(menuCounts[c.menu]||0))continue;
   const z=stove(s,c.menu,a,role==='cook'&&a.role==='owner'?o.ownerStation:null);if(!z)continue;
+  if(full()){const spare=o.ready.findIndex(q=>!q.claim&&o.ready.filter(x=>x.menu===q.menu).length>(menuCounts[q.menu]||0));if(spare<0)return;o.ready.splice(spare,1);}
   a.job={phase:'toCook',station:z.uid,menu:c.menu,...(role==='full'?{customer:c.id}:{} )};return;
+ }
+ // Nobody is waiting for a dish: a cook fills the free shelf slots for the next guests, the emptiest dish first.
+ if(role==='cook'&&ahead(s)&&!full()){
+  const made=id=>o.ready.filter(q=>q.menu===id).length+f.actors.filter(b=>b!==a&&['toCook','cooking'].includes(b.job?.phase)&&b.job.menu===id).length-(menuCounts[id]||0);
+  const next=[...new Set(availableStations(s).map(z=>z.id))].map(id=>({id,n:made(id),z:stove(s,id,a,a.role==='owner'?o.ownerStation:null)})).filter(x=>x.z).sort((x,y)=>x.n-y.n)[0];
+  if(next)a.job={phase:'toCook',station:next.z.uid,menu:next.id};
  }
 }
 function step(s,api){

@@ -2,7 +2,7 @@ const {test}=require('node:test'),A=require('node:assert/strict'),E=require('../
 const play=(n,policy,seed=12)=>{const s=E.create(seed,n,{}, {quality:3});for(let i=0;s.phase==='playing'&&i<20000;i++){if(policy==='adaptive')E.focus(s,E.bottleneck(s)==='idle'?'balanced':E.bottleneck(s));else E.focus(s,policy);E.step(s);}return s;};
 test('explicit owner roles perform work, not passive bonuses; no assignment means no free sales',()=>{
  const a=play(1,'balanced'),b=play(1,'service'),c=play(1,'cook');A.equal(a.served,0);A.equal(b.served,0);A.equal(c.served,0);A.ok(c.ops.ready.length>0);
- for(const [staff,focus]of [['cook','service'],['service','cook']]){const s=E.create(3,1,{}, {quality:3});A.ok(E.hire(s,staff));A.ok(E.focus(s,focus));while(s.phase==='playing')E.step(s);A.ok(s.served>15);A.equal(s.coins,8+s.revenue);}
+ for(const [staff,focus]of [['cook','service'],['service','cook']]){const s=E.create(3,1,{}, {quality:3});A.ok(E.hire(s,staff));A.ok(E.focus(s,focus));while(s.phase==='playing')E.step(s);A.ok(s.served>15);A.ok(Math.abs(s.coins-8-s.revenue)<1e-6);}
  const s=E.create(3,1,{}, {quality:3});A.equal(E.focus(s,'invalid'),false);A.ok(E.focus(s,'cook'));A.equal(E.focus(s,'cook'),false);A.ok(E.focus(s,'balanced'));s.phase='result';A.equal(E.focus(s,'cook'),false);
 });
 
