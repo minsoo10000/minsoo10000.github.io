@@ -57,7 +57,8 @@ async function check(browser, fixture, offline, width, height) {
       // The map can stay open during a long healing gap. The choice
       // stays usable for as long as the same fight goes on.
       if (d.cur === 19 && width === 1920) {
-        await p.evaluate(() => { IA.step(IAUI.G(), 212.3); IAUI._hud(); });
+        // to second 212.3 of this fight, also when a frame of the page has already moved it on
+        await p.evaluate(() => { const g = IAUI.G(); IA.step(g, 212.3 - g.b.time); IAUI._hud(); });
         await p.click('#regroupMap');
         await p.waitForSelector(choice);
         await p.evaluate(() => { IA.step(IAUI.G(), 1); IAUI._hud(); });
