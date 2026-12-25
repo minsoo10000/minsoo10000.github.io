@@ -1245,6 +1245,11 @@ canvas.in3d { background:none!important; }
       var all = parseKey(key.slice(1)); if (!all) return null;
       all.allBricks = 1; return all;
     }
+    // Prefix 8 is prefix 7 on a picture-wall journey stage, with the heaviest pictures eased (EVEN). A 7 key keeps its old wall.
+    if (key.charAt(0) === '8') {
+      var even = key.charAt(1) === '6' ? parseKey(key.slice(1)) : null; if (!even) return null;
+      even.allBricks = even.even = 1; return even;
+    }
     var m = /^([NUVL])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: 1, big: m[1] === 'N' ? 1 : 2, det: m[1] === 'V' || m[1] === 'L' ? 1 : 0, tall: m[1] === 'L' ? 1 : 0, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
     // 4<day> and 5<monday>: the day's and the week's expedition on picture walls, eight boards with a pick after each
@@ -1476,8 +1481,10 @@ canvas.in3d { background:none!important; }
   }
   // the same journey on the picture walls: same stage, hearts, picks, treasures and shop levels. '' when the key can't move
   function allBricksKey(key) { var p = parseKey(key); return p ? p.allBricks ? key : '7' + key : ''; }
+  // the picture-wall journey a player starts or goes on with today: every brick counts and no wall towers over its neighbours
+  function evenKey(key) { key = String(key); if (key.charAt(0) === '7') key = key.slice(1); return key.charAt(0) === '6' && parseKey(key) ? '8' + key : parseKey(key) ? key : ''; }
   function partyKeyOf(key) {
-    if (String(key).charAt(0) === '7') { var up = partyKeyOf(key.slice(1)); return up ? allBricksKey(up) : ''; }
+    if (/^[78]/.test(String(key))) { var up = partyKeyOf(key.slice(1)); return up ? evenKey(up) || allBricksKey(up) : ''; }
     var p = parseKey(key); if (!p || !p.chain || p.jv !== 3 || !p.big || p.trial) return '';
     if (p.party) return key.charAt(0) === '3' ? '6' + key.slice(1) : key;     // an older picture-wall journey gets resonance from its next stage
     var k = partyJourneyKey(p.stageNo, p.pool, p.lv, { hearts: p.carry.hearts, balls: p.carry.balls, counts: p.carry.counts, br: p.carry.br, rel: p.carry.rel });
@@ -1498,7 +1505,7 @@ canvas.in3d { background:none!important; }
   }
   function countsOf(ups) { var c = {}; for (var i = 0; i < ups.length; i++) c[ups[i]] = (c[ups[i]] || 0) + 1; return c; }
   // after a cleared journey stage: the key of the next one, with what you carry
-  function nextChainKey(st) { var key = nextChainKeyOld(st); return key && st.allBricks ? allBricksKey(key) : key; }
+  function nextChainKey(st) { var key = nextChainKeyOld(st); return key && st.allBricks ? key.charAt(0) === '6' ? evenKey(key) : allBricksKey(key) : key; }
   function nextChainKeyOld(st) {
     if (!st || !st.chain || !st.over || st.cause !== 'clear') return '';
     var boss = stageInfo(st.stageNo).boss, h = Math.min(st.maxHearts, st.hearts + (boss ? TUNE.cHealBoss : TUNE.cHeal));
@@ -1541,6 +1548,7 @@ canvas.in3d { background:none!important; }
       shots: 0, heartsLost: 0, bestVolley: 0, bestCombo: 0, orbs: 0, seen: {}, killed: {}, log: [], volley: null, events: []
     };
     if (p.allBricks) st.allBricks = 1;
+    if (p.even) st.even = 1;
     if (p.stageNo) {
       var si = stageInfo(p.stageNo);
       st.waves = si.waves; st.bossAt = si.boss ? 1 : 0;
@@ -1933,8 +1941,19 @@ canvas.in3d { background:none!important; }
     spare = st.ents.filter(function (e) { return FOES[e.t].kind === 'm' && !FOES[e.t].boss && !FOES[e.t].boom && !e.star; });
     for (i = 0; i < (st.rel.boom || 0) * 2 && spare.length; i++) { m = spare.splice(ri(st, 'rs', spare.length), 1)[0]; m.t = 'bomb'; m.shield = 0; m.hp = m.max = Math.max(1, Math.round(base * FOES.bomb.hp)); }
     for (i = 0; i < (st.rel.star || 0) && spare.length; i++) spare.splice(ri(st, 'rs', spare.length), 1)[0].star = 1;
+    if (st.even && !boss) evenWall(st, base);
     st.waveBricks = st.ents.filter(function (e) { return FOES[e.t].kind === 'm'; }).length;
     st.phase = 'aim'; rebuild(st);
+  }
+  // Pictures differ in how much there is to break: stone castles and ghosts held 2 to 3 times what the pictures around them do,
+  // so most journeys ended on the same few stages. Above EVEN.from (in slimes of that stage) only EVEN.keep of the rest stays.
+  var EVEN = { from: 72, keep: 0.3 };
+  function evenWall(st, base) {
+    var ms = st.ents.filter(function (e) { return FOES[e.t].kind === 'm'; }), sum = 0;
+    ms.forEach(function (e) { sum += e.hp + e.shield; });
+    var want = base * EVEN.from, k = (want + (sum - want) * EVEN.keep) / sum;
+    if (sum <= want) return;
+    ms.forEach(function (e) { e.hp = e.max = Math.max(1, Math.round(e.hp * k)); if (e.shield) e.shield = Math.max(1, Math.round(e.shield * k)); });
   }
   // the week's rule on a picture wall
   function partyRule(st, base) {
@@ -2614,7 +2633,7 @@ canvas.in3d { background:none!important; }
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-(7?(?:[DENUVYLZ45]\d{8}|[36]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*))-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([78]?(?:[DENUVYLZ45]\d{8}|[36]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*))-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -2642,7 +2661,7 @@ canvas.in3d { background:none!important; }
   }
 
   var api = {
-    allBricksKey: allBricksKey, bricksLeft: bricksLeft, RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
+    allBricksKey: allBricksKey, evenKey: evenKey, bricksLeft: bricksLeft, RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
     BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, RESON: RESON, RES_AT: RES_AT, resCount: resCount, resOf: resOf, resAfter: resAfter, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
     weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, extendedJourneyKey: extendedJourneyKey, partyJourneyKey: partyJourneyKey, partyKeyOf: partyKeyOf, FUSED: FUSED, FUSED_IDS: FUSED_IDS, LV_IDS: LV_IDS, fuseOf: fuseOf, soloBall: soloBall, PARTY: PARTY, PICTURES: PICTURES, pictureOf: pictureOf, trialKey:trialKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
@@ -4860,7 +4879,7 @@ canvas.in3d { background:none!important; }
       }
     }
     d.journey = null;
-    return B.allBricksKey(B.partyJourneyKey(1, pool, lv));
+    return B.evenKey(B.partyJourneyKey(1, pool, lv));
   }
   function startJourney() {
     if(!st)refreshFromDisk();
