@@ -1476,6 +1476,13 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 .headpick{flex:none}
 /* five lanterns travel in one row, so the way home keeps its room under them */
 @media(orientation:portrait) and (max-width:534px){#endOv .carry-lanterns{flex-wrap:nowrap;gap:2px}#endOv .carry-lanterns>*{flex:1 1 0;min-width:0;max-width:76px;word-break:keep-all;text-align:center;line-height:1.2}}
+/* a roomy computer window: the panel beside the garden was printed small over an empty half */
+@media(min-width:1280px) and (min-height:740px) and (min-aspect-ratio:5/4){
+  #game>:is(#waveFlow,#bottom,#nextGoal){zoom:1.14}
+}
+@media(min-width:1700px) and (min-height:900px) and (min-aspect-ratio:5/4){
+  #game>:is(#waveFlow,#bottom,#nextGoal){zoom:1.25}
+}
 </style>
 </head>
 <body>
