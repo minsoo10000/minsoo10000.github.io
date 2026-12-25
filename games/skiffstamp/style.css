@@ -171,6 +171,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 @media (min-width: 760px) and (min-height: 900px) and (orientation: portrait) { .sheet, .bar, #gifts, nav, .low, .name, #ready > p, #ready > .go { zoom: 1.3 } }
 /* the narrowest phones: a flight's facts take two lines and a change of numbers is never cut in half, so all four upgrades come up sooner */
 #result .up small { word-break: keep-all }
-@media (max-width: 374px) { #rWhy { gap: 3px 4px; font-size: 12.5px } #rWhy span { padding: 0 7px } #result .up { grid-template-columns: 1fr; padding: 7px 10px } #result .up > svg { display: none } #result .wallet { font-size: 14px } }
+@media (max-width: 374px) { #rWhy { gap: 3px 4px; font-size: 13px } #rWhy span { padding: 0 6px } #result .up { grid-template-columns: 1fr; padding: 7px 10px } #result .up > svg { display: none } #result .wallet { font-size: 14px } }
 /* a big monitor: the numbers of the flight and the card after it are read from further away */
 @media (min-width: 1700px) and (min-height: 900px) { .bar, #gifts, nav, #ready > p, #ready > .go { zoom: 1.25 } .sheet { zoom: 1.15 } }
+@media (orientation: landscape) and (max-height: 325px) { #rDist { font-size: 32px } #rKick { font-size: 15px } #rWhy { gap: 3px 5px; font-size: 13px } #result figure canvas { width: 44px; height: 44px } #result .sheet { padding-block: 8px } }
