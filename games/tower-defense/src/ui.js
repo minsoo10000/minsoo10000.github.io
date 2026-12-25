@@ -622,7 +622,7 @@
         it.appendChild(icon('tower', r.b, 34, 2, r.min)); it.appendChild(el('span', 'plus', '='));
         it.appendChild(got ? icon('tower', r.out, 44, 2, r.min) : silIcon(r.out));
         var o = I.tower(r.out);
-        it.appendChild(el('div', null, '<span class="tier t' + d.tier + '">' + esc(t('leg.tier.' + d.tier)) + '</span> ' + (got ? '<b>' + esc(o.name) + '</b><br>' + esc(o.desc) + '<br><span class="small">' + skillText(r.out, 0) + '</span>' : '<b>' + t('guide.unknown') + '</b>') +
+        it.appendChild(el('div', null, '<span class="tier t' + d.tier + '">' + esc(t('leg.tier.' + d.tier)) + '</span> ' + (got ? '<b>' + esc(o.name) + '</b><br>' + esc(o.desc) + '<br><span class="small">' + skillText(r.out, 0) + (LG.LEGENDS[r.out].skill.indexOf('stomp') >= 0 ? '<br>' + esc(t('leg.stompFade')) : '') + '</span>' : '<b>' + t('guide.unknown') + '</b>') +
           '<br><span class="small">' + esc(tname(r.a) + ' ★' + r.min + ' + ' + tname(r.b) + ' ★' + r.min) + '</span>' +
           (got && +prog.legends[r.out] > 19000000 ? '<br><span class="small got">' + esc(t('guide.firstGot', { d: fmtDay(prog.legends[r.out]) })) + '</span>' : '')));
         list.appendChild(it);
@@ -1557,7 +1557,7 @@
     }
     if (d.armor>0) return t('plan.armor');
     if (d.shield) return t('plan.shield');
-    if (d.heal && LG.healFades(st)) return t('plan.heal');
+    if (d.heal && LG.roundsEnd(st)) return t('plan.heal');
     if (d.speed>=1.8) return t('plan.fast');
     return t('plan.ground');
   }

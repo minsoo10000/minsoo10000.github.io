@@ -1672,7 +1672,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   'use strict';
 
   var COLS = 9, ROWS = 14;
-  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6, uq: 1, c131: 0.3, c132: 0.06, c133: 0.05, c13x: 1.05, healHalf: 3 };
+  var TUNE = { hp: 1, g1: 0.075, g2: 0.003, c1: 0.06, c2: 0, c41: 0.3, c42: 0.06, bag: Infinity, carry: Infinity, boss: 0.5, r4: 1, r4g: 0.05, r4end: 1, r5: 0.95, r5end: 0.75, lopen: 20, lp0: 30, lp1: 0.002, lsk: 0.6, uq: 1, c131: 0.3, c132: 0.06, c133: 0.05, c13x: 1.05, healHalf: 3, stompTire: 0.68 };
   // Rule set. 1 = launch rules (Dec 2026, LG1 share codes). 2 = tower combos (LG2 codes).
   // 3 = today's challenge is played on a new map made from the date (LG3 codes); nothing else changes.
   // 4 = random lanterns (LG4). 5 = short waves that grow denser, wave twists, new shadows, a boss every 5 waves (LG5).
@@ -1684,7 +1684,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   // 10 = first flying shadows arrive in small mixed packs and the 1-5 difficulty step is smoother.
   // 12 = three later authored air/ground tactical gardens, frozen separately from rules 11.
   // 13 = wonder lanterns: twelve that each fight in their own way, from recipes drawn anew for every adventure.
-  // Outside the numbers: in every run except today's and this week's, a Mender's heals fade (healFade), saved runs included.
+  // Outside the numbers: in every run except today's and this week's, a Mender's heals fade and a giant's stomps wear off (roundsEnd), saved runs included.
   // A saved run or a share code keeps the rule set it was made with, so old results replay the same forever.
   var RULES = 3;
   // the rules a new adventure starts with (ui.js and tools/sim.js read this; saved adventures keep their own)
@@ -3878,6 +3878,16 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       t.sk = sk.cd;
     }
   }
+  // Two rules keep a round from going on forever: heals fade (healFade) and stomps wear off (stompPush). Every run has
+  // them, saved ones too, except today's and this week's, whose share codes replay move for move.
+  function roundsEnd(st) { return !st.daily && !st.week; }
+  // how far a stomp throws shadow e: each one works less on a shadow already stomped, whichever giant did it.
+  // Before, two giants threw a Shield Bug back faster than it walked, again and again, and no lantern could break its shield.
+  function stompPush(st, e, amt) {
+    if (!roundsEnd(st)) return amt;
+    var k = e.stomped || 0; e.stomped = k + 1;
+    return amt * dpow(TUNE.stompTire, k);
+  }
   function fireLegend(st, t, d, sk, L) {
     var lv = effLv(st, t), D = (lv.sk || 0) * TUNE.lsk, total = 0, pts = [], live = [];
     st.enemies.forEach(function (e) { if (e.hp > 0 && e.dist > 0) live.push(e); });
@@ -3909,7 +3919,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       } else if (s === 'stomp') {
         live.forEach(function (e) {
           if (e.hp <= 0) return;
-          if (!e.flying && !ENEMIES[e.type].boss) { e.dist = Math.max(0, e.dist - sk.push); placeEnemy(st, e); }
+          if (!e.flying && !ENEMIES[e.type].boss) { e.dist = Math.max(0, e.dist - stompPush(st, e, sk.push)); placeEnemy(st, e); }
           hit(e, D * (e.flying ? 0.5 : 1));
         });
       }
@@ -4116,12 +4126,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   // Menders: a crowd of them healed faster than a garden could hurt, so a round went on until everything leaked.
   // From a shadow's first heal on, every heal it gets is worth half as much each TUNE.healHalf seconds and nothing
   // once under HEAL_MIN of a full one (about 13 s), however many Menders there are and whenever they arrived.
-  // Runs in progress get it too. Today's and this week's runs do not: their share codes replay move for move.
   var HEAL_MIN = 0.05;
-  function healFades(st) { return !st.daily && !st.week; }
   // how much of a full heal shadow o gets now (1 = all of it); healAt is the time of its first heal
   function healFade(st, o) {
-    if (!healFades(st) || o.healAt == null) return 1;
+    if (!roundsEnd(st) || o.healAt == null) return 1;
     var f = dpow(0.5, (st.time - o.healAt) / TUNE.healHalf);
     return f < HEAL_MIN ? 0 : f;
   }
@@ -4149,7 +4157,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
             var o = st.enemies[j];
             if (o === e || o.hp <= 0 || o.hp >= o.maxHp) continue;
             if (dhypot(o.x - e.x, o.y - e.y) > def.healR || !(fade = healFade(st, o))) continue;
-            if (o.healAt == null && healFades(st)) o.healAt = st.time;
+            if (o.healAt == null && roundsEnd(st)) o.healAt = st.time;
             o.hp = Math.min(o.maxHp, o.hp + o.maxHp * def.heal * fade); healed++;
           }
           if (healed) emit(st, { k: 'heal', x: e.x, y: e.y, r: def.healR });
@@ -4467,7 +4475,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     UNIQUES: UNIQUES, UNIQUE_ORDER: UNIQUE_ORDER, UNIQUE_MIN: UNIQUE_MIN, LEGEND_MIN: LEGEND_MIN, drawRecipes: drawRecipes, recipe13: recipe13, knownRecipes: knownRecipes, takePage: takePage, pageBoost: pageBoost, castWonder: castWonder,
     LEGENDS: LEGENDS, LEGEND_ORDER: LEGEND_ORDER, LRECIPES: LRECIPES, LRECIPE_BY_ID: LRECIPE_BY_ID, LSKILL_ORDER: LSKILL_ORDER, LEGEND_BOSS: LEGEND_BOSS, lupLv: lupLv, lupPow: lupPow, lupCost: lupCost, lskillAt: lskillAt, legendChance: legendChance, legendOpen: legendOpen, legendGauge: legendGauge,
     legendUpgrade: legendUpgrade, canLegendUp: canLegendUp, ownsLegend: ownsLegend, lskillDmg: lskillDmg,
-    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, healFade: healFade, beamPick: beamPick, healFades: healFades, rand: rand, hashSeed: hashSeed
+    WEEK_MODS: WEEK_MODS, weekKey: weekKey, validWeekKey: validWeekKey, weeklyRule: weeklyRule, weeklyGame: weeklyGame, gameFor: gameFor, runScore: runScore, runReport: runReport, damage: damage, spawnEnemy: spawnEnemy, healFade: healFade, beamPick: beamPick, roundsEnd: roundsEnd, rand: rand, hashSeed: hashSeed
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LG = api;
@@ -4665,7 +4673,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'leg.tier.1': '전설', 'leg.tier.2': '신화', 'leg.tier.3': '태초',
       'leg.born': '{tier} 등불 탄생!', 'leg.summoned': '소환에서 {tier} 등불이 나왔어요!', 'leg.tap': '눌러서 계속',
       'leg.sk.chain': '번개 사슬', 'leg.sk.burst': '새벽 빛', 'leg.sk.time': '멈춘 시간', 'leg.sk.stomp': '땅 울림',
-      'leg.skd.chain': '앞선 적부터 {n}마리를 번개로 꿰어요', 'leg.skd.burst': '화면의 모든 적에게 빛을 터뜨리고 더 아프게 만들어요', 'leg.skd.time': '모든 적을 {s}초 동안 아주 느리게 해요', 'leg.skd.stomp': '땅에 있는 적을 {n}칸 뒤로 밀어내요',
+      'leg.skd.chain': '앞선 적부터 {n}마리를 번개로 꿰어요', 'leg.skd.burst': '화면의 모든 적에게 빛을 터뜨리고 더 아프게 만들어요', 'leg.skd.time': '모든 적을 {s}초 동안 아주 느리게 해요', 'leg.skd.stomp': '땅에 있는 적을 {n}칸 뒤로 밀어내요', 'leg.stompFade': '같은 적은 밀릴수록 덜 밀려요 (오늘·이번 주 도전 제외)',
       'leg.dmg': '총 피해 {n}', 'leg.every': '{s}초마다', 'leg.skillLine': '{name} · {s}초마다',
       'leg.title': '전설 등불', 'leg.note': '★4 특별 등불 두 개로 전설을, 전설 두 개로 신화를 만들어요. 3장부터는 소환에서도 가끔 나와요.',
       'leg.need': '★{g} 이상 둘', 'leg.have': '재료 {a}/2', 'leg.made': '만든 적 있어요', 'leg.inRun': '지금 있어요',
@@ -4862,7 +4870,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'leg.tier.1': 'Legendary', 'leg.tier.2': 'Mythic', 'leg.tier.3': 'Primordial',
       'leg.born': 'A {tier} lantern awakens!', 'leg.summoned': 'A {tier} lantern from a summon!', 'leg.tap': 'Tap to continue',
       'leg.sk.chain': 'Chain Lightning', 'leg.sk.burst': 'Dawnburst', 'leg.sk.time': 'Time Stop', 'leg.sk.stomp': 'Earthshake',
-      'leg.skd.chain': 'Lightning threads the {n} shadows nearest the garden', 'leg.skd.burst': 'Light bursts on every shadow on screen and makes them fragile', 'leg.skd.time': 'Every shadow crawls for {s}s', 'leg.skd.stomp': 'Pushes ground shadows {n} tiles back',
+      'leg.skd.chain': 'Lightning threads the {n} shadows nearest the garden', 'leg.skd.burst': 'Light bursts on every shadow on screen and makes them fragile', 'leg.skd.time': 'Every shadow crawls for {s}s', 'leg.skd.stomp': 'Pushes ground shadows {n} tiles back', 'leg.stompFade': 'Each push on the same shadow is shorter (not in daily or weekly runs)',
       'leg.dmg': '{n} damage in total', 'leg.every': 'every {s}s', 'leg.skillLine': '{name} · every {s}s',
       'leg.title': 'Legendary lanterns', 'leg.note': 'Two ★4 special lanterns make a legend, two legends make a myth. From chapter 3, a summon can bring one too.',
       'leg.need': 'two at ★{g}+', 'leg.have': 'Parts {a}/2', 'leg.made': 'Made before', 'leg.inRun': 'In this run',
@@ -8654,7 +8662,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         it.appendChild(icon('tower', r.b, 34, 2, r.min)); it.appendChild(el('span', 'plus', '='));
         it.appendChild(got ? icon('tower', r.out, 44, 2, r.min) : silIcon(r.out));
         var o = I.tower(r.out);
-        it.appendChild(el('div', null, '<span class="tier t' + d.tier + '">' + esc(t('leg.tier.' + d.tier)) + '</span> ' + (got ? '<b>' + esc(o.name) + '</b><br>' + esc(o.desc) + '<br><span class="small">' + skillText(r.out, 0) + '</span>' : '<b>' + t('guide.unknown') + '</b>') +
+        it.appendChild(el('div', null, '<span class="tier t' + d.tier + '">' + esc(t('leg.tier.' + d.tier)) + '</span> ' + (got ? '<b>' + esc(o.name) + '</b><br>' + esc(o.desc) + '<br><span class="small">' + skillText(r.out, 0) + (LG.LEGENDS[r.out].skill.indexOf('stomp') >= 0 ? '<br>' + esc(t('leg.stompFade')) : '') + '</span>' : '<b>' + t('guide.unknown') + '</b>') +
           '<br><span class="small">' + esc(tname(r.a) + ' ★' + r.min + ' + ' + tname(r.b) + ' ★' + r.min) + '</span>' +
           (got && +prog.legends[r.out] > 19000000 ? '<br><span class="small got">' + esc(t('guide.firstGot', { d: fmtDay(prog.legends[r.out]) })) + '</span>' : '')));
         list.appendChild(it);
@@ -9589,7 +9597,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     }
     if (d.armor>0) return t('plan.armor');
     if (d.shield) return t('plan.shield');
-    if (d.heal && LG.healFades(st)) return t('plan.heal');
+    if (d.heal && LG.roundsEnd(st)) return t('plan.heal');
     if (d.speed>=1.8) return t('plan.fast');
     return t('plan.ground');
   }

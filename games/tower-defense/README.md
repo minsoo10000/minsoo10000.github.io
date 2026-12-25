@@ -50,6 +50,7 @@ Campaign IDs, old rules ≤10, daily/weekly geometry, saves and replay codes rem
 - 땜쟁이가 많이 겹치면 회복이 등불의 피해를 앞질러 라운드가 모두 샐 때까지 늘어졌습니다. 이제 한 적이 처음 치료받은 때부터 그 적이 받는 회복량이 3초(`TUNE.healHalf`)마다 절반이 되고, 약 13초 뒤에는 멈춥니다. 땜쟁이가 몇 마리든, 나중에 온 땜쟁이든 같습니다.
 - 진행 중이던 모험에도 바로 적용됩니다. 적에게 `healAt`(처음 치료받은 시각)만 덧붙고, 없는 예전 저장은 그대로 읽습니다. 오늘·이번 주 도전은 공유 코드가 같은 결과로 다시 돌아가야 해서 예전 그대로입니다.
 - 확인: `node tests/heal-fade.test.js`, 전후 비교 `npm run sim:heal`.
+- 이끼 거인·세계수의 땅 울림도 같은 적에게는 갈수록 덜 듣습니다(매번 68%, `TUNE.stompTire`, 다른 밀기·얼리기와 같은 비율). 예전에는 거인 둘이 방패벌레를 걷는 것보다 빨리 되밀어 방패가 계속 다시 차고 라운드가 끝나지 않았습니다. 진행 중인 모험에 적용되고 오늘·이번 주 도전은 예전 그대로입니다. 확인: `node tests/stomp-fade.test.js`.
 
 ### Calling the next wave early
 
