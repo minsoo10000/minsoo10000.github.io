@@ -5,11 +5,11 @@
  * Only same-origin GET requests inside this folder are handled; nothing else (ads, other sites) is touched.
  */
 'use strict';
-const VERSION = '2026-12-25.0786beb4';
+const VERSION = '2026-12-25.991fb543';
 const PREFIX = 'games-box-';
 const CACHE = PREFIX + VERSION;
 const CORE = [
-  './', './index.html', './games.js', './hub/i18n.js', './hub/status.js', './hub/night-status.js', './hub/art.js', './hub/stamps.js', './season.js', './music.js', './gift.js', './manifest.webmanifest', './ads-config.js', './game-ads.js', './3d/g3d.js',
+  './', './index.html', './games.js', './hub/i18n.js', './hub/status.js', './hub/night-status.js', './hub/art.js', './hub/scenes/lantern.webp', './hub/scenes/dice.webp', './hub/scenes/company.webp', './hub/scenes/ember.webp', './hub/scenes/bounce.webp', './hub/scenes/skiffstamp.webp', './hub/scenes/nightstall.webp', './hub/stamps.js', './season.js', './music.js', './gift.js', './manifest.webmanifest', './ads-config.js', './game-ads.js', './3d/g3d.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   './night-stall/', './night-stall/index.html',
   './tower-defense/', './tower-defense/index.html',

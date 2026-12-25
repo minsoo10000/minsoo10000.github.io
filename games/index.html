@@ -146,19 +146,10 @@ a:focus-visible,button:focus-visible,#q:focus-visible{outline:3px solid #ff7a2f;
 footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted);font-size:13px;text-align:center}
 /* gentle motion inside the pictures */
 .th .glow{animation:glow 3s ease-in-out infinite}
-.th .flick{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.8s ease-in-out infinite}
-.th .wob{transform-box:fill-box;transform-origin:50% 50%;animation:wob 4s ease-in-out infinite}
-.th .wob2{transform-box:fill-box;transform-origin:50% 50%;animation:wob 4.6s ease-in-out -1.5s infinite reverse}
-.th .bnc{transform-box:fill-box;animation:bnc 1.6s cubic-bezier(.35,0,.65,1) infinite}
 .th .bob{transform-box:fill-box;animation:bob 3s ease-in-out infinite}
-.th .spin{transform-origin:80px 74px;animation:spin 7s linear infinite}
 .th .tw{animation:glow 2.6s ease-in-out infinite}.th .tw:nth-child(2n){animation-delay:-1.3s}
 @keyframes glow{50%{opacity:.5}}
-@keyframes flick{50%{transform:scale(.94,1.08)}}
-@keyframes wob{50%{transform:rotate(7deg) translateY(-3px)}}
-@keyframes bnc{50%{transform:translateY(-16px)}}
 @keyframes bob{50%{transform:translateY(-4px)}}
-@keyframes spin{to{transform:rotate(360deg)}}
 @media (min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px 16px}.g{padding:10px 10px 12px}.g b{font-size:19px}.rc .th{width:150px;height:100px}.rc b{font-size:24px}}
 @media (max-width:420px){.book .pile svg:nth-child(n+3){display:none}.rc:not(.more .rc){flex-wrap:wrap}.rc:not(.more .rc) .th{width:96px;height:66px}.rc:not(.more .rc) .go{flex:1 1 100%;justify-content:center}}
 /* Short/narrow screens lead with a playable link and today's challenge. The full

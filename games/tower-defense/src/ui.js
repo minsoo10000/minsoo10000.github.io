@@ -726,7 +726,7 @@
   // switch stays in the pause window) and 안내 next to the coming wave. The garden gets the height.
   var seated = null;
   function seatFlow() {
-    var phone = root.innerWidth <= 534 && root.innerHeight > root.innerWidth; if (seated === phone) return; seated = phone;
+    var phone = root.innerWidth >= 375 && root.innerWidth <= 534 && root.innerHeight > root.innerWidth; if (seated === phone) return; seated = phone;
     $('game').classList.toggle('flowSeated', phone);
     if (phone) { $('hud').insertBefore($('waveAuto'), $('bSpeed')); $('wpList').parentNode.appendChild($('waveNotes')); }
     else { $('waveFlow').insertBefore($('waveAuto'), $('waveFlowNote')); $('waveFlow').appendChild($('waveNotes')); }
