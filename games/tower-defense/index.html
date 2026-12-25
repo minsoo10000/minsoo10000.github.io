@@ -1424,8 +1424,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 
 /* ---- improvement round 4 ---- */
 /* a five-figure purse on a narrow phone: the flag and the coin give their room to the numbers, so the wave count stays in sight */
-@media(max-width:400px){#hud.longSum #hWave svg{display:none}#hud.longSum .stat{padding-inline:4px}#hud.longSum #waveAuto{padding:0 4px}}
-@media(max-width:440px){#hWave{flex:none}}
+@media(max-width:440px){#hWave{flex:none}#hud:is(.longSum,:has(#hWave.boss)) #hWave svg{display:none}#hud:is(.longSum,:has(#hWave.boss)) .stat{padding:4px;gap:3px;font-size:14px}#hud:is(.longSum,:has(#hWave.boss)) .stat svg{width:14px;height:14px}#hud:is(.longSum,:has(#hWave.boss)) #waveAuto{padding:0 4px}}
+@media(max-width:374px){#hud:is(.longSum,:has(#hWave.boss)) .stat{font-size:12px;padding-inline:3px}}
 /* a kind's name may take two lines instead of ending in dots */
 @media(max-width:839px) and (orientation:portrait){.kuprow.kind-planning > .kt:not(.kx) b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.12;word-break:keep-all}}
 /* touch alone has no arrow keys and no pad: the pause sheet names them only once one is there */
