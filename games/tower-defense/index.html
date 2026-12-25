@@ -2283,7 +2283,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     brute:  { name: '덩치', hp: 420, speed: 0.55, armor: 3, bounty: 60, leak: 5, r: 0.44, gap: 3, boss: true, desc: '체력이 많은 중간 보스' },
     lord:   { name: '어둠군주', hp: 1400, speed: 0.42, armor: 6, bounty: 200, leak: 10, r: 0.54, gap: 5, boss: true, slowCap: 0.3, summon: 'blot', summonN: 2, summonCd: 5, desc: '보스 — 졸개를 부르고 둔화에 강해요' },
     // rules 5 only: they come in later waves in place of their older cousins
-    wisp:   { name: '도깨비불', hp: 22, speed: 1.9, armor: 0, bounty: 6, leak: 1, r: 0.21, gap: 0.5, flying: true, slowCap: 0, desc: '빠르게 날아오고 느려지지 않아요' },
+    wisp:   { name: '떠돌이불', hp: 22, speed: 1.9, armor: 0, bounty: 6, leak: 1, r: 0.21, gap: 0.5, flying: true, slowCap: 0, desc: '빠르게 날아오고 느려지지 않아요' },
     guard:  { name: '방패벌레', hp: 55, speed: 0.8, armor: 0, bounty: 8, leak: 1, r: 0.3, gap: 1.0, shield: 0.9, desc: '방패가 먼저 막아요. 잠깐 안 맞으면 방패가 다시 차요' }
   };
   var CODE = { b: 'blot', d: 'dart', s: 'shell', m: 'moth', p: 'split', h: 'mender', X: 'brute', L: 'lord', w: 'wisp', g: 'guard' };
@@ -4803,7 +4803,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'wonder.pageUpTag': '강화',
       'wonder.pageNew': '새 등불',
       'wonder.pageGot': '{name} 조합식을 배웠어요',
-      'wonder.pageUpGot': '{name}이(가) 더 세졌어요',
+      'wonder.pageUpGot': '{name}이 더 세졌어요',
       'wonder.strip': '이번 판 조합',
       'wonder.bookTitle': '이번 모험의 조합식',
       'wonder.bookSub': '조합식은 모험을 시작할 때마다 새로 섞여요. 두 재료가 모두 ★2 이상이면 겹쳐서 만들고, 둘 중 높은 별을 이어받아요.',
@@ -8323,7 +8323,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     clearTimeout(toastT); toastT = setTimeout(function () { e.classList.remove('on'); }, duration || 1900);
   }
   var toastLaterT = 0;
-  function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { toast(m); }, 350); }
+  function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { if (['pickOv', 'pageOv', 'newOv'].some(function (o) { return $(o).classList.contains('on'); })) toastLater(m); else toast(m); }, 350); }   // a note waits while a choice is open, or it would lie over the cards and be gone before the garden shows
   var SCREENS = ['title', 'maps', 'guide', 'shop', 'game'];
   function show(id) {
     dismissDatedReplacement(false);

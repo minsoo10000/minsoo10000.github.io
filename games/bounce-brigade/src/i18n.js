@@ -423,8 +423,15 @@
     return cur;
   }
   function lang() { return cur; }
+  // Korean particles follow the word put in: 눈 거인을 / 구름 기사를, 스테이지 3이에요 / 4예요. Digits are read the Korean way.
+  var JOSA = { '이': ['이', '가'], '가': ['이', '가'], '은': ['은', '는'], '는': ['은', '는'], '을': ['을', '를'], '를': ['을', '를'], '과': ['과', '와'], '와': ['과', '와'], '이에요': ['이에요', '예요'], '예요': ['이에요', '예요'] };
+  function josa(word, j) {
+    var w = String(word).replace(/[\s)\]'"!?.,·]+$/, ''), c = w.charCodeAt(w.length - 1), b = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 !== 0 : c >= 48 && c <= 57 ? '0136789'.indexOf(w.charAt(w.length - 1)) >= 0 : null;
+    return b === null ? j : JOSA[j][b ? 0 : 1];
+  }
   function T(ko, vars) {
     var s = cur === 'en' && Object.prototype.hasOwnProperty.call(EN, ko) ? EN[ko] : ko;
+    if (vars && s === ko) s = s.replace(/\{(\w+)\}(이에요|예요|이|가|은|는|을|를|과|와)(?=[^가-힣]|$)/g, function (m, k, j) { return vars[k] != null ? '{' + k + '}' + josa(vars[k], j) : m; });
     if (vars) s = s.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? String(vars[k]) : m; });
     return s;
   }

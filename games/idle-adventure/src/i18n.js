@@ -695,13 +695,13 @@
     var s = STR[cur][key]; if (s == null) s = STR.ko[key]; if (s == null) return key;
     if (p) {
       // Korean particles follow the word put in: 모래가 / 새벽이, 보리와 / 해솔과 (2.5.1)
-      if (cur === 'ko' || STR[cur][key] == null) s = s.replace(/\{(\w+)\}(이|가|은|는|을|를|과|와)(?=[^가-힣]|의|$)/g, function (m, k, j) { return p[k] != null ? '{' + k + '}' + josa(String(p[k]), j) : m; });
+      if (cur === 'ko' || STR[cur][key] == null) s = s.replace(/\{(\w+)\}(이에요|예요|이|가|은|는|을|를|과|와)(?=[^가-힣]|의|$)/g, function (m, k, j) { return p[k] != null ? '{' + k + '}' + josa(String(p[k]), j) : m; });
       s = s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] != null ? String(p[k]) : m; });
       if (cur === 'en') s = s.replace(/(^|[^\d.,])1 levels\b/g, function (m, a) { return a + '1 level'; });
     }
     return s;
   }
-  var JOSA = { '이': ['이', '가'], '가': ['이', '가'], '은': ['은', '는'], '는': ['은', '는'], '을': ['을', '를'], '를': ['을', '를'], '과': ['과', '와'], '와': ['과', '와'] };
+  var JOSA = { '이': ['이', '가'], '가': ['이', '가'], '은': ['은', '는'], '는': ['은', '는'], '을': ['을', '를'], '를': ['을', '를'], '과': ['과', '와'], '와': ['과', '와'], '이에요': ['이에요', '예요'], '예요': ['이에요', '예요'] };
   // true when the word ends in a final consonant (받침); digits are read the Korean way; other letters keep the written particle
   function batchim(w) {
     w = String(w).replace(/[\s)\]'"!?.,·]+$/, ''); var c = w.charCodeAt(w.length - 1);

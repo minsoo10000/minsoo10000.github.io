@@ -491,3 +491,5 @@ canvas.in3d { background:none!important; }
  #shop>.list{grid-column:1/-1;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 }
 @media(max-height:430px) and (min-aspect-ratio:3/2){#result>#resScore{justify-self:center;text-align:center}}
+/* the score's room is kept from the start: as it grew, the goal beside it wrapped to a new line and the whole board slid down mid-stage */
+@media (max-width:534px) and (orientation:portrait){#play #hScore{min-width:96px;text-align:right;white-space:nowrap}}

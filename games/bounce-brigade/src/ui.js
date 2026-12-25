@@ -372,6 +372,7 @@
     d.stageTask = st.key; d.tasksDone++; d.candy += t.candy; save(); A.goal(); vib(20);
     toast(words('도전 성공! 🍬 +' + fmt(t.candy), 'Challenge done! 🍬 +' + fmt(t.candy)), 2200);
   }
+  var goalKey = '', goalText = '';
   function goalLine() {
     var t = stageTask(), h = '';
     if (t) {
@@ -380,7 +381,9 @@
     }
     // no break inside the row of resonance marks: they wrap as one piece
     var marks = []; if (st.reson) for (var el in st.res) marks.push(RES_ICON[el] + '\u2060' + (st.res[el] > 1 ? 'II' : 'I')); if (marks.length) h += (h ? '  ' : '') + marks.join('\u00a0');
-    put('hGoal', h);
+    // the line may lose words mid-stage (a quick challenge that ran out): its room stays until the next stage, so the board never moves under a finger
+    var g = $('hGoal'), same = goalKey === st.key; if (!same) { goalKey = st.key; g.style.minHeight = ''; } else if (goalText !== h && g.offsetHeight) g.style.minHeight = g.offsetHeight + 'px';
+    goalText = h; put('hGoal', h);
   }
   var hudBalls = '';
   function hud() {
