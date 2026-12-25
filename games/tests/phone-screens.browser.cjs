@@ -21,7 +21,7 @@ const GAMES = {
     await p.click('#btnPlay'); await p.waitForTimeout(300); if (await p.locator('#btnTutOk').isVisible()) await p.click('#btnTutOk');
     // a newcomer's first big attack waits until the burst button was pressed once
     await p.locator('#teach').waitFor({ timeout: 60000 });
-    fits(await inside(p, '#teach'), 'the first lesson'); const clock = () => p.evaluate(() => EKUI.state().t), t0 = await clock(); A.ok(Number.isFinite(t0)); await p.waitForTimeout(900); A.equal(await clock(), t0, 'the fight waits for the lesson'); await p.click('#btnFlare'); A.equal(await p.locator('#teach').isVisible(), false, 'one press ends the lesson');
+    fits(await inside(p, '#teach'), 'the first lesson'); const clock = () => p.evaluate(() => EKUI.state().t), t0 = await clock(); A.ok(Number.isFinite(t0)); await p.waitForTimeout(900); A.equal(await clock(), t0, 'the fight waits for the lesson'); await p.click('#btnFlare'); await p.locator('#teach').waitFor({ state: 'hidden', timeout: 5000 }); A.equal(await p.evaluate(() => EKUI.state().over), false, 'one press ends the lesson, with the fire still burning');
     await p.evaluate(() => { const s = EKUI.state(); s.skills.bolt = 2; s.skills.might = 1; s.order = ['bolt', 'might']; s.phase = 'offer'; s.offer = { kind: 'skill', ch: ['might', 'orbit', 'armor'], left: 0 }; EKUI.tick(0); });
     await p.locator('#offerCards .ocard').first().waitFor(); const cards = await inside(p, '#offerCards .ocw'); fits(cards, 'a level-up card'); A.equal(cards.length, 3);
     A.ok(cards.reduce((n, r) => n + r.h, 0) > 664 * .5, 'three cards fill the screen: ' + JSON.stringify(cards)); fits(await inside(p, '#btnReroll'), 'reroll'); fits(await inside(p, '.lockb'), 'a lock');
