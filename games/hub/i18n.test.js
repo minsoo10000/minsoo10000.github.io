@@ -2,6 +2,7 @@
 // every game in games.js has an English name and line, and every record text turns into English.
 // Run: node i18n.test.js   (no packages needed)
 'use strict';
+const fs = require('fs');
 const assert = require('assert');
 const path = require('path');
 global.window = global;
@@ -91,8 +92,16 @@ test('dates and counts read naturally', () => {
   assert.strictEqual(I.date('en', d), 'Dec 18');
   assert.strictEqual(I.t('en', 'countOf', { n: 5, k: 2 }), '2 of 5');
 });
-test('every game gets a picture; drawn scenes are plain svg', () => {
-  for (const g of GAMES) { const s = window.hubArt(g); assert.ok(/^<svg class="th"/.test(s) && !/<script|on[a-z]+=|href=/i.test(s), g.id); }
+test('every game gets a picture of its own scene, small, in this folder and kept for offline play', () => {
+  const sw = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
+  for (const g of GAMES) {
+    const s = window.hubArt(g), at = s.match(/href="([^"]*)"/);
+    assert.ok(/^<svg class="th"/.test(s) && !/<script|on[a-z]+=/i.test(s), g.id);
+    if (g.soon) { assert.ok(!at, g.id); continue; }
+    assert.strictEqual(at && at[1], 'hub/scenes/' + g.id + '.webp', g.id); assert.strictEqual(s.split('href=').length, 2, g.id);
+    const size = fs.statSync(path.join(__dirname, '..', at[1])).size; assert.ok(size > 4000 && size < 60000, g.id + ' picture is ' + size + ' bytes');
+    assert.ok(sw.includes("'./" + at[1] + "'"), g.id + ' picture is not cached for offline play');
+  }
   assert.ok(/<svg x="48"/.test(window.hubArt({ id: 'zzz', color: '#123456', icon: '<rect/>' })), 'unknown game uses its icon');
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

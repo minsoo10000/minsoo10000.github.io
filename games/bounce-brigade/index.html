@@ -408,6 +408,11 @@ canvas.in3d { background:none!important; }
 @media (any-pointer: coarse) {
   #btnSpeed, #btnSpeed * { touch-action: none; }
 }
+
+/* The arena keeps one size: the hint's line stays reserved while the balls fly, instead of growing and shrinking the whole table with every shot. */
+@media(max-width:759px) { #play .tools #hHint { min-height:20px; } #play .tools #hHint.hidden { display:block !important; visibility:hidden; } }
+/* A finger needs the aiming hint once: the second line said the same thing again and took room from the table. */
+@media (max-width:534px) and (orientation:portrait) and (pointer:coarse) { #play .tools .nativeControl { display:none; } }
 </style>
 </head>
 <body class="theme-base motion">

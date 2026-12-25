@@ -11,7 +11,7 @@
     G = root.G3D; M = G.M; P.use(); m0 = new G.T.Matrix4(); m1 = new G.T.Matrix4(); m2 = new G.T.Matrix4();
     S = A.stage = new G.Stage({ fov: 24, quads: 1000, shadow: 16, sky: ['#16243c', '#5a6a80', '#4a3a34'], onLost: function () { A.on = false; S.canvas.remove(); last = ''; if (cv0) A.release(cv0); } });
     S.canvas.addEventListener('webglcontextrestored', function () { A.on = true; worldKey = ''; });
-    lamps = [S.point('#ffb866', 60, 13, 0, 3, 0), S.point('#ffc27a', 40, 11, 0, 3, 0)];
+    lamps = [S.point('#ffb866', 60, 16, 0, 5, 0), S.point('#ffc27a', 40, 14, 0, 5, 0)];
     stalls(); people(); foods(); S.size(64, 64); fit(900, 620); build(1, {}); S.warm().then(function () { A.on = true; if (A.ready) A.ready(); });
   });
 
@@ -215,7 +215,7 @@
   function close(still, spots) {
     var Q = S.quads, t = still ? 0 : S.time, L = world.L; world.strings.forEach(function (r, j) { for (var i = 0; i < r.n; i++) { var u = (i + .5) / r.n * 2 - 1, x = u * r.hx, y = r.y - (1 - u * u) * 1.05 - .42, c = L.lan[(i + j) % L.lan.length]; pools.lantern.put(x, y, r.z, 0, 1, { rz: Math.sin(t * 1.1 + i * 1.7) * .07, color: c, glow: .06 }); Q.glow(x, y, r.z + .2, 1.1, c, .38); if (i % 2 === j % 2) Q.flat(0, x, .03, r.z + 1.2 + j * 1.6, 2.7, c, .26, .1, 1, 1.9); } });
     world.lights.forEach(function (q) { Q.glow(q[0], q[1], q[2] + .3, q[4], q[3], .4); }); if (!still) for (var i = 0; i < 16; i++) Q.glow(((i * .618 + t * .004) % 1 * 2 - 1) * world.hb, 1 + (i * .37 % 1) * 3 + Math.sin(t * .7 + i) * .3, world.zb + (i * .77 % 1) * 16, .07, world.L.snow ? '#ffffff' : '#ffe09a', .7 * Math.max(0, Math.sin(t * 1.3 + i * 2.1)));
-    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 3.2, v.z + 1.6); l.intensity = [33, 27][i] * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .03); }); return S.end(A.dt);
+    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 5.4, v.z + 2.6); l.intensity = [50,42][i] * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .03); }); return S.end(A.dt);
   }
   // the whole night: fill() places everything
   A.frame = function (cv, p, o, fill) { under(cv, p.W, p.H); open(o.chapter, o.style || {}); fill(A); return close(o.still, [p.kitchen, p.hall]); };

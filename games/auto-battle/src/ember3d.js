@@ -75,8 +75,8 @@
 
   // ------------------------------------------------------------ the campfire that is you
   function drawFire(o) {
-    var t = o.t, k = o.k, c = o.c, Q = S.quads, f = flames(), g = o.g, x = o.x || 0, z = o.z || 0, w = (.95 + .32 * g) * (.8 + .3 * o.hp), h = 1.95 * k, y = .28, bob = o.calm ? 0 : Math.sin(t * 6.2) * .05 + Math.sin(t * 11) * .025;
-    hearth().put(x, 0, z, .2, 1 + .16 * g);
+    var t = o.t, k = o.k, c = o.c, Q = S.quads, f = flames(), g = o.g, x = o.x || 0, z = o.z || 0, s = o.s || 1, w = (.95 + .32 * g) * (.8 + .3 * o.hp) * s, h = 1.95 * k * s, y = .28, bob = o.calm ? 0 : Math.sin(t * 6.2) * .05 + Math.sin(t * 11) * .025;
+    hearth().put(x, 0, z, .2, (1 + .16 * g) * (1 + (s - 1) * .7));
     // tongues at the back, body, inner light, heart: a small spirit, not a real fire
     [[-.5, -.18, .62, .3], [.52, -.16, .58, -.3], [-.2, -.4, .72, .12], [.25, -.42, .8, -.14]].forEach(function (q, i) { var u = o.calm ? 1 : 1 + Math.sin(t * (7 + i) + i * 2) * .14; f.put(x + q[0] * w, y, z + q[1] * w, i, 1, { sx: w * .68, sy: h * q[2] * u, sz: w * .68, rz: q[3], color: c[0] }); });
     f.put(x, y, z, 0, 1, { sx: w * 1.32, sy: h * (1 + bob), sz: w * 1.15, color: c[0], flash: o.flash }); f.put(x, y + .02, z + .22 * w, 0, 1, { sx: w * 1.0, sy: h * .72 * (1 - bob), sz: w, color: c[1], glow: .15, flash: o.flash }); f.put(x, y + .04, z + .42 * w, 0, 1, { sx: w * .72, sy: h * .47 * (1 + bob * 1.6), sz: w * .8, color: c[2], glow: .2 });
@@ -114,7 +114,9 @@
   A.frame = function (V) {
     view = V; var st = V.st, t = V.calm ? .83 : V.now / 1000, dt = V.dtf / 60, Q, i, X = function (x) { return (x - V.FX) * U; }, Z = function (y) { return (y - V.FY) * U; }, al = V.alpha, L = function (a, b) { return a + (b - a) * al; };
     A.fit(V); S.begin(dt); Q = S.quads; var hpF = Math.max(0, Math.min(1, st.hp / (st.maxHp || 1))), g = V.grow, hot = Math.min(1, ((st.hot || 1) - 1) / 2), c = V.evo ? [V.evo.c, '#ffffff', '#ffffff'] : V.fireCol, k = (.78 + .37 * hpF) * (1 + .4 * g) * (1 + .3 * hot);
-    drawFire({ t: t, k: V.evo ? k * 1.25 : k, c: c, hp: hpF, g: g, calm: V.calm, flash: V.hurtT > 0 ? .25 * V.hurtT / 10 : 0 });
+    // held upright a phone shows the whole clearing from far above: the fire and its visitors are drawn larger there, their reach is not
+    var near = V.ch > V.cw && V.cw <= 534 ? 1 : 0;
+    drawFire({ s: 1 + .32 * near, t: t, k: V.evo ? k * 1.25 : k, c: c, hp: hpF, g: g, calm: V.calm, flash: V.hurtT > 0 ? .25 * V.hurtT / 10 : 0 });
     if (hot > 0) Q.glow(0, 1.2, 0, 2.4 + 2.6 * hot, '#ff8a3a', .25 + .25 * hot); if (V.reviveT > 0) Q.glow(0, 1, 0, 3.4, '#ffe08a', .7 * V.reviveT / 60);
     for (i = 0; i < V.rounds; i++) Q.flat(1, 0, .1, 0, 2 + .4 * g + i * .42 + (V.calm ? 0 : Math.sin(t * 2 + i) * .06), V.TIER[(i * 3) % 7 + 1][0], .75, .05);
     if (V.tierT > 0) { var tq = 1 - V.tierT / 40; Q.flat(1, 0, .12, 0, 1.6 + 6.4 * tq, V.tierC, 1 - tq, .12); }
@@ -146,7 +148,7 @@
     });
     // foes
     st.enemies.forEach(function (e) {
-      if (e.hp <= 0) return; var x = X(L(e.ox, e.x)), z = Z(L(e.oy, e.y)), r = e.r * U * (e.boss ? 1.12 : 1.22), wn = e.wind > 0 ? 1 - e.wind / 14 : 0, y = drawFoe(e, x, z, { t: t, r: r, pose: V.pose(e), calm: V.calm, wind: Math.max(0, wn), alpha: Math.min(1, e.age / 12) }), top = y + r * { rat: 1.75, slime: 1.9, bat: 1.2, beetle: 1.9, wisp: 1.7, golem: 2.4, toad: 2.1, crow: 1.8, guard: 2.8, witch: 3, drake: 2.4 }[e.t];
+      if (e.hp <= 0) return; var x = X(L(e.ox, e.x)), z = Z(L(e.oy, e.y)), r = e.r * U * (e.boss ? 1.12 + .08 * near : 1.22 + .24 * near), wn = e.wind > 0 ? 1 - e.wind / 14 : 0, y = drawFoe(e, x, z, { t: t, r: r, pose: V.pose(e), calm: V.calm, wind: Math.max(0, wn), alpha: Math.min(1, e.age / 12) }), top = y + r * { rat: 1.75, slime: 1.9, bat: 1.2, beetle: 1.9, wisp: 1.7, golem: 2.4, toad: 2.1, crow: 1.8, guard: 2.8, witch: 3, drake: 2.4 }[e.t];
       if (e.wind > 0 || e.cs > 0 || e.slamT > 0) { Q.flat(1, x, .08, z, r * 1.5, '#ff6e64', .65 + .35 * Math.sin(t * 20), .12); Q.glow(x, y + r, z, r * 1.7, '#ff5a4a', .35); }
       if (e.exposed > 0) Q.flat(2, x, .08, z, r * 1.75, '#a9f6dc', .95, .12); if (e.elite) { Q.flat(1, x, .07, z, r * 1.45, '#ffd76b', .7 + .3 * Math.sin(t * 4), .13); Q.glow(x, y + r, z, r * 1.8, '#ffc84a', .22); part('crown', 40).put(x, top - r * .22, z, t, r * .8); }
       if (!e.boss && e.hp < e.max) Q.face(10, x, top + .22, z, Math.max(.36, r * .95), e.elite ? '#ffd86b' : '#ff8a7a', 1, Math.max(0, e.hp / e.max), .13, .065); e.top3 = 0; V.tops[e.id] = top;

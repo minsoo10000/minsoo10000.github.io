@@ -722,9 +722,19 @@
 
   function leaveSave() { if (G.st && G.st.result && !G.ended) endGame(true); else saveRun(); }
 
+  // An upright phone has no room for a row of its own above the garden: the auto switch sits in the top bar (the sound
+  // switch stays in the pause window) and 안내 next to the coming wave. The garden gets the height.
+  var seated = null;
+  function seatFlow() {
+    var phone = root.innerWidth >= 375 && root.innerWidth <= 534 && root.innerHeight > root.innerWidth; if (seated === phone) return; seated = phone;
+    $('game').classList.toggle('flowSeated', phone);
+    if (phone) { $('hud').insertBefore($('waveAuto'), $('bSpeed')); $('wpList').parentNode.appendChild($('waveNotes')); }
+    else { $('waveFlow').insertBefore($('waveAuto'), $('waveFlowNote')); $('waveFlow').appendChild($('waveNotes')); }
+    if (G.st) syncWaveFlow(G.st);
+  }
   function resize() {
     if (!G.r || !onScreen('game')) return;
-    placeTowerDetails();
+    seatFlow(); placeTowerDetails();
     var wrap = $('boardWrap');
     var w = wrap.clientWidth - 12, h = wrap.clientHeight - 8;
     // the garden lies on its side when that makes the tiles clearly bigger (wide screens); the rules never change
@@ -750,6 +760,7 @@
   function syncWaveFlow(st) {
     var b = $('waveAuto'), on = autoOn(), left = autoLeft(st);
     var label = t(on ? 'flow.on' : 'flow.off');
+    b.setAttribute('aria-label', label); if (seated) label = t('flow.short');
     if (b.textContent !== label) b.textContent = label;
     b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on);
     b.disabled = !!st.result;
