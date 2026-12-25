@@ -6,7 +6,7 @@ const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css
 console.log('##LAB');
 const audit = require('../games/tests/screen-audit.js');
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname); let f = path.join(root, u); if (f.endsWith('/')) f += 'index.html'; else if (!path.extname(f)) f += '/index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(b || ''); }); });
-const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: { width: 844, height: 340 }, d: { width: 1440, height: 800 }, dc: { width: 907, height: 510 }, s: { width: 375, height: 553 }, h: { width: 1920, height: 1080 }, dw: { width: 1366, height: 650 }, T: { width: 820, height: 1106 }, L: { width: 1180, height: 746 }, a: { width: 412, height: 840 } };
+const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: { width: 844, height: 340 }, d: { width: 1440, height: 800 }, dc: { width: 907, height: 510 }, s: { width: 375, height: 553 }, h: { width: 1920, height: 1080 }, dw: { width: 1366, height: 650 }, T: { width: 820, height: 1106 }, L: { width: 1180, height: 746 }, a: { width: 412, height: 840 }, g: { width: 360, height: 612 }, F: { width: 690, height: 760 }, G: { width: 640, height: 300 } };
 (async () => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + srv.address().port, RAW = process.argv[2], [name, OV, OL] = RAW.split('~');
   const browser = await pw.chromium.launch({ channel: 'chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -29,7 +29,7 @@ const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: {
       return { b, small, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight }; }); console.log('UI ' + label + ' sw' + r.sw + ' sh' + r.sh + '\n  ' + r.b.join('\n  ') + '\n  small: ' + JSON.stringify(r.small)); };
     return p;
   }
-  setTimeout(() => { console.log('DEADLINE'); console.log('##FIN'); process.exit(0); }, 1000 * (+process.env.LAB_S || 280)).unref();
+  setTimeout(() => { console.log('DEADLINE'); console.log('##FIN'); process.exit(0); }, 1000 * (+process.env.LAB_S || 600)).unref();
   try { await require('./s/' + name.split(':')[0] + '.js')({ open, sleep, browser, arg: name.split(':')[1], V, base }); } catch (e) { console.log('SCRIPTFAIL', e.stack); process.exitCode = 1; }
   await browser.close(); srv.close(); console.log('##FIN'); process.exit();
 })();
