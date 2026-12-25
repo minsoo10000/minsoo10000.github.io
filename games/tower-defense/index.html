@@ -318,6 +318,9 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .kuprow.poor .kc { background: rgba(255, 255, 255, .08); color: var(--muted); }
 .kuprow:active { transform: scale(.98); }
 .pick { text-align: left; border-radius: 18px; }
+.headpick { display: flex; flex-direction: column; gap: 3px; align-items: center; height: auto; padding: 12px 14px; line-height: 1.35; }
+.headpick b { font-size: 18px; }
+.headpick span { font-size: 13px; font-weight: 600; word-break: keep-all; }
 #tpMerge:disabled { opacity: .4; }
 /* shop and codex */
 #shop { padding: calc(14px + var(--safe-t)) 14px calc(14px + var(--safe-b)); gap: 10px; overflow-y: auto; }
@@ -1552,6 +1555,14 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     <div id="pickList" style="display:flex;flex-direction:column;gap:8px"></div>
   </div></div>
 
+  <div class="overlay" id="headOv" role="dialog" aria-modal="true" aria-labelledby="headTitle"><div class="dialog">
+    <h2 id="headTitle" data-i18n="head.title"></h2>
+    <p class="small" data-i18n="head.sub" style="margin:0"></p>
+    <button class="big headpick" id="headSkip"></button>
+    <button class="ghost headpick" id="headFull"></button>
+    <button class="ghost" id="headBack" data-i18n="head.back"></button>
+  </div></div>
+
   <div class="overlay" id="pageOv" role="dialog" aria-modal="true" aria-labelledby="pageTitle"><div class="dialog pagebox">
     <h2 id="pageTitle" data-i18n="wonder.pageTitle"></h2>
     <p class="small" data-i18n="wonder.pageSub"></p>
@@ -2052,7 +2063,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function knownRecipes(st) { return (st.rb || []).filter(function (r) { return r.on; }); }
   // three pages to pick from: new recipes first, then a stronger copy of one already known
   function drawPages(st) {
-    var dice = { rng: hashSeed('offer:' + st.srng + ':' + st.chain) }, unknown = shuffled(st.rb.filter(function (r) { return !r.on; }), dice), known = shuffled(knownRecipes(st), dice);
+    var dice = { rng: hashSeed('offer:' + st.srng + ':' + st.chain + (st.morePages ? '+' + st.morePages : '')) }, unknown = shuffled(st.rb.filter(function (r) { return !r.on; }), dice), known = shuffled(knownRecipes(st), dice);
     st.pages = unknown.slice(0, 3).map(function (r) { return { t: r.out }; });
     while (st.pages.length < 3 && known.length) st.pages.push({ t: known.shift().out, up: 1 });
   }
@@ -2067,6 +2078,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       st.hand.push({ t: p.gift, g: p.g, s: 0 });
     }
     st.pages = null; st.pv++;
+    if (st.morePages) { st.morePages--; drawPages(st); }   // a head start still shows the pages of the stages it passed
     logMove(st, ['g', i]);
     emit(st, { k: 'page', type: p.t, up: !!p.up, gift: p.gift || null, g: p.g || 0 });
     return { ok: true, type: p.t, up: !!p.up, gift: p.gift || null, g: p.g || 0 };
@@ -2949,6 +2961,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     st.chain = chain.n || 0;
     st.chainBonus = chain.bonus || 0;
     st.hpMul = chainHp(st.chain, st.rules);
+    if (chain.head) st.head = Math.min(HEAD_MAX, chain.head | 0);
     if (st.rules >= 4) {
       var mg = st.meta ? st.meta.gold : 0;
       st.gold = st.chain ? (chain.gold || 0) + CHAIN_GIFT + 5 * mg : st.gold + 20 * mg;
@@ -2972,6 +2985,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
           for (k in (chain.ub || {})) if (UNIQUES[k]) st.ub[k] = Math.max(0, chain.ub[k] | 0);
         }
         if (chain.first) st.first1 = 1;
+        if (chain.pages > 0) st.morePages = Math.min(HEAD_MAX, chain.pages | 0);
         if (st.chain) drawPages(st);
       }
       st.pv++;
@@ -2989,6 +3003,33 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       else st.gold += b.s | 0;   // a lantern this stage can't use is paid back in full
     });
   }
+  // ---------------------------------------------------------------- a head start
+  // A player who has cleared stages may start a new adventure a little further on: a third of what was cleared from 1-1,
+  // never more than three stages (measured: nobody loses there, and it is about seven of the first twenty-one minutes).
+  // It is no present: the garden starts empty, with exactly the gold those stages would have paid, and the recipe pages
+  // they would have shown. Its records are kept apart (ui.js), and it never unlocks a longer head start.
+  var HEAD_MAX = 3, HEAD_PART = 3;
+  function headStart(cleared) { return Math.max(0, Math.min(HEAD_MAX, Math.floor((cleared | 0) / HEAD_PART))); }
+  // the gold stages 1..n pay when nothing gets through, with the gold every stage starts with
+  function headGold(n, opts) {
+    opts = opts || {};
+    var gold = 0, sea = opts.season && opts.season.stat === 'gold' && opts.season.mult > 0 ? opts.season.mult : 1;
+    for (var i = 0; i < n; i++) {
+      var st = createGame(stageAt(i), { seed: 1, rules: ADVENTURE_RULES, meta: opts.meta }), more = 1 + 0.04 * (st.meta ? st.meta.bounty : 0);
+      gold += i ? CHAIN_GIFT + 5 * (st.meta ? st.meta.gold : 0) : st.gold;
+      for (var w = 1; w <= totalWaves(st); w++) {
+        gold += Math.round((20 + 3 * w) * sea);
+        wavePreview(st, w).forEach(function (g) {
+          var d = ENEMIES[g.type], one = Math.round(Math.round(d.bounty * more) * sea);
+          if (d.splits) one += d.splits * Math.round(Math.round(ENEMIES.mite.bounty * more) * sea);
+          gold += g.count * one;
+        });
+      }
+    }
+    return gold;
+  }
+  function headChain(n, opts) { n = Math.max(0, Math.min(HEAD_MAX, n | 0)); return n ? { n: n, head: n, gold: headGold(n, opts), lives: 0, bag: [], pages: n - 1 } : null; }
+
   function bagItem(st, type) {
     var best = -1;
     (st.bag || []).forEach(function (b, i) { if (b.t === type && (best < 0 || b.l > st.bag[best].l)) best = i; });
@@ -3599,6 +3640,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     var kup = {}, kbr = {}; for (var k in st.kup) kup[k] = st.kup[k];
     for (k in st.kbr) kbr[k] = st.kbr[k].slice();
     var out = { n: (st.chain || 0) + 1, gold: Math.min(gold, TUNE.carry), lives: Math.min(st.maxLives, st.lives + (o && o.n === STAGE_N ? CHAIN_HEAL : 0)), bag: bag.slice(0, TUNE.bag), kup: kup, kbr: kbr, summons: st.summons || 0 };
+    if (st.head) out.head = st.head;
     if (st.rules >= 6) { out.lpity = st.lpity || 0; out.lup = {}; for (k in (st.lup || {})) out.lup[k] = st.lup[k]; }
     if (st.rules >= 13) { out.rseed = st.rseed; out.rb = knownRecipes(st).map(function (r) { return r.out; }); out.ub = {}; for (k in (st.ub || {})) out.ub[k] = st.ub[k]; if (st.first1) out.first = 1; }
     return out;
@@ -4507,7 +4549,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     dpow: dpow, dexp: dexp, dlog: dlog, dhypot: dhypot, datan2: datan2,
     COLS: COLS, ROWS: ROWS, DT: DT, TUNE: TUNE,
     TOWERS: TOWERS, TOWER_ORDER: TOWER_ORDER, ENEMIES: ENEMIES, MAPS: MAPS,
-    mapGeo: mapGeo, getMap: getMap, terrainAt: terrainAt, gardenRules: gardenRules, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
+    mapGeo: mapGeo, getMap: getMap, terrainAt: terrainAt, gardenRules: gardenRules, CHAPTERS: CHAPTERS, STAGES: STAGES, STAGE_N: STAGE_N, stageOf: stageOf, stageIndex: stageIndex, nextStage: nextStage, stageOpen: stageOpen, chainCarry: chainCarry, headStart: headStart, headGold: headGold, headChain: headChain, chainHp: chainHp, CHAIN_GIFT: CHAIN_GIFT, chapterTowers: chapterTowers, GEN_LIMITS: GEN_LIMITS, pathPos: pathPos, isBuildable: isBuildable,
     createGame: createGame, step: step, build: build, canBuild: canBuild, upgrade: upgrade, upgradeCost: upgradeCost,
     mergeHand: mergeHand, canMergeHand: canMergeHand, sell: sell, sellValue: sellValue, setTargeting: setTargeting, callWave: callWave, canCallWave: canCallWave,
     earlyBonus: earlyBonus, totalWaves: totalWaves, wavePreview: wavePreview, wavePlan: wavePlan, waveMod: waveMod, waveTier: waveTier, WMOD: WMOD, w5Window: w5Window, newTypesIn: newTypesIn, stars: stars,
@@ -4638,6 +4680,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'app.desc': '등불을 뽑고, 합치고, 끝없이 키워서 밤의 정원을 지키는 랜덤 디펜스',
       'gift.shards': '빛 조각 +{n}', 'lang.toggle': 'EN', 'lang.name': '한국어', 'lang.switched': '한국어로 바꿨어요',
       'title.tag': '등불을 합쳐 정원을 지켜요',
+      'head.title': '어디서 시작할까요?', 'head.sub': '이미 지나 본 앞쪽은 건너뛸 수 있어요.', 'head.from': '{s}부터', 'head.gift': '건너뛴 {n}단계 몫의 금화 {g}와 조합식을 받고, 빈 정원에서 시작해요', 'head.full': '별과 최고 기록은 여기서 올라요', 'head.back': '돌아가기',
+      'head.newBest': '건너뛴 모험 새 최고!', 'head.apart': '별과 최고 기록은 1-1부터 시작한 모험에서만 올라요.', 'head.start': '모아 둔 금화로 등불을 소환해 정원을 채워요', 'wonder.pageMore': '· {n}장 더',
       'title.start': '모험 시작', 'title.continue': '이어서 모험', 'title.firstTime': '한 번 눌러 바로 시작',
       'title.best': '최고 {s}', 'title.bestNone': '첫 모험을 떠나 볼까요?', 'title.shards': '빛 조각 {n}', 'sea.left': '{n}일 남음', 'sea.lastDay': '오늘까지', 'sea.best': '이번 계절 최고 {s}', 'sea.start': '{name}: {gift}', 'sea.runName': '저장된 계절 효과', 'sea.runGold': '전투 금화 +{n}%', 'sea.runHearts': '시작 목숨 +{n}%', 'sea.runSpeed': '공격 속도 +{n}%', 'sea.runLuck': '행운 +{n}레벨', 'sea.runShards': '모험 빛 조각 +{n}%',
       'title.daily': '오늘의 지도', 'title.weekly': '이번 주', 'title.shop': '강화', 'title.guide': '도감', 'title.map': '지도', 'title.settings': '설정',
@@ -4836,6 +4880,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'app.desc': 'A cozy random defense: summon lanterns, merge them, and grow them forever to guard the night garden',
       'gift.shards': 'Light shards +{n}', 'lang.toggle': '한', 'lang.name': 'English', 'lang.switched': 'Switched to English',
       'title.tag': 'Summon, merge and grow lanterns to guard the garden',
+      'head.title': 'Where shall we begin?', 'head.sub': 'You can pass the first stages you already know.', 'head.from': 'From {s}', 'head.gift': 'Start in an empty garden with {g} gold and the recipes of the stages passed ({n})', 'head.full': 'Stars and your best count here', 'head.back': 'Back',
+      'head.newBest': 'New best with a head start!', 'head.apart': 'Stars and your best only grow in adventures from 1-1.', 'head.start': 'Summon lanterns with the gold you saved', 'wonder.pageMore': '· {n} more',
       'title.start': 'Start Adventure', 'title.continue': 'Continue', 'title.firstTime': 'One tap and you\'re in',
       'title.best': 'Best {s}', 'title.bestNone': 'Ready for your first adventure?', 'title.shards': '{n} light shards', 'sea.left': 'days left: {n}', 'sea.lastDay': 'last day', 'sea.best': 'best this season {s}', 'sea.start': '{name}: {gift}', 'sea.runName': 'Saved season effect', 'sea.runGold': 'Combat gold +{n}%', 'sea.runHearts': 'Starting heart lights +{n}%', 'sea.runSpeed': 'Attack rate +{n}%', 'sea.runLuck': 'Luck +{n} levels', 'sea.runShards': 'Adventure light shards +{n}%',
       'title.daily': 'Daily', 'title.weekly': 'Weekly', 'title.shop': 'Upgrades', 'title.guide': 'Codex', 'title.map': 'Map', 'title.settings': 'Settings',
@@ -8488,16 +8534,30 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     // the page was closed before a chapter's present was chosen: it is still waiting, so ask again before the next stage
     if (prog.run && prog.run.gift > 0 && prog.run.chain && Array.isArray(prog.run.chain.bag) && LG.getMap(prog.run.at)) { askTreasure(); return; }
     if (prog.run && prog.run.at != null && LG.getMap(prog.run.at)) { startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); return; }
-    startStage(LG.stageAt(0), null);
+    newAdventure();
   }
+  // A new adventure begins at 1-1. Whoever has cleared enough of it may pass the first few stages; the records of such
+  // an adventure (furthest stage, stars, season, garden decorations) stay apart, so 1-1 keeps its meaning.
+  function newAdventure() {
+    var n = LG.headStart(prog.bestStage + 1);
+    if (!n) { startStage(LG.stageAt(0), null); return; }
+    var at = LG.stageAt(n), opts = { meta: prog.meta, season: seasonGift() }, skip = $('headSkip'), full = $('headFull');
+    var best = function (i) { return i >= 0 ? '<span>' + esc(t('title.best', { s: stageText(LG.stageAt(i)) })) + '</span>' : ''; };
+    skip.innerHTML = '<b>' + esc(t('head.from', { s: stageText(at) })) + '</b><span>' + esc(t('head.gift', { g: N(LG.headGold(n, opts)), n: N(n) })) + '</span>' + best(prog.headBest);
+    full.innerHTML = '<b>' + esc(t('head.from', { s: stageText(LG.stageAt(0)) })) + '</b><span>' + esc(t('head.full')) + '</span>' + best(prog.bestStage);
+    var go = function (chain) { return function () { sfx('tap'); $('headOv').classList.remove('on'); startStage(chain ? at : LG.stageAt(0), chain); }; };
+    skip.onclick = go(LG.headChain(n, opts)); full.onclick = go(null);
+    $('headBack').onclick = function () { sfx('tap'); $('headOv').classList.remove('on'); show('title'); };
+    $('headOv').classList.add('on'); skip.focus({ preventScroll: true });
+  }
+  function seasonGift() { var s = seasonNow(); return s ? { id: s.id, key: s.seasonKey, stat: s.modifier.stat, mult: s.modifier.mult } : undefined; }
   function continuationRules(run) {
     var version = run.rules;
     return Number.isInteger(version) && version >= 4 && version <= ADVENTURE_RULES ? version : LEGACY_ADVENTURE_RULES;
   }
   function startStage(id, chain, rules) {
-    var sea = seasonNow();
     var st = LG.createGame(id, { seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, rules: rules == null ? ADVENTURE_RULES : rules, meta: prog.meta, chain: chain || undefined,
-      first: ADVENTURE_RULES >= 13 && !chain && !prog.runs && !(prog.bestStage >= 0) ? 1 : 0, season: sea ? { id: sea.id, key: sea.seasonKey, stat: sea.modifier.stat, mult: sea.modifier.mult } : undefined });
+      first: ADVENTURE_RULES >= 13 && !chain && !prog.runs && !(prog.bestStage >= 0) ? 1 : 0, season: seasonGift() });
     st.adv = 1;
     startGame(st);
     // The season benefit belongs in the resource rail, never over a path.
@@ -8537,7 +8597,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     rail.hidden = st.wave !== 0 || !gift;
   }
   function noteSeason(st) {
-    if (!st.sea || !st.sea.key || st.daily || st.week) return;
+    if (!st.sea || !st.sea.key || st.daily || st.week || st.head) return;
     var i = LG.stageIndex(st.map); if (!(i >= 0)) return;
     prog.sea = prog.sea || {};
     var keys = Object.keys(prog.sea);
@@ -9129,7 +9189,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function openPages() {
     var st = G.st; if (!st || !st.pages) return;
     G.paused = true; if (ADS) ADS.setPlaying(false);
-    var list = $('pageList'); list.innerHTML = '';
+    $('pageTitle').textContent = t('wonder.pageTitle') + (st.morePages ? ' ' + t('wonder.pageMore', { n: N(st.morePages) }) : '');
+    var list = $('pageList'), shown = Date.now(); list.innerHTML = '';
     st.pages.forEach(function (p, i) {
       var d = I.tower(p.t), r = LG.recipe13(st, p.t), known = !!(prog.uniq && prog.uniq[p.t]);
       var b = el('button', 'wpage' + (p.up ? ' up' : '')); b.style.setProperty('--lc', LGR.lanternColor(p.t));
@@ -9141,6 +9202,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       if (!known || p.up) b.appendChild(el('span', 'wtag', esc(t(p.up ? 'wonder.pageUpTag' : 'wonder.pageNew'))));
       b.setAttribute('aria-label', d.name + '. ' + d.role + '. ' + tname(r.a) + ' + ' + tname(r.b));
       b.onclick = function () {
+        if (st.head && Date.now() - shown < 300) return;   // the second half of a double tap is not a choice of the next page
         var res = LG.takePage(st, i); if (!res.ok) return;
         $('pageOv').classList.remove('on'); G.paused = false; if (ADS) ADS.setPlaying(true);
         sfx('unique', p.t); G.handKey = ''; G.readyKey = ''; G.kupKey = ''; G.dirty = true; G.combo = null;
@@ -9150,7 +9212,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
           if (!spot || !LG.place(st, st.hand.length - 1, spot.x, spot.y).ok) G.eggs[st.hand.length - 1] = { g: res.g, at: Date.now(), gold: true };
         }
         banner(t(res.up ? 'wonder.pageUpGot' : 'wonder.pageGot', { name: d.name }), res.gift ? t('wonder.pageGift', { name: tname(res.gift), g: N(res.g) }) : '');
-        if (st.wave === 0 && st.towers.length) toast(t('game.laidOut'), 3200);
+        if (st.pages) { saveRun(); openPages(); return; }   // a head start picks the pages of the stages it passed as well
+        if (st.head && st.chain === st.head && st.wave === 0) toast(t('head.start'), 4200);
+        else if (st.wave === 0 && st.towers.length) toast(t('game.laidOut'), 3200);
         saveRun();
       };
       list.appendChild(b);
@@ -10060,9 +10124,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     } else if (win) {
       var id = st.map, so = LG.stageOf(id), idx = LG.stageIndex(id), s = LG.stars(st);
       var deco0 = decoCount();
-      prog.cleared[id] = true; prog.stars[id] = Math.max(prog.stars[id] || 0, s);
+      if (!st.head) { prog.cleared[id] = true; prog.stars[id] = Math.max(prog.stars[id] || 0, s); }
       var deco1 = decoCount();
-      var newBest = idx > prog.bestStage; prog.bestStage = Math.max(prog.bestStage, idx);
+      var bestKey = st.head ? 'headBest' : 'bestStage', newBest = !(prog[bestKey] >= idx); if (newBest) prog[bestKey] = idx;
       noteSeason(st);
       var chain = LG.chainCarry(st), next = LG.nextStage(id);
       drawCarry(st, chain);
@@ -10073,7 +10137,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       $('eStars').innerHTML = [0, 1, 2].map(function (k) { return '<span class="' + (k < s ? '' : 'off') + '" style="animation-delay:' + (0.15 + k * 0.2) + 's">★</span>'; }).join('');
       // the hearts the next stage starts with (rules 9 tops them up to half), so a low count is never a surprise
       var nextLives = Math.min(st.maxLives, st.rules >= 9 ? Math.max(chain.lives, Math.ceil(st.maxLives / 2)) : chain.lives);
-      $('eText').innerHTML = t('end.carry') + (next ? '<br><span id="eNextLives">' + t('end.nextLives', { n: '<b>' + N(nextLives) + '</b>' }) + '</span>' : '') + (newBest ? '<br><b>' + t('end.newBest') + '</b>' : '');
+      $('eText').innerHTML = t('end.carry') + (next ? '<br><span id="eNextLives">' + t('end.nextLives', { n: '<b>' + N(nextLives) + '</b>' }) + '</span>' : '') + (newBest ? '<br><b>' + t(st.head ? 'head.newBest' : 'end.newBest') + '</b>' : '') + (st.head ? '<br><span class="small">' + esc(t('head.apart')) + '</span>' : '');
       if (so && so.n === LG.STAGE_N) {
         $('eUnlock').innerHTML = '<p class="tag" style="margin:4px 0 0">' + t('end.chapter', { c: N(so.chapter) }) + '</p>';
         if (deco1 > deco0) {
@@ -10099,7 +10163,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     } else {
       // the adventure ends: light shards for how far it got, then back to 1-1 next time
       // plus one shard for every wave reached on the stage it ended on, so even a first loss at 1-1 leaves something to spend
-      var cleared = st.chain || 0, waveSh = Math.max(0, st.wave | 0), sh = LG.runShards(cleared) + waveSh;
+      var cleared = st.chain || 0, waveSh = Math.max(0, st.wave | 0), sh = LG.runShards(cleared) - LG.runShards(st.head || 0) + waveSh;   // a head start pays only for the stages played
       if (st.sea && (st.sea.stat === 'xp' || st.sea.stat === 'drops')) sh = Math.round(sh * st.sea.mult);
       noteSeason(st);
       prog.shards += sh; prog.run = null; prog.runs = (prog.runs || 0) + 1;
@@ -10192,7 +10256,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     var st = G.st;
     if (action === 'next') {
       if (st.daily || st.week) { startGame(st.week ? LG.weeklyGame(st.week, RULES) : LG.dailyGame(st.daily, RULES)); if (st.rival) G.st.rival = st.rival; return; }
-      if (st.result === 'win' && prog.run) startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); else startStage(LG.stageAt(0), null);
+      if (st.result === 'win' && prog.run) startStage(prog.run.at, prog.run.chain, continuationRules(prog.run)); else newAdventure();
     } else if (action === 'retry') {
       if (st.daily || st.week) { var n2 = st.week ? LG.weeklyGame(st.week, RULES) : LG.dailyGame(st.daily, RULES); if (st.rival) n2.rival = st.rival; startGame(n2); return; }
       renderShop(); show('shop');
