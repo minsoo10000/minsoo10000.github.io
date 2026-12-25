@@ -84,7 +84,7 @@ async function navigation(browser,url,kind,lang) {
     await p.evaluate(()=>{
       const G=IAUI.G();IAR.frame(G,0);G.ev=[{k:'hit',side:'f',i:0,from:0,v:1234}];IAUI._drain();IAR.frame(G,.01,.01);
     });
-    assert.ok(await p.evaluate(()=>IAR.peek().numbers.some(x=>x.text==='1.23K')),'new live hit renders after resuming');
+    assert.ok(await p.evaluate(want=>IAR.peek().numbers.some(x=>x.text===want),lang==='ko'?'1,234':'1.23K'),'new live hit renders after resuming');
     assert.deepEqual(errors,[]);
     console.log('PASS',kind,lang,'nested focus, active live status, lobby idle/FX isolation');
   } finally {await context.close();}
