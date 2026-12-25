@@ -3,6 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), pw = require('playwright-core');
 const root = path.resolve(__dirname, '..'), dd = path.join(root, 'dice-dungeon');
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+console.log('##LAB');
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname); let f = path.join(root, u); if (f.endsWith('/')) f += 'index.html'; else if (!path.extname(f)) f += '/index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(b || ''); }); });
 const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: { width: 844, height: 390 }, d: { width: 1440, height: 900 }, s: { width: 375, height: 553 } };
 (async () => {
@@ -25,5 +26,5 @@ const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: {
     return p;
   }
   try { await require('./s/' + name.split(':')[0] + '.js')({ open, sleep, browser, arg: name.split(':')[1], V, base }); } catch (e) { console.log('SCRIPTFAIL', e.stack); process.exitCode = 1; }
-  await browser.close(); srv.close(); process.exit();
+  await browser.close(); srv.close(); console.log('##FIN'); process.exit();
 })();
