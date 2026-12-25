@@ -490,3 +490,8 @@ canvas.in3d { background:none!important; }
  #shop>.head{width:auto}#shop>.chip{margin:0}#shop>#shopGrowth{max-width:none;margin:0}#shop>p.small:not(#shopGrowth){grid-column:1/-1;max-width:none;text-align:left;margin:0;font-size:12.5px;line-height:1.4}
  #shop>.list{grid-column:1/-1;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 }
+/* a big monitor: pages, results and the panels beside the table are read from further away */
+@media(min-width:1700px) and (min-height:900px) and (min-aspect-ratio:27/20){
+ .overlay,.screen:not(#play):not(#title){zoom:1.4}
+}
+@media(max-height:430px) and (min-aspect-ratio:3/2){#result>#resScore{justify-self:center;text-align:center}}

@@ -859,6 +859,7 @@
     }
     else if (st.phase === 'aim' && floorDanger) text = words('바닥 적을 깨지 않으면 발사 후 하트를 잃어요', 'Floor foes cost hearts after each volley until destroyed');
     else if (m && m.bankOpen) text=words('약점 열림 · 보스 피해 ×3 · ', 'Weak point open · boss damage ×3 · ')+fmt(m.dmg||0);
+    else if (m && m.hits === 1) text = words('1번 맞힘 · 피해 ', '1 hit · ') + fmt(m.dmg || 0) + words('', ' damage');
     else if (m) text = T('{hits}번 맞힘 · 피해 {dmg}', { hits: fmt(m.hits || 0), dmg: fmt(m.dmg || 0) });
     else if (st.phase === 'aim') text = st.spawnLeft > 0 ? fmt(st.spawnLeft) + words('줄 더 내려와요 · 바닥에 닿기 전에 깨세요', ' more rows incoming · keep foes off the floor') : floorDanger ? words('바닥 적을 깨지 않으면 발사 후 하트를 잃어요', 'Floor foes cost hearts after each volley until destroyed') : st.allBricks ? words('모두 깨야 통과 · 바닥에 남은 벽돌도 노리세요', 'Clear every brick, including those at the floor') : words('이전 규칙 · 새 원정부터 전체 제거', 'Original rules · new expeditions use all bricks');
     put('volleyReadout', text);
