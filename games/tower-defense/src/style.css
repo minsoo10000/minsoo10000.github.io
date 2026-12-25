@@ -1359,6 +1359,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #title .mode i { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; }
 }
 @media (orientation:portrait) and (max-height:760px) {
+  /* with the formation row on, the buttons under it stay whole above the browser's bar */
+  #game.flowSeated:not(.fighting) #bottom:has(#formationPanel:not([hidden])) { padding-block:3px; }
+  #game.flowSeated:not(.fighting) #bottom #mainPanel:has(#formationPanel:not([hidden])) { padding-block:3px; gap:3px; }
   #game.flowSeated .combat-intel { margin:0; padding:1px 9px; min-height:0; font-size:13px; line-height:1.55; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:none; }
 }
 /* a device that asks for less motion gets its windows at once, at their full size */
