@@ -1413,8 +1413,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 #title .titleCopy { position:relative; z-index:1; }
 /* an upright phone before the first wave: the room the wave note will take makes this run's recipes bigger; and a merge says its three lines whole */
 @media (orientation:portrait) and (max-width:534px) and (max-height:760px) {
-  #mainPanel:has(#combatIntel[hidden]) .lanternRail:not(:has(.hcard)) #ready { zoom:1.28; }
-  #tpStats .merge-reach { display:none; }
+  #tpStats .merge-planning { font-size:12px; line-height:1.26; margin-block:0; padding-block:3px; }
+}
+@media (orientation:portrait) and (max-width:534px) and (min-height:655px) and (max-height:760px) {
+  #mainPanel:has(#combatIntel[hidden]) .lanternRail:not(:has(.hcard)) #ready { zoom:1.2; }
 }
 </style>
 </head>

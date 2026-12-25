@@ -519,6 +519,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // The action rail sits beside the map on wide and landscape screens, below it on portrait phones.
   for (const vp of [
     { width: 1280, height: 800 },
+    { width: 390, height: 664, isMobile: true, hasTouch: true },
     { width: 360, height: 640, isMobile: true, hasTouch: true },
     { width: 320, height: 568, isMobile: true, hasTouch: true },
     { width: 700, height: 390, isMobile: true, hasTouch: true }
