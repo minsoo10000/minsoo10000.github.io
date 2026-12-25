@@ -443,6 +443,25 @@ canvas.in3d { background:none!important; }
 @media (max-width:534px) and (orientation:portrait){#play #hGoal:empty{display:block;min-height:1.25em}}
 /* the speed button says what its number is */
 #btnSpeed::before{content:"";display:inline-block;width:0;height:0;margin-right:4px;border:5px solid transparent;border-left:8px solid currentColor;border-right:0;vertical-align:0}
+
+/* ---- improvement round 4 ---- */
+/* a relic's picture keeps its own room: the name used to be printed over it */
+#pick.party #pickCards .pcard>.relicIcon{flex:none;width:44px;height:44px;line-height:44px;font-size:32px;text-align:center}
+#pick.party #pickCards .pcard>.relicIcon+div{flex:1 1 auto;min-width:0}
+/* the melting scene on a phone held sideways: the picture on one side, the words and the button on the other */
+@media(max-height:430px) and (min-aspect-ratio:5/4){
+ #melt.on{display:grid;grid-template-columns:auto minmax(0,340px);grid-template-rows:1fr auto auto auto auto 1fr;justify-content:center;align-items:center;gap:4px 24px;text-align:left;padding:12px 20px}
+ #melt canvas{grid-column:1;grid-row:1/-1;width:min(280px,76vh);height:min(280px,76vh)}
+ #melt>:not(canvas){grid-column:2} #meltFrom{grid-row:1;align-self:end;margin:0} #meltName{grid-row:2;font-size:28px;text-align:left} #meltText{grid-row:3} #melt .tagline{grid-row:4} #btnMelt{grid-row:5;justify-self:start}
+}
+/* a computer has width to spare beside the board, so the side panels take it and their words grow */
+@media(min-width:1100px) and (min-height:600px) and (min-aspect-ratio:27/20){
+ #play .hud,#play .combatReadout,#play .tools{max-width:320px;padding:16px}
+ #play .nativeControl,#play #hHint,#play #hBalls{font-size:15px}
+ #play #hStage{font-size:15px;line-height:1.5} #play .combatReadout b{font-size:17px} #play .combatReadout span{font-size:15px}
+ #play .volleyAdvance{font-size:15px}
+}
+.lineup u{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;text-decoration:none}
 </style>
 </head>
 <body class="theme-base motion">
@@ -4171,7 +4190,7 @@ canvas.in3d { background:none!important; }
       "{hits}번 맞힘": "{hits} hits",
       "{n}마리": "{n} down",
       "최고 한 발!": "Best shot ever!",
-      "깨기!": "Cleared!",
+      "깸!": "Cleared!",
       "다음 판에 가져갈 강화 하나를 골라요": "Pick one boost to bring along",
       "숨은 짝이 켜져요: {name}": "Unlocks a secret combo: {name}",
       "모양이 바뀌고 공이 하나 더!": "New look and one more ball!",
@@ -4883,7 +4902,8 @@ canvas.in3d { background:none!important; }
       var done = d.stageTask === st.key, gone = !done && t.kind === 'quick' && st.shots >= t.need && st.phase === 'aim';
       h = done ? words('🎯 도전 성공!', '🎯 Challenge done!') : gone ? '' : '🎯 ' + taskText(t) + ' · 🍬' + fmt(t.candy);
     }
-    if (st.reson) for (var el in st.res) h += (h ? '  ' : '') + RES_ICON[el] + (st.res[el] > 1 ? 'II' : 'I');
+    // no break inside the row of resonance marks: they wrap as one piece
+    var marks = []; if (st.reson) for (var el in st.res) marks.push(RES_ICON[el] + '\u2060' + (st.res[el] > 1 ? 'II' : 'I')); if (marks.length) h += (h ? '  ' : '') + marks.join('\u00a0');
     put('hGoal', h);
   }
   var hudBalls = '';
@@ -5182,12 +5202,12 @@ canvas.in3d { background:none!important; }
   }
   // the next volley, in firing order: special balls first, then the plain ones. It stands under the board, so the numbers of the slots stay free
   function lineup() {
-    var bl = B.ballListW(st), seen = {}, order = [];
+    var bl = B.ballListW(st), seen = {}, order = [], room = window.innerWidth >= 1100 && window.innerHeight >= 600 ? 12 : 4;   // the wide side panel has lines to spare
     for (var i = 0; i < bl.types.length; i++) { var ty = bl.types[i]; if (!(ty in seen)) { seen[ty] = 0; order.push(ty); } seen[ty] += bl.w[i]; }
-    return '<span class="lineup"><em>' + esc(T('다음')) + '</em>' + order.slice(0, 4).map(function (tp) {
+    return '<span class="lineup"><em>' + esc(T('다음')) + '</em>' + order.slice(0, room).map(function (tp) {
       var f = B.FUSED[tp], c = f ? ART.BALL_COL[f.of[0]] : ART.BALL_COL[tp] || '#fff6e4', c2 = f ? ART.BALL_COL[f.of[1]] : tp === 'n' ? '#c3cbe2' : c;
-      return '<i style="--a:' + c + ';--b:' + c2 + '" title="' + esc(tp === 'n' ? words('보통 공', 'Plain ball') : T((f || B.UPS[tp] || { name: tp }).name)) + '"></i>×' + fmt(seen[tp]);
-    }).join(' ') + (order.length > 4 ? ' …' : '') + '</span>';
+      return '<u><i style="--a:' + c + ';--b:' + c2 + '" title="' + esc(tp === 'n' ? words('보통 공', 'Plain ball') : T((f || B.UPS[tp] || { name: tp }).name)) + '"></i>×' + fmt(seen[tp]) + '</u>';
+    }).join(' ') + (order.length > room ? ' …' : '') + '</span>';
   }
   // what a ball gains when it wakes up at level 5 (packed field)
   var AWAKE = { fire: '양옆 블록도 태워요', ice: '얼어붙은 몬스터는 피해 두 배', thunder: '번개가 3번마다 쳐요', split: '두 번 쪼개져요', pierce: '무엇이든 뚫고 지나가요', heavy: '앞뒤 양옆까지 부숴요' };
@@ -5888,7 +5908,7 @@ canvas.in3d { background:none!important; }
   function showPick() {
     if (!st || paused || st.phase !== 'pick') return;
     if (st.offerKind) return showSpecialPick();
-    $('pickTitle').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '') + ' ' + T('깨기!') : T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + ' ' + T('깨기!');
+    $('pickTitle').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '') + ' ' + T('깸!') : T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + ' ' + T('깸!');
     $('pick').classList.toggle('party', !!st.party);
     $('pickSub').textContent = st.party ? words('다른 공 둘이 만나면 새 공으로 합쳐져요', 'Two different balls melt into a new one') : '♥ ' + fmt(st.hearts) + '/' + fmt(st.maxHearts) + ' · ' + T('다음 판에 가져갈 강화 하나를 골라요');
     var box = $('pickCards'); box.innerHTML = '';

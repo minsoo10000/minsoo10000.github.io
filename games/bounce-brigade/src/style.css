@@ -432,3 +432,22 @@ canvas.in3d { background:none!important; }
 @media (max-width:534px) and (orientation:portrait){#play #hGoal:empty{display:block;min-height:1.25em}}
 /* the speed button says what its number is */
 #btnSpeed::before{content:"";display:inline-block;width:0;height:0;margin-right:4px;border:5px solid transparent;border-left:8px solid currentColor;border-right:0;vertical-align:0}
+
+/* ---- improvement round 4 ---- */
+/* a relic's picture keeps its own room: the name used to be printed over it */
+#pick.party #pickCards .pcard>.relicIcon{flex:none;width:44px;height:44px;line-height:44px;font-size:32px;text-align:center}
+#pick.party #pickCards .pcard>.relicIcon+div{flex:1 1 auto;min-width:0}
+/* the melting scene on a phone held sideways: the picture on one side, the words and the button on the other */
+@media(max-height:430px) and (min-aspect-ratio:5/4){
+ #melt.on{display:grid;grid-template-columns:auto minmax(0,340px);grid-template-rows:1fr auto auto auto auto 1fr;justify-content:center;align-items:center;gap:4px 24px;text-align:left;padding:12px 20px}
+ #melt canvas{grid-column:1;grid-row:1/-1;width:min(280px,76vh);height:min(280px,76vh)}
+ #melt>:not(canvas){grid-column:2} #meltFrom{grid-row:1;align-self:end;margin:0} #meltName{grid-row:2;font-size:28px;text-align:left} #meltText{grid-row:3} #melt .tagline{grid-row:4} #btnMelt{grid-row:5;justify-self:start}
+}
+/* a computer has width to spare beside the board, so the side panels take it and their words grow */
+@media(min-width:1100px) and (min-height:600px) and (min-aspect-ratio:27/20){
+ #play .hud,#play .combatReadout,#play .tools{max-width:320px;padding:16px}
+ #play .nativeControl,#play #hHint,#play #hBalls{font-size:15px}
+ #play #hStage{font-size:15px;line-height:1.5} #play .combatReadout b{font-size:17px} #play .combatReadout span{font-size:15px}
+ #play .volleyAdvance{font-size:15px}
+}
+.lineup u{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;text-decoration:none}

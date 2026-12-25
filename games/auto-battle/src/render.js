@@ -268,7 +268,12 @@
       e = st.ev[i];
       switch (e.k) {
         case 'hit':
-          if (opts.nums) nums.push({ x: e.x + (Math.random() - 0.5) * 8, y: e.y, v: e.d >= 1e4 && root.EKL ? root.EKL.num(e.d) : e.d >= 10 ? Math.round(e.d) : Math.round(e.d * 10) / 10, crit: e.crit, t: 0 });
+          // numbers rise side by side: a new one starts just under the last one at the same spot, and a fourth at once is left out
+          if (opts.nums) {
+            var nx = e.x + (Math.random() - 0.5) * 8, ny = e.y, m, again = true;
+            while (again && ny < e.y + 40) { again = false; for (m = 0; m < nums.length; m++) if (Math.abs(nums[m].x - nx) < 26 && Math.abs(nums[m].y - nums[m].t * 0.7 - ny) < 12.5) { ny = nums[m].y - nums[m].t * 0.7 + 13; again = true; } }
+            if (ny < e.y + 40) nums.push({ x: nx, y: ny, v: e.d >= 1e4 && root.EKL ? root.EKL.num(e.d) : e.d >= 10 ? Math.round(e.d) : Math.round(e.d * 10) / 10, crit: e.crit, t: 0 });
+          }
           if (nums.length > 40) nums.shift();
           puff(e.x, e.y + 6, e.crit ? '#ffe28a' : '#ffffff', e.crit ? 6 : 3, e.crit ? 55 : 38);
           break;

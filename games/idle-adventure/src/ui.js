@@ -233,7 +233,7 @@
       g.clearRect(0, 0, c.width, c.height);
       var id = c.getAttribute('data-hero'), mob = c.getAttribute('data-mob'), k = c.width / 108;
       g.save(); g.scale(k, k);
-      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1, fit: d.fit && d.heroes[id] ? d.fit[id] : null, aw: d.heroes[id] ? IA.awakeOf(d, id) : 0, gift: d.heroes[id] ? IA.giftOf(d, id) : null, shiny: IA.shinyOf(d, id) }, 54, 98, 1, 1.55 / Math.max(1, h.size || 1), { compact: compact }); }
+      if (id) { var h = H(id); IAR.drawHero(g, { id: id, role: h.role, lv: d.heroes[id] ? d.heroes[id].lv : 1, fit: d.fit && d.heroes[id] ? d.fit[id] : null, aw: d.heroes[id] ? IA.awakeOf(d, id) : 0, gift: d.heroes[id] ? IA.giftOf(d, id) : null, shiny: IA.shinyOf(d, id) }, 54, 99, 1, 1.42 / Math.max(1, h.size || 1), { compact: compact }); }
       else { var M = D.MOBS[mob]; IAR.drawFoe(g, { mob: mob, slot: 0, boss: false }, 58, M.shape === 'flyer' || M.shape === 'eye' ? 118 : 92, 1, false, 0, compact); }
       g.restore();
       if (c.getAttribute('data-locked')) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = id && H(id).mix ? 'rgba(96,88,72,.96)' : 'rgba(40,26,20,0.92)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
@@ -329,12 +329,22 @@
     $('hGrowth').classList.toggle('hidden', !recentGrowth);
     if (!recentGrowth) return;
     var z = recentGrowth;
+    if (L.combatFmt(z.before) === L.combatFmt(z.after)) { $('hGrowth').classList.add('hidden'); return; }   // "213M → 213M" tells nobody anything
     hudText('hGrowth', t('hud.recent', { what: t('hud.' + z.kind), a: L.combatFmt(z.before), b: L.combatFmt(z.after), x: growthRatio(z.after / z.before) }));
   }
   function recordGrowth(kind, before, after) {
     if (!isFinite(before) || !isFinite(after) || before <= 0 || after < 0) return;
     recentGrowth = { kind: kind, before: before, after: after };
     showRecentGrowth();
+  }
+  // the place name on the top row stays whole or steps aside: with no room for it, the line below says the name instead
+  var topKey = '';
+  function fitTop() {
+    var name = $('hRegion'), app = $('app'), key = [root.innerWidth, root.innerHeight, name.textContent, String($('hGold').textContent).length, String($('hEmber').textContent).length, $('hMultiplier').textContent, $('pillGrowth').classList.contains('hidden')].join();
+    if (key === topKey) return false;
+    topKey = key; var was = app.classList.contains('noChip'); app.classList.remove('noChip');
+    var cut = name.clientWidth > 0 && name.scrollWidth > name.clientWidth; app.classList.toggle('noChip', cut);
+    return cut !== was;
   }
   function battleHud(b, pw) {
     var daily = b.mode === 'daily', boss = !!b.bossFloor;
@@ -348,7 +358,7 @@
     else {
       if (b.place.endless) local = t('hud.starway', { n: stageNumber(b.place.f) });
       else if (b.place.expedition) local = t('hud.expedition', { r: b.place.expedition, n: (b.n - IA.BASE_STAGES - 1) % 100 + 1 });
-      else local = t('hud.local', { s: IA.stageCode(b.n) });
+      else local = $('app').classList.contains('noChip') ? nm(b.place.region) + ' ' + IA.stageCode(b.n) : t('hud.local', { s: IA.stageCode(b.n) });
       local += ' · ' + t(b.n <= d.runBest ? 'hud.repeat' : 'hud.push');
     }
     hudText('hLocal', local);
@@ -389,6 +399,7 @@
     $('pillGrowth').title = growthHelp; $('pillGrowth').setAttribute('aria-label', growthHelp);
     $('pillGold').classList.toggle('boost', G.boostT > 0);
     if (CGM) cgBoostHud();
+    if (fitTop()) battleHud(b, pw);
     $('btnLeaveDaily').classList.toggle('hidden', b.mode !== 'daily');
     var ac = $('autoChip'); if (ac) { ac.classList.toggle('on', !!d.auto); ac.classList.toggle('hidden', b.mode === 'daily'); hudText('autoChip', t(d.auto ? 'chip.autoOn' : 'chip.autoOff')); }
     var tag = $('dailyTag'); tag.classList.toggle('hidden', b.mode !== 'daily'); if (b.mode === 'daily') tag.textContent = nm(b.rule) + ' · ' + L.desc(b.rule);
@@ -508,7 +519,7 @@
 
   // ---------------------------------------------------------------- sheets (opened from the round icons)
   var mapDetails = Object.create(null), renderedSheet = null;
-  function openSheet(name) { planPreview=null; sheet = name; homeArm = false; gearOffer = null; gearReceipt = null; if (name === 'map') mapDetails = Object.create(null); renderSheet(); show('ovSheet'); }
+  function openSheet(name) { planPreview=null; sheet = name; homeArm = false; gearOffer = null; gearReceipt = null; if (name === 'map') mapDetails = Object.create(null); renderSheet(); show('ovSheet'); var sh = $('sheetBody').parentNode; if (sh) sh.scrollTop = 0; }
   function rememberMap(body) {
     var state = { summary: null, button: null, scroll: null };
     var old = body.querySelectorAll('[data-map-key]');

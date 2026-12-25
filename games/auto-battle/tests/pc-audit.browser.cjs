@@ -72,7 +72,7 @@ for(const eng of ['chromium','webkit']){
  const {c,p}=await load(B,after,{width:1280,height:720},'en','no-preference');await fakeFight(p);
  await p.evaluate(()=>{let s=EKUI.state();s.won=true;s.over=true;s.quit=false;s.fell=false;s.lowFr=.8;s.stars=3;s.hurt=0;EKUI.tick(0);draw()});
  A.equal(await p.locator('#resStars .st').count(),1);A.ok((await p.locator('#resCarry').textContent()).includes('Stars'));
- await p.locator('#btnResSkip').click();A.equal(await p.locator('#result').evaluate(e=>e.classList.contains('revealStars')),false);
+ await p.evaluate(()=>document.querySelector('#btnResSkip').click());await p.waitForFunction(()=>document.querySelector('#btnResSkip').classList.contains('hidden'));A.equal(await p.locator('#result').evaluate(e=>e.classList.contains('revealStars')),false);
  await p.screenshot({path:path.join(ev,eng+'-stars-result.png')});await c.close();
  }finally{await B.close()}
 }

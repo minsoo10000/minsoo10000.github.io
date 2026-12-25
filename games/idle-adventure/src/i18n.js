@@ -484,7 +484,7 @@
       'title.nextFloor': 'Back to the expedition · {stage} · {region}',
       'away.continuePlain': 'Collect as-is and continue',
       'title.hub': 'Game box',
-      'menu.party': 'Party', 'menu.bag': 'Bag', 'menu.map': 'Map', 'menu.camp': 'Camp', 'menu.home': 'Home', 'menu.codex': 'Book',
+      'menu.party': 'Party', 'menu.bag': 'Bag', 'menu.map': 'Map', 'menu.camp': 'Camp', 'menu.home': 'Go home', 'menu.codex': 'Book',
       'aria.settings': 'Settings', 'aria.close': 'Close', 'aria.ember': 'Sparkling ember',
       'hud.permanentShort': 'Growth', 'hud.permanentHelp': 'Permanent growth {x}: base-stat multiplier from starlight and achievements, excluding levels, equipment and temporary effects.',
       'hud.label': 'Expedition status', 'hud.power': 'Party power', 'hud.floor': 'Stage {n}', 'hud.local': 'Path {s}',

@@ -475,10 +475,10 @@ a.gamebox-back[hidden] { display:none!important; }
  #offerTools{position:sticky;bottom:0;z-index:1;}
 }
 @media(min-width:530px) and (max-height:440px), (orientation:landscape) and (min-width:470px) and (max-height:380px){
- #offerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;}
+ #offerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;}
  #offerCards .ocw{display:flex;flex-direction:column;gap:3px;align-items:stretch;}
  #offerCards .ocard{display:block;min-height:83px;}
- #offerCards .ocard .ic{display:none;} /* the written full name and effect are retained */
+ #offerCards .ocard .ic{float:left;width:26px;height:26px;margin:-1px 7px 2px 0;}#offerCards .ocard .ic .sigil{width:70%;height:70%}#offerCards .ocard>div{display:block}
  #offerCards .lockb{min-height:44px;}
  #offerCards .choiceMore summary{font-size:12px;overflow-wrap:anywhere;}
  #offer>#offerThreat{padding-block:3px;}
@@ -693,3 +693,7 @@ button:disabled{cursor:default}
 }
 /* a big window: the words grow with it */
 @media (orientation:landscape) and (min-width:1100px) and (min-height:640px) and (min-aspect-ratio:5/4){#title.on>.titleCover>:not(.art),#title.on>.titleLaunch{zoom:1.25}}
+
+/* ---- improvement round 4 ---- */
+@media(min-width:530px) and (max-height:440px), (orientation:landscape) and (min-width:470px) and (max-height:380px){#offerCards .ocw{grid-template-rows:1fr auto}#offerCards .ocard{text-align:left;align-content:start}}
+.toast.top{min-width:min(88%,460px);text-align:center;box-sizing:border-box;padding-block:14px}
