@@ -1361,3 +1361,5 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 @media (orientation:portrait) and (max-height:760px) {
   #game.flowSeated .combat-intel { margin:0; padding:1px 9px; min-height:0; font-size:13px; line-height:1.55; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:none; }
 }
+/* a device that asks for less motion gets its windows at once, at their full size */
+@media (prefers-reduced-motion:reduce) { .dialog { animation:none; } }
