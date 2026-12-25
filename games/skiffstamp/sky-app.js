@@ -115,6 +115,8 @@ function openResult(prev = 0) {
   $('rStamps').replaceChildren(...(r.stamps || []).slice(-4).map(n => { const f = document.createElement('figure'), a = document.createElement('canvas'); a.width = a.height = 132; A.stamp(a.getContext('2d'), n, 132, true); f.append(a); f.insertAdjacentHTML('beforeend', `<figcaption>${stopName(n, L)}</figcaption>`); return f; }));
   if ((r.stamps || []).length) $('rWhy').textContent += say(' · new stamps', ' · 새 우표');
   if (r.certificate) $('rWhy').textContent += say(' · certificate!', ' · 항로 인증!');
+  // each fact stays whole on its line
+  $('rWhy').replaceChildren(...$('rWhy').textContent.split(' · ').flatMap((part, i) => { const n = document.createElement('span'); n.textContent = part; return i ? [' · ', n] : [n]; }));
   // CrazyGames build only: a video doubles this flight's coins, once, and only when the player asks for it
   const offer = !!(ADS?.canOffer && r.coins >= 40 && !r.old && rec.flights > 1 && ADS.canOffer('double')); $('twice').hidden = !offer;
   if (offer) { $('twice').innerHTML = (window.CG?.AD_ICON || '') + say(`Watch a video: +${N(r.coins)} coins`, `영상 보고 코인 +${N(r.coins)}`); ADS.offerShown('double'); $('twice').onclick = () => { $('twice').disabled = true; ADS.rewarded('double', ok => { $('twice').disabled = false; $('twice').hidden = true; if (!ok) return; const d = structuredClone(rec); d.coins += r.coins; if (commit(d)) { play('record'); shop(); } }); }; }
@@ -264,7 +266,14 @@ $('sound').onclick = () => { sound = !sound; put('skiffstamp:sound', sound ? 'on
 window.addEventListener('blur', () => { cancelPull(); pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelPull(); if (mode === 'fly') pause(); else keep(); } }); window.addEventListener('pagehide', keep);
 
 // ---------------------------------------------------------------- drawing
-const yOf = h => { const top = H * .17, g = ground() - size() * .22, ref = run ? stats(run.levels, run.craft).height * 1.15 : 80; return top + (g - top) * Math.exp(-h / ref * 1.05); };
+// the numbers lie across the sky: the highest flight still stays under them (measured, because their words can wrap)
+let skyAt = '', skyLow = 0;
+function skyTop() {
+  const e = $('instruments'), k = W + 'x' + H + ':' + e.offsetHeight;
+  if (k !== skyAt && e.offsetHeight) { skyAt = k; skyLow = e.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top; }
+  return Math.min(H * .37, Math.max(H * .17, skyLow ? skyLow + size() * (H > W ? .42 : .3) : 0));
+}
+const yOf = h => { const top = skyTop(), g = ground() - size() * .22, ref = run ? stats(run.levels, run.craft).height * 1.15 : 80; return top + (g - top) * Math.exp(-h / ref * 1.05); };
 let hudT = 0;
 function hud() {
   if (!run) return;
@@ -333,7 +342,7 @@ function draw(dt) {
     if (run.gifts.birds && !three) for (let i = 0; i < 2 + run.gifts.birds; i++) { const bx = px - s * (.75 + i * .3), by = y - s * (.35 + (i % 2) * .3) + Math.sin(clock * 3 + i) * 5, f = Math.sin(clock * 14 + i) * s * .06; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(bx - s * .11, by - f); c.lineTo(bx, by); c.lineTo(bx + s * .11, by - f); c.stroke(); }
     hopT += dt; const hop = hopT < .25 && !quiet ? Math.sin(hopT / .25 * Math.PI) * .14 : 0;
     if (!three) { A.oval(c, px, G + H * .03, s * .4 * Math.max(.3, 1 - (G - y) / H), s * .06, '#0a122f44'); A.plane(c, run.craft, px, y, s * (1 + hop), view.tilt, clock, run.dash > 0); }
-    if (mode === 'fly' && taught < 3 && rec.flights < 2) { const t = run.things[0]; if (t) { const on = !!hot; text(on ? say('Now, tap!', '지금 톡!') : say('Tap when it reaches the plane', '비행기에 닿을 때 톡 눌러요'), on ? Math.max(px, 70) : W / 2, on ? (tall() || y - s > 90 ? y - s * .95 : y + s * 1.25) : H * (tall() ? .915 : .95), on ? 26 : Math.min(20, W * .048), on ? '#fff' : '#ffe9b8'); } }
+    if (mode === 'fly' && taught < 3 && rec.flights < 2) { const t = run.things[0]; if (t) { const on = !!hot; text(on ? say('Now, tap!', '지금 톡!') : say('Tap when it reaches the plane', '비행기에 닿을 때 톡 눌러요'), on ? Math.max(px, 70) : W / 2, on ? (y - s * .95 - 26 > Math.max(skyLow, tall() ? 0 : 64) ? y - s * .95 : y + s * 1.25) : H * (tall() ? .915 : .95), on ? 26 : Math.min(20, W * .048), on ? '#fff' : '#ffe9b8'); } }
     if (mode === 'fly' && run.alt < stats(run.levels, run.craft).height * .16 && run.vy < 0) text(say('Low!', '낮아요!'), px, y - s * .75, 18, '#ffb0a0');
   }
   for (const b of bits) { c.globalAlpha = Math.max(0, 1 - b.t / b.life); if (b.sq) { c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r * 1.5, b.r * (1 + Math.sin(b.t * 9))); } else if (!three) A.disc(c, b.x, b.y, b.r * (1 - b.t / b.life * .6), b.col); } c.globalAlpha = 1;
