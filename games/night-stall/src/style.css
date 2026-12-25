@@ -311,3 +311,11 @@ body{word-break:keep-all;overflow-wrap:break-word}
  #app[data-quality="3"] #quickChoices .tile b{white-space:normal;line-height:1.02;font-size:11px;align-self:center}#app[data-quality="3"] #quickChoices .tile{padding:3px 4px}
  #app[data-quality="3"] header h1{font-size:13.5px;line-height:1.08;white-space:normal;overflow:visible}
 }
+
+/* ---------- improvement round 5 ---------- */
+#panel #stats div{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:2px}
+/* what is cut by the window fades out, so it reads as "there is more" and not as a broken box */
+#panel[data-kind="result"] #panelBody{padding-bottom:16px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),#0000);mask-image:linear-gradient(#000 calc(100% - 20px),#0000)}
+@media (max-height:430px) and (min-aspect-ratio:3/2){
+ #panel[data-kind="result"] .cardRow{gap:5px}#panel[data-kind="result"] .cardRow .pickCard{padding:5px 2px;font-size:12px;line-height:1.2}#panel[data-kind="result"] .cardRow .pickCard b{font-size:12.5px;letter-spacing:-.2px}#panel[data-kind="result"] .cardRow .pickCard span{font-size:12px}
+}

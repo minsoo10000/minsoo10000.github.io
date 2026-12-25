@@ -727,20 +727,22 @@
     }
     return (neg ? '-' : '') + s;
   }
-  // Combat-only compact notation. Units advance only at their real threshold.
+  // Combat-only compact notation. Units advance only at their real threshold. Korean counts in 만 and 억 here too, so the
+  // same power never reads "89.8B" on one line and "898억" on the next.
   function combatFmt(value) {
     var abs = Math.abs(+value); if (!isFinite(abs) || abs === 0) return '0';
-    var neg = value < 0 ? '-' : '', units = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
-    var i = 0, unit = 1;
-    while (i < units.length && abs >= unit * 1000) { i++; unit *= 1000; }
+    var ko = cur === 'ko', neg = value < 0 ? '-' : '', units = ko ? KO_U : ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+    var i = 0, unit = 1, step = ko ? 10000 : 1000;
+    while (i < units.length && abs >= unit * step) { i++; unit *= step; }
     if (i === units.length) {
       var sciParts = abs.toExponential().split('e+');
       return neg + (Math.floor(+sciParts[0] * 10) / 10) + 'e' + sciParts[1];
     }
-    if (!i) return neg + Math.floor(abs);
+    if (!i) return neg + (ko ? commas(Math.floor(abs)) : Math.floor(abs));
     var scaled = abs / unit, precision = scaled >= 100 ? 1 : scaled >= 10 ? 10 : 100;
     var raw = Math.floor(abs / (unit / precision));
-    return neg + (Math.min(raw, 1000 * precision - 1) / precision) + units[i];
+    raw = Math.min(raw, step * precision - 1) / precision;
+    return neg + (ko && raw >= 1000 ? commas(raw) : raw) + units[i];
   }
   function dur(secs) {
     secs = Math.max(0, Math.round(+secs || 0));

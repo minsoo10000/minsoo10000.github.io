@@ -667,6 +667,11 @@
     plan.rows.forEach(function (row) { d.heroes[row.hero].g.w = row.to; });
     plan.rows.forEach(function (row) { if (row.from && !reused.has(row.from)) d.inv.push(row.from); });
   }
+  // "grow" and "wear the best" never leave the company weaker than before the press (a set trait can be worth more)
+  function weakens(d, id, it) {
+    var g = d.heroes[id].g, worn = g[it.s], was = power(d); g[it.s] = it;
+    var now = power(d); g[it.s] = worn; return now < was;
+  }
   // Weapon transfers which weaken one wearer require UI consent; other gear still upgrades front-first.
   function autoEquip(d, allowTradeoff, report) {
     var plan = weaponFit(d), n = 0;
@@ -679,7 +684,7 @@
       var role = HERO[id].role, me = d.heroes[id];
       ['a', 'c'].forEach(function (s) {
         var best = null, bs = itemScore(me.g[s], role);
-        d.inv.forEach(function (it) { if (it.s === s) { var sc = itemScore(it, role); if (sc > bs) { bs = sc; best = it; } } });
+        d.inv.forEach(function (it) { if (it.s === s) { var sc = itemScore(it, role); if (sc > bs && !weakens(d, id, it)) { bs = sc; best = it; } } });
         if (best) { equip(d, id, best.id); n++; }
       });
     });
@@ -1123,7 +1128,7 @@
     opt = opt || {}; var out = { gear: 0, awaken: 0, camp: 0 };
     if (opt.gear !== false) {
       var seen = {};
-      party(d).forEach(function (id) { ['a', 'c'].forEach(function (s) { var sc = itemScore(d.heroes[id].g[s], HERO[id].role); if (d.inv.some(function (it) { return it.s === s && !seen[it.id] && itemScore(it, HERO[id].role) > sc && (seen[it.id] = 1); })) out.gear++; }); });
+      party(d).forEach(function (id) { ['a', 'c'].forEach(function (s) { var sc = itemScore(d.heroes[id].g[s], HERO[id].role); if (d.inv.some(function (it) { return it.s === s && !seen[it.id] && itemScore(it, HERO[id].role) > sc && !weakens(d, id, it) && (seen[it.id] = 1); })) out.gear++; }); });
       if (d.inv.some(function (it) { return it.s === 'w'; })) out.gear += weaponFit(d, true).rows.length;
     }
     if (opt.awaken !== false) out.awaken = ownedIds(d).filter(function (id) { return canAwakenFree(d, id); }).length;

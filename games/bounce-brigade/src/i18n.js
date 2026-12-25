@@ -89,6 +89,8 @@
       "한 발 정리!": "One-shot clear!",
       "신기록! 지난 최고 스테이지 {n}을 넘었어요": "New record! You passed your old best, stage {n}",
       "두목 체력이 {p}% 남았어요. 조금만 더!": "The boss had only {p}% health left. So close!",
+      "벽돌이 딱 1개 남아 있었어요. 거의 다 왔어요!": "Only 1 brick was left. Nearly there!",
+      "몬스터가 딱 1마리 남아 있었어요. 거의 다 왔어요!": "Only 1 monster was left. Nearly there!",
       "벽돌이 {n}개만 남아 있었어요. 거의 다 왔어요!": "Only {n} bricks were left. Nearly there!",
       "몬스터가 {n}마리만 남아 있었어요. 거의 다 왔어요!": "Only {n} monsters were left. Nearly there!",
       "최고 한 발까지 {n} 남았어요.": "{n} short of your best shot ever.",

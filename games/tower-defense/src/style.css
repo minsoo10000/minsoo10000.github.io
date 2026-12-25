@@ -1431,3 +1431,17 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   .kuprow.kind-planning .kc{min-width:58px;min-height:44px;padding:4px 8px;border-radius:10px}
   .kuprow.kind-planning .kc b{font-size:11px;line-height:1.1}
 }
+
+/* ---- improvement round 5 ---- */
+/* a number stays beside its own word */
+#tpStats .sv{white-space:nowrap}
+@media(min-width:1000px) and (min-height:600px){#tpStats{line-height:1.5}}
+/* a phone on its side: the five doors stand whole on the screen, with whole words; a locked door shows its lock, not half a sentence */
+@media(orientation:landscape) and (max-height:500px){
+  #title{row-gap:4px;padding-block:6px}#title .logo{font-size:36px;line-height:1.05}#title .titleCopy .tag{font-size:12.5px;line-height:1.32}
+  #title .mode{padding:4px 3px!important}#title .mode b{font-size:12.5px;letter-spacing:-.2px;white-space:nowrap}#title .mode:disabled i{display:none!important}
+  /* more to read than fits: the last line fades instead of being cut through the letters */
+  #towerPanel :is(#tpDetails,#tpStats){-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),#0000);mask-image:linear-gradient(#000 calc(100% - 16px),#0000)}#towerPanel #tpStats{padding-bottom:12px}
+}
+@media(orientation:landscape) and (max-height:360px){#title .logo{font-size:31px}#title .big.play{min-height:46px;padding-block:4px}#title .titleStats{font-size:12px}}
+#title .big.play small:empty{display:none}#title .big.play:has(small:empty){display:grid;place-items:center}
