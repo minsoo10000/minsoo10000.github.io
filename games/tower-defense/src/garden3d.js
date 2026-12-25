@@ -9,7 +9,7 @@
   function geo(k, f) { return geos[k] || (geos[k] = G.make(f)); }
   function pool(k, max, f, o) { return pools[k] || (pools[k] = S.pool(geo(k, f), max, o)); }
   function palette(map) { var ch = LG.stageOf(map); return MD.PAL[(ch ? ch.chapter - 1 : LG.hashSeed(String(map)) % 5 + 5) % 5]; }
-  function look(p) { return { sky: p.sky.map(function (c) { return P.mix(c, '#949494', .62); }), fog: [p.fog, 34, 74], sunColor: P.mix(p.sun, '#fff4e4', .5), sunPower: 3.9, sunDir: [-.8, .56, .12], hemi: .72, rim: p.rim, exposure: 1.2, envPower: .55, shadow: 9.5 }; }
+  function look(p) { return { sky: p.sky.map(function (c) { return P.mix(c, '#949494', .62); }), fog: [p.fog, 34, 74], sunColor: P.mix(p.sun, '#fff4e4', .5), sunPower: 4.1, sunDir: [-.8, .56, .12], hemi: .72, rim: p.rim, exposure: 1.28, envPower: .55, shadow: 9.5 }; }
 
   // ------------------------------------------------------------ start
   root.G3DLoad && root.G3DLoad(function () {
@@ -174,7 +174,7 @@
     var geoB, Q = S.quads, time = S.time, rules = LG.gardenRules(st), wasKey = boardKey; buildBoard(st.map, rules); geoB = board.geo; if (wasKey !== boardKey) enters = {};
     S.begin(dt); time = still() ? 2 : S.time;
     var px = function (x) { return x + .5; }, col = H.lanternColor, i;
-    board.posts.forEach(function (o, k) { var f = .9 + .1 * Math.sin(time * 3 + k * 2); Q.glow(o[0], .35, o[1] + .15, .8, '#ffb050', .5 * f); Q.flat(0, o[0], .03, o[1] + .1, 1.7, '#ff9a40', .3 * f); });
+    board.posts.forEach(function (o, k) { var f = .9 + .1 * Math.sin(time * 3 + k * 2); Q.glow(o[0], .35, o[1] + .15, .85, '#ffb050', .95 * f); Q.flat(0, o[0], .03, o[1] + .1, 2.1, '#ff9a40', .75 * f); });
     // gates and the way the shadows walk
     geoB.paths.forEach(function (q, pi) {
       var a = q.pts[0], b = q.pts[1], x = Math.max(.1, Math.min(board.C - .1, a.x)), y = Math.max(.1, Math.min(board.N - .1, a.y)), hot = !!st.queue.length && st.queue[0].path === pi, c = hot ? '#ff5aa8' : '#8a5cff', horiz = Math.abs(b.x - a.x) > Math.abs(b.y - a.y);
@@ -213,7 +213,7 @@
     for (var ek in enters) if (!alive[ek]) { delete enters[ek]; delete lastAim[ek]; }
     // lamp at the heart of the garden
     var goal = geoB.goal, frac = st.lives / st.maxLives, lc = frac <= .35 ? '#ff6a5a' : '#ffa850', fl = 1 + Math.sin(time * 5) * .06 + Math.sin(time * 11.3) * .03; lampPool().put(goal.x, PATH_Y + .1, goal.y, 0, 1, { glow: (frac <= .35 ? -.1 : .12) * fl, flash: self.lampHurt > 0 ? self.lampHurt * .5 : 0, rz: self.lampHurt > 0 && !still() ? Math.sin(time * 40) * .05 * self.lampHurt : 0 });
-    lampLight.position.set(goal.x, 1.6, goal.y + .5); lampLight.color.set(lc); lampLight.intensity = (3 + frac * 7) * fl; Q.flat(0, goal.x, .04, goal.y, 1.7 + frac * .9, lc, .5 * fl); Q.glow(goal.x, .75, goal.y, .95, lc, .55 * fl); if (self.lampHurt > 0) Q.flat(1, goal.x, .05, goal.y, 1 + (1 - self.lampHurt) * 1.2, '#ff5a6a', self.lampHurt, .1);
+    lampLight.position.set(goal.x, 1.6, goal.y + .5); lampLight.color.set(lc); lampLight.intensity = (3 + frac * 7) * fl; Q.flat(0, goal.x, .04, goal.y, 1.7 + frac * .9, lc, .85 * fl); Q.glow(goal.x, .75, goal.y, .95, lc, .55 * fl); if (self.lampHurt > 0) Q.flat(1, goal.x, .05, goal.y, 1 + (1 - self.lampHurt) * 1.2, '#ff5a6a', self.lampHurt, .1);
     if (!still()) for (i = 0; i < 3; i++) { var eu = (time * .4 + i / 3) % 1; Q.glow(goal.x + Math.sin(time * 2 + i * 9) * .16 * eu, 1.2 + eu * .9, goal.y, .05, '#ffcf7a', 1 - eu); }
     (st.traps || []).forEach(function (p) { pool('trap', 60, MD.parts.trap).put(p.x, PATH_Y, p.y, p.x * 3, Math.min(1, Math.max(.2, (st.time - p.at) / .3))); });
     // shadows

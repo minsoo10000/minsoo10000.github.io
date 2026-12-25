@@ -6012,7 +6012,7 @@ root.IALandscape={paint:paint,artVersion:2};
   // the air: a soft sun, drifting clouds made of light and shade, shafts of light between the trees
   function air(L, t, calm) {
     var Q = S.quads, i, k, s, x; if (calm) t = 3;
-    if (L.sunAt) { Q.face(0, L.sunAt[0], L.sunAt[1], -78, 26, L.sun, .62); Q.face(0, L.sunAt[0], L.sunAt[1], -78, 8, '#fff4d0', .95); Q.face(4, L.sunAt[0], L.sunAt[1], -78, 2, '#fffbe8', .95, .1, .1); }
+    if (L.sunAt) { Q.face(0, L.sunAt[0], L.sunAt[1], -78, 26, L.sun, .62); Q.face(0, L.sunAt[0], L.sunAt[1], -78, 11, '#fff4d0', 1); Q.face(4, L.sunAt[0], L.sunAt[1], -78, 2, '#fffbe8', .95, .1, .1); }
     if (L.moon !== 0) {
       if (air.k !== L) { air.k = L; air.lo = P.mix(L.fog, L.sky[0], L.stars ? .1 : .32); air.hi = L.stars ? P.mix(L.fog, '#c8d0ff', .3) : P.mix(P.mix(L.fog, L.sun, .4), '#ffffff', L.ray ? .4 : .72); }
       for (i = 0; i < 6; i++) { s = 2.1 + h2(i, 3) * 1.7; x = ((h2(i, 1) * 30 + i * 13 + t * (.16 + h2(i, 2) * .14)) % 78) - 39; var y = 12.5 + (i * 5 % 6) * 1.7;

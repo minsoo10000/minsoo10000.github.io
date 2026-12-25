@@ -160,7 +160,7 @@ else{float y=abs(vP.y);a=smoothstep(1.,.5,y)*step(0.,sin(vP.x*w-uTime*6.));}
 a=clamp(a,0.,1.)*vC.a;if(a<.003)discard;
 float add=k<9.5&&k!=7.||k>12.5?vK.z:0.;
 #ifdef LINEAR
-float lum=dot(c,vec3(.3,.6,.1));a=mix(mix(1.-pow(1.-a,1.9),a,smoothstep(0.,.35,lum)),pow(a,1.5)*(k<.5?.34:.85),add);
+float lum=dot(c,vec3(.3,.6,.1));a=mix(mix(1.-pow(1.-a,1.9),a,smoothstep(0.,.35,lum)),pow(a,1.45)*(k<.5?.46:.9),add);
 #endif
 gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
@@ -253,7 +253,7 @@ class Finish {
       vec3 n=normalize(cross(abs(ex.z)<abs(e2.z)?ex:e2,abs(ey.z)<abs(f2.z)?ey:f2));vec4 c0=prj*vec4(p,1.),c1=prj*vec4(p+vec3(rad,0.,0.),1.);float R=min(.12,abs(c1.x/c1.w-c0.x/c0.w)*.5),near=smoothstep(3.,9.,R/px.x);if(near<=0.){gl_FragColor=vec4(1.);return;}float bias=.02*rad-p.z*.0012;vec2 asp=vec2(1.,px.y/px.x);
       vec2 m=mod(floor(gl_FragCoord.xy),4.);float a0=fract((m.x*4.+m.y)*.4375+.031)*6.283,sum=0.;for(int i=0;i<TAPS;i++){float k=(float(i)+.5+fract(a0*3.7)*.5)/float(TAPS),a=a0+float(i)*2.4;vec3 v=at(u+vec2(cos(a),sin(a))*asp*R*k)-p;float l=dot(v,v);sum+=max(0.,dot(v,n)-bias)*step(l,rad*rad*6.)/(l+.02*rad*rad);}
       gl_FragColor=vec4(vec3(clamp(1.-near*sum*rad*1.5/float(TAPS),0.,1.)),1.);}`, { dep: { value: null }, inv: { value: new Matrix4() }, prj: { value: new Matrix4() }, rad: { value: 1 }, px: { value: new Vector2() } }, { defines: { TAPS: stage.phone ? 7 : 11 } });
-    this.down = mat(`varying vec2 u;uniform sampler2D t;uniform vec2 px;uniform float hot;void main(){vec4 c=(texture2D(t,u+px)+texture2D(t,u-px)+texture2D(t,u+vec2(px.x,-px.y))+texture2D(t,u+vec2(-px.x,px.y)))*.25;c=min(c,vec4(hot>0.?3.:12.));if(hot>0.){float l=max(c.r,max(c.g,c.b));c.rgb*=smoothstep(.85,2.4,l);}gl_FragColor=c;}`, { t: { value: null }, px: { value: new Vector2() }, hot: { value: 0 } });
+    this.down = mat(`varying vec2 u;uniform sampler2D t;uniform vec2 px;uniform float hot;void main(){vec4 c=(texture2D(t,u+px)+texture2D(t,u-px)+texture2D(t,u+vec2(px.x,-px.y))+texture2D(t,u+vec2(-px.x,px.y)))*.25;c=min(c,vec4(hot>0.?3.:12.));if(hot>0.){float l=max(c.r,max(c.g,c.b));c.rgb*=smoothstep(.72,2.,l);}gl_FragColor=c;}`, { t: { value: null }, px: { value: new Vector2() }, hot: { value: 0 } });
     this.up = mat(`varying vec2 u;uniform sampler2D t;uniform vec2 px;void main(){gl_FragColor=(texture2D(t,u)*4.+(texture2D(t,u+vec2(px.x,0.))+texture2D(t,u-vec2(px.x,0.))+texture2D(t,u+vec2(0.,px.y))+texture2D(t,u-vec2(0.,px.y)))*2.+texture2D(t,u+px)+texture2D(t,u-px)+texture2D(t,u+vec2(px.x,-px.y))+texture2D(t,u+vec2(-px.x,px.y)))/16.*.8;}`, { t: { value: null }, px: { value: new Vector2() } }, { blending: AdditiveBlending, transparent: true });
     this.last = mat(`varying vec2 u;uniform sampler2D t,dep,ao,b0,b1;uniform vec2 cut,apx,bpx,hpx;uniform float expo,aoK,blK,vig,sat,con,warm,uTime;uniform vec3 dof;uniform vec2 nf;
       vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(.0031308,c));}
@@ -298,7 +298,7 @@ class Finish {
     const wet = n || t >= 2 ? null : k.wet; if (bl || dof || wet) { const D = this.down.uniforms, B = this.b; let src = this.rt, w = this.w, h = this.h; B.forEach((b, i) => { D.t.value = src.texture; D.px.value.set(1 / w, 1 / h); D.hot.value = i === 1 ? 1 : 0; this.pass(this.down, b); src = b; w = b.width * 2; h = b.height * 2; });
       r.autoClear = false; for (let i = B.length - 1; i > 1; i--) { this.up.uniforms.t.value = B[i].texture; this.up.uniforms.px.value.set(1 / B[i].width, 1 / B[i].height); this.pass(this.up, B[i - 1]); } r.autoClear = auto; }
     L.t.value = this.rt.texture; L.dep.value = this.rt.depthTexture; L.ao.value = this.ao.texture; L.b0.value = this.b[0].texture; L.b1.value = this.b[1].texture; L.cut.value.set(n ? n / this.w : 1, n ? n / this.h : 1); L.apx.value.set(2 / this.w, 2 / this.h); L.bpx.value.set(1 / this.b[0].width, 1 / this.b[0].height);
-    L.hpx.value.set(1 / this.b[1].width, 1 / this.b[1].height); L.expo.value = r.toneMappingExposure; L.aoK.value = ao; L.blK.value = bl * .3; L.vig.value = n ? 0 : k.vig; L.sat.value = k.sat; L.con.value = k.con; L.warm.value = n ? 0 : k.warm; L.dof.value.set(...(dof || [0, 0, 0])); L.nf.value.set(cam.near, cam.far); if (wet) { L.inv.value.copy(cam.projectionMatrixInverse); L.prj.value.copy(cam.projectionMatrix); L.wld.value.copy(cam.matrixWorld); const e = cam.matrixWorldInverse.elements; L.upv.value.set(e[4], e[5], e[6]); L.wet.value.set(wet.y + L.upv.value.dot(V(e[12], e[13], e[14])), wet.k, wet.dry == null ? .45 : wet.dry, wet.h || .12); } this.pass(wet ? this.rain : this.last, null); r.shadowMap.autoUpdate = sh;
+    L.hpx.value.set(1 / this.b[1].width, 1 / this.b[1].height); L.expo.value = r.toneMappingExposure; L.aoK.value = ao; L.blK.value = bl * .4; L.vig.value = n ? 0 : k.vig; L.sat.value = k.sat; L.con.value = k.con; L.warm.value = n ? 0 : k.warm; L.dof.value.set(...(dof || [0, 0, 0])); L.nf.value.set(cam.near, cam.far); if (wet) { L.inv.value.copy(cam.projectionMatrixInverse); L.prj.value.copy(cam.projectionMatrix); L.wld.value.copy(cam.matrixWorld); const e = cam.matrixWorldInverse.elements; L.upv.value.set(e[4], e[5], e[6]); L.wet.value.set(wet.y + L.upv.value.dot(V(e[12], e[13], e[14])), wet.k, wet.dry == null ? .45 : wet.dry, wet.h || .12); } this.pass(wet ? this.rain : this.last, null); r.shadowMap.autoUpdate = sh;
   }
 }
 
@@ -394,7 +394,10 @@ export class Stage {
     const t = performance.now(), d = t - (this.prev || t); this.prev = t; if (d <= 0 || d > 5000) return; const e = Math.min(d, 250); this.ms = this.ms ? this.ms * .94 + e * .06 : e; if (this.o.pace === false || root.G3D_FORCE || /3d=1/.test(root.location.search)) return;
     // hopeless from the start: eight pictures in a row over 110 ms each and four seconds gone. The first four may still be compiling, and a gap over two seconds is a still screen, not a slow one.
     // Judged by the clock: when one picture takes a second, counting thirty and then twenty-five more would take a minute
-    this.bad = d > 110 && d < 2000 && this.frames > 4 ? (this.bad || 0) + 1 : 0; if (!this.bad) this.badAt = t; if (this.bad > 7 && t - this.badAt > 4000) return this.quit(); if (this.frames < 30) return;
+    this.bad = d > 110 && d < 2000 && this.frames > 4 ? (this.bad || 0) + 1 : 0; if (!this.bad) this.badAt = t;
+    // four of them, and a second gone: drop everything that costs at once, so a slow device either plays on with a plain picture or is told apart quickly
+    if (this.bad > 3 && t - this.badAt > 1000 && this.tier < 4) { this.slow = 0; this.setTier(4); }
+    if (this.bad > 7 && t - this.badAt > 4000) return this.quit(); if (this.frames < 30) return;
     this.slow = this.ms > 23 ? this.slow + 1 : Math.max(0, this.slow - 2); if (this.slow > 70 && this.tier < 4) { this.tier = Math.min(4, this.tier + (this.ms > 42 ? 2 : 1)); this.slow = 0; this.ms = 16; this.setTier(this.tier); }
     // still far too slow with the smallest picture, or slow without a break: hand the game back to its drawn picture, for this visit
     if (this.ms > 110 ? this.slow > 25 : this.tier === 4 && this.ms > 45 && this.slow > 60) this.quit();

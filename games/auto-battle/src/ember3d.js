@@ -83,7 +83,7 @@
     var fs = w * 1.25; part(!o.calm && Math.floor(t * 10) % 37 === 0 ? 'blink' : 'face', 2, { shadow: false }).put(x, y + h * .235 + .02, z + .82 * w, 0, fs, { rx: -.28 });
     Q.glow(x, y + h * .4, z - .6, 2.4 * w, c[0], .3); Q.flat(0, x, .06, z, 4.2 + 2 * g + 2.2 * o.hp, c[0], .14 * (.5 + .5 * o.hp)); Q.flat(0, x, .05, z, 7.5 + 3 * o.hp, c[1], .1 * (.4 + .6 * o.hp));
     if (!o.calm) for (var i = 0; i < 9 + 8 * g; i++) { var u = (t * (.28 + i % 4 * .07) + i * .37) % 1, a = i * 2.4 + t * .4; Q.glow(x + Math.cos(a) * (.25 + u * .7) * w, y + .7 * h + u * 2.6, z + Math.sin(a) * .4 * w, .085 * (1 - u) + .025, i % 3 ? c[1] : c[2], (1 - u) * .95); }
-    var fl = o.calm ? 1 : 1 + .06 * Math.sin(t * 7.3) + .04 * Math.sin(t * 13.1); fire.color.set(P.mix(c[0], c[1], .45)); fire.position.set(x, 5.4 + .3 * k, z + .9); fire.intensity = (112 + 124 * o.hp) * (.8 + .3 * g) * fl; fire.distance = 27 + 5 * g;
+    var fl = o.calm ? 1 : 1 + .06 * Math.sin(t * 7.3) + .04 * Math.sin(t * 13.1); fire.color.set(P.mix(c[0], c[1], .8)); fire.position.set(x, 5.4 + .3 * k, z + .9); fire.intensity = (84 + 92 * o.hp) * (.8 + .3 * g) * fl; fire.distance = 27 + 5 * g;
   }
 
   // ------------------------------------------------------------ foes
