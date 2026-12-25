@@ -1946,6 +1946,7 @@
     if(active)drain(); if(active&&!adWait&&!adPause)maybeAutoMerge(); cheerTick(dt);
     if(open==='ovDrill')drillFrame(dt);
     else if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
+    else if (open === 'ovSheet' && sheet === 'camp' && camp3() && $('campCv') && $('campCv').getContext && root.IA3.near && root.IA3.near($('scene'))) { IAR.frame(G, 0, 0); root.IA3.hold($('scene')); IAR.title($('campCv'), dt, titleParty(), IA.campLook(d), function (id) { return (H(id) || { lv: 1 }).lv; }); }
     else if (open === 'ovSheet' && sheet === 'camp' && camp3() && $('campCv') && $('campCv').getContext) IAR.title($('campCv'), dt, titleParty(), IA.campLook(d), function (id) { return (H(id) || { lv: 1 }).lv; });
     else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);
     if (moodN++ % 20 === 0) tuneMood();

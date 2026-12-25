@@ -135,7 +135,7 @@ const craftName = i => say(CRAFT[i].en, i === 2 ? '복엽기' : i === 4 ? '제�
 function taskText(t) {
   if (!t) return say('All four routes certified. Keep extending your record!', '항로 4단계 인증 완료. 최고 기록에 도전해요!');
   const p = N(t.progress), g = N(t.goal);
-  return t.kind === 'distance' ? say(`Reach ${g} m in one flight · best ${p} m`, `한 번에 ${g}m 날기 · 현재 ${p}m`) : t.kind === 'route' ? say(`Deliver ${t.mail} letters and fly ${g} m in one flight · ${p} m`, `한 번에 편지 ${t.mail}개와 ${g}m 달성 · ${p}m`) : t.kind === 'letters' ? say(`Deliver ${g} letters · ${p}/${g}`, `편지 누적 ${g}개 배달 · ${p}/${g}`) : t.kind === 'rings' ? say(`Ride ${g} wind rings · ${p}/${g}`, `바람 고리 누적 ${g}개 타기 · ${p}/${g}`) : t.kind === 'climbed' ? say(`Climb ${g} m in total · ${p}/${g} m`, `실제 상승 고도 누적 ${g}m · ${p}/${g}m`) : t.kind === 'bounces' ? say(`Recover with Cloud Trampoline ${g} times · ${p}/${g}`, `구름 뜀틀로 누적 ${g}번 회복 · ${p}/${g}`) : t.kind === 'dash' ? say(`Dash for ${g} seconds in total · ${p}/${g} s`, `질주 누적 ${g}초 · ${p}/${g}초`) : say(`Catch ${g} shooting stars · ${p}/${g}`, `별똥별 누적 ${g}개 잡기 · ${p}/${g}`);
+  return t.kind === 'distance' ? say(`Reach ${g}\u00a0m in one flight · best ${p}\u00a0m`, `한 번에 ${g}m 날기 · 현재 ${p}m`) : t.kind === 'route' ? say(`Deliver ${t.mail} letters and fly ${g} m in one flight · ${p} m`, `한 번에 편지 ${t.mail}개와 ${g}m 달성 · ${p}m`) : t.kind === 'letters' ? say(`Deliver ${g} letters · ${p}/${g}`, `편지 누적 ${g}개 배달 · ${p}/${g}`) : t.kind === 'rings' ? say(`Ride ${g} wind rings · ${p}/${g}`, `바람 고리 누적 ${g}개 타기 · ${p}/${g}`) : t.kind === 'climbed' ? say(`Climb ${g} m in total · ${p}/${g} m`, `실제 상승 고도 누적 ${g}m · ${p}/${g}m`) : t.kind === 'bounces' ? say(`Recover with Cloud Trampoline ${g} times · ${p}/${g}`, `구름 뜀틀로 누적 ${g}번 회복 · ${p}/${g}`) : t.kind === 'dash' ? say(`Dash for ${g} seconds in total · ${p}/${g} s`, `질주 누적 ${g}초 · ${p}/${g}초`) : say(`Catch ${g} shooting stars · ${p}/${g}`, `별똥별 누적 ${g}개 잡기 · ${p}/${g}`);
 }
 function taskHint(t, craft = rec.craft) {
   if (!t) return PERK[craft]?.[L] || say('A light, simple first plane.', '가볍고 단순한 첫 기체예요.');
@@ -331,7 +331,7 @@ function draw(dt) {
     for (const metres of [0, unit, unit * 2, unit * 4]) {
       const ay = metres ? yOf(metres) : ground(); if (ay < H * .24 || ay > H * .87) continue;
       c.save(); c.strokeStyle = '#e9f1ff3a'; c.lineWidth = 1; c.setLineDash([3, 9]); c.beginPath(); c.moveTo(W * .7, ay); c.lineTo(W - 12, ay); c.stroke(); c.restore();
-      text(metres ? N(metres) + ' m' : say('Ground · 0 m', '지면 · 0 m'), W - 16, ay - 5, 13, '#e9f1ff', 'right');
+      if (metres || H >= 420) text(metres ? N(metres) + ' m' : say('Ground · 0 m', '지면 · 0 m'), W - 16, ay - 5, 13, '#e9f1ff', 'right');   // on a phone's side the place names stand on that very line
     }
     const coach = mode === 'fly' && taught < 3 && rec.flights < 2;
     // stops ahead: a post house with a flag
