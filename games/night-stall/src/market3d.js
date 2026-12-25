@@ -11,7 +11,7 @@
     G = root.G3D; M = G.M; P.use(); m0 = new G.T.Matrix4(); m1 = new G.T.Matrix4(); m2 = new G.T.Matrix4();
     S = A.stage = new G.Stage({ fov: 24, quads: 1000, shadow: 16, sky: ['#16243c', '#5a6a80', '#4a3a34'], onLost: function () { A.on = false; S.canvas.remove(); last = ''; if (cv0) A.release(cv0); } });
     S.canvas.addEventListener('webglcontextrestored', function () { A.on = true; worldKey = ''; });
-    lamps = [S.point('#ffb866', 60, 16, 0, 5, 0), S.point('#ffc27a', 40, 14, 0, 5, 0)];
+    lamps = [S.point('#ffcf9a', 60, 26, 0, 9, 0), S.point('#ffd6a8', 40, 24, 0, 9, 0)];
     stalls(); people(); foods(); S.size(64, 64); fit(900, 620); build(1, {}); S.warm().then(function () { A.on = true; if (A.ready) A.ready(); });
   });
 
@@ -135,7 +135,7 @@
     var v = at(x, y + 38 * sc), s = sc * v.k, style = o.style || {}, i; pools.stall.put(v.x, 0, v.z, 0, s, { color: style.goldStall ? '#ffe2a0' : '#ffffff' }); pools.roof.put(v.x, 0, v.z, 0, s, { color: style.awning ? '#3fae98' : ROOF[o.menu] || ROOF.odeng }); if (style.goldStall) pools.gold.put(v.x, 0, v.z, 0, s); (pools['g:' + o.menu] || pools['g:odeng']).put(v.x, 0, v.z, 0, s);
     var b = board(key, o.label, 2.5, .62, style); b.visible = true; b.position.set(v.x, .66 * s, v.z + .72 * s); b.scale.setScalar(s); for (i = 0; i < Math.min(3, (o.level || 1) - 1); i++) pools.star.put(v.x + (1.56 + (i % 2) * .3) * s, (.86 - (i > 1 ? .36 : 0)) * s, v.z + .74 * s, 0, s * .9);
     for (i = 0; i < Math.min(4, Math.floor(o.stock || 0)); i++) pools['f:' + o.menu].put(v.x + (.3 + i * .44) * s, 1.32 * s, v.z + .52 * s, .2, s * .48);
-    pools.lantern.put(v.x + 2.2 * s, 2.45 * s, v.z + 1.2 * s, 0, s * .85, { color: '#ffb054', glow: .1 }); var Q = S.quads; Q.glow(v.x + 2.2 * s, 2.45 * s, v.z + 1.3 * s, .9 * s, '#ffa840', .4); Q.glow(v.x, 2.7 * s, v.z + .6 * s, 1.3 * s, '#ffd890', .3); Q.flat(0, v.x, .03, v.z + 1.5 * s, 3 * s, '#ffb050', .3, .1, 1, 1.9 * s); Q.flat(7, v.x, .025, v.z + .2 * s, 2.7 * s, '#000000', .45, .1, 0, 1.3 * s);
+    pools.lantern.put(v.x + 2.2 * s, 2.45 * s, v.z + 1.2 * s, 0, s * .85, { color: '#ffb054', glow: .1 }); var Q = S.quads; Q.glow(v.x + 2.2 * s, 2.45 * s, v.z + 1.3 * s, .9 * s, '#ffa840', .4); Q.glow(v.x, 2.7 * s, v.z + .6 * s, 1.3 * s, '#ffd890', .16); Q.flat(0, v.x, .03, v.z + 1.5 * s, 3 * s, '#ffb050', .3, .1, 1, 1.9 * s); Q.flat(7, v.x, .025, v.z + .2 * s, 2.7 * s, '#000000', .45, .1, 0, 1.3 * s);
     var e = VENT[o.menu]; if (e && !o.still) for (i = 0; i < 5; i++) { var u = (S.time * .3 + i * .2 + x * .01) % 1; Q.face(11, v.x + (e[0] + Math.sin(i * 2.4 + u * 3) * .3) * s, (e[1] + u * 1.7) * s, v.z + .1, (.22 + u * .34) * s, '#fff2e0', .3 * Math.sin(u * Math.PI), .1, 0); }
   };
   A.counter = function (key, x, y, sc, o) {
@@ -192,7 +192,7 @@
     var lights0 = lights; lights = []; world = { meshes: out, L: L, ch: ch, zb: zb, hb: hb, lights: lights0, strings: [] };
     // strings of paper lanterns across the street
     var rows = style.lanterns ? 3 : 2; for (var r = 0; r < rows; r++) { var z0 = zb + .7 + r * .9 + (r > 1 ? (zf - zb) * .3 : 0), hx = half(z0) + .8, n = Math.max(5, Math.round(hx * .95)), pts = [], y0 = 4.3 + r * .15; for (var i = 0; i <= 12; i++) { var u = i / 12 * 2 - 1; pts.push([u * hx, y0 - (1 - u * u) * 1.05, z0]); } if (r > 1) y0 += .5; world.strings.push({ z: z0, hx: hx, n: n, y: y0 }); if (r > 1) pts.forEach(function (p) { p[1] += .5; }); out.push(S.mesh(G.make(function (b) { b.tube(pts, .025, { c: '#1a2228', seg: 30, sides: 4 }); }), { cast: false })); }
-    S.light({ sky: L.sky, fog: [L.fog, view.d + 8, view.d + 40], back: L.fog, sunColor: L.moon, sunPower: 1.9, sunDir: [-.6, .75, .45], hemi: .8, rim: L.moon, exposure: 1.08, envPower: .5, post: { wet: L.snow ? null : { y: .02, k: .75, dry: .4, h: .16 } }, shadow: 10 }); S.aim(G.V(0, 0, 0), Math.min(20, Math.max(W, H / Math.sin(TILT)) / 2 / U + 1));
+    S.light({ sky: L.sky, fog: [L.fog, view.d + 8, view.d + 40], back: L.fog, sunColor: L.moon, sunPower: 1.9, sunDir: [-.6, .75, .45], hemi: .95, rim: L.moon, exposure: 1.08, envPower: .5, post: { wet: L.snow ? null : { y: .02, k: .75, dry: .4, h: .16 } }, shadow: 10 }); S.aim(G.V(0, 0, 0), Math.min(20, Math.max(W, H / Math.sin(TILT)) / 2 / U + 1));
   }
   var lights = [];
   function house(b, x, z, w, h, d, L, i, R) {
@@ -212,10 +212,13 @@
     if (k === last) return; last = k; S.canvas.style.cssText = 'position:absolute;z-index:0;pointer-events:none;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px'; S.size(w, h); fit(W, H);
   }
   function open(ch, style) { var now = root.performance.now(), dt = Math.min(.1, (now - then) / 1000 || 0); then = now; build(ch, style); S.begin(dt); A.dt = dt; Object.keys(boards).forEach(function (k) { boards[k].visible = false; }); }
+  function lampShare(d) { return 1 / (1 + .8 * Math.max(0, 1 - d / 9)); }
   function close(still, spots) {
     var Q = S.quads, t = still ? 0 : S.time, L = world.L; world.strings.forEach(function (r, j) { for (var i = 0; i < r.n; i++) { var u = (i + .5) / r.n * 2 - 1, x = u * r.hx, y = r.y - (1 - u * u) * 1.05 - .42, c = L.lan[(i + j) % L.lan.length]; pools.lantern.put(x, y, r.z, 0, 1, { rz: Math.sin(t * 1.1 + i * 1.7) * .07, color: c, glow: .06 }); Q.glow(x, y, r.z + .2, 1.1, c, .38); if (i % 2 === j % 2) Q.flat(0, x, .03, r.z + 1.2 + j * 1.6, 2.7, c, .26, .1, 1, 1.9); } });
     world.lights.forEach(function (q) { Q.glow(q[0], q[1], q[2] + .3, q[4], q[3], .4); }); if (!still) for (var i = 0; i < 16; i++) Q.glow(((i * .618 + t * .004) % 1 * 2 - 1) * world.hb, 1 + (i * .37 % 1) * 3 + Math.sin(t * .7 + i) * .3, world.zb + (i * .77 % 1) * 16, .07, world.L.snow ? '#ffffff' : '#ffe09a', .7 * Math.max(0, Math.sin(t * 1.3 + i * 2.1)));
-    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 5.4, v.z + 2.6); l.intensity = [50,42][i] * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .03); }); return S.end(A.dt);
+    // two lamps high above the street: near together they share their light, so nobody under them turns into a white shape
+    var p0 = spots[0], p1 = spots[spots.length - 1], near = lampShare(Math.hypot(p1.x - p0.x, p1.y - p0.y) / U);
+    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 9, v.z + 3); l.intensity = [64,54][i] * near * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .02); }); return S.end(A.dt);
   }
   // the whole night: fill() places everything
   A.frame = function (cv, p, o, fill) { under(cv, p.W, p.H); open(o.chapter, o.style || {}); fill(A); return close(o.still, [p.kitchen, p.hall]); };

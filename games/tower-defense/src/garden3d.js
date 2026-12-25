@@ -162,6 +162,20 @@
     }
     cv.width = cv.height = px; cv.getContext('2d').drawImage(im, 0, 0, px, px); return true;
   };
+  // the lantern of a big moment (a new combination, a legend): the real model, large, turning and hopping on its own canvas
+  // while that card is open. It is painted right before the garden's own picture, so the shared canvas never shows it.
+  var hero = null;
+  A.hero = function (cv, type, lvl, on) { if (!A.live()) return false; hero = { cv: cv, type: type, l: Math.max(0, Math.min(2, lvl | 0)), on: on, t: 0 }; return true; };
+  function drawHero(dt) {
+    if (!hero) return; var h = hero, cv = h.cv; if (!cv.isConnected || !h.on()) { hero = null; return; }
+    var calm = still(), t = h.t += Math.min(.05, dt), g = cv.getContext('2d'), n = cv.width, up = Math.min(1, t / .7), pop = calm ? 1 : G.ease.back(up), hop = calm ? 0 : Math.max(0, Math.sin(t * 2.4)) * .045, sq = calm ? 0 : Math.cos(t * 4.8) * .012, hd = MD.headOf(h.type), list = [{ geo: geo('T' + h.type + h.l, function (b) { MD.T[h.type](b, h.l); }) }];
+    if (hd && hd.h) list.push({ geo: geo('H' + h.type + h.l, function (b) { hd.h.f(b, h.l, hd.x); }), at: [0, hd.h.y, 0], ry: hd.h.spin && !calm ? t * hd.h.spin : .2 });
+    var frames = S.frames; S.frames = 0; var im = S.icon(list, n, { ry: calm ? .35 : .35 + Math.sin(t * .9) * .55 + (1 - up) * 2.4, pad: 1.36, light: 1.5 }); S.frames = frames;   // no second garden picture: the frame's own one follows
+    g.clearRect(0, 0, n, n); if (!im) return; var w = n * pop * (1 + sq), hh = n * pop * (1 - sq); g.drawImage(im, (n - w) / 2, (n - hh) * .62 - hop * n, w, hh);
+    if (calm) return; g.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 14; i++) { var u = (t * .32 + i * .619) % 1, a = i * 2.4 + t * .3, r = n * (.2 + .2 * ((i * .37) % 1)), x = n / 2 + Math.cos(a) * r, y = n * (.9 - u * .8), z = n * .02 * (.5 + (i % 3) * .3) * Math.sin(u * Math.PI); g.fillStyle = i % 3 ? '#ffe9a8' : '#ffffff'; g.globalAlpha = Math.sin(u * Math.PI) * .9; g.beginPath(); g.moveTo(x, y - z * 2); g.quadraticCurveTo(x, y, x + z * 2, y); g.quadraticCurveTo(x, y, x, y + z * 2); g.quadraticCurveTo(x, y, x - z * 2, y); g.quadraticCurveTo(x, y, x, y - z * 2); g.fill(); }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
   function wingL(b) { b.at(0, 0, 0, MD.parts.wing, 0, 0, 0, [-1, 1, 1]); }
 
   // ---- effects that events ask for (x, y on the ground; h above it)
@@ -174,6 +188,7 @@
   // ------------------------------------------------------------ one frame
   A.draw = function (self, st, ui, dt, H) {
     var geoB, Q = S.quads, time = S.time, rules = LG.gardenRules(st), wasKey = boardKey; buildBoard(st.map, rules); geoB = board.geo; if (wasKey !== boardKey) enters = {};
+    var nowT = performance.now(); if (hero) drawHero((nowT - (hero.at || nowT)) / 1000); if (hero) hero.at = nowT;   // on its own clock: the garden stands still meanwhile
     S.begin(dt); time = still() ? 2 : S.time;
     var px = function (x) { return x + .5; }, col = H.lanternColor, i;
     board.posts.forEach(function (o, k) { var f = .9 + .1 * Math.sin(time * 3 + k * 2); Q.glow(o[0], .35, o[1] + .15, .85, '#ffb050', .95 * f); Q.flat(0, o[0], .03, o[1] + .1, 2.1, '#ff9a40', .75 * f); });

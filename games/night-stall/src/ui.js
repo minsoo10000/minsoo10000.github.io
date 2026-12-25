@@ -22,7 +22,7 @@ function investHint(s){const ko=lang==='ko',o=s.ops;if(o.reportKnown===false)ret
 function shiftAccount(s){const ko=lang==='ko',w=O(),n=NSTEcon.compact;const parts=[t.coins+' '+n(s.coins),t.sales+' '+n(s.revenue),w.wages+' '+n(s.ops.wages)];if(Number.isFinite(s.ops.equipmentSpend))parts.push((ko?'장사 시작 후 설비 지출':'Equipment spent since opening')+' '+n(s.ops.equipmentSpend));return parts.join(' · ');}
 const isManaged=()=>NSTEngine.managed(run);
 let crewBefore=null,taps=[];
-NSTDesk.mount({arrange:()=>openLiveLayout(),run:()=>run,lang:()=>lang,t:()=>t,live:()=>started&&!paused&&!adPending&&run.phase==='playing',can:()=>!adPending&&started&&(run.phase==='result'||(!paused&&run.phase==='playing')),teach:()=>!saved.settings.taught,sound:id=>NSTAudio.event(id),changed:()=>{if(run.phase==='result')pending();},save});
+NSTDesk.mount({arrange:()=>openLiveLayout(),run:()=>run,lang:()=>lang,t:()=>t,live:()=>started&&!paused&&!adPending&&run.phase==='playing',can:()=>!adPending&&started&&(run.phase==='result'||(!paused&&run.phase==='playing')),teach:()=>!saved.settings.taught,fresh:()=>!saved.stats.nights&&!(saved.stats.maxReached>1),sound:id=>NSTAudio.event(id),changed:()=>{if(run.phase==='result')pending();},save});
 function managerDock(){const on=isManaged();$('managerDock').hidden=!on;$('nightGoal').hidden=!on;$('modeBadge').hidden=true;if(on)NSTDesk.update();}
 
 let equipmentPrep=false,equipmentReturn='title',equipmentSelection='1',equipmentMode=null,equipmentTab='equipment';

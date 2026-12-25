@@ -845,6 +845,7 @@
       if (e.k === 'kill') {
         if (e.tw) G.wk[e.tw] = (G.wk[e.tw] || 0) + 1;
       } else if (e.k === 'wave') {
+        if (G.tut === 3 && st.rewarded >= 2) endTut();   // read or not, the last tip has had two waves
         G.wk = {};
         var tw5 = e.mod ? I.twist(e.mod) : null;
         banner(t('wave.n', { n: e.n }), e.tier === 'boss' ? t('wave.bigBoss') : e.tier === 'mini' ? t('wave.mini') : tw5 ? tw5.name + ' · ' + tw5.desc : e.boss ? t('wave.boss') : st.rival && st.wave === st.rival.s + 1 ? t('wave.friend') : st.daily ? t('wave.daily') : st.week ? t('wave.weekly') : stageText(st.map) + ' · ' + I.map(st.map, st.rules).name);
@@ -973,7 +974,7 @@
     ov.className = 'overlay legend on t' + Math.min(3, d.tier);
     ov.style.setProperty('--lc', LGR.lanternColor(e.type)); ov.style.setProperty('--tc', LGR.tierColor(d.tier));
     $('lgTier').textContent = e.how === 'summon' ? t('leg.summoned', { tier: tier }) : t('leg.born', { tier: tier });
-    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(icon('tower', e.type, 132, 2, e.g));
+    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(heroCanvas(e.type) || icon('tower', e.type, 132, 2, e.g));
     $('lgName').textContent = tname(e.type) + ' ★' + N(e.g);
     $('lgDesc').textContent = I.tower(e.type).desc;
     $('lgSkill').innerHTML = skillText(e.type, LG.lupLv(G.st, e.type));
@@ -986,12 +987,18 @@
     ov.className = 'overlay legend wonder on';
     ov.style.setProperty('--lc', LGR.lanternColor(e.type)); ov.style.setProperty('--tc', LGR.lanternColor(e.type));
     $('lgTier').textContent = t(e.first ? 'wonder.born' : 'wonder.again');
-    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(liveWonder(e.type));
+    var box = $('lgIcon'); box.innerHTML = ''; box.appendChild(heroCanvas(e.type) || liveWonder(e.type));
     $('lgName').textContent = d.name + ' ★' + N(e.g);
     $('lgDesc').textContent = d.role;
     $('lgSkill').textContent = d.desc;
     focusLegend();
     clearTimeout(G.wonderT); if (!e.first) G.wonderT = setTimeout(function () { if (ov.classList.contains('wonder') && ov.classList.contains('on')) closeLegend(); }, 2200);
+  }
+  // in 3D: the very model that now stands in the garden, large and turning
+  function heroCanvas(type) {
+    var c = doc.createElement('canvas'); c.width = c.height = 440;
+    if (!root.LG3 || !root.LG3.hero || !root.LG3.hero(c, type, 2, function () { return $('legendOv').classList.contains('on'); })) return null;
+    c.className = 'hero3d'; return c;
   }
   // the wonder itself, moving, on its own canvas while the moment is open
   function liveWonder(type) {
@@ -1102,7 +1109,7 @@
     var foeType = previewFoe && (previewFoe.type || previewFoe.t);
     if (foeType && LG.ENEMIES[foeType]) {
       var ed = LG.ENEMIES[foeType], weak = I.enemy(foeType);
-      $('combatIntel').textContent = weak.name + ' · ' + weak.desc + ((previewFoe.armor || ed.armor) ? ' · ' + t('guide.armor', {n:previewFoe.armor || ed.armor}) : '');
+      $('combatIntel').textContent = weak.name + ' · ' + weak.desc + ((previewFoe.armor || ed.armor) && weak.desc.indexOf(t('guide.armor', {n:ed.armor})) < 0 ? ' · ' + t('guide.armor', {n:previewFoe.armor || ed.armor}) : '');
     }
     if (st.wave > 0) $('seasonResource').hidden = true;
     var tw = LG.totalWaves(st), next = st.wave + 1;
@@ -1874,11 +1881,12 @@
   function showTip() {
     var tip = $('tip');
     if (G.tut < 0 || G.tut > 3) { tip.classList.remove('on'); return; }
-    if (G.tut === 3 && G.st.rewarded < 1) { tip.classList.remove('on'); return; }
+    // the card stays from the first word to the last, always one size: the garden must not jump up and down in the middle of the first wave
+    var watch = G.tut === 3 && G.st.rewarded < 1, extra = G.tut === 3 && !watch;
     var lesson = G.tut === 0 || G.tut === 1 ? 1 : G.tut === 2 && G.tm === 1 ? 2 : G.tut === 2 && G.tm === 2 ? 3 : 4;
-    $('lessonProgress').textContent = t('cg.lesson', { n:N(lesson) });
-    $('tipText').innerHTML = t(G.tut === 2 && G.tm ? 'tip.m' + G.tm : G.tut === 3 && G.st.rules >= 13 ? 'wonder.tip' : 'tip.' + G.tut);
-    $('tipOk').style.display = G.tut === 3 ? '' : 'none';
+    $('lessonProgress').textContent = extra ? t('tip.extra') : t('cg.lesson', { n:N(lesson) });
+    $('tipText').innerHTML = t(watch ? 'tip.watch' : G.tut === 2 && G.tm ? 'tip.m' + G.tm : G.tut === 3 && G.st.rules >= 13 ? 'wonder.tip' : 'tip.' + G.tut);
+    $('tipSkip').textContent = t(extra ? 'tip.ok' : 'tip.skip'); $('tipSkip').classList.toggle('ok', extra);
     tip.scrollTop = 0;
     tip.classList.add('on');
     placeTip();
@@ -2238,7 +2246,7 @@
       b.dataset.arm = '';
       LG.sell(G.st, G.tId); setMode('main'); saveRun();
     };
-    $('tipSkip').onclick = endTut; $('tipOk').onclick = endTut;
+    $('tipSkip').onclick = endTut;
 
     // A button pressed with the mouse keeps focus, so the next Space summoned again (and spent gold) instead of starting
     // the wave the hint promises. Hand the keyboard back to the garden; keyboard and touch presses keep their focus.

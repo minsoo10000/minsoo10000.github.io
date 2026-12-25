@@ -25,7 +25,7 @@
       open: m => m, more: '새 매대', moreSub: m => m + ' 한 곳 더', full: '최대', crewFull: '세 명 다 찼어요', short: n => '동전 ' + n + '개 더 필요해요',
       invest: '한 번에 강화', investSub: n => n + '가지 가능', investHire: m => m + ' 먼저', investNext: (m, n) => m + '까지 ' + n, speed: ['빠르게', '느긋하게'],
       teach: '손님을 누르면 사장님이 만들어서 가져다줘요', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
-      bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', cover: { cook: '사장님은 주방으로!', service: '사장님은 홀로!' }, wages: n => '한 번에 강화는 내일 알바비 ' + n + '개를 남겨 둬요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
+      bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', cover: { cook: '사장님은 주방으로!', service: '사장님은 홀로!' }, moreRow: '살 수 있는 게 늘었어요!', wages: n => '한 번에 강화는 내일 알바비 ' + n + '개를 남겨 둬요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
       left: '남은 밤', night: (a, b) => a + '-' + b, done: ['오늘은 아쉬웠어요', '별 하나!', '별 둘!', '별 셋!'], over: '이번 여행은 여기까지예요', overText: (n, k) => n + '번째 밤까지 왔어요. ' + (k ? '달조각 ' + k + '개로 더 세져서 다시 떠나요.' : '다시 떠나면 더 멀리 갈 수 있어요.'), lost: n => '목표를 못 채워 등불 하나가 꺼졌어요. ' + n + '개 남았어요.',
       stat: ['번 돈', '받은 손님', '직접 챙긴 손님', '놓친 손님'], goal: '목표', rumor: '손님들 소문 하나를 골라요', chosen: '골랐어요. 다음 밤에 바로 쓰여요', plan: '내일 장사 방식을 하나 골라요', shop: '동전으로 강화', meta: '달조각으로 영구 강화', metaAll: '한 번에', metaWhen: '산 강화는 새 여행을 시작할 때부터 쓰여요', ready: n => n + '가지 가능', arrange: '매대 배치', pick: '하나를 골라 주세요', next: '다음 밤',
       plans: { compact: ['짧은 길', '음식을 더 빨리 내줘요'], warm: ['보온 진열대', '음식이 오래 따뜻하고 팁이 늘어요'], tray: ['넓은 진열대', '두 그릇 더 만들어 둬요'] },
@@ -35,11 +35,11 @@
     },
     en: {
       up: { fire: ['Fire', 'Cooks faster'], staff: ['Speed', 'Serves faster'], taste: ['Taste', 'Higher prices'], tray: ['Shelf', 'More ready food'], sign: ['Sign', 'More guests'] },
-      hire: { cook: ['Cook', 'Tonight only'], service: ['Server', 'Tonight only'] }, post: { balanced: 'Serve guests', cook: 'Help cook', service: 'Help serve' },
+      hire: { cook: ['Cook', 'Tonight only'], service: ['Server', 'Tonight only'] }, post: { balanced: 'Guests', cook: 'Kitchen', service: 'Serving' },
       open: m => m, more: 'Stall +1', moreSub: m => 'One more ' + m, full: 'Max', crewFull: 'All three hired', short: n => n + ' more coins needed',
       invest: 'Upgrade all', investSub: n => n + (n === 1 ? ' ready' : ' ready'), investHire: m => m + ' first', investNext: (m, n) => m + ' in ' + n, speed: ['Faster', 'Easy pace'],
-      teach: 'Tap a guest: the owner cooks and brings it over', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
-      bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', cover: { cook: 'You take the kitchen!', service: 'You take the floor!' }, wages: n => 'Upgrade all keeps ' + n + ' coins for tomorrow’s helpers', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
+      teach: 'Tap a guest: the owner cooks and serves', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
+      bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', cover: { cook: 'You take the kitchen!', service: 'You take the floor!' }, moreRow: 'More things to buy!', wages: n => 'Upgrade all keeps ' + n + ' coins for tomorrow’s helpers', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
       left: 'Night left', night: (a, b) => a + '-' + b, done: ['So close tonight', 'One star!', 'Two stars!', 'Three stars!'], over: 'This tour ends here', overText: (n, k) => 'You reached night ' + n + '. ' + (k ? 'Spend ' + k + ' moon shards and set out stronger.' : 'You will get further next time.'), lost: n => 'The goal was missed, so one lantern went out. ' + n + ' left.',
       stat: ['Earned', 'Guests', 'Served by you', 'Walked away'], goal: 'Goal', rumor: 'Pick one rumour', chosen: 'Picked. It counts from the next night', plan: 'Pick how you run the stall', shop: 'Spend coins', meta: 'Permanent boosts', metaAll: 'All at once', metaWhen: 'Boosts count from the next tour you start', ready: n => n + ' ready', arrange: 'Arrange stalls', pick: 'Pick one first', next: 'Next night',
       plans: { compact: ['Short path', 'Serve faster'], warm: ['Warm shelf', 'Food stays warm, bigger tips'], tray: ['Wide shelf', 'Two more dishes ready'] },
@@ -48,8 +48,8 @@
       boss: (b, m, n) => b + ' wants ' + n + ' × ' + m, rehire: 'Call last night’s crew back', and: ' and ', book: 'The more you serve, the more it sells for', served: n => n + ' served', daily: 'Tonight only', best: n => 'Best today ' + n
     }
   };
-  const UPS = ['fire', 'taste', 'tray', 'sign', 'staff'], POSTS = ['cook', 'service', 'balanced'];
-  let api = null, dock = null, toast = '', toastAt = 0, starsSeen = 0, starsRun = null, tiles = new Map();
+  const UPS = ['fire', 'taste', 'tray', 'sign', 'staff'], SHELF = ['fire', 'tray', 'taste', 'sign', 'staff'], LATER = ['taste', 'sign', 'staff', 'stall'], POSTS = ['cook', 'service', 'balanced'];
+  let api = null, dock = null, wideRun = null, toast = '', toastAt = 0, starsSeen = 0, starsRun = null, tiles = new Map();
   const T = () => TEXT[api.lang()], run = () => api.run();
   function say(text) { toast = text; toastAt = performance.now(); }
   function tile(key, icon, onclick) {
@@ -87,12 +87,14 @@
     for (const id of POSTS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.focus = id; b.innerHTML = '<i>' + ICON[id === 'balanced' ? 'walk' : id] + '</i><span></span>'; b.onclick = () => { if (api.can() && E.focus(run(), id, true)) { api.sound('pickup'); askedNow = id === 'balanced'; } }; $('focusChoices').append(b); }
     const add = (key, icon, fn) => { const b = tile(key, icon, () => fn(b)); tiles.set(key, b); $('quickChoices').append(b); };
     for (const role of ['cook', 'service']) add('hire-' + role, ICON[role], b => { if (api.can() && E.hire(run(), role)) { api.sound('upgrade'); say(T().hired + cover()); bump(b); } });
-    for (const id of UPS) add(id, ICON[id], b => buy(id, b));
+    for (const id of SHELF) add(id, ICON[id], b => buy(id, b));
     add('stall', ICON.stall, b => { const s = run(); buy(s.stations.some(z => z.id === 'tteok') ? 'station:' + busiest(s) : 'tteok', b); });
     let foot = $('dockFoot'); if (!foot) { foot = document.createElement('div'); foot.id = 'dockFoot'; dock.append(foot); }
     const fast = $('interact'); foot.replaceChildren(); const all = document.createElement('button'); all.type = 'button'; all.id = 'investAll'; all.innerHTML = '<b></b><small></small>'; all.onclick = () => investAll(all); foot.append(all, fast);
     const hud = $('hud'); hud.innerHTML = '<span id="hud-shift"></span><span id="hud-coins">' + ICON.coin + '<b></b></span><span id="hud-lamps"></span><span id="hud-time">' + ICON.moon + '<i></i></span><span id="hud-goal"><i></i><u></u><u></u><u></u><b></b></span>'; hud.dataset.desk = '';
   }
+  // the very first night of a new player, before a second row of tiles would mean anything
+  function simple(s) { return s.night === 1 && s.mode !== 'daily' && !!api.fresh && api.fresh(); }
   function advice(s) {
     const w = T(), t = api.t(), o = s.ops, now = performance.now();
     if (toast && now - toastAt < 2400) return [toast, 'good'];
@@ -139,6 +141,9 @@
     for (const role of ['cook', 'service']) { const cost = E.hireQuote(s, role), n = o.crew[role]; put(tiles.get('hire-' + role), w.hire[role][0] + (n ? ' ' + n : ''), full ? w.crewFull : w.hire[role][1], full ? '✓' : N(cost), !on || full || s.coins < cost, full ? w.crewFull : lack(w, cost, s), !full && !n && s.coins >= cost); }
     for (const id of UPS) { tiles.get(id).dataset.want = top?.id === id ? '1' : ''; upgradeTile(tiles.get(id), s, id); }
     const first = !s.stations.some(z => z.id === 'tteok'), menu = first ? 'tteok' : busiest(s), cost = first ? E.firstTteokQuote(s) : E.stationQuote(s, menu); put(tiles.get('stall'), first ? w.open(t.tteok) : w.more, first ? t.tteok + ' ' + N(E.price(s, 'tteok')) : w.moreSub(t[menu]), cost === null ? w.full : N(cost), !on || cost === null || s.coins < cost, cost === null ? w.full : lack(w, cost, s), first && s.coins >= 40);
+    // A newcomer meets one row first. The second row comes for good as soon as one of its things can be bought.
+    if (wideRun !== s && (!simple(s) || LATER.some(id => !tiles.get(id).disabled))) { if (simple(s)) { say(w.moreRow); for (const id of LATER) { const b = tiles.get(id); b.classList.add('join'); b.onanimationend = () => b.classList.remove('join'); } } wideRun = s; }
+    for (const id of LATER) tiles.get(id).hidden = wideRun !== s;
     const all = $('investAll'), purse = E.spendable(s), can = UPS.filter(id => purse >= E.quote(s, id)).length + (first && purse >= 40 ? 1 : 0), name = top && itemName(top.id), hireNow = top?.ready && !!top.role;
     set(all.querySelector('b'), w.invest); set(all.querySelector('small'), hireNow ? w.investHire(name) : can ? w.investSub(can) : top ? w.investNext(name, N(Math.ceil(top.short))) : w.full); all.disabled = !on || !(can || hireNow);
     $('interact').disabled = !on; set($('interact'), o.speed === 1 ? '▶▶ ' + w.speed[0] : '▶ ' + w.speed[1]); $('interact').setAttribute('aria-pressed', String(o.speed === 2));

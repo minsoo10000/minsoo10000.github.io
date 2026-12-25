@@ -402,3 +402,13 @@ canvas.in3d { background:none!important; }
 @media(max-width:759px) { #play .tools #hHint { min-height:20px; } #play .tools #hHint.hidden { display:block !important; visibility:hidden; } }
 /* A finger needs the aiming hint once: the second line said the same thing again and took room from the table. */
 @media (max-width:534px) and (orientation:portrait) and (pointer:coarse) { #play .tools .nativeControl { display:none; } }
+
+/* round 2 */
+.lineup { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px 6px; padding:6px 12px; border-radius:999px; background:#0a1420b8; color:#fff; font-weight:700; }
+.lineup em { font-style:normal; font-weight:600; color:#c9d3ff; margin-right:2px; }
+.lineup i { width:15px; height:15px; border-radius:50%; background:radial-gradient(circle at 34% 28%,#fff 0 9%,transparent 34%),linear-gradient(135deg,var(--a) 50%,var(--b) 50%); box-shadow:0 1px 3px #0008; margin-left:4px; }
+#hScore::after { content:attr(data-unit); font-size:13px; font-weight:700; opacity:.75; margin-left:1px; }
+@media (max-width:534px) and (orientation:portrait) { #play .tools { padding-inline:10px; } }
+#meltName { font-size:32px; }
+#melt canvas { width:min(320px,46vh); height:min(320px,46vh); }
+@media (max-width:534px) and (orientation:portrait) { #pick.party #pickCards .pcard>canvas { width:64px; height:64px; } #pick.party .pairUp canvas { width:auto; height:auto; max-width:46px; } .combatReadout span { font-size:12px; } #play #hGoal { font-size:13px; } }

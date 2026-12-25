@@ -73,6 +73,7 @@ while (U.state() && !U.state().over && guard++ < 40000) {
   }
   const s = U.state();
   if (s.phase === 'offer') { if (!E.offer.classList.contains('on')) frames(1); U.pick(0); continue; }
+  if (!E.teach.classList.contains('hidden')) E[E.btnFlare.classList.contains('teachMe') ? 'btnFlare' : 'btnLog'].click();   // the first journey's lesson waits for its button
   frames(1);
   if (s.t > 600 && !s._saved) { s._saved = 1; break; }
 }

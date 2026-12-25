@@ -281,3 +281,15 @@ body{word-break:keep-all;overflow-wrap:break-word}
 }
 /* phones: the picture on the opening card keeps inside the card, so the card never slides sideways */
 @media (max-width:600px){#panel[data-kind="title"] #poster{width:100%;margin:0 0 8px;border-radius:12px}#panel[data-kind="title"]{overflow-x:hidden}}
+/* a new player's first row; the second one joins when something in it can be bought */
+#quickChoices .tile[hidden]{display:none!important}
+/* upright, the first row takes the height of both and says what each thing does, so the street above keeps its size when the second row comes */
+@media (max-aspect-ratio:11/10){
+ #quickChoices .tile[hidden]{display:grid!important;visibility:hidden}
+ #app[data-quality="3"] #quickChoices:has(.tile[hidden]) .tile:not([hidden]){height:calc(200% + 5px);z-index:1;align-content:start}
+ #quickChoices:has(.tile[hidden]) .tile:not([hidden]) small{display:block;position:absolute;left:3px;right:3px;bottom:9px;text-align:center;font-size:12px;line-height:1.25;color:#d5dfd6}
+}
+#focusChoices button span{min-width:0;white-space:nowrap}
+#quickChoices .tile.join{animation:tileIn .35s ease-out}
+@keyframes tileIn{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){#quickChoices .tile.join{animation:none}}

@@ -80,7 +80,7 @@
     // tongues at the back, body, inner light, heart: a small spirit, not a real fire
     [[-.5, -.18, .62, .3], [.52, -.16, .58, -.3], [-.2, -.4, .72, .12], [.25, -.42, .8, -.14]].forEach(function (q, i) { var u = o.calm ? 1 : 1 + Math.sin(t * (7 + i) + i * 2) * .14; f.put(x + q[0] * w, y, z + q[1] * w, i, 1, { sx: w * .68, sy: h * q[2] * u, sz: w * .68, rz: q[3], color: c[0] }); });
     f.put(x, y, z, 0, 1, { sx: w * 1.32, sy: h * (1 + bob), sz: w * 1.15, color: c[0], flash: o.flash }); f.put(x, y + .02, z + .22 * w, 0, 1, { sx: w * 1.0, sy: h * .72 * (1 - bob), sz: w, color: c[1], glow: .15, flash: o.flash }); f.put(x, y + .04, z + .42 * w, 0, 1, { sx: w * .72, sy: h * .47 * (1 + bob * 1.6), sz: w * .8, color: c[2], glow: .2 });
-    var fs = w * 1.25; part(!o.calm && Math.floor(t * 10) % 37 === 0 ? 'blink' : 'face', 2, { shadow: false }).put(x, y + h * .235 + .02, z + .82 * w, 0, fs, { rx: -.28 });
+    var fs = w * 1.25; part(!o.calm && Math.floor(t * 10) % 37 === 0 ? 'blink' : 'face', 2, { shadow: false }).put(x, y + h * .235 + .02, z + .82 * w, 0, o.up ? fs * 1.22 : fs, { rx: o.up ? -.62 : -.28 });
     Q.glow(x, y + h * .4, z - .6, 2.4 * w, c[0], .3); Q.flat(0, x, .06, z, 4.2 + 2 * g + 2.2 * o.hp, c[0], .14 * (.5 + .5 * o.hp)); Q.flat(0, x, .05, z, 7.5 + 3 * o.hp, c[1], .1 * (.4 + .6 * o.hp));
     if (!o.calm) for (var i = 0; i < 9 + 8 * g; i++) { var u = (t * (.28 + i % 4 * .07) + i * .37) % 1, a = i * 2.4 + t * .4; Q.glow(x + Math.cos(a) * (.25 + u * .7) * w, y + .7 * h + u * 2.6, z + Math.sin(a) * .4 * w, .085 * (1 - u) + .025, i % 3 ? c[1] : c[2], (1 - u) * .95); }
     var fl = o.calm ? 1 : 1 + .06 * Math.sin(t * 7.3) + .04 * Math.sin(t * 13.1); fire.color.set(P.mix(c[0], c[1], .8)); fire.position.set(x, 5.4 + .3 * k, z + .9); fire.intensity = (84 + 92 * o.hp) * (.8 + .3 * g) * fl; fire.distance = 27 + 5 * g;
@@ -116,7 +116,8 @@
     A.fit(V); S.begin(dt); Q = S.quads; var hpF = Math.max(0, Math.min(1, st.hp / (st.maxHp || 1))), g = V.grow, hot = Math.min(1, ((st.hot || 1) - 1) / 2), c = V.evo ? [V.evo.c, '#ffffff', '#ffffff'] : V.fireCol, k = (.78 + .37 * hpF) * (1 + .4 * g) * (1 + .3 * hot);
     // held upright a phone shows the whole clearing from far above: the fire and its visitors are drawn larger there, their reach is not
     var near = V.ch > V.cw && V.cw <= 534 ? 1 : 0;
-    drawFire({ s: 1 + .32 * near, t: t, k: V.evo ? k * 1.25 : k, c: c, hp: hpF, g: g, calm: V.calm, flash: V.hurtT > 0 ? .25 * V.hurtT / 10 : 0 });
+    // you are the fire: it is the one big figure on the field, and its face looks up at the player
+    drawFire({ s: near ? 1.72 : 1.3, up: 1, t: t, k: V.evo ? k * 1.25 : k, c: c, hp: hpF, g: g, calm: V.calm, flash: V.hurtT > 0 ? .25 * V.hurtT / 10 : 0 });
     if (hot > 0) Q.glow(0, 1.2, 0, 2.4 + 2.6 * hot, '#ff8a3a', .25 + .25 * hot); if (V.reviveT > 0) Q.glow(0, 1, 0, 3.4, '#ffe08a', .7 * V.reviveT / 60);
     for (i = 0; i < V.rounds; i++) Q.flat(1, 0, .1, 0, 2 + .4 * g + i * .42 + (V.calm ? 0 : Math.sin(t * 2 + i) * .06), V.TIER[(i * 3) % 7 + 1][0], .75, .05);
     if (V.tierT > 0) { var tq = 1 - V.tierT / 40; Q.flat(1, 0, .12, 0, 1.6 + 6.4 * tq, V.tierC, 1 - tq, .12); }

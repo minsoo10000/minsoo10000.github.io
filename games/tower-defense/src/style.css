@@ -1363,3 +1363,16 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 }
 /* a device that asks for less motion gets its windows at once, at their full size */
 @media (prefers-reduced-motion:reduce) { .dialog { animation:none; } }
+
+/* round 2: the big card shows the real 3D lantern on a glow instead of a blurred shadow (a shadow filter over a moving picture is dear on a phone) */
+.overlay.legend .lgicon:has(.hero3d) { filter:none; background:radial-gradient(circle,color-mix(in srgb,var(--lc) 50%,transparent),transparent 66%); }
+.overlay.legend.on .lgicon:has(.hero3d) { animation:lgfade .3s ease-out both; }
+/* the lesson card keeps one height through all its texts, so the garden under it never moves */
+#game > #tip .box { min-height:76px; box-sizing:border-box; }
+#tip .box button.ok { color:#2b1a06; }
+@media(max-width:534px) and (orientation:portrait) {
+  .overlay.legend.wonder .lgicon:has(.hero3d), .overlay.legend.wonder .lgicon .hero3d { width:min(272px,38dvh); height:min(272px,38dvh); }
+  /* what happens next is always on the screen, however many lanterns travel along */
+  #endOv .carry-party p { display:none; } #endOv .carry-lanterns { justify-content:center; margin:2px 0 0; }
+  #endOv #eNext { position:sticky; bottom:-8px; z-index:3; flex:none; box-shadow:0 4px 0 #6b523d,0 -14px 22px 8px #14282d; }
+}

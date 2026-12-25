@@ -671,6 +671,23 @@ button:disabled{cursor:default}
  #offerCards{gap:7px}#offerCards .ocw .ocard{min-height:96px;padding-block:10px 4px}#offerCards .ocard .ic,#offerCards>.ocard .ic{width:58px;height:58px}
  #offerCards .ocw .ocard,#offerCards>.ocard{grid-template-columns:58px minmax(0,1fr);gap:12px}#offerCards .choiceMore summary{min-height:28px}
 }
+
+/* round 2 · the first journey's two lessons: everything but the right button steps into the dark */
+.teach { position:absolute; left:14px; right:14px; z-index:12; pointer-events:none; }
+.teach { width:fit-content; max-width:min(330px,calc(100% - 28px)); padding:12px 16px; border-radius:16px; background:#fff0cf; color:#3a2210; font-size:17px; line-height:1.45; box-shadow:0 8px 26px #000a; animation:teachIn .25s ease-out; }
+.teach.atRight { margin-left:auto; }
+.teach b { color:#b4420f; }
+.teach::after { content:''; position:absolute; bottom:-9px; left:calc(var(--at) - 24px); border:10px solid transparent; border-bottom:0; border-top-color:#fff0cf; }
+.teach.atRight::after { left:auto; right:46px; }
+@keyframes teachIn { from { opacity:0; transform:translateY(8px); } }
+.flare.teachMe, .flare.log.teachMe { z-index:11; outline:3px solid #ffe2a0; outline-offset:3px; box-shadow:0 0 0 200vmax #04060ca6, 0 0 26px 8px #ffb45a; animation:none; }
+.bottom:has(.teachMe) { z-index:11; }
+@media (prefers-reduced-motion: reduce) { .teach { animation:none; } }
+/* camp: painted pictures big enough to tell the upgrades apart */
+.ic.campic{width:46px;height:46px;border-radius:13px;border:1px solid color-mix(in srgb,var(--cl) 60%,#0000)!important;background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--cl) 46%,#141d2a),#121a26 78%)!important;box-shadow:inset 0 1px 0 #ffffff26}
+.campic svg{width:32px;height:32px;display:block;filter:drop-shadow(0 2px 2px #0008)}
+/* a phone on its side: a short note stands over the buttons, not over the campfire */
+@media (max-height:480px) and (orientation:landscape){.toast:not(.top){bottom:calc(env(safe-area-inset-bottom) + 60px)}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -816,6 +833,7 @@ button:disabled{cursor:default}
         <button id="btnFlare" class="flare"><i id="flareFill"></i><span data-i18n="hud.flare">폭발</span><small id="flareTime"></small></button>
       </div>
     </div>
+    <div id="teach" class="teach hidden" role="status"></div>
   </section>
 
   <section id="offer" class="overlay" role="dialog" aria-modal="true" aria-labelledby="offerTitle">
@@ -3149,6 +3167,8 @@ button:disabled{cursor:default}
     'tut.ok': ['알겠어요', 'Got it'],
     'coach.1': ['공격은 자동이에요. 폭발로 적의 공격을 끊고 장작으로 회복해요.', 'Attacks are automatic. Interrupt with Burst and heal with Log.'],
     'coach.2': ['붉은 표시가 떴어요. 폭발을 누르면 끊어요', 'A marked attack! Press Burst to break it'],
+    'teach.flare': ['<b>지금이에요!</b> 폭발을 누르면 큰 공격이 끊겨요', '<b>Now!</b> Press Burst to break the big attack'],
+    'teach.log': ['<b>불이 약해졌어요.</b> 장작을 넣으면 다시 커져요', '<b>Your fire is low.</b> Add a log and it grows back'],
     'coach.3': ['카드를 누르면 바로 내 불에 붙어요', 'Tap a card and it joins your fire at once'],
     'fx.block': ['끊었다!', 'Broken!'],
     'skill.over.w': ['피해 +20% 더', 'Damage +20% more'],
@@ -3638,7 +3658,7 @@ button:disabled{cursor:default}
     // tongues at the back, body, inner light, heart: a small spirit, not a real fire
     [[-.5, -.18, .62, .3], [.52, -.16, .58, -.3], [-.2, -.4, .72, .12], [.25, -.42, .8, -.14]].forEach(function (q, i) { var u = o.calm ? 1 : 1 + Math.sin(t * (7 + i) + i * 2) * .14; f.put(x + q[0] * w, y, z + q[1] * w, i, 1, { sx: w * .68, sy: h * q[2] * u, sz: w * .68, rz: q[3], color: c[0] }); });
     f.put(x, y, z, 0, 1, { sx: w * 1.32, sy: h * (1 + bob), sz: w * 1.15, color: c[0], flash: o.flash }); f.put(x, y + .02, z + .22 * w, 0, 1, { sx: w * 1.0, sy: h * .72 * (1 - bob), sz: w, color: c[1], glow: .15, flash: o.flash }); f.put(x, y + .04, z + .42 * w, 0, 1, { sx: w * .72, sy: h * .47 * (1 + bob * 1.6), sz: w * .8, color: c[2], glow: .2 });
-    var fs = w * 1.25; part(!o.calm && Math.floor(t * 10) % 37 === 0 ? 'blink' : 'face', 2, { shadow: false }).put(x, y + h * .235 + .02, z + .82 * w, 0, fs, { rx: -.28 });
+    var fs = w * 1.25; part(!o.calm && Math.floor(t * 10) % 37 === 0 ? 'blink' : 'face', 2, { shadow: false }).put(x, y + h * .235 + .02, z + .82 * w, 0, o.up ? fs * 1.22 : fs, { rx: o.up ? -.62 : -.28 });
     Q.glow(x, y + h * .4, z - .6, 2.4 * w, c[0], .3); Q.flat(0, x, .06, z, 4.2 + 2 * g + 2.2 * o.hp, c[0], .14 * (.5 + .5 * o.hp)); Q.flat(0, x, .05, z, 7.5 + 3 * o.hp, c[1], .1 * (.4 + .6 * o.hp));
     if (!o.calm) for (var i = 0; i < 9 + 8 * g; i++) { var u = (t * (.28 + i % 4 * .07) + i * .37) % 1, a = i * 2.4 + t * .4; Q.glow(x + Math.cos(a) * (.25 + u * .7) * w, y + .7 * h + u * 2.6, z + Math.sin(a) * .4 * w, .085 * (1 - u) + .025, i % 3 ? c[1] : c[2], (1 - u) * .95); }
     var fl = o.calm ? 1 : 1 + .06 * Math.sin(t * 7.3) + .04 * Math.sin(t * 13.1); fire.color.set(P.mix(c[0], c[1], .8)); fire.position.set(x, 5.4 + .3 * k, z + .9); fire.intensity = (84 + 92 * o.hp) * (.8 + .3 * g) * fl; fire.distance = 27 + 5 * g;
@@ -3674,7 +3694,8 @@ button:disabled{cursor:default}
     A.fit(V); S.begin(dt); Q = S.quads; var hpF = Math.max(0, Math.min(1, st.hp / (st.maxHp || 1))), g = V.grow, hot = Math.min(1, ((st.hot || 1) - 1) / 2), c = V.evo ? [V.evo.c, '#ffffff', '#ffffff'] : V.fireCol, k = (.78 + .37 * hpF) * (1 + .4 * g) * (1 + .3 * hot);
     // held upright a phone shows the whole clearing from far above: the fire and its visitors are drawn larger there, their reach is not
     var near = V.ch > V.cw && V.cw <= 534 ? 1 : 0;
-    drawFire({ s: 1 + .32 * near, t: t, k: V.evo ? k * 1.25 : k, c: c, hp: hpF, g: g, calm: V.calm, flash: V.hurtT > 0 ? .25 * V.hurtT / 10 : 0 });
+    // you are the fire: it is the one big figure on the field, and its face looks up at the player
+    drawFire({ s: near ? 1.72 : 1.3, up: 1, t: t, k: V.evo ? k * 1.25 : k, c: c, hp: hpF, g: g, calm: V.calm, flash: V.hurtT > 0 ? .25 * V.hurtT / 10 : 0 });
     if (hot > 0) Q.glow(0, 1.2, 0, 2.4 + 2.6 * hot, '#ff8a3a', .25 + .25 * hot); if (V.reviveT > 0) Q.glow(0, 1, 0, 3.4, '#ffe08a', .7 * V.reviveT / 60);
     for (i = 0; i < V.rounds; i++) Q.flat(1, 0, .1, 0, 2 + .4 * g + i * .42 + (V.calm ? 0 : Math.sin(t * 2 + i) * .06), V.TIER[(i * 3) % 7 + 1][0], .75, .05);
     if (V.tierT > 0) { var tq = 1 - V.tierT / 40; Q.flat(1, 0, .12, 0, 1.6 + 6.4 * tq, V.tierC, 1 - tq, .12); }
@@ -4117,7 +4138,7 @@ button:disabled{cursor:default}
     st.warns.forEach(function (w) { if (w.k !== 'circle' || !w.e || !w.e.lp) return; p = E3.point(w.x, w.y - w.r); leapLabel(w.x, p.x, p.y - 20, st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare); });
     st.enemies.forEach(function (e) { if (!e.pressure || e.hp <= 0) return; p = E3.point(lerp(e.ox, e.x, alpha), lerp(e.oy, e.y, alpha), tops[e.id] || 1); pressureMark(e, p.x, p.y - 14); });
     for (i = 0; i < fx.length; i++) { f = fx[i]; var q = f.t / f.T; if (f.k === 'seal') { p = E3.point(f.x, f.y, 0.9); combatSeal(ctx, f.kind, p.x, p.y, calmMode ? 11 : 10 + 2 * easeOut(q), 1 - q); } else if (f.k === 'txt') { p = E3.point(f.x, f.y, 1); word(f.s, p.x, p.y - q * 16, 'bold 14px', '#ffe08a', Math.min(1, (1 - q) * 2)); } }
-    if (!evo) { p = E3.point(FX, FY + 34); word('Lv ' + st.lv, p.x, p.y, 'bold 12px', tierCol(tier, st.heroId)[1], 1); }
+    if (!evo) { p = E3.point(FX, FY + 58); word('Lv ' + st.lv, p.x, p.y, 'bold 12px', tierCol(tier, st.heroId)[1], 1); }
     for (i = nums.length - 1; i >= 0; i--) { n = nums[i]; n.t += dtf; if (n.t > 28) { nums.splice(i, 1); continue; } p = E3.point(n.x, n.y, 1); word(n.v, p.x, p.y - n.t * 0.7, n.crit ? 'bold 15px' : '700 12px', n.crit ? '#ffe28a' : '#ffffff', Math.min(1, (28 - n.t) / 10)); }
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
     if (hurtT > 0) { hurtT -= dtf; edgeTint('rgba(255,90,90,', 0.22 * Math.max(0, hurtT) / 10); }
@@ -4861,7 +4882,7 @@ button:disabled{cursor:default}
   var raf = root.requestAnimationFrame ? root.requestAnimationFrame.bind(root) : function (f) { return root.setTimeout(function () { f(Date.now()); }, 16); };
   var STEP = 1000 / EK.TPS;
   var padOwnsPlay = false, padConnected = false, padIndex = null, padId = null, padArmed = false, padPrev = [], padDir = 0, padLooping = false;
-  var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, coach = null;
+  var st = null, paused = false, acc = 0, lastT = 0, looping = false, challenge = null, offerOpen = false, resultShown = false, lastSave = 0, picksShown = -1, vibAt = 0, coach = null, teach = '';
   var ui = { stage: EKS.journeyNext(d).stage, hero: EKS.journeyNext(d).hero, heat: 0, ch: 0, hud: {} };
   var calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -4878,7 +4899,19 @@ button:disabled{cursor:default}
     });
   }
   var FILL = { ember: ['✦', '#ffb07a'], grow: ['▲', '#ff9a5a'], heal: ['+', '#f0c0a0'], coins: ['●', '#ffd34d'] };
-  var CAMPIC = { d: '🗡️', h: '🪵', x: '📘', g: '👛', f: '🔥', b: '💨', r: '🎲', s: '⭐' };
+  // the camp's own little paintings: [drawing, light behind it]
+  var CAMPIC = {
+    m: ['<path fill="#e6dcff" d="M20 5l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z"/><path fill="#b49cf0" d="M20 5v23l-10 6 3-11-8-7 11-1z" opacity=".6"/>', '#8a6be0'],
+    d: ['<path fill="#eef4fb" d="M31 4l5 1-1 6-17 18-5-5z"/><path fill="#a9bdd2" d="M36 5l-1 6-17 18-2.500-2.500z"/><path fill="#d8a24a" d="M8 21l11 11-3 3L5 24z"/><path fill="#7a4a2c" d="M10 28l3 3-6 6-3-3z"/>', '#5a8fc4'],
+    h: ['<rect x="4" y="12" width="29" height="16" rx="7" fill="#8a5530"/><path fill="#a86c40" d="M10 14h20v3H10z"/><path d="M12 22h9M15 25h12" stroke="#5e371d" stroke-width="1.800" stroke-linecap="round"/><ellipse cx="30" cy="20" rx="6" ry="8" fill="#f0cf96"/><ellipse cx="30" cy="20" rx="3.200" ry="4.600" fill="none" stroke="#b9854c" stroke-width="1.500"/>', '#a8703c'],
+    x: ['<path fill="#4a83c8" d="M4 9c6-2 12-1 16 2 4-3 10-4 16-2v23c-6-2-12-1-16 2-4-3-10-4-16-2z"/><path fill="#fff4dc" d="M7 10c5-1 9 0 12 2v18c-3-2-7-3-12-2zM33 10c-5-1-9 0-12 2v18c3-2 7-3 12-2z"/><path d="M10 15l6 1M10 20l6 1M30 15l-6 1M30 20l-6 1" stroke="#c6ab7c" stroke-width="1.600" stroke-linecap="round"/>', '#4a83c8'],
+    g: ['<path fill="#c98a3c" d="M14 12h12c6 6 9 11 9 16 0 6-6 8-15 8S5 34 5 28c0-5 3-10 9-16z"/><path fill="#e8b265" d="M13 14c-4 5-6 9-6 14 0 3 2 5 5 6-2-7 0-14 4-20z"/><path fill="#8c5a24" d="M12 5l4 3 4-3 4 3 4-3-3 8H15z"/><circle cx="21" cy="25" r="6" fill="#ffd95e"/><circle cx="21" cy="25" r="3.500" fill="none" stroke="#c48a1e" stroke-width="1.600"/>', '#d09a3c'],
+    f: ['<path fill="#ff7a2e" d="M21 3c2 8 12 11 12 21 0 8-6 13-13 13S7 32 7 24c0-6 4-9 6-14 2 2 3 4 3 6 4-3 5-8 5-13z"/><path fill="#ffd35c" d="M20 17c1 5 7 7 7 12 0 5-3 7-7 7s-7-3-7-7c0-4 5-6 7-12z"/>', '#ff7a2e'],
+    b: ['<path d="M4 15h20c7 0 7-10 0-10-3 0-5 2-5 4M4 22h27c7 0 7 11 0 11-3 0-5-2-5-4M4 29h14" fill="none" stroke="#c9f2ff" stroke-width="3.400" stroke-linecap="round"/>', '#4aa9c8'],
+    r: ['<rect x="6" y="7" width="27" height="27" rx="7" fill="#fff3da"/><path fill="#e0c79a" d="M6 27c0 4 3 7 7 7h13c4 0 7-3 7-7v-3c0 4-3 6-7 6H13c-4 0-7-2-7-6z"/><g fill="#a83a34"><circle cx="13" cy="14" r="2.600"/><circle cx="26" cy="14" r="2.600"/><circle cx="19.500" cy="19.500" r="2.600"/><circle cx="13" cy="25" r="2.600"/><circle cx="26" cy="25" r="2.600"/></g>', '#c06a5a'],
+    s: ['<path fill="#ffd95e" d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/><path fill="#fff1b0" d="M20 8l3 8 7 1-10 4z"/>', '#e0a83a']
+  };
+  function campIcon(id) { var c = CAMPIC[id] || CAMPIC.s; return '<i class="ic campic" style="--cl:' + c[1] + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + c[0] + '</svg></i>'; }
   // each relic has its own picture and colour, so the relic choice is told apart at a glance
   var REL = { feather: ['🪶', '#f08a5a'], star: ['⭐', '#6a5acd'], shell: ['🐢', '#4f9a6a'], boots: ['👟', '#5ab0d8'], purse: ['💰', '#c9a23a'], bonfire: ['🔥', '#d8643a'],
     map: ['🗺️', '#a0805a'], frostheart: ['❄️', '#4a8ad8'], crown: ['👑', '#b0569a'], lens: ['🔍', '#5a7ab0'], seed: ['🌱', '#6aa04a'] };
@@ -5113,7 +5146,7 @@ button:disabled{cursor:default}
     EKA.unlock();
     challenge = ch || null; st = EK.newRun(key, carry || null);
     // a first-time player starts with one tap; three short hints show up as the moments come
-    coach = d.tut ? null : { w: 0, o: 0 };
+    coach = d.tut ? null : { w: 0, o: 0 }; endTeach();
     beginPlay();
     beat('beat.entry', esc(runName(st.mode === 'daily' ? { mode: 'daily' } : { stage: st.stageNo })) + '<small>' + (coach ? esc(t('coach.1')) : esc(nm.hero(st.heroId)) + (st.carry ? esc(t('banner.lv', { a: st.lv, b: Math.round(100 * st.hp / st.maxHp) })) : '') + (st.wk ? ' · ' + esc(t('banner.week', { a: t('week.n.' + st.wk) })) : '')) + '</small>', coach ? 2600 : 1600, 'entry');
   }
@@ -5132,7 +5165,7 @@ button:disabled{cursor:default}
     if (!saved) return false;
     var r = null; if ((saved.rs || 1) === EK.RULESET) { try { r = EK.replay(saved.key, saved.log, saved.t, false, saved.carry || null); } catch (e) { r = null; } }
     if (!r || r.bad || r.st.over) { setAside(slot, saved); return false; }
-    challenge = saved.ch != null ? { score: saved.ch } : null; coach = null;
+    challenge = saved.ch != null ? { score: saved.ch } : null; coach = null; endTeach();
     st = r.st; EKA.unlock(); beginPlay(); beat('beat.resume', esc(t('resume.ok')), 1200, 'resume'); return true;
   }
   function saveRun() {
@@ -5254,7 +5287,7 @@ button:disabled{cursor:default}
     raf(loop);
     if (!lastT) lastT = now;
     var dt = Math.min(100, now - lastT); lastT = now;
-    var live = !paused && !offerOpen && !$('tut').classList.contains('on') && st.phase !== 'offer' && !st.over && Date.now() >= holdUntil;
+    var live = !teach && !paused && !offerOpen && !$('tut').classList.contains('on') && st.phase !== 'offer' && !st.over && Date.now() >= holdUntil;
     if (live) {
       syncAuto();
       acc += dt * (d.speed || 1);
@@ -5265,7 +5298,7 @@ button:disabled{cursor:default}
     handleEv();
     var situation = EK.flareSituation(st);
     EKR.frame(st, live ? acc / STEP : 1, now, { nums: d.nums, paused: !live, situation: situation });
-    hud(situation);
+    hud(situation); teaching(situation, live);
     if (st.phase === 'offer' && !offerOpen) showOffer();
     if (st.over && !resultShown) endRun();
     if (live && Date.now() - lastSave > 5000) saveRun();
@@ -5273,6 +5306,20 @@ button:disabled{cursor:default}
     if (moodN++ % 20 === 0) tuneMood();
   }
   var moodN = 0;
+  // The very first journey: just before the first marked attack lands, and once when the fire runs low, the fight holds its
+  // breath until the right button is pressed. Everybody meets both buttons once, at the moment they matter; nothing in the rules changes.
+  function teaching(s, live) {
+    if (teach) { if (st.over || !coach || !(teach === 'flare' ? EK.canFlare(st) : EK.canLog(st))) endTeach(); return; }
+    if (!live || !coach || st.over || d.autoFlare) return;
+    if (!coach.f && s.ready && s.attack && s.attack !== 'shot' && s.impact != null && s.impact <= .7) { coach.f = 1; startTeach('flare', 'btnFlare', 'teach.flare'); }
+    else if (coach.f && !coach.l && EK.canLog(st) && st.hp < st.maxHp * .65 && !s.attack) { coach.l = 1; startTeach('log', 'btnLog', 'teach.log'); }
+  }
+  function startTeach(k, id, words) {
+    teach = k; var el = $('teach'), b = $(id), p = $('play').getBoundingClientRect(), q = b.getBoundingClientRect(); b.classList.add('teachMe'); el.innerHTML = t(words);
+    el.style.bottom = Math.round(p.bottom - q.top + 16) + 'px'; if (el.style.setProperty) el.style.setProperty('--at', Math.round(q.left - p.left + q.width / 2) + 'px'); el.classList.toggle('atRight', q.left - p.left > p.width / 2); el.classList.remove('hidden');
+    try { b.focus({ preventScroll: true }); } catch (e) { /* the button works without it */ }
+  }
+  function endTeach() { teach = ''; $('teach').classList.add('hidden'); $('btnFlare').classList.remove('teachMe'); $('btnLog').classList.remove('teachMe'); lastT = 0; }
   // CrazyGames: gameplayStart only while the fight is really on screen; menus, the pause screen, level-up choices and results stop it
   function syncPlay() {
     if (!CGM) return;
@@ -5945,11 +5992,11 @@ button:disabled{cursor:default}
   function renderCamp() {
     $('campGold').textContent = num(d.gold);
     var m = EKS.mastery(d), need = Math.max(0, 10 * (m + 1) * (m + 2) - d.mxp);
-    $('campList').innerHTML = '<div class="item"><i class="ic" style="background:#c9b8ff">✦</i><div><b>' + esc(t('camp.mastery')) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(m) })) + '</span><p>' + esc(t('camp.masteryD', { a: num(need) })) + '</p></div><span></span></div>' +
+    $('campList').innerHTML = '<div class="item">' + campIcon('m') + '<div><b>' + esc(t('camp.mastery')) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(m) })) + '</span><p>' + esc(t('camp.masteryD', { a: num(need) })) + '</p></div><span></span></div>' +
       EK.CAMP.map(function (c) {
         var l = d.camp[c.id] | 0, k = EKS.campCost(d, c.id);
         var extra = c.id === 'b' ? ' · ' + t('camp.revive', { a: Math.round(100 * (1 - 0.5 * Math.pow(0.8, l))) }) : '';
-        return '<div class="item"><i class="ic" style="background:#3a2a1c">' + CAMPIC[c.id] + '</i><div><b>' + esc(nm.camp(c.id)) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(l) })) + '</span><p>' + esc(nm.campD(c.id) + extra) + '</p></div>' +
+        return '<div class="item">' + campIcon(c.id) + '<div><b>' + esc(nm.camp(c.id)) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(l) })) + '</span><p>' + esc(nm.campD(c.id) + extra) + '</p></div>' +
           (k ? '<button class="buy" data-buy="' + c.id + '"' + (d.gold < k ? ' disabled' : '') + '>' + esc(t('camp.buy', { a: num(k) })) + '</button>' : '<span></span>') + '</div>';
       }).join('');
   }
