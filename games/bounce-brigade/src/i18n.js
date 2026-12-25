@@ -134,7 +134,7 @@
       "{hits}번 맞힘": "{hits} hits",
       "{n}마리": "{n} down",
       "최고 한 발!": "Best shot ever!",
-      "깨기!": "Cleared!",
+      "깸!": "Cleared!",
       "다음 판에 가져갈 강화 하나를 골라요": "Pick one boost to bring along",
       "숨은 짝이 켜져요: {name}": "Unlocks a secret combo: {name}",
       "모양이 바뀌고 공이 하나 더!": "New look and one more ball!",

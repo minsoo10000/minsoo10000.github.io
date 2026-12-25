@@ -1142,7 +1142,7 @@
     syncWaveNotes();
     if (st.gold !== G.lastGold) {
       if (G.lastGold >= 0 && st.gold > G.lastGold) bump($('hGold'), 'bump');
-      G.lastGold = st.gold; $('hGold').lastChild.textContent = N(st.gold); G.dirty = true;
+      G.lastGold = st.gold; $('hGold').lastChild.textContent = N(st.gold); G.dirty = true; $('hud').classList.toggle('longSum', N(st.gold).length > 4);
     }
     if (st.lives !== G.lastLives) {
       G.lastLives = st.lives;

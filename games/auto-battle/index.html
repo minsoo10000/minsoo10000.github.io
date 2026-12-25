@@ -486,10 +486,10 @@ a.gamebox-back[hidden] { display:none!important; }
  #offerTools{position:sticky;bottom:0;z-index:1;}
 }
 @media(min-width:530px) and (max-height:440px), (orientation:landscape) and (min-width:470px) and (max-height:380px){
- #offerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;}
+ #offerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;}
  #offerCards .ocw{display:flex;flex-direction:column;gap:3px;align-items:stretch;}
  #offerCards .ocard{display:block;min-height:83px;}
- #offerCards .ocard .ic{display:none;} /* the written full name and effect are retained */
+ #offerCards .ocard{position:relative;}#offerCards .ocard .ic{display:none;}#offerCards .ocard>div{display:block} /* pictures come back where the window has room: improvement round 4, below */
  #offerCards .lockb{min-height:44px;}
  #offerCards .choiceMore summary{font-size:12px;overflow-wrap:anywhere;}
  #offer>#offerThreat{padding-block:3px;}
@@ -704,6 +704,14 @@ button:disabled{cursor:default}
 }
 /* a big window: the words grow with it */
 @media (orientation:landscape) and (min-width:1100px) and (min-height:640px) and (min-aspect-ratio:5/4){#title.on>.titleCover>:not(.art),#title.on>.titleLaunch{zoom:1.25}}
+
+/* ---- improvement round 4 ---- */
+@media(min-width:530px) and (max-height:440px), (orientation:landscape) and (min-width:470px) and (max-height:380px){#offerCards .ocw{grid-template-rows:1fr auto}#offerCards .ocard{text-align:left;align-content:start}#offerCards>.ocard{grid-column:auto}}
+@media(min-width:700px) and (min-height:330px) and (max-height:440px){#offerCards .ocard .ic{display:grid;position:absolute;left:8px;top:9px;width:26px;height:26px;margin:0}#offerCards .ocard .ic .sigil{width:70%;height:70%}#offerCards .ocard>div{padding-left:33px}}
+.toast.top{min-width:min(88%,460px);text-align:center;box-sizing:border-box;padding-block:14px}
+.skn{text-decoration:none}
+/* a phone on its side: late in a journey a dozen named skills covered half the field; pictures and levels keep to two rows (the pause screen has the names) */
+@media(orientation:landscape) and (max-height:480px){.bottom .skn{display:none}.bottom .skillRow{gap:4px}.bottom .sk{padding-right:6px}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -2836,8 +2844,8 @@ button:disabled{cursor:default}
     'offer.notOwned': ['아직 없음', 'Not learned'],
     'res.bossProgress': ['보스 체력이 {a}% 남았어요. 다음에는 공격 예고와 폭발 재충전을 함께 확인하세요.', 'Boss HP: {a}% left. Watch the attack tell and Burst recharge together next time.'],
     'res.bossPlan': ['보스 체력이 {a}% 남았어요. 먼저 공격 예고를 읽고 폭발로 차단하는 연습을 해 보세요.', 'Boss HP: {a}% left. Practise reading attack tells and interrupting with Burst.'],
+    'res.starAll': ['별 3/3 · 모든 별 조건 달성', 'Stars 3/3 · All star conditions met'],
     'res.starMissing': ['별 {a}/3 · 다음 목표: {b}', 'Stars {a}/3 · Next goal: {b}'],
-    'res.starComplete': ['모든 별 조건 달성', 'All star conditions met'],
     'res.keepSkills': ['다음 전투에 이어갈 기술: {a}', 'Skills kept for the next fight: {a}'],
     'res.skip': ['연출 건너뛰기', 'Skip flourish'],
 
@@ -2917,7 +2925,7 @@ button:disabled{cursor:default}
     'ad.label': ['광고', 'Ad'],
     'set.lang.ko': ['한국어', '한국어'], 'set.lang.en': ['English', 'English'],
     'btn.newJourney': ['처음부터 새 여정', 'Start a fresh journey'],
-    'btn.newJourneyArm': ['한 번 더 누르면 1-1부터 다시 가요', 'Tap again to restart from 1-1'],
+    'btn.newJourneyArm': ['한 번 더 누르면 1\u2060-\u20601부터 다시 가요', 'Tap again to restart from 1\u2060-\u20601'],
     'ic.camp': ['야영지', 'Camp'], 'ic.codex': ['도감', 'Book'], 'ic.daily': ['오늘', 'Daily'], 'ic.settings': ['설정', 'Settings'],
     'chip.best': ['최고 {a}', 'Best {a}'],
     'chip.bestNone': ['첫 여정', 'First trip'],
@@ -2937,7 +2945,7 @@ button:disabled{cursor:default}
     'journey.lastTo': ['{a}까지', 'reached {a}'],
     'journey.lastNone': ['1-1에서 멈춤', 'stopped at 1-1'],
     'journey.farthest': [' · 가장 멀리 {a}', ' · farthest {a}'],
-    'journey.hint': ['불이 꺼지면 1-1부터 다시 가요. 야영지와 별은 남아요.', 'If the fire goes out you start again at 1-1. Camp and stars stay.'],
+    'journey.hint': ['불이 꺼지면 1\u2060-\u20601부터 다시 가요. 야영지와 별은 남아요.', 'If the fire goes out you start again at 1\u2060-\u20601. Camp and stars stay.'],
     'hero.title': ['불꽃', 'Flame'],
     'hero.locked': ['{a}장 보스를 물리치면 열려요', 'Beat the chapter {a} boss to unlock'],
     'hero.journeyLock': ['불꽃은 새 여정을 시작할 때 고를 수 있어요', 'You can pick a flame when a new journey starts'],
@@ -3034,7 +3042,7 @@ button:disabled{cursor:default}
     'pause.resume': ['계속', 'Keep going'], 'pause.home': ['처음 화면으로', 'Back to title'],
     'pause.endJourney': ['여기서 여정 끝내기', 'End this journey here'],
     'pause.endRun': ['이번 판 마치기', 'End this run'],
-    'pause.endArm': ['한 번 더 누르면 여정이 끝나요 (1-1부터)', 'Tap again to end the journey (back to 1-1)'],
+    'pause.endArm': ['한 번 더 누르면 여정이 끝나요 (1\u2060-\u20601부터)', 'Tap again to end the journey (back to 1\u2060-\u20601)'],
     'offer.chest': ['보물 상자!', 'Treasure chest!'],
     'offer.chestSub': ['무엇이 나올까요?', 'What\'s inside?'],
     'offer.chestSub1': ['보상 1개', '1 reward'],
@@ -3102,9 +3110,9 @@ button:disabled{cursor:default}
     'res.dailyBest': ['오늘의 모닥불 최고 기록이에요.', 'Your best Daily today.'],
     'res.stageBest': ['이 스테이지 최고 기록이에요.', 'Your best on this stage.'],
     'res.journeyDone': ['40 스테이지 여정을 마쳤어요! 여정은 끝없는 길로 계속 이어져요.', 'You finished all 40 stages! The journey keeps going down the Endless Road.'],
-    'res.journeyEnd': ['이번 여정은 {a}. 다음 여정은 1-1부터 가고, 야영지와 별은 그대로예요.', 'This journey {a}. The next starts at 1-1; your camp and stars stay.'],
+    'res.journeyEnd': ['이번 여정은 {a}. 다음 여정은 1\u2060-\u20601부터 가고, 야영지와 별은 그대로예요.', 'This journey {a}. The next starts at 1\u2060-\u20601; your camp and stars stay.'],
     'res.journeyTo': ['{a}까지 지켰어요', 'reached {a}'],
-    'res.journeyNone': ['1-1에서 멈췄어요', 'stopped at 1-1'],
+    'res.journeyNone': ['1\u2060-\u20601에서 멈췄어요', 'stopped at 1\u2060-\u20601'],
     'res.journeyFar': [' (가장 멀리 간 여정은 {a})', ' (your farthest: {a})'],
     'res.journeyNext': ['다음은 {b}. 레벨 {a}, 기술과 유물을 그대로 들고 가요. 쉬는 동안 모닥불이 {c}% 되살아나요.', 'Next up: {b}. You keep Lv {a}, your skills and relics. The fire recovers {c}% while you rest.'],
     'res.mastery': ['숙련 레벨 {a}! 다음 여정부터 피해와 모닥불이 더 강해요.', 'Mastery {a}! Damage and fire are stronger from your next journey.'],
@@ -3178,7 +3186,7 @@ button:disabled{cursor:default}
     'tut.3': ['<b>바닥에 붉은 표시가 뜨면 큰 공격이 와요.</b> <b>폭발</b>을 누르면 표시된 공격을 모두 끊어요.', '<b>A red mark on the ground means a big attack is coming.</b> Press <b>Burst</b> to break every marked attack.'],
     'tut.4': ['<b>폭발</b>은 둘레 적도 태우고, <b>장작</b>은 모닥불을 채워요. 자동으로 켜 두면 알아서 써요.', '<b>Burst</b> also burns foes close by, and a <b>log</b> refills the fire. Turn on Auto and both go by themselves.'],
     'tut.5': ['<b>강한 적과 보스는 보물 상자를 남겨요.</b> 1개, 가끔 3개, 드물게 5개 보상이 나와요. Lv 5 공격 기술에 짝 효과가 있으면 상자에서 진화해요.', '<b>Tough foes and bosses drop chests.</b> One reward, sometimes 3, rarely 5. A Lv 5 attack with its combo can evolve from a chest.'],
-    'tut.6': ['<b>스테이지를 지키면 레벨과 기술을 그대로 들고 다음으로 가요.</b> 불이 꺼지면 1-1부터 새 여정. 야영지 강화와 숙련은 끝없이 남아요.', '<b>Keep a stage and carry your level and skills to the next.</b> If the fire goes out, a new journey starts at 1-1. Camp upgrades and mastery stay forever.'],
+    'tut.6': ['<b>스테이지를 지키면 레벨과 기술을 그대로 들고 다음으로 가요.</b> 불이 꺼지면 1\u2060-\u20601부터 새 여정. 야영지 강화와 숙련은 끝없이 남아요.', '<b>Keep a stage and carry your level and skills to the next.</b> If the fire goes out, a new journey starts at 1\u2060-\u20601. Camp upgrades and mastery stay forever.'],
     'tut.7': ['<b>40 스테이지 뒤에는 끝없는 길이 이어져요.</b> 기술 레벨도, 야영지도, 숙련도 끝이 없어요.', '<b>After stage 40 the Endless Road goes on.</b> Skill levels, camp and mastery have no limit either.'],
     'tut.ok': ['알겠어요', 'Got it'],
     'coach.1': ['공격은 자동이에요. 폭발로 적의 공격을 끊고 장작으로 회복해요.', 'Attacks are automatic. Interrupt with Burst and heal with Log.'],
@@ -4087,7 +4095,13 @@ button:disabled{cursor:default}
       e = st.ev[i];
       switch (e.k) {
         case 'hit':
-          if (opts.nums) nums.push({ x: e.x + (Math.random() - 0.5) * 8, y: e.y, v: e.d >= 1e4 && root.EKL ? root.EKL.num(e.d) : e.d >= 10 ? Math.round(e.d) : Math.round(e.d * 10) / 10, crit: e.crit, t: 0 });
+          // numbers rise side by side: a new one starts just under the last one at the same spot, and a fourth at once is left out
+          if (opts.nums) {
+            var E3 = root.EK3, flat = !(E3 && E3.on), q0 = flat ? null : E3.point(e.x, e.y, 1), q1 = flat ? null : E3.point(e.x + 20, e.y + 20, 1), ux = flat ? 1 : Math.max(0.2, Math.abs(q1.x - q0.x) / 20) || 1, uy = flat ? 1 : Math.max(0.2, Math.abs(q1.y - q0.y) / 20) || 1;   // screen pixels to one step of the field
+            var nx = e.x + (Math.random() - 0.5) * 8, ny = e.y, m, again = true, low = e.y + 40 / uy;
+            while (again && ny < low) { again = false; for (m = 0; m < nums.length; m++) { var up = nums[m].y - nums[m].t * 0.7 / uy; if (Math.abs(nums[m].x - nx) < 28 / ux && Math.abs(up - ny) < 12.5 / uy) { ny = up + 13 / uy; again = true; } } }
+            if (ny < low) nums.push({ x: nx, y: ny, v: e.d >= 1e4 && root.EKL ? root.EKL.num(e.d) : e.d >= 10 ? Math.round(e.d) : Math.round(e.d * 10) / 10, crit: e.crit, t: 0 });
+          }
           if (nums.length > 40) nums.shift();
           puff(e.x, e.y + 6, e.crit ? '#ffe28a' : '#ffffff', e.crit ? 6 : 3, e.crit ? 55 : 38);
           break;
@@ -5513,9 +5527,9 @@ button:disabled{cursor:default}
   function synSkills() { var o = {}; Object.keys(st.syn).forEach(function (id) { var s = synDef(id); o[s.a] = o[s.b] = 1; }); return o; }
   function renderSkills() {
     var syn = synSkills();
-    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (syn[id] ? ' syn' : '') + (st.evo[id] ? ' evo' : '') + (EK.tier(st, id) ? ' up' : '') + '">' + icon(id) + tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)) + '</span>'; }).join('') +
+    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (syn[id] ? ' syn' : '') + (st.evo[id] ? ' evo' : '') + (EK.tier(st, id) ? ' up' : '') + '">' + icon(id) + tierMark(st, id) + '<u class="skn">' + esc(EKL.skName(st, id)) + ' </u>' + num(EK.shownLv(st, id)) + '</span>'; }).join('') +
       ['ember', 'grow'].map(function (id) { return st.stk[id] ? '<span class="sk">' + icon(id) + '×' + num(st.stk[id]) + '</span>' : ''; }).join('') +
-      st.relics.map(function (id) { return '<span class="sk">' + icon(id) + esc(nm.relic(id)) + '</span>'; }).join('');
+      st.relics.map(function (id) { return '<span class="sk">' + icon(id) + '<u class="skn">' + esc(nm.relic(id)) + '</u></span>'; }).join('');
   }
   // upgraded weapons wear a mark: one star after a combo upgrade, two once evolved
   function tierMark(st, id) { var k = EK.tier(st, id); return k ? '<em class="tier">' + (k > 1 ? '\u2605\u2605' : '\u2605') + '</em>' : ''; }
@@ -5741,7 +5755,7 @@ button:disabled{cursor:default}
     $('offerCards').classList.toggle('hidden', chest); $('chestBox').classList.toggle('hidden', !chest);
     $('btnChestTake').classList.toggle('hidden', !chest); $('offerTools').classList.toggle('hidden', chest);
     $('buildBox').classList.add('hidden');
-    if (chest) { showChest(o); openO('offer'); return; }
+    if (chest) { $('offerLockHint').textContent = ''; showChest(o); openO('offer'); return; }
     var relic = o.kind === 'relic', prep = st.wave === 0;
     $('offerTitle').textContent = t(relic ? 'offer.relic' : prep ? 'offer.prep' : 'offer.lvl');
     var sub = t(relic ? 'offer.relicSub' : prep ? 'offer.prepSub' : 'offer.lvlSub') + (o.left > 0 ? t('offer.more', { a: o.left }) : '');
@@ -5853,6 +5867,7 @@ button:disabled{cursor:default}
   }
 
   // ---------------------------------------------------------------- result
+  var skipT = 0;
   $('btnResSkip').addEventListener('click', function () { $('result').classList.remove('revealStars'); $('btnResSkip').classList.add('hidden'); });
   function codexName(c) { var k = c.charAt(0), id = c.slice(2); return k === 'k' ? nm.sk(id) : k === 's' ? nm.syn(id) : k === 'r' ? nm.relic(id) : k === 'e' ? nm.evo(id) : id; }
   function endRun() {
@@ -5871,7 +5886,7 @@ button:disabled{cursor:default}
     $('resSub').textContent = runName(sum) + ' · ' + nm.hero(sum.hero);
     $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold + (out && out.starGold ? out.starGold : 0));   // one gold number: the run's gold and the star reward together
     $('resStats').innerHTML = esc(t('res.stats', { a: sum.wave, b: sum.waves, c: num(sum.kills), d: num(sum.lv), e: Math.floor(sum.secs / 60), f: sum.secs % 60 })) + '<br>' +
-      st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)); }).join(' · ');
+      (out && out.journeyNext ? '' : st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)); }).join(' · '));   // a won stage lists the same skills above, as the ones that go on
     if (challenge) news.push(sum.score > challenge.score ? t('res.chBeat', { a: num(challenge.score) }) : t('res.chShort', { a: num(challenge.score), b: num(challenge.score - sum.score) }));
     if (out) {
       if (out.chapterDone) news.push(out.chapterDone < NCH ? t('res.chapter', { a: out.chapterDone }) : t('res.all40'));
@@ -5900,9 +5915,10 @@ button:disabled{cursor:default}
       var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
-    $('resCarry').textContent = sum.won ? t('res.starMissing', { a: sum.stars, b: !sum.fell && sum.low ? t('res.starComplete') : [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
+    $('resCarry').textContent = sum.won ? !sum.fell && sum.low ? t('res.starAll') : t('res.starMissing', { a: sum.stars, b: [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
     $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + ' ' + num(EK.shownLv(st, id)); }).join(' · ') }) : '';
     $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.toggle('hidden', !sum.won || calm);
+    root.clearTimeout(skipT); if (sum.won && !calm) skipT = root.setTimeout(function () { $('btnResSkip').classList.add('hidden'); }, 900);   // the stars have landed: nothing is left to skip
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small">' +
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + esc(t(k)); }).join('<br>') + '</p>' : '';
     // after a win there is always somewhere to go next
@@ -6073,6 +6089,7 @@ button:disabled{cursor:default}
     $('nativePauseKeys').textContent = t(padConnected ? 'native.pad' : desktop ? 'native.keys' : 'native.touch');
     if ($('nativeStart')) $('nativeStart').textContent = t(padConnected ? 'native.padMenu' : 'native.start');
     $('nativeControl').textContent = t(padConnected ? 'native.pad' : desktop ? 'native.keys' : 'native.touch');
+    $('nativeControl').classList.toggle('hidden', !padConnected && (d.runs | 0) >= 6);   // known by now; the pause screen still lists the keys
   }
   function setSound(on) { d.sound = !!on; save(); EKA.set(d.sound); if (MUSIC) MUSIC.sound(d.sound); $('optSound').checked = d.sound; syncNative(); }
   // turning the music on while all sound is off turns the sound on too, so the switch always does something you can hear

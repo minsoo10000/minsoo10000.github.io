@@ -651,9 +651,9 @@
   function synSkills() { var o = {}; Object.keys(st.syn).forEach(function (id) { var s = synDef(id); o[s.a] = o[s.b] = 1; }); return o; }
   function renderSkills() {
     var syn = synSkills();
-    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (syn[id] ? ' syn' : '') + (st.evo[id] ? ' evo' : '') + (EK.tier(st, id) ? ' up' : '') + '">' + icon(id) + tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)) + '</span>'; }).join('') +
+    $('skillRow').innerHTML = st.order.map(function (id) { return '<span class="sk' + (syn[id] ? ' syn' : '') + (st.evo[id] ? ' evo' : '') + (EK.tier(st, id) ? ' up' : '') + '">' + icon(id) + tierMark(st, id) + '<u class="skn">' + esc(EKL.skName(st, id)) + ' </u>' + num(EK.shownLv(st, id)) + '</span>'; }).join('') +
       ['ember', 'grow'].map(function (id) { return st.stk[id] ? '<span class="sk">' + icon(id) + '×' + num(st.stk[id]) + '</span>' : ''; }).join('') +
-      st.relics.map(function (id) { return '<span class="sk">' + icon(id) + esc(nm.relic(id)) + '</span>'; }).join('');
+      st.relics.map(function (id) { return '<span class="sk">' + icon(id) + '<u class="skn">' + esc(nm.relic(id)) + '</u></span>'; }).join('');
   }
   // upgraded weapons wear a mark: one star after a combo upgrade, two once evolved
   function tierMark(st, id) { var k = EK.tier(st, id); return k ? '<em class="tier">' + (k > 1 ? '\u2605\u2605' : '\u2605') + '</em>' : ''; }
@@ -879,7 +879,7 @@
     $('offerCards').classList.toggle('hidden', chest); $('chestBox').classList.toggle('hidden', !chest);
     $('btnChestTake').classList.toggle('hidden', !chest); $('offerTools').classList.toggle('hidden', chest);
     $('buildBox').classList.add('hidden');
-    if (chest) { showChest(o); openO('offer'); return; }
+    if (chest) { $('offerLockHint').textContent = ''; showChest(o); openO('offer'); return; }
     var relic = o.kind === 'relic', prep = st.wave === 0;
     $('offerTitle').textContent = t(relic ? 'offer.relic' : prep ? 'offer.prep' : 'offer.lvl');
     var sub = t(relic ? 'offer.relicSub' : prep ? 'offer.prepSub' : 'offer.lvlSub') + (o.left > 0 ? t('offer.more', { a: o.left }) : '');
@@ -991,6 +991,7 @@
   }
 
   // ---------------------------------------------------------------- result
+  var skipT = 0;
   $('btnResSkip').addEventListener('click', function () { $('result').classList.remove('revealStars'); $('btnResSkip').classList.add('hidden'); });
   function codexName(c) { var k = c.charAt(0), id = c.slice(2); return k === 'k' ? nm.sk(id) : k === 's' ? nm.syn(id) : k === 'r' ? nm.relic(id) : k === 'e' ? nm.evo(id) : id; }
   function endRun() {
@@ -1009,7 +1010,7 @@
     $('resSub').textContent = runName(sum) + ' · ' + nm.hero(sum.hero);
     $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold + (out && out.starGold ? out.starGold : 0));   // one gold number: the run's gold and the star reward together
     $('resStats').innerHTML = esc(t('res.stats', { a: sum.wave, b: sum.waves, c: num(sum.kills), d: num(sum.lv), e: Math.floor(sum.secs / 60), f: sum.secs % 60 })) + '<br>' +
-      st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)); }).join(' · ');
+      (out && out.journeyNext ? '' : st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)); }).join(' · '));   // a won stage lists the same skills above, as the ones that go on
     if (challenge) news.push(sum.score > challenge.score ? t('res.chBeat', { a: num(challenge.score) }) : t('res.chShort', { a: num(challenge.score), b: num(challenge.score - sum.score) }));
     if (out) {
       if (out.chapterDone) news.push(out.chapterDone < NCH ? t('res.chapter', { a: out.chapterDone }) : t('res.all40'));
@@ -1038,9 +1039,10 @@
       var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
-    $('resCarry').textContent = sum.won ? t('res.starMissing', { a: sum.stars, b: !sum.fell && sum.low ? t('res.starComplete') : [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
+    $('resCarry').textContent = sum.won ? !sum.fell && sum.low ? t('res.starAll') : t('res.starMissing', { a: sum.stars, b: [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
     $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + ' ' + num(EK.shownLv(st, id)); }).join(' · ') }) : '';
     $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.toggle('hidden', !sum.won || calm);
+    root.clearTimeout(skipT); if (sum.won && !calm) skipT = root.setTimeout(function () { $('btnResSkip').classList.add('hidden'); }, 900);   // the stars have landed: nothing is left to skip
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small">' +
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + esc(t(k)); }).join('<br>') + '</p>' : '';
     // after a win there is always somewhere to go next
@@ -1211,6 +1213,7 @@
     $('nativePauseKeys').textContent = t(padConnected ? 'native.pad' : desktop ? 'native.keys' : 'native.touch');
     if ($('nativeStart')) $('nativeStart').textContent = t(padConnected ? 'native.padMenu' : 'native.start');
     $('nativeControl').textContent = t(padConnected ? 'native.pad' : desktop ? 'native.keys' : 'native.touch');
+    $('nativeControl').classList.toggle('hidden', !padConnected && (d.runs | 0) >= 6);   // known by now; the pause screen still lists the keys
   }
   function setSound(on) { d.sound = !!on; save(); EKA.set(d.sound); if (MUSIC) MUSIC.sound(d.sound); $('optSound').checked = d.sound; syncNative(); }
   // turning the music on while all sound is off turns the sound on too, so the switch always does something you can hear

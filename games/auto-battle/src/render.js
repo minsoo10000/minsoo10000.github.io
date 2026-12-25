@@ -268,7 +268,13 @@
       e = st.ev[i];
       switch (e.k) {
         case 'hit':
-          if (opts.nums) nums.push({ x: e.x + (Math.random() - 0.5) * 8, y: e.y, v: e.d >= 1e4 && root.EKL ? root.EKL.num(e.d) : e.d >= 10 ? Math.round(e.d) : Math.round(e.d * 10) / 10, crit: e.crit, t: 0 });
+          // numbers rise side by side: a new one starts just under the last one at the same spot, and a fourth at once is left out
+          if (opts.nums) {
+            var E3 = root.EK3, flat = !(E3 && E3.on), q0 = flat ? null : E3.point(e.x, e.y, 1), q1 = flat ? null : E3.point(e.x + 20, e.y + 20, 1), ux = flat ? 1 : Math.max(0.2, Math.abs(q1.x - q0.x) / 20) || 1, uy = flat ? 1 : Math.max(0.2, Math.abs(q1.y - q0.y) / 20) || 1;   // screen pixels to one step of the field
+            var nx = e.x + (Math.random() - 0.5) * 8, ny = e.y, m, again = true, low = e.y + 40 / uy;
+            while (again && ny < low) { again = false; for (m = 0; m < nums.length; m++) { var up = nums[m].y - nums[m].t * 0.7 / uy; if (Math.abs(nums[m].x - nx) < 28 / ux && Math.abs(up - ny) < 12.5 / uy) { ny = up + 13 / uy; again = true; } } }
+            if (ny < low) nums.push({ x: nx, y: ny, v: e.d >= 1e4 && root.EKL ? root.EKL.num(e.d) : e.d >= 10 ? Math.round(e.d) : Math.round(e.d * 10) / 10, crit: e.crit, t: 0 });
+          }
           if (nums.length > 40) nums.shift();
           puff(e.x, e.y + 6, e.crit ? '#ffe28a' : '#ffffff', e.crit ? 6 : 3, e.crit ? 55 : 38);
           break;
