@@ -390,10 +390,13 @@ export class Stage {
   paint() { if (this.finish.ok) { if (!this.finish.rt) this.finish.size(this.canvas.width, this.canvas.height); this.finish.draw(this.scene, this.camera); } else this.renderer.render(this.scene, this.camera); }
   // slow phone: first a smaller picture, then softer shadows, then none. Never back up during a visit, so it cannot flicker between looks
   pace() {
-    const t = performance.now(), d = t - (this.prev || t); this.prev = t; if (d <= 0 || d > 5000) return; const e = Math.min(d, 250); this.ms = this.ms ? this.ms * .94 + e * .06 : e; if (this.o.pace === false || root.G3D_FORCE || /3d=1/.test(root.location.search)) return;
-    // hopeless from the start: eight pictures in a row over 110 ms each and four seconds gone. The first four may still be compiling, and a gap over two seconds is a still screen, not a slow one.
+    const t = performance.now(), d = t - (this.prev || t); this.prev = t; if (d <= 0) return; const free = this.o.pace === false || root.G3D_FORCE || /3d=1/.test(root.location.search), idle = this.idle;
+    // did the page itself come round twice without a new picture? Then a long gap was a still screen; if not, the machine was busy with that picture all along
+    if (!free) { this.idle = false; const n = this.frames, raf = root.requestAnimationFrame; raf(() => raf(() => { if (this.frames === n) this.idle = true; })); }
+    const late = d > 110 && (d < 2000 || !idle); if (d > 5000 && !late) return; const e = Math.min(d, 250); this.ms = this.ms ? this.ms * .94 + e * .06 : e; if (free) return;
+    // hopeless from the start: eight pictures in a row over 110 ms each and four seconds gone. The first four may still be compiling, and a still screen is not a slow one.
     // Judged by the clock: when one picture takes a second, counting thirty and then twenty-five more would take a minute
-    this.bad = d > 110 && d < 2000 && this.frames > 4 ? (this.bad || 0) + 1 : 0; if (!this.bad) this.badAt = t;
+    this.bad = late && this.frames > 4 ? (this.bad || 0) + 1 : 0; if (!this.bad) this.badAt = t;
     // four of them, and a second gone: drop everything that costs at once, so a slow device either plays on with a plain picture or is told apart quickly
     if (this.bad > 3 && t - this.badAt > 1000 && this.tier < 4) { this.slow = 0; this.setTier(4); }
     if (this.bad > 7 && t - this.badAt > 4000) return this.quit(); if (this.frames < 30) return;
