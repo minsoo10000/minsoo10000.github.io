@@ -1109,7 +1109,7 @@
     var foeType = previewFoe && (previewFoe.type || previewFoe.t);
     if (foeType && LG.ENEMIES[foeType]) {
       var ed = LG.ENEMIES[foeType], weak = I.enemy(foeType);
-      $('combatIntel').textContent = weak.name + ' · ' + weak.desc + ((previewFoe.armor || ed.armor) ? ' · ' + t('guide.armor', {n:previewFoe.armor || ed.armor}) : '');
+      $('combatIntel').textContent = weak.name + ' · ' + weak.desc + ((previewFoe.armor || ed.armor) && weak.desc.indexOf(t('guide.armor', {n:ed.armor})) < 0 ? ' · ' + t('guide.armor', {n:previewFoe.armor || ed.armor}) : '');
     }
     if (st.wave > 0) $('seasonResource').hidden = true;
     var tw = LG.totalWaves(st), next = st.wave + 1;
