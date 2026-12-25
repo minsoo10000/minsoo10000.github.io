@@ -693,6 +693,7 @@
       // Korean particles follow the word put in: 모래가 / 새벽이, 보리와 / 해솔과 (2.5.1)
       if (cur === 'ko' || STR[cur][key] == null) s = s.replace(/\{(\w+)\}(이|가|은|는|을|를|과|와)(?=[^가-힣]|의|$)/g, function (m, k, j) { return p[k] != null ? '{' + k + '}' + josa(String(p[k]), j) : m; });
       s = s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] != null ? String(p[k]) : m; });
+      if (cur === 'en') s = s.replace(/(^|[^\d.,])1 levels\b/g, function (m, a) { return a + '1 level'; });
     }
     return s;
   }

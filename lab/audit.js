@@ -1,11 +1,11 @@
 // what is cut off, covered, squeezed or in the wrong language on the screen right now (runs in the page)
 module.exports = () => {
   const out = [], W = innerWidth, H = innerHeight, en = /^en/.test(document.documentElement.lang), name = e => { let s = ''; for (let k = 0; e && k < 3; e = e.parentElement, k++) { s = (e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : '')) + (s ? '>' + s : ''); if (e.id) break; } return s; };
-  const shown = e => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < .1) return false; } return true; };
+  const shown = e => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < .1 || /inset\(50%/.test(s.clipPath)) return false; } return true; };
   const scroller = (e, ax) => { for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const s = getComputedStyle(x), o = ax === 'x' ? s.overflowX : s.overflowY; if (/auto|scroll/.test(o) && (ax === 'x' ? x.scrollWidth > x.clientWidth + 1 : x.scrollHeight > x.clientHeight + 1)) return x; } return document.scrollingElement[ax === 'x' ? 'scrollWidth' : 'scrollHeight'] > (ax === 'x' ? W : H) + 1 ? document.scrollingElement : null; };
   const seen = new Set(), add = (k, e, t, x = '') => { const s = k + ' ' + name(e) + ' "' + t.slice(0, 50) + '" ' + x; if (!seen.has(s)) { seen.add(s); out.push(s); } };
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue.replace(/\s+/g, ' ').trim(), e = n.parentElement; if (!t || !e || /SCRIPT|STYLE|NOSCRIPT|TITLE/.test(e.tagName)) continue;
+  while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue.replace(/\s+/g, ' ').trim(), e = n.parentElement; if (!t || !e || e.checkVisibility && !e.checkVisibility() || /SCRIPT|STYLE|NOSCRIPT|TITLE/.test(e.tagName)) continue;
     const g = document.createRange(); g.selectNodeContents(n); const rs = [...g.getClientRects()].filter(r => r.width > 1 && r.height > 1); if (!rs.length || !shown(e)) continue; const b = g.getBoundingClientRect(); if (b.bottom < 1 || b.top > H - 1 || b.right < 1 || b.left > W - 1) continue;
     const mid = rs[0], hit = (x, y) => document.elementFromPoint(Math.min(W - 1, Math.max(0, x)), Math.min(H - 1, Math.max(0, y)));
     // on top at all? (text on a screen under an open window is not on the screen)

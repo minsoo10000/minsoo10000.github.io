@@ -455,3 +455,16 @@ canvas.in3d { background:none!important; }
 /* ---------- improvement round 5 ---------- */
 /* five doors or six, they share one row */
 .iconRow{flex-wrap:nowrap;gap:6px}.iconRow .ibtn{flex:1 1 0;min-width:0;max-width:84px;line-height:1.12}
+
+/* round 6 */
+/* a phone on its side: the panels keep their places whatever the hint says, and none of them reaches the edge */
+@media(min-width:760px) and (max-height:430px) and (min-aspect-ratio:27/20){
+ #play.on{align-content:start;gap:8px 12px;padding-block:12px}
+ #play .combatReadout{min-height:0;height:88px;overflow:hidden;padding:9px 12px;gap:5px}
+ #play .tools{padding:9px 12px;gap:7px}#play .tools #hHint{min-height:2.9em;line-height:1.4;display:grid;place-items:center;text-align:center;text-wrap:balance}
+}
+/* the losing screen: its story is as wide as the buttons under it */
+#result #resWhy{max-width:min(100%,460px);text-align:center;text-wrap:pretty;word-break:keep-all}
+.volleyAdvance{text-align:center;justify-content:center}
+/* the sheets: heading, words and cards share one left edge */
+:is(#map,#shop,#codex,#settings)>:not(.chip,button){width:100%;max-width:440px;box-sizing:border-box}

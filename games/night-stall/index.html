@@ -319,6 +319,14 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media (max-height:430px) and (min-aspect-ratio:3/2){
  #panel[data-kind="result"] .cardRow{gap:5px}#panel[data-kind="result"] .cardRow .pickCard{padding:5px 2px;font-size:12px;line-height:1.2}#panel[data-kind="result"] .cardRow .pickCard b{font-size:12.5px;letter-spacing:-.2px}#panel[data-kind="result"] .cardRow .pickCard span{font-size:12px}
 }
+
+/* ---------- improvement round 6 ---------- */
+/* a street's name breaks between words, never inside one */
+#app[data-quality="3"] header h1{word-break:keep-all;overflow-wrap:normal}
+@media (max-height:430px) and (min-aspect-ratio:3/2){
+ html[lang=en] #app[data-quality="3"] header h1{font-size:13px;letter-spacing:-.03em;padding-right:0}
+ #app[data-quality="3"] #investAll{padding-inline:8px;gap:0 6px}html[lang=en] #investAll b{font-size:14px}html[lang=en] #investAll small{font-size:11.5px}
+}
 </style></head><body data-game="night-stall"><main id="app"><header><div><h1 id="title"></h1><p id="tag"></p></div><div class="controls"><button id="lang"></button><button id="pause"></button><button id="map"></button><button id="book"></button></div></header><div id="hud"></div><section id="market"><canvas id="scene" width="1280" height="720" tabindex="0" aria-label="Night market"></canvas><div id="nightGoal" hidden><span></span><progress max="1" value="0" aria-label="Shift sales target"></progress><button id="closeOpening" type="button" hidden></button></div><span id="modeBadge" hidden></span><button id="routes" aria-expanded="false" aria-controls="actions"></button><nav id="actions" aria-label="Market destinations"><button id="odeng"></button><button id="counter"></button><button id="pad"></button></nav></section><section id="managerDock" hidden aria-label="Shift management"><div id="flowStatus" role="status" aria-live="polite"></div><div id="focusChoices" role="group" aria-label="Owner assignment"></div><div id="quickChoices"></div></section><button id="interact" class="primary" aria-keyshortcuts="Space Enter KeyE"></button><div id="inventory" aria-live="off"></div><div id="orders" aria-live="off"></div><div id="coach" aria-live="polite"><span></span><button id="skip"></button></div><p id="orientation"></p><div id="settings"><button id="sound"></button><label><input type="checkbox" id="reduce"> <span id="reduceLabel"></span></label></div><span id="notice" role="status" aria-live="polite"></span></main><dialog id="panel" aria-labelledby="panelTitle" aria-describedby="panelText"><canvas id="poster" aria-hidden="true"></canvas><h2 id="panelTitle"></h2><div id="panelBody"><p id="panelText"></p><div id="stars"></div><div id="stats"></div><div id="shop"></div><div id="metaShop"></div><div id="extra"></div><div id="adOffers"></div></div><div id="panelDecisions"><div id="rumors"></div><div id="planChoices"></div></div><div id="panelFooter"><button id="main" class="primary"></button><button id="secondary"></button></div></dialog><script src="../music.js"></script><script>/* 작은 게임 상자 — the daily present: seven stamps in a row, one per day you come back.
  * Missing a day never resets anything; the next visit simply gets the next stamp. No server: one small
  * record per game (gamebox:gift:<key>). Each game decides what is inside and hands it out itself.
@@ -1856,10 +1864,11 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     const q = a.q, late = q.left < 8 && !a.held, x = a.x, y = a.y - (p.crowd ? 82 : 96) + (late && !still ? Math.sin(s.time * 16) * 2 : 0), n = a.count, wide = n > 1 ? 74 : 54;
     // somebody passes behind with a dish in hand: the bubble thins out so that the food shows
     const cover = !late && !order && [...v.guests.values(), ...v.gone].some(z => z !== a && z.hold && z.happy !== false && Math.abs(z.x - x) < 66 && Math.abs(z.y - y) < 44); a.thin = clamp((a.thin || 0) + (cover ? .12 : -.12), 0, 1); c.save(); c.globalAlpha = 1 - a.thin * .75;
+    if (p.crowd) { c.translate(x, y + 28); c.scale(.8, .8); c.translate(-x, -y - 28); }   // a full street: the bubble keeps clear of the face behind it
     c.fillStyle = late ? '#ffe0d2' : '#fff4df'; c.strokeStyle = order ? '#ffc04f' : late ? '#e26a50' : '#3a4448'; c.lineWidth = order ? 5 : 2.5;
     c.beginPath(); c.roundRect(x - wide / 2, y - 24, wide, 44, 13); c.moveTo(x - 6, y + 20); c.lineTo(x, y + 28); c.lineTo(x + 6, y + 20); c.fill(); c.beginPath(); c.roundRect(x - wide / 2, y - 24, wide, 44, 13); c.stroke();
     if (!live() || !g.NST3.icon(c, n > 1 ? x - 14 : x, y - 2, a.menu, .95)) g.NSTArt.food(c, n > 1 ? x - 14 : x, y - 3, a.menu, 1.12);
-    if (n > 1) { c.font = '800 20px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3a2a22'; c.fillText('×' + n, x + 20, y - 1); }
+    if (n > 1) { c.font = '800 ' + (p.crowd ? 24 : 20) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3a2a22'; c.fillText('×' + n, x + 20, y - 1); }
     c.restore(); const full = Math.max(1, q.left + q.age); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), 54, 7, 3.5); c.fill(); c.fillStyle = late ? '#ee7e61' : '#93cda6'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), Math.max(6, 54 * q.left / full), 7, 3.5); c.fill();
   }
   // people strolling along the back of the street: company only, drawn behind the stalls and never tapped

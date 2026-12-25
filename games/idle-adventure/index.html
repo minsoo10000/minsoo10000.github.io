@@ -1043,6 +1043,19 @@ body{word-break:keep-all;overflow-wrap:break-word}
  #ovJoin .sheet#joinBody{max-height:min(96%,350px)}
  #joinBody>.ghost{position:absolute;left:18px;bottom:14px;width:170px;min-height:44px;margin:0;padding:5px 8px;font-size:13px;line-height:1.2}
 }
+
+/* ---- improvement round 6 ---- */
+/* beside "try again" the big button keeps to the same left edge as everything above it */
+@media(orientation:portrait) and (min-height:600px) and (max-height:759px) and (max-width:534px){#app:has(>.retryRail:not(.quiet))>.main{margin-right:0}}
+/* a computer window that is not tall: with a goal, a wall and a retry note at once the menu still stands whole at the bottom */
+@media(min-width:1000px) and (min-height:600px) and (max-height:839px){
+ #app{padding-block:12px;row-gap:8px;grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto}
+ #app>.main{min-height:70px}#app>.dock button{min-height:66px}#app>.battleNotes{min-height:0;overflow:hidden}
+}
+@media(min-width:1000px) and (min-height:600px) and (max-height:719px){
+ #app{padding-block:8px;row-gap:5px}.battleHud{padding:8px 14px}#app>.nextGoal{min-height:40px;padding-block:7px}#app>.main{min-height:56px;padding-block:4px}.need .small,.retryRail p,.hudGrowth{display:none}
+ .sq{padding-block:2px}.sq canvas{max-width:42px}#app>.dock button{min-height:58px}.dock .bub{width:38px;height:38px}.dock .bub svg{width:25px;height:25px}
+}
 </style>
 </head>
 <body>
@@ -2502,6 +2515,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       // Korean particles follow the word put in: 모래가 / 새벽이, 보리와 / 해솔과 (2.5.1)
       if (cur === 'ko' || STR[cur][key] == null) s = s.replace(/\{(\w+)\}(이|가|은|는|을|를|과|와)(?=[^가-힣]|의|$)/g, function (m, k, j) { return p[k] != null ? '{' + k + '}' + josa(String(p[k]), j) : m; });
       s = s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] != null ? String(p[k]) : m; });
+      if (cur === 'en') s = s.replace(/(^|[^\d.,])1 levels\b/g, function (m, a) { return a + '1 level'; });
     }
     return s;
   }
@@ -6100,10 +6114,17 @@ root.IALandscape={paint:paint,artVersion:2};
   }
 
   // ------------------------------------------------------------ frames
-  var last = null;
+  var last = null, held = null;
+  // one WebGL picture serves the road and the camp page: while it is away at the camp, a still of the road stands in its place
+  A.hold = function (cv) {
+    if (S.canvas.parentNode !== cv.parentNode || held) return false;
+    held = root.document.createElement('canvas'); held.width = Math.ceil(S.canvas.width / 2); held.height = Math.ceil(S.canvas.height / 2);
+    held.getContext('2d').drawImage(S.canvas, 0, 0, held.width, held.height); held.style.cssText = S.canvas.style.cssText + ';width:' + S.canvas.clientWidth + 'px;height:' + S.canvas.clientHeight + 'px'; cv.parentNode.insertBefore(held, cv); return true;
+  };
+  A.near = function (cv) { return !!A.on && S.canvas.parentNode === cv.parentNode; };
   function under(cv, w, h, top, full, ox) {
     var host = cv.parentNode, W = cv.clientWidth || 360, H = cv.clientHeight || 210, k = [W, H, w, h, top, full, ox || 0, cv.offsetLeft, cv.offsetTop].join(), cs;
-    if (S.canvas.parentNode !== host) { if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; S.canvas.style.position = 'absolute'; host.insertBefore(S.canvas, cv); last = null; }
+    if (S.canvas.parentNode !== host) { if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; S.canvas.style.position = 'absolute'; host.insertBefore(S.canvas, cv); last = null; if (held && held.parentNode === host) { held.remove(); held = null; } }
     if (k === last) return; last = k; cs = getComputedStyle(cv); S.canvas.style.cssText = 'position:absolute;pointer-events:none;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px;border-radius:' + cs.borderRadius; cv.style.position = 'relative'; cv.style.background = 'none'; S.size(W, H); base(w, h, top, full, ox); mode = '';
   }
   A.begin = function (cv, regionId, night, W, BH, TOP, H, dt) {
@@ -8943,6 +8964,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     if(active)drain(); if(active&&!adWait&&!adPause)maybeAutoMerge(); cheerTick(dt);
     if(open==='ovDrill')drillFrame(dt);
     else if (open === 'ovTitle') IAR.title($('titleScene'), dt, titleParty());
+    else if (open === 'ovSheet' && sheet === 'camp' && camp3() && $('campCv') && $('campCv').getContext && root.IA3.near && root.IA3.near($('scene'))) { IAR.frame(G, 0, 0); root.IA3.hold($('scene')); IAR.title($('campCv'), dt, titleParty(), IA.campLook(d), function (id) { return (H(id) || { lv: 1 }).lv; }); }
     else if (open === 'ovSheet' && sheet === 'camp' && camp3() && $('campCv') && $('campCv').getContext) IAR.title($('campCv'), dt, titleParty(), IA.campLook(d), function (id) { return (H(id) || { lv: 1 }).lv; });
     else IAR.frame(G, paused ? 0 : dt * mul, paused ? 0 : dt);
     if (moodN++ % 20 === 0) tuneMood();

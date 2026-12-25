@@ -137,6 +137,7 @@
     $(id).classList.add('on');
     if (id === 'pause') pauseFocus();
     if (id === 'offer') {
+      $('toast').classList.remove('on');   // a short note never lies on the cards
       $('play').setAttribute('inert', '');
       var box = $('offerCards');
       var first = box.classList.contains('hidden') ? $('btnChestTake') : box.querySelector && box.querySelector('.ocard');
@@ -152,7 +153,7 @@
     }
   }
   var toastT = 0, hotRun = '';
-  function toast(msg, top) { var x = $('toast'); x.textContent = msg; x.classList.toggle('top', !!top); x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
+  function toast(msg, top) { var x = $('toast'); if ($('offer').classList.contains('on')) top = true; x.textContent = msg; x.classList.toggle('top', !!top); x.classList.add('on'); root.clearTimeout(toastT); toastT = root.setTimeout(function () { x.classList.remove('on'); }, 2200); }
   var bannerT = 0;
   function banner(html, ms, cls) { var b = $('banner'); b.innerHTML = html; b.className = 'banner on' + (cls ? ' ' + cls : ''); b.classList.add('on'); root.clearTimeout(bannerT); bannerT = root.setTimeout(function () { b.classList.remove('on'); }, ms || 1400); }
 
