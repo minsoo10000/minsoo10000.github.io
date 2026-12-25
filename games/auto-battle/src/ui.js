@@ -56,7 +56,19 @@
     });
   }
   var FILL = { ember: ['✦', '#ffb07a'], grow: ['▲', '#ff9a5a'], heal: ['+', '#f0c0a0'], coins: ['●', '#ffd34d'] };
-  var CAMPIC = { d: '🗡️', h: '🪵', x: '📘', g: '👛', f: '🔥', b: '💨', r: '🎲', s: '⭐' };
+  // the camp's own little paintings: [drawing, light behind it]
+  var CAMPIC = {
+    m: ['<path fill="#e6dcff" d="M20 5l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z"/><path fill="#b49cf0" d="M20 5v23l-10 6 3-11-8-7 11-1z" opacity=".6"/>', '#8a6be0'],
+    d: ['<path fill="#eef4fb" d="M31 4l5 1-1 6-17 18-5-5z"/><path fill="#a9bdd2" d="M36 5l-1 6-17 18-2.500-2.500z"/><path fill="#d8a24a" d="M8 21l11 11-3 3L5 24z"/><path fill="#7a4a2c" d="M10 28l3 3-6 6-3-3z"/>', '#5a8fc4'],
+    h: ['<rect x="4" y="12" width="29" height="16" rx="7" fill="#8a5530"/><path fill="#a86c40" d="M10 14h20v3H10z"/><path d="M12 22h9M15 25h12" stroke="#5e371d" stroke-width="1.800" stroke-linecap="round"/><ellipse cx="30" cy="20" rx="6" ry="8" fill="#f0cf96"/><ellipse cx="30" cy="20" rx="3.200" ry="4.600" fill="none" stroke="#b9854c" stroke-width="1.500"/>', '#a8703c'],
+    x: ['<path fill="#4a83c8" d="M4 9c6-2 12-1 16 2 4-3 10-4 16-2v23c-6-2-12-1-16 2-4-3-10-4-16-2z"/><path fill="#fff4dc" d="M7 10c5-1 9 0 12 2v18c-3-2-7-3-12-2zM33 10c-5-1-9 0-12 2v18c3-2 7-3 12-2z"/><path d="M10 15l6 1M10 20l6 1M30 15l-6 1M30 20l-6 1" stroke="#c6ab7c" stroke-width="1.600" stroke-linecap="round"/>', '#4a83c8'],
+    g: ['<path fill="#c98a3c" d="M14 12h12c6 6 9 11 9 16 0 6-6 8-15 8S5 34 5 28c0-5 3-10 9-16z"/><path fill="#e8b265" d="M13 14c-4 5-6 9-6 14 0 3 2 5 5 6-2-7 0-14 4-20z"/><path fill="#8c5a24" d="M12 5l4 3 4-3 4 3 4-3-3 8H15z"/><circle cx="21" cy="25" r="6" fill="#ffd95e"/><circle cx="21" cy="25" r="3.500" fill="none" stroke="#c48a1e" stroke-width="1.600"/>', '#d09a3c'],
+    f: ['<path fill="#ff7a2e" d="M21 3c2 8 12 11 12 21 0 8-6 13-13 13S7 32 7 24c0-6 4-9 6-14 2 2 3 4 3 6 4-3 5-8 5-13z"/><path fill="#ffd35c" d="M20 17c1 5 7 7 7 12 0 5-3 7-7 7s-7-3-7-7c0-4 5-6 7-12z"/>', '#ff7a2e'],
+    b: ['<path d="M4 15h20c7 0 7-10 0-10-3 0-5 2-5 4M4 22h27c7 0 7 11 0 11-3 0-5-2-5-4M4 29h14" fill="none" stroke="#c9f2ff" stroke-width="3.400" stroke-linecap="round"/>', '#4aa9c8'],
+    r: ['<rect x="6" y="7" width="27" height="27" rx="7" fill="#fff3da"/><path fill="#e0c79a" d="M6 27c0 4 3 7 7 7h13c4 0 7-3 7-7v-3c0 4-3 6-7 6H13c-4 0-7-2-7-6z"/><g fill="#a83a34"><circle cx="13" cy="14" r="2.600"/><circle cx="26" cy="14" r="2.600"/><circle cx="19.500" cy="19.500" r="2.600"/><circle cx="13" cy="25" r="2.600"/><circle cx="26" cy="25" r="2.600"/></g>', '#c06a5a'],
+    s: ['<path fill="#ffd95e" d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/><path fill="#fff1b0" d="M20 8l3 8 7 1-10 4z"/>', '#e0a83a']
+  };
+  function campIcon(id) { var c = CAMPIC[id] || CAMPIC.s; return '<i class="ic campic" style="--cl:' + c[1] + '"><svg viewBox="0 0 40 40" aria-hidden="true">' + c[0] + '</svg></i>'; }
   // each relic has its own picture and colour, so the relic choice is told apart at a glance
   var REL = { feather: ['🪶', '#f08a5a'], star: ['⭐', '#6a5acd'], shell: ['🐢', '#4f9a6a'], boots: ['👟', '#5ab0d8'], purse: ['💰', '#c9a23a'], bonfire: ['🔥', '#d8643a'],
     map: ['🗺️', '#a0805a'], frostheart: ['❄️', '#4a8ad8'], crown: ['👑', '#b0569a'], lens: ['🔍', '#5a7ab0'], seed: ['🌱', '#6aa04a'] };
@@ -1137,11 +1149,11 @@
   function renderCamp() {
     $('campGold').textContent = num(d.gold);
     var m = EKS.mastery(d), need = Math.max(0, 10 * (m + 1) * (m + 2) - d.mxp);
-    $('campList').innerHTML = '<div class="item"><i class="ic" style="background:#c9b8ff">✦</i><div><b>' + esc(t('camp.mastery')) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(m) })) + '</span><p>' + esc(t('camp.masteryD', { a: num(need) })) + '</p></div><span></span></div>' +
+    $('campList').innerHTML = '<div class="item">' + campIcon('m') + '<div><b>' + esc(t('camp.mastery')) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(m) })) + '</span><p>' + esc(t('camp.masteryD', { a: num(need) })) + '</p></div><span></span></div>' +
       EK.CAMP.map(function (c) {
         var l = d.camp[c.id] | 0, k = EKS.campCost(d, c.id);
         var extra = c.id === 'b' ? ' · ' + t('camp.revive', { a: Math.round(100 * (1 - 0.5 * Math.pow(0.8, l))) }) : '';
-        return '<div class="item"><i class="ic" style="background:#3a2a1c">' + CAMPIC[c.id] + '</i><div><b>' + esc(nm.camp(c.id)) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(l) })) + '</span><p>' + esc(nm.campD(c.id) + extra) + '</p></div>' +
+        return '<div class="item">' + campIcon(c.id) + '<div><b>' + esc(nm.camp(c.id)) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(l) })) + '</span><p>' + esc(nm.campD(c.id) + extra) + '</p></div>' +
           (k ? '<button class="buy" data-buy="' + c.id + '"' + (d.gold < k ? ' disabled' : '') + '>' + esc(t('camp.buy', { a: num(k) })) + '</button>' : '<span></span>') + '</div>';
       }).join('');
   }

@@ -124,8 +124,9 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 }
 /* the launch screen: the task sits in the top line, so the plane on its sling stays in sight */
 #readyMission { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 70px; right: 14px; width: fit-content; max-width: min(490px, calc(100% - 84px)); margin: 0 auto; min-height: 46px; display: flex; align-items: center; justify-content: center; text-wrap: balance; word-break: keep-all }
-/* the combo stands beside the height scale, not on it */
-@media (orientation: portrait) { #combo { right: 84px } }
+/* upright, the combo counts beside the distance: over the sky it covered the height scale, the moon and the next ring */
+@media (orientation: portrait) { #combo { top: max(14px, calc(env(safe-area-inset-top) + 6px)); right: auto; left: 47%; display: none; align-items: baseline; gap: 4px } [data-mode=fly] #combo { display: flex } #combo b { font-size: 30px } #combo span { font-size: 14px } }
 /* after a flight the upgrades come first */
 #career { margin: 10px 0 0 }
 @media (orientation: portrait) { #result .sheet { padding-top: 14px } #result .up { min-height: 70px; padding: 8px 10px } #result figure canvas { width: 58px; height: 58px } #rDist { font-size: 38px } }
+#rWhy { text-wrap: balance; word-break: keep-all }
