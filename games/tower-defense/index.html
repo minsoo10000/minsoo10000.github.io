@@ -1456,6 +1456,33 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 }
 @media(orientation:landscape) and (max-height:360px){#title .logo{font-size:31px}#title .big.play{min-height:46px;padding-block:4px}#title .titleStats{font-size:12px}}
 #title .big.play small:empty{display:none}#title .big.play:has(small:empty){display:grid;place-items:center}
+
+/* ---- improvement round 6 ---- */
+/* three lines inside the summon button, none of them on its edge */
+#mainPanel .act3 .summon b{font-size:14px;line-height:1.1}
+@media(orientation:portrait) and (max-width:534px) and (min-height:640px){.flowSeated #mainPanel .act3 button,.flowSeated #mainPanel .act3 #callBtn{height:50px}}
+#mainPanel .act3 #callBtn{word-break:keep-all;text-wrap:balance}
+/* a phone on its side */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px){
+  /* the first lesson leaves the four buttons it talks about on the screen */
+  #tip .box:has(#tipSkip:not(.ok)){display:block;position:relative;padding:5px 8px;font-size:12.5px;line-height:1.28}
+  #tip .box:has(#tipSkip:not(.ok)) .lesson-progress{white-space:nowrap;padding-right:44px;margin:0 0 1px;letter-spacing:0;font-size:11.5px}
+  #tip .box #tipSkip:not(.ok){position:absolute;top:-8px;right:0;min-height:38px;min-width:44px}
+  /* where to begin: two doors side by side with all their words inside */
+  #headOv .dialog{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(100%,620px);max-width:620px}
+  #headOv .dialog>:not(.headpick){grid-column:1/-1}#headOv .headpick{height:100%;min-height:0;padding:10px 12px}
+  #title #dailyInfo,#title #weeklyInfo{display:none!important}
+}
+.headpick{flex:none}
+/* five lanterns travel in one row, so the way home keeps its room under them */
+@media(orientation:portrait) and (max-width:534px){#endOv .carry-lanterns{flex-wrap:nowrap;gap:2px}#endOv .carry-lanterns>*{flex:1 1 0;min-width:0;max-width:76px;word-break:keep-all;text-align:center;line-height:1.2}}
+/* a roomy computer window: the panel beside the garden was printed small over an empty half */
+@media(min-width:1280px) and (min-height:740px) and (min-aspect-ratio:5/4){
+  #game>:is(#waveFlow,#bottom,#nextGoal){zoom:1.14}
+}
+@media(min-width:1700px) and (min-height:900px) and (min-aspect-ratio:5/4){
+  #game>:is(#waveFlow,#bottom,#nextGoal){zoom:1.25}
+}
 </style>
 </head>
 <body>
@@ -4865,7 +4892,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       "cg.challengeGoal":"Set your first record",
       "cg.pitch":"Lucky summons. Clever placement. Merge lanterns and hold the winding path.",
       "cg.firstGoal":"First goal: merge a pair, then defend your first wave",
-      "cg.lesson":"Your first growing lantern · {n}/4",
+      "cg.lesson":"First lantern · {n}/4",
       "input.explicitMerge":"Choose an empty tile. Use the Merge button to combine lanterns.",
       "bk.writeFail":"Could not save. Your existing records were kept. Free space and try again.",
       "bk.rollbackFail":"Import failed and storage recovery could not be verified. Keep this window open and check your previous backup.",
@@ -4981,7 +5008,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'game.lucky': 'Jackpot summon!', 'game.luckySub': '{name} ★{n}, straight away', 'guide.firstGot': 'First found {d}', 'fmt.day': '{m} {d}, {y}',
       'meta.now': 'Now {a} → next {b}',
       'hud.wave': 'Wave', 'hud.speed': 'Speed', 'hud.sound': 'Sound', 'hud.pause': 'Pause',
-      'game.summon': 'Summon', 'game.summonCost': 'Summon {n}', 'game.pity': 'Sure ★2 in {n}', 'game.pityNow': 'This one is ★2 for sure!',
+      'game.summon': 'Summon', 'game.summonCost': 'Summon {n}', 'game.pity': 'Sure ★2 in {n}', 'game.pityNow': 'Sure ★2 now!',
       'flow.details': 'Info', 'flow.short': 'Auto', 'flow.on': 'Turn auto off', 'flow.off': 'Turn auto on', 'flow.ready': 'Summon and place, then start the first wave yourself', 'flow.empty': 'Auto-start waits until a lantern is placed', 'flow.manual': 'Start the wave when you are ready', 'flow.wait': 'Next wave is automatic · turn off to wait', 'flow.count': 'Auto in {n}s · turn off to wait',
       'game.upgrade': 'Upgrade', 'game.call': 'Start Wave', 'game.next': 'Next Wave', 'game.early': 'Call early +{n}', 'game.auto': 'auto in {n}s', 'game.coming': 'Incoming…', 'game.lastWave': 'Final wave underway',
       'game.handEmpty': 'Tap Summon to get a lantern', 'game.handHint': 'Pick a lantern, then tap an empty tile or a matching lantern',
@@ -7224,7 +7251,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       var s = root.LGI ? root.LGI.t('praise.spotTag') : 'Best spot', fs = Math.round(T * 0.24);
       g.save();
       g.font = '800 ' + fs + 'px system-ui, sans-serif';
-      var w = g.measureText(s).width + fs * 1.4, h = fs * 1.45, bob = Math.sin(time * 2.4) * T * 0.03;
+      var w = g.measureText('★ ' + s).width + fs * 1.1, h = fs * 1.45, bob = Math.sin(time * 2.4) * T * 0.03;
       g.fillStyle = 'rgba(40,24,8,0.82)'; g.strokeStyle = '#ffd84a'; g.lineWidth = Math.max(1, T * 0.03);
       g.beginPath(); if (g.roundRect) g.roundRect(x - w / 2, y - h / 2 + bob, w, h, h / 2); else g.rect(x - w / 2, y - h / 2 + bob, w, h);
       g.fill(); g.stroke();
@@ -7234,7 +7261,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     }
     self.setSpot = function (id, x, y) {
       if (LG.tile) { var sp = LG.tile(x, y); x = sp.x; y = sp.y; }
-      self.spot = id || 0;
+      self.spot = id || 0; self.spotAt = self.time + 1.3;   // the tag comes once the big words have flown off
       if (id) { text(x, y - 0.9, root.LGI ? root.LGI.t('praise.spot') : 'Best spot!', '#ffd84a', 0.42, -0.5); ring(x, y, 1.1, 'rgba(255,216,74,0.85)', 0.5, 0.07); }
     };
     function text(x, y, s, color, size, vy) {
@@ -7483,7 +7510,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
           p = D3.point(t.cx, t.cy + .42, .06); var lab = '×' + (g >= 1e6 && root.LGI ? root.LGI.num(g) : g);
           ctx.font = '800 ' + Math.round(T * .27) + FONT; ctx.lineWidth = Math.max(2.5, T * .085); ctx.strokeStyle = '#0c171e'; ctx.strokeText(lab, p.x, p.y); ctx.fillStyle = g >= 6 ? '#ffd27a' : '#fff3c4'; ctx.fillText(lab, p.x, p.y);
         }
-        if (self.spot && t.id === self.spot) { p = D3.point(t.cx, t.cy, 1.25); drawSpot(ctx, p.x, p.y, T, self.time); }
+        if (self.spot && t.id === self.spot && self.time >= (self.spotAt || 0)) { p = D3.point(t.cx, t.cy, 1.25); drawSpot(ctx, p.x, p.y, T, self.time); }
       });
       // letters pair up twins; with more than six pairs at once they only clutter the garden, and the merge-all button does the work
       if (ui && ui.ready && ui.ready.length <= 6) ui.ready.forEach(function (p, pi) {
@@ -7674,7 +7701,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
           ctx.restore();
         }
         if (it.t && it.t.sh) drawShine(ctx, it.t.cx * T, (it.t.cy - 0.2) * T, T, time + it.t.id);
-        if (it.t && self.spot && it.t.id === self.spot) drawSpot(ctx, it.t.cx * T, (it.t.cy - 0.62) * T, T, time);
+        if (it.t && self.spot && it.t.id === self.spot && time >= (self.spotAt || 0)) drawSpot(ctx, it.t.cx * T, (it.t.cy - 0.62) * T, T, time);
         else if (it.e) drawE(it.e);
         else if (it.lamp) drawLamp(ctx, geo.goal.x * T, geo.goal.y * T, T, time, st.lives / st.maxLives, self.lampHurt);
         else if (it.ghost) { ctx.save(); ctx.globalAlpha = .58; drawTower(ctx, it.ghost.type, it.ghost.level, (it.ghost.x+.5)*T, (it.ghost.y+.5)*T, T, -1.2, time, {g:it.ghost.grade}); ctx.restore(); }

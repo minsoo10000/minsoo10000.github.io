@@ -235,10 +235,17 @@
   }
 
   // ------------------------------------------------------------ frames
-  var last = null;
+  var last = null, held = null;
+  // one WebGL picture serves the road and the camp page: while it is away at the camp, a still of the road stands in its place
+  A.hold = function (cv) {
+    if (S.canvas.parentNode !== cv.parentNode || held) return false;
+    held = root.document.createElement('canvas'); held.width = Math.ceil(S.canvas.width / 2); held.height = Math.ceil(S.canvas.height / 2);
+    held.getContext('2d').drawImage(S.canvas, 0, 0, held.width, held.height); held.style.cssText = S.canvas.style.cssText + ';width:' + S.canvas.clientWidth + 'px;height:' + S.canvas.clientHeight + 'px'; cv.parentNode.insertBefore(held, cv); return true;
+  };
+  A.near = function (cv) { return !!A.on && S.canvas.parentNode === cv.parentNode; };
   function under(cv, w, h, top, full, ox) {
     var host = cv.parentNode, W = cv.clientWidth || 360, H = cv.clientHeight || 210, k = [W, H, w, h, top, full, ox || 0, cv.offsetLeft, cv.offsetTop].join(), cs;
-    if (S.canvas.parentNode !== host) { if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; S.canvas.style.position = 'absolute'; host.insertBefore(S.canvas, cv); last = null; }
+    if (S.canvas.parentNode !== host) { if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; S.canvas.style.position = 'absolute'; host.insertBefore(S.canvas, cv); last = null; if (held && held.parentNode === host) { held.remove(); held = null; } }
     if (k === last) return; last = k; cs = getComputedStyle(cv); S.canvas.style.cssText = 'position:absolute;pointer-events:none;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px;border-radius:' + cs.borderRadius; cv.style.position = 'relative'; cv.style.background = 'none'; S.size(W, H); base(w, h, top, full, ox); mode = '';
   }
   A.begin = function (cv, regionId, night, W, BH, TOP, H, dt) {
