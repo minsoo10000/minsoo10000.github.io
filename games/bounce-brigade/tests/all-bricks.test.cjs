@@ -26,7 +26,7 @@ for(const t of ['slime','crate']){const e=ent(100,t,7,3),s=scene(1,[e]);for(let 
 // New/old daily records are independent; migration preserves all old score/progress.
 {const d=S.migrate({schema:1,daily:{20261223:{s:999,c:'old'}},weekly:{20261221:{s:888,c:'week'}},run:{key:B.dailyKey(20261223),log:'2i'},custom:{kept:1}}),before=JSON.stringify(d.daily),run=JSON.stringify(d.run),s=B.newGame(B.allBricksKey(B.dailyKey(20261223)));A.equal(JSON.stringify(S.migrate(d).run),run);B.quit(s);S.recordRun(d,B.summary(s),{day:20261223,code:'new'});A.equal(JSON.stringify(d.daily),before);A.equal(d.custom.kept,1);A.ok(d.dailyAll[20261223]);A.equal(d.weekly[20261221].s,888);}
 // New key carries to the next stage without changing stage/carry/replay identity.
-{const s=scene(1,[ent(100,'crate',5,5,1)]);s.hearts=s.maxHearts=3;hit(s,s.ents[0]);B.input(s,'X');const next=B.nextChainKey(s);A.ok(next.startsWith('76'));A.equal(B.newGame(next).allBricks,1);A.equal(B.newGame(next).stageNo,2);}
+{const s=scene(1,[ent(100,'crate',5,5,1)]);s.hearts=s.maxHearts=3;hit(s,s.ents[0]);B.input(s,'X');const next=B.nextChainKey(s);A.ok(next.startsWith('86'));A.equal(B.newGame(next).allBricks,1);A.equal(B.newGame(next).stageNo,2);}
 // Actual shot log and share round-trip (not the synthetic edge fixtures above).
 {const s=B.newGame(key(1));for(let n=0;n<5&&!s.over;n++){if(s.phase==='pick')B.input(s,'X');else B.shoot(s,40+n*23);}const r=B.replay(s.key,s.log.join(''));A.deepEqual(B.summary(r),B.summary(s));B.quit(s);/* quit has no share code by design */}
 console.log('PASS all-bricks invariants: normal, crate, boss, floor, out, pickups, old save, new chain, real replay');

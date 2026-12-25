@@ -19,7 +19,7 @@ function audit(profile, seeds, maxStage, route, shop) {
   const out = [], balanced = route === 'balanced';
   for (let seed = 1; seed <= seeds; seed++) {
     const rnd = random(seed), d = route === 'current' ? S.migrate(null) : null;
-    let key = route === 'current' ? B.allBricksKey(B.partyJourneyKey(1, B.BASE_POOL, shop || {})) : (balanced ? B.balancedJourneyKey : B.journeyKey)(1, B.BASE_POOL, shop || {});
+    let key = route === 'current' ? B.evenKey(B.partyJourneyKey(1, B.BASE_POOL, shop || {})) : (balanced ? B.balancedJourneyKey : B.journeyKey)(1, B.BASE_POOL, shop || {});
     for (let n = 1; key && n <= maxStage; n++) {
       const st = B.newGame(key), hp = st.ents.reduce((s,e) => s+e.hp+e.shield, 0);
       for (let t = 0; !st.over && t < 150; t++) {
