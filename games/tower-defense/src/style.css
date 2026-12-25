@@ -1385,7 +1385,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #title { border:0; width:100%; max-width:none; padding:calc(10px + var(--safe-t)) max(clamp(16px,4vw,64px),env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));
     grid-template-columns:minmax(0,1fr) minmax(0,clamp(310px,46%,600px)); grid-template-areas:'nav nav' '. copy' '. action' '. stats' '. modes' '. season'; grid-template-rows:auto; align-content:safe center; column-gap:0; row-gap:clamp(6px,1.6vh,14px); }
   #title > * { position:relative; z-index:1; }
-  #title > .runPreview { grid-column:2; }
+  #title > .runPreview, #title > .gbgift { grid-column:2; }
   #title .ttop { justify-content:flex-end; }
   #title .hero { position:fixed; inset:0; z-index:0; grid-area:auto; place-self:stretch; width:auto; height:auto; max-width:none; aspect-ratio:auto; border:0; border-radius:0; box-shadow:none; filter:none; pointer-events:none; }
   #title .hero::before { display:none; }
