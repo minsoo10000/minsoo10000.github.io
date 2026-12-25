@@ -1356,18 +1356,18 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 #hud #waveAuto:focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
 #hud #waveAuto ~ #bSpeed { margin-left:0; }
 #mainPanel .ph .wave-notes { margin-left:auto; }
-#mainPanel .ph .wave-notes summary { min-width:44px; min-height:40px; padding:0 8px; }
+#mainPanel .ph .wave-notes summary { min-width:44px; min-height:40px; margin-block:-4px; padding:0 8px; }
 #mainPanel .ph .wave-notes>div { position:fixed; left:10px; right:10px; top:auto; bottom:calc(200px + env(safe-area-inset-bottom,0px)); width:auto; max-height:50dvh; }
 @media(max-width:534px) and (orientation:portrait) {
-  .flowSeated #mainPanel .act3 button, .flowSeated #mainPanel .act3 #callBtn { height:50px; }
-  .flowSeated #mainPanel .act3 .summon { gap:0; padding-block:2px; }
+  .flowSeated #mainPanel .act3 button, .flowSeated #mainPanel .act3 #callBtn { height:46px; }
+  .flowSeated #mainPanel .act3 .summon { gap:0; padding-block:1px; }
   .flowSeated #mainPanel .act3 .summon > * { line-height:1.15; }
 }
 /* a phone with the browser's bars showing: every button of the first screen stays above the bottom edge */
 @media (orientation:portrait) and (max-height:700px) and (max-width:534px) {
   #title .hero { height:168px; }
   #title .edition, #title .decoline { display:none; }
-  #title .mode i { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  #title .mode i { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; }
 }
 @media (orientation:portrait) and (max-height:760px) {
   #game.flowSeated .combat-intel { margin:0; padding:1px 9px; min-height:0; font-size:13px; line-height:1.55; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:none; }
