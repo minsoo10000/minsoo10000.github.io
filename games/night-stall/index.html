@@ -281,6 +281,12 @@ body{word-break:keep-all;overflow-wrap:break-word}
 }
 /* phones: the picture on the opening card keeps inside the card, so the card never slides sideways */
 @media (max-width:600px){#panel[data-kind="title"] #poster{width:100%;margin:0 0 8px;border-radius:12px}#panel[data-kind="title"]{overflow-x:hidden}}
+/* a new player's first row; the second one joins when something in it can be bought */
+#quickChoices .tile[hidden]{display:none!important}
+#focusChoices button span{min-width:0;white-space:nowrap}
+#quickChoices .tile.join{animation:tileIn .35s ease-out}
+@keyframes tileIn{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){#quickChoices .tile.join{animation:none}}
 </style></head><body data-game="night-stall"><main id="app"><header><div><h1 id="title"></h1><p id="tag"></p></div><div class="controls"><button id="lang"></button><button id="pause"></button><button id="map"></button><button id="book"></button></div></header><div id="hud"></div><section id="market"><canvas id="scene" width="1280" height="720" tabindex="0" aria-label="Night market"></canvas><div id="nightGoal" hidden><span></span><progress max="1" value="0" aria-label="Shift sales target"></progress><button id="closeOpening" type="button" hidden></button></div><span id="modeBadge" hidden></span><button id="routes" aria-expanded="false" aria-controls="actions"></button><nav id="actions" aria-label="Market destinations"><button id="odeng"></button><button id="counter"></button><button id="pad"></button></nav></section><section id="managerDock" hidden aria-label="Shift management"><div id="flowStatus" role="status" aria-live="polite"></div><div id="focusChoices" role="group" aria-label="Owner assignment"></div><div id="quickChoices"></div></section><button id="interact" class="primary" aria-keyshortcuts="Space Enter KeyE"></button><div id="inventory" aria-live="off"></div><div id="orders" aria-live="off"></div><div id="coach" aria-live="polite"><span></span><button id="skip"></button></div><p id="orientation"></p><div id="settings"><button id="sound"></button><label><input type="checkbox" id="reduce"> <span id="reduceLabel"></span></label></div><span id="notice" role="status" aria-live="polite"></span></main><dialog id="panel" aria-labelledby="panelTitle" aria-describedby="panelText"><canvas id="poster" aria-hidden="true"></canvas><h2 id="panelTitle"></h2><div id="panelBody"><p id="panelText"></p><div id="stars"></div><div id="stats"></div><div id="shop"></div><div id="metaShop"></div><div id="extra"></div><div id="adOffers"></div></div><div id="panelDecisions"><div id="rumors"></div><div id="planChoices"></div></div><div id="panelFooter"><button id="main" class="primary"></button><button id="secondary"></button></div></dialog><script src="../music.js"></script><script>/* 작은 게임 상자 — the daily present: seven stamps in a row, one per day you come back.
  * Missing a day never resets anything; the next visit simply gets the next stamp. No server: one small
  * record per game (gamebox:gift:<key>). Each game decides what is inside and hands it out itself.
@@ -1292,7 +1298,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     G = root.G3D; M = G.M; P.use(); m0 = new G.T.Matrix4(); m1 = new G.T.Matrix4(); m2 = new G.T.Matrix4();
     S = A.stage = new G.Stage({ fov: 24, quads: 1000, shadow: 16, sky: ['#16243c', '#5a6a80', '#4a3a34'], onLost: function () { A.on = false; S.canvas.remove(); last = ''; if (cv0) A.release(cv0); } });
     S.canvas.addEventListener('webglcontextrestored', function () { A.on = true; worldKey = ''; });
-    lamps = [S.point('#ffb866', 60, 16, 0, 5, 0), S.point('#ffc27a', 40, 14, 0, 5, 0)];
+    lamps = [S.point('#ffcf9a', 60, 26, 0, 9, 0), S.point('#ffd6a8', 40, 24, 0, 9, 0)];
     stalls(); people(); foods(); S.size(64, 64); fit(900, 620); build(1, {}); S.warm().then(function () { A.on = true; if (A.ready) A.ready(); });
   });
 
@@ -1416,7 +1422,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     var v = at(x, y + 38 * sc), s = sc * v.k, style = o.style || {}, i; pools.stall.put(v.x, 0, v.z, 0, s, { color: style.goldStall ? '#ffe2a0' : '#ffffff' }); pools.roof.put(v.x, 0, v.z, 0, s, { color: style.awning ? '#3fae98' : ROOF[o.menu] || ROOF.odeng }); if (style.goldStall) pools.gold.put(v.x, 0, v.z, 0, s); (pools['g:' + o.menu] || pools['g:odeng']).put(v.x, 0, v.z, 0, s);
     var b = board(key, o.label, 2.5, .62, style); b.visible = true; b.position.set(v.x, .66 * s, v.z + .72 * s); b.scale.setScalar(s); for (i = 0; i < Math.min(3, (o.level || 1) - 1); i++) pools.star.put(v.x + (1.56 + (i % 2) * .3) * s, (.86 - (i > 1 ? .36 : 0)) * s, v.z + .74 * s, 0, s * .9);
     for (i = 0; i < Math.min(4, Math.floor(o.stock || 0)); i++) pools['f:' + o.menu].put(v.x + (.3 + i * .44) * s, 1.32 * s, v.z + .52 * s, .2, s * .48);
-    pools.lantern.put(v.x + 2.2 * s, 2.45 * s, v.z + 1.2 * s, 0, s * .85, { color: '#ffb054', glow: .1 }); var Q = S.quads; Q.glow(v.x + 2.2 * s, 2.45 * s, v.z + 1.3 * s, .9 * s, '#ffa840', .4); Q.glow(v.x, 2.7 * s, v.z + .6 * s, 1.3 * s, '#ffd890', .3); Q.flat(0, v.x, .03, v.z + 1.5 * s, 3 * s, '#ffb050', .3, .1, 1, 1.9 * s); Q.flat(7, v.x, .025, v.z + .2 * s, 2.7 * s, '#000000', .45, .1, 0, 1.3 * s);
+    pools.lantern.put(v.x + 2.2 * s, 2.45 * s, v.z + 1.2 * s, 0, s * .85, { color: '#ffb054', glow: .1 }); var Q = S.quads; Q.glow(v.x + 2.2 * s, 2.45 * s, v.z + 1.3 * s, .9 * s, '#ffa840', .4); Q.glow(v.x, 2.7 * s, v.z + .6 * s, 1.3 * s, '#ffd890', .16); Q.flat(0, v.x, .03, v.z + 1.5 * s, 3 * s, '#ffb050', .3, .1, 1, 1.9 * s); Q.flat(7, v.x, .025, v.z + .2 * s, 2.7 * s, '#000000', .45, .1, 0, 1.3 * s);
     var e = VENT[o.menu]; if (e && !o.still) for (i = 0; i < 5; i++) { var u = (S.time * .3 + i * .2 + x * .01) % 1; Q.face(11, v.x + (e[0] + Math.sin(i * 2.4 + u * 3) * .3) * s, (e[1] + u * 1.7) * s, v.z + .1, (.22 + u * .34) * s, '#fff2e0', .3 * Math.sin(u * Math.PI), .1, 0); }
   };
   A.counter = function (key, x, y, sc, o) {
@@ -1473,7 +1479,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     var lights0 = lights; lights = []; world = { meshes: out, L: L, ch: ch, zb: zb, hb: hb, lights: lights0, strings: [] };
     // strings of paper lanterns across the street
     var rows = style.lanterns ? 3 : 2; for (var r = 0; r < rows; r++) { var z0 = zb + .7 + r * .9 + (r > 1 ? (zf - zb) * .3 : 0), hx = half(z0) + .8, n = Math.max(5, Math.round(hx * .95)), pts = [], y0 = 4.3 + r * .15; for (var i = 0; i <= 12; i++) { var u = i / 12 * 2 - 1; pts.push([u * hx, y0 - (1 - u * u) * 1.05, z0]); } if (r > 1) y0 += .5; world.strings.push({ z: z0, hx: hx, n: n, y: y0 }); if (r > 1) pts.forEach(function (p) { p[1] += .5; }); out.push(S.mesh(G.make(function (b) { b.tube(pts, .025, { c: '#1a2228', seg: 30, sides: 4 }); }), { cast: false })); }
-    S.light({ sky: L.sky, fog: [L.fog, view.d + 8, view.d + 40], back: L.fog, sunColor: L.moon, sunPower: 1.9, sunDir: [-.6, .75, .45], hemi: .8, rim: L.moon, exposure: 1.08, envPower: .5, post: { wet: L.snow ? null : { y: .02, k: .75, dry: .4, h: .16 } }, shadow: 10 }); S.aim(G.V(0, 0, 0), Math.min(20, Math.max(W, H / Math.sin(TILT)) / 2 / U + 1));
+    S.light({ sky: L.sky, fog: [L.fog, view.d + 8, view.d + 40], back: L.fog, sunColor: L.moon, sunPower: 1.9, sunDir: [-.6, .75, .45], hemi: .95, rim: L.moon, exposure: 1.08, envPower: .5, post: { wet: L.snow ? null : { y: .02, k: .75, dry: .4, h: .16 } }, shadow: 10 }); S.aim(G.V(0, 0, 0), Math.min(20, Math.max(W, H / Math.sin(TILT)) / 2 / U + 1));
   }
   var lights = [];
   function house(b, x, z, w, h, d, L, i, R) {
@@ -1493,10 +1499,13 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     if (k === last) return; last = k; S.canvas.style.cssText = 'position:absolute;z-index:0;pointer-events:none;left:' + (cv.offsetLeft + cv.clientLeft) + 'px;top:' + (cv.offsetTop + cv.clientTop) + 'px'; S.size(w, h); fit(W, H);
   }
   function open(ch, style) { var now = root.performance.now(), dt = Math.min(.1, (now - then) / 1000 || 0); then = now; build(ch, style); S.begin(dt); A.dt = dt; Object.keys(boards).forEach(function (k) { boards[k].visible = false; }); }
+  function lampShare(d) { return 1 / (1 + .8 * Math.max(0, 1 - d / 9)); }
   function close(still, spots) {
     var Q = S.quads, t = still ? 0 : S.time, L = world.L; world.strings.forEach(function (r, j) { for (var i = 0; i < r.n; i++) { var u = (i + .5) / r.n * 2 - 1, x = u * r.hx, y = r.y - (1 - u * u) * 1.05 - .42, c = L.lan[(i + j) % L.lan.length]; pools.lantern.put(x, y, r.z, 0, 1, { rz: Math.sin(t * 1.1 + i * 1.7) * .07, color: c, glow: .06 }); Q.glow(x, y, r.z + .2, 1.1, c, .38); if (i % 2 === j % 2) Q.flat(0, x, .03, r.z + 1.2 + j * 1.6, 2.7, c, .26, .1, 1, 1.9); } });
     world.lights.forEach(function (q) { Q.glow(q[0], q[1], q[2] + .3, q[4], q[3], .4); }); if (!still) for (var i = 0; i < 16; i++) Q.glow(((i * .618 + t * .004) % 1 * 2 - 1) * world.hb, 1 + (i * .37 % 1) * 3 + Math.sin(t * .7 + i) * .3, world.zb + (i * .77 % 1) * 16, .07, world.L.snow ? '#ffffff' : '#ffe09a', .7 * Math.max(0, Math.sin(t * 1.3 + i * 2.1)));
-    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 5.4, v.z + 2.6); l.intensity = [50,42][i] * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .03); }); return S.end(A.dt);
+    // two lamps high above the street: near together they share their light, so nobody under them turns into a white shape
+    var p0 = spots[0], p1 = spots[spots.length - 1], near = lampShare(Math.hypot(p1.x - p0.x, p1.y - p0.y) / U);
+    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 9, v.z + 3); l.intensity = [64,54][i] * near * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .02); }); return S.end(A.dt);
   }
   // the whole night: fill() places everything
   A.frame = function (cv, p, o, fill) { under(cv, p.W, p.H); open(o.chapter, o.style || {}); fill(A); return close(o.still, [p.kitchen, p.hall]); };
@@ -1952,7 +1961,7 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
       open: m => m, more: '새 매대', moreSub: m => m + ' 한 곳 더', full: '최대', crewFull: '세 명 다 찼어요', short: n => '동전 ' + n + '개 더 필요해요',
       invest: '한 번에 강화', investSub: n => n + '가지 가능', investHire: m => m + ' 먼저', investNext: (m, n) => m + '까지 ' + n, speed: ['빠르게', '느긋하게'],
       teach: '손님을 누르면 사장님이 만들어서 가져다줘요', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
-      bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', cover: { cook: '사장님은 주방으로!', service: '사장님은 홀로!' }, wages: n => '한 번에 강화는 내일 알바비 ' + n + '개를 남겨 둬요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
+      bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', cover: { cook: '사장님은 주방으로!', service: '사장님은 홀로!' }, moreRow: '살 수 있는 게 늘었어요!', wages: n => '한 번에 강화는 내일 알바비 ' + n + '개를 남겨 둬요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
       left: '남은 밤', night: (a, b) => a + '-' + b, done: ['오늘은 아쉬웠어요', '별 하나!', '별 둘!', '별 셋!'], over: '이번 여행은 여기까지예요', overText: (n, k) => n + '번째 밤까지 왔어요. ' + (k ? '달조각 ' + k + '개로 더 세져서 다시 떠나요.' : '다시 떠나면 더 멀리 갈 수 있어요.'), lost: n => '목표를 못 채워 등불 하나가 꺼졌어요. ' + n + '개 남았어요.',
       stat: ['번 돈', '받은 손님', '직접 챙긴 손님', '놓친 손님'], goal: '목표', rumor: '손님들 소문 하나를 골라요', chosen: '골랐어요. 다음 밤에 바로 쓰여요', plan: '내일 장사 방식을 하나 골라요', shop: '동전으로 강화', meta: '달조각으로 영구 강화', metaAll: '한 번에', metaWhen: '산 강화는 새 여행을 시작할 때부터 쓰여요', ready: n => n + '가지 가능', arrange: '매대 배치', pick: '하나를 골라 주세요', next: '다음 밤',
       plans: { compact: ['짧은 길', '음식을 더 빨리 내줘요'], warm: ['보온 진열대', '음식이 오래 따뜻하고 팁이 늘어요'], tray: ['넓은 진열대', '두 그릇 더 만들어 둬요'] },
@@ -1962,11 +1971,11 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
     },
     en: {
       up: { fire: ['Fire', 'Cooks faster'], staff: ['Speed', 'Serves faster'], taste: ['Taste', 'Higher prices'], tray: ['Shelf', 'More ready food'], sign: ['Sign', 'More guests'] },
-      hire: { cook: ['Cook', 'Tonight only'], service: ['Server', 'Tonight only'] }, post: { balanced: 'Serve guests', cook: 'Help cook', service: 'Help serve' },
+      hire: { cook: ['Cook', 'Tonight only'], service: ['Server', 'Tonight only'] }, post: { balanced: 'Guests', cook: 'Kitchen', service: 'Serving' },
       open: m => m, more: 'Stall +1', moreSub: m => 'One more ' + m, full: 'Max', crewFull: 'All three hired', short: n => n + ' more coins needed',
       invest: 'Upgrade all', investSub: n => n + (n === 1 ? ' ready' : ' ready'), investHire: m => m + ' first', investNext: (m, n) => m + ' in ' + n, speed: ['Faster', 'Easy pace'],
-      teach: 'Tap a guest: the owner cooks and brings it over', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
-      bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', cover: { cook: 'You take the kitchen!', service: 'You take the floor!' }, wages: n => 'Upgrade all keeps ' + n + ' coins for tomorrow’s helpers', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
+      teach: 'Tap a guest: the owner cooks and serves', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
+      bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', cover: { cook: 'You take the kitchen!', service: 'You take the floor!' }, moreRow: 'More things to buy!', wages: n => 'Upgrade all keeps ' + n + ' coins for tomorrow’s helpers', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
       left: 'Night left', night: (a, b) => a + '-' + b, done: ['So close tonight', 'One star!', 'Two stars!', 'Three stars!'], over: 'This tour ends here', overText: (n, k) => 'You reached night ' + n + '. ' + (k ? 'Spend ' + k + ' moon shards and set out stronger.' : 'You will get further next time.'), lost: n => 'The goal was missed, so one lantern went out. ' + n + ' left.',
       stat: ['Earned', 'Guests', 'Served by you', 'Walked away'], goal: 'Goal', rumor: 'Pick one rumour', chosen: 'Picked. It counts from the next night', plan: 'Pick how you run the stall', shop: 'Spend coins', meta: 'Permanent boosts', metaAll: 'All at once', metaWhen: 'Boosts count from the next tour you start', ready: n => n + ' ready', arrange: 'Arrange stalls', pick: 'Pick one first', next: 'Next night',
       plans: { compact: ['Short path', 'Serve faster'], warm: ['Warm shelf', 'Food stays warm, bigger tips'], tray: ['Wide shelf', 'Two more dishes ready'] },
@@ -1975,8 +1984,8 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
       boss: (b, m, n) => b + ' wants ' + n + ' × ' + m, rehire: 'Call last night’s crew back', and: ' and ', book: 'The more you serve, the more it sells for', served: n => n + ' served', daily: 'Tonight only', best: n => 'Best today ' + n
     }
   };
-  const UPS = ['fire', 'taste', 'tray', 'sign', 'staff'], POSTS = ['cook', 'service', 'balanced'];
-  let api = null, dock = null, toast = '', toastAt = 0, starsSeen = 0, starsRun = null, tiles = new Map();
+  const UPS = ['fire', 'taste', 'tray', 'sign', 'staff'], SHELF = ['fire', 'tray', 'taste', 'sign', 'staff'], LATER = ['taste', 'sign', 'staff', 'stall'], POSTS = ['cook', 'service', 'balanced'];
+  let api = null, dock = null, wideRun = null, toast = '', toastAt = 0, starsSeen = 0, starsRun = null, tiles = new Map();
   const T = () => TEXT[api.lang()], run = () => api.run();
   function say(text) { toast = text; toastAt = performance.now(); }
   function tile(key, icon, onclick) {
@@ -2014,12 +2023,14 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
     for (const id of POSTS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.focus = id; b.innerHTML = '<i>' + ICON[id === 'balanced' ? 'walk' : id] + '</i><span></span>'; b.onclick = () => { if (api.can() && E.focus(run(), id, true)) { api.sound('pickup'); askedNow = id === 'balanced'; } }; $('focusChoices').append(b); }
     const add = (key, icon, fn) => { const b = tile(key, icon, () => fn(b)); tiles.set(key, b); $('quickChoices').append(b); };
     for (const role of ['cook', 'service']) add('hire-' + role, ICON[role], b => { if (api.can() && E.hire(run(), role)) { api.sound('upgrade'); say(T().hired + cover()); bump(b); } });
-    for (const id of UPS) add(id, ICON[id], b => buy(id, b));
+    for (const id of SHELF) add(id, ICON[id], b => buy(id, b));
     add('stall', ICON.stall, b => { const s = run(); buy(s.stations.some(z => z.id === 'tteok') ? 'station:' + busiest(s) : 'tteok', b); });
     let foot = $('dockFoot'); if (!foot) { foot = document.createElement('div'); foot.id = 'dockFoot'; dock.append(foot); }
     const fast = $('interact'); foot.replaceChildren(); const all = document.createElement('button'); all.type = 'button'; all.id = 'investAll'; all.innerHTML = '<b></b><small></small>'; all.onclick = () => investAll(all); foot.append(all, fast);
     const hud = $('hud'); hud.innerHTML = '<span id="hud-shift"></span><span id="hud-coins">' + ICON.coin + '<b></b></span><span id="hud-lamps"></span><span id="hud-time">' + ICON.moon + '<i></i></span><span id="hud-goal"><i></i><u></u><u></u><u></u><b></b></span>'; hud.dataset.desk = '';
   }
+  // the very first night of a new player, before a second row of tiles would mean anything
+  function simple(s) { return s.night === 1 && s.mode !== 'daily' && !!api.fresh && api.fresh(); }
   function advice(s) {
     const w = T(), t = api.t(), o = s.ops, now = performance.now();
     if (toast && now - toastAt < 2400) return [toast, 'good'];
@@ -2066,6 +2077,9 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
     for (const role of ['cook', 'service']) { const cost = E.hireQuote(s, role), n = o.crew[role]; put(tiles.get('hire-' + role), w.hire[role][0] + (n ? ' ' + n : ''), full ? w.crewFull : w.hire[role][1], full ? '✓' : N(cost), !on || full || s.coins < cost, full ? w.crewFull : lack(w, cost, s), !full && !n && s.coins >= cost); }
     for (const id of UPS) { tiles.get(id).dataset.want = top?.id === id ? '1' : ''; upgradeTile(tiles.get(id), s, id); }
     const first = !s.stations.some(z => z.id === 'tteok'), menu = first ? 'tteok' : busiest(s), cost = first ? E.firstTteokQuote(s) : E.stationQuote(s, menu); put(tiles.get('stall'), first ? w.open(t.tteok) : w.more, first ? t.tteok + ' ' + N(E.price(s, 'tteok')) : w.moreSub(t[menu]), cost === null ? w.full : N(cost), !on || cost === null || s.coins < cost, cost === null ? w.full : lack(w, cost, s), first && s.coins >= 40);
+    // A newcomer meets one row first. The second row comes for good as soon as one of its things can be bought.
+    if (wideRun !== s && (!simple(s) || LATER.some(id => !tiles.get(id).disabled))) { if (simple(s)) { say(w.moreRow); for (const id of LATER) { const b = tiles.get(id); b.classList.add('join'); b.onanimationend = () => b.classList.remove('join'); } } wideRun = s; }
+    for (const id of LATER) tiles.get(id).hidden = wideRun !== s;
     const all = $('investAll'), purse = E.spendable(s), can = UPS.filter(id => purse >= E.quote(s, id)).length + (first && purse >= 40 ? 1 : 0), name = top && itemName(top.id), hireNow = top?.ready && !!top.role;
     set(all.querySelector('b'), w.invest); set(all.querySelector('small'), hireNow ? w.investHire(name) : can ? w.investSub(can) : top ? w.investNext(name, N(Math.ceil(top.short))) : w.full); all.disabled = !on || !(can || hireNow);
     $('interact').disabled = !on; set($('interact'), o.speed === 1 ? '▶▶ ' + w.speed[0] : '▶ ' + w.speed[1]); $('interact').setAttribute('aria-pressed', String(o.speed === 2));
@@ -2138,7 +2152,7 @@ function investHint(s){const ko=lang==='ko',o=s.ops;if(o.reportKnown===false)ret
 function shiftAccount(s){const ko=lang==='ko',w=O(),n=NSTEcon.compact;const parts=[t.coins+' '+n(s.coins),t.sales+' '+n(s.revenue),w.wages+' '+n(s.ops.wages)];if(Number.isFinite(s.ops.equipmentSpend))parts.push((ko?'장사 시작 후 설비 지출':'Equipment spent since opening')+' '+n(s.ops.equipmentSpend));return parts.join(' · ');}
 const isManaged=()=>NSTEngine.managed(run);
 let crewBefore=null,taps=[];
-NSTDesk.mount({arrange:()=>openLiveLayout(),run:()=>run,lang:()=>lang,t:()=>t,live:()=>started&&!paused&&!adPending&&run.phase==='playing',can:()=>!adPending&&started&&(run.phase==='result'||(!paused&&run.phase==='playing')),teach:()=>!saved.settings.taught,sound:id=>NSTAudio.event(id),changed:()=>{if(run.phase==='result')pending();},save});
+NSTDesk.mount({arrange:()=>openLiveLayout(),run:()=>run,lang:()=>lang,t:()=>t,live:()=>started&&!paused&&!adPending&&run.phase==='playing',can:()=>!adPending&&started&&(run.phase==='result'||(!paused&&run.phase==='playing')),teach:()=>!saved.settings.taught,fresh:()=>!saved.stats.nights&&!(saved.stats.maxReached>1),sound:id=>NSTAudio.event(id),changed:()=>{if(run.phase==='result')pending();},save});
 function managerDock(){const on=isManaged();$('managerDock').hidden=!on;$('nightGoal').hidden=!on;$('modeBadge').hidden=true;if(on)NSTDesk.update();}
 
 let equipmentPrep=false,equipmentReturn='title',equipmentSelection='1',equipmentMode=null,equipmentTab='equipment';

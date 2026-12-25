@@ -281,3 +281,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
 }
 /* phones: the picture on the opening card keeps inside the card, so the card never slides sideways */
 @media (max-width:600px){#panel[data-kind="title"] #poster{width:100%;margin:0 0 8px;border-radius:12px}#panel[data-kind="title"]{overflow-x:hidden}}
+/* a new player's first row; the second one joins when something in it can be bought */
+#quickChoices .tile[hidden]{display:none!important}
+#focusChoices button span{min-width:0;white-space:nowrap}
+#quickChoices .tile.join{animation:tileIn .35s ease-out}
+@keyframes tileIn{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){#quickChoices .tile.join{animation:none}}
