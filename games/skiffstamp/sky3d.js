@@ -18,7 +18,7 @@
   // the sky melts from colour to colour without a seam, and the moon has its seas
   function heavens() {
     var m = sky.material; m.fragmentShader = m.fragmentShader.replace('mix(b,a,pow(min(1.,y*rise),.7))', 'mix(mix(b,mix(b,a,.45)*vec3(1.12,.9,1.06),smoothstep(0.,.085,y)),a,smoothstep(.03,.25,y))')
-      .replace('k+=mc*(smoothstep(ms,ms*.93,q)*.95', 'vec3 mr=(n-m)/ms;float sea=smoothstep(.5,.1,length(mr.xy-vec2(-.3,.28)))*.13+smoothstep(.36,.08,length(mr.xy-vec2(.34,.1)))*.1+smoothstep(.34,.05,length(mr.xy-vec2(-.08,-.42)))*.11+smoothstep(.15,.06,length(mr.xy-vec2(.42,-.42)))*.08;float disc=smoothstep(ms,ms*.965,q);k=mix(k,mc*(1.02-sea-.16*dot(mr.xy,mr.xy)),disc);k+=mc*((1.-disc)*0.');
+      .replace('k+=mc*(smoothstep(ms,ms*.93,q)*.95', 'vec3 mr=(n-m)/ms;float sea=smoothstep(.5,.1,length(mr.xy-vec2(-.3,.28)))*.3+smoothstep(.36,.08,length(mr.xy-vec2(.34,.1)))*.24+smoothstep(.34,.05,length(mr.xy-vec2(-.08,-.42)))*.26+smoothstep(.15,.06,length(mr.xy-vec2(.42,-.42)))*.2;float disc=smoothstep(ms,ms*.965,q);k=mix(k,mc*(1.02-sea-.16*dot(mr.xy,mr.xy)),disc);k+=mc*((1.-disc)*0.');
   }
 
   // ------------------------------------------------------------ fixed camera: page px <-> world. The lens is shifted, not tilted, so nothing leans
@@ -145,7 +145,7 @@
   // ------------------------------------------------------------ sky, land and light of the moment
   function mood(from, to, u) {
     from = Math.min(11, from); to = Math.min(11, to); var a = L[from], b = L[to]; skyA.set(a.s[0]).lerp(tmp.set(b.s[0]), u); skyB.set(a.s[1]).lerp(tmp.set(b.s[1]), u); var U = sky.material.uniforms; U.a.value.copy(skyA); U.b.value.copy(skyB); fogC.set(a.far).lerp(tmp.set(b.far), u).lerp(skyB, .45); U.c.value.copy(fogC); U.st.value = 1; U.ms.value = u > .5 && to === 11 || u <= .5 && from === 11 ? .075 : .032;
-    var z = u < .5 ? from : to; if (lit !== z) { lit = z; S.light({ sky: [L[z].s[0], P.mix(L[z].s[1], L[z].s[0], .45), L[z].g[0]], fog: ['#' + fogC.getHexString(), DIST + 9, DIST + 52], back: null, sunColor: L[z].sun, sunPower: 2.5, sunDir: [-.62, .62, .55], hemi: .75, rim: '#6a88d8', exposure: 1.04, envPower: .34, shadow: 10 }); S.aim(G.V(0, v.g, -2), 10); }
+    var z = u < .5 ? from : to; if (lit !== z) { lit = z; S.light({ sky: [L[z].s[0], P.mix(L[z].s[1], L[z].s[0], .45), L[z].g[0]], fog: ['#' + fogC.getHexString(), DIST + 9, DIST + 52], back: null, sunColor: L[z].sun, sunPower: 2.5, sunDir: [-.62, .62, .55], hemi: .75, rim: '#6a88d8', exposure: 1.04, envPower: .34, post: { dof: [DIST + 12, DIST + 38, .7] }, shadow: 10 }); S.aim(G.V(0, v.g, -2), 10); }
     S.scene.fog.color.copy(fogC); S.sun.color.set(a.sun).lerp(tmp.set(b.sun), u).lerp(tmp.set('#ffffff'), .12);
   }
   function kind(layer, i, z) { var k = layer + ':' + i; if (cells[k] == null) cells[k] = z; return cells[k]; }

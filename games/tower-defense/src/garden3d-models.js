@@ -145,10 +145,10 @@
   // ---- garden props
   var PAL = [
     { grass: ['#4f9040', '#66a84c'], stone: '#98a088', edge: '#4a5c56', path: '#a08a6c', ground: '#1d4438', leaf: ['#1c5a48', '#4fae74'], sky: ['#1c3f6a', '#3f7f8a', '#16332c'], fog: '#16343a', sun: '#cfe4ff', rim: '#5a94c8' },
-    { grass: ['#358488', '#4aa09a'], stone: '#8c9cb4', edge: '#46566c', path: '#8c93a4', ground: '#1a3a4e', leaf: ['#1f5474', '#5fb0c8'], sky: ['#1a3270', '#4a7cb8', '#152c44'], fog: '#17304a', sun: '#d6e2ff', rim: '#6aa0f0' },
-    { grass: ['#9a8a34', '#b8a440'], stone: '#a8906e', edge: '#5e4e3a', path: '#b08c62', ground: '#4a3a20', leaf: ['#a8481e', '#f4a83c'], sky: ['#3a2c5c', '#c07a4a', '#3a2818'], fog: '#3a2a2a', sun: '#ffe0b0', rim: '#d89a5a' },
-    { grass: ['#66569a', '#7867ac'], stone: '#8c82a6', edge: '#4c4468', path: '#a094b4', ground: '#30284e', leaf: ['#5a3a90', '#d084d8'], sky: ['#2c1e60', '#8a5aa8', '#241c40'], fog: '#2a2048', sun: '#ecd8ff', rim: '#a884f0' },
-    { grass: ['#288275', '#349685'], stone: '#74938f', edge: '#3c5a5c', path: '#94a098', ground: '#123e40', leaf: ['#0f5f60', '#3fc8a0'], sky: ['#10345c', '#2f9a9a', '#0e3030'], fog: '#0f3238', sun: '#d0fff0', rim: '#4fd0c0' }
+    { grass: ['#457c72', '#5f9a80'], stone: '#a2a6a8', edge: '#4e565e', path: '#aa9c86', ground: '#1a3a4e', leaf: ['#1f5474', '#5fb0c8'], sky: ['#1a3270', '#4a7cb8', '#152c44'], fog: '#17304a', sun: '#d6e2ff', rim: '#6aa0f0' },
+    { grass: ['#7c7c36', '#a09244'], stone: '#a09c92', edge: '#565048', path: '#a8988a', ground: '#4a3a20', leaf: ['#a8481e', '#f4a83c'], sky: ['#3a2c5c', '#c07a4a', '#3a2818'], fog: '#3a2a2a', sun: '#ffe0b0', rim: '#d89a5a' },
+    { grass: ['#5e5a80', '#7a7098'], stone: '#a4a09e', edge: '#504c58', path: '#b4a48e', ground: '#30284e', leaf: ['#5a3a90', '#d084d8'], sky: ['#2c1e60', '#8a5aa8', '#241c40'], fog: '#2a2048', sun: '#ecd8ff', rim: '#a884f0' },
+    { grass: ['#3a7a62', '#549672'], stone: '#a0a294', edge: '#4a5654', path: '#b09c80', ground: '#123e40', leaf: ['#0f5f60', '#3fc8a0'], sky: ['#10345c', '#2f9a9a', '#0e3030'], fog: '#0f3238', sun: '#d0fff0', rim: '#4fd0c0' }
   ];
   function pine(b, x, y, z, s, p, seed) { b.at(x, y, z, function () { b.cyl(.06, .1, .5, { at: [0, .2, 0], c: '#5a4230', seg: 6 }); [0, 1, 2].forEach(function (i) { b.cone(.52 - i * .13, .62, { at: [0, .62 + i * .34, 0], rot: [0, i + seed, 0], c: p.leaf[0], c2: p.leaf[1], m: [.85, 0, 0, .12 + i * .16], seg: 8, flat: true }); }); }, 0, seed, 0, s); }
   function tree(b, x, y, z, s, p, seed) { b.at(x, y, z, function () { b.cyl(.06, .1, .6, { at: [0, .3, 0], c: '#6a4c34', seg: 6 }); b.ball(.42, { at: [0, .9, 0], c: p.leaf[0], c2: p.leaf[1], m: [.85, 0, 0, .3], jit: .2, seg: 9, flat: true }); b.ball(.28, { at: [.28, .72, .1], c: p.leaf[0], c2: p.leaf[1], m: [.85, 0, 0, .3], jit: .2, seg: 8, flat: true }); b.ball(.25, { at: [-.26, .76, -.05], c: p.leaf[0], c2: p.leaf[1], m: [.85, 0, 0, .3], jit: .2, seg: 8, flat: true }); }, 0, seed, 0, s); }

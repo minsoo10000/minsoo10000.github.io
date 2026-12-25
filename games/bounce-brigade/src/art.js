@@ -164,12 +164,15 @@
     volcano: { sky: ['#3a1526', '#97382a'], far: '#4c1f24', near: '#2e1418', glow: 'rgba(255,130,60,0.6)', deco: 'lava', dot: ['#ffb04d', '#ff6a3d'] },
     stars: { sky: ['#10123a', '#32205f'], far: '#2a2160', near: '#191540', glow: 'rgba(190,160,255,0.45)', deco: 'moon', dot: ['#ffffff', '#ffe9a8', '#bcd0ff'] }
   };
+  function tone(c, k) { var n = parseInt(c.slice(1), 16), f = function (s) { var v = n >> s & 255; return Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k); }; return 'rgb(' + f(16) + ',' + f(8) + ',' + f(0) + ')'; }
+  // a soft round cloud
+  function puff(g, x, y, r, c) { var q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; circ(g, x, y, r); g.fill(); }
   function scene(g, world, w, h) {
     var c = SCENES[world] || SCENES.meadow, u = Math.min(w, h) / 100, seed = 7, i, x, y;
     for (i = 0; i < world.length; i++) seed = (seed * 31 + world.charCodeAt(i)) >>> 0;
     function R() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
-    var sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, c.sky[0]); sky.addColorStop(1, c.sky[1]); g.fillStyle = sky; g.fillRect(0, 0, w, h);
-    var gx = w * 0.76, gy = h * (world === 'desert' ? 0.55 : 0.12), gl = g.createRadialGradient(gx, gy, 0, gx, gy, u * 46);
+    var sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, tone(c.sky[0], -.42)); sky.addColorStop(.45, c.sky[0]); sky.addColorStop(.85, c.sky[1]); sky.addColorStop(1, tone(c.sky[1], .12)); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    var gx = w * 0.76, gy = h * (world === 'desert' ? 0.55 : 0.12), gl = g.createRadialGradient(gx, gy, 0, gx, gy, u * 90);
     gl.addColorStop(0, c.glow); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, w, h);
     var n = world === 'stars' ? 150 : world === 'snow' ? 90 : world === 'sea' ? 40 : 46;
     for (i = 0; i < n; i++) {                                     // specks: flowers, stars, snow, bubbles, embers
@@ -184,17 +187,21 @@
     if (world === 'desert' || world === 'meadow' || world === 'castle') { g.fillStyle = world === 'meadow' ? '#fff2b0' : '#ffd58a'; g.globalAlpha = 0.9; circ(g, gx, gy, u * 6); g.fill(); g.globalAlpha = 1; }
     if (world === 'meadow' || world === 'snow' || world === 'castle') {   // a few soft clouds
       g.fillStyle = 'rgba(255,255,255,0.13)';
-      for (i = 0; i < 3; i++) { x = R() * w; y = h * (0.07 + i * 0.09 + R() * 0.04); circ(g, x, y, u * 4.5); g.fill(); circ(g, x + u * 5, y + u * 1.2, u * 3.6); g.fill(); circ(g, x - u * 5, y + u * 1.4, u * 3.2); g.fill(); }
+      for (i = 0; i < 3; i++) { x = R() * w; y = h * (0.07 + i * 0.09 + R() * 0.04); for (var j = 0; j < 9; j++) { var cx = (j - 4) * u * 2.6, cr = u * (6.5 - Math.abs(j - 4) * .9 + R() * 1.6); puff(g, x + cx, y + R() * u * 1.5, cr, 'rgba(40,50,90,0.12)'); puff(g, x + cx + u, y - u * 1.6, cr * .85, 'rgba(255,250,235,0.17)'); } }
     }
     function ridge(base, amp, col, peaks) {
-      var step = w / (peaks || 5), px = -step / 2; g.fillStyle = col; g.beginPath(); g.moveTo(-step, h); g.lineTo(-step, base);
+      var step = w / (peaks || 5), px = -step / 2, rg = g.createLinearGradient(0, base - amp * 1.3, 0, Math.min(h, base + amp * 1.2)); rg.addColorStop(0, tone(col, .16)); rg.addColorStop(.35, col); rg.addColorStop(1, tone(col, -.34)); g.fillStyle = rg; g.beginPath(); g.moveTo(-step, h); g.lineTo(-step, base);
       while (px < w + step) { var top = base - amp * (0.4 + R() * 0.8);
         if (world === 'snow' || world === 'volcano' || world === 'cave') { g.lineTo(px, top); g.lineTo(px + step / 2, base + amp * 0.1 * R()); }
         else g.quadraticCurveTo(px, top, px + step / 2, base - amp * 0.1 * R());
         px += step; }
       g.lineTo(w + step, h); g.closePath(); g.fill();
     }
-    ridge(h * 0.83, h * 0.13, c.far, w > h ? 8 : 4);
+    // hills far away melt into the sky, and mist lies between one row and the next
+    var mist = function (y0, a) { var q = g.createLinearGradient(0, y0 - h * .1, 0, y0 + h * .06); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(1, c.glow.replace(/[\d.]+\)$/, a + ')')); g.fillStyle = q; g.fillRect(0, y0 - h * .1, w, h * .16); };
+    g.globalAlpha = .38; ridge(h * .72, h * .16, c.far, w > h ? 5 : 3); g.globalAlpha = .62; ridge(h * .78, h * .12, c.far, w > h ? 7 : 4); g.globalAlpha = 1; mist(h * .8, .16);
+    ridge(h * 0.83, h * 0.13, c.far, w > h ? 8 : 4); mist(h * .88, .12);
+    if (world === 'meadow' || world === 'snow') for (i = 0; i < (w > h ? 70 : 30); i++) { x = R() * w; y = h * (.83 + R() * .05); var fs = u * (3 + R() * 3.5); g.fillStyle = tone(world === 'snow' ? '#5c86a0' : c.far, -.12 - R() * .2); for (var fk = 0; fk < 4; fk++) { g.beginPath(); g.moveTo(x, y - fs * (2 - fk * .42)); g.lineTo(x + fs * (.2 + fk * .13), y - fs * (1.25 - fk * .42)); g.lineTo(x - fs * (.2 + fk * .13), y - fs * (1.25 - fk * .42)); g.closePath(); g.fill(); } }
     if (world === 'volcano') {
       g.fillStyle = '#35161c'; g.beginPath(); g.moveTo(w * 0.04, h * 0.9); g.lineTo(w * 0.19, h * 0.62); g.lineTo(w * 0.29, h * 0.62); g.lineTo(w * 0.46, h * 0.9); g.closePath(); g.fill();
       g.fillStyle = '#ff7a2e'; g.beginPath(); g.moveTo(w * 0.19, h * 0.62); g.lineTo(w * 0.29, h * 0.62); g.lineTo(w * 0.26, h * 0.68); g.lineTo(w * 0.245, h * 0.645); g.lineTo(w * 0.225, h * 0.71); g.lineTo(w * 0.21, h * 0.65); g.closePath(); g.fill();
@@ -203,7 +210,8 @@
     var count = w > h ? 12 : 6;
     for (i = 0; i < count; i++) {                                 // the things that live here, along the ground
       x = (i + 0.2 + R() * 0.6) * w / count; y = h * (0.9 + R() * 0.07); var s = u * (5 + R() * 5);
-      if (c.deco === 'tree') { g.fillStyle = '#5a3b27'; g.fillRect(x - s * 0.09, y - s * 0.5, s * 0.18, s * 0.6); g.fillStyle = i % 2 ? '#3f9a5a' : '#2f8450'; circ(g, x, y - s * 0.85, s * 0.55); g.fill(); circ(g, x - s * 0.36, y - s * 0.55, s * 0.38); g.fill(); circ(g, x + s * 0.36, y - s * 0.55, s * 0.38); g.fill(); }
+      if (c.deco === 'tree') { var tk = g.createLinearGradient(x - s * .1, 0, x + s * .1, 0); tk.addColorStop(0, '#2c1c18'); tk.addColorStop(1, '#7a5234'); g.fillStyle = tk; g.fillRect(x - s * 0.08, y - s * 0.7, s * 0.16, s * 0.8); var lc = i % 2 ? '#2f7d4c' : '#266c45', d;
+        for (d = 0; d < 150; d++) { var up = d / 150, ta = R() * 6.283, tr = Math.sqrt(R()), lx = Math.cos(ta) * tr * .72 * (1.05 - up * .45), ly = .35 + up * .95 + Math.sin(ta) * tr * .22, li = up * .6 + lx * .35 + (R() - .5) * .3; g.fillStyle = tone(lc, Math.max(-.6, Math.min(.5, li * 1.1 - .45))); g.beginPath(); g.ellipse(x + lx * s, y - ly * s, s * (.1 + R() * .06), s * .06, R() * 3, 0, 6.283); g.fill(); } }
       else if (c.deco === 'pine') { g.fillStyle = i % 2 ? '#2f6a68' : '#3d7d78'; for (var k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x, y - s * (1.6 - k * 0.36)); g.lineTo(x + s * (0.34 + k * 0.14), y - s * (0.75 - k * 0.36)); g.lineTo(x - s * (0.34 + k * 0.14), y - s * (0.75 - k * 0.36)); g.closePath(); g.fill(); } }
       else if (c.deco === 'crystal') { var cc = i % 2 ? '#62d8f0' : '#b97cf0'; g.fillStyle = cc; g.globalAlpha = 0.18; circ(g, x, y - s * 0.6, s); g.fill(); g.globalAlpha = 0.85; g.beginPath(); g.moveTo(x, y - s * 1.4); g.lineTo(x + s * 0.28, y - s * 0.4); g.lineTo(x, y); g.lineTo(x - s * 0.28, y - s * 0.4); g.closePath(); g.fill(); g.globalAlpha = 1; }
       else if (c.deco === 'tower') { g.fillStyle = '#231d3a'; var th = s * (1.6 + R()); g.fillRect(x - s * 0.34, y - th, s * 0.68, th + h); for (var q = -1; q <= 1; q++) g.fillRect(x + q * s * 0.26 - s * 0.08, y - th - s * 0.2, s * 0.16, s * 0.22); g.fillStyle = '#ffd86b'; g.fillRect(x - s * 0.08, y - th * 0.72, s * 0.16, s * 0.24); }
@@ -212,6 +220,8 @@
       else if (c.deco === 'lava') { g.fillStyle = 'rgba(255,120,40,0.75)'; g.beginPath(); g.ellipse(x, y + s * 0.2, s * 0.8, s * 0.14, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1f0d11'; circ(g, x + s * 0.5, y, s * 0.3); g.fill(); }
       else { g.fillStyle = '#100e2c'; circ(g, x, y + s * 0.2, s * 0.55); g.fill(); g.fillStyle = 'rgba(180,160,255,0.5)'; circ(g, x - s * 0.18, y + s * 0.05, s * 0.1); g.fill(); }
     }
+    // everything grows darker towards the edges, so the board stays the brightest place
+    var vg = g.createRadialGradient(w / 2, h * .45, Math.min(w, h) * .35, w / 2, h * .5, Math.hypot(w, h) * .6); vg.addColorStop(0, 'rgba(8,10,28,0)'); vg.addColorStop(1, 'rgba(8,10,28,0.5)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
     if (world === 'cave') { g.fillStyle = '#140f28'; for (i = 0; i < (w > h ? 16 : 8); i++) { x = R() * w; var dh = u * (6 + R() * 14); g.beginPath(); g.moveTo(x - u * 4, 0); g.lineTo(x + u * 4, 0); g.lineTo(x, dh); g.closePath(); g.fill(); } }
   }
   root.BBArt = { scene: scene, foe: foe, ball: ball, icon: icon, heart: heart, rr: rr, circ: circ, BALL_COL: BALL_COL };

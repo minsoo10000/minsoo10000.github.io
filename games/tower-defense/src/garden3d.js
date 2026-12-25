@@ -9,7 +9,7 @@
   function geo(k, f) { return geos[k] || (geos[k] = G.make(f)); }
   function pool(k, max, f, o) { return pools[k] || (pools[k] = S.pool(geo(k, f), max, o)); }
   function palette(map) { var ch = LG.stageOf(map); return MD.PAL[(ch ? ch.chapter - 1 : LG.hashSeed(String(map)) % 5 + 5) % 5]; }
-  function look(p) { return { sky: p.sky.map(function (c) { return P.mix(c, '#8c9498', .45); }), fog: [p.fog, 34, 74], sunColor: p.sun, sunPower: 3, sunDir: [-.68, .72, .38], hemi: .95, rim: p.rim, exposure: 1.2, envPower: .8, shadow: 9.5 }; }
+  function look(p) { return { sky: p.sky.map(function (c) { return P.mix(c, '#949494', .62); }), fog: [p.fog, 34, 74], sunColor: P.mix(p.sun, '#fff4e4', .5), sunPower: 3, sunDir: [-.68, .72, .38], hemi: .95, rim: p.rim, exposure: 1.2, envPower: .8, shadow: 9.5 }; }
 
   // ------------------------------------------------------------ start
   root.G3DLoad && root.G3DLoad(function () {
@@ -112,7 +112,7 @@
   }
   function setMode(m) {
     if (mode === m) return; mode = m; titleSet.visible = titleSet.dome.visible = m === 'title'; if (board) board.meshes.forEach(function (x) { x.visible = m === 'board'; });
-    if (m === 'title') { S.light(Object.assign(look(MD.PAL[0]), { fog: ['#2b6078', 11, 40], shadow: 6, sunDir: [.5, .7, .25], sunPower: 1.7, hemi: .75, back: null })); S.aim(G.V(0, 0, 0), 6); lampLight.position.set(0, 1.4, .8); lampLight.intensity = 26; S.camera.fov = 26; }
+    if (m === 'title') { S.light(Object.assign(look(MD.PAL[0]), { fog: ['#2b6078', 11, 40], shadow: 6, sunDir: [.5, .7, .25], sunPower: 1.7, hemi: .75, back: null })); S.aim(G.V(0, 0, 0), 6); lampLight.position.set(0, 1.4, .8); lampLight.intensity = 7; S.camera.fov = 26; }
     else { S.camera.fov = 15; boardKey = ''; }
     S.rig.set = false; stale = true;
   }
@@ -124,7 +124,7 @@
     var sw = still() ? 0 : Math.sin(time * .22) * .5; S.rig.ease = 60; S.cam(G.V(sw, 1.75, 8.4 * Math.max(1, 1.6 / (w / h))), G.V(0, 1.32, 0)); S.begin(Math.min(.05, Math.max(0, time - (A.tt || time)))); A.tt = time;
     lampPool().put(0, .06, 0, .3, 1.5, { glow: .1 + Math.sin(time * 5) * .06 });
     [['spark', -1.75, .55, 0], ['frost', 1.8, .6, 1], ['needle', -1.05, -1.1, 0], ['hive', 1.1, -1.15, 0], ['fox', 2.7, 1.5, 0], ['mortar', -2.75, 1.45, 1]].forEach(function (q, i) { putTower(q[0], q[3], q[1], 0, q[2], 1.05, -1.2 + i * .1, time + i, null); });
-    var Q = S.quads; Q.glow(0, 1.2, .3, 3.1, '#ff9a3c', .55); Q.flat(0, 0, .05, .2, 3.4, '#ff9a40', .5);
+    var Q = S.quads; Q.glow(0, 1.2, -.8, 3.1, '#ff9a3c', .6); Q.flat(0, 0, .05, .2, 3.4, '#ff9a40', .5);
     for (var i = 0; i < 26; i++) { var x = Math.sin(i * 12.9 + time * (.1 + i % 5 * .03)) * 4, y = .5 + ((i * .37) % 1) * 2.2 + Math.sin(time * .7 + i) * .2, z = Math.cos(i * 7.7 + time * .1) * 2.5; Q.glow(x, y, z, .09, '#d8ff8a', .5 + .5 * Math.sin(time * 1.8 + i * 2)); }
     return S.end(0);
   };
@@ -213,7 +213,7 @@
     for (var ek in enters) if (!alive[ek]) { delete enters[ek]; delete lastAim[ek]; }
     // lamp at the heart of the garden
     var goal = geoB.goal, frac = st.lives / st.maxLives, lc = frac <= .35 ? '#ff6a5a' : '#ffa850', fl = 1 + Math.sin(time * 5) * .06 + Math.sin(time * 11.3) * .03; lampPool().put(goal.x, PATH_Y + .1, goal.y, 0, 1, { glow: (frac <= .35 ? -.1 : .12) * fl, flash: self.lampHurt > 0 ? self.lampHurt * .5 : 0, rz: self.lampHurt > 0 && !still() ? Math.sin(time * 40) * .05 * self.lampHurt : 0 });
-    lampLight.position.set(goal.x, 1.1, goal.y + .5); lampLight.color.set(lc); lampLight.intensity = (4 + frac * 8) * fl; Q.flat(0, goal.x, .04, goal.y, 1.7 + frac * .9, lc, .5 * fl); Q.glow(goal.x, .75, goal.y, .95, lc, .55 * fl); if (self.lampHurt > 0) Q.flat(1, goal.x, .05, goal.y, 1 + (1 - self.lampHurt) * 1.2, '#ff5a6a', self.lampHurt, .1);
+    lampLight.position.set(goal.x, 1.1, goal.y + .5); lampLight.color.set(lc); lampLight.intensity = (2 + frac * 4) * fl; Q.flat(0, goal.x, .04, goal.y, 1.7 + frac * .9, lc, .5 * fl); Q.glow(goal.x, .75, goal.y, .95, lc, .55 * fl); if (self.lampHurt > 0) Q.flat(1, goal.x, .05, goal.y, 1 + (1 - self.lampHurt) * 1.2, '#ff5a6a', self.lampHurt, .1);
     if (!still()) for (i = 0; i < 3; i++) { var eu = (time * .4 + i / 3) % 1; Q.glow(goal.x + Math.sin(time * 2 + i * 9) * .16 * eu, 1.2 + eu * .9, goal.y, .05, '#ffcf7a', 1 - eu); }
     (st.traps || []).forEach(function (p) { pool('trap', 60, MD.parts.trap).put(p.x, PATH_Y, p.y, p.x * 3, Math.min(1, Math.max(.2, (st.time - p.at) / .3))); });
     // shadows

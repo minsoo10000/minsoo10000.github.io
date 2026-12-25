@@ -6202,10 +6202,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   // ---- garden props
   var PAL = [
     { grass: ['#4f9040', '#66a84c'], stone: '#98a088', edge: '#4a5c56', path: '#a08a6c', ground: '#1d4438', leaf: ['#1c5a48', '#4fae74'], sky: ['#1c3f6a', '#3f7f8a', '#16332c'], fog: '#16343a', sun: '#cfe4ff', rim: '#5a94c8' },
-    { grass: ['#358488', '#4aa09a'], stone: '#8c9cb4', edge: '#46566c', path: '#8c93a4', ground: '#1a3a4e', leaf: ['#1f5474', '#5fb0c8'], sky: ['#1a3270', '#4a7cb8', '#152c44'], fog: '#17304a', sun: '#d6e2ff', rim: '#6aa0f0' },
-    { grass: ['#9a8a34', '#b8a440'], stone: '#a8906e', edge: '#5e4e3a', path: '#b08c62', ground: '#4a3a20', leaf: ['#a8481e', '#f4a83c'], sky: ['#3a2c5c', '#c07a4a', '#3a2818'], fog: '#3a2a2a', sun: '#ffe0b0', rim: '#d89a5a' },
-    { grass: ['#66569a', '#7867ac'], stone: '#8c82a6', edge: '#4c4468', path: '#a094b4', ground: '#30284e', leaf: ['#5a3a90', '#d084d8'], sky: ['#2c1e60', '#8a5aa8', '#241c40'], fog: '#2a2048', sun: '#ecd8ff', rim: '#a884f0' },
-    { grass: ['#288275', '#349685'], stone: '#74938f', edge: '#3c5a5c', path: '#94a098', ground: '#123e40', leaf: ['#0f5f60', '#3fc8a0'], sky: ['#10345c', '#2f9a9a', '#0e3030'], fog: '#0f3238', sun: '#d0fff0', rim: '#4fd0c0' }
+    { grass: ['#457c72', '#5f9a80'], stone: '#a2a6a8', edge: '#4e565e', path: '#aa9c86', ground: '#1a3a4e', leaf: ['#1f5474', '#5fb0c8'], sky: ['#1a3270', '#4a7cb8', '#152c44'], fog: '#17304a', sun: '#d6e2ff', rim: '#6aa0f0' },
+    { grass: ['#7c7c36', '#a09244'], stone: '#a09c92', edge: '#565048', path: '#a8988a', ground: '#4a3a20', leaf: ['#a8481e', '#f4a83c'], sky: ['#3a2c5c', '#c07a4a', '#3a2818'], fog: '#3a2a2a', sun: '#ffe0b0', rim: '#d89a5a' },
+    { grass: ['#5e5a80', '#7a7098'], stone: '#a4a09e', edge: '#504c58', path: '#b4a48e', ground: '#30284e', leaf: ['#5a3a90', '#d084d8'], sky: ['#2c1e60', '#8a5aa8', '#241c40'], fog: '#2a2048', sun: '#ecd8ff', rim: '#a884f0' },
+    { grass: ['#3a7a62', '#549672'], stone: '#a0a294', edge: '#4a5654', path: '#b09c80', ground: '#123e40', leaf: ['#0f5f60', '#3fc8a0'], sky: ['#10345c', '#2f9a9a', '#0e3030'], fog: '#0f3238', sun: '#d0fff0', rim: '#4fd0c0' }
   ];
   function pine(b, x, y, z, s, p, seed) { b.at(x, y, z, function () { b.cyl(.06, .1, .5, { at: [0, .2, 0], c: '#5a4230', seg: 6 }); [0, 1, 2].forEach(function (i) { b.cone(.52 - i * .13, .62, { at: [0, .62 + i * .34, 0], rot: [0, i + seed, 0], c: p.leaf[0], c2: p.leaf[1], m: [.85, 0, 0, .12 + i * .16], seg: 8, flat: true }); }); }, 0, seed, 0, s); }
   function tree(b, x, y, z, s, p, seed) { b.at(x, y, z, function () { b.cyl(.06, .1, .6, { at: [0, .3, 0], c: '#6a4c34', seg: 6 }); b.ball(.42, { at: [0, .9, 0], c: p.leaf[0], c2: p.leaf[1], m: [.85, 0, 0, .3], jit: .2, seg: 9, flat: true }); b.ball(.28, { at: [.28, .72, .1], c: p.leaf[0], c2: p.leaf[1], m: [.85, 0, 0, .3], jit: .2, seg: 8, flat: true }); b.ball(.25, { at: [-.26, .76, -.05], c: p.leaf[0], c2: p.leaf[1], m: [.85, 0, 0, .3], jit: .2, seg: 8, flat: true }); }, 0, seed, 0, s); }
@@ -6374,7 +6374,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   function geo(k, f) { return geos[k] || (geos[k] = G.make(f)); }
   function pool(k, max, f, o) { return pools[k] || (pools[k] = S.pool(geo(k, f), max, o)); }
   function palette(map) { var ch = LG.stageOf(map); return MD.PAL[(ch ? ch.chapter - 1 : LG.hashSeed(String(map)) % 5 + 5) % 5]; }
-  function look(p) { return { sky: p.sky.map(function (c) { return P.mix(c, '#8c9498', .45); }), fog: [p.fog, 34, 74], sunColor: p.sun, sunPower: 3, sunDir: [-.68, .72, .38], hemi: .95, rim: p.rim, exposure: 1.2, envPower: .8, shadow: 9.5 }; }
+  function look(p) { return { sky: p.sky.map(function (c) { return P.mix(c, '#949494', .62); }), fog: [p.fog, 34, 74], sunColor: P.mix(p.sun, '#fff4e4', .5), sunPower: 3, sunDir: [-.68, .72, .38], hemi: .95, rim: p.rim, exposure: 1.2, envPower: .8, shadow: 9.5 }; }
 
   // ------------------------------------------------------------ start
   root.G3DLoad && root.G3DLoad(function () {
@@ -6477,7 +6477,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   }
   function setMode(m) {
     if (mode === m) return; mode = m; titleSet.visible = titleSet.dome.visible = m === 'title'; if (board) board.meshes.forEach(function (x) { x.visible = m === 'board'; });
-    if (m === 'title') { S.light(Object.assign(look(MD.PAL[0]), { fog: ['#2b6078', 11, 40], shadow: 6, sunDir: [.5, .7, .25], sunPower: 1.7, hemi: .75, back: null })); S.aim(G.V(0, 0, 0), 6); lampLight.position.set(0, 1.4, .8); lampLight.intensity = 26; S.camera.fov = 26; }
+    if (m === 'title') { S.light(Object.assign(look(MD.PAL[0]), { fog: ['#2b6078', 11, 40], shadow: 6, sunDir: [.5, .7, .25], sunPower: 1.7, hemi: .75, back: null })); S.aim(G.V(0, 0, 0), 6); lampLight.position.set(0, 1.4, .8); lampLight.intensity = 7; S.camera.fov = 26; }
     else { S.camera.fov = 15; boardKey = ''; }
     S.rig.set = false; stale = true;
   }
@@ -6489,7 +6489,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     var sw = still() ? 0 : Math.sin(time * .22) * .5; S.rig.ease = 60; S.cam(G.V(sw, 1.75, 8.4 * Math.max(1, 1.6 / (w / h))), G.V(0, 1.32, 0)); S.begin(Math.min(.05, Math.max(0, time - (A.tt || time)))); A.tt = time;
     lampPool().put(0, .06, 0, .3, 1.5, { glow: .1 + Math.sin(time * 5) * .06 });
     [['spark', -1.75, .55, 0], ['frost', 1.8, .6, 1], ['needle', -1.05, -1.1, 0], ['hive', 1.1, -1.15, 0], ['fox', 2.7, 1.5, 0], ['mortar', -2.75, 1.45, 1]].forEach(function (q, i) { putTower(q[0], q[3], q[1], 0, q[2], 1.05, -1.2 + i * .1, time + i, null); });
-    var Q = S.quads; Q.glow(0, 1.2, .3, 3.1, '#ff9a3c', .55); Q.flat(0, 0, .05, .2, 3.4, '#ff9a40', .5);
+    var Q = S.quads; Q.glow(0, 1.2, -.8, 3.1, '#ff9a3c', .6); Q.flat(0, 0, .05, .2, 3.4, '#ff9a40', .5);
     for (var i = 0; i < 26; i++) { var x = Math.sin(i * 12.9 + time * (.1 + i % 5 * .03)) * 4, y = .5 + ((i * .37) % 1) * 2.2 + Math.sin(time * .7 + i) * .2, z = Math.cos(i * 7.7 + time * .1) * 2.5; Q.glow(x, y, z, .09, '#d8ff8a', .5 + .5 * Math.sin(time * 1.8 + i * 2)); }
     return S.end(0);
   };
@@ -6578,7 +6578,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     for (var ek in enters) if (!alive[ek]) { delete enters[ek]; delete lastAim[ek]; }
     // lamp at the heart of the garden
     var goal = geoB.goal, frac = st.lives / st.maxLives, lc = frac <= .35 ? '#ff6a5a' : '#ffa850', fl = 1 + Math.sin(time * 5) * .06 + Math.sin(time * 11.3) * .03; lampPool().put(goal.x, PATH_Y + .1, goal.y, 0, 1, { glow: (frac <= .35 ? -.1 : .12) * fl, flash: self.lampHurt > 0 ? self.lampHurt * .5 : 0, rz: self.lampHurt > 0 && !still() ? Math.sin(time * 40) * .05 * self.lampHurt : 0 });
-    lampLight.position.set(goal.x, 1.1, goal.y + .5); lampLight.color.set(lc); lampLight.intensity = (4 + frac * 8) * fl; Q.flat(0, goal.x, .04, goal.y, 1.7 + frac * .9, lc, .5 * fl); Q.glow(goal.x, .75, goal.y, .95, lc, .55 * fl); if (self.lampHurt > 0) Q.flat(1, goal.x, .05, goal.y, 1 + (1 - self.lampHurt) * 1.2, '#ff5a6a', self.lampHurt, .1);
+    lampLight.position.set(goal.x, 1.1, goal.y + .5); lampLight.color.set(lc); lampLight.intensity = (2 + frac * 4) * fl; Q.flat(0, goal.x, .04, goal.y, 1.7 + frac * .9, lc, .5 * fl); Q.glow(goal.x, .75, goal.y, .95, lc, .55 * fl); if (self.lampHurt > 0) Q.flat(1, goal.x, .05, goal.y, 1 + (1 - self.lampHurt) * 1.2, '#ff5a6a', self.lampHurt, .1);
     if (!still()) for (i = 0; i < 3; i++) { var eu = (time * .4 + i / 3) % 1; Q.glow(goal.x + Math.sin(time * 2 + i * 9) * .16 * eu, 1.2 + eu * .9, goal.y, .05, '#ffcf7a', 1 - eu); }
     (st.traps || []).forEach(function (p) { pool('trap', 60, MD.parts.trap).put(p.x, PATH_Y, p.y, p.x * 3, Math.min(1, Math.max(.2, (st.time - p.at) / .3))); });
     // shadows

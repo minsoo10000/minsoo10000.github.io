@@ -10,7 +10,7 @@ import {
   MeshStandardMaterial, ShaderMaterial, DirectionalLight, HemisphereLight, PointLight, Fog, DataTexture, PMREMGenerator,
   BoxGeometry, CylinderGeometry, SphereGeometry, IcosahedronGeometry, TorusGeometry, LatheGeometry, PlaneGeometry, ExtrudeGeometry, TubeGeometry,
   CatmullRomCurve3, Shape, DynamicDrawUsage, FloatType, RGBAFormat, RedFormat, UnsignedByteType, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter,
-  EquirectangularReflectionMapping, LinearSRGBColorSpace, NeutralToneMapping, PCFShadowMap, BackSide, DoubleSide, CustomBlending, CanvasTexture, MeshBasicMaterial, SRGBColorSpace, OneFactor, OneMinusSrcAlphaFactor, AddEquation, MathUtils
+  EquirectangularReflectionMapping, LinearSRGBColorSpace, NeutralToneMapping, PCFShadowMap, BackSide, DoubleSide, CustomBlending, CanvasTexture, MeshBasicMaterial, SRGBColorSpace, WebGLRenderTarget, HalfFloatType, DepthTexture, NoBlending, AdditiveBlending, Camera, OneFactor, OneMinusSrcAlphaFactor, AddEquation, MathUtils
 } from 'three';
 
 const TAU = Math.PI * 2, root = window;
@@ -121,6 +121,13 @@ function toyMaterial(shared, o = {}) {
         vec2 nuv=vObj.xz*.55+vObj.yy*vec2(.37,.61);nuv=nuv*mat2(.8,.6,-.6,.8)+(texture2D(uNoise,nuv*.13).rg-.5)*vec2(.6,-.5);float grain=texture2D(uNoise,nuv).r;float fine=texture2D(uNoise,nuv*3.7).r;
         float rough0=vMat.x;diffuseColor.rgb*=1.+uGrain*rough0*((grain-.5)*.55+(fine-.5)*.3);
         vec3 baseCol=diffuseColor.rgb;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.86,1.),vFx.y*.7);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {float relief=(grain*.75+fine*.25)*uGrain*smoothstep(.12,.7,rough0)*.055;vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition);vec3 r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1);
+        vec3 gr=sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2);normal=normalize(abs(det)*normal+gr);}`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+        {float thr=saturate(.25-dot(normal,directionalLights[0].direction));reflectedLight.directDiffuse+=baseCol*directionalLights[0].color*thr*(vMat.w>0.?.16:.035);}
+        #endif`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.x+(fine-.5)*.22*uGrain,.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMat.y;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=baseCol*vMat.z*(2.3+vFx.z*3.)+baseCol*vFx.z*.35+vec3(1.)*max(vFx.x,0.)*.9;')
@@ -151,7 +158,11 @@ else if(k<11.5)a=smoothstep(1.,.2,r)*.8;
 else if(k<12.5){float d=box(vP,.22),f=fwidth(d);a=smoothstep(f,-f,d);}
 else{float y=abs(vP.y);a=smoothstep(1.,.5,y)*step(0.,sin(vP.x*w-uTime*6.));}
 a=clamp(a,0.,1.)*vC.a;if(a<.003)discard;
-float add=k<9.5&&k!=7.||k>12.5?vK.z:0.;gl_FragColor=vec4(c,1.);
+float add=k<9.5&&k!=7.||k>12.5?vK.z:0.;
+#ifdef LINEAR
+float lum=dot(c,vec3(.3,.6,.1));a=mix(mix(1.-pow(1.-a,1.9),a,smoothstep(0.,.35,lum)),pow(a,1.5)*(k<.5?.34:.85),add);
+#endif
+gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-add));}`;
 class Quads {
@@ -218,7 +229,64 @@ export function supported() {
     const x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
   } catch (e) { ask = false; } return ask;
 }
+// can this device draw into buffers with room above white? asked once, before the renderer exists
+let hdr = null;
+function HDR() { if (hdr === null) { hdr = false; try { const g = document.createElement('canvas').getContext('webgl2'); hdr = !!(g && (g.getExtension('EXT_color_buffer_float') || g.getExtension('EXT_color_buffer_half_float'))); const x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* the plain way then */ } } return hdr; }
 const still = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+// ------------------------------------------------------------ the finish: contact shade, bloom, depth of field, colour
+/* The scene is drawn in linear light into a buffer with room above white; small buffers then collect shade and light, and one last
+ * pass puts everything together. look.post = { ao, aoR (size in units), bloom, dof: [near, far, amount] from the camera, vig, sat, con, warm }.
+ * A slow device loses the shade first, then the bloom (setTier); without float buffers the scene goes straight to the canvas as before. */
+const FULL = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const POST = { ao: 1, aoR: .6, bloom: 1, dof: null, vig: .22, sat: 1.05, con: .16, warm: .5 };
+class Finish {
+  constructor(stage) {
+    this.s = stage; this.ok = !!(stage.renderer.extensions.has('EXT_color_buffer_float') || stage.renderer.extensions.has('EXT_color_buffer_half_float')); if (!this.ok) return;
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
+    this.scene = new Scene(); this.cam = new Camera(); this.quad = new Mesh(g, null); this.quad.frustumCulled = false; this.scene.add(this.quad);
+    const mat = (f, u, o) => new ShaderMaterial(Object.assign({ vertexShader: FULL, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, blending: NoBlending }, o));
+    this.shade = mat(`varying vec2 u;uniform sampler2D dep;uniform mat4 inv,prj;uniform float rad;uniform vec2 px;
+      vec3 at(vec2 q){q=(floor(q/px+.01)+.5)*px;vec4 p=inv*vec4(q*2.-1.,texture2D(dep,q).r*2.-1.,1.);return p.xyz/p.w;}
+      void main(){float d=texture2D(dep,u).r;if(d>.99999){gl_FragColor=vec4(1.);return;}vec3 p=at(u),ex=at(u+vec2(px.x,0.))-p,e2=p-at(u-vec2(px.x,0.)),ey=at(u+vec2(0.,px.y))-p,f2=p-at(u-vec2(0.,px.y));
+      vec3 n=normalize(cross(abs(ex.z)<abs(e2.z)?ex:e2,abs(ey.z)<abs(f2.z)?ey:f2));vec4 c0=prj*vec4(p,1.),c1=prj*vec4(p+vec3(rad,0.,0.),1.);float R=min(.12,abs(c1.x/c1.w-c0.x/c0.w)*.5),near=smoothstep(3.,9.,R/px.x);if(near<=0.){gl_FragColor=vec4(1.);return;}float bias=.02*rad-p.z*.0012;vec2 asp=vec2(1.,px.y/px.x);
+      vec2 m=mod(floor(gl_FragCoord.xy),4.);float a0=fract((m.x*4.+m.y)*.4375+.031)*6.283,sum=0.;for(int i=0;i<TAPS;i++){float k=(float(i)+.5+fract(a0*3.7)*.5)/float(TAPS),a=a0+float(i)*2.4;vec3 v=at(u+vec2(cos(a),sin(a))*asp*R*k)-p;float l=dot(v,v);sum+=max(0.,dot(v,n)-bias)*step(l,rad*rad*6.)/(l+.02*rad*rad);}
+      gl_FragColor=vec4(vec3(clamp(1.-near*sum*rad*1.5/float(TAPS),0.,1.)),1.);}`, { dep: { value: null }, inv: { value: new Matrix4() }, prj: { value: new Matrix4() }, rad: { value: 1 }, px: { value: new Vector2() } }, { defines: { TAPS: stage.phone ? 7 : 11 } });
+    this.down = mat(`varying vec2 u;uniform sampler2D t;uniform vec2 px;uniform float hot;void main(){vec4 c=(texture2D(t,u+px)+texture2D(t,u-px)+texture2D(t,u+vec2(px.x,-px.y))+texture2D(t,u+vec2(-px.x,px.y)))*.25;c=min(c,vec4(hot>0.?3.:12.));if(hot>0.){float l=max(c.r,max(c.g,c.b));c.rgb*=smoothstep(.85,2.4,l);}gl_FragColor=c;}`, { t: { value: null }, px: { value: new Vector2() }, hot: { value: 0 } });
+    this.up = mat(`varying vec2 u;uniform sampler2D t;uniform vec2 px;void main(){gl_FragColor=(texture2D(t,u)*4.+(texture2D(t,u+vec2(px.x,0.))+texture2D(t,u-vec2(px.x,0.))+texture2D(t,u+vec2(0.,px.y))+texture2D(t,u-vec2(0.,px.y)))*2.+texture2D(t,u+px)+texture2D(t,u-px)+texture2D(t,u+vec2(px.x,-px.y))+texture2D(t,u+vec2(-px.x,px.y)))/16.*.8;}`, { t: { value: null }, px: { value: new Vector2() } }, { blending: AdditiveBlending, transparent: true });
+    this.last = mat(`varying vec2 u;uniform sampler2D t,dep,ao,b0,b1;uniform vec2 cut,apx,bpx,hpx;uniform float expo,aoK,blK,vig,sat,con,warm,uTime;uniform vec3 dof;uniform vec2 nf;
+      vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(.0031308,c));}
+      vec3 tone(vec3 c){float x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;c-=o;float p=max(c.r,max(c.g,c.b));if(p<.76)return c;float d=.24,q=1.-d*d/(p+d-.76);c*=q/p;float g=1.-1./(.15*(p-q)+1.);return mix(c,vec3(q),g);}
+      void main(){vec2 q=u*cut;vec4 s=texture2D(t,q);vec3 c=s.rgb;
+      if(dof.z>0.){float z=texture2D(dep,q).r*2.-1.;z=2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));float k=smoothstep(dof.x,dof.y,z)*dof.z;vec3 b=(texture2D(b0,q+bpx*.7).rgb+texture2D(b0,q-bpx*.7).rgb+texture2D(b0,q+vec2(bpx.x,-bpx.y)*.7).rgb+texture2D(b0,q+vec2(-bpx.x,bpx.y)*.7).rgb)*.25;c=mix(c,b,k);}
+      if(aoK>0.){float a=(texture2D(ao,q+apx).r+texture2D(ao,q-apx).r+texture2D(ao,q+vec2(apx.x,-apx.y)).r+texture2D(ao,q+vec2(-apx.x,apx.y)).r)*.25;float l=max(c.r,max(c.g,c.b));a=mix(1.,a,aoK*(1.-smoothstep(.7,1.6,l)));c*=mix(vec3(.2,.14,.24),vec3(1.),a)*mix(1.,a,.25);}
+      if(blK>0.){vec2 o=hpx*.75;c+=(texture2D(b1,q+o).rgb+texture2D(b1,q-o).rgb+texture2D(b1,q+vec2(o.x,-o.y)).rgb+texture2D(b1,q+vec2(-o.x,o.y)).rgb+texture2D(b1,q+vec2(o.x*1.6,0.)).rgb+texture2D(b1,q-vec2(o.x*1.6,0.)).rgb+texture2D(b1,q+vec2(0.,o.y*1.6)).rgb+texture2D(b1,q-vec2(0.,o.y*1.6)).rgb)*.125*blK;}
+      c=tone(c*expo);float a=s.a;if(a>.02&&a<.999)c/=a;c=enc(clamp(c,0.,1.));
+      float l=dot(c,vec3(.3,.59,.11)),mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));c=mix(vec3(l),c,1.+(sat-1.)*(1.4-(mx-mn)));c=mix(c,c*c*(3.-2.*c),con);
+      c+=warm*(vec3(.022,.006,-.02)*smoothstep(.35,.95,l)+vec3(-.012,-.002,.022)*smoothstep(.5,.0,l)*smoothstep(0.,.12,l));
+      vec2 v=(u-.5)*1.15;c*=1.-vig*a*smoothstep(.12,.72,dot(v,v)*1.5);
+      c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/200.;if(a>.02&&a<.999)c*=a;gl_FragColor=vec4(max(c,0.),a);}`,
+      { t: { value: null }, dep: { value: null }, ao: { value: null }, b0: { value: null }, b1: { value: null }, cut: { value: new Vector2(1, 1) }, apx: { value: new Vector2() }, bpx: { value: new Vector2() }, hpx: { value: new Vector2() }, expo: { value: 1 }, aoK: { value: 1 }, blK: { value: 1 }, vig: { value: 0 }, sat: { value: 1 }, con: { value: 0 }, warm: { value: 0 }, dof: { value: V(0, 0, 0) }, nf: { value: new Vector2() } });
+    stage.quads.mesh.material.defines = { LINEAR: 1 };
+  }
+  size(w, h) {
+    const m = this.s.tier >= 3 ? 0 : this.s.phone ? 2 : 4; if (this.w === w && this.h === h && this.m === m) return; this.w = w; this.h = h; this.m = m; this.drop(); const o = { type: HalfFloatType, depthBuffer: false }, S = k => [Math.max(1, Math.ceil(w / k)), Math.max(1, Math.ceil(h / k))];
+    this.rt = new WebGLRenderTarget(w, h, { type: HalfFloatType, samples: m, depthTexture: new DepthTexture(w, h) }); this.ao = new WebGLRenderTarget(...S(2), { depthBuffer: false }); this.b = [4, 8, 16, 32, 64].map(k => new WebGLRenderTarget(...S(k), o));
+  }
+  drop() { if (this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); this.ao.dispose(); this.b.forEach(t => t.dispose()); this.rt = null; } }
+  pass(m, to) { const r = this.s.renderer; this.quad.material = m; r.setRenderTarget(to); r.render(this.scene, this.cam); }
+  warm() { const T = new Scene(); [this.shade, this.down, this.up].forEach(m => { const q = new Mesh(this.quad.geometry, m); q.frustumCulled = false; T.add(q); }); const r = this.s.renderer; r.setRenderTarget(this.b[0]); const a = r.compileAsync(T, this.cam); r.setRenderTarget(null); this.quad.material = this.last; return Promise.all([a, r.compileAsync(this.scene, this.cam)]); }
+  // cam: the camera that looked at the scene; n: only the lower left n x n pixels, for icons (no shade, no bloom there)
+  draw(scene, cam, n) {
+    const r = this.s.renderer, L = this.last.uniforms, k = Object.assign({}, POST, this.s.look.post), t = this.s.tier, auto = r.autoClear; let ao = n || t >= 1 ? 0 : k.ao; const bl = n || t >= 3 ? 0 : k.bloom, dof = n || t >= 3 ? null : k.dof;
+    this.rt.viewport.set(0, 0, n || this.w, n || this.h); this.rt.scissor.copy(this.rt.viewport); this.rt.scissorTest = !!n; r.setRenderTarget(this.rt); r.render(scene, cam); const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
+    if (ao) { const A = this.shade.uniforms; A.dep.value = this.rt.depthTexture; A.inv.value.copy(cam.projectionMatrixInverse); A.prj.value.copy(cam.projectionMatrix); A.rad.value = k.aoR; A.px.value.set(1 / this.w, 1 / this.h); this.pass(this.shade, this.ao); }
+    if (bl || dof) { const D = this.down.uniforms, B = this.b; let src = this.rt, w = this.w, h = this.h; B.forEach((b, i) => { D.t.value = src.texture; D.px.value.set(1 / w, 1 / h); D.hot.value = i === 1 ? 1 : 0; this.pass(this.down, b); src = b; w = b.width * 2; h = b.height * 2; });
+      r.autoClear = false; for (let i = B.length - 1; i > 1; i--) { this.up.uniforms.t.value = B[i].texture; this.up.uniforms.px.value.set(1 / B[i].width, 1 / B[i].height); this.pass(this.up, B[i - 1]); } r.autoClear = auto; }
+    L.t.value = this.rt.texture; L.dep.value = this.rt.depthTexture; L.ao.value = this.ao.texture; L.b0.value = this.b[0].texture; L.b1.value = this.b[1].texture; L.cut.value.set(n ? n / this.w : 1, n ? n / this.h : 1); L.apx.value.set(2 / this.w, 2 / this.h); L.bpx.value.set(1 / this.b[0].width, 1 / this.b[0].height);
+    L.hpx.value.set(1 / this.b[1].width, 1 / this.b[1].height); L.expo.value = r.toneMappingExposure; L.aoK.value = ao; L.blK.value = bl * .3; L.vig.value = n ? 0 : k.vig; L.sat.value = k.sat; L.con.value = k.con; L.warm.value = n ? 0 : k.warm; L.dof.value.set(...(dof || [0, 0, 0])); L.nf.value.set(cam.near, cam.far); this.pass(this.last, null); r.shadowMap.autoUpdate = sh;
+  }
+}
 
 // ------------------------------------------------------------ stage
 /* opts: sky [top, horizon, ground], sun {color, power, dir, }, hemi, fog {color, near, far}, rim, exposure, shadow (half size of the lit area), quads */
@@ -226,7 +294,7 @@ export class Stage {
   constructor(o = {}) {
     this.o = o; const phone = Math.min(screen.width, screen.height) < 700; this.phone = phone;
     this.dprMax = Math.min(root.devicePixelRatio || 1, phone ? 2 : 1.75); this.tier = 0; this.scale = 1;
-    const r = this.renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.keep });
+    const r = this.renderer = new WebGLRenderer({ antialias: !HDR(), alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.keep });
     this.canvas = r.domElement; this.canvas.className = 'g3d'; this.canvas.setAttribute('aria-hidden', 'true');
     r.toneMapping = NeutralToneMapping; r.toneMappingExposure = o.exposure || 1; r.shadowMap.enabled = o.shadow !== 0; r.shadowMap.type = PCFShadowMap; r.info.autoReset = false;
     this.scene = new Scene(); this.camera = new PerspectiveCamera(o.fov || 24, 1, .5, 400);
@@ -238,11 +306,11 @@ export class Stage {
     this.rig = { pos: V(0, 10, 10), look: V(0, 0, 0), wantPos: V(0, 10, 10), wantLook: V(0, 0, 0), set: false, ease: 4 }; this.lost = false; this.slow = 0; this.frames = 0;
     this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; if (o.onLost) o.onLost(); });
     this.canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.light(this.look); });
-    this.light(o); this._ray = new Raycaster(); this._plane = new Plane(V(0, 1, 0), 0);
+    this.finish = new Finish(this); this.light(o); this._ray = new Raycaster(); this._plane = new Plane(V(0, 1, 0), 0);
   }
   // mood of the scene; may be called again when a world changes
   light(o) {
-    this.look = o = Object.assign({}, this.look, o); const sky = o.sky || ['#22314f', '#4a5f7a', '#1b2a2a'], T = this.scene, [a, b, c] = sky.map(col);
+    this.look = o = Object.assign({}, this.look, o, { post: Object.assign({}, this.look && this.look.post, o.post) }); const sky = o.sky || ['#22314f', '#4a5f7a', '#1b2a2a'], T = this.scene, [a, b, c] = sky.map(col);
     const N = 64, d = new Float32Array(N * 32 * 4), sun = V(...(o.sunDir || [-.5, .8, .35])).normalize(), sc = col(o.sunColor || '#dfe8ff'), v = V();
     for (let y = 0; y < 32; y++) for (let x = 0; x < N; x++) {
       const th = (y + .5) / 32 * Math.PI, ph = (x + .5) / N * TAU; v.set(-Math.cos(ph) * Math.sin(th), -Math.cos(th), Math.sin(ph) * Math.sin(th)); const u = v.y, i = (y * N + x) * 4, k = u > 0 ? Math.pow(u, .6) : Math.min(1, -u * 3), t = u > 0 ? a : c;
@@ -261,7 +329,7 @@ export class Stage {
   unpool(p) { const i = this.pools.indexOf(p); if (i >= 0) this.pools.splice(i, 1); p.mesh.removeFromParent(); p.mesh.geometry.dispose(); p.mesh.dispose(); }
   drop(m) { if (!m) return; m.removeFromParent(); if (m.geometry) m.geometry.dispose(); }
   point(color, power, dist, x, y, z) { const l = new PointLight(color, power, dist, 1.6); l.position.set(x, y, z); this.scene.add(l); return l; }
-  size(w, h) { this.w = Math.max(1, w); this.h = Math.max(1, h); this.renderer.setPixelRatio(Math.max(.75, this.dprMax * this.scale)); this.renderer.setSize(this.w, this.h, false); this.canvas.style.width = this.w + 'px'; this.canvas.style.height = this.h + 'px'; this.camera.aspect = this.w / this.h; this.camera.updateProjectionMatrix(); }
+  size(w, h) { this.w = Math.max(1, w); this.h = Math.max(1, h); this.renderer.setPixelRatio(Math.max(.75, this.dprMax * this.scale)); this.renderer.setSize(this.w, this.h, false); if (this.finish.ok) this.finish.size(this.canvas.width, this.canvas.height); this.canvas.style.width = this.w + 'px'; this.canvas.style.height = this.h + 'px'; this.camera.aspect = this.w / this.h; this.camera.updateProjectionMatrix(); }
   // the camera only ever glides: first call places it, later calls move the goal
   cam(pos, look, now) { const r = this.rig; r.wantPos.copy(pos); r.wantLook.copy(look); if (!r.set || now) { r.pos.copy(pos); r.look.copy(look); r.set = true; this.place(0); } }
   place(dt) {
@@ -304,22 +372,23 @@ export class Stage {
   // ---- one frame. dt 0 = paused picture
   begin(dt) { this.time += still() ? 0 : dt; this.shared.uTime.value = this.quads.mesh.material.uniforms.uTime.value = this.time; this.place(dt); }
   end(dt) {
-    if (this.lost) return false; this.sparks(dt); this.pools.forEach(p => p.flush()); this.quads.flush(); const i = this.renderer.info; i.reset(); this.renderer.render(this.scene, this.camera); this.frames++; this.pace(); return true;
+    if (this.lost) return false; this.sparks(dt); this.pools.forEach(p => p.flush()); this.quads.flush(); const i = this.renderer.info; i.reset(); this.paint(); this.frames++; this.pace(); return true;
   }
+  paint() { if (this.finish.ok) { if (!this.finish.rt) this.finish.size(this.canvas.width, this.canvas.height); this.finish.draw(this.scene, this.camera); } else this.renderer.render(this.scene, this.camera); }
   // slow phone: first a smaller picture, then softer shadows, then none. Never back up during a visit, so it cannot flicker between looks
   pace() {
     const t = performance.now(), d = t - (this.prev || t); this.prev = t; if (d <= 0 || d > 5000) return; const e = Math.min(d, 250); this.ms = this.ms ? this.ms * .94 + e * .06 : e; if (this.o.pace === false || root.G3D_FORCE || /3d=1/.test(root.location.search)) return;
     // hopeless from the start: eight pictures in a row over 110 ms each and four seconds gone. The first four may still be compiling, and a gap over two seconds is a still screen, not a slow one.
     // Judged by the clock: when one picture takes a second, counting thirty and then twenty-five more would take a minute
     this.bad = d > 110 && d < 2000 && this.frames > 4 ? (this.bad || 0) + 1 : 0; if (!this.bad) this.badAt = t; if (this.bad > 7 && t - this.badAt > 4000) return this.quit(); if (this.frames < 30) return;
-    this.slow = this.ms > 23 ? this.slow + 1 : Math.max(0, this.slow - 2); if (this.slow > 70 && this.tier < 4) { this.tier++; this.slow = 0; this.ms = 16; this.setTier(this.tier); }
+    this.slow = this.ms > 23 ? this.slow + 1 : Math.max(0, this.slow - 2); if (this.slow > 70 && this.tier < 4) { this.tier = Math.min(4, this.tier + (this.ms > 42 ? 2 : 1)); this.slow = 0; this.ms = 16; this.setTier(this.tier); }
     // still far too slow with the smallest picture, or slow without a break: hand the game back to its drawn picture, for this visit
     if (this.ms > 110 ? this.slow > 25 : this.tier === 4 && this.ms > 45 && this.slow > 60) this.quit();
   }
   quit() { try { root.sessionStorage.setItem('gamebox:slow3d', '1'); } catch (e) { /* only for this page then */ } this.lost = true; if (this.o.onLost) this.o.onLost(); setTimeout(() => this.renderer.dispose(), 0); }
   setTier(n) { this.tier = n; this.scale = [1, .8, .65, .55, .5][n]; const s = n >= 2 ? 512 : this.phone ? 1024 : 2048, sh = this.sun.shadow; if (n >= 3) this.sun.castShadow = false; if (sh.mapSize.x !== s) { sh.mapSize.set(s, s); if (sh.map) { sh.map.dispose(); sh.map = null; } } this.size(this.w, this.h); }
   // compile everything without stopping the page, then resolve
-  warm() { this.pools.forEach(p => { p.mesh.visible = true; }); const r = this.renderer.compileAsync(this.scene, this.camera); return r.then(() => { this.ready = true; }, () => { this.ready = true; }); }
+  warm() { this.pools.forEach(p => { p.mesh.visible = true; }); const F = this.finish; if (F.ok) { if (!F.rt) F.size(this.canvas.width, this.canvas.height); this.renderer.setRenderTarget(F.rt); } let r = this.renderer.compileAsync(this.scene, this.camera); if (F.ok) { this.renderer.setRenderTarget(null); r = Promise.all([r, F.warm()]); } return r.then(() => { this.ready = true; }, () => { this.ready = true; }); }
   // small picture of a model on a transparent ground, for cards and buttons. Uses its own scene, so the game picture is never disturbed
   icon(geos, px, o = {}) {
     if (this.lost) return null; const T = this.scene, at = 500, c = this.boothCam || (this.boothCam = new PerspectiveCamera(20, 1, .1, 60));
@@ -329,8 +398,8 @@ export class Stage {
     list.forEach(q => { const geo = q.geo || q, m = new Mesh(geo, this.mat); m.layers.set(1); m.receiveShadow = true; m.frustumCulled = false; if (q.mat) { m.matrixAutoUpdate = false; m.matrix.copy(q.mat); } if (q.at) m.position.set(...q.at); if (q.s) m.scale.setScalar(q.s); if (q.ry) m.rotation.y = q.ry; if (q.rx) m.rotation.x = q.rx; g.add(m); geo.computeBoundingBox(); const b = geo.boundingBox, k = q.s || 1, y = q.at ? q.at[1] : 0; hi = Math.max(hi, b.max.y * k + y); lo = Math.min(lo, b.min.y * k + y); wide = Math.max(wide, b.max.x * k, -b.min.x * k, Math.abs(b.max.z) * k * .8); });
     g.rotation.y = o.ry == null ? .45 : o.ry; g.position.y = at; T.add(g); const half = o.half || Math.max((hi - lo) / 2, wide) * (o.pad || 1.12), d = half / Math.tan(Math.PI / 18), my = (o.half ? o.mid : (hi + lo) / 2) + at; c.position.set(0, my + d * (o.tilt == null ? .3 : o.tilt), d); c.near = d * .2; c.far = d * 3; c.updateProjectionMatrix(); c.lookAt(0, my, 0); c.updateMatrixWorld();
     const r = this.renderer, pr = r.getPixelRatio(), n = Math.floor(Math.min(px, this.canvas.width, this.canvas.height)), out = document.createElement('canvas'), bg = T.background, fog = T.fog, ex = r.toneMappingExposure; out.width = out.height = n;
-    T.background = null; if (fog) { fog.near = 1e5; fog.far = 1e6; } r.toneMappingExposure = ex * (o.light || 1.35); r.setViewport(0, 0, n / pr, n / pr); r.setScissor(0, 0, n / pr, n / pr); r.setScissorTest(true); r.setClearColor(0, 0); r.shadowMap.autoUpdate = false; r.clear(); r.render(T, c); out.getContext('2d').drawImage(this.canvas, 0, this.canvas.height - n, n, n, 0, 0, n, n);
-    r.shadowMap.autoUpdate = true; r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h); r.toneMappingExposure = ex; T.background = bg; if (fog) { fog.near = this.look.fog[1]; fog.far = this.look.fog[2]; } T.remove(g); if (this.frames) r.render(T, this.camera); return out;
+    T.background = null; if (fog) { fog.near = 1e5; fog.far = 1e6; } r.toneMappingExposure = ex * (o.light || 1.35); r.setViewport(0, 0, n / pr, n / pr); r.setScissor(0, 0, n / pr, n / pr); r.setScissorTest(true); r.setClearColor(0, 0); r.shadowMap.autoUpdate = false; r.clear(); if (this.finish.ok) this.finish.draw(T, c, n); else r.render(T, c); out.getContext('2d').drawImage(this.canvas, 0, this.canvas.height - n, n, n, 0, 0, n, n);
+    r.shadowMap.autoUpdate = true; r.setScissorTest(false); r.setViewport(0, 0, this.w, this.h); r.toneMappingExposure = ex; T.background = bg; if (fog) { fog.near = this.look.fog[1]; fog.far = this.look.fog[2]; } T.remove(g); if (this.frames) this.paint(); return out;
   }
   stats() { const i = this.renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures, quads: this.quads.last, tier: this.tier, ms: this.ms && +this.ms.toFixed(1), px: this.canvas.width + 'x' + this.canvas.height }; }
 }
