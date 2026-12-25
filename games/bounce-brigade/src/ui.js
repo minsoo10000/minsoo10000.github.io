@@ -476,8 +476,8 @@
     var vw = window.innerWidth || 380, vh = window.innerHeight || 700;
     if (CGM) cgLayout();
     var landscape = vw >= 760 && vw / vh >= 1.35;
-    var availW = landscape ? Math.min(vh >= 850 ? 820 : 660, vw - (vw >= 1500 && vh >= 850 ? 660 : 332)) : Math.min(vw - 4, vw >= 1000 ? 660 : 460);
-    var availH = landscape ? Math.max(240, vh - 28) : Math.max(320, vh - 205);
+    var availW = landscape ? Math.min(vh >= 850 ? 820 : 660, vw - (vw >= 1500 && vh >= 850 ? 660 : 332)) : vw >= 760 && vh >= 900 ? vw - 48 : Math.min(vw - 4, vw >= 1000 ? 660 : 460);   // a tablet held upright: the table is as big as the glass allows
+    var availH = landscape ? Math.max(240, vh - 28) : Math.max(320, vh - (vw >= 760 && vh >= 900 ? 262 : 205));
     var slot=$('arenaWrap');
     // On phones CSS reserves the controls first. Fit to the actual remaining slot instead of forcing a 320px canvas.
     if(vw<760&&slot&&slot.clientWidth>0&&slot.clientHeight>0){availW=Math.min(availW,slot.clientWidth);availH=slot.clientHeight;}
@@ -682,7 +682,7 @@
       if (!live3) { g.fillStyle = base + (m === 1 ? 0.03 : m === 2 ? 0.07 : 0.11) + f * 0.35 + ')'; g.fillRect(x + 1, top + 1, w - 2, h - 1); }
       g.fillStyle = base + (m === 1 ? 0.35 : 0.85) + ')'; g.fillRect(x + 3, GG.H - 3, w - 6, 3);
       if (st.phase !== 'over' && st.lx >= x && st.lx < x + w && (st.phase !== 'fly' || st.volley && st.volley.launched < st.volley.list.length)) continue;   // the cannon stands here with a number of its own
-      label('×' + m, x + w / 2, GG.H - 6, m === 3 ? 10 : 9, base + (m === 1 ? 0.5 : 0.95) + ')');
+      label('×' + m, x + w / 2, GG.H - 6, m === 3 ? 13 : m === 2 ? 12 : 9.5, m === 3 ? '#ffe27a' : m === 2 ? '#bfe9ff' : 'rgba(225, 232, 250, 0.72)');
     }
   }
   // the next volley, in firing order: special balls first, then the plain ones. It stands under the board, so the numbers of the slots stay free
@@ -1346,6 +1346,7 @@
       if ($('pause').classList.contains('on')) { ev.preventDefault(); $('btnResume').click(); }
       else if (ev.key === 'Escape' && $('ask').classList.contains('on')) { ev.preventDefault(); askBack(); }
       else if (st && !st.over && $('play').classList.contains('on') && !$('pick').classList.contains('on') && !$('tut').classList.contains('on')) { ev.preventDefault(); $('btnPause').click(); }
+      else if (ev.key === 'Escape' && document.querySelector && !document.querySelector('.overlay.on')) { var out = document.querySelector('.screen.on [data-back]'); if (out) { ev.preventDefault(); out.click(); } }   // map, shop, codex, settings
       return;
     }
     if ($('pick').classList.contains('on') || $('ask').classList.contains('on')) {
@@ -1531,7 +1532,7 @@
   function growthPrompt(id, carried, earned) {
     var target=$(id),g=nextGrowth();if(!target)return;
     var headline=words('사탕 '+fmt(d.candy)+'개 · ','Candy '+fmt(d.candy)+' · ');
-    headline+=g.gap?words(g.name+'까지 '+fmt(g.gap)+'개 더 필요',fmt(g.gap)+' more for '+g.name):words(g.name+' 강화 가능 ('+fmt(g.cost)+'개)',g.name+' available ('+fmt(g.cost)+')');
+    headline+=g.gap?words(g.name+'까지 '+fmt(g.gap)+'개 더 필요',fmt(g.gap)+' more for '+g.name):words(g.name+' 강화 가능 ('+fmt(g.cost)+'개)','enough to raise '+g.name+' ('+fmt(g.cost)+')');
     if(earned)headline=words('이번에 +'+fmt(earned)+'개 · ','Earned +'+fmt(earned)+' · ')+headline;
     if(carried)headline+=words(' · 다음 판에 하트·공·선택 강화가 이어져요.', ' · Hearts, balls and chosen upgrades carry to the next stage.');
     target.textContent=headline;target.classList.remove('hidden');
@@ -1566,8 +1567,7 @@
     if (st.stageNo && st.cause === 'clear') { for (var si2 = 1; si2 <= 3; si2++) stars += si2 <= st.stars ? '★' : '<span class="e">★</span>'; }
     $('resBadge').innerHTML = stars ? '<div class="resStars">' + stars + '</div>' : '';
     if (!stars) $('resBadge').textContent = out.newWorld ? T('새 땅이 열렸어요: {name}', { name: T(B.WORLDS[out.newWorld].name) }) : out.newStar ? T('{name} ★{n}이 열렸어요', { name: T(B.WORLDS[st.world].name), n: fmt(out.newStar) }) : out.newBest ? T('최고 기록!') : out.newDaily ? T('오늘의 원정 기록') : out.newWeekly ? T('이번 주 원정 기록') : '';
-    var canUp = S.JTRACK_IDS.filter(function (id) { return d.candy >= S.jCost(d, id); }).length;
-    var why = jr && st.cause !== 'clear' ? (st.party ? words('다음엔 1부터예요. 사탕과 강화는 그대로 남아요.', 'Next time from stage 1. Candy and upgrades stay.') : T('다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.')) + (out.journeyBest ? '' : ' ' + T('이번 기록 스테이지 {n}, 최고 {best}.', { n: fmt(st.stageNo - 1), best: fmt(d.journeyBest) })) + (canUp ? ' ' + T('지금 사탕으로 상점에서 강화할 수 있어요.') : '')
+    var why = jr && st.cause !== 'clear' ? (st.party ? words('다음엔 1부터예요. 사탕과 강화는 그대로 남아요.', 'Next time from stage 1. Candy and upgrades stay.') : T('다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.')) + (out.journeyBest || d.journeyBest <= st.stageNo - 1 ? '' : ' ' + T('최고 기록은 스테이지 {best}까지예요.', { best: fmt(d.journeyBest) }))
       : jr && st.stageNo === B.STAGE_COUNT ? T('별나라 두목까지 넘었어요! 81부터는 끝없는 길이에요. 땅이 다시 돌고 몬스터가 더 세져요.')
       : st.stageNo ? (st.cause === 'clear' ? (st.stars < 3 ? T('하트를 잃지 않으면 별 세 개예요.') : T('하트 하나 안 잃고 깼어요.')) + (out.starGift ? ' ' + T('별 {every}개마다 주는 사탕 {n}개를 받았어요.', { every: S.GIFT_EVERY, n: fmt(out.starGift) }) : '') + (st.bossAt ? ' ' + T('{boss}를 쓰러뜨렸어요.', { boss: T(B.WORLDS[st.world].boss) }) : '')
         : st.cause === 'quit' ? T('여기까지의 보상을 절반 받았어요.') : T('몬스터가 너무 많이 내려왔어요. 모은 동전과 경험치는 남아요.'))

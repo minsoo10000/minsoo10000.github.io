@@ -72,7 +72,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 /* Flight instruments: physical vertical motion, separate from horizontal distance and speed. */
 #instruments { display: none; position: relative; margin-top: 9px; width: min(540px, 100%); grid-template-columns: 1fr 1.35fr 1fr; gap: 4px 10px; border: 1px solid #b9d5ff66; border-radius: 15px; padding: 9px 12px; background: #101a3ce8; box-shadow: 0 8px 20px #050a2040; font-variant-numeric: tabular-nums }
 :is([data-mode=fly], [data-mode=paused], [data-mode=landing]) #instruments { display: grid }
-#instruments b { display: block; font-size: 19px; line-height: 1.25; white-space: nowrap } #instruments small, #motionN { display: block; font-size: 13px; line-height: 1.3; color: #d5e2fa } #instruments .vertical { border-inline: 1px solid #ffffff33; padding-inline: 9px } #instruments .speed { text-align: right } #instruments[data-direction=up] #verticalN { color: #a8ffda } #instruments[data-direction=down] #verticalN { color: #ffccb0 } #instruments.low { border-color: #ffd178 }
+#instruments b { display: block; font-size: 19px; line-height: 1.25; white-space: nowrap } #instruments small, #motionN { display: block; font-size: 13px; line-height: 1.3; color: #d5e2fa } #instruments .vertical { border-inline: 1px solid #ffffff33; padding-inline: 9px } #instruments .speed { text-align: right } #instruments[data-direction=up] #verticalN { color: #a8ffda } #instruments[data-direction=down] #verticalN { color: #ffccb0 } #instruments.near-ground { border-color: #ffd178 }
 #flightTask { grid-column: 1 / -1; font-size: 13px; line-height: 1.35; border-top: 1px solid #ffffff26; padding-top: 5px; color: #fff0c7 }
 #readyMission { max-width: 490px; padding: 10px 14px; border: 1px solid #e5cb9180; border-radius: 14px; background: #141d45e8; color: #fff0c7; font-size: 15px; text-align: center }
 #career { padding: 10px 12px; margin-bottom: 10px; border: 1px solid #e5cb9166; border-radius: 14px; background: #101a3c99; text-align: left } #career strong { font-size: 15px } #career p { font-size: 14px; margin-top: 4px } #career small { display: block; font-size: 13px; color: #d2ddf3; margin-top: 4px } .seals { display: flex; gap: 5px; margin-top: 5px } .seals i { font: 800 13px/22px system-ui; width: 22px; text-align: center; border: 1px solid #f3d49a80; border-radius: 50%; color: #d2ddf3 } .seals .done { background: #ffe3a0; color: #202d4b }
@@ -119,7 +119,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   #instruments .alt, #instruments .speed { display: flex; align-items: baseline; gap: 5px }
   #instruments b { font-size: 16px }
   #instruments .vertical { border: 0; padding-inline: 0; text-align: center }
-  #instruments #airN, #instruments:not(.low) #motionN { display: none }
+  #instruments #airN, #instruments:not(.near-ground) #motionN { display: none }
   #flightTask { border-top: 0; padding-top: 0; text-align: center }
 }
 /* the launch screen: the task sits in the top line, so the plane on its sling stays in sight */
@@ -137,7 +137,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   #instruments { width: min(400px, 52vw); margin-left: 34vw; grid-template-columns: auto 1fr auto; gap: 0 10px; padding: 3px 11px 4px; border-color: #b9d5ff40; border-radius: 13px; background: #101a3cb8; box-shadow: none }
   #instruments .alt, #instruments .speed { display: flex; align-items: baseline; gap: 5px }
   #instruments .vertical { border: 0; padding-inline: 0; text-align: center }
-  #instruments:not(.low) #motionN { display: none }
+  #instruments:not(.near-ground) #motionN { display: none }
   #flightTask { border-top: 0; padding-top: 0; text-align: center }
 }
 /* fast planes: four-figure numbers keep inside the panel, and the combo keeps clear of the next place's name */
@@ -164,3 +164,8 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   #gifts { position: fixed; z-index: 3; left: max(14px, env(safe-area-inset-left)); top: calc(62px + env(safe-area-inset-top)); margin: 0; gap: 4px; flex-wrap: nowrap }
   #gifts span { width: 29px; height: 29px; border-radius: 9px } #gifts b { font-size: 11.5px; line-height: 15px; min-width: 15px }
 }
+
+/* round 7 · each fact of a flight in a tag of its own: side by side they read as one long sentence */
+#rWhy { gap: 5px 6px } #rWhy span { padding: 1px 9px; border-radius: 99px; background: #ffffff17 }
+/* a tablet held upright: numbers and buttons as large on its glass as on a phone's */
+@media (min-width: 760px) and (min-height: 900px) and (orientation: portrait) { .sheet, .bar, #gifts, nav, .low, .name, #ready > p, #ready > .go { zoom: 1.3 } }

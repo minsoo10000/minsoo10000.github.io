@@ -327,6 +327,29 @@ body{word-break:keep-all;overflow-wrap:break-word}
  html[lang=en] #app[data-quality="3"] header h1{font-size:13px;letter-spacing:-.03em;padding-right:0}
  #app[data-quality="3"] #investAll{padding-inline:8px;gap:0 6px}html[lang=en] #investAll b{font-size:14px}html[lang=en] #investAll small{font-size:11.5px}
 }
+
+/* ---------- improvement round 7 ---------- */
+/* a price is one word, and tonight's takings read on the gold as well as on the dark */
+.tile em{white-space:nowrap}
+#app[data-quality="3"] #hud-goal>b{text-shadow:0 0 2px #10191d,0 0 3px #10191d,0 1px 3px #10191d,0 0 6px #10191dcc}
+@media (max-aspect-ratio:11/10) and (max-width:480px){#quickChoices .tile em{letter-spacing:-.03em;padding-inline:2px}}
+/* a low window: a street's name takes two lines rather than three dots */
+@media (min-aspect-ratio:11/10) and (max-height:639px){#app[data-quality="3"] header h1{font-size:14px;line-height:1.1;white-space:normal;overflow:visible;padding-right:0}}
+@media (min-aspect-ratio:11/10) and (max-height:325px){
+ #app[data-quality="3"]{gap:3px 8px;padding:4px;grid-template-rows:34px auto minmax(0,1fr)}
+ #app[data-quality="3"] header button,#app[data-quality="3"] header #liveArrange{min-height:34px;padding-inline:8px;font-size:12px}
+ #app[data-quality="3"] #hud{gap:2px 8px}#hud[data-desk] #hud-goal{height:16px}#app[data-quality="3"] #hud-goal>b{font-size:12px}
+ #app[data-quality="3"] #managerDock{gap:3px;overflow:hidden auto}
+ #app[data-quality="3"] #flowStatus{min-height:26px;font-size:11.5px;line-height:1.1}
+ #app[data-quality="3"] #focusChoices button{min-height:34px}#app[data-quality="3"] #quickChoices{gap:3px}#app[data-quality="3"] #quickChoices .tile{min-height:40px;padding:2px 3px;gap:0}
+ #app[data-quality="3"] #investAll,#app[data-quality="3"] #dockFoot #interact{min-height:38px}
+}
+/* a big window: the orders beside the street and the cards over it are read from further away */
+@media (min-aspect-ratio:11/10) and (min-width:1500px) and (min-height:860px){
+ #app[data-quality="3"]{grid-template-columns:minmax(0,1fr) clamp(440px,29vw,560px)}
+ #panel[open]{zoom:1.4;max-height:calc((100dvh - 16px)/1.4)}
+}
+@media (min-width:760px) and (min-height:900px) and (max-aspect-ratio:11/10){#panel[open]{zoom:1.3;max-height:calc((100dvh - 16px)/1.3)}}
 </style></head><body data-game="night-stall"><main id="app"><header><div><h1 id="title"></h1><p id="tag"></p></div><div class="controls"><button id="lang"></button><button id="pause"></button><button id="map"></button><button id="book"></button></div></header><div id="hud"></div><section id="market"><canvas id="scene" width="1280" height="720" tabindex="0" aria-label="Night market"></canvas><div id="nightGoal" hidden><span></span><progress max="1" value="0" aria-label="Shift sales target"></progress><button id="closeOpening" type="button" hidden></button></div><span id="modeBadge" hidden></span><button id="routes" aria-expanded="false" aria-controls="actions"></button><nav id="actions" aria-label="Market destinations"><button id="odeng"></button><button id="counter"></button><button id="pad"></button></nav></section><section id="managerDock" hidden aria-label="Shift management"><div id="flowStatus" role="status" aria-live="polite"></div><div id="focusChoices" role="group" aria-label="Owner assignment"></div><div id="quickChoices"></div></section><button id="interact" class="primary" aria-keyshortcuts="Space Enter KeyE"></button><div id="inventory" aria-live="off"></div><div id="orders" aria-live="off"></div><div id="coach" aria-live="polite"><span></span><button id="skip"></button></div><p id="orientation"></p><div id="settings"><button id="sound"></button><label><input type="checkbox" id="reduce"> <span id="reduceLabel"></span></label></div><span id="notice" role="status" aria-live="polite"></span></main><dialog id="panel" aria-labelledby="panelTitle" aria-describedby="panelText"><canvas id="poster" aria-hidden="true"></canvas><h2 id="panelTitle"></h2><div id="panelBody"><p id="panelText"></p><div id="stars"></div><div id="stats"></div><div id="shop"></div><div id="metaShop"></div><div id="extra"></div><div id="adOffers"></div></div><div id="panelDecisions"><div id="rumors"></div><div id="planChoices"></div></div><div id="panelFooter"><button id="main" class="primary"></button><button id="secondary"></button></div></dialog><script src="../music.js"></script><script>/* 작은 게임 상자 — the daily present: seven stamps in a row, one per day you come back.
  * Missing a day never resets anything; the next visit simply gets the next stamp. No server: one small
  * record per game (gamebox:gift:<key>). Each game decides what is inside and hands it out itself.
