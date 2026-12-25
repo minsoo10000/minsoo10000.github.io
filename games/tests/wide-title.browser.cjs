@@ -21,6 +21,8 @@ const GAMES = { 'tower-defense': ['#title .hero', '#btnPlay', '#title .logo'], '
           A.ok(logo.b <= btn.t + 2, 'the name is above the button' + said);
           A.equal(await p.evaluate(([x, y, s]) => !!document.elementFromPoint(x, y)?.closest(s), [(btn.l + btn.r) / 2, (btn.t + btn.b) / 2, go]), true, 'nothing lies over the button');
           A.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'nothing slides sideways');
+          // the daily present of a returning player stands with the words, not alone on the picture
+          if (dir === 'tower-defense') { const x = await p.evaluate(() => { const e = document.createElement('div'); e.className = 'gbgift'; e.textContent = 'x'; document.getElementById('title').insertBefore(e, document.getElementById('runPreview')); const l = e.getBoundingClientRect().left; e.remove(); return l; }); A.ok(x > w * .4, 'the present stands on the right: ' + x); }
           await p.locator(go).click(); A.deepEqual(errors, []); console.log('PASS', engine, dir, w + 'x' + h);
         } catch (e) { bad++; console.error('FAIL', engine, dir, w + 'x' + h, e.message.slice(0, 700), errors); } finally { await c.close(); }
       }
