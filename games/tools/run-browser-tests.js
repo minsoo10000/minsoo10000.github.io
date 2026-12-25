@@ -1,6 +1,6 @@
 /* Runs the real-browser tests of every game and of the hub (Chromium and WebKit through Playwright) and prints a summary.
  * No packages live in this repository, so install Playwright anywhere and point NODE_PATH at it:
- *   npm install --prefix /tmp/pw --no-save playwright@1.63.0 && npx --prefix /tmp/pw playwright install chromium webkit   (once)
+ *   npm install --prefix /tmp/pw --no-save playwright@1.66.1 && npx --prefix /tmp/pw playwright install chromium webkit   (once)
  *   NODE_PATH=/tmp/pw/node_modules node games/tools/run-browser-tests.js             every browser test
  *   ... run-browser-tests.js --shard 2/8         one of eight parts of about equal length (CI runs them in parallel)
  *   ... run-browser-tests.js skiffstamp tap-zoom only files whose path contains one of these words
