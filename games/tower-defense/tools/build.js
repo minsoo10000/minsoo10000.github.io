@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path');
 const src = p => fs.readFileSync(p === 'gift.js' ? path.join(__dirname, '..', '..', p) : path.join(__dirname, '..', 'src', p), 'utf8');
 const FILES = ['gift.js', 'engine.js', 'planning.js', 'i18n.js', 'save.js', 'audio.js', 'view.js', 'garden-art.js', 'garden3d-models.js', 'garden3d.js', 'render.js', 'ads.js', 'ui.js'];
 const shared = p => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8');   // used by every game
-const bundle = list => list.map(f => '/* ---- ' + f + ' ---- */\n' + (f === 'garden3d.js' ? shared('3d/load.js') + '\n' : '') + src(f)).join('\n');
+const bundle = list => list.map(f => '/* ---- ' + f + ' ---- */\n' + (f === 'garden3d.js' ? shared('3d/load.js') + '\n' + shared('3d/props.js') + '\n' : '') + src(f)).join('\n');
 
 function page() {
   let html = src('index.template.html');

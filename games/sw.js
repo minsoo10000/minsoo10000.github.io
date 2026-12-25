@@ -5,7 +5,7 @@
  * Only same-origin GET requests inside this folder are handled; nothing else (ads, other sites) is touched.
  */
 'use strict';
-const VERSION = '2026-12-25.1400e2a6';
+const VERSION = '2026-12-25.a12e1c2f';
 const PREFIX = 'games-box-';
 const CACHE = PREFIX + VERSION;
 const CORE = [

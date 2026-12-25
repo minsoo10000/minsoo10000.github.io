@@ -72,11 +72,11 @@
   };
   // chapter looks: ground colours, leaves, sun, sky, fog
   var PAL = [
-    { g: ['#37604a', '#5b8650', '#7a6048'], leaf: ['#1d5238', '#4fa05a'], rock: ['#4e5c5e', '#98a89c'], sky: ['#1c3258', '#4c7484', '#24402f'], fog: '#1d3a40', sun: '#b8d4ff', rim: '#5a86a8', tuft: '#5fa850' },
-    { g: ['#2c5250', '#4a7866', '#5e5c4a'], leaf: ['#144640', '#3f9a7c'], rock: ['#3c5450', '#86a89c'], sky: ['#16384a', '#3f7a80', '#1a3a36'], fog: '#17383e', sun: '#a8e0e0', rim: '#4a90a0', tuft: '#4fa88a' },
-    { g: ['#464a62', '#666b88', '#6c6268'], leaf: ['#28305a', '#5a68a0'], rock: ['#5a5f7c', '#b0b6d0'], sky: ['#1c1f4a', '#5a5f98', '#2a2a48'], fog: '#25284e', sun: '#ccd0ff', rim: '#7a80d0', tuft: '#7680b8' },
+    { g: ['#2c6040', '#6c9c48', '#a07850'], leaf: ['#184c34', '#6cb84c'], rock: ['#4e5c5e', '#98a89c'], sky: ['#1c3258', '#4c7484', '#24402f'], fog: '#1d3a40', sun: '#b8d4ff', rim: '#5a86a8', tuft: '#5fa850' },
+    { g: ['#22524c', '#4c8c68', '#7a6c4c'], leaf: ['#144640', '#3f9a7c'], rock: ['#3c5450', '#86a89c'], sky: ['#16384a', '#3f7a80', '#1a3a36'], fog: '#17383e', sun: '#a8e0e0', rim: '#4a90a0', tuft: '#4fa88a' },
+    { g: ['#3e426a', '#7074a0', '#86747c'], leaf: ['#28305a', '#5a68a0'], rock: ['#5a5f7c', '#b0b6d0'], sky: ['#1c1f4a', '#5a5f98', '#2a2a48'], fog: '#25284e', sun: '#ccd0ff', rim: '#7a80d0', tuft: '#7680b8' },
     { g: ['#6f8aa2', '#a3bccd', '#6f7480'], leaf: ['#2a5468', '#5f92a4'], rock: ['#6a8094', '#dfeef8'], sky: ['#243c60', '#7fa0bc', '#5a7488'], fog: '#3a5670', sun: '#dcecff', rim: '#8fb8e0', tuft: '#8fb0bc', snow: '#eef7ff' },
-    { g: ['#3f3434', '#5c4a46', '#5a4038'], leaf: ['#3a2020', '#6a3a30'], rock: ['#4a3634', '#94705f'], sky: ['#2c1a2c', '#8a4a3c', '#3a201c'], fog: '#33201f', sun: '#ffd8c0', rim: '#c06a48', tuft: '#8a5a40' }
+    { g: ['#382c2e', '#6c4c42', '#7a4a34'], leaf: ['#3a2020', '#6a3a30'], rock: ['#4a3634', '#94705f'], sky: ['#2c1a2c', '#8a4a3c', '#3a201c'], fog: '#33201f', sun: '#ffd8c0', rim: '#c06a48', tuft: '#8a5a40' }
   ];
   root.EK3M = { use: function () { K = root.G3D.M; }, E: E, parts: parts, PAL: PAL };
 })(typeof window !== 'undefined' ? window : globalThis);

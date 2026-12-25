@@ -7,9 +7,9 @@
   var BALL = { n: '#fff6e4', fire: '#ff7a30', ice: '#7fd8ff', thunder: '#ffdc3c', split: '#b084ff', pierce: '#4fe09c', heavy: '#8d97a6' };
   // floor a and b, side wall, sky glow, accent
   var LAND = {
-    meadow: { f: ['#1e4a44', '#326a50'], wall: '#8a6a44', sky: ['#4fa8c8', '#f0ecc8', '#2c5a48'], sun: '#fff0c8', acc: '#ffd86a' }, cave: { f: ['#2c2c58', '#4a4684'], wall: '#54508a', sky: ['#3a3c88', '#a890e0', '#1c1c40'], sun: '#d8ccff', acc: '#a8f0ff' },
-    snow: { f: ['#34587c', '#5c8cac'], wall: '#b8d0e0', sky: ['#5c9cd8', '#f4faff', '#48708c'], sun: '#fff8ec', acc: '#ffffff' }, castle: { f: ['#4a5478', '#6c78a0'], wall: '#a4a8c0', sky: ['#6c8cd0', '#ffe8d8', '#3c4468'], sun: '#fff0dc', acc: '#ffd890' },
-    desert: { f: ['#5c3c34', '#8a5c3c'], wall: '#d0a468', sky: ['#c88858', '#ffe8b8', '#6c4430'], sun: '#ffe0a8', acc: '#7ad8b0' }, sea: { f: ['#1c5474', '#2c84a0'], wall: '#4c98a8', sky: ['#2c90c0', '#c8fff4', '#143c5c'], sun: '#d8fcff', acc: '#ff9aa8' },
+    meadow: { f: ['#1c4a34', '#3f7c40'], path: '#7c6644', blade: '#86b850', leaf: ['#1c5a38', '#7cc04c'], wall: '#a87c4c', sky: ['#4fa8c8', '#f0ecc8', '#2c5a48'], sun: '#fff0c8', acc: '#ffd86a' }, cave: { f: ['#2c2c58', '#4a4684'], wall: '#54508a', sky: ['#3a3c88', '#a890e0', '#1c1c40'], sun: '#d8ccff', acc: '#a8f0ff' },
+    snow: { f: ['#34587c', '#6c9cbc'], path: '#8cb4cc', wall: '#b8d0e0', sky: ['#5c9cd8', '#f4faff', '#48708c'], sun: '#fff8ec', acc: '#ffffff' }, castle: { f: ['#4a5478', '#6c78a0'], wall: '#a4a8c0', sky: ['#6c8cd0', '#ffe8d8', '#3c4468'], sun: '#fff0dc', acc: '#ffd890' },
+    desert: { f: ['#5c3a30', '#9a683c'], path: '#a87c50', wall: '#d0a468', sky: ['#c88858', '#ffe8b8', '#6c4430'], sun: '#ffe0a8', acc: '#7ad8b0' }, sea: { f: ['#1c5474', '#2c84a0'], wall: '#4c98a8', sky: ['#2c90c0', '#c8fff4', '#143c5c'], sun: '#d8fcff', acc: '#ff9aa8' },
     volcano: { f: ['#3c2430', '#643438'], wall: '#54343c', sky: ['#a04838', '#ffc890', '#30181c'], sun: '#ffd0a0', acc: '#ff7a30' }, stars: { f: ['#241c50', '#44327c'], wall: '#6c58b0', sky: ['#4838a0', '#e0b8ff', '#181038'], sun: '#ecdcff', acc: '#ffe98a' }
   };
   var FACE = { slime: ['#46b04a', '#a4f07c'], bat: ['#7a50d0', '#c8a4ff'], beetle: ['#148c88', '#5ce0c8'], bomb: ['#d03c34', '#ff8c68'], golem: ['#7c8088', '#c4c4b8'], imp: ['#e07420', '#ffc05c'], crate: ['#9c6030', '#dca05c'] };
@@ -88,26 +88,31 @@
   // ------------------------------------------------------------ the table of each land
   function setLand(id, w, h, title) {
     var key = [id, w, h, title].join(); if (key === land) return; land = key; ['floor', 'deco'].forEach(function (k) { S.drop(board[k]); });
-    var L = LAND[id] || LAND.meadow, R = G.rng(id.length * 97 + id.charCodeAt(0) * 13), W = w / U, D = h / U, c1 = new G.T.Color(L.f[0]), c2 = new G.T.Color(L.f[1]), deep = -1.05, dark = P.shade(L.wall, -.35);
+    var L = LAND[id] || LAND.meadow, R = G.rng(id.length * 97 + id.charCodeAt(0) * 13), W = w / U, D = h / U, c1 = new G.T.Color(L.f[0]), c2 = new G.T.Color(L.f[1]), c3 = new G.T.Color(L.path || L.f[1]), deep = -1.05, dark = P.shade(L.wall, -.35);
     view.w = w; view.h = h; board.L = L; board.id = id;
     var g = new G.T.PlaneGeometry(W + 4, D + 6, 60, 80); g.rotateX(-Math.PI / 2);
     var fl = G.make(function (b) { b.add(g, { c: '#ffffff', m: id === 'snow' || id === 'sea' ? [.4, 0, 0, 0] : [.8, 0, 0, 0], warp: function (v) { v.y = deep + P.wave(v.x * 1.1, v.z * 1.1) * .1; } }); });
-    P.paint(fl, function (x, z, c) { var k = P.wave(x * .8, z * .8), ring = Math.abs(Math.hypot(x, z - D * .06) - W * .3), v = Math.max(Math.abs(x) / W, Math.abs(z) / D) * 2; c.copy(c1).lerp(c2, Math.max(0, Math.min(1, .5 + k * .6))); if (ring < .1) c.lerp(c2, .8); c.multiplyScalar(1.02 - .35 * v * v); }); board.floor = S.mesh(fl, { cast: false });
+    P.paint(fl, function (x, z, c) { var k = P.wave(x * .8, z * .8), ring = Math.abs(Math.hypot(x, z - D * .06) - W * .3), v = Math.max(Math.abs(x) / W, Math.abs(z) / D) * 2; c.copy(c1).lerp(c2, Math.max(0, Math.min(1, P.fbm(x * .7 + 50, z * .7 + 50) * 1.7 - .35 + k * .15))); if (L.path) { k = Math.abs(x - Math.sin(z * .42) * W * .13); if (k < 1.5) c.lerp(c3, .8 * Math.min(1, (1.5 - k) * 2.2)); } if (ring < .1) c.lerp(c2, .8); c.multiplyScalar(1.02 - .35 * v * v); }); board.floor = S.mesh(fl, { cast: false });
     board.deco = S.mesh(G.make(function (b) {
+      // what grows or lies on this floor, thickest along the walls: always deep below the balls
+      if (L.blade) { var gl = [], q; for (q = 0; q < 1500; q++) { var gx = (R() - .5) * W * .98, gz = (R() - .5) * D * .98; if (L.path && Math.abs(gx - Math.sin(gz * .42) * W * .13) < 1.25) continue; if (P.fbm(gx * .6 + 9, gz * .6 + 9) < .34) continue; gl.push([gx, deep, gz, .17 + R() * .15]); } P.meadow(b, gl, L.f[0], L.blade); }
+      if (L.leaf) [-1, 1].forEach(function (s) { for (var z = -D / 2 + .6; z < D / 2 - 1.6; z += 1.1 + R() * .9) P.bush(b, s * (W / 2 - .3 - R() * .3), deep, z, .5 + R() * .28, { leaf: L.leaf }, z * 7, R() > .6 ? L.acc : null); });
+      else [-1, 1].forEach(function (s) { for (var z = -D / 2 + .5; z < D / 2 - 1.4; z += .7 + R() * .8) P.stone(b, s * (W / 2 - .25 - R() * .3), deep, z, .2 + R() * .24, { rock: [P.shade(L.f[0], .9), P.mix(L.f[1], L.acc, .25)] }, z * 3, .8); });
       // a raised rim just inside the picture: the walls the balls bounce from
       [-1, 1].forEach(function (s) { b.box(.3, 1.2, D + 2, { at: [s * (W / 2 + .1), -.62, 0], r: .06, c: dark, c2: L.wall, m: M.satin }); }); b.box(W + 1, 1.2, .3, { at: [0, -.62, -D / 2 - .1], r: .06, c: dark, c2: L.wall, m: M.satin });
       for (var i = 0; i < 46; i++) {
         var x = (R() - .5) * W * .96, z = (R() - .5) * D * .96, t = R(), y = deep, s = .7 + R() * .7;
         if (id === 'meadow') t < .7 ? P.tuft(b, x, y, z, s * 1.5, L.f[1], t * 40, '#8cd070') : P.flower(b, x, y, z, s * 1.5, ['#ff9ab8', '#ffe08a', '#ffffff'][i % 3]);
         else if (id === 'cave' || id === 'stars') t < .5 ? b.gem(.12 * s, .5 * s, { at: [x, y + .12, z], rot: [t - .2, t * 40, .3], c: L.wall, c2: L.acc, m: [.15, 0, .3, 0], seg: 5 }) : b.rock(.2 * s, { at: [x, y, z], c: L.f[0], c2: L.f[1], seed: i });
-        else if (id === 'snow') t < .4 ? P.pine(b, x, y, z, s * .42, ['#2c5c70', '#6ca8b8'], t * 30, '#f4faff') : b.ball(.28 * s, { at: [x, y, z], s: [1.4, .4, 1], c: '#a8ccdc', c2: '#e8f6ff', seg: 9 });
-        else if (id === 'castle') { if (t < .8) b.box(.8 + R() * .5, .12, .5, { at: [x, y + .03, z], rot: [0, (i % 2) * .05, 0], c: L.f[0], c2: L.f[1], r: .04 }); else b.cyl(.2, .24, .3, { at: [x, y + .1, z], c: L.wall, seg: 10 }); }
+        else if (id === 'snow') t < .4 ? P.fir(b, x, y, z, s * .26, { leaf: ['#2c5c70', '#6ca8b8'] }, i, 0, '#f4faff') : b.ball(.28 * s, { at: [x, y, z], s: [1.4, .4, 1], c: '#a8ccdc', c2: '#e8f6ff', seg: 9 });
+        else if (id === 'castle') { if (t < .8) b.box(.8 + R() * .5, .12, .5, { at: [x, y - .02, z], rot: [0, (i % 2) * .05, 0], c: L.f[0], c2: L.f[1], r: .04 }); else b.cyl(.2, .24, .3, { at: [x, y + .1, z], c: L.wall, seg: 10 }); }
         else if (id === 'desert') { if (t < .35) { b.cyl(.09, .1, .5 * s, { at: [x, y + .2, z], c: '#3c7c50', c2: '#7cc078', seg: 8 }); b.ball(.1, { at: [x, y + .46 * s, z], c: '#7cc078', seg: 8 }); } else b.rock(.2 * s, { at: [x, y, z], c: L.f[0], c2: '#e0b070', seed: i }); }
         else if (id === 'sea') { if (t < .5) P.range(4, function (q, a) { b.tube([[x, y, z], [x + Math.cos(a) * .1, y + .2, z + Math.sin(a) * .1], [x + Math.cos(a) * .2, y + .36 * s, z + Math.sin(a) * .2]], .045, { c: ['#ff7c8c', '#ffb060', '#c07cf0'][i % 3], c2: '#fff0dc' }); }); else b.star(5, .2 * s, .09 * s, .06, { at: [x, y + .08, z], rot: [-Math.PI / 2, 0, t * 9], c: '#ff9a7c', c2: '#ffd0a8' }); }
         else t < .45 ? b.ball(.22 * s, { at: [x, y - .06, z], s: [1.6, .5, 1], c: '#ff5a10', m: [.6, 0, .4, 0], seg: 10 }) : b.rock(.26 * s, { at: [x, y, z], c: L.f[0], c2: '#8c5048', seed: i });
       }
     }));
-    S.light({ sky: L.sky, fog: [L.sky[2], 60, 300], sunColor: L.sun, sunPower: 2.5, sunDir: [-.55, 1, -.5], hemi: .75, rim: L.sky[1], exposure: 1.02, envPower: .8, shadow: 9 });
+    // the light keeps only half of the colour of its sky, or floor and creatures all turn into one colour
+    S.light({ sky: L.sky.map(function (c) { return P.mix(c, '#a4a4a0', .5); }), fog: [L.sky[2], 60, 300], sunColor: P.mix(L.sun, '#ffffff', .4), sunPower: 2.9, sunDir: [-.62, 1, -.45], hemi: .8, rim: L.sky[1], exposure: 1.03, envPower: .5, shadow: 9 });
   }
 
   // ------------------------------------------------------------ one frame

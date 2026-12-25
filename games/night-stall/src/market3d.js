@@ -155,7 +155,7 @@
 
   // ------------------------------------------------------------ the six streets
   var LOOK = {
-    1: { sky: ['#14223c', '#53688a', '#5a4032'], g: ['#5a6a70', '#76837f'], wall: ['#5a4436', '#8a6a50'], roof: '#33464e', fog: '#1a2c3c', moon: '#a8c4ff', lan: ['#ff9a3c', '#ffb85a'] },
+    1: { sky: ['#14223c', '#53688a', '#5a4032'], g: ['#5c5f66', '#86817c'], mosaic: '#b4805a', wall: ['#6e4c38', '#b07c54'], roof: '#33464e', fog: '#1a2c3c', moon: '#a8c4ff', lan: ['#ff9a3c', '#ffb85a'] },
     2: { sky: ['#0e2038', '#3f7088', '#3a4a4a'], g: ['#77604a', '#96795a'], wall: ['#3f5a68', '#6f8c94'], roof: '#9a4a38', fog: '#143246', moon: '#a0d4ff', lan: ['#ffc05a', '#ff8a5a'], sea: 1 },
     3: { sky: ['#1a1a3e', '#5a5088', '#4a3a48'], g: ['#61617c', '#7f7c90'], wall: ['#54425a', '#85688a'], roof: '#3a3a5c', fog: '#22244a', moon: '#c0b8ff', lan: ['#ff7a8a', '#ffc05a', '#8ad0ff'], sea: 1 },
     4: { sky: ['#12281f', '#4c7460', '#4a4434'], g: ['#6e6e68', '#8e8a7c'], wall: ['#6a3a30', '#a05a44'], roof: '#2f4a42', fog: '#1a3a2e', moon: '#d4e4dc', lan: ['#ff8a6a', '#ffd070', '#9ae08a'], pine: 1 },
@@ -167,8 +167,8 @@
     var zb = at(W / 2, sky + 26).z, zf = at(W / 2, H + 40).z, half = function (z) { return W / 2 / U * (view.d - z * Math.cos(TILT)) / view.d; }, hb = half(zb) + 1, hf = half(zf), snow = L.snow;
     var a = new G.T.Color(L.g[0]), b2 = new G.T.Color(L.g[1]), q = new G.T.Color();
     out.push(S.mesh(G.make(function (b) {   // paving, or planks on the pier, or moon dust
-      var deck = ch === 2, w = deck ? 5.2 : 2.3, d = deck ? .72 : 1.35; b.box(hb * 2 + 8, .3, zf - zb + 14, { at: [0, -.32, (zb + zf) / 2 - 3], c: P.shade(L.g[0], .45), r: 0 });
-      for (var z = zb - .2, n = 0; z < zf; z += d, n++) for (var x = -hb - 2 - (n % 2) * w / 2; x < hb + 2; x += w) { if (Math.abs(x + w / 2) > half(z) + w) { R(); continue; } var t = R(); q.copy(a).lerp(b2, t); if (t > .9) q.multiplyScalar(.86); b.box(w - .07, .2, d - .07, { at: [x + w / 2, -.1 + (t - .5) * .02, z + d / 2], c: '#' + q.getHexString(), r: .045, m: L.moonland ? [.7, 0, .03, 0] : [.62, 0, 0, 0] }); }
+      var deck = ch === 2, w = deck ? 3.4 : 1.3, d = deck ? .62 : .82, mid = (zb + zf) / 2 + 1, warm = new G.T.Color(L.mosaic || '#a8805c'); b.box(hb * 2 + 8, .3, zf - zb + 14, { at: [0, -.32, (zb + zf) / 2 - 3], c: P.shade(L.g[0], .45), r: 0 });
+      for (var z = zb - .2, n = 0; z < zf; z += d, n++) for (var x = -hb - 2 - (n % 2) * w / 2; x < hb + 2; x += w) { if (Math.abs(x + w / 2) > half(z) + w) { R(); continue; } var t = R(); q.copy(a).lerp(b2, t); if (t > .9) q.multiplyScalar(.8); if (!deck) { var rr = Math.hypot(x + w / 2, (z + d / 2 - mid) * 1.1), ed = half(z) - Math.abs(x + w / 2); if (rr > 3.6 && rr < 4.5 || rr < 1.1 || ed > .7 && ed < 1.7) q.lerp(warm, .62); } b.box(w - .07, .2, d - .07, { at: [x + w / 2, -.1 + (t - .5) * .02, z + d / 2], c: '#' + q.getHexString(), r: deck ? .035 : .06, m: L.moonland ? [.6, 0, .03, 0] : [.42 + t * .2, 0, 0, 0] }); }
       if (snow) for (var i = 0; i < 40; i++) { z = zb + R() * (zf - zb); var sd = R() < .5 ? -1 : 1; b.ball(.5 + R() * .7, { at: [sd * (half(z) - R() * .8), -.05, z], s: [1.3, .35, 1], c: '#dcE8f4', c2: snow, seg: 10 }); }
     }), { cast: false }));
     if (L.sea) { var wg = new G.T.PlaneGeometry(80, 40, 1, 1); wg.rotateX(-Math.PI / 2); wg.translate(0, -.7, zb - 21); out.push(G.water(S, wg, { deep: ch === 2 ? '#0f3a54' : '#2a2a64', light: ch === 2 ? '#8ae0e8' : '#c8a8ff', scale: .16 })); }
@@ -179,7 +179,7 @@
         for (i = 0; i < 4; i++) boat(b, -hb + (i + .6) * hb / 2, -.55, zb - 3.4 - i % 2 * 2.8, 1 + R() * .3, i, L);
         if (ch === 3) { b.tube([[-hb - 4, -.4, zb - 9], [-hb / 2, 1.8, zb - 9], [0, 2.4, zb - 9], [hb / 2, 1.8, zb - 9], [hb + 4, -.4, zb - 9]], .3, { c: '#8a5a5a', c2: '#e0a888', seg: 40, sides: 8, s: [1, 1, 1] }); }
       } else for (i = 0, x = -hb - 1; x < hb + 1; i++) { t = 3 + R() * 1.4; house(b, x + t / 2, zb - 1.7, t - .15, 3 + R() * 1.6, 2.4, L, i, R); if (R() < .9) house(b, x + t / 2 + 1, zb - 5.2, t, 4.4 + R() * 1.6, 2.4, L, i + 3, R); x += t; }
-      if (L.pine) for (i = 0; i < 26; i++) { x = (R() * 2 - 1) * (hb + 2); P.pine(b, x, 0, zb - 3.4 - R() * 6, 1.7 + R(), snow ? ['#3a6470', '#8ab4bc'] : ['#1f4a38', '#5a9a5c'], i, snow); }
+      if (L.pine) for (i = 0; i < 26; i++) { x = (R() * 2 - 1) * (hb + 2); P.fir(b, x, 0, zb - 3.4 - R() * 6, (1.7 + R()) * .56, { leaf: snow ? ['#3a6470', '#8ab4bc'] : ['#1f4a38', '#5a9a5c'] }, i, 1, snow); }
       // things along both sides, always near the edge
       for (var y = 190, k = 0; y < H; y += 150, k++) [-1, 1].forEach(function (sd, j) {
         var v = at(sd < 0 ? 26 : W - 26, y + (j ? 60 : 0)), id = (k * 2 + j + ch) % 4;
@@ -192,7 +192,7 @@
     var lights0 = lights; lights = []; world = { meshes: out, L: L, ch: ch, zb: zb, hb: hb, lights: lights0, strings: [] };
     // strings of paper lanterns across the street
     var rows = style.lanterns ? 3 : 2; for (var r = 0; r < rows; r++) { var z0 = zb + .7 + r * .9 + (r > 1 ? (zf - zb) * .3 : 0), hx = half(z0) + .8, n = Math.max(5, Math.round(hx * .95)), pts = [], y0 = 4.3 + r * .15; for (var i = 0; i <= 12; i++) { var u = i / 12 * 2 - 1; pts.push([u * hx, y0 - (1 - u * u) * 1.05, z0]); } if (r > 1) y0 += .5; world.strings.push({ z: z0, hx: hx, n: n, y: y0 }); if (r > 1) pts.forEach(function (p) { p[1] += .5; }); out.push(S.mesh(G.make(function (b) { b.tube(pts, .025, { c: '#1a2228', seg: 30, sides: 4 }); }), { cast: false })); }
-    S.light({ sky: L.sky, fog: [L.fog, view.d + 8, view.d + 40], back: L.fog, sunColor: L.moon, sunPower: 1.75, sunDir: [-.55, .85, .5], hemi: .72, rim: L.moon, exposure: 1.02, envPower: .7, shadow: 10 }); S.aim(G.V(0, 0, 0), Math.min(20, Math.max(W, H / Math.sin(TILT)) / 2 / U + 1));
+    S.light({ sky: L.sky, fog: [L.fog, view.d + 8, view.d + 40], back: L.fog, sunColor: L.moon, sunPower: 1.9, sunDir: [-.6, .75, .45], hemi: .8, rim: L.moon, exposure: 1.08, envPower: .5, shadow: 10 }); S.aim(G.V(0, 0, 0), Math.min(20, Math.max(W, H / Math.sin(TILT)) / 2 / U + 1));
   }
   var lights = [];
   function house(b, x, z, w, h, d, L, i, R) {
@@ -213,9 +213,9 @@
   }
   function open(ch, style) { var now = root.performance.now(), dt = Math.min(.1, (now - then) / 1000 || 0); then = now; build(ch, style); S.begin(dt); A.dt = dt; Object.keys(boards).forEach(function (k) { boards[k].visible = false; }); }
   function close(still, spots) {
-    var Q = S.quads, t = still ? 0 : S.time, L = world.L; world.strings.forEach(function (r, j) { for (var i = 0; i < r.n; i++) { var u = (i + .5) / r.n * 2 - 1, x = u * r.hx, y = r.y - (1 - u * u) * 1.05 - .42, c = L.lan[(i + j) % L.lan.length]; pools.lantern.put(x, y, r.z, 0, 1, { rz: Math.sin(t * 1.1 + i * 1.7) * .07, color: c, glow: .06 }); Q.glow(x, y, r.z + .2, 1.1, c, .38); } });
+    var Q = S.quads, t = still ? 0 : S.time, L = world.L; world.strings.forEach(function (r, j) { for (var i = 0; i < r.n; i++) { var u = (i + .5) / r.n * 2 - 1, x = u * r.hx, y = r.y - (1 - u * u) * 1.05 - .42, c = L.lan[(i + j) % L.lan.length]; pools.lantern.put(x, y, r.z, 0, 1, { rz: Math.sin(t * 1.1 + i * 1.7) * .07, color: c, glow: .06 }); Q.glow(x, y, r.z + .2, 1.1, c, .38); if (i % 2 === j % 2) Q.flat(0, x, .03, r.z + 1.2 + j * 1.6, 2.7, c, .26, .1, 1, 1.9); } });
     world.lights.forEach(function (q) { Q.glow(q[0], q[1], q[2] + .3, q[4], q[3], .4); }); if (!still) for (var i = 0; i < 16; i++) Q.glow(((i * .618 + t * .004) % 1 * 2 - 1) * world.hb, 1 + (i * .37 % 1) * 3 + Math.sin(t * .7 + i) * .3, world.zb + (i * .77 % 1) * 16, .07, world.L.snow ? '#ffffff' : '#ffe09a', .7 * Math.max(0, Math.sin(t * 1.3 + i * 2.1)));
-    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 3.2, v.z + 1.6); l.intensity = [38, 30][i] * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .03); }); return S.end(A.dt);
+    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 3.2, v.z + 1.6); l.intensity = [58, 48][i] * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .03); }); return S.end(A.dt);
   }
   // the whole night: fill() places everything
   A.frame = function (cv, p, o, fill) { under(cv, p.W, p.H); open(o.chapter, o.style || {}); fill(A); return close(o.still, [p.kitchen, p.hall]); };

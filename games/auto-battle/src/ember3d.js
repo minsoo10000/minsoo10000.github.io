@@ -32,9 +32,12 @@
     var ground = G.make(function (b) { b.add(gg, { c: '#ffffff', m: [.95, 0, 0, 0], warp: function (v) { v.y = hill(v.x, v.z); } }); }), c0 = new G.T.Color(p.g[0]), c1 = new G.T.Color(p.g[1]), c2 = new G.T.Color(p.g[2]);
     P.paint(ground, function (x, z, c) {
       var d = Math.hypot(x, z), w = P.wave(x * .55, z * .55), trail = Math.exp(-Math.pow(Math.sin(Math.atan2(z, x) * 2 + .5 + d * .09) * d * .55, 2)) * .5 * (n === 3 ? .5 : 1), dirt = Math.max(0, Math.min(1, (3.9 + w * .9 - d) / 1.6)), e = Math.max(0, Math.min(1, edge(x, z) / 7));
-      c.copy(c0).lerp(c1, Math.max(0, Math.min(1, .5 + w * .7))).lerp(c2, Math.max(dirt * .85, trail)); c.multiplyScalar(1 - e * .45);
+      c.copy(c0).lerp(c1, Math.max(0, Math.min(1, .5 + w * .7))).lerp(c2, Math.max(dirt * .85, trail)); c.multiplyScalar((.84 + P.fbm(x * .9 + 40, z * .9 + 40) * .36) * (1 - e * .4));
     });
     out.push(S.mesh(ground, { cast: false }));
+    // a carpet of grass, thin where feet walk; low, so nobody can hide in it
+    var gl = []; for (var q0 = 0; q0 < 2600; q0++) { var gx = (R() * 2 - 1) * (hw + 3), gz = (R() * 2 - 1) * (hh + 3), gd = Math.hypot(gx, gz), thick = P.fbm(gx * .45 + 20, gz * .45 + 20), tr = Math.pow(Math.sin(Math.atan2(gz, gx) * 2 + .5 + gd * .09) * gd * .55, 2); if (gd < 3.3 || tr < .5 || thick < (n === 4 ? .56 : .36)) continue; gl.push([gx, hill(gx, gz) - .02, gz, .16 + thick * .2]); }
+    out.push(S.mesh(G.make(function (b) { P.meadow(b, gl, p.g[0], n === 3 ? '#f4fbff' : P.mix(p.tuft, '#fff0a0', .22)); }), { cast: false }));
     // small things in the clearing: nothing that could be taken for a foe or hide one
     out.push(S.mesh(G.make(function (b) {
       var a0; for (var i = 0; i < 620; i++) {
@@ -56,13 +59,13 @@
         if (n === 4) t < .62 ? P.dead(b, x, y, z, s, t * 20) : b.rock(.5 + R() * .7, { at: [x, y + .2, z], s: [1, 1.5, 1], c: p.rock[0], c2: p.rock[1], seed: i });
         else if (n === 2 && t < .2) { var h = 1 + R() * 2.2; b.cyl(.34, .4, h, { at: [x, y + h / 2, z], rot: [(R() - .5) * .3, 0, (R() - .5) * .3], c: '#7a80a4', c2: '#c8cee8', seg: 10, flat: true }); b.box(1, .22, 1, { at: [x, y + .1, z], c: '#8a90b4' }); }
         else if (n === 1 && t < .3) { P.shroom(b, x, y, z, 2.6 + R() * 2.4, t < .15 ? '#4fd0c0' : '#7a9cf0'); }
-        else if (t < .78) P.pine(b, x, y, z, s, p.leaf, t * 40, p.snow); else if (t < .9 && n !== 3) P.tree(b, x, y, z, s, p.leaf, t * 30); else b.rock(.6 + R() * .5, { at: [x, y + .2, z], c: p.rock[0], c2: p.rock[1], seed: i });
+        else if (t < .7) { if (d > 6) P.pine(b, x, y, z, s, p.leaf, t * 40, p.snow); else P.fir(b, x, y, z, s * .6, { leaf: p.leaf }, i, d < 2.6 ? 1 : 0, p.snow); } else if (t < .9 && n !== 3) { if (d > 6) P.tree(b, x, y, z, s, p.leaf, t * 30); else P.oak(b, x, y, z, s * .5, { leaf: p.leaf }, i, d < 2.6 ? 1 : 0); } else b.rock(.6 + R() * .5, { at: [x, y + .2, z], c: p.rock[0], c2: p.rock[1], seed: i });
       }
     })));
-    if (n === 1) { var wet = G.make(function (b) { [[-.62, -.5, 2.6], [.66, .42, 2.9], [.55, -.72, 1.9], [-.6, .7, 2.1]].forEach(function (q) { b.cyl(q[2], q[2], .02, { at: [q[0] * hw, .035, q[1] * hh], s: [1, 1, .72], seg: 26 }); }); }); out.push(G.water(S, wet, { deep: '#0f3f4c', light: '#8fe0d0', scale: .2, alpha: .8 })); }
+    if (n === 1) { var wet = G.make(function (b) { [[-.62, -.5, 2.6], [.66, .42, 2.9], [.55, -.72, 1.9], [-.6, .7, 2.1]].forEach(function (q) { b.cyl(q[2], q[2], .02, { at: [q[0] * hw, .035, q[1] * hh], s: [1, 1, .72], seg: 26 }); }); }); out.push(G.water(S, wet, { deep: '#123f48', light: '#4a9a94', scale: .1, alpha: .85 })); }
     world = { meshes: out, p: p, n: n, hw: hw, hh: hh }; fitKey = ''; if (mode === 'play') light();
   }
-  function light() { var p = world.p; S.light({ sky: p.sky, fog: [p.fog, 60, 110], back: null, sunColor: p.sun, sunPower: 1.25, sunDir: [-.55, .8, .3], hemi: .6, rim: p.rim, exposure: 1.12, envPower: .62, shadow: 11 }); S.aim(G.V(0, 0, 0), 12.5); S.haze((A.far || 60) + 8, (A.far || 60) + 44); }
+  function light() { var p = world.p; S.light({ sky: p.sky.map(function (c) { return P.mix(c, '#6c747c', .45); }), fog: [p.fog, 60, 110], back: null, sunColor: p.sun, sunPower: 1.9, sunDir: [-.6, .7, .25], hemi: .72, rim: p.rim, exposure: 1.12, envPower: .42, shadow: 11 }); S.aim(G.V(0, 0, 0), 12.5); S.haze((A.far || 60) + 8, (A.far || 60) + 44); }
   function setMode(m) { if (mode === m) return; mode = m; if (dome) dome.visible = m === 'title'; S.rig.set = false; fitKey = ''; S.parts.length = 0; home = {}; S.camera.fov = m === 'title' ? 27 : 14; if (m === 'play') light(); }
 
   // ------------------------------------------------------------ the campfire that is you
@@ -73,9 +76,9 @@
     [[-.5, -.18, .62, .3], [.52, -.16, .58, -.3], [-.2, -.4, .72, .12], [.25, -.42, .8, -.14]].forEach(function (q, i) { var u = o.calm ? 1 : 1 + Math.sin(t * (7 + i) + i * 2) * .14; f.put(x + q[0] * w, y, z + q[1] * w, i, 1, { sx: w * .68, sy: h * q[2] * u, sz: w * .68, rz: q[3], color: c[0] }); });
     f.put(x, y, z, 0, 1, { sx: w * 1.32, sy: h * (1 + bob), sz: w * 1.15, color: c[0], flash: o.flash }); f.put(x, y + .02, z + .22 * w, 0, 1, { sx: w * 1.0, sy: h * .72 * (1 - bob), sz: w, color: c[1], glow: .15, flash: o.flash }); f.put(x, y + .04, z + .42 * w, 0, 1, { sx: w * .72, sy: h * .47 * (1 + bob * 1.6), sz: w * .8, color: c[2], glow: .2 });
     var fs = w * 1.25; part(!o.calm && Math.floor(t * 10) % 37 === 0 ? 'blink' : 'face', 2, { shadow: false }).put(x, y + h * .235 + .02, z + .82 * w, 0, fs, { rx: -.28 });
-    Q.glow(x, y + h * .4, z - .6, 2.4 * w, c[0], .3); Q.flat(0, x, .06, z, 4.2 + 2 * g + 2.2 * o.hp, c[0], .14 * (.5 + .5 * o.hp));
+    Q.glow(x, y + h * .4, z - .6, 2.4 * w, c[0], .3); Q.flat(0, x, .06, z, 4.2 + 2 * g + 2.2 * o.hp, c[0], .14 * (.5 + .5 * o.hp)); Q.flat(0, x, .05, z, 7.5 + 3 * o.hp, c[1], .1 * (.4 + .6 * o.hp));
     if (!o.calm) for (var i = 0; i < 9 + 8 * g; i++) { var u = (t * (.28 + i % 4 * .07) + i * .37) % 1, a = i * 2.4 + t * .4; Q.glow(x + Math.cos(a) * (.25 + u * .7) * w, y + .7 * h + u * 2.6, z + Math.sin(a) * .4 * w, .085 * (1 - u) + .025, i % 3 ? c[1] : c[2], (1 - u) * .95); }
-    var fl = o.calm ? 1 : 1 + .06 * Math.sin(t * 7.3) + .04 * Math.sin(t * 13.1); fire.color.set(P.mix(c[0], c[1], .45)); fire.position.set(x, 3.1 + .3 * k, z + .9); fire.intensity = (52 + 74 * o.hp) * (.8 + .3 * g) * fl; fire.distance = 19 + 5 * g;
+    var fl = o.calm ? 1 : 1 + .06 * Math.sin(t * 7.3) + .04 * Math.sin(t * 13.1); fire.color.set(P.mix(c[0], c[1], .45)); fire.position.set(x, 3.1 + .3 * k, z + .9); fire.intensity = (74 + 96 * o.hp) * (.8 + .3 * g) * fl; fire.distance = 19 + 5 * g;
   }
 
   // ------------------------------------------------------------ foes

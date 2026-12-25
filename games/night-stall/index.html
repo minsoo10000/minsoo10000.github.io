@@ -1187,6 +1187,59 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     b.cyl(r * .86, r * .9, .05, { at: [0, .01, 0], c: '#1c1414', seg: 18 }); P.range(3, function (i, a) { P.log(b, 0, r * (.16 + i * .06), 0, r * 1.45, r * .11, a * .5 + .3, '#4a2c1e', .07 * (i - 1)); });
     P.range(8, function (i, a) { b.rock(r * .09, { at: [Math.cos(a * 1.7) * r * .5, r * .07, Math.sin(a * 1.7) * r * .5], c: '#ff6a2a', m: K.glow, seed: i }); });
   };
+  // shared growing things: rich leaves, grass and stones. L: { leaf: [deep, light], bark, rock: [dark, light] }
+  // smooth value noise 0..1, two or three octaves of it make soil, moss and rock look worn instead of painted
+  function h2(x, y) { var v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); }
+  function vn(x, y) { var i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; }
+  function fbm(x, y) { return vn(x, y) * .55 + vn(x * 2.1 + 7, y * 2.1) * .3 + vn(x * 4.7, y * 4.7 + 3) * .15; }
+  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function C(c) { return new G.T.Color(c); }
+  // raw points for a builder: leaves and grass, each with a colour of its own and a soft normal that is not the leaf's own
+  function pusher(b) {
+    var M = b.stack[b.stack.length - 1], v = G.V(0, 0, 0);
+    return { at: function (x, y, z, nx, ny, nz, c, k, sway, glow) { v.set(x, y, z).applyMatrix4(M); b.p.push(v.x, v.y, v.z); v.set(nx, ny, nz).transformDirection(M); b.n.push(v.x, v.y, v.z); b.c.push(c.r * k, c.g * k, c.b * k); b.m.push(.78, 0, glow || 0, sway || 0); return b.p.length / 3 - 1; }, tri: function (i, j, k) { b.i.push(i, j, k); } };
+  }
+  // a cloud of leaves round a dark heart. n leaves of size q; light tips on top, deep shade below
+  function leaves(b, x, y, z, r, n, q, c0, c1, seed, o) {
+    o = o || {}; var sy = o.sy || .86, A0 = C(c0), A1 = C(c1), cc = C(c0), push, i;
+    b.ball(r * .86, { at: [x, y, z], s: [1, sy, 1], c: P.shade(c0, .5), c2: P.mix(c0, c1, .3), m: [.95, 0, 0, .1], seg: 9 }); push = pusher(b);
+    for (i = 0; i < n; i++) {
+      var dy = 1 - (i + .5) / n * 1.82, rr = Math.sqrt(Math.max(0, 1 - dy * dy)), a = i * 2.39996 + seed, h = h2(i + seed, seed * 3.1), g = h2(seed, i * 1.7), dx = Math.cos(a) * rr, dz = Math.sin(a) * rr, R = r * (.84 + h * .3), px = x + dx * R, py = y + dy * R * sy, pz = z + dz * R;
+      // two directions across the surface, turned at random
+      var tx = -dz, ty = 0, tz = dx, tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl; var bx = dy * tz, by = dz * tx - dx * tz, bz = -dy * tx, w = g * 6.283, cs = Math.cos(w), sn = Math.sin(w), ux = tx * cs + bx * sn, uy = by * sn, uz = tz * cs + bz * sn, wx = -tx * sn + bx * cs, wy = by * cs, wz = -tz * sn + bz * cs, s = q * (.7 + h * .6);
+      cc.copy(A0).lerp(A1, clamp(.12 + (dy * .5 + .5) * .62 + (g - .5) * .5)); var nx = dx, ny = dy + .35, nz = dz + .1, sw = o.sway == null ? .22 : o.sway;
+      var p0 = push.at(px - ux * s, py - uy * s, pz - uz * s, nx, ny, nz, cc, .72, sw), p1 = push.at(px + wx * s * .52 + dx * s * .14, py + wy * s * .52 + dy * s * .14, pz + wz * s * .52 + dz * s * .14, nx, ny, nz, cc, .95, sw), p2 = push.at(px + ux * s + dx * s * .5, py + uy * s + dy * s * .5, pz + uz * s + dz * s * .5, nx, ny, nz, cc, 1.16, sw), p3 = push.at(px - wx * s * .52 + dx * s * .14, py - wy * s * .52 + dy * s * .14, pz - wz * s * .52 + dz * s * .14, nx, ny, nz, cc, .95, sw);
+      push.tri(p0, p2, p1); push.tri(p0, p3, p2);
+    }
+  }
+  // a round-headed tree; fine: 0 far away, 1 in the middle, 2 beside the road
+  function oak(b, x, y, z, s, L, seed, fine) {
+    b.at(x, y, z, function () {
+      var c0 = L.leaf[0], c1 = L.leaf[1], bark = L.bark || '#5a4030', H = [[0, 2.5, 0, .82], [.72, 2.15, .12, .58], [-.74, 2.22, .05, .6], [.12, 3.02, -.1, .56], [-.22, 1.98, .5, .5], [.42, 2.6, .42, .46]], n = [46, 90, 190][fine], q = [.3, .22, .16][fine];
+      b.tube([[.04, -.15, 0], [0, .5, .02], [.07, 1.1, 0], [-.02, 1.9, 0]], .15, { c: P.shade(bark, .6), c2: P.mix(bark, '#ffffff', .12), seg: 7, sides: fine ? 8 : 5, m: [.95, 0, 0, 0] });
+      if (fine) { b.tube([[.03, 1.1, 0], [.3, 1.5, .08], [.6, 1.95, .1]], .065, { c: bark, seg: 5, sides: 6 }); b.tube([[.02, 1.25, 0], [-.32, 1.65, .04], [-.62, 2.0, .05]], .06, { c: bark, seg: 5, sides: 6 }); P.range(5, function (i, a) { b.tube([[Math.cos(a) * .06, .3, Math.sin(a) * .06], [Math.cos(a) * .2, .07, Math.sin(a) * .2], [Math.cos(a) * .42, -.04, Math.sin(a) * .42]], .06, { c: P.shade(bark, .75), seg: 4, sides: 5 }); }); }
+      H.slice(0, fine ? 6 : 4).forEach(function (h, i) { leaves(b, h[0], h[1], h[2], h[3], n, q, i % 2 ? P.mix(c0, c1, .16) : c0, i % 3 ? c1 : P.mix(c1, '#fff0a0', .22), seed + i * 7.7); });
+    }, 0, seed, 0, s);
+  }
+  // a conifer: tiers of drooping sprays over a dark heart
+  function fir(b, x, y, z, s, L, seed, fine, snow) {
+    b.at(x, y, z, function () {
+      var c0 = C(L.leaf[0]), c1 = C(L.leaf[1]), sn = snow ? C(snow) : null, cc = C(c0), T = fine ? 7 : 5, N = [9, 12, 16][fine], push, i, j; b.cyl(.07, .13, .8, { at: [0, .25, 0], c: '#4a3426', seg: 6 });
+      for (i = 0; i < T; i++) b.cone(.72 * (1 - i / (T + .6)), .95, { at: [0, .85 + i * 2.15 / T, 0], c: P.shade(L.leaf[0], .42), c2: P.shade(L.leaf[0], .85), m: [.95, 0, 0, .05 + i * .05], seg: 8 }); push = pusher(b);
+      for (i = 0; i < T; i++) for (j = 0; j < N * 2; j++) {
+        var row = j >= N ? 1 : 0, h = h2(i * 9 + j, seed), a = (j + row * .5 + h * .6) / N * 6.283 + i * .7, R = (1 - i / (T + .6)) * (.98 + h * .22) * (row ? .74 : 1), yy = .52 + i * 2.15 / T + row * .16, ca = Math.cos(a), sa = Math.sin(a), wd = 2.5 / N * R * (.9 + h * .4), sw = .05 + i * .06, k = .75 + h * .5;
+        cc.copy(c0).lerp(c1, clamp(.18 + i / T * .4 + h * .35 + (row ? .1 : 0))); if (sn && (h > .32 || row)) cc.lerp(sn, .55 + h * .4);
+        var p0 = push.at(ca * R * .3, yy + .36 * (1.1 - i / T * .5), sa * R * .3, ca * .5, 1, sa * .5, cc, k * .7, sw), p1 = push.at(ca * R * .68 - sa * wd, yy + .06, sa * R * .68 + ca * wd, ca, .7, sa, cc, k * .9, sw), p2 = push.at(ca * R * 1.05, yy - .16, sa * R * 1.05, ca, .45, sa, cc, k * 1.15, sw), p3 = push.at(ca * R * .68 + sa * wd, yy + .06, sa * R * .68 - ca * wd, ca, .7, sa, cc, k * .9, sw);
+        push.tri(p0, p1, p2); push.tri(p0, p2, p3);
+      }
+      b.cone(.1, .42, { at: [0, .95 + 2.15, 0], c: L.leaf[0], c2: snow || L.leaf[1], seg: 6, m: [.8, 0, 0, .4] });
+    }, 0, seed, 0, s);
+  }
+  function bush(b, x, y, z, s, L, seed, berry) { b.at(x, y, z, function () { [[0, .32, 0, .42], [.4, .22, .06, .3], [-.42, .24, 0, .32]].forEach(function (q, i) { leaves(b, q[0], q[1], q[2], q[3], 46, .13, L.leaf[0], L.leaf[1], seed + i * 3, { sway: .1 }); }); if (berry) for (var i = 0; i < 7; i++) b.ball(.05, { at: [Math.cos(i * 2.4) * .5, .34 + h2(i, seed) * .28, .26 + h2(seed, i) * .16], c: berry, m: K.satin, seg: 6 }); }, 0, seed, 0, s); }
+  // blades of grass, one triangle each, lit from above so a meadow reads as one soft carpet
+  function meadow(b, list, c0, c1) { var push = pusher(b), A0 = C(c0), A1 = C(c1), cc = C(c0); list.forEach(function (q, n) { for (var i = 0; i < 5; i++) { var h = h2(n, i), a = h2(i, n) * 6.283, l = q[3] * (.6 + h * .8), w = .018 + q[3] * .035, x = q[0] + Math.cos(a) * q[3] * .3, z = q[2] + Math.sin(a) * q[3] * .3, lean = (h - .4) * l * .7; cc.copy(A0).lerp(A1, clamp(h2(n * 3, 5) * .7 + h * .4)); push.tri(push.at(x - w, q[1], z, 0, 1, .2, cc, .55, 0), push.at(x + w, q[1], z, 0, 1, .2, cc, .55, 0), push.at(x + Math.cos(a) * lean, q[1] + l, z + Math.sin(a) * lean, 0, 1, .2, cc, 1.25, .5)); } }); }
+  function stone(b, x, y, z, r, L, seed, sy, moss) { var from = b.c.length / 3; b.add(new G.T.CylinderGeometry(.001, .001, 0, 3), { c: L.rock[0] }); b.ball(r, { at: [x, y, z], s: [1.15, sy || .8, 1], rot: [0, seed, 0], c: P.shade(L.rock[0], .8), c2: L.rock[1], m: [.92, 0, 0, 0], seg: 11, warp: function (v) { var k = .78 + vn(v.x / r * 1.6 + seed * 3.7, v.z / r * 1.6 + v.y / r * 1.3) * .5; v.multiplyScalar(k); } }); if (moss) { var mc = C(moss); for (var i = from; i < b.c.length / 3; i++) if (b.n[i * 3 + 1] > .5 + h2(i, seed) * .35) { b.c[i * 3] = mc.r; b.c[i * 3 + 1] = mc.g; b.c[i * 3 + 2] = mc.b; } } }
+  P.h2 = h2; P.vn = vn; P.fbm = fbm; P.clamp = clamp; P.leaves = leaves; P.oak = oak; P.fir = fir; P.bush = bush; P.meadow = meadow; P.stone = stone; P.pusher = pusher;
   // a CPU model { v: [[x, y, z, part]], f: [{ v: [index...], c: '#hex' or [r, g, b], m: material }] } -> one smooth-shaded geometry per part,
   // each moved so that its joint (pivot of the part) sits at 0,0,0
   P.fromFaces = function (model, mat, pivots) {
@@ -1381,7 +1434,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
 
   // ------------------------------------------------------------ the six streets
   var LOOK = {
-    1: { sky: ['#14223c', '#53688a', '#5a4032'], g: ['#5a6a70', '#76837f'], wall: ['#5a4436', '#8a6a50'], roof: '#33464e', fog: '#1a2c3c', moon: '#a8c4ff', lan: ['#ff9a3c', '#ffb85a'] },
+    1: { sky: ['#14223c', '#53688a', '#5a4032'], g: ['#5c5f66', '#86817c'], mosaic: '#b4805a', wall: ['#6e4c38', '#b07c54'], roof: '#33464e', fog: '#1a2c3c', moon: '#a8c4ff', lan: ['#ff9a3c', '#ffb85a'] },
     2: { sky: ['#0e2038', '#3f7088', '#3a4a4a'], g: ['#77604a', '#96795a'], wall: ['#3f5a68', '#6f8c94'], roof: '#9a4a38', fog: '#143246', moon: '#a0d4ff', lan: ['#ffc05a', '#ff8a5a'], sea: 1 },
     3: { sky: ['#1a1a3e', '#5a5088', '#4a3a48'], g: ['#61617c', '#7f7c90'], wall: ['#54425a', '#85688a'], roof: '#3a3a5c', fog: '#22244a', moon: '#c0b8ff', lan: ['#ff7a8a', '#ffc05a', '#8ad0ff'], sea: 1 },
     4: { sky: ['#12281f', '#4c7460', '#4a4434'], g: ['#6e6e68', '#8e8a7c'], wall: ['#6a3a30', '#a05a44'], roof: '#2f4a42', fog: '#1a3a2e', moon: '#d4e4dc', lan: ['#ff8a6a', '#ffd070', '#9ae08a'], pine: 1 },
@@ -1393,8 +1446,8 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     var zb = at(W / 2, sky + 26).z, zf = at(W / 2, H + 40).z, half = function (z) { return W / 2 / U * (view.d - z * Math.cos(TILT)) / view.d; }, hb = half(zb) + 1, hf = half(zf), snow = L.snow;
     var a = new G.T.Color(L.g[0]), b2 = new G.T.Color(L.g[1]), q = new G.T.Color();
     out.push(S.mesh(G.make(function (b) {   // paving, or planks on the pier, or moon dust
-      var deck = ch === 2, w = deck ? 5.2 : 2.3, d = deck ? .72 : 1.35; b.box(hb * 2 + 8, .3, zf - zb + 14, { at: [0, -.32, (zb + zf) / 2 - 3], c: P.shade(L.g[0], .45), r: 0 });
-      for (var z = zb - .2, n = 0; z < zf; z += d, n++) for (var x = -hb - 2 - (n % 2) * w / 2; x < hb + 2; x += w) { if (Math.abs(x + w / 2) > half(z) + w) { R(); continue; } var t = R(); q.copy(a).lerp(b2, t); if (t > .9) q.multiplyScalar(.86); b.box(w - .07, .2, d - .07, { at: [x + w / 2, -.1 + (t - .5) * .02, z + d / 2], c: '#' + q.getHexString(), r: .045, m: L.moonland ? [.7, 0, .03, 0] : [.62, 0, 0, 0] }); }
+      var deck = ch === 2, w = deck ? 3.4 : 1.3, d = deck ? .62 : .82, mid = (zb + zf) / 2 + 1, warm = new G.T.Color(L.mosaic || '#a8805c'); b.box(hb * 2 + 8, .3, zf - zb + 14, { at: [0, -.32, (zb + zf) / 2 - 3], c: P.shade(L.g[0], .45), r: 0 });
+      for (var z = zb - .2, n = 0; z < zf; z += d, n++) for (var x = -hb - 2 - (n % 2) * w / 2; x < hb + 2; x += w) { if (Math.abs(x + w / 2) > half(z) + w) { R(); continue; } var t = R(); q.copy(a).lerp(b2, t); if (t > .9) q.multiplyScalar(.8); if (!deck) { var rr = Math.hypot(x + w / 2, (z + d / 2 - mid) * 1.1), ed = half(z) - Math.abs(x + w / 2); if (rr > 3.6 && rr < 4.5 || rr < 1.1 || ed > .7 && ed < 1.7) q.lerp(warm, .62); } b.box(w - .07, .2, d - .07, { at: [x + w / 2, -.1 + (t - .5) * .02, z + d / 2], c: '#' + q.getHexString(), r: deck ? .035 : .06, m: L.moonland ? [.6, 0, .03, 0] : [.42 + t * .2, 0, 0, 0] }); }
       if (snow) for (var i = 0; i < 40; i++) { z = zb + R() * (zf - zb); var sd = R() < .5 ? -1 : 1; b.ball(.5 + R() * .7, { at: [sd * (half(z) - R() * .8), -.05, z], s: [1.3, .35, 1], c: '#dcE8f4', c2: snow, seg: 10 }); }
     }), { cast: false }));
     if (L.sea) { var wg = new G.T.PlaneGeometry(80, 40, 1, 1); wg.rotateX(-Math.PI / 2); wg.translate(0, -.7, zb - 21); out.push(G.water(S, wg, { deep: ch === 2 ? '#0f3a54' : '#2a2a64', light: ch === 2 ? '#8ae0e8' : '#c8a8ff', scale: .16 })); }
@@ -1405,7 +1458,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
         for (i = 0; i < 4; i++) boat(b, -hb + (i + .6) * hb / 2, -.55, zb - 3.4 - i % 2 * 2.8, 1 + R() * .3, i, L);
         if (ch === 3) { b.tube([[-hb - 4, -.4, zb - 9], [-hb / 2, 1.8, zb - 9], [0, 2.4, zb - 9], [hb / 2, 1.8, zb - 9], [hb + 4, -.4, zb - 9]], .3, { c: '#8a5a5a', c2: '#e0a888', seg: 40, sides: 8, s: [1, 1, 1] }); }
       } else for (i = 0, x = -hb - 1; x < hb + 1; i++) { t = 3 + R() * 1.4; house(b, x + t / 2, zb - 1.7, t - .15, 3 + R() * 1.6, 2.4, L, i, R); if (R() < .9) house(b, x + t / 2 + 1, zb - 5.2, t, 4.4 + R() * 1.6, 2.4, L, i + 3, R); x += t; }
-      if (L.pine) for (i = 0; i < 26; i++) { x = (R() * 2 - 1) * (hb + 2); P.pine(b, x, 0, zb - 3.4 - R() * 6, 1.7 + R(), snow ? ['#3a6470', '#8ab4bc'] : ['#1f4a38', '#5a9a5c'], i, snow); }
+      if (L.pine) for (i = 0; i < 26; i++) { x = (R() * 2 - 1) * (hb + 2); P.fir(b, x, 0, zb - 3.4 - R() * 6, (1.7 + R()) * .56, { leaf: snow ? ['#3a6470', '#8ab4bc'] : ['#1f4a38', '#5a9a5c'] }, i, 1, snow); }
       // things along both sides, always near the edge
       for (var y = 190, k = 0; y < H; y += 150, k++) [-1, 1].forEach(function (sd, j) {
         var v = at(sd < 0 ? 26 : W - 26, y + (j ? 60 : 0)), id = (k * 2 + j + ch) % 4;
@@ -1418,7 +1471,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     var lights0 = lights; lights = []; world = { meshes: out, L: L, ch: ch, zb: zb, hb: hb, lights: lights0, strings: [] };
     // strings of paper lanterns across the street
     var rows = style.lanterns ? 3 : 2; for (var r = 0; r < rows; r++) { var z0 = zb + .7 + r * .9 + (r > 1 ? (zf - zb) * .3 : 0), hx = half(z0) + .8, n = Math.max(5, Math.round(hx * .95)), pts = [], y0 = 4.3 + r * .15; for (var i = 0; i <= 12; i++) { var u = i / 12 * 2 - 1; pts.push([u * hx, y0 - (1 - u * u) * 1.05, z0]); } if (r > 1) y0 += .5; world.strings.push({ z: z0, hx: hx, n: n, y: y0 }); if (r > 1) pts.forEach(function (p) { p[1] += .5; }); out.push(S.mesh(G.make(function (b) { b.tube(pts, .025, { c: '#1a2228', seg: 30, sides: 4 }); }), { cast: false })); }
-    S.light({ sky: L.sky, fog: [L.fog, view.d + 8, view.d + 40], back: L.fog, sunColor: L.moon, sunPower: 1.75, sunDir: [-.55, .85, .5], hemi: .72, rim: L.moon, exposure: 1.02, envPower: .7, shadow: 10 }); S.aim(G.V(0, 0, 0), Math.min(20, Math.max(W, H / Math.sin(TILT)) / 2 / U + 1));
+    S.light({ sky: L.sky, fog: [L.fog, view.d + 8, view.d + 40], back: L.fog, sunColor: L.moon, sunPower: 1.9, sunDir: [-.6, .75, .45], hemi: .8, rim: L.moon, exposure: 1.08, envPower: .5, shadow: 10 }); S.aim(G.V(0, 0, 0), Math.min(20, Math.max(W, H / Math.sin(TILT)) / 2 / U + 1));
   }
   var lights = [];
   function house(b, x, z, w, h, d, L, i, R) {
@@ -1439,9 +1492,9 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
   }
   function open(ch, style) { var now = root.performance.now(), dt = Math.min(.1, (now - then) / 1000 || 0); then = now; build(ch, style); S.begin(dt); A.dt = dt; Object.keys(boards).forEach(function (k) { boards[k].visible = false; }); }
   function close(still, spots) {
-    var Q = S.quads, t = still ? 0 : S.time, L = world.L; world.strings.forEach(function (r, j) { for (var i = 0; i < r.n; i++) { var u = (i + .5) / r.n * 2 - 1, x = u * r.hx, y = r.y - (1 - u * u) * 1.05 - .42, c = L.lan[(i + j) % L.lan.length]; pools.lantern.put(x, y, r.z, 0, 1, { rz: Math.sin(t * 1.1 + i * 1.7) * .07, color: c, glow: .06 }); Q.glow(x, y, r.z + .2, 1.1, c, .38); } });
+    var Q = S.quads, t = still ? 0 : S.time, L = world.L; world.strings.forEach(function (r, j) { for (var i = 0; i < r.n; i++) { var u = (i + .5) / r.n * 2 - 1, x = u * r.hx, y = r.y - (1 - u * u) * 1.05 - .42, c = L.lan[(i + j) % L.lan.length]; pools.lantern.put(x, y, r.z, 0, 1, { rz: Math.sin(t * 1.1 + i * 1.7) * .07, color: c, glow: .06 }); Q.glow(x, y, r.z + .2, 1.1, c, .38); if (i % 2 === j % 2) Q.flat(0, x, .03, r.z + 1.2 + j * 1.6, 2.7, c, .26, .1, 1, 1.9); } });
     world.lights.forEach(function (q) { Q.glow(q[0], q[1], q[2] + .3, q[4], q[3], .4); }); if (!still) for (var i = 0; i < 16; i++) Q.glow(((i * .618 + t * .004) % 1 * 2 - 1) * world.hb, 1 + (i * .37 % 1) * 3 + Math.sin(t * .7 + i) * .3, world.zb + (i * .77 % 1) * 16, .07, world.L.snow ? '#ffffff' : '#ffe09a', .7 * Math.max(0, Math.sin(t * 1.3 + i * 2.1)));
-    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 3.2, v.z + 1.6); l.intensity = [38, 30][i] * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .03); }); return S.end(A.dt);
+    lamps.forEach(function (l, i) { var q = spots[Math.min(i, spots.length - 1)], v = at(q.x, q.y + 60); l.position.set(v.x, 3.2, v.z + 1.6); l.intensity = [58, 48][i] * (world.dim || 1) * (still ? 1 : 1 + Math.sin(S.time * 5 + i) * .03); }); return S.end(A.dt);
   }
   // the whole night: fill() places everything
   A.frame = function (cv, p, o, fill) { under(cv, p.W, p.H); open(o.chapter, o.style || {}); fill(A); return close(o.still, [p.kitchen, p.hall]); };

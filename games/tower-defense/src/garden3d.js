@@ -2,18 +2,18 @@
  * when WebGL is there it hands the picture over to this file. Rules, saves and replays never see any of it. */
 (function (root) {
   'use strict';
-  var doc = root.document, LG = root.LGView || root.LG, MD = root.LG3M, G, S = null, TAU = Math.PI * 2;
+  var doc = root.document, LG = root.LGView || root.LG, MD = root.LG3M, P = root.G3P, G, S = null, TAU = Math.PI * 2;
   var A = { on: false, stage: null }, pools = {}, geos = {}, board = null, boardKey = '', titleSet = null, mode = '', lampLight = null, icons = {}, motion = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
   var PATH_Y = -.13, stale = true, home = {}, enters = {}, lastAim = {};
   function still() { return !!(motion && motion.matches); }
   function geo(k, f) { return geos[k] || (geos[k] = G.make(f)); }
   function pool(k, max, f, o) { return pools[k] || (pools[k] = S.pool(geo(k, f), max, o)); }
   function palette(map) { var ch = LG.stageOf(map); return MD.PAL[(ch ? ch.chapter - 1 : LG.hashSeed(String(map)) % 5 + 5) % 5]; }
-  function look(p) { return { sky: p.sky, fog: [p.fog, 34, 74], sunColor: p.sun, sunPower: 2.7, sunDir: [-.6, .85, .42], hemi: .95, rim: p.rim, exposure: 1.12, envPower: 1.15, shadow: 9.5 }; }
+  function look(p) { return { sky: p.sky.map(function (c) { return P.mix(c, '#8c9498', .45); }), fog: [p.fog, 34, 74], sunColor: p.sun, sunPower: 3, sunDir: [-.68, .72, .38], hemi: .95, rim: p.rim, exposure: 1.2, envPower: .8, shadow: 9.5 }; }
 
   // ------------------------------------------------------------ start
   root.G3DLoad && root.G3DLoad(function () {
-    G = root.G3D; MD.use();
+    G = root.G3D; P.use(); MD.use();
     S = A.stage = new G.Stage({ fov: 15, quads: 1500, shadow: 9.5, sky: MD.PAL[0].sky, onLost: function () { A.on = false; doc.documentElement.classList.remove('is3d'); if (S.canvas.parentNode) S.canvas.remove(); if (A.changed) A.changed(); } });
     S.canvas.addEventListener('webglcontextrestored', function () { A.on = true; doc.documentElement.classList.add('is3d'); mode = ''; if (A.changed) A.changed(); });
     lampLight = S.point('#ffb45a', 9, 7, 0, 1, 0);
@@ -36,7 +36,15 @@
     var gg = new G.T.PlaneGeometry(64, 64, 56, 56); gg.rotateX(-Math.PI / 2); gg.translate(C / 2, 0, N / 2);
     var hill = function (x, z) { var d = Math.max(-x, x - C, -z, z - N, 0); return d <= .4 ? -.3 : -.3 + Math.min(4, Math.pow((d - .4) * .22, 1.5)) + Math.sin(x * .7 + z * .4) * Math.min(.5, d * .06); };
     var ground = G.make(function (b) { b.add(gg, { c: p.ground, m: [.95, 0, 0, 0], warp: function (v) { v.y = hill(v.x, v.z); } }); });
+    var lo = new G.T.Color(p.ground), up = new G.T.Color(p.grass[0]); P.paint(ground, function (x, z, c) { var d = Math.max(-x, x - C, -z, z - N, 0), k = P.fbm(x * .5 + 30, z * .5 + 30); c.copy(lo).lerp(up, Math.max(0, Math.min(1, k * 1.5 - .2)) * Math.max(.25, 1 - d * .06)); });
     out.push(S.mesh(ground, { cast: false }));
+    // grass: short on every bed so that a lantern still stands clear, longer on the slopes outside
+    var gl = [], y, x, i; for (y = 0; y < N; y++) for (x = 0; x < C; x++) { if (grid(x, y) === '#' || grid(x, y) === 'W' || !LG.isBuildable(map, x, y, rules)) continue; for (i = 0; i < 7; i++) { var ex = R(), ez = R(); if (Math.max(Math.abs(ex - .5), Math.abs(ez - .5)) < .26 && i % 3) continue; gl.push([x + .12 + ex * .76, -.015, y + .12 + ez * .76, .07 + R() * .05]); } }
+    for (i = 0; i < 1100; i++) { x = C / 2 + (R() * 2 - 1) * (C / 2 + 7); y = N / 2 + (R() * 2 - 1) * (N / 2 + 7); if (Math.max(-x, x - C, -y, y - N) < .15) continue; gl.push([x, hill(x, y) - .02, y, .15 + R() * .16]); }
+    out.push(S.mesh(G.make(function (b) { P.meadow(b, gl, shade(p.grass[0], .8).getStyle(), P.mix(p.grass[1], '#f4ffa0', .3)); }), { cast: false }));
+    // stone lanterns stand along the hedge: behind and beside the beds, never in front of them
+    var posts = []; for (x = .5; x < C; x += 3) posts.push([x, -.75]); for (y = 2; y < N - 1; y += 3) posts.push([-.72, y], [C + .72, y]); posts = posts.filter(function (o) { return !g.paths.some(function (q) { return Math.hypot(q.pts[0].x - o[0], q.pts[0].y - o[1]) < 1.5; }); });
+    out.push(S.mesh(G.make(function (b) { posts.forEach(function (o) { b.at(o[0], hill(o[0], o[1]) + .02, o[1], function () { b.box(.36, .1, .36, { at: [0, .03, 0], c: shade(p.stone, .7), r: .02 }); b.cyl(.07, .1, .36, { at: [0, .25, 0], c: shade(p.stone, .8), c2: p.stone, seg: 8 }); b.box(.3, .06, .3, { at: [0, .45, 0], c: p.stone, r: .02 }); b.box(.19, .19, .19, { at: [0, .57, 0], c: '#ffb850', c2: '#ffe6a0', m: M.glow, r: .02 }); b.cone(.29, .2, { at: [0, .76, 0], rot: [0, .785, 0], c: shade(p.stone, .75), c2: p.stone, seg: 4, flat: true }); b.ball(.045, { at: [0, .88, 0], c: p.stone, seg: 7 }); }); }); })));
     var tiles = G.make(function (b) {
       for (var y = 0; y < N; y++) for (var x = 0; x < C; x++) {
         var c = grid(x, y), k = R(), cx = x + .5, cz = y + .5; if (c === '#' || c === 'W') continue;
@@ -62,7 +70,7 @@
     out.push(S.mesh(G.make(function (b) {
       for (var y = 0; y < N; y++) for (var x = 0; x < C; x++) {
         var c = grid(x, y), cx = x + .5, cz = y + .5, r = R(), h = -.09;
-        if (c === 'T') { (r > .45 ? MD.pine : MD.tree)(b, cx + (r - .5) * .2, h, cz, .62 + r * .2, p, r * 6); MD.tuft(b, cx + .32, h, cz + .3, 1, p.leaf[1], r * 9); }
+        if (c === 'T') { r > .45 ? P.fir(b, cx + (r - .5) * .2, h, cz, .36 + r * .1, { leaf: p.leaf }, r * 60, 1) : P.oak(b, cx + (r - .5) * .2, h, cz, .3 + r * .08, { leaf: p.leaf }, r * 60, 1); MD.tuft(b, cx + .32, h, cz + .3, 1, p.leaf[1], r * 9); }
         else if (c === 'R') { b.rock(.32, { at: [cx, .06, cz], s: [1.1, .8, .95], c: '#5c6a78', c2: '#9aacb8', seed: r * 50 }); b.rock(.17, { at: [cx + .28, 0, cz + .24], c: '#5c6a78', c2: '#8a9ca8', seed: r * 70 }); }
         else if (c === 'M') { MD.shroom(b, cx, h, cz - .08, 1.1, '#e8607a'); MD.shroom(b, cx - .24, h, cz + .16, .7, '#4fd0c0'); MD.shroom(b, cx + .24, h, cz + .18, .6, '#f0a050'); }
         else if (c === 'F') range(5, function (i, a) { MD.flower(b, cx + Math.cos(a) * .24, h, cz + Math.sin(a) * .22, 1.15 + (i % 2) * .3, ['#ff9ab8', '#ffe08a', '#c8a8ff', '#9fe0ff', '#ffffff'][i]); MD.tuft(b, cx + Math.cos(a + .6) * .3, h, cz + Math.sin(a + .6) * .3, 1, p.grass[1], a); });
@@ -74,14 +82,14 @@
         var near = g.paths.some(function (pp) { var o = pp.pts[0]; return Math.hypot(o.x - x0, o.y - z0) < 1.7; }); if (near) continue; var hy = hill(x0, z0) - .05, t = R();
         // low things in front, tall things behind: nothing may stand between the player and the garden
         if (z0 > N - 1) { t < .4 ? b.rock(.3 + t * .4, { at: [x0, hy + .1, z0], c: '#3c4c54', c2: '#7c9098', seed: i }) : MD.shroom(b, x0, hy, z0, .9 + t, t > .7 ? '#e8607a' : '#4fd0c0'); }
-        else if (t < .62) MD.pine(b, x0, hy, z0, .95 + t * 1.1, p, t * 40); else if (t < .85) MD.tree(b, x0, hy, z0, 1 + t * .6, p, t * 30); else b.rock(.5, { at: [x0, hy + .15, z0], c: '#3c4c54', c2: '#7c9098', seed: i });
+        else if (t < .62) dd > 6 ? MD.pine(b, x0, hy, z0, .95 + t * 1.1, p, t * 40) : P.fir(b, x0, hy, z0, .55 + t * .6, { leaf: p.leaf }, i, dd < 2.4 ? 1 : 0); else if (t < .85) dd > 6 ? MD.tree(b, x0, hy, z0, 1 + t * .6, p, t * 30) : P.oak(b, x0, hy, z0, .46 + t * .3, { leaf: p.leaf }, i, dd < 2.4 ? 1 : 0); else b.rock(.5, { at: [x0, hy + .15, z0], c: '#3c4c54', c2: '#7c9098', seed: i });
       }
     })));
-    var wet = []; for (var y = 0; y < N; y++) for (var x = 0; x < C; x++) if (grid(x, y) === 'W') wet.push([x, y]);
+    var wet = []; for (y = 0; y < N; y++) for (x = 0; x < C; x++) if (grid(x, y) === 'W') wet.push([x, y]);
     if (wet.length) { var wg = G.make(function (b) { wet.forEach(function (w) { b.box(1.02, .02, 1.02, { at: [w[0] + .5, -.12, w[1] + .5], r: 0 }); }); }); out.push(G.water(S, wg, { deep: '#0f4a68', light: '#9fe8f0', scale: .3 })); }
     // gates
     g.paths.forEach(function (q) { var a = q.pts[0], e = q.pts[1], x = Math.max(.1, Math.min(C - .1, a.x)), y = Math.max(.1, Math.min(N - .1, a.y)), m = S.mesh(geo('portal', MD.parts.portal), { at: [x, PATH_Y, y] }); m.rotation.y = Math.atan2(e.x - a.x, e.y - a.y); m.userData.keep = 1; out.push(m); });
-    board = { meshes: out, geo: g, pal: p, C: C, N: N }; S.light(look(p)); S.aim(G.V(C / 2, 0, N / 2), Math.max(C, N) * .66); if (A.far) S.haze(A.far + 5, A.far + 42);
+    board = { meshes: out, posts: posts, geo: g, pal: p, C: C, N: N }; S.light(look(p)); S.aim(G.V(C / 2, 0, N / 2), Math.max(C, N) * .66); if (A.far) S.haze(A.far + 5, A.far + 42);
   }
   function range(n, f) { for (var i = 0; i < n; i++) f(i, i / n * TAU); }
   function shade(c, k) { return new G.T.Color(c).multiplyScalar(k); }
@@ -95,8 +103,8 @@
     add(G.make(function (b) { b.add(gg, { c: '#2c6a4c', m: [.95, 0, 0, 0], warp: function (v) { v.y = hill(v.x, v.z) + Math.sin(v.x * 1.3) * Math.cos(v.z) * .04; } }); }));
     add(G.make(function (b) {
       for (var i = 0; i < 15; i++) { var u = i / 14, x = Math.sin(u * 3.6) * .75 - u * 1.2, z = 1.0 + u * 4.4; [-.24, .22].forEach(function (w, j) { b.box(.4, .1, .32, { at: [x + w, .02, z + j * .1], rot: [0, R() - .5, 0], c: R() > .5 ? '#a08a6c' : '#84725a', r: .05 }); }); }
-      for (i = 0; i < 95; i++) { var a = Math.PI + R() * Math.PI, d = 4.3 + R() * 11; x = Math.cos(a) * d * 1.15; z = Math.sin(a) * d + 1; if (Math.abs(x) < 3.4 && z > -7) continue; MD.pine(b, x, hill(x, z) - .1, z, (Math.abs(x) < 6 ? .8 : 1.2) + R() * .6, p, R() * 6); }
-      [[-3.7, .9], [3.8, .6], [-4.3, 2.0], [4.4, 1.9]].forEach(function (q, i) { MD.pine(b, q[0], 0, q[1], 1.5 + (i % 2) * .3, p, i); });
+      for (i = 0; i < 95; i++) { var a = Math.PI + R() * Math.PI, d = 4.3 + R() * 11; x = Math.cos(a) * d * 1.15; z = Math.sin(a) * d + 1; if (Math.abs(x) < 3.4 && z > -7) continue; P.fir(b, x, hill(x, z) - .1, z, ((Math.abs(x) < 6 ? .8 : 1.2) + R() * .6) * .56, { leaf: p.leaf }, i, z > -5 ? 1 : 0); }
+      [[-3.7, .9], [3.8, .6], [-4.3, 2.0], [4.4, 1.9]].forEach(function (q, i) { P.fir(b, q[0], 0, q[1], .84 + (i % 2) * .17, { leaf: p.leaf }, i, 2); });
       [[-1.9, 1.7], [2.2, 1.9], [-2.9, .1], [3, .1], [.9, 2.6]].forEach(function (q, i) { MD.shroom(b, q[0], 0, q[1], 1.1 + (i % 2) * .5, ['#e8607a', '#4fd0c0', '#f0a050'][i % 3]); b.rock(.3, { at: [q[0] + .5, .08, q[1] + .3], c: '#4c5c64', c2: '#92a4ac', seed: i }); });
       for (i = 0; i < 60; i++) { a = R() * TAU; d = 1.3 + R() * 2.9; x = Math.cos(a) * d; z = Math.sin(a) * d * .8 + .6; R() > .5 ? MD.flower(b, x, 0, z, 1.2, ['#ff9ab8', '#ffe08a', '#c8a8ff', '#ffffff'][i % 4]) : MD.tuft(b, x, 0, z, 1.5, '#6fc06a', a); }
     }));
@@ -166,6 +174,7 @@
     var geoB, Q = S.quads, time = S.time, rules = LG.gardenRules(st), wasKey = boardKey; buildBoard(st.map, rules); geoB = board.geo; if (wasKey !== boardKey) enters = {};
     S.begin(dt); time = still() ? 2 : S.time;
     var px = function (x) { return x + .5; }, col = H.lanternColor, i;
+    board.posts.forEach(function (o, k) { var f = .9 + .1 * Math.sin(time * 3 + k * 2); Q.glow(o[0], .35, o[1] + .15, .8, '#ffb050', .5 * f); Q.flat(0, o[0], .03, o[1] + .1, 1.7, '#ff9a40', .3 * f); });
     // gates and the way the shadows walk
     geoB.paths.forEach(function (q, pi) {
       var a = q.pts[0], b = q.pts[1], x = Math.max(.1, Math.min(board.C - .1, a.x)), y = Math.max(.1, Math.min(board.N - .1, a.y)), hot = !!st.queue.length && st.queue[0].path === pi, c = hot ? '#ff5aa8' : '#8a5cff', horiz = Math.abs(b.x - a.x) > Math.abs(b.y - a.y);
