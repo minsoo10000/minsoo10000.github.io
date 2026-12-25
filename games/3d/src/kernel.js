@@ -287,7 +287,7 @@ class Finish {
   }
   drop() { if (this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); this.ao.dispose(); this.b.forEach(t => t.dispose()); if (this.wt) { this.wt.dispose(); this.wt = null; } this.rt = null; } }
   pass(m, to) { const r = this.s.renderer; this.quad.material = m; r.setRenderTarget(to); r.render(this.scene, this.cam); }
-  warm() { const T = new Scene(); [this.shade, this.down, this.up].concat(this.s.look.post && this.s.look.post.wet ? this.rain : []).forEach(m => { const q = new Mesh(this.quad.geometry, m); q.frustumCulled = false; T.add(q); }); const r = this.s.renderer; r.setRenderTarget(this.b[0]); const a = r.compileAsync(T, this.cam); r.setRenderTarget(null); this.quad.material = this.last; return Promise.all([a, r.compileAsync(this.scene, this.cam)]); this.quad.material = this.rain; return Promise.all([a, b, r.compileAsync(this.scene, this.cam)]); }
+  warm() { const T = new Scene(); [this.shade, this.down, this.up].concat(this.s.look.post && this.s.look.post.wet ? this.rain : []).forEach(m => { const q = new Mesh(this.quad.geometry, m); q.frustumCulled = false; T.add(q); }); const r = this.s.renderer; r.setRenderTarget(this.b[0]); const a = r.compileAsync(T, this.cam); r.setRenderTarget(null); this.quad.material = this.last; return Promise.all([a, r.compileAsync(this.scene, this.cam)]); }
   // cam: the camera that looked at the scene; n: only the lower left n x n pixels, for icons (no shade, no bloom there)
   draw(scene, cam, n) {
     const r = this.s.renderer, L = this.last.uniforms, k = Object.assign({}, POST, this.s.look.post), t = this.s.tier, auto = r.autoClear; let ao = n || t >= 1 ? 0 : k.ao; const bl = n || t >= 3 ? 0 : k.bloom, dof = n || t >= 3 ? null : k.dof;
