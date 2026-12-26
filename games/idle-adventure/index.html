@@ -1109,7 +1109,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* before the very first start: what the game is and the way in, nothing about weeks and seasons yet */
 #ovTitle.fresh :is(#titleWeek,#titleSeason){display:none}
 /* going home: the button stands in sight while the reasons scroll above it */
-#sheetBody>.big[data-act=home]{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 18px 6px #172a2d}
+#sheetBody>.big[data-act=home]{position:sticky;bottom:0;z-index:2;box-shadow:0 14px 0 0 #18292b,0 -10px 18px 6px #172a2d}
 /* the practice ground on a phone held sideways: its pause button stands on the first screen */
 @media(orientation:landscape) and (min-width:560px) and (max-height:430px){
  .drillSheet>.small{display:none}.drillSheet .drillTeams button{min-height:46px;padding:4px 10px}.drillSheet .drillTeams span{display:block}.drillSheet>#drillPause{min-height:40px;margin-top:2px;padding-block:6px}
@@ -1118,7 +1118,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media(orientation:portrait) and (max-height:600px){#joinBody .arrivalPortrait{padding:4px;margin-block:2px}#joinBody .arrivalPortrait canvas,#joinBody .arrivalPortrait .portrait{width:92px;height:92px}#joinBody>p{margin:3px 0;padding-block:2px}#joinBody>h2{margin-bottom:4px}#joinBody .sigcard{margin:4px 0;padding:6px 10px}#joinBody .joinMore{margin-top:4px}#joinBody>.big{margin-top:6px;min-height:46px;padding-block:8px}}
 /* ---- improvement round 11 ---- */
 /* nothing shows through under the button that stands at the foot of the sheet */
-#sheetBody>.big[data-act=home]::after{content:"";position:absolute;top:100%;left:-30px;right:-30px;height:calc(env(safe-area-inset-bottom) + 18px);background:#19292a;pointer-events:none}
+#sheetBody>.big[data-act=home]::after{content:"";position:absolute;top:100%;left:-30px;right:-30px;height:calc(env(safe-area-inset-bottom) + 18px);background:#18292b;pointer-events:none}
 /* a new friend whose story needs two lines, phone on its side: the welcome keeps clear of the card's lower edge */
 @media(orientation:landscape) and (min-width:560px) and (max-height:400px){#ovJoin .sheet#joinBody{max-height:calc(100% + 14px)}#joinBody .joinRole{margin-block:4px}#joinBody>p{margin:2px 0;line-height:1.4}#joinBody>.small{padding:2px 0}#joinBody>h2{line-height:1.2}}
 
