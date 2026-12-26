@@ -441,7 +441,7 @@ canvas.in3d { background:none!important; }
 @media(max-height:430px) and (min-aspect-ratio:5/4){
  #melt.on{display:grid;grid-template-columns:auto minmax(0,340px);grid-template-rows:1fr auto auto auto auto 1fr;justify-content:center;align-items:center;gap:4px 24px;text-align:left;padding:12px 20px}
  #melt canvas{grid-column:1;grid-row:1/-1;width:min(280px,76vh);height:min(280px,76vh)}
- #melt>:not(canvas){grid-column:2;text-align:left} #meltFrom{grid-row:1;align-self:end;margin:0} #meltName{grid-row:2;font-size:28px;text-align:left} #meltText{grid-row:3} #melt .tagline{grid-row:4} #btnMelt{grid-row:5;justify-self:start;text-align:center}
+ #melt>:not(canvas){grid-column:2;text-align:left} #meltFrom{grid-row:1;align-self:end;margin:0} #meltName{grid-row:2;font-size:28px;text-align:left} #meltText{grid-row:3} #melt .tagline{grid-row:4} #melt>#btnMelt{grid-row:5;justify-self:start;text-align:center}
 }
 /* a computer has width to spare beside the board, so the side panels take it and their words grow */
 @media(min-width:1100px) and (min-height:600px) and (min-aspect-ratio:27/20){
@@ -536,3 +536,23 @@ canvas.in3d { background:none!important; }
 /* round 12 */
 /* a phone on its side with six doors: the row stands whole on the first screen, also with "try another route" in two lines */
 @media(min-width:560px) and (min-aspect-ratio:5/4) and (max-height:430px){#title.on{gap:4px 28px;padding-block:6px}#title>.play{padding:6px 20px}#title>#btnPractice{min-height:36px;padding:4px 16px}#title .iconRow .ibtn{min-height:44px;padding:5px 2px 4px;font-size:11.5px;gap:1px}#title .iconRow .ibtn .ic{line-height:1}}
+/* ---- improvement round 13 ---- */
+/* the picture keeps its own shape: wider than it is drawn, its side walls showed two and three times */
+@media(max-aspect-ratio:1249/1000) and (max-width:719px){#title>#titleArt{width:min(100%,340px)}}
+/* somebody coming back to a saved run or a present: the row with map, shop, today, book and settings stands in the window */
+@media(max-aspect-ratio:1249/1000) and (max-height:780px){
+ #title:has(>.gbgift) .gbgift{padding-block:3px}#title:has(>.gbgift) .gbdots,#title:has(>.gbgift)>.hook{display:none}
+ #title:has(>.gbgift)>#titleArt{width:min(100%,250px)}
+}
+@media(max-aspect-ratio:1249/1000) and (max-height:655px){
+ #title:has(>.gbgift)>#titleArt,#title:has(>#resumeBox:not(.hidden))>#titleArt{width:170px}
+}
+@media(max-aspect-ratio:1249/1000) and (max-height:620px){
+ #title{gap:6px;padding-top:6px}#title>#titleArt{width:200px}#title>.logo{font-size:26px;margin:0}#title>.play{flex:none;min-height:58px;padding-block:8px}#title>#btnPractice{flex:none;min-height:36px;padding-block:4px}
+ #title:has(>.gbgift)>#titleArt,#title:has(>#resumeBox:not(.hidden))>#titleArt{width:130px}
+}
+@media(max-aspect-ratio:1249/1000) and (min-width:720px) and (max-height:1180px){#title:has(>.gbgift)>#titleArt{max-height:220px;width:auto}}
+/* an ordinary laptop window with a present waiting: the title is a little less large, so its row of doors stands in the window */
+@media(min-width:1500px) and (min-height:850px) and (max-height:1010px){#title:has(>.gbgift){zoom:1.12}#title:has(>.gbgift)>.hook{display:none}}
+/* and a low one: in Safari's wider letters the row fell under the edge */
+@media(min-width:1000px) and (min-aspect-ratio:5/4) and (min-height:431px) and (max-height:740px){#title:has(>.gbgift)>.hook,#title:has(>.gbgift) .gbdots{display:none}#title:has(>.gbgift)>.play{padding-block:8px}#title:has(>.gbgift)>.gbgift{padding-block:4px}}

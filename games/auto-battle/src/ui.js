@@ -889,7 +889,7 @@
     var sub = t(relic ? 'offer.relicSub' : prep ? 'offer.prepSub' : 'offer.lvlSub') + (o.left > 0 ? t('offer.more', { a: o.left }) : '');
     if (coach && !coach.o && !relic) { coach.o = 1; sub = t('coach.3') + ' · ' + sub; }
     var lh = ui.lastHurt; $('offerThreat').classList.toggle('hidden', !lh);   // before the first hit there is nothing to tell
-    $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('flare.dir.' + EKR.dir(Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : '';
+    $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('offer.from.' + EKR.dir(Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : '';
     $('offerSub').textContent = sub + (root.matchMedia && root.matchMedia('(pointer:fine)').matches ? ' · ' + t('offer.keys', { n: o.ch.length }) : '');
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
       var exactPreview=combatPreview(id);
@@ -1048,6 +1048,7 @@
       else if (sum.wave >= 1 && sum.waves - sum.wave <= 2) near = t('res.nearWave', { a: sum.waves - sum.wave });
       if (st.pressure) {
         var pk = ['heavy','pair','other'].reduce(function(a,b){return st.pressure[b]>st.pressure[a]?b:a;},'heavy');
+        if (pk==='other' && !st.pressure.blocked && !(st.pressure.heavy>0) && !(st.pressure.pair>0)) pk = 'plain';   // no sentinel met yet: do not count them
         near = t('pressure.loss.'+pk, {n:Math.round(st.pressure[pk]),b:st.pressure.blocked}) + (near ? ' '+near : '');
       }
       var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
@@ -1061,7 +1062,7 @@
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return '<span class="' + (got ? 'got' : 'not') + '"><i>' + (got ? '★' : '☆') + '</i>' + esc(t(k)) + '</span>'; }).join('') + '</p>' : '';
     // after a win there is always somewhere to go next
     ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
-    $('btnAgain').textContent = challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');
+    var goOn = challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again'); $('btnAgain').textContent = goOn; if (/\d-\d+$/.test(goOn)) $('btnAgain').innerHTML = esc(goOn).replace(/\d+-\d+$/, '<span class="nb">$&</span>');   // a stage's number stays in one piece
     // An early loss with both buttons left to the player: most of that damage is a burst that never came. Offer to hand them over.
     var early = !sum.won && !sum.quit && !challenge && !d.autoFlare && sum.stage <= EK.PER;
     $('btnRetry').textContent = early ? t('res.withAuto') : ''; $('btnRetry').classList.toggle('hidden', !early);

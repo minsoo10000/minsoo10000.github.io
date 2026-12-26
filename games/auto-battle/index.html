@@ -804,6 +804,11 @@ button:disabled{cursor:default}
 
 /* four choices (a camp upgrade) stand in one row where the window is wide: the fourth used to fall into a second row, half under the buttons */
 @media (orientation:landscape) and (min-width:700px){#offerCards:has(>.ocw:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ---- improvement round 13 ---- */
+.nb{white-space:nowrap}
+/* a phone on its side: three short cards stand in the middle of the window, not under its top edge over an empty half */
+@media(orientation:landscape) and (max-height:500px){#offer{justify-content:safe center}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -2929,7 +2934,8 @@ button:disabled{cursor:default}
     'warn.burst': ['폭발', 'BURST'], 'warn.landing': ['착지', 'LANDING'],
 
     'title.status': ['{a} · {b}', '{a} · {b}'],
-    'offer.lastHurt': ['직전 피해 {a} · {b}에서 접근', 'Last hit: {a} · approached {b}'],
+    'offer.lastHurt': ['직전 피해 {a} · {b}에서 접근', 'Last hit: {a}, {b}'],
+    'offer.from.left': ['왼쪽', 'from the left'], 'offer.from.right': ['오른쪽', 'from the right'], 'offer.from.up': ['위쪽', 'from above'], 'offer.from.down': ['아래쪽', 'from below'],
     'offer.nextEffect': ['이번 선택:', 'This choice:'], 'offer.currentEffect': ['현재:', 'Current:'],
     'offer.currentLevel': ['Lv {a} 보유', 'Lv {a} learned'],
     'offer.notOwned': ['아직 없음', 'Not learned'],
@@ -2951,7 +2957,7 @@ button:disabled{cursor:default}
     "native.full": ["전체 화면", "Full screen"],
     "native.exitFull": ["전체 화면 닫기", "Leave full screen"],
     "native.fullFail": ["전체 화면을 열 수 없어요", "Full screen is unavailable"],
-    "native.touch": ["폭발과 장작을 엄지로, 전투는 불길이 알아서", "Thumbs on Burst and Log. Your fire handles the fight."],
+    "native.touch": ["싸움은 불길이 알아서 해요. 폭발과 장작만 눌러 주세요.", "Your fire fights by itself. You tap Burst and Log."],
 
     'flare.situationAuto': ['자동 폭발 켜짐 · 직접 쓰려면 자동 해제', 'Auto burst on · turn off Auto for manual timing'],
     'backup.uncertain': ['화면은 변경하지 않았지만 저장 상태를 확인할 수 없어요. 현재 진행을 파일로 보관한 뒤 저장 공간을 확인해 주세요.', 'The current screen is unchanged, but storage could not be verified. Export your progress, then check storage.'],
@@ -2983,6 +2989,7 @@ button:disabled{cursor:default}
     'pressure.loss.heavy': ['중량 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 큰 원이 완성되기 전에 폭발을 써보세요.', 'Heavy-sentinel damage {n}; sentinel interrupts {b}. Try Burst before the large ring lands.'],
     'pressure.loss.pair': ['쌍 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 작은 선공보다 강한 후속 공격에 폭발을 남겨보세요.', 'Twin-sentinel damage {n}; sentinel interrupts {b}. Save Burst for the stronger follow-up, not the light lead.'],
     'pressure.loss.other': ['일반 공격 피해 {n} · 파수꾼 차단 {b}회. 방어 또는 회복 지원을 다음 선택에서 비교해보세요.', 'Other attack damage {n}; sentinel interrupts {b}. Compare defense or recovery support on your next choice.'],
+    'pressure.loss.plain': ['평범한 적에게 잃은 체력이 {n}이에요. 다음엔 방어나 회복 기술을 골라 보세요.', 'Ordinary foes took {n} HP. Try picking armor or healing next time.'],
     'stagger.plan': ['수호자: 내려찍기 마지막 {w}초에 폭발 → {d}초간 받는 피해 +30%. 일찍 끊어도 공격은 막아요.', 'Guardian: Burst in the final {w}s of its slam → +30% damage taken for {d}s. Early interrupts still block.'],
     'stagger.hold': ['내려찍기 {s}초 후 · 마지막 {w}초에 끊으면 {d}초간 피해 +30%', 'Slam in {s}s · interrupt in the last {w}s for +30% damage for {d}s'],
     'stagger.now': ['지금 폭발! 내려찍기 {s}초 후 · 성공 시 {d}초간 피해 +30%', 'Burst NOW! Slam in {s}s · success opens +30% damage for {d}s'],
@@ -5869,7 +5876,7 @@ button:disabled{cursor:default}
     var sub = t(relic ? 'offer.relicSub' : prep ? 'offer.prepSub' : 'offer.lvlSub') + (o.left > 0 ? t('offer.more', { a: o.left }) : '');
     if (coach && !coach.o && !relic) { coach.o = 1; sub = t('coach.3') + ' · ' + sub; }
     var lh = ui.lastHurt; $('offerThreat').classList.toggle('hidden', !lh);   // before the first hit there is nothing to tell
-    $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('flare.dir.' + EKR.dir(Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : '';
+    $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('offer.from.' + EKR.dir(Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : '';
     $('offerSub').textContent = sub + (root.matchMedia && root.matchMedia('(pointer:fine)').matches ? ' · ' + t('offer.keys', { n: o.ch.length }) : '');
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
       var exactPreview=combatPreview(id);
@@ -6028,6 +6035,7 @@ button:disabled{cursor:default}
       else if (sum.wave >= 1 && sum.waves - sum.wave <= 2) near = t('res.nearWave', { a: sum.waves - sum.wave });
       if (st.pressure) {
         var pk = ['heavy','pair','other'].reduce(function(a,b){return st.pressure[b]>st.pressure[a]?b:a;},'heavy');
+        if (pk==='other' && !st.pressure.blocked && !(st.pressure.heavy>0) && !(st.pressure.pair>0)) pk = 'plain';   // no sentinel met yet: do not count them
         near = t('pressure.loss.'+pk, {n:Math.round(st.pressure[pk]),b:st.pressure.blocked}) + (near ? ' '+near : '');
       }
       var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
@@ -6041,7 +6049,7 @@ button:disabled{cursor:default}
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return '<span class="' + (got ? 'got' : 'not') + '"><i>' + (got ? '★' : '☆') + '</i>' + esc(t(k)) + '</span>'; }).join('') + '</p>' : '';
     // after a win there is always somewhere to go next
     ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
-    $('btnAgain').textContent = challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');
+    var goOn = challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again'); $('btnAgain').textContent = goOn; if (/\d-\d+$/.test(goOn)) $('btnAgain').innerHTML = esc(goOn).replace(/\d+-\d+$/, '<span class="nb">$&</span>');   // a stage's number stays in one piece
     // An early loss with both buttons left to the player: most of that damage is a burst that never came. Offer to hand them over.
     var early = !sum.won && !sum.quit && !challenge && !d.autoFlare && sum.stage <= EK.PER;
     $('btnRetry').textContent = early ? t('res.withAuto') : ''; $('btnRetry').classList.toggle('hidden', !early);
