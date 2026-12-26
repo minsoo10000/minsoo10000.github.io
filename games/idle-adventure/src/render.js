@@ -200,6 +200,18 @@
     else if (o.k === 'coinFly') E.burst(o.x, foot, 22, 2, '#ffd54a', 3, .1);
     else if (o.k === 'ring' && o.flat) { E.ring(o.x, foot, 46 * (o.s || 1), '#ffd2a0'); }
   }
+  // everyone just grew: a ring runs out under each friend and light climbs past them, one after the other
+  function grow(big) {
+    var b = lastB; if (!b || !b.H) return;
+    b.H.forEach(function (h, i) { if (!h.alive) return; defer(i * .07, function () {
+      if (lastB !== b) return; var p = heroPos(i), an = anim.h[i] || (anim.h[i] = {}); if (!reduce) { an.hop = .5;
+      if (an.px != null) p.x = an.px; }
+      addFx({ k: 'rise', text: '▲', x: p.x, y: p.y - 34, t: 0, dur: .8, c: 'rgba(255,226,128,', s: big ? 1.7 : 1.3 });
+      if (reduce || !can3()) { addFx({ k: 'ring', flat: 1, x: p.x, y: p.y - 14, t: 0, dur: .6, c: 'rgba(255,226,128,', s: 1 }); return; }
+      var E = root.IA3; E.grow(function () { return lastB === b ? { x: an.px != null ? an.px : p.x, y: p.y } : null; }, big); E.ring(p.x, p.y, big ? 44 : 30, '#ffe08a');
+      [-15, -6, 6, 15].forEach(function (dx, k) { E.burst(p.x + dx, p.y + 5, 6, big ? 5 : 3, k % 2 ? '#ffd35c' : '#fff4c4', .7, .11, { up: 5.2, g: 4, kind: k % 2 ? 6 : 0 }); });
+    }); });
+  }
   var NUM_MAX = 8, NUM_COLORS = { hit: '#fff3e7', crit: '#ffd569', magic: '#d9c3ff', incoming: '#ffad9c', heal: '#a4f2b0', ward: '#b7e9ff' };
   var visibleNumbers = [], labelAreas = [], actorAreas = [];
   function hitAmount(b, kind, target, value, x, y) {
@@ -260,8 +272,8 @@
   // Prioritize fresh numbers and fit each clear of occupied labels, scene banners and edges.
   function damageNumbers(g, b) {
     var placed = visibleNumbers; placed.length = 0;
-    var minY = intro ? 104 : (cutin ? 79 : 48), maxY = BH - 5;
-    var offsets = [0, -13, -26, 13, -39, -52, 26];
+    var minY = intro ? 104 : (cutin ? 79 : 50 - Math.max(0, Math.min(40, TOP - 12))), maxY = BH - 5;   // a taller picture has more sky to put them in
+    var offsets = [0, -13, -26, -39, -52, -65, -78, -91, -104, -117, 13, 26];
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (var i = fx.length - 1; i >= 0; i--) {
       var e = fx[i]; if (e.k !== 'num' || e.b !== b || e.wave !== b.wave) continue;
@@ -418,7 +430,7 @@
       if (h.tauntT > 0 && h.alive) { g.strokeStyle = 'rgba(255,170,90,' + (0.45 + (reduce ? 0 : Math.sin(clock * 5) * 0.2)) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x + dx, p.y, 20, 6, 0, 0, Math.PI * 2); g.stroke(); }
       if (h.shieldT > 0) { g.strokeStyle = 'rgba(160,200,255,0.75)'; g.lineWidth = 2; g.beginPath(); g.arc(p.x + dx, p.y - 22, 22, 0, Math.PI * 2); g.stroke(); }
       if (dx > 4 && pose.walk != null && !reduce && Math.random() < dt * 20) addFx({ k: 'dust', x: p.x + dx - 6, y: p.y, t: 0, dur: 0.4 });
-      var vx = p.x + dx, vy = p.y + (h.alive ? bob + dy : 6);
+      var vx = p.x + dx, vy = p.y + (h.alive ? bob + dy : 6); a.px = vx;
       if (h.alive && !reduce && dx > 0) {
         // A modest lane offset opens the silhouettes only where an actual painted ally is close.
         var depth = 0;
@@ -694,5 +706,5 @@
   function mxApi() { return { GY: GY, TOP: TOP, reduce: reduce, heroPos: heroPos, foeXY: foeXY }; }
   function reset() { if (root.IAMX) root.IAMX.reset(); arrival = null; actorAreas = []; fx = []; visibleNumbers = []; labelAreas = []; sfx = []; anim = { h: {}, f: {} }; lastB = null; chest = null; banner = null; later = []; intro = null; cutin = null; enterT = 0; }
 
-  root.IAR = { peek: function () { return { H: H, TOP: TOP, heroX: lastB && lastB.H ? lastB.H.map(function (h, i) { return heroPos(i).x; }) : [], arrival:arrival&&arrival.left>0?arrival.id:null, intro: !!intro, cutin: !!cutin, numbers: visibleNumbers.slice(), actors:actorAreas.slice(), labels: labelAreas.slice(), impacts: fx.filter(function (e) { return e.k === 'impact'; }).map(function (e) { return e.kind; }), kinds: fx.map(function (e) { return e.k; }), dash: Object.keys(anim.h).some(function (k) { return !!anim.h[k].dash; }) }; }, highlightHero:function(id){arrival={id:id,left:3};}, title: title, init: init, resize: resize, frame: frame, onEvents: onEvents, reset: reset, setReduce: setReduce, setSeasonLook: setSeasonLook, drawHero: drawHero, drawFoe: drawFoe, W: W, H: H };
+  root.IAR = { peek: function () { return { H: H, TOP: TOP, heroX: lastB && lastB.H ? lastB.H.map(function (h, i) { return heroPos(i).x; }) : [], arrival:arrival&&arrival.left>0?arrival.id:null, intro: !!intro, cutin: !!cutin, numbers: visibleNumbers.slice(), actors:actorAreas.slice(), labels: labelAreas.slice(), impacts: fx.filter(function (e) { return e.k === 'impact'; }).map(function (e) { return e.kind; }), kinds: fx.map(function (e) { return e.k; }), dash: Object.keys(anim.h).some(function (k) { return !!anim.h[k].dash; }) }; }, grow: grow, highlightHero:function(id){arrival={id:id,left:3};}, title: title, init: init, resize: resize, frame: frame, onEvents: onEvents, reset: reset, setReduce: setReduce, setSeasonLook: setSeasonLook, drawHero: drawHero, drawFoe: drawFoe, W: W, H: H };
 })(this);

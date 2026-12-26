@@ -1413,8 +1413,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 
 /* ---- improvement round 4 ---- */
 /* a five-figure purse on a narrow phone: the flag and the coin give their room to the numbers, so the wave count stays in sight */
-@media(max-width:440px){#hWave{flex:none}#hud:is(.longSum,:has(#hWave.boss)) #hWave svg{display:none}#hud:is(.longSum,:has(#hWave.boss)) .stat{padding:4px;gap:3px;font-size:14px}#hud:is(.longSum,:has(#hWave.boss)) .stat svg{width:14px;height:14px}#hud:is(.longSum,:has(#hWave.boss)) #waveAuto{padding:0 4px}}
-@media(max-width:374px){#hud:is(.longSum,:has(#hWave.boss)) .stat{font-size:12px;padding-inline:3px}}
+@media(max-width:440px){#hWave{flex:none}#hud.longSum #hWave svg{display:none}#hud:is(.longSum,:has(#hWave.boss)) .stat{padding:4px;gap:3px;font-size:14px}#hud:is(.longSum,:has(#hWave.boss)) .stat svg{width:14px;height:14px}#hud:is(.longSum,:has(#hWave.boss)) #waveAuto{padding:0 4px}}
+@media(max-width:374px){#hud:has(#hWave.boss) #hWave svg{display:none}#hud:is(.longSum,:has(#hWave.boss)) .stat{font-size:12px;padding-inline:3px}}
 /* a kind's name may take two lines instead of ending in dots */
 @media(max-width:839px) and (orientation:portrait){.kuprow.kind-planning > .kt:not(.kx) b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.12;word-break:keep-all}}
 /* touch alone has no arrow keys and no pad: the pause sheet names them only once one is there */
@@ -1511,3 +1511,17 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #maps{gap:3px 12px}#maps .mapcard{padding:6px}#maps .mapcard canvas{width:50px;height:78px}#maps .mapcard .stars,#maps #mapList .small{line-height:1.2}#maps>#mapsPlay{min-height:42px;padding-block:5px}
 }
 .mapcard .stars span{display:inline-block}
+
+/* round 8 */
+.shopitem .mbadge { width:46px; height:46px; background:radial-gradient(circle at 50% 38%,rgba(201,184,255,.34),rgba(30,48,58,.9) 72%); border:1px solid #ffffff2e; }
+.shopitem .mbadge svg { width:32px; height:32px; }
+/* the new wonder stands in its own light, and its words stand beside that light, not in it */
+.overlay.legend .lgbox > :is(.lgtier,.lgname,.lgdesc,.lgskill,.lgtap) { position:relative; z-index:1; }
+.overlay.legend.wonder .lgdesc { text-shadow:0 1px 3px #050a12,0 0 10px #050a12,0 0 2px #050a12; }
+.overlay.legend.wonder .lgskill { background:#0a141ccc; }
+@media(max-height:520px) { .overlay.legend.wonder .lgrays { left:100px; top:50%; } }
+@media(max-width:479px) and (orientation:landscape) and (max-height:500px) { .overlay.legend.wonder .lgrays { left:min(66px,16vw); } }
+/* phones: a short note steps under the lesson card instead of lying on its words */
+@media(max-width:739px) and (max-height:670px) { body:has(#game.on):has(#game > #tip.on) #toast { top:calc(142px + var(--safe-t)); } }
+/* beside the garden there is room for what the merge gives; where the two stand is seen on the garden itself */
+@media(min-width:840px) and (max-height:640px) { .merge-planning .merge-material, .merge-planning .merge-material + br { display:none; } }

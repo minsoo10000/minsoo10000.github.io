@@ -667,6 +667,16 @@
       ids.map(function (id) { return bagOption(id, nm(H(id)), selected); }).join('') + '</select></label></div></div>';
   }
   function bagSortValue(it, role) { var v = it.s === 'w' ? +it.v : IA.itemScore(it, role); return isNaN(v) ? 0 : v; }
+  // a small picture of a piece of gear: the shape says what it is, the metal what it is made of, the tile how rare it is
+  var GEAR_METAL = [['#c98d52', '#7a4a26'], ['#f0a070', '#9a4c2c'], ['#b9e6d2', '#4f8f86'], ['#e4f2ff', '#7fa9d6'], ['#f4f6fa', '#8d99ab'], ['#bfe6ff', '#4d7fb8'], ['#fff2a8', '#c79a34'], ['#ffb9a8', '#d05c5c'], ['#ffd27a', '#d07a2c'], ['#d8ff9a', '#5fa24a'], ['#ffffff', '#a9b8e0'], ['#ffe9c4', '#ff9d6c']];
+  var CHARM_STONE = { crit: '#ff7f6e', haste: '#7fd8ff', heal: '#ff9fc4', hpPct: '#9be08b', gold: '#ffd55c' };
+  function gearPic(it) {
+    var m = GEAR_METAL[Math.max(0, Math.min(GEAR_METAL.length - 1, Math.floor((it.l - 1) / 10)))], a = m[0], b = m[1], art;
+    if (it.s === 'w') art = '<path d="M25.500 3.500l3 3-14 15.500-4-4z" fill="' + a + '" stroke="' + b + '" stroke-width="1.300" stroke-linejoin="round"/><path d="M27 5.500L12.700 20.200" stroke="#fff" stroke-opacity=".7" stroke-width="1.200"/><path d="M7.500 15.500l9 9" stroke="#e9c06a" stroke-width="3.200" stroke-linecap="round"/><path d="M11 21l-5.200 5.200" stroke="#6b4527" stroke-width="3.400" stroke-linecap="round"/><circle cx="5.600" cy="26.400" r="2.200" fill="#e9c06a"/>';
+    else if (it.s === 'a') art = '<path d="M10.500 4.500c1.200 2.300 3 3.400 5.500 3.400s4.300-1.100 5.500-3.400l6.300 3.200-1.900 6.600-2.900-.8v13.500c-4.600 1.700-9.400 1.700-14 0V13.500l-2.900.8-1.900-6.600z" fill="' + a + '" stroke="' + b + '" stroke-width="1.400" stroke-linejoin="round"/><path d="M16 8.500v18.800M9.500 19.500c4.300 1.500 8.700 1.500 13 0" stroke="' + b + '" stroke-width="1.300" fill="none"/><path d="M12 11.500v5.500" stroke="#fff" stroke-opacity=".65" stroke-width="1.600" stroke-linecap="round"/>';
+    else art = '<path d="M9 3.500c0 6.500 2.800 9.300 7 10.300 4.200-1 7-3.800 7-10.300" fill="none" stroke="' + b + '" stroke-width="2"/><path d="M16 11.500l8 7.200-8 10.300-8-10.300z" fill="' + (CHARM_STONE[it.k] || a) + '" stroke="' + b + '" stroke-width="1.500" stroke-linejoin="round"/><path d="M8 18.700h16M16 11.500l-3 7.200 3 10.300 3-10.300z" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1"/><circle cx="16" cy="11.200" r="2.300" fill="' + a + '" stroke="' + b + '" stroke-width="1.100"/>';
+    return '<span class="gem" style="--rare:' + D.RARITY[it.r].c + '" aria-hidden="true"><svg viewBox="0 0 32 32">' + art + '</svg></span>';
+  }
   function bagHTML() {
     var s = '<h3>' + esc(t('bag.title', { n: d.inv.length, m: IA.invCap(d) })) + '</h3>';
     if (gearOffer) return s + gearFitHTML(gearOffer, true);
@@ -709,7 +719,7 @@
     var who = null, gainBy = 0;
     ids.forEach(function (id) { var role = H(id).role, dlt = IA.itemScore(it, role) - IA.itemScore(d.heroes[id].g[it.s], role); if (dlt > gainBy) { gainBy = dlt; who = id; } });
     var v = IA.salvageValue(it);
-    return '<div class="item" data-gear-row="' + esc(it.id) + '"><span class="gem" style="background:' + D.RARITY[it.r].c + '">' + esc(nm(D.SLOTS[it.s]).charAt(0)) + '</span><div class="info"><div class="nm" style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</div>' +
+    return '<div class="item" data-gear-row="' + esc(it.id) + '">' + gearPic(it) + '<div class="info"><div class="nm" style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</div>' +
       '<div class="small">' + esc(L.itemLine(it)) + ' · ' + esc(t('bag.fromStage', { s: IA.stageCode(it.l) })) + (who ? ' <span class="up" aria-label="' + esc(t('bag.better', { name: nm(H(who)) })) + '">▲</span>' : '') + '</div></div>' +
       (who ? '<button class="btn" data-act="equipBest" data-id="' + who + '" data-item="' + it.id + '">' + esc(t('bag.equip')) + '<small>' + esc(t('bag.wear', { name: nm(H(who)) })) + '</small></button>' : '') + '<button class="btn' + (who ? ' soft more' : '') + '" data-act="equipPick" data-item="' + it.id + '"' + (who ? ' aria-label="' + esc(t('bag.other')) + '" title="' + esc(t('bag.other')) + '">⋯' : '>' + esc(t('bag.equip'))) + '</button><button class="btn soft" data-act="sell" data-item="' + it.id + '">' + esc(t('bag.sell')) + '<small>' + fmt(v.gold) + (v.embers ? ' · ' + esc(t('word.ember')) + ' ' + v.embers : '') + '</small></button></div>';
   }
@@ -1130,7 +1140,7 @@
     if (s.embers > 0) rows.push({ html: '<span class="ico emb"></span>' + esc(t('word.ember')) + ' <b>+' + fmt(s.embers) + '</b>' });
     var items = s.items.slice().sort(function (a, b) { return b.r - a.r || b.l - a.l; });
     items.slice(0, 5).forEach(function (it, i) {
-      rows.push({ html: '<span class="gem" style="background:' + D.RARITY[it.r].c + '">' + esc(nm(D.SLOTS[it.s]).charAt(0)) + '</span><span style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</span>', glow: i === 0 && it.r >= 2 });
+      rows.push({ html: '' + gearPic(it) + '<span style="color:' + D.RARITY[it.r].c + '">' + esc(L.itemName(it)) + '</span>', glow: i === 0 && it.r >= 2 });
     });
     if (items.length > 5) rows.push({ html: esc(t('away.moreItems', { n: items.length - 5 })) });
     if (s.sold.n) rows.push({ html: esc(t('away.sold', { n: fmt(s.sold.n), g: fmt(s.sold.gold) })) });
@@ -1525,6 +1535,7 @@
       if (!any) { toast(t('toast.noGold')); return; }
       var grown = IA.power(d), extra = careWords({ levels: done.levels, gear: done.gear, awaken: nA });
       IAA.soft(); if (nA) IAA.cheer();
+      if (IAR.grow) IAR.grow(nA > 0);   // the friends in the picture light up: this press is what the whole game turns on
       if (done.camp.length) { var cs = {}; done.camp.forEach(function (c) { cs[c] = 1; }); extra.push(Object.keys(cs).slice(0, 2).map(function (c) { return nm(campDef(c)) + ' Lv ' + d.camp[c]; }).join(', ') + (Object.keys(cs).length > 2 ? ' +' + (Object.keys(cs).length - 2) : '')); }
       trainReceipt(done.levels, done.before, grown, done.gear || nA || done.camp.length ? t('care.did', { what: extra.join(' · '), p: L.combatFmt(done.before), q: L.combatFmt(grown) }) : null);
       recordGrowth('grow', done.before, grown);

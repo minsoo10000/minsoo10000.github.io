@@ -1071,3 +1071,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 }
 @media(min-width:1000px) and (min-height:840px) and (max-height:979px){#app>.dock{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#app>.dock button{min-height:72px;font-size:13px}.dock .bub{width:46px;height:46px}.dock .bub svg{width:29px;height:29px}}
 @media(min-width:1700px) and (min-height:900px){#app{grid-template-columns:minmax(0,1fr) clamp(420px,27vw,540px)}#app>.retryRail{max-width:none}}
+
+/* round 8: gear is a picture, not a letter */
+.gem { width:38px; height:38px; border-radius:11px; border:1.5px solid var(--rare); background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--rare) 60%,#22333a),#14242a 82%); box-shadow:inset 0 1px 0 #ffffff33; }
+.gem svg { width:30px; height:30px; display:block; }

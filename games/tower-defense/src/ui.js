@@ -541,7 +541,7 @@
     LG.META_KEYS.forEach(function (k) {
       var L = prog.meta[k] || 0, c = LG.metaCost(L);
       var it = el('div', 'gitem shopitem');
-      it.appendChild(el('span', 'mbadge m-' + k, '<svg><use href="#i-' + ({ pow: 'lamp', gold: 'coin', life: 'lamp', luck: 'shard', bounty: 'coin', lucky: 'shard' })[k] + '"/></svg>'));
+      it.appendChild(el('span', 'mbadge m-' + k, '<svg><use href="#i-' + ({ pow: 'blaze', gold: 'pouch', life: 'heart', luck: 'twostar', bounty: 'hunt', lucky: 'clover' })[k] + '"/></svg>'));
       it.appendChild(el('div', null, '<b>' + t('meta.' + k + '.name') + '</b> <span class="lv">' + t('shop.lv', { n: N(L) }) + '</span><br>' + t('meta.' + k + '.desc') + '<br><span class="up">' + t('meta.now', { a: metaEffect(k, L), b: metaEffect(k, L + 1) }) + '</span>'));
       var b = el('button', 'buy', prog.shards >= c ? t('shop.buy', { n: N(c) }) : t('shop.poor', { n: N(c) }));
       b.disabled = prog.shards < c;
@@ -1161,7 +1161,7 @@
       wtxt = bname + Math.ceil(bp * 100) + '%';
       hw.style.setProperty('--bp', (bp * 100).toFixed(1) + '%');
     }
-    if (hw.classList.contains('boss') !== !!boss) hw.classList.toggle('boss', !!boss);
+    if (hw.classList.contains('boss') !== !!boss) { hw.classList.toggle('boss', !!boss); hw.querySelector('use').setAttribute('href', boss ? '#i-boss' : '#i-wave'); }
     // the name is its own element: phones hide it (the panel below names the boss), so the top bar stays one line
     if (hw.lastChild.textContent !== wtxt) hw.lastChild.innerHTML = boss ? '<i class="bname">' + esc(bname) + '</i>' + esc(wtxt.slice(bname.length)) : esc(wtxt);
     var q = st.queue.length > 0 ? 1 : 0;
@@ -1234,7 +1234,7 @@
           list.appendChild(chip);
         });
         // phones: a shorter label ("다음 7/10"), and chips that would run off the screen fold into one "+N" chip
-        var narrow = root.matchMedia && root.matchMedia('(max-width: 470px)').matches;
+        var narrow = root.matchMedia && root.matchMedia('(max-width: 470px)').matches || list.parentNode.clientWidth > 0 && list.parentNode.clientWidth < 330;
         $('wpLabel').textContent = narrow ? t('wave.nextShort', { n: N(n) }) + (st.endless ? '' : '/' + tw) : t('wave.next', { n: N(n) }) + (st.endless ? '' : t('wave.of', { n: tw }));
         fitPreview(list, pv);
         news = news.filter(function (x) { return x !== 'blot'; });
@@ -1939,7 +1939,7 @@
     var chips = [].slice.call(list.querySelectorAll('.foe:not(.twist)')), hidden = [];
     var more = el('button', 'foe more', '');
     list.appendChild(more);
-    while (chips.length > 1 && list.scrollWidth > list.clientWidth + 1) {
+    while (chips.length > (list.querySelector('.twist') ? 0 : 1) && list.scrollWidth > list.clientWidth + 1) {
       var c = chips.pop(); hidden.unshift(pv[chips.length]); c.remove();
       more.textContent = '+' + hidden.length;
     }

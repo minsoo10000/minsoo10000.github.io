@@ -175,3 +175,8 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 /* a big monitor: the numbers of the flight and the card after it are read from further away */
 @media (min-width: 1700px) and (min-height: 900px) { .bar, #gifts, nav, #ready > p, #ready > .go { zoom: 1.25 } .sheet { zoom: 1.15 } }
 @media (orientation: landscape) and (max-height: 325px) { #rDist { font-size: 32px } #rKick { font-size: 15px } #rWhy { gap: 3px 5px; font-size: 13px } #result figure canvas { width: 44px; height: 44px } #result .sheet { padding-block: 8px } }
+/* round 8, a big window: every line of the numbers keeps to one row, so the box no longer jumps between two heights and three */
+@media (orientation: landscape) and (min-height: 521px) {
+  #instruments { width: 456px; grid-template-columns: auto minmax(190px, 1fr) auto; gap: 4px 12px }
+  #instruments .alt, #instruments .speed { min-width: 92px } #motionN, #airN, #flightTask { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+}

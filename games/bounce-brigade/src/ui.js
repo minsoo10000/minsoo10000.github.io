@@ -144,8 +144,14 @@
   }
   var toastT = 0;
   function toast(msg, ms) {
-    var t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+    var t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); placeToast(t);
     var my = ++toastT; later(function () { if (my === toastT) t.classList.add('hidden'); }, ms || 1800);
+  }
+  // during play a note stands over the top of the board, never over the hearts, the score or the bricks-left panel
+  function placeToast(t) {
+    var on = st && $('play').classList.contains('on') && !(document.querySelector && document.querySelector('.overlay.on')), a = on && $('arena'), r = a && a.getBoundingClientRect && a.getBoundingClientRect(), o = t.offsetParent && t.offsetParent.getBoundingClientRect && t.offsetParent.getBoundingClientRect();
+    if (!r || !o || !(r.width > 0)) { t.style.top = t.style.left = t.style.bottom = t.style.maxWidth = ''; return; }
+    t.style.bottom = 'auto'; t.style.top = Math.round(r.top - o.top + 10) + 'px'; t.style.left = Math.round(r.left - o.left + r.width / 2) + 'px'; t.style.maxWidth = Math.round(Math.min(440, r.width - 16)) + 'px';
   }
   function applySettings() {
     A.set(d.sound); if (MUSIC) MUSIC.sound(d.sound);
@@ -1350,7 +1356,7 @@
       if ($('pause').classList.contains('on')) { ev.preventDefault(); $('btnResume').click(); }
       else if (ev.key === 'Escape' && $('ask').classList.contains('on')) { ev.preventDefault(); askBack(); }
       else if (st && !st.over && $('play').classList.contains('on') && !$('pick').classList.contains('on') && !$('tut').classList.contains('on')) { ev.preventDefault(); $('btnPause').click(); }
-      else if (ev.key === 'Escape' && document.querySelector && !document.querySelector('.overlay.on')) { var out = document.querySelector('.screen.on [data-back]'); if (out) { ev.preventDefault(); out.click(); } }   // map, shop, codex, settings
+      else if (ev.key === 'Escape' && document.querySelector && !(document.querySelector && document.querySelector('.overlay.on'))) { var out = document.querySelector('.screen.on [data-back]'); if (out) { ev.preventDefault(); out.click(); } }   // map, shop, codex, settings
       return;
     }
     if ($('pick').classList.contains('on') || $('ask').classList.contains('on')) {
@@ -1379,6 +1385,19 @@
     var x = c.getContext && c.getContext('2d'); if (x) { x.scale(2, 2); ART.icon(x, id, size, st ? st.world : 'meadow'); }
     return c;
   }
+  function plainBall(size) {
+    var c = document.createElement('canvas'); c.width = c.height = size * 2; var x = c.getContext && c.getContext('2d'); if (!x || !x.createRadialGradient) return c;
+    var m = size, r = size * .6, q = x.createRadialGradient(m - r * .35, m - r * .4, r * .1, m, m, r); q.addColorStop(0, '#ffffff'); q.addColorStop(.45, '#fff1d6'); q.addColorStop(1, '#c99f6a'); x.fillStyle = q; x.beginPath(); x.arc(m, m, r, 0, Math.PI * 2); x.fill(); return c;
+  }
+  // a small picture over the clear and lost screens: my balls hopping under a star, or the monsters that got through
+  function partyPic(el, won) {
+    el = $(el); el.innerHTML = ''; el.className = 'partyPic ' + (won ? 'win' : 'lose');
+    var ids = [], i, seen = {}, src;
+    if (won) { src = B.ballListW(st).types; for (i = 0; i < src.length && ids.length < 5; i++) if (src[i] !== 'n' && !seen[src[i]]) { seen[src[i]] = 1; ids.push(src[i]); } while (ids.length < 3) ids.push('n'); }
+    else { src = (st.ents || []).filter(function (e) { return !e.dead && B.FOES[e.t].kind === 'm'; }).sort(function (a, b) { return b.row - a.row; }); for (i = 0; i < src.length && ids.length < 3; i++) ids.push(src[i].t); if (!ids.length) ids.push('slime'); }
+    ids.forEach(function (id, n) { var c = id === 'n' ? plainBall(120) : iconCanvas(id, won ? 120 : 170); if (c.style && c.style.setProperty) c.style.setProperty('--i', n); el.appendChild(c); });
+    if (won) { var s = document.createElement('i'); s.textContent = '★'; el.appendChild(s); }
+  }
   function rewardPreview(u, index) {
     var after = B.clone(st), before = st; B.input(after, 'XYZ'.charAt(index));
     var parts = [[words('공 ', 'Balls ') + before.balls + ' → ' + after.balls,before.balls!==after.balls], [words('타격 힘 ', 'Hit power ') + before.power + ' → ' + after.power,before.power!==after.power], [words('최대 하트 ', 'Max hearts ') + before.maxHearts + ' → ' + after.maxHearts,before.maxHearts!==after.maxHearts]];
@@ -1401,6 +1420,7 @@
     $('pickTitle').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '') + ' ' + T('깸!') : T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + ' ' + T('깸!');
     $('pick').classList.toggle('party', !!st.party);
     $('pickSub').textContent = st.party ? words('다른 공 둘이 만나면 새 공으로 합쳐져요', 'Two different balls melt into a new one') : '♥ ' + fmt(st.hearts) + '/' + fmt(st.maxHearts) + ' · ' + T('다음 판에 가져갈 강화 하나를 골라요');
+    partyPic('pickArt', true);
     var box = $('pickCards'); box.innerHTML = '';
     st.offer.forEach(function (u, i) {
       var b = document.createElement('button'); b.className = 'pcard'; b.setAttribute('data-pick', i);
@@ -1421,7 +1441,7 @@
         b.innerHTML = ''; b.appendChild(pair);
         var fd = document.createElement('div');
         var rn = st.reson ? resNote(u) : '';
-        fd.innerHTML = (rn ? '<div class="syn">' + esc(rn) + '</div>' : '') + '<b>' + esc(T(B.FUSED[into].name)) + (d.codexB[into] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.FUSED[into].text)) + '</p>' + (had ? '<div class="syn">Lv ' + fmt(had) + ' → ' + fmt(had + st.bl[B.soloBall(st)] + 1) + '</div>' : '');
+        fd.innerHTML = '<b>' + esc(T(B.FUSED[into].name)) + (d.codexB[into] ? '' : '<span class="tagn">' + esc(words('새로', 'New')) + '</span>') + '</b><p>' + esc(T(B.FUSED[into].text)) + '</p>' + (had ? '<div class="syn">Lv ' + fmt(had) + ' → ' + fmt(had + st.bl[B.soloBall(st)] + 1) + '</div>' : '') + (rn ? '<div class="syn">' + esc(rn) + '</div>' : '');
         b.appendChild(fd); box.appendChild(b); return;
       }
       if (st.party && B.UPS[u].ball) lvNote = st.bl[u] ? 'Lv ' + fmt(st.bl[u]) + ' → ' + fmt(st.bl[u] + 1) : '';   // that different balls melt is said once, above the cards
@@ -1565,7 +1585,7 @@
     var title = jr ? (st.cause === 'clear' ? T('스테이지 {n} 깸!', sn) : st.cause === 'quit' ? T('스테이지 {n}에서 멈췄어요', sn) : T('스테이지 {n}에서 쓰러졌어요', sn))
       : st.stageNo ? (st.cause === 'clear' ? T('스테이지 {n} 깸!', sn) : st.cause === 'quit' ? T('쉬어 가기') : T('스테이지 {n}, 다시 해 봐요', sn))
       : st.cause === 'clear' ? T('원정 성공!') : st.cause === 'quit' ? T('쉬어 가기') : T('오늘은 여기까지');
-    $('resTitle').textContent = title;
+    $('resTitle').textContent = title; partyPic('resArt', st.cause === 'clear');
     $('resScore').textContent = fmt(st.score);
     var stars = '';
     if (st.stageNo && st.cause === 'clear') { for (var si2 = 1; si2 <= 3; si2++) stars += si2 <= st.stars ? '★' : '<span class="e">★</span>'; }
@@ -1821,11 +1841,17 @@
         : id === 'candy' ? T('사탕 +{n}%', { n: fmt(10 * level) })
         : T('판마다 {n}번', { n: fmt(jl.reroll + extra) });
     }
-    var ICON = { power: '⚡', balls: '●', hearts: '♥', candy: '🍬', reroll: '🔄' };
+    var ICON = {
+      power: '<path d="M27 5 11 27h10l-4 16 17-23H24Z" fill="#ffd25a" stroke="#fff3c4" stroke-width="1.5"/>',
+      balls: '<circle cx="17" cy="29" r="11" fill="#7fd6ee"/><circle cx="31" cy="18" r="12" fill="#ff9a4d"/><circle cx="27" cy="14" r="4" fill="#fff9"/><circle cx="13" cy="25" r="3.4" fill="#fff9"/>',
+      hearts: '<path d="M24 41C8 30 6 22 8 15q6-9 16 0 10-9 16 0c2 7 0 15-16 26Z" fill="#ff6f8f"/><path d="M13 16q3-4 7-1" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>',
+      candy: '<path d="M4 15 15 21v8L4 35l3-10ZM44 15 33 21v8l11 6-3-10Z" fill="#ffb7cf"/><circle cx="24" cy="25" r="12" fill="#ff7aa2"/><path d="M17 17q9 4 8 20M25 13q8 7 8 18" stroke="#fff" stroke-width="3" fill="none" opacity=".75"/>',
+      reroll: '<path d="M38 19A16 16 0 0 0 10 17M10 29a16 16 0 0 0 28 2" stroke="#8fe3b0" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M4 12l5 11 10-6ZM44 36l-5-11-10 6Z" fill="#8fe3b0"/>'
+    };
     $('jshopList').innerHTML = S.JTRACK_IDS.map(function (id) {
       var t = S.JTRACKS[id], lv = num(d.jshop[id]), c = S.jCost(d, id);
       var short = Math.max(0, c - d.candy);
-      return '<div class="item"><div class="it"><b>' + ICON[id] + ' ' + esc(T(t.name)) + ' Lv ' + fmt(lv) + '</b><span>' + esc(T('다음 레벨 {a}', { a: T(t.text) })) + '</span><span class="shopComparison" data-shop-preview="' + id + '">' + esc(stat(id, 0)) + ' → ' + esc(stat(id, 1)) + '</span><span class="shopAfford" data-shop-shortage="' + id + '">' + esc(short > 0 ? words('사탕 ', 'Need ') + fmt(short) + words('개 더 필요', ' more candy') : words('구매 후 사탕 ', 'Candy after purchase: ') + fmt(d.candy - c)) + '</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>🍬 ' + fmt(c) + '</button></div>';
+      return '<div class="item"><i class="shopPic ' + id + '" aria-hidden="true"><svg viewBox="0 0 48 48">' + ICON[id] + '</svg></i><div class="it"><b>' + esc(T(t.name)) + ' Lv ' + fmt(lv) + '</b><span>' + esc(T('다음 레벨 {a}', { a: T(t.text) })) + '</span><span class="shopComparison" data-shop-preview="' + id + '">' + esc(stat(id, 0)) + ' → ' + esc(stat(id, 1)) + '</span><span class="shopAfford" data-shop-shortage="' + id + '">' + esc(short > 0 ? words('사탕 ', 'Need ') + fmt(short) + words('개 더 필요', ' more candy') : words('구매 후 사탕 ', 'Candy after purchase: ') + fmt(d.candy - c)) + '</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>🍬 ' + fmt(c) + '</button></div>';
     }).join('');
   }
   if (window.GameHold) window.GameHold.list($('jshopList'), 'data-jbuy');   // ../hold.js: hold to keep buying
@@ -2045,7 +2071,7 @@
 
   window.BBUI = {
     start: start, startFree: startFree, resume: resume, state: function () { return st; }, data: function () { return d; },
-    startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, showPick: showPick, reroll: reroll, melt: endMelt, pass: passStage, quit: quit, finish: finish, tick: tick, show: show,
+    note: function (m) { toast(m); }, startStage: startStage, startJourney: startJourney, aim: aimNow, pick: pick, showPick: showPick, reroll: reroll, melt: endMelt, pass: passStage, quit: quit, finish: finish, tick: tick, show: show,
     gift: { show: showGift, take: takeGift, tick: giftTick, state: function () { return gift; } }
   };
   if (CGM) window.BBUI.cg = { offerFor: cgOfferFor, result: cgResult, breakOk: cgBreakOk, watch: cgWatch, state: function () { return cg; }, contUsed: cgContUsed };

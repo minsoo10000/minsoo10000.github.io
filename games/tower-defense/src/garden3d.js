@@ -4,7 +4,7 @@
   'use strict';
   var doc = root.document, LG = root.LGView || root.LG, MD = root.LG3M, P = root.G3P, G, S = null, TAU = Math.PI * 2;
   var A = { on: false, stage: null }, pools = {}, geos = {}, board = null, boardKey = '', titleSet = null, mode = '', lampLight = null, icons = {}, motion = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
-  var PATH_Y = -.13, stale = true, home = {}, enters = {}, lastAim = {};
+  var PATH_Y = -.13, stale = true, home = {}, enters = {}, lastAim = {}, pops = [], spots = {}, gone = [];
   function still() { return !!(motion && motion.matches); }
   function geo(k, f) { return geos[k] || (geos[k] = G.make(f)); }
   function pool(k, max, f, o) { return pools[k] || (pools[k] = S.pool(geo(k, f), max, o)); }
@@ -182,13 +182,34 @@
   // ---- effects that events ask for (x, y on the ground; h above it)
   A.burst = function (x, y, n, c, spd, size, life) { S.burst(x, .35, y, Math.min(n, 34), c, spd * .75, size * 1.15, (life || .5) * 1.15, { floor: PATH_Y + .03 }); };
   A.ring = function (x, y, r, c, life, w) { r = Math.min(r, 3.2); var m = /rgba?\((\d+),(\d+),(\d+)/.exec(c); S.ringOut(x, .07, y, r, m ? '#' + [m[1], m[2], m[3]].map(function (v) { return (+v + 256).toString(16).slice(1); }).join('') : c, (life || .4) * 1.1, (w || .06) * 1.7); };
+  // a lantern is set down (big 0), two become one (1), a wonder is born (2). The sparks start around the lantern, not inside it
+  A.pop = function (x, y, c, big) { if (still()) return; if (pops.length > 24) pops.shift(); pops.push({ x: x, y: y, c: c, big: big || 0, t: 0, wait: 0 }); };
+  function sparkOut(p) {
+    var n = (p.big ? 16 + p.big * 6 : 8), k; if (S.tier > 1 || S.parts.length > 260) n = Math.ceil(n / 3);
+    for (k = 0; k < n; k++) { var a = (k + Math.random() * .8) / n * TAU, v = (p.big ? 1.5 : .9) + Math.random() * (.7 + p.big * .5), l = .42 + Math.random() * .3 + p.big * .08; S.parts.push({ x: p.x + Math.cos(a) * .4, y: .3 + Math.random() * .5, z: p.y + Math.sin(a) * .4, vx: Math.cos(a) * v, vy: (p.big ? 2.3 : 1.4) + Math.random() * 1.7, vz: Math.sin(a) * v, l: l, m: l, c: k % 3 ? p.c : '#fff6d2', s: (k % 2 ? .1 : .06) * (p.big ? 1.25 : 1), g: 7, k: k % 2 ? 6 : 0, add: 1, floor: PATH_Y + .03 }); }
+  }
+  function drawPops(Q, dt) {
+    var now = S.time; gone = gone.filter(function (g) { return now - g.at < .25; });
+    pops = pops.filter(function (p) {
+      if (!p.t && p.big) { var best = -1, bd = 99; gone.forEach(function (g, i) { var d = Math.hypot(g.x - p.x, g.y - p.y); if (d > .3 && d < bd) { bd = d; best = i; } }); if (best >= 0) { p.from = gone.splice(best, 1)[0]; p.wait = .14; } }
+      p.t += dt; if (p.t < p.wait) {   // the other lantern's light flies over first
+        var u = p.t / p.wait, e = u * u, x = p.from.x + (p.x - p.from.x) * e, y = p.from.y + (p.y - p.from.y) * e, h = .5 + Math.sin(u * Math.PI) * .5, b = Math.max(0, u - .35); b *= b;
+        Q.beam(p.from.x + (p.x - p.from.x) * b, .5 + Math.sin(Math.sqrt(b) * Math.PI) * .5, p.from.y + (p.y - p.from.y) * b, x, h, y, .16, p.from.c, .9, .8); Q.glow(x, h, y, .42, p.from.c, 1); Q.glow(x, h, y, .16, '#ffffff', 1); return true;
+      }
+      if (!p.done) { p.done = true; sparkOut(p); }
+      var v = (p.t - p.wait) / (p.big ? .3 + p.big * .15 : .26), f = 1 - v; if (v >= 1) return false;
+      Q.glow(p.x, .5, p.y, (p.big ? .95 + p.big * .2 : .6) * (.7 + v * .5), p.c, f * f); Q.glow(p.x, .55, p.y, (p.big ? .5 : .32) * f, '#fffbe6', f);
+      if (p.big) Q.beam(p.x, .05, p.y, p.x, 1.1 + p.big * .5 + v * .6, p.y, .42 * f, p.c, .85 * f, .9);
+      return true;
+    });
+  }
   A.smoke = function (x, y, c, n) { S.burst(x, .2, y, n || 6, c, .9, .16, .7, { kind: 11, g: -1, add: 0 }); };
   A.hit = function (e) { var c = e.kind === 'slow' ? '#c9eeff' : e.kind === 'spark' || e.kind === 'boom' ? '#ffcf8a' : '#fff7d4'; if (S.parts.length < 500) S.parts.push({ x: e.x, y: .35, z: e.y, vx: 0, vy: 0, vz: 0, l: .16, m: .16, c: c, s: .3, g: 0, k: 6, add: 1, floor: -9 }); };
   A.shake = function () {};   // the 3D camera never shakes; the setting for it is hidden while 3D is on
 
   // ------------------------------------------------------------ one frame
   A.draw = function (self, st, ui, dt, H) {
-    var geoB, Q = S.quads, time = S.time, rules = LG.gardenRules(st), wasKey = boardKey; buildBoard(st.map, rules); geoB = board.geo; if (wasKey !== boardKey) enters = {};
+    var geoB, Q = S.quads, time = S.time, rules = LG.gardenRules(st), wasKey = boardKey; buildBoard(st.map, rules); geoB = board.geo; if (wasKey !== boardKey) { enters = {}; pops = []; gone = []; }
     var nowT = performance.now(); if (hero) drawHero((nowT - (hero.at || nowT)) / 1000); if (hero) hero.at = nowT;   // on its own clock: the garden stands still meanwhile
     S.begin(dt); time = still() ? 2 : S.time;
     var px = function (x) { return x + .5; }, col = H.lanternColor, i;
@@ -216,7 +237,7 @@
     // lanterns
     var pip = pool('pip', 420, MD.parts.pip, { shadow: false }), alive = {}, seen = st.towers.length;
     st.towers.forEach(function (t) {
-      var c = col(t.type), kl = st.rules >= 4 ? LG.kupLv(st, t.type) : 0, g = st.rules >= 4 && t.g ? t.g : t.lvl + 1, k = t.id, d = LG.TOWERS[t.type], z = t.cy, x = t.cx; alive[k] = 1; if (enters[k] == null) enters[k] = S.time;
+      var c = col(t.type), kl = st.rules >= 4 ? LG.kupLv(st, t.type) : 0, g = st.rules >= 4 && t.g ? t.g : t.lvl + 1, k = t.id, d = LG.TOWERS[t.type], z = t.cy, x = t.cx; alive[k] = 1; spots[k] = [x, z, c]; if (enters[k] == null) enters[k] = S.time;
       var u = still() ? 1 : Math.min(1, (S.time - enters[k]) / .38), pose = H.pose(t.cx, t.cy, t.aim), want = t.aim || 0, la = lastAim[k] == null ? want : lastAim[k], df = Math.atan2(Math.sin(want - la), Math.cos(want - la)); la = lastAim[k] = la + df * Math.min(1, dt * 14);
       var s = (1.26 + Math.min(.2, Math.floor(kl / 10) * .035) + (d.uniq ? .08 + Math.min(.2, Math.max(0, g - 2) * .025) : 0)) * (u < 1 ? .4 + .6 * G.ease.back(u) : 1);
       putTower(t.type, t.lvl, x, u < 1 ? (1 - u) * (1 - u) * .7 : 0, z, s, la, time + k, { pose: pose, glow: .05 + .05 * Math.sin(time * 3 + k) + (pose && pose.fire ? .5 * pose.fire : 0) + Math.min(.35, kl / 160) });
@@ -228,7 +249,8 @@
       if (t.type === 'bell') Q.flat(8, x, .02, z, 1.5, '#ffcf8a', .22 + .08 * Math.sin(time * 2.6), .025);
       if (t.type === 'icejail' || t.type === 'frost' || t.type === 'blizzard') { var fa = (time * .5 + k * .37) % 1; Q.glow(x + Math.sin(k * 5 + time) * .25, .9 - fa * .7, z + Math.cos(k * 3 + time) * .25, .05, '#ffffff', 1 - fa); }
     });
-    for (var ek in enters) if (!alive[ek]) { delete enters[ek]; delete lastAim[ek]; }
+    for (var ek in enters) if (!alive[ek]) { if (spots[ek]) gone.push({ x: spots[ek][0], y: spots[ek][1], c: spots[ek][2], at: S.time }); delete spots[ek]; delete enters[ek]; delete lastAim[ek]; }
+    drawPops(Q, dt);
     // lamp at the heart of the garden
     var goal = geoB.goal, frac = st.lives / st.maxLives, lc = frac <= .35 ? '#ff6a5a' : '#ffa850', fl = 1 + Math.sin(time * 5) * .06 + Math.sin(time * 11.3) * .03; lampPool().put(goal.x, PATH_Y + .1, goal.y, 0, 1, { glow: (frac <= .35 ? -.1 : .12) * fl, flash: self.lampHurt > 0 ? self.lampHurt * .5 : 0, rz: self.lampHurt > 0 && !still() ? Math.sin(time * 40) * .05 * self.lampHurt : 0 });
     lampLight.position.set(goal.x, 1.6, goal.y + .5); lampLight.color.set(lc); lampLight.intensity = (3 + frac * 7) * fl; Q.flat(0, goal.x, .04, goal.y, 1.7 + frac * .9, lc, .85 * fl); Q.glow(goal.x, .75, goal.y, .95, lc, .55 * fl); if (self.lampHurt > 0) Q.flat(1, goal.x, .05, goal.y, 1 + (1 - self.lampHurt) * 1.2, '#ff5a6a', self.lampHurt, .1);

@@ -890,8 +890,8 @@
     $('offerSub').textContent = sub + (root.matchMedia && root.matchMedia('(pointer:fine)').matches ? ' · ' + t('offer.keys', { n: o.ch.length }) : '');
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
       var exactPreview=combatPreview(id);
-      if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p>'+exactPreview+'</div></button>';
-      if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
+      if (EK.RELICS[id]) return '<button class="ocard relic" style="--c:' + (REL[id] || REL.star)[1] + '" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p>'+exactPreview+'</div></button>';
+      if (EK.FILLERS[id]) return '<button class="ocard" style="--c:' + (FILL[id] ? FILL[id][1] : '#8fa3b8') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
       var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.evoLv(st) && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
       var locked = st.lock === id, plan = EKS.choicePlan(st, id), combo = plan.combos[0];
@@ -931,11 +931,21 @@
     if (o.rw.some(function (rw) { return rw.charAt(0) === 'E'; })) g++;
     return Math.min(GRADE_N - 1, g);
   }
+  // a painted chest: shut while its colour climbs, then the lid stands open with light coming out; a boss's chest wears a crown
+  function chestPic(big, open) {
+    return '<svg class="chestPic' + (open ? ' open' : '') + '" viewBox="0 0 160 136" aria-hidden="true">' +
+      (open ? '<defs><linearGradient id="chestBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".75"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></linearGradient></defs><path class="cbeam" d="M34 66 4 2h152l-30 64Z"/><path class="cbeam in" d="M54 66 42 6h76l-12 60Z"/>' : '') + '<ellipse cx="80" cy="126" rx="64" ry="8" fill="#0006"/>' +
+      (open ? '<path d="M22 60Q26 28 44 28h72q18 0 22 32Z" fill="#4a2a16"/><path d="M30 58q4-23 18-23h64q14 0 18 23Z" fill="#2b170c"/><path class="cband" d="M22 60q4-32 22-32h72q18 0 22 32h-7q-3-25-16-25H45q-13 0-16 25Z"/><ellipse class="cglow" cx="80" cy="62" rx="54" ry="10"/><path class="cgold" d="M34 66q8-16 18-8 8-13 20-4 10-12 21-1 11-9 18 4 10-6 15 9Z"/>'
+        : '<path d="M20 68V52q0-26 26-26h68q26 0 26 26v16Z" fill="#8a4f28"/><path d="M28 50q2-16 18-16h68q16 0 18 16Z" fill="#ffffff1c"/><path class="cband" d="M20 68V52q0-26 26-26h6q-20 4-20 26v16ZM140 68V52q0-26-26-26h-6q20 4 20 26v16ZM20 62h120v7H20Z"/>') +
+      '<path d="M20 66h120v46q0 10-10 10H30q-10 0-10-10Z" fill="#7a431f"/><path d="M20 84h120M20 102h120" stroke="#5a2f15" stroke-width="3"/><path class="cband" d="M20 66h12v56h-2q-10 0-10-10ZM128 66h12v46q0 10-10 10h-2ZM20 66h120v7H20Z"/>' +
+      '<rect class="cband" x="67" y="' + (open ? 66 : 58) + '" width="26" height="28" rx="6"/><path d="M80 ' + (open ? 75 : 67) + 'a5 5 0 0 1 3 9l1 5h-8l1-5a5 5 0 0 1 3-9Z" fill="#3a2010"/>' +
+      (big ? '<path d="M62 24 58 4l12 8 10-12 10 12 12-8-4 20Z" fill="#ffd34d" stroke="#8a5a10" stroke-width="2"' + (open ? ' transform="translate(0 2)"' : '') + '/>' : '') + '</svg>';
+  }
   function drawChest() {
     var o = ui.chest, n = o.rw.length, gs = o.step >= o.g;
-    $('chestBox').innerHTML = '<div class="chestHead g' + o.step + (gs ? ' stop' : '') + '" style="flex-basis:100%">' + (o.big ? '👑' : '🎁') + '<span class="grade">' + esc(t('grade.' + o.step)) + '</span></div>' + o.rw.map(function (rw, i) {
+    $('chestBox').innerHTML = '<div class="chestHead g' + o.step + (gs ? ' stop' : '') + '" style="flex-basis:100%">' + chestPic(o.big, o.shown > 0) + '<span class="grade">' + esc(t('grade.' + o.step)) + '</span></div>' + o.rw.map(function (rw, i) {
       if (i >= o.shown) return '<div class="slot' + (calm || !gs ? '' : ' spin') + '"><b>?</b></div>';
-      var r = rwInfo(rw); return '<div class="slot got' + (r.evo ? ' evo' : '') + '">' + r.ic + '<span>' + esc(r.txt) + '</span></div>';
+      var r = rwInfo(rw); return '<div class="slot got' + (i < o.shown - 1 && !calm ? ' was' : '') + (r.evo ? ' evo' : '') + '">' + r.ic + '<span>' + esc(r.txt) + '</span></div>';
     }).join('');
     if (o.shown >= n) $('offerSub').textContent = n > 1 ? t('offer.chestSubN', { a: n }) : t('offer.chestSub1');
   }
@@ -1044,8 +1054,8 @@
     $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + '\u00a0' + num(EK.shownLv(st, id)); }).join(' · ') }) : '';
     $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.toggle('hidden', !sum.won || calm);
     root.clearTimeout(skipT); if (sum.won && !calm) skipT = root.setTimeout(function () { $('btnResSkip').classList.add('hidden'); }, 900);   // the stars have landed: nothing is left to skip
-    $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small">' +
-      ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + esc(t(k)); }).join('<br>') + '</p>' : '';
+    $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small starList">' +
+      ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return '<span class="' + (got ? 'got' : 'not') + '"><i>' + (got ? '★' : '☆') + '</i>' + esc(t(k)) + '</span>'; }).join('') + '</p>' : '';
     // after a win there is always somewhere to go next
     ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
     $('btnAgain').textContent = challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');

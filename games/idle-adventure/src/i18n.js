@@ -691,13 +691,16 @@
   }
 
   // ---------------------------------------------------------------- words
+  // English counts of one: "1 waves" reads "1 wave"
+  var ONE = /(^|[^\w.,\/-])1 (more |extra |new |heart )?(attack|ball|board|brick|burst|chest|coin|copie|day|elite|ember|enemie|fight|floor|foe|friend|fuse|guest|hour|item|kill|lantern|letter|level|light|memorie|merge|minute|monster|neighbour|pair|piece|record|relic|reroll|reward|ring|rune|run|second|shard|shot|slot|soul|stage|star|stone|target|tile|time|tree|trie|trip|turn|upgrade|wave|win)s\b/g;
+  function one(s) { return s.replace(ONE, function (m, a, b, c) { return a + '1 ' + (b || '') + (/(cop|memor|enem|tr)ie$/.test(c) ? c.slice(0, -2) + 'y' : c); }); }
   function t(key, p) {
     var s = STR[cur][key]; if (s == null) s = STR.ko[key]; if (s == null) return key;
     if (p) {
       // Korean particles follow the word put in: 모래가 / 새벽이, 보리와 / 해솔과 (2.5.1)
       if (cur === 'ko' || STR[cur][key] == null) s = s.replace(/\{(\w+)\}(이에요|예요|이|가|은|는|을|를|과|와)(?=[^가-힣]|의|$)/g, function (m, k, j) { return p[k] != null ? '{' + k + '}' + josa(String(p[k]), j) : m; });
       s = s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] != null ? String(p[k]) : m; });
-      if (cur === 'en') s = s.replace(/(^|[^\d.,])1 levels\b/g, function (m, a) { return a + '1 level'; });
+      if (cur === 'en') s = one(s);
     }
     return s;
   }

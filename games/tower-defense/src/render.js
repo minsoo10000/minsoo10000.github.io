@@ -510,14 +510,15 @@
             var mc = lanternColor(e.type);
             seal(e, 'merge', mc); actionPose(e, 'merge');
             ring(e.x, e.y, 1.1, mc, 0.5, 0.1); ring(e.x, e.y, 0.6, '#ffffff', 0.3, 0.06);
-            burst(e.x, e.y - 0.2, 18 + Math.min(20, e.g * 2), mc, 2.6, 0.055, 0.6);
-            text(e.x, e.y - 0.6, '★' + (root.LGI ? root.LGI.num(e.g) : e.g), '#fff3c4', 0.4, -0.8);
+            if (D3.on) D3.pop(e.x, e.y, mc, 1); else burst(e.x, e.y - 0.2, 18 + Math.min(20, e.g * 2), mc, 2.6, 0.055, 0.6);
+            text(e.x, e.y - 1, '★' + (root.LGI ? root.LGI.num(e.g) : e.g), '#ffe9a0', 0.5, -0.8);
             self.hold = Math.max(self.hold, 0.05); shake(2);
             break;
           case 'recipe':
             if (e.hand) { self.white = 0.12; break; }
             var rr = LG.RECIPE_BY_ID[e.id], rc = rr ? lanternColor(rr.out) : '#ffffff';
             ring(e.x, e.y, 2.2, rc, 1, 0.14); ring(e.x, e.y, 1.2, '#ffffff', 0.6, 0.08);
+            if (D3.on) D3.pop(e.x, e.y, rc, 2);
             burst(e.x, e.y, 40, rc, 3.4, 0.07, 0.9);
             if (rr) text(e.x, e.y - 0.9, root.LGI ? root.LGI.tower(rr.out).name : rr.out, rc, 0.42, -0.6);
             self.hold = Math.max(self.hold, 0.12); self.white = 0.15; shake(4);
@@ -528,6 +529,7 @@
             if (e.x != null) {
               actionPose(e, 'merge'); seal(e, 'merge', ucol);
               ring(e.x, e.y, 3.2, ucol, 1.1, .2); ring(e.x, e.y, 1.9, '#ffffff', .7, .12); ring(e.x, e.y, 1, '#fff2bd', .5, .1);
+              if (D3.on) D3.pop(e.x, e.y, ucol, 2);
               burst(e.x, e.y - .3, 46, ucol, 4, .08, 1.1); burst(e.x, e.y - .3, 22, '#ffffff', 3, .05, .8);
             }
             self.white = Math.max(self.white || 0, .3); self.hold = Math.max(self.hold, .16); shake(6);
@@ -554,7 +556,7 @@
           case 'jackpot': ring(e.x, e.y, e.r, '#ffd23c', .6, .16); ring(e.x, e.y, e.r * .6, '#ffffff', .4, .1); burst(e.x, e.y - .5, 40, '#ffd84a', 4.6, .075, 1); burst(e.x, e.y - .5, 14, '#fff3b0', 5, .05, .8); text(e.x, e.y - 1.0, (root.LGI ? root.LGI.t('wonder.jackpot') + ' ' : '') + '+' + e.gold, '#ffd84a', .58, -.45); shake(3); sound && sound('w_jackpot'); break;
           case 'gift': self.arcs = self.arcs || []; self.arcs.push({ k: 'fly', x: e.x, y: e.y - .3, x2: e.x, y2: e.y - 2.2, c: '#ff9f5c', life: .8, max: .8 }); burst(e.x, e.y - .4, 14, '#ffcf9a', 2, .05, .7); text(e.x, e.y - .9, root.LGI ? root.LGI.t('wonder.gift') : '!', '#ffd0a0', .36, -.5); sound && sound('w_gift'); break;
           case 'paw': ring(e.x, e.y, .9, '#ffb070', .35, .14); burst(e.x, e.y, 16, '#ff9f5c', 3.6, .06, .5); text(e.x, e.y - .55, '×10', '#ffb070', .46, -.8); shake(2); break;
-          case 'kupfx': ring(e.x, e.y, 0.95, lanternColor(e.type), 0.5, 0.08); burst(e.x, e.y - 0.3, 10, '#ffe7a0', 2.2, 0.045, 0.55); break;
+          case 'kupfx': ring(e.x, e.y, 0.95, lanternColor(e.type), 0.5, 0.08); if (D3.on) D3.pop(e.x, e.y, lanternColor(e.type), 0); else burst(e.x, e.y - 0.3, 10, '#ffe7a0', 2.2, 0.045, 0.55); break;
           case 'move': actionPose(e, 'move'); seal(e, 'move', '#a9e8d2'); ring(e.x, e.y, 0.6, '#a9e8d2', 0.3, 0.05); sound && sound('tap'); break;
           case 'crit': ring(e.x, e.y, 0.5, '#ffffff', 0.2, 0.08); break;
           case 'leak':
@@ -563,8 +565,8 @@
             text(e.x, e.y - 0.8, '-' + e.n, '#ff6b6b', 0.4, -0.6);
             sound && sound('leak');
             break;
-          case 'build': actionPose(e, 'build'); seal(e, 'build', '#f7dba0'); ring(e.x, e.y, 0.7, '#ffcf5a', 0.4, 0.06); burst(e.x, e.y, 10, '#ffe7a0', 2, 0.05, 0.5); sound && sound('build'); break;
-          case 'upgrade': ring(e.x, e.y, 0.9, '#ffffff', 0.5, 0.08); burst(e.x, e.y - 0.2, 16, '#ffcf5a', 2.4, 0.05, 0.6); text(e.x, e.y - 0.5, 'Lv' + (e.lvl + 1), '#ffffff', 0.34, -0.8); sound && sound('upgrade'); break;
+          case 'build': actionPose(e, 'build'); seal(e, 'build', '#f7dba0'); ring(e.x, e.y, 0.7, '#ffcf5a', 0.4, 0.06); if (D3.on) D3.pop(e.x, e.y, '#ffd97a', 0); else burst(e.x, e.y, 10, '#ffe7a0', 2, 0.05, 0.5); sound && sound('build'); break;
+          case 'upgrade': ring(e.x, e.y, 0.9, '#ffffff', 0.5, 0.08); if (D3.on) D3.pop(e.x, e.y, '#ffcf5a', 0); else burst(e.x, e.y - 0.2, 16, '#ffcf5a', 2.4, 0.05, 0.6); text(e.x, e.y - 0.5, 'Lv' + (e.lvl + 1), '#ffffff', 0.34, -0.8); sound && sound('upgrade'); break;
           case 'sell': burst(e.x, e.y, 10, '#ffcf5a', 2, 0.05, 0.5); text(e.x, e.y - 0.3, '+' + e.gold, '#ffcf5a', 0.34); sound && sound('coin'); break;
           case 'coin': text(e.x, e.y - 0.4, '+' + e.gold, '#ffcf5a', 0.34, -0.7); burst(e.x, e.y - 0.2, 6, '#ffd84a', 1.5, 0.04, 0.5); break;
           case 'heal': ring(e.x, e.y, e.r, '#8be08b', 0.5, 0.04); break;
@@ -580,6 +582,7 @@
             var lcol = tierColor(e.tier);
             if (e.x != null) {
               ring(e.x, e.y, 3.5, lcol, 1.2, 0.18); ring(e.x, e.y, 2, '#ffffff', 0.8, 0.12); ring(e.x, e.y, 1, lanternColor(e.type), 0.6, 0.1);
+              if (D3.on) D3.pop(e.x, e.y, lcol, 2);
               burst(e.x, e.y - 0.3, 60, lcol, 4, 0.08, 1.2); burst(e.x, e.y - 0.3, 30, '#ffffff', 3, 0.05, 0.9);
             }
             self.white = Math.max(self.white || 0, 0.4); self.hold = Math.max(self.hold, 0.2); shake(8);
@@ -654,10 +657,14 @@
           ctx.font = 'bold ' + Math.max(8, T * .18) + 'px sans-serif'; ctx.fillStyle = '#fff2bd'; ctx.fillText(p.badge || String(pi + 1), q.x, q.y);
         });
       });
+      // words are placed on the finished picture, so two of them never print across each other: the later one steps up (and stays there while it lives)
+      var put = [];
       self.texts = self.texts.filter(function (t) {
         t.life -= dt; if (t.life <= 0) return false;
         t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
-        var f = t.life / t.max, sc = f > 0.8 ? 1 + (f - 0.8) * 2 : 1, p = D3.point(t.x, t.y, .3);
+        var f = t.life / t.max, sc = f > 0.8 ? 1 + (f - 0.8) * 2 : 1, p = D3.point(t.x, t.y, .3), hh = t.size * T * 1.12, hw = hh * .32 * (String(t.s).length + .6), y = p.y - (t.up || 0), step;
+        for (step = 0; step < 6; step++) { var hit = put.filter(function (q) { return Math.abs(q.x - p.x) < q.w + hw && Math.abs(q.y - y) < (q.h + hh) * .46; })[0]; if (!hit) break; y = hit.y - (hit.h + hh) * .47; }
+        y = Math.max(y, hh * .6); t.up = p.y - y; p.y = y; put.push({ x: p.x, y: y, w: hw, h: hh });
         ctx.globalAlpha = Math.min(1, f * 2); ctx.font = '800 ' + Math.round(t.size * T * 1.12 * sc) + FONT;
         ctx.lineWidth = Math.max(2.5, T * 0.09); ctx.strokeStyle = 'rgba(6,10,20,0.82)';
         ctx.strokeText(t.s, p.x, p.y); ctx.fillStyle = t.c; ctx.fillText(t.s, p.x, p.y); return true;
