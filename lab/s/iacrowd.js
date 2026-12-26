@@ -1,8 +1,0 @@
-// arg = days of play; every sheet of a grown company
-module.exports = async ({ open, sleep, arg }) => {
-  const n = +(arg || 300), p = await open('/games/idle-adventure/', { v: 'p' }); await p.tap('#titleGo', { wait: 500 }); const seen = {};
-  await p.evaluate(n => { const d = IAUI.d(); d.star = n * 20; d.embers = 4000; const t0 = performance.now(); for (let i = 0; i < n && performance.now() - t0 < 60000; i++) { const G = IAUI.G(); G.quiet = true; for (let k = 0; k < 300; k++) IA.step(G, .1); IA.care(d, {}); if (i % 20 === 0) IA.checkAch && IA.checkAch(d); G.quiet = false; G.ev = []; } }, n);
-  const close = async (shoot) => { for (let k = 0; k < 14; k++) { const id = await p.evaluate(() => { const o = [...document.querySelectorAll('[id^=ov]')].find(e => e.getClientRects().length); return o ? o.id : ''; }); if (!id) break; if (shoot && !seen[id]) { seen[id] = 1; await p.ff(900); await sleep(700); await p.shot(id); } await p.evaluate(() => { const o = [...document.querySelectorAll('[id^=ov]')].find(e => e.getClientRects().length); if (!o) return; const b = [...o.querySelectorAll('button')].filter(e => e.getClientRects().length && !e.disabled); const x = b.find(e => /닫기|반가워|확인|좋아|받기|×|✕|Close|Nice|Great|Welcome|OK/.test(e.innerText + (e.getAttribute('aria-label') || ''))) || b[b.length - 1]; x && x.click(); }); await p.ff(500); } };
-  await p.ff(2000); await close(true); await sleep(800); await p.shot('play'); await p.ui('play'); console.log(await p.evaluate(() => JSON.stringify({ b: IAUI.d().best, h: Object.keys(IAUI.d().heroes).length, g: IAUI.d().gold })));
-  for (let i = 0; i < 8; i++) { await close(); await p.ff(430); await sleep(300); await p.shot('fight' + i); }
-};
