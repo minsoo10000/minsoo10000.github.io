@@ -235,7 +235,7 @@
       "원정 판": "Game board",
       "다시 뽑기": "Reroll",
       "쉬는 중": "Paused",
-      "이어 하기": "Resume",
+      "계속하기": "Resume",
       "처음 화면으로 (저장됨)": "Home (saved)",
       "다시 하기": "Retry",
       "친구에게 도전장": "Challenge a friend",

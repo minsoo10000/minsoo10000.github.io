@@ -199,7 +199,7 @@
     else if (challenge) { cb.classList.remove('hidden'); cb.innerHTML = '<b>' + esc(T('친구의 도전장') + ((B.parseKey(challenge.key) || {}).allBricks ? words(' · 전체 제거', ' · all bricks') : words(' · 이전 규칙', ' · original rules'))) + '</b><div class="small">' + esc(T('{score}점. 같은 판으로 해 볼까요?', { score: fmt(challenge.score) })) + '</div><button class="ghost" id="btnChallenge">' + esc(T('도전하기')) + '</button>'; }
     else cb.classList.add('hidden');
     var wk = B.mondayOf(B.dayKey()), wr = B.WEEK_RULES[B.weekRule(wk)], wb = d.weeklyAll[wk];
-    $('weekBox').innerHTML = '<div class="wtxt"><div class="small">' + esc(T('이번 주 규칙 · 월요일에 바뀌어요')) + '</div><div class="wname">' + esc(T(wr.name)) + '</div><div class="small">' + esc(B.weekRule(wk) === 'crumble' ? words('마지막 소수 벽돌은 받는 피해 ×2 · 모두 직접 깨야 통과', 'Final few bricks take ×2 damage; hit every target to clear') : T(wr.text)) +
+    $('weekBox').innerHTML = '<div class="wtxt"><div class="small">' + esc(T('이번 주 규칙 · 월요일에 바뀌어요')) + '</div><div class="wname">' + esc(T(wr.name)) + '</div><div class="small">' + esc(B.weekRule(wk) === 'crumble' ? words('4분의 1만 남으면 벽돌이 받는 피해 ×2', 'Once a quarter is left, bricks take ×2 damage') : T(wr.text)) +
       (wb ? ' · ' + esc(T('이번 주 최고 {n}', { n: fmt(wb.s) })) : '') + '</div></div><button class="ghost" id="btnWeek">' + esc(T('이번 주 원정')) + '</button>';
     var sea = season();
     $('seasonChip').textContent = sea ? SEASON_ICON[sea] + ' ' + T(SEASON_NAME[sea]) : '';
