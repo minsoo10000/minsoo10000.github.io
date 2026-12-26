@@ -173,7 +173,7 @@
     function R() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
     var sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, tone(c.sky[0], -.42)); sky.addColorStop(.45, c.sky[0]); sky.addColorStop(.85, c.sky[1]); sky.addColorStop(1, tone(c.sky[1], .12)); g.fillStyle = sky; g.fillRect(0, 0, w, h);
     // beside the board of a wide window the moon stands in the free sky under the score, not half behind the panel at the right
-    var wide = w > h * 1.1, gx = w * (wide ? 0.165 : 0.76), gy = h * (world === 'desert' ? 0.55 : wide ? 0.37 : 0.12), gl = g.createRadialGradient(gx, gy, 0, gx, gy, u * 90);
+    var wide = w > h * 1.1, gx = w * (wide ? 0.165 : 0.76), gy = h * (world === 'desert' ? 0.55 : wide ? (h < 620 ? 0.46 : 0.37) : 0.12), gl = g.createRadialGradient(gx, gy, 0, gx, gy, u * 90);
     gl.addColorStop(0, c.glow); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, w, h);
     var n = world === 'stars' ? 150 : world === 'snow' ? 90 : world === 'sea' ? 40 : 46;
     for (i = 0; i < n; i++) {                                     // specks: flowers, stars, snow, bubbles, embers
