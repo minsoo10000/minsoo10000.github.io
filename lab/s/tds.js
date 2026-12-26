@@ -1,0 +1,11 @@
+module.exports = async ({ open, sleep, arg }) => {
+  const p = await open('/games/tower-defense/', { v: 's' });
+  const M = (l, s) => p.evaluate(s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return (e.id || e.className || e.tagName) + ' ' + Math.round(r.top) + '-' + Math.round(r.bottom); }).join(' | ') + ' H' + innerHeight, s).then(t => console.log('@@M ' + l + ' ' + t));
+  await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 120, meta: {}, run: null, bestStage: 24, recipes: {}, runs: 9 }))); await p.reload(); await sleep(3000);
+  await M('title', '#title>*,#title .mode'); await p.shot('return'); await p.evaluate(() => document.querySelector('#title .gbgift button').click()); await sleep(600); await M('taken', '#title>*,#title .mode'); await p.shot('taken');
+  await p.evaluate(() => document.getElementById('btnPlay').click()); await sleep(800);
+  await p.evaluate(() => { const en = document.documentElement.lang === 'en', $ = id => document.getElementById(id), o = $('endOv'), c = $('carryParty'); c.hidden = false; c.innerHTML = '<b>' + (en ? 'Coming along' : '다음 정원으로 함께 가요') + '</b><div class="carry-lanterns many">' + Array.from({ length: 12 }, (_, i) => '<span class="carry-unit"><canvas width="36" height="36"></canvas><small>' + (i % 2 ? en ? 'Acorn Cannon' : '도토리 포' : en ? 'Dandelion Sniper' : '민들레 저격탑') + ' ★' + (i % 5 + 1) + (i % 3 ? '' : ' ×2') + '</small></span>').join('') + '</div><p>x</p>';
+      $('eKicker').textContent = en ? 'Garden secured' : '정원 방어 완료'; $('eTitle').textContent = en ? 'Stage 1-1 saved!' : '1-1 지켰어요!'; $('eStars').innerHTML = '<span>★</span><span>★</span><span>★</span>'; $('eText').innerHTML = en ? 'Your lanterns, gold and upgrades come along<br>The next stage starts with <b>66</b> heart lights' : '등불·골드·강화가 그대로 이어져요<br>다음 단계는 등불 심장 <b>66</b>개로 시작해요';
+      $('eRoute').hidden = false; $('eNext').textContent = en ? 'Next stage 1-2' : '다음 단계 1-2'; $('eRetry').style.display = 'none'; o.classList.add('on'); });
+  await sleep(600); await M('end', '#endOv .dialog,#endOv .dialog>*'); await p.shot('end');
+};
