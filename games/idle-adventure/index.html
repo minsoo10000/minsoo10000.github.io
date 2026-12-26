@@ -894,7 +894,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .squad{display:none}
 .sq{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;flex:1 1 0;padding:2px 2px 5px;border-radius:14px;background:linear-gradient(#1d3234,#15282b);border:1px solid #ffffff1c;color:var(--ink);overflow:hidden;cursor:pointer}
 .sq canvas{width:100%;max-width:58px;height:auto;aspect-ratio:1;display:block}
-.sqT{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%;line-height:1.25}.sqT b{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sqT span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.sqT{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%;line-height:1.25}.sqT b{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sqT span{font-size:11.5px;color:var(--muted);white-space:nowrap;display:flex;flex-wrap:wrap;column-gap:5px}.sqT i{font-style:normal}
+/* level and star side by side while there is room; five friends past level 100 on a low computer window put the star under the level instead of losing both ends */
+.squad:has(.sq:nth-child(3)) .sqT span{justify-content:center}
 .sq .dot{position:absolute;right:6px;top:6px}
 .sqMix{border-color:var(--hc);box-shadow:inset 0 0 0 1px var(--hc)}
 @media(hover:hover){.sq:hover{filter:brightness(1.2)}}
@@ -908,6 +910,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
  #app>.squad{flex-direction:column;gap:8px}.sq{flex-direction:row;justify-content:flex-start;gap:12px;padding:4px 14px 4px 8px;flex:none}.sq canvas{width:60px;max-width:60px}.sqT{align-items:flex-start}.sqT b{font-size:16px}.sqT span{font-size:14px}
  #app>.dock{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#app>.dock button{min-height:88px;font-size:15px}.dock .bub{width:58px;height:58px}.dock .bub svg{width:35px;height:35px}
 }
+@media(min-width:1000px) and (min-height:600px) and (max-height:839px){.squad:has(.sq:nth-child(5)) .sqT span{font-size:10.5px;letter-spacing:-.25px;column-gap:3px}.squad:has(.sq:nth-child(5)) .sq{padding-inline:0}}
 .nextGoal.hot{background:linear-gradient(90deg,#5b3a63,#7a4a3a);border-color:#ffd98a!important;color:#fff3cf;font-weight:800;animation:breathe 2.6s ease-in-out infinite}
 /* party */
 .partyTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.partyTop h3{margin:6px 0;flex:1 1 auto}.partyTop h3 .small{margin-left:8px}
@@ -993,7 +996,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* round 2 · an upright phone with the browser's bars showing: the fight is the picture, everything else makes room for it.
    Training and "try again" share one row, and what a line already says is not said twice under it. */
-@media(orientation:portrait) and (min-height:600px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){
+@media(orientation:portrait) and (min-height:501px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){
   .battleHud .hudGrowth{display:none}
   .need .small{display:none}.need{padding:5px 10px 7px}
   #app{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto auto auto;justify-items:center;align-content:stretch}
@@ -1023,7 +1026,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media(orientation:landscape) and (min-width:560px) and (max-height:415px){
  #app>.squad{display:flex;gap:5px;grid-column:2;grid-row:5;width:100%;max-width:none;padding:0;align-self:center}
  .sq{padding:0 2px 3px}.sq canvas{max-width:38px}.sqT b{font-size:12px}.sqT span{display:none}
- .squad:not(:has(.sq:nth-child(3))) .sq canvas{max-width:56px}.squad:not(:has(.sq:nth-child(3))) .sqT span{display:block}
+ .squad:not(:has(.sq:nth-child(3))) .sq canvas{max-width:56px}.squad:not(:has(.sq:nth-child(3))) .sqT span{display:flex}
  #app>.battleNotes{height:0;overflow:visible;align-self:end;pointer-events:none;z-index:6}
 }
 @media(orientation:landscape) and (min-width:560px) and (max-height:360px){#app>.main{min-height:48px;padding-block:3px 5px}#app>.main .mainLabel{line-height:1.15}#app>.main .mainSub{line-height:1.15}}
@@ -1047,7 +1050,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* ---- improvement round 6 ---- */
 /* beside "try again" the big button keeps to the same left edge as everything above it */
-@media(orientation:portrait) and (min-height:600px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){#app:has(>.retryRail:not(.quiet))>.main{margin-right:0}}
+@media(orientation:portrait) and (min-height:501px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){#app:has(>.retryRail:not(.quiet))>.main{margin-right:0}}
 /* a computer window that is not tall: with a goal, a wall and a retry note at once the menu still stands whole at the bottom */
 @media(min-width:1000px) and (min-height:600px) and (max-height:839px){
  #app{padding-block:12px;row-gap:8px;grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto}
@@ -1132,6 +1135,19 @@ body{word-break:keep-all;overflow-wrap:break-word}
   #joinBody:has(.joinMore) .arrivalPortrait{top:12px}#joinBody:has(.joinMore)>.reveal{top:175px;line-height:1.2}
   #joinBody.grand:has(.joinMore) .arrivalPortrait{left:48px}#joinBody.grand:has(.joinMore) .arrivalPortrait :is(canvas,.portrait){width:92px;height:92px}#joinBody.grand:has(.joinMore)>.reveal{top:auto;bottom:63px;font-size:13px}
 }
+
+/* ---- improvement round 12 ---- */
+/* the smallest phones (an iPhone SE with the browser's bars): the picture was squeezed flat and the doors at the bottom hung over the edge.
+   They take the arrangement of the bigger phones, and notices float over the grass there as well. */
+@media(orientation:portrait) and (min-height:501px) and (max-height:599px) and (max-width:534px){
+  #app>.stage{min-height:130px}#app>.dock button{min-height:56px}
+  body:not(.padConnected) .battleNotes{height:0;min-height:0;padding:0 18px;overflow:visible;z-index:6;margin-top:-6px;pointer-events:none}
+  body:not(.padConnected) .battleNotes>*{pointer-events:auto}
+  body:not(.padConnected) .battleNotes .trainReceipt,body:not(.padConnected) .battleNotes .cheer{position:absolute;inset:auto 18px 8px;width:auto}
+  body:not(.padConnected) #app:has(>.stage>.gbgift) .battleNotes :is(.trainReceipt,.cheer){bottom:96px}
+}
+/* English "Go home" takes two lines under its door: lower lines keep them inside a tablet held sideways */
+@media(min-width:1000px) and (min-height:600px) and (max-height:839px){#app>.dock button{gap:1px;padding-block:2px;line-height:1.1}}
 </style>
 </head>
 <body>
@@ -1167,13 +1183,13 @@ body{word-break:keep-all;overflow-wrap:break-word}
     <button class="leave round hidden" id="btnLeaveDaily" data-act="leaveDaily" data-ta="aria.close" aria-label="닫기">✕</button>
   </div>
 
+  <div class="battleNotes" id="battleNotes"><p class="padHelp" data-t="pad.controls" hidden></p><div id="trainReceipt" class="trainReceipt hidden" role="status" aria-atomic="true"></div><div id="cheer" class="cheer" role="status" aria-live="polite"></div></div>
   <div class="need hidden" id="need">
     <div class="needTop" id="needText"></div>
     <div class="bar"><i id="needFill"></i></div>
     <div class="small" id="needHint"></div>
   </div>
 
-  <div class="battleNotes" id="battleNotes"><p class="padHelp" data-t="pad.controls" hidden></p><div id="trainReceipt" class="trainReceipt hidden" role="status" aria-atomic="true"></div><div id="cheer" class="cheer" role="status" aria-live="polite"></div></div>
   <div class="squad" id="squad" role="group" data-ta="party.squad"></div>
   <button class="nextGoal expeditionLead" id="nextGoal" data-act="open" data-sheet="map" type="button" aria-live="off"></button>
   <button class="nextGoal ghost hidden" id="regroupMap" data-act="open" data-sheet="map"></button>
@@ -6846,7 +6862,7 @@ root.IALandscape={paint:paint,artVersion:2};
     g.restore();
   }
   // a skill's name slides in under the auto-advance button (44 px high at the top left of the picture), not behind it
-  function bannerY(boss) { return Math.max(boss ? 44 : 22, cssW ? Math.ceil(52 * W / cssW) - TOP : 0); }
+  function bannerY(boss) { return Math.max(boss ? 44 : 22, cssW ? Math.ceil(56 * W / cssW) - TOP : 0); }
   // over the scene: wave pips in the corner of the picture (a tall picture has TOP units of sky over the scene), the boss's own health bar, the boss's arrival, and a skill banner
   function overlays(g, b, dt) {
     if (b.waves > 1) for (var w = 0; w < b.waves; w++) { var px = W - 14 - (b.waves - 1 - w) * 11; g.fillStyle = w < b.wave ? 'rgba(255,220,140,0.95)' : w === b.wave ? '#ffffff' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(px, 12 - TOP, w === b.wave ? 3.6 : 3, 0, Math.PI * 2); g.fill(); }
@@ -7469,7 +7485,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     var name = $('hRegion'), app = $('app'), key = [root.innerWidth, root.innerHeight, name.textContent, String($('hGold').textContent).length, String($('hEmber').textContent).length, $('hMultiplier').textContent, $('pillGrowth').classList.contains('hidden')].join();
     if (key === topKey) return false;
     topKey = key; var was = app.classList.contains('noChip'); app.classList.remove('noChip');
-    var cut = name.clientWidth > 0 && name.scrollWidth > name.clientWidth; app.classList.toggle('noChip', cut);
+    var cut = name.scrollWidth > name.clientWidth; /* squeezed to nothing it has no width at all, and an empty chip stood there */ app.classList.toggle('noChip', cut);
     return cut !== was;
   }
   function battleHud(b, pw) {
@@ -7621,7 +7637,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     var el = $('squad'); if (!el || !el.querySelectorAll) return;
     var ids = IA.party(d), key = L.lang() + ids.map(function (id) { var h = d.heroes[id]; return id + h.lv + '.' + IA.starOf(d, id) + (IA.canAwakenFree(d, id) ? '!' : ''); }).join();
     if (key === squadKey) return; squadKey = key;
-    el.innerHTML = ids.map(function (id) { var h = H(id); return '<button class="sq' + (h.mix ? ' sqMix' : '') + '" data-act="hero" data-id="' + id + '" style="--hc:' + h.c[1] + '"><canvas data-hero="' + id + '" width="108" height="108" aria-hidden="true"></canvas><span class="sqT"><b>' + esc(nm(h)) + '</b><span>Lv ' + fmt(d.heroes[id].lv) + ' · ★' + fmt(IA.starOf(d, id)) + '</span></span>' + (IA.canAwakenFree(d, id) ? '<i class="dot on"></i>' : '') + '</button>'; }).join('');
+    el.innerHTML = ids.map(function (id) { var h = H(id); return '<button class="sq' + (h.mix ? ' sqMix' : '') + '" data-act="hero" data-id="' + id + '" style="--hc:' + h.c[1] + '"><canvas data-hero="' + id + '" width="108" height="108" aria-hidden="true"></canvas><span class="sqT"><b>' + esc(nm(h)) + '</b><span><i>Lv ' + fmt(d.heroes[id].lv) + '</i><i>★' + fmt(IA.starOf(d, id)) + '</i></span></span>' + (IA.canAwakenFree(d, id) ? '<i class="dot on"></i>' : '') + '</button>'; }).join('');
     drawPortraits(el);
   }
   function dots() {

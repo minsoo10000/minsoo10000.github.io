@@ -923,6 +923,7 @@
         if (!prog.uniq) prog.uniq = {};
         var firstEver = !prog.uniq[e.type];
         if (firstEver) { prog.uniq[e.type] = LG.dayKey(); saveProg(); }
+        if (G.tut === 3) endTut();   // the tip that explains special lanterns has nothing left to say once one is born
         if (e.fresh) { G.legendQ.push({ type: e.type, g: e.g, wonder: true, first: firstEver }); setTimeout(showLegend, e.how === 'field' ? 420 : 120); }
         else banner(tname(e.type) + ' ★' + N(e.g), I.tower(e.type).role);
         if (e.how === 'hand') sfx('unique', e.type);

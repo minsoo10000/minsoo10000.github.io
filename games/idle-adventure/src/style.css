@@ -883,7 +883,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .squad{display:none}
 .sq{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;flex:1 1 0;padding:2px 2px 5px;border-radius:14px;background:linear-gradient(#1d3234,#15282b);border:1px solid #ffffff1c;color:var(--ink);overflow:hidden;cursor:pointer}
 .sq canvas{width:100%;max-width:58px;height:auto;aspect-ratio:1;display:block}
-.sqT{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%;line-height:1.25}.sqT b{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sqT span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.sqT{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%;line-height:1.25}.sqT b{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sqT span{font-size:11.5px;color:var(--muted);white-space:nowrap;display:flex;flex-wrap:wrap;column-gap:5px}.sqT i{font-style:normal}
+/* level and star side by side while there is room; five friends past level 100 on a low computer window put the star under the level instead of losing both ends */
+.squad:has(.sq:nth-child(3)) .sqT span{justify-content:center}
 .sq .dot{position:absolute;right:6px;top:6px}
 .sqMix{border-color:var(--hc);box-shadow:inset 0 0 0 1px var(--hc)}
 @media(hover:hover){.sq:hover{filter:brightness(1.2)}}
@@ -897,6 +899,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
  #app>.squad{flex-direction:column;gap:8px}.sq{flex-direction:row;justify-content:flex-start;gap:12px;padding:4px 14px 4px 8px;flex:none}.sq canvas{width:60px;max-width:60px}.sqT{align-items:flex-start}.sqT b{font-size:16px}.sqT span{font-size:14px}
  #app>.dock{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#app>.dock button{min-height:88px;font-size:15px}.dock .bub{width:58px;height:58px}.dock .bub svg{width:35px;height:35px}
 }
+@media(min-width:1000px) and (min-height:600px) and (max-height:839px){.squad:has(.sq:nth-child(5)) .sqT span{font-size:10.5px;letter-spacing:-.25px;column-gap:3px}.squad:has(.sq:nth-child(5)) .sq{padding-inline:0}}
 .nextGoal.hot{background:linear-gradient(90deg,#5b3a63,#7a4a3a);border-color:#ffd98a!important;color:#fff3cf;font-weight:800;animation:breathe 2.6s ease-in-out infinite}
 /* party */
 .partyTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.partyTop h3{margin:6px 0;flex:1 1 auto}.partyTop h3 .small{margin-left:8px}
@@ -982,7 +985,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* round 2 · an upright phone with the browser's bars showing: the fight is the picture, everything else makes room for it.
    Training and "try again" share one row, and what a line already says is not said twice under it. */
-@media(orientation:portrait) and (min-height:600px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){
+@media(orientation:portrait) and (min-height:501px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){
   .battleHud .hudGrowth{display:none}
   .need .small{display:none}.need{padding:5px 10px 7px}
   #app{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto auto auto;justify-items:center;align-content:stretch}
@@ -1012,7 +1015,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media(orientation:landscape) and (min-width:560px) and (max-height:415px){
  #app>.squad{display:flex;gap:5px;grid-column:2;grid-row:5;width:100%;max-width:none;padding:0;align-self:center}
  .sq{padding:0 2px 3px}.sq canvas{max-width:38px}.sqT b{font-size:12px}.sqT span{display:none}
- .squad:not(:has(.sq:nth-child(3))) .sq canvas{max-width:56px}.squad:not(:has(.sq:nth-child(3))) .sqT span{display:block}
+ .squad:not(:has(.sq:nth-child(3))) .sq canvas{max-width:56px}.squad:not(:has(.sq:nth-child(3))) .sqT span{display:flex}
  #app>.battleNotes{height:0;overflow:visible;align-self:end;pointer-events:none;z-index:6}
 }
 @media(orientation:landscape) and (min-width:560px) and (max-height:360px){#app>.main{min-height:48px;padding-block:3px 5px}#app>.main .mainLabel{line-height:1.15}#app>.main .mainSub{line-height:1.15}}
@@ -1036,7 +1039,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* ---- improvement round 6 ---- */
 /* beside "try again" the big button keeps to the same left edge as everything above it */
-@media(orientation:portrait) and (min-height:600px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){#app:has(>.retryRail:not(.quiet))>.main{margin-right:0}}
+@media(orientation:portrait) and (min-height:501px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){#app:has(>.retryRail:not(.quiet))>.main{margin-right:0}}
 /* a computer window that is not tall: with a goal, a wall and a retry note at once the menu still stands whole at the bottom */
 @media(min-width:1000px) and (min-height:600px) and (max-height:839px){
  #app{padding-block:12px;row-gap:8px;grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto}
@@ -1121,3 +1124,16 @@ body{word-break:keep-all;overflow-wrap:break-word}
   #joinBody:has(.joinMore) .arrivalPortrait{top:12px}#joinBody:has(.joinMore)>.reveal{top:175px;line-height:1.2}
   #joinBody.grand:has(.joinMore) .arrivalPortrait{left:48px}#joinBody.grand:has(.joinMore) .arrivalPortrait :is(canvas,.portrait){width:92px;height:92px}#joinBody.grand:has(.joinMore)>.reveal{top:auto;bottom:63px;font-size:13px}
 }
+
+/* ---- improvement round 12 ---- */
+/* the smallest phones (an iPhone SE with the browser's bars): the picture was squeezed flat and the doors at the bottom hung over the edge.
+   They take the arrangement of the bigger phones, and notices float over the grass there as well. */
+@media(orientation:portrait) and (min-height:501px) and (max-height:599px) and (max-width:534px){
+  #app>.stage{min-height:130px}#app>.dock button{min-height:56px}
+  body:not(.padConnected) .battleNotes{height:0;min-height:0;padding:0 18px;overflow:visible;z-index:6;margin-top:-6px;pointer-events:none}
+  body:not(.padConnected) .battleNotes>*{pointer-events:auto}
+  body:not(.padConnected) .battleNotes .trainReceipt,body:not(.padConnected) .battleNotes .cheer{position:absolute;inset:auto 18px 8px;width:auto}
+  body:not(.padConnected) #app:has(>.stage>.gbgift) .battleNotes :is(.trainReceipt,.cheer){bottom:96px}
+}
+/* English "Go home" takes two lines under its door: lower lines keep them inside a tablet held sideways */
+@media(min-width:1000px) and (min-height:600px) and (max-height:839px){#app>.dock button{gap:1px;padding-block:2px;line-height:1.1}}

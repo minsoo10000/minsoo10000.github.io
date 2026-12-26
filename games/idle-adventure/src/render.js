@@ -547,7 +547,7 @@
     g.restore();
   }
   // a skill's name slides in under the auto-advance button (44 px high at the top left of the picture), not behind it
-  function bannerY(boss) { return Math.max(boss ? 44 : 22, cssW ? Math.ceil(52 * W / cssW) - TOP : 0); }
+  function bannerY(boss) { return Math.max(boss ? 44 : 22, cssW ? Math.ceil(56 * W / cssW) - TOP : 0); }
   // over the scene: wave pips in the corner of the picture (a tall picture has TOP units of sky over the scene), the boss's own health bar, the boss's arrival, and a skill banner
   function overlays(g, b, dt) {
     if (b.waves > 1) for (var w = 0; w < b.waves; w++) { var px = W - 14 - (b.waves - 1 - w) * 11; g.fillStyle = w < b.wave ? 'rgba(255,220,140,0.95)' : w === b.wave ? '#ffffff' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(px, 12 - TOP, w === b.wave ? 3.6 : 3, 0, Math.PI * 2); g.fill(); }
