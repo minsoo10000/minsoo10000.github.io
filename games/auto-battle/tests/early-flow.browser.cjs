@@ -23,7 +23,7 @@ try{for(const engine of (process.env.BROWSERS||'chromium,webkit').split(',')){
  await q.addInitScript(()=>{window.requestAnimationFrame=f=>(window.__frame=f,1);window.redraw=()=>{window.__ts=(window.__ts||0)+1;window.__frame?.(window.__ts)}});
  await q.goto(origin);await q.locator('#btnPlay').click();await q.evaluate(()=>{EKUI.tick(200);const s=EKUI.state(),e=s.enemies.find(x=>x.pressure);if(!e)throw Error('actual sentinel not reached');s.enemies=[e];e.x=EK.FIREX+30;e.y=EK.FIREY;e.slamT=12;s.flareCd=0;window.redraw()});
  A.match(await q.locator('#flareTime').textContent(),/차단|Interrupt/);const before=await q.evaluate(()=>EKUI.state().blocks);await q.locator('#btnFlare').click();await q.evaluate(()=>window.redraw());A.equal(await q.evaluate(()=>EKUI.state().blocks),before+1);
- A.match(await q.locator('#toast').textContent(),/공격 1회 차단|Interrupted 1 attacks/);A.doesNotMatch(await q.locator('#toast').textContent(),/2회|2 attacks/);
+ A.match(await q.locator('#toast').textContent(),/공격 1회 차단|Interrupted 1 attack(?!s)/);A.doesNotMatch(await q.locator('#toast').textContent(),/2회|2 attacks/);
  // Advance the ordinary simulation only to the next actual skill offer.
  await q.evaluate(()=>{for(let i=0;i<200&&EKUI.state().phase!=='offer'&&!EKUI.state().over;i++)EKUI.tick(60)});await q.locator('#offer.on').waitFor();
  const summary=q.locator('.choiceMore>summary').first();await summary.waitFor();const snap=await q.evaluate(()=>JSON.stringify(EKUI.state()));await summary.click();A.equal(await q.evaluate(()=>JSON.stringify(EKUI.state())),snap,'details must never pick/lock/reroll');A.ok(await q.locator('.choiceMore .choiceCost').first().isVisible());

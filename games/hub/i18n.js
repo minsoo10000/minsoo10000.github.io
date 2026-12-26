@@ -157,6 +157,7 @@
   var CATS = { '전략': 'Strategy', '로그라이크': 'Roguelike', '방치형': 'Idle', '액션': 'Action', '캐주얼': 'Casual', '퍼즐': 'Puzzle', '아케이드': 'Arcade', '휴식': 'Chill' };
   // Korean record lines from games.js best()/today() → English
   var RECORDS = [
+    [/^별 1개$/, '1 star'],
     [/^별 (\d+)개$/, '$1 stars'],
     [/^최고 (\d+)층$/, 'Best: floor $1'],
     [/^최고 (\d+)단계$/, 'Best: stage $1'],
