@@ -15,8 +15,9 @@ async function home(p, look) {
 const GAMES = {
   'tower-defense/': async (p, look) => { await p.click('#btnPlay'); await p.waitForTimeout(500); await look('first lesson'); A.deepEqual(await p.evaluate(() => ['#bSummon', '#bKup', '#callBtn'].filter(s => { const e = document.querySelector(s); if (!e) return true; const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.bottom - 6); return r.bottom > innerHeight || !(x && e.contains(x)); })), [], 'the buttons the first lesson speaks of stand whole'); },
   // the ten stages of a chapter lie apart, and Escape leaves the page
-  'tower-defense/#map': async (p, look) => {
+  'tower-defense/#map': async (p, look, view) => {
     await p.click('#btnMap'); await p.waitForTimeout(400); await look('the map'); A.deepEqual(await p.evaluate(() => { const b = [...document.querySelectorAll('#maps button')].filter(e => /^(\d+-\d+|보스|Boss)/.test(e.innerText.trim())).map(e => [e.innerText.trim().slice(0, 4), e.getBoundingClientRect()]), out = []; if (b.length < 10) out.push('only ' + b.length + ' stages'); b.forEach(([n, r], i) => b.slice(i + 1).forEach(([m, q]) => { const d = Math.hypot(r.left + r.width / 2 - q.left - q.width / 2, r.top + r.height / 2 - q.top - q.height / 2); if (d < (r.width + q.width) / 2 - 1) out.push(n + ' on ' + m); })); return out; }), [], 'no stage lies on another');
+    if (view[1] > view[2]) A.ok(await p.evaluate(() => { const r = document.getElementById('mapsPlay').getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight + 1; }), 'the way in stands beside the map');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200); A.ok(await p.locator('#btnPlay').isVisible(), 'Escape leaves the map');
   },
   'tower-defense/#later': async (p, look) => {
