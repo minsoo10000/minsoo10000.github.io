@@ -658,9 +658,11 @@
       // letters pair up twins; with more than six pairs at once they only clutter the garden, and the merge-all button does the work
       if (ui && ui.ready && ui.ready.length <= 6) ui.ready.forEach(function (p, pi) {
         [p.a, p.b].forEach(function (id) {
-          var t = id != null && LG.towerById(st, id); if (!t) return; var q = D3.point(t.cx + .36, t.cy + .3, .05), r = T * .15;
-          ctx.fillStyle = '#162b32'; ctx.strokeStyle = '#fff2bd'; ctx.lineWidth = T * .03; circ(ctx, q.x, q.y, r); ctx.fill(); ctx.stroke();
-          ctx.font = 'bold ' + Math.max(8, T * .18) + 'px sans-serif'; ctx.fillStyle = '#fff2bd'; ctx.fillText(p.badge || String(pi + 1), q.x, q.y);
+          var t = id != null && LG.towerById(st, id); if (!t) return; var q = D3.point(t.cx + .36, t.cy + .3, .05), tag = p.badge || String(pi + 1), r = Math.max(6.5, T * .15);
+          // a tag as wide as its letters: "A2" used to lie across the rim of a round badge
+          ctx.font = 'bold ' + Math.max(9, T * .19) + 'px sans-serif'; var half = Math.max(r, ctx.measureText(tag).width / 2 + r * .42);
+          ctx.fillStyle = '#162b32'; ctx.strokeStyle = '#fff2bd'; ctx.lineWidth = Math.max(1, T * .03); ctx.beginPath(); ctx.arc(q.x - half + r, q.y, r, Math.PI / 2, Math.PI * 1.5); ctx.arc(q.x + half - r, q.y, r, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff2bd'; ctx.fillText(tag, q.x, q.y + r * .06);
         });
       });
       // words are placed on the finished picture, so two of them never print across each other: the later one steps up (and stays there while it lives)
@@ -670,7 +672,7 @@
         t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
         var f = t.life / t.max, sc = f > 0.8 ? 1 + (f - 0.8) * 2 : 1, p = D3.point(t.x, t.y, .3), hh = t.size * T * 1.12, y = p.y - (t.up || 0), step;
         ctx.font = '800 ' + Math.round(hh) + FONT; var hw = ctx.measureText(t.s).width / 2 + hh * .12;
-        p.x = Math.max(hw, Math.min(wide - hw, p.x));   // whole words, also beside the edge
+        p.x = Math.max(hw * sc, Math.min(wide - hw * sc, p.x));   // whole words, also beside the edge and while they are still big
         function hit(at) { return put.filter(function (q) { return Math.abs(q.x - p.x) < q.w + hw && Math.abs(q.y - at) < (q.h + hh) * .46; })[0]; }
         for (step = 0; step < 6; step++) { var on = hit(y); if (!on) break; y = on.y - (on.h + hh) * .47; }
         y = Math.max(y, hh * .6);

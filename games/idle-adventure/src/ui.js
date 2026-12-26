@@ -344,7 +344,7 @@
     var name = $('hRegion'), app = $('app'), key = [root.innerWidth, root.innerHeight, name.textContent, String($('hGold').textContent).length, String($('hEmber').textContent).length, $('hMultiplier').textContent, $('pillGrowth').classList.contains('hidden')].join();
     if (key === topKey) return false;
     topKey = key; var was = app.classList.contains('noChip'); app.classList.remove('noChip');
-    var cut = name.clientWidth > 0 && name.scrollWidth > name.clientWidth; app.classList.toggle('noChip', cut);
+    var cut = name.scrollWidth > name.clientWidth; /* squeezed to nothing it has no width at all, and an empty chip stood there */ app.classList.toggle('noChip', cut);
     return cut !== was;
   }
   function battleHud(b, pw) {
@@ -496,7 +496,7 @@
     var el = $('squad'); if (!el || !el.querySelectorAll) return;
     var ids = IA.party(d), key = L.lang() + ids.map(function (id) { var h = d.heroes[id]; return id + h.lv + '.' + IA.starOf(d, id) + (IA.canAwakenFree(d, id) ? '!' : ''); }).join();
     if (key === squadKey) return; squadKey = key;
-    el.innerHTML = ids.map(function (id) { var h = H(id); return '<button class="sq' + (h.mix ? ' sqMix' : '') + '" data-act="hero" data-id="' + id + '" style="--hc:' + h.c[1] + '"><canvas data-hero="' + id + '" width="108" height="108" aria-hidden="true"></canvas><span class="sqT"><b>' + esc(nm(h)) + '</b><span>Lv ' + fmt(d.heroes[id].lv) + ' · ★' + fmt(IA.starOf(d, id)) + '</span></span>' + (IA.canAwakenFree(d, id) ? '<i class="dot on"></i>' : '') + '</button>'; }).join('');
+    el.innerHTML = ids.map(function (id) { var h = H(id); return '<button class="sq' + (h.mix ? ' sqMix' : '') + '" data-act="hero" data-id="' + id + '" style="--hc:' + h.c[1] + '"><canvas data-hero="' + id + '" width="108" height="108" aria-hidden="true"></canvas><span class="sqT"><b>' + esc(nm(h)) + '</b><span><i>Lv ' + fmt(d.heroes[id].lv) + '</i><i>★' + fmt(IA.starOf(d, id)) + '</i></span></span>' + (IA.canAwakenFree(d, id) ? '<i class="dot on"></i>' : '') + '</button>'; }).join('');
     drawPortraits(el);
   }
   function dots() {

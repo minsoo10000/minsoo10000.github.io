@@ -40,6 +40,7 @@
     { s: ['#07183a', '#5ad0a8'], g: ['#124a48', '#2f8a70'], leaf: ['#0f4a50', '#4ab890'], bloom: ['#7affc8', '#8ad8ff', '#c8a0ff'], far: '#1f5a70', sun: '#c8ffe8' }, { s: ['#080c24', '#8a86c8'], g: ['#8c88b4', '#bcb8dc'], far: '#7a78a8', sun: '#f0ecff' }
   ];
   var SOIL = 6, sea, next;   // width of one piece of ground; the colour at its far end
+  function tide(z) { return .52 + .17 * Math.sin(z * .62 + 1) + .09 * Math.sin(z * 1.7); }   // how far a beach reaches, as a part of SOIL (the water's shader knows the same line)
   function way(x) { return 2.6 + .35 * Math.sin(x * TAU / SOIL) + .12 * Math.sin(x * TAU / SOIL * 2 + 1); }   // where the road runs
   function land() {
     var T = TAU / SOIL, h0 = function (x, z) { return .35 * (Math.sin(x * T + z * .9) * .5 + Math.sin(x * T * 2 + z * .4) * .3 + Math.sin(z * .7) * .5) * Math.min(1, Math.max(.15, (-z - 1) / 5)); };
@@ -52,6 +53,10 @@
       own.onBeforeCompile = function (s) { plain.onBeforeCompile(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aNext;').replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n vColor.rgb*=mix(vec3(1.),aNext/max(instanceColor,vec3(.001)),clamp(position.x/' + SOIL.toFixed(1) + '+.5,0.,1.));\n#endif'); };
       own.customProgramCacheKey = function () { return 'toy-land'; }; m.material = own;
     })(pools.soil.mesh);
+    // where land meets water the ground runs out in a beach: it dips under the water along a bent line (the sea used to begin at a ruler-straight edge)
+    [1, -1].forEach(function (k) { pool(k > 0 ? 'shoreR' : 'shoreL', 4, function (b) { var g = new G.T.PlaneGeometry(SOIL, 58, 24, 64), from = b.c.length; g.rotateX(-Math.PI / 2); g.translate(0, 0, -17);
+      b.add(g, { c: '#ffffff', m: [.95, 0, 0, 0], warp: function (p) { var u = (p.x * k + SOIL / 2) / SOIL, q = u / tide(p.z), j = Math.max(0, 1 - q); p.y = h0(p.x, p.z) * j * j * (3 - 2 * j) - .06 * q * q * q; } });
+      for (var i = from; i < b.c.length; i += 3) { var x = b.p[i], z = b.p[i + 2], q = Math.min(1.1, (x * k + SOIL / 2) / SOIL / tide(z)), sand = Math.max(0, Math.min(1, (q - .35) / .4)), n = .8 + .16 * Math.sin(x * T * 2 + Math.sin(z * 1.7) * 1.4) * Math.sin(z * 1.3 + 1), wet = q > .9 ? .82 : 1; b.c[i] *= n * (1.02 + sand * 1.5) * wet; b.c[i + 1] *= n * (1 + sand * .62) * wet; b.c[i + 2] *= n * (.9 + sand * .7) * wet; } }, { shadow: false }); });
     // blades in the colour of the land, thick near the road; white here, tinted per piece
     pool('blades', 30, function (b) { var g = [], i; for (i = 0; i < 190; i++) { var z = 9.4 - Math.pow(hash(i + 40), .8) * 17, x = (hash(i) - .5) * SOIL; if (Math.abs(z - way(x)) < .85) continue; g.push([x, h0(x, z) - .02, z, .13 + hash(i + 80) * .16]); } P.meadow(b, g, '#8a9a80', '#ffffff'); }, { shadow: false });
     pool('road', 30, function (b) { var g = new G.T.PlaneGeometry(SOIL, 1.7, 18, 4); g.rotateX(-Math.PI / 2); b.add(g, { c: '#ffffff', m: [.95, 0, 0, 0], warp: function (p) { var e = Math.abs(p.z) / .85, q = p.z * (1 + .1 * Math.sin(p.x * T * 7 + (p.z > 0 ? 1 : 4))); p.y = .075 - e * e * e * .14 + .012 * Math.sin(p.x * T * 6 + p.z * 5); p.z = q + way(p.x); } }); for (var i = 0; i < 7; i++) b.rock(.04 + hash(i) * .05, { at: [(hash(i + 3) - .5) * SOIL, .07, way((hash(i + 3) - .5) * SOIL) + (hash(i + 9) > .5 ? 1 : -1) * (.45 + hash(i + 5) * .4)], s: [1.3, .6, 1], c: '#a09890', c2: '#ffffff', seed: i }); }, { shadow: false });
@@ -66,6 +71,7 @@
     sea.material.fragmentShader = `varying vec3 w;uniform float uTime,off,x0,x1,mx;uniform sampler2D uNoise;uniform vec3 a,b,fog,mc;void main(){if(w.x<x0||w.x>x1)discard;float far=clamp((8.-w.z)/52.,0.,1.);vec2 u=vec2(w.x+off,w.z*1.9);
       float n=texture2D(uNoise,u*.045+vec2(uTime*.01,uTime*.012)).r+texture2D(uNoise,u*.083-vec2(uTime*.014,-uTime*.008)).r;float crest=smoothstep(.09,.0,abs(n-1.))*(1.-far*.6);float swell=texture2D(uNoise,u*.018+uTime*.004).r;
       vec3 k=mix(a,b,clamp(.18+swell*.45+far*.45,0.,1.));k+=b*crest*.38;float col=exp(-abs(w.x-mx*(18.66-w.z)/18.66)/(.9+far*3.));float gl=smoothstep(1.02,1.3,texture2D(uNoise,vec2(u.x*.11,u.y*.21)+uTime*.02).r+texture2D(uNoise,vec2(u.x*.17,u.y*.31)-uTime*.025).r);
+      float td=6.*(.52+.17*sin(w.z*.62+1.)+.09*sin(w.z*1.7)),sd=min(w.x-x0-td,x1-td-w.x),lap=.16*sin(uTime*1.1+w.z*.5);k=mix(k,mix(b,vec3(1.),.55),(smoothstep(.34,.1,abs(sd-.12-lap))*.75+smoothstep(1.7,0.,sd)*.28)*(1.-far*.5));
       k+=mc*(col*.16+gl*col*1.1+gl*.07);k=mix(k,fog,smoothstep(.25,1.,far)*.75);gl_FragColor=vec4(k,.96);
       #include <colorspace_fragment>
       }`;
@@ -172,7 +178,8 @@
     // the colour where two pieces meet: half of each, the sea left out
     function meet(i) { var out = new G.T.Color(0, 0, 0), n = 0; for (var q = i - 1; q <= i; q++) { var l = cells['g:' + q] == null ? null : L[cells['g:' + q]]; if (!l || l.w) continue; out.add(tmp.set(l.g[0]).lerp(m2.set(l.g[1]), .35 + .3 * hash(q * 1.7))); n++; } return out.multiplyScalar(1 / Math.max(1, n)); }
     var cb = meet(first), ce;
-    for (i = first; i <= end; i++, cb = ce) { j = cells['g:' + i]; var A0 = L[j]; ce = meet(i + 1); x = i * SOIL - sc; if (A0.w) { w0 = Math.min(w0, x - SOIL / 2); w1 = Math.max(w1, x + SOIL / 2); wet = A0; continue; }
+    for (i = first; i <= end; i++, cb = ce) { j = cells['g:' + i]; var A0 = L[j]; ce = meet(i + 1); x = i * SOIL - sc; if (A0.w) { w0 = Math.min(w0, x - SOIL / 2); w1 = Math.max(w1, x + SOIL / 2); wet = A0;
+        if (i > first && !L[cells['g:' + (i - 1)]].w) pools.shoreR.put(x, v.g, 0, 0, 1, { color: cb }); if (!L[cells['g:' + (i + 1)]].w) pools.shoreL.put(x, v.g, 0, 0, 1, { color: ce }); continue; }
       if (pools.soil.n < pools.soil.max) next.setXYZ(pools.soil.n, ce.r, ce.g, ce.b);
       pools.soil.put(x, v.g, 0, 0, 1, { color: cb }); c = cb.clone().lerp(ce, .5); if (j !== 8 && j !== 9 && j !== 11) pools.blades.put(x, v.g, 0, 0, 1, { color: c.lerp(m2.set(A0.g[1]), .6).multiplyScalar(1.5).clone() }); if (A0.road) pools.road.put(x, v.g, 0, 0, 1, { color: A0.road });
       if (Math.abs(x) > v.half + 5) continue;

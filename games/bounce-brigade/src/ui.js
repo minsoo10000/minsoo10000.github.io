@@ -384,7 +384,7 @@
     var t = stageTask(), h = '';
     if (t) {
       var done = d.stageTask === st.key, gone = !done && t.kind === 'quick' && st.shots >= t.need && st.phase === 'aim';
-      h = done ? words('🎯 도전 성공!', '🎯 Challenge done!') : gone ? '' : '🎯 ' + taskText(t) + ' · 🍬' + fmt(t.candy);
+      h = done ? words('🎯 도전 성공!', '🎯 Challenge done!') : gone ? '' : '🎯 ' + taskText(t) + ' ·\u00a0🍬\u2060' + fmt(t.candy);
     }
     // no break inside the row of resonance marks: they wrap as one piece
     var marks = []; if (st.reson) for (var el in st.res) marks.push(RES_ICON[el] + '\u2060' + (st.res[el] > 1 ? 'II' : 'I')); if (marks.length) h += (h ? '  ' : '') + marks.join('\u00a0');

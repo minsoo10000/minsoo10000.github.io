@@ -543,6 +543,10 @@ canvas.in3d { background:none!important; }
 /* ---- improvement round 11 ---- */
 /* somebody coming back, phone on its side: the present waits on the meadow at the left, so that the map, the shop and the settings stand whole beside it */
 @media(min-width:560px) and (min-aspect-ratio:5/4) and (max-height:430px){#title>.gbgift{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:10px;margin:0;width:min(42vw,300px);background:linear-gradient(135deg,#4a4020f2,#33301ff2)}}
+
+/* round 12 */
+/* a phone on its side with six doors: the row stands whole on the first screen, also with "try another route" in two lines */
+@media(min-width:560px) and (min-aspect-ratio:5/4) and (max-height:430px){#title.on{gap:4px 28px;padding-block:6px}#title>.play{padding:6px 20px}#title>#btnPractice{min-height:36px;padding:4px 16px}#title .iconRow .ibtn{min-height:44px;padding:5px 2px 4px;font-size:11.5px;gap:1px}#title .iconRow .ibtn .ic{line-height:1}}
 </style>
 </head>
 <body class="theme-base motion">
@@ -5023,7 +5027,7 @@ canvas.in3d { background:none!important; }
     var t = stageTask(), h = '';
     if (t) {
       var done = d.stageTask === st.key, gone = !done && t.kind === 'quick' && st.shots >= t.need && st.phase === 'aim';
-      h = done ? words('🎯 도전 성공!', '🎯 Challenge done!') : gone ? '' : '🎯 ' + taskText(t) + ' · 🍬' + fmt(t.candy);
+      h = done ? words('🎯 도전 성공!', '🎯 Challenge done!') : gone ? '' : '🎯 ' + taskText(t) + ' ·\u00a0🍬\u2060' + fmt(t.candy);
     }
     // no break inside the row of resonance marks: they wrap as one piece
     var marks = []; if (st.reson) for (var el in st.res) marks.push(RES_ICON[el] + '\u2060' + (st.res[el] > 1 ? 'II' : 'I')); if (marks.length) h += (h ? '  ' : '') + marks.join('\u00a0');

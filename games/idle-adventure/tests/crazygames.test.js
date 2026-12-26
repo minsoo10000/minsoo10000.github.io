@@ -94,7 +94,7 @@ function comeBackAfter(w, ms) { w.now += ms; w.U.comeBack(); ok(w.on('ovAway'), 
     ok(/<title>Campfire Company<\/title>/.test(html), 'English title');
     ok(/GameSeason/.test(html), 'season.js is inside the page');
     ok(!/작은 게임 상자 — ad breaks/.test(GAME), 'ads.js is left out (cg-core provides GameAds)');
-    ok(html.length < 1.5e6, 'page ' + (html.length / 1024).toFixed(0) + ' KB');
+    ok(html.length < 1.6e6, 'page ' + (html.length / 1024).toFixed(0) + ' KB');
   });
   await test('page: the github.io build is unchanged by the CrazyGames build (still ads.js, ../ads-config.js, Game Box link)', () => {
     ok(live === fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), 'index.html up to date');

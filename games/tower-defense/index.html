@@ -4868,7 +4868,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'maps.title': '모험 지도', 'maps.chapter': '챕터 {c}', 'maps.boss': '보스', 'maps.reached': '가 본 곳', 'maps.here': '지금 여기',
       'maps.note': '모험은 1-1부터 이어서 가요. 지면 처음부터 다시 시작하지만, 별·강화·도감은 그대로 남아요.',
       'maps.go': '이 모험 이어가기', 'maps.start': '모험 시작', 'maps.notYet': '아직 못 가 본 곳', 'maps.stars': '별 {n}',
-      'maps.waves': '웨이브 {n}', 'maps.endless': '끝없는 밤',
+      'maps.waves': '웨이브\u00a0{n}', 'maps.endless': '끝없는 밤',
       'wonder.born': '새 조합!',
       'wonder.again': '또 만났어요!',
       'wonder.first': '처음 만난 등불이에요',
@@ -5061,7 +5061,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'head.title': 'Where shall we begin?', 'head.sub': 'You can pass the first stages you already know.', 'head.from': 'From {s}', 'head.gift': 'Start in an empty garden with {g} gold and the recipes of the stages passed ({n})', 'head.full': 'Stars and your best count here', 'head.back': 'Back',
       'head.newBest': 'New best with a head start!', 'head.apart': 'Stars and your best only grow in adventures from 1-1.', 'head.start': 'Summon lanterns with the gold you saved', 'wonder.pageMore': '· {n} more',
       'title.start': 'Start Adventure', 'title.continue': 'Continue', 'title.firstTime': 'One tap and you\'re in',
-      'title.best': 'Best {s}', 'title.bestNone': 'Ready for your first adventure?', 'title.shards': '{n} light shards', 'sea.left': 'days left: {n}', 'sea.lastDay': 'last day', 'sea.best': 'best this season {s}', 'sea.start': '{name}: {gift}', 'sea.runName': 'Saved season effect', 'sea.runGold': 'Combat gold +{n}%', 'sea.runHearts': 'Starting heart lights +{n}%', 'sea.runSpeed': 'Attack rate +{n}%', 'sea.runLuck': 'Luck +{n} levels', 'sea.runShards': 'Adventure light shards +{n}%',
+      'title.best': 'Best {s}', 'title.bestNone': 'Ready for your first adventure?', 'title.shards': '{n} light shards', 'sea.left': 'Days left: {n}', 'sea.lastDay': 'Last day', 'sea.best': 'best this season {s}', 'sea.start': '{name}: {gift}', 'sea.runName': 'Saved season effect', 'sea.runGold': 'Combat gold +{n}%', 'sea.runHearts': 'Starting heart lights +{n}%', 'sea.runSpeed': 'Attack rate +{n}%', 'sea.runLuck': 'Luck +{n} levels', 'sea.runShards': 'Adventure light shards +{n}%',
       'title.daily': 'Daily', 'title.weekly': 'Weekly', 'title.shop': 'Upgrades', 'title.guide': 'Codex', 'title.map': 'Map', 'title.settings': 'Settings',
       'title.locked': 'Opens after stage 1-1', 'title.hub': '← All games',
       'title.runAt': 'from stage {s}',
@@ -7665,9 +7665,11 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       // letters pair up twins; with more than six pairs at once they only clutter the garden, and the merge-all button does the work
       if (ui && ui.ready && ui.ready.length <= 6) ui.ready.forEach(function (p, pi) {
         [p.a, p.b].forEach(function (id) {
-          var t = id != null && LG.towerById(st, id); if (!t) return; var q = D3.point(t.cx + .36, t.cy + .3, .05), r = T * .15;
-          ctx.fillStyle = '#162b32'; ctx.strokeStyle = '#fff2bd'; ctx.lineWidth = T * .03; circ(ctx, q.x, q.y, r); ctx.fill(); ctx.stroke();
-          ctx.font = 'bold ' + Math.max(8, T * .18) + 'px sans-serif'; ctx.fillStyle = '#fff2bd'; ctx.fillText(p.badge || String(pi + 1), q.x, q.y);
+          var t = id != null && LG.towerById(st, id); if (!t) return; var q = D3.point(t.cx + .36, t.cy + .3, .05), tag = p.badge || String(pi + 1), r = Math.max(6.5, T * .15);
+          // a tag as wide as its letters: "A2" used to lie across the rim of a round badge
+          ctx.font = 'bold ' + Math.max(9, T * .19) + 'px sans-serif'; var half = Math.max(r, ctx.measureText(tag).width / 2 + r * .42);
+          ctx.fillStyle = '#162b32'; ctx.strokeStyle = '#fff2bd'; ctx.lineWidth = Math.max(1, T * .03); ctx.beginPath(); ctx.arc(q.x - half + r, q.y, r, Math.PI / 2, Math.PI * 1.5); ctx.arc(q.x + half - r, q.y, r, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff2bd'; ctx.fillText(tag, q.x, q.y + r * .06);
         });
       });
       // words are placed on the finished picture, so two of them never print across each other: the later one steps up (and stays there while it lives)
@@ -7677,7 +7679,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
         var f = t.life / t.max, sc = f > 0.8 ? 1 + (f - 0.8) * 2 : 1, p = D3.point(t.x, t.y, .3), hh = t.size * T * 1.12, y = p.y - (t.up || 0), step;
         ctx.font = '800 ' + Math.round(hh) + FONT; var hw = ctx.measureText(t.s).width / 2 + hh * .12;
-        p.x = Math.max(hw, Math.min(wide - hw, p.x));   // whole words, also beside the edge
+        p.x = Math.max(hw * sc, Math.min(wide - hw * sc, p.x));   // whole words, also beside the edge and while they are still big
         function hit(at) { return put.filter(function (q) { return Math.abs(q.x - p.x) < q.w + hw && Math.abs(q.y - at) < (q.h + hh) * .46; })[0]; }
         for (step = 0; step < 6; step++) { var on = hit(y); if (!on) break; y = on.y - (on.h + hh) * .47; }
         y = Math.max(y, hh * .6);
@@ -9297,6 +9299,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         if (!prog.uniq) prog.uniq = {};
         var firstEver = !prog.uniq[e.type];
         if (firstEver) { prog.uniq[e.type] = LG.dayKey(); saveProg(); }
+        if (G.tut === 3) endTut();   // the tip that explains special lanterns has nothing left to say once one is born
         if (e.fresh) { G.legendQ.push({ type: e.type, g: e.g, wonder: true, first: firstEver }); setTimeout(showLegend, e.how === 'field' ? 420 : 120); }
         else banner(tname(e.type) + ' ★' + N(e.g), I.tower(e.type).role);
         if (e.how === 'hand') sfx('unique', e.type);
