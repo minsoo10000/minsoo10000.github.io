@@ -14,7 +14,8 @@ module.exports = () => {
     const n = walk.currentNode, e = n.parentElement; if (!n.nodeValue.trim() || !e || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(e.tagName)) continue;
     const g = document.createRange(); g.selectNodeContents(n); const rs = [...g.getClientRects()].filter(r => r.width > 1 && r.height > 1), b = g.getBoundingClientRect(); if (!rs.length || b.bottom < 1 || b.top > H - 1 || b.right < 1 || b.left > W - 1 || !shown(e)) continue;
     // (the browser rounds a point down to a whole pixel, so stay 1.5 px off the edge or a narrow ★ is "covered" by its neighbour)
-    let seen = 0, all = 0, by = null; for (const r of rs) for (let i = 0; i < 5; i++) { const m = Math.min(1.5, r.width / 2), x = Math.min(r.right - m, Math.max(r.left + m, r.left + r.width * (.06 + .22 * i))), y = r.top + r.height / 2; if (x < 0 || x > W || y < 0 || y > H) continue; all++; const h = document.elementFromPoint(x, y); if (!h || h === e || e.contains(h) || h.contains(e)) seen++; else by = h; }
+    const lid = +getComputedStyle(e).webkitLineClamp > 0 ? e.getBoundingClientRect() : null;   // the lines past a line-clamp are cut on purpose, and are not looked for
+    let seen = 0, all = 0, by = null; for (const r of rs) for (let i = 0; i < 5; i++) { const m = Math.min(1.5, r.width / 2), x = Math.min(r.right - m, Math.max(r.left + m, r.left + r.width * (.06 + .22 * i))), y = r.top + r.height / 2; if (x < 0 || x > W || y < 0 || y > H || lid && (y < lid.top || y > lid.bottom)) continue; all++; const h = document.elementFromPoint(x, y); if (!h || h === e || e.contains(h) || h.contains(e)) seen++; else by = h; }
     if (!seen && all && getComputedStyle(e).pointerEvents !== 'none') continue;   // lies under an open window
     const y = scrolls(e, true), x = scrolls(e, false);
     if (e.namespaceURI !== 'http://www.w3.org/2000/svg') for (const r of rs) words.push([e, n.nodeValue, r]);

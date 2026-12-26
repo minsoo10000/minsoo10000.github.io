@@ -1,1 +1,0 @@
-module.exports = async ({ open }) => { for (const [g, d] of [['td', 'tower-defense'], ['ia', 'idle-adventure'], ['ab', 'auto-battle'], ['bb', 'bounce-brigade']]) for (const v of ['l', 'dc']) { const p = await open('/games/' + d + '/', { v, flat: 1, dpr: 1, wait: 2500 }); await p.shot(g + v); await p.context().close(); } };
