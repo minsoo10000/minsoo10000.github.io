@@ -1544,6 +1544,6 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 }
 /* a low phone, with a present: the picture gives way so that upgrades, book and map stay on the screen */
 @media(orientation:portrait) and (max-width:534px) and (max-height:760px){
-  #title:has(>.gbgift:not(.done)) .hero{max-height:118px;overflow:hidden}
+  #title:has(>.gbgift) .hero{max-height:118px;overflow:hidden}
   #title:has(>.gbgift) :is(#dailyInfo,#weeklyInfo){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
 }

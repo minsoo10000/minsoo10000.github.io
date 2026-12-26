@@ -354,3 +354,5 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* round 9: a long market name stands whole beside the buttons on a computer too */
 #panel .wageNote[hidden]{display:none}
 @media (min-aspect-ratio:11/10) and (min-height:640px){html[lang=en] #app[data-quality="3"] header h1{white-space:normal;overflow:visible;font-size:17px;line-height:1.1}}
+/* round 9: on a phone with browser bars the arrange button stands whole above the rumours, also under a two-line note */
+@media (min-height:661px) and (max-height:700px) and (max-width:480px){#panel[data-kind="result"]{padding-block:9px}#panel[data-kind="result"] #stars{font-size:32px;margin:0}#panel[data-kind="result"] #stats{margin:3px 0 5px}#stats div{padding:4px 3px}#panel[data-kind="result"] #panelText{margin:2px 0}#panel[data-kind="result"] #metaShop{margin-top:5px}#panel[data-kind="result"] #extra [data-equipment]{margin-top:5px}#panel .pickHead{margin:5px 0 4px}#panel .pickCard{min-height:64px;padding:5px 6px}#panel[data-kind="result"] #panelFooter{margin-top:4px}}

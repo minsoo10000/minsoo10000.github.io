@@ -183,3 +183,5 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 /* round 9: on its side the launch hint stands on one line, clear of the button */
 #readyTip { text-wrap: balance }
 @media (orientation: landscape) and (max-height: 520px) { #ready { padding-inline: 34vw 3vw } #readyTip { font-size: 15px } }
+/* round 9: the certificate row is whole above the lower edge on a phone's side */
+@media (orientation: landscape) and (max-height: 520px) and (min-height: 326px) { #result .sheet { padding-block: 9px } #result #upAll { margin-top: 6px } }

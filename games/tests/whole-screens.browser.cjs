@@ -18,6 +18,25 @@ const GAMES = {
     await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 50000, meta: { pow: 60, gold: 60 }, run: null, bestStage: 24, recipes: {}, runs: 9 }))); await p.reload(); await p.waitForTimeout(400);
     await p.click('#btnPlay'); await p.waitForTimeout(400); A.ok(await p.locator('#headSkip').isVisible()); await look('where to begin');
   },
+  // somebody coming back: the present, the start button and every door of the menu stand in the window at once, before and after it is taken
+  'tower-defense/#return': async (p, look) => {
+    await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 120, meta: {}, run: null, bestStage: 24, recipes: {}, runs: 9 }))); await p.reload(); await p.waitForTimeout(500);
+    const cut = s => p.evaluate(s => [...document.querySelectorAll(s)].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.bottom > innerHeight + 1 || r.top < -1 || r.right > innerWidth + 1); }).map(e => e.id || e.className), s);
+    await p.locator('#title .gbgift button').waitFor(); await look('a present waits'); A.deepEqual(await cut('#title .gbgift,#btnPlay,#title .mode'), [], 'the present and every door stand whole');
+    await p.locator('#title .gbgift button').click(); await p.waitForTimeout(400); await look('the present is taken'); A.deepEqual(await cut('#btnPlay,#title .mode'), [], 'every door stands whole after the present');
+  },
+  // eight kinds of lanterns going along to the next garden: no name runs into its neighbour
+  'tower-defense/#carry': async (p, look) => {
+    await p.click('#btnPlay'); await p.waitForTimeout(400);
+    await p.evaluate(() => { const en = document.documentElement.lang === 'en', o = document.getElementById('endOv'), c = document.getElementById('carryParty'), names = en ? ['Dandelion Sniper ★5', 'Golden Honeypot ★4', 'Crescent Scythe ★4', 'Acorn Cannon ★3 ×2', 'Ember Sprout ★3', 'Frost Bloom ★2', 'Honey Hive ★2', 'Sun Lens ★1 ×3'] : ['민들레 저격수 ★5', '황금 꿀단지 ★4', '초승달 낫 ★4', '도토리 포 ★3 ×2', '불씨 싹 ★3', '서리꽃 ★2', '꿀벌집 ★2', '햇살 렌즈 ★1 ×3'];
+      c.hidden = false; const row = document.createElement('div'); row.className = 'carry-lanterns many'; row.innerHTML = names.map(n => '<span class="carry-unit"><canvas width="36" height="36"></canvas><small>' + n + '</small></span>').join(''); c.replaceChildren(row); o.classList.add('on'); o.style.display = 'flex'; });
+    await p.waitForTimeout(300); A.deepEqual(await p.evaluate(() => { const r = [...document.querySelectorAll('#carryParty small')].map(e => { const g = document.createRange(); g.selectNodeContents(e); return [e.textContent, g.getBoundingClientRect()]; }), out = []; if (!r[0][1].width) out.push('not shown'); r.forEach(([n, a], i) => r.slice(i + 1).forEach(([m, b]) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 2 && b.top < a.bottom - 2) out.push(n + ' on ' + m); })); return out; }), [], 'the names lie apart');
+  },
+  // the title of a window in the middle keeps clear of its close button, however long it is
+  'idle-adventure/#sheet': async (p, look) => {
+    await p.click('#titleGo'); await p.waitForTimeout(300);
+    A.deepEqual(await p.evaluate(() => { const o = document.createElement('div'); o.className = 'overlay on'; o.innerHTML = '<div class="sheet center"><div class="sheetHead slim"><button class="round">✕</button></div><h2>A chest from the Whispering Willow Woods!</h2></div>'; document.getElementById('app').append(o); const h = o.querySelector('h2'), g = document.createRange(); g.selectNodeContents(h); const b = o.querySelector('button').getBoundingClientRect(), hit = [...g.getClientRects()].filter(r => r.right > b.left && r.left < b.right && r.top < b.bottom && r.bottom > b.top).length; o.remove(); return hit; }), 0, 'the title keeps clear of the close button');
+  },
   // four friends, a goal, a wall and "try again" at the same time: the fullest everyday screen
   'idle-adventure/': async (p, look) => {
     await p.click('#titleGo'); await p.evaluate(() => { for (let i = 0; i < 60; i++) { const G = IAUI.G(); for (let k = 0; k < 400; k++) IA.step(G, .1); document.getElementById('btnMain').click(); } });
