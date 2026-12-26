@@ -122,7 +122,8 @@
     'warn.burst': ['폭발', 'BURST'], 'warn.landing': ['착지', 'LANDING'],
 
     'title.status': ['{a} · {b}', '{a} · {b}'],
-    'offer.lastHurt': ['직전 피해 {a} · {b}에서 접근', 'Last hit: {a} · approached {b}'],
+    'offer.lastHurt': ['직전 피해 {a} · {b}에서 접근', 'Last hit: {a}, {b}'],
+    'offer.from.left': ['왼쪽', 'from the left'], 'offer.from.right': ['오른쪽', 'from the right'], 'offer.from.up': ['위쪽', 'from above'], 'offer.from.down': ['아래쪽', 'from below'],
     'offer.nextEffect': ['이번 선택:', 'This choice:'], 'offer.currentEffect': ['현재:', 'Current:'],
     'offer.currentLevel': ['Lv {a} 보유', 'Lv {a} learned'],
     'offer.notOwned': ['아직 없음', 'Not learned'],
@@ -144,7 +145,7 @@
     "native.full": ["전체 화면", "Full screen"],
     "native.exitFull": ["전체 화면 닫기", "Leave full screen"],
     "native.fullFail": ["전체 화면을 열 수 없어요", "Full screen is unavailable"],
-    "native.touch": ["폭발과 장작을 엄지로, 전투는 불길이 알아서", "Thumbs on Burst and Log. Your fire handles the fight."],
+    "native.touch": ["싸움은 불길이 알아서 해요. 폭발과 장작만 엄지로 눌러 주세요.", "Your fire fights by itself. Tap Burst and Log with your thumbs."],
 
     'flare.situationAuto': ['자동 폭발 켜짐 · 직접 쓰려면 자동 해제', 'Auto burst on · turn off Auto for manual timing'],
     'backup.uncertain': ['화면은 변경하지 않았지만 저장 상태를 확인할 수 없어요. 현재 진행을 파일로 보관한 뒤 저장 공간을 확인해 주세요.', 'The current screen is unchanged, but storage could not be verified. Export your progress, then check storage.'],
@@ -176,6 +177,7 @@
     'pressure.loss.heavy': ['중량 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 큰 원이 완성되기 전에 폭발을 써보세요.', 'Heavy-sentinel damage {n}; sentinel interrupts {b}. Try Burst before the large ring lands.'],
     'pressure.loss.pair': ['쌍 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 작은 선공보다 강한 후속 공격에 폭발을 남겨보세요.', 'Twin-sentinel damage {n}; sentinel interrupts {b}. Save Burst for the stronger follow-up, not the light lead.'],
     'pressure.loss.other': ['일반 공격 피해 {n} · 파수꾼 차단 {b}회. 방어 또는 회복 지원을 다음 선택에서 비교해보세요.', 'Other attack damage {n}; sentinel interrupts {b}. Compare defense or recovery support on your next choice.'],
+    'pressure.loss.plain': ['평범한 적에게 잃은 체력이 {n}이에요. 다음엔 방어나 회복 기술을 골라 보세요.', 'Ordinary foes took {n} HP. Try picking armor or healing next time.'],
     'stagger.plan': ['수호자: 내려찍기 마지막 {w}초에 폭발 → {d}초간 받는 피해 +30%. 일찍 끊어도 공격은 막아요.', 'Guardian: Burst in the final {w}s of its slam → +30% damage taken for {d}s. Early interrupts still block.'],
     'stagger.hold': ['내려찍기 {s}초 후 · 마지막 {w}초에 끊으면 {d}초간 피해 +30%', 'Slam in {s}s · interrupt in the last {w}s for +30% damage for {d}s'],
     'stagger.now': ['지금 폭발! 내려찍기 {s}초 후 · 성공 시 {d}초간 피해 +30%', 'Burst NOW! Slam in {s}s · success opens +30% damage for {d}s'],

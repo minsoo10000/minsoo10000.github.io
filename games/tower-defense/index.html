@@ -1600,6 +1600,31 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 }
 /* a 375px phone in Safari, English: Pause ran out of the window by 10px */
 @media(orientation:portrait) and (max-width:380px){#hud{gap:2px;padding-inline:4px}#hud .stat{padding-inline:3px;gap:2px}#hud #waveAuto{padding-inline:4px}}
+
+/* ---- improvement round 13 ---- */
+/* an upright window: a saved garden, a present or both used to push the last doors under the edge. The picture takes just the room that is left */
+@media(max-aspect-ratio:1249/1000) and (max-width:739px) and (max-height:940px){
+  #title .hero{flex:0 1 auto;min-height:52px}#title>:not(.hero){flex-shrink:0}
+  /* the button and the card both say what is saved: the line above them only repeated it */
+  #title:has(>.runPreview:not([hidden])) #titleReturnHint{display:none}
+  #title:has(>.gbgift):has(>.runPreview:not([hidden])) :is(.edition,.decoline,.seachip){display:none}
+}
+@media(max-aspect-ratio:1249/1000) and (max-width:739px) and (max-height:780px){
+  #title :is(.edition,.decoline),#title .seachip i{display:none}
+  #title:is(:has(>.gbgift),:has(>.runPreview:not([hidden]))) .seachip{display:none}
+  /* the saved garden in one line */
+  #title .runPreview{padding:6px 12px}#title .runPreview :is(.runEmblem,small){display:none}#title .runPreview>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%}#title .runPreview b{flex:none;font-size:14px}
+  #title>.gbgift .gbdots{display:none}#title>.gbgift{padding-block:4px}
+  #title :is(#dailyInfo,#weeklyInfo){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#title.challenges-open :is(#dailyInfo,#weeklyInfo){-webkit-line-clamp:1}
+}
+@media(max-aspect-ratio:1249/1000) and (max-width:739px) and (max-height:620px){
+  #title{gap:6px;padding-top:6px;padding-bottom:8px}#title .title-pitch{display:none}#title .big.play{min-height:52px;padding-block:7px}#title .mode{min-height:0;padding-block:5px}#title .logo{line-height:1.05}
+}
+/* a phone on its side: a pair ready to merge shows its button right under summon and upgrade, before the words about the wave, not under the edge of the panel */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:430px){
+  #ready.on:has(.rchip:not(.goal):not(.dim)) .rlabel{flex:none;width:auto}
+  #mainPanel:has(#ready.on .rchip:not(.goal):not(.dim)) .lanternRail{order:-2}#mainPanel:has(#ready.on .rchip:not(.goal):not(.dim)) .ph{order:-1}
+}
 </style>
 </head>
 <body>

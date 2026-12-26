@@ -793,3 +793,8 @@ button:disabled{cursor:default}
 
 /* four choices (a camp upgrade) stand in one row where the window is wide: the fourth used to fall into a second row, half under the buttons */
 @media (orientation:landscape) and (min-width:700px){#offerCards:has(>.ocw:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ---- improvement round 13 ---- */
+.nb{white-space:nowrap}
+/* a phone on its side: three short cards stand in the middle of the window, not under its top edge over an empty half */
+@media(orientation:landscape) and (max-height:500px){#offer{justify-content:safe center}}
