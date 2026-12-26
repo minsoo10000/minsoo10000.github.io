@@ -40,6 +40,7 @@ const GAMES = {
     await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: { s1: 1 }, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 5, meta: {}, run: null, bestStage: 1, recipes: {}, runs: 3 }))); await p.reload(); await p.waitForTimeout(300);
     await p.click('#btnPlay'); await p.waitForTimeout(600); A.ok(await p.locator('#formationPanel').isVisible(), 'the row is there'); await look('placing');
     A.deepEqual(await p.evaluate(() => ['bSummon', 'bSummon10', 'bKup', 'callBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.height && r.bottom > innerHeight - 5; })), [], 'the big buttons stand clear of the edge');
+    A.ok(await p.evaluate(() => { const e = document.getElementById('pityText'); return !e.offsetWidth || e.scrollWidth <= e.clientWidth; }), 'the summon button says its third line to the end');
   },
   'tower-defense/#later': async (p, look) => {
     await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 50000, meta: { pow: 60, gold: 60 }, run: null, bestStage: 24, recipes: {}, runs: 9 }))); await p.reload(); await p.waitForTimeout(400);
