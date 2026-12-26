@@ -168,9 +168,9 @@
     for (i = 0; i < 9; i++) { var zc = -12 - hash(i + 3) * 25, wc = wide(zc) + 6, cs = (.62 + hash(i * 1.9) * .8) * 1.05; x = ((hash(i) * wc * 2 - sc * .8 - t * .15) % (wc * 2) + wc * 2) % (wc * 2) - wc; if (Math.abs(x) > wide(zc) + 4) continue; y = v.g + EYE + (2.4 + hash(i * 3.3) * 6.4) * (DIST - zc) / DIST * .72;
       for (var pass = 0; pass < 2; pass++) for (e = pass; e < 7 - pass; e++) { var cu = e / 6 * 2 - 1, ch = 1 - cu * cu, ck = hash(i * 13 + e * 3.7), cr = (.5 + ch * .62 + ck * .22) * cs; Q.face(11, x + (cu * 2.1 + (ck - .5) * .3 + pass * .1) * cs, y + (ch * (.3 + ck * .35) + pass * .2) * cs, zc + pass * .05, cr * (pass ? .86 : 1.06), pass ? hi : lo, pass ? .62 : .8, .1, 0, cr * (pass ? .66 : .8)); } }
     // the land: a piece keeps the look it had when it came over the horizon; colours melt into the next land
-    for (i = first; i <= end + 2; i++) kind('g', i, z, i * SOIL - sc);
-    // the colour where two pieces meet: the four pieces around it together, the sea left out
-    function meet(i) { var out = new G.T.Color(0, 0, 0), n = 0; for (var q = i - 2; q < i + 2; q++) { var l = cells['g:' + q] == null ? null : L[cells['g:' + q]]; if (!l || l.w) continue; out.add(tmp.set(l.g[0]).lerp(m2.set(l.g[1]), .35 + .3 * hash(q * 1.7))); n++; } return out.multiplyScalar(1 / Math.max(1, n)); }
+    for (i = first; i <= end + 1; i++) kind('g', i, z, i * SOIL - sc);
+    // the colour where two pieces meet: half of each, the sea left out
+    function meet(i) { var out = new G.T.Color(0, 0, 0), n = 0; for (var q = i - 1; q <= i; q++) { var l = cells['g:' + q] == null ? null : L[cells['g:' + q]]; if (!l || l.w) continue; out.add(tmp.set(l.g[0]).lerp(m2.set(l.g[1]), .35 + .3 * hash(q * 1.7))); n++; } return out.multiplyScalar(1 / Math.max(1, n)); }
     var cb = meet(first), ce;
     for (i = first; i <= end; i++, cb = ce) { j = cells['g:' + i]; var A0 = L[j]; ce = meet(i + 1); x = i * SOIL - sc; if (A0.w) { w0 = Math.min(w0, x - SOIL / 2); w1 = Math.max(w1, x + SOIL / 2); wet = A0; continue; }
       if (pools.soil.n < pools.soil.max) next.setXYZ(pools.soil.n, ce.r, ce.g, ce.b);
