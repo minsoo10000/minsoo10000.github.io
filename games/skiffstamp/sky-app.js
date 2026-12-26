@@ -305,6 +305,7 @@ function scene3(G, s) {
     o.air = !show; o.plane = {id: rec.craft, x, y, s: show ? s : s * 1.5, rot: show ? (pull.x || pull.y ? Math.atan2(-lift(), Math.max(1, Math.abs(pull.x))) * .7 : -.12) : -.1 + Math.sin(clock * 1.3) * .04}; if (show) o.sling = {x: padX(), y: padY()};
     else o.mail = Array.from({length: tall() ? 5 : W < 1100 ? 2 : 3}, (_, i) => ({x: x - s * (1.1 + i * .62), y: y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s: s * (.42 - i * .035), r: Math.sin(clock + i) * .4})); return o;
   }
+  o.land = x => { let n = 0; const d = run.dist + (x - view.x) / Math.max(.02, view.ppm); while (n < 11 && stopX(n) <= d) n++; return n; };   // which of the twelve lands lies at this place of the picture
   const px = view.x, y = view.y, ppm = view.ppm, X = m => px + (m - run.dist) * ppm, hot = mode === 'fly' ? near(run) : null, hop = hopT < .25 && !quiet ? Math.sin(hopT / .25 * Math.PI) * .14 : 0;
   o.stops = []; for (let n = Math.max(0, run.stop - 1); n < run.stop + 2; n++) { const x = X(stopX(n)); if (x > -s * 2 && x < W + s * 2) o.stops.push({x, done: n < run.stop}); }
   if (rec.best > 0 && X(rec.best) > 0 && X(rec.best) < W) o.best = X(rec.best); o.dash = run.dash > 0; if (!quiet) o.trail = trail.map(q => ({x: X(q.d), y: q.y})); if (run.gifts.birds) o.birds = Math.min(8, 2 + run.gifts.birds);
@@ -329,7 +330,7 @@ function draw(dt) {
   } else {
     const px = view.x, y = view.y, ppm = view.ppm, X = m => px + (m - run.dist) * ppm;
     const unit = Math.max(25, 25 * Math.pow(2, Math.floor(Math.log2(stats(run.levels, run.craft).height / 62))));
-    for (const metres of [0, unit, unit * 2, unit * 4]) {
+    if (mode !== 'result' && mode !== 'pick') for (const metres of [0, unit, unit * 2, unit * 4]) {   // the marks do not shine through a sheet
       const ay = metres ? yOf(metres) : ground(); if (ay < H * .24 || ay > H * .87) continue;
       c.save(); c.strokeStyle = '#e9f1ff3a'; c.lineWidth = 1; c.setLineDash([3, 9]); c.beginPath(); c.moveTo(W * .7, ay); c.lineTo(W - 12, ay); c.stroke(); c.restore();
       if (metres || H >= 420) text(metres ? N(metres) + ' m' : say('Ground · 0 m', '지면 · 0 m'), W - 16, ay - 5, 13, '#e9f1ff', 'right');   // on a phone's side the place names stand on that very line

@@ -12,12 +12,12 @@ await p.locator('#btnSpeed').click();
 await p.evaluate(()=>{EKUI.state().logCd=200;window.stepVisual()});
 A.match(await p.locator('#nextGoal').textContent(),/0[.]25/);
 A.match(await p.locator('#nextGoal').textContent(),/1[.]5/);
-A.equal(await p.locator('#logTime').textContent(),'4s');
+A.equal(await p.locator('#logTime').textContent(),lang==='ko'?'재충전 4초':'Charging 4s');
 await p.locator('#btnSpeed').click();   // 3x
-await p.evaluate(()=>window.stepVisual());A.equal(await p.locator('#logTime').textContent(),'3s');A.match(await p.locator('#nextGoal').textContent(),/0[.]17/);
+await p.evaluate(()=>window.stepVisual());A.equal(await p.locator('#logTime').textContent(),lang==='ko'?'재충전 3초':'Charging 3s');A.match(await p.locator('#nextGoal').textContent(),/0[.]17/);
 await p.locator('#btnSpeed').click();   // back to 1x
 await p.evaluate(()=>window.stepVisual());
-A.equal(await p.locator('#logTime').textContent(),'7s');
+A.equal(await p.locator('#logTime').textContent(),lang==='ko'?'재충전 7초':'Charging 7s');
 await p.evaluate(()=>{for(let i=0;i<5;i++)EK.step(EKUI.state());window.stepVisual()});A.equal(await p.evaluate(()=>EK.flareSituation(EKUI.state()).staggerWindow),true);if(lang==='en')A.match(await p.locator('#nextGoal').textContent(),/NOW/);
 if(width<500)await p.locator('#btnFlare').tap();else await p.locator('#btnFlare').click();A.equal(await p.evaluate(()=>EKUI.state().boss.exposed),90);A.equal(await p.evaluate(()=>EKUI.state().boss.slamT),0);
 await p.evaluate(()=>{for(let i=0;i<30;i++)EK.step(EKUI.state());window.stepVisual()});A.match(await p.locator('#nextGoal').textContent(),/2.0/);A.match(await p.locator('#nextGoal').textContent(),/30%/);

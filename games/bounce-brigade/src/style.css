@@ -520,3 +520,6 @@ canvas.in3d { background:none!important; }
 @media(min-width:760px) and (min-aspect-ratio:27/20) and (min-height:440px){
  #pick.party #pickCards .pcard{gap:12px;padding:18px 14px}#pick.party #pickCards .pcard>canvas{width:72px;height:72px}#pick.party #pickCards .pcard .syn{margin-top:7px}
 }
+
+/* round 9: a setting that needs two lines keeps air above and below them */
+.tog{padding-block:10px;line-height:1.35}.tog>span{min-width:0;word-break:keep-all;text-wrap:balance}

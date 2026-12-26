@@ -905,10 +905,10 @@
   function homeHTML() {
     var rb = d.runBest | 0, gain = IA.returnGain(d), now = IA.globalMul(d);
     var s = '<div class="homeArt">' + starSVG() + '</div>';
-    s += '<p class="small permanentHelp">' + esc(t('hud.permanentHelp', { x: '×' + fmtMul(now) })) + '</p>';
     s += '<p class="lead">' + esc(t('home.lead')) + '</p>';
     s += '<div class="card"><div class="stat"><div><span>' + esc(t('home.star')) + '</span> ' + fmt(d.star) + '</div><div><span>' + esc(t('home.bonus')) + '</span> ×' + fmtMul(now) + '</div>' +
       '<div><span>' + esc(t('home.returns')) + '</span> ' + fmt(d.returns) + '</div><div><span>' + esc(t('home.run')) + '</span> ' + esc(rb ? IA.stageCode(rb) : '-') + '</div></div></div>';
+    s += '<p class="small permanentHelp">' + esc(t('hud.permanentHelp', { x: '×' + fmtMul(now) })) + '</p>';
     if (!gain) {
       s += '<div class="card"><b>' + esc(t('home.notYet', { s: IA.stageCode(IA.RETURN_AT) })) + '</b><div class="bar"><i style="width:' + Math.min(100, 100 * rb / IA.RETURN_AT) + '%"></i></div></div>';
       s += '<p class="small soft">' + esc(t('map.train')) + '</p>';

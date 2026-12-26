@@ -51,7 +51,7 @@
     root.GameGift.card($('btnPlay') && $('btnPlay').parentNode, {
       key: 'ember', before: $('btnDrill'), lang: function () { return EKL.lang; },
       show: function () { return (d.runs | 0) > 0 && !d.run; },
-      label: function (day) { return '● +' + num(GIFT_GOLD[day - 1]); },
+      label: function (day) { return t('gift.gold', { n: num(GIFT_GOLD[day - 1]) }); },
       onClaim: function (day) { d.gold += GIFT_GOLD[day - 1]; d.goldTotal += GIFT_GOLD[day - 1]; save(); $('goldN').textContent = num(d.gold); }
     });
   }
@@ -609,7 +609,7 @@
     var impact = (situation.impact / speed).toFixed(speed > 1 ? 2 : 1);
     var timing = { w: Math.round(50 / speed) / 100, d: 3 / speed, s: impact };
     setT($('flareTime'), 'ft', situation.auto ? t('flow.auto') : cd ? t('flow.cooldown', { s: cd }) : t(situation.attack || situation.blocks ? 'flow.interrupt' : ui.desk ? 'flow.readyKey' : 'flow.ready'));
-    setT($('logTime'), 'lt', st.logCd > 0 ? Math.ceil(st.logCd / seconds) + 's' : '');
+    setT($('logTime'), 'lt', st.logCd > 0 ? t('flow.cooldown', { s: Math.ceil(st.logCd / seconds) }) : '');
     var goal = t('goal.skill', { n: num(st.lv + 1), x: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
     if (st.phase === 'fight' && !st.over) {
       if (situation.auto) goal = t('flare.situationAuto');

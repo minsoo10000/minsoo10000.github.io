@@ -404,6 +404,12 @@
       for (var up = 0; up < 4 && self.texts.some(function (q) { return q.life > 0.3 && Math.abs(q.y - y) < 0.38 && Math.abs(q.x - x) < 0.5 + 0.11 * (String(s).length + String(q.s).length); }); up++) y -= 0.4;
       self.texts.push({ x: x, y: y, s: s, c: color, size: size || 0.32, life: 0.9, max: 0.9, vy: vy == null ? -0.9 : vy });
     }
+    // one streak on the screen at a time: while its word is still up it counts on in place, instead of a new word for every four
+    function streakText(e) {
+      var s = root.LGI ? root.LGI.t('streak', { n: self.streak }) : self.streak + '연속!';
+      for (var k = self.texts.length - 1; k >= 0; k--) { var t = self.texts[k]; if (t.st && t.life > 0.1) { t.s = s; t.life = t.max; return; } }
+      text(e.x, Math.max(0.7, e.y - 0.6), s, '#ffe7a0', 0.36, -0.5); self.texts[self.texts.length - 1].st = true;
+    }
     // damage numbers: hits on the same shadow close together add up into one number that keeps rising,
     // and a new number never starts on top of another one, so a crowd at the entrance stays readable
     function dmgText(e) {
@@ -477,7 +483,7 @@
             goldText(e);
             ring(e.x, e.y, (e.r || 0.25) * 1.6, 'rgba(255,255,255,0.8)', 0.22, 0.05);
             self.streak = self.time - self.lastKill < 0.6 ? self.streak + 1 : 0; self.lastKill = self.time;
-            if (self.streak >= 4 && self.streak % 4 === 0) text(e.x, e.y - 0.6, root.LGI ? root.LGI.t('streak', { n: self.streak }) : self.streak + '연속!', '#ffe7a0', 0.36, -0.9);
+            if (self.streak >= 4 && self.streak % 4 === 0) streakText(e);
             if (e.boss) { shake(10); ring(e.x, e.y, 2.5, '#c9a2ff', 0.8, 0.12); self.hold = Math.max(self.hold, 0.12); self.white = 0.25; }
             if (e.boss) { sound && sound('bossdie'); } else { sound && sound('kill', self.streak); }
             // a foe stopped in the last tenth of the path: a close call, praised at most every 2.5 s
@@ -658,14 +664,19 @@
         });
       });
       // words are placed on the finished picture, so two of them never print across each other: the later one steps up (and stays there while it lives)
-      var put = [];
+      var put = [], wide = canvas.width / ctx.getTransform().a;
       self.texts = self.texts.filter(function (t) {
         t.life -= dt; if (t.life <= 0) return false;
         t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
-        var f = t.life / t.max, sc = f > 0.8 ? 1 + (f - 0.8) * 2 : 1, p = D3.point(t.x, t.y, .3), hh = t.size * T * 1.12, hw = hh * .32 * (String(t.s).length + .6), y = p.y - (t.up || 0), step;
-        for (step = 0; step < 6; step++) { var hit = put.filter(function (q) { return Math.abs(q.x - p.x) < q.w + hw && Math.abs(q.y - y) < (q.h + hh) * .46; })[0]; if (!hit) break; y = hit.y - (hit.h + hh) * .47; }
-        y = Math.max(y, hh * .6); t.up = p.y - y; p.y = y; put.push({ x: p.x, y: y, w: hw, h: hh });
-        ctx.globalAlpha = Math.min(1, f * 2); ctx.font = '800 ' + Math.round(t.size * T * 1.12 * sc) + FONT;
+        var f = t.life / t.max, sc = f > 0.8 ? 1 + (f - 0.8) * 2 : 1, p = D3.point(t.x, t.y, .3), hh = t.size * T * 1.12, y = p.y - (t.up || 0), step;
+        ctx.font = '800 ' + Math.round(hh) + FONT; var hw = ctx.measureText(t.s).width / 2 + hh * .12;
+        p.x = Math.max(hw, Math.min(wide - hw, p.x));   // whole words, also beside the edge
+        function hit(at) { return put.filter(function (q) { return Math.abs(q.x - p.x) < q.w + hw && Math.abs(q.y - at) < (q.h + hh) * .46; })[0]; }
+        for (step = 0; step < 6; step++) { var on = hit(y); if (!on) break; y = on.y - (on.h + hh) * .47; }
+        y = Math.max(y, hh * .6);
+        if (hit(y)) return true;   // no room left under the top edge: the word already there is read, this one waits
+        t.up = p.y - y; p.y = y; put.push({ x: p.x, y: y, w: hw, h: hh });
+        ctx.globalAlpha = Math.min(1, f * 2); ctx.font = '800 ' + Math.round(hh * sc) + FONT;
         ctx.lineWidth = Math.max(2.5, T * 0.09); ctx.strokeStyle = 'rgba(6,10,20,0.82)';
         ctx.strokeText(t.s, p.x, p.y); ctx.fillStyle = t.c; ctx.fillText(t.s, p.x, p.y); return true;
       });

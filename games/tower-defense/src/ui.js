@@ -1595,7 +1595,7 @@
     var materialTile=mp.tower ? VIEW.tile(mp.tower.x,mp.tower.y) : null;
     var source=mp.tower ? t('plan.materialField',{name:tname(mp.item.t),g:N(mp.item.g),row:N(materialTile.y+1),col:N(materialTile.x+1)}) : t('plan.materialHand',{name:tname(mp.item.t),g:N(mp.item.g)});
     var reach=t('plan.afterReach',{ground:footprintPercent(p.after.ground),air:footprintPercent(p.after.air)})+(p.after.airPower<1?' · '+t(p.after.airPower?'placement.lowAir':'placement.noAir'):'');
-    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(attackSample(p.stats))+'</b><br><span class="merge-material">'+esc(source)+'</span><br>'+esc(t('plan.fieldCount',{a:N(p.from),b:N(p.to)}))+' · '+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'<br><span class="merge-reach">'+esc(reach)+'</span></p>';
+    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(attackSample(p.stats))+'</b><br><span class="merge-material">'+esc(source)+'</span><br>'+esc(t('plan.fieldCount',{a:N(p.from),b:N(p.to)}))+'<span class="merge-why"> · '+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'</span><br><span class="merge-reach">'+esc(reach)+'</span></p>';
     return G.mergePlanHtml;
   }
 
@@ -2058,6 +2058,7 @@
       if (same) same.n++; else kinds.push({ t: item.t, g: item.g, n: 1 });
     });
     kinds.sort(function (a, b) { return (b.g || 1) - (a.g || 1); });
+    if (kinds.length > 5) row.classList.add('many');
     kinds.slice(0, 12).forEach(function(item) {
       var card = el('span','carry-unit'); card.appendChild(icon('tower',item.t,36,Math.min(2,(item.g||1)-1),item.g));
       card.appendChild(el('small','',esc(tname(item.t))+' ★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')));row.appendChild(card);

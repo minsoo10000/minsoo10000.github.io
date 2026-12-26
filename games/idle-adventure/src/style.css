@@ -1075,3 +1075,18 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* round 8: gear is a picture, not a letter */
 .gem { width:38px; height:38px; border-radius:11px; border:1.5px solid var(--rare); background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--rare) 60%,#22333a),#14242a 82%); box-shadow:inset 0 1px 0 #ffffff33; }
 .gem svg { width:30px; height:30px; display:block; }
+
+/* ---- improvement round 9 ---- */
+/* the ✕ keeps its corner to itself: a long title turns before it */
+.sheet.center>.sheetHead.slim~h2{padding-inline:46px;text-wrap:balance;word-break:keep-all}
+/* Wear and Sell are one pair: same height, words in the middle */
+.item .btn{align-self:stretch}
+/* the smallest phones: the way in stands whole on the first screen */
+@media(orientation:portrait) and (max-height:600px){
+ .titleBox{padding-block:8px}.titleBox #titleScene{max-height:29vh;object-fit:cover;object-position:50% 60%}
+ .titleBox .titleMark{display:none}.titleBox h1{font-size:30px;margin:8px 0 2px}.titleBox>.titleWords>p{line-height:1.35;margin-bottom:4px}
+ .titleBox .titleDeparture{margin:4px 0 2px}.titleBox .go{margin-top:6px;min-height:52px;padding-block:8px}.titleBox .langs{margin-top:8px}
+}
+/* a folded line of the map looks like the other folded lines */
+.routeEvents>summary,.routeLong>summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;list-style:none}.routeEvents>summary::-webkit-details-marker,.routeLong>summary::-webkit-details-marker{display:none}
+.routeEvents>summary::before,.routeLong>summary::before{content:'▸';color:var(--acc2)}.routeEvents[open]>summary::before,.routeLong[open]>summary::before{content:'▾'}

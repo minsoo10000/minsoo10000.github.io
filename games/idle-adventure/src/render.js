@@ -31,8 +31,8 @@
   function setReduce(v) { reduce = !!v; }
 
   // ---------------------------------------------------------------- positions
-  // the line of friends fits inside the picture however many seats there are (the last one used to stand half outside)
-  function heroPos(i) { var n = lastB && lastB.H ? lastB.H.length : 5, sp = n > 1 ? Math.min(32, 128 / (n - 1)) : 32; return { x: 152 - i * sp, y: GY + (i % 2 ? 16 : 0) }; }
+  // the line of friends fits inside the picture however many seats there are (five stand a little closer and further in, so the last one's hat and staff are inside too)
+  function heroPos(i) { var n = lastB && lastB.H ? lastB.H.length : 5, wide = n >= 5, sp = n > 1 ? Math.min(32, (wide ? 112 : 128) / (n - 1)) : 32; return { x: (wide ? 158 : 152) - i * sp, y: GY + (i % 2 ? 16 : 0) }; }
   function foeXY(b, f) {
     var n = b.F.length, bossWave = b.F[0] && b.F[0].boss, p;
     if (f.boss) p = { x: 266, y: GY + 2 };
@@ -272,7 +272,9 @@
   // Prioritize fresh numbers and fit each clear of occupied labels, scene banners and edges.
   function damageNumbers(g, b) {
     var placed = visibleNumbers; placed.length = 0;
-    var minY = intro ? 104 : (cutin ? 79 : 50 - Math.max(0, Math.min(40, TOP - 12))), maxY = BH - 5;   // a taller picture has more sky to put them in
+    var minY = 50 - Math.max(0, Math.min(40, TOP - 12)), maxY = BH - 5;   // a taller picture has more sky to put them in
+    // a skill's name and a boss's name take their own place, not the whole sky: the numbers beside them stay up there
+    var taken = []; if (cutin) taken.push({ x: 0, y: bannerY(b.bossFloor), w: 174, h: 28 }); if (intro) taken.push({ x: 94, y: 56, w: 172, h: 44 });
     var offsets = [0, -13, -26, -39, -52, -65, -78, -91, -104, -117, 13, 26];
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (var i = fx.length - 1; i >= 0; i--) {
@@ -291,7 +293,7 @@
         var y = low < 0 ? e.y - rise + offsets[sp % offsets.length] : GY + 33 + [0, 19, -19][Math.floor(low / xs.length)];
         y = Math.max(minY + h / 2, Math.min(maxY - h / 2, y));
         var rect = { x: x - w / 2, y: y - h / 2, w: w, h: h, text: e.text, value: e.value, hits: e.hits, kind: e.kind };
-        if (!placed.some(function (p) { return intersects(rect, p); }) && !labelAreas.some(function (p) { return intersects(rect, p); }) && !actorAreas.some(function(p){return intersects(rect,p);})) { box = rect; e.spot = sp; }
+        if (!taken.some(function (p) { return intersects(rect, p); }) && !placed.some(function (p) { return intersects(rect, p); }) && !labelAreas.some(function (p) { return intersects(rect, p); }) && !actorAreas.some(function(p){return intersects(rect,p);})) { box = rect; e.spot = sp; }
       }
       if (!box) continue;
       placed.push(box); g.globalAlpha = reduce || q < .74 ? 1 : (1 - q) / .26;
