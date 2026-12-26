@@ -1,0 +1,32 @@
+name: lab
+on:
+  push:
+    branches: ['claude/project-thread-whki1d']
+    paths: ['lab/**']
+permissions: { contents: read }
+concurrency: { group: lab, cancel-in-progress: false }
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs: { jobs: "${{ steps.l.outputs.jobs }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: echo "jobs=$(cat lab/run.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
+  shot:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { job: "${{ fromJson(needs.list.outputs.jobs) }}" } }
+    name: shot-${{ matrix.job }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: minsoo10000/dice-dungeon, path: dice-dungeon, ref: 'claude/project-thread-whki1d' }
+      - uses: actions/checkout@v4
+        with: { path: old, ref: main }
+      - uses: actions/checkout@v4
+        with: { repository: minsoo10000/dice-dungeon, path: old/dice-dungeon, ref: main }
+      - run: (sudo apt-get install -y -qq fonts-noto-cjk >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk >/dev/null))
+      - run: npm install --prefix "$RUNNER_TEMP/pw" --no-save --silent playwright-core@1.66.1
+      - run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node lab/run.js "${{ matrix.job }}"
