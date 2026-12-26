@@ -790,6 +790,8 @@ button:disabled{cursor:default}
 @media (orientation:landscape) and (max-height:480px){.starList{display:flex;flex-wrap:wrap;gap:2px 16px}}
 /* your gold on a line of its own, not at the tail of a sentence */
 #camp>.small .pill{display:flex;width:max-content;margin:8px auto 0;font-size:18px;padding:5px 18px;gap:7px}
+/* only the reward that just stopped pops; the ones before it, and the open chest, stay still */
+.slot.got.was{animation:none}.chestBox:has(.slot.was) .chestPic.open{animation:none}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -5910,7 +5912,7 @@ button:disabled{cursor:default}
     var o = ui.chest, n = o.rw.length, gs = o.step >= o.g;
     $('chestBox').innerHTML = '<div class="chestHead g' + o.step + (gs ? ' stop' : '') + '" style="flex-basis:100%">' + chestPic(o.big, o.shown > 0) + '<span class="grade">' + esc(t('grade.' + o.step)) + '</span></div>' + o.rw.map(function (rw, i) {
       if (i >= o.shown) return '<div class="slot' + (calm || !gs ? '' : ' spin') + '"><b>?</b></div>';
-      var r = rwInfo(rw); return '<div class="slot got' + (r.evo ? ' evo' : '') + '">' + r.ic + '<span>' + esc(r.txt) + '</span></div>';
+      var r = rwInfo(rw); return '<div class="slot got' + (i < o.shown - 1 && !calm ? ' was' : '') + (r.evo ? ' evo' : '') + '">' + r.ic + '<span>' + esc(r.txt) + '</span></div>';
     }).join('');
     if (o.shown >= n) $('offerSub').textContent = n > 1 ? t('offer.chestSubN', { a: n }) : t('offer.chestSub1');
   }

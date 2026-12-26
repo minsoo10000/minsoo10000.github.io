@@ -779,3 +779,5 @@ button:disabled{cursor:default}
 @media (orientation:landscape) and (max-height:480px){.starList{display:flex;flex-wrap:wrap;gap:2px 16px}}
 /* your gold on a line of its own, not at the tail of a sentence */
 #camp>.small .pill{display:flex;width:max-content;margin:8px auto 0;font-size:18px;padding:5px 18px;gap:7px}
+/* only the reward that just stopped pops; the ones before it, and the open chest, stay still */
+.slot.got.was{animation:none}.chestBox:has(.slot.was) .chestPic.open{animation:none}

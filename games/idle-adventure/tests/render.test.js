@@ -119,7 +119,8 @@ test('combat float groups use real sums, safe lanes, separate meanings and short
   if (!hit || hit.value!==9e11 || hit.hits!==2 || hit.text!=='900B' || !crit || crit.text!=='1T!') throw Error(JSON.stringify(pk.numbers));
   if (!pk.numbers.some(x=>x.text==='+120K') || !pk.numbers.some(x=>x.text==='−1.15T')) throw Error('heal/incoming meaning');
   const bounds = ns => ns.forEach((a,i)=>{
-    if (a.x<7 || a.x+a.w>353 || a.y<50 || a.y+a.h>205) throw Error('float outside lanes '+JSON.stringify(a));
+    if (a.x<7 || a.x+a.w>353 || a.y<50-Math.max(0,Math.min(40,IAR.peek().TOP-12)) || a.y+a.h>205)   // a taller picture lends its extra sky
+      throw Error('float outside lanes '+JSON.stringify(a));
     ns.slice(i+1).forEach(c=>{if (a.x<c.x+c.w && c.x<a.x+a.w && a.y<c.y+c.h && c.y<a.y+a.h) throw Error('float overdraw');});
   });
   bounds(pk.numbers);

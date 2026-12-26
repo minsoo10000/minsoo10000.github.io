@@ -257,8 +257,8 @@
   A.grow = function (where, big) { rises.push({ where: where, at: S.time, big: big ? 1 : 0 }); if (rises.length > 24) rises.shift(); };
   function drawRises(Q, t) {
     rises = rises.filter(function (r) {
-      var u = (t - r.at) / .9, q = r.where(), v = q && ground(q.x, q.y); if (u >= 1 || u < 0 || !v) return false; r.x = v.x; r.z = v.z; r.k = v.k * U; var f = u < .15 ? u / .15 : (1 - u) / .85, h = (1.6 + 2.6 * Math.sqrt(u)) * r.k, w = (r.big ? 2.5 : 1.9) * r.k;
-      Q.beam(r.x, .02, r.z + .25, r.x, h, r.z + .25, w, '#ffc23a', f, .8); Q.beam(r.x, .02, r.z + .3, r.x, h * .8, r.z + .3, w * .45, '#fff2c4', .8 * f, .9); Q.flat(0, r.x, .05, r.z, w * .8, '#ffe08a', .85 * f); Q.glow(r.x, .5 * r.k + h * .5 * u, r.z + .3, w * .55, '#ffe9a0', .8 * f);
+      var u = (t - r.at) / .9, q = r.where(), v = q && ground(q.x, q.y); if (u >= 1 || u < 0 || !v) return false; r.x = v.x; r.z = v.z; r.k = v.k * U; var f = u < .15 ? u / .15 : (1 - u) / .85, h = (2.5 + 5 * Math.sqrt(u)) * r.k, w = (r.big ? 3 : 2.3) * r.k, z = r.z + 1.7 * r.k;   // a friend is about 3 wide and 5 tall: the light stands in front of them
+      Q.beam(r.x, .02, z, r.x, h, z, w, '#ffc23a', .75 * f, .5); Q.beam(r.x, .02, z, r.x, h * .85, z, w * .4, '#fff2c4', .5 * f, .9); Q.flat(0, r.x, .05, r.z, w * 1.15, '#ffe08a', f); Q.glow(r.x, .6 * r.k + h * .7 * u, z, w * .7, '#ffe9a0', .7 * f);
       return true;
     });
   }
