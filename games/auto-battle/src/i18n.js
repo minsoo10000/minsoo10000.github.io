@@ -145,7 +145,7 @@
     "native.full": ["전체 화면", "Full screen"],
     "native.exitFull": ["전체 화면 닫기", "Leave full screen"],
     "native.fullFail": ["전체 화면을 열 수 없어요", "Full screen is unavailable"],
-    "native.touch": ["싸움은 불길이 알아서 해요. 폭발과 장작만 엄지로 눌러 주세요.", "Your fire fights by itself. Tap Burst and Log with your thumbs."],
+    "native.touch": ["싸움은 불길이 알아서 해요. 폭발과 장작만 눌러 주세요.", "Your fire fights by itself. You tap Burst and Log."],
 
     'flare.situationAuto': ['자동 폭발 켜짐 · 직접 쓰려면 자동 해제', 'Auto burst on · turn off Auto for manual timing'],
     'backup.uncertain': ['화면은 변경하지 않았지만 저장 상태를 확인할 수 없어요. 현재 진행을 파일로 보관한 뒤 저장 공간을 확인해 주세요.', 'The current screen is unchanged, but storage could not be verified. Export your progress, then check storage.'],

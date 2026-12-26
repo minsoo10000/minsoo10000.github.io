@@ -173,6 +173,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* wide screens: today's challenge and the notebook share one row, so the games start higher up */
+@media (min-width:700px) and (max-width:960px){.bars .book .pile svg:nth-child(n+2){display:none}.bars .book .go{padding:0 12px}}
 @media (min-width:700px){.bars{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}.bars .today:empty{display:none}.bars .today:empty+.book{grid-column:1/-1}.bars .today a,.bars .book{margin-top:0;height:100%;box-sizing:border-box}h2{margin-top:18px}}
 @media (min-width:700px) and (max-height:520px){.quick-play[href]{display:none}.bars{gap:10px;margin-top:8px}header{align-items:center}.season{position:absolute;top:calc(14px + var(--st));right:calc(max(16px,50vw - 460px) + 112px);margin:0}.tools{margin-top:10px}h2{margin:10px 2px 8px}.keep{margin-top:20px}}
 @media (min-width:1000px){.g .tg{min-height:2.7em}}
