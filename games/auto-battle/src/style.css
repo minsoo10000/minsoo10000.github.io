@@ -727,3 +727,55 @@ button:disabled{cursor:default}
 @media (min-width:1100px) and (min-height:700px) and (orientation:landscape){.overlay:not(#drill){zoom:1.15}}
 @media (min-width:1700px) and (min-height:900px) and (orientation:landscape){.overlay:not(#drill){zoom:1.4}#title.on>.titleCover>:not(.art),#title.on>.titleLaunch{zoom:1.5}}
 @media (min-width:760px) and (min-height:900px) and (orientation:portrait),(min-width:1700px) and (min-height:900px) and (orientation:landscape){#play>.hud,#play>.bottom{zoom:1.25}}
+
+/* ---------- improvement round 8 ---------- */
+/* a level-up looks the same on every window: each card in its own skill's colour, its lock in the corner, the details as one quiet line inside it */
+#offerCards>.ocard{border:1.5px solid color-mix(in srgb,var(--c,#8fa3b8) 55%,#1d2836);background:linear-gradient(100deg,color-mix(in srgb,var(--c,#8fa3b8) 26%,#141d29),#17212e 62%)}
+@media not all and (orientation:portrait) and (min-height:600px) and (max-width:534px){
+ #offerCards .ocw{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:0;border:1.5px solid color-mix(in srgb,var(--c,#8fa3b8) 55%,#1d2836);border-radius:16px;background:linear-gradient(165deg,color-mix(in srgb,var(--c,#8fa3b8) 30%,#141d29),#17212e 62%);box-shadow:0 6px 18px #0006,inset 0 1px 0 #ffffff1f;transition:transform .14s,filter .14s}
+ #offerCards .ocw:has(.ocard.comboReady){border-color:#ffce6b;box-shadow:0 0 0 1px #ffce6b66,0 6px 22px #ffb84833}
+ #offerCards .ocw:has(.ocard.locked){border-color:#ffd27a}
+ #offerCards .ocw .ocard{flex:1 1 auto;height:auto;background:none;border:0;box-shadow:none}
+ #offerCards .ocard>div::before{content:"";float:right;width:36px;height:34px}#offerCards>.ocard>div::before{display:none}
+ #offerCards .lockb{position:absolute;top:2px;right:2px;width:44px;height:44px;min-height:44px;padding:0;background:none;border:0}
+ #offerCards .choiceMore,#offerCards .choiceMore[open]{border:0;padding:0 12px 4px}
+ #offerCards .choiceMore summary,#offerCards .choiceMore:not([open]) summary{display:flex;justify-content:flex-end;align-items:center;gap:4px;min-height:30px;padding:0;color:#a9bacb;list-style:none}
+ #offerCards .choiceMore summary::-webkit-details-marker{display:none}#offerCards .choiceMore summary::after{content:"";width:7px;height:7px;margin:-3px 3px 0 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+ #offerCards .choiceMore[open] summary::after{transform:rotate(225deg);margin-top:4px}
+ #offerCards .ocard .ic{border-radius:50%;border-width:2px;background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--sigil-color) 42%,#1a2534),#101925 74%)!important;box-shadow:0 0 14px color-mix(in srgb,var(--sigil-color) 45%,transparent),inset 0 2px 0 #ffffff30}
+ #offerCards .ocard .ic .sigil{width:62%;height:62%}
+}
+/* a phone on its side */
+@media(min-width:700px) and (min-height:330px) and (max-height:440px){#offerCards .ocard .ic{width:42px;height:42px}#offerCards .ocard>div{padding-left:50px}#offerCards .choiceMore summary,#offerCards .choiceMore:not([open]) summary{min-height:26px}}
+/* the portal's window and up: tall cards side by side, a big picture on each */
+@media (orientation:landscape) and (min-width:760px) and (min-height:441px){
+ #offer{--col:820px}
+ #offerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#offerCards:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #offerCards .ocard,#offerCards .ocw .ocard{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:16px 14px 4px;min-height:170px}
+ #offerCards .ocard>div{width:100%}#offerCards .ocard>div::before{display:none}
+ #offerCards .ocard .ic{width:60px;height:60px;flex:none}#offerCards .ocard .lv{display:block;margin:3px 0 5px}
+ #offerCards .choiceSignal{text-align:center}#offerCards .choiceMore summary,#offerCards .choiceMore:not([open]) summary{justify-content:center}
+ #offerTools{width:100%;max-width:620px;align-self:center}
+}
+@media (orientation:landscape) and (min-width:900px) and (min-height:600px){
+ #offer{--col:1000px}#offerCards .ocard,#offerCards .ocw .ocard{min-height:230px;padding-top:22px}#offerCards .ocard .ic{width:84px;height:84px}
+}
+@media (hover:hover){#offerCards .ocw:has(.ocard:hover),#offerCards>.ocard:hover{transform:translateY(-3px);filter:brightness(1.12)}}
+@media (prefers-reduced-motion:reduce){#offerCards .ocw{transition:none}#offerCards .ocw:has(.ocard:hover),#offerCards>.ocard:hover{transform:none}}
+
+/* the treasure chest is painted, its bands take the grade's colour, and it stands in the middle of the screen */
+#offer:has(#chestBox:not(.hidden)){justify-content:safe center;background:radial-gradient(60% 50% at 50% 46%,#4a341ccc,transparent),#0b121b}
+.chestHead{--gc:#cfd6de;animation:none}.chestHead.g1{--gc:#6fdc7a}.chestHead.g2{--gc:#5aa8ff}.chestHead.g3{--gc:#b67cff}.chestHead.g4{--gc:#ffc94a}
+.chestPic{display:block;width:clamp(120px,30vh,210px);height:auto;margin:0 auto;overflow:visible;animation:bob 1.4s ease-in-out infinite}.chestPic.open{animation:chestOpen .4s ease-out}
+.cband{fill:color-mix(in srgb,var(--gc) 78%,#6b4a1c);stroke:#0004;stroke-width:1}.cbeam{fill:var(--gc);opacity:.16}.cbeam.in{opacity:.26}.cglow{fill:color-mix(in srgb,var(--gc) 50%,#fff3c4)}.cgold{fill:#ffcf4d;stroke:#b7791c;stroke-width:1.5}
+@keyframes chestOpen{0%{transform:scale(.86,1.1)}45%{transform:scale(1.14,.92)}100%{transform:none}}
+.chestHead .grade{font-size:19px}
+@media (orientation:landscape) and (max-height:480px){.chestPic{width:112px}.chestHead .grade{font-size:15px}.slot{min-height:84px}}
+@media (min-width:760px) and (min-height:600px){.slot{width:128px;min-height:128px;font-size:15px}.slot b{font-size:38px}#btnChestTake{align-self:center;width:min(100%,420px)}}
+@media (prefers-reduced-motion:reduce){.chestPic,.chestPic.open{animation:none}}
+
+/* what each star asked for stands in one tidy column, and one still missing looks missing */
+.starList{display:grid;justify-content:center;justify-items:start;gap:3px;text-align:left}.starList span{display:flex;gap:8px;align-items:baseline}.starList i{font-style:normal;color:#ffd34d}.starList .not{color:#8f9db0}.starList .not i{color:#66758a}
+@media (orientation:landscape) and (max-height:480px){.starList{display:flex;flex-wrap:wrap;gap:2px 16px}}
+/* your gold on a line of its own, not at the tail of a sentence */
+#camp>.small .pill{display:flex;width:max-content;margin:8px auto 0;font-size:18px;padding:5px 18px;gap:7px}

@@ -738,6 +738,58 @@ button:disabled{cursor:default}
 @media (min-width:1100px) and (min-height:700px) and (orientation:landscape){.overlay:not(#drill){zoom:1.15}}
 @media (min-width:1700px) and (min-height:900px) and (orientation:landscape){.overlay:not(#drill){zoom:1.4}#title.on>.titleCover>:not(.art),#title.on>.titleLaunch{zoom:1.5}}
 @media (min-width:760px) and (min-height:900px) and (orientation:portrait),(min-width:1700px) and (min-height:900px) and (orientation:landscape){#play>.hud,#play>.bottom{zoom:1.25}}
+
+/* ---------- improvement round 8 ---------- */
+/* a level-up looks the same on every window: each card in its own skill's colour, its lock in the corner, the details as one quiet line inside it */
+#offerCards>.ocard{border:1.5px solid color-mix(in srgb,var(--c,#8fa3b8) 55%,#1d2836);background:linear-gradient(100deg,color-mix(in srgb,var(--c,#8fa3b8) 26%,#141d29),#17212e 62%)}
+@media not all and (orientation:portrait) and (min-height:600px) and (max-width:534px){
+ #offerCards .ocw{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:0;border:1.5px solid color-mix(in srgb,var(--c,#8fa3b8) 55%,#1d2836);border-radius:16px;background:linear-gradient(165deg,color-mix(in srgb,var(--c,#8fa3b8) 30%,#141d29),#17212e 62%);box-shadow:0 6px 18px #0006,inset 0 1px 0 #ffffff1f;transition:transform .14s,filter .14s}
+ #offerCards .ocw:has(.ocard.comboReady){border-color:#ffce6b;box-shadow:0 0 0 1px #ffce6b66,0 6px 22px #ffb84833}
+ #offerCards .ocw:has(.ocard.locked){border-color:#ffd27a}
+ #offerCards .ocw .ocard{flex:1 1 auto;height:auto;background:none;border:0;box-shadow:none}
+ #offerCards .ocard>div::before{content:"";float:right;width:36px;height:34px}#offerCards>.ocard>div::before{display:none}
+ #offerCards .lockb{position:absolute;top:2px;right:2px;width:44px;height:44px;min-height:44px;padding:0;background:none;border:0}
+ #offerCards .choiceMore,#offerCards .choiceMore[open]{border:0;padding:0 12px 4px}
+ #offerCards .choiceMore summary,#offerCards .choiceMore:not([open]) summary{display:flex;justify-content:flex-end;align-items:center;gap:4px;min-height:30px;padding:0;color:#a9bacb;list-style:none}
+ #offerCards .choiceMore summary::-webkit-details-marker{display:none}#offerCards .choiceMore summary::after{content:"";width:7px;height:7px;margin:-3px 3px 0 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+ #offerCards .choiceMore[open] summary::after{transform:rotate(225deg);margin-top:4px}
+ #offerCards .ocard .ic{border-radius:50%;border-width:2px;background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--sigil-color) 42%,#1a2534),#101925 74%)!important;box-shadow:0 0 14px color-mix(in srgb,var(--sigil-color) 45%,transparent),inset 0 2px 0 #ffffff30}
+ #offerCards .ocard .ic .sigil{width:62%;height:62%}
+}
+/* a phone on its side */
+@media(min-width:700px) and (min-height:330px) and (max-height:440px){#offerCards .ocard .ic{width:42px;height:42px}#offerCards .ocard>div{padding-left:50px}#offerCards .choiceMore summary,#offerCards .choiceMore:not([open]) summary{min-height:26px}}
+/* the portal's window and up: tall cards side by side, a big picture on each */
+@media (orientation:landscape) and (min-width:760px) and (min-height:441px){
+ #offer{--col:820px}
+ #offerCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#offerCards:has(>:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #offerCards .ocard,#offerCards .ocw .ocard{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:16px 14px 4px;min-height:170px}
+ #offerCards .ocard>div{width:100%}#offerCards .ocard>div::before{display:none}
+ #offerCards .ocard .ic{width:60px;height:60px;flex:none}#offerCards .ocard .lv{display:block;margin:3px 0 5px}
+ #offerCards .choiceSignal{text-align:center}#offerCards .choiceMore summary,#offerCards .choiceMore:not([open]) summary{justify-content:center}
+ #offerTools{width:100%;max-width:620px;align-self:center}
+}
+@media (orientation:landscape) and (min-width:900px) and (min-height:600px){
+ #offer{--col:1000px}#offerCards .ocard,#offerCards .ocw .ocard{min-height:230px;padding-top:22px}#offerCards .ocard .ic{width:84px;height:84px}
+}
+@media (hover:hover){#offerCards .ocw:has(.ocard:hover),#offerCards>.ocard:hover{transform:translateY(-3px);filter:brightness(1.12)}}
+@media (prefers-reduced-motion:reduce){#offerCards .ocw{transition:none}#offerCards .ocw:has(.ocard:hover),#offerCards>.ocard:hover{transform:none}}
+
+/* the treasure chest is painted, its bands take the grade's colour, and it stands in the middle of the screen */
+#offer:has(#chestBox:not(.hidden)){justify-content:safe center;background:radial-gradient(60% 50% at 50% 46%,#4a341ccc,transparent),#0b121b}
+.chestHead{--gc:#cfd6de;animation:none}.chestHead.g1{--gc:#6fdc7a}.chestHead.g2{--gc:#5aa8ff}.chestHead.g3{--gc:#b67cff}.chestHead.g4{--gc:#ffc94a}
+.chestPic{display:block;width:clamp(120px,30vh,210px);height:auto;margin:0 auto;overflow:visible;animation:bob 1.4s ease-in-out infinite}.chestPic.open{animation:chestOpen .4s ease-out}
+.cband{fill:color-mix(in srgb,var(--gc) 78%,#6b4a1c);stroke:#0004;stroke-width:1}.cbeam{fill:var(--gc);opacity:.16}.cbeam.in{opacity:.26}.cglow{fill:color-mix(in srgb,var(--gc) 50%,#fff3c4)}.cgold{fill:#ffcf4d;stroke:#b7791c;stroke-width:1.5}
+@keyframes chestOpen{0%{transform:scale(.86,1.1)}45%{transform:scale(1.14,.92)}100%{transform:none}}
+.chestHead .grade{font-size:19px}
+@media (orientation:landscape) and (max-height:480px){.chestPic{width:112px}.chestHead .grade{font-size:15px}.slot{min-height:84px}}
+@media (min-width:760px) and (min-height:600px){.slot{width:128px;min-height:128px;font-size:15px}.slot b{font-size:38px}#btnChestTake{align-self:center;width:min(100%,420px)}}
+@media (prefers-reduced-motion:reduce){.chestPic,.chestPic.open{animation:none}}
+
+/* what each star asked for stands in one tidy column, and one still missing looks missing */
+.starList{display:grid;justify-content:center;justify-items:start;gap:3px;text-align:left}.starList span{display:flex;gap:8px;align-items:baseline}.starList i{font-style:normal;color:#ffd34d}.starList .not{color:#8f9db0}.starList .not i{color:#66758a}
+@media (orientation:landscape) and (max-height:480px){.starList{display:flex;flex-wrap:wrap;gap:2px 16px}}
+/* your gold on a line of its own, not at the tail of a sentence */
+#camp>.small .pill{display:flex;width:max-content;margin:8px auto 0;font-size:18px;padding:5px 18px;gap:7px}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -1286,7 +1338,7 @@ button:disabled{cursor:default}
     nova:   { name: '불씨 폭발', kind: 'w', d: ['3초마다 불씨가 터져 주위 적을 밀어내요', '피해와 범위가 커져요', '더 자주 터져요', '피해와 범위가 커져요', '더 자주, 더 세게 터져요'] },
     chain:  { name: '번개 사슬', kind: 'w', d: ['번개가 적 사이를 3번 튀어요', '1번 더 튀고 피해 +5', '1번 더 튀고 더 자주', '1번 더 튀고 피해 +5', '1번 더 튀고 더 자주'] },
     frost:  { name: '서리 고리', kind: 'w', d: ['곁에 온 적을 느리게 하고 조금씩 얼려요', '고리가 넓어져요', '더 느리게, 더 아프게', '고리가 넓어져요', '더 느리게, 더 아프게'] },
-    mortar: { name: '돌팔매',   kind: 'w', d: ['적이 모인 곳에 돌을 던져 한꺼번에 쳐요', '피해 +10', '더 자주 던져요', '피해 +10, 범위 +', '돌 1개 더'] },
+    mortar: { name: '돌팔매',   kind: 'w', d: ['적이 모인 곳에 돌을 던져 한꺼번에 쳐요', '피해 +10', '더 자주 던져요', '피해 +10, 범위도 넓게', '돌 1개 더'] },
     thorn:  { name: '가시 덫',   kind: 'w', d: ['적이 오는 길에 가시 덫을 깔아요', '피해 +3, 오래가요', '더 자주 깔아요', '피해 +3, 넓어져요', '더 자주, 더 오래'] },
     armor:  { name: '단단한 갑옷', kind: 'p', d: ['모닥불 체력 +15, 방어 +1', '모닥불 체력 +15, 방어 +1', '모닥불 체력 +15, 방어 +1', '모닥불 체력 +15, 방어 +1', '모닥불 체력 +15, 방어 +1'] },
     haste:  { name: '빠른 손',   kind: 'p', d: ['모든 기술 대기 -8%', '대기 -8% 더', '대기 -8% 더', '대기 -8% 더', '대기 -8% 더'] },
@@ -3248,10 +3300,14 @@ button:disabled{cursor:default}
     var w = String(word).replace(/[\s)\]'"!?.,·]+$/, ''), c = w.charCodeAt(w.length - 1), b = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 !== 0 : c >= 48 && c <= 57 ? '0136789'.indexOf(w.charAt(w.length - 1)) >= 0 : null;
     return b === null ? j : JOSA[j][b ? 0 : 1];
   }
+  // English counts of one: "1 waves" reads "1 wave"
+  var ONE = /(^|[^\w.,\/-])1 (more |extra |new |heart )?(attack|ball|board|brick|burst|chest|coin|copie|day|elite|ember|enemie|fight|floor|foe|friend|fuse|guest|hour|item|kill|lantern|letter|level|light|memorie|merge|minute|monster|neighbour|pair|piece|record|relic|reroll|reward|ring|rune|run|second|shard|shot|slot|soul|stage|star|stone|target|tile|time|tree|trie|trip|turn|upgrade|wave|win)s\b/g;
+  function one(s) { return s.replace(ONE, function (m, a, b, c) { return a + '1 ' + (b || '') + (/(cop|memor|enem|tr)ie$/.test(c) ? c.slice(0, -2) + 'y' : c); }); }
   function t(key, v) {
     var e = S[key]; var s = e ? e[ix()] : key;
     if (v && (!e || s === e[0])) s = s.replace(/\{([a-z])\}(이에요|예요|이|가|은|는|을|를|과|와)(?=[^가-힣]|$)/g, function (m, k, j) { return v[k] != null ? '{' + k + '}' + josa(v[k], j) : m; });
     if (v) s = s.replace(/\{([a-z])\}/g, function (m, k) { return v[k] != null ? v[k] : ''; });
+    if (v && e && s && ix() === 1) s = one(s);
     return s;
   }
   // big numbers: 만/억/조/경... in Korean, K/M/B/T/Qa... in English, then 1.23e60
@@ -5799,8 +5855,8 @@ button:disabled{cursor:default}
     $('offerSub').textContent = sub + (root.matchMedia && root.matchMedia('(pointer:fine)').matches ? ' · ' + t('offer.keys', { n: o.ch.length }) : '');
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
       var exactPreview=combatPreview(id);
-      if (EK.RELICS[id]) return '<button class="ocard relic" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p>'+exactPreview+'</div></button>';
-      if (EK.FILLERS[id]) return '<button class="ocard" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
+      if (EK.RELICS[id]) return '<button class="ocard relic" style="--c:' + (REL[id] || REL.star)[1] + '" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.relic(id)) + '</b><span class="lv">' + esc(t('offer.relicTag')) + '</span><p>' + esc(nm.relicD(id)) + '</p>'+exactPreview+'</div></button>';
+      if (EK.FILLERS[id]) return '<button class="ocard" style="--c:' + (FILL[id] ? FILL[id][1] : '#8fa3b8') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + esc(nm.filler(id)) + '</b><p>' + esc(nm.fillerD(id)) + '</p></div></button>';
       var L = EK.lvAll(st, id), LS = L ? EK.shownLv(st, id) : 0, sk = EK.SK[id], hints = EK.synHint(st, id);
       var evoSoon = EK.EVO[id] && !st.evo[id] && L + 1 >= EK.evoLv(st) && EK.SYN.some(function (s) { return st.syn[s.id] && (s.a === id || s.b === id); });
       var locked = st.lock === id, plan = EKS.choicePlan(st, id), combo = plan.combos[0];
@@ -5840,9 +5896,19 @@ button:disabled{cursor:default}
     if (o.rw.some(function (rw) { return rw.charAt(0) === 'E'; })) g++;
     return Math.min(GRADE_N - 1, g);
   }
+  // a painted chest: shut while its colour climbs, then the lid stands open with light coming out; a boss's chest wears a crown
+  function chestPic(big, open) {
+    return '<svg class="chestPic' + (open ? ' open' : '') + '" viewBox="0 0 160 136" aria-hidden="true">' +
+      (open ? '<path class="cbeam" d="M34 66 4 2h152l-30 64Z"/><path class="cbeam in" d="M54 66 42 6h76l-12 60Z"/>' : '') + '<ellipse cx="80" cy="126" rx="64" ry="8" fill="#0006"/>' +
+      (open ? '<path d="M22 60Q26 28 44 28h72q18 0 22 32Z" fill="#4a2a16"/><path d="M30 58q4-23 18-23h64q14 0 18 23Z" fill="#2b170c"/><path class="cband" d="M22 60q4-32 22-32h72q18 0 22 32h-7q-3-25-16-25H45q-13 0-16 25Z"/><ellipse class="cglow" cx="80" cy="62" rx="54" ry="10"/><path class="cgold" d="M34 66q8-16 18-8 8-13 20-4 10-12 21-1 11-9 18 4 10-6 15 9Z"/>'
+        : '<path d="M20 68V52q0-26 26-26h68q26 0 26 26v16Z" fill="#8a4f28"/><path d="M28 50q2-16 18-16h68q16 0 18 16Z" fill="#ffffff1c"/><path class="cband" d="M20 68V52q0-26 26-26h6q-20 4-20 26v16ZM140 68V52q0-26-26-26h-6q20 4 20 26v16ZM20 62h120v7H20Z"/>') +
+      '<path d="M20 66h120v46q0 10-10 10H30q-10 0-10-10Z" fill="#7a431f"/><path d="M20 84h120M20 102h120" stroke="#5a2f15" stroke-width="3"/><path class="cband" d="M20 66h12v56h-2q-10 0-10-10ZM128 66h12v46q0 10-10 10h-2ZM20 66h120v7H20Z"/>' +
+      '<rect class="cband" x="67" y="' + (open ? 66 : 58) + '" width="26" height="28" rx="6"/><path d="M80 ' + (open ? 75 : 67) + 'a5 5 0 0 1 3 9l1 5h-8l1-5a5 5 0 0 1 3-9Z" fill="#3a2010"/>' +
+      (big ? '<path d="M62 24 58 4l12 8 10-12 10 12 12-8-4 20Z" fill="#ffd34d" stroke="#8a5a10" stroke-width="2"' + (open ? ' transform="translate(0 2)"' : '') + '/>' : '') + '</svg>';
+  }
   function drawChest() {
     var o = ui.chest, n = o.rw.length, gs = o.step >= o.g;
-    $('chestBox').innerHTML = '<div class="chestHead g' + o.step + (gs ? ' stop' : '') + '" style="flex-basis:100%">' + (o.big ? '👑' : '🎁') + '<span class="grade">' + esc(t('grade.' + o.step)) + '</span></div>' + o.rw.map(function (rw, i) {
+    $('chestBox').innerHTML = '<div class="chestHead g' + o.step + (gs ? ' stop' : '') + '" style="flex-basis:100%">' + chestPic(o.big, o.shown > 0) + '<span class="grade">' + esc(t('grade.' + o.step)) + '</span></div>' + o.rw.map(function (rw, i) {
       if (i >= o.shown) return '<div class="slot' + (calm || !gs ? '' : ' spin') + '"><b>?</b></div>';
       var r = rwInfo(rw); return '<div class="slot got' + (r.evo ? ' evo' : '') + '">' + r.ic + '<span>' + esc(r.txt) + '</span></div>';
     }).join('');
@@ -5953,8 +6019,8 @@ button:disabled{cursor:default}
     $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + '\u00a0' + num(EK.shownLv(st, id)); }).join(' · ') }) : '';
     $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.toggle('hidden', !sum.won || calm);
     root.clearTimeout(skipT); if (sum.won && !calm) skipT = root.setTimeout(function () { $('btnResSkip').classList.add('hidden'); }, 900);   // the stars have landed: nothing is left to skip
-    $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small">' +
-      ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return (got ? '✓ ' : '· ') + esc(t(k)); }).join('<br>') + '</p>' : '';
+    $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small starList">' +
+      ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return '<span class="' + (got ? 'got' : 'not') + '"><i>' + (got ? '★' : '☆') + '</i>' + esc(t(k)) + '</span>'; }).join('') + '</p>' : '';
     // after a win there is always somewhere to go next
     ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
     $('btnAgain').textContent = challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again');

@@ -507,10 +507,14 @@
     var w = String(word).replace(/[\s)\]'"!?.,·]+$/, ''), c = w.charCodeAt(w.length - 1), b = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 !== 0 : c >= 48 && c <= 57 ? '0136789'.indexOf(w.charAt(w.length - 1)) >= 0 : null;
     return b === null ? j : JOSA[j][b ? 0 : 1];
   }
+  // English counts of one: "1 waves" reads "1 wave"
+  var ONE = /(^|[^\w.,\/-])1 (more |extra |new |heart )?(attack|ball|board|brick|burst|chest|coin|copie|day|elite|ember|enemie|fight|floor|foe|friend|fuse|guest|hour|item|kill|lantern|letter|level|light|memorie|merge|minute|monster|neighbour|pair|piece|record|relic|reroll|reward|ring|rune|run|second|shard|shot|slot|soul|stage|star|stone|target|tile|time|tree|trie|trip|turn|upgrade|wave|win)s\b/g;
+  function one(s) { return s.replace(ONE, function (m, a, b, c) { return a + '1 ' + (b || '') + (/(cop|memor|enem|tr)ie$/.test(c) ? c.slice(0, -2) + 'y' : c); }); }
   function t(key, v) {
     var e = S[key]; var s = e ? e[ix()] : key;
     if (v && (!e || s === e[0])) s = s.replace(/\{([a-z])\}(이에요|예요|이|가|은|는|을|를|과|와)(?=[^가-힣]|$)/g, function (m, k, j) { return v[k] != null ? '{' + k + '}' + josa(v[k], j) : m; });
     if (v) s = s.replace(/\{([a-z])\}/g, function (m, k) { return v[k] != null ? v[k] : ''; });
+    if (v && e && s && ix() === 1) s = one(s);
     return s;
   }
   // big numbers: 만/억/조/경... in Korean, K/M/B/T/Qa... in English, then 1.23e60
