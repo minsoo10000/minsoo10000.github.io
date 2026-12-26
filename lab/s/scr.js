@@ -1,0 +1,6 @@
+// every page reached from a title: arg = game@view@lang
+const G = { td: ['/games/tower-defense/', ['#btnShop', '#btnGuide', '#btnMap', '#btnSettings']], ab: ['/games/auto-battle/', ['#btnCamp', '#btnCodex', '#btnDaily', '#btnSettings']], bb: ['/games/bounce-brigade/', ['#btnMap', '#btnShop', '#btnDaily', '#btnCodex', '#btnSettings']], dd: ['/dice-dungeon/', null], sk: ['/games/skiffstamp/', null], ia: ['/games/idle-adventure/', null], ns: ['/games/night-stall/', null] };
+module.exports = async ({ open, sleep, arg }) => {
+  const [g, v, lang] = arg.split('@'), p = await open(G[g][0], { v: v || 'p', lang: lang === 'en' ? 'en-US' : 'ko-KR', dpr: /d/.test(v || '') ? 1 : 2 }); let list = G[g][1]; if (!list) { list = await p.evaluate(() => [...document.querySelectorAll('button')].filter(e => e.getClientRects().length && e.id && !/play|start|main|titleGo|sound|mute|lang|go/i.test(e.id)).map(e => '#' + e.id)); console.log(list); }
+  for (const s of list.slice(0, 9)) { if (!await p.tap(s, { wait: 900, t: 1500 })) continue; await p.shot(s.replace(/\W/g, '')); await p.ui(s); await p.keyboard.press('Escape'); await sleep(400); await p.evaluate(() => { const b = [...document.querySelectorAll('button')].filter(e => e.getClientRects().length).find(e => /Back$|Close$|closeBtn|sClose/.test(e.id)); b && b.click(); }); await sleep(500); }
+};

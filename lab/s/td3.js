@@ -1,0 +1,7 @@
+module.exports = async ({ open, sleep }) => {
+  const p = await open('/games/tower-defense/', { v: 'p' });
+  for (const [b, n] of [['#btnShop', 'shop'], ['#btnGuide', 'guide'], ['#btnMap', 'maps']]) { await p.tap(b, { wait: 1500 }); await p.shot(n); await p.ui(n); await p.evaluate(() => { const b = [...document.querySelectorAll('#shopBack,#guideBack,#mapsBack')].find(e => e.getClientRects().length); b && b.click(); }); await sleep(700); }
+  await p.tap('#btnPlay', { wait: 1500 }); await p.tap('#tipSkip', { wait: 500 });
+  for (let i = 0; i < 80; i++) { await p.evaluate(() => { const u = LGUI, G = u.G; for (let k = 0; k < 8; k++) u.doSummon(); try { u.quickMerge && u.quickMerge(); const r = u.readyCombos(); if (r.length) u.doCombo(r[0]); } catch (e) { } const c = document.getElementById('callBtn'); c && !c.disabled && c.click(); const l = document.getElementById('lgContinue'); l && l.getClientRects().length && l.click(); const o = document.querySelector('#pickList button'); o && o.getClientRects().length && o.click(); for (let k = 0; k < 200 && !G.st.over; k++) LG.step(G.st, LG.DT); }); await sleep(120); if (i === 14) { await sleep(1500); await p.shot('mid'); await p.tap('#bKup', { wait: 1000 }); await p.shot('kup'); await p.ui('kup'); await p.tap('#kupClose', { wait: 300 }); } if (await p.vis('#endOv.on') || await p.evaluate(() => LGUI.G.st.over)) break; }
+  await p.ff(4000); await sleep(1500); await p.shot('end'); await p.ui('end'); console.log(await p.evaluate(() => JSON.stringify({ w: LGUI.G.st.wave, l: LGUI.G.st.lives })));
+};

@@ -1,0 +1,5 @@
+// where one land becomes the next, every 90 m around the first places
+module.exports = async ({ open, sleep, arg }) => {
+  const p = await open('/games/skiffstamp/', { v: 'p' }); await p.evaluate(() => { const r = __sky.rec; for (const k in r.levels) r.levels[k] = 30; r.best = 9000; r.flights = 12; r.unlocked = 3; r.craft = 2; r.coins = 5000; }); await p.tap('#play', { wait: 1500 }); if (await p.vis('#launch')) await p.tap('#launch', { wait: 100 }); let shots = 0, last = 0; const step = +(arg || 230);
+  for (let i = 0; i < 900 && shots < 20; i++) { await p.ff(150); const s = await p.evaluate(() => ({ m: __sky.mode, d: __sky.run && __sky.run.dist | 0 })); if (s.m === 'fly') { if (i % 5 === 0) await p.mouse.click(120, 330); if (s.d - last > step) { last = s.d; await p.ff(50); await sleep(500); await p.shot('m' + s.d); shots++; } } else if (await p.vis('#cards button')) await p.tap('#cards button', { wait: 100 }); else if (await p.vis('#result')) { await p.ff(2500); await sleep(800); await p.shot('res'); break; } }
+};

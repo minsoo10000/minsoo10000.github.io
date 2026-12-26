@@ -1,0 +1,3 @@
+// a title with a run under way and the way back to the hub shown (it is hidden outside the real site)
+module.exports = async ({ open, sleep, arg }) => { const D = { ab: 'auto-battle', td: 'tower-defense', bb: 'bounce-brigade', ia: 'idle-adventure' };
+  for (const g of arg.split('+')) { const p = await open('/games/' + D[g] + '/', { v: 'p', wait: 3000 }); await p.evaluate(() => (document.querySelector('#btnPlay') || document.querySelector('#titleGo')).click()); await sleep(1800); await p.reload(); await sleep(4500); await p.evaluate(() => { for (const a of document.querySelectorAll('[data-gamebox-back]')) a.hidden = false; }); await sleep(500); await p.shot(g); await p.context().close(); } };
