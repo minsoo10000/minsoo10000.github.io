@@ -7462,7 +7462,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
             seal(e, 'merge', mc); actionPose(e, 'merge');
             ring(e.x, e.y, 1.1, mc, 0.5, 0.1); ring(e.x, e.y, 0.6, '#ffffff', 0.3, 0.06);
             if (D3.on) D3.pop(e.x, e.y, mc, 1); else burst(e.x, e.y - 0.2, 18 + Math.min(20, e.g * 2), mc, 2.6, 0.055, 0.6);
-            text(e.x, e.y - 0.6, '★' + (root.LGI ? root.LGI.num(e.g) : e.g), '#ffe9a0', 0.5, -0.8);
+            text(e.x, e.y - 1, '★' + (root.LGI ? root.LGI.num(e.g) : e.g), '#ffe9a0', 0.5, -0.8);
             self.hold = Math.max(self.hold, 0.05); shake(2);
             break;
           case 'recipe':

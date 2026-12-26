@@ -207,7 +207,7 @@
       if (lastB !== b) return; var p = heroPos(i);
       addFx({ k: 'rise', text: '▲', x: p.x, y: p.y - 34, t: 0, dur: .8, c: 'rgba(255,226,128,', s: big ? 1.7 : 1.3 });
       if (reduce || !can3()) { addFx({ k: 'ring', flat: 1, x: p.x, y: p.y - 14, t: 0, dur: .6, c: 'rgba(255,226,128,', s: 1 }); return; }
-      var E = root.IA3; E.ring(p.x, p.y, big ? 44 : 30, '#ffe08a');
+      var E = root.IA3; E.grow(p.x, p.y, big); E.ring(p.x, p.y, big ? 44 : 30, '#ffe08a');
       [-15, -6, 6, 15].forEach(function (dx, k) { E.burst(p.x + dx, p.y + 5, 6, big ? 5 : 3, k % 2 ? '#ffd35c' : '#fff4c4', .7, .11, { up: 5.2, g: 4, kind: k % 2 ? 6 : 0 }); });
     }); });
   }

@@ -252,8 +252,18 @@
     tick++; build(regionId, night); if (camp) camp.visible = false; world.meshes.forEach(function (m) { m.visible = true; }); under(cv, W, BH, TOP, H); if (mode !== worldKey) { mode = worldKey; light(world.L, night); lamp.distance = 9; }
     S.begin(Math.min(.1, dt)); var v = A.prop('lantern', 17, 159, 1.15, { yaw: .49 }); if (v) { var f = P.still() ? 1 : 1 + Math.sin(S.time * 5) * .06; S.quads.glow(v.x, 9 * v.k, v.z, 1.5, '#ffb45a', .6 * f); S.quads.flat(0, v.x, .03, v.z, 2.6, '#ffa040', .4 * f); lamp.position.set(v.x + .4, .9, v.z + .6); lamp.intensity = (world.L.dim ? 11 : 6) * f; }
   };
+  // a friend grew: a column of light climbs past them for a moment, wide and bright at the feet, thin at the top
+  var rises = [];
+  A.grow = function (x, y, big) { var v = ground(x, y); if (v) rises.push({ x: v.x, z: v.z, k: v.k * U, at: S.time, big: big ? 1 : 0 }); if (rises.length > 24) rises.shift(); };
+  function drawRises(Q, t) {
+    rises = rises.filter(function (r) {
+      var u = (t - r.at) / .85; if (u >= 1 || u < 0) return false; var f = u < .15 ? u / .15 : (1 - u) / .85, h = (1.6 + 2.6 * Math.sqrt(u)) * r.k, w = (r.big ? 1.15 : .85) * r.k;
+      Q.beam(r.x, .02, r.z + .25, r.x, h, r.z + .25, w, '#ffd35c', .5 * f, .55); Q.flat(0, r.x, .05, r.z, w * 1.7, '#ffe08a', .85 * f); Q.glow(r.x, .5 * r.k + h * .5 * u, r.z + .3, w * 1.1, '#fff0b8', .55 * f);
+      return true;
+    });
+  }
   A.end = function (dt, season, calm) {
-    air(world.L, S.time, calm); var Q = S.quads, t = S.time, i, k = world.kind, fr = function (v) { return v - Math.floor(v); };
+    air(world.L, S.time, calm); if (rises.length) drawRises(S.quads, S.time); var Q = S.quads, t = S.time, i, k = world.kind, fr = function (v) { return v - Math.floor(v); };
     if (!calm) { var fire = k === 'mire' || world.night || k === 'trees'; for (i = 0; i < (fire ? 26 : 12); i++) Q.glow(fr(i * .618) * 20 - 10 + Math.sin(t * .5 + i) * .6, .4 + fr(i * .37) * 2.6 + Math.sin(t * .8 + i) * .2, -4 + fr(i * .77) * 7, fire ? .09 : .05, fire ? '#dcff8a' : '#fff4d0', (fire ? .9 : .4) * Math.max(0, Math.sin(t * 1.5 + i * 2.1)));
       if (k === 'peaks' || season === 'snow') for (i = 0; i < 50; i++) { var u = fr(t * .06 + i * .27); Q.glow(fr(i * .618) * 24 - 12 + Math.sin(t + i) * .4, 9 * (1 - u), 4 - fr(i * .37) * 12, .07, '#ffffff', .85); } if (season === 'petal' || season === 'leaf') for (i = 0; i < 22; i++) { u = fr(t * .07 + i * .27); Q.face(4, fr(i * .618) * 24 - 12 + Math.sin(t + i) * .8, 8 * (1 - u), 4 - fr(i * .37) * 10, .11, season === 'petal' ? '#ffc0d4' : '#f09040', .9, .1, 0, .06, t * 2 + i); } }
     return shown(S.end(Math.min(.1, dt)));

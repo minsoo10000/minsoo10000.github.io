@@ -934,7 +934,7 @@
   // a painted chest: shut while its colour climbs, then the lid stands open with light coming out; a boss's chest wears a crown
   function chestPic(big, open) {
     return '<svg class="chestPic' + (open ? ' open' : '') + '" viewBox="0 0 160 136" aria-hidden="true">' +
-      (open ? '<path class="cbeam" d="M34 66 4 2h152l-30 64Z"/><path class="cbeam in" d="M54 66 42 6h76l-12 60Z"/>' : '') + '<ellipse cx="80" cy="126" rx="64" ry="8" fill="#0006"/>' +
+      (open ? '<defs><linearGradient id="chestBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".75"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></linearGradient></defs><path class="cbeam" d="M34 66 4 2h152l-30 64Z"/><path class="cbeam in" d="M54 66 42 6h76l-12 60Z"/>' : '') + '<ellipse cx="80" cy="126" rx="64" ry="8" fill="#0006"/>' +
       (open ? '<path d="M22 60Q26 28 44 28h72q18 0 22 32Z" fill="#4a2a16"/><path d="M30 58q4-23 18-23h64q14 0 18 23Z" fill="#2b170c"/><path class="cband" d="M22 60q4-32 22-32h72q18 0 22 32h-7q-3-25-16-25H45q-13 0-16 25Z"/><ellipse class="cglow" cx="80" cy="62" rx="54" ry="10"/><path class="cgold" d="M34 66q8-16 18-8 8-13 20-4 10-12 21-1 11-9 18 4 10-6 15 9Z"/>'
         : '<path d="M20 68V52q0-26 26-26h68q26 0 26 26v16Z" fill="#8a4f28"/><path d="M28 50q2-16 18-16h68q16 0 18 16Z" fill="#ffffff1c"/><path class="cband" d="M20 68V52q0-26 26-26h6q-20 4-20 26v16ZM140 68V52q0-26-26-26h-6q20 4 20 26v16ZM20 62h120v7H20Z"/>') +
       '<path d="M20 66h120v46q0 10-10 10H30q-10 0-10-10Z" fill="#7a431f"/><path d="M20 84h120M20 102h120" stroke="#5a2f15" stroke-width="3"/><path class="cband" d="M20 66h12v56h-2q-10 0-10-10ZM128 66h12v46q0 10-10 10h-2ZM20 66h120v7H20Z"/>' +

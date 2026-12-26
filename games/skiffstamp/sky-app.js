@@ -271,7 +271,8 @@ let skyAt = '', skyLow = 0;
 function skyTop() {
   const e = $('instruments'), k = W + 'x' + H + ':' + e.offsetHeight;
   if (k !== skyAt && e.offsetHeight) { skyAt = k; skyLow = e.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top; }
-  return Math.min(H * .37, Math.max(H * .17, skyLow ? skyLow + size() * (H > W ? .42 : .3) : 0));
+  const flat = W > H && H <= 520;   // a phone on its side: room for a balloon's top between the numbers and the highest flight
+  return Math.min(H * (flat ? .46 : .37), Math.max(H * .17, skyLow ? skyLow + size() * (H > W ? .42 : flat ? .66 : .3) : 0));
 }
 const yOf = h => { const top = skyTop(), g = ground() - size() * .22, ref = run ? stats(run.levels, run.craft).height * 1.15 : 80; return top + (g - top) * Math.exp(-h / ref * 1.05); };
 let hudT = 0;
