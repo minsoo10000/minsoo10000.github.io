@@ -6525,7 +6525,7 @@ root.IALandscape={paint:paint,artVersion:2};
   function damageNumbers(g, b) {
     var placed = visibleNumbers; placed.length = 0;
     var minY = intro ? 104 : (cutin ? 79 : 48), maxY = BH - 5;
-    var offsets = [0, -13, -26, -39, -52, -65, -78, 13, 26];
+    var offsets = [0, -13, -26, -39, -52, -65, -78, -91, -104, -117, 13, 26];
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (var i = fx.length - 1; i >= 0; i--) {
       var e = fx[i]; if (e.k !== 'num' || e.b !== b || e.wave !== b.wave) continue;
