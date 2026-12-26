@@ -344,7 +344,7 @@
     st.warns.forEach(function (w) { if (w.k !== 'circle' || !w.e || !w.e.lp) return; p = E3.point(w.x, w.y - w.r); leapLabel(w.x, p.x, p.y - 20, st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare); });
     st.enemies.forEach(function (e) { if (!e.pressure || e.hp <= 0) return; p = E3.point(lerp(e.ox, e.x, alpha), lerp(e.oy, e.y, alpha), tops[e.id] || 1); pressureMark(e, p.x, p.y - 14); });
     for (i = 0; i < fx.length; i++) { f = fx[i]; var q = f.t / f.T; if (f.k === 'seal') { p = E3.point(f.x, f.y, 0.9); combatSeal(ctx, f.kind, p.x, p.y, calmMode ? 11 : 10 + 2 * easeOut(q), 1 - q); } else if (f.k === 'txt') { p = E3.point(f.x, f.y, 1); word(f.s, p.x, p.y - q * 16, 'bold 14px', '#ffe08a', Math.min(1, (1 - q) * 2)); } }
-    if (!evo) { p = E3.point(FX, FY + 58); word('Lv ' + st.lv, p.x, p.y, 'bold 12px', tierCol(tier, st.heroId)[1], 1); }
+    if (!evo) { p = E3.point(FX, FY + 64); word('Lv ' + st.lv, p.x, p.y, 'bold ' + (Math.min(cw, ch) > 560 ? 17 : 14) + 'px', tierCol(tier, st.heroId)[1], 1); }
     for (i = nums.length - 1; i >= 0; i--) { n = nums[i]; n.t += dtf; if (n.t > 28) { nums.splice(i, 1); continue; } p = E3.point(n.x, n.y, 1); word(n.v, p.x, p.y - n.t * 0.7, n.crit ? 'bold 15px' : '700 12px', n.crit ? '#ffe28a' : '#ffffff', Math.min(1, (28 - n.t) / 10)); }
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
     if (hurtT > 0) { hurtT -= dtf; edgeTint('rgba(255,90,90,', 0.22 * Math.max(0, hurtT) / 10); }

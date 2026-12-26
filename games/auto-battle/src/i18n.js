@@ -123,7 +123,6 @@
 
     'title.status': ['{a} · {b}', '{a} · {b}'],
     'offer.lastHurt': ['직전 피해 {a} · {b}에서 접근', 'Last hit: {a} · approached {b}'],
-    'offer.noHurt': ['최근 피해 기록 없음 · 다음 위협에 맞춰 고르세요.', 'No recent hit details · choose for the next threat.'],
     'offer.nextEffect': ['이번 선택:', 'This choice:'], 'offer.currentEffect': ['현재:', 'Current:'],
     'offer.currentLevel': ['Lv {a} 보유', 'Lv {a} learned'],
     'offer.notOwned': ['아직 없음', 'Not learned'],
@@ -437,7 +436,8 @@
     'codex.sk': ['기술', 'Skills'], 'codex.syn': ['짝 효과', 'Combos'], 'codex.rel': ['유물', 'Relics'], 'codex.foe': ['적', 'Foes'],
     'codex.w': ['공격', 'attack'], 'codex.p': ['강화', 'boost'],
     'codex.synNeed': ['{a} + {b} (둘 다 Lv {c})', '{a} + {b} (both Lv {c})'],
-    'codex.evo': ['진화: {a} (짝 효과를 켜고 모두 합쳐 {b}레벨 이상 키우면 웨이브 끝에)', 'Evolves into {a} (with its combo on and {b}+ levels in all, when a wave ends)'],
+    'codex.evo': ['진화 → {a}', 'Evolves into {a}'],
+    'codex.evoRule': ['짝 효과를 켜고 두 기술을 합쳐 {b}레벨 이상 키우면, 웨이브가 끝날 때 진화해요.', 'A skill evolves when a wave ends, once its combo is on and the pair has {b} levels or more in all.'],
     'codex.relHidden': ['강한 적과 보스가 남긴 보물 상자에서 나와요', 'Found in chests from tough foes and bosses'],
     'codex.boss': ['보스', 'boss'], 'codex.unseen': ['아직 만나지 않았어요', 'Not met yet'],
     'set.title': ['설정', 'Settings'],
