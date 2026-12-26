@@ -1,4 +1,6 @@
+const H = v => (() => { const s = DDUI.state().S; s.cards = ['sting', 'leech', 'mirror', 'sting', 'leech', 'mirror'].map((k, i) => ({ id: Object.keys(DD.CARDS).find(c => c.startsWith(k)), lv: 2, vt: i < 3 ? 'keen' : 'lucky', used: false })); DDUI.render(); });
 module.exports = async ({ open, sleep, arg }) => {
+  if (arg === 'long') { const p = await open('/dice-dungeon/', { v: 'p' }); await p.tap('#playBtn', { wait: 1500 }); await p.evaluate(H()); await sleep(700); await p.shot('long'); return; }
   for (const old of ['/old', '']) {
     const l = old ? 'old' : 'new';
     if (arg === 'dd') { const p = await open(old + '/dice-dungeon/', { v: 'p' }); await p.tap('#playBtn', { wait: 1500 }); await p.tap('#coachSkip', { t: 1000 }).catch(() => 0);
