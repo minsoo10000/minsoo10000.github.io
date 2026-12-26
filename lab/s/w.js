@@ -1,1 +1,0 @@
-module.exports = async ({ arg }) => { const { spawnSync } = require('child_process'); const r = spawnSync(process.execPath, [arg], { env: { ...process.env, PLAYWRIGHT_PATH: require.resolve('playwright-core') }, encoding: 'utf8', timeout: 260000, maxBuffer: 1e8 }); console.log('EXIT ' + r.status + '\n' + (r.stdout + r.stderr).slice(-40000)); };

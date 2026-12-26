@@ -1557,4 +1557,4 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #title:has(>.gbgift) :is(#dailyInfo,#weeklyInfo){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
 }
 /* on a tablet the picture reaches up behind the row at the top: the way back, the language and the settings stand on it */
-#title .ttop{position:relative;z-index:2}
+@media(max-aspect-ratio:1249/1000){#title .ttop{position:relative;z-index:2}}
