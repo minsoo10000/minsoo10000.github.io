@@ -204,10 +204,11 @@
   function grow(big) {
     var b = lastB; if (!b || !b.H) return;
     b.H.forEach(function (h, i) { if (!h.alive) return; defer(i * .07, function () {
-      if (lastB !== b) return; var p = heroPos(i), an = anim.h[i] || (anim.h[i] = {}); if (!reduce) { an.hop = .5; if (enterT > 0) p.x -= ease(enterT / .85) * Math.min(110 + i * 18, Math.max(0, p.x - 18)) * .5; }   // still walking in: the light meets them on the way
+      if (lastB !== b) return; var p = heroPos(i), an = anim.h[i] || (anim.h[i] = {}); if (!reduce) { an.hop = .5;
+      if (an.px != null) p.x = an.px; }
       addFx({ k: 'rise', text: '▲', x: p.x, y: p.y - 34, t: 0, dur: .8, c: 'rgba(255,226,128,', s: big ? 1.7 : 1.3 });
       if (reduce || !can3()) { addFx({ k: 'ring', flat: 1, x: p.x, y: p.y - 14, t: 0, dur: .6, c: 'rgba(255,226,128,', s: 1 }); return; }
-      var E = root.IA3; E.grow(p.x, p.y, big); E.ring(p.x, p.y, big ? 44 : 30, '#ffe08a');
+      var E = root.IA3; E.grow(function () { return lastB === b ? { x: an.px != null ? an.px : p.x, y: p.y } : null; }, big); E.ring(p.x, p.y, big ? 44 : 30, '#ffe08a');
       [-15, -6, 6, 15].forEach(function (dx, k) { E.burst(p.x + dx, p.y + 5, 6, big ? 5 : 3, k % 2 ? '#ffd35c' : '#fff4c4', .7, .11, { up: 5.2, g: 4, kind: k % 2 ? 6 : 0 }); });
     }); });
   }
@@ -429,7 +430,7 @@
       if (h.tauntT > 0 && h.alive) { g.strokeStyle = 'rgba(255,170,90,' + (0.45 + (reduce ? 0 : Math.sin(clock * 5) * 0.2)) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x + dx, p.y, 20, 6, 0, 0, Math.PI * 2); g.stroke(); }
       if (h.shieldT > 0) { g.strokeStyle = 'rgba(160,200,255,0.75)'; g.lineWidth = 2; g.beginPath(); g.arc(p.x + dx, p.y - 22, 22, 0, Math.PI * 2); g.stroke(); }
       if (dx > 4 && pose.walk != null && !reduce && Math.random() < dt * 20) addFx({ k: 'dust', x: p.x + dx - 6, y: p.y, t: 0, dur: 0.4 });
-      var vx = p.x + dx, vy = p.y + (h.alive ? bob + dy : 6);
+      var vx = p.x + dx, vy = p.y + (h.alive ? bob + dy : 6); a.px = vx;
       if (h.alive && !reduce && dx > 0) {
         // A modest lane offset opens the silhouettes only where an actual painted ally is close.
         var depth = 0;

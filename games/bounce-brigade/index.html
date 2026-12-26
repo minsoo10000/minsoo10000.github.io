@@ -512,20 +512,20 @@ canvas.in3d { background:none!important; }
 .shopPic.power{--k:#ffd25a}.shopPic.balls{--k:#ff9a4d}.shopPic.hearts{--k:#ff6f8f}.shopPic.candy{--k:#ff9fc0}.shopPic.reroll{--k:#8fe3b0}
 #shop .big2{margin-block:2px}
 /* the clear and lost screens open with a picture: my balls hopping under a star, or the monsters that got through */
-.partyPic{--s:120px;position:relative;flex:none;display:flex;justify-content:center;align-items:center;height:108px;margin:0 auto;isolation:isolate;pointer-events:none}
+.partyPic{--s:104px;position:relative;flex:none;display:flex;justify-content:center;align-items:center;height:108px;margin:0 auto;isolation:isolate;pointer-events:none}
 /* the painted pieces fill about half of their own square, so the squares overlap */
-.partyPic canvas{flex:none;width:var(--s);height:var(--s);margin:14px calc(var(--s) * -.27) 0;filter:drop-shadow(0 6px 5px #0008)}
+.partyPic canvas{flex:none;width:var(--s);height:var(--s);margin:26px calc(var(--s) * -.2) 0;filter:drop-shadow(0 6px 5px #0008)}
 .partyPic::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:330px;height:190px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#ffd98a59,transparent)}
 .partyPic.lose::before{background:radial-gradient(closest-side,#9a7bff4d,transparent)}
 .partyPic.win canvas{animation:picHop .74s cubic-bezier(.3,0,.5,1) calc(var(--i)*.11s) infinite alternate}
 .partyPic.lose{--s:170px}.partyPic.lose canvas{margin-inline:calc(var(--s) * -.3);animation:picStomp 1s ease-in-out calc(var(--i)*.17s) infinite}
-.partyPic i{position:absolute;top:-6px;left:50%;font-style:normal;font-size:40px;line-height:1;color:#ffd34d;text-shadow:0 0 18px #ffbe4d,0 2px 0 #a3680e;transform:translateX(-50%);animation:picStar .5s cubic-bezier(.2,1.6,.5,1) both}
+.partyPic i{position:absolute;top:-12px;left:50%;font-style:normal;font-size:40px;line-height:1;color:#ffd34d;text-shadow:0 0 18px #ffbe4d,0 2px 0 #a3680e;transform:translateX(-50%);animation:picStar .5s cubic-bezier(.2,1.6,.5,1) both}
 @keyframes picHop{from{transform:none}to{transform:translateY(-15px)}}
 @keyframes picStomp{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(-4px)}}
 @keyframes picStar{from{transform:translateX(-50%) scale(.2) rotate(-60deg);opacity:0}to{transform:translateX(-50%);opacity:1}}
 @media (max-height:599px),(max-width:340px){.partyPic{display:none}}
-@media (min-width:760px) and (min-height:440px) and (max-height:599px){#pick.party .partyPic{--s:96px;display:flex;height:84px}#pick.party .partyPic i{font-size:30px}}
-@media (min-width:900px) and (min-height:700px){.partyPic{--s:150px;height:134px}.partyPic.lose{--s:210px}.partyPic i{font-size:48px}}
+@media (min-width:760px) and (min-height:440px) and (max-height:599px){#pick.party .partyPic{--s:82px;display:flex;height:88px}#pick.party .partyPic i{font-size:30px}}
+@media (min-width:900px) and (min-height:700px){.partyPic{--s:128px;height:134px}.partyPic.lose{--s:210px}.partyPic i{font-size:48px}}
 @media (prefers-reduced-motion:reduce){.partyPic canvas,.partyPic i{animation:none!important}}
 /* cards standing side by side: a bigger ball, and room between it, the name and the notes */
 @media(min-width:760px) and (min-aspect-ratio:27/20) and (min-height:440px){
@@ -6013,7 +6013,7 @@ canvas.in3d { background:none!important; }
   }
   function plainBall(size) {
     var c = document.createElement('canvas'); c.width = c.height = size * 2; var x = c.getContext && c.getContext('2d'); if (!x || !x.createRadialGradient) return c;
-    var m = size, r = size * .4, q = x.createRadialGradient(m - r * .35, m - r * .4, r * .1, m, m, r); q.addColorStop(0, '#ffffff'); q.addColorStop(.45, '#fff1d6'); q.addColorStop(1, '#c99f6a'); x.fillStyle = q; x.beginPath(); x.arc(m, m, r, 0, Math.PI * 2); x.fill(); return c;
+    var m = size, r = size * .6, q = x.createRadialGradient(m - r * .35, m - r * .4, r * .1, m, m, r); q.addColorStop(0, '#ffffff'); q.addColorStop(.45, '#fff1d6'); q.addColorStop(1, '#c99f6a'); x.fillStyle = q; x.beginPath(); x.arc(m, m, r, 0, Math.PI * 2); x.fill(); return c;
   }
   // a small picture over the clear and lost screens: my balls hopping under a star, or the monsters that got through
   function partyPic(el, won) {
