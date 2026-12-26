@@ -6049,7 +6049,7 @@ button:disabled{cursor:default}
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return '<span class="' + (got ? 'got' : 'not') + '"><i>' + (got ? '★' : '☆') + '</i>' + esc(t(k)) + '</span>'; }).join('') + '</p>' : '';
     // after a win there is always somewhere to go next
     ui.nextNo = sum.mode === 'free' && !challenge && d.journey ? d.journey.stage : 0;
-    $('btnAgain').innerHTML = esc(challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again')).replace(/\d+-\d+$/, '<span class="nb">$&</span>');   // a stage's number stays in one piece
+    var goOn = challenge && d.challengeRun ? t('ch.continueQueued') : ui.nextNo ? t('res.next', { a: stName(ui.nextNo) }) : sum.mode === 'free' && !challenge ? t('res.newJourney') : t('res.again'); $('btnAgain').textContent = goOn; if (/\d-\d+$/.test(goOn)) $('btnAgain').innerHTML = esc(goOn).replace(/\d+-\d+$/, '<span class="nb">$&</span>');   // a stage's number stays in one piece
     // An early loss with both buttons left to the player: most of that damage is a burst that never came. Offer to hand them over.
     var early = !sum.won && !sum.quit && !challenge && !d.autoFlare && sum.stage <= EK.PER;
     $('btnRetry').textContent = early ? t('res.withAuto') : ''; $('btnRetry').classList.toggle('hidden', !early);

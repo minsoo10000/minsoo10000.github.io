@@ -368,5 +368,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* ---------- improvement round 13 ---------- */
 /* a phone on its side, English: "Riverside Fireworks" ran under the Arrange button */
 @media (max-height:430px) and (min-aspect-ratio:3/2){html[lang=en] #app[data-quality="3"] header{column-gap:4px}html[lang=en] #app[data-quality="3"] header :is(button,#liveArrange){padding-inline:7px;font-size:12.5px;letter-spacing:-.02em}}
+/* and "Upgrade all 6 for Server" reached both edges of its button */
+@media (max-height:430px) and (min-aspect-ratio:3/2){html[lang=en] #app[data-quality="3"] #investAll{gap:0 5px;padding-inline:6px}html[lang=en] #app[data-quality="3"] #investAll b{font-size:13px;letter-spacing:-.02em}html[lang=en] #app[data-quality="3"] #investAll small{font-size:11px;letter-spacing:-.02em}}
 /* any upright phone, English: "Rice Cakes" stands whole on its tile */
 @media (max-aspect-ratio:11/10) and (max-width:480px){html[lang=en] #app[data-quality="3"] #quickChoices .tile b{font-size:12.5px;letter-spacing:-.03em}}
