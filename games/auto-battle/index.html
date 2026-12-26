@@ -795,6 +795,15 @@ button:disabled{cursor:default}
 /* round 9: (a grid item with a z-index lifts its picture over the row above it, even when static) the way back, the coins and the best stage stand on the picture */
 /* round 10: an upright tablet: the picture melts into the page at its sides too, not only above and below */
 @media(orientation:portrait) and (min-width:520px){#title .titleCover .art{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(transparent,#000 22%,#000 72%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(transparent,#000 22%,#000 72%,transparent);mask-composite:intersect}}
+/* ---- improvement round 11 ---- */
+/* somebody coming back, phone on its side: the present waits at the foot of the picture, so that camp, book, daily and settings stand whole */
+@media(orientation:landscape) and (min-width:560px) and (max-height:430px){#title .titleLaunch .gbgift{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:10px;width:min(38vw,300px);z-index:2;background:linear-gradient(135deg,#4a3820f2,#33261cf2)}}
+/* the book shows each skill by the same badge as the level-up card, big enough to know it by */
+#codexBody .item .ic{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--sigil-color,#b6cad0) 38%,#1a2534),#101925 74%)!important}#codexBody .item .ic .sigil{width:58%;height:58%}#codexBody .item.off .ic{opacity:.72}
+#codexBody>p.small{margin:0 2px 2px;line-height:1.45}#codexBody .evoTo{display:inline-block;margin-top:3px;color:#ffd08a}
+
+/* four choices (a camp upgrade) stand in one row where the window is wide: the fourth used to fall into a second row, half under the buttons */
+@media (orientation:landscape) and (min-width:700px){#offerCards:has(>.ocw:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -2921,7 +2930,6 @@ button:disabled{cursor:default}
 
     'title.status': ['{a} · {b}', '{a} · {b}'],
     'offer.lastHurt': ['직전 피해 {a} · {b}에서 접근', 'Last hit: {a} · approached {b}'],
-    'offer.noHurt': ['최근 피해 기록 없음 · 다음 위협에 맞춰 고르세요.', 'No recent hit details · choose for the next threat.'],
     'offer.nextEffect': ['이번 선택:', 'This choice:'], 'offer.currentEffect': ['현재:', 'Current:'],
     'offer.currentLevel': ['Lv {a} 보유', 'Lv {a} learned'],
     'offer.notOwned': ['아직 없음', 'Not learned'],
@@ -3235,7 +3243,8 @@ button:disabled{cursor:default}
     'codex.sk': ['기술', 'Skills'], 'codex.syn': ['짝 효과', 'Combos'], 'codex.rel': ['유물', 'Relics'], 'codex.foe': ['적', 'Foes'],
     'codex.w': ['공격', 'attack'], 'codex.p': ['강화', 'boost'],
     'codex.synNeed': ['{a} + {b} (둘 다 Lv {c})', '{a} + {b} (both Lv {c})'],
-    'codex.evo': ['진화: {a} (짝 효과를 켜고 모두 합쳐 {b}레벨 이상 키우면 웨이브 끝에)', 'Evolves into {a} (with its combo on and {b}+ levels in all, when a wave ends)'],
+    'codex.evo': ['진화 → {a}', 'Evolves into {a}'],
+    'codex.evoRule': ['짝 효과를 켜고 두 기술을 합쳐 {b}레벨 이상 키우면, 웨이브가 끝날 때 진화해요.', 'A skill evolves when a wave ends, once its combo is on and the pair has {b} levels or more in all.'],
     'codex.relHidden': ['강한 적과 보스가 남긴 보물 상자에서 나와요', 'Found in chests from tough foes and bosses'],
     'codex.boss': ['보스', 'boss'], 'codex.unseen': ['아직 만나지 않았어요', 'Not met yet'],
     'set.title': ['설정', 'Settings'],
@@ -4266,7 +4275,7 @@ button:disabled{cursor:default}
     st.warns.forEach(function (w) { if (w.k !== 'circle' || !w.e || !w.e.lp) return; p = E3.point(w.x, w.y - w.r); leapLabel(w.x, p.x, p.y - 20, st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare); });
     st.enemies.forEach(function (e) { if (!e.pressure || e.hp <= 0) return; p = E3.point(lerp(e.ox, e.x, alpha), lerp(e.oy, e.y, alpha), tops[e.id] || 1); pressureMark(e, p.x, p.y - 14); });
     for (i = 0; i < fx.length; i++) { f = fx[i]; var q = f.t / f.T; if (f.k === 'seal') { p = E3.point(f.x, f.y, 0.9); combatSeal(ctx, f.kind, p.x, p.y, calmMode ? 11 : 10 + 2 * easeOut(q), 1 - q); } else if (f.k === 'txt') { p = E3.point(f.x, f.y, 1); word(f.s, p.x, p.y - q * 16, 'bold 14px', '#ffe08a', Math.min(1, (1 - q) * 2)); } }
-    if (!evo) { p = E3.point(FX, FY + 58); word('Lv ' + st.lv, p.x, p.y, 'bold 12px', tierCol(tier, st.heroId)[1], 1); }
+    if (!evo) { p = E3.point(FX, FY + 64); word('Lv ' + st.lv, p.x, p.y, 'bold ' + (Math.min(cw, ch) > 560 ? 17 : 14) + 'px', tierCol(tier, st.heroId)[1], 1); }
     for (i = nums.length - 1; i >= 0; i--) { n = nums[i]; n.t += dtf; if (n.t > 28) { nums.splice(i, 1); continue; } p = E3.point(n.x, n.y, 1); word(n.v, p.x, p.y - n.t * 0.7, n.crit ? 'bold 15px' : '700 12px', n.crit ? '#ffe28a' : '#ffffff', Math.min(1, (28 - n.t) / 10)); }
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
     if (hurtT > 0) { hurtT -= dtf; edgeTint('rgba(255,90,90,', 0.22 * Math.max(0, hurtT) / 10); }
@@ -5859,8 +5868,8 @@ button:disabled{cursor:default}
     $('offerTitle').textContent = t(relic ? 'offer.relic' : prep ? 'offer.prep' : 'offer.lvl');
     var sub = t(relic ? 'offer.relicSub' : prep ? 'offer.prepSub' : 'offer.lvlSub') + (o.left > 0 ? t('offer.more', { a: o.left }) : '');
     if (coach && !coach.o && !relic) { coach.o = 1; sub = t('coach.3') + ' · ' + sub; }
-    var lh = ui.lastHurt;
-    $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('flare.dir.' + EKR.dir(Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : t('offer.noHurt');
+    var lh = ui.lastHurt; $('offerThreat').classList.toggle('hidden', !lh);   // before the first hit there is nothing to tell
+    $('offerThreat').textContent = lh ? t('offer.lastHurt', { a: num(Math.ceil(lh.amount)), b: t('flare.dir.' + EKR.dir(Math.abs(lh.x - EK.FIREX) >= Math.abs(lh.y - EK.FIREY) ? (lh.x < EK.FIREX ? 'left' : 'right') : (lh.y < EK.FIREY ? 'up' : 'down'))) }) : '';
     $('offerSub').textContent = sub + (root.matchMedia && root.matchMedia('(pointer:fine)').matches ? ' · ' + t('offer.keys', { n: o.ch.length }) : '');
     $('offerCards').innerHTML = o.ch.map(function (id, i) {
       var exactPreview=combatPreview(id);
@@ -6156,10 +6165,10 @@ button:disabled{cursor:default}
   var codexTab = 'sk';
   function renderCodex() {
     var h = '';
-    if (codexTab === 'sk') h = EK.SK_IDS.map(function (id) {
+    if (codexTab === 'sk') h = '<p class="small">' + esc(t('codex.evoRule', { b: EK.EVO_LV2 })) + '</p>' + EK.SK_IDS.map(function (id) {
       var s = EK.SK[id], seen = d.codexK[id];
       return '<div class="item' + (seen ? '' : ' off') + '">' + icon(id) + '<div><b>' + esc(nm.sk(id)) + '</b> <span class="small">' + esc(t(s.kind === 'w' ? 'codex.w' : 'codex.p')) + '</span><p>' + esc(EKL.skillDesc(id, 0)) +
-        (EK.EVO[id] ? '<br>' + esc(t('codex.evo', { a: nm.evo(id), b: EK.EVO_LV2 })) : '') + '</p></div><span></span></div>';
+        (EK.EVO[id] ? '<br><span class="evoTo">' + esc(t('codex.evo', { a: nm.evo(id) })) + '</span>' : '') + '</p></div><span></span></div>';
     }).join('');
     else if (codexTab === 'syn') h = EK.SYN.map(function (s) { var seen = d.codexS[s.id]; return '<div class="item' + (seen ? '' : ' off') + '">' + icon(s.a) + '<div><b>' + (seen ? esc(nm.syn(s.id)) : '???') + '</b><p>' + esc(t('codex.synNeed', { a: nm.sk(s.a), b: nm.sk(s.b), c: EK.SYN_LV })) + (seen ? ' · ' + esc(nm.synD(s.id)) : '') + '</p></div>' + icon(s.b) + '</div>'; }).join('');
     else if (codexTab === 'evo') {

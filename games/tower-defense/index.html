@@ -1391,7 +1391,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   .overlay.legend.wonder .lgicon:has(.hero3d), .overlay.legend.wonder .lgicon .hero3d { width:min(272px,38dvh); height:min(272px,38dvh); }
   /* what happens next is always on the screen, however many lanterns travel along */
   #endOv .carry-party p { display:none; } #endOv .carry-lanterns { justify-content:center; margin:2px 0 0; }
-  #endOv #eNext { position:sticky; bottom:-8px; z-index:3; flex:none; box-shadow:0 4px 0 #6b523d,0 -14px 22px 8px #14282d; }
+  #endOv #eNext { position:sticky; bottom:-8px; z-index:3; flex:none; box-shadow:0 4px 0 #6b523d,0 -3px 5px 1px #14282d; }
 }
 
 /* A wide title: the garden at night fills the window, the words and buttons stand beside the lantern. */
@@ -1587,6 +1587,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 /* nine kinds and more take a third row on a phone: the next garden's name gives way to it */
 @media(orientation:portrait) and (max-width:534px) and (max-height:720px){#endOv .dialog:has(.carry-lanterns.many>:nth-child(9)) :is(.nextRoute,#carryParty>b){display:none}}
 @media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:430px){#endOv{padding-block:8px}#endOv .carry-lanterns.many canvas{width:26px;height:26px}}
+/* ---- improvement round 11 ---- */
+/* phone on its side: a note with "Got it" is as low as the first lesson, so upgrade and next wave stand whole under it */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px){#tip .box:has(#tipSkip.ok){padding:5px 6px 5px 8px;gap:6px;font-size:12.5px;line-height:1.28;align-items:center}#tip .box:has(#tipSkip.ok) .lesson-progress{margin:0 0 1px;font-size:11.5px}#tip .box #tipSkip.ok{min-height:38px;padding:4px 8px;font-size:12px}}
 </style>
 </head>
 <body>

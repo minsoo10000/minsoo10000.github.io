@@ -529,3 +529,6 @@ canvas.in3d { background:none!important; }
 @media(pointer:coarse){#play .tools .nativeControl{display:none}}
 /* an ordinary laptop window: map, shop and book stand a little larger */
 @media(min-width:1200px) and (max-width:1499px) and (min-height:700px){.screen:not(#play,#title,#shop){zoom:1.2}#shop{zoom:1.05}}
+/* ---- improvement round 11 ---- */
+/* somebody coming back, phone on its side: the present waits on the meadow at the left, so that the map, the shop and the settings stand whole beside it */
+@media(min-width:560px) and (min-aspect-ratio:5/4) and (max-height:430px){#title>.gbgift{grid-column:1;grid-row:3/span 5;align-self:end;justify-self:center;width:min(92%,300px);background:linear-gradient(135deg,#4a4020f2,#33301ff2)}}
