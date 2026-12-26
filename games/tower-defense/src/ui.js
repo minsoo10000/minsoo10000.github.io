@@ -1592,7 +1592,8 @@
     if (G.mergePlanState===st && G.mergePlanKey===key) return G.mergePlanHtml;
     var p=Plan.merge(st,tw,mp); if (!p) return '';
     G.mergePlanState=st; G.mergePlanKey=key;
-    var source=mp.tower ? t('plan.materialField',{name:tname(mp.item.t),g:N(mp.item.g)}) : t('plan.materialHand',{name:tname(mp.item.t),g:N(mp.item.g)});
+    var materialTile=mp.tower ? VIEW.tile(mp.tower.x,mp.tower.y) : null;
+    var source=mp.tower ? t('plan.materialField',{name:tname(mp.item.t),g:N(mp.item.g),row:N(materialTile.y+1),col:N(materialTile.x+1)}) : t('plan.materialHand',{name:tname(mp.item.t),g:N(mp.item.g)});
     var reach=t('plan.afterReach',{ground:footprintPercent(p.after.ground),air:footprintPercent(p.after.air)})+(p.after.airPower<1?' · '+t(p.after.airPower?'placement.lowAir':'placement.noAir'):'');
     G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(attackSample(p.stats))+'</b><br><span class="merge-material">'+esc(source)+'</span><br>'+esc(t('plan.fieldCount',{a:N(p.from),b:N(p.to)}))+'<span class="merge-why"> · '+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'</span><br><span class="merge-reach">'+esc(reach)+'</span></p>';
     return G.mergePlanHtml;
