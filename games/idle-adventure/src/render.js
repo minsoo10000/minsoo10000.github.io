@@ -528,15 +528,15 @@
     if (banner) {
       banner.t += dt; var bq = banner.t / banner.dur;
       if (bq >= 1) banner = null;
-      else { g.globalAlpha = Math.min(1, (1 - bq) * 3, bq * 6); roundRect(g, 80, 18, 200, 28, 14, 'rgba(30,26,40,0.6)'); g.fillStyle = '#fff4d8'; g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; g.fillText(banner.text, 180, 37); g.globalAlpha = 1; }
+      else { g.globalAlpha = Math.min(1, (1 - bq) * 3, bq * 6); g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; var bw = Math.max(200, Math.min(W - 24, ((g.measureText(banner.text) || {}).width || 0) + 30)); roundRect(g, 180 - bw / 2, 18, bw, 28, 14, 'rgba(30,26,40,0.6)'); g.fillStyle = '#fff4d8'; g.fillText(banner.text, 180, 37, W - 44); g.globalAlpha = 1; }
     }
     g.restore();
   }
   // a skill's name slides in under the auto-advance button (44 px high at the top left of the picture), not behind it
   function bannerY(boss) { return Math.max(boss ? 44 : 22, cssW ? Math.ceil(52 * W / cssW) - TOP : 0); }
-  // over the scene: wave pips, the boss's own health bar, the boss's arrival, and a skill banner
+  // over the scene: wave pips in the corner of the picture (a tall picture has TOP units of sky over the scene), the boss's own health bar, the boss's arrival, and a skill banner
   function overlays(g, b, dt) {
-    if (b.waves > 1) for (var w = 0; w < b.waves; w++) { var px = W - 14 - (b.waves - 1 - w) * 11; g.fillStyle = w < b.wave ? 'rgba(255,220,140,0.95)' : w === b.wave ? '#ffffff' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(px, 10, w === b.wave ? 3.6 : 3, 0, Math.PI * 2); g.fill(); }
+    if (b.waves > 1) for (var w = 0; w < b.waves; w++) { var px = W - 14 - (b.waves - 1 - w) * 11; g.fillStyle = w < b.wave ? 'rgba(255,220,140,0.95)' : w === b.wave ? '#ffffff' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(px, 12 - TOP, w === b.wave ? 3.6 : 3, 0, Math.PI * 2); g.fill(); }
     var boss = null; b.F.forEach(function (f) { if (f.boss && f.alive) boss = f; });
     if (intro) {
       intro.t += dt; var iq = intro.t / intro.dur;

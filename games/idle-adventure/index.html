@@ -975,7 +975,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* Upright phones: the companions' own faces sit under the picture, and receipts float over the grass at
    its lower edge instead of keeping an empty row open. */
-@media(orientation:portrait) and (min-height:600px) and (max-width:534px){
+@media(orientation:portrait) and (min-height:600px) and (max-width:999px){
   .squad{display:flex;gap:6px;padding:0 12px}
   .sq{flex-direction:row;justify-content:center;gap:6px;padding:2px 6px;min-height:46px;max-width:190px;margin-inline:auto}
   .sq canvas{width:40px;max-width:40px;flex:none}
@@ -993,7 +993,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* round 2 · an upright phone with the browser's bars showing: the fight is the picture, everything else makes room for it.
    Training and "try again" share one row, and what a line already says is not said twice under it. */
-@media(orientation:portrait) and (min-height:600px) and (max-height:759px) and (max-width:534px){
+@media(orientation:portrait) and (min-height:600px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){
   .battleHud .hudGrowth{display:none}
   .need .small{display:none}.need{padding:5px 10px 7px}
   #app{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto auto auto;justify-items:center;align-content:stretch}
@@ -1046,7 +1046,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* ---- improvement round 6 ---- */
 /* beside "try again" the big button keeps to the same left edge as everything above it */
-@media(orientation:portrait) and (min-height:600px) and (max-height:759px) and (max-width:534px){#app:has(>.retryRail:not(.quiet))>.main{margin-right:0}}
+@media(orientation:portrait) and (min-height:600px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){#app:has(>.retryRail:not(.quiet))>.main{margin-right:0}}
 /* a computer window that is not tall: with a goal, a wall and a retry note at once the menu still stands whole at the bottom */
 @media(min-width:1000px) and (min-height:600px) and (max-height:839px){
  #app{padding-block:12px;row-gap:8px;grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto}
@@ -1056,6 +1056,32 @@ body{word-break:keep-all;overflow-wrap:break-word}
  #app{padding-block:8px;row-gap:5px}.battleHud{padding:8px 14px}#app>.nextGoal{min-height:40px;padding-block:7px}#app>.main{min-height:56px;padding-block:4px}.need .small,.retryRail p,.hudGrowth{display:none}
  .sq{padding-block:2px}.sq canvas{max-width:42px}#app>.dock button{min-height:58px}.dock .bub{width:38px;height:38px}.dock .bub svg{width:25px;height:25px}
 }
+
+/* ---- improvement round 7 ---- */
+/* the training ground keeps the shape of its picture: a low window used to press the friends flat */
+.drillSheet #drillScene{width:min(100%,calc(min(33vh,250px)*12/7));max-height:none;margin-inline:auto}
+@media (orientation:landscape) and (min-width:560px) and (max-height:430px){
+ .drillSheet{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-content:start}
+ .drillSheet>.sheetHead,.drillSheet>.small{grid-column:1/-1}.drillSheet>.drillTeams{grid-template-columns:1fr;grid-column:1;grid-row:3;margin-block:4px}
+ .drillSheet>#drillScene{grid-column:2;grid-row:3/span 3;width:min(270px,38vw);align-self:start;margin-top:4px}
+ .drillSheet>#drillStatus{grid-column:1;grid-row:4;margin:4px 0;min-height:0}.drillSheet>#drillPause{grid-column:1;grid-row:5}
+}
+
+/* an opened foldable and an upright tablet: the whole window plays, not a phone-sized column in its middle */
+@media(orientation:portrait) and (min-width:600px) and (max-width:999px) and (min-height:600px){
+ #app{padding-inline:max(0px,calc((100% - 640px)/2))}#app>*{max-width:640px}#app>.stage{min-height:240px;max-height:none}#app>.overlay{max-width:none}
+}
+@media(orientation:portrait) and (min-width:760px) and (min-height:900px){
+ #app{zoom:1.3}
+}
+/* the lowest phones on their side: the friends are in the picture; their row lay half under the button */
+@media(orientation:landscape) and (min-width:560px) and (max-height:325px){#app>.squad{display:none}}
+/* a full computer screen: with three friends or more their column pushed half the menu under the window's edge. They stand side by side, and the menu keeps one row until there is room for two */
+@media(min-width:1000px) and (min-height:840px){
+ #app>.squad:has(.sq:nth-child(3)){flex-direction:row;gap:6px}.squad:has(.sq:nth-child(3)) .sq{flex:1 1 0;flex-direction:column;justify-content:center;gap:2px;padding:4px 2px 6px}.squad:has(.sq:nth-child(3)) .sqT{align-items:center}.squad:has(.sq:nth-child(3)) .sqT b{font-size:14px}.squad:has(.sq:nth-child(3)) .sqT span{font-size:12.5px}
+}
+@media(min-width:1000px) and (min-height:840px) and (max-height:979px){#app>.dock{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#app>.dock button{min-height:72px;font-size:13px}.dock .bub{width:46px;height:46px}.dock .bub svg{width:29px;height:29px}}
+@media(min-width:1700px) and (min-height:900px){#app{grid-template-columns:minmax(0,1fr) clamp(420px,27vw,540px)}#app>.retryRail{max-width:none}}
 </style>
 </head>
 <body>
@@ -1882,9 +1908,11 @@ body{word-break:keep-all;overflow-wrap:break-word}
       "title.departure": "지금 출발할 곳 · {region}",
       "retry.none": "도전할 벽이 아직 없어요",
       "retry.count": "{n}번 더 승리하면 {s} 자동 재도전",
+      "retry.count1": "{n}번 더 승리하면 {s} 자동 재도전",
       "retry.auto": "자동 전진 켜짐 · 새 단계는 승리 후 진입",
       "retry.manual": "자동 전진 꺼짐 · 지도로 단계 선택",
       "retry.need": "권장 전투력까지 {n} 부족",
+      "retry.enough": "권장 전투력을 넘었어요",
       "retry.growth": "최근 후퇴 대비 +{n}",
       "join.seat": "전투 대열 {n}번 자리에 합류했어요.",
       "join.settled": "{name} · 대열 {n}번 자리에 합류",
@@ -2208,9 +2236,11 @@ body{word-break:keep-all;overflow-wrap:break-word}
       "title.departure": "Departing for · {region}",
       "retry.none": "No blocked stage yet",
       "retry.count": "{n} more wins until auto-retry at {s}",
+      "retry.count1": "{n} more win until auto-retry at {s}",
       "retry.auto": "Auto advance on · a new stage follows victory",
       "retry.manual": "Auto advance off · choose a stage on the map",
       "retry.need": "{n} below recommended power",
+      "retry.enough": "above the recommended power",
       "retry.growth": "+{n} since last retreat",
       "join.seat": "Joined battle position {n}.",
       "join.settled": "{name} · joined position {n}",
@@ -6734,15 +6764,15 @@ root.IALandscape={paint:paint,artVersion:2};
     if (banner) {
       banner.t += dt; var bq = banner.t / banner.dur;
       if (bq >= 1) banner = null;
-      else { g.globalAlpha = Math.min(1, (1 - bq) * 3, bq * 6); roundRect(g, 80, 18, 200, 28, 14, 'rgba(30,26,40,0.6)'); g.fillStyle = '#fff4d8'; g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; g.fillText(banner.text, 180, 37); g.globalAlpha = 1; }
+      else { g.globalAlpha = Math.min(1, (1 - bq) * 3, bq * 6); g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; var bw = Math.max(200, Math.min(W - 24, ((g.measureText(banner.text) || {}).width || 0) + 30)); roundRect(g, 180 - bw / 2, 18, bw, 28, 14, 'rgba(30,26,40,0.6)'); g.fillStyle = '#fff4d8'; g.fillText(banner.text, 180, 37, W - 44); g.globalAlpha = 1; }
     }
     g.restore();
   }
   // a skill's name slides in under the auto-advance button (44 px high at the top left of the picture), not behind it
   function bannerY(boss) { return Math.max(boss ? 44 : 22, cssW ? Math.ceil(52 * W / cssW) - TOP : 0); }
-  // over the scene: wave pips, the boss's own health bar, the boss's arrival, and a skill banner
+  // over the scene: wave pips in the corner of the picture (a tall picture has TOP units of sky over the scene), the boss's own health bar, the boss's arrival, and a skill banner
   function overlays(g, b, dt) {
-    if (b.waves > 1) for (var w = 0; w < b.waves; w++) { var px = W - 14 - (b.waves - 1 - w) * 11; g.fillStyle = w < b.wave ? 'rgba(255,220,140,0.95)' : w === b.wave ? '#ffffff' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(px, 10, w === b.wave ? 3.6 : 3, 0, Math.PI * 2); g.fill(); }
+    if (b.waves > 1) for (var w = 0; w < b.waves; w++) { var px = W - 14 - (b.waves - 1 - w) * 11; g.fillStyle = w < b.wave ? 'rgba(255,220,140,0.95)' : w === b.wave ? '#ffffff' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(px, 12 - TOP, w === b.wave ? 3.6 : 3, 0, Math.PI * 2); g.fill(); }
     var boss = null; b.F.forEach(function (f) { if (f.boss && f.alive) boss = f; });
     if (intro) {
       intro.t += dt; var iq = intro.t / intro.dur;
@@ -7454,9 +7484,9 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     retry.disabled = !retryTo || b.mode !== 'farm' || b.n === retryTo;
     retry.setAttribute('data-target', retryTo || 0);
     hudText('btnRetry', retryTo && b.mode==='farm' && b.n===retryTo ? t('retry.active',{s:IA.stageCode(retryTo)}) : retryTo ? t('main.retry', {s:IA.stageCode(retryTo)}) : t('retry.none'));
-    $('retryStatus').textContent = b.mode === 'daily' ? t('goal.daily') : G.retryN ? t('retry.count', {n:fmt(G.retry), s:IA.stageCode(G.retryN)}) : t(d.auto ? 'retry.auto' : 'retry.manual');
+    $('retryStatus').textContent = b.mode === 'daily' ? t('goal.daily') : G.retryN ? t(+G.retry === 1 ? 'retry.count1' : 'retry.count', {n:fmt(G.retry), s:IA.stageCode(G.retryN)}) : t(d.auto ? 'retry.auto' : 'retry.manual');
     var delta = lastChallengePower == null ? '' : t('retry.growth', {n:fmt(Math.max(0,pw-lastChallengePower))});
-    if (retryTo && b.mode === 'farm') $('retryStatus').textContent += ' · ' + t('retry.need', {n:fmt(Math.max(0,IA.needPower(retryTo)-pw))}) + (delta ? ' · ' + delta : '');
+    if (retryTo && b.mode === 'farm') $('retryStatus').textContent += ' · ' + (IA.needPower(retryTo) > pw ? t('retry.need', {n:fmt(IA.needPower(retryTo)-pw)}) : t('retry.enough')) + (delta ? ' · ' + delta : '');
   }
   var wallSeen = false, moodN = 0;
   function setSound(on) { d.sound = !!on; IAA.set(d.sound); if (MUSIC) MUSIC.sound(d.sound); save(); }

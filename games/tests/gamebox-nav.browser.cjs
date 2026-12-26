@@ -30,7 +30,7 @@ async function check(p,selector,lang){
  assert.equal(await a.getAttribute('title'),lang==='ko'?'게임 상자로 돌아가기':'Back to Game Box');
  assert.equal(await a.getAttribute('href'),'/games/');
  const b=await a.boundingBox();assert.ok(b.width>=43.5&&b.height>=43.5,JSON.stringify(b));
- const c=await a.evaluate(a=>{const s=getComputedStyle(a);return {bg:s.backgroundColor,border:s.borderColor,r:s.borderRadius,font:s.fontSize,color:s.color,left:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right,width:innerWidth}});
+ const c=await a.evaluate(a=>{const s=getComputedStyle(a),px=v=>Math.round(parseFloat(v)*100)/100+'px';/* WebKit answers 14.000001px on a page that is shown larger */return {bg:s.backgroundColor,border:s.borderColor,r:px(s.borderRadius),font:px(s.fontSize),color:s.color,left:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right,width:innerWidth}});
  assert.deepEqual([c.bg,c.border,c.r,c.font,c.color],['rgb(32, 36, 43)','rgb(89, 97, 110)','12px','14px','rgb(244, 246, 250)']);assert.ok(c.left>=0&&c.right<=c.width+1);
  await a.focus();await p.keyboard.press('Tab');await p.keyboard.press('Shift+Tab');assert.equal(await a.evaluate(a=>document.activeElement===a),true,await p.evaluate(()=>document.activeElement.outerHTML));
  return {a,b};

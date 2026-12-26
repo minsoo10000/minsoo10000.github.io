@@ -278,7 +278,7 @@ let hudT = 0;
 function hud() {
   if (!run) return;
   const v = instruments(run), dir = {up: '↑', down: '↓', level: '→'}[v.direction];
-  $('instruments').dataset.direction = v.direction; $('instruments').classList.toggle('low', v.low);
+  $('instruments').dataset.direction = v.direction; $('instruments').classList.toggle('near-ground', v.low);
   $('altN').textContent = N(v.altitude) + ' m';
   $('verticalN').textContent = dir + ' ' + (v.vertical >= 0 ? '+' : '−') + (Math.abs(v.vertical) < 10 ? Math.abs(v.vertical).toFixed(1) : N(Math.abs(v.vertical))) + ' m/s'; $('instruments').classList.toggle('long', v.speed >= 1000 || v.altitude >= 1000);
   $('motionN').textContent = v.source === 'ground' ? say('Landed', '착륙') : v.low ? say('Descending · ground near', '하강 중 · 지면 가까움') : v.direction === 'up' ? say('Climbing', '상승 중') : v.direction === 'down' ? say('Descending', '하강 중') : say('Level flight', '수평 비행');
@@ -300,9 +300,9 @@ function sling(px, py) { // the launcher: two posts and a band
 function scene3(G, s) {
   const o = {W, H, G, s, t: quiet ? 2 : clock, look, scroll, quiet, bits, warm: warmFx, fresh: run ? run.id : 'home'};
   if (!run) {
-    const show = mode === 'ready', bob = Math.sin(clock * 1.8) * H * .008, x = show ? padX() + pull.x : W * (tall() ? .5 : .7), y = show ? padY() + pull.y + bob * .3 : H * (tall() ? .5 : .46) + bob * 2;
+    const show = mode === 'ready', bob = Math.sin(clock * 1.8) * H * .008, x = show ? padX() + pull.x : W * (tall() ? .5 : .77), y = show ? padY() + pull.y + bob * .3 : H * (tall() ? .5 : .46) + bob * 2;
     o.air = !show; o.plane = {id: rec.craft, x, y, s: show ? s : s * 1.5, rot: show ? (pull.x || pull.y ? Math.atan2(-lift(), Math.max(1, Math.abs(pull.x))) * .7 : -.12) : -.1 + Math.sin(clock * 1.3) * .04}; if (show) o.sling = {x: padX(), y: padY()};
-    else o.mail = Array.from({length: tall() ? 5 : 3}, (_, i) => ({x: x - s * (1.1 + i * .62), y: y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s: s * (.42 - i * .035), r: Math.sin(clock + i) * .4})); return o;
+    else o.mail = Array.from({length: tall() ? 5 : W < 1100 ? 2 : 3}, (_, i) => ({x: x - s * (1.1 + i * .62), y: y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s: s * (.42 - i * .035), r: Math.sin(clock + i) * .4})); return o;
   }
   const px = view.x, y = view.y, ppm = view.ppm, X = m => px + (m - run.dist) * ppm, hot = mode === 'fly' ? near(run) : null, hop = hopT < .25 && !quiet ? Math.sin(hopT / .25 * Math.PI) * .14 : 0;
   o.stops = []; for (let n = Math.max(0, run.stop - 1); n < run.stop + 2; n++) { const x = X(stopX(n)); if (x > -s * 2 && x < W + s * 2) o.stops.push({x, done: n < run.stop}); }
@@ -322,9 +322,9 @@ function draw(dt) {
   c.setTransform(D, 0, 0, D, 0, 0); const G = ground(), s = size(), three = !!window.SK3?.on && window.SK3.frame(canvas, scene3(G, s)); if (three) c.clearRect(0, 0, W, H); else {
   A.backdrop(c, W, H, G, {...look, scroll, t: clock, speed: run && mode === 'fly' ? Math.min(2, run.spd / 90 + (run.dash > 0 ? .8 : 0)) : .2, quiet}); }
   if (!run) {
-    const show = mode === 'ready', bob = Math.sin(clock * 1.8) * H * .008, x = show ? padX() + pull.x : W * (tall() ? .5 : .7), y = show ? padY() + pull.y + bob * .3 : H * (tall() ? .5 : .46) + bob * 2;
+    const show = mode === 'ready', bob = Math.sin(clock * 1.8) * H * .008, x = show ? padX() + pull.x : W * (tall() ? .5 : .77), y = show ? padY() + pull.y + bob * .3 : H * (tall() ? .5 : .46) + bob * 2;
     if (show) { const front = three ? () => {} : sling(x, y); if (pull.x || pull.y) for (let i = 1; i < 9; i++) { const q = i / 9, k = Math.hypot(pull.x, pull.y) / s; A.disc(c, padX() + q * s * 3.5 * k, padY() - (q * (1.1 + lift() / s) - q * q * .7) * s * 2 * k, 4 - q * 2, `rgba(255,240,190,${.9 - q * .7})`); } if (!three) A.plane(c, rec.craft, x, y, s, pull.x || pull.y ? Math.atan2(-lift(), Math.max(1, Math.abs(pull.x))) * .7 : -.12, clock, false); front(); if (!pull.x && !pull.y && !quiet) { const u = clock * .7 % 1; c.globalAlpha = Math.sin(u * Math.PI) * .8; A.disc(c, x - s * .2 - u * s * .9, y + s * .55 + u * s * .3, s * .1, '#fff'); c.globalAlpha = 1; } }
-    else if (!three) { for (let i = 0; i < (tall() ? 5 : 3); i++) A.envelope(c, x - s * (1.1 + i * .62), y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s * (.3 - i * .025), Math.sin(clock + i) * .4); A.plane(c, rec.craft, x, y, s * 1.5, -.1 + Math.sin(clock * 1.3) * .04, clock, false); }
+    else if (!three) { for (let i = 0; i < (tall() ? 5 : W < 1100 ? 2 : 3); i++) A.envelope(c, x - s * (1.1 + i * .62), y + Math.sin(clock * 2 - i * .7) * s * .2 + i * 4, s * (.3 - i * .025), Math.sin(clock + i) * .4); A.plane(c, rec.craft, x, y, s * 1.5, -.1 + Math.sin(clock * 1.3) * .04, clock, false); }
   } else {
     const px = view.x, y = view.y, ppm = view.ppm, X = m => px + (m - run.dist) * ppm;
     const unit = Math.max(25, 25 * Math.pow(2, Math.floor(Math.log2(stats(run.levels, run.craft).height / 62))));

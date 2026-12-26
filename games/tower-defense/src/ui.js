@@ -2487,6 +2487,11 @@
       if (e.key === 'Enter' && onScreen('title') && e.target === doc.body && !doc.querySelector('.overlay.on')) {
         e.preventDefault(); $('btnPlay').click(); return;
       }
+      // Escape leaves whatever page or window lies open, as in any computer game
+      if (e.key === 'Escape') {
+        var shut = [['verifyOv', 'vClose'], ['backupOv', 'bClose'], ['setOv', 'sClose']].filter(function (p) { return $(p[0]).classList.contains('on'); })[0] || (doc.querySelector('.overlay.on') ? null : [['shop', 'shopBack'], ['guide', 'guideBack'], ['maps', 'mapsBack']].filter(function (p) { return onScreen(p[0]); })[0]);
+        if (shut) { e.preventDefault(); $(shut[1]).click(); return; }
+      }
       if (!onScreen('game') || !G.st) return;
       var k = keyOf(e);
       if (doc.querySelector('.overlay.on')) {
