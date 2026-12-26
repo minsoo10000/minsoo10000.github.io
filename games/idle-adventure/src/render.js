@@ -272,7 +272,7 @@
   // Prioritize fresh numbers and fit each clear of occupied labels, scene banners and edges.
   function damageNumbers(g, b) {
     var placed = visibleNumbers; placed.length = 0;
-    var minY = intro ? 104 : (cutin ? 79 : 48 - Math.max(0, Math.min(40, TOP - 12))), maxY = BH - 5;   // a taller picture has more sky to put them in
+    var minY = intro ? 104 : (cutin ? 79 : 50 - Math.max(0, Math.min(40, TOP - 12))), maxY = BH - 5;   // a taller picture has more sky to put them in
     var offsets = [0, -13, -26, -39, -52, -65, -78, -91, -104, -117, 13, 26];
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (var i = fx.length - 1; i >= 0; i--) {
