@@ -1592,6 +1592,12 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 @media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px){#tip .box:has(#tipSkip.ok){padding:5px 6px 5px 8px;gap:6px;font-size:12.5px;line-height:1.28;align-items:center}#tip .box:has(#tipSkip.ok) .lesson-progress{margin:0 0 1px;font-size:11.5px}#tip .box #tipSkip.ok{min-height:38px;padding:4px 8px;font-size:12px}}
 /* the note and the buttons stand closer together, so that the line about the next wave under them is whole too */
 @media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px){#bottom:has(>#tip.on){gap:3px!important}#bottom>#tip.on{margin:0!important;padding:0!important;min-height:0}#bottom>#tip.on .box{min-height:0;margin:0!important}#game:has(#tip.on) #bottom #mainPanel{padding-block:3px!important}#game:has(#tip.on) #mainPanel .act3{gap:6px;margin:0;padding-top:2px}}
+/* round 12, the smallest phones: with the present waiting every door of the title stands in the window, and so does the way home under a full garden */
+@media(orientation:portrait) and (max-width:534px) and (max-height:620px){
+  #title:has(>.gbgift) .hero{max-height:70px}#title:has(>.gbgift) .title-pitch{display:none}
+  #title>.gbgift .gbdots{display:none}
+  #endOv .dialog:has(.carry-lanterns.many>:nth-child(9)){gap:6px;padding-block:10px}#endOv .dialog:has(.carry-lanterns.many>:nth-child(9)) .bigstars{font-size:28px}#endOv .carry-lanterns.many:has(>:nth-child(9)) canvas{width:24px;height:24px}
+}
 </style>
 </head>
 <body>
