@@ -88,13 +88,13 @@ const GAMES = {
   },
   // a phone on its side: a pair that can be merged shows its button inside the panel, right under summon and upgrade (round 13)
   'tower-defense/#pair': async (p, look, view) => {
-    if (view[1] < view[2] || view[2] > 430) return; await p.click('#btnPlay'); await p.waitForTimeout(300); if (await p.locator('#tipSkip').isVisible()) await p.click('#tipSkip'); await p.evaluate(() => { LGUI.G.st.gold = 9999; for (let k = 0; k < 14 && !document.querySelector('#ready.on .rchip:not(.goal):not(.dim)'); k++) LGUI.doSummon(); }); await p.waitForTimeout(600);
+    if (view[1] < view[2] || view[2] > 430) return; await p.click('#btnPlay'); await p.waitForTimeout(300); if (await p.locator('#tipSkip').isVisible()) await p.click('#tipSkip'); await p.evaluate(() => { LGUI.G.st.gold = 9999; }); for (let k = 0; k < 24 && !await p.locator('#ready.on .rchip:not(.goal):not(.dim)').first().isVisible(); k++) { await p.evaluate(() => LGUI.doSummon()); await p.waitForTimeout(120); } await p.waitForTimeout(400);
     A.deepEqual(await p.evaluate(() => { const b = document.querySelector('#ready.on .rchip:not(.goal):not(.dim)'); if (!b) return ['no pair']; const r = b.getBoundingClientRect(), q = b.closest('#mainPanel').parentElement.getBoundingClientRect(); return r.bottom <= Math.min(innerHeight, q.bottom) + 1 ? [] : [r.bottom, q.bottom, innerHeight]; }), [], 'the merge button is seen without scrolling');
   },
   // a lost first stage tells of the foes that were met, and the number of the next stage is never broken in two (round 13)
   'auto-battle/#lost': async (p, look) => {
-    await p.click('#btnPlay'); await p.waitForTimeout(400); const said = await p.evaluate(() => { const s = EKUI.state(); if (s.phase === 'offer') EKUI.pick(0); s.pressure = { heavy: 0, pair: 0, other: 74, blocked: 0 }; s.hp = .001; for (let k = 0; k < 4000 && !s.over; k++) { if (s.phase === 'offer') EKUI.pick(0); s.hp = Math.min(s.hp, .001); s.pressure = { heavy: 0, pair: 0, other: 74, blocked: 0 }; EKUI.tick(10); } return s.over; }); A.ok(said, 'the fire went out');
-    await p.locator('#btnAgain').waitFor(); await p.waitForTimeout(600); await look('a lost stage'); A.doesNotMatch(await p.locator('#resNews').innerText(), /파수꾼|entinel/, 'no sentinel is counted that never came');
+    await p.click('#btnPlay'); await p.waitForTimeout(400); const said = await p.evaluate(() => { const s = EKUI.state(); if (s.phase === 'offer') EKUI.pick(0); s.pressure = { heavy: 0, pair: 0, other: 74, blocked: 0 }; s.hp = .001; for (let k = 0; k < 4000 && !s.over; k++) { if (s.phase === 'offer') EKUI.pick(0); s.hp = Math.min(s.hp, .001); s.pressure = { heavy: 0, pair: 0, other: 74, blocked: 0 }; EKUI.tick(10); } return s.over && { met: s.pressure.heavy + s.pressure.pair + s.pressure.blocked }; }); A.ok(said, 'the fire went out');
+    await p.locator('#btnAgain').waitFor(); await p.waitForTimeout(600); await look('a lost stage'); if (!said.met) A.doesNotMatch(await p.locator('#resNews').innerText(), /파수꾼|entinel/, 'no sentinel is counted that never came');
   },
   'auto-battle/#return': back('ember-keeper:v1'), 'bounce-brigade/#return': back('bounce-brigade:v1'),
   // a camp upgrade brings a fourth choice: it stands beside the others, not half under the buttons below (round 11)
