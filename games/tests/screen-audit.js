@@ -30,10 +30,11 @@ module.exports = () => {
   const meet = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3;
   const all = document.createElement('style'); all.textContent = '*{pointer-events:auto!important}'; document.head.append(all);   // so that a window is found over the parts nobody can tap as well
   const onTop = (q, ...own) => { const h = document.elementFromPoint(Math.min(W - 1, Math.max(0, (q.left + q.right) / 2)), Math.min(H - 1, Math.max(0, (q.top + q.bottom) / 2))); return !h || own.some(e => e.contains(h) || h.contains(e)); };
+  const veil = e => { for (let x = e; x && x !== document.body; x = x.parentElement) { const r = x.getBoundingClientRect(), s = getComputedStyle(x); if (r.width > W * .9 && r.height > H * .9 && (s.backgroundImage !== 'none' || !/, 0\)$|^transparent$/.test(s.backgroundColor) || /blur/.test(s.backdropFilter))) return x; } return null; };   // the darkened sheet an open window stands on
   const lines = words.map(([e, t, r]) => [e, t, cut(e, r)]).filter(w => w[2].right - w[2].left > 2 && w[2].bottom - w[2].top > 2);
-  for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) { const a = lines[i], b = lines[j]; if (a[0] !== b[0] && meet(a[2], b[2]) && onTop(a[2], a[0], b[0]) && onTop(b[2], a[0], b[0])) add('runs into other words', a[0], a[1], 'and ' + name(b[0]) + ' "' + short(b[1]) + '"'); }
+  for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) { const a = lines[i], b = lines[j]; if (a[0] !== b[0] && meet(a[2], b[2]) && veil(a[0]) === veil(b[0]) && onTop(a[2], a[0], b[0]) && onTop(b[2], a[0], b[0])) add('runs into other words', a[0], a[1], 'and ' + name(b[0]) + ' "' + short(b[1]) + '"'); }
   const buttons = [...document.querySelectorAll('button')].map(b => [b, b.getBoundingClientRect()]).filter(([b, r]) => r.width > 20 && r.height > 20 && r.width * r.height < W * H * .3 && shown(b) && onTop(r, b) && (s => s.backgroundImage !== 'none' || !/, 0\)$|^transparent$/.test(s.backgroundColor))(getComputedStyle(b)));   // (a bare word with a wide touch area is a word, not a plate)
-  for (const [e, text, q] of lines) for (const [b, r] of buttons) if (!b.contains(e) && !e.contains(b) && meet(q, r) && onTop(q, e, b)) add('lies on a button', e, text, name(b));
+  for (const [e, text, q] of lines) for (const [b, r] of buttons) if (!b.contains(e) && !e.contains(b) && meet(q, r) && veil(e) === veil(b) && onTop(q, e, b)) add('lies on a button', e, text, name(b));
   all.remove();
   return out;
 };

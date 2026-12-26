@@ -184,4 +184,4 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 #readyTip { text-wrap: balance }
 @media (orientation: landscape) and (max-height: 520px) { #ready { padding-inline: 34vw 3vw } #readyTip { font-size: 15px } }
 /* round 9: the certificate row is whole above the lower edge on a phone's side */
-@media (orientation: landscape) and (max-height: 520px) and (min-height: 326px) { #result .sheet { padding-block: 9px } #result #upAll { margin-top: 6px } }
+@media (orientation: landscape) and (max-height: 520px) and (min-height: 326px) { #result .sheet { padding-block: 7px } #result #ups { gap: 6px } #result .up { padding-block: 5px } #result .up > b { margin-top: -5px } #result .wallet { margin-bottom: 5px } #result #upAll { margin-top: 5px; min-height: 44px; padding-block: 6px } #result #career { margin-top: 6px; padding-block: 5px } #result #career p { margin-top: 2px } }

@@ -1558,9 +1558,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #title :is(#dailyInfo,#weeklyInfo){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
   #title{row-gap:6px;padding-block:8px}#title .mode{min-height:0;padding-block:6px}
 }
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:700px){#title :is(.edition,.decoline){display:none}#title .mode .mi{width:24px;height:24px}}
 /* a low phone or an opened foldable, with a present: the picture gives way so that upgrades, book and map stay on the screen */
 @media(orientation:portrait) and (max-height:760px){
-  #title:has(>.gbgift) .hero{max-height:118px;overflow:hidden}
+  #title:has(>.gbgift) .hero{max-height:118px;overflow:hidden}#title:has(>.gbgift) :is(.edition,.decoline,.seachip){display:none}
   #title:has(>.gbgift) :is(#dailyInfo,#weeklyInfo){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
 }
 </style>
