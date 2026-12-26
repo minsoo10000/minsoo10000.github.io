@@ -1638,7 +1638,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 /* ---------- improvement round 14 ---------- */
 /* the settings: the way out is whole from the start, and nothing peeks out around it while the list scrolls under it */
 #setOv .dialog>.big{position:sticky;bottom:0;z-index:2;flex:none}
-@media(max-height:760px){#setOv .dialog>.big{box-shadow:0 4px 0 #6b523d,0 0 0 9px #14272d,0 16px 0 9px #14272d}}
+@media(max-height:760px){#setOv .dialog>.big{box-shadow:0 4px 0 #6b523d,0 0 0 9px #14272d,0 16px 0 9px #14272d}#setOv .dialog>.big+p{margin-top:16px}}
 @media(orientation:portrait) and (max-height:760px){
   #setOv .dialog{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 16px;align-content:start}
   #setOv .dialog>:not(#sVerify,#sReset){grid-column:1/-1}#setOv .dialog>:is(#sVerify,#sReset){padding-inline:6px;font-size:14px;line-height:1.2}
@@ -1655,6 +1655,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 }
 /* a laptop's title with a present or a saved garden: the season keeps to its one line */
 @media(min-width:1100px) and (min-aspect-ratio:5/4) and (max-height:880px){#title:is(:has(>.gbgift),:has(>.runPreview:not([hidden]))) .seachip i{display:none}}
+@media(orientation:portrait) and (max-height:600px){#maps #stagePath{height:236px}#maps .snode{width:44px;height:44px}#maps .snode.boss{width:50px;height:50px}#maps #chapBar h3{font-size:16px}}
 </style>
 </head>
 <body>
