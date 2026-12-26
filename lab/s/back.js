@@ -1,8 +1,0 @@
-// somebody coming back with a present waiting, the way home of the caravan, the warning near the ground
-module.exports = async ({ open, sleep }) => {
-  for (const [dir, key] of [['bounce-brigade', 'bounce-brigade:v1'], ['auto-battle', 'ember-keeper:v1']]) {
-    const p = await open('/games/' + dir + '/', { v: 'p' }); await p.tap('#btnPlay', { wait: 700 }); await p.evaluate(() => dispatchEvent(new Event('pagehide'))); await p.context().addInitScript(key => { try { const d = JSON.parse(localStorage.getItem(key)); if (d) { d.runs = 3; d.run = null; localStorage.setItem(key, JSON.stringify(d)); } } catch (e) {} }, key); await p.reload(); await sleep(3500); await p.shot(dir); await p.context().close(); }
-  let p = await open('/games/auto-battle/', { v: 'p' }); await p.tap('#btnPlay', { wait: 900 }); await p.evaluate(() => { const s = EKUI.state(); s.skills.bolt = 2; s.skills.might = 1; s.order = ['bolt', 'might']; s.phase = 'offer'; s.offer = { kind: 'skill', ch: ['might', 'orbit', 'armor', 'bolt'], left: 0 }; EKUI.tick(0); }); await sleep(900); await p.shot('four'); await p.context().close();
-  p = await open('/games/idle-adventure/', { v: 'p' }); await p.tap('#titleGo', { wait: 900 }); await p.evaluate(() => { const d = IAUI.d(); d.runBest = 60; d.best = 60; IAUI.openSheet('home'); }); await sleep(900); await p.shot('home'); await p.context().close();
-  p = await open('/games/skiffstamp/', { v: 'p' }); await p.tap('#play', { wait: 900 }); await p.tap('#launch', { wait: 1200 }); await p.evaluate(() => { __sky.run.y = 12; __sky.run.vy = -9; }).catch(() => {}); await p.shot('low');
-};
