@@ -1,9 +1,0 @@
-// an hour in, then away for six hours
-module.exports = async ({ open, sleep, arg, browser }) => {
-  const p = await open('/games/idle-adventure/', { v: 'p' }); await p.tap('#titleGo', { wait: 500 });
-  const close = async (pg, shoot) => { for (let k = 0; k < 10; k++) { const id = await pg.evaluate(() => { const o = [...document.querySelectorAll('[id^=ov]')].find(e => e.getClientRects().length); return o ? o.id : ''; }); if (!id) break; if (shoot && k < 4) { await pg.ff(900); await sleep(700); await pg.shot(id + k); } await pg.evaluate(() => { const o = [...document.querySelectorAll('[id^=ov]')].find(e => e.getClientRects().length); const b = [...o.querySelectorAll('button')].filter(e => e.getClientRects().length && !e.disabled); const x = b.find(e => /닫기|반가워|확인|좋아|받기|×|✕/.test(e.innerText + (e.getAttribute('aria-label') || ''))) || b[b.length - 1]; x && x.click(); }); await pg.ff(600); } };
-  await p.evaluate(() => { for (let i = 0; i < 60; i++) { const G = IAUI.G(); for (let k = 0; k < 400; k++) IA.step(G, .1); document.getElementById('btnMain').click(); } }); await close(p, true);
-  for (let i = 0; i < 6; i++) { await close(p); if (await p.tap('.dock button >> nth=' + i, { wait: 1300, t: 1500 })) await p.shot('dock' + i); await p.evaluate(() => { const o = [...document.querySelectorAll('[id^=ov]')].find(e => e.getClientRects().length); const x = o && [...o.querySelectorAll('button')].find(b => /닫기|×|✕/.test((b.getAttribute('aria-label') || '') + b.innerText)); x && x.click(); }); await sleep(300); }
-  await p.evaluate(() => dispatchEvent(new Event('pagehide'))); await sleep(300); const state = await p.context().storageState();
-  const q = await open('/games/idle-adventure/', { v: 'p', state, time: '2026-12-29T08:00:00+09:00', wait: 3000 }); await q.shot('back'); await q.tap('#titleGo', { wait: 1500, t: 2000 }); await q.shot('away'); await q.ui('away'); await close(q); await sleep(900); await q.shot('after');
-};
