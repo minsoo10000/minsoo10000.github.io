@@ -528,4 +528,4 @@ canvas.in3d { background:none!important; }
 /* touch: the hint beside the ball already says how to aim, once is enough */
 @media(pointer:coarse){#play .tools .nativeControl{display:none}}
 /* an ordinary laptop window: map, shop and book stand a little larger */
-@media(min-width:1200px) and (max-width:1499px) and (min-height:700px){.screen:not(#play):not(#title){zoom:1.2}}
+@media(min-width:1200px) and (max-width:1499px) and (min-height:700px){.screen:not(#play,#title,#shop){zoom:1.2}#shop{zoom:1.05}}

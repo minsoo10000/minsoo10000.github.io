@@ -539,7 +539,7 @@ canvas.in3d { background:none!important; }
 /* touch: the hint beside the ball already says how to aim, once is enough */
 @media(pointer:coarse){#play .tools .nativeControl{display:none}}
 /* an ordinary laptop window: map, shop and book stand a little larger */
-@media(min-width:1200px) and (max-width:1499px) and (min-height:700px){.screen:not(#play):not(#title){zoom:1.2}}
+@media(min-width:1200px) and (max-width:1499px) and (min-height:700px){.screen:not(#play,#title,#shop){zoom:1.2}#shop{zoom:1.05}}
 </style>
 </head>
 <body class="theme-base motion">
@@ -5040,7 +5040,7 @@ canvas.in3d { background:none!important; }
     var si = st.stageNo ? B.stageInfo(st.stageNo) : null;
     if (si && B.stageInfo(st.stageNo + 1)) {
       var toBoss = 0; while (!B.stageInfo(st.stageNo + toBoss).boss && toBoss < 20) toBoss++;
-      $('hStage').textContent += ' · ' + (toBoss ? words('👑 두목까지 ' + toBoss, '👑 boss\u00a0in\u00a0' + toBoss) : words('👑 두목 판!', '👑 BOSS!'));
+      $('hStage').textContent += ' · ' + (toBoss ? words('👑 두목까지 ' + toBoss, '👑\u00a0boss\u00a0in\u00a0' + toBoss) : words('👑 두목 판!', '👑 BOSS!'));
     }
     $('hScore').textContent = fmt(st.score);
     var sp = '';

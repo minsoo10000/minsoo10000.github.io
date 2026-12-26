@@ -37,6 +37,24 @@ const GAMES = {
       c.hidden = false; const row = document.createElement('div'); row.className = 'carry-lanterns many'; row.innerHTML = names.map(n => '<span class="carry-unit"><canvas width="36" height="36"></canvas><small>' + n + '</small></span>').join(''); c.replaceChildren(row); o.classList.add('on'); o.style.display = 'flex'; });
     await p.waitForTimeout(300); A.deepEqual(await p.evaluate(() => { const r = [...document.querySelectorAll('#carryParty small')].map(e => { const g = document.createRange(); g.selectNodeContents(e); return [e.textContent, g.getBoundingClientRect()]; }), out = []; if (!r[0][1].width) out.push('not shown'); r.forEach(([n, a], i) => r.slice(i + 1).forEach(([m, b]) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 2 && b.top < a.bottom - 2) out.push(n + ' on ' + m); })); return out; }), [], 'the names lie apart');
   },
+  // the end of a stage with eight kinds of lanterns going along, all its words filled in: the way home stands whole under them
+  'tower-defense/#home-again': async (p, look, view) => {
+    await p.click('#btnPlay'); await p.waitForTimeout(400);
+    await p.evaluate(() => { const en = document.documentElement.lang === 'en', $ = id => document.getElementById(id), o = $('endOv'), c = $('carryParty'); c.hidden = false; c.innerHTML = '<b>' + (en ? 'Coming along' : '다음 정원으로 함께 가요') + '</b><div class="carry-lanterns many">' + Array.from({ length: 8 }, (_, i) => '<span class="carry-unit"><canvas width="36" height="36"></canvas><small>' + (en ? 'Acorn Cannon' : '도토리 포') + ' ★' + (i % 5 + 1) + (i % 3 ? '' : ' ×2') + '</small></span>').join('') + '</div><p>x</p>';
+      $('eKicker').textContent = en ? 'Garden secured' : '정원 방어 완료'; $('eTitle').textContent = en ? 'Stage 1-1 saved!' : '1-1 지켰어요!'; $('eStars').innerHTML = '<span>★</span><span>★</span><span>★</span>'; $('eText').innerHTML = en ? 'Your lanterns, gold and upgrades come along<br>The next stage starts with <b>66</b> heart lights' : '등불·골드·강화가 그대로 이어져요<br>다음 단계는 등불 심장 <b>66</b>개로 시작해요';
+      $('eRoute').hidden = false; $('eRouteName').textContent = en ? 'Sunny stream' : '햇살 물길'; $('eRouteNote').textContent = en ? 'Chapter 1 / Stage 2' : '챕터 1 / 스테이지 2'; $('eNext').textContent = en ? 'Next stage 1-2' : '다음 단계 1-2'; $('eRetry').style.display = 'none'; o.classList.add('on'); });
+    await p.waitForTimeout(400); A.deepEqual(await p.evaluate(() => { const d = document.querySelector('#endOv .dialog').getBoundingClientRect(); return ['eNext', 'eMaps'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !r.height || r.bottom > Math.min(d.bottom, innerHeight) + 1; }); }), [], 'on and home stand whole');
+  },
+  // the friend who opens the practice ground brings a second small button: all of the card stands in the window (round 10)
+  'idle-adventure/#join': async (p, look) => {
+    A.equal(await p.locator('#titleWeek').isVisible(), false, 'the very first start speaks of no week yet'); await p.click('#titleGo'); await p.evaluate(() => { IAUI.d().heroes.morae = IAUI.d().heroes.morae || { ...Object.values(IAUI.d().heroes)[0] }; IAUI._showJoin('morae'); }); await p.waitForTimeout(500); await look('a friend joins');
+    A.deepEqual(await p.evaluate(() => { const s = document.getElementById('joinBody').getBoundingClientRect(); return [...document.querySelectorAll('#joinBody button')].filter(e => { const r = e.getBoundingClientRect(); return r.height && (r.bottom > s.bottom + 1 || r.bottom > innerHeight + 1); }).map(e => e.innerText); }), [], 'every button of the card stands whole');
+  },
+  // a window opened a second time starts at its first line again (round 10)
+  'auto-battle/#again': async (p, look) => {
+    await p.click('#btnCodex'); await p.waitForTimeout(300); const top = () => p.evaluate(() => Math.max(0, ...[document.getElementById('codex'), ...document.querySelectorAll('#codex *')].map(e => e.scrollTop)));
+    await p.evaluate(() => { for (const e of [document.getElementById('codex'), ...document.querySelectorAll('#codex *')]) e.scrollTop = 1e4; }); A.ok(await top() > 0, 'the book is long'); await p.click('#btnCodexClose'); await p.click('#btnCodex'); await p.waitForTimeout(300); A.equal(await top(), 0, 'the book opens at its first line'); await look('the book again');
+  },
   // the title of a window in the middle keeps clear of its close button, however long it is
   'idle-adventure/#sheet': async (p, look) => {
     await p.click('#titleGo'); await p.waitForTimeout(300);
