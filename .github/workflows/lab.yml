@@ -4,7 +4,7 @@ on:
     branches: ['claude/project-thread-xdjcgu']
     paths: ['lab/**']
 permissions: { contents: read }
-concurrency: { group: lab, cancel-in-progress: false }
+concurrency: { group: "lab-${{ github.sha }}", cancel-in-progress: false }
 jobs:
   list:
     runs-on: ubuntu-latest
