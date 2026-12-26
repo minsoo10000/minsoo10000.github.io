@@ -347,7 +347,7 @@ function draw(dt) {
     hopT += dt; const hop = hopT < .25 && !quiet ? Math.sin(hopT / .25 * Math.PI) * .14 : 0;
     if (!three) { A.oval(c, px, G + H * .03, s * .4 * Math.max(.3, 1 - (G - y) / H), s * .06, '#0a122f44'); A.plane(c, run.craft, px, y, s * (1 + hop), view.tilt, clock, run.dash > 0); }
     if (coach) { const t = run.things[0]; if (t) { const on = !!hot; text(on ? say('Now, tap!', '지금 톡!') : say('Tap when it reaches the plane', '비행기에 닿을 때 톡 눌러요'), on ? Math.max(px, 70) : W / 2, on ? (y - s * .95 - 26 > Math.max(skyLow, tall() ? 0 : 64) ? y - s * .95 : y + s * 1.25) : tall() ? H * .915 : H < 620 ? H - 9 : H * .95, on ? 26 : H < 420 && !tall() ? 17 : Math.min(20, W * .048), on ? '#fff' : '#ffe9b8'); } }
-    if (mode === 'fly' && run.alt < stats(run.levels, run.craft).height * .16 && run.vy < 0 && !notes.length) text(say('Low!', '낮아요!'), px, y - s * .75, 18, '#ffb0a0');
+    if (mode === 'fly' && run.alt < stats(run.levels, run.craft).height * .16 && run.vy < 0 && !notes.length && !(coach && hot)) text(say('Low!', '낮아요!'), px, y - s * .75, 18, '#ffb0a0');
   }
   for (const b of bits) { c.globalAlpha = Math.max(0, 1 - b.t / b.life); if (b.sq) { c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r * 1.5, b.r * (1 + Math.sin(b.t * 9))); } else if (!three) A.disc(c, b.x, b.y, b.r * (1 - b.t / b.life * .6), b.col); } c.globalAlpha = 1;
   for (const n of notes) { c.globalAlpha = Math.max(0, Math.min(1, 2.2 - n.t * 2.5)); text(n.text, n.x, Math.max(n.y - n.t * 46, mode === 'fly' && tall() ? skyLow + 16 : 0), n.big ? 23 : 18, n.col); } c.globalAlpha = 1;

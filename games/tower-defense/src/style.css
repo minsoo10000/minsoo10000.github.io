@@ -1579,3 +1579,5 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 /* ---- improvement round 11 ---- */
 /* phone on its side: a note with "Got it" is as low as the first lesson, so upgrade and next wave stand whole under it */
 @media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px){#tip .box:has(#tipSkip.ok){padding:5px 6px 5px 8px;gap:6px;font-size:12.5px;line-height:1.28;align-items:center}#tip .box:has(#tipSkip.ok) .lesson-progress{margin:0 0 1px;font-size:11.5px}#tip .box #tipSkip.ok{min-height:38px;padding:4px 8px;font-size:12px}}
+/* the note and the buttons stand closer together, so that the line about the next wave under them is whole too */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px){#bottom:has(>#tip.on){gap:3px!important}#bottom>#tip.on{margin:0!important;padding:0!important;min-height:0}#bottom>#tip.on .box{min-height:0;margin:0!important}#game:has(#tip.on) #bottom #mainPanel{padding-block:3px!important}#game:has(#tip.on) #mainPanel .act3{gap:6px;margin:0;padding-top:2px}}
