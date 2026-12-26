@@ -4,12 +4,12 @@
 (function (root) {
   'use strict';
   var P = root.G3P, G, S = null, M, TAU = Math.PI * 2, FOV = 30, DIST = 5 / Math.tan(FOV * Math.PI / 360), EYE = 1.75;
-  var A = { on: false, stage: null }, pools = {}, sky = null, last = '', v = { W: 1, H: 1, u: 1, g: -3 }, then = 0, cells = {}, lit = -1, fogC, skyA, skyB, tmp, m0, m1, pics = {}, models;
+  var A = { on: false, stage: null }, pools = {}, sky = null, last = '', v = { W: 1, H: 1, u: 1, g: -3 }, then = 0, cells = {}, lit = -1, fogC, skyA, skyB, tmp, m2, m0, m1, pics = {}, models;
   function pool(k, max, f, o) { return pools[k] || (pools[k] = S.pool(G.make(f), max, o)); }
   function hash(n) { var q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }
 
   root.G3DLoad && root.G3DLoad(function () {
-    G = root.G3D; M = G.M; P.use(); fogC = new G.T.Color(); skyA = new G.T.Color(); skyB = new G.T.Color(); tmp = new G.T.Color(); m0 = new G.T.Matrix4(); m1 = new G.T.Matrix4();
+    G = root.G3D; M = G.M; P.use(); fogC = new G.T.Color(); skyA = new G.T.Color(); skyB = new G.T.Color(); tmp = new G.T.Color(); m2 = new G.T.Color(); m0 = new G.T.Matrix4(); m1 = new G.T.Matrix4();
     S = A.stage = new G.Stage({ fov: FOV, quads: 1300, shadow: 10, sky: ['#141d45', '#f0b37a', '#3b4c78'], onLost: function () { A.on = false; S.canvas.remove(); last = ''; } });
     S.canvas.addEventListener('webglcontextrestored', function () { A.on = true; lit = -1; });
     sky = G.dome(S, { top: '#141d45', mid: '#f0b37a', low: '#3b4c78', stars: 1, moon: [.3, .3, -1], rise: 6.5, halo: .55, moonSize: .032, moonColor: '#f2e4bc' }); heavens(); land(); planes(); catches(); S.size(64, 64); fit(390, 844, 675); mood(0, 0, 1); S.warm().then(function () { A.on = true; });
@@ -39,13 +39,19 @@
     { s: ['#28205e', '#f9c280'], g: ['#c07c44', '#f0b870'], leaf: ['#4a7a4a', '#a8c868'], far: '#b06c50', sun: '#ffe0a8' }, { s: ['#2444a0', '#ffe4f2'], g: ['#c4d2f6', '#f6f8ff'], far: '#c4d2f8', sun: '#ffffff' },
     { s: ['#07183a', '#5ad0a8'], g: ['#124a48', '#2f8a70'], leaf: ['#0f4a50', '#4ab890'], bloom: ['#7affc8', '#8ad8ff', '#c8a0ff'], far: '#1f5a70', sun: '#c8ffe8' }, { s: ['#080c24', '#8a86c8'], g: ['#8c88b4', '#bcb8dc'], far: '#7a78a8', sun: '#f0ecff' }
   ];
-  var SOIL = 6, sea;   // width of one piece of ground
+  var SOIL = 6, sea, next;   // width of one piece of ground; the colour at its far end
   function way(x) { return 2.6 + .35 * Math.sin(x * TAU / SOIL) + .12 * Math.sin(x * TAU / SOIL * 2 + 1); }   // where the road runs
   function land() {
     var T = TAU / SOIL, h0 = function (x, z) { return .35 * (Math.sin(x * T + z * .9) * .5 + Math.sin(x * T * 2 + z * .4) * .3 + Math.sin(z * .7) * .5) * Math.min(1, Math.max(.15, (-z - 1) / 5)); };
     // worn earth: the colour of the land comes per piece, light and shade of the ground are painted in (they repeat every SOIL, so pieces join)
     pool('soil', 30, function (b) { var g = new G.T.PlaneGeometry(SOIL, 58, 12, 36); g.rotateX(-Math.PI / 2); g.translate(0, 0, -17); var from = b.c.length; b.add(g, { c: '#ffffff', m: [.95, 0, 0, 0], warp: function (p) { p.y = h0(p.x, p.z); } });
       for (var i = from; i < b.c.length; i += 3) { var x = b.p[i], z = b.p[i + 2], k = .8 + .16 * Math.sin(x * T * 2 + Math.sin(z * 1.7) * 1.4) * Math.sin(z * 1.3 + 1) + .12 * Math.sin(x * T * 5 + z * 3.1) * Math.sin(z * 2.3); b.c[i] *= k * 1.02; b.c[i + 1] *= k; b.c[i + 2] *= k * .9; } }, { shadow: false });
+    // a piece of ground has a colour at each end and melts from one to the other, so no line is drawn where two lands meet
+    (function (m) {
+      var plain = m.material, own = plain.clone(); next = new pools.soil.fx.constructor(new Float32Array(30 * 3), 3); m.geometry.setAttribute('aNext', next);
+      own.onBeforeCompile = function (s) { plain.onBeforeCompile(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aNext;').replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n vColor.rgb*=mix(vec3(1.),aNext/max(instanceColor,vec3(.001)),clamp(position.x/' + SOIL.toFixed(1) + '+.5,0.,1.));\n#endif'); };
+      own.customProgramCacheKey = function () { return 'toy-land'; }; m.material = own;
+    })(pools.soil.mesh);
     // blades in the colour of the land, thick near the road; white here, tinted per piece
     pool('blades', 30, function (b) { var g = [], i; for (i = 0; i < 190; i++) { var z = 9.4 - Math.pow(hash(i + 40), .8) * 17, x = (hash(i) - .5) * SOIL; if (Math.abs(z - way(x)) < .85) continue; g.push([x, h0(x, z) - .02, z, .13 + hash(i + 80) * .16]); } P.meadow(b, g, '#8a9a80', '#ffffff'); }, { shadow: false });
     pool('road', 30, function (b) { var g = new G.T.PlaneGeometry(SOIL, 1.7, 18, 4); g.rotateX(-Math.PI / 2); b.add(g, { c: '#ffffff', m: [.95, 0, 0, 0], warp: function (p) { var e = Math.abs(p.z) / .85, q = p.z * (1 + .1 * Math.sin(p.x * T * 7 + (p.z > 0 ? 1 : 4))); p.y = .075 - e * e * e * .14 + .012 * Math.sin(p.x * T * 6 + p.z * 5); p.z = q + way(p.x); } }); for (var i = 0; i < 7; i++) b.rock(.04 + hash(i) * .05, { at: [(hash(i + 3) - .5) * SOIL, .07, way((hash(i + 3) - .5) * SOIL) + (hash(i + 9) > .5 ? 1 : -1) * (.45 + hash(i + 5) * .4)], s: [1.3, .6, 1], c: '#a09890', c2: '#ffffff', seed: i }); }, { shadow: false });
@@ -161,12 +167,18 @@
     for (i = 0; i < 9; i++) { var zc = -12 - hash(i + 3) * 25, wc = wide(zc) + 6, cs = (.62 + hash(i * 1.9) * .8) * 1.05; x = ((hash(i) * wc * 2 - sc * .8 - t * .15) % (wc * 2) + wc * 2) % (wc * 2) - wc; if (Math.abs(x) > wide(zc) + 4) continue; y = v.g + EYE + (2.4 + hash(i * 3.3) * 6.4) * (DIST - zc) / DIST * .72;
       for (var pass = 0; pass < 2; pass++) for (e = pass; e < 7 - pass; e++) { var cu = e / 6 * 2 - 1, ch = 1 - cu * cu, ck = hash(i * 13 + e * 3.7), cr = (.5 + ch * .62 + ck * .22) * cs; Q.face(11, x + (cu * 2.1 + (ck - .5) * .3 + pass * .1) * cs, y + (ch * (.3 + ck * .35) + pass * .2) * cs, zc + pass * .05, cr * (pass ? .86 : 1.06), pass ? hi : lo, pass ? .62 : .8, .1, 0, cr * (pass ? .66 : .8)); } }
     // the land: a piece keeps the look it had when it came over the horizon; colours melt into the next land
-    for (i = first; i <= end; i++) { j = kind('g', i, z); var prev = cells['g:' + (i - 1)], pp = cells['g:' + (i - 2)], A0 = L[j], mixing = prev != null && prev !== j ? .4 : pp != null && pp !== j ? .72 : 1; c = tmp.set(A0.g[0]).lerp(new G.T.Color(A0.g[1]), .35 + .3 * hash(i * 1.7)); if (mixing < 1) c = c.clone().lerp(new G.T.Color(L[mixing === .4 ? prev : pp].g[1]), 1 - mixing); x = i * SOIL - sc; if (A0.w) { w0 = Math.min(w0, x - SOIL / 2); w1 = Math.max(w1, x + SOIL / 2); wet = A0; continue; }
-      var hex = '#' + c.getHexString(); pools.soil.put(x, v.g, 0, 0, 1, { color: hex }); if (j !== 8 && j !== 9 && j !== 11) pools.blades.put(x, v.g, 0, 0, 1, { color: '#' + c.clone().lerp(new G.T.Color(A0.g[1]), .6).multiplyScalar(1.5).getHexString() }); if (A0.road) pools.road.put(x, v.g, 0, 0, 1, { color: A0.road });
+    for (i = first; i <= end + 2; i++) kind('g', i, z);
+    // the colour where two pieces meet: the four pieces around it together, the sea left out
+    function meet(i) { var out = new G.T.Color(0, 0, 0), n = 0; for (var q = i - 2; q < i + 2; q++) { var l = cells['g:' + q] == null ? null : L[cells['g:' + q]]; if (!l || l.w) continue; out.add(tmp.set(l.g[0]).lerp(m2.set(l.g[1]), .35 + .3 * hash(q * 1.7))); n++; } return out.multiplyScalar(1 / Math.max(1, n)); }
+    var cb = meet(first), ce;
+    for (i = first; i <= end; i++, cb = ce) { j = cells['g:' + i]; var A0 = L[j]; ce = meet(i + 1); x = i * SOIL - sc; if (A0.w) { w0 = Math.min(w0, x - SOIL / 2); w1 = Math.max(w1, x + SOIL / 2); wet = A0; continue; }
+      if (pools.soil.n < pools.soil.max) next.setXYZ(pools.soil.n, ce.r, ce.g, ce.b);
+      pools.soil.put(x, v.g, 0, 0, 1, { color: cb }); c = cb.clone().lerp(ce, .5); if (j !== 8 && j !== 9 && j !== 11) pools.blades.put(x, v.g, 0, 0, 1, { color: c.lerp(m2.set(A0.g[1]), .6).multiplyScalar(1.5).clone() }); if (A0.road) pools.road.put(x, v.g, 0, 0, 1, { color: A0.road });
       if (Math.abs(x) > v.half + 5) continue;
       for (y = 0; y < 5; y++) { h = hash(i * 7.3 + y * 2.9); var fx = x + (y / 5 - .5) * SOIL + h, fz = way(fx + sc) + (y % 2 ? 1.5 + h * 2.2 : -1.35 - h * .5), what = hash(i * 1.9 + y * 5.1); if (A0.bloom && what < .62) pools['f' + j + (what < .36 ? '_0' : '_1')].put(fx, v.g, fz, h * 6, .7 + h * .4); else if (A0.road && what < .8) pools.fence.put(fx, v.g, way(fx + sc) + 1.25, -.05, 1); else pools.stone.put(fx, v.g, fz, h * 6, .7 + h * .8, { color: j === 6 || j === 9 ? '#e8f2ff' : A0.g[1] }); }
       if (A0.road && i % 2 === 0) { y = way(sc + x) - .98; pools.lamp.put(x, v.g, y, 0, 1); Q.glow(x, v.g + 1.28, y + .2, .75, '#ffb850', .7); Q.flat(0, x, v.g + .12, y + .4, 1.9, '#ffb050', .55, .1, 1, 1.2); }
     }
+    next.needsUpdate = true;
     sea.visible = !!wet; if (wet) { U = sea.material.uniforms; U.x0.value = w0; U.x1.value = w1; U.off.value = sc % 4000; U.a.value.set(wet.g[0]).multiplyScalar(.62); U.b.value.set(wet.g[1]); U.mx.value = (v.W * ((v.H > v.W ? .76 : .8) - .5)) / v.u; U.mc.value.set(wet.sun); sea.position.set(0, v.g - .06, -20); sea.updateMatrixWorld(); }
     var layers = [[2.5, -2.2, 2.4, 1, .82], [2.7, -6, 4, 1.35, .86], [3.7, -12, 7, 1.8, .9]];
     layers.forEach(function (l, n) { var W = wide(l[1] - l[2]) + 3, a = Math.floor((sc - W) / l[0]), b = Math.ceil((sc + W) / l[0]); for (i = a; i <= b; i++) { var h = hash(i * 3.7 + n * 19 + 1); if (h > l[4]) continue; j = kind('p' + n, i, z); var m = Math.floor(hash(i * 5.3 + n * 7) * 3), s = l[3] * (.8 + hash(i * 2.9 + n) * .5), zz = l[1] - hash(i * 7.1 + n) * l[2], xx = i * l[0] - sc + h * l[0] * .5, bob = L[j].w && j === 2 || j === 9 ? Math.sin(t * 1.4 + i) * .06 : 0; pools['p' + j + '_' + m].put(xx, v.g + bob, zz, (hash(i * 4.1) - .5) * .9, s, { rz: L[j].w && j !== 3 ? Math.sin(t * 1.1 + i) * .04 : 0 });

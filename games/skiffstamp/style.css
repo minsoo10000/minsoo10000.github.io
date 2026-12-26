@@ -180,3 +180,6 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
   #instruments { width: 456px; grid-template-columns: auto minmax(190px, 1fr) auto; gap: 4px 12px }
   #instruments .alt, #instruments .speed { min-width: 92px } #motionN, #airN, #flightTask { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 }
+/* round 9: on its side the launch hint stands on one line, clear of the button */
+#readyTip { text-wrap: balance }
+@media (orientation: landscape) and (max-height: 520px) { #ready { padding-inline: 34vw 3vw } #readyTip { font-size: 15px } }

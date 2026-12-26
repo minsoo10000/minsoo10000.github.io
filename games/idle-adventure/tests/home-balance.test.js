@@ -84,7 +84,7 @@ try {
   test('Korean and English separate permanent and cumulative bonus from reset current levels', () => {
     for (const lang of ['ko','en']) {
       L.setLang(lang);
-      const text = L.t('home.tripGain') + ' ' + L.t('home.permanent') + ' ' + L.t('home.previewOnly') + ' ' + L.t('home.diminish');
+      const text = L.t('home.tripGain') + ' ' + L.t('home.permanent') + ' ' + L.t('home.previewOnly') + ' ' + L.t('home.diminish') + ' ' + L.t('home.reset');   // the page always lists what starts over
       assert.ok(!/undefined|NaN/.test(text));
       assert.ok(lang === 'ko' ? /영구/.test(text) && /누적/.test(text) && /레벨/.test(text) : /Permanent/.test(text) && /Total/.test(text) && /levels/.test(text));
     }

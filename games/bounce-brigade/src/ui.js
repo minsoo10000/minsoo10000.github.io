@@ -691,7 +691,8 @@
       if (!live3) { g.fillStyle = base + (m === 1 ? 0.03 : m === 2 ? 0.07 : 0.11) + f * 0.35 + ')'; g.fillRect(x + 1, top + 1, w - 2, h - 1); }
       g.fillStyle = base + (m === 1 ? 0.35 : 0.85) + ')'; g.fillRect(x + 3, GG.H - 3, w - 6, 3);
       if (st.phase !== 'over' && st.lx >= x && st.lx < x + w && (st.phase !== 'fly' || st.volley && st.volley.launched < st.volley.list.length)) continue;   // the cannon stands here with a number of its own
-      label('×' + m, x + w / 2, GG.H - 6, m === 3 ? 13 : m === 2 ? 12 : 9.5, m === 3 ? '#ffe27a' : m === 2 ? '#bfe9ff' : 'rgba(225, 232, 250, 0.72)');
+      var mid = x + w / 2, off = mid - st.lx, room = w * .62; if (Math.abs(off) < room && Math.abs(off) > 1) mid = Math.max(w * .3, Math.min(GG.W - w * .3, st.lx + (off > 0 ? room : -room)));   // the slot beside the cannon moves its number out from under the cannon's
+      label('×' + m, mid, GG.H - 6, m === 3 ? 13 : m === 2 ? 12 : 9.5, m === 3 ? '#ffe27a' : m === 2 ? '#bfe9ff' : 'rgba(225, 232, 250, 0.72)');
     }
   }
   // the next volley, in firing order: special balls first, then the plain ones. It stands under the board, so the numbers of the slots stay free

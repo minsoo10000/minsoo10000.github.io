@@ -329,7 +329,7 @@ function draw(dt) {
   } else {
     const px = view.x, y = view.y, ppm = view.ppm, X = m => px + (m - run.dist) * ppm;
     const unit = Math.max(25, 25 * Math.pow(2, Math.floor(Math.log2(stats(run.levels, run.craft).height / 62))));
-    for (const metres of [0, unit, unit * 2, unit * 4]) {
+    if (mode !== 'result' && mode !== 'pick') for (const metres of [0, unit, unit * 2, unit * 4]) {   // the marks do not shine through a sheet
       const ay = metres ? yOf(metres) : ground(); if (ay < H * .24 || ay > H * .87) continue;
       c.save(); c.strokeStyle = '#e9f1ff3a'; c.lineWidth = 1; c.setLineDash([3, 9]); c.beginPath(); c.moveTo(W * .7, ay); c.lineTo(W - 12, ay); c.stroke(); c.restore();
       if (metres || H >= 420) text(metres ? N(metres) + ' m' : say('Ground · 0 m', '지면 · 0 m'), W - 16, ay - 5, 13, '#e9f1ff', 'right');   // on a phone's side the place names stand on that very line

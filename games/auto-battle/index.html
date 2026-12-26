@@ -2952,6 +2952,7 @@ button:disabled{cursor:default}
     'flow.auto': ['자동 사용', 'Auto'],
     'flow.ready': ['준비 완료', 'Ready'], 'flow.readyKey': ['준비 · Space', 'Ready · Space'],
     'flow.interrupt': ['지금 차단 가능', 'Interrupt ready'],
+    'gift.gold': ['금화 +{n}', 'Gold +{n}'],
     'flow.cooldown': ['재충전 {s}초', 'Charging {s}s'],
     'flow.clearedShots': ['날아오던 탄 {n}개 제거', 'Cleared {n} incoming shots'],
     'flow.damageBurst': ['차단할 예고 공격은 없었어요 · 가까운 적을 태워요', 'No telegraphed attack to interrupt · burning nearby foes'],
@@ -3224,7 +3225,7 @@ button:disabled{cursor:default}
     'camp.buy': ['{a} 금화', '{a} gold'],
     'camp.bought': ['올렸어요: {a} Lv {b}', 'Upgraded: {a} Lv {b}'],
     'camp.mastery': ['숙련', 'Mastery'],
-    'camp.masteryD': ['여정에서 스테이지를 지킬 때마다 올라요. 레벨마다 피해와 모닥불 +3%. 다음 레벨까지 {a}', 'Grows each time you keep a stage on a journey. +3% damage and fire per level. {a} to next level'],
+    'camp.masteryD': ['여정에서 스테이지를 지킬 때마다 올라요. 레벨마다 피해와 모닥불 +3%. 다음 레벨까지 경험치 {a}', 'Grows each time you keep a stage on a journey. +3% damage and fire per level. {a} XP to the next level'],
     'camp.revive': ['다시 타오를 때 모닥불 {a}%', 'Revives with {a}% fire'],
     'close': ['닫기', 'Close'],
     'codex.title': ['도감', 'Book'],
@@ -5018,7 +5019,7 @@ button:disabled{cursor:default}
     root.GameGift.card($('btnPlay') && $('btnPlay').parentNode, {
       key: 'ember', before: $('btnDrill'), lang: function () { return EKL.lang; },
       show: function () { return (d.runs | 0) > 0 && !d.run; },
-      label: function (day) { return '● +' + num(GIFT_GOLD[day - 1]); },
+      label: function (day) { return t('gift.gold', { n: num(GIFT_GOLD[day - 1]) }); },
       onClaim: function (day) { d.gold += GIFT_GOLD[day - 1]; d.goldTotal += GIFT_GOLD[day - 1]; save(); $('goldN').textContent = num(d.gold); }
     });
   }
@@ -5576,7 +5577,7 @@ button:disabled{cursor:default}
     var impact = (situation.impact / speed).toFixed(speed > 1 ? 2 : 1);
     var timing = { w: Math.round(50 / speed) / 100, d: 3 / speed, s: impact };
     setT($('flareTime'), 'ft', situation.auto ? t('flow.auto') : cd ? t('flow.cooldown', { s: cd }) : t(situation.attack || situation.blocks ? 'flow.interrupt' : ui.desk ? 'flow.readyKey' : 'flow.ready'));
-    setT($('logTime'), 'lt', st.logCd > 0 ? Math.ceil(st.logCd / seconds) + 's' : '');
+    setT($('logTime'), 'lt', st.logCd > 0 ? t('flow.cooldown', { s: Math.ceil(st.logCd / seconds) }) : '');
     var goal = t('goal.skill', { n: num(st.lv + 1), x: num(Math.max(0, Math.ceil(EK.needXp(st.lv) - st.xp))) });
     if (st.phase === 'fight' && !st.over) {
       if (situation.auto) goal = t('flare.situationAuto');

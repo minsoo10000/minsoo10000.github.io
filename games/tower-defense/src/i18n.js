@@ -625,7 +625,7 @@
   S.ko["plan.mergeField"]="두 등불이 한자리로 모여요"; S.en["plan.mergeField"]="Two lanterns become one on this tile";
   S.ko["plan.mergeHand"]="손에 든 등불을 하나 써요"; S.en["plan.mergeHand"]="Uses one lantern from your hand";
   S.ko["plan.mergeGrade"]="합치면 ★{n}"; S.en["plan.mergeGrade"]="Merged: ★{n}";
-  S.ko["plan.materialField"]="재료: {name} ★{g} · {row}행 {col}열"; S.en["plan.materialField"]="Uses {name} ★{g} · row {row}, col {col}";
+  S.ko["plan.materialField"]="재료: 점선 끝의 {name} ★{g}"; S.en["plan.materialField"]="Uses the {name} ★{g} at the dotted line";
   S.ko["plan.materialHand"]="재료: 손의 {name} ★{g}"; S.en["plan.materialHand"]="Uses {name} ★{g} from hand";
   S.ko["plan.fieldCount"]="정원 {a} → {b}개"; S.en["plan.fieldCount"]="Field {a} → {b}";
   S.ko["plan.afterReach"]="합성 후: 길 {ground}% · 하늘길 {air}%"; S.en["plan.afterReach"]="After merge: ground {ground}% · air {air}%";

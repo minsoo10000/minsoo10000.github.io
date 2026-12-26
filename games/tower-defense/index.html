@@ -1536,6 +1536,28 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 @media(max-width:739px) and (max-height:670px) { body:has(#game.on):has(#game > #tip.on) #toast { top:calc(142px + var(--safe-t)); } }
 /* beside the garden there is room for what the merge gives; where the two stand is seen on the garden itself */
 @media(min-width:840px) and (max-height:640px) { .merge-planning .merge-material, .merge-planning .merge-material + br { display:none; } }
+
+/* ---- improvement round 9 ---- */
+/* six or more kinds of lantern travel on in rows of four, so no name runs into the next */
+@media(orientation:portrait) and (max-width:534px){
+  #endOv .carry-lanterns.many{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 4px}
+  #endOv .carry-lanterns.many>*{max-width:none}#endOv .carry-lanterns.many canvas{width:30px;height:30px}
+}
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:520px){#endOv .carry-lanterns.many>*{flex:1 1 0;min-width:0;word-break:keep-all;text-align:center;line-height:1.15}#endOv .carry-lanterns.many small{font-size:10.5px}}
+/* a phone on its side: the merge card says it in lines that end */
+@media(orientation:landscape) and (max-height:500px){.merge-planning .merge-why{display:none}}
+/* a wide title: the present waits beside the settings, in sight, instead of under the last row */
+@media(min-width:535px) and (min-aspect-ratio:5/4){
+  #title>.gbgift{grid-row:1;grid-column:2;justify-self:start;align-self:center;margin:0;width:auto;max-width:calc(100% - 118px)}
+}
+@media(orientation:landscape) and (max-height:500px){
+  #title>.gbgift{padding:3px 5px 3px 10px;font-size:12px;line-height:1.25;gap:8px}#title>.gbgift b{font-size:12px}#title>.gbgift .gbdots{display:none}#title>.gbgift button{min-height:36px;padding:4px 10px;font-size:13px}
+}
+/* a low phone, with a present: the picture gives way so that upgrades, book and map stay on the screen */
+@media(orientation:portrait) and (max-width:534px) and (max-height:760px){
+  #title:has(>.gbgift:not(.done)) .hero{max-height:118px;overflow:hidden}
+  #title:has(>.gbgift) :is(#dailyInfo,#weeklyInfo){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+}
 </style>
 </head>
 <body>
@@ -5350,7 +5372,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   S.ko["plan.mergeField"]="두 등불이 한자리로 모여요"; S.en["plan.mergeField"]="Two lanterns become one on this tile";
   S.ko["plan.mergeHand"]="손에 든 등불을 하나 써요"; S.en["plan.mergeHand"]="Uses one lantern from your hand";
   S.ko["plan.mergeGrade"]="합치면 ★{n}"; S.en["plan.mergeGrade"]="Merged: ★{n}";
-  S.ko["plan.materialField"]="재료: {name} ★{g} · {row}행 {col}열"; S.en["plan.materialField"]="Uses {name} ★{g} · row {row}, col {col}";
+  S.ko["plan.materialField"]="재료: 점선 끝의 {name} ★{g}"; S.en["plan.materialField"]="Uses the {name} ★{g} at the dotted line";
   S.ko["plan.materialHand"]="재료: 손의 {name} ★{g}"; S.en["plan.materialHand"]="Uses {name} ★{g} from hand";
   S.ko["plan.fieldCount"]="정원 {a} → {b}개"; S.en["plan.fieldCount"]="Field {a} → {b}";
   S.ko["plan.afterReach"]="합성 후: 길 {ground}% · 하늘길 {air}%"; S.en["plan.afterReach"]="After merge: ground {ground}% · air {air}%";
@@ -7355,6 +7377,12 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       for (var up = 0; up < 4 && self.texts.some(function (q) { return q.life > 0.3 && Math.abs(q.y - y) < 0.38 && Math.abs(q.x - x) < 0.5 + 0.11 * (String(s).length + String(q.s).length); }); up++) y -= 0.4;
       self.texts.push({ x: x, y: y, s: s, c: color, size: size || 0.32, life: 0.9, max: 0.9, vy: vy == null ? -0.9 : vy });
     }
+    // one streak on the screen at a time: while its word is still up it counts on in place, instead of a new word for every four
+    function streakText(e) {
+      var s = root.LGI ? root.LGI.t('streak', { n: self.streak }) : self.streak + '연속!';
+      for (var k = self.texts.length - 1; k >= 0; k--) { var t = self.texts[k]; if (t.st && t.life > 0.1) { t.s = s; t.life = t.max; return; } }
+      text(e.x, Math.max(0.7, e.y - 0.6), s, '#ffe7a0', 0.36, -0.5); self.texts[self.texts.length - 1].st = true;
+    }
     // damage numbers: hits on the same shadow close together add up into one number that keeps rising,
     // and a new number never starts on top of another one, so a crowd at the entrance stays readable
     function dmgText(e) {
@@ -7428,7 +7456,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
             goldText(e);
             ring(e.x, e.y, (e.r || 0.25) * 1.6, 'rgba(255,255,255,0.8)', 0.22, 0.05);
             self.streak = self.time - self.lastKill < 0.6 ? self.streak + 1 : 0; self.lastKill = self.time;
-            if (self.streak >= 4 && self.streak % 4 === 0) text(e.x, e.y - 0.6, root.LGI ? root.LGI.t('streak', { n: self.streak }) : self.streak + '연속!', '#ffe7a0', 0.36, -0.9);
+            if (self.streak >= 4 && self.streak % 4 === 0) streakText(e);
             if (e.boss) { shake(10); ring(e.x, e.y, 2.5, '#c9a2ff', 0.8, 0.12); self.hold = Math.max(self.hold, 0.12); self.white = 0.25; }
             if (e.boss) { sound && sound('bossdie'); } else { sound && sound('kill', self.streak); }
             // a foe stopped in the last tenth of the path: a close call, praised at most every 2.5 s
@@ -7609,14 +7637,19 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
         });
       });
       // words are placed on the finished picture, so two of them never print across each other: the later one steps up (and stays there while it lives)
-      var put = [];
+      var put = [], wide = canvas.width / ctx.getTransform().a;
       self.texts = self.texts.filter(function (t) {
         t.life -= dt; if (t.life <= 0) return false;
         t.y += t.vy * dt; t.vy *= Math.pow(0.95, dt * 60);
-        var f = t.life / t.max, sc = f > 0.8 ? 1 + (f - 0.8) * 2 : 1, p = D3.point(t.x, t.y, .3), hh = t.size * T * 1.12, hw = hh * .32 * (String(t.s).length + .6), y = p.y - (t.up || 0), step;
-        for (step = 0; step < 6; step++) { var hit = put.filter(function (q) { return Math.abs(q.x - p.x) < q.w + hw && Math.abs(q.y - y) < (q.h + hh) * .46; })[0]; if (!hit) break; y = hit.y - (hit.h + hh) * .47; }
-        y = Math.max(y, hh * .6); t.up = p.y - y; p.y = y; put.push({ x: p.x, y: y, w: hw, h: hh });
-        ctx.globalAlpha = Math.min(1, f * 2); ctx.font = '800 ' + Math.round(t.size * T * 1.12 * sc) + FONT;
+        var f = t.life / t.max, sc = f > 0.8 ? 1 + (f - 0.8) * 2 : 1, p = D3.point(t.x, t.y, .3), hh = t.size * T * 1.12, y = p.y - (t.up || 0), step;
+        ctx.font = '800 ' + Math.round(hh) + FONT; var hw = ctx.measureText(t.s).width / 2 + hh * .12;
+        p.x = Math.max(hw, Math.min(wide - hw, p.x));   // whole words, also beside the edge
+        function hit(at) { return put.filter(function (q) { return Math.abs(q.x - p.x) < q.w + hw && Math.abs(q.y - at) < (q.h + hh) * .46; })[0]; }
+        for (step = 0; step < 6; step++) { var on = hit(y); if (!on) break; y = on.y - (on.h + hh) * .47; }
+        y = Math.max(y, hh * .6);
+        if (hit(y)) return true;   // no room left under the top edge: the word already there is read, this one waits
+        t.up = p.y - y; p.y = y; put.push({ x: p.x, y: y, w: hw, h: hh });
+        ctx.globalAlpha = Math.min(1, f * 2); ctx.font = '800 ' + Math.round(hh * sc) + FONT;
         ctx.lineWidth = Math.max(2.5, T * 0.09); ctx.strokeStyle = 'rgba(6,10,20,0.82)';
         ctx.strokeText(t.s, p.x, p.y); ctx.fillStyle = t.c; ctx.fillText(t.s, p.x, p.y); return true;
       });
@@ -9899,10 +9932,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (G.mergePlanState===st && G.mergePlanKey===key) return G.mergePlanHtml;
     var p=Plan.merge(st,tw,mp); if (!p) return '';
     G.mergePlanState=st; G.mergePlanKey=key;
-    var materialTile=mp.tower ? VIEW.tile(mp.tower.x,mp.tower.y) : null;
-    var source=mp.tower ? t('plan.materialField',{name:tname(mp.item.t),g:N(mp.item.g),row:N(materialTile.y+1),col:N(materialTile.x+1)}) : t('plan.materialHand',{name:tname(mp.item.t),g:N(mp.item.g)});
+    var source=mp.tower ? t('plan.materialField',{name:tname(mp.item.t),g:N(mp.item.g)}) : t('plan.materialHand',{name:tname(mp.item.t),g:N(mp.item.g)});
     var reach=t('plan.afterReach',{ground:footprintPercent(p.after.ground),air:footprintPercent(p.after.air)})+(p.after.airPower<1?' · '+t(p.after.airPower?'placement.lowAir':'placement.noAir'):'');
-    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(attackSample(p.stats))+'</b><br><span class="merge-material">'+esc(source)+'</span><br>'+esc(t('plan.fieldCount',{a:N(p.from),b:N(p.to)}))+' · '+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'<br><span class="merge-reach">'+esc(reach)+'</span></p>';
+    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(attackSample(p.stats))+'</b><br><span class="merge-material">'+esc(source)+'</span><br>'+esc(t('plan.fieldCount',{a:N(p.from),b:N(p.to)}))+'<span class="merge-why"> · '+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'</span><br><span class="merge-reach">'+esc(reach)+'</span></p>';
     return G.mergePlanHtml;
   }
 
@@ -10365,6 +10397,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       if (same) same.n++; else kinds.push({ t: item.t, g: item.g, n: 1 });
     });
     kinds.sort(function (a, b) { return (b.g || 1) - (a.g || 1); });
+    if (kinds.length > 5) row.classList.add('many');
     kinds.slice(0, 12).forEach(function(item) {
       var card = el('span','carry-unit'); card.appendChild(icon('tower',item.t,36,Math.min(2,(item.g||1)-1),item.g));
       card.appendChild(el('small','',esc(tname(item.t))+' ★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')));row.appendChild(card);
