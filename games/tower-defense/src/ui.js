@@ -73,7 +73,9 @@
   var SCREENS = ['title', 'maps', 'guide', 'shop', 'game'];
   function show(id) {
     dismissDatedReplacement(false);
+    var fresh = id !== 'game' && !$(id).classList.contains('on');
     SCREENS.forEach(function (s) { $(s).classList.toggle('on', s === id); });
+    if (fresh) $(id).scrollTop = 0;   // a page opened again starts at its first line
     if (ADS) ADS.setPlaying(id === 'game' && G.st && !G.st.result && !G.paused);
     if (id === 'title') drawTitle();
     tuneMood();
@@ -2030,7 +2032,7 @@
     if (ADS) ADS.slot($('adSlot'));
     eOv.dataset.result = result;
     $('eKicker').textContent = t({trial:'end.kickerTrial', clear:'end.kickerClear', chapter:'end.kickerChapter', retreat:'end.kickerRetreat'}[result]);
-    eOv.classList.add('on');
+    eOv.classList.add('on'); eOv.querySelector('.dialog').scrollTop = 0;
     $('game').inert = true;
     var gift = $('treasure').style.display !== 'none' && $('treasure').querySelector('button');
     var nextAction = gift || ['eNext','eRetry','eMaps'].map($).find(function(b){ return b.style.display !== 'none' && b.classList.contains('big'); });

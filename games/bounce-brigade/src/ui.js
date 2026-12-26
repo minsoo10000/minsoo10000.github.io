@@ -122,9 +122,10 @@
   var screenId = '', shopReturn = 'title';
   function show(id) {
     if (id !== screenId && padFocus && document.activeElement === padFocus && padFocus.blur) padFocus.blur();
-    screenId = id;
+    var fresh = screenId !== id; screenId = id;
     var wasPaused = $('pause').classList.contains('on'), wasPicking = $('pick').classList.contains('on');
     SCREENS.concat(OVERLAYS).forEach(function (s) { var e = $(s); if (e) e.classList.toggle('on', s === id); });
+    if (fresh && $(id)) $(id).scrollTop = 0;   // a page opened again starts at its first line
     if (OVERLAYS.indexOf(id) >= 0 && st) $('play').classList.add('on');
     if (id === 'pause') pauseFocus();
     else if (id === 'ask') { $('play').setAttribute('inert', ''); if ($('btnAskKeep').focus) $('btnAskKeep').focus({ preventScroll: true }); }
@@ -404,7 +405,7 @@
     var si = st.stageNo ? B.stageInfo(st.stageNo) : null;
     if (si && B.stageInfo(st.stageNo + 1)) {
       var toBoss = 0; while (!B.stageInfo(st.stageNo + toBoss).boss && toBoss < 20) toBoss++;
-      $('hStage').textContent += ' · ' + (toBoss ? words('👑 두목까지 ' + toBoss, '👑 boss in ' + toBoss) : words('👑 두목 판!', '👑 BOSS!'));
+      $('hStage').textContent += ' · ' + (toBoss ? words('👑 두목까지 ' + toBoss, '👑 boss\u00a0in\u00a0' + toBoss) : words('👑 두목 판!', '👑 BOSS!'));
     }
     $('hScore').textContent = fmt(st.score);
     var sp = '';

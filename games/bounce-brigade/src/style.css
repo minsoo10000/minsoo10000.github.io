@@ -523,3 +523,9 @@ canvas.in3d { background:none!important; }
 
 /* round 9: a setting that needs two lines keeps air above and below them */
 .tog{padding-block:10px;line-height:1.35}.tog>span{min-width:0;word-break:keep-all;text-wrap:balance}
+
+/* ---- improvement round 10 ---- */
+/* touch: the hint beside the ball already says how to aim, once is enough */
+@media(pointer:coarse){#play .tools .nativeControl{display:none}}
+/* an ordinary laptop window: map, shop and book stand a little larger */
+@media(min-width:1200px) and (max-width:1499px) and (min-height:700px){.screen:not(#play):not(#title){zoom:1.2}}

@@ -543,7 +543,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* title: the picture fades into the night, and the name sits clear of it */
 #title .titleCover .art,#title .titleCover .art svg{max-height:none}
-#title .titleCover .art{height:clamp(120px,27vh,230px);width:calc(100% + 32px);margin:-6px -16px 0;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+#title .titleCover .art{height:clamp(120px,27vh,230px);width:calc(100% + 32px);margin:-6px -16px 0;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 72%,transparent)}
 #title .titleCover .art svg{width:100%;height:100%}
 #title .eyebrow{margin:2px 0 4px}
 #title .logo{font-size:clamp(34px,10vw,46px);line-height:1.12;margin:0 0 6px;font-weight:800;text-shadow:0 2px 18px #ff8a3c55}
@@ -793,6 +793,8 @@ button:disabled{cursor:default}
 /* only the reward that just stopped pops; the ones before it, and the open chest, stay still */
 .slot.got.was{animation:none}.chestBox:has(.slot.was) .chestPic.open{animation:none}
 /* round 9: (a grid item with a z-index lifts its picture over the row above it, even when static) the way back, the coins and the best stage stand on the picture */
+/* round 10: an upright tablet: the picture melts into the page at its sides too, not only above and below */
+@media(orientation:portrait) and (min-width:520px){#title .titleCover .art{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(transparent,#000 22%,#000 72%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(transparent,#000 22%,#000 72%,transparent);mask-composite:intersect}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -3024,7 +3026,7 @@ button:disabled{cursor:default}
     'journey.now': ['{a}번째 여정 · 지금 {b}{c}', 'Journey {a} · now at {b}{c}'],
     'journey.lv': [' · 레벨 {a}', ' · Lv {a}'],
     'journey.last': ['지난 여정 {a}', 'Last journey: {a}'],
-    'journey.lastTo': ['{a}까지', 'reached {a}'],
+    'journey.lastTo': ['{a}까지', 'kept the fire through {a}'],
     'journey.lastNone': ['1-1에서 멈춤', 'stopped at 1-1'],
     'journey.farthest': [' · 가장 멀리 {a}', ' · farthest {a}'],
     'journey.hint': ['불이 꺼지면 1\u2060-\u20601부터 다시 가요. 야영지와 별은 남아요.', 'If the fire goes out you start again at 1\u2060-\u20601. Camp and stars stay.'],
@@ -5102,8 +5104,11 @@ button:disabled{cursor:default}
   function rndSeed() { return Math.floor(Math.random() * 4294967295) >>> 0; }
 
   function show(id) { ['title', 'play'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
+  // a window opened again starts at its first line, wherever it was left
+  function toTop(e) { e.scrollTop = 0; if (e.querySelectorAll) Array.prototype.forEach.call(e.querySelectorAll('div,section'), function (x) { if (x.scrollTop) x.scrollTop = 0; }); }
   function openO(id) {
-    $(id).classList.add('on');
+    var was = $(id).classList.contains('on');
+    $(id).classList.add('on'); if (!was) toTop($(id));
     if (id === 'pause') pauseFocus();
     if (id === 'offer') {
       $('toast').classList.remove('on');   // a short note never lies on the cards
@@ -5545,7 +5550,7 @@ button:disabled{cursor:default}
         case 'guard': EKA.lvl(); if (coach && !coach.g) { coach.g = 1; } break;
         case 'log': EKA.pick(); break;
         case 'warn': if (coach && !coach.w) { coach.w = 1; banner('<small>' + esc(t('coach.2')) + '</small>', 2200); } break;
-        case 'chest': toast(t('chest.drop')); break;
+        case 'chest': if (st.phase !== 'offer') toast(t('chest.drop')); break;   // already open: the note would lie over the chest
         case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
         case 'hot': if (hotRun !== st.key) { hotRun = st.key; banner('<small>' + esc(t('hot')) + '</small>', 1600); } break;
         case 'chill': banner('<small>' + esc(t('chill')) + '</small>', 1200); break;
@@ -6174,7 +6179,7 @@ button:disabled{cursor:default}
     if (codexTab === 'foe' && $('codexBody').querySelectorAll) Array.prototype.forEach.call($('codexBody').querySelectorAll('canvas[data-foe]'), function (c) { if (c.dataset.foe && c.getContext) EKR.foeIcon(c, c.dataset.foe); });
     Array.prototype.forEach.call($('codexTabs').children, function (b) { b.classList.toggle('on', b.dataset.tab === codexTab); });
   }
-  $('codexTabs').addEventListener('click', function (e) { var x = e.target; if (x && x.dataset && x.dataset.tab) { codexTab = x.dataset.tab; renderCodex(); } });
+  $('codexTabs').addEventListener('click', function (e) { var x = e.target; if (x && x.dataset && x.dataset.tab) { codexTab = x.dataset.tab; renderCodex(); toTop($('codex')); } });
   $('btnCodex').addEventListener('click', function () { renderCodex(); openO('codex'); });
   $('btnCodexClose').addEventListener('click', function () { closeO('codex'); });
 

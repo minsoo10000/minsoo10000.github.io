@@ -274,6 +274,7 @@
   // the title screen names this week's rule and the season, so a returning player sees what is different this time
   function titleInfo() {
     var tw = $('titleWeek'), ts = $('titleSeason'); if (!tw || !ts) return;
+    $('ovTitle').classList.toggle('fresh', !d.started);   // before the very first start the words of the week and the season mean nothing yet
     var w = weekNow().rule, se = seasonNow(), lk = seasonLook();
     tw.textContent = t('week.title') + ' · ' + t('week.line', { name: nm(w), desc: L.desc(w) });
     ts.textContent = t('title.seasonTarget', { season: lk.name, region: regName(se.ri) });
@@ -1186,7 +1187,7 @@
       '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
       '<p class="small center">' + esc(L.pd(h)) + '</p>' +
       '<p class="small center joinSeat">' + esc(t(here ? 'join.seat' : 'join.bench', {n:IA.party(d).indexOf(id)+1})) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
-      '<button class="ghost wide" data-act="hero" data-id="' + id + '">' + esc(t('flow.meetHero')) + '</button><button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>' + (id==='morae'?drillEntry():'');
+      '<div class="joinMore"><button class="ghost wide" data-act="hero" data-id="' + id + '">' + esc(t('flow.meetHero')) + '</button>' + (id==='morae'?drillEntry():'') + '</div><button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>';
     IA.shinyTold(d, id);
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
   }

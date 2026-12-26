@@ -1569,6 +1569,14 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 }
 /* on a tablet the picture reaches up behind the row at the top: the way back, the language and the settings stand on it */
 @media(max-aspect-ratio:1249/1000){#title .ttop{position:relative;z-index:2}}
+
+/* ---- improvement round 10 ---- */
+/* six or more lanterns travel along on a phone with its browser bars: the way home stands whole under them */
+@media(orientation:portrait) and (max-width:534px) and (max-height:720px){
+  #endOv .dialog:has(.carry-lanterns.many){gap:8px;padding-block:14px}#endOv .dialog:has(.carry-lanterns.many) .edition{display:none}#endOv .dialog:has(.carry-lanterns.many) .bigstars{font-size:36px;line-height:1.1}
+}
+/* an ordinary laptop window: upgrades, book and map were printed small over an empty lower half */
+@media(min-width:1200px) and (max-width:1699px) and (min-height:700px) and (min-aspect-ratio:5/4){.screen:not(#game):not(#title){zoom:1.2}}
 </style>
 </head>
 <body>
@@ -4814,7 +4822,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'placement.note': '범위 안 이동 거리 비율 · 피해 예측 아님',
       'placement.delta': '{name}: 지상 {a} → {b}% / 비행 {c} → {d}%',
       'drag.paths': '{name}: 지상 경로 {a} → {b}',
-      'field.title': '수호자의 전술 수첩', 'field.entry': '분홍빛 관문',
+      'field.title': '수호자의 전술 수첩', 'field.entry': '그림자가 나오는 관문',
       'field.entryNote': '다음 적이 이 입구에서 나와요. 돌길의 화살표가 이동 방향을 알려줘요.',
       'field.lanterns': '놓기 전 비교', 'field.lanternsNote': '등불을 끌어 지상 경로 범위를 미리 확인하세요. 찬 칸에 놓으면 합치는 대신 자리를 바꿔요.',
       'end.kickerClear': '정원 방어 완료', 'end.kickerChapter': '챕터 방어 완료', 'end.kickerRetreat': '원정 기록',
@@ -5014,7 +5022,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       'placement.note': 'Travel inside range, not predicted damage',
       'placement.delta': '{name}: ground {a} → {b}% / air {c} → {d}%',
       'drag.paths': '{name}: ground segments {a} → {b}',
-      'field.title': 'Keeper’s field notes', 'field.entry': 'The pink gate',
+      'field.title': 'Keeper’s field notes', 'field.entry': 'The shadow gate',
       'field.entryNote': 'The next shadow enters here. Stone arrows reveal its ground route.',
       'field.lanterns': 'Plan before dropping', 'field.lanternsNote': 'Drag a lantern to compare ground coverage. A drop on an occupied tile swaps the pair instead of merging.',
       'end.kickerClear': 'Garden secured', 'end.kickerChapter': 'Chapter secured', 'end.kickerRetreat': 'Expedition record',
@@ -8424,7 +8432,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   var SCREENS = ['title', 'maps', 'guide', 'shop', 'game'];
   function show(id) {
     dismissDatedReplacement(false);
+    var fresh = id !== 'game' && !$(id).classList.contains('on');
     SCREENS.forEach(function (s) { $(s).classList.toggle('on', s === id); });
+    if (fresh) $(id).scrollTop = 0;   // a page opened again starts at its first line
     if (ADS) ADS.setPlaying(id === 'game' && G.st && !G.st.result && !G.paused);
     if (id === 'title') drawTitle();
     tuneMood();
@@ -10381,7 +10391,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (ADS) ADS.slot($('adSlot'));
     eOv.dataset.result = result;
     $('eKicker').textContent = t({trial:'end.kickerTrial', clear:'end.kickerClear', chapter:'end.kickerChapter', retreat:'end.kickerRetreat'}[result]);
-    eOv.classList.add('on');
+    eOv.classList.add('on'); eOv.querySelector('.dialog').scrollTop = 0;
     $('game').inert = true;
     var gift = $('treasure').style.display !== 'none' && $('treasure').querySelector('button');
     var nextAction = gift || ['eNext','eRetry','eMaps'].map($).find(function(b){ return b.style.display !== 'none' && b.classList.contains('big'); });

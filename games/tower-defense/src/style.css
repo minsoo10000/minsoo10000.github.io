@@ -1558,3 +1558,11 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 }
 /* on a tablet the picture reaches up behind the row at the top: the way back, the language and the settings stand on it */
 @media(max-aspect-ratio:1249/1000){#title .ttop{position:relative;z-index:2}}
+
+/* ---- improvement round 10 ---- */
+/* six or more lanterns travel along on a phone with its browser bars: the way home stands whole under them */
+@media(orientation:portrait) and (max-width:534px) and (max-height:720px){
+  #endOv .dialog:has(.carry-lanterns.many){gap:8px;padding-block:14px}#endOv .dialog:has(.carry-lanterns.many) .edition{display:none}#endOv .dialog:has(.carry-lanterns.many) .bigstars{font-size:36px;line-height:1.1}
+}
+/* an ordinary laptop window: upgrades, book and map were printed small over an empty lower half */
+@media(min-width:1200px) and (max-width:1699px) and (min-height:700px) and (min-aspect-ratio:5/4){.screen:not(#game):not(#title){zoom:1.2}}
