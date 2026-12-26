@@ -7,6 +7,11 @@ const root = path.resolve(__dirname, '../..');
 const srv = http.createServer((q, r) => { try { let f = path.join(root, new URL(q.url, 'http://local').pathname); if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); r.setHeader('Content-Type', f.endsWith('.js') ? 'application/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html; charset=utf-8'); r.end(fs.readFileSync(f)); } catch { r.writeHead(404).end(); } });
 const VIEWS = [['phone', 390, 664, 'ko-KR'], ['phone', 390, 664, 'en-US'], ['sideways', 844, 340, 'ko-KR'], ['sideways', 844, 340, 'en-US'], ['computer', 1440, 800, 'ko-KR'], ['low window', 1366, 650, 'en-US'],
   ['portal window', 907, 510, 'en-US'], ['opened foldable', 690, 760, 'ko-KR'], ['tablet', 820, 1106, 'en-US'], ['laptop', 1536, 864, 'ko-KR'], ['big monitor', 1920, 1080, 'en-US']];
+// somebody with a run under way. The way back to the hub shows on the real site only, so it is shown here by hand; the picture of a title may lie under it, never over it
+async function home(p, look) {
+  await p.click('#btnPlay'); await p.waitForTimeout(500); await p.reload(); await p.waitForTimeout(500); await p.evaluate(() => { for (const a of document.querySelectorAll('[data-gamebox-back]')) a.hidden = false; }); await p.waitForTimeout(150); await look('the way back is shown');
+  A.deepEqual(await p.evaluate(() => { const all = document.createElement('style'); all.textContent = '*{pointer-events:auto!important}'; document.head.append(all); const out = [...document.querySelectorAll('#title [data-gamebox-back], #title .topBar > *, #title .ttop > *, #title .hud > *')].filter(e => { const r = e.getBoundingClientRect(); if (!r.width || r.top < 0 || r.bottom > innerHeight) return false; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !(h && (e.contains(h) || h.contains(e) && !h.matches('.art, .hero, svg, canvas'))); }).map(e => e.innerText || e.id); all.remove(); return out; }), [], 'nothing is painted over the row at the top');
+}
 const GAMES = {
   'tower-defense/': async (p, look) => { await p.click('#btnPlay'); await p.waitForTimeout(500); await look('first lesson'); A.deepEqual(await p.evaluate(() => ['#bSummon', '#bKup', '#callBtn'].filter(s => { const e = document.querySelector(s); if (!e) return true; const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.bottom - 6); return r.bottom > innerHeight || !(x && e.contains(x)); })), [], 'the buttons the first lesson speaks of stand whole'); },
   // the ten stages of a chapter lie apart, and Escape leaves the page
@@ -37,6 +42,7 @@ const GAMES = {
     await p.click('#titleGo'); await p.waitForTimeout(300);
     A.deepEqual(await p.evaluate(() => { const o = document.createElement('div'); o.className = 'overlay on'; o.innerHTML = '<div class="sheet center"><div class="sheetHead slim"><button class="round">✕</button></div><h2>A chest from the Whispering Willow Woods!</h2></div>'; document.getElementById('app').append(o); const h = o.querySelector('h2'), g = document.createRange(); g.selectNodeContents(h); const b = o.querySelector('button').getBoundingClientRect(), hit = [...g.getClientRects()].filter(r => r.right > b.left && r.left < b.right && r.top < b.bottom && r.bottom > b.top).length; o.remove(); return hit; }), 0, 'the title keeps clear of the close button');
   },
+  'auto-battle/#home': home, 'bounce-brigade/#home': home, 'tower-defense/#home': home,
   // four friends, a goal, a wall and "try again" at the same time: the fullest everyday screen
   'idle-adventure/': async (p, look) => {
     await p.click('#titleGo'); await p.evaluate(() => { for (let i = 0; i < 60; i++) { const G = IAUI.G(); for (let k = 0; k < 400; k++) IA.step(G, .1); document.getElementById('btnMain').click(); } });

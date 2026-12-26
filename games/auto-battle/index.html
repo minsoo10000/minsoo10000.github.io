@@ -695,7 +695,7 @@ button:disabled{cursor:default}
  #title .titleCover .art,#title.fresh .titleCover .art{position:fixed;inset:0;z-index:0;width:auto;height:auto;max-height:none;margin:0;-webkit-mask-image:none;mask-image:none;pointer-events:none}
  #title .titleCover .art svg{position:absolute;inset:0;width:100%;height:100%}
  #title .titleCover .art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0a121c00 36%,#0a121cb0 64%,#0a121ce0)}
- #title.on>*{position:relative;z-index:1}#title.on>.titleCover{position:static}#title.on>.titleCover>:not(.art){position:relative;z-index:1}
+ #title.on>*{position:relative;z-index:1}#title.on>.titleCover{position:static;z-index:auto}#title.on>.titleCover>:not(.art){position:relative;z-index:1}
  #title.on>.gamebox-nav{grid-area:1/1}#title.on>.topBar{grid-area:1/2}
  #title.on>.titleCover,#title.on.fresh>.titleCover{grid-area:2/2;align-self:end;text-align:center}
  #title.on>.titleLaunch,#title.on.fresh>.titleLaunch{grid-area:3/2;align-self:start}
@@ -792,6 +792,7 @@ button:disabled{cursor:default}
 #camp>.small .pill{display:flex;width:max-content;margin:8px auto 0;font-size:18px;padding:5px 18px;gap:7px}
 /* only the reward that just stopped pops; the ones before it, and the open chest, stay still */
 .slot.got.was{animation:none}.chestBox:has(.slot.was) .chestPic.open{animation:none}
+/* round 9: (a grid item with a z-index lifts its picture over the row above it, even when static) the way back, the coins and the best stage stand on the picture */
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
