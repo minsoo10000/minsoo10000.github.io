@@ -552,3 +552,5 @@ canvas.in3d { background:none!important; }
  #title:has(>.gbgift)>#titleArt,#title:has(>#resumeBox:not(.hidden))>#titleArt{width:130px}
 }
 @media(max-aspect-ratio:1249/1000) and (min-width:720px) and (max-height:1180px){#title:has(>.gbgift)>#titleArt{max-height:220px;width:auto}}
+/* an ordinary laptop window with a present waiting: the title is a little less large, so its row of doors stands in the window */
+@media(min-width:1500px) and (min-height:850px) and (max-height:1010px){#title:has(>.gbgift){zoom:1.12}#title:has(>.gbgift)>.hook{display:none}}
