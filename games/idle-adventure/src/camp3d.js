@@ -258,7 +258,7 @@
   function drawRises(Q, t) {
     rises = rises.filter(function (r) {
       var u = (t - r.at) / .85; if (u >= 1 || u < 0) return false; var f = u < .15 ? u / .15 : (1 - u) / .85, h = (1.6 + 2.6 * Math.sqrt(u)) * r.k, w = (r.big ? 1.15 : .85) * r.k;
-      Q.beam(r.x, .02, r.z + .25, r.x, h, r.z + .25, w, '#ffd35c', .5 * f, .55); Q.flat(0, r.x, .05, r.z, w * 1.7, '#ffe08a', .85 * f); Q.glow(r.x, .5 * r.k + h * .5 * u, r.z + .3, w * 1.1, '#fff0b8', .55 * f);
+      Q.beam(r.x, .02, r.z + .25, r.x, h, r.z + .25, w, '#ffc23a', f, .8); Q.beam(r.x, .02, r.z + .3, r.x, h * .8, r.z + .3, w * .5, '#fff2c4', .8 * f, .9); Q.flat(0, r.x, .05, r.z, w * 1.7, '#ffe08a', .85 * f); Q.glow(r.x, .5 * r.k + h * .5 * u, r.z + .3, w * 1.1, '#ffe9a0', .8 * f);
       return true;
     });
   }

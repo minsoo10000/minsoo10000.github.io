@@ -1,6 +1,6 @@
 // Network first with a short wait, the stored copy when offline.
 // CACHE is set by ../tools/stamp-sw.js: it changes whenever a listed file changes.
-const CACHE='skiffstamp-courier-v1.18714c22';
+const CACHE='skiffstamp-courier-v1.c97a51b5';
 const BASE=new URL('./',self.location.href);
 const ASSETS=['./','index.html','style.css','home.js','i18n.js','flight-engine.js','sky-engine.js','sky-art.js','sky-sound.js','sky-app.js','sky3d.js','../music.js','../gift.js','../3d/load.js','../3d/props.js','../3d/g3d.js'].map(p=>new URL(p,BASE).href);
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));

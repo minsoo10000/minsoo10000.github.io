@@ -1385,13 +1385,17 @@
     var x = c.getContext && c.getContext('2d'); if (x) { x.scale(2, 2); ART.icon(x, id, size, st ? st.world : 'meadow'); }
     return c;
   }
+  function plainBall(size) {
+    var c = document.createElement('canvas'); c.width = c.height = size * 2; var x = c.getContext && c.getContext('2d'); if (!x || !x.createRadialGradient) return c;
+    var m = size, r = size * .4, q = x.createRadialGradient(m - r * .35, m - r * .4, r * .1, m, m, r); q.addColorStop(0, '#ffffff'); q.addColorStop(.45, '#fff1d6'); q.addColorStop(1, '#c99f6a'); x.fillStyle = q; x.beginPath(); x.arc(m, m, r, 0, Math.PI * 2); x.fill(); return c;
+  }
   // a small picture over the clear and lost screens: my balls hopping under a star, or the monsters that got through
   function partyPic(el, won) {
     el = $(el); el.innerHTML = ''; el.className = 'partyPic ' + (won ? 'win' : 'lose');
     var ids = [], i, seen = {}, src;
     if (won) { src = B.ballListW(st).types; for (i = 0; i < src.length && ids.length < 5; i++) if (src[i] !== 'n' && !seen[src[i]]) { seen[src[i]] = 1; ids.push(src[i]); } while (ids.length < 3) ids.push('n'); }
     else { src = (st.ents || []).filter(function (e) { return !e.dead && B.FOES[e.t].kind === 'm'; }).sort(function (a, b) { return b.row - a.row; }); for (i = 0; i < src.length && ids.length < 3; i++) ids.push(src[i].t); if (!ids.length) ids.push('slime'); }
-    ids.forEach(function (id, n) { var c = iconCanvas(id === 'n' ? 'ball' : id, 64); if (c.style && c.style.setProperty) c.style.setProperty('--i', n); el.appendChild(c); });
+    ids.forEach(function (id, n) { var c = id === 'n' ? plainBall(120) : iconCanvas(id, won ? 120 : 170); if (c.style && c.style.setProperty) c.style.setProperty('--i', n); el.appendChild(c); });
     if (won) { var s = document.createElement('i'); s.textContent = '★'; el.appendChild(s); }
   }
   function rewardPreview(u, index) {

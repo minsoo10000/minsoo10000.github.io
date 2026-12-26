@@ -770,7 +770,7 @@ button:disabled{cursor:default}
 .cband{fill:color-mix(in srgb,var(--gc) 78%,#6b4a1c);stroke:#0004;stroke-width:1}.cbeam{fill:url(#chestBeam);opacity:.5}.cbeam.in{opacity:.8}.slot .ic{width:46px;height:46px;margin:0 0 5px;border-radius:50%}.slot .ic .sigil{width:62%;height:62%}.cglow{fill:color-mix(in srgb,var(--gc) 50%,#fff3c4)}.cgold{fill:#ffcf4d;stroke:#b7791c;stroke-width:1.5}
 @keyframes chestOpen{0%{transform:scale(.86,1.1)}45%{transform:scale(1.14,.92)}100%{transform:none}}
 .chestHead .grade{font-size:19px}
-@media (orientation:landscape) and (max-height:480px){.chestPic{width:112px}.chestHead .grade{font-size:15px}.slot{min-height:84px}}
+@media (orientation:landscape) and (max-height:480px){.chestBox{align-items:center;margin:2px 0}.chestHead{flex:0 0 auto!important;margin:0 14px 0 0}.chestPic{width:124px}.chestHead .grade{font-size:15px}.slot{min-height:96px}}
 @media (min-width:760px) and (min-height:600px){.slot{width:128px;min-height:128px;font-size:15px}.slot b{font-size:38px}#btnChestTake{align-self:center;width:min(100%,420px)}}
 @media (prefers-reduced-motion:reduce){.chestPic,.chestPic.open{animation:none}}
 

@@ -6174,7 +6174,7 @@ root.IALandscape={paint:paint,artVersion:2};
   function drawRises(Q, t) {
     rises = rises.filter(function (r) {
       var u = (t - r.at) / .85; if (u >= 1 || u < 0) return false; var f = u < .15 ? u / .15 : (1 - u) / .85, h = (1.6 + 2.6 * Math.sqrt(u)) * r.k, w = (r.big ? 1.15 : .85) * r.k;
-      Q.beam(r.x, .02, r.z + .25, r.x, h, r.z + .25, w, '#ffd35c', .5 * f, .55); Q.flat(0, r.x, .05, r.z, w * 1.7, '#ffe08a', .85 * f); Q.glow(r.x, .5 * r.k + h * .5 * u, r.z + .3, w * 1.1, '#fff0b8', .55 * f);
+      Q.beam(r.x, .02, r.z + .25, r.x, h, r.z + .25, w, '#ffc23a', f, .8); Q.beam(r.x, .02, r.z + .3, r.x, h * .8, r.z + .3, w * .5, '#fff2c4', .8 * f, .9); Q.flat(0, r.x, .05, r.z, w * 1.7, '#ffe08a', .85 * f); Q.glow(r.x, .5 * r.k + h * .5 * u, r.z + .3, w * 1.1, '#ffe9a0', .8 * f);
       return true;
     });
   }
@@ -6457,7 +6457,7 @@ root.IALandscape={paint:paint,artVersion:2};
   function grow(big) {
     var b = lastB; if (!b || !b.H) return;
     b.H.forEach(function (h, i) { if (!h.alive) return; defer(i * .07, function () {
-      if (lastB !== b) return; var p = heroPos(i);
+      if (lastB !== b) return; var p = heroPos(i), an = anim.h[i] || (anim.h[i] = {}); if (!reduce) { an.hop = .5; if (enterT > 0) p.x -= ease(enterT / .85) * Math.min(110 + i * 18, Math.max(0, p.x - 18)) * .5; }   // still walking in: the light meets them on the way
       addFx({ k: 'rise', text: '▲', x: p.x, y: p.y - 34, t: 0, dur: .8, c: 'rgba(255,226,128,', s: big ? 1.7 : 1.3 });
       if (reduce || !can3()) { addFx({ k: 'ring', flat: 1, x: p.x, y: p.y - 14, t: 0, dur: .6, c: 'rgba(255,226,128,', s: 1 }); return; }
       var E = root.IA3; E.grow(p.x, p.y, big); E.ring(p.x, p.y, big ? 44 : 30, '#ffe08a');
