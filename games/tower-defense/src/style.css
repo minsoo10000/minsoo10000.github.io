@@ -1614,3 +1614,12 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
   #ready.on:has(.rchip:not(.goal):not(.dim)) .rlabel{flex:none;width:auto}
   #mainPanel:has(#ready.on .rchip:not(.goal):not(.dim)) .lanternRail{order:-2}#mainPanel:has(#ready.on .rchip:not(.goal):not(.dim)) .ph{order:-1}
 }
+/* an upright tablet, somebody coming back: present and saved garden stand under the way in, not under the season at the very foot, and the words stand under the picture, not across it */
+@media(orientation:portrait) and (min-width:740px) and (min-height:900px){
+  #title{grid-template-areas:'nav' 'art' 'copy' 'action' 'gift' 'run' 'stats' 'modes' 'season'}#title>.gbgift{grid-area:gift;zoom:1.2}#title>.runPreview{grid-area:run;zoom:1.2;padding:7px 14px}
+  #title .runPreview :is(.runEmblem,small){display:none}#title .runPreview>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%}
+  #title:is(:has(>.gbgift),:has(>.runPreview:not([hidden]))){row-gap:13px}#title:is(:has(>.gbgift),:has(>.runPreview:not([hidden]))) .hero{width:min(100%,680px);height:clamp(130px,calc(100dvh - 890px),428px);aspect-ratio:auto}
+  #title:is(:has(>.gbgift),:has(>.runPreview:not([hidden]))) .decoline,#title:has(>.runPreview:not([hidden])) #titleReturnHint{display:none}
+}
+/* a phone on its side: the big button names the saved garden; its card showed one cut edge at the foot */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:430px){#title>.runPreview{display:none}}
