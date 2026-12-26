@@ -6,7 +6,7 @@ const audit = require(path.join(root, 'games/tests/screen-audit.js'));
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 console.log('##LAB');
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname); let f = path.join(root, u); if (f.endsWith('/')) f += 'index.html'; else if (!path.extname(f)) f += '/index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(b || ''); }); });
-const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: { width: 844, height: 340 }, d: { width: 1440, height: 800 }, dc: { width: 907, height: 510 }, s: { width: 375, height: 553 }, t: { width: 820, height: 1106 }, T: { width: 1180, height: 746 }, h: { width: 1920, height: 1080 } };
+const V = { w: { width: 1366, height: 650 }, p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: { width: 844, height: 340 }, d: { width: 1440, height: 800 }, dc: { width: 907, height: 510 }, s: { width: 375, height: 553 }, t: { width: 820, height: 1106 }, T: { width: 1180, height: 746 }, h: { width: 1920, height: 1080 } };
 (async () => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + srv.address().port, RAW = process.argv[2], [name, OV, OL] = RAW.split('~');
   const browser = await pw.chromium.launch({ channel: 'chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

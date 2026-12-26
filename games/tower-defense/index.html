@@ -1078,7 +1078,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 }
 @media(max-width:440px) { #hud #bSpeed { margin-left:auto; } #title.challenges-open .hero { width:min(100%,330px); } #title.challenges-open { gap:9px; } }
 .mode .mi { overflow:hidden; }
-@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:520px) {
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:720px) {
   #endOv .dialog { width:min(94vw,680px) !important; display:grid; grid-template-columns:1fr 1fr; gap:7px 14px; align-content:start; padding:14px 18px; }
   #endOv .dialog > * { grid-column:1/-1; }
   #endOv .edition { display:none; }
@@ -1577,6 +1577,8 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 }
 /* an ordinary laptop window: upgrades, book and map were printed small over an empty lower half */
 @media(min-width:1200px) and (max-width:1699px) and (min-height:700px) and (min-aspect-ratio:5/4){.screen:not(#game,#title,#maps){zoom:1.2}}
+/* a low laptop window: the end of a stage in two columns, as on a phone held sideways, with the next garden named */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (min-height:521px) and (max-height:720px){#endOv .nextRoute:not([hidden]){display:flex}#endOv .carry-lanterns.many>*{flex:1 1 0;min-width:0;word-break:keep-all;text-align:center;line-height:1.15}}
 </style>
 </head>
 <body>

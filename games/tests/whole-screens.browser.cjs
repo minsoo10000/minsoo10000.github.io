@@ -54,7 +54,7 @@ const GAMES = {
   // a window opened a second time starts at its first line again (round 10)
   'auto-battle/#again': async (p, look) => {
     await p.click('#btnCodex'); await p.waitForTimeout(300); const top = () => p.evaluate(() => Math.max(0, ...[document.getElementById('codex'), ...document.querySelectorAll('#codex *')].map(e => e.scrollTop)));
-    await p.evaluate(() => { for (const e of [document.getElementById('codex'), ...document.querySelectorAll('#codex *')]) e.scrollTop = 1e4; }); A.ok(await top() > 0, 'the book is long'); await p.click('#btnCodexClose'); await p.click('#btnCodex'); await p.waitForTimeout(300); A.equal(await top(), 0, 'the book opens at its first line'); await look('the book again');
+    await p.evaluate(() => { for (const e of [document.getElementById('codex'), ...document.querySelectorAll('#codex *')]) e.scrollTop = 1e4; }); A.ok(await top() > 0, 'the book is long'); await p.click('#btnCodexClose'); await p.click('#btnCodex'); await p.waitForTimeout(300); A.equal(await top(), 0, 'the book opens at its first line');
   },
   // the title of a window in the middle keeps clear of its close button, however long it is
   'idle-adventure/#sheet': async (p, look) => {
