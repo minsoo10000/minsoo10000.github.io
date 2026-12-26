@@ -385,7 +385,7 @@
       "need.fighting":"Fighting now. Recommended power does not guarantee a win.",
       "retry.active":"Attempting {s}",
       "title.seasonTarget": "Season bonus · {season} · {region}",
-      "title.departure": "Departing for · {region}",
+      "title.departure": "Departing for {region}",
       "retry.none": "No blocked stage yet",
       "retry.count": "{n} more wins until auto-retry at {s}",
       "retry.count1": "{n} more win until auto-retry at {s}",

@@ -534,6 +534,12 @@ canvas.in3d { background:none!important; }
 
 /* round 9: a setting that needs two lines keeps air above and below them */
 .tog{padding-block:10px;line-height:1.35}.tog>span{min-width:0;word-break:keep-all;text-wrap:balance}
+
+/* ---- improvement round 10 ---- */
+/* touch: the hint beside the ball already says how to aim, once is enough */
+@media(pointer:coarse){#play .tools .nativeControl{display:none}}
+/* an ordinary laptop window: map, shop and book stand a little larger */
+@media(min-width:1200px) and (max-width:1499px) and (min-height:700px){.screen:not(#play,#title,#shop){zoom:1.2}#shop{zoom:1.05}}
 </style>
 </head>
 <body class="theme-base motion">
@@ -4751,9 +4757,10 @@ canvas.in3d { background:none!important; }
   var screenId = '', shopReturn = 'title';
   function show(id) {
     if (id !== screenId && padFocus && document.activeElement === padFocus && padFocus.blur) padFocus.blur();
-    screenId = id;
+    var fresh = screenId !== id; screenId = id;
     var wasPaused = $('pause').classList.contains('on'), wasPicking = $('pick').classList.contains('on');
     SCREENS.concat(OVERLAYS).forEach(function (s) { var e = $(s); if (e) e.classList.toggle('on', s === id); });
+    if (fresh && $(id)) $(id).scrollTop = 0;   // a page opened again starts at its first line
     if (OVERLAYS.indexOf(id) >= 0 && st) $('play').classList.add('on');
     if (id === 'pause') pauseFocus();
     else if (id === 'ask') { $('play').setAttribute('inert', ''); if ($('btnAskKeep').focus) $('btnAskKeep').focus({ preventScroll: true }); }
@@ -5033,7 +5040,7 @@ canvas.in3d { background:none!important; }
     var si = st.stageNo ? B.stageInfo(st.stageNo) : null;
     if (si && B.stageInfo(st.stageNo + 1)) {
       var toBoss = 0; while (!B.stageInfo(st.stageNo + toBoss).boss && toBoss < 20) toBoss++;
-      $('hStage').textContent += ' · ' + (toBoss ? words('👑 두목까지 ' + toBoss, '👑 boss in ' + toBoss) : words('👑 두목 판!', '👑 BOSS!'));
+      $('hStage').textContent += ' · ' + (toBoss ? words('👑 두목까지 ' + toBoss, '👑\u00a0boss\u00a0in\u00a0' + toBoss) : words('👑 두목 판!', '👑 BOSS!'));
     }
     $('hScore').textContent = fmt(st.score);
     var sp = '';

@@ -228,7 +228,7 @@
     'journey.now': ['{a}번째 여정 · 지금 {b}{c}', 'Journey {a} · now at {b}{c}'],
     'journey.lv': [' · 레벨 {a}', ' · Lv {a}'],
     'journey.last': ['지난 여정 {a}', 'Last journey: {a}'],
-    'journey.lastTo': ['{a}까지', 'reached {a}'],
+    'journey.lastTo': ['{a}까지', 'kept the fire through {a}'],
     'journey.lastNone': ['1-1에서 멈춤', 'stopped at 1-1'],
     'journey.farthest': [' · 가장 멀리 {a}', ' · farthest {a}'],
     'journey.hint': ['불이 꺼지면 1\u2060-\u20601부터 다시 가요. 야영지와 별은 남아요.', 'If the fire goes out you start again at 1\u2060-\u20601. Camp and stars stay.'],

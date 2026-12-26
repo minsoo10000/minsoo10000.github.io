@@ -39,7 +39,7 @@ async function view(browser,kind,lang,hosted,width,height,started,pad=false){
     });
     const rows=await measure(); const invalid=[];
     for(const r of rows){
-      if(r.selector==='#titleSave'&&!started||r.selector.includes('gamebox-back')&&!hosted||r.selector.includes('padHelp')&&!pad){assert.equal(r.shown,false,label+' unexpected '+r.selector);continue;}
+      if(/^#title(Save|Week|Season)$/.test(r.selector)&&!started||r.selector.includes('gamebox-back')&&!hosted||r.selector.includes('padHelp')&&!pad){assert.equal(r.shown,false,label+' unexpected '+r.selector);continue;}
       if(!r.shown||r.x<-.5||r.y<-.5||r.x+r.w>width+.5||r.y+r.h>height+.5||r.scroll>1||!r.hit&&r.selector!=='#titleScene')invalid.push(r);   // the picture lies behind the words
       if((r.selector==='#titleGo'||r.selector.includes('button')||r.selector.includes('gamebox-back'))&&(r.w<44||r.h<44))invalid.push(r);
     }

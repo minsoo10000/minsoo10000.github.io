@@ -1034,14 +1034,15 @@ body{word-break:keep-all;overflow-wrap:break-word}
 #app.noChip .top .chip{display:none}
 #app.noChip .top .pills{flex:1;gap:7px}#app.noChip #btnSettings{margin-left:auto}
 /* a new friend on a phone held sideways: the picture on the left, the story and the button on the right, all in one view */
-@media (orientation:landscape) and (min-width:560px) and (max-height:430px){
+@media (orientation:landscape) and (min-width:560px) and (max-height:600px){
  #joinBody{position:relative;padding-left:206px;min-height:266px}
  #joinBody .arrivalPortrait{position:absolute;left:18px;top:18px;margin:0;padding:8px}
  #joinBody>.reveal{position:absolute;left:18px;top:192px;width:170px;margin:0}
  #joinBody>h2{margin-top:0}#joinBody>p{margin:3px 0}#joinBody .sigcard{margin:4px 0;padding:6px 10px}
  #joinBody>.big{min-height:44px;margin-top:5px;padding:8px}#joinBody>.small{padding:3px 0}
- #ovJoin .sheet#joinBody{max-height:min(96%,350px)}
- #joinBody>.ghost{position:absolute;left:18px;bottom:14px;width:170px;min-height:44px;margin:0;padding:5px 8px;font-size:13px;line-height:1.2}
+ #ovJoin .sheet#joinBody{max-height:min(96%,480px)}
+ #joinBody>.joinMore{position:absolute;left:18px;bottom:14px;width:170px;margin:0}#joinBody .joinMore .ghost{min-height:44px;margin:0;padding:5px 8px;font-size:13px;line-height:1.2}
+ #joinBody .joinMore [data-act=drillOpen]{display:none}   /* the left column holds one; the camp sheet has the other */
 }
 
 /* ---- improvement round 6 ---- */
@@ -1101,6 +1102,20 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* a folded line of the map looks like the other folded lines */
 .routeEvents>summary,.routeLong>summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;list-style:none}.routeEvents>summary::-webkit-details-marker,.routeLong>summary::-webkit-details-marker{display:none}
 .routeEvents>summary::before,.routeLong>summary::before{content:'▸';color:var(--acc2)}.routeEvents[open]>summary::before,.routeLong[open]>summary::before{content:'▾'}
+
+/* ---- improvement round 10 ---- */
+/* the second friend brings a second small button: the two stand side by side above the big one, so nothing hangs over the edge */
+#joinBody .joinMore{display:flex;gap:8px;margin-top:8px}#joinBody .joinMore .ghost{flex:1 1 0;min-width:0;margin-top:0;line-height:1.25}
+/* before the very first start: what the game is and the way in, nothing about weeks and seasons yet */
+#ovTitle.fresh :is(#titleWeek,#titleSeason){display:none}
+/* going home: the button stands in sight while the reasons scroll above it */
+#sheetBody>.big[data-act=home]{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 18px 6px #172a2d}
+/* the practice ground on a phone held sideways: its pause button stands on the first screen */
+@media(orientation:landscape) and (min-width:560px) and (max-height:430px){
+ .drillSheet>.small{display:none}.drillSheet .drillTeams button{min-height:46px;padding:4px 10px}.drillSheet .drillTeams span{display:block}.drillSheet>#drillPause{min-height:40px;margin-top:2px;padding-block:6px}
+}
+/* the smallest phones: the new friend's card with its welcome on one screen */
+@media(orientation:portrait) and (max-height:600px){#joinBody .arrivalPortrait{padding:4px;margin-block:2px}#joinBody .arrivalPortrait canvas,#joinBody .arrivalPortrait .portrait{width:92px;height:92px}#joinBody>p{margin:3px 0;padding-block:2px}#joinBody>h2{margin-bottom:4px}#joinBody .sigcard{margin:4px 0;padding:6px 10px}#joinBody .joinMore{margin-top:4px}#joinBody>.big{margin-top:6px;min-height:46px;padding-block:8px}}
 </style>
 </head>
 <body>
@@ -2252,7 +2267,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       "need.fighting":"Fighting now. Recommended power does not guarantee a win.",
       "retry.active":"Attempting {s}",
       "title.seasonTarget": "Season bonus · {season} · {region}",
-      "title.departure": "Departing for · {region}",
+      "title.departure": "Departing for {region}",
       "retry.none": "No blocked stage yet",
       "retry.count": "{n} more wins until auto-retry at {s}",
       "retry.count1": "{n} more win until auto-retry at {s}",
@@ -7368,6 +7383,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   // the title screen names this week's rule and the season, so a returning player sees what is different this time
   function titleInfo() {
     var tw = $('titleWeek'), ts = $('titleSeason'); if (!tw || !ts) return;
+    $('ovTitle').classList.toggle('fresh', !d.started);   // before the very first start the words of the week and the season mean nothing yet
     var w = weekNow().rule, se = seasonNow(), lk = seasonLook();
     tw.textContent = t('week.title') + ' · ' + t('week.line', { name: nm(w), desc: L.desc(w) });
     ts.textContent = t('title.seasonTarget', { season: lk.name, region: regName(se.ri) });
@@ -8280,7 +8296,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
       '<div class="card sigcard" style="--hc:' + h.c[1] + '"><b>' + esc(L.sigName(h, rankOf(id))) + '</b><div class="small">' + esc(L.sigDesc(h, IA.sigInfo(h.sig.k, rankOf(id)))) + '</div></div>' +
       '<p class="small center">' + esc(L.pd(h)) + '</p>' +
       '<p class="small center joinSeat">' + esc(t(here ? 'join.seat' : 'join.bench', {n:IA.party(d).indexOf(id)+1})) + ' ' + esc(t('join.level', { n: fmt(d.heroes[id].lv) })) + '</p>' +
-      '<button class="ghost wide" data-act="hero" data-id="' + id + '">' + esc(t('flow.meetHero')) + '</button><button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>' + (id==='morae'?drillEntry():'');
+      '<div class="joinMore"><button class="ghost wide" data-act="hero" data-id="' + id + '">' + esc(t('flow.meetHero')) + '</button>' + (id==='morae'?drillEntry():'') + '</div><button class="big ready" data-act="close">' + esc(t('join.ok')) + '</button>';
     IA.shinyTold(d, id);
     drawPortraits($('joinBody')); IAA.join(); show('ovJoin');
   }

@@ -350,7 +350,7 @@ function draw(dt) {
     if (mode === 'fly' && run.alt < stats(run.levels, run.craft).height * .16 && run.vy < 0 && !notes.length) text(say('Low!', '낮아요!'), px, y - s * .75, 18, '#ffb0a0');
   }
   for (const b of bits) { c.globalAlpha = Math.max(0, 1 - b.t / b.life); if (b.sq) { c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r * 1.5, b.r * (1 + Math.sin(b.t * 9))); } else if (!three) A.disc(c, b.x, b.y, b.r * (1 - b.t / b.life * .6), b.col); } c.globalAlpha = 1;
-  for (const n of notes) { c.globalAlpha = Math.max(0, Math.min(1, 2.2 - n.t * 2.5)); text(n.text, n.x, n.y - n.t * 46, n.big ? 23 : 18, n.col); } c.globalAlpha = 1;
+  for (const n of notes) { c.globalAlpha = Math.max(0, Math.min(1, 2.2 - n.t * 2.5)); text(n.text, n.x, Math.max(n.y - n.t * 46, mode === 'fly' && tall() ? skyLow + 16 : 0), n.big ? 23 : 18, n.col); } c.globalAlpha = 1;
   if (flash > 0) { c.fillStyle = `rgba(255,240,200,${flash * .5})`; c.fillRect(0, 0, W, H); }
 }
 function frame(now) {

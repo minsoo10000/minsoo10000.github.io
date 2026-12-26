@@ -127,6 +127,8 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 /* upright, the combo counts beside the distance: over the sky it covered the height scale, the moon and the next ring */
 /* its own place is the free end of the line under the coins, which four-figure purses never reach */
 @media (orientation: portrait) { #combo { top: calc(max(12px, env(safe-area-inset-top)) + 47px); right: 16px; left: auto; display: none; align-items: baseline; gap: 4px } [data-mode=fly] #combo { display: flex } #combo b { font-size: 26px } #combo span { font-size: 14px } }
+/* a tablet's stop button is taller, and hid the top of the count */
+@media (orientation: portrait) and (min-width: 601px) { #combo { top: calc(max(12px, env(safe-area-inset-top)) + 66px) } }
 @media (orientation: landscape) { #combo { right: 82px } }
 /* after a flight the upgrades come first */
 #career { margin: 10px 0 0 }

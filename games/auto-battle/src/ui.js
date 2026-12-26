@@ -133,8 +133,11 @@
   function rndSeed() { return Math.floor(Math.random() * 4294967295) >>> 0; }
 
   function show(id) { ['title', 'play'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
+  // a window opened again starts at its first line, wherever it was left
+  function toTop(e) { e.scrollTop = 0; if (e.querySelectorAll) Array.prototype.forEach.call(e.querySelectorAll('div,section'), function (x) { if (x.scrollTop) x.scrollTop = 0; }); }
   function openO(id) {
-    $(id).classList.add('on');
+    var was = $(id).classList.contains('on');
+    $(id).classList.add('on'); if (!was) toTop($(id));
     if (id === 'pause') pauseFocus();
     if (id === 'offer') {
       $('toast').classList.remove('on');   // a short note never lies on the cards
@@ -576,7 +579,7 @@
         case 'guard': EKA.lvl(); if (coach && !coach.g) { coach.g = 1; } break;
         case 'log': EKA.pick(); break;
         case 'warn': if (coach && !coach.w) { coach.w = 1; banner('<small>' + esc(t('coach.2')) + '</small>', 2200); } break;
-        case 'chest': toast(t('chest.drop')); break;
+        case 'chest': if (st.phase !== 'offer') toast(t('chest.drop')); break;   // already open: the note would lie over the chest
         case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
         case 'hot': if (hotRun !== st.key) { hotRun = st.key; banner('<small>' + esc(t('hot')) + '</small>', 1600); } break;
         case 'chill': banner('<small>' + esc(t('chill')) + '</small>', 1200); break;
@@ -1205,7 +1208,7 @@
     if (codexTab === 'foe' && $('codexBody').querySelectorAll) Array.prototype.forEach.call($('codexBody').querySelectorAll('canvas[data-foe]'), function (c) { if (c.dataset.foe && c.getContext) EKR.foeIcon(c, c.dataset.foe); });
     Array.prototype.forEach.call($('codexTabs').children, function (b) { b.classList.toggle('on', b.dataset.tab === codexTab); });
   }
-  $('codexTabs').addEventListener('click', function (e) { var x = e.target; if (x && x.dataset && x.dataset.tab) { codexTab = x.dataset.tab; renderCodex(); } });
+  $('codexTabs').addEventListener('click', function (e) { var x = e.target; if (x && x.dataset && x.dataset.tab) { codexTab = x.dataset.tab; renderCodex(); toTop($('codex')); } });
   $('btnCodex').addEventListener('click', function () { renderCodex(); openO('codex'); });
   $('btnCodexClose').addEventListener('click', function () { closeO('codex'); });
 
