@@ -1135,3 +1135,5 @@ body{word-break:keep-all;overflow-wrap:break-word}
   body:not(.padConnected) .battleNotes .trainReceipt,body:not(.padConnected) .battleNotes .cheer{position:absolute;inset:auto 18px 8px;width:auto}
   body:not(.padConnected) #app:has(>.stage>.gbgift) .battleNotes :is(.trainReceipt,.cheer){bottom:96px}
 }
+/* "Go home" on one line under its door: on two it left the window of a tablet on its side */
+@media(min-width:1000px) and (min-height:600px) and (max-height:839px){#app>.dock button>span{white-space:nowrap;letter-spacing:-.02em}}
