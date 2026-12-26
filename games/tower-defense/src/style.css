@@ -1639,8 +1639,10 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 @media(orientation:portrait) and (max-height:760px){#maps{gap:7px;padding-top:calc(8px + var(--safe-t))}#maps #stagePath{height:292px}#maps .snode{width:50px;height:50px}#maps .snode.boss{width:58px;height:58px}#maps .mapcard{padding:8px}#maps .mapcard canvas{width:56px;height:88px}}
 /* the row of saved layouts: as low as its words, a finger still finds 44 px */
 @media(orientation:portrait) and (max-width:534px) and (max-height:760px){
-  #game.flowSeated #mainPanel .formationPanel:not([open]) summary{position:relative;min-height:30px;font-size:12.5px}
-  #game.flowSeated #mainPanel .formationPanel:not([open]) summary::after{content:"";position:absolute;inset:-7px 0}
+  #game #mainPanel .formationPanel:not([open]) summary{position:relative;min-height:30px;font-size:12.5px}
+  #game #mainPanel .formationPanel:not([open]) summary::after{content:"";position:absolute;inset:-7px 0}
+  #game:not(.flowSeated,.fighting) #bottom:has(#formationPanel:not([hidden])){padding-block:3px}
+  #game:not(.flowSeated,.fighting) #bottom #mainPanel:has(#formationPanel:not([hidden])){padding-block:3px;gap:3px}
 }
 /* a laptop's title with a present or a saved garden: the season keeps to its one line */
 @media(min-width:1100px) and (min-aspect-ratio:5/4) and (max-height:880px){#title:is(:has(>.gbgift),:has(>.runPreview:not([hidden]))) .seachip i{display:none}}
