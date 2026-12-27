@@ -198,4 +198,4 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 @media (orientation: portrait) and (min-width: 601px) { #instruments { width: min(560px, 100%); grid-template-columns: auto 1fr auto; gap: 2px 12px; padding: 7px 14px 8px; background: #101a3cc8; box-shadow: none } #instruments .alt, #instruments .speed { display: flex; align-items: baseline; gap: 6px } #instruments .vertical { border: 0; padding-inline: 0; text-align: center } #instruments #airN, #instruments:not(.near-ground) #motionN { display: none } #flightTask { border-top: 0; padding-top: 0; text-align: center; font-size: 14px } }
 
 /* round 15: the four upgrades start on one line, whether what they do takes one line or two */
-#result .up { align-content: start; align-items: start } #result .up > b { align-self: end }
+#result .up { align-content: start; align-items: start; column-gap: 6px } #result .up small { letter-spacing: -.04em } @media (orientation: portrait) and (max-width: 480px) { #result .up { padding-inline: 9px 8px } } #result .up > b { align-self: end }

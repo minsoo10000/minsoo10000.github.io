@@ -73,7 +73,7 @@ function title() { cancelPull(); run = null; look = {from: 0, to: 0, u: 1}; setM
 function ready() {
   run = null; pull = {x: 0, y: 0}; drag = null; bits = []; notes = []; trail = []; view.tilt = 0; look = {from: 0, to: 0, u: 1};
   // each part of the task stays whole, so a second line starts at a new part
-  $('readyMission').textContent = (craftName(rec.craft) + ' · ' + taskText(contract(rec))).split(' · ').map(p => p.length > 24 ? p : p.replace(/ /g, '\u00a0')).join('\u00a0· '); $('readyMission').title = taskHint(contract(rec));
+  $('readyMission').textContent = (craftName(rec.craft) + ': ' + taskText(contract(rec))).split(' · ').map(p => { const [a, b] = p.includes(': ') ? p.split(': ') : ['', p], keep = b.length > 24 ? b : b.replace(/ /g, '\u00a0'); return a ? a + ': ' + keep : keep; }).join('\u00a0· '); $('readyMission').title = taskHint(contract(rec));
   $('readyTip').textContent = say('Tap to fly, or drag and let go for a stronger start.', '톡 누르면 출발, 끌었다 놓으면 더 세게!'); setMode('ready'); $('launch').focus({preventScroll: true});
 }
 function launch(p = .8, angle = .5) {
