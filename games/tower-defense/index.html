@@ -1675,10 +1675,10 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 @media(orientation:portrait) and (max-width:534px){#endOv .carry-lanterns:not(.many) .cstar{display:block}}
 
 /* ---- improvement round 16 ---- */
-/* a narrow phone in English: the names of the five doors in one piece, and the reason a door is shut to its end */
-@media(orientation:portrait) and (max-width:374px){#title .mode{padding-inline:1px}#title .mode b{font-size:11.5px;letter-spacing:-.3px;overflow-wrap:normal}#title .mode:disabled i{-webkit-line-clamp:3!important;letter-spacing:-.2px}}
-/* a small computer window: a shut door says why in two whole lines instead of a word cut by dots */
-@media(min-width:535px) and (min-aspect-ratio:5/4) and (min-height:431px) and (max-height:639px){#title .mode{padding-inline:2px}#title .mode:disabled i{-webkit-line-clamp:2!important;letter-spacing:-.2px}}
+/* the five doors of the title in every window: a one-word name stays in one piece, and a shut door says why to the end instead of a word cut by dots */
+#title .mode b{overflow-wrap:normal}#title .mode:disabled i{-webkit-line-clamp:3!important}
+@media(orientation:portrait) and (max-width:374px){#title .mode{padding-inline:1px}#title .mode b{font-size:11.5px;letter-spacing:-.3px}#title .mode:disabled i{letter-spacing:-.2px}}
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (min-height:431px) and (max-height:639px){#title .mode{padding-inline:2px}#title .mode:disabled i{letter-spacing:-.2px}}
 /* on a tablet the name stands on the picture: the small line over it was lost in the light of the lantern */
 @media(max-aspect-ratio:1249/1000) and (min-width:740px){#title .edition{display:none}}
 </style>
@@ -5152,7 +5152,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'title.start': 'Start Adventure', 'title.continue': 'Continue', 'title.firstTime': 'One tap and you\'re in',
       'title.best': 'Best {s}', 'title.bestNone': 'Ready for your first adventure?', 'title.shards': '{n} light shards', 'sea.left': 'Days left: {n}', 'sea.lastDay': 'Last day', 'sea.best': 'best this season {s}', 'sea.start': '{name}: {gift}', 'sea.runName': 'Saved season effect', 'sea.runGold': 'Combat gold +{n}%', 'sea.runHearts': 'Starting heart lights +{n}%', 'sea.runSpeed': 'Attack rate +{n}%', 'sea.runLuck': 'Luck +{n} levels', 'sea.runShards': 'Adventure light shards +{n}%',
       'title.daily': 'Daily', 'title.weekly': 'Weekly', 'title.shop': 'Upgrades', 'title.guide': 'Codex', 'title.map': 'Map', 'title.settings': 'Settings',
-      'title.locked': 'Opens after stage 1-1', 'title.hub': '← All games',
+      'title.locked': 'After stage 1-1', 'title.hub': '← All games',
       'title.runAt': 'from stage {s}',
       'maps.title': 'Adventure Map', 'maps.chapter': 'Chapter {c}', 'maps.boss': 'Boss', 'maps.reached': 'Visited', 'maps.here': 'You are here',
       'maps.note': 'Stages follow one after another. If you fall, you start over, but your stars, upgrades and codex stay.',
@@ -8685,12 +8685,12 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   function fitDated(info) {
     var parts = info.textContent.split(' · '), n = parts.length;
     info.textContent = parts.join(' · ');
-    while (n > 1 && info.scrollHeight > info.clientHeight + 2) {
+    while (n > 1 && info.scrollHeight > info.clientHeight + 6) {   // half a line: some fonts stand a little taller than theirs
       n--; info.textContent = parts.slice(0, n).join(' · ');
       var rest = el('span', '', ''); rest.hidden = true; rest.textContent = ' · ' + parts.slice(n).join(' · '); info.appendChild(rest);
     }
     // not even the name of the map fits: rather no line than half a word (screen readers still find it)
-    if (!info.closest('button:disabled') && info.scrollHeight > info.clientHeight + 2) { var all = el('span', '', ''); all.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)'; all.textContent = parts.join(' · '); info.textContent = ''; info.appendChild(all); }
+    if (!info.closest('button:disabled') && info.scrollHeight > info.clientHeight + 6) { var all = el('span', '', ''); all.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)'; all.textContent = parts.join(' · '); info.textContent = ''; info.appendChild(all); }
   }
   window.addEventListener('resize', function () { ['dailyInfo', 'weeklyInfo'].forEach(function (id) { if ($(id)) fitDated($(id)); }); });
   function drawDated(weekly) {
