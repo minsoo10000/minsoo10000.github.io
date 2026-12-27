@@ -5,7 +5,7 @@ const root = path.resolve(__dirname, '..'), dd = path.join(root, 'dice-dungeon')
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 console.log('##LAB');
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname); let f = path.join(root, u); if (f.endsWith('/')) f += 'index.html'; else if (!path.extname(f)) f += '/index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(b || ''); }); });
-const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: { width: 844, height: 340 }, d: { width: 1440, height: 800 }, dc: { width: 907, height: 510 }, s: { width: 375, height: 553 }, h: { width: 1920, height: 1080 } };
+const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: { width: 844, height: 340 }, d: { width: 1440, height: 800 }, dc: { width: 907, height: 510 }, s: { width: 375, height: 553 }, h: { width: 1920, height: 1080 }, t: { width: 768, height: 954 }, tl: { width: 1024, height: 698 }, a: { width: 360, height: 560 }, dn: { width: 1366, height: 650 } };
 (async () => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + srv.address().port, RAW = process.argv[2], [name, OV, OL] = RAW.split('~');
   const browser = await pw.chromium.launch({ channel: 'chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -32,6 +32,6 @@ const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: {
     return p;
   }
   setTimeout(() => { console.log('DEADLINE'); console.log('##FIN'); process.exit(0); }, 1000 * (+process.env.LAB_S || 280)).unref();
-  try { await require('./s/' + name.split(':')[0] + '.js')({ open, sleep, browser, arg: name.split(':')[1], V, base }); } catch (e) { console.log('SCRIPTFAIL', e.stack); process.exitCode = 1; }
+  try { await require('./s/' + name.split(':')[0] + '.js')({ open, sleep, browser, arg: name.split(':')[1], V, base, ov: OV }); } catch (e) { console.log('SCRIPTFAIL', e.stack); process.exitCode = 1; }
   await browser.close(); srv.close(); console.log('##FIN'); process.exit();
 })();
