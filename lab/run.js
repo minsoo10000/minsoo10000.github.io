@@ -19,6 +19,9 @@ const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: {
     p.tap = async (sel, o2 = {}) => { const t1 = Date.now(); for (;;) { const b = await p.evaluate(([s]) => { const m = /^(.*?) >> nth=(\d+)$/.exec(s), l = [...document.querySelectorAll(m ? m[1] : s)].filter(e => e.getClientRects().length); const e = l[m ? +m[2] : 0]; if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return { x, y, ok: !!t && (e.contains(t) || t.contains(e)), off: !!e.disabled }; }, [sel]); if (b && b.ok && !b.off) { await p.mouse.click(b.x, b.y); await sleep(o2.wait == null ? 600 : o2.wait); return true; } if (Date.now() - t1 > (o2.t || 5000)) { console.log('TAPFAIL', sel, JSON.stringify(b)); return false; } await sleep(150); } };
     // the game goes on for ms without drawing 3D, then draws a few frames
     p.ff = async (ms, until) => { const c = await p.evaluate(([m, u]) => window.__ff(m, u ? new Function('return ' + u) : null), [ms, until || '']); await sleep(80); return c; };
+    p.hold = v => p.evaluate(v => { window.__hold = v; }, v);
+    // n pictures, ms apart in the game's own time
+    p.seq = async (label, n, ms, clip) => { await p.hold(1); for (let i = 0; i < n; i++) { await p.evaluate(m => window.__step(m), ms); await p.shot(label + '-' + (i + 1) * ms, 66); } await p.hold(0); };
     p.vis = sel => p.locator(sel).first().isVisible().catch(() => false);
     // what can be pressed and read right now
     p.ui = async label => { const r = await p.evaluate(() => {
