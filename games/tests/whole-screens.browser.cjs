@@ -25,8 +25,23 @@ const GAMES = {
   // the ten stages of a chapter lie apart, and Escape leaves the page
   'tower-defense/#map': async (p, look, view) => {
     await p.click('#btnMap'); await p.waitForTimeout(400); await look('the map'); A.deepEqual(await p.evaluate(() => { const b = [...document.querySelectorAll('#maps button')].filter(e => /^(\d+-\d+|보스|Boss)/.test(e.innerText.trim())).map(e => [e.innerText.trim().slice(0, 4), e.getBoundingClientRect()]), out = []; if (b.length < 10) out.push('only ' + b.length + ' stages'); b.forEach(([n, r], i) => b.slice(i + 1).forEach(([m, q]) => { const d = Math.hypot(r.left + r.width / 2 - q.left - q.width / 2, r.top + r.height / 2 - q.top - q.height / 2); if (d < (r.width + q.width) / 2 - 1) out.push(n + ' on ' + m); })); return out; }), [], 'no stage lies on another');
-    if (view[1] > view[2]) A.ok(await p.evaluate(() => { const r = document.getElementById('mapsPlay').getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight + 1; }), 'the way in stands beside the map');
+    A.ok(await p.evaluate(() => { const r = document.getElementById('mapsPlay').getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight + 1; }), 'the way in stands in the window with the map');
+    if (view[1] < view[2]) A.ok(await p.evaluate(() => document.querySelector('#mapList .mapcard').getBoundingClientRect().bottom <= document.getElementById('mapsPlay').getBoundingClientRect().top + 1), 'the chosen place stands whole above the way in');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200); A.ok(await p.locator('#btnPlay').isVisible(), 'Escape leaves the map');
+  },
+  // the settings: the way out is whole and on top, at the first line and at the last (round 14)
+  'tower-defense/#settings': async (p, look) => {
+    await p.evaluate(() => document.getElementById('btnSettings').click()); await p.waitForTimeout(500);
+    for (const end of [false, true]) { if (end) { await p.evaluate(() => { document.querySelector('#setOv .dialog').scrollTop = 1e4; }); await p.waitForTimeout(150); }
+      A.deepEqual(await p.evaluate(() => { const b = document.getElementById('sClose').getBoundingClientRect(), d = document.querySelector('#setOv .dialog').getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return [b.height >= 40, b.bottom <= Math.min(innerHeight, d.bottom) + 1, !!t && t.id === 'sClose']; }), [true, true, true], 'Close is whole' + (end ? ' at the last line' : '')); }
+    await p.click('#sClose'); await p.waitForTimeout(200); await look('back at the title');
+  },
+  // somebody who knows the game: the row of saved layouts leaves the four big buttons whole above the edge (round 14)
+  'tower-defense/#layouts': async (p, look) => {
+    await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: { s1: 1 }, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 5, meta: {}, run: null, bestStage: 1, recipes: {}, runs: 3 }))); await p.reload(); await p.waitForTimeout(300);
+    await p.click('#btnPlay'); await p.waitForTimeout(600); A.ok(await p.locator('#formationPanel').isVisible(), 'the row is there'); await look('placing');
+    A.deepEqual(await p.evaluate(() => ['bSummon', 'bSummon10', 'bKup', 'callBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.height && r.bottom > innerHeight - 5; })), [], 'the big buttons stand clear of the edge');
+    A.ok(await p.evaluate(() => { const e = document.getElementById('pityText'); return !e.offsetWidth || e.scrollWidth <= e.clientWidth; }), 'the summon button says its third line to the end');
   },
   'tower-defense/#later': async (p, look) => {
     await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 50000, meta: { pow: 60, gold: 60 }, run: null, bestStage: 24, recipes: {}, runs: 9 }))); await p.reload(); await p.waitForTimeout(400);

@@ -23,7 +23,7 @@
       orbit: ['Circling Lanterns', ['Two lanterns circle you and bonk whatever they touch', 'Lantern damage +4', 'One more lantern', 'Damage +4, spins faster', 'One more lantern']],
       nova: ['Ember Burst', ['Every 3 s embers burst and push nearby foes back', 'More damage and range', 'Bursts more often', 'More damage and range', 'More often, and harder']],
       chain: ['Chain Lightning', ['Lightning hops between foes 3 times', '1 more hop, damage +5', '1 more hop, and more often', '1 more hop, damage +5', '1 more hop, and more often']],
-      frost: ['Frost Ring', ['Foes near you slow down and slowly freeze', 'The ring grows wider', 'Slower and stingier', 'The ring grows wider', 'Slower and stingier']],
+      frost: ['Frost Ring', ['Foes near you slow down and slowly freeze', 'The ring grows wider', 'Slows more, hurts more', 'The ring grows wider', 'Slows more, hurts more']],
       mortar: ['Pebble Toss', ['Lobs stones where foes bunch up', 'Damage +10', 'Throws more often', 'Damage +10, bigger splash', 'One more stone']],
       thorn: ['Thorn Traps', ['Drops thorn traps on the paths foes take', 'Damage +3, lasts longer', 'Drops them more often', 'Damage +3, wider', 'More often, lasts longer']],
       armor: ['Sturdy Armor', ['Fire HP +15, armor +1', 'Fire HP +15, armor +1', 'Fire HP +15, armor +1', 'Fire HP +15, armor +1', 'Fire HP +15, armor +1']],

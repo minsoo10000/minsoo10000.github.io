@@ -291,6 +291,8 @@
     if (!image) { image = c.canvas.ownerDocument.createElement('canvas'); image.width = w; image.height = h; const fc = image.getContext('2d'); g.NSTArt.ground(fc, { width: w, height: h, chapter: NSTEngine.chapter(s.night).id, time: 0, style }); if (room) diners(fc, g.NSTArt, w, h); if (floors.size > 2) floors.delete(floors.keys().next().value); floors.set(key, image); }
     c.drawImage(image, 0, 0);
   }
+  // a word with a plate of its own: it is read over the counter and its sign as well as over the street
+  function hintTag(c, text, x, y, size) { c.font = '800 ' + size + 'px system-ui,sans-serif'; const w = c.measureText(text).width + 26, h = size + 13, top = y - size - 3; c.fillStyle = '#16222b'; c.strokeStyle = '#ffd57c'; c.lineWidth = 3; c.beginPath(); c.roundRect(x - w / 2, top, w, h, 11); c.fill(); c.stroke(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe9b4'; c.fillText(text, x, top + h / 2 + 1); c.textBaseline = 'alphabetic'; }
   function words(c, text, x, y, color, size, max) { c.font = '800 ' + size + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = size * .24; c.strokeStyle = '#141b22'; c.strokeText(text, x, y, max); c.fillStyle = color; c.fillText(text, x, y, max); }
   function heart(c, x, y, r, color) { c.fillStyle = color; c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - r * 1.7, y - r * .1, x - r * .8, y - r * 1.3, x, y - r * .4); c.bezierCurveTo(x + r * .8, y - r * 1.3, x + r * 1.7, y - r * .1, x, y + r); c.fill(); }
   function weather(c, s, p, still) {
@@ -378,7 +380,7 @@
     if (ui.teach) { // the words climb over any neighbour's order bubble instead of covering it; of all who wait, the one whose words stay closest is shown, and stays the one
       const all = [...v.guests.values()], wait = all.filter(z => !z.moving && !z.held), climb = q => { const x = clamp(q.x, 80, p.W - 80); let y = q.y - 138; for (const o of all.filter(o => o !== q && !o.held && Math.abs(o.x - x) < 108).sort((m, n) => n.y - m.y)) if (y > o.y - 142 && y - 24 < o.y - 66) y = o.y - 142; return y; }, far = q => q.y - 138 - climb(q);
       let q = wait.find(z => z.q.id === v.shown); if (!q || far(q) > 0) q = wait.slice().sort((m, n) => far(m) - far(n))[0]; v.shown = q && q.q.id; if (q) { const z = still ? .5 : (s.time * .9) % 1; c.strokeStyle = '#ffd57c'; c.globalAlpha = 1 - z; c.lineWidth = 6; c.beginPath(); c.arc(q.x, q.y - 34, 40 + z * 34, 0, TAU); c.stroke(); c.globalAlpha = 1;
-      words(c, ko(t) ? '눌러 보세요' : 'Tap me', clamp(q.x, 80, p.W - 80), Math.max(40, climb(q)), '#ffe39a', 25); } }
+      hintTag(c, ko(t) ? '눌러 보세요' : 'Tap me', clamp(q.x, 86, p.W - 86), Math.max(44, climb(q)), 25); } }
     for (const q of ui.taps || []) { const z = (ui.now - q.at) / 320; if (z < 1) { c.globalAlpha = 1 - z; c.strokeStyle = '#fff0c4'; c.lineWidth = 4; c.beginPath(); c.arc(q.x / p.k, q.y / p.k, 14 + z * 34, 0, TAU); c.stroke(); c.globalAlpha = 1; } }
     c.setTransform(1, 0, 0, 1, 0, 0);
   }

@@ -241,7 +241,7 @@
       var u = still() ? 1 : Math.min(1, (S.time - enters[k]) / .38), pose = H.pose(t.cx, t.cy, t.aim), want = t.aim || 0, la = lastAim[k] == null ? want : lastAim[k], df = Math.atan2(Math.sin(want - la), Math.cos(want - la)); la = lastAim[k] = la + df * Math.min(1, dt * 14);
       var s = (1.26 + Math.min(.2, Math.floor(kl / 10) * .035) + (d.uniq ? .08 + Math.min(.2, Math.max(0, g - 2) * .025) : 0)) * (u < 1 ? .4 + .6 * G.ease.back(u) : 1);
       putTower(t.type, t.lvl, x, u < 1 ? (1 - u) * (1 - u) * .7 : 0, z, s, la, time + k, { pose: pose, glow: .05 + .05 * Math.sin(time * 3 + k) + (pose && pose.fire ? .5 * pose.fire : 0) + Math.min(.35, kl / 160) });
-      Q.flat(0, x, .03, z, .92 + Math.min(.3, kl / 90), c, .34 + .05 * Math.sin(time * 3 + k)); Q.glow(x, .42, z, .5, c, .22 + (pose && pose.fire ? .4 * pose.fire : 0));
+      Q.flat(0, x, .03, z, .92 + Math.min(.3, kl / 90), c, .34 + .05 * Math.sin(time * 3 + k)); Q.glow(x, .42, z, .5, c, (d.uniq ? .1 : .22) + (pose && pose.fire ? .4 * pose.fire : 0));
       if (g <= 3) for (i = 0; i < g; i++) pip.put(x + (i - (g - 1) / 2) * .15, .1, z + .41, time * 1.5 + i, 1);
       if (kl >= 20) for (i = 0; i < Math.min(5, 2 + Math.floor(kl / 25)); i++) { var a = time * .86 + i / 5 * TAU; Q.glow(x + Math.cos(a) * .42, .35, z + Math.sin(a) * .42, .1, kl >= 50 ? '#fff4c7' : c, .9); }
       if (t.sh) { Q.flat(2, x, .04, z, .56, RB[Math.floor(time * 3 + k) % 6], .9, .1); for (i = 0; i < 4; i++) { var b = time * 1.3 + i * TAU / 4; Q.face(6, x + Math.cos(b) * .42, .55, z + Math.sin(b) * .42, .12, RB[i], .9); } }
@@ -253,7 +253,7 @@
     drawPops(Q, dt);
     // lamp at the heart of the garden
     var goal = geoB.goal, frac = st.lives / st.maxLives, lc = frac <= .35 ? '#ff6a5a' : '#ffa850', fl = 1 + Math.sin(time * 5) * .06 + Math.sin(time * 11.3) * .03; lampPool().put(goal.x, PATH_Y + .1, goal.y, 0, 1, { glow: (frac <= .35 ? -.1 : .12) * fl, flash: self.lampHurt > 0 ? self.lampHurt * .5 : 0, rz: self.lampHurt > 0 && !still() ? Math.sin(time * 40) * .05 * self.lampHurt : 0 });
-    lampLight.position.set(goal.x, 1.6, goal.y + .5); lampLight.color.set(lc); lampLight.intensity = (3 + frac * 7) * fl; Q.flat(0, goal.x, .04, goal.y, 1.7 + frac * .9, lc, .85 * fl); Q.glow(goal.x, .75, goal.y, .95, lc, .55 * fl); if (self.lampHurt > 0) Q.flat(1, goal.x, .05, goal.y, 1 + (1 - self.lampHurt) * 1.2, '#ff5a6a', self.lampHurt, .1);
+    lampLight.position.set(goal.x, 1.6, goal.y + .5); lampLight.color.set(lc); lampLight.intensity = (3 + frac * 7) * fl; Q.flat(0, goal.x, .04, goal.y, 1.7 + frac * .9, lc, .85 * fl); Q.glow(goal.x, .5, goal.y, .9, lc, .32 * fl); if (self.lampHurt > 0) Q.flat(1, goal.x, .05, goal.y, 1 + (1 - self.lampHurt) * 1.2, '#ff5a6a', self.lampHurt, .1);
     if (!still()) for (i = 0; i < 3; i++) { var eu = (time * .4 + i / 3) % 1; Q.glow(goal.x + Math.sin(time * 2 + i * 9) * .16 * eu, 1.2 + eu * .9, goal.y, .05, '#ffcf7a', 1 - eu); }
     (st.traps || []).forEach(function (p) { pool('trap', 60, MD.parts.trap).put(p.x, PATH_Y, p.y, p.x * 3, Math.min(1, Math.max(.2, (st.time - p.at) / .3))); });
     // shadows
