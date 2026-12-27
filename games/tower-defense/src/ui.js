@@ -2067,7 +2067,7 @@
     if (kinds.length > 5) row.classList.add('many');
     kinds.slice(0, 12).forEach(function(item) {
       var card = el('span','carry-unit'); card.appendChild(icon('tower',item.t,36,Math.min(2,(item.g||1)-1),item.g));
-      card.appendChild(el('small','',esc(tname(item.t))+' ★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')));row.appendChild(card);
+      card.appendChild(el('small','',esc(tname(item.t))+' <span class="cstar">★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')+'</span>'));row.appendChild(card);
     });
     if (kinds.length > 12) row.appendChild(el('span','carry-unit',esc(t('audit.carryMore',{n:N(kinds.length-12)}))));
     box.appendChild(row);

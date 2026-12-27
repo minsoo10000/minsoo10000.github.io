@@ -1668,8 +1668,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 /* ---- improvement round 15 ---- */
 /* a phone on its side, during the first lesson: the strip of recipes had room for the tops of its letters only, so it waits */
 @media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px){#game:has(#tip.on) #ready:not(:has(.rchip:not(.goal))){display:none}}
-/* the lanterns that come along: each star stands beside its name, also under a long one */
-@media(orientation:portrait) and (max-width:534px){#endOv .carry-unit{letter-spacing:-.04em}#endOv .carry-lanterns>*{max-width:80px}}
+/* the lanterns that come along: every star on the same line under its name, not some beside a short name and some under a long one */
+#endOv .carry-unit .cstar{white-space:nowrap}
+@media(orientation:portrait) and (max-width:534px){#endOv .carry-lanterns:not(.many) .cstar{display:block}}
 </style>
 </head>
 <body>
@@ -10521,7 +10522,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (kinds.length > 5) row.classList.add('many');
     kinds.slice(0, 12).forEach(function(item) {
       var card = el('span','carry-unit'); card.appendChild(icon('tower',item.t,36,Math.min(2,(item.g||1)-1),item.g));
-      card.appendChild(el('small','',esc(tname(item.t))+' ★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')));row.appendChild(card);
+      card.appendChild(el('small','',esc(tname(item.t))+' <span class="cstar">★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')+'</span>'));row.appendChild(card);
     });
     if (kinds.length > 12) row.appendChild(el('span','carry-unit',esc(t('audit.carryMore',{n:N(kinds.length-12)}))));
     box.appendChild(row);

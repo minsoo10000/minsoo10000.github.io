@@ -1657,5 +1657,6 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 /* ---- improvement round 15 ---- */
 /* a phone on its side, during the first lesson: the strip of recipes had room for the tops of its letters only, so it waits */
 @media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px){#game:has(#tip.on) #ready:not(:has(.rchip:not(.goal))){display:none}}
-/* the lanterns that come along: each star stands beside its name, also under a long one */
-@media(orientation:portrait) and (max-width:534px){#endOv .carry-unit{letter-spacing:-.04em}#endOv .carry-lanterns>*{max-width:80px}}
+/* the lanterns that come along: every star on the same line under its name, not some beside a short name and some under a long one */
+#endOv .carry-unit .cstar{white-space:nowrap}
+@media(orientation:portrait) and (max-width:534px){#endOv .carry-lanterns:not(.many) .cstar{display:block}}
