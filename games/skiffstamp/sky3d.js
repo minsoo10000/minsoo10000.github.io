@@ -22,9 +22,9 @@
   }
 
   // ------------------------------------------------------------ fixed camera: page px <-> world. The lens is shifted, not tilted, so nothing leans
-  function fit(W, H, ground) {
+  function fit(W, H, ground, home) {
     v.W = W; v.H = H; v.u = H / 10; v.g = (H / 2 - ground) / v.u; v.half = W / 2 / v.u; var e = v.g + EYE, c = S.camera; S.cam(G.V(0, e, DIST), G.V(0, e, 0), true); c.far = 260; c.setViewOffset(W, H, 0, e * v.u, W, H); c.updateProjectionMatrix();
-    var up = H > W, mx = W * (up ? .76 : .8), my = H * (up ? .33 : .2); sky.material.uniforms.m.value.set((mx - W / 2) / v.u, (H / 2 - my) / v.u - e, -DIST).normalize(); S.aim(G.V(0, v.g, -2), 10);
+    var up = H > W, mx = W * (up ? .76 : .8), my = H * (up ? home ? .425 : .33 : .2) /* on the first picture the moon stands lower, clear of the words under the name */; sky.material.uniforms.m.value.set((mx - W / 2) / v.u, (H / 2 - my) / v.u - e, -DIST).normalize(); S.aim(G.V(0, v.g, -2), 10);
   }
   function X(x) { return (x - v.W / 2) / v.u; } function Y(y) { return (v.H / 2 - y) / v.u; }
   function wide(z) { return v.half * (DIST - z) / DIST; }
@@ -201,7 +201,7 @@
 
   // ------------------------------------------------------------ one frame. o: see draw() in sky-app.js
   A.frame = function (cv, o) {
-    var host = cv.parentNode, k = [o.W, o.H, o.G].join(); if (S.canvas.parentNode !== host) { S.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; host.insertBefore(S.canvas, cv); last = ''; } if (k !== last) { last = k; S.size(o.W, o.H); S.canvas.style.pointerEvents = 'none'; fit(o.W, o.H, o.G); }
+    var host = cv.parentNode, k = [o.W, o.H, o.G, !!o.home].join(); if (S.canvas.parentNode !== host) { S.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; host.insertBefore(S.canvas, cv); last = ''; } if (k !== last) { last = k; S.size(o.W, o.H); S.canvas.style.pointerEvents = 'none'; fit(o.W, o.H, o.G, o.home); }
     var now = root.performance.now(), dt = Math.min(.1, (now - then) / 1000 || 0), Q = S.quads, t = o.t, i, q, sc = o.scroll / .9 / v.u, zone = Math.min(11, o.look.u < .5 && o.look.from !== o.look.to ? o.look.to : o.look.to); then = now;
     var jump = A.sc != null && Math.abs(sc - A.sc) > 12 || o.fresh !== A.was; A.sc = sc; A.was = o.fresh; mood(o.look.from, o.look.to, o.look.u); S.begin(dt); where = o.land; if (o.sling) pad = sc + X(o.sling.x); else if (jump) pad = null; country(zone, jump, sc, t, o.quiet);
     (o.stops || []).forEach(function (p) { var x = X(p.x), z = -.9; x *= (DIST - z) / DIST; pools.post.put(x, v.g, z, .25, 1.15, {}); pools.flag.put(x + .82, v.g + 2.9, z + .1, .2 + Math.sin(t * 3) * .15, 1.15, { color: p.done ? '#9dffd8' : '#ff7f8f' }); Q.flat(1, x, v.g + .2, z, 1.6, p.done ? '#9dffd8' : '#ffd27a', .7, .06); });

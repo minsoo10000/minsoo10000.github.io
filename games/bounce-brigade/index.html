@@ -567,6 +567,8 @@ canvas.in3d { background:none!important; }
 @media(min-width:1500px) and (min-height:850px) and (max-height:1010px){#title:has(>.gbgift){zoom:1.12}#title:has(>.gbgift)>.hook{display:none}}
 /* and a low one: in Safari's wider letters the row fell under the edge */
 @media(min-width:1000px) and (min-aspect-ratio:5/4) and (min-height:431px) and (max-height:740px){#title:has(>.gbgift)>.hook,#title:has(>.gbgift) .gbdots{display:none}#title:has(>.gbgift)>.play{padding-block:8px}#title:has(>.gbgift)>.gbgift{padding-block:4px}}
+/* the last word of an explanation does not stand alone on its line */
+#map>p.small,#shop>p.small,#codex>p.small,#settings>p.small{text-wrap:pretty;word-break:keep-all}
 </style>
 </head>
 <body class="theme-base motion">
@@ -6485,11 +6487,14 @@ canvas.in3d { background:none!important; }
     }).join('');
     paintIcons($('mapList'));
   }
+  // a page opened before the 3D pieces were ready showed the old flat ones and kept them: they are painted again once
+  if (window.BB3) window.BB3.ready = function () { [60, 400, 1200, 3000].forEach(function (ms) { setTimeout(function () { if (can3()) paintIcons(document); }, ms); }); };
   function paintIcons(root) {
     var list = root.querySelectorAll ? root.querySelectorAll('canvas[data-icon]') : [];
     for (var i = 0; i < list.length; i++) {
       var c = list[i], x = c.getContext && c.getContext('2d'); if (!x) continue;
       var size = c.width / 2; x.setTransform(2, 0, 0, 2, 0, 0);
+      x.clearRect(0, 0, size, size);
       if (c.getAttribute('data-icon') === 'boss') ART.foe(x, 'boss', 2, 10, size - 4, size * 0.66, 0, {}, c.getAttribute('data-w'));
       else ART.icon(x, c.getAttribute('data-icon'), size, 'meadow');
     }

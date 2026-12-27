@@ -172,6 +172,8 @@
     if (v > 0) roundRect(g, x - w / 2, y, Math.max(2, w * v / max), 4, 2, col);
   }
   // each signature skill gets its own look, tinted with its owner's colour and bigger with rank
+  // a band of a pale colour swallowed the pale words on it
+  function pale(hex) { var n = parseInt(hex.slice(1), 16); return (n >> 16 & 255) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 185; }
   function rgbaOf(hex) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ','; }
   function sigFx(b, e, p, HH) {
     var col = rgbaOf(HH.c[1]), big = 1 + Math.min(0.8, ((e.r || 1) - 1) * 0.12), k = e.sig;
@@ -584,10 +586,10 @@
       else {
         var cy0 = bannerY(boss), sx = reduce ? 0 : cq < 0.18 ? (1 - cq / 0.18) * -220 : cq > 0.82 ? (cq - 0.82) / 0.18 * 220 : 0;
         g.save(); g.globalAlpha = reduce ? Math.min(1, (1 - cq) * 4) : 1; g.translate(sx, 0);
-        g.fillStyle = rgbaOf(cutin.c) + '0.85)'; g.beginPath(); g.moveTo(0, cy0); g.lineTo(170, cy0); g.lineTo(156, cy0 + 26); g.lineTo(0, cy0 + 26); g.fill();
+        g.fillStyle = pale(cutin.c) ? '#4b4230' : rgbaOf(cutin.c) + '0.85)'; g.beginPath(); g.moveTo(0, cy0); g.lineTo(170, cy0); g.lineTo(156, cy0 + 26); g.lineTo(0, cy0 + 26); g.fill();
         g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(0, cy0, 170, 2);
         g.save(); g.beginPath(); g.rect(0, cy0, 44, 26); g.clip(); drawHero(g, cutin.h || { id: cutin.id, role: root.IA.HERO[cutin.id].role, lv: 1 }, 24, cy0 + 56, 1, 1.1, null, true); g.restore();
-        g.font = 'bold 13px sans-serif'; g.textAlign = 'left'; g.lineWidth = 3; g.strokeStyle = shade(cutin.c, -0.55); g.strokeText(cutin.text, 48, cy0 + 18); g.fillStyle = '#fff6dc'; g.fillText(cutin.text, 48, cy0 + 18);
+        g.font = 'bold 13px sans-serif'; g.textAlign = 'left'; g.lineWidth = 3; g.strokeStyle = pale(cutin.c) ? '#1d1811' : shade(cutin.c, -0.55); g.strokeText(cutin.text, 48, cy0 + 18); g.fillStyle = '#fff6dc'; g.fillText(cutin.text, 48, cy0 + 18);
         g.restore();
       }
     }

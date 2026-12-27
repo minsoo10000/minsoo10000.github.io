@@ -4242,7 +4242,7 @@ button:disabled{cursor:default}
         case 'hot': fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 90, t: 0, T: 26, c: '#ff9a4a', w: 6 }); break;
         case 'evolve': nums = []; evoM = { id: e.id, at: 0, c: EVO_COL[e.id] || '#fff1a0' }; fx.push({ k: 'ring', x: hx, y: hy, r0: 10, r1: 160, t: 0, T: 36, c: '#fff1a0', w: 8 }); fx.push({ k: 'ring', x: hx, y: hy, r0: 4, r1: 110, t: 0, T: 28, c: '#ffb46b', w: 5 }); puff(hx, hy, '#fff1c2', 40, 140); break;
         case 'perfect': outcomeSeal('perfect', FX, FY); break;
-        case 'guard': outcomeSeal('interrupt', e.x, e.y); fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: 44, t: 0, T: 18, c: '#ffe08a', w: 5 }); fx.push({ k: 'txt', x: e.x, y: e.y - 20, s: root.EKL ? root.EKL.t('fx.block') : '막았다!', t: 0, T: 40 }); puff(e.x, e.y, '#fff1c2', 12, 60); break;
+        case 'guard': outcomeSeal('interrupt', e.x, e.y); fx.push({ k: 'ring', x: e.x, y: e.y, r0: 8, r1: 44, t: 0, T: 18, c: '#ffe08a', w: 5 }); fx.push({ k: 'txt', x: e.x, y: e.y - 66, s: root.EKL ? root.EKL.t('fx.block') : '막았다!', t: 0, T: 40 }); puff(e.x, e.y, '#fff1c2', 12, 60); break;
         case 'log': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 10, r1: 60, t: 0, T: 22, c: '#ffcf7a', w: 4, fill: true }); puff(e.x, e.y - 8, '#ffd27a', 18, 70); break;
         case 'iceBurst': fx.push({ k: 'ring', x: e.x, y: e.y, r0: 6, r1: e.r, t: 0, T: 14, c: '#cfeeff', w: 5, fill: true }); puff(e.x, e.y, '#e8f8ff', 10, 50); break;
         case 'heal': if (e.x != null) { fx.push({ k: 'ring', x: e.x, y: e.y, r0: 6, r1: 26, t: 0, T: 16, c: '#8fe39a', w: 3 }); puff(e.x, e.y - 6, '#a8f0b0', 6, 30); } break;

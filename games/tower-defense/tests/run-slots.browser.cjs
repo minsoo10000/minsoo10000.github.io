@@ -18,6 +18,8 @@ async function checks(browser,label,width,height,url){
   assert(await page.locator('#btnWeekly').isEnabled());
   for(const id of ['dailyInfo','weeklyInfo']){
     const detail=await page.locator('#'+id).textContent();assert.equal(detail.split(' · ').length,4);
+    // what is shown of it stands whole: no part is cut by dots or by the edge of its box
+    await page.waitForFunction(i=>{const e=document.getElementById(i);return e.scrollHeight<=e.clientHeight+2;},id);
   }
   for(const [id,k] of [['btnPlay','adventure'],['btnWeekly','weekly'],['btnDaily','daily']]){
     await click(id);assert.equal(await mode(),k);await engage();await quit();

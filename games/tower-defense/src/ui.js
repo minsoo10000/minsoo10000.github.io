@@ -216,6 +216,16 @@
       rule:weekly ? LG.weeklyRule(key) : LG.dailyRule(key, RULES), record:prog[mode][key],
       launch:function () { return weekly ? LG.weeklyGame(key, RULES) : LG.dailyGame(key, RULES); } };
   }
+  // where the window leaves one line, whole parts of a challenge's line step back from the end instead of a word cut by dots
+  function fitDated(info) {
+    var parts = info.textContent.split(' · '), n = parts.length;
+    info.textContent = parts.join(' · ');
+    while (n > 1 && info.scrollHeight > info.clientHeight + 2) {
+      n--; info.textContent = parts.slice(0, n).join(' · ');
+      var rest = el('span', '', ''); rest.hidden = true; rest.textContent = ' · ' + parts.slice(n).join(' · '); info.appendChild(rest);
+    }
+  }
+  window.addEventListener('resize', function () { ['dailyInfo', 'weeklyInfo'].forEach(function (id) { if ($(id)) fitDated($(id)); }); });
   function drawDated(weekly) {
     var cfg = datedMode(weekly), tag = weekly ? 'Weekly' : 'Daily';
     var btn = $('btn' + tag), info = $(cfg.mode + 'Info'), next = $('new' + tag), run = opened() ? savedRun(cfg.mode) : null;
@@ -234,7 +244,9 @@
     }
     if (!opened()) { info.textContent = t('title.locked'); return; }
     var rule = !run ? cfg.rule : weekly ? LG.weeklyRule(run.week) : LG.dailyRule(run.daily, run.rules);
-    info.textContent = challengeDetail(I.map(map).name, weekly ? I.wmod(rule.mod) : I.dmod(rule.mod), cfg.record, run);
+    var full = info.textContent = challengeDetail(I.map(map).name, weekly ? I.wmod(rule.mod) : I.dmod(rule.mod), cfg.record, run);
+    btn.setAttribute('aria-label', btn.querySelector('b').textContent + ' · ' + full);
+    requestAnimationFrame(function () { fitDated(info); });
     next.textContent = t('cg.datedNew', { mode:t('title.' + cfg.mode) });
   }
   function drawDaily() {
@@ -2064,7 +2076,7 @@
     if (kinds.length > 5) row.classList.add('many');
     kinds.slice(0, 12).forEach(function(item) {
       var card = el('span','carry-unit'); card.appendChild(icon('tower',item.t,36,Math.min(2,(item.g||1)-1),item.g));
-      card.appendChild(el('small','',esc(tname(item.t))+' ★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')));row.appendChild(card);
+      card.appendChild(el('small','',esc(tname(item.t))+' <span class="cstar">★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')+'</span>'));row.appendChild(card);
     });
     if (kinds.length > 12) row.appendChild(el('span','carry-unit',esc(t('audit.carryMore',{n:N(kinds.length-12)}))));
     box.appendChild(row);

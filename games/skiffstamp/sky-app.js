@@ -72,7 +72,8 @@ function paintTitle() {
 function title() { cancelPull(); run = null; look = {from: 0, to: 0, u: 1}; setMode('title'); paintTitle(); if (clock) $('play').focus({preventScroll: true}); }
 function ready() {
   run = null; pull = {x: 0, y: 0}; drag = null; bits = []; notes = []; trail = []; view.tilt = 0; look = {from: 0, to: 0, u: 1};
-  $('readyMission').textContent = craftName(rec.craft) + ' · ' + taskText(contract(rec)); $('readyMission').title = taskHint(contract(rec));
+  // each part of the task stays whole, so a second line starts at a new part
+  $('readyMission').textContent = (craftName(rec.craft) + ': ' + taskText(contract(rec))).split(' · ').map(p => { const [a, b] = p.includes(': ') ? p.split(': ') : ['', p], keep = b.length > 24 ? b : b.replace(/ /g, '\u00a0'); return a ? a + ': ' + keep : keep; }).join('\u00a0· '); $('readyMission').title = taskHint(contract(rec));
   $('readyTip').textContent = say('Tap to fly, or drag and let go for a stronger start.', '톡 누르면 출발, 끌었다 놓으면 더 세게!'); setMode('ready'); $('launch').focus({preventScroll: true});
 }
 function launch(p = .8, angle = .5) {
@@ -122,11 +123,11 @@ function openResult(prev = 0) {
   if (offer) { $('twice').innerHTML = (window.CG?.AD_ICON || '') + say(`Watch a video: +${N(r.coins)} coins`, `영상 보고 코인 +${N(r.coins)}`); ADS.offerShown('double'); $('twice').onclick = () => { $('twice').disabled = true; ADS.rewarded('double', ok => { $('twice').disabled = false; $('twice').hidden = true; if (!ok) return; const d = structuredClone(rec); d.coins += r.coins; if (commit(d)) { play('record'); shop(); } }); }; }
   setMode('result'); shop(); { const p = $('planes'), sel = p.querySelector('.can') || p.querySelector('.sel'); if (sel) p.scrollLeft = sel.offsetLeft - p.offsetLeft - (p.clientWidth - sel.offsetWidth) / 2; } $('again').focus({preventScroll: true}); if (r.record && !quiet) for (let i = 0; i < 60; i++) bits.push({x: Math.random() * W, y: -Math.random() * H * .4, vx: (Math.random() - .5) * 40, vy: 90 + Math.random() * 120, r: 3 + Math.random() * 4, t: 0, life: 4, col: ['#ffd23c', '#ff7f8f', '#9fe0ff', '#9dffd8'][i % 4], sq: true, g: 0});
 }
-const effect = k => { const a = stats(rec.levels, rec.craft), b = stats({...rec.levels, [k]: rec.levels[k] + 1}, rec.craft); return k === 'launcher' ? say(`Speed ${Math.round(a.cruise)} → ${Math.round(b.cruise)}`, `속도 ${Math.round(a.cruise)} → ${Math.round(b.cruise)}`) : k === 'wing' ? say(`Sinks ${a.sink.toFixed(1)} → ${b.sink.toFixed(1)}`, `내려가는 속도 ${a.sink.toFixed(1)} → ${b.sink.toFixed(1)}`) : k === 'pilot' ? say(`Saves ${Math.round(a.auto * 100)} → ${Math.round(b.auto * 100)}% of misses`, `놓친 것 ${Math.round(a.auto * 100)} → ${Math.round(b.auto * 100)}% 대신 잡기`) : say(`Push ${Math.round(a.wind * 100)} → ${Math.round(b.wind * 100)}%`, `미는 힘 ${Math.round(a.wind * 100)} → ${Math.round(b.wind * 100)}%`); };
+const effect = k => { const a = stats(rec.levels, rec.craft), b = stats({...rec.levels, [k]: rec.levels[k] + 1}, rec.craft); return k === 'launcher' ? say(`Speed ${Math.round(a.cruise)} → ${Math.round(b.cruise)}`, `속도 ${Math.round(a.cruise)} → ${Math.round(b.cruise)}`) : k === 'wing' ? say(`Sinks ${a.sink.toFixed(1)} → ${b.sink.toFixed(1)}`, `하강 ${a.sink.toFixed(1)} → ${b.sink.toFixed(1)}`) : k === 'pilot' ? say(`Saves ${Math.round(a.auto * 100)} → ${Math.round(b.auto * 100)}% of misses`, `대신 잡기 ${Math.round(a.auto * 100)} → ${Math.round(b.auto * 100)}%`) : say(`Push ${Math.round(a.wind * 100)} → ${Math.round(b.wind * 100)}%`, `세기 ${Math.round(a.wind * 100)} → ${Math.round(b.wind * 100)}%`); };
 const cheapest = r => KEYS.map(k => [price(k, r.levels[k]), k]).sort((a, b) => a[0] - b[0])[0];
 function shop(hit) {
   $('coins').textContent = N(rec.coins);
-  $('ups').replaceChildren(...KEYS.map(k => { const b = document.createElement('button'), cost = price(k, rec.levels[k]), ok = rec.coins >= cost && writable; b.className = 'up' + (k === hit || hit === 'all' ? ' hit' : ''); b.dataset.up = k; b.disabled = !ok; b.innerHTML = `${svg(k)}<span><strong>${say(...UP[k])} <i>${rec.levels[k]}</i></strong><small>${effect(k)}</small></span><b>${N(cost)}</b>`; b.onclick = () => { const d = structuredClone(rec); if (buy(d, k) && commit(d)) { play('buy'); shop(k); ($('ups').querySelector(`[data-up=${k}]:not(:disabled)`) || $('again')).focus({preventScroll: true}); } }; return b; }));
+  $('ups').replaceChildren(...KEYS.map(k => { const b = document.createElement('button'), cost = price(k, rec.levels[k]), ok = rec.coins >= cost && writable; b.className = 'up' + (k === hit || hit === 'all' ? ' hit' : ''); b.dataset.up = k; b.disabled = !ok; b.innerHTML = `${svg(k)}<span><strong>${say(...UP[k])} <i>${rec.levels[k]}</i></strong><small>${effect(k).replace(/ → /, '\u00a0→\u00a0')}</small></span><b>${N(cost)}</b>`; b.onclick = () => { const d = structuredClone(rec); if (buy(d, k) && commit(d)) { play('buy'); shop(k); ($('ups').querySelector(`[data-up=${k}]:not(:disabled)`) || $('again')).focus({preventScroll: true}); } }; return b; }));
   const all = $('upAll'); let n = 0; { const d = structuredClone(rec); while (n < 200 && buy(d, cheapest(d)[1])) n++; }
   all.hidden = n < 2; all.textContent = say(`Upgrade ${n} times at once`, `한 번에 ${n}번 강화하기`); all.onclick = () => { const d = structuredClone(rec); for (let i = 0; i < n; i++) buy(d, cheapest(d)[1]); if (commit(d)) { play('buy'); shop('all'); $('again').focus({preventScroll: true}); } };
   paintCareer(); planes();
@@ -169,7 +170,7 @@ const gift = (q, k, px) => { if (!window.SK3?.on || !window.SK3.gift(q, k, px)) 
 // ---------------------------------------------------------------- feedback
 function burst(x, y, n, cols, v = 190) { if (quiet) n = Math.min(4, n); for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, q = v * (.35 + Math.random() * .8); bits.push({x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, r: 2 + Math.random() * 3.5, t: 0, life: .45 + Math.random() * .35, col: cols[i % cols.length], g: 160}); } }
 const float = (text, x, y, col, big) => { notes.push({text, x, y, col, big, t: 0}); if (notes.length > 6) notes.shift(); };
-let cheerT = 0; function cheer(text) { const e = $('cheer'); e.textContent = text; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); clearTimeout(cheerT); cheerT = setTimeout(() => e.classList.remove('show'), 1500); }
+let cheerT = 0; function cheer(text) { const e = $('cheer'); e.textContent = text; const i = $('instruments'); e.style.top = i.offsetHeight ? Math.max(H * .24, i.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top + e.offsetHeight / 2 + 6) + 'px' : ''; /* under the flight's numbers, never on them */ e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); clearTimeout(cheerT); cheerT = setTimeout(() => e.classList.remove('show'), 1500); }
 function dashOn() { play('star'); flash = quiet ? .15 : .5; cheer(say('Shooting star dash!', '별똥별 돌진!')); M?.mood('tense'); }
 function comboUi() { const e = $('combo'); if (!run || run.combo < 2) { e.className = ''; return; } e.innerHTML = `<b>${run.combo}</b><span>${say('combo', '콤보')}</span>`; e.className = ''; void e.offsetWidth; e.className = 'show' + (run.combo >= 20 ? ' hot2' : run.combo >= 10 ? ' hot' : ''); }
 function handle(ev) {
@@ -291,6 +292,8 @@ function hud() {
   if (!shownRecord && rec.best && run.dist > rec.best) { shownRecord = true; cheer(say('Farther than ever!', '최고 기록을 넘었어요!')); play('record'); burst(planeX(), view.y, 26, ['#ffd23c', '#9dffd8', '#ff9de0'], 260); }
 }
 function text(s, x, y, px, col, align = 'center') { c.font = `800 ${px}px system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`; c.textAlign = align; c.lineJoin = 'round'; c.lineWidth = px * .26; c.strokeStyle = '#141d45cc'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
+// a word over something near the edge of the picture stays whole inside it
+function inside(s, x, px) { c.font = `800 ${px}px system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`; const h = c.measureText(s).width / 2 + 8; return Math.max(h, Math.min(W - h, x)); }
 function sling(px, py) { // the launcher: two posts and a band
   const x = padX(), g = ground() + H * .03, s = size(), y = padY(); c.lineCap = 'round';
   c.strokeStyle = '#5a3324'; c.lineWidth = s * .13; c.beginPath(); c.moveTo(x + s * .18, g); c.lineTo(x + s * .18, y + s * .32); c.lineTo(x + s * .42, y - s * .1); c.stroke();
@@ -299,7 +302,7 @@ function sling(px, py) { // the launcher: two posts and a band
 }
 // the same picture for sky3d.js: what is where, in page pixels
 function scene3(G, s) {
-  const o = {W, H, G, s, t: quiet ? 2 : clock, look, scroll, quiet, bits, warm: warmFx, fresh: run ? run.id : 'home'};
+  const o = {W, H, G, s, t: quiet ? 2 : clock, look, scroll, quiet, bits, warm: warmFx, fresh: run ? run.id : 'home', home: mode === 'title' || mode === 'album'};
   if (!run) {
     const show = mode === 'ready', bob = Math.sin(clock * 1.8) * H * .008, x = show ? padX() + pull.x : W * (tall() ? .5 : .77), y = show ? padY() + pull.y + bob * .3 : H * (tall() ? .5 : .46) + bob * 2;
     o.air = !show; o.plane = {id: rec.craft, x, y, s: show ? s : s * 1.5, rot: show ? (pull.x || pull.y ? Math.atan2(-lift(), Math.max(1, Math.abs(pull.x))) * .7 : -.12) : -.1 + Math.sin(clock * 1.3) * .04}; if (show) o.sling = {x: padX(), y: padY()};
@@ -350,7 +353,7 @@ function draw(dt) {
     if (mode === 'fly' && run.alt < stats(run.levels, run.craft).height * .16 && run.vy < 0 && !notes.length && !(coach && hot)) text(say('Low!', '낮아요!'), px, y - s * .75, 18, '#ffb0a0');
   }
   for (const b of bits) { c.globalAlpha = Math.max(0, 1 - b.t / b.life); if (b.sq) { c.fillStyle = b.col; c.fillRect(b.x, b.y, b.r * 1.5, b.r * (1 + Math.sin(b.t * 9))); } else if (!three) A.disc(c, b.x, b.y, b.r * (1 - b.t / b.life * .6), b.col); } c.globalAlpha = 1;
-  for (const n of notes) { c.globalAlpha = Math.max(0, Math.min(1, 2.2 - n.t * 2.5)); text(n.text, n.x, Math.max(n.y - n.t * 46, mode === 'fly' && tall() ? skyLow + 16 : 0), n.big ? 23 : 18, n.col); } c.globalAlpha = 1;
+  for (const n of notes) { c.globalAlpha = Math.max(0, Math.min(1, 2.2 - n.t * 2.5)); text(n.text, inside(n.text, n.x, n.big ? 23 : 18), Math.max(n.y - n.t * 46, mode === 'fly' && tall() ? skyLow + 16 : 0), n.big ? 23 : 18, n.col); } c.globalAlpha = 1;
   if (flash > 0) { c.fillStyle = `rgba(255,240,200,${flash * .5})`; c.fillRect(0, 0, W, H); }
 }
 function frame(now) {

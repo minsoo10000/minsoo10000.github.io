@@ -1664,6 +1664,13 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
 @media(orientation:portrait) and (max-height:600px){#maps #stagePath{height:206px}#maps>#mapsPlay{min-height:46px;padding-block:9px}#maps .mapcard .info{row-gap:2px}#maps .snode{width:44px;height:44px}#maps .snode.boss{width:50px;height:50px}#maps #chapBar h3{font-size:16px}}
 /* a narrow phone: the third line on the summon button reads to its end */
 @media(orientation:portrait) and (max-width:374px){#mainPanel .act3 .summon i{padding:0;letter-spacing:-.6px;font-size:10.5px}}
+
+/* ---- improvement round 15 ---- */
+/* a phone on its side, during the first lesson: the strip of recipes had room for the tops of its letters only, so it waits */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (max-height:420px){#game:has(#tip.on) #ready:not(:has(.rchip:not(.goal))){display:none}}
+/* the lanterns that come along: every star on the same line under its name, not some beside a short name and some under a long one */
+#endOv .carry-unit .cstar{white-space:nowrap}
+@media(orientation:portrait) and (max-width:534px){#endOv .carry-lanterns:not(.many) .cstar{display:block}}
 </style>
 </head>
 <body>
@@ -8664,6 +8671,16 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
       rule:weekly ? LG.weeklyRule(key) : LG.dailyRule(key, RULES), record:prog[mode][key],
       launch:function () { return weekly ? LG.weeklyGame(key, RULES) : LG.dailyGame(key, RULES); } };
   }
+  // where the window leaves one line, whole parts of a challenge's line step back from the end instead of a word cut by dots
+  function fitDated(info) {
+    var parts = info.textContent.split(' · '), n = parts.length;
+    info.textContent = parts.join(' · ');
+    while (n > 1 && info.scrollHeight > info.clientHeight + 2) {
+      n--; info.textContent = parts.slice(0, n).join(' · ');
+      var rest = el('span', '', ''); rest.hidden = true; rest.textContent = ' · ' + parts.slice(n).join(' · '); info.appendChild(rest);
+    }
+  }
+  window.addEventListener('resize', function () { ['dailyInfo', 'weeklyInfo'].forEach(function (id) { if ($(id)) fitDated($(id)); }); });
   function drawDated(weekly) {
     var cfg = datedMode(weekly), tag = weekly ? 'Weekly' : 'Daily';
     var btn = $('btn' + tag), info = $(cfg.mode + 'Info'), next = $('new' + tag), run = opened() ? savedRun(cfg.mode) : null;
@@ -8682,7 +8699,9 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     }
     if (!opened()) { info.textContent = t('title.locked'); return; }
     var rule = !run ? cfg.rule : weekly ? LG.weeklyRule(run.week) : LG.dailyRule(run.daily, run.rules);
-    info.textContent = challengeDetail(I.map(map).name, weekly ? I.wmod(rule.mod) : I.dmod(rule.mod), cfg.record, run);
+    var full = info.textContent = challengeDetail(I.map(map).name, weekly ? I.wmod(rule.mod) : I.dmod(rule.mod), cfg.record, run);
+    btn.setAttribute('aria-label', btn.querySelector('b').textContent + ' · ' + full);
+    requestAnimationFrame(function () { fitDated(info); });
     next.textContent = t('cg.datedNew', { mode:t('title.' + cfg.mode) });
   }
   function drawDaily() {
@@ -10512,7 +10531,7 @@ button, .toggle, summary, .mode { transition:filter .12s ease, transform .08s ea
     if (kinds.length > 5) row.classList.add('many');
     kinds.slice(0, 12).forEach(function(item) {
       var card = el('span','carry-unit'); card.appendChild(icon('tower',item.t,36,Math.min(2,(item.g||1)-1),item.g));
-      card.appendChild(el('small','',esc(tname(item.t))+' ★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')));row.appendChild(card);
+      card.appendChild(el('small','',esc(tname(item.t))+' <span class="cstar">★'+N(item.g)+(item.n > 1 ? ' <b>×'+N(item.n)+'</b>' : '')+'</span>'));row.appendChild(card);
     });
     if (kinds.length > 12) row.appendChild(el('span','carry-unit',esc(t('audit.carryMore',{n:N(kinds.length-12)}))));
     box.appendChild(row);
