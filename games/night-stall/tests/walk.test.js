@@ -18,3 +18,14 @@ for(const scene of [{night:12,crew:['service','service','service'],lv:{fire:6,st
  if(!scene.crew.includes('cook'))A.equal(s.ops.flow.produced,0);else if(!scene.crew.includes('service'))A.equal(s.revenue,0);else A.ok(carried>0);
  A.ok(s.ops.flow.delivered<=s.ops.flow.produced);
 });
+
+test('the count of the big regular steps aside from an order that hangs over the head',()=>{
+ for(const [w,h]of [[390,340],[540,480],[1280,640]]){let over=0,frames=0,plain=0;
+  for(const night of [16,24]){const s=E.create(12,night,{}, {quality:3});s.coins=4000;Object.assign(s.lv,{fire:14,taste:12,sign:11});E.hire(s,'cook');E.hire(s,'service');
+   for(let i=0;i<3000&&s.boss;i++){E.step(s);const v=V.follow(s,w,h),p=V.place(s,w,h);if(!v.boss)continue;const at=V.bossSpot(s,p,v,v.boss.x,v.boss.y,false);if(i<120)continue;frames++;
+    const lies=(X,Y)=>[...v.guests.values()].some(a=>!a.held&&Math.abs(a.x-X)<46+(a.count>1?74:54)*(p.crowd?.4:.5)-6&&a.y-(p.crowd?96:120)<Y-96&&a.y-(p.crowd?54:68)>Y-128);
+    A.ok(at.x>=40&&at.x<=p.W-40,'inside the picture');over+=lies(at.x,at.y);plain+=lies(v.boss.x,v.boss.y);}
+  }
+  A.ok(plain>frames*.4,'the street is full enough to matter');A.ok(over<frames*.03,`${over} of ${frames} pictures at ${w}`);
+ }
+});

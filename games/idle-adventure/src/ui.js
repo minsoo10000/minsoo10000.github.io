@@ -438,7 +438,7 @@
     retry.setAttribute('data-target', retryTo || 0);
     hudText('btnRetry', retryTo && b.mode==='farm' && b.n===retryTo ? t('retry.active',{s:IA.stageCode(retryTo)}) : retryTo ? t('main.retry', {s:IA.stageCode(retryTo)}) : t('retry.none'));
     $('retryStatus').textContent = b.mode === 'daily' ? t('goal.daily') : G.retryN ? t(+G.retry === 1 ? 'retry.count1' : 'retry.count', {n:fmt(G.retry), s:IA.stageCode(G.retryN)}) : t(d.auto ? 'retry.auto' : 'retry.manual');
-    var delta = lastChallengePower == null ? '' : t('retry.growth', {n:fmt(Math.max(0,pw-lastChallengePower))});
+    var delta = lastChallengePower == null || fmt(Math.max(0, pw - lastChallengePower)) === fmt(0) ? '' : t('retry.growth', {n:fmt(Math.max(0,pw-lastChallengePower))});
     if (retryTo && b.mode === 'farm') $('retryStatus').textContent += ' · ' + (IA.needPower(retryTo) > pw ? t('retry.need', {n:fmt(IA.needPower(retryTo)-pw)}) : t('retry.enough')) + (delta ? ' · ' + delta : '');
   }
   var wallSeen = false, moodN = 0;

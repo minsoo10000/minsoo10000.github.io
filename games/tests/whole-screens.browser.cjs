@@ -47,6 +47,19 @@ const GAMES = {
     await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 50000, meta: { pow: 60, gold: 60 }, run: null, bestStage: 24, recipes: {}, runs: 9 }))); await p.reload(); await p.waitForTimeout(400);
     await p.click('#btnPlay'); await p.waitForTimeout(400); A.ok(await p.locator('#headSkip').isVisible()); await look('where to begin');
   },
+  // the five doors of the title: every name in one piece, every small line to its end (or none), for a new player and for one who comes back (round 16)
+  'tower-defense/#doors': async (p, look) => {
+    const cut = () => p.evaluate(() => [...document.querySelectorAll('#title .mode')].filter(e => e.getClientRects().length).flatMap(m => { const out = [], b = m.querySelector('b'), i = m.querySelector('i'), g = document.createRange(); g.selectNodeContents(b);
+      if (b.innerText.trim().indexOf(' ') < 0 && new Set([...g.getClientRects()].map(r => Math.round(r.top))).size > 1) out.push('broken name: ' + b.innerText); if (i.getClientRects().length && i.innerText.trim() && !i.querySelector('[style*="clip-path"]') && i.scrollHeight > i.clientHeight + 6) out.push('cut line: ' + i.innerText + ' ' + [i.scrollHeight, i.clientHeight, i.clientWidth]); return out; }));
+    A.deepEqual(await cut(), [], 'a new player'); await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: { 's1-1': 1 }, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 120, meta: {}, run: null, bestStage: 6, recipes: {}, runs: 4 }))); await p.reload(); await p.waitForTimeout(500);
+    for (let k = 0; k < 6 && (await cut()).length; k++) await p.waitForTimeout(300); A.deepEqual(await cut(), [], 'somebody who comes back'); await look('the doors');
+  },
+  // a pair that is ready moves inside its row, which cuts what sticks out; and a small note leaves the name of a newborn lantern alone (round 16)
+  'tower-defense/#ready-chip': async (p) => {
+    await p.emulateMedia({ reducedMotion: 'no-preference' }); await p.click('#btnPlay'); await p.waitForTimeout(400);
+    A.deepEqual(await p.evaluate(async () => { const r = document.getElementById('ready'), rail = r.closest('.lanternRail'), out = []; r.classList.add('on'); for (const k of ['recipe', 'recipe wonder']) { const c = document.createElement('button'); c.className = 'rchip ' + k; c.textContent = '★2'; r.prepend(c); let up = 0; for (let i = 0; i < 24; i++) { await new Promise(q => setTimeout(q, 50)); up = Math.max(up, rail.getBoundingClientRect().top - c.getBoundingClientRect().top); } if (getComputedStyle(rail).overflowY !== 'visible' && c.getClientRects().length && up > .6) out.push(k + ' sticks out by ' + up); c.remove(); } return out; }), [], 'the button keeps its upper edge');
+    A.equal(await p.evaluate(async () => { document.getElementById('legendOv').classList.add('on'); const t = document.getElementById('toast'); t.textContent = 'x'; t.classList.add('on'); await new Promise(q => setTimeout(q, 400)); return getComputedStyle(t).opacity; }), '0', 'no note over the newborn');
+  },
   // somebody coming back: the present, the start button and every door of the menu stand in the window at once, before and after it is taken
   'tower-defense/#return': async (p, look) => {
     await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 120, meta: {}, run: null, bestStage: 24, recipes: {}, runs: 9 }))); await p.reload(); await p.waitForTimeout(500);
@@ -163,6 +176,13 @@ const GAMES = {
     await p.waitForTimeout(300); await p.evaluate(() => BBUI.note('도전 성공! 🍬 +120 · Challenge done!')); await p.waitForTimeout(100);
     A.deepEqual(await p.evaluate(() => { const a = document.getElementById('toast').getBoundingClientRect(); return !a.width ? ['no note'] : ['.combatReadout', '.hud', '.tools'].filter(s => { const b = document.querySelector('#play ' + s).getBoundingClientRect(); return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; }); }), [], 'the note covers no numbers');
   },
+  // the switches of the break say On or Off beside their name, never a lone mark on a line of its own; and a returning keeper finds every door of the title in the window (round 16)
+  'night-stall/#break': async (p, look) => {
+    await p.click('#main'); await p.waitForTimeout(500); await p.click('#pause'); await p.waitForTimeout(400); await look('a break');
+    A.deepEqual(await p.evaluate(() => { const l = [...document.querySelectorAll('#extra button')].filter(e => /·/.test(e.innerText)); return [l.length >= 3, l.filter(e => !/[·]\s?(켜짐|꺼짐|On|Off)$/.test(e.innerText) || /\n\s*(·|On|Off|켜짐|꺼짐)/.test(e.innerText)).map(e => e.innerText)]; }), [true, []], 'the switches say what they are');
+    await p.evaluate(() => dispatchEvent(new Event('pagehide'))); await p.waitForTimeout(150); await p.reload(); await p.waitForTimeout(600); await look('back at the stall');
+    A.deepEqual(await p.evaluate(() => { const f = document.getElementById('panel').getBoundingClientRect(); return [...document.querySelectorAll('#panel button')].filter(e => { const r = e.getBoundingClientRect(); return r.height && r.bottom > Math.min(innerHeight, f.bottom) + 1; }).map(e => e.innerText); }), [], 'every door of the title stands whole');
+  },
   'night-stall/': async (p, look) => { await p.click('#main'); await p.waitForTimeout(700); await look('first night'); await p.evaluate(() => { NightStall._run().coins = 999; }); await p.waitForTimeout(500); await look('both rows of buttons');
     A.deepEqual(await p.evaluate(() => { const out = [], t = document.querySelector('header h1'); [t, ...document.querySelectorAll('#quickChoices .tile b')].forEach(e => { if (e.getClientRects().length && e.scrollWidth > e.clientWidth + 1) out.push(e.innerText); }); document.querySelectorAll('#quickChoices .tile em').forEach(e => { if (!e.getClientRects().length) return; const keep = e.textContent; e.textContent = '1.54K'; const g = document.createRange(); g.selectNodeContents(e); if (g.getClientRects().length > 1 || e.scrollWidth > e.clientWidth + 1) out.push('price ' + keep); e.textContent = keep; }); return out; }), [], 'names and prices are read whole');
     A.deepEqual(await p.evaluate(() => { const h = document.querySelector('header h1'), was = h.textContent, en = document.documentElement.lang === 'en', out = []; for (const n of en ? ['Alley Market', 'Harbor Pier', 'Riverside Fireworks', 'Temple Trail', 'Snow Festival', 'Moon Market'] : ['골목 시장', '항구 부두', '강변 불꽃', '산사 가는 길', '눈 축제', '달 위의 장터']) { h.textContent = n; const g = document.createRange(); g.selectNodeContents(h); const a = g.getBoundingClientRect(); for (const b of document.querySelectorAll('header button')) { const r = b.getBoundingClientRect(); if (r.width && a.left < r.right - 1 && r.left < a.right - 1 && a.top < r.bottom - 1 && r.top < a.bottom - 1) out.push(n + ' under ' + b.innerText); } } h.textContent = was; return out; }), [], 'no street name runs under a button');
@@ -189,7 +209,9 @@ const GAMES = {
   for (const engine of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
     const b = await pw[engine].launch({ headless: true });
     try {
-      await Promise.all(Object.entries(GAMES).map(async ([dir, play]) => {
+      // sixteen at a time: with more pages at once a slow machine leaves a button waiting past its half minute
+      const todo = Object.entries(GAMES);
+      await Promise.all(Array.from({ length: 16 }, async () => { for (let next; (next = todo.shift());) { const [dir, play] = next;
         for (const view of VIEWS) {
           const c = await b.newContext({ viewport: { width: view[1], height: view[2] }, locale: view[3], reducedMotion: 'reduce' }), p = await c.newPage(), at = [engine, dir, view.join(' ')].join(' · ');
           try {
@@ -197,7 +219,7 @@ const GAMES = {
             await play(p, async what => { let f; for (let k = 0; k < 4; k++) { f = await p.evaluate(audit); if (!f.length) break; await p.waitForTimeout(400); } A.deepEqual(f, [], what); }, view); console.log('PASS', at);
           } catch (e) { bad++; console.error('FAIL', at, String(e.message).slice(0, 900)); } finally { await c.close(); }
         }
-      }));
+      } }));
     } finally { await b.close(); }
   }
   if (bad) process.exitCode = 1;

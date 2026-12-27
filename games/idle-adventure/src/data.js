@@ -255,7 +255,7 @@
     crit:  { name: '날카로움', en: 'Keen', per: 0.03, desc: '치명타', descEn: 'Crit' },
     haste: { name: '재빠름', en: 'Swift', per: 0.035, desc: '공격 속도', descEn: 'Speed' },
     heal:  { name: '따뜻함', en: 'Warm', per: 0.07, desc: '치유', descEn: 'Healing' },
-    hpPct: { name: '단단함', en: 'Sturdy', per: 0.05, desc: '체력', descEn: 'Health' },
+    hpPct: { name: '단단함', en: 'Hardy', per: 0.05, desc: '체력', descEn: 'Health' },
     gold:  { name: '반짝임', en: 'Glitter', per: 0.05, desc: '금화', descEn: 'Gold' }
   };
   var CHARM_IDS = ['crit', 'haste', 'heal', 'hpPct', 'gold'];

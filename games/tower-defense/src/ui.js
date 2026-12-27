@@ -220,10 +220,12 @@
   function fitDated(info) {
     var parts = info.textContent.split(' · '), n = parts.length;
     info.textContent = parts.join(' · ');
-    while (n > 1 && info.scrollHeight > info.clientHeight + 2) {
+    while (n > 1 && info.scrollHeight > info.clientHeight + 6) {   // half a line: some fonts stand a little taller than theirs
       n--; info.textContent = parts.slice(0, n).join(' · ');
       var rest = el('span', '', ''); rest.hidden = true; rest.textContent = ' · ' + parts.slice(n).join(' · '); info.appendChild(rest);
     }
+    // not even the name of the map fits: rather no line than half a word (screen readers still find it)
+    if (!info.closest('button:disabled') && info.scrollHeight > info.clientHeight + 6) { var all = el('span', '', ''); all.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)'; all.textContent = parts.join(' · '); info.textContent = ''; info.appendChild(all); }
   }
   window.addEventListener('resize', function () { ['dailyInfo', 'weeklyInfo'].forEach(function (id) { if ($(id)) fitDated($(id)); }); });
   function drawDated(weekly) {

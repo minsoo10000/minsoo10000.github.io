@@ -1604,7 +1604,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
     crit:  { name: '날카로움', en: 'Keen', per: 0.03, desc: '치명타', descEn: 'Crit' },
     haste: { name: '재빠름', en: 'Swift', per: 0.035, desc: '공격 속도', descEn: 'Speed' },
     heal:  { name: '따뜻함', en: 'Warm', per: 0.07, desc: '치유', descEn: 'Healing' },
-    hpPct: { name: '단단함', en: 'Sturdy', per: 0.05, desc: '체력', descEn: 'Health' },
+    hpPct: { name: '단단함', en: 'Hardy', per: 0.05, desc: '체력', descEn: 'Health' },
     gold:  { name: '반짝임', en: 'Glitter', per: 0.05, desc: '금화', descEn: 'Gold' }
   };
   var CHARM_IDS = ['crit', 'haste', 'heal', 'hpPct', 'gold'];
@@ -7591,7 +7591,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     retry.setAttribute('data-target', retryTo || 0);
     hudText('btnRetry', retryTo && b.mode==='farm' && b.n===retryTo ? t('retry.active',{s:IA.stageCode(retryTo)}) : retryTo ? t('main.retry', {s:IA.stageCode(retryTo)}) : t('retry.none'));
     $('retryStatus').textContent = b.mode === 'daily' ? t('goal.daily') : G.retryN ? t(+G.retry === 1 ? 'retry.count1' : 'retry.count', {n:fmt(G.retry), s:IA.stageCode(G.retryN)}) : t(d.auto ? 'retry.auto' : 'retry.manual');
-    var delta = lastChallengePower == null ? '' : t('retry.growth', {n:fmt(Math.max(0,pw-lastChallengePower))});
+    var delta = lastChallengePower == null || fmt(Math.max(0, pw - lastChallengePower)) === fmt(0) ? '' : t('retry.growth', {n:fmt(Math.max(0,pw-lastChallengePower))});
     if (retryTo && b.mode === 'farm') $('retryStatus').textContent += ' · ' + (IA.needPower(retryTo) > pw ? t('retry.need', {n:fmt(IA.needPower(retryTo)-pw)}) : t('retry.enough')) + (delta ? ' · ' + delta : '');
   }
   var wallSeen = false, moodN = 0;
