@@ -804,4 +804,5 @@ button:disabled{cursor:default}
 .banner.evo{top:17%;isolation:isolate}
 .banner.evo::before{content:"";position:absolute;z-index:-1;inset:-26px 0 -22px;background:radial-gradient(closest-side,#170f2ee0,#170f2eb0 55%,#170f2e00)}
 .banner.evo small{padding-inline:22px;color:#fff6ff;text-shadow:0 0 4px #170f2e,0 1px 3px #000;text-wrap:balance}
-@media(orientation:landscape) and (max-height:500px){.banner.evo{top:15%}}
+@media(orientation:landscape) and (max-height:500px){.banner.evo{top:24%}.banner.evo::before{inset:-12px 0 -10px}}
+@media(orientation:landscape) and (min-width:900px) and (min-height:600px){.banner.evo small{font-size:16px}}

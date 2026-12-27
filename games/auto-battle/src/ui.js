@@ -505,7 +505,9 @@
     root.clearTimeout(praiseT); praiseT = root.setTimeout(function () { el.classList.remove('on'); }, 1600);
   }
   function showMulti(n) {
-    if (!d.praise) return; var el = $('multi'); el.textContent = t('praise.multi', { a: num(n) }); el.className = 'multi' + (n >= 10 ? ' big' : ''); el.classList.add('on');
+    if (!d.praise) return; var el = $('multi'); el.textContent = t('praise.multi', { a: num(n) }); el.className = 'multi' + (n >= 10 ? ' big' : '');
+    var under = root.EKR && EKR.lvY ? EKR.lvY() : 0; el.style.top = under ? Math.round($('cv').offsetTop + under + 11) + 'px' : '';   // under the fire's level, in every window
+    el.classList.add('on');
     root.clearTimeout(multiT); multiT = root.setTimeout(function () { el.classList.remove('on'); }, 900);
   }
   // the run's record to beat: this stage's best (free) or today's best (daily); a resumed run that is past it already says nothing

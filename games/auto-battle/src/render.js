@@ -9,7 +9,7 @@
   var W = EK.W, H = EK.H, FX = EK.FIREX, FY = EK.FIREY, TAU = Math.PI * 2;
   // fire and foes are painted larger than their rule circles, standing on the same spot, so they read on a small screen
   var FIRE_K = 1.55, FOE_K = 1.4;
-  var cv, ctx, bg, scale = 1, dpr = 1, offX = 0, offY = 0, cw = W, ch = H, ext = { x0: 0, y0: 0, x1: W, y1: H }, stageN = 0, fx = [], nums = [], parts = [], hurtT = 0, reviveT = 0, chillT = 0, lastNow = 0, hx = EK.HX, hy = EK.HY, walkT = 0, pings = [];
+  var cv, ctx, bg, lvY = 0, scale = 1, dpr = 1, offX = 0, offY = 0, cw = W, ch = H, ext = { x0: 0, y0: 0, x1: W, y1: H }, stageN = 0, fx = [], nums = [], parts = [], hurtT = 0, reviveT = 0, chillT = 0, lastNow = 0, hx = EK.HX, hy = EK.HY, walkT = 0, pings = [];
 
   var PAL = {
     1: { g1: '#3d6d45', g2: '#274a33', dot: '#4b8458', tree: '#15321f', tree2: '#2a5a3a', rock: '#66796a', acc: '#9fe08a' },
@@ -344,7 +344,7 @@
     st.warns.forEach(function (w) { if (w.k !== 'circle' || !w.e || !w.e.lp) return; p = E3.point(w.x, w.y - w.r); leapLabel(w.x, p.x, p.y - 20, st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare); });
     st.enemies.forEach(function (e) { if (!e.pressure || e.hp <= 0) return; p = E3.point(lerp(e.ox, e.x, alpha), lerp(e.oy, e.y, alpha), tops[e.id] || 1); pressureMark(e, p.x, p.y - 14); });
     for (i = 0; i < fx.length; i++) { f = fx[i]; var q = f.t / f.T; if (f.k === 'seal') { p = E3.point(f.x, f.y, 0.9); combatSeal(ctx, f.kind, p.x, p.y, calmMode ? 11 : 10 + 2 * easeOut(q), 1 - q); } else if (f.k === 'txt') { p = E3.point(f.x, f.y, 1); word(f.s, p.x, p.y - q * 16, 'bold 14px', '#ffe08a', Math.min(1, (1 - q) * 2)); } }
-    var lv = evo ? null : E3.point(FX, FY + 64); if (!evo) { p = lv; word('Lv ' + st.lv, p.x, p.y, 'bold ' + (Math.min(cw, ch) > 560 ? 17 : 14) + 'px', tierCol(tier, st.heroId)[1], 1); }
+    var lv = evo ? null : E3.point(FX, FY + 64); lvY = evo ? 0 : lv.y; if (!evo) { p = lv; word('Lv ' + st.lv, p.x, p.y, 'bold ' + (Math.min(cw, ch) > 560 ? 17 : 14) + 'px', tierCol(tier, st.heroId)[1], 1); }
     for (i = nums.length - 1; i >= 0; i--) { n = nums[i]; n.t += dtf; if (n.t > 28) { nums.splice(i, 1); continue; } p = E3.point(n.x, n.y, 1); var px = p.x, py = p.y - n.t * 0.7; if (lv && Math.abs(px - lv.x) < 34 && Math.abs(py - lv.y) < 15) px = lv.x + (px < lv.x ? -36 : 36);   /* never across the level under the fire */ word(n.v, px, py, n.crit ? 'bold 15px' : '700 12px', n.crit ? '#ffe28a' : '#ffffff', Math.min(1, (28 - n.t) / 10)); }
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
     if (hurtT > 0) { hurtT -= dtf; edgeTint('rgba(255,90,90,', 0.22 * Math.max(0, hurtT) / 10); }
@@ -1002,5 +1002,5 @@
     (SHAPES[t] || SHAPES.slime)(r, 1, {}); g.restore(); ctx = keep;
   }
 
-  root.EKR = { init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, dir: dir, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER, fireTier: fireTier, tierCol: tierCol, TIER_COL: TIER_COL };
+  root.EKR = { lvY: function () { return lvY; }, init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, dir: dir, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER, fireTier: fireTier, tierCol: tierCol, TIER_COL: TIER_COL };
 })(typeof window !== 'undefined' ? window : this);
