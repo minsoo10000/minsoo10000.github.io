@@ -341,13 +341,22 @@
     s.gulls.forEach((b, i) => { const q = gull(p, b, i); d.gull(q.x, q.y, clamp(1 - b.age / 4, 0, 1), still); });
     for (const q of v.tossed) { if (!q.f) continue; if (!q.popped) { q.popped = true; if (!still) d.pop(q.px ?? q.x, q.py ?? q.y, q.f.heart ? '#ff9d8e' : '#ffd860', q.f.heart ? 14 : 8); } }
   }
-  const bossBar = (c, s, p, boss) => { const x = boss?.x ?? (p.tall ? p.W - 54 : p.W - 70), y = boss?.y ?? (p.hall.y + (p.tall ? 16 : -30)), f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); };
+  // the count of the big regular: over the head, or beside it while somebody's order hangs there. It moves over only when the place stays taken for a moment
+  const BESIDE = [[0, 0], [96, 44], [-96, 44]];
+  function bossSpot(s, p, v, x, y, still) {
+    const hit = ([dx, dy]) => { const X = x + dx, Y = y + dy; return X - 48 < 0 || X + 48 > p.W || [...v.guests.values()].some(a => { if (a.held) return false; const w = (a.count > 1 ? 74 : 54) * (p.crowd ? .4 : .5), top = a.y - (p.crowd ? 96 : 120), foot = a.y - (p.crowd ? 54 : 68); return Math.abs(a.x - X) < w + 46 && top < Y - 92 && foot > Y - 132; }); };
+    const free = () => { const i = BESIDE.findIndex(q => !hit(q)); return i < 0 ? 0 : i; }, q = v.tag || (v.tag = { i: free(), at: null });
+    if (hit(BESIDE[q.i])) { q.at ??= s.time; if (still || s.time - q.at > .5 || s.time < q.at) { q.i = free(); q.at = null; } } else q.at = null;
+    const [dx, dy] = BESIDE[q.i]; q.dx = still || q.dx == null ? dx : q.dx + (dx - q.dx) * .2; q.dy = still || q.dy == null ? dy : q.dy + (dy - q.dy) * .2;
+    return { x: x + q.dx, y: y + q.dy };
+  }
+  const bossBar = (c, s, p, boss, v, still) => { const at = bossSpot(s, p, v, boss?.x ?? (p.tall ? p.W - 54 : p.W - 70), boss?.y ?? (p.hall.y + (p.tall ? 16 : -30)), still), x = at.x, y = at.y, f = clamp(s.boss.served / s.boss.need, 0, 1); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 46, y - 104, 92, 12, 6); c.fill(); c.fillStyle = s.boss.done ? '#9bdba6' : '#ffc25c'; c.beginPath(); c.roundRect(x - 46, y - 104, Math.max(12, 92 * f), 12, 6); c.fill(); words(c, s.boss.done ? '♥' : s.boss.served + '/' + s.boss.need, x, y - 112, '#ffe6ae', 20, 96); };
   function signs(c, s, p, v, still) {
     const o = s.ops, list = o.errands || []; cooking(c, s, p, v); { const n = shelf(v, 0).length; if (n > 5) words(c, '+' + (n - 5), p.hall.x + 84 * p.scale, p.hall.y - 42 * p.scale, '#ffe6ae', 20); }
     const lit = id => o.errand?.id === id || list.includes(id);
     // the lit order, the one being fetched, is never under a neighbour's
     for (const [id, q] of [...v.guests].sort((m, n) => lit(m[0]) - lit(n[0]) || m[1].y - n[1].y)) bubble(c, q, p, s, lit(id), still, v);
-    for (const q of v.gone) if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); if (s.boss) bossBar(c, s, p, g.NSTServiceFlow?.active(s)?v.boss:null);
+    for (const q of v.gone) if (q.happy) heart(c, q.x + 24, q.y - 66 - (s.time - q.at) * 14, 8, '#ff9d8e'); if (s.boss) bossBar(c, s, p, g.NSTServiceFlow?.active(s)?v.boss:null, v, still);
   }
   function render(c, s, t, still, style = {}, ui = {}) {
     const el = c.canvas, r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
@@ -398,5 +407,5 @@
     [['tteok', -205], ['odeng', 0], ['fishbun', 205]].forEach(([id, dx]) => { c.save(); c.translate(x + dx, y - (dx ? 14 : 0)); c.scale(dx ? .86 : 1.08, dx ? .86 : 1.08); a.stall(c, 0, 0, { menu: id, level: 3, stock: 4, label: t[id], time: 1, style }); c.restore(); });
     a.actor(c, x + 6, y + 66, { kind: 'vendor', role: 'manager', action: 'serve', carrying: 'odeng', scale: 1.5, style }); a.actor(c, x - 120, y + 74, { kind: 'customer', variant: 1, mood: 'happy', scale: 1.2 }); a.actor(c, x + 130, y + 76, { kind: 'customer', variant: 2, hat: true, mood: 'happy', scale: 1.2 }); heart(c, x + 158, y + 4, 9, '#ff9d8e'); c.setTransform(1, 0, 0, 1, 0, 0);
   }
-  g.NSTStage = { command, layoutSpots, render, hits, hit, poster, place, due, follow: (s, w, h, still) => animate(s, place(s, w, h), !!still) };
+  g.NSTStage = { command, layoutSpots, render, hits, hit, poster, place, due, bossSpot, follow: (s, w, h, still) => animate(s, place(s, w, h), !!still) };
 })(globalThis);
