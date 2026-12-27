@@ -37,6 +37,7 @@ const run=async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));try{
    await page.locator('#play').click();await page.waitForFunction(()=>__sky.mode==='pick');A.equal((await active()).id,'pickTitle');
    await page.waitForTimeout(500);await page.keyboard.press(baseline?'ArrowRight':'ArrowUp');
    const selected=keys[baseline?0:2];A.equal((await active()).gift,selected);await page.keyboard.press('Enter');await page.waitForFunction(()=>__sky.mode==='fly');
+   const lie=await page.evaluate(()=>{const e=document.getElementById('cheer'),t=e.style.top,r=document.getElementById('instruments').getBoundingClientRect();return {text:e.textContent,top:parseFloat(t)-e.offsetHeight/2,low:r.bottom};});A.ok(lie.text&&lie.top>=lie.low-1,'the gift is named under the flight numbers, not on them '+JSON.stringify(lie));
    A.equal((await active()).id,'scene');A.equal(await page.evaluate(k=>__sky.run.gifts[k],selected),1);
    if(w<500)await page.locator('#pause').tap();else await page.locator('#pause').click();A.equal(await page.evaluate(()=>__sky.mode),'paused');
    A.equal(errors.length,knownErrorCount);console.log('PASS gift entry, reverse/forward wrap, reservation, reload and selection',engine,w);
