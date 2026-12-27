@@ -5224,8 +5224,11 @@ canvas.in3d { background:none!important; }
       var e = ev[i], c;
       switch (e.k) {
         case 'hit': c = centerOf(e.id); contactMark(e.id, false); fx.flash[e.id] = 1; combo++; if (!WALL() && !st.party && (!st.dense || fx.texts.length < 30)) floatText(c[0], c[1] - 8, '-' + fmt(e.n), e.src === 'fire' ? '#ffb07a' : '#fff'); A.hit(combo);
-          if (combo >= 50 && combo % 50 === 0 && ((combo / 50) & (combo / 50 - 1)) === 0) {   // 50, 100, 200, 400 ... hits in one volley
-            A.chord(Math.round(Math.log(combo / 50) / Math.LN2)); if (praiseOn()) floatText(GG.W / 2, 40, T('{n}타!', { n: fmt(combo) }), '#ffe14d', 1);
+          var struck = st.volley ? st.volley.hits : combo;                                    // the same count as the line over the board
+          if (struck >= (fx.mark || 50)) {                                                     // 50, 100, 200, 400 ... hits in one volley
+            var mark = fx.mark || 50; while (struck >= mark * 2) mark *= 2; fx.mark = mark * 2;
+            A.chord(Math.round(Math.log(mark / 50) / Math.LN2));
+            if (praiseOn()) { fx.texts = fx.texts.filter(function (q) { return !q.mark; }); floatText(GG.W / 2, 40, T('{n}타!', { n: fmt(mark) }), '#ffe14d', 1); fx.texts[fx.texts.length - 1].mark = 1; }   // 100 takes the place of 50, not a seat on top of it
           }
           break;
         case 'slot': {
@@ -5835,7 +5838,7 @@ canvas.in3d { background:none!important; }
     inputOwner = owner || 'native';
     // A completed aim no longer needs the introductory hint over its controls.
     ++toastT; $('toast').classList.add('hidden');
-    bankDemo = null; flightBudget = 0; flightLast = null; flightMs = 0; quietMs = 0; quickVolley = false; shotStartScore = st.score; A.shoot(); fx.release = calm() ? 0 : 1; combo = 0; flyFrames = 0; fx.meter = null; persist(); hud(); syncVolleyAdvance();
+    bankDemo = null; flightBudget = 0; flightLast = null; flightMs = 0; quietMs = 0; quickVolley = false; shotStartScore = st.score; A.shoot(); fx.release = calm() ? 0 : 1; combo = 0; fx.mark = 50; flyFrames = 0; fx.meter = null; persist(); hud(); syncVolleyAdvance();
     return true;
   }
   function afterVolley() {
