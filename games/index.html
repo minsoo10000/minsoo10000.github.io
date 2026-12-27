@@ -347,14 +347,21 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   }
   const openDlg = d => { if (d.open) return; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); };
   const closeDlg = d => { if (d.close) d.close(); else d.removeAttribute('open'); };
+  // A save notification belongs to a foreground visit, not an arbitrary
+  // background tab observing localStorage. Do not consume it before display.
+  const canShowStamps = () => document.visibilityState === 'visible' && document.hasFocus();
   function checkStamps() {
-    if (!SB) return [];
+    if (!SB || !canShowStamps()) return [];
     const have = seen(), fresh = SB.earned(read).filter(id => !have[id] && STAMPS.some(s => s.id === id && stampGame(s)));
     if (fresh.length) {
-      fresh.forEach(id => { have[id] = day; }); write(HK.stamps, have);
       popList = fresh.map(id => STAMPS.find(s => s.id === id));
       drawPop(true);
       $('newPop').hidden = false;
+      // Keep this synchronous: only record as seen after the popup can be shown
+      // in the foreground. A failed storage write may repeat a notice, not lose one.
+      if (canShowStamps()) {
+        fresh.forEach(id => { have[id] = day; }); write(HK.stamps, have);
+      }
     }
     drawBook();
     return fresh;
@@ -452,7 +459,9 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   $('langs').onclick = e => { const b = e.target.closest('button[data-l]'); if (b) setLang(b.dataset.l); };
   addEventListener('storage', e => {
     if (e.key === I.KEY) { const l = I.get(); if (l !== lang) { lang = l; render(source); } }
-    else if (e.key === null || keys().includes(e.key)) { render(source); checkStamps(); }
+    // Refresh cards and the notebook without claiming newly earned stamps
+    // from the other tab. The next foreground visit shows the popup.
+    else if (e.key === null || keys().includes(e.key)) { render(source); }
   });
   $('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c || ''; draw(); };
   $('q').oninput = e => { query = e.target.value; draw(); };
@@ -461,6 +470,8 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   noteSeason(); checkStamps();
   // coming back from a game with the Back button shows the page from memory: refresh records and stamps
   addEventListener('pageshow', e => { if (e.persisted) { render(source); checkStamps(); } });
+  addEventListener('focus', checkStamps);
+  document.addEventListener('visibilitychange', checkStamps);
 
   // ---- backup of explicitly allowlisted game saves on this site
   // the hub's own keys go first (games/hub/stamps.js lists them), then every game's keys from games.js
