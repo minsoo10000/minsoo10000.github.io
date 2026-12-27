@@ -5,9 +5,9 @@
 const A = require('assert/strict'), http = require('http'), fs = require('fs'), path = require('path'), pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core'), audit = require('./screen-audit.js');
 const root = path.resolve(__dirname, '../..');
 const srv = http.createServer((q, r) => { try { let f = path.join(root, new URL(q.url, 'http://local').pathname); if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); r.setHeader('Content-Type', f.endsWith('.js') ? 'application/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html; charset=utf-8'); r.end(fs.readFileSync(f)); } catch { r.writeHead(404).end(); } });
-const VIEWS = [['phone', 390, 664, 'ko-KR'], ['phone', 390, 664, 'en-US'], ['sideways', 844, 340, 'ko-KR'], ['sideways', 844, 340, 'en-US'], ['computer', 1440, 800, 'ko-KR'], ['low window', 1366, 650, 'en-US'],
+const VIEWS = process.env.SCREENS === 'tall' ? [['tall phone', 390, 844, 'en-US'], ['low tablet', 768, 954, 'ko-KR']] : [['phone', 390, 664, 'ko-KR'], ['phone', 390, 664, 'en-US'], ['sideways', 844, 340, 'ko-KR'], ['sideways', 844, 340, 'en-US'], ['computer', 1440, 800, 'ko-KR'], ['low window', 1366, 650, 'en-US'],
   ['portal window', 907, 510, 'en-US'], ['opened foldable', 690, 760, 'ko-KR'], ['tablet', 820, 1106, 'en-US'], ['laptop', 1536, 864, 'ko-KR'], ['big monitor', 1920, 1080, 'en-US'],
-  ['small phone', 375, 553, 'en-US'], ['narrow phone', 360, 560, 'ko-KR'], ['tablet on its side', 1080, 740, 'en-US'], ['low computer', 1280, 640, 'ko-KR'], ['tall phone', 390, 844, 'en-US'], ['low tablet', 768, 954, 'ko-KR']];
+  ['small phone', 375, 553, 'en-US'], ['narrow phone', 360, 560, 'ko-KR'], ['tablet on its side', 1080, 740, 'en-US'], ['low computer', 1280, 640, 'ko-KR']];
 // somebody with a run under way. The way back to the hub shows on the real site only, so it is shown here by hand; the picture of a title may lie under it, never over it
 async function home(p, look) {
   await p.click('#btnPlay'); await p.waitForTimeout(500); await p.reload(); await p.waitForTimeout(500); await p.evaluate(() => { for (const a of document.querySelectorAll('[data-gamebox-back]')) a.hidden = false; }); await p.waitForTimeout(150); await look('the way back is shown');
