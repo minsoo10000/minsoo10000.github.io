@@ -798,3 +798,10 @@ button:disabled{cursor:default}
 .nb{white-space:nowrap}
 /* a phone on its side: three short cards stand in the middle of the window, not under its top edge over an empty half */
 @media(orientation:landscape) and (max-height:500px){#offer{justify-content:safe center}}
+
+/* ---- improvement round 17 ---- */
+/* a weapon becomes a better one: its news stand over the fire, on a shade of their own, not in the flames */
+.banner.evo{top:17%;isolation:isolate}
+.banner.evo::before{content:"";position:absolute;z-index:-1;inset:-26px 0 -22px;background:radial-gradient(closest-side,#170f2ee0,#170f2eb0 55%,#170f2e00)}
+.banner.evo small{padding-inline:22px;color:#fff6ff;text-shadow:0 0 4px #170f2e,0 1px 3px #000;text-wrap:balance}
+@media(orientation:landscape) and (max-height:500px){.banner.evo{top:15%}}
