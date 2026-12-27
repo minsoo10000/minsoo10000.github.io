@@ -87,7 +87,7 @@ test("the hub's own keys are all games-box: keys and none clash with a game's", 
 });
 test('the hub page backs up its own keys, the language and every game key', () => {
   const html = fs.readFileSync(path.join(GAMES_DIR, 'index.html'), 'utf8');
-  assert.ok(/const keys = \(\) => \[\.\.\.new Set\(\[RECENT_KEY, I\.KEY\]\.concat\(Object\.values\(HK\), \.\.\.games\.map\(g => g\.keys \|\| \[\]\)\)\)\]/.test(html), 'keys() changed: check this test');
+  assert.ok(/const keys = \(\) => \[\.\.\.new Set\(\[RECENT_KEY, I\.KEY, 'gamebox:music'\]\.concat\(Object\.values\(HK\), \.\.\.games\.map\(g => g\.keys \|\| \[\]\)\)\)\]/.test(html), 'keys() changed: check this test');
   assert.ok(html.includes('src="hub/stamps.js"') && html.includes('src="season.js"'));
   const sw = fs.readFileSync(path.join(GAMES_DIR, 'sw.js'), 'utf8');
   assert.ok(sw.includes("'./hub/stamps.js'") && sw.includes("'./season.js'"), 'offline cache holds the new files');

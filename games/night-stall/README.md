@@ -1,11 +1,11 @@
 # 야시장 한 바퀴 / Night Stall Tour
 
-Run a night-market stall. Food cooks and goes out by itself; you decide where to help, which guest you look after yourself, and what to spend on.
+Run a night-market stall. The owner or hired helpers must walk over, cook and carry each order to its guest; you decide where to help and what to spend on.
 
 ## A night
 - The owner stays put until you tap the floor, a post or a guest. Tap a guest and the owner fetches that order himself (cooks it if needed, a fifth more in tips). Tap a stall or the counter to help that side. Tap Stay here to stop; completed orders never resume a patrol. Tap gulls and dropped coins.
 - Every upgrade, tonight's helpers and a new stall are tiles under the scene. Nothing stops the shift. Hold a tile to keep buying, or press the one button that spends on what the stall needs most.
-- That one button leaves 32 coins for tomorrow's helper wages (between nights and in the last 20 seconds of a night), and the result card says so when it holds money back. An owner nobody has moved takes the side that has no helper.
+- That one button leaves 32 coins for tomorrow's helper wages (between nights and in the last 20 seconds of a night), and the result card says so when it holds money back. An owner nobody has moved stays put until directed.
 - Arrange opens a live in-scene layout editor. Pick active or stored equipment, then a bright numbered slot. Empty/occupied footprints are validated and business continues; storage remains a between-night action to protect in-flight orders.
 - Three stars close a night early if you like. Last night's helpers come back by themselves (a switch in the pause menu).
 - Keys: Q most urgent guest, 1 2 3 where to help, B upgrade all, Space faster, P pause.
