@@ -1218,13 +1218,18 @@
     if (!G.quiet) push(G, b.ev);
     b.ev = [];
   }
+  function settleClear(G) {
+    // A chest is an earned victory, even when a menu replaces this battle before its animation ends.
+    if (G.b && G.b.phase === 'chest' && !G.b.done) { G.b.done = 'clear'; finish(G); }
+  }
   function startDaily(G, key) {
+    settleClear(G);
     var plan = dailyPlan(key || dayKey(), G.d);
     G.dailyRun = plan; G.retry = 0; G.retryN = 0;
     begin(G, plan.base, { key: plan.key, i: 0, ri: plan.ri, rule: plan.rule });
   }
-  function leaveDaily(G) { G.dailyRun = null; begin(G, clamp(G.d.cur, 1, maxFloor(G.d))); }
-  function setFloor(G, n) { G.dailyRun = null; G.retry = 0; G.retryN = 0; begin(G, clamp(n, 1, maxFloor(G.d))); }
+  function leaveDaily(G) { settleClear(G); G.dailyRun = null; begin(G, clamp(G.d.cur, 1, maxFloor(G.d))); }
+  function setFloor(G, n) { settleClear(G); G.dailyRun = null; G.retry = 0; G.retryN = 0; begin(G, clamp(n, 1, maxFloor(G.d))); }
   function finish(G) {
     var b = G.b, d = G.d, n = b.n;
     if (b.mode === 'daily') {
@@ -1291,7 +1296,7 @@
       tick(G.b); applyEvents(G);
       if (G.b.done) finish(G);
     }
-    if (G.d.tutor && G.d.tutorOn && !G.quiet) { G.trainAcc += sec; if (G.trainAcc >= 3) { G.trainAcc = 0; if (train(G.d, 30)) note(G, { k: 'trained' }); } }
+    if (G.d.tutor && G.d.tutorOn && !G.quiet) { G.trainAcc += sec; if (G.trainAcc >= 3) { G.trainAcc = 0; if (train(G.d, 30)) { refresh(G); note(G, { k: 'trained' }); } } }
   }
 
   // after a level-up or new gear: update the fighters in place (same party) or restart the floor (party changed)
@@ -1299,7 +1304,7 @@
   function refresh(G) {
     var b = G.b, d = G.d, ids = party(d);
     if (!b) return;
-    if (b.H.map(function (h) { return h.id; }).join() !== ids.join()) { if (b.mode === 'daily') begin(G, b.n, b.daily); else begin(G, clamp(d.cur, 1, maxFloor(d))); return 'restart'; }
+    if (b.H.map(function (h) { return h.id; }).join() !== ids.join()) { settleClear(G); b = G.b; if (b.mode === 'daily') begin(G, b.n, b.daily); else begin(G, clamp(d.cur, 1, maxFloor(d))); return 'restart'; }
     ids.forEach(function (id, i) {
       var s = heroStats(d, id, ids, { m: b.mods }), h = b.H[i], r = h.max ? h.hp / h.max : 1, activeChanged = h.sig !== s.sig || h.sigCd !== s.sigCd;
       LIVE.forEach(function (k) { h[k] = s[k]; });

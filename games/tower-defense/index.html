@@ -3217,7 +3217,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       st.hand = []; st.srng = hashSeed('summon:' + st.rng); st.summons = 0; st.kup = {}; st.kbr = {}; st.recipes = []; st.pv = 1;
       if (st.rules >= 6) { st.lup = {}; st.lpity = 0; st.legends = []; }
       st.meta = opts.meta ? cleanMeta(opts.meta) : null;
-      if (st.rules >= 13) { st.rseed = st.rng; st.rb = drawRecipes(st.rseed, opts.first); st.ub = {}; st.pages = null; st.walk = []; st.traps = []; }
+      if (st.rules >= 13) { st.rseed = st.rng; st.rb = drawRecipes(st.rseed, opts.first); if (opts.first) st.first1 = 1; st.ub = {}; st.pages = null; st.walk = []; st.traps = []; }
       if (st.meta) {
         st.maxLives += 2 * st.meta.life; st.lives = st.maxLives;
         if (!opts.chain) st.gold += 20 * st.meta.gold;
@@ -4628,7 +4628,8 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     if (st.endless || at < 0 || n < 1 || n > m.waves.length) return [];
     var seen = {};
     // every enemy from the stages before this one counts as already seen
-    for (var i = 0; i < at; i++) getMap(STAGES[i],st.rules >= 12 ? gardenRules(st) : 0).waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
+    // Later procedural chapters reuse the authored enemy pool; do not scan unbounded stage indices.
+    for (var i = 0; i < Math.min(at, STAGES.length); i++) getMap(stageAt(i),st.rules >= 12 ? gardenRules(st) : 0).waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
     for (var k = 1; k < n; k++) parseWave(m.waves[k - 1]).forEach(function (g) { seen[g.type] = 1; });
     return parseWave(m.waves[n - 1]).map(function (g) { return g.type; }).filter(function (t, i, a) { return !seen[t] && a.indexOf(t) === i; });
   }

@@ -205,10 +205,11 @@ function thrown(x, y) { return y < 0 && x > y * .3; }
 const lift = () => thrown(pull.x, pull.y) ? -pull.y : pull.y;
 // touch-action alone does not stop an in-app browser from taking a drag for its own swipe
 for (const name of ['touchstart', 'touchmove']) canvas.addEventListener(name, e => { if ((mode === 'ready' || mode === 'fly') && e.touches.length < 2 && e.cancelable) e.preventDefault(); }, {passive: false});
-window.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = local(e), lim = size() * 1.35; let x = p.x - drag.x, y = Math.min(lim * .8, p.y - drag.y); if (!thrown(x, y)) y = Math.max(-lim * .4, y); const q = Math.hypot(x, y); if (q > lim) { x *= lim / q; y *= lim / q; } pull = {x, y}; drag.far = Math.max(drag.far, Math.hypot(p.x - drag.x, p.y - drag.y)); });
-window.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; const q = Math.hypot(pull.x, pull.y) / (size() * 1.35), a = .5 + lift() / (size() * 2.2), tapped = drag.far < Math.max(10, size() * .27); drag = null;
+function updatePull(e) { const p = local(e), lim = size() * 1.35; let x = p.x - drag.x, y = Math.min(lim * .8, p.y - drag.y); if (!thrown(x, y)) y = Math.max(-lim * .4, y); const q = Math.hypot(x, y); if (q > lim) { x *= lim / q; y *= lim / q; } pull = {x, y}; drag.far = Math.max(drag.far, Math.hypot(p.x - drag.x, p.y - drag.y)); }
+window.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) updatePull(e); });
+window.addEventListener('pointerup', e => { if (!drag || e.pointerId !== drag.id) return; updatePull(e); const q = Math.hypot(pull.x, pull.y) / (size() * 1.35), a = .5 + lift() / (size() * 2.2), tapped = drag.far < Math.max(10, size() * .27); drag = null;
   // a plain tap, or one with a small slip of the finger, launches like the button does; a pull that was brought back to where it began is a change of mind
-  if (q < .15) { pull = {x: 0, y: 0}; if (tapped) launch(); return; } launch(Math.max(.35, q), a); });
+  if (tapped || q < .15) { pull = {x: 0, y: 0}; if (tapped) launch(); return; } launch(Math.max(.35, q), a); });
 function cancelPull() { const id = drag?.id; drag = null; pull = {x: 0, y: 0}; if (id !== undefined) try { canvas.releasePointerCapture(id); } catch { /* already released */ } }
 window.addEventListener('pointercancel', e => { if (drag?.id === e.pointerId) cancelPull(); });
 canvas.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerId) cancelPull(); });
