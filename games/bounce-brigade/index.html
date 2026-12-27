@@ -5192,7 +5192,14 @@ canvas.in3d { background:none!important; }
     floatText(x, y - near * 15, '×' + m + ' +' + fmt(pts), m === 3 ? '#ffd54a' : '#8fd8ff', m === 3 ? 1 : 0);
     var made = fx.texts[fx.texts.length - 1]; made.pk = m; made.sum = pts;
   }
-  function floatText(x, y, text, col, big) { fx.texts.push({ x: x, y: y, t: text, c: col || '#fff', life: 1, big: big }); var cap=(window.innerWidth||380)<500?12:24; if(fx.texts.length>cap)fx.texts.splice(0,fx.texts.length-cap); }
+  // words that pop up at one spot stand over each other in lines, never letters on letters
+  function wordHalf(t) { var w = 0; for (var i = 0; i < t.length; i++) w += t.charCodeAt(i) > 0x2e80 ? 7.5 : 4.2; return w; }
+  function freeLine(x, y, text) {
+    var h = wordHalf(text), at = y, hit = function (q) { return q.big && q.life > 0.25 && Math.abs(q.y - at) < 15 && Math.abs(q.x - x) < h + wordHalf(q.t) + 4; };
+    for (var k = 0; k < 6 && fx.texts.some(hit); k++) at -= 16;
+    return at < 14 ? y : at;
+  }
+  function floatText(x, y, text, col, big) { if (big) y = freeLine(x, y, text); fx.texts.push({ x: x, y: y, t: text, c: col || '#fff', life: 1, big: big }); var cap=(window.innerWidth||380)<500?12:24; if(fx.texts.length>cap)fx.texts.splice(0,fx.texts.length-cap); }
   function burst(x, y, col, n, big, material) {
     if (calm()) return;
     if (can3()) { window.BB3.burst(x, y, n, col, big); return; }
@@ -5679,7 +5686,7 @@ canvas.in3d { background:none!important; }
     // particles and words
     for (var q = 0; q < fx.parts.length; q++) { var pt = fx.parts[q], ps = pt.sz || 3; g.globalAlpha = Math.max(0, pt.life); if (pt.shape) FINISH.fragment(g, pt); else { g.fillStyle = pt.c; g.fillRect(pt.x - ps / 2, pt.y - ps / 2, ps, ps); } }
     g.globalAlpha = 1;
-    for (var w = 0; w < fx.texts.length; w++) { var tx = fx.texts[w]; g.globalAlpha = Math.max(0, Math.min(1, tx.life * 1.5)); label(tx.t, tx.x, tx.y, tx.big ? 15 : 12, tx.c); }
+    for (var w = 0; w < fx.texts.length; w++) { var tx = fx.texts[w]; g.globalAlpha = Math.max(0, Math.min(1, tx.life * 1.5)); (tx.big ? labelIn : label)(tx.t, tx.x, tx.y, tx.big ? 15 : 12, tx.c); }
     g.globalAlpha = 1;
     if (fx.wash > 0 && !calm()) { g.fillStyle = 'rgba(255, 244, 214, ' + (fx.wash * 0.16) + ')'; g.fillRect(0, 0, GG.W, GG.H); }
     if (fx.sweepY > 0) { g.fillStyle = 'rgba(255, 225, 120, 0.55)'; g.fillRect(0, fx.sweepY - 10, GG.W, 10); g.fillStyle = 'rgba(255, 255, 255, 0.8)'; g.fillRect(0, fx.sweepY - 3, GG.W, 3); }
