@@ -2706,12 +2706,14 @@ body{word-break:keep-all;overflow-wrap:break-word}
     if (m.t === 'clear') return t('meet.clear', { s: A.stageCode(m.n), r: nm(A.place(m.n).region) });
     return t('meet.bond', { r: nm(D.REGIONS[A.regionIndex(m.r)]), n: m.need });
   }
-  function campDesc(id, l) {
-    var A = IA(), d0 = { camp: {} }, v = A.campEffect(d0, id, l | 0), pct = function (x) { return fmt(Math.round(x * 100)); };
+  // now and after the next level, with as many digits as it takes to see them differ (the Training Yard read "97.6% → 97.6%" from level 62)
+  function campNow(id, l) { for (var d = 0, a, b; d < 4; d++) { a = campDesc(id, l, d); b = campDesc(id, l + 1, d); if (a !== b) break; } return [a, b]; }
+  function campDesc(id, l, d) {
+    var A = IA(), d0 = { camp: {} }, v = A.campEffect(d0, id, l | 0), pct = function (x) { return fmt(Math.round(x * 100)); }, part = function (x) { var e = Math.pow(10, 1 + (d || 0)); return Math.min(100 - 1 / e, Math.round(x * 100 * e) / e); };
     if (id === 'purse') return t('camp.purse', { p: pct(v) });
-    if (id === 'drill') return t('camp.drill', { p: Math.min(99.9, Math.round((1 - v) * 1000) / 10) });
+    if (id === 'drill') return t('camp.drill', { p: part(1 - v) });
     if (id === 'fire') return t('camp.fire', { h: fmt(v) });
-    if (id === 'lantern') return t('camp.lantern', { p: Math.min(99.9, Math.round(v * 1000) / 10) });
+    if (id === 'lantern') return t('camp.lantern', { p: part(v) });
     if (id === 'cart') return t('camp.cart', { n: fmt(v) });
     if (id === 'luck') return t('camp.luck', { p: pct(v) });
     return t('camp.' + id);
@@ -2744,7 +2746,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
   function quirk(h) { return cur === 'en' ? h.quirkEn : h.quirk; }
 
   var api = { KEY: KEY, LANGS: LANGS, STR: STR, detect: detect, lang: lang, setLang: setLang, t: t, josa: josa, nm: nm, desc: desc, pd: pd, fmt: fmt, combatFmt: combatFmt, dur: dur,
-    floorName: floorName, itemName: itemName, itemLine: itemLine, meetText: meetText, campDesc: campDesc, milestoneText: milestoneText,
+    floorName: floorName, itemName: itemName, itemLine: itemLine, meetText: meetText, campDesc: campDesc, campNow: campNow, milestoneText: milestoneText,
     synDesc: synDesc, synAll: synAll, synCond: synCond, skillName: skillName, sigName: sigName, sigDesc: sigDesc, rankMark: rankMark, quirk: quirk };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAL = api;
@@ -8010,7 +8012,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     D.CAMP.forEach(function (c) {
       var l = d.camp[c.id] | 0, cost = IA.campCost(d, c.id), five = !c.feature && (l + 1) % 5 === 0;
       s += '<div class="card reg"><div><b>' + esc(nm(c)) + '</b> <span class="small">' + (c.feature ? (l ? esc(t('camp.have')) : '') : 'Lv ' + fmt(l)) + '</span>' +
-        '<div class="small">' + esc(L.campDesc(c.id, l)) + (cost && !c.feature ? ' → ' + esc(L.campDesc(c.id, l + 1)) : '') + '</div>' +
+        '<div class="small">' + (cost && !c.feature ? L.campNow(c.id, l).map(esc).join(' → ') : esc(L.campDesc(c.id, l))) + '</div>' +
         (five ? '<div class="small up">' + esc(t('camp.five')) + '</div>' : '') + '</div>' +
         (cost ? '<button class="btn" data-act="camp" data-id="' + c.id + '" data-ember="' + cost + '">' + esc(t('camp.up')) + '<small>' + esc(t('word.ember')) + ' ' + fmt(cost) + '</small></button>' : '<span class="small">' + esc(t('camp.done')) + '</span>') + '</div>';
     });

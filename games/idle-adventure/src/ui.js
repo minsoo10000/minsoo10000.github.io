@@ -857,7 +857,7 @@
     D.CAMP.forEach(function (c) {
       var l = d.camp[c.id] | 0, cost = IA.campCost(d, c.id), five = !c.feature && (l + 1) % 5 === 0;
       s += '<div class="card reg"><div><b>' + esc(nm(c)) + '</b> <span class="small">' + (c.feature ? (l ? esc(t('camp.have')) : '') : 'Lv ' + fmt(l)) + '</span>' +
-        '<div class="small">' + esc(L.campDesc(c.id, l)) + (cost && !c.feature ? ' → ' + esc(L.campDesc(c.id, l + 1)) : '') + '</div>' +
+        '<div class="small">' + (cost && !c.feature ? L.campNow(c.id, l).map(esc).join(' → ') : esc(L.campDesc(c.id, l))) + '</div>' +
         (five ? '<div class="small up">' + esc(t('camp.five')) + '</div>' : '') + '</div>' +
         (cost ? '<button class="btn" data-act="camp" data-id="' + c.id + '" data-ember="' + cost + '">' + esc(t('camp.up')) + '<small>' + esc(t('word.ember')) + ' ' + fmt(cost) + '</small></button>' : '<span class="small">' + esc(t('camp.done')) + '</span>') + '</div>';
     });

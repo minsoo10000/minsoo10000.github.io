@@ -543,12 +543,14 @@
   }
 
   // ------------------------------------------------------------ permanent upgrades
-  function metaEffect(k, L) {
+  // the two numbers of "now → next" with as many digits as it takes to see them differ (Lucky Star read "55% → 55%" from level 30)
+  function metaPair(k, L) { for (var d = 0, a, b; d < 4; d++) { a = metaEffect(k, L, d); b = metaEffect(k, L + 1, d); if (a !== b) break; } return { a: a, b: b }; }
+  function metaEffect(k, L, d) {
     if (k === 'pow') return '+' + N(10 * L) + '%';
     if (k === 'gold') return '+' + N(20 * L);
     if (k === 'life') return '+' + N(2 * L);
-    if (k === 'luck') return Math.round(L / (L + 25) * 100) + '%';
-    if (k === 'lucky') { var lp = (1 + L * 0.5) / (100 + L) * 100; return (lp < 10 ? lp.toFixed(1) : Math.round(lp)) + '%'; }
+    if (k === 'luck') return (L / (L + 25) * 100).toFixed(d || 0) + '%';
+    if (k === 'lucky') { var lp = (1 + L * 0.5) / (100 + L) * 100; return lp.toFixed(Math.max(d || 0, lp < 10 ? 1 : 0)) + '%'; }
     return '+' + N(4 * L) + '%';
   }
   function renderShop() {
@@ -558,7 +560,7 @@
       var L = prog.meta[k] || 0, c = LG.metaCost(L);
       var it = el('div', 'gitem shopitem');
       it.appendChild(el('span', 'mbadge m-' + k, '<svg><use href="#i-' + ({ pow: 'blaze', gold: 'pouch', life: 'heart', luck: 'twostar', bounty: 'hunt', lucky: 'clover' })[k] + '"/></svg>'));
-      it.appendChild(el('div', null, '<b>' + t('meta.' + k + '.name') + '</b> <span class="lv">' + t('shop.lv', { n: N(L) }) + '</span><br>' + t('meta.' + k + '.desc') + '<br><span class="up">' + t('meta.now', { a: metaEffect(k, L), b: metaEffect(k, L + 1) }) + '</span>'));
+      it.appendChild(el('div', null, '<b>' + t('meta.' + k + '.name') + '</b> <span class="lv">' + t('shop.lv', { n: N(L) }) + '</span><br>' + t('meta.' + k + '.desc') + '<br><span class="up">' + t('meta.now', metaPair(k, L)) + '</span>'));
       var b = el('button', 'buy', prog.shards >= c ? t('shop.buy', { n: N(c) }) : t('shop.poor', { n: N(c) }));
       b.disabled = prog.shards < c;
       holdable(b, function () {
@@ -566,7 +568,7 @@
         if (prog.shards < cost) return false;
         prog.shards -= cost; prog.meta[k] = lv + 1; sfx('kup', lv + 1);
         $('shopShards').textContent = N(prog.shards); it.querySelector('.lv').textContent = t('shop.lv', { n: N(lv + 1) });
-        it.querySelector('.up').textContent = t('meta.now', { a: metaEffect(k, lv + 1), b: metaEffect(k, lv + 2) }); b.textContent = t('shop.buy', { n: N(LG.metaCost(lv + 1)) });
+        it.querySelector('.up').textContent = t('meta.now', metaPair(k, lv + 1)); b.textContent = t('shop.buy', { n: N(LG.metaCost(lv + 1)) });
         toast(t('shop.bought', { name: t('meta.' + k + '.name'), n: N(lv + 1) }));
         return true;
       }, function () { saveProg(); renderShop(); });

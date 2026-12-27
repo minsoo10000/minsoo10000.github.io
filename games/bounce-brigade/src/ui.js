@@ -592,7 +592,7 @@
         case 'bolt': c = centerOf(e.id); link([c[0] + (Math.random() - 0.5) * 40, 0], c, '#ffe95a'); fx.flash[e.id] = 1; burst(c[0], c[1], '#ffe95a', 6); A.zap(); break;
         case 'rfreeze': c = centerOf(e.id); ring(c[0], c[1], '#aee6ff'); A.freeze(); break;
         case 'guard': banner(words('🛡️ 바닥을 지켰어요!', '🛡️ Floor held!')); fx.wash = Math.max(fx.wash, 0.5); A.guard(); vib(30); break;
-        case 'resball': toast(words('✳️ 분열 공명: 공 +' + e.n, '✳️ Split resonance: +' + e.n + ' ball(s)'), 1600); A.orb(); break;
+        case 'resball': toast(words('✳️ 분열 공명: 공 +' + e.n, '✳️ Split resonance: +' + e.n + (e.n === 1 ? ' ball' : ' balls')), 1600); A.orb(); break;
         case 'freeze': A.freeze(); break;
         case 'first': c = centerOf(e.id); floatText(c[0], c[1] - 20, T('첫 한 방 ×3'), '#ffb84d', 1); break;
         case 'starcell': c = centerOf(e.id); floatText(c[0], c[1] - 18, T('별 칸! 피해 ×{n}', { n: fmt(e.mult) }), '#ffe14d', 1); burst(c[0], c[1], '#ffe14d', 24, true); ring(c[0], c[1], '#ffe14d'); A.star(); break;
@@ -1860,7 +1860,7 @@
     }).join('');
   }
   if (window.GameHold) window.GameHold.list($('jshopList'), 'data-jbuy');   // ../hold.js: hold to keep buying
-  function goalName(q) { return q.kind === 'res' ? words('원소 공명 ' + q.need + '가지 깨우기', 'Wake ' + q.need + ' resonance(s)') : words('합체 공 ' + q.need + '가지 만들기', 'Create ' + q.need + ' fused balls'); }
+  function goalName(q) { return q.kind === 'res' ? words('원소 공명 ' + q.need + '가지 깨우기', 'Wake ' + q.need + (q.need === 1 ? ' resonance' : ' resonances')) : words('합체 공 ' + q.need + '가지 만들기', 'Create ' + q.need + (q.need === 1 ? ' fused ball' : ' fused balls')); }
   function goalReward(q) {
     if (q.candy) return '🍬 +' + fmt(q.candy);
     var what = { balls: words('시작 공 +', 'starting balls +'), hearts: words('하트 +', 'hearts +'), power: words('힘 +', 'power +'), reroll: words('다시 뽑기 +', 'rerolls +') }[q.track];
