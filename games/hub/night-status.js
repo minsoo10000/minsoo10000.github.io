@@ -177,7 +177,9 @@ function customerSpot(s,c){
  if(c.table&&runtimeGraph(s).seatKeys.has(cellKey(c.table)))return c.table;
  const used=s.customers.filter(z=>z!==c&&z.table).map(z=>z.table),candidates=[];
  for(const p of runtimeGraph(s).seats)if(used.every(z=>dist(z,p)>95))candidates.push(p);
- c.table=candidates[0]||null;return c.table;
+ // the big regular waits at one spot with a count over the head: nobody stands there or right behind, where the two would lie on each other
+ const big=s.boss?closestConnected(s,{x:1100,y:420}):null,open=big?candidates.filter(p=>Math.abs(p.x-big.x)>110||p.y>big.y+60||p.y<big.y-180):candidates;
+ c.table=open[0]||candidates[0]||null;return c.table;
 }
 function wanted(s,api){const list=s.customers.filter(c=>c.left>0&&c.table);
  if(s.ops.policy==='urgent')list.sort((a,b)=>a.left-b.left||a.id-b.id);
