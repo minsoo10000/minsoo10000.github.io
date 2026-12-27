@@ -209,7 +209,9 @@ const GAMES = {
   for (const engine of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
     const b = await pw[engine].launch({ headless: true });
     try {
-      await Promise.all(Object.entries(GAMES).map(async ([dir, play]) => {
+      // sixteen at a time: with more pages at once a slow machine leaves a button waiting past its half minute
+      const todo = Object.entries(GAMES);
+      await Promise.all(Array.from({ length: 16 }, async () => { for (let next; (next = todo.shift());) { const [dir, play] = next;
         for (const view of VIEWS) {
           const c = await b.newContext({ viewport: { width: view[1], height: view[2] }, locale: view[3], reducedMotion: 'reduce' }), p = await c.newPage(), at = [engine, dir, view.join(' ')].join(' · ');
           try {
@@ -217,7 +219,7 @@ const GAMES = {
             await play(p, async what => { let f; for (let k = 0; k < 4; k++) { f = await p.evaluate(audit); if (!f.length) break; await p.waitForTimeout(400); } A.deepEqual(f, [], what); }, view); console.log('PASS', at);
           } catch (e) { bad++; console.error('FAIL', at, String(e.message).slice(0, 900)); } finally { await c.close(); }
         }
-      }));
+      } }));
     } finally { await b.close(); }
   }
   if (bad) process.exitCode = 1;
