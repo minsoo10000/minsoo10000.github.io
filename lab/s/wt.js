@@ -1,0 +1,1 @@
+module.exports = async () => { const { spawnSync } = require('child_process'); const r = spawnSync(process.execPath, ['games/tests/wide-title.browser.cjs'], { env: { ...process.env, BROWSERS: 'chromium', PLAYWRIGHT_PATH: require.resolve('playwright-core') }, encoding: 'utf8', timeout: 200000 }); console.log((r.stdout + r.stderr).slice(0, 9000)); };
