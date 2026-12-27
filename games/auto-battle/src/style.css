@@ -798,3 +798,19 @@ button:disabled{cursor:default}
 .nb{white-space:nowrap}
 /* a phone on its side: three short cards stand in the middle of the window, not under its top edge over an empty half */
 @media(orientation:landscape) and (max-height:500px){#offer{justify-content:safe center}}
+
+/* ---- improvement round 17 ---- */
+/* a weapon becomes a better one: its news stand over the fire, on a shade of their own, not in the flames */
+.banner.evo{top:17%;isolation:isolate}
+.banner.evo::before{content:"";position:absolute;z-index:-1;inset:-26px 0 -22px;background:radial-gradient(closest-side,#170f2ee0,#170f2eb0 55%,#170f2e00)}
+.banner.evo small{padding-inline:22px;color:#fff6ff;text-shadow:0 0 4px #170f2e,0 1px 3px #000;text-wrap:balance}
+@media(orientation:landscape) and (max-height:500px){.banner.evo{top:24%}.banner.evo::before{inset:-12px 0 -10px}}
+@media(orientation:landscape) and (min-width:900px) and (min-height:600px){.banner.evo small{font-size:16px}}
+/* and so do the words of an evolution, the biggest moment of a run: over the tip of the flame, bright on a dark shade */
+.evoMoment{top:25%;isolation:isolate}
+.evoMoment::before{content:"";position:absolute;z-index:-1;inset:-34px 0 -30px;background:radial-gradient(closest-side,#0b0a1cf0,#0b0a1cc0 60%,#0b0a1c00)}
+.evoMoment span{color:#fff;text-shadow:0 1px 3px #000;line-height:1.45}.evoMoment em{background:#2a2540e6}
+@media(orientation:landscape) and (max-height:500px){.evoMoment{top:29%}.evoMoment b{margin:0}.evoMoment em{display:none}}
+@media(orientation:landscape) and (min-width:900px) and (min-height:600px){.evoMoment{top:19%;width:auto;min-width:560px}.evoMoment small{font-size:15px}.evoMoment b{font-size:38px}.evoMoment span{font-size:17px}.evoMoment em{font-size:14px}}
+.evoMoment span{text-wrap:balance}
+@media(max-height:600px){.evoMoment em{display:none}}

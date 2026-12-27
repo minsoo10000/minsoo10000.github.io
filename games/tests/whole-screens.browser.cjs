@@ -5,7 +5,7 @@
 const A = require('assert/strict'), http = require('http'), fs = require('fs'), path = require('path'), pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core'), audit = require('./screen-audit.js');
 const root = path.resolve(__dirname, '../..');
 const srv = http.createServer((q, r) => { try { let f = path.join(root, new URL(q.url, 'http://local').pathname); if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); r.setHeader('Content-Type', f.endsWith('.js') ? 'application/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html; charset=utf-8'); r.end(fs.readFileSync(f)); } catch { r.writeHead(404).end(); } });
-const VIEWS = [['phone', 390, 664, 'ko-KR'], ['phone', 390, 664, 'en-US'], ['sideways', 844, 340, 'ko-KR'], ['sideways', 844, 340, 'en-US'], ['computer', 1440, 800, 'ko-KR'], ['low window', 1366, 650, 'en-US'],
+const VIEWS = process.env.SCREENS === 'tall' ? [['tall phone', 390, 844, 'en-US'], ['low tablet', 768, 954, 'ko-KR']] : [['phone', 390, 664, 'ko-KR'], ['phone', 390, 664, 'en-US'], ['sideways', 844, 340, 'ko-KR'], ['sideways', 844, 340, 'en-US'], ['computer', 1440, 800, 'ko-KR'], ['low window', 1366, 650, 'en-US'],
   ['portal window', 907, 510, 'en-US'], ['opened foldable', 690, 760, 'ko-KR'], ['tablet', 820, 1106, 'en-US'], ['laptop', 1536, 864, 'ko-KR'], ['big monitor', 1920, 1080, 'en-US'],
   ['small phone', 375, 553, 'en-US'], ['narrow phone', 360, 560, 'ko-KR'], ['tablet on its side', 1080, 740, 'en-US'], ['low computer', 1280, 640, 'ko-KR']];
 // somebody with a run under way. The way back to the hub shows on the real site only, so it is shown here by hand; the picture of a title may lie under it, never over it
@@ -42,6 +42,11 @@ const GAMES = {
     await p.click('#btnPlay'); await p.waitForTimeout(600); A.ok(await p.locator('#formationPanel').isVisible(), 'the row is there'); await look('placing');
     A.deepEqual(await p.evaluate(() => ['bSummon', 'bSummon10', 'bKup', 'callBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.height && r.bottom > innerHeight - 5; })), [], 'the big buttons stand clear of the edge');
     A.ok(await p.evaluate(() => { const e = document.getElementById('pityText'); return !e.offsetWidth || e.scrollWidth <= e.clientWidth; }), 'the summon button says its third line to the end');
+  },
+  // a chosen lantern on a computer: its page is read to the end, no line cut in half over the buttons (round 17)
+  'tower-defense/#chosen': async (p, look, view) => {
+    await p.click('#btnPlay'); await p.waitForTimeout(400); await p.evaluate(() => { const st = LGUI.G.st; st.gold = 9999; for (let k = 0; k < 6; k++) LGUI.doSummon(); const r = document.getElementById('board').getBoundingClientRect(), T = LGUI.G.r.T, on = () => document.getElementById('towerPanel').classList.contains('on'); for (let y = r.top + T / 2; y < r.bottom && !on(); y += T) for (let x = r.left + T / 2; x < r.right && !on(); x += T) LGUI.boardTap(x, y); }); await p.waitForTimeout(500); await look('a chosen lantern');
+    if (view[1] >= 1400 && view[2] >= 800) { A.ok(await p.locator('#towerPanel').isVisible(), 'its page is open'); A.deepEqual(await p.evaluate(() => { const e = document.getElementById('tpStats'); return e.scrollHeight - e.clientHeight > 2 ? [e.scrollHeight, e.clientHeight] : []; }), [], 'every line of it'); }
   },
   'tower-defense/#later': async (p, look) => {
     await p.evaluate(() => localStorage.setItem('lantern-garden:v1', JSON.stringify({ schema: 4, cleared: {}, stars: {}, best: {}, daily: {}, weekly: {}, codex: {}, sound: false, tutorial: true, shards: 50000, meta: { pow: 60, gold: 60 }, run: null, bestStage: 24, recipes: {}, runs: 9 }))); await p.reload(); await p.waitForTimeout(400);
@@ -140,10 +145,13 @@ const GAMES = {
   },
   'auto-battle/#home': home, 'bounce-brigade/#home': home, 'tower-defense/#home': home,
   // four friends, a goal, a wall and "try again" at the same time: the fullest everyday screen
-  'idle-adventure/': async (p, look) => {
+  'idle-adventure/': async (p, look, view) => {
     await p.click('#titleGo'); await p.evaluate(() => { for (let i = 0; i < 60; i++) { const G = IAUI.G(); for (let k = 0; k < 400; k++) IA.step(G, .1); document.getElementById('btnMain').click(); } });
     for (let k = 0; k < 14; k++) { await p.waitForTimeout(250); if (!await p.evaluate(() => { const o = [...document.querySelectorAll('[id^=ov]')].find(e => e.getClientRects().length); if (!o) return false; const b = [...o.querySelectorAll('button')].filter(e => e.getClientRects().length && !e.disabled), x = b.find(e => /반가워|닫기|확인|좋아|×|✕|Close|Nice|Welcome|OK/.test(e.innerText + (e.getAttribute('aria-label') || ''))) || b[b.length - 1]; x.click(); return true; })) break; }
     await p.waitForTimeout(700); await look('four friends before a wall');
+    // before a guardian, with "try again" beside the training: the row of doors at the bottom stands whole on a tall phone too (round 17)
+    if (view[0].endsWith('phone')) A.deepEqual(await p.evaluate(() => { document.querySelector('.retryRail').classList.remove('quiet', 'hidden'); document.getElementById('btnRetry').classList.remove('hidden'); return [...document.querySelectorAll('.dock button')].filter(e => e.getClientRects().length && e.getBoundingClientRect().bottom > innerHeight + 1).map(e => e.innerText); }), [], 'the doors stand in the window');
+    if (view[1] < view[2]) A.ok(await p.evaluate(() => { const n = document.getElementById('need'); return !n.getClientRects().length || document.querySelector('.stage').getBoundingClientRect().bottom <= n.getBoundingClientRect().top + 1; }), 'the picture ends above the line about the next stage');
     // the picture keeps its shape on the smallest phone, and every door under it stands whole (round 12)
     A.deepEqual(await p.evaluate(() => { const c = document.getElementById('scene'), out = []; if (innerWidth <= 480 && innerHeight > innerWidth && c.clientWidth / c.clientHeight > 360 / 210 * 1.12) out.push('flat picture ' + c.clientWidth + 'x' + c.clientHeight); for (const b of document.querySelectorAll('.dock button')) if (b.getBoundingClientRect().bottom > innerHeight + 1) out.push('cut ' + b.innerText); return out; }), [], 'picture and doors');
     // big numbers: level and star of five friends inside their plates, no empty chip in the top row, and a notice leaves the line about the next stage alone (round 12)

@@ -1670,3 +1670,22 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 @media(min-width:535px) and (min-aspect-ratio:5/4) and (min-height:431px) and (max-height:639px){#title .mode{padding-inline:2px}#title .mode:disabled i{letter-spacing:-.2px}}
 /* on a tablet the name stands on the picture: the small line over it was lost in the light of the lantern */
 @media(max-aspect-ratio:1249/1000) and (min-width:740px){#title .edition{display:none}}
+
+/* ---- improvement round 17 ---- */
+/* a wide window: the page of a chosen lantern takes the room of the notes under it, so no line of it is cut in half over the buttons */
+@media(min-width:535px) and (min-aspect-ratio:5/4){#bottom:has(#towerPanel.on) #fieldNotes{display:none!important}}
+.merge-planning{text-wrap:pretty}
+/* three lines on a button of a big window stand clear of its edge */
+@media(min-width:1000px) and (min-aspect-ratio:5/4) and (min-height:700px){#mainPanel .act3 button,#mainPanel .act3 #callBtn{min-height:60px}}
+/* what a run brought: the count in one piece, the remark whole beside it or whole under it */
+#eText .shardline{flex-wrap:wrap;justify-content:center;column-gap:5px;row-gap:0}
+/* a tall phone: a one-word name of the title's doors stays inside its door in Safari's wider letters as well */
+@media(orientation:portrait) and (min-width:390px) and (max-width:429px) and (min-height:761px){#title .mode{padding-inline:1px}#title .mode b{font-size:11.5px;letter-spacing:-.3px}}
+/* an upright phone: the name of a chosen lantern stands whole over its stars, beside who to aim at ("Acorn Can…" was cut in English) */
+@media(orientation:portrait) and (max-width:534px){
+  #towerPanel .ph{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;grid-template-areas:'name seg close' 'pips seg close';gap:0 8px;align-items:center}
+  #towerPanel .ph #tpName{grid-area:name;align-self:end;white-space:normal;line-height:1.1}#towerPanel .ph #tpPips{grid-area:pips;align-self:start;line-height:1.25}
+  #towerPanel .ph .sp{display:none}#towerPanel .ph #tpSeg{grid-area:seg}#towerPanel .ph .close{grid-area:close}
+}
+/* an upright phone with the browser's bars: after what a merge gives, the numbers start below the fold instead of showing the top half of their first line */
+@media(orientation:portrait) and (max-width:534px) and (max-height:760px){#tpStats .merge-planning{margin-bottom:18px}}

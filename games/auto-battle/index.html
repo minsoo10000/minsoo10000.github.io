@@ -809,6 +809,22 @@ button:disabled{cursor:default}
 .nb{white-space:nowrap}
 /* a phone on its side: three short cards stand in the middle of the window, not under its top edge over an empty half */
 @media(orientation:landscape) and (max-height:500px){#offer{justify-content:safe center}}
+
+/* ---- improvement round 17 ---- */
+/* a weapon becomes a better one: its news stand over the fire, on a shade of their own, not in the flames */
+.banner.evo{top:17%;isolation:isolate}
+.banner.evo::before{content:"";position:absolute;z-index:-1;inset:-26px 0 -22px;background:radial-gradient(closest-side,#170f2ee0,#170f2eb0 55%,#170f2e00)}
+.banner.evo small{padding-inline:22px;color:#fff6ff;text-shadow:0 0 4px #170f2e,0 1px 3px #000;text-wrap:balance}
+@media(orientation:landscape) and (max-height:500px){.banner.evo{top:24%}.banner.evo::before{inset:-12px 0 -10px}}
+@media(orientation:landscape) and (min-width:900px) and (min-height:600px){.banner.evo small{font-size:16px}}
+/* and so do the words of an evolution, the biggest moment of a run: over the tip of the flame, bright on a dark shade */
+.evoMoment{top:25%;isolation:isolate}
+.evoMoment::before{content:"";position:absolute;z-index:-1;inset:-34px 0 -30px;background:radial-gradient(closest-side,#0b0a1cf0,#0b0a1cc0 60%,#0b0a1c00)}
+.evoMoment span{color:#fff;text-shadow:0 1px 3px #000;line-height:1.45}.evoMoment em{background:#2a2540e6}
+@media(orientation:landscape) and (max-height:500px){.evoMoment{top:29%}.evoMoment b{margin:0}.evoMoment em{display:none}}
+@media(orientation:landscape) and (min-width:900px) and (min-height:600px){.evoMoment{top:19%;width:auto;min-width:560px}.evoMoment small{font-size:15px}.evoMoment b{font-size:38px}.evoMoment span{font-size:17px}.evoMoment em{font-size:14px}}
+.evoMoment span{text-wrap:balance}
+@media(max-height:600px){.evoMoment em{display:none}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -3949,7 +3965,7 @@ button:disabled{cursor:default}
   var W = EK.W, H = EK.H, FX = EK.FIREX, FY = EK.FIREY, TAU = Math.PI * 2;
   // fire and foes are painted larger than their rule circles, standing on the same spot, so they read on a small screen
   var FIRE_K = 1.55, FOE_K = 1.4;
-  var cv, ctx, bg, scale = 1, dpr = 1, offX = 0, offY = 0, cw = W, ch = H, ext = { x0: 0, y0: 0, x1: W, y1: H }, stageN = 0, fx = [], nums = [], parts = [], hurtT = 0, reviveT = 0, chillT = 0, lastNow = 0, hx = EK.HX, hy = EK.HY, walkT = 0, pings = [];
+  var cv, ctx, bg, lvY = 0, scale = 1, dpr = 1, offX = 0, offY = 0, cw = W, ch = H, ext = { x0: 0, y0: 0, x1: W, y1: H }, stageN = 0, fx = [], nums = [], parts = [], hurtT = 0, reviveT = 0, chillT = 0, lastNow = 0, hx = EK.HX, hy = EK.HY, walkT = 0, pings = [];
 
   var PAL = {
     1: { g1: '#3d6d45', g2: '#274a33', dot: '#4b8458', tree: '#15321f', tree2: '#2a5a3a', rock: '#66796a', acc: '#9fe08a' },
@@ -4284,7 +4300,7 @@ button:disabled{cursor:default}
     st.warns.forEach(function (w) { if (w.k !== 'circle' || !w.e || !w.e.lp) return; p = E3.point(w.x, w.y - w.r); leapLabel(w.x, p.x, p.y - 20, st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare); });
     st.enemies.forEach(function (e) { if (!e.pressure || e.hp <= 0) return; p = E3.point(lerp(e.ox, e.x, alpha), lerp(e.oy, e.y, alpha), tops[e.id] || 1); pressureMark(e, p.x, p.y - 14); });
     for (i = 0; i < fx.length; i++) { f = fx[i]; var q = f.t / f.T; if (f.k === 'seal') { p = E3.point(f.x, f.y, 0.9); combatSeal(ctx, f.kind, p.x, p.y, calmMode ? 11 : 10 + 2 * easeOut(q), 1 - q); } else if (f.k === 'txt') { p = E3.point(f.x, f.y, 1); word(f.s, p.x, p.y - q * 16, 'bold 14px', '#ffe08a', Math.min(1, (1 - q) * 2)); } }
-    var lv = evo ? null : E3.point(FX, FY + 64); if (!evo) { p = lv; word('Lv ' + st.lv, p.x, p.y, 'bold ' + (Math.min(cw, ch) > 560 ? 17 : 14) + 'px', tierCol(tier, st.heroId)[1], 1); }
+    var lv = evo ? null : E3.point(FX, FY + 64); lvY = evo ? 0 : lv.y; if (!evo) { p = lv; word('Lv ' + st.lv, p.x, p.y, 'bold ' + (Math.min(cw, ch) > 560 ? 17 : 14) + 'px', tierCol(tier, st.heroId)[1], 1); }
     for (i = nums.length - 1; i >= 0; i--) { n = nums[i]; n.t += dtf; if (n.t > 28) { nums.splice(i, 1); continue; } p = E3.point(n.x, n.y, 1); var px = p.x, py = p.y - n.t * 0.7; if (lv && Math.abs(px - lv.x) < 34 && Math.abs(py - lv.y) < 15) px = lv.x + (px < lv.x ? -36 : 36);   /* never across the level under the fire */ word(n.v, px, py, n.crit ? 'bold 15px' : '700 12px', n.crit ? '#ffe28a' : '#ffffff', Math.min(1, (28 - n.t) / 10)); }
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
     if (hurtT > 0) { hurtT -= dtf; edgeTint('rgba(255,90,90,', 0.22 * Math.max(0, hurtT) / 10); }
@@ -4942,7 +4958,7 @@ button:disabled{cursor:default}
     (SHAPES[t] || SHAPES.slime)(r, 1, {}); g.restore(); ctx = keep;
   }
 
-  root.EKR = { init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, dir: dir, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER, fireTier: fireTier, tierCol: tierCol, TIER_COL: TIER_COL };
+  root.EKR = { lvY: function () { return lvY; }, init: init, resize: resize, setStage: setStage, setSeason: setSeason, setCalm: setCalm, frame: frame, foeIcon: foeIcon, toField: toField, dir: dir, layout: layout, ping: ping, PAL: PAL, EVO_COL: EVO_COL, WEATHER: WEATHER, fireTier: fireTier, tierCol: tierCol, TIER_COL: TIER_COL };
 })(typeof window !== 'undefined' ? window : this);
 
 /* ---- drill.js ---- */
@@ -5494,7 +5510,9 @@ button:disabled{cursor:default}
     root.clearTimeout(praiseT); praiseT = root.setTimeout(function () { el.classList.remove('on'); }, 1600);
   }
   function showMulti(n) {
-    if (!d.praise) return; var el = $('multi'); el.textContent = t('praise.multi', { a: num(n) }); el.className = 'multi' + (n >= 10 ? ' big' : ''); el.classList.add('on');
+    if (!d.praise) return; var el = $('multi'); el.textContent = t('praise.multi', { a: num(n) }); el.className = 'multi' + (n >= 10 ? ' big' : '');
+    var under = root.EKR && EKR.lvY ? EKR.lvY() : 0; el.style.top = under ? Math.round($('cv').offsetTop + under + 11) + 'px' : '';   // under the fire's level, in every window
+    el.classList.add('on');
     root.clearTimeout(multiT); multiT = root.setTimeout(function () { el.classList.remove('on'); }, 900);
   }
   // the run's record to beat: this stage's best (free) or today's best (daily); a resumed run that is past it already says nothing
@@ -5895,7 +5913,7 @@ button:disabled{cursor:default}
         '<span class="choiceTrack" aria-hidden="true"><span style="width:' + (100 * (2 * EK.SYN_LV - signal.after) / (2 * EK.SYN_LV)) + '%"></span></span></span>' : '';
       var intent = '<p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
       if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
-      return '<div class="ocw" style="--c:' + COL[id] + '"><button class="ocard' + (locked ? ' locked' : '') + (signal && signal.ready ? ' comboReady' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)) + '</p>' + signalHtml + '</div></button>' +
+      return '<div class="ocw" style="--c:' + COL[id] + '"><button class="ocard' + (locked ? ' locked' : '') + (signal && signal.ready ? ' comboReady' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)).replace(/ (?=[+−×]\d)/g, '\u00a0') + '</p>' + signalHtml + '</div></button>' +
         (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + LOCK[locked ? 1 : 0] + '</button>' : '') +
         '<details class="choiceMore"><summary>' + esc(t('flow.choiceMore')) + '</summary>' + exactPreview + '<p class="choiceRole">' + esc(t('role.' + id)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
@@ -6013,7 +6031,7 @@ button:disabled{cursor:default}
     $('resSub').textContent = runName(sum) + ' · ' + nm.hero(sum.hero);
     $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold + (out && out.starGold ? out.starGold : 0));   // one gold number: the run's gold and the star reward together
     $('resStats').innerHTML = esc(t('res.stats', { a: sum.wave, b: sum.waves, c: num(sum.kills), d: num(sum.lv), e: Math.floor(sum.secs / 60), f: sum.secs % 60 })) + '<br>' +
-      (out && out.journeyNext ? '' : st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)); }).join(' · '));   // a won stage lists the same skills above, as the ones that go on
+      (out && out.journeyNext ? '' : st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)); }).join('\u00a0· '));   // a won stage lists the same skills above, as the ones that go on
     if (challenge) news.push(sum.score > challenge.score ? t('res.chBeat', { a: num(challenge.score) }) : t('res.chShort', { a: num(challenge.score), b: num(challenge.score - sum.score) }));
     if (out) {
       if (out.chapterDone) news.push(out.chapterDone < NCH ? t('res.chapter', { a: out.chapterDone }) : t('res.all40'));
@@ -6044,7 +6062,7 @@ button:disabled{cursor:default}
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
     $('resCarry').textContent = sum.won ? !sum.fell && sum.low ? t('res.starAll') : t('res.starMissing', { a: sum.stars, b: [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
-    $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + '\u00a0' + num(EK.shownLv(st, id)); }).join(' · ') }) : '';
+    $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + '\u00a0' + num(EK.shownLv(st, id)); }).join('\u00a0· ') }) : '';
     $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.toggle('hidden', !sum.won || calm);
     root.clearTimeout(skipT); if (sum.won && !calm) skipT = root.setTimeout(function () { $('btnResSkip').classList.add('hidden'); }, 900);   // the stars have landed: nothing is left to skip
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small starList">' +

@@ -178,7 +178,7 @@
       'tr.gold': '골드 +{n}', 'tr.heal': '등불 심장 모두 회복', 'tr.lantern': '★2 등불 2개',
       'end.dailyOver': '오늘의 도전 끝', 'end.weeklyOver': '이번 주 규칙 끝', 'end.waves': '웨이브 {n}까지 버텼어요', 'end.dayBest': '이날 최고 기록!', 'end.weekBest': '이번 주 최고 기록!', 'end.bestWas': '최고: 웨이브 {n}',
       'end.beatFriend': '친구를 이겼어요!', 'end.missFriend': '친구 기록에 못 미쳤어요',
-      'end.lostAt': '웨이브 {n} · 적 통과로 빛 −{k}', 'end.bossLeft': '{name} 체력이 {p}%만 남아 있었어요. 아까워요!', 'end.leftWaves': '끝까지 {n}웨이브만 남았었어요',
+      'end.lostAt': '가장 크게 뚫린 웨이브: {n} (빛 −{k})', 'end.bossLeft': '{name} 체력이 {p}%만 남아 있었어요. 아까워요!', 'end.leftWaves': '끝까지 {n}웨이브만 남았었어요',
       'end.tip.air': '하늘로 오는 그늘나방이 많이 샜어요. 강화로 하늘 공격을 키워 보세요.',
       'end.tip.ground': '길이 꺾이는 곳에 등불을 모으면 같은 적을 더 오래 때려요.',
       'end.tip.armor': '껍질이의 갑옷에 막혔어요. 햇살 렌즈 계열이 갑옷을 무시해요.',
@@ -378,7 +378,7 @@
       'tr.gold': '+{n} gold', 'tr.heal': 'Refill all heart lights', 'tr.lantern': 'Two ★2 lanterns',
       'end.dailyOver': 'Daily Challenge done', 'end.weeklyOver': 'Weekly Rule done', 'end.waves': 'You held out to wave {n}', 'end.dayBest': 'Best of the day!', 'end.weekBest': 'Best this week!', 'end.bestWas': 'Best: wave {n}',
       'end.beatFriend': 'You beat your friend!', 'end.missFriend': 'Just short of your friend',
-      'end.lostAt': 'Wave {n} cost you {k} heart lights', 'end.bossLeft': '{name} had only {p}% HP left. So close!', 'end.leftWaves': 'Only {n} waves to go',
+      'end.lostAt': 'Worst wave: {n} (−{k} heart lights)', 'end.bossLeft': '{name} had only {p}% HP left. So close!', 'end.leftWaves': 'Only {n} waves to go',
       'end.tip.air': 'Lots of flying moths got through. Upgrades that boost air attacks help.',
       'end.tip.ground': 'Lanterns grouped at the bends of the path hit each shadow for longer.',
       'end.tip.armor': 'Armored shells held out. Sun Lens lanterns ignore armor.',
@@ -640,7 +640,7 @@
   S.ko["plan.early"]="+{n}금 · 적 {k}와 겹침"; S.en["plan.early"]="+{n} gold · {k} foes overlap";
   S.ko["plan.earlyRisk"]="지금 부르면 +{n}골드 · 남은 적 {k}마리"; S.en["plan.earlyRisk"]="Call now for +{n} gold · {k} still walking";
   S.ko["plan.overlap"]="남은 적 {n}마리와 겹쳐요"; S.en["plan.overlap"]="Overlaps {n} remaining foes";
-  S.ko["plan.leak"]="{name} 통과로 빛 −{n}"; S.en["plan.leak"]="{name} leaks cost {n} heart lights";
+  S.ko["plan.leak"]="가장 많이 놓친 적: {name} (모두 빛 −{n})"; S.en["plan.leak"]="Most got past you: {name} (−{n} in all)";
   S.ko["plan.retryAction"]="다음 시도: {action}"; S.en["plan.retryAction"]="Next attempt: {action}";
   S.ko["plan.neighbours"]="곁의 등불 효과"; S.en["plan.neighbours"]="Neighbor effects";
   S.ko["plan.moveHit"]="한 발 피해 {a}→{b}"; S.en["plan.moveHit"]="Hit damage {a}→{b}";

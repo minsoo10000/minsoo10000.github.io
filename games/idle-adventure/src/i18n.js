@@ -121,7 +121,7 @@
       "skill.failed": "저장하지 못해 기억을 사용하지 않았어요. 저장 공간을 확인해 주세요.",
       "skill.stale": "다른 탭에서 변경됐거나 재료가 달라졌어요. 현재 후보를 다시 확인해 주세요.",
       "skill.next": "별 {n}에서 기본 스킬 등급도 올라가요. 계승한 더 높은 등급은 유지돼요.",
-      'train.preview': '총 {n}회 · {name} 중심 · 전투력 {p} → {q}',
+      'train.preview': '총 {n}회 · {name} 중심 · 전투력 {p} →\u00a0{q}',
       'train.result': '{n}회 강화 · 전투력 {p} → {q}',
       'train.return': '계속한 뒤 모두 키우기: {n}회 가능 · 전투력 {p} → {q}',
       'regroup.map': '90초간 적에게 준 피해 0 · 지도 열기',
@@ -449,7 +449,7 @@
       "skill.failed": "Saving failed; no memories were spent. Check available storage.",
       "skill.stale": "Another tab or your materials changed. Check the current choices again.",
       "skill.next": "The base skill rank also grows at {n} stars. A higher inherited rank is retained.",
-      'train.preview': '{n} levels · mainly {name} · Power {p} → {q}',
+      'train.preview': '{n} levels · mainly {name} · Power {p} →\u00a0{q}',
       'train.result': '{n} levels bought · Power {p} → {q}',
       'train.return': 'After Continue, Grow everyone: {n} levels available · Power {p} → {q}',
       'regroup.map': 'No damage dealt for 90s · Open map',
@@ -782,12 +782,14 @@
     if (m.t === 'clear') return t('meet.clear', { s: A.stageCode(m.n), r: nm(A.place(m.n).region) });
     return t('meet.bond', { r: nm(D.REGIONS[A.regionIndex(m.r)]), n: m.need });
   }
-  function campDesc(id, l) {
-    var A = IA(), d0 = { camp: {} }, v = A.campEffect(d0, id, l | 0), pct = function (x) { return fmt(Math.round(x * 100)); };
+  // now and after the next level, with as many digits as it takes to see them differ (the Training Yard read "97.6% → 97.6%" from level 62)
+  function campNow(id, l) { for (var d = 0, a, b; d < 4; d++) { a = campDesc(id, l, d); b = campDesc(id, l + 1, d); if (a !== b) break; } return [a, b]; }
+  function campDesc(id, l, d) {
+    var A = IA(), d0 = { camp: {} }, v = A.campEffect(d0, id, l | 0), pct = function (x) { return fmt(Math.round(x * 100)); }, part = function (x) { var e = Math.pow(10, 1 + (d || 0)); return Math.min(100 - 1 / e, Math.round(x * 100 * e) / e); };
     if (id === 'purse') return t('camp.purse', { p: pct(v) });
-    if (id === 'drill') return t('camp.drill', { p: Math.min(99.9, Math.round((1 - v) * 1000) / 10) });
+    if (id === 'drill') return t('camp.drill', { p: part(1 - v) });
     if (id === 'fire') return t('camp.fire', { h: fmt(v) });
-    if (id === 'lantern') return t('camp.lantern', { p: Math.min(99.9, Math.round(v * 1000) / 10) });
+    if (id === 'lantern') return t('camp.lantern', { p: part(v) });
     if (id === 'cart') return t('camp.cart', { n: fmt(v) });
     if (id === 'luck') return t('camp.luck', { p: pct(v) });
     return t('camp.' + id);
@@ -820,7 +822,7 @@
   function quirk(h) { return cur === 'en' ? h.quirkEn : h.quirk; }
 
   var api = { KEY: KEY, LANGS: LANGS, STR: STR, detect: detect, lang: lang, setLang: setLang, t: t, josa: josa, nm: nm, desc: desc, pd: pd, fmt: fmt, combatFmt: combatFmt, dur: dur,
-    floorName: floorName, itemName: itemName, itemLine: itemLine, meetText: meetText, campDesc: campDesc, milestoneText: milestoneText,
+    floorName: floorName, itemName: itemName, itemLine: itemLine, meetText: meetText, campDesc: campDesc, campNow: campNow, milestoneText: milestoneText,
     synDesc: synDesc, synAll: synAll, synCond: synCond, skillName: skillName, sigName: sigName, sigDesc: sigDesc, rankMark: rankMark, quirk: quirk };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.IAL = api;

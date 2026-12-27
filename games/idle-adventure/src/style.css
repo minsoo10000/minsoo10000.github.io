@@ -984,9 +984,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .campCv { display:block; width:100%; aspect-ratio:320/200; }
 
 /* round 2 · an upright phone with the browser's bars showing: the fight is the picture, everything else makes room for it.
-   Training and "try again" share one row, and what a line already says is not said twice under it. */
-@media(orientation:portrait) and (min-height:501px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){
-  .battleHud .hudGrowth{display:none}
+   Training and "try again" share one row on a tall phone as well (there the menu hung over the edge before a guardian), and what a line already says is not said twice under it. */
+@media(orientation:portrait) and (min-height:501px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){.battleHud .hudGrowth{display:none}}
+@media(orientation:portrait) and (min-height:501px) and (max-height:999px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){
   .need .small{display:none}.need{padding:5px 10px 7px}
   #app{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto auto auto;justify-items:center;align-content:stretch}
   #app>*{grid-column:1/-1}
@@ -1039,7 +1039,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* ---- improvement round 6 ---- */
 /* beside "try again" the big button keeps to the same left edge as everything above it */
-@media(orientation:portrait) and (min-height:501px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){#app:has(>.retryRail:not(.quiet))>.main{margin-right:0}}
+@media(orientation:portrait) and (min-height:501px) and (max-height:999px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){#app:has(>.retryRail:not(.quiet))>.main{margin-right:0}}
 /* a computer window that is not tall: with a goal, a wall and a retry note at once the menu still stands whole at the bottom */
 @media(min-width:1000px) and (min-height:600px) and (max-height:839px){
  #app{padding-block:12px;row-gap:8px;grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto}
@@ -1147,3 +1147,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* round 15: a wide button never touches the card under it */
 .ghost.wide + :is(.card,.campPic,.stat,section){margin-top:8px}
+
+/* ---- improvement round 17 ---- */
+/* the lower upright tablet before a guardian: everything a little smaller, so the picture ends above the line about the next stage and not on it */
+@media(orientation:portrait) and (min-width:760px) and (min-height:900px) and (max-height:999px){#app{zoom:1.2}}
