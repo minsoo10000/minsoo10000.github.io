@@ -16,7 +16,7 @@ jobs:
   shot:
     needs: list
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     strategy: { fail-fast: false, matrix: { job: "${{ fromJson(needs.list.outputs.jobs) }}" } }
     name: shot-${{ matrix.job }}
     steps:
