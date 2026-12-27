@@ -1158,6 +1158,10 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* round 15: a wide button never touches the card under it */
 .ghost.wide + :is(.card,.campPic,.stat,section){margin-top:8px}
+
+/* ---- improvement round 17 ---- */
+/* the lower upright tablet before a guardian: everything a little smaller, so the picture ends above the line about the next stage and not on it */
+@media(orientation:portrait) and (min-width:760px) and (min-height:900px) and (max-height:999px){#app{zoom:1.2}}
 </style>
 </head>
 <body>
