@@ -287,7 +287,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media (max-aspect-ratio:11/10){
  #quickChoices .tile[hidden]{display:grid!important;visibility:hidden}
  #app[data-quality="3"] #quickChoices:has(.tile[hidden]) .tile:not([hidden]){height:calc(200% + 5px);z-index:1;align-content:start}
- #quickChoices:has(.tile[hidden]) .tile:not([hidden]) small{display:block;position:absolute;left:3px;right:3px;bottom:9px;text-align:center;font-size:12px;line-height:1.25;color:#d5dfd6}
+ #quickChoices:has(.tile[hidden]) .tile:not([hidden]) small{display:block;position:absolute;left:3px;right:3px;top:58%;text-align:center;font-size:12px;line-height:1.25;color:#d5dfd6}
 }
 #focusChoices button span{min-width:0;white-space:nowrap}
 #quickChoices .tile.join{animation:tileIn .35s ease-out}
@@ -2075,7 +2075,7 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
     ko: {
       up: { fire: ['화력', '요리가 빨라져요'], staff: ['발걸음', '더 빨리 내줘요'], taste: ['맛', '음식값이 올라요'], tray: ['진열대', '찰수록 값이 올라요'], sign: ['간판', '손님이 늘어요'] },
       hire: { cook: ['요리사', '오늘 밤 알바'], service: ['서빙', '오늘 밤 알바'] }, post: { balanced: '손님 응대', cook: '주방 돕기', service: '홀 돕기' },
-      open: m => m, more: '새 매대', moreSub: m => m + ' 한 곳 더', full: '최대', crewFull: '세 명 다 찼어요', short: n => '동전 ' + n + '개 더 필요해요',
+      open: m => m, more: '새 매대', firstSub: n => '새 음식 · 하나에 ' + n, moreSub: m => m + ' 한 곳 더', full: '최대', crewFull: '세 명 다 찼어요', short: n => '동전 ' + n + '개 더 필요해요',
       invest: '한 번에 강화', investSub: n => n + '가지 가능', investHire: m => m + ' 먼저', investNext: (m, n) => m + '까지 ' + n, speed: ['빠르게', '느긋하게'],
       teach: '손님을 누르면 사장님이 만들어서 가져다줘요', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', shelf: n => '진열대가 든든해요. 음식값 +' + n + '%', shelfDaily: '미리 만들어 둬요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
       bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', cover: { cook: '사장님은 주방으로!', service: '사장님은 홀로!' }, moreRow: '살 수 있는 게 늘었어요!', andMore: n => ' 외 ' + n + '가지', wages: n => '한 번에 강화는 내일 알바비 ' + n + '개를 남겨 둬요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
@@ -2089,7 +2089,7 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
     en: {
       up: { fire: ['Fire', 'Cooks faster'], staff: ['Speed', 'Serves faster'], taste: ['Taste', 'Higher prices'], tray: ['Shelf', 'Full shelf, better prices'], sign: ['Sign', 'More guests'] },
       hire: { cook: ['Cook', 'Tonight only'], service: ['Server', 'Tonight only'] }, post: { balanced: 'Guests', cook: 'Kitchen', service: 'Serving' },
-      open: m => m, more: 'Stall +1', moreSub: m => 'One more ' + m, full: 'Max', crewFull: 'All three hired', short: n => n + ' more coins needed',
+      open: m => m, more: 'Stall +1', firstSub: n => 'New food, ' + n + ' each', moreSub: m => 'One more ' + m, full: 'Max', crewFull: 'All three hired', short: n => n + ' more coins needed',
       invest: 'Upgrade all', investSub: n => n + (n === 1 ? ' ready' : ' ready'), investHire: m => m + ' first', investNext: (m, n) => n + ' for ' + m, speed: ['Faster', 'Easy pace'],
       teach: 'Tap a guest: the owner cooks and serves', cook: 'Cooking is behind. Help the kitchen', service: 'Food is waiting. Help serve', cookOn: 'You are helping the kitchen', serviceOn: 'You are helping serve', idle: 'Business is good', shelf: n => 'A full shelf: prices +' + n + '%', shelfDaily: 'More ready food', gull: 'Tap the gull to shoo it away', coins: 'Tap the dropped coins',
       bought: (m, l) => m + ' level ' + l + '! ', hired: 'Your helper is here', cover: { cook: 'You take the kitchen!', service: 'You take the floor!' }, moreRow: 'More things to buy!', andMore: n => ' and ' + n + ' more', wages: n => 'Upgrade all keeps ' + n + ' coins for tomorrow’s helpers', back: 'Last night’s crew is back', star: n => n + (n === 1 ? ' star!' : ' stars!'), close: 'Three stars! Close early', closeOne: 'Goal reached! Close early',
@@ -2196,7 +2196,7 @@ g.NSTRender={render,view,destinations,equipmentSpots};})(globalThis);
     const top = E.investPlan(s), full = o.crew.cook + o.crew.service >= 3;
     for (const role of ['cook', 'service']) { const cost = E.hireQuote(s, role), n = o.crew[role]; put(tiles.get('hire-' + role), w.hire[role][0] + (n ? ' ' + n : ''), full ? w.crewFull : w.hire[role][1], full ? '✓' : N(cost), !on || full || s.coins < cost, full ? w.crewFull : lack(w, cost, s), !full && !n && s.coins >= cost); }
     for (const id of UPS) { tiles.get(id).dataset.want = top?.id === id ? '1' : ''; upgradeTile(tiles.get(id), s, id); }
-    const first = !s.stations.some(z => z.id === 'tteok'), menu = first ? 'tteok' : busiest(s), cost = first ? E.firstTteokQuote(s) : E.stationQuote(s, menu); put(tiles.get('stall'), first ? w.open(t.tteok) : w.more, first ? t.tteok + ' ' + N(E.price(s, 'tteok')) : w.moreSub(t[menu]), cost === null ? w.full : N(cost), !on || cost === null || s.coins < cost, cost === null ? w.full : lack(w, cost, s), first && s.coins >= 40);
+    const first = !s.stations.some(z => z.id === 'tteok'), menu = first ? 'tteok' : busiest(s), cost = first ? E.firstTteokQuote(s) : E.stationQuote(s, menu); put(tiles.get('stall'), first ? w.open(t.tteok) : w.more, first ? w.firstSub(N(E.price(s, 'tteok'))) : w.moreSub(t[menu]), cost === null ? w.full : N(cost), !on || cost === null || s.coins < cost, cost === null ? w.full : lack(w, cost, s), first && s.coins >= 40);
     // A newcomer meets one row first. The second row comes for good as soon as one of its things can be bought.
     if (wideRun !== s && (!simple(s) || LATER.some(id => !tiles.get(id).disabled))) { if (simple(s)) { say(w.moreRow); for (const id of LATER) { const b = tiles.get(id); b.classList.add('join'); b.onanimationend = () => b.classList.remove('join'); } } wideRun = s; }
     for (const id of LATER) tiles.get(id).hidden = wideRun !== s;

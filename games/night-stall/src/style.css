@@ -287,7 +287,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media (max-aspect-ratio:11/10){
  #quickChoices .tile[hidden]{display:grid!important;visibility:hidden}
  #app[data-quality="3"] #quickChoices:has(.tile[hidden]) .tile:not([hidden]){height:calc(200% + 5px);z-index:1;align-content:start}
- #quickChoices:has(.tile[hidden]) .tile:not([hidden]) small{display:block;position:absolute;left:3px;right:3px;bottom:9px;text-align:center;font-size:12px;line-height:1.25;color:#d5dfd6}
+ #quickChoices:has(.tile[hidden]) .tile:not([hidden]) small{display:block;position:absolute;left:3px;right:3px;top:58%;text-align:center;font-size:12px;line-height:1.25;color:#d5dfd6}
 }
 #focusChoices button span{min-width:0;white-space:nowrap}
 #quickChoices .tile.join{animation:tileIn .35s ease-out}

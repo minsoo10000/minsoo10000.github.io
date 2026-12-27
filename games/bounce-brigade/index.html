@@ -6485,11 +6485,14 @@ canvas.in3d { background:none!important; }
     }).join('');
     paintIcons($('mapList'));
   }
+  // a page opened before the 3D pieces were ready showed the old flat ones and kept them: they are painted again once
+  if (window.BB3) window.BB3.ready = function () { [60, 400, 1200, 3000].forEach(function (ms) { setTimeout(function () { if (can3()) paintIcons(document); }, ms); }); };
   function paintIcons(root) {
     var list = root.querySelectorAll ? root.querySelectorAll('canvas[data-icon]') : [];
     for (var i = 0; i < list.length; i++) {
       var c = list[i], x = c.getContext && c.getContext('2d'); if (!x) continue;
       var size = c.width / 2; x.setTransform(2, 0, 0, 2, 0, 0);
+      x.clearRect(0, 0, size, size);
       if (c.getAttribute('data-icon') === 'boss') ART.foe(x, 'boss', 2, 10, size - 4, size * 0.66, 0, {}, c.getAttribute('data-w'));
       else ART.icon(x, c.getAttribute('data-icon'), size, 'meadow');
     }

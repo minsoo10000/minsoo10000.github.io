@@ -234,7 +234,10 @@
     }
     if (!opened()) { info.textContent = t('title.locked'); return; }
     var rule = !run ? cfg.rule : weekly ? LG.weeklyRule(run.week) : LG.dailyRule(run.daily, run.rules);
-    info.textContent = challengeDetail(I.map(map).name, weekly ? I.wmod(rule.mod) : I.dmod(rule.mod), cfg.record, run);
+    var full = info.textContent = challengeDetail(I.map(map).name, weekly ? I.wmod(rule.mod) : I.dmod(rule.mod), cfg.record, run);
+    // where the window leaves one line, whole parts go from the end instead of a word cut by dots
+    btn.setAttribute('aria-label', btn.querySelector('b').textContent + ' · ' + full);
+    requestAnimationFrame(function () { for (var ps = full.split(' · '); ps.length > 1 && info.textContent !== '' && info.scrollHeight > info.clientHeight + 2;) { ps.pop(); info.textContent = ps.join(' · '); } });
     next.textContent = t('cg.datedNew', { mode:t('title.' + cfg.mode) });
   }
   function drawDaily() {
