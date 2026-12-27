@@ -1,0 +1,1 @@
+module.exports = async ({ open, sleep }) => { for (const b of ['#btnMap', '#btnShop', '#btnDaily', '#btnCodex', '#btnSettings', '#btnRoute', '#btnWeekly', '#btnMissions']) { const p = await open('/games/bounce-brigade/', { v: 'p', wait: 1800 }); if (await p.tap(b, { wait: 1200, t: 1500 })) { await p.shot(b.slice(1)); await p.ui(b); } await p.context().close(); } };
