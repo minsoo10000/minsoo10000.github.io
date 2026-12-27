@@ -104,5 +104,13 @@ test('every game gets a picture of its own scene, small, in this folder and kept
   }
   assert.ok(/<svg x="48"/.test(window.hubArt({ id: 'zzz', color: '#123456', icon: '<rect/>' })), 'unknown game uses its icon');
 });
+test('offline guidance names the separate Dice Dungeon setup in both languages', () => {
+  assert.match(I.STR.en.footer, /each game online/);
+  assert.match(I.STR.en.footer, /Dice Dungeon separately/);
+  assert.match(I.STR.en.diceOffline, /open Dice Dungeon itself while online/);
+  assert.match(I.STR.ko.footer, /각 게임을 온라인/);
+  assert.match(I.STR.ko.footer, /주사위 던전도 따로/);
+  assert.match(I.STR.ko.diceOffline, /온라인에서 따로/);
+});
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

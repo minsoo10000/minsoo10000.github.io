@@ -81,7 +81,8 @@
       newHeadMany: '새 도장 {n}개를 받았어요!',
       newMore: '+{n}개 더',
       newOk: '좋아요',
-      footer: '폰에서도 컴퓨터에서도 돼요. 한 번 열면 인터넷 없이도 할 수 있어요.'
+      diceOffline: '오프라인 이용 전 주사위 던전을 온라인에서 따로 열어 주세요.',
+      footer: '폰과 컴퓨터에서 즐겨요. 오프라인 이용 전 각 게임을 온라인에서 열고 저장이 끝날 때까지 기다려 주세요. 주사위 던전도 따로 열어야 해요. 브라우저가 저장한 파일을 지우면 다시 연결해야 해요.'
     },
     en: {
       title: 'Little Game Box',
@@ -154,7 +155,8 @@
       newHeadMany: 'You got {n} new stamps!',
       newMore: '+{n} more',
       newOk: 'Nice!',
-      footer: 'Works on phones and computers. Open it once and it plays offline too.'
+      diceOffline: 'For offline play, first open Dice Dungeon itself while online.',
+      footer: 'Play on phones and computers. Before going offline, open each game online and let its files finish saving. Open Dice Dungeon separately too. Reconnect if your browser removes the saved files.'
     }
   };
   // categories used in games.js → English chip label
