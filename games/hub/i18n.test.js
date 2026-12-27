@@ -111,6 +111,8 @@ test('offline guidance names the separate Dice Dungeon setup in both languages',
   assert.match(I.STR.ko.footer, /각 게임을 온라인/);
   assert.match(I.STR.ko.footer, /주사위 던전도 따로/);
   assert.match(I.STR.ko.diceOffline, /온라인에서 따로/);
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  assert.strictEqual(html.match(/<span id="foot">([^<]+)<\/span>/)[1], I.STR.ko.footer, 'static fallback and translated footer agree');
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
