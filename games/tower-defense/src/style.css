@@ -1687,3 +1687,5 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   #towerPanel .ph #tpName{grid-area:name;align-self:end;white-space:normal;line-height:1.1}#towerPanel .ph #tpPips{grid-area:pips;align-self:start;line-height:1.25}
   #towerPanel .ph .sp{display:none}#towerPanel .ph #tpSeg{grid-area:seg}#towerPanel .ph .close{grid-area:close}
 }
+/* an upright phone with the browser's bars: after what a merge gives, the numbers start below the fold instead of showing the top half of their first line */
+@media(orientation:portrait) and (max-width:534px) and (max-height:760px){#tpStats .merge-planning{margin-bottom:18px}}
