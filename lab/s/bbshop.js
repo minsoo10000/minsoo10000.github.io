@@ -1,0 +1,1 @@
+module.exports = async ({ open, sleep }) => { for (const v of ['p','s','d','l']) { const p = await open('/games/bounce-brigade/', { v }); await p.evaluate(() => { const d = BBUI.data(); d.tut = true; d.candy = 999; d.stageTop = 3; d.runs = 3; }); await p.tap('#btnShop', { wait: 1200 }); await p.shot('shop-' + v); await p.context().close(); } };
