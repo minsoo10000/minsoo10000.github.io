@@ -3128,6 +3128,9 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     else if (hasBoss) tier = groups.some(function (g) { return g.type === 'lord'; }) ? 'boss' : 'mini';
     var mod = n >= 3 && !tier && !gentle ? WMOD_ROLL[Math.floor(rand(r) * WMOD_ROLL.length)] : null;
     if (mod === 'swarm') groups.forEach(function (g) { if (!ENEMIES[g.type].boss) g.count = Math.ceil(g.count * WMOD.swarm.cnt); });
+    // Rules 13, adventure: wisps fly past the path and never slow down. Sped up, armoured or in packs of five on top of that,
+    // one such wave ended most lost runs at 1-10 and 2-7, so a twisted wave brings fewer of them.
+    if (mod && st.rules >= 13 && st.chain != null) groups.forEach(function (g) { if (g.type === 'wisp') g.count = Math.max(2, Math.round(g.count * WISP_EASE)); });
     // Rules 10: teach the first flying shadow in small groups, not a sudden full pack.
     // Keep the total count: the rest remain familiar darts (with their ordinary bounty). No random draw is added.
     if (st.rules >= 10 && !st.endless && !st.daily && !st.week && stageIndex(st.map) === 4) {
@@ -3184,6 +3187,8 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     // Chapters 2 to 5 open on the old hand-made gardens, whose 12 to 18 waves were tuned to be played alone. In the adventure
     // their last waves came at 2.3 to 2.8 times the health of the stage after them. They now end about where the boss before them did.
     if (st.rules >= 13 && st.chain != null && typeof st.map === 'number' && st.map > 0) mul *= 1 - DOOR_EASE * Math.min(1, k / (m.waves.length - 1));
+    // 1-10 and 2-7 stood well above the stages on either side of them
+    if (st.rules >= 13 && st.chain != null && WALL_EASE[st.map]) mul *= WALL_EASE[st.map];
     return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1) * (st.rules >= 4 ? (st.endless ? TUNE.r4end : TUNE.r4) * (1 + TUNE.r4g * k) : 1) * (st.rules >= 5 ? (st.endless ? TUNE.r5end : TUNE.r5) : 1);
   }
 
@@ -3250,6 +3255,8 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   var CHAIN_GIFT = 60;           // gold every new stage adds to what you carried
   var CHAIN_HEAL = 5;            // lights back after a chapter boss
   var DOOR_EASE = 0.5;           // 2-1, 3-1, 4-1 and 5-1 of an adventure: how much the health of their last wave gives way
+  var WISP_EASE = 0.6;           // rules 13: how many wisps a twisted adventure wave keeps
+  var WALL_EASE = { 's1-10': 0.9, 's2-7': 0.9 };
   var FIRST_EASE = 0.7;          // rules 9: HP of 1-1's waves 6 on
   function chainHp(n, rules) {
     if (rules >= 13) return Math.round((1 + TUNE.c131 * n + TUNE.c132 * n * n + TUNE.c133 * n * n * n) * dpow(TUNE.c13x, Math.max(0, n - 10)) * 100) / 100;
