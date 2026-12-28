@@ -77,3 +77,9 @@ for(const prop of ['campfire','lantern','chest']){
  A.ok(fine.f.length>coarse.f.length&&fine.high&&!coarse.high,prop+' independently detailed');
  A.ok(fine.v.every(v=>v.slice(0,3).every(Number.isFinite)));
 }
+
+// Safari without OffscreenCanvas still reuses the same full-detail projected geometry.
+delete root.OffscreenCanvas;let htmlCanvases=0;root.document={createElement(tag){A.equal(tag,'canvas');htmlCanvases++;return {width:0,height:0,getContext(){return ctx;}};}};
+M.hero(ctx,H[0],{high:true,cloth:'#112233'},{calm:true});let made=htmlCanvases;A.ok(made>0,'HTML canvas atlas created without OffscreenCanvas');M.hero(ctx,H[0],{high:true,cloth:'#112233'},{calm:true,time:100});A.equal(htmlCanvases,made,'HTML canvas exact pose is cached');A.ok(M.stats(H[0],{high:true}).faces>800,'detail geometry retained');A.ok(M.frameCacheSize()<=128,'same atlas cap without OffscreenCanvas');
+
+root.document.createElement=()=>({getContext:()=>null});A.ok(M.hero(ctx,H[1],{high:true,cloth:'#445566'},{calm:true})>800,'missing raster context retains raw detail geometry');

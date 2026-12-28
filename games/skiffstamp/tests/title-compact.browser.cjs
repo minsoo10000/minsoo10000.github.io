@@ -79,7 +79,7 @@ function assertFits(rows,label) { A.ok(rows.every(r=>r.fits&&r.target&&r.hit), l
           A.ok(await p.locator('#title').evaluate(e=>e.scrollHeight>e.clientHeight));let found=false;
           await p.locator('#gamebox-back').focus();
           for(let i=0;i<10;i++){await p.keyboard.press('Tab');if(await p.evaluate(()=>document.activeElement.id==='play')){found=true;break;}}
-          A.ok(found,'CTA reached in title tab order');A.ok(await p.locator('#title').evaluate(e=>e.scrollTop>0),'keyboard focus scrolls the title');A.ok(await p.locator('#play').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}),'focused CTA visible after native scroll');
+          A.ok(found,'CTA reached in title tab order');await p.waitForFunction(()=>document.querySelector('#title').scrollTop>0);A.ok(await p.locator('#title').evaluate(e=>e.scrollTop>0),'keyboard focus scrolls the title');A.ok(await p.locator('#play').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}),'focused CTA visible after native scroll');
           await p.keyboard.press('Enter');await wait(p,'ready');console.log('PASS scroll fallback',engine,lang);
         }finally{await ctx.close();}
       }
