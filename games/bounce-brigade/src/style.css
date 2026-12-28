@@ -23,7 +23,7 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .logo { font-size: 40px; margin: 0; color: var(--acc); letter-spacing: 1px; }
 .tag { text-align: center; color: var(--muted); margin: 0; line-height: 1.55; }
 .big { min-width: 230px; padding: 15px 26px; border-radius: 18px; font-size: 20px; font-weight: 800; color: #2a1c05; background: var(--acc); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
-.big small { display: block; font-size: 12px; font-weight: 600; opacity: 0.8; }
+.big small { display: block; font-size: 12px; font-weight: 600; }
 .ghost { padding: 11px 14px; min-height: 44px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-weight: 700; font-size: 15px; }
 .ghost b { color: var(--acc); }
 .ghost:disabled { opacity: 0.45; }
@@ -101,7 +101,7 @@ h3 { width: 100%; max-width: 420px; margin: 14px 0 4px; font-size: 15px; color: 
 .list { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 8px; }
 .item { display: flex; gap: 10px; align-items: center; text-align: left; padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); width: 100%; }
 .item.sel { border-color: var(--acc); }
-.item.locked { opacity: 0.55; }
+.item.locked { opacity: 0.85; }
 .item canvas { width: 44px; height: 44px; flex: none; }
 .item .it { flex: 1; }
 .item .it b { display: block; font-size: 15px; }
@@ -114,7 +114,7 @@ h3 { width: 100%; max-width: 420px; margin: 14px 0 4px; font-size: 15px; color: 
 .cx { display: flex; gap: 8px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; font-size: 12px; color: var(--muted); line-height: 1.35; text-align: left; }
 .cx canvas { width: 34px; height: 34px; flex: none; }
 .cx b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 1px; }
-.cx.locked { opacity: 0.45; }
+.cx.locked { opacity: 0.7; }
 .ct { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); text-align: center; }
 .ct canvas { width: 52px; height: 52px; background: var(--arena); border-radius: 12px; }
 .ct.locked canvas { opacity: 0.25; }
@@ -140,7 +140,7 @@ textarea { width: 100%; max-width: 420px; background: var(--card); color: var(--
 .sbtn.boss { border-color: rgba(255, 120, 140, 0.55); }
 .sbtn.next { background: var(--acc); color: #1b2342; }
 .sbtn.next small { color: #1b2342; }
-.sbtn.locked { opacity: 0.35; }
+.sbtn.locked { opacity: 0.72; }
 .resStars { font-size: 30px; color: #ffd34d; letter-spacing: 6px; }
 .resStars .e { color: rgba(255, 255, 255, 0.18); }
 
@@ -167,7 +167,9 @@ body.motion .play { animation: bob 2.4s ease-in-out infinite; }
 .ibtn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; min-height: 64px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--ink); }
 .ibtn .ic { font-size: 24px; line-height: 1.1; }
 .ibtn i { position: absolute; top: 4px; right: 8px; color: #ff8fab; font-style: normal; font-size: 12px; }
-details.card summary { cursor: pointer; list-style: none; text-align: center; }
+details.card summary { cursor: pointer; list-style: none; text-align: center; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; }
+details.card summary::after { content: ""; width: 7px; height: 7px; margin: -4px 0 0 4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+details.card[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
 details.card summary::-webkit-details-marker { display: none; }
 .langRow { display: flex; gap: 8px; justify-content: center; }
 .langRow button.sel { background: var(--acc); color: #2a1c05; }
@@ -208,7 +210,7 @@ details.card summary::-webkit-details-marker { display: none; }
 .nativeSettings { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:400px; }
 .nativeSettings button { min-width:120px; min-height:46px; }
 .nativeSettings button[aria-pressed="true"] { border-color:var(--acc2); background:rgba(165,215,191,.12); }
-.nativeKeys { color:var(--muted); font-size:11px; margin:0; text-align:center; line-height:1.5; }
+.nativeKeys { color:var(--muted); font-size:12px; margin:0; text-align:center; line-height:1.5; }
 .nativeControl { width:100%; text-align:center; font-size:11px; color:var(--muted); }
 #pause { background:radial-gradient(ellipse at 50% 15%,#304841,#0c1822 74%); justify-content:safe center; }
 #pause h2 { font-size:clamp(26px,7vw,38px); margin:6px 0; }
@@ -382,7 +384,7 @@ a.gamebox-back[hidden] { display:none!important; }
  #play .tools,#play .combatReadout,#play .hud{max-width:300px;width:300px}#play .combatReadout b{font-size:20px}#play .combatReadout span,#play .tools .small,#play .hud .small{font-size:18px}#play .hud #hScore{font-size:34px}#play .hud #hHearts{font-size:26px}#play .icon{font-size:17px}}
 @media(min-width:1500px) and (min-height:850px){#play .tools span,#play .tools .nativeControl{font-size:18px!important;line-height:1.5}}
 @media(min-width:1200px) and (max-width:1499px),(min-width:1200px) and (max-height:849px){#play .tools span,#play .tools .nativeControl{font-size:14px!important;line-height:1.45}}
-#weekBox .wtxt,#weekBox .wtxt .small{text-align:left}
+#weekBox .wtxt,#weekBox .wtxt .small{text-align:left}#weekBox .wtxt .small{text-wrap:balance}
 .iconRow{display:flex;flex-wrap:wrap;justify-content:center}.iconRow .ibtn{flex:0 1 auto;min-width:58px}
 
 #hGoal { color:#ffe9a8; font-size:11.5px; line-height:1.25; } #goalLine { text-align:center; margin:0; color:#ffe9a8; } #goalLine:empty, #hGoal:empty { display:none; }
@@ -523,7 +525,7 @@ canvas.in3d { background:none!important; }
 }
 
 /* round 9: a setting that needs two lines keeps air above and below them */
-.tog{padding-block:10px;line-height:1.35}.tog>span{min-width:0;word-break:keep-all;text-wrap:balance}
+.tog{padding-block:10px;line-height:1.35;flex-shrink:0}.tog>span{min-width:0;word-break:keep-all;text-wrap:balance}
 
 /* ---- improvement round 10 ---- */
 /* touch: the hint beside the ball already says how to aim, once is enough */

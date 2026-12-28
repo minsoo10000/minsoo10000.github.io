@@ -13,7 +13,7 @@
 /* Quick navigation taps are not a zoom gesture; keep panning and deliberate pinch available. */
 html { touch-action: manipulation; }
 :where(body, body *) { touch-action: manipulation; }
-:root{color-scheme:light;--ink:#3b2618;--muted:#8a6a55;--card:#fffdf8;--line:rgba(120,72,30,.13);--sun:#ffb347;--pink:#ff8fb1;--btn:#2a1a0e;
+:root{color-scheme:light;--ink:#3b2618;--muted:#7a5b47;--card:#fffdf8;--line:rgba(120,72,30,.13);--sun:#ffb347;--pink:#ff8fb1;--btn:#2a1a0e;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
 html{min-height:100%;background:#fff9f1}
@@ -31,7 +31,7 @@ h1{margin:0;font-size:clamp(26px,7vw,38px);line-height:1.05;letter-spacing:-.5px
 .langs button{min-width:44px;min-height:36px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .langs button[aria-pressed=true]{background:#ff9a52;color:#43200a}
 h2{font-size:17px;font-weight:900;margin:22px 2px 10px;display:flex;align-items:center;gap:8px;color:#5a3418}
-h2 small{font-weight:800;font-size:12px;padding:1px 8px;border-radius:999px;background:#ffe0bd;color:#9a5a24}
+h2 small{font-weight:800;font-size:12px;padding:1px 8px;border-radius:999px;background:#ffe0bd;color:#874c1b}
 /* continue card */
 #recentBox[hidden]{display:none}
 .recent{display:grid;gap:10px}
@@ -74,7 +74,7 @@ h2 small{font-weight:800;font-size:12px;padding:1px 8px;border-radius:999px;back
 .book .tt{display:block;font-size:13px;color:#5a4a7a;font-weight:700}
 .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.85);margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8a7cf0,#ff8fb1)}
-.book .go{flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:999px;background:#7b6be0;color:#fff;font-weight:900;white-space:nowrap}
+.book .go{flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:999px;background:#6a59d1;color:#fff;font-weight:900;white-space:nowrap}
 /* notebook and new-stamp windows */
 dialog{width:min(580px,calc(100% - 20px));max-height:calc(100% - 28px);padding:0;border:0;border-radius:26px;background:#fffdf8;color:var(--ink);box-shadow:0 20px 60px rgba(60,30,0,.28);overscroll-behavior:contain}
 dialog::backdrop{background:rgba(60,35,15,.45)}
@@ -107,7 +107,7 @@ dialog::backdrop{background:rgba(60,35,15,.45)}
 .pops .st.still{animation:none}
 .pops .more{flex:none;font-weight:900;color:var(--muted)}
 .pb{display:flex;justify-content:center;gap:8px}
-.ok{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#7b6be0;color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.ok{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#6a59d1;color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
 .ok.ghost{background:#fff1e0;color:var(--ink);box-shadow:none}
 @keyframes drop{0%{transform:translate(-50%,-140%)}100%{transform:translate(-50%,0)}}
 @keyframes press{0%{transform:scale(2.2) rotate(-25deg);opacity:0}55%{transform:scale(.88) rotate(3deg);opacity:1}75%{transform:scale(1.05)}100%{transform:none;opacity:1}}
