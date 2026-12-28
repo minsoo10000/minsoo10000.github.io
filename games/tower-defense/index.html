@@ -3746,25 +3746,41 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     return { ok: true, tower: a, swapped: !!b };
   }
   // Where a fresh summon lands on its own (the game places it for the player): the free tile whose reach
-  // covers the most path, so a player who never moves a lantern still has it working. Ties go to the
-  // earliest tile, top row first. Not a move itself: the game then calls place() with this tile, so
+  // covers the most of what is still to come, so a player who never moves a lantern still has it working.
+  // Walkers count by the share of the path in reach, flyers by the share of their straight way, each by how many
+  // of them the rest of the stage sends. A garden without flyers ahead is placed by the path alone.
+  // Ties go to the earliest tile, top row first. Not a move itself: the game then calls place() with this tile, so
   // replays and share codes stay exactly as before. Returns { x, y } or null when the garden is full.
-  var autoCov = {};
-  function autoTile(st, type, g) {
+  var autoCov = {}, SKY_K = 1.5, SKY_MAX = 0.8;   // a leak from the sky is over in a third of the time, so flyers count a little more than their number
+  function lanePoints(st) {
     var geo = mapGeo(st.map, gardenRules(st)), key = String(st.map) + (gardenRules(st) >= 12 ? ":terrain12" : gardenRules(st) >= 11 ? ":terrain11" : ""), pts = autoCov[key];
-    if (!pts) {
-      pts = [];
-      geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.push(pathPos(p, d)); });
-      if (Object.keys(autoCov).length > 40) autoCov = {};
-      autoCov[key] = pts;
-    }
+    if (pts) return pts;
+    pts = { ground: [], air: [] };
+    geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.ground.push(pathPos(p, d)); });
+    geo.flyStarts.forEach(function (s) {
+      var len = dhypot(geo.goal.x - s.x, geo.goal.y - s.y);
+      for (var d = 0; d <= len; d += 0.25) pts.air.push({ x: s.x + (geo.goal.x - s.x) * d / len, y: s.y + (geo.goal.y - s.y) * d / len });
+    });
+    if (Object.keys(autoCov).length > 40) autoCov = {};
+    return (autoCov[key] = pts);
+  }
+  // the share of flyers among the shadows the stage still has to send (0 where the waves have no end)
+  function flyersAhead(st) {
+    if (st.endless || !(st.rules >= 13)) return 0;   // older saved adventures go on as they began
+    var fly = 0, all = 0;
+    for (var n = st.wave + 1; n <= totalWaves(st); n++) (wavePreview(st, n) || []).forEach(function (g) { all += g.count; if (g.flying) fly += g.count; });
+    return all ? fly / all : 0;
+  }
+  function autoTile(st, type, g) {
+    var pts = lanePoints(st), def = TOWERS[type], sky = def && def.air ? Math.min(SKY_MAX, flyersAhead(st) * SKY_K) : 0;
     var r = 1.5;
     try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range > 9 ? 3 : lv.range; } catch (e) { /* default reach */ }
-    var best = null, bv = -1, cx, cy, n, k, q;
+    function reach(list, cx, cy) { for (var k = 0, n = 0, q; k < list.length; k++) { q = list[k]; if ((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy) <= r * r) n++; } return n; }
+    var best = null, bv = -1, n;
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
       if (!isBuildable(st.map, x, y, gardenRules(st)) || towerAt(st, x, y)) continue;
-      cx = x + 0.5; cy = y + 0.5; n = 0;
-      for (k = 0; k < pts.length; k++) { q = pts[k]; if ((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy) <= r * r) n++; }
+      n = reach(pts.ground, x + 0.5, y + 0.5);
+      if (sky) n = (1 - sky) * n / pts.ground.length + sky * reach(pts.air, x + 0.5, y + 0.5) / pts.air.length;
       if (n > bv) { bv = n; best = { x: x, y: y }; }
     }
     return best;

@@ -143,7 +143,8 @@ function makeBot4(st, skill, rnd) {
   }
   function airW() { return hasFlyersSoon(st) ? 1.6 : 0.5; }
   function bestTile(type, g) {
-    if (skill === 'drop') {
+    // 'auto' leaves every lantern where the game puts it too, but upgrades like 'good'
+    if (skill === 'drop' || skill === 'auto') {
       // the game itself places a summon (LG.autoTile, as in ui.js doSummon); this player never moves it.
       // OLD=1: the first free tile, top row first (the game before round 2)
       if (process.env.OLD) { for (const [x, y] of tiles) if (!LG.towerAt(st, x, y)) return [x, y, 1]; }
