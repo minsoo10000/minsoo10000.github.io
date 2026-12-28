@@ -1613,6 +1613,16 @@
     if (d.speed>=1.8) return t('plan.fast');
     return t('plan.ground');
   }
+  // What the lost garden itself shows was left undone: twins nobody merged, or hardly any upgrades for how far it got.
+  // Either one costs more than any enemy, so it goes before the advice about the enemy that got through.
+  function habitAdvice(st) {
+    if (!st.kup) return '';
+    var pairs = twinMerges(st), ups = 0;
+    for (var k in st.kup) ups += st.kup[k] || 0;
+    if (pairs >= 3) return t('plan.mergeMore', { n: N(pairs) });
+    if (ups < 2 * ((st.chain || 0) + 1)) return ups ? t('plan.upMore', { n: N(ups) }) : t('plan.upFirst');
+    return '';
+  }
   function mergePreview(st,tw,mp) {
     if (!mp) return '';
     var key=[st.pv,tw.id,tw.type,tw.g,tw.x,tw.y,JSON.stringify(st.hand),I.lang,VIEW.isWide()].join(':');
@@ -1958,7 +1968,7 @@
     if (r.worstWaveN) out.push(t('end.lostAt', { n: r.worstWave, k: r.worstWaveN }));
     if (r.boss && r.boss.frac < 0.35) out.push(t('end.bossLeft', { name: I.enemy(r.boss.type).name, p: Math.max(1, Math.round(r.boss.frac * 100)) }));
     else if (!st.endless && r.left > 0 && r.left <= 3) out.push(t('end.leftWaves', { n: r.left }));
-    if (r.topLeak) out.push('<b>'+esc(t('plan.leak',{name:I.enemy(r.topLeak).name,n:N(r.topLeakN)}))+'</b><br><span class="small">'+esc(t('plan.retryAction',{action:enemyAdvice(st,r.topLeak)}))+'</span>');
+    if (r.topLeak) out.push('<b>'+esc(t('plan.leak',{name:I.enemy(r.topLeak).name,n:N(r.topLeakN)}))+'</b><br><span class="small">'+esc(t('plan.retryAction',{action:habitAdvice(st)||enemyAdvice(st,r.topLeak)}))+'</span>');
     return out.join('<br>');
   }
   function fitPreview(list, pv) {

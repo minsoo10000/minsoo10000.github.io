@@ -98,7 +98,11 @@ function grab(s,i){if(!managed(s)||s.phase!=='playing'||!s.pickups[i])return fal
 // Without a cook and a server nothing sells unless every guest is tapped, so the first helper on each side comes before any
 // equipment (one each; more hands stay the player's choice, and nobody is hired for the last moments of a night).
 const HIRE={cook:'hire-cook',service:'hire-service'};
-function helperNeeds(s){if(s.phase!=='playing'||s.duration-s.time<20)return [];return ['cook','service'].filter(role=>!s.ops.crew[role]&&hireQuote(s,role)!==null&&s.ops.crew.cook+s.ops.crew.service<3).map(role=>({id:HIRE[role],role,cost:hireQuote(s,role),score:99}));}
+// A third helper is only offered while guests are walking away or piling up, on the side that keeps them waiting. Somebody who
+// lives by the one button otherwise never gets one, and that costs more nights than any equipment makes up for.
+const crowded=s=>s.lost>s.served*.08||s.customers.length>=9;
+function thirdHelper(s){const o=s.ops;if(s.mode==='daily'||s.night<2||!o.crew.cook||!o.crew.service||o.crew.cook+o.crew.service>=3||s.time<8||s.duration-s.time<30||!crowded(s))return [];const role=o.stalled.cook>=o.stalled.service?'cook':'service';return [{id:HIRE[role],role,cost:hireQuote(s,role),score:50}];}
+function helperNeeds(s){if(s.phase!=='playing'||s.duration-s.time<20)return [];const third=thirdHelper(s);if(third.length)return third;return ['cook','service'].filter(role=>!s.ops.crew[role]&&hireQuote(s,role)!==null&&s.ops.crew.cook+s.ops.crew.service<3).map(role=>({id:HIRE[role],role,cost:hireQuote(s,role),score:99}));}
 // The one button never spends tomorrow's opening wages (one cook, one server): an evening that starts with no helper and no
 // money sells nothing. Between nights, and in the last moments of a night, that much stays in the purse.
 const WAGES=12+20;
@@ -109,8 +113,8 @@ function cover(s){const o=s.ops;if(!managed(s)||s.phase!=='playing'||o.focus!=='
 // more guests, better food and a fuller shelf do; once guests walk away it is the other way round.
 function worth(s,slow){
  if(s.mode==='daily')return {fire:slow==='cook'?1.5:.9,staff:.8,taste:1.35,tray:.75,sign:1};
- const lv=s.lv,crowded=s.lost>s.served*.08||s.customers.length>=9;
- return {taste:15/(1+.15*lv.taste),sign:crowded?.2:10/(1+.1*lv.sign),tray:100*(shelfBonus(s,displayCapacity(s)+1)-shelfBonus(s,displayCapacity(s))),fire:crowded&&slow==='cook'?9:.5,staff:crowded?6:1};
+ const lv=s.lv,busy=crowded(s);
+ return {taste:15/(1+.15*lv.taste),sign:busy?.2:10/(1+.1*lv.sign),tray:100*(shelfBonus(s,displayCapacity(s)+1)-shelfBonus(s,displayCapacity(s))),fire:busy&&slow==='cook'?9:.5,staff:busy?6:1};
 }
 function shopping(s){const list=helperNeeds(s),flow=s.ops.stalled,slow=flow.cook>flow.service?'cook':'service',weight=worth(s,slow);if(!s.stations.some(x=>x.id==='tteok')&&firstTteokQuote(s)!=null)list.push({id:'tteok',cost:40,score:9});for(const id of UPGRADES){if((id==='tray'&&displayCapacity(s)>=64)||(id==='staff'&&s.lv.staff>=20))continue;const cost=quote(s,id);list.push({id,cost,score:weight[id]/cost});}return list.sort((a,b)=>b.score-a.score);}
 function invest(s){const bought={};if(!managed(s)||!['playing','result'].includes(s.phase))return bought;for(let i=0;i<400;i++){const top=shopping(s).find(x=>x.cost<=(x.role?s.coins:spendable(s)));if(!top||!(top.role?hire(s,top.role):buy(s,top.id)))break;bought[top.id]=(bought[top.id]||0)+1;}return bought;}
