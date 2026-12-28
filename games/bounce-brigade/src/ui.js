@@ -485,7 +485,7 @@
     g = cv.getContext('2d'); if (!g) return;
     var vw = window.innerWidth || 380, vh = window.innerHeight || 700;
     if (CGM) cgLayout();
-    var landscape = vw >= 760 && vw / vh >= 1.35;
+    var landscape = vw >= 760 && vw / vh >= 1.3;
     var availW = landscape ? Math.min(vh >= 850 ? 820 : 660, vw - (vw >= 1500 && vh >= 850 ? 660 : 332)) : vw >= 760 && vh >= 900 ? vw - 48 : Math.min(vw - 4, vw >= 1000 ? 660 : 460);   // a tablet held upright: the table is as big as the glass allows
     var availH = landscape ? Math.max(240, vh - 28) : Math.max(320, vh - (vw >= 760 && vh >= 900 ? 262 : 205));
     var slot=$('arenaWrap');

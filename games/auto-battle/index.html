@@ -348,7 +348,7 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
 
 /* On a full desktop the decorative forest extends sideways around the same fixed field.
  * The renderer already paints this spare space; simulation bounds and pointer mapping stay unchanged. */
-@media (min-width: 1000px) and (min-height: 600px) {
+@media (min-width: 1000px) and (min-height: 600px) and (orientation:landscape) {
   #app:has(#play.on) { max-width:min(1180px,calc(100% - 48px)); border-inline:1px solid #294039; }
   #play .hud { width:min(900px,100%); left:50%; right:auto; transform:translateX(-50%); }
   #play .bottom { width:520px; max-width:100%; left:50%; right:auto; transform:translateX(-50%); }
@@ -386,7 +386,7 @@ a.gamebox-back[hidden] { display:none!important; }
 .resCarry{margin:0;text-align:center;font-size:14px;line-height:1.5;color:#f2d4a3}.resCarry:empty{display:none}.resSkip{align-self:center;min-height:44px;padding:6px 16px}
 .revealStars .resStars .st{animation:starArrival .55s ease-out both}
 @keyframes starArrival{from{opacity:.45;transform:translateY(-14px) scale(.85);filter:drop-shadow(0 0 12px #ffb056)}to{opacity:1;transform:none;filter:none}}
-@media(min-width:1000px) and (min-height:600px){
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){
  #app:has(#title.on),#app:has(#offer.on){max-width:min(1180px,calc(100% - 48px))}
  #title.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;align-content:start;gap:14px 24px;padding:14px 24px}
  #title>.gamebox-nav{grid-column:1}.topBar{align-self:start}
@@ -409,9 +409,9 @@ a.gamebox-back[hidden] { display:none!important; }
 #btnFlare.leapTarget:not(.ready) span::before{text-decoration:line-through}
 
 .resKeep{color:#c8d7dc;font-size:13px;line-height:1.5;margin:0;text-align:center}.resKeep:empty{display:none}
-@media(min-width:1000px) and (min-height:600px){#title .titleCover .art,#title .titleCover .art svg{max-height:310px}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){#title .titleCover .art,#title .titleCover .art svg{max-height:310px}}
 
-@media(min-width:1000px) and (min-height:600px){#title>.gamebox-nav{grid-row:1;grid-column:1}#title>.topBar{grid-row:1;grid-column:2}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){#title>.gamebox-nav{grid-row:1;grid-column:1}#title>.topBar{grid-row:1;grid-column:2}}
 
 .revealStars .crest-flame{transform-box:fill-box;transform-origin:center;animation:emberTransfer .55s ease-out both}
 @keyframes emberTransfer{0%{opacity:1;transform:none}65%{opacity:.25;transform:translateY(18px) scale(.65)}100%{opacity:1;transform:none}}
@@ -825,6 +825,10 @@ button:disabled{cursor:default}
 @media(orientation:landscape) and (min-width:900px) and (min-height:600px){.evoMoment{top:19%;width:auto;min-width:560px}.evoMoment small{font-size:15px}.evoMoment b{font-size:38px}.evoMoment span{font-size:17px}.evoMoment em{font-size:14px}}
 .evoMoment span{text-wrap:balance}
 @media(max-height:600px){.evoMoment em{display:none}}
+
+/* ---------- improvement round 16 ---------- */
+/* the largest tablets held upright are the tablet page, one size bigger, not the computer's two columns: there the title fell under the picture and the start button stood alone in the other corner */
+@media (min-width:1000px) and (min-height:1200px) and (orientation:portrait){.overlay:not(#drill),#title.on{zoom:1.5}#play>.hud,#play>.bottom{zoom:1.4}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -5490,9 +5494,12 @@ button:disabled{cursor:default}
     else if (coach.f && !coach.l && EK.canLog(st) && st.hp < st.maxHp * .65 && !s.attack) { coach.l = 1; startTeach('log', 'btnLog', 'teach.log'); }
   }
   function startTeach(k, id, words) {
-    teach = k; var el = $('teach'), b = $(id), p = $('play').getBoundingClientRect(), q = b.getBoundingClientRect(); b.classList.add('teachMe'); el.innerHTML = t(words);
-    el.style.bottom = Math.round(p.bottom - q.top + 16) + 'px'; if (el.style.setProperty) el.style.setProperty('--at', Math.round(q.left - p.left + q.width / 2) + 'px'); el.classList.toggle('atRight', q.left - p.left > p.width / 2); el.classList.remove('hidden');
+    teach = k; var b = $(id); b.classList.add('teachMe'); $('teach').innerHTML = t(words); placeTeach(b);
     try { b.focus({ preventScroll: true }); } catch (e) { /* the button works without it */ }
+  }
+  function placeTeach(b) {   // also after the phone is turned while the fight waits
+    var el = $('teach'), p = $('play').getBoundingClientRect(), q = b.getBoundingClientRect();
+    el.style.bottom = Math.round(p.bottom - q.top + 16) + 'px'; if (el.style.setProperty) el.style.setProperty('--at', Math.round(q.left - p.left + q.width / 2) + 'px'); el.classList.toggle('atRight', q.left - p.left > p.width / 2); el.classList.remove('hidden');
   }
   function endTeach() { teach = ''; $('teach').classList.add('hidden'); $('btnFlare').classList.remove('teachMe'); $('btnLog').classList.remove('teachMe'); lastT = 0; }
   // CrazyGames: gameplayStart only while the fight is really on screen; menus, the pause screen, level-up choices and results stop it
@@ -5687,7 +5694,7 @@ button:disabled{cursor:default}
     try { var pr = $('play').getBoundingClientRect(), hr = ($('bestLine').classList.contains('hidden') ? $('nextGoal') : $('bestLine')).getBoundingClientRect(), sr = [$('nativeControl'), $('skillRow'), $('btnFlare')].map(function (el) { return el.getBoundingClientRect(); }).filter(function (q) { return q.height; }).reduce(function (m, q) { return Math.min(m, q.top); }, pr.bottom); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr + 2 }; } catch (e) { ins = null; }
     fitB = $('skillRow').offsetHeight; EKR.resize(ins);
   }
-  root.addEventListener && root.addEventListener('resize', fit);
+  root.addEventListener && root.addEventListener('resize', function () { fit(); if (teach) placeTeach($(teach === 'flare' ? 'btnFlare' : 'btnLog')); });
   root.addEventListener && root.addEventListener('orientationchange', function () { root.setTimeout(fit, 250); });
 
   // ---------------------------------------------------------------- the field itself needs no taps: you are the fire, it fights on its own

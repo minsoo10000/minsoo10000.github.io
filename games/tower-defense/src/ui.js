@@ -771,8 +771,9 @@
     var w = wrap.clientWidth - 12, h = wrap.clientHeight - 8;
     // the garden lies on its side when that makes the tiles clearly bigger (wide screens); the rules never change
     var tall = Math.min(w / LG.COLS, h / LG.ROWS), flat = Math.min(w / LG.ROWS, h / LG.COLS), was = VIEW.isWide();
-    // a tall screen keeps the upright garden unless lying down is a great help (very short phones); no flipping back and forth
-    var turn = flat > tall * (was ? 0.9 : root.innerWidth > root.innerHeight ? 1.12 : 1.4);
+    // a tall screen keeps the upright garden unless lying down is a great help (very short phones); no flipping back and forth.
+    // Turning a tablet upright stands the garden up again: it stayed lying there, small, with empty ground above and below
+    var turn = flat > tall * (root.innerWidth > root.innerHeight ? (was ? 0.9 : 1.12) : was ? 1.15 : 1.4);
     var D3 = root.LG3 && root.LG3.on;
     if (G.drag) turn = was;   // never turn the garden under a finger that is moving a lantern
     if (turn !== was) { VIEW.setWide(turn); G.dirty = true; G.r.reset(); G.r.T = 0; }
@@ -1963,7 +1964,7 @@
   }
   // The lesson card never covers the garden: it takes the goal line's place above the board, or, when the controls
   // have their own column, the top of that column.
-  var SIDE = '(min-width:840px), (min-width:535px) and (max-height:500px), (min-width:535px) and (min-aspect-ratio:5/4), (max-width:534px) and (orientation:landscape)';
+  var SIDE = '(min-width:840px) and (orientation:landscape), (min-width:535px) and (max-height:500px), (min-width:535px) and (min-aspect-ratio:5/4), (max-width:534px) and (orientation:landscape)';
   function placeTip() {
     var tip = $('tip'), wrap = $('boardWrap');
     if (!tip || !tip.classList.contains('on')) return;
