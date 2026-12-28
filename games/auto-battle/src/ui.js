@@ -289,7 +289,7 @@
   function journeyRun() {
     if (!d.journey) EKS.startJourney(d, ui.hero, (thisWeek() || {}).id);
     var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
-    startRun((j.cadence === 1 ? EK.deepKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
+    startRun((j.cadence === 1 ? EK.aimKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null; ui.reportedBlocks = st.blocks || 0;

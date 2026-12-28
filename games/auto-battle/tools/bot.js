@@ -1,10 +1,10 @@
 // Balance bot for 내가 모닥불. Plays many runs with a sensible pick strategy (--sharp: presses the buttons well, --idle: never presses).
-// node tools/bot.js [--stage 1] [--heat 0] [--hero k] [--camp h2d2] [--n 200] [--all] [--daily 20] [--journey 3] [--kind deep]
+// node tools/bot.js [--stage 1] [--heat 0] [--hero k] [--camp h2d2] [--n 200] [--all] [--daily 20] [--journey 3] [--kind aim]
 // In the game every stage after 1-1 is reached by a journey that carries the keeper (level, skills, relics) from 1-1.
 //   --journey N   N players from a fresh save, journey after journey, buying camp upgrades between them
 //   --all         journeys with a fixed camp (--camp): how many reach each stage and how many of those keep it
 //   --stage S     S with a fresh level-1 keeper (only stage 1 is played like that in the game)
-//   --kind        the journey rules: deep (default, what a new journey uses today), cadence, stagger, balance, free
+//   --kind        the journey rules: aim (default, what a new journey uses today), deep, cadence, stagger, balance, free
 //   --campaign N  old name for --journey N
 'use strict';
 const T = require('../src/engine.js');
@@ -65,8 +65,8 @@ function run(stage, heat, hero, campS, n, quiet, opts) {
   return r;
 }
 function bestHero(d) { return 'k'; }
-// the key each kind of journey plays with (ui.js: new journeys are cadence 1, which plays deepKey)
-const KINDS = { deep: T.deepKey, cadence: T.cadenceKey, stagger: T.staggerKey, balance: T.journeyKey, free: T.freeKey };
+// the key each kind of journey plays with (ui.js: new journeys are cadence 1, which plays aimKey)
+const KINDS = { aim: T.aimKey, deep: T.deepKey, cadence: T.cadenceKey, stagger: T.staggerKey, balance: T.journeyKey, free: T.freeKey };
 function kindKey(opts) {
   if (opts && opts.kind) { if (!KINDS[opts.kind]) throw Error('unknown --kind ' + opts.kind + ' (' + Object.keys(KINDS).join(', ') + ')'); return KINDS[opts.kind]; }
   return opts && opts.deep ? T.deepKey : opts && opts.cadence ? T.cadenceKey : !opts || !opts.legacy ? T.journeyKey : T.freeKey;
@@ -119,7 +119,7 @@ function journeys(seed, opts, maxJ) {
 module.exports = { play, run, journey, journeys, stageFunnel, KINDS };
 if (require.main === module) {
   const n = +arg('n', 100);
-  const kind = arg('kind', 'deep');
+  const kind = arg('kind', 'aim');
   if (arg('campaign') && !arg('journey')) console.error('(--campaign now plays journeys: stages are one journey from 1-1 since save version 3)');
   if (arg('journey') || arg('campaign')) {
     const n2 = +(arg('journey') ? arg('journey', 3) : arg('campaign', 3));
