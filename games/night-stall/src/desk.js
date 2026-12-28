@@ -26,10 +26,10 @@
       invest: '한 번에 강화', investSub: n => n + '가지 가능', investHire: m => m + ' 먼저', investNext: (m, n) => m + '까지 ' + n, speed: ['빠르게', '느긋하게'],
       teach: '손님을 누르면 사장님이 만들어서 가져다줘요', cook: '요리가 밀려요. 주방을 도와주세요', service: '음식이 기다려요. 홀을 도와주세요', cookOn: '사장님이 주방을 돕고 있어요', serviceOn: '사장님이 홀을 돕고 있어요', idle: '장사가 잘돼요', shelf: n => '진열대가 든든해요. 음식값 +' + n + '%', shelfDaily: '미리 만들어 둬요', gull: '갈매기를 눌러 쫓아 주세요', coins: '떨어진 동전을 눌러 주우세요',
       bought: (m, l) => m + ' ' + l + '단계! ', hired: '알바가 왔어요', cover: { cook: '사장님은 주방으로!', service: '사장님은 홀로!' }, moreRow: '살 수 있는 게 늘었어요!', andMore: n => ' 외 ' + n + '가지', wages: n => '한 번에 강화는 내일 알바비 ' + n + '개를 남겨 둬요', back: '어제 알바가 다시 왔어요', star: n => '별 ' + n + '개 달성!', close: '별 셋 달성! 일찍 마감하기', closeOne: '목표 달성! 일찍 마감하기',
-      left: '남은 밤', night: (a, b) => a + '-' + b, done: ['오늘은 아쉬웠어요', '별 하나!', '별 둘!', '별 셋!'], over: '이번 여행은 여기까지예요', overText: (n, k) => n + '번째 밤까지 왔어요. ' + (k ? '달조각 ' + k + '개로 더 세져서 다시 떠나요.' : '다시 떠나면 더 멀리 갈 수 있어요.'), lost: n => '목표를 못 채워 등불 하나가 꺼졌어요. ' + n + '개 남았어요.',
+      left: '남은 밤', night: (a, b) => a + '-' + b, done: ['오늘은 아쉬웠어요', '별 하나!', '별 둘!', '별 셋!'], over: '이번 여행은 여기까지예요', overText: (n, k) => n + '번째 밤까지 왔어요. ' + (k ? '달조각 ' + k + '개로 강화하고 다시 떠나요.' : '다시 떠나면 더 멀리 갈 수 있어요.'), lost: n => '목표를 못 채워 등불 하나가 꺼졌어요. ' + n + '개 남았어요.',
       stat: ['번 돈', '받은 손님', '직접 대접', '놓친 손님'], goal: '목표', rumor: '손님들 소문 하나를 골라요', chosen: '골랐어요. 다음 밤에 바로 쓰여요', plan: '내일 장사 방식을 하나 골라요', shop: '동전으로 강화', meta: '달조각으로 영구 강화', metaAll: '한 번에', metaWhen: '산 강화는 새 여행을 시작할 때부터 쓰여요', ready: n => n + '가지 가능', arrange: '매대 배치', pick: '하나를 골라 주세요', next: '다음 밤',
       plans: { compact: ['짧은 길', '음식을 더 빨리 내줘요'], warm: ['보온 진열대', '음식이 오래 따뜻하고 팁이 늘어요'], tray: ['넓은 진열대', '두 그릇 더 만들어 둬요'] },
-      metas: { startCoins: ['두둑한 주머니', '처음 동전 +15'], sauce: ['비법 양념', '음식값 +18%'], regulars: ['단골 손님', '손님 +6%'], arms: ['큰 진열대', '진열 +1칸'] },
+      metas: { startCoins: ['두둑한 주머니', '첫 동전 +15, 음식값 +6%'], sauce: ['비법 양념', '음식값 +18%'], regulars: ['단골 손님', '손님 +6%'], arms: ['큰 진열대', '진열 +1칸'] },
       advice: { cook: '손님이 요리를 더 오래 기다렸어요. 화력을 올리면 좋아요.', service: '다 된 음식이 더 오래 기다렸어요. 홀을 돕거나 발걸음을 올리면 좋아요.', even: '' },
       boss: (b, m, n) => b + ': ' + m + ' ' + n + '그릇을 기다려요', rehire: '어제 알바 다시 부르기', and: '과 ', book: '많이 낼수록 값이 올라요', served: n => n + '그릇', daily: '오늘의 한 밤', best: n => '오늘 최고 기록 ' + n
     },
@@ -43,7 +43,7 @@
       left: 'Night left', night: (a, b) => a + '-' + b, done: ['Goal missed', 'One star!', 'Two stars!', 'Three stars!'], over: 'This tour ends here', overText: (n, k) => 'You reached night ' + n + '. ' + (k ? 'Spend ' + k + ' moon shards and set out stronger.' : 'You will get further next time.'), lost: n => 'The goal was missed, so one lantern went out. ' + n + ' left.',
       stat: ['Earned', 'Guests', 'You served', 'Walked away'], goal: 'Goal', rumor: 'Pick one rumour', chosen: 'Picked. It counts from the next night', plan: 'Pick how you run the stall', shop: 'Spend coins', meta: 'Permanent boosts', metaAll: 'All at once', metaWhen: 'Boosts count from the next tour you start', ready: n => n + ' ready', arrange: 'Arrange stalls', pick: 'Pick one first', next: 'Next night',
       plans: { compact: ['Short path', 'Serve faster'], warm: ['Warm shelf', 'Food stays warm, bigger tips'], tray: ['Wide shelf', 'Two more dishes ready'] },
-      metas: { startCoins: ['Deep pockets', 'Start with +15 coins'], sauce: ['Secret sauce', 'Prices +18%'], regulars: ['Regulars', 'Guests +6%'], arms: ['Big shelf', 'Shelf +1'] },
+      metas: { startCoins: ['Deep pockets', '+15 first coins, prices +6%'], sauce: ['Secret sauce', 'Prices +18%'], regulars: ['Regulars', 'Guests +6%'], arms: ['Big shelf', 'Shelf +1'] },
       advice: { cook: 'Guests waited longer for cooking. Fire helps.', service: 'Ready food waited longer. Help serve, or raise Speed.', even: '' },
       boss: (b, m, n) => b + ' wants ' + n + ' × ' + m, rehire: 'Call last night’s crew back', and: ' and ', book: 'The more you serve, the more it sells for', served: n => n + ' served', daily: 'Tonight only', best: n => 'Best today ' + n
     }
@@ -181,7 +181,8 @@
     const cut = raw.search(/[+−]\s?\d/), name = cut > 0 ? raw.slice(0, cut).trim() : raw, text = cut > 0 ? raw.slice(cut) : ''; return { name, text };
   }
   function meta(saved, open, redraw) {
-    const w = T(), ids = ['startCoins', 'sauce', 'regulars', 'arms'], cost = id => Math.round(g.NSTEcon.cap(6 * g.NSTEcon.pow(1.25, saved.meta.lv[id] || 0))), can = id => saved.meta.shards >= cost(id) && !(id === 'arms' && (saved.meta.lv.arms || 0) >= 32), wrap = $('metaShop'); wrap.replaceChildren();
+    // what carries the next tour furthest comes first: many people simply press the first tile
+    const w = T(), ids = ['sauce', 'regulars', 'startCoins', 'arms'], cost = id => Math.round(g.NSTEcon.cap(6 * g.NSTEcon.pow(1.25, saved.meta.lv[id] || 0))), can = id => saved.meta.shards >= cost(id) && !(id === 'arms' && (saved.meta.lv.arms || 0) >= 32), wrap = $('metaShop'); wrap.replaceChildren();
     const n = ids.filter(can).length, d = document.createElement('details'), h = document.createElement('summary'), name = document.createElement('span'), badge = document.createElement('b'), grid = document.createElement('div'); name.textContent = w.meta + ' · ' + saved.meta.shards; badge.textContent = n ? w.ready(n) : ''; h.append(name, badge); d.open = !!open; grid.className = 'metaGrid';
     const take = id => { if (!can(id)) return false; saved.meta.shards -= cost(id); saved.meta.lv[id] = (saved.meta.lv[id] || 0) + 1; return true; }, after = () => { api.sound('upgrade'); api.save(); meta(saved, true, redraw); };
     for (const id of ids) { const b = document.createElement('button'), a = document.createElement('b'), c = document.createElement('small'), e = document.createElement('em'); b.type = 'button'; b.dataset.meta = id; a.textContent = w.metas[id][0] + ' ' + (saved.meta.lv[id] || 0); c.textContent = w.metas[id][1]; e.textContent = (id === 'arms' && (saved.meta.lv.arms || 0) >= 32) ? w.full : cost(id); b.append(a, c, e); b.disabled = !can(id); b.onclick = () => { if (take(id)) after(); }; grid.append(b); }

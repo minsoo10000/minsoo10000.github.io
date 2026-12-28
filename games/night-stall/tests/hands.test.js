@@ -57,3 +57,5 @@ test('an idle owner covers the side without a helper; an owner who is busy is le
 test('a first tour on the one button alone earns every night', () => {
   let s = night(); for (let n = 1; n <= 4; n++) { for (let i = 0; s.phase === 'playing'; i++) { if (i % 60 === 0) { E.invest(s); E.cover(s); } E.step(s); } A.ok(s.stars >= 1, 'night ' + n + ': ' + s.revenue); E.invest(s); const crew = { ...s.ops.crew }; if (s.night === 1) E.choosePlan(s, 'compact'); else if (s.rumorChoice) E.choose(s, s.rumorChoice[0]); s = E.next(s); E.rehire(s, crew); E.cover(s); }
 });
+test('every permanent boost does something past the first night',()=>{const E=require('../src/engine');const at=meta=>E.create(1,9,meta,{quality:3});const base=at({});for(const id of ['startCoins','sauce'])assert.ok(E.price(at({[id]:3}),'odeng')>E.price(base,'odeng')*1.15,id);assert.ok(E.displayCapacity(at({arms:3}))>E.displayCapacity(base));});
+test('the permanent boost that carries a tour furthest is listed first',()=>{const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/desk.js'),'utf8');assert.match(src,/ids = \['sauce', 'regulars', 'startCoins', 'arms'\]/);});

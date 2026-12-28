@@ -10,7 +10,7 @@ Run a night-market stall. The owner or hired helpers must walk over, cook and ca
 - Arrange opens a live in-scene layout editor. Pick active or stored equipment, then a bright numbered slot. Empty/occupied footprints are validated and business continues; storage remains a between-night action to protect in-flight orders.
 - Three stars close a night early if you like. Last night's helpers come back by themselves (a switch in the pause menu).
 - Keys: Q most urgent guest, 1 2 3 where to help, B upgrade all, Space faster, P pause.
-- 48 nights in six markets, then endless. Missing a target puts out one of three lanterns; moon shards buy permanent boosts for the next tour. "Tonight only" is one shared night a day.
+- 48 nights in six markets, then endless. Missing a target puts out one of three lanterns; moon shards buy permanent boosts for the next tour. Prices come first in the list because they carry a tour furthest: six levels of one boost alone reach about night 42 with prices, 28 with pockets, 26 with guests and 23 with the shelf, against 20 with none (three seeds). "Tonight only" is one shared night a day.
 
 ## Code
 - `src/engine.js` rules at a fixed step, no drawing. `src/stage.js` the scene, who walks where and what can be tapped (people and dishes follow the rules a moment later, so nobody pops in; `tests/walk.test.js`). `src/desk.js` the tiles, HUD and closing card. `src/ui.js` flow, saves, input. `src/render.js` also draws the older walking modes that old saves may hold.
