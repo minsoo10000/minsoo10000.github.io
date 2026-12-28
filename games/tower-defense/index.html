@@ -87,12 +87,12 @@ button:disabled { cursor: default; }
 #stagePath line.lit { stroke: #ffd27a; stroke-dasharray: none; opacity: .75; }
 .snode { position: absolute; transform: translate(-50%, -50%); width: 58px; height: 58px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: #11222a; border: 2px solid var(--line); color: var(--text); padding: 0; }
 .snode b { font-size: 15px; line-height: 1; }
-.snode i { font-style: normal; font-size: 10px; letter-spacing: 1px; color: var(--gold); line-height: 1; }
+.snode i { font-style: normal; font-size: 11px; letter-spacing: 1px; color: var(--gold); line-height: 1; }
 .snode.done { background: #2a3a22; border-color: #ffd27a; }
 .snode.land { border-style: double; border-width: 4px; }
 .snode.boss { width: 70px; height: 70px; background: #3a2030; border-color: #ff9a7a; }
 .snode.boss.done { background: #4a3020; border-color: #ffd27a; }
-.snode.locked b, .snode.locked i { opacity: .35; }
+.snode.locked b, .snode.locked i { opacity: .62; }
 .snode.locked { border-color: rgba(190, 230, 210, .08); }
 .snode.sel { box-shadow: 0 0 0 3px #fff6d0, 0 0 18px rgba(255, 210, 122, .55); }
 .snode.next:not(.sel) { box-shadow: 0 0 0 2px rgba(255, 210, 122, .7); }
@@ -410,7 +410,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .seachip[hidden] { display: none; }
 .seachip b { color: var(--sa); font-weight: 900; filter: brightness(1.35); }
 .seachip span { color: #f4ecd8; font-weight: 700; }
-.seachip i { flex-basis: 100%; font-style: normal; color: #b9ad94; font-size: 12px; }
+.seachip i { flex-basis: 100%; font-style: normal; color: #d6cbb2; font-size: 12px; }
 
 /* auto on: a light runs around the border (same look in every game box game, see games-hub/auto-glow.md) */
 @property --ga { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
@@ -608,7 +608,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 #hWave.boss { border-color:#d298d1; }
 #hud .iconbtn { border-color:#6486808f; border-radius:9px; color:#f4e8d1; background:#213b40; }
 .nextGoal {
-  margin:3px 6px 0; border:1px solid #ad996758; border-left:3px solid #d2b780; border-radius:5px;
+  margin:3px 6px 0; border:1px solid #d2b78099; border-radius:5px;
   color:#f0e2c8; background:#263935; padding:5px 8px;
 }
 #board {
@@ -846,7 +846,7 @@ body:has(#inputHelp.pad-help) #pauseInputHelp {display:block;}
 #pauseOv .pauseSnapshot {flex-shrink:0; line-height:1.35; overflow-wrap:anywhere}
 #pauseOv .edition {margin:0}
 #pauseOv #pauseTitle {margin:0}
-.combat-intel {border-left:3px solid #eec782;background:#18383d;color:#fff2c4;padding:9px 12px;margin:0;font-size:14px;line-height:1.45}
+.combat-intel {border:1px solid #eec78280;border-radius:6px;background:#18383d;color:#fff2c4;padding:9px 12px;margin:0;font-size:14px;line-height:1.45}
 .season-resource {position:relative; margin:0 8px; padding:4px 8px; background:#19302a; color:#e8d7a4; font-size:12px; border-radius:8px}
 #game.fighting .formationPanel {display:none}
 #game.fighting #terrainNote {font-size:12px;opacity:.72;max-height:2.8em;overflow:hidden}
