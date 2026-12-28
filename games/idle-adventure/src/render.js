@@ -79,7 +79,15 @@
   var TIERC = ['#9aa0a6', '#5fae5a', '#4b8bd6', '#a35fd0', '#e09a2b', '#ff6f98', '#7fe3ff'];
   // Phone and PC use the same meshes; a compact projection is needed only
   // while a high-detail cache entry warms, or when raster caching is unavailable.
-  function detailMesh() { return typeof root.OffscreenCanvas === 'function'; }
+  var htmlRaster = null;
+  function detailMesh() {
+    if (typeof root.OffscreenCanvas === 'function') return true;
+    if (htmlRaster === null) {
+      htmlRaster = false;
+      try { var c = root.document && root.document.createElement('canvas'); htmlRaster = !!(c && c.getContext && c.getContext('2d')); } catch (ignored) {}
+    }
+    return htmlRaster;
+  }
   // 3D: while `live3` is on, figures drawn on the scene stand in the WebGL world under this canvas (camp3d.js)
   var live3 = false;
   function can3() { return !!(root.IA3 && root.IA3.on); }

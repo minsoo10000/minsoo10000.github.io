@@ -5206,9 +5206,14 @@ root.IALandscape={paint:paint,artVersion:2};
   // figures reuse their solid render; articulated limbs use discrete model poses.
   // Unsupported OffscreenCanvas still draws the same geometry, never a flat fallback.
   var detailFrameReady=true;
+  function raster(){
+    if(typeof root.OffscreenCanvas==='function')return new root.OffscreenCanvas(192,228);
+    if(root.document&&root.document.createElement){var c=root.document.createElement('canvas');c.width=192;c.height=228;return c;}
+    return null;
+  }
   function paint(g,m,opts,compact){
 
-    if(typeof root.OffscreenCanvas!=='function')return paintRaw(g,m,opts);
+    if(typeof root.OffscreenCanvas!=='function'&&!(root.document&&root.document.createElement))return paintRaw(g,m,opts);
     var calm=!!opts.calm,pose=opts.pose||{},walk=calm||pose.walk==null?null:Math.round(pose.walk/(2*PI)*12)%12,
       swing=calm||walk!=null?0:Math.round((pose.swing||0)*10)/10,phase=calm?0:Math.round(((opts.time||0)%(2*PI/7))*7/(2*PI)*12)%12,
       hasWings=!!m.groups.wingL, yaw=opts.yaw==null?cameraYaw:opts.yaw;
@@ -5221,7 +5226,7 @@ root.IALandscape={paint:paint,artVersion:2};
         detailFrameReady=false;
         root.requestAnimationFrame(function(){detailFrameReady=true;});
       }
-      var c=new root.OffscreenCanvas(192,228),ctx=c.getContext('2d');if(!ctx)return paintRaw(g,m,opts);
+      var c=raster(),ctx=c&&typeof c.getContext==='function'&&c.getContext('2d');if(!ctx)return paintRaw(g,m,opts);
       ctx.setTransform(3,0,0,3,96,204);
       var count=paintRaw(ctx,m,{calm:calm,time:hasWings?phase*2*PI/(12*7):0,yaw:yaw,pose:{walk:walk==null?null:walk*2*PI/12,swing:swing}});
       entry={canvas:c,faces:count};imageFrames[key]=entry;imageOrder.push(key);
@@ -6418,7 +6423,15 @@ root.IALandscape={paint:paint,artVersion:2};
   var TIERC = ['#9aa0a6', '#5fae5a', '#4b8bd6', '#a35fd0', '#e09a2b', '#ff6f98', '#7fe3ff'];
   // Phone and PC use the same meshes; a compact projection is needed only
   // while a high-detail cache entry warms, or when raster caching is unavailable.
-  function detailMesh() { return typeof root.OffscreenCanvas === 'function'; }
+  var htmlRaster = null;
+  function detailMesh() {
+    if (typeof root.OffscreenCanvas === 'function') return true;
+    if (htmlRaster === null) {
+      htmlRaster = false;
+      try { var c = root.document && root.document.createElement('canvas'); htmlRaster = !!(c && c.getContext && c.getContext('2d')); } catch (ignored) {}
+    }
+    return htmlRaster;
+  }
   // 3D: while `live3` is on, figures drawn on the scene stand in the WebGL world under this canvas (camp3d.js)
   var live3 = false;
   function can3() { return !!(root.IA3 && root.IA3.on); }
@@ -8554,7 +8567,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
     if(p){var h=H(p.skill);out+='<div class="card" data-auto-merge-preview><b>'+esc(nm(H(p.target)))+' ★'+p.before+' → ★'+p.after+'</b><p class="small">'+(en?'Materials: ':'사용할 기억: ')+p.mats.map(function(id){return esc(nm(H(id)))+' '+fmt(IA.copiesOf(d,id))+' → '+fmt(IA.copiesOf(d,id)-1);}).join(' · ')+'</p><p class="small">'+(en?'Keep: ':'유지: ')+esc(L.sigName(h,p.rank))+'</p><button class="btn wide" data-act="autoMergeRun" data-plan="'+esc(JSON.stringify(p))+'"'+(ready?'':' disabled')+'>'+(en?'Apply this one merge':'미리 본 합성 1회 실행')+'</button></div>';}
     else out+='<p class="small" data-auto-merge-empty>'+(en?'No safe matching pair. Nothing will be spent.':'안전하게 사용할 같은 직군·별의 기억이 없어요. 아무것도 사용하지 않아요.')+'</p>';
     if(!ready)out+='<p class="small">'+esc(t('skill.storage'))+'</p>';
-    out+='<details><summary>'+(en?'Protected companions':'동료 보호 설정')+'</summary>'+ownedIds().map(function(id){return '<button class="ghost wide" data-act="autoMergeLock" data-id="'+id+'" aria-pressed="'+!!a.protected[id]+'"'+(ready&&a.v===1?'':' disabled')+'>'+esc(nm(H(id)))+' · '+(a.protected[id]?(en?'Protected · Unlock':'보호 중 · 해제'):(en?'Protect':'보호하기'))+'</button>';}).join('')+'</details>';
+    out+='<details data-keep="autoMergeProtected"'+(kept.autoMergeProtected?' open':'')+'><summary>'+(en?'Protected companions':'동료 보호 설정')+'</summary>'+ownedIds().map(function(id){return '<button class="ghost wide" data-act="autoMergeLock" data-id="'+id+'" aria-pressed="'+!!a.protected[id]+'"'+(ready&&a.v===1?'':' disabled')+'>'+esc(nm(H(id)))+' · '+(a.protected[id]?(en?'Protected · Unlock':'보호 중 · 해제'):(en?'Protect':'보호하기'))+'</button>';}).join('')+'</details>';
     if(a.recent&&a.recent.length)out+='<details><summary>'+(en?'Recent memory merges':'최근 기억 합성 기록')+'</summary><ol>'+a.recent.slice().reverse().map(function(r){return '<li>'+esc(nm(H(r.target)))+' ★'+r.before+' → ★'+r.after+'<br><span class="small">'+r.mats.map(function(id){return esc(nm(H(id)))+' −1';}).join(' · ')+' · '+esc(nm(H(r.skill)))+'</span></li>';}).join('')+'</ol></details>';
     return out+'</section>';
   }
