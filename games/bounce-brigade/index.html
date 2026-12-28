@@ -841,27 +841,31 @@ canvas.in3d { background:none!important; }
   'use strict';
   function list(host, attr) {
     if (!host || !host.addEventListener) return;
-    var timer = 0, key = null, held = false, ours = false, sel = '[' + attr + ']';
+    var timer = 0, release = 0, pointer = null, key = null, held = false, ours = false, sel = '[' + attr + ']';
     function find() { var q = host.querySelectorAll(sel); for (var i = 0; i < q.length; i++) if (q[i].getAttribute(attr) === key) return q[i]; return null; }
-    function stop() { clearTimeout(timer); timer = 0; if (held) setTimeout(function () { held = false; }, 80); }   // after the click this release makes
+    function stop() { clearTimeout(timer); timer = 0; pointer = null; clearTimeout(release); if (held) release = setTimeout(function () { held = false; }, 80); }   // after the click this release makes
     host.addEventListener('pointerdown', function (e) {
       var b = e.target && e.target.closest && e.target.closest(sel), wait = 160;
-      if (!b || b.disabled || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      clearTimeout(timer); held = false; key = b.getAttribute(attr);
-      // a finger's own events stay with the first button even after the list is redrawn
-      b.addEventListener('touchend', stop); b.addEventListener('touchcancel', stop);
+      if (pointer !== null || !b || b.disabled || b.getAttribute('aria-disabled') === 'true' || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      clearTimeout(timer); clearTimeout(release); held = false; pointer = e.pointerId; key = b.getAttribute(attr);
+      // Window pointer events preserve ownership even when a purchase redraws this button.
       timer = setTimeout(function again() {
         var now = find(); if (!now || now.disabled || now.getAttribute('aria-disabled') === 'true' || root.document.hidden) { stop(); return; }
-        held = ours = true; now.click(); ours = false;
-        wait = Math.max(50, wait * 0.92); timer = setTimeout(again, wait);
+        held = ours = true; try { now.click(); } finally { ours = false; }
+        if (pointer !== null) { wait = Math.max(50, wait * 0.92); timer = setTimeout(again, wait); }
       }, 420);
     });
     // the click of the release itself buys nothing more
-    host.addEventListener('click', function (e) { if (held && !ours) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    host.addEventListener('click', function (e) {
+      // Keyboard activation is a new purchase, not the pointer's release click.
+      if (!ours && e.detail === 0) { stop(); held = false; return; }
+      if (held && !ours) { e.stopImmediatePropagation(); e.preventDefault(); }
+    }, true);
     host.addEventListener('contextmenu', function (e) { if (e.target && e.target.closest && e.target.closest(sel)) e.preventDefault(); });
-    ['pointerup', 'pointercancel'].forEach(function (n) { root.addEventListener(n, stop, true); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { root.addEventListener(n, function (e) { if (pointer !== null && e.pointerId === pointer) stop(); }, true); });
     // the window losing focus, not capture: a mouse press also blurs whatever button had focus, which ended every hold
     root.addEventListener('blur', stop);
+    root.document.addEventListener('visibilitychange', function () { if (root.document.hidden) stop(); });
   }
   root.GameHold = { list: list };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GameHold;

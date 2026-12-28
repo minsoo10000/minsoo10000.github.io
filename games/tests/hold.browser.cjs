@@ -4,8 +4,8 @@ const A = require('assert/strict'), http = require('http'), fs = require('fs'), 
 const root = path.resolve(__dirname, '../..');
 const srv = http.createServer((q, r) => { try { let f = path.join(root, new URL(q.url, 'http://local').pathname); if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); r.setHeader('Content-Type', f.endsWith('.js') ? 'application/javascript' : 'text/html; charset=utf-8'); r.end(fs.readFileSync(f)); } catch { r.writeHead(404).end(); } });
 const GAMES = [
-  { dir: 'auto-battle', seed: () => { const d = EKS.migrate(localStorage.getItem(EKS.KEY)); d.gold = 90000; d.runs = 3; localStorage.setItem(EKS.KEY, JSON.stringify(d)); }, open: '#btnCamp', sel: '#campList [data-buy]', total: () => { const c = EKS.migrate(localStorage.getItem(EKS.KEY)).camp; return Object.keys(c).reduce((n, k) => n + c[k], 0); } },
-  { dir: 'bounce-brigade', seed: () => { const d = BBS.migrate(localStorage.getItem(BBS.KEY)); d.candy = 90000; localStorage.setItem(BBS.KEY, JSON.stringify(d)); }, open: '#btnShop', sel: '#jshopList [data-jbuy]', total: () => { const c = BBS.migrate(localStorage.getItem(BBS.KEY)).jshop; return Object.keys(c).reduce((n, k) => n + c[k], 0); } }
+  { dir: 'auto-battle', seed: () => { const d = EKS.migrate(localStorage.getItem(EKS.KEY)); d.gold = 9000000000; d.runs = 3; localStorage.setItem(EKS.KEY, JSON.stringify(d)); }, open: '#btnCamp', sel: '#campList [data-buy]', total: () => { const c = EKS.migrate(localStorage.getItem(EKS.KEY)).camp; return Object.keys(c).reduce((n, k) => n + c[k], 0); } },
+  { dir: 'bounce-brigade', seed: () => { const d = BBS.migrate(localStorage.getItem(BBS.KEY)); d.candy = 9000000000; localStorage.setItem(BBS.KEY, JSON.stringify(d)); }, open: '#btnShop', sel: '#jshopList [data-jbuy]', total: () => { const c = BBS.migrate(localStorage.getItem(BBS.KEY)).jshop; return Object.keys(c).reduce((n, k) => n + c[k], 0); } }
 ];
 (async () => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
@@ -25,6 +25,21 @@ const GAMES = [
         const held = await p.evaluate(g.total); A.ok(held >= start + 4, g.dir + ': a hold buys several, got ' + (held - start));
         await p.waitForTimeout(500); A.equal(await p.evaluate(g.total), held, g.dir + ': nothing more after the release');
         await p.locator(g.sel).first().click(); A.equal(await p.evaluate(g.total), held + 1, g.dir + ': the next click works as usual');
+        // A second finger cannot cancel the first, even after the list's buttons have been replaced.
+        for (const ending of ['pointerup', 'pointercancel']) {
+          await p.evaluate(sel => document.querySelector(sel).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 101, pointerType: 'touch', isPrimary: true, button: 0 })), g.sel);
+          await p.waitForTimeout(600); const beforeAux = await p.evaluate(g.total);
+          await p.evaluate(({ sel, ending }) => {
+            const button = document.querySelector(sel);
+            button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 102, pointerType: 'touch', isPrimary: false, button: 0 }));
+            button.dispatchEvent(new PointerEvent(ending, { bubbles: true, pointerId: 102, pointerType: 'touch', isPrimary: false }));
+            button.dispatchEvent(new Event('touchend', { bubbles: true }));
+          }, { sel: g.sel, ending });
+          await p.waitForTimeout(1000); const afterAux = await p.evaluate(g.total);
+          A.ok(afterAux > beforeAux + 3, g.dir + ': ' + ending + ' from another finger must not stop buying');
+          await p.evaluate(ending => window.dispatchEvent(new PointerEvent(ending, { pointerId: 101, pointerType: 'touch', isPrimary: true })), ending);
+          await p.waitForTimeout(500); A.equal(await p.evaluate(g.total), afterAux, g.dir + ': owner ' + ending + ' stops buying');
+        }
         A.deepEqual(errors, []); await c.close(); console.log('PASS hold', engine, g.dir);
       }
     } finally { await b.close(); }
