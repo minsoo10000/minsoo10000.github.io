@@ -23,6 +23,14 @@ test('the one button hires the missing helper before any equipment, but never fo
   const rich = night(4); rich.coins = 400; const got = E.invest(rich); A.equal(got['hire-cook'], 1); A.equal(got['hire-service'], 1); A.deepEqual(rich.ops.crew, { cook: 1, service: 1 }, 'more hands stay the player’s choice'); A.ok(got.tteok || got.taste);
   const late = night(4); late.time = late.duration - 5; late.coins = 400; A.equal(E.invest(late)['hire-cook'], undefined);
 });
+test('the one button offers a third helper once guests pile up, on the slow side, and never in the daily night', () => {
+  const busy = mode => { const s = E.create(12, 5, {}, { quality: 3, ...(mode ? { mode } : {}) }); s.coins = 200; s.time = 30; for (const role of ['cook', 'service']) s.ops.crew[role] = 1; s.ops.stalled.cook = 9; s.ops.stalled.service = 2; return s; };
+  const calm = busy(); A.equal(E.investPlan(calm).role, undefined, 'nobody waits long: equipment first');
+  const s = busy(); s.served = 10; s.lost = 3; A.equal(E.investPlan(s).id, 'hire-cook'); A.equal(E.invest(s)['hire-cook'], 1); A.deepEqual(s.ops.crew, { cook: 2, service: 1 }); A.equal(E.investPlan(s).role, undefined, 'three is the most');
+  const hall = busy(); hall.served = 10; hall.lost = 3; hall.ops.stalled.service = 20; A.equal(E.investPlan(hall).id, 'hire-service');
+  const late = busy(); late.lost = 9; late.time = late.duration - 25; A.equal(E.investPlan(late).role, undefined, 'not worth it so late');
+  const daily = busy('daily'); daily.lost = 9; A.equal(E.investPlan(daily).role, undefined);
+});
 test('last night’s crew returns at tonight’s prices and only as far as the money goes', () => {
   const s = night(2); s.coins = 40; A.equal(E.rehire(s, { cook: 1, service: 2 }), 2); A.deepEqual(s.ops.crew, { cook: 0, service: 2 }); A.equal(s.coins, 8); A.ok(E.restore(E.boundary(s)));
 });

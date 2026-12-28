@@ -158,9 +158,16 @@
   // ---------------------------------------------------------------- helpers
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var toastT = 0, drainingEvents=false, pendingFieldNote=null;
+  // With a window open the note sits just above its top edge, over the dimmed game. Only a window that fills the screen leaves no
+  // room there; then it goes to the bottom, still clear of the window's ✕.
+  function placeLow(el) {
+    var win = open && $(open), box = win && win.querySelector ? win.querySelector('.sheet') : null, top = box && box.offsetTop || 0;   // where it will rest: the window may still be sliding in
+    var room = el.classList.contains('low') && top >= (el.offsetHeight || 0) + 24;
+    el.style.bottom = room ? Math.round(root.innerHeight - top + 10) + 'px' : '';
+  }
   function toast(msg, ms) {
     if(drainingEvents && open){pendingFieldNote={msg:msg,ms:ms};return;}
-    var el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); el.classList.toggle('low', !!open && open !== 'ovTitle');
+    var el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); el.classList.toggle('low', !!open && open !== 'ovTitle'); placeLow(el);
     var live = announce[open || 'playScene']; if (live) live.textContent = msg;
     clearTimeout(toastT); toastT = setTimeout(function () {
       el.classList.add('hidden'); var active = announce[open || 'playScene']; if (active) active.textContent = '';
@@ -1034,6 +1041,7 @@
     if (te) {
       if (where && where.appendChild && te.parentNode !== where) where.appendChild(te);
       te.classList.toggle('low', !!id && id !== 'ovTitle');
+      placeLow(te);
       if (before !== id) {
         if (announce[before || 'playScene']) announce[before || 'playScene'].textContent = '';
         if (announce[id || 'playScene'] && !te.classList.contains('hidden')) announce[id || 'playScene'].textContent = te.textContent;

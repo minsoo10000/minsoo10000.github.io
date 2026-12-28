@@ -332,6 +332,8 @@ test('2.5.1 phone check: toast clear of the ✕, right particles, help at the fi
   ok(/pointer-events:\s*none/.test(rule('.toast')), 'toast must let taps through');
   const low = rule('.toast.low'); ok(/top:\s*auto/.test(low) && /bottom:/.test(low), 'low toast sits at the bottom');
   doc.querySelector('[data-sheet="map"]').click(); flush(); U._toast('hello', 1000); ok($('toast').classList.contains('low'), 'toast goes low while the map is open');
+  // with room above the window it sits there instead, so it never covers the window's main button
+  { const sheet = $('ovSheet').querySelector('.sheet'); sheet.offsetTop = 300; U._toast('hello', 1000); ok($('toast').style.bottom === Math.round(win.innerHeight - 300 + 10) + 'px', 'above the window: ' + $('toast').style.bottom); sheet.offsetTop = 0; U._toast('hello', 1000); ok(!$('toast').style.bottom, 'no room: at the bottom'); }
   closeAllNow(); U._toast('hello', 1000); ok(!$('toast').classList.contains('low'), 'back to the top with nothing open');
   // 2. Korean particles follow the name: 모래가, 새벽이
   L.setLang('ko'); ok(L.t('join.title', { name: '모래' }) === '모래가 합류했어요!', L.t('join.title', { name: '모래' })); ok(L.t('join.title', { name: '새벽' }) === '새벽이 합류했어요!', 'batchim name');
