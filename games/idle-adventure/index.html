@@ -3611,11 +3611,13 @@ body{word-break:keep-all;overflow-wrap:break-word}
   function slowRate(d) { return campEffect(d, 'lantern'); }
 
   // ---------------------------------------------------------------- going home (prestige)
-  // From stage 20 on, the company may go home: levels and gold start over, the run starts at stage 1,
+  // From stage 18 on, the company may go home: levels and gold start over, the run starts at stage 1,
   // and they bring back starlight that lifts everyone for good. Companions, gear, camp, embers and records stay.
-  var RETURN_AT = 20;
+  // It opens two stages before the first hard wall (the 2-10 boss): a company held there for an hour or two can already
+  // come back stronger, instead of having nothing to do but wait.
+  var RETURN_AT = 18;
   // starlight grows by gainB for every stage past 20, so each boss further home brings back several times more
-  function gainAt(r) { r = Math.floor(+r || 0); return r < RETURN_AT ? 0 : Math.floor(sat(TUNE.gainA * pw(TUNE.gainB, r - RETURN_AT))); }
+  function gainAt(r) { r = Math.floor(+r || 0); return r < RETURN_AT ? 0 : Math.floor(sat(TUNE.gainA * pw(TUNE.gainB, Math.max(0, r - 20)))); }
   function returnPotential(d) { var g = gainAt(d.runBest | 0), w = weekRule(nowMs()).m.star || 0; return g && w ? Math.floor(sat(g * (1 + w))) : g; }
   // Reward the ordinary trip unchanged. If an old/deep first run is far ahead of its
   // camp, soften the excess instead of applying an exponential windfall at once.

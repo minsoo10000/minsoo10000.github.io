@@ -336,7 +336,7 @@ test('2.5.1 phone check: toast clear of the ✕, right particles, help at the fi
   // 2. Korean particles follow the name: 모래가, 새벽이
   L.setLang('ko'); ok(L.t('join.title', { name: '모래' }) === '모래가 합류했어요!', L.t('join.title', { name: '모래' })); ok(L.t('join.title', { name: '새벽' }) === '새벽이 합류했어요!', 'batchim name');
   Object.keys(IA.HERO).forEach(id => { const n = L.nm(IA.HERO[id]), s = L.t('join.title', { name: n }); ok(s.indexOf(n + L.josa(n, '이')) === 0, s); });
-  // 3. stuck at 1-10 before going home opens: the hint says how to pass and that going home opens at 2-10; later, after a long stall, it says so kindly
+  // 3. stuck at 1-10 before going home opens: the hint says how to pass and that going home opens at 2-8; later, after a long stall, it says so kindly
   const keep = { runBest: dd.runBest, cur: G.b.n, mode: G.b.mode }; let clock = 1e12; IA.setClock(() => clock);
   dd.runBest = 10; G.stuck = 10; G.b.mode = 'farm'; G.b.n = 9; const np0 = IA.needPower; IA.needPower = () => IA.power(dd) * 3;
   U._hud(); let h = $('needHint').textContent; ok(h.indexOf(IA.stageCode(IA.RETURN_AT)) >= 0 && h.indexOf('금화') >= 0, 'early wall hint: ' + h);
