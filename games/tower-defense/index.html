@@ -87,12 +87,12 @@ button:disabled { cursor: default; }
 #stagePath line.lit { stroke: #ffd27a; stroke-dasharray: none; opacity: .75; }
 .snode { position: absolute; transform: translate(-50%, -50%); width: 58px; height: 58px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: #11222a; border: 2px solid var(--line); color: var(--text); padding: 0; }
 .snode b { font-size: 15px; line-height: 1; }
-.snode i { font-style: normal; font-size: 10px; letter-spacing: 1px; color: var(--gold); line-height: 1; }
+.snode i { font-style: normal; font-size: 11px; letter-spacing: 1px; color: var(--gold); line-height: 1; }
 .snode.done { background: #2a3a22; border-color: #ffd27a; }
 .snode.land { border-style: double; border-width: 4px; }
 .snode.boss { width: 70px; height: 70px; background: #3a2030; border-color: #ff9a7a; }
 .snode.boss.done { background: #4a3020; border-color: #ffd27a; }
-.snode.locked b, .snode.locked i { opacity: .35; }
+.snode.locked b, .snode.locked i { opacity: .62; }
 .snode.locked { border-color: rgba(190, 230, 210, .08); }
 .snode.sel { box-shadow: 0 0 0 3px #fff6d0, 0 0 18px rgba(255, 210, 122, .55); }
 .snode.next:not(.sel) { box-shadow: 0 0 0 2px rgba(255, 210, 122, .7); }
@@ -410,7 +410,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .seachip[hidden] { display: none; }
 .seachip b { color: var(--sa); font-weight: 900; filter: brightness(1.35); }
 .seachip span { color: #f4ecd8; font-weight: 700; }
-.seachip i { flex-basis: 100%; font-style: normal; color: #b9ad94; font-size: 12px; }
+.seachip i { flex-basis: 100%; font-style: normal; color: #d6cbb2; font-size: 12px; }
 
 /* auto on: a light runs around the border (same look in every game box game, see games-hub/auto-glow.md) */
 @property --ga { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
@@ -608,7 +608,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 #hWave.boss { border-color:#d298d1; }
 #hud .iconbtn { border-color:#6486808f; border-radius:9px; color:#f4e8d1; background:#213b40; }
 .nextGoal {
-  margin:3px 6px 0; border:1px solid #ad996758; border-left:3px solid #d2b780; border-radius:5px;
+  margin:3px 6px 0; border:1px solid #d2b78099; border-radius:5px;
   color:#f0e2c8; background:#263935; padding:5px 8px;
 }
 #board {
@@ -846,7 +846,7 @@ body:has(#inputHelp.pad-help) #pauseInputHelp {display:block;}
 #pauseOv .pauseSnapshot {flex-shrink:0; line-height:1.35; overflow-wrap:anywhere}
 #pauseOv .edition {margin:0}
 #pauseOv #pauseTitle {margin:0}
-.combat-intel {border-left:3px solid #eec782;background:#18383d;color:#fff2c4;padding:9px 12px;margin:0;font-size:14px;line-height:1.45}
+.combat-intel {border:1px solid #eec78280;border-radius:6px;background:#18383d;color:#fff2c4;padding:9px 12px;margin:0;font-size:14px;line-height:1.45}
 .season-resource {position:relative; margin:0 8px; padding:4px 8px; background:#19302a; color:#e8d7a4; font-size:12px; border-radius:8px}
 #game.fighting .formationPanel {display:none}
 #game.fighting #terrainNote {font-size:12px;opacity:.72;max-height:2.8em;overflow:hidden}
@@ -2594,7 +2594,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 
   // ---------------------------------------------------------------- geometry
   var geoCache = {};
-  function buildGeo(m) {
+  function buildGeo(m, rules) {
     var grid = [];
     for (var y = 0; y < ROWS; y++) {
       grid.push([]);
@@ -2624,13 +2624,19 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       return { pts: pts, segs: segs, total: total };
     });
     var goal = paths[0].pts[paths[0].pts.length - 1];
-    var flyStarts = paths.map(function (p) { return p.pts[0]; });
+    // Flyers go straight from the gate to the garden heart. Where the gate is at the side (1-10, 2-6, 2-8 ...) that was 8 tiles along
+    // the edge, out of reach of half the garden, so they come in over the top corner of the same side: 13 or 14 tiles, as elsewhere.
+    var flyStarts = paths.map(function (p) {
+      var s = p.pts[0];
+      return rules >= 13 && s.y > 0 && goal.y > ROWS / 2 && dhypot(goal.x - s.x, goal.y - s.y) < 13 ? { x: s.x < COLS / 2 ? 0.5 : COLS - 0.5, y: -0.5 } : s;
+    });
     return { grid: grid, paths: paths, goal: goal, flyStarts: flyStarts };
   }
+  function geoKey(mapIdx, rules) { return String(mapIdx) + (rules >= 13 ? ":sky13" : rules >= 12 ? ":terrain12" : rules >= 11 ? ":terrain11" : ""); }
   function mapGeo(mapIdx, rules) {
-    var key = String(mapIdx) + (rules >= 12 ? ":terrain12" : rules >= 11 ? ":terrain11" : "");
+    var key = geoKey(mapIdx, rules);
     if (geoCache[key]) return geoCache[key];
-    return (geoCache[key] = buildGeo(getMap(mapIdx, rules)));
+    return (geoCache[key] = buildGeo(getMap(mapIdx, rules), rules));
   }
 
   function pathPos(path, d) {
@@ -3244,7 +3250,6 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   var CHAIN_GIFT = 60;           // gold every new stage adds to what you carried
   var CHAIN_HEAL = 5;            // lights back after a chapter boss
   var DOOR_EASE = 0.5;           // 2-1, 3-1, 4-1 and 5-1 of an adventure: how much the health of their last wave gives way
-  var FLY_FULL = 13;             // tiles a flyer crosses in an ordinary garden
   var FIRST_EASE = 0.7;          // rules 9: HP of 1-1's waves 6 on
   function chainHp(n, rules) {
     if (rules >= 13) return Math.round((1 + TUNE.c131 * n + TUNE.c132 * n * n + TUNE.c133 * n * n * n) * dpow(TUNE.c13x, Math.max(0, n - 10)) * 100) / 100;
@@ -3753,7 +3758,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   // replays and share codes stay exactly as before. Returns { x, y } or null when the garden is full.
   var autoCov = {}, SKY_K = 1.5, SKY_MAX = 0.8;   // a leak from the sky is over in a third of the time, so flyers count a little more than their number
   function lanePoints(st) {
-    var geo = mapGeo(st.map, gardenRules(st)), key = String(st.map) + (gardenRules(st) >= 12 ? ":terrain12" : gardenRules(st) >= 11 ? ":terrain11" : ""), pts = autoCov[key];
+    var geo = mapGeo(st.map, gardenRules(st)), key = geoKey(st.map, gardenRules(st)), pts = autoCov[key];
     if (pts) return pts;
     pts = { ground: [], air: [] };
     geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.ground.push(pathPos(p, d)); });
@@ -4024,9 +4029,6 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       e.fx = s.x; e.fy = s.y;
       var dx = geo.goal.x - s.x, dy = geo.goal.y - s.y, L = dhypot(dx, dy);
       e.fdx = dx / L; e.fdy = dy / L; e.flen = L;
-      // Flyers go straight from the gate to the garden heart. Where the gate is at the side (1-10, 2-6, 2-8 ...) that is 8 tiles
-      // instead of 13 to 15, so the lanterns had little more than half the time. Their health gives way by the same share.
-      if (st.rules >= 13 && st.chain != null && L < FLY_FULL) e.hp = e.maxHp = Math.max(1, Math.round(hp * L / FLY_FULL));
     }
     placeEnemy(st, e);
     if (x != null) { e.x = x; e.y = y; }
