@@ -46,4 +46,22 @@ test('no sky lane is short: from a gate at the side the flyers come in over the 
   }
   assert.ok(moved >= 6, 'side gates exist (1-10, 2-6, 2-8, 3-10 ...): ' + moved);
 });
+test('a twisted wave of a new adventure brings fewer wisps, and 1-10 and 2-7 are a tenth softer; other runs are as before', () => {
+  let eased = 0;
+  for (let i = 0; i < 50; i++) {
+    const st = at(i), id = st.map, was = LG.createGame(id, { seed: 5, rules: 12, chain: { n: i, gold: 0, lives: 0, bag: [] } }), single = LG.createGame(id, { seed: 5, rules: 13 });
+    if (LG.totalWaves(st) !== LG.totalWaves(was)) continue;
+    for (let n = 1; n <= LG.totalWaves(st); n++) {
+      const now = LG.wavePlan(st, n), old = LG.wavePlan(was, n);
+      assert.deepStrictEqual(LG.wavePlan(single, n), old, 'a garden played alone keeps its waves');
+      assert.strictEqual(now.mod, old.mod);
+      old.groups.forEach((g, k) => {
+        const want = g.type === 'wisp' && old.mod ? Math.max(2, Math.round(g.count * 0.6)) : g.count;
+        assert.deepStrictEqual(now.groups[k], { type: g.type, count: want }); if (want < g.count) eased++;
+      });
+    }
+    if (i % 10) assert.ok(Math.abs(LG.hpScale(st, 3) / st.hpMul / (LG.hpScale(single, 3)) - (i === 9 || i === 16 ? 0.9 : 1)) < 1e-9, 'stage ' + i);
+  }
+  assert.ok(eased > 10, 'waves eased: ' + eased);
+});
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
