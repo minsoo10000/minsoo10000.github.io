@@ -1700,6 +1700,9 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 }
 /* an upright phone with the browser's bars: after what a merge gives, the numbers start below the fold instead of showing the top half of their first line */
 @media(orientation:portrait) and (max-width:534px) and (max-height:760px){#tpStats .merge-planning{margin-bottom:18px}}
+
+/* Recipe rail exposes every card without hiding actions or the selected lantern. */
+#ready{overflow:hidden!important}#readyItems{pointer-events:auto;display:flex;gap:6px;align-items:center;min-width:0;flex:1;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}#readyItems>.rchip{scroll-snap-align:start;flex-shrink:0}#readyNext{flex:0 0 44px;min-height:44px;padding:4px;pointer-events:auto;font-size:12px}#readyItems .rlabel{flex-shrink:0}
 </style>
 </head>
 <body>
@@ -4991,6 +4994,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'wonder.pageGot': '{name} 조합식을 배웠어요',
       'wonder.pageUpGot': '{name}이 더 세졌어요',
       'wonder.strip': '이번 판 조합',
+      'wonder.rail': '조합 목록 · 좌우로 넘기기', 'wonder.next': '다음 ›', 'wonder.nextAria': '다음 조합 보기',
       'wonder.bookTitle': '이번 모험의 조합식',
       'wonder.bookSub': '조합식은 모험을 시작할 때마다 새로 섞여요. 두 재료가 모두 ★2 이상이면 겹쳐서 만들고, 둘 중 높은 별을 이어받아요.',
       'wonder.bookGrow': '만든 등불은 같은 등불끼리, 또는 같은 별의 재료를 먹여서 키워요.',
@@ -5191,6 +5195,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'wonder.pageGot': 'You learned {name}',
       'wonder.pageUpGot': '{name} grew stronger',
       'wonder.strip': 'This run',
+      'wonder.rail': 'Recipes · scroll horizontally', 'wonder.next': 'Next ›', 'wonder.nextAria': 'Show next recipe',
       'wonder.bookTitle': 'Recipes of this adventure',
       'wonder.bookSub': 'Recipes are shuffled every time an adventure starts. Overlap the two parts once both have ★2 or more. The result keeps the higher star.',
       'wonder.bookGrow': 'Grow a wonder with its twin, or feed it one of its parts with the same stars.',
@@ -9924,9 +9929,17 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     var key = many + '|' + list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + goals.map(function (x) { return x.r.out + x.s.a + x.s.b + x.s.own; }).join(',') + '|' + I.lang;
     if (key === G.readyKey) return;
     G.readyKey = key;
+    if(G.readyObserver)G.readyObserver.disconnect();
     box.innerHTML = '';
     box.classList.toggle('on', !!(list.length || near || goals.length));
     document.body.classList.toggle('readyOn', box.classList.contains('on'));
+    var rail=box, items=el('div'); items.id='readyItems'; items.tabIndex=0; items.setAttribute('aria-label',t('wonder.rail')); rail.appendChild(items); box=items;
+    var next=el('button','',t('wonder.next')); next.id='readyNext'; next.type='button'; next.setAttribute('aria-label',t('wonder.nextAria')); rail.appendChild(next);
+    function advance(){var cards=Array.from(items.querySelectorAll('.rchip')), target=cards.find(function(c){return c.getBoundingClientRect().right>items.getBoundingClientRect().right+1;});items.scrollLeft=target?items.scrollLeft+target.getBoundingClientRect().left-items.getBoundingClientRect().left:0;}
+    next.onclick=advance; items.onkeydown=function(e){if(e.target!==items||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();items.scrollLeft=e.key==='Home'?0:e.key==='End'?items.scrollWidth:items.scrollLeft+(e.key==='ArrowLeft'?-1:1)*Math.max(80,items.clientWidth*.8);};
+    items.addEventListener('focusin',function(e){if(e.target!==items)e.target.scrollIntoView({block:'nearest',inline:'nearest'});});
+    function railSize(){next.hidden=items.scrollWidth<=rail.clientWidth+1;}
+    requestAnimationFrame(railSize); if(typeof ResizeObserver==='function'){G.readyObserver=new ResizeObserver(railSize);G.readyObserver.observe(rail);}
     if (list.length) {
       if (many) {
         var ab = el('button', 'rchip mergeall', '<b>' + esc(t('game.mergeAll')) + '</b><span class="rg">×' + N(many) + '</span>');
