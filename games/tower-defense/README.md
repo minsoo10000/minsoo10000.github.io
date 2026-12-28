@@ -16,6 +16,8 @@ New adventures introduce the first flying wisps at stage 1-5 in small mixed grou
 
 Enemy HP uses a short tutorial taper in stages 1-5 / 1-6 / 1-7 (82% / 90% / 95% of the old value), returning to the existing curve at 1-8. Stage 1-1, later campaign stages, random summon odds and all upgrade prices are unchanged. Runs already in progress retain their saved rules across a stage win, the next-stage button and reopening the title. Earlier between-stage saves without a rule marker keep rule 9. Daily and weekly LG8 codes retain their old deterministic results.
 
+Two kinds of stage used to stand out of the adventure (rules 13, `tests/spikes.test.js`). Chapters 2 to 5 open on the hand-made gardens, whose 12 to 18 waves ended at 2.3 to 2.8 times the health of the stage after them; their climb now gives way down to a half in the last wave (`DOOR_EASE`). And flyers go straight from the gate to the heart, which is 8 tiles instead of 13 to 15 where the gate is at the side (1-10, 2-6, 2-8, 3-10); their health is lowered by the same share (`FLY_FULL`). Without permanent upgrades (260 bot adventures on the same seeds) the steady bot lost 1-10 in 49% of its tries and now in 26%, the casual one 53% and now 43%; 2-1 went from 44-53% to 23%. Gardens played alone, daily and weekly runs, codes and runs under older rules are unchanged.
+
 Balance evidence used automatic waves and one decision every four game seconds across twelve seeded adventures per policy, through the first eight stages. These are bot checks, not human success-rate estimates. Reproduce with `node tools/balance-intro.js 12`; the default compares rules 9 and 10, and reports the full stage-clear funnel so a cliff moved to the next stage is visible.
 
 ### Moonlit field presentation
