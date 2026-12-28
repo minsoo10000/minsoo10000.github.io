@@ -1701,3 +1701,5 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   #game{max-width:760px}
   #hud,#bottom,#waveFlow,#nextGoal,#game>#tip{zoom:1.35}
 }
+/* where the rail wraps there is nothing to scroll sideways: a "next" button that came and went there changed the height it was measured by */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (min-height:600px){#readyNext{display:none!important}}
