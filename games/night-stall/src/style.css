@@ -383,3 +383,5 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* the reading part gives way and scrolls; everything else on the card keeps its height */
 #panel[open]>*{flex-shrink:0}#panel[open]>#panelBody{flex:0 1 auto}
+/* round 16 · an upright 9.7 inch tablet: the result's five upgrades keep their whole names */
+@media (min-width:760px) and (max-width:819px) and (min-height:900px) and (max-aspect-ratio:11/10){#panel[data-kind="result"] .tileGrid .tile{padding-inline:5px;column-gap:3px}#panel[data-kind="result"] .tileGrid .tile b{font-size:13px;letter-spacing:-.04em}#panel[data-kind="result"] .tileGrid .tile i{width:16px}}

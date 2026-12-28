@@ -545,7 +545,7 @@ body.calm .bub.call { animation: none; }
 
 /* Wide desktops use a landscape stage and a calm expedition command rail.
  * Mobile and short landscape iframe layouts retain their original exact geometry. */
-@media (min-width: 1000px) and (min-height: 600px) {
+@media (min-width: 1000px) and (min-height: 600px) and (orientation:landscape) {
   #app { width:min(1180px, calc(100% - 64px)); margin-inline:auto; display:grid;
     grid-template-columns:minmax(0,1fr) 280px; grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
     align-items:start; gap:12px 22px; padding-block:24px; }
@@ -599,7 +599,7 @@ a.gamebox-back[hidden] { display:none!important; }
 .retryRail {padding:0 12px;flex:none;} .retryRail button {min-height:44px;margin:0;width:100%;} .retryRail p{margin:5px 0 0;font-size:12px;line-height:1.3;min-height:2.6em;}
 .dialogMuted{visibility:hidden!important}.titleDeparture{font-weight:800;color:#fff1cc;margin:8px 0;font-size:14px;}
 .arrivalPortrait{margin:10px auto 4px;padding:10px;border-radius:22px;width:max-content;background:radial-gradient(ellipse,#d9b67966,#6d4c3633 70%);border:1px solid #e1bb7355}.arrivalPortrait canvas{width:132px;height:132px}.joinRole{font-size:17px;color:#ffdf9b;margin-block:10px}.joinSeat{padding:8px;border-block:1px solid #e9ca8c55}
-@media(min-width:1000px) and (min-height:600px){#app{grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto;}#app>.stage{grid-row:1/8;height:auto;aspect-ratio:16/10;align-self:center;}#app>.retryRail{grid-column:2;grid-row:6;width:100%;padding:0;}#app>.dock{grid-row:7;}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){#app{grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto;}#app>.stage{grid-row:1/8;height:auto;aspect-ratio:16/10;align-self:center;}#app>.retryRail{grid-column:2;grid-row:6;width:100%;padding:0;}#app>.dock{grid-row:7;}}
 @media(max-height:740px) and (max-width:999px){#app{gap:6px}.retryRail p{font-size:11px;min-height:1.3em}.retryRail button{min-height:44px}.main{min-height:54px}.stage{min-height:170px}}
 
 /* Field notes have their own fixed-height rail, never the damage/health area. */
@@ -607,7 +607,7 @@ a.gamebox-back[hidden] { display:none!important; }
 .battleNotes .trainReceipt,.battleNotes .cheer{position:relative;inset:auto;left:auto;bottom:auto;top:auto;transform:none;width:100%;max-width:none;margin:0;}
 .battleNotes .cheer .ch{padding:5px 10px;box-shadow:none;font-size:12px;}.battleNotes .cheer .small{font-size:11px}.battleNotes .cheer .chFace{width:36px;height:36px}
 .battleNotes:has(.trainReceipt:not(.hidden)) .cheer{display:none;}
-@media(min-width:1000px) and (min-height:600px){#app{grid-template-rows:auto auto minmax(0,1fr) 54px auto auto auto auto;}#app>.stage{grid-row:1/9;}#app>.battleNotes{grid-column:2;grid-row:4;padding:0;}#app>.nextGoal{grid-row:5}#app>.main{grid-row:6}#app>.retryRail{grid-row:7}#app>.dock{grid-row:8}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){#app{grid-template-rows:auto auto minmax(0,1fr) 54px auto auto auto auto;}#app>.stage{grid-row:1/9;}#app>.battleNotes{grid-column:2;grid-row:4;padding:0;}#app>.nextGoal{grid-row:5}#app>.main{grid-row:6}#app>.retryRail{grid-row:7}#app>.dock{grid-row:8}}
 @media(max-height:740px) and (max-width:999px){.battleNotes{min-height:40px;height:40px}.battleNotes .trainReceipt{padding:3px 8px;font-size:11px}.battleNotes .cheer .ch{padding-block:3px}}
 
 @media(max-height:740px) and (max-width:999px){
@@ -628,7 +628,7 @@ a.gamebox-back[hidden] { display:none!important; }
 .expeditionLead:hover{background:#4a3526}.expeditionLead:focus-visible{outline:3px solid #ffe09e;outline-offset:2px}
 @media(max-height:740px) and (max-width:999px){#app>.nextGoal.expeditionLead:not(#regroupMap):not(.hidden){display:block;min-height:36px;font-size:11px;padding:4px 10px}}
 
-@media(min-width:1000px) and (min-height:600px) and (max-height:760px){#app{padding-block:12px;row-gap:8px}.dock button{min-height:60px}.dock .bub{width:44px;height:44px}.dock .bub svg{width:27px;height:27px}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape) and (max-height:760px){#app{padding-block:12px;row-gap:8px}.dock button{min-height:60px}.dock .bub{width:44px;height:44px}.dock .bub svg{width:27px;height:27px}}
 
 /* Practice has its own canvas and never covers or changes the live formation. */
 .drillSheet{max-width:640px}.drillTeams{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-block:9px}.drillTeams button{min-height:54px;padding:6px;text-align:left}.drillTeams button[aria-pressed=true]{outline:2px solid #ffcf87;background:#593929}.drillTeams span{display:block;font-size:11px;line-height:1.25;margin-top:3px}.drillStatus{font-size:13px;line-height:1.35;min-height:2.7em;color:#ffe4a7;margin:7px 0}.drillSheet button{min-height:44px}.drillSheet #drillScene{display:block;width:100%;aspect-ratio:12/7;max-height:min(33vh,250px);height:auto;border-radius:12px;background:#10201f;border:1px solid #cdab76}.drillSheet #drillPause{margin-block:0}
@@ -791,7 +791,7 @@ html,body {
 /* Desktop command rail follows content, not an empty fractional row. The field
  * and expedition header share a top edge; mobile and short-landscape tracks are
  * deliberately unchanged. The 54px note track stays reserved for live notices. */
-@media (min-width:1000px) and (min-height:600px) {
+@media (min-width:1000px) and (min-height:600px) and (orientation:landscape) {
   #app { grid-template-rows:auto auto auto auto auto auto auto 54px; align-content:start; }
   #app>.stage { align-self:start; }
   #app>.nextGoal { grid-row:4; }
@@ -849,7 +849,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @keyframes sheetIn{from{opacity:0;transform:translateY(14px) scale(.985)}}
 
 /* full screen: the forest takes the room, the orders stand in one clear column beside it */
-@media (min-width:1000px) and (min-height:600px){
+@media (min-width:1000px) and (min-height:600px) and (orientation:landscape){
  #app{width:100%;max-width:none;height:100%;margin:0;padding:16px max(18px,env(safe-area-inset-right)) 16px max(18px,env(safe-area-inset-left));gap:12px 18px;
   grid-template-columns:minmax(0,1fr) clamp(320px,25vw,420px);grid-template-rows:auto auto auto auto auto auto minmax(54px,1fr) auto;align-content:stretch}
  #app>.stage{grid-row:1/9;height:100%;aspect-ratio:auto;align-self:stretch}
@@ -866,7 +866,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
  .titleBox h1{font-size:clamp(46px,4.6vw,68px)}.titleWords>p:not([class]){font-size:18px}
  .titleBox .titleMark{font-size:16px}.titleWeek,.titleSeason,.titleBox .titleDeparture{font-size:15.5px}
 }
-@media (min-width:1000px) and (min-height:600px) and (max-height:700px){#app>.dock button{min-height:74px;padding:2px 0}.dock .bub{width:46px;height:46px}.dock .bub svg{width:28px;height:28px}#app>.main{min-height:68px}}
+@media (min-width:1000px) and (min-height:600px) and (orientation:landscape) and (max-height:700px){#app>.dock button{min-height:74px;padding:2px 0}.dock .bub{width:46px;height:46px}.dock .bub svg{width:28px;height:28px}#app>.main{min-height:68px}}
 @media (min-width:1500px) and (min-height:800px){.sheet{max-width:760px}.hudNumbers strong{font-size:28px}.mainLabel{font-size:28px}}
 
 /* short and wide (phone on its side, small web player): every order in sight, nothing cut at the bottom */
@@ -900,17 +900,17 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .sq .dot{position:absolute;right:6px;top:6px}
 .sqMix{border-color:var(--hc);box-shadow:inset 0 0 0 1px var(--hc)}
 @media(hover:hover){.sq:hover{filter:brightness(1.2)}}
-@media(orientation:portrait) and (min-height:760px) and (max-width:999px){.squad{display:flex;gap:6px;padding:0 12px}.sq canvas{max-width:50px}.battleNotes{height:44px;min-height:44px}}
-@media(min-width:1000px) and (min-height:600px){
+@media(orientation:portrait) and (min-height:760px){.squad{display:flex;gap:6px;padding:0 12px}.sq canvas{max-width:50px}.battleNotes{height:44px;min-height:44px}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){
  #app{grid-template-rows:auto auto auto auto auto auto auto minmax(48px,1fr) auto}
  #app>.stage{grid-row:1/10}#app>.squad{display:flex;gap:6px;grid-column:2;grid-row:7;width:100%;max-width:none}#app>.battleNotes{grid-row:8}
  #app>.dock{grid-row:9;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#app>.dock button{min-height:72px;font-size:13px;gap:3px}.dock .bub{width:46px;height:46px}.dock .bub svg{width:29px;height:29px}
 }
-@media(min-width:1000px) and (min-height:840px){
+@media(min-width:1000px) and (min-height:840px) and (orientation:landscape){
  #app>.squad{flex-direction:column;gap:8px}.sq{flex-direction:row;justify-content:flex-start;gap:12px;padding:4px 14px 4px 8px;flex:none}.sq canvas{width:60px;max-width:60px}.sqT{align-items:flex-start}.sqT b{font-size:16px}.sqT span{font-size:14px}
  #app>.dock{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#app>.dock button{min-height:88px;font-size:15px}.dock .bub{width:58px;height:58px}.dock .bub svg{width:35px;height:35px}
 }
-@media(min-width:1000px) and (min-height:600px) and (max-height:839px){.squad:has(.sq:nth-child(5)) .sqT span{font-size:10.5px;letter-spacing:-.25px;column-gap:3px}.squad:has(.sq:nth-child(5)) .sq{padding-inline:0}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape) and (max-height:839px){.squad:has(.sq:nth-child(5)) .sqT span{font-size:10.5px;letter-spacing:-.25px;column-gap:3px}.squad:has(.sq:nth-child(5)) .sq{padding-inline:0}}
 .nextGoal.hot{background:linear-gradient(90deg,#5b3a63,#7a4a3a);border-color:#ffd98a!important;color:#fff3cf;font-weight:800;animation:breathe 2.6s ease-in-out infinite}
 /* party */
 .partyTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.partyTop h3{margin:6px 0;flex:1 1 auto}.partyTop h3 .small{margin-left:8px}
@@ -937,7 +937,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media(orientation:landscape) and (max-height:550px){.sheet:has(.fusionScene){display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;max-width:780px}}
 .mixTag{color:var(--hc);filter:brightness(1.5)}
 .bagTools.few{display:none}
-@media(orientation:portrait) and (max-width:999px){#app>.nextGoal{width:calc(100% - 20px)!important;margin-inline:10px;border-radius:12px}}
+@media(orientation:portrait){#app>.nextGoal{width:calc(100% - 20px)!important;margin-inline:10px;border-radius:12px}}
 .fusionScene{max-height:46vh;width:auto;max-width:100%;margin-inline:auto}
 @media(orientation:landscape) and (max-height:550px){
  .sheet:has(.fusionScene){padding-top:14px;position:relative}.sheet:has(.fusionScene)>.sheetHead{position:absolute!important;right:14px;top:10px;margin:0;padding:0;z-index:2;background:none;border:0;min-height:0;width:auto}.fusionScene{max-height:none;width:100%;margin:0}
@@ -978,7 +978,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* Upright phones: the companions' own faces sit under the picture, and receipts float over the grass at
    its lower edge instead of keeping an empty row open. */
-@media(orientation:portrait) and (min-height:600px) and (max-width:999px){
+@media(orientation:portrait) and (min-height:600px){
   .squad{display:flex;gap:6px;padding:0 12px}
   .sq{flex-direction:row;justify-content:center;gap:6px;padding:2px 6px;min-height:46px;max-width:190px;margin-inline:auto}
   .sq canvas{width:40px;max-width:40px;flex:none}
@@ -996,8 +996,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* round 2 · an upright phone with the browser's bars showing: the fight is the picture, everything else makes room for it.
    Training and "try again" share one row on a tall phone as well (there the menu hung over the edge before a guardian), and what a line already says is not said twice under it. */
-@media(orientation:portrait) and (min-height:501px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){.battleHud .hudGrowth{display:none}}
-@media(orientation:portrait) and (min-height:501px) and (max-height:999px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){
+@media(orientation:portrait) and (min-height:501px) and (max-height:759px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px){.battleHud .hudGrowth{display:none}}
+@media(orientation:portrait) and (min-height:501px) and (max-height:999px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px){
   .need .small{display:none}.need{padding:5px 10px 7px}
   #app{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto auto auto;justify-items:center;align-content:stretch}
   #app>*{grid-column:1/-1}
@@ -1031,7 +1031,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 }
 @media(orientation:landscape) and (min-width:560px) and (max-height:360px){#app>.main{min-height:48px;padding-block:3px 5px}#app>.main .mainLabel{line-height:1.15}#app>.main .mainSub{line-height:1.15}}
 /* a computer: the place name stays whole beside large sums of gold */
-@media(min-width:1000px) and (min-height:600px){.growthPill span{display:none}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){.growthPill span{display:none}}
 
 /* ---- improvement round 4 ---- */
 #app.noChip .top .chip{display:none}
@@ -1050,13 +1050,13 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* ---- improvement round 6 ---- */
 /* beside "try again" the big button keeps to the same left edge as everything above it */
-@media(orientation:portrait) and (min-height:501px) and (max-height:999px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px) and (max-width:999px){#app:has(>.retryRail:not(.quiet))>.main{margin-right:0}}
+@media(orientation:portrait) and (min-height:501px) and (max-height:999px) and (max-width:534px),(orientation:portrait) and (min-height:600px) and (min-width:535px){#app:has(>.retryRail:not(.quiet))>.main{margin-right:0}}
 /* a computer window that is not tall: with a goal, a wall and a retry note at once the menu still stands whole at the bottom */
-@media(min-width:1000px) and (min-height:600px) and (max-height:839px){
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape) and (max-height:839px){
  #app{padding-block:12px;row-gap:8px;grid-template-rows:auto auto auto auto auto auto auto minmax(0,1fr) auto}
  #app>.main{min-height:70px}#app>.dock button{min-height:66px}#app>.battleNotes{min-height:0;overflow:hidden}
 }
-@media(min-width:1000px) and (min-height:600px) and (max-height:719px){
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape) and (max-height:719px){
  #app{padding-block:8px;row-gap:5px}.battleHud{padding:8px 14px}#app>.nextGoal{min-height:40px;padding-block:7px}#app>.main{min-height:56px;padding-block:4px}.need .small,.retryRail p,.hudGrowth{display:none}
  .sq{padding-block:2px}.sq canvas{max-width:42px}#app>.dock button{min-height:58px}.dock .bub{width:38px;height:38px}.dock .bub svg{width:25px;height:25px}
 }
@@ -1072,7 +1072,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 }
 
 /* an opened foldable and an upright tablet: the whole window plays, not a phone-sized column in its middle */
-@media(orientation:portrait) and (min-width:600px) and (max-width:999px) and (min-height:600px){
+@media(orientation:portrait) and (min-width:600px) and (min-height:600px){
  #app{padding-inline:max(0px,calc((100% - 640px)/2))}#app>*{max-width:640px}#app>.stage{min-height:240px;max-height:none}#app>.overlay{max-width:none}
 }
 @media(orientation:portrait) and (min-width:760px) and (min-height:900px){
@@ -1081,10 +1081,10 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* the lowest phones on their side: the friends are in the picture; their row lay half under the button */
 @media(orientation:landscape) and (min-width:560px) and (max-height:325px){#app>.squad{display:none}}
 /* a full computer screen: with three friends or more their column pushed half the menu under the window's edge. They stand side by side, and the menu keeps one row until there is room for two */
-@media(min-width:1000px) and (min-height:840px){
+@media(min-width:1000px) and (min-height:840px) and (orientation:landscape){
  #app>.squad:has(.sq:nth-child(3)){flex-direction:row;gap:6px}.squad:has(.sq:nth-child(3)) .sq{flex:1 1 0;flex-direction:column;justify-content:center;gap:2px;padding:4px 2px 6px}.squad:has(.sq:nth-child(3)) .sqT{align-items:center}.squad:has(.sq:nth-child(3)) .sqT b{font-size:14px}.squad:has(.sq:nth-child(3)) .sqT span{font-size:12.5px}
 }
-@media(min-width:1000px) and (min-height:840px) and (max-height:979px){#app>.dock{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#app>.dock button{min-height:72px;font-size:13px}.dock .bub{width:46px;height:46px}.dock .bub svg{width:29px;height:29px}}
+@media(min-width:1000px) and (min-height:840px) and (orientation:landscape) and (max-height:979px){#app>.dock{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#app>.dock button{min-height:72px;font-size:13px}.dock .bub{width:46px;height:46px}.dock .bub svg{width:29px;height:29px}}
 @media(min-width:1700px) and (min-height:900px){#app{grid-template-columns:minmax(0,1fr) clamp(420px,27vw,540px)}#app>.retryRail{max-width:none}}
 
 /* round 8: gear is a picture, not a letter */
@@ -1127,7 +1127,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* a notice at the lower edge of the picture stands above today's present, not on its Claim button, and nothing reads through it */
 .cheer .ch{background:rgba(40,24,20,.96)}
-@media(orientation:portrait) and (min-height:600px) and (max-width:999px){
+@media(orientation:portrait) and (min-height:600px){
   body:not(.padConnected) #app:has(>.stage>.gbgift) .battleNotes :is(.trainReceipt,.cheer){bottom:96px}
 }
 /* the lower card brings its left column up as well: picture, stars and the second button stand apart, also with the words of a first four-star friend */
@@ -1147,7 +1147,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
   body:not(.padConnected) #app:has(>.stage>.gbgift) .battleNotes :is(.trainReceipt,.cheer){bottom:96px}
 }
 /* English "Go home" takes two lines under its door: lower lines keep them inside a tablet held sideways */
-@media(min-width:1000px) and (min-height:600px) and (max-height:839px){#app>.dock button{gap:1px;padding-block:2px;line-height:1.1}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape) and (max-height:839px){#app>.dock button{gap:1px;padding-block:2px;line-height:1.1}}
 
 /* ---- improvement round 13 ---- */
 /* a phone on its side with three companions and more: level and stars are what one looks for there, so they stay and the faces give a little */
@@ -1162,6 +1162,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* ---- improvement round 17 ---- */
 /* the lower upright tablet before a guardian: everything a little smaller, so the picture ends above the line about the next stage and not on it */
 @media(orientation:portrait) and (min-width:760px) and (min-height:900px) and (max-height:999px){#app{zoom:1.2}}
+
+/* round 16 · the largest tablets held upright are the tablet page, one size bigger: the computer's two columns squeezed the fight into a tall strip with thin friends in it */
+@media(min-width:1000px) and (min-height:1200px) and (orientation:portrait){#app{zoom:1.5}}
 </style>
 </head>
 <body>
