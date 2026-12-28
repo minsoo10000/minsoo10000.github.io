@@ -472,7 +472,8 @@ canvas.in3d { background:none!important; }
 @media(min-width:760px) and (max-height:430px) and (min-aspect-ratio:27/20){
  #play.on{align-content:start;gap:8px 12px;padding-block:12px}
  #play .combatReadout{min-height:0;height:88px;overflow:hidden;padding:9px 12px;gap:5px}
- #play .tools{padding:9px 12px;gap:7px}#play .tools #hHint{min-height:2.9em;line-height:1.4;display:grid;place-items:center;text-align:center;text-wrap:balance}
+ /* The right tools follow the fixed readout, not the independently wrapping left goal. */
+ #play .tools{grid-row:1 / span 2;margin-top:96px;padding:9px 12px;gap:7px}#play .tools #hHint{min-height:2.9em;line-height:1.4;display:grid;place-items:center;text-align:center;text-wrap:balance}
 }
 /* the losing screen: its story is as wide as the buttons under it */
 #result #resWhy{max-width:min(100%,460px);text-align:center;text-wrap:pretty;word-break:keep-all}
