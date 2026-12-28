@@ -32,20 +32,18 @@ test('the first wave of those gardens, every other stage, older runs, single gar
     const single = old(id, { rules: 13 }); assert.ok(Math.abs(last(single) / LG.hpScale(single, 1) - raw) < 1e-9, 'a garden played alone is untouched');
   });
 });
-test('a flyer has less health where its way is short, and only there', () => {
-  let short = 0;
+test('no sky lane is short: from a gate at the side the flyers come in over the top corner on the same side', () => {
+  let moved = 0;
   for (let i = 0; i < 50; i++) {
-    const st = at(i), g = LG.mapGeo(st.map, 13);
+    const st = at(i), g = LG.mapGeo(st.map, 13), was = LG.mapGeo(st.map, 12);
     g.flyStarts.forEach((s, p) => {
-      const len = Math.hypot(g.goal.x - s.x, g.goal.y - s.y), wisp = LG.spawnEnemy(st, 'wisp', p, 1000), dart = LG.spawnEnemy(st, 'dart', p, 1000);
-      assert.strictEqual(dart.hp, LG.ENEMIES.dart.hp * 1000, 'walkers are as before');
-      assert.strictEqual(wisp.hp, Math.round(LG.ENEMIES.wisp.hp * 1000 * Math.min(1, len / 13)));
-      assert.strictEqual(wisp.maxHp, wisp.hp);
-      if (len < 9) short++;
+      const gate = g.paths[p].pts[0], len = Math.hypot(g.goal.x - s.x, g.goal.y - s.y), wisp = LG.spawnEnemy(st, 'wisp', p, 1000);
+      assert.ok(len >= 13, 'stage ' + i + ' lane ' + p + ' is ' + len);
+      assert.strictEqual(wisp.hp, LG.ENEMIES.wisp.hp * 1000, 'and their health is the same everywhere');
+      if (was.flyStarts[p]) assert.deepStrictEqual(was.flyStarts[p], was.paths[p].pts[0], 'saved adventures of older rules keep theirs');
+      if (s.x !== gate.x || s.y !== gate.y) { moved++; assert.strictEqual(s.x < LG.COLS / 2, gate.x < LG.COLS / 2); assert.ok(s.y < 0); }
     });
   }
-  assert.ok(short >= 4, 'side gates exist (1-10, 2-6, 2-8, 3-10): ' + short);
-  const id = LG.stageAt(9); [LG.createGame(id, { seed: 5, rules: 13 }), LG.createGame(id, { seed: 5, rules: 12, chain: { n: 9, gold: 0, lives: 0, bag: [] } })]
-    .forEach(st => assert.strictEqual(LG.spawnEnemy(st, 'wisp', 0, 1000).hp, 22000));
+  assert.ok(moved >= 6, 'side gates exist (1-10, 2-6, 2-8, 3-10 ...): ' + moved);
 });
 console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
