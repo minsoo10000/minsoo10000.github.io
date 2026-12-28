@@ -29,7 +29,7 @@
       left: '남은 밤', night: (a, b) => a + '-' + b, done: ['오늘은 아쉬웠어요', '별 하나!', '별 둘!', '별 셋!'], over: '이번 여행은 여기까지예요', overText: (n, k) => n + '번째 밤까지 왔어요. ' + (k ? '달조각 ' + k + '개로 강화하고 다시 떠나요.' : '다시 떠나면 더 멀리 갈 수 있어요.'), lost: n => '목표를 못 채워 등불 하나가 꺼졌어요. ' + n + '개 남았어요.',
       stat: ['번 돈', '받은 손님', '직접 대접', '놓친 손님'], goal: '목표', rumor: '손님들 소문 하나를 골라요', chosen: '골랐어요. 다음 밤에 바로 쓰여요', plan: '내일 장사 방식을 하나 골라요', shop: '동전으로 강화', meta: '달조각으로 영구 강화', metaAll: '한 번에', metaWhen: '산 강화는 새 여행을 시작할 때부터 쓰여요', ready: n => n + '가지 가능', arrange: '매대 배치', pick: '하나를 골라 주세요', next: '다음 밤',
       plans: { compact: ['짧은 길', '음식을 더 빨리 내줘요'], warm: ['보온 진열대', '음식이 오래 따뜻하고 팁이 늘어요'], tray: ['넓은 진열대', '두 그릇 더 만들어 둬요'] },
-      metas: { startCoins: ['두둑한 주머니', '첫 동전 +15, 음식값 +6%'], sauce: ['비법 양념', '음식값 +18%'], regulars: ['단골 손님', '손님 +6%'], arms: ['큰 진열대', '진열 +1칸'] },
+      metas: { startCoins: ['두둑한 주머니', '첫 동전 +15, 음식값\u00a0+6%'], sauce: ['비법 양념', '음식값 +18%'], regulars: ['단골 손님', '손님 +6%'], arms: ['큰 진열대', '진열 +1칸'] },
       advice: { cook: '손님이 요리를 더 오래 기다렸어요. 화력을 올리면 좋아요.', service: '다 된 음식이 더 오래 기다렸어요. 홀을 돕거나 발걸음을 올리면 좋아요.', even: '' },
       boss: (b, m, n) => b + ': ' + m + ' ' + n + '그릇을 기다려요', rehire: '어제 알바 다시 부르기', and: '과 ', book: '많이 낼수록 값이 올라요', served: n => n + '그릇', daily: '오늘의 한 밤', best: n => '오늘 최고 기록 ' + n
     },
@@ -43,7 +43,7 @@
       left: 'Night left', night: (a, b) => a + '-' + b, done: ['Goal missed', 'One star!', 'Two stars!', 'Three stars!'], over: 'This tour ends here', overText: (n, k) => 'You reached night ' + n + '. ' + (k ? 'Spend ' + k + ' moon shards and set out stronger.' : 'You will get further next time.'), lost: n => 'The goal was missed, so one lantern went out. ' + n + ' left.',
       stat: ['Earned', 'Guests', 'You served', 'Walked away'], goal: 'Goal', rumor: 'Pick one rumour', chosen: 'Picked. It counts from the next night', plan: 'Pick how you run the stall', shop: 'Spend coins', meta: 'Permanent boosts', metaAll: 'All at once', metaWhen: 'Boosts count from the next tour you start', ready: n => n + ' ready', arrange: 'Arrange stalls', pick: 'Pick one first', next: 'Next night',
       plans: { compact: ['Short path', 'Serve faster'], warm: ['Warm shelf', 'Food stays warm, bigger tips'], tray: ['Wide shelf', 'Two more dishes ready'] },
-      metas: { startCoins: ['Deep pockets', '+15 first coins, prices +6%'], sauce: ['Secret sauce', 'Prices +18%'], regulars: ['Regulars', 'Guests +6%'], arms: ['Big shelf', 'Shelf +1'] },
+      metas: { startCoins: ['Deep pockets', '+15 first coins, prices\u00a0+6%'], sauce: ['Secret sauce', 'Prices +18%'], regulars: ['Regulars', 'Guests +6%'], arms: ['Big shelf', 'Shelf +1'] },
       advice: { cook: 'Guests waited longer for cooking. Fire helps.', service: 'Ready food waited longer. Help serve, or raise Speed.', even: '' },
       boss: (b, m, n) => b + ' wants ' + n + ' × ' + m, rehire: 'Call last night’s crew back', and: ' and ', book: 'The more you serve, the more it sells for', served: n => n + ' served', daily: 'Tonight only', best: n => 'Best today ' + n
     }
