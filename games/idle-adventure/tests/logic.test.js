@@ -147,8 +147,9 @@ test('companions have no level cap; every 5 levels something changes', () => {
   const g4 = IA.growth(4), g5 = IA.growth(5), g6 = IA.growth(6); ok(g5 / g4 > g6 / g5, 'the 5th level is a bigger jump');
   d.heroes.doto.lv = 24; const a = IA.heroStats(d, 'doto', ['doto']).skillDmg; d.heroes.doto.lv = 25; ok(IA.heroStats(d, 'doto', ['doto']).skillDmg > a + 0.2, 'level 25 adds skill damage');
 });
-test('going home: needs stage 20, gives starlight, keeps friends and gear, starts the trip over', () => {
-  const d = fresh(); reach(d, 19); eq(IA.canReturn(d), false); eq(IA.goHome(d), 0);
+test('going home: opens before the 2-10 wall, gives starlight, keeps friends and gear, starts the trip over', () => {
+  const d = fresh(); reach(d, 17); eq(IA.canReturn(d), false); eq(IA.goHome(d), 0);
+  [18, 19, 20].forEach(n => { const w = fresh(); reach(w, n); eq(IA.gainAt(n), 3); ok(IA.canReturn(w), 'open at ' + n); ok(IA.homeBoost(w) >= 1.75, 'worth the walk'); });
   strong(d, 40); reach(d, 40); d.gold = 999; d.embers = 7; d.heroes.doto.g.w = { id: 9, s: 'w', r: 2, l: 30, v: 50 };
   const gain = IA.returnGain(d); ok(gain > 0); const p0 = IA.power(d);
   eq(IA.goHome(d), gain); eq(d.star, gain); eq(d.returns, 1); eq(d.runBest, 0); eq(d.best, 40, 'the all-time record stays'); eq(d.cur, 1); eq(d.gold, 0); ok(d.embers >= 7, 'embers stay (plus the first-trip record)');
@@ -329,8 +330,8 @@ test('pacing: every boss is a wall that grows by a fixed step, and going home is
   eq(IA.wallStep(9), 0); eq(IA.wallStep(10), 1); eq(IA.wallStep(19), 1); eq(IA.wallStep(20), 2);
   ok(IA.WALL(10) / IA.WALL(9) > 5 && IA.WALL(20) / IA.WALL(19) > 5, 'the jump sits on the boss stage');
   ok(isFinite(IA.WALL(1e6)) && isFinite(IA.needPower(1e6)), 'still finite far out');
-  eq(IA.gainAt(19), 0); ok(IA.gainAt(20) >= 1); ok(IA.gainAt(40) > IA.gainAt(30) && IA.gainAt(30) > IA.gainAt(20));
-  const d = fresh(); eq(IA.homeBoost(d), 1, 'nothing to gain before stage 20');
+  eq(IA.gainAt(17), 0); ok(IA.gainAt(20) >= 1); ok(IA.gainAt(40) > IA.gainAt(30) && IA.gainAt(30) > IA.gainAt(20));
+  const d = fresh(); eq(IA.homeBoost(d), 1, 'nothing to gain before going home opens');
   reach(d, 39); const x = IA.homeBoost(d); ok(x > 2, 'a return near a wall makes the party clearly stronger: x' + x.toFixed(2));
   ok(IA.globalMul(d, IA.returnGain(d)) > IA.globalMul(d));
 });
