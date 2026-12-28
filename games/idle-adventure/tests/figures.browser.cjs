@@ -1,8 +1,9 @@
 'use strict';
+// Exercise the public 2D fallback explicitly; dedicated 3D tests cover native WebGL entry.
 const A=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),dir=path.resolve(__dirname,'../../..');
 const host=http.createServer((q,r)=>{const u=new URL(q.url,'http://local').pathname,f=path.join(dir,u.slice(1)+(u.endsWith('/')?'index.html':''));try{r.setHeader('content-type',f.endsWith('.js')?'text/javascript':'text/html;charset=utf-8');r.end(fs.readFileSync(f))}catch{r.writeHead(404).end()}});
-(async()=>{await new Promise(r=>host.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+host.address().port+'/games/idle-adventure/';try{for(const engine of (process.env.BROWSERS||'chromium,webkit').split(',')){
+(async()=>{await new Promise(r=>host.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+host.address().port+'/games/idle-adventure/?flat';try{for(const engine of (process.env.BROWSERS||'chromium,webkit').split(',')){
 const b=await pw[engine].launch({headless:true,...(engine==='chromium'&&process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});try{for(const [width,height]of [[320,568],[390,844],[568,320],[1280,800]]){const c=await b.newContext({viewport:{width,height},locale:'en-US',hasTouch:width<600,reducedMotion:'reduce'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));try{await p.goto(url);
 await p.evaluate(()=>{window.propCalls=[];window.meshCalls={hero:0,foe:0,thumbnail:0,actualHero:0};const draw=IAFigures.prop,hero=IAFigures.hero,foe=IAFigures.foe;
  IAFigures.prop=(g,kind,opts)=>{if(propCalls.length<150)propCalls.push([kind,opts.step,!!opts.high]);return draw(g,kind,opts);};

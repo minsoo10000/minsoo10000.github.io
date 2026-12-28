@@ -947,8 +947,28 @@
   if(/^skiffstamp-local-v[12]/.test(key))return obj(d)&&Object.keys(d).length>0;
   return false;
  }
+  // A gift is one coupled (count, local-day) record. Never synthesize a new pair.
+  function giftRecord(raw) {
+    var d; try { d = JSON.parse(raw); } catch (_) { return null; }
+    if (!d || typeof d !== 'object' || Array.isArray(d) || !Number.isSafeInteger(d.n) || d.n < 0 || !Number.isSafeInteger(d.last)) return null;
+    if (d.n === 0) return d.last === 0 ? d : null;
+    var y = Math.floor(d.last / 10000), m = Math.floor(d.last / 100) % 100, day = d.last % 100, date = new Date(0);
+    date.setFullYear(y, m - 1, day); date.setHours(0, 0, 0, 0);
+    return y >= 1000 && y <= 9999 && date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === day ? d : null;
+  }
+  function mergeGift(current, incoming) {
+    var next = giftRecord(incoming); if (!next) return null;
+    if (current === null) return incoming;
+    var prior = giftRecord(current); if (!prior) return null;
+    if (next.n >= prior.n && next.last >= prior.last) return incoming;
+    if (next.n <= prior.n && next.last <= prior.last) return current;
+    return null; // independent/contradictory histories need an explicit choice, not guessed progress
+  }
  function plan(key,raw,original,flightCheck){
   if(typeof raw!=='string'||raw.length>=2e6)return {ok:false};
+  if(/^gamebox:gift:(lantern|dice|company|ember|bounce|skiff|stall)$/.test(key)){
+   const merged=mergeGift(original,raw);return merged===null?{ok:false}:{ok:true,raw:merged};
+  }
   if(key.startsWith('diceDungeon.')){
    const native=typeof module!=='undefined'&&module.exports?require('./dice-backup-native.js'):root.DiceBackupNative;
    return native?native.plan(key,raw,original):{ok:false};
@@ -961,5 +981,5 @@
   if(key==='skiffstamp-flight-v1')return typeof flightCheck==='function'&&flightCheck(d)?{ok:true,raw}:{ok:false};
   return checkpoint(key,d,raw)?{ok:true,raw}:{ok:false};
  }
- const api={plan,PROFILES};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HubBackup=api;
+ const api={plan,PROFILES,giftRecord,mergeGift};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.HubBackup=api;
 })(typeof window!=='undefined'?window:globalThis);

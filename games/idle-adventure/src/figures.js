@@ -523,9 +523,14 @@
   // figures reuse their solid render; articulated limbs use discrete model poses.
   // Unsupported OffscreenCanvas still draws the same geometry, never a flat fallback.
   var detailFrameReady=true;
+  function raster(){
+    if(typeof root.OffscreenCanvas==='function')return new root.OffscreenCanvas(192,228);
+    if(root.document&&root.document.createElement){var c=root.document.createElement('canvas');c.width=192;c.height=228;return c;}
+    return null;
+  }
   function paint(g,m,opts,compact){
 
-    if(typeof root.OffscreenCanvas!=='function')return paintRaw(g,m,opts);
+    if(typeof root.OffscreenCanvas!=='function'&&!(root.document&&root.document.createElement))return paintRaw(g,m,opts);
     var calm=!!opts.calm,pose=opts.pose||{},walk=calm||pose.walk==null?null:Math.round(pose.walk/(2*PI)*12)%12,
       swing=calm||walk!=null?0:Math.round((pose.swing||0)*10)/10,phase=calm?0:Math.round(((opts.time||0)%(2*PI/7))*7/(2*PI)*12)%12,
       hasWings=!!m.groups.wingL, yaw=opts.yaw==null?cameraYaw:opts.yaw;
@@ -538,7 +543,7 @@
         detailFrameReady=false;
         root.requestAnimationFrame(function(){detailFrameReady=true;});
       }
-      var c=new root.OffscreenCanvas(192,228),ctx=c.getContext('2d');if(!ctx)return paintRaw(g,m,opts);
+      var c=raster(),ctx=c&&typeof c.getContext==='function'&&c.getContext('2d');if(!ctx)return paintRaw(g,m,opts);
       ctx.setTransform(3,0,0,3,96,204);
       var count=paintRaw(ctx,m,{calm:calm,time:hasWings?phase*2*PI/(12*7):0,yaw:yaw,pose:{walk:walk==null?null:walk*2*PI/12,swing:swing}});
       entry={canvas:c,faces:count};imageFrames[key]=entry;imageOrder.push(key);

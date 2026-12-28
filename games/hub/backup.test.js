@@ -52,3 +52,16 @@ for(const [key,folder]of [['lantern-garden:v1','tower-defense'],['ember-keeper:v
  A.equal(B.plan(key,'{}',JSON.stringify(fresh)).ok,false);
 }
 console.log('PASS source-derived profile contracts, known partial overlays, invalid/unknown shapes, native emitted sidecars and retired markers');
+
+// Gift keys are explicit per-game records, not arbitrary localStorage exports.
+{
+ require('../games.js');const expected=['lantern','dice','company','ember','bounce','skiff','stall'];
+ A.deepEqual(global.GAMES.filter(g=>!g.soon).flatMap(g=>g.keys.filter(k=>k.startsWith('gamebox:gift:'))).sort(),expected.map(k=>'gamebox:gift:'+k).sort());
+ for(const name of expected){const k='gamebox:gift:'+name,prior='{"n":2,"last":20261228}',old='{"n":1,"last":20261227}',next='{"n":3,"last":20261229}';
+ A.deepEqual(B.plan(k,prior,null),{ok:true,raw:prior});A.equal(B.plan(k,old,prior).raw,prior);A.equal(B.plan(k,next,prior).raw,next);
+ A.equal(B.plan(k,'{"n":3,"last":20261227}',prior).ok,false);A.equal(B.plan(k,'{"n":1,"last":20261229}',prior).ok,false);
+ for(const raw of ['{}','null','[]','{"n":1,"last":20260230}','{"n":0,"last":1}','{"n":1.5,"last":20261228}'])A.equal(B.plan(k,raw,null).ok,false);
+ A.equal(B.plan(k,prior,'broken').ok,false,'damaged local record protected');}
+ A.equal(B.plan('gamebox:gift:unrelated','{"n":1,"last":20261228}',null).ok,false);
+ console.log('PASS seven explicit gift backup keys, intact/older/newer/crossed/invalid/current guards');
+}
