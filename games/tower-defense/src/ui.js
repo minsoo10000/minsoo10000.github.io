@@ -702,7 +702,7 @@
     if (!receipt) LGS.migrateRun(runStore); G.runReceipt = receipt;
     var laid = layOut(st);
     G.st = st; G.speed = [1, 2, 3].indexOf(prog.speed) >= 0 ? prog.speed : 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
-    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.merging = 0; clearTimeout(G.mergeT);
+    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.merging = 0; G.wantUp = false; clearTimeout(G.mergeT);
     // a Lv10 bonus not chosen yet (the page was closed, or the stage ended first) is asked for again
     G.picks = st.result ? [] : LG.TOWER_ORDER.filter(function (k) { return LG.kupPicks(st, k) > 0; }); G.pickAt = Date.now() + 700; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
@@ -1150,7 +1150,9 @@
     }
     if (st.wave > 0) $('seasonResource').hidden = true;
     var tw = LG.totalWaves(st), next = st.wave + 1;
-    var goalKey = G.tut === 1 ? 'goal.place' : G.tut === 2 && G.tm === 1 ? 'goal.twin' : G.tut === 2 && G.tm === 2 ? 'goal.merge' : !st.towers.length ? 'goal.summon' : st.wave === 0 ? 'goal.wave' : st.rewarded >= st.wave ? 'goal.clear' : 'goal.defend';
+    var want = wantsUpgrade(st);
+    if (want !== !!G.wantUp) { G.wantUp = want; $('bKup').classList.toggle('pulse', G.tut === 3 || want); }
+    var goalKey = G.wantUp ? 'goal.upgrade' : G.tut === 1 ? 'goal.place' : G.tut === 2 && G.tm === 1 ? 'goal.twin' : G.tut === 2 && G.tm === 2 ? 'goal.merge' : !st.towers.length ? 'goal.summon' : st.wave === 0 ? 'goal.wave' : st.rewarded >= st.wave ? 'goal.clear' : 'goal.defend';
     var goalCache = [st.map, st.salt, st.wave, goalKey, I.lang].join(':');
     if (goalCache !== lastGoalKey) {
     lastGoalKey = goalCache;
@@ -1302,7 +1304,7 @@
     // upgrade dot: something affordable
     var cheap = st.allowed.some(function (k) { return !LG.TOWERS[k].special && st.gold >= LG.kupCost(st, k); });
     $('kupDot').classList.toggle('on', cheap);
-    $('bKup').classList.toggle('pulse', G.tut === 3);
+    $('bKup').classList.toggle('pulse', G.tut === 3 || G.wantUp);
     refreshFormations();
     refreshHand();
     refreshReady();
@@ -1613,12 +1615,23 @@
     if (d.speed>=1.8) return t('plan.fast');
     return t('plan.ground');
   }
+  function upgradesBought(st) { var n = 0; for (var k in st.kup || {}) n += st.kup[k] || 0; return n; }
+  // Somebody who only summons and merges carries the price of several upgrades around and falls at 1-8. The lessons never say what
+  // the upgrade button is for, so while hardly any were bought the goal line says it and the button glows. It is quiet again after
+  // two upgrades a garden, and for good after twelve or for a player who has been past the second chapter.
+  function wantsUpgrade(st) {
+    if (!st.kup || st.result || st.wave < 2 || G.tut >= 0 || prog.bestStage >= 20) return false;
+    if (upgradesBought(st) >= Math.min(12, 2 * ((st.chain || 0) + 1))) return false;
+    if (G.wantUp && G.wantAt === st.wave) return true;   // no flicker while the gold goes up and down within one wave
+    var can = st.towers.some(function (x) { return !LG.TOWERS[x.type].special && st.gold >= LG.kupCost(st, x.type); });
+    if (can) G.wantAt = st.wave;
+    return can;
+  }
   // What the lost garden itself shows was left undone: twins nobody merged, or hardly any upgrades for how far it got.
   // Either one costs more than any enemy, so it goes before the advice about the enemy that got through.
   function habitAdvice(st) {
     if (!st.kup) return '';
-    var pairs = twinMerges(st), ups = 0;
-    for (var k in st.kup) ups += st.kup[k] || 0;
+    var pairs = twinMerges(st), ups = upgradesBought(st);
     if (pairs >= 3) return t('plan.mergeMore', { n: N(pairs) });
     if (ups < 2 * ((st.chain || 0) + 1)) return ups ? t('plan.upMore', { n: N(ups) }) : t('plan.upFirst');
     return '';
