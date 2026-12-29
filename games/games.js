@@ -137,6 +137,13 @@
       best: function (read) { var n=root.NightStatus?root.NightStatus.best(function(k){return root.localStorage.getItem(k);}):0;return Number.isSafeInteger(n)&&n>0?'가장 멀리 '+n+'밤':''; },
       bestEn: function (read) { var n=root.NightStatus?root.NightStatus.best(function(k){return root.localStorage.getItem(k);}):0;return Number.isSafeInteger(n)&&n>0?'Farthest night: '+n:''; }
     },
+    {
+      id: 'walldawn', name: '성벽의 새벽', en: 'Walls at Dawn', href: 'wall-dawn/index.html',
+      cat: '전략', tag: '성을 쌓고 자원을 모아 여덟 공세를 버텨요', tagEn: 'Build walls and survive eight waves', color: '#a0b886', isNew: '2026-12-29',
+      keys: ['walls-at-dawn.solo.v1'], // The room token is deliberately never exported in a Game Box backup.
+      art: 'illustration',
+      icon: '<rect width="64" height="64" rx="14" fill="#294737"/><circle cx="47" cy="13" r="8" fill="#f6d38b"/><path d="M8 49h48v-7H8z" fill="#485d44"/><path d="M10 40V22h7v6h8v-6h7v18zM32 40V28h7v6h8v-6h7v12z" fill="#b7bea0"/><path d="M22 28V17h5v-6h4v6h5v11z" fill="#d9b77a"/><path d="M18 39h8v-9h-8z" fill="#685d45"/>'
+    },
     { id: 'soon1', name: '다음 게임', en: 'Next game', cat: '', tag: '새 게임을 만들고 있어요', tagEn: 'A new game is on the way', soon: true }
   ];
   // The NEW sticker: shown from the game's isNew day for NEW_DAYS days, so it never stays on an old game.

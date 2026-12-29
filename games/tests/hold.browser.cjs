@@ -37,8 +37,16 @@ const GAMES = [
           }, { sel: g.sel, ending });
           await p.waitForTimeout(1000); const afterAux = await p.evaluate(g.total);
           A.ok(afterAux > beforeAux + 3, g.dir + ': ' + ending + ' from another finger must not stop buying');
-          await p.evaluate(ending => window.dispatchEvent(new PointerEvent(ending, { pointerId: 101, pointerType: 'touch', isPrimary: true })), ending);
-          await p.waitForTimeout(500); A.equal(await p.evaluate(g.total), afterAux, g.dir + ': owner ' + ending + ' stops buying');
+          // Read the purchase total and release the owner in the same browser task.
+          // A legitimate hold tick before the event is not a purchase after release.
+          const beforeEnding = await p.evaluate(({ending,dir}) => {
+            const c=dir==='auto-battle'?EKS.migrate(localStorage.getItem(EKS.KEY)).camp:BBS.migrate(localStorage.getItem(BBS.KEY)).jshop;
+            const total=Object.values(c).reduce((a,b)=>a+b,0);
+            window.dispatchEvent(new PointerEvent(ending, { pointerId: 101, pointerType: 'touch', isPrimary: true }));
+            return total;
+          }, {ending,dir:g.dir});
+          A.ok(beforeEnding>=afterAux, g.dir+': buying before owner release is monotonic');
+          await p.waitForTimeout(500); A.equal(await p.evaluate(g.total), beforeEnding, g.dir + ': owner ' + ending + ' stops buying');
         }
         A.deepEqual(errors, []); await c.close(); console.log('PASS hold', engine, g.dir);
       }

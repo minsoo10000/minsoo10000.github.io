@@ -964,7 +964,7 @@
     if (next.n <= prior.n && next.last <= prior.last) return current;
     return null; // independent/contradictory histories need an explicit choice, not guessed progress
   }
- function plan(key,raw,original,flightCheck){
+ function plan(key,raw,original,flightCheck,wallCheck){
   if(typeof raw!=='string'||raw.length>=2e6)return {ok:false};
   if(/^gamebox:gift:(lantern|dice|company|ember|bounce|skiff|stall)$/.test(key)){
    const merged=mergeGift(original,raw);return merged===null?{ok:false}:{ok:true,raw:merged};
@@ -974,6 +974,7 @@
    return native?native.plan(key,raw,original):{ok:false};
   }
   const d=parse(raw);
+  if(key==='walls-at-dawn.solo.v1'){if(typeof wallCheck!=='function')return {ok:false};try{const state=wallCheck(d);return state.phase!=='site'?{ok:true,raw:JSON.stringify(state)}:{ok:false};}catch(_){return {ok:false};}}
   if(PROFILES[key]){
    const merged=profile(key,d,parse(original));
    return merged?{ok:true,raw:JSON.stringify(merged)}:{ok:false};

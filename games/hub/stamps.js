@@ -67,7 +67,7 @@
     S('ns3', 'nightstall', 'crown', '야시장 한 바퀴', 'All the way round', '48밤을 모두 넘기기', 'Get past all 48 nights', function (r) { var st = NS(r).stars; return num(NT(r).maxReached) >= 49 || !!(st && num(st[47]) > 0); }),
 
     S('box1', 'box', 'box', '상자 열기', 'Box opener', '게임 3가지 해 보기', 'Try 3 different games', function (r) { return played(r) >= 3; }),
-    S('box2', 'box', 'crown', '모든 게임', 'Tried them all', '게임 7가지 모두 해 보기', 'Try all 7 games', function (r) { return played(r) >= 7; }),
+    S('box2', 'box', 'crown', '첫 일곱 게임', 'Original seven', '기존 게임 7가지 모두 해 보기', 'Try the original seven games', function (r) { return played(r) >= 7; }),
     S('box3', 'box', 'heart', '기록 지킴이', 'Safe keeper', '모든 게임 기록 백업하기', 'Make a backup of everything', function (r) { return num(r('games-box:backup')) > 0; }),
     S('box4', 'box', 'leaf', '사계절', 'Four seasons', '봄·여름·가을·겨울에 들르기', 'Visit in all four seasons', function (r) {
       var v = BOX(r, 'seasons'), seen = {}; for (var k in v) seen[String(k).split('-')[0]] = 1;

@@ -44,8 +44,10 @@ const KNOWN_SAVE_KEYS = [
   'ember-keeper:v1',                                            // 내가 모닥불 (옛 이름 모닥불 지킴이)
   'skiffstamp-local-v1', 'skiffstamp-local-v2', 'skiffstamp-local-v2-voyage', 'skiffstamp-local-v2-daily', 'skiffstamp-flight-v1',
   'bounce-brigade:v1', 'bounce-brigade:v1:retired-free',                                          // 통통 원정대
-  'nst.director.save', 'nst.management.save', 'nst.save'                                           // 야시장 한 바퀴 (now, and its two older places)
+  'nst.director.save', 'nst.management.save', 'nst.save',
+  'walls-at-dawn.solo.v1' // no cooperative bearer token in backups
 ];
+test('Walls at Dawn exports solo only, never the room token', () => { assert.deepStrictEqual(GAMES.find(g=>g.id==='walldawn').keys,['walls-at-dawn.solo.v1']); assert.ok(!gameKeys.includes('walls-at-dawn.room.v1')); });
 test('every known save key is in games.js, so the backup file holds it', () => {
   const missing = KNOWN_SAVE_KEYS.filter(k => !gameKeys.includes(k));
   assert.deepStrictEqual(missing, [], 'add these to the game\'s keys in games.js');
