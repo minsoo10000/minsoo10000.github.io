@@ -8611,6 +8611,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { if (['pickOv', 'pageOv', 'newOv'].some(function (o) { return $(o).classList.contains('on'); })) toastLater(m); else toast(m); }, 350); }   // a note waits while a choice is open, or it would lie over the cards and be gone before the garden shows
   var SCREENS = ['title', 'maps', 'guide', 'shop', 'game'];
   function show(id) {
+    endHold();   // leaving a screen must never leave its purchases running
     dismissDatedReplacement(false);
     var fresh = id !== 'game' && !$(id).classList.contains('on');
     SCREENS.forEach(function (s) { $(s).classList.toggle('on', s === id); });
@@ -9733,6 +9734,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 
   // ------------------------------------------------------------ panels
   function setMode(m) {
+    endHold();
     G.mode = m;
     $('mainPanel').classList.toggle('on', m === 'main');
     $('kupPanel').classList.toggle('on', m === 'kup');
@@ -9747,23 +9749,53 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   function pressing() { return !!G.press && (!!holding || Date.now() - G.press < 1500); }
   // Press and hold a buy button: the first purchase comes with the ordinary click, a hold repeats it faster and faster.
   // `buy` returns false when it cannot go on; `after` redraws once the finger lifts.
-  var holding = null, holdT = 0;
+  var holding = null, holdT = 0, holdPointer = null, holdReleaseT = 0, holdVersion = 0, holdAfters = [];
+  function queueHoldAfter(f) { if (f && holdAfters.indexOf(f) < 0) holdAfters.push(f); }
+  function holdAvailable(b) {
+    return !doc.hidden && b.isConnected !== false && !b.disabled &&
+      !(b.closest && b.closest('[inert]')) && !(doc.querySelector && doc.querySelector('.overlay.on')) &&
+      !(b.getClientRects && !b.getClientRects().length);
+  }
   function holdable(b, buy, after) {
     var held = false;
     b.addEventListener('pointerdown', function (e) {
-      if (!e.isPrimary || b.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      held = false; endHold();
-      var wait = 150;
+      if (holdPointer !== null || e.isPrimary === false || !holdAvailable(b) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      // A new press owns the timer, even in the shop (outside #bottom). Defer an old redraw until this gesture ends.
+      clearTimeout(holdT); clearTimeout(holdReleaseT); queueHoldAfter(holding); holding = null;
+      held = false; holdPointer = e.pointerId;
+      var version = ++holdVersion, wait = 150;
       holdT = setTimeout(function again() {
+        if (version !== holdVersion || holdPointer === null) return;
+        if (!holdAvailable(b)) { endHold(); return; }
         held = true; holding = after;
         if (!buy()) { endHold(); return; }
         wait = Math.max(45, wait * 0.93); holdT = setTimeout(again, wait);
       }, 420);
     });
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    b.onclick = function () { if (held) { held = false; return; } if (buy()) after(); };
+    b.onclick = function (e) {
+      if (!holdAvailable(b)) { held = false; endHold(); return; }
+      // Keyboard activation is independent of a previous pointer's suppressed release click.
+      if (e && e.detail === 0) { held = false; clearTimeout(holdT); clearTimeout(holdReleaseT); holdPointer = null; holdVersion++; }
+      else if (holdPointer !== null && e && e.pointerId != null && e.pointerId !== holdPointer) return;
+      if (held) { held = false; return; }
+      if (buy()) queueHoldAfter(after);
+      endHold();
+    };
   }
-  function endHold() { clearTimeout(holdT); var f = holding; holding = null; if (f) f(); }
+  function endHold() {
+    clearTimeout(holdT); clearTimeout(holdReleaseT); holdPointer = null; holdVersion++;
+    queueHoldAfter(holding); holding = null;
+    var callbacks = holdAfters; holdAfters = [];
+    callbacks.forEach(function (f) { f(); });
+  }
+  function releaseHold(e) {
+    if (holdPointer === null || e.pointerId !== holdPointer) return;
+    clearTimeout(holdT); holdPointer = null;
+    var version = holdVersion;
+    clearTimeout(holdReleaseT);
+    holdReleaseT = setTimeout(function () { if (version === holdVersion) endHold(); }, 80);
+  }
   function refreshPanels() {
     if (!G.st) return;
     if (G.mode === 'main') refreshMain();
@@ -10708,6 +10740,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   // ------------------------------------------------------------ pause
   function pause(on) {
     if (!G.st || G.st.result) return;
+    if (on) endHold();
     G.paused = on;
     if (ADS) ADS.setPlaying(!on);
     $('pauseOv').classList.toggle('on', on);
@@ -10866,13 +10899,24 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       if (at && at.tagName === 'BUTTON' && onScreen('game') && $('game').contains(at) && !doc.querySelector('.overlay.on')) at.blur();
     });
 
-    // press tracking for the panels below the garden (see pressing)
-    var letGo = 0;
-    $('bottom').addEventListener('pointerdown', function () { clearTimeout(letGo); G.press = Date.now(); });   // a quick second tap keeps the panel still too
-    // 'blur' is the window's own (no capture): a mouse press also blurs the button or garden that had focus, and that is no release
-    ['pointerup', 'pointercancel', 'blur'].forEach(function (n) {
-      root.addEventListener(n, function () { clearTimeout(holdT); clearTimeout(letGo); letGo = setTimeout(function () { G.press = 0; endHold(); }, 80); }, n !== 'blur');   // after the click this release makes
+    // press tracking for the panels below the garden (see pressing). Auxiliary fingers cannot release the owner.
+    var letGo = 0, bottomPointer = null, pressVersion = 0;
+    $('bottom').addEventListener('pointerdown', function (e) {
+      if (bottomPointer !== null || e.isPrimary === false) return;
+      clearTimeout(letGo); bottomPointer = e.pointerId; pressVersion++; G.press = Date.now();
     });
+    ['pointerup', 'pointercancel'].forEach(function (n) {
+      root.addEventListener(n, function (e) {
+        releaseHold(e);
+        if (bottomPointer === null || e.pointerId !== bottomPointer) return;
+        bottomPointer = null; var version = pressVersion;
+        clearTimeout(letGo); letGo = setTimeout(function () { if (version === pressVersion) G.press = 0; }, 80);
+      }, true);
+    });
+    // The window's own blur (not focus moving between controls) and a hidden tab both end all active presses.
+    function resetPresses() { clearTimeout(letGo); bottomPointer = null; pressVersion++; G.press = 0; endHold(); }
+    root.addEventListener('blur', resetPresses);
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden) resetPresses(); });
     var board = $('board'), down = null;
     var padState = { id:'', ready:false, previous:[], dir:'', at:0, controls:false };
     function activeOverlay() { return doc.querySelector('.overlay.on'); }

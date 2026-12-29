@@ -91,6 +91,8 @@
       }
       if (k === 'journey') {
         var j = d.journey;
+        // A damaged checkpoint must not prevent loading the rest of the player's permanent progress.
+        if (j != null && !isObj(j)) { d.journey = null; continue; }
         if (j != null && !isObj(j.camp)) j.camp = {};
         if (j != null && isObj(j)) j.week = (j.week | 0) >= 1 && (j.week | 0) <= 6 ? j.week | 0 : 0;
         if (j != null && !(isObj(j) && EK.HEROES[j.hero] && (j.stage | 0) >= 1 && (j.stage | 0) <= EK.MAXSTAGE && (j.stage === 1 ? j.carry == null : !!EK.parseCarry(j.carry)))) d.journey = null;
