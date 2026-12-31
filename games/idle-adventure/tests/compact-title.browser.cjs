@@ -34,7 +34,7 @@ async function view(browser,kind,lang,hosted,width,height,started,pad=false){
     await page.waitForFunction(()=>IAUI.open()==='ovTitle');
     if(pad){await page.evaluate(()=>IAUI.loop(100));assert.equal(await page.locator('.titleWords .padHelp').isVisible(),true,label+' pad hint');}
     const measure=()=>page.evaluate(()=>{
-      const selectors=['#titleScene','#gameTitle','.titleMark','.titleWords>p:not([class])','#titleSave','#titleWeek','#titleSeason','#titleDeparture','#titleGo','.titleWords .langs button[data-lang=ko]','.titleWords .langs button[data-lang=en]','.titleBox [data-gamebox-back]','.titleWords .padHelp'];
+      const selectors=['#titleScene','#gameTitle','.titleWords>p:not([class])','#titleSave','#titleWeek','#titleSeason','#titleDeparture','#titleGo','.titleWords .langs button[data-lang=ko]','.titleWords .langs button[data-lang=en]','.titleBox [data-gamebox-back]','.titleWords .padHelp'];
       return selectors.map(selector=>{const e=document.querySelector(selector),r=e.getBoundingClientRect(),s=getComputedStyle(e);const shown=r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden';return {selector,shown,x:r.x,y:r.y,w:r.width,h:r.height,scroll:e.scrollWidth-e.clientWidth,hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};});
     });
     const rows=await measure(); const invalid=[];

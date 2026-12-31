@@ -589,7 +589,7 @@ canvas.in3d { background:none!important; }
     </div>
     <canvas id="titleArt" width="720" height="360" aria-hidden="true"></canvas>
     <h1 class="logo" data-t="통통 원정대">통통 원정대</h1>
-    <p class="hook" data-t="벽을 튕겨 뒤를 노리고, 속성 공을 키우세요">벽을 튕겨 뒤를 노리고, 속성 공을 키우세요</p>
+    <p class="hook" data-t="벽에 튕겨서 뒤쪽 벽돌까지 깨요">벽에 튕겨서 뒤쪽 벽돌까지 깨요</p>
     <button class="big play" id="btnPlay"><span id="playLabel" data-t="놀기">놀기</span><small id="playSub"></small></button>
     <p class="pad-help" data-t="십자키로 이동 · A 놓아서 선택"></p>
     <p class="nativeKeys" data-t="Enter로 출발 · Esc로 원정 메뉴"></p>
@@ -682,7 +682,7 @@ canvas.in3d { background:none!important; }
     <p id="resGrowth" class="small res-growth hidden"></p>
     <button class="big" id="btnAgain"></button>
     <button class="ghost hidden" id="btnResShop"></button>
-    <details class="res-details"><summary data-t="전투·보상 상세">전투·보상 상세</summary>
+    <details class="res-details"><summary data-t="자세히 보기">자세히 보기</summary>
       <div id="resStats"></div><div id="resMissions"></div><div id="resRank"></div><div id="resNew" class="small"></div>
     </details>
     <div id="resAd" class="adslot"></div>
@@ -796,6 +796,7 @@ canvas.in3d { background:none!important; }
   var CSS = '.gbgift{box-sizing:border-box;width:100%;max-width:380px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;margin:0 auto;border:1px solid rgba(255,214,110,.55);border-radius:12px;background:linear-gradient(135deg,rgba(255,214,110,.2),rgba(255,150,90,.12));text-align:left;font-size:13px;line-height:1.35;color:inherit}' +
     '.gbgift b{display:block;font-size:13px}.gbgift .gbdots{display:flex;gap:3px;margin-top:3px}.gbgift .gbdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}.gbgift .gbdots i.on{background:#ffd34d}.gbgift .gbdots i.now{box-shadow:0 0 0 2px #fff3c4}' +
     '.gbgift button{flex:none;min-height:40px;width:auto;margin:0;padding:6px 14px;border:0;border-radius:10px;background:#ffd34d!important;color:#3a2600!important;font:800 14px/1.2 inherit;font-family:inherit;cursor:pointer}' +
+    '.gbgift:not(.done) b::before{content:"";display:inline-block;width:1.05em;height:1.05em;margin-right:.35em;vertical-align:-.15em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6-4-6-1.5S9 7 12 7zm0 0c1.5-4 6-4 6-1.5S15 7 12 7z%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6-4-6-1.5S9 7 12 7zm0 0c1.5-4 6-4 6-1.5S15 7 12 7z%27/%3E%3C/svg%3E") center/contain no-repeat}' +
     '.gbgift.done{opacity:.85}';
   function style(doc) {
     var at = doc.head || doc.documentElement;
@@ -816,7 +817,7 @@ canvas.in3d { background:none!important; }
     var next = (s.day % 7) + 1;
     el.className = 'gbgift' + (s.claimable ? '' : ' done');
     el.innerHTML = '<div><b></b><span></span><div class="gbdots">' + dots + '</div></div>' + (s.claimable ? '<button type="button"></button>' : '');
-    el.querySelector('b').textContent = s.claimable ? (ko ? '🎁 오늘의 선물 · ' + s.day + '일째' : '🎁 Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
+    el.querySelector('b').textContent = s.claimable ? (ko ? '오늘의 선물 · ' + s.day + '일째' : 'Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
     el.querySelector('span').textContent = s.claimable ? o.label(s.day) : (ko ? '다음에 오면: ' : 'Next visit: ') + o.label(next);
     var b = el.querySelector('button');
     if (b) {
@@ -1354,6 +1355,11 @@ canvas.in3d { background:none!important; }
       var even = key.charAt(1) === '6' ? parseKey(key.slice(1)) : null; if (!even) return null;
       even.allBricks = even.even = 1; return even;
     }
+    // Prefix 9 is prefix 8 with the later stages made tougher (PARTY.late). Journeys that began before it keep their 8 walls.
+    if (key.charAt(0) === '9') {
+      var hard = key.charAt(1) === '6' ? parseKey(key.slice(1)) : null; if (!hard) return null;
+      hard.allBricks = hard.even = hard.hard = 1; return hard;
+    }
     var m = /^([NUVL])(\d{8})$/.exec(key);
     if (m) { if (!validDayKey(m[2])) return null; return { mode: 'daily', dense: 1, big: m[1] === 'N' ? 1 : 2, det: m[1] === 'V' || m[1] === 'L' ? 1 : 0, tall: m[1] === 'L' ? 1 : 0, seed: hashSeed('day' + m[2]), world: dailyWorld(+m[2]), pool: BASE_POOL.slice(), shop: {}, day: +m[2] }; }
     // 4<day> and 5<monday>: the day's and the week's expedition on picture walls, eight boards with a pick after each
@@ -1587,7 +1593,10 @@ canvas.in3d { background:none!important; }
   function allBricksKey(key) { var p = parseKey(key); return p ? p.allBricks ? key : '7' + key : ''; }
   // the picture-wall journey a player starts or goes on with today: every brick counts and no wall towers over its neighbours
   function evenKey(key) { key = String(key); if (key.charAt(0) === '7') key = key.slice(1); return key.charAt(0) === '6' && parseKey(key) ? '8' + key : parseKey(key) ? key : ''; }
+  // the key a new journey starts on
+  function hardKey(key) { var k = evenKey(key); return k.charAt(0) === '8' ? '9' + k.slice(1) : k.charAt(0) === '9' ? k : ''; }
   function partyKeyOf(key) {
+    if (String(key).charAt(0) === '9') return parseKey(key) ? String(key) : '';
     if (/^[78]/.test(String(key))) { var up = partyKeyOf(key.slice(1)); return up ? evenKey(up) || allBricksKey(up) : ''; }
     var p = parseKey(key); if (!p || !p.chain || p.jv !== 3 || !p.big || p.trial) return '';
     if (p.party) return key.charAt(0) === '3' ? '6' + key.slice(1) : key;     // an older picture-wall journey gets resonance from its next stage
@@ -1609,7 +1618,7 @@ canvas.in3d { background:none!important; }
   }
   function countsOf(ups) { var c = {}; for (var i = 0; i < ups.length; i++) c[ups[i]] = (c[ups[i]] || 0) + 1; return c; }
   // after a cleared journey stage: the key of the next one, with what you carry
-  function nextChainKey(st) { var key = nextChainKeyOld(st); return key && st.allBricks ? key.charAt(0) === '6' ? evenKey(key) : allBricksKey(key) : key; }
+  function nextChainKey(st) { var key = nextChainKeyOld(st); return key && st.hard ? hardKey(key) : key && st.allBricks ? key.charAt(0) === '6' ? evenKey(key) : allBricksKey(key) : key; }
   function nextChainKeyOld(st) {
     if (!st || !st.chain || !st.over || st.cause !== 'clear') return '';
     var boss = stageInfo(st.stageNo).boss, h = Math.min(st.maxHearts, st.hearts + (boss ? TUNE.cHealBoss : TUNE.cHeal));
@@ -1653,6 +1662,7 @@ canvas.in3d { background:none!important; }
     };
     if (p.allBricks) st.allBricks = 1;
     if (p.even) st.even = 1;
+    if (p.hard) st.hard = 1;
     if (p.stageNo) {
       var si = stageInfo(p.stageNo);
       st.waves = si.waves; st.bossAt = si.boss ? 1 : 0;
@@ -1987,7 +1997,7 @@ canvas.in3d { background:none!important; }
   // ---------------------------------------------------------------- the picture walls (key prefix 3)
   // Every stage is one picture made of monsters, 15 across. Half pictures are 8 wide and mirrored; the rest are drawn in full.
   // s slime, b bat, t shield beetle, g golem, i imp, c treasure, X bomb, * star, o extra ball, h heart
-  var PARTY = { balls: 10, fuse: 7, bomb: 2.6, hp0: 1, hpA: 0.35, hpE: 1.9, hpP: 1.095, boss: 24, kidMax: 150, crumble: 0.18, golem: 1.6, tour: [1, 2, 3, 5, 7, 9, 11, 13], tourW: [1, 2, 4, 6, 8, 10, 12, 14] };   // how strong each board of the daily and the weekly run is, in stage numbers
+  var PARTY = { balls: 10, fuse: 7, bomb: 2.6, hp0: 1, hpA: 0.35, hpE: 1.9, hpP: 1.095, boss: 24, kidMax: 150, crumble: 0.18, golem: 1.6, late: 1.04, lateFrom: 10, tour: [1, 2, 3, 5, 7, 9, 11, 13], tourW: [1, 2, 4, 6, 8, 10, 12, 14] };   // how strong each board of the daily and the weekly run is, in stage numbers
   var PICTURES = [
     { id: 'smile', rows: ['....ssss', '..ssssss', '.sssssss', '.ssXssss', '.sssssss', '.ssbssss', '.sssbbbX', '..ssssss', '....sssh'] },
     { id: 'heart', rows: ['..iii...', '.iiiii..', '.iiXiiio', '.iiiiiii', '..iiiiii', '...iiXii', '....iiii', '.....iii', '......ii', '.......i'] },
@@ -2019,6 +2029,8 @@ canvas.in3d { background:none!important; }
   function partyNo(st) { return st.stageNo || (st.mode === 'weekly' ? PARTY.tourW : PARTY.tour)[st.stage - 1] || 1; }
   function pictureOf(n) { return PICTURES[(n - 1 - Math.floor((n - 1) / PER_LAND)) % PICTURES.length]; }
   function partyHp(n) { return PARTY.hp0 * POW(1 + PARTY.hpA * (n - 1), PARTY.hpE) * POW(PARTY.hpP, n - 1); }
+  // how tough this board's blocks are; new journeys grow a little faster after the first land
+  function partyBase(st) { var n = partyNo(st); return partyHp(n) * (st.hard && st.stageNo ? POW(PARTY.late, Math.max(0, n - PARTY.lateFrom)) : 1); }
   var CELL_OF = { s: 'slime', b: 'bat', t: 'beetle', g: 'golem', i: 'imp', c: 'crate', X: 'bomb', '*': 'slime', o: 'ball', h: 'heart' };
   function putPicture(st, rows, top, base) {
     var flip = (st.stageNo || st.stage) % 2 === 0;
@@ -2034,7 +2046,7 @@ canvas.in3d { background:none!important; }
     });
   }
   function partyWall(st) {
-    var n = partyNo(st), base = partyHp(n), tour = !st.stageNo, boss = tour ? st.stage === st.waves : stageInfo(n).boss, i, m, spare;
+    var n = partyNo(st), base = partyBase(st), tour = !st.stageNo, boss = tour ? st.stage === st.waves : stageInfo(n).boss, i, m, spare;
     st.spawnLeft = 0; st.bossDue = 0; if (!tour) st.bossAt = boss ? 1 : 0;
     if (boss) {
       var b = addEnt(st, 'boss', 5, 2, Math.max(10, Math.round(base * PARTY.boss)), 5, 3); b.name = WORLDS[st.world].boss; st.boss = b.id;
@@ -2070,7 +2082,7 @@ canvas.in3d { background:none!important; }
   }
   // a boss calls five friends to the top row now and then
   function partyHelpers(st) {
-    [1, 3, 11, 13].forEach(function (c) { if (!occupied(st, c, 0)) addEnt(st, st.helpers % 2 ? 'bat' : 'bomb', c, 0, Math.max(1, Math.round(partyHp(partyNo(st))))); });
+    [1, 3, 11, 13].forEach(function (c) { if (!occupied(st, c, 0)) addEnt(st, st.helpers % 2 ? 'bat' : 'bomb', c, 0, Math.max(1, Math.round(partyBase(st)))); });
   }
 
   // everything next to a cell once, however many cells it covers
@@ -2084,7 +2096,7 @@ canvas.in3d { background:none!important; }
   }
   function partyBoom(st, q) {
     st.events.push({ k: 'boom', id: q.id });
-    around(st, q.col, q.row, 1, 1, st.rule === 'boom' ? 2 : 1, Math.max(3, Math.ceil(partyHp(partyNo(st)) * PARTY.bomb)) * (st.rel.boom ? POW(2, st.rel.boom) : 1), 'boom', 0, q.id);
+    around(st, q.col, q.row, 1, 1, st.rule === 'boom' ? 2 : 1, Math.max(3, Math.ceil(partyBase(st) * PARTY.bomb)) * (st.rel.boom ? POW(2, st.rel.boom) : 1), 'boom', 0, q.id);
   }
   function partyFuses(st, v) {
     var left = [];
@@ -2737,7 +2749,7 @@ canvas.in3d { background:none!important; }
     return [PREFIX, st.key, st.score, log, hash36(st.key + '|' + st.score + '|' + log)].join('-');
   }
   function parseShare(code) {
-    var m = /^BB1-([78]?(?:[DENUVYLZ45]\d{8}|[36]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*))-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
+    var m = /^BB1-([789]?(?:[DENUVYLZ45]\d{8}|[36]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*\.[0-9a-z_]*|[PQRTIABOVE2]\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*\.[0-9a-z_-]*\.[0-9a-z_]*|[HWXM][0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|K\d{1,16}\.[0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z_]*|G[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}-[0-9a-z]{1,11}\.[0-9a-z]{1,11}|F[0-9a-z]{1,7}\.[mcsk][0-9a-z]{1,4}\.\d{4}[1-5]?|S\d{1,3}\.[0-9a-z]{1,4}\.\d{4}|C\d{1,3}\.[0-9a-z]{1,4}\.\d{5}\.[1-9a-z][0-9a-z]{2}\.[0-9ab]*|J\d{1,5}\.[0-9a-z]{1,4}\.[0-9a-z]{1,3}-[0-9a-z]{1,3}-[0-9a-z]{1,3}-[01]\.[0-9a-z]{1,3}-[0-9a-z]{1,3}\.[0-9a-z_]*))-(\d{1,21})-([0-9a-zXYZR]*)-([0-9a-z]{1,4})$/.exec(String(code || '').trim());
     if (!m || !parseKey(m[1])) return null;
     if (hash36(m[1] + '|' + m[2] + '|' + m[3]) !== m[4]) return null;
     return { key: m[1], score: +m[2], log: m[3] };
@@ -2765,7 +2777,7 @@ canvas.in3d { background:none!important; }
   }
 
   var api = {
-    allBricksKey: allBricksKey, evenKey: evenKey, bricksLeft: bricksLeft, RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
+    allBricksKey: allBricksKey, evenKey: evenKey, hardKey: hardKey, bricksLeft: bricksLeft, RULESET: RULESET, TUNE: TUNE, PREFIX: PREFIX, COLS: G1.COLS, ROWS: G1.ROWS, CELL: G1.CELL, W: G1.COLS * G1.CELL, H: (G1.ROWS + 1) * G1.CELL, R: G1.R, geoOf: geoOf, slotsOf: slotsOf,
     BRANCHES: BRANCHES, BRANCH_IDS: BRANCH_IDS, RELICS: RELICS, RELIC_IDS: RELIC_IDS, RESON: RESON, RES_AT: RES_AT, resCount: resCount, resOf: resOf, resAfter: resAfter, journeyKeyK: journeyKeyK, freeKeyG: freeKeyG, dailyKeyE: dailyKeyE, journeyKeyP: journeyKeyP, freeKeyH: freeKeyH, dailyKeyN: dailyKeyN, journeyKeyQ: journeyKeyQ, freeKeyW: freeKeyW, dailyKeyU: dailyKeyU,
     weeklyKey: weeklyKey, weeklyKeyY: weeklyKeyY, dailyKeyV: dailyKeyV, journeyKeyR: journeyKeyR, freeKeyX: freeKeyX, mondayOf: mondayOf, weekRule: weekRule, WEEK_RULES: WEEK_RULES, fpow: fpow, AWAKE_NAMES: AWAKE_NAMES, AIMS: AIMS, AIM: AIM, STAGES: STAGES, STARS: STARS, LANDS: LANDS, PER_LAND: PER_LAND, STAGE_COUNT: STAGE_COUNT, stageInfo: stageInfo, stageKey: stageKey, chainKey: chainKey, journeyKey: journeyKey, balancedJourneyKey: balancedJourneyKey, tacticalJourneyKey: tacticalJourneyKey, courseJourneyKey: courseJourneyKey, arcJourneyKey: arcJourneyKey, extendedJourneyKey: extendedJourneyKey, partyJourneyKey: partyJourneyKey, partyKeyOf: partyKeyOf, FUSED: FUSED, FUSED_IDS: FUSED_IDS, LV_IDS: LV_IDS, fuseOf: fuseOf, soloBall: soloBall, PARTY: PARTY, PICTURES: PICTURES, pictureOf: pictureOf, trialKey:trialKey, journeyKeyT: journeyKeyT, journeyKeyJ: journeyKeyJ, freeKeyF: freeKeyF, MAXPHYS: MAXPHYS, ballListW: ballListW, lvMul: lvMul, ballCopies: ballCopies, ballTier: ballTier, hitBy: hitBy, applyUp: applyUp, STAGE_MAX: STAGE_MAX, nextChainKey: nextChainKey, picksBefore: picksBefore,
     FOES: FOES, FOE_IDS: FOE_IDS, WORLDS: WORLDS, WORLD_IDS: WORLD_IDS, BALLS: BALLS, BALL_IDS: BALL_IDS, UPS: UPS, UP_IDS: UP_IDS,
@@ -4203,7 +4215,7 @@ canvas.in3d { background:none!important; }
   'use strict';
   var KEY = 'gamebox:lang';
   var EN = {
-    '벽을 튕겨 뒤를 노리고, 속성 공을 키우세요': 'Bank off walls. Build an elemental volley.',
+    '벽에 튕겨서 뒤쪽 벽돌까지 깨요': 'Bounce off the walls to reach the bricks behind.',
     '수집 목표': 'Collection goals', '원소 공명': 'Element resonance', '같은 원소의 공을 여러 번 고르면 깨어나요.': 'Pick the same element often and it wakes.',
     '불 공명': 'Fire resonance', '얼음 공명': 'Ice resonance', '번개 공명': 'Thunder resonance', '분열 공명': 'Split resonance', '관통 공명': 'Pierce resonance', '쇠 공명': 'Iron resonance',
     '몬스터가 쓰러지면 가까운 {n}마리에게 불씨가 튀어요': 'A fallen monster throws embers at {n} neighbours',
@@ -4350,7 +4362,7 @@ canvas.in3d { background:none!important; }
       "오늘은 여기까지": "That's it for now",
       "새 땅이 열렸어요: {name}": "New land unlocked: {name}",
       "{name} ★{n}이 열렸어요": "{name} ★{n} unlocked",
-      "전투·보상 상세": "Battle and reward details",
+      "자세히 보기": "Details",
       "최고 기록!": "New record!",
       "오늘의 원정 기록": "Daily trip score saved",
       "다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.": "Next run starts at stage 1. Your candy, shop boosts and stars all stay.",
@@ -5002,7 +5014,7 @@ canvas.in3d { background:none!important; }
       }
     }
     d.journey = null;
-    return B.evenKey(B.partyJourneyKey(1, pool, lv));
+    return B.hardKey(B.partyJourneyKey(1, pool, lv));
   }
   function startJourney() {
     if(!st)refreshFromDisk();
@@ -5024,7 +5036,7 @@ canvas.in3d { background:none!important; }
     if(s.over){d.run=null;save();return startFree();}
     begin(s, d.run && d.run.journey);
     if(storageState){saveWarning();return true;}
-    toast(typeof pending === 'number' && isFinite(pending) && pending >= 0 && pending <= s.score ? words('지난 발사 계산 완료 · 점수 +', 'Previous volley settled · score +') + fmt(Math.max(0, s.score - pending)) : T('하던 곳부터 이어서 해요'), 4000); return true;
+    toast(typeof pending === 'number' && isFinite(pending) && pending >= 0 && pending <= s.score ? words('지난 발사 점수 +', 'Last volley +') + fmt(Math.max(0, s.score - pending)) : T('하던 곳부터 이어서 해요'), 4000); return true;
   }
   function bannerText() {
     if (st.stageNo) return (st.allBricks ? '' : words('이전 규칙 · ', 'Original rules · ')) + T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.bossAt ? ' · ' + T('두목') : st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '');
@@ -6255,7 +6267,7 @@ canvas.in3d { background:none!important; }
   function paintResultGrowth(jr,hasNext,earned){
     var showGrowth=jr&&!storageState;
     $('resGrowth').classList.toggle('hidden',!showGrowth);$('btnResShop').classList.toggle('hidden',!showGrowth);
-    if(showGrowth){growthPrompt('resGrowth',hasNext,earned);$('btnResShop').textContent=words('성장과 강화 보기','View growth and upgrades');}
+    if(showGrowth){growthPrompt('resGrowth',hasNext,earned);$('btnResShop').textContent=words('상점에서 강화하기','Upgrade in the shop');}
   }
   var resultGrowth=null;
   function finish() {

@@ -25,7 +25,7 @@
       "cg.datedConflict":"저장 상태가 바뀌었거나 확인되지 않아요. 기존 저장을 덮어쓰지 않았어요.",
       "cg.challengeResume":"저장된 웨이브 {n} 이어하기",
       "cg.challengeGoal":"첫 기록에 도전",
-      "cg.pitch":"소환은 운, 배치는 전략. 등불을 합치고 길목을 지켜요.",
+      "cg.pitch":"등불을 뽑아 길가에 놓고, 같은 것끼리 합쳐서 정원을 지켜요.",
       "cg.firstGoal":"첫 목표: 같은 등불 둘을 합치고 첫 웨이브 막기",
       "cg.lesson":"첫 등불 키우기 · {n}/4",
       "input.explicitMerge":"빈 칸에 배치해 주세요. 합성은 합성 버튼으로 선택해요.",
@@ -51,9 +51,9 @@
       'placement.details': '등불 수치와 범위',
       'placement.ground': '길의 {n}%에 닿아요',
       'placement.air': '하늘길 {n}%',
-      'placement.lowAir': '대공 피해 60%',
-      'placement.noAir': '대공 불가',
-      'placement.note': '범위 안 이동 거리 비율 · 피해 예측 아님',
+      'placement.lowAir': '하늘 적에게는 피해 60%',
+      'placement.noAir': '하늘 적은 못 맞혀요',
+      'placement.note': '사거리에 들어오는 길의 비율',
       'placement.delta': '{name}: 지상 {a} → {b}% / 비행 {c} → {d}%',
       'drag.paths': '{name}: 지상 경로 {a} → {b}',
       'field.title': '수호자의 전술 수첩', 'field.entry': '그림자가 나오는 관문',
@@ -62,7 +62,7 @@
       'end.kickerClear': '정원 방어 완료', 'end.kickerChapter': '챕터 방어 완료', 'end.kickerRetreat': '원정 기록',
       'end.kickerTrial': '도전 기록', 'end.onward': '다음 정원', 'end.onwardNote': '챕터 {c} / 스테이지 {s}',
 
-      'goal.place': '손패에서 등불을 골라 빈 칸에 배치하세요', 'goal.twin': '같은 등불을 한 번 더 소환하세요', 'goal.merge': '합치기 버튼으로 두 등불을 강화하세요',
+      'goal.place': '손에 든 등불을 골라 빈 칸에 놓으세요', 'goal.twin': '같은 등불을 한 번 더 소환하세요', 'goal.merge': '합치기 버튼으로 두 등불을 강화하세요',
       'goal.clear': '웨이브 {n} 방어 완료', 'goal.next': '다음 적: {enemy}',
       'drag.swapPreview': '{name}와 자리 교환', 'drag.movePreview': '빈 칸으로 이동', 'drag.more': '사거리와 겹치는 길 구간 증가 {a} → {b}', 'drag.count': '사거리와 겹치는 길 구간 {a} → {b}',
       'formation.title': '전술 배치 A / B', 'formation.hint': '적이 없을 때 저장 · 배치를 바꿔 보고 한 번에 되돌려요. 등불을 합치거나 팔면 다시 저장하세요.',
@@ -156,7 +156,7 @@
       'game.stats.dmg': '피해', 'game.stats.dps': '초당 피해', 'game.stats.rate': '속도', 'game.stats.range': '사거리', 'game.stats.slow': '둔화', 'game.stats.income': '수입', 'game.stats.splash': '범위', 'game.stats.kills': '처치', 'game.stats.dealt': '누적 피해',
       'game.grade': '★{g}', 'game.air': '하늘',
       'kup.title': '종류별 강화', 'kup.lv': 'Lv {n}', 'kup.next': 'Lv {n}까지 {k}', 'kup.cost': '{n}', 'kup.max': '',
-      'kup.great': '대성공! +2 레벨', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 기본공격 지표 {a} → {b}',
+      'kup.great': '대성공! +2 레벨', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 기본 공격력 {a} → {b}',
       'kup.milestone': '새 능력: {ab}', 'kup.star': '별 등급 상승!', 'kup.pick': '하나를 골라요', 'kup.pickTitle': '{name} Lv {n} 보너스',
       'kup.owned': '이 종류 등불 {n}개', 'kup.none': '아직 이 종류 등불이 없어요',
       'leg.tier.1': '전설', 'leg.tier.2': '신화', 'leg.tier.3': '태초',
@@ -227,7 +227,7 @@
       "cg.datedConflict":"The save changed or could not be verified. The previous run was not overwritten.",
       "cg.challengeResume":"Resume saved wave {n}",
       "cg.challengeGoal":"Set your first record",
-      "cg.pitch":"Lucky summons. Clever placement. Merge lanterns and hold the winding path.",
+      "cg.pitch":"Summon lanterns, set them by the path and merge matching ones to hold the garden.",
       "cg.firstGoal":"First goal: merge a pair, then defend your first wave",
       "cg.lesson":"First lantern · {n}/4",
       "input.explicitMerge":"Choose an empty tile. Use the Merge button to combine lanterns.",
@@ -358,7 +358,7 @@
       'game.stats.dmg': 'Damage', 'game.stats.dps': 'DPS', 'game.stats.rate': 'Speed', 'game.stats.range': 'Range', 'game.stats.slow': 'Slow', 'game.stats.income': 'Income', 'game.stats.splash': 'Splash', 'game.stats.kills': 'Defeats', 'game.stats.dealt': 'Total dmg',
       'game.grade': '★{g}', 'game.air': 'Air',
       'kup.title': 'Upgrade by type', 'kup.lv': 'Lv {n}', 'kup.next': '{k} to Lv {n}', 'kup.cost': '{n}', 'kup.max': '',
-      'kup.great': 'Great success! +2 levels', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 basic-attack index {a} → {b}',
+      'kup.great': 'Great success! +2 levels', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 basic attack {a} → {b}',
       'kup.milestone': 'New skill: {ab}', 'kup.star': 'Star rank up!', 'kup.pick': 'Pick one', 'kup.pickTitle': '{name} Lv {n} bonus',
       'kup.owned': '{n} of this kind on the field', 'kup.none': 'None of this kind yet',
       'leg.tier.1': 'Legendary', 'leg.tier.2': 'Mythic', 'leg.tier.3': 'Primordial',
@@ -633,9 +633,9 @@
   S.ko["plan.materialHand"]="재료: 손의 {name} ★{g}"; S.en["plan.materialHand"]="Uses {name} ★{g} from hand";
   S.ko["plan.fieldCount"]="정원 {a} → {b}개"; S.en["plan.fieldCount"]="Field {a} → {b}";
   S.ko["plan.afterReach"]="합성 후: 길 {ground}% · 하늘길 {air}%"; S.en["plan.afterReach"]="After merge: ground {ground}% · air {air}%";
-  S.ko["plan.mergeNote"]="경로 비율은 피해 예측이 아니에요. 두 위치가 한 위치로 모이는 점도 보세요."; S.en["plan.mergeNote"]="Path coverage is not damage. Two firing positions become one when the material is on the field.";
-  S.ko["plan.airReady"]="대공 등불 사거리가 비행 경로를 덮는지 확인해요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
-  S.ko["plan.airLow"]="일반 등불은 공중 효율이 낮아요. 대공 등불을 비행 경로 곁에 배치해요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";
+  S.ko["plan.mergeNote"]="합치면 두 자리가 한 자리로 줄어요."; S.en["plan.mergeNote"]="Merging turns two firing spots into one.";
+  S.ko["plan.airReady"]="하늘길이 하늘 적을 치는 등불의 사거리에 드는지 보세요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
+  S.ko["plan.airLow"]="보통 등불은 하늘 적에게 약해요. 하늘을 치는 등불을 하늘길 옆에 놓으세요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";
   S.ko["plan.armor"]="갑옷에는 작은 연타보다 강한 한 발이나 방어 무시 수단을 확인해요"; S.en["plan.armor"]="Armor favors a strong hit or an armor-piercing option over weak repeated hits";
   S.ko["plan.heal"]="같은 적은 치료를 받을수록 회복량이 줄어요"; S.en["plan.heal"]="Heals on the same shadow fade over time";
   S.ko["plan.shield"]="보호막이 회복되기 전에 같은 적을 집중 공격해요"; S.en["plan.shield"]="Focus the same enemy before its shield recovers";
@@ -655,7 +655,7 @@
   S.ko["audit.outcome"]="도달 웨이브 {n} / 완료 웨이브 {d}"; S.en["audit.outcome"]="Wave reached {n} / waves cleared {d}";
   S.ko["audit.carryTitle"]="다음 정원으로 함께 가요"; S.en["audit.carryTitle"]="Carried to the next garden";
   S.ko["audit.carrySummary"]="금화 {g}, 등불 심장 {l}개로 시작"; S.en["audit.carrySummary"]="Start with {g} gold and {l} heart lights";
-  S.ko['tactics.full']='정원이 가득 찼어요. 소환한 등불은 손패에 보관했어요. 합성하거나 판매해 자리를 만드세요.';
+  S.ko['tactics.full']='정원이 가득 찼어요. 새 등불은 손에 들고 있어요. 합치거나 팔아서 자리를 만드세요.';
   S.en['tactics.full']='Garden full: the summoned lantern is safe in your hand. Merge or sell to free a tile.';
   S.ko['game.mergeAll']='모두 합치기'; S.en['game.mergeAll']='Merge all';
   S.ko['game.mergeAllAria']='같은 등불끼리 모두 합치기, {n}번'; S.en['game.mergeAllAria']='Merge every pair of twins, {n} merges';

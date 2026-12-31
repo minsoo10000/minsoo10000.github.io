@@ -12,7 +12,7 @@
   var STR = {
     ko: {
       title: '작은 게임 상자',
-      hello: ['오늘은 뭐 하고 놀까?', '딱 한 판만 할까?', '오늘 기록 깨러 가 볼까?', '어서 와, 기다렸어!'],
+      hello: ['오늘은 뭐 하고 놀까?', '딱 한 판만 할까?', '오늘 기록 깨러 가 볼까?'],
       lang: '언어',
       continueHead: '최근에 연 게임',
       continueBtn: '게임 열기',
@@ -86,7 +86,7 @@
     },
     en: {
       title: 'Little Game Box',
-      hello: ['What shall we play today?', 'Just one quick round?', 'Ready to beat your best?', 'Welcome back, I missed you!'],
+      hello: ['What shall we play today?', 'Just one quick round?', 'Ready to beat your best?'],
       lang: 'Language',
       continueHead: 'Recently opened',
       continueBtn: 'Open game',

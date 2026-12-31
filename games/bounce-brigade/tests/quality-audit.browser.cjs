@@ -19,8 +19,8 @@ if(version==='after'){
 assert.equal(await p.locator('.iconRow .ic svg').count(),5);
 assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)));
 await p.locator('#btnSpeed').click();await p.keyboard.press('ArrowRight');const shots=await p.evaluate(()=>BBUI.state().shots);await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>BBUI.state().shots),shots+1);
-const atFire=await p.evaluate(()=>({score:BBUI.state().score,key:BBS.KEY}));await p.reload();await p.locator('#btnPlay').click();const settled=await p.evaluate(()=>({score:BBUI.state().score,toast:document.getElementById('toast').textContent}));assert.match(settled.toast,/Previous volley settled/);assert(settled.score>=atFire.score);
-await p.reload();await p.locator('#btnPlay').click();assert.equal(await p.evaluate(()=>BBUI.state().score),settled.score);assert.doesNotMatch(await p.locator('#toast').textContent(),/Previous volley settled/);
+const atFire=await p.evaluate(()=>({score:BBUI.state().score,key:BBS.KEY}));await p.reload();await p.locator('#btnPlay').click();const settled=await p.evaluate(()=>({score:BBUI.state().score,toast:document.getElementById('toast').textContent}));assert.match(settled.toast,/Last volley \+/);assert(settled.score>=atFire.score);
+await p.reload();await p.locator('#btnPlay').click();assert.equal(await p.evaluate(()=>BBUI.state().score),settled.score);assert.doesNotMatch(await p.locator('#toast').textContent(),/Last volley \+/);
 // Two zero-damage volleys show one valid bank route, then input immediately dismisses it.
 await p.evaluate(()=>{BBUI.data().run=null;BBUI.start(BB.tacticalJourneyKey(1,BB.BASE_POOL),false);const s=BBUI.state(),e=s.ents.find(e=>BB.FOES[e.t].kind==='m');e.col=3;e.row=0;e.w=3;e.h=1;e.hp=e.max=100000;s.ents=[e];s.spawnLeft=0;s.bossAt=s.stage;s.helpers=5;BB.rebuild(s);BBUI.aim(90);__raf.splice(0).forEach(f=>f(1000))});
 assert.doesNotMatch(await p.locator('#volleyReadout').textContent(),/Example/);

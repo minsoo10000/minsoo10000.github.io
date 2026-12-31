@@ -204,11 +204,11 @@ test('a cleared stage carries every lantern, the gold and the upgrades', () => {
 });
 test('light shards grow with distance and never run out; permanent upgrades have no cap', () => {
   assert.strictEqual(LG.runShards(0), 0);
-  assert.strictEqual(LG.runShards(15), 55);
-  assert.strictEqual(LG.runShards(60), 360);
+  assert.strictEqual(LG.runShards(15), 440);
+  assert.strictEqual(LG.runShards(60), 2880);
   for (let n = 1; n < 500; n++) assert.ok(LG.runShards(n) > LG.runShards(n - 1));
   assert.ok(Number.isFinite(LG.runShards(1e9)));
-  assert.deepStrictEqual([0, 1, 2, 3].map(LG.metaCost), [8, 13, 20, 29]);
+  assert.deepStrictEqual([0, 1, 2, 3].map(LG.metaCost), [8, 12, 16, 20]);
   assert.ok(Number.isFinite(LG.metaCost(1e9)));
   const strong = LG.createGame(LG.stageAt(0), { seed: 3, rules: 4, meta: { pow: 1e6, gold: 1e6, life: 1e6, luck: 1e6, bounty: 1e6 } });
   assert.ok(Number.isFinite(strong.gold) && Number.isFinite(strong.lives) && strong.lives > 20);

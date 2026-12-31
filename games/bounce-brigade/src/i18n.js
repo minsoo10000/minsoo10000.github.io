@@ -5,7 +5,7 @@
   'use strict';
   var KEY = 'gamebox:lang';
   var EN = {
-    '벽을 튕겨 뒤를 노리고, 속성 공을 키우세요': 'Bank off walls. Build an elemental volley.',
+    '벽에 튕겨서 뒤쪽 벽돌까지 깨요': 'Bounce off the walls to reach the bricks behind.',
     '수집 목표': 'Collection goals', '원소 공명': 'Element resonance', '같은 원소의 공을 여러 번 고르면 깨어나요.': 'Pick the same element often and it wakes.',
     '불 공명': 'Fire resonance', '얼음 공명': 'Ice resonance', '번개 공명': 'Thunder resonance', '분열 공명': 'Split resonance', '관통 공명': 'Pierce resonance', '쇠 공명': 'Iron resonance',
     '몬스터가 쓰러지면 가까운 {n}마리에게 불씨가 튀어요': 'A fallen monster throws embers at {n} neighbours',
@@ -152,7 +152,7 @@
       "오늘은 여기까지": "That's it for now",
       "새 땅이 열렸어요: {name}": "New land unlocked: {name}",
       "{name} ★{n}이 열렸어요": "{name} ★{n} unlocked",
-      "전투·보상 상세": "Battle and reward details",
+      "자세히 보기": "Details",
       "최고 기록!": "New record!",
       "오늘의 원정 기록": "Daily trip score saved",
       "다음 도전은 스테이지 1부터예요. 사탕, 상점 강화, 별은 그대로 남아요.": "Next run starts at stage 1. Your candy, shop boosts and stars all stay.",

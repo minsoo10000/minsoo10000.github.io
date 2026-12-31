@@ -1758,7 +1758,6 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       <button class="iconbtn round" id="btnSettings" data-i18n-aria="title.settings"><svg><use href="#i-gear"/></svg></button></div>
     <div class="hero"><canvas id="titleArt" width="340" height="214" aria-hidden="true"></canvas></div>
     <div class="titleCopy">
-      <p class="edition" data-i18n="title.edition"></p>
       <h1 class="logo" data-i18n="app.title"></h1>
       <p class="tag title-pitch" data-i18n="cg.pitch"></p>
       <p class="tag" id="titleReturnHint"></p>
@@ -1851,7 +1850,6 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
         <div class="act"><button class="sell" id="tpSell"></button><button class="go" id="tpMerge" data-i18n="game.merge"></button></div>
       </div>
       <section id="fieldNotes">
-        <p class="edition" data-i18n="field.title"></p>
         <dl><div><dt data-i18n="field.entry"></dt><dd data-i18n="field.entryNote"></dd></div>
         <div><dt data-i18n="field.lanterns"></dt><dd data-i18n="field.lanternsNote"></dd></div></dl>
       </section>
@@ -1902,7 +1900,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 
   <div class="overlay" id="pauseOv" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="dialog">
     <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div><p class="gamebox-save-note" data-gamebox-save-note role="status" hidden></p>
-    <p class="edition" data-i18n="native.intermission"></p><h2 id="pauseTitle" data-i18n="pause.title"></h2><p id="pausePlace" class="pausePlace"></p><div id="pauseSnapshot" class="pauseSnapshot"></div>
+    <h2 id="pauseTitle" data-i18n="pause.title"></h2><p id="pausePlace" class="pausePlace"></p><div id="pauseSnapshot" class="pauseSnapshot"></div>
     <button class="big" id="pResume" data-i18n="pause.resume"></button><button class="ghost" id="pQuit" data-i18n="pause.quit"></button>
     <div class="toggle"><span data-i18n="set.sound"></span><button class="sw" id="pSound" data-i18n-aria="set.sound"></button></div>
     <div class="toggle"><span data-i18n="set.music"></span><button class="sw" id="pMusic" data-i18n-aria="set.music"></button></div>
@@ -1916,7 +1914,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   </div></div>
 
   <div class="overlay" id="endOv" role="dialog" aria-modal="true" aria-labelledby="eTitle"><div class="dialog">
-    <p class="edition" id="eKicker"></p>
+    
     <h2 id="eTitle"></h2>
     <div class="bigstars" id="eStars"></div>
     <p class="tag" id="eText" style="margin:0"></p>
@@ -1996,6 +1994,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   var CSS = '.gbgift{box-sizing:border-box;width:100%;max-width:380px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;margin:0 auto;border:1px solid rgba(255,214,110,.55);border-radius:12px;background:linear-gradient(135deg,rgba(255,214,110,.2),rgba(255,150,90,.12));text-align:left;font-size:13px;line-height:1.35;color:inherit}' +
     '.gbgift b{display:block;font-size:13px}.gbgift .gbdots{display:flex;gap:3px;margin-top:3px}.gbgift .gbdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}.gbgift .gbdots i.on{background:#ffd34d}.gbgift .gbdots i.now{box-shadow:0 0 0 2px #fff3c4}' +
     '.gbgift button{flex:none;min-height:40px;width:auto;margin:0;padding:6px 14px;border:0;border-radius:10px;background:#ffd34d!important;color:#3a2600!important;font:800 14px/1.2 inherit;font-family:inherit;cursor:pointer}' +
+    '.gbgift:not(.done) b::before{content:"";display:inline-block;width:1.05em;height:1.05em;margin-right:.35em;vertical-align:-.15em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6-4-6-1.5S9 7 12 7zm0 0c1.5-4 6-4 6-1.5S15 7 12 7z%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6-4-6-1.5S9 7 12 7zm0 0c1.5-4 6-4 6-1.5S15 7 12 7z%27/%3E%3C/svg%3E") center/contain no-repeat}' +
     '.gbgift.done{opacity:.85}';
   function style(doc) {
     var at = doc.head || doc.documentElement;
@@ -2016,7 +2015,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     var next = (s.day % 7) + 1;
     el.className = 'gbgift' + (s.claimable ? '' : ' done');
     el.innerHTML = '<div><b></b><span></span><div class="gbdots">' + dots + '</div></div>' + (s.claimable ? '<button type="button"></button>' : '');
-    el.querySelector('b').textContent = s.claimable ? (ko ? '🎁 오늘의 선물 · ' + s.day + '일째' : '🎁 Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
+    el.querySelector('b').textContent = s.claimable ? (ko ? '오늘의 선물 · ' + s.day + '일째' : 'Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
     el.querySelector('span').textContent = s.claimable ? o.label(s.day) : (ko ? '다음에 오면: ' : 'Next visit: ') + o.label(next);
     var b = el.querySelector('button');
     if (b) {
@@ -3613,15 +3612,17 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     return Math.round(lv.dmg != null ? lv.dmg / (lv.rate || 1) * (1 + (lv.multi || 0)) * (1 + 2 * (lv.crit || 0)) : (lv.dpsMax + lv.dpsMin) / 2);
   }
   var PITY = 10;
+  var SHARD_RATE = 8;
   var SHINY = 1 / 40;   // rules 8: chance a summon is a sparkle lantern (looks only, kept through merges)
   function pityLeft(st) { return PITY - ((st.summons || 0) % PITY); }
   // light shards (permanent upgrade currency) for an adventure that cleared n stages: more the further it got
   function runShards(n) {
     n = Math.max(0, Math.floor(n) || 0);
     var F = Math.floor(n / STAGE_N), r = n - F * STAGE_N;
-    return 2 * n + STAGE_N * F * (F + 1) / 2 + r * (F + 1) + 5 * F;
+    return SHARD_RATE * (2 * n + STAGE_N * F * (F + 1) / 2 + r * (F + 1) + 5 * F);
   }
-  function metaCost(L) { L = Math.max(0, L | 0); return 8 + 4 * L + L * L; }
+  // the price climbs by a steady step, so five to ten adventures of upgrades are enough to reach the end of chapter 5
+  function metaCost(L) { L = Math.max(0, L | 0); return 8 + 4 * L; }
   // rules 7: a lucky summon now and then skips straight to a high grade (one below the best lantern you own,
   // at least ★3), from the 11th summon of a run on. Its chance starts at 1% and the permanent Jackpot upgrade raises it with no top (it nears 50%).
   function luckyChance(st) { var L = st.meta ? (st.meta.lucky || 0) : 0; return (1 + L * 0.5) / (100 + L); }
@@ -4971,7 +4972,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       "cg.datedConflict":"저장 상태가 바뀌었거나 확인되지 않아요. 기존 저장을 덮어쓰지 않았어요.",
       "cg.challengeResume":"저장된 웨이브 {n} 이어하기",
       "cg.challengeGoal":"첫 기록에 도전",
-      "cg.pitch":"소환은 운, 배치는 전략. 등불을 합치고 길목을 지켜요.",
+      "cg.pitch":"등불을 뽑아 길가에 놓고, 같은 것끼리 합쳐서 정원을 지켜요.",
       "cg.firstGoal":"첫 목표: 같은 등불 둘을 합치고 첫 웨이브 막기",
       "cg.lesson":"첫 등불 키우기 · {n}/4",
       "input.explicitMerge":"빈 칸에 배치해 주세요. 합성은 합성 버튼으로 선택해요.",
@@ -4997,9 +4998,9 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'placement.details': '등불 수치와 범위',
       'placement.ground': '길의 {n}%에 닿아요',
       'placement.air': '하늘길 {n}%',
-      'placement.lowAir': '대공 피해 60%',
-      'placement.noAir': '대공 불가',
-      'placement.note': '범위 안 이동 거리 비율 · 피해 예측 아님',
+      'placement.lowAir': '하늘 적에게는 피해 60%',
+      'placement.noAir': '하늘 적은 못 맞혀요',
+      'placement.note': '사거리에 들어오는 길의 비율',
       'placement.delta': '{name}: 지상 {a} → {b}% / 비행 {c} → {d}%',
       'drag.paths': '{name}: 지상 경로 {a} → {b}',
       'field.title': '수호자의 전술 수첩', 'field.entry': '그림자가 나오는 관문',
@@ -5008,7 +5009,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'end.kickerClear': '정원 방어 완료', 'end.kickerChapter': '챕터 방어 완료', 'end.kickerRetreat': '원정 기록',
       'end.kickerTrial': '도전 기록', 'end.onward': '다음 정원', 'end.onwardNote': '챕터 {c} / 스테이지 {s}',
 
-      'goal.place': '손패에서 등불을 골라 빈 칸에 배치하세요', 'goal.twin': '같은 등불을 한 번 더 소환하세요', 'goal.merge': '합치기 버튼으로 두 등불을 강화하세요',
+      'goal.place': '손에 든 등불을 골라 빈 칸에 놓으세요', 'goal.twin': '같은 등불을 한 번 더 소환하세요', 'goal.merge': '합치기 버튼으로 두 등불을 강화하세요',
       'goal.clear': '웨이브 {n} 방어 완료', 'goal.next': '다음 적: {enemy}',
       'drag.swapPreview': '{name}와 자리 교환', 'drag.movePreview': '빈 칸으로 이동', 'drag.more': '사거리와 겹치는 길 구간 증가 {a} → {b}', 'drag.count': '사거리와 겹치는 길 구간 {a} → {b}',
       'formation.title': '전술 배치 A / B', 'formation.hint': '적이 없을 때 저장 · 배치를 바꿔 보고 한 번에 되돌려요. 등불을 합치거나 팔면 다시 저장하세요.',
@@ -5102,7 +5103,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'game.stats.dmg': '피해', 'game.stats.dps': '초당 피해', 'game.stats.rate': '속도', 'game.stats.range': '사거리', 'game.stats.slow': '둔화', 'game.stats.income': '수입', 'game.stats.splash': '범위', 'game.stats.kills': '처치', 'game.stats.dealt': '누적 피해',
       'game.grade': '★{g}', 'game.air': '하늘',
       'kup.title': '종류별 강화', 'kup.lv': 'Lv {n}', 'kup.next': 'Lv {n}까지 {k}', 'kup.cost': '{n}', 'kup.max': '',
-      'kup.great': '대성공! +2 레벨', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 기본공격 지표 {a} → {b}',
+      'kup.great': '대성공! +2 레벨', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 기본 공격력 {a} → {b}',
       'kup.milestone': '새 능력: {ab}', 'kup.star': '별 등급 상승!', 'kup.pick': '하나를 골라요', 'kup.pickTitle': '{name} Lv {n} 보너스',
       'kup.owned': '이 종류 등불 {n}개', 'kup.none': '아직 이 종류 등불이 없어요',
       'leg.tier.1': '전설', 'leg.tier.2': '신화', 'leg.tier.3': '태초',
@@ -5173,7 +5174,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       "cg.datedConflict":"The save changed or could not be verified. The previous run was not overwritten.",
       "cg.challengeResume":"Resume saved wave {n}",
       "cg.challengeGoal":"Set your first record",
-      "cg.pitch":"Lucky summons. Clever placement. Merge lanterns and hold the winding path.",
+      "cg.pitch":"Summon lanterns, set them by the path and merge matching ones to hold the garden.",
       "cg.firstGoal":"First goal: merge a pair, then defend your first wave",
       "cg.lesson":"First lantern · {n}/4",
       "input.explicitMerge":"Choose an empty tile. Use the Merge button to combine lanterns.",
@@ -5304,7 +5305,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'game.stats.dmg': 'Damage', 'game.stats.dps': 'DPS', 'game.stats.rate': 'Speed', 'game.stats.range': 'Range', 'game.stats.slow': 'Slow', 'game.stats.income': 'Income', 'game.stats.splash': 'Splash', 'game.stats.kills': 'Defeats', 'game.stats.dealt': 'Total dmg',
       'game.grade': '★{g}', 'game.air': 'Air',
       'kup.title': 'Upgrade by type', 'kup.lv': 'Lv {n}', 'kup.next': '{k} to Lv {n}', 'kup.cost': '{n}', 'kup.max': '',
-      'kup.great': 'Great success! +2 levels', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 basic-attack index {a} → {b}',
+      'kup.great': 'Great success! +2 levels', 'kup.done': '{name} Lv {n}', 'kup.dmg': '★1 basic attack {a} → {b}',
       'kup.milestone': 'New skill: {ab}', 'kup.star': 'Star rank up!', 'kup.pick': 'Pick one', 'kup.pickTitle': '{name} Lv {n} bonus',
       'kup.owned': '{n} of this kind on the field', 'kup.none': 'None of this kind yet',
       'leg.tier.1': 'Legendary', 'leg.tier.2': 'Mythic', 'leg.tier.3': 'Primordial',
@@ -5579,9 +5580,9 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   S.ko["plan.materialHand"]="재료: 손의 {name} ★{g}"; S.en["plan.materialHand"]="Uses {name} ★{g} from hand";
   S.ko["plan.fieldCount"]="정원 {a} → {b}개"; S.en["plan.fieldCount"]="Field {a} → {b}";
   S.ko["plan.afterReach"]="합성 후: 길 {ground}% · 하늘길 {air}%"; S.en["plan.afterReach"]="After merge: ground {ground}% · air {air}%";
-  S.ko["plan.mergeNote"]="경로 비율은 피해 예측이 아니에요. 두 위치가 한 위치로 모이는 점도 보세요."; S.en["plan.mergeNote"]="Path coverage is not damage. Two firing positions become one when the material is on the field.";
-  S.ko["plan.airReady"]="대공 등불 사거리가 비행 경로를 덮는지 확인해요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
-  S.ko["plan.airLow"]="일반 등불은 공중 효율이 낮아요. 대공 등불을 비행 경로 곁에 배치해요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";
+  S.ko["plan.mergeNote"]="합치면 두 자리가 한 자리로 줄어요."; S.en["plan.mergeNote"]="Merging turns two firing spots into one.";
+  S.ko["plan.airReady"]="하늘길이 하늘 적을 치는 등불의 사거리에 드는지 보세요"; S.en["plan.airReady"]="Check that air lantern range covers the flight path";
+  S.ko["plan.airLow"]="보통 등불은 하늘 적에게 약해요. 하늘을 치는 등불을 하늘길 옆에 놓으세요"; S.en["plan.airLow"]="Ordinary lanterns have low air damage. Place an air lantern beside the flight path";
   S.ko["plan.armor"]="갑옷에는 작은 연타보다 강한 한 발이나 방어 무시 수단을 확인해요"; S.en["plan.armor"]="Armor favors a strong hit or an armor-piercing option over weak repeated hits";
   S.ko["plan.heal"]="같은 적은 치료를 받을수록 회복량이 줄어요"; S.en["plan.heal"]="Heals on the same shadow fade over time";
   S.ko["plan.shield"]="보호막이 회복되기 전에 같은 적을 집중 공격해요"; S.en["plan.shield"]="Focus the same enemy before its shield recovers";
@@ -5601,7 +5602,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   S.ko["audit.outcome"]="도달 웨이브 {n} / 완료 웨이브 {d}"; S.en["audit.outcome"]="Wave reached {n} / waves cleared {d}";
   S.ko["audit.carryTitle"]="다음 정원으로 함께 가요"; S.en["audit.carryTitle"]="Carried to the next garden";
   S.ko["audit.carrySummary"]="금화 {g}, 등불 심장 {l}개로 시작"; S.en["audit.carrySummary"]="Start with {g} gold and {l} heart lights";
-  S.ko['tactics.full']='정원이 가득 찼어요. 소환한 등불은 손패에 보관했어요. 합성하거나 판매해 자리를 만드세요.';
+  S.ko['tactics.full']='정원이 가득 찼어요. 새 등불은 손에 들고 있어요. 합치거나 팔아서 자리를 만드세요.';
   S.en['tactics.full']='Garden full: the summoned lantern is safe in your hand. Merge or sell to free a tile.';
   S.ko['game.mergeAll']='모두 합치기'; S.en['game.mergeAll']='Merge all';
   S.ko['game.mergeAllAria']='같은 등불끼리 모두 합치기, {n}번'; S.en['game.mergeAllAria']='Merge every pair of twins, {n} merges';
@@ -10660,7 +10661,6 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     }
     if (ADS) ADS.slot($('adSlot'));
     eOv.dataset.result = result;
-    $('eKicker').textContent = t({trial:'end.kickerTrial', clear:'end.kickerClear', chapter:'end.kickerChapter', retreat:'end.kickerRetreat'}[result]);
     eOv.classList.add('on'); eOv.querySelector('.dialog').scrollTop = 0;
     $('game').inert = true;
     var gift = $('treasure').style.display !== 'none' && $('treasure').querySelector('button');

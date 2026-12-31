@@ -29,7 +29,7 @@ export function instruments(s) {
   return {altitude: Math.max(0, s.alt), vertical: vy, speed: landed ? 0 : Math.max(0, s.spd), direction: vy > .4 ? 'up' : vy < -.4 ? 'down' : 'level', source: landed ? 'ground' : s.dash > 0 ? 'dash' : s.warm > 0 ? 'thermal' : s.gust > 4 ? 'lift' : 'glide', low: s.alt < stats(s.levels, s.craft).height * .2 && vy < -.4};
 }
 export const STEP = 1 / 60;
-export const TUNE = {cruise: 56, speedUp: 1.05, height: 62, heightUp: 1.03, sink: 6.1, sinkUp: 1.05, tire: 18, tirePow: .26, ring: 7.6, push: 7, decay: 1.6, beat: 1.6, price: 1.24, coin: 9};
+export const TUNE = {cruise: 56, speedUp: 1.05, height: 62, heightUp: 1.03, sink: 6.1, sinkUp: 1.05, tire: 18, tirePow: .26, ring: 7.6, push: 7, decay: 1.6, beat: 1.6, price: 1.18, coin: 5};
 // the stops of the mail route: a name, and how the sky looks there. After the last one the route goes on among the stars.
 export const STOPS = [
   {id: 'village', en: 'Lantern Village', ko: '등불 마을'}, {id: 'river', en: 'Willow River', ko: '버드나무 강'}, {id: 'harbor', en: 'Quiet Harbor', ko: '고요한 항구'},

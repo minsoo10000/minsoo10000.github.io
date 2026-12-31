@@ -86,9 +86,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(await pg.$$eval('#hand .hcard.twin', l => l.length) === 1, 'a lantern with a twin sparkles in the hand');
   await click(pg, '#hand .hcard'); await wait(80);
   await tapTile(pg, placed.x, placed.y);
-  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 3), 'placing a twin on its pair merges into ★3');
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 ? LGUI.G.st.towers[0].g : 0) === placed.g + 1, 'placing a twin on its pair merges one grade up');
   // one-tap merge from the lantern panel
-  await pg.evaluate(p => { const st = LGUI.G.st; st.hand.push({ t: p.type, g: 3, s: 80 }); LGUI.G.dirty = true; }, placed);
+  await pg.evaluate(p => { const st = LGUI.G.st; st.hand.push({ t: p.type, g: p.g + 1, s: 80 }); LGUI.G.dirty = true; }, placed);
   await tapTile(pg, tiles[1][0], tiles[1][1]); // nothing selected: an empty tile does nothing
   await pg.waitForSelector('#hand .hcard'); await click(pg, '#hand .hcard'); await wait(60);
   await tapTile(pg, tiles[2][0], tiles[2][1]);
@@ -96,7 +96,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await tapTile(pg, placed.x, placed.y);
   ok(await pg.evaluate(() => LGUI.G.mode) === 'tower' && !(await pg.$eval('#tpMerge', b => b.disabled)), 'tapping a lantern opens its panel with merge ready');
   await click(pg, '#tpMerge'); await wait(80);
-  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 4), 'merge button pulls the pair together into ★4');
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 ? LGUI.G.st.towers[0].g : 0) === placed.g + 2, 'merge button pulls the pair together one more grade up');
   await click(pg, '#tpClose');
   // moving a lantern to an empty tile drops the selection
   const mv = await pg.evaluate(() => { const t = LGUI.G.st.towers[0]; return { x: t.x, y: t.y }; });
@@ -321,6 +321,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(p2.shards === await pg.evaluate(() => LG.runShards(1)) + lostWave && p2.shards > 0 && p2.run === null, 'light shards paid out (stages cleared + one per wave reached) and the next adventure starts again at 1-1');
   ok((await text(pg, '#eText')).includes('빛 조각') && (await text(pg, '#eText')).includes('웨이브 ' + lostWave + ' 도달 보상'), 'the loss screen shows the shards and the share from the waves held');
   ok(await pg.evaluate(() => GameAds.log.some(l => l.kind === 'death' && !l.playing) && GameAds.log.every(l => !l.playing)), 'every ad break request comes outside play');
+  // a loss that pays too little to buy anything (no stage cleared, three waves, empty purse)
+  await pg.evaluate(() => { LGUI.prog().shards = 0; LGUI.G.st.chain = 0; LGUI.G.st.wave = 3; LGUI.G.st.result = 'lose'; LGUI.G.ended = false; LGUI.G.st.quit = 1; });
+  await pg.evaluate(() => LGUI.endGame()); await wait(200);
   ok(await pg.$eval('#eNext', b => b.style.display !== 'none' && b.className === 'big') && await pg.$eval('#eRetry', b => b.style.display === 'none'), 'with too few shards to buy anything, the big button starts again');
   await click(pg, '#eMaps'); await wait(150);
   await pg.evaluate(() => { LGUI.prog().shards += 100; });

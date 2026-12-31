@@ -889,8 +889,7 @@ button:disabled{cursor:default}
         <g fill="#f0be8a"><path d="M91 146l4 1-3 2zm8 0 4-1-2 3zm207-4 4 1-3 2zm7 0 4-1-2 3z"/></g>
       </svg>
     </div>
-    <p class="eyebrow coverLine" data-i18n="beat.cover"></p>
-    <h1 class="logo" data-i18n="title">내가 모닥불</h1>
+        <h1 class="logo" data-i18n="title">내가 모닥불</h1>
     <p class="tag" data-i18n="tag">내가 모닥불, 싸움은 불꽃이 알아서</p>
     </div>
     <div class="titleLaunch">
@@ -1017,8 +1016,7 @@ button:disabled{cursor:default}
   <section id="result" class="overlay">
     <header class="verdict">
       <svg class="crest" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="crest-base" d="M32 3 58 17v30L32 61 6 47V17z"/><path class="crest-inner" d="M32 7 54 19v26L32 57 10 45V19z"/><path class="crest-flame" d="M22 41Q16 32 29 22q3-4 3-9 12 10 9 17 4-2 4-5 6 8-2 16-8 8-21 0Z"/><path class="crest-spark" d="M27 41q-1-4 6-12 7 8 2 13-4 2-8-1Z"/><path class="crest-ash" d="m22 44 9-7m4-3 7-6M27 48l8-7"/></svg>
-      <p id="resBeat" class="eyebrow"></p>
-      <h2 id="resTitle"></h2>
+            <h2 id="resTitle"></h2>
       <p id="resSub" class="small"></p>
     </header>
     <div class="resultActions">
@@ -1122,6 +1120,7 @@ button:disabled{cursor:default}
   var CSS = '.gbgift{box-sizing:border-box;width:100%;max-width:380px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;margin:0 auto;border:1px solid rgba(255,214,110,.55);border-radius:12px;background:linear-gradient(135deg,rgba(255,214,110,.2),rgba(255,150,90,.12));text-align:left;font-size:13px;line-height:1.35;color:inherit}' +
     '.gbgift b{display:block;font-size:13px}.gbgift .gbdots{display:flex;gap:3px;margin-top:3px}.gbgift .gbdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}.gbgift .gbdots i.on{background:#ffd34d}.gbgift .gbdots i.now{box-shadow:0 0 0 2px #fff3c4}' +
     '.gbgift button{flex:none;min-height:40px;width:auto;margin:0;padding:6px 14px;border:0;border-radius:10px;background:#ffd34d!important;color:#3a2600!important;font:800 14px/1.2 inherit;font-family:inherit;cursor:pointer}' +
+    '.gbgift:not(.done) b::before{content:"";display:inline-block;width:1.05em;height:1.05em;margin-right:.35em;vertical-align:-.15em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6-4-6-1.5S9 7 12 7zm0 0c1.5-4 6-4 6-1.5S15 7 12 7z%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6-4-6-1.5S9 7 12 7zm0 0c1.5-4 6-4 6-1.5S15 7 12 7z%27/%3E%3C/svg%3E") center/contain no-repeat}' +
     '.gbgift.done{opacity:.85}';
   function style(doc) {
     var at = doc.head || doc.documentElement;
@@ -1142,7 +1141,7 @@ button:disabled{cursor:default}
     var next = (s.day % 7) + 1;
     el.className = 'gbgift' + (s.claimable ? '' : ' done');
     el.innerHTML = '<div><b></b><span></span><div class="gbdots">' + dots + '</div></div>' + (s.claimable ? '<button type="button"></button>' : '');
-    el.querySelector('b').textContent = s.claimable ? (ko ? '🎁 오늘의 선물 · ' + s.day + '일째' : '🎁 Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
+    el.querySelector('b').textContent = s.claimable ? (ko ? '오늘의 선물 · ' + s.day + '일째' : 'Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
     el.querySelector('span').textContent = s.claimable ? o.label(s.day) : (ko ? '다음에 오면: ' : 'Next visit: ') + o.label(next);
     var b = el.querySelector('button');
     if (b) {
@@ -2943,21 +2942,21 @@ button:disabled{cursor:default}
     "offer.signalNext": ["{a} · {b}회 남음", "{a} · {b} left"],
     "offer.comboNow": ["이번 선택으로 {a} 조합 완성", "This pick activates {a}"],
     "offer.comboPath": ["{a}까지 필요한 강화 {b} → {c}회", "Upgrades needed for {a}: {b} → {c}"],
-    "role.bolt": ["가까운 적을 집중 공격 · 단단한 한 적에 유리", "Focuses the nearest foe · steady pressure on one target"],
-    "role.orbit": ["근접 방어선 · 다가온 적을 회전 타격", "Close defense · rotating hits on approaching foes"],
-    "role.nova": ["밀쳐내기 · 포위됐을 때 공간 확보", "Pushback · makes room when surrounded"],
-    "role.chain": ["밀집 대응 · 가까운 여러 적에 연쇄 피해", "Crowd pressure · hops between nearby foes"],
-    "role.frost": ["접근 지연 · 느려진 적을 다른 무기로 마무리", "Delay approach · let other weapons finish slowed foes"],
-    "role.mortar": ["밀집 폭격 · 모인 적을 한꺼번에 타격", "Cluster damage · splash against grouped foes"],
-    "role.thorn": ["길목 방어 · 다가오는 길에 덫 유지", "Path defense · traps on incoming routes"],
-    "role.armor": ["즉시 생존 · 최대 체력과 방어 강화", "Immediate durability · more maximum HP and armor"],
-    "role.haste": ["공격 빈도 · 기존 무기가 자주 발동", "Attack frequency · triggers existing skills faster"],
-    "role.might": ["순수 피해 · 기존 무기를 더 강하게", "Raw damage · strengthens existing weapons"],
-    "role.wisdom": ["성장 투자 · 지금 피해보다 이후 선택 기회", "Growth investment · future choices over immediate damage"],
-    "role.regen": ["지속 회복 · 큰 한 방보다 누적 손실 보완", "Sustain · repairs attrition rather than a single heavy hit"],
-    "role.luck": ["치명타 · 피해 변동성이 있는 공격 강화", "Critical hits · damage with higher variance"],
-    "role.area": ["공간 장악 · 기존 무기의 사거리 확대", "Coverage · extends existing skill ranges"],
-    "role.hunter": ["금화 투자 · 생존·피해를 직접 올리진 않음", "Gold investment · not a direct damage or defense boost"],
+    "role.bolt": ["가장 가까운 적부터 쏴요. 센 적 하나에 좋아요.", "Shoots the nearest foe. Good against one tough enemy."],
+    "role.orbit": ["곁을 돌면서 다가온 적을 쳐요.", "Circles you and hits whatever comes close."],
+    "role.nova": ["둘러싸였을 때 밀어내요.", "Pushes foes back when you are surrounded."],
+    "role.chain": ["가까이 모인 적들에게 번개가 옮겨 가요.", "Lightning jumps between foes that bunch up."],
+    "role.frost": ["적을 느리게 해서 다른 무기가 마무리할 시간을 벌어요.", "Slows foes so your other weapons can finish them."],
+    "role.mortar": ["모여 있는 적을 한꺼번에 때려요.", "Hits a whole group at once."],
+    "role.thorn": ["적이 오는 길에 덫을 깔아요.", "Lays traps where foes walk."],
+    "role.armor": ["최대 체력과 방어가 늘어요.", "More maximum HP and armor."],
+    "role.haste": ["가진 무기가 더 자주 나가요.", "Your weapons fire more often."],
+    "role.might": ["가진 무기가 더 세져요.", "Your weapons hit harder."],
+    "role.wisdom": ["레벨이 빨리 올라 고를 기회가 늘어요. 지금 당장 세지지는 않아요.", "Level up faster for more picks. No damage right now."],
+    "role.regen": ["체력이 조금씩 차요.", "Slowly heals you."],
+    "role.luck": ["치명타가 더 자주 나와요.", "Critical hits more often."],
+    "role.area": ["무기가 닿는 범위가 넓어져요.", "Your weapons reach further."],
+    "role.hunter": ["금화를 더 벌어요. 지금 싸움이 세지지는 않아요.", "More gold. Does not help this fight."],
 
     'goal.title': ['다음에 열리는 것', 'Your next unlock'],
     'goal.hero': ['{a}에서 {b} 처치 → {c}', 'Beat {b} at {a} → {c}'],
@@ -2972,7 +2971,7 @@ button:disabled{cursor:default}
     'title.status': ['{a} · {b}', '{a} · {b}'],
     'offer.lastHurt': ['직전 피해 {a} · {b}에서 접근', 'Last hit: {a}, {b}'],
     'offer.from.left': ['왼쪽', 'from the left'], 'offer.from.right': ['오른쪽', 'from the right'], 'offer.from.up': ['위쪽', 'from above'], 'offer.from.down': ['아래쪽', 'from below'],
-    'offer.nextEffect': ['이번 선택:', 'This choice:'], 'offer.currentEffect': ['현재:', 'Current:'],
+    'offer.currentEffect': ['현재:', 'Current:'],
     'offer.currentLevel': ['Lv {a} 보유', 'Lv {a} learned'],
     'offer.notOwned': ['아직 없음', 'Not learned'],
     'res.bossProgress': ['보스 체력이 {a}% 남았어요. 다음에는 공격 예고와 폭발 재충전을 함께 확인하세요.', 'Boss HP: {a}% left. Watch the attack tell and Burst recharge together next time.'],
@@ -3011,7 +3010,7 @@ button:disabled{cursor:default}
     'flow.damageBurst': ['차단할 예고 공격은 없었어요 · 가까운 적을 태워요', 'No telegraphed attack to interrupt · burning nearby foes'],
     'flow.emptyBurst': ['예고 공격도 가까운 적도 없었어요 · 다음 위험에 폭발을 아껴보세요', 'No telegraphed attacks or nearby foes · save Burst for the next threat'],
     'flow.choiceMore': ['자세히', 'Details'],
-    'pressure.preview':['선택 후 구성','Build after choice'],
+    'pressure.preview':['고른 뒤 능력치','Stats after picking'],
     'pressure.stat.armor':['방어','Armor'],'pressure.stat.regen':['초당 회복','Recovery/sec'],'pressure.stat.hp':['최대 체력','Max HP'],
     'pressure.stat.burst':['폭발 재충전(초)','Burst recharge(s)'],'pressure.stat.taken':['받는 피해 배율','Damage taken ×'],
     'pressure.stat.dmg':['공격 배율','Attack ×'],'pressure.stat.cdr':['무기 재충전 배율','Weapon cooldown ×'],
@@ -3022,8 +3021,8 @@ button:disabled{cursor:default}
     'pressure.pair': ['②번 큰 공격에 맞춰 폭발!', 'Save Burst for the big hit, number 2!'],
     'pressure.timer': ['{s}초 남음', '{s}s left'],
     'pressure.wait': ['폭발은 {c}초 뒤', 'Burst in {c}s'],
-    'pressure.loss.heavy': ['중량 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 큰 원이 완성되기 전에 폭발을 써보세요.', 'Heavy-sentinel damage {n}; sentinel interrupts {b}. Try Burst before the large ring lands.'],
-    'pressure.loss.pair': ['쌍 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 작은 선공보다 강한 후속 공격에 폭발을 남겨보세요.', 'Twin-sentinel damage {n}; sentinel interrupts {b}. Save Burst for the stronger follow-up, not the light lead.'],
+    'pressure.loss.heavy': ['큰 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 큰 원이 완성되기 전에 폭발을 써보세요.', 'Heavy-sentinel damage {n}; sentinel interrupts {b}. Try Burst before the large ring lands.'],
+    'pressure.loss.pair': ['두 파수꾼 피해 {n} · 파수꾼 차단 {b}회. 작은 선공보다 강한 후속 공격에 폭발을 남겨보세요.', 'Twin-sentinel damage {n}; sentinel interrupts {b}. Save Burst for the stronger follow-up, not the light lead.'],
     'pressure.loss.other': ['일반 공격 피해 {n} · 파수꾼 차단 {b}회. 방어 또는 회복 지원을 다음 선택에서 비교해보세요.', 'Other attack damage {n}; sentinel interrupts {b}. Compare defense or recovery support on your next choice.'],
     'pressure.loss.plain': ['평범한 적에게 잃은 체력이 {n}이에요. 다음엔 방어나 회복 기술을 골라 보세요.', 'Ordinary foes took {n} HP. Try picking armor or healing next time.'],
     'stagger.plan': ['수호자: 내려찍기 마지막 {w}초에 폭발 → {d}초간 받는 피해 +30%. 일찍 끊어도 공격은 막아요.', 'Guardian: Burst in the final {w}s of its slam → +30% damage taken for {d}s. Early interrupts still block.'],
@@ -3049,7 +3048,7 @@ button:disabled{cursor:default}
     'flare.dir.up': ['위쪽', 'above'], 'flare.dir.down': ['아래쪽', 'below'], 'flare.dir.field': ['전장', 'on the field'],
     'goal.skill': ['다음 기술 선택 · Lv {n}까지 경험치 {x}', 'Next skill choice · {x} XP to Lv {n}'],
     'title': ['내가 모닥불', 'I Am the Campfire'],
-    'tag': ['기술은 자동으로, 위험한 순간엔 직접 폭발', 'Your skills fire by themselves. You time the Burst.'],
+    'tag': ['공격은 알아서 해요. 큰 공격만 폭발로 막아 주세요.', 'Attacks are automatic. Burst blocks the big ones.'],
     'meta.desc': ['내가 모닥불: 내가 모닥불이 되어 사방에서 오는 적을 알아서 태우는 느긋한 자동 전투. 레벨이 오를 때마다 기술을 골라 끝없이 커져요.', 'I Am the Campfire: a relaxed auto-battler where you are the campfire. It burns foes from every side on its own; pick a skill at every level up and grow without end.'],
     'play.start': ['시작', 'Play'],
     'play.continue': ['이어 하기', 'Continue'],
@@ -3085,7 +3084,7 @@ button:disabled{cursor:default}
     'hero.locked': ['{a}장 보스를 물리치면 열려요', 'Beat the chapter {a} boss to unlock'],
     'hero.journeyLock': ['불꽃은 새 여정을 시작할 때 고를 수 있어요', 'You can pick a flame when a new journey starts'],
     'drill.title': ['불씨 수비전', 'Quick Defense'],
-    'drill.tag': ['세 번의 공세, 단 한 번의 판단이 불꽃을 살려요.', 'Three volleys. Make each Burst count.'],
+    'drill.tag': ['폭발 누르는 때만 연습하는 짧은 판이에요.', 'A short round for practising when to press Burst.'],
     'drill.rules': ['빨간 원이 닿기 전에 폭발로 막으세요. 푸른 원은 모닥불 밖이에요. 한 발을 넘기고 두 발을 함께 막을 수도 있어요.', 'Burst before a red ring lands. Blue rings miss the fire. Sometimes one small hit is worth saving Burst for two.'],
     'drill.info': ['약 18초 · 금화나 저장에는 영향 없음', 'About 18 seconds · no gold or save changes'],
     'drill.start': ['수비 시작', 'Start defense'],
@@ -5937,7 +5936,7 @@ button:disabled{cursor:default}
         '<span class="choiceTrack" aria-hidden="true"><span style="width:' + (100 * (2 * EK.SYN_LV - signal.after) / (2 * EK.SYN_LV)) + '%"></span></span></span>' : '';
       var intent = '<p class="choiceCost">' + esc(t(plan.newSlot ? 'offer.slotNew' : 'offer.slotUpgrade', { a: plan.used + (plan.newSlot ? 1 : 0), b: plan.cap, c: t('offer.slot.' + plan.kind) })) + '</p>';
       if (combo) intent += '<p class="choiceCombo">' + esc(t(combo.ready ? 'offer.comboNow' : 'offer.comboPath', { a: nm.syn(combo.id), b: combo.before, c: combo.after })) + '</p>';
-      return '<div class="ocw" style="--c:' + COL[id] + '"><button class="ocard' + (locked ? ' locked' : '') + (signal && signal.ready ? ' comboReady' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(t('offer.nextEffect')) + ' ' + esc(EKL.skillDesc(id, L)).replace(/ (?=[+−×]\d)/g, '\u00a0') + '</p>' + signalHtml + '</div></button>' +
+      return '<div class="ocw" style="--c:' + COL[id] + '"><button class="ocard' + (locked ? ' locked' : '') + (signal && signal.ready ? ' comboReady' : '') + '" data-i="' + i + '">' + icon(id) + '<div><b>' + tierMark(st, id) + esc(EKL.skName(st, id)) + '</b><span class="lv">' + esc(L ? t('offer.lvUp', { a: num(LS), b: num(LS + 1) }) : t(sk.kind === 'w' ? 'offer.new.w' : 'offer.new.p')) + '</span><p>' + esc(EKL.skillDesc(id, L)).replace(/ (?=[+−×]\d)/g, '\u00a0') + '</p>' + signalHtml + '</div></button>' +
         (o.kind === 'skill' ? '<button class="lockb' + (locked ? ' on' : '') + '" data-lock="' + i + '" aria-pressed="' + locked + '" aria-label="' + esc(t(locked ? 'offer.unlock' : 'offer.lock')) + '">' + LOCK[locked ? 1 : 0] + '</button>' : '') +
         '<details class="choiceMore"><summary>' + esc(t('flow.choiceMore')) + '</summary>' + exactPreview + '<p class="choiceRole">' + esc(t('role.' + id)) + '</p>' + intent + '<p class="currentEffect">' + esc(t('offer.currentEffect')) + ' ' + esc(L ? t('offer.currentLevel', { a: num(LS) }) : t('offer.notOwned')) + '</p>' +
         hints.map(function (h) { var s = synDef(h.id), other = s.a === id ? s.b : s.a; return '<div class="hint' + (h.done ? ' done' : '') + '">' + esc(h.done ? t('offer.synDone', { a: nm.syn(h.id) }) : t('offer.synWith', { a: nm.sk(other), b: nm.syn(h.id), c: EK.SYN_LV })) + '</div>'; }).join('') +
@@ -6049,7 +6048,6 @@ button:disabled{cursor:default}
     if (!d.tut) { d.tut = true; save(); }
     coach = null;
     $('result').classList.toggle('victory', sum.won);
-    $('resBeat').textContent = t(sum.won ? 'beat.win' : sum.quit ? 'beat.quit' : 'beat.loss');
     $('resTitle').textContent = t(sum.won ? 'res.win' : sum.quit ? 'res.quit' : 'res.lose');
     $('resSub').textContent = runName(sum) + ' · ' + nm.hero(sum.hero);
     $('resScore').textContent = num(sum.score); $('resGold').textContent = '+' + num(sum.gold + (out && out.starGold ? out.starGold : 0));   // one gold number: the run's gold and the star reward together
