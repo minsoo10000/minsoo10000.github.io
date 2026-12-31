@@ -321,6 +321,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(p2.shards === await pg.evaluate(() => LG.runShards(1)) + lostWave && p2.shards > 0 && p2.run === null, 'light shards paid out (stages cleared + one per wave reached) and the next adventure starts again at 1-1');
   ok((await text(pg, '#eText')).includes('빛 조각') && (await text(pg, '#eText')).includes('웨이브 ' + lostWave + ' 도달 보상'), 'the loss screen shows the shards and the share from the waves held');
   ok(await pg.evaluate(() => GameAds.log.some(l => l.kind === 'death' && !l.playing) && GameAds.log.every(l => !l.playing)), 'every ad break request comes outside play');
+  // a loss that pays too little to buy anything (no stage cleared, three waves, empty purse)
+  await pg.evaluate(() => { LGUI.prog().shards = 0; LGUI.G.st.chain = 0; LGUI.G.st.wave = 3; LGUI.G.st.result = 'lose'; LGUI.G.ended = false; LGUI.G.st.quit = 1; });
+  await pg.evaluate(() => LGUI.endGame()); await wait(200);
   ok(await pg.$eval('#eNext', b => b.style.display !== 'none' && b.className === 'big') && await pg.$eval('#eRetry', b => b.style.display === 'none'), 'with too few shards to buy anything, the big button starts again');
   await click(pg, '#eMaps'); await wait(150);
   await pg.evaluate(() => { LGUI.prog().shards += 100; });
