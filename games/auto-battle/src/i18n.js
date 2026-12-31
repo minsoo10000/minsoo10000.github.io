@@ -201,7 +201,7 @@
     'flare.dir.up': ['위쪽', 'above'], 'flare.dir.down': ['아래쪽', 'below'], 'flare.dir.field': ['전장', 'on the field'],
     'goal.skill': ['다음 기술 선택 · Lv {n}까지 경험치 {x}', 'Next skill choice · {x} XP to Lv {n}'],
     'title': ['내가 모닥불', 'I Am the Campfire'],
-    'tag': ['공격은 알아서 해요. 큰 공격만 폭발로 막아 주세요.', 'Attacks fire on their own. You block the big ones with Burst.'],
+    'tag': ['공격은 알아서 해요. 큰 공격만 폭발로 막아 주세요.', 'Attacks are automatic. Burst blocks the big ones.'],
     'meta.desc': ['내가 모닥불: 내가 모닥불이 되어 사방에서 오는 적을 알아서 태우는 느긋한 자동 전투. 레벨이 오를 때마다 기술을 골라 끝없이 커져요.', 'I Am the Campfire: a relaxed auto-battler where you are the campfire. It burns foes from every side on its own; pick a skill at every level up and grow without end.'],
     'play.start': ['시작', 'Play'],
     'play.continue': ['이어 하기', 'Continue'],
