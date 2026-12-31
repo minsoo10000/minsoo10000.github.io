@@ -3604,15 +3604,17 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     return Math.round(lv.dmg != null ? lv.dmg / (lv.rate || 1) * (1 + (lv.multi || 0)) * (1 + 2 * (lv.crit || 0)) : (lv.dpsMax + lv.dpsMin) / 2);
   }
   var PITY = 10;
+  var SHARD_RATE = 8;
   var SHINY = 1 / 40;   // rules 8: chance a summon is a sparkle lantern (looks only, kept through merges)
   function pityLeft(st) { return PITY - ((st.summons || 0) % PITY); }
   // light shards (permanent upgrade currency) for an adventure that cleared n stages: more the further it got
   function runShards(n) {
     n = Math.max(0, Math.floor(n) || 0);
     var F = Math.floor(n / STAGE_N), r = n - F * STAGE_N;
-    return 2 * n + STAGE_N * F * (F + 1) / 2 + r * (F + 1) + 5 * F;
+    return SHARD_RATE * (2 * n + STAGE_N * F * (F + 1) / 2 + r * (F + 1) + 5 * F);
   }
-  function metaCost(L) { L = Math.max(0, L | 0); return 8 + 4 * L + L * L; }
+  // the price climbs by a steady step, so five to ten adventures of upgrades are enough to reach the end of chapter 5
+  function metaCost(L) { L = Math.max(0, L | 0); return 8 + 4 * L; }
   // rules 7: a lucky summon now and then skips straight to a high grade (one below the best lantern you own,
   // at least ★3), from the 11th summon of a run on. Its chance starts at 1% and the permanent Jackpot upgrade raises it with no top (it nears 50%).
   function luckyChance(st) { var L = st.meta ? (st.meta.lucky || 0) : 0; return (1 + L * 0.5) / (100 + L); }
