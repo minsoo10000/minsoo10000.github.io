@@ -18,6 +18,8 @@ module.exports = () => {
     let seen = 0, all = 0, by = null; for (const r of rs) for (let i = 0; i < 5; i++) { const m = Math.min(1.5, r.width / 2), x = Math.min(r.right - m, Math.max(r.left + m, r.left + r.width * (.06 + .22 * i))), y = r.top + r.height / 2; if (x < 0 || x > W || y < 0 || y > H || lid && (y < lid.top || y > lid.bottom)) continue; all++; const h = document.elementFromPoint(x, y); if (!h || h === e || e.contains(h) || h.contains(e)) seen++; else by = h; }
     if (!seen && all && getComputedStyle(e).pointerEvents !== 'none') continue;   // lies under an open window
     const y = scrolls(e, true), x = scrolls(e, false);
+    // a word broken inside ("Continu / e") or a level cut from its number ("Lv / 0") (round 18)
+    for (const m of n.nodeValue.matchAll(/Lv\.? ?\d+|[A-Za-z]{4,}/g)) { const w = document.createRange(); w.setStart(n, m.index); w.setEnd(n, m.index + m[0].length); const at = [...w.getClientRects()].filter(r => r.width > 1); if (at.length > 1 && at[at.length - 1].top - at[0].top > at[0].height * .6) add('broken word', e, n.nodeValue, 'at "' + m[0] + '"'); }
     if (e.namespaceURI !== 'http://www.w3.org/2000/svg') for (const r of rs) words.push([e, n.nodeValue, r]);
     if (seen < all && !y && !x && by && getComputedStyle(e).pointerEvents !== 'none') add('covered', e, n.nodeValue, 'by ' + name(by));
     if (!x && (b.left < -1 || b.right > W + 1)) add('past the side', e, n.nodeValue); if (!y && !(+getComputedStyle(e).webkitLineClamp > 0) && (b.top < -1 || b.bottom > H + 1)) add('past the edge', e, n.nodeValue, Math.round(b.top) + '..' + Math.round(b.bottom) + ' of ' + H);

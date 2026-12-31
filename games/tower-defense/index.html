@@ -1714,6 +1714,15 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 }
 /* where the rail wraps there is nothing to scroll sideways: a "next" button that came and went there changed the height it was measured by */
 @media(min-width:535px) and (min-aspect-ratio:5/4) and (min-height:600px){#readyNext{display:none!important}}
+
+/* ---------- improvement round 18 ---------- */
+/* a lantern's level stays on one line: "Lv / 0" was two */
+.kuprow .lv{white-space:nowrap}
+/* an upright tablet with a saved garden and a present: the way in keeps clear of the words over it and of the present under it; smaller pictures on the cards below make the room */
+@media(orientation:portrait) and (min-width:740px) and (min-height:900px) and (max-height:1099px){
+  #title:has(>.gbgift):has(>.runPreview:not([hidden])) .titleCopy{padding-bottom:8px}#title:has(>.gbgift):has(>.runPreview:not([hidden])) .big.play{margin-bottom:9px}
+  #title:has(>.gbgift):has(>.runPreview:not([hidden])) .mode .mi{width:22px;height:22px}#title:has(>.gbgift):has(>.runPreview:not([hidden])) .mode{padding-block:6px}
+}
 </style>
 </head>
 <body>
