@@ -1712,3 +1712,6 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   #title:has(>.gbgift):has(>.runPreview:not([hidden])) .titleCopy{padding-bottom:8px}#title:has(>.gbgift):has(>.runPreview:not([hidden])) .big.play{margin-bottom:9px}
   #title:has(>.gbgift):has(>.runPreview:not([hidden])) .mode .mi{width:22px;height:22px}#title:has(>.gbgift):has(>.runPreview:not([hidden])) .mode{padding-block:6px}
 }
+/* a level stays with its number, and the sell button keeps its price on the same line */
+.shopitem .lv, .gitem .lv { white-space: nowrap; }
+.act .sell { white-space: nowrap; }

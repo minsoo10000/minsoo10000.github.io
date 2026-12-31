@@ -289,7 +289,7 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 .praise.perfect { left: 50%; right: auto; width: max-content; max-width: 88%; transform: translate(-50%, -50%); background: #221810ed; padding: 4px 11px 6px; border: 1px solid #e5ab73; border-radius: 9px; box-shadow: 0 5px 16px #0c0909aa; }
 .praise.perfect b { font-size: clamp(15px, 4.4vw, 22px); color: #fff1b8; text-shadow: none; }
 .praise.perfect small { color: #f4d3ba; text-shadow: none; }
-#result { background: #101724f7; }
+#result { background: #101724; }
 .verdict { flex: none; display: grid; justify-items: center; gap: 5px; padding: 10px 8px; text-align: center; border-block-end: 1px solid #344150; background: radial-gradient(ellipse at 50% 22%, #323047, #152034 58%, #101724); }
 .victory .verdict { background: radial-gradient(ellipse at 50% 22%, #604036, #25212d 58%, #101724); border-color: #7e5141; }
 .verdict .crest { width: 46px; height: 46px; color: #c7c1d6; }

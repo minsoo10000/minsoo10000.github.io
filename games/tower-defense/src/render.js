@@ -649,7 +649,14 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
       st.towers.forEach(function (t) {
         var g = st.rules >= 4 ? t.g : t.lvl + 1, p;
-        if (g > 3) {
+        if (g <= 3) {
+          p = D3.point(t.cx, t.cy + .42, .06); var gr = Math.max(3.6, T * .085);
+          for (var gi = 0; gi < g; gi++) {
+            var gx = p.x + (gi - (g - 1) / 2) * gr * 2.3;
+            ctx.fillStyle = '#261d1a'; ctx.beginPath(); ctx.moveTo(gx, p.y - gr * 1.5); ctx.lineTo(gx + gr * 1.2, p.y); ctx.lineTo(gx, p.y + gr * 1.5); ctx.lineTo(gx - gr * 1.2, p.y); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#ffdf8e'; ctx.beginPath(); ctx.moveTo(gx, p.y - gr); ctx.lineTo(gx + gr * .8, p.y); ctx.lineTo(gx, p.y + gr); ctx.lineTo(gx - gr * .8, p.y); ctx.closePath(); ctx.fill();
+          }
+        } else {
           p = D3.point(t.cx, t.cy + .42, .06); var lab = '×' + (g >= 1e6 && root.LGI ? root.LGI.num(g) : g);
           ctx.font = '800 ' + Math.round(T * .27) + FONT; ctx.lineWidth = Math.max(2.5, T * .085); ctx.strokeStyle = '#0c171e'; ctx.strokeText(lab, p.x, p.y); ctx.fillStyle = g >= 6 ? '#ffd27a' : '#fff3c4'; ctx.fillText(lab, p.x, p.y);
         }

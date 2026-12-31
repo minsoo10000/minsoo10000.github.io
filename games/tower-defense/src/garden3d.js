@@ -18,7 +18,7 @@
     S.canvas.addEventListener('webglcontextrestored', function () { A.on = true; doc.documentElement.classList.add('is3d'); mode = ''; if (A.changed) A.changed(); });
     lampLight = S.point('#ffb45a', 9, 7, 0, 1, 0);
     // the kinds a first garden needs are compiled before the picture is handed over: no hitch on the first summon
-    ['spark', 'mortar', 'frost', 'needle'].forEach(function (t) { tower(t, 0); }); enemy('blot'); enemy('dart'); lampPool(); pool('pip', 420, MD.parts.pip, { shadow: false });
+    ['spark', 'mortar', 'frost', 'needle'].forEach(function (t) { tower(t, 0); }); enemy('blot'); enemy('dart'); lampPool();
     buildTitle(); S.size(64, 64); S.cam(G.V(0, 3, 8), G.V(0, 0, 0), true);
     S.warm().then(function () { A.on = true; doc.documentElement.classList.add('is3d'); if (A.changed) A.changed(); });
   });
@@ -235,14 +235,13 @@
     });
     (st.links || []).forEach(function (l, li) { var a = LG.towerById(st, l[0]), b = LG.towerById(st, l[1]), c = LG.COMBO_BY_ID[l[2]]; if (a && b && c) Q.beam(a.cx, .14, a.cy, b.cx, .14, b.cy, .1, c.color, .5 + .25 * Math.sin(time * 4 + li), .5); });
     // lanterns
-    var pip = pool('pip', 420, MD.parts.pip, { shadow: false }), alive = {}, seen = st.towers.length;
+    var alive = {}, seen = st.towers.length;
     st.towers.forEach(function (t) {
       var c = col(t.type), kl = st.rules >= 4 ? LG.kupLv(st, t.type) : 0, g = st.rules >= 4 && t.g ? t.g : t.lvl + 1, k = t.id, d = LG.TOWERS[t.type], z = t.cy, x = t.cx; alive[k] = 1; spots[k] = [x, z, c]; if (enters[k] == null) enters[k] = S.time;
       var u = still() ? 1 : Math.min(1, (S.time - enters[k]) / .38), pose = H.pose(t.cx, t.cy, t.aim), want = t.aim || 0, la = lastAim[k] == null ? want : lastAim[k], df = Math.atan2(Math.sin(want - la), Math.cos(want - la)); la = lastAim[k] = la + df * Math.min(1, dt * 14);
       var s = (1.26 + Math.min(.2, Math.floor(kl / 10) * .035) + (d.uniq ? .08 + Math.min(.2, Math.max(0, g - 2) * .025) : 0)) * (u < 1 ? .4 + .6 * G.ease.back(u) : 1);
       putTower(t.type, t.lvl, x, u < 1 ? (1 - u) * (1 - u) * .7 : 0, z, s, la, time + k, { pose: pose, glow: .05 + .05 * Math.sin(time * 3 + k) + (pose && pose.fire ? .5 * pose.fire : 0) + Math.min(.35, kl / 160) });
       Q.flat(0, x, .03, z, .92 + Math.min(.3, kl / 90), c, .34 + .05 * Math.sin(time * 3 + k)); Q.glow(x, .42, z, .5, c, (d.uniq ? .1 : .22) + (pose && pose.fire ? .4 * pose.fire : 0));
-      if (g <= 3) for (i = 0; i < g; i++) pip.put(x + (i - (g - 1) / 2) * .15, .1, z + .41, time * 1.5 + i, 1);
       if (kl >= 20) for (i = 0; i < Math.min(5, 2 + Math.floor(kl / 25)); i++) { var a = time * .86 + i / 5 * TAU; Q.glow(x + Math.cos(a) * .42, .35, z + Math.sin(a) * .42, .1, kl >= 50 ? '#fff4c7' : c, .9); }
       if (t.sh) { Q.flat(2, x, .04, z, .56, RB[Math.floor(time * 3 + k) % 6], .9, .1); for (i = 0; i < 4; i++) { var b = time * 1.3 + i * TAU / 4; Q.face(6, x + Math.cos(b) * .42, .55, z + Math.sin(b) * .42, .12, RB[i], .9); } }
       if (d.legend) { Q.flat(1, x, .035, z, .62 + .04 * Math.sin(time * 2), H.tierColor(d.tier), .8, .09); Q.beam(x, .1, z, x, 2.1, z, .24, H.tierColor(d.tier), .16 + .05 * Math.sin(time * 2 + k), .2); }
