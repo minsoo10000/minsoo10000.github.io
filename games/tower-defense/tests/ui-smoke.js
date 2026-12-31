@@ -78,7 +78,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await click(pg, '#bSummon'); await wait(150);
   ok(await pg.evaluate(() => { const [a,b] = LGUI.G.st.towers; return a.type === b.type && a.g === b.g && LGUI.G.tm === 2 && LGUI.G.mode === 'tower'; }), 'second matching lantern is placed and merge control is selected');
   await click(pg, '#tpMerge'); await wait(120);
-  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g === 2 && LGUI.G.tm === 0) && Date.now() - lessonAt < 10000, 'explicit Merge completes the first two-star lesson');
+  ok(await pg.evaluate(() => LGUI.G.st.towers.length === 1 && LGUI.G.st.towers[0].g >= 2 /* the New Year luck can hand out a two-star first */ && LGUI.G.tm === 0) && Date.now() - lessonAt < 10000, 'explicit Merge completes the first two-star lesson');
   await click(pg, '#tpClose'); await wait(80);
   // two matching lanterns merge into a ★2
   const placed = await pg.evaluate(() => { const t = LGUI.G.st.towers[0]; LGUI.G.st.hand.push({ t: t.type, g: t.g, s: 40 }); LGUI.G.dirty = true; return { type: t.type, g: t.g, x: t.x, y: t.y }; });
