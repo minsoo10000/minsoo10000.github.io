@@ -385,3 +385,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 #panel[open]>*{flex-shrink:0}#panel[open]>#panelBody{flex:0 1 auto}
 /* round 16 · an upright 9.7 inch tablet: the result's five upgrades keep their whole names */
 @media (min-width:760px) and (max-width:819px) and (min-height:900px) and (max-aspect-ratio:11/10){#panel[data-kind="result"] .tileGrid .tile{padding-inline:5px;column-gap:3px}#panel[data-kind="result"] .tileGrid .tile b{font-size:13px;letter-spacing:-.04em}#panel[data-kind="result"] .tileGrid .tile i{width:16px}}
+/* round 18 · the opening page on the smallest phones: the big button is as wide as its word, "Continu / e" was two lines */
+@media (max-height:660px) and (max-width:480px){#panel[data-kind="title"] #panelFooter>#main{flex:1.6;white-space:nowrap;font-size:16px;letter-spacing:-.01em}}
+/* round 18 · the opening page on a phone on its side: the daily present stands whole over the buttons */
+@media (max-height:430px) and (min-aspect-ratio:3/2){#panel[data-kind="title"] #poster{height:min(30dvh,170px)}#panel[data-kind="title"] .gbgift{margin-block:3px;padding-block:4px}#panel[data-kind="title"] .gbgift .gbdots{display:none}}
