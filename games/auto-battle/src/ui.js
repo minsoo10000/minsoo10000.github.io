@@ -289,7 +289,7 @@
   function journeyRun() {
     if (!d.journey) EKS.startJourney(d, ui.hero, (thisWeek() || {}).id);
     var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
-    startRun((j.cadence === 1 ? EK.deepKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
+    startRun((j.cadence === 1 ? EK.aimKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null; ui.reportedBlocks = st.blocks || 0;
@@ -476,9 +476,12 @@
     else if (coach.f && !coach.l && EK.canLog(st) && st.hp < st.maxHp * .65 && !s.attack) { coach.l = 1; startTeach('log', 'btnLog', 'teach.log'); }
   }
   function startTeach(k, id, words) {
-    teach = k; var el = $('teach'), b = $(id), p = $('play').getBoundingClientRect(), q = b.getBoundingClientRect(); b.classList.add('teachMe'); el.innerHTML = t(words);
-    el.style.bottom = Math.round(p.bottom - q.top + 16) + 'px'; if (el.style.setProperty) el.style.setProperty('--at', Math.round(q.left - p.left + q.width / 2) + 'px'); el.classList.toggle('atRight', q.left - p.left > p.width / 2); el.classList.remove('hidden');
+    teach = k; var b = $(id); b.classList.add('teachMe'); $('teach').innerHTML = t(words); placeTeach(b);
     try { b.focus({ preventScroll: true }); } catch (e) { /* the button works without it */ }
+  }
+  function placeTeach(b) {   // also after the phone is turned while the fight waits
+    var el = $('teach'), p = $('play').getBoundingClientRect(), q = b.getBoundingClientRect();
+    el.style.bottom = Math.round(p.bottom - q.top + 16) + 'px'; if (el.style.setProperty) el.style.setProperty('--at', Math.round(q.left - p.left + q.width / 2) + 'px'); el.classList.toggle('atRight', q.left - p.left > p.width / 2); el.classList.remove('hidden');
   }
   function endTeach() { teach = ''; $('teach').classList.add('hidden'); $('btnFlare').classList.remove('teachMe'); $('btnLog').classList.remove('teachMe'); lastT = 0; }
   // CrazyGames: gameplayStart only while the fight is really on screen; menus, the pause screen, level-up choices and results stop it
@@ -674,7 +677,7 @@
     try { var pr = $('play').getBoundingClientRect(), hr = ($('bestLine').classList.contains('hidden') ? $('nextGoal') : $('bestLine')).getBoundingClientRect(), sr = [$('nativeControl'), $('skillRow'), $('btnFlare')].map(function (el) { return el.getBoundingClientRect(); }).filter(function (q) { return q.height; }).reduce(function (m, q) { return Math.min(m, q.top); }, pr.bottom); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr + 2 }; } catch (e) { ins = null; }
     fitB = $('skillRow').offsetHeight; EKR.resize(ins);
   }
-  root.addEventListener && root.addEventListener('resize', fit);
+  root.addEventListener && root.addEventListener('resize', function () { fit(); if (teach) placeTeach($(teach === 'flare' ? 'btnFlare' : 'btnLog')); });
   root.addEventListener && root.addEventListener('orientationchange', function () { root.setTimeout(fit, 250); });
 
   // ---------------------------------------------------------------- the field itself needs no taps: you are the fire, it fights on its own

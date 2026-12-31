@@ -72,6 +72,7 @@
   function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { if (['pickOv', 'pageOv', 'newOv'].some(function (o) { return $(o).classList.contains('on'); })) toastLater(m); else toast(m); }, 350); }   // a note waits while a choice is open, or it would lie over the cards and be gone before the garden shows
   var SCREENS = ['title', 'maps', 'guide', 'shop', 'game'];
   function show(id) {
+    endHold();   // leaving a screen must never leave its purchases running
     dismissDatedReplacement(false);
     var fresh = id !== 'game' && !$(id).classList.contains('on');
     SCREENS.forEach(function (s) { $(s).classList.toggle('on', s === id); });
@@ -702,7 +703,7 @@
     if (!receipt) LGS.migrateRun(runStore); G.runReceipt = receipt;
     var laid = layOut(st);
     G.st = st; G.speed = [1, 2, 3].indexOf(prog.speed) >= 0 ? prog.speed : 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
-    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.merging = 0; clearTimeout(G.mergeT);
+    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.merging = 0; G.wantUp = false; clearTimeout(G.mergeT);
     // a Lv10 bonus not chosen yet (the page was closed, or the stage ended first) is asked for again
     G.picks = st.result ? [] : LG.TOWER_ORDER.filter(function (k) { return LG.kupPicks(st, k) > 0; }); G.pickAt = Date.now() + 700; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
@@ -771,8 +772,9 @@
     var w = wrap.clientWidth - 12, h = wrap.clientHeight - 8;
     // the garden lies on its side when that makes the tiles clearly bigger (wide screens); the rules never change
     var tall = Math.min(w / LG.COLS, h / LG.ROWS), flat = Math.min(w / LG.ROWS, h / LG.COLS), was = VIEW.isWide();
-    // a tall screen keeps the upright garden unless lying down is a great help (very short phones); no flipping back and forth
-    var turn = flat > tall * (was ? 0.9 : root.innerWidth > root.innerHeight ? 1.12 : 1.4);
+    // a tall screen keeps the upright garden unless lying down is a great help (very short phones); no flipping back and forth.
+    // Turning a tablet upright stands the garden up again: it stayed lying there, small, with empty ground above and below
+    var turn = flat > tall * (root.innerWidth > root.innerHeight ? (was ? 0.9 : 1.12) : was ? 1.15 : 1.4);
     var D3 = root.LG3 && root.LG3.on;
     if (G.drag) turn = was;   // never turn the garden under a finger that is moving a lantern
     if (turn !== was) { VIEW.setWide(turn); G.dirty = true; G.r.reset(); G.r.T = 0; }
@@ -1150,7 +1152,9 @@
     }
     if (st.wave > 0) $('seasonResource').hidden = true;
     var tw = LG.totalWaves(st), next = st.wave + 1;
-    var goalKey = G.tut === 1 ? 'goal.place' : G.tut === 2 && G.tm === 1 ? 'goal.twin' : G.tut === 2 && G.tm === 2 ? 'goal.merge' : !st.towers.length ? 'goal.summon' : st.wave === 0 ? 'goal.wave' : st.rewarded >= st.wave ? 'goal.clear' : 'goal.defend';
+    var want = wantsUpgrade(st);
+    if (want !== !!G.wantUp) { G.wantUp = want; $('bKup').classList.toggle('pulse', G.tut === 3 || want); }
+    var goalKey = G.wantUp ? 'goal.upgrade' : G.tut === 1 ? 'goal.place' : G.tut === 2 && G.tm === 1 ? 'goal.twin' : G.tut === 2 && G.tm === 2 ? 'goal.merge' : !st.towers.length ? 'goal.summon' : st.wave === 0 ? 'goal.wave' : st.rewarded >= st.wave ? 'goal.clear' : 'goal.defend';
     var goalCache = [st.map, st.salt, st.wave, goalKey, I.lang].join(':');
     if (goalCache !== lastGoalKey) {
     lastGoalKey = goalCache;
@@ -1191,6 +1195,7 @@
 
   // ------------------------------------------------------------ panels
   function setMode(m) {
+    endHold();
     G.mode = m;
     $('mainPanel').classList.toggle('on', m === 'main');
     $('kupPanel').classList.toggle('on', m === 'kup');
@@ -1205,23 +1210,53 @@
   function pressing() { return !!G.press && (!!holding || Date.now() - G.press < 1500); }
   // Press and hold a buy button: the first purchase comes with the ordinary click, a hold repeats it faster and faster.
   // `buy` returns false when it cannot go on; `after` redraws once the finger lifts.
-  var holding = null, holdT = 0;
+  var holding = null, holdT = 0, holdPointer = null, holdReleaseT = 0, holdVersion = 0, holdAfters = [];
+  function queueHoldAfter(f) { if (f && holdAfters.indexOf(f) < 0) holdAfters.push(f); }
+  function holdAvailable(b) {
+    return !doc.hidden && b.isConnected !== false && !b.disabled &&
+      !(b.closest && b.closest('[inert]')) && !(doc.querySelector && doc.querySelector('.overlay.on')) &&
+      !(b.getClientRects && !b.getClientRects().length);
+  }
   function holdable(b, buy, after) {
     var held = false;
     b.addEventListener('pointerdown', function (e) {
-      if (!e.isPrimary || b.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      held = false; endHold();
-      var wait = 150;
+      if (holdPointer !== null || e.isPrimary === false || !holdAvailable(b) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      // A new press owns the timer, even in the shop (outside #bottom). Defer an old redraw until this gesture ends.
+      clearTimeout(holdT); clearTimeout(holdReleaseT); queueHoldAfter(holding); holding = null;
+      held = false; holdPointer = e.pointerId;
+      var version = ++holdVersion, wait = 150;
       holdT = setTimeout(function again() {
+        if (version !== holdVersion || holdPointer === null) return;
+        if (!holdAvailable(b)) { endHold(); return; }
         held = true; holding = after;
         if (!buy()) { endHold(); return; }
         wait = Math.max(45, wait * 0.93); holdT = setTimeout(again, wait);
       }, 420);
     });
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    b.onclick = function () { if (held) { held = false; return; } if (buy()) after(); };
+    b.onclick = function (e) {
+      if (!holdAvailable(b)) { held = false; endHold(); return; }
+      // Keyboard activation is independent of a previous pointer's suppressed release click.
+      if (e && e.detail === 0) { held = false; clearTimeout(holdT); clearTimeout(holdReleaseT); holdPointer = null; holdVersion++; }
+      else if (holdPointer !== null && e && e.pointerId != null && e.pointerId !== holdPointer) return;
+      if (held) { held = false; return; }
+      if (buy()) queueHoldAfter(after);
+      endHold();
+    };
   }
-  function endHold() { clearTimeout(holdT); var f = holding; holding = null; if (f) f(); }
+  function endHold() {
+    clearTimeout(holdT); clearTimeout(holdReleaseT); holdPointer = null; holdVersion++;
+    queueHoldAfter(holding); holding = null;
+    var callbacks = holdAfters; holdAfters = [];
+    callbacks.forEach(function (f) { f(); });
+  }
+  function releaseHold(e) {
+    if (holdPointer === null || e.pointerId !== holdPointer) return;
+    clearTimeout(holdT); holdPointer = null;
+    var version = holdVersion;
+    clearTimeout(holdReleaseT);
+    holdReleaseT = setTimeout(function () { if (version === holdVersion) endHold(); }, 80);
+  }
   function refreshPanels() {
     if (!G.st) return;
     if (G.mode === 'main') refreshMain();
@@ -1302,7 +1337,7 @@
     // upgrade dot: something affordable
     var cheap = st.allowed.some(function (k) { return !LG.TOWERS[k].special && st.gold >= LG.kupCost(st, k); });
     $('kupDot').classList.toggle('on', cheap);
-    $('bKup').classList.toggle('pulse', G.tut === 3);
+    $('bKup').classList.toggle('pulse', G.tut === 3 || G.wantUp);
     refreshFormations();
     refreshHand();
     refreshReady();
@@ -1439,9 +1474,17 @@
     var key = many + '|' + list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + goals.map(function (x) { return x.r.out + x.s.a + x.s.b + x.s.own; }).join(',') + '|' + I.lang;
     if (key === G.readyKey) return;
     G.readyKey = key;
+    if(G.readyObserver)G.readyObserver.disconnect();
     box.innerHTML = '';
     box.classList.toggle('on', !!(list.length || near || goals.length));
     document.body.classList.toggle('readyOn', box.classList.contains('on'));
+    var rail=box, items=el('div'); items.id='readyItems'; items.tabIndex=0; items.setAttribute('aria-label',t('wonder.rail')); rail.appendChild(items); box=items;
+    var next=el('button','',t('wonder.next')); next.id='readyNext'; next.type='button'; next.setAttribute('aria-label',t('wonder.nextAria')); rail.appendChild(next);
+    function advance(){var cards=Array.from(items.querySelectorAll('.rchip')), target=cards.find(function(c){return c.getBoundingClientRect().right>items.getBoundingClientRect().right+1;});items.scrollLeft=target?items.scrollLeft+target.getBoundingClientRect().left-items.getBoundingClientRect().left:0;}
+    next.onclick=advance; items.onkeydown=function(e){if(e.target!==items||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();items.scrollLeft=e.key==='Home'?0:e.key==='End'?items.scrollWidth:items.scrollLeft+(e.key==='ArrowLeft'?-1:1)*Math.max(80,items.clientWidth*.8);};
+    items.addEventListener('focusin',function(e){if(e.target!==items)e.target.scrollIntoView({block:'nearest',inline:'nearest'});});
+    function railSize(){next.hidden=items.scrollWidth<=rail.clientWidth+1;}
+    requestAnimationFrame(railSize); if(typeof ResizeObserver==='function'){G.readyObserver=new ResizeObserver(railSize);G.readyObserver.observe(rail);}
     if (list.length) {
       if (many) {
         var ab = el('button', 'rchip mergeall', '<b>' + esc(t('game.mergeAll')) + '</b><span class="rg">×' + N(many) + '</span>');
@@ -1604,6 +1647,27 @@
     if (d.heal && LG.roundsEnd(st)) return t('plan.heal');
     if (d.speed>=1.8) return t('plan.fast');
     return t('plan.ground');
+  }
+  function upgradesBought(st) { var n = 0; for (var k in st.kup || {}) n += st.kup[k] || 0; return n; }
+  // Somebody who only summons and merges carries the price of several upgrades around and falls at 1-8. The lessons never say what
+  // the upgrade button is for, so while hardly any were bought the goal line says it and the button glows. It is quiet again after
+  // two upgrades a garden, and for good after twelve or for a player who has been past the second chapter.
+  function wantsUpgrade(st) {
+    if (!st.kup || st.result || st.wave < 2 || G.tut >= 0 || prog.bestStage >= 20) return false;
+    if (upgradesBought(st) >= Math.min(12, 2 * ((st.chain || 0) + 1))) return false;
+    if (G.wantUp && G.wantAt === st.wave) return true;   // no flicker while the gold goes up and down within one wave
+    var can = st.towers.some(function (x) { return !LG.TOWERS[x.type].special && st.gold >= LG.kupCost(st, x.type); });
+    if (can) G.wantAt = st.wave;
+    return can;
+  }
+  // What the lost garden itself shows was left undone: twins nobody merged, or hardly any upgrades for how far it got.
+  // Either one costs more than any enemy, so it goes before the advice about the enemy that got through.
+  function habitAdvice(st) {
+    if (!st.kup) return '';
+    var pairs = twinMerges(st), ups = upgradesBought(st);
+    if (pairs >= 3) return t('plan.mergeMore', { n: N(pairs) });
+    if (ups < 2 * ((st.chain || 0) + 1)) return ups ? t('plan.upMore', { n: N(ups) }) : t('plan.upFirst');
+    return '';
   }
   function mergePreview(st,tw,mp) {
     if (!mp) return '';
@@ -1932,7 +1996,7 @@
   }
   // The lesson card never covers the garden: it takes the goal line's place above the board, or, when the controls
   // have their own column, the top of that column.
-  var SIDE = '(min-width:840px), (min-width:535px) and (max-height:500px), (min-width:535px) and (min-aspect-ratio:5/4), (max-width:534px) and (orientation:landscape)';
+  var SIDE = '(min-width:840px) and (orientation:landscape), (min-width:535px) and (max-height:500px), (min-width:535px) and (min-aspect-ratio:5/4), (max-width:534px) and (orientation:landscape)';
   function placeTip() {
     var tip = $('tip'), wrap = $('boardWrap');
     if (!tip || !tip.classList.contains('on')) return;
@@ -1950,7 +2014,7 @@
     if (r.worstWaveN) out.push(t('end.lostAt', { n: r.worstWave, k: r.worstWaveN }));
     if (r.boss && r.boss.frac < 0.35) out.push(t('end.bossLeft', { name: I.enemy(r.boss.type).name, p: Math.max(1, Math.round(r.boss.frac * 100)) }));
     else if (!st.endless && r.left > 0 && r.left <= 3) out.push(t('end.leftWaves', { n: r.left }));
-    if (r.topLeak) out.push('<b>'+esc(t('plan.leak',{name:I.enemy(r.topLeak).name,n:N(r.topLeakN)}))+'</b><br><span class="small">'+esc(t('plan.retryAction',{action:enemyAdvice(st,r.topLeak)}))+'</span>');
+    if (r.topLeak) out.push('<b>'+esc(t('plan.leak',{name:I.enemy(r.topLeak).name,n:N(r.topLeakN)}))+'</b><br><span class="small">'+esc(t('plan.retryAction',{action:habitAdvice(st)||enemyAdvice(st,r.topLeak)}))+'</span>');
     return out.join('<br>');
   }
   function fitPreview(list, pv) {
@@ -2137,6 +2201,7 @@
   // ------------------------------------------------------------ pause
   function pause(on) {
     if (!G.st || G.st.result) return;
+    if (on) endHold();
     G.paused = on;
     if (ADS) ADS.setPlaying(!on);
     $('pauseOv').classList.toggle('on', on);
@@ -2295,13 +2360,24 @@
       if (at && at.tagName === 'BUTTON' && onScreen('game') && $('game').contains(at) && !doc.querySelector('.overlay.on')) at.blur();
     });
 
-    // press tracking for the panels below the garden (see pressing)
-    var letGo = 0;
-    $('bottom').addEventListener('pointerdown', function () { clearTimeout(letGo); G.press = Date.now(); });   // a quick second tap keeps the panel still too
-    // 'blur' is the window's own (no capture): a mouse press also blurs the button or garden that had focus, and that is no release
-    ['pointerup', 'pointercancel', 'blur'].forEach(function (n) {
-      root.addEventListener(n, function () { clearTimeout(holdT); clearTimeout(letGo); letGo = setTimeout(function () { G.press = 0; endHold(); }, 80); }, n !== 'blur');   // after the click this release makes
+    // press tracking for the panels below the garden (see pressing). Auxiliary fingers cannot release the owner.
+    var letGo = 0, bottomPointer = null, pressVersion = 0;
+    $('bottom').addEventListener('pointerdown', function (e) {
+      if (bottomPointer !== null || e.isPrimary === false) return;
+      clearTimeout(letGo); bottomPointer = e.pointerId; pressVersion++; G.press = Date.now();
     });
+    ['pointerup', 'pointercancel'].forEach(function (n) {
+      root.addEventListener(n, function (e) {
+        releaseHold(e);
+        if (bottomPointer === null || e.pointerId !== bottomPointer) return;
+        bottomPointer = null; var version = pressVersion;
+        clearTimeout(letGo); letGo = setTimeout(function () { if (version === pressVersion) G.press = 0; }, 80);
+      }, true);
+    });
+    // The window's own blur (not focus moving between controls) and a hidden tab both end all active presses.
+    function resetPresses() { clearTimeout(letGo); bottomPointer = null; pressVersion++; G.press = 0; endHold(); }
+    root.addEventListener('blur', resetPresses);
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden) resetPresses(); });
     var board = $('board'), down = null;
     var padState = { id:'', ready:false, previous:[], dir:'', at:0, controls:false };
     function activeOverlay() { return doc.querySelector('.overlay.on'); }

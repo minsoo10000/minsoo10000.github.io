@@ -15,6 +15,7 @@ function round(garden, menders, scale, half) {
   LG.TUNE.healHalf = half || 1; if (!half) LG.ENEMIES.mender.heal = 0;
   try {
     const st = LG.createGame(stage, { seed: 1, rules: LG.ADVENTURE_RULES, chain: { n: 60, gold: 0, lives: 0, bag: GARDENS[garden].map(([t, g]) => ({ t, g, s: 0 })) } });
+    st.wave = LG.totalWaves(st);   // only walkers come below: placed as for a stage with no flyers left
     while (st.hand.length) { const a = LG.autoTile(st, st.hand[0].t, st.hand[0].g); if (!a || !LG.place(st, 0, a.x, a.y).ok) break; }
     st.lives = st.maxLives = 1e9; st.wave = 5; st.rewarded = 4;
     const paths = LG.mapGeo(stage, st.rules).paths.length, q = [];

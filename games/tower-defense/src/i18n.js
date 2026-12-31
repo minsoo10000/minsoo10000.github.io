@@ -73,6 +73,7 @@
       'goal.summon': '첫 목표 · 등불을 소환하면 빈 칸에 바로 놓여요',
       'goal.wave': '준비 완료 · 웨이브 시작을 눌러 첫 보상을 모아요',
       'goal.defend': '웨이브 {n}을 지키고 등불을 키워요',
+      'goal.upgrade': '강화를 눌러 보세요 · 같은 등불이 다 함께 세져요',
       'app.title': '등불 정원', 'app.sub': 'Lantern Garden',
       'app.desc': '등불을 뽑고, 합치고, 끝없이 키워서 밤의 정원을 지키는 랜덤 디펜스',
       'gift.shards': '빛 조각 +{n}', 'lang.toggle': 'EN', 'lang.name': '한국어', 'lang.switched': '한국어로 바꿨어요',
@@ -101,6 +102,7 @@
       'wonder.pageGot': '{name} 조합식을 배웠어요',
       'wonder.pageUpGot': '{name}이 더 세졌어요',
       'wonder.strip': '이번 판 조합',
+      'wonder.rail': '조합 목록 · 좌우로 넘기기', 'wonder.next': '다음 ›', 'wonder.nextAria': '다음 조합 보기',
       'wonder.bookTitle': '이번 모험의 조합식',
       'wonder.bookSub': '조합식은 모험을 시작할 때마다 새로 섞여요. 두 재료가 모두 ★2 이상이면 겹쳐서 만들고, 둘 중 높은 별을 이어받아요.',
       'wonder.bookGrow': '만든 등불은 같은 등불끼리, 또는 같은 별의 재료를 먹여서 키워요.',
@@ -273,6 +275,7 @@
       'goal.summon': 'First goal · summon a lantern onto an empty tile',
       'goal.wave': 'Ready · start the wave and earn your first reward',
       'goal.defend': 'Defend wave {n} and grow your lanterns',
+      'goal.upgrade': 'Try Upgrade · every lantern of that kind gets stronger',
       'app.title': 'Lantern Garden', 'app.sub': '등불 정원',
       'app.desc': 'A cozy random defense: summon lanterns, merge them, and grow them forever to guard the night garden',
       'gift.shards': 'Light shards +{n}', 'lang.toggle': '한', 'lang.name': 'English', 'lang.switched': 'Switched to English',
@@ -301,6 +304,7 @@
       'wonder.pageGot': 'You learned {name}',
       'wonder.pageUpGot': '{name} grew stronger',
       'wonder.strip': 'This run',
+      'wonder.rail': 'Recipes · scroll horizontally', 'wonder.next': 'Next ›', 'wonder.nextAria': 'Show next recipe',
       'wonder.bookTitle': 'Recipes of this adventure',
       'wonder.bookSub': 'Recipes are shuffled every time an adventure starts. Overlap the two parts once both have ★2 or more. The result keeps the higher star.',
       'wonder.bookGrow': 'Grow a wonder with its twin, or feed it one of its parts with the same stars.',
@@ -641,6 +645,9 @@
   S.ko["plan.earlyRisk"]="지금 부르면 +{n}골드 · 남은 적 {k}마리"; S.en["plan.earlyRisk"]="Call now for +{n} gold · {k} still walking";
   S.ko["plan.overlap"]="남은 적 {n}마리와 겹쳐요"; S.en["plan.overlap"]="Overlaps {n} remaining foes";
   S.ko["plan.leak"]="가장 많이 놓친 적: {name} (모두 빛 −{n})"; S.en["plan.leak"]="Most got past you: {name} (−{n} in all)";
+  S.ko["plan.mergeMore"]="등불을 {n}번 더 합칠 수 있었어요. 모두 합치기를 누르면 세지고 빈 칸도 생겨요"; S.en["plan.mergeMore"]="{n} more merges were ready. Merge all makes lanterns stronger and frees tiles";
+  S.ko["plan.upFirst"]="강화를 한 번도 안 했어요. 가장 많은 등불부터 강화해 보세요"; S.en["plan.upFirst"]="No upgrades were bought. Start with the lantern you have most of";
+  S.ko["plan.upMore"]="강화가 아직 {n}번뿐이에요. 가장 많은 등불에 금화를 더 써 보세요"; S.en["plan.upMore"]="Only {n} upgrades so far. Spend more gold on the lantern you have most of";
   S.ko["plan.retryAction"]="다음 시도: {action}"; S.en["plan.retryAction"]="Next attempt: {action}";
   S.ko["plan.neighbours"]="곁의 등불 효과"; S.en["plan.neighbours"]="Neighbor effects";
   S.ko["plan.moveHit"]="한 발 피해 {a}→{b}"; S.en["plan.moveHit"]="Hit damage {a}→{b}";

@@ -43,6 +43,17 @@ function assertSummary(m, config){
   if (config.ko) assert.ok(m.lines>=2 && m.dialogScroll>0,JSON.stringify(m));
 }
 
+// Focus can update one animation frame before WebKit finishes its native dialog scroll.
+// This predicate never scrolls or changes styles: persistent clipping or interception must still fail.
+function restartReachable(){
+  const e=document.getElementById('pRestart');
+  if (!e || document.activeElement!==e) return false;
+  const dialog=e.closest('.dialog'); if (!dialog) return false;
+  const r=e.getBoundingClientRect(), d=dialog.getBoundingClientRect();
+  return r.top>=d.top-1 && r.bottom<=d.bottom+1 &&
+    e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+}
+
 (async()=>{
   await new Promise(r=>srv.listen(0,'127.0.0.1',r));
   const results=[];
@@ -77,10 +88,14 @@ function assertSummary(m, config){
         // Native keyboard navigation scrolls the single dialog until lower settings can be reached.
         for(let i=0;i<11 && await p.evaluate(()=>document.activeElement.id)!=='pRestart';i++) await page.keyboard.press('Tab');
         assert.equal(await p.evaluate(()=>document.activeElement.id),'pRestart');
+        await p.waitForFunction(restartReachable,null,{timeout:2000,polling:'raf'});
         assert(await p.locator('#pRestart').evaluate(e=>{
           const r=e.getBoundingClientRect(), d=e.closest('.dialog').getBoundingClientRect();
           return r.top>=d.top-1 && r.bottom<=d.bottom+1;
         }));
+        await page.keyboard.press('Enter');
+        assert.equal(await p.locator('#pRestart').getAttribute('data-arm'),'1','visible focused control accepts keyboard activation');
+        assert.equal(await p.evaluate(()=>LGUI.G.paused),true,'first activation only arms the confirmation');
         const beforeDmg=await p.evaluate(()=>LGUI.prog().dmg);
         const row=p.locator('#pauseOv .toggle').filter({has:p.locator('#pDmg')});
         await row.scrollIntoViewIfNeeded();

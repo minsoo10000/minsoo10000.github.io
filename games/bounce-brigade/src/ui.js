@@ -384,7 +384,7 @@
     var t = stageTask(), h = '';
     if (t) {
       var done = d.stageTask === st.key, gone = !done && t.kind === 'quick' && st.shots >= t.need && st.phase === 'aim';
-      h = done ? words('🎯 도전 성공!', '🎯 Challenge done!') : gone ? '' : '🎯 ' + taskText(t) + ' ·\u00a0🍬\u2060' + fmt(t.candy);
+      h = done ? words('🎯 보너스 도전 성공!', '🎯 Bonus challenge done!') : gone ? words('보너스 종료 · 모든 벽돌을 깨면 통과', 'Bonus ended · clear all bricks to pass') : words('선택 보너스 · ', 'Optional bonus · ') + taskText(t) + ' ·\u00a0🍬\u2060' + fmt(t.candy);
     }
     // no break inside the row of resonance marks: they wrap as one piece
     var marks = []; if (st.reson) for (var el in st.res) marks.push(RES_ICON[el] + '\u2060' + (st.res[el] > 1 ? 'II' : 'I')); if (marks.length) h += (h ? '  ' : '') + marks.join('\u00a0');
@@ -485,7 +485,7 @@
     g = cv.getContext('2d'); if (!g) return;
     var vw = window.innerWidth || 380, vh = window.innerHeight || 700;
     if (CGM) cgLayout();
-    var landscape = vw >= 760 && vw / vh >= 1.35;
+    var landscape = vw >= 760 && vw / vh >= 1.3;
     var availW = landscape ? Math.min(vh >= 850 ? 820 : 660, vw - (vw >= 1500 && vh >= 850 ? 660 : 332)) : vw >= 760 && vh >= 900 ? vw - 48 : Math.min(vw - 4, vw >= 1000 ? 660 : 460);   // a tablet held upright: the table is as big as the glass allows
     var availH = landscape ? Math.max(240, vh - 28) : Math.max(320, vh - (vw >= 760 && vh >= 900 ? 262 : 205));
     var slot=$('arenaWrap');
@@ -882,7 +882,7 @@
     else if (m && m.bankOpen) text=words('약점 열림 · 보스 피해 ×3 · ', 'Weak point open · boss damage ×3 · ')+fmt(m.dmg||0);
     else if (m && m.hits === 1) text = words('1번 맞힘 · 피해 ', '1 hit · ') + fmt(m.dmg || 0) + words('', ' damage');
     else if (m) text = T('{hits}번 맞힘 · 피해 {dmg}', { hits: fmt(m.hits || 0), dmg: fmt(m.dmg || 0) });
-    else if (st.phase === 'aim') text = st.spawnLeft > 0 ? fmt(st.spawnLeft) + words('줄 더 내려와요 · 바닥에 닿기 전에 깨세요', ' more rows incoming · keep foes off the floor') : floorDanger ? words('바닥 적을 깨지 않으면 발사 후 하트를 잃어요', 'Floor foes cost hearts after each volley until destroyed') : st.allBricks ? words('모두 깨야 통과 · 바닥에 남은 벽돌도 노리세요', 'Clear every brick, including those at the floor') : words('이전 규칙 · 새 원정부터 전체 제거', 'Original rules · new expeditions use all bricks');
+    else if (st.phase === 'aim') text = st.spawnLeft > 0 ? fmt(st.spawnLeft) + words('줄 더 내려와요 · 바닥에 닿기 전에 깨세요', ' more rows incoming · keep foes off the floor') : floorDanger ? words('바닥 적을 깨지 않으면 발사 후 하트를 잃어요', 'Floor foes cost hearts after each volley until destroyed') : st.allBricks ? words('필수 클리어 · 모든 벽돌·상자 제거', 'Required clear · every brick and crate') : words('이전 규칙 · 새 원정부터 전체 제거', 'Original rules · new expeditions use all bricks');
     put('volleyReadout', text);
   }
   function offerBankDemo() {

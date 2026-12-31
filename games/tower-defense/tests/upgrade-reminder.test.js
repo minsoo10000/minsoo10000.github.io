@@ -1,0 +1,22 @@
+// The goal line and the upgrade button remind a new player of upgrades: only while hardly any were bought and one can be paid.
+'use strict';
+const assert = require('assert'), fs = require('fs'), path = require('path');
+const LG = require('../src/engine.js'), src = fs.readFileSync(path.join(__dirname, '../src/ui.js'), 'utf8');
+const cut = name => { const i = src.indexOf('  function ' + name + '('), end = src.indexOf('\n  }', i), line = src.indexOf('\n', i); assert(i > 0, name); return / \}$/.test(src.slice(i, line)) ? src.slice(i, line) : src.slice(i, end + 4); };
+const make = (G, prog) => new Function('LG', 'G', 'prog', cut('upgradesBought') + '\n' + cut('wantsUpgrade') + '\nreturn wantsUpgrade;')(LG, G, prog);
+const garden = o => Object.assign({ kup: {}, wave: 3, chain: 0, gold: 60, result: null, towers: [{ type: LG.TOWER_ORDER.find(k => !LG.TOWERS[k].special), g: 1 }] }, o);
+const G = { tut: -1, wantUp: false }, prog = { bestStage: 3 }, wants = make(G, prog), kind = garden().towers[0].type;
+assert.strictEqual(wants(garden()), true, 'gold for an upgrade and none bought');
+assert.strictEqual(wants(garden({ gold: 10 })), false, 'nothing to pay it with');
+assert.strictEqual(wants(garden({ wave: 1 })), false, 'not in the very first wave');
+assert.strictEqual(wants(garden({ kup: { [kind]: 2 } })), false, 'two are enough for the first garden');
+assert.strictEqual(wants(garden({ kup: { [kind]: 2 }, chain: 1, gold: 500 })), true, 'the second garden wants two more');
+assert.strictEqual(wants(garden({ kup: { [kind]: 12 }, chain: 20, gold: 5000 })), false, 'quiet for good after twelve');
+assert.strictEqual(wants(garden({ towers: [] })), false, 'nothing to strengthen yet');
+assert.strictEqual(wants(garden({ result: 'lose' })), false);
+G.wantUp = true; G.wantAt = 3;
+assert.strictEqual(wants(garden({ gold: 0 })), true, 'stays for the rest of the wave');
+assert.strictEqual(wants(garden({ gold: 0, wave: 4 })), false, 'and is asked again in the next');
+G.tut = 2; assert.strictEqual(wants(garden()), false, 'the first lessons speak alone'); G.tut = -1;
+prog.bestStage = 20; assert.strictEqual(wants(garden()), false, 'a player who has been that far knows');
+console.log('upgrade reminder ok');

@@ -23,6 +23,14 @@ test('the one button hires the missing helper before any equipment, but never fo
   const rich = night(4); rich.coins = 400; const got = E.invest(rich); A.equal(got['hire-cook'], 1); A.equal(got['hire-service'], 1); A.deepEqual(rich.ops.crew, { cook: 1, service: 1 }, 'more hands stay the player’s choice'); A.ok(got.tteok || got.taste);
   const late = night(4); late.time = late.duration - 5; late.coins = 400; A.equal(E.invest(late)['hire-cook'], undefined);
 });
+test('the one button offers a third helper once guests pile up, on the slow side, and never in the daily night', () => {
+  const busy = mode => { const s = E.create(12, 5, {}, { quality: 3, ...(mode ? { mode } : {}) }); s.coins = 200; s.time = 30; for (const role of ['cook', 'service']) s.ops.crew[role] = 1; s.ops.stalled.cook = 9; s.ops.stalled.service = 2; return s; };
+  const calm = busy(); A.equal(E.investPlan(calm).role, undefined, 'nobody waits long: equipment first');
+  const s = busy(); s.served = 10; s.lost = 3; A.equal(E.investPlan(s).id, 'hire-cook'); A.equal(E.invest(s)['hire-cook'], 1); A.deepEqual(s.ops.crew, { cook: 2, service: 1 }); A.equal(E.investPlan(s).role, undefined, 'three is the most');
+  const hall = busy(); hall.served = 10; hall.lost = 3; hall.ops.stalled.service = 20; A.equal(E.investPlan(hall).id, 'hire-service');
+  const late = busy(); late.lost = 9; late.time = late.duration - 25; A.equal(E.investPlan(late).role, undefined, 'not worth it so late');
+  const daily = busy('daily'); daily.lost = 9; A.equal(E.investPlan(daily).role, undefined);
+});
 test('last night’s crew returns at tonight’s prices and only as far as the money goes', () => {
   const s = night(2); s.coins = 40; A.equal(E.rehire(s, { cook: 1, service: 2 }), 2); A.deepEqual(s.ops.crew, { cook: 0, service: 2 }); A.equal(s.coins, 8); A.ok(E.restore(E.boundary(s)));
 });
@@ -49,3 +57,5 @@ test('an idle owner covers the side without a helper; an owner who is busy is le
 test('a first tour on the one button alone earns every night', () => {
   let s = night(); for (let n = 1; n <= 4; n++) { for (let i = 0; s.phase === 'playing'; i++) { if (i % 60 === 0) { E.invest(s); E.cover(s); } E.step(s); } A.ok(s.stars >= 1, 'night ' + n + ': ' + s.revenue); E.invest(s); const crew = { ...s.ops.crew }; if (s.night === 1) E.choosePlan(s, 'compact'); else if (s.rumorChoice) E.choose(s, s.rumorChoice[0]); s = E.next(s); E.rehire(s, crew); E.cover(s); }
 });
+test('every permanent boost does something past the first night',()=>{const E=require('../src/engine');const at=meta=>E.create(1,9,meta,{quality:3});const base=at({});for(const id of ['startCoins','sauce'])A.ok(E.price(at({[id]:3}),'odeng')>E.price(base,'odeng')*1.15,id);A.ok(E.displayCapacity(at({arms:3}))>E.displayCapacity(base));});
+test('the permanent boost that carries a tour furthest is listed first',()=>{const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/desk.js'),'utf8');A.match(src,/ids = \['sauce', 'regulars', 'startCoins', 'arms'\]/);});

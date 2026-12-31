@@ -53,6 +53,39 @@
 - 새 게임을 `games.js`에 넣을 때 `en`(영어 이름)과 `tagEn`(영어 한 줄)을 같이 넣으세요. 빠지면 `hub/i18n.test.js`가 실패합니다.
 - `best()`가 새 모양의 기록 문구(예: "최고 N층" 말고 다른 것)를 돌려주면 `hub/i18n.js`의 `RECORDS`에 영어 줄을 하나 추가하거나, 그 게임에 `bestEn(read)`를 주세요.
 
+## 작업 안내 (고치고 올리기 전)
+
+### 화면을 고칠 때: Impeccable 점검
+
+- 화면(배치, 글자, 색, 단추)을 바꾸면 [Impeccable](https://github.com/pbakaus/impeccable) 기준으로도 점검합니다. 글씨 대비 4.5 이상(큰 글씨 3 이상), 글씨 11px 이상, 누르는 곳 44px 안팎, 넘치거나 잘리는 글자 없음, 카드 한쪽만 굵은 줄이나 글자로 된 그림 단추 피하기, 으뜸 단추는 화면에 하나.
+- 도구는 **저장소 밖**에 설치하고 사용 정보 전송을 끄고 돌립니다. 도구 파일, 훅, 설정은 저장소에 넣지 않습니다.
+
+      npm install --prefix ~/impeccable impeccable
+      DO_NOT_TRACK=1 IMPECCABLE_OFFLINE=1 ~/impeccable/node_modules/.bin/impeccable detect games/<게임>/src/style.css
+
+- 파일 검사만으로는 글씨 크기와 대비를 다 보지 못합니다. 폰 세로(402×874, 320×568), 폰 가로, PC 크기로 화면을 띄워 눈으로도 봅니다.
+- 도구가 짚은 것을 모두 고치지는 않습니다. 각 게임의 분위기와 그림이 먼저이고, 게임끼리 닮게 만들지 않습니다. 색감이나 구성이 크게 바뀌는 일은 전후 화면을 먼저 보여 주고 정합니다.
+
+### 올리기 전: 검사를 직접 돌리기
+
+GitHub의 자동 검사만 믿지 않고, 올리거나 병합하기 전에 아래를 직접 돌려 **모두 통과한 것만** 올립니다. main이 그사이 바뀌었으면 합친 뒤 다시 돌립니다. 돌리지 못한 검사가 있으면 무엇을 왜 못 돌렸는지 PR에 적습니다. 테스트를 건너뛰거나 끄지 않습니다.
+
+저장소 맨 위 폴더에서 돌립니다. 타입 검사는 따로 없습니다.
+
+1. 고친 게임을 빌드합니다. 달빛 우편선은 빌드가 없어 `node games/tools/stamp-sw.js`만 돌립니다.
+
+       (cd games/<게임> && node tools/build.js)
+
+2. 설치 없이 도는 검사입니다. 고친 게임만이 아니라 모두 돌립니다. 게임끼리 따로라 함께 돌려도 됩니다.
+
+       for g in tower-defense idle-adventure auto-battle bounce-brigade skiffstamp night-stall hub; do (cd games/$g && npm test) || echo "실패: $g"; done
+       (cd games && node tests/music.test.js && node tests/gift.test.js && node crazygames/cg-core.test.js)
+       (cd games/night-stall && npm run test:pacing)
+       node .github/scripts/check-site-i18n.mjs
+
+   `test:pacing`은 몇 분 걸립니다.
+3. 패키지나 브라우저가 필요한 검사(ESLint, `test:ui`, `games/tools/run-browser-tests.js`)는 `.github/workflows/games-tests.yml`에 적힌 명령 그대로 돌립니다. 그 환경이 없으면 PR의 자동 검사가 모두 통과한 뒤에 병합합니다.
+
 ## 새 버전 올리는 순서
 
 1. 게임의 `src/` 수정 → 그 게임 폴더에서 `node tools/build.js` (달빛 우편선은 빌드 없음). `index.html`을 직접 고치지 마세요: `npm test`가 `src/`와 다르면 실패합니다(`--check` 또는 빌드 비교 테스트).

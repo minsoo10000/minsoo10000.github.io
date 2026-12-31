@@ -348,7 +348,7 @@ button:focus-visible { outline: 2px solid #ffe8ad; outline-offset: 2px; }
 
 /* On a full desktop the decorative forest extends sideways around the same fixed field.
  * The renderer already paints this spare space; simulation bounds and pointer mapping stay unchanged. */
-@media (min-width: 1000px) and (min-height: 600px) {
+@media (min-width: 1000px) and (min-height: 600px) and (orientation:landscape) {
   #app:has(#play.on) { max-width:min(1180px,calc(100% - 48px)); border-inline:1px solid #294039; }
   #play .hud { width:min(900px,100%); left:50%; right:auto; transform:translateX(-50%); }
   #play .bottom { width:520px; max-width:100%; left:50%; right:auto; transform:translateX(-50%); }
@@ -386,7 +386,7 @@ a.gamebox-back[hidden] { display:none!important; }
 .resCarry{margin:0;text-align:center;font-size:14px;line-height:1.5;color:#f2d4a3}.resCarry:empty{display:none}.resSkip{align-self:center;min-height:44px;padding:6px 16px}
 .revealStars .resStars .st{animation:starArrival .55s ease-out both}
 @keyframes starArrival{from{opacity:.45;transform:translateY(-14px) scale(.85);filter:drop-shadow(0 0 12px #ffb056)}to{opacity:1;transform:none;filter:none}}
-@media(min-width:1000px) and (min-height:600px){
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){
  #app:has(#title.on),#app:has(#offer.on){max-width:min(1180px,calc(100% - 48px))}
  #title.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;align-content:start;gap:14px 24px;padding:14px 24px}
  #title>.gamebox-nav{grid-column:1}.topBar{align-self:start}
@@ -409,9 +409,9 @@ a.gamebox-back[hidden] { display:none!important; }
 #btnFlare.leapTarget:not(.ready) span::before{text-decoration:line-through}
 
 .resKeep{color:#c8d7dc;font-size:13px;line-height:1.5;margin:0;text-align:center}.resKeep:empty{display:none}
-@media(min-width:1000px) and (min-height:600px){#title .titleCover .art,#title .titleCover .art svg{max-height:310px}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){#title .titleCover .art,#title .titleCover .art svg{max-height:310px}}
 
-@media(min-width:1000px) and (min-height:600px){#title>.gamebox-nav{grid-row:1;grid-column:1}#title>.topBar{grid-row:1;grid-column:2}}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){#title>.gamebox-nav{grid-row:1;grid-column:1}#title>.topBar{grid-row:1;grid-column:2}}
 
 .revealStars .crest-flame{transform-box:fill-box;transform-origin:center;animation:emberTransfer .55s ease-out both}
 @keyframes emberTransfer{0%{opacity:1;transform:none}65%{opacity:.25;transform:translateY(18px) scale(.65)}100%{opacity:1;transform:none}}
@@ -825,6 +825,10 @@ button:disabled{cursor:default}
 @media(orientation:landscape) and (min-width:900px) and (min-height:600px){.evoMoment{top:19%;width:auto;min-width:560px}.evoMoment small{font-size:15px}.evoMoment b{font-size:38px}.evoMoment span{font-size:17px}.evoMoment em{font-size:14px}}
 .evoMoment span{text-wrap:balance}
 @media(max-height:600px){.evoMoment em{display:none}}
+
+/* ---------- improvement round 16 ---------- */
+/* the largest tablets held upright are the tablet page, one size bigger, not the computer's two columns: there the title fell under the picture and the start button stood alone in the other corner */
+@media (min-width:1000px) and (min-height:1200px) and (orientation:portrait){.overlay:not(#drill),#title.on{zoom:1.5}#play>.hud,#play>.bottom{zoom:1.4}}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -954,7 +958,7 @@ button:disabled{cursor:default}
       <div class="hudRow" id="hudRow">
         <div class="hudL"><b id="hWave"></b><span id="hStage" class="small"></span></div>
         <div class="hudM"><div class="hp"><i id="hHp"></i><span id="hHpT"></span></div><div class="xp"><i id="hXp"></i><span id="hLv">Lv 1</span></div></div>
-        <div class="hudR"><span class="coin">●</span><b id="hGold">0</b><button id="btnPause" class="icon">II</button></div>
+        <div class="hudR"><span class="coin">●</span><b id="hGold">0</b><button id="btnPause" class="icon"><svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M2 1h3v10H2zM7 1h3v10H7z"/></svg></button></div>
       </div>
       <div id="nextGoal" class="nextGoal" aria-live="off"></div>
       <div id="bestLine" class="bestLine hidden" aria-live="off"></div>
@@ -1158,27 +1162,31 @@ button:disabled{cursor:default}
   'use strict';
   function list(host, attr) {
     if (!host || !host.addEventListener) return;
-    var timer = 0, key = null, held = false, ours = false, sel = '[' + attr + ']';
+    var timer = 0, release = 0, pointer = null, key = null, held = false, ours = false, sel = '[' + attr + ']';
     function find() { var q = host.querySelectorAll(sel); for (var i = 0; i < q.length; i++) if (q[i].getAttribute(attr) === key) return q[i]; return null; }
-    function stop() { clearTimeout(timer); timer = 0; if (held) setTimeout(function () { held = false; }, 80); }   // after the click this release makes
+    function stop() { clearTimeout(timer); timer = 0; pointer = null; clearTimeout(release); if (held) release = setTimeout(function () { held = false; }, 80); }   // after the click this release makes
     host.addEventListener('pointerdown', function (e) {
       var b = e.target && e.target.closest && e.target.closest(sel), wait = 160;
-      if (!b || b.disabled || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      clearTimeout(timer); held = false; key = b.getAttribute(attr);
-      // a finger's own events stay with the first button even after the list is redrawn
-      b.addEventListener('touchend', stop); b.addEventListener('touchcancel', stop);
+      if (pointer !== null || !b || b.disabled || b.getAttribute('aria-disabled') === 'true' || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      clearTimeout(timer); clearTimeout(release); held = false; pointer = e.pointerId; key = b.getAttribute(attr);
+      // Window pointer events preserve ownership even when a purchase redraws this button.
       timer = setTimeout(function again() {
         var now = find(); if (!now || now.disabled || now.getAttribute('aria-disabled') === 'true' || root.document.hidden) { stop(); return; }
-        held = ours = true; now.click(); ours = false;
-        wait = Math.max(50, wait * 0.92); timer = setTimeout(again, wait);
+        held = ours = true; try { now.click(); } finally { ours = false; }
+        if (pointer !== null) { wait = Math.max(50, wait * 0.92); timer = setTimeout(again, wait); }
       }, 420);
     });
     // the click of the release itself buys nothing more
-    host.addEventListener('click', function (e) { if (held && !ours) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    host.addEventListener('click', function (e) {
+      // Keyboard activation is a new purchase, not the pointer's release click.
+      if (!ours && e.detail === 0) { stop(); held = false; return; }
+      if (held && !ours) { e.stopImmediatePropagation(); e.preventDefault(); }
+    }, true);
     host.addEventListener('contextmenu', function (e) { if (e.target && e.target.closest && e.target.closest(sel)) e.preventDefault(); });
-    ['pointerup', 'pointercancel'].forEach(function (n) { root.addEventListener(n, stop, true); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { root.addEventListener(n, function (e) { if (pointer !== null && e.pointerId === pointer) stop(); }, true); });
     // the window losing focus, not capture: a mouse press also blurs whatever button had focus, which ended every hold
     root.addEventListener('blur', stop);
+    root.document.addEventListener('visibilitychange', function () { if (root.document.hidden) stop(); });
   }
   root.GameHold = { list: list };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GameHold;
@@ -1415,7 +1423,7 @@ button:disabled{cursor:default}
     frost: { name: '겨울 심장', d: '둘레가 통째로 얼고, 언 적은 얼음으로 터져요' }, mortar: { name: '유성 비', d: '적이 몰린 곳에 별똥별 일곱 개가 쏟아져요' },
     thorn: { name: '가시 숲', d: '모닥불 둘레에 가시 울타리가 자라나요' }
   };
-  var EVO_LV = 5, EVO_LV2 = 3, DEEP_FROM = 20261223;   // the daily fire follows the b5 rules from this date on; earlier days replay as they were
+  var EVO_LV = 5, EVO_LV2 = 3, DEEP_FROM = 20261223, AIM_FROM = 20261231;   // the daily fire follows the b5 rules from this date on; earlier days replay as they were
   function evoLv(st) { return st && st.deep ? EVO_LV2 : EVO_LV; }
   // weekly rules: one rule for every stage of a journey started that week (Monday to Sunday, from the player's own date).
   // The rule is written into the run key (.w<n>), so a run replays and verifies the same way any week. Each rule is mild:
@@ -1500,6 +1508,8 @@ button:disabled{cursor:default}
   function cadenceKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b4'; }
   // b5: the b4 rules, and an evolved weapon learns a move of its own (evolution comes at Lv 3, by itself, when a wave ends)
   function deepKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b5'; }
+  // b6: the b5 rules, and a bolt hits a foe that stands right in the fire (it used to start above it and fly past, every time)
+  function aimKey(seed, stage, heat, hero, camp, week) { return freeKey(seed, stage, heat, hero, camp, week) + '.b6'; }
   function dailyKey(n) { return 'D' + n; }
   function parseKey(k) {
     if (typeof k !== 'string') return null;
@@ -1508,10 +1518,10 @@ button:disabled{cursor:default}
       var n = +m[1]; if (!validDate(n)) return null;
       var dn = dayNum(Math.floor(n / 10000), Math.floor(n / 100) % 100, n % 100);
       var dch = (dn % STAGES.length) + 1;
-      return { mode: 'daily', deep: n >= DEEP_FROM ? 1 : 0, seed: hashS(k), stage: (dch - 1) * PER + 6, ch: dch, heat: 0, hero: HERO_IDS[Math.floor(dn / 5) % HERO_IDS.length], camp: {}, scale: 2, date: n,
+      return { mode: 'daily', deep: n >= DEEP_FROM ? 1 : 0, aim: n >= AIM_FROM ? 1 : 0, seed: hashS(k), stage: (dch - 1) * PER + 6, ch: dch, heat: 0, hero: HERO_IDS[Math.floor(dn / 5) % HERO_IDS.length], camp: {}, scale: 2, date: n,
         plan: { ch: dch, idx: 6, waves: 5, w0: 6, boss: true, eliteW: 3, scale: 2, picks: 3 + 5 } };
     }
-    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b[1245])?$/.exec(k);
+    m = /^F(\d{1,10})\.s([1-9]\d{0,4})h([0-5])\.([a-z])\.((?:[a-z][1-9]\d{0,5})+|-)(?:\.w([1-6]))?(\.b[12456])?$/.exec(k);
     if (!m || +m[1] > 4294967295 || !HEROES[m[4]]) return null;
     var camp = {};
     if (m[5] !== '-') {
@@ -1522,7 +1532,7 @@ button:disabled{cursor:default}
       }
     }
     var info = stageInfo(+m[2]);
-    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, tactics: m[7] === '.b2' || m[7] === '.b4' || m[7] === '.b5' ? 1 : 0, cadence: m[7] === '.b4' || m[7] === '.b5' ? 1 : 0, deep: m[7] === '.b5' ? 1 : 0, scale: info.ch, plan: info };
+    return { mode: 'free', seed: +m[1], stage: +m[2], ch: info.ch, heat: +m[3], hero: m[4], camp: camp, week: m[6] ? +m[6] : 0, balance: m[7] ? 1 : 0, tactics: /[2456]$/.test(m[7]) ? 1 : 0, cadence: /[456]$/.test(m[7]) ? 1 : 0, deep: /[56]$/.test(m[7]) ? 1 : 0, aim: m[7] === '.b6' ? 1 : 0, scale: info.ch, plan: info };
   }
   function campDef(id) { for (var i = 0; i < CAMP.length; i++) if (CAMP[i].id === id) return CAMP[i]; return null; }
 
@@ -1574,6 +1584,7 @@ button:disabled{cursor:default}
       chill: 0, boss: null, bossDone: false, waveClear: 0, seen: {}, picks: [], log: [], ev: [], noEv: false
     };
     if (p.deep) { st.deep = 1; st.moves = { n: {}, seeds: 0 }; st.iceQ = []; st.suns = []; }
+    if (p.aim) st.aim = 1;
     if (p.tactics) st.tactics = 1;
     if (p.cadence) { st.cadence = 1; st.pressure = {heavy:0,pair:0,other:0,blocked:0,last:''}; }
     if (cr) {
@@ -2019,7 +2030,9 @@ button:disabled{cursor:default}
       var n = L >= 5 ? 3 : L >= 3 ? 2 : 1, tg = nearestN(st, n, 340);
       for (var i = 0; i < n && tg.length; i++) {
         var e = tg[i % tg.length], dx = e.x - st.px, dy = e.y - st.py, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        st.shots.push({ k: 'bolt', x: st.px, y: st.py - 6, ox: st.px, oy: st.py - 6, vx: dx / d * 10, vy: dy / d * 10, dmg: 9 + 4 * ((L >= 2) + (L >= 4)), pierce: st.syn.pierce ? 2 : 0, life: 40, hitIds: {} });
+        var vx = dx / d * 10, vy = dy / d * 10, sx = st.px, sy = st.py - 6;
+        if (st.aim && d < 10) { sx = e.x - vx; sy = e.y - vy; }   // nearer than one step of the bolt: that step ends on the foe
+        st.shots.push({ k: 'bolt', x: sx, y: sy, ox: sx, oy: sy, vx: vx, vy: vy, dmg: 9 + 4 * ((L >= 2) + (L >= 4)), pierce: st.syn.pierce ? 2 : 0, life: 40, hitIds: {} });
       }
       if (tg.length) ev(st, { k: 'shoot', w: 'bolt' });
     }
@@ -2557,7 +2570,7 @@ button:disabled{cursor:default}
     W: W, H: H, HX: HX, HY: HY, TPS: TPS, FIREX: FIREX, FIREY: FIREY, FIRER: FIRER, BURSTR: BURSTR, burstR: burstR, threat: threat, flareSituation: flareSituation, powi: powi, LOGCD: LOGCD, WAVES: WAVES, PER: PER, NSTAGES: NSTAGES, MAXSTAGE: MAXSTAGE, foeHp: foeHp, foeDmg: foeDmg, journeyFoeHp: journeyFoeHp, journeyFoeDmg: journeyFoeDmg, campCostAt: campCostAt, masteryLevel: masteryLevel, CAMP_MAX: CAMP_MAX, stageInfo: stageInfo, stageName: stageName, RULESET: RULESET, COS: COS, SIN: SIN, AN: AN,
     FOES: FOES, BOSSES: BOSSES, STAGES: STAGES, SK: SK, SK_IDS: SK_IDS, SYN: SYN, SYN_LV: SYN_LV, RELICS: RELICS, RELIC_IDS: RELIC_IDS,
     HEROES: HEROES, HERO_IDS: HERO_IDS, CAMP: CAMP, FILLERS: FILLERS, MAXL: MAXL, SLOTS: SLOTS, EVO: EVO, EVO_LV: EVO_LV, evoReady: evoReady, wMul: wMul, skillDesc: skillDesc, fmtBig: fmtBig, lvAll: lvAll, shownLv: function (st, id) { return Math.max(1, (st.skills[id] | 0) - ((st.lvBase && st.lvBase[id]) | 0)); }, tier: function (st, id) { return st.evo && st.evo[id] ? 2 : st.lvBase && st.lvBase[id] ? 1 : 0; }, BIG: BIG, PERFECT: PERFECT,
-    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, staggerKey: staggerKey, cadenceKey: cadenceKey, deepKey: deepKey, evoLv: evoLv, EVO_LV2: EVO_LV2, DEEP_FROM: DEEP_FROM, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
+    parseKey: parseKey, makeCarry: makeCarry, parseCarry: parseCarry, TUNE: TUNE, freeKey: freeKey, journeyKey: journeyKey, staggerKey: staggerKey, cadenceKey: cadenceKey, deepKey: deepKey, aimKey: aimKey, AIM_FROM: AIM_FROM, evoLv: evoLv, EVO_LV2: EVO_LV2, DEEP_FROM: DEEP_FROM, dailyKey: dailyKey, validDate: validDate, campStr: campStr, hashS: hashS,
     newRun: newRun, step: step, input: input, pick: pick, reroll: reroll, lock: lock, rollChest: rollChest, WEEKLY: WEEKLY, weekRule: weekRule, flare: flare, setAuto: setAuto, quit: quit, addLog: addLog,
     canLog: function (st) { return !st.over && st.phase === 'fight' && st.logCd <= 0 && !st.autoFlare && st.hp < st.maxHp; },
     replay: replay, shareCode: shareCode, decode: decode, verify: verify, summary: summary, synHint: synHint, needXp: needXp, lv: lv,
@@ -2664,6 +2677,8 @@ button:disabled{cursor:default}
       }
       if (k === 'journey') {
         var j = d.journey;
+        // A damaged checkpoint must not prevent loading the rest of the player's permanent progress.
+        if (j != null && !isObj(j)) { d.journey = null; continue; }
         if (j != null && !isObj(j.camp)) j.camp = {};
         if (j != null && isObj(j)) j.week = (j.week | 0) >= 1 && (j.week | 0) <= 6 ? j.week | 0 : 0;
         if (j != null && !(isObj(j) && EK.HEROES[j.hero] && (j.stage | 0) >= 1 && (j.stage | 0) <= EK.MAXSTAGE && (j.stage === 1 ? j.carry == null : !!EK.parseCarry(j.carry)))) d.journey = null;
@@ -5294,7 +5309,7 @@ button:disabled{cursor:default}
   function journeyRun() {
     if (!d.journey) EKS.startJourney(d, ui.hero, (thisWeek() || {}).id);
     var j = EKS.journeyNext(d); ui.stage = j.stage; ui.hero = j.hero; save();
-    startRun((j.cadence === 1 ? EK.deepKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
+    startRun((j.cadence === 1 ? EK.aimKey : j.tactics === 1 ? EK.staggerKey : j.balance === 1 ? EK.journeyKey : EK.freeKey)(rndSeed(), j.stage, 0, j.hero, j.camp, j.week), null, j.carry);
   }
   function beginPlay() {
     show('play'); fit(); EKR.setStage(st.stageN); paused = false; acc = 0; offerOpen = false; resultShown = false; picksShown = -1; ui.hud = {}; ui.lastHurt = null; ui.reportedBlocks = st.blocks || 0;
@@ -5481,9 +5496,12 @@ button:disabled{cursor:default}
     else if (coach.f && !coach.l && EK.canLog(st) && st.hp < st.maxHp * .65 && !s.attack) { coach.l = 1; startTeach('log', 'btnLog', 'teach.log'); }
   }
   function startTeach(k, id, words) {
-    teach = k; var el = $('teach'), b = $(id), p = $('play').getBoundingClientRect(), q = b.getBoundingClientRect(); b.classList.add('teachMe'); el.innerHTML = t(words);
-    el.style.bottom = Math.round(p.bottom - q.top + 16) + 'px'; if (el.style.setProperty) el.style.setProperty('--at', Math.round(q.left - p.left + q.width / 2) + 'px'); el.classList.toggle('atRight', q.left - p.left > p.width / 2); el.classList.remove('hidden');
+    teach = k; var b = $(id); b.classList.add('teachMe'); $('teach').innerHTML = t(words); placeTeach(b);
     try { b.focus({ preventScroll: true }); } catch (e) { /* the button works without it */ }
+  }
+  function placeTeach(b) {   // also after the phone is turned while the fight waits
+    var el = $('teach'), p = $('play').getBoundingClientRect(), q = b.getBoundingClientRect();
+    el.style.bottom = Math.round(p.bottom - q.top + 16) + 'px'; if (el.style.setProperty) el.style.setProperty('--at', Math.round(q.left - p.left + q.width / 2) + 'px'); el.classList.toggle('atRight', q.left - p.left > p.width / 2); el.classList.remove('hidden');
   }
   function endTeach() { teach = ''; $('teach').classList.add('hidden'); $('btnFlare').classList.remove('teachMe'); $('btnLog').classList.remove('teachMe'); lastT = 0; }
   // CrazyGames: gameplayStart only while the fight is really on screen; menus, the pause screen, level-up choices and results stop it
@@ -5678,7 +5696,7 @@ button:disabled{cursor:default}
     try { var pr = $('play').getBoundingClientRect(), hr = ($('bestLine').classList.contains('hidden') ? $('nextGoal') : $('bestLine')).getBoundingClientRect(), sr = [$('nativeControl'), $('skillRow'), $('btnFlare')].map(function (el) { return el.getBoundingClientRect(); }).filter(function (q) { return q.height; }).reduce(function (m, q) { return Math.min(m, q.top); }, pr.bottom); if (pr.height > 0) ins = { t: hr.bottom - pr.top + 2, b: pr.bottom - sr + 2 }; } catch (e) { ins = null; }
     fitB = $('skillRow').offsetHeight; EKR.resize(ins);
   }
-  root.addEventListener && root.addEventListener('resize', fit);
+  root.addEventListener && root.addEventListener('resize', function () { fit(); if (teach) placeTeach($(teach === 'flare' ? 'btnFlare' : 'btnLog')); });
   root.addEventListener && root.addEventListener('orientationchange', function () { root.setTimeout(fit, 250); });
 
   // ---------------------------------------------------------------- the field itself needs no taps: you are the fire, it fights on its own

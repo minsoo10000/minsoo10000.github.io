@@ -581,7 +581,7 @@
 
   // ---------------------------------------------------------------- geometry
   var geoCache = {};
-  function buildGeo(m) {
+  function buildGeo(m, rules) {
     var grid = [];
     for (var y = 0; y < ROWS; y++) {
       grid.push([]);
@@ -611,13 +611,19 @@
       return { pts: pts, segs: segs, total: total };
     });
     var goal = paths[0].pts[paths[0].pts.length - 1];
-    var flyStarts = paths.map(function (p) { return p.pts[0]; });
+    // Flyers go straight from the gate to the garden heart. Where the gate is at the side (1-10, 2-6, 2-8 ...) that was 8 tiles along
+    // the edge, out of reach of half the garden, so they come in over the top corner of the same side: 13 or 14 tiles, as elsewhere.
+    var flyStarts = paths.map(function (p) {
+      var s = p.pts[0];
+      return rules >= 13 && s.y > 0 && goal.y > ROWS / 2 && dhypot(goal.x - s.x, goal.y - s.y) < 13 ? { x: s.x < COLS / 2 ? 0.5 : COLS - 0.5, y: -0.5 } : s;
+    });
     return { grid: grid, paths: paths, goal: goal, flyStarts: flyStarts };
   }
+  function geoKey(mapIdx, rules) { return String(mapIdx) + (rules >= 13 ? ":sky13" : rules >= 12 ? ":terrain12" : rules >= 11 ? ":terrain11" : ""); }
   function mapGeo(mapIdx, rules) {
-    var key = String(mapIdx) + (rules >= 12 ? ":terrain12" : rules >= 11 ? ":terrain11" : "");
+    var key = geoKey(mapIdx, rules);
     if (geoCache[key]) return geoCache[key];
-    return (geoCache[key] = buildGeo(getMap(mapIdx, rules)));
+    return (geoCache[key] = buildGeo(getMap(mapIdx, rules), rules));
   }
 
   function pathPos(path, d) {
@@ -1109,6 +1115,9 @@
     else if (hasBoss) tier = groups.some(function (g) { return g.type === 'lord'; }) ? 'boss' : 'mini';
     var mod = n >= 3 && !tier && !gentle ? WMOD_ROLL[Math.floor(rand(r) * WMOD_ROLL.length)] : null;
     if (mod === 'swarm') groups.forEach(function (g) { if (!ENEMIES[g.type].boss) g.count = Math.ceil(g.count * WMOD.swarm.cnt); });
+    // Rules 13, adventure: wisps fly past the path and never slow down. Sped up, armoured or in packs of five on top of that,
+    // one such wave ended most lost runs at 1-10 and 2-7, so a twisted wave brings fewer of them.
+    if (mod && st.rules >= 13 && st.chain != null) groups.forEach(function (g) { if (g.type === 'wisp') g.count = Math.max(2, Math.round(g.count * WISP_EASE)); });
     // Rules 10: teach the first flying shadow in small groups, not a sudden full pack.
     // Keep the total count: the rest remain familiar darts (with their ordinary bounty). No random draw is added.
     if (st.rules >= 10 && !st.endless && !st.daily && !st.week && stageIndex(st.map) === 4) {
@@ -1162,6 +1171,11 @@
       var introAt = stageIndex(st.map);
       if (introAt >= 4 && introAt <= 6) mul *= [0.82, 0.90, 0.95][introAt - 4];
     }
+    // Chapters 2 to 5 open on the old hand-made gardens, whose 12 to 18 waves were tuned to be played alone. In the adventure
+    // their last waves came at 2.3 to 2.8 times the health of the stage after them. They now end about where the boss before them did.
+    if (st.rules >= 13 && st.chain != null && typeof st.map === 'number' && st.map > 0) mul *= 1 - DOOR_EASE * Math.min(1, k / (m.waves.length - 1));
+    // 1-10 and 2-7 stood well above the stages on either side of them
+    if (st.rules >= 13 && st.chain != null && WALL_EASE[st.map]) mul *= WALL_EASE[st.map];
     return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1) * (st.rules >= 4 ? (st.endless ? TUNE.r4end : TUNE.r4) * (1 + TUNE.r4g * k) : 1) * (st.rules >= 5 ? (st.endless ? TUNE.r5end : TUNE.r5) : 1);
   }
 
@@ -1207,7 +1221,7 @@
       st.hand = []; st.srng = hashSeed('summon:' + st.rng); st.summons = 0; st.kup = {}; st.kbr = {}; st.recipes = []; st.pv = 1;
       if (st.rules >= 6) { st.lup = {}; st.lpity = 0; st.legends = []; }
       st.meta = opts.meta ? cleanMeta(opts.meta) : null;
-      if (st.rules >= 13) { st.rseed = st.rng; st.rb = drawRecipes(st.rseed, opts.first); st.ub = {}; st.pages = null; st.walk = []; st.traps = []; }
+      if (st.rules >= 13) { st.rseed = st.rng; st.rb = drawRecipes(st.rseed, opts.first); if (opts.first) st.first1 = 1; st.ub = {}; st.pages = null; st.walk = []; st.traps = []; }
       if (st.meta) {
         st.maxLives += 2 * st.meta.life; st.lives = st.maxLives;
         if (!opts.chain) st.gold += 20 * st.meta.gold;
@@ -1227,6 +1241,9 @@
   // had. Losing ends the adventure; the next one starts again at 1-1 (stars and records stay).
   var CHAIN_GIFT = 60;           // gold every new stage adds to what you carried
   var CHAIN_HEAL = 5;            // lights back after a chapter boss
+  var DOOR_EASE = 0.5;           // 2-1, 3-1, 4-1 and 5-1 of an adventure: how much the health of their last wave gives way
+  var WISP_EASE = 0.6;           // rules 13: how many wisps a twisted adventure wave keeps
+  var WALL_EASE = { 's1-10': 0.9, 's2-7': 0.9 };
   var FIRST_EASE = 0.7;          // rules 9: HP of 1-1's waves 6 on
   function chainHp(n, rules) {
     if (rules >= 13) return Math.round((1 + TUNE.c131 * n + TUNE.c132 * n * n + TUNE.c133 * n * n * n) * dpow(TUNE.c13x, Math.max(0, n - 10)) * 100) / 100;
@@ -1728,25 +1745,41 @@
     return { ok: true, tower: a, swapped: !!b };
   }
   // Where a fresh summon lands on its own (the game places it for the player): the free tile whose reach
-  // covers the most path, so a player who never moves a lantern still has it working. Ties go to the
-  // earliest tile, top row first. Not a move itself: the game then calls place() with this tile, so
+  // covers the most of what is still to come, so a player who never moves a lantern still has it working.
+  // Walkers count by the share of the path in reach, flyers by the share of their straight way, each by how many
+  // of them the rest of the stage sends. A garden without flyers ahead is placed by the path alone.
+  // Ties go to the earliest tile, top row first. Not a move itself: the game then calls place() with this tile, so
   // replays and share codes stay exactly as before. Returns { x, y } or null when the garden is full.
-  var autoCov = {};
+  var autoCov = {}, SKY_K = 1.5, SKY_MAX = 0.8;   // a leak from the sky is over in a third of the time, so flyers count a little more than their number
+  function lanePoints(st) {
+    var geo = mapGeo(st.map, gardenRules(st)), key = geoKey(st.map, gardenRules(st)), pts = autoCov[key];
+    if (pts) return pts;
+    pts = { ground: [], air: [] };
+    geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.ground.push(pathPos(p, d)); });
+    geo.flyStarts.forEach(function (s) {
+      var len = dhypot(geo.goal.x - s.x, geo.goal.y - s.y);
+      for (var d = 0; d <= len; d += 0.25) pts.air.push({ x: s.x + (geo.goal.x - s.x) * d / len, y: s.y + (geo.goal.y - s.y) * d / len });
+    });
+    if (Object.keys(autoCov).length > 40) autoCov = {};
+    return (autoCov[key] = pts);
+  }
+  // the share of flyers among the shadows the stage still has to send (0 where the waves have no end)
+  function flyersAhead(st) {
+    if (st.endless || !(st.rules >= 13)) return 0;   // older saved adventures go on as they began
+    var fly = 0, all = 0;
+    for (var n = st.wave + 1; n <= totalWaves(st); n++) (wavePreview(st, n) || []).forEach(function (g) { all += g.count; if (g.flying) fly += g.count; });
+    return all ? fly / all : 0;
+  }
   function autoTile(st, type, g) {
-    var geo = mapGeo(st.map, gardenRules(st)), key = String(st.map) + (gardenRules(st) >= 12 ? ":terrain12" : gardenRules(st) >= 11 ? ":terrain11" : ""), pts = autoCov[key];
-    if (!pts) {
-      pts = [];
-      geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.push(pathPos(p, d)); });
-      if (Object.keys(autoCov).length > 40) autoCov = {};
-      autoCov[key] = pts;
-    }
+    var pts = lanePoints(st), def = TOWERS[type], sky = def && def.air ? Math.min(SKY_MAX, flyersAhead(st) * SKY_K) : 0;
     var r = 1.5;
     try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range > 9 ? 3 : lv.range; } catch (e) { /* default reach */ }
-    var best = null, bv = -1, cx, cy, n, k, q;
+    function reach(list, cx, cy) { for (var k = 0, n = 0, q; k < list.length; k++) { q = list[k]; if ((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy) <= r * r) n++; } return n; }
+    var best = null, bv = -1, n;
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
       if (!isBuildable(st.map, x, y, gardenRules(st)) || towerAt(st, x, y)) continue;
-      cx = x + 0.5; cy = y + 0.5; n = 0;
-      for (k = 0; k < pts.length; k++) { q = pts[k]; if ((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy) <= r * r) n++; }
+      n = reach(pts.ground, x + 0.5, y + 0.5);
+      if (sky) n = (1 - sky) * n / pts.ground.length + sky * reach(pts.air, x + 0.5, y + 0.5) / pts.air.length;
       if (n > bv) { bv = n; best = { x: x, y: y }; }
     }
     return best;
@@ -2618,7 +2651,8 @@
     if (st.endless || at < 0 || n < 1 || n > m.waves.length) return [];
     var seen = {};
     // every enemy from the stages before this one counts as already seen
-    for (var i = 0; i < at; i++) getMap(STAGES[i],st.rules >= 12 ? gardenRules(st) : 0).waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
+    // Later procedural chapters reuse the authored enemy pool; do not scan unbounded stage indices.
+    for (var i = 0; i < Math.min(at, STAGES.length); i++) getMap(stageAt(i),st.rules >= 12 ? gardenRules(st) : 0).waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
     for (var k = 1; k < n; k++) parseWave(m.waves[k - 1]).forEach(function (g) { seen[g.type] = 1; });
     return parseWave(m.waves[n - 1]).map(function (g) { return g.type; }).filter(function (t, i, a) { return !seen[t] && a.indexOf(t) === i; });
   }

@@ -5,14 +5,15 @@
  * Only same-origin GET requests inside this folder are handled; nothing else (ads, other sites) is touched.
  */
 'use strict';
-const VERSION = '2026-12-27.a8382491';
+const VERSION = '2026-12-29.b451638a';
 const PREFIX = 'games-box-';
 const CACHE = PREFIX + VERSION;
 const CORE = [
-  './', './index.html', './games.js', './hub/i18n.js', './hub/status.js', './hub/night-status.js', './hub/art.js', './hub/scenes/lantern.webp', './hub/scenes/dice.webp', './hub/scenes/company.webp', './hub/scenes/ember.webp', './hub/scenes/bounce.webp', './hub/scenes/skiffstamp.webp', './hub/scenes/nightstall.webp', './hub/stamps.js', './season.js', './music.js', './gift.js', './manifest.webmanifest', './ads-config.js', './game-ads.js', './3d/g3d.js',
+  './', './index.html', './games.js', './hub/i18n.js', './hub/status.js', './hub/backup.js', './hub/dice-backup-native.js', './hub/night-status.js', './hub/art.js', './hub/scenes/lantern.webp', './hub/scenes/dice.webp', './hub/scenes/company.webp', './hub/scenes/ember.webp', './hub/scenes/bounce.webp', './hub/scenes/skiffstamp.webp', './hub/scenes/nightstall.webp', './hub/stamps.js', './season.js', './music.js', './gift.js', './manifest.webmanifest', './ads-config.js', './game-ads.js', './3d/g3d.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
+  './wall-dawn/', './wall-dawn/index.html', './wall-dawn/style.css', './wall-dawn/core.mjs', './wall-dawn/render.mjs', './wall-dawn/ui.mjs',
   './night-stall/', './night-stall/index.html',
-  './tower-defense/', './tower-defense/index.html',
+  './tower-defense/', './tower-defense/index.html', './tower-defense/src/engine.js', './tower-defense/src/save.js',
   './idle-adventure/', './idle-adventure/index.html',
   './auto-battle/', './auto-battle/index.html',
   './bounce-brigade/', './bounce-brigade/index.html',
@@ -41,6 +42,15 @@ self.addEventListener('fetch', e => {
     const cache = await caches.open(CACHE);
     try {
       const res = await Promise.race([fetch(req), timeout(req.mode === 'navigate' ? 4000 : 8000)]);
+      // A temporary server failure must not replace this exact page's healthy cached copy.
+      // Do not mask 404s, other URLs/query variants, subresources, or cached error responses.
+      if (req.mode === 'navigate' && res && res.status >= 500 && res.status <= 599) {
+        try {
+          const hit = await cache.match(req);
+          if (hit && hit.status === 200 && hit.type === 'basic' &&
+              /^text\/html(?:;|$)/i.test(hit.headers.get('Content-Type') || '')) return hit;
+        } catch (_) { /* If cache storage fails, preserve the server response. */ }
+      }
       if (res && res.ok && res.type === 'basic') cache.put(req, res.clone());
       return res;
     } catch (err) {

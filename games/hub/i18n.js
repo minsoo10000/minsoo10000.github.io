@@ -50,6 +50,8 @@
       msgRetiredBusy: '이전 자유 원정 원본을 보호했어요. 통통 원정대에서 백업하고 최신 원정을 시작한 뒤 다시 불러와 주세요.',
       msgCampBusy: '모닥불 원정대가 열려 있거나 기록이 바뀌었어요. 원정대 탭을 닫고 다시 복원해 주세요.',
       msgCampWrite: '모닥불 원정대 기록을 저장할 수 없어서 복원하지 않았어요. 저장 공간을 확인해 주세요.',
+      msgUnsafe: '저장 형식이나 값을 확인할 수 없어 복원하지 않았어요. 기존 기록은 그대로예요.',
+      msgChanged: '백업을 읽는 동안 기록이 바뀌었어요. 바꾸지 않았으니 다시 시도해 주세요.',
       msgBad: '백업 파일을 읽을 수 없어요.',
       msgNightProtected: '야시장은 기존 진행 또는 복구 데이터를 보호하려고 건너뛰었어요. 다른 항목 {n}개를 복원했어요.',
       msgNightUninterpretable: '야시장은 이 버전에서 현재 저장을 안전하게 해석할 수 없어 건너뛰었어요. 다른 항목 {n}개를 복원했어요. 기존 저장은 그대로 두었어요.',
@@ -79,7 +81,8 @@
       newHeadMany: '새 도장 {n}개를 받았어요!',
       newMore: '+{n}개 더',
       newOk: '좋아요',
-      footer: '폰에서도 컴퓨터에서도 돼요. 한 번 열면 인터넷 없이도 할 수 있어요.'
+      diceOffline: '오프라인 이용 전 주사위 던전을 온라인에서 따로 열어 주세요.',
+      footer: '폰과 컴퓨터에서 즐겨요. 오프라인 이용 전 각 게임을 온라인에서 열고 저장이 끝날 때까지 기다려 주세요. 주사위 던전도 따로 열어야 해요. 브라우저가 저장한 파일을 지우면 다시 연결해야 해요.'
     },
     en: {
       title: 'Little Game Box',
@@ -121,6 +124,8 @@
       msgRetiredBusy: 'The retired free run was kept. Export it and start the current expedition in Bounce Brigade before importing this backup.',
       msgCampBusy: "Campfire Company is open or its save changed. Close the game tab and retry the restore.",
       msgCampWrite: "Campfire Company could not save, so nothing was restored. Check available storage.",
+      msgUnsafe: 'The save format or values could not be verified. Nothing was restored; your existing records are unchanged.',
+      msgChanged: 'Your save changed while the backup was being read. Nothing was replaced. Try again.',
       msgBad: "That backup file can't be read.",
       msgNightProtected: 'Skipped Night Stall to protect existing progress or recovery data. Restored {n} other items.',
       msgNightUninterpretable: 'Skipped Night Stall because this version cannot safely interpret the existing save. Restored {n} other items. Its original data was left unchanged.',
@@ -150,7 +155,8 @@
       newHeadMany: 'You got {n} new stamps!',
       newMore: '+{n} more',
       newOk: 'Nice!',
-      footer: 'Works on phones and computers. Open it once and it plays offline too.'
+      diceOffline: 'For offline play, first open Dice Dungeon itself while online.',
+      footer: 'Play on phones and computers. Before going offline, open each game online and let its files finish saving. Open Dice Dungeon separately too. Reconnect if your browser removes the saved files.'
     }
   };
   // categories used in games.js → English chip label

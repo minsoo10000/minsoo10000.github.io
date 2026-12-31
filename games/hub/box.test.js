@@ -19,7 +19,7 @@ function test(name, fn) {
 const HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
 const gameKeys = [].concat(...GAMES.map(g => g.keys || []));
 
-test('Night Stall saves go into the Hub backup, and a broken one is never restored', () => { assert.deepStrictEqual(GAMES.find(g => g.id === 'nightstall').keys, ['nst.director.save', 'nst.management.save', 'nst.save']); const html=fs.readFileSync(path.join(GAMES_DIR, 'index.html'), 'utf8'); assert.ok(html.includes('api.restorePlan(originalNight, data)')); assert.ok(html.includes('api.sameRestoreSnapshot(originalNight, latest)')); assert.ok(!html.includes("!== 'localUnavailable') { try { localStorage.setItem('nst.director.save', stall)")); });
+test('Night Stall saves go into the Hub backup, and a broken one is never restored', () => { assert.deepStrictEqual(GAMES.find(g => g.id === 'nightstall').keys, ['gamebox:gift:stall', 'nst.director.save', 'nst.management.save', 'nst.save']); const html=fs.readFileSync(path.join(GAMES_DIR, 'index.html'), 'utf8'); assert.ok(html.includes('api.restorePlan(originalNight, data)')); assert.ok(html.includes('api.sameRestoreSnapshot(originalNight, latest)')); assert.ok(!html.includes("!== 'localUnavailable') { try { localStorage.setItem('nst.director.save', stall)")); });
 
 test('the NEW sticker is a dated window, never a forever flag', () => {
   for (const g of GAMES) if ('isNew' in g) assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(g.isNew), g.id + ': isNew is the release day');
@@ -36,6 +36,7 @@ test('the NEW sticker is a dated window, never a forever flag', () => {
 // Every place a game keeps progress in this browser. A new game or a new save key goes here AND in games.js,
 // so the hub's backup file never leaves a record behind.
 const KNOWN_SAVE_KEYS = [
+  'gamebox:gift:lantern', 'gamebox:gift:dice', 'gamebox:gift:company', 'gamebox:gift:ember', 'gamebox:gift:bounce', 'gamebox:gift:skiff', 'gamebox:gift:stall',
   'lantern-garden:v1', 'lantern-garden:v1:run', 'lantern-garden:v1:run:adventure', 'lantern-garden:v1:run:daily', 'lantern-garden:v1:run:weekly',                 // 등불 정원: records, run in progress
   'diceDungeon.v1', 'diceDungeon.run', 'diceDungeon.map', 'diceDungeon.dailyRun', 'diceDungeon.weeklyRun', 'diceDungeon.challengeRun',       // 주사위 던전: records, dungeon run, adventure map run
   'idle-adventure:v2',
@@ -43,8 +44,10 @@ const KNOWN_SAVE_KEYS = [
   'ember-keeper:v1',                                            // 내가 모닥불 (옛 이름 모닥불 지킴이)
   'skiffstamp-local-v1', 'skiffstamp-local-v2', 'skiffstamp-local-v2-voyage', 'skiffstamp-local-v2-daily', 'skiffstamp-flight-v1',
   'bounce-brigade:v1', 'bounce-brigade:v1:retired-free',                                          // 통통 원정대
-  'nst.director.save', 'nst.management.save', 'nst.save'                                           // 야시장 한 바퀴 (now, and its two older places)
+  'nst.director.save', 'nst.management.save', 'nst.save',
+  'walls-at-dawn.solo.v1' // no cooperative bearer token in backups
 ];
+test('Walls at Dawn exports solo only, never the room token', () => { assert.deepStrictEqual(GAMES.find(g=>g.id==='walldawn').keys,['walls-at-dawn.solo.v1']); assert.ok(!gameKeys.includes('walls-at-dawn.room.v1')); });
 test('every known save key is in games.js, so the backup file holds it', () => {
   const missing = KNOWN_SAVE_KEYS.filter(k => !gameKeys.includes(k));
   assert.deepStrictEqual(missing, [], 'add these to the game\'s keys in games.js');
@@ -54,8 +57,8 @@ test('Dice Dungeon backs up its adventure map run', () => {
 });
 test('separate challenge checkpoints are backed up alongside their legacy lanes', () => {
   const expected = {
-    lantern: ['lantern-garden:v1', 'lantern-garden:v1:run', 'lantern-garden:v1:run:adventure', 'lantern-garden:v1:run:daily', 'lantern-garden:v1:run:weekly'],
-    dice: ['diceDungeon.v1', 'diceDungeon.run', 'diceDungeon.map', 'diceDungeon.dailyRun', 'diceDungeon.weeklyRun', 'diceDungeon.challengeRun']
+    lantern: ['gamebox:gift:lantern', 'lantern-garden:v1', 'lantern-garden:v1:run', 'lantern-garden:v1:run:adventure', 'lantern-garden:v1:run:daily', 'lantern-garden:v1:run:weekly'],
+    dice: ['gamebox:gift:dice', 'diceDungeon.v1', 'diceDungeon.run', 'diceDungeon.map', 'diceDungeon.dailyRun', 'diceDungeon.weeklyRun', 'diceDungeon.challengeRun']
   };
   for (const [id, keys] of Object.entries(expected)) {
     assert.deepStrictEqual(GAMES.find(g => g.id === id).keys, keys);
@@ -87,7 +90,7 @@ test("the hub's own keys are all games-box: keys and none clash with a game's", 
 });
 test('the hub page backs up its own keys, the language and every game key', () => {
   const html = fs.readFileSync(path.join(GAMES_DIR, 'index.html'), 'utf8');
-  assert.ok(/const keys = \(\) => \[\.\.\.new Set\(\[RECENT_KEY, I\.KEY\]\.concat\(Object\.values\(HK\), \.\.\.games\.map\(g => g\.keys \|\| \[\]\)\)\)\]/.test(html), 'keys() changed: check this test');
+  assert.ok(/const keys = \(\) => \[\.\.\.new Set\(\[RECENT_KEY, I\.KEY, 'gamebox:music'\]\.concat\(Object\.values\(HK\), \.\.\.games\.map\(g => g\.keys \|\| \[\]\)\)\)\]/.test(html), 'keys() changed: check this test');
   assert.ok(html.includes('src="hub/stamps.js"') && html.includes('src="season.js"'));
   const sw = fs.readFileSync(path.join(GAMES_DIR, 'sw.js'), 'utf8');
   assert.ok(sw.includes("'./hub/stamps.js'") && sw.includes("'./season.js'"), 'offline cache holds the new files');

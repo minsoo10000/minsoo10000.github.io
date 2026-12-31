@@ -76,12 +76,12 @@ button:disabled { cursor: default; }
 #stagePath line.lit { stroke: #ffd27a; stroke-dasharray: none; opacity: .75; }
 .snode { position: absolute; transform: translate(-50%, -50%); width: 58px; height: 58px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: #11222a; border: 2px solid var(--line); color: var(--text); padding: 0; }
 .snode b { font-size: 15px; line-height: 1; }
-.snode i { font-style: normal; font-size: 10px; letter-spacing: 1px; color: var(--gold); line-height: 1; }
+.snode i { font-style: normal; font-size: 11px; letter-spacing: 1px; color: var(--gold); line-height: 1; }
 .snode.done { background: #2a3a22; border-color: #ffd27a; }
 .snode.land { border-style: double; border-width: 4px; }
 .snode.boss { width: 70px; height: 70px; background: #3a2030; border-color: #ff9a7a; }
 .snode.boss.done { background: #4a3020; border-color: #ffd27a; }
-.snode.locked b, .snode.locked i { opacity: .35; }
+.snode.locked b, .snode.locked i { opacity: .62; }
 .snode.locked { border-color: rgba(190, 230, 210, .08); }
 .snode.sel { box-shadow: 0 0 0 3px #fff6d0, 0 0 18px rgba(255, 210, 122, .55); }
 .snode.next:not(.sel) { box-shadow: 0 0 0 2px rgba(255, 210, 122, .7); }
@@ -399,7 +399,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .seachip[hidden] { display: none; }
 .seachip b { color: var(--sa); font-weight: 900; filter: brightness(1.35); }
 .seachip span { color: #f4ecd8; font-weight: 700; }
-.seachip i { flex-basis: 100%; font-style: normal; color: #b9ad94; font-size: 12px; }
+.seachip i { flex-basis: 100%; font-style: normal; color: #d6cbb2; font-size: 12px; }
 
 /* auto on: a light runs around the border (same look in every game box game, see games-hub/auto-glow.md) */
 @property --ga { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
@@ -597,7 +597,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 #hWave.boss { border-color:#d298d1; }
 #hud .iconbtn { border-color:#6486808f; border-radius:9px; color:#f4e8d1; background:#213b40; }
 .nextGoal {
-  margin:3px 6px 0; border:1px solid #ad996758; border-left:3px solid #d2b780; border-radius:5px;
+  margin:3px 6px 0; border:1px solid #d2b78099; border-radius:5px;
   color:#f0e2c8; background:#263935; padding:5px 8px;
 }
 #board {
@@ -681,7 +681,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   #bSummon b,#bKup,.act3 #callBtn { font-size:13px; }
   #bottom .panel { padding-inline:6px; }
 }
-@media(min-width:840px), (min-width:535px) and (max-height:500px) {
+@media(min-width:840px) and (orientation:landscape), (min-width:535px) and (max-height:500px) {
   #game { max-width:940px; padding-inline:11px; column-gap:14px; row-gap:4px;
     grid-template-columns:minmax(0,1.35fr) minmax(218px,1fr);
     grid-template-rows:auto auto minmax(0,1fr);
@@ -742,13 +742,13 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
   #bottom #mainPanel { padding-block:4px; gap:4px; }
   #mainPanel .formationPanel summary { min-height:44px; }
 }
-@media(min-width:840px), (min-width:535px) and (max-height:500px) {
+@media(min-width:840px) and (orientation:landscape), (min-width:535px) and (max-height:500px) {
   #bottom { height:auto; }
   #bottom #mainPanel { min-height:min(100%,226px); }
   #bottom #mainPanel .act3 { margin-top:9px; }
   #mainPanel .act3 b, #mainPanel .act3 #callBtn { font-size:14px; }
 }
-@media(min-width:840px) and (min-height:605px) {
+@media(min-width:840px) and (min-height:605px) and (orientation:landscape) {
   #fieldNotes {
     display:block; padding:12px 14px; min-width:0; color:#e3e1cd; background:#172d34;
     border:1px solid #9a9a746e; border-radius:8px; margin-top:4px;
@@ -835,7 +835,7 @@ body:has(#inputHelp.pad-help) #pauseInputHelp {display:block;}
 #pauseOv .pauseSnapshot {flex-shrink:0; line-height:1.35; overflow-wrap:anywhere}
 #pauseOv .edition {margin:0}
 #pauseOv #pauseTitle {margin:0}
-.combat-intel {border-left:3px solid #eec782;background:#18383d;color:#fff2c4;padding:9px 12px;margin:0;font-size:14px;line-height:1.45}
+.combat-intel {border:1px solid #eec78280;border-radius:6px;background:#18383d;color:#fff2c4;padding:9px 12px;margin:0;font-size:14px;line-height:1.45}
 .season-resource {position:relative; margin:0 8px; padding:4px 8px; background:#19302a; color:#e8d7a4; font-size:12px; border-radius:8px}
 #game.fighting .formationPanel {display:none}
 #game.fighting #terrainNote {font-size:12px;opacity:.72;max-height:2.8em;overflow:hidden}
@@ -894,7 +894,7 @@ body:has(#inputHelp.pad-help) #pauseInputHelp {display:block;}
 .wave-flow button.on { background:#d4c28e; color:#202f2d; border-color:#f2e2b7; }
 .wave-flow button:focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
 .wave-flow span { min-width:0; font-size:12px; line-height:1.25; color:#d2ded3; }
-@media(min-width:840px), (min-width:535px) and (max-height:500px) {
+@media(min-width:840px) and (orientation:landscape), (min-width:535px) and (max-height:500px) {
   #game { grid-template-rows:auto auto auto minmax(0,1fr); grid-template-areas:'hud hud' 'flow flow' 'board goal' 'board controls'; }
   #waveFlow { grid-area:flow; }
 }
@@ -1323,7 +1323,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 .kuprow .kc, .shopitem .buy { touch-action:manipulation; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }   /* press and hold keeps buying */
 .kuprow.unused > canvas, .kuprow.unused > .kt { opacity:.72; }
 /* Phones: all six kinds fit in the panel as small tiles. A tap on a tile opens its details, only the price buys. */
-@media(max-width:839px) and (orientation:portrait) {
+@media(orientation:portrait) {
   .kuplist { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:max-content; gap:5px; align-content:start; }
   .kuplist > * { min-width:0; }
   .kuplist > :not(.kind-planning), .kuprow.kind-planning.open { grid-column:1 / -1; }
@@ -1418,7 +1418,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 @media(max-width:440px){#hWave{flex:none}#hud.longSum #hWave svg{display:none}#hud:is(.longSum,:has(#hWave.boss)) .stat{padding:4px;gap:3px;font-size:14px}#hud:is(.longSum,:has(#hWave.boss)) .stat svg{width:14px;height:14px}#hud:is(.longSum,:has(#hWave.boss)) #waveAuto{padding:0 4px}}
 @media(max-width:374px){#hud:has(#hWave.boss) #hWave svg{display:none}#hud:is(.longSum,:has(#hWave.boss)) .stat{font-size:12px;padding-inline:3px}}
 /* a kind's name may take two lines instead of ending in dots */
-@media(max-width:839px) and (orientation:portrait){.kuprow.kind-planning > .kt:not(.kx) b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.12;word-break:keep-all}}
+@media(orientation:portrait){.kuprow.kind-planning > .kt:not(.kx) b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.12;word-break:keep-all}}
 /* touch alone has no arrow keys and no pad: the pause sheet names them only once one is there */
 @media(hover:none) and (pointer:coarse){body:not(:has(#inputHelp.pad-help)) #pauseInputHelp{display:none}}
 /* a phone on its side: the kinds stand as short rows, so several are in sight; a tap on one opens its details */
@@ -1689,3 +1689,17 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 }
 /* an upright phone with the browser's bars: after what a merge gives, the numbers start below the fold instead of showing the top half of their first line */
 @media(orientation:portrait) and (max-width:534px) and (max-height:760px){#tpStats .merge-planning{margin-bottom:18px}}
+
+/* Recipe rail exposes every card without hiding actions or the selected lantern. */
+#ready{overflow:hidden!important}#readyItems{pointer-events:auto;display:flex;gap:6px;align-items:center;min-width:0;flex:1;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}#readyItems>.rchip{scroll-snap-align:start;flex-shrink:0}#readyNext{flex:0 0 44px;min-height:44px;padding:4px;pointer-events:auto;font-size:12px}#readyItems .rlabel{flex-shrink:0}
+/* round 16 · the rail starts with its own name: snapping to the first recipe cut it in half, and beside a wide garden the name alone took the whole rail and left two cut-off pictures */
+#readyItems .rlabel{scroll-snap-align:start}
+@media(min-width:535px) and (min-aspect-ratio:5/4){#ready,.lanternRail:has(.hcard) #ready{flex-wrap:nowrap}#readyItems .rlabel{flex:none}}
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (min-height:600px){#readyItems{flex-wrap:wrap;overflow-y:auto;max-height:166px}#readyItems .rlabel{flex:1 1 100%}}
+/* round 16 · the largest tablets held upright: the garden takes the width it can use, and what lies under it is read from as far away as the rest */
+@media(orientation:portrait) and (min-width:1000px) and (min-height:1200px){
+  #game{max-width:760px}
+  #hud,#bottom,#waveFlow,#nextGoal,#game>#tip{zoom:1.35}
+}
+/* where the rail wraps there is nothing to scroll sideways: a "next" button that came and went there changed the height it was measured by */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (min-height:600px){#readyNext{display:none!important}}

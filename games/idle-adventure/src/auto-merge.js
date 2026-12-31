@@ -3,6 +3,7 @@
  'use strict';
  var node=typeof module!=='undefined'&&module.exports,D=node?require('./data.js'):root.IAD,E=node?require('./engine.js'):root.IA;
  var known=new Set(D.HEROES.map(function(h){return h.id;}));
+ var protectable=new Set(D.HEROES.concat(D.MIXES).map(function(h){return h.id;}));
  function fresh(){return {v:1,enabled:false,protected:{},handled:'',recent:[]};}
  function clean(x){
   if(x&&x.v!==undefined&&x.v!==1)return JSON.parse(JSON.stringify(x)); // future settings remain inert and intact
@@ -10,9 +11,9 @@
   if(x===undefined)return a;
   if(!x||typeof x!=='object'||Array.isArray(x))return {v:0,raw:JSON.parse(JSON.stringify(x))};
   // Malformed opt-in/protection envelopes must not erase a lock and remain enabled.
-  if(x.v!==1||typeof x.enabled!=='boolean'||!x.protected||typeof x.protected!=='object'||Array.isArray(x.protected)||Object.keys(x.protected).some(function(id){return !known.has(id)||x.protected[id]!==true;})||typeof x.handled!=='string'||x.handled.length>600||!Array.isArray(x.recent))return {v:0,raw:JSON.parse(JSON.stringify(x))};
+  if(x.v!==1||typeof x.enabled!=='boolean'||!x.protected||typeof x.protected!=='object'||Array.isArray(x.protected)||Object.keys(x.protected).some(function(id){return !protectable.has(id)||x.protected[id]!==true;})||typeof x.handled!=='string'||x.handled.length>600||!Array.isArray(x.recent))return {v:0,raw:JSON.parse(JSON.stringify(x))};
   a.enabled=x.enabled===true;
-  if(x.protected&&typeof x.protected==='object')Object.keys(x.protected).forEach(function(id){if(known.has(id)&&x.protected[id]===true)a.protected[id]=true;});
+  if(x.protected&&typeof x.protected==='object')Object.keys(x.protected).forEach(function(id){if(protectable.has(id)&&x.protected[id]===true)a.protected[id]=true;});
   if(typeof x.handled==='string'&&x.handled.length<=600)a.handled=x.handled;
   if(x.recent.some(function(r){return !(r&&known.has(r.target)&&Array.isArray(r.mats)&&r.mats.length===2&&r.mats[0]!==r.mats[1]&&r.mats.every(function(id){return known.has(id)&&id!==r.target;})&&Number.isInteger(r.before)&&r.before>=1&&r.after===r.before+1&&known.has(r.skill)&&Number.isInteger(r.serial)&&r.serial>=0);}))return {v:0,raw:JSON.parse(JSON.stringify(x))};
   a.recent=x.recent.slice(-5).map(function(r){return {target:r.target,mats:r.mats.slice(),before:r.before,after:r.after,skill:r.skill,serial:r.serial};});

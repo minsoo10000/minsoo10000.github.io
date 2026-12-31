@@ -158,9 +158,16 @@
   // ---------------------------------------------------------------- helpers
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var toastT = 0, drainingEvents=false, pendingFieldNote=null;
+  // With a window open the note sits just above its top edge, over the dimmed game. Only a window that fills the screen leaves no
+  // room there; then it goes to the bottom, still clear of the window's ✕.
+  function placeLow(el) {
+    var win = open && $(open), box = win && win.querySelector ? win.querySelector('.sheet') : null, top = box && box.offsetTop || 0;   // where it will rest: the window may still be sliding in
+    var room = el.classList.contains('low') && top >= (el.offsetHeight || 0) + 24;
+    el.style.bottom = room ? Math.round(root.innerHeight - top + 10) + 'px' : '';
+  }
   function toast(msg, ms) {
     if(drainingEvents && open){pendingFieldNote={msg:msg,ms:ms};return;}
-    var el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); el.classList.toggle('low', !!open && open !== 'ovTitle');
+    var el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); el.classList.toggle('low', !!open && open !== 'ovTitle'); placeLow(el);
     var live = announce[open || 'playScene']; if (live) live.textContent = msg;
     clearTimeout(toastT); toastT = setTimeout(function () {
       el.classList.add('hidden'); var active = announce[open || 'playScene']; if (active) active.textContent = '';
@@ -1034,6 +1041,7 @@
     if (te) {
       if (where && where.appendChild && te.parentNode !== where) where.appendChild(te);
       te.classList.toggle('low', !!id && id !== 'ovTitle');
+      placeLow(te);
       if (before !== id) {
         if (announce[before || 'playScene']) announce[before || 'playScene'].textContent = '';
         if (announce[id || 'playScene'] && !te.classList.contains('hidden')) announce[id || 'playScene'].textContent = te.textContent;
@@ -1379,7 +1387,7 @@
     if(p){var h=H(p.skill);out+='<div class="card" data-auto-merge-preview><b>'+esc(nm(H(p.target)))+' ★'+p.before+' → ★'+p.after+'</b><p class="small">'+(en?'Materials: ':'사용할 기억: ')+p.mats.map(function(id){return esc(nm(H(id)))+' '+fmt(IA.copiesOf(d,id))+' → '+fmt(IA.copiesOf(d,id)-1);}).join(' · ')+'</p><p class="small">'+(en?'Keep: ':'유지: ')+esc(L.sigName(h,p.rank))+'</p><button class="btn wide" data-act="autoMergeRun" data-plan="'+esc(JSON.stringify(p))+'"'+(ready?'':' disabled')+'>'+(en?'Apply this one merge':'미리 본 합성 1회 실행')+'</button></div>';}
     else out+='<p class="small" data-auto-merge-empty>'+(en?'No safe matching pair. Nothing will be spent.':'안전하게 사용할 같은 직군·별의 기억이 없어요. 아무것도 사용하지 않아요.')+'</p>';
     if(!ready)out+='<p class="small">'+esc(t('skill.storage'))+'</p>';
-    out+='<details><summary>'+(en?'Protected companions':'동료 보호 설정')+'</summary>'+ownedIds().map(function(id){return '<button class="ghost wide" data-act="autoMergeLock" data-id="'+id+'" aria-pressed="'+!!a.protected[id]+'"'+(ready&&a.v===1?'':' disabled')+'>'+esc(nm(H(id)))+' · '+(a.protected[id]?(en?'Protected · Unlock':'보호 중 · 해제'):(en?'Protect':'보호하기'))+'</button>';}).join('')+'</details>';
+    out+='<details data-keep="autoMergeProtected"'+(kept.autoMergeProtected?' open':'')+'><summary>'+(en?'Protected companions':'동료 보호 설정')+'</summary>'+ownedIds().map(function(id){return '<button class="ghost wide" data-act="autoMergeLock" data-id="'+id+'" aria-pressed="'+!!a.protected[id]+'"'+(ready&&a.v===1?'':' disabled')+'>'+esc(nm(H(id)))+' · '+(a.protected[id]?(en?'Protected · Unlock':'보호 중 · 해제'):(en?'Protect':'보호하기'))+'</button>';}).join('')+'</details>';
     if(a.recent&&a.recent.length)out+='<details><summary>'+(en?'Recent memory merges':'최근 기억 합성 기록')+'</summary><ol>'+a.recent.slice().reverse().map(function(r){return '<li>'+esc(nm(H(r.target)))+' ★'+r.before+' → ★'+r.after+'<br><span class="small">'+r.mats.map(function(id){return esc(nm(H(id)))+' −1';}).join(' · ')+' · '+esc(nm(H(r.skill)))+'</span></li>';}).join('')+'</ol></details>';
     return out+'</section>';
   }

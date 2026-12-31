@@ -141,6 +141,8 @@ if (badNums) fail('non-finite numbers passed to canvas after tapping: ' + badNum
   R.resize({ t: 0, b: 0 });
 }
 // pause, go home, resume: the field must be the same
+// the frames above let the fight go on, so about one run in a hundred levels up here; the game does not open pause over a choice
+for (let i = 0; U.state().phase === 'offer' && i < 20; i++) { if (!E.offer.classList.contains('on')) frames(1); U.pick(0); }
 E.btnPause.click(); if (!E.pause.classList.contains('on')) fail('pause overlay');
 const saved = JSON.parse(store['ember-keeper:v1']);
 if (!saved.run || saved.run.t !== st1.t) fail('run not saved on pause');

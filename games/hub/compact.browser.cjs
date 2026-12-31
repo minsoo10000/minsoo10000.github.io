@@ -29,7 +29,7 @@ async function control(p,selector,size){
      await fixture(c);const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));p.setDefaultTimeout(10000);
      await p.goto(site+'/games/');await p.locator('#list a.g').first().waitFor();
      const before=await p.evaluate(()=>({keys:Hub.keys(), game:Object.fromEntries(Object.keys(localStorage).filter(k=>!k.startsWith('games-box:')).map(k=>[k,localStorage.getItem(k)]))}));
-     const routes=await p.locator('#list a.g').evaluateAll(els=>els.map(a=>a.getAttribute('href')));assert.equal(routes.length,7);assert.equal(new Set(routes).size,7);
+     const routes=await p.locator('#list a.g').evaluateAll(els=>els.map(a=>a.getAttribute('href')));assert.equal(routes.length,8);assert.equal(new Set(routes).size,8);
      for(const href of routes){const u=new URL(href,site+'/games/');assert.equal(u.origin,site);if(!dice&&u.pathname.startsWith('/dice-dungeon/'))continue;const status=await p.evaluate(async u=>(await fetch(u)).status,u.href);assert.equal(status,200,href);}
      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
      await control(p,'#today a',size);

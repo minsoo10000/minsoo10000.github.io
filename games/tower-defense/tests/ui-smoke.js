@@ -29,7 +29,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const click = (pg, sel) => pg.$eval(sel, e => e.click());
   const text = (pg, sel) => pg.$eval(sel, e => e.textContent);
   const tapTile = async (pg, x, y) => {
-    const p = await pg.evaluate((x, y) => { const b = document.getElementById('board').getBoundingClientRect(); const T = LGUI.G.r.T; return [b.left + (x + .5) * T, b.top + (y + .5) * T]; }, x, y);
+    const p = await pg.evaluate((x, y) => { const b = document.getElementById('board').getBoundingClientRect(); const v = LGView.tile(x, y); if (window.LG3 && LG3.live()) { const p = LG3.point(v.x + .5, v.y + .5, 0); return [b.left + p.x, b.top + p.y]; } const T = LGUI.G.r.T; return [b.left + (v.x + .5) * T, b.top + (v.y + .5) * T]; }, x, y);
     await pg.touchscreen.tap(p[0], p[1]); await wait(80);
   };
   const freeTiles = pg => pg.evaluate(() => { const st = LGUI.G.st, out = []; for (let y = 0; y < LG.ROWS; y++) for (let x = 0; x < LG.COLS; x++) if (LG.isBuildable(st.map, x, y) && !LG.towerAt(st, x, y)) out.push([x, y]); return out; });

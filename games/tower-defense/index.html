@@ -87,12 +87,12 @@ button:disabled { cursor: default; }
 #stagePath line.lit { stroke: #ffd27a; stroke-dasharray: none; opacity: .75; }
 .snode { position: absolute; transform: translate(-50%, -50%); width: 58px; height: 58px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: #11222a; border: 2px solid var(--line); color: var(--text); padding: 0; }
 .snode b { font-size: 15px; line-height: 1; }
-.snode i { font-style: normal; font-size: 10px; letter-spacing: 1px; color: var(--gold); line-height: 1; }
+.snode i { font-style: normal; font-size: 11px; letter-spacing: 1px; color: var(--gold); line-height: 1; }
 .snode.done { background: #2a3a22; border-color: #ffd27a; }
 .snode.land { border-style: double; border-width: 4px; }
 .snode.boss { width: 70px; height: 70px; background: #3a2030; border-color: #ff9a7a; }
 .snode.boss.done { background: #4a3020; border-color: #ffd27a; }
-.snode.locked b, .snode.locked i { opacity: .35; }
+.snode.locked b, .snode.locked i { opacity: .62; }
 .snode.locked { border-color: rgba(190, 230, 210, .08); }
 .snode.sel { box-shadow: 0 0 0 3px #fff6d0, 0 0 18px rgba(255, 210, 122, .55); }
 .snode.next:not(.sel) { box-shadow: 0 0 0 2px rgba(255, 210, 122, .7); }
@@ -410,7 +410,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .seachip[hidden] { display: none; }
 .seachip b { color: var(--sa); font-weight: 900; filter: brightness(1.35); }
 .seachip span { color: #f4ecd8; font-weight: 700; }
-.seachip i { flex-basis: 100%; font-style: normal; color: #b9ad94; font-size: 12px; }
+.seachip i { flex-basis: 100%; font-style: normal; color: #d6cbb2; font-size: 12px; }
 
 /* auto on: a light runs around the border (same look in every game box game, see games-hub/auto-glow.md) */
 @property --ga { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
@@ -608,7 +608,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 #hWave.boss { border-color:#d298d1; }
 #hud .iconbtn { border-color:#6486808f; border-radius:9px; color:#f4e8d1; background:#213b40; }
 .nextGoal {
-  margin:3px 6px 0; border:1px solid #ad996758; border-left:3px solid #d2b780; border-radius:5px;
+  margin:3px 6px 0; border:1px solid #d2b78099; border-radius:5px;
   color:#f0e2c8; background:#263935; padding:5px 8px;
 }
 #board {
@@ -692,7 +692,7 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
   #bSummon b,#bKup,.act3 #callBtn { font-size:13px; }
   #bottom .panel { padding-inline:6px; }
 }
-@media(min-width:840px), (min-width:535px) and (max-height:500px) {
+@media(min-width:840px) and (orientation:landscape), (min-width:535px) and (max-height:500px) {
   #game { max-width:940px; padding-inline:11px; column-gap:14px; row-gap:4px;
     grid-template-columns:minmax(0,1.35fr) minmax(218px,1fr);
     grid-template-rows:auto auto minmax(0,1fr);
@@ -753,13 +753,13 @@ body:has(#endOv.on) #toast, body.readyOn:has(#endOv.on) #toast { top:calc(6px + 
   #bottom #mainPanel { padding-block:4px; gap:4px; }
   #mainPanel .formationPanel summary { min-height:44px; }
 }
-@media(min-width:840px), (min-width:535px) and (max-height:500px) {
+@media(min-width:840px) and (orientation:landscape), (min-width:535px) and (max-height:500px) {
   #bottom { height:auto; }
   #bottom #mainPanel { min-height:min(100%,226px); }
   #bottom #mainPanel .act3 { margin-top:9px; }
   #mainPanel .act3 b, #mainPanel .act3 #callBtn { font-size:14px; }
 }
-@media(min-width:840px) and (min-height:605px) {
+@media(min-width:840px) and (min-height:605px) and (orientation:landscape) {
   #fieldNotes {
     display:block; padding:12px 14px; min-width:0; color:#e3e1cd; background:#172d34;
     border:1px solid #9a9a746e; border-radius:8px; margin-top:4px;
@@ -846,7 +846,7 @@ body:has(#inputHelp.pad-help) #pauseInputHelp {display:block;}
 #pauseOv .pauseSnapshot {flex-shrink:0; line-height:1.35; overflow-wrap:anywhere}
 #pauseOv .edition {margin:0}
 #pauseOv #pauseTitle {margin:0}
-.combat-intel {border-left:3px solid #eec782;background:#18383d;color:#fff2c4;padding:9px 12px;margin:0;font-size:14px;line-height:1.45}
+.combat-intel {border:1px solid #eec78280;border-radius:6px;background:#18383d;color:#fff2c4;padding:9px 12px;margin:0;font-size:14px;line-height:1.45}
 .season-resource {position:relative; margin:0 8px; padding:4px 8px; background:#19302a; color:#e8d7a4; font-size:12px; border-radius:8px}
 #game.fighting .formationPanel {display:none}
 #game.fighting #terrainNote {font-size:12px;opacity:.72;max-height:2.8em;overflow:hidden}
@@ -905,7 +905,7 @@ body:has(#inputHelp.pad-help) #pauseInputHelp {display:block;}
 .wave-flow button.on { background:#d4c28e; color:#202f2d; border-color:#f2e2b7; }
 .wave-flow button:focus-visible { outline:3px solid #ffe6a2; outline-offset:2px; }
 .wave-flow span { min-width:0; font-size:12px; line-height:1.25; color:#d2ded3; }
-@media(min-width:840px), (min-width:535px) and (max-height:500px) {
+@media(min-width:840px) and (orientation:landscape), (min-width:535px) and (max-height:500px) {
   #game { grid-template-rows:auto auto auto minmax(0,1fr); grid-template-areas:'hud hud' 'flow flow' 'board goal' 'board controls'; }
   #waveFlow { grid-area:flow; }
 }
@@ -1334,7 +1334,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 .kuprow .kc, .shopitem .buy { touch-action:manipulation; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }   /* press and hold keeps buying */
 .kuprow.unused > canvas, .kuprow.unused > .kt { opacity:.72; }
 /* Phones: all six kinds fit in the panel as small tiles. A tap on a tile opens its details, only the price buys. */
-@media(max-width:839px) and (orientation:portrait) {
+@media(orientation:portrait) {
   .kuplist { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:max-content; gap:5px; align-content:start; }
   .kuplist > * { min-width:0; }
   .kuplist > :not(.kind-planning), .kuprow.kind-planning.open { grid-column:1 / -1; }
@@ -1429,7 +1429,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 @media(max-width:440px){#hWave{flex:none}#hud.longSum #hWave svg{display:none}#hud:is(.longSum,:has(#hWave.boss)) .stat{padding:4px;gap:3px;font-size:14px}#hud:is(.longSum,:has(#hWave.boss)) .stat svg{width:14px;height:14px}#hud:is(.longSum,:has(#hWave.boss)) #waveAuto{padding:0 4px}}
 @media(max-width:374px){#hud:has(#hWave.boss) #hWave svg{display:none}#hud:is(.longSum,:has(#hWave.boss)) .stat{font-size:12px;padding-inline:3px}}
 /* a kind's name may take two lines instead of ending in dots */
-@media(max-width:839px) and (orientation:portrait){.kuprow.kind-planning > .kt:not(.kx) b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.12;word-break:keep-all}}
+@media(orientation:portrait){.kuprow.kind-planning > .kt:not(.kx) b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.12;word-break:keep-all}}
 /* touch alone has no arrow keys and no pad: the pause sheet names them only once one is there */
 @media(hover:none) and (pointer:coarse){body:not(:has(#inputHelp.pad-help)) #pauseInputHelp{display:none}}
 /* a phone on its side: the kinds stand as short rows, so several are in sight; a tap on one opens its details */
@@ -1700,6 +1700,20 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 }
 /* an upright phone with the browser's bars: after what a merge gives, the numbers start below the fold instead of showing the top half of their first line */
 @media(orientation:portrait) and (max-width:534px) and (max-height:760px){#tpStats .merge-planning{margin-bottom:18px}}
+
+/* Recipe rail exposes every card without hiding actions or the selected lantern. */
+#ready{overflow:hidden!important}#readyItems{pointer-events:auto;display:flex;gap:6px;align-items:center;min-width:0;flex:1;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity}#readyItems>.rchip{scroll-snap-align:start;flex-shrink:0}#readyNext{flex:0 0 44px;min-height:44px;padding:4px;pointer-events:auto;font-size:12px}#readyItems .rlabel{flex-shrink:0}
+/* round 16 · the rail starts with its own name: snapping to the first recipe cut it in half, and beside a wide garden the name alone took the whole rail and left two cut-off pictures */
+#readyItems .rlabel{scroll-snap-align:start}
+@media(min-width:535px) and (min-aspect-ratio:5/4){#ready,.lanternRail:has(.hcard) #ready{flex-wrap:nowrap}#readyItems .rlabel{flex:none}}
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (min-height:600px){#readyItems{flex-wrap:wrap;overflow-y:auto;max-height:166px}#readyItems .rlabel{flex:1 1 100%}}
+/* round 16 · the largest tablets held upright: the garden takes the width it can use, and what lies under it is read from as far away as the rest */
+@media(orientation:portrait) and (min-width:1000px) and (min-height:1200px){
+  #game{max-width:760px}
+  #hud,#bottom,#waveFlow,#nextGoal,#game>#tip{zoom:1.35}
+}
+/* where the rail wraps there is nothing to scroll sideways: a "next" button that came and went there changed the height it was measured by */
+@media(min-width:535px) and (min-aspect-ratio:5/4) and (min-height:600px){#readyNext{display:none!important}}
 </style>
 </head>
 <body>
@@ -2591,7 +2605,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 
   // ---------------------------------------------------------------- geometry
   var geoCache = {};
-  function buildGeo(m) {
+  function buildGeo(m, rules) {
     var grid = [];
     for (var y = 0; y < ROWS; y++) {
       grid.push([]);
@@ -2621,13 +2635,19 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       return { pts: pts, segs: segs, total: total };
     });
     var goal = paths[0].pts[paths[0].pts.length - 1];
-    var flyStarts = paths.map(function (p) { return p.pts[0]; });
+    // Flyers go straight from the gate to the garden heart. Where the gate is at the side (1-10, 2-6, 2-8 ...) that was 8 tiles along
+    // the edge, out of reach of half the garden, so they come in over the top corner of the same side: 13 or 14 tiles, as elsewhere.
+    var flyStarts = paths.map(function (p) {
+      var s = p.pts[0];
+      return rules >= 13 && s.y > 0 && goal.y > ROWS / 2 && dhypot(goal.x - s.x, goal.y - s.y) < 13 ? { x: s.x < COLS / 2 ? 0.5 : COLS - 0.5, y: -0.5 } : s;
+    });
     return { grid: grid, paths: paths, goal: goal, flyStarts: flyStarts };
   }
+  function geoKey(mapIdx, rules) { return String(mapIdx) + (rules >= 13 ? ":sky13" : rules >= 12 ? ":terrain12" : rules >= 11 ? ":terrain11" : ""); }
   function mapGeo(mapIdx, rules) {
-    var key = String(mapIdx) + (rules >= 12 ? ":terrain12" : rules >= 11 ? ":terrain11" : "");
+    var key = geoKey(mapIdx, rules);
     if (geoCache[key]) return geoCache[key];
-    return (geoCache[key] = buildGeo(getMap(mapIdx, rules)));
+    return (geoCache[key] = buildGeo(getMap(mapIdx, rules), rules));
   }
 
   function pathPos(path, d) {
@@ -3119,6 +3139,9 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     else if (hasBoss) tier = groups.some(function (g) { return g.type === 'lord'; }) ? 'boss' : 'mini';
     var mod = n >= 3 && !tier && !gentle ? WMOD_ROLL[Math.floor(rand(r) * WMOD_ROLL.length)] : null;
     if (mod === 'swarm') groups.forEach(function (g) { if (!ENEMIES[g.type].boss) g.count = Math.ceil(g.count * WMOD.swarm.cnt); });
+    // Rules 13, adventure: wisps fly past the path and never slow down. Sped up, armoured or in packs of five on top of that,
+    // one such wave ended most lost runs at 1-10 and 2-7, so a twisted wave brings fewer of them.
+    if (mod && st.rules >= 13 && st.chain != null) groups.forEach(function (g) { if (g.type === 'wisp') g.count = Math.max(2, Math.round(g.count * WISP_EASE)); });
     // Rules 10: teach the first flying shadow in small groups, not a sudden full pack.
     // Keep the total count: the rest remain familiar darts (with their ordinary bounty). No random draw is added.
     if (st.rules >= 10 && !st.endless && !st.daily && !st.week && stageIndex(st.map) === 4) {
@@ -3172,6 +3195,11 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       var introAt = stageIndex(st.map);
       if (introAt >= 4 && introAt <= 6) mul *= [0.82, 0.90, 0.95][introAt - 4];
     }
+    // Chapters 2 to 5 open on the old hand-made gardens, whose 12 to 18 waves were tuned to be played alone. In the adventure
+    // their last waves came at 2.3 to 2.8 times the health of the stage after them. They now end about where the boss before them did.
+    if (st.rules >= 13 && st.chain != null && typeof st.map === 'number' && st.map > 0) mul *= 1 - DOOR_EASE * Math.min(1, k / (m.waves.length - 1));
+    // 1-10 and 2-7 stood well above the stages on either side of them
+    if (st.rules >= 13 && st.chain != null && WALL_EASE[st.map]) mul *= WALL_EASE[st.map];
     return mul * (st.hard ? 1.35 : 1) * (st.hpMul || 1) * (st.mut && st.mut.hp || 1) * (st.rules >= 2 && !st.endless ? 1.1 : 1) * (st.rules >= 4 ? (st.endless ? TUNE.r4end : TUNE.r4) * (1 + TUNE.r4g * k) : 1) * (st.rules >= 5 ? (st.endless ? TUNE.r5end : TUNE.r5) : 1);
   }
 
@@ -3217,7 +3245,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       st.hand = []; st.srng = hashSeed('summon:' + st.rng); st.summons = 0; st.kup = {}; st.kbr = {}; st.recipes = []; st.pv = 1;
       if (st.rules >= 6) { st.lup = {}; st.lpity = 0; st.legends = []; }
       st.meta = opts.meta ? cleanMeta(opts.meta) : null;
-      if (st.rules >= 13) { st.rseed = st.rng; st.rb = drawRecipes(st.rseed, opts.first); st.ub = {}; st.pages = null; st.walk = []; st.traps = []; }
+      if (st.rules >= 13) { st.rseed = st.rng; st.rb = drawRecipes(st.rseed, opts.first); if (opts.first) st.first1 = 1; st.ub = {}; st.pages = null; st.walk = []; st.traps = []; }
       if (st.meta) {
         st.maxLives += 2 * st.meta.life; st.lives = st.maxLives;
         if (!opts.chain) st.gold += 20 * st.meta.gold;
@@ -3237,6 +3265,9 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   // had. Losing ends the adventure; the next one starts again at 1-1 (stars and records stay).
   var CHAIN_GIFT = 60;           // gold every new stage adds to what you carried
   var CHAIN_HEAL = 5;            // lights back after a chapter boss
+  var DOOR_EASE = 0.5;           // 2-1, 3-1, 4-1 and 5-1 of an adventure: how much the health of their last wave gives way
+  var WISP_EASE = 0.6;           // rules 13: how many wisps a twisted adventure wave keeps
+  var WALL_EASE = { 's1-10': 0.9, 's2-7': 0.9 };
   var FIRST_EASE = 0.7;          // rules 9: HP of 1-1's waves 6 on
   function chainHp(n, rules) {
     if (rules >= 13) return Math.round((1 + TUNE.c131 * n + TUNE.c132 * n * n + TUNE.c133 * n * n * n) * dpow(TUNE.c13x, Math.max(0, n - 10)) * 100) / 100;
@@ -3738,25 +3769,41 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     return { ok: true, tower: a, swapped: !!b };
   }
   // Where a fresh summon lands on its own (the game places it for the player): the free tile whose reach
-  // covers the most path, so a player who never moves a lantern still has it working. Ties go to the
-  // earliest tile, top row first. Not a move itself: the game then calls place() with this tile, so
+  // covers the most of what is still to come, so a player who never moves a lantern still has it working.
+  // Walkers count by the share of the path in reach, flyers by the share of their straight way, each by how many
+  // of them the rest of the stage sends. A garden without flyers ahead is placed by the path alone.
+  // Ties go to the earliest tile, top row first. Not a move itself: the game then calls place() with this tile, so
   // replays and share codes stay exactly as before. Returns { x, y } or null when the garden is full.
-  var autoCov = {};
+  var autoCov = {}, SKY_K = 1.5, SKY_MAX = 0.8;   // a leak from the sky is over in a third of the time, so flyers count a little more than their number
+  function lanePoints(st) {
+    var geo = mapGeo(st.map, gardenRules(st)), key = geoKey(st.map, gardenRules(st)), pts = autoCov[key];
+    if (pts) return pts;
+    pts = { ground: [], air: [] };
+    geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.ground.push(pathPos(p, d)); });
+    geo.flyStarts.forEach(function (s) {
+      var len = dhypot(geo.goal.x - s.x, geo.goal.y - s.y);
+      for (var d = 0; d <= len; d += 0.25) pts.air.push({ x: s.x + (geo.goal.x - s.x) * d / len, y: s.y + (geo.goal.y - s.y) * d / len });
+    });
+    if (Object.keys(autoCov).length > 40) autoCov = {};
+    return (autoCov[key] = pts);
+  }
+  // the share of flyers among the shadows the stage still has to send (0 where the waves have no end)
+  function flyersAhead(st) {
+    if (st.endless || !(st.rules >= 13)) return 0;   // older saved adventures go on as they began
+    var fly = 0, all = 0;
+    for (var n = st.wave + 1; n <= totalWaves(st); n++) (wavePreview(st, n) || []).forEach(function (g) { all += g.count; if (g.flying) fly += g.count; });
+    return all ? fly / all : 0;
+  }
   function autoTile(st, type, g) {
-    var geo = mapGeo(st.map, gardenRules(st)), key = String(st.map) + (gardenRules(st) >= 12 ? ":terrain12" : gardenRules(st) >= 11 ? ":terrain11" : ""), pts = autoCov[key];
-    if (!pts) {
-      pts = [];
-      geo.paths.forEach(function (p) { for (var d = 0; d <= p.total; d += 0.25) pts.push(pathPos(p, d)); });
-      if (Object.keys(autoCov).length > 40) autoCov = {};
-      autoCov[key] = pts;
-    }
+    var pts = lanePoints(st), def = TOWERS[type], sky = def && def.air ? Math.min(SKY_MAX, flyersAhead(st) * SKY_K) : 0;
     var r = 1.5;
     try { var lv = TOWERS[type] ? gradeLv(st, { type: type, g: g || 1, lvl: 0 }) : null; if (lv && lv.range) r = lv.range > 9 ? 3 : lv.range; } catch (e) { /* default reach */ }
-    var best = null, bv = -1, cx, cy, n, k, q;
+    function reach(list, cx, cy) { for (var k = 0, n = 0, q; k < list.length; k++) { q = list[k]; if ((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy) <= r * r) n++; } return n; }
+    var best = null, bv = -1, n;
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
       if (!isBuildable(st.map, x, y, gardenRules(st)) || towerAt(st, x, y)) continue;
-      cx = x + 0.5; cy = y + 0.5; n = 0;
-      for (k = 0; k < pts.length; k++) { q = pts[k]; if ((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy) <= r * r) n++; }
+      n = reach(pts.ground, x + 0.5, y + 0.5);
+      if (sky) n = (1 - sky) * n / pts.ground.length + sky * reach(pts.air, x + 0.5, y + 0.5) / pts.air.length;
       if (n > bv) { bv = n; best = { x: x, y: y }; }
     }
     return best;
@@ -4628,7 +4675,8 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     if (st.endless || at < 0 || n < 1 || n > m.waves.length) return [];
     var seen = {};
     // every enemy from the stages before this one counts as already seen
-    for (var i = 0; i < at; i++) getMap(STAGES[i],st.rules >= 12 ? gardenRules(st) : 0).waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
+    // Later procedural chapters reuse the authored enemy pool; do not scan unbounded stage indices.
+    for (var i = 0; i < Math.min(at, STAGES.length); i++) getMap(stageAt(i),st.rules >= 12 ? gardenRules(st) : 0).waves.forEach(function (w) { parseWave(w).forEach(function (g) { seen[g.type] = 1; }); });
     for (var k = 1; k < n; k++) parseWave(m.waves[k - 1]).forEach(function (g) { seen[g.type] = 1; });
     return parseWave(m.waves[n - 1]).map(function (g) { return g.type; }).filter(function (t, i, a) { return !seen[t] && a.indexOf(t) === i; });
   }
@@ -4962,6 +5010,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'goal.summon': '첫 목표 · 등불을 소환하면 빈 칸에 바로 놓여요',
       'goal.wave': '준비 완료 · 웨이브 시작을 눌러 첫 보상을 모아요',
       'goal.defend': '웨이브 {n}을 지키고 등불을 키워요',
+      'goal.upgrade': '강화를 눌러 보세요 · 같은 등불이 다 함께 세져요',
       'app.title': '등불 정원', 'app.sub': 'Lantern Garden',
       'app.desc': '등불을 뽑고, 합치고, 끝없이 키워서 밤의 정원을 지키는 랜덤 디펜스',
       'gift.shards': '빛 조각 +{n}', 'lang.toggle': 'EN', 'lang.name': '한국어', 'lang.switched': '한국어로 바꿨어요',
@@ -4990,6 +5039,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'wonder.pageGot': '{name} 조합식을 배웠어요',
       'wonder.pageUpGot': '{name}이 더 세졌어요',
       'wonder.strip': '이번 판 조합',
+      'wonder.rail': '조합 목록 · 좌우로 넘기기', 'wonder.next': '다음 ›', 'wonder.nextAria': '다음 조합 보기',
       'wonder.bookTitle': '이번 모험의 조합식',
       'wonder.bookSub': '조합식은 모험을 시작할 때마다 새로 섞여요. 두 재료가 모두 ★2 이상이면 겹쳐서 만들고, 둘 중 높은 별을 이어받아요.',
       'wonder.bookGrow': '만든 등불은 같은 등불끼리, 또는 같은 별의 재료를 먹여서 키워요.',
@@ -5162,6 +5212,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'goal.summon': 'First goal · summon a lantern onto an empty tile',
       'goal.wave': 'Ready · start the wave and earn your first reward',
       'goal.defend': 'Defend wave {n} and grow your lanterns',
+      'goal.upgrade': 'Try Upgrade · every lantern of that kind gets stronger',
       'app.title': 'Lantern Garden', 'app.sub': '등불 정원',
       'app.desc': 'A cozy random defense: summon lanterns, merge them, and grow them forever to guard the night garden',
       'gift.shards': 'Light shards +{n}', 'lang.toggle': '한', 'lang.name': 'English', 'lang.switched': 'Switched to English',
@@ -5190,6 +5241,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'wonder.pageGot': 'You learned {name}',
       'wonder.pageUpGot': '{name} grew stronger',
       'wonder.strip': 'This run',
+      'wonder.rail': 'Recipes · scroll horizontally', 'wonder.next': 'Next ›', 'wonder.nextAria': 'Show next recipe',
       'wonder.bookTitle': 'Recipes of this adventure',
       'wonder.bookSub': 'Recipes are shuffled every time an adventure starts. Overlap the two parts once both have ★2 or more. The result keeps the higher star.',
       'wonder.bookGrow': 'Grow a wonder with its twin, or feed it one of its parts with the same stars.',
@@ -5530,6 +5582,9 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   S.ko["plan.earlyRisk"]="지금 부르면 +{n}골드 · 남은 적 {k}마리"; S.en["plan.earlyRisk"]="Call now for +{n} gold · {k} still walking";
   S.ko["plan.overlap"]="남은 적 {n}마리와 겹쳐요"; S.en["plan.overlap"]="Overlaps {n} remaining foes";
   S.ko["plan.leak"]="가장 많이 놓친 적: {name} (모두 빛 −{n})"; S.en["plan.leak"]="Most got past you: {name} (−{n} in all)";
+  S.ko["plan.mergeMore"]="등불을 {n}번 더 합칠 수 있었어요. 모두 합치기를 누르면 세지고 빈 칸도 생겨요"; S.en["plan.mergeMore"]="{n} more merges were ready. Merge all makes lanterns stronger and frees tiles";
+  S.ko["plan.upFirst"]="강화를 한 번도 안 했어요. 가장 많은 등불부터 강화해 보세요"; S.en["plan.upFirst"]="No upgrades were bought. Start with the lantern you have most of";
+  S.ko["plan.upMore"]="강화가 아직 {n}번뿐이에요. 가장 많은 등불에 금화를 더 써 보세요"; S.en["plan.upMore"]="Only {n} upgrades so far. Spend more gold on the lantern you have most of";
   S.ko["plan.retryAction"]="다음 시도: {action}"; S.en["plan.retryAction"]="Next attempt: {action}";
   S.ko["plan.neighbours"]="곁의 등불 효과"; S.en["plan.neighbours"]="Neighbor effects";
   S.ko["plan.moveHit"]="한 발 피해 {a}→{b}"; S.en["plan.moveHit"]="Hit damage {a}→{b}";
@@ -8556,6 +8611,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   function toastLater(m) { clearTimeout(toastLaterT); toastLaterT = setTimeout(function () { if (['pickOv', 'pageOv', 'newOv'].some(function (o) { return $(o).classList.contains('on'); })) toastLater(m); else toast(m); }, 350); }   // a note waits while a choice is open, or it would lie over the cards and be gone before the garden shows
   var SCREENS = ['title', 'maps', 'guide', 'shop', 'game'];
   function show(id) {
+    endHold();   // leaving a screen must never leave its purchases running
     dismissDatedReplacement(false);
     var fresh = id !== 'game' && !$(id).classList.contains('on');
     SCREENS.forEach(function (s) { $(s).classList.toggle('on', s === id); });
@@ -9186,7 +9242,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     if (!receipt) LGS.migrateRun(runStore); G.runReceipt = receipt;
     var laid = layOut(st);
     G.st = st; G.speed = [1, 2, 3].indexOf(prog.speed) >= 0 ? prog.speed : 1; G.paused = false; G.acc = 0; G.ended = false; clearTimeout(G.endTimer); G.endTimer = 0;
-    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.merging = 0; clearTimeout(G.mergeT);
+    G.dirty = true; G.lastGold = G.lastLives = G.lastWave = -1; G.hand = -1; G.tId = 0; G.handKey = ''; G.kupKey = ''; G.eggs = {}; G.wk = {}; G.multi = 0; G.merging = 0; G.wantUp = false; clearTimeout(G.mergeT);
     // a Lv10 bonus not chosen yet (the page was closed, or the stage ended first) is asked for again
     G.picks = st.result ? [] : LG.TOWER_ORDER.filter(function (k) { return LG.kupPicks(st, k) > 0; }); G.pickAt = Date.now() + 700; G.combo = null; G.readyKey = ''; lastPreviewKey = '';
     if (!G.r) G.r = LGR.create($('board'));
@@ -9255,8 +9311,9 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     var w = wrap.clientWidth - 12, h = wrap.clientHeight - 8;
     // the garden lies on its side when that makes the tiles clearly bigger (wide screens); the rules never change
     var tall = Math.min(w / LG.COLS, h / LG.ROWS), flat = Math.min(w / LG.ROWS, h / LG.COLS), was = VIEW.isWide();
-    // a tall screen keeps the upright garden unless lying down is a great help (very short phones); no flipping back and forth
-    var turn = flat > tall * (was ? 0.9 : root.innerWidth > root.innerHeight ? 1.12 : 1.4);
+    // a tall screen keeps the upright garden unless lying down is a great help (very short phones); no flipping back and forth.
+    // Turning a tablet upright stands the garden up again: it stayed lying there, small, with empty ground above and below
+    var turn = flat > tall * (root.innerWidth > root.innerHeight ? (was ? 0.9 : 1.12) : was ? 1.15 : 1.4);
     var D3 = root.LG3 && root.LG3.on;
     if (G.drag) turn = was;   // never turn the garden under a finger that is moving a lantern
     if (turn !== was) { VIEW.setWide(turn); G.dirty = true; G.r.reset(); G.r.T = 0; }
@@ -9634,7 +9691,9 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     }
     if (st.wave > 0) $('seasonResource').hidden = true;
     var tw = LG.totalWaves(st), next = st.wave + 1;
-    var goalKey = G.tut === 1 ? 'goal.place' : G.tut === 2 && G.tm === 1 ? 'goal.twin' : G.tut === 2 && G.tm === 2 ? 'goal.merge' : !st.towers.length ? 'goal.summon' : st.wave === 0 ? 'goal.wave' : st.rewarded >= st.wave ? 'goal.clear' : 'goal.defend';
+    var want = wantsUpgrade(st);
+    if (want !== !!G.wantUp) { G.wantUp = want; $('bKup').classList.toggle('pulse', G.tut === 3 || want); }
+    var goalKey = G.wantUp ? 'goal.upgrade' : G.tut === 1 ? 'goal.place' : G.tut === 2 && G.tm === 1 ? 'goal.twin' : G.tut === 2 && G.tm === 2 ? 'goal.merge' : !st.towers.length ? 'goal.summon' : st.wave === 0 ? 'goal.wave' : st.rewarded >= st.wave ? 'goal.clear' : 'goal.defend';
     var goalCache = [st.map, st.salt, st.wave, goalKey, I.lang].join(':');
     if (goalCache !== lastGoalKey) {
     lastGoalKey = goalCache;
@@ -9675,6 +9734,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 
   // ------------------------------------------------------------ panels
   function setMode(m) {
+    endHold();
     G.mode = m;
     $('mainPanel').classList.toggle('on', m === 'main');
     $('kupPanel').classList.toggle('on', m === 'kup');
@@ -9689,23 +9749,53 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   function pressing() { return !!G.press && (!!holding || Date.now() - G.press < 1500); }
   // Press and hold a buy button: the first purchase comes with the ordinary click, a hold repeats it faster and faster.
   // `buy` returns false when it cannot go on; `after` redraws once the finger lifts.
-  var holding = null, holdT = 0;
+  var holding = null, holdT = 0, holdPointer = null, holdReleaseT = 0, holdVersion = 0, holdAfters = [];
+  function queueHoldAfter(f) { if (f && holdAfters.indexOf(f) < 0) holdAfters.push(f); }
+  function holdAvailable(b) {
+    return !doc.hidden && b.isConnected !== false && !b.disabled &&
+      !(b.closest && b.closest('[inert]')) && !(doc.querySelector && doc.querySelector('.overlay.on')) &&
+      !(b.getClientRects && !b.getClientRects().length);
+  }
   function holdable(b, buy, after) {
     var held = false;
     b.addEventListener('pointerdown', function (e) {
-      if (!e.isPrimary || b.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      held = false; endHold();
-      var wait = 150;
+      if (holdPointer !== null || e.isPrimary === false || !holdAvailable(b) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      // A new press owns the timer, even in the shop (outside #bottom). Defer an old redraw until this gesture ends.
+      clearTimeout(holdT); clearTimeout(holdReleaseT); queueHoldAfter(holding); holding = null;
+      held = false; holdPointer = e.pointerId;
+      var version = ++holdVersion, wait = 150;
       holdT = setTimeout(function again() {
+        if (version !== holdVersion || holdPointer === null) return;
+        if (!holdAvailable(b)) { endHold(); return; }
         held = true; holding = after;
         if (!buy()) { endHold(); return; }
         wait = Math.max(45, wait * 0.93); holdT = setTimeout(again, wait);
       }, 420);
     });
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    b.onclick = function () { if (held) { held = false; return; } if (buy()) after(); };
+    b.onclick = function (e) {
+      if (!holdAvailable(b)) { held = false; endHold(); return; }
+      // Keyboard activation is independent of a previous pointer's suppressed release click.
+      if (e && e.detail === 0) { held = false; clearTimeout(holdT); clearTimeout(holdReleaseT); holdPointer = null; holdVersion++; }
+      else if (holdPointer !== null && e && e.pointerId != null && e.pointerId !== holdPointer) return;
+      if (held) { held = false; return; }
+      if (buy()) queueHoldAfter(after);
+      endHold();
+    };
   }
-  function endHold() { clearTimeout(holdT); var f = holding; holding = null; if (f) f(); }
+  function endHold() {
+    clearTimeout(holdT); clearTimeout(holdReleaseT); holdPointer = null; holdVersion++;
+    queueHoldAfter(holding); holding = null;
+    var callbacks = holdAfters; holdAfters = [];
+    callbacks.forEach(function (f) { f(); });
+  }
+  function releaseHold(e) {
+    if (holdPointer === null || e.pointerId !== holdPointer) return;
+    clearTimeout(holdT); holdPointer = null;
+    var version = holdVersion;
+    clearTimeout(holdReleaseT);
+    holdReleaseT = setTimeout(function () { if (version === holdVersion) endHold(); }, 80);
+  }
   function refreshPanels() {
     if (!G.st) return;
     if (G.mode === 'main') refreshMain();
@@ -9786,7 +9876,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     // upgrade dot: something affordable
     var cheap = st.allowed.some(function (k) { return !LG.TOWERS[k].special && st.gold >= LG.kupCost(st, k); });
     $('kupDot').classList.toggle('on', cheap);
-    $('bKup').classList.toggle('pulse', G.tut === 3);
+    $('bKup').classList.toggle('pulse', G.tut === 3 || G.wantUp);
     refreshFormations();
     refreshHand();
     refreshReady();
@@ -9923,9 +10013,17 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     var key = many + '|' + list.map(function (c) { return c.a.id + c.b.id + c.res.t + c.res.g; }).join(',') + '|' + (near ? near.r.id + near.n : '') + '|' + goals.map(function (x) { return x.r.out + x.s.a + x.s.b + x.s.own; }).join(',') + '|' + I.lang;
     if (key === G.readyKey) return;
     G.readyKey = key;
+    if(G.readyObserver)G.readyObserver.disconnect();
     box.innerHTML = '';
     box.classList.toggle('on', !!(list.length || near || goals.length));
     document.body.classList.toggle('readyOn', box.classList.contains('on'));
+    var rail=box, items=el('div'); items.id='readyItems'; items.tabIndex=0; items.setAttribute('aria-label',t('wonder.rail')); rail.appendChild(items); box=items;
+    var next=el('button','',t('wonder.next')); next.id='readyNext'; next.type='button'; next.setAttribute('aria-label',t('wonder.nextAria')); rail.appendChild(next);
+    function advance(){var cards=Array.from(items.querySelectorAll('.rchip')), target=cards.find(function(c){return c.getBoundingClientRect().right>items.getBoundingClientRect().right+1;});items.scrollLeft=target?items.scrollLeft+target.getBoundingClientRect().left-items.getBoundingClientRect().left:0;}
+    next.onclick=advance; items.onkeydown=function(e){if(e.target!==items||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();items.scrollLeft=e.key==='Home'?0:e.key==='End'?items.scrollWidth:items.scrollLeft+(e.key==='ArrowLeft'?-1:1)*Math.max(80,items.clientWidth*.8);};
+    items.addEventListener('focusin',function(e){if(e.target!==items)e.target.scrollIntoView({block:'nearest',inline:'nearest'});});
+    function railSize(){next.hidden=items.scrollWidth<=rail.clientWidth+1;}
+    requestAnimationFrame(railSize); if(typeof ResizeObserver==='function'){G.readyObserver=new ResizeObserver(railSize);G.readyObserver.observe(rail);}
     if (list.length) {
       if (many) {
         var ab = el('button', 'rchip mergeall', '<b>' + esc(t('game.mergeAll')) + '</b><span class="rg">×' + N(many) + '</span>');
@@ -10088,6 +10186,27 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     if (d.heal && LG.roundsEnd(st)) return t('plan.heal');
     if (d.speed>=1.8) return t('plan.fast');
     return t('plan.ground');
+  }
+  function upgradesBought(st) { var n = 0; for (var k in st.kup || {}) n += st.kup[k] || 0; return n; }
+  // Somebody who only summons and merges carries the price of several upgrades around and falls at 1-8. The lessons never say what
+  // the upgrade button is for, so while hardly any were bought the goal line says it and the button glows. It is quiet again after
+  // two upgrades a garden, and for good after twelve or for a player who has been past the second chapter.
+  function wantsUpgrade(st) {
+    if (!st.kup || st.result || st.wave < 2 || G.tut >= 0 || prog.bestStage >= 20) return false;
+    if (upgradesBought(st) >= Math.min(12, 2 * ((st.chain || 0) + 1))) return false;
+    if (G.wantUp && G.wantAt === st.wave) return true;   // no flicker while the gold goes up and down within one wave
+    var can = st.towers.some(function (x) { return !LG.TOWERS[x.type].special && st.gold >= LG.kupCost(st, x.type); });
+    if (can) G.wantAt = st.wave;
+    return can;
+  }
+  // What the lost garden itself shows was left undone: twins nobody merged, or hardly any upgrades for how far it got.
+  // Either one costs more than any enemy, so it goes before the advice about the enemy that got through.
+  function habitAdvice(st) {
+    if (!st.kup) return '';
+    var pairs = twinMerges(st), ups = upgradesBought(st);
+    if (pairs >= 3) return t('plan.mergeMore', { n: N(pairs) });
+    if (ups < 2 * ((st.chain || 0) + 1)) return ups ? t('plan.upMore', { n: N(ups) }) : t('plan.upFirst');
+    return '';
   }
   function mergePreview(st,tw,mp) {
     if (!mp) return '';
@@ -10416,7 +10535,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   }
   // The lesson card never covers the garden: it takes the goal line's place above the board, or, when the controls
   // have their own column, the top of that column.
-  var SIDE = '(min-width:840px), (min-width:535px) and (max-height:500px), (min-width:535px) and (min-aspect-ratio:5/4), (max-width:534px) and (orientation:landscape)';
+  var SIDE = '(min-width:840px) and (orientation:landscape), (min-width:535px) and (max-height:500px), (min-width:535px) and (min-aspect-ratio:5/4), (max-width:534px) and (orientation:landscape)';
   function placeTip() {
     var tip = $('tip'), wrap = $('boardWrap');
     if (!tip || !tip.classList.contains('on')) return;
@@ -10434,7 +10553,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     if (r.worstWaveN) out.push(t('end.lostAt', { n: r.worstWave, k: r.worstWaveN }));
     if (r.boss && r.boss.frac < 0.35) out.push(t('end.bossLeft', { name: I.enemy(r.boss.type).name, p: Math.max(1, Math.round(r.boss.frac * 100)) }));
     else if (!st.endless && r.left > 0 && r.left <= 3) out.push(t('end.leftWaves', { n: r.left }));
-    if (r.topLeak) out.push('<b>'+esc(t('plan.leak',{name:I.enemy(r.topLeak).name,n:N(r.topLeakN)}))+'</b><br><span class="small">'+esc(t('plan.retryAction',{action:enemyAdvice(st,r.topLeak)}))+'</span>');
+    if (r.topLeak) out.push('<b>'+esc(t('plan.leak',{name:I.enemy(r.topLeak).name,n:N(r.topLeakN)}))+'</b><br><span class="small">'+esc(t('plan.retryAction',{action:habitAdvice(st)||enemyAdvice(st,r.topLeak)}))+'</span>');
     return out.join('<br>');
   }
   function fitPreview(list, pv) {
@@ -10621,6 +10740,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   // ------------------------------------------------------------ pause
   function pause(on) {
     if (!G.st || G.st.result) return;
+    if (on) endHold();
     G.paused = on;
     if (ADS) ADS.setPlaying(!on);
     $('pauseOv').classList.toggle('on', on);
@@ -10779,13 +10899,24 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       if (at && at.tagName === 'BUTTON' && onScreen('game') && $('game').contains(at) && !doc.querySelector('.overlay.on')) at.blur();
     });
 
-    // press tracking for the panels below the garden (see pressing)
-    var letGo = 0;
-    $('bottom').addEventListener('pointerdown', function () { clearTimeout(letGo); G.press = Date.now(); });   // a quick second tap keeps the panel still too
-    // 'blur' is the window's own (no capture): a mouse press also blurs the button or garden that had focus, and that is no release
-    ['pointerup', 'pointercancel', 'blur'].forEach(function (n) {
-      root.addEventListener(n, function () { clearTimeout(holdT); clearTimeout(letGo); letGo = setTimeout(function () { G.press = 0; endHold(); }, 80); }, n !== 'blur');   // after the click this release makes
+    // press tracking for the panels below the garden (see pressing). Auxiliary fingers cannot release the owner.
+    var letGo = 0, bottomPointer = null, pressVersion = 0;
+    $('bottom').addEventListener('pointerdown', function (e) {
+      if (bottomPointer !== null || e.isPrimary === false) return;
+      clearTimeout(letGo); bottomPointer = e.pointerId; pressVersion++; G.press = Date.now();
     });
+    ['pointerup', 'pointercancel'].forEach(function (n) {
+      root.addEventListener(n, function (e) {
+        releaseHold(e);
+        if (bottomPointer === null || e.pointerId !== bottomPointer) return;
+        bottomPointer = null; var version = pressVersion;
+        clearTimeout(letGo); letGo = setTimeout(function () { if (version === pressVersion) G.press = 0; }, 80);
+      }, true);
+    });
+    // The window's own blur (not focus moving between controls) and a hidden tab both end all active presses.
+    function resetPresses() { clearTimeout(letGo); bottomPointer = null; pressVersion++; G.press = 0; endHold(); }
+    root.addEventListener('blur', resetPresses);
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden) resetPresses(); });
     var board = $('board'), down = null;
     var padState = { id:'', ready:false, previous:[], dir:'', at:0, controls:false };
     function activeOverlay() { return doc.querySelector('.overlay.on'); }

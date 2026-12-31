@@ -13,7 +13,7 @@
 /* Quick navigation taps are not a zoom gesture; keep panning and deliberate pinch available. */
 html { touch-action: manipulation; }
 :where(body, body *) { touch-action: manipulation; }
-:root{color-scheme:light;--ink:#3b2618;--muted:#8a6a55;--card:#fffdf8;--line:rgba(120,72,30,.13);--sun:#ffb347;--pink:#ff8fb1;--btn:#2a1a0e;
+:root{color-scheme:light;--ink:#3b2618;--muted:#7a5b47;--card:#fffdf8;--line:rgba(120,72,30,.13);--sun:#ffb347;--pink:#ff8fb1;--btn:#2a1a0e;
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
 html{min-height:100%;background:#fff9f1}
@@ -31,7 +31,7 @@ h1{margin:0;font-size:clamp(26px,7vw,38px);line-height:1.05;letter-spacing:-.5px
 .langs button{min-width:44px;min-height:36px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .langs button[aria-pressed=true]{background:#ff9a52;color:#43200a}
 h2{font-size:17px;font-weight:900;margin:22px 2px 10px;display:flex;align-items:center;gap:8px;color:#5a3418}
-h2 small{font-weight:800;font-size:12px;padding:1px 8px;border-radius:999px;background:#ffe0bd;color:#9a5a24}
+h2 small{font-weight:800;font-size:12px;padding:1px 8px;border-radius:999px;background:#ffe0bd;color:#874c1b}
 /* continue card */
 #recentBox[hidden]{display:none}
 .recent{display:grid;gap:10px}
@@ -74,7 +74,7 @@ h2 small{font-weight:800;font-size:12px;padding:1px 8px;border-radius:999px;back
 .book .tt{display:block;font-size:13px;color:#5a4a7a;font-weight:700}
 .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.85);margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#8a7cf0,#ff8fb1)}
-.book .go{flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:999px;background:#7b6be0;color:#fff;font-weight:900;white-space:nowrap}
+.book .go{flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:999px;background:#6a59d1;color:#fff;font-weight:900;white-space:nowrap}
 /* notebook and new-stamp windows */
 dialog{width:min(580px,calc(100% - 20px));max-height:calc(100% - 28px);padding:0;border:0;border-radius:26px;background:#fffdf8;color:var(--ink);box-shadow:0 20px 60px rgba(60,30,0,.28);overscroll-behavior:contain}
 dialog::backdrop{background:rgba(60,35,15,.45)}
@@ -107,7 +107,7 @@ dialog::backdrop{background:rgba(60,35,15,.45)}
 .pops .st.still{animation:none}
 .pops .more{flex:none;font-weight:900;color:var(--muted)}
 .pb{display:flex;justify-content:center;gap:8px}
-.ok{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#7b6be0;color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.ok{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#6a59d1;color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
 .ok.ghost{background:#fff1e0;color:var(--ink);box-shadow:none}
 @keyframes drop{0%{transform:translate(-50%,-140%)}100%{transform:translate(-50%,0)}}
 @keyframes press{0%{transform:scale(2.2) rotate(-25deg);opacity:0}55%{transform:scale(.88) rotate(3deg);opacity:1}75%{transform:scale(1.05)}100%{transform:none;opacity:1}}
@@ -125,6 +125,7 @@ dialog::backdrop{background:rgba(60,35,15,.45)}
 .g .th{display:block;width:100%;aspect-ratio:16/11;height:auto;border-radius:18px}
 .g b{padding:0 4px;font-size:17px;line-height:1.2;font-weight:900}
 .g .tg{padding:0 4px;color:var(--muted);font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.g .offline-note{padding:0 4px;color:var(--muted);font-size:12px;line-height:1.4}
 .g .row{margin-top:auto;padding:2px 2px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .play{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--c,var(--sun));color:var(--btn);font-weight:900;font-size:15px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
 .g .play{flex:1 1 auto}
@@ -195,6 +196,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
 <script src="hub/i18n.js"></script>
 <script src="hub/night-status.js"></script>
 <script src="hub/status.js"></script>
+<script src="hub/backup.js"></script>
 <script src="hub/art.js"></script>
 <script src="hub/stamps.js"></script>
 <script src="season.js"></script>
@@ -247,7 +249,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     <p id="msg" role="status" aria-live="polite"></p>
   </div>
 </div>
-<footer class="wrap"><span id="foot">폰에서도 컴퓨터에서도 돼요. 한 번 열면 인터넷 없이도 할 수 있어요.</span> · v2026.12.22</footer>
+<footer class="wrap"><span id="foot">폰과 컴퓨터에서 즐겨요. 오프라인 이용 전 각 게임을 온라인에서 열고 저장이 끝날 때까지 기다려 주세요. 주사위 던전도 따로 열어야 해요. 브라우저가 저장한 파일을 지우면 다시 연결해야 해요.</span> · v2026.12.22</footer>
 <dialog id="bookDlg" aria-labelledby="bookDlgHead"><div class="dlg">
   <div class="dlg-top"><h3 id="bookDlgHead">게임 상자 수첩</h3><button type="button" class="x" id="bookX" aria-label="닫기">×</button></div>
   <p class="ttl" id="bookTtl"></p><div id="bookRows"></div><p class="note" id="bookNote"></p>
@@ -346,14 +348,21 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   }
   const openDlg = d => { if (d.open) return; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); };
   const closeDlg = d => { if (d.close) d.close(); else d.removeAttribute('open'); };
+  // A save notification belongs to a foreground visit, not an arbitrary
+  // background tab observing localStorage. Do not consume it before display.
+  const canShowStamps = () => document.visibilityState === 'visible' && document.hasFocus();
   function checkStamps() {
-    if (!SB) return [];
+    if (!SB || !canShowStamps()) return [];
     const have = seen(), fresh = SB.earned(read).filter(id => !have[id] && STAMPS.some(s => s.id === id && stampGame(s)));
     if (fresh.length) {
-      fresh.forEach(id => { have[id] = day; }); write(HK.stamps, have);
       popList = fresh.map(id => STAMPS.find(s => s.id === id));
       drawPop(true);
       $('newPop').hidden = false;
+      // Keep this synchronous: only record as seen after the popup can be shown
+      // in the foreground. A failed storage write may repeat a notice, not lose one.
+      if (canShowStamps()) {
+        fresh.forEach(id => { have[id] = day; }); write(HK.stamps, have);
+      }
     }
     drawBook();
     return fresh;
@@ -381,7 +390,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   }
   const card = g => g.soon
     ? `<div class="g soon" aria-disabled="true">${hubArt(g)}<b>${esc(nm(g))}</b><span class="tg">${esc(tg(g))}</span><div class="row"><span class="me">${esc(t('soon'))}</span></div></div>`
-    : `<a class="g" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${colour(g)}">${hubArt(g)}<b>${esc(nm(g))}</b><span class="tg">${esc(tg(g))}</span>${best(g) ? '' : localBadge(g)}<div class="row">${trophy(best(g))}<span class="play">${PLAY}${esc(t('play'))}</span></div>${window.isNewGame && isNewGame(g) ? '<span class="badge">NEW</span>' : ''}</a>`;
+    : `<a class="g" href="${esc(g.href)}" data-id="${esc(g.id)}" style="--c:${colour(g)}">${hubArt(g)}<b>${esc(nm(g))}</b><span class="tg">${esc(tg(g))}</span>${g.id === 'dice' ? `<span class="offline-note">${esc(t('diceOffline'))}</span>` : ''}${best(g) ? '' : localBadge(g)}<div class="row">${trophy(best(g))}<span class="play">${PLAY}${esc(t('play'))}</span></div>${window.isNewGame && isNewGame(g) ? '<span class="badge">NEW</span>' : ''}</a>`;
 
   function draw() {
     const play = games.filter(g => !g.soon), q = query.trim().toLowerCase();
@@ -449,7 +458,12 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   }
   function setLang(l) { if (l === lang || I.LANGS.indexOf(l) < 0) return; const from = document.activeElement; const focusLang = from && from.dataset && from.dataset.l; lang = l; I.set(l); render(source); if (focusLang) $('langs').querySelector('[data-l="' + l + '"]').focus(); }
   $('langs').onclick = e => { const b = e.target.closest('button[data-l]'); if (b) setLang(b.dataset.l); };
-  addEventListener('storage', e => { if (e.key === I.KEY) { const l = I.get(); if (l !== lang) { lang = l; render(source); } } });
+  addEventListener('storage', e => {
+    if (e.key === I.KEY) { const l = I.get(); if (l !== lang) { lang = l; render(source); } }
+    // Refresh cards and the notebook without claiming newly earned stamps
+    // from the other tab. The next foreground visit shows the popup.
+    else if (e.key === null || keys().includes(e.key)) { render(source); }
+  });
   $('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c || ''; draw(); };
   $('q').oninput = e => { query = e.target.value; draw(); };
   document.addEventListener('click', e => { const a = e.target.closest('a[data-id]'); if (a) remember(a.dataset.id); }, true);
@@ -457,10 +471,12 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
   noteSeason(); checkStamps();
   // coming back from a game with the Back button shows the page from memory: refresh records and stamps
   addEventListener('pageshow', e => { if (e.persisted) { render(source); checkStamps(); } });
+  addEventListener('focus', checkStamps);
+  document.addEventListener('visibilitychange', checkStamps);
 
   // ---- backup of explicitly allowlisted game saves on this site
   // the hub's own keys go first (games/hub/stamps.js lists them), then every game's keys from games.js
-  const keys = () => [...new Set([RECENT_KEY, I.KEY].concat(Object.values(HK), ...games.map(g => g.keys || [])))];
+  const keys = () => [...new Set([RECENT_KEY, I.KEY, 'gamebox:music'].concat(Object.values(HK), ...games.map(g => g.keys || [])))];
   const own = k => k === I.KEY || k === 'gamebox:music' || k.indexOf('games-box:') === 0;
   const msg = k => { $('msg').textContent = t(k); };
   $('bk').onclick = () => {
@@ -470,7 +486,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     const text = JSON.stringify({ app: 'games-box', format: 1, createdAt: new Date().toISOString(), data }, null, 1);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    a.download = 'games-box-backup-' + day + '.json';
+    a.download = 'games-box-backup-' + ymd(new Date()) + '.json';
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     msg('msgSaved');
     write(HK.backup, Date.now()); write(HK.later, 0);
@@ -485,12 +501,43 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
     const camp = games.find(g => g.id === 'company')?.restoreSave;
     // Reject an in-flight restore if the destination changed while the file was being read.
     const originalCamp = camp ? safe(() => localStorage.getItem(camp.key), undefined) : undefined;
+    const gameKeys = new Set(games.flatMap(g => g.keys || []));
+    const originalSlots = Object.fromEntries([...gameKeys].filter(k => !/^nst\./.test(k)).map(k => [k, safe(() => localStorage.getItem(k), undefined)]));
     const originalNight = safe(() => window.NightStatus.restoreSnapshot(k => localStorage.getItem(k)), {readable:false});
     f.text().then(async txt => {
       if (request !== restoreRequest) return;
       let b; try { b = JSON.parse(txt); } catch (e) { msg('msgBad'); return; }
-      const data = b && b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : null;
+      const data = b && b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? { ...b.data } : null;
       const val = v => typeof v === 'string' && v.length < 2e6;
+      // Validate before writing, while preserving omitted fields of known partial profiles.
+      let flightCheck,wallCheck;
+      if (data && Object.keys(data).some(k => gameKeys.has(k) && k.startsWith('diceDungeon.'))) {
+        try { await import('./hub/dice-backup-native.js'); }
+        catch (_) { if (request === restoreRequest) msg('msgUnsafe'); return; }
+        if (request !== restoreRequest) return;
+      }
+      if (data && Object.keys(data).some(k => gameKeys.has(k) && k.startsWith('lantern-garden:v1:run'))) {
+        try { await import('./tower-defense/src/engine.js'); await import('./tower-defense/src/save.js'); }
+        catch (_) { if (request === restoreRequest) msg('msgUnsafe'); return; }
+        if (request !== restoreRequest) return;
+      }
+      if (data && Object.hasOwn(data, 'skiffstamp-flight-v1')) {
+        try { flightCheck = (await import('./skiffstamp/flight-engine.js')).readRecord; }
+        catch (_) { msg('msgUnsafe'); return; }
+        if (request !== restoreRequest) return;
+      }
+      if (data && Object.hasOwn(data, 'walls-at-dawn.solo.v1')) {
+        try { wallCheck = (await import('./wall-dawn/core.mjs')).restore; }
+        catch (_) { if (request === restoreRequest) msg('msgUnsafe'); return; }
+        if (request !== restoreRequest) return;
+      }
+      if (data) for (const k of Object.keys(data)) {
+        if (!gameKeys.has(k) || /^nst\./.test(k)) continue;
+        const original = camp && k === camp.legacy ? originalCamp : originalSlots[k];
+        const plan = safe(() => window.HubBackup.plan(k, data[k], original, flightCheck, wallCheck), {ok:false});
+        if (!plan.ok || original === undefined) { msg('msgUnsafe'); return; }
+        data[k] = plan.raw;
+      }
       const campRaw = data && camp ? (Object.prototype.hasOwnProperty.call(data,camp.key) ? data[camp.key] : data[camp.legacy]) : null;
       const hasCamp = data && camp && (Object.prototype.hasOwnProperty.call(data,camp.key) || Object.prototype.hasOwnProperty.call(data,camp.legacy));
       if (hasCamp) {
@@ -502,6 +549,7 @@ footer{padding-top:14px;padding-bottom:calc(26px + var(--sb));color:var(--muted)
       }
       const restore = () => {
         if (request !== restoreRequest) return;
+        if (data && Object.keys(data).some(k => gameKeys.has(k) && !/^nst\./.test(k) && !(camp && (k === camp.key || k === camp.legacy)) && safe(() => localStorage.getItem(k), undefined) !== originalSlots[k])) { msg('msgChanged'); return; }
         const retiredKey='bounce-brigade:v1:retired-free';
         if(data&&Object.prototype.hasOwnProperty.call(data,retiredKey)){
           const incoming=data[retiredKey],valid=val(incoming)&&safe(()=>{const a=JSON.parse(incoming);return a&&typeof a==='object'&&!Array.isArray(a)&&a.run&&typeof a.run.key==='string'&&typeof a.run.log==='string';},false);

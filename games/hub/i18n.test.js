@@ -98,11 +98,22 @@ test('every game gets a picture of its own scene, small, in this folder and kept
     const s = window.hubArt(g), at = s.match(/href="([^"]*)"/);
     assert.ok(/^<svg class="th"/.test(s) && !/<script|on[a-z]+=/i.test(s), g.id);
     if (g.soon) { assert.ok(!at, g.id); continue; }
+    if (g.id === 'walldawn') { assert.equal(g.art, 'illustration'); assert.ok(!at && s.includes('#25483b'), 'original embedded illustration, not a simulated screenshot'); continue; }
     assert.strictEqual(at && at[1], 'hub/scenes/' + g.id + '.webp', g.id); assert.strictEqual(s.split('href=').length, 2, g.id);
     const size = fs.statSync(path.join(__dirname, '..', at[1])).size; assert.ok(size > 4000 && size < 60000, g.id + ' picture is ' + size + ' bytes');
     assert.ok(sw.includes("'./" + at[1] + "'"), g.id + ' picture is not cached for offline play');
   }
   assert.ok(/<svg x="48"/.test(window.hubArt({ id: 'zzz', color: '#123456', icon: '<rect/>' })), 'unknown game uses its icon');
+});
+test('offline guidance names the separate Dice Dungeon setup in both languages', () => {
+  assert.match(I.STR.en.footer, /each game online/);
+  assert.match(I.STR.en.footer, /Dice Dungeon separately/);
+  assert.match(I.STR.en.diceOffline, /open Dice Dungeon itself while online/);
+  assert.match(I.STR.ko.footer, /각 게임을 온라인/);
+  assert.match(I.STR.ko.footer, /주사위 던전도 따로/);
+  assert.match(I.STR.ko.diceOffline, /온라인에서 따로/);
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  assert.strictEqual(html.match(/<span id="foot">([^<]+)<\/span>/)[1], I.STR.ko.footer, 'static fallback and translated footer agree');
 });
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
