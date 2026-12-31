@@ -1061,6 +1061,7 @@
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
     $('resCarry').textContent = sum.won ? !sum.fell && sum.low ? t('res.starAll') : t('res.starMissing', { a: sum.stars, b: [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
     $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + '\u00a0' + num(EK.shownLv(st, id)); }).join('\u00a0· ') }) : '';
+    root.clearTimeout(toastT); $('toast').classList.remove('on');   // the fight's last small note does not lie on the numbers of the result
     $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.add('hidden');   // the stars land in half a second; a button that came and went pushed the whole page up under the finger
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small starList">' +
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return '<span class="' + (got ? 'got' : 'not') + '"><i>' + (got ? '★' : '☆') + '</i>' + esc(t(k)) + '</span>'; }).join('') + '</p>' : '';

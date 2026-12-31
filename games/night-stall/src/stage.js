@@ -308,7 +308,7 @@
     const q = a.q, late = q.left < 8 && !a.held, x = a.x, y = a.y - (p.crowd ? 82 : 96) + (late && !still ? Math.sin(s.time * 16) * 2 : 0), n = a.count, wide = n > 1 ? 74 : 54;
     // on a busy night somebody still walking to a table keeps the order to themselves while it would lie over the order of one who sits (or came first)
     const near = z => z !== a && !z.held && Math.abs(z.x - x) < (p.crowd ? 58 : 70) && Math.abs(z.y - a.y) < (p.crowd ? 40 : 48);
-    const wait = !late && !order && !a.held && !!g.NSTServiceFlow?.active(s) && !q.arrived && [...v.guests.values()].some(z => near(z) && (z.q.arrived || z.q.id < q.id)); a.hush = still ? +wait : clamp((a.hush || 0) + (wait ? .12 : -.12), 0, 1);
+    const wait = !order && !a.held && !!g.NSTServiceFlow?.active(s) && !q.arrived && [...v.guests.values()].some(z => near(z) && (z.q.arrived || z.q.id < q.id)); a.hush = still ? +wait : clamp((a.hush || 0) + (wait ? .2 : -.2), 0, 1);
     // somebody passes behind with a dish in hand: the bubble thins out so that the food shows
     const cover = !late && !order && [...v.guests.values(), ...v.gone].some(z => z !== a && z.hold && z.happy !== false && Math.abs(z.x - x) < 66 && Math.abs(z.y - y) < 44); a.thin = clamp((a.thin || 0) + (cover ? .12 : -.12), 0, 1); c.save(); c.globalAlpha = (1 - a.thin * .75) * (1 - a.hush);
     if (p.crowd) { c.translate(x, y + 28); c.scale(.8, .8); c.translate(-x, -y - 28); }   // a full street: the bubble keeps clear of the face behind it

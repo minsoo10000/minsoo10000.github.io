@@ -14,6 +14,8 @@ const A = require('node:assert/strict'), pw = require(process.env.PLAYWRIGHT_PAT
       A.ok((await p.evaluate(audit)).some(x => x.includes('lies on a button #next') && x.includes('#recipe')), 'partly exposed overlap is still detected');
       await p.evaluate(() => { document.getElementById('rail').style.width='210px'; });
       A.deepEqual(await p.evaluate(audit), [], 'clipping again restores a genuinely clear label');
+      await p.setContent('<style>body{margin:0;font:16px Arial}button{width:120px;overflow-wrap:anywhere}</style><button>Continue</button>'); A.deepEqual(await p.evaluate(audit), [], 'a whole word is no fault');
+      await p.evaluate(() => { document.querySelector('button').style.width = '58px'; }); A.ok((await p.evaluate(audit)).some(x => x.startsWith('broken word')), 'a word broken inside its button is detected');
       console.log('PASS clipped buttons negative/positive/partial/restored', engine);
     } finally { await b.close(); }
   }
