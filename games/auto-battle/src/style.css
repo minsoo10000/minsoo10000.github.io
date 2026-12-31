@@ -820,6 +820,6 @@ button:disabled{cursor:default}
 @media (min-width:1000px) and (min-height:1200px) and (orientation:portrait){.overlay:not(#drill),#title.on{zoom:1.5}#play>.hud,#play>.bottom{zoom:1.4}}
 
 /* ---- improvement round 18 ---- */
-/* a phone on its side: "my build" opens inside the window, in place of the hint line under the buttons */
-@media(orientation:landscape) and (max-height:500px){#offer:has(#buildBox:not(.hidden)) .lockHint{display:none}#offer #buildBox{padding:5px 10px;line-height:1.35;margin:4px 0 0}}
+/* a phone on its side: "my build" opens inside the window, in place of the small lines above the cards and under the buttons */
+@media(orientation:landscape) and (max-height:500px){#offer:has(#buildBox:not(.hidden)) :is(.lockHint,#offerThreat,#offerSub){display:none}#offer #buildBox{padding:5px 10px;line-height:1.35;margin:4px 0 0}}
 .toast:empty{display:none}

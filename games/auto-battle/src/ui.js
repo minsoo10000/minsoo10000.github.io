@@ -1000,7 +1000,7 @@
   });
   function doPick(i) { if (!st || st.phase !== 'offer') return; if (EK.pick(st, i)) { EKA.pick(); closeO('offer', true); offerOpen = false; picksShown = -1; saveRun(); handleEv(); } }
   $('btnReroll').addEventListener('click', function () { if (st && EK.reroll(st)) { offerOpen = false; showOffer(); saveRun(); } });
-  $('btnBuild').addEventListener('click', function () { var b = $('buildBox'); b.innerHTML = buildHtml(); b.classList.toggle('hidden'); });
+  $('btnBuild').addEventListener('click', function () { var b = $('buildBox'); b.innerHTML = buildHtml(); b.classList.toggle('hidden'); if (!b.classList.contains('hidden') && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' }); });
   function buildHtml() {
     if (!st) return '';
     var s = st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)) + (st.evo[id] ? ' (' + esc(t('build.evo')) + ')' : ''); }).join(' · ');

@@ -831,8 +831,8 @@ button:disabled{cursor:default}
 @media (min-width:1000px) and (min-height:1200px) and (orientation:portrait){.overlay:not(#drill),#title.on{zoom:1.5}#play>.hud,#play>.bottom{zoom:1.4}}
 
 /* ---- improvement round 18 ---- */
-/* a phone on its side: "my build" opens inside the window, in place of the hint line under the buttons */
-@media(orientation:landscape) and (max-height:500px){#offer:has(#buildBox:not(.hidden)) .lockHint{display:none}#offer #buildBox{padding:5px 10px;line-height:1.35;margin:4px 0 0}}
+/* a phone on its side: "my build" opens inside the window, in place of the small lines above the cards and under the buttons */
+@media(orientation:landscape) and (max-height:500px){#offer:has(#buildBox:not(.hidden)) :is(.lockHint,#offerThreat,#offerSub){display:none}#offer #buildBox{padding:5px 10px;line-height:1.35;margin:4px 0 0}}
 .toast:empty{display:none}
 </style>
 <script src="../ads-config.js"></script>
@@ -6025,7 +6025,7 @@ button:disabled{cursor:default}
   });
   function doPick(i) { if (!st || st.phase !== 'offer') return; if (EK.pick(st, i)) { EKA.pick(); closeO('offer', true); offerOpen = false; picksShown = -1; saveRun(); handleEv(); } }
   $('btnReroll').addEventListener('click', function () { if (st && EK.reroll(st)) { offerOpen = false; showOffer(); saveRun(); } });
-  $('btnBuild').addEventListener('click', function () { var b = $('buildBox'); b.innerHTML = buildHtml(); b.classList.toggle('hidden'); });
+  $('btnBuild').addEventListener('click', function () { var b = $('buildBox'); b.innerHTML = buildHtml(); b.classList.toggle('hidden'); if (!b.classList.contains('hidden') && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' }); });
   function buildHtml() {
     if (!st) return '';
     var s = st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)) + (st.evo[id] ? ' (' + esc(t('build.evo')) + ')' : ''); }).join(' · ');

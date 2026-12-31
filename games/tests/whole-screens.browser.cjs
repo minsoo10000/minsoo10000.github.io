@@ -135,7 +135,7 @@ const GAMES = {
     await p.click('#btnPlay'); await p.evaluate(() => { const s = EKUI.state(); s.skills.bolt = 2; s.skills.might = 1; s.order = ['bolt', 'might']; s.phase = 'offer'; s.offer = { kind: 'skill', ch: ['might', 'orbit', 'armor', 'bolt'], left: 0 }; EKUI.tick(0); });
     await p.locator('#offerCards .ocard').nth(3).waitFor(); await p.waitForTimeout(500); if (view[1] < 700 || view[1] < view[2]) return; await look('four choices');
     A.deepEqual(await p.evaluate(() => { const t = document.getElementById('offerTools').getBoundingClientRect().top; return [...document.querySelectorAll('#offerCards .ocw')].filter(e => e.getBoundingClientRect().bottom > t + 1).length; }), 0, 'every choice stands above the buttons');
-    if (view[0] === 'sideways') { await p.click('#btnBuild'); await p.waitForTimeout(200); A.ok(await p.evaluate(() => { const r = document.getElementById('buildBox').getBoundingClientRect(); return r.height > 10 && r.bottom <= innerHeight + 1; }), 'my build opens inside the window'); }   // round 18
+    if (view[0] === 'sideways') { await p.click('#btnBuild'); await p.waitForTimeout(200); const r = await p.evaluate(() => { const o = document.getElementById('offer'), r = document.getElementById('buildBox').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, over: o.scrollHeight - o.clientHeight }; }); A.ok(r.bottom - r.top > 10 && r.bottom <= view[2] + 1, 'my build opens inside the window ' + JSON.stringify(r)); }   // round 18
   },
   // the way home stays at the foot of its window: no words show through underneath it; and a notice over the picture never lies on the present's button (round 11)
   'idle-adventure/#way-home': async (p, look) => {
