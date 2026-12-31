@@ -822,3 +822,4 @@ button:disabled{cursor:default}
 /* ---- improvement round 18 ---- */
 /* a phone on its side: "my build" opens inside the window, in place of the hint line under the buttons */
 @media(orientation:landscape) and (max-height:500px){#offer:has(#buildBox:not(.hidden)) .lockHint{display:none}#offer #buildBox{padding:5px 10px;line-height:1.35;margin:4px 0 0}}
+.toast:empty{display:none}
