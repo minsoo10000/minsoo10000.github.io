@@ -1231,8 +1231,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       <div class="gamebox-nav"><a class="gamebox-back" data-gamebox-back tabindex="0" href="/games/" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>Game Box</span></a></div>
       <canvas id="titleScene" width="320" height="200" aria-hidden="true"></canvas>
       <div class="titleWords">
-        <p class="titleMark" data-t="title.mark"></p>
-        <h1 id="gameTitle" data-t="app.title">모닥불 원정대</h1>
+                <h1 id="gameTitle" data-t="app.title">모닥불 원정대</h1>
         <p data-t="title.tag"></p>
         <p id="titleSave" class="titleSave hidden"></p>
         <p class="titleWeek" id="titleWeek"></p>
@@ -1319,6 +1318,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
   var CSS = '.gbgift{box-sizing:border-box;width:100%;max-width:380px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;margin:0 auto;border:1px solid rgba(255,214,110,.55);border-radius:12px;background:linear-gradient(135deg,rgba(255,214,110,.2),rgba(255,150,90,.12));text-align:left;font-size:13px;line-height:1.35;color:inherit}' +
     '.gbgift b{display:block;font-size:13px}.gbgift .gbdots{display:flex;gap:3px;margin-top:3px}.gbgift .gbdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}.gbgift .gbdots i.on{background:#ffd34d}.gbgift .gbdots i.now{box-shadow:0 0 0 2px #fff3c4}' +
     '.gbgift button{flex:none;min-height:40px;width:auto;margin:0;padding:6px 14px;border:0;border-radius:10px;background:#ffd34d!important;color:#3a2600!important;font:800 14px/1.2 inherit;font-family:inherit;cursor:pointer}' +
+    '.gbgift:not(.done) b::before{content:"";display:inline-block;width:1.05em;height:1.05em;margin-right:.35em;vertical-align:-.15em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6-4-6-1.5S9 7 12 7zm0 0c1.5-4 6-4 6-1.5S15 7 12 7z%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6-4-6-1.5S9 7 12 7zm0 0c1.5-4 6-4 6-1.5S15 7 12 7z%27/%3E%3C/svg%3E") center/contain no-repeat}' +
     '.gbgift.done{opacity:.85}';
   function style(doc) {
     var at = doc.head || doc.documentElement;
@@ -1339,7 +1339,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
     var next = (s.day % 7) + 1;
     el.className = 'gbgift' + (s.claimable ? '' : ' done');
     el.innerHTML = '<div><b></b><span></span><div class="gbdots">' + dots + '</div></div>' + (s.claimable ? '<button type="button"></button>' : '');
-    el.querySelector('b').textContent = s.claimable ? (ko ? '🎁 오늘의 선물 · ' + s.day + '일째' : '🎁 Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
+    el.querySelector('b').textContent = s.claimable ? (ko ? '오늘의 선물 · ' + s.day + '일째' : 'Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
     el.querySelector('span').textContent = s.claimable ? o.label(s.day) : (ko ? '다음에 오면: ' : 'Next visit: ') + o.label(next);
     var b = el.querySelector('button');
     if (b) {
@@ -1695,26 +1695,26 @@ body{word-break:keep-all;overflow-wrap:break-word}
   // climbing (x3 each step) and each step adds 2% to that companion.
   var BOND_AT = [30, 300, 3000];
   var BONDS = {
-    bori: [['보리가 처음으로 먼저 말을 걸었어요. "오늘 길, 내가 앞에 설게."', 'Barley spoke first for once. "I\'ll walk in front today."'], ['보리의 방패 안쪽에는 원정대 모두의 이름이 새겨져 있어요.', 'Inside Barley\'s shield, everyone\'s name is carved.'], ['"지키는 건 무섭지 않아. 너희가 뒤에 있으니까." 보리가 웃었어요.', '"Guarding isn\'t scary. You\'re behind me," Barley smiled.']],
-    doto: [['도토가 모은 도토리 하나를 슬쩍 건넸어요. 제일 반들반들한 걸로요.', 'Acorn slipped you an acorn. The shiniest one.'], ['도토의 주머니에는 지나온 지역마다 하나씩, 도토리가 열 개 넘게 있어요.', 'Acorn keeps one acorn from every region. The pouch is getting full.'], ['"다 모으면 숲을 하나 만들 거야. 우리 원정대 숲." 도토가 말했어요.', '"When I have enough, I\'ll plant a forest. Our company\'s forest," said Acorn.']],
-    saebyeok: [['새벽이 해 뜨는 쪽을 가리켰어요. "저기까지 가 보자."', 'Dawn pointed east. "Let\'s go that far."'], ['새벽은 화살마다 작은 별을 그려 넣어요. 빗나간 적이 없대요.', 'Dawn draws a tiny star on every arrow. None has missed, Dawn says.'], ['아무도 깨지 않은 새벽, 새벽이 모닥불 옆에 담요를 하나 더 덮어 줬어요.', 'Before anyone woke, Dawn laid one more blanket by the fire.']],
-    morae: [['모래가 돗자리 한쪽을 비워 뒀어요. 당신 자리래요.', 'Sandy left a spot on the picnic mat. Yours, Sandy says.'], ['모래의 간식 바구니는 바닥이 없는 것 같아요. 비결은 비밀이래요.', 'Sandy\'s snack basket never seems to run out. The trick is a secret.'], ['"바다에서 주운 조개야. 집에 가면 같이 걸어 두자." 모래가 말했어요.', '"A shell from the sea. Let\'s hang it up at home together," said Sandy.']],
-    sol: [['솔이 새 노래를 지었어요. 가사에 당신 이름이 나와요.', 'Pine wrote a new song. Your name is in it.'], ['솔의 노래는 매번 조금씩 달라요. 오늘은 별길 이야기였어요.', 'Pine\'s song changes every time. Today it was about the Starway.'], ['"끝나지 않는 노래를 부르고 싶어. 우리 여행처럼." 솔이 말했어요.', '"I want a song that never ends. Like our trip," said Pine.']],
-    noeul: [['노을이 해 질 녘 하늘을 한참 바라봤어요. 오늘은 분홍색이래요.', 'Glow watched the evening sky a long time. Pink today, Glow says.'], ['노을은 주문을 외우기 전에 꼭 숨을 한 번 고르고 웃어요.', 'Glow always takes a breath and smiles before a spell.'], ['"하늘 색을 다 모으면 너한테 하나씩 보여 줄게." 노을이 약속했어요.', '"Once I\'ve seen every sky color, I\'ll show you each one," Glow promised.']],
-    pado: [['파도가 반짝이는 단추를 주워 와서 자랑했어요.', 'Wave found a shiny button and showed it off.'], ['파도는 금화를 세다가 늘 하나를 원정대 몫으로 따로 둬요.', 'Counting gold, Wave always sets one coin aside for the company.'], ['"제일 반짝이는 건 결국 이 모닥불이더라." 파도가 말했어요.', '"Turns out the shiniest thing is this campfire," said Wave.']],
-    siru: [['시루가 낮잠에서 깨 하품하며 손을 흔들었어요.', 'Clay woke from a nap, yawned and waved.'], ['시루는 느긋해 보여도 원정대 모두의 발소리를 구별해요.', 'Clay looks lazy, but knows everyone by their footsteps.'], ['"서두르지 않아도 돼. 우린 어차피 끝까지 갈 거니까." 시루가 말했어요.', '"No need to rush. We\'re going all the way anyway," said Clay.']],
-    danbi: [['단비가 다친 곳 없냐고 조용히 물었어요.', 'Rain quietly asked if anyone was hurt.'], ['단비는 비 오는 날을 좋아해요. 다들 천막 안에 모이니까요.', 'Rain likes rainy days. Everyone gathers in the tent.'], ['"너희가 웃으면 나도 비가 그친 것 같아." 단비가 말했어요.', '"When you all laugh, it feels like the rain stopped," said Rain.']],
-    musoe: [['무쇠가 짐수레를 혼자 번쩍 들어 올렸어요. 다들 박수를 쳤어요.', 'Iron lifted the whole cart alone. Everyone clapped.'], ['무쇠의 팔에는 배에서 생긴 밧줄 자국이 남아 있어요.', 'Iron\'s arms still show rope marks from the ship.'], ['"무거운 건 내가 들게. 너흰 가벼운 마음만 들어." 무쇠가 말했어요.', '"I\'ll carry the heavy things. You just carry light hearts," said Iron.']],
-    byeolttong: [['별똥이 소원 하나를 빌어 줬어요. 내용은 비밀이에요.', 'Comet made a wish for you. What it was is a secret.'], ['별똥은 떨어지는 별을 셀 때마다 원정대 이름을 하나씩 붙여요.', 'Comet names each falling star after someone in the company.'], ['"내 소원은 벌써 이뤄졌어. 지금 여기 있잖아." 별똥이 말했어요.', '"My wish already came true. We\'re here, aren\'t we?" said Comet.']],
-    goyo: [['고요가 아무 말 없이 따뜻한 차를 건넸어요.', 'Hush handed you warm tea without a word.'], ['고요가 숨을 한 번 쉬면 바람도 잠시 멈추는 것 같아요.', 'When Hush breathes out, even the wind seems to pause.'], ['"말은 적어도 다 듣고 있어." 고요가 처음으로 길게 말했어요.', '"I don\'t say much, but I hear everything," Hush said, a long sentence for once.']],
-    bandi: [['반디가 어두운 길을 앞장서며 콧노래를 불렀어요.', 'Firefly led down the dark path, humming.'], ['반디는 밤마다 길 위에 작은 빛을 하나씩 남겨 둬요. 돌아올 때 보라고요.', 'Each night Firefly leaves a little light on the path, for the way back.'], ['"어두워도 괜찮아. 내가 빛날 테니까." 반디가 말했어요.', '"It\'s fine if it\'s dark. I\'ll glow," said Firefly.']],
-    neoul: [['너울이 물수제비를 다섯 번이나 튀겼어요.', 'Swell skipped a stone five times.'], ['너울은 적의 박자를 듣고 춤추듯 피해요. 원정대 노래 박자도 다 외웠대요.', 'Swell dodges to the foes\' rhythm, and knows every company song by heart.'], ['"물결은 돌아와. 나도 늘 여기로 돌아올 거야." 너울이 말했어요.', '"Waves come back. I\'ll always come back here too," said Swell.']],
-    ikki: [['이끼가 앉은 자리에 작은 꽃이 피었어요.', 'A tiny flower bloomed where Moss sat.'], ['이끼의 등은 폭신해서 다들 기대어 쉬어요. 이끼도 좋아해요.', 'Moss\'s back is soft, and everyone leans on it to rest. Moss likes that.'], ['"천천히 자라도 오래 가는 게 좋아." 이끼가 말했어요.', '"Growing slow but lasting long is best," said Moss.']],
-    hae: [['해가 아침부터 기지개를 켜며 "오늘도 한 방!"이라고 외쳤어요.', 'Sunny stretched and shouted, "One big hit today!"'], ['해 옆에 있으면 추운 지역에서도 손이 따뜻해요.', 'Next to Sunny, your hands stay warm even in the snow.'], ['"내가 뜨거운 건 너희를 데우려고 그런 거야." 해가 말했어요.', '"I\'m this warm to keep you all warm," said Sunny.']],
-    yunseul: [['윤슬이 물 위 반짝임으로 작은 거울을 만들어 줬어요.', 'Glimmer made you a little mirror from light on the water.'], ['윤슬의 거울에는 지나온 지역들이 차례로 비쳐요.', 'Glimmer\'s mirror shows every region you\'ve passed, one by one.'], ['"거울에 비친 우리, 처음보다 훨씬 많이 웃어." 윤슬이 말했어요.', '"In the mirror, we smile much more than at the start," said Glimmer.']],
-    gureum: [['구름이 바람이 부는 쪽으로 손을 흔들었어요.', 'Cloud waved toward the wind.'], ['구름은 어디서 왔는지 몰라도, 어디로 갈지는 원정대랑 정했대요.', 'Cloud doesn\'t know where it came from, but chose where to go: with the company.'], ['"흘러가다 머문 곳이 여기라서 다행이야." 구름이 말했어요.', '"I\'m glad this is where I drifted to," said Cloud.']],
-    bawi: [['바위가 낮잠에서 깨어 원정대가 다 있는지 하나씩 셌어요.', 'Boulder woke from a nap and counted everyone, one by one.'], ['바위가 걸으면 땅이 울려요. 그래서 다들 바위 뒤를 따라 걸어요.', 'When Boulder walks, the ground hums, so everyone follows in step.'], ['"난 움직이지 않아. 너희가 돌아올 곳이 되어 줄게." 바위가 말했어요.', '"I won\'t budge. I\'ll be the place you come back to," said Boulder.']],
-    byeori: [['벼리가 칼을 닦다가 짧게 고개를 끄덕였어요. 인사래요.', 'Edge nodded once while polishing the blade. That\'s hello.'], ['벼리는 말이 짧은 대신 약속은 꼭 지켜요.', 'Edge says little, but always keeps a promise.'], ['"끝까지 간다. 같이." 벼리가 말했어요. 그거면 충분했어요.', '"All the way. Together," said Edge. That was enough.']]
+    bori: [['보리는 아침마다 방패를 제일 먼저 닦아요. 그다음이 세수예요.', 'Barley polishes the shield first thing every morning. Washing up comes second.'], ['방패 안쪽에 지나온 지역을 금으로 그어 둬요. 가끔 세다가 처음부터 다시 세요.', 'Barley scratches a mark inside the shield for each region, then loses count and starts over.'], ['"앞은 내가 볼게. 넌 밥이나 챙겨." 보리가 말했어요.', '"I\'ll watch the front. You sort out dinner," said Barley.']],
+    doto: [['도토가 제일 반들반들한 도토리를 하나 줬어요. 돌려 달라고는 안 했어요. 아직은.', 'Acorn gave you the shiniest acorn and hasn\'t asked for it back. Yet.'], ['주머니가 도토리로 꽉 차서 걸을 때마다 달그락거려요. 몰래 다가가기는 글렀어요.', 'The pouch is so full of acorns it rattles. Sneaking up on anything is out.'], ['"이거 다 심을 거야. 그럼 도토리가 더 생기잖아." 도토는 진지해요.', '"I\'ll plant them all. Then I\'ll have more acorns." Acorn is serious.']],
+    saebyeok: [['새벽은 해 뜨기 전에 일어나요. 깨우지는 말라고 해도 깨워요.', 'Dawn gets up before sunrise, and wakes you even when asked not to.'], ['화살마다 작은 별을 그려 넣어요. 빗나간 화살을 찾기 쉬우라고요.', 'Dawn draws a small star on every arrow, so the misses are easier to find.'], ['"방금 그거 봤어? 못 봤으면 말고." 새벽이 활을 내려놓았어요.', '"Did you see that? No? Never mind," said Dawn, lowering the bow.']],
+    morae: [['모래가 돗자리를 펴면서 당신 자리도 잡아 뒀어요. 제일 평평한 데예요.', 'Sandy saved you the flattest spot on the picnic mat.'], ['간식 바구니가 비었다더니 밑바닥에서 하나가 더 나왔어요. 늘 그래요.', 'The snack basket was empty, then one more turned up at the bottom. It always does.'], ['"조개 주웠는데 집에 걸자. 냄새는 곧 빠져." 모래가 말했어요.', '"Found a shell. Let\'s hang it up at home. The smell will fade," said Sandy.']],
+    sol: [['솔이 새 노래에 당신 이름을 넣었어요. 운이 안 맞아서 고치는 중이에요.', 'Pine put your name in a new song and is still fixing the rhyme.'], ['노래 가사가 매번 달라요. 본인 말로는 외운 적이 없대요.', 'The words change every time. Pine admits to never learning them.'], ['"앙코르는 없어. 목이 쉬었어." 그러고 두 곡 더 불렀어요.', '"No encore, my voice is gone," said Pine, and sang two more.']],
+    noeul: [['노을이 하늘을 한참 보더니 저녁은 분홍색이 맞다고 했어요.', 'Glow studied the sky for ages and ruled that evenings should be pink.'], ['주문 외우기 전에 꼭 숨을 고르다가 가끔 순서를 놓쳐요.', 'Glow takes a breath before every spell and sometimes misses the turn.'], ['"주황색은 질렸어. 내일은 다른 색으로 해 줘." 노을이 하늘에 부탁했어요.', '"Enough orange. Something else tomorrow," Glow told the sky.']],
+    pado: [['파도가 단추를 주워 와서 금화보다 비싼 거라고 우겼어요.', 'Wave found a button and insists it\'s worth more than a gold coin.'], ['금화를 셀 때 늘 하나가 남아요. 그건 모닥불 땔감 값이래요.', 'Wave always keeps one coin aside. That one is for firewood.'], ['"셈은 내가 해. 너 저번에 두 번 틀렸어." 파도가 말했어요.', '"I\'ll do the counting. You got it wrong twice," said Wave.']],
+    siru: [['시루가 낮잠에서 깨서 지금이 몇 층이냐고 물었어요.', 'Clay woke from a nap and asked which floor this is.'], ['눈 감고 있어도 누가 오는지 알아요. 발소리가 다 다르대요.', 'Clay can tell who\'s coming with eyes shut. Everyone steps differently.'], ['"뛰지 마. 어차피 적은 기다려 줘." 시루가 다시 누웠어요.', '"Don\'t run. The enemies will wait," said Clay, lying back down.']],
+    danbi: [['단비가 다친 데 없냐고 묻고는 대답 전에 붕대부터 꺼냈어요.', 'Rain asked if you were hurt and had the bandage out before you answered.'], ['비 오는 날을 좋아해요. 다들 천막에서 안 나가니까 덜 다치거든요.', 'Rain likes wet days: everyone stays in the tent and nobody gets hurt.'], ['"괜찮다는 말은 내가 보고 나서 해." 단비가 손목을 잡았어요.', '"You\'re fine when I say you\'re fine," said Rain, taking your wrist.']],
+    musoe: [['무쇠가 짐수레를 통째로 들었어요. 바퀴 고친다던 말은 그 뒤로 없어요.', 'Iron lifted the whole cart. Nobody has mentioned fixing the wheel since.'], ['팔에 밧줄 자국이 있어요. 배 탈 때 닻을 손으로 올렸대요.', 'The rope marks on Iron\'s arms are from hauling an anchor by hand.'], ['"무거운 건 나 줘. 설거지는 빼고." 무쇠가 말했어요.', '"Hand me anything heavy. Not the dishes," said Iron.']],
+    byeolttong: [['별똥이 소원을 대신 빌어 줬어요. 뭘 빌었는지는 까먹었대요.', 'Comet made a wish for you and has already forgotten what it was.'], ['떨어지는 별마다 이름을 붙여요. 스무 개가 넘어가면 번호를 매겨요.', 'Comet names falling stars, and switches to numbers after twenty.'], ['"소원? 하나 남았는데 저녁 메뉴에 쓸 거야." 별똥이 말했어요.', '"I have one wish left and it\'s going on dinner," said Comet.']],
+    goyo: [['고요가 말없이 차를 내밀었어요. 식을 때까지 옆에 앉아 있었어요.', 'Hush passed you tea without a word and sat with you until it cooled.'], ['고요가 숨을 길게 쉬면 다들 따라 조용해져요. 솔만 빼고요.', 'When Hush breathes out, everyone goes quiet. Except Pine.'], ['"듣고 있었어. 세 번째 얘기부터는 반복이야." 고요가 말했어요.', '"I was listening. The third time, you were repeating yourself," said Hush.']],
+    bandi: [['반디가 앞장서다가 길을 잘못 들었어요. 그래도 밝긴 밝았어요.', 'Firefly led the way, took a wrong turn, and was very bright about it.'], ['돌아올 때 보라고 길에 작은 빛을 남겨요. 가끔 다른 손님이 따라와요.', 'Firefly leaves little lights for the way back. Sometimes strangers follow them.'], ['"어두우면 불러. 잘 때는 말고." 반디가 말했어요.', '"Call me when it\'s dark. Not when I\'m asleep," said Firefly.']],
+    neoul: [['너울이 물수제비를 다섯 번 튀기고 여섯 번이었다고 했어요.', 'Swell skipped a stone five times and reported six.'], ['적의 박자를 듣고 피한대요. 가끔 원정대 노래 박자에 피하다 맞아요.', 'Swell dodges to the foe\'s rhythm, and gets hit when dodging to Pine\'s instead.'], ['"물러나는 것도 기술이야." 너울이 뒤로 빠지며 말했어요.', '"Backing off is a skill too," said Swell, backing off.']],
+    ikki: [['이끼가 앉았던 자리에 버섯이 났어요. 꽃이었으면 했대요.', 'A mushroom grew where Moss sat. Moss had hoped for a flower.'], ['등이 폭신해서 다들 기대요. 이끼는 그대로 잠들어요.', 'Everyone leans on Moss\'s soft back, and Moss falls asleep that way.'], ['"천천히 가자. 나 뿌리내릴 뻔했어." 이끼가 일어났어요.', '"Slowly. I nearly took root," said Moss, getting up.']],
+    hae: [['해가 일어나자마자 "오늘도 한 방!"을 외쳐서 다들 깼어요.', 'Sunny woke everyone by shouting "One big hit today!"'], ['해 옆에서는 눈이 녹아요. 빨래 말릴 때 인기가 많아요.', 'Snow melts near Sunny, who is very popular on laundry day.'], ['"안 뜨거워. 네 손이 찬 거야." 해가 말했어요.', '"I\'m not hot. Your hands are cold," said Sunny.']],
+    yunseul: [['윤슬이 물 위 빛을 모아 손거울을 만들어 줬어요. 해 지면 사라져요.', 'Glimmer made you a hand mirror out of light on water. It\'s gone by sunset.'], ['거울에 지나온 지역이 비쳐요. 윤슬은 자기 얼굴을 먼저 확인해요.', 'The mirror shows the regions you\'ve passed. Glimmer checks their own face first.'], ['"머리 삐쳤어. 싸우기 전에 말해 주려고." 윤슬이 거울을 내밀었어요.', '"Your hair\'s sticking up. Thought you should know before the fight," said Glimmer.']],
+    gureum: [['구름은 바람 부는 쪽으로 가다가 돌아왔어요. 바람이 바뀌었대요.', 'Cloud drifted off with the wind and drifted back when it turned.'], ['어디서 왔냐고 물으면 매번 다른 데를 말해요.', 'Ask where Cloud came from and you get a different place every time.'], ['"당분간 여기 있을게. 바람 불 때까지." 구름이 짐을 풀었어요.', '"I\'ll stay a while. Until it\'s windy," said Cloud, unpacking.']],
+    bawi: [['바위가 낮잠에서 깨 인원을 셌어요. 자기를 빼먹어서 다시 셌어요.', 'Boulder counted everyone, forgot to count Boulder, and started again.'], ['걸을 때 땅이 울려서 뒤에 있는 사람은 컵을 들고 있어야 해요.', 'The ground shakes when Boulder walks, so hold your cup.'], ['"나 안 움직일 거야. 필요하면 돌아가." 바위가 길에 앉았어요.', '"I\'m not moving. Go around," said Boulder, sitting in the road.']],
+    byeori: [['벼리가 칼을 닦다가 고개를 끄덕였어요. 오늘 한 말은 그게 다예요.', 'Edge nodded while polishing the blade. That was today\'s conversation.'], ['말은 짧은데 약속한 시간에는 늘 먼저 와 있어요.', 'Edge says little and is always early.'], ['"갈 거면 가자." 벼리는 벌써 신발 끈을 묶었어요.', '"If we\'re going, let\'s go," said Edge, boots already laced.']]
   };
 
   // 2.3 synthesis: talents a companion can get by melting three memory copies together. The kind is random; the tier
@@ -1944,13 +1944,13 @@ body{word-break:keep-all;overflow-wrap:break-word}
       'bag.soldIncoming': '가방 가득 참 · 안전하게 바꿀 여분이 없어 {a} 판매 · 금화 +{g}',
       'decision.capped': '저장 가능한 레벨 상한에 도달했어요',
       'decision.grow': 'Lv {n}까지 성장',
-      'decision.gearRule': '무기는 활성 파티 전체의 장비 민감 전투력이 높아지도록 배치해요. 갑옷·장신구는 직군별 슬롯 점수로 앞줄부터 교체해요. 슬롯 점수는 승리 예측이 아니니, 직접 선택할 땐 능력치와 효과도 비교하세요.',
+      'decision.gearRule': '무기는 원정대 전체가 가장 세지게 나눠 끼고, 갑옷과 부적은 앞줄부터 직업에 맞는 걸로 바꿔요. 직접 고를 땐 능력치와 효과를 함께 보세요.',
       "decision.title": "다음 성장 선택",
-      "decision.note": "활성 동료의 다음 레벨 이정표와 현재 지갑 기준 비용이에요. 각 동료를 눌러 성장·장비·스킬을 비교하세요.",
+      "decision.note": "함께 싸우는 동료의 다음 성장과 드는 금화예요. 동료를 누르면 장비와 기술도 볼 수 있어요.",
       "decision.cost": "필요 금화 {n}",
       "decision.ready": "현재 금화로 가능",
       "decision.missing": "금화 {n} 부족",
-      "decision.notBattle": "표시는 해당 레벨의 기본 능력치 변화이며 승리 예측이 아니에요. 조합·적·전열에 따라 유리한 선택이 달라져요.",
+      "decision.notBattle": "기본 능력치만 보여 줘요. 누구를 키울지는 함께 가는 동료와 적에 따라 달라요.",
       "decision.hp": "체력",
       "decision.atk": "공격",
       "decision.def": "방어",
@@ -1985,7 +1985,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       'lead.seat':'빈 자리에 {name} 배치하기 · 원정대 보기',
       'lead.daily':'오늘의 원정 · 지도에서 도전 기록 보기',
       'lead.team':'나만의 조합 · 동료의 직군과 연계 효과 보기',
-      "need.fighting":"지금 도전 중이에요. 권장 전투력은 승리를 보장하지 않아요.",
+      "need.fighting":"지금 도전하고 있어요.",
       "retry.active":"{s} 도전 중",
       "title.seasonTarget": "시즌 보너스 대상 · {season} · {region}",
       "title.departure": "지금 출발할 곳 · {region}",
@@ -2028,7 +2028,6 @@ body{word-break:keep-all;overflow-wrap:break-word}
       "home.recapNote": "단계와 동료 레벨은 처음부터. 별빛, 동료, 장비와 기록은 그대로예요.",
       "home.permanent": "누적 영구 배율",
       "home.combat": "전투력 · 귀환 직전과 직후",
-      "title.mark": "작은 원정 이야기",
       "skill.wrongRole": "직군이 달라요",
       "skill.wrongStars": "별 등급이 달라요",
       "skill.noMemory": "사용할 기억이 없어요",
@@ -2082,7 +2081,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       'star.moment': '아무도 닿지 못했던 높이예요', 'star.firstDay': '{date}, 처음으로 닿은 별',
       'map.wall': '♛ 보스는 벽이에요. 막히면 귀환해서 넘어요', 'map.night': '밤', 'map.season': '계절 손님',
       'app.title': '모닥불 원정대',
-      'title.tag': '전투는 동료에게, 조합은 당신에게. 장비를 맞추고 새 친구를 만나세요.',
+      'title.tag': '싸움은 동료들이 알아서 해요. 장비를 챙기고 새 친구를 만나요.',
       'title.go': '출발!',
       'title.lobby': '첫 화면으로',
       'title.continue': '원정 계속하기',
@@ -2272,13 +2271,13 @@ body{word-break:keep-all;overflow-wrap:break-word}
       'bag.soldIncoming': 'Bag full: no safe spare slot; {a} sold for +{g} gold',
       'decision.capped': 'Save-compatible level limit reached',
       'decision.grow': 'Grow to Lv {n}',
-      'decision.gearRule': 'Weapons maximize equipment-sensitive power across the active party. Armor and charms use role-specific slot scores, front first. Those scores are not a victory forecast; manual selection also shows actual stats and effects.',
+      'decision.gearRule': 'Weapons go where they add the most to the whole party. Armor and charms go front first, by class. When choosing yourself, compare stats and effects.',
       "decision.title": "Choose your next growth step",
-      "decision.note": "Next level milestone for each active companion, priced against your current wallet. Open a companion to compare growth, gear and skills.",
+      "decision.note": "Each fighting companion's next step and its price. Tap one to see gear and skills.",
       "decision.cost": "Gold needed {n}",
       "decision.ready": "Affordable now",
       "decision.missing": "Need {n} more gold",
-      "decision.notBattle": "These are level-only stat changes, not a victory forecast. Enemies, formation and your build determine the useful tradeoff.",
+      "decision.notBattle": "Base stats only. Who to grow depends on your party and the foes.",
       "decision.hp": "HP",
       "decision.atk": "Attack",
       "decision.def": "Defense",
@@ -2313,7 +2312,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       'lead.seat':'An empty seat for {name} · Review your party',
       'lead.daily':"Today’s expedition · View your challenge record",
       'lead.team':'Build your company · Review classes and team effects',
-      "need.fighting":"Fighting now. Recommended power does not guarantee a win.",
+      "need.fighting":"Fighting it now.",
       "retry.active":"Attempting {s}",
       "title.seasonTarget": "Season bonus · {season} · {region}",
       "title.departure": "Departing for {region}",
@@ -2356,7 +2355,6 @@ body{word-break:keep-all;overflow-wrap:break-word}
       "home.recapNote": "Stages and friend levels restart. Starlight, companions, gear and records stay.",
       "home.permanent": "Total permanent multiplier",
       "home.combat": "Combat power · before and after return",
-      "title.mark": "A small expedition",
       "skill.wrongRole": "Different class",
       "skill.wrongStars": "Different star count",
       "skill.noMemory": "No memory available",
@@ -2411,7 +2409,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       'codex.tops': 'Highest stars', 'codex.topLine': '{date} · {name} reached {n} stars', 'codex.topNone': 'No record yet',
       'star.moment': 'Higher than anyone has been', 'star.firstDay': '{date}, the first time this star was reached',
       'map.wall': '♛ Bosses are walls. If one stops you, head home to pass it', 'map.night': 'Night', 'map.season': 'Seasonal guests',
-      'title.tag': 'They fight. You build the company. Fit their gear and meet your next friend.',
+      'title.tag': 'Your party fights by itself. Sort their gear and meet new friends.',
       'title.go': "Let's go!",
       'title.lobby': 'Back to title',
       'title.continue': 'Continue expedition',
@@ -7824,7 +7822,7 @@ var api={gear:view,nextLevels:nextLevels};if(typeof module!=='undefined'&&module
   function planHTML() {
     if(!planTarget())return '';
     var en=L.lang()==='en', title=en?'Try your formation against the next stage':'다음 전투, 진형 미리 비교';
-    var out='<div class="card formationPlan"><h3>'+title+'</h3><details data-keep="planNote"'+(kept.planNote?' open':'')+'><summary>'+esc(t('flow.planNote'))+'</summary><p class="small soft">'+(en?'Same companions, different front line. One fixed-seed sample, up to 60 combat seconds; no rewards or save changes. A preview is not a victory guarantee.':'동료는 그대로, 앞줄만 바꿔 비교해요. 같은 조건의 고정 시드 표본으로 최대 60초만 계산하며 보상과 저장은 바뀌지 않아요. 결과가 승리를 보장하지는 않아요.')+'</p></details><button class="ghost wide" data-act="planCompare">'+(en?'Compare front-line choices':'앞줄 선택 비교하기')+'</button>';
+    var out='<div class="card formationPlan"><h3>'+title+'</h3><details data-keep="planNote"'+(kept.planNote?' open':'')+'><summary>'+esc(t('flow.planNote'))+'</summary><p class="small soft">'+(en?'Same companions, different front line. One fixed-seed sample, up to 60 combat seconds; no rewards or save changes. A preview is not a victory guarantee.':'동료는 그대로, 앞줄만 바꿔 비교해요. 같은 조건의 고정 시드 표본으로 최대 60초만 계산하며 보상과 저장은 바뀌지 않아요. 실제 결과는 다를 수 있어요.')+'</p></details><button class="ghost wide" data-act="planCompare">'+(en?'Compare front-line choices':'앞줄 선택 비교하기')+'</button>';
     if(planPreview){out+='<p class="small">'+(en?'Stage ':'스테이지 ')+IA.stageCode(planPreview.n)+' · '+(en?'Permanent growth ':'영구 성장 ')+'×'+L.combatFmt(IA.globalMul(d))+'</p><div role="status">';planPreview.rows.forEach(function(row,i){
       var outcome=row.result==='clear'?(en?'Cleared':'돌파'):row.result==='wipe'?(en?'Defeated':'패배'):(en?'Still fighting at the limit':'시간 안에 결론 안 남');
       out+='<section class="planRow"><b>'+esc(row.party.map(function(id){return nm(H(id));}).join(' → '))+'</b><p class="small">'+outcome+' · '+row.seconds+'s · '+(en?'Team HP ':'팀 체력 ')+row.hp+'%</p>'+(i?'<button class="ghost" data-act="planApply" data-id="'+i+'">'+(en?'Use this order':'이 순서로 배치')+'</button>':'<span class="small">'+(en?'Current order':'현재 순서')+'</span>')+'</section>';

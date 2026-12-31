@@ -2112,7 +2112,6 @@
     }
     if (ADS) ADS.slot($('adSlot'));
     eOv.dataset.result = result;
-    $('eKicker').textContent = t({trial:'end.kickerTrial', clear:'end.kickerClear', chapter:'end.kickerChapter', retreat:'end.kickerRetreat'}[result]);
     eOv.classList.add('on'); eOv.querySelector('.dialog').scrollTop = 0;
     $('game').inert = true;
     var gift = $('treasure').style.display !== 'none' && $('treasure').querySelector('button');
