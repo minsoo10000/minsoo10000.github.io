@@ -346,7 +346,7 @@
     if(s.over){d.run=null;save();return startFree();}
     begin(s, d.run && d.run.journey);
     if(storageState){saveWarning();return true;}
-    toast(typeof pending === 'number' && isFinite(pending) && pending >= 0 && pending <= s.score ? words('지난 발사 계산 완료 · 점수 +', 'Previous volley settled · score +') + fmt(Math.max(0, s.score - pending)) : T('하던 곳부터 이어서 해요'), 4000); return true;
+    toast(typeof pending === 'number' && isFinite(pending) && pending >= 0 && pending <= s.score ? words('지난 발사 점수 +', 'Last volley +') + fmt(Math.max(0, s.score - pending)) : T('하던 곳부터 이어서 해요'), 4000); return true;
   }
   function bannerText() {
     if (st.stageNo) return (st.allBricks ? '' : words('이전 규칙 · ', 'Original rules · ')) + T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.bossAt ? ' · ' + T('두목') : st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '');
@@ -1576,7 +1576,7 @@
   function paintResultGrowth(jr,hasNext,earned){
     var showGrowth=jr&&!storageState;
     $('resGrowth').classList.toggle('hidden',!showGrowth);$('btnResShop').classList.toggle('hidden',!showGrowth);
-    if(showGrowth){growthPrompt('resGrowth',hasNext,earned);$('btnResShop').textContent=words('성장과 강화 보기','View growth and upgrades');}
+    if(showGrowth){growthPrompt('resGrowth',hasNext,earned);$('btnResShop').textContent=words('상점에서 강화하기','Upgrade in the shop');}
   }
   var resultGrowth=null;
   function finish() {
