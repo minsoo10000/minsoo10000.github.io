@@ -3268,10 +3268,11 @@ canvas.in3d { background:none!important; }
   }
   function circ(g, x, y, r) { g.beginPath(); g.arc(x, y, Math.max(0.1, r), 0, Math.PI * 2); }
   function eyes(g, cx, cy, s, blink) {
-    g.fillStyle = '#fff'; circ(g, cx - s * 0.32, cy, s * 0.2); g.fill(); circ(g, cx + s * 0.32, cy, s * 0.2); g.fill();
+    // inside the face: set wider they stood on the edge of the body like goggles
+    g.fillStyle = '#fff'; circ(g, cx - s * 0.17, cy, s * 0.135); g.fill(); circ(g, cx + s * 0.17, cy, s * 0.135); g.fill();
     g.fillStyle = '#2a2a33';
-    if (blink) { g.fillRect(cx - s * 0.45, cy - 1, s * 0.26, 2); g.fillRect(cx + s * 0.19, cy - 1, s * 0.26, 2); }
-    else { circ(g, cx - s * 0.3, cy + s * 0.03, s * 0.1); g.fill(); circ(g, cx + s * 0.34, cy + s * 0.03, s * 0.1); g.fill(); }
+    if (blink) { g.fillRect(cx - s * 0.27, cy - 1, s * 0.2, 2); g.fillRect(cx + s * 0.07, cy - 1, s * 0.2, 2); }
+    else { circ(g, cx - s * 0.15, cy + s * 0.02, s * 0.075); g.fill(); circ(g, cx + s * 0.19, cy + s * 0.02, s * 0.075); g.fill(); }
   }
   function shade(hex, k) {
     var n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255;
@@ -3283,7 +3284,7 @@ canvas.in3d { background:none!important; }
   function foe(g, type, x, y, w, h, t, fx, world) {
     fx = fx || {};
     var cx = x + w / 2, cy = y + h / 2, s = Math.min(w, h), breathe = 1 + Math.sin((t || 0) * 2.2 + x * 0.05) * 0.025;
-    var blink = ((t || 0) * 0.7 + x * 0.013) % 4 < 0.08;
+    var blink = !!t && (t * 0.7 + x * 0.013) % 4 < 0.08;   // a still picture has its eyes open
     g.save();
     if (type === 'boss') { bossArt(g, world, x, y, w, h, t, breathe, blink); }
     else if (type === 'slime' || type === 'imp') {
@@ -6105,6 +6106,7 @@ canvas.in3d { background:none!important; }
   }
   function showPick() {
     if (!st || paused || st.phase !== 'pick') return;
+    if (fx.cheer || fx.banner || (fx.texts && fx.texts.length)) { fx.cheer = null; fx.banner = null; fx.texts = []; draw(); }   // the last shot's praise does not shine through the cards
     if (st.offerKind) return showSpecialPick();
     $('pickTitle').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '') + ' ' + T('깸!') : T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + ' ' + T('깸!');
     $('pick').classList.toggle('party', !!st.party);

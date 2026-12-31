@@ -498,6 +498,7 @@
     var first = !d.codexE[id], el = $('evoMoment');
     el.innerHTML = '<small>' + esc(t('evolve.banner')) + '</small><b>' + esc(nm.evo(id)) + '</b><span>' + esc(prevName(id, '') + ' → ' + nm.evo(id)) + '<br>' + esc(st && st.deep ? nm.evoD(id) : t('evo.lv', { a: num(from || EK.EVO_LV) })) + '</span><em>' + esc(first ? t('evo.first') : t('evo.since', { a: d.codexE[id] })) + '</em>';
     if (el.style.setProperty) el.style.setProperty('--evo', EKR.EVO_COL[id] || '#fff1a0'); el.classList.add('on');
+    root.clearTimeout(bannerT); $('banner').className = 'banner'; $('banner').innerHTML = '';   // nothing else speaks behind the evolution's words
     holdUntil = Date.now() + 1900; root.clearTimeout(evoT); evoT = root.setTimeout(function () { el.classList.remove('on'); }, 3200);
   }
   // praise for what the player already does: one line at a time, the same praise at most once in 3 s, off in settings
@@ -544,7 +545,7 @@
   // the fire grew a colour step: say so once the level-up choice is closed, so the banner is not hidden under the cards
   function tierName(tier) { var nmT = t('tier.c' + (tier <= 0 ? 0 : (tier - 1) % 7 + 1)), r = tier <= 0 ? 0 : Math.floor((tier - 1) / 7); return r ? nmT + t('tier.round', { a: num(r + 1) }) : nmT; }
   function tierBanner() {
-    if (!pendTier || offerOpen || st.phase === 'offer' || st.over) return; var tr = pendTier; pendTier = 0;
+    if (!pendTier || offerOpen || st.phase === 'offer' || st.over || $('evoMoment').classList.contains('on')) return; var tr = pendTier; pendTier = 0;
     banner(esc(t('tier.up')) + '<small>' + esc(t('tier.sub', { a: tierName(tr), b: num(pendLv) })) + '</small>', 1800);
   }
   function checkRecord() {
@@ -999,7 +1000,7 @@
   });
   function doPick(i) { if (!st || st.phase !== 'offer') return; if (EK.pick(st, i)) { EKA.pick(); closeO('offer', true); offerOpen = false; picksShown = -1; saveRun(); handleEv(); } }
   $('btnReroll').addEventListener('click', function () { if (st && EK.reroll(st)) { offerOpen = false; showOffer(); saveRun(); } });
-  $('btnBuild').addEventListener('click', function () { var b = $('buildBox'); b.innerHTML = buildHtml(); b.classList.toggle('hidden'); });
+  $('btnBuild').addEventListener('click', function () { var b = $('buildBox'); b.innerHTML = buildHtml(); b.classList.toggle('hidden'); if (!b.classList.contains('hidden') && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' }); });
   function buildHtml() {
     if (!st) return '';
     var s = st.order.map(function (id) { return tierMark(st, id) + esc(EKL.skName(st, id)) + ' ' + num(EK.shownLv(st, id)) + (st.evo[id] ? ' (' + esc(t('build.evo')) + ')' : ''); }).join(' · ');
@@ -1010,7 +1011,6 @@
   }
 
   // ---------------------------------------------------------------- result
-  var skipT = 0;
   $('btnResSkip').addEventListener('click', function () { $('result').classList.remove('revealStars'); $('btnResSkip').classList.add('hidden'); });
   function codexName(c) { var k = c.charAt(0), id = c.slice(2); return k === 'k' ? nm.sk(id) : k === 's' ? nm.syn(id) : k === 'r' ? nm.relic(id) : k === 'e' ? nm.evo(id) : id; }
   function endRun() {
@@ -1061,8 +1061,8 @@
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
     $('resCarry').textContent = sum.won ? !sum.fell && sum.low ? t('res.starAll') : t('res.starMissing', { a: sum.stars, b: [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
     $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + '\u00a0' + num(EK.shownLv(st, id)); }).join('\u00a0· ') }) : '';
-    $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.toggle('hidden', !sum.won || calm);
-    root.clearTimeout(skipT); if (sum.won && !calm) skipT = root.setTimeout(function () { $('btnResSkip').classList.add('hidden'); }, 900);   // the stars have landed: nothing is left to skip
+    root.clearTimeout(toastT); $('toast').classList.remove('on'); $('toast').textContent = '';   // the fight's last small note does not lie on the numbers of the result
+    $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.add('hidden');   // the stars land in half a second; a button that came and went pushed the whole page up under the finger
     $('resStars').innerHTML = sum.won ? '<div class="st">' + starStr(sum.stars) + '</div><p class="small starList">' +
       ['res.star1', 'res.star2', 'res.star3'].map(function (k, i) { var got = i === 0 || (i === 1 ? !sum.fell : sum.low); return '<span class="' + (got ? 'got' : 'not') + '"><i>' + (got ? '★' : '☆') + '</i>' + esc(t(k)) + '</span>'; }).join('') + '</p>' : '';
     // after a win there is always somewhere to go next

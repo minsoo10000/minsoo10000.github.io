@@ -1428,6 +1428,7 @@
   }
   function showPick() {
     if (!st || paused || st.phase !== 'pick') return;
+    if (fx.cheer || fx.banner || (fx.texts && fx.texts.length)) { fx.cheer = null; fx.banner = null; fx.texts = []; draw(); }   // the last shot's praise does not shine through the cards
     if (st.offerKind) return showSpecialPick();
     $('pickTitle').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '') + ' ' + T('깸!') : T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + ' ' + T('깸!');
     $('pick').classList.toggle('party', !!st.party);

@@ -306,14 +306,17 @@
   function bubble(c, a, p, s, order, still, v) {
     if (a.held && a.till != null) return;   // paid and on the way to the counter
     const q = a.q, late = q.left < 8 && !a.held, x = a.x, y = a.y - (p.crowd ? 82 : 96) + (late && !still ? Math.sin(s.time * 16) * 2 : 0), n = a.count, wide = n > 1 ? 74 : 54;
+    // on a busy night somebody still walking to a table keeps the order to themselves while it would lie over the order of one who sits (or came first)
+    const near = z => z !== a && !z.held && Math.abs(z.x - x) < (p.crowd ? 58 : 70) && Math.abs(z.y - a.y) < (p.crowd ? 40 : 48);
+    const wait = !order && !a.held && !!g.NSTServiceFlow?.active(s) && !q.arrived && [...v.guests.values()].some(z => near(z) && (z.q.arrived || z.q.id < q.id)); a.hush = still ? +wait : clamp((a.hush || 0) + (wait ? .2 : -.2), 0, 1);
     // somebody passes behind with a dish in hand: the bubble thins out so that the food shows
-    const cover = !late && !order && [...v.guests.values(), ...v.gone].some(z => z !== a && z.hold && z.happy !== false && Math.abs(z.x - x) < 66 && Math.abs(z.y - y) < 44); a.thin = clamp((a.thin || 0) + (cover ? .12 : -.12), 0, 1); c.save(); c.globalAlpha = 1 - a.thin * .75;
+    const cover = !late && !order && [...v.guests.values(), ...v.gone].some(z => z !== a && z.hold && z.happy !== false && Math.abs(z.x - x) < 66 && Math.abs(z.y - y) < 44); a.thin = clamp((a.thin || 0) + (cover ? .12 : -.12), 0, 1); c.save(); c.globalAlpha = (1 - a.thin * .75) * (1 - a.hush);
     if (p.crowd) { c.translate(x, y + 28); c.scale(.8, .8); c.translate(-x, -y - 28); }   // a full street: the bubble keeps clear of the face behind it
     c.fillStyle = late ? '#ffe0d2' : '#fff4df'; c.strokeStyle = order ? '#ffc04f' : late ? '#e26a50' : '#3a4448'; c.lineWidth = order ? 5 : 2.5;
     c.beginPath(); c.roundRect(x - wide / 2, y - 24, wide, 44, 13); c.moveTo(x - 6, y + 20); c.lineTo(x, y + 28); c.lineTo(x + 6, y + 20); c.fill(); c.beginPath(); c.roundRect(x - wide / 2, y - 24, wide, 44, 13); c.stroke();
     if (!live() || !g.NST3.icon(c, n > 1 ? x - 14 : x, y - 2, a.menu, .95)) g.NSTArt.food(c, n > 1 ? x - 14 : x, y - 3, a.menu, 1.12);
     if (n > 1) { c.font = '800 ' + (p.crowd ? 24 : 20) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#3a2a22'; c.fillText('×' + n, x + 20, y - 1); }
-    c.restore(); const full = Math.max(1, q.left + q.age); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), 54, 7, 3.5); c.fill(); c.fillStyle = late ? '#ee7e61' : '#93cda6'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), Math.max(6, 54 * q.left / full), 7, 3.5); c.fill();
+    c.restore(); if (a.hush > .5) return; const full = Math.max(1, q.left + q.age); c.fillStyle = '#1d282b'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), 54, 7, 3.5); c.fill(); c.fillStyle = late ? '#ee7e61' : '#93cda6'; c.beginPath(); c.roundRect(x - 27, a.y + (p.crowd ? 34 : 40), Math.max(6, 54 * q.left / full), 7, 3.5); c.fill();
   }
   // people strolling along the back of the street: company only, drawn behind the stalls and never tapped
   function strollers(s, p, still, each) {

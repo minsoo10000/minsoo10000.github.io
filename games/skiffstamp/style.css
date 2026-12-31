@@ -199,3 +199,6 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 
 /* round 15: the four upgrades start on one line, whether what they do takes one line or two */
 #result .up { align-content: start; align-items: start; column-gap: 6px } #result .up small { letter-spacing: -.04em } @media (orientation: portrait) and (max-width: 480px) { #result .up { padding-inline: 9px 8px } } #result .up > b { align-self: end }
+
+/* round 18: in a low window the gifts stand over the flight's numbers; half of them looked out above the panel */
+@media (max-height: 620px) { [data-mode=pick] #top { visibility: hidden } }
