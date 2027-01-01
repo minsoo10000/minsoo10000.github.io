@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: minsoo10000/dice-dungeon, path: dice-dungeon, ref: main }
+        with: { repository: minsoo10000/dice-dungeon, path: dice-dungeon, ref: 'claude/project-thread-6y88eo' }
       - uses: actions/checkout@v4
         with: { path: old, ref: main }
       - uses: actions/checkout@v4
