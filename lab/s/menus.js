@@ -3,7 +3,7 @@ const URLS = { dd: '/dice-dungeon/', td: '/games/tower-defense/', ia: '/games/id
 const MENUS = {
   dd: ['#mapBtn', '#dailyBtn', '#weekBtn', '#achBtn', '#codexBtn', '#helpBtn', '#setBtn', '#seaChip'],
   td: ['#btnShop', '#btnGuide', '#btnMap', '#btnSettings'],
-  ia: ['#titleGo|[data-nav="party"]', '#titleGo|[data-nav="camp"]', '#titleGo|[data-nav="codex"]', '#titleGo|[data-nav="rebirth"]', '#titleGo|[data-nav="bag"]'],
+  ia: ['#titleGo|[data-sheet="party"]', '#titleGo|[data-sheet="camp"]', '#titleGo|[data-sheet="codex"]', '#titleGo|[data-sheet="home"]', '#titleGo|[data-sheet="bag"]', '#titleGo|#btnSettings'],
   ab: ['#btnCamp', '#btnCodex', '#btnDaily', '#btnSettings'],
   bb: ['#btnMap', '#btnShop', '#btnDaily', '#btnCodex', '#btnSettings'],
   ns: ['#main|text=휴식|text=Take a break|text=장사 순회|text=Tour map', '#main|text=휴식|text=Take a break|text=메뉴|text=Menu book'],
