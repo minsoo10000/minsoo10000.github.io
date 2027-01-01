@@ -5077,7 +5077,7 @@ canvas.in3d { background:none!important; }
     var t = stageTask(), h = '';
     if (t) {
       var done = d.stageTask === st.key, gone = !done && t.kind === 'quick' && st.shots >= t.need && st.phase === 'aim';
-      h = done ? words('🎯 보너스 도전 성공!', '🎯 Bonus challenge done!') : gone ? words('보너스 종료 · 모든 벽돌을 깨면 통과', 'Bonus ended · clear all bricks to pass') : words('선택 보너스 · ', 'Optional bonus · ') + taskText(t) + '\u00a0·\u00a0🍬\u2060' + fmt(t.candy);
+      h = done ? words('🎯 보너스 도전 성공!', '🎯 Bonus challenge done!') : gone ? words('보너스 종료 · 모든 벽돌을 깨면 통과', 'Bonus ended · clear all bricks to pass') : words('선택 보너스\u00a0· ', 'Optional bonus\u00a0· ') + taskText(t).replace(/ /g, '\u00a0') + '\u00a0·\u00a0🍬\u2060' + fmt(t.candy);
     }
     // no break inside the row of resonance marks: they wrap as one piece
     var marks = []; if (st.reson) for (var el in st.res) marks.push(RES_ICON[el] + '\u2060' + (st.res[el] > 1 ? 'II' : 'I')); if (marks.length) h += (h ? '  ' : '') + marks.join('\u00a0');
@@ -5659,6 +5659,11 @@ canvas.in3d { background:none!important; }
         }
       }
     }
+    // the hint names a yellow-framed brick: the few that are left wear that frame while you aim
+    if (st.phase === 'aim' && lastFew()) st.ents.forEach(function (e) {
+      if (e.dead || e.bankFuse || (B.FOES[e.t].kind !== 'm' && B.FOES[e.t].kind !== 'c')) return;
+      var r = entRect(e); g.strokeStyle = '#ffd34d'; g.lineWidth = 2.5; ART.rr(g, r.x - 2.5, r.y - 2.5, r.w + 5, r.h + 5, 8); g.stroke();
+    });
     // aim guide and launcher
     var lx = st.lx, ly = GG.H - GG.R - 0.5;
     if (!live3) FINISH.launcher(g, lx, ly, GG.R, ready, calm() ? 0 : Math.max(fx.release || 0, fx.returned || 0), direction);

@@ -23,7 +23,7 @@ let sound = read('skiffstamp:sound') !== 'off';
 const UP = {launcher: ['Launcher', '발사대'], wing: ['Wings', '날개'], pilot: ['Co-pilot', '부조종사'], rider: ['Wind', '바람 타기']};
 const ICON = {
   launcher: '<path d="M4 20 12 5l8 15M8 13h8" />', wing: '<path d="M3 15c6-9 12-10 18-9-2 7-8 11-18 9Zm4-1c4-1 7-3 10-6"/>', pilot: '<circle cx="12" cy="9" r="5"/><path d="M7 9h10M4 21c1-5 4-6 8-6s7 1 8 6"/>', rider: '<path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7"/>',
-  sound: '<path d="M4 9v6h4l5 4V5L8 9Z"/><path class="on" d="M16 9c2 2 2 4 0 6M18.5 6.5c4 3 4 8 0 11"/><path class="off" d="m16 9 5 6m0-6-5 6"/>', pause: '<path d="M8 5v14M16 5v14"/>', stamp: '<path d="M4 4h16v16H4z"/><path d="m7 16 4-6 3 4 2-2 1 4"/>', back: '<path d="M14 5 7 12l7 7"/>', coin: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8"/>'
+  sound: '<path d="M4 9v6h4l5 4V5L8 9Z"/><path class="on" d="M16 9c2 2 2 4 0 6M18.5 6.5c4 3 4 8 0 11"/><path class="off" d="m16 9 5 6m0-6-5 6"/>', pause: '<path d="M8 5v14M16 5v14"/>', stamp: '<path d="M4 4h16v16H4z"/><path d="m7 16 4-6 3 4 2-2 1 4"/>', back: '<path d="M14 5 7 12l7 7"/>', coin: '<circle cx="12" cy="12" r="9" fill="#ffb02e" stroke="#ffe59a" stroke-width="2"/><circle cx="12" cy="12" r="4.5" stroke="#b56a00" stroke-width="2"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 ui.innerHTML = `
@@ -63,7 +63,7 @@ const GIFT_COINS = [30, 45, 60, 80, 100, 130, 260];
 function paintTitle() {
   const cp = rec.checkpoint;
   $('play').textContent = cp ? say(`Resume at ${N(cp.dist)} m`, `${N(cp.dist)}m에서 이어 날기`) : say('Fly', '날리기');
-  $('bestLine').textContent = rec.best ? say(`Best ${N(rec.best)} m · ${rec.flights} flights`, `최고 ${N(rec.best)}m · ${rec.flights}번 날았어요`) : say('First flight. No rush, a missed ring costs nothing.', '첫 비행이에요. 놓쳐도 괜찮으니 편하게 날아요.');
+  $('bestLine').textContent = rec.best ? say(`Best ${N(rec.best)} m · ${rec.flights} flight${rec.flights === 1 ? '' : 's'}`, `최고 ${N(rec.best)}m · ${rec.flights}번 날았어요`) : say('First flight. No rush, a missed ring costs nothing.', '첫 비행이에요. 놓쳐도 괜찮으니 편하게 날아요.');
   $('book').lastElementChild.textContent = say(`Stamp book ${Math.min(rec.stops, 12)}/12`, `우표책 ${Math.min(rec.stops, 12)}/12`);
   // the daily present: coins for coming back
   window.GameGift?.card($('play').parentNode, {key: 'skiff', before: $('bestLine'), lang: () => L, show: () => rec.flights > 0 && writable, label: day => say(`+${N(GIFT_COINS[day - 1])} coins`, `코인 +${N(GIFT_COINS[day - 1])}`),
