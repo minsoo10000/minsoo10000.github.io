@@ -609,7 +609,8 @@ function cunning(s) {
       }
       if (any) s.shots.push({ t: 'heal', x: e.x, y: e.y });
     }
-    if (t.every && --e.timer <= 0) {
+    // (a boss saved before bosses had tricks has no timer yet)
+    if (t.every && (e.timer = (e.timer ?? t.every * TPS) - 1) <= 0) {
       e.timer = t.every * TPS;
       if (t.calls && s.enemies.length + born.length < 160) for (const dx of [-0.35, 0.35]) born.push(creature(s, t.calls, Math.max(0.5, Math.min(W - 0.5, e.x + dx)), e.y));
       if (t.digs) e.dug = false;
@@ -703,7 +704,7 @@ export function restore(d) {
   if (!Array.isArray(d.cells) || d.cells.length !== CELLS || !d.cells.every((c, i) => c === null || building(c) && num(c.hp, 0, 1e15) && int(c.cd, 0, 1000) && passable(d.terrain[i]) && i !== idx(KEEP.x, KEEP.y)
     && (c.frozen === undefined || int(c.frozen, 0, 1000)) && (c.beat === undefined || int(c.beat, 0, 4)))) bad();
   if (!d.rubble || typeof d.rubble !== 'object' || !Object.entries(d.rubble).every(([i, r]) => int(+i, 0, CELLS - 1) && building(r))) bad();
-  if (!Array.isArray(d.enemies) || d.enemies.length > 600 || !d.enemies.every(e => e && Object.hasOwn(ENEMIES, e.k) && num(e.x, -1, W + 1) && num(e.y, -1, H + 1) && num(e.hp, -1e9) && num(e.max) && num(e.hit) && int(e.to, -1, CELLS - 1) && (e.timer === undefined || int(e.timer, -1, 1000)))) bad();
+  if (!Array.isArray(d.enemies) || d.enemies.length > 600 || !d.enemies.every(e => e && Object.hasOwn(ENEMIES, e.k) && num(e.x, -1, W + 1) && num(e.y, -1, H + 1) && num(e.hp, -1e9, 1e18) && num(e.max, 0, 1e18) && num(e.hit) && int(e.to, -1, CELLS - 1) && (e.timer === undefined || int(e.timer, -1, 1000)))) bad();
   if (!Array.isArray(d.queue) || d.queue.length > 600 || !d.queue.every(z => z && Object.hasOwn(ENEMIES, z.k) && int(z.at) && int(z.side, 0, 3))) bad();
   if (!Array.isArray(d.sides) || d.sides.length > 4 || !d.sides.every(v => int(v, 0, 3))) bad();
   if (!d.perks || !Object.entries(d.perks).every(([k, v]) => PERKS.includes(k) && int(v, 0, 100000))) bad();

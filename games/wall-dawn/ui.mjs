@@ -484,6 +484,7 @@ function togglePause() {
   if (!run || !['day', 'night'].includes(run.phase)) return;
   if ($('menu').open) { shut($('menu')); return; }
   open($('menu'));
+  hud(true); // show the moment it stopped at, not the reading of a fifth of a second before
 }
 $('pauseButton').onclick = $('menuButton').onclick = togglePause;
 $('goOn').onclick = () => shut($('menu'));

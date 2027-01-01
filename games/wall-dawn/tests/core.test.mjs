@@ -207,6 +207,11 @@ test('a run saved when ten nights were the whole game carries on towards fifty',
   const back = C.restore(s);
   assert.deepEqual([back.phase, back.night, back.endless], ['day', 10, false]);
   assert.equal(C.command(back, { type: 'night' }).ok, true);
+  // a great one saved mid-night before they had tricks can still be saved again
+  C.step(back, 400);
+  back.enemies.push({ id: 999, k: 'devourer', x: 0.5, y: 0.5, px: 0.5, py: 0.5, hp: 1e9, max: 1e9, hit: 1, cd: 10, slow: 0, slowBy: 0, stun: 0, burn: 0, burnT: 0, to: -1 });
+  C.step(back, 5);
+  assert.doesNotThrow(() => C.restore(JSON.parse(frozen(back))));
 });
 
 test('a bad save is refused', () => {
