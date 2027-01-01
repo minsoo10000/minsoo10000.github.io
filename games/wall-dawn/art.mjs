@@ -178,7 +178,30 @@ export function drawTower(c, s, x, y, kind, lv, br, now = 0) {
     if (br === 'b') for (const d of [-1, 1]) poly(c, [[x + d * s * .24, Y + s * .14], [x + d * s * .36, Y - s * .2], [x + d * s * .14, Y + s * .04]], gem[1]);
     if (br === 'a') for (let i = 0; i < 4; i++) { const a = now * .002 + i * TAU / 4; disc(c, x + Math.cos(a) * s * .34, Y + Math.sin(a) * s * .16, s * .04, '#fff'); }
   }
+  else if (kind === 'storm') {
+    const gold = br === 'b';
+    round(c, x - s * .22, y - s * .34, s * .44, s * .2, s * .05, '#4a4f63');
+    line(c, x, y - s * .3, x, y - s * .78, '#c7ccda', s * .09);
+    for (const h of [.46, .58, .7]) line(c, x - s * (.86 - h) * .55, y - s * h, x + s * (.86 - h) * .55, y - s * h, '#c98b46', s * .05);
+    disc(c, x, y - s * .86, s * .13, gold ? '#ffe27a' : '#8fd6ff'); disc(c, x - s * .04, y - s * .9, s * .045, '#fff');
+    const n = br === 'a' ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      const a = now * .006 + i * TAU / n + x, r = s * (.2 + .04 * Math.sin(now * .02 + i));
+      line(c, x + Math.cos(a) * s * .14, y - s * .86 + Math.sin(a) * s * .14, x + Math.cos(a + .35) * r * 1.5, y - s * .86 + Math.sin(a + .35) * r, gold ? '#fff0a8' : '#cdefff', s * .03);
+    }
+  }
   pips(c, s, x, y, lv);
+}
+/** The sign of a tower that has woken: a slow ring of light at its foot. */
+export function drawAwake(c, s, x, y, now) {
+  c.strokeStyle = 'rgba(255,224,120,.85)'; c.lineWidth = s * .04;
+  c.beginPath(); c.ellipse(x, y + s * .3, s * .46, s * .18, 0, 0, TAU); c.stroke();
+  for (let i = 0; i < 3; i++) { const a = now * .0018 + i * TAU / 3; disc(c, x + Math.cos(a) * s * .46, y + s * .3 + Math.sin(a) * s * .18, s * .05, '#fff6c9'); }
+}
+/** A tower the frost witch has stopped. */
+export function drawIced(c, s, x, y) {
+  c.globalAlpha = .62; round(c, x - s * .38, y - s * .7, s * .76, s * 1.04, s * .16, '#bfe6ff'); c.globalAlpha = 1;
+  line(c, x - s * .2, y - s * .5, x + s * .04, y - s * .24, '#fff', s * .05); line(c, x + s * .18, y - s * .1, x + s * .04, y + s * .12, '#fff', s * .04);
 }
 export function drawMine(c, s, x, y, lv, now = 0) {
   shadow(c, x + s * .08, y + s * .28, s * .44, s * .18);
@@ -220,6 +243,11 @@ export function drawBuilder(c, s, x, y, now, busy, moving) {
 // ---------------------------------------------------------------- creatures of the night
 const eyes = (c, s, x, y, gap, r, col = '#ffe15a') => { for (const d of [-1, 1]) { disc(c, x + d * gap * s, y, r * s, col); disc(c, x + d * gap * s, y, r * s * .4, '#5a1c10'); } };
 export function drawEnemy(c, s, e, x, y, now) {
+  if (!e.elite) return creature(c, s, e, x, y, now);
+  c.save(); c.translate(x, y); c.scale(1.28, 1.28); creature(c, s, e, 0, 0, now); c.restore();
+  for (const d of [-1, 0, 1]) poly(c, [[x + d * s * .13 - s * .06, y - s * .66], [x + d * s * .13, y - s * (d ? .78 : .84)], [x + d * s * .13 + s * .06, y - s * .66]], '#ffd45c');
+}
+function creature(c, s, e, x, y, now) {
   const k = e.k, t = now * .008 + e.id, bob = Math.sin(t * 1.4) * s * .035, cold = e.slow > 0;
   const body = (dark, lit) => cold ? ['#3c6f8c', '#8fc7de'] : [dark, lit];
   if (k === 'shade') {
@@ -258,7 +286,71 @@ export function drawEnemy(c, s, e, x, y, now) {
     oval(c, x, y - s * .12 + bob, s * .36, s * .33, l); disc(c, x, y - s * .32 + bob, s * .21, l);
     for (const q of [-1, 1]) disc(c, x + q * s * .17, y - s * .48 + bob, s * .08, d);
     oval(c, x, y - s * .25 + bob, s * .12, s * .09, '#c7a888'); disc(c, x, y - s * .27 + bob, s * .04, '#2a1c12'); eyes(c, s, x, y - s * .38 + bob, .09, .035);
-  } else { // the two great ones
+  } else if (k === 'shield') {
+    const [d, l] = body('#4a5566', '#7d8aa0'); shadow(c, x, y + s * .22, s * .27, s * .1);
+    line(c, x - s * .09, y + s * .1, x - s * .11, y + s * .23, d, s * .09); line(c, x + s * .09, y + s * .1, x + s * .11, y + s * .23, d, s * .09);
+    disc(c, x, y - s * .28 + bob, s * .16, l); eyes(c, s, x, y - s * .3 + bob, .06, .03);
+    poly(c, [[x - s * .27, y - s * .18 + bob], [x + s * .27, y - s * .18 + bob], [x + s * .22, y + s * .08 + bob], [x, y + s * .22 + bob], [x - s * .22, y + s * .08 + bob]], '#c9ced8');
+    poly(c, [[x - s * .2, y - s * .13 + bob], [x + s * .2, y - s * .13 + bob], [x + s * .16, y + s * .05 + bob], [x, y + s * .16 + bob], [x - s * .16, y + s * .05 + bob]], d);
+    disc(c, x, y - s * .01 + bob, s * .06, '#ffd45c');
+  } else if (k === 'splitter' || k === 'mite') {
+    const small = k === 'mite' ? .6 : 1, [d, l] = body('#2f7d63', '#58b894'), w = 1 + Math.sin(t * 2) * .07;
+    shadow(c, x, y + s * .2, s * .28 * small, s * .09 * small);
+    oval(c, x, y + s * .02, s * .3 * small * w, s * .2 * small / w, d); oval(c, x, y - s * .06 * small, s * .24 * small * w, s * .2 * small / w, l);
+    oval(c, x - s * .08 * small, y - s * .14 * small, s * .07 * small, s * .05 * small, '#c6f5e0'); eyes(c, s, x, y - s * .05 * small, .085 * small, .045 * small);
+    if (k === 'splitter') for (const q of [-1, 1]) disc(c, x + q * s * .1, y + s * .08, s * .045, '#9fe8c9');
+  } else if (k === 'mender') {
+    const [d, l] = body('#d9d2bd', '#fff6dc'); shadow(c, x, y + s * .22, s * .24, s * .09);
+    poly(c, [[x - s * .24, y + s * .22], [x, y - s * .3 + bob], [x + s * .24, y + s * .22]], d); disc(c, x, y - s * .24 + bob, s * .16, l); disc(c, x, y - s * .22 + bob, s * .1, '#3a3148'); eyes(c, s, x, y - s * .23 + bob, .04, .025, '#8dff9a');
+    line(c, x + s * .28, y + s * .2, x + s * .28, y - s * .38 + bob, '#7a5232', s * .045); disc(c, x + s * .28, y - s * .42 + bob, s * .09, '#6fe08a');
+    line(c, x + s * .28, y - s * .47 + bob, x + s * .28, y - s * .37 + bob, '#fff', s * .03); line(c, x + s * .23, y - s * .42 + bob, x + s * .33, y - s * .42 + bob, '#fff', s * .03);
+  } else if (k === 'mole') {
+    const [d, l] = body('#5b4334', '#8b6a52'); shadow(c, x, y + s * .22, s * .3, s * .1);
+    oval(c, x, y - s * .06 + bob, s * .27, s * .27, l); oval(c, x, y + s * .06 + bob, s * .17, s * .12, '#c9a88a'); disc(c, x, y + s * .01 + bob, s * .06, '#e8877a'); eyes(c, s, x, y - s * .15 + bob, .09, .03);
+    for (const q of [-1, 1]) { disc(c, x + q * s * .28, y + s * .1, s * .09, d); for (const n of [-1, 0, 1]) line(c, x + q * s * .3, y + s * .14, x + q * s * .33 + n * s * .05, y + s * .25, '#efe6d2', s * .03); }
+  } else if (k === 'ram') {
+    const [d, l] = body('#6b4a2c', '#9a7045'); shadow(c, x, y + s * .26, s * .46, s * .14);
+    for (const dx of [-.26, .26]) { disc(c, x + dx * s, y + s * .17, s * .12, '#2b241c'); disc(c, x + dx * s, y + s * .17, s * .05, '#a8977c'); }
+    round(c, x - s * .38, y - s * .14 + bob, s * .76, s * .3, s * .07, d);
+    poly(c, [[x - s * .4, y - s * .14 + bob], [x, y - s * .46 + bob], [x + s * .4, y - s * .14 + bob]], l);
+    oval(c, x, y + s * .04 + bob, s * .16, s * .15, '#9aa0aa'); disc(c, x, y + s * .04 + bob, s * .07, '#5f656f'); eyes(c, s, x, y - s * .24 + bob, .11, .035, '#ff8a4a');
+  } else if (k === 'wraith') {
+    const Y = y - s * .24 + bob * 2;
+    shadow(c, x, y + s * .22, s * .18, s * .07);
+    c.globalAlpha *= .82;
+    c.beginPath(); c.moveTo(x - s * .22, Y + s * .3); c.quadraticCurveTo(x - s * .3, Y - s * .3, x, Y - s * .32); c.quadraticCurveTo(x + s * .3, Y - s * .3, x + s * .22, Y + s * .3);
+    c.lineTo(x + s * .1, Y + s * .16); c.lineTo(x, Y + s * .34); c.lineTo(x - s * .1, Y + s * .16); c.closePath(); c.fillStyle = '#cfe9ec'; c.fill();
+    c.globalAlpha /= .82; eyes(c, s, x, Y - s * .08, .085, .05, '#2ee6d6');
+  } else if (k === 'queen') {
+    const [d, l] = body('#33214a', '#5d3a80'), flap = Math.sin(t * 2.2) * s * .2, Y = y - s * .42 + bob;
+    shadow(c, x, y + s * .34, s * .5, s * .16);
+    for (const q of [-1, 1]) poly(c, [[x + q * s * .14, Y - s * .04], [x + q * s * .88, Y - flap - s * .26], [x + q * s * .7, Y + s * .04], [x + q * s * .52, Y - s * .02], [x + q * s * .36, Y + s * .2], [x + q * s * .14, Y + s * .18]], d);
+    oval(c, x, Y + s * .08, s * .25, s * .3, l); disc(c, x, Y - s * .26, s * .19, l);
+    poly(c, [[x - s * .07, Y - s * .22], [x, Y - s * .06], [x + s * .07, Y - s * .22]], '#ffb347');
+    for (const dx of [-.14, 0, .14]) poly(c, [[x + dx * s - s * .06, Y - s * .42], [x + dx * s, Y - s * .6], [x + dx * s + s * .06, Y - s * .42]], '#ffd45c');
+    eyes(c, s, x, Y - s * .3, .085, .045, '#ff6a4a');
+  } else if (k === 'worm') {
+    const [d, l] = body('#8a4a2f', '#c27746'); shadow(c, x, y + s * .3, s * .62, s * .18);
+    for (let i = 4; i >= 0; i--) { const q = Math.sin(t * 1.4 - i * .9) * s * .1; disc(c, x + q, y + s * .22 - i * s * .15, s * (.33 - i * .018), i % 2 ? d : l); }
+    const hx = x + Math.sin(t * 1.4 - 4.5) * s * .1, hy = y - s * .52;
+    disc(c, hx, hy, s * .29, l); disc(c, hx, hy + s * .08, s * .14, '#3a140c');
+    for (const q of [-1, 1]) { poly(c, [[hx + q * s * .2, hy + s * .02], [hx + q * s * .42, hy + s * .24], [hx + q * s * .1, hy + s * .2]], '#f0dfc0'); }
+    eyes(c, s, hx, hy - s * .12, .11, .05);
+  } else if (k === 'witch') {
+    const [d, l] = body('#2f5f8a', '#6aa9d4'); shadow(c, x, y + s * .34, s * .46, s * .15);
+    poly(c, [[x - s * .42, y + s * .32], [x - s * .12, y - s * .42 + bob], [x + s * .12, y - s * .42 + bob], [x + s * .42, y + s * .32]], d);
+    disc(c, x, y - s * .5 + bob, s * .2, '#dff3ff'); eyes(c, s, x, y - s * .5 + bob, .075, .04, '#2a7bd0');
+    poly(c, [[x - s * .36, y - s * .6 + bob], [x, y - s * 1.14 + bob], [x + s * .36, y - s * .6 + bob]], l);
+    line(c, x - s * .36, y - s * .6 + bob, x + s * .36, y - s * .6 + bob, '#eaffff', s * .07);
+    line(c, x + s * .48, y + s * .24, x + s * .48, y - s * .46 + bob, '#d9e6f0', s * .06);
+    poly(c, [[x + s * .38, y - s * .56 + bob], [x + s * .48, y - s * .78 + bob], [x + s * .58, y - s * .56 + bob], [x + s * .48, y - s * .42 + bob]], '#bdf0ff');
+  } else if (k === 'colossus') {
+    const [d, l] = body('#5b4a3a', '#8d7358'); shadow(c, x, y + s * .38, s * .72, s * .24);
+    for (const q of [-1, 1]) { round(c, x + q * s * .3 - s * .17, y + s * .02, s * .34, s * .38, s * .05, d); round(c, x + q * s * .6 - s * .18, y - s * .34 + bob, s * .36, s * .52, s * .08, '#8a8f99'); }
+    round(c, x - s * .46, y - s * .62 + bob, s * .92, s * .72, s * .1, l);
+    for (const dy of [-.46, -.2]) { line(c, x - s * .44, y + dy * s + bob, x + s * .44, y + dy * s + bob, '#9aa0aa', s * .08); for (const dx of [-.3, 0, .3]) disc(c, x + dx * s, y + dy * s + bob, s * .04, '#3a3f48'); }
+    round(c, x - s * .2, y - s * .94 + bob, s * .4, s * .34, s * .06, '#8a8f99'); eyes(c, s, x, y - s * .78 + bob, .09, .045, '#ff8a4a');
+  } else { // the stone giant and the night eater
     const dev = k === 'devourer', [d, l] = body(dev ? '#3a1f66' : '#5a5866', dev ? '#6a3fb0' : '#8d8a9c');
     shadow(c, x, y + s * .36, s * .66, s * .23);
     for (const q of [-1, 1]) { round(c, x + q * s * .26 - s * .15, y + s * .04, s * .3, s * .34, s * .09, d); disc(c, x + q * s * .56, y - s * .1 + bob, s * .2, d); line(c, x + q * s * .36, y - s * .34 + bob, x + q * s * .56, y - s * .1 + bob, d, s * .18); }
