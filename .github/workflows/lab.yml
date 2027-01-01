@@ -37,4 +37,26 @@ jobs:
         with:
           name: lab-${{ matrix.part }}
           path: lab-out
-          retention-days: 2
+          retention-days: 1
+  collect:
+    # this session cannot download Actions artifacts, so the pictures are committed to the temporary working branch
+    needs: shots
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: .lab-out
+          pattern: lab-*
+      - name: Save the pictures on the working branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -f .lab-out
+          git commit -qm "lab: pictures of run ${{ github.run_id }} (removed before merge)"
+          git pull -q --rebase && git push -q

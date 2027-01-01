@@ -12,9 +12,9 @@ const server = http.createServer((q, r) => {
   fs.readFile(path.join(root, u), (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[path.extname(u)] || 'application/octet-stream' }); r.end(b); });
 });
 const VIEWS = {
-  phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-  small: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-  land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true },
+  small: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true },
+  land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true },
   pc: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
   wide: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 },
 };
@@ -90,7 +90,7 @@ function buttons() {
         async open(hash = '') { await page.goto('http://localhost:4173' + URLS[game] + hash, { waitUntil: 'load' }); await page.waitForTimeout(1200); },
         async shot(label) {
           const num = String(++n).padStart(2, '0');
-          await page.screenshot({ path: `${OUT}/${tag}-${num}-${label}.jpg`, type: 'jpeg', quality: 80 });
+          await page.screenshot({ path: `${OUT}/${tag}-${num}-${label}.jpg`, type: 'jpeg', quality: 70 });
           const a = await page.evaluate(audit);
           for (const line of a) { const k = line.replace(/\d+/g, '#'); if (!seen.has(k)) { seen.add(k); log(`${num}-${label}: ${line}`); } }
         },
