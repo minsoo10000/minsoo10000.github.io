@@ -1,0 +1,32 @@
+name: lab (temporary)
+on:
+  push:
+    branches: [claude/project-thread-f1frzx]
+    paths: ['.lab/**']
+concurrency: { group: lab-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { part: [a, b, c] }
+    steps:
+      - uses: actions/checkout@v4
+      - id: ref
+        run: echo "dice=$(cat .lab/dice-ref 2>/dev/null || echo main)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { repository: minsoo10000/dice-dungeon, path: .dice, ref: '${{ steps.ref.outputs.dice }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Playwright, browsers, Korean fonts
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save playwright@1.66.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium webkit
+          sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji >/dev/null
+      - name: Play
+        run: |
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" PART=${{ matrix.part }} node .lab/run.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: lab-${{ matrix.part }}, path: lab-out, retention-days: 2 }
