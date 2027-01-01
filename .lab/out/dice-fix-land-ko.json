@@ -1,0 +1,37 @@
+{
+ "errs": [
+  "warning Service Worker registration blocked by Playwright"
+ ],
+ "secs": 14,
+ "log": [
+  {
+   "cards": [
+    [
+     132,
+     68,
+     254,
+     true
+    ],
+    [
+     132,
+     68,
+     254,
+     true
+    ],
+    [
+     132,
+     68,
+     254,
+     true
+    ],
+    [
+     132,
+     68,
+     325,
+     true
+    ]
+   ],
+   "H": 390
+  }
+ ]
+}
