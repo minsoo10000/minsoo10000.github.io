@@ -1,4 +1,0 @@
-[b-ns-ns-phone-ko] EARLY {"r":[88,514,215,44],"top":"closeOpening"}
-[b-ns-ns-phone-ko] done in 114s
-[b-ns-ns-land-en] EARLY {"r":[158,329,259,44],"top":"closeOpening"}
-[b-ns-ns-land-en] done in 128s
