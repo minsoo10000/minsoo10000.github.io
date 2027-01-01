@@ -8,6 +8,7 @@ jobs:
   shots:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -19,6 +20,8 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/pw" --no-save playwright@1.66.1
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node .lab/run.js
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots, path: lab-out, retention-days: 3 }
+      - if: always()
+        run: |
+          rm -rf .lab/out && mv lab-out .lab/out
+          git config user.name "lab" && git config user.email "noreply@anthropic.com"
+          git add -f .lab/out && git commit -qm "lab shots [skip ci]" && git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME"
