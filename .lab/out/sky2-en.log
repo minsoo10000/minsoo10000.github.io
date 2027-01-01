@@ -1,0 +1,41 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT sky2-en-01-pull.jpg
+SHOT sky2-en-02-r0-0.jpg
+SHOT sky2-en-03-r0-3.jpg
+SHOT sky2-en-04-r0-6.jpg
+SHOT sky2-en-05-r0-9.jpg
+SHOT sky2-en-06-r0-12.jpg
+SHOT sky2-en-07-r0-15.jpg
+SHOT sky2-en-08-r0-18.jpg
+SHOT sky2-en-09-r0-21.jpg
+SHOT sky2-en-10-after0.jpg
+DUMP after0
+   #pause "Pause" 330,12,48,48
+SHOT sky2-en-11-next0.jpg
+DUMP next0
+   #pause "Pause" 330,12,48,48
+SHOT sky2-en-12-after1.jpg
+DUMP after1
+   #pause "Pause" 330,12,48,48
+SHOT sky2-en-13-next1.jpg
+DUMP next1
+   #pause "Pause" 330,12,48,48
+SHOT sky2-en-14-after2.jpg
+DUMP after2
+   button.card "Tailwind Sail Rings push you 45% harder" 33,345,324,86 data-gift=gust
+   button.card "Golden Trail Distance pays 50% more" 33,441,324,86 data-gift=trail
+   button.card "Star Whistle Shooting stars come three times as often" 34,540,322,90 data-gift=star
+SHOT sky2-en-15-next2.jpg
+DUMP next2
+   button.card "Tailwind Sail Rings push you 45% harder" 33,345,324,86 data-gift=gust
+   button.card "Golden Trail Distance pays 50% more" 33,441,324,86 data-gift=trail
+   button.card "Star Whistle Shooting stars come three times as often" 33,537,324,90 data-gift=star
+CONSOLE Service Worker registration blocked by Playwright
+SHOT sky2-en-16-home2.jpg
+SHOT sky2-en-17-stampbook.jpg
+DUMP stampbook
+   #gamebox-back "Game Box" 16,12,149,48
+   #lang "한국어" 240,12,78,48
+   #sound "Sound" 326,12,48,48
+   #play "Resume at 1,460 m" 41,702,307,56
+   #book "Stamp book 0/12" 84,770,223,48

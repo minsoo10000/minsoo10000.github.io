@@ -1,0 +1,88 @@
+SHOT bounce2-pen-01-title.jpg
+SHOT bounce2-pen-02-aim.jpg
+SHOT bounce2-pen-03-fly0.jpg
+SHOT bounce2-pen-04-shot0.jpg
+SHOT bounce2-pen-05-fly1.jpg
+SHOT bounce2-pen-06-fly2.jpg
+SHOT bounce2-pen-07-shot3.jpg
+SHOT bounce2-pen-08-shot6.jpg
+SHOT bounce2-pen-09-shot9.jpg
+SHOT bounce2-pen-10-shot12.jpg
+SHOT bounce2-pen-11-shot15.jpg
+SHOT bounce2-pen-12-end.jpg
+DUMP end
+   #btnPause "Pause" 307,138,55,44 data-t=쉬기 data-ta=잠깐 쉬기
+   #btnSpeed "×1" 1199,350,44,44
+SHOT bounce2-pen-13-map.jpg
+DUMP map
+   button.icon "Back" 456,17,57,53 data-back= data-t=뒤로
+   button.sbtn "1" 456,204,98,59 data-stage=1
+   button.sbtn "2" 564,204,98,59 data-stage=2
+   button.sbtn "3" 671,204,98,59 data-stage=3
+   button.sbtn "4" 779,204,98,59 data-stage=4
+   button.sbtn "5" 886,204,98,59 data-stage=5
+   button.sbtn "6" 456,272,98,59 data-stage=6
+   button.sbtn "7" 564,272,98,59 data-stage=7
+   button.sbtn "8" 671,272,98,59 data-stage=8
+   button.sbtn "9" 779,272,98,59 data-stage=9
+   button.sbtn "10 Boss" 886,272,98,59 data-stage=10
+   button.sbtn "11" 456,381,98,59 data-stage=11
+   button.sbtn "12" 564,381,98,59 data-stage=12
+   button.sbtn "13" 671,381,98,59 data-stage=13
+   button.sbtn "14" 779,381,98,59 data-stage=14
+   button.sbtn "15" 886,381,98,59 data-stage=15
+   button.sbtn "16" 456,449,98,59 data-stage=16
+   button.sbtn "17" 564,449,98,59 data-stage=17
+   button.sbtn "18" 671,449,98,59 data-stage=18
+   button.sbtn "19" 779,449,98,59 data-stage=19
+   button.sbtn "20 Boss" 886,449,98,59 data-stage=20
+   button.item "Meadow ○○○○○ Boss: King Squishy" 456,757,528,84 data-world=meadow
+   button.item "Cave Beat the previous land's boss to open" 456,850,528,84 data-world=cave
+SHOT bounce2-pen-14-shop.jpg
+DUMP shop
+   button.icon "Back" 489,15,50,46 data-back= data-t=뒤로
+   button.act "🍬 30" 870,242,67,42 off data-jbuy=power
+   button.act "🍬 40" 870,366,67,42 off data-jbuy=balls
+   button.act "🍬 120" 870,481,67,42 off data-jbuy=hearts
+   button.act "🍬 60" 870,596,67,42 off data-jbuy=candy
+   button.act "🍬 150" 870,710,67,42 off data-jbuy=reroll
+SHOT bounce2-pen-15-daily.jpg
+DUMP daily
+   a.gamebox-back "Game Box" 16,99,135,44 data-gamebox-back=
+   #btnPlay "Keep going Right where you left off" 838,295,528,98
+   #btnPractice "Same-board practice" 1013,435,178,44
+   #btnMap "Map" 838,523,100,74
+   #btnShop "Shop" 945,523,100,74
+   #btnDaily "Daily" 1052,523,100,74
+   #btnCodex "Book" 1160,523,100,74
+   #btnSettings "Settings" 1267,523,100,74
+   #btnWeek "Weekly run" 1217,632,131,53
+   summary. "Quests · 3" 856,736,492,48
+SHOT bounce2-pen-16-book.jpg
+DUMP book
+   a.gamebox-back "Game Box" 16,99,135,44 data-gamebox-back=
+   #btnPlay "Keep going Right where you left off" 838,295,528,98
+   #btnPractice "Same-board practice" 1013,435,178,44
+   #btnMap "Map" 838,523,100,74
+   #btnShop "Shop" 945,523,100,74
+   #btnDaily "Daily" 1052,523,100,74
+   #btnCodex "Book" 1160,523,100,74
+   #btnSettings "Settings" 1267,523,100,74
+   #btnWeek "Weekly run" 1217,632,131,53
+   summary. "Quests · 3" 856,736,492,48
+SHOT bounce2-pen-17-settings.jpg
+DUMP settings
+   button.icon "Back" 456,17,57,53 data-back= data-t=뒤로
+   #langKo "한국어" 744,82,115,53
+   #langEn "English" 869,82,115,53
+   #setSound "" 911,160,55,31
+   #setMusic "" 911,229,55,31
+   #setVib "" 911,299,55,31
+   #setMotion "" 911,368,55,31
+   #setPraise "" 911,448,55,31
+   #setHpNums "" 911,528,55,31
+   #setHpMarks "" 911,608,55,31
+   #btnTut "Show the tutorial again" 456,674,259,53 data-t=처음 설명 다시 보기
+   #btnVerify "Check a score" 725,674,259,53 data-t=기록 확인
+   #btnBackup "Download backup" 456,852,259,53 data-t=백업 내려받기
+   #btnRestore "Load backup" 725,852,259,53 data-t=백업 불러오기

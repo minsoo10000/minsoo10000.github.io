@@ -1,0 +1,89 @@
+SHOT bounce2-ko-01-title.jpg
+SHOT bounce2-ko-02-aim.jpg
+SHOT bounce2-ko-03-fly0.jpg
+SHOT bounce2-ko-04-shot0.jpg
+SHOT bounce2-ko-05-fly1.jpg
+SHOT bounce2-ko-06-fly2.jpg
+SHOT bounce2-ko-07-shot3.jpg
+SHOT bounce2-ko-08-shot6.jpg
+SHOT bounce2-ko-09-shot9.jpg
+SHOT bounce2-ko-10-shot12.jpg
+SHOT bounce2-ko-11-shot15.jpg
+SHOT bounce2-ko-12-end.jpg
+DUMP end
+   #btnPause "쉬기" 333,24,44,44 data-t=쉬기 data-ta=잠깐 쉬기
+   #btnSpeed "×1" 332,793,44,44
+SHOT bounce2-ko-13-map.jpg
+DUMP map
+   button.icon "뒤로" 14,14,44,44 data-back= data-t=뒤로
+   button.sbtn "1" 14,172,66,49 data-stage=1
+   button.sbtn "2" 88,172,66,49 data-stage=2
+   button.sbtn "3" 162,172,66,49 data-stage=3
+   button.sbtn "4" 236,172,66,49 data-stage=4
+   button.sbtn "5" 310,172,66,49 data-stage=5
+   button.sbtn "6" 14,229,66,51 data-stage=6
+   button.sbtn "7" 88,229,66,51 data-stage=7
+   button.sbtn "8" 162,229,66,51 data-stage=8
+   button.sbtn "9" 236,229,66,51 data-stage=9
+   button.sbtn "10 두목" 310,229,66,51 data-stage=10
+   button.sbtn "11" 14,323,66,49 data-stage=11
+   button.sbtn "12" 88,323,66,49 data-stage=12
+   button.sbtn "13" 162,323,66,49 data-stage=13
+   button.sbtn "14" 236,323,66,49 data-stage=14
+   button.sbtn "15" 310,323,66,49 data-stage=15
+   button.sbtn "16" 14,380,66,51 data-stage=16
+   button.sbtn "17" 88,380,66,51 data-stage=17
+   button.sbtn "18" 162,380,66,51 data-stage=18
+   button.sbtn "19" 236,380,66,51 data-stage=19
+   button.sbtn "20 두목" 310,380,66,51 data-stage=20
+   button.item "풀밭 ○○○○○ 두목: 왕말랑이" 14,621,362,70 data-world=meadow
+   button.item "동굴 앞 땅의 두목을 쓰러뜨리면 열려요" 14,699,362,70 data-world=cave
+   button.item "눈 언덕 앞 땅의 두목을 쓰러뜨리면 열려요" 14,777,362,70 data-world=snow
+SHOT bounce2-ko-14-shop.jpg
+DUMP shop
+   button.icon "뒤로" 14,14,44,44 data-back= data-t=뒤로
+   button.act "🍬 30" 299,252,64,40 off data-jbuy=power
+   button.act "🍬 40" 299,375,64,40 off data-jbuy=balls
+   button.act "🍬 120" 299,488,64,40 off data-jbuy=hearts
+   button.act "🍬 60" 299,602,64,40 off data-jbuy=candy
+   button.act "🍬 150" 299,725,64,40 off data-jbuy=reroll
+SHOT bounce2-ko-15-daily.jpg
+DUMP daily
+   a.gamebox-back "게임 상자" 137,33,117,44 data-gamebox-back=
+   #btnPlay "이어서 하기 하던 곳부터 그대로" 15,384,360,90
+   #btnPractice "같은 판 연습" 138,482,113,44
+   #btnMap "지도" 14,562,68,62
+   #btnShop "상점" 88,562,68,62
+   #btnDaily "오늘" 161,562,68,62
+   #btnCodex "도감" 235,562,68,62
+   #btnSettings "설정" 308,562,68,62
+   #btnWeek "이번 주 원정" 248,663,113,44
+   summary. "임무 · 3" 29,758,332,40
+SHOT bounce2-ko-16-book.jpg
+DUMP book
+   a.gamebox-back "게임 상자" 137,33,117,44 data-gamebox-back=
+   #btnPlay "이어서 하기 하던 곳부터 그대로" 15,384,360,90
+   #btnPractice "같은 판 연습" 138,482,113,44
+   #btnMap "지도" 14,562,68,62
+   #btnShop "상점" 88,562,68,62
+   #btnDaily "오늘" 161,562,68,62
+   #btnCodex "도감" 235,562,68,62
+   #btnSettings "설정" 308,562,68,62
+   #btnWeek "이번 주 원정" 248,663,113,44
+   summary. "임무 · 3" 29,758,332,40
+SHOT bounce2-ko-17-settings.jpg
+DUMP settings
+   button.icon "뒤로" 14,14,44,44 data-back= data-t=뒤로
+   #langKo "한국어" 176,68,96,44
+   #langEn "English" 280,68,96,44
+   #setSound "" 315,133,46,26
+   #setMusic "" 315,191,46,26
+   #setVib "" 315,249,46,26
+   #setMotion "" 315,307,46,26
+   #setPraise "" 315,365,46,26
+   #setHpNums "" 315,423,46,26
+   #setHpMarks "" 315,490,46,26
+   #btnTut "처음 설명 다시 보기" 14,545,177,44 data-t=처음 설명 다시 보기
+   #btnVerify "기록 확인" 199,545,177,44 data-t=기록 확인
+   #btnBackup "백업 내려받기" 14,695,177,44 data-t=백업 내려받기
+   #btnRestore "백업 불러오기" 199,695,177,44 data-t=백업 불러오기

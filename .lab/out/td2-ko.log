@@ -1,0 +1,81 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT td2-ko-01-summon0.jpg
+DUMP summon0
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "1×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   #tipSkip "건너뛰기" 318,63,56,44 data-i18n=tip.skip
+   button.foe "×6" 122,644,51,30
+   summary. "안내" 328,639,44,40 data-i18n=flow.details
+   button.rchip "→" 97,681,115,44
+   button.rchip "→" 218,681,115,44
+   #readyNext "다음 ›" 328,681,44,44
+   #bSummon "소환 44 9번 뒤 ★2 보장" 18,777,97,50
+   #bSummon10 "×3 144" 123,777,60,50
+   #bKup "강화" 191,777,64,50
+   #callBtn "웨이브 시작" 263,777,109,50
+SHOT td2-ko-02-summon1.jpg
+DUMP summon1
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "1×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   #tipSkip "건너뛰기" 318,63,56,44 data-i18n=tip.skip
+   button.on "앞" 187,649,40,40
+   button. "강한" 227,649,40,40
+   button. "가까운" 267,649,50,40
+   #tpClose "✕" 328,647,44,44 data-i18n-aria=close
+   #tpSell "판매 +30" 18,780,120,44 data-arm=
+   #tpMerge "합치기 → 불씨 싹 ★2" 146,780,226,44 data-i18n=game.merge
+DUMP summon2
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "1×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   #tipSkip "건너뛰기" 318,63,56,44 data-i18n=tip.skip
+   button.on "앞" 187,649,40,40
+   button. "강한" 227,649,40,40
+   button. "가까운" 267,649,50,40
+   #tpClose "✕" 328,647,44,44 data-i18n-aria=close
+   #tpSell "판매 +30" 18,780,120,44 data-arm=
+   #tpMerge "합치기 → 불씨 싹 ★2" 146,780,226,44 data-i18n=game.merge
+DUMP summon3
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "1×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   #tipSkip "건너뛰기" 318,63,56,44 data-i18n=tip.skip
+   button.on "앞" 187,649,40,40
+   button. "강한" 227,649,40,40
+   button. "가까운" 267,649,50,40
+   #tpClose "✕" 328,647,44,44 data-i18n-aria=close
+   #tpSell "판매 +30" 18,780,120,44 data-arm=
+   #tpMerge "합치기 → 불씨 싹 ★2" 146,780,226,44 data-i18n=game.merge
+SHOT td2-ko-03-summoned.jpg
+SHOT td2-ko-04-wave.jpg
+DUMP wave
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "1×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   #tipSkip "건너뛰기" 318,63,56,44 data-i18n=tip.skip
+   button.on "앞" 187,649,40,40
+   button. "강한" 227,649,40,40
+   button. "가까운" 267,649,50,40
+   #tpClose "✕" 328,647,44,44 data-i18n-aria=close
+   #tpSell "판매 +30" 18,780,120,44 data-arm=
+   #tpMerge "합치기 → 불씨 싹 ★2" 146,780,226,44 data-i18n=game.merge
+SHOT td2-ko-05-t0.jpg
+DUMP t0
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "1×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   #tipSkip "건너뛰기" 318,63,56,44 data-i18n=tip.skip
+   button.on "앞" 187,649,40,40
+   button. "강한" 227,649,40,40
+   button. "가까운" 267,649,50,40
+   #tpClose "✕" 328,647,44,44 data-i18n-aria=close
+   #tpSell "판매 +30" 18,780,120,44 data-arm=
+   #tpMerge "합치기 → 불씨 싹 ★2" 146,780,226,44 data-i18n=game.merge

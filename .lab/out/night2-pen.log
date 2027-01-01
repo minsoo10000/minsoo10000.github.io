@@ -1,0 +1,105 @@
+SHOT night2-pen-01-open.jpg
+SHOT night2-pen-02-n2.jpg
+DUMP n2
+   #liveArrange "Arrange" 1210,10,81,44
+   #pause "Take a break" 1296,10,134,44
+   button. "Kitchen" 990,175,143,46 data-focus=cook
+   button. "Serving" 1139,175,143,46 data-focus=service
+   button. "Guests" 1287,175,143,46 data-focus=balanced
+   button.tile "Cook Tonight only 12" 990,231,216,92 data-tile=hire-cook data-key=Cook|Tonight only|12|false||true|| data-hot=
+   button.tile "Server Tonight only 12" 1214,231,216,92 data-tile=hire-service data-key=Server|Tonight only|12|false||true|| data-hot=
+   button.tile "Fire 0 Cooks faster 25" 990,331,216,92 off data-tile=fire data-want= data-key=Fire 0|Cooks faster|25|true|5 more coins needed|false||
+   button.tile "Shelf 0 Full shelf, better prices 20" 1214,331,216,92 data-tile=tray data-want= data-key=Shelf 0|Full shelf, better prices|20|false||false||
+   #investAll "Upgrade all Cook first" 990,832,306,58
+   #interact "▶▶ Faster" 1302,832,128,58
+SHOT night2-pen-03-n14.jpg
+DUMP n14
+   #liveArrange "Arrange" 1210,10,81,44
+   #pause "Take a break" 1296,10,134,44
+   button. "Kitchen" 990,175,143,46 data-focus=cook
+   button. "Serving" 1139,175,143,46 data-focus=service
+   button. "Guests" 1287,175,143,46 data-focus=balanced
+   button.tile "Cook 1 Tonight only 20" 990,231,216,92 off data-tile=hire-cook data-key=Cook 1|Tonight only|20|true|12 more coins needed|false||
+   button.tile "Server Tonight only 20" 1214,231,216,92 off data-tile=hire-service data-key=Server|Tonight only|20|true|12 more coins needed|false||
+   button.tile "Fire 0 Cooks faster 25" 990,331,216,92 off data-tile=fire data-want= data-key=Fire 0|Cooks faster|25|true|17 more coins needed|false||
+   button.tile "Shelf 0 Full shelf, better prices 20" 1214,331,216,92 off data-tile=tray data-want= data-key=Shelf 0|Full shelf, better prices|20|true|12 more coins needed|false||
+   #investAll "Upgrade all 12 for Server" 990,832,306,58 off
+   #interact "▶▶ Faster" 1302,832,128,58
+SHOT night2-pen-04-n26.jpg
+DUMP n26
+   #liveArrange "Arrange" 1210,10,81,44
+   #pause "Take a break" 1296,10,134,44
+   button. "Kitchen" 990,175,143,46 data-focus=cook
+   button. "Serving" 1139,175,143,46 data-focus=service
+   button. "Guests" 1287,175,143,46 data-focus=balanced
+   button.tile "Cook 1 Tonight only 20" 990,231,216,92 off data-tile=hire-cook data-key=Cook 1|Tonight only|20|true|9 more coins needed|false||
+   button.tile "Server Tonight only 20" 1214,231,216,92 off data-tile=hire-service data-key=Server|Tonight only|20|true|9 more coins needed|false||
+   button.tile "Fire 0 Cooks faster 25" 990,331,216,92 off data-tile=fire data-want= data-key=Fire 0|Cooks faster|25|true|14 more coins needed|false||
+   button.tile "Shelf 0 Full shelf, better prices 20" 1214,331,216,92 off data-tile=tray data-want= data-key=Shelf 0|Full shelf, better prices|20|true|9 more coins needed|false||
+   #investAll "Upgrade all 9 for Server" 990,832,306,58 off
+   #interact "▶▶ Faster" 1302,832,128,58
+SHOT night2-pen-05-n38.jpg
+DUMP n38
+   #liveArrange "Arrange" 1210,10,81,44
+   #pause "Take a break" 1296,10,134,44
+   button. "Kitchen" 990,175,143,46 data-focus=cook
+   button. "Serving" 1139,175,143,46 data-focus=service
+   button. "Guests" 1287,175,143,46 data-focus=balanced
+   button.tile "Cook 1 Tonight only 20" 990,231,216,92 off data-tile=hire-cook data-key=Cook 1|Tonight only|20|true|9 more coins needed|false||
+   button.tile "Server Tonight only 20" 1214,231,216,92 off data-tile=hire-service data-key=Server|Tonight only|20|true|9 more coins needed|false||
+   button.tile "Fire 0 Cooks faster 25" 990,331,216,92 off data-tile=fire data-want= data-key=Fire 0|Cooks faster|25|true|14 more coins needed|false||
+   button.tile "Shelf 0 Full shelf, better prices 20" 1214,331,216,92 off data-tile=tray data-want= data-key=Shelf 0|Full shelf, better prices|20|true|9 more coins needed|false||
+   #investAll "Upgrade all 9 for Server" 990,832,306,58 off
+   #interact "▶▶ Faster" 1302,832,128,58
+SHOT night2-pen-06-n50.jpg
+DUMP n50
+   #liveArrange "Arrange" 1210,10,81,44
+   #pause "Take a break" 1296,10,134,44
+   button. "Kitchen" 990,175,143,46 data-focus=cook
+   button. "Serving" 1139,175,143,46 data-focus=service
+   button. "Guests" 1287,175,143,46 data-focus=balanced
+   button.tile "Cook 1 Tonight only 20" 990,231,216,92 off data-tile=hire-cook data-key=Cook 1|Tonight only|20|true|5 more coins needed|false||
+   button.tile "Server Tonight only 20" 1214,231,216,92 off data-tile=hire-service data-key=Server|Tonight only|20|true|5 more coins needed|false||
+   button.tile "Fire 0 Cooks faster 25" 990,331,216,92 off data-tile=fire data-want= data-key=Fire 0|Cooks faster|25|true|10 more coins needed|false||
+   button.tile "Shelf 0 Full shelf, better prices 20" 1214,331,216,92 off data-tile=tray data-want= data-key=Shelf 0|Full shelf, better prices|20|true|5 more coins needed|false||
+   #investAll "Upgrade all 5 for Server" 990,832,306,58 off
+   #interact "▶▶ Faster" 1302,832,128,58
+SHOT night2-pen-07-n62.jpg
+DUMP n62
+   #liveArrange "Arrange" 1210,10,81,44
+   #pause "Take a break" 1296,10,134,44
+   button. "Kitchen" 990,175,143,46 data-focus=cook
+   button. "Serving" 1139,175,143,46 data-focus=service
+   button. "Guests" 1287,175,143,46 data-focus=balanced
+   button.tile "Cook 1 Tonight only 20" 990,231,216,92 off data-tile=hire-cook data-key=Cook 1|Tonight only|20|true|1 more coins needed|false||
+   button.tile "Server Tonight only 20" 1214,231,216,92 off data-tile=hire-service data-key=Server|Tonight only|20|true|1 more coins needed|false||
+   button.tile "Fire 0 Cooks faster 25" 990,331,216,92 off data-tile=fire data-want= data-key=Fire 0|Cooks faster|25|true|6 more coins needed|false||
+   button.tile "Shelf 0 Full shelf, better prices 20" 1214,331,216,92 off data-tile=tray data-want= data-key=Shelf 0|Full shelf, better prices|20|true|1 more coins needed|false||
+   #investAll "Upgrade all 1 for Server" 990,832,306,58 off
+   #interact "▶▶ Faster" 1302,832,128,58
+SHOT night2-pen-08-n74.jpg
+DUMP n74
+   #liveArrange "Arrange" 1210,10,81,44
+   #pause "Take a break" 1296,10,134,44
+   button. "Kitchen" 990,175,143,46 data-focus=cook
+   button. "Serving" 1139,175,143,46 data-focus=service
+   button. "Guests" 1287,175,143,46 data-focus=balanced
+   button.tile "Cook 1 Tonight only 20" 990,231,216,92 data-tile=hire-cook data-key=Cook 1|Tonight only|20|false||false||
+   button.tile "Server Tonight only 20" 1214,231,216,92 data-tile=hire-service data-key=Server|Tonight only|20|false||true|| data-hot=
+   button.tile "Fire 0 Cooks faster 25" 990,331,216,92 off data-tile=fire data-want= data-key=Fire 0|Cooks faster|25|true|3 more coins needed|false||
+   button.tile "Shelf 0 Full shelf, better prices 20" 1214,331,216,92 data-tile=tray data-want= data-key=Shelf 0|Full shelf, better prices|20|false||false||
+   #investAll "Upgrade all Server first" 990,832,306,58
+   #interact "▶▶ Faster" 1302,832,128,58
+SHOT night2-pen-09-n86.jpg
+DUMP n86
+   #liveArrange "Arrange" 1210,10,81,44
+   #pause "Take a break" 1296,10,134,44
+   button. "Kitchen" 990,175,143,46 data-focus=cook
+   button. "Serving" 1139,175,143,46 data-focus=service
+   button. "Guests" 1287,175,143,46 data-focus=balanced
+   button.tile "Cook 1 Tonight only 28" 990,231,216,92 off data-tile=hire-cook data-key=Cook 1|Tonight only|28|true|26 more coins needed|false||
+   button.tile "Server 1 Tonight only 28" 1214,231,216,92 off data-tile=hire-service data-key=Server 1|Tonight only|28|true|26 more coins needed|false||
+   button.tile "Fire 0 Cooks faster 25" 990,331,216,92 off data-tile=fire data-want= data-key=Fire 0|Cooks faster|25|true|23 more coins needed|false||
+   button.tile "Shelf 0 Full shelf, better prices 20" 1214,331,216,92 off data-tile=tray data-want=1 data-key=Shelf 0|Full shelf, better prices|20|true|18 more coins needed|true||
+   #investAll "Upgrade all 18 for Shelf" 990,832,306,58 off
+   #interact "▶▶ Faster" 1302,832,128,58

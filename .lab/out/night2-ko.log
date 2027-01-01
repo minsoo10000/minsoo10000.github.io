@@ -1,0 +1,215 @@
+SHOT night2-ko-01-open.jpg
+customers [[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+SHOT night2-ko-02-n2.jpg
+DUMP n2
+   #liveArrange "배치" 234,6,48,44
+   #pause "잠깐 쉬기" 287,6,95,44
+   button. "주방 돕기" 8,606,121,46 data-focus=cook
+   button. "홀 돕기" 135,606,121,46 data-focus=service
+   button. "손님 응대" 261,606,121,46 data-focus=balanced
+   button.tile "요리사 오늘 밤 알바 12" 8,658,89,121 data-tile=hire-cook data-key=요리사|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "서빙 오늘 밤 알바 12" 103,658,89,121 data-tile=hire-service data-key=서빙|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "화력 0 요리가 빨라져요 25" 198,658,89,121 off data-tile=fire data-want= data-key=화력 0|요리가 빨라져요|25|true|동전 5개 더 필요해요|false||
+   button.tile "진열대 0 찰수록 값이 올라요 20" 293,658,89,121 data-tile=tray data-want= data-key=진열대 0|찰수록 값이 올라요|20|false||false||
+   #investAll "한 번에 강화 요리사 먼저" 8,786,252,50
+   #interact "▶ 느긋하게" 266,786,116,50
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+SHOT night2-ko-03-n14.jpg
+DUMP n14
+   #liveArrange "배치" 234,6,48,44
+   #pause "잠깐 쉬기" 287,6,95,44
+   button. "주방 돕기" 8,606,121,46 data-focus=cook
+   button. "홀 돕기" 135,606,121,46 data-focus=service
+   button. "손님 응대" 261,606,121,46 data-focus=balanced
+   button.tile "요리사 오늘 밤 알바 12" 8,658,89,121 data-tile=hire-cook data-key=요리사|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "서빙 오늘 밤 알바 12" 103,658,89,121 data-tile=hire-service data-key=서빙|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "화력 0 요리가 빨라져요 25" 198,658,89,121 off data-tile=fire data-want= data-key=화력 0|요리가 빨라져요|25|true|동전 2개 더 필요해요|false||
+   button.tile "진열대 0 찰수록 값이 올라요 20" 293,658,89,121 data-tile=tray data-want= data-key=진열대 0|찰수록 값이 올라요|20|false||false||
+   #investAll "한 번에 강화 요리사 먼저" 8,786,252,50
+   #interact "▶ 느긋하게" 266,786,116,50
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+SHOT night2-ko-04-n26.jpg
+DUMP n26
+   #liveArrange "배치" 234,6,48,44
+   #pause "잠깐 쉬기" 287,6,95,44
+   button. "주방 돕기" 8,606,121,46 data-focus=cook
+   button. "홀 돕기" 135,606,121,46 data-focus=service
+   button. "손님 응대" 261,606,121,46 data-focus=balanced
+   button.tile "요리사 오늘 밤 알바 12" 8,658,89,121 data-tile=hire-cook data-key=요리사|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "서빙 오늘 밤 알바 12" 103,658,89,121 data-tile=hire-service data-key=서빙|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "화력 0 요리가 빨라져요 25" 198,658,89,121 data-tile=fire data-want= data-key=화력 0|요리가 빨라져요|25|false||false||
+   button.tile "진열대 0 찰수록 값이 올라요 20" 293,658,89,121 data-tile=tray data-want= data-key=진열대 0|찰수록 값이 올라요|20|false||false||
+   #investAll "한 번에 강화 요리사 먼저" 8,786,252,50
+   #interact "▶ 느긋하게" 266,786,116,50
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+SHOT night2-ko-05-n38.jpg
+DUMP n38
+   #liveArrange "배치" 234,6,48,44
+   #pause "잠깐 쉬기" 287,6,95,44
+   button. "주방 돕기" 8,606,121,46 data-focus=cook
+   button. "홀 돕기" 135,606,121,46 data-focus=service
+   button. "손님 응대" 261,606,121,46 data-focus=balanced
+   button.tile "요리사 12" 8,658,89,58 data-tile=hire-cook data-key=요리사|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "서빙 12" 103,658,89,58 data-tile=hire-service data-key=서빙|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "화력 0 25" 198,658,89,58 data-tile=fire data-want= data-key=화력 0|요리가 빨라져요|25|false||false||
+   button.tile "진열대 0 20" 293,658,89,58 data-tile=tray data-want= data-key=진열대 0|찰수록 값이 올라요|20|false||false||
+   button.tile "맛 0 30" 8,722,89,58 data-tile=taste data-want= data-key=맛 0|음식값이 올라요|30|false||false||
+   button.tile "간판 0 35" 103,722,89,58 off data-tile=sign data-want= data-key=간판 0|손님이 늘어요|35|true|동전 5개 더 필요해요|false||
+   button.tile "발걸음 0 150" 198,722,89,58 off data-tile=staff data-want= data-key=발걸음 0|더 빨리 내줘요|150|true|동전 120개 더 필요해요|false||
+   button.tile "떡볶이 40" 293,722,89,58 off data-tile=stall data-key=떡볶이|새 음식 · 하나에 5|40|true|동전 10개 더 필요해요|false||
+   #investAll "한 번에 강화 요리사 먼저" 8,786,252,50
+   #interact "▶ 느긋하게" 266,786,116,50
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+SHOT night2-ko-06-n50.jpg
+DUMP n50
+   #liveArrange "배치" 234,6,48,44
+   #pause "잠깐 쉬기" 287,6,95,44
+   button. "주방 돕기" 8,606,121,46 data-focus=cook
+   button. "홀 돕기" 135,606,121,46 data-focus=service
+   button. "손님 응대" 261,606,121,46 data-focus=balanced
+   button.tile "요리사 12" 8,658,89,58 data-tile=hire-cook data-key=요리사|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "서빙 12" 103,658,89,58 data-tile=hire-service data-key=서빙|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "화력 0 25" 198,658,89,58 data-tile=fire data-want= data-key=화력 0|요리가 빨라져요|25|false||false||
+   button.tile "진열대 0 20" 293,658,89,58 data-tile=tray data-want= data-key=진열대 0|찰수록 값이 올라요|20|false||false||
+   button.tile "맛 0 30" 8,722,89,58 data-tile=taste data-want= data-key=맛 0|음식값이 올라요|30|false||false||
+   button.tile "간판 0 35" 103,722,89,58 off data-tile=sign data-want= data-key=간판 0|손님이 늘어요|35|true|동전 1개 더 필요해요|false||
+   button.tile "발걸음 0 150" 198,722,89,58 off data-tile=staff data-want= data-key=발걸음 0|더 빨리 내줘요|150|true|동전 116개 더 필요해요|false||
+   button.tile "떡볶이 40" 293,722,89,58 off data-tile=stall data-key=떡볶이|새 음식 · 하나에 5|40|true|동전 6개 더 필요해요|false||
+   #investAll "한 번에 강화 요리사 먼저" 8,786,252,50
+   #interact "▶ 느긋하게" 266,786,116,50
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+SHOT night2-ko-07-n62.jpg
+DUMP n62
+   #liveArrange "배치" 234,6,48,44
+   #pause "잠깐 쉬기" 287,6,95,44
+   button. "주방 돕기" 8,606,121,46 data-focus=cook
+   button. "홀 돕기" 135,606,121,46 data-focus=service
+   button. "손님 응대" 261,606,121,46 data-focus=balanced
+   button.tile "요리사 12" 8,658,89,58 data-tile=hire-cook data-key=요리사|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "서빙 12" 103,658,89,58 data-tile=hire-service data-key=서빙|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "화력 0 25" 198,658,89,58 data-tile=fire data-want= data-key=화력 0|요리가 빨라져요|25|false||false||
+   button.tile "진열대 0 20" 293,658,89,58 data-tile=tray data-want= data-key=진열대 0|찰수록 값이 올라요|20|false||false||
+   button.tile "맛 0 30" 8,722,89,58 data-tile=taste data-want= data-key=맛 0|음식값이 올라요|30|false||false||
+   button.tile "간판 0 35" 103,722,89,58 off data-tile=sign data-want= data-key=간판 0|손님이 늘어요|35|true|동전 1개 더 필요해요|false||
+   button.tile "발걸음 0 150" 198,722,89,58 off data-tile=staff data-want= data-key=발걸음 0|더 빨리 내줘요|150|true|동전 116개 더 필요해요|false||
+   button.tile "떡볶이 40" 293,722,89,58 off data-tile=stall data-key=떡볶이|새 음식 · 하나에 5|40|true|동전 6개 더 필요해요|false||
+   #investAll "한 번에 강화 요리사 먼저" 8,786,252,50
+   #interact "▶ 느긋하게" 266,786,116,50
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+SHOT night2-ko-08-n74.jpg
+DUMP n74
+   #liveArrange "배치" 234,6,48,44
+   #pause "잠깐 쉬기" 287,6,95,44
+   button. "주방 돕기" 8,606,121,46 data-focus=cook
+   button. "홀 돕기" 135,606,121,46 data-focus=service
+   button. "손님 응대" 261,606,121,46 data-focus=balanced
+   button.tile "요리사 12" 8,658,89,58 data-tile=hire-cook data-key=요리사|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "서빙 12" 103,658,89,58 data-tile=hire-service data-key=서빙|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "화력 0 25" 198,658,89,58 data-tile=fire data-want= data-key=화력 0|요리가 빨라져요|25|false||false||
+   button.tile "진열대 0 20" 293,658,89,58 data-tile=tray data-want= data-key=진열대 0|찰수록 값이 올라요|20|false||false||
+   button.tile "맛 0 30" 8,722,89,58 data-tile=taste data-want= data-key=맛 0|음식값이 올라요|30|false||false||
+   button.tile "간판 0 35" 103,722,89,58 data-tile=sign data-want= data-key=간판 0|손님이 늘어요|35|false||false||
+   button.tile "발걸음 0 150" 198,722,89,58 off data-tile=staff data-want= data-key=발걸음 0|더 빨리 내줘요|150|true|동전 112개 더 필요해요|false||
+   button.tile "떡볶이 40" 293,722,89,58 off data-tile=stall data-key=떡볶이|새 음식 · 하나에 5|40|true|동전 2개 더 필요해요|false||
+   #investAll "한 번에 강화 요리사 먼저" 8,786,252,50
+   #interact "▶ 느긋하게" 266,786,116,50
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+SHOT night2-ko-09-n86.jpg
+DUMP n86
+   #liveArrange "배치" 234,6,48,44
+   #pause "잠깐 쉬기" 287,6,95,44
+   button. "주방 돕기" 8,606,121,46 data-focus=cook
+   button. "홀 돕기" 135,606,121,46 data-focus=service
+   button. "손님 응대" 261,606,121,46 data-focus=balanced
+   button.tile "요리사 12" 8,658,89,58 data-tile=hire-cook data-key=요리사|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "서빙 12" 103,658,89,58 data-tile=hire-service data-key=서빙|오늘 밤 알바|12|false||true|| data-hot=
+   button.tile "화력 0 25" 198,658,89,58 data-tile=fire data-want= data-key=화력 0|요리가 빨라져요|25|false||false||
+   button.tile "진열대 0 20" 293,658,89,58 data-tile=tray data-want= data-key=진열대 0|찰수록 값이 올라요|20|false||false||
+   button.tile "맛 0 30" 8,722,89,58 data-tile=taste data-want= data-key=맛 0|음식값이 올라요|30|false||false||
+   button.tile "간판 0 35" 103,722,89,58 data-tile=sign data-want= data-key=간판 0|손님이 늘어요|35|false||false||
+   button.tile "발걸음 0 150" 198,722,89,58 off data-tile=staff data-want= data-key=발걸음 0|더 빨리 내줘요|150|true|동전 109개 더 필요해요|false||
+   button.tile "떡볶이 40" 293,722,89,58 data-tile=stall data-key=떡볶이|새 음식 · 하나에 5|40|false||true|| data-hot=
+   #investAll "한 번에 강화 요리사 먼저" 8,786,252,50
+   #interact "▶ 느긋하게" 266,786,116,50
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}
+customers [[null,null],[null,null]] dims 0,0 scene {"x":10,"y":112.59375,"width":370,"height":455.40625}

@@ -1,0 +1,86 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT td2-pen-01-summon0.jpg
+DUMP summon0
+   #bSpeed "1×" 1273,4,44,44 data-i18n-aria=hud.speed
+   #bSound "Sound" 1323,4,44,44 data-i18n-aria=hud.sound
+   #bPause "Pause" 1373,4,44,44 data-i18n-aria=hud.pause
+   #waveAuto "Turn auto on" 1065,58,116,50
+   summary. "Info" 1374,58,50,50 data-i18n=flow.details
+   #tipSkip "Skip" 1363,129,50,50 data-i18n=tip.skip
+   button.foe "×6" 1201,389,65,36
+   button.rchip "→" 1077,453,131,50
+   button.rchip "→" 1215,453,131,50
+   button.rchip "→" 1077,510,131,50
+   #bSummon "Summon 44 Sure ★2 in 9" 1077,231,187,68
+   #bSummon10 "×3 144" 1273,231,139,68
+   #bKup "Upgrade" 1077,310,187,68
+   #callBtn "Start Wave" 1273,310,139,68
+SHOT td2-pen-02-summon1.jpg
+DUMP summon1
+   #bSpeed "1×" 1273,4,44,44 data-i18n-aria=hud.speed
+   #bSound "Sound" 1323,4,44,44 data-i18n-aria=hud.sound
+   #bPause "Pause" 1373,4,44,44 data-i18n-aria=hud.pause
+   #waveAuto "Turn auto on" 1065,58,116,50
+   summary. "Info" 1374,58,50,50 data-i18n=flow.details
+   #tipSkip "Skip" 1363,129,50,50 data-i18n=tip.skip
+   button.on "First" 1080,287,110,46
+   button. "Strong" 1190,287,110,46
+   button. "Near" 1299,287,110,46
+   #tpClose "✕" 1362,225,50,50 data-i18n-aria=close
+   #tpSell "Sell +30" 1077,570,114,50 data-arm=
+   #tpMerge "Merge → Ember Sprout ★2" 1200,570,212,50 data-i18n=game.merge
+DUMP summon2
+   #bSpeed "1×" 1273,4,44,44 data-i18n-aria=hud.speed
+   #bSound "Sound" 1323,4,44,44 data-i18n-aria=hud.sound
+   #bPause "Pause" 1373,4,44,44 data-i18n-aria=hud.pause
+   #waveAuto "Turn auto on" 1065,58,116,50
+   summary. "Info" 1374,58,50,50 data-i18n=flow.details
+   #tipSkip "Skip" 1363,129,50,50 data-i18n=tip.skip
+   button.on "First" 1080,287,110,46
+   button. "Strong" 1190,287,110,46
+   button. "Near" 1299,287,110,46
+   #tpClose "✕" 1362,225,50,50 data-i18n-aria=close
+   #tpSell "Sell +30" 1077,570,114,50 data-arm=
+   #tpMerge "Merge → Ember Sprout ★2" 1200,570,212,50 data-i18n=game.merge
+DUMP summon3
+   #bSpeed "1×" 1273,4,44,44 data-i18n-aria=hud.speed
+   #bSound "Sound" 1323,4,44,44 data-i18n-aria=hud.sound
+   #bPause "Pause" 1373,4,44,44 data-i18n-aria=hud.pause
+   #waveAuto "Turn auto on" 1065,58,116,50
+   summary. "Info" 1374,58,50,50 data-i18n=flow.details
+   #tipSkip "Skip" 1363,129,50,50 data-i18n=tip.skip
+   button.on "First" 1080,287,110,46
+   button. "Strong" 1190,287,110,46
+   button. "Near" 1299,287,110,46
+   #tpClose "✕" 1362,225,50,50 data-i18n-aria=close
+   #tpSell "Sell +30" 1077,570,114,50 data-arm=
+   #tpMerge "Merge → Ember Sprout ★2" 1200,570,212,50 data-i18n=game.merge
+SHOT td2-pen-03-summoned.jpg
+SHOT td2-pen-04-wave.jpg
+DUMP wave
+   #bSpeed "1×" 1273,4,44,44 data-i18n-aria=hud.speed
+   #bSound "Sound" 1323,4,44,44 data-i18n-aria=hud.sound
+   #bPause "Pause" 1373,4,44,44 data-i18n-aria=hud.pause
+   #waveAuto "Turn auto on" 1065,58,116,50
+   summary. "Info" 1374,58,50,50 data-i18n=flow.details
+   #tipSkip "Skip" 1363,129,50,50 data-i18n=tip.skip
+   button.on "First" 1080,287,110,46
+   button. "Strong" 1190,287,110,46
+   button. "Near" 1299,287,110,46
+   #tpClose "✕" 1362,225,50,50 data-i18n-aria=close
+   #tpSell "Sell +30" 1077,570,114,50 data-arm=
+   #tpMerge "Merge → Ember Sprout ★2" 1200,570,212,50 data-i18n=game.merge
+SHOT td2-pen-05-t0.jpg
+DUMP t0
+   #bSpeed "1×" 1273,4,44,44 data-i18n-aria=hud.speed
+   #bSound "Sound" 1323,4,44,44 data-i18n-aria=hud.sound
+   #bPause "Pause" 1373,4,44,44 data-i18n-aria=hud.pause
+   #waveAuto "Turn auto on" 1065,58,116,50
+   summary. "Info" 1374,58,50,50 data-i18n=flow.details
+   #tipSkip "Skip" 1363,129,50,50 data-i18n=tip.skip
+   button.on "First" 1080,287,110,46
+   button. "Strong" 1190,287,110,46
+   button. "Near" 1299,287,110,46
+   #tpClose "✕" 1362,225,50,50 data-i18n-aria=close
+   #tpSell "Sell +30" 1077,570,114,50 data-arm=
+   #tpMerge "Merge → Ember Sprout ★2" 1200,570,212,50 data-i18n=game.merge
