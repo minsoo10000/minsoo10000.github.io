@@ -45,6 +45,7 @@ button:disabled { cursor: default; }
 .trophy { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: rgba(255, 207, 90, .14); border: 1px solid rgba(255, 207, 90, .35); color: #ffe7a0; font-weight: 800; font-size: 14px; }
 .trophy svg { width: 18px; height: 18px; }
 .trophy.none { opacity: .7; font-weight: 600; }
+.trophy[hidden], .titleStats .trophy[hidden] { display: none; }
 .big { min-width: 220px; padding: 15px 22px; border-radius: 999px; font-size: 18px; font-weight: 800; background: linear-gradient(180deg, #ffd27a, #f29d38); color: #2b1a06; box-shadow: 0 6px 0 #a8631d, 0 10px 24px rgba(255, 170, 60, .25); }
 .big:active { transform: translateY(3px); box-shadow: 0 3px 0 #a8631d; }
 .big:disabled { opacity: .5; }
@@ -5568,6 +5569,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     }
   };
   S.ko["audit.saved"]="저장된 정원 · 남은 적 {n} · 금화 {g}"; S.en["audit.saved"]="Saved garden \u00b7 foes left {n} \u00b7 gold {g}";
+  S.ko["audit.savedIdle"]="저장된 정원 · 금화 {g}"; S.en["audit.savedIdle"]="Saved garden \u00b7 gold {g}";
   S.ko["audit.carryResume"]="이전 정원의 등불과 금화로 계속해요."; S.en["audit.carryResume"]="Continue with the lanterns and gold you carried.";
   S.ko["audit.fresh"]="새 모험을 준비해요."; S.en["audit.fresh"]="Prepare a new adventure.";
   S.ko["plan.buyAria"]="{name} 강화 · {n}골드"; S.en["plan.buyAria"]="Upgrade {name} for {n} gold";
@@ -5604,6 +5606,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   S.ko["plan.overlap"]="남은 적 {n}마리와 겹쳐요"; S.en["plan.overlap"]="Overlaps {n} remaining foes";
   S.ko["plan.leak"]="가장 많이 놓친 적: {name} (모두 빛 −{n})"; S.en["plan.leak"]="Most got past you: {name} (−{n} in all)";
   S.ko["plan.mergeMore"]="등불을 {n}번 더 합칠 수 있었어요. 모두 합치기를 누르면 세지고 빈 칸도 생겨요"; S.en["plan.mergeMore"]="{n} more merges were ready. Merge all makes lanterns stronger and frees tiles";
+  S.ko["plan.summonFirst"]="등불이 하나도 없었어요. 웨이브를 부르기 전에 소환을 눌러 보세요"; S.en["plan.summonFirst"]="No lantern was out. Press Summon before you call a wave";
   S.ko["plan.upFirst"]="강화를 한 번도 안 했어요. 가장 많은 등불부터 강화해 보세요"; S.en["plan.upFirst"]="No upgrades were bought. Start with the lantern you have most of";
   S.ko["plan.upMore"]="강화가 아직 {n}번뿐이에요. 가장 많은 등불에 금화를 더 써 보세요"; S.en["plan.upMore"]="Only {n} upgrades so far. Spend more gold on the lantern you have most of";
   S.ko["plan.retryAction"]="다음 시도: {action}"; S.en["plan.retryAction"]="Next attempt: {action}";
@@ -8748,9 +8751,10 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       $('runPlace').textContent = stageText(adv.map) + ' · ' + t('native.wave', { n: N(adv.wave), total: N(LG.totalWaves(adv)) });
       $('runParty').textContent = t('native.party', { n: N(adv.towers.length), l: N(adv.lives), g: N(adv.gold) });
     }
-    $('titleReturnHint').textContent = adv ? t('audit.saved', {n:N(adv.enemies.length+adv.queue.length),g:N(adv.gold)}) : prog.run ? t('audit.carryResume') : prog.bestStage >= 0 ? t('audit.fresh') : t('cg.firstGoal');
+    $('titleReturnHint').textContent = adv ? t(adv.enemies.length+adv.queue.length ? 'audit.saved' : 'audit.savedIdle', {n:N(adv.enemies.length+adv.queue.length),g:N(adv.gold)}) : prog.run ? t('audit.carryResume') : prog.bestStage >= 0 ? t('audit.fresh') : t('cg.firstGoal');
     $('trophyText').textContent = prog.bestStage >= 0 ? t('title.best', { s: stageText(LG.stageAt(prog.bestStage)) }) : at != null ? t('title.runAt', { s: stageText(at) }) : t('title.bestNone');
     $('trophy').classList.toggle('none', prog.bestStage < 0);
+    $('trophy').hidden = prog.bestStage < 0 && at != null;   // before the first clear it would only repeat the Continue button
     $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
     $('shopInfo').textContent = N(prog.shards);
     drawGift();
@@ -10234,6 +10238,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   // Either one costs more than any enemy, so it goes before the advice about the enemy that got through.
   function habitAdvice(st) {
     if (!st.kup) return '';
+    if (!st.towers.length && !(st.hand && st.hand.length)) return t('plan.summonFirst');
     var pairs = twinMerges(st), ups = upgradesBought(st);
     if (pairs >= 3) return t('plan.mergeMore', { n: N(pairs) });
     if (ups < 2 * ((st.chain || 0) + 1)) return ups ? t('plan.upMore', { n: N(ups) }) : t('plan.upFirst');

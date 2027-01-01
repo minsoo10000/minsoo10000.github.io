@@ -183,9 +183,10 @@
       $('runPlace').textContent = stageText(adv.map) + ' · ' + t('native.wave', { n: N(adv.wave), total: N(LG.totalWaves(adv)) });
       $('runParty').textContent = t('native.party', { n: N(adv.towers.length), l: N(adv.lives), g: N(adv.gold) });
     }
-    $('titleReturnHint').textContent = adv ? t('audit.saved', {n:N(adv.enemies.length+adv.queue.length),g:N(adv.gold)}) : prog.run ? t('audit.carryResume') : prog.bestStage >= 0 ? t('audit.fresh') : t('cg.firstGoal');
+    $('titleReturnHint').textContent = adv ? t(adv.enemies.length+adv.queue.length ? 'audit.saved' : 'audit.savedIdle', {n:N(adv.enemies.length+adv.queue.length),g:N(adv.gold)}) : prog.run ? t('audit.carryResume') : prog.bestStage >= 0 ? t('audit.fresh') : t('cg.firstGoal');
     $('trophyText').textContent = prog.bestStage >= 0 ? t('title.best', { s: stageText(LG.stageAt(prog.bestStage)) }) : at != null ? t('title.runAt', { s: stageText(at) }) : t('title.bestNone');
     $('trophy').classList.toggle('none', prog.bestStage < 0);
+    $('trophy').hidden = prog.bestStage < 0 && at != null;   // before the first clear it would only repeat the Continue button
     $('shardText').textContent = t('title.shards', { n: N(prog.shards) });
     $('shopInfo').textContent = N(prog.shards);
     drawGift();
@@ -1669,6 +1670,7 @@
   // Either one costs more than any enemy, so it goes before the advice about the enemy that got through.
   function habitAdvice(st) {
     if (!st.kup) return '';
+    if (!st.towers.length && !(st.hand && st.hand.length)) return t('plan.summonFirst');
     var pairs = twinMerges(st), ups = upgradesBought(st);
     if (pairs >= 3) return t('plan.mergeMore', { n: N(pairs) });
     if (ups < 2 * ((st.chain || 0) + 1)) return ups ? t('plan.upMore', { n: N(ups) }) : t('plan.upFirst');

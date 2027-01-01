@@ -383,7 +383,7 @@
   function goalLine() {
     var t = stageTask(), h = '';
     if (t) {
-      var done = d.stageTask === st.key, gone = !done && t.kind === 'quick' && st.shots >= t.need && st.phase === 'aim';
+      var done = d.stageTask === st.key, gone = !done && t.kind === 'quick' && (st.shots > t.need || (st.shots >= t.need && st.phase === 'aim'));
       h = done ? words('🎯 보너스 도전 성공!', '🎯 Bonus challenge done!') : gone ? words('보너스 종료 · 모든 벽돌을 깨면 통과', 'Bonus ended · clear all bricks to pass') : words('선택 보너스', 'Optional bonus') + '\u00a0·\u00a0🍬\u2060' + fmt(t.candy) + '\n' + taskText(t);
     }
     // no break inside the row of resonance marks: they wrap as one piece
@@ -1872,7 +1872,7 @@
     $('jshopList').innerHTML = S.JTRACK_IDS.map(function (id) {
       var t = S.JTRACKS[id], lv = num(d.jshop[id]), c = S.jCost(d, id);
       var short = Math.max(0, c - d.candy);
-      return '<div class="item"><i class="shopPic ' + id + '" aria-hidden="true"><svg viewBox="0 0 48 48">' + ICON[id] + '</svg></i><div class="it"><b>' + esc(T(t.name)) + ' Lv ' + fmt(lv) + '</b><span>' + esc(T('다음 레벨 {a}', { a: T(t.text) })) + '</span><span class="shopComparison" data-shop-preview="' + id + '">' + esc(stat(id, 0)) + ' → ' + esc(stat(id, 1)) + '</span><span class="shopAfford" data-shop-shortage="' + id + '">' + esc(short > 0 ? words('사탕 ', 'Need ') + fmt(short) + words('개 더 필요', ' more candy') : words('구매 후 사탕 ', 'Candy after purchase: ') + fmt(d.candy - c)) + '</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>🍬 ' + fmt(c) + '</button></div>';
+      return '<div class="item"><i class="shopPic ' + id + '" aria-hidden="true"><svg viewBox="0 0 48 48">' + ICON[id] + '</svg></i><div class="it"><b>' + esc(T(t.name)) + ' Lv\u00a0' + fmt(lv) + '</b><span>' + esc(T('다음 레벨 {a}', { a: T(t.text) })) + '</span><span class="shopComparison" data-shop-preview="' + id + '">' + esc(stat(id, 0)) + ' → ' + esc(stat(id, 1)) + '</span><span class="shopAfford" data-shop-shortage="' + id + '">' + esc(short > 0 ? words('사탕 ', 'Need ') + fmt(short) + words('개 더 필요', ' more candy') : words('구매 후 사탕 ', 'Candy after purchase: ') + fmt(d.candy - c)) + '</span></div><button class="act" data-jbuy="' + id + '"' + (d.candy >= c ? '' : ' disabled') + '>🍬 ' + fmt(c) + '</button></div>';
     }).join('');
   }
   if (window.GameHold) window.GameHold.list($('jshopList'), 'data-jbuy');   // ../hold.js: hold to keep buying

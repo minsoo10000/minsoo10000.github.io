@@ -34,6 +34,7 @@ button:disabled { cursor: default; }
 .trophy { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: rgba(255, 207, 90, .14); border: 1px solid rgba(255, 207, 90, .35); color: #ffe7a0; font-weight: 800; font-size: 14px; }
 .trophy svg { width: 18px; height: 18px; }
 .trophy.none { opacity: .7; font-weight: 600; }
+.trophy[hidden], .titleStats .trophy[hidden] { display: none; }
 .big { min-width: 220px; padding: 15px 22px; border-radius: 999px; font-size: 18px; font-weight: 800; background: linear-gradient(180deg, #ffd27a, #f29d38); color: #2b1a06; box-shadow: 0 6px 0 #a8631d, 0 10px 24px rgba(255, 170, 60, .25); }
 .big:active { transform: translateY(3px); box-shadow: 0 3px 0 #a8631d; }
 .big:disabled { opacity: .5; }
