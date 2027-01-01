@@ -1,5 +1,5 @@
 /* The field on screen: which way round it lies, what moves on it and what glows. */
-import { W, H, KEEP, CELLS, STAGES, KINDS, idx, maxHp, keepMax, towerStats, openPath } from './core.mjs';
+import { W, H, KEEP, CELLS, STAGES, KINDS, ENEMIES, idx, maxHp, keepMax, towerStats, openPath } from './core.mjs';
 import * as Art from './art.mjs';
 
 /** A wide box shows the field turned on its side, so that cells stay large on landscape phones and computers. */
@@ -21,7 +21,7 @@ export const screenSide = (L, side) => L.turned ? [3, 2, 1, 0][side] : side;
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const ground = document.createElement('canvas'), gloom = document.createElement('canvas');
-  let L = boardLayout(W, H), dpr = 1, groundKey = '', dark = 0, effects = [], shake = new Map(), pathAt = 0, path = null;
+  let L = boardLayout(W, H), dpr = 1, groundKey = '', dark = 0, effects = [], shake = new Map(), pathAt = 0, path = null, before = '', sunAt = -1e9;
 
   function resize(boxW, boxH) {
     L = boardLayout(boxW, boxH); dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -162,25 +162,31 @@ export function createRenderer(canvas) {
     }
     const [kx, ky] = center(KEEP.x + .5, KEEP.y + .5), kHit = now - (shake.get(idx(KEEP.x, KEEP.y)) || -1e9);
     things.push({ y: ky, draw: () => Art.drawKeep(ctx, cs, kx + (kHit < 200 && !view.still ? Math.sin(kHit * .09) * cs * .06 : 0), ky, s.keepLevel, now) });
-    for (const e of s.enemies) {
-      // creatures that share a cell stand a little apart
-      const [x0, y0] = center(lerp(e, 'x', 'px'), lerp(e, 'y', 'py')), x = x0 + ((e.id * 53) % 11 - 5) * cs * .025, y = y0 + ((e.id * 29) % 9 - 4) * cs * .025;
-      things.push({ y: y + 1, draw: () => {
-        Art.drawEnemy(ctx, cs, e, x, y, now);
-        if (e.burnT > 0) { ctx.fillStyle = '#ff9a3c'; ctx.beginPath(); ctx.arc(x + Math.sin(now * .02 + e.id) * cs * .1, y - cs * .35, cs * .08, 0, 7); ctx.fill(); }
-        if (e.hp < e.max) bar(x, y - cs * (e.max > 800 ? 1.25 : .58), cs * (e.max > 800 ? 1.4 : .6), e.hp / e.max, '#ff7b54');
-      } });
-    }
-    const b = s.builder, [bx, by] = center(lerp(b, 'x', 'px'), lerp(b, 'y', 'py'));
-    things.push({ y: by + cs * .3, draw: () => Art.drawBuilder(ctx, cs, bx, by, now, night && b.busy, night && !b.busy && b.to >= 0) });
+    // creatures that share a cell stand a little apart
+    const foes = s.enemies.map(e => {
+      const [x, y] = center(lerp(e, 'x', 'px'), lerp(e, 'y', 'py'));
+      return { e, x: x + ((e.id * 53) % 11 - 5) * cs * .025, y: y + ((e.id * 29) % 9 - 4) * cs * .025 };
+    });
+    for (const f of foes) things.push({ y: f.y + 1, draw: () => Art.drawEnemy(ctx, cs, f.e, f.x, f.y, now) });
+    const b = s.builder, idle = s.phase === 'day' && !view.still ? rounds(s, now) : null;
+    const [bx, by] = idle ? center(idle.x, idle.y) : center(lerp(b, 'x', 'px'), lerp(b, 'y', 'py'));
+    things.push({ y: by + cs * .3, draw: () => Art.drawBuilder(ctx, cs, bx, by, now, idle ? idle.busy : night && b.busy, idle ? !idle.busy : night && !b.busy && b.to >= 0) });
     things.sort((p, q) => p.y - q.y).forEach(t => t.draw());
 
     // night falls and lifts over a second rather than switching
-    const want = night ? 0.56 : 0;
+    const want = night ? 0.46 : 0;
     dark += Math.sign(want - dark) * Math.min(Math.abs(want - dark), dt * 0.0006);
     if (dark > .01) lights(s, now, dark);
-    // eyes shine through the dark
-    if (dark > .2) for (const e of s.enemies) { const [x, y] = center(lerp(e, 'x', 'px'), lerp(e, 'y', 'py')); ctx.fillStyle = 'rgba(255,214,90,.28)'; ctx.beginPath(); ctx.arc(x, y - cs * .15, cs * .2, 0, 7); ctx.fill(); }
+    // moonlight on whatever is coming, so that it never hides in the dark
+    for (const f of foes) {
+      const big = ENEMIES[f.e.k].boss;
+      if (dark > .2) {
+        ctx.strokeStyle = 'rgba(205,222,255,.55)'; ctx.lineWidth = Math.max(1, cs * .045); ctx.beginPath(); ctx.ellipse(f.x, f.y + cs * (big ? .34 : .21), cs * (big ? .7 : .33), cs * (big ? .25 : .13), 0, 0, 7); ctx.stroke();
+        ctx.globalAlpha = .8; Art.drawEnemy(ctx, cs, f.e, f.x, f.y, now); ctx.globalAlpha = 1;
+      }
+      if (f.e.burnT > 0) { ctx.fillStyle = '#ff9a3c'; ctx.beginPath(); ctx.arc(f.x + Math.sin(now * .02 + f.e.id) * cs * .1, f.y - cs * .35, cs * .08, 0, 7); ctx.fill(); }
+      if (f.e.hp < f.e.max) bar(f.x, f.y - cs * (big ? 1.25 : .58), cs * (big ? 1.4 : .6), f.e.hp / f.e.max, '#ff7b54');
+    }
 
     for (let i = 0; i < CELLS; i++) { const c = s.cells[i]; if (!c) continue; const max = maxHp(s, c.k, c.lv); if (c.hp < max - .5) { const [x, y] = center(i % W + .5, Math.floor(i / W) + .5); bar(x, y + cs * .34, cs * .7, c.hp / max, c.hp / max > .5 ? '#a6e06a' : c.hp / max > .25 ? '#ffc04a' : '#ff6a4a'); } }
     if (s.keepHp < keepMax(s) - .5) bar(kx, ky + cs * .52, cs * 1.1, s.keepHp / keepMax(s), '#ff6a5a');
@@ -201,6 +207,25 @@ export function createRenderer(canvas) {
     if (view.guide) for (const g of view.guide) { const [x, y] = center(g.x + .5, g.y + .5); ctx.fillStyle = `rgba(255,226,120,${.3 + .22 * Math.sin(now * .007)})`; ctx.fillRect(x - cs * .42, y - cs * .42, cs * .84, cs * .84); frame(x, y, '#ffe278', now); }
     effectsPaint(now);
     if (s.phase === 'day') arrows(s, now);
+    // sunrise washes over the field
+    if (before === 'night' && (s.phase === 'perk' || s.phase === 'won')) sunAt = now;
+    before = s.phase;
+    const sun = (now - sunAt) / 1400;
+    if (sun >= 0 && sun < 1) {
+      const g = ctx.createLinearGradient(0, 0, 0, L.height), v = Math.sin(Math.min(1, sun * 1.4) * Math.PI * .75);
+      g.addColorStop(0, `rgba(255,214,130,${.5 * v})`); g.addColorStop(1, `rgba(255,120,70,${.22 * v})`);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, L.width, L.height);
+    }
+  }
+  /** By day the carpenter walks the fence and taps at it. Only a picture: the rules keep no such thing. */
+  function rounds(s, now) {
+    const walls = [];
+    for (let i = 0; i < CELLS; i++) if (s.cells[i]?.k === 'wall') walls.push(i);
+    if (!walls.length) return null;
+    const n = Math.floor(now / 2600), q = Math.min(1, (now / 2600 - n) * 2);
+    const spot = m => { const i = walls[(m * 7) % walls.length], x = i % W + .5, y = Math.floor(i / W) + .5; return { x: x + Math.sign(KEEP.x + .5 - x) * .55, y: y + Math.sign(KEEP.y + .5 - y) * .45 }; };
+    const a = spot(n - 1), c = spot(n);
+    return { x: a.x + (c.x - a.x) * q, y: a.y + (c.y - a.y) * q, busy: q >= 1 };
   }
   function range(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r * L.cell, 0, 7); ctx.fillStyle = 'rgba(255,240,180,.13)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,240,180,.8)'; ctx.lineWidth = 1.5; ctx.stroke(); }
   function frame(x, y, col, now) {
@@ -230,5 +255,5 @@ export function createRenderer(canvas) {
       ctx.restore();
     }
   }
-  return { resize, draw, burst, say, layout: () => L, reset() { effects = []; shake.clear(); groundKey = ''; dark = 0; path = null; pathAt = 0; } };
+  return { resize, draw, burst, say, layout: () => L, reset() { effects = []; shake.clear(); groundKey = ''; dark = 0; path = null; pathAt = 0; before = ''; sunAt = -1e9; } };
 }

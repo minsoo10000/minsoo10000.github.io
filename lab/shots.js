@@ -40,9 +40,9 @@ function emit(id, buf) { console.log('@@IMG ' + id); const s = buf.toString('bas
   for (const v of ['p', 's', 'q', 'l', 'd', 't']) await step('new ' + v, async () => {
     const p = await open(v); await p.shot('home', { fullPage: true });
     await p.locator('#startSolo').click(); await sleep(500); await p.shot('day1');
-    await p.press(5, 5); await p.press(3, 7); await p.press(6, 9); await p.locator('[data-tool=arrow]').click(); await p.press(4, 6); await p.press(6, 6); await p.shot('built');
+    await p.press(5, 5); await p.press(3, 7); await p.press(6, 9); await p.locator('[data-tool=arrow]').click(); await p.press(4, 6); await p.shot('built');
     await p.press(4, 6); await sleep(200); await p.shot('picked'); await p.locator('[data-action=raise]').click(); await sleep(150); await p.shot('raised');
-    await p.locator('#closePicked').click(); await p.locator('#nightButton').click(); await sleep(6000); await p.shot('night1'); await sleep(5000); await p.shot('night1b');
+    await p.locator('#closePicked').click(); await p.locator('#nightButton').click(); await sleep(7000); await p.shot('night1'); await sleep(9000); await p.shot('night1b'); await sleep(22000); await p.shot('dawn');
     await p.locator('#pauseButton').click(); await sleep(200); await p.shot('menu'); await p.context().close();
   });
   for (const v of ['p', 'd', 'l']) for (const name of ['night3', 'night7', 'boss', 'day8']) await step(name + v, async () => {

@@ -99,7 +99,7 @@ function renderHome() {
     const row = document.createElement('div'), text = document.createElement('div'), name = document.createElement('strong'), effect = document.createElement('small'), buy = document.createElement('button');
     row.className = 'upgrade';
     const per = { gold: 30, wall: 8, tower: 8, mine: 8, repair: 10 }[id], lv = meta.up[id], price = M.upgradePrice(lv);
-    name.textContent = `${t('up_' + id)} ${lv || ''}`.trim(); effect.textContent = t(`up_${id}_e`, { n: per * lv }) + ' → ' + t(`up_${id}_e`, { n: per * (lv + 1) });
+    name.textContent = `${t('up_' + id)} ${lv || ''}`.trim(); effect.textContent = `${t(`up_${id}_e`, { n: per * lv })} → ${id === 'gold' ? '+' + per * (lv + 1) : '+' + per * (lv + 1) + '%'}`;
     buy.type = 'button'; buy.dataset.up = id; buy.textContent = t('buy', { n: price }); buy.disabled = M.light(meta) < price;
     buy.onclick = () => { if (M.buyUpgrade(meta, id)) { saveMeta(); Sfx.play('upgrade'); renderHome(); } };
     text.append(name, effect); row.append(text, buy); return row;
@@ -135,6 +135,7 @@ function paintScene(now) {
 }
 
 function showHome() {
+  if (run && run.phase === 'lost') M.settle(meta, run), saveMeta();
   run = null; picked = null; dialogs.forEach(shut);
   $('game').hidden = true; $('home').hidden = false;
   renderHome(); music('menu'); scrollTo(0, 0);
@@ -175,7 +176,7 @@ function finish() {
   $('endSub').textContent = won ? t('wonSub') : t('lostSub', { n: result.lasted });
   $('endStars').replaceChildren(...[1, 2, 3].map(n => {
     const span = document.createElement('span'); span.textContent = t('star' + n);
-    const got = n === 1 ? meta.stars[run.stage] > 0 : result.lasted >= C.NIGHTS && (n === 2 ? run.stats.keepLow >= .7 : run.stats.lost <= 6);
+    const got = result.lasted >= C.NIGHTS && (n === 1 || (n === 2 ? run.stats.keepLow >= .7 : run.stats.lost <= 6));
     if (got) span.className = 'got';
     return span;
   }));
@@ -234,6 +235,7 @@ function act(command, quiet) {
     picked = null;
     const boss = C.isBossNight(run.night);
     Sfx.play(boss ? 'boss' : 'night'); music(boss ? 'tense' : 'play');
+    toast(t('night', { n: run.night }), 1500);
   }
   if (type === 'perk') music('calm');
   if (type === 'endless') showPerks();
@@ -318,7 +320,7 @@ function lineText() {
   const first = meta.runs <= 1 && !run.stage;
   if (run.phase === 'night') {
     if (C.isBossNight(run.night)) return t('bossNext', { name: t(run.night % 10 ? 'e_giant' : 'e_devourer') });
-    return first && run.night === 1 ? t('guideMend') : '';
+    return first && run.night === 1 ? t('guideMend') : t('left', { n: run.enemies.length + run.queue.length });
   }
   if (first && !run.night) {
     if (guideCells()) return t('guideGap');
@@ -332,6 +334,12 @@ function lineText() {
   return first && !run.night ? t('guideNight') : t('from', { sides: sideNames() });
 }
 
+/** How many of these prices, cheapest first, the gold in hand covers, and what they come to. */
+function affordable(prices) {
+  let k = 0, n = 0;
+  for (const p of prices) { if (n + p > run.gold) break; n += p; k++; }
+  return { k, n };
+}
 function hud(force) {
   if (!run) return;
   const day = run.phase !== 'night';
@@ -339,7 +347,7 @@ function hud(force) {
   $('nightText').textContent = !run.night && day ? t('day') : run.endless ? t('endless', { n: run.night }) : t('nightOf', { n: run.night, m: C.NIGHTS });
   $('clockText').textContent = day ? (run.night ? t('day') : placeName(C.STAGES[run.stage].id)) : left ? t('toDawn', { t: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` }) : t('sunrise');
   $('gold').textContent = Math.floor(run.gold);
-  $('rate').textContent = t('perSec', { n: +C.income(run).toFixed(1) });
+  $('rate').textContent = t('rateShort', { n: +C.income(run).toFixed(1) });
   $('keepFill').style.width = Math.max(0, Math.min(100, run.keepHp / C.keepMax(run) * 100)) + '%';
   $('speedButton').textContent = speed + '×';
   $('speedButton').setAttribute('aria-label', t('speed', { n: speed }));
@@ -351,17 +359,20 @@ function hud(force) {
   }
   const rubble = Object.entries(run.rubble).filter(([i]) => !run.cells[i]);
   $('rebuildButton').hidden = !rubble.length;
-  if (rubble.length) { const total = rubble.reduce((n, [, r]) => n + C.rubbleCost(r), 0); $('rebuildButton').textContent = t('rebuild', { n: total }); $('rebuildButton').disabled = run.gold < Math.min(...rubble.map(([, r]) => C.rubbleCost(r))); }
+  if (rubble.length) {
+    const prices = rubble.map(([, r]) => C.rubbleCost(r)).sort((a, b) => a - b), can = affordable(prices);
+    $('rebuildButton').textContent = t('rebuild', can.k ? can : { k: 1, n: prices[0] }); $('rebuildButton').disabled = !can.k;
+  }
   const walls = run.cells.filter(c => c?.k === 'wall');
   $('wallsButton').hidden = !walls.length;
   if (walls.length) {
-    const low = Math.min(...walls.map(c => c.lv)), all = walls.filter(c => c.lv === low).length * C.upgradeCost({ k: 'wall', lv: low });
-    $('wallsButton').textContent = t('raiseWalls', { n: all }); $('wallsButton').disabled = run.gold < C.upgradeCost({ k: 'wall', lv: low });
+    const low = Math.min(...walls.map(c => c.lv)), one = C.upgradeCost({ k: 'wall', lv: low }), can = affordable(walls.filter(c => c.lv === low).map(() => one));
+    $('wallsButton').textContent = t('raiseWalls', can.k ? can : { k: 1, n: one }); $('wallsButton').disabled = !can.k;
   }
   $('nightButton').hidden = run.phase !== 'day';
   paintPicked();
   const key = [run.phase, run.night, currentLang(), Object.keys(run.rubble).length, walls.length, run.cells.filter(Boolean).length, renderer.layout().turned].join();
-  if (force || key !== hudKey) {
+  if (force || !day || key !== hudKey) {
     hudKey = key;
     const line = lineText(), alert = typeof line === 'object';
     $('line').textContent = alert ? line.text : line;
@@ -487,9 +498,15 @@ function frame(now) {
       for (const e of run.shots) { const sound = { arrow: 'arrow', ball: 'cannon', frost: 'frost', hit: 'hit', break: 'break', die: 'die', burst: 'cannon' }[e.t]; if (sound) Sfx.play(sound); }
     }
     if (run.phase !== 'night') {
-      acc = 0; hud(true);
-      if (run.phase === 'perk') { Sfx.play('dawn'); music('calm'); saveRun(); showPerks(); }
-      else finish();
+      acc = 0; picked = null; hud(true);
+      // a breath to see the last of the night before the next screen
+      const ended = run, won = run.phase !== 'lost';
+      if (won) Sfx.play('dawn'), music('calm'), saveRun();
+      else erase(RUN_KEY);
+      setTimeout(() => {
+        if (run !== ended) return;
+        if (run.phase === 'perk') showPerks(); else if (run.phase === 'won' || run.phase === 'lost') finish();
+      }, won ? 1200 : 900);
     } else if (now - savedAt > 2000) savedAt = now, saveRun();
   }
   renderer.draw(run, { now, dt, tool, hover: overlay(), selected: picked, alpha: Math.min(1, acc / (1000 / C.TPS)), guide: guideCells(), still: matchMedia('(prefers-reduced-motion: reduce)').matches });

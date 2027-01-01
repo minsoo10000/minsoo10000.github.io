@@ -223,25 +223,25 @@ export function drawEnemy(c, s, e, x, y, now) {
   const k = e.k, t = now * .008 + e.id, bob = Math.sin(t * 1.4) * s * .035, cold = e.slow > 0;
   const body = (dark, lit) => cold ? ['#3c6f8c', '#8fc7de'] : [dark, lit];
   if (k === 'shade') {
-    const [d, l] = body('#2c2342', '#54427a'); shadow(c, x, y + s * .22, s * .26, s * .1);
+    const [d, l] = body('#4b3a7a', '#7f68b8'); shadow(c, x, y + s * .22, s * .26, s * .1);
     c.beginPath(); c.moveTo(x - s * .25, y + s * .22); c.quadraticCurveTo(x - s * .3, y - s * .36 + bob, x, y - s * .38 + bob); c.quadraticCurveTo(x + s * .3, y - s * .36 + bob, x + s * .25, y + s * .22);
     for (let i = 0; i < 4; i++) c.quadraticCurveTo(x + s * (.19 - i * .125), y + s * (i % 2 ? .24 : .08), x + s * (.125 - i * .125), y + s * .2);
     c.fillStyle = d; c.fill(); oval(c, x - s * .08, y - s * .2 + bob, s * .09, s * .11, l); eyes(c, s, x, y - s * .12 + bob, .09, .048);
   } else if (k === 'wolf') {
-    const [d, l] = body('#4a4d55', '#6d717c'), run = Math.sin(t * 2.6) * s * .07; shadow(c, x, y + s * .2, s * .3, s * .09);
+    const [d, l] = body('#5d6270', '#8d93a3'), run = Math.sin(t * 2.6) * s * .07; shadow(c, x, y + s * .2, s * .3, s * .09);
     for (const [dx, p] of [[-.2, 1], [-.08, -1], [.1, 1], [.22, -1]]) line(c, x + dx * s, y + s * .04, x + dx * s + run * p, y + s * .2, d, s * .07);
     line(c, x - s * .24, y - s * .06, x - s * .4, y - s * .2 + run * .5, d, s * .08);
     oval(c, x, y - s * .04 + bob, s * .28, s * .16, l); disc(c, x + s * .22, y - s * .14 + bob, s * .15, l);
     for (const dx of [.14, .28]) poly(c, [[x + dx * s - s * .05, y - s * .24 + bob], [x + dx * s, y - s * .4 + bob], [x + dx * s + s * .05, y - s * .24 + bob]], d);
     eyes(c, s, x + s * .24, y - s * .15 + bob, .06, .035, '#ff8a4a');
   } else if (k === 'bat') {
-    const [d, l] = body('#3b1f38', '#6a3560'), flap = Math.sin(t * 3.4) * s * .17, Y = y - s * .3 + bob;
+    const [d, l] = body('#6b2d62', '#a4508f'), flap = Math.sin(t * 3.4) * s * .17, Y = y - s * .3 + bob;
     shadow(c, x, y + s * .22, s * .16, s * .07);
     for (const q of [-1, 1]) poly(c, [[x + q * s * .08, Y], [x + q * s * .42, Y - flap - s * .08], [x + q * s * .34, Y + s * .06], [x + q * s * .22, Y + s * .01], [x + q * s * .12, Y + s * .12]], d);
     disc(c, x, Y, s * .14, l); poly(c, [[x - s * .12, Y - s * .08], [x - s * .1, Y - s * .24], [x - s * .02, Y - s * .12]], l); poly(c, [[x + s * .12, Y - s * .08], [x + s * .1, Y - s * .24], [x + s * .02, Y - s * .12]], l);
     eyes(c, s, x, Y - s * .02, .055, .035);
   } else if (k === 'thrower') {
-    const [d, l] = body('#3f5a38', '#648a52'); shadow(c, x, y + s * .22, s * .25, s * .1);
+    const [d, l] = body('#4d7140', '#7fae62'); shadow(c, x, y + s * .22, s * .25, s * .1);
     round(c, x - s * .2, y - s * .18 + bob, s * .4, s * .4, s * .16, d); disc(c, x, y - s * .24 + bob, s * .17, l);
     for (const q of [-1, 1]) poly(c, [[x + q * s * .13, y - s * .3 + bob], [x + q * s * .34, y - s * .36 + bob], [x + q * s * .15, y - s * .18 + bob]], l);
     eyes(c, s, x, y - s * .25 + bob, .065, .035); disc(c, x + s * .26, y - s * .36 + bob + Math.sin(t) * s * .04, s * .12, '#9a968a');
@@ -253,13 +253,13 @@ export function drawEnemy(c, s, e, x, y, now) {
     eyes(c, s, x, y - s * .08 + bob, .085, .045, '#fff1a8');
     line(c, x, y - s * .3 + bob, x + s * .08, y - s * .42 + bob, '#d8c19a', s * .045); disc(c, x + s * .09, y - s * .44 + bob, s * (.05 + .025 * Math.abs(Math.sin(t * 5))), '#ffd24a');
   } else if (k === 'brute') {
-    const [d, l] = body('#5b4636', '#80654d'); shadow(c, x, y + s * .26, s * .42, s * .15);
+    const [d, l] = body('#6f5540', '#a07c5a'); shadow(c, x, y + s * .26, s * .42, s * .15);
     for (const q of [-1, 1]) { round(c, x + q * s * .18 - s * .1, y + s * .06, s * .2, s * .22, s * .07, d); disc(c, x + q * s * .34, y - s * .02 + bob, s * .13, d); }
     oval(c, x, y - s * .12 + bob, s * .36, s * .33, l); disc(c, x, y - s * .32 + bob, s * .21, l);
     for (const q of [-1, 1]) disc(c, x + q * s * .17, y - s * .48 + bob, s * .08, d);
     oval(c, x, y - s * .25 + bob, s * .12, s * .09, '#c7a888'); disc(c, x, y - s * .27 + bob, s * .04, '#2a1c12'); eyes(c, s, x, y - s * .38 + bob, .09, .035);
   } else { // the two great ones
-    const dev = k === 'devourer', [d, l] = body(dev ? '#1d1033' : '#4c4a55', dev ? '#3d2366' : '#747180');
+    const dev = k === 'devourer', [d, l] = body(dev ? '#3a1f66' : '#5a5866', dev ? '#6a3fb0' : '#8d8a9c');
     shadow(c, x, y + s * .36, s * .66, s * .23);
     for (const q of [-1, 1]) { round(c, x + q * s * .26 - s * .15, y + s * .04, s * .3, s * .34, s * .09, d); disc(c, x + q * s * .56, y - s * .1 + bob, s * .2, d); line(c, x + q * s * .36, y - s * .34 + bob, x + q * s * .56, y - s * .1 + bob, d, s * .18); }
     oval(c, x, y - s * .22 + bob, s * .48, s * .45, l); disc(c, x, y - s * .6 + bob, s * .27, l);
