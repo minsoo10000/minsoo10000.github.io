@@ -1,0 +1,24 @@
+# temporary screenshot lab for one improvement round; removed before merging
+name: zz lab
+on:
+  push:
+    branches: [claude/project-thread-6i2480]
+    paths: ['.lab/run.json']
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: minsoo10000/dice-dungeon, path: dice }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-color-emoji >/dev/null
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save playwright@1.66.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node .lab/run.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: lab-out, retention-days: 3 }
