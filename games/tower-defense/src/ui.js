@@ -1854,20 +1854,20 @@
     var st = G.st, tw = LG.towerById(st, G.tId);
     if (!tw) { setMode('main'); return; }
     $('tpName').textContent = I.title(LG.kupLv(st, tw.type)) + tname(tw.type);
-    // the two numbers a lantern is judged by stand in its header: on a phone the full list starts below the fold
+    // the two numbers a lantern is judged by stand first in the list: on a phone the full numbers start below the fold.
+    // (Not in the header: it is full with English words, and growing it pushed Merge off a low screen.)
     var kv = LG.effLv(st, tw), pips = $('tpPips'), key1 = [];
     if (kv.dpsMax != null) key1.push(t('game.stats.dps') + ' ' + N(kv.dpsMin) + '~' + N(kv.dpsMax));
     else if (kv.dmg != null) key1.push(t('game.stats.dmg') + ' ' + N(kv.dmg));
     if (kv.range <= 20) key1.push(t('game.stats.range') + ' ' + (Math.round(kv.range * 10) / 10));
     pips.textContent = '★' + N(tw.g);
-    if (key1.length) pips.appendChild(el('span', 'tpkey', key1.join(' · ')));
     var terrain = LG.terrainAt(st,tw.x,tw.y);
     var stats = $('tpStats'), statsKey = st.map + ':' + tw.id;
     placeTowerDetails();
     if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; $('tpDetails').scrollTop = 0; }
     var mp = mergePlan(st,tw);
     var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
-    stats.innerHTML = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    stats.innerHTML = (key1.length ? '<b class="tpkey">' + esc(key1.join(' · ')) + '</b>' : '') + mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Near' : '가까운']];   // 'Close' beside the ✕ read as closing the panel
     if (modes.length && LG.TOWERS[tw.type].target === 'last') modes.push(['last', I.lang === 'en' ? 'Last' : '맨 뒤']);   // its own default, so it can be chosen again
     var key = tw.id + ':' + tw.target + ':' + I.lang;
