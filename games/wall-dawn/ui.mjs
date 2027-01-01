@@ -138,7 +138,7 @@ function showHome() {
   if (run && run.phase === 'lost') M.settle(meta, run), saveMeta();
   run = null; picked = null; dialogs.forEach(shut);
   $('game').hidden = true; $('home').hidden = false;
-  renderHome(); music('menu'); scrollTo(0, 0);
+  renderHome(); music('menu'); window.scrollTo(0, 0);
 }
 
 // ---------------------------------------------------------------- a run

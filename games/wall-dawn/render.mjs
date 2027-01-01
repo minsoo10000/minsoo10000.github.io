@@ -113,8 +113,9 @@ export function createRenderer(canvas) {
   }
 
   function lights(s, now, alpha) {
-    gloom.width = Math.round(canvas.width / 2); gloom.height = Math.round(canvas.height / 2);
-    const g = gloom.getContext('2d'); g.setTransform(dpr / 2, 0, 0, dpr / 2, 0, 0);
+    const gw = Math.round(canvas.width / 2), gh = Math.round(canvas.height / 2);
+    if (gloom.width !== gw || gloom.height !== gh) gloom.width = gw, gloom.height = gh; // allocated once, not every frame
+    const g = gloom.getContext('2d'); g.setTransform(dpr / 2, 0, 0, dpr / 2, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, L.width, L.height);
     g.fillStyle = `rgba(13,18,52,${alpha})`; g.fillRect(0, 0, L.width, L.height);
     g.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, strength) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(0,0,0,${strength})`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
