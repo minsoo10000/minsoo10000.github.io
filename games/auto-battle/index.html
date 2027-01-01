@@ -439,7 +439,7 @@ a.gamebox-back[hidden] { display:none!important; }
 .drillWave{position:absolute;left:50%;top:60%;width:76px;height:46px;border:3px solid #ffe2a4;border-radius:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none}.drillArena.burstFX .drillWave{animation:drillWave .43s ease-out both}.drillArena.hitFX{box-shadow:inset 0 0 0 3px #ff947e}@keyframes drillWave{0%{opacity:.9;transform:translate(-50%,-50%) scale(.55)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.4)}}
 @media(prefers-reduced-motion:reduce){.drillArena.burstFX .drillWave{animation:none;opacity:.8}}
 
-.choiceRole{color:#f3d5a2!important;font-weight:650}.choiceCost{color:#b7c8d9!important;font-size:.82em}.choiceCombo{color:#b1ddb3!important;border-left:2px solid currentColor;padding-left:8px}
+.choiceRole{color:#f3d5a2!important;font-weight:650}.choiceCost{color:#b7c8d9!important;font-size:max(11px,.82em)}.choiceCombo{color:#b1ddb3!important;border-left:2px solid currentColor;padding-left:8px}
 
 .choiceCombat{color:#c7efdf;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 
@@ -838,6 +838,10 @@ button:disabled{cursor:default}
 /* a phone on its side: "my build" opens inside the window, in place of the small lines above the cards and under the buttons */
 @media(orientation:landscape) and (max-height:500px){#offer:has(#buildBox:not(.hidden)) :is(.lockHint,#offerThreat,#offerSub){display:none}#offer #buildBox{padding:5px 10px;line-height:1.35;margin:4px 0 0}}
 .toast:empty{display:none}
+/* an upright phone, first visit: the drawn picture is lower than its box, so its top showed as a straight edge — it fades at its own edges */
+@media (orientation:portrait) and (min-height:761px){
+ #title .titleCover .art svg{height:auto;max-height:100%;position:relative;top:50%;translate:0 -50%;-webkit-mask-image:linear-gradient(transparent,#000 20%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 20%,#000 82%,transparent)}
+}
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
