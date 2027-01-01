@@ -1,7 +1,0 @@
-[a-gift-bb-small2-en] PROBE {"r":[14,273,332,48],"at":[["gbgift","linear-gradient(135deg, rgba(255, 214, 110, 0.2), rgba(255, ","rgba(0, 0, 0, 0)"],["title","radial-gradient(at 30% 0%, rgba(236, 205, 137, 0.12), rgba(0","rgba(0, 0, 0, 0)"],["app","none","rgba(0, 0, 0, 0)"],["theme-base motion","linear-gradient(rgb(35, 59, 63), rgb(16, 26, 37))","rgba(0, 0, 0, 0)"],["htmlRoot","linear-gradient(rgb(35, 59, 63), rgb(16, 26, 37))","rgba(0, 0, 0, 0)"]]}
-[a-gift-bb-small2-en] done in 53s
-[a-gift-bb-small3-en] PROBE {"r":[14,273,332,48],"at":[["gbgift","linear-gradient(135deg, rgba(255, 214, 110, 0.2), rgba(255, ","rgba(0, 0, 0, 0)"],["title","radial-gradient(at 30% 0%, rgba(236, 205, 137, 0.12), rgba(0","rgba(0, 0, 0, 0)"],["app","none","rgba(0, 0, 0, 0)"],["theme-base motion","linear-gradient(rgb(35, 59, 63), rgb(16, 26, 37))","rgba(0, 0, 0, 0)"],["htmlRoot","linear-gradient(rgb(35, 59, 63), rgb(16, 26, 37))","rgba(0, 0, 0, 0)"]]}
-[a-gift-bb-small3-en] done in 51s
-[a-gift-bb-small-en-wk] no-tap #btnPause locator.tap: Timeout 2500ms exceeded.
-[a-gift-bb-small-en-wk] PROBE null
-[a-gift-bb-small-en-wk] done in 23s
