@@ -10,7 +10,7 @@ const WORDS = {
     up_mine: '광부의 솜씨', up_mine_e: '금광 수입 +{n}%', up_repair: '목수의 연장', up_repair_e: '수리 속도 +{n}%',
     help: '놀이 방법', soundOn: '소리 켬', soundOff: '소리 끔', otherLang: 'English',
     night: '{n}번째 밤', day: '낮', nightOf: '{n}/{m}밤', endless: '{n}번째 밤', rateShort: '+{n}/초', gold: '골드', keep: '본채', toDawn: '새벽까지 {t}', sunrise: '해가 떠요',
-    pause: '멈춤', menu: '차림', speed: '{n}배속', startNight: '밤 시작', rebuild: '{k}개 다시 세우기 {n}', raiseWalls: '성벽 {k}칸 올리기 {n}', left: '남은 적 {n}',
+    pause: '멈춤', menu: '메뉴', speed: '{n}배속', startNight: '밤 시작', rebuild: '{k}개 다시 세우기 {n}', raiseWalls: '성벽 {k}칸 올리기 {n}', left: '남은 적 {n}',
     wall: '성벽', arrow: '화살탑', cannon: '대포', frost: '서리탑', mine: '금광', keepName: '본채',
     d_wall: '길을 막아요. 올릴수록 훨씬 단단해져요.', d_arrow: '하나씩 빠르게 쏴요.', d_cannon: '뭉친 적을 한꺼번에 때려요.', d_frost: '주위의 적을 느리게 해요.', d_mine: '골드가 계속 나와요. 금맥 위면 더 많이.',
     tiers: ['나무 울타리', '통나무 벽', '돌담', '벽돌 성벽', '철벽', '강철벽', '흑요석 벽', '월석 벽', '황금 성벽'],
