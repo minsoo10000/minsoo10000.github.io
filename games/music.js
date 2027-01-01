@@ -31,7 +31,8 @@
     'bounce-stars':   { bpm: 90,  key: 57, scale: [0, 2, 4, 5, 7, 9, 11], seed: 131, lead: 'bell', chords: [[0, 'd'], [9, 'a'], [5, 'M'], [2, 'm'], [4, 'm'], [9, 'm'], [5, 'M'], [7, 's']] },
     skiff:    { bpm: 70, key: 52, scale: [0, 2, 4, 5, 7, 9, 11], seed: 53, lead: 'bell',  chords: [[0, 'M'], [9, 'm'], [5, 'M'], [7, 'd'], [0, 'M'], [4, 'm'], [5, 'M'], [7, 's']] },
     stall:    { bpm: 92, key: 53, scale: [0, 2, 4, 5, 7, 9, 11], seed: 67, lead: 'wood',  chords: [[0, 'M'], [4, 'm'], [9, 'm'], [7, 'd'], [5, 'M'], [4, 'm'], [2, 'm'], [7, 's']] },
-    dice:     { bpm: 80, key: 50, scale: [0, 2, 3, 5, 7, 8, 10], seed: 79, lead: 'harp',  chords: [[0, 'a'], [5, 'm'], [8, 'M'], [7, 's'], [0, 'a'], [3, 'd'], [5, 'm'], [7, 's']] }
+    dice:     { bpm: 80, key: 50, scale: [0, 2, 3, 5, 7, 8, 10], seed: 79, lead: 'harp',  chords: [[0, 'a'], [5, 'm'], [8, 'M'], [7, 's'], [0, 'a'], [3, 'd'], [5, 'm'], [7, 's']] },
+    walldawn: { bpm: 78, key: 47, scale: [0, 2, 3, 5, 7, 8, 10], seed: 89, lead: 'wood',  chords: [[0, 'a'], [10, 'd'], [8, 'M'], [7, 'm'], [0, 'a'], [3, 'd'], [5, 'm'], [10, 'd']] }
   };
   // how loud each layer is in each mood
   var MOODS = {

@@ -1,17 +1,159 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';
-import {createGame,command,step,snapshot,restore,TYPES,WIDTH,HEIGHT,idx,quoteBuild}from '../core.mjs';
-const camp=(seed='TEST',difficulty='normal')=>{const s=createGame(seed,difficulty);assert.equal(command(s,{type:'camp',x:8,y:8}).ok,true);return s;};
-function validBuild(s,type,preferred={x:8,y:8}){let options=[];for(let y=1;y<HEIGHT-1;y++)for(let x=1;x<WIDTH-1;x++)if(!quoteBuild(s,type,x,y))options.push({x,y,d:Math.hypot(x-preferred.x,y-preferred.y)});options.sort((a,b)=>a.d-b.d);if(!options.length)return false;assert.equal(command(s,{type:'build',building:type,...options[0]}).ok,true);return s.buildings.at(-1);}
-test('same seed + same accepted actions produces byte-identical state; distinct maps differ',()=>{const a=camp('alpha'),b=camp('alpha');for(const s of[a,b]){validBuild(s,'mill');validBuild(s,'quarry');step(s,100);}assert.deepEqual(snapshot(a),snapshot(b));assert.notDeepEqual(createGame('alpha').terrain,createGame('beta').terrain);});
-test('all traversable cells remain connected to an edge across 100 seeds',()=>{for(let seed=0;seed<100;seed++){const t=createGame(seed).terrain,q=[0],seen=new Set(q);for(let n=0;n<q.length;n++){const k=q[n],x=k%WIDTH,y=Math.floor(k/WIDTH);for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy,j=idx(a,b);if(a>=0&&b>=0&&a<WIDTH&&b<HEIGHT&&!seen.has(j)&&![2,3].includes(t[j])){seen.add(j);q.push(j);}}}for(let k=0;k<t.length;k++)if(![2,3].includes(t[k]))assert.ok(seen.has(k),`${seed}:${k}`);}});
-test('camp placement and command validation fail without spending or mutating state',()=>{const s=createGame();for(const c of[null,[],{}, {type:'camp',x:1,y:1},{type:'camp',x:8.1,y:8},{type:'build',building:'wall',x:8,y:8}]){const before=snapshot(s);assert.equal(command(s,c).ok,false);assert.deepEqual(snapshot(s),before);}assert.equal(command(s,{type:'camp',x:8,y:8}).ok,true);for(const c of[{type:'camp',x:17,y:14},{type:'build',building:'__proto__',x:10,y:8},{type:'build',building:'constructor',x:10,y:8},{type:'build',building:'wall',x:8,y:8},{type:'build',building:'wall',x:32,y:22},{type:'upgrade',id:0},{type:'sell',id:0},{type:'repair',id:999},{type:'give',wood:99999}]){const before=snapshot(s);assert.equal(command(s,c).ok,false,JSON.stringify(c));assert.deepEqual(snapshot(s),before);}});
-test('building cost, occupancy, adjacent resources, economy and storage cap',()=>{const s=camp(),w=s.wood;const b=validBuild(s,'mill');assert.equal(s.wood,w-TYPES.mill.wood);const before=snapshot(s);assert.equal(command(s,{type:'build',building:'wall',x:b.x,y:b.y}).ok,false);assert.deepEqual(snapshot(s),before);validBuild(s,'quarry');const ww=s.wood,ss=s.stone;step(s,10);assert.equal(s.wood,ww+7);assert.equal(s.stone,ss+4);for(let i=0;i<4;i++)step(s,100);validBuild(s,'store');assert.equal(s.cap,550);s.wood=s.stone=1000;step(s,10);assert.ok(s.wood<=550&&s.stone<=550);});
-test('repair and upgrade limits, demolish refunds, safe resume',()=>{const s=camp();const wall=validBuild(s,'wall');wall.hp-=120;const wood=s.wood;assert.equal(command(s,{type:'repair',id:wall.id}).ok,true);assert.equal(s.wood,wood-15);assert.equal(wall.hp,wall.maxHp);assert.equal(command(s,{type:'upgrade',id:wall.id}).ok,true);assert.equal(command(s,{type:'upgrade',id:wall.id}).ok,true);assert.equal(command(s,{type:'upgrade',id:wall.id}).ok,false);assert.deepEqual(snapshot(restore(snapshot(s))),snapshot(s));assert.equal(command(s,{type:'sell',id:wall.id}).ok,true);assert.equal(s.buildings.length,0);});
-test('restore rejects malformed state, duplicate ids, nonfinite data, prototype names and injected caches',()=>{const s=camp();validBuild(s,'wall');for(const edit of[d=>d.wood=-1,d=>d.terrain.pop(),d=>d.buildings[0].type='__proto__',d=>d.nextId=0,d=>d.base.maxHp=Infinity,d=>d.effects=[{x:0}],d=>d.events=[{text:{}}]]){const d=snapshot(s);edit(d);assert.throws(()=>restore(d));}const d=snapshot(s);d._route={evil:1};d.extra='ignored';assert.equal(restore(d)._route,undefined);assert.equal(restore(d).extra,undefined);});
-test('ready transitions into a restorable wave and all enemy paths reach an unprotected camp',()=>{for(const seed of['a','b','c']){const s=camp(seed);assert.equal(command(s,{type:'ready'}).ok,true);step(s);assert.equal(s.prepare,0);assert.equal(s.wave,1);restore(snapshot(s));for(let i=0;i<80&&s.phase!=='lost';i++)step(s,100);assert.equal(s.phase,'lost',`enemy stalled on ${seed}`);assert.equal(s.base.hp,0);const before=snapshot(s);assert.equal(command(s,{type:'build',building:'wall',x:10,y:8}).ok,false);step(s,100);assert.deepEqual(snapshot(s),before);}});
-test('blocked enemies damage physical walls, not teleport through or wait forever',()=>{const s=camp();s.wood=s.stone=300;for(const[x,y]of[[6,6],[7,6],[8,6],[9,6],[10,6],[6,7],[10,7],[6,8],[10,8],[6,9],[10,9],[6,10],[7,10],[8,10],[9,10],[10,10]])command(s,{type:'build',building:'wall',x,y});const total=s.buildings.reduce((n,b)=>n+b.hp,0);command(s,{type:'ready'});for(let i=0;i<40&&s.phase!=='lost';i++)step(s,100);assert.ok(s.buildings.reduce((n,b)=>n+b.hp,0)<total);assert.equal(s.phase,'lost');});
-test('tower damages, frost slows, production never exceeds capacity',()=>{const s=camp();s.wood=s.stone=s.ember=300;const tower=validBuild(s,'tower'),frost=validBuild(s,'frost');command(s,{type:'ready'});step(s);s.spawnQueue=[];s.enemies=[{id:s.nextId++,type:'brute',x:tower.x+2,y:tower.y,hp:1000,maxHp:1000,slowUntil:0,cooldown:0,path:[],pathAt:0}];for(let i=0;i<5;i++)step(s,10);assert.ok(s.enemies[0]?.hp<1000||s.kills>0);assert.ok(s.enemies[0]?.slowUntil>0||s.kills>0);});
-test('exact save restore preserves simulation through a full wave',()=>{let a=camp('resume');validBuild(a,'tower');command(a,{type:'ready'});step(a,100);let b=restore(snapshot(a));for(let i=0;i<15;i++){step(a,40);step(b,40);assert.deepEqual(snapshot(a),snapshot(b));}});
-test('all eight waves and boss culminate in victory in an explicitly fortified test fixture',()=>{const s=camp();s.terrain.fill(0);s.wood=s.stone=s.ember=300;for(let y=4;y<=12;y++)for(let x=4;x<=12;x++){if(Math.hypot(x-8,y-8)<2)continue;s.wood=s.stone=s.ember=300;const type=(x===4||x===12||y===4||y===12)?'wall':(x+y)%5===0?'frost':(x+y)%3===0?'ballista':'tower';const r=command(s,{type:'build',building:type,x,y});assert.equal(r.ok,true);const b=s.buildings.at(-1);b.level=3;b.hp=b.maxHp=Math.round(TYPES[type].hp*1.65*1.65);}let waves=new Set(),boss=false;for(let i=0;i<1500&&!['won','lost'].includes(s.phase);i++){if(s.phase==='prepare')command(s,{type:'ready'});step(s,10);waves.add(s.wave);boss ||=s.enemies.some(e=>e.type==='boss');}assert.equal(s.phase,'won');assert.ok(boss);assert.equal(waves.size,8);assert.ok(s.kills>200);const end=snapshot(s);step(s,100);assert.deepEqual(snapshot(s),end);});
-test('authoritative step rejects unbounded or invalid client time',()=>{const s=camp();for(const v of[0,-1,101,Infinity,NaN,1.5,'10'])assert.throws(()=>step(s,v));});
-test('restore rejects fractional clocks, bad phase/base and invalid map occupancy; legal snapshots resume',()=>{const starting=createGame();for(const modify of[d=>d.tick=.5,d=>d.rng=0,d=>d.base={},d=>d.wave=1,d=>d.prepare=5,d=>d.nextId=1.5,d=>d.cap=301]){const d=snapshot(starting);modify(d);assert.throws(()=>restore(d));}const s=camp();const b=validBuild(s,'wall');for(const modify of[d=>d.tick=.5,d=>d.base.type='wrong',d=>d.base.hp=0,d=>d.base.x=1,d=>d.phase='won',d=>d.terrain[idx(b.x,b.y)]=2,d=>d.buildings[0].id=-1,d=>{d.buildings[0].x=8;d.buildings[0].y=8;},d=>d.cap=550,d=>d.prepare=.5]){const d=snapshot(s);modify(d);assert.throws(()=>restore(d));}const copy=restore(snapshot(s));step(s,100);step(copy,100);assert.deepEqual(snapshot(s),snapshot(copy));});
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as C from '../core.mjs';
+import * as M from '../meta.mjs';
+import { play } from './bot.mjs';
+
+const cell = (s, x, y) => s.cells[C.idx(x, y)];
+const freeSpot = (s, kind) => { for (let y = 1; y < C.H - 1; y++) for (let x = 1; x < C.W - 1; x++) { const e = C.buildError(s, kind, x, y); if (!e) return { x, y }; } return null; };
+const frozen = s => JSON.stringify(C.snapshot(s));
+
+test('a new run is a fence with three gaps around the keep, and closing them closes the way in', () => {
+  const s = C.createRun(0, {}, 'a');
+  assert.equal(s.cells.filter(c => c?.k === 'wall').length, 13);
+  assert.ok(C.openPath(s));
+  for (const [dx, dy] of [[0, -2], [-2, 0], [1, 2]]) assert.equal(C.command(s, { type: 'build', kind: 'wall', x: C.KEEP.x + dx, y: C.KEEP.y + dy }).ok, true);
+  assert.equal(C.openPath(s), null);
+});
+
+test('every walkable cell reaches the keep on every place and many seeds', () => {
+  for (let stage = 0; stage < C.STAGES.length; stage++) for (let seed = 0; seed < 60; seed++) {
+    const s = C.createRun(stage, {}, `s${seed}`), q = [C.idx(C.KEEP.x, C.KEEP.y)], seen = new Set(q);
+    for (let n = 0; n < q.length; n++) for (const j of C.around(q[n])) if (!seen.has(j) && C.passable(s.terrain[j])) seen.add(j), q.push(j);
+    s.terrain.forEach((v, i) => { if (C.passable(v)) assert.ok(seen.has(i), `place ${stage}, seed ${seed}, cell ${i}`); });
+  }
+});
+
+test('refused commands spend nothing and change nothing', () => {
+  const s = C.createRun(0, {}, 'b'), before = frozen(s);
+  for (const c of [null, {}, { type: 'give', gold: 1e9 }, { type: 'build', kind: '__proto__', x: 3, y: 3 }, { type: 'build', kind: 'wall', x: 0, y: 3 },
+    { type: 'build', kind: 'wall', x: C.KEEP.x, y: C.KEEP.y }, { type: 'build', kind: 'wall', x: 3.5, y: 3 }, { type: 'upgrade', x: 2, y: 2 }, { type: 'sell', x: C.KEEP.x, y: C.KEEP.y },
+    { type: 'perk', id: 'purse' }, { type: 'endless' }, { type: 'repair', x: 3, y: 5 }, { type: 'rebuild' }]) {
+    assert.equal(C.command(s, c).ok, false, JSON.stringify(c));
+    assert.equal(frozen(s), before, JSON.stringify(c));
+  }
+  s.gold = 0;
+  assert.equal(C.command(s, { type: 'upgradeWalls' }).error, 'gold');
+});
+
+test('walls have no top level; a tower takes a shape at its third', () => {
+  const s = C.createRun(0, {}, 'c'); s.gold = 1e9;
+  for (let i = 0; i < 12; i++) assert.equal(C.command(s, { type: 'upgrade', x: 3, y: 5 }).ok, true);
+  assert.equal(cell(s, 3, 5).lv, 13);
+  assert.equal(cell(s, 3, 5).hp, C.maxHp(s, 'wall', 13));
+  const at = freeSpot(s, 'arrow');
+  C.command(s, { type: 'build', kind: 'arrow', ...at });
+  C.command(s, { type: 'upgrade', ...at });
+  assert.equal(C.command(s, { type: 'upgrade', ...at }).error, 'branch');
+  assert.equal(C.command(s, { type: 'upgrade', ...at, br: 'b' }).ok, true);
+  assert.equal(cell(s, at.x, at.y).br, 'b');
+  assert.ok(C.towerStats(s, cell(s, at.x, at.y)).range > C.KINDS.arrow.range + 1);
+});
+
+test('raising all walls lifts the lowest first', () => {
+  const s = C.createRun(0, {}, 'd'); s.gold = 1e6;
+  C.command(s, { type: 'upgrade', x: 3, y: 5 });
+  const r = C.command(s, { type: 'upgradeWalls' });
+  assert.deepEqual([r.ok, r.lv, r.count], [true, 2, 12]);
+  assert.ok(s.cells.every(c => c?.k !== 'wall' || c.lv === 2));
+});
+
+test('the same seed and commands give the same night, also after saving in the middle', () => {
+  const a = C.createRun(1, {}, 'same'), at = freeSpot(a, 'arrow');
+  C.command(a, { type: 'build', kind: 'arrow', ...at }); C.command(a, { type: 'night' }); C.step(a, 300); a.shots.length = 0;
+  const b = C.restore(JSON.parse(frozen(a)));
+  C.step(a, 600); C.step(b, 600);
+  a.shots.length = 0; b.shots.length = 0;
+  assert.equal(frozen(b), frozen(a));
+});
+
+test('an undefended keep falls, and then the run takes no more commands', () => {
+  const s = C.createRun(0, {}, 'e'); s.cells.fill(null);
+  C.command(s, { type: 'night' });
+  for (let i = 0; i < 300 && s.phase === 'night'; i++) C.step(s, 20);
+  // one night of shades may not be enough; keep them coming
+  while (s.phase !== 'lost') { if (s.phase === 'perk') C.command(s, { type: 'perk', id: s.offers[0] }); C.command(s, { type: 'night' }); C.step(s, 4000); s.cells.fill(null); }
+  assert.equal(s.keepHp, 0);
+  assert.equal(C.command(s, { type: 'night' }).error, 'over');
+});
+
+test('sunrise ends a night even when nothing can reach the creatures', () => {
+  const s = C.createRun(0, { wall: 60 }, 'f'); s.gold = 1e6;
+  for (const [dx, dy] of [[0, -2], [-2, 0], [1, 2]]) C.command(s, { type: 'build', kind: 'wall', x: C.KEEP.x + dx, y: C.KEEP.y + dy });
+  C.command(s, { type: 'night' });
+  C.step(s, 100 * C.TPS);
+  assert.equal(s.phase, 'perk');
+  assert.equal(s.stats.kills, 0);
+});
+
+test('fallen buildings leave rubble that can be raised again as they were', () => {
+  const s = C.createRun(0, {}, 'g'); s.gold = 1e5;
+  C.command(s, { type: 'upgrade', x: 3, y: 5 }); C.command(s, { type: 'night' });
+  cell(s, 3, 5).hp = 0.1; s.priority = -1;
+  s.enemies.push({ id: 999, k: 'brute', x: 3.5, y: 4.9, px: 3.5, py: 4.9, hp: 1e6, max: 1e6, hit: 500, cd: 0, slow: 0, slowBy: 0, stun: 0, burn: 0, burnT: 0, to: C.idx(3, 5) });
+  s.builder = { x: 9, y: 13 };
+  C.step(s);
+  assert.equal(cell(s, 3, 5), null);
+  assert.equal(s.rubble[C.idx(3, 5)].lv, 2);
+  s.enemies = []; 
+  assert.equal(C.command(s, { type: 'rebuild' }).ok, true);
+  assert.equal(cell(s, 3, 5).lv, 2);
+});
+
+test('the carpenter mends the worst damage, or what was pointed at first', () => {
+  const s = C.createRun(0, {}, 'h'); C.command(s, { type: 'night' }); s.queue = [{ k: 'shade', at: 1e9, side: 0 }]; s.dawnAt = 1e9;
+  const a = cell(s, 3, 5), b = cell(s, 7, 9); a.hp = 20; b.hp = 100;
+  C.command(s, { type: 'priority', x: 7, y: 9 });
+  C.step(s, 2 * C.TPS);
+  assert.ok(b.hp > 100 && a.hp === 20);
+  C.step(s, 16 * C.TPS);
+  assert.equal(a.hp, C.maxHp(s, 'wall', 1));
+});
+
+test('a sensible player can survive the first place and the save stays readable', () => {
+  let wins = 0;
+  for (let n = 0; n < 5; n++) {
+    const s = play(C.createRun(0, {}, `bot${n}`), C.NIGHTS, st => assert.equal(frozen(C.restore(JSON.parse(frozen(st)))), frozen(st)));
+    if (s.phase === 'won') wins++;
+  }
+  assert.ok(wins >= 3, `won ${wins} of 5`);
+});
+
+test('the last place asks for permanent upgrades', () => {
+  const last = C.STAGES.length - 1;
+  assert.equal(play(C.createRun(last, {}, 'x')).phase, 'lost');
+  assert.equal(play(C.createRun(last, { gold: 9, wall: 9, tower: 9, mine: 9, repair: 9 }, 'x')).phase, 'won');
+});
+
+test('after winning the nights go on until the keep falls or for a long while', () => {
+  const s = play(C.createRun(0, {}, 'bot0'), 14);
+  assert.ok(s.night > C.NIGHTS && s.endless);
+});
+
+test('a bad save is refused', () => {
+  const s = C.createRun(0, {}, 'i');
+  for (const edit of [d => d.v = 1, d => d.gold = -1, d => d.terrain.pop(), d => d.cells[C.idx(3, 5)].k = 'constructor', d => d.cells[C.idx(3, 5)].hp = Infinity, d => d.stage = 9, d => d.phase = 'perk', d => d.perks = { cheat: 1 }]) {
+    const d = C.snapshot(s); edit(d); assert.throws(() => C.restore(d), edit.toString());
+  }
+});
+
+test('dawnlight is paid once per night, stars open the next place, upgrades cost more each time', () => {
+  const m = M.newMeta();
+  assert.equal(M.unlocked(m, 1), false);
+  const s = play(C.createRun(0, {}, 'bot0'));
+  const first = M.settle(m, s);
+  assert.ok(first.gained > 40 && first.stars >= 1);
+  assert.equal(M.settle(m, s).gained, 0);
+  assert.equal(M.unlocked(m, 1), true);
+  const price = M.upgradePrice(0);
+  assert.equal(M.buyUpgrade(m, 'wall'), true);
+  assert.equal(M.light(m), first.gained - price);
+  assert.ok(M.upgradePrice(1) > price);
+  assert.equal(M.buyUpgrade(m, 'nothing'), false);
+});
+
+test('a run given up mid-night pays only for the nights already survived', () => {
+  const m = M.newMeta(), s = C.createRun(0, {}, 'j');
+  C.command(s, { type: 'night' });
+  assert.deepEqual(M.settle(m, s), { gained: 0, stars: 0, fresh: 0, lasted: 0 });
+});

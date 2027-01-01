@@ -5,13 +5,13 @@
  * Only same-origin GET requests inside this folder are handled; nothing else (ads, other sites) is touched.
  */
 'use strict';
-const VERSION = '2027-01-01.c8433388';
+const VERSION = '2027-01-01.4317b30e';
 const PREFIX = 'games-box-';
 const CACHE = PREFIX + VERSION;
 const CORE = [
-  './', './index.html', './games.js', './hub/i18n.js', './hub/status.js', './hub/backup.js', './hub/dice-backup-native.js', './hub/night-status.js', './hub/art.js', './hub/scenes/lantern.webp', './hub/scenes/dice.webp', './hub/scenes/company.webp', './hub/scenes/ember.webp', './hub/scenes/bounce.webp', './hub/scenes/skiffstamp.webp', './hub/scenes/nightstall.webp', './hub/stamps.js', './season.js', './music.js', './gift.js', './manifest.webmanifest', './ads-config.js', './game-ads.js', './3d/g3d.js',
+  './', './index.html', './games.js', './hub/i18n.js', './hub/status.js', './hub/backup.js', './hub/dice-backup-native.js', './hub/night-status.js', './hub/art.js', './hub/scenes/lantern.webp', './hub/scenes/dice.webp', './hub/scenes/company.webp', './hub/scenes/ember.webp', './hub/scenes/bounce.webp', './hub/scenes/skiffstamp.webp', './hub/scenes/nightstall.webp', './hub/scenes/walldawn.webp', './hub/stamps.js', './season.js', './music.js', './gift.js', './manifest.webmanifest', './ads-config.js', './game-ads.js', './3d/g3d.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
-  './wall-dawn/', './wall-dawn/index.html', './wall-dawn/style.css', './wall-dawn/core.mjs', './wall-dawn/render.mjs', './wall-dawn/ui.mjs',
+  './wall-dawn/', './wall-dawn/index.html', './wall-dawn/style.css', './wall-dawn/core.mjs', './wall-dawn/meta.mjs', './wall-dawn/art.mjs', './wall-dawn/render.mjs', './wall-dawn/sfx.mjs', './wall-dawn/i18n.mjs', './wall-dawn/ui.mjs',
   './night-stall/', './night-stall/index.html',
   './tower-defense/', './tower-defense/index.html', './tower-defense/src/engine.js', './tower-defense/src/save.js',
   './idle-adventure/', './idle-adventure/index.html',

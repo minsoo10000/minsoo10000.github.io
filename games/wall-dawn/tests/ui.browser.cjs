@@ -1,26 +1,107 @@
-/* Real PC/browser check. Uses only the browser's genuine pointer/keyboard clicks. */
-const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
-const pw=require(process.env.PLAYWRIGHT_ROOT||process.env.PLAYWRIGHT_MODULE||'playwright-core');
-// Deliberately leave the map with a real mouse, then refocus it by keyboard.
-async function leaveBoard(page){const board=page.locator('#board');await board.scrollIntoViewIfNeeded();await board.evaluate(e=>{window.wallLeaveTrusted=false;e.addEventListener('pointerleave',ev=>{window.wallLeaveTrusted=ev.isTrusted;},{once:true});});const r=await board.boundingBox();await page.mouse.move(r.x+r.width*.5,r.y+r.height*.5);await page.mouse.move(1,1);await page.waitForFunction(()=>window.wallLeaveTrusted===true);await board.focus();}
-(async()=>{const {createCoopServer}=await import('../server.mjs');const server=createCoopServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port,errors=[];let checks=0;
-try{for(const engine of(process.env.BROWSERS||'chromium,webkit').split(',')){const browser=await pw[engine].launch({headless:true});try{
-for(const size of[{width:390,height:844},{width:1280,height:800},{width:320,height:640},{width:844,height:390}]){const mobile=size.width<650||size.height<500,context=await browser.newContext({viewport:size,hasTouch:mobile,isMobile:mobile});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(base);await page.locator('#startSolo').click();await page.locator('#board').waitFor({state:'visible'});
-const layout=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,client:document.documentElement.clientWidth,inner:innerWidth,visual:visualViewport.width,board:document.querySelector('#board').getBoundingClientRect().width}));assert.ok(Object.values(layout).every(v=>v<=size.width+1),`${engine} ${size.width}x${size.height} no horizontal overflow against device width: ${JSON.stringify(layout)}`);
-// Space selects the visibly marked default camp, without accessing private game state.
-if(!mobile)await leaveBoard(page);else await page.locator('#board').focus();await page.keyboard.press('Space');await page.waitForFunction(()=>document.querySelector('#phaseName').textContent==='새벽 준비');
-await page.locator('#pauseButton').click();await page.locator('#pauseOverlay').waitFor({state:'visible'});const before=await page.locator('#phaseTime').innerText();await page.waitForTimeout(250);assert.equal(await page.locator('#phaseTime').innerText(),before);await page.locator('#unpauseButton').click();
-await page.locator('[data-group="economy"]').click();assert.equal(await page.locator('.build-choice').count(),4);await page.locator('[data-group="defense"]').click();assert.equal(await page.locator('.build-choice').count(),6);
-await page.locator('#board').scrollIntoViewIfNeeded();const point=await page.locator('#board').evaluate(e=>{const b=e.getBoundingClientRect(),t=Math.min(b.width/34,b.height/24);return{x:b.x+(b.width-34*t)/2+10.5*t,y:b.y+(b.height-24*t)/2+8.5*t};});assert.ok(await page.evaluate(p=>document.elementFromPoint(p.x,p.y)?.id==='board',point),'visible board hit target');if(mobile)await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);await page.waitForFunction(()=>JSON.parse(localStorage.getItem('walls-at-dawn.solo.v1')).buildings.length===1);assert.deepEqual(await page.evaluate(()=>{const {x,y,type}=JSON.parse(localStorage.getItem('walls-at-dawn.solo.v1')).buildings[0];return{x,y,type};}),{x:10,y:8,type:'wall'},'a genuine hit builds the intended cell, not a neighboring tile');
-if(!mobile){await leaveBoard(page);await page.keyboard.press('ArrowDown');await page.keyboard.press('ArrowDown');await page.keyboard.press('Space');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('walls-at-dawn.solo.v1')).buildings.length===2);assert.deepEqual(await page.evaluate(()=>{const {x,y,type}=JSON.parse(localStorage.getItem('walls-at-dawn.solo.v1')).buildings[1];return{x,y,type};}),{x:8,y:10,type:'wall'},'keyboard cursor survives a mouse exit and is not moved by pointer placement');}
-if(mobile&&engine==='chromium'){await page.locator('#zoomIn').click();await page.locator('#panButton').click();await page.locator('#board').scrollIntoViewIfNeeded();const rect=await page.locator('#board').boundingBox(),x=rect.x+rect.width*.5,y=rect.y+rect.height*.5;const session=await context.newCDPSession(page);const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('walls-at-dawn.solo.v1')).buildings.length);await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+25,y:y+15,id:1}]});await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('walls-at-dawn.solo.v1')).buildings.length),before,'touch pan must not build');await session.detach();await page.locator('#panButton').click();await page.locator('#zoomOut').click();}
-// Repeated taps cannot zoom the page; deliberate map zoom is a separate control.
-const scale=await page.evaluate(()=>visualViewport.scale);for(let i=0;i<5;i++)await (mobile?page.locator('[data-group="defense"]').tap():page.locator('[data-group="defense"]').click());assert.ok(Math.abs(await page.evaluate(()=>visualViewport.scale)-scale)<.02);
-await page.locator('#speedButton').click();await page.locator('#zoomIn').click();await page.locator('#panButton').click();assert.equal(await page.locator('#speedButton').innerText(),'2×');assert.equal(await page.locator('#zoomLabel').innerText(),'125%');await page.locator('#menuButton').click();await page.locator('#confirmYes').click();await page.locator('#resumeSolo').click();assert.equal(await page.locator('#speedButton').innerText(),'1×');assert.equal(await page.locator('#zoomLabel').innerText(),'100%');assert.equal(await page.locator('#panButton').getAttribute('aria-pressed'),'false');assert.equal(await page.locator('#phaseName').innerText(),'새벽 준비');
-await page.locator('#helpButton').click();assert.equal(await page.locator('#help').evaluate(e=>e.open),true);await page.locator('#help .close').click();
-if(process.env.WALL_SHOTS){fs.mkdirSync(process.env.WALL_SHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.WALL_SHOTS,`${engine}-${size.width}x${size.height}.png`),fullPage:true});}checks++;await context.close();}
-const ca=await browser.newContext({viewport:{width:1280,height:800}}),cb=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),a=await ca.newPage(),b=await cb.newPage();for(const[p,name]of[[a,'문지기'],[b,'불지기']]){p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.locator('#coopTab').click();await p.locator('#playerName').fill(name);}
-await a.locator('#createRoom').click();await a.locator('#roomLabel').waitFor({state:'visible'});const code=(await a.locator('#roomLabel').innerText()).split(' ').at(-1);await b.locator('#roomCode').fill(code);await b.locator('#joinRoom').click();await b.locator('#roomLabel').waitFor({state:'visible'});await a.locator('#readyButton').click();await b.locator('#readyButton').click();await a.waitForFunction(()=>[...document.querySelectorAll('#players li')].length===2&&[...document.querySelectorAll('#players li')].every(e=>e.textContent.includes('준비됨')));await a.locator('#startCoop').click();await a.waitForFunction(()=>document.querySelector('#phaseName').textContent==='야영지 선택');const campCommands=[];a.on('request',req=>{if(req.method()==='POST'&&req.url().endsWith('/action'))campCommands.push(req.postDataJSON().command);});await leaveBoard(a);await a.keyboard.press('Space');await b.waitForFunction(()=>document.querySelector('#phaseName').textContent==='새벽 준비');assert.deepEqual(campCommands,[{type:'camp',x:8,y:8}],'trusted keyboard after pointerleave sends exactly one intended cooperative camp action');assert.equal(await b.locator('#pauseButton').isDisabled(),true);await a.locator('#pauseButton').click();await b.locator('#pauseOverlay').waitFor({state:'visible'});assert.equal(await b.locator('#unpauseButton').isDisabled(),true);await a.locator('#unpauseButton').click();await b.locator('#pauseOverlay').waitFor({state:'hidden'});
-await b.locator('#menuButton').click();await b.locator('#confirmYes').click();await b.locator('#rejoinRoom').click();await b.waitForFunction(()=>document.querySelector('#phaseName').textContent==='새벽 준비');assert.equal(await b.locator('#players li').count(),2);checks++;await ca.close();await cb.close();
-}finally{await browser.close();}}assert.deepEqual(errors,[]);console.log(`PASS ${checks} genuine browser scenarios; errors=${errors.length}`);
-}finally{await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});
+/* Real browsers: a new player on a phone, a phone held sideways, a small phone and a computer, by touch or mouse. */
+'use strict';
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
+const pw = require(process.env.PLAYWRIGHT_ROOT || process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const GAMES = path.resolve(__dirname, '../..');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' };
+const server = http.createServer((q, r) => {
+  let f = path.join(GAMES, decodeURIComponent(new URL(q.url, 'http://x').pathname));
+  if (f.endsWith(path.sep)) f += 'index.html';
+  fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(b || ''); });
+});
+const SIZES = [
+  { width: 390, height: 844, touch: true, cell: 33 }, { width: 320, height: 568, touch: true, cell: 22 },
+  { width: 844, height: 390, touch: true, cell: 30 }, { width: 1280, height: 800, touch: false, cell: 48 }
+];
+(async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/wall-dawn/index.html`;
+  let checks = 0;
+  try {
+    for (const engine of (process.env.BROWSERS || 'chromium,webkit').split(',')) {
+      const browser = await pw[engine].launch();
+      try {
+        for (const size of SIZES) {
+          const where = `${engine} ${size.width}x${size.height}`;
+          const context = await browser.newContext({ viewport: size, hasTouch: size.touch, isMobile: size.touch, locale: 'ko-KR', serviceWorkers: 'block' });
+          const page = await context.newPage(), errors = [];
+          page.on('pageerror', e => errors.push(e.message));
+          await page.goto(url);
+          const narrow = () => page.evaluate(() => document.documentElement.scrollWidth);
+          assert.ok(await narrow() <= size.width, `${where}: nothing spills sideways on the front`);
+          await page.locator('#startSolo').click();
+          await page.locator('#board').waitFor({ state: 'visible' });
+          const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('walls-at-dawn.run.v2')));
+          const press = async (x, y) => {
+            const b = await page.locator('#board').boundingBox(), turned = b.width > b.height, cell = b.width / (turned ? 15 : 11);
+            const px = b.x + ((turned ? y : x) + 0.5) * cell, py = b.y + ((turned ? x : y) + 0.5) * cell;
+            if (size.touch) await page.touchscreen.tap(px, py); else await page.mouse.click(px, py);
+            return cell;
+          };
+          for (const id of ['#nightButton', '#wallsButton', '#pauseButton', '#board']) {
+            const b = await page.locator(id).boundingBox();
+            assert.ok(b && b.x >= 0 && b.y >= 0 && b.x + b.width <= size.width + 1 && b.y + b.height <= size.height + 1, `${where}: ${id} is on screen ${JSON.stringify(b)}`);
+          }
+          for (const b of await page.locator('#palette button, .quick button:visible').all())
+            assert.ok(await b.evaluate(e => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1), `${where}: button text fits: ${await b.textContent()}`);
+          const cell = await press(5, 5); await press(3, 7); await press(6, 9);
+          assert.ok(cell >= size.cell, `${where}: cells are ${cell}px`);
+          assert.equal((await saved()).cells.filter(c => c && c.k === 'wall').length, 16, `${where}: three presses close the fence`);
+          await page.locator('[data-tool=arrow]').click(); await press(4, 6);
+          assert.equal((await saved()).cells[6 * 11 + 4].k, 'arrow');
+          await press(4, 6);
+          await page.locator('#picked').waitFor({ state: 'visible' });
+          await page.locator('[data-action=raise]').click();
+          assert.equal((await saved()).cells[6 * 11 + 4].lv, 2);
+          assert.equal(await page.locator('[data-action^=raise-]').count(), 2, `${where}: the third level offers two shapes`);
+          await page.locator('#closePicked').click();
+          await page.locator('#nightButton').click();
+          await page.waitForTimeout(700);
+          await page.locator('#pauseButton').click();
+          await page.locator('#menu').waitFor({ state: 'visible' });
+          const clock = await page.locator('#clockText').textContent();
+          await page.waitForTimeout(1300);
+          assert.equal(await page.locator('#clockText').textContent(), clock, `${where}: paused means paused`);
+          await page.locator('#goOn').click();
+          await page.waitForFunction(was => document.querySelector('#clockText').textContent !== was, clock);
+          await page.locator('#menuButton').click(); await page.locator('#saveOut').click();
+          await page.locator('#resumeSolo').click();
+          await page.locator('#menu').waitFor({ state: 'visible' });
+          assert.equal((await saved()).night, 1);
+          await page.locator('#saveOut').click();
+          await page.locator('#langButton').click();
+          assert.match(await page.locator('#resumeSolo').textContent(), /Continue/);
+          assert.ok(await narrow() <= size.width, `${where}: nothing spills sideways in English`);
+          await page.locator('#resumeSolo').click(); await page.locator('#goOn').click();
+          for (const id of ['#pauseButton', '#speedButton', '#gold', '#wallsButton']) {
+            const b = await page.locator(id).boundingBox();
+            assert.ok(b && b.x >= 0 && b.x + b.width <= size.width + 1 && b.y + b.height <= size.height + 1, `${where}: ${id} is on screen in English ${JSON.stringify(b)}`);
+          }
+          assert.deepEqual(errors, [], where);
+          await context.close(); checks++;
+        }
+        // a won run: the result, going on past the tenth night, and the choice at dawn
+        const C = await import('../core.mjs'), { play } = await import('./bot.mjs');
+        const won = play(C.createRun(0, { gold: 4, wall: 4, tower: 4, mine: 4, repair: 4 }, 'bot3'));
+        assert.equal(won.phase, 'won');
+        const context = await browser.newContext({ viewport: SIZES[0], hasTouch: true, isMobile: true, locale: 'ko-KR', serviceWorkers: 'block' });
+        const page = await context.newPage(), errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(url);
+        await page.evaluate(run => localStorage.setItem('walls-at-dawn.run.v2', run), JSON.stringify(C.snapshot(won)));
+        await page.reload();
+        await page.locator('#resumeSolo').click();
+        await page.locator('#end').waitFor({ state: 'visible' });
+        await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+        await page.locator('#end').waitFor({ state: 'visible' });
+        await page.locator('#endGoOn').click();
+        await page.locator('#perk [data-perk]').first().click();
+        await page.locator('#nightButton').click();
+        assert.match(await page.locator('#nightText').textContent(), /11/, `${engine}: the nights go on`);
+        assert.deepEqual(errors, [], engine);
+        await context.close(); checks++;
+      } finally { await browser.close(); }
+    }
+  } finally { server.close(); }
+  console.log('PASS Walls at Dawn in', checks, 'browser and size pairs');
+})().catch(e => { console.error(e); process.exitCode = 1; server.close(); });
