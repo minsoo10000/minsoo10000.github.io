@@ -3,7 +3,9 @@ on:
   push:
     branches: [claude/project-thread-f1frzx]
     paths: ['.lab/**']
-concurrency: { group: lab-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -16,7 +18,10 @@ jobs:
       - id: ref
         run: echo "dice=$(cat .lab/dice-ref 2>/dev/null || echo main)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
-        with: { repository: minsoo10000/dice-dungeon, path: .dice, ref: '${{ steps.ref.outputs.dice }}' }
+        with:
+          repository: minsoo10000/dice-dungeon
+          path: .dice
+          ref: ${{ steps.ref.outputs.dice }}
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Playwright, browsers, Korean fonts
