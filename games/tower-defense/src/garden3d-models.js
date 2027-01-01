@@ -135,7 +135,6 @@
     wing: function (b) { b.ball(1, { at: [.95, 0, .15], s: [1, .06, .7], c: '#6a44a8', c2: '#c8a0ff', m: K.satin, seg: 12 }); b.ball(.7, { at: [.7, -.02, -.65], s: [1, .06, .7], c: '#55348c', m: K.satin, seg: 10 }); b.ball(.24, { at: [1.2, .06, .2], s: [1, .2, 1], c: '#ffc0f0', m: K.glow, seg: 8 }); },
     shield: function (b) { b.plate([[-.8, .7], [0, .9], [.8, .7], [.72, -.2], [0, -.95], [-.72, -.2]], .16, { at: [0, .95, 1.45], c: '#4f8cff', c2: '#cfe6ff', m: [.2, .4, .4, 0] }); },
     ice: function (b) { b.rock(1.25, { c: '#7fd0ff', c2: '#ffffff', m: [.05, .1, .3, 0], detail: 1, jit: .25, at: [0, .95, 0], s: [1, 1.1, 1] }); },
-    pip: function (b) { b.gem(.055, .13, { c: '#ffc94a', c2: '#fff6cc', m: [.2, .4, .55, 0], seg: 4 }); },
     trap: function (b) { range(6, function (i, a) { b.tube([[0, .03, 0], [Math.cos(a) * .12, .1, Math.sin(a) * .12], [Math.cos(a) * .22, .03, Math.sin(a) * .22]], .022, { c: '#4a8a34', c2: '#8fd85a', m: K.satin }); b.cone(.02, .1, { at: [Math.cos(a) * .13, .14, Math.sin(a) * .13], c: '#e8f8c0', seg: 5 }); }); rose(b, 0, .1, 0, .08); },
     acorn: function (b) { b.ball(.1, { s: [1, 1.2, 1], c: '#d89a58', m: K.satin, seg: 10 }); b.ball(.112, { at: [0, .03, 0], t1: Math.PI / 2, c: '#6b4526', seg: 10 }); },
     starshot: function (b) { star(b, .17, 0, '#fff1a0'); }, shard: function (b) { b.gem(.055, .3, { rot: [Math.PI / 2, 0, 0], c: '#9fe3ff', c2: '#ffffff', m: K.glow, seg: 5 }); }, bee: function (b) { bee(b, 0, 0, 0, 1.6); }, goblin: function (b) { goblin(b, 0, .8); },

@@ -865,7 +865,7 @@
     readyCombos(st).forEach(function (c) {
       if(c.a.t !== c.b.t || c.a.g !== c.b.g) return;
       var fa = c.a.f != null ? c.a.f : c.b.f != null ? c.b.f : null, fb = c.a.f != null && c.b.f != null ? c.b.f : null;
-      if (fa != null) ready.push({ a: fa, b: fb, col: LGR.lanternColor(c.res.t), badge:String.fromCharCode(65+Math.max(0,LG.TOWER_ORDER.indexOf(c.a.t)))+(c.a.g<10?c.a.g:'+') });
+      if (fa != null) ready.push({ a: fa, b: fb, col: LGR.lanternColor(c.res.t), badge: String.fromCharCode(65 + ready.length % 26) });   // the pair's letter: A, then B
     });
     return { cursor: G.cursor, sel: s, targets: targets, spark: spark, hint: G.drag ? null : hint, drag: G.drag, free: G.hand >= 0, ready: ready };
   }
@@ -1877,7 +1877,7 @@
     sb.textContent = sb.dataset.arm === String(tw.id) ? t('game.sellSure') : t('game.sell', { n: N(LG.sellValue(tw)) });
     var mres = mp ? LG.mergeResult({ t: tw.type, g: tw.g }, mp.item, st) : null;
     $('tpMerge').disabled = !mp;
-    var mlabel = mres ? t('game.mergeTo', { c: (!mres.recipe || mres.uniq || prog.recipes[mres.recipe] || (prog.legends && prog.legends[mres.t]) ? tname(mres.t) : t('guide.unknown')) + '\u00a0★' + N(mres.g) }) : t('game.merge');
+    var mlabel = mres ? t('game.mergeTo', { c: (!mres.recipe || mres.uniq || prog.recipes[mres.recipe] || (prog.legends && prog.legends[mres.t]) ? tname(mres.t) : t('guide.unknown')).replace(/^(?=.{1,6}$)(\S+) /, '$1\u00a0') + '\u00a0★' + N(mres.g) }) : t('game.merge');
     if ($('tpMerge').textContent !== mlabel) $('tpMerge').textContent = mlabel;
   }
   // one tap merge: the nearest partner flies onto this lantern
