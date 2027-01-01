@@ -76,7 +76,7 @@ const SIZES = [
           assert.match(await page.locator('#resumeSolo').textContent(), /Continue/);
           assert.ok(await narrow() <= size.width, `${where}: nothing spills sideways in English`);
           await page.locator('#resumeSolo').click(); await page.locator('#goOn').click();
-          for (const id of ['#pauseButton', '#speedButton', '#gold', '#wallsButton']) {
+          for (const id of ['#pauseButton', '#speedButton', '#gold', '#wallsButton', '#bellButton']) {
             const b = await page.locator(id).boundingBox();
             assert.ok(b && b.x >= 0 && b.x + b.width <= size.width + 1 && b.y + b.height <= size.height + 1, `${where}: ${id} is on screen in English ${JSON.stringify(b)}`);
           }

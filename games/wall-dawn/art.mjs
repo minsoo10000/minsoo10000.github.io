@@ -243,13 +243,15 @@ export function drawBuilder(c, s, x, y, now, busy, moving) {
 // ---------------------------------------------------------------- creatures of the night
 const eyes = (c, s, x, y, gap, r, col = '#ffe15a') => { for (const d of [-1, 1]) { disc(c, x + d * gap * s, y, r * s, col); disc(c, x + d * gap * s, y, r * s * .4, '#5a1c10'); } };
 export function drawEnemy(c, s, e, x, y, now) {
+  // slowed ones stand in frost; their own colours stay, so that each kind can still be told apart
+  if (e.slow > 0) oval(c, x, y + s * .22, s * .36, s * .14, 'rgba(170,228,255,.55)');
   if (!e.elite) return creature(c, s, e, x, y, now);
   c.save(); c.translate(x, y); c.scale(1.28, 1.28); creature(c, s, e, 0, 0, now); c.restore();
   for (const d of [-1, 0, 1]) poly(c, [[x + d * s * .13 - s * .06, y - s * .66], [x + d * s * .13, y - s * (d ? .78 : .84)], [x + d * s * .13 + s * .06, y - s * .66]], '#ffd45c');
 }
 function creature(c, s, e, x, y, now) {
-  const k = e.k, t = now * .008 + e.id, bob = Math.sin(t * 1.4) * s * .035, cold = e.slow > 0;
-  const body = (dark, lit) => cold ? ['#3c6f8c', '#8fc7de'] : [dark, lit];
+  const k = e.k, t = now * .008 + e.id, bob = Math.sin(t * 1.4) * s * .035;
+  const body = (dark, lit) => [dark, lit];
   if (k === 'shade') {
     const [d, l] = body('#4b3a7a', '#7f68b8'); shadow(c, x, y + s * .22, s * .26, s * .1);
     c.beginPath(); c.moveTo(x - s * .25, y + s * .22); c.quadraticCurveTo(x - s * .3, y - s * .36 + bob, x, y - s * .38 + bob); c.quadraticCurveTo(x + s * .3, y - s * .36 + bob, x + s * .25, y + s * .22);
@@ -277,7 +279,7 @@ function creature(c, s, e, x, y, now) {
     shadow(c, x, y + s * .22, s * .25, s * .1);
     const pulse = 1 + Math.sin(t * 2) * .06;
     line(c, x - s * .1, y + s * .1, x - s * .12, y + s * .22, '#4a1c14', s * .08); line(c, x + s * .1, y + s * .1, x + s * .12, y + s * .22, '#4a1c14', s * .08);
-    disc(c, x, y - s * .06 + bob, s * .25 * pulse, cold ? '#5a7f99' : '#a8382a'); disc(c, x - s * .08, y - s * .14 + bob, s * .07, cold ? '#a9d4e8' : '#e0664c');
+    disc(c, x, y - s * .06 + bob, s * .25 * pulse, '#a8382a'); disc(c, x - s * .08, y - s * .14 + bob, s * .07, '#e0664c');
     eyes(c, s, x, y - s * .08 + bob, .085, .045, '#fff1a8');
     line(c, x, y - s * .3 + bob, x + s * .08, y - s * .42 + bob, '#d8c19a', s * .045); disc(c, x + s * .09, y - s * .44 + bob, s * (.05 + .025 * Math.abs(Math.sin(t * 5))), '#ffd24a');
   } else if (k === 'brute') {
