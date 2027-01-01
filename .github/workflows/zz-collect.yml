@@ -1,0 +1,24 @@
+# temporary: puts the lab pictures on the working branch; removed before merging
+name: lab collect
+on:
+  push:
+    branches: [claude/project-thread-j0ocv2]
+    paths: ['.lab/collect']
+permissions: { contents: write, actions: read }
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: wait for the run
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          id=$(head -1 .lab/collect)
+          until [ "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$id --jq .status)" = completed ]; do sleep 30; done
+          echo "RUN=$id" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with: { run-id: "${{ env.RUN }}", github-token: "${{ github.token }}", path: .lab/out, merge-multiple: true }
+      - run: |
+          git config user.name lab && git config user.email lab@users.noreply.github.com
+          git add -f .lab/out && git commit -qm "temp: lab pictures [skip ci]" && git pull -q --rebase && git push -q
