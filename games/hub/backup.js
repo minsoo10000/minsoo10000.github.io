@@ -974,7 +974,7 @@
    return native?native.plan(key,raw,original):{ok:false};
   }
   const d=parse(raw);
-  if(key==='walls-at-dawn.solo.v1'){if(typeof wallCheck!=='function')return {ok:false};try{const state=wallCheck(d);return state.phase!=='site'?{ok:true,raw:JSON.stringify(state)}:{ok:false};}catch(_){return {ok:false};}}
+  if(key.startsWith('walls-at-dawn.')){const text=typeof wallCheck==='function'?wallCheck(key,d,original):null;return text===null?{ok:false}:{ok:true,raw:text};}
   if(PROFILES[key]){
    const merged=profile(key,d,parse(original));
    return merged?{ok:true,raw:JSON.stringify(merged)}:{ok:false};

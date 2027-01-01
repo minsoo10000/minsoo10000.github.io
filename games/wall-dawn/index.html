@@ -1,19 +1,81 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172624"><title>성벽의 새벽 · Walls at Dawn</title><meta name="description" content="직접 잇는 성벽, 함께 지키는 마지막 전초기지. 오리지널 건설 생존 게임."><link rel="stylesheet" href="./style.css"></head><body>
-<div id="app">
-<header><a class="brand" href="../index.html" aria-label="작은 게임 상자로 돌아가기">작은 게임 상자</a><div class="title">성벽의 새벽 <small>WALLS AT DAWN</small></div><button id="helpButton" class="quiet" aria-label="게임 도움말">도움말</button></header>
-<main id="landing">
-<section class="intro"><p class="eyebrow">짓고, 잇고, 끝내 지켜내세요</p><h1>밤이 무너지기 전에<br><em>우리의 벽을.</em></h1><p class="lead">한 줄의 성벽이 적의 길을 바꿉니다.<br>숲을 베고, 돌을 모으고, 서로 다른 방어선을 설계하세요.</p><div class="pills"><span>자유 건설</span><span>8번의 공세</span><span>전략적 자원 생산</span></div><canvas id="hero" width="850" height="430" aria-label="숲과 요새의 일러스트"></canvas></section>
-<section class="start-card"><div class="tabs" role="tablist" aria-label="게임 방식"><button id="soloTab" class="active" role="tab" aria-selected="true">혼자 원정</button><button id="coopTab" role="tab" aria-selected="false">협동 원정</button></div><div id="soloPane"><h2>새로운 방어선을 그리기</h2><label>지도 이름<input id="seedInput" maxlength="32" value="새벽의 숲" autocomplete="off"></label><label>원정 난이도<select id="difficulty"><option value="calm">느긋하게 · 적은 공세</option><option value="normal" selected>보통 · 계획과 수리</option><option value="hard">험난하게 · 밀려오는 공세</option></select></label><button id="startSolo" class="primary wide">원정 시작</button><button id="resumeSolo" class="wide" hidden>저장한 원정 이어하기</button><p class="fine">솔로 진행은 이 기기에만 저장됩니다. 한 판 약 8~15분.</p></div><div id="coopPane" hidden><h2>같은 전초기지, 2~4명</h2><p class="fine">협동 서버가 있는 주소에서만 연결됩니다. 공개 정적 페이지에는 서버가 포함되지 않습니다.</p><label>내 이름<input id="playerName" maxlength="18" placeholder="원정대원" autocomplete="off"></label><label>협동 서버 주소<input id="serverUrl" type="url" placeholder="https://your-game-server.example" autocomplete="off"></label><div class="row"><button id="createRoom" class="primary">방 만들기</button><input id="roomCode" maxlength="6" placeholder="방 코드" aria-label="입장할 방 코드"><button id="joinRoom">입장</button></div><button id="rejoinRoom" class="wide" hidden>협동 원정 재접속</button><p class="fine">서버가 검증한 같은 세계를 공유합니다. 다른 플레이어의 행동은 자원을 함께 사용합니다.</p></div><p id="lobbyError" class="error" role="alert"></p></section>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d2a36">
+<title>성벽의 새벽 · Walls at Dawn</title>
+<meta name="description" content="성벽을 두르고, 밤마다 몰려오는 것들을 해 뜰 때까지 막는 벽 짓고 살아남기 게임.">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main id="home">
+  <header class="bar">
+    <a class="back" href="../index.html" id="backBox"><span aria-hidden="true">‹</span> <span data-t="box">작은 게임 상자</span></a>
+    <span class="bar-buttons"><button type="button" id="soundHome" class="plain"></button><button type="button" id="langButton" class="plain"></button></span>
+  </header>
+  <div class="home-grid">
+    <section class="front">
+      <h1 data-t="title">성벽의 새벽</h1>
+      <p data-t="about"></p>
+      <canvas id="scene" width="720" height="380" aria-hidden="true"></canvas>
+      <div class="go">
+        <button type="button" id="resumeSolo" class="primary" hidden></button>
+        <button type="button" id="startSolo" class="primary"></button>
+        <button type="button" id="helpHome" class="plain" data-t="help"></button>
+      </div>
+      <p id="homeMessage" class="warn" role="alert"></p>
+    </section>
+    <section class="panel">
+      <h2 data-t="places"></h2>
+      <div id="places" role="radiogroup"></div>
+    </section>
+    <section class="panel">
+      <h2 data-t="upgrades"></h2>
+      <p class="light"><span class="spark" aria-hidden="true"></span><strong id="light"></strong></p>
+      <p class="hint" data-t="lightHint"></p>
+      <div id="upgrades"></div>
+    </section>
+  </div>
 </main>
-<section id="game" hidden aria-label="원정 게임 화면">
-<div class="hud"><div class="phase"><span id="phaseName">위치 선택</span><strong id="waveText">우리의 전초기지</strong><small id="phaseTime"></small></div><div class="resources"><span title="목재"><i class="wood"></i><b id="wood">0</b><small>목재</small></span><span title="석재"><i class="stone"></i><b id="stone">0</b><small>석재</small></span><span title="불씨"><i class="ember"></i><b id="ember">0</b><small>불씨</small></span><span title="전초기지 체력"><i class="heart"></i><b id="baseHp">—</b><small>기지</small></span></div><div class="session-controls"><button id="pauseButton">일시정지</button><button id="speedButton" title="솔로 진행 속도">1×</button><button id="menuButton" class="quiet">로비</button></div></div>
-<div class="play-layout"><div class="map-column"><div class="map-wrap"><canvas id="board" tabindex="0" aria-label="전초기지 지도. 방향키로 칸을 이동하고 Space로 선택한 건물을 배치하세요."></canvas><div id="mapHint" class="map-hint"></div><div class="map-tools"><button id="panButton" aria-pressed="false" title="지도를 끌어 이동">지도 이동</button><button id="zoomOut" aria-label="지도 축소">−</button><span id="zoomLabel">100%</span><button id="zoomIn" aria-label="지도 확대">+</button></div><div id="pauseOverlay" class="pause-overlay" hidden><strong>잠시 숨 고르기</strong><p>진행이 멈췄어요. 방어선을 돌아보고 다시 이어가세요.</p><button id="unpauseButton" class="primary">계속하기</button></div></div><div class="notice-row"><p id="notice" role="status" aria-live="polite"></p><button id="nextWave" class="primary" hidden>공세 시작</button></div><div id="selectedBuilding" hidden><strong id="buildingTitle"></strong><span id="buildingHealth"></span><button id="repairButton">수리</button><button id="upgradeButton">강화</button><button id="sellButton">철거</button></div></div>
-<aside id="buildPanel"><div class="panel-heading"><h2>방어선 설계</h2><span id="capLabel">저장량 300</span></div><div class="tool-tabs" role="tablist" aria-label="건물 분류"><button data-group="defense" class="active" role="tab" aria-selected="true">방어</button><button data-group="economy" role="tab" aria-selected="false">생산</button><button data-group="inspect" role="tab" aria-selected="false">살펴보기</button></div><div id="buildList"></div><p id="toolDescription" class="fine"></p><div id="multiplayerPanel" hidden><h3>원정대 <span id="networkStatus"></span></h3><p id="roomLabel"></p><ul id="players"></ul><button id="readyButton" class="wide">준비하기</button><button id="startCoop" class="primary wide" hidden>협동 원정 시작</button></div><div class="next-direction"><span>다음 공세</span><strong id="nextDirection">북쪽 산길</strong><p>벽은 적의 길을 꺾지만 완전히 막으면 부수고 들어옵니다.</p></div></aside></div>
+
+<section id="game" hidden>
+  <div class="hud">
+    <button type="button" id="menuButton" class="icon"><span aria-hidden="true">≡</span></button>
+    <div class="when"><strong id="nightText"></strong><small id="clockText"></small></div>
+    <div class="purse"><span class="coin" aria-hidden="true"></span><strong id="gold">0</strong><small id="rate"></small></div>
+    <div class="life"><small data-t="keep"></small><span class="meter"><i id="keepFill"></i></span></div>
+    <button type="button" id="speedButton" class="icon">1×</button>
+    <button type="button" id="pauseButton" class="icon"><span aria-hidden="true">❚❚</span></button>
+  </div>
+  <div class="field" id="field">
+    <canvas id="board" tabindex="0"></canvas>
+    <p id="toast" role="status" aria-live="polite"></p>
+  </div>
+  <div class="dock">
+    <p id="line"></p>
+    <div id="tools">
+      <div id="palette" role="toolbar"></div>
+      <div class="quick">
+        <button type="button" id="rebuildButton"></button>
+        <button type="button" id="wallsButton"></button>
+        <button type="button" id="nightButton" class="primary" data-t="startNight"></button>
+      </div>
+    </div>
+    <div id="picked" hidden>
+      <div class="picked-head"><div><strong id="pickedName"></strong><small id="pickedInfo"></small></div><button type="button" id="closePicked" class="icon">✕</button></div>
+      <div id="pickedActions"></div>
+    </div>
+  </div>
 </section>
-<footer>오리지널 건설 생존 전략 · 음악·광고 없음</footer>
-</div>
-<dialog id="help"><form method="dialog"><button class="close" aria-label="도움말 닫기">닫기</button></form><h2>성벽의 새벽</h2><p>빈 땅에 전초기지를 고른 뒤 여덟 번의 공세를 버티세요. 기지가 무너지면 패배합니다.</p><ol><li><b>자리 잡기:</b> 숲과 회색 광맥이 가까운 3×3 빈 땅을 선택하세요.</li><li><b>생산 시작:</b> 숲 2칸 이내 제재소, 광맥 2칸 이내 채석장을 지으면 초마다 자원이 늘어납니다.</li><li><b>선을 그리기:</b> 성벽을 고른 뒤 지도를 끌면 여러 칸을 연결합니다. 창고를 지으면 건설 범위가 넓어져요.</li><li><b>방어 조합:</b> 궁수탑은 빠른 적, 발리스타는 중장갑, 화염로는 무리, 서리등은 감속에 특화됩니다.</li><li><b>수리·강화:</b> ‘살펴보기’에서 건물을 누르세요. 기지는 수리할 수 있고 건물은 3단계까지 강화할 수 있어요.</li></ol><h3>조작</h3><p>마우스 또는 터치로 건설. 성벽은 드래그, 두 손가락으로 지도 이동·확대. 키보드는 방향키+Space 건설, Escape 일시정지, 1~6 방어 건물 선택. ‘지도 이동’으로 끌어볼 수 있습니다. 일반 페이지 확대는 유지됩니다.</p><h3>협동</h3><p>같은 서버 주소와 방 코드로 입장해 모두 준비한 뒤 방장이 시작합니다. 자원과 기지를 공유해 함께 건설해요. 네트워크가 끊기면 서버는 진행을 유지하며 같은 참가 토큰으로 재접속할 수 있습니다. 서버를 종료하면 방은 사라집니다. 브라우저만으로는 서버를 실행하지 않습니다.</p><p class="fine">현재 버전은 검증 중인 개발 후보입니다. 공개 온라인 협동 서비스를 운영 중이라는 뜻은 아닙니다.</p></dialog>
-<dialog id="confirm"><h2 id="confirmTitle"></h2><p id="confirmText"></p><div class="row"><button id="confirmNo">취소</button><button id="confirmYes" class="primary">확인</button></div></dialog>
-<dialog id="endDialog"><p id="endEyebrow" class="eyebrow"></p><h2 id="endTitle"></h2><p id="endDetail"></p><div class="end-stats"><span>방어한 공세<strong id="endWave"></strong></span><span>물리친 적<strong id="endKills"></strong></span><span>원정 점수<strong id="endScore"></strong></span></div><button id="newRun" class="primary wide">다른 방어선으로 다시</button><button id="endLobby" class="wide">로비로</button></dialog>
-<script type="module" src="./ui.mjs"></script></body></html>
+
+<dialog id="perk"><h2 data-t="perkTitle"></h2><p id="perkSub"></p><div id="perkCards"></div></dialog>
+<dialog id="end"><h2 id="endTitle"></h2><p id="endSub"></p><div id="endStars"></div><p class="light"><span class="spark" aria-hidden="true"></span><strong id="endLight"></strong></p><p id="endStats" class="hint"></p><p id="endNews" class="news"></p><div class="stack"><button type="button" id="endGoOn" data-t="keepGoing"></button><button type="button" id="endAgain" class="primary" data-t="again"></button><button type="button" id="endHome" data-t="home"></button></div></dialog>
+<dialog id="menu"><h2 data-t="paused"></h2><div class="stack"><button type="button" id="goOn" class="primary" data-t="goOn"></button><button type="button" id="soundMenu"></button><button type="button" id="helpMenu" data-t="help"></button><button type="button" id="saveOut" data-t="saveOut"></button><button type="button" id="giveUp" class="danger" data-t="giveUp"></button></div></dialog>
+<dialog id="help"><h2 data-t="help"></h2><dl id="helpBody"></dl><form method="dialog"><button class="primary" data-t="close"></button></form></dialog>
+<dialog id="confirm"><p id="confirmText"></p><div class="pair"><button type="button" id="confirmNo" data-t="no"></button><button type="button" id="confirmYes" class="primary" data-t="yes"></button></div></dialog>
+
+<script src="../music.js"></script>
+<script type="module" src="./ui.mjs"></script>
+</body>
+</html>

@@ -1,67 +1,511 @@
-import {createGame,command,step,restore,snapshot,TYPES,WIDTH,HEIGHT,TPS,TOTAL_WAVES,buildingAt,quoteBuild,quoteCamp}from './core.mjs';
-import {paint,hero,icon,boardGeometry,cellAt}from './render.mjs';
-const $=id=>document.getElementById(id),SAVE='walls-at-dawn.solo.v1',ROOM='walls-at-dawn.room.v1';let state=null,paused=false,speed=1,selectedType='wall',group='defense',selectedId=null,pointerHover=null,keyboardCell={x:8,y:8},keyboardMode=true,zoom=1,offX=0,offY=0,lastFrame=0,acc=0,lastSave=0,endShown=false,noticeUntil=0,room=null,network=null,polling=false,pollTimer=null,seq=0,viewEpoch=0,confirmAction=null,revision=-1,netQueue=Promise.resolve();
-const board=$('board'),ctx=board.getContext('2d'),pointers=new Map();let gesture=null,lastCell=null,panMode=false;const nameFor=id=>id===0?'전초기지':TYPES[state?.buildings.find(b=>b.id===id)?.type]?.name||'';
-function toast(text){$('notice').textContent=text;noticeUntil=performance.now()+5000;}
-function storageGet(k){try{return localStorage.getItem(k);}catch{return null;}}
-function storagePut(k,v){try{localStorage.setItem(k,v);return localStorage.getItem(k)===v;}catch{return false;}}
-function storageRemove(k){try{localStorage.removeItem(k);}catch{}}
-function setTab(coop){$('soloPane').hidden=coop;$('coopPane').hidden=!coop;for(const [id,on]of[['soloTab',!coop],['coopTab',coop]]){$(id).classList.toggle('active',on);$(id).setAttribute('aria-selected',String(on));}}
-$('soloTab').onclick=()=>setTab(false);$('coopTab').onclick=()=>setTab(true);$('helpButton').onclick=()=>{cancelGesture();$('help').showModal();};$('help').addEventListener('close',()=>board.focus());
-function ask(title,text,fn){cancelGesture();$('confirmTitle').textContent=title;$('confirmText').textContent=text;confirmAction=fn;$('confirm').showModal();$('confirmNo').focus();}
-$('confirmNo').onclick=()=>{$('confirm').close();confirmAction=null;};$('confirmYes').onclick=()=>{const fn=confirmAction;confirmAction=null;$('confirm').close();fn?.();};
-function save(){if(!state||room||state.phase==='site')return;if(!storagePut(SAVE,JSON.stringify(snapshot(state)))){toast('기기 저장이 차단되어 있습니다. 창을 닫으면 원정이 사라질 수 있어요.');}}
-function refreshResume(){const s=storageGet(SAVE);$('resumeSolo').hidden=!s;$('rejoinRoom').hidden=!storageGet(ROOM);}
-function startView(s){viewEpoch++;$('multiplayerPanel').hidden=!room;state=s;paused=false;speed=1;acc=0;lastFrame=0;endShown=false;selectedId=null;pointerHover=null;keyboardCell={x:s.base?.x||8,y:s.base?.y||8};keyboardMode=true;zoom=1;offX=offY=0;panMode=false;$('speedButton').textContent='1×';$('zoomLabel').textContent='100%';$('panButton').setAttribute('aria-pressed','false');$('landing').hidden=true;$('game').hidden=false;$('endDialog').open&&$('endDialog').close();cancelGesture();setGroup('defense');resize();renderHUD();board.focus();}
-function stopNetwork(){viewEpoch++;clearTimeout(pollTimer);pollTimer=null;network?.abort();network=null;polling=false;}
-function backToLobby(){save();cancelGesture();stopNetwork();state=null;room=null;$('game').hidden=true;$('landing').hidden=false;$('pauseOverlay').hidden=true;$('endDialog').open&&$('endDialog').close();refreshResume();$('startSolo').focus();}
-function newRun(){if(room){toast('협동 원정이 끝났습니다. 로비에서 새 방을 만들어 주세요.');backToLobby();return;}storageRemove(SAVE);startView(createGame($('seedInput').value||'새벽의 숲',$('difficulty').value));}
-$('startSolo').onclick=()=>{room=null;if(storageGet(SAVE))ask('새 원정을 시작할까요?','이 기기의 이전 솔로 저장을 새 원정으로 바꿉니다.',newRun);else newRun();};
-$('resumeSolo').onclick=()=>{try{room=null;startView(restore(JSON.parse(storageGet(SAVE))));toast('저장한 방어선을 이어갑니다.');}catch{$('lobbyError').textContent='저장을 읽지 못했습니다. 기존 저장은 지우지 않았어요. 새 원정을 시작할 수 있습니다.';}};
-$('newRun').onclick=()=>{if(room){backToLobby();return;}newRun();};$('endLobby').onclick=backToLobby;
-$('menuButton').onclick=()=>ask('로비로 돌아갈까요?',room?'협동 원정은 서버에서 계속됩니다. 같은 기기의 재접속 버튼으로 돌아올 수 있어요.':'현재 솔로 원정을 저장한 뒤 로비로 돌아갑니다.',backToLobby);
-function pause(){if(room){if(room.host!==room.me){toast('방장만 협동 원정을 멈출 수 있습니다.');return;}sendNet('pause',{paused:!paused});return;}paused=!paused;cancelGesture();renderHUD();}
-$('pauseButton').onclick=pause;$('unpauseButton').onclick=pause;$('speedButton').onclick=()=>{if(room)return;speed=speed===1?2:1;$('speedButton').textContent=`${speed}×`;};
-$('nextWave').onclick=()=>execute({type:'ready'});
-function setGroup(g){group=g;selectedId=null;selectedType=g==='defense'?'wall':g==='economy'?'mill':null;for(const b of document.querySelectorAll('[data-group]')){b.classList.toggle('active',b.dataset.group===g);b.setAttribute('aria-selected',String(b.dataset.group===g));}buildButtons();}
-for(const b of document.querySelectorAll('[data-group]'))b.onclick=()=>setGroup(b.dataset.group);
-function cost(t){return `목${t.wood} 돌${t.stone}${t.ember?' 불'+t.ember:''}`;}
-function buildButtons(){const list=$('buildList');list.replaceChildren();if(group==='inspect'){$('toolDescription').textContent='건물을 누르면 수리·강화·철거를 선택할 수 있습니다.';return;}for(const [key,t]of Object.entries(TYPES)){if((group==='economy')!==['mill','quarry','hearth','store'].includes(key))continue;const b=document.createElement('button');b.className='build-choice';b.dataset.type=key;b.setAttribute('aria-pressed',String(key===selectedType));const img=document.createElement('img');img.className='icon';img.src=icon(key);img.alt='';const title=document.createElement('b');title.textContent=t.name;const small=document.createElement('small');small.textContent=cost(t);b.append(img,title,small);b.onclick=()=>{cancelGesture();selectedType=key;selectedId=null;buildButtons();};b.classList.toggle('active',selectedType===key);list.append(b);}$('toolDescription').textContent=TYPES[selectedType]?.desc||'';}
-function updateBuildCosts(){if(!state)return;for(const b of $('buildList').children){const t=TYPES[b.dataset.type];b.querySelector('small')?.classList.toggle('cost-high',['wood','stone','ember'].some(k=>state[k]<(t[k]||0)));}}
-function choose(x,y){if(!state||paused||$('help').open||$('confirm').open||room?.status==='lobby')return;if(state.phase==='site'){execute({type:'camp',x,y});return;}if(group==='inspect'){const b=buildingAt(state,x,y);selectedId=state.base&&Math.hypot(x-state.base.x,y-state.base.y)<1.4?0:b?.id??null;renderHUD();return;}if(selectedType){const result=execute({type:'build',building:selectedType,x,y});if(result?.ok===false)toast(result.error);}}
-function execute(c){if(room)return sendNet('action',{command:c});const r=command(state,c);if(!r.ok)toast(r.error);else{state._route=null;save();renderHUD();}return r;}
-for(const [id,type]of[['repairButton','repair'],['upgradeButton','upgrade'],['sellButton','sell']])$(id).onclick=()=>{if(selectedId===null)return;const c={type,id:selectedId};if(type==='sell')ask('건물을 철거할까요?','기본 건설 목재·석재의 절반을 돌려받습니다. 강화 비용은 돌아오지 않아요.',()=>execute(c));else execute(c);};
-function resize(){const r=board.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width||!r.height)return;board.width=Math.round(r.width*d);board.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);}
-new ResizeObserver(resize).observe(board);addEventListener('resize',resize);
-function cellFrom(ev){const r=board.getBoundingClientRect();return cellAt(ev.clientX-r.left,ev.clientY-r.top,boardGeometry(r.width,r.height,zoom,offX,offY));}
-function cancelGesture(){pointers.clear();gesture=null;lastCell=null;}
-// Pointer preview is transient; the keyboard owns a separate persistent selected cell.
-function hoverAt(e){keyboardMode=false;const p=cellFrom(e);pointerHover=p.x<0||p.x>=WIDTH||p.y<0||p.y>=HEIGHT?null:p;}
-function activeHover(){const p=keyboardMode&&document.activeElement===board?keyboardCell:pointerHover;if(!p||!state)return null;return {...p,error:state.phase==='site'?quoteCamp(state,p.x,p.y):selectedType?quoteBuild(state,selectedType,p.x,p.y):null};}
-function paintPath(from,to){if(!from||!to)return;let x=from.x,y=from.y,dx=Math.abs(to.x-x),dy=Math.abs(to.y-y),sx=x<to.x?1:-1,sy=y<to.y?1:-1,err=dx-dy,guard=0;while((x!==to.x||y!==to.y)&&guard++<100){let e2=2*err;if(e2>-dy){err-=dy;x+=sx;}if(e2<dx){err+=dx;y+=sy;}if(x>=0&&y>=0&&x<WIDTH&&y<HEIGHT)choose(x,y);}}
-board.addEventListener('pointerdown',e=>{if(e.button!==0||!state||!e.isPrimary&&pointers.size===0)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});board.setPointerCapture(e.pointerId);board.focus({preventScroll:true});if(pointers.size===2){const a=[...pointers.values()];gesture={kind:'pinch',distance:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),zoom,cx:(a[0].x+a[1].x)/2,cy:(a[0].y+a[1].y)/2,ox:offX,oy:offY};lastCell=null;return;}gesture={kind:panMode?'pan':'build',id:e.pointerId,x:e.clientX,y:e.clientY,ox:offX,oy:offY,moved:false};hoverAt(e);lastCell=cellFrom(e);// Wall placement is deferred, so a second finger can begin a pinch without spending resources.
+/* Screens, buttons, touch and keys. The rules live in core.mjs; nothing here decides what happens in a run. */
+import * as C from './core.mjs';
+import * as M from './meta.mjs';
+import * as Art from './art.mjs';
+import { createRenderer, cellAt, toScreen, screenSide } from './render.mjs';
+import * as Sfx from './sfx.mjs';
+import { initLang, setLang, currentLang, t, placeName, placeNote, wallName } from './i18n.mjs';
+
+const $ = id => document.getElementById(id);
+const META_KEY = 'walls-at-dawn.v2', RUN_KEY = 'walls-at-dawn.run.v2', OLD_KEY = 'walls-at-dawn.solo.v1', SOUND_KEY = 'walls-at-dawn.sound';
+const board = $('board'), renderer = createRenderer(board);
+
+// ---------------------------------------------------------------- storage
+const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+let warned = false;
+function write(k, v) {
+  try { localStorage.setItem(k, v); } catch { if (!warned) warned = true, toast(t('noSave')), $('homeMessage').textContent = t('noSave'); }
+}
+const erase = k => { try { localStorage.removeItem(k); } catch { /* nothing to do */ } };
+let meta = M.newMeta(), metaBroken = false;
+function loadMeta() {
+  const raw = read(META_KEY);
+  if (!raw) return;
+  try { meta = M.restoreMeta(JSON.parse(raw)); } catch { metaBroken = true; write(META_KEY + '.broken', raw); }
+}
+const saveMeta = () => write(META_KEY, JSON.stringify(meta));
+function savedRun() {
+  const raw = read(RUN_KEY);
+  if (!raw) return null;
+  try { return C.restore(JSON.parse(raw)); } catch { return null; }
+}
+function saveRun() {
+  if (!run || run.phase === 'lost') return;
+  write(RUN_KEY, JSON.stringify(C.snapshot(run)));
+}
+
+// ---------------------------------------------------------------- state of the screen
+let run = null, tool = 'wall', picked = null, hover = null, cursor = null, speed = 1, frameAt = 0, acc = 0, savedAt = 0,
+  paused = false, press = null, chosen = 0, soundOn = read(SOUND_KEY) !== '0', toastTimer = 0, hudKey = '', result = null;
+
+const dialogs = ['perk', 'end', 'menu', 'help', 'confirm'].map($);
+const anyDialog = () => dialogs.some(d => d.open);
+function open(d) { if (!d.open) d.showModal(); }
+function shut(d) { if (d.open) d.close(); }
+
+function toast(text, ms = 2200) {
+  $('toast').textContent = text; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').textContent = ''; }, ms);
+}
+function ask(text, then) {
+  $('confirmText').textContent = text;
+  $('confirmYes').onclick = () => { shut($('confirm')); then(); };
+  open($('confirm'));
+}
+$('confirmNo').onclick = () => shut($('confirm'));
+
+// ---------------------------------------------------------------- words and sound
+function paintWords() {
+  document.documentElement.lang = currentLang();
+  document.title = currentLang() === 'en' ? 'Walls at Dawn · 성벽의 새벽' : '성벽의 새벽 · Walls at Dawn';
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  $('langButton').textContent = t('otherLang');
+  $('soundHome').textContent = $('soundMenu').textContent = t(soundOn ? 'soundOn' : 'soundOff');
+  $('menuButton').setAttribute('aria-label', t('menu'));
+  $('pauseButton').setAttribute('aria-label', t('pause'));
+  $('closePicked').setAttribute('aria-label', t('close'));
+  board.setAttribute('aria-label', t('board'));
+  $('helpBody').replaceChildren(...t('helpBody').flatMap(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; return [dt, dd]; }));
+}
+function music(mood) { window.GameMusic?.mood(mood); }
+function applySound() {
+  Sfx.setSound(soundOn); window.GameMusic?.sound(soundOn);
+}
+function toggleSound() {
+  soundOn = !soundOn; write(SOUND_KEY, soundOn ? '1' : '0'); applySound(); Sfx.wake(); paintWords();
+}
+$('soundHome').onclick = $('soundMenu').onclick = toggleSound;
+$('langButton').onclick = () => { setLang(currentLang() === 'en' ? 'ko' : 'en'); paintWords(); renderHome(); };
+$('helpHome').onclick = $('helpMenu').onclick = () => open($('help'));
+addEventListener('pointerdown', () => Sfx.wake(), { capture: true });
+addEventListener('keydown', () => Sfx.wake(), { capture: true });
+
+// ---------------------------------------------------------------- home
+function renderHome() {
+  if (!M.unlocked(meta, chosen)) chosen = 0;
+  $('places').replaceChildren(...C.STAGES.map((stage, i) => {
+    const b = document.createElement('button'), open_ = M.unlocked(meta, i);
+    b.type = 'button'; b.className = 'place'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(i === chosen)); b.disabled = !open_;
+    const name = document.createElement('strong'), note = document.createElement('small'), stars = document.createElement('span'), best = document.createElement('span');
+    name.textContent = `${i + 1}. ${placeName(stage.id)}`; note.textContent = open_ ? placeNote(stage.id) : t('locked');
+    stars.className = 'stars'; stars.textContent = '★'.repeat(meta.stars[i]) + '☆'.repeat(3 - meta.stars[i]);
+    best.className = 'best'; best.textContent = !open_ ? '' : meta.best[i] ? t('best', { n: meta.best[i] }) : t('untried');
+    b.append(name, stars, note, best);
+    b.onclick = () => { chosen = i; renderHome(); };
+    return b;
+  }));
+  $('light').textContent = t('light', { n: M.light(meta) });
+  $('upgrades').replaceChildren(...C.UPGRADES.map(id => {
+    const row = document.createElement('div'), text = document.createElement('div'), name = document.createElement('strong'), effect = document.createElement('small'), buy = document.createElement('button');
+    row.className = 'upgrade';
+    const per = { gold: 30, wall: 8, tower: 8, mine: 8, repair: 10 }[id], lv = meta.up[id], price = M.upgradePrice(lv);
+    name.textContent = `${t('up_' + id)} ${lv || ''}`.trim(); effect.textContent = t(`up_${id}_e`, { n: per * lv }) + ' → ' + t(`up_${id}_e`, { n: per * (lv + 1) });
+    buy.type = 'button'; buy.dataset.up = id; buy.textContent = t('buy', { n: price }); buy.disabled = M.light(meta) < price;
+    buy.onclick = () => { if (M.buyUpgrade(meta, id)) { saveMeta(); Sfx.play('upgrade'); renderHome(); } };
+    text.append(name, effect); row.append(text, buy); return row;
+  }));
+  const saved = savedRun();
+  $('resumeSolo').hidden = !saved;
+  if (saved) $('resumeSolo').textContent = t(saved.phase === 'night' ? 'resume' : 'resumeDay', { place: placeName(C.STAGES[saved.stage].id), n: saved.night });
+  $('startSolo').textContent = t('start', { place: placeName(C.STAGES[chosen].id) });
+  $('startSolo').classList.toggle('primary', !saved);
+  $('homeMessage').textContent = metaBroken || read(RUN_KEY) && !saved ? t('badSave') : !saved && !meta.runs && read(OLD_KEY) ? t('oldSave') : '';
+}
+
+/** The little picture on the front: a walled keep and what is coming for it. */
+function paintScene(now) {
+  const canvas = $('scene'), c = canvas.getContext('2d'), s = 76;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  Art.drawGround(c, s, 10, 5, 'meadow', (x, y) => (x === 0 && y < 2) || (x === 9 && y > 2) ? 3 : x === 8 && y === 0 ? 1 : 0);
+  const at = (x, y) => [(x + .5) * s, (y + .5) * s];
+  const walls = [[2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [2, 2], [7, 2], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3]];
+  const has = (x, y) => walls.some(w => w[0] === x && w[1] === y);
+  const draw = ([x, y]) => Art.drawWall(c, s, ...at(x, y), x < 5 ? 3 : 4, [[0, -1], [1, 0], [0, 1], [-1, 0]].reduce((m, [dx, dy], n) => has(x + dx, y + dy) ? m | 1 << n : m, 0));
+  walls.filter(w => w[1] === 1).forEach(draw);
+  walls.filter(w => w[1] === 2).forEach(draw);
+  Art.drawTower(c, s, ...at(3, 2), 'arrow', 3, 'a', now); Art.drawKeep(c, s, ...at(4.5, 2.05), 2, now); Art.drawTower(c, s, ...at(6, 2), 'cannon', 3, 'a', now);
+  walls.filter(w => w[1] === 3).forEach(draw);
+  Art.drawBuilder(c, s, ...at(5.5, 2.4), now, true, false);
+  const foe = (k, x, y, id) => Art.drawEnemy(c, s, { k, id, slow: 0 }, ...at(x, y), now);
+  const step = Math.sin(now * .0012) * .15;
+  foe('shade', 1.1 + step, 2, 1); foe('shade', .4 + step, 3.1, 4); foe('brute', 8.4 - step, 2.1, 2); foe('wolf', 4.3, 4.1 - step, 3); foe('bat', 8.2 - step, .9, 5);
+  const dusk = c.createRadialGradient(5 * s, 2.4 * s, s, 5 * s, 2.4 * s, 6 * s);
+  dusk.addColorStop(0, 'rgba(255,176,80,.06)'); dusk.addColorStop(1, 'rgba(14,20,58,.62)');
+  c.fillStyle = dusk; c.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+function showHome() {
+  run = null; picked = null; dialogs.forEach(shut);
+  $('game').hidden = true; $('home').hidden = false;
+  renderHome(); music('menu'); scrollTo(0, 0);
+}
+
+// ---------------------------------------------------------------- a run
+function enter(state, resumed) {
+  run = state; tool = 'wall'; picked = null; hover = null; cursor = null; acc = 0; hudKey = ''; result = null;
+  paused = resumed && run.phase === 'night';
+  dialogs.forEach(shut);
+  $('home').hidden = true; $('game').hidden = false;
+  renderer.reset(); resize(); paintTools(); hud(true);
+  music(run.phase === 'night' ? 'play' : 'calm');
+  if (paused) open($('menu'));
+  if (run.phase === 'perk') showPerks();
+  if (run.phase === 'won') finish();
+}
+function startNew() {
+  const old = savedRun();
+  const begin = () => {
+    if (old) { M.settle(meta, old); erase(RUN_KEY); }
+    const state = C.createRun(chosen, meta.up, `${chosen}-${Date.now()}`);
+    meta.runs++; saveMeta();
+    enter(state, false); saveRun();
+  };
+  if (old) ask(t('replaceAsk'), begin); else begin();
+}
+$('startSolo').onclick = startNew;
+$('resumeSolo').onclick = () => { const s = savedRun(); if (s) enter(s, true); else renderHome(); };
+
+/** The run is over (or has just been won): pay for it and say how it went. */
+function finish() {
+  const won = run.phase === 'won', before = M.unlocked(meta, run.stage + 1);
+  result = M.settle(meta, run); saveMeta();
+  if (won) saveRun(); else erase(RUN_KEY);
+  picked = null; shut($('menu'));
+  $('endTitle').textContent = won ? t('won', { place: placeName(C.STAGES[run.stage].id) }) : t('lost');
+  $('endSub').textContent = won ? t('wonSub') : t('lostSub', { n: result.lasted });
+  $('endStars').replaceChildren(...[1, 2, 3].map(n => {
+    const span = document.createElement('span'); span.textContent = t('star' + n);
+    const got = n === 1 ? meta.stars[run.stage] > 0 : result.lasted >= C.NIGHTS && (n === 2 ? run.stats.keepLow >= .7 : run.stats.lost <= 6);
+    if (got) span.className = 'got';
+    return span;
+  }));
+  $('endLight').textContent = t('gained', { n: result.gained });
+  $('endStats').textContent = `${t('kills', { n: run.stats.kills })} · ${t('lostWalls', { n: run.stats.lost })}`;
+  $('endNews').textContent = !before && M.unlocked(meta, run.stage + 1) && C.STAGES[run.stage + 1] ? t('opened', { place: placeName(C.STAGES[run.stage + 1].id) }) : '';
+  $('endGoOn').hidden = !won;
+  music('menu'); Sfx.play(won ? 'win' : 'lose');
+  open($('end'));
+}
+$('endGoOn').onclick = () => { shut($('end')); act({ type: 'endless' }); };
+$('endAgain').onclick = () => { chosen = run.stage; erase(RUN_KEY); shut($('end')); run = null; startNew(); };
+$('endHome').onclick = () => { erase(RUN_KEY); showHome(); };
+
+function showPerks() {
+  $('perkSub').textContent = t('perkSub', { n: run.dawnGold || 0 });
+  $('perkCards').replaceChildren(...run.offers.map(id => {
+    const b = document.createElement('button'), name = document.createElement('strong'), note = document.createElement('small');
+    b.type = 'button'; b.className = 'perk'; b.dataset.perk = id;
+    name.textContent = t('p_' + id) + (run.perks[id] ? ` ×${run.perks[id] + 1}` : '');
+    note.textContent = t(`p_${id}_d`, { n: 110 + 15 * run.night });
+    b.append(name, note);
+    b.onclick = () => { shut($('perk')); act({ type: 'perk', id }); };
+    return b;
+  }));
+  open($('perk'));
+}
+
+/** Every command goes through here so that sound, effects, saving and the screen stay in step. */
+function act(command, quiet) {
+  if (!run) return { ok: false };
+  const before = picked && run.cells[C.idx(picked.x, picked.y)]?.lv, night = run.night;
+  const r = C.command(run, command);
+  if (!r.ok) {
+    if (!quiet) { toast(t({ gold: 'e_gold', ground: 'e_ground', edge: 'e_edge', taken: 'e_taken', foe: 'e_foe', whole: 'e_whole' }[r.error] || 'e_other')); Sfx.play('deny'); }
+    return r;
+  }
+  const now = performance.now(), { type, x, y } = command;
+  if (type === 'build') Sfx.play('build');
+  if (type === 'rebuild') Sfx.play('build');
+  if (type === 'sell' || type === 'repair') Sfx.play('build');
+  if (type === 'upgrade') {
+    const cell = run.cells[C.idx(x, y)], keep = x === C.KEEP.x && y === C.KEEP.y;
+    const evolved = cell?.br && cell.lv === C.BRANCH_LEVEL && before === C.BRANCH_LEVEL - 1;
+    Sfx.play(evolved ? 'evolve' : 'upgrade');
+    renderer.burst(x, y, evolved ? '#8fe3ff' : '#ffd45c', now);
+    renderer.say(x, y, keep ? t('lv', { n: run.keepLevel }) : evolved ? t(`b_${cell.k}_${cell.br}`) : cell.k === 'wall' ? wallName(cell.lv) : t('lv', { n: cell.lv }), '#fff0b8', now);
+  }
+  if (type === 'upgradeWalls') {
+    Sfx.play('upgrade');
+    let first = true;
+    run.cells.forEach((c, i) => { if (c?.k === 'wall' && c.lv === r.lv) { renderer.burst(i % C.W, Math.floor(i / C.W), '#ffd45c', now); if (first) first = false; } });
+    toast(`${wallName(r.lv)} ×${r.count}`);
+  }
+  if (type === 'night') {
+    picked = null;
+    const boss = C.isBossNight(run.night);
+    Sfx.play(boss ? 'boss' : 'night'); music(boss ? 'tense' : 'play');
+  }
+  if (type === 'perk') music('calm');
+  if (type === 'endless') showPerks();
+  if (night !== run.night) acc = 0;
+  saveRun(); hud(true);
+  return r;
+}
+
+// ---------------------------------------------------------------- the panels
+function paintTools() {
+  $('palette').replaceChildren(...C.BUILD_ORDER.map((kind, n) => {
+    const b = document.createElement('button'), icon = document.createElement('canvas'), name = document.createElement('span'), price = document.createElement('em');
+    b.type = 'button'; b.className = 'tool'; b.dataset.tool = kind; b.title = `${t('d_' + kind)} (${n + 1})`;
+    icon.width = icon.height = 96;
+    const c = icon.getContext('2d');
+    if (kind === 'wall') Art.drawWall(c, 88, 48, 60, 1, 10);
+    else if (kind === 'mine') Art.drawMine(c, 84, 48, 52, 1);
+    else Art.drawTower(c, 84, 48, 60, kind, 1, '');
+    name.textContent = t(kind);
+    b.append(icon, name, price);
+    b.onclick = () => { tool = kind; toast(t('d_' + kind)); hud(true); };
+    return b;
+  }));
+}
+const pickedCell = () => picked && run.cells[C.idx(picked.x, picked.y)];
+const isKeep = p => p.x === C.KEEP.x && p.y === C.KEEP.y;
+
+function actionButton(id, label, note, onClick, off) {
+  return { id, label, note, onClick, off };
+}
+let actionKey = '';
+function paintPicked() {
+  const p = picked, cell = pickedCell();
+  if (p && !cell && !isKeep(p)) picked = null;
+  $('picked').hidden = !picked; $('tools').hidden = !!picked;
+  if (!picked) { actionKey = ''; return; }
+  const list = [], { x, y } = picked;
+  if (isKeep(picked)) {
+    const price = C.keepCost(run);
+    $('pickedName').textContent = `${t('keepName')} · ${t('lv', { n: run.keepLevel })}`;
+    $('pickedInfo').textContent = `${t('hp', { a: Math.ceil(run.keepHp), b: C.keepMax(run) })} · ${t('perSec', { n: 1.5 + run.keepLevel - 1 })}`;
+    list.push(actionButton('raise', t('raise', { n: price }), '', () => act({ type: 'upgrade', x, y }), run.gold < price));
+  } else {
+    const max = C.maxHp(run, cell.k, cell.lv), mend = C.repairCost(run, cell);
+    $('pickedName').textContent = `${cell.k === 'wall' ? wallName(cell.lv) : cell.br ? t(`b_${cell.k}_${cell.br}`) : t(cell.k)} · ${t('lv', { n: cell.lv })}`;
+    let info = t('hp', { a: Math.ceil(cell.hp), b: max });
+    if (cell.k === 'mine') info += ' · ' + t('perSec', { n: C.mineIncome(run, cell, C.idx(x, y)).toFixed(1) });
+    if (cell.k === 'wall' && (cell.lv >= 5 || run.perks.thorns)) info += ' · ' + t('thornsInfo');
+    $('pickedInfo').textContent = info;
+    const price = C.upgradeCost(cell);
+    if (C.KINDS[cell.k].tower && cell.lv + 1 === C.BRANCH_LEVEL) {
+      for (const br of ['a', 'b']) list.push(actionButton('raise-' + br, `${t(`b_${cell.k}_${br}`)} ${price}`, t(`b_${cell.k}_${br}_d`), () => act({ type: 'upgrade', x, y, br }), run.gold < price));
+    } else list.push(actionButton('raise', t('raise', { n: price }), cell.k === 'wall' ? `→ ${wallName(cell.lv + 1)}` : '', () => act({ type: 'upgrade', x, y }), run.gold < price));
+    if (mend && run.phase === 'night') list.push(actionButton('mend', t('mend', { n: mend }), '', () => act({ type: 'repair', x, y }), run.gold < mend));
+    list.push(actionButton('sell', t('sell', { n: C.sellValue(run, cell) }), '', () => { if (act({ type: 'sell', x, y }).ok) picked = null, hud(true); }));
+  }
+  // buttons are rebuilt only when what they say changes, so that a press is never lost mid-air
+  const key = JSON.stringify(list.map(a => [a.id, a.label, a.note, !!a.off, x, y, currentLang()]));
+  if (key === actionKey) return;
+  actionKey = key;
+  $('pickedActions').replaceChildren(...list.map(a => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.action = a.id; b.textContent = a.label; b.disabled = !!a.off;
+    if (a.note) { const s = document.createElement('small'); s.textContent = a.note; b.append(s); }
+    b.onclick = a.onClick;
+    return b;
+  }));
+}
+$('closePicked').onclick = () => { picked = null; hud(true); };
+$('nightButton').onclick = () => act({ type: 'night' });
+$('wallsButton').onclick = () => act({ type: 'upgradeWalls' });
+$('rebuildButton').onclick = () => act({ type: 'rebuild' });
+
+/** The first day of a first run: where walls are still missing from the fence. */
+function guideCells() {
+  if (meta.runs > 1 || run.stage || run.night || run.phase !== 'day') return null;
+  const gaps = [[0, -2], [-2, 0], [1, 2]].map(([dx, dy]) => ({ x: C.KEEP.x + dx, y: C.KEEP.y + dy })).filter(p => !run.cells[C.idx(p.x, p.y)]);
+  return gaps.length ? gaps : null;
+}
+function sideNames() { const L = renderer.layout(); return [...new Set(run.sides.map(d => t('side')[screenSide(L, d)]))].join(', '); }
+function lineText() {
+  const first = meta.runs <= 1 && !run.stage;
+  if (run.phase === 'night') {
+    if (C.isBossNight(run.night)) return t('bossNext', { name: t(run.night % 10 ? 'e_giant' : 'e_devourer') });
+    return first && run.night === 1 ? t('guideMend') : '';
+  }
+  if (first && !run.night) {
+    if (guideCells()) return t('guideGap');
+    if (!run.cells.some(c => c?.k === 'arrow')) return t('guideTower');
+  }
+  if (C.openPath(run)) return { text: t('gap'), alert: true };
+  const plan = C.nightPlan(run, run.night + 1);
+  if (plan.boss) return t('bossNext', { name: t('e_' + plan.boss) });
+  const newcomer = plan.foes.find(k => !C.nightPlan(run, run.night).foes.includes(k) && t('h_' + k) !== 'h_' + k);
+  if (newcomer && run.night) return `${t('newFoe', { name: t('e_' + newcomer) })}. ${t('h_' + newcomer)}`;
+  return first && !run.night ? t('guideNight') : t('from', { sides: sideNames() });
+}
+
+function hud(force) {
+  if (!run) return;
+  const day = run.phase !== 'night';
+  const left = Math.max(0, Math.ceil((run.dawnAt - run.tick) / C.TPS));
+  $('nightText').textContent = !run.night && day ? t('day') : run.endless ? t('endless', { n: run.night }) : t('nightOf', { n: run.night, m: C.NIGHTS });
+  $('clockText').textContent = day ? (run.night ? t('day') : placeName(C.STAGES[run.stage].id)) : left ? t('toDawn', { t: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` }) : t('sunrise');
+  $('gold').textContent = Math.floor(run.gold);
+  $('rate').textContent = t('perSec', { n: +C.income(run).toFixed(1) });
+  $('keepFill').style.width = Math.max(0, Math.min(100, run.keepHp / C.keepMax(run) * 100)) + '%';
+  $('speedButton').textContent = speed + '×';
+  $('speedButton').setAttribute('aria-label', t('speed', { n: speed }));
+  for (const b of $('palette').children) {
+    const price = C.buildCost(run, b.dataset.tool);
+    b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
+    b.classList.toggle('poor', run.gold < price);
+    if (b.lastChild.textContent !== String(price)) b.lastChild.textContent = price;
+  }
+  const rubble = Object.entries(run.rubble).filter(([i]) => !run.cells[i]);
+  $('rebuildButton').hidden = !rubble.length;
+  if (rubble.length) { const total = rubble.reduce((n, [, r]) => n + C.rubbleCost(r), 0); $('rebuildButton').textContent = t('rebuild', { n: total }); $('rebuildButton').disabled = run.gold < Math.min(...rubble.map(([, r]) => C.rubbleCost(r))); }
+  const walls = run.cells.filter(c => c?.k === 'wall');
+  $('wallsButton').hidden = !walls.length;
+  if (walls.length) {
+    const low = Math.min(...walls.map(c => c.lv)), all = walls.filter(c => c.lv === low).length * C.upgradeCost({ k: 'wall', lv: low });
+    $('wallsButton').textContent = t('raiseWalls', { n: all }); $('wallsButton').disabled = run.gold < C.upgradeCost({ k: 'wall', lv: low });
+  }
+  $('nightButton').hidden = run.phase !== 'day';
+  paintPicked();
+  const key = [run.phase, run.night, currentLang(), Object.keys(run.rubble).length, walls.length, run.cells.filter(Boolean).length, renderer.layout().turned].join();
+  if (force || key !== hudKey) {
+    hudKey = key;
+    const line = lineText(), alert = typeof line === 'object';
+    $('line').textContent = alert ? line.text : line;
+    $('line').classList.toggle('alert', alert);
+  }
+}
+
+// ---------------------------------------------------------------- touch, mouse, keys
+function resize() {
+  const box = $('field').getBoundingClientRect();
+  if (box.width && box.height) renderer.resize(box.width, box.height);
+  if (run) hud(true);
+}
+new ResizeObserver(resize).observe($('field'));
+
+function cellFrom(e) {
+  const r = board.getBoundingClientRect(), L = renderer.layout();
+  return cellAt(L, (e.clientX - r.left) * L.width / r.width, (e.clientY - r.top) * L.height / r.height);
+}
+/** One press on one cell: look at what is there, or build the chosen thing. */
+function tap(p) {
+  if (!run || anyDialog() || !p || !['day', 'night'].includes(run.phase)) return;
+  const i = C.idx(p.x, p.y), cell = run.cells[i];
+  if (cell || isKeep(p)) {
+    picked = { ...p };
+    if (cell && run.phase === 'night' && cell.hp < C.maxHp(run, cell.k, cell.lv)) act({ type: 'priority', ...p }, true);
+    hud(true); return;
+  }
+  if (picked) { picked = null; hud(true); return; }
+  const r = run.rubble[i];
+  if (r && r.k === tool) { act({ type: 'rebuild', ...p }); return; }
+  act({ type: 'build', kind: tool, ...p });
+}
+board.addEventListener('pointerdown', e => {
+  if (!run || e.button > 0 || !e.isPrimary) return;
+  const p = cellFrom(e);
+  press = { id: e.pointerId, from: p, last: p, painting: false };
+  hover = p; cursor = null;
+  try { board.setPointerCapture(e.pointerId); } catch { /* a synthetic event */ }
 });
-board.addEventListener('pointermove',e=>{if(!state)return;hoverAt(e);if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(gesture?.kind==='pinch'&&pointers.size===2){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);zoom=Math.max(1,Math.min(3,gesture.zoom*d/gesture.distance));offX=gesture.ox+(a[0].x+a[1].x)/2-gesture.cx;offY=gesture.oy+(a[0].y+a[1].y)/2-gesture.cy;clampPan();return;}if(gesture?.id!==e.pointerId)return;gesture.moved ||= Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>8;if(gesture.kind==='pan'){offX=gesture.ox+e.clientX-gesture.x;offY=gesture.oy+e.clientY-gesture.y;clampPan();return;}if(selectedType==='wall'&&state.phase!=='site'&&gesture.moved){if(!gesture.started){choose(lastCell.x,lastCell.y);gesture.started=true;}let p=cellFrom(e);if(p.x!==lastCell?.x||p.y!==lastCell?.y)paintPath(lastCell,p);lastCell=p;}});
-function endPointer(e){const g=gesture;pointers.delete(e.pointerId);if(g?.kind==='pinch'){if(!pointers.size)gesture=null;return;}if(g?.id!==e.pointerId)return;if(e.type==='pointerup'&&g.kind==='build'&&!g.moved){let p=cellFrom(e);choose(p.x,p.y);}gesture=null;lastCell=null;}
-board.addEventListener('pointerup',endPointer);board.addEventListener('pointercancel',endPointer);board.addEventListener('lostpointercapture',endPointer);board.addEventListener('pointerleave',()=>{if(!pointers.size)pointerHover=null;});board.addEventListener('focus',()=>{if(!pointers.size)keyboardMode=true;});
-function clampPan(){const r=board.getBoundingClientRect();offX=Math.max(-r.width*(zoom-1)/2,Math.min(r.width*(zoom-1)/2,offX));offY=Math.max(-r.height*(zoom-1)/2,Math.min(r.height*(zoom-1)/2,offY));$('zoomLabel').textContent=`${Math.round(zoom*100)}%`;}
-$('panButton').onclick=()=>{cancelGesture();panMode=!panMode;$('panButton').setAttribute('aria-pressed',String(panMode));};$('zoomIn').onclick=()=>{zoom=Math.min(3,zoom+.25);clampPan();};$('zoomOut').onclick=()=>{zoom=Math.max(1,zoom-.25);clampPan();};
-board.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoom=Math.max(1,Math.min(3,zoom+Math.sign(-e.deltaY)*.1));clampPan();},{passive:false});
-board.addEventListener('keydown',e=>{if(!state||$('help').open||$('confirm').open)return;if(e.key==='Escape'){e.preventDefault();pause();return;}const arrows=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];if(arrows.includes(e.key)||e.code==='Space'){e.preventDefault();if(pointers.size)return;keyboardMode=true;if(arrows.includes(e.key)){keyboardCell.x=Math.max(1,Math.min(WIDTH-2,keyboardCell.x+(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0)));keyboardCell.y=Math.max(1,Math.min(HEIGHT-2,keyboardCell.y+(e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0)));}else if(!e.repeat)choose(keyboardCell.x,keyboardCell.y);return;}if(/^[1-6]$/.test(e.key)){keyboardMode=true;setGroup('defense');selectedType=Object.keys(TYPES)[Number(e.key)-1];buildButtons();}});
-addEventListener('blur',()=>{cancelGesture();if(state&&!room){paused=true;renderHUD();}});document.addEventListener('visibilitychange',()=>{cancelGesture();if(document.hidden){save();if(state&&!room){paused=true;renderHUD();}}else if(room)schedulePoll(0);});addEventListener('beforeunload',save);
-function renderHUD(){if(!state)return;const hover=activeHover();for(const k of ['wood','stone','ember'])$(k).textContent=Math.floor(state[k]);$('baseHp').textContent=state.base?Math.ceil(state.base.hp):'—';const labels={site:'야영지 선택',prepare:'새벽 준비',wave:'밤의 공세',won:'새벽 도달',lost:'원정 종료'};$('phaseName').textContent=room?.status==='lobby'?'협동 원정대 집결':labels[state.phase];$('waveText').textContent=room?.status==='lobby'?'같은 방어선을 준비해요':state.phase==='site'?'우리의 전초기지':`${state.wave} / ${TOTAL_WAVES} 공세`;$('phaseTime').textContent=state.phase==='prepare'?`${Math.ceil(state.prepare/TPS)}초 남음`:state.phase==='wave'?`적 ${state.enemies.length+state.spawnQueue.length}`:'';$('pauseButton').textContent=paused?'계속하기':'일시정지';$('pauseButton').disabled=!!room&&(room.host!==room.me||room.status==='lobby');$('unpauseButton').disabled=!!room&&room.host!==room.me;$('speedButton').hidden=!!room;$('pauseOverlay').hidden=!paused;$('nextWave').hidden=state.phase!=='prepare'||room?.status==='lobby';$('capLabel').textContent=`저장량 ${state.cap}`;$('nextDirection').textContent=['북쪽 산길','동쪽 황야','남쪽 습지','서쪽 골짜기'][state.wave%4];$('mapHint').textContent=room?.status==='lobby'?'모두 준비하면 방장이 원정을 시작합니다.':state.phase==='site'?(hover?.error||'금빛 추천 자리를 누르거나, 3×3 빈 땅에 기지를 세우세요.'):hover?.error&&selectedType?hover.error:'';updateBuildCosts();let b=selectedId===0?state.base:state.buildings.find(x=>x.id===selectedId);$('selectedBuilding').hidden=!b;if(b){$('buildingTitle').textContent=nameFor(selectedId)+(b.level?` ${b.level}단계`:'');$('buildingHealth').textContent=`${Math.ceil(b.hp)} / ${b.maxHp}`;$('upgradeButton').hidden=selectedId===0;$('sellButton').hidden=selectedId===0;}
- if(performance.now()>noticeUntil)$('notice').textContent=state.events.at(-1)?.text||'전초기지 위치에 따라 자원과 방어 동선이 달라집니다.';if(!endShown&&['won','lost'].includes(state.phase)){cancelGesture();endShown=true;save();$('endEyebrow').textContent=state.phase==='won'?'원정대 생존':'다음 방어선을 위하여';$('endTitle').textContent=state.phase==='won'?'성벽 너머 새벽이 밝았어요':'이번 벽은 여기까지';$('endDetail').textContent=state.phase==='won'?'마지막 공세를 막아냈습니다. 다른 지형과 난이도로 또 다른 방어선을 그려보세요.':'자원 생산을 늘리고 탑의 사거리 안쪽으로 벽을 이어 보세요.';$('endWave').textContent=state.wave;$('endKills').textContent=state.kills;$('endScore').textContent=Math.floor(state.score);$('endDialog').showModal();}}
-function frame(t){requestAnimationFrame(frame);if(!state)return;let dt=lastFrame?Math.min(250,t-lastFrame):0;lastFrame=t;if(!room&&!paused&&!$('help').open&&!$('confirm').open&&!$('endDialog').open){acc+=dt*speed;while(acc>=100){step(state);acc-=100;}}if(t-lastSave>3000){save();lastSave=t;}const r=board.getBoundingClientRect();const selected=selectedId===0?state.base:state.buildings.find(b=>b.id===selectedId);paint(ctx,state,{width:r.width,height:r.height,zoom,offsetX:offX,offsetY:offY,hover:activeHover(),tool:selectedType,selected,now:t});if(Math.floor(t/120)!==Math.floor((t-dt)/120)||room)renderHUD();}
-function apiBase(){const raw=$('serverUrl').value.trim();if(!raw)throw Error('실행 중인 협동 서버 주소를 입력하세요.');let u=new URL(raw);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.search||u.hash)throw Error('HTTP 또는 HTTPS 서버 주소만 사용할 수 있습니다.');return u.origin;}
-async function api(base,path,body,token,signal){const timeout=signal||AbortSignal.timeout(6000);const r=await fetch(base+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{})},body:body?JSON.stringify(body):undefined,signal:timeout});let d;try{d=await r.json();}catch{throw Error('협동 서버가 이 주소에서 응답하지 않습니다.');}if(!r.ok)throw Error(d.error||'서버 요청 실패');return d;}
-function acceptRoom(d,base){room={code:d.code,token:d.token,me:d.me,host:d.host,status:d.status,base};seq=d.seq||0;revision=d.revision;netQueue=Promise.resolve();storagePut(ROOM,JSON.stringify(room));startView(restore(d.state));room={...room,host:d.host,status:d.status};renderRoom(d);schedulePoll(0);}
-function renderRoom(d){if(!room)return;room.host=d.host;room.status=d.status;paused=!!d.paused;$('multiplayerPanel').hidden=false;$('roomLabel').textContent=`방 코드 ${room.code}`;$('networkStatus').textContent='연결됨';$('players').replaceChildren();for(const p of d.players){const li=document.createElement('li');li.textContent=`${p.name}${p.id===room.host?' · 방장':''}${p.id===room.me?' · 나':''} · ${p.ready?'준비됨':'준비 중'}${p.connected?'':' · 연결 대기'}`;$('players').append(li);}$('readyButton').hidden=room.status!=='lobby';const me=d.players.find(p=>p.id===room.me);$('readyButton').textContent=me?.ready?'준비 취소':'준비하기';$('readyButton').dataset.ready=String(!!me?.ready);$('startCoop').hidden=room.status!=='lobby'||room.host!==room.me;renderHUD();}
-async function connect(join){$('lobbyError').textContent='';try{const base=apiBase(),name=$('playerName').value.trim()||'원정대원';const d=await api(base,join?'/api/rooms/join':'/api/rooms',{name,...(join?{code:$('roomCode').value.toUpperCase().trim()}:{seed:$('seedInput').value||'새벽의 숲',difficulty:$('difficulty').value})});acceptRoom(d,base);}catch(e){$('lobbyError').textContent=e.message;}}
-$('createRoom').onclick=()=>connect(false);$('joinRoom').onclick=()=>connect(true);$('rejoinRoom').onclick=async()=>{try{const old=JSON.parse(storageGet(ROOM));const d=await api(old.base,`/api/rooms/${old.code}`,null,old.token);acceptRoom({...d,token:old.token,me:old.me},old.base);}catch(e){$('lobbyError').textContent=e.message;}};
-function applyRemote(d){if(!Number.isSafeInteger(d.revision)||d.revision<revision)return;state=restore(d.state);revision=d.revision;seq=Math.max(seq,d.seq||0);renderRoom(d);}
-function sendNet(kind,body){if(!room||paused&&kind==='action')return;const r=room,epoch=viewEpoch;netQueue=netQueue.then(async()=>{if(room!==r||epoch!==viewEpoch)return;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);try{const d=await api(r.base,`/api/rooms/${r.code}/${kind}`,{...body,seq:++seq},r.token,controller.signal);if(room!==r||epoch!==viewEpoch)return;applyRemote(d);}catch(e){if(room===r&&epoch===viewEpoch)toast(e.name==='AbortError'?'명령 응답이 늦습니다. 서버 상태를 다시 확인합니다.':e.message);}finally{clearTimeout(timer);}});return netQueue;}
-$('readyButton').onclick=()=>sendNet('ready',{ready:$('readyButton').dataset.ready!=='true'});$('startCoop').onclick=()=>sendNet('start',{});
-function schedulePoll(delay=300){clearTimeout(pollTimer);if(room&&!document.hidden)pollTimer=setTimeout(poll,delay);}
-async function poll(){if(!room||polling||document.hidden)return;polling=true;const r=room,epoch=viewEpoch;network=new AbortController();const controller=network,timer=setTimeout(()=>controller.abort(),5000);try{const d=await api(r.base,`/api/rooms/${r.code}`,null,r.token,network.signal);if(room===r&&epoch===viewEpoch){applyRemote(d);}}catch(e){if(room===r)$('networkStatus').textContent='재연결 중';}finally{clearTimeout(timer);polling=false;network=null;if(room===r)schedulePoll(350);}}
-$('endDialog').addEventListener('cancel',e=>e.preventDefault());$('confirm').addEventListener('close',()=>{confirmAction=null;board.focus();});refreshResume();buildButtons();const hc=$('hero');hero(hc.getContext('2d'),hc.width,hc.height);if((location.protocol==='http:'||location.protocol==='https:')&&!/github\.io$/.test(location.hostname))$('serverUrl').value=location.origin;
-if('serviceWorker' in navigator&&location.pathname.includes('/games/wall-dawn/'))navigator.serviceWorker.register('../sw.js').catch(()=>{});requestAnimationFrame(frame);
+board.addEventListener('pointermove', e => {
+  if (!run) return;
+  const p = cellFrom(e);
+  if (e.pointerType === 'mouse') hover = p, cursor = null;
+  if (!press || press.id !== e.pointerId || !p) return;
+  if (p.x === press.last?.x && p.y === press.last?.y) return;
+  hover = p;
+  // dragging with the wall in hand lays a line of wall
+  if (tool === 'wall' && !picked && press.from && !run.cells[C.idx(press.from.x, press.from.y)] && !isKeep(press.from)) {
+    const lay = q => { if (!run.cells[C.idx(q.x, q.y)] && !isKeep(q)) act(run.rubble[C.idx(q.x, q.y)]?.k === 'wall' ? { type: 'rebuild', ...q } : { type: 'build', kind: 'wall', ...q }, true); };
+    if (!press.painting) press.painting = true, lay(press.from);
+    // walk cell by cell so that the line has no diagonal holes
+    const q = { ...press.last };
+    while (q.x !== p.x || q.y !== p.y) { if (Math.abs(p.x - q.x) >= Math.abs(p.y - q.y)) q.x += Math.sign(p.x - q.x); else q.y += Math.sign(p.y - q.y); lay(q); }
+  }
+  press.last = p;
+});
+board.addEventListener('pointerup', e => {
+  if (!press || press.id !== e.pointerId) return;
+  const p = cellFrom(e), was = press; press = null;
+  if (e.pointerType !== 'mouse') hover = null;
+  if (!was.painting && p && was.from && p.x === was.from.x && p.y === was.from.y) tap(p);
+});
+board.addEventListener('pointercancel', () => { press = null; hover = null; });
+board.addEventListener('pointerleave', () => { if (!press) hover = null; });
+board.addEventListener('contextmenu', e => e.preventDefault());
+
+function togglePause() {
+  if (!run || !['day', 'night'].includes(run.phase)) return;
+  if ($('menu').open) { shut($('menu')); return; }
+  open($('menu'));
+}
+$('pauseButton').onclick = $('menuButton').onclick = togglePause;
+$('goOn').onclick = () => shut($('menu'));
+$('menu').addEventListener('close', () => { paused = false; });
+$('saveOut').onclick = () => { saveRun(); showHome(); };
+$('giveUp').onclick = () => ask(t('giveUpAsk'), () => { M.settle(meta, run); saveMeta(); erase(RUN_KEY); showHome(); });
+// the dawn choice and the result are not to be waved away
+for (const d of [$('perk'), $('end')]) d.addEventListener('cancel', e => e.preventDefault());
+for (const d of [$('perk'), $('end')]) d.addEventListener('close', () => {
+  if (run && (d === $('perk') && run.phase === 'perk' || d === $('end') && (run.phase === 'lost' || run.phase === 'won'))) setTimeout(() => { if (run && !d.open && (run.phase === 'perk' || run.phase === 'lost' || run.phase === 'won')) open(d); });
+});
+$('speedButton').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; hud(true); };
+
+addEventListener('keydown', e => {
+  if (!run || anyDialog() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), move = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] }[k];
+  if (move) {
+    e.preventDefault();
+    const L = renderer.layout(), from = cursor || { x: C.KEEP.x, y: C.KEEP.y - 2 };
+    const [sx, sy] = toScreen(L, from.x, from.y);
+    const nx = Math.max(0, Math.min(L.cols - 1, sx + move[0])), ny = Math.max(0, Math.min(L.rows - 1, sy + move[1]));
+    const [x, y] = toScreen(L, nx, ny);
+    cursor = { x, y }; hover = null; board.focus();
+  } else if ((k === ' ' || k === 'enter') && (document.activeElement === board || document.activeElement === document.body)) {
+    e.preventDefault(); if (cursor && !e.repeat) tap(cursor);
+  } else if (/^[1-5]$/.test(k)) { tool = C.BUILD_ORDER[+k - 1]; picked = null; hud(true); }
+  else if (k === 'n') act({ type: 'night' });
+  else if (k === 'w') act({ type: 'upgradeWalls' });
+  else if (k === 'r') act({ type: 'rebuild' });
+  else if (k === 'u' && picked) $('pickedActions').querySelector('[data-action^="raise"]')?.click();
+  else if (k === 'f') $('speedButton').click();
+  else if (k === 'escape') { e.preventDefault(); if (picked) picked = null, hud(true); else togglePause(); }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  saveRun(); press = null;
+  if (run?.phase === 'night' && !anyDialog()) open($('menu'));
+});
+addEventListener('pagehide', saveRun);
+
+// ---------------------------------------------------------------- the clock
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(100, now - (frameAt || now)); frameAt = now;
+  if (!run) { if (!$('home').hidden) paintScene(now); return; }
+  if (run.phase === 'night' && !anyDialog() && !paused) {
+    acc += dt * speed;
+    const per = 1000 / C.TPS;
+    while (acc >= per && run.phase === 'night') {
+      C.step(run); acc -= per;
+      for (const e of run.shots) { const sound = { arrow: 'arrow', ball: 'cannon', frost: 'frost', hit: 'hit', break: 'break', die: 'die', burst: 'cannon' }[e.t]; if (sound) Sfx.play(sound); }
+    }
+    if (run.phase !== 'night') {
+      acc = 0; hud(true);
+      if (run.phase === 'perk') { Sfx.play('dawn'); music('calm'); saveRun(); showPerks(); }
+      else finish();
+    } else if (now - savedAt > 2000) savedAt = now, saveRun();
+  }
+  renderer.draw(run, { now, dt, tool, hover: overlay(), selected: picked, alpha: Math.min(1, acc / (1000 / C.TPS)), guide: guideCells(), still: matchMedia('(prefers-reduced-motion: reduce)').matches });
+  if (Math.floor(now / 200) !== Math.floor((now - dt) / 200)) hud(false);
+}
+function overlay() {
+  const p = cursor || hover;
+  if (!p || picked || !['day', 'night'].includes(run.phase)) return null;
+  const taken = run.cells[C.idx(p.x, p.y)] || isKeep(p);
+  return { ...p, error: taken ? null : C.buildError(run, tool, p.x, p.y) };
+}
+
+// ---------------------------------------------------------------- open
+initLang(); loadMeta(); paintWords(); applySound();
+window.GameMusic?.start('walldawn');
+chosen = Math.max(0, C.STAGES.findLastIndex((_, i) => M.unlocked(meta, i)));
+renderHome();
+requestAnimationFrame(frame);
+if ('serviceWorker' in navigator && location.pathname.includes('/games/wall-dawn/')) navigator.serviceWorker.register('../sw.js').catch(() => {});
