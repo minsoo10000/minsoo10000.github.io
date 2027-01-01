@@ -384,7 +384,7 @@
     var t = stageTask(), h = '';
     if (t) {
       var done = d.stageTask === st.key, gone = !done && t.kind === 'quick' && st.shots >= t.need && st.phase === 'aim';
-      h = done ? words('🎯 보너스 도전 성공!', '🎯 Bonus challenge done!') : gone ? words('보너스 종료 · 모든 벽돌을 깨면 통과', 'Bonus ended · clear all bricks to pass') : words('선택 보너스\u00a0· ', 'Optional bonus\u00a0· ') + taskText(t).replace(/ /g, '\u00a0') + '\u00a0·\u00a0🍬\u2060' + fmt(t.candy);
+      h = done ? words('🎯 보너스 도전 성공!', '🎯 Bonus challenge done!') : gone ? words('보너스 종료 · 모든 벽돌을 깨면 통과', 'Bonus ended · clear all bricks to pass') : words('선택 보너스', 'Optional bonus') + '\u00a0·\u00a0🍬\u2060' + fmt(t.candy) + '\n' + taskText(t);
     }
     // no break inside the row of resonance marks: they wrap as one piece
     var marks = []; if (st.reson) for (var el in st.res) marks.push(RES_ICON[el] + '\u2060' + (st.res[el] > 1 ? 'II' : 'I')); if (marks.length) h += (h ? '  ' : '') + marks.join('\u00a0');
@@ -1573,9 +1573,9 @@
   }
   function growthPrompt(id, carried, earned) {
     var target=$(id),g=nextGrowth();if(!target)return;
-    var headline=words('사탕 '+fmt(d.candy)+'개 · ','Candy '+fmt(d.candy)+' · ');
+    var headline=earned?words('사탕 +'+fmt(earned)+' · 모두 '+fmt(d.candy)+'개 · ','Candy +'+fmt(earned)+' · '+fmt(d.candy)+' in all · ')
+      :words('사탕 '+fmt(d.candy)+'개 · ','Candy '+fmt(d.candy)+' · ');
     headline+=g.gap?words(g.name+'까지 '+fmt(g.gap)+'개 더 필요',fmt(g.gap)+' more for '+g.name):words(g.name+' 강화 가능 ('+fmt(g.cost)+'개)','enough to raise '+g.name+' ('+fmt(g.cost)+')');
-    if(earned)headline=words('이번에 +'+fmt(earned)+'개 · ','Earned +'+fmt(earned)+' · ')+headline;
     if(carried)headline+=words(' · 다음 판에 하트·공·선택 강화가 이어져요.', ' · Hearts, balls and chosen upgrades carry to the next stage.');
     target.textContent=headline;target.classList.remove('hidden');
   }

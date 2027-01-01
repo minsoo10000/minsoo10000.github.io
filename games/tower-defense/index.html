@@ -549,6 +549,10 @@ body.readyOn #toast { bottom: calc(282px + var(--safe-b)); }
 .mode i { color:#d8d1bd; }
 .mode:disabled { opacity:.58; }
 #btnDaily[disabled] { opacity:.66; }
+/* a locked tile stays solid, so its words stay readable over the 3D garden behind the title */
+#title .mode:disabled { opacity:1; background:#1b2e32; border-color:#ad996733; color:#aab5b0; }
+#title .mode:disabled i { color:#b4b3a5; }
+#title .mode:disabled .mi { opacity:.5; }
 .seachip { flex:none; max-width:100%; }
 @media(min-width:740px) {
   #title {
