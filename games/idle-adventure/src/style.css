@@ -477,6 +477,8 @@ body.calm .bub.call { animation: none; }
 }
 
 .stage > .toast:not(.low) { position: absolute; top: 38px; max-width: calc(100% - 24px); }
+/* in the daily dungeon the rule stands where the note would be, in one line or two */
+.stage:has(> .dailyTag:not(.hidden)) > .toast:not(.low) { top: 60px; }
 
 @media (orientation: landscape) and (min-width: 560px) and (max-height: 415px) {
   #app > .nextGoal:not(#regroupMap) { display: none; } /* the main action already shows the next upgrade or floor */

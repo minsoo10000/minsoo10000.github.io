@@ -858,6 +858,8 @@
   $('btnSpeed').addEventListener('click', function () { d.speed = d.speed === 1 ? 2 : d.speed === 2 ? 3 : 1; save(); });
   function pauseGame() {
     if (!st || st.over || paused || offerOpen) return;
+    // a first-time tip stands above everything, so it steps aside for the pause screen and comes back with the fight
+    if (teach) { coach[teach === 'flare' ? 'f' : 'l'] = 0; endTeach(); }
     paused = true; $('toast').classList.remove('on'); var saved = saveRun(); EKA.pause(); tuneMood(); $('pauseBuild').innerHTML = buildHtml();
     ui.quitArm = false; $('btnGiveUp').textContent = t(st.mode === 'free' && !challenge ? 'pause.endJourney' : 'pause.endRun');
     syncNative(); $('pauseSaveStatus').textContent = t(saved ? 'pause.sub' : 'pause.unsaved'); openO('pause'); syncPlay();
