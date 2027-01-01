@@ -1056,7 +1056,7 @@
     if (!sum.won && !sum.quit) {
       var boss = st.enemies.filter(function (e) { return e.boss && e.hp > 0; })[0];
       if (boss) { var left = Math.max(1, Math.round(100 * boss.hp / boss.max)); near = t(left <= 10 ? 'res.nearBoss' : left <= 35 ? 'res.bossProgress' : 'res.bossPlan', { a: left }); }
-      else if (sum.wave >= 1 && sum.waves - sum.wave <= 2) near = t('res.nearWave', { a: sum.waves - sum.wave });
+      else if (sum.wave >= 1 && sum.waves - sum.wave <= 2) near = sum.waves - sum.wave === 1 ? t('res.lastWave') : t('res.nearWave', { a: sum.waves - sum.wave });
       if (st.pressure) {
         var pk = ['heavy','pair','other'].reduce(function(a,b){return st.pressure[b]>st.pressure[a]?b:a;},'heavy');
         if (pk==='other' && !st.pressure.blocked && !(st.pressure.heavy>0) && !(st.pressure.pair>0)) pk = 'plain';   // no sentinel met yet: do not count them

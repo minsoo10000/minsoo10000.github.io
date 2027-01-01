@@ -610,6 +610,7 @@
     }
   };
   S.ko["audit.saved"]="저장된 정원 · 남은 적 {n} · 금화 {g}"; S.en["audit.saved"]="Saved garden \u00b7 foes left {n} \u00b7 gold {g}";
+  S.ko["audit.savedIdle"]="저장된 정원 · 금화 {g}"; S.en["audit.savedIdle"]="Saved garden \u00b7 gold {g}";
   S.ko["audit.carryResume"]="이전 정원의 등불과 금화로 계속해요."; S.en["audit.carryResume"]="Continue with the lanterns and gold you carried.";
   S.ko["audit.fresh"]="새 모험을 준비해요."; S.en["audit.fresh"]="Prepare a new adventure.";
   S.ko["plan.buyAria"]="{name} 강화 · {n}골드"; S.en["plan.buyAria"]="Upgrade {name} for {n} gold";
@@ -646,6 +647,7 @@
   S.ko["plan.overlap"]="남은 적 {n}마리와 겹쳐요"; S.en["plan.overlap"]="Overlaps {n} remaining foes";
   S.ko["plan.leak"]="가장 많이 놓친 적: {name} (모두 빛 −{n})"; S.en["plan.leak"]="Most got past you: {name} (−{n} in all)";
   S.ko["plan.mergeMore"]="등불을 {n}번 더 합칠 수 있었어요. 모두 합치기를 누르면 세지고 빈 칸도 생겨요"; S.en["plan.mergeMore"]="{n} more merges were ready. Merge all makes lanterns stronger and frees tiles";
+  S.ko["plan.summonFirst"]="등불이 하나도 없었어요. 웨이브를 부르기 전에 소환을 눌러 보세요"; S.en["plan.summonFirst"]="No lantern was out. Press Summon before you call a wave";
   S.ko["plan.upFirst"]="강화를 한 번도 안 했어요. 가장 많은 등불부터 강화해 보세요"; S.en["plan.upFirst"]="No upgrades were bought. Start with the lantern you have most of";
   S.ko["plan.upMore"]="강화가 아직 {n}번뿐이에요. 가장 많은 등불에 금화를 더 써 보세요"; S.en["plan.upMore"]="Only {n} upgrades so far. Spend more gold on the lantern you have most of";
   S.ko["plan.retryAction"]="다음 시도: {action}"; S.en["plan.retryAction"]="Next attempt: {action}";
