@@ -14,7 +14,7 @@ const can = (p, list) => p.evaluate(list => {
 const seen = (p, list) => p.evaluate(list => list.filter(sel => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && +s.opacity > .2; }).join(' '), list);
 const C = {
   td: { start: '#btnPlay', ff: 2500, windows: ['#tip', '#pickOv', '#headOv', '#legendOv', '#endOv', '#kupPanel', '#towerPanel', '#banner', '#pageOv', '#newOv'],
-    press: ['#wbookClose', '#endOv #eNext', '#legendOv #lgContinue', '#pickList button', '#headOv #headSkip', '#pageList button', '#ready button:not(.next)', '#bSummon', '#callBtn', '#endOv #eNext', '#endOv #eRetry'] },
+    press: ['#wbookClose', '#endOv #eNext', '#legendOv #lgContinue', '#pickList button', '#headOv #headSkip', '#pageList button', '#tpMerge', '#bSummon', '#callBtn', '#endOv #eNext', '#endOv #eRetry'] },
   ia: { start: '#titleGo', ff: 5000, windows: ['#ovSheet', '#ovAway', '#ovJoin', '#ovHero', '#ovPick', '#ovDone', '#ovDrill', '#toast', '#battleNotes'],
     press: ['#doneBody button', '#joinBody button', '#heroBody button', '#pickBody button', '#awayBody button', '#btnMain', '#btnRetry'] },
   ab: { start: '#btnPlay', ff: 4000, windows: ['#tut', '#offer', '#result', '#banner', '#evoMoment', '#praise', '#bossBar', '#teach', '#chestBox'],
@@ -44,6 +44,10 @@ module.exports = async ({ open, sleep, arg }) => {
     if (c.aim && !hit) {
       const b = await p.locator(c.aim).boundingBox().catch(() => null);
       if (b) { const x = b.x + b.width / 2, y = b.y + b.height * .9, dx = [(-60), 40, -20, 70, -80, 10][i % 6]; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y - 120, { steps: 4 }); if (i === 2) await p.shot(g + '-aiming'); await p.mouse.up(); await sleep(350); if (i === 2 || i === 9) await p.shot(g + '-flying' + i); }
+    }
+    if (g === 'td' && i % 3 === 2) {
+      const pt = await p.evaluate(k => { const b = document.querySelector('#board').getBoundingClientRect(); return { x: b.left + b.width * (.2 + (k * 37 % 60) / 100), y: b.top + b.height * (.2 + (k * 53 % 60) / 100) }; }, i);
+      await p.mouse.click(pt.x, pt.y); await sleep(300); const m = await can(p, ['#tpMerge']); if (m) { if (shots < MAX) { await p.shot(g + '-panel' + i); shots++; } await p.mouse.click(m.x, m.y); await sleep(200); }
     }
     if (c.guests) {
       const q = await p.evaluate(() => {
