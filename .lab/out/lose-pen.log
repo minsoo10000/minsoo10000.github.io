@@ -1,0 +1,20 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT lose-pen-01-td-lose.jpg
+DUMP td-lose
+   #eNext "New Adventure" 551,514,338,53
+   #eMaps "Home" 551,579,338,44 data-i18n=end.toTitle
+CONSOLE Service Worker registration blocked by Playwright
+SHOT lose-pen-02-dice-lose.jpg
+DUMP dice-lose
+   #againBtn "Try again from 1-1" 509,620,422,50 data-lab=
+   #stMap "Map" 509,682,207,50
+   #upgBtn "Upgrades" 724,682,207,50
+SHOT lose-pen-03-ember-pause10.jpg
+SHOT lose-pen-04-ember-pause40.jpg
+SHOT lose-pen-05-ember-end.jpg
+DUMP ember-end
+   #btnPause "Pause" 1384,4,44,44
+   #btnLog "Log" 12,828,210,64
+   #btnAuto "Auto off" 230,838,93,44
+   #btnSpeed "2×" 331,838,56,44
+   #btnFlare "Burst Charging 5s" 1218,828,210,64

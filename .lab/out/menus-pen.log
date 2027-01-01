@@ -1,0 +1,31 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT menus-pen-01-tower-defensebtnMap.jpg
+CONSOLE Service Worker registration blocked by Playwright
+SHOT menus-pen-02-tower-defensebtnShop.jpg
+CONSOLE Service Worker registration blocked by Playwright
+SHOT menus-pen-03-tower-defensebtnGuide.jpg
+CONSOLE Service Worker registration blocked by Playwright
+SHOT menus-pen-04-tower-defensebtnSettings.jpg
+SHOT menus-pen-05-auto-battlebtnCamp.jpg
+SHOT menus-pen-06-auto-battlebtnCodex.jpg
+SHOT menus-pen-07-auto-battlebtnDaily.jpg
+SHOT menus-pen-08-auto-battlebtnSettings.jpg
+SHOT menus-pen-09-bounce-brigadebtnMap.jpg
+SHOT menus-pen-10-bounce-brigadebtnShop.jpg
+SHOT menus-pen-11-bounce-brigadebtnSettings.jpg
+SHOT menus-pen-12-bounce-brigadebtnDaily.jpg
+CONSOLE Service Worker registration blocked by Playwright
+CONSOLE Service Worker registration blocked by Playwright
+SHOT menus-pen-13-dice-dungeoncodexBtn.jpg
+CONSOLE Service Worker registration blocked by Playwright
+SHOT menus-pen-14-dice-dungeonachBtn.jpg
+CONSOLE Service Worker registration blocked by Playwright
+SHOT menus-pen-15-dice-dungeonhelpBtn.jpg
+AUDIT dice-dungeonhelpBtn
+   lies on a button #ov>div.sheet>p "the moment you place your first die in a" #closeHelp
+   lies on a button #ov>div.sheet>p "; when they're full, swap one out. Get m" #closeHelp
+CONSOLE Service Worker registration blocked by Playwright
+SHOT menus-pen-16-dice-dungeonsetBtn.jpg
+CONSOLE Service Worker registration blocked by Playwright
+CONSOLE Service Worker registration blocked by Playwright
+SHOT menus-pen-17-hub-book.jpg
