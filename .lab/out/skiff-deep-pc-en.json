@@ -1,0 +1,43 @@
+{
+ "errs": [
+  "warning Service Worker registration blocked by Playwright",
+  "warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+ ],
+ "secs": 234,
+ "log": [
+  {
+   "shot": "skiff-deep-pc-en-00.jpg",
+   "buttons": [
+    "한국어 #lang",
+    "Sound #sound",
+    "Fly #play",
+    "Stamp book 0/12 #book"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "skiff-deep-pc-en-01.jpg",
+   "buttons": [
+    "Back to title #toTitle",
+    "Launch #launch"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "skiff-deep-pc-en-02.jpg",
+   "buttons": [
+    "Pause #pause"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "skiff-deep-pc-en-03.jpg",
+   "buttons": [
+    "Keep flying #resume",
+    "Land now and get paid #land",
+    "Save and go to title #quit"
+   ],
+   "audit": []
+  }
+ ]
+}

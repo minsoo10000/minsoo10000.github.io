@@ -1,0 +1,186 @@
+{
+ "errs": [
+  "warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+  "warning Service Worker registration blocked by Playwright"
+ ],
+ "secs": 243,
+ "log": [
+  {
+   "shot": "dice-deep-phone-ko-00.jpg",
+   "buttons": [
+    "겨울 #seaChip",
+    "시작하기주사위를 카드에 놓고 연계로 강하게 #playBtn",
+    "모험가 #",
+    "수호기사, 잠김 #",
+    "도박사, 잠김 #",
+    "연금술사, 잠김 #",
+    "지도 #mapBtn",
+    "오늘의 판모두 같은 주사위 #dailyBtn",
+    "이번 주부자 출발 #weekBtn",
+    "0/18업적 #achBtn",
+    "0/18도감 #codexBtn",
+    "하는 법 #helpBtn",
+    "설정 #setBtn"
+   ],
+   "audit": [
+    "smalltap button#seaChip.tchip.sea \"겨울\" 67x30",
+    "smalltap a \"개인정보 처리방침\" 107x33"
+   ]
+  },
+  {
+   "shot": "dice-deep-phone-ko-01.jpg",
+   "buttons": [
+    "메뉴 #menuBtn",
+    "소리 #muteBtn",
+    "주사위 5 #",
+    "주사위 6 #",
+    "주사위 2 #",
+    "주사위 3 #",
+    "주사위 5 #",
+    "남은 주사위 알아서 놓기 #autoPlace",
+    "칼날아무 눈눈만큼 피해 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "방패아무 눈눈만큼 방어 #",
+    "약초체력 눈÷2+3 회복 #",
+    "다시 굴리기 2 #rerollBtn",
+    "턴 끝내기 #endBtn"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "dice-deep-phone-ko-02.jpg",
+   "buttons": [
+    "메뉴 #menuBtn",
+    "소리 #muteBtn",
+    "건너뛰기 #coachSkip",
+    "주사위 5 #",
+    "주사위 6 #",
+    "주사위 2 #",
+    "주사위 3 #",
+    "주사위 5 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "방패아무 눈눈만큼 방어 #",
+    "약초체력 눈÷2+3 회복 #",
+    "다시 굴리기 2 #rerollBtn",
+    "턴 끝내기 #endBtn"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "dice-deep-phone-ko-03.jpg",
+   "buttons": [
+    "메뉴 #menuBtn",
+    "소리 #muteBtn",
+    "주사위 6 #",
+    "주사위 2 #",
+    "주사위 3 #",
+    "주사위 5 #",
+    "멈추기 #autoPlace",
+    "칼날아무 눈눈만큼 피해 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "방패아무 눈눈만큼 방어 #",
+    "약초체력 눈÷2+3 회복 #",
+    "다시 굴리기 2 #rerollBtn",
+    "턴 끝내기 #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"주사위 5, 사용함\" 27x27",
+    "smalltap button.die.used \"주사위 6, 사용함\" 27x27",
+    "smalltap button.die.used \"주사위 5, 사용함\" 27x27"
+   ]
+  },
+  {
+   "shot": "dice-deep-phone-ko-04.jpg",
+   "buttons": [
+    "메뉴 #menuBtn",
+    "소리 #muteBtn",
+    "주사위 2 #",
+    "주사위 3 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "방패아무 눈눈만큼 방어 #",
+    "약초체력 눈÷2+3 회복 #"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "dice-deep-phone-ko-05.jpg",
+   "buttons": [
+    "넘어가기 #skipRew"
+   ],
+   "audit": [
+    "offscreen p \"받는 눈 1 (1/6종). 이 눈을 받는 지금 카드 3\" 33,834,357,899",
+    "offscreen b \"불씨\" 33,836,61,852"
+   ]
+  },
+  {
+   "shot": "dice-deep-phone-ko-06.jpg",
+   "buttons": [
+    "철벽 통로녹슨 기사먼저 방어를 쌓아요. 부수거나 관통하세요. 독은 방어를 무시해요. #"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "dice-deep-phone-ko-07.jpg",
+   "buttons": [
+    "메뉴 #menuBtn",
+    "소리 #muteBtn",
+    "주사위 2 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "방패아무 눈눈만큼 방어 #",
+    "약초체력 눈÷2+3 회복 #"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "dice-deep-phone-ko-08.jpg",
+   "buttons": [],
+   "audit": []
+  },
+  {
+   "shot": "dice-deep-phone-ko-09.jpg",
+   "buttons": [
+    "철벽 통로녹슨 기사먼저 방어를 쌓아요. 부수거나 관통하세요. 독은 방어를 무시해요. #",
+    "연격 통로이끼 쥐작은 공격이 여러 번 와요. 매 턴 방어하거나 가시로 반격해요. #"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "dice-deep-phone-ko-10.jpg",
+   "buttons": [
+    "메뉴 #menuBtn",
+    "소리 #muteBtn",
+    "황금 주사위 #golddie",
+    "주사위 6 #",
+    "주사위 3 #",
+    "주사위 4 #",
+    "주사위 2 #",
+    "주사위 2 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "방패아무 눈눈만큼 방어 #",
+    "약초체력 눈÷2+3 회복 #"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "dice-deep-phone-ko-11.jpg",
+   "buttons": [
+    "메뉴 #menuBtn",
+    "소리 #muteBtn",
+    "주사위 5 #",
+    "주사위 3 #",
+    "주사위 5 #",
+    "주사위 6 #",
+    "주사위 4 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "칼날아무 눈눈만큼 피해 #",
+    "방패아무 눈눈만큼 방어 #",
+    "약초체력 눈÷2+3 회복 #"
+   ],
+   "audit": []
+  }
+ ]
+}

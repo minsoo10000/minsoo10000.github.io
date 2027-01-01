@@ -1,0 +1,115 @@
+{
+ "errs": [
+  "warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+ ],
+ "secs": 234,
+ "log": [
+  {
+   "shot": "ember-deep-pc-en-00.jpg",
+   "buttons": [
+    "PlayOne tap and you're in #btnPlay",
+    "Camp #btnCamp",
+    "Book #btnCodex",
+    "Daily #btnDaily",
+    "Settings #btnSettings"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "ember-deep-pc-en-01.jpg",
+   "buttons": [
+    "Pause #btnPause",
+    "LogCharging 7s #btnLog",
+    "Auto off #btnAuto",
+    "1× #btnSpeed",
+    "BurstCharging 3s #btnFlare"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "ember-deep-pc-en-02.jpg",
+   "buttons": [
+    "Pause #btnPause",
+    "LogCharging 7s #btnLog",
+    "Auto on #btnAuto",
+    "1× #btnSpeed",
+    "BurstAuto #btnFlare"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "ember-deep-pc-en-03.jpg",
+   "buttons": [
+    "Pause #btnPause",
+    "LogCharging 4s #btnLog",
+    "Auto off #btnAuto",
+    "1× #btnSpeed",
+    "BurstReady · Space #btnFlare"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "ember-deep-pc-en-04.jpg",
+   "buttons": [
+    "Pause #btnPause",
+    "Log #btnLog",
+    "Auto on #btnAuto",
+    "2× #btnSpeed",
+    "BurstAuto #btnFlare"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "ember-deep-pc-en-05.jpg",
+   "buttons": [
+    "Pause #btnPause",
+    "Log #btnLog",
+    "Auto off #btnAuto",
+    "2× #btnSpeed",
+    "BurstCharging 2s #btnFlare"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "ember-deep-pc-en-06.jpg",
+   "buttons": [
+    "Sound on #pauseSound",
+    "Music on #pauseMusic",
+    "Damage numbers on #pauseNums",
+    "Full screen #pauseFull",
+    "Keep going #btnResume",
+    "Back to title #btnHome",
+    "End this journey here #btnGiveUp"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "ember-deep-pc-en-07.jpg",
+   "buttons": [
+    "Pause #btnPause",
+    "Log #btnLog",
+    "Auto off #btnAuto",
+    "3× #btnSpeed",
+    "BurstReady · Space #btnFlare"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "ember-deep-pc-en-08.jpg",
+   "buttons": [
+    "Circling LanternsNew attackTwo lanterns circle you #",
+    "Lock this skill #",
+    "Chain LightningNew attackLightning hops between fo #",
+    "Lock this skill #",
+    "InsightNew boostXP +15% #",
+    "Lock this skill #",
+    "Reroll 1 #btnReroll",
+    "My build #btnBuild"
+   ],
+   "audit": [
+    "tinytext 10.66 p.choiceCost \"Uses a new slot · weapon slots\"",
+    "tinytext 10.66 p.choiceCost \"Uses a new slot · support slot\""
+   ]
+  }
+ ]
+}

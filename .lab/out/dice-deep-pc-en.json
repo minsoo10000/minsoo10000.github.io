@@ -1,0 +1,182 @@
+{
+ "errs": [
+  "warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+  "warning Service Worker registration blocked by Playwright"
+ ],
+ "secs": 242,
+ "log": [
+  {
+   "shot": "dice-deep-pc-en-00.jpg",
+   "buttons": [
+    "Winter #seaChip",
+    "PlayPlace dice on cards. Chain to hit harder. #playBtn",
+    "Wanderer #",
+    "Guardian, Locked #",
+    "Gambler, Locked #",
+    "Alchemist, Locked #",
+    "Map #mapBtn",
+    "Daily RunSame dice for everyone #dailyBtn",
+    "This WeekRich Start #weekBtn",
+    "0/18Achievements #achBtn",
+    "0/18Codex #codexBtn",
+    "How to Play #helpBtn",
+    "Settings #setBtn"
+   ],
+   "audit": [
+    "smalltap button#seaChip.tchip.sea \"Winter\" 96x32",
+    "smalltap a \"Privacy Policy\" 98x35"
+   ]
+  },
+  {
+   "shot": "dice-deep-pc-en-01.jpg",
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 3 #",
+    "Die 1 #",
+    "Die 6 #",
+    "Die 6 #",
+    "Die 4 #",
+    "Place the rest for me #autoPlace",
+    "BladeAnyDamage = die #",
+    "BladeAnyDamage = die #",
+    "ShieldAnyBlock = die #",
+    "HerbHeal die÷2+3 #",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "dice-deep-pc-en-02.jpg",
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Skip #coachSkip",
+    "Die 3 #",
+    "Die 1 #",
+    "Die 6 #",
+    "Die 6 #",
+    "Die 4 #",
+    "BladeAnyDamage = die #",
+    "BladeAnyDamage = die #",
+    "ShieldAnyBlock = die #",
+    "HerbHeal die÷2+3 #",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "dice-deep-pc-en-03.jpg",
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 3 #",
+    "Die 1 #",
+    "Die 6 #",
+    "Die 6 #",
+    "Stop #autoPlace",
+    "BladeAnyDamage = die #",
+    "BladeAnyDamage = die #",
+    "ShieldAnyBlock = die #",
+    "HerbHeal die÷2+3 #",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 6, Used\" 32x32",
+    "smalltap button.die.used \"Die 6, Used\" 32x32",
+    "smalltap button.die.used \"Die 4, Used\" 32x32"
+   ]
+  },
+  {
+   "shot": "dice-deep-pc-en-04.jpg",
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 3 #",
+    "Die 1 #",
+    "Keep on reroll #lockSelected",
+    "Deselect #clearSelected",
+    "BladeAnyDamage = die #",
+    "BladeAnyDamage = die #",
+    "ShieldAnyBlock = die #",
+    "HerbHeal die÷2+3 #",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 6, Used\" 32x32",
+    "smalltap button.die.used \"Die 6, Used\" 32x32",
+    "smalltap button.die.used \"Die 4, Used\" 32x32",
+    "smalltap button#lockSelected \"Keep on reroll\" 85x30",
+    "smalltap button#clearSelected \"Deselect\" 59x30"
+   ]
+  },
+  {
+   "shot": "dice-deep-pc-en-05.jpg",
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 3, Locked #",
+    "Die 1 #",
+    "BladeAnyDamage = die #",
+    "BladeAnyDamage = die #",
+    "ShieldAnyBlock = die #",
+    "HerbHeal die÷2+3 #",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 6, Used\" 32x32",
+    "smalltap button.die.used \"Die 6, Used\" 32x32",
+    "smalltap button.die.used \"Die 4, Used\" 32x32"
+   ]
+  },
+  {
+   "shot": "dice-deep-pc-en-06.jpg",
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 3, Locked #",
+    "Die 1 #",
+    "Unlock reroll #lockSelected",
+    "Deselect #clearSelected",
+    "BladeAnyDamage = die #",
+    "BladeAnyDamage = die #",
+    "ShieldAnyBlock = die #",
+    "HerbHeal die÷2+3 #",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 6, Used\" 32x32",
+    "smalltap button.die.used \"Die 6, Used\" 32x32",
+    "smalltap button.die.used \"Die 4, Used\" 32x32",
+    "smalltap button#lockSelected \"Unlock reroll\" 77x30",
+    "smalltap button#clearSelected \"Deselect\" 59x30"
+   ]
+  },
+  {
+   "shot": "dice-deep-pc-en-07.jpg",
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 3 #",
+    "Die 1 #",
+    "BladeAnyDamage = die #",
+    "BladeAnyDamage = die #",
+    "ShieldAnyBlock = die #",
+    "HerbHeal die÷2+3 #",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 6, Used\" 32x32",
+    "smalltap button.die.used \"Die 6, Used\" 32x32",
+    "smalltap button.die.used \"Die 4, Used\" 32x32"
+   ]
+  }
+ ]
+}

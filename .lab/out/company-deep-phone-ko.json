@@ -1,0 +1,112 @@
+{
+ "errs": [
+  "warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+  "shot page.screenshot: Timeout 60000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+ ],
+ "secs": 227,
+ "log": [
+  {
+   "shot": "company-deep-phone-ko-00.jpg",
+   "buttons": [
+    "출발! #titleGo",
+    "한국어 #",
+    "English #"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "company-deep-phone-ko-01.jpg",
+   "buttons": [
+    "설정 #btnSettings",
+    "자동 진행 #autoChip",
+    "보리Lv 1★1 #",
+    "도토Lv 1★1 #",
+    "다음 동료 · 1-3 완료 → 새벽 (궁수) · 경로 보기 #nextGoal",
+    "모두 키우기 총 2회 · 보리 중심 · 전투력 127 → 138 #btnMain",
+    "동료 #",
+    "가방 #",
+    "지도 #",
+    "캠프 #",
+    "귀환 #",
+    "도감 #"
+   ],
+   "audit": [
+    "clipped button#autoChip.autoChip.autoGlow \"자동 진행\""
+   ]
+  },
+  {
+   "shot": "company-deep-phone-ko-02.jpg",
+   "buttons": [
+    "설정 #btnSettings",
+    "자동 진행 #autoChip",
+    "보리Lv 2★1 #",
+    "도토Lv 2★1 #",
+    "다음 동료 · 1-3 완료 → 새벽 (궁수) · 경로 보기 #nextGoal",
+    "금화 모으는 중 다음 성장까지 8 #btnMain",
+    "동료 #",
+    "가방 #",
+    "지도 #",
+    "캠프 #",
+    "귀환 #",
+    "도감 #"
+   ],
+   "audit": [
+    "clipped button#autoChip.autoChip.autoGlow \"자동 진행\""
+   ]
+  },
+  {
+   "shot": "company-deep-phone-ko-03.jpg",
+   "buttons": [
+    "✕ #",
+    "자동 진행 켜짐 #",
+    "1 #"
+   ],
+   "audit": [
+    "clipped button.ghost.autoGlow \"자동 진행 켜짐\"",
+    "offscreen p.small \"현재 1단계, 현재 행운 기준 일반 장비 1개의 확률이\" 29,813,361,891"
+   ]
+  },
+  {
+   "shot": "company-deep-phone-ko-04.jpg",
+   "buttons": [
+    "✕ #",
+    "★보리 #",
+    "★도토 #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #",
+    "? #"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "company-deep-phone-ko-05.jpg",
+   "buttons": [
+    "✕ #"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "company-deep-phone-ko-06.jpg",
+   "buttons": [
+    "✕ #",
+    "현재 경로와 다음 수호자 보기 #"
+   ],
+   "audit": []
+  }
+ ]
+}

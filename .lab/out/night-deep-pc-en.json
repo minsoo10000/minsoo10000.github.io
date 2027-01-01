@@ -1,0 +1,111 @@
+{
+ "errs": [
+  "warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+ ],
+ "secs": 234,
+ "log": [
+  {
+   "shot": "night-deep-pc-en-00.jpg",
+   "buttons": [
+    "Open Stall #main",
+    "Daily night #secondary"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "night-deep-pc-en-01.jpg",
+   "buttons": [
+    "Take a break #pause",
+    " #",
+    " #",
+    " #",
+    " #",
+    " #",
+    " #",
+    " #",
+    " #",
+    " #",
+    " #",
+    " #",
+    " #investAll"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "night-deep-pc-en-02.jpg",
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Kitchen #",
+    "Serving #",
+    "Guests #",
+    "CookTonight only12 #",
+    "ServerTonight only12 #",
+    "Shelf 0Full shelf, better prices20 #",
+    "Upgrade allCook first #investAll",
+    "▶▶ Faster #interact"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "night-deep-pc-en-03.jpg",
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Kitchen #",
+    "Serving #",
+    "Guests #",
+    "▶▶ Faster #interact"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "night-deep-pc-en-04.jpg",
+   "buttons": [
+    "Tour map #",
+    "Menu book #",
+    "Music · On #",
+    "Sound effects · On #",
+    "Reduce motion · Off #",
+    "Call last night’s crew back · On #",
+    "한국어 #",
+    "Keep serving #main"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "night-deep-pc-en-05.jpg",
+   "buttons": [
+    "Take a break #pause"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "night-deep-pc-en-06.jpg",
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Kitchen #",
+    "Serving #",
+    "Guests #",
+    "▶ Easy pace #interact"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "night-deep-pc-en-07.jpg",
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Done #liveLayoutDone",
+    "Kitchen #",
+    "Serving #",
+    "Guests #",
+    "▶ Easy pace #interact"
+   ],
+   "audit": [
+    "smalltap a#liveLayoutKeyboard \"Keyboard layout\" 98x14"
+   ]
+  }
+ ]
+}

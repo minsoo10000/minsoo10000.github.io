@@ -1,0 +1,67 @@
+{
+ "errs": [
+  "warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+ ],
+ "secs": 207,
+ "log": [
+  {
+   "shot": "bounce-deep-pc-en-00.jpg",
+   "buttons": [
+    "PlayOne tap and you're bouncing #btnPlay",
+    "Same-board practice #btnPractice",
+    "Map #btnMap",
+    "Shop #btnShop",
+    "Daily #btnDaily",
+    "Book #btnCodex",
+    "Settings #btnSettings",
+    "Weekly run #btnWeek"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "bounce-deep-pc-en-01.jpg",
+   "buttons": [
+    "Pause #btnPause",
+    "×1 #btnSpeed"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "bounce-deep-pc-en-02.jpg",
+   "buttons": [
+    "Pause #btnPause",
+    "×1 #btnSpeed",
+    "Fast-forward ⏩ #btnAdvance"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "bounce-deep-pc-en-03.jpg",
+   "buttons": [
+    "Pause #btnPause",
+    "🎁 #gift",
+    "×1 #btnSpeed",
+    "Fast-forward ⏩ #btnAdvance"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "bounce-deep-pc-en-04.jpg",
+   "buttons": [
+    "Pause #btnPause",
+    "🎁 #gift",
+    "×1 #btnSpeed"
+   ],
+   "audit": []
+  },
+  {
+   "shot": "bounce-deep-pc-en-05.jpg",
+   "buttons": [
+    "Ice ballNewHit monsters skip their next step down❄ #",
+    "Fire ballNewEach hit burns for 1 more🔥 Fire reson #",
+    "Split ballNewPops out an extra ball on its first h #"
+   ],
+   "audit": []
+  }
+ ]
+}
