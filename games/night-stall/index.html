@@ -386,7 +386,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* round 16 · an upright 9.7 inch tablet: the result's five upgrades keep their whole names */
 @media (min-width:760px) and (max-width:819px) and (min-height:900px) and (max-aspect-ratio:11/10){#panel[data-kind="result"] .tileGrid .tile{padding-inline:5px;column-gap:3px}#panel[data-kind="result"] .tileGrid .tile b{font-size:13px;letter-spacing:-.04em}#panel[data-kind="result"] .tileGrid .tile i{width:16px}}
 /* round 18 · the opening page on the smallest phones: the big button is as wide as its word, "Continu / e" was two lines */
-@media (max-height:660px) and (max-width:480px){#panel[data-kind="title"] #panelFooter>#main{flex:1.6;white-space:nowrap;font-size:16px;letter-spacing:-.01em}}
+@media (max-height:660px) and (max-width:480px){#panel[data-kind="title"] #panelFooter>#main{flex:1.6;white-space:nowrap;font-size:16px;letter-spacing:-.01em}
+ /* three buttons share a narrow row: the daily night keeps its words on one line, the way back takes only what it needs */
+ #panel[data-kind="title"] #panelFooter>#secondary{flex:1.2;white-space:nowrap;letter-spacing:-.01em}#panel[data-kind="title"] #panelFooter>#nightBoxBack{flex:0 0 auto}}
 /* round 18 · the opening page on a phone on its side: the picture stands beside the words, so that the daily present and "arrange stalls" are whole over the buttons */
 @media (max-height:430px) and (min-aspect-ratio:3/2){
  #panel[data-kind="title"][open]{display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);grid-template-rows:auto minmax(0,1fr) auto;gap:4px 14px}
