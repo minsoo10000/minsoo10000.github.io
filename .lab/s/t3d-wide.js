@@ -1,1 +1,0 @@
-module.exports = async h => { h.page.setDefaultTimeout(120000); for (const u of [h.prof === 'land' ? '/games/tower-defense/' : '/games/bounce-brigade/']) { await h.go(u); await h.wait(25000); await h.shot('title'); } };
