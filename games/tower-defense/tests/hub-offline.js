@@ -91,15 +91,14 @@ const server = http.createServer((req, res) => {
   // New eighth game: navigate directly from the hub's cache, then make a real saved solo move offline.
   await pg.goto(base + 'wall-dawn/index.html', { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('#startSolo', { visible: true }); await pg.click('#startSolo');
-  await pg.waitForSelector('#board', { visible: true }); await pg.focus('#board'); await pg.keyboard.press('Space');
-  await pg.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('walls-at-dawn.solo.v1')).phase === 'prepare'; } catch (_) { return false; } });
-  ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('walls-at-dawn.solo.v1')).base?.x === 8), 'Walls at Dawn opens and saves a solo camp offline');
+  await pg.waitForSelector('#board', { visible: true });
+  await pg.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('walls-at-dawn.run.v2')).phase === 'day'; } catch (_) { return false; } });
+  ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('walls-at-dawn.run.v2')).cells.filter(Boolean).length === 13), 'Walls at Dawn opens and saves a new run offline');
   await pg.setOfflineMode(false);
 
   // backup from the hub covers every game key on this site
   await pg.goto(base, { waitUntil: 'domcontentloaded' });
   await pg.evaluate(() => { localStorage.setItem('diceDungeon.v1', '{"best":3}'); localStorage.setItem('lantern-garden:v1', '{"stars":{"0":2}}'); localStorage.setItem('idle-adventure:v1', '{"best":12}'); localStorage.setItem('ember-keeper:v1', '{"cleared":4}'); localStorage.setItem('bounce-brigade:v1', '{"stageTop":9}'); for (const k of ['skiffstamp-local-v1','skiffstamp-local-v2','skiffstamp-local-v2-voyage','skiffstamp-local-v2-daily']) localStorage.setItem(k, JSON.stringify({fixture:k})); });
-  await pg.evaluate(() => localStorage.setItem('walls-at-dawn.room.v1',JSON.stringify({token:'synthetic-not-exported'})));
   const cdp = await pg.target().createCDPSession();
   const dl = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'hubdl-'));
   await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dl });
@@ -107,7 +106,7 @@ const server = http.createServer((req, res) => {
   const files = fs.readdirSync(dl);
   const bk = files.length ? JSON.parse(fs.readFileSync(path.join(dl, files[0]), 'utf8')) : null;
   ok(bk && bk.app === 'games-box' && bk.data['diceDungeon.v1'] && bk.data['lantern-garden:v1'] && bk.data['idle-adventure:v1'] && bk.data['ember-keeper:v1'] && bk.data['bounce-brigade:v1'] && bk.data['games-box:recent'], 'hub backup file holds every game and the recent list');
-  ok(bk && !!bk.data['walls-at-dawn.solo.v1'] && !Object.hasOwn(bk.data,'walls-at-dawn.room.v1'), 'Walls at Dawn solo save is backed up but room token is never exported');
+  ok(bk && !!bk.data['walls-at-dawn.run.v2'] && !!bk.data['walls-at-dawn.v2'], 'Walls at Dawn progress and saved run are backed up');
   ok(bk && ['skiffstamp-local-v1','skiffstamp-local-v2','skiffstamp-local-v2-voyage','skiffstamp-local-v2-daily'].every(k => bk.data[k] === localStorageFixture(k)), 'hub backup preserves all four Skiffstamp storage records byte-for-byte');
   function localStorageFixture(k) { return JSON.stringify({fixture:k}); }
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

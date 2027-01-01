@@ -45,9 +45,9 @@ const KNOWN_SAVE_KEYS = [
   'skiffstamp-local-v1', 'skiffstamp-local-v2', 'skiffstamp-local-v2-voyage', 'skiffstamp-local-v2-daily', 'skiffstamp-flight-v1',
   'bounce-brigade:v1', 'bounce-brigade:v1:retired-free',                                          // 통통 원정대
   'nst.director.save', 'nst.management.save', 'nst.save',
-  'walls-at-dawn.solo.v1' // no cooperative bearer token in backups
+  'walls-at-dawn.v2', 'walls-at-dawn.run.v2', 'walls-at-dawn.solo.v1'
 ];
-test('Walls at Dawn exports solo only, never the room token', () => { assert.deepStrictEqual(GAMES.find(g=>g.id==='walldawn').keys,['walls-at-dawn.solo.v1']); assert.ok(!gameKeys.includes('walls-at-dawn.room.v1')); });
+test('Walls at Dawn backs up progress, the saved run and the first version\'s run', () => { assert.deepStrictEqual(GAMES.find(g=>g.id==='walldawn').keys,['walls-at-dawn.v2','walls-at-dawn.run.v2','walls-at-dawn.solo.v1']); });
 test('every known save key is in games.js, so the backup file holds it', () => {
   const missing = KNOWN_SAVE_KEYS.filter(k => !gameKeys.includes(k));
   assert.deepStrictEqual(missing, [], 'add these to the game\'s keys in games.js');

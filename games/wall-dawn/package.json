@@ -1,1 +1,1 @@
-{"name":"walls-at-dawn","version":"0.1.0","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"test":"node --test tests/*.test.mjs","start":"node server.mjs","check":"node --check core.mjs && node --check ui.mjs && node --check render.mjs && node --check server.mjs"}}
+{"name":"walls-at-dawn","version":"0.2.0","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"test":"node --test tests/*.test.mjs"}}

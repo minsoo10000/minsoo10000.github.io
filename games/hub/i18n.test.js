@@ -98,7 +98,6 @@ test('every game gets a picture of its own scene, small, in this folder and kept
     const s = window.hubArt(g), at = s.match(/href="([^"]*)"/);
     assert.ok(/^<svg class="th"/.test(s) && !/<script|on[a-z]+=/i.test(s), g.id);
     if (g.soon) { assert.ok(!at, g.id); continue; }
-    if (g.id === 'walldawn') { assert.equal(g.art, 'illustration'); assert.ok(!at && s.includes('#25483b'), 'original embedded illustration, not a simulated screenshot'); continue; }
     assert.strictEqual(at && at[1], 'hub/scenes/' + g.id + '.webp', g.id); assert.strictEqual(s.split('href=').length, 2, g.id);
     const size = fs.statSync(path.join(__dirname, '..', at[1])).size; assert.ok(size > 4000 && size < 60000, g.id + ' picture is ' + size + ' bytes');
     assert.ok(sw.includes("'./" + at[1] + "'"), g.id + ' picture is not cached for offline play');
