@@ -1,7 +1,0 @@
-{
- "errs": [
-  "warning Service Worker registration blocked by Playwright"
- ],
- "secs": 7,
- "log": []
-}
