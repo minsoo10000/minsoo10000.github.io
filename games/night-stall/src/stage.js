@@ -401,14 +401,15 @@
   // a still picture for the title card
   let shown = null; const again = () => { if (shown && shown[0].canvas.isConnected && shown[0].canvas.clientWidth) poster(...shown); };
   if (g.NST3) g.NST3.ready = again;
+  const POSTER_W = 560;
   function poster(c, t, style = {}) {
-    shown = [c, t, style]; if (live() && c.canvas.clientWidth) { const h = 330, w = h * c.canvas.clientWidth / Math.max(1, c.canvas.clientHeight), x = w / 2, y = 200;
-      if (g.NST3.poster(c.canvas, w, h, { chapter: 1 }, d => { [['tteok', -205], ['odeng', 0], ['fishbun', 205]].forEach(([id, dx], i) => d.stall('p' + i, x + dx, y - (dx ? 22 : 6), dx ? .9 : 1.05, { menu: id, level: 3, stock: 4, label: t[id], still: true })); d.person(x, y + 62, 1.35, { role: 'owner', id: 0, mood: 'happy2', carry: 'odeng', still: true }); d.person(x - 116, y + 72, 1.2, { role: 'guest', id: 1, mood: 'happy', yaw: .4, still: true }); d.person(x + 122, y + 74, 1.2, { role: 'guest', id: 5, hat: true, mood: 'happy', yaw: -.4, still: true }); })) return; }
+    shown = [c, t, style]; if (live() && c.canvas.clientWidth) { const q = c.canvas.clientWidth / Math.max(1, c.canvas.clientHeight), h = Math.max(330, POSTER_W / q), w = h * q, x = w / 2, y = h * (q > 1.7 ? .52 : .6);
+      if (g.NST3.poster(c.canvas, w, h, { chapter: 1 }, d => { [['tteok', -205], ['odeng', 0], ['fishbun', 205]].forEach(([id, dx], i) => d.stall('p' + i, x + dx, y - (dx ? 22 : 6), dx ? .9 : 1.05, { menu: id, level: 3, stock: 4, label: t[id], still: true })); d.person(x, y + 100, 1.35, { role: 'owner', id: 0, mood: 'happy2', carry: 'odeng', still: true }); d.person(x - 116, y + 104, 1.2, { role: 'guest', id: 1, mood: 'happy', yaw: .4, still: true }); d.person(x + 122, y + 106, 1.2, { role: 'guest', id: 5, hat: true, mood: 'happy', yaw: -.4, still: true }); })) return; }
     const el = c.canvas, r = el.getBoundingClientRect(), d = Math.min(2, g.devicePixelRatio || 1); el.width = Math.round(r.width * d); el.height = Math.round(r.height * d); if (!el.width) return;
-    const H = 330, W = H * r.width / Math.max(1, r.height), a = g.NSTArt, x = W / 2, y = 205; c.setTransform(el.width / W, 0, 0, el.width / W, 0, 0);
+    const q = r.width / Math.max(1, r.height), H = Math.max(330, POSTER_W / q), W = H * q, a = g.NSTArt, x = W / 2, y = H * (q > 1.7 ? .54 : .6); c.setTransform(el.width / W, 0, 0, el.width / W, 0, 0);
     a.ground(c, { width: W, height: H, chapter: 1, time: 0, style }); const m = c.createRadialGradient(x, y, 20, x, y, 260); m.addColorStop(0, '#ffcf7a55'); m.addColorStop(1, '#ffcf7a00'); c.fillStyle = m; c.fillRect(0, 0, W, H);
     [['tteok', -205], ['odeng', 0], ['fishbun', 205]].forEach(([id, dx]) => { c.save(); c.translate(x + dx, y - (dx ? 14 : 0)); c.scale(dx ? .86 : 1.08, dx ? .86 : 1.08); a.stall(c, 0, 0, { menu: id, level: 3, stock: 4, label: t[id], time: 1, style }); c.restore(); });
-    a.actor(c, x + 6, y + 66, { kind: 'vendor', role: 'manager', action: 'serve', carrying: 'odeng', scale: 1.5, style }); a.actor(c, x - 120, y + 74, { kind: 'customer', variant: 1, mood: 'happy', scale: 1.2 }); a.actor(c, x + 130, y + 76, { kind: 'customer', variant: 2, hat: true, mood: 'happy', scale: 1.2 }); heart(c, x + 158, y + 4, 9, '#ff9d8e'); c.setTransform(1, 0, 0, 1, 0, 0);
+    a.actor(c, x + 6, y + 96, { kind: 'vendor', role: 'manager', action: 'serve', carrying: 'odeng', scale: 1.5, style }); a.actor(c, x - 120, y + 100, { kind: 'customer', variant: 1, mood: 'happy', scale: 1.2 }); a.actor(c, x + 130, y + 102, { kind: 'customer', variant: 2, hat: true, mood: 'happy', scale: 1.2 }); heart(c, x + 158, y + 30, 9, '#ff9d8e'); c.setTransform(1, 0, 0, 1, 0, 0);
   }
   g.NSTStage = { command, layoutSpots, render, hits, hit, poster, place, due, bossSpot, follow: (s, w, h, still) => animate(s, place(s, w, h), !!still) };
 })(globalThis);

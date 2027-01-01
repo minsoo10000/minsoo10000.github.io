@@ -584,7 +584,7 @@
         case 'revive': EKA.revive(); banner(esc(t('revive')) + '<small>' + esc(t('revive.sub')) + '</small>', 1800); break;
         case 'guard': EKA.lvl(); if (coach && !coach.g) { coach.g = 1; } break;
         case 'log': EKA.pick(); break;
-        case 'warn': if (coach && !coach.w) { coach.w = 1; banner('<small>' + esc(t('coach.2')) + '</small>', 2200); } break;
+        case 'warn': if (coach && !coach.w && st.flareCd <= 0 && !st.autoFlare) { coach.w = 1; banner('<small>' + esc(t('coach.2')) + '</small>', 2200); } break;
         case 'chest': if (st.phase !== 'offer') toast(t('chest.drop')); break;   // already open: the note would lie over the chest
         case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
         case 'hot': if (hotRun !== st.key) { hotRun = st.key; banner('<small>' + esc(t('hot')) + '</small>', 1600); } break;
@@ -634,7 +634,12 @@
     }
     if (st.cadence && st.phase === 'fight' && !st.over) {
       var sentinels = st.enemies.filter(function(e){return e.hp>0&&e.pressure;}).sort(function(a,b){return (a.slamT||999)-(b.slamT||999);});
-      if (sentinels.length) {var si=sentinels[0];goal=t('pressure.'+(si.pressure==='heavy'?'heavy':'pair'));if(si.slamT>0)goal+=' · '+t('pressure.timer',{s:(si.slamT/seconds).toFixed(1)})+(cd>0?' · '+t('pressure.wait',{c:cd}):'');if(sentinels.some(function(e){return e.exposed>0;}))goal=t('pressure.exposed');}
+      if (sentinels.length) {
+        var si = sentinels[0];
+        // "burst now" is only said when the button can do it: not while auto presses it, and not when the recharge outlasts the blow
+        if (!situation.auto) { goal = si.slamT > 0 && st.flareCd > si.slamT ? t('pressure.late', { c: cd }) : t('pressure.' + (si.pressure === 'heavy' ? 'heavy' : 'pair')); if (si.slamT > 0 && st.flareCd <= si.slamT) goal += ' · ' + t('pressure.timer', { s: (si.slamT / seconds).toFixed(1) }) + (cd > 0 ? ' · ' + t('pressure.wait', { c: cd }) : ''); }
+        if (sentinels.some(function(e){return e.exposed>0;})) goal = t('pressure.exposed');
+      }
     }
     setT($('nextGoal'), 'goal', goal);
     $('nextGoal').classList.toggle('dangerCue', !!(situation.attack && situation.impact <= 0.5));
@@ -1173,8 +1178,8 @@
     $('campList').innerHTML = '<div class="item">' + campIcon('m') + '<div><b>' + esc(t('camp.mastery')) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(m) })) + '</span><p>' + esc(t('camp.masteryD', { a: num(need) })) + '</p></div><span></span></div>' +
       EK.CAMP.map(function (c) {
         var l = d.camp[c.id] | 0, k = EKS.campCost(d, c.id);
-        var extra = c.id === 'b' ? ' · ' + t('camp.revive', { a: Math.round(100 * (1 - 0.5 * Math.pow(0.8, l))) }) : '';
-        return '<div class="item">' + campIcon(c.id) + '<div><b>' + esc(nm.camp(c.id)) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(l) })) + '</span><p>' + esc(nm.campD(c.id) + extra) + '</p></div>' +
+        var desc = c.id === 'b' ? t('camp.revive', { a: Math.round(100 * (1 - 0.5 * Math.pow(0.8, l))), b: Math.round(100 * (1 - 0.5 * Math.pow(0.8, l + 1))) }) : nm.campD(c.id);
+        return '<div class="item">' + campIcon(c.id) + '<div><b>' + esc(nm.camp(c.id)) + '</b><span class="lv"> ' + esc(t('camp.lv', { a: num(l) })) + '</span><p>' + esc(desc) + '</p></div>' +
           (k ? '<button class="buy" data-buy="' + c.id + '"' + (d.gold < k ? ' disabled' : '') + '>' + esc(t('camp.buy', { a: num(k) })) + '</button>' : '<span></span>') + '</div>';
       }).join('');
   }
