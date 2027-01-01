@@ -56,3 +56,4 @@ function emit(id, buf) { console.log('@@IMG ' + id); const s = buf.toString('bas
   await step('en', async () => { const p = await open('s', { lang: 'en', meta: progress }); await p.locator('#startSolo').click(); await sleep(500); await p.shot('day1-en'); await p.context().close(); });
   await browser.close(); srv.close(); console.log('##FIN'); process.exit();
 })().catch(e => { console.log('SCRIPTFAIL', e.stack); process.exit(1); });
+// rerun
