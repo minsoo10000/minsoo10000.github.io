@@ -31,7 +31,7 @@
   var FESTIVALS = [
     { id: 'newyear', from: [12, 31], to: [1, 6], nameKo: '새해 축제', nameEn: 'New Year Festival',
       palette: { bg: '#fffbea', soft: '#ffecaa', accent: '#d6a01c', ink: '#5c4300' },
-      modifier: { id: 'lucky', stat: 'luck', mult: 1.2, ko: '새해 복: 행운 +20%', en: 'New year luck: +20% luck' } },
+      modifier: { id: 'lucky', stat: 'luck', mult: 1.2, ko: '새해 복: 행운 +20%', en: 'New year blessing: +20% luck' } },
     { id: 'blossom', from: [4, 1], to: [4, 14], nameKo: '벚꽃 주간', nameEn: 'Cherry Blossom Weeks',
       palette: { bg: '#fff2f7', soft: '#ffd1e3', accent: '#ef5d97', ink: '#6e1f3f' },
       modifier: { id: 'petals', stat: 'gold', mult: 1.2, ko: '꽃잎 비: 금화 +20%', en: 'Petal rain: +20% gold' } },

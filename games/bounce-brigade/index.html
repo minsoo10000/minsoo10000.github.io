@@ -577,7 +577,9 @@ canvas.in3d { background:none!important; }
 @media(min-width:760px) and (min-height:900px) and (max-height:999px) and (max-aspect-ratio:13/10){#title:has(>.gbgift){zoom:1.08}#title:has(>.gbgift)>.hook{display:none}}
 /* the score and the words of the board do not show through the reward cards or the result */
 #pick, #result { background: #0d1422; }
-#hGoal { text-wrap: balance; }
+#hGoal { text-wrap: balance; white-space: pre-line; }
+/* a narrow phone: the left column gives way first, so the pause button stays on the screen */
+.hud > .hudL { min-width: 0; }
 </style>
 </head>
 <body class="theme-base motion">
@@ -1176,17 +1178,17 @@ canvas.in3d { background:none!important; }
 
   // ---------------------------------------------------------------- balls and upgrades
   var BALLS = {
-    fire:    { name: '불꽃 공', text: '맞힐 때마다 1 더 아프게' },
-    ice:     { name: '얼음 공', text: '맞은 몬스터는 한 번 못 내려옴' },
+    fire:    { name: '불꽃 공', text: '맞힐 때마다 피해 +1' },
+    ice:     { name: '얼음 공', text: '맞은 몬스터는 한 번 안 내려와요' },
     thunder: { name: '번개 공', text: '5번 맞힐 때마다 그 줄 전체에 1' },
-    split:   { name: '쪼개기 공', text: '처음 맞힐 때 공 하나가 더 생김' },
-    pierce:  { name: '뚫기 공', text: '쓰러뜨리면 튕기지 않고 지나감' },
-    heavy:   { name: '쇠공', text: '한 번에 3, 조금 느림' }
+    split:   { name: '쪼개기 공', text: '처음 맞히면 공이 하나 더 생겨요' },
+    pierce:  { name: '뚫기 공', text: '쓰러뜨리면 튕기지 않고 지나가요' },
+    heavy:   { name: '쇠공', text: '한 번에 피해 3, 조금 느려요' }
   };
   var BALL_IDS = ['fire', 'ice', 'thunder', 'split', 'pierce', 'heavy'];
   var UPS = {
     more:   { name: '공 +2',       text: '다음 판부터 공이 2개 많아요' },
-    power:  { name: '힘 +1',       text: '모든 공이 1 더 아프게' },
+    power:  { name: '힘 +1',       text: '모든 공의 피해 +1' },
     fire:   { name: '불꽃 공',     text: BALLS.fire.text, ball: 1 },
     ice:    { name: '얼음 공',     text: BALLS.ice.text, ball: 1 },
     thunder:{ name: '번개 공',     text: BALLS.thunder.text, ball: 1 },
@@ -4504,19 +4506,19 @@ canvas.in3d { background:none!important; }
       "공 +2": "Balls +2",
       "다음 판부터 공이 2개 많아요": "2 more balls from the next board",
       "힘 +1": "Power +1",
-      "모든 공이 1 더 아프게": "Every ball hits 1 harder",
+      "모든 공의 피해 +1": "Every ball hits 1 harder",
       "불꽃 공": "Fire ball",
-      "맞힐 때마다 1 더 아프게": "Each hit burns for 1 more",
+      "맞힐 때마다 피해 +1": "Each hit burns for 1 more",
       "얼음 공": "Ice ball",
-      "맞은 몬스터는 한 번 못 내려옴": "Hit monsters skip their next step down",
+      "맞은 몬스터는 한 번 안 내려와요": "Hit monsters skip their next step down",
       "번개 공": "Thunder ball",
       "5번 맞힐 때마다 그 줄 전체에 1": "Every 5 hits zaps the whole row for 1",
       "쪼개기 공": "Split ball",
-      "처음 맞힐 때 공 하나가 더 생김": "Pops out an extra ball on its first hit",
+      "처음 맞히면 공이 하나 더 생겨요": "Pops out an extra ball on its first hit",
       "뚫기 공": "Pierce ball",
-      "쓰러뜨리면 튕기지 않고 지나감": "Flies straight through whatever it knocks out",
+      "쓰러뜨리면 튕기지 않고 지나가요": "Flies straight through whatever it knocks out",
       "쇠공": "Iron ball",
-      "한 번에 3, 조금 느림": "Hits for 3, a little slower",
+      "한 번에 피해 3, 조금 느려요": "Hits for 3, a little slower",
       "튼튼한 마음": "Big heart",
       "최대 하트 +1, 하트 하나 채우기": "Max hearts +1 and heal one",
       "행운": "Lucky",
@@ -5077,7 +5079,7 @@ canvas.in3d { background:none!important; }
     var t = stageTask(), h = '';
     if (t) {
       var done = d.stageTask === st.key, gone = !done && t.kind === 'quick' && st.shots >= t.need && st.phase === 'aim';
-      h = done ? words('🎯 보너스 도전 성공!', '🎯 Bonus challenge done!') : gone ? words('보너스 종료 · 모든 벽돌을 깨면 통과', 'Bonus ended · clear all bricks to pass') : words('선택 보너스\u00a0· ', 'Optional bonus\u00a0· ') + taskText(t).replace(/ /g, '\u00a0') + '\u00a0·\u00a0🍬\u2060' + fmt(t.candy);
+      h = done ? words('🎯 보너스 도전 성공!', '🎯 Bonus challenge done!') : gone ? words('보너스 종료 · 모든 벽돌을 깨면 통과', 'Bonus ended · clear all bricks to pass') : words('선택 보너스', 'Optional bonus') + '\u00a0·\u00a0🍬\u2060' + fmt(t.candy) + '\n' + taskText(t);
     }
     // no break inside the row of resonance marks: they wrap as one piece
     var marks = []; if (st.reson) for (var el in st.res) marks.push(RES_ICON[el] + '\u2060' + (st.res[el] > 1 ? 'II' : 'I')); if (marks.length) h += (h ? '  ' : '') + marks.join('\u00a0');
@@ -6266,9 +6268,9 @@ canvas.in3d { background:none!important; }
   }
   function growthPrompt(id, carried, earned) {
     var target=$(id),g=nextGrowth();if(!target)return;
-    var headline=words('사탕 '+fmt(d.candy)+'개 · ','Candy '+fmt(d.candy)+' · ');
+    var headline=earned?words('사탕 +'+fmt(earned)+' · 모두 '+fmt(d.candy)+'개 · ','Candy +'+fmt(earned)+' · '+fmt(d.candy)+' in all · ')
+      :words('사탕 '+fmt(d.candy)+'개 · ','Candy '+fmt(d.candy)+' · ');
     headline+=g.gap?words(g.name+'까지 '+fmt(g.gap)+'개 더 필요',fmt(g.gap)+' more for '+g.name):words(g.name+' 강화 가능 ('+fmt(g.cost)+'개)','enough to raise '+g.name+' ('+fmt(g.cost)+')');
-    if(earned)headline=words('이번에 +'+fmt(earned)+'개 · ','Earned +'+fmt(earned)+' · ')+headline;
     if(carried)headline+=words(' · 다음 판에 하트·공·선택 강화가 이어져요.', ' · Hearts, balls and chosen upgrades carry to the next stage.');
     target.textContent=headline;target.classList.remove('hidden');
   }

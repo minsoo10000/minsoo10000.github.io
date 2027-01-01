@@ -229,17 +229,17 @@
 
   // ---------------------------------------------------------------- balls and upgrades
   var BALLS = {
-    fire:    { name: '불꽃 공', text: '맞힐 때마다 1 더 아프게' },
-    ice:     { name: '얼음 공', text: '맞은 몬스터는 한 번 못 내려옴' },
+    fire:    { name: '불꽃 공', text: '맞힐 때마다 피해 +1' },
+    ice:     { name: '얼음 공', text: '맞은 몬스터는 한 번 안 내려와요' },
     thunder: { name: '번개 공', text: '5번 맞힐 때마다 그 줄 전체에 1' },
-    split:   { name: '쪼개기 공', text: '처음 맞힐 때 공 하나가 더 생김' },
-    pierce:  { name: '뚫기 공', text: '쓰러뜨리면 튕기지 않고 지나감' },
-    heavy:   { name: '쇠공', text: '한 번에 3, 조금 느림' }
+    split:   { name: '쪼개기 공', text: '처음 맞히면 공이 하나 더 생겨요' },
+    pierce:  { name: '뚫기 공', text: '쓰러뜨리면 튕기지 않고 지나가요' },
+    heavy:   { name: '쇠공', text: '한 번에 피해 3, 조금 느려요' }
   };
   var BALL_IDS = ['fire', 'ice', 'thunder', 'split', 'pierce', 'heavy'];
   var UPS = {
     more:   { name: '공 +2',       text: '다음 판부터 공이 2개 많아요' },
-    power:  { name: '힘 +1',       text: '모든 공이 1 더 아프게' },
+    power:  { name: '힘 +1',       text: '모든 공의 피해 +1' },
     fire:   { name: '불꽃 공',     text: BALLS.fire.text, ball: 1 },
     ice:    { name: '얼음 공',     text: BALLS.ice.text, ball: 1 },
     thunder:{ name: '번개 공',     text: BALLS.thunder.text, ball: 1 },

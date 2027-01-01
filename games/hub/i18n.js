@@ -170,7 +170,7 @@
     [/^최고 (\d+)웨이브$/, 'Best: wave $1'],
     [/^오늘 최고 웨이브 (\d+)$/, "Today's best: wave $1"],
     [/^오늘의 새 지도가 기다려요$/, "A fresh map is waiting for you"],
-    [/^첫 지도를 지키면 열려요$/, 'Opens once you save the first map']
+    [/^첫 지도를 지키면 열려요$/, 'Opens once you hold the first map']
   ];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var HANGUL = /[\u3131-\u318e\uac00-\ud7a3]/;
