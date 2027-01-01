@@ -489,7 +489,7 @@ addEventListener('pagehide', saveRun);
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(100, now - (frameAt || now)); frameAt = now;
-  if (!run) { if (!$('home').hidden) paintScene(now); return; }
+  if (!run) { if (!$('home').hidden && Math.floor(now / 90) !== Math.floor((now - dt) / 90)) paintScene(now); return; } // the front picture needs no more than this
   if (run.phase === 'night' && !anyDialog() && !paused) {
     acc += dt * speed;
     const per = 1000 / C.TPS;
@@ -520,7 +520,7 @@ function overlay() {
 }
 
 // ---------------------------------------------------------------- open
-initLang(); loadMeta(); paintWords(); applySound();
+initLang(); loadMeta(); paintWords(); applySound(); paintScene(0);
 window.GameMusic?.start('walldawn');
 chosen = Math.max(0, C.STAGES.findLastIndex((_, i) => M.unlocked(meta, i)));
 renderHome();

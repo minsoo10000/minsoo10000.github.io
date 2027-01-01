@@ -80,6 +80,26 @@ const SIZES = [
           assert.deepEqual(errors, [], where);
           await context.close(); checks++;
         }
+        // a won run: the result, going on past the tenth night, and the choice at dawn
+        const C = await import('../core.mjs'), { play } = await import('./bot.mjs');
+        const won = play(C.createRun(0, { gold: 4, wall: 4, tower: 4, mine: 4, repair: 4 }, 'bot3'));
+        assert.equal(won.phase, 'won');
+        const context = await browser.newContext({ viewport: SIZES[0], hasTouch: true, isMobile: true, locale: 'ko-KR', serviceWorkers: 'block' });
+        const page = await context.newPage(), errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(url);
+        await page.evaluate(run => localStorage.setItem('walls-at-dawn.run.v2', run), JSON.stringify(C.snapshot(won)));
+        await page.reload();
+        await page.locator('#resumeSolo').click();
+        await page.locator('#end').waitFor({ state: 'visible' });
+        await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+        await page.locator('#end').waitFor({ state: 'visible' });
+        await page.locator('#endGoOn').click();
+        await page.locator('#perk [data-perk]').first().click();
+        await page.locator('#nightButton').click();
+        assert.match(await page.locator('#nightText').textContent(), /11/, `${engine}: the nights go on`);
+        assert.deepEqual(errors, [], engine);
+        await context.close(); checks++;
       } finally { await browser.close(); }
     }
   } finally { server.close(); }
