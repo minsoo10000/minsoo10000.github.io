@@ -14,6 +14,8 @@ const server = http.createServer((q, r) => {
 const VIEWS = {
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true },
   small: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true },
+  small2: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  small3: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
   land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true },
   pc: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
   wide: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 },

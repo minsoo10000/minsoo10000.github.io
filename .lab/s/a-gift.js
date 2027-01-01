@@ -1,5 +1,5 @@
 exports.limit = 150000;
-exports.runs = ['bb:small:en', 'bb:small:ko', 'bb:phone:en', 'bb:pc:en', 'td:phone:ko'];
+exports.runs = ['bb:small2:en', 'bb:small3:en', 'bb:small:en:webkit'];
 exports.play = async x => {
   const p = x.page; await x.open();
   if (x.game === 'td') return;
