@@ -1,0 +1,11 @@
+SHOT bounceclear-en-01-pick15.jpg
+DUMP pick15
+   button.pcard "Ice ballNew Hit monsters skip their next step down ❄️ Ice re" 8,372,374,86 data-pick=0
+   button.pcard "Fire ballNew Each hit burns for 1 more 🔥 Fire resonance 1/4" 8,463,374,86 data-pick=1
+   button.pcard "Split ballNew Pops out an extra ball on its first hit ✳️ Spl" 8,554,374,86 data-pick=2
+SHOT bounceclear-en-02-after-pick15.jpg
+SHOT bounceclear-en-03-stage2.jpg
+SHOT bounceclear-en-04-final.jpg
+DUMP final
+   #btnPause "Pause" 322,24,55,44 data-t=쉬기 data-ta=잠깐 쉬기
+   #btnSpeed "×1" 332,793,44,44
