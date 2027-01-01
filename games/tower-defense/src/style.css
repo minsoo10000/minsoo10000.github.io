@@ -1717,7 +1717,5 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 .act .sell { white-space: nowrap; }
 
 /* ---- improvement round 20 ---- */
-/* the chosen lantern's damage and range stand first in its list, and the list fades where there is more to scroll to */
-#tpStats .tpkey { display:block; }
-@media (min-width:1400px) and (min-height:800px){#tpStats .tpkey{display:none}}   /* the whole list is in sight there */
+/* the list of a chosen lantern fades where there is more to scroll to */
 #towerPanel #tpStats.more { -webkit-mask-image:linear-gradient(#000 calc(100% - 12px),#0002); mask-image:linear-gradient(#000 calc(100% - 12px),#0002); }

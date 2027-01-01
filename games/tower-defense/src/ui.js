@@ -1678,7 +1678,9 @@
     var materialTile=mp.tower ? VIEW.tile(mp.tower.x,mp.tower.y) : null;
     var source=mp.tower ? t('plan.materialField',{name:tname(mp.item.t),g:N(mp.item.g),row:N(materialTile.y+1),col:N(materialTile.x+1)}) : t('plan.materialHand',{name:tname(mp.item.t),g:N(mp.item.g)});
     var reach=t('plan.afterReach',{ground:footprintPercent(p.after.ground),air:footprintPercent(p.after.air)})+(p.after.airPower<1?' · '+t(p.after.airPower?'placement.lowAir':'placement.noAir'):'');
-    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(attackSample(p.stats))+'</b><br><span class="merge-material">'+esc(source)+'</span><br>'+esc(t('plan.fieldCount',{a:N(p.from),b:N(p.to)}))+'<span class="merge-why"> · '+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'</span><br><span class="merge-reach">'+esc(reach)+'</span></p>';
+    // the hit now beside the hit after: on a phone the full numbers start below the fold
+    var hit=attackSample(p.now)+' → '+(p.now.hit!=null&&p.stats.hit!=null ? detailNum(p.stats.hit) : attackSample(p.stats));
+    G.mergePlanHtml='<p class="merge-planning"><b>'+esc(t('plan.mergeGrade',{n:N(p.g)}))+' · '+esc(hit)+'</b><br><span class="merge-material">'+esc(source)+'</span><br>'+esc(t('plan.fieldCount',{a:N(p.from),b:N(p.to)}))+'<span class="merge-why"> · '+esc(t(p.fieldMaterial?'plan.mergeField':'plan.mergeHand'))+'</span><br><span class="merge-reach">'+esc(reach)+'</span></p>';
     return G.mergePlanHtml;
   }
 
@@ -1854,20 +1856,14 @@
     var st = G.st, tw = LG.towerById(st, G.tId);
     if (!tw) { setMode('main'); return; }
     $('tpName').textContent = I.title(LG.kupLv(st, tw.type)) + tname(tw.type);
-    // the two numbers a lantern is judged by stand first in the list: on a phone the full numbers start below the fold.
-    // (Not in the header: it is full with English words, and growing it pushed Merge off a low screen.)
-    var kv = LG.effLv(st, tw), pips = $('tpPips'), key1 = [];
-    if (kv.dpsMax != null) key1.push(t('game.stats.dps') + ' ' + N(kv.dpsMin) + '~' + N(kv.dpsMax));
-    else if (kv.dmg != null) key1.push(t('game.stats.dmg') + ' ' + N(kv.dmg));
-    if (kv.range <= 20) key1.push(t('game.stats.range') + ' ' + (Math.round(kv.range * 10) / 10));
-    pips.textContent = '★' + N(tw.g);
+    $('tpPips').textContent = '★' + N(tw.g);
     var terrain = LG.terrainAt(st,tw.x,tw.y);
     var stats = $('tpStats'), statsKey = st.map + ':' + tw.id;
     placeTowerDetails();
     if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; $('tpDetails').scrollTop = 0; }
     var mp = mergePlan(st,tw);
     var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
-    stats.innerHTML = (key1.length ? '<b class="tpkey">' + esc(key1.join(' · ')) + '</b>' : '') + mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    stats.innerHTML = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Near' : '가까운']];   // 'Close' beside the ✕ read as closing the panel
     if (modes.length && LG.TOWERS[tw.type].target === 'last') modes.push(['last', I.lang === 'en' ? 'Last' : '맨 뒤']);   // its own default, so it can be chosen again
     var key = tw.id + ':' + tw.target + ':' + I.lang;
