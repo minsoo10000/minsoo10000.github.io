@@ -63,7 +63,7 @@ const GIFT_COINS = [30, 45, 60, 80, 100, 130, 260];
 function paintTitle() {
   const cp = rec.checkpoint;
   $('play').textContent = cp ? say(`Resume at ${N(cp.dist)} m`, `${N(cp.dist)}m에서 이어 날기`) : say('Fly', '날리기');
-  $('bestLine').textContent = rec.best ? say(`Best ${N(rec.best)} m · ${rec.flights} flight${rec.flights === 1 ? '' : 's'}`, `최고 ${N(rec.best)}m · ${rec.flights}번 날았어요`) : say('First flight. No rush, a missed ring costs nothing.', '첫 비행이에요. 놓쳐도 괜찮으니 편하게 날아요.');
+  $('bestLine').textContent = rec.best ? say(`Best ${N(rec.best)} m · ${rec.flights} flight${rec.flights === 1 ? '' : 's'}`, `최고 ${N(rec.best)}m · ${rec.flights}번 날았어요`) : cp ? say('Land once to set your first record.', '착륙하면 첫 기록이 남아요.') : say('First flight. No rush, a missed ring costs nothing.', '첫 비행이에요. 놓쳐도 괜찮으니 편하게 날아요.');
   $('book').lastElementChild.textContent = say(`Stamp book ${Math.min(rec.stops, 12)}/12`, `우표책 ${Math.min(rec.stops, 12)}/12`);
   // the daily present: coins for coming back
   window.GameGift?.card($('play').parentNode, {key: 'skiff', before: $('bestLine'), lang: () => L, show: () => rec.flights > 0 && writable, label: day => say(`+${N(GIFT_COINS[day - 1])} coins`, `코인 +${N(GIFT_COINS[day - 1])}`),
