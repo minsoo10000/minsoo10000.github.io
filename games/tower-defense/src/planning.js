@@ -23,7 +23,7 @@
     var before=LG.placementFootprint(st,target,target.x,target.y), partner=plan.tower?LG.placementFootprint(st,plan.tower,plan.tower.x,plan.tower.y):null;
     var applied=plan.tower?LG.move(shadow,plan.tower.id,target.x,target.y):LG.place(shadow,plan.hand,target.x,target.y);
     if(!applied.ok||!applied.tower)return null;
-    return {from:st.towers.length,to:shadow.towers.length,fieldMaterial:!!plan.tower,type:applied.tower.type,g:applied.tower.g,before:before,partner:partner,after:LG.placementFootprint(shadow,applied.tower,target.x,target.y),stats:stats(shadow,applied.tower)};
+    return {now:stats(st,target),from:st.towers.length,to:shadow.towers.length,fieldMaterial:!!plan.tower,type:applied.tower.type,g:applied.tower.g,before:before,partner:partner,after:LG.placementFootprint(shadow,applied.tower,target.x,target.y),stats:stats(shadow,applied.tower)};
   }
   return {kindUpgrade:kindUpgrade,merge:merge};
 });
