@@ -1735,6 +1735,9 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 /* ---- improvement round 20 ---- */
 /* the list of a chosen lantern fades where there is more to scroll to */
 #towerPanel #tpStats.more { -webkit-mask-image:linear-gradient(#000 calc(100% - 12px),#0002); mask-image:linear-gradient(#000 calc(100% - 12px),#0002); }
+
+/* A computer draws a bright white scroll bar on these dark screens; a quiet one reads on dark and on paper alike. */
+:root { scrollbar-color: rgba(150, 150, 170, .55) transparent; }
 </style>
 </head>
 <body>
@@ -5096,10 +5099,10 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'shop.title': '영구 강화', 'shop.note': '모험이 끝날 때마다 빛 조각을 받아요. 더 멀리 갈수록 더 많이 받아요. 강화에는 끝이 없어요.',
       'shop.buy': '강화 · {n}', 'shop.poor': '빛 조각 {n} 필요', 'shop.lv': 'Lv {n}', 'shop.bought': '{name} Lv {n}!',
       'meta.pow.name': '등불의 힘', 'meta.pow.desc': '모든 등불 피해 +10% (레벨마다)',
-      'meta.gold.name': '든든한 주머니', 'meta.gold.desc': '시작 골드 +20, 다음 단계마다 +5 (레벨마다)',
+      'meta.gold.name': '든든한 주머니', 'meta.gold.desc': '시작 금화 +20, 다음 단계마다 +5 (레벨마다)',
       'meta.life.name': '큰 심장', 'meta.life.desc': '등불 심장 +2 (레벨마다)',
       'meta.luck.name': '행운', 'meta.luck.desc': '소환할 때 별 2개가 나올 확률이 올라가요',
-      'meta.bounty.name': '반짝 사냥', 'meta.bounty.desc': '처치 골드 +4% (레벨마다)',
+      'meta.bounty.name': '반짝 사냥', 'meta.bounty.desc': '처치 금화 +4% (레벨마다)',
       'meta.lucky.name': '대박 소환', 'meta.lucky.desc': '가끔 소환하자마자 가진 최고 등불 바로 아래 등급(최소 ★3)이 나와요. 레벨마다 확률이 올라요',
       'game.lucky': '대박 소환!', 'game.luckySub': '{name} ★{n}이 바로 나왔어요', 'guide.firstGot': '처음 얻은 날 {d}', 'fmt.day': '{y}년 {m}월 {d}일',
       'meta.now': '지금 {a} → 다음 {b}',
@@ -5108,9 +5111,9 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'flow.details': '안내', 'flow.short': '자동', 'flow.on': '자동 진행 끄기', 'flow.off': '자동 진행 켜기', 'flow.ready': '소환·배치 후 첫 웨이브는 직접 시작해요', 'flow.empty': '등불이 없어서 자동 시작을 기다려요', 'flow.manual': '준비되면 웨이브 시작을 눌러요', 'flow.wait': '다음 웨이브 자동 · 끄면 기다려요', 'flow.count': '{n}초 뒤 자동 · 끄면 기다려요',
       'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.auto': '{n}초 뒤 자동', 'game.coming': '막는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
       'game.handEmpty': '소환을 눌러 등불을 뽑아요', 'game.handHint': '등불을 고르고 빈 칸이나 같은 등불을 눌러요',
-      'game.placeHere': '여기에 놓기', 'game.sellHand': '판매 +{n}', 'game.sold': '+{n} 골드',
+      'game.placeHere': '여기에 놓기', 'game.sellHand': '판매 +{n}', 'game.sold': '금화 +{n}',
       'game.merge': '합치기', 'game.sell': '판매 +{n}', 'game.sellSure': '정말 팔까요?', 'game.moveHint': '드래그로 이동·자리 교환 · 누르기는 선택·합치기 · 키보드: 등불 선택 후 Shift+방향키',
-      'game.noMerge': '이 둘은 합칠 수 없어요', 'game.noTile': '여기엔 놓을 수 없어요', 'game.gold': '골드가 부족해요', 'game.gate': '두 등불 모두 강화 Lv{n}이 되면 합칠 수 있어요',
+      'game.noMerge': '이 둘은 합칠 수 없어요', 'game.noTile': '여기엔 놓을 수 없어요', 'game.gold': '금화가 부족해요', 'game.gate': '두 등불 모두 강화 Lv{n}이 되면 합칠 수 있어요',
       'game.recipeNear': '숨은 조합 재료 {a}/{b} 모음', 'game.ready': '지금 가능', 'game.mergeTo': '합치기 → {c}', 'game.readyMore': '+{n}개 더', 'game.comboAria': '{a} + {b} → {c} 바로 합치기', 'game.needPiece': '{a}와 짝이 될 재료가 하나 더 필요해요', 'game.recipeNew': '새 조합!', 'game.recipeFound': '조합식 발견! 도감 {a}/{b}',
       'game.stats.dmg': '피해', 'game.stats.dps': '초당 피해', 'game.stats.rate': '속도', 'game.stats.range': '사거리', 'game.stats.slow': '둔화', 'game.stats.income': '수입', 'game.stats.splash': '범위', 'game.stats.kills': '처치', 'game.stats.dealt': '누적 피해',
       'game.grade': '★{g}', 'game.air': '하늘',
@@ -5129,14 +5132,14 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'leg.f.cd': '{a}→{b}초마다', 'leg.f.chain': '번개 {a}→{b}마리', 'leg.f.echo': '빛 {a}→{b}번', 'leg.f.slowT': '멈춤 {a}→{b}초', 'leg.f.push': '밀기 {a}→{b}칸',
       'leg.chance': '전설 {p}%', 'leg.near': '{name} 재료 {a}/2',
       'guide.legends': '전설 등불 {a} / {b}', 'guide.legendHow': '★4 이상인 두 특별 등불을 겹치면 전설이 돼요. 전설 둘은 신화로, 신화 둘은 태초의 빛으로. 전설은 저마다 길 전체를 흔드는 스킬이 있고, 스킬 강화에는 끝이 없어요.',
-      'wave.n': '웨이브 {n}', 'wave.clear': '웨이브 {n} 클리어', 'wave.gold': '+{n} 골드', 'wave.boss': '큰 그림자가 다가와요!', 'wave.next': '다음: 웨이브 {n}', 'wave.of': ' / {n}', 'wave.nextShort': '다음 {n}', 'wave.moreFoes': '그림자 {n}종류 더 보기', 'wave.last': '마지막 웨이브예요', 'wave.lastHint': '남은 그림자를 모두 막으면 승리!', 'wave.newFoe': '새 적이 와요: {list}', 'wave.mini': '중간 보스 웨이브', 'wave.bigBoss': '보스 웨이브', 'wave.bossIn': '{name} 등장!', 'wave.tagMini': '중간 보스', 'wave.tagBoss': '보스',
+      'wave.n': '웨이브 {n}', 'wave.clear': '웨이브 {n} 클리어', 'wave.gold': '금화 +{n}', 'wave.boss': '큰 그림자가 다가와요!', 'wave.next': '다음: 웨이브 {n}', 'wave.of': ' / {n}', 'wave.nextShort': '다음 {n}', 'wave.moreFoes': '그림자 {n}종류 더 보기', 'wave.last': '마지막 웨이브예요', 'wave.lastHint': '남은 그림자를 모두 막으면 승리!', 'wave.newFoe': '새 적이 와요: {list}', 'wave.mini': '중간 보스 웨이브', 'wave.bigBoss': '보스 웨이브', 'wave.bossIn': '{name} 등장!', 'wave.tagMini': '중간 보스', 'wave.tagBoss': '보스',
       'wave.friend': '친구 기록을 넘는 웨이브!', 'wave.daily': '오늘의 도전', 'wave.weekly': '이번 주 규칙', 'wave.endless': '끝없는 밤',
-      'combo.found': '새 짝꿍 발견!', 'combo.any': '짝꿍!', 'streak': '{n}연속!', 'praise.near': '아슬아슬!', 'praise.spot': '명당!', 'praise.spotTag': '명당', 'game.multi': '×{n}', 'early': '일찍 불러서 +{n} 골드',
-      'end.stageWin': '{s} 지켰어요!', 'end.next': '다음 단계 {s}', 'end.carry': '등불·골드·강화가 그대로 이어져요', 'end.nextLives': '다음 단계는 등불 심장 {n}개로 시작해요',
+      'combo.found': '새 짝꿍 발견!', 'combo.any': '짝꿍!', 'streak': '{n}연속!', 'praise.near': '아슬아슬!', 'praise.spot': '명당!', 'praise.spotTag': '명당', 'game.multi': '×{n}', 'early': '일찍 불러서 금화 +{n}',
+      'end.stageWin': '{s} 지켰어요!', 'end.next': '다음 단계 {s}', 'end.carry': '등불·금화·강화가 그대로 이어져요', 'end.nextLives': '다음 단계는 등불 심장 {n}개로 시작해요',
       'end.runOver': '모험 끝', 'end.reached': '{s}까지 갔어요', 'end.shards': '빛 조각 +{n}', 'end.shardWaves': '(웨이브 {n} 도달 보상 포함)', 'end.newBest': '새 최고 기록!',
       'end.again': '다시 모험', 'end.toShop': '영구 강화하러 가기', 'end.toTitle': '처음 화면', 'end.share': '기록 공유하기', 'end.retry': '다시 하기',
       'end.chapter': '챕터 {c} 모두 지킴!', 'end.treasure': '보물 하나를 골라요',
-      'tr.gold': '골드 +{n}', 'tr.heal': '등불 심장 모두 회복', 'tr.lantern': '★2 등불 2개',
+      'tr.gold': '금화 +{n}', 'tr.heal': '등불 심장 모두 회복', 'tr.lantern': '★2 등불 2개',
       'end.dailyOver': '오늘의 도전 끝', 'end.weeklyOver': '이번 주 규칙 끝', 'end.waves': '웨이브 {n}까지 버텼어요', 'end.dayBest': '이날 최고 기록!', 'end.weekBest': '이번 주 최고 기록!', 'end.bestWas': '최고: 웨이브 {n}',
       'end.beatFriend': '친구를 이겼어요!', 'end.missFriend': '친구 기록에 못 미쳤어요',
       'end.lostAt': '가장 크게 뚫린 웨이브: {n} (빛 −{k})', 'end.bossLeft': '{name} 체력이 {p}%만 남아 있었어요. 아까워요!', 'end.leftWaves': '끝까지 {n}웨이브만 남았었어요',
@@ -5500,6 +5503,8 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       return String(v[k]) + (p ? particle(v[k], p) : '');
     }));
   }
+  // the saved rules still say 골드; every screen says 금화, the word on the purse
+  function coin(text) { return String(text || '').replace(/골드/g, '금화'); }
   var I = {
     KEY: KEY, LANGS: LANGS, S: S, EN: EN, detect: detect, num: num, particle: particle,
     lang: stored() || detect(browserLangs()),
@@ -5512,10 +5517,11 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     t: function (key, v) { var d = S[I.lang] || S.ko; return fill(d[key] != null ? d[key] : (S.ko[key] != null ? S.ko[key] : key), v); },
     has: function (key, lang) { return S[lang || I.lang][key] != null; },
     // names of game things in the current language
+    coin: coin,
     tower: function (id) {
       var d = root.LG && root.LG.TOWERS[id];
       if (I.lang === 'en' && EN.tower[id]) return { name: EN.tower[id][0], role: EN.tower[id][1], desc: EN.tower[id][2] };
-      return d ? { name: d.name, role: d.role, desc: d.desc } : { name: id, role: '', desc: '' };
+      return d ? { name: d.name, role: d.role, desc: coin(d.desc) } : { name: id, role: '', desc: '' };
     },
     enemy: function (id) {
       var d = root.LG && root.LG.ENEMIES[id];
@@ -5541,8 +5547,8 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       return { name: en, sub: sub };
     },
     twist: function (id) { var d = root.LG.WMOD[id]; if (!d) return { name: id, desc: '' }; return I.lang === 'en' && EN.wtwist[id] ? { name: EN.wtwist[id][0], desc: EN.wtwist[id][1] } : { name: d.name, desc: d.desc }; },
-    dmod: function (mod) { return I.lang === 'en' && EN.dmod[mod.id] ? { name: EN.dmod[mod.id][0], desc: EN.dmod[mod.id][1] } : { name: mod.name, desc: mod.desc || '' }; },
-    wmod: function (mod) { return I.lang === 'en' && EN.wmod[mod.id] ? { name: EN.wmod[mod.id][0], desc: EN.wmod[mod.id][1] } : { name: mod.name, desc: mod.desc || '' }; },
+    dmod: function (mod) { return I.lang === 'en' && EN.dmod[mod.id] ? { name: EN.dmod[mod.id][0], desc: EN.dmod[mod.id][1] } : { name: mod.name, desc: coin(mod.desc) }; },
+    wmod: function (mod) { return I.lang === 'en' && EN.wmod[mod.id] ? { name: EN.wmod[mod.id][0], desc: EN.wmod[mod.id][1] } : { name: mod.name, desc: coin(mod.desc) }; },
     combo: function (c) { return I.lang === 'en' && EN.combo[c.id] ? { name: EN.combo[c.id][0], desc: EN.combo[c.id][1] } : { name: c.name, desc: c.desc }; },
     ability: function (type, i) { var a = root.LG.KUP_ABIL[type][i]; return I.lang === 'en' ? { name: EN.ability[type][i][0], desc: EN.ability[type][i][1] } : { name: a[0], desc: a[1] }; },
     abilityByName: function (type, ko) { var L = root.LG.KUP_ABIL[type]; for (var i = 0; i < L.length; i++) if (L[i][0] === ko) return I.ability(type, i); return { name: ko, desc: '' }; },
@@ -5572,7 +5578,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   S.ko["audit.savedIdle"]="저장된 정원 · 금화 {g}"; S.en["audit.savedIdle"]="Saved garden \u00b7 gold {g}";
   S.ko["audit.carryResume"]="이전 정원의 등불과 금화로 계속해요."; S.en["audit.carryResume"]="Continue with the lanterns and gold you carried.";
   S.ko["audit.fresh"]="새 모험을 준비해요."; S.en["audit.fresh"]="Prepare a new adventure.";
-  S.ko["plan.buyAria"]="{name} 강화 · {n}골드"; S.en["plan.buyAria"]="Upgrade {name} for {n} gold";
+  S.ko["plan.buyAria"]="{name} 강화 · {n}금화"; S.en["plan.buyAria"]="Upgrade {name} for {n} gold";
   S.ko["plan.shortGold"]="금화 {n} 더 필요"; S.en["plan.shortGold"]="Need {n} more gold";
   S.ko["audit.carryMore"]="그 밖에 {n}종류"; S.en["audit.carryMore"]="and {n} more kinds";
   S.ko["plan.hit"]="한 발 {n}"; S.en["plan.hit"]="Hit {n}";
@@ -5602,7 +5608,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   S.ko["plan.fast"]="빠른 적이 사거리 안에 오래 머물도록 배치해요"; S.en["plan.fast"]="Place lanterns so fast enemies stay in range longer";
   S.ko["plan.ground"]="굽이 안쪽에서 긴 구간을 공격하도록 배치해요"; S.en["plan.ground"]="Cover a long section of a bend from the inside";
   S.ko["plan.early"]="+{n}금 · 적 {k}와 겹침"; S.en["plan.early"]="+{n} gold · {k} foes overlap";
-  S.ko["plan.earlyRisk"]="지금 부르면 +{n}골드 · 남은 적 {k}마리"; S.en["plan.earlyRisk"]="Call now for +{n} gold · {k} still walking";
+  S.ko["plan.earlyRisk"]="지금 부르면 +{n}금화 · 남은 적 {k}마리"; S.en["plan.earlyRisk"]="Call now for +{n} gold · {k} still walking";
   S.ko["plan.overlap"]="남은 적 {n}마리와 겹쳐요"; S.en["plan.overlap"]="Overlaps {n} remaining foes";
   S.ko["plan.leak"]="가장 많이 놓친 적: {name} (모두 빛 −{n})"; S.en["plan.leak"]="Most got past you: {name} (−{n} in all)";
   S.ko["plan.mergeMore"]="등불을 {n}번 더 합칠 수 있었어요. 모두 합치기를 누르면 세지고 빈 칸도 생겨요"; S.en["plan.mergeMore"]="{n} more merges were ready. Merge all makes lanterns stronger and frees tiles";
@@ -8863,7 +8869,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
   function startWeekly() { return startDated(true, false); }
   function challengeDetail(map, mod, record, run) {
     var progress = run ? t('cg.challengeResume', { n:N(run.wave) }) : record ? t('daily.rec', { n:N(record.s) }) : t('cg.challengeGoal');
-    return map + ' · ' + mod.name + ' · ' + mod.desc + ' · ' + progress;
+    return map + ' · ' + mod.name + ' · ' + I.coin(mod.desc) + ' · ' + progress;
   }
   function recordRun(st) {
     var sc = LG.runScore(st), book = st.week ? prog.weekly : prog.daily, key = st.week || st.daily, rec = book[key], code = LG.shareCode(st);

@@ -246,7 +246,10 @@
     $('heroDesc').textContent = nm.heroD(ui.hero);
     // one big button: it always does the obvious next thing
     var run = d.run && EK.parseKey(d.run.key), main, sub;
-    if (run) { main = t('play.continue'); sub = runName(run) + (run.mode === 'daily' ? ' · ' + isoDay(run.date) : ''); }
+    // a checkpoint from older rules cannot continue: say so on the button itself, and one press starts afresh (the old run is kept aside)
+    var old = !!run && (d.run.rs || 1) !== EK.RULESET;
+    if (old) { staleArm = 'run' + d.run.key; main = t('play.start'); sub = t('play.sub.old'); }
+    else if (run) { main = t('play.continue'); sub = runName(run) + (run.mode === 'daily' ? ' · ' + isoDay(run.date) : ''); }
     else if (d.journey) { main = t('play.journey'); sub = stName(ui.stage) + (d.journey.carry ? t('journey.lv', { a: EK.parseCarry(d.journey.carry).lv }) : ''); }
     else if (!d.runs) { main = t('play.start'); sub = t('play.sub.first'); }
     else { main = t('play.start'); sub = t('play.sub.new', { a: nm.hero(ui.hero) }); }

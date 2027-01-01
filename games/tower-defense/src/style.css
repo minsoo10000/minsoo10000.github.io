@@ -1724,3 +1724,6 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 /* ---- improvement round 20 ---- */
 /* the list of a chosen lantern fades where there is more to scroll to */
 #towerPanel #tpStats.more { -webkit-mask-image:linear-gradient(#000 calc(100% - 12px),#0002); mask-image:linear-gradient(#000 calc(100% - 12px),#0002); }
+
+/* A computer draws a bright white scroll bar on these dark screens; a quiet one reads on dark and on paper alike. */
+:root { scrollbar-color: rgba(150, 150, 170, .55) transparent; }
