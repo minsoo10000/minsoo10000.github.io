@@ -136,8 +136,9 @@
   // ------------------------------------------------------------ title
   var TA = { raf: 0, time: 0, last: 0, scene: null, dpr: 0 };
   function drawTitleArt(time) {
-    var cv = $('titleArt'), dpr = Math.min(2.5, root.devicePixelRatio || 1);
-    var w = 340, h = 214, art = root.LGArt;
+    var cv = $('titleArt'), w = 340, h = 214, art = root.LGArt;
+    // as many dots as the picture is shown with: on a wide screen it fills the window, four times its drawing size
+    var dpr = Math.min(4.5, Math.max(1, (cv.clientWidth || w) / w, (cv.clientHeight || h) / h) * Math.min(2.5, root.devicePixelRatio || 1));
     if (root.LG3 && root.LG3.on && root.LG3.title(cv, time)) return;
     cv.style.opacity = '';
     if (TA.dpr !== dpr) {
@@ -776,7 +777,11 @@
     // Turning a tablet upright stands the garden up again: it stayed lying there, small, with empty ground above and below
     var turn = flat > tall * (root.innerWidth > root.innerHeight ? (was ? 0.9 : 1.12) : was ? 1.15 : 1.4);
     var D3 = root.LG3 && root.LG3.on;
-    if (G.drag) turn = was;   // never turn the garden under a finger that is moving a lantern
+    // Once lanterns stand, the garden turns only when the window itself changes: a tip closing or a panel opening
+    // used to lay it down or stand it up in the middle of a wave, and every lantern jumped to another place
+    var win = root.innerWidth + 'x' + root.innerHeight;
+    if (G.drag || (G.st && G.turnRun === G.st && G.turnWin === win && (G.st.wave > 0 || G.st.towers.length))) turn = was;
+    G.turnRun = G.st; G.turnWin = win;   // never turn the garden under a finger that is moving a lantern
     if (turn !== was) { VIEW.setWide(turn); G.dirty = true; G.r.reset(); G.r.T = 0; }
     var T = Math.max(12, Math.floor(turn ? flat : tall));
     var dpr = Math.min(2.5, root.devicePixelRatio || 1);

@@ -522,10 +522,12 @@ canvas.in3d { background:none!important; }
 .partyPic.lose::before{background:radial-gradient(closest-side,#9a7bff4d,transparent)}
 .partyPic.win canvas{animation:picHop .74s cubic-bezier(.3,0,.5,1) calc(var(--i)*.11s) infinite alternate}
 .partyPic.lose{--s:154px}.partyPic.lose canvas{margin-inline:calc(var(--s) * -.13);animation:picStomp 1s ease-in-out calc(var(--i)*.17s) infinite}
+.partyPic.lose{height:var(--s)}.partyPic.lose canvas{margin-block:0}   /* the three who won stand above the words, not over them */
 .partyPic i{position:absolute;top:-12px;left:50%;font-style:normal;font-size:40px;line-height:1;color:#ffd34d;text-shadow:0 0 18px #ffbe4d,0 2px 0 #a3680e;transform:translateX(-50%);animation:picStar .5s cubic-bezier(.2,1.6,.5,1) both}
 @keyframes picHop{from{transform:none}to{transform:translateY(-15px)}}
 @keyframes picStomp{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(-4px)}}
 @keyframes picStar{from{transform:translateX(-50%) scale(.2) rotate(-60deg);opacity:0}to{transform:translateX(-50%);opacity:1}}
+@media (max-height:719px){.partyPic.lose{--s:128px}}
 @media (max-height:599px),(max-width:340px){.partyPic{display:none}}
 @media (min-width:760px) and (min-height:440px) and (max-height:599px){#pick.party .partyPic{--s:82px;display:flex;height:88px}#pick.party .partyPic i{font-size:30px}}
 @media (min-width:900px) and (min-height:700px){.partyPic{--s:128px;height:134px}.partyPic.lose{--s:210px}.partyPic i{font-size:48px}}

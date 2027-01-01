@@ -1165,6 +1165,13 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* round 16 · the largest tablets held upright are the tablet page, one size bigger: the computer's two columns squeezed the fight into a tall strip with thin friends in it */
 @media(min-width:1000px) and (min-height:1200px) and (orientation:portrait){#app{zoom:1.5}}
+
+/* a low phone on its side: the notice after "level everyone" lay across the companions' faces and the button — it floats over the grass instead */
+@media(orientation:landscape) and (min-width:560px) and (max-height:415px){
+ body:not(.padConnected) #app>.battleNotes{grid-column:1;grid-row:2/9;align-self:end;height:0;min-height:0;overflow:visible;z-index:6;pointer-events:none}
+ body:not(.padConnected) .battleNotes>*{pointer-events:auto}
+ body:not(.padConnected) .battleNotes .trainReceipt,body:not(.padConnected) .battleNotes .cheer{position:absolute;inset:auto 18px 8px;width:auto;margin-inline:auto;max-width:20rem}
+}
 </style>
 </head>
 <body>

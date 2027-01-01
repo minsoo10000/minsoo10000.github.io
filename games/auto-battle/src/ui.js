@@ -584,7 +584,7 @@
         case 'revive': EKA.revive(); banner(esc(t('revive')) + '<small>' + esc(t('revive.sub')) + '</small>', 1800); break;
         case 'guard': EKA.lvl(); if (coach && !coach.g) { coach.g = 1; } break;
         case 'log': EKA.pick(); break;
-        case 'warn': if (coach && !coach.w && st.flareCd <= 0 && !st.autoFlare) { coach.w = 1; banner('<small>' + esc(t('coach.2')) + '</small>', 2200); } break;
+        case 'warn': if (coach && !coach.w && st.flareCd <= 0 && !st.autoFlare) { coach.w = 1; banner(esc(t('coach.2')), 2200, 'beat coach'); } break;
         case 'chest': if (st.phase !== 'offer') toast(t('chest.drop')); break;   // already open: the note would lie over the chest
         case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
         case 'hot': if (hotRun !== st.key) { hotRun = st.key; banner('<small>' + esc(t('hot')) + '</small>', 1600); } break;
