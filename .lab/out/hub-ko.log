@@ -1,0 +1,17 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT hub-ko-01-title.jpg
+DUMP title
+   button. "한" 283,12,44,44 data-l=ko
+   button. "EN" 327,12,44,44 data-l=en
+   #quickPlay "등불 정원 플레이" 16,107,358,54 data-id=lantern
+   a. "오늘의 도전 · 1월 1일 등불 정원 · 첫 지도를 지키면 열려요 첫 지도로" 16,171,358,56
+   #book "게임 상자 수첩 수첩 열기" 16,236,358,44
+   button. "전체" 16,296,60,44 data-c=
+   button. "전략" 82,296,60,44 data-c=전략
+   button. "로그라이크" 148,296,102,44 data-c=로그라이크
+   button. "방치형" 256,296,74,44 data-c=방치형
+   button. "액션" 336,296,60,44 data-c=액션
+   a.g "등불 정원 등불을 뽑고 합쳐서 정원을 지켜요 플레이" 16,401,173,302 data-id=lantern
+   a.g "주사위 던전 주사위를 굴려 던전 아래로 오프라인 이용 전 주사위 던전을 온라인에서 따로 열어 주세요. 플레이" 201,401,173,302 data-id=dice
+   a.g "모닥불 원정대 창을 닫아도 원정대가 모험해요 플레이" 16,717,173,245 data-id=company
+   a.g "내가 모닥불 모닥불이 되어 밤새 적을 막아요 플레이" 201,717,173,245 data-id=ember

@@ -1,0 +1,22 @@
+SHOT ember-ko-01-title.jpg
+DUMP title
+   a.gamebox-back "게임 상자" 16,97,117,44 data-gamebox-back=
+   #btnPlay "시작 한 번 누르면 바로 시작해요" 16,590,358,79
+   #btnCamp "야영지" 16,679,84,69
+   #btnCodex "도감" 108,679,84,69
+   #btnDaily "오늘" 199,679,84,69
+   #btnSettings "설정" 291,679,84,69
+SHOT ember-ko-02-start.jpg
+DUMP start
+   #btnPause "쉬기" 337,4,44,44
+   #btnLog "장작 재충전 7초" 8,788,117,50
+   #btnAuto "자동 꺼짐" 131,794,78,44
+   #btnSpeed "1×" 215,794,44,44
+   #btnFlare "폭발 재충전 3초" 265,788,117,50
+SHOT ember-ko-03-later.jpg
+DUMP later
+   #btnPause "쉬기" 337,4,44,44
+   #btnLog "장작 재충전 5초" 8,788,117,50
+   #btnAuto "자동 꺼짐" 131,794,78,44
+   #btnSpeed "1×" 215,794,44,44
+   #btnFlare "폭발 재충전 1초" 265,788,117,50

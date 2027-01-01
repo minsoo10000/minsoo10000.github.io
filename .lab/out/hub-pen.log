@@ -1,0 +1,21 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT hub-pen-01-title.jpg
+DUMP title
+   button. "한" 1143,23,44,44 data-l=ko
+   button. "EN" 1187,23,44,44 data-l=en
+   a. "Today's challenge · Jan 1 Lantern Garden · Opens once you sa" 206,159,506,94
+   #book "Game Box Notebook Play a game and stamps start to appear. Op" 728,159,506,94
+   button. "All" 206,269,50,44 data-c=
+   button. "Strategy" 262,269,88,44 data-c=전략
+   button. "Roguelike" 356,269,99,44 data-c=로그라이크
+   button. "Idle" 461,269,56,44 data-c=방치형
+   button. "Action" 523,269,76,44 data-c=액션
+   button. "Casual" 605,269,78,44 data-c=캐주얼
+   a.g "Lantern Garden Summon, merge and grow lanterns Play" 206,370,245,338 data-id=lantern
+   a.g "Dice Dungeon Roll the dice, dive deeper For offline play, fi" 467,370,245,338 data-id=dice
+   a.g "Campfire Company Your party explores while you're away Play" 728,370,245,338 data-id=company
+   a.g "I Am the Campfire Burn bright and hold off the night Play" 989,370,245,338 data-id=ember
+   a.g "Bounce Brigade Bounce balls, bop monsters Play" 206,726,245,299 data-id=bounce
+   a.g "Moonlight Airmail Tap to catch rings and fly the mail to the" 467,726,245,299 data-id=skiffstamp
+   a.g "Night Stall Tour Cook, serve guests, and tour six night mark" 728,726,245,299 data-id=nightstall
+   a.g "Walls at Dawn Wall in your keep and hold out until sunrise P" 989,726,245,299 data-id=walldawn

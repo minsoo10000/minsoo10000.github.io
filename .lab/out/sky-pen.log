@@ -1,0 +1,16 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT sky-pen-01-title.jpg
+DUMP title
+   #gamebox-back "Game Box" 16,12,160,48
+   #lang "한국어" 1284,12,84,48
+   #sound "Sound" 1376,12,48,48
+   #play "Fly" 74,818,300,56
+   #book "Stamp book 0/12" 386,822,242,48
+SHOT sky-pen-02-start.jpg
+DUMP start
+   #toTitle "Back to title" 12,12,48,48
+   #launch "Launch" 876,820,149,56
+SHOT sky-pen-03-later.jpg
+DUMP later
+   #toTitle "Back to title" 12,12,48,48
+   #launch "Launch" 876,820,149,56

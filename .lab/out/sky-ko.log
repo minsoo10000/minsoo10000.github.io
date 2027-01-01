@@ -1,0 +1,16 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT sky-ko-01-title.jpg
+DUMP title
+   #gamebox-back "게임 상자" 16,12,128,48
+   #lang "English" 222,12,96,48
+   #sound "소리" 326,12,48,48
+   #play "날리기" 45,702,300,56
+   #book "우표책 0/12" 114,770,163,48
+SHOT sky-ko-02-start.jpg
+DUMP start
+   #toTitle "처음 화면으로" 12,12,48,48
+   #launch "발사" 141,764,108,56
+SHOT sky-ko-03-later.jpg
+DUMP later
+   #toTitle "처음 화면으로" 12,12,48,48
+   #launch "발사" 141,764,108,56

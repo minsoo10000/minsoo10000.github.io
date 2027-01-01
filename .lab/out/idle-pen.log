@@ -1,0 +1,34 @@
+SHOT idle-pen-01-title.jpg
+DUMP title
+   a.gamebox-back "Game Box" 16,10,135,44 data-gamebox-back=
+   #titleGo "Let's go!" 809,547,574,89 data-act=start
+   button. "한국어" 995,659,91,53 data-act=lang data-lang=ko
+   button.on "English" 1094,659,102,53 data-act=lang data-lang=en
+SHOT idle-pen-02-start.jpg
+DUMP start
+   #btnSettings "Settings" 1378,16,44,44 data-ta=aria.settings
+   #autoChip "Auto on" 32,30,81,44 data-act=auto
+   button.sq "Barley Lv 1 ★1" 1062,379,360,70 data-act=hero data-id=bori
+   button.sq "Acorn Lv 1 ★1" 1062,457,360,70 data-act=hero data-id=doto
+   #nextGoal "Next friend · Clear 1-3 → Dawn (Archer) · View route" 1062,174,360,67 data-act=open data-sheet=map
+   #btnMain "Level everyone 2 levels · mainly Barley · Power 127 → 138" 1062,252,360,84 data-act=trainAll
+   button. "Party" 1062,808,57,76 data-act=open data-sheet=party
+   button. "Bag" 1123,808,57,76 data-act=open data-sheet=bag
+   button. "Map" 1183,808,57,76 data-act=open data-sheet=map
+   button. "Camp" 1244,808,57,76 data-act=open data-sheet=camp
+   button. "Go home" 1305,808,57,76 data-act=open data-sheet=home
+   button. "Book" 1365,808,57,76 data-act=open data-sheet=codex
+SHOT idle-pen-03-later.jpg
+DUMP later
+   #btnSettings "Settings" 1378,16,44,44 data-ta=aria.settings
+   #autoChip "Auto on" 32,30,81,44 data-act=auto
+   button.sq "Barley Lv 1 ★1" 1062,379,360,70 data-act=hero data-id=bori
+   button.sq "Acorn Lv 1 ★1" 1062,457,360,70 data-act=hero data-id=doto
+   #nextGoal "Next friend · Clear 1-3 → Dawn (Archer) · View route" 1062,174,360,67 data-act=open data-sheet=map
+   #btnMain "Level everyone 2 levels · mainly Barley · Power 127 → 138" 1062,252,360,84 data-act=trainAll
+   button. "Party" 1062,808,57,76 data-act=open data-sheet=party
+   button. "Bag" 1123,808,57,76 data-act=open data-sheet=bag
+   button. "Map" 1183,808,57,76 data-act=open data-sheet=map
+   button. "Camp" 1244,808,57,76 data-act=open data-sheet=camp
+   button. "Go home" 1305,808,57,76 data-act=open data-sheet=home
+   button. "Book" 1365,808,57,76 data-act=open data-sheet=codex

@@ -1,0 +1,44 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT tower-defense-ko-01-title.jpg
+DUMP title
+   a.gamebox-back "게임 상자" 18,10,117,44 data-gamebox-back=
+   #btnLang "EN" 275,10,49,44 data-i18n=lang.toggle
+   #btnSettings "설정" 332,10,40,44 data-i18n-aria=title.settings
+   #btnPlay "모험 시작 한 번 눌러 바로 시작" 66,440,258,76
+   #btnDaily "오늘의 지도 1-1을 지키면 열려요" 18,663,66,106 off
+   #btnWeekly "이번 주 1-1을 지키면 열려요" 90,663,66,106 off
+   #btnShop "강화 0" 162,663,66,106
+   #btnGuide "도감 0/48" 234,663,66,106
+   #btnMap "지도" 306,663,66,106
+SHOT tower-defense-ko-02-start.jpg
+DUMP start
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "1×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   #tipSkip "건너뛰기" 318,63,56,44 data-i18n=tip.skip
+   button.foe "×6" 122,644,51,30
+   summary. "안내" 328,639,44,40 data-i18n=flow.details
+   button.rchip "→" 97,681,115,44
+   button.rchip "→" 218,681,115,44
+   #readyNext "다음 ›" 328,681,44,44
+   #bSummon "소환 40 10번 뒤 ★2 보장" 18,777,97,50
+   #bSummon10 "×4 184" 123,777,60,50
+   #bKup "강화" 191,777,64,50
+   #callBtn "웨이브 시작" 263,777,109,50
+SHOT tower-defense-ko-03-later.jpg
+DUMP later
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "1×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   #tipSkip "건너뛰기" 318,63,56,44 data-i18n=tip.skip
+   button.foe "×6" 122,644,51,30
+   summary. "안내" 328,639,44,40 data-i18n=flow.details
+   button.rchip "→" 97,681,115,44
+   button.rchip "→" 218,681,115,44
+   #readyNext "다음 ›" 328,681,44,44
+   #bSummon "소환 40 10번 뒤 ★2 보장" 18,777,97,50
+   #bSummon10 "×4 184" 123,777,60,50
+   #bKup "강화" 191,777,64,50
+   #callBtn "웨이브 시작" 263,777,109,50

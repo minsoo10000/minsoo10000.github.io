@@ -1,0 +1,31 @@
+SHOT night-pen-01-title.jpg
+DUMP title
+   #main "Open Stall" 475,565,490,52
+   #secondary "Daily night" 475,627,490,44
+   #nightBoxBack "Game Box" 475,681,109,44 data-gamebox-back=
+SHOT night-pen-02-start.jpg
+DUMP start
+   #liveArrange "Arrange" 1210,10,81,44
+   #pause "Take a break" 1296,10,134,44
+   button. "Kitchen" 990,175,143,46 data-focus=cook
+   button. "Serving" 1139,175,143,46 data-focus=service
+   button. "Guests" 1287,175,143,46 data-focus=balanced
+   button.tile "Cook Tonight only 12" 990,231,216,92 data-tile=hire-cook data-key=Cook|Tonight only|12|false||true|| data-hot=
+   button.tile "Server Tonight only 12" 1214,231,216,92 data-tile=hire-service data-key=Server|Tonight only|12|false||true|| data-hot=
+   button.tile "Fire 0 Cooks faster 25" 990,331,216,92 off data-tile=fire data-want= data-key=Fire 0|Cooks faster|25|true|5 more coins needed|false||
+   button.tile "Shelf 0 Full shelf, better prices 20" 1214,331,216,92 data-tile=tray data-want= data-key=Shelf 0|Full shelf, better prices|20|false||false||
+   #investAll "Upgrade all Cook first" 990,832,306,58
+   #interact "▶▶ Faster" 1302,832,128,58
+SHOT night-pen-03-later.jpg
+DUMP later
+   #liveArrange "Arrange" 1210,10,81,44
+   #pause "Take a break" 1296,10,134,44
+   button. "Kitchen" 990,175,143,46 data-focus=cook
+   button. "Serving" 1139,175,143,46 data-focus=service
+   button. "Guests" 1287,175,143,46 data-focus=balanced
+   button.tile "Cook Tonight only 12" 990,231,216,92 data-tile=hire-cook data-key=Cook|Tonight only|12|false||true|| data-hot=
+   button.tile "Server Tonight only 12" 1214,231,216,92 data-tile=hire-service data-key=Server|Tonight only|12|false||true|| data-hot=
+   button.tile "Fire 0 Cooks faster 25" 990,331,216,92 off data-tile=fire data-want= data-key=Fire 0|Cooks faster|25|true|5 more coins needed|false||
+   button.tile "Shelf 0 Full shelf, better prices 20" 1214,331,216,92 data-tile=tray data-want= data-key=Shelf 0|Full shelf, better prices|20|false||false||
+   #investAll "Upgrade all Cook first" 990,832,306,58
+   #interact "▶▶ Faster" 1302,832,128,58

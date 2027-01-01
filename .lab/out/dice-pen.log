@@ -1,0 +1,57 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT dice-pen-01-title.jpg
+AUDIT title
+   spills out of its button #achBtn>span.ti>em "0/18" -3/115
+   spills out of its button #codexBtn>span.ti>em "0/18" -3/77
+DUMP title
+   #hubLink "Game Box" 162,32,135,44
+   #seaChip "Winter" 1139,193,96,32
+   #playBtn "Play Place dice on cards. Chain to hit harder." 835,239,411,87
+   button.hpick "Wanderer" 890,345,66,66 data-hero=wanderer
+   button.hpick "Guardian, Locked" 968,345,66,66 data-hero=guardian
+   button.hpick "Gambler, Locked" 1046,345,66,66 data-hero=gambler
+   button.hpick "Alchemist, Locked" 1124,345,66,66 data-hero=alchemist
+   #mapBtn "Map" 835,456,97,128
+   #dailyBtn "Daily Run Same dice for everyone" 939,456,97,128
+   #weekBtn "This Week Rich Start" 1043,456,97,128
+   #achBtn "0/18 Achievements" 1148,456,97,128
+   #codexBtn "0/18 Codex" 835,595,97,89
+   #helpBtn "How to Play" 939,595,97,89
+   #setBtn "Settings" 1043,595,97,89
+   a. "Privacy Policy" 991,689,98,35
+SHOT dice-pen-02-start.jpg
+DUMP start
+   #menuBtn "Menu" 140,20,40,40
+   #muteBtn "Sound" 1260,20,40,40
+   #coachSkip "Skip" 452,126,57,36
+   button.die "Die 3" 911,166,52,52 data-die=0
+   button.die "Die 1" 972,166,52,52 data-die=1
+   button.die "Die 6" 1033,166,52,52 data-die=2
+   button.die "Die 6" 1094,166,52,52 data-die=3
+   button.die "Die 4" 1155,166,52,52 data-die=4
+   #lockSelected "Keep on reroll" 1016,222,85,30 off
+   #clearSelected "Deselect" 1108,222,59,30 off
+   button.card "Blade Any Damage = die" 818,368,235,112 data-card=0
+   button.card "Blade Any Damage = die" 1065,368,235,112 data-card=1
+   button.card "Shield Any Block = die" 818,492,235,112 data-card=2
+   button.card "Herb Heal die÷2+3" 1065,492,235,112 data-card=3
+   #rerollBtn "Reroll 2" 818,832,237,50
+   #endBtn "End turn" 1063,832,237,50
+SHOT dice-pen-03-later.jpg
+DUMP later
+   #menuBtn "Menu" 140,20,40,40
+   #muteBtn "Sound" 1260,20,40,40
+   #coachSkip "Skip" 452,126,57,36
+   button.die "Die 3" 911,166,52,52 data-die=0
+   button.die "Die 1" 972,166,52,52 data-die=1
+   button.die "Die 6" 1033,166,52,52 data-die=2
+   button.die "Die 6" 1094,166,52,52 data-die=3
+   button.die "Die 4" 1155,166,52,52 data-die=4
+   #lockSelected "Keep on reroll" 1016,222,85,30 off
+   #clearSelected "Deselect" 1108,222,59,30 off
+   button.card "Blade Any Damage = die" 818,368,235,112 data-card=0
+   button.card "Blade Any Damage = die" 1065,368,235,112 data-card=1
+   button.card "Shield Any Block = die" 818,492,235,112 data-card=2
+   button.card "Herb Heal die÷2+3" 1065,492,235,112 data-card=3
+   #rerollBtn "Reroll 2" 818,832,237,50
+   #endBtn "End turn" 1063,832,237,50

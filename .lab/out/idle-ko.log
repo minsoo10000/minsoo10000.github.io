@@ -1,0 +1,34 @@
+SHOT idle-ko-01-title.jpg
+DUMP title
+   a.gamebox-back "게임 상자" 16,143,117,44 data-gamebox-back=
+   #titleGo "출발!" 16,573,359,68 data-act=start
+   button.on "한국어" 111,657,78,44 data-act=lang data-lang=ko
+   button. "English" 195,657,85,44 data-act=lang data-lang=en
+SHOT idle-ko-02-start.jpg
+DUMP start
+   #btnSettings "설정" 334,8,44,44 data-ta=aria.settings
+   #autoChip "자동 진행" 16,135,71,44 data-act=auto
+   button.sq "보리 Lv 1 ★1" 12,532,180,46 data-act=hero data-id=bori
+   button.sq "도토 Lv 1 ★1" 198,532,180,46 data-act=hero data-id=doto
+   #nextGoal "다음 동료 · 1-3 완료 → 새벽 (궁수) · 경로 보기" 10,588,370,44 data-act=open data-sheet=map
+   #btnMain "모두 키우기 총 2회 · 보리 중심 · 전투력 127 → 138" 10,642,370,74 data-act=trainAll
+   button. "동료" 8,753,59,81 data-act=open data-sheet=party
+   button. "가방" 71,753,59,81 data-act=open data-sheet=bag
+   button. "지도" 134,753,59,81 data-act=open data-sheet=map
+   button. "캠프" 197,753,59,81 data-act=open data-sheet=camp
+   button. "귀환" 260,753,59,81 data-act=open data-sheet=home
+   button. "도감" 323,753,59,81 data-act=open data-sheet=codex
+SHOT idle-ko-03-later.jpg
+DUMP later
+   #btnSettings "설정" 334,8,44,44 data-ta=aria.settings
+   #autoChip "자동 진행" 16,135,71,44 data-act=auto
+   button.sq "보리 Lv 1 ★1" 12,532,180,46 data-act=hero data-id=bori
+   button.sq "도토 Lv 1 ★1" 198,532,180,46 data-act=hero data-id=doto
+   #nextGoal "다음 동료 · 1-3 완료 → 새벽 (궁수) · 경로 보기" 10,588,370,44 data-act=open data-sheet=map
+   #btnMain "모두 키우기 총 2회 · 보리 중심 · 전투력 127 → 138" 10,642,370,74 data-act=trainAll
+   button. "동료" 8,753,59,81 data-act=open data-sheet=party
+   button. "가방" 71,753,59,81 data-act=open data-sheet=bag
+   button. "지도" 134,753,59,81 data-act=open data-sheet=map
+   button. "캠프" 197,753,59,81 data-act=open data-sheet=camp
+   button. "귀환" 260,753,59,81 data-act=open data-sheet=home
+   button. "도감" 323,753,59,81 data-act=open data-sheet=codex

@@ -1,0 +1,16 @@
+SHOT night-ko-01-title.jpg
+DUMP title
+   #main "장사 시작" 40,547,310,52
+   #secondary "오늘의 한 밤" 40,609,310,44
+   #nightBoxBack "게임 상자" 40,663,91,44 data-gamebox-back=
+TAPFAIL #main locator.tap: Timeout 4000ms exceeded. | 
+SHOT night-ko-02-start.jpg
+DUMP start
+   #main "장사 시작" 40,547,310,52
+   #secondary "오늘의 한 밤" 40,609,310,44
+   #nightBoxBack "게임 상자" 40,663,91,44 data-gamebox-back=
+SHOT night-ko-03-later.jpg
+DUMP later
+   #main "장사 시작" 40,547,310,52
+   #secondary "오늘의 한 밤" 40,609,310,44
+   #nightBoxBack "게임 상자" 40,663,91,44 data-gamebox-back=
