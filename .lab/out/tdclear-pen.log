@@ -1,0 +1,19 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT tdclear-pen-01-merge-before.jpg
+SHOT tdclear-pen-02-merge-mid.jpg
+SHOT tdclear-pen-03-merge-after.jpg
+SHOT tdclear-pen-04-w15.jpg
+SHOT tdclear-pen-05-over-endOv.jpg
+DUMP over-endOv
+   #eNext "Next stage 1-2" 461,603,518,53
+   #eMaps "Home" 461,664,518,44 data-i18n=end.toTitle
+SHOT tdclear-pen-06-next.jpg
+DUMP next
+   button.wpage "Echo Bell Makes its neighbours twice as busy Lanterns on the" 311,344,267,279
+   button.wpage "Crescent Scythe Reaps the weak · grows for good Finishes wea" 587,344,267,279
+   button.wpage "Goblin Fire Fire that runs up the path A green fire runs the" 862,344,267,279
+SHOT tdclear-pen-07-final.jpg
+DUMP final
+   button.wpage "Echo Bell Makes its neighbours twice as busy Lanterns on the" 311,344,267,279
+   button.wpage "Crescent Scythe Reaps the weak · grows for good Finishes wea" 587,344,267,279
+   button.wpage "Goblin Fire Fire that runs up the path A green fire runs the" 862,344,267,279

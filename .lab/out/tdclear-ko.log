@@ -1,0 +1,20 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT tdclear-ko-01-merge-before.jpg
+SHOT tdclear-ko-02-merge-mid.jpg
+SHOT tdclear-ko-03-merge-after.jpg
+SHOT tdclear-ko-04-w15.jpg
+SHOT tdclear-ko-05-w45.jpg
+SHOT tdclear-ko-06-over-endOv.jpg
+DUMP over-endOv
+   #eNext "다음 단계 1-2" 41,600,308,56
+   #eMaps "처음 화면" 41,668,308,47 data-i18n=end.toTitle
+SHOT tdclear-ko-07-next.jpg
+DUMP next
+   button.wpage "그믐달 낫 거두기 · 거둘수록 영원히 세져요 약해진 그림자를 단번에 거둬요. 열을 거둘 때마다 영원히 더 세" 32,246,326,138
+   button.wpage "가시덩굴 길에 가시를 심어요 쉬는 동안에도 길 위에 가시를 심어 둬요. 밟은 그림자는 크게 다치고 잠깐 발이" 32,393,326,138
+   button.wpage "한낮의 해님 끝까지 뜨거워지는 광선 · 보스 사냥 정원 어디에 있든 가장 센 그림자를 비춰요. 오래 비출수록" 32,539,326,138
+SHOT tdclear-ko-08-final.jpg
+DUMP final
+   button.wpage "그믐달 낫 거두기 · 거둘수록 영원히 세져요 약해진 그림자를 단번에 거둬요. 열을 거둘 때마다 영원히 더 세" 32,246,326,138
+   button.wpage "가시덩굴 길에 가시를 심어요 쉬는 동안에도 길 위에 가시를 심어 둬요. 밟은 그림자는 크게 다치고 잠깐 발이" 32,393,326,138
+   button.wpage "한낮의 해님 끝까지 뜨거워지는 광선 · 보스 사냥 정원 어디에 있든 가장 센 그림자를 비춰요. 오래 비출수록" 32,539,326,138
