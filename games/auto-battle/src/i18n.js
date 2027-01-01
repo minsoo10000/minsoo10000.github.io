@@ -208,6 +208,7 @@
     'play.continue': ['이어 하기', 'Continue'],
     'play.journey': ['이어 가기', 'Keep going'],
     'play.sub.first': ['한 번 누르면 바로 시작해요', 'One tap and you\'re in'],
+    'play.sub.old': ['규칙이 바뀌어 새로 시작해요. 예전 판은 따로 보관해요', 'The rules changed, so this starts fresh. Your old run is kept'],
     'play.sub.new': ['1-1부터 · {a}', 'From 1-1 · {a}'],
     'map.endlessPage': ['끝없는 길 {a}–{b}', 'Endless Road {a}–{b}'],
     'ad.label': ['광고', 'Ad'],

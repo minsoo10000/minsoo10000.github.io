@@ -696,7 +696,7 @@
     var s = STR[cur][key]; if (s == null) s = STR.ko[key]; if (s == null) return key;
     if (p) {
       // Korean particles follow the word put in: 모래가 / 새벽이, 보리와 / 해솔과 (2.5.1)
-      if (cur === 'ko' || STR[cur][key] == null) s = s.replace(/\{(\w+)\}(이에요|예요|이|가|은|는|을|를|과|와)(?=[^가-힣]|의|$)/g, function (m, k, j) { return p[k] != null ? '{' + k + '}' + josa(String(p[k]), j) : m; });
+      if (cur === 'ko' || STR[cur][key] == null) s = s.replace(/\{(\w+)\}(이에요|예요|이|가|은|는|을|를|과|와|로)(?=[^가-힣]|의|$)/g, function (m, k, j) { return p[k] != null ? '{' + k + '}' + josa(String(p[k]), j) : m; });
       s = s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] != null ? String(p[k]) : m; });
       if (cur === 'en') s = one(s);
     }
@@ -710,7 +710,16 @@
     if (c >= 48 && c <= 57) return '0136789'.indexOf(w.charAt(w.length - 1)) >= 0;
     return null;
   }
-  function josa(word, j) { var b = batchim(word), pair = JOSA[j]; return b == null || !pair ? j : pair[b ? 0 : 1]; }
+  // 로 / 으로 has its own rule: a word ending in ㄹ (and 1, 7, 8) takes 로
+  function rieul(w) {
+    w = String(w).replace(/[\s)\]'"!?.,·]+$/, ''); var c = w.charCodeAt(w.length - 1);
+    return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 === 8 : '178'.indexOf(w.charAt(w.length - 1)) >= 0;
+  }
+  function josa(word, j) {
+    var b = batchim(word), pair = JOSA[j];
+    if (j === '로') return b && !rieul(word) ? '으로' : j;
+    return b == null || !pair ? j : pair[b ? 0 : 1];
+  }
   function nm(o) { if (!o) return ''; return cur === 'en' && o.en ? o.en : (o.name || ''); }
   function desc(o) { if (!o) return ''; return cur === 'en' && o.descEn != null ? o.descEn : (o.desc || ''); }
   function pd(h) { return cur === 'en' ? h.pdEn : h.pd; }

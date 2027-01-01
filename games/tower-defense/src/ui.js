@@ -295,7 +295,7 @@
   function startWeekly() { return startDated(true, false); }
   function challengeDetail(map, mod, record, run) {
     var progress = run ? t('cg.challengeResume', { n:N(run.wave) }) : record ? t('daily.rec', { n:N(record.s) }) : t('cg.challengeGoal');
-    return map + ' · ' + mod.name + ' · ' + mod.desc + ' · ' + progress;
+    return map + ' · ' + mod.name + ' · ' + I.coin(mod.desc) + ' · ' + progress;
   }
   function recordRun(st) {
     var sc = LG.runScore(st), book = st.week ? prog.weekly : prog.daily, key = st.week || st.daily, rec = book[key], code = LG.shareCode(st);

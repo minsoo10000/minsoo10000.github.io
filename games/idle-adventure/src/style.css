@@ -1163,3 +1163,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
  body:not(.padConnected) .battleNotes>*{pointer-events:auto}
  body:not(.padConnected) .battleNotes .trainReceipt,body:not(.padConnected) .battleNotes .cheer{position:absolute;inset:auto 18px 8px;width:auto;margin-inline:auto;max-width:20rem}
 }
+
+/* A computer draws a bright white scroll bar on these dark screens; a quiet one reads on dark and on paper alike. */
+:root { scrollbar-color: rgba(150, 150, 170, .55) transparent; }
+
+/* "참나무 기사" ended in dots on a computer: a long name takes a second line */
+.sqT b{white-space:normal;word-break:keep-all;text-align:center;line-height:1.15}

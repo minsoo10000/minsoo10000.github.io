@@ -843,6 +843,9 @@ button:disabled{cursor:default}
 @media (orientation:portrait) and (min-height:761px){
  #title .titleCover .art svg{height:auto;max-height:100%;position:relative;top:50%;translate:0 -50%;-webkit-mask-image:linear-gradient(transparent,#000 20%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 20%,#000 82%,transparent)}
 }
+
+/* A computer draws a bright white scroll bar on these dark screens; a quiet one reads on dark and on paper alike. */
+:root { scrollbar-color: rgba(150, 150, 170, .55) transparent; }
 </style>
 <script src="../ads-config.js"></script>
 <!-- the game box's shared season (optional: when the file is missing the month decides) -->
@@ -3064,6 +3067,7 @@ button:disabled{cursor:default}
     'play.continue': ['이어 하기', 'Continue'],
     'play.journey': ['이어 가기', 'Keep going'],
     'play.sub.first': ['한 번 누르면 바로 시작해요', 'One tap and you\'re in'],
+    'play.sub.old': ['규칙이 바뀌어 새로 시작해요. 예전 판은 따로 보관해요', 'The rules changed, so this starts fresh. Your old run is kept'],
     'play.sub.new': ['1-1부터 · {a}', 'From 1-1 · {a}'],
     'map.endlessPage': ['끝없는 길 {a}–{b}', 'Endless Road {a}–{b}'],
     'ad.label': ['광고', 'Ad'],
@@ -5281,7 +5285,10 @@ button:disabled{cursor:default}
     $('heroDesc').textContent = nm.heroD(ui.hero);
     // one big button: it always does the obvious next thing
     var run = d.run && EK.parseKey(d.run.key), main, sub;
-    if (run) { main = t('play.continue'); sub = runName(run) + (run.mode === 'daily' ? ' · ' + isoDay(run.date) : ''); }
+    // a checkpoint from older rules cannot continue: say so on the button itself, and one press starts afresh (the old run is kept aside)
+    var old = !!run && (d.run.rs || 1) !== EK.RULESET;
+    if (old) { staleArm = 'run' + d.run.key; main = t('play.start'); sub = t('play.sub.old'); }
+    else if (run) { main = t('play.continue'); sub = runName(run) + (run.mode === 'daily' ? ' · ' + isoDay(run.date) : ''); }
     else if (d.journey) { main = t('play.journey'); sub = stName(ui.stage) + (d.journey.carry ? t('journey.lv', { a: EK.parseCarry(d.journey.carry).lv }) : ''); }
     else if (!d.runs) { main = t('play.start'); sub = t('play.sub.first'); }
     else { main = t('play.start'); sub = t('play.sub.new', { a: nm.hero(ui.hero) }); }

@@ -331,7 +331,7 @@
     if (x < .01) return '×' + x.toExponential(1).replace('e+', 'e');
     if (x > 1 && x < 1.01) return t('hud.tinyUp');
     if (x < 1 && x > .99) return t('hud.tinyDown');
-    return '×' + +x.toFixed(2);
+    return '×' + +x.toFixed(x >= 100 ? 0 : x >= 10 ? 1 : 2);
   }
   function showRecentGrowth() {
     $('hGrowth').classList.toggle('hidden', !recentGrowth);

@@ -401,3 +401,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media (max-aspect-ratio:11/10) and (max-width:370px){html[lang=en] #app[data-quality="3"] #quickChoices .tile b{font-size:11.5px;letter-spacing:-.04em}}
 /* round 27: on the narrowest phones the one-press upgrade and the hint take two lines instead of being cut */
 @media (max-width:340px) and (orientation:portrait){#app[data-quality="3"] #investAll{flex-wrap:wrap;align-content:center;gap:0 6px;line-height:1.15}#app[data-quality="3"] #flowStatus{white-space:normal;line-height:1.2;font-size:12px}}
+
+/* A computer draws a bright white scroll bar on these dark screens; a quiet one reads on dark and on paper alike. */
+:root { scrollbar-color: rgba(150, 150, 170, .55) transparent; }
+
+/* round 28: between a phone and a computer the five upgrades of the result card ended in dots ("진…", "발…") beside their icons */
+#panel[data-kind="result"] .tileGrid .tile{grid-template-columns:minmax(0,1fr);justify-items:center;padding:5px 3px}#panel[data-kind="result"] .tileGrid .tile i{grid-row:auto}#panel[data-kind="result"] .tileGrid .tile b{text-align:center;max-width:100%}
