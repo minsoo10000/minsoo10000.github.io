@@ -1854,7 +1854,13 @@
     var st = G.st, tw = LG.towerById(st, G.tId);
     if (!tw) { setMode('main'); return; }
     $('tpName').textContent = I.title(LG.kupLv(st, tw.type)) + tname(tw.type);
-    $('tpPips').textContent = '★' + N(tw.g);
+    // the two numbers a lantern is judged by stand in its header: on a phone the full list starts below the fold
+    var kv = LG.effLv(st, tw), pips = $('tpPips'), key1 = [];
+    if (kv.dpsMax != null) key1.push(t('game.stats.dps') + ' ' + N(kv.dpsMin) + '~' + N(kv.dpsMax));
+    else if (kv.dmg != null) key1.push(t('game.stats.dmg') + ' ' + N(kv.dmg));
+    if (kv.range <= 20) key1.push(t('game.stats.range') + ' ' + (Math.round(kv.range * 10) / 10));
+    pips.textContent = '★' + N(tw.g);
+    if (key1.length) pips.appendChild(el('span', 'tpkey', key1.join(' · ')));
     var terrain = LG.terrainAt(st,tw.x,tw.y);
     var stats = $('tpStats'), statsKey = st.map + ':' + tw.id;
     placeTowerDetails();
@@ -1862,7 +1868,7 @@
     var mp = mergePlan(st,tw);
     var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
     stats.innerHTML = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
-    var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Close' : '가까운']];
+    var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Near' : '가까운']];   // 'Close' beside the ✕ read as closing the panel
     if (modes.length && LG.TOWERS[tw.type].target === 'last') modes.push(['last', I.lang === 'en' ? 'Last' : '맨 뒤']);   // its own default, so it can be chosen again
     var key = tw.id + ':' + tw.target + ':' + I.lang;
     if (seg.dataset.k !== key) {
@@ -1879,7 +1885,10 @@
     $('tpMerge').disabled = !mp;
     var mlabel = mres ? t('game.mergeTo', { c: (!mres.recipe || mres.uniq || prog.recipes[mres.recipe] || (prog.legends && prog.legends[mres.t]) ? tname(mres.t) : t('guide.unknown')).replace(/^(?=.{1,6}$)(\S+) /, '$1\u00a0') + '\u00a0★' + N(mres.g) }) : t('game.merge');
     if ($('tpMerge').textContent !== mlabel) $('tpMerge').textContent = mlabel;
+    cueMore();
   }
+  // more to read under the fold of the lantern's panel: the last line fades, so it does not look cut off or like the end
+  function cueMore() { var e = $('tpStats'); e.classList.toggle('more', e.scrollHeight - e.clientHeight - e.scrollTop > 3); }
   // one tap merge: the nearest partner flies onto this lantern
   // what one tap on Merge would pull onto this lantern: the nearest field partner (twins first), else one from the hand
   function mergePlan(st, tw) {
@@ -2342,6 +2351,8 @@
     $('bKup').onclick = function () { sfx('tap'); G.hand = -1; G.handKey = ''; setMode('kup'); };
     $('kupClose').onclick = function () { setMode('main'); };
     $('tpClose').onclick = function () { setMode('main'); };
+    $('tpStats').addEventListener('scroll', cueMore, { passive: true });
+    root.addEventListener('resize', function () { if (G.mode === 'tower') cueMore(); });
     $('tpMerge').onclick = quickMerge;
     $('tpSell').onclick = function () {
       var b = $('tpSell');
