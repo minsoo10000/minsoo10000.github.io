@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1d2a36">
 <title>성벽의 새벽 · Walls at Dawn</title>
-<meta name="description" content="성벽을 두르고, 밤마다 몰려오는 것들을 해 뜰 때까지 막는 벽 짓고 살아남기 게임.">
+<meta name="description" content="성벽을 두르고 쉰 번의 밤을 버티는 벽 짓고 살아남기 게임. 그 뒤로는 끝없는 밤.">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -59,7 +59,9 @@
       <div class="quick">
         <button type="button" id="rebuildButton"></button>
         <button type="button" id="wallsButton"></button>
+        <button type="button" id="towersButton"></button>
         <button type="button" id="nightButton" class="primary" data-t="startNight"></button>
+        <button type="button" id="bellButton" class="primary" hidden></button>
       </div>
     </div>
     <div id="picked" hidden>
@@ -69,9 +71,9 @@
   </div>
 </section>
 
-<dialog id="perk"><h2 data-t="perkTitle"></h2><p id="perkSub"></p><div id="perkCards"></div></dialog>
+<dialog id="perk"><h2 id="perkTitle"></h2><p id="perkSub"></p><div id="perkCards"></div><button type="button" id="rerollButton" class="plain"></button></dialog>
 <dialog id="end"><h2 id="endTitle"></h2><p id="endSub"></p><div id="endStars"></div><p class="light"><span class="spark" aria-hidden="true"></span><strong id="endLight"></strong></p><p id="endStats" class="hint"></p><p id="endNews" class="news"></p><div class="stack"><button type="button" id="endGoOn" data-t="keepGoing"></button><button type="button" id="endAgain" class="primary" data-t="again"></button><button type="button" id="endHome" data-t="home"></button></div></dialog>
-<dialog id="menu"><h2 data-t="paused"></h2><div class="stack"><button type="button" id="goOn" class="primary" data-t="goOn"></button><button type="button" id="soundMenu"></button><button type="button" id="helpMenu" data-t="help"></button><button type="button" id="saveOut" data-t="saveOut"></button><button type="button" id="giveUp" class="danger" data-t="giveUp"></button></div></dialog>
+<dialog id="menu"><h2 data-t="paused"></h2><div class="stack"><button type="button" id="goOn" class="primary" data-t="goOn"></button><button type="button" id="soundMenu"></button><button type="button" id="autoMenu"></button><button type="button" id="helpMenu" data-t="help"></button><button type="button" id="saveOut" data-t="saveOut"></button><button type="button" id="giveUp" class="danger" data-t="giveUp"></button></div></dialog>
 <dialog id="help"><h2 data-t="help"></h2><dl id="helpBody"></dl><form method="dialog"><button class="primary" data-t="close"></button></form></dialog>
 <dialog id="confirm"><p id="confirmText"></p><div class="pair"><button type="button" id="confirmNo" data-t="no"></button><button type="button" id="confirmYes" class="primary" data-t="yes"></button></div></dialog>
 

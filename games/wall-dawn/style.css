@@ -43,7 +43,7 @@ button.danger{border-color:#a4513d;color:#ffb3a0;background:none}
 #game{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);background:var(--sky);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 .hud{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--wood);border-bottom:2px solid var(--line)}
 button.icon{min-width:46px;padding:0;font-weight:800;flex:none}
-.when{display:flex;flex-direction:column;min-width:64px;line-height:1.25;white-space:nowrap}
+.when{display:flex;flex-direction:column;min-width:64px;flex:none;line-height:1.25;white-space:nowrap}
 .when small,.life small,.purse small{color:var(--soft);font-size:.72rem;white-space:nowrap}
 .purse{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:5px;margin-left:auto;line-height:1.2}
 .purse strong{font-size:1.2rem;font-variant-numeric:tabular-nums}
@@ -60,14 +60,19 @@ button.icon{min-width:46px;padding:0;font-weight:800;flex:none}
 #line{margin:0;font-size:.85rem;line-height:1.3;height:2.6em;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;color:var(--paper);flex:none}
 #line.alert{color:#ffb3a0;font-weight:700}
 #tools{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
-#palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#palette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 .tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px;min-height:68px;font-size:.78rem;line-height:1.2}
 .tool canvas{width:34px;height:34px;pointer-events:none}
+.tool span,.tool em{white-space:nowrap}
+.tool.locked canvas{filter:grayscale(1);opacity:.4}
+.tool.locked em{color:var(--soft);font-weight:400}
 .tool em{font-style:normal;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
 .tool.poor em{color:#c9917f}
 .tool[aria-pressed=true]{border-color:var(--gold);background:#7d5f36}
 .quick{display:flex;gap:5px}
-.quick button{flex:1;min-height:46px;padding:.2rem .4rem;font-size:.9rem;min-width:0}
+.quick button{flex:1;min-height:46px;padding:.15rem .2rem;font-size:.86rem;line-height:1.2;min-width:0}
+.quick button{white-space:nowrap}
+.quick button small{display:block;font-size:.72rem;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
 #picked{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
 .picked-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .picked-head small{display:block;color:var(--soft);font-size:.8rem}
@@ -90,20 +95,26 @@ button.icon{min-width:46px;padding:0;font-weight:800;flex:none}
   #pickedActions button{min-height:52px}
 }
 @media (max-height:480px) and (min-aspect-ratio:1/1){
-  .tool{min-height:44px;flex-direction:row;gap:4px;justify-content:flex-start}
-  .tool canvas{width:28px;height:28px}
+  #palette{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tool{min-height:46px}
+  .tool canvas{width:24px;height:24px}
   .tool span{display:none}
-  .quick button{min-height:38px}
+  .quick{display:grid;grid-template-columns:1fr 1fr}
+  .quick button{min-height:40px}
+  #nightButton,#bellButton{grid-column:1/-1}
+  #line{font-size:.78rem}
   .hud{gap:5px;padding:3px 6px}
   button.icon{min-height:40px;min-width:40px}
 }
-@media (max-width:360px){.life{width:46px}.when{min-width:62px}.hud{gap:5px}button.icon{min-width:40px}}
-@media (max-height:620px) and (max-aspect-ratio:1/1){.dock{height:152px}.tool{min-height:54px}.tool canvas{width:26px;height:26px}#line{height:1.4em;font-size:.78rem}.quick button{min-height:40px}}
+@media (max-width:360px){.life{width:38px}.when{min-width:0}.when strong{font-size:.92rem}.purse strong{font-size:1.05rem}.hud{gap:4px;padding:6px}button.icon{min-width:40px}.quick button{font-size:.76rem;padding:.15rem .05rem}.tool{font-size:.72rem}}
+@media (max-height:620px) and (max-aspect-ratio:1/1){.dock{height:160px}.tool{min-height:52px}.tool canvas{width:24px;height:24px}#line{height:2.5em;font-size:.74rem;line-height:1.25}.quick button{min-height:40px}.dock:has(#picked:not([hidden])) #line{display:none}}
 
 dialog{color:var(--paper);background:var(--wood);border:3px solid var(--line);border-radius:18px;padding:18px;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);text-align:center}
 dialog::backdrop{background:#0c1220b3}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 #perkCards{display:grid;gap:8px;margin-top:8px}
+#rerollButton{margin-top:8px;width:100%}
+.perk.relic{background:#5a4a78;border-color:#c9a8ff}
 .perk{min-height:64px;text-align:left;display:block;background:#6b5238}
 .perk strong{display:block}
 .perk small{color:var(--paper);font-size:.85rem}
