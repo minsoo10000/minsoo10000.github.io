@@ -7,8 +7,7 @@ module.exports = async h => {
   for (let i = 0; i < 260; i++) {
     await h.wait(2000);
     await h.press('#callBtn'); await h.press('.rchip.mergeall'); await h.press('#bSummon');
-    if (i % 4 === 1) await h.press('#bKup');
-    if (await h.vis('#kupList button, [data-kup]')) await h.press('#kupList button, [data-kup]');
+    if (await h.vis('#wbookOv.on button')) await h.press('#wbookOv.on button');
     const o = await h.ev(() => { const e = document.querySelector('.overlay.on, .screen.on:not(#game):not(#title), dialog[open], #end.on, #result.on'); return e ? e.id : ''; });
     if (o && o !== 'game') { await h.wait(2500); await h.shot('over-' + o); await h.dump('over-' + o); const b = await h.vis('#eNext'); if (b) { await h.press('#eNext'); await h.wait(2500); await h.shot('next'); await h.dump('next'); } break; }
     if (i % 30 === 15) await h.shot('w' + i);
