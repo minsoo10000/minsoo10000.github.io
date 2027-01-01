@@ -38,7 +38,7 @@ const SIZES = [
             if (size.touch) await page.touchscreen.tap(px, py); else await page.mouse.click(px, py);
             return cell;
           };
-          for (const id of ['#nightButton', '#wallsButton', '#pauseButton', '#board']) {
+          for (const id of ['#nightButton', '#wallsButton', '#pauseButton', '#board']) { // the tower button shows once a tower stands
             const b = await page.locator(id).boundingBox();
             assert.ok(b && b.x >= 0 && b.y >= 0 && b.x + b.width <= size.width + 1 && b.y + b.height <= size.height + 1, `${where}: ${id} is on screen ${JSON.stringify(b)}`);
           }
@@ -57,6 +57,9 @@ const SIZES = [
           await page.locator('#closePicked').click();
           await page.locator('#nightButton').click();
           await page.waitForTimeout(700);
+          await page.locator('#bellButton').waitFor({ state: 'visible' });
+          for (const b of await page.locator('.quick button:visible').all())
+            assert.ok(await b.evaluate(e => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1), `${where}: night button text fits: ${await b.textContent()}`);
           await page.locator('#pauseButton').click();
           await page.locator('#menu').waitFor({ state: 'visible' });
           const clock = await page.locator('#clockText').textContent();
@@ -73,16 +76,16 @@ const SIZES = [
           assert.match(await page.locator('#resumeSolo').textContent(), /Continue/);
           assert.ok(await narrow() <= size.width, `${where}: nothing spills sideways in English`);
           await page.locator('#resumeSolo').click(); await page.locator('#goOn').click();
-          for (const id of ['#pauseButton', '#speedButton', '#gold', '#wallsButton']) {
+          for (const id of ['#pauseButton', '#speedButton', '#gold', '#wallsButton', '#bellButton']) {
             const b = await page.locator(id).boundingBox();
             assert.ok(b && b.x >= 0 && b.x + b.width <= size.width + 1 && b.y + b.height <= size.height + 1, `${where}: ${id} is on screen in English ${JSON.stringify(b)}`);
           }
           assert.deepEqual(errors, [], where);
           await context.close(); checks++;
         }
-        // a won run: the result, going on past the tenth night, and the choice at dawn
+        // a won run: the result, going on past the fiftieth night, the relic and the choice at dawn
         const C = await import('../core.mjs'), { play } = await import('./bot.mjs');
-        const won = play(C.createRun(0, { gold: 4, wall: 4, tower: 4, mine: 4, repair: 4 }, 'bot3'));
+        const won = play(C.createRun(0, { gold: 14, wall: 14, tower: 14, mine: 14, repair: 14 }, 'bot1'));
         assert.equal(won.phase, 'won');
         const context = await browser.newContext({ viewport: SIZES[0], hasTouch: true, isMobile: true, locale: 'ko-KR', serviceWorkers: 'block' });
         const page = await context.newPage(), errors = [];
@@ -95,9 +98,10 @@ const SIZES = [
         await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
         await page.locator('#end').waitFor({ state: 'visible' });
         await page.locator('#endGoOn').click();
+        await page.locator('#perk [data-relic]').first().click();
         await page.locator('#perk [data-perk]').first().click();
         await page.locator('#nightButton').click();
-        assert.match(await page.locator('#nightText').textContent(), /11/, `${engine}: the nights go on`);
+        assert.match(await page.locator('#nightText').textContent(), /51/, `${engine}: the nights go on`);
         assert.deepEqual(errors, [], engine);
         await context.close(); checks++;
       } finally { await browser.close(); }

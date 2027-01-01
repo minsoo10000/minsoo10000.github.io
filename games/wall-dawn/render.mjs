@@ -1,5 +1,5 @@
 /* The field on screen: which way round it lies, what moves on it and what glows. */
-import { W, H, KEEP, CELLS, STAGES, KINDS, ENEMIES, idx, maxHp, keepMax, towerStats, openPath } from './core.mjs';
+import { W, H, KEEP, CELLS, STAGES, KINDS, ENEMIES, idx, maxHp, keepMax, towerStats, openPath, awake } from './core.mjs';
 import * as Art from './art.mjs';
 
 /** A wide box shows the field turned on its side, so that cells stay large on landscape phones and computers. */
@@ -48,6 +48,10 @@ export function createRenderer(canvas) {
       else if (e.t === 'ball') effects.push({ ...e, at: now, life: 460 });
       else if (e.t === 'rock') effects.push({ ...e, at: now, life: 300 });
       else if (e.t === 'frost') effects.push({ ...e, at: now, life: 420 });
+      else if (e.t === 'zap') effects.push({ ...e, at: now, life: 170 });
+      else if (e.t === 'bell') effects.push({ ...e, at: now, life: 900 });
+      else if (e.t === 'heal') effects.push({ ...e, at: now, life: 600 });
+      else if (e.t === 'dig') effects.push({ t: 'debris', x: e.x, y: e.y, at: now, life: 600 });
       else if (e.t === 'burst') effects.push({ t: 'boom', x: e.x, y: e.y, r: 1.2, fire: true, at: now, life: 380 });
       else if (e.t === 'die') {
         effects.push({ t: 'puff', x: e.x, y: e.y, at: now, life: 420, col: e.gain ? '#6a4f9a' : '#ffd98a' });
@@ -83,6 +87,19 @@ export function createRenderer(canvas) {
             ctx.fillStyle = e.t === 'rock' ? '#9a968a' : '#26272b'; ctx.beginPath(); ctx.arc(ax, ay, s * .12, 0, 7); ctx.fill();
           } else if (e.t === 'ball') boom(tx, ty, e.r * s, (p - .45) / .55, e.fire);
         }
+      } else if (e.t === 'zap') {
+        const [tx, ty] = center(e.tx, e.ty), from = y - s * (e.tower ? .86 : .2), to = ty - s * .2;
+        for (const [col, w] of [['rgba(130,200,255,.55)', .14], ['#f4fbff', .045]]) {
+          ctx.strokeStyle = col; ctx.globalAlpha = 1 - p; ctx.lineWidth = s * w; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x, from);
+          for (let i = 1; i < 4; i++) { const q = i / 4, off = Math.sin(e.at * .37 + i * 2.6 + e.tx) * s * .16; ctx.lineTo(x + (tx - x) * q + off, from + (to - from) * q - off * .6); }
+          ctx.lineTo(tx, to); ctx.stroke(); ctx.globalAlpha = 1;
+        }
+      } else if (e.t === 'bell') {
+        for (const d of [0, .18]) { const q = Math.max(0, p - d); ctx.strokeStyle = `rgba(255,226,130,${.85 * (1 - p)})`; ctx.lineWidth = s * .22 * (1 - p) + 1; ctx.beginPath(); ctx.arc(x, y, s * 9 * q, 0, 7); ctx.stroke(); }
+        ctx.fillStyle = `rgba(255,214,130,${.2 * (1 - p)})`; ctx.fillRect(0, 0, L.width, L.height);
+      } else if (e.t === 'heal') {
+        ctx.strokeStyle = `rgba(130,240,150,${.9 * (1 - p)})`; ctx.lineWidth = s * .07;
+        ctx.beginPath(); ctx.ellipse(x, y, s * (.3 + p * 1.4), s * (.2 + p), 0, 0, 7); ctx.stroke();
       } else if (e.t === 'boom') boom(x, y, e.r * s, p, e.fire);
       else if (e.t === 'frost') {
         ctx.strokeStyle = `rgba(200,242,255,${.75 * (1 - p)})`; ctx.lineWidth = s * .1;
@@ -158,7 +175,11 @@ export function createRenderer(canvas) {
           Art.drawWall(ctx, cs, x, y, c.lv, dirs.reduce((m, [dx, dy], n) => wallAt(cx + dx, cy + dy) ? m | 1 << n : m, 0));
           Art.drawCracks(ctx, cs, x, y, c.hp / maxHp(s, c.k, c.lv));
         } else if (c.k === 'mine') Art.drawMine(ctx, cs, x, y, c.lv, now);
-        else Art.drawTower(ctx, cs, x, y, c.k, c.lv, c.br, now);
+        else {
+          if (awake(c)) Art.drawAwake(ctx, cs, x, y, view.still ? 0 : now);
+          Art.drawTower(ctx, cs, x, y, c.k, c.lv, c.br, now);
+          if (c.frozen > 0) Art.drawIced(ctx, cs, x, y);
+        }
       } });
     }
     const [kx, ky] = center(KEEP.x + .5, KEEP.y + .5), kHit = now - (shake.get(idx(KEEP.x, KEEP.y)) || -1e9);
@@ -172,6 +193,10 @@ export function createRenderer(canvas) {
     const b = s.builder, idle = s.phase === 'day' && !view.still ? rounds(s, now) : null;
     const [bx, by] = idle ? center(idle.x, idle.y) : center(lerp(b, 'x', 'px'), lerp(b, 'y', 'py'));
     things.push({ y: by + cs * .3, draw: () => Art.drawBuilder(ctx, cs, bx, by, now, idle ? idle.busy : night && b.busy, idle ? !idle.busy : night && !b.busy && b.to >= 0) });
+    if (s.relics.brother) {
+      const o = s.builder2, [ox, oy] = idle ? center(KEEP.x + 1.6, KEEP.y + 1.4) : center(lerp(o, 'x', 'px'), lerp(o, 'y', 'py'));
+      things.push({ y: oy + cs * .3, draw: () => Art.drawBuilder(ctx, cs, ox, oy, now + 200, night && o.busy, night && !o.busy && o.to >= 0) });
+    }
     things.sort((p, q) => p.y - q.y).forEach(t => t.draw());
 
     // night falls and lifts over a second rather than switching
@@ -209,7 +234,7 @@ export function createRenderer(canvas) {
     effectsPaint(now);
     if (s.phase === 'day') arrows(s, now);
     // sunrise washes over the field
-    if (before === 'night' && (s.phase === 'perk' || s.phase === 'won')) sunAt = now;
+    if (before === 'night' && (s.phase === 'perk' || s.phase === 'relic' || s.phase === 'won')) sunAt = now;
     before = s.phase;
     const sun = (now - sunAt) / 1400;
     if (sun >= 0 && sun < 1) {

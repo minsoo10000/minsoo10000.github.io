@@ -1,5 +1,5 @@
 /* What stays between runs: dawnlight, permanent upgrades, stars and records. Pure, also used by the hub's restore. */
-import { STAGES, UPGRADES, NIGHTS } from './core.mjs';
+import { STAGES, UPGRADES, STAR_NIGHTS, CHAPTER } from './core.mjs';
 
 export const newMeta = () => ({ v: 2, earned: 0, up: Object.fromEntries(UPGRADES.map(k => [k, 0])), stars: STAGES.map(() => 0), best: STAGES.map(() => 0), runs: 0 });
 export const upgradePrice = level => Math.round(8 * 1.3 ** level);
@@ -21,15 +21,10 @@ export function settle(m, s) {
   const worth = 1 + s.stage * 0.6;
   const nights = Math.max(0, lasted - s.paid.nights), bosses = Math.max(0, s.stats.bosses - s.paid.bosses);
   let gained = 0;
-  for (let n = s.paid.nights + 1; n <= lasted; n++) gained += 2 + Math.ceil(n / 3);
+  for (let n = s.paid.nights + 1; n <= lasted; n++) gained += 2 + Math.ceil(n / 4) + (n % CHAPTER ? 0 : n);
   gained = Math.round(gained * worth + bosses * 6 * worth);
   s.paid = { nights: s.paid.nights + nights, bosses: s.paid.bosses + bosses };
-  let stars = 0;
-  if (lasted >= NIGHTS) {
-    stars = 1;
-    if (s.stats.keepLow >= 0.7) stars++;
-    if (s.stats.lost <= 6) stars++;
-  }
+  const stars = STAR_NIGHTS.filter(n => lasted >= n).length;
   const fresh = Math.max(0, stars - m.stars[s.stage]);
   gained += Math.round(fresh * 12 * worth);
   m.stars[s.stage] = Math.max(m.stars[s.stage], stars);

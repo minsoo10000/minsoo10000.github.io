@@ -110,29 +110,113 @@ test('the carpenter mends the worst damage, or what was pointed at first', () =>
   assert.equal(a.hp, C.maxHp(s, 'wall', 1));
 });
 
-test('a sensible player can survive the first place and the save stays readable', () => {
-  let wins = 0;
-  for (let n = 0; n < 5; n++) {
-    const s = play(C.createRun(0, {}, `bot${n}`), C.NIGHTS, st => assert.equal(frozen(C.restore(JSON.parse(frozen(st)))), frozen(st)));
-    if (s.phase === 'won') wins++;
+const STRONG = { gold: 14, wall: 14, tower: 14, mine: 14, repair: 14 };
+const strong = play(C.createRun(0, STRONG, 'bot1'));
+
+test('the first run ends well short of fifty nights, and upgrades carry a run all the way', () => {
+  for (let n = 0; n < 3; n++) {
+    const s = play(C.createRun(0, {}, `bot${n}`));
+    assert.equal(s.phase, 'lost');
+    assert.ok(s.night >= 12 && s.night <= 35, `run ${n} fell on night ${s.night}`);
   }
-  assert.ok(wins >= 3, `won ${wins} of 5`);
+  assert.deepEqual([strong.phase, strong.night], ['won', C.NIGHTS]);
+  assert.equal(Object.keys(strong.relics).length, 4);
 });
 
-test('the last place asks for permanent upgrades', () => {
+test('the last place can be started but asks for far more', () => {
   const last = C.STAGES.length - 1;
-  assert.equal(play(C.createRun(last, {}, 'x')).phase, 'lost');
-  assert.equal(play(C.createRun(last, { gold: 9, wall: 9, tower: 9, mine: 9, repair: 9 }, 'x')).phase, 'won');
+  assert.ok(play(C.createRun(last, {}, 'x')).night < 20);
+  assert.ok(play(C.createRun(last, STRONG, 'x')).night >= 25);
 });
 
-test('after winning the nights go on until the keep falls or for a long while', () => {
-  const s = play(C.createRun(0, {}, 'bot0'), 14);
-  assert.ok(s.night > C.NIGHTS && s.endless);
+test('a save taken at any point of a long run reads back as it was', () => {
+  let seen = 0;
+  play(C.createRun(4, STRONG, 'save'), C.NIGHTS, st => { seen++; assert.equal(frozen(C.restore(JSON.parse(frozen(st)))), frozen(st)); });
+  assert.ok(seen > 30, `checked ${seen} times`);
+});
+
+test('after fifty nights the run goes on until the keep falls', () => {
+  const s = C.restore(JSON.parse(frozen(strong)));
+  assert.equal(C.command(s, { type: 'endless' }).ok, true);
+  assert.equal(s.phase, 'relic');
+  play(s, 200);
+  assert.equal(s.phase, 'lost');
+  assert.ok(s.endless && s.night > C.NIGHTS && s.night < 100, `fell on night ${s.night}`);
+});
+
+test('a chapter ends with its boss, a relic and then a supply', () => {
+  assert.deepEqual([5, 10, 20, 30, 40, 50, 55, 60].map(C.bossOf), ['giant', 'queen', 'worm', 'witch', 'colossus', 'devourer', 'giant', 'queen']);
+  const s = C.createRun(0, STRONG, 'relic');
+  play(s, 9);
+  C.command(s, { type: 'night' });
+  s.queue = []; s.enemies = [];
+  C.step(s);
+  assert.equal(s.phase, 'relic');
+  assert.equal(s.relicOffers.length, 3);
+  assert.equal(C.command(s, { type: 'perk', id: 'purse' }).ok, false);
+  assert.equal(C.command(s, { type: 'relic', id: s.relicOffers[0] }).ok, true);
+  assert.equal(s.phase, 'perk');
+});
+
+test('the supplies can be drawn again once, for gold', () => {
+  const s = C.createRun(0, {}, 'reroll');
+  C.command(s, { type: 'night' }); s.queue = []; s.enemies = []; C.step(s);
+  const first = [...s.offers], gold = s.gold;
+  assert.equal(C.command(s, { type: 'reroll' }).ok, true);
+  assert.equal(s.gold, gold - C.rerollCost(s));
+  assert.ok(s.offers.every(p => !first.includes(p)));
+  assert.equal(C.command(s, { type: 'reroll' }).ok, false);
+});
+
+test('the bell stops the foes once a night, but not a wraith', () => {
+  const s = C.createRun(0, {}, 'bell');
+  assert.equal(C.command(s, { type: 'bell' }).ok, false);
+  C.command(s, { type: 'night' }); C.step(s, 60);
+  s.enemies.push({ ...s.enemies[0], id: 9999, k: 'wraith' });
+  assert.equal(C.command(s, { type: 'bell' }).ok, true);
+  assert.ok(s.enemies.every(e => e.hp < e.max && (e.k === 'wraith' ? e.stun === 0 : e.stun > 0)));
+  assert.equal(C.command(s, { type: 'bell' }).ok, false);
+});
+
+test('storm towers open after the first chapter, and a tower wakes at its seventh level', () => {
+  const s = C.createRun(0, {}, 'storm'); s.gold = 1e9;
+  const at = freeSpot(s, 'arrow');
+  assert.equal(C.buildError(s, 'storm', at.x, at.y), 'locked');
+  s.night = 10;
+  assert.equal(C.command(s, { type: 'build', kind: 'storm', ...at }).ok, true);
+  for (let i = 0; i < 5; i++) C.command(s, { type: 'upgrade', ...at, br: 'a' });
+  const before = C.towerStats(s, cell(s, at.x, at.y)).jumps;
+  assert.equal(C.awake(cell(s, at.x, at.y)), false);
+  C.command(s, { type: 'upgrade', ...at });
+  assert.equal(C.awake(cell(s, at.x, at.y)), true);
+  assert.ok(C.towerStats(s, cell(s, at.x, at.y)).jumps > before);
+});
+
+test('raising all towers leaves the ones still waiting for a shape', () => {
+  const s = C.createRun(0, {}, 'towers'); s.gold = 1e6;
+  const a = freeSpot(s, 'arrow'); C.command(s, { type: 'build', kind: 'arrow', ...a });
+  assert.deepEqual(C.command(s, { type: 'upgradeTowers' }).count, 1);
+  assert.equal(cell(s, a.x, a.y).lv, 2);
+  assert.equal(C.command(s, { type: 'upgradeTowers' }).error, 'empty');
+});
+
+test('a run saved when ten nights were the whole game carries on towards fifty', () => {
+  const s = C.snapshot(C.createRun(0, {}, 'old'));
+  for (const k of ['relics', 'relicOffers', 'rerolled', 'bells', 'twist', 'boost', 'builder2']) delete s[k];
+  Object.assign(s, { night: 10, phase: 'won' });
+  const back = C.restore(s);
+  assert.deepEqual([back.phase, back.night, back.endless], ['day', 10, false]);
+  assert.equal(C.command(back, { type: 'night' }).ok, true);
+  // a great one saved mid-night before they had tricks can still be saved again
+  C.step(back, 400);
+  back.enemies.push({ id: 999, k: 'devourer', x: 0.5, y: 0.5, px: 0.5, py: 0.5, hp: 1e9, max: 1e9, hit: 1, cd: 10, slow: 0, slowBy: 0, stun: 0, burn: 0, burnT: 0, to: -1 });
+  C.step(back, 5);
+  assert.doesNotThrow(() => C.restore(JSON.parse(frozen(back))));
 });
 
 test('a bad save is refused', () => {
   const s = C.createRun(0, {}, 'i');
-  for (const edit of [d => d.v = 1, d => d.gold = -1, d => d.terrain.pop(), d => d.cells[C.idx(3, 5)].k = 'constructor', d => d.cells[C.idx(3, 5)].hp = Infinity, d => d.stage = 9, d => d.phase = 'perk', d => d.perks = { cheat: 1 }]) {
+  for (const edit of [d => d.v = 1, d => d.gold = -1, d => d.terrain.pop(), d => d.cells[C.idx(3, 5)].k = 'constructor', d => d.cells[C.idx(3, 5)].hp = Infinity, d => d.stage = 9, d => d.phase = 'perk', d => d.phase = 'relic', d => d.perks = { cheat: 1 }, d => d.relics = { cheat: 1 }, d => d.boost = 0, d => d.twist = 'constructor']) {
     const d = C.snapshot(s); edit(d); assert.throws(() => C.restore(d), edit.toString());
   }
 });
@@ -140,9 +224,9 @@ test('a bad save is refused', () => {
 test('dawnlight is paid once per night, stars open the next place, upgrades cost more each time', () => {
   const m = M.newMeta();
   assert.equal(M.unlocked(m, 1), false);
-  const s = play(C.createRun(0, {}, 'bot0'));
+  const s = C.restore(JSON.parse(frozen(strong)));
   const first = M.settle(m, s);
-  assert.ok(first.gained > 40 && first.stars >= 1);
+  assert.ok(first.gained > 300 && first.stars === 3, JSON.stringify(first));
   assert.equal(M.settle(m, s).gained, 0);
   assert.equal(M.unlocked(m, 1), true);
   const price = M.upgradePrice(0);

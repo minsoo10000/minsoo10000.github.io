@@ -32,6 +32,8 @@ const SOUNDS = {
   arrow: () => tone(900, 420, .05, 'triangle', .06),
   cannon: () => { tone(110, 40, .28, 'sine', .42); hiss(.22, .25, 900); },
   frost: () => tone(1500, 2100, .18, 'sine', .05),
+  zap: () => { tone(1800, 240, .09, 'sawtooth', .07); hiss(.05, .1, 5000); },
+  bell: () => { [392, 587, 784].forEach((f, i) => tone(f, f * .995, 1.4, 'sine', .22 - i * .05)); tone(196, 192, 1.8, 'triangle', .2); },
   hit: () => hiss(.06, .13, 700),
   break: () => { hiss(.4, .4, 1200); tone(120, 40, .35, 'sawtooth', .16); },
   die: () => tone(520, 900, .09, 'sine', .1),
@@ -41,7 +43,7 @@ const SOUNDS = {
   win: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, .34, 'triangle', .22, i * .15)); },
   lose: () => { [330, 262, 196].forEach((f, i) => tone(f, f * .96, .5, 'triangle', .22, i * .22)); }
 };
-const GAP = { arrow: 90, hit: 110, die: 70, frost: 400, cannon: 160, break: 200 };
+const GAP = { zap: 140, arrow: 90, hit: 110, die: 70, frost: 400, cannon: 160, break: 200 };
 export function play(name) {
   if (!on || !ac || ac.state !== 'running' || !SOUNDS[name]) return;
   const now = performance.now();
