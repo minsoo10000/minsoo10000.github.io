@@ -781,7 +781,12 @@
     return t('meet.bond', { r: nm(D.REGIONS[A.regionIndex(m.r)]), n: m.need });
   }
   // now and after the next level, with as many digits as it takes to see them differ (the Training Yard read "97.6% → 97.6%" from level 62)
-  function campNow(id, l) { for (var d = 0, a, b; d < 4; d++) { a = campDesc(id, l, d); b = campDesc(id, l + 1, d); if (a !== b) break; } return [a, b]; }
+  function campNow(id, l) { for (var d = 0, a, b; d < 4; d++) { a = campDesc(id, l, d); b = campDesc(id, l + 1, d); if (a !== b) break; }
+    // "8 → 10 hours" in one sentence, when one number is all that changes
+    var num = /\+?\d[\d.,]*(?:[KMBT]|만|억|조)?%?/g, x = a.match(num) || [], y = b.match(num) || [], at = [];
+    x.forEach(function (v, i) { if (v !== y[i]) at.push(i); });
+    if (at.length === 1 && x.length === y.length && a.replace(num, '#') === b.replace(num, '#')) { var k = 0; return [a.replace(num, function (v) { return k++ === at[0] ? v + ' → ' + y[at[0]] : v; })]; }
+    return [a, b]; }
   function campDesc(id, l, d) {
     var A = IA(), d0 = { camp: {} }, v = A.campEffect(d0, id, l | 0), pct = function (x) { return fmt(Math.round(x * 100)); }, part = function (x) { var e = Math.pow(10, 1 + (d || 0)); return Math.min(100 - 1 / e, Math.round(x * 100 * e) / e); };
     if (id === 'purse') return t('camp.purse', { p: pct(v) });

@@ -237,8 +237,8 @@ header>div:first-child{min-width:0;flex:1}header h1{overflow:hidden;text-overflo
 #panel:is([data-kind="result"],[data-kind="extra"],[data-kind="equipment"]) #panelFooter{display:flex;gap:8px;margin-top:8px}#panel[data-kind="equipment"] #main,#panel[data-kind="extra"] #main{position:static;margin:0;box-shadow:inset 0 -3px #bf7728;flex:1}#panel[data-kind="result"] #panelFooter button{flex:1;margin:0}
 #shop h3{margin-top:2px}[data-focus] span{white-space:nowrap}
 .mapRows{display:grid;gap:7px;margin:8px 0}.mapRows>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;background:#18252b;border-radius:12px;padding:8px 10px;font-size:14px}.mapRows em{font-style:normal;color:#ffdf9a;font-weight:700;font-size:13px}.mapRows span{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.mapRows i{font-style:normal;font-size:13px;font-weight:700;text-align:center;line-height:28px;border-radius:8px;background:#26363d;color:#7f8e90}.mapRows i[data-stars="1"]{background:#5b4a2c;color:#ffd99a}.mapRows i[data-stars="2"]{background:#9a7434;color:#fff2d2}.mapRows i[data-stars="3"]{background:#ffc65f;color:#2a1d10}
-.menuRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:7px;margin:8px 0}.menuRows>div{display:grid;justify-items:center;background:#18252b;border-radius:12px;padding:8px 4px}.menuRows canvas{width:48px;height:48px;border:0;background:none;aspect-ratio:1}.menuRows b{font-size:14px}.menuRows small{font-size:12px;color:#b9c6bf}
-#panel[data-kind="extra"] [data-cosmetic]{width:calc(50% - 4px);display:inline-block;margin:4px 2px;font-size:13px;padding:6px}
+.menuRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:7px;margin:8px 0}.menuRows>div{text-align:center;display:grid;justify-items:center;background:#18252b;border-radius:12px;padding:8px 4px}.menuRows canvas{width:48px;height:48px;border:0;background:none;aspect-ratio:1}.menuRows b{font-size:14px}.menuRows small{font-size:12px;color:#b9c6bf}
+#panel[data-kind="extra"] [data-cosmetic]{width:calc(50% - 4px);display:inline-block;vertical-align:top;min-height:52px;margin:4px 2px;font-size:13px;padding:6px}
 #panel[data-kind="equipment"]{background:#1f2e35;border-color:#8a7450;width:min(620px,calc(100vw - 16px))}
 #panel [data-layout-preview]:empty{display:none}
 @media (min-aspect-ratio:11/10) and (max-height:639px){#quickChoices .tile b{font-size:11.5px;letter-spacing:-.03em}#app[data-quality="3"] #focusChoices button{flex-wrap:wrap;gap:0 3px}}
@@ -399,3 +399,5 @@ body{word-break:keep-all;overflow-wrap:break-word}
 
 /* the smallest upright phones, in English: “Rice Cakes” showed as “Rice Cak…” */
 @media (max-aspect-ratio:11/10) and (max-width:370px){html[lang=en] #app[data-quality="3"] #quickChoices .tile b{font-size:11.5px;letter-spacing:-.04em}}
+/* round 27: on the narrowest phones the one-press upgrade and the hint take two lines instead of being cut */
+@media (max-width:340px) and (orientation:portrait){#app[data-quality="3"] #investAll{flex-wrap:wrap;align-content:center;gap:0 6px;line-height:1.15}#app[data-quality="3"] #flowStatus{white-space:normal;line-height:1.2;font-size:12px}}

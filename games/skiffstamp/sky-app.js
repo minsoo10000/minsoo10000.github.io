@@ -114,8 +114,8 @@ function openResult(prev = 0) {
   const got = say(`+${N(r.coins + (r.bonus || 0))} coins`, `코인 +${N(r.coins + (r.bonus || 0))}`);
   $('rWhy').textContent = r.old ? got : r.record || far <= 0 ? say(`${got} · ${r.caught} caught, best combo ${r.top}`, `${got} · ${r.caught}개 잡음, 최고 콤보 ${r.top}`) : say(`${got} · ${N(far)} m short of ${next}`, `${got} · ${next}까지 ${N(far)}m 남았어요`);
   $('rStamps').replaceChildren(...(r.stamps || []).slice(-4).map(n => { const f = document.createElement('figure'), a = document.createElement('canvas'); a.width = a.height = 132; A.stamp(a.getContext('2d'), n, 132, true); f.append(a); f.insertAdjacentHTML('beforeend', `<figcaption>${stopName(n, L)}</figcaption>`); return f; }));
-  if ((r.stamps || []).length) $('rWhy').textContent += say(' · new stamps', ' · 새 우표');
-  if (r.certificate) $('rWhy').textContent += say(' · certificate!', ' · 항로 인증!');
+  if ((r.stamps || []).length) $('rWhy').textContent += say(' · New stamps', ' · 새 우표');
+  if (r.certificate) $('rWhy').textContent += say(' · Route certificate!', ' · 항로 인증!');
   // each fact stays whole on its line
   $('rWhy').replaceChildren(...$('rWhy').textContent.split(' · ').flatMap((part, i) => { const n = document.createElement('span'); n.textContent = part; if (!i) return [n]; const dot = document.createElement('i'); dot.textContent = ' · '; return [dot, n]; }));
   // CrazyGames build only: a video doubles this flight's coins, once, and only when the player asks for it

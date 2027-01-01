@@ -49,7 +49,7 @@
     }
   };
   const UPS = ['fire', 'taste', 'tray', 'sign', 'staff'], SHELF = ['fire', 'tray', 'taste', 'sign', 'staff'], LATER = ['taste', 'sign', 'staff', 'stall'], POSTS = ['cook', 'service', 'balanced'];
-  let api = null, dock = null, wideRun = null, toast = '', toastAt = 0, starsSeen = 0, starsRun = null, tiles = new Map();
+  let api = null, dock = null, wideRun = null, toast = '', toastAt = 0, starsSeen = 0, starsRun = null, starsPopped = null, tiles = new Map();
   const T = () => TEXT[api.lang()], run = () => api.run();
   function say(text) { toast = text; toastAt = performance.now(); }
   function tile(key, icon, onclick) {
@@ -160,7 +160,8 @@
     const slow = s.ops.reportKnown === false ? 'even' : Math.abs(s.ops.stalled.cook - s.ops.stalled.service) < 8 ? 'even' : s.ops.stalled.cook > s.ops.stalled.service ? 'cook' : 'service';
     $('panelText').textContent = over ? w.overText(s.night, saved.meta.shards) : !s.stars ? w.lost(s.lanterns) + (w.advice[slow] ? ' ' + w.advice[slow] : '') : s.stars < 3 ? w.advice[slow] : '';
     $('panelText').hidden = !$('panelText').textContent;
-    $('stars').innerHTML = ''; for (let i = 0; i < 3; i++) { const x = el('i', i < s.stars ? 'on' : '', '★'); x.style.setProperty('--i', i); $('stars').append(x); }
+    $('stars').innerHTML = ''; for (let i = 0; i < 3; i++) { const x = el('i', i < s.stars ? 'on' : '', '★'); x.style.setProperty('--i', i); if (starsPopped === s) x.style.animation = 'none'; $('stars').append(x); }
+    starsPopped = s;   // buying or picking redraws the card: the stars pop only the first time
     const stats = [[w.stat[0], N(s.revenue)], [w.goal, N(E.goal(s))], [w.stat[1], s.served], [w.stat[2], s.ops.cared || 0], [w.stat[3], s.lost]]; for (const [k, v] of stats) { const x = el('div'); x.append(el('small', '', k), el('b', '', String(v))); $('stats').append(x); }
     if (daily) { $('panelTitle').textContent = w.daily + ' · ' + w.done[s.stars]; $('panelText').hidden = false; $('panelText').textContent = w.best(N(saved.daily.bestWork?.[s.day] || s.revenue))+(saved.daily.best[s.day]!=null?' / '+(api.lang()==='ko'?'예전 방식 최고 기록 ':'Best under the old rules: ')+N(saved.daily.best[s.day]):'');if(s.serviceRules!==2)$('panelText').textContent=(api.lang()==='ko'?'예전 방식 기록 ':'Old-rules result: ')+N(s.revenue); $('main').disabled = false; $('main').textContent = t.dailyAgain; $('secondary').hidden = false; $('secondary').textContent = t.backTitle; return; }
     if (!over) {
