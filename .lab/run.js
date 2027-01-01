@@ -24,13 +24,16 @@ async function one(browser, name, prof) {
     return r.fulfill({ status: 404, body: '' });
   });
   const page = await c.newPage();
+  if (/3d/.test(name)) await page.addInitScript(() => { window.G3D_FORCE = true; });
+  if (/flat/.test(name)) await page.addInitScript(() => { localStorage.setItem('gamebox:flat', '1'); });
+  const until = Date.now() + (cfg.budget || 480) * 1000;
   page.on('pageerror', e => say('PAGEERROR ' + e.message));
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') say('CONSOLE ' + m.text().slice(0, 300)); });
   let n = 0;
   const h = {
     prof, page, say, phone: P[prof].viewport.width < 600, w: P[prof].viewport.width, h: P[prof].viewport.height,
     go: p => page.goto(host + p),
-    wait: ms => page.waitForTimeout(ms),
+    wait: ms => { if (Date.now() > until) throw new Error('time budget used up'); return page.waitForTimeout(ms); },
     async shot(label) { const f = tag + '-' + String(++n).padStart(2, '0') + '-' + label + '.jpg'; await page.screenshot({ path: path.join(OUT, f), type: 'jpeg', quality: 78 }); say('SHOT ' + f); try { const a = await page.evaluate(audit); if (a.length) say('AUDIT ' + label + '\n   ' + a.slice(0, 12).join('\n   ')); } catch (e) { say('audit failed ' + e.message); } },
     async dump(label) { const d = await page.evaluate(() => [...document.querySelectorAll('button,a[href],input,select,summary,[role=button],[role=tab]')].filter(e => { const r = e.getBoundingClientRect(); if (r.width < 3 || r.height < 3 || r.bottom < 0 || r.top > innerHeight) return false; const t = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2))); return t && (t === e || e.contains(t)); }).map(e => { const r = e.getBoundingClientRect(); return (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]) + ' "' + (e.innerText || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 60) + '" ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') + (e.disabled ? ' off' : '') + [...e.attributes].filter(a => a.name.startsWith('data-')).map(a => ' ' + a.name + '=' + a.value).join(''); })); say('DUMP ' + label + '\n   ' + d.slice(0, 60).join('\n   ')); },
     async tap(sel, opt) { try { const l = page.locator(sel).first(); if (h.phone) await l.tap(Object.assign({ timeout: 4000 }, opt)); else await l.click(Object.assign({ timeout: 4000 }, opt)); return true; } catch (e) { say('TAPFAIL ' + sel + ' ' + e.message.split('\n')[0] + ' | ' + (e.message.match(/<[^>]+>[^\n]*intercepts[^\n]*/) || [''])[0]); return false; } },
