@@ -7042,8 +7042,11 @@ root.IALandscape={paint:paint,artVersion:2};
       root.IA3.title(canvas, dt, ids, function () { [[106, 174], [214, 174], [78, 167], [243, 166], [131, 189]].forEach(function (s, k) { var H0 = ids && root.IA.HERO[ids[k]]; if (H0) drawHero(g, { id: ids[k], role: H0.role, lv: lvOf ? lvOf(ids[k]) : 1 }, s[0] + sh + [-14, 14, -12, 12, 0][k], s[1] + 2, 1, 1.42, null, true); }); }, reduce, look, u, off); present3(g, canvas); live3 = false; return;
     }
     if (canvas.style.position) canvas.style.position = canvas.style.background = '';
-    if (tstill) g.drawImage(tstill, 0, 0, 320, 200);
+    // a wide title without 3D: the camp stands further left too, or the words and the button cover one of the friends
+    var vw = canvas.clientWidth || 320, vh = canvas.clientHeight || 200, aside = vw / vh > 1.2 && vw >= (root.innerWidth || 1e9) - 2 ? 40 : 0;
+    if (tstill) g.drawImage(tstill, -aside, 0, 320 + aside, 200);
     else { g.fillStyle = '#213744'; g.fillRect(0, 0, 320, 200); }
+    g.save(); g.translate(-aside, 0);
     g.save();g.translate(160,173);
     g.fillStyle='rgba(23,23,29,.35)';g.beginPath();g.ellipse(1,2,20,5.5,0,0,Math.PI*2);g.fill();
     root.IAFigures.prop(g,'campfire',{step:reduce?0:Math.floor(tclock*7)%4,yaw:.40,high:detailMesh(),govern:true});g.restore();
@@ -7059,6 +7062,7 @@ root.IALandscape={paint:paint,artVersion:2};
       drawHero(g, { id: id, role: H0.role, lv: 1 }, s[0], s[1] + bob, 1, 1.1, null, true);
       g.restore();
     });
+    g.restore();
   }
   function mxApi() { return { GY: GY, TOP: TOP, reduce: reduce, heroPos: heroPos, foeXY: foeXY }; }
   function reset() { if (root.IAMX) root.IAMX.reset(); arrival = null; actorAreas = []; fx = []; visibleNumbers = []; labelAreas = []; sfx = []; anim = { h: {}, f: {} }; lastB = null; chest = null; banner = null; later = []; intro = null; cutin = null; enterT = 0; }
