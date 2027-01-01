@@ -1,0 +1,3 @@
+[a-after-idle-small-en] done in 8s
+[a-after-idle-phone-ko] done in 8s
+[a-after-ab-phone-ko] done in 38s
