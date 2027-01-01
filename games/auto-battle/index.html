@@ -294,6 +294,8 @@ body[data-season="winter"] .weekCard small.season::before { content: '❄️ '; 
 .beatLabel { display: block; color: #f0b995; font-size: 10px; font-weight: 750; line-height: 1.4; margin-bottom: 4px; letter-spacing: .13em; text-transform: uppercase; }
 .beat small { color: #e4d5d0; font-size: 12px; }
 .beat.held { border-color: #a4b6a5; }
+.banner.beat.coach { top: 17%; font-size: 16px; line-height: 1.35; word-break: keep-all; text-wrap: balance; }   /* the first warning is a card to read, not thin words across the foe */
+@media (min-width:900px) and (min-height:600px) { .banner.beat.coach { font-size: 20px; } }
 .beat.held .beatLabel { color: #c7dcc1; }
 .beat.bossBeat { border-color: #e2989c; background: linear-gradient(90deg, #241a2cbf, #321b29f5 24% 76%, #241a2cbf); }
 .beat.bossBeat .beatLabel { color: #ffc0bc; }
@@ -5611,7 +5613,7 @@ button:disabled{cursor:default}
         case 'revive': EKA.revive(); banner(esc(t('revive')) + '<small>' + esc(t('revive.sub')) + '</small>', 1800); break;
         case 'guard': EKA.lvl(); if (coach && !coach.g) { coach.g = 1; } break;
         case 'log': EKA.pick(); break;
-        case 'warn': if (coach && !coach.w && st.flareCd <= 0 && !st.autoFlare) { coach.w = 1; banner('<small>' + esc(t('coach.2')) + '</small>', 2200); } break;
+        case 'warn': if (coach && !coach.w && st.flareCd <= 0 && !st.autoFlare) { coach.w = 1; banner(esc(t('coach.2')), 2200, 'beat coach'); } break;
         case 'chest': if (st.phase !== 'offer') toast(t('chest.drop')); break;   // already open: the note would lie over the chest
         case 'evolve': EKA.evolve(); picksShown = -1; evoMoment(e.id, e.from); break;
         case 'hot': if (hotRun !== st.key) { hotRun = st.key; banner('<small>' + esc(t('hot')) + '</small>', 1600); } break;
