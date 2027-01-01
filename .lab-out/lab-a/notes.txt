@@ -1,0 +1,21 @@
+[a-probe-bb-small-en] TAPERR locator.tap: Timeout 3000ms exceeded.
+Call log:
+  - waiting for locator('#btnPlay')
+    - locator resolved to <button id="btnPlay" class="big play">…</button>
+  - attempting tap action
+    - waiting for element to be visible, enabled and stable
+    - element is visible, enabled and stable
+    - scrolling into view if needed
+    - done scrolling
+    - performing tap action
+
+[a-probe-bb-small-en] no-tap #btnHome locator.tap: Timeout 2500ms exceeded.
+[a-probe-bb-small-en] PROBE []
+[a-probe-bb-small-en] PROBE2 [["titleTop",14,14,332,25,"none","rgba(0, 0, 0, 0)","rgb(245, 240, 223)","1","static","auto"],["titleArt",95,47,170,85,"linear-gradient(rgba(255, 214, 160, 0.16), rgba(255, 143, 171, 0.1))","rgba(0, 0, 0, 0)","rgb(245, 240, 223)","1","static","auto"],["logo",72,140,215,34,"none","rgba(0, 0, 0, 0)","rgb(245, 240, 223)","1","static","auto"],["btnPlay",14,182,332,83,"linear-gradient(155deg, rgb(242, 223, 182), rgb(214, 179, 109))","rgba(0, 0, 0, 0)","rgb(40, 49, 46)","1","static","auto"],["gbgift",14,273,332,48,"linear-gradient(135deg, rgba(255, 214, 110, 0.2), rgba(255, 150, 90, 0.12))","rgba(0, 0, 0, 0)","rgb(245, 240, 223)","1","static","auto"],["btnPractice",91,329,178,44,"none","rgba(231, 223, 197, 0.055)","rgb(245, 240, 223)","1","static","auto"],["goalLine",46,381,269,20,"none","rgba(0, 0, 0, 0)","rgb(255, 233, 168)","1","static","auto"],["iconRow",14,409,332,62,"none","rgba(0, 0, 0, 0)","rgb(245, 240, 223)","1","static","auto"],["weekBox",14,479,332,122,"none","rgba(9, 20, 27, 0.17)","rgb(245, 240, 223)","1","static","auto"],["missionCard",14,609,332,66,"none","rgba(231, 223, 197, 0.055)","rgb(245, 240, 223)","1","static","auto"]]
+[a-probe-bb-small-en] done in 25s
+[a-probe-bb-phone-ko] no-tap #btnHome locator.tap: Timeout 2500ms exceeded.
+[a-probe-bb-phone-ko] PROBE []
+[a-probe-bb-phone-ko] PROBE2 [["titleTop",14,27,362,28,"none","rgba(0, 0, 0, 0)","rgb(245, 240, 223)","1","static","auto"],["titleArt",25,63,340,170,"linear-gradient(rgba(255, 214, 160, 0.16), rgba(255, 143, 171, 0.1))","rgba(0, 0, 0, 0)","rgb(245, 240, 223)","1","static","auto"],["logo",116,241,157,42,"none","rgba(0, 0, 0, 0)","rgb(245, 240, 223)","1","static","auto"],["hook",96,291,198,20,"none","rgba(0, 0, 0, 0)","rgb(207, 228, 214)","1","static","auto"],["btnPlay",15,319,360,90,"linear-gradient(155deg, rgb(242, 223, 182), rgb(214, 179, 109))","rgba(0, 0, 0, 0)","rgb(40, 49, 46)","1","static","auto"],["gbgift",14,417,362,63,"linear-gradient(135deg, rgba(255, 214, 110, 0.2), rgba(255, 150, 90, 0.12))","rgba(0, 0, 0, 0)","rgb(245, 240, 223)","1","static","auto"],["btnPractice",138,488,113,44,"none","rgba(231, 223, 197, 0.055)","rgb(245, 240, 223)","1","static","auto"],["goalLine",57,540,276,20,"none","rgba(0, 0, 0, 0)","rgb(255, 233, 168)","1","static","auto"],["iconRow",14,567,362,62,"none","rgba(0, 0, 0, 0)","rgb(245, 240, 223)","1","static","auto"],["weekBox",14,637,362,106,"none","rgba(9, 20, 27, 0.17)","rgb(245, 240, 223)","1","static","auto"],["missionCard",14,751,362,66,"none","rgba(231, 223, 197, 0.055)","rgb(245, 240, 223)","1","static","auto"]]
+[a-probe-bb-phone-ko] done in 27s
+[a-probe-sk-small-ko] CONSOLE Service Worker registration blocked by Playwright
+[a-probe-sk-small-ko] done in 2s
