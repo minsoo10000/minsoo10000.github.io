@@ -14,20 +14,21 @@ const can = (p, list) => p.evaluate(list => {
 const seen = (p, list) => p.evaluate(list => list.filter(sel => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && +s.opacity > .2; }).join(' '), list);
 const C = {
   td: { start: '#btnPlay', ff: 2500, windows: ['#tip', '#pickOv', '#headOv', '#legendOv', '#endOv', '#kupPanel', '#towerPanel', '#banner', '#pageOv', '#newOv'],
-    press: ['#legendOv #lgContinue', '#pickList button', '#headOv #headSkip', '#pageList button', '#ready button', '#bSummon', '#callBtn', '#endOv #eNext', '#endOv #eRetry'] },
+    press: ['#wbookClose', '#endOv #eNext', '#legendOv #lgContinue', '#pickList button', '#headOv #headSkip', '#pageList button', '#ready button:not(.next)', '#bSummon', '#callBtn', '#endOv #eNext', '#endOv #eRetry'] },
   ia: { start: '#titleGo', ff: 5000, windows: ['#ovSheet', '#ovAway', '#ovJoin', '#ovHero', '#ovPick', '#ovDone', '#ovDrill', '#toast', '#battleNotes'],
     press: ['#doneBody button', '#joinBody button', '#heroBody button', '#pickBody button', '#awayBody button', '#btnMain', '#btnRetry'] },
   ab: { start: '#btnPlay', ff: 4000, windows: ['#tut', '#offer', '#result', '#banner', '#evoMoment', '#praise', '#bossBar', '#teach', '#chestBox'],
-    press: ['#btnTutOk', '#btnChestTake', '#offerCards button', '#btnFlare', '#btnLog', '#btnAgain'] },
+    press: ['#btnTutOk', '#btnChestTake', '#offerCards button', '#btnLog.teachMe', '#btnFlare.teachMe', '#btnAgain', '#btnResSkip'], ready: ['#btnFlare', '#btnLog'] },
   bb: { start: '#btnPlay', ff: 2500, windows: ['#tut', '#pick', '#melt', '#ask', '#result', '#bossReadout', '#gift'],
     press: ['#btnTutOk', '#pickCards button', '#btnMelt', '#btnAdvance', '#btnAgain'], aim: '#arena' },
   ns: { start: '#main', ff: 1200, windows: ['#panel[open]', '#coach', '#notice'], press: ['#investAll', '#panel[open] #planChoices button', '#panel[open] #main'], guests: true },
   sk: { start: '#play', ff: 450, windows: ['.sheet', '#result', '.modal', 'dialog[open]', '.result', '.paused'], press: ['button#again', 'button#next'], tap: true },
   dd: { start: '#playBtn', ff: 1500, windows: ['.coach', '#banner', '.sheet', '.modal', '#ov', '.reward', '.map'],
-    press: ['#coachNext', '.stCard button', '#stPlay', '#autoPlace', '#endBtn', '.rw button', '.card.reward', '#skipRew', '#leaveBtn', '#againBtn'] }
+    press: ['#coachNext', '.stCard button', '#stPlay', '.door', '.opt', '#skipRew', '#autoPlace', '#endBtn', '#upgBtn', '#upgClose', '.sheet button.primary', '#leaveBtn', '#againBtn'] }
 };
 module.exports = async ({ open, sleep, arg }) => {
   const [g, nStr] = arg.split('-'), c = C[g], N = +(nStr || 40);
+  const MAX = 18, EVERY = Math.max(10, Math.round(N / 8));
   const p = await open(G[g], { wait: 3500 });
   await p.tap(c.start, { wait: 1500 });
   await p.shot(g + '-start'); await p.ui(g + '-start');
@@ -35,9 +36,10 @@ module.exports = async ({ open, sleep, arg }) => {
   for (let i = 0; i < N; i++) {
     const w = await seen(p, c.windows), ids = await p.evaluate(() => [...document.querySelectorAll('.coach,.sheet,.modal,dialog[open],[role=dialog]')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => e.id || String(e.className)).join('|'));
     const sig = w + '/' + ids;
-    if (sig !== last && shots < 16) { await sleep(500); await p.shot(g + '-i' + i); shots++; if (shots < 8) await p.ui(g + '-i' + i); console.log('WIN ' + g + ' i' + i + ' ' + sig); last = sig; }
-    else if (i % 10 === 5) { await p.shot(g + '-i' + i); shots++; }
+    if (sig !== last && shots < MAX) { await sleep(500); await p.shot(g + '-i' + i); shots++; if (shots < 8) await p.ui(g + '-i' + i); console.log('WIN ' + g + ' i' + i + ' ' + sig); last = sig; }
+    else if (i % EVERY === 5) { await p.shot(g + '-i' + i); shots++; }
     let hit = await can(p, c.press);
+    if (!hit && c.ready) { const r = await p.evaluate(l => l.find(s => { const e = document.querySelector(s); return e && !e.disabled && !/재충전|Recharg/i.test(e.innerText) && e.getClientRects().length; }) || null, c.ready); if (r) hit = await can(p, [r]); }
     if (hit) { console.log('PRESS ' + i + ' ' + hit.sel + ' ' + hit.text); await p.mouse.click(hit.x, hit.y); await sleep(250); }
     if (c.aim && !hit) {
       const b = await p.locator(c.aim).boundingBox().catch(() => null);
