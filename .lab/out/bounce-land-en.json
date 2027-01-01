@@ -1,0 +1,319 @@
+{
+ "errs": [
+  "warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+ ],
+ "secs": 168,
+ "log": [
+  {
+   "step": 0,
+   "shot": "bounce-land-en-00.jpg",
+   "head": [
+    "Bounce Brigade"
+   ],
+   "buttons": [
+    "PlayOne tap and you're bouncing #btnPlay",
+    "Same-board practice #btnPractice",
+    "Map #btnMap",
+    "Shop #btnShop",
+    "Daily #btnDaily",
+    "Book #btnCodex",
+    "Settings #btnSettings",
+    "Weekly run #btnWeek",
+    "Quests · 3"
+   ],
+   "audit": [],
+   "text": "Rookie 1 🍬 0 ❄️ Winter Bounce Brigade Play One tap and you're bouncing Same-board practice Map Shop Daily Book Settings This week's rule · changes every Monday Crumbly wall Once a quarter is left, bricks take ×2 damage Weekly run Quests · 3"
+  },
+  {
+   "step": 1,
+   "shot": "bounce-land-en-01.jpg",
+   "head": [],
+   "buttons": [
+    "Pause #btnPause",
+    "×1 #btnSpeed"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 Optional bonus · 🍬⁠23 Clear within 6 shots 0 Pause Next ×10 Hold to aim, let go to fire ×1"
+  },
+  {
+   "step": 2,
+   "shot": "bounce-land-en-02.jpg",
+   "head": [
+    "Game Box\n    Expedition ",
+    "Paused"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Effects on #pauseMotion",
+    "Full screen #pauseFull",
+    "Resume #btnResume",
+    "Home (saved) #btnHome",
+    "End here (next run from 1) #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 Optional bonus · 🍬⁠23 Clear within 6 shots 0 Pause Bricks + crates: 100 left Required clear · every brick and crate Next ×10 Hold to aim, let go to fire ×1 EXPEDITION MENU Paused Sound on Effects on Full screen Drag to aim and release to fire Your game is saved. If you end here, the next run starts at stage 1. Resume Home (saved) End here (next run from 1)"
+  },
+  {
+   "step": 3,
+   "shot": "bounce-land-en-03.jpg",
+   "head": [
+    "Game Box\n    Expedition ",
+    "Paused"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Calm effects #pauseMotion",
+    "Full screen #pauseFull",
+    "Resume #btnResume",
+    "Home (saved) #btnHome",
+    "End here (next run from 1) #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 Optional bonus · 🍬⁠23 Clear within 6 shots 0 Pause Bricks + crates: 100 left Required clear · every brick and crate Next ×10 Hold to aim, let go to fire ×1 EXPEDITION MENU Paused Sound on Calm effects Full screen Drag to aim and release to fire Your game is saved. If you end here, the next run starts at stage 1. Resume Home (saved) End here (next run from 1)"
+  },
+  {
+   "step": 4,
+   "shot": "bounce-land-en-04.jpg",
+   "head": [
+    "Stopped at stage 1"
+   ],
+   "buttons": [
+    "Start again from stage 1 #btnAgain",
+    "Upgrade in the shop #btnResShop",
+    "Details",
+    "Practise this board (no rewards) #btnPracticeAgain",
+    "Home #btnMenu"
+   ],
+   "audit": [
+    "offscreen div#resNew.small \"New in the book: Squishy New i\" 435,358,815,436"
+   ],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 Optional bonus · 🍬⁠23 Clear within 6 shots 0 Pause Bricks + crates: 100 left Next ×10 ×1 Stopped at stage 1 0 Next time from stage 1. Candy and upgrades stay. Candy +15 · 15 in all · 15 more for Power Start again from stage 1 Upgrade in the shop Details Practise this board (no rewards) Home"
+  },
+  {
+   "step": 6,
+   "shot": "bounce-land-en-05.jpg",
+   "head": [
+    "Game Box\n    Expedition ",
+    "Paused"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Calm effects #pauseMotion",
+    "Full screen #pauseFull",
+    "Resume #btnResume",
+    "Home (saved) #btnHome",
+    "End here and collect #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 0 Pause Bricks + crates: 100 left Required clear · every brick and crate Next ×10 Hold to aim, let go to fire ×1 EXPEDITION MENU Paused Sound on Calm effects Full screen Drag to aim and release to fire Your game is saved. Come back any time. Resume Home (saved) End here and collect"
+  },
+  {
+   "step": 7,
+   "shot": "bounce-land-en-06.jpg",
+   "head": [
+    "Bounce Brigade"
+   ],
+   "buttons": [
+    "Stage 1Meadow #btnPlay",
+    "Claim",
+    "Continue practice #btnPractice",
+    "Map #btnMap",
+    "Shop #btnShop",
+    "Daily #btnDaily",
+    "Book #btnCodex",
+    "Settings #btnSettings",
+    "Weekly run #btnWeek"
+   ],
+   "audit": [],
+   "text": "Rookie 1 🍬 15 ❄️ Winter Bounce Brigade Stage 1 Meadow Daily gift · day 1 🍬 20 Claim Continue practice Next goal: Create 2 fused balls 0/2 → 🍬 +200 Map Shop Daily Book Settings This week's rule · changes every Monday Crumbly wall Once a quarter is left, bricks take ×2 damage Weekly run Quests · 3"
+  },
+  {
+   "step": 18,
+   "shot": "bounce-land-en-07.jpg",
+   "head": [
+    "Game Box\n    Expedition ",
+    "Paused"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Effects on #pauseMotion",
+    "Full screen #pauseFull",
+    "Resume #btnResume",
+    "Home (saved) #btnHome",
+    "End here and collect #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Cloud Castle 1/8 · Daily trip 0 Pause Bricks + crates: 91 left Required clear · every brick and crate Next ×10 Slip balls into the gaps and they bounce for longer ×2 EXPEDITION MENU Paused Sound on Effects on Full screen Drag to aim and release to fire Your game is saved. Come back any time. Resume Home (saved) End here and collect"
+  },
+  {
+   "step": 20,
+   "shot": "bounce-land-en-08.jpg",
+   "head": [
+    "Taking a break"
+   ],
+   "buttons": [
+    "Daily trip again #btnAgain",
+    "Details",
+    "Practise this board (no rewards) #btnPracticeAgain",
+    "Home #btnMenu"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Cloud Castle 1/8 · Daily trip 0 Pause Bricks + crates: 91 left Next ×10 ×2 Daily trip score saved Taking a break 0 You kept half the rewards so far. Daily trip again Details Practise this board (no rewards) Home"
+  },
+  {
+   "step": 31,
+   "shot": "bounce-land-en-09.jpg",
+   "head": [
+    "Bounce Brigade"
+   ],
+   "buttons": [
+    "Keep goingRight where you left off #btnPlay",
+    "Claim",
+    "Continue practice #btnPractice",
+    "Map #btnMap",
+    "Shop #btnShop",
+    "Daily #btnDaily",
+    "Book #btnCodex",
+    "Settings #btnSettings",
+    "Weekly run #btnWeek"
+   ],
+   "audit": [],
+   "text": "Rookie 1 🍬 15 ❄️ Winter Bounce Brigade Keep going Right where you left off Daily gift · day 1 🍬 20 Claim Continue practice Break every brick and crate to clear. Next goal: Create 2 fused balls 0/2 → 🍬 +200 Map Shop Daily Book Settings This week's rule · changes every Monday Crumbly wall Once a quarter is left, bricks take ×2 damage Weekly run Quests · 3"
+  },
+  {
+   "step": 36,
+   "shot": "bounce-land-en-10.jpg",
+   "head": [
+    "Bounce Brigade"
+   ],
+   "buttons": [
+    "Keep goingRight where you left off #btnPlay",
+    "Continue practice #btnPractice",
+    "Map #btnMap",
+    "Shop● #btnShop",
+    "Daily #btnDaily",
+    "Book #btnCodex",
+    "Settings #btnSettings",
+    "Weekly run #btnWeek"
+   ],
+   "audit": [],
+   "text": "Rookie 1 🍬 35 ❄️ Winter Bounce Brigade Keep going Right where you left off ✓ Gift collected today Next visit: 🍬 30 Continue practice Break every brick and crate to clear. Next goal: Create 2 fused balls 0/2 → 🍬 +200 Map Shop ● Daily Book Settings This week's rule · changes every Monday Crumbly wall Once a quarter is left, bricks take ×2 damage Weekly run Quests · 3"
+  },
+  {
+   "step": 37,
+   "shot": "bounce-land-en-11.jpg",
+   "head": [
+    "Book",
+    "Monsters",
+    "Balls and boosts",
+    "Fused balls 0/15",
+    "Collection goals",
+    "Element resonance",
+    "Secret combo",
+    "Boss"
+   ],
+   "buttons": [
+    "Back"
+   ],
+   "audit": [],
+   "text": "Back Book Monsters Squishy Flutterbat Shieldbug Boombug ? Imp ? Ball orb Heart orb Balls and boosts ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet Fused balls 0/15 Two different balls melt into one. Meet the same pair again and it gets stronger. ? Fire ball + Ice ball Not met yet ? Fire ball + Thunder ball Not met yet ? Fire ball + Split ball Not met yet ? Fire ball + Pierce ball Not met yet ? Fire ball + Iron ball Not met yet ? Ice ball + Thunder ball Not met yet ? Ice ball + Split ball Not met yet ? Ice ball + Pierce ball Not met yet ?"
+  },
+  {
+   "step": 49,
+   "shot": "bounce-land-en-12.jpg",
+   "head": [
+    "Bounce Brigade"
+   ],
+   "buttons": [
+    "Stage 1Meadow #btnPlay",
+    "Continue practice #btnPractice",
+    "Map #btnMap",
+    "Shop● #btnShop",
+    "Daily #btnDaily",
+    "Book #btnCodex",
+    "Settings #btnSettings",
+    "Weekly run #btnWeek"
+   ],
+   "audit": [],
+   "text": "Rookie 1 🍬 35 ❄️ Winter Bounce Brigade Stage 1 Meadow ✓ Gift collected today Next visit: 🍬 30 Continue practice Next goal: Create 2 fused balls 0/2 → 🍬 +200 Map Shop ● Daily Book Settings This week's rule · changes every Monday Crumbly wall Once a quarter is left, bricks take ×2 damage Weekly run Quests · 3"
+  },
+  {
+   "step": 50,
+   "shot": "bounce-land-en-13.jpg",
+   "head": [
+    "Shop"
+   ],
+   "buttons": [
+    "Back",
+    "🍬 30"
+   ],
+   "audit": [],
+   "text": "Back Shop 🍬 35 The further you get, the more candy you earn. Boosts never max out, and each level costs a little more. Shop boosts apply to stage expeditions. Daily and weekly expeditions use fixed conditions. Power Lv 0 Next level: Every ball deals ×1.2 damage (it stacks) Damage ×1 → Damage ×1.2 Candy after purchase: 5 🍬 30 Starting balls Lv 0 Next level: Starting balls +1 Start balls 10 → Start balls 11 Need 5 more candy 🍬 40 Hearts Lv 0 Next level: Max hearts +1 Start hearts 3 → Start hearts 4 Need 85 more candy 🍬 120 Candy bonus Lv 0 Next level: Candy earned +10% Candy +0% → Candy +10% Need 25 more candy 🍬 60 Reroll Lv 0 Next level: +1 boost reroll per board 0 per board → 1 per boar"
+  },
+  {
+   "step": 51,
+   "shot": "bounce-land-en-14.jpg",
+   "head": [
+    "Shop"
+   ],
+   "buttons": [
+    "Back"
+   ],
+   "audit": [],
+   "text": "Back Shop 🍬 5 The further you get, the more candy you earn. Boosts never max out, and each level costs a little more. Shop boosts apply to stage expeditions. Daily and weekly expeditions use fixed conditions. Power Lv 1 Next level: Every ball deals ×1.2 damage (it stacks) Damage ×1.2 → Damage ×1.44 Need 30 more candy 🍬 35 Starting balls Lv 0 Next level: Starting balls +1 Start balls 10 → Start balls 11 Need 35 more candy 🍬 40 Hearts Lv 0 Next level: Max hearts +1 Start hearts 3 → Start hearts 4 Need 115 more candy 🍬 120 Candy bonus Lv 0 Next level: Candy earned +10% Candy +0% → Candy +10% Need 55 more candy 🍬 60 Reroll Lv 0 Next level: +1 boost reroll per board 0 per board → 1 per board"
+  },
+  {
+   "step": 52,
+   "shot": "bounce-land-en-15.jpg",
+   "head": [
+    "Bounce Brigade"
+   ],
+   "buttons": [
+    "Stage 1Meadow #btnPlay",
+    "Continue practice #btnPractice",
+    "Map #btnMap",
+    "Shop #btnShop",
+    "Daily #btnDaily",
+    "Book #btnCodex",
+    "Settings #btnSettings",
+    "Weekly run #btnWeek"
+   ],
+   "audit": [],
+   "text": "Rookie 1 🍬 5 ❄️ Winter Bounce Brigade Stage 1 Meadow ✓ Gift collected today Next visit: 🍬 30 Continue practice Next goal: Create 2 fused balls 0/2 → 🍬 +200 Map Shop Daily Book Settings This week's rule · changes every Monday Crumbly wall Once a quarter is left, bricks take ×2 damage Weekly run Quests · 3"
+  },
+  {
+   "step": 53,
+   "shot": "bounce-land-en-16.jpg",
+   "head": [
+    "Map",
+    "Free trip",
+    "Board colours"
+   ],
+   "buttons": [
+    "Back",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10Boss",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20Boss"
+   ],
+   "audit": [],
+   "text": "Back Map Stages go in order from 1. Hearts, balls and boosts carry over, and losing every heart sends you back to 1. Every 10th stage is a boss. After 80 it keeps going forever. Meadow ★ 0/30 · Boss King Squishy 1 2 3 4 5 6 7 8 9 10 Boss Cave ★ 0/30 · Boss Cave Spider 11 12 13 14 15 16 17 18 19 20 Boss Snowy Hills Beat the boss before it to see this The endless road From 81 the lands loop and monsters keep growing Free trip Five boards in a row, collecting boosts as you go. Each clear opens one more star, and the stars never run out. Meadow ○○○○○ Boss: King Squishy Cave Beat the previous land's boss to open Snowy Hills Beat the previous land's boss to open Cloud Castle Beat the previous land"
+  }
+ ]
+}

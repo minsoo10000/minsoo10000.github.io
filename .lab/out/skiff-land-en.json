@@ -1,0 +1,167 @@
+{
+ "errs": [
+  "warning Service Worker registration blocked by Playwright",
+  "warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+ ],
+ "secs": 277,
+ "log": [
+  {
+   "step": 0,
+   "shot": "skiff-land-en-00.jpg",
+   "head": [
+    "Moonlight Airmail"
+   ],
+   "buttons": [
+    "Game Box #gamebox-back",
+    "한국어 #lang",
+    "Sound #sound",
+    "Fly #play",
+    "Stamp book 0/12 #book"
+   ],
+   "audit": [],
+   "text": "Game Box 한국어 Moonlight Airmail One tap, a little farther, all the way to the moon. First flight. No rush, a missed ring costs nothing. Fly Stamp book 0/12"
+  },
+  {
+   "step": 1,
+   "shot": "skiff-land-en-01.jpg",
+   "head": [],
+   "buttons": [
+    "Tap or press Space when something is on  #scene",
+    "Back to title #toTitle",
+    "Launch #launch"
+   ],
+   "audit": [],
+   "text": "Paper plane: Reach 400 m in one flight · best 0 m Tap to fly, or drag and let go for a stronger start. Launch"
+  },
+  {
+   "step": 2,
+   "shot": "skiff-land-en-02.jpg",
+   "head": [],
+   "buttons": [
+    "Tap or press Space when something is on  #scene",
+    "Pause #pause"
+   ],
+   "audit": [],
+   "text": "1m Next: Lantern Village, 398 m 0 Height 58 m ↑ +10 m/s Speed 74 m/s Reach 400 m in one flight · best 1 m"
+  },
+  {
+   "step": 4,
+   "shot": "skiff-land-en-03.jpg",
+   "head": [],
+   "buttons": [],
+   "audit": [],
+   "text": "46m Next: Lantern Village, 353 m 9 Height 61 m → −0.2 m/s Speed 69 m/s Reach 400 m in one flight · best 46 m Paused Keep flying Land now and get paid Save and go to title"
+  },
+  {
+   "step": 9,
+   "shot": "skiff-land-en-04.jpg",
+   "head": [
+    "PausedKeep flyingLand no",
+    "Paused"
+   ],
+   "buttons": [
+    "Keep flying #resume",
+    "Land now and get paid #land",
+    "Save and go to title #quit"
+   ],
+   "audit": [],
+   "text": "46m Next: Lantern Village, 353 m 9 Height 61 m → −0.2 m/s Speed 69 m/s Reach 400 m in one flight · best 46 m Paused Keep flying Land now and get paid Save and go to title"
+  },
+  {
+   "step": 24,
+   "shot": "skiff-land-en-05.jpg",
+   "head": [
+    "Moonlight Airmail"
+   ],
+   "buttons": [
+    "Game Box #gamebox-back",
+    "한국어 #lang",
+    "Sound #sound",
+    "Resume at 75 m #play",
+    "Stamp book 0/12 #book"
+   ],
+   "audit": [],
+   "text": "Game Box 한국어 Moonlight Airmail One tap, a little farther, all the way to the moon. Land once to set your first record. Resume at 75 m Stamp book 0/12"
+  },
+  {
+   "step": 43,
+   "shot": "skiff-land-en-06.jpg",
+   "head": [
+    "First flight done!99 m+4",
+    "99 m"
+   ],
+   "buttons": [
+    "Launcher 0Speed 56 → 5940",
+    "Flight tips · reward 40 coins",
+    "Fly again #again",
+    "Title #home"
+   ],
+   "audit": [],
+   "text": "First flight done! 99 m +49 coins 1 caught, best combo 1 Upgrade for the next flight 49 Launcher 0 Speed 56 → 59 40 Wings 0 Sinks 6.1 → 5.8 50 Co-pilot 0 Saves 0 → 5% of misses 60 Wind 0 Push 100 → 107% 55 Paper plane · Route certificate 0/4 1 2 3 4 Reach 400 m in one flight · best 99 m Flight tips · reward 40 coins Paper plane Flying this Glider Certify the previous plane’s 4 routes Pioneer biplane After the one before Propeller racer After the one before Unarmed jet After the one before Stratosphere plane After the one before Fly again Title"
+  },
+  {
+   "step": 44,
+   "shot": "skiff-land-en-07.jpg",
+   "head": [
+    "First flight done!99 m+4",
+    "99 m"
+   ],
+   "buttons": [
+    "Flight tips · reward 40 coins",
+    "Fly again #again",
+    "Title #home"
+   ],
+   "audit": [],
+   "text": "First flight done! 99 m +49 coins 1 caught, best combo 1 Upgrade for the next flight 9 Launcher 1 Speed 59 → 62 47 Wings 0 Sinks 6.1 → 5.8 50 Co-pilot 0 Saves 0 → 5% of misses 60 Wind 0 Push 100 → 107% 55 Paper plane · Route certificate 0/4 1 2 3 4 Reach 400 m in one flight · best 99 m Flight tips · reward 40 coins Paper plane Flying this Glider Certify the previous plane’s 4 routes Pioneer biplane After the one before Propeller racer After the one before Unarmed jet After the one before Stratosphere plane After the one before Fly again Title"
+  },
+  {
+   "step": 58,
+   "shot": "skiff-land-en-08.jpg",
+   "head": [
+    "Moonlight Airmail"
+   ],
+   "buttons": [
+    "Game Box #gamebox-back",
+    "한국어 #lang",
+    "Sound #sound",
+    "Claim",
+    "Resume at 31 m #play",
+    "Stamp book 0/12 #book"
+   ],
+   "audit": [],
+   "text": "Game Box 한국어 Moonlight Airmail One tap, a little farther, all the way to the moon. Daily gift · day 1 +30 coins Claim Best 99 m · 1 flight Resume at 31 m Stamp book 0/12"
+  },
+  {
+   "step": 63,
+   "shot": "skiff-land-en-09.jpg",
+   "head": [
+    "Landed31 m+6 coins · 369",
+    "31 m"
+   ],
+   "buttons": [
+    "Flight tips · reward 40 coins",
+    "Fly again #again",
+    "Title #home"
+   ],
+   "audit": [],
+   "text": "Landed 31 m +6 coins 369 m short of Lantern Village Upgrade for the next flight 15 Launcher 1 Speed 59 → 62 47 Wings 0 Sinks 6.1 → 5.8 50 Co-pilot 0 Saves 0 → 5% of misses 60 Wind 0 Push 100 → 107% 55 Paper plane · Route certificate 0/4 1 2 3 4 Reach 400 m in one flight · best 99 m Flight tips · reward 40 coins Paper plane Flying this Glider Certify the previous plane’s 4 routes Pioneer biplane After the one before Propeller racer After the one before Unarmed jet After the one before Stratosphere plane After the one before Fly again Title"
+  },
+  {
+   "step": 65,
+   "shot": "skiff-land-en-10.jpg",
+   "head": [
+    "Moonlight Airmail"
+   ],
+   "buttons": [
+    "Game Box #gamebox-back",
+    "한국어 #lang",
+    "Sound #sound",
+    "Claim",
+    "Fly #play",
+    "Stamp book 0/12 #book"
+   ],
+   "audit": [],
+   "text": "Game Box 한국어 Moonlight Airmail One tap, a little farther, all the way to the moon. Daily gift · day 1 +30 coins Claim Best 99 m · 2 flights Fly Stamp book 0/12"
+  }
+ ]
+}

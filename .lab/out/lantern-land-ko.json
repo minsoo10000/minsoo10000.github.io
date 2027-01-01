@@ -1,0 +1,523 @@
+{
+ "errs": [
+  "warning Service Worker registration blocked by Playwright"
+ ],
+ "secs": 120,
+ "log": [
+  {
+   "step": 0,
+   "shot": "lantern-land-ko-00.jpg",
+   "head": [
+    "등불 정원"
+   ],
+   "buttons": [
+    "EN #btnLang",
+    "설정 #btnSettings",
+    "모험 시작한 번 눌러 바로 시작 #btnPlay",
+    "강화0 #btnShop",
+    "도감0/48 #btnGuide",
+    "지도 #btnMap"
+   ],
+   "audit": [],
+   "text": "EN 등불 정원 등불을 뽑아 길가에 놓고, 같은 것끼리 합쳐서 정원을 지켜요. 첫 목표: 같은 등불 둘을 합치고 첫 웨이브 막기 모험 시작 한 번 눌러 바로 시작 첫 모험을 떠나 볼까요? 빛 조각 0 오늘의 지도 이번 주 강화 0 도감 0/48 지도"
+  },
+  {
+   "step": 1,
+   "shot": "lantern-land-ko-01.jpg",
+   "head": [
+    "Lantern Garden"
+   ],
+   "buttons": [
+    "한 #btnLang",
+    "Settings #btnSettings",
+    "Start AdventureOne tap and you're in #btnPlay",
+    "Upgrades0 #btnShop",
+    "Codex0/48 #btnGuide",
+    "Map #btnMap"
+   ],
+   "audit": [
+    "english-in-ko p.tag.title-pitch \"Summon lanterns, set them by the path an\"",
+    "english-in-ko p#titleReturnHint.tag \"First goal: merge a pair, then defend yo\"",
+    "english-in-ko span#trophyText \"Ready for your first adventure?\"",
+    "english-in-ko span#shardText \"0 light shards\""
+   ],
+   "text": "한 Lantern Garden Summon lanterns, set them by the path and merge matching ones to hold the garden. First goal: merge a pair, then defend your first wave Start Adventure One tap and you're in Ready for your first adventure? 0 light shards Daily Weekly Upgrades 0 Codex 0/48 Map Switched to English"
+  },
+  {
+   "step": 2,
+   "shot": "lantern-land-ko-02.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Skip #tipSkip",
+    "×6",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×4184 #bSummon10",
+    "Upgrade #bKup",
+    "Start Wave #callBtn"
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto \"Turn auto on\"",
+    "english-in-ko p#lessonProgress.lesson-progress \"First lantern · 1/4\"",
+    "english-in-ko p#tipText \"Tap to get a lantern. It appears on a fr\"",
+    "english-in-ko span#wpLabel \"Next: wave 1 / 10\"",
+    "smalltap button.foe \"×6\" 57x32"
+   ],
+   "text": "20 200 0/10 1-1 1× Turn auto on Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow First lantern · 1/4 Tap Summon to get a lantern. It appears on a free tile. A full garden keeps it in your hand below. Skip Next: wave 1 / 10 ×6 Summon 40 Sure ★2 in 10 ×4 184 Upgrade Start Wave Switched to English"
+  },
+  {
+   "step": 5,
+   "shot": "lantern-land-ko-03.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Skip #tipSkip",
+    "×9",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×4184 #bSummon10",
+    "Upgrade #bKup"
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto \"Turn auto on\"",
+    "english-in-ko p#lessonProgress.lesson-progress \"First lantern · 1/4\"",
+    "english-in-ko p#tipText \"Tap to get a lantern. It appears on a fr\"",
+    "english-in-ko p#combatIntel.combat-intel \"Blot · An ordinary inky shadow\"",
+    "smalltap button.foe \"×9\" 57x32"
+   ],
+   "text": "20 200 1/10 1-1 1× Turn auto on Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend First lantern · 1/4 Tap Summon to get a lantern. It appears on a free tile. A full garden keeps it in your hand below. Skip Blot · An ordinary inky shadow Next 2/10 ×9 Summon 40 Sure ★2 in 10 ×4 184 Upgrade Incoming… Switched to English"
+  },
+  {
+   "step": 7,
+   "shot": "lantern-land-ko-04.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "×9",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "Next › #readyNext",
+    "Upgrade #bKup"
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto \"Turn auto on\"",
+    "english-in-ko p#waveGoalCopy \"First goal · summon a lantern onto an em\"",
+    "english-in-ko p#combatIntel.combat-intel \"Blot · An ordinary inky shadow\"",
+    "smalltap button.foe \"×9\" 57x32"
+   ],
+   "text": "20 200 1/10 1-1 1× Turn auto on Info First goal · summon a lantern onto an empty tile Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 2/10 ×9 This run → → → Next › Summon 40 Sure ★2 in 10 ×4 184 Upgrade Incoming… Switched to English"
+  },
+  {
+   "step": 8,
+   "shot": "lantern-land-ko-05.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "×9",
+    "This run→→→ #readyItems",
+    "→",
+    "Next › #readyNext",
+    "Upgrade #bKup",
+    "Next Wave +8 #callBtn"
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto \"Turn auto on\"",
+    "english-in-ko p#waveGoalCopy \"First goal · summon a lantern onto an em\"",
+    "english-in-ko p#combatIntel.combat-intel \"Blot · An ordinary inky shadow\"",
+    "smalltap button.foe \"×9\" 57x32"
+   ],
+   "text": "20 200 1/10 1-1 1× Turn auto on Info First goal · summon a lantern onto an empty tile Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 2/10 ×9 This run → → → Next › Summon 40 Sure ★2 in 10 ×4 184 Upgrade Next Wave +8 Switched to English"
+  },
+  {
+   "step": 9,
+   "shot": "lantern-land-ko-06.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Swift Pack",
+    "+2",
+    "This run→→→ #readyItems",
+    "→",
+    "Next › #readyNext",
+    "Upgrade #bKup"
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto \"Turn auto on\"",
+    "english-in-ko p#waveGoalCopy \"First goal · summon a lantern onto an em\"",
+    "english-in-ko p#combatIntel.combat-intel \"Blot · An ordinary inky shadow\"",
+    "smalltap button.foe.twist \"Swift Pack\" 87x23",
+    "smalltap button.foe.more \"+2\" 35x23"
+   ],
+   "text": "20 208 2/10 1-1 1× Turn auto on Info First goal · summon a lantern onto an empty tile Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 3/10 Swift Pack +2 This run → → → Next › Summon 40 Sure ★2 in 10 ×4 184 Upgrade Incoming… New shadows: Dart"
+  },
+  {
+   "step": 10,
+   "shot": "lantern-land-ko-07.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto off #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Swift Pack",
+    "+2",
+    "This run→→→ #readyItems",
+    "→",
+    "Next › #readyNext",
+    "Upgrade #bKup"
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto.on \"Turn auto off\"",
+    "english-in-ko p#waveGoalCopy \"First goal · summon a lantern onto an em\"",
+    "english-in-ko p#combatIntel.combat-intel \"Blot · An ordinary inky shadow\"",
+    "smalltap button.foe.twist \"Swift Pack\" 87x23",
+    "smalltap button.foe.more \"+2\" 35x23"
+   ],
+   "text": "20 208 2/10 1-1 1× Turn auto off Info First goal · summon a lantern onto an empty tile Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 3/10 Swift Pack +2 This run → → → Next › Summon 40 Sure ★2 in 10 ×4 184 Upgrade Incoming… New shadows: Dart"
+  },
+  {
+   "step": 11,
+   "shot": "lantern-land-ko-08.jpg",
+   "head": [
+    "Recipes of this adventur",
+    "Recipes of this adventur"
+   ],
+   "buttons": [
+    "Got it #wbookClose"
+   ],
+   "audit": [
+    "english-in-ko h2#wbookTitle \"Recipes of this adventure\"",
+    "english-in-ko p.small \"Recipes are shuffled every time an adven\"",
+    "english-in-ko i \"Stars that land anywhere\"",
+    "english-in-ko span.small \"Finds the thickest crowd on the whole pa\"",
+    "english-in-ko i \"Every fallen shadow hatches a bee\""
+   ],
+   "text": "20 208 2/10 1-1 1× Turn auto off Info First goal · summon a lantern onto an empty tile Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 3/10 Swift Pack +2 This run → → → Next › Summon 40 Sure ★2 in 10 ×4 184 Upgrade Incoming… Recipes of this adventure Recipes are shuffled every time an adventure starts. Overlap the two parts once both have ★2 or more. The result keeps the higher star. Starfall Stars that land anywhere Finds the thickest crowd on the whole path and drops a shower of stars on it. Distance does not matter. + Needs Ember Sprout ★2 and Frost Bloom ★2 Bee Queen Every fallen shadow hatch"
+  },
+  {
+   "step": 13,
+   "shot": "lantern-land-ko-09.jpg",
+   "head": [
+    "Game Box\n    Paused1-1 ·",
+    "Paused"
+   ],
+   "buttons": [
+    "Resume #pResume",
+    "Home #pQuit",
+    "Sound #pSound",
+    "Music #pMusic",
+    "Damage numbers #pDmg",
+    "Screen shake #pShake",
+    "Auto-start waves #pAuto",
+    "Full screen #pFullscreen",
+    "End adventure #pRestart"
+   ],
+   "audit": [
+    "english-in-ko div#pauseSnapshot.pauseSnapshot \"0 lanterns · 20 light · 208 gold\"",
+    "english-in-ko span \"Damage numbers\"",
+    "english-in-ko span \"Screen shake\"",
+    "english-in-ko span \"Auto-start waves\"",
+    "english-in-ko button#pFullscreen.ghost \"Full screen\"",
+    "english-in-ko button#pRestart.ghost \"End adventure\"",
+    "smalltap button#pSound.sw.on \"Sound\" 50x28",
+    "smalltap button#pMusic.sw.on \"Music\" 50x28",
+    "smalltap button#pDmg.sw.on \"Damage numbers\" 50x28",
+    "smalltap button#pShake.sw.on \"Screen shake\" 50x28",
+    "smalltap button#pAuto.sw.on \"Auto-start waves\" 50x28"
+   ],
+   "text": "20 208 2/10 1-1 1× Turn auto off Info First goal · summon a lantern onto an empty tile Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 3/10 Swift Pack +2 This run → → → Next › Summon 40 Sure ★2 in 10 ×4 184 Upgrade Incoming… Paused 1-1 · Wave 2 / 10 0 lanterns · 20 light · 208 gold Resume Home Sound Music Damage numbers Screen shake Auto-start waves Full screen End adventure New shadows: Dart"
+  },
+  {
+   "step": 14,
+   "shot": "lantern-land-ko-10.jpg",
+   "head": [
+    "Game Box\n    Paused1-1 ·",
+    "Paused"
+   ],
+   "buttons": [
+    "Resume #pResume",
+    "Home #pQuit",
+    "Sound #pSound",
+    "Music #pMusic",
+    "Damage numbers #pDmg",
+    "Screen shake #pShake",
+    "Auto-start waves #pAuto",
+    "Full screen #pFullscreen",
+    "Tap again to end the adventure #pRestart"
+   ],
+   "audit": [
+    "english-in-ko div#pauseSnapshot.pauseSnapshot \"0 lanterns · 20 light · 208 gold\"",
+    "english-in-ko span \"Damage numbers\"",
+    "english-in-ko span \"Screen shake\"",
+    "english-in-ko span \"Auto-start waves\"",
+    "english-in-ko button#pFullscreen.ghost \"Full screen\"",
+    "english-in-ko button#pRestart.ghost \"Tap again to end the adventure\"",
+    "smalltap button#pSound.sw.on \"Sound\" 50x28",
+    "smalltap button#pMusic.sw.on \"Music\" 50x28",
+    "smalltap button#pDmg.sw.on \"Damage numbers\" 50x28",
+    "smalltap button#pShake.sw.on \"Screen shake\" 50x28",
+    "smalltap button#pAuto.sw.on \"Auto-start waves\" 50x28"
+   ],
+   "text": "20 208 2/10 1-1 1× Turn auto off Info First goal · summon a lantern onto an empty tile Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 3/10 Swift Pack +2 This run → → → Next › Summon 40 Sure ★2 in 10 ×4 184 Upgrade Incoming… Paused 1-1 · Wave 2 / 10 0 lanterns · 20 light · 208 gold Resume Home Sound Music Damage numbers Screen shake Auto-start waves Full screen Tap again to end the adventure New shadows: Dart"
+  },
+  {
+   "step": 18,
+   "shot": "lantern-land-ko-11.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto off #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Upgrade30",
+    "Upgrade30",
+    "Recipes of this adventureStarfall · Bee "
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto.on \"Turn auto off\"",
+    "english-in-ko p#waveGoalCopy \"First goal · summon a lantern onto an em\"",
+    "english-in-ko b \"Recipes of this adventure\"",
+    "english-in-ko div.ksec.legend \"Legendary lanterns\"",
+    "english-in-ko p.small \"Overlap two different wonders with ★6 or\""
+   ],
+   "text": "20 208 2/10 1-1 1× Turn auto off Info First goal · summon a lantern onto an empty tile Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Upgrade by type 208 ✕ Ember Sprout Lv 0 Upgrade 30 Acorn Cannon Lv 0 Upgrade 30 Recipes of this adventure Starfall · Bee Queen · Ice Jail Legendary lanterns Overlap two different wonders with ★6 or more to make a legend. Which one you get changes every adventure. New shadows: Dart"
+  },
+  {
+   "step": 21,
+   "shot": "lantern-land-ko-12.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Upgrade30",
+    "Upgrade30",
+    "Recipes of this adventureStarfall · Bee "
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto \"Turn auto on\"",
+    "english-in-ko p#waveGoalCopy \"First goal · summon a lantern onto an em\"",
+    "english-in-ko b \"Recipes of this adventure\"",
+    "english-in-ko div.ksec.legend \"Legendary lanterns\"",
+    "english-in-ko p.small \"Overlap two different wonders with ★6 or\""
+   ],
+   "text": "20 208 2/10 1-1 1× Turn auto on Info First goal · summon a lantern onto an empty tile Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Upgrade by type 208 ✕ Ember Sprout Lv 0 Upgrade 30 Acorn Cannon Lv 0 Upgrade 30 Recipes of this adventure Starfall · Bee Queen · Ice Jail Legendary lanterns Overlap two different wonders with ★6 or more to make a legend. Which one you get changes every adventure. New shadows: Dart"
+  },
+  {
+   "step": 25,
+   "shot": "lantern-land-ko-13.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "✕ #kupClose",
+    "Upgrade43",
+    "Upgrade30",
+    "Recipes of this adventureStarfall · Bee "
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto \"Turn auto on\"",
+    "english-in-ko b \"Upgrade by type\"",
+    "english-in-ko b \"Recipes of this adventure\"",
+    "english-in-ko div.ksec.legend \"Legendary lanterns\"",
+    "english-in-ko p.small \"Overlap two different wonders with ★6 or\""
+   ],
+   "text": "20 178 2/10 1-1 1× Turn auto on Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Upgrade by type 178 ✕ Ember Sprout Lv 1 Upgrade 43 Acorn Cannon Lv 0 Upgrade 30 Recipes of this adventure Starfall · Bee Queen · Ice Jail Legendary lanterns Overlap two different wonders with ★6 or more to make a legend. Which one you get changes every adventure. Ember Sprout Lv 1 · ★1 basic attack 14 → 16"
+  },
+  {
+   "step": 29,
+   "shot": "lantern-land-ko-14.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Swift Pack",
+    "+2",
+    "This run→→→ #readyItems",
+    "→",
+    "Next › #readyNext",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×3132 #bSummon10",
+    "Upgrade #bKup",
+    "Next Wave +9 #callBtn"
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto \"Turn auto on\"",
+    "english-in-ko p#combatIntel.combat-intel \"Blot · An ordinary inky shadow\"",
+    "smalltap button.foe.twist \"Swift Pack\" 87x23",
+    "smalltap button.foe.more \"+2\" 35x23"
+   ],
+   "text": "20 135 2/10 1-1 1× Turn auto on Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 3/10 Swift Pack +2 This run → → → Next › Summon 40 Sure ★2 in 10 ×3 132 Upgrade Next Wave +9 Ember Sprout Lv 2 · ★1 basic attack 16 → 17"
+  },
+  {
+   "step": 34,
+   "shot": "lantern-land-ko-15.jpg",
+   "head": [
+    "Adventure over\n    \n    ",
+    "Adventure over"
+   ],
+   "buttons": [
+    "New Adventure #eNext",
+    "Home #eMaps"
+   ],
+   "audit": [
+    "english-in-ko h2#eTitle \"Adventure over\"",
+    "english-in-ko p#eText.tag \"You reached\"",
+    "english-in-ko span.shardline \"+2 light shards\"",
+    "english-in-ko span.small \"(includes 2 for the wave reached)\"",
+    "english-in-ko span#waveOutcome \"Wave reached 2 / waves cleared 0\""
+   ],
+   "text": "18 135 2/10 1-1 1× Turn auto off Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 3/10 Swift Pack +2 Tap Summon to get a lantern Summon 40 Sure ★2 in 10 ×3 132 Upgrade Incoming… Adventure over You reached 1-1 +2 light shards (includes 2 for the wave reached) Wave reached 2 / waves cleared 0 New Adventure Home Ember Sprout Lv 2 · ★1 basic attack 16 → 17"
+  },
+  {
+   "step": 35,
+   "shot": "lantern-land-ko-16.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto off #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "×6",
+    "Tactical layouts A / B",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "Next › #readyNext",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×4184 #bSummon10",
+    "Upgrade #bKup",
+    "Start Wave #callBtn"
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto.on \"Turn auto off\"",
+    "english-in-ko summary \"Tactical layouts A / B\"",
+    "offscreen button#saveFormationA \"Save A\" 637,389,676,433",
+    "offscreen button#useFormationA \"Place A\" 681,389,723,433",
+    "offscreen button#saveFormationB \"Save B\" 728,389,768,433",
+    "offscreen button#useFormationB \"Place B\" 773,389,815,433",
+    "smalltap button.foe \"×6\" 57x32"
+   ],
+   "text": "20 200 0/10 1-1 1× Turn auto off Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Next 1/10 ×6 Tactical layouts A / B This run → → → Next › Summon 40 Sure ★2 in 10 ×4 184 Upgrade Start Wave Ember Sprout Lv 2 · ★1 basic attack 16 → 17"
+  },
+  {
+   "step": 37,
+   "shot": "lantern-land-ko-17.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto off #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "✕ #kupClose",
+    "Upgrade30",
+    "Upgrade30",
+    "Recipes of this adventureGoblin Fire · S"
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto.on \"Turn auto off\"",
+    "english-in-ko b \"Upgrade by type\"",
+    "english-in-ko b \"Recipes of this adventure\"",
+    "english-in-ko div.ksec.legend \"Legendary lanterns\"",
+    "english-in-ko p.small \"Overlap two different wonders with ★6 or\""
+   ],
+   "text": "20 200 0/10 1-1 1× Turn auto off Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Upgrade by type 200 ✕ Ember Sprout Lv 0 Upgrade 30 Acorn Cannon Lv 0 Upgrade 30 Recipes of this adventure Goblin Fire · Starfall · Golden Honeypot Legendary lanterns Overlap two different wonders with ★6 or more to make a legend. Which one you get changes every adventure. Ember Sprout Lv 2 · ★1 basic attack 16 → 17"
+  },
+  {
+   "step": 41,
+   "shot": "lantern-land-ko-18.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto off #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "×6",
+    "Tactical layouts A / B",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×4184 #bSummon10",
+    "Upgrade #bKup",
+    "Start Wave #callBtn"
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto.on \"Turn auto off\"",
+    "english-in-ko summary \"Tactical layouts A / B\"",
+    "english-in-ko p#formationHint.formationHint \"Save between waves, try a new layout, th\"",
+    "smalltap button.foe \"×6\" 57x32"
+   ],
+   "text": "20 200 0/10 1-1 1× Turn auto off Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Next 1/10 ×6 Tactical layouts A / B Save between waves, try a new layout, then restore in one tap. Save again after merging or selling lanterns. Save A Place A Save B Place B This run → → → Next › Summon 40 Sure ★2 in 10 ×4 184 Upgrade Start Wave Ember Sprout Lv 2 · ★1 basic attack 16 → 17"
+  },
+  {
+   "step": 43,
+   "shot": "lantern-land-ko-19.jpg",
+   "head": [],
+   "buttons": [
+    "2× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "×6",
+    "Tactical layouts A / B",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×4184 #bSummon10",
+    "Upgrade #bKup",
+    "Start Wave #callBtn"
+   ],
+   "audit": [
+    "english-in-ko button#waveAuto \"Turn auto on\"",
+    "english-in-ko summary \"Tactical layouts A / B\"",
+    "english-in-ko p#formationHint.formationHint \"Save between waves, try a new layout, th\"",
+    "smalltap button.foe \"×6\" 57x32"
+   ],
+   "text": "20 200 0/10 1-1 2× Turn auto on Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Next 1/10 ×6 Tactical layouts A / B Save between waves, try a new layout, then restore in one tap. Save again after merging or selling lanterns. Save A Place A Save B Place B This run → → → Next › Summon 40 Sure ★2 in 10 ×4 184 Upgrade Start Wave Ember Sprout Lv 2 · ★1 basic attack 16 → 17"
+  }
+ ]
+}

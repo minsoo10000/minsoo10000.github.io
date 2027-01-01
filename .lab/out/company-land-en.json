@@ -1,0 +1,167 @@
+{
+ "errs": [
+  "warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+  "shot page.screenshot: Timeout 60000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+ ],
+ "secs": 495,
+ "log": [
+  {
+   "step": 0,
+   "shot": "company-land-en-00.jpg",
+   "head": [
+    "Game Box\n      \n      \n ",
+    "Campfire Company"
+   ],
+   "buttons": [
+    "Let's go! #titleGo",
+    "한국어",
+    "English"
+   ],
+   "audit": [],
+   "text": "Dew Woods 22 0 Stage 1 Party power 127 Path 1-1 · Pushing Auto on Barley Lv 1 ★1 Acorn Lv 1 ★1 Next friend · Clear 1-3 → Dawn (Archer) · View route Level everyone 2 levels · mainly Barley · Power 127 → 138 Auto advance on · a new stage follows victory Party Bag Map Camp Go home Book Campfire Company Your party fights by itself. Sort their gear and meet new friends. Departing for Dew Woods Let's go! 한국어 English"
+  },
+  {
+   "step": 1,
+   "shot": "company-land-en-01.jpg",
+   "head": [],
+   "buttons": [
+    "Settings #btnSettings",
+    "Auto on #autoChip",
+    "BarleyLv 1★1",
+    "AcornLv 1★1",
+    "Next friend · Clear 1-3 → Dawn (Archer)  #nextGoal",
+    "Level everyone 2 levels · mainly Barley  #btnMain",
+    "Party",
+    "Bag",
+    "Map",
+    "Camp",
+    "Go home",
+    "Book"
+   ],
+   "audit": [
+    "clipped button#autoChip.autoChip.autoGlow \"Auto on\""
+   ],
+   "text": "Dew Woods 22 0 Stage 1 Party power 127 Path 1-1 · Pushing Auto on Barley Lv 1 ★1 Acorn Lv 1 ★1 Next friend · Clear 1-3 → Dawn (Archer) · View route Level everyone 2 levels · mainly Barley · Power 127 → 138 Auto advance on · a new stage follows victory Party Bag Map Camp Go home Book"
+  },
+  {
+   "step": 2,
+   "shot": "company-land-en-02.jpg",
+   "head": [],
+   "buttons": [],
+   "audit": [
+    "clipped button.ghost.autoGlow \"Auto-advance: on\""
+   ],
+   "text": "Dew Woods 22 0 Stage 1 Party power 127 Path 1-1 · Pushing Auto on Barley Lv 1 ★1 Acorn Lv 1 ★1 Next friend · Clear 1-3 → Dawn (Archer) · View route Level everyone 2 levels · mainly Barley · Power 127 → 138 Auto advance on · a new stage follows victory Party Bag Map Camp Go home Book Map ✕ Now 1-1 · next clear 1-1 Next friend · Clear 1-3 → Dawn (Archer) · View route Next guardian 1-10 · two gear chests Auto-advance: on Daily challenge, weekly rule and season Regions Tap a stage to fight there Stuck on a boss? Earn gold one stage back and train the party. 1. Dew Woods 0/10 1 2 3 4 5 6 7 8 9 ♛ New friend Pine · bond 0/12 The 1,000-stage expedition Next region: Windy Hills Equipment tiers & actu"
+  },
+  {
+   "step": 9,
+   "shot": "company-land-en-03.jpg",
+   "head": [],
+   "buttons": [
+    "Settings #btnSettings",
+    "Auto off #autoChip",
+    "BarleyLv 1★1",
+    "AcornLv 1★1",
+    "Next friend · Clear 1-3 → Dawn (Archer)  #nextGoal",
+    "Level everyone 2 levels · mainly Barley  #btnMain",
+    "Party",
+    "Bag",
+    "Map",
+    "Camp",
+    "Go home",
+    "Book"
+   ],
+   "audit": [],
+   "text": "Dew Woods 25 0 Stage 1 Party power 127 Path 1-1 · Pushing Auto off Staying on this stage Staying on this stage Barley Lv 1 ★1 Acorn Lv 1 ★1 Next friend · Clear 1-3 → Dawn (Archer) · View route Level everyone 2 levels · mainly Barley · Power 127 → 138 Auto advance off · choose a stage on the map Party Bag Map Camp Go home Book"
+  },
+  {
+   "step": 10,
+   "shot": "company-land-en-04.jpg",
+   "head": [],
+   "buttons": [
+    "Settings #btnSettings",
+    "Auto off #autoChip",
+    "BarleyLv 2★1",
+    "AcornLv 2★1",
+    "Next friend · Clear 1-3 → Dawn (Archer)  #nextGoal",
+    "Gathering gold 6 more until the next lev #btnMain",
+    "Party",
+    "Bag",
+    "Map",
+    "Camp",
+    "Go home",
+    "Book"
+   ],
+   "audit": [],
+   "text": "Dew Woods 5 0 Stage 1 Party power 138 Path 1-1 · Pushing Training: 127 → 138 (×1.09) Auto off 2 levels bought · Power 127 → 138 Barley Lv 2 ★1 Acorn Lv 2 ★1 Next friend · Clear 1-3 → Dawn (Archer) · View route Gathering gold 6 more until the next level Auto advance off · choose a stage on the map Party Bag Map Camp Go home Book"
+  },
+  {
+   "step": 18,
+   "shot": "company-land-en-05.jpg",
+   "head": [
+    "Book✕\n    Friends2/20Fri",
+    "Book",
+    "Friends2/20",
+    "Fusion0/10 met",
+    "Monsters mettimes defeat",
+    "Better together",
+    "Records0 records · +0% p",
+    "Highest stars",
+    "Season badges0"
+   ],
+   "buttons": [
+    "✕",
+    "★Barley",
+    "★Acorn",
+    "?",
+    "?"
+   ],
+   "audit": [],
+   "text": "Dew Woods 9 0 Stage 1 Party power 138 Path 1-1 · Pushing Training: 127 → 138 (×1.09) Auto off Barley Lv 2 ★1 Acorn Lv 2 ★1 Next friend · Clear 1-3 → Dawn (Archer) · View route Gathering gold 2 more until the next level Auto advance off · choose a stage on the map Party Bag Map Camp Go home Book Book ✕ Friends 2/20 Friends collected 2/20 Sparkling ✦ 0 A sparkling friend has ×1.15 power and keeps it after going home. They turn up now and then when a friend joins or memory copies drop ★ Barley ★ Acorn ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? Fusion 0/10 met ? ? ? ? ? ? ? ? ? ? Monsters met times defeated Dewdrop 2 Mushkid 1 Night Moth 1 ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ?"
+  },
+  {
+   "step": 29,
+   "shot": "company-land-en-06.jpg",
+   "head": [],
+   "buttons": [
+    "Settings #btnSettings",
+    "Auto off #autoChip",
+    "BarleyLv 3★1",
+    "AcornLv 2★1",
+    "Next friend · Clear 1-3 → Dawn (Archer)  #nextGoal",
+    "Gathering gold 11 more until the next le #btnMain",
+    "Party",
+    "Bag",
+    "Map",
+    "Camp",
+    "Go home",
+    "Book"
+   ],
+   "audit": [],
+   "text": "Dew Woods 0 0 Stage 1 Party power 143 Path 1-1 · Pushing Training: 138 → 143 (×1.04) Auto off 1 level bought · Power 138 → 143 Barley Lv 3 ★1 Acorn Lv 2 ★1 Next friend · Clear 1-3 → Dawn (Archer) · View route Gathering gold 11 more until the next level Auto advance off · choose a stage on the map Party Bag Map Camp Go home Book"
+  },
+  {
+   "step": 47,
+   "shot": "company-land-en-07.jpg",
+   "head": [],
+   "buttons": [
+    "Settings #btnSettings",
+    "Auto on #autoChip",
+    "BarleyLv 3★1",
+    "AcornLv 2★1",
+    "Next friend · Clear 1-3 → Dawn (Archer)  #nextGoal",
+    "Gathering gold 8 more until the next lev #btnMain",
+    "Party",
+    "Bag",
+    "Map",
+    "Camp",
+    "Go home",
+    "Book"
+   ],
+   "audit": [
+    "clipped button#autoChip.autoChip.autoGlow \"Auto on\""
+   ],
+   "text": "Dew Woods 3 0 Stage 1 Party power 143 Path 1-1 · Farming Best clear: 1 Training: 138 → 143 (×1.04) Auto on Moving to the next stage after each win Moving to the next stage after each win Barley Lv 3 ★1 Acorn Lv 2 ★1 Next friend · Clear 1-3 → Dawn (Archer) · View route Gathering gold 8 more until the next level Auto advance on · a new stage follows victory Party Bag Map Camp Go home Book"
+  }
+ ]
+}
