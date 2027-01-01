@@ -1,0 +1,129 @@
+[c-tour-dd-phone-ko] CONSOLE Service Worker registration blocked by Playwright
+[c-tour-dd-phone-ko] 01-first: SMALL-TAP #seaChip "겨울" 67x30
+[c-tour-dd-phone-ko] 01-first: SMALL-TAP a "개인정보 처리방침" 107x33
+[c-tour-dd-phone-ko] BUTTONS first: #seaChip:"겨울" | #playBtn:"시작하기 주사위를 카드에 놓고 연계로 강하게" | hpick:"모험가" | hpick:"수호기사, 잠김" | hpick:"도박사, 잠김" | hpick:"연금술사, 잠김" | #mapBtn:"지도" | #dailyBtn:"오늘의 판 모두 같은 주사위" | #weekBtn:"이번 주 부자 출발" | #achBtn:"0/18 업적" | #codexBtn:"0/18 도감" | #helpBtn:"하는 법" | #setBtn:"설정" | :"개인정보 처리방침"
+[c-tour-dd-phone-ko] s0 pressed playBtn "시작하기 주사위를 카드에 놓고 연계로 강하게"
+[c-tour-dd-phone-ko] s1 pressed  "칼날 아무 눈 눈만큼 피해"
+[c-tour-dd-phone-ko] s2 pressed  "방패 아무 눈 눈만큼 방어"
+[c-tour-dd-phone-ko] s3 pressed  "약초 체력 눈÷2+3 회복"
+[c-tour-dd-phone-ko] s4 pressed rerollBtn "다시 굴리기 2"
+[c-tour-dd-phone-ko] s5 pressed endBtn "턴 끝내기"
+[c-tour-dd-phone-ko] s6 pressed coachSkip "건너뛰기"
+[c-tour-dd-phone-ko] 09-s7: SMALL-TAP button.die.used "" 27x27
+[c-tour-dd-phone-ko] s7 pressed autoPlace "남은 주사위 알아서 놓기"
+[c-tour-dd-phone-ko] 10-s8: SMALL-TAP button "English" 73x33
+[c-tour-dd-phone-ko] s8 pressed menuBtn "메뉴"
+[c-tour-dd-phone-ko] 11-s9: TINY small "하던 판" 10px
+[c-tour-dd-phone-ko] s9 pressed saveLobby "저장하고 시작 화면으로 시작 화면에서 이 원정을 이어갈 수 있어요"
+[c-tour-dd-phone-ko] s10 pressed mapBtn "지도"
+[c-tour-dd-phone-ko] s11 pressed stPlay "이어하기 · 1-1"
+[c-tour-dd-phone-ko] s12 pressed  "주사위 3"
+[c-tour-dd-phone-ko] s13 pressed lockSelected "재굴림 잠금"
+[c-tour-dd-phone-ko] done in 75s
+[c-tour-dd-small-en] CONSOLE Service Worker registration blocked by Playwright
+[c-tour-dd-small-en] 01-first: SMALL-TAP #seaChip "Winter" 74x27
+[c-tour-dd-small-en] 01-first: TINY span.tl "Map" 10.5px
+[c-tour-dd-small-en] 01-first: TINY span.tl "Daily Run" 10.5px
+[c-tour-dd-small-en] 01-first: TINY span.tl "This Week" 10.5px
+[c-tour-dd-small-en] 01-first: TINY span.tl "Achievements" 10.5px
+[c-tour-dd-small-en] 01-first: TINY span.tl "Codex" 10.5px
+[c-tour-dd-small-en] 01-first: TINY span.tl "How to Play" 10.5px
+[c-tour-dd-small-en] 01-first: TINY span.tl "Settings" 10.5px
+[c-tour-dd-small-en] 01-first: SMALL-TAP a "Privacy Policy" 83x30
+[c-tour-dd-small-en] BUTTONS first: #seaChip:"Winter" | #playBtn:"Play Place dice on cards. Chain to hit h" | hpick:"Wanderer" | hpick:"Guardian, Locked" | hpick:"Gambler, Locked" | hpick:"Alchemist, Locked" | #mapBtn:"Map" | #dailyBtn:"Daily Run Same dice for everyone" | #weekBtn:"This Week Rich Start" | #achBtn:"0/18 Achievements" | #codexBtn:"0/18 Codex" | #helpBtn:"How to Play" | #setBtn:"Settings" | :"Privacy Policy"
+[c-tour-dd-small-en] s0 pressed playBtn "Play Place dice on cards. Chain to hit h"
+[c-tour-dd-small-en] s1 pressed  "Blade Any Damage = die"
+[c-tour-dd-small-en] s2 pressed  "Shield Any Block = die"
+[c-tour-dd-small-en] s3 pressed  "Herb Heal die÷2+3"
+[c-tour-dd-small-en] s4 pressed rerollBtn "Reroll 2"
+[c-tour-dd-small-en] s5 pressed endBtn "End turn"
+[c-tour-dd-small-en] 08-s6: SMALL-TAP button.on "English" 73x33
+[c-tour-dd-small-en] s6 pressed menuBtn "Menu"
+[c-tour-dd-small-en] s7 pressed saveLobby "Save & return to camp Continue this expe"
+[c-tour-dd-small-en] 10-s8: KO-IN-EN p "진행 중 · 1-1 · Wanderer · HP 41/50 · 0 stages cleare"
+[c-tour-dd-small-en] s8 pressed mapBtn "Map"
+[c-tour-dd-small-en] s9 pressed stPlay "Continue · 1-1"
+[c-tour-dd-small-en] 12-s10: SMALL-TAP button.die.used "" 27x27
+[c-tour-dd-small-en] s10 pressed autoPlace "Place the rest for me"
+[c-tour-dd-small-en] s11 pressed  "Die 1"
+[c-tour-dd-small-en] s12 pressed lockSelected "Keep on reroll"
+[c-tour-dd-small-en] s13 pressed clearSelected "Deselect"
+[c-tour-dd-small-en] done in 51s
+[c-tour-dd-pc-ko] CONSOLE Service Worker registration blocked by Playwright
+[c-tour-dd-pc-ko] BUTTONS first: #seaChip:"겨울" | #playBtn:"시작하기 주사위를 카드에 놓고 연계로 강하게" | hpick:"모험가" | hpick:"수호기사, 잠김" | hpick:"도박사, 잠김" | hpick:"연금술사, 잠김" | #mapBtn:"지도" | #dailyBtn:"오늘의 판 모두 같은 주사위" | #weekBtn:"이번 주 부자 출발" | #achBtn:"0/18 업적" | #codexBtn:"0/18 도감" | #helpBtn:"하는 법" | #setBtn:"설정" | :"개인정보 처리방침"
+[c-tour-dd-pc-ko] s0 pressed playBtn "시작하기 주사위를 카드에 놓고 연계로 강하게"
+[c-tour-dd-pc-ko] s1 pressed  "칼날 아무 눈 눈만큼 피해"
+[c-tour-dd-pc-ko] s2 pressed  "방패 아무 눈 눈만큼 방어"
+[c-tour-dd-pc-ko] s3 pressed  "약초 체력 눈÷2+3 회복"
+[c-tour-dd-pc-ko] s4 pressed rerollBtn "다시 굴리기 2"
+[c-tour-dd-pc-ko] s5 pressed endBtn "턴 끝내기"
+[c-tour-dd-pc-ko] s6 pressed coachSkip "건너뛰기"
+[c-tour-dd-pc-ko] s7 pressed autoPlace "남은 주사위 알아서 놓기"
+[c-tour-dd-pc-ko] s8 pressed  "새 카드 · 공격 단검 [3 이하] 눈+5 피해"
+[c-tour-dd-pc-ko] s9 pressed  "철벽 통로 녹슨 기사 먼저 방어를 쌓아요. 부수거나 관통하세요. 독은 방"
+[c-tour-dd-pc-ko] s10 pressed  "단검 눈+5 피해"
+[c-tour-dd-pc-ko] s11 pressed  "주사위 5"
+[c-tour-dd-pc-ko] s12 pressed  "칼날 아무 눈 눈만큼 피해 피해 2"
+[c-tour-dd-pc-ko] s13 pressed  "주사위 1"
+[c-tour-dd-pc-ko] done in 131s
+[c-tour-hub-phone-ko] CONSOLE Service Worker registration blocked by Playwright
+[c-tour-hub-phone-ko] 01-first: OFF-X button "액션" 336..396/390
+[c-tour-hub-phone-ko] BUTTONS first: :"한" | :"EN" | #quickPlay:"등불 정원 플레이" | :"오늘의 도전 · 1월 1일 등불 정원 · 첫 지도를 지키면 열려요 첫 지" | #book:"게임 상자 수첩 수첩 열기" | :"전체" | :"전략" | :"로그라이크" | :"방치형" | :"액션" | g:"등불 정원 등불을 뽑고 합쳐서 정원을 지켜요 플레이" | g:"주사위 던전 주사위를 굴려 던전 아래로 오프라인 이용 전 주사위 던전을 " | g:"모닥불 원정대 창을 닫아도 원정대가 모험해요 플레이" | g:"내가 모닥불 모닥불이 되어 밤새 적을 막아요 플레이"
+[c-tour-hub-phone-ko] s0 pressed  "로그라이크"
+[c-tour-hub-phone-ko] s1 pressed  "방치형"
+[c-tour-hub-phone-ko] s2 pressed  "전체"
+[c-tour-hub-phone-ko] s3 pressed  "전략"
+[c-tour-hub-phone-ko] 06-s4: OFF-X button "전체" -6..54/390
+[c-tour-hub-phone-ko] 06-s4: OFF-X button "캐주얼" 380..454/390
+[c-tour-hub-phone-ko] s4 pressed  "액션"
+[c-tour-hub-phone-ko] s5 pressed  "한"
+[c-tour-hub-phone-ko] 08-s6: KO-IN-EN button "한"
+[c-tour-hub-phone-ko] 08-s6: OFF-X button "All" -6..44/390
+[c-tour-hub-phone-ko] s6 pressed  "EN"
+[c-tour-hub-phone-ko] s7 pressed  "Roguelike"
+[c-tour-hub-phone-ko] s8 pressed  "Strategy"
+[c-tour-hub-phone-ko] 11-s9: OFF-X button "Casual" 380..457/390
+[c-tour-hub-phone-ko] s9 pressed  "Action"
+[c-tour-hub-phone-ko] s10 pressed  "Idle"
+[c-tour-hub-phone-ko] s11 pressed  "Roguelike"
+[c-tour-hub-phone-ko] s12 pressed  "Strategy"
+[c-tour-hub-phone-ko] s13 pressed  "Action"
+[c-tour-hub-phone-ko] done in 24s
+[c-tour-hub-small-en] CONSOLE Service Worker registration blocked by Playwright
+[c-tour-hub-small-en] 01-first: KO-IN-EN button "한"
+[c-tour-hub-small-en] 01-first: OFF-X button "Action" 333..409/360
+[c-tour-hub-small-en] BUTTONS first: :"한" | :"EN" | #quickPlay:"Lantern Garden Play" | :"Today's challenge · Jan 1 Lantern Garden" | #book:"Game Box Notebook Open notebook" | :"All" | :"Strategy" | :"Roguelike" | :"Idle" | g:"Lantern Garden Summon, merge and grow la" | g:"Dice Dungeon Roll the dice, dive deeper "
+[c-tour-hub-small-en] s0 pressed  "Roguelike"
+[c-tour-hub-small-en] s1 pressed  "Strategy"
+[c-tour-hub-small-en] s2 pressed  "Idle"
+[c-tour-hub-small-en] s3 pressed  "All"
+[c-tour-hub-small-en] 06-s4: OFF-X button "액션" 336..396/360
+[c-tour-hub-small-en] s4 pressed  "한"
+[c-tour-hub-small-en] s5 pressed  "로그라이크"
+[c-tour-hub-small-en] s6 pressed  "방치형"
+[c-tour-hub-small-en] s7 pressed  "전체"
+[c-tour-hub-small-en] s8 pressed  "전략"
+[c-tour-hub-small-en] s9 pressed  "EN"
+[c-tour-hub-small-en] s10 pressed  "Roguelike"
+[c-tour-hub-small-en] s11 pressed  "Strategy"
+[c-tour-hub-small-en] s12 pressed  "Idle"
+[c-tour-hub-small-en] s13 pressed  "All"
+[c-tour-hub-small-en] done in 23s
+[c-tour-hub-pc-ko] CONSOLE Service Worker registration blocked by Playwright
+[c-tour-hub-pc-ko] BUTTONS first: :"한" | :"EN" | :"오늘의 도전 · 1월 1일 등불 정원 · 첫 지도를 지키면 열려요 첫 지" | #book:"게임 상자 수첩 게임을 하면 도장이 하나씩 찍혀요. 수첩 열기" | :"전체" | :"전략" | :"로그라이크" | :"방치형" | :"액션" | :"캐주얼" | g:"등불 정원 등불을 뽑고 합쳐서 정원을 지켜요 플레이" | g:"주사위 던전 주사위를 굴려 던전 아래로 오프라인 이용 전 주사위 던전을 " | g:"모닥불 원정대 창을 닫아도 원정대가 모험해요 플레이" | g:"내가 모닥불 모닥불이 되어 밤새 적을 막아요 플레이"
+[c-tour-hub-pc-ko] s0 pressed  "로그라이크"
+[c-tour-hub-pc-ko] s1 pressed  "방치형"
+[c-tour-hub-pc-ko] s2 pressed  "캐주얼"
+[c-tour-hub-pc-ko] s3 pressed  "전체"
+[c-tour-hub-pc-ko] s4 pressed  "전략"
+[c-tour-hub-pc-ko] s5 pressed  "액션"
+[c-tour-hub-pc-ko] s6 pressed  "한"
+[c-tour-hub-pc-ko] 09-s7: KO-IN-EN button "한"
+[c-tour-hub-pc-ko] s7 pressed  "EN"
+[c-tour-hub-pc-ko] s8 pressed  "Roguelike"
+[c-tour-hub-pc-ko] s9 pressed  "Strategy"
+[c-tour-hub-pc-ko] s10 pressed  "Casual"
+[c-tour-hub-pc-ko] s11 pressed  "Action"
+[c-tour-hub-pc-ko] s12 pressed  "Idle"
+[c-tour-hub-pc-ko] s13 pressed  "All"
+[c-tour-hub-pc-ko] done in 22s
