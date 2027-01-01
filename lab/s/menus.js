@@ -26,7 +26,7 @@ module.exports = async ({ open, sleep, arg, ov }) => {
   for (const path of MENUS[arg]) {
     await p.goto(url); await sleep(2200);
     let ok = true;
-    for (const sel of path.split('|')) { const h = await press(sel); if (!h && !sel.startsWith('text=')) { ok = false; console.log('MISS', path, sel); break; } }
+    for (const sel of path.split('|')) { const h = await press(sel); if (!h && !sel.startsWith('text=') && sel !== '#titleGo') { ok = false; console.log('MISS', path, sel); break; } }
     if (!ok) continue;
     const label = 'm' + (n++);
     await p.shot(label, 62);
