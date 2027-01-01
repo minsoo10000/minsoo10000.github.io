@@ -1,0 +1,307 @@
+{
+ "errs": [],
+ "secs": 122,
+ "log": [
+  {
+   "step": 0,
+   "shot": "ember-small-en-00.jpg",
+   "head": [
+    "I Am the Campfire"
+   ],
+   "buttons": [
+    "PlayOne tap and you're in #btnPlay",
+    "Camp #btnCamp",
+    "Book #btnCodex",
+    "Daily #btnDaily",
+    "Settings #btnSettings"
+   ],
+   "audit": [],
+   "text": "I Am the Campfire Attacks are automatic. Burst blocks the big ones. Dawn Flame · Forest Edge 1-1 Play One tap and you're in Camp Book Daily Settings"
+  },
+  {
+   "step": 1,
+   "shot": "ember-small-en-01.jpg",
+   "head": [],
+   "buttons": [
+    "Pause #btnPause",
+    "LogCharging 7s #btnLog",
+    "Auto off #btnAuto",
+    "1× #btnSpeed",
+    "BurstCharging 3s #btnFlare"
+   ],
+   "audit": [],
+   "text": "LIGHT THE HEARTH Forest Edge 1-1 Attacks are automatic. Interrupt with Burst and heal with Log. Get ready Forest Edge 1-1 Fire 110 / 110 ● 0 Next skill choice · 9 XP to Lv 2 Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Log Charging 7s Auto off 1× Burst Charging 3s"
+  },
+  {
+   "step": 3,
+   "shot": "ember-small-en-02.jpg",
+   "head": [
+    "Game Box\n    Taking a br",
+    "Taking a breather"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Music on #pauseMusic",
+    "Damage numbers on #pauseNums",
+    "Full screen #pauseFull",
+    "Keep going #btnResume",
+    "Back to title #btnHome",
+    "End this journey here #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "INCOMING Wave 1 Wave 1/3 Forest Edge 1-1 Fire 110 / 110 ● 0 Next skill choice · 9 XP to Lv 2 Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Log Charging 6s Auto off 1× Burst Charging 2s Taking a breather This run is saved. Close the page any time and pick it up later. Sound on Music on Damage numbers on Full screen Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Fire 110/110 · rerolls 1 · revives 1 Keep going Back to title End this journey here The log is still drying"
+  },
+  {
+   "step": 6,
+   "shot": "ember-small-en-03.jpg",
+   "head": [],
+   "buttons": [
+    "Pause #btnPause",
+    "LogCharging 4s #btnLog",
+    "Auto off #btnAuto",
+    "1× #btnSpeed",
+    "BurstReady #btnFlare"
+   ],
+   "audit": [],
+   "text": "INCOMING Wave 1 Wave 1/3 Forest Edge 1-1 Fire 110 / 110 ● 0 Next skill choice · 9 XP to Lv 2 Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Log Charging 4s Auto off 1× Burst Ready The burst is still charging"
+  },
+  {
+   "step": 7,
+   "shot": "ember-small-en-04.jpg",
+   "head": [],
+   "buttons": [
+    "Pause #btnPause",
+    "LogCharging 2s #btnLog",
+    "Auto on #btnAuto",
+    "1× #btnSpeed",
+    "BurstAuto #btnFlare"
+   ],
+   "audit": [],
+   "text": "A marked attack! Press Burst to break it Wave 1/3 Forest Edge 1-1 Fire 110 / 110 ● 0 Ground slam in 0.6s / Auto is responding Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Log Charging 2s Auto on 1× Burst Auto Burst and logs now go by themselves"
+  },
+  {
+   "step": 8,
+   "shot": "ember-small-en-05.jpg",
+   "head": [],
+   "buttons": [
+    "Pause #btnPause",
+    "Log #btnLog",
+    "Auto off #btnAuto",
+    "1× #btnSpeed",
+    "BurstCharging 9s #btnFlare"
+   ],
+   "audit": [],
+   "text": "A marked attack! Press Burst to break it Wave 1/3 Forest Edge 1-1 Fire 110 / 110 ● 0 Burst before the red ring fills! Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Log Auto off 1× Burst Charging 9s You press burst and logs yourself"
+  },
+  {
+   "step": 9,
+   "shot": "ember-small-en-06.jpg",
+   "head": [],
+   "buttons": [
+    "Pause #btnPause",
+    "Log #btnLog",
+    "Auto on #btnAuto",
+    "1× #btnSpeed",
+    "BurstAuto #btnFlare"
+   ],
+   "audit": [],
+   "text": "A marked attack! Press Burst to break it Wave 1/3 Forest Edge 1-1 Fire 110 / 110 ● 0 Auto burst on · turn off Auto for manual timing Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Log Auto on 1× Burst Auto Burst and logs now go by themselves"
+  },
+  {
+   "step": 14,
+   "shot": "ember-small-en-07.jpg",
+   "head": [
+    "Level up!\n    Tap a card",
+    "Level up!"
+   ],
+   "buttons": [
+    "Lucky StarNew boostCrit chance +6% (doub",
+    "Lock this skill",
+    "Details",
+    "InsightNew boostXP +15%",
+    "Lock this skill",
+    "Details",
+    "HunterNew boostGold +20%, and foes drop ",
+    "Lock this skill",
+    "Details",
+    "Reroll 1 #btnReroll",
+    "My build #btnBuild"
+   ],
+   "audit": [
+    "tinytext 10.66 p.choiceCost \"Uses a new slot · support slot\""
+   ],
+   "text": "THE FIRE HOLDS Wave 1 held 7 at once! Wave 1/3 Forest Edge 1-1 Fire 95 / 110 ● 3 Next skill choice · 9 XP to Lv 3 Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Log Auto on 3× Burst Auto Level up! Tap a card and it joins your fire at once · Pick one. Last hit: 5, from the left Lucky StarNew boost Crit chance +6% (double damage) Details InsightNew boost XP +15% Details HunterNew boost Gold +20%, and foes drop gold more often Details Reroll 1 My build Close a lock to keep that skill for the next pick Auto is on, so logs go in by themselves"
+  },
+  {
+   "step": 15,
+   "shot": "ember-small-en-08.jpg",
+   "head": [
+    "Level up!\n    Pick one.\n",
+    "Level up!"
+   ],
+   "buttons": [
+    "Pebble TossNew attackLobs stones where f",
+    "Lock this skill",
+    "Details",
+    "Warm BreathNew boostThe fire heals 0.5 e",
+    "Lock this skill",
+    "Details",
+    "Thorn TrapsNew attackDrops thorn traps o",
+    "Lock this skill",
+    "Details",
+    "My build #btnBuild"
+   ],
+   "audit": [],
+   "text": "THE FIRE HOLDS Wave 1 held 7 at once! Wave 1/3 Forest Edge 1-1 Fire 95 / 110 ● 3 Next skill choice · 9 XP to Lv 3 Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Log Auto on 3× Burst Auto Level up! Pick one. Last hit: 5, from the left Pebble TossNew attack Lobs stones where foes bunch up Details Warm BreathNew boost The fire heals 0.5 every second Details Thorn TrapsNew attack Drops thorn traps on the paths foes take Details Reroll 0 My build Close a lock to keep that skill for the next pick Auto is on, so logs go in by themselves"
+  },
+  {
+   "step": 22,
+   "shot": "ember-small-en-09.jpg",
+   "head": [
+    "Game Box\n    Taking a br",
+    "Taking a breather"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Music on #pauseMusic",
+    "Damage numbers on #pauseNums",
+    "Full screen #pauseFull",
+    "Keep going #btnResume",
+    "Back to title #btnHome",
+    "Tap again to end the journey (back to 1⁠ #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "INCOMING Wave 2 7 at once! Wave 2/3 Forest Edge 1-1 Fire 96 / 110 ● 3 Ground slam in 0.60s / Auto is responding Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Warm Breath 1 Log Auto on 3× Burst Auto Taking a breather This run is saved. Close the page any time and pick it up later. Sound on Music on Damage numbers on Full screen Your fire fights by itself. You tap Burst and Log. Light Arrow 1 · Warm Breath 1 Fire 96/110 · rerolls 0 · revives 1 Keep going Back to title Tap again to end the journey (back to 1⁠-⁠1) Auto is on, so logs go in by themselves"
+  },
+  {
+   "step": 24,
+   "shot": "ember-small-en-10.jpg",
+   "head": [],
+   "buttons": [
+    "Pause #btnPause",
+    "Log #btnLog",
+    "Auto off #btnAuto",
+    "3× #btnSpeed",
+    "BurstReady #btnFlare"
+   ],
+   "audit": [],
+   "text": "INCOMING Wave 2 7 at once! Wave 2/3 Forest Edge 1-1 Fire 83 / 110 ● 3 Save Burst for the big hit, number 2! Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Warm Breath 1 Log Auto off 3× Burst Ready You press burst and logs yourself"
+  },
+  {
+   "step": 28,
+   "shot": "ember-small-en-11.jpg",
+   "head": [
+    "Game Box\n    Taking a br",
+    "Taking a breather"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Music on #pauseMusic",
+    "Damage numbers off #pauseNums",
+    "Full screen #pauseFull",
+    "Keep going #btnResume",
+    "Back to title #btnHome",
+    "End this journey here #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "INCOMING Wave 2 4 at once! Wave 2/3 Forest Edge 1-1 Fire 80 / 110 ● 3 Save Burst for the big hit, number 2! Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Warm Breath 1 Log Auto off 3× Burst Charging 3s Taking a breather This run is saved. Close the page any time and pick it up later. Sound on Music on Damage numbers off Full screen Your fire fights by itself. You tap Burst and Log. Light Arrow 1 · Warm Breath 1 Fire 80/110 · rerolls 0 · revives 1 Keep going Back to title End this journey here You press burst and logs yourself"
+  },
+  {
+   "step": 32,
+   "shot": "ember-small-en-12.jpg",
+   "head": [
+    "I Am the Campfire"
+   ],
+   "buttons": [
+    "ContinueForest Edge 1-1 #btnPlay",
+    "Quick Defense #btnDrill",
+    "Camp #btnCamp",
+    "Book #btnCodex",
+    "Daily #btnDaily",
+    "Settings #btnSettings"
+   ],
+   "audit": [],
+   "text": "● 0 🏆 First trip I Am the Campfire Attacks are automatic. Burst blocks the big ones. Dawn Flame · Forest Edge 1-1 Continue Forest Edge 1-1 Quick Defense Your next unlock Beat Bog Toad King at 1-8 → Moss Flame 8 first clears to go · Starts with Ember Burst. Area +10%. Next permanent upgrade: Thick Logs Lv 1 · 30 more gold Fire HP +15 New upgrades start with your next journey. Review camp upgrades Today's Campfire Stone Warden · 5 waves as Moss Flame Guardian: interrupt its large slam circle; keep Log for healing. Same starting skill for everyone: Ember Burst · no camp bonuses Tomorrow: Frost Witch · Moss Flame Play today’s challenge This week · Lucky Week Crit +5%, small chests give at least"
+  },
+  {
+   "step": 33,
+   "shot": "ember-small-en-13.jpg",
+   "head": [
+    "I Am the Campfire",
+    "Camp"
+   ],
+   "buttons": [
+    "Close #btnCampClose"
+   ],
+   "audit": [],
+   "text": "● 0 🏆 First trip I Am the Campfire Attacks are automatic. Burst blocks the big ones. Dawn Flame · Forest Edge 1-1 Continue Forest Edge 1-1 Quick Defense Your next unlock Beat Bog Toad King at 1-8 → Moss Flame 8 first clears to go · Starts with Ember Burst. Area +10%. Next permanent upgrade: Thick Logs Lv 1 · 30 more gold Fire HP +15 New upgrades start with your next journey. Review camp upgrades Today's Campfire Stone Warden · 5 waves as Moss Flame Guardian: interrupt its large slam circle; keep Log for healing. Same starting skill for everyone: Ember Burst · no camp bonuses Tomorrow: Frost Witch · Moss Flame Play today’s challenge This week · Lucky Week Crit +5%, small chests give at least"
+  },
+  {
+   "step": 36,
+   "shot": "ember-small-en-14.jpg",
+   "head": [
+    "Level up!\n    Pick one.\n",
+    "Level up!"
+   ],
+   "buttons": [
+    "Wide GlowNew boostAll ranges +12%",
+    "Lock this skill",
+    "Details",
+    "Chain LightningNew attackLightning hops ",
+    "Lock this skill",
+    "Details",
+    "Light ArrowLv 1 → 2Arrow damage +4",
+    "Lock this skill",
+    "Details",
+    "My build #btnBuild"
+   ],
+   "audit": [
+    "offscreen p.currentEffect \"Current: Lv 1 learned\" 31,634,329,660"
+   ],
+   "text": "THE HEARTH STILL BURNS Picking up where you left off 4 at once! Wave 2/3 Forest Edge 1-1 Fire 63 / 110 ● 3 Next skill choice · 17 XP to Lv 4 Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Warm Breath 1 Log Charging 6s Auto off 3× Burst Charging 1s Level up! Pick one. Last hit: 8, from the right Wide GlowNew boost All ranges +12% Details Chain LightningNew attack Lightning hops between foes 3 times Zap Arrow · 2 left Details Light ArrowLv 1 → 2 Arrow damage +4 Details Reroll 0 My build Close a lock to keep that skill for the next pick The burst is still charging"
+  },
+  {
+   "step": 50,
+   "shot": "ember-small-en-15.jpg",
+   "head": [
+    "Game Box\n    Taking a br",
+    "Taking a breather"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Music on #pauseMusic",
+    "Damage numbers off #pauseNums",
+    "Full screen #pauseFull",
+    "Keep going #btnResume",
+    "Back to title #btnHome",
+    "Tap again to end the journey (back to 1⁠ #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "INCOMING Wave 3 3 at once! Wave 3/3 Forest Edge 1-1 Fire 49 / 110 ● 6 Next skill choice · 9 XP to Lv 4 Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Warm Breath 1 Chain Lightning 1 Log Charging 3s Auto off 3× Burst Charging 2s Taking a breather This run is saved. Close the page any time and pick it up later. Sound on Music on Damage numbers off Full screen Your fire fights by itself. You tap Burst and Log. Light Arrow 1 · Warm Breath 1 · Chain Lightning 1 Fire 49/110 · rerolls 0 · revives 1 Keep going Back to title Tap again to end the journey (back to 1⁠-⁠1) No telegraphed attack to interrupt · burning nearby foes"
+  },
+  {
+   "step": 63,
+   "shot": "ember-small-en-16.jpg",
+   "head": [
+    "Level up!\n    Pick one.\n",
+    "Level up!"
+   ],
+   "buttons": [
+    "Sturdy ArmorNew boostFire HP +15, armor ",
+    "Lock this skill",
+    "Details",
+    "Chain LightningLv 1 → 21 more hop, damag",
+    "Lock this skill",
+    "Details",
+    "Wide GlowNew boostAll ranges +12%",
+    "Lock this skill",
+    "Details",
+    "My build #btnBuild"
+   ],
+   "audit": [
+    "offscreen p.currentEffect \"Current: Not learned\" 31,631,329,657"
+   ],
+   "text": "THE HEARTH STILL BURNS Picking up where you left off 6 at once! Wave 3/3 Forest Edge 1-1 Fire 35 / 110 ● 7 Next skill choice · 20 XP to Lv 5 Your fire fights by itself. You tap Burst and Log. Light Arrow 1 Warm Breath 1 Chain Lightning 1 Log Charging 1s Auto on 2× Burst Auto Level up! Pick one. Last hit: 18, from the left Sturdy ArmorNew boost Fire HP +15, armor +1 Hearth Hug · 2 left Details Chain LightningLv 1 → 2 1 more hop, damage +5 Zap Arrow · 1 left Details Wide GlowNew boost All ranges +12% Details Reroll 0 My build Close a lock to keep that skill for the next pick Auto is on, so logs go in by themselves"
+  }
+ ]
+}

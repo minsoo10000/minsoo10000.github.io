@@ -1,0 +1,475 @@
+{
+ "errs": [
+  "warning Service Worker registration blocked by Playwright"
+ ],
+ "secs": 156,
+ "log": [
+  {
+   "step": 0,
+   "shot": "dice-phone-en-00.jpg",
+   "head": [
+    "Dice Dungeon"
+   ],
+   "buttons": [
+    "Winter #seaChip",
+    "PlayPlace dice on cards. Chain to hit ha #playBtn",
+    "Wanderer",
+    "Guardian, Locked",
+    "Gambler, Locked",
+    "Alchemist, Locked",
+    "Map #mapBtn",
+    "Daily RunSame dice for everyone #dailyBtn",
+    "This WeekRich Start #weekBtn",
+    "0/18Achievements #achBtn",
+    "0/18Codex #codexBtn",
+    "How to Play #helpBtn",
+    "Settings #setBtn",
+    "Privacy Policy"
+   ],
+   "audit": [
+    "smalltap button#seaChip.tchip.sea \"Winter\" 81x27",
+    "smalltap a \"Privacy Policy\" 83x30"
+   ],
+   "text": "Dice Dungeon Fight by placing dice on cards First adventure 0 0 Winter Play Place dice on cards. Chain to hit harder. Wanderer Wanderer Lv 1 · No tricks, just a balanced start Map Daily Run Same dice for everyone This Week Rich Start 0/18 Achievements 0/18 Codex How to Play Settings Privacy Policy"
+  },
+  {
+   "step": 1,
+   "shot": "dice-phone-en-01.jpg",
+   "head": [
+    "A blessing before you go",
+    "A blessing before you go"
+   ],
+   "buttons": [
+    "BlessingUpgrade a random starting cardGa",
+    "BlessingMax HP −10, but two relicsA risk",
+    "Blessing60 goldReady to spend at the fir"
+   ],
+   "audit": [],
+   "text": "Dice Dungeon Fight by placing dice on cards First adventure 0 0 Winter Play Place dice on cards. Chain to hit harder. Wanderer Wanderer Lv 1 · No tricks, just a balanced start Map Daily Run Same dice for everyone This Week Rich Start 0/18 Achievements 0/18 Codex How to Play Settings Privacy Policy A blessing before you go Wanderer · HP 50 / 50 The statue at the dungeon gate starts to glow. Pick one. Blessing Upgrade a random starting card Gains 1 level Blessing Max HP −10, but two relics A risky but strong start Blessing 60 gold Ready to spend at the first shop"
+  },
+  {
+   "step": 2,
+   "shot": "dice-phone-en-02.jpg",
+   "head": [],
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 3",
+    "Die 1",
+    "Die 3",
+    "Die 2",
+    "Die 6",
+    "Place the rest for me #autoPlace",
+    "BladeAnyDamage = die",
+    "BladeAnyDamage = die",
+    "ShieldAnyBlock = die +2",
+    "HerbHeal die÷2+1",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 12 Attack Wanderer 50 / 50 Moss Rat 28 / 28 Floor 1 Mossy Caves · Moss Rat Chain 0 × Place the rest for me Turn 1 Your turn 5 dice left End now · HP 50 → 38 / 50 Tap a die to pick it, then tap a card. Dragging works too. Blade Any Damage = die Blade Any Damage = die Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 2 End turn"
+  },
+  {
+   "step": 3,
+   "shot": "dice-phone-en-03.jpg",
+   "head": [],
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 3",
+    "Die 1",
+    "Die 3",
+    "Die 2, Used",
+    "Die 6, Used",
+    "Stop #autoPlace",
+    "BladeAnyDamage = die",
+    "BladeAnyDamage = die",
+    "ShieldAnyBlock = die +2",
+    "HerbHeal die÷2+1",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 3, Used\" 27x27",
+    "smalltap button.die.used \"Die 2, Used\" 27x27",
+    "smalltap button.die.used \"Die 6, Used\" 27x27"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 12 Attack Wanderer 50 / 50 Moss Rat 22 / 28 -6 Chain 0 × Stop Turn 1 Your turn 6 damage dealt End now · HP 50 → 38 / 50 Use the same face or the next face to grow your chain. Blade Any Damage = die Blade Any Damage = die Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 2 End turn"
+  },
+  {
+   "step": 4,
+   "shot": "dice-phone-en-04.jpg",
+   "head": [],
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 3, Used",
+    "Die 1",
+    "Die 3, Used",
+    "Die 2, Used",
+    "Die 6, Used",
+    "BladeAnyDamage = die",
+    "BladeAnyDamage = die",
+    "ShieldAnyBlock = die +2",
+    "HerbHeal die÷2+1",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 3, Used\" 27x27",
+    "smalltap button.die.used \"Die 2, Used\" 27x27",
+    "smalltap button.die.used \"Die 6, Used\" 27x27"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 12 Attack Wanderer 50 / 50 6 Moss Rat 17 / 28 Chain 2 × Select a die Keep on reroll Deselect Turn 1 Your turn 5 damage dealt End now · HP 50 → 44 / 50 No dice can be placed now. End your turn. Blade Any Damage = die Blade Any Damage = die Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 2 End turn"
+  },
+  {
+   "step": 9,
+   "shot": "dice-phone-en-05.jpg",
+   "head": [],
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 1",
+    "Die 1",
+    "Die 5",
+    "Die 5",
+    "Die 2",
+    "BladeAnyDamage = die",
+    "BladeAnyDamage = die",
+    "ShieldAnyBlock = die +2",
+    "HerbHeal die÷2+1"
+   ],
+   "audit": [],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 44 / 50 Moss Rat 17 / 28 -6 Chain 0 × Select a die Keep on reroll Deselect Turn 2 Your turn 6 damage taken · 6 damage blocked Tap a die to pick it, then tap a card. Dragging works too. Blade Any Damage = die Blade Any Damage = die Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 2 End turn"
+  },
+  {
+   "step": 11,
+   "shot": "dice-phone-en-06.jpg",
+   "head": [
+    "PausedKeep playing\n     ",
+    "Paused"
+   ],
+   "buttons": [
+    "Keep playing #closeMenu",
+    "Full-screen display #screenMode",
+    "한국어",
+    "English",
+    "Save & return to campContinue this exped #saveLobby",
+    "Card effects and requirements",
+    "SoundSound effects #tgSnd",
+    "MusicA quiet tune #tgMus",
+    "VibrationWhen your phone supports it #tgVib",
+    "Fast animationsSpeeds up the fights #tgFast",
+    "Screen shakeShakes on big hits #tgShake",
+    "PraiseA quick word like Spot on or Flawl #tgPraise"
+   ],
+   "audit": [
+    "smalltap button.on \"English\" 73x33"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 44 / 50 Moss Rat 17 / 28 Chain 0 × Place the rest for me Turn 2 Your turn 6 damage taken · 6 damage blocked End now · HP 44 → 29 / 50 Tap a die to pick it, then tap a card. Dragging works too. Blade Any Damage = die Blade Any Damage = die Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 2 End turn Paused Keep playing Full-screen display Language 한국어 English Where you are Floor 1 · HP 44/50 Keep your dice, cards and progress. Save & return to camp Continue this expedition from the title Card effects and requirements Sound Sound effects Music A quiet tune Vibration When your phone supports it Fast animations Speeds up the fights Screen"
+  },
+  {
+   "step": 12,
+   "shot": "dice-phone-en-07.jpg",
+   "head": [
+    "PausedKeep playing\n     ",
+    "Paused"
+   ],
+   "buttons": [
+    "Keep playing #closeMenu",
+    "Windowed display #screenMode",
+    "한국어",
+    "English",
+    "Save & return to campContinue this exped #saveLobby",
+    "Card effects and requirements",
+    "SoundSound effects #tgSnd",
+    "MusicA quiet tune #tgMus",
+    "VibrationWhen your phone supports it #tgVib",
+    "Fast animationsSpeeds up the fights #tgFast",
+    "Screen shakeShakes on big hits #tgShake",
+    "PraiseA quick word like Spot on or Flawl #tgPraise"
+   ],
+   "audit": [
+    "smalltap button.on \"English\" 73x33"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 44 / 50 Moss Rat 17 / 28 Chain 0 × Place the rest for me Turn 2 Your turn 6 damage taken · 6 damage blocked End now · HP 44 → 29 / 50 Tap a die to pick it, then tap a card. Dragging works too. Blade Any Damage = die Blade Any Damage = die Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 2 End turn Paused Keep playing Windowed display Language 한국어 English Where you are Floor 1 · HP 44/50 Keep your dice, cards and progress. Save & return to camp Continue this expedition from the title Card effects and requirements Sound Sound effects Music A quiet tune Vibration When your phone supports it Fast animations Speeds up the fights Screen sh"
+  },
+  {
+   "step": 13,
+   "shot": "dice-phone-en-08.jpg",
+   "head": [
+    "PausedKeep playing\n     ",
+    "Paused"
+   ],
+   "buttons": [
+    "Keep playing #closeMenu",
+    "Windowed display #screenMode",
+    "한국어",
+    "English",
+    "Save & return to campContinue this exped #saveLobby",
+    "Card effects and requirements",
+    "SoundSound effects #tgSnd",
+    "MusicA quiet tune #tgMus"
+   ],
+   "audit": [
+    "smalltap button.on \"English\" 73x33"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 44 / 50 Moss Rat 17 / 28 Chain 0 × Place the rest for me Turn 2 Your turn 6 damage taken · 6 damage blocked End now · HP 44 → 29 / 50 Tap a die to pick it, then tap a card. Dragging works too. Blade Any Damage = die Blade Any Damage = die Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 2 End turn Paused Keep playing Windowed display Language 한국어 English Where you are Floor 1 · HP 44/50 Keep your dice, cards and progress. Save & return to camp Continue this expedition from the title Card effects and requirements Blade · Any Damage = die Blade · Any Damage = die Shield · Any Block = die +2 Herb · Even Heal die÷2+1 Sound Sound effects "
+  },
+  {
+   "step": 16,
+   "shot": "dice-phone-en-09.jpg",
+   "head": [],
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 1",
+    "Die 1",
+    "Die 5",
+    "Die 5",
+    "Die 2",
+    "Keep on reroll #lockSelected",
+    "Deselect #clearSelected",
+    "BladeAnyDamage = dieDamage 1Damage 1",
+    "BladeAnyDamage = dieDamage 1Damage 1",
+    "ShieldAnyBlock = die +2Block +3Block +3",
+    "HerbHeal die÷2+1",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 44 / 50 Moss Rat 17 / 28 Chain 0 × Face 1 Keep on reroll Deselect Turn 2 Your turn [1] 3 valid cards End now · HP 44 → 29 / 50 You can drop it on a glowing card. Tap the same die again to lock it. Blade Any Damage = die Damage 1 Blade Any Damage = die Damage 1 Shield Any Block = die +2 Block +3 Herb Heal die÷2+1 Reroll 2 End turn"
+  },
+  {
+   "step": 17,
+   "shot": "dice-phone-en-10.jpg",
+   "head": [],
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 1, Used",
+    "Die 1",
+    "Die 5",
+    "Die 5",
+    "Die 2",
+    "Place the rest for me #autoPlace",
+    "BladeAnyDamage = die",
+    "BladeAnyDamage = die",
+    "ShieldAnyBlock = die +2",
+    "HerbHeal die÷2+1",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 1, Used\" 27x27"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 44 / 50 3 Moss Rat 17 / 28 +3 Chain 0 × Place the rest for me Turn 2 Your turn Block +3 End now · HP 44 → 32 / 50 Use the same face or the next face to grow your chain. Blade Any Damage = die Blade Any Damage = die Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 2 End turn"
+  },
+  {
+   "step": 19,
+   "shot": "dice-phone-en-11.jpg",
+   "head": [],
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 1, Used",
+    "Die 1",
+    "Die 5",
+    "Die 5",
+    "Die 2",
+    "Keep on reroll #lockSelected",
+    "Deselect #clearSelected",
+    "BladeAnyDamage = dieDamage 2 · Chain 1Da",
+    "BladeAnyDamage = dieDamage 2 · Chain 1Da",
+    "ShieldAnyBlock = die +2",
+    "HerbHeal die÷2+1",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 1, Used\" 27x27"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 44 / 50 3 Moss Rat 17 / 28 Chain 0 × Face 1 Keep on reroll Deselect Turn 2 Your turn [1] 2 valid cards End now · HP 44 → 32 / 50 Use the same face or the next face to grow your chain. Blade Any Damage = die Damage 2 · Chain 1 Blade Any Damage = die Damage 2 · Chain 1 Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 2 End turn"
+  },
+  {
+   "step": 20,
+   "shot": "dice-phone-en-12.jpg",
+   "head": [],
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 1, Used",
+    "Die 1, Locked",
+    "Die 5",
+    "Die 5",
+    "Die 2",
+    "Unlock reroll #lockSelected",
+    "Deselect #clearSelected",
+    "BladeAnyDamage = dieDamage 2 · Chain 1Da",
+    "BladeAnyDamage = dieDamage 2 · Chain 1Da",
+    "ShieldAnyBlock = die +2",
+    "HerbHeal die÷2+1",
+    "Reroll 2 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 1, Used\" 27x27"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 44 / 50 3 Moss Rat 17 / 28 Chain 0 × Face 1 Unlock reroll Deselect Turn 2 Your turn [1] 2 valid cards End now · HP 44 → 32 / 50 Use the same face or the next face to grow your chain. Blade Any Damage = die Damage 2 · Chain 1 Blade Any Damage = die Damage 2 · Chain 1 Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 2 End turn"
+  },
+  {
+   "step": 21,
+   "shot": "dice-phone-en-13.jpg",
+   "head": [],
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 1, Used",
+    "Die 1, Locked",
+    "Die 6",
+    "Die 1",
+    "Die 4",
+    "Place the rest for me #autoPlace",
+    "BladeAnyDamage = die",
+    "BladeAnyDamage = die",
+    "ShieldAnyBlock = die +2",
+    "HerbHeal die÷2+1",
+    "Reroll 1 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 1, Used\" 27x27"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 44 / 50 3 Moss Rat 17 / 28 Chain 0 × Place the rest for me Turn 2 Your turn Block +3 End now · HP 44 → 32 / 50 Use the same face or the next face to grow your chain. Blade Any Damage = die Blade Any Damage = die Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 1 End turn"
+  },
+  {
+   "step": 22,
+   "shot": "dice-phone-en-14.jpg",
+   "head": [],
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 1, Used",
+    "Die 1, Locked",
+    "Die 6",
+    "Die 1",
+    "Die 4",
+    "Keep on reroll #lockSelected",
+    "Deselect #clearSelected",
+    "BladeAnyDamage = dieDamage 6Damage 6",
+    "BladeAnyDamage = dieDamage 6Damage 6",
+    "ShieldAnyBlock = die +2",
+    "HerbHeal die÷2+1Heal +4Heal +4",
+    "Reroll 1 #rerollBtn",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 1, Used\" 27x27"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 44 / 50 3 Moss Rat 17 / 28 Chain 0 × Face 6 Keep on reroll Deselect Turn 2 Your turn [6] 3 valid cards End now · HP 44 → 32 / 50 Use the same face or the next face to grow your chain. Blade Any Damage = die Damage 6 Blade Any Damage = die Damage 6 Shield Any Block = die +2 Herb Heal die÷2+1 Heal +4 Reroll 1 End turn"
+  },
+  {
+   "step": 28,
+   "shot": "dice-phone-en-15.jpg",
+   "head": [],
+   "buttons": [
+    "Menu #menuBtn",
+    "Sound #muteBtn",
+    "Die 1, Used",
+    "Die 1, Used",
+    "Die 6, Used",
+    "Die 6",
+    "Die 4, Used",
+    "BladeAnyDamage = die",
+    "BladeAnyDamage = die",
+    "ShieldAnyBlock = die +2",
+    "HerbHeal die÷2+1",
+    "End turn #endBtn"
+   ],
+   "audit": [
+    "smalltap button.die.used \"Die 1, Used\" 27x27",
+    "smalltap button.die.used \"Die 6, Used\" 27x27",
+    "smalltap button.die.used \"Die 4, Used\" 27x27"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 48 / 50 3 Moss Rat 12 / 28 Chain 0 × Select a die Keep on reroll Deselect Turn 2 Your turn 1 damage dealt End now · HP 48 → 36 / 50 No dice can be placed now. End your turn. Blade Any Damage = die Blade Any Damage = die Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 0 End turn"
+  },
+  {
+   "step": 30,
+   "shot": "dice-phone-en-16.jpg",
+   "head": [
+    "PausedKeep playing\n     ",
+    "Paused"
+   ],
+   "buttons": [
+    "Keep playing #closeMenu",
+    "Full-screen display #screenMode",
+    "한국어",
+    "English",
+    "Save & return to campContinue this exped #saveLobby",
+    "Card effects and requirements",
+    "SoundSound effects #tgSnd",
+    "MusicA quiet tune #tgMus"
+   ],
+   "audit": [
+    "smalltap button.on \"English\" 73x33"
+   ],
+   "text": "Floor 1 Mossy Caves · Daily Run 0 5×3 Multi-hit Wanderer 48 / 50 3 Moss Rat 12 / 28 Chain 0 × Select a die Keep on reroll Deselect Turn 2 Your turn 1 damage dealt End now · HP 48 → 36 / 50 No dice can be placed now. End your turn. Blade Any Damage = die Blade Any Damage = die Shield Any Block = die +2 Herb Heal die÷2+1 Reroll 0 End turn Paused Keep playing Full-screen display Language 한국어 English Where you are Floor 1 · HP 48/50 Keep your dice, cards and progress. Save & return to camp Continue this expedition from the title Card effects and requirements Blade · Any Damage = die Blade · Any Damage = die Shield · Any Block = die +2 Herb · Even Heal die÷2+1 Sound Sound effects Music A quiet tu"
+  },
+  {
+   "step": 31,
+   "shot": "dice-phone-en-17.jpg",
+   "head": [
+    "Dice Dungeon"
+   ],
+   "buttons": [
+    "Winter #seaChip",
+    "PlayPlace dice on cards. Chain to hit ha #playBtn",
+    "Wanderer",
+    "Guardian, Locked",
+    "Gambler, Locked",
+    "Alchemist, Locked",
+    "Map #mapBtn",
+    "Resume Daily1/1/2027 #dailyBtn",
+    "This WeekRich Start #weekBtn",
+    "0/18Achievements #achBtn",
+    "0/18Codex #codexBtn",
+    "How to Play #helpBtn",
+    "Settings #setBtn",
+    "Privacy Policy"
+   ],
+   "audit": [
+    "smalltap button#seaChip.tchip.sea \"Winter\" 81x27",
+    "smalltap a \"Privacy Policy\" 83x30"
+   ],
+   "text": "Dice Dungeon Fight by placing dice on cards First adventure 0 0 Winter Play Place dice on cards. Chain to hit harder. Wanderer Wanderer Lv 1 · No tricks, just a balanced start Map Resume Daily 1/1/2027 This Week Rich Start 0/18 Achievements 0/18 Codex How to Play Settings Privacy Policy"
+  },
+  {
+   "step": 32,
+   "shot": "dice-phone-en-18.jpg",
+   "head": [
+    "Weekly Challenge\n      T",
+    "Weekly Challenge"
+   ],
+   "buttons": [
+    "Close #weekClose",
+    "Play #weekPlay"
+   ],
+   "audit": [],
+   "text": "Dice Dungeon Fight by placing dice on cards First adventure 0 0 Winter Play Place dice on cards. Chain to hit harder. Wanderer Wanderer Lv 1 · No tricks, just a balanced start Map Resume Daily 1/1/2027 This Week Rich Start 0/18 Achievements 0/18 Codex How to Play Settings Privacy Policy Weekly Challenge This week, everyone runs the same dungeon with the same twist. You start as the Wanderer, and you can retry as often as you like. Rich Start Start with 120 gold, but shop prices +25% This twist lasts until 1/3/2027. A new one arrives on Monday, and missing a week costs you nothing. Close Play"
+  },
+  {
+   "step": 33,
+   "shot": "dice-phone-en-19.jpg",
+   "head": [
+    "A blessing before you go",
+    "A blessing before you go"
+   ],
+   "buttons": [
+    "Blessing60 goldReady to spend at the fir"
+   ],
+   "audit": [],
+   "text": "Dice Dungeon Fight by placing dice on cards First adventure 0 0 Winter Play Place dice on cards. Chain to hit harder. Wanderer Wanderer Lv 1 · No tricks, just a balanced start Map Resume Daily 1/1/2027 This Week Rich Start 0/18 Achievements 0/18 Codex How to Play Settings Privacy Policy A blessing before you go Wanderer · HP 50 / 50 The statue at the dungeon gate starts to glow. Pick one. Blessing 60 gold Ready to spend at the first shop Blessing Max HP −10, but two relics A risky but strong start Blessing +1 reroll on floors 1–5 A steadier early game"
+  }
+ ]
+}

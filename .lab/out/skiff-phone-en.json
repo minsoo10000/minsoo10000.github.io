@@ -1,0 +1,167 @@
+{
+ "errs": [
+  "warning Service Worker registration blocked by Playwright"
+ ],
+ "secs": 335,
+ "log": [
+  {
+   "step": 0,
+   "shot": "skiff-phone-en-00.jpg",
+   "head": [
+    "Moonlight Airmail"
+   ],
+   "buttons": [
+    "Game Box #gamebox-back",
+    "한국어 #lang",
+    "Sound #sound",
+    "Fly #play",
+    "Stamp book 0/12 #book"
+   ],
+   "audit": [],
+   "text": "Game Box 한국어 Moonlight Airmail One tap, a little farther, all the way to the moon. First flight. No rush, a missed ring costs nothing. Fly Stamp book 0/12"
+  },
+  {
+   "step": 1,
+   "shot": "skiff-phone-en-01.jpg",
+   "head": [
+    "Stamp bookFly 400 m to r",
+    "Stamp book"
+   ],
+   "buttons": [
+    "Close #albumClose"
+   ],
+   "audit": [],
+   "text": "Stamp book Fly 400 m to reach the first stop. 400 m 880 m 1,460 m 2,150 m 2,980 m 3,970 m 5,170 m 6,600 m 8,320 m 10,380 m 12,860 m 15,830 m Close"
+  },
+  {
+   "step": 5,
+   "shot": "skiff-phone-en-02.jpg",
+   "head": [],
+   "buttons": [
+    "Tap or press Space when something is on  #scene",
+    "Back to title #toTitle",
+    "Launch #launch"
+   ],
+   "audit": [],
+   "text": "Paper plane: Reach 400 m in one flight · best 0 m Tap to fly, or drag and let go for a stronger start. Launch"
+  },
+  {
+   "step": 9,
+   "shot": "skiff-phone-en-03.jpg",
+   "head": [],
+   "buttons": [],
+   "audit": [],
+   "text": "Stamp book Fly 400 m to reach the first stop. 400 m 880 m 1,460 m 2,150 m 2,980 m 3,970 m 5,170 m 6,600 m 8,320 m 10,380 m 12,860 m 15,830 m Close"
+  },
+  {
+   "step": 13,
+   "shot": "skiff-phone-en-04.jpg",
+   "head": [],
+   "buttons": [
+    "Tap or press Space when something is on  #scene",
+    "Pause #pause"
+   ],
+   "audit": [],
+   "text": "18m Next: Lantern Village, 381 m 3 Height 60 m ↑ +5.1 m/s Speed 72 m/s Reach 400 m in one flight · best 18 m"
+  },
+  {
+   "step": 15,
+   "shot": "skiff-phone-en-05.jpg",
+   "head": [
+    "PausedKeep flyingLand no",
+    "Paused"
+   ],
+   "buttons": [
+    "Keep flying #resume",
+    "Land now and get paid #land",
+    "Save and go to title #quit"
+   ],
+   "audit": [],
+   "text": "265m Next: Lantern Village, 134 m 53 Height 43 m ↓ −5.7 m/s Speed 57 m/s Reach 400 m in one flight · best 265 m Paused Keep flying Land now and get paid Save and go to title"
+  },
+  {
+   "step": 25,
+   "shot": "skiff-phone-en-06.jpg",
+   "head": [
+    "Moonlight Airmail"
+   ],
+   "buttons": [
+    "Game Box #gamebox-back",
+    "한국어 #lang",
+    "Sound #sound",
+    "Resume at 352 m #play",
+    "Stamp book 0/12 #book"
+   ],
+   "audit": [],
+   "text": "Game Box 한국어 Moonlight Airmail One tap, a little farther, all the way to the moon. Land once to set your first record. Resume at 352 m Stamp book 0/12"
+  },
+  {
+   "step": 31,
+   "shot": "skiff-phone-en-07.jpg",
+   "head": [
+    "Welcome to Lantern Villa",
+    "Welcome to Lantern Villa"
+   ],
+   "buttons": [
+    "Star WhistleShooting stars come three ti"
+   ],
+   "audit": [],
+   "text": "400m Next: Willow River, 479 m 95 Welcome to Lantern Village Mail delivered. Pick one gift for this flight. Star Whistle Shooting stars come three times as often Rocket Fuse Dash right now, and longer every time Wide Rings Catching is 30% easier"
+  },
+  {
+   "step": 42,
+   "shot": "skiff-phone-en-08.jpg",
+   "head": [
+    "First flight done!489 m+",
+    "489 m"
+   ],
+   "buttons": [
+    "Launcher 0Speed 56 → 5940",
+    "Wings 0Sinks 6.1 → 5.850",
+    "Co-pilot 0Saves 0 → 5% of misses60",
+    "Wind 0Push 100 → 107%55",
+    "Upgrade 4 times at once #upAll",
+    "Flight tips · reward 60 coins",
+    "Fly again #again",
+    "Title #home"
+   ],
+   "audit": [],
+   "text": "First flight done! 489 m +212 coins 1 caught, best combo 1 new stamps certificate! Lantern Village Upgrade for the next flight 212 Launcher 0 Speed 56 → 59 40 Wings 0 Sinks 6.1 → 5.8 50 Co-pilot 0 Saves 0 → 5% of misses 60 Wind 0 Push 100 → 107% 55 Upgrade 4 times at once Paper plane · Route certificate 1/4 ✓ 2 3 4 Catch 6 letter balloons · 0/6 Certificate earned! +40 coins Flight tips · reward 60 coins Paper plane Flying this Glider Certify the previous plane’s 4 routes Pioneer biplane After the one before Propeller racer After the one before Unarmed jet After the one before Stratosphere plane After the one before Fly again Title"
+  },
+  {
+   "step": 47,
+   "shot": "skiff-phone-en-09.jpg",
+   "head": [
+    "Landed26 m+5 coins · 854",
+    "26 m"
+   ],
+   "buttons": [
+    "Launcher 0Speed 56 → 5940",
+    "Wings 0Sinks 6.1 → 5.850",
+    "Co-pilot 0Saves 0 → 5% of misses60",
+    "Wind 0Push 100 → 107%55",
+    "Upgrade 4 times at once #upAll",
+    "Flight tips · reward 60 coins",
+    "Fly again #again",
+    "Title #home"
+   ],
+   "audit": [],
+   "text": "Landed 26 m +5 coins 854 m short of Willow River Upgrade for the next flight 217 Launcher 0 Speed 56 → 59 40 Wings 0 Sinks 6.1 → 5.8 50 Co-pilot 0 Saves 0 → 5% of misses 60 Wind 0 Push 100 → 107% 55 Upgrade 4 times at once Paper plane · Route certificate 1/4 ✓ 2 3 4 Catch 6 letter balloons · 0/6 Flight tips · reward 60 coins Paper plane Flying this Glider Certify the previous plane’s 4 routes Pioneer biplane After the one before Propeller racer After the one before Unarmed jet After the one before Stratosphere plane After the one before Fly again Title"
+  },
+  {
+   "step": 53,
+   "shot": "skiff-phone-en-10.jpg",
+   "head": [
+    "Landed26 m+5 coins · 854",
+    "26 m"
+   ],
+   "buttons": [
+    "Flight tips · reward 60 coins",
+    "Fly again #again",
+    "Title #home"
+   ],
+   "audit": [],
+   "text": "Landed 26 m +5 coins 854 m short of Willow River Upgrade for the next flight 25 Launcher 2 Speed 62 → 65 56 Wings 1 Sinks 5.8 → 5.5 59 Co-pilot 1 Saves 5 → 10% of misses 71 Wind 0 Push 100 → 107% 55 Paper plane · Route certificate 1/4 ✓ 2 3 4 Catch 6 letter balloons · 0/6 Flight tips · reward 60 coins Paper plane Flying this Glider Certify the previous plane’s 4 routes Pioneer biplane After the one before Propeller racer After the one before Unarmed jet After the one before Stratosphere plane After the one before Fly again Title"
+  }
+ ]
+}

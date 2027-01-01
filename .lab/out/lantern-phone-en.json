@@ -1,0 +1,411 @@
+{
+ "errs": [
+  "warning Service Worker registration blocked by Playwright"
+ ],
+ "secs": 103,
+ "log": [
+  {
+   "step": 0,
+   "shot": "lantern-phone-en-00.jpg",
+   "head": [
+    "Lantern Garden"
+   ],
+   "buttons": [
+    "한 #btnLang",
+    "Settings #btnSettings",
+    "Start AdventureOne tap and you're in #btnPlay",
+    "Upgrades0 #btnShop",
+    "Codex0/48 #btnGuide",
+    "Map #btnMap"
+   ],
+   "audit": [
+    "hangul-in-en button#btnLang.pill \"한\""
+   ],
+   "text": "한 Lantern Garden Summon lanterns, set them by the path and merge matching ones to hold the garden. First goal: merge a pair, then defend your first wave Start Adventure One tap and you're in Ready for your first adventure? 0 light shards Every chapter you clear adds a decoration to your garden New Year Festival New year blessing: +20% luck Days left: 5 Daily After stage 1-1 Weekly After stage 1-1 Upgrades 0 Codex 0/48 Map"
+  },
+  {
+   "step": 1,
+   "shot": "lantern-phone-en-01.jpg",
+   "head": [],
+   "buttons": [
+    "Auto #waveAuto",
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Skip #tipSkip",
+    "Lantern Garden battlefield #board",
+    "×6",
+    "Info",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Next › #readyNext",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×4184 #bSummon10",
+    "Upgrade #bKup",
+    "Start Wave #callBtn"
+   ],
+   "audit": [
+    "smalltap button.foe \"×6\" 51x30"
+   ],
+   "text": "20 200 0/10 Auto 1× First lantern · 1/4 Tap Summon to get a lantern. It appears on a free tile. A full garden keeps it in your hand below. Skip Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow 1-1 Next 1/10 ×6 Info This run → → → Next › Summon 40 Sure ★2 in 10 ×4 184 Upgrade Start Wave"
+  },
+  {
+   "step": 6,
+   "shot": "lantern-phone-en-02.jpg",
+   "head": [
+    "Recipes of this adventur",
+    "Recipes of this adventur"
+   ],
+   "buttons": [
+    "Got it #wbookClose"
+   ],
+   "audit": [],
+   "text": "20 160 0/10 Auto 2× First lantern · 2/4 Nice! Tap Summon once more. This one will be the same lantern. Skip Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Sparkle lantern! Acorn Cannon · Sparkle book 1/21 1-1 Next 1/10 ×6 Info Summon one more matching lantern New Year Festival: Luck +2 levels ▲ Lookout: +20% range, -10% damage. Cover both bends. This run → → → Next › Summon 44 Sure ★2 in 9 ×3 144 Upgrade Start Wave Recipes of this adventure Recipes are shuffled every time an adventure starts. Overlap the two parts once both have ★2 or more. The result keeps the higher star. Bee Queen Every fallen shadow hatches a bee Wherever a shadow falls, a new bee is b"
+  },
+  {
+   "step": 8,
+   "shot": "lantern-phone-en-03.jpg",
+   "head": [],
+   "buttons": [
+    "Auto #waveAuto",
+    "2× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Skip #tipSkip",
+    "Lantern Garden battlefield #board",
+    "×9",
+    "Info",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Next › #readyNext",
+    "Summon44Sure ★2 in 9 #bSummon",
+    "×3144 #bSummon10",
+    "Upgrade #bKup"
+   ],
+   "audit": [
+    "smalltap button.foe \"×9\" 51x30"
+   ],
+   "text": "20 160 1/10 Auto 2× First lantern · 4/4 The lanterns fight by themselves. Tap Summon again whenever you have the gold. Skip Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Blot · An ordinary inky shadow 1-1 Next 2/10 ×9 Info Defend wave 1 and grow your lanterns This run → → → Next › Summon 44 Sure ★2 in 9 ×3 144 Upgrade Incoming…"
+  },
+  {
+   "step": 10,
+   "shot": "lantern-phone-en-04.jpg",
+   "head": [
+    "Game Box\n    Paused1-1 ·",
+    "Paused"
+   ],
+   "buttons": [
+    "Resume #pResume",
+    "Home #pQuit",
+    "Sound #pSound",
+    "Music #pMusic",
+    "Damage numbers #pDmg",
+    "Screen shake #pShake",
+    "Auto-start waves #pAuto",
+    "Full screen #pFullscreen",
+    "End adventure #pRestart"
+   ],
+   "audit": [
+    "smalltap button#pSound.sw.on \"Sound\" 50x28",
+    "smalltap button#pMusic.sw.on \"Music\" 50x28",
+    "smalltap button#pDmg.sw.on \"Damage numbers\" 50x28",
+    "smalltap button#pShake.sw.on \"Screen shake\" 50x28",
+    "smalltap button#pAuto.sw \"Auto-start waves\" 50x28"
+   ],
+   "text": "20 160 1/10 Auto 2× First lantern · 4/4 The lanterns fight by themselves. Tap Summon again whenever you have the gold. Skip Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Blot · An ordinary inky shadow 1-1 Next 2/10 ×9 Info Defend wave 1 and grow your lanterns This run → → → Next › Summon 44 Sure ★2 in 9 ×3 144 Upgrade Incoming… Paused 1-1 · Wave 1 / 10 1 lantern · 20 light · 160 gold Resume Home Sound Music Damage numbers Screen shake Auto-start waves Full screen End adventure"
+  },
+  {
+   "step": 11,
+   "shot": "lantern-phone-en-05.jpg",
+   "head": [
+    "Game Box\n    Paused1-1 ·",
+    "Paused"
+   ],
+   "buttons": [
+    "Resume #pResume",
+    "Home #pQuit",
+    "Sound #pSound",
+    "Music #pMusic",
+    "Damage numbers #pDmg",
+    "Screen shake #pShake",
+    "Auto-start waves #pAuto",
+    "Full screen #pFullscreen",
+    "Tap again to end the adventure #pRestart"
+   ],
+   "audit": [
+    "smalltap button#pSound.sw.on \"Sound\" 50x28",
+    "smalltap button#pMusic.sw.on \"Music\" 50x28",
+    "smalltap button#pDmg.sw.on \"Damage numbers\" 50x28",
+    "smalltap button#pShake.sw.on \"Screen shake\" 50x28",
+    "smalltap button#pAuto.sw \"Auto-start waves\" 50x28"
+   ],
+   "text": "20 160 1/10 Auto 2× First lantern · 4/4 The lanterns fight by themselves. Tap Summon again whenever you have the gold. Skip Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Blot · An ordinary inky shadow 1-1 Next 2/10 ×9 Info Defend wave 1 and grow your lanterns This run → → → Next › Summon 44 Sure ★2 in 9 ×3 144 Upgrade Incoming… Paused 1-1 · Wave 1 / 10 1 lantern · 20 light · 160 gold Resume Home Sound Music Damage numbers Screen shake Auto-start waves Full screen Tap again to end the adventure"
+  },
+  {
+   "step": 12,
+   "shot": "lantern-phone-en-06.jpg",
+   "head": [
+    "Adventure over\n    \n    ",
+    "Adventure over"
+   ],
+   "buttons": [
+    "New Adventure #eNext",
+    "Home #eMaps"
+   ],
+   "audit": [],
+   "text": "20 160 1/10 Auto 2× First lantern · 4/4 The lanterns fight by themselves. Tap Summon again whenever you have the gold. Skip Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Blot · An ordinary inky shadow 1-1 Next 2/10 ×9 Info Defend wave 1 and grow your lanterns This run → → → Next › Summon 44 Sure ★2 in 9 ×3 144 Upgrade Incoming… Adventure over You reached 1-1 +1 light shards (includes 1 for the wave reached) Wave reached 1 / waves cleared 0 New Adventure Home"
+  },
+  {
+   "step": 20,
+   "shot": "lantern-phone-en-07.jpg",
+   "head": [],
+   "buttons": [
+    "Auto #waveAuto",
+    "3× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Skip #tipSkip",
+    "Lantern Garden battlefield #board",
+    "✕ #kupClose",
+    "Upgrade30",
+    "Upgrade30",
+    "Recipes of this adventureGoblin Fire · L"
+   ],
+   "audit": [],
+   "text": "20 200 0/10 Auto 3× First lantern · 1/4 Tap Summon to get a lantern. It appears on a free tile. A full garden keeps it in your hand below. Skip Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Upgrade by type 200 ✕ Ember Sprout Lv 0 Upgrade 30 Acorn Cannon Lv 0 Upgrade 30 Recipes of this adventure Goblin Fire · Lucky Fox · Noon Sun Legendary lanterns Overlap two different wonders with ★6 or more to make a legend. Which one you get changes every adventure. Blot · HP 50 · An ordinary inky shadow · Cover a long section of a bend from the inside"
+  },
+  {
+   "step": 23,
+   "shot": "lantern-phone-en-08.jpg",
+   "head": [],
+   "buttons": [
+    "Auto #waveAuto",
+    "3× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Lantern Garden battlefield #board",
+    "✕ #kupClose",
+    "Upgrade43",
+    "Upgrade30",
+    "Recipes of this adventureGoblin Fire · L"
+   ],
+   "audit": [],
+   "text": "20 170 0/10 Auto 3× First goal · summon a lantern onto an empty tile Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Upgrade by type 170 ✕ Ember Sprout Lv 1 Upgrade 43 Acorn Cannon Lv 0 Upgrade 30 Recipes of this adventure Goblin Fire · Lucky Fox · Noon Sun Legendary lanterns Overlap two different wonders with ★6 or more to make a legend. Which one you get changes every adventure. Ember Sprout Lv 1 · ★1 basic attack 14 → 16"
+  },
+  {
+   "step": 29,
+   "shot": "lantern-phone-en-09.jpg",
+   "head": [],
+   "buttons": [
+    "Auto #waveAuto",
+    "3× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Lantern Garden battlefield #board",
+    "×6",
+    "Info",
+    "Tactical layouts A / B",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Next › #readyNext",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×284 #bSummon10",
+    "Upgrade #bKup",
+    "Start Wave #callBtn"
+   ],
+   "audit": [
+    "smalltap button.foe \"×6\" 51x30"
+   ],
+   "text": "20 127 0/10 Auto 3× First goal · summon a lantern onto an empty tile Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend 1-1 Next 1/10 ×6 Info First goal · summon a lantern onto an empty tile New Year Festival: Luck +2 levels ▲ Lookout: +20% range, -10% damage. Cover both bends. Tactical layouts A / B This run → → → Next › Summon 40 Sure ★2 in 10 ×2 84 Upgrade Start Wave Ember Sprout Lv 2 · ★1 basic attack 16 → 17"
+  },
+  {
+   "step": 40,
+   "shot": "lantern-phone-en-10.jpg",
+   "head": [],
+   "buttons": [
+    "Auto #waveAuto",
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Lantern Garden battlefield #board",
+    "×6",
+    "Info",
+    "Tactical layouts A / B",
+    "Save A #saveFormationA",
+    "Save B #saveFormationB",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Next › #readyNext"
+   ],
+   "audit": [
+    "clipped div#nextGoal.nextGoal \"Ready · start the wave and earn your fir\"",
+    "smalltap button.foe \"×6\" 51x30"
+   ],
+   "text": "20 87 0/10 Auto 1× Ready · start the wave and earn your first reward · Next enemy: Blot Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend 1-1 Next 1/10 ×6 Info Ready · start the wave and earn your first reward · Next enemy: Blot New Year Festival: Luck +2 levels ▲ Lookout: +20% range, -10% damage. Cover both bends. Tactical layouts A / B Save between waves, try a new layout, then restore in one tap. Save again after merging or selling lanterns. Save A Place A Save B Place B This run → → → Next › Summon 44 Sure ★2 in 9 ×2 92 Upgrade Start Wave Ember Sprout Lv 2 · ★1 basic attack 16 → 17"
+  },
+  {
+   "step": 42,
+   "shot": "lantern-phone-en-11.jpg",
+   "head": [],
+   "buttons": [
+    "Auto #waveAuto",
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Lantern Garden battlefield #board",
+    "×6",
+    "Info",
+    "Tactical layouts A / B",
+    "Save A #saveFormationA",
+    "Save B #saveFormationB",
+    "Place B #useFormationB",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Next › #readyNext"
+   ],
+   "audit": [
+    "clipped div#nextGoal.nextGoal \"Ready · start the wave and earn your fir\"",
+    "smalltap button.foe \"×6\" 51x30"
+   ],
+   "text": "20 87 0/10 Auto 1× Ready · start the wave and earn your first reward · Next enemy: Blot Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend 1-1 Next 1/10 ×6 Info Ready · start the wave and earn your first reward · Next enemy: Blot New Year Festival: Luck +2 levels ▲ Lookout: +20% range, -10% damage. Cover both bends. Tactical layouts A / B Save between waves, try a new layout, then restore in one tap. Save again after merging or selling lanterns. Save A Place A Save B Place B This run → → → Next › Summon 44 Sure ★2 in 9 ×2 92 Upgrade Start Wave Layout B saved"
+  },
+  {
+   "step": 53,
+   "shot": "lantern-phone-en-12.jpg",
+   "head": [],
+   "buttons": [
+    "Auto #waveAuto",
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Lantern Garden battlefield #board",
+    "×6",
+    "Info",
+    "Tactical layouts A / B",
+    "Save A #saveFormationA",
+    "Place A #useFormationA",
+    "Save B #saveFormationB",
+    "Place B #useFormationB",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Next › #readyNext"
+   ],
+   "audit": [
+    "clipped div#nextGoal.nextGoal \"Ready · start the wave and earn your fir\"",
+    "smalltap button.foe \"×6\" 51x30"
+   ],
+   "text": "20 87 0/10 Auto 1× Ready · start the wave and earn your first reward · Next enemy: Blot Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend 1-1 Next 1/10 ×6 Info Ready · start the wave and earn your first reward · Next enemy: Blot New Year Festival: Luck +2 levels ▲ Lookout: +20% range, -10% damage. Cover both bends. Tactical layouts A / B Save between waves, try a new layout, then restore in one tap. Save again after merging or selling lanterns. Save A Place A Save B Place B This run → → → Next › Summon 44 Sure ★2 in 9 ×2 92 Upgrade Start Wave Layout A saved"
+  },
+  {
+   "step": 55,
+   "shot": "lantern-phone-en-13.jpg",
+   "head": [],
+   "buttons": [
+    "Auto #waveAuto",
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Lantern Garden battlefield #board",
+    "×9",
+    "Info",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Next › #readyNext",
+    "Summon44Sure ★2 in 9 #bSummon",
+    "Upgrade #bKup"
+   ],
+   "audit": [
+    "smalltap button.foe \"×9\" 51x30"
+   ],
+   "text": "20 87 1/10 Auto 1× Defend wave 1 and grow your lanterns Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Blot · An ordinary inky shadow 1-1 Next 2/10 ×9 Info Defend wave 1 and grow your lanterns This run → → → Next › Summon 44 Sure ★2 in 9 ×2 92 Upgrade Incoming… Layout A saved"
+  },
+  {
+   "step": 62,
+   "shot": "lantern-phone-en-14.jpg",
+   "head": [
+    "Lantern Garden"
+   ],
+   "buttons": [
+    "한 #btnLang",
+    "Settings #btnSettings",
+    "Start AdventureOne tap and you're in #btnPlay",
+    "Claim",
+    "Upgrades2 #btnShop",
+    "Codex1/48 #btnGuide",
+    "Map #btnMap"
+   ],
+   "audit": [
+    "hangul-in-en button#btnLang.pill \"한\""
+   ],
+   "text": "한 Lantern Garden Summon lanterns, set them by the path and merge matching ones to hold the garden. First goal: merge a pair, then defend your first wave Start Adventure One tap and you're in Daily gift · day 1 Light shards +5 Claim Ready for your first adventure? 2 light shards Every chapter you clear adds a decoration to your garden New Year Festival New year blessing: +20% luck Days left: 5 · best this season 1-1 Daily After stage 1-1 Weekly After stage 1-1 Upgrades 2 Codex 1/48 Map Layout A saved"
+  },
+  {
+   "step": 67,
+   "shot": "lantern-phone-en-15.jpg",
+   "head": [],
+   "buttons": [
+    "Auto #waveAuto",
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Lantern Garden battlefield #board",
+    "×6",
+    "Info",
+    "Tactical layouts A / B",
+    "Ready now+→★2→→ #readyItems",
+    "+→★2",
+    "→",
+    "→",
+    "Next › #readyNext",
+    "Upgrade #bKup",
+    "Start Wave #callBtn"
+   ],
+   "audit": [
+    "clipped div#nextGoal.nextGoal \"Ready · start the wave and earn your fir\"",
+    "smalltap button.foe \"×6\" 51x30"
+   ],
+   "text": "20 16 0/10 Auto 1× Ready · start the wave and earn your first reward · Next enemy: Blot Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow New buddy pair! High Lookout 1-1 Next 1/10 ×6 Info Ready · start the wave and earn your first reward · Next enemy: Blot New Year Festival: Luck +2 levels ▲ Lookout: +20% range, -10% damage. Cover both bends. Tactical layouts A / B Ready now + → ★2 → → Next › Summon 56 Sure ★2 in 6 ×2 116 Upgrade Start Wave Layout A saved"
+  },
+  {
+   "step": 68,
+   "shot": "lantern-phone-en-16.jpg",
+   "head": [],
+   "buttons": [
+    "Auto #waveAuto",
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Lantern Garden battlefield #board",
+    "×6",
+    "Info",
+    "Tactical layouts A / B",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Next › #readyNext",
+    "Upgrade #bKup",
+    "Start Wave #callBtn"
+   ],
+   "audit": [
+    "clipped div#nextGoal.nextGoal \"Ready · start the wave and earn your fir\"",
+    "smalltap button.foe \"×6\" 51x30"
+   ],
+   "text": "20 16 0/10 Auto 1× Ready · start the wave and earn your first reward · Next enemy: Blot Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow New buddy pair! High Lookout 1-1 Next 1/10 ×6 Info Ready · start the wave and earn your first reward · Next enemy: Blot New Year Festival: Luck +2 levels ▲ Lookout: +20% range, -10% damage. Cover both bends. Tactical layouts A / B This run → → → Next › Summon 56 Sure ★2 in 6 ×2 116 Upgrade Start Wave Layout A saved"
+  }
+ ]
+}

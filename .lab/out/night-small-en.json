@@ -1,0 +1,274 @@
+{
+ "errs": [],
+ "secs": 196,
+ "log": [
+  {
+   "step": 0,
+   "shot": "night-small-en-00.jpg",
+   "head": [
+    "Alley Market",
+    "Night Stall Tour"
+   ],
+   "buttons": [
+    "Open Stall #main",
+    "Daily night #secondary",
+    "Game Box #nightBoxBack"
+   ],
+   "audit": [],
+   "text": "Alley Market Arrange Take a break 1-1 20 0 / 49 Tap a guest: the owner cooks and serves Kitchen Serving Guests Cook Tonight only 12 Server Tonight only 12 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all Cook first ▶▶ Faster Night Stall Tour Tap a guest: the owner walks to a stove, cooks and delivers their meal. Hire a cook and server to run both jobs automatically. Open Stall Daily night Game Box"
+  },
+  {
+   "step": 1,
+   "shot": "night-small-en-01.jpg",
+   "head": [
+    "Alley Market"
+   ],
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Tap the floor to move the owner, or a gu #scene",
+    "Kitchen",
+    "Serving",
+    "Guests",
+    "CookTonight only12",
+    "ServerTonight only12",
+    "Shelf 0Full shelf, better prices20",
+    "Upgrade allCook first #investAll",
+    "▶▶ Faster #interact"
+   ],
+   "audit": [],
+   "text": "Alley Market Arrange Take a break 1-1 20 0 / 49 Tap a guest: the owner cooks and serves Kitchen Serving Guests Cook Tonight only 12 Server Tonight only 12 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all Cook first ▶▶ Faster"
+  },
+  {
+   "step": 2,
+   "shot": "night-small-en-02.jpg",
+   "head": [
+    "Alley Market"
+   ],
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Tap the floor to move the owner, or a gu #scene",
+    "Kitchen",
+    "Serving",
+    "Guests",
+    "▶▶ Faster #interact"
+   ],
+   "audit": [],
+   "text": "Alley Market Arrange Take a break 1-1 8 0 / 49 Your helper is here Kitchen Serving Guests Cook 1 Tonight only 20 Server Tonight only 20 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all 12 for Server ▶▶ Faster"
+  },
+  {
+   "step": 6,
+   "shot": "night-small-en-03.jpg",
+   "head": [
+    "Alley Market"
+   ],
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Tap the floor to move the owner, or a gu #scene",
+    "Kitchen",
+    "Serving",
+    "Guests",
+    "▶ Easy pace #interact"
+   ],
+   "audit": [],
+   "text": "Alley Market Arrange Take a break 1-1 11 3 / 49 Tap a guest: the owner cooks and serves Kitchen Serving Guests Cook 1 Tonight only 20 Server Tonight only 20 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all 9 for Server ▶ Easy pace"
+  },
+  {
+   "step": 12,
+   "shot": "night-small-en-04.jpg",
+   "head": [
+    "Alley Market",
+    "Take a break"
+   ],
+   "buttons": [
+    "Tour map",
+    "Menu book",
+    "Music · On",
+    "Sound effects · On",
+    "Reduce motion · Off",
+    "Call last night’s crew back · On",
+    "한국어",
+    "Keep serving #main",
+    "Game Box #nightBoxBack"
+   ],
+   "audit": [],
+   "text": "Alley Market Arrange Take a break 1-1 14 6 / 49 Tap a guest: the owner cooks and serves Kitchen Serving Guests Cook 1 Tonight only 20 Server Tonight only 20 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all 6 for Server ▶▶ Faster Take a break Tap a guest to serve them. Tap a stall or the counter to help there. Tour map Menu book Music · On Sound effects · On Reduce motion · Off Call last night’s crew back · On 한국어 Keep serving Game Box"
+  },
+  {
+   "step": 19,
+   "shot": "night-small-en-05.jpg",
+   "head": [
+    "Alley Market",
+    "Take a break"
+   ],
+   "buttons": [
+    "Tour map",
+    "Menu book",
+    "Music · On",
+    "Sound effects · On",
+    "Reduce motion · On",
+    "Call last night’s crew back · On",
+    "한국어",
+    "Keep serving #main",
+    "Game Box #nightBoxBack"
+   ],
+   "audit": [],
+   "text": "Alley Market Arrange Take a break 1-1 17 9 / 49 Tap a guest: the owner cooks and serves Kitchen Serving Guests Cook 1 Tonight only 20 Server Tonight only 20 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all 3 for Server ▶ Easy pace Take a break Tap a guest to serve them. Tap a stall or the counter to help there. Tour map Menu book Music · On Sound effects · On Reduce motion · On Call last night’s crew back · On 한국어 Keep serving Game Box"
+  },
+  {
+   "step": 20,
+   "shot": "night-small-en-06.jpg",
+   "head": [
+    "Alley Market",
+    "Menu book"
+   ],
+   "buttons": [
+    "Permanent boosts · 0",
+    "Back to market #main"
+   ],
+   "audit": [],
+   "text": "Alley Market Arrange Take a break 1-1 17 9 / 49 Tap a guest: the owner cooks and serves Kitchen Serving Guests Cook 1 Tonight only 20 Server Tonight only 20 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all 3 for Server ▶ Easy pace Menu book The more you serve, the more it sells for Permanent boosts · 0 Fish Cake 0 served Rice Cakes 0 served Sweet Pancake 0 served Rice Punch 0 served Fish Bun 0 served Sweet Potato 0 served Moon Dumpling 0 served Awning · 10 ★Paper lanterns · 25 ★Owner hat · 45 ★Sign style · 70 ★Helper outfit · 100 ★Golden stall · 144 ★ Daily ingredient box Open free box Back to market"
+  },
+  {
+   "step": 27,
+   "shot": "night-small-en-07.jpg",
+   "head": [
+    "Alley Market",
+    "Tour map"
+   ],
+   "buttons": [
+    "Permanent boosts · 0",
+    "Back to market #main"
+   ],
+   "audit": [],
+   "text": "Alley Market Arrange Take a break 1-1 17 9 / 49 Tap a guest: the owner cooks and serves Kitchen Serving Guests Cook 1 Tonight only 20 Server Tonight only 20 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all 3 for Server ▶ Easy pace Tour map ★ 0 / 144 · Farthest night reached – Permanent boosts · 0 Alley Market 1 2 3 4 5 6 7 8 0/24 Harbor Pier 1 2 3 4 5 6 7 8 0/24 Riverside Fireworks 1 2 3 4 5 6 7 8 0/24 Temple Trail 1 2 3 4 5 6 7 8 0/24 Snow Festival 1 2 3 4 5 6 7 8 0/24 Moon Market 1 2 3 4 5 6 7 8 0/24 Awning · 10 ★Paper lanterns · 25 ★Owner hat · 45 ★Sign style · 70 ★Helper outfit · 100 ★Golden stall · 144 ★ Daily ingredient box Open free box Back to market"
+  },
+  {
+   "step": 35,
+   "shot": "night-small-en-08.jpg",
+   "head": [
+    "Alley Market"
+   ],
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Arrange equipment: arrows select an avai #scene",
+    "Done #liveLayoutDone",
+    "Keyboard layout #liveLayoutKeyboard",
+    "Kitchen",
+    "Serving",
+    "Guests",
+    "▶▶ Faster #interact"
+   ],
+   "audit": [
+    "smalltap a#liveLayoutKeyboard \"Keyboard layout\" 98x14"
+   ],
+   "text": "Alley Market Arrange Take a break 1-1 17 9 / 49 Fish Cake #1 Counter 1 Done Tap a bright spot · still open · Keyboard layout Arranging · tap a bright spot to move Kitchen Serving Guests Cook 1 Tonight only 20 Server Tonight only 20 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all 3 for Server ▶▶ Faster"
+  },
+  {
+   "step": 36,
+   "shot": "night-small-en-09.jpg",
+   "head": [
+    "Alley Market"
+   ],
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Arrange equipment: arrows select an avai #scene",
+    "Done #liveLayoutDone",
+    "Keyboard layout #liveLayoutKeyboard",
+    "Kitchen",
+    "Serving",
+    "Guests",
+    "Cook 1Tonight only20",
+    "ServerTonight only20",
+    "Shelf 0Full shelf, better prices20",
+    "Upgrade allServer first #investAll",
+    "▶ Easy pace #interact"
+   ],
+   "audit": [
+    "smalltap a#liveLayoutKeyboard \"Keyboard layout\" 98x14"
+   ],
+   "text": "Alley Market Arrange Take a break 1-1 21 13 / 49 Fish Cake #1 Counter 1 Done Tap a bright spot · still open · Keyboard layout Arranging · tap a bright spot to move Kitchen Serving Guests Cook 1 Tonight only 20 Server Tonight only 20 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all Server first ▶ Easy pace"
+  },
+  {
+   "step": 38,
+   "shot": "night-small-en-10.jpg",
+   "head": [
+    "Alley Market"
+   ],
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Arrange equipment: arrows select an avai #scene",
+    "Done #liveLayoutDone",
+    "Keyboard layout #liveLayoutKeyboard",
+    "Kitchen",
+    "Serving",
+    "Guests",
+    "Cook 1Tonight only20",
+    "ServerTonight only20",
+    "Shelf 0Full shelf, better prices20",
+    "Upgrade allServer first #investAll",
+    "▶▶ Faster #interact"
+   ],
+   "audit": [
+    "smalltap a#liveLayoutKeyboard \"Keyboard layout\" 98x14"
+   ],
+   "text": "Alley Market Arrange Take a break 1-1 24 16 / 49 Fish Cake #1 Counter 1 Done Tap a bright spot · still open · Keyboard layout Arranging · tap a bright spot to move Kitchen Serving Guests Cook 1 Tonight only 20 Server Tonight only 20 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all Server first ▶▶ Faster"
+  },
+  {
+   "step": 39,
+   "shot": "night-small-en-11.jpg",
+   "head": [
+    "Alley Market"
+   ],
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Arrange equipment: arrows select an avai #scene",
+    "Done #liveLayoutDone",
+    "Keyboard layout #liveLayoutKeyboard",
+    "Kitchen",
+    "Serving",
+    "Guests",
+    "Cook 1Tonight only20",
+    "ServerTonight only20",
+    "Fire 0Cooks faster25",
+    "Shelf 0Full shelf, better prices20",
+    "Upgrade allServer first #investAll",
+    "▶▶ Faster #interact"
+   ],
+   "audit": [
+    "clipped b \"Rice Cakes\"",
+    "smalltap a#liveLayoutKeyboard \"Keyboard layout\" 98x14"
+   ],
+   "text": "Alley Market Arrange Take a break 1-1 27 19 / 49 Fish Cake #1 Counter 1 Done Tap a bright spot · still open · Keyboard layout Arranging · tap a bright spot to move Kitchen Serving Guests Cook 1 Tonight only 20 Server Tonight only 20 Fire 0 Cooks faster 25 Shelf 0 Full shelf, better prices 20 Upgrade all Server first ▶▶ Faster"
+  },
+  {
+   "step": 44,
+   "shot": "night-small-en-12.jpg",
+   "head": [
+    "Alley Market"
+   ],
+   "buttons": [
+    "Arrange #liveArrange",
+    "Take a break #pause",
+    "Arrange equipment: arrows select an avai #scene",
+    "Done #liveLayoutDone",
+    "Keyboard layout #liveLayoutKeyboard",
+    "Kitchen",
+    "Serving",
+    "Guests",
+    "▶ Easy pace #interact"
+   ],
+   "audit": [
+    "clipped b \"Rice Cakes\"",
+    "smalltap a#liveLayoutKeyboard \"Keyboard layout\" 98x14"
+   ],
+   "text": "Alley Market Arrange Take a break 1-1 1 23 / 49 Fish Cake #1 Counter 1 Done Tap a bright spot · still open · Keyboard layout Arranging · tap a bright spot to move Kitchen Serving Guests Cook 1 20 Server 20 Fire 0 25 Shelf 0 20 Taste 1 37 Sign 0 35 Speed 0 150 Rice Cakes 40 Upgrade all 19 for Server ▶ Easy pace"
+  }
+ ]
+}

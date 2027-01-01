@@ -1,0 +1,309 @@
+{
+ "errs": [],
+ "secs": 101,
+ "log": [
+  {
+   "step": 0,
+   "shot": "bounce-small-en-00.jpg",
+   "head": [
+    "Bounce Brigade"
+   ],
+   "buttons": [
+    "PlayOne tap and you're bouncing #btnPlay",
+    "Same-board practice #btnPractice",
+    "Map #btnMap",
+    "Shop #btnShop",
+    "Daily #btnDaily",
+    "Book #btnCodex",
+    "Settings #btnSettings",
+    "Weekly run #btnWeek"
+   ],
+   "audit": [],
+   "text": "Rookie 1 🍬 0 ❄️ Winter Bounce Brigade Bounce off the walls to reach the bricks behind. Play One tap and you're bouncing Same-board practice Map Shop Daily Book Settings This week's rule · changes every Monday Crumbly wall Once a quarter is left, bricks take ×2 damage Weekly run Quests · 3"
+  },
+  {
+   "step": 1,
+   "shot": "bounce-small-en-01.jpg",
+   "head": [],
+   "buttons": [
+    "Pause #btnPause",
+    "×1 #btnSpeed"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 Optional bonus · 🍬⁠23 Clear within 6 shots 0 Pause Bricks + crates: 100 left Required clear · every brick and crate Next ×10 Hold to aim, let go to fire ×1"
+  },
+  {
+   "step": 2,
+   "shot": "bounce-small-en-02.jpg",
+   "head": [
+    "Game Box\n    Expedition ",
+    "Paused"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Effects on #pauseMotion",
+    "Full screen #pauseFull",
+    "Resume #btnResume",
+    "Home (saved) #btnHome",
+    "End here (next run from 1) #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 Optional bonus · 🍬⁠23 Clear within 6 shots 0 Pause Bricks + crates: 100 left Required clear · every brick and crate Next ×10 Hold to aim, let go to fire ×1 EXPEDITION MENU Paused The expedition is paused. Change settings without leaving your run. Sound on Effects on Full screen Drag to aim and release to fire Your game is saved. If you end here, the next run starts at stage 1. Resume Home (saved) End here (next run from 1)"
+  },
+  {
+   "step": 13,
+   "shot": "bounce-small-en-03.jpg",
+   "head": [
+    "Stopped at stage 1"
+   ],
+   "buttons": [
+    "Start again from stage 1 #btnAgain",
+    "Upgrade in the shop #btnResShop",
+    "Details",
+    "Practise this board (no rewards) #btnPracticeAgain",
+    "Home #btnMenu"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 Optional bonus · 🍬⁠23 Clear within 6 shots 0 Pause Bricks + crates: 100 left Next ×10 ×2 Stopped at stage 1 0 Next time from stage 1. Candy and upgrades stay. Candy +15 · 15 in all · 15 more for Power Start again from stage 1 Upgrade in the shop Details Practise this board (no rewards) Home"
+  },
+  {
+   "step": 14,
+   "shot": "bounce-small-en-04.jpg",
+   "head": [
+    "Stopped at stage 1"
+   ],
+   "buttons": [
+    "Start again from stage 1 #btnAgain",
+    "Upgrade in the shop #btnResShop",
+    "Details"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 Optional bonus · 🍬⁠23 Clear within 6 shots 0 Pause Bricks + crates: 100 left Next ×10 ×2 Stopped at stage 1 0 Next time from stage 1. Candy and upgrades stay. Candy +15 · 15 in all · 15 more for Power Start again from stage 1 Upgrade in the shop Details 3/3 Hearts 10 Balls 0 Best shot 0 Most in one shot Quest done: Grow to 10 balls (+40 XP) Rookie 1 +45 XP · 🍬 +15 Opens at rank 2: Thunder ball boost New in the book: Squishy New in the book: Boombug New in the book: Flutterbat New in the book: Heart orb Practise this board (no rewards) Home"
+  },
+  {
+   "step": 16,
+   "shot": "bounce-small-en-05.jpg",
+   "head": [
+    "Bounce Brigade"
+   ],
+   "buttons": [
+    "Stage 1Meadow #btnPlay",
+    "Claim",
+    "Same-board practice #btnPractice",
+    "Map #btnMap",
+    "Shop #btnShop",
+    "Daily #btnDaily",
+    "Book #btnCodex",
+    "Settings #btnSettings",
+    "Weekly run #btnWeek",
+    "Quests · 3"
+   ],
+   "audit": [],
+   "text": "Rookie 1 🍬 15 ❄️ Winter Bounce Brigade Stage 1 Meadow Daily gift · day 1 🍬 20 Claim Same-board practice Next goal: Create 2 fused balls 0/2 → 🍬 +200 Map Shop Daily Book Settings This week's rule · changes every Monday Crumbly wall Once a quarter is left, bricks take ×2 damage Weekly run Quests · 3"
+  },
+  {
+   "step": 17,
+   "shot": "bounce-small-en-06.jpg",
+   "head": [
+    "Bounce Brigade"
+   ],
+   "buttons": [
+    "Stage 1Meadow #btnPlay",
+    "Same-board practice #btnPractice",
+    "Map #btnMap",
+    "Shop● #btnShop",
+    "Daily #btnDaily",
+    "Book #btnCodex",
+    "Settings #btnSettings",
+    "Weekly run #btnWeek",
+    "Quests · 3"
+   ],
+   "audit": [],
+   "text": "Rookie 1 🍬 35 ❄️ Winter Bounce Brigade Stage 1 Meadow ✓ Gift collected today Next visit: 🍬 30 Same-board practice Next goal: Create 2 fused balls 0/2 → 🍬 +200 Map Shop ● Daily Book Settings This week's rule · changes every Monday Crumbly wall Once a quarter is left, bricks take ×2 damage Weekly run Quests · 3"
+  },
+  {
+   "step": 21,
+   "shot": "bounce-small-en-07.jpg",
+   "head": [
+    "Game Box\n    Expedition ",
+    "Paused"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Calm effects #pauseMotion",
+    "Full screen #pauseFull",
+    "Resume #btnResume",
+    "Home (saved) #btnHome",
+    "End here (next run from 1) #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 Optional bonus · 🍬⁠23 Clear within 6 shots 0 Pause Bricks + crates: 100 left Required clear · every brick and crate Next ×10 Hold to aim, let go to fire ×4 EXPEDITION MENU Paused The expedition is paused. Change settings without leaving your run. Sound on Calm effects Full screen Drag to aim and release to fire Your game is saved. If you end here, the next run starts at stage 1. Resume Home (saved) End here (next run from 1)"
+  },
+  {
+   "step": 23,
+   "shot": "bounce-small-en-08.jpg",
+   "head": [
+    "Shop"
+   ],
+   "buttons": [
+    "Back",
+    "🍬 30"
+   ],
+   "audit": [],
+   "text": "Back Shop 🍬 35 Candy 35 · enough to raise Power (30) The further you get, the more candy you earn. Boosts never max out, and each level costs a little more. Shop boosts apply to stage expeditions. Daily and weekly expeditions use fixed conditions. Power Lv 0 Next level: Every ball deals ×1.2 damage (it stacks) Damage ×1 → Damage ×1.2 Candy after purchase: 5 🍬 30 Starting balls Lv 0 Next level: Starting balls +1 Start balls 10 → Start balls 11 Need 5 more candy 🍬 40 Hearts Lv 0 Next level: Max hearts +1 Start hearts 3 → Start hearts 4 Need 85 more candy 🍬 120 Candy bonus Lv 0 Next level: Candy earned +10% Candy +0% → Candy +10% Need 25 more candy 🍬 60 Reroll Lv 0 Next level: +1 boost rer"
+  },
+  {
+   "step": 24,
+   "shot": "bounce-small-en-09.jpg",
+   "head": [
+    "Shop"
+   ],
+   "buttons": [
+    "Back"
+   ],
+   "audit": [],
+   "text": "Back Shop 🍬 5 Candy 5 · 30 more for Power The further you get, the more candy you earn. Boosts never max out, and each level costs a little more. Shop boosts apply to stage expeditions. Daily and weekly expeditions use fixed conditions. Power Lv 1 Next level: Every ball deals ×1.2 damage (it stacks) Damage ×1.2 → Damage ×1.44 Need 30 more candy 🍬 35 Starting balls Lv 0 Next level: Starting balls +1 Start balls 10 → Start balls 11 Need 35 more candy 🍬 40 Hearts Lv 0 Next level: Max hearts +1 Start hearts 3 → Start hearts 4 Need 115 more candy 🍬 120 Candy bonus Lv 0 Next level: Candy earned +10% Candy +0% → Candy +10% Need 55 more candy 🍬 60 Reroll Lv 0 Next level: +1 boost reroll per boa"
+  },
+  {
+   "step": 27,
+   "shot": "bounce-small-en-10.jpg",
+   "head": [
+    "Game Box\n    Expedition ",
+    "Paused"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Calm effects #pauseMotion",
+    "Full screen #pauseFull",
+    "Resume #btnResume",
+    "Home (saved) #btnHome",
+    "End here and collect #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 0 Pause Bricks + crates: 100 left Required clear · every brick and crate Next ×10 Hold to aim, let go to fire ×4 EXPEDITION MENU Paused The expedition is paused. Change settings without leaving your run. Sound on Calm effects Full screen Drag to aim and release to fire Your game is saved. Come back any time. Resume Home (saved) End here and collect"
+  },
+  {
+   "step": 28,
+   "shot": "bounce-small-en-11.jpg",
+   "head": [
+    "Game Box\n    Expedition ",
+    "Paused"
+   ],
+   "buttons": [
+    "Sound on #pauseSound",
+    "Effects on #pauseMotion",
+    "Full screen #pauseFull",
+    "Resume #btnResume",
+    "Home (saved) #btnHome",
+    "End here and collect #btnGiveUp"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 0 Pause Bricks + crates: 100 left Required clear · every brick and crate Next ×10 Hold to aim, let go to fire ×4 EXPEDITION MENU Paused The expedition is paused. Change settings without leaving your run. Sound on Effects on Full screen Drag to aim and release to fire Your game is saved. Come back any time. Resume Home (saved) End here and collect"
+  },
+  {
+   "step": 29,
+   "shot": "bounce-small-en-12.jpg",
+   "head": [
+    "Same-board practice resu"
+   ],
+   "buttons": [
+    "Same board again #btnAgain",
+    "Details",
+    "Home #btnMenu"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 0 Pause Bricks + crates: 100 left Next ×10 ×4 Try another aim Same-board practice result 0 Journey, candy and XP unchanged. Same board again Details Home"
+  },
+  {
+   "step": 32,
+   "shot": "bounce-small-en-13.jpg",
+   "head": [
+    "Bounce Brigade"
+   ],
+   "buttons": [
+    "Stage 1Meadow #btnPlay",
+    "Continue practice #btnPractice",
+    "Map #btnMap",
+    "Shop #btnShop",
+    "Daily #btnDaily",
+    "Book #btnCodex",
+    "Settings #btnSettings",
+    "Weekly run #btnWeek",
+    "Quests · 3"
+   ],
+   "audit": [],
+   "text": "Rookie 1 🍬 5 ❄️ Winter Bounce Brigade Stage 1 Meadow ✓ Gift collected today Next visit: 🍬 30 Continue practice Next goal: Create 2 fused balls 0/2 → 🍬 +200 Map Shop Daily Book Settings This week's rule · changes every Monday Crumbly wall Once a quarter is left, bricks take ×2 damage Weekly run Quests · 3"
+  },
+  {
+   "step": 33,
+   "shot": "bounce-small-en-14.jpg",
+   "head": [
+    "Book",
+    "Monsters",
+    "Balls and boosts",
+    "Fused balls 0/15",
+    "Collection goals",
+    "Element resonance",
+    "Secret combo",
+    "Boss"
+   ],
+   "buttons": [
+    "Back"
+   ],
+   "audit": [],
+   "text": "Back Book Monsters Squishy Flutterbat ? Boombug ? ? ? ? Heart orb Balls and boosts ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet ? Not picked yet Fused balls 0/15 Two different balls melt into one. Meet the same pair again and it gets stronger. ? Fire ball + Ice ball Not met yet ? Fire ball + Thunder ball Not met yet ? Fire ball + Split ball Not met yet ? Fire ball + Pierce ball Not met yet ? Fire ball + Iron ball Not met yet ? Ice ball + Thunder ball Not met yet ? Ice ball + Split ball Not met yet ? Ice ball + Pierce ball Not met yet ? Ice ball + Iron "
+  },
+  {
+   "step": 39,
+   "shot": "bounce-small-en-15.jpg",
+   "head": [
+    "Stopped at stage 1"
+   ],
+   "buttons": [
+    "Start again from stage 1 #btnAgain",
+    "Upgrade in the shop #btnResShop",
+    "Details",
+    "Practise this board (no rewards) #btnPracticeAgain"
+   ],
+   "audit": [],
+   "text": "♥♥♥ Stage 1 · Meadow · 👑 boss in 9 Optional bonus · 🍬⁠23 Clear within 6 shots 0 Pause Bricks + crates: 100 left Next ×10 ×1 Stopped at stage 1 0 Next time from stage 1. Candy and upgrades stay. Candy 5 · 30 more for Power Start again from stage 1 Upgrade in the shop Details 3/3 Hearts 10 Balls 0 Best shot 0 Most in one shot Rookie 1 +5 XP · 🍬 +0 Opens at rank 2: Thunder ball boost Practise this board (no rewards) Home"
+  },
+  {
+   "step": 62,
+   "shot": "bounce-small-en-16.jpg",
+   "head": [
+    "Settings",
+    "Backup"
+   ],
+   "buttons": [
+    "Back",
+    "한국어 #langKo",
+    "English #langEn",
+    "setSound #setSound",
+    "setMusic #setMusic",
+    "setVib #setVib",
+    "setMotion #setMotion",
+    "setPraise #setPraise",
+    "setHpNums #setHpNums",
+    "setHpMarks #setHpMarks",
+    "Show the tutorial again #btnTut",
+    "Check a score #btnVerify"
+   ],
+   "audit": [],
+   "text": "Back Settings Language 한국어 English Sound Music Vibration (a tiny buzz on hits) Sparkles and flying bits Praise for great shots (Trick shot!, One-shot clear!) Always show brick HP numbers Show HP with stripes too (more stripes, tougher brick) Show the tutorial again Check a score Backup Download your progress as a file or load it back. Whole game box backups work too. Download backup Load backup"
+  },
+  {
+   "step": 64,
+   "shot": "bounce-small-en-17.jpg",
+   "head": [
+    "Check a score"
+   ],
+   "buttons": [
+    "Back",
+    "Check #btnDoVerify"
+   ],
+   "audit": [],
+   "text": "Back Check a score Paste a friend's challenge code and the game replays the same trip from the start to check the score. Check"
+  }
+ ]
+}

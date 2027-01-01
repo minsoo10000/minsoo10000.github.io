@@ -1,0 +1,470 @@
+{
+ "errs": [
+  "warning Service Worker registration blocked by Playwright"
+ ],
+ "secs": 185,
+ "log": [
+  {
+   "step": 0,
+   "shot": "lantern-pc-en-00.jpg",
+   "head": [
+    "Lantern Garden"
+   ],
+   "buttons": [
+    "한 #btnLang",
+    "Settings #btnSettings",
+    "Start AdventureOne tap and you're in #btnPlay",
+    "Upgrades0 #btnShop",
+    "Codex0/48 #btnGuide",
+    "Map #btnMap"
+   ],
+   "audit": [
+    "hangul-in-en button#btnLang.pill \"한\""
+   ],
+   "text": "한 Lantern Garden Summon lanterns, set them by the path and merge matching ones to hold the garden. First goal: merge a pair, then defend your first wave Start Adventure One tap and you're in Ready for your first adventure? 0 light shards Every chapter you clear adds a decoration to your garden New Year Festival New year blessing: +20% luck Days left: 5 Daily After stage 1-1 Weekly After stage 1-1 Upgrades 0 Codex 0/48 Map"
+  },
+  {
+   "step": 1,
+   "shot": "lantern-pc-en-01.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Skip #tipSkip",
+    "×6",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×4184 #bSummon10",
+    "Upgrade #bKup",
+    "Start Wave #callBtn"
+   ],
+   "audit": [],
+   "text": "20 200 0/10 1-1 1× Turn auto on Summon and place, then start the first wave yourself Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow First lantern · 1/4 Tap Summon to get a lantern. It appears on a free tile. A full garden keeps it in your hand below. Skip Next: wave 1 / 10 ×6 This run → → → Summon 40 Sure ★2 in 10 ×4 184 Upgrade Start Wave The shadow gate The next shadow enters here. Stone arrows reveal its ground route."
+  },
+  {
+   "step": 2,
+   "shot": "lantern-pc-en-02.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto off #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Skip #tipSkip",
+    "×6",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×4184 #bSummon10",
+    "Upgrade #bKup",
+    "Start Wave #callBtn"
+   ],
+   "audit": [],
+   "text": "20 200 0/10 1-1 1× Turn auto off Summon and place, then start the first wave yourself Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow First lantern · 1/4 Tap Summon to get a lantern. It appears on a free tile. A full garden keeps it in your hand below. Skip Next: wave 1 / 10 ×6 This run → → → Summon 40 Sure ★2 in 10 ×4 184 Upgrade Start Wave The shadow gate The next shadow enters here. Stone arrows reveal its ground route."
+  },
+  {
+   "step": 4,
+   "shot": "lantern-pc-en-03.jpg",
+   "head": [
+    "Recipes of this adventur",
+    "Recipes of this adventur"
+   ],
+   "buttons": [
+    "Got it #wbookClose"
+   ],
+   "audit": [],
+   "text": "20 200 0/10 1-1 1× Turn auto on Summon and place, then start the first wave yourself Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow First lantern · 1/4 Tap Summon to get a lantern. It appears on a free tile. A full garden keeps it in your hand below. Skip Next: wave 1 / 10 ×6 This run → → → Summon 40 Sure ★2 in 10 ×4 184 Upgrade Start Wave The shadow gate The next shadow enters here. Stone arrows reveal its ground route. Recipes of this adventure Recipes are shuffled every time an adventure starts. Overlap the two parts once both have ★2 or more. The result keeps the higher star. Starfall Stars that land anywhere Finds the thickest crowd on the whole "
+  },
+  {
+   "step": 6,
+   "shot": "lantern-pc-en-04.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Skip #tipSkip",
+    "×9",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×4184 #bSummon10",
+    "Upgrade #bKup"
+   ],
+   "audit": [],
+   "text": "20 200 1/10 1-1 1× Turn auto on Start the wave when you are ready Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend First lantern · 1/4 Tap Summon to get a lantern. It appears on a free tile. A full garden keeps it in your hand below. Skip Blot · An ordinary inky shadow Next 2/10 ×9 This run → → → Summon 40 Sure ★2 in 10 ×4 184 Upgrade Incoming…"
+  },
+  {
+   "step": 12,
+   "shot": "lantern-pc-en-05.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "×9",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Summon44Sure ★2 in 9 #bSummon",
+    "×3144 #bSummon10",
+    "Upgrade #bKup"
+   ],
+   "audit": [],
+   "text": "20 160 1/10 1-1 1× Defend wave 1 and grow your lanterns Turn auto on Start the wave when you are ready Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 2/10 ×9 This run → → → Summon 44 Sure ★2 in 9 ×3 144 Upgrade Incoming… Blot · HP 63 · An ordinary inky shadow · Cover a long section of a bend from the inside"
+  },
+  {
+   "step": 14,
+   "shot": "lantern-pc-en-06.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "×9",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Summon44Sure ★2 in 9 #bSummon",
+    "×3144 #bSummon10",
+    "Upgrade #bKup",
+    "Next Wave +8 #callBtn"
+   ],
+   "audit": [],
+   "text": "20 160 1/10 1-1 1× Defend wave 1 and grow your lanterns Turn auto on Call now for +8 gold · 6 still walking Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 2/10 ×9 This run → → → Summon 44 Sure ★2 in 9 ×3 144 Upgrade Next Wave +8 Blot · HP 63 · An ordinary inky shadow · Cover a long section of a bend from the inside"
+  },
+  {
+   "step": 15,
+   "shot": "lantern-pc-en-07.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Swift Pack",
+    "×6",
+    "×5",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Summon44Sure ★2 in 9 #bSummon",
+    "×3144 #bSummon10",
+    "Upgrade #bKup"
+   ],
+   "audit": [
+    "smalltap button.foe.twist \"Swift Pack\" 99x25"
+   ],
+   "text": "20 168 2/10 1-1 1× Try Upgrade · every lantern of that kind gets stronger Turn auto on Start the wave when you are ready Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 3/10 Swift Pack ×6 ×5 This run → → → Summon 44 Sure ★2 in 9 ×3 144 Upgrade Incoming… New shadows: Dart"
+  },
+  {
+   "step": 17,
+   "shot": "lantern-pc-en-08.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "✕ #kupClose",
+    "Upgrade30",
+    "Upgrade30",
+    "Recipes of this adventureStarfall · Bee "
+   ],
+   "audit": [],
+   "text": "20 168 2/10 1-1 1× Try Upgrade · every lantern of that kind gets stronger Turn auto on Start the wave when you are ready Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Upgrade by type 168 ✕ Ember Sprout Lv 0 Upgrade 30 5 to Lv 5 · Sparkle Pop · 1 of this kind on the field Hit 7 → 7.8 10% chance of two levels: Hit 8.7 Acorn Cannon Lv 0 Upgrade 30 5 to Lv 5 · Big Acorn · None of this kind yet Hit 24 → 26.9 10% chance of two levels: Hit 29.8 · not placed yet Recipes of this adventure Starfall · Bee Queen · Ice Jail Legendary lanterns Overlap two different wonders with ★6 or more to make a legend. Which one you get changes every "
+  },
+  {
+   "step": 18,
+   "shot": "lantern-pc-en-09.jpg",
+   "head": [
+    "Game Box\n    Paused1-1 ·",
+    "Paused"
+   ],
+   "buttons": [
+    "Resume #pResume",
+    "Home #pQuit",
+    "Sound #pSound",
+    "Music #pMusic",
+    "Damage numbers #pDmg",
+    "Screen shake #pShake",
+    "Auto-start waves #pAuto",
+    "Full screen #pFullscreen",
+    "End adventure #pRestart"
+   ],
+   "audit": [
+    "smalltap button#pSound.sw.on \"Sound\" 50x28",
+    "smalltap button#pMusic.sw.on \"Music\" 50x28",
+    "smalltap button#pDmg.sw.on \"Damage numbers\" 50x28",
+    "smalltap button#pShake.sw.on \"Screen shake\" 50x28",
+    "smalltap button#pAuto.sw \"Auto-start waves\" 50x28"
+   ],
+   "text": "20 172 2/10 1-1 1× Try Upgrade · every lantern of that kind gets stronger Turn auto on Start the wave when you are ready Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Upgrade by type 172 ✕ Ember Sprout Lv 0 Upgrade 30 5 to Lv 5 · Sparkle Pop · 1 of this kind on the field Hit 7 → 7.8 10% chance of two levels: Hit 8.7 Acorn Cannon Lv 0 Upgrade 30 5 to Lv 5 · Big Acorn · None of this kind yet Hit 24 → 26.9 10% chance of two levels: Hit 29.8 · not placed yet Recipes of this adventure Starfall · Bee Queen · Ice Jail Legendary lanterns Overlap two different wonders with ★6 or more to make a legend. Which one you get changes every "
+  },
+  {
+   "step": 19,
+   "shot": "lantern-pc-en-10.jpg",
+   "head": [
+    "Game Box\n    Paused1-1 ·",
+    "Paused"
+   ],
+   "buttons": [
+    "Resume #pResume",
+    "Home #pQuit",
+    "Sound #pSound",
+    "Music #pMusic",
+    "Damage numbers #pDmg",
+    "Screen shake #pShake",
+    "Auto-start waves #pAuto",
+    "Full screen #pFullscreen",
+    "Tap again to end the adventure #pRestart"
+   ],
+   "audit": [
+    "smalltap button#pSound.sw.on \"Sound\" 50x28",
+    "smalltap button#pMusic.sw.on \"Music\" 50x28",
+    "smalltap button#pDmg.sw.on \"Damage numbers\" 50x28",
+    "smalltap button#pShake.sw.on \"Screen shake\" 50x28",
+    "smalltap button#pAuto.sw \"Auto-start waves\" 50x28"
+   ],
+   "text": "20 172 2/10 1-1 1× Try Upgrade · every lantern of that kind gets stronger Turn auto on Start the wave when you are ready Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Upgrade by type 172 ✕ Ember Sprout Lv 0 Upgrade 30 5 to Lv 5 · Sparkle Pop · 1 of this kind on the field Hit 7 → 7.8 10% chance of two levels: Hit 8.7 Acorn Cannon Lv 0 Upgrade 30 5 to Lv 5 · Big Acorn · None of this kind yet Hit 24 → 26.9 10% chance of two levels: Hit 29.8 · not placed yet Recipes of this adventure Starfall · Bee Queen · Ice Jail Legendary lanterns Overlap two different wonders with ★6 or more to make a legend. Which one you get changes every "
+  },
+  {
+   "step": 20,
+   "shot": "lantern-pc-en-11.jpg",
+   "head": [
+    "Adventure over\n    \n    ",
+    "Adventure over"
+   ],
+   "buttons": [
+    "New Adventure #eNext",
+    "Home #eMaps"
+   ],
+   "audit": [],
+   "text": "20 172 2/10 1-1 1× Defend wave 2 and grow your lanterns Turn auto on Start the wave when you are ready Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Upgrade by type 172 ✕ Ember Sprout Lv 0 Upgrade 30 5 to Lv 5 · Sparkle Pop · 1 of this kind on the field Hit 7 → 7.8 10% chance of two levels: Hit 8.7 Acorn Cannon Lv 0 Upgrade 30 5 to Lv 5 · Big Acorn · None of this kind yet Hit 24 → 26.9 10% chance of two levels: Hit 29.8 · not placed yet Recipes of this adventure Starfall · Bee Queen · Ice Jail Legendary lanterns Overlap two different wonders with ★6 or more to make a legend. Which one you get changes every adventure. Adventu"
+  },
+  {
+   "step": 21,
+   "shot": "lantern-pc-en-12.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "×6",
+    "Tactical layouts A / B",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×4184 #bSummon10",
+    "Upgrade #bKup",
+    "Start Wave #callBtn"
+   ],
+   "audit": [],
+   "text": "20 200 0/10 1-1 1× First goal · summon a lantern onto an empty tile Turn auto on Summon and place, then start the first wave yourself Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Next 1/10 ×6 Tactical layouts A / B This run → → → Summon 40 Sure ★2 in 10 ×4 184 Upgrade Start Wave The shadow gate The next shadow enters here. Stone arrows reveal its ground route. Swift Pack · Everyone 30% faster, a little less HP"
+  },
+  {
+   "step": 25,
+   "shot": "lantern-pc-en-13.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto off #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "×9",
+    "This run→→→ #readyItems",
+    "→",
+    "→",
+    "→",
+    "Summon40Sure ★2 in 10 #bSummon",
+    "×4184 #bSummon10",
+    "Upgrade #bKup"
+   ],
+   "audit": [],
+   "text": "20 200 1/10 1-1 1× First goal · summon a lantern onto an empty tile Turn auto off Auto-start waits until a lantern is placed Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 2/10 ×9 This run → → → Summon 40 Sure ★2 in 10 ×4 184 Upgrade Incoming… Swift Pack · Everyone 30% faster, a little less HP"
+  },
+  {
+   "step": 26,
+   "shot": "lantern-pc-en-14.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto off #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "×9",
+    "Ready now+→★2→→ #readyItems",
+    "+→★2",
+    "→",
+    "→",
+    "Upgrade #bKup"
+   ],
+   "audit": [],
+   "text": "20 16 1/10 1-1 1× Defend wave 1 and grow your lanterns Turn auto off Next wave is automatic · turn off to wait Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow New buddy pair! High Lookout Blot · An ordinary inky shadow Next 2/10 ×9 Ready now + → ★2 → → Summon 56 Sure ★2 in 6 ×2 116 Upgrade Incoming… Swift Pack · Everyone 30% faster, a little less HP"
+  },
+  {
+   "step": 28,
+   "shot": "lantern-pc-en-15.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto off #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "×9",
+    "Ready now+→★2→→ #readyItems",
+    "+→★2",
+    "→",
+    "→",
+    "Upgrade #bKup",
+    "Next Wave +8 auto in 11s #callBtn"
+   ],
+   "audit": [],
+   "text": "20 16 1/10 1-1 1× Defend wave 1 and grow your lanterns Turn auto off Call now for +8 gold · 6 still walking · auto in 11s Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow New buddy pair! High Lookout Blot · An ordinary inky shadow Next 2/10 ×9 Ready now + → ★2 → → Summon 56 Sure ★2 in 6 ×2 116 Upgrade Next Wave +8 auto in 11s Swift Pack · Everyone 30% faster, a little less HP"
+  },
+  {
+   "step": 31,
+   "shot": "lantern-pc-en-16.jpg",
+   "head": [],
+   "buttons": [
+    "1× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto off #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Swift Pack",
+    "×6",
+    "×5",
+    "Ready now+→★2→→ #readyItems",
+    "+→★2",
+    "→",
+    "→",
+    "Upgrade #bKup"
+   ],
+   "audit": [
+    "smalltap button.foe.twist \"Swift Pack\" 99x25"
+   ],
+   "text": "20 32 2/10 1-1 1× Try Upgrade · every lantern of that kind gets stronger Turn auto off Next wave is automatic · turn off to wait Info Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 2 1-1 · Lookout Bend Blot · An ordinary inky shadow Next 3/10 Swift Pack ×6 ×5 Ready now + → ★2 → → Summon 56 Sure ★2 in 6 ×2 116 Upgrade Incoming… New shadows: Dart"
+  },
+  {
+   "step": 35,
+   "shot": "lantern-pc-en-17.jpg",
+   "head": [],
+   "buttons": [
+    "2× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto off #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Swift Pack",
+    "×6",
+    "×5",
+    "Ready now+→★2→→ #readyItems",
+    "+→★2",
+    "→",
+    "→",
+    "Summon56Sure ★2 in 6 #bSummon",
+    "Upgrade #bKup"
+   ],
+   "audit": [
+    "smalltap button.foe.twist \"Swift Pack\" 99x25"
+   ],
+   "text": "20 71 2/10 1-1 2× Try Upgrade · every lantern of that kind gets stronger Turn auto off Next wave is automatic · turn off to wait Info Try Upgrade · every lantern of that kind gets stronger Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 cleared +23 gold Blot · An ordinary inky shadow Next 3/10 Swift Pack ×6 ×5 Ready now + → ★2 → → Summon 56 Sure ★2 in 6 ×2 116 Upgrade Incoming… New shadows: Dart"
+  },
+  {
+   "step": 36,
+   "shot": "lantern-pc-en-18.jpg",
+   "head": [],
+   "buttons": [
+    "2× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Swift Pack",
+    "×6",
+    "×5",
+    "Ready now+→★2→→ #readyItems",
+    "+→★2",
+    "→",
+    "→",
+    "Summon56Sure ★2 in 6 #bSummon",
+    "Upgrade #bKup",
+    "Next Wave +9 #callBtn"
+   ],
+   "audit": [
+    "smalltap button.foe.twist \"Swift Pack\" 99x25"
+   ],
+   "text": "20 75 2/10 1-1 2× Try Upgrade · every lantern of that kind gets stronger Turn auto on Call now for +9 gold · 8 still walking Info Try Upgrade · every lantern of that kind gets stronger Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 1 cleared +23 gold Blot · An ordinary inky shadow Next 3/10 Swift Pack ×6 ×5 Ready now + → ★2 → → Summon 56 Sure ★2 in 6 ×2 116 Upgrade Next Wave +9 New shadows: Dart"
+  },
+  {
+   "step": 37,
+   "shot": "lantern-pc-en-19.jpg",
+   "head": [],
+   "buttons": [
+    "2× #bSpeed",
+    "Sound #bSound",
+    "Pause #bPause",
+    "Turn auto on #waveAuto",
+    "Info",
+    "Lantern Garden battlefield #board",
+    "Rush",
+    "×10",
+    "×6",
+    "Ready now+→★2→→ #readyItems",
+    "+→★2",
+    "→",
+    "→",
+    "Summon56Sure ★2 in 6 #bSummon",
+    "Upgrade #bKup"
+   ],
+   "audit": [
+    "smalltap button.foe.twist \"Rush\" 62x25"
+   ],
+   "text": "20 96 3/10 1-1 2× Try Upgrade · every lantern of that kind gets stronger Turn auto on Start the wave when you are ready Info Try Upgrade · every lantern of that kind gets stronger Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow Wave 3 Swift Pack · Everyone 30% faster, a little less HP Blot · An ordinary inky shadow Next 4/10 Rush ×10 ×6 Ready now + → ★2 → → Summon 56 Sure ★2 in 6 ×2 116 Upgrade Incoming… Called early: +9 gold"
+  }
+ ]
+}
