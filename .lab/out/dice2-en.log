@@ -1,0 +1,466 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT dice2-en-01-s0.jpg
+DUMP s0
+   #menuBtn "Menu" 7,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   button.die "Die 1" 75,484,44,44 data-die=0
+   button.die "Die 2" 124,484,44,44 data-die=1
+   button.die "Die 2" 173,484,44,44 data-die=2
+   button.die "Die 2" 222,484,44,44 data-die=3
+   button.die "Die 4" 271,484,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,530,124,44
+   button.card "Blade Any Damage = die" 9,633,184,74 data-card=0
+   button.card "Blade Any Damage = die" 198,633,184,74 data-card=1
+   button.card "Shield Any Block = die" 9,712,184,74 data-card=2
+   button.card "Herb Heal die÷2+3" 198,712,184,74 data-card=3
+   #rerollBtn "Reroll 2" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-02-placed.jpg
+SHOT dice2-en-03-enemyturn.jpg
+SHOT dice2-en-04-s2.jpg
+DUMP s2
+   button.opt "New card · Utility Treasure Chest [Only 6] Gain 8 block, +1 " 33,288,324,76 data-rew=0
+   button.opt "Relics · 0/5 slots Phoenix Feather Once, revive at 30% HP" 33,372,324,76 data-rew=1
+   button.opt "Training +4 max HP Unhurt, so you grow stronger" 33,456,324,76 data-rew=2
+   #skipRew "Skip" 33,543,324,50
+   summary. "Build, coverage & clear details" 33,616,324,44
+SHOT dice2-en-05-s3.jpg
+DUMP s3
+   button.door "Armored passage Rusty Knight Armor first. Break or bypass bl" 33,315,157,278 data-door=0
+   button.door "Rush passage Moss Rat Multiple small hits. Guard each turn o" 200,315,157,278 data-door=1
+   summary. "Your build" 33,616,324,44
+SHOT dice2-en-06-s4.jpg
+DUMP s4
+   #menuBtn "Menu" 7,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   #golddie "Golden die" 51,66,66,66
+   button.die "Die 4" 75,444,44,44 data-die=0
+   button.die "Die 4" 124,444,44,44 data-die=1
+   button.die "Die 4" 173,444,44,44 data-die=2
+   button.die "Die 4" 222,444,44,44 data-die=3
+   button.die "Die 5" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 8 block, +1 Strength" 135,682,121,104 data-card=4
+   #rerollBtn "Reroll 2" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-07-s5.jpg
+DUMP s5
+   button.opt "New card · Attack Flurry [1–3] Damage = die+3, again if chai" 33,288,324,76 data-rew=0
+   button.opt "Hand Book Pair Lv 1 → 2 +1 ×1.10 → +2 ×1.15" 33,372,324,76 data-rew=1
+   button.opt "Card upgrade Shield Lv.1 → 2 Block = die → Block = die +2" 33,456,324,76 data-rew=2
+   #skipRew "Skip" 33,543,324,50
+   summary. "Build, coverage & clear details" 33,616,324,44
+SHOT dice2-en-08-s6.jpg
+DUMP s6
+   #menuBtn "Menu" 7,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   button.die "Die 1" 75,444,44,44 data-die=0
+   button.die "Die 3" 124,444,44,44 data-die=1
+   button.die "Die 4" 173,444,44,44 data-die=2
+   button.die "Die 2" 222,444,44,44 data-die=3
+   button.die "Die 6" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 8 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+3, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 2" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-09-s7.jpg
+DUMP s7
+   button.opt "Hand Book Four of a Kind Lv 1 → 2 +6 ×2.60 → +9 ×2.95" 33,280,324,76 data-rew=1
+   button.opt "Card upgrade Treasure Chest Lv.1 → 2 Gain 8 block, +1 Streng" 33,364,324,92 data-rew=2
+   button.opt "New card · Utility · swap one out Treasure Chest [Only 6] Ga" 33,464,324,76 data-rew=0
+   #skipRew "Skip" 33,551,324,50
+   summary. "Build, coverage & clear details" 33,624,324,44
+SHOT dice2-en-10-s8.jpg
+DUMP s8
+   #menuBtn "Menu" 7,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   #golddie "Golden die" 184,66,66,66
+   button.die "Die 1" 75,444,44,44 data-die=0
+   button.die "Die 2" 124,444,44,44 data-die=1
+   button.die "Die 3" 173,444,44,44 data-die=2
+   button.die "Die 5" 222,444,44,44 data-die=3
+   button.die "Die 3" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 8 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+3, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 2" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-11-s10.jpg
+DUMP s10
+   button.opt "Card upgrade Shield Lv.1 → 2 Block = die → Block = die +2" 33,288,324,76 data-rew=2
+   button.opt "New card · Utility · swap one out Rewind [1–3] +1 reroll, ga" 33,372,324,76 data-rew=0
+   button.opt "New card · Utility · swap one out Frost [Even] Weak 1 turn (" 33,456,324,76 data-rew=1
+   #skipRew "Skip" 33,543,324,50
+   summary. "Build, coverage & clear details" 33,616,324,44
+SHOT dice2-en-12-s11.jpg
+DUMP s11
+   button.door "Armored passage Rusty Knight Armor first. Break or bypass bl" 33,315,157,278 data-door=0
+   button.door "Rush passage Moss Rat Multiple small hits. Guard each turn o" 200,315,157,278 data-door=1
+   summary. "Your build" 33,616,324,44
+SHOT dice2-en-13-s12.jpg
+DUMP s12
+   #menuBtn "Menu" 7,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   button.die "Die 4" 75,444,44,44 data-die=0
+   button.die "Die 3" 124,444,44,44 data-die=1
+   button.die "Die 5" 173,444,44,44 data-die=2
+   button.die "Die 5" 222,444,44,44 data-die=3
+   button.die "Die 5" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 8 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+3, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 2" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-14-s15.jpg
+DUMP s15
+   button.opt "Relics · 0/5 slots Loaded Die First two dice each turn roll " 33,280,324,76 data-rew=1
+   button.opt "Card upgrade Treasure Chest Lv.1 → 2 Gain 8 block, +1 Streng" 33,364,324,92 data-rew=2
+   button.opt "New card · Attack · swap one out Dagger [1–3] Damage = die+5" 33,464,324,76 data-rew=0
+   #skipRew "Skip" 33,551,324,50
+   summary. "Build, coverage & clear details" 33,624,324,44
+SHOT dice2-en-15-s16.jpg
+DUMP s16
+   #menuBtn "Menu" 7,4,44,44
+   #relicToggle "Relics" 291,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   #golddie "Golden die" 99,66,66,66
+   button.die "Die 6" 75,444,44,44 data-die=0
+   button.die "Die 6" 124,444,44,44 data-die=1
+   button.die "Die 5" 173,444,44,44 data-die=2
+   button.die "Die 5" 222,444,44,44 data-die=3
+   button.die "Die 1" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 8 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+3, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 2" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-16-s18.jpg
+DUMP s18
+   button.opt "Card upgrade Flurry Lv.1 → 2 Damage = die+3, again if chaini" 33,280,324,92 data-rew=2
+   button.opt "New card · Utility · swap one out Focus [Any] Next attack +d" 33,380,324,76 data-rew=0
+   button.opt "New card · Block · swap one out Mirror Shield [Even] Block =" 33,464,324,76 data-rew=1
+   #skipRew "Skip" 33,551,324,50
+   summary. "Build, coverage & clear details" 33,624,324,44
+SHOT dice2-en-17-s19.jpg
+DUMP s19
+   #menuBtn "Menu" 7,4,44,44
+   #relicToggle "Relics" 291,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   button.die "Die 6" 75,444,44,44 data-die=0
+   button.die "Die 6" 124,444,44,44 data-die=1
+   button.die "Die 4" 173,444,44,44 data-die=2
+   button.die "Die 5" 222,444,44,44 data-die=3
+   button.die "Die 2" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 8 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+5, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 2" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-18-s22.jpg
+DUMP s22
+   button.opt "Relics · 1/5 slots Blood Chalice Heal 20% HP after each figh" 33,288,324,76 data-rew=1
+   button.opt "Training +4 max HP Unhurt, so you grow stronger" 33,372,324,76 data-rew=2
+   button.opt "New card · Attack · swap one out High Roller [Any] 5–6: dama" 33,456,324,76 data-rew=0
+   #skipRew "Skip" 33,543,324,50
+   summary. "Build, coverage & clear details" 33,616,324,44
+SHOT dice2-en-19-s23.jpg
+AUDIT s23
+   button past the edge #golddie "Golden die" -6,66,60,132
+DUMP s23
+   #menuBtn "Menu" 7,4,44,44
+   #relicToggle "Relics" 291,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   #golddie "Golden die" -6,66,66,66
+   button.die "Die 6" 75,444,44,44 data-die=0
+   button.die "Die 6" 124,444,44,44 data-die=1
+   button.die "Die 3" 173,444,44,44 data-die=2
+   button.die "Die 2" 222,444,44,44 data-die=3
+   button.die "Die 4" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 8 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+5, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 2" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-20-s25.jpg
+DUMP s25
+   button.opt "Hand Book Two Pair Lv 1 → 2 +2 ×1.22 → +3 ×1.30" 33,288,324,76 data-rew=1
+   button.opt "Card upgrade Blade Lv.1 → 2 Damage = die → Damage = die +2" 33,372,324,76 data-rew=2
+   button.opt "New card · Block · swap one out Thorn Mail [Odd] Block = die" 33,456,324,76 data-rew=0
+   #skipRew "Skip" 33,543,324,50
+   summary. "Build, coverage & clear details" 33,616,324,44
+SHOT dice2-en-21-s26.jpg
+DUMP s26
+   button.door "Armored passage Rusty Knight Armor first. Break or bypass bl" 33,315,157,278 data-door=0
+   button.door "Rush passage Moss Rat Multiple small hits. Guard each turn o" 200,315,157,278 data-door=1
+   summary. "Your build" 33,616,324,44
+SHOT dice2-en-22-s27.jpg
+DUMP s27
+   #menuBtn "Menu" 7,4,44,44
+   #relicToggle "Relics" 291,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   button.die "Die 6" 75,444,44,44 data-die=0
+   button.die "Die 6" 124,444,44,44 data-die=1
+   button.die "Die 6" 173,444,44,44 data-die=2
+   button.die "Die 1" 222,444,44,44 data-die=3
+   button.die "Die 1" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 8 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+5, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 2" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-23-s28.jpg
+DUMP s28
+   button.opt "Relics · 2/5 slots ShiningDull Whetstone All attack damage +" 33,278,324,95 data-rew=1
+   button.opt "Card upgrade Blade Lv.1 → 2 Damage = die → Damage = die +2" 33,382,324,76 data-rew=2
+   button.opt "New card · Utility · swap one out Rage [1–3] +3 Strength thi" 33,466,324,76 data-rew=0
+   #skipRew "Skip" 33,552,324,50
+   summary. "Build, coverage & clear details" 33,625,324,44
+SHOT dice2-en-24-s29.jpg
+DUMP s29
+   #menuBtn "Menu" 7,4,44,44
+   #relicToggle "Relics" 291,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   button.die "Die 6" 75,444,44,44 data-die=0
+   button.die "Die 6" 124,444,44,44 data-die=1
+   button.die "Die 4" 173,444,44,44 data-die=2
+   button.die "Die 2" 222,444,44,44 data-die=3
+   button.die "Die 4" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 8 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+5, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 2" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-25-s32.jpg
+DUMP s32
+   button.opt "Relics · 3/5 slots Four-Leaf Clover +2 rerolls each turn" 33,280,324,76 data-rew=1
+   button.opt "Card upgrade Flurry Lv.2 → 3 Damage = die+5, again if chaini" 33,364,324,92 data-rew=2
+   button.opt "New card · Utility · swap one out Lucky Coin [Only 1] +2 rer" 33,464,324,76 data-rew=0
+   #skipRew "Skip" 33,551,324,50
+   summary. "Build, coverage & clear details" 33,624,324,44
+SHOT dice2-en-26-s33.jpg
+DUMP s33
+   #menuBtn "Menu" 7,4,44,44
+   #relicToggle "Relics" 291,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   #golddie "Golden die" 73,66,66,66
+   button.die "Die 6" 75,444,44,44 data-die=0
+   button.die "Die 6" 124,444,44,44 data-die=1
+   button.die "Die 2" 173,444,44,44 data-die=2
+   button.die "Die 4" 222,444,44,44 data-die=3
+   button.die "Die 3" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 8 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+5, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 4" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-27-s35.jpg
+DUMP s35
+   button.opt "Card upgrade Treasure Chest Lv.1 → 2 Gain 8 block, +1 Streng" 33,280,324,92 data-rew=2
+   button.opt "New card · Attack · swap one out Bulwark Charge [4–6] Damage" 33,380,324,76 data-rew=0
+   button.opt "New card · Utility · swap one out Rewind [1–3] +1 reroll, ga" 33,464,324,76 data-rew=1
+   #skipRew "Skip" 33,551,324,50
+   summary. "Build, coverage & clear details" 33,624,324,44
+SHOT dice2-en-28-s36.jpg
+DUMP s36
+   #menuBtn "Menu" 7,4,44,44
+   #relicToggle "Relics" 291,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   button.die "Die 6" 75,444,44,44 data-die=0
+   button.die "Die 6" 124,444,44,44 data-die=1
+   button.die "Die 2" 173,444,44,44 data-die=2
+   button.die "Die 4" 222,444,44,44 data-die=3
+   button.die "Die 2" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 10 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+5, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 4" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-29-s37.jpg
+DUMP s37
+   button.opt "Hand Book Big Straight Lv 1 → 2 +6 ×2.40 → +9 ×2.70" 33,280,324,76 data-rew=1
+   button.opt "Card upgrade Flurry Lv.2 → 3 Damage = die+5, again if chaini" 33,364,324,92 data-rew=2
+   button.opt "New card · Recovery · swap one out Tonic [Odd] Heal 2 HP, ga" 33,464,324,76 data-rew=0
+   #skipRew "Skip" 33,551,324,50
+   summary. "Build, coverage & clear details" 33,624,324,44
+SHOT dice2-en-30-s38.jpg
+DUMP s38
+   #menuBtn "Menu" 7,4,44,44
+   #relicToggle "Relics" 291,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   #golddie "Golden die" 97,66,66,66
+   button.die "Die 6" 75,444,44,44 data-die=0
+   button.die "Die 6" 124,444,44,44 data-die=1
+   button.die "Die 5" 173,444,44,44 data-die=2
+   button.die "Die 1" 222,444,44,44 data-die=3
+   button.die "Die 6" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 10 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+5, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 4" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-31-s41.jpg
+DUMP s41
+   button.opt "Relics · 4/5 slots Poison Jar Every poison you apply is doub" 33,288,324,76 data-rew=1
+   button.opt "Card upgrade Blade Lv.1 → 2 Damage = die → Damage = die +2" 33,372,324,76 data-rew=2
+   button.opt "New card · Utility · swap one out Rewind [1–3] +1 reroll, ga" 33,456,324,76 data-rew=0
+   #skipRew "Skip" 33,543,324,50
+   summary. "Build, coverage & clear details" 33,616,324,44
+SHOT dice2-en-32-s42.jpg
+DUMP s42
+   #menuBtn "Menu" 7,4,44,44
+   #relicToggle "Relics" 291,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   button.die "Die 6" 75,444,44,44 data-die=0
+   button.die "Die 6" 124,444,44,44 data-die=1
+   button.die "Die 3" 173,444,44,44 data-die=2
+   button.die "Die 3" 222,444,44,44 data-die=3
+   button.die "Die 1" 271,444,44,44 data-die=4
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 10 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+5, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 4" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-33-s44.jpg
+DUMP s44
+   button.opt "Relics · 5/5 slots The Sixth Die Roll 6 dice · swap one out" 33,288,324,76 data-rew=1
+   button.opt "Card upgrade Herb Lv.1 → 2 Heal die÷2+3 → Heal die÷2+4" 33,372,324,76 data-rew=2
+   button.opt "New card · Attack · swap one out Bulwark Charge [4–6] Damage" 33,456,324,76 data-rew=0
+   #skipRew "Skip" 33,543,324,50
+   summary. "Build, coverage & clear details" 33,616,324,44
+SHOT dice2-en-34-s45.jpg
+DUMP s45
+   button.opt "My relics Loaded Die First two dice each turn roll a 6" 33,208,324,83 data-relrep=0
+   button.opt "My relics Blood Chalice Heal 20% HP after each fight" 33,299,324,83 data-relrep=1
+   button.opt "My relics ShiningDull Whetstone All attack damage +30% Damag" 33,391,324,97 data-relrep=2
+   button.opt "My relics Four-Leaf Clover +2 rerolls each turn" 33,496,324,83 data-relrep=3
+   button.opt "My relics Poison Jar Every poison you apply is doubled" 33,588,324,83 data-relrep=4
+   #cancelRep "Back" 33,684,324,50
+SHOT dice2-en-35-s46.jpg
+DUMP s46
+   #menuBtn "Menu" 7,4,44,44
+   #relicToggle "Relics" 291,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   #golddie "Golden die" 112,66,66,66
+   button.die "Die 2" 51,444,44,44 data-die=0
+   button.die "Die 6" 100,444,44,44 data-die=1
+   button.die "Die 4" 149,444,44,44 data-die=2
+   button.die "Die 6" 198,444,44,44 data-die=3
+   button.die "Die 2" 247,444,44,44 data-die=4
+   button.die "Die 4" 296,444,44,44 data-die=5
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 10 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+5, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 4" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-36-s48.jpg
+DUMP s48
+   button.opt "Hand Book Big Straight Lv 2 → 3 +9 ×2.70 → +12 ×3.00" 33,288,324,76 data-rew=1
+   button.opt "Card upgrade Herb Lv.1 → 2 Heal die÷2+3 → Heal die÷2+4" 33,372,324,76 data-rew=2
+   button.opt "New card · Attack · swap one out Dagger [1–3] Damage = die+5" 33,456,324,76 data-rew=0
+   #skipRew "Skip" 33,543,324,50
+   summary. "Build, coverage & clear details" 33,616,324,44
+SHOT dice2-en-37-s49.jpg
+DUMP s49
+   button.door "Armored passage Stone Giant Armor first. Break or bypass blo" 33,315,157,278 data-door=0
+   button.door "Rush passage Shadow Wolf Multiple small hits. Guard each tur" 200,315,157,278 data-door=1
+   summary. "Your build" 33,616,324,44
+SHOT dice2-en-38-s50.jpg
+DUMP s50
+   #menuBtn "Menu" 7,4,44,44
+   #relicToggle "Relics" 291,4,44,44
+   #muteBtn "Sound" 339,4,44,44
+   button.die "Die 6" 51,444,44,44 data-die=0
+   button.die "Die 1" 100,444,44,44 data-die=1
+   button.die "Die 5" 149,444,44,44 data-die=2
+   button.die "Die 6" 198,444,44,44 data-die=3
+   button.die "Die 5" 247,444,44,44 data-die=4
+   button.die "Die 3" 296,444,44,44 data-die=5
+   #autoPlace "Place the rest for me" 133,490,124,44
+   button.card "Blade Any Damage = die" 9,593,121,84 data-card=0
+   button.card "Blade Any Damage = die" 135,593,121,84 data-card=1
+   button.card "Shield Any Block = die +2" 260,593,121,84 data-card=2
+   button.card "Herb Heal die÷2+3" 9,682,121,104 data-card=3
+   button.card "Treasure Chest Only 6 Gain 10 block, +1 Strength" 135,682,121,104 data-card=4
+   button.card "Flurry Damage = die+5, again if chaining" 260,682,121,104 data-card=5
+   #rerollBtn "Reroll 4" 7,795,185,44
+   #endBtn "End turn" 198,795,185,44
+SHOT dice2-en-39-s52.jpg
+DUMP s52
+   button.opt "Relics · 5/5 slots Shooting Star First die placed each turn " 33,288,324,76 data-rew=1
+   button.opt "Training +4 max HP Unhurt, so you grow stronger" 33,372,324,76 data-rew=2
+   button.opt "New card · Attack · swap one out Hammer Down [4–6] Damage = " 33,456,324,76 data-rew=0
+   #skipRew "Skip" 33,543,324,50
+   summary. "Build, coverage & clear details" 33,616,324,44
+SHOT dice2-en-40-s53.jpg
+DUMP s53
+   button.opt "My relics Blood Chalice Heal 20% HP after each fight" 33,208,324,83 data-relrep=0
+   button.opt "My relics ShiningDull Whetstone All attack damage +30% Damag" 33,299,324,97 data-relrep=1
+   button.opt "My relics Four-Leaf Clover +2 rerolls each turn" 33,405,324,83 data-relrep=2
+   button.opt "My relics Poison Jar Every poison you apply is doubled" 33,496,324,83 data-relrep=3
+   button.opt "My relics The Sixth Die Roll 6 dice" 33,588,324,83 data-relrep=4
+   #cancelRep "Back" 33,684,324,50
+SCENARIO ERROR Error: time budget used up
+    at Object.wait (/home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/run.js:36:49)
+    at module.exports (/home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/s/dice2.js:9:25)
+    at async one (/home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/run.js:47:9)
+    at async /home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/run.js:56:130
+    at async Promise.all (index 0)
+    at async /home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/run.js:56:14
+SHOT dice2-en-41-error.jpg

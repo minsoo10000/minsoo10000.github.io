@@ -1,0 +1,82 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT tdwin-ko-01-x4.jpg
+SHOT tdwin-ko-02-w3.jpg
+DUMP w3
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "2×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   button.foe "×9" 122,689,51,30
+   summary. "안내" 328,684,44,40 data-i18n=flow.details
+   button.rchip "+ → ★2" 83,726,138,44
+   button.rchip "→" 227,726,115,44
+   #readyNext "다음 ›" 328,726,44,44
+   #bSummon "소환 56 6번 뒤 ★2 보장" 18,777,97,50 off
+   #bSummon10 "×2 116" 123,777,60,50 off
+   #bKup "강화" 191,777,64,50
+   #callBtn "막는 중…" 263,777,109,50 off
+SHOT tdwin-ko-03-w10.jpg
+DUMP w10
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "2×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   button.foe "×9" 122,689,51,30
+   summary. "안내" 328,684,44,40 data-i18n=flow.details
+   button.rchip "+ → ★2" 83,726,138,44
+   button.rchip "→" 227,726,115,44
+   #readyNext "다음 ›" 328,726,44,44
+   #bSummon "소환 56 6번 뒤 ★2 보장" 18,777,97,50 off
+   #bSummon10 "×2 116" 123,777,60,50 off
+   #bKup "강화" 191,777,64,50
+   #callBtn "다음 웨이브 +8 7초 뒤 자동" 263,777,109,50
+SHOT tdwin-ko-04-w25.jpg
+DUMP w25
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "2×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   button.foe "빠른 무리" 122,693,69,23 data-twist=swift
+   button.foe "×6" 196,689,51,30
+   button.foe "×5" 250,689,51,30
+   summary. "안내" 328,684,44,40 data-i18n=flow.details
+   button.rchip "모두 합치기 ×2" 18,726,118,44
+   button.rchip "+ → ★2" 142,726,138,44
+   #readyNext "다음 ›" 328,726,44,44
+   #bSummon "소환 60 5번 뒤 ★2 보장" 18,777,97,50 off
+   #bSummon10 "×2 124" 123,777,60,50 off
+   #bKup "강화" 191,777,64,50
+   #callBtn "막는 중…" 263,777,109,50 off
+SHOT tdwin-ko-05-w45.jpg
+DUMP w45
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "2×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   button.foe "몰아치기" 122,693,66,23 data-twist=rush
+   button.foe "×10" 192,689,58,30
+   button.foe "×6" 254,689,51,30
+   summary. "안내" 328,684,44,40 data-i18n=flow.details
+   button.rchip "모두 합치기 ×2" 18,726,118,44
+   button.rchip "+ → ★2" 142,726,138,44
+   #readyNext "다음 ›" 328,726,44,44
+   #bSummon "소환 60 5번 뒤 ★2 보장" 18,777,97,50 off
+   #bSummon10 "×2 124" 123,777,60,50 off
+   #bKup "강화" 191,777,64,50
+   #callBtn "막는 중…" 263,777,109,50 off
+SHOT tdwin-ko-06-final.jpg
+DUMP final
+   #waveAuto "자동" 194,4,44,44
+   #bSpeed "2×" 242,4,44,44 data-i18n-aria=hud.speed
+   #bSound "소리" 290,4,44,44 data-i18n-aria=hud.sound
+   #bPause "일시정지" 338,4,44,44 data-i18n-aria=hud.pause
+   button.foe "×5" 122,689,51,30
+   button.foe "×8" 177,689,51,30
+   summary. "안내" 328,684,44,40 data-i18n=flow.details
+   button.rchip "모두 합치기 ×6" 18,726,118,44
+   button.rchip "+ → ★2" 142,726,138,44
+   #readyNext "다음 ›" 328,726,44,44
+   #bSummon "소환 76 이번엔 ★2 보장!" 18,777,97,50 off
+   #bSummon10 "×2 156" 123,777,60,50 off
+   #bKup "강화" 191,777,64,50
+   #callBtn "막는 중…" 263,777,109,50 off

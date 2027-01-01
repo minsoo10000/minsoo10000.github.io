@@ -1,0 +1,28 @@
+SHOT bouncewin-en-01-pop0.jpg
+DUMP pop0
+   #btnPause "Pause" 322,24,55,44 data-t=쉬기 data-ta=잠깐 쉬기 data-lab=
+   #btnSpeed "×1" 161,793,44,44
+   #btnAdvance "Fast-forward ⏩" 248,793,128,44
+SHOT bouncewin-en-02-next0.jpg
+SHOT bouncewin-en-03-pop1.jpg
+DUMP pop1
+   #btnPause "Pause" 322,24,55,44 data-t=쉬기 data-ta=잠깐 쉬기 data-lab=
+   #btnSpeed "×1" 161,793,44,44
+   #btnAdvance "Fast-forward ⏩" 248,793,128,44
+SHOT bouncewin-en-04-next1.jpg
+SHOT bouncewin-en-05-pop2.jpg
+DUMP pop2
+   #btnPause "Pause" 322,24,55,44 data-t=쉬기 data-ta=잠깐 쉬기 data-lab=
+   #gift "🎁" 279,440,54,54 data-ta=깜짝 선물
+   #btnSpeed "×1" 332,793,44,44
+SHOT bouncewin-en-06-next2.jpg
+SHOT bouncewin-en-07-pop3.jpg
+DUMP pop3
+   #btnPause "Pause" 322,24,55,44 data-t=쉬기 data-ta=잠깐 쉬기 data-lab=
+   #btnSpeed "×1" 161,793,44,44
+   #btnAdvance "Fast-forward ⏩" 248,793,128,44
+SHOT bouncewin-en-08-next3.jpg
+SHOT bouncewin-en-09-final.jpg
+DUMP final
+   #btnPause "Pause" 322,24,55,44 data-t=쉬기 data-ta=잠깐 쉬기 data-lab=
+   #btnSpeed "×1" 332,793,44,44

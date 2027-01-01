@@ -1,0 +1,17 @@
+SHOT nightwin-en-01-panel192.jpg
+DUMP panel192
+   button.allBtn "Upgrade all" 236,247,123,44 off
+   button.tile "Fire 1 30" 31,304,62,77 data-tile=fire data-upgrade=fire data-key=Fire 1|Cooks faster|30|false||false||
+   button.tile "Taste 0 30" 97,304,62,77 data-tile=taste data-upgrade=taste data-key=Taste 0|Higher prices|30|false||false||
+   button.tile "Shelf 2 32" 164,304,62,77 data-tile=tray data-upgrade=tray data-key=Shelf 2|Full shelf, better prices|32|false||false||
+   button.tile "Sign 0 35" 230,304,62,77 data-tile=sign data-upgrade=sign data-key=Sign 0|More guests|35|false||false||
+   button.tile "Speed 0 150" 297,304,62,77 off data-tile=staff data-upgrade=staff data-key=Speed 0|Serves faster|150|true|102 more coins needed|false||
+   summary. "Permanent boosts · 6 4 ready" 42,420,306,44
+   button. "Arrange stalls" 31,481,328,44 data-equipment=
+   button.pickCard "Short path Serve faster" 31,586,105,108 data-plan=compact
+   button.pickCard "Warm shelf Food stays warm, bigger tips" 143,586,105,108 data-plan=warm
+   button.pickCard "Wide shelf Two more dishes ready" 254,586,105,108 data-plan=tray
+   #main "Pick one first" 31,705,328,52 off
+SHOT nightwin-en-02-panelb192.jpg
+SHOT nightwin-en-03-panelc192.jpg
+SHOT nightwin-en-04-night1.jpg

@@ -1,0 +1,17 @@
+SHOT nightwin-pko-01-panel180.jpg
+DUMP panel180
+   button.allBtn "한 번에 강화" 901,294,112,44 off
+   button.tile "화력 0 25" 427,351,112,64 data-tile=fire data-upgrade=fire data-key=화력 0|요리가 빨라져요|25|false||false||
+   button.tile "맛 1 37" 545,351,112,64 data-tile=taste data-upgrade=taste data-key=맛 1|음식값이 올라요|37|false||false||
+   button.tile "진열대 2 32" 664,351,112,64 data-tile=tray data-upgrade=tray data-key=진열대 2|찰수록 값이 올라요|32|false||false||
+   button.tile "간판 0 35" 782,351,112,64 data-tile=sign data-upgrade=sign data-key=간판 0|손님이 늘어요|35|false||false||
+   button.tile "발걸음 0 150" 901,351,112,64 off data-tile=staff data-upgrade=staff data-key=발걸음 0|더 빨리 내줘요|150|true|동전 101개 더 필요해요|false||
+   summary. "달조각으로 영구 강화 · 6 4가지 가능" 438,454,564,44
+   button. "매대 배치" 427,515,586,44 data-equipment=
+   button.pickCard "짧은 길 음식을 더 빨리 내줘요" 427,619,191,76 data-plan=compact
+   button.pickCard "보온 진열대 음식이 오래 따뜻하고 팁이 늘어요" 625,619,191,76 data-plan=warm
+   button.pickCard "넓은 진열대 두 그릇 더 만들어 둬요" 822,619,191,76 data-plan=tray
+   #main "하나를 골라 주세요" 427,707,586,52 off
+SHOT nightwin-pko-02-panelb180.jpg
+SHOT nightwin-pko-03-panelc180.jpg
+SHOT nightwin-pko-04-night1.jpg

@@ -1,0 +1,55 @@
+SHOT emberwin-ko-01-f12.jpg
+SHOT emberwin-ko-02-offer1.jpg
+DUMP offer1
+   button.ocard "빛 화살Lv 1 → 2 화살 피해 +4" 17,210,356,112 data-i=0 data-lab=
+   button.lockb "이 기술 잠그기" 325,214,44,44 data-lock=0
+   summary. "자세히" 31,322,328,32
+   button.ocard "행운새 강화 치명타 확률 +6% (피해 2배)" 17,370,356,112 data-i=1
+   button.lockb "이 기술 잠그기" 325,374,44,44 data-lock=1
+   summary. "자세히" 31,482,328,32
+   button.ocard "따뜻한 숨새 강화 1초마다 모닥불 0.5 회복" 17,530,356,112 data-i=2
+   button.lockb "이 기술 잠그기" 325,534,44,44 data-lock=2
+   summary. "자세히" 31,642,328,32
+   #btnReroll "다시 뽑기 1" 16,754,176,44
+   #btnBuild "지금 기술" 198,754,176,44 data-i18n=offer.build
+SHOT emberwin-ko-03-f37.jpg
+SHOT emberwin-ko-04-offer2.jpg
+DUMP offer2
+   button.ocard "빛 화살Lv 2 → 3 화살 1개 더" 17,207,356,112 data-i=0 data-lab=
+   button.lockb "이 기술 잠그기" 325,211,44,44 data-lock=0
+   summary. "자세히" 31,319,328,32
+   button.ocard "넓은 불빛새 강화 모든 범위 +12%" 17,367,356,112 data-i=1
+   button.lockb "이 기술 잠그기" 325,371,44,44 data-lock=1
+   summary. "자세히" 31,479,328,32
+   button.ocard "예리함새 강화 모든 피해 +12% 꿰뚫는 빛 · 1회 남음" 17,527,356,118 data-i=2
+   button.lockb "이 기술 잠그기" 325,531,44,44 data-lock=2
+   summary. "자세히" 31,645,328,32
+   #btnReroll "다시 뽑기 1" 16,754,176,44
+   #btnBuild "지금 기술" 198,754,176,44 data-i18n=offer.build
+SHOT emberwin-ko-05-f62.jpg
+SHOT emberwin-ko-06-offer3.jpg
+DUMP offer3
+   button.ocard "따뜻한 숨새 강화 1초마다 모닥불 0.5 회복" 17,210,356,112 data-i=0 data-lab=
+   button.lockb "이 기술 잠그기" 325,214,44,44 data-lock=0
+   summary. "자세히" 31,322,328,32
+   button.ocard "서리 고리새 공격 곁에 온 적을 느리게 하고 조금씩 얼려요" 17,370,356,112 data-i=1
+   button.lockb "이 기술 잠그기" 325,374,44,44 data-lock=1
+   summary. "자세히" 31,482,328,32
+   button.ocard "가시 덫새 공격 적이 오는 길에 가시 덫을 깔아요" 17,530,356,112 data-i=2
+   button.lockb "이 기술 잠그기" 325,534,44,44 data-lock=2
+   summary. "자세히" 31,642,328,32
+   #btnReroll "다시 뽑기 1" 16,754,176,44
+   #btnBuild "지금 기술" 198,754,176,44 data-i18n=offer.build
+SHOT emberwin-ko-07-result.jpg
+DUMP result
+   #btnAgain "다음 스테이지 · 숲 가장자리 1-2" 23,170,344,54 data-lab=
+   #btnResCamp "야영지" 23,230,111,44
+   #btnShare "기록 공유" 140,230,111,44 data-i18n=res.share
+   #btnResHome "처음으로" 256,230,111,44 data-i18n=res.home
+SHOT emberwin-ko-08-camp.jpg
+DUMP camp
+   #btnPause "쉬기" 337,4,44,44
+   #btnLog "장작 재충전 4초" 8,788,117,50
+   #btnAuto "자동 켜짐" 131,794,78,44
+   #btnSpeed "2×" 215,794,44,44
+   #btnFlare "폭발 자동 사용" 265,788,117,50

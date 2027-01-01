@@ -1,0 +1,640 @@
+CONSOLE Service Worker registration blocked by Playwright
+SHOT dice2-pko-01-s0.jpg
+DUMP s0
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   button.die "주사위 2" 911,169,52,52 data-die=0
+   button.die "주사위 5" 972,169,52,52 data-die=1
+   button.die "주사위 4" 1033,169,52,52 data-die=2
+   button.die "주사위 3" 1094,169,52,52 data-die=3
+   button.die "주사위 1" 1155,169,52,52 data-die=4
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-02-s1.jpg
+DUMP s1
+   button.opt "새 카드 · 공격 독침 [홀수] 독 눈÷2+1, 좋은 족보일수록 더 세요" 359,360,235,160 data-rew=0
+   button.opt "족보 책 스트레이트 Lv 1 → 2 +4 ×1.80 → +6 ×2.05" 602,360,235,160 data-rew=1
+   button.opt "카드 강화 약초 Lv.1 → 2 체력 눈÷2+3 회복 → 체력 눈÷2+4 회복" 846,360,235,160 data-rew=2
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-03-s2.jpg
+DUMP s2
+   button.door "철벽 통로 녹슨 기사 먼저 쌓인 방어를 부수거나 관통해요. 독도 방어를 지나가요." 509,356,206,219 data-door=0
+   button.door "연격 통로 이끼 쥐 작은 공격이 여러 번 와요. 매 턴 방어하거나 가시로 반격해요." 725,356,206,219 data-door=1
+   summary. "내 구성" 509,598,422,44
+SHOT dice2-pko-04-s3.jpg
+DUMP s3
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   #golddie "황금 주사위" 310,107,66,66
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 4" 911,169,52,52 data-die=0
+   button.die "주사위 2" 972,169,52,52 data-die=1
+   button.die "주사위 3" 1033,169,52,52 data-die=2
+   button.die "주사위 4" 1094,169,52,52 data-die=3
+   button.die "주사위 2" 1155,169,52,52 data-die=4
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-05-placed.jpg
+SHOT dice2-pko-06-enemyturn.jpg
+SHOT dice2-pko-07-s5.jpg
+DUMP s5
+   button.opt "새 카드 · 공격 불씨 [1일 때] 16 피해, 독 4" 359,360,235,160 data-rew=0
+   button.opt "유물 · 0/5칸 별똥별 턴마다 처음 놓는 주사위 +4" 602,360,235,160 data-rew=1
+   button.opt "체력 단련 최대 체력 +4 다친 곳이 없어 더 강해져요" 846,360,235,160 data-rew=2
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-08-s6.jpg
+DUMP s6
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 5" 911,169,52,52 data-die=0
+   button.die "주사위 3" 972,169,52,52 data-die=1
+   button.die "주사위 4" 1033,169,52,52 data-die=2
+   button.die "주사위 2" 1094,169,52,52 data-die=3
+   button.die "주사위 5" 1155,169,52,52 data-die=4
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-09-s7.jpg
+DUMP s7
+   button.opt "족보 책 스트레이트 Lv 1 → 2 +4 ×1.80 → +6 ×2.05" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 약초 Lv.1 → 2 체력 눈÷2+3 회복 → 체력 눈÷2+4 회복" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 방어 · 하나와 바꿔요 거울 방패 [짝수] 눈만큼 방어, 적 공격 의도면 2배" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-10-s8.jpg
+DUMP s8
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   #golddie "황금 주사위" 209,107,66,66
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 3" 911,169,52,52 data-die=0
+   button.die "주사위 4" 972,169,52,52 data-die=1
+   button.die "주사위 5" 1033,169,52,52 data-die=2
+   button.die "주사위 2" 1094,169,52,52 data-die=3
+   button.die "주사위 6" 1155,169,52,52 data-die=4
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-11-s9.jpg
+DUMP s9
+   button.opt "족보 책 큰 스트레이트 Lv 1 → 2 +6 ×2.40 → +9 ×2.70" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 약초 Lv.1 → 2 체력 눈÷2+3 회복 → 체력 눈÷2+4 회복" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 육각 폭탄 [6일 때] 16 피해" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-12-s10.jpg
+DUMP s10
+   button.door "철벽 통로 녹슨 기사 먼저 쌓인 방어를 부수거나 관통해요. 독도 방어를 지나가요." 509,356,206,219 data-door=0
+   button.door "연격 통로 이끼 쥐 작은 공격이 여러 번 와요. 매 턴 방어하거나 가시로 반격해요." 725,356,206,219 data-door=1
+   summary. "내 구성" 509,598,422,44
+SHOT dice2-pko-13-s11.jpg
+DUMP s11
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 911,169,52,52 data-die=0
+   button.die "주사위 5" 972,169,52,52 data-die=1
+   button.die "주사위 5" 1033,169,52,52 data-die=2
+   button.die "주사위 4" 1094,169,52,52 data-die=3
+   button.die "주사위 2" 1155,169,52,52 data-die=4
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-14-s13.jpg
+DUMP s13
+   button.opt "유물 · 0/5칸 반짝이는여섯째 주사위 주사위가 6개 피해 +8%" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 방패 Lv.1 → 2 눈만큼 방어 → 눈만큼 방어 +2" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 단단한쌍날 [짝수] 눈 피해를 두 번 쓸 때 방어 3" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-15-s14.jpg
+DUMP s14
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   #golddie "황금 주사위" 192,107,66,66
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 3" 881,169,52,52 data-die=0
+   button.die "주사위 5" 942,169,52,52 data-die=1
+   button.die "주사위 2" 1003,169,52,52 data-die=2
+   button.die "주사위 3" 1064,169,52,52 data-die=3
+   button.die "주사위 4" 1125,169,52,52 data-die=4
+   button.die "주사위 4" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-16-s15.jpg
+DUMP s15
+   button.opt "족보 책 풀하우스 Lv 1 → 2 +4 ×2.00 → +6 ×2.25" 359,360,235,160 data-rew=1
+   button.opt "휴식 체력 2 회복 지금 48 / 50" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 번개 [홀수] 방어 무시 눈+2 피해" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-17-s16.jpg
+DUMP s16
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 1" 881,169,52,52 data-die=0
+   button.die "주사위 1" 942,169,52,52 data-die=1
+   button.die "주사위 6" 1003,169,52,52 data-die=2
+   button.die "주사위 6" 1064,169,52,52 data-die=3
+   button.die "주사위 3" 1125,169,52,52 data-die=4
+   button.die "주사위 3" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-18-s18.jpg
+DUMP s18
+   button.opt "족보 책 원 페어 Lv 1 → 2 +1 ×1.10 → +2 ×1.15" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 독침 Lv.1 → 2 독 눈÷2+1, 좋은 족보일수록 더 세요 → 독 눈÷2+2, 좋은 족보일수록" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 불씨 [1일 때] 16 피해, 독 4" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-19-s19.jpg
+DUMP s19
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   #golddie "황금 주사위" 247,107,66,66
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 2" 881,169,52,52 data-die=0
+   button.die "주사위 4" 942,169,52,52 data-die=1
+   button.die "주사위 5" 1003,169,52,52 data-die=2
+   button.die "주사위 3" 1064,169,52,52 data-die=3
+   button.die "주사위 5" 1125,169,52,52 data-die=4
+   button.die "주사위 6" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-20-s20.jpg
+DUMP s20
+   button.opt "족보 책 큰 스트레이트 Lv 2 → 3 +9 ×2.70 → +12 ×3.00" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 칼날 Lv.1 → 2 눈만큼 피해 → 눈만큼 피해 +2" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 보조 · 하나와 바꿔요 되감기 [3 이하] 다시 굴리기 +1, 방어 5" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-21-s21.jpg
+DUMP s21
+   button.door "철벽 통로 녹슨 기사 먼저 쌓인 방어를 부수거나 관통해요. 독도 방어를 지나가요." 509,356,206,219 data-door=0
+   button.door "연격 통로 이끼 쥐 작은 공격이 여러 번 와요. 매 턴 방어하거나 가시로 반격해요." 725,356,206,219 data-door=1
+   summary. "내 구성" 509,598,422,44
+SHOT dice2-pko-22-s22.jpg
+DUMP s22
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 881,169,52,52 data-die=0
+   button.die "주사위 3" 942,169,52,52 data-die=1
+   button.die "주사위 5" 1003,169,52,52 data-die=2
+   button.die "주사위 2" 1064,169,52,52 data-die=3
+   button.die "주사위 4" 1125,169,52,52 data-die=4
+   button.die "주사위 4" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-23-s23.jpg
+DUMP s23
+   button.opt "유물 · 1/5칸 거인의 심장 최대 체력 +35%" 359,360,235,160 data-rew=1
+   button.opt "체력 단련 최대 체력 +4 다친 곳이 없어 더 강해져요" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 보조 · 하나와 바꿔요 분노 [3 이하] 이번 전투 힘 +3 (공격 피해 +3)" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-24-s24.jpg
+DUMP s24
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.relic "거인의 심장" 854,76,30,30 data-relic=heart
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 2" 881,169,52,52 data-die=0
+   button.die "주사위 3" 942,169,52,52 data-die=1
+   button.die "주사위 2" 1003,169,52,52 data-die=2
+   button.die "주사위 3" 1064,169,52,52 data-die=3
+   button.die "주사위 6" 1125,169,52,52 data-die=4
+   button.die "주사위 2" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-25-s26.jpg
+DUMP s26
+   button.opt "유물 · 2/5칸 납 주사위 턴마다 첫 주사위 둘이 6으로 나옴" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 독침 Lv.1 → 2 독 눈÷2+1, 좋은 족보일수록 더 세요 → 독 눈÷2+2, 좋은 족보일수록" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 보조 · 하나와 바꿔요 되감기 [3 이하] 다시 굴리기 +1, 방어 5" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-26-s27.jpg
+DUMP s27
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   #golddie "황금 주사위" 381,107,66,66
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.relic "거인의 심장" 854,76,30,30 data-relic=heart
+   button.relic "납 주사위" 890,76,30,30 data-relic=loaded
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 881,169,52,52 data-die=0
+   button.die "주사위 6" 942,169,52,52 data-die=1
+   button.die "주사위 2" 1003,169,52,52 data-die=2
+   button.die "주사위 6" 1064,169,52,52 data-die=3
+   button.die "주사위 3" 1125,169,52,52 data-die=4
+   button.die "주사위 2" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-27-s29.jpg
+DUMP s29
+   button.opt "카드 강화 칼날 Lv.1 → 2 눈만큼 피해 → 눈만큼 피해 +2" 359,360,235,160 data-rew=2
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 망치질 [4 이상] 눈 피해, 적 방어 모두 부숨" 602,360,235,160 data-rew=0
+   button.opt "새 카드 · 보조 · 하나와 바꿔요 서리 [짝수] 적 약화 1턴 (적 공격 −40%)" 846,360,235,160 data-rew=1
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-28-s30.jpg
+DUMP s30
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.relic "거인의 심장" 854,76,30,30 data-relic=heart
+   button.relic "납 주사위" 890,76,30,30 data-relic=loaded
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 881,169,52,52 data-die=0
+   button.die "주사위 6" 942,169,52,52 data-die=1
+   button.die "주사위 4" 1003,169,52,52 data-die=2
+   button.die "주사위 3" 1064,169,52,52 data-die=3
+   button.die "주사위 4" 1125,169,52,52 data-die=4
+   button.die "주사위 6" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해 +2" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-29-s31.jpg
+DUMP s31
+   button.opt "족보 책 풀하우스 Lv 2 → 3 +6 ×2.25 → +8 ×2.50" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 방패 Lv.1 → 2 눈만큼 방어 → 눈만큼 방어 +2" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 육각 폭탄 [6일 때] 16 피해" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-30-s32.jpg
+DUMP s32
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   #golddie "황금 주사위" 397,107,66,66
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.relic "거인의 심장" 854,76,30,30 data-relic=heart
+   button.relic "납 주사위" 890,76,30,30 data-relic=loaded
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 881,169,52,52 data-die=0
+   button.die "주사위 6" 942,169,52,52 data-die=1
+   button.die "주사위 4" 1003,169,52,52 data-die=2
+   button.die "주사위 4" 1064,169,52,52 data-die=3
+   button.die "주사위 4" 1125,169,52,52 data-die=4
+   button.die "주사위 3" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해 +2" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-31-s34.jpg
+DUMP s34
+   button.opt "유물 · 3/5칸 철갑 턴이 바뀌어도 방어 절반 유지, 얻는 방어 +20%" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 불씨 Lv.1 → 2 16 피해, 독 4 → 20 피해, 독 5" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 보조 · 하나와 바꿔요 집중 [아무 눈] 다음 공격 피해 +눈×2" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-32-s35.jpg
+DUMP s35
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.relic "거인의 심장" 854,76,30,30 data-relic=heart
+   button.relic "납 주사위" 890,76,30,30 data-relic=loaded
+   button.relic "철갑" 926,76,30,30 data-relic=plate
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 881,169,52,52 data-die=0
+   button.die "주사위 6" 942,169,52,52 data-die=1
+   button.die "주사위 3" 1003,169,52,52 data-die=2
+   button.die "주사위 2" 1064,169,52,52 data-die=3
+   button.die "주사위 5" 1125,169,52,52 data-die=4
+   button.die "주사위 2" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해 +2" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-33-s39.jpg
+DUMP s39
+   button.opt "유물 · 4/5칸 반짝이는불사조 깃털 한 번 쓰러져도 체력 30%로 일어남 피해 +8%" 359,360,235,160 data-rew=1
+   button.opt "체력 단련 최대 체력 +4 다친 곳이 없어 더 강해져요" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 연타 [3 이하] 눈+3 피해, 연계 중이면 한 번 더" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-34-s40.jpg
+DUMP s40
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   #golddie "황금 주사위" 269,107,66,66
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.relic "거인의 심장" 854,76,30,30 data-relic=heart
+   button.relic "납 주사위" 890,76,30,30 data-relic=loaded
+   button.relic "철갑" 926,76,30,30 data-relic=plate
+   button.relic "불사조 깃털" 962,76,30,30 data-relic=phoenix
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 881,169,52,52 data-die=0
+   button.die "주사위 6" 942,169,52,52 data-die=1
+   button.die "주사위 4" 1003,169,52,52 data-die=2
+   button.die "주사위 1" 1064,169,52,52 data-die=3
+   button.die "주사위 1" 1125,169,52,52 data-die=4
+   button.die "주사위 4" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해 +2" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-35-s42.jpg
+DUMP s42
+   button.opt "족보 책 파이브 다이스 Lv 1 → 2 +10 ×3.50 → +15 ×4.00" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 독침 Lv.1 → 2 독 눈÷2+1, 좋은 족보일수록 더 세요 → 독 눈÷2+2, 좋은 족보일수록" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 대검 [4 이상] 눈×2 피해" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-36-s43.jpg
+DUMP s43
+   button.door "철벽 통로 돌 거인 먼저 쌓인 방어를 부수거나 관통해요. 독도 방어를 지나가요." 509,356,206,219 data-door=0
+   button.door "연격 통로 그림자 늑대 작은 공격이 여러 번 와요. 매 턴 방어하거나 가시로 반격해요." 725,356,206,219 data-door=1
+   summary. "내 구성" 509,598,422,44
+SHOT dice2-pko-37-s44.jpg
+DUMP s44
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.relic "거인의 심장" 854,76,30,30 data-relic=heart
+   button.relic "납 주사위" 890,76,30,30 data-relic=loaded
+   button.relic "철갑" 926,76,30,30 data-relic=plate
+   button.relic "불사조 깃털" 962,76,30,30 data-relic=phoenix
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 881,169,52,52 data-die=0
+   button.die "주사위 6" 942,169,52,52 data-die=1
+   button.die "주사위 3" 1003,169,52,52 data-die=2
+   button.die "주사위 4" 1064,169,52,52 data-die=3
+   button.die "주사위 6" 1125,169,52,52 data-die=4
+   button.die "주사위 6" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해 +2" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-38-s46.jpg
+DUMP s46
+   button.opt "휴식 체력 5 회복 지금 63 / 68" 359,360,235,160 data-rew=2
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 육각 폭탄 [6일 때] 16 피해" 602,360,235,160 data-rew=0
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 행운의대검 [4 이상] 눈×2 피해 쓸 때 다시 굴리기 +1" 846,360,235,160 data-rew=1
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-39-s47.jpg
+DUMP s47
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   #golddie "황금 주사위" 347,107,66,66
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.relic "거인의 심장" 854,76,30,30 data-relic=heart
+   button.relic "납 주사위" 890,76,30,30 data-relic=loaded
+   button.relic "철갑" 926,76,30,30 data-relic=plate
+   button.relic "불사조 깃털" 962,76,30,30 data-relic=phoenix
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 881,169,52,52 data-die=0
+   button.die "주사위 6" 942,169,52,52 data-die=1
+   button.die "주사위 4" 1003,169,52,52 data-die=2
+   button.die "주사위 4" 1064,169,52,52 data-die=3
+   button.die "주사위 2" 1125,169,52,52 data-die=4
+   button.die "주사위 5" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해 +2" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-40-s49.jpg
+DUMP s49
+   button.opt "족보 책 큰 스트레이트 Lv 3 → 4 +12 ×3.00 → +15 ×3.30" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 약초 Lv.1 → 2 체력 눈÷2+3 회복 → 체력 눈÷2+4 회복" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 보조 · 하나와 바꿔요 날카로운서리 [짝수] 적 약화 1턴 (적 공격 −40%) 쓸 때 다음 공" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-41-s50.jpg
+DUMP s50
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.relic "거인의 심장" 854,76,30,30 data-relic=heart
+   button.relic "납 주사위" 890,76,30,30 data-relic=loaded
+   button.relic "철갑" 926,76,30,30 data-relic=plate
+   button.relic "불사조 깃털" 962,76,30,30 data-relic=phoenix
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 881,169,52,52 data-die=0
+   button.die "주사위 6" 942,169,52,52 data-die=1
+   button.die "주사위 1" 1003,169,52,52 data-die=2
+   button.die "주사위 1" 1064,169,52,52 data-die=3
+   button.die "주사위 6" 1125,169,52,52 data-die=4
+   button.die "주사위 5" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해 +2" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-42-s51.jpg
+DUMP s51
+   button.opt "족보 책 트리플 Lv 1 → 2 +3 ×1.60 → +5 ×1.80" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 방패 Lv.1 → 2 눈만큼 방어 → 눈만큼 방어 +2" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 도박꾼 [아무 눈] 5~6이면 눈×3, 아니면 눈÷2 피해" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-43-s52.jpg
+DUMP s52
+   button.door "철벽 통로 돌 거인 먼저 쌓인 방어를 부수거나 관통해요. 독도 방어를 지나가요." 509,356,206,219 data-door=0
+   button.door "연격 통로 그림자 늑대 작은 공격이 여러 번 와요. 매 턴 방어하거나 가시로 반격해요." 725,356,206,219 data-door=1
+   summary. "내 구성" 509,598,422,44
+SHOT dice2-pko-44-s53.jpg
+DUMP s53
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   #golddie "황금 주사위" 507,107,66,66
+   button.relic "여섯째 주사위" 818,76,30,30 data-relic=sixth
+   button.relic "거인의 심장" 854,76,30,30 data-relic=heart
+   button.relic "납 주사위" 890,76,30,30 data-relic=loaded
+   button.relic "철갑" 926,76,30,30 data-relic=plate
+   button.relic "불사조 깃털" 962,76,30,30 data-relic=phoenix
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 881,169,52,52 data-die=0
+   button.die "주사위 6" 942,169,52,52 data-die=1
+   button.die "주사위 2" 1003,169,52,52 data-die=2
+   button.die "주사위 1" 1064,169,52,52 data-die=3
+   button.die "주사위 4" 1125,169,52,52 data-die=4
+   button.die "주사위 1" 1186,169,52,52 data-die=5
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해 +2" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-45-s56.jpg
+DUMP s56
+   button.opt "유물 · 5/5칸 사슬 고리 연계 효과 +3 · 하나와 바꿔요" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 독침 Lv.1 → 2 독 눈÷2+1, 좋은 족보일수록 더 세요 → 독 눈÷2+2, 좋은 족보일수록" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 공격 · 하나와 바꿔요 흡혈 송곳 [아무 눈] 눈 피해, 준 피해의 3분의 1 회복 (최대 체력" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-46-s57.jpg
+DUMP s57
+   button.opt "내 유물 반짝이는여섯째 주사위 주사위가 6개 피해 +8%" 509,218,422,103 data-relrep=0
+   button.opt "내 유물 거인의 심장 최대 체력 +35%" 509,330,422,86 data-relrep=1
+   button.opt "내 유물 납 주사위 턴마다 첫 주사위 둘이 6으로 나옴" 509,424,422,86 data-relrep=2
+   button.opt "내 유물 철갑 턴이 바뀌어도 방어 절반 유지, 얻는 방어 +20%" 509,519,422,86 data-relrep=3
+   button.opt "내 유물 반짝이는불사조 깃털 한 번 쓰러져도 체력 30%로 일어남 피해 +8%" 509,613,422,103 data-relrep=4
+   #cancelRep "뒤로" 509,730,422,50
+SHOT dice2-pko-47-s58.jpg
+DUMP s58
+   #menuBtn "메뉴" 140,20,40,40
+   #muteBtn "소리" 1260,20,40,40
+   button.relic "거인의 심장" 818,76,30,30 data-relic=heart
+   button.relic "납 주사위" 854,76,30,30 data-relic=loaded
+   button.relic "철갑" 890,76,30,30 data-relic=plate
+   button.relic "불사조 깃털" 926,76,30,30 data-relic=phoenix
+   button.relic "사슬 고리" 962,76,30,30 data-relic=ring
+   button.syn "독 묻은 칼" 998,76,93,30 data-syn=poison
+   button.die "주사위 6" 911,169,52,52 data-die=0
+   button.die "주사위 6" 972,169,52,52 data-die=1
+   button.die "주사위 6" 1033,169,52,52 data-die=2
+   button.die "주사위 4" 1094,169,52,52 data-die=3
+   button.die "주사위 4" 1155,169,52,52 data-die=4
+   #autoPlace "남은 주사위 알아서 놓기" 987,225,145,30
+   button.card "칼날 아무 눈 눈만큼 피해" 818,370,235,112 data-card=0
+   button.card "칼날 아무 눈 눈만큼 피해 +2" 1065,370,235,112 data-card=1
+   button.card "방패 아무 눈 눈만큼 방어" 818,494,235,112 data-card=2
+   button.card "약초 체력 눈÷2+3 회복" 1065,494,235,112 data-card=3
+   button.card "독침 독 눈÷2+1, 좋은 족보일수록 더 세요" 818,618,235,112 data-card=4
+   button.card "불씨 1일 때 16 피해, 독 4" 1065,618,235,112 data-card=5
+   #rerollBtn "다시 굴리기 2" 818,832,237,50
+   #endBtn "턴 끝내기" 1063,832,237,50
+SHOT dice2-pko-48-s60.jpg
+DUMP s60
+   button.opt "유물 · 5/5칸 예언 렌즈 적 의도의 수치 −20% · 하나와 바꿔요" 359,360,235,160 data-rew=1
+   button.opt "카드 강화 칼날 Lv.1 → 2 눈만큼 피해 → 눈만큼 피해 +2" 602,360,235,160 data-rew=2
+   button.opt "새 카드 · 보조 · 하나와 바꿔요 되감기 [3 이하] 다시 굴리기 +1, 방어 5" 846,360,235,160 data-rew=0
+   #skipRew "넘어가기" 359,530,722,50
+   summary. "내 구성·눈별 활용·클리어 상세" 359,603,722,44
+SHOT dice2-pko-49-s61.jpg
+DUMP s61
+   button.opt "내 유물 거인의 심장 최대 체력 +35%" 509,227,422,86 data-relrep=0
+   button.opt "내 유물 납 주사위 턴마다 첫 주사위 둘이 6으로 나옴" 509,321,422,86 data-relrep=1
+   button.opt "내 유물 철갑 턴이 바뀌어도 방어 절반 유지, 얻는 방어 +20%" 509,416,422,86 data-relrep=2
+   button.opt "내 유물 반짝이는불사조 깃털 한 번 쓰러져도 체력 30%로 일어남 피해 +8%" 509,510,422,103 data-relrep=3
+   button.opt "내 유물 사슬 고리 연계 효과 +3" 509,622,422,86 data-relrep=4
+   #cancelRep "뒤로" 509,721,422,50
+SCENARIO ERROR Error: time budget used up
+    at Object.wait (/home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/run.js:36:49)
+    at module.exports (/home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/s/dice2.js:6:43)
+    at async one (/home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/run.js:47:9)
+    at async /home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/run.js:56:130
+    at async Promise.all (index 1)
+    at async /home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/run.js:56:14
+SHOT dice2-pko-50-error.jpg

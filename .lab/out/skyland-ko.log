@@ -1,0 +1,19 @@
+CONSOLE Service Worker registration blocked by Playwright
+CONSOLE Service Worker registration blocked by Playwright
+SHOT skyland-ko-01-resume-title.jpg
+SHOT skyland-ko-02-resumed.jpg
+SHOT skyland-ko-03-result.jpg
+DUMP result
+   #resume "이어 날기" 36,356,318,56
+   #land "여기서 내리고 코인 받기" 36,424,318,48
+   #quit "저장하고 처음 화면으로" 36,484,318,48
+SHOT skyland-ko-04-after.jpg
+DUMP after
+   #resume "이어 날기" 36,356,318,56
+   #land "여기서 내리고 코인 받기" 36,424,318,48
+   #quit "저장하고 처음 화면으로" 36,484,318,48
+CONSOLE Service Worker registration blocked by Playwright
+SHOT skyland-ko-05-title2.jpg
+SHOT skyland-ko-06-book.jpg
+DUMP book
+   #albumClose "닫기" 141,576,108,56

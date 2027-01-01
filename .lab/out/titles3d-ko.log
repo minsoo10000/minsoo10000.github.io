@@ -1,0 +1,14 @@
+CONSOLE Service Worker registration blocked by Playwright
+CONSOLE THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+SCENARIO ERROR page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+    at Object.shot (/home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/run.js:37:111)
+    at module.exports (/home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/s/titles3d.js:2:207)
+    at async one (/home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/run.js:47:9)
+    at async /home/runner/work/minsoo10000.github.io/minsoo10000.github.io/.lab/run.js:56:130
+    at async /home/runner/work/minsoo10000.github.io/minsoo10000
+SHOT titles3d-ko-02-error.jpg
