@@ -1,0 +1,27 @@
+[b-long-bb-phone-ko] no-tap #btnPlay locator.tap: Timeout 2500ms exceeded.
+[b-long-bb-phone-ko] BUTTONS end: #btnAgain:"스테이지 1부터 다시" | #btnResShop:"상점에서 강화하기" | :"자세히 보기" | #btnPracticeAgain:"이 판 그대로 연습 (보상 없음)" | #btnShare:"친구에게 도전장" | #btnMenu:"처음 화면"
+[b-long-bb-phone-ko] done in 49s
+[b-long-ns-phone-ko] 04-t48: COVERED #closeOpening "목표 달성! 일찍 마감하기" by #scene ""
+[b-long-ns-phone-ko] 08-t104: COVERED #closeOpening "별 셋 달성! 일찍 마감하기" by #scene ""
+[b-long-ns-phone-ko] 09-dialog114: COVERED button "비법 양념 0음식값 +18%6" by button "매대 배치"
+[b-long-ns-phone-ko] 09-dialog114: COVERED button "단골 손님 0손님 +6%6" by button "매대 배치"
+[b-long-ns-phone-ko] 09-dialog114: COVERED button "두둑한 주머니 0첫 동전 +15, 음식값 +6%6" by p.pickHead "내일 장사 방식을 하나 골라요"
+[b-long-ns-phone-ko] 09-dialog114: COVERED button "큰 진열대 0진열 +1칸6" by p.pickHead "내일 장사 방식을 하나 골라요"
+[b-long-ns-phone-ko] 09-dialog114: COVERED button.allBtn "한 번에" by span "두 그릇 더 만들어 둬요"
+[b-long-ns-phone-ko] SCENARIO scenario timeout
+[b-long-ns-phone-ko] done in 239s
+[b-long-dd-phone-en] CONSOLE Service Worker registration blocked by Playwright
+[b-long-dd-phone-en] BUTTONS screen2: opt:"New card · Block Rampart [4–6] Block = d" | opt:"Hand Book Two Pair Lv 1 → 2 +2 ×1.22 → +" | opt:"Training +4 max HP Unhurt, so you grow s" | #skipRew:"Skip" | :"Build, coverage & clear details"
+[b-long-dd-phone-en] BUTTONS screen3: door:"Armored passage Rusty Knight Armor first" | door:"Rush passage Moss Rat Multiple small hit" | :"Your build"
+[b-long-dd-phone-en] BUTTONS screen7: opt:"New card · Attack Leech Spike [Any] Dama" | opt:"Relics · 0/5 slots Giant's Heart Max HP " | opt:"Card upgrade Blade Lv.1 → 2 Damage = die" | #skipRew:"Skip" | :"Build, coverage & clear details"
+[b-long-dd-phone-en] BUTTONS screen10: opt:"New card · Attack Ember [Only 1] Deal 16" | opt:"Hand Book Three of a Kind Lv 1 → 2 +3 ×1" | opt:"Card upgrade Shield Lv.1 → 2 Block = die" | #skipRew:"Skip" | :"Build, coverage & clear details"
+[b-long-dd-phone-en] BUTTONS screen13: opt:"Hand Book Three of a Kind Lv 1 → 2 +3 ×1" | opt:"Training +4 max HP Unhurt, so you grow s" | opt:"New card · Block · swap one out Aegis Cr" | #skipRew:"Skip" | :"Build, coverage & clear details"
+[b-long-dd-phone-en] BUTTONS screen18: opt:"Relics · 1/5 slots Oracle Lens Enemy int" | opt:"Card upgrade Blade Lv.1 → 2 Damage = die" | opt:"New card · Attack · swap one out FreshDa" | #skipRew:"Skip" | :"Build, coverage & clear details"
+[b-long-dd-phone-en] BUTTONS screen20: opt:"Relics · 2/5 slots ShiningFour-Leaf Clov" | opt:"Card upgrade Ember Lv.1 → 2 Deal 16 dama" | opt:"New card · Utility · swap one out Lucky " | #skipRew:"Skip" | :"Build, coverage & clear details"
+[b-long-dd-phone-en] BUTTONS screen23: opt:"Training +4 max HP Unhurt, so you grow s" | opt:"New card · Attack · swap one out Greatsw" | opt:"New card · Utility · swap one out Focus " | #skipRew:"Skip" | :"Build, coverage & clear details"
+[b-long-dd-phone-en] BUTTONS screen26: opt:"Hand Book Straight Lv 1 → 2 +4 ×1.80 → +" | opt:"Card upgrade Ember Lv.1 → 2 Deal 16 dama" | opt:"New card · Utility · swap one out FreshT" | #skipRew:"Skip" | :"Build, coverage & clear details"
+[b-long-dd-phone-en] BUTTONS screen32: opt:"Relics · 3/5 slots Turtle Shell Start ea" | opt:"Training +4 max HP Unhurt, so you grow s" | opt:"New card · Utility · swap one out Midas " | #skipRew:"Skip" | :"Build, coverage & clear details"
+[b-long-dd-phone-en] SCENARIO scenario timeout
+[b-long-dd-phone-en] 18-fail: TINY span.tier "Elite" 10px
+[b-long-dd-phone-en] 18-fail: SMALL-TAP button.die.used "" 27x27
+[b-long-dd-phone-en] done in 231s

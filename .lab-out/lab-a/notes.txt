@@ -1,0 +1,15 @@
+[a-long-td-phone-ko] CONSOLE Service Worker registration blocked by Playwright
+[a-long-td-phone-ko] 01-t3: SMALL-TAP button.foe "×6" 51x30
+[a-long-td-phone-ko] 01-t3: COVERED #saveFormationA "A 저장" by b "소환"
+[a-long-td-phone-ko] 01-t3: COVERED #saveFormationB "B 저장" by #bKup "강화"
+[a-long-td-phone-ko] BUTTONS end: #waveAuto:"자동" | #bSpeed:"3×" | #bSound:"소리" | #bPause:"일시정지" | foe:"×6" | :"안내" | :"전술 배치 A / B" | rchip:"→" | rchip:"→" | #readyNext:"다음 ›" | #bKup:"강화" | #callBtn:"웨이브 시작"
+[a-long-td-phone-ko] done in 171s
+[a-long-idle-phone-ko] 01-t5: CUT-X #autoChip "자동 진행" 183>71
+[a-long-idle-phone-ko] 01-t5: CUT-Y #autoChip "자동 진행" 170>44
+[a-long-idle-phone-ko] BUTTONS end: #btnSettings:"설정" | #autoChip:"자동 진행" | sq:"보리 Lv 8 ★1" | sq:"도토 Lv 8 ★1" | sq:"새벽 Lv 8 ★3" | sq:"모래 Lv 8 ★3" | #nextGoal:"다음 동료 · 1-10 완료 → 노을 (마법사) · 경로 보기" | #btnMain:"금화 모으는 중 다음 성장까지 1" | #btnRetry:"1-10 다시 도전" | :"동료" | :"가방" | :"지도" | :"캠프" | :"귀환" | :"도감"
+[a-long-idle-phone-ko] 14-menu: CUT-X button.ghost.autoGlow.on "자동 진행 켜짐" 716>358
+[a-long-idle-phone-ko] 14-menu: CUT-Y button.ghost.autoGlow.on "자동 진행 켜짐" 557>40
+[a-long-idle-phone-ko] 14-menu: COVERED button.btn "들어가기" by div.card "1. 이슬 숲 9/10 1 2 3 4 5 6 7 8 9 ♛ 새 친구 솔 · 인연 9/12"
+[a-long-idle-phone-ko] done in 192s
+[a-long-ab-phone-ko] BUTTONS end: #btnAgain:"다음 스테이지 · 숲 가장자리 1-2" | #btnResCamp:"야영지" | #btnShare:"기록 공유" | #btnResHome:"처음으로"
+[a-long-ab-phone-ko] done in 80s
