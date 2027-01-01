@@ -1175,6 +1175,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
  body:not(.padConnected) .battleNotes>*{pointer-events:auto}
  body:not(.padConnected) .battleNotes .trainReceipt,body:not(.padConnected) .battleNotes .cheer{position:absolute;inset:auto 18px 8px;width:auto;margin-inline:auto;max-width:20rem}
 }
+/* round 27: in the narrow side column the six menu names need the whole width, so "Go home" stays on one line */
+@media (min-width:1000px) and (min-height:600px) and (orientation:landscape){#app > .dock{padding-inline:0;gap:0}}
 </style>
 </head>
 <body>
