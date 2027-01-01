@@ -204,4 +204,4 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 @media (max-height: 620px) { [data-mode=pick] #top { visibility: hidden } }
 
 /* round 20: in English the first certificate's task broke onto a second line and was cut in half under the buttons */
-@media (orientation: portrait) and (max-width: 480px) { #result .seals { gap: 4px; margin-left: 6px } #result .seals i { width: 19px; font-size: 12px; line-height: 19px } #result #career p { font-size: 13px; letter-spacing: -.01em } }
+@media (orientation: portrait) and (max-width: 480px) { #result .seals { gap: 4px; margin-left: 6px } #result .seals i { width: 19px; font-size: 13px; line-height: 19px } #result #career p { font-size: 13px; letter-spacing: -.01em } }
