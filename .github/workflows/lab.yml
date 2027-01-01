@@ -34,4 +34,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" PART=${{ matrix.part }} node .lab/run.js
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: lab-${{ matrix.part }}, path: lab-out, retention-days: 2 }
+        with:
+          name: lab-${{ matrix.part }}
+          path: lab-out
+          retention-days: 2
