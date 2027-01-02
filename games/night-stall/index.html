@@ -1629,7 +1629,7 @@ g.NSTArt=Object.freeze({actor,stall,food,ground,counter});
     var lights0 = lights; lights = []; world = { meshes: out, L: L, ch: ch, zb: zb, hb: hb, lights: lights0, strings: [] };
     // strings of paper lanterns across the street
     var rows = style.lanterns ? 3 : 2; for (var r = 0; r < rows; r++) { var z0 = zb + .7 + r * .9 + (r > 1 ? (zf - zb) * .3 : 0), hx = half(z0) + .8, n = Math.max(5, Math.round(hx * .95)), pts = [], y0 = 4.3 + r * .15; for (var i = 0; i <= 12; i++) { var u = i / 12 * 2 - 1; pts.push([u * hx, y0 - (1 - u * u) * 1.05, z0]); } if (r > 1) y0 += .5; world.strings.push({ z: z0, hx: hx, n: n, y: y0 }); if (r > 1) pts.forEach(function (p) { p[1] += .5; }); out.push(S.mesh(G.make(function (b) { b.tube(pts, .025, { c: '#1a2228', seg: 30, sides: 4 }); }), { cast: false })); }
-    S.light({ sky: L.sky, fog: [L.fog, view.d + 8, view.d + 40], back: L.fog, sunColor: L.moon, sunPower: 1.9, sunDir: [-.6, .75, .45], hemi: .95, rim: L.moon, exposure: 1.08, envPower: .5, post: { wet: L.snow ? null : { y: .02, k: .75, dry: .4, h: .16 } }, shadow: 10 }); S.aim(G.V(0, 0, 0), Math.min(20, Math.max(W, H / Math.sin(TILT)) / 2 / U + 1));
+    S.light({ sky: L.sky, fog: [L.fog, view.d + 8, view.d + 40], back: L.fog, sunColor: L.moon, sunPower: 1.9, sunDir: [-.6, .75, .45], hemi: .95, rim: L.moon, exposure: 1.08, envPower: .5, post: { wet: L.snow ? null : { y: .02, k: .4, dry: .55, h: .16 } }, shadow: 10 }); S.aim(G.V(0, 0, 0), Math.min(20, Math.max(W, H / Math.sin(TILT)) / 2 / U + 1));
   }
   var lights = [];
   function house(b, x, z, w, h, d, L, i, R) {

@@ -2178,7 +2178,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
       'r.boss': '보스 등장', 'r.crit': '치명타!', 'r.wave': '{a}/{b} 무리', 'r.go': '출발!',
       'main.grow': '모두 키우기', 'main.growSub': '모인 금화로 동료를 한꺼번에 키워요',
       'main.retry': '{s} 다시 도전', 'main.retrySub': '조금 강해졌어요. 다시 가 볼까요?',
-      'main.wait': '금화 모으는 중', 'main.waitSub': '다음 성장까지 {g}',
+      'main.wait': '금화 모으는 중', 'main.waitSub': '다음 성장까지 금화 {g}',
       'cheer.starPow': '힘 ×{a} → ×{b}', 'cheer.starsMore': '그리고 {n}명 더 별이 올랐어요', 'cheer.power': '우리 힘 {a} → {b}', 'cheer.homeOpen': '귀환이 열렸어요!', 'cheer.homeOpenSub': '앞에서 막히면 집에서 귀환하세요. 받은 별빛으로 모두 영원히 강해져요', 'cheer.ready': '필요한 힘을 넘었어요!', 'cheer.readySub': '{s}에 다시 도전해 볼까요', 'need.ready': '필요한 힘을 넘었어요. 이제 갈 수 있어요!', 'cheer.golden': '금빛 몬스터!', 'cheer.goldenSub': '잡으면 금화 ×{x}', 'cheer.record': '신기록!', 'cheer.recordSub': '지난 최고 {s}를 넘었어요', 'set.cheer': '칭찬 알림 (별 카드·신기록·금빛 몬스터)', 'r.golden': '금화 ×10!',
       'need.line': '{s} · 우리 힘 {p} / 필요한 힘 약 {n}',
       'need.hint': '동료를 키우거나 장비를 바꾸면 넘을 수 있어요',
@@ -6405,8 +6405,8 @@ root.IALandscape={paint:paint,artVersion:2};
   function setReduce(v) { reduce = !!v; }
 
   // ---------------------------------------------------------------- positions
-  // the line of friends fits inside the picture however many seats there are (five stand a little closer and further in, so the last one's hat and staff are inside too)
-  function heroPos(i) { var n = lastB && lastB.H ? lastB.H.length : 5, wide = n >= 5, sp = n > 1 ? Math.min(32, (wide ? 112 : 128) / (n - 1)) : 32; return { x: (wide ? 158 : 152) - i * sp, y: GY + (i % 2 ? 16 : 0) }; }
+  // the friends spread over the whole left of the road, front and back by turns, so one does not stand on another; five stand closer, all inside the picture
+  function heroPos(i) { var n = lastB && lastB.H ? lastB.H.length : 5, sp = n > 1 ? Math.min(42, 120 / (n - 1)) : 42; return { x: 164 - i * sp, y: GY + (i % 2 ? 18 : -4) }; }
   function foeXY(b, f) {
     var n = b.F.length, bossWave = b.F[0] && b.F[0].boss, p;
     if (f.boss) p = { x: 266, y: GY + 2 };
