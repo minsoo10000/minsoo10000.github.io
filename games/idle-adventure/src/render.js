@@ -31,8 +31,8 @@
   function setReduce(v) { reduce = !!v; }
 
   // ---------------------------------------------------------------- positions
-  // the line of friends fits inside the picture however many seats there are (five stand a little closer and further in, so the last one's hat and staff are inside too)
-  function heroPos(i) { var n = lastB && lastB.H ? lastB.H.length : 5, wide = n >= 5, sp = n > 1 ? Math.min(32, (wide ? 112 : 128) / (n - 1)) : 32; return { x: (wide ? 158 : 152) - i * sp, y: GY + (i % 2 ? 16 : 0) }; }
+  // the friends spread over the whole left of the road, front and back by turns, so one does not stand on another; five stand closer, all inside the picture
+  function heroPos(i) { var n = lastB && lastB.H ? lastB.H.length : 5, sp = n > 1 ? Math.min(42, 120 / (n - 1)) : 42; return { x: 164 - i * sp, y: GY + (i % 2 ? 18 : -4) }; }
   function foeXY(b, f) {
     var n = b.F.length, bossWave = b.F[0] && b.F[0].boss, p;
     if (f.boss) p = { x: 266, y: GY + 2 };

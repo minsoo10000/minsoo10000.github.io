@@ -232,7 +232,7 @@
       'r.boss': '보스 등장', 'r.crit': '치명타!', 'r.wave': '{a}/{b} 무리', 'r.go': '출발!',
       'main.grow': '모두 키우기', 'main.growSub': '모인 금화로 동료를 한꺼번에 키워요',
       'main.retry': '{s} 다시 도전', 'main.retrySub': '조금 강해졌어요. 다시 가 볼까요?',
-      'main.wait': '금화 모으는 중', 'main.waitSub': '다음 성장까지 {g}',
+      'main.wait': '금화 모으는 중', 'main.waitSub': '다음 성장까지 금화 {g}',
       'cheer.starPow': '힘 ×{a} → ×{b}', 'cheer.starsMore': '그리고 {n}명 더 별이 올랐어요', 'cheer.power': '우리 힘 {a} → {b}', 'cheer.homeOpen': '귀환이 열렸어요!', 'cheer.homeOpenSub': '앞에서 막히면 집에서 귀환하세요. 받은 별빛으로 모두 영원히 강해져요', 'cheer.ready': '필요한 힘을 넘었어요!', 'cheer.readySub': '{s}에 다시 도전해 볼까요', 'need.ready': '필요한 힘을 넘었어요. 이제 갈 수 있어요!', 'cheer.golden': '금빛 몬스터!', 'cheer.goldenSub': '잡으면 금화 ×{x}', 'cheer.record': '신기록!', 'cheer.recordSub': '지난 최고 {s}를 넘었어요', 'set.cheer': '칭찬 알림 (별 카드·신기록·금빛 몬스터)', 'r.golden': '금화 ×10!',
       'need.line': '{s} · 우리 힘 {p} / 필요한 힘 약 {n}',
       'need.hint': '동료를 키우거나 장비를 바꾸면 넘을 수 있어요',
