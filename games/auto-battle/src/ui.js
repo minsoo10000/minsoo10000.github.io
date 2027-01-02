@@ -1070,7 +1070,7 @@
       var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
-    $('resCarry').textContent = sum.won ? !sum.fell && sum.low ? t('res.starAll') : t('res.starMissing', { a: sum.stars, b: [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
+    $('resCarry').textContent = sum.won && !sum.fell && sum.low ? t('res.starAll') : '';   // a missed star already stands unlit in the list above
     $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + '\u00a0' + num(EK.shownLv(st, id)); }).join('\u00a0· ') }) : '';
     root.clearTimeout(toastT); $('toast').classList.remove('on'); $('toast').textContent = '';   // the fight's last small note does not lie on the numbers of the result
     $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.add('hidden');   // the stars land in half a second; a button that came and went pushed the whole page up under the finger
