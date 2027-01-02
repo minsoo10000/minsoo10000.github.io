@@ -384,7 +384,7 @@
     var t = stageTask(), h = '';
     if (t) {
       var done = d.stageTask === st.key, gone = !done && t.kind === 'quick' && (st.shots > t.need || (st.shots >= t.need && st.phase === 'aim'));
-      h = done ? words('🎯 보너스 도전 성공!', '🎯 Bonus challenge done!') : gone ? words('보너스 종료 · 모든 벽돌을 깨면 통과', 'Bonus ended · clear all bricks to pass') : words('선택 보너스', 'Optional bonus') + '\u00a0·\u00a0🍬\u2060' + fmt(t.candy) + '\n' + taskText(t);
+      h = done ? words('🎯 보너스 도전 성공!', '🎯 Bonus challenge done!') : gone ? words('보너스 종료', 'Bonus ended') : words('선택 보너스', 'Optional bonus') + '\u00a0·\u00a0🍬\u2060' + fmt(t.candy) + '\n' + taskText(t);
     }
     // no break inside the row of resonance marks: they wrap as one piece
     var marks = []; if (st.reson) for (var el in st.res) marks.push(RES_ICON[el] + '\u2060' + (st.res[el] > 1 ? 'II' : 'I')); if (marks.length) h += (h ? '  ' : '') + marks.join('\u00a0');
@@ -405,7 +405,7 @@
     var si = st.stageNo ? B.stageInfo(st.stageNo) : null;
     if (si && B.stageInfo(st.stageNo + 1)) {
       var toBoss = 0; while (!B.stageInfo(st.stageNo + toBoss).boss && toBoss < 20) toBoss++;
-      $('hStage').textContent += ' · ' + (toBoss ? words('👑 두목까지 ' + toBoss, '👑\u00a0boss\u00a0in\u00a0' + toBoss) : words('👑 두목 판!', '👑 BOSS!'));
+      $('hStage').textContent += ' · ' + (toBoss ? words('👑\u00a0두목까지\u00a0' + toBoss, '👑\u00a0boss\u00a0in\u00a0' + toBoss) : words('👑\u00a0두목\u00a0판!', '👑 BOSS!'));
     }
     $('hScore').textContent = fmt(st.score);
     var sp = '';

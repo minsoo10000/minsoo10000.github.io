@@ -640,7 +640,7 @@
       if (sentinels.length) {
         var si = sentinels[0];
         // "burst now" is only said when the button can do it: not while auto presses it, and not when the recharge outlasts the blow
-        if (!situation.auto) { goal = si.slamT > 0 && st.flareCd > si.slamT ? t('pressure.late', { c: cd }) : t('pressure.' + (si.pressure === 'heavy' ? 'heavy' : 'pair')); if (si.slamT > 0 && st.flareCd <= si.slamT) goal += ' · ' + t('pressure.timer', { s: (si.slamT / seconds).toFixed(1) }) + (cd > 0 ? ' · ' + t('pressure.wait', { c: cd }) : ''); }
+        if (!situation.auto) { goal = si.slamT > 0 && st.flareCd > si.slamT ? t('pressure.late', { c: cd }) : t('pressure.' + (si.pressure !== 'heavy' ? 'pair' : si.slamT > 0 ? 'heavy' : 'ahead')); if (si.slamT > 0 && st.flareCd <= si.slamT) goal += ' · ' + t('pressure.timer', { s: (si.slamT / seconds).toFixed(1) }) + (cd > 0 ? ' · ' + t('pressure.wait', { c: cd }) : ''); }
         if (sentinels.some(function(e){return e.exposed>0;})) goal = t('pressure.exposed');
       }
     }

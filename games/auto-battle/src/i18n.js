@@ -171,6 +171,7 @@
     'pressure.exposed': ['늦은 차단 성공: 3초간 파수꾼 피해 +30%.', 'Late interrupt: sentinel takes +30% damage for 3s.'],
     'pressure.build': ['이번 구성: 방어 {a} · 초당 회복 {r} · 폭발 재충전 {c}초', 'This build: armor {a} · recovery/sec {r} · Burst recharge {c}s'],
     'pressure.heavy': ['붉은 원이 다 차기 전에 폭발!', 'Burst before the red ring fills!'],
+    'pressure.ahead': ['붉은 원이 뜨면 다 차기 전에 폭발!', 'When a red ring appears, burst before it fills!'],
     'pressure.pair': ['②번 큰 공격에 맞춰 폭발!', 'Save Burst for the big hit, number 2!'],
     'pressure.late': ['이번 큰 공격은 못 끊어요 · 폭발은 {c}초 뒤', 'Too late to break this one · Burst in {c}s'],
     'pressure.timer': ['{s}초 남음', '{s}s left'],
