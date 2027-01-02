@@ -31,6 +31,7 @@
       plans: { compact: ['짧은 길', '음식을 더 빨리 내줘요'], warm: ['보온 진열대', '음식이 오래 따뜻하고 팁이 늘어요'], tray: ['넓은 진열대', '두 그릇 더 만들어 둬요'] },
       metas: { startCoins: ['두둑한 주머니', '첫 동전 +15, 음식값\u00a0+6%'], sauce: ['비법 양념', '음식값 +18%'], regulars: ['단골 손님', '손님 +6%'], arms: ['큰 진열대', '진열 +1칸'] },
       advice: { cook: '서빙보다 조리가 늦었어요. 화력을 올리면 좋아요.', service: '조리보다 서빙이 늦었어요. 홀을 돕거나 발걸음을 올리면 좋아요.', even: '' },
+      noHelp: { cook: '서빙보다 조리가 늦었어요. 요리사 알바를 부르면 좋아요.', service: '조리보다 서빙이 늦었어요. 서빙 알바를 부르거나 홀을 도와주세요.' },
       boss: (b, m, n) => b + ': ' + m + ' ' + n + '그릇을 기다려요', rehire: '어제 알바 다시 부르기', and: '과 ', book: '많이 낼수록 값이 올라요', served: n => n + '그릇', daily: '오늘의 한 밤', best: n => '오늘 최고 기록 ' + n
     },
     en: {
@@ -45,6 +46,7 @@
       plans: { compact: ['Short path', 'Serve faster'], warm: ['Warm shelf', 'Food stays warm, bigger tips'], tray: ['Wide shelf', 'Two more dishes ready'] },
       metas: { startCoins: ['Deep pockets', '+15 first coins, prices\u00a0+6%'], sauce: ['Secret sauce', 'Prices +18%'], regulars: ['Regulars', 'Guests +6%'], arms: ['Big shelf', 'Shelf +1'] },
       advice: { cook: 'Cooking held you back more than serving. Raise Fire.', service: 'Serving held you back more than cooking. Help serve, or raise Speed.', even: '' },
+      noHelp: { cook: 'Cooking held you back more than serving. Hire a cook.', service: 'Serving held you back more than cooking. Hire a server, or help serve.' },
       boss: (b, m, n) => b + ' wants ' + n + ' × ' + m, rehire: 'Call last night’s crew back', and: ' and ', book: 'The more you serve, the more it sells for', served: n => n + ' served', daily: 'Tonight only', best: n => 'Best today ' + n
     }
   };
@@ -158,7 +160,8 @@
     const s = run(), w = T(), t = api.t(), daily = s.mode === 'daily', over = !s.lanterns && !daily, el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
     $('panelTitle').textContent = over ? w.over : w.night(Math.ceil(s.night / 8), (s.night - 1) % 8 + 1) + ' · ' + (s.night % 8 === 0 && s.stars ? t.chapterDone : w.done[s.stars]);
     const slow = s.ops.reportKnown === false ? 'even' : Math.abs(s.ops.stalled.cook - s.ops.stalled.service) < 8 ? 'even' : s.ops.stalled.cook > s.ops.stalled.service ? 'cook' : 'service';
-    $('panelText').textContent = over ? w.overText(s.night, saved.meta.shards) : !s.stars ? w.lost(s.lanterns) + (w.advice[slow] ? ' ' + w.advice[slow] : '') : s.stars < 3 ? w.advice[slow] : '';
+    const tip = slow === 'even' ? '' : !s.ops.crew[slow] ? w.noHelp[slow] : w.advice[slow];
+    $('panelText').textContent = over ? w.overText(s.night, saved.meta.shards) : !s.stars ? w.lost(s.lanterns) + (tip ? ' ' + tip : '') : s.stars < 3 ? tip : '';
     $('panelText').hidden = !$('panelText').textContent;
     $('stars').innerHTML = ''; for (let i = 0; i < 3; i++) { const x = el('i', i < s.stars ? 'on' : '', '★'); x.style.setProperty('--i', i); if (starsPopped === s) x.style.animation = 'none'; $('stars').append(x); }
     starsPopped = s;   // buying or picking redraws the card: the stars pop only the first time
