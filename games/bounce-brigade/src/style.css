@@ -574,3 +574,6 @@ canvas.in3d { background:none!important; }
 
 /* A computer draws a bright white scroll bar on these dark screens; a quiet one reads on dark and on paper alike. */
 :root { scrollbar-color: rgba(150, 150, 170, .55) transparent; }
+
+/* round 30: on a phone 600 to 719 high the last two buttons of a lost run were cut in half at the bottom edge */
+@media (orientation: portrait) and (min-height: 600px) and (max-height: 719px) { .partyPic.lose { --s: 88px } #result.on { gap: 8px } }

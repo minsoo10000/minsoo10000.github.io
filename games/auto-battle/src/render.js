@@ -331,7 +331,7 @@
     parts.length = 0;
     if (evoM) { evoM.at += now - (evoM.last || now); evoM.last = now; var eq = evoM.at / 1700; if (eq >= 1) evoM = null; else evo = { c: evoM.c, q: eq, env: eq < 0.15 ? eq / 0.15 : eq > 0.7 ? (1 - eq) / 0.3 : 1 }; }
     E3.frame({ canvas: cv, cw: cw, ch: ch, insT: insT, insB: insB, turned: turned, stageN: stageN, st: st, alpha: alpha, now: now, dtf: dtf, fx: fx, FX: FX, FY: FY, calm: calmMode, season: season, hurtT: hurtT, reviveT: reviveT, tierT: tierT, tierC: tierC, evo: evo,
-      grow: grow(st), fireCol: tierCol(tier, st.heroId), rounds: Math.min(3, tierRound(tier)), TIER: TIER_COL, EVO: EVO_COL, burst: EK.burstR(st), ready: st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare, tops: tops,
+      grow: grow(st), fireCol: tierCol(tier, st.heroId), pale: tier > 0, rounds: Math.min(3, tierRound(tier)), TIER: TIER_COL, EVO: EVO_COL, burst: EK.burstR(st), ready: st.phase === 'fight' && st.flareCd <= 0 && !st.autoFlare, tops: tops,
       dir: st.phase === 'fight' && !st.over && !st.autoFlare && sit.blocks && ang != null ? ang : null, dirReady: sit.ready, pose: function (e) { return foePose(e, now / 1000, calmMode); } });
     // Present the completed GL frame on the same canvas as the combat HUD.
     // Separate GL/transparent-2D layers can lose their world on WebKit.
