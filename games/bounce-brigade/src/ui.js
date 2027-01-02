@@ -166,6 +166,7 @@
   function renderTitle() {
     var tr=readTrial(),ongoing=!!(tr&&tr.data.practiceRun);$('btnTrial').classList.toggle('hidden',!ongoing&&!(d.stageTop>=1));$('trialLabel').textContent=ongoing?words('다른 길 이어서','Resume route trial'):words('다른 길 연습','Route trial');
     if ($('btnPractice')) $('btnPractice').textContent=words(d.practiceRun?'연습 이어 하기':'같은 판 연습',d.practiceRun?'Continue practice':'Same-board practice');
+    if ($('btnPractice')) $('btnPractice').classList.toggle('hidden', !d.practiceRun && !d.practiceLast);   // nothing to practise before a board is finished
     var r = S.rankOf(d.xp);
     $('rankName').textContent = rankText(r);
     $('candyLine').textContent = '🍬 ' + fmt(d.candy);
@@ -1447,7 +1448,7 @@
     if (st.offerKind) return showSpecialPick();
     $('pickTitle').textContent = st.stageNo ? T('스테이지 {n}', { n: fmt(st.stageNo) }) + (st.waves > 1 ? ' · ' + st.stage + '/' + st.waves : '') + ' ' + T('깸!') : T(B.WORLDS[st.world].name) + ' ' + st.stage + '/' + st.waves + ' ' + T('깸!');
     $('pick').classList.toggle('party', !!st.party);
-    $('pickSub').textContent = st.party ? words('다른 공 둘이 만나면 새 공으로 합쳐져요', 'Two different balls melt into a new one') : '♥ ' + fmt(st.hearts) + '/' + fmt(st.maxHearts) + ' · ' + T('다음 판에 가져갈 강화 하나를 골라요');
+    $('pickSub').textContent = st.party ? words('하나를 골라요 · 다른 공 둘이 만나면 합쳐져요', 'Pick one · two different balls melt together') : '♥ ' + fmt(st.hearts) + '/' + fmt(st.maxHearts) + ' · ' + T('다음 판에 가져갈 강화 하나를 골라요');
     partyPic('pickArt', true);
     var box = $('pickCards'); box.innerHTML = '';
     st.offer.forEach(function (u, i) {

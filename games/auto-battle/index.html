@@ -2989,7 +2989,6 @@ button:disabled{cursor:default}
     'res.bossProgress': ['보스 체력이 {a}% 남았어요. 다음에는 공격 예고와 폭발 재충전을 함께 확인하세요.', 'Boss HP: {a}% left. Watch the attack tell and Burst recharge together next time.'],
     'res.bossPlan': ['보스 체력이 {a}% 남았어요. 먼저 공격 예고를 읽고 폭발로 차단하는 연습을 해 보세요.', 'Boss HP: {a}% left. Practise reading attack tells and interrupting with Burst.'],
     'res.starAll': ['별 3/3 · 모든 별 조건 달성', 'Stars 3/3 · All star conditions met'],
-    'res.starMissing': ['별 {a}/3 · 다음 목표: {b}', 'Stars {a}/3 · Next goal: {b}'],
     'res.keepSkills': ['다음 전투에 이어갈 기술: {a}', 'Skills kept for the next fight: {a}'],
     'res.skip': ['연출 건너뛰기', 'Skip flourish'],
 
@@ -6111,7 +6110,7 @@ button:disabled{cursor:default}
       var c = cheapestCamp(); if (c) near += (near ? ' ' : '') + t('res.nearCamp', { a: nm.camp(c.id) });
     }
     $('resNews').innerHTML = news.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + (near ? '<div class="near">' + esc(near) + '</div>' : '');
-    $('resCarry').textContent = sum.won ? !sum.fell && sum.low ? t('res.starAll') : t('res.starMissing', { a: sum.stars, b: [sum.fell ? t('res.star2') : '', !sum.low ? t('res.star3') : ''].filter(Boolean).join(' · ') }) : '';
+    $('resCarry').textContent = sum.won && !sum.fell && sum.low ? t('res.starAll') : '';   // a missed star already stands unlit in the list above
     $('resKeep').textContent = out && out.journeyNext ? t('res.keepSkills', { a: st.order.map(function (id) { return EKL.skName(st, id) + '\u00a0' + num(EK.shownLv(st, id)); }).join('\u00a0· ') }) : '';
     root.clearTimeout(toastT); $('toast').classList.remove('on'); $('toast').textContent = '';   // the fight's last small note does not lie on the numbers of the result
     $('result').classList.toggle('revealStars', !!sum.won && !calm); $('btnResSkip').classList.add('hidden');   // the stars land in half a second; a button that came and went pushed the whole page up under the finger

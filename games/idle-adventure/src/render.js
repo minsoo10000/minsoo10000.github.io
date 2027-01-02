@@ -32,7 +32,7 @@
 
   // ---------------------------------------------------------------- positions
   // the friends spread over the whole left of the road, front and back by turns, so one does not stand on another; five stand closer, all inside the picture
-  function heroPos(i) { var n = lastB && lastB.H ? lastB.H.length : 5, sp = n > 1 ? Math.min(42, 120 / (n - 1)) : 42; return { x: 164 - i * sp, y: GY + (i % 2 ? 18 : -4) }; }
+  function heroPos(i) { var n = lastB && lastB.H ? lastB.H.length : 5, sp = n > 3 ? Math.min(42, 120 / (n - 1)) : 54; return { x: 164 - i * sp, y: GY + (i % 2 ? 18 : -4) }; }
   function foeXY(b, f) {
     var n = b.F.length, bossWave = b.F[0] && b.F[0].boss, p;
     if (f.boss) p = { x: 266, y: GY + 2 };

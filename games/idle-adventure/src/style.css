@@ -813,6 +813,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .titleBox h1{font-size:clamp(34px,9vw,46px);line-height:1.15;margin:10px 0 8px}
 .titleBox .titleMark{letter-spacing:.04em;font-size:14px}
 .titleBox>.titleWords>p{line-height:1.55}
+.titleBox>.titleWords>p:not([class]){text-wrap:balance}
 .titleWeek,.titleSeason{max-width:none;font-size:13.5px}.titleWeek{margin:8px auto 6px}.titleSeason{padding:5px 14px}
 .titleBox .titleDeparture{margin:12px 0 4px;color:#fff1cc}
 .big.go{min-height:64px;font-size:24px}

@@ -177,7 +177,7 @@
     var at = adv ? adv.map : prog.run ? prog.run.at : null;
     $('btnPlay').classList.toggle('returning', at != null);
     $('playLabel').textContent = at != null ? t('title.continue') : t('title.start');
-    $('playSub').textContent = at != null ? t('title.runAt', { s: stageText(at) }) + (adv ? ' · ' + t('hud.wave') + ' ' + adv.wave : '') : opened() ? '' : t('title.firstTime');
+    $('playSub').textContent = at != null ? t('title.runAt', { s: stageText(at) }) + (adv && adv.wave ? ' · ' + t('hud.wave') + ' ' + adv.wave : '') : opened() ? '' : t('title.firstTime');
     $('runPreview').hidden = !adv;
     if (adv) {
       $('runPlace').textContent = stageText(adv.map) + ' · ' + t('native.wave', { n: N(adv.wave), total: N(LG.totalWaves(adv)) });

@@ -130,7 +130,6 @@
     'res.bossProgress': ['보스 체력이 {a}% 남았어요. 다음에는 공격 예고와 폭발 재충전을 함께 확인하세요.', 'Boss HP: {a}% left. Watch the attack tell and Burst recharge together next time.'],
     'res.bossPlan': ['보스 체력이 {a}% 남았어요. 먼저 공격 예고를 읽고 폭발로 차단하는 연습을 해 보세요.', 'Boss HP: {a}% left. Practise reading attack tells and interrupting with Burst.'],
     'res.starAll': ['별 3/3 · 모든 별 조건 달성', 'Stars 3/3 · All star conditions met'],
-    'res.starMissing': ['별 {a}/3 · 다음 목표: {b}', 'Stars {a}/3 · Next goal: {b}'],
     'res.keepSkills': ['다음 전투에 이어갈 기술: {a}', 'Skills kept for the next fight: {a}'],
     'res.skip': ['연출 건너뛰기', 'Skip flourish'],
 
