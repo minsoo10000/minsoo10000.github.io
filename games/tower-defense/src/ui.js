@@ -1148,10 +1148,14 @@
     var fighting = !!(st.enemies.length || st.queue.length);
     $('game').classList.toggle('fighting', fighting);
     $('game').classList.toggle('placement-study',!!(G.drag || G.hand >= 0));
-    $('combatIntel').hidden = !fighting;
     $('terrainNote').hidden = !LG.getMap(st.map,LG.gardenRules(st)).tactic || (fighting && !G.drag);
-    var previewFoe = fighting ? st.enemies[0] || st.queue[0] : null;
-    var foeType = previewFoe && (previewFoe.type || previewFoe.t);
+    // the foe worth a word: a boss first, then any with a trait of its own. A plain blot says nothing to prepare for,
+    // so after the first wave the line stays away and the tray keeps its room.
+    var foes = fighting ? st.enemies.concat(st.queue) : [], kind = function (f) { return f.type || f.t; };
+    var previewFoe = foes.filter(function (f) { var d = LG.ENEMIES[kind(f)]; return d && d.boss; })[0]
+      || foes.filter(function (f) { return kind(f) !== 'blot' && kind(f) !== 'mite'; })[0] || (st.wave <= 1 ? foes[0] : null);
+    var foeType = previewFoe && kind(previewFoe);
+    $('combatIntel').hidden = !(foeType && LG.ENEMIES[foeType]);
     if (foeType && LG.ENEMIES[foeType]) {
       var ed = LG.ENEMIES[foeType], weak = I.enemy(foeType);
       $('combatIntel').textContent = weak.name + ' · ' + weak.desc + ((previewFoe.armor || ed.armor) && weak.desc.indexOf(t('guide.armor', {n:ed.armor})) < 0 ? ' · ' + t('guide.armor', {n:previewFoe.armor || ed.armor}) : '');
@@ -1870,7 +1874,7 @@
     if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; $('tpDetails').scrollTop = 0; }
     var mp = mergePlan(st,tw);
     var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
-    var body = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    var body = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.dragHint') + '<span class="kbd-only"> · ' + t('game.keyHint') + '</span></span>';
     // written only when it changes: rewriting it on every change of the game could blank its words while someone was reading
     if (stats._body !== body) { stats._body = body; stats.innerHTML = body; }
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Near' : '가까운']];   // 'Close' beside the ✕ read as closing the panel

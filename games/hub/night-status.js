@@ -47,7 +47,7 @@ const rumors=[
  {id:'nextCash',rarity:'common',stat:'nextCoins',amount:.1,key:words('rumor.nextCash','다음 밤 시작 동전 +10%','Next night starting coins +10%')},
  {id:'staffSpeed',rarity:'rare',stat:'staffSpeed',amount:.2,key:words('rumor.staffSpeed','알바 속도 +20%','Helper speed +20%')},
  {id:'twoTip',rarity:'rare',stat:'multiOrderTip',amount:2,key:words('rumor.twoTip','두 개 이상 주문하면 팁 +2','Tips +2 on multi-item orders')},
- {id:'rush',rarity:'rare',stat:'rushSeconds',amount:15,key:words('rumor.rush','한 밤에 한 번 손님 몰림 15초','One 15s guest rush each night')},
+ {id:'rush',rarity:'rare',stat:'rushSeconds',amount:15,key:words('rumor.rush','밤마다 15초 동안 손님이 몰려요','A 15s crowd of extra guests nightly')},
  {id:'padDiscount',rarity:'rare',stat:'padDiscount',amount:.1,key:words('rumor.padDiscount','발판 값 −10%','Upgrade pad prices −10%')},
  {id:'taste',rarity:'special',stat:'allPrice',amount:.12,key:words('rumor.taste','모든 가격 +12%','All dish prices +12%')},
  {id:'extraStation',rarity:'special',stat:'freeStation',amount:1,key:words('rumor.extraStation','조리대 하나 무료 추가','Add one free cooking station')},

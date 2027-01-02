@@ -1738,6 +1738,20 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 
 /* A computer draws a bright white scroll bar on these dark screens; a quiet one reads on dark and on paper alike. */
 :root { scrollbar-color: rgba(150, 150, 170, .55) transparent; }
+
+/* ---- improvement round 31 ---- */
+/* the formation row, the travelling lanterns and the buttons together stood taller than an upright phone's tray: the buttons ran over its edge */
+@media (orientation:portrait) and (max-width:534px) {
+  #bottom #mainPanel { padding-block:3px; gap:3px; }
+  #bottom .lanternRail .hand:has(.hcard) { min-height:46px; }
+  #bottom .lanternRail .hcard { width:40px; height:40px; }
+}
+/* a finger has no Shift key */
+@media (hover:none) { .kbd-only { display:none; } }
+/* a wide title: the saved garden's card came after the last row and was cut by the bottom edge. It stands on the picture's side */
+@media (min-width:535px) and (min-aspect-ratio:5/4) {
+  #title>.runPreview { grid-column:1; grid-row:5 / span 2; align-self:end; justify-self:start; width:min(100% - 24px,360px); margin:0; background:linear-gradient(120deg,#284a43f2,#172d35f2); }
+}
 </style>
 </head>
 <body>
@@ -5112,7 +5126,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'game.upgrade': '강화', 'game.call': '웨이브 시작', 'game.next': '다음 웨이브', 'game.early': '일찍 부르면 +{n}', 'game.auto': '{n}초 뒤 자동', 'game.coming': '막는 중…', 'game.lastWave': '마지막 웨이브 진행 중',
       'game.handEmpty': '소환을 눌러 등불을 뽑아요', 'game.handHint': '등불을 고르고 빈 칸이나 같은 등불을 눌러요',
       'game.placeHere': '여기에 놓기', 'game.sellHand': '판매 +{n}', 'game.sold': '금화 +{n}',
-      'game.merge': '합치기', 'game.sell': '판매 +{n}', 'game.sellSure': '정말 팔까요?', 'game.moveHint': '드래그로 이동·자리 교환 · 누르기는 선택·합치기 · 키보드: 등불 선택 후 Shift+방향키',
+      'game.merge': '합치기', 'game.sell': '판매 +{n}', 'game.sellSure': '정말 팔까요?', 'game.moveHint': '드래그로 이동·자리 교환 · 누르기는 선택·합치기 · 키보드: 등불 선택 후 Shift+방향키', 'game.dragHint': '드래그로 이동·자리 교환 · 누르기는 선택·합치기', 'game.keyHint': '키보드: 등불 선택 후 Shift+방향키',
       'game.noMerge': '이 둘은 합칠 수 없어요', 'game.noTile': '여기엔 놓을 수 없어요', 'game.gold': '금화가 부족해요', 'game.gate': '두 등불 모두 강화 Lv{n}이 되면 합칠 수 있어요',
       'game.recipeNear': '숨은 조합 재료 {a}/{b} 모음', 'game.ready': '지금 가능', 'game.mergeTo': '합치기 → {c}', 'game.readyMore': '+{n}개 더', 'game.comboAria': '{a} + {b} → {c} 바로 합치기', 'game.needPiece': '{a}와 짝이 될 재료가 하나 더 필요해요', 'game.recipeNew': '새 조합!', 'game.recipeFound': '조합식 발견! 도감 {a}/{b}',
       'game.stats.dmg': '피해', 'game.stats.dps': '초당 피해', 'game.stats.rate': '속도', 'game.stats.range': '사거리', 'game.stats.slow': '둔화', 'game.stats.income': '수입', 'game.stats.splash': '범위', 'game.stats.kills': '처치', 'game.stats.dealt': '누적 피해',
@@ -5314,7 +5328,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
       'game.upgrade': 'Upgrade', 'game.call': 'Start Wave', 'game.next': 'Next Wave', 'game.early': 'Call early +{n}', 'game.auto': 'auto in {n}s', 'game.coming': 'Incoming…', 'game.lastWave': 'Final wave underway',
       'game.handEmpty': 'Tap Summon to get a lantern', 'game.handHint': 'Pick a lantern, then tap an empty tile or a matching lantern',
       'game.placeHere': 'Place here', 'game.sellHand': 'Sell +{n}', 'game.sold': '+{n} gold',
-      'game.merge': 'Merge', 'game.sell': 'Sell +{n}', 'game.sellSure': 'Sell it?', 'game.moveHint': 'Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow',
+      'game.merge': 'Merge', 'game.sell': 'Sell +{n}', 'game.sellSure': 'Sell it?', 'game.moveHint': 'Drag to move or swap · Tap to select or merge · Keyboard: select, then Shift+arrow', 'game.dragHint': 'Drag to move or swap · Tap to select or merge', 'game.keyHint': 'Keyboard: select, then Shift+arrow',
       'game.noMerge': 'These two can\'t merge', 'game.noTile': 'Can\'t place it here', 'game.gold': 'Not enough gold', 'game.gate': 'Both kinds need upgrade Lv{n} to merge',
       'game.recipeNear': 'Hidden recipe: {a} of {b} found', 'game.ready': 'Ready now', 'game.mergeTo': 'Merge → {c}', 'game.readyMore': '+{n} more', 'game.comboAria': 'Combine {a} + {b} → {c} now', 'game.needPiece': '{a} needs one more ingredient to pair with', 'game.recipeNew': 'New recipe!', 'game.recipeFound': 'Recipe found! Codex {a}/{b}',
       'game.stats.dmg': 'Damage', 'game.stats.dps': 'DPS', 'game.stats.rate': 'Speed', 'game.stats.range': 'Range', 'game.stats.slow': 'Slow', 'game.stats.income': 'Income', 'game.stats.splash': 'Splash', 'game.stats.kills': 'Defeats', 'game.stats.dealt': 'Total dmg',
@@ -9722,10 +9736,14 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     var fighting = !!(st.enemies.length || st.queue.length);
     $('game').classList.toggle('fighting', fighting);
     $('game').classList.toggle('placement-study',!!(G.drag || G.hand >= 0));
-    $('combatIntel').hidden = !fighting;
     $('terrainNote').hidden = !LG.getMap(st.map,LG.gardenRules(st)).tactic || (fighting && !G.drag);
-    var previewFoe = fighting ? st.enemies[0] || st.queue[0] : null;
-    var foeType = previewFoe && (previewFoe.type || previewFoe.t);
+    // the foe worth a word: a boss first, then any with a trait of its own. A plain blot says nothing to prepare for,
+    // so after the first wave the line stays away and the tray keeps its room.
+    var foes = fighting ? st.enemies.concat(st.queue) : [], kind = function (f) { return f.type || f.t; };
+    var previewFoe = foes.filter(function (f) { var d = LG.ENEMIES[kind(f)]; return d && d.boss; })[0]
+      || foes.filter(function (f) { return kind(f) !== 'blot' && kind(f) !== 'mite'; })[0] || (st.wave <= 1 ? foes[0] : null);
+    var foeType = previewFoe && kind(previewFoe);
+    $('combatIntel').hidden = !(foeType && LG.ENEMIES[foeType]);
     if (foeType && LG.ENEMIES[foeType]) {
       var ed = LG.ENEMIES[foeType], weak = I.enemy(foeType);
       $('combatIntel').textContent = weak.name + ' · ' + weak.desc + ((previewFoe.armor || ed.armor) && weak.desc.indexOf(t('guide.armor', {n:ed.armor})) < 0 ? ' · ' + t('guide.armor', {n:previewFoe.armor || ed.armor}) : '');
@@ -10444,7 +10462,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
     if (stats.dataset.tower !== statsKey) { stats.dataset.tower = statsKey; stats.scrollTop = 0; $('tpDetails').scrollTop = 0; }
     var mp = mergePlan(st,tw);
     var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
-    var body = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
+    var body = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.dragHint') + '<span class="kbd-only"> · ' + t('game.keyHint') + '</span></span>';
     // written only when it changes: rewriting it on every change of the game could blank its words while someone was reading
     if (stats._body !== body) { stats._body = body; stats.innerHTML = body; }
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Near' : '가까운']];   // 'Close' beside the ✕ read as closing the panel
