@@ -33,7 +33,7 @@ const V = { p: { width: 390, height: 664 }, P: { width: 390, height: 844 }, l: {
       return { b, small, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight }; }); console.log('UI ' + label + ' sw' + r.sw + ' sh' + r.sh + '\n  ' + r.b.join('\n  ') + '\n  small: ' + JSON.stringify(r.small)); };
     return p;
   }
-  setTimeout(() => { console.log('DEADLINE'); console.log('##FIN'); process.exit(0); }, 1000 * (+process.env.LAB_S || 280)).unref();
+  setTimeout(() => { console.log('DEADLINE'); console.log('##FIN'); process.exit(0); }, 1000 * (+process.env.LAB_S || 300)).unref();
   try { await require('./s/' + name.split(':')[0] + '.js')({ open, sleep, browser, arg: name.split(':')[1], V, base, ov: OV }); } catch (e) { console.log('SCRIPTFAIL', e.stack); process.exitCode = 1; }
   await browser.close(); srv.close(); console.log('##FIN'); process.exit();
 })();
