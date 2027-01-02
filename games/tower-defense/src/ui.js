@@ -1871,7 +1871,7 @@
     var mp = mergePlan(st,tw);
     var links=LG.towerCombos(st,tw).map(function(id){var c=I.combo(LG.COMBO_BY_ID[id]);return c.name+' · '+c.desc;});
     var body = mergePreview(st,tw,mp) + statText(st, tw) + (terrain ? '<br><b>'+terrainLabel(terrain)+'</b>' : '') + '<br><span class="placement-stats">'+esc(footprintText(st,tw))+'</span>' + (links.length?'<br><b>'+esc(t('plan.neighbours'))+'</b><br>'+links.map(esc).join('<br>'):'') + '<br><span class="small">' + t('game.moveHint') + '</span>';
-    // written only when it changes: every coin earned rewrote the panel, and its words blinked out while someone was reading
+    // written only when it changes: rewriting it on every change of the game could blank its words while someone was reading
     if (stats._body !== body) { stats._body = body; stats.innerHTML = body; }
     var seg = $('tpSeg'), modes = LG.KIND[tw.type] === 'pulse' ? [] : [['first', I.lang === 'en' ? 'First' : '앞'], ['strong', I.lang === 'en' ? 'Strong' : '강한'], ['close', I.lang === 'en' ? 'Near' : '가까운']];   // 'Close' beside the ✕ read as closing the panel
     if (modes.length && LG.TOWERS[tw.type].target === 'last') modes.push(['last', I.lang === 'en' ? 'Last' : '맨 뒤']);   // its own default, so it can be chosen again
