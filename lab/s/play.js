@@ -27,16 +27,16 @@ module.exports = async ({ open, sleep, arg }) => {
     td: async k => (await press('#tipSkip')) || (await press('#btnPlay', 1500)) || (await press('#newStart')) || (await press('#headFull')) || (await press('#pickList > *', 900)) || (await press('#lgContinue')) || (await press('#eNext, #eRetry', 2000))
       || (await press('#tpMerge', 500)) || (k % 5 < 3 && await press('#bSummon', 500)) || (k % 11 === 7 && await press('#bKup') && await press('#kupList button:not([disabled])') && await press('#kupClose'))
       || (await press('#callBtn', 500)) || (await press('#tpClose', 300)) || (await press('#pageOv button, #wbookClose, #pResume', 500)),
-    ab: async k => (await press('#btnPlay', 1500)) || (await press('.card:not([disabled]), [data-pick], .pick:not([disabled])', 900)) || (await press('#btnNext, #btnRetry, #btnContinue, .primary:not(#btnPlay)', 1500))
-      || (await press('#btnBurst, #bBurst', 300)) || (k % 4 === 0 && await press('#btnWood, #bWood', 300)),
-    ia: async k => (await press('#titleGo', 1500)) || (k % 9 === 8 && await press('[data-nav], nav button:nth-child(' + (1 + (k / 9 | 0) % 6) + ')', 900))
+    ab: async k => (await press('#btnPlay', 1500)) || (await press('#offerCards .ocard', 900)) || (await press('#btnChestTake, #btnAgain, #btnRetry, .primary:not(#btnPlay)', 1500))
+      || (await press('#btnFlare', 300)) || (await press('#btnTutOk')) || (k % 4 === 0 && await press('#btnLog', 300)) || (k === 30 && await press('#btnAuto')),
+    ia: async k => (await press('#titleGo', 1500)) || (k % 5 === 4 && await (async () => { const names = ['동료', '가방', '지도', '캠프', '귀환', '도감']; const n = names[(k / 5 | 0) % 6]; const a = await p.evaluate(n => { const b = [...document.querySelectorAll('button')].find(e => e.innerText.trim() === n); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, n); if (!a) return false; await p.mouse.click(a.x, a.y); await sleep(900); await p.shot('tab-' + n + k); await press('.x, .close, [aria-label="닫기"]', 400); return 'tab'; })())
       || (await press('.modal .primary, .sheet .primary, .pop .primary, .btn-primary, .primary', 900)) || (await press('.x, .close, [aria-label="닫기"]', 500)),
-    ns: async k => (await press('#main:not([disabled])', 1200)) || (await press('.choice:not([disabled]), [data-style]:not([disabled]), [data-rule]:not([disabled])', 700)) || (await press('#secondary', 900))
+    ns: async k => (await press('#main:not([disabled])', 1200)) || (await press('#planChoices button, #rumors button, .choice:not([disabled]), [data-plan]:not([disabled])', 700)) || (k % 5 === 1 && await press('#buyAll:not([disabled]), .buyall:not([disabled]), #upAll:not([disabled])', 300))
       || (k % 3 === 0 && await (async () => { const a = await vis('.bubble, [data-guest]'); if (a) { await p.mouse.click(a.x, a.y); return 'guest'; } await p.mouse.click(vw * .5 + (k % 7 - 3) * vw * .11, vh * .42 + (k % 5) * 12); await sleep(200); return 'tapfield'; })())
       || (await press('#buyAll:not([disabled]), .buyall:not([disabled])', 300)),
     bb: async k => (await press('#btnPlay', 1500)) || (await press('.ov.on .primary, .modal .primary, .btn.primary, button.primary', 1200))
       || (await (async () => { const xs = [.2, .8, .35, .65, .5, .12, .9]; await drag(vw * .5, vh * .8, vw * xs[k % xs.length], vh * .52); await sleep(900); return 'shot'; })()),
-    sk: async k => (await press('#play, #again, .primary', 1200)) || (await (async () => { await p.mouse.click(vw * .5, vh * .45); await sleep(450); return 'tap'; })()),
+    sk: async k => (k === 200 && await (async () => { await p.shot('res'); return false; })()) || (await press('#play, #again, .primary', 1200)) || (await (async () => { await p.mouse.click(vw * .5, vh * .45); await sleep(450); return 'tap'; })()),
   }[arg];
   for (let k = 0; k < 400 && Date.now() - t0 < 215000 && shots < 34; k++) {
     let did = false; try { did = await S(k); } catch (e) { console.log('STEPFAIL', e.message.slice(0, 120)); }
