@@ -211,3 +211,5 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 #career small.won { color: #9fe8b0; font-weight: 700 }
 /* round 30: a plane that can be got just now was the last thing on the page, under the buttons. On an upright phone it stands above the certificate */
 @media (orientation: portrait) and (max-width: 600px) { #result .shop { display: flex; flex-direction: column } #result .shop > #planes:has(.can) { order: 1; flex: none } #result .shop > #career { order: 2 } }
+/* a very short phone cannot show it there either: it goes first in the shop */
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 600px) { #result .shop > #planes:has(.can) { order: -1 } }
