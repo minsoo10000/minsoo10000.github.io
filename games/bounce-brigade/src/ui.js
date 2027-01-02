@@ -1012,6 +1012,8 @@
       if (!live3) ART.ball(g, 'n', lx, ly, GG.R);
     }
     combatReadout();
+    // the score climbs with the hits instead of jumping once the volley is home
+    if (st.volley) { var live = fmt(st.score); if ($('hScore').textContent !== live) $('hScore').textContent = live; }
     if (bankDemo && st.phase === 'aim' && !aiming) {
       var dp = bankDemo.points; g.save(); g.strokeStyle = '#76e0d5'; g.lineWidth = 2; g.setLineDash([5, 5]); g.beginPath();
       dp.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); g.restore();
@@ -1053,11 +1055,12 @@
   function calm() { return !d.motion || !!(motionQuery && motionQuery.matches); }
   function taInit() {
     var types = ['slime', 'bat', 'crate', 'beetle', 'slime', 'imp'], cells = [];
-    var cv = $('titleArt'), W = cv && cv.width || 720, wide = W > 720, side = wide ? Math.round(W * .54) : W, cols = Math.floor((side - 28) / 76), rows = wide ? 4 : 3;   // a wide picture keeps its right side free for the words
+    var cv = $('titleArt'), W = cv && cv.width || 720, wide = W > 720, side = wide ? Math.round(W * .54) : W, cols = Math.floor((side - 28) / 76), rows = wide ? 5 : 3;   // a wide picture keeps its right side free for the words
+    var y0 = wide ? Math.round((((cv && cv.height) || 620) - (rows * 62 - 8)) * .34) : 16;   // and its rows stand toward the middle, not in the top corner
     for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) cells.push({ c: c, r: r, t: types[(c * 7 + r * 3) % types.length], on: 1, back: 0 });
-    TA = { cells: cells, balls: [{ x: 160, y: 300, vx: 3.1, vy: -3.6, k: 'fire' }, { x: 400, y: 320, vx: -2.7, vy: -3.9, k: 'n' }, { x: 560, y: 290, vx: 2.4, vy: -3.3, k: 'ice' }], bits: [], drawn: false, w: 'grass', side: side, x0: Math.round((side - cols * 76 + 8) / 2) };
+    TA = { cells: cells, balls: [{ x: 160, y: 300, vx: 3.1, vy: -3.6, k: 'fire' }, { x: 400, y: 320, vx: -2.7, vy: -3.9, k: 'n' }, { x: 560, y: 290, vx: 2.4, vy: -3.3, k: 'ice' }], bits: [], drawn: false, w: 'grass', side: side, x0: Math.round((side - cols * 76 + 8) / 2), y0: y0 };
   }
-  function taRect(cl) { return { x: TA.x0 + cl.c * 76, y: 16 + cl.r * 62, w: 68, h: 54 }; }
+  function taRect(cl) { return { x: TA.x0 + cl.c * 76, y: TA.y0 + cl.r * 62, w: 68, h: 54 }; }
   function titleArt(steps) {
     var cv = $('titleArt'); if (!cv || !cv.getContext) return;
     // in a wide window the picture fills the whole title, with more monsters in it; on a phone it stays a card
