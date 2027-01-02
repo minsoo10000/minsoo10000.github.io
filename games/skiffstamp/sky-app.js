@@ -73,7 +73,7 @@ function title() { cancelPull(); run = null; look = {from: 0, to: 0, u: 1}; setM
 function ready() {
   run = null; pull = {x: 0, y: 0}; drag = null; bits = []; notes = []; trail = []; view.tilt = 0; look = {from: 0, to: 0, u: 1};
   // each part of the task stays whole, so a second line starts at a new part
-  $('readyMission').textContent = (craftName(rec.craft) + ': ' + taskText(contract(rec))).split(' · ').map(p => { const [a, b] = p.includes(': ') ? p.split(': ') : ['', p], keep = b.length > 24 ? b : b.replace(/ /g, '\u00a0'); return a ? a + ': ' + keep : keep; }).join('\u00a0· '); $('readyMission').title = taskHint(contract(rec));
+  $('readyMission').textContent = (craftName(rec.craft) + say(' mission', ' 임무') + ': ' + taskText(contract(rec))).split(' · ').map(p => { const [a, b] = p.includes(': ') ? p.split(': ') : ['', p], keep = b.length > 24 ? b : b.replace(/ /g, '\u00a0'); return a ? a + ': ' + keep : keep; }).join('\u00a0· '); $('readyMission').title = taskHint(contract(rec));
   $('readyTip').textContent = say('Tap to fly, or drag and let go for a stronger start.', '톡 누르면 출발, 끌었다 놓으면 더 세게!'); setMode('ready'); $('launch').focus({preventScroll: true});
 }
 function launch(p = .8, angle = .5) {
@@ -121,7 +121,10 @@ function openResult(prev = 0) {
   // CrazyGames build only: a video doubles this flight's coins, once, and only when the player asks for it
   const offer = !!(ADS?.canOffer && r.coins >= 40 && !r.old && rec.flights > 1 && ADS.canOffer('double')); $('twice').hidden = !offer;
   if (offer) { $('twice').innerHTML = (window.CG?.AD_ICON || '') + say(`Watch a video: +${N(r.coins)} coins`, `영상 보고 코인 +${N(r.coins)}`); ADS.offerShown('double'); $('twice').onclick = () => { $('twice').disabled = true; ADS.rewarded('double', ok => { $('twice').disabled = false; $('twice').hidden = true; if (!ok) return; const d = structuredClone(rec); d.coins += r.coins; if (commit(d)) { play('record'); shop(); } }); }; }
+  const tapping = performance.now() - lastCatch < 6000;
   setMode('result'); shop(); { const p = $('planes'), sel = p.querySelector('.can') || p.querySelector('.sel'); if (sel) p.scrollLeft = sel.offsetLeft - p.offsetLeft - (p.clientWidth - sel.offsetWidth) / 2; } $('again').focus({preventScroll: true}); if (r.record && !quiet) for (let i = 0; i < 60; i++) bits.push({x: Math.random() * W, y: -Math.random() * H * .4, vx: (Math.random() - .5) * 40, vy: 90 + Math.random() * 120, r: 3 + Math.random() * 4, t: 0, life: 4, col: ['#ffd23c', '#ff7f8f', '#9fe0ff', '#9dffd8'][i % 4], sq: true, g: 0});
+  // counted from here: drawing the sheet can take a moment on a slow phone, and taps queued meanwhile must wait too
+  hold = tapping ? performance.now() + 700 : 0;
 }
 // both numbers with as many digits as it takes to see them differ: past level 26 "Sinks 1.6 → 1.6" looked like an upgrade that does nothing
 const grows = (a, b, d = 0) => { while (d < 4 && a.toFixed(d) === b.toFixed(d)) d++; return `${a.toFixed(d)} → ${b.toFixed(d)}`; };
@@ -191,13 +194,16 @@ function handle(ev) {
   }
 }
 let warmFx = 0;
-const act = () => { if (mode === 'fly') handle(tap(run)); };
+// Catching rings is quick tapping in the middle of the screen, and the result sheet opens right under that finger: one more
+// catch tap bought a pile of upgrades. After a flight with taps, its buttons wait for a short pause in the tapping.
+let lastCatch = -1e9, hold = 0;
+const act = () => { if (mode === 'fly') { lastCatch = performance.now(); handle(tap(run)); } };
 
 // ---------------------------------------------------------------- hands
 const local = e => { const r = canvas.getBoundingClientRect(); return {x: e.clientX - r.x, y: e.clientY - r.y}; };
 canvas.addEventListener('pointerdown', e => {
   if (e.button) return; e.preventDefault(); if (mode === 'fly') return act();
-  if (mode === 'landing') return openResult(bestBefore);
+  if (mode === 'landing') { lastCatch = performance.now(); return openResult(bestBefore); }
   if (mode === 'ready' && !drag) { const p = local(e); drag = {id: e.pointerId, x: p.x, y: p.y, far: 0}; try { canvas.setPointerCapture(e.pointerId); } catch { /* fine without */ } }
 });
 // Any direction launches. Pulling back works like a sling; pushing up or forward throws the plane that way.
@@ -264,6 +270,7 @@ function resume() { setMode('fly'); acc = 0; last = 0; canvas.focus({preventScro
 const closeAlbum = () => { setMode(albumFrom); if (albumFrom === 'title') $('book').focus({preventScroll: true}); };
 $('play').onclick = () => { play('tick'); rec.checkpoint ? resumeSaved() : ready(); }; $('launch').onclick = () => launch(); $('toTitle').onclick = title; $('pause').onclick = pause; $('resume').onclick = resume;
 $('land').onclick = () => { run.phase = 'landed'; run.offer = null; landed(); }; $('quit').onclick = () => { keep(); title(); }; $('again').onclick = () => { const go = () => ready(); ADS && rec.flights > 2 ? ADS.breakAt('next', 'flight', go) : go(); }; $('home').onclick = title; $('book').onclick = album; $('albumClose').onclick = closeAlbum;
+$('result').addEventListener('click', e => { const now = performance.now(); if (now >= hold) return; e.preventDefault(); e.stopPropagation(); hold = now + 500; }, true);
 $('lang').onclick = () => { keep(); if (put('gamebox:lang', KO ? 'en' : 'ko')) location.reload(); };
 function paintSound() { $('sound').classList.toggle('mute', !sound); $('sound').setAttribute('aria-pressed', String(sound)); setSound(sound); M?.sound(sound); }
 $('sound').onclick = () => { sound = !sound; put('skiffstamp:sound', sound ? 'on' : 'off'); paintSound(); if (sound) play('pick'); };
