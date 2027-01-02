@@ -6110,7 +6110,14 @@ canvas.in3d { background:none!important; }
   }
   function plainBall(size) {
     var c = document.createElement('canvas'); c.width = c.height = size * 2; var x = c.getContext && c.getContext('2d'); if (!x || !x.createRadialGradient) return c;
-    var m = size, r = size * .6, q = x.createRadialGradient(m - r * .35, m - r * .4, r * .1, m, m, r); q.addColorStop(0, '#ffffff'); q.addColorStop(.45, '#fff1d6'); q.addColorStop(1, '#c99f6a'); x.fillStyle = q; x.beginPath(); x.arc(m, m, r, 0, Math.PI * 2); x.fill(); return c;
+    var m = size, r = size * .6, q = x.createRadialGradient(m - r * .35, m - r * .4, r * .1, m, m, r); q.addColorStop(0, '#ffffff'); q.addColorStop(.45, '#fff1d6'); q.addColorStop(1, '#c99f6a'); x.fillStyle = q; x.beginPath(); x.arc(m, m, r, 0, Math.PI * 2); x.fill();
+    // three blank balls read as unfinished art on the very first win: the plain ball cheers with a face like everyone else here
+    [-1, 1].forEach(function (k) {
+      x.fillStyle = '#f29a8a'; x.beginPath(); x.arc(m + k * r * .54, m + r * .24, r * .13, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#3a2618'; x.beginPath(); x.arc(m + k * r * .3, m + r * .02, r * .12, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#ffffff'; x.beginPath(); x.arc(m + k * r * .3 - r * .04, m - r * .03, r * .045, 0, Math.PI * 2); x.fill();
+    });
+    x.strokeStyle = '#3a2618'; x.lineWidth = r * .07; x.lineCap = 'round'; x.beginPath(); x.arc(m, m + r * .14, r * .18, .15 * Math.PI, .85 * Math.PI); x.stroke(); return c;
   }
   // a small picture over the clear and lost screens: my balls hopping under a star, or the monsters that got through
   function partyPic(el, won) {

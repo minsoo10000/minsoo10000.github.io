@@ -19,7 +19,7 @@ const rerollBounds=await p.locator('#btnReroll').boundingBox();A.ok(rerollBounds
 await p.locator('[data-i="0"]').click();A.equal(await p.evaluate(()=>!!EKUI.state().syn.pierce),true,'label must match real engine activation');
 // A second real offer with the partner owned but one level further away.
 await p.evaluate(()=>{const s=EKUI.state();delete s.syn.pierce;s.skills.bolt=1;s.skills.might=1;s.order=['bolt','might'];s.phase='offer';s.offer={kind:'skill',ch:['might','orbit','armor'],left:0};EKUI.tick(0)});
-A.match(await p.locator('[data-i="0"] [data-choice-synergy]').innerText(),lang==='ko'?/1회 남음/:/1 left/);
+A.match(await p.locator('[data-i="0"] [data-choice-synergy]').innerText(),lang==='ko'?/1번 더/:/1 more/);
 if(process.env.EVIDENCE_DIR){fs.mkdirSync(process.env.EVIDENCE_DIR,{recursive:true});await p.screenshot({path:path.join(process.env.EVIDENCE_DIR,'choice-'+engine+'-'+width+'x'+height+'.png')})}A.deepEqual(errors,[]);console.log('PASS visible build synergy / actual activation / read-only detail',engine,width,height,lang);
 }finally{await c.close()}}
 }finally{await b.close()}}
