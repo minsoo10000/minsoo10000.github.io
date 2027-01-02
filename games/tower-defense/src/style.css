@@ -1720,6 +1720,7 @@ body:has(#legendOv.on) #toast { opacity:0; }   /* a small note never lies over t
 /* a level stays with its number, and the sell button keeps its price on the same line */
 .shopitem .lv, .gitem .lv { white-space: nowrap; }
 .act .sell { white-space: nowrap; }
+.act .sell:disabled { opacity: .35; }
 
 /* ---- improvement round 20 ---- */
 /* the list of a chosen lantern fades where there is more to scroll to */

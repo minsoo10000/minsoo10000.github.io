@@ -1891,6 +1891,8 @@
     var sb = $('tpSell');
     sb.textContent = sb.dataset.arm === String(tw.id) ? t('game.sellSure') : t('game.sell', { n: N(LG.sellValue(tw)) });
     var mres = mp ? LG.mergeResult({ t: tw.type, g: tw.g }, mp.item, st) : null;
+    // the merge lesson opens this panel by itself, with Sell where Summon was a moment ago: two more taps there sold a lantern
+    sb.disabled = G.tut === 2 && G.tm === 2;
     $('tpMerge').disabled = !mp;
     var mlabel = mres ? t('game.mergeTo', { c: (!mres.recipe || mres.uniq || prog.recipes[mres.recipe] || (prog.legends && prog.legends[mres.t]) ? tname(mres.t) : t('guide.unknown')).replace(/^(?=.{1,6}$)(\S+) /, '$1\u00a0') + '\u00a0★' + N(mres.g) }) : t('game.merge');
     if ($('tpMerge').textContent !== mlabel) $('tpMerge').textContent = mlabel;
@@ -2022,7 +2024,7 @@
     var parent = side ? $('bottom') : $('game'), before = side ? parent.firstChild : wrap;
     if (parent.insertBefore && (tip.parentNode !== parent || tip.nextSibling !== before && parent.firstChild !== tip)) parent.insertBefore(tip, before);
   }
-  function endTut() { G.tut = -1; G.tm = 0; prog.tutorial = true; saveProg(); showTip(); }
+  function endTut() { G.tut = -1; G.tm = 0; G.dirty = true; prog.tutorial = true; saveProg(); showTip(); }
   // rules 8: the run's next summon will be the first one's twin (the lesson then shows the merge)
   function twinNext(st) { return st.rules >= 8 && st.summons === 1 && !!st.ft; }
 
