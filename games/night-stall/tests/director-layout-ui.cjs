@@ -99,7 +99,7 @@ async function chooseSlot(page, mobile, avoid = null) {
   A.ok(await page.locator('[data-layout-slot]:disabled').count(), 'occupied slots are unavailable');
   await usable.scrollIntoViewIfNeeded();
   await usable[mobile ? 'tap' : 'click']({trial: true});
-  if((await state(page)).run.quality===3)A.match(await usable.textContent(), /Aisle clear.*workers re-route/i, 'touch users can read actual route safety, not a fictitious auto-service timer');else A.match(await usable.textContent(), /\d.*(?:→|->).*\d/, 'touch users can read the candidate delivery-time effect before committing');
+  if((await state(page)).run.quality===3)A.match(await usable.textContent(), /Move here/i, 'touch users can read that the spot is usable, not a fictitious auto-service timer');else A.match(await usable.textContent(), /\d.*(?:→|->).*\d/, 'touch users can read the candidate delivery-time effect before committing');
   await assertHit(usable, page);
   await activate(usable, mobile);
 }

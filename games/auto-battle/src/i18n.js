@@ -92,7 +92,7 @@
     "offer.slotNew": ["새 {c} 자리 사용 · 선택 후 {a}/{b}", "Uses a new slot · {c} after pick: {a}/{b}"],
     "offer.slotUpgrade": ["기존 {c} 강화 · 자리 {a}/{b} 유지", "Upgrades existing skill · {c} stay {a}/{b}"],
     "offer.signalReady": ["{a} · 이번에 완성", "Activate {a}"],
-    "offer.signalNext": ["{a} · {b}회 남음", "{a} · {b} left"],
+    "offer.signalNext": ["{a}까지 {b}번 더", "{b} more for {a}"],
     "offer.comboNow": ["이번 선택으로 {a} 조합 완성", "This pick activates {a}"],
     "offer.comboPath": ["{a}까지 필요한 강화 {b} → {c}회", "Upgrades needed for {a}: {b} → {c}"],
     "role.bolt": ["가장 가까운 적부터 쏴요. 센 적 하나에 좋아요.", "Shoots the nearest foe. Good against one tough enemy."],
@@ -122,7 +122,7 @@
     'warn.burst': ['폭발', 'BURST'], 'warn.landing': ['착지', 'LANDING'],
 
     'title.status': ['{a} · {b}', '{a} · {b}'],
-    'offer.lastHurt': ['직전 피해 {a} · {b}에서 접근', 'Last hit: {a}, {b}'],
+    'offer.lastHurt': ['{b}에서 온 적에게 {a} 맞았어요', 'Last hit: {a}, {b}'],
     'offer.from.left': ['왼쪽', 'from the left'], 'offer.from.right': ['오른쪽', 'from the right'], 'offer.from.up': ['위쪽', 'from above'], 'offer.from.down': ['아래쪽', 'from below'],
     'offer.currentEffect': ['현재:', 'Current:'],
     'offer.currentLevel': ['Lv {a} 보유', 'Lv {a} learned'],
